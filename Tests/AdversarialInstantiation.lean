@@ -20575,6 +20575,73 @@ def testBlockIndicatorSteps (state : IO.Ref TestCollector) : IO Unit := do
     (pre.all (· == tk ["placeholder", "placeholder"]))
 end P146Test
 
+namespace P147
+/-! **Priority 147 (item 546): the closing landings, priced — what the open trace must remember of an
+open collection.**  Every depth-0 block-indicator step (`-` / `?` / `:` last) that does NOT open a
+collection (no `blockSequenceStart` / `blockMappingStart` pushed by the step): a NEXT entry of a level
+that is already open.  Read: is the level the step leaves on top of `indents` already an entry of the
+stack BEFORE the step (so the level is a projection of the scanner state, Rule 8), how many levels sit
+above it there (the levels the step closes), whether that equals the `blockEnd`s the step pushes,
+whether the level's kind is the indicator's (`isSequence` for `-`, a mapping for `:` / `?`), and how
+deep the stack is.
+Predictions (written and committed before this instrument ran): T1 26 `-` (118 - 92), about 140 `:`,
+0 `?` do not open; T2 the level on top after the step is an entry of the stack before it at every one
+(0 missing); T3 the levels above it number exactly the `blockEnd`s pushed at every one (0 mismatches),
+nonzero at 7; T4 the kind agrees at every one (0 mismatches); T5 the deepest stack before such a step
+holds 4 entries, the sentinel included. -/
+open L4YAML L4YAML.Scanner P107 P111 P113
+
+structure Tally where
+  kinds : List (String × Nat) := []
+  missing : List String := []
+  popped : List (String × Nat) := []
+  endMismatch : List String := []
+  kindMismatch : List String := []
+  depths : List (String × Nat) := []
+  deriving Repr
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match scanFiltered s, P107.stepsOf s with
+    | .ok _, some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          let real (l : List (Positioned YamlToken)) := (l.filter fun tk => !P119.isPlaceholder tk.val).map (P111.kindOf ·.val)
+          let a := real pre.tokens.toList
+          let b := real post.tokens.toList
+          match b.reverse.head? with
+          | some k =>
+            if b.length > a.length && (k == "bEntry" || k == "key" || k == "value") then
+              let cnt (l : List String) (x : String) := (l.filter (· == x)).length
+              let opened := cnt b "bSeqStart" + cnt b "bMapStart" > cnt a "bSeqStart" + cnt a "bMapStart"
+              if !opened then
+                let ends := cnt b "bEnd" - cnt a "bEnd"
+                let tag := s!"{k} @{repr (String.ofList (s.toList.take 40))}"
+                let preL := pre.indents.toList
+                t := { t with kinds := P146.bumpS t.kinds k,
+                              depths := P146.bumpS t.depths s!"{preL.length}" }
+                match post.indents.back? with
+                | some top =>
+                  match preL.reverse.findIdx? (· == top) with
+                  | some d =>
+                    t := { t with popped := P146.bumpS t.popped s!"{k}/{d}",
+                                  endMismatch := if d == ends then t.endMismatch else t.endMismatch ++ [s!"{tag} above={d} ends={ends}"],
+                                  kindMismatch := if top.isSequence == (k == "bEntry") then t.kindMismatch else t.kindMismatch ++ [tag] }
+                  | none => t := { t with missing := t.missing ++ [tag] }
+                | none => t := { t with missing := t.missing ++ [tag] }
+          | none => pure ()
+    | _, _ => pure ()
+  return t
+
+end P147
+
+namespace P147Test
+def testClosingLandings (state : IO.Ref TestState) : IO Unit := do
+  let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+  IO.println s!"P147 {repr t}"
+end P147Test
+
 namespace P141Test
 def testContentBehindParks (state : IO.Ref TestCollector) : IO Unit := do
   let t := P141.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -20923,6 +20990,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P141Test.testContentBehindParks state
   P142Test.testQuestionPark state
   P146Test.testBlockIndicatorSteps state
+  P147Test.testClosingLandings state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
