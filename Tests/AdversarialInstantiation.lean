@@ -20419,12 +20419,29 @@ def rootStepB (c : Char) : Bool := match scanNextToken_preprocess (ScannerState.
       (match scanNextToken_dispatchBlockIndicators s c with | .ok (some _) => true | _ => false)
   | _ => false
 
+/-- The dispatcher's RESULT at the one-character input `c`, read by the executable: its token kinds
+and the number of events `goOut` reads off them (`none` when the preprocess or the dispatch declines).
+Prediction, written before this ran: 0 events at each of `-`, `?`, `:` (what `rootStep_closes`
+proves of the same state), and the indicator's own token last (`blockEntry`, `key`, `value`). -/
+def rootStepOut (c : Char) : Option (List String × Nat) :=
+  match scanNextToken_preprocess (ScannerState.mk' (String.singleton c)) with
+  | .ok (some (s, _)) =>
+    match scanNextToken_dispatchBlockIndicators s c with
+    | .ok (some s') => some (s'.tokens.toList.map (reprStr ·.val), (goOut s'.tokens.toList []).1.length)
+    | _ => none
+  | _ => none
+
 /-- A REAL indicator step, nothing assumed but the route: at the input `c` the preprocessed state's
 dispatch runs, `indicator_step_park` returns its park, and the park closes the empty node into the
-stream at the end of input. -/
+stream at the end of input.  The state the event equation speaks of is NAMED: it is the dispatcher's
+result `s'` on the preprocessed state `s_ad` (review of the item: an unpinned `∃ s'` would be met by
+any state without events). -/
 lemma rootStep_closes (c : Char) (hb : rootStepB c = true)
     (h_route : TPendingNode.IndicatorRoute ⟨[c], 0⟩ ⟨[c], 0⟩ ([] ++ []) c) :
-    ∃ s' : ScannerState, TLYamlStream ⟨[c], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] := by
+    ∃ s_ad s' : ScannerState,
+      scanNextToken_preprocess (ScannerState.mk' (String.singleton c)) = .ok (some (s_ad, c)) ∧
+      scanNextToken_dispatchBlockIndicators s_ad c = .ok (some s') ∧
+      TLYamlStream ⟨[c], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] := by
   unfold rootStepB at hb
   split at hb
   · rename_i s_ad c' h_pre
@@ -20463,26 +20480,35 @@ lemma rootStep_closes (c : Char) (hb : rootStepB c = true)
       cases h_lit
       have h_close := TPendingNode.close_with_ssl hS' hP
         (.withComment _ _ _ (.noSep _ _ (.eof 1)) (.nil _))
-      exact ⟨s', by simpa using h_close, by simpa using congrArg Prod.fst hS'.events⟩
+      exact ⟨s_ad, s', h_pre, h_disp, by simpa using h_close, by simpa using congrArg Prod.fst hS'.events⟩
     · cases hd
   · cases hb
 
 /-- `-`: the lone entry of a sequence at the document's indentation; the route is BUILT. -/
-example : ∃ s' : ScannerState, TLYamlStream ⟨['-'], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] :=
+example : ∃ s_ad s' : ScannerState,
+    scanNextToken_preprocess (ScannerState.mk' "-") = .ok (some (s_ad, '-')) ∧
+    scanNextToken_dispatchBlockIndicators s_ad '-' = .ok (some s') ∧
+    TLYamlStream ⟨['-'], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] :=
   rootStep_closes '-' (by native_decide) <| .dash 0 fun sp' sp_k ev hl hn hi => by
     simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
       (TBlockNode.blockSeq 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
         (.single 0 _ _ sp' sp' _ ev (.zero _) hl hn hi))
 
 /-- `?`: the lone explicit entry of a mapping at the document's indentation. -/
-example : ∃ s' : ScannerState, TLYamlStream ⟨['?'], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] :=
+example : ∃ s_ad s' : ScannerState,
+    scanNextToken_preprocess (ScannerState.mk' "?") = .ok (some (s_ad, '?')) ∧
+    scanNextToken_dispatchBlockIndicators s_ad '?' = .ok (some s') ∧
+    TLYamlStream ⟨['?'], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] :=
   rootStep_closes '?' (by native_decide) <| .question 0 fun sp_k ev h => by
     simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
       (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
         (.single 0 _ _ _ ev (.zero _) h))
 
 /-- `:`: the lone empty-key entry of a mapping at the document's indentation. -/
-example : ∃ s' : ScannerState, TLYamlStream ⟨[':'], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] :=
+example : ∃ s_ad s' : ScannerState,
+    scanNextToken_preprocess (ScannerState.mk' ":") = .ok (some (s_ad, ':')) ∧
+    scanNextToken_dispatchBlockIndicators s_ad ':' = .ok (some s') ∧
+    TLYamlStream ⟨[':'], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] :=
   rootStep_closes ':' (by native_decide) <| .colon 0 fun sp' sp_k ev hl h => by
     simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
       (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
@@ -20528,6 +20554,13 @@ def testBlockIndicatorSteps (state : IO.Ref TestCollector) : IO Unit := do
     (P146.rootStepB '-' && P146.rootStepB '?' && P146.rootStepB ':')
   check state "P146 the same reading refuses a non-indicator (`a`) and a `-` that is not an entry's (`-a` is not this input; `!`)"
     (!P146.rootStepB 'a' && !P146.rootStepB '!')
+  let outs := ['-', '?', ':'].map fun c => (c, P146.rootStepOut c)
+  IO.println s!"P146 the dispatcher's result at `-` / `?` / `:`: {outs}"
+  check state "P146 the dispatcher's RESULT at `-` / `?` / `:` carries 0 events (the state `rootStep_closes` names)"
+    (outs.all fun (_, o) => (o.map (·.2 == 0)).getD false)
+  check state "P146 and its last token is the indicator's own (`blockEntry` / `key` / `value`)"
+    ((outs.map fun (_, o) => (o.bind (·.1.getLast?)).getD "") ==
+      ["L4YAML.YamlToken.blockEntry", "L4YAML.YamlToken.key", "L4YAML.YamlToken.value"])
 end P146Test
 
 namespace P141Test
