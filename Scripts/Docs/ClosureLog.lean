@@ -36,10 +36,7 @@ def declaredGaps : List (Nat × String) :=
   [(18, "surrogate-hex-escapes-decoded-to-nul"),
    -- 442: the slot two concurrent lanes both took on 2026-11-06 — Row 19's entry became 443 and
    -- Row 12's (the (ω-negative) item) became 444; nothing was written as 442.
-   (442, "item-445-2026-11-06"),
-   -- 544 (and 542, 543, since merged): taken by three concurrent lanes' open PRs on 2026-11-27 (`traceOf_unique`, Row 19, the trace
-   -- fold); Row 12's (R1) item became 545.  Whichever PR merges later deletes its own number here.
-   (544, "item-545-2026-11-27")]
+   (442, "item-445-2026-11-06")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where
