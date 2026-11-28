@@ -20561,6 +20561,18 @@ def testBlockIndicatorSteps (state : IO.Ref TestCollector) : IO Unit := do
   check state "P146 and its last token is the indicator's own (`blockEntry` / `key` / `value`)"
     ((outs.map fun (_, o) => (o.bind (·.1.getLast?)).getD "") ==
       ["L4YAML.YamlToken.blockEntry", "L4YAML.YamlToken.key", "L4YAML.YamlToken.value"])
+  let tk (l : List String) := l.map ("L4YAML.YamlToken." ++ ·)
+  check state "P146 the WHOLE token list of each result: `-` and `?` append behind the reserved pair, `:` writes `blockMappingStart` and `key` OVER it (no placeholder left)"
+    ((outs.map fun (_, o) => (o.map (·.1)).getD []) ==
+      [tk ["placeholder", "placeholder", "blockSequenceStart", "blockEntry"],
+       tk ["placeholder", "placeholder", "blockMappingStart", "key"],
+       tk ["blockMappingStart", "key", "value"]])
+  let pre := ['-', '?', ':'].map fun c =>
+    match scanNextToken_preprocess (ScannerState.mk' (String.singleton c)) with
+    | .ok (some (s, _)) => s.tokens.toList.map (reprStr ·.val)
+    | _ => []
+  check state "P146 and the state the dispatch started from held exactly the reserved pair at each (so the `:` result's first two tokens are replacements)"
+    (pre.all (· == tk ["placeholder", "placeholder"]))
 end P146Test
 
 namespace P141Test
