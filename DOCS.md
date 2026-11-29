@@ -54321,3 +54321,38 @@ Full `lake build` 2,645 jobs, exit 0, 3 modules with warnings (the base's).  `ch
 **Numbering.**  542, 543 and 544 are held by three concurrent lanes' open PRs (`traceOf_unique`, Row 19, the trace fold); this entry is 545 and declares the three in `declaredGaps`.  Whichever PR merges later deletes its own number from `declaredGaps`.
 
 **NEXT —** step 12.3.4.2, still paying in place.  (1) The ancestors' chain, one class in three places: across an explicit `:`'s value slot (item 541's NEXT (2)), across a slot a dedenting `-` closed ((a′) above; `? - ?⏎  - b⏎: w`), and the `h_explUp_chainD` class with the mapping arm's `nv + 1 ≤ k` sites ((d)) — price which premise of `accum_block_on_closeThenBlock` can hold the ancestors' route independently of the slot's width, Rule 2 first.  (2) The residue arm with a mark held ((c′)): read which park reaches it before pricing.  (3) the own column marked with no `?` route (item 541's NEXT (2), second half); then the flip re-priced on its own base, the flow frame's `PackAltG` and item 537's (3); 12.3.4.3, 12.3.5, 12.4, 12.5, 12.6 follow.
+
+### Item 546 (2026-11-28)
+
+**Row 19 step (3).1 — PAID: the T parks feed `h_ready`.**  `TPendingNode.noPending` carries the seed's `[202]*` witness, `pendingDirective` carries `TDirReady`, and the `%` step behind a `...` exists (`directive_step_docEnd`); every `TDirReady` a `---` spends is now built by a `%` step, none assumed.  StreamBridge only; no `TLYamlStream` constructor, no capstone statement touched.  Full build green, two population pins +1.
+
+**The mandate** (item 543's NEXT, (1)): "The T parks feed `h_ready` (StreamBridge, to be agreed with the fold lane, which owns `TPendingNode`): `noPending` carries the seed's `[202]*` witness on S's `h_nodoc` pattern, `pendingDocEnd` gets its `%` step (run opened at the landing behind `closeSuffix`'s `[205]`), `pendingDirective` carries `TDirReady` and `docStart_step_run` reads it off the park; Rule 2 first on `...⏎%TAG ! !⏎---` and `# c⏎%YAML 1.2⏎---`."  Item 544's NEXT places it before the fold's PR 9.  One departure: `docStart_step_run` keeps `h_ready` as a premise beside `h_acc`, as every step in the file takes a park's fields rather than the park; the fold reads both off `pendingDirective` by `cases` (two adversarial rows do exactly that).
+
+**Predictions** (filed before any build).  P1 — on the scanner's own steps (corpus, the extra rows, item 543's ready rows) 65 `%` steps: 48 from the seed, 12 behind a `...`, 5 inside a run, none elsewhere.  P2 — the new fields break the two `pendingDirective` constructions and nothing else in the library.  P3 — three adversarial examples restated.  P4 — item 543's T flip unchanged at 1 / 1.  P5 — the dead-declaration census +1 and at most two other pins.  P6 — `directive_step_docEnd`: the standard three axioms.
+
+**Rule 2.**  `P136.dirSteps` (`Tests/AdversarialInstantiation.lean`), before the proof: the park BEFORE each step that pushes a directive token, with `goOut`'s reading of it.  `seed` asks what `noPending`'s new fields say (only `streamStart` scanned, no event, no handle); `docEnd` asks what `directive_step_docEnd`'s `hS` says (a `...` park, `endDocument` last, no handle); `run` is a directive park.  Six rows for the new producers (`P136.dirStepRows`), among them the mandate's two, a `%` behind two blank lines, behind `...⏎...`, behind `...⏎# c⏎⏎`, and two suffix runs in one stream.
+
+**What was built** (StreamBridge).
+- `TPendingNode.noPending` gains `h_nodoc : GStar SLDocumentPrefix sp_start sp` and `h_nil : ev_c = []`: the park is the stream's seed, as S's `noPending.h_nodoc` says in block context.  Both are a surface span and the closed trace (Rule 8).
+- `TPendingNode.pendingDirective` gains `h_ready : TDirReady sp_start sp_block ev_c`.
+- `directive_step_noPending` is restated at the closed trace `[]` with `h_nodoc`; it builds `TDirReady.seed` over the landing (`SSLComments_to_GStar_prefix`, moved up unchanged).  It used to open a run behind ANY closed trace.
+- `directive_step_docEnd` (new): from `hS … ev_c [.endDocument] []` and `SCDocumentEnd sp_block sp_scan`, the `[205]` closes over the landing (`closeSuffix`), the closed trace becomes `ev_c ++ [.endDocument]`, and the run is `TDirReady.suffix` on that one suffix.  The twin of `PendingNode.dirRoute`'s `pendingDocEnd` arm.
+- `directive_step_run` takes `h_ready` and hands it on.
+- `close_with_ssl` and the other steps are unchanged: none constructs `noPending` and all read `h_col` alone.
+
+**Predictions, scored.**
+
+| P | predicted | read | score |
+|---|---|---|---|
+| P1 | 65 `%` steps = 48 seed + 12 docEnd + 5 run, 0 other | 65 = 48 + 12 + 5, none other; the six rows: docEnd, seed, seed, docEnd + run, docEnd, docEnd ×2 | HELD |
+| P2 | two constructions break, no other library file | the library built at the first run after the edit, StreamBridge alone changed | HELD |
+| P3 | three adversarial examples restated | three (`noPending`'s close, `directive_step_noPending`, `directive_step_run`); six added (`directive_step_docEnd`, `---` and `%` from the park, the two produced `TDirReady`) | HELD |
+| P4 | T flip 1 / 1 | 1 / 1 (`explicitRoute`), file restored | HELD |
+| P5 | dead census +1, at most two others | dead census +1 in four fields (population, unreached, A-campaign, A-orphan), roster unmoved; two others: `ProducerDerivation` `corrHyp` 639 → 640, `DispatchPrice` `stepHolders` 2113 → 2114, both `directive_step_docEnd` | HELD |
+| P6 | the standard three | `propext`, `Classical.choice`, `Quot.sound` | HELD |
+
+**What is deferred.**  No library caller yet: the five lemmas are steps of the depth-0 fold, which is the fold lane's PR 9 onward; that fold must construct `noPending` with `h_nodoc` at the seed only (the park behind a closed root collection is not `noPending` on the S side either).  The narrowing itself and the 13 / 4 are as item 543 left them.
+
+**Gates.**  Full `lake build` 2,647 jobs, exit 0, 11 warnings in 3 modules (the base's: `StreamAccum` 1, `Tests/AdversarialInstantiation` 9, `CloseLandingWidth` 1; none new).  Pins, each `directive_step_docEnd` joining a population: `ProducerDerivation` `corrHyp` 639 → 640 (it holds `ScannerSurfCorr`), `DispatchPrice` `stepHolders` 2113 → 2114 (it holds `scanDirective`'s `.ok`), `DeadDeclarationCensus` population 14065 → 14066, unreached 5963 → 5964, A-campaign 1139 → 1140, A-orphan 101 → 102 (no constant references it until the fold; roster unmoved at 3,308).  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`: green.  `run-all-tests` exit 0 (adversarial instantiation 62,417 / 62,417); `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census of `directive_step_noPending`, `directive_step_docEnd`, `directive_step_run`, `docStart_step_run`, `close_with_ssl`: `propext`, `Classical.choice`, `Quot.sound`.  Item 543's flip restored its file (hash identical) and rebuilt.  No `sorry`; no capstone statement touched.
+
+**NEXT — Row 19 step (3), two steps left.**  (2) Row 12's (d) pays `h_res_land` at the openers (13 / 4 → 0; not this lane).  (3) The narrowing, S and T together, as item 543's NEXT (3) states it: `GOpt SLAnyDocument` → `GOpt SLExplicitDocument` and `TOpt TLAnyDocument` → `TOpt TLExplicitDocument`, `explicitRoute` and `stream_implicit_continue` lose their wrappers, the 25 / 10 S sites take the resume arm, `traceOf_unique_refuted` / `readTwoDocs` retire, Priority 68 re-run first; `item375` and `item543`'s flips re-run on that base are its price.  Blocked on (2).  The fold lane's PR 9 is the first caller of this item's steps.
