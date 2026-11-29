@@ -86,8 +86,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- (46 of the list before item 534, and 3 of the 10 the deletion freed); roster and cluster-roots unmoved.
 -- 2026-11-25 (item 538, β PR 7): population 14050 → 14051, unreached 5948 → 5949, A-campaign 1124 → 1125 — `TPendingNode.question_step`
 -- (StreamBridge), the `?` step; A-orphan unmoved (Priority 142's examples spend it; the fold is its consumer).
+-- 2026-11-28 (item 546, β PR 9): population 14065 → 14081 (thm 10178 → 10190, def 2513 → 2514), unreached 5963 → 5979
+-- (thm 4252 → 4264), A-campaign 1139 → 1155 — StreamBridge's `TResumeFrames` (the inductive and its two constructors),
+-- `frameTail`, `seqEntries_of_tail`, `mapEntries_of_tail` and the ten `TResumeFrames.*` lemmas, unreached until the fold
+-- produces the frames; A-orphan 101 → 100 (Priority 147's lemmas spend all of them and `TLYamlStream.bareRoute`).
 def expectedDeadCensus : String :=
-  "population=14065 thm=10178 def=2513 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=5963 thm=4252 A-campaign=1139 A-orphan=101 C-api=1244 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
+  "population=14081 thm=10190 def=2514 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=5979 thm=4264 A-campaign=1155 A-orphan=100 C-api=1244 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

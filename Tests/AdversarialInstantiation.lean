@@ -20902,11 +20902,11 @@ def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   check state "P147 the scanner's own two steps at `-⏎-`, `?⏎?`, `:⏎:` satisfy `secondStep_closes`' premise"
     (['-', '?', ':'].all P147.secondStepB)
   check state "P147 the second dispatch's result: 0 events, no second collection start, no `blockEnd`, the one level at column 0 of the indicator's kind"
-    (P147.secondStepOut '-' == some (["placeholder", "placeholder", "blockSequenceStart", "blockEntry",
-        "placeholder", "placeholder", "blockEntry"], 0, [(-1, false), (0, true)]) &&
-     P147.secondStepOut '?' == some (["placeholder", "placeholder", "blockMappingStart", "key",
-        "placeholder", "placeholder", "key"], 0, [(-1, false), (0, false)]) &&
-     P147.secondStepOut ':' == some (["blockMappingStart", "key", "value", "placeholder", "key", "value"],
+    (P147.secondStepOut '-' == some (["L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.blockSequenceStart", "L4YAML.YamlToken.blockEntry",
+        "L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.blockEntry"], 0, [(-1, false), (0, true)]) &&
+     P147.secondStepOut '?' == some (["L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.blockMappingStart", "L4YAML.YamlToken.key",
+        "L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.key"], 0, [(-1, false), (0, false)]) &&
+     P147.secondStepOut ':' == some (["L4YAML.YamlToken.blockMappingStart", "L4YAML.YamlToken.key", "L4YAML.YamlToken.value", "L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.key", "L4YAML.YamlToken.value"],
         0, [(-1, false), (0, false)]))
 end P147Test
 
