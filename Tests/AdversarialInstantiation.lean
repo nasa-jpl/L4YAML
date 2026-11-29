@@ -20619,13 +20619,13 @@ def tally (rows : List String) : Tally := Id.run do
                 let ends := cnt b "bEnd" - cnt a "bEnd"
                 let tag := s!"{k} @{repr (String.ofList (s.toList.take 40))}"
                 let preL := pre.indents.toList
-                t := { t with kinds := P146.bumpS t.kinds k,
-                              depths := P146.bumpS t.depths s!"{preL.length}" }
+                t := { t with kinds := bumpS t.kinds k,
+                              depths := bumpS t.depths s!"{preL.length}" }
                 match post.indents.back? with
                 | some top =>
                   match preL.reverse.findIdx? (· == top) with
                   | some d =>
-                    t := { t with popped := P146.bumpS t.popped s!"{k}/{d}",
+                    t := { t with popped := bumpS t.popped s!"{k}/{d}",
                                   endMismatch := if d == ends then t.endMismatch else t.endMismatch ++ [s!"{tag} above={d} ends={ends}"],
                                   kindMismatch := if top.isSequence == (k == "bEntry") then t.kindMismatch else t.kindMismatch ++ [tag] }
                   | none => t := { t with missing := t.missing ++ [tag] }
@@ -20637,7 +20637,7 @@ def tally (rows : List String) : Tally := Id.run do
 end P147
 
 namespace P147Test
-def testClosingLandings (state : IO.Ref TestState) : IO Unit := do
+def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
   IO.println s!"P147 {repr t}"
 end P147Test
