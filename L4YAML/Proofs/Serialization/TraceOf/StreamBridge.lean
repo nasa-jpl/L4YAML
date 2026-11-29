@@ -144,16 +144,20 @@ lemma TBlockNode.blockOut_of_blockIn {n : Nat} {s s' : SurfPos} {ev : List Event
 open events `ev_o`, the pending handles `p` (newest first). -/
 inductive TPendingNode (sp_start : SurfPos) :
     Bool → SurfPos → SurfPos → List Event → List Event → List String → Prop where
-  /-- Nothing open, at a block-context line start: no event, no handle. -/
-  | noPending (sp : SurfPos) (ev_c : List Event) (h_col : sp.col = 0) :
+  /-- Nothing open, at a block-context line start: no event, no handle.  The park is the stream's
+  seed (the twin of `noPending.h_nodoc`): `[202]*` alone behind it, the closed trace empty. -/
+  | noPending (sp : SurfPos) (ev_c : List Event) (h_col : sp.col = 0)
+      (h_nodoc : GStar SLDocumentPrefix sp_start sp) (h_nil : ev_c = []) :
       TPendingNode sp_start false sp sp ev_c [] []
   /-- `...` scanned: `endDocument` is open, awaiting `[79]`. -/
   | pendingDocEnd (sp_block sp_scan : SurfPos) (ev_c : List Event) (p : List String)
       (h_marker : SCDocumentEnd sp_block sp_scan) :
       TPendingNode sp_start false sp_block sp_scan ev_c [.endDocument] p
   /-- A directive run since `sp_block`: no event yet; closed by `[79]` it is `[82]+` with the
-  pending handles' declarations in textual order (`p` is newest first). -/
+  pending handles' declarations in textual order (`p` is newest first); `h_ready` is where the run
+  was allowed to start (the seed, or behind a `...`). -/
   | pendingDirective (sp_block sp_scan : SurfPos) (ev_c : List Event) (p : List String)
+      (h_ready : TDirReady sp_start sp_block ev_c)
       (h_dir_acc : ∀ sp_mid, SSLComments sp_scan sp_mid →
         TPlus TLDirective sp_block sp_mid (p.reverse.map .declareTag)) :
       TPendingNode sp_start true sp_block sp_scan ev_c [] p
@@ -238,24 +242,60 @@ lemma total {sp_start sp_block sp_scan sp_mid : SurfPos} {sc : ScannerState}
 lemma option_toList_reverse {α : Type} (o : Option α) : o.toList.reverse = o.toList := by
   cases o <;> rfl
 
-/-- **`%`** at a line-start park (the twin of `accum_structural_pending`'s directive arm from
+/-- The park's `[79]` landing as `[202]` prefixes. -/
+lemma SSLComments_to_GStar_prefix {sp sp' : SurfPos} (h_col : sp.col = 0) (h : SSLComments sp sp') :
+    GStar SLDocumentPrefix sp sp' :=
+  GStar.cons sp sp' sp' (SLDocumentPrefix.comments sp sp' (SSLComments_to_GStar sp sp' h h_col))
+    (GStar.nil _)
+
+/-- **`%`** at the seed's park (the twin of `accum_structural_pending`'s directive arm from
 `noPending`): the run opens at the landing `sp_prep`, the stream is extended over the landing, the
-handle (if named) is pending, no event.  Stated at the preprocessed state `s_prep`. -/
+handle (if named) is pending, no event; the run is ready by `[202]*` alone (`h_nodoc`).  Stated at
+the preprocessed state `s_prep`. -/
 lemma directive_step_noPending {sp_start sp sp_prep : SurfPos} {s_prep s' : ScannerState}
-    {ev_c : List Event}
-    (hS : TSLYamlStream sp_start s_prep sp ev_c [] []) (h_col : sp.col = 0)
+    (hS : TSLYamlStream sp_start s_prep sp [] [] []) (h_col : sp.col = 0)
+    (h_nodoc : GStar SLDocumentPrefix sp_start sp)
     (h_pre : SSLComments sp sp_prep)
     (hcorr : ScannerSurfCorr s_prep sp_prep) (hpeek : s_prep.peek? = some '%')
     (hok : scanDirective s_prep = .ok s') :
     ∃ sp', ScannerSurfCorr s' sp' ∧
-      TSLYamlStream sp_start s' sp_prep ev_c [] (declaredHandle (span sp_prep sp')).toList ∧
-      TPendingNode sp_start true sp_prep sp' ev_c [] (declaredHandle (span sp_prep sp')).toList := by
+      TSLYamlStream sp_start s' sp_prep [] [] (declaredHandle (span sp_prep sp')).toList ∧
+      TPendingNode sp_start true sp_prep sp' [] [] (declaredHandle (span sp_prep sp')).toList := by
   obtain ⟨sp', hsd, hcorr', hbrk, new, htoks, hgo, hstable⟩ :=
     scanDirective_trace s_prep sp_prep hcorr hpeek s' hok
-  have hS' : TSLYamlStream sp_start s' sp ev_c [] (declaredHandle (span sp_prep sp')).toList := by
+  have hS' : TSLYamlStream sp_start s' sp [] [] (declaredHandle (span sp_prep sp')).toList := by
     simpa using hS.push htoks (hgo [])
   refine ⟨sp', hcorr', ⟨TLYamlStream.extendComments hS'.stream h_col h_pre, hS'.events⟩, ?_⟩
-  refine TPendingNode.pendingDirective _ _ _ _ fun sp_mid hssl => ?_
+  refine TPendingNode.pendingDirective _ _ _ _
+    (.seed _ (GStar_trans h_nodoc (SSLComments_to_GStar_prefix h_col h_pre))) fun sp_mid hssl => ?_
+  have := hstable sp_mid (List.IsSuffix.length_le (sslComments_suffix hssl))
+  simpa [option_toList_reverse] using TPlus.mk _ _ _ _ [] (⟨scannedDirective_toSL hsd hbrk hssl, by rw [this]⟩ :
+    TLDirective sp_prep sp_mid ((declaredHandle (span sp_prep sp')).toList.map .declareTag)) (TStar.nil _)
+
+/-- **`%`** behind a `...` (the twin of `PendingNode.dirRoute`'s `pendingDocEnd` arm): the `[205]`
+closes into the stream over the landing, the run opens there and is ready by that suffix. -/
+lemma directive_step_docEnd {sp_start sp_block sp_scan sp_prep : SurfPos} {s_prep s' : ScannerState}
+    {ev_c : List Event}
+    (hS : TSLYamlStream sp_start s_prep sp_block ev_c [.endDocument] [])
+    (h_marker : SCDocumentEnd sp_block sp_scan)
+    (h_pre : SSLComments sp_scan sp_prep)
+    (hcorr : ScannerSurfCorr s_prep sp_prep) (hpeek : s_prep.peek? = some '%')
+    (hok : scanDirective s_prep = .ok s') :
+    ∃ sp', ScannerSurfCorr s' sp' ∧
+      TSLYamlStream sp_start s' sp_prep (ev_c ++ [.endDocument]) []
+        (declaredHandle (span sp_prep sp')).toList ∧
+      TPendingNode sp_start true sp_prep sp' (ev_c ++ [.endDocument]) []
+        (declaredHandle (span sp_prep sp')).toList := by
+  obtain ⟨sp', hsd, hcorr', hbrk, new, htoks, hgo, hstable⟩ :=
+    scanDirective_trace s_prep sp_prep hcorr hpeek s' hok
+  have hS' : TSLYamlStream sp_start s' sp_block ev_c [.endDocument]
+      (declaredHandle (span sp_prep sp')).toList := by
+    simpa using hS.push htoks (hgo [])
+  refine ⟨sp', hcorr', ⟨TLYamlStream.closeSuffix hS'.stream h_marker h_pre, by simpa using hS'.events⟩, ?_⟩
+  refine TPendingNode.pendingDirective _ _ _ _
+    (.suffix sp_block sp_prep _ ev_c _ hS.stream
+      (TPlus.mk _ _ _ _ [] (TLDocumentSuffix.mk sp_block sp_scan sp_prep h_marker h_pre) (TStar.nil _))
+      (GStar.nil _)) fun sp_mid hssl => ?_
   have := hstable sp_mid (List.IsSuffix.length_le (sslComments_suffix hssl))
   simpa [option_toList_reverse] using TPlus.mk _ _ _ _ [] (⟨scannedDirective_toSL hsd hbrk hssl, by rw [this]⟩ :
     TLDirective sp_prep sp_mid ((declaredHandle (span sp_prep sp')).toList.map .declareTag)) (TStar.nil _)
@@ -264,6 +304,7 @@ lemma directive_step_noPending {sp_start sp sp_prep : SurfPos} {s_prep s' : Scan
 lemma directive_step_run {sp_start sp_block sp_scan sp_prep : SurfPos} {s_prep s' : ScannerState}
     {ev_c : List Event} {p : List String}
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c [] p)
+    (h_ready : TDirReady sp_start sp_block ev_c)
     (h_acc : ∀ sp_mid, SSLComments sp_scan sp_mid →
       TPlus TLDirective sp_block sp_mid (p.reverse.map .declareTag))
     (h_pre : SSLComments sp_scan sp_prep)
@@ -275,17 +316,11 @@ lemma directive_step_run {sp_start sp_block sp_scan sp_prep : SurfPos} {s_prep s
   obtain ⟨sp', hsd, hcorr', hbrk, new, htoks, hgo, hstable⟩ :=
     scanDirective_trace s_prep sp_prep hcorr hpeek s' hok
   refine ⟨sp', hcorr', by simpa using hS.push htoks (hgo p), ?_⟩
-  refine TPendingNode.pendingDirective _ _ _ _ fun sp_mid hssl => ?_
+  refine TPendingNode.pendingDirective _ _ _ _ h_ready fun sp_mid hssl => ?_
   have := hstable sp_mid (List.IsSuffix.length_le (sslComments_suffix hssl))
   simpa [option_toList_reverse, List.reverse_append] using
     TPlus_TLDirective_snoc (h_acc sp_prep h_pre) (⟨scannedDirective_toSL hsd hbrk hssl, by rw [this]⟩ :
       TLDirective sp_prep sp_mid ((declaredHandle (span sp_prep sp')).toList.map .declareTag))
-
-/-- The park's `[79]` landing as `[202]` prefixes. -/
-lemma SSLComments_to_GStar_prefix {sp sp' : SurfPos} (h_col : sp.col = 0) (h : SSLComments sp sp') :
-    GStar SLDocumentPrefix sp sp' :=
-  GStar.cons sp sp' sp' (SLDocumentPrefix.comments sp sp' (SSLComments_to_GStar sp sp' h h_col))
-    (GStar.nil _)
 
 /-- **`---`** at a line-start park: `[beginDocument]` opens, the route is `explicitRoute`. -/
 lemma docStart_step_noPending {sp_start sp sp_prep : SurfPos} {s_prep : ScannerState} {ev_c : List Event}

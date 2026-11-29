@@ -86,8 +86,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- (46 of the list before item 534, and 3 of the 10 the deletion freed); roster and cluster-roots unmoved.
 -- 2026-11-25 (item 538, β PR 7): population 14050 → 14051, unreached 5948 → 5949, A-campaign 1124 → 1125 — `TPendingNode.question_step`
 -- (StreamBridge), the `?` step; A-orphan unmoved (Priority 142's examples spend it; the fold is its consumer).
+-- 2026-11-28 (item 546, Row 19): population 14065 → 14066, unreached 5963 → 5964, A-campaign 1139 → 1140, A-orphan 101 → 102 —
+-- `TPendingNode.directive_step_docEnd` (StreamBridge), the `%` step behind a `...`; the fold is its consumer, as its two siblings'.
 def expectedDeadCensus : String :=
-  "population=14065 thm=10178 def=2513 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=5963 thm=4252 A-campaign=1139 A-orphan=101 C-api=1244 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
+  "population=14066 thm=10179 def=2513 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=5964 thm=4253 A-campaign=1140 A-orphan=102 C-api=1244 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
