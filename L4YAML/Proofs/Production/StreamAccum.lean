@@ -26939,7 +26939,11 @@ lemma accum_block_on_noPending
     -- width is at or right of, and the one no other producer can name (item
     -- 254).  The caller has carried it since item 147.
     (h_mono : IndentStackMono.Mono sc)
-    (h_gate : sc.inFlow = false → sp_block.col ≠ 0 → ¬ (CommentOk sc ∧ sc.peek? = some '#')) :
+    (h_gate : sc.inFlow = false → sp_block.col ≠ 0 → ¬ (CommentOk sc ∧ sc.peek? = some '#'))
+    -- The accumulation already carries the scanner's slot/register invariant.
+    -- A fresh root sequence owes no explicit-key value line: derive that
+    -- empty domain from the actual state instead of supplying PackAlt.
+    (h_sound : PendingKeySound.Sound sc) :
     ∃ sp_gram' sp_block' sp_flow' sp_scan',
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
@@ -27014,6 +27018,15 @@ lemma accum_block_on_noPending
           (GOpt.some sp_block sp_end
             (SLAnyDocument.bare sp_block sp_end h_bare))
           (GStar.nil _)
+    -- Item 540: the root's EMPTY domain — the seed's register is dead (`h_noek`) and neither
+    -- the preprocess nor the `-` marks a slot.
+    have h_out : RegisterWitness.MarkedColsIn s' [] :=
+      RegisterWitness.dispatchBlockIndicators_markedCols_of_ne h_dispatch (by decide)
+        ((RegisterWitness.preprocess_markedCols h_preprocess
+          (RegisterWitness.MarkedColsIn.of_explicitKeyLine_none h_sound
+            (by simpa [ScannerState.inFlow] using h_scflow) (h_noek h_scflow))).transport
+          (by split <;> rfl) (by split <;> rfl))
+        (by split <;> exact (PendingKeySound.preprocess_sound h_preprocess h_sound h_mono).slots)
     exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
            BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
            PendingNode.pendingBlock (h_seqTop := indicator_seqTop_dash_at_col (by have := SIndent_col h_ind; omega) hcorr_prep (IndentStackBase.preprocess_base h_preprocess h_base) (dash_dispatch_floor h_base (by have := h_ntop h_scflow; omega) h_preprocess) h_dispatch) (h_next := fun _ => dispatchBlock_dash_next (noflow_disp_of_noflow h_noflow) hpeek_disp h_dispatch) (h_offer := dispatchBlock_dash_offerPred h_dispatch) sp_start sp_block sp_scan' k
@@ -27034,7 +27047,7 @@ lemma accum_block_on_noPending
              (park_col_of_indicator hcol_mid h_ind h_dash)
              -- Item 92: a landed `-` with nothing pending opens `[183]` under
              -- no `[187]` frame — there is no value line to pack.
-             (Or.inr (PackAlt.step_blockEntry h_preprocess h_dispatch (PackAlt.ofRefused (h_noek (noflow_park_of_noflow h_preprocess h_noflow)))))
+             (Or.inl (fun _ hm => absurd (h_out.mem hm) List.not_mem_nil))
              -- **Item 256: the root's resume frames, PAID, at floor 0.**  The
              -- seed's stack is EMPTY (`h_ntop`), so on a monotone stack no mapping
              -- level stands at or right of column 0 (`covered_nil_of_ntop`); the
@@ -27055,10 +27068,10 @@ lemma accum_block_on_noPending
                  ResumeFrames.bottom sp_e (h_rootTail sp_m h_indented sp_e h_tail), Or.inl (fun hp => (pushedBirth_not_mapTop (k := k) (by have := SIndent_col h_ind; omega) hcorr_prep (by have := preprocess_currentIndent_le h_preprocess h_mono h_base; have := h_ntop h_scflow; omega) h_dispatch hp).elim)⟩)
              (nodir_of_block_dispatch h_dispatch) (Or.inr trivial)
              -- Item 190: nor a second one above it.
-             (Or.inr (PackAlt.step_blockEntry h_preprocess h_dispatch (PackAlt.ofRefused (h_noek (noflow_park_of_noflow h_preprocess h_noflow)))))
+             (Or.inl ⟨[], h_out, fun _ h => absurd h List.not_mem_nil⟩)
              -- Item 198: the root `-` stands under no frame, so there is no value
              -- line to bottom a stack on.
-             (Or.inr (PackAlt.step_blockEntry h_preprocess h_dispatch (PackAlt.ofRefused (h_noek (noflow_park_of_noflow h_preprocess h_noflow)))))
+             (Or.inl (fun _ hm => absurd (h_out.mem hm) List.not_mem_nil))
              -- Item 208: the entry's TOP, from the seed's EMPTY stack — the one of
              -- ring 1's seven producers whose floor is a FIELD rather than a reading,
              -- because this park is AT column 0 and the walk that lands the dispatch
@@ -27334,10 +27347,8 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
       sc.simpleKeyAllowed = true ∧ sp_gram = sp_scan ∧ sp_scan.col = nv + 1 ∧
       (∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_gram sp_v →
         SLYamlStream sp_start sp_v) ∧
-      ((∀ sp_m : SurfPos, SBlockIndented nv .blockOut sp_gram sp_m →
-        ∀ sp_i sp_c : SurfPos, SIndent nv sp_m sp_i → GLit ':' sp_i sp_c →
-        ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
-        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc) ∧
+      -- Item 541: the conjunct `hkv` (the slot's own route, owed whether or not `nv` was marked) is gone; this chain
+      -- holds it only where `nv ∈ markedCols sc` (item 521) — a reader of the own route must show that membership.
       -- **Item 191: a LIST of ancestors** — the park may stand inside several
       -- open `?` frames at once and the landing names one of them.
       ((∀ nvU ∈ RegisterWitness.markedCols sc,
@@ -27549,7 +27560,7 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
   case' refine_2 =>
     rcases h_vslot with
       ⟨nv, sp_a, h_stream_a, h_top_slot, h_nic_slot, h_sk, h_gs, h_col_vslot,
-       hvs, hkv, hkvUp⟩ | h_inl
+       hvs, hkvUp⟩ | h_inl
     · -- ═══ Item 51: the compact fill of the open slot (`? - a`, `? ? b`,
       -- `? : v`, and the same three on an explicit `:`'s line) — item 33's
       -- reading with the slot's own closure in the entry closure's place. ═══
@@ -27604,27 +27615,18 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
                  -- Item 405: the slot's own route heads the chain, the ancestors'
                  -- (`hkvUp`) follow it, and the DOMAIN is the slot's, unchanged by
                  -- a `-` (`h_mcstep_ne`); an undomained ancestor chain DECLINES.
-                 (match hkv, hkvUp with
+                 (match hkvUp with
                   -- Item 521: `hkvUp` ranges over EVERY mark of `sc` (the slot's own route `kv` for the slot's mark).
-                  | Or.inl kv, Or.inl kvU => Or.inl (RegisterWitness.MarkedColsIn.relay
+                  | Or.inl kvU => Or.inl (RegisterWitness.MarkedColsIn.relay
                       (h_mcstep_ne (by decide) _ (RegisterWitness.MarkedColsIn.self sc)) <| by
                       rintro x hx
-                      by_cases hxe : x = nv
-                      · rw [hxe]
-                        intro sp_m h_bi sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi
-                        exact kv sp_e
-                          (SBlockIndented.compactSeq nv .blockOut m sp_mid _ sp_e h_ind
-                            (SCompactSeq.mk (nv + 1 + m) _ sp_scan' sp_m sp_e
-                              h_dash2 h_gnot2 h_bi h_tail))
-                          sp_i sp_c h_iv h_lit sp_v h_sbi
-                      · intro sp_m h_bi sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi
-                        exact kvU x hx sp_e
-                          (SBlockIndented.compactSeq nv .blockOut m sp_mid _ sp_e h_ind
-                            (SCompactSeq.mk (nv + 1 + m) _ sp_scan' sp_m sp_e
-                              h_dash2 h_gnot2 h_bi h_tail))
-                          sp_i sp_c h_iv h_lit sp_v h_sbi)
-                  | Or.inl _, Or.inr h_altUp => Or.inr (PackAlt.step_blockEntry h_preprocess h_dispatch h_altUp)
-                  | Or.inr h_alt, _ => Or.inr (PackAlt.step_blockEntry h_preprocess h_dispatch h_alt))
+                      intro sp_m h_bi sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi
+                      exact kvU x hx sp_e
+                        (SBlockIndented.compactSeq nv .blockOut m sp_mid _ sp_e h_ind
+                          (SCompactSeq.mk (nv + 1 + m) _ sp_scan' sp_m sp_e
+                            h_dash2 h_gnot2 h_bi h_tail))
+                        sp_i sp_c h_iv h_lit sp_v h_sbi)
+                  | Or.inr h_alt => Or.inr (PackAlt.step_blockEntry h_preprocess h_dispatch h_alt))
                  -- ═══ **Item 257: the compact fill's resume frames, PAID, from
                  -- the SLOT's own top.**  No break was crossed, so the stack this
                  -- `-` pushes onto is the slot's, and `h_top_slot` bounds its top
@@ -27670,22 +27672,13 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
                       -- Item 415: the whole list rides the fill term, as the `∀` face above (item 405) — the
                       -- slot's own route heads it, the ancestors follow, the domain is the slot's.
                       -- Item 521: the list is the projection `markedCols sc` itself.
-                      (match hkv with
-                       | Or.inl kv => Or.inl ⟨RegisterWitness.markedCols sc, h_mcstep_ne (by decide) _ (RegisterWitness.MarkedColsIn.self sc), by
+                       Or.inl ⟨RegisterWitness.markedCols sc, h_mcstep_ne (by decide) _ (RegisterWitness.MarkedColsIn.self sc), by
                            rintro x hx
-                           by_cases hxe : x = nv
-                           · rw [hxe]
-                             intro sp_m h_bi sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi
-                             exact kv sp_e
-                               (SBlockIndented.compactSeq nv .blockOut m sp_mid _ sp_e h_ind
-                                 (SCompactSeq.mk (nv + 1 + m) _ sp_scan' sp_m sp_e h_dash2 h_gnot2 h_bi h_tail))
-                               sp_i sp_c h_iv h_lit sp_v h_sbi
-                           · intro sp_m h_bi sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi
-                             exact kvU x hx sp_e
-                               (SBlockIndented.compactSeq nv .blockOut m sp_mid _ sp_e h_ind
-                                 (SCompactSeq.mk (nv + 1 + m) _ sp_scan' sp_m sp_e h_dash2 h_gnot2 h_bi h_tail))
-                               sp_i sp_c h_iv h_lit sp_v h_sbi⟩
-                       | Or.inr h_alt => Or.inr (PackAlt.step_blockEntry h_preprocess h_dispatch h_alt))
+                           intro sp_m h_bi sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi
+                           exact kvU x hx sp_e
+                             (SBlockIndented.compactSeq nv .blockOut m sp_mid _ sp_e h_ind
+                               (SCompactSeq.mk (nv + 1 + m) _ sp_scan' sp_m sp_e h_dash2 h_gnot2 h_bi h_tail))
+                             sp_i sp_c h_iv h_lit sp_v h_sbi⟩
                   | Or.inr h_alt => Or.inr (PackAlt.step_blockEntry h_preprocess h_dispatch h_alt))
                  -- ═══ **Item 198: the COMPACT fill (`? - a`) does not close the
                  -- park, so the relay this field is paid from — the closed park's
@@ -27712,8 +27705,8 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
                  -- about the stack as handed to the two doors; the base of a pushed
                  -- stack is handed to neither.  The term is `h_kslot`'s, under
                  -- `KeyFrames.bottom`. ═══
-                 (match hkv with
-                  | Or.inl kv => if hms : RegisterWitness.markedCols s' = [nv] then Or.inl (fun nv' hm => by
+                 (match hkvUp with
+                  | Or.inl kvU => if hms : RegisterWitness.markedCols s' = [nv] then Or.inl (fun nv' hm => by
                       rw [hms] at hm; rw [List.mem_singleton.mp hm]
                       exact ⟨[], fun _ h => absurd h (List.not_mem_nil),
                       -- Item 364: K1-fresh PAID on the compact fill — `h_closeF`'s literal cover
@@ -27727,7 +27720,7 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
                               (IndentStackCover.covered_nil_of_top_le h_mono h_top_slot)).of_indents_eq
                             (by split <;> rfl))⟩,
                       fun sp_m h_bi sp_e h_tail =>
-                        KeyFrames.bottom sp_e (kv sp_e
+                        KeyFrames.bottom sp_e (kvU nv ((h_mcstep_ne (by decide) _ (RegisterWitness.MarkedColsIn.self sc)).mem (hms ▸ List.mem_singleton_self nv)) sp_e
                           (SBlockIndented.compactSeq nv .blockOut m sp_mid _ sp_e h_ind
                             (SCompactSeq.mk (nv + 1 + m) _ sp_scan' sp_m sp_e
                               h_dash2 h_gnot2 h_bi h_tail)))⟩) else Or.inr trivial
@@ -27812,14 +27805,9 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
               -- Item 413: the chain one frame up over the SLOT's content — its own route (`hkv`)
               -- heads it, the ancestors' (`hkvUp`) follow, on the slot's domain `nv :: nsU`; a
               -- declined half is RELAYED, not re-written.
-              (match hkv, hkvUp with
-               | Or.inl kv, Or.inl kvU => Or.inl (RegisterWitness.MarkedColsIn.relay (RegisterWitness.MarkedColsIn.self sc) <| by
-                   rintro x hx
-                   by_cases hxe : x = nv
-                   · subst hxe; exact kv
-                   · exact kvU x hx)
-               | Or.inl _, Or.inr h => Or.inr h
-               | Or.inr h, _ => Or.inr h)
+              (match hkvUp with
+               | Or.inl kvU => Or.inl (RegisterWitness.MarkedColsIn.relay (RegisterWitness.MarkedColsIn.self sc) kvU)
+               | Or.inr h => Or.inr h)
               h_mcstep
           -- Item 125: the compact `:` decides its own stamp source; the one
           -- undecided shape (a live register at the `:`'s own column) stays
@@ -28157,20 +28145,21 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
         ∀ sp_mid : SurfPos, SBlockIndented k .blockIn sp_scan' sp_mid →
         ∀ sp_end : SurfPos, SCompactSeqTail k sp_mid sp_end →
         KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc :=
-      match h_vslot with
-      | Or.inl ⟨nv, _, _, _, _, _, _, _, _, Or.inl hkv, _⟩ =>
+      -- Item 545: no mark survives the landing — the domain on `s'` is empty (the dedent closed the slot).
+      if hnil : RegisterWitness.markedCols s' = [] then
+        Or.inl (fun _ hm => absurd (hnil ▸ hm) List.not_mem_nil)
+      else match h_vslot with
+      | Or.inl ⟨nv, _, _, _, _, _, _, _, _, Or.inl kvU⟩ =>
           if hnk : nv ≤ k then
-            if hms : RegisterWitness.markedCols s' = [nv] then
-              Or.inl (fun nv' hm => by
-                rw [hms] at hm; rw [List.mem_singleton.mp hm]
-                exact ⟨[], fun _ h => absurd h (List.not_mem_nil),
-                  fun _ h_indented sp_e h_tail =>
-                    KeyFrames.bottom sp_e (hkv sp_e (slotLandedSeq hnk h_ssl
-                      (SBlockSeqEntries_of_compactTail h_ind h_dash h_gnot h_indented h_tail)))⟩)
-            else Or.inr trivial
+            -- Item 545: every surviving mark rides the slot's chain (`hkvUp`, item 521), not the own mark alone.
+            Or.inl (fun nv' hm =>
+              ⟨[], fun _ h => absurd h (List.not_mem_nil),
+                fun _ h_indented sp_e h_tail =>
+                  KeyFrames.bottom sp_e (kvU nv' ((h_mcstep_ne (by decide) _ (RegisterWitness.MarkedColsIn.self sc)).mem hm) sp_e (slotLandedSeq hnk h_ssl
+                    (SBlockSeqEntries_of_compactTail h_ind h_dash h_gnot h_indented h_tail)))⟩)
           else Or.inr trivial
       -- Item 320: the slot's own alternative, handed on (the catch-all below keeps the residue arm).
-      | Or.inl ⟨_, _, _, _, _, _, _, _, _, Or.inr h_alt, _⟩ => Or.inr h_alt
+      | Or.inl ⟨_, _, _, _, _, _, _, _, _, Or.inr h_alt⟩ => Or.inr h_alt
       | _ => Or.inr trivial
     -- ═══ **Item 307: THE SPEND — the closed park's stack, resumed at this landing's
     -- width in its SEQUENCE case.**  The dedent routes hand this lemma their stack as
@@ -28266,15 +28255,15 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
              -- `?⏎  - a⏎: w`, and through the sibling arm `?⏎- a⏎- b⏎: w`).
              -- A slot with no inner pack, or a landing LEFT of the frame,
              -- keeps the deferral. ═══
-             (match h_vslot with
-              | Or.inl ⟨nv, _, _, _, _, _, _, _, _, Or.inl hkv, Or.inl kvU⟩ =>
+             (if hnil : RegisterWitness.markedCols s' = [] then
+               -- Item 545: no mark survives the landing; the field's domain on `s'` is empty.
+               Or.inl (fun _ hm => absurd (hnil ▸ hm) List.not_mem_nil)
+              else match h_vslot with
+              | Or.inl ⟨nv, _, _, _, _, _, _, _, _, Or.inl kvU⟩ =>
                   if hnk : nv ≤ k then
                     Or.inl (RegisterWitness.MarkedColsIn.relay (h_mcstep_ne (by decide) _ (RegisterWitness.MarkedColsIn.self sc)) <| by
                       rintro x hx _ h_indented sp_e h_tail
-                      by_cases hxe : x = nv
-                      · subst hxe; exact hkv sp_e (slotLandedSeq hnk h_ssl
-                          (SBlockSeqEntries_of_compactTail h_ind h_dash h_gnot h_indented h_tail))
-                      · exact kvU x hx sp_e (slotLandedSeq hnk h_ssl
+                      exact kvU x hx sp_e (slotLandedSeq hnk h_ssl
                           (SBlockSeqEntries_of_compactTail h_ind h_dash h_gnot h_indented h_tail)))
                   -- Item 307/405: behind the slot, the resumed stack's slot route
                   -- (`h_resKslot`) is a singleton with no domain — DECLINED (ruling (a)).
@@ -28299,27 +28288,23 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
              -- value line off it, and this reads the line of the frame that one
              -- stands inside.  Same carrier, same bound — what differs is only
              -- which `:` is owed. ═══
-             (match h_vslot with
-              | Or.inl ⟨nv, _, _, _, _, _, _, _, _, hkv, Or.inl kvU⟩ =>
+             (if hnil : RegisterWitness.markedCols s' = [] then
+               Or.inl ⟨[], RegisterWitness.MarkedColsIn.of_markedCols_nil hnil, fun _ h => absurd h List.not_mem_nil⟩
+              else match h_vslot with
+              | Or.inl ⟨nv, _, _, _, _, _, _, _, _, Or.inl kvU⟩ =>
                   if hnk : nv ≤ k then
                     -- Item 191: the crossing is indifferent to WHICH ancestor's
                     -- line follows, so the whole list rides one term.  Item 418: the
                     -- term is `h_kslot`'s above, less the relay — the held list IS the
                     -- domain (`h_mcstep_ne` carries it across the `-`); where the slot's
                     -- own line was declined upstream, that alternative is carried.
-                    match hkv with
-                    | Or.inl hkv =>
                         Or.inl ⟨RegisterWitness.markedCols sc, h_mcstep_ne (by decide) _ (RegisterWitness.MarkedColsIn.self sc), by
                           rintro x hx _ h_indented sp_e h_tail
-                          by_cases hxe : x = nv
-                          · subst hxe; exact hkv sp_e (slotLandedSeq hnk h_ssl
-                              (SBlockSeqEntries_of_compactTail h_ind h_dash h_gnot h_indented h_tail))
-                          · exact kvU x hx sp_e (slotLandedSeq hnk h_ssl
+                          exact kvU x hx sp_e (slotLandedSeq hnk h_ssl
                               (SBlockSeqEntries_of_compactTail h_ind h_dash h_gnot h_indented h_tail))⟩
-                    | Or.inr h_alt => Or.inr (PackAlt.step_blockEntry h_preprocess h_dispatch h_alt)
                   else Or.inr trivial
               -- Item 320: the frame-above alternative, carried across the `-` (the catch-all keeps the residue arm).
-              | Or.inl ⟨_, _, _, _, _, _, _, _, _, _, Or.inr h_alt⟩ =>
+              | Or.inl ⟨_, _, _, _, _, _, _, _, _, Or.inr h_alt⟩ =>
                   Or.inr (PackAlt.step_blockEntry h_preprocess h_dispatch h_alt)
               | _ => Or.inr trivial)
              -- **Item 198: the value-line stack, across the same step.**  Built above
@@ -28390,24 +28375,12 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
           -- `?⏎  ?⏎    ? -⏎  : v⏎: w` one, and the two inputs differ only in
           -- where the `:` stands. ═══
           (match h_vslot with
-           | Or.inl ⟨nv, _, _, _, _, _, _, _, _, hkv, hkvUp⟩ =>
+           | Or.inl ⟨nv, _, _, _, _, _, _, _, _, hkvUp⟩ =>
                if hnk : nv + 1 ≤ k then
-                 match hkv, hkvUp with
-                 | Or.inl kv, Or.inl kvU =>
-                     Or.inl ⟨RegisterWitness.markedCols sc, slotChainMap hnk h_ssl h_ind (by
-                       rintro nvX hmem
-                       by_cases hxe : nvX = nv
-                       · subst hxe; exact kv
-                       · exact kvU nvX hmem)⟩
-                 | Or.inl kv, Or.inr _ =>
-                     Or.inl ⟨[nv], slotChainMap hnk h_ssl h_ind (by
-                       rintro nvX hmem
-                       rcases List.mem_cons.mp hmem with rfl | hmem'
-                       · exact kv
-                       · exact absurd hmem' (List.not_mem_nil))⟩
-                 | Or.inr _, Or.inl kvU =>
+                 match hkvUp with
+                 | Or.inl kvU =>
                      Or.inl ⟨RegisterWitness.markedCols sc, slotChainMap hnk h_ssl h_ind kvU⟩
-                 | Or.inr h_alt, Or.inr _ => Or.inr h_alt
+                 | Or.inr h_alt => Or.inr h_alt
                else Or.inr trivial
            | _ => Or.inr trivial)
           -- Item 197: the landing's value-line resume, read above at this
@@ -28420,17 +28393,14 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
           -- `slotChainMap` term, with the held list's cover (`hdomU`) kept instead of
           -- dropped; a declined slot line or ancestor list carries its alternative.
           (match h_vslot with
-           | Or.inl ⟨nv, _, _, _, _, _, _, _, _, hkv, hkvUp⟩ =>
+           | Or.inl ⟨nv, _, _, _, _, _, _, _, _, hkvUp⟩ =>
                if hnk : nv + 1 ≤ k then
-                 match hkv, hkvUp with
-                 | Or.inl kv, Or.inl kvU =>
+                 match hkvUp with
+                 | Or.inl kvU =>
                      Or.inl ⟨RegisterWitness.markedCols sc, (by have h1 := (RegisterWitness.AtCol.of_corr hcorr_prep).1; have h2 := SIndent_col h_ind; have h := h_mcstep _ (RegisterWitness.MarkedColsIn.self sc); rw [Int.toNat_natCast] at h; rwa [show ((s_prep.col : Nat) : Nat) = k by omega] at h), (fun hne => h_mcstep_ne hne _ (RegisterWitness.MarkedColsIn.self sc)), slotChainMap hnk h_ssl h_ind (by
                        rintro nvX hmem
-                       by_cases hxe : nvX = nv
-                       · subst hxe; exact kv
-                       · exact kvU nvX hmem)⟩
-                 | Or.inl _, Or.inr h_alt => Or.inr h_alt
-                 | Or.inr h_alt, _ => Or.inr h_alt
+                       exact kvU nvX hmem)⟩
+                 | Or.inr h_alt => Or.inr h_alt
                else if hnil : RegisterWitness.markedCols s' = [] then
                  -- Item 498: no mark survives the landing — the chain's domain on `s'` is empty and the
                  -- `else` pays with the empty list; a surviving ancestor's chain is item (2)'s premise.
@@ -31014,7 +30984,7 @@ lemma accum_block_pending (sc : ScannerState)
         h_corr h_from h_ok
   cases h_pending with
   | noPending _ _ h_col h_arm h_nodoc h_noek h_ntop208 =>
-    exact accum_block_on_noPending sc sp_start sp_block s_prep s' c sp_prep sp_scan'
+    exact accum_block_on_noPending (h_sound := h_sound) sc sp_start sp_block s_prep s' c sp_prep sp_scan'
       -- Item 223: the landing wants the flag alone; the park now carries the
       -- cleared register beside it and this site projects it off.
       h_stream_block (h_col.resolve_right (by simp [sc_noflow_of_prep h_preprocess h_noflow])) hcorr_prep hcorr_result h_corr h_col (h_arm.imp_left And.left)
@@ -31024,7 +30994,8 @@ lemma accum_block_pending (sc : ScannerState)
       h_ntop208 h_base
       -- Item 256: and its shape, which with the empty stack pays the root's
       -- resume frames at floor 0.
-      h_mono (fun hnf hcol => absurd (h_col.resolve_right (by simp [hnf])) hcol)
+      h_mono
+      (fun hnf hcol => absurd (h_col.resolve_right (by simp [hnf])) hcol)
   | pendingDocEnd _ _ _ h_line h_marker h_arm77 h_nic0E _ h_noekE h_nextE =>
     -- Item 36: `[204] l-document-suffix` ends the marker with `s-l-comments`,
     -- so a `-`/`?`/`:` on the marker's own line is a state the scanner refuses
@@ -31339,15 +31310,6 @@ lemma accum_block_pending (sc : ScannerState)
              -- states where the stack it was opened over stops, and the compact
              -- fill on the far side of this door measures its push against it.
              hvs.1, h_nic48, h_sk58, rfl, hvs.2.1, hvs.2.2,
-             -- Item 92: the frame's value-line pack rides the slot into the
-             -- compact fill — the completed KEY node closes the `?` entry
-             -- through `[188]`'s explicit constructor (`? - a⏎: - w`).
-             (match h_expl51 with
-              | Or.inl ⟨sp_q, h_qlit, route, _⟩ => Or.inl
-                  (fun sp_m h_bo sp_i sp_c h_iv h_lit sp_v h_sbi =>
-                    ResumeFrames.one (route sp_v (SBlockMapEntry.explicit nmv sp_q sp_scan sp_m sp_i sp_c
-                      sp_v h_qlit h_bo h_iv h_lit h_sbi)))
-              | Or.inr _ => Or.inr trivial),
              -- ═══ **Item 190: and the frame ONE LEVEL UP, composed the same
              -- way.**  `h_explUp` carries the outer entry's value line against
              -- THIS `?`'s entry route, so the compact fill closes this frame's
@@ -31368,11 +31330,29 @@ lemma accum_block_pending (sc : ScannerState)
                         · exact up nvU ((List.mem_cons.1 (hdom.mem hmem)).resolve_left hEq) sp_m
                             (SBlockMapEntry.explicitEmpty nmv sp_q sp_scan sp_m h_qlit h_bo)
                             sp_i sp_c h_iv h_lit sp_v h_sbi
-                   -- a chain with no own `?` route: the own mark has no line to pay — DECLINED, named.
-                   | Or.inr _ => Or.inr trivial)
-              -- Item 405: a park with no `?` chain (the `NotQuestionPark` fallback,
-              -- item 404's third STARVED birth) names no domain — DECLINED (ruling (a)).
-              | Or.inr _ => Or.inr trivial)⟩
+                   -- Item 541: a chain with no own `?` route (`NotQuestionPark`) — PAID where the slot's own
+                   -- column holds no mark (every mark is then an ancestor's); a marked own column: DECLINED, named.
+                   | Or.inr _ => if hown : nmv ∈ RegisterWitness.markedCols sc then Or.inr trivial else Or.inl
+                      fun nvU hmem sp_m h_bo sp_i sp_c h_iv h_lit sp_v h_sbi =>
+                        up nvU ((List.mem_cons.1 (hdom.mem hmem)).resolve_left
+                          (fun hEq => hown (hEq ▸ hmem))) sp_m
+                          (SBlockMapEntry.explicitEmpty nmv sp_q sp_scan sp_m h_qlit h_bo)
+                          sp_i sp_c h_iv h_lit sp_v h_sbi)
+              -- Item 541: no ancestors' chain at this park — PAID where every mark held is the slot's own and
+              -- its `?` route is (`? - a`), and where no mark is held (`? a⏎: - b`); a held ancestor
+              -- (`? ? a⏎  : - b`) has no carrier: DECLINED.
+              | Or.inr _ =>
+                  if hall : ∀ x ∈ RegisterWitness.markedCols sc, x = nmv then
+                    (match h_expl51 with
+                     | Or.inl ⟨sp_q', h_qlit', route, _⟩ => Or.inl
+                        fun nvU hmem sp_m h_bo sp_i sp_c h_iv h_lit sp_v h_sbi => by
+                          have hEq := hall nvU hmem
+                          subst hEq
+                          exact ResumeFrames.one (route sp_v (SBlockMapEntry.explicit _ sp_q' sp_scan sp_m sp_i sp_c sp_v
+                            h_qlit' h_bo h_iv h_lit h_sbi))
+                     | Or.inr _ => if hnil : RegisterWitness.markedCols sc = [] then
+                         Or.inl (fun _ hmem => absurd (hnil ▸ hmem) List.not_mem_nil) else Or.inr trivial)
+                  else Or.inr trivial)⟩
          | Or.inr h_st => Or.inr (fun _ h_pay => (dispatch_refutes_sameLine h_nic48 h_real48 (Or.inl h_st)
             (preprocess_preserves_implicitValueLine sc s_prep c h_preprocess)
             (preprocess_preserves_docStartLine sc s_prep c h_preprocess)
@@ -35812,7 +35792,9 @@ lemma content_dispatch_routed
     -- Item 340: the landing's own alternative, paid by the caller from its park (the flip's premise).
     (h_alt : PackAlt s_prep)
     -- Item 349: the column-0 landing fact, paid by the caller from `preprocess_col0_dead`.
-    (h_dead : s_prep.col = 0 → ExplicitValueRefused s_prep ∧ RegisterWitness.MarkedColsIn s_prep []) :
+    (h_dead : s_prep.col = 0 → ExplicitValueRefused s_prep ∧ RegisterWitness.MarkedColsIn s_prep [])
+    -- Item 540: a refused register leaves no marked slot at the landing (every caller holds `Sound`).
+    (h_nomark : ExplicitValueRefused s_prep → RegisterWitness.MarkedColsIn s_prep []) :
     ∃ sp_gram' sp_block' sp_flow' sp_scan',
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
@@ -35898,7 +35880,7 @@ lemma content_dispatch_routed
         refine Or.inl ⟨⟨k, h_route_k, h_kcol,
           -- Item 94: the run heads a landed key, and no `?` fits to its
           -- left on either branch, so no value line twins the route.
-          (if hk : k = 0 then Or.inl ⟨[], RegisterWitness.dispatchContent_markedCols h_dispatch ((h_dead (by rw [← hcorr_prep.col_eq]; have := SIndent_col h_ind; rw [hcol0] at this; omega)).2.transport (by split <;> rfl) (by split <;> rfl)), fun _ h => absurd h List.not_mem_nil⟩ else Or.inr (PackAlt.step_dispatch h_dispatch h_alt)), h_resF.imp_right (fun _ => trivial), h_resFV⟩, h_props, ?_,
+          (if hk : k = 0 then Or.inl ⟨[], RegisterWitness.dispatchContent_markedCols h_dispatch ((h_dead (by rw [← hcorr_prep.col_eq]; have := SIndent_col h_ind; rw [hcol0] at this; omega)).2.transport (by split <;> rfl) (by split <;> rfl)), fun _ h => absurd h List.not_mem_nil⟩ else Classical.byCases (fun hr : ExplicitValueRefused s_prep => have h0 := h_nomark hr; Or.inl ⟨[], RegisterWitness.dispatchContent_markedCols h_dispatch (h0.transport (by split <;> rfl) (by split <;> rfl)), fun _ h => absurd h List.not_mem_nil⟩) (fun _ => Or.inr (PackAlt.step_dispatch h_dispatch h_alt))), h_resF.imp_right (fun _ => trivial), h_resFV⟩, h_props, ?_,
           by rw [h_sk, allowDirectives_update_simpleKey]; exact h_sk_poss⟩
         rw [h_sk, allowDirectives_update_simpleKey, h_sk_pos,
             h_line', allowDirectives_update_line]
@@ -36176,7 +36158,7 @@ lemma content_dispatch_routed
                               { s_prep with allowDirectives := false, documentEverStarted := true }
                             else s_prep).indents = s_prep.indents from by split <;> rfl])
                         (by rw [h_pp, allowDirectives_update_simpleKey]) h_seq),
-                      h_ol, h_tws2, h_kcol_of h_pp, (if hk : k = 0 then Or.inl ⟨[], RegisterWitness.dispatchContent_markedCols h_dispatch ((h_dead (by rw [← hcorr_prep.col_eq]; have := SIndent_col h_ind; rw [hcol0] at this; omega)).2.transport (by split <;> rfl) (by split <;> rfl)), fun _ h => absurd h List.not_mem_nil⟩ else Or.inr (PackAlt.step_dispatch h_dispatch h_alt)),
+                      h_ol, h_tws2, h_kcol_of h_pp, (if hk : k = 0 then Or.inl ⟨[], RegisterWitness.dispatchContent_markedCols h_dispatch ((h_dead (by rw [← hcorr_prep.col_eq]; have := SIndent_col h_ind; rw [hcol0] at this; omega)).2.transport (by split <;> rfl) (by split <;> rfl)), fun _ h => absurd h List.not_mem_nil⟩ else Classical.byCases (fun hr : ExplicitValueRefused s_prep => have h0 := h_nomark hr; Or.inl ⟨[], RegisterWitness.dispatchContent_markedCols h_dispatch (h0.transport (by split <;> rfl) (by split <;> rfl)), fun _ h => absurd h List.not_mem_nil⟩) (fun _ => Or.inr (PackAlt.step_dispatch h_dispatch h_alt))),
                       h_resF.imp_right (fun _ => trivial), h_resFV, h_resQ⟩
       -- Item 109: the RESUMING context first.  It is the honest reading where
       -- it exists, and it exists exactly when the park that closed here kept
@@ -36474,14 +36456,16 @@ lemma content_dispatch_after_close
     (h_possD : s_prep.simpleKey.possible = true)
     (h_dead : s_prep.col = 0 → ExplicitValueRefused s_prep ∧ RegisterWitness.MarkedColsIn s_prep [])
     -- Item 365: the park's alternative, stepped to `s_prep` by the three content callers.
-    (h_alt : PackAlt s_prep) :
+    (h_alt : PackAlt s_prep)
+    -- Item 540: forwarded — a refused register leaves no marked slot at the landing.
+    (h_nomark : ExplicitValueRefused s_prep → RegisterWitness.MarkedColsIn s_prep []) :
     ∃ sp_gram' sp_block' sp_flow' sp_scan',
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
       FlowStackB sp_start 0 0 none s' 0 #[] #[] .sep sp_block' sp_flow' ∧
       PendingNode s' false sp_start sp_flow' sp_scan' ∧
       ScannerSurfCorr s' sp_scan' :=
-  content_dispatch_routed (h_dead := h_dead) (h_alt := h_alt) (h_possD := h_possD) (h_src := h_src) sp_start sp_block sp_block s_prep s' c sp_prep sp_scan'
+  content_dispatch_routed (h_dead := h_dead) (h_alt := h_alt) (h_nomark := h_nomark) (h_possD := h_possD) (h_src := h_src) sp_start sp_block sp_block s_prep s' c sp_prep sp_scan'
     h_stream_block h_sep h_nic_prep hcorr_prep hcorr_result h_not_doc hpeek
     h_flow_disp h_dispatch
     -- Item 139: the same route, named — this lemma is the INDENTED callers'
@@ -36563,7 +36547,9 @@ lemma accum_content_on_noPending
     (h_nodoc : GStar SLDocumentPrefix sp_start sp_block)
     -- Item 284: what the token behind this landing pays a property run's
     -- slot face with (`SlotGateAt`).
-    (h_src : SlotGateAt s_prep) :
+    (h_src : SlotGateAt s_prep)
+    -- Item 540: the seed's dead register (`h_noek`) leaves no marked slot at the landing.
+    (h_nomark : RegisterWitness.MarkedColsIn s_prep []) :
     ∃ sp_gram' sp_block' sp_flow' sp_scan',
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
@@ -36592,7 +36578,7 @@ lemma accum_content_on_noPending
   · obtain ⟨sp_sep, h_sep, hcorr_sep⟩ :=
       preprocess_some_separate_lines_0 sc sp_block s_prep c h_corr hcol h_preprocess
     have hsp_eq := ScannerSurfCorr_unique hcorr_prep hcorr_sep; subst hsp_eq
-    exact content_dispatch_routed (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess h_alt) (h_possD := (preprocess_saved_key_fresh h_park (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) (h_src := h_src) sp_start sp_block sp_block s_prep s' c sp_prep sp_scan'
+    exact content_dispatch_routed (h_dead := h_dead) (h_nomark := fun _ => h_nomark) (h_alt := PackAlt.step_preprocess h_preprocess h_alt) (h_possD := (preprocess_saved_key_fresh h_park (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) (h_src := h_src) sp_start sp_block sp_block s_prep s' c sp_prep sp_scan'
       h_stream_block h_sep (nic_false_of_flow_disp h_preprocess h_flow_disp)
       hcorr_prep hcorr_result h_not_doc hpeek h_flow_disp h_dispatch
       (fun _ => nodocNodeRoute h_nodoc)
@@ -36607,7 +36593,7 @@ lemma accum_content_on_noPending
       preprocess_some_separate_0_anyCol sc sp_block s_prep c h_corr h_preprocess (GStar.nil _) (fun _ => h_gateN)
     have h_sep := h_sep_or.resolve_right (fun _ => hcol h_colN)
     have hsp_eq := ScannerSurfCorr_unique hcorr_prep hcorr_sep; subst hsp_eq
-    exact content_dispatch_routed (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess h_alt) (h_possD := (preprocess_saved_key_fresh h_park (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) (h_src := h_src) sp_start sp_block sp_block s_prep s' c sp_prep sp_scan'
+    exact content_dispatch_routed (h_dead := h_dead) (h_nomark := fun _ => h_nomark) (h_alt := PackAlt.step_preprocess h_preprocess h_alt) (h_possD := (preprocess_saved_key_fresh h_park (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) (h_src := h_src) sp_start sp_block sp_block s_prep s' c sp_prep sp_scan'
       h_stream_block h_sep (nic_false_of_flow_disp h_preprocess h_flow_disp)
       hcorr_prep hcorr_result h_not_doc hpeek h_flow_disp h_dispatch
       (fun _ => nodocNodeRoute h_nodoc)
@@ -37897,7 +37883,7 @@ lemma accum_content_on_pendingBlock_indented
             (IndentStackCover.preprocess_cover h_preprocess h_cv0) hmemw h_ww)
         · exact Or.inr trivial
       · exact Or.inr trivial
-    exact content_dispatch_after_close (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_possD := (preprocess_saved_key_fresh h_ska (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) (h_src := h_src) sp_start sp_mid s_prep s' c sp_prep sp_scan'
+    exact content_dispatch_after_close (h_dead := h_dead) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_possD := (preprocess_saved_key_fresh h_ska (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) (h_src := h_src) sp_start sp_mid s_prep s' c sp_prep sp_scan'
       h_stream_mid h_sep_del (nic_false_of_flow_disp h_preprocess h_flow_disp)
       hcorr_prep hcorr_result h_not_doc (preprocess_some_peek h_preprocess)
       h_flow_disp h_dispatch
@@ -38709,7 +38695,7 @@ lemma accum_content_on_pendingMapValue_indented
             (IndentStackCover.preprocess_cover h_preprocess h_cv0) hmemw h_ww)
         · exact Or.inr trivial
       · exact Or.inr trivial
-    exact content_dispatch_after_close (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_possD := (preprocess_saved_key_fresh h_ska (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) (h_src := h_src) sp_start sp_mid s_prep s' c sp_prep sp_scan'
+    exact content_dispatch_after_close (h_dead := h_dead) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_possD := (preprocess_saved_key_fresh h_ska (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) (h_src := h_src) sp_start sp_mid s_prep s' c sp_prep sp_scan'
       h_stream_mid h_sep_del (nic_false_of_flow_disp h_preprocess h_flow_disp)
       hcorr_prep hcorr_result h_not_doc (preprocess_some_peek h_preprocess)
       h_flow_disp h_dispatch
@@ -39037,7 +39023,7 @@ lemma accum_content_pending (sc : ScannerState)
       -- `---⏎a: 1` are ONE explicit document each. ═══
       rcases h_mk with h_mk_on | _
       · obtain ⟨sp_mk, h_ssl_mk, mkroute⟩ := h_mk_on sp_mid h_ssl
-        exact content_dispatch_routed (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_possD := preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (h_src := slotGateAt_of_parkSource h_srcP h_bare h_preprocess h_noflow_prep h_ska h_base) sp_start sp_mk sp_mid s_prep s' c sp_prep sp_scan'
+        exact content_dispatch_routed (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (h_src := slotGateAt_of_parkSource h_srcP h_bare h_preprocess h_noflow_prep h_ska h_base) sp_start sp_mk sp_mid s_prep s' c sp_prep sp_scan'
           h_stream_mid
           (SSeparateLines.commented 0 sp_mk sp_mid sp_prep h_ssl_mk
             (SFlowLinePrefix.mk 0 sp_mid sp_mid sp_prep (SIndent.zero sp_mid)
@@ -39084,7 +39070,7 @@ lemma accum_content_pending (sc : ScannerState)
         | Or.inr _ =>
             bareNodeRoute_or_refused_content h_stream_mid h_bare h_preprocess
               h_noflow_prep h_ska h_base h_tail139 h_dispatch h_noflow_s' h_gate
-      exact content_dispatch_routed (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_possD := preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (h_src := slotGateAt_of_parkSource h_srcP h_bare h_preprocess h_noflow_prep h_ska h_base) sp_start sp_mid sp_mid s_prep s' c sp_prep sp_scan'
+      exact content_dispatch_routed (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (h_src := slotGateAt_of_parkSource h_srcP h_bare h_preprocess h_noflow_prep h_ska h_base) sp_start sp_mid sp_mid s_prep s' c sp_prep sp_scan'
         h_stream_mid h_sep (nic_false_of_flow_disp h_preprocess h_flow_disp)
         hcorr_prep hcorr_result h_not_doc
         (preprocess_some_peek h_preprocess) h_flow_disp h_dispatch h_route_mid h_keyctx
@@ -39161,7 +39147,7 @@ lemma accum_content_pending (sc : ScannerState)
         -- `---⏎a: 1` are ONE explicit document each. ═══
         rcases h_mk with h_mk_on | _
         · obtain ⟨sp_mk, h_ssl_mk, mkroute⟩ := h_mk_on sp_mid h_ssl
-          exact content_dispatch_routed (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_possD := preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (h_src := slotGateAt_of_parkSource h_srcP h_bare h_preprocess h_noflow_prep h_ska h_base) sp_start sp_mk sp_mid s_prep s' c sp_prep sp_scan'
+          exact content_dispatch_routed (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (h_src := slotGateAt_of_parkSource h_srcP h_bare h_preprocess h_noflow_prep h_ska h_base) sp_start sp_mk sp_mid s_prep s' c sp_prep sp_scan'
             h_stream_mid
             (SSeparateLines.commented 0 sp_mk sp_mid sp_prep h_ssl_mk
               (SFlowLinePrefix.mk 0 sp_mid sp_mid sp_prep (SIndent.zero sp_mid)
@@ -39198,7 +39184,7 @@ lemma accum_content_pending (sc : ScannerState)
           | Or.inr _ =>
               bareNodeRoute_or_refused_content h_stream_mid h_bare h_preprocess
                 h_noflow_prep h_ska h_base h_tail139 h_dispatch h_noflow_s' h_gate
-        exact content_dispatch_routed (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_possD := preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (h_src := slotGateAt_of_parkSource h_srcP h_bare h_preprocess h_noflow_prep h_ska h_base) sp_start sp_mid sp_mid s_prep s' c sp_prep sp_scan'
+        exact content_dispatch_routed (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (h_src := slotGateAt_of_parkSource h_srcP h_bare h_preprocess h_noflow_prep h_ska h_base) sp_start sp_mid sp_mid s_prep s' c sp_prep sp_scan'
           h_stream_mid h_sep (nic_false_of_flow_disp h_preprocess h_flow_disp)
           hcorr_prep hcorr_result h_not_doc
           (preprocess_some_peek h_preprocess) h_flow_disp h_dispatch h_route_mid h_keyctx
@@ -39224,7 +39210,7 @@ lemma accum_content_pending (sc : ScannerState)
     -- dispatch starts is the stream's FIRST document, so it lands in
     -- `single`'s own `l-any-document?` slot instead of the implicit
     -- continuation of a stream that has started nothing. ═══
-    exact accum_content_on_noPending (h_dead := h_dead) (h_colN := h_col76.resolve_right (by simp [noflow_of_fl0 h_fl0])) (h_alt := PackAlt.ofRefused (h_noek76 h_scflow)) (h_src := slotGateAt_of_noPending h_base h_mono (h_ntop76 h_scflow) h_preprocess) sc sp_start sp_block s_prep s' c sp_prep sp_scan'
+    exact accum_content_on_noPending (h_dead := h_dead) (h_nomark := RegisterWitness.preprocess_markedCols h_preprocess (RegisterWitness.MarkedColsIn.of_explicitKeyLine_none h_sound h_fl0 (h_noek76 h_scflow))) (h_colN := h_col76.resolve_right (by simp [noflow_of_fl0 h_fl0])) (h_alt := PackAlt.ofRefused (h_noek76 h_scflow)) (h_src := slotGateAt_of_noPending h_base h_mono (h_ntop76 h_scflow) h_preprocess) sc sp_start sp_block s_prep s' c sp_prep sp_scan'
       h_stream_block hcorr_prep hcorr_result h_corr h_preprocess h_dn h_fv
       (h_arm76.resolve_right (by rw [h_scflow]; simp)).left
       h_not_doc h_flow_disp h_dispatch
@@ -39382,7 +39368,7 @@ lemma accum_content_pending (sc : ScannerState)
     have h_sep : SSeparateLines 0 sp_scan sp_prep :=
       SSeparateLines.inline 0 sp_scan sp_prep
         (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextS (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) h_dispatch))
-    exact content_dispatch_routed (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (PackAlt.ofRefused h_noekS)) (h_possD := (preprocess_saved_key_fresh h_armS.1 h_noflow_prep h_preprocess).1) (h_src := slotGateAt_of_offerPred (offerPred_of_docStart h_realS h_markerS) h_base h_preprocess) sp_start sp_scan sp_block s_prep s' c sp_prep sp_scan'
+    exact content_dispatch_routed (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (PackAlt.ofRefused h_noekS)) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := (preprocess_saved_key_fresh h_armS.1 h_noflow_prep h_preprocess).1) (h_src := slotGateAt_of_offerPred (offerPred_of_docStart h_realS h_markerS) h_base h_preprocess) sp_start sp_scan sp_block s_prep s' c sp_prep sp_scan'
       h_stream_block h_sep (nic_false_of_flow_disp h_preprocess h_flow_disp)
       hcorr_prep hcorr_result h_not_doc (preprocess_some_peek h_preprocess)
       h_flow_disp h_dispatch
@@ -39552,7 +39538,7 @@ lemma accum_content_pending (sc : ScannerState)
                 h_indk⟩, hkc.2.1, hkc.2.2⟩
             · exact Or.inr trivial
         · exact Or.inr trivial
-      exact content_dispatch_after_close (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_possD := preprocess_saved_key_possible_post (landing_or_park_ska h_noflow_prep hcol_mid.2 (Or.inr h_col0_p) h_preprocess) h_noflow_prep h_preprocess) (h_src := slotGateAt_of_propsPark h_slot_p (dangling_none_of_check h_dn (landing_or_park_ska h_noflow_prep hcol_mid.2 (Or.inr h_col0_p) h_preprocess)) ((propsPark_prevReal_prop h_real_p h_run h_anchor_p h_tag_p).imp (fun _ h => ⟨h.1, h.2.1⟩)) h_base h_preprocess) sp_start sp_mid s_prep s' c sp_prep sp_scan'
+      exact content_dispatch_after_close (h_dead := h_dead) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_possD := preprocess_saved_key_possible_post (landing_or_park_ska h_noflow_prep hcol_mid.2 (Or.inr h_col0_p) h_preprocess) h_noflow_prep h_preprocess) (h_src := slotGateAt_of_propsPark h_slot_p (dangling_none_of_check h_dn (landing_or_park_ska h_noflow_prep hcol_mid.2 (Or.inr h_col0_p) h_preprocess)) ((propsPark_prevReal_prop h_real_p h_run h_anchor_p h_tag_p).imp (fun _ h => ⟨h.1, h.2.1⟩)) h_base h_preprocess) sp_start sp_mid s_prep s' c sp_prep sp_scan'
         h_stream_mid h_sep (nic_false_of_flow_disp h_preprocess h_flow_disp)
         hcorr_prep hcorr_result h_not_doc
           (preprocess_some_peek h_preprocess) h_flow_disp h_dispatch (h_keyctx (GStar.nil _) (fun _ _ => (h_nextP (noflow_of_fl0 h_fl0)).gate) h_close_pending)
