@@ -20634,12 +20634,73 @@ def tally (rows : List String) : Tally := Id.run do
     | _, _ => pure ()
   return t
 
+section Statements
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge (TSLYamlStream)
+open L4YAML.Proofs.CouplingBridge
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
+open L4YAML.Proofs.Serialization.TokenEvents (goOut)
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+open L4YAML.Surface
+
+/-- The tokens the two-entry inputs hold before the second indicator: all silent. -/
+def silentKind (t : YamlToken) : Bool :=
+  t == .placeholder || t == .blockSequenceStart || t == .blockEntry || t == .blockMappingStart ||
+    t == .key || t == .value
+
+/-- The three-character input `c⏎c`. -/
+def twoIn (c : Char) : String := String.ofList [c, '\n', c]
+
+/-- The scanner's own readings at `c⏎c`: the first indicator's step off the preprocessed state, then
+the state the SECOND indicator's dispatch starts from (after the second preprocess), and that dispatch.
+Predictions (written and committed before this ran): U1 true at each of `-`, `?`, `:`; U2 the second
+dispatch's result carries 0 events; U3 its tokens are placeholder, placeholder, `blockSequenceStart`,
+`blockEntry`, placeholder, placeholder, `blockEntry` at `-`; the same with `blockMappingStart` / `key`
+/ `key` at `?`; `blockMappingStart`, `key`, `value`, `key`, placeholder, `value` at `:` (no second
+`blockMappingStart`, no `blockEnd` anywhere: the level stays open); U4 the stack before the second
+dispatch is the sentinel and the one level at column 0, of the indicator's kind. -/
+def secondStepB (c : Char) : Bool :=
+  match scanNextToken_preprocess (ScannerState.mk' (twoIn c)) with
+  | .ok (some (s₀, c₀)) =>
+    c₀ == c && s₀.offset == 0 && s₀.col == 0 && s₀.input == twoIn c && s₀.peek? == some c &&
+    s₀.tokens.toList.all (·.val == .placeholder) &&
+    (match scanNextToken_dispatchBlockIndicators s₀ c with
+     | .ok (some s₁) =>
+       (match scanNextToken_preprocess s₁ with
+        | .ok (some (s, c')) =>
+          c' == c && s.offset == 2 && s.col == 0 && s.input == twoIn c && s.peek? == some c &&
+          s.tokens.toList.all (silentKind ·.val) &&
+          (s.tokens.toList.drop s.simpleKey.tokenIndex).take 2 |>.all (·.val == .placeholder) &&
+          (match scanNextToken_dispatchBlockIndicators s c with | .ok (some _) => true | _ => false)
+        | _ => false)
+     | _ => false)
+  | _ => false
+
+/-- The second dispatch's result, read by the executable: token kinds, event count, and the stack the
+dispatch started from. -/
+def secondStepOut (c : Char) : Option (List String × Nat × List (Int × Bool)) :=
+  match scanNextToken_preprocess (ScannerState.mk' (twoIn c)) with
+  | .ok (some (s₀, _)) =>
+    match scanNextToken_dispatchBlockIndicators s₀ c with
+    | .ok (some s₁) =>
+      match scanNextToken_preprocess s₁ with
+      | .ok (some (s, _)) =>
+        match scanNextToken_dispatchBlockIndicators s c with
+        | .ok (some s') => some (s'.tokens.toList.map (reprStr ·.val), (goOut s'.tokens.toList []).1.length,
+            s.indents.toList.map fun e => (e.column, e.isSequence))
+        | _ => none
+      | _ => none
+    | _ => none
+  | _ => none
+end Statements
+
 end P147
 
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
   IO.println s!"P147 {repr t}"
+  IO.println s!"P147 second step: {['-', '?', ':'].map fun c => (c, P147.secondStepB c, P147.secondStepOut c)}"
 end P147Test
 
 namespace P141Test
