@@ -888,7 +888,7 @@ def expectedConsumers : List String :=
 def expectedWriters : List String :=
   ["L4YAML.Proofs.PreprocessIndentStable.IndentFloor.transport ×1 (PreprocessIndentStable)",
   "L4YAML.Proofs.StreamAccum.FlowBaseRoutes.ofValue ×3 (StreamAccum)",
-  "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock ×27 (StreamAccum)",
+  "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock ×26 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_block_on_noPending ×7 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock ×26 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent ×23 (StreamAccum)",
