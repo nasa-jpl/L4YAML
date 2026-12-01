@@ -19139,7 +19139,7 @@ call site), token or no token: a reserved directive pushes none (`silent`).  The
 `run` = `directivesPresent` (the scanner's own bit — a silent directive leaves no token to read it off);
 `seed` = nothing but `streamStart` scanned, no event, no handle; `docEnd` = a `...` park, `endDocument` last,
 no handle; anything else is a `%` the three steps do not cover.  `resOk` = the step's result is the statements':
-`scanDirective s_prep`'s tokens, the events unchanged, the handles = the named one (if any) on the pending ones,
+`scanDirective s_prep`'s tokens, the events unchanged, the handles = `declaredHandle` of the consumed span on the pending ones,
 `directivesPresent` set.  Predictions (filed before the run): 65 token steps; 69 with the silent ones, 0 other. -/
 structure DirSteps where
   steps : Nat := 0
@@ -19162,13 +19162,12 @@ def dirSteps (rows : List String) : DirSteps := Id.run do
           if sp.col == 0 && !atDocumentStart sp && !atDocumentEnd sp then
             let toks := sp.tokens.toList
             let pushed := post.tokens.toList.drop sp.tokens.size
-            let named := pushed.filterMap fun tk => match tk.val with
-              | .tagDirective h _ => if L4YAML.Proofs.Serialization.TokenEvents.isNamedHandle h then some h else none
-              | _ => none
+            -- the statements' handle: `declaredHandle` on the span the step consumed, not the token it pushed
+            let named := (L4YAML.Proofs.Serialization.EventsOf.declaredHandle (P100.spanAt s sp.offset post.offset)).toList
             let real := toks.filter fun tk => !P119.isPlaceholder tk.val
             let (ev, p) := goOut toks []
             let res := (scanDirective sp).toOption.map (·.tokens.toList) == some post.tokens.toList &&
-              goOut post.tokens.toList [] == (ev, named.reverse ++ p) && post.directivesPresent
+              goOut post.tokens.toList [] == (ev, named ++ p) && post.directivesPresent
             t := { t with steps := t.steps + 1, resOk := t.resOk + (if res then 1 else 0),
                           silent := t.silent + (if P135.hasTok pushed P135.isDirective then 0 else 1) }
             if sp.directivesPresent then t := { t with run := t.run + 1 }
@@ -19191,7 +19190,7 @@ def dirStepRows : List String :=
 
 /-- Reserved directives (`[83]`): the scanner pushes no token for them, at each of the three starts. -/
 def reservedRows : List String :=
-  ["%FOO bar\n---\n", "...\n%FOO\n---\n", "%FOO\n%TAG !a! x\n---\n", "%TAG !a! x\n%FOO\n---\n",
+  ["%FOO bar\n---\n", "...\n%FOO\n---\n", "%FOO\n%TAG !a! x # c\n---\n", "%TAG !a! x\r\n%FOO\n---\n",
    "a\n...\n%FOO a b\n%YAML 1.2\n--- b\n"]
 
 end P136
