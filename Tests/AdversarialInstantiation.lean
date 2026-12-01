@@ -20604,6 +20604,7 @@ structure Tally where
   endMismatch : List String := []
   kindMismatch : List String := []
   depths : List (String × Nat) := []
+  explicitValue : List (String × Nat) := []
   deriving Repr
 
 def tally (rows : List String) : Tally := Id.run do
@@ -20621,8 +20622,10 @@ def tally (rows : List String) : Tally := Id.run do
             if b.length > a.length && (k == "bEntry" || k == "key" || k == "value") then
               let cnt (l : List String) (x : String) := (l.filter (· == x)).length
               let opened := cnt b "bSeqStart" + cnt b "bMapStart" > cnt a "bSeqStart" + cnt a "bMapStart"
-              if !opened then
-                let ends := cnt b "bEnd" - cnt a "bEnd"
+              let ends := cnt b "bEnd" - cnt a "bEnd"
+              if !opened && k == "value" && cnt b "key" == cnt a "key" then
+                t := { t with explicitValue := bumpS t.explicitValue s!"value/{ends}" }
+              else if !opened then
                 let tag := s!"{k} @{repr (String.ofList (s.toList.take 40))}"
                 let preL := pre.indents.toList
                 t := { t with kinds := bumpS t.kinds k,
@@ -20872,9 +20875,77 @@ lemma colonKey_closes (ks₁ ks : List FrameLevel) (n : Nat) (sp_start sp sp_key
   cases TResumeFrames.colonRoute ks₁ h h_ind h_key with
   | colon m hr => simpa using hr sp' sp_k [] h_lit (TBlockNode.emptyNode (m + 1) .blockOut _ _ h_ssl)
 
+/-- The input `*a : *b⏎*c : *d`: two implicit-key entries, every node an alias (four distinct events). -/
+def ordIn : List Char := ['*', 'a', ' ', ':', ' ', '*', 'b', '\n', '*', 'c', ' ', ':', ' ', '*', 'd']
+
+private lemma notAnchorSp (rest : List Char) (col : Nat) :
+    GNot (GChar isNsAnchorChar) ⟨' ' :: rest, col⟩ := fun _ h => by
+  cases h with | mk _ _ _ hp => exact absurd hp (by unfold isNsAnchorChar isNsChar; decide)
+
+private lemma notAnchorLf (rest : List Char) (col : Nat) :
+    GNot (GChar isNsAnchorChar) ⟨'\n' :: rest, col⟩ := fun _ h => by
+  cases h with | mk _ _ _ hp => exact absurd hp (by unfold isNsAnchorChar isNsChar; decide)
+
+private lemma nsLetter (c : Char) (h : c = 'a' ∨ c = 'b' ∨ c = 'c' ∨ c = 'd') : isNsAnchorChar c := by
+  rcases h with rfl | rfl | rfl | rfl <;> (unfold isNsAnchorChar isNsChar; decide)
+
+/-- The key `*a ` at column 0 of the first line. -/
+private lemma ordKeyA : TImplicitKey ⟨ordIn, 0⟩ ⟨[':', ' ', '*', 'b', '\n', '*', 'c', ' ', ':', ' ', '*', 'd'], 3⟩
+    [.useAlias "a"] :=
+  .jsonKey _ ⟨[' ', ':', ' ', '*', 'b', '\n', '*', 'c', ' ', ':', ' ', '*', 'd'], 2⟩ _ _
+    (.alias 0 .blockKey _ _ _ ⟨.mk _ 0 _ (.mk _ _ _ (.mk 'a' _ 1 (nsLetter 'a' (.inl rfl))) (.nil _))
+      (notAnchorSp _ _), rfl⟩)
+    (.some _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _))))
+
+/-- The key `*c ` at column 0 of the second line. -/
+private lemma ordKeyC : TImplicitKey ⟨['*', 'c', ' ', ':', ' ', '*', 'd'], 0⟩ ⟨[':', ' ', '*', 'd'], 3⟩
+    [.useAlias "c"] :=
+  .jsonKey _ ⟨[' ', ':', ' ', '*', 'd'], 2⟩ _ _
+    (.alias 0 .blockKey _ _ _ ⟨.mk _ 0 _ (.mk _ _ _ (.mk 'c' _ 1 (nsLetter 'c' (.inr (.inr (.inl rfl))))) (.nil _))
+      (notAnchorSp _ _), rfl⟩)
+    (.some _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _))))
+
+/-- The first entry `*a : *b⏎`. -/
+lemma ordEntry1 : TBlockMapEntry 0 ⟨ordIn, 0⟩ ⟨['*', 'c', ' ', ':', ' ', '*', 'd'], 0⟩ ([.useAlias "a"] ++ [.useAlias "b"]) :=
+  .implicitKeyNode 0 _ ⟨[':', ' ', '*', 'b', '\n', '*', 'c', ' ', ':', ' ', '*', 'd'], 3⟩ ⟨[' ', '*', 'b', '\n', '*', 'c', ' ', ':', ' ', '*', 'd'], 4⟩ _ _ _
+    ordKeyA (GLit.mk _ 3)
+    (.flowInBlock 1 .blockOut _ ⟨['*', 'b', '\n', '*', 'c', ' ', ':', ' ', '*', 'd'], 5⟩ ⟨['\n', '*', 'c', ' ', ':', ' ', '*', 'd'], 7⟩ _ _
+      (SSeparateLines.inline 1 _ _ (.whites _ _ (.mk _ _ _ (.space _ 4) (.nil _))))
+      (.alias 1 .flowOut _ _ _ ⟨.mk _ 5 _ (.mk _ _ _ (.mk 'b' _ 6 (nsLetter 'b' (.inr (.inl rfl)))) (.nil _))
+        (notAnchorLf _ _), rfl⟩)
+      (.withComment _ _ _ (.noSep _ _ (.break _ _ (.lf _ _))) (.nil _)))
+
+/-- The second entry's value ` *d` up to the end of input, at every indentation (the route's level
+is the route's own, so the value is supplied at whichever it names). -/
+lemma ordValue2 (m : Nat) : TBlockNode (m + 1) .blockOut ⟨[' ', '*', 'd'], 4⟩ ⟨[], 7⟩ [.useAlias "d"] :=
+  .flowInBlock (m + 1) .blockOut _ ⟨['*', 'd'], 5⟩ ⟨[], 7⟩ _ _
+    (SSeparateLines.inline (m + 1) _ _ (.whites _ _ (.mk _ _ _ (.space _ 4) (.nil _))))
+    (.alias (m + 1) .flowOut _ _ _ ⟨.mk _ 5 _ (.mk _ _ _ (.mk 'd' _ 6 (nsLetter 'd' (.inr (.inr (.inr rfl))))) (.nil _))
+      (fun _ h => by cases h), rfl⟩)
+    (.withComment _ _ _ (.noSep _ _ (.eof 7)) (.nil _))
+
+/-- **The resumed entry keeps the order of the existing, key and value events** (W1): at
+`*a : *b⏎*c : *d` the frame is BUILT behind the first entry (`mapOpen` over the root mapping), the
+route at the second `:` is `colonRoute`'s, and the stream it closes carries `a`, `b` (already in the
+open trace), then `c` (the key), then `d` (the value).  Nothing here is assumed. -/
+lemma resumedOrder : TLYamlStream ⟨ordIn, 0⟩ ⟨[], 7⟩
+    [.useAlias "a", .useAlias "b", .useAlias "c", .useAlias "d"] := by
+  have h_frame := TResumeFrames.mapOpen (rootMapBottom ordIn) (.zero _) ordEntry1
+  cases TResumeFrames.colonRoute [] (ks := []) h_frame (.zero _) ordKeyC with
+  | colon m hr => simpa using hr _ _ _ (GLit.mk _ 3) (ordValue2 m)
+
+/-- The same order through the frame alone, over the mapping's own entries (no stream): the
+restored frame closes `[187]` with the four events in order. -/
+lemma resumedOrder_entries : TBlockMapEntries 0 ⟨ordIn, 0⟩ ⟨[], 7⟩
+    [.useAlias "a", .useAlias "b", .useAlias "c", .useAlias "d"] := by
+  have h_frame := TResumeFrames.mapOpen (P := fun sp ev => TBlockMapEntries 0 ⟨ordIn, 0⟩ sp ev)
+    (ks := []) (ev₀ := []) (fun _ _ h => .bottom _ _ (by simpa using h)) (.zero _) ordEntry1
+  simpa using (TResumeFrames.mapNext h_frame (.zero _)
+    (.implicitKeyNode 0 _ _ _ _ _ _ ordKeyC (GLit.mk _ 3) (ordValue2 0))).close
+
 /-- A sequence nested in a mapping's value, the `-` landing back on the OUTER sequence (one level
 popped, the corpus's `- a:⏎  b⏎- c` shape): the route exists whatever the popped level's kind. -/
-example (e : FrameLevel) (n : Nat) (ks : List FrameLevel) (sp_start sp sp_ind : SurfPos) (ev₀ : List Event)
+lemma nestedDash_route (e : FrameLevel) (n : Nat) (ks : List FrameLevel) (sp_start sp sp_ind : SurfPos) (ev₀ : List Event)
     (h : TResumeFrames (TLYamlStream sp_start) (e :: FrameLevel.seq n :: ks) sp ev₀)
     (h_ind : SIndent n sp sp_ind) : TPendingNode.IndicatorRoute sp_start sp_ind ev₀ '-' :=
   TResumeFrames.dashRoute [e] h h_ind
@@ -20891,17 +20962,23 @@ def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   -- `blockMappingStart` in the same step and is not a next entry), `?` 0 HELD; T2 HELD; T3 HELD (nonzero
   -- at 7); T4 REFUTED at 5 `-` steps (an indentless sequence in a mapping's value: the scanner pushes no
   -- sequence level, the level under the `-` is the MAPPING's); T5 REFUTED (3, not 4).
-  check state "P147 63 depth-0 next-entry steps: 26 `-`, 37 `:`, no `?`"
-    (t.kinds.lookup "bEntry" == some 26 && t.kinds.lookup "value" == some 37 && t.kinds.length == 2)
-  check state "P147 the level left on top is an entry of the stack before the step at all 63 (a projection of `indents`, Rule 8)"
+  -- Scored (second reading): V1 REFUTED (17 of the 37 `:` are the value indicator of an explicit key
+  -- already open, not 9: the `?` rows of the two extra corpora were not in the 9 I recalled); V2 REFUTED
+  -- (3 of the 17 close one level: `value/0` 31 → 17, `value/1` 6 → 3); V3 HELD (5 mismatches, 26 `-`).
+  check state "P147 46 depth-0 next-entry steps: 26 `-`, 20 `:`, no `?`"
+    (t.kinds.lookup "bEntry" == some 26 && t.kinds.lookup "value" == some 20 && t.kinds.length == 2)
+  check state "P147 17 further `:` add only `value` (the value indicator of an open explicit key, `? a⏎: b`): not next entries; 14 close no level, 3 close one"
+    (t.explicitValue.lookup "value/0" == some 14 && t.explicitValue.lookup "value/1" == some 3 &&
+     t.explicitValue.length == 2)
+  check state "P147 the level left on top is an entry of the stack before the step at all 46 (a projection of `indents`, Rule 8)"
     t.missing.isEmpty
-  check state "P147 the levels above it number the `blockEnd`s pushed at all 63: 56 close none, 7 close one"
-    (t.endMismatch.isEmpty && t.popped.lookup "bEntry/0" == some 25 && t.popped.lookup "value/0" == some 31 &&
-     t.popped.lookup "value/1" == some 6 && t.popped.lookup "bEntry/1" == some 1 && t.popped.length == 4)
-  check state "P147 the level's kind is the indicator's at 58; at 5 `-` steps it is a MAPPING (the indentless sequence of a mapping's value: no `FrameLevel.seq` for `dashRoute`)"
+  check state "P147 the levels above it number the `blockEnd`s pushed at all 46: 42 close none, 4 close one"
+    (t.endMismatch.isEmpty && t.popped.lookup "bEntry/0" == some 25 && t.popped.lookup "value/0" == some 17 &&
+     t.popped.lookup "value/1" == some 3 && t.popped.lookup "bEntry/1" == some 1 && t.popped.length == 4)
+  check state "P147 the level's kind is the indicator's at 41; at 5 `-` steps it is a MAPPING (the indentless sequence of a mapping's value: no `FrameLevel.seq` for `dashRoute`)"
     (t.kindMismatch.length == 5 && t.kindMismatch.all (·.startsWith "bEntry"))
-  check state "P147 the stack before a next-entry step holds 2 entries at 46 and 3 at 17, the sentinel included"
-    (t.depths.lookup "2" == some 46 && t.depths.lookup "3" == some 17 && t.depths.length == 2)
+  check state "P147 the stack before a next-entry step holds 2 entries at 33 and 3 at 13, the sentinel included"
+    (t.depths.lookup "2" == some 33 && t.depths.lookup "3" == some 13 && t.depths.length == 2)
   -- Scored: U1 HELD; U2 HELD; U3 HELD at `-` and `?`, REFUTED at `:` in the order of one pair (the
   -- second key's slots read placeholder, `key`: the `:` writes `key` over the SECOND slot when the
   -- level is already open, and no `blockMappingStart` over the first); U4 HELD.
