@@ -20747,7 +20747,12 @@ is now `scanValue`'s own `explicitValue` (`P144Test.explicitAt` at the step's st
 (committed before the re-run): X1 exactly 1 of the 17 moves to the next entries (17 → 16 explicit,
 `value/0` 14 → 13; 20 → 21 next `:`); X2 it closes no level, its landed level is a mapping in the
 stack before the step (0 missing, 0 end mismatches, 5 kind mismatches still); X3 no step that writes
-a `key` is explicit by `explicitAt` (the two tests differ only on keyless `:`). -/
+a `key` is explicit by `explicitAt` (the two tests differ only on keyless `:`).
+The corpus holds no keyless `:` off the `?`'s column (X1 REFUTED: 0 move), so two rows are read
+apart (`offColumnRows`).  Predictions (committed before that run): Y1 `? earth: blue⏎  : x⏎: y`
+gives one keyless NEW entry (`: x`, no level closed) and one explicit value (`: y`); Y2
+`k:⏎  ? a⏎: v` gives one keyless new entry closing one level and no explicit value; Y3 both land on
+a mapping level of the stack before the step (0 missing, 0 end / kind mismatches). -/
 open L4YAML L4YAML.Scanner P107 P111 P113
 
 structure Tally where
@@ -20758,6 +20763,8 @@ structure Tally where
   kindMismatch : List String := []
   depths : List (String × Nat) := []
   explicitValue : List (String × Nat) := []
+  keylessEntry : List String := []
+  explicitKeyed : List String := []
   deriving Repr
 
 def tally (rows : List String) : Tally := Id.run do
@@ -20776,10 +20783,14 @@ def tally (rows : List String) : Tally := Id.run do
               let cnt (l : List String) (x : String) := (l.filter (· == x)).length
               let opened := cnt b "bSeqStart" + cnt b "bMapStart" > cnt a "bSeqStart" + cnt a "bMapStart"
               let ends := cnt b "bEnd" - cnt a "bEnd"
-              if !opened && k == "value" && cnt b "key" == cnt a "key" then
+              let tag := s!"{k} @{repr (String.ofList (s.toList.take 40))}"
+              let keyless := cnt b "key" == cnt a "key"
+              let explicit := k == "value" && P144Test.explicitAt pre
+              if explicit && !keyless then t := { t with explicitKeyed := t.explicitKeyed ++ [tag] }
+              if !opened && explicit then
                 t := { t with explicitValue := bumpS t.explicitValue s!"value/{ends}" }
               else if !opened then
-                let tag := s!"{k} @{repr (String.ofList (s.toList.take 40))}"
+                if k == "value" && keyless then t := { t with keylessEntry := t.keylessEntry ++ [tag] }
                 let preL := pre.indents.toList
                 t := { t with kinds := bumpS t.kinds k,
                               depths := bumpS t.depths s!"{preL.length}" }
@@ -20795,6 +20806,9 @@ def tally (rows : List String) : Tally := Id.run do
           | none => pure ()
     | _, _ => pure ()
   return t
+
+/-- Keyless `:` off the pending `?`'s column: deeper (inside the key's content) and shallower. -/
+def offColumnRows : List String := ["? earth: blue\n  : x\n: y", "k:\n  ? a\n: v"]
 
 section Statements
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
