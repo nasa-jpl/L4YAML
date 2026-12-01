@@ -19193,6 +19193,24 @@ def reservedRows : List String :=
   ["%FOO bar\n---\n", "...\n%FOO\n---\n", "%FOO\n%TAG !a! x # c\n---\n", "%TAG !a! x\r\n%FOO\n---\n",
    "a\n...\n%FOO a b\n%YAML 1.2\n--- b\n"]
 
+/-- The source span each `%` step of a row consumes (`s_prep` to the result): what `declaredHandle` is applied to. -/
+def dirSpans (s : String) : List String := Id.run do
+  let mut out : List String := []
+  match scanFiltered s, P107.stepsOf s with
+  | .ok _, some sts =>
+    for (pre, post) in sts do
+      match scanNextToken_preprocess pre with
+      | .ok (some (sp, '%')) =>
+        if sp.col == 0 && !atDocumentStart sp && !atDocumentEnd sp then
+          out := out ++ [String.ofList (P100.spanAt s sp.offset post.offset)]
+      | _ => pure ()
+  | _, _ => pure ()
+  return out
+
+/-- Rows whose `%TAG` span is wider than the declaration (a comment, white space), and the CRLF the span stops before. -/
+def spanRows : List String :=
+  ["%FOO\n%TAG !a! x # c\n---\n", "%TAG !a! x\r\n%FOO\n---\n", "%TAG !a! x \t\n%TAG !b! y\r\n---\n"]
+
 end P136
 
 namespace P137
@@ -20804,6 +20822,13 @@ def testDepth0Parks (state : IO.Ref TestCollector) : IO Unit := do
   check state "P136 reserved rows by start: a silent % is a step, and the run behind it is a run"
     (rr == [(true, 1, 0, 0, 0), (true, 0, 1, 0, 0), (true, 1, 0, 1, 0), (true, 1, 0, 1, 0), (true, 0, 1, 1, 0)] &&
      rs.steps == 8 && rs.silent == 5)
+  -- The span ends before the line break: it holds a trailing comment / white space, never a CRLF's CR.
+  let sps := P136.spanRows.map P136.dirSpans
+  let ss := P136.dirSteps P136.spanRows
+  IO.println s!"P136 % spans {repr sps} {repr ss}"
+  check state "P136 % step spans: comment and white space inside, the CR of a CRLF outside; results the statements'"
+    (sps == [["%FOO", "%TAG !a! x # c"], ["%TAG !a! x", "%FOO"], ["%TAG !a! x \t", "%TAG !b! y"]] &&
+     ss.steps == 6 && ss.resOk == 6 && ss.other.isEmpty)
 end P136Test
 
 namespace P135Test
