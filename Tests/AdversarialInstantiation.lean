@@ -20740,7 +20740,14 @@ explicit key already open (`? a⏎: b`), not a next entry; it is counted apart (
 Predictions (committed before the re-run): V1 9 of the 37 `:` are explicit-key values, leaving 28 next
 entries; V2 all 9 close no level (`value/0` 31 → 22, `value/1` stays 6); V3 the 5 kind mismatches and
 the 26 `-` are unmoved.  And for the concrete resumed entry `*a : *b⏎*c : *d` (`resumedOrder`): W1 the
-route derived at the second `:` closes the stream with events `a`, `b`, `c`, `d` in that order. -/
+route derived at the second `:` closes the stream with events `a`, `b`, `c`, `d` in that order.
+Third reading (second review of #394): "adds only `value`" is not `scanValue`'s test.  A keyless `:`
+deeper or shallower than the pending `?` is a NEW empty-key entry (`? earth: blue⏎  : x`); the split
+is now `scanValue`'s own `explicitValue` (`P144Test.explicitAt` at the step's state).  Predictions
+(committed before the re-run): X1 exactly 1 of the 17 moves to the next entries (17 → 16 explicit,
+`value/0` 14 → 13; 20 → 21 next `:`); X2 it closes no level, its landed level is a mapping in the
+stack before the step (0 missing, 0 end mismatches, 5 kind mismatches still); X3 no step that writes
+a `key` is explicit by `explicitAt` (the two tests differ only on keyless `:`). -/
 open L4YAML L4YAML.Scanner P107 P111 P113
 
 structure Tally where
