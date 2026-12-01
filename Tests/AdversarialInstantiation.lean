@@ -20752,7 +20752,12 @@ The corpus holds no keyless `:` off the `?`'s column (X1 REFUTED: 0 move), so tw
 apart (`offColumnRows`).  Predictions (committed before that run): Y1 `? earth: blue⏎  : x⏎: y`
 gives one keyless NEW entry (`: x`, no level closed) and one explicit value (`: y`); Y2
 `k:⏎  ? a⏎: v` gives one keyless new entry closing one level and no explicit value; Y3 both land on
-a mapping level of the stack before the step (0 missing, 0 end / kind mismatches). -/
+a mapping level of the stack before the step (0 missing, 0 end / kind mismatches).
+Fourth reading (third review of #394): the shallower row writes its `key`, so only the deeper row
+tells `explicitAt` from "adds only `value`".  Predictions (committed before the run) on
+`shallowCandidates`: Z1 no candidate has a keyless next-entry `:` (a `:` shallower than the `?`
+closes the `?`'s level and writes its own `key`); Z2 none is explicit; Z3 at least two fail to scan
+or reach no such step (empty tally). -/
 open L4YAML L4YAML.Scanner P107 P111 P113
 
 structure Tally where
@@ -20807,8 +20812,14 @@ def tally (rows : List String) : Tally := Id.run do
     | _, _ => pure ()
   return t
 
-/-- Keyless `:` off the pending `?`'s column: deeper (inside the key's content) and shallower. -/
+/-- `:` off the pending `?`'s column: deeper (keyless, inside the key's content) and shallower
+(it writes its `key`, so only the deeper row separates `explicitAt` from "adds only `value`"). -/
 def offColumnRows : List String := ["? earth: blue\n  : x\n: y", "k:\n  ? a\n: v"]
+
+/-- Rows with a `:` shallower than a pending `?`, searched for a keyless one. -/
+def shallowCandidates : List String :=
+  ["k:\n  ? a\n: v", "k:\n  ? a\n  ? b\n: v", "- ? a\n: v", "k:\n    ? a\n  : v", "a:\n  b:\n    ? c\n  : d",
+   "k:\n  ?\n: v", "k:\n  ? a: b\n: v"]
 
 section Statements
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
@@ -21126,6 +21137,8 @@ def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   IO.println s!"P147 {repr t}"
   let o := P147.offColumnRows.map fun r => P147.tally [r]
   IO.println s!"P147 off-column {repr o}"
+  let z := P147.shallowCandidates.map fun r => P147.tally [r]
+  IO.println s!"P147 shallow {repr z}"
   IO.println s!"P147 second step: {['-', '?', ':'].map fun c => (c, P147.secondStepB c, P147.secondStepOut c)}"
   -- Scored: T1 `-` 26 HELD, `:` REFUTED (37, not ≈ 140: a `:` whose key opened the mapping pushes
   -- `blockMappingStart` in the same step and is not a next entry), `?` 0 HELD; T2 HELD; T3 HELD (nonzero
