@@ -21124,6 +21124,8 @@ namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
   IO.println s!"P147 {repr t}"
+  let o := P147.offColumnRows.map fun r => P147.tally [r]
+  IO.println s!"P147 off-column {repr o}"
   IO.println s!"P147 second step: {['-', '?', ':'].map fun c => (c, P147.secondStepB c, P147.secondStepOut c)}"
   -- Scored: T1 `-` 26 HELD, `:` REFUTED (37, not ≈ 140: a `:` whose key opened the mapping pushes
   -- `blockMappingStart` in the same step and is not a next entry), `?` 0 HELD; T2 HELD; T3 HELD (nonzero
@@ -21134,9 +21136,22 @@ def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   -- (3 of the 17 close one level: `value/0` 31 → 17, `value/1` 6 → 3); V3 HELD (5 mismatches, 26 `-`).
   check state "P147 46 depth-0 next-entry steps: 26 `-`, 20 `:`, no `?`"
     (t.kinds.lookup "bEntry" == some 26 && t.kinds.lookup "value" == some 20 && t.kinds.length == 2)
-  check state "P147 17 further `:` add only `value` (the value indicator of an open explicit key, `? a⏎: b`): not next entries; 14 close no level, 3 close one"
+  -- Scored (third reading): X1 REFUTED (0 move: the corpus holds no keyless `:` off the `?`'s column, the
+  -- two tests agree on all 17); X2 vacuous with it; X3 HELD (no explicit step writes a `key`).
+  check state "P147 17 further `:` are explicit by `scanValue`'s own test (`explicitAt`: the value indicator of an open explicit key, `? a⏎: b`): not next entries; 14 close no level, 3 close one"
     (t.explicitValue.lookup "value/0" == some 14 && t.explicitValue.lookup "value/1" == some 3 &&
      t.explicitValue.length == 2)
+  check state "P147 on the corpus no next-entry `:` is keyless and no explicit `:` writes a `key`"
+    (t.keylessEntry.isEmpty && t.explicitKeyed.isEmpty)
+  -- Scored: Y1 HELD (`: x` a keyless new entry closing no level, `: y` explicit — it closes the inner
+  -- mapping's level, which Y1 did not predict); Y2 HELD on the entry (new, one level closed, not explicit)
+  -- but it is NOT keyless: the shallower `:` writes its `key`; Y3 HELD.
+  check state "P147 `? earth: blue⏎  : x⏎: y`: the deeper keyless `:` is a NEW entry on the inner mapping's level (no level closed), the `:` at the `?`'s column is the explicit value"
+    (o.head?.map (fun r => (r.kinds, r.popped, r.explicitValue, r.keylessEntry.length, r.missing.length, r.endMismatch.length, r.kindMismatch.length))
+      == some ([("value", 1)], [("value/0", 1)], [("value/1", 1)], 1, 0, 0, 0))
+  check state "P147 `k:⏎  ? a⏎: v`: the shallower `:` is a new entry closing one level, not an explicit value"
+    (o.getLast?.map (fun r => (r.kinds, r.popped, r.explicitValue.length, r.keylessEntry.length, r.missing.length, r.endMismatch.length, r.kindMismatch.length))
+      == some ([("value", 1)], [("value/1", 1)], 0, 0, 0, 0, 0))
   check state "P147 the level left on top is an entry of the stack before the step at all 46 (a projection of `indents`, Rule 8)"
     t.missing.isEmpty
   check state "P147 the levels above it number the `blockEnd`s pushed at all 46: 42 close none, 4 close one"
