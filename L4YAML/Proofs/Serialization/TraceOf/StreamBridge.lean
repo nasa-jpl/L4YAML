@@ -322,6 +322,43 @@ lemma directive_step_run {sp_start sp_block sp_scan sp_prep : SurfPos} {s_prep s
     TPlus_TLDirective_snoc (h_acc sp_prep h_pre) (⟨scannedDirective_toSL hsd hbrk hssl, by rw [this]⟩ :
       TLDirective sp_prep sp_mid ((declaredHandle (span sp_prep sp')).toList.map .declareTag))
 
+/-- Where a `%` may be taken, by the park it lands behind: the seed, a `...`, or a run already open.
+The indices are the run's start, the closed trace before it and the handles pending in it. -/
+inductive DirectivePark (sp_start : SurfPos) (s_prep : ScannerState) (sp_prep : SurfPos) :
+    SurfPos → List Event → List String → Prop where
+  | seed (sp : SurfPos) (hS : TSLYamlStream sp_start s_prep sp [] [] []) (h_col : sp.col = 0)
+      (h_nodoc : GStar SLDocumentPrefix sp_start sp) (h_pre : SSLComments sp sp_prep) :
+      DirectivePark sp_start s_prep sp_prep sp_prep [] []
+  | docEnd (sp_block sp_scan : SurfPos) (ev_c : List Event)
+      (hS : TSLYamlStream sp_start s_prep sp_block ev_c [.endDocument] [])
+      (h_marker : SCDocumentEnd sp_block sp_scan) (h_pre : SSLComments sp_scan sp_prep) :
+      DirectivePark sp_start s_prep sp_prep sp_prep (ev_c ++ [.endDocument]) []
+  | run (sp_block sp_scan : SurfPos) (ev_c : List Event) (p : List String)
+      (hS : TSLYamlStream sp_start s_prep sp_block ev_c [] p)
+      (h_ready : TDirReady sp_start sp_block ev_c)
+      (h_acc : ∀ sp_mid, SSLComments sp_scan sp_mid →
+        TPlus TLDirective sp_block sp_mid (p.reverse.map .declareTag))
+      (h_pre : SSLComments sp_scan sp_prep) :
+      DirectivePark sp_start s_prep sp_prep sp_block ev_c p
+
+/-- **The fold's one step at `%`**: from any of the three parks a directive may follow, the run is
+parked ready at its start, the closed trace as the park left it, the handle (if named) pending. -/
+lemma directive_step_park {sp_start sp_prep sp_run : SurfPos} {s_prep s' : ScannerState}
+    {ev_c : List Event} {p : List String}
+    (h_park : DirectivePark sp_start s_prep sp_prep sp_run ev_c p)
+    (hcorr : ScannerSurfCorr s_prep sp_prep) (hpeek : s_prep.peek? = some '%')
+    (hok : scanDirective s_prep = .ok s') :
+    ∃ sp', ScannerSurfCorr s' sp' ∧
+      TSLYamlStream sp_start s' sp_run ev_c [] ((declaredHandle (span sp_prep sp')).toList ++ p) ∧
+      TPendingNode sp_start true sp_run sp' ev_c [] ((declaredHandle (span sp_prep sp')).toList ++ p) := by
+  cases h_park with
+  | seed sp hS h_col h_nodoc h_pre =>
+    simpa using directive_step_noPending hS h_col h_nodoc h_pre hcorr hpeek hok
+  | docEnd sp_block sp_scan ev_c hS h_marker h_pre =>
+    simpa using directive_step_docEnd hS h_marker h_pre hcorr hpeek hok
+  | run sp_block sp_scan _ _ hS h_ready h_acc h_pre =>
+    exact directive_step_run hS h_ready h_acc h_pre hcorr hpeek hok
+
 /-- **`---`** at a line-start park: `[beginDocument]` opens, the route is `explicitRoute`. -/
 lemma docStart_step_noPending {sp_start sp sp_prep : SurfPos} {s_prep : ScannerState} {ev_c : List Event}
     (hS : TSLYamlStream sp_start s_prep sp ev_c [] []) (h_col : sp.col = 0)

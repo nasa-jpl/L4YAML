@@ -309,9 +309,9 @@ def expectedCensus : String :=
 -- `dispatchFlowIndicators_*_trace` ×5) are deleted: each held `ScannerSurfCorr`, no constant and no `example` referenced them.
 -- 2026-11-25 (item 538, β PR 7): corrHyp 635 → 636 — `TPendingNode.question_step` (StreamBridge) holds `hcorr`: the `?` step,
 -- the twin of `question_open_map`; unreached until the depth-0 fold.
--- 2026-11-28 (item 546, Row 19): corrHyp 639 → 640 — `TPendingNode.directive_step_docEnd` (StreamBridge) holds `hcorr`: the `%` step
+-- 2026-11-28 (item 546, Row 19): corrHyp 639 → 641 — `TPendingNode.directive_step_docEnd` and `directive_step_park` (StreamBridge) hold `hcorr`: the `%` step
 -- behind a `...`, the twin of `PendingNode.dirRoute`'s `pendingDocEnd` arm; unreached until the depth-0 fold.
-  "corrHyp=640 streamConcl=92 both=45 free=0 pairConcl=1 held=3 pairAny=8"
+  "corrHyp=641 streamConcl=92 both=45 free=0 pairConcl=1 held=3 pairAny=8"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=

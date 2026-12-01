@@ -19082,6 +19082,15 @@ example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState)
   obtain ⟨_, _, _, hP⟩ := TPendingNode.directive_step_docEnd hS hm h_pre hcorr hpeek hok
   cases hP with
   | pendingDirective _ _ _ _ h_ready _ => exact h_ready
+/-- The three starts through the one step (`directive_step_park`): a ready run parked at its start. -/
+example (sp_start sp_prep sp_run : SurfPos) (s_prep s' : ScannerState) (ev_c : List Event) (p : List String)
+    (h_park : TPendingNode.DirectivePark sp_start s_prep sp_prep sp_run ev_c p)
+    (hcorr : ScannerSurfCorr s_prep sp_prep) (hpeek : s_prep.peek? = some '%') (hok : scanDirective s_prep = .ok s') :
+    TDirReady sp_start sp_run ev_c := by
+  obtain ⟨_, _, _, hP⟩ := TPendingNode.directive_step_park h_park hcorr hpeek hok
+  cases hP with
+  | pendingDirective _ _ _ _ h_ready _ => exact h_ready
+
 end Statements
 
 structure Walk where
@@ -19124,16 +19133,21 @@ def walk (rows : List String) : Walk := Id.run do
     | _, _ => pure ()
   return w
 
-/-- **Item 546 — where a `%` step starts, read off the scanner's own steps.**  The park BEFORE each step that
-pushes a directive, with `goOut`'s reading of it: `seed` = nothing but `streamStart` scanned, no event, no
-handle (`noPending`'s `h_nodoc` / `h_nil`); `docEnd` = a `...` park, `endDocument` last, no handle
-(`directive_step_docEnd`'s `hS`); `run` = a directive park (`directive_step_run`); anything else is a `%` the
-three steps do not cover.  Predictions (filed before the run): 65 steps = 48 seed + 12 docEnd + 5 run, 0 other. -/
+/-- **Item 546 — where a `%` step starts and what it leaves, read off the scanner's own dispatch.**  A `%` step
+is one whose preprocessed state `s_prep` stands on `%` at column 0 off a document marker (`scanDirective`'s
+call site), token or no token: a reserved directive pushes none (`silent`).  The start is read at `s_prep`:
+`run` = `directivesPresent` (the scanner's own bit — a silent directive leaves no token to read it off);
+`seed` = nothing but `streamStart` scanned, no event, no handle; `docEnd` = a `...` park, `endDocument` last,
+no handle; anything else is a `%` the three steps do not cover.  `resOk` = the step's result is the statements':
+`scanDirective s_prep`'s tokens, the events unchanged, the handles = the named one (if any) on the pending ones,
+`directivesPresent` set.  Predictions (filed before the run): 65 token steps; 69 with the silent ones, 0 other. -/
 structure DirSteps where
   steps : Nat := 0
+  silent : Nat := 0
   seed : Nat := 0
   docEnd : Nat := 0
   run : Nat := 0
+  resOk : Nat := 0
   other : List String := []
   deriving Repr
 
@@ -19143,21 +19157,30 @@ def dirSteps (rows : List String) : DirSteps := Id.run do
     match scanFiltered s, P107.stepsOf s with
     | .ok _, some sts =>
       for (pre, post) in sts do
-        let pushed := post.tokens.toList.drop pre.tokens.size
-        if P135.hasTok pushed P135.isDirective then
-          let toks := pre.tokens.toList
-          let real := toks.filter fun tk => !P119.isPlaceholder tk.val
-          let (ev, p) := goOut toks []
-          t := { t with steps := t.steps + 1 }
-          match parkOf toks with
-          | "pendingDirective" => t := { t with run := t.run + 1 }
-          | "pendingDocEnd" =>
-            if ev.getLast? == some .endDocument && p.isEmpty then t := { t with docEnd := t.docEnd + 1 }
-            else t := { t with other := t.other ++ [s] }
-          | "noPending" =>
-            if real.all (·.val matches .streamStart) && ev.isEmpty && p.isEmpty then t := { t with seed := t.seed + 1 }
-            else t := { t with other := t.other ++ [s] }
-          | _ => t := { t with other := t.other ++ [s] }
+        match scanNextToken_preprocess pre with
+        | .ok (some (sp, '%')) =>
+          if sp.col == 0 && !atDocumentStart sp && !atDocumentEnd sp then
+            let toks := sp.tokens.toList
+            let pushed := post.tokens.toList.drop sp.tokens.size
+            let named := pushed.filterMap fun tk => match tk.val with
+              | .tagDirective h _ => if L4YAML.Proofs.Serialization.TokenEvents.isNamedHandle h then some h else none
+              | _ => none
+            let real := toks.filter fun tk => !P119.isPlaceholder tk.val
+            let (ev, p) := goOut toks []
+            let res := (scanDirective sp).toOption.map (·.tokens.toList) == some post.tokens.toList &&
+              goOut post.tokens.toList [] == (ev, named.reverse ++ p) && post.directivesPresent
+            t := { t with steps := t.steps + 1, resOk := t.resOk + (if res then 1 else 0),
+                          silent := t.silent + (if P135.hasTok pushed P135.isDirective then 0 else 1) }
+            if sp.directivesPresent then t := { t with run := t.run + 1 }
+            else match parkOf toks with
+              | "pendingDocEnd" =>
+                if ev.getLast? == some .endDocument && p.isEmpty then t := { t with docEnd := t.docEnd + 1 }
+                else t := { t with other := t.other ++ [s] }
+              | "noPending" =>
+                if real.all (·.val matches .streamStart) && ev.isEmpty && p.isEmpty then t := { t with seed := t.seed + 1 }
+                else t := { t with other := t.other ++ [s] }
+              | _ => t := { t with other := t.other ++ [s] }
+        | _ => pure ()
     | _, _ => pure ()
   return t
 
@@ -19165,6 +19188,11 @@ def dirSteps (rows : List String) : DirSteps := Id.run do
 def dirStepRows : List String :=
   ["...\n%TAG ! !\n---\n", "# c\n%YAML 1.2\n---\n", "\n\n%TAG !a! x\n---\n", "a\n...\n# c\n\n%TAG !a! x\n%TAG !b! y\n---\n",
    "...\n...\n%YAML 1.2\n---\n", "--- a\n...\n%TAG !a! x\n--- b\n...\n%TAG !b! y\n---\n"]
+
+/-- Reserved directives (`[83]`): the scanner pushes no token for them, at each of the three starts. -/
+def reservedRows : List String :=
+  ["%FOO bar\n---\n", "...\n%FOO\n---\n", "%FOO\n%TAG !a! x\n---\n", "%TAG !a! x\n%FOO\n---\n",
+   "a\n...\n%FOO a b\n%YAML 1.2\n--- b\n"]
 
 end P136
 
@@ -20758,14 +20786,25 @@ def testDepth0Parks (state : IO.Ref TestCollector) : IO Unit := do
      P134.countOf t.parks "noPending" == 250 && t.parks.length == 9)
   let d := P136.dirSteps (P113.allRows ++ P118.extraRows ++ P135.extraRows ++ P135.readyRows)
   IO.println s!"P136 % steps {repr d}"
-  let dr := P136.dirStepRows.map fun s => let r := P136.dirSteps [s]; ((scanFiltered s).toOption.isSome, r.seed, r.docEnd, r.run, r.other.length)
+  let rowOf := fun s => let r := P136.dirSteps [s]; ((scanFiltered s).toOption.isSome, r.seed, r.docEnd, r.run, r.other.length)
+  let dr := P136.dirStepRows.map rowOf
   IO.println s!"P136 % step rows {repr dr}"
+  let rr := P136.reservedRows.map rowOf
+  let rs := P136.dirSteps P136.reservedRows
+  IO.println s!"P136 reserved rows {repr rr} {repr rs}"
   check state "P136 every % step starts at the seed, behind a ..., or inside a run" (d.other.isEmpty)
-  check state "P136 every item-546 row's % steps are covered" (dr.all fun (ok, _, _, _, o) => ok && o == 0)
-  -- Scored (item 546's P1, filed before the run): HELD — 65 `%` steps = 48 seed + 12 behind `...` + 5 inside a run.
-  check state "P136 % steps: 65 = 48 seed + 12 docEnd + 5 run" (d.steps == 65 && d.seed == 48 && d.docEnd == 12 && d.run == 5)
+  check state "P136 every % step leaves the statements' result (tokens, events, handles, directivesPresent)"
+    (d.resOk == d.steps && rs.resOk == rs.steps)
+  check state "P136 every item-546 row's % steps are covered" ((dr ++ rr).all fun (ok, _, _, _, o) => ok && o == 0)
+  -- Scored (item 546): P1 HELD on the token steps (65); by the dispatch 69 = 65 + 4 silent, and by the scanner's bit
+  -- 51 seed + 12 behind `...` + 6 inside a run (a token step behind a silent `%` is a run, not a seed).
+  check state "P136 % steps: 69 = 65 with a token + 4 silent = 51 seed + 12 docEnd + 6 run"
+    (d.steps == 69 && d.silent == 4 && d.seed == 51 && d.docEnd == 12 && d.run == 6)
   check state "P136 item-546 rows by start"
     (dr == [(true, 0, 1, 0, 0), (true, 1, 0, 0, 0), (true, 1, 0, 0, 0), (true, 0, 1, 1, 0), (true, 0, 1, 0, 0), (true, 0, 2, 0, 0)])
+  check state "P136 reserved rows by start: a silent % is a step, and the run behind it is a run"
+    (rr == [(true, 1, 0, 0, 0), (true, 0, 1, 0, 0), (true, 1, 0, 1, 0), (true, 1, 0, 1, 0), (true, 0, 1, 1, 0)] &&
+     rs.steps == 8 && rs.silent == 5)
 end P136Test
 
 namespace P135Test
