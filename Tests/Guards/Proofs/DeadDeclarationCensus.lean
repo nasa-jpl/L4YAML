@@ -97,6 +97,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- (46 of the list before item 534, and 3 of the 10 the deletion freed); roster and cluster-roots unmoved.
 -- 2026-11-25 (item 538, β PR 7): population 14050 → 14051, unreached 5948 → 5949, A-campaign 1124 → 1125 — `TPendingNode.question_step`
 -- (StreamBridge), the `?` step; A-orphan unmoved (Priority 142's examples spend it; the fold is its consumer).
+-- 2026-11-28 (item 546, Row 19): population 14065 → 14071 (thm +2), unreached 5963 → 5969, A-campaign 1139 → 1145, A-orphan 101 → 100 —
+-- `TPendingNode.directive_step_docEnd`, `DirectivePark` (+ 3 constructors) and `directive_step_park` (StreamBridge): the one `%` step spends
+-- `directive_step_noPending` / `_docEnd` / `_run` (three orphans fewer, itself one more); the fold is its consumer.
 -- 2026-11-27: integration over owner item 538 retains both source changes.
 -- The following snapshot is provisional until the native compiler remeasures this merge.
 def expectedDeadCensus : String :=
