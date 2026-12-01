@@ -20757,7 +20757,10 @@ Fourth reading (third review of #394): the shallower row writes its `key`, so on
 tells `explicitAt` from "adds only `value`".  Predictions (committed before the run) on
 `shallowCandidates`: Z1 no candidate has a keyless next-entry `:` (a `:` shallower than the `?`
 closes the `?`'s level and writes its own `key`); Z2 none is explicit; Z3 at least two fail to scan
-or reach no such step (empty tally). -/
+or reach no such step (empty tally).
+Fifth reading (fourth review of #394): an empty tally does not say whether the scanner refused the
+row.  Prediction (committed before `scanStatus` ran): A1 the two empty rows (`- ? a⏎: v`,
+`k:⏎    ? a⏎  : v`) are both REJECTED by `scanFiltered`; the other five scan and have steps. -/
 open L4YAML L4YAML.Scanner P107 P111 P113
 
 structure Tally where
@@ -20820,6 +20823,13 @@ def offColumnRows : List String := ["? earth: blue\n  : x\n: y", "k:\n  ? a\n: v
 def shallowCandidates : List String :=
   ["k:\n  ? a\n: v", "k:\n  ? a\n  ? b\n: v", "- ? a\n: v", "k:\n    ? a\n  : v", "a:\n  b:\n    ? c\n  : d",
    "k:\n  ?\n: v", "k:\n  ? a: b\n: v"]
+
+/-- Why a row's tally can be empty: the scanner refused it, or `stepsOf` gave no steps. -/
+def scanStatus (s : String) : String :=
+  match scanFiltered s, P107.stepsOf s with
+  | .error _, _ => "rejected"
+  | .ok _, none => "noSteps"
+  | .ok _, some _ => "scanned"
 
 section Statements
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
@@ -21139,6 +21149,8 @@ def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   IO.println s!"P147 off-column {repr o}"
   let z := P147.shallowCandidates.map fun r => P147.tally [r]
   IO.println s!"P147 shallow {repr z}"
+  let zs := P147.shallowCandidates.map P147.scanStatus
+  IO.println s!"P147 shallow status {zs}"
   IO.println s!"P147 second step: {['-', '?', ':'].map fun c => (c, P147.secondStepB c, P147.secondStepOut c)}"
   -- Scored: T1 `-` 26 HELD, `:` REFUTED (37, not ≈ 140: a `:` whose key opened the mapping pushes
   -- `blockMappingStart` in the same step and is not a next entry), `?` 0 HELD; T2 HELD; T3 HELD (nonzero
