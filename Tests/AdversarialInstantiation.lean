@@ -20588,7 +20588,13 @@ Predictions (written and committed before this instrument ran): T1 26 `-` (118 -
 0 `?` do not open; T2 the level on top after the step is an entry of the stack before it at every one
 (0 missing); T3 the levels above it number exactly the `blockEnd`s pushed at every one (0 mismatches),
 nonzero at 7; T4 the kind agrees at every one (0 mismatches); T5 the deepest stack before such a step
-holds 4 entries, the sentinel included. -/
+holds 4 entries, the sentinel included.
+Second reading (review of #394): a `:` that adds ONLY its `value` token is the value indicator of an
+explicit key already open (`? a⏎: b`), not a next entry; it is counted apart (`explicitValue`).
+Predictions (committed before the re-run): V1 9 of the 37 `:` are explicit-key values, leaving 28 next
+entries; V2 all 9 close no level (`value/0` 31 → 22, `value/1` stays 6); V3 the 5 kind mismatches and
+the 26 `-` are unmoved.  And for the concrete resumed entry `*a : *b⏎*c : *d` (`resumedOrder`): W1 the
+route derived at the second `:` closes the stream with events `a`, `b`, `c`, `d` in that order. -/
 open L4YAML L4YAML.Scanner P107 P111 P113
 
 structure Tally where
