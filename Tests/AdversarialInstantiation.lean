@@ -18946,10 +18946,11 @@ open L4YAML.Proofs.Serialization.EventsOf (declaredHandle)
 open L4YAML.Surface
 
 /-- `noPending` closes to the closed trace alone. -/
-example (sp_start sp sp_mid : SurfPos) (sc : ScannerState) (ev_c : List Event)
-    (hS : TSLYamlStream sp_start sc sp ev_c [] []) (h_col : sp.col = 0) (h_ssl : SSLComments sp sp_mid) :
-    TLYamlStream sp_start sp_mid ev_c := by
-  simpa using TPendingNode.close_with_ssl hS (.noPending sp ev_c h_col) h_ssl
+example (sp_start sp sp_mid : SurfPos) (sc : ScannerState)
+    (hS : TSLYamlStream sp_start sc sp [] [] []) (h_col : sp.col = 0)
+    (h_nodoc : GStar SLDocumentPrefix sp_start sp) (h_ssl : SSLComments sp sp_mid) :
+    TLYamlStream sp_start sp_mid [] := by
+  simpa using TPendingNode.close_with_ssl hS (.noPending sp [] h_col h_nodoc rfl) h_ssl
 /-- `pendingDocEnd` closes with `endDocument` last. -/
 example (sp_start sp_block sp_scan sp_mid : SurfPos) (sc : ScannerState) (ev_c : List Event)
     (hS : TSLYamlStream sp_start sc sp_block ev_c [.endDocument] []) (hm : SCDocumentEnd sp_block sp_scan)
@@ -19004,25 +19005,92 @@ example (sp_start sp sp_prep : SurfPos) (s_prep s' : ScannerState) (ev_c : List 
     ∃ sp', ScannerSurfCorr s' sp' ∧ TSLYamlStream sp_start s' sp_prep ev_c [.endDocument] [] ∧
       TPendingNode sp_start false sp_prep sp' ev_c [.endDocument] [] :=
   TPendingNode.docEnd_step hS h_col h_pre hcorr rest hchars hcol hok
-/-- `%` from a line-start park: the handle (if named) is the one pending, the run opens at the landing. -/
-example (sp_start sp sp_prep : SurfPos) (s_prep s' : ScannerState) (ev_c : List Event)
-    (hS : TSLYamlStream sp_start s_prep sp ev_c [] []) (h_col : sp.col = 0)
+/-- `%` from the seed's park (item 546: the closed trace is `[]`, `[202]*` alone behind the park): the handle
+(if named) is the one pending, the run opens at the landing. -/
+example (sp_start sp sp_prep : SurfPos) (s_prep s' : ScannerState)
+    (hS : TSLYamlStream sp_start s_prep sp [] [] []) (h_col : sp.col = 0)
+    (h_nodoc : GStar SLDocumentPrefix sp_start sp)
     (h_pre : SSLComments sp sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
     (hpeek : s_prep.peek? = some '%') (hok : scanDirective s_prep = .ok s') :
     ∃ sp', ScannerSurfCorr s' sp' ∧
-      TSLYamlStream sp_start s' sp_prep ev_c [] (declaredHandle (span sp_prep sp')).toList ∧
-      TPendingNode sp_start true sp_prep sp' ev_c [] (declaredHandle (span sp_prep sp')).toList :=
-  TPendingNode.directive_step_noPending hS h_col h_pre hcorr hpeek hok
-/-- `%` inside the run `%TAG !a!`: the new handle goes in FRONT (newest first). -/
+      TSLYamlStream sp_start s' sp_prep [] [] (declaredHandle (span sp_prep sp')).toList ∧
+      TPendingNode sp_start true sp_prep sp' [] [] (declaredHandle (span sp_prep sp')).toList :=
+  TPendingNode.directive_step_noPending hS h_col h_nodoc h_pre hcorr hpeek hok
+/-- `%` behind a `...` (item 546): the `[205]` closes — `endDocument` moves from open to closed — and the run
+opens at the landing. -/
+example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState) (ev_c : List Event)
+    (hS : TSLYamlStream sp_start s_prep sp_block ev_c [.endDocument] []) (hm : SCDocumentEnd sp_block sp_scan)
+    (h_pre : SSLComments sp_scan sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
+    (hpeek : s_prep.peek? = some '%') (hok : scanDirective s_prep = .ok s') :
+    ∃ sp', ScannerSurfCorr s' sp' ∧
+      TSLYamlStream sp_start s' sp_prep (ev_c ++ [.endDocument]) [] (declaredHandle (span sp_prep sp')).toList ∧
+      TPendingNode sp_start true sp_prep sp' (ev_c ++ [.endDocument]) [] (declaredHandle (span sp_prep sp')).toList :=
+  TPendingNode.directive_step_docEnd hS hm h_pre hcorr hpeek hok
+/-- `%` inside the run `%TAG !a!`: the new handle goes in FRONT (newest first); the run's readiness rides. -/
 example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState) (ev_c : List Event)
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c [] ["!a!"])
+    (h_ready : TDirReady sp_start sp_block ev_c)
     (h_acc : ∀ sp_mid, SSLComments sp_scan sp_mid → TPlus TLDirective sp_block sp_mid [.declareTag "!a!"])
     (h_pre : SSLComments sp_scan sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
     (hpeek : s_prep.peek? = some '%') (hok : scanDirective s_prep = .ok s') :
     ∃ sp', ScannerSurfCorr s' sp' ∧
       TSLYamlStream sp_start s' sp_block ev_c [] ((declaredHandle (span sp_prep sp')).toList ++ ["!a!"]) ∧
       TPendingNode sp_start true sp_block sp' ev_c [] ((declaredHandle (span sp_prep sp')).toList ++ ["!a!"]) :=
-  TPendingNode.directive_step_run hS h_acc h_pre hcorr hpeek hok
+  TPendingNode.directive_step_run hS h_ready h_acc h_pre hcorr hpeek hok
+/-- `---` from the PARK (item 546): `h_ready` is read off `pendingDirective`, no premise assumes it — any
+`true`-indexed park feeds `docStart_step_run`. -/
+example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep : ScannerState) (ev_c : List Event) (p : List String)
+    (hS : TSLYamlStream sp_start s_prep sp_block ev_c [] p)
+    (hP : TPendingNode sp_start true sp_block sp_scan ev_c [] p)
+    (h_pre : SSLComments sp_scan sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
+    (rest : List Char) (hchars : sp_prep.chars = '-' :: '-' :: '-' :: rest) (hcol : sp_prep.col = 0) :
+    ∃ sp', ScannerSurfCorr (scanDocumentStart s_prep) sp' ∧
+      TSLYamlStream sp_start (scanDocumentStart s_prep) sp_block ev_c
+        (.beginDocument :: p.reverse.map .declareTag) [] ∧
+      TPendingNode sp_start false sp_block sp' ev_c (.beginDocument :: p.reverse.map .declareTag) [] := by
+  cases hP with
+  | pendingDirective _ _ _ _ h_ready h_acc =>
+    exact TPendingNode.docStart_step_run hS h_ready h_acc h_pre hcorr rest hchars hcol
+/-- The same for a further `%` (item 546): the park feeds `directive_step_run`. -/
+example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState) (ev_c : List Event) (p : List String)
+    (hS : TSLYamlStream sp_start s_prep sp_block ev_c [] p)
+    (hP : TPendingNode sp_start true sp_block sp_scan ev_c [] p)
+    (h_pre : SSLComments sp_scan sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
+    (hpeek : s_prep.peek? = some '%') (hok : scanDirective s_prep = .ok s') :
+    ∃ sp', ScannerSurfCorr s' sp' ∧
+      TSLYamlStream sp_start s' sp_block ev_c [] ((declaredHandle (span sp_prep sp')).toList ++ p) ∧
+      TPendingNode sp_start true sp_block sp' ev_c [] ((declaredHandle (span sp_prep sp')).toList ++ p) := by
+  cases hP with
+  | pendingDirective _ _ _ _ h_ready h_acc =>
+    exact TPendingNode.directive_step_run hS h_ready h_acc h_pre hcorr hpeek hok
+/-- A seed park's `%` yields a READY run: the produced park holds `TDirReady` at `[]` (item 546). -/
+example (sp_start sp sp_prep : SurfPos) (s_prep s' : ScannerState)
+    (hS : TSLYamlStream sp_start s_prep sp [] [] []) (h_col : sp.col = 0)
+    (h_nodoc : GStar SLDocumentPrefix sp_start sp)
+    (h_pre : SSLComments sp sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
+    (hpeek : s_prep.peek? = some '%') (hok : scanDirective s_prep = .ok s') :
+    TDirReady sp_start sp_prep [] := by
+  obtain ⟨_, _, _, hP⟩ := TPendingNode.directive_step_noPending hS h_col h_nodoc h_pre hcorr hpeek hok
+  cases hP with
+  | pendingDirective _ _ _ _ h_ready _ => exact h_ready
+/-- A `...` park's `%` yields a READY run at the closed trace with `endDocument` last (item 546). -/
+example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState) (ev_c : List Event)
+    (hS : TSLYamlStream sp_start s_prep sp_block ev_c [.endDocument] []) (hm : SCDocumentEnd sp_block sp_scan)
+    (h_pre : SSLComments sp_scan sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
+    (hpeek : s_prep.peek? = some '%') (hok : scanDirective s_prep = .ok s') :
+    TDirReady sp_start sp_prep (ev_c ++ [.endDocument]) := by
+  obtain ⟨_, _, _, hP⟩ := TPendingNode.directive_step_docEnd hS hm h_pre hcorr hpeek hok
+  cases hP with
+  | pendingDirective _ _ _ _ h_ready _ => exact h_ready
+/-- The three starts through the one step (`directive_step_park`): a ready run parked at its start. -/
+example (sp_start sp_prep sp_run : SurfPos) (s_prep s' : ScannerState) (ev_c : List Event) (p : List String)
+    (h_park : TPendingNode.DirectivePark sp_start s_prep sp_prep sp_run ev_c p)
+    (hcorr : ScannerSurfCorr s_prep sp_prep) (hpeek : s_prep.peek? = some '%') (hok : scanDirective s_prep = .ok s') :
+    TDirReady sp_start sp_run ev_c := by
+  obtain ⟨_, _, _, hP⟩ := TPendingNode.directive_step_park h_park hcorr hpeek hok
+  cases hP with
+  | pendingDirective _ _ _ _ h_ready _ => exact h_ready
+
 end Statements
 
 structure Walk where
@@ -19064,6 +19132,84 @@ def walk (rows : List String) : Walk := Id.run do
         w := { w with totalOk := w.totalOk + 1 }
     | _, _ => pure ()
   return w
+
+/-- **Item 546 — where a `%` step starts and what it leaves, read off the scanner's own dispatch.**  A `%` step
+is one whose preprocessed state `s_prep` stands on `%` at column 0 off a document marker (`scanDirective`'s
+call site), token or no token: a reserved directive pushes none (`silent`).  The start is read at `s_prep`:
+`run` = `directivesPresent` (the scanner's own bit — a silent directive leaves no token to read it off);
+`seed` = nothing but `streamStart` scanned, no event, no handle; `docEnd` = a `...` park, `endDocument` last,
+no handle; anything else is a `%` the three steps do not cover.  `resOk` = the step's result is the statements':
+`scanDirective s_prep`'s tokens, the events unchanged, the handles = `declaredHandle` of the consumed span on the pending ones,
+`directivesPresent` set.  Predictions (filed before the run): 65 token steps; 69 with the silent ones, 0 other. -/
+structure DirSteps where
+  steps : Nat := 0
+  silent : Nat := 0
+  seed : Nat := 0
+  docEnd : Nat := 0
+  run : Nat := 0
+  resOk : Nat := 0
+  other : List String := []
+  deriving Repr
+
+def dirSteps (rows : List String) : DirSteps := Id.run do
+  let mut t : DirSteps := {}
+  for s in rows do
+    match scanFiltered s, P107.stepsOf s with
+    | .ok _, some sts =>
+      for (pre, post) in sts do
+        match scanNextToken_preprocess pre with
+        | .ok (some (sp, '%')) =>
+          if sp.col == 0 && !atDocumentStart sp && !atDocumentEnd sp then
+            let toks := sp.tokens.toList
+            let pushed := post.tokens.toList.drop sp.tokens.size
+            -- the statements' handle: `declaredHandle` on the span the step consumed, not the token it pushed
+            let named := (L4YAML.Proofs.Serialization.EventsOf.declaredHandle (P100.spanAt s sp.offset post.offset)).toList
+            let real := toks.filter fun tk => !P119.isPlaceholder tk.val
+            let (ev, p) := goOut toks []
+            let res := (scanDirective sp).toOption.map (·.tokens.toList) == some post.tokens.toList &&
+              goOut post.tokens.toList [] == (ev, named ++ p) && post.directivesPresent
+            t := { t with steps := t.steps + 1, resOk := t.resOk + (if res then 1 else 0),
+                          silent := t.silent + (if P135.hasTok pushed P135.isDirective then 0 else 1) }
+            if sp.directivesPresent then t := { t with run := t.run + 1 }
+            else match parkOf toks with
+              | "pendingDocEnd" =>
+                if ev.getLast? == some .endDocument && p.isEmpty then t := { t with docEnd := t.docEnd + 1 }
+                else t := { t with other := t.other ++ [s] }
+              | "noPending" =>
+                if real.all (·.val matches .streamStart) && ev.isEmpty && p.isEmpty then t := { t with seed := t.seed + 1 }
+                else t := { t with other := t.other ++ [s] }
+              | _ => t := { t with other := t.other ++ [s] }
+        | _ => pure ()
+    | _, _ => pure ()
+  return t
+
+/-- Rows for the two new producers, with the comment landings the steps cross (`h_pre`). -/
+def dirStepRows : List String :=
+  ["...\n%TAG ! !\n---\n", "# c\n%YAML 1.2\n---\n", "\n\n%TAG !a! x\n---\n", "a\n...\n# c\n\n%TAG !a! x\n%TAG !b! y\n---\n",
+   "...\n...\n%YAML 1.2\n---\n", "--- a\n...\n%TAG !a! x\n--- b\n...\n%TAG !b! y\n---\n"]
+
+/-- Reserved directives (`[83]`): the scanner pushes no token for them, at each of the three starts. -/
+def reservedRows : List String :=
+  ["%FOO bar\n---\n", "...\n%FOO\n---\n", "%FOO\n%TAG !a! x # c\n---\n", "%TAG !a! x\r\n%FOO\n---\n",
+   "a\n...\n%FOO a b\n%YAML 1.2\n--- b\n"]
+
+/-- The source span each `%` step of a row consumes (`s_prep` to the result): what `declaredHandle` is applied to. -/
+def dirSpans (s : String) : List String := Id.run do
+  let mut out : List String := []
+  match scanFiltered s, P107.stepsOf s with
+  | .ok _, some sts =>
+    for (pre, post) in sts do
+      match scanNextToken_preprocess pre with
+      | .ok (some (sp, '%')) =>
+        if sp.col == 0 && !atDocumentStart sp && !atDocumentEnd sp then
+          out := out ++ [String.ofList (P100.spanAt s sp.offset post.offset)]
+      | _ => pure ()
+  | _, _ => pure ()
+  return out
+
+/-- Rows whose `%TAG` span is wider than the declaration (a comment, white space), and the CRLF the span stops before. -/
+def spanRows : List String :=
+  ["%FOO\n%TAG !a! x # c\n---\n", "%TAG !a! x\r\n%FOO\n---\n", "%TAG !a! x \t\n%TAG !b! y\r\n---\n"]
 
 end P136
 
@@ -20576,7 +20722,7 @@ def testBlockIndicatorSteps (state : IO.Ref TestCollector) : IO Unit := do
 end P146Test
 
 namespace P147
-/-! **Priority 147 (item 546): the closing landings, priced — what the open trace must remember of an
+/-! **Priority 147 (item 547): the closing landings, priced — what the open trace must remember of an
 open collection.**  Every depth-0 block-indicator step (`-` / `?` / `:` last) that does NOT open a
 collection (no `blockSequenceStart` / `blockMappingStart` pushed by the step): a NEXT entry of a level
 that is already open.  Read: is the level the step leaves on top of `indents` already an entry of the
@@ -21073,6 +21219,34 @@ def testDepth0Parks (state : IO.Ref TestCollector) : IO Unit := do
      P134.countOf t.parks "pendingKey" == 29 && P134.countOf t.parks "pendingDocStart" == 115 &&
      P134.countOf t.parks "pendingDocEnd" == 97 && P134.countOf t.parks "pendingDirective" == 61 &&
      P134.countOf t.parks "noPending" == 250 && t.parks.length == 9)
+  let d := P136.dirSteps (P113.allRows ++ P118.extraRows ++ P135.extraRows ++ P135.readyRows)
+  IO.println s!"P136 % steps {repr d}"
+  let rowOf := fun s => let r := P136.dirSteps [s]; ((scanFiltered s).toOption.isSome, r.seed, r.docEnd, r.run, r.other.length)
+  let dr := P136.dirStepRows.map rowOf
+  IO.println s!"P136 % step rows {repr dr}"
+  let rr := P136.reservedRows.map rowOf
+  let rs := P136.dirSteps P136.reservedRows
+  IO.println s!"P136 reserved rows {repr rr} {repr rs}"
+  check state "P136 every % step starts at the seed, behind a ..., or inside a run" (d.other.isEmpty)
+  check state "P136 every % step leaves the statements' result (tokens, events, handles, directivesPresent)"
+    (d.resOk == d.steps && rs.resOk == rs.steps)
+  check state "P136 every item-546 row's % steps are covered" ((dr ++ rr).all fun (ok, _, _, _, o) => ok && o == 0)
+  -- Scored (item 546): P1 HELD on the token steps (65); by the dispatch 69 = 65 + 4 silent, and by the scanner's bit
+  -- 51 seed + 12 behind `...` + 6 inside a run (a token step behind a silent `%` is a run, not a seed).
+  check state "P136 % steps: 69 = 65 with a token + 4 silent = 51 seed + 12 docEnd + 6 run"
+    (d.steps == 69 && d.silent == 4 && d.seed == 51 && d.docEnd == 12 && d.run == 6)
+  check state "P136 item-546 rows by start"
+    (dr == [(true, 0, 1, 0, 0), (true, 1, 0, 0, 0), (true, 1, 0, 0, 0), (true, 0, 1, 1, 0), (true, 0, 1, 0, 0), (true, 0, 2, 0, 0)])
+  check state "P136 reserved rows by start: a silent % is a step, and the run behind it is a run"
+    (rr == [(true, 1, 0, 0, 0), (true, 0, 1, 0, 0), (true, 1, 0, 1, 0), (true, 1, 0, 1, 0), (true, 0, 1, 1, 0)] &&
+     rs.steps == 8 && rs.silent == 5)
+  -- The span ends before the line break: it holds a trailing comment / white space, never a CRLF's CR.
+  let sps := P136.spanRows.map P136.dirSpans
+  let ss := P136.dirSteps P136.spanRows
+  IO.println s!"P136 % spans {repr sps} {repr ss}"
+  check state "P136 % step spans: comment and white space inside, the CR of a CRLF outside; results the statements'"
+    (sps == [["%FOO", "%TAG !a! x # c"], ["%TAG !a! x", "%FOO"], ["%TAG !a! x \t", "%TAG !b! y"]] &&
+     ss.steps == 6 && ss.resOk == 6 && ss.other.isEmpty)
 end P136Test
 
 namespace P135Test
