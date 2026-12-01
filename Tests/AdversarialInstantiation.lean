@@ -21165,6 +21165,12 @@ def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   check state "P147 `k:⏎  ? a⏎: v`: the shallower `:` is a new entry closing one level, not an explicit value"
     (o.getLast?.map (fun r => (r.kinds, r.popped, r.explicitValue.length, r.keylessEntry.length, r.missing.length, r.endMismatch.length, r.kindMismatch.length))
       == some ([("value", 1)], [("value/1", 1)], 0, 0, 0, 0, 0))
+  -- Scored: Z1 HELD (no keyless next entry in the 7); Z2 HELD; Z3 HELD (`- ? a⏎: v` and
+  -- `k:⏎    ? a⏎  : v` reach no such step).
+  check state "P147 no shallower candidate has a keyless or explicit `:` (5 of 7 reach a next-entry `:`, each closing a level): only the deeper row separates `explicitAt` from the token count"
+    (z.all (fun r => r.keylessEntry.isEmpty && r.explicitValue.isEmpty && r.explicitKeyed.isEmpty && r.missing.isEmpty && r.endMismatch.isEmpty) &&
+     (z.filter (·.kinds.isEmpty)).length == 2 &&
+     (z.filter (fun r => r.kinds.lookup "value" == some 1 && r.popped.lookup "value/0" == none)).length == 5)
   check state "P147 the level left on top is an entry of the stack before the step at all 46 (a projection of `indents`, Rule 8)"
     t.missing.isEmpty
   check state "P147 the levels above it number the `blockEnd`s pushed at all 46: 42 close none, 4 close one"
