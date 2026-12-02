@@ -2088,6 +2088,95 @@ lemma props_det_eq {n : Nat} {c : YamlContext} {s M : SurfPos} {ev₁ ev₂ : Li
         · rw [← hv₁] at hv₂; subst hv₂
           rw [ha₁.2, ha₂.2]
 
+/-- Item 551: a property run extended by a separator and one more property has the run's events
+followed by the property's — whatever derivation reads the extended span. -/
+lemma props_snoc {n : Nat} {c : YamlContext} {s e t u : SurfPos} {ev₀ ev₁ ev' : List Event}
+    (h₀ : TCNsProperties n c s e ev₀) (hs : SSeparate n c e t)
+    (hp : TCNsAnchorProperty t u ev₁ ∨ TCNsTagProperty t u ev₁)
+    (h' : TCNsProperties n c s u ev') : ev' = ev₀ ++ ev₁ := by
+  have l_et := (sSeparate_suffix hs).length_le
+  have l_tu : u.chars.length < t.chars.length := by
+    rcases hp with hp | hp
+    · exact anchor_len hp.1
+    · exact tag_len hp.1
+  have hst : SepStop t := by
+    rcases hp with hp | hp
+    · exact anchor_sepStop hp.1
+    · exact tag_sepStop hp.1
+  have ht_eq : t = skipSep e := sep_det hs hst
+  cases h₀ with
+  | anchorFirst _ u₀ _ _ _ ha₀ ho₀ =>
+    cases h' with
+    | tagFirst _ _ _ _ _ ht₁ _ =>
+      obtain ⟨r₁, c₁, e₁⟩ := anchor_head ha₀.1
+      obtain ⟨r₂, c₂, e₂⟩ := tag_head ht₁.1
+      rw [e₁] at e₂; cases e₂
+    | anchorFirst _ u₁ _ _ _ ha₁ ho₁ =>
+      cases anchor_det ha₀.1 ha₁.1
+      rcases anchorOpt_end ha₀.1 ho₀ with ⟨rfl, rfl⟩ | ⟨v₀, hs₀, ht₀, rfl, hv₀, -⟩
+      · rcases anchorOpt_end ha₁.1 ho₁ with ⟨rfl, -⟩ | ⟨v₁, hs₁, ht₁, rfl, hv₁, -⟩
+        · omega
+        · rw [← ht_eq] at hv₁; subst hv₁
+          rcases hp with hp | hp
+          · exfalso
+            obtain ⟨r₁, c₁, e₁⟩ := anchor_head hp.1
+            obtain ⟨r₂, c₂, e₂⟩ := tag_head ht₁
+            rw [e₁] at e₂; cases e₂
+          · rw [ha₀.2, ha₁.2, hp.2]; simp
+      · have l₀ := (sSeparate_suffix hs₀).length_le
+        have l₀' := tag_len ht₀
+        rcases anchorOpt_end ha₁.1 ho₁ with ⟨rfl, -⟩ | ⟨v₁, hs₁, ht₁, rfl, hv₁, -⟩
+        · omega
+        · rw [← hv₀] at hv₁; subst hv₁
+          have hh := sep_sepHead hs (by have := tag_col ht₀; omega)
+          have := tag_extend ht₀ hh ht₁ (by omega)
+          subst this; omega
+  | tagFirst _ u₀ _ _ _ ht₀ ho₀ =>
+    cases h' with
+    | anchorFirst _ _ _ _ _ ha₁ _ =>
+      obtain ⟨r₁, c₁, e₁⟩ := tag_head ht₀.1
+      obtain ⟨r₂, c₂, e₂⟩ := anchor_head ha₁.1
+      rw [e₁] at e₂; cases e₂
+    | tagFirst _ u₁ _ _ _ ht₁ ho₁ =>
+      -- the first run's tag ends where a separator starts
+      have hh₀ : SepHead u₀ ∧ e.chars.length ≤ u₀.chars.length := by
+        cases ho₀ with
+        | none => exact ⟨sep_sepHead hs (by have := tag_col ht₀.1; omega), Nat.le_refl _⟩
+        | some =>
+          cases ‹TSeq (Lift (SSeparate n c)) TCNsAnchorProperty u₀ e _› with
+          | mk _ v _ _ _ hs₀ ha₀ =>
+            have := (sSeparate_suffix hs₀.1).length_le
+            have := anchor_len ha₀.1
+            exact ⟨sep_sepHead hs₀.1 (by have := tag_col ht₀.1; omega), by omega⟩
+      cases ho₁ with
+      | none =>
+        exfalso
+        have := tag_extend ht₀.1 hh₀.1 ht₁.1 (by omega)
+        subst this; omega
+      | some =>
+        cases ‹TSeq (Lift (SSeparate n c)) TCNsAnchorProperty u₁ u _› with
+        | mk _ v₁ _ _ _ hs₁ ha₁ =>
+          have hh₁ := sep_sepHead hs₁.1 (by have := tag_col ht₁.1; omega)
+          cases tag_det ht₀.1 ht₁.1 (sepHead_tagStop hh₀.1) (sepHead_tagStop hh₁)
+          have hv₁ := sep_det hs₁.1 (anchor_sepStop ha₁.1)
+          cases ho₀ with
+          | none =>
+            rw [← ht_eq] at hv₁; subst hv₁
+            rcases hp with hp | hp
+            · rw [ht₀.2, ht₁.2, ha₁.2, hs₁.2, hp.2]; simp
+            · exfalso
+              obtain ⟨r₁, c₁, e₁⟩ := tag_head hp.1
+              obtain ⟨r₂, c₂, e₂⟩ := anchor_head ha₁.1
+              rw [e₁] at e₂; cases e₂
+          | some =>
+            exfalso
+            cases ‹TSeq (Lift (SSeparate n c)) TCNsAnchorProperty u₀ e _› with
+            | mk _ v₀ _ _ _ hs₀ ha₀ =>
+              have hv₀ := sep_det hs₀.1 (anchor_sepStop ha₀.1)
+              rw [← hv₀] at hv₁; subst hv₁
+              cases anchor_det ha₀.1 ha₁.1
+              omega
+
 /-! ## Entry shapes shared by sequences and mappings
 
 The thirteen `TFlowSeqEntry` and thirteen `TFlowMapEntry` constructors have the same
