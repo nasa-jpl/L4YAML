@@ -16182,30 +16182,45 @@ example {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char} {km : Array B
     | nil => rfl
     | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
   obtain ⟨ev_g, h⟩ := accum_step_flow_trace arm hT hn
-  rcases h with ⟨km', _, h⟩ | ⟨_, _, sp_tok, h, _⟩ | ⟨h0, _⟩
+  rcases h with ⟨_, km', _, h⟩ | ⟨_, _, sp_tok, h, _⟩ | ⟨h0, _⟩
   · rw [h_close] at h
     exact absurd (List.append_eq_nil_iff.mp (nil0 h)).1 h_ev
   · exact ⟨ev_g, sp_tok, h⟩
   · omega
--- the step entering the flow (`sc.flowLevel = 0`, `0 < s'.flowLevel`): the close disjunct is
--- refuted, and the open disjunct names the bracket BETWEEN its anchor and the step's own landing
--- `sp_flow'`, the stack at both.  (The stack disjunct is not refuted by the statement alone.)
+-- the step taken at ZERO incoming depth (`sc.flowLevel = 0`): only the open applies — the stack
+-- disjunct is refuted by its `0 < sc.flowLevel` tag, the close by `0 < s'.flowLevel` — and it names
+-- the bracket BETWEEN its anchor and the step's own landing `sp_flow'`, the stack at both
 example {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char} {km : Array Bool}
     {sp_block sp_base sp_flow sp_scan sp_block' sp_flow' : SurfPos} {ev : List Event}
     (arm : L4YAML.Proofs.StreamAccum.FlowArm sc s' c sp_block sp_flow sp_scan sp_block' sp_flow')
     (hT : TFlowStackB n sc.flowLevel sc.flowStack km (L4YAML.Proofs.StreamAccum.tailOf sc.tokens)
       sp_block sp_base sp_flow ev)
-    (hn : n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc) (h_out : 0 < s'.flowLevel) :
-    ∃ ev_g, (∃ km', TFlowStackB n s'.flowLevel s'.flowStack km' (L4YAML.Proofs.StreamAccum.tailOf s'.tokens)
-        sp_block' sp_base sp_flow' (ev ++ ev_g)) ∨
-      (∃ sp_br, GLit c sp_br sp_flow' ∧
-        TFlowStackB n s'.flowLevel s'.flowStack #[false] (L4YAML.Proofs.StreamAccum.tailOf s'.tokens)
-          sp_block' sp_br sp_flow' []) := by
+    (hn : n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc)
+    (h_in : sc.flowLevel = 0) (h_out : 0 < s'.flowLevel) :
+    ∃ sp_br, GLit c sp_br sp_flow' ∧
+      TFlowStackB n s'.flowLevel s'.flowStack #[false] (L4YAML.Proofs.StreamAccum.tailOf s'.tokens)
+        sp_block' sp_br sp_flow' [] := by
   obtain ⟨ev_g, h⟩ := accum_step_flow_trace arm hT hn
-  rcases h with ⟨km', _, h⟩ | ⟨h0, _⟩ | ⟨_, _, _, h⟩
-  · exact ⟨ev_g, .inl ⟨km', h⟩⟩
+  rcases h with ⟨hpos, _⟩ | ⟨h0, _⟩ | ⟨_, _, _, h⟩
   · omega
-  · exact ⟨ev_g, .inr h⟩
+  · omega
+  · exact h
+-- a NESTED step (`0 < sc.flowLevel`) that stays in the flow is never the open: the stack keeps the
+-- incoming anchor `sp_base`
+example {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char} {km : Array Bool}
+    {sp_block sp_base sp_flow sp_scan sp_block' sp_flow' : SurfPos} {ev : List Event}
+    (arm : L4YAML.Proofs.StreamAccum.FlowArm sc s' c sp_block sp_flow sp_scan sp_block' sp_flow')
+    (hT : TFlowStackB n sc.flowLevel sc.flowStack km (L4YAML.Proofs.StreamAccum.tailOf sc.tokens)
+      sp_block sp_base sp_flow ev)
+    (hn : n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc)
+    (h_in : 0 < sc.flowLevel) (h_out : 0 < s'.flowLevel) :
+    ∃ ev_g km', TFlowStackB n s'.flowLevel s'.flowStack km' (L4YAML.Proofs.StreamAccum.tailOf s'.tokens)
+      sp_block' sp_base sp_flow' (ev ++ ev_g) := by
+  obtain ⟨ev_g, h⟩ := accum_step_flow_trace arm hT hn
+  rcases h with ⟨_, km', _, h⟩ | ⟨h0, _⟩ | ⟨h0, _⟩
+  · exact ⟨ev_g, km', h⟩
+  · omega
+  · omega
 -- the same through the fold's step `accum_step_flow_pairK` (the scanner's own close): the
 -- content it returns starts at the INCOMING `TFlowStackK`'s anchor, at floor 0
 open L4YAML.Scanner L4YAML.Proofs.StreamAccum L4YAML.Proofs.ScalarProduction L4YAML.Proofs.CouplingBridge L4YAML.Proofs.FlowAdjacency L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.ScannerCoupling L4YAML.Proofs.Serialization.TraceOf.ContentBridge in
