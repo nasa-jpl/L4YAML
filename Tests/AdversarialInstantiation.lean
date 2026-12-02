@@ -21962,8 +21962,66 @@ example {n : Nat} {c : YamlContext} {s e t u : SurfPos} {ev₀ ev₁ ev' : List 
 example {n : Nat} {c : YamlContext} {s e t u : SurfPos} {ev₀ ev₁ ev' : List Event}
     (h₀ : TCNsProperties n c s e ev₀) (hs : SSeparate n c e t) (hp : TCNsAnchorProperty t u ev₁)
     (h' : TCNsProperties n c s u ev') : ev' = ev₀ ++ ev₁ := props_snoc h₀ hs (.inl hp) h'
--- the flow-indicator step leaving the flow: the token events are the events before the flow and
--- the finished node's, nothing held
+-- `props_snoc` on CONCRETE two-property runs (review of the item): both derivations are built on
+-- the characters `&a !t` and `!t &a`, and the extended run's events are read in grammar order
+def a0 : SurfPos := ⟨"&a !t".toList, 0⟩
+def a1 : SurfPos := ⟨" !t".toList, 2⟩
+def a2 : SurfPos := ⟨"!t".toList, 3⟩
+def a3 : SurfPos := ⟨[], 5⟩
+def t1 : SurfPos := ⟨" &a".toList, 2⟩
+def t2 : SurfPos := ⟨"&a".toList, 3⟩
+def t0 : SurfPos := ⟨"!t &a".toList, 0⟩
+-- one instance, so that the built derivations are local (`have`), not top-level lemmas: on `&a !t`
+-- the whole span HAS a trace, every trace of it is the anchor's event THEN the tag's, and the wrong
+-- order is refuted; on `!t &a` the same with the tag's event first
+example :
+    (∃ ev', TCNsProperties 0 .flowIn a0 a3 ev') ∧
+    (∀ ev', TCNsProperties 0 .flowIn a0 a3 ev' → ev' = [.defineAnchor "a", .useTag "!"]) ∧
+    ¬ TCNsProperties 0 .flowIn a0 a3 [.useTag "!", .defineAnchor "a"] ∧
+    (∃ ev', TCNsProperties 0 .flowIn t0 a3 ev') ∧
+    (∀ ev', TCNsProperties 0 .flowIn t0 a3 ev' → ev' = [.useTag "!", .defineAnchor "a"]) ∧
+    ¬ TCNsProperties 0 .flowIn t0 a3 [.defineAnchor "a", .useTag "!"] := by
+  have anchorA : ∀ {rest : List Char} {col : Nat} {e : SurfPos}, e = ⟨rest, col + 2⟩ →
+      (∀ c r k, e = ⟨c :: r, k⟩ → ¬ isNsAnchorChar c) →
+      SCNsAnchorProperty ⟨'&' :: 'a' :: rest, col⟩ e := by
+    intro rest col e he hstop
+    subst he
+    exact .mk _ col _
+      (.mk _ _ _ (.mk 'a' _ (col + 1) (by unfold isNsAnchorChar isNsChar; decide)) (.nil _))
+      (gnot_of_head hstop)
+  have tagT : ∀ {rest : List Char} {col : Nat} {e : SurfPos}, e = ⟨rest, col + 2⟩ →
+      (∀ c r k, e = ⟨c :: r, k⟩ → ¬ isTagCharProp c) →
+      SCNsTagProperty ⟨'!' :: 't' :: rest, col⟩ e := by
+    intro rest col e he hstop
+    subst he
+    exact .primary _ col _ (.mk _ _ _ (.mk 't' _ (col + 1) (by decide)) (.nil _))
+      (gnot_of_head hstop)
+  have sepSpace : ∀ {rest : List Char} {col : Nat},
+      SSeparate 0 .flowIn ⟨' ' :: rest, col⟩ ⟨rest, col + 1⟩ := fun {rest col} =>
+    .inline 0 _ _ (.whites _ _ (.mk _ _ _ (.space rest col) (.nil _)))
+  have anchor_a01 : SCNsAnchorProperty a0 a1 :=
+    anchorA rfl (by intro c r k h; cases h; unfold isNsAnchorChar isNsChar; decide)
+  have tag_a23 : SCNsTagProperty a2 a3 := tagT rfl (by intro c r k h; cases h)
+  have tag_t01 : SCNsTagProperty t0 t1 := tagT rfl (by intro c r k h; cases h; decide)
+  have anchor_t23 : SCNsAnchorProperty t2 a3 := anchorA rfl (by intro c r k h; cases h)
+  have hA : ∀ ev', TCNsProperties 0 .flowIn a0 a3 ev' → ev' = [.defineAnchor "a", .useTag "!"] := by
+    intro ev' h'
+    have h := props_snoc (.anchorFirst a0 a1 a1 _ [] ⟨anchor_a01, rfl⟩ (.none a1)) sepSpace
+      (.inr ⟨tag_a23, rfl⟩) h'
+    rw [h]; decide
+  have hT : ∀ ev', TCNsProperties 0 .flowIn t0 a3 ev' → ev' = [.useTag "!", .defineAnchor "a"] := by
+    intro ev' h'
+    have h := props_snoc (.tagFirst t0 t1 t1 _ [] ⟨tag_t01, rfl⟩ (.none t1)) sepSpace
+      (.inl ⟨anchor_t23, rfl⟩) h'
+    rw [h]; decide
+  refine ⟨⟨_, .anchorFirst a0 a1 a3 _ _ ⟨anchor_a01, rfl⟩
+      (.some a1 a3 _ (.mk a1 a2 a3 [] _ ⟨sepSpace, rfl⟩ ⟨tag_a23, rfl⟩))⟩, hA, ?_,
+    ⟨_, .tagFirst t0 t1 a3 _ _ ⟨tag_t01, rfl⟩
+      (.some t1 a3 _ (.mk t1 t2 a3 [] _ ⟨sepSpace, rfl⟩ ⟨anchor_t23, rfl⟩))⟩, hT, ?_⟩
+  · intro h'; have := hA _ h'; revert this; decide
+  · intro h'; have := hT _ h'; revert this; decide
+-- the flow-indicator step leaving the flow, events in hand: the finished node's GRAMMAR trace and
+-- the token events are stated over the same `ev ++ ev_g` (review of the item)
 example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : ScannerState)
     (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
     (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
@@ -21984,14 +22042,26 @@ example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : Sca
         (if s_prep.allowDirectives then
           { s_prep with allowDirectives := false, documentEverStarted := true }
         else s_prep) c = .ok (some s'))
-    (h_in : 0 < sc.flowLevel) (h_close : s'.flowLevel = 0)
+    (h_in : 0 < sc.flowLevel) (h_close : s'.flowLevel = 0) (h_ev : ev ≠ [])
     (hC : FlowCoupled sc sp_flow sp_scan ev_pre ev p) :
-    ∃ ev_g, goOut s'.tokens.toList [] = (ev_pre ++ (ev ++ ev_g), p) := by
-  obtain ⟨_, _, _, _, ev_g, _, _, _, _, _, _, _, hc⟩ :=
+    ∃ ev_g sp_tok, TFlowContent 0 .flowOut sp_base sp_tok (ev ++ ev_g) ∧
+      goOut s'.tokens.toList [] = (ev_pre ++ (ev ++ ev_g), p) := by
+  have nil0 : ∀ {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
+      TFlowStackB 0 0 ks km tl a b c e → e = [] := by
+    intro _ _ _ _ _ _ _ h
+    cases h with
+    | nil => rfl
+    | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
+  obtain ⟨_, _, _, _, ev_g, _, _, _, h, _, _, _, hc⟩ :=
     accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
       h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
       h_str_none h_dispatch
-  exact ⟨ev_g, ((hc ev_pre p).1 h_in hC).2 h_close⟩
+  have hgo := ((hc ev_pre p).1 h_in hC).2 h_close
+  rcases h with ⟨_, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, h⟩
+  · have hB := (hT 0 (Nat.zero_le _)).1
+    rw [h_close] at hB
+    exact absurd (List.append_eq_nil_iff.mp (nil0 hB)).1 h_ev
+  · exact ⟨ev_g, sp_tok, h 0 (Nat.zero_le _), hgo⟩
 -- the content step: coupled before, coupled after, at the T stack's own event list
 example {sp_base : SurfPos} {d : Nat} {ev ev_pre : List Event} {p : List String} (sc : ScannerState)
     (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
@@ -22056,6 +22126,13 @@ def testFlowCoupling (state : IO.Ref TestCollector) : IO Unit := do
   check state "P151 H3: of 59 content steps behind a held run 10 extend it and 49 spend it; the 40 other held steps all spend it"
     (t.heldContent == [("spent", 49), ("kept", 10)] && t.heldOther == [("spent", 40)])
   let rows := ["[&a b]", "[!t [x]]", "{&a k: v}", "&a [b]"].map fun r => (P151.tally [r]).trace
+  let order := ["[&a !t x]", "[!t &a x]"].map fun r => match scanFiltered r with
+    | .ok ts => L4YAML.Proofs.Serialization.TokenEvents.tokenEvents ts
+    | .error _ => []
+  let E := L4YAML.Proofs.Serialization.SerializationWellFormed.Event
+  let wantOrder : List (List E) := [[.defineAnchor "a", .useTag "!"], [.useTag "!", .defineAnchor "a"]]
+  check state "P151 the scanner's events on `[&a !t x]` and `[!t &a x]` are in the grammar's order (the two concrete `props_snoc` instances)"
+    (order == wantOrder)
   check state "P151 H4: the four mandated rows step by step (character, run before, run after, events gained, array rewritten); the depth-0 open SPENDS the park's run"
     (rows == [[('[', 0, 0, 0, false), ('&', 0, 1, 1, false), ('b', 1, 0, 0, false), (']', 0, 0, 0, false)],
       [('[', 0, 0, 0, false), ('!', 0, 1, 1, false), ('[', 1, 0, 0, false), ('x', 0, 0, 0, false), (']', 0, 0, 0, false), (']', 0, 0, 0, false)],
