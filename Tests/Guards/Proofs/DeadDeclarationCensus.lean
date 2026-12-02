@@ -106,8 +106,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- produces the frames; A-orphan 100 → 99 (Priority 147's lemmas spend all of them and `TLYamlStream.bareRoute`).
 -- 2026-11-27: integration over owner item 538 retains both source changes.
 -- The following snapshot is provisional until the native compiler remeasures this merge.
+-- 2026-12-02 (item 548): population 14087 → 14100 (thm 10192 → 10201, def 2514 → 2516), unreached 5985 → 5998
+-- (thm 4266 → 4275), A-campaign 1161 → 1174 — StreamBridge's fold skeleton: `TDepth0`, `scanSeed`, `ScanTraceGap` with its
+-- constructor and six projections, and the lemmas `scanLoop_trace_of_gap`, `scanSeed_depth0`, `scan_trace_of_gap`.
+-- A-orphan stays 99: the test lemma `P148.scanTrace_empty` spends `scan_trace_of_gap`.
 def expectedDeadCensus : String :=
-  "population=14167 thm=10239 def=2541 roots=capstone:28+export:37+blueprint:224(unresolved=5) unreached=5994 thm=4267 A-campaign=1161 A-orphan=99 C-api=1253 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
+  "population=14100 thm=10201 def=2516 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=5998 thm=4275 A-campaign=1174 A-orphan=99 C-api=1244 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
