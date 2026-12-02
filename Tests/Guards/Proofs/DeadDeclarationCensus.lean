@@ -94,7 +94,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `frameTail`, `seqEntries_of_tail`, `mapEntries_of_tail` and the ten `TResumeFrames.*` lemmas, unreached until the fold
 -- produces the frames; A-orphan 100 → 99 (Priority 147's lemmas spend all of them and `TLYamlStream.bareRoute`).
 def expectedDeadCensus : String :=
-  "population=14078 thm=10186 def=2514 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=5969 thm=4254 A-campaign=1145 A-orphan=100 C-api=1244 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
+  "population=14094 thm=10198 def=2515 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=5985 thm=4266 A-campaign=1161 A-orphan=99 C-api=1244 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
