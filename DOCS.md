@@ -54496,6 +54496,10 @@ Gates after the second round: `lake build` 2647 jobs exit 0; adversarialinstanti
 
 Gates after the third round: `lake build` 2647 jobs exit 0; adversarialinstantiation 62448 / 62448; no pin moved.  Axioms: `stepSame`, `tally` the standard three.
 
+**Review of #395, fourth round (one finding).**
+
+*Wrong-dispatch check accepts missing states — fixed.*  `!stepSame "-" '?'` also passed if the wrong dispatch erred or returned no state.  `stepSame` is replaced by `stepCmp`, which names the outcome: `same`, `differs` (both returned a state, the states differ), `noDispatch`, `noStep`.  Prediction O4, committed before the run (`1623a80d`): `-` dispatched as `?` and as `:` read `differs`, `a` dispatched as `-` reads `noStep` or `differs` — HELD: all three `differs`, so each wrong dispatch returns a state.  The check asserts the six outcomes by position.  Gates: `lake build` 2647 jobs exit 0; adversarialinstantiation 62448 / 62448; no pin moved.  Axioms: `stepCmp` the standard three.
+
 **NEXT — item 545's NEXT stands for the Row 12 lane.  For the trace-bridge lane, the fields of `ScanTraceGap` in the order their size is known: (1) PRICE the flow fields (1428 of 2688 corpus steps): read what `FlowBridge.lean` / `FlowWalk.lean` already give, and state `F` as a projection of `sc.flowStack` — is it the T twin of `FlowStackK`, and which of `accum_step_flow`'s arms are STARVED until Row 12 retires `scannerDrop`; (2) `finish`: the park's close exists (`close_with_ssl`), owed are `preprocess = .ok none` giving `[79]` to the end and the unwind's `blockEnd`s and `streamEnd` adding no event, with the pending handles empty; (3) `block`, with `B` chosen: the frames tied to the stack above the sentinel as an exact list (this item's price — `pop` at the preprocess and the document markers, `seqOpen` / `mapOpen` at a push), `h_slots`, the 5 indentless `-`, the run's `&` / `!` extensions, assembled per park from the step lemmas; (4) the placeholder filter (`scanFiltered`).  Outside the gap: `traceOf_unique` and Row 19, the parallel lanes.**
 
 ### Item 549 (2026-12-02)
