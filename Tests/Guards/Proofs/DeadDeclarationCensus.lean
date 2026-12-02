@@ -103,7 +103,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-11-27: integration over owner item 538 retains both source changes.
 -- The following snapshot is provisional until the native compiler remeasures this merge.
 def expectedDeadCensus : String :=
-  "population=14145 thm=10225 def=2540 roots=capstone:28+export:37+blueprint:224(unresolved=5) unreached=5972 thm=4253 A-campaign=1139 A-orphan=101 C-api=1253 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
+  "population=14151 thm=10227 def=2540 roots=capstone:28+export:37+blueprint:224(unresolved=5) unreached=5978 thm=4255 A-campaign=1145 A-orphan=100 C-api=1253 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
