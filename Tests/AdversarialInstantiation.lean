@@ -21229,7 +21229,7 @@ def tally (rows : List String) : Tally := Id.run do
           | .ok (some (sp, c)) =>
             let m := ents sp
             if sp.col == 0 && (c == '-' || c == '.') then
-              let key := s!"{repr c} marker={atDocumentStart sp || atDocumentEnd sp} pop={decide (b.length < m.length)}"
+              let key := s!"{repr c} start={atDocumentStart sp} end={atDocumentEnd sp} pop={decide (b.length < m.length)}"
               t := { t with col0 := P111.bumpS t.col0 key }
             if m.isPrefixOf a then
               t := { t with prePops := P111.bumpS t.prePops s!"{a.length - m.length}" }
@@ -21361,6 +21361,16 @@ def indB (inp : String) (c : Char) : Bool :=
           tokenEvents ((unwindIndents sb (-1)).emit .streamEnd).tokens == []
       | _ => false)
   | _ => false
+
+/-- Does `scanNextToken` on the seed return the state the block dispatcher returns at `c` on the preprocessed state (by `repr`)? -/
+def stepSame (inp : String) (c : Char) : Bool :=
+  let sc0 := StreamBridge.scanSeed inp
+  match scanNextToken sc0, scanNextToken_preprocess sc0 with
+  | .ok (some s'), .ok (some (s, _)) =>
+    (match scanNextToken_dispatchBlockIndicators (adOf s) c with
+      | .ok (some sb) => reprStr s' == reprStr sb
+      | _ => false)
+  | _, _ => false
 
 /-- The state the gap's `B` allows after the step: the end of input, no event, and the park closed. -/
 def IndDone (inp : String) (sc : ScannerState) : Prop :=
@@ -21538,12 +21548,12 @@ def testFramesProducer (state : IO.Ref TestCollector) : IO Unit := do
   check state "P148 lookalikes (a non-marker `-` / `.` at column 0): 50 steps, the preprocess pops at 7, the dispatch at none"
     (lk.steps == 50 && lk.prePops == [("0", 43), ("1", 7)] && lk.popAt.isEmpty && lk.popMarker.isEmpty
       && lk.notPrefix.isEmpty && lk.dispatchOther.isEmpty)
-  check state "P148 column-0 `-` / `.` steps of the corpus: 212 with the marker predicate true (19 pop), 90 with it false (none pops)"
-    (t.col0 == [("'-' marker=true pop=false", 112), ("'.' marker=true pop=false", 81),
-      ("'-' marker=false pop=false", 88), ("'.' marker=true pop=true", 16),
-      ("'.' marker=false pop=false", 2), ("'-' marker=true pop=true", 3)])
-  check state "P148 lookalikes: 9 column-0 `-` / `.` steps, the marker predicate false at every one (a first-character shortcut would say true), none pops"
-    (lk.col0 == [("'.' marker=false pop=false", 3), ("'-' marker=false pop=false", 6)])
+  check state "P148 column-0 `-` / `.` steps of the corpus, the two marker predicates read apart: 115 `-` start-only (3 pop), 97 `.` end-only (16 pop), 90 neither (none pops), none both"
+    (t.col0 == [("'-' start=true end=false pop=false", 112), ("'.' start=false end=true pop=false", 81),
+      ("'-' start=false end=false pop=false", 88), ("'.' start=false end=true pop=true", 16),
+      ("'.' start=false end=false pop=false", 2), ("'-' start=true end=false pop=true", 3)])
+  check state "P148 lookalikes: 9 column-0 `-` / `.` steps, both marker predicates false at every one (a first-character shortcut would say true), none pops"
+    (lk.col0 == [("'.' start=false end=false pop=false", 3), ("'-' start=false end=false pop=false", 6)])
   -- The non-empty instances `gapInd` at `-`, `?`, `:`: the one `block` step and the trace each concludes.
   let one (inp : String) (c : Char) : Bool :=
     P148.indB inp c && ((P107.stepsOf inp).map (·.length)) == some 1
@@ -21554,6 +21564,8 @@ def testFramesProducer (state : IO.Ref TestCollector) : IO Unit := do
     (one "-" '-' && one "?" '?' && one ":" ':')
   check state "P148 a reading of `indStep` fails off its input (`indB` is refutable): `-` read as `?`, and the input `a`"
     (!P148.indB "-" '?' && !P148.indB "a" 'a')
+  check state "P148 `-`, `?`, `:`: the state `scanNextToken` returns is the block dispatcher's (the equality `step_blockInd` proves), and is not the state of the wrong dispatch"
+    (P148.stepSame "-" '-' && P148.stepSame "?" '?' && P148.stepSame ":" ':' && !P148.stepSame "-" '?')
 end P148Test
 
 namespace P147Test
