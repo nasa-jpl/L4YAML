@@ -21590,7 +21590,13 @@ not pushed yet at the `[`; 210 is "the stack is the sentinel alone", not "the fl
 document's root node").  The sentinel-only opens are split by what follows the node's close: `key`
 when the next step is a `:` that pushes a mapping level, `node` otherwise.  Prediction, written and
 committed before it ran: F8 about 30 of the 210 are `key`, about 180 `node`; on the rows `[a]: b` and
-`[a]` the split reads one `key` and one `node`. -/
+`[a]` the split reads one `key` and one `node`.
+Fourth reading (review: the item said the 205 `node` opens stand behind a document park, and
+`rootSplit` never reads the park).  `nodeBehind` reads, at each `node` open, the last token before
+the `[` / `{` once a trailing property run is dropped — a proxy for the park (stream start = the
+implicit document, `---`, a directive), not the T-side park itself.  Prediction, written and
+committed before it ran: F9 about 150 behind `streamStart`, about 50 behind `documentStart`, about 5
+behind `documentEnd` or a directive, and 0 behind anything else. -/
 open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TokenEvents
 
 structure Tally where
@@ -21604,6 +21610,7 @@ structure Tally where
   noPrep : Nat := 0
   heldRun : List (String × Nat) := []
   rootSplit : List (String × Nat) := []
+  nodeBehind : List (String × Nat) := []
   deriving Repr
 
 /-- The dispatcher that takes the step, in `scanNextToken`'s order. -/
@@ -21638,6 +21645,14 @@ def tally (rows : List String) : Tally := Id.run do
                 (match scanNextToken_preprocess p2 with | .ok (some (_, c)) => c == ':' | _ => false)
             | _ => false
           t := { t with rootSplit := P111.bumpS t.rootSplit (if isKey then "key" else "node") }
+          if !isKey then
+            let before := (pre.tokens.toList.map (·.val)).reverse.dropWhile fun
+              | L4YAML.YamlToken.anchor _ | L4YAML.YamlToken.tag _ _ => true
+              | _ => false
+            let kind := match before.head? with
+              | none => "none"
+              | some tk => (((reprStr tk).splitOn " ").headD "").replace "L4YAML.YamlToken." ""
+            t := { t with nodeBehind := P111.bumpS t.nodeBehind kind }
         if pre.flowLevel ≥ 1 || post.flowLevel ≥ 1 then
           t := { t with steps := t.steps + 1 }
           let field := if pre.flowLevel == 0 then "open" else if post.flowLevel == 0 then "close" else "step"
