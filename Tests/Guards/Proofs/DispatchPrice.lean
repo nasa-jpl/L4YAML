@@ -538,7 +538,7 @@ def expectedPerFn : List String :=
   -- 2026-11-14: `StructDepth.DInv_dispatchContent` / `DInv_preprocess` left with the module (owner's ruling, items 446–452); 2026-11-15 (item 512): +1 / +1, `marks_step_content`
   -- 2026-11-15 (item 517): +1 / +1, `content_km_transport_any` (`TraceOf/ContentBridge`) — the T mask's content-step transport.
   ["scanNextToken_dispatchContent decls=197 chain=1",
-   -- 2026-12-02 (item 551): preprocess 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b) holds `scanNextToken_preprocess`'s `.ok`.
+   -- 2026-12-02 (item 551): preprocess 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b) holds the preprocess step's `.ok`.
    "scanNextToken_preprocess decls=262 chain=4"]
 
 /-- **The one worked precedent is outside the work.**  It is not in item 238's
