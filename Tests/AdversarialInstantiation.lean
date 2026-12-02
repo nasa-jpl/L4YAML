@@ -21709,6 +21709,11 @@ def testFlowPrice (state : IO.Ref TestCollector) : IO Unit := do
     (t.rootSplit == [("node", 205), ("key", 5)])
   check state "P149 the 205 `node` opens by the last token before them (property run dropped): 191 stream start, 6 document end, 4 document start, 4 a saved-key slot"
     (t.nodeBehind == [("streamStart", 191), ("documentEnd", 6), ("documentStart", 4), ("placeholder", 4)])
+  check state "P149 with the slots dropped too: 195 stream start, 6 document end, 4 document start, nothing else (a token proxy, not the T-side park)"
+    (t.nodeBehindSlots == [("streamStart", 195), ("documentEnd", 6), ("documentStart", 4)])
+  check state "P149 the proxy on six rows: `[a]` stream start, `--- [a]` and a directive's `--- [a]` document start, `a⏎...⏎[b]` document end; `- [a]` and `k: [a]` are not sentinel-only opens"
+    ((P149.tally ["[a]", "--- [a]", "%YAML 1.2\n--- [a]", "a\n...\n[b]", "- [a]", "k: [a]"]).nodeBehindSlots
+      == [("streamStart", 1), ("documentStart", 2), ("documentEnd", 1)])
   check state "P149 `[a]: b` is a `key` open, `[a]` a `node` open"
     (ex == [("key", 1), ("node", 1)])
 end P149Test
