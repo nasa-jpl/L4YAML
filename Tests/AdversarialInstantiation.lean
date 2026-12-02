@@ -21844,6 +21844,77 @@ def testFlowPrice (state : IO.Ref TestCollector) : IO Unit := do
     (ex == [("key", 1), ("node", 1)])
 end P149Test
 
+namespace P151
+/-! **Priority 151 (item 551): the flow event coupling, read before it is stated.**  At every corpus
+flow step, the held property run's events against `tokenEvents`; predictions H1–H4 are in item 551,
+written and committed before this instrument ran. -/
+open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TokenEvents
+
+structure Tally where
+  steps : Nat := 0
+  notSuffixPre : Nat := 0
+  notSuffixPost : Nat := 0
+  eventful : List (String × Nat) := []
+  silentBang : Nat := 0
+  heldContent : List (String × Nat) := []
+  heldOther : List (String × Nat) := []
+  trace : List (Char × Nat × Nat × Nat × Bool) := []
+  deriving Repr
+
+def heldEvents (ts : Array (Positioned YamlToken)) : List L4YAML.Proofs.Serialization.SerializationWellFormed.Event :=
+  (trailingPropertyRun ts).reverse.filterMap tokenEvent
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match scanFiltered s, P107.stepsOf s with
+    | .ok _, some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel ≥ 1 || post.flowLevel ≥ 1 then
+          t := { t with steps := t.steps + 1 }
+          let ePre := tokenEvents pre.tokens
+          let ePost := tokenEvents post.tokens
+          if !(heldEvents pre.tokens).isSuffixOf ePre then t := { t with notSuffixPre := t.notSuffixPre + 1 }
+          if !(heldEvents post.tokens).isSuffixOf ePost then t := { t with notSuffixPost := t.notSuffixPost + 1 }
+          match P149.dispatcherOf pre with
+          | some (d, c) =>
+            let runPre := (trailingPropertyRun pre.tokens).length
+            let runPost := (trailingPropertyRun post.tokens).length
+            let a := pre.tokens.toList.map (·.val)
+            let b := post.tokens.toList.map (·.val)
+            t := { t with trace := t.trace ++ [(c, runPre, runPost, ePost.length - ePre.length, !a.isPrefixOf b)] }
+            if d == "content" then
+              if ePost != ePre then t := { t with eventful := P111.bumpS t.eventful (toString c) }
+              else if c == '!' then t := { t with silentBang := t.silentBang + 1 }
+            if runPre > 0 then
+              let k := if runPost > 0 then "kept" else "spent"
+              if d == "content" then t := { t with heldContent := P111.bumpS t.heldContent k }
+              else t := { t with heldOther := P111.bumpS t.heldOther k }
+          | none => pure ()
+    | _, _ => pure ()
+  return t
+end P151
+
+namespace P151Test
+def testFlowCoupling (state : IO.Ref TestCollector) : IO Unit := do
+  let t := P151.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+  IO.println s!"P151 {repr { t with trace := [] }}"
+  for r in ["[&a b]", "[!t [x]]", "{&a k: v}", "&a [b]"] do
+    IO.println s!"P151 row {repr r} {repr (P151.tally [r]).trace}"
+  check state "P151 H1: the held run's events are a suffix of the token events before and after each of the 1428 flow steps"
+    (t.steps == 1428 && t.notSuffixPre == 0 && t.notSuffixPost == 0)
+  check state "P151 H2: the 107 eventful content steps are 65 `&`, 27 `!`, 15 `*`; one `!` step is silent (the empty handle)"
+    (t.eventful == [("&", 65), ("*", 15), ("!", 27)] && t.silentBang == 1)
+  check state "P151 H3: of 59 content steps behind a held run 10 extend it and 49 spend it; the 40 other held steps all spend it"
+    (t.heldContent == [("spent", 49), ("kept", 10)] && t.heldOther == [("spent", 40)])
+  let rows := ["[&a b]", "[!t [x]]", "{&a k: v}", "&a [b]"].map fun r => (P151.tally [r]).trace
+  check state "P151 H4: the four mandated rows step by step (character, run before, run after, events gained, array rewritten); the depth-0 open SPENDS the park's run"
+    (rows == [[('[', 0, 0, 0, false), ('&', 0, 1, 1, false), ('b', 1, 0, 0, false), (']', 0, 0, 0, false)],
+      [('[', 0, 0, 0, false), ('!', 0, 1, 1, false), ('[', 1, 0, 0, false), ('x', 0, 0, 0, false), (']', 0, 0, 0, false), (']', 0, 0, 0, false)],
+      [('{', 0, 0, 0, false), ('&', 0, 1, 1, false), ('k', 1, 0, 0, false), (':', 0, 0, 0, true), ('v', 0, 0, 0, false), ('}', 0, 0, 0, false)],
+      [('[', 1, 0, 0, false), ('b', 0, 0, 0, false), (']', 0, 0, 0, false)]])
+end P151Test
+
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -22296,6 +22367,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P147Test.testClosingLandings state
   P148Test.testFramesProducer state
   P149Test.testFlowPrice state
+  P151Test.testFlowCoupling state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
