@@ -21929,6 +21929,120 @@ def tally (rows : List String) : Tally := Id.run do
   return t
 end P151
 
+namespace P151Examples
+/-! Priority 151 (item 551), the statements: `HeldTrace` / `FlowCoupled` on the seed and against a
+wrong event list, `props_snoc`, and the coupling read through the two steps that carry it. -/
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.ContentBridge L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.ScalarProduction L4YAML.Proofs.CouplingBridge L4YAML.Proofs.FlowAdjacency
+open L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.Serialization.TraceOf.FlowWalk
+
+-- nothing held: the held trace is `[]`, and nothing else
+example {sc : ScannerState} {a b : SurfPos} (h : trailingPropertyRun sc.tokens = []) :
+    HeldTrace sc a b [] :=
+  ⟨fun _ => rfl, fun hn => absurd h hn⟩
+example {sc : ScannerState} {a b : SurfPos} {e : Event} (h : trailingPropertyRun sc.tokens = []) :
+    ¬ HeldTrace sc a b [e] :=
+  fun hH => by simpa using hH.1 h
+-- the seed (no token): coupled at the empty lists, and at no other stack list
+example {sc : ScannerState} {a b : SurfPos} (h : sc.tokens = #[]) : FlowCoupled sc a b [] [] [] :=
+  ⟨[], by rw [h]; rfl, fun _ => rfl, fun hn => absurd (by rw [h]; rfl) hn⟩
+example {sc : ScannerState} {a b : SurfPos} {e : Event} (h : sc.tokens = #[]) :
+    ¬ FlowCoupled sc a b [] [e] [] := by
+  rintro ⟨ev_h, hgo, -⟩
+  rw [h] at hgo
+  simp [goOut] at hgo
+-- a run extended by a tag, by an anchor: the run's events, then the property's
+example {n : Nat} {c : YamlContext} {s e t u : SurfPos} {ev₀ ev₁ ev' : List Event}
+    (h₀ : TCNsProperties n c s e ev₀) (hs : SSeparate n c e t) (hp : TCNsTagProperty t u ev₁)
+    (h' : TCNsProperties n c s u ev') : ev' = ev₀ ++ ev₁ := props_snoc h₀ hs (.inr hp) h'
+example {n : Nat} {c : YamlContext} {s e t u : SurfPos} {ev₀ ev₁ ev' : List Event}
+    (h₀ : TCNsProperties n c s e ev₀) (hs : SSeparate n c e t) (hp : TCNsAnchorProperty t u ev₁)
+    (h' : TCNsProperties n c s u ev') : ev' = ev₀ ++ ev₁ := props_snoc h₀ hs (.inl hp) h'
+-- the flow-indicator step leaving the flow: the token events are the events before the flow and
+-- the finished node's, nothing held
+example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : ScannerState)
+    (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
+    (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
+    (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev)
+    (h_pending : sc.flowLevel = 0 → PendingNode sc false sp_start sp_flow sp_scan)
+    (h_corr : ScannerSurfCorr sc sp_scan)
+    (h_interior : sc.flowLevel ≥ 1 →
+      InteriorGap sc (tailOf sc.tokens) sp_flow sp_scan ∧ LastTokenReal sc.tokens ∧ sc.allowDirectives = false)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_sound : L4YAML.Proofs.PendingKeySound.Sound sc)
+    (h_dn : scanNextToken_checkDanglingNode sc s_prep = .ok ())
+    (h_fv : scanNextToken_checkFlowValueIndent sc s_prep = .ok ())
+    (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
+    (h_str_none : scanNextToken_dispatchStructural s_prep c = .ok none)
+    (h_dispatch : scanNextToken_dispatchFlowIndicators
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok (some s'))
+    (h_in : 0 < sc.flowLevel) (h_close : s'.flowLevel = 0)
+    (hC : FlowCoupled sc sp_flow sp_scan ev_pre ev p) :
+    ∃ ev_g, goOut s'.tokens.toList [] = (ev_pre ++ (ev ++ ev_g), p) := by
+  obtain ⟨_, _, _, _, ev_g, _, _, _, _, _, _, _, hc⟩ :=
+    accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
+      h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
+      h_str_none h_dispatch
+  exact ⟨ev_g, ((hc ev_pre p).1 h_in hC).2 h_close⟩
+-- the content step: coupled before, coupled after, at the T stack's own event list
+example {sp_base : SurfPos} {d : Nat} {ev ev_pre : List Event} {p : List String} (sc : ScannerState)
+    (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
+    (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
+    (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev)
+    (h_pending : sc.flowLevel = 0 → PendingNode sc false sp_start sp_flow sp_scan)
+    (h_corr : ScannerSurfCorr sc sp_scan)
+    (h_interior : sc.flowLevel ≥ 1 →
+      InteriorGap sc (tailOf sc.tokens) sp_flow sp_scan ∧ LastTokenReal sc.tokens ∧ sc.allowDirectives = false)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_sound : L4YAML.Proofs.PendingKeySound.Sound sc)
+    (h_dn : scanNextToken_checkDanglingNode sc s_prep = .ok ())
+    (h_fv : scanNextToken_checkFlowValueIndent sc s_prep = .ok ())
+    (h_flow_none : scanNextToken_dispatchFlowIndicators
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok none)
+    (h_blk_none : scanNextToken_dispatchBlockIndicators
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok none)
+    (h_adj : scanNextToken_checkAdjacentValue
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok ())
+    (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
+    (h_dispatch : scanNextToken_dispatchContent
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok s')
+    (h_str_none : scanNextToken_dispatchStructural s_prep c = .ok none)
+    (h_not_doc : (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep).col = 0 →
+      atDocumentBoundary (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) = false)
+    (hd : sc.flowLevel = d + 1)
+    (hC : FlowCoupled sc sp_flow sp_scan ev_pre ev p) :
+    ∃ sp_flow' sp_scan' ev_n,
+      TFlowStackK sp_start s' s'.flowLevel s'.flowStack (tailOf s'.tokens) sp_block sp_base sp_flow' (ev ++ ev_n) ∧
+      FlowCoupled s' sp_flow' sp_scan' ev_pre (ev ++ ev_n) p := by
+  obtain ⟨_, _, f, sn, ev_n, _, _, _, _, _, _, hK, hc⟩ :=
+    accum_step_content_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
+      h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_flow_none h_blk_none h_adj
+      h_bare h_base h_mono h_dispatch h_str_none h_not_doc hd
+  exact ⟨f, sn, ev_n, hK, hc ev_pre p hC⟩
+end P151Examples
+
 namespace P151Test
 def testFlowCoupling (state : IO.Ref TestCollector) : IO Unit := do
   let t := P151.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
