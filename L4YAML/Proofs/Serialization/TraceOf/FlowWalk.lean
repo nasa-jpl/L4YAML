@@ -1635,8 +1635,8 @@ lemma gapRead_onT {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {sc : L4Y
     `accum_step_flow` reports.  Conclusion: the T stack at the post-state's indices with the trace
     grown by the gap's run (`ev ++ ev_g`), or the base close's hand-off (`[158]` content with that
     trace, the stack `nil`), or the depth-0 open's fresh frame (trace `[]`, anchored at the bracket
-    it consumed: `GLit c sp_br sp_open`, item 550; its landing position is
-    `accum_flow_open_depth0`'s existential `sp_flow'`, so it is stated at the T side's `sp_open`).
+    it consumed and landing at the step's own `sp_flow'`: `GLit c sp_br sp_flow'`, item 550, by
+    `FlowArm.openBase`'s `sp_open = sp_flow'`).
     A nested open AFTER a held run (`[&a [b]]`: the run wraps the child, `inject`'s `propsContent`)
     is in the first disjunct, `ev_g` the run's events: `FlowArm.openNest.h_lead`'s ε disjunct
     carries `trailingPropertyRun sc.tokens = []` (item 497), so under the held run (`≠ []`) the
@@ -1650,24 +1650,25 @@ lemma accum_step_flow_trace {sp_base : SurfPos} {n : Nat} {sc s' : L4YAML.Scanne
     ∃ ev_g,
       -- Item 517: the mask after the step — kept by a comma, pushed by a nested open (the bit is
       -- the pre-tail's `kmBit`), popped by a nested close.
-      (∃ km', (km' = km ∨ (∃ b, km' = km.push b ∧ (b = true ↔ ∃ kj, tailOf sc.tokens = .colon kj)) ∨
+      -- Review of item 550: tagged `0 < sc.flowLevel`, as the uniform twin, so the depth-0 step is the open alone.
+      (0 < sc.flowLevel ∧ ∃ km', (km' = km ∨ (∃ b, km' = km.push b ∧ (b = true ↔ ∃ kj, tailOf sc.tokens = .colon kj)) ∨
           km' = km.pop) ∧
         TFlowStackB n s'.flowLevel s'.flowStack km' (tailOf s'.tokens) sp_block' sp_base sp_flow' (ev ++ ev_g)) ∨
       (s'.flowLevel = 0 ∧ sp_flow' = sp_block' ∧
         ∃ sp_tok, TFlowContent n .flowOut sp_base sp_tok (ev ++ ev_g) ∧
           TFlowStackB n 0 #[] #[] (tailOf s'.tokens) sp_block' sp_block' sp_flow' []) ∨
       (sc.flowLevel = 0 ∧ ev = [] ∧ ev_g = [] ∧
-        ∃ sp_br sp_open, GLit c sp_br sp_open ∧
-          TFlowStackB n s'.flowLevel s'.flowStack #[false] (tailOf s'.tokens) sp_block' sp_br sp_open []) := by
+        ∃ sp_br, GLit c sp_br sp_flow' ∧
+          TFlowStackB n s'.flowLevel s'.flowStack #[false] (tailOf s'.tokens) sp_block' sp_br sp_flow' []) := by
   generalize hks : sc.flowStack = ks at hT
   cases arm with
-  | openBase b sp_br sp_open sp_block'' sp_flow'' h_depth h_c h_open h_fl h_ks h_tl _ _ =>
+  | openBase b sp_br sp_open sp_block'' sp_flow'' h_depth h_c h_open h_fl h_ks h_tl _ h_sp =>
     rw [h_depth] at hT
     cases hT with
     | «open» _ _ _ _ _ _ _ _ h => cases h
     | nil =>
-      refine ⟨[], Or.inr (Or.inr ⟨h_depth, rfl, rfl, sp_br, sp_open, h_open, ?_⟩)⟩
-      rw [h_fl, h_ks, h_tl]
+      refine ⟨[], Or.inr (Or.inr ⟨h_depth, rfl, rfl, sp_br, h_sp ▸ h_open, ?_⟩)⟩
+      rw [h_fl, h_ks, h_tl, h_sp]
       cases b
       · have h_open' : GLit '{' sp_br sp_open := by subst h_c; simpa using h_open
         exact TFlowStackB.openMapBase h_open' (GOpt.none sp_open)
@@ -1684,7 +1685,7 @@ lemma accum_step_flow_trace {sp_base : SurfPos} {n : Nat} {sc s' : L4YAML.Scanne
       have h_lead₀' := (h_lead₀ n).resolve_right (fun h => h hn)
       have h_psep : SSeparate n .flowIn sp_scan sp_br :=
         ((h_lead n).resolve_right (fun h => h hn)).resolve_right (fun h => h_held h.2.2)
-      refine ⟨ev_p, Or.inl ⟨_, Or.inr (Or.inl ⟨kmBit (tailOf sc.tokens), rfl, kmBit_iff _⟩), ?_⟩⟩
+      refine ⟨ev_p, Or.inl ⟨by omega, _, Or.inr (Or.inl ⟨kmBit (tailOf sc.tokens), rfl, kmBit_iff _⟩), ?_⟩⟩
       rw [h_fl, h_ks, h_tl, hd, hks]
       cases b
       · have h_open' : GLit '{' sp_br sp_flow' := by subst h_c; simpa using h_open
@@ -1697,7 +1698,7 @@ lemma accum_step_flow_trace {sp_base : SurfPos} {n : Nat} {sc s' : L4YAML.Scanne
       have h_lead' := (h_lead n).resolve_right (fun h => h hn)
       rw [gapTail_of_nil h_nil] at h_lead'
       replace h_lead' := h_lead'.imp id (fun h => And.intro h.1 h.2.1)
-      refine ⟨[], Or.inl ⟨_, Or.inr (Or.inl ⟨kmBit (tailOf sc.tokens), rfl, kmBit_iff _⟩), ?_⟩⟩
+      refine ⟨[], Or.inl ⟨by omega, _, Or.inr (Or.inl ⟨kmBit (tailOf sc.tokens), rfl, kmBit_iff _⟩), ?_⟩⟩
       rw [h_fl, h_ks, h_tl, hd, hks]
       cases b
       · have h_open' : GLit '{' sp_br sp_flow' := by subst h_c; simpa using h_open
@@ -1711,7 +1712,7 @@ lemma accum_step_flow_trace {sp_base : SurfPos} {n : Nat} {sc s' : L4YAML.Scanne
     | «open» _ _ _ _ _ _ _ _ hTO =>
     have h_lead' := (h_lead n).resolve_right (fun h => h hn)
     obtain ⟨ev_g, hTO₂⟩ := gapRead_onT hTO gap hn
-    refine ⟨ev_g, Or.inl ⟨_, Or.inl rfl, ?_⟩⟩
+    refine ⟨ev_g, Or.inl ⟨by omega, _, Or.inl rfl, ?_⟩⟩
     rw [h_fl, h_ks, h_tl, hd, hks]
     exact .open _ _ _ _ _ _ _ _ (hTO₂.comma h_tail h_lead' h_lit)
   | closeNested b sp_flow₂ sp_prep sp_tok gap h_depth h_c h_top h_lead h_lit h_fl h_ks h_tl =>
@@ -1721,7 +1722,7 @@ lemma accum_step_flow_trace {sp_base : SurfPos} {n : Nat} {sc s' : L4YAML.Scanne
     | «open» _ _ _ _ _ _ _ _ hTO =>
     have h_lead' := (h_lead n).resolve_right (fun h => h hn)
     obtain ⟨ev_g, hTO₂⟩ := gapRead_onT hTO gap hn
-    refine ⟨ev_g, Or.inl ⟨_, Or.inr (Or.inr rfl), ?_⟩⟩
+    refine ⟨ev_g, Or.inl ⟨by omega, _, Or.inr (Or.inr rfl), ?_⟩⟩
     have h_fl' : s'.flowLevel = d + 1 := by omega
     rw [h_fl', h_ks, h_tl, hks]
     rw [hks] at h_top
