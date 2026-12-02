@@ -89,6 +89,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-11-28 (item 546, Row 19): population 14065 → 14071 (thm +2), unreached 5963 → 5969, A-campaign 1139 → 1145, A-orphan 101 → 100 —
 -- `TPendingNode.directive_step_docEnd`, `DirectivePark` (+ 3 constructors) and `directive_step_park` (StreamBridge): the one `%` step spends
 -- `directive_step_noPending` / `_docEnd` / `_run` (three orphans fewer, itself one more); the fold is its consumer.
+-- 2026-11-28 (item 547, β PR 9): population 14071 → 14087 (thm 10180 → 10192, def 2513 → 2514), unreached 5969 → 5985
+-- (thm 4254 → 4266), A-campaign 1145 → 1161 — StreamBridge's `TResumeFrames` (the inductive and its two constructors),
+-- `frameTail`, `seqEntries_of_tail`, `mapEntries_of_tail` and the ten `TResumeFrames.*` lemmas, unreached until the fold
+-- produces the frames; A-orphan 100 → 99 (Priority 147's lemmas spend all of them and `TLYamlStream.bareRoute`).
 -- 2026-11-26: one consumed actual-column lemma replaces the retired off-column
 -- wrapper and singleton helper: population 14050 -> 14049, thm 10170 -> 10169.
 -- The compiler leaves the unreached classes, B-roster and cluster roots unchanged.
