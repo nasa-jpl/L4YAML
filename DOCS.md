@@ -54573,7 +54573,7 @@ Gates after the fourth round: `lake build` 2647 jobs exit 0; adversarialinstanti
 
 ### Item 550 (2026-12-02)
 
-**Trace-bridge lane, the flow fields, debt (a): the base anchor `sp_br` as an index of `TFlowOpenStack` / `TFlowStackB` — PRICED by build (the entry; the reading follows).**
+**Trace-bridge lane, the flow fields, debt (a): the base anchor `sp_br` as an index of `TFlowOpenStack` / `TFlowStackB` — PRICED by build, then PAID: 33 `FlowWalk` lemmas, 10 `ContentBridge` lemmas and 25 adversarial examples restate, none is lost, and the base close now returns `TFlowContent n .flowOut sp_base sp_tok` at the stack's own anchor.  `lake build` 2647 jobs exit 0, 11 warnings; no pin moved.**
 
 **The mandate.**  Item 549's NEXT, clause (1): "debt (a), PRICED by build before it is paid: add the base anchor `sp_br` as an index of `TFlowOpenStack` / `TFlowStackB` (or prove it recoverable from `FlowStackK`'s own base, if the S frame keeps it — read `FlowOpenStack.seqBase` first), and count which of the `TFlowOpenStack.*` lemmas and the two `accum_step_flow_trace*` restate".
 
@@ -54589,3 +54589,32 @@ Gates after the fourth round: `lake build` 2647 jobs exit 0; adversarialinstanti
 - G4 `ContentBridge.lean`: about 10 declarations error once `FlowWalk` is repaired; the three `pairK` steps and `accum_step_flow_trace_uniform` keep their statements (they state `TFlowStackK`, whose signature does not move).
 - G5 `Tests/AdversarialInstantiation.lean`: about 15 declarations error.
 - G6 after the repairs the base close can state `TFlowContent n .flowOut sp_br sp_tok ev` AT the stack's anchor, and no pin moves except the dead census's population (0 new declarations expected from the pricing itself).
+
+**The reading (by build, module by module).**
+
+- `FlowWalk.lean`, first pass: 34 errors in 33 lemmas — `retrace`, `liftTop`, the ten `receive*`, `openSeqBase` / `openMapBase`, `comma`, the four `openNest*`, the eight `closeNested*`, `TSeqFrame.closeBase` / `TMapFrame.closeBase`, the two `km_size`, `gapRead_onT`, `accum_step_flow_trace`.  Every repair threads the anchor (an added implicit, an added index, a `_` in a constructor pattern or application); no proof gained an argument.
+- `ContentBridge.lean`, first pass after `FlowWalk` was green: 10 lemmas — `accum_step_content_trace_in`, `accum_step_content_trace_in_props`, `accum_step_content_traceK`, `accum_step_content_pairB`, `accum_step_content_pairK`, `gapRead_onT_uniform`, `accum_step_flow_trace_uniform`, `accum_step_flow_pairK`, `accum_step_key_trace`, `accum_step_key_pairK`.
+- `Tests/AdversarialInstantiation.lean`, first full build after both: 25 examples (P106 and its successors), one error each.
+
+**A departure from the instrument, found while paying.**  The entry bound the anchor inside `TFlowStackK`, beside `km kc`.  That keeps the signature but makes each step's anchor a fresh existential: the close's `TFlowContent` would start at a position no caller can name, which is debt (a) again one level up.  The anchor is therefore a PARAMETER of `TFlowStackK` (`… tl sp_block sp_base sp_flow ev`), a surface position (Rule 8), and the three `pairK` steps and `accum_step_flow_trace_uniform` restate with it: a step inside the flow returns the stack at the SAME `sp_base`, the base open returns it at the bracket it consumed, the base close returns `∃ sp_tok, TFlowContent n .flowOut sp_base sp_tok (ev ++ ev_g)` and the empty stack.  The S side (`FlowStackK`) is untouched.
+
+**What is paid.**  `TSeqFrame.closeBase` / `TMapFrame.closeBase` conclude `TFlowContent n .flowOut sp_br sp_tok ev ∧ TFlowStackB n 0 #[] #[] (.value true) sp_block sp_block sp_block []`; `accum_step_flow_trace` and its uniform twin no longer invent the content's start.  The 247 corpus closes (item 549) are no longer starved of a POSITION; they still owe the outer park (debt (c)).
+
+**Adversarial instances (P150, compile-time, `Tests/AdversarialInstantiation.lean`).**  A base open with `sp_before ≠ sp_br` has anchor `sp_br`; `[[` keeps the OUTER bracket as the anchor of the depth-2 stack; `P150.anchor_open` — at every depth a `[` or a `{` opens at the anchor (induction over all six constructors); `P150.anchor_nil` — at depth 0 the anchor, the cursor and the boundary coincide and the trace is empty; `TSeqFrame.closeBase` with `sp_block := sp_before` returns content from `sp_br`.  The two `anchor_*` lemmas live in the test file: they have no library caller yet, and in the library they read as two orphans (`A-orphan` 99 → 101 on the build that had them there; 99 with them in the tests).
+
+**Predictions, scored.**
+
+| | said | result |
+|---|---|---|
+| G1 | about 40 `FlowWalk` declarations | REFUTED in count, HELD in shape: 33, exactly the listed families (the count was a sum done by eye; the list was right) |
+| G2 | no frame lemma but the two `closeBase` | HELD |
+| G3 | restatements only, no lemma lost | HELD |
+| G4 | about 10 `ContentBridge` declarations; the `pairK` steps keep their statements | count HELD (10); the second half REFUTED — the anchor had to become a parameter of `TFlowStackK` (above), so all three `pairK` steps and `accum_step_flow_trace_uniform` restate |
+| G5 | about 15 adversarial declarations | REFUTED: 25 (the P106 successors were not counted) |
+| G6 | the base close states its content at the anchor; no pin moves | HELD: `dead-census --check` reads the pinned summary (population 14100, `A-orphan` 99) |
+
+**Gates.**  `lake build` 2647 jobs, exit 0, 11 warnings.  adversarialinstantiation 62458 / 62458 (the P150 instances are compile-time).  `run-all-tests` exit 0; suiterunner 869 / 0 / 151; eventscore 347 / 358.  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard --check`, `dead-census --check` green; `check-hygiene` 0 sorries, 0 custom axioms.  No pin moved.
+
+**Axiom census** (`#print axioms`, the 3 definitions and 43 lemmas this item restates).  `TFlowOpenStack`, `TFlowStackB`, `TFlowStackK` and 11 stack lemmas — `propext` only; 26 lemmas — the standard three; the 6 `ContentBridge` content / key steps — the standard three plus the `native_decide` sites of `ScalarProduction`, `StructureProduction`, `BlockScalarIndentFloor` and `StreamAccum` they already carried.  `P150.anchor_open`, `P150.anchor_nil` (test file) — `propext` only.  No `sorryAx`.
+
+**NEXT — item 545's NEXT stands for the Row 12 lane.  For the trace-bridge lane, debt (a) is paid; the flow fields continue in item 549's order: (2) debt (b): the coupling `goOut` (tokens since the open) `= ev ++` the held run's events, carried by the three `pairK` steps — instantiate first on `[&a b]`, `[!t [x]]`, `{&a k: v}` and an open behind a run (the 6 + 6 + 22 + 59 + 6 corpus steps); (3) debt (c): the open's lemma per source park (the sentinel-only stack first: 210 of 247, 5 of them an implicit key whose mapping opens only at the `:` after the close), with the route frozen in `F` and `sp_base` tied to the park's cursor, and `flowClose` spending the close's `TFlowContent n .flowOut sp_base sp_tok` into `pendingContent`; (4) debt (d): declare `F` and prove `ScanTraceGap.flowOpen` / `.flowStep` / `.flowClose` for it.  Then item 548's clauses (2) `finish`, (3) `block` with `B`, (4) the placeholder filter, unchanged.  Outside the gap: `traceOf_unique` and Row 19, the parallel lanes.**
