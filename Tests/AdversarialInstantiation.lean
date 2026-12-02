@@ -21166,7 +21166,13 @@ Fourth reading (review of the item: a first character and a column do not tell `
 `atDocumentEnd` on the preprocessed state.  Predictions, written and committed before it ran: M1 the
 19 dispatch pops are 16 `docEnd`, 3 `docStart`, 0 `neither`; M2 on the rows `markerLookalikes` (a `-`
 or a `.` at column 0 that is NOT a marker, under an open level) the dispatch pops at 0 steps, and
-the preprocess pops at 4 or more. -/
+the preprocess pops at 4 or more.
+Fifth reading (review: the lookalike rows have no pop, so a "`-` or `.` at column 0" shortcut would
+pass M1 and M2 alike).  Every depth-0 step whose preprocessed state stands at column 0 on `-` or `.`
+is now read (`col0`), by the marker predicate and by whether the dispatch pops.  Predictions, written
+and committed before it ran: N1 on `markerLookalikes` there are 9 such steps, the predicate is false
+at all 9 and none pops; N2 on the corpus no step with the predicate false pops, the predicate is
+true at about 150 steps and false at about 100. -/
 open L4YAML L4YAML.Scanner
 
 structure Tally where
