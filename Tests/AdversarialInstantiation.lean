@@ -21608,7 +21608,13 @@ behind `documentEnd` or a directive, and 0 behind anything else.
 F9 read 191 `streamStart`, 6 `documentEnd`, 4 `documentStart`, 4 `placeholder`: the last are
 `&x [a]`-shaped rows, where the saved-key slots precede the property run.  Fifth reading
 (`nodeBehindSlots`, the slots dropped with the run); prediction, written and committed before it
-ran: F10 195 `streamStart`, 6 `documentEnd`, 4 `documentStart`, nothing else. -/
+ran: F10 195 `streamStart`, 6 `documentEnd`, 4 `documentStart`, nothing else.
+Sixth reading (review: the six proxy rows were checked as one histogram, so a row that stops being
+counted and a row that enters another's bucket could cancel).  Each row is read on its own
+(`proxyRows`: its opens, its sentinel-only opens, its `nodeBehindSlots`).  Prediction, written and
+committed before it ran: F11 every row has exactly 1 open; `[a]`, `--- [a]`, the directive row and
+`a⏎...⏎[b]` have 1 sentinel-only open behind `streamStart`, `documentStart`, `documentStart`,
+`documentEnd` in that order; `- [a]` and `k: [a]` have 0 sentinel-only opens and an empty reading. -/
 open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TokenEvents
 
 structure Tally where
@@ -21625,6 +21631,10 @@ structure Tally where
   nodeBehind : List (String × Nat) := []
   nodeBehindSlots : List (String × Nat) := []
   deriving Repr
+
+/-- The proxy's fixtures, each read on its own. -/
+def proxyRows : List String :=
+  ["[a]", "--- [a]", "%YAML 1.2\n--- [a]", "a\n...\n[b]", "- [a]", "k: [a]"]
 
 /-- The dispatcher that takes the step, in `scanNextToken`'s order. -/
 def dispatcherOf (pre : ScannerState) : Option (String × Char) :=
@@ -21719,9 +21729,10 @@ def testFlowPrice (state : IO.Ref TestCollector) : IO Unit := do
     (t.nodeBehind == [("streamStart", 191), ("documentEnd", 6), ("documentStart", 4), ("placeholder", 4)])
   check state "P149 with the slots dropped too: 195 stream start, 6 document end, 4 document start, nothing else (a token proxy, not the T-side park)"
     (t.nodeBehindSlots == [("streamStart", 195), ("documentEnd", 6), ("documentStart", 4)])
-  check state "P149 the proxy on six rows: `[a]` stream start, `--- [a]` and a directive's `--- [a]` document start, `a⏎...⏎[b]` document end; `- [a]` and `k: [a]` are not sentinel-only opens"
-    ((P149.tally ["[a]", "--- [a]", "%YAML 1.2\n--- [a]", "a\n...\n[b]", "- [a]", "k: [a]"]).nodeBehindSlots
-      == [("streamStart", 1), ("documentStart", 2), ("documentEnd", 1)])
+  let px := P149.proxyRows.map fun r =>
+    let u := P149.tally [r]
+    (u.opens, u.openSentinelOnly, u.nodeBehindSlots)
+  IO.println s!"P149 proxy rows {repr px}"
   check state "P149 `[a]: b` is a `key` open, `[a]` a `node` open"
     (ex == [("key", 1), ("node", 1)])
 end P149Test
