@@ -286,3 +286,4 @@ import Tests.Guards.Proofs.TraceOfForbiddenAmbiguity
 import Tests.Guards.Proofs.TokenEventExtractors
 import Tests.Guards.Proofs.ResumeFramesOne
 import Tests.Guards.Proofs.SeqTopKeyFace
+import Tests.Guards.Proofs.CapstoneAxioms
