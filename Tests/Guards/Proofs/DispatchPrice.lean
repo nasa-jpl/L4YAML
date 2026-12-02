@@ -418,7 +418,9 @@ def expectedSteps : String :=
 -- 2026-12-02 (item 548): stepHolders 2115 → 2122 — the five projections of `ScanTraceGap` (`block`, `flowOpen`, `flowStep`, `flowClose`,
 -- `finish`: `scanNextToken`'s `.ok` is a direct premise of each), `scanLoop_trace_of_gap` (`scanLoop`'s `.ok`) and `scan_trace_of_gap` (`scan`'s).
 -- The constructor is NOT a holder: its equations sit inside its fields' types.  Listed by `readDecl` on each name (review of the item).
-  "stepHolders=2122 dispHolders=433 dispTwoCorr=42 fns=75 fnsIx=26"  -- 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
+-- 2026-12-02 (item 551): stepHolders 2122 → 2124, dispHolders 433 → 434 — `goOut_preprocess_inFlow` (the in-flow preprocess is silent) and
+-- `dispatchFlow_pushes` (a flow indicator pushes one silent real token), ContentBridge; named off their statements, not listed by `readDecl`.
+  "stepHolders=2124 dispHolders=434 dispTwoCorr=42 fns=75 fnsIx=26"  -- 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
 
 /-- **The ladder, at each population.**  `edge` is a production whose right
     endpoint is the step's output; `chain` requires a path to it from another
@@ -536,7 +538,8 @@ def expectedPerFn : List String :=
   -- 2026-11-14: `StructDepth.DInv_dispatchContent` / `DInv_preprocess` left with the module (owner's ruling, items 446–452); 2026-11-15 (item 512): +1 / +1, `marks_step_content`
   -- 2026-11-15 (item 517): +1 / +1, `content_km_transport_any` (`TraceOf/ContentBridge`) — the T mask's content-step transport.
   ["scanNextToken_dispatchContent decls=197 chain=1",
-   "scanNextToken_preprocess decls=261 chain=4"]
+   -- 2026-12-02 (item 551): preprocess 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b) holds `scanNextToken_preprocess`'s `.ok`.
+   "scanNextToken_preprocess decls=262 chain=4"]
 
 /-- **The one worked precedent is outside the work.**  It is not in item 238's
     transitive set and not on either repair thread, so β.5 neither pays for it
