@@ -21172,7 +21172,17 @@ pass M1 and M2 alike).  Every depth-0 step whose preprocessed state stands at co
 is now read (`col0`), by the marker predicate and by whether the dispatch pops.  Predictions, written
 and committed before it ran: N1 on `markerLookalikes` there are 9 such steps, the predicate is false
 at all 9 and none pops; N2 on the corpus no step with the predicate false pops, the predicate is
-true at about 150 steps and false at about 100. -/
+true at about 150 steps and false at about 100.
+Sixth reading (review: `col0` reads the disjunction, and the pop tally and the structural dispatch
+both give `atDocumentStart` priority, so a `---` that `atDocumentEnd` also accepted would show
+nowhere).  `col0` now records the two predicates separately.  Predictions, written and committed
+before it ran: O1 no step, on the corpus or the lookalikes, has both true; O2 no `-` step has
+`atDocumentEnd` true and no `.` step has `atDocumentStart` true; so the six corpus buckets keep their
+counts (115 `-` start-only, 97 `.` end-only, 90 neither).  And (review of the one-step instances:
+`one` reads the step count and the events, not the state equality `step_blockInd` proves) `stepSame`
+compares, by `repr`, the state `scanNextToken` returns with the state the block dispatcher returns
+on the preprocessed state; prediction O3: equal at each of `-`, `?`, `:`, and different when the
+dispatcher is run on the wrong character (`-` dispatched as `?`). -/
 open L4YAML L4YAML.Scanner
 
 structure Tally where
