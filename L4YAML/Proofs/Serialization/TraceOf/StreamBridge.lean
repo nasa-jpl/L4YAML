@@ -1195,7 +1195,7 @@ end TResumeFrames
 premise, `ScanTraceGap`.  The seed and the loop are proved here; each field is a piece of work. -/
 
 /-- The fold's state at flow depth 0: the stream so far, its park, the cursor, the directive flag. -/
-def TDepth0 (sp_start : SurfPos) (sc : ScannerState) : Prop :=
+@[expose] def TDepth0 (sp_start : SurfPos) (sc : ScannerState) : Prop :=
   ∃ b sp_block sp_scan ev_c ev_o p, TSLYamlStream sp_start sc sp_block ev_c ev_o p ∧
     TPendingNode sp_start b sp_block sp_scan ev_c ev_o p ∧ ScannerSurfCorr sc sp_scan ∧
     (b = true → sc.directivesPresent = true)
