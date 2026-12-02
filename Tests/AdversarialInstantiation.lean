@@ -21317,6 +21317,83 @@ def testFramesProducer (state : IO.Ref TestCollector) : IO Unit := do
       && z.dispatchOther.isEmpty && z.popAt.isEmpty && z.noSentinel.isEmpty && z.notIncreasing.isEmpty)
 end P148Test
 
+namespace P149
+/-! **Priority 149 (item 549): the flow fields of `ScanTraceGap`, PRICED.**  The tree already holds
+the flow steps on the T stack (`accum_step_flow_pairK`, `accum_step_content_pairK`,
+`accum_step_key_pairK` over `TFlowStackK`); what the fold's `F` owes beside them is read here on the
+1428 corpus steps that touch flow depth ≥ 1 (`flowOpen` 247, `flowStep` 934, `flowClose` 247).
+Predictions (written and committed before this instrument ran): F1 every step is taken by one of
+the three dispatchers the `pairK` lemmas cover — structural 0; flow indicators about 800, block
+indicators (`?` / `:`) about 150, content about 480; F2 the token array is extended (the old array
+is a prefix of the new) at every step except about 100, all of them a block-indicator `:` writing a
+saved key's slot; F3 the step's new tokens carry an event at about 80 steps; F4 of the 247 opens,
+about 10 follow a property run (the last token is an anchor or a tag); F5 about 150 of the 247 opens
+are at the root (the indentation stack is the sentinel alone); F6 no step fails its preprocess. -/
+open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TokenEvents
+
+structure Tally where
+  steps : Nat := 0
+  disp : List (String × Nat) := []
+  notExtended : List (String × Nat) := []
+  eventful : List (String × Nat) := []
+  openAfterProps : Nat := 0
+  openAtRoot : Nat := 0
+  opens : Nat := 0
+  noPrep : Nat := 0
+  deriving Repr
+
+/-- The dispatcher that takes the step, in `scanNextToken`'s order. -/
+def dispatcherOf (pre : ScannerState) : Option (String × Char) :=
+  match scanNextToken_preprocess pre with
+  | .ok (some (s, c)) =>
+    match scanNextToken_dispatchStructural s c with
+    | .ok (some _) => some ("structural", c)
+    | _ =>
+      let s := if s.allowDirectives then { s with allowDirectives := false, documentEverStarted := true } else s
+      match scanNextToken_dispatchFlowIndicators s c with
+      | .ok (some _) => some ("flow", c)
+      | _ =>
+        match scanNextToken_dispatchBlockIndicators s c with
+        | .ok (some _) => some ("block", c)
+        | _ => some ("content", c)
+  | _ => none
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match scanFiltered s, P107.stepsOf s with
+    | .ok _, some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel ≥ 1 || post.flowLevel ≥ 1 then
+          t := { t with steps := t.steps + 1 }
+          let field := if pre.flowLevel == 0 then "open" else if post.flowLevel == 0 then "close" else "step"
+          match dispatcherOf pre with
+          | some (d, c) =>
+            t := { t with disp := P111.bumpS t.disp s!"{field}/{d}" }
+            let a := pre.tokens.toList.map (·.val)
+            let b := post.tokens.toList.map (·.val)
+            if !a.isPrefixOf b then
+              t := { t with notExtended := P111.bumpS t.notExtended s!"{d} {repr c}" }
+            if tokenEvents post.tokens != tokenEvents pre.tokens then
+              t := { t with eventful := P111.bumpS t.eventful s!"{field}/{d}" }
+            if pre.flowLevel == 0 then
+              t := { t with opens := t.opens + 1 }
+              match pre.tokens.toList.getLast?.map (·.val) with
+              | some (.anchor _) | some (.tag _ _) => t := { t with openAfterProps := t.openAfterProps + 1 }
+              | _ => pure ()
+              if pre.indents.size == 1 then t := { t with openAtRoot := t.openAtRoot + 1 }
+          | none => t := { t with noPrep := t.noPrep + 1 }
+    | _, _ => pure ()
+  return t
+end P149
+
+namespace P149Test
+def testFlowPrice (state : IO.Ref TestCollector) : IO Unit := do
+  let t := P149.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+  IO.println s!"P149 {repr t}"
+  check state "P149 the instrument reads the 1428 flow steps" (t.steps == 1428)
+end P149Test
+
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -21768,6 +21845,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P146Test.testBlockIndicatorSteps state
   P147Test.testClosingLandings state
   P148Test.testFramesProducer state
+  P149Test.testFlowPrice state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
