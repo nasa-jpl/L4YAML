@@ -1201,7 +1201,7 @@ def TDepth0 (sp_start : SurfPos) (sc : ScannerState) : Prop :=
     (b = true → sc.directivesPresent = true)
 
 /-- The state `scan` hands its loop: `streamStart` emitted, a leading BOM consumed. -/
-def scanSeed (input : String) : ScannerState :=
+@[expose] def scanSeed (input : String) : ScannerState :=
   match ((ScannerState.mk' input).emit .streamStart).peek? with
   | some '\uFEFF' => ((ScannerState.mk' input).emit .streamStart).consumeBOM
   | _ => (ScannerState.mk' input).emit .streamStart

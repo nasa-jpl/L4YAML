@@ -21,6 +21,8 @@ public import L4YAML.Proofs.Serialization.TraceOf.Leaves
 public import L4YAML.Proofs.Serialization.TraceOf.Document
 public import L4YAML.Proofs.Serialization.TraceOf.DocBridge
 public import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+public meta import L4YAML.Proofs.Serialization.TokenEvents
+public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public import L4YAML.Proofs.Serialization.RefLex
 public import L4YAML.Proofs.Serialization.SerializationWellFormed
 public import L4YAML.Proofs.Serialization.TokenEvents
@@ -21241,26 +21243,26 @@ def gapTally (rows : List String) : List (String × Nat) := Id.run do
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Proofs.Serialization.TokenEvents L4YAML.Surface
 
-/-- `scan` is its loop from `scanSeed`, by definition. -/
+/-- `scan` is its loop from `StreamBridge.scanSeed`, by definition. -/
 lemma scan_eq_seed (input : String) :
-    scan input = scanLoop (scanSeed input) ((input.utf8ByteSize + 1) * 4) := rfl
+    scan input = scanLoop (StreamBridge.scanSeed input) ((input.utf8ByteSize + 1) * 4) := rfl
 
 /-- The empty input's seed is already at the end of input. -/
-lemma seedEmpty_none : scanNextToken (scanSeed "") = .ok none := by
-  have h : (match scanNextToken (scanSeed "") with | .ok none => true | _ => false) = true := by
+lemma seedEmpty_none : scanNextToken (StreamBridge.scanSeed "") = .ok none := by
+  have h : (match scanNextToken (StreamBridge.scanSeed "") with | .ok none => true | _ => false) = true := by
     native_decide
   revert h
-  cases scanNextToken (scanSeed "") with
+  cases scanNextToken (StreamBridge.scanSeed "") with
   | error e => simp
   | ok o => cases o <;> simp
 
 /-- The end of the empty input adds no event. -/
 lemma seedEmpty_events :
-    tokenEvents ((unwindIndents (scanSeed "") (-1)).emit .streamEnd).tokens = [] := by native_decide
+    tokenEvents ((unwindIndents (StreamBridge.scanSeed "") (-1)).emit .streamEnd).tokens = [] := by native_decide
 
 /-- **The gap is inhabited on the empty input** (Rule 2's smallest instance): no step exists, and
 the end of input closes the empty stream.  `B` pins the one reachable state. -/
-lemma gapEmpty : ScanTraceGap (· = scanSeed "") (fun _ => False) "" where
+lemma gapEmpty : ScanTraceGap (· = StreamBridge.scanSeed "") (fun _ => False) "" where
   seed := rfl
   block := fun sc s' h _ _ hb => by rw [hb.2, seedEmpty_none] at h; cases h
   flowOpen := fun sc s' h _ _ hb => by rw [hb.2, seedEmpty_none] at h; cases h
@@ -21276,7 +21278,7 @@ lemma scanTrace_empty (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok
 
 /-- The seed's tokens, offset and flow depth, read on a row. -/
 def seedReading (s : String) : List String × Nat × Nat :=
-  let sc := scanSeed s
+  let sc := StreamBridge.scanSeed s
   (sc.tokens.toList.map fun t => P91.tokName (some t.val), sc.offset, sc.flowLevel)
 end P148
 
