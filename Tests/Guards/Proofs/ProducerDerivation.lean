@@ -315,7 +315,7 @@ def expectedCensus : String :=
 -- the twin of `question_open_map`; unreached until the depth-0 fold.
 -- 2026-11-28 (item 546, Row 19): corrHyp 639 → 641 — `TPendingNode.directive_step_docEnd` and `directive_step_park` (StreamBridge) hold `hcorr`: the `%` step
 -- behind a `...`, the twin of `PendingNode.dirRoute`'s `pendingDocEnd` arm; unreached until the depth-0 fold.
-  "corrHyp=638 streamConcl=91 both=44 free=0 pairConcl=1 held=3 pairAny=8"
+  "corrHyp=640 streamConcl=91 both=44 free=0 pairConcl=1 held=3 pairAny=8"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=
