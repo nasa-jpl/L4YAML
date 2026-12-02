@@ -21220,6 +21220,17 @@ def testFramesProducer (state : IO.Ref TestCollector) : IO Unit := do
   check state "P148 the instrument reads at least one step" (t.steps > 0)
   let z := P148.tally P147.shallowCandidates
   IO.println s!"P148 shallow {repr z}"
+  check state "P148 corpus: 1260 steps; sentinel at the bottom, columns increasing, the preprocess leaves a PREFIX and the dispatch leaves the stack, pushes one level or pops, at every one"
+    (t.steps == 1260 && t.noSentinel.isEmpty && t.notPrefix.isEmpty && t.dispatchOther.isEmpty
+      && t.notIncreasing.isEmpty && t.noPrep == 0)
+  check state "P148 corpus: the preprocess pops one level at 12 steps and none at 1248"
+    (t.prePops == [("0", 1248), ("1", 12)])
+  check state "P148 corpus: the dispatch — same 986, a mapping level 163, a sequence level 92, one pop 19, the pops at document markers only"
+    (t.dispatch == [("same", 986), ("pushMap", 163), ("pushSeq", 92), ("pop1", 19)]
+      && t.popAt == [("'.'/col0", 16), ("'-'/col0", 3)])
+  check state "P148 shallower rows: one two-level pop, still a prefix; no dispatch pop"
+    (z.steps == 35 && z.prePops == [("0", 30), ("1", 4), ("2", 1)] && z.notPrefix.isEmpty
+      && z.dispatchOther.isEmpty && z.popAt.isEmpty && z.noSentinel.isEmpty && z.notIncreasing.isEmpty)
 end P148Test
 
 namespace P147Test
