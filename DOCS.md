@@ -54570,3 +54570,22 @@ Gates after the third round: `lake build` 2647 jobs exit 0; adversarialinstantia
 Gates after the fourth round: `lake build` 2647 jobs exit 0; adversarialinstantiation 62458 / 62458; no pin moved.  Axioms: `proxyRows` none; `P149.tally` the standard three.
 
 **NEXT — item 545's NEXT stands for the Row 12 lane.  For the trace-bridge lane, the flow fields in dependency order: (1) debt (a), PRICED by build before it is paid: add the base anchor `sp_br` as an index of `TFlowOpenStack` / `TFlowStackB` (or prove it recoverable from `FlowStackK`'s own base, if the S frame keeps it — read `FlowOpenStack.seqBase` first), and count which of the `TFlowOpenStack.*` lemmas and the two `accum_step_flow_trace*` restate; then `closeBase` returning `TFlowContent n .flowOut sp_br sp_tok` AT that anchor with `sp_tok` the cursor; (2) debt (b): the coupling `goOut` (tokens since the open) `= ev ++` the held run's events, carried by the three `pairK` steps — instantiate first on `[&a b]`, `[!t [x]]`, `{&a k: v}` and an open behind a run (the 6 + 6 + 22 + 59 + 6 corpus steps); (3) debt (c): the open's lemma per source park (the sentinel-only stack first: 210 of 247, 5 of them an implicit key whose mapping opens only at the `:` after the close), with the route frozen in `F`, and `flowClose` spending it into `pendingContent`; (4) debt (d): declare `F` and prove `ScanTraceGap.flowOpen` / `.flowStep` / `.flowClose` for it.  Then item 548's clauses (2) `finish`, (3) `block` with `B`, (4) the placeholder filter, unchanged.  Outside the gap: `traceOf_unique` and Row 19, the parallel lanes.**
+
+### Item 550 (2026-12-02)
+
+**Trace-bridge lane, the flow fields, debt (a): the base anchor `sp_br` as an index of `TFlowOpenStack` / `TFlowStackB` — PRICED by build (the entry; the reading follows).**
+
+**The mandate.**  Item 549's NEXT, clause (1): "debt (a), PRICED by build before it is paid: add the base anchor `sp_br` as an index of `TFlowOpenStack` / `TFlowStackB` (or prove it recoverable from `FlowStackK`'s own base, if the S frame keeps it — read `FlowOpenStack.seqBase` first), and count which of the `TFlowOpenStack.*` lemmas and the two `accum_step_flow_trace*` restate".
+
+**The S frame, read first.**  `FlowOpenStack.seqBase` / `mapBase` bind `sp_br` as a constructor argument too (`resume : FlowBaseRoutes sp_start n sp_br kc g s0` hangs on it), not as an index: the S side keeps the base's ROUTE, not its position, and the S and T `sp_br` are two separate existentials.  So the anchor is not recoverable from `FlowStackK`; the T side must expose it.
+
+**The instrument.**  The edit is the two inductives and `TFlowStackK` only: `TFlowOpenStack n fl ks km tl sp_before sp_br sp_cur ev` (the base constructors put their own `sp_br` there, the six nests pass the parent's), `TFlowStackB` likewise (`nil sp tl : … tl sp sp sp []`), and `TFlowStackK` binds the anchor beside `km kc` (one anchor at every floor), its own signature unchanged.  Then `lake build` per module, counting the declarations with at least one error; Lean stops at the first failing module, so each module is read only after the ones before it are repaired.
+
+**Predictions (written and committed before the edit is built).**
+
+- G1 `FlowWalk.lean`: about 40 declarations error on the first pass — every lemma that states a `TFlowOpenStack` or `TFlowStackB` (`retrace`, `liftTop`, the ten `receive*`, `comma`, the two base opens and four nest opens, the eight `closeNested*`, the two `closeBase`, the two `km_size`, `gapRead_onT`, `accum_step_flow_trace`).
+- G2 no `TSeqFrame.*` / `TMapFrame.*` lemma errors except the two `closeBase` (the frames do not see the stack).
+- G3 every repair in `FlowWalk` is a restatement that threads the anchor (an added implicit and an added index); no proof body needs a new argument beyond `_` placeholders or `rfl`s, i.e. no lemma is LOST.
+- G4 `ContentBridge.lean`: about 10 declarations error once `FlowWalk` is repaired; the three `pairK` steps and `accum_step_flow_trace_uniform` keep their statements (they state `TFlowStackK`, whose signature does not move).
+- G5 `Tests/AdversarialInstantiation.lean`: about 15 declarations error.
+- G6 after the repairs the base close can state `TFlowContent n .flowOut sp_br sp_tok ev` AT the stack's anchor, and no pin moves except the dead census's population (0 new declarations expected from the pricing itself).
