@@ -21328,7 +21328,11 @@ indicators (`?` / `:`) about 150, content about 480; F2 the token array is exten
 is a prefix of the new) at every step except about 100, all of them a block-indicator `:` writing a
 saved key's slot; F3 the step's new tokens carry an event at about 80 steps; F4 of the 247 opens,
 about 10 follow a property run (the last token is an anchor or a tag); F5 about 150 of the 247 opens
-are at the root (the indentation stack is the sentinel alone); F6 no step fails its preprocess. -/
+are at the root (the indentation stack is the sentinel alone); F6 no step fails its preprocess.
+Second reading (prediction committed before it ran): F7 the state a flow step starts from holds a
+non-empty trailing property run — tokens whose events the T stack has not yet received, the lag any
+coupling of `TFlowStackK`'s `ev` to `tokenEvents` must carry — at about 40 of the 1428 steps, none of
+them taken by the block dispatcher. -/
 open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TokenEvents
 
 structure Tally where
@@ -21340,6 +21344,7 @@ structure Tally where
   openAtRoot : Nat := 0
   opens : Nat := 0
   noPrep : Nat := 0
+  heldRun : List (String × Nat) := []
   deriving Repr
 
 /-- The dispatcher that takes the step, in `scanNextToken`'s order. -/
@@ -21376,10 +21381,12 @@ def tally (rows : List String) : Tally := Id.run do
               t := { t with notExtended := P111.bumpS t.notExtended s!"{d} {repr c}" }
             if tokenEvents post.tokens != tokenEvents pre.tokens then
               t := { t with eventful := P111.bumpS t.eventful s!"{field}/{d}" }
+            if !(trailingPropertyRun pre.tokens).isEmpty then
+              t := { t with heldRun := P111.bumpS t.heldRun s!"{field}/{d}" }
             if pre.flowLevel == 0 then
               t := { t with opens := t.opens + 1 }
               match pre.tokens.toList.getLast?.map (·.val) with
-              | some (.anchor _) | some (.tag _ _) => t := { t with openAfterProps := t.openAfterProps + 1 }
+              | some (L4YAML.YamlToken.anchor _) | some (L4YAML.YamlToken.tag _ _) => t := { t with openAfterProps := t.openAfterProps + 1 }
               | _ => pure ()
               if pre.indents.size == 1 then t := { t with openAtRoot := t.openAtRoot + 1 }
           | none => t := { t with noPrep := t.noPrep + 1 }
