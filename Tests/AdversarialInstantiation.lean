@@ -21398,7 +21398,15 @@ namespace P149Test
 def testFlowPrice (state : IO.Ref TestCollector) : IO Unit := do
   let t := P149.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
   IO.println s!"P149 {repr t}"
-  check state "P149 the instrument reads the 1428 flow steps" (t.steps == 1428)
+  check state "P149 the instrument reads the 1428 flow steps; no preprocess fails" (t.steps == 1428 && t.noPrep == 0)
+  check state "P149 dispatchers: every flow step is a flow indicator (247 + 229 + 247), an in-flow `?` / `:` (171) or content (534); none structural"
+    (t.disp == [("open/flow", 247), ("step/block", 171), ("step/content", 534), ("close/flow", 247), ("step/flow", 229)])
+  check state "P149 tokens: the array is extended except at 117 in-flow `:` (a saved key's slot); events arrive at 107 content steps only"
+    (t.notExtended == [("block ':'", 117)] && t.eventful == [("step/content", 107)])
+  check state "P149 opens: 247, 210 at the root, 6 behind a property run"
+    (t.opens == 247 && t.openAtRoot == 210 && t.openAfterProps == 6)
+  check state "P149 held run: 99 steps start with a non-empty trailing property run, 6 of them at the block dispatcher"
+    (t.heldRun == [("step/content", 59), ("close/flow", 6), ("step/flow", 22), ("open/flow", 6), ("step/block", 6)])
 end P149Test
 
 namespace P147Test
