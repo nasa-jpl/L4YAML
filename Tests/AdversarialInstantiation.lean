@@ -21517,7 +21517,13 @@ are at the root (the indentation stack is the sentinel alone); F6 no step fails 
 Second reading (prediction committed before it ran): F7 the state a flow step starts from holds a
 non-empty trailing property run — tokens whose events the T stack has not yet received, the lag any
 coupling of `TFlowStackK`'s `ev` to `tokenEvents` must carry — at about 40 of the 1428 steps, none of
-them taken by the block dispatcher. -/
+them taken by the block dispatcher.
+Third reading (review of the item: `openAtRoot` counts `[a]: b`, whose mapping level the scanner has
+not pushed yet at the `[`; 210 is "the stack is the sentinel alone", not "the flow node is the
+document's root node").  The sentinel-only opens are split by what follows the node's close: `key`
+when the next step is a `:` that pushes a mapping level, `node` otherwise.  Prediction, written and
+committed before it ran: F8 about 30 of the 210 are `key`, about 180 `node`; on the rows `[a]: b` and
+`[a]` the split reads one `key` and one `node`. -/
 open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TokenEvents
 
 structure Tally where
