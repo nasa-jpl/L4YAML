@@ -98,7 +98,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- constructor and six projections, and the lemmas `scanLoop_trace_of_gap`, `scanSeed_depth0`, `scan_trace_of_gap`.
 -- A-orphan stays 99: the test lemma `P148.scanTrace_empty` spends `scan_trace_of_gap`.
 def expectedDeadCensus : String :=
-  "population=14100 thm=10201 def=2516 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=5998 thm=4275 A-campaign=1174 A-orphan=99 C-api=1244 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
+  "population=14101 thm=10201 def=2517 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=5998 thm=4275 A-campaign=1174 A-orphan=99 C-api=1244 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
