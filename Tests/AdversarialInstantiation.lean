@@ -21153,7 +21153,12 @@ stack is a prefix of `pre`'s at every step (0 violations), and it pops at about 
 dispatch leaves the stack equal or pushes exactly ONE level at every step except the `---` / `...`
 steps, which pop (at most 10 such steps, 0 of any other shape); Q4 the columns above the sentinel
 strictly increase at every state (0 violations); Q5 the dispatch pushes a sequence level at 92 steps
-and a mapping level at about 150; Q6 a step whose preprocess ends the input or fails is read at 0. -/
+and a mapping level at about 150; Q6 a step whose preprocess ends the input or fails is read at 0.
+First reading (1260 steps): Q3's count REFUTED — the dispatch pops one level at 19 steps, not at most
+10.  Second reading, predictions written and committed before it ran: R1 all 19 dispatch pops are at
+a document marker (`'-'` or `'.'` at column 0), none at any other character; R2 on the 7 shallower
+rows of P147 (`shallowCandidates`), the preprocess pops TWO levels at exactly one step
+(`k:⏎  ? a: b⏎: v`) and stays a prefix at every step (0 `notPrefix`, 0 `dispatchOther`). -/
 open L4YAML L4YAML.Scanner
 
 structure Tally where
@@ -21162,6 +21167,7 @@ structure Tally where
   notPrefix : List String := []
   prePops : List (String × Nat) := []
   dispatch : List (String × Nat) := []
+  popAt : List (String × Nat) := []
   dispatchOther : List String := []
   notIncreasing : List String := []
   noPrep : Nat := 0
@@ -21189,7 +21195,7 @@ def tally (rows : List String) : Tally := Id.run do
           if !increasing (a.map (·.1)) || !increasing (b.map (·.1)) then
             t := { t with notIncreasing := t.notIncreasing ++ [tag] }
           match scanNextToken_preprocess pre with
-          | .ok (some (sp, _)) =>
+          | .ok (some (sp, c)) =>
             let m := ents sp
             if m.isPrefixOf a then
               t := { t with prePops := P111.bumpS t.prePops s!"{a.length - m.length}" }
@@ -21199,7 +21205,8 @@ def tally (rows : List String) : Tally := Id.run do
               let kind := if (b.getLast?.map (·.2)).getD false then "pushSeq" else "pushMap"
               t := { t with dispatch := P111.bumpS t.dispatch kind }
             else if b.isPrefixOf m then
-              t := { t with dispatch := P111.bumpS t.dispatch s!"pop{m.length - b.length}" }
+              t := { t with dispatch := P111.bumpS t.dispatch s!"pop{m.length - b.length}"
+                            popAt := P111.bumpS t.popAt s!"{repr c}/col{sp.col}" }
             else t := { t with dispatchOther := t.dispatchOther ++ [tag] }
           | _ => t := { t with noPrep := t.noPrep + 1 }
     | _, _ => pure ()
@@ -21211,6 +21218,8 @@ def testFramesProducer (state : IO.Ref TestCollector) : IO Unit := do
   let t := P148.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
   IO.println s!"P148 {repr t}"
   check state "P148 the instrument reads at least one step" (t.steps > 0)
+  let z := P148.tally P147.shallowCandidates
+  IO.println s!"P148 shallow {repr z}"
 end P148Test
 
 namespace P147Test
