@@ -21211,6 +21211,32 @@ def tally (rows : List String) : Tally := Id.run do
           | _ => t := { t with noPrep := t.noPrep + 1 }
     | _, _ => pure ()
   return t
+
+/-- Third reading: every corpus step by the `ScanTraceGap` field that owes it; block steps by the
+character the preprocess hands the dispatch.  Predictions (committed before the run): G1 `block`
+1260 (the first reading's steps); G2 `flowOpen` = `flowClose`, about 60 each; G3 `flowStep` about
+400; G4 among block steps `'-'` + `'?'` + `':'` total 318 + the document markers' `'-'`, `'%'` about
+20, `'.'` 16; G5 `'&'` + `'!'` + `'*'` about 120. -/
+def gapTally (rows : List String) : List (String × Nat) := Id.run do
+  let mut h : List (String × Nat) := []
+  for s in rows do
+    match scanFiltered s, P107.stepsOf s with
+    | .ok _, some sts =>
+      for (pre, post) in sts do
+        let k :=
+          if pre.flowLevel == 0 && post.flowLevel == 0 then
+            match scanNextToken_preprocess pre with
+            | .ok (some (_, c)) =>
+              if c == '-' || c == '?' || c == ':' || c == '%' || c == '.' || c == '&' || c == '!'
+                || c == '*' || c == '|' || c == '>' || c == '"' || c == '\''
+              then s!"block {repr c}" else "block other"
+            | _ => "block noPrep"
+          else if pre.flowLevel == 0 then "flowOpen"
+          else if post.flowLevel == 0 then "flowClose"
+          else "flowStep"
+        h := P111.bumpS h k
+    | _, _ => pure ()
+  return h
 end P148
 
 namespace P148Test
@@ -21218,6 +21244,7 @@ def testFramesProducer (state : IO.Ref TestCollector) : IO Unit := do
   let t := P148.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
   IO.println s!"P148 {repr t}"
   check state "P148 the instrument reads at least one step" (t.steps > 0)
+  IO.println s!"P148 gap {repr (P148.gapTally (P113.allRows ++ P118.extraRows ++ P135.extraRows))}"
   let z := P148.tally P147.shallowCandidates
   IO.println s!"P148 shallow {repr z}"
   check state "P148 corpus: 1260 steps; sentinel at the bottom, columns increasing, the preprocess leaves a PREFIX and the dispatch leaves the stack, pushes one level or pops, at every one"
