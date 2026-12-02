@@ -1189,6 +1189,121 @@ lemma colonEmptyRoute (ks₁ : List FrameLevel) {n : Nat} {ks : List FrameLevel}
 
 end TResumeFrames
 
+/-! ## The fold's skeleton: `scan_trace` from its gap
+
+`scan_trace` (S3) as one fold over `scanLoop`, with what is not yet proved as the fields of ONE
+premise, `ScanTraceGap`.  The seed and the loop are proved here; each field is a piece of work. -/
+
+/-- The fold's state at flow depth 0: the stream so far, its park, the cursor, the directive flag. -/
+@[expose] def TDepth0 (sp_start : SurfPos) (sc : ScannerState) : Prop :=
+  ∃ b sp_block sp_scan ev_c ev_o p, TSLYamlStream sp_start sc sp_block ev_c ev_o p ∧
+    TPendingNode sp_start b sp_block sp_scan ev_c ev_o p ∧ ScannerSurfCorr sc sp_scan ∧
+    (b = true → sc.directivesPresent = true)
+
+/-- The state `scan` hands its loop: `streamStart` emitted, a leading BOM consumed. -/
+@[expose] def scanSeed (input : String) : ScannerState :=
+  match ((ScannerState.mk' input).emit .streamStart).peek? with
+  | some '\uFEFF' => ((ScannerState.mk' input).emit .streamStart).consumeBOM
+  | _ => (ScannerState.mk' input).emit .streamStart
+
+/-- **What `scan_trace` still owes.**  `B` is what the block steps need beside `TDepth0` (the
+frames tied to `sc.indents`, the saved key's slots); `F` is the fold's state inside a flow
+collection.  Both must be projections of the scanner state (Rule 8); neither is chosen here. -/
+structure ScanTraceGap (B F : ScannerState → Prop) (input : String) : Prop where
+  /-- The seed satisfies the block side's extra invariant. -/
+  seed : B (scanSeed input)
+  /-- A step that starts and ends in block context. -/
+  block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
+    TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc → TDepth0 ⟨input.toList, 0⟩ s' ∧ B s'
+  /-- `[` / `{` at depth 0. -/
+  flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
+    TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc → F s'
+  /-- A step inside a flow collection. -/
+  flowStep : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → 1 ≤ s'.flowLevel →
+    F sc → F s'
+  /-- The `]` / `}` that returns to depth 0. -/
+  flowClose : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 →
+    F sc → TDepth0 ⟨input.toList, 0⟩ s' ∧ B s'
+  /-- The end of input: the park closes and the unwind's tokens add no event. -/
+  finish : ∀ sc, scanNextToken sc = .ok none → sc.flowLevel = 0 → sc.directivesPresent = false →
+    scanLoop_checkDanglingNode sc = .ok () → scanLoop_checkFlowValueIndent sc = .ok () →
+    TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc →
+    ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩
+      (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens)
+
+/-- The loop: the state rides every step, the end of input closes it. -/
+lemma scanLoop_trace_of_gap {B F : ScannerState → Prop} {input : String}
+    (g : ScanTraceGap B F input) (fuel : Nat) : ∀ (sc : ScannerState)
+    (tokens : Array (Positioned YamlToken)),
+    (sc.flowLevel = 0 → TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc) → (1 ≤ sc.flowLevel → F sc) →
+    scanLoop sc fuel = .ok tokens →
+    ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩ (tokenEvents tokens) := by
+  induction fuel with
+  | zero => intro sc tokens _ _ h; simp [scanLoop] at h
+  | succ fuel ih =>
+    intro sc tokens h0 hF h
+    simp only [scanLoop] at h
+    split at h
+    · simp at h
+    · rename_i h_none
+      split at h
+      · simp at h
+      rename_i h_fl
+      split at h
+      · simp at h
+      rename_i h_dir
+      split at h
+      · simp at h
+      rename_i u1 h_dn
+      split at h
+      · simp at h
+      rename_i u2 h_fv
+      cases u1; cases u2
+      have h_fl0 : sc.flowLevel = 0 := by omega
+      have := g.finish sc h_none h_fl0 (by simpa using h_dir) h_dn h_fv (h0 h_fl0)
+      simp only [Except.ok.injEq] at h
+      rw [← h]; exact this
+    · rename_i s' h_some
+      refine ih s' tokens (fun h' => ?_) (fun h' => ?_) h
+      · rcases Nat.eq_zero_or_pos sc.flowLevel with h_sc | h_sc
+        · exact g.block sc s' h_some h_sc h' (h0 h_sc)
+        · exact g.flowClose sc s' h_some h_sc h' (hF h_sc)
+      · rcases Nat.eq_zero_or_pos sc.flowLevel with h_sc | h_sc
+        · exact g.flowOpen sc s' h_some h_sc h' (h0 h_sc)
+        · exact g.flowStep sc s' h_some h_sc h' (hF h_sc)
+
+/-- The seed is at depth 0 with nothing open: `streamStart` is silent, the park is `noPending`. -/
+lemma scanSeed_depth0 (input : String) :
+    (scanSeed input).flowLevel = 0 ∧ TDepth0 ⟨input.toList, 0⟩ (scanSeed input) := by
+  obtain ⟨sp, _, h_corr, h_col, h_prefix⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
+  refine ⟨?_, false, sp, sp, [], [], [], ⟨?_, ?_⟩, .noPending sp [] h_col h_prefix rfl, h_corr, nofun⟩
+  · have : ∀ sc : ScannerState, sc.flowLevel = 0 → (sc.emit .streamStart).flowLevel = 0 := by
+      intro sc hsc; simp [ScannerState.emit, hsc]
+    unfold scanSeed
+    split
+    · rw [CouplingBridge.consumeBOM_flowLevel]; exact this _ (by simp [ScannerState.mk'])
+    · exact this _ (by simp [ScannerState.mk'])
+  · exact .single _ sp sp sp [] [] h_prefix (.none _) (.nil _)
+  · have h_toks : ∀ sc : ScannerState, sc.tokens.toList = [] →
+        goOut (sc.emit .streamStart).tokens.toList [] = ([], []) := by
+      intro sc hsc
+      simpa using (TSLYamlStream.seed input.toList (sc.emit .streamStart)
+        (by intro t ht; simp [ScannerState.emit, hsc] at ht; simp [ht])).events
+    unfold scanSeed
+    split
+    · rw [L4YAML.Proofs.ScannerCorrectness.consumeBOM_preserves_tokens]
+      exact h_toks _ (by simp [ScannerState.mk'])
+    · exact h_toks _ (by simp [ScannerState.mk'])
+
+/-- **`scan_trace`, conditionally**: a successful scan's token events are a trace of the input,
+given the gap.  On `scan`'s tokens; `scanFiltered` drops placeholders, which carry no event. -/
+lemma scan_trace_of_gap (input : String) (tokens : Array (Positioned YamlToken))
+    {B F : ScannerState → Prop} (g : ScanTraceGap B F input)
+    (h : scan input = .ok tokens) : TraceOf input (tokenEvents tokens) := by
+  have h' : scanLoop (scanSeed input) ((input.utf8ByteSize + 1) * 4) = .ok tokens := h
+  obtain ⟨h_fl, h_d0⟩ := scanSeed_depth0 input
+  exact scanLoop_trace_of_gap g _ _ tokens (fun _ => ⟨h_d0, g.seed⟩) (fun h1 => by omega) h'
+
 end
 
 end L4YAML.Proofs.Serialization.TraceOf.StreamBridge
