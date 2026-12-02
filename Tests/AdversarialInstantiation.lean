@@ -15629,20 +15629,20 @@ example {sp sp_qe sp_s sp' : SurfPos} (hq : GLit '?' sp sp_qe) (hs : SSeparate n
   .midQuestionEmptyColon sp sp sp_qe sp_s sp' [] (.init sp) hq hs hcol
 -- stack shapes: depth 0 (`nil`); a base opener after a gap (`sp_before ≠ sp_br`);
 -- `[[` (parent at `.sep`) and `{a: [` (parent at `.colon false`)
-example (sp : SurfPos) (tl : FrameTail) : TFlowStackB n 0 #[] #[] tl sp sp [] := .nil sp tl
+example (sp : SurfPos) (tl : FrameTail) : TFlowStackB n 0 #[] #[] tl sp sp sp [] := .nil sp tl
 example {sp_before sp_br sp_open : SurfPos} (ho : GLit '[' sp_br sp_open) :
-    TFlowOpenStack n 1 #[true] #[false] .sep sp_before sp_open [] :=
+    TFlowOpenStack n 1 #[true] #[false] .sep sp_before sp_br sp_open [] :=
   .seqBase sp_before sp_br sp_open sp_open sp_open .sep [] ho (.none sp_open) (.betweenEmpty sp_open)
 example {sp_br sp_o1 sp_o2 : SurfPos} (h1 : GLit '[' sp_br sp_o1) (h2 : GLit '[' sp_o1 sp_o2) :
-    TFlowOpenStack n 2 (#[true].push true) (#[false].push false) .sep sp_br sp_o2 ([] ++ []) :=
-  .seqNest 1 #[true] #[false] false .sep .sep sp_br sp_o1 sp_o1 sp_o2 sp_o2 sp_o2 [] []
+    TFlowOpenStack n 2 (#[true].push true) (#[false].push false) .sep sp_br sp_br sp_o2 ([] ++ []) :=
+  .seqNest 1 #[true] #[false] false .sep .sep sp_br sp_br sp_o1 sp_o1 sp_o2 sp_o2 sp_o2 [] []
     (.seqBase sp_br sp_br sp_o1 sp_o1 sp_o1 .sep [] h1 (.none sp_o1) (.betweenEmpty sp_o1))
     (Iff.intro (fun h => nomatch h) (fun ⟨_, h⟩ => nomatch h)) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) h2 (.none sp_o2) (.betweenEmpty sp_o2)
 example {sp_br sp_o1 sp_k sp_c sp_b sp_o2 : SurfPos} {ev : List Event} (h1 : GLit '{' sp_br sp_o1)
     (hk : TFlowNode n (inFlowCtx .flowOut) sp_o1 sp_k ev) (hc : GLit ':' sp_k sp_c) (hs : SSeparateLines n sp_c sp_b)
     (h2 : GLit '[' sp_b sp_o2) :
-    TFlowOpenStack n 2 (#[false].push true) (#[false].push true) .sep sp_br sp_o2 (([] ++ ev) ++ []) :=
-  .seqNest 1 #[false] #[false] true (.colon false) .sep sp_br sp_c sp_b sp_o2 sp_o2 sp_o2 ([] ++ ev) []
+    TFlowOpenStack n 2 (#[false].push true) (#[false].push true) .sep sp_br sp_br sp_o2 (([] ++ ev) ++ []) :=
+  .seqNest 1 #[false] #[false] true (.colon false) .sep sp_br sp_br sp_c sp_b sp_o2 sp_o2 sp_o2 ([] ++ ev) []
     (.mapBase sp_br sp_br sp_o1 sp_o1 sp_c (.colon false) ([] ++ ev) h1 (.none sp_o1)
       (.midColon false sp_o1 sp_o1 sp_k sp_k sp_c [] ev (.init sp_o1) hk (fun h => nomatch h) (.none sp_k) hc))
     (Iff.intro (fun _ => ⟨false, rfl⟩) (fun _ => rfl)) (fun _ h => nomatch h) (.inl hs) h2 (.none sp_o2) (.betweenEmpty sp_o2)
@@ -15837,21 +15837,21 @@ variable {n : Nat}
 /-! Hand-built receive chains over abstract leaf premises, one per receive twin (elaborated by
     the build): the trace index of each conclusion is the frame's trace so far. -/
 -- depth-0 open: `[` / `{`
-example {sp_br sp_o : SurfPos} (ho : GLit '[' sp_br sp_o) : TFlowStackB n 1 #[true] #[false] .sep sp_br sp_o [] :=
+example {sp_br sp_o : SurfPos} (ho : GLit '[' sp_br sp_o) : TFlowStackB n 1 #[true] #[false] .sep sp_br sp_br sp_o [] :=
   TFlowStackB.openSeqBase ho (.none sp_o)
-example {sp_br sp_o : SurfPos} (ho : GLit '{' sp_br sp_o) : TFlowStackB n 1 #[false] #[false] .sep sp_br sp_o [] :=
+example {sp_br sp_o : SurfPos} (ho : GLit '{' sp_br sp_o) : TFlowStackB n 1 #[false] #[false] .sep sp_br sp_br sp_o [] :=
   TFlowStackB.openMapBase ho (.none sp_o)
 -- `[a`: the node glued to `[` (`.sep` is leadFree) — receiveNode
 example {sp_br sp_o sp_a : SurfPos} {ev : List Event} (ho : GLit '[' sp_br sp_o)
     (ha : TFlowNode n .flowIn sp_o sp_a ev) :
-    TFlowOpenStack n 1 #[true] #[false] (.value false) sp_br sp_a ([] ++ ev) :=
+    TFlowOpenStack n 1 #[true] #[false] (.value false) sp_br sp_br sp_a ([] ++ ev) :=
   (TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveNode
     (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) ha (fun h => nomatch h)
 -- `{a: b` — receiveNodeColon then receiveNode after a separation
 example {sp_br sp_o sp_a sp_c sp_s sp_b : SurfPos} {ev_a ev_b : List Event} (ho : GLit '{' sp_br sp_o)
     (ha : TFlowNode n .flowIn sp_o sp_a ev_a) (hc : GLit ':' sp_a sp_c) (hs : SSeparateLines n sp_c sp_s)
     (hb : TFlowNode n .flowIn sp_s sp_b ev_b) :
-    TFlowOpenStack n 1 #[false] #[false] (.value false) sp_br sp_b (([] ++ ev_a) ++ ev_b) :=
+    TFlowOpenStack n 1 #[false] #[false] (.value false) sp_br sp_br sp_b (([] ++ ev_a) ++ ev_b) :=
   ((TFlowOpenStack.mapBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveNodeColon
       (kj := false) (.inl rfl) (.inr ⟨rfl, rfl⟩) ha (fun h => nomatch h) (.inr rfl) hc).receiveNode
     (fun _ h => nomatch h) (.inl hs) hb (fun h => nomatch h)
@@ -15859,7 +15859,7 @@ example {sp_br sp_o sp_a sp_c sp_s sp_b : SurfPos} {ev_a ev_b : List Event} (ho 
 example {sp_br sp_o sp_a sp_c sp_b : SurfPos} {ev_a ev_b : List Event} (ho : GLit '{' sp_br sp_o)
     (ha : TFlowNode n .flowIn sp_o sp_a ev_a) (hj : TCFlowJsonNode n .flowIn sp_o sp_a ev_a) (hc : GLit ':' sp_a sp_c)
     (hb : TFlowNode n .flowIn sp_c sp_b ev_b) :
-    TFlowOpenStack n 1 #[false] #[false] (.value false) sp_br sp_b (([] ++ ev_a) ++ ev_b) :=
+    TFlowOpenStack n 1 #[false] #[false] (.value false) sp_br sp_br sp_b (([] ++ ev_a) ++ ev_b) :=
   ((TFlowOpenStack.mapBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveNodeColon
       (kj := true) (.inl rfl) (.inr ⟨rfl, rfl⟩) ha (fun _ => hj) (.inr rfl) hc).receiveNode
     (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) hb (fun h => nomatch h)
@@ -15867,57 +15867,57 @@ example {sp_br sp_o sp_a sp_c sp_b : SurfPos} {ev_a ev_b : List Event} (ho : GLi
 example {sp_br sp_o sp_q sp_s1 sp_a sp_c sp_s2 sp_b : SurfPos} {ev_a ev_b : List Event} (ho : GLit '[' sp_br sp_o)
     (hq : GLit '?' sp_o sp_q) (hs1 : SSeparateLines n sp_q sp_s1) (ha : TFlowNode n .flowIn sp_s1 sp_a ev_a)
     (hc : GLit ':' sp_a sp_c) (hs2 : SSeparateLines n sp_c sp_s2) (hb : TFlowNode n .flowIn sp_s2 sp_b ev_b) :
-    TFlowOpenStack n 1 #[true] #[false] (.value false) sp_br sp_b (([] ++ ev_a) ++ ev_b) :=
+    TFlowOpenStack n 1 #[true] #[false] (.value false) sp_br sp_br sp_b (([] ++ ev_a) ++ ev_b) :=
   (((TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveQuestion
       rfl (.inr ⟨rfl, rfl⟩) hq).receiveNodeColon (kj := false) (.inr rfl) (.inl hs1) ha (fun h => nomatch h)
       (.inr rfl) hc).receiveNode (fun _ h => nomatch h) (.inl hs2) hb (fun h => nomatch h)
 -- `[:` and `[? :` — receiveColonSep / receiveColonQuestion, trace kept
 example {sp_br sp_o sp_c : SurfPos} (ho : GLit '[' sp_br sp_o) (hc : GLit ':' sp_o sp_c) :
-    TFlowOpenStack n 1 #[true] #[false] (.colon false) sp_br sp_c [] :=
+    TFlowOpenStack n 1 #[true] #[false] (.colon false) sp_br sp_br sp_c [] :=
   (TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveColonSep
     rfl (.inr ⟨rfl, rfl⟩) hc
 example {sp_br sp_o sp_q sp_s sp_c : SurfPos} (ho : GLit '{' sp_br sp_o) (hq : GLit '?' sp_o sp_q)
     (hs : SSeparateLines n sp_q sp_s) (hc : GLit ':' sp_s sp_c) :
-    TFlowOpenStack n 1 #[false] #[false] (.colon false) sp_br sp_c [] :=
+    TFlowOpenStack n 1 #[false] #[false] (.colon false) sp_br sp_br sp_c [] :=
   ((TFlowOpenStack.mapBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveQuestion
     rfl (.inr ⟨rfl, rfl⟩) hq).receiveColonQuestion rfl (.inl hs) hc
 -- `[&a` then `]`-decided empty content — receivePropsEmpty; `[&a b` — receivePropsContent
 example {sp_br sp_o sp_p : SurfPos} {ev_p : List Event} (ho : GLit '[' sp_br sp_o)
     (hp : TCNsProperties n .flowIn sp_o sp_p ev_p) :
-    TFlowOpenStack n 1 #[true] #[false] (.value false) sp_br sp_p ([] ++ ev_p) :=
+    TFlowOpenStack n 1 #[true] #[false] (.value false) sp_br sp_br sp_p ([] ++ ev_p) :=
   (TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receivePropsEmpty
     (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) hp
 example {sp_br sp_o sp_p sp_s sp_b : SurfPos} {ev_p ev_b : List Event} (ho : GLit '[' sp_br sp_o)
     (hp : TCNsProperties n .flowIn sp_o sp_p ev_p) (hs : SSeparateLines n sp_p sp_s)
     (hb : TFlowContent n .flowIn sp_s sp_b ev_b) :
-    TFlowOpenStack n 1 #[true] #[false] (.value false) sp_br sp_b ([] ++ (ev_p ++ ev_b)) :=
+    TFlowOpenStack n 1 #[true] #[false] (.value false) sp_br sp_br sp_b ([] ++ (ev_p ++ ev_b)) :=
   (TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receivePropsContent
     (kj := false) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) hp hs hb (fun h => nomatch h)
 -- `[&a : b` — receiveColonPropsSep; `{? &a : b` — receiveColonPropsQuestion
 example {sp_br sp_o sp_p sp_g sp_c sp_s sp_b : SurfPos} {ev_p ev_b : List Event} (ho : GLit '[' sp_br sp_o)
     (hp : TCNsProperties n .flowIn sp_o sp_p ev_p) (hg : SSeparateLines n sp_p sp_g) (hc : GLit ':' sp_g sp_c)
     (hs : SSeparateLines n sp_c sp_s) (hb : TFlowNode n .flowIn sp_s sp_b ev_b) :
-    TFlowOpenStack n 1 #[true] #[false] (.value false) sp_br sp_b (([] ++ ev_p) ++ ev_b) :=
+    TFlowOpenStack n 1 #[true] #[false] (.value false) sp_br sp_br sp_b (([] ++ ev_p) ++ ev_b) :=
   ((TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveColonPropsSep
       rfl (.inr ⟨rfl, rfl⟩) hp (.some _ _ hg) hc).receiveNode (fun _ h => nomatch h) (.inl hs) hb (fun h => nomatch h)
 example {sp_br sp_o sp_q sp_s sp_p sp_g sp_c : SurfPos} {ev_p : List Event} (ho : GLit '{' sp_br sp_o)
     (hq : GLit '?' sp_o sp_q) (hs : SSeparateLines n sp_q sp_s) (hp : TCNsProperties n .flowIn sp_s sp_p ev_p)
     (hg : SSeparateLines n sp_p sp_g) (hc : GLit ':' sp_g sp_c) :
-    TFlowOpenStack n 1 #[false] #[false] (.colon false) sp_br sp_c ([] ++ ev_p) :=
+    TFlowOpenStack n 1 #[false] #[false] (.colon false) sp_br sp_br sp_c ([] ++ ev_p) :=
   ((TFlowOpenStack.mapBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveQuestion
     rfl (.inr ⟨rfl, rfl⟩) hq).receiveColonPropsQuestion rfl (.inl hs) hp (.some _ _ hg) hc
 -- `[&x b : c` — receivePropsNodeColon (the run decorates the key)
 example {sp_br sp_o sp_p sp_s sp_b sp_c : SurfPos} {ev_p ev_b : List Event} (ho : GLit '[' sp_br sp_o)
     (hp : TCNsProperties n .flowIn sp_o sp_p ev_p) (hs : SSeparateLines n sp_p sp_s)
     (hb : TFlowContent n .flowIn sp_s sp_b ev_b) (hc : GLit ':' sp_b sp_c) :
-    TFlowOpenStack n 1 #[true] #[false] (.colon false) sp_br sp_c ([] ++ (ev_p ++ ev_b)) :=
+    TFlowOpenStack n 1 #[true] #[false] (.colon false) sp_br sp_br sp_c ([] ++ (ev_p ++ ev_b)) :=
   (TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receivePropsNodeColon
     (kj := false) (.inl rfl) (.inr ⟨rfl, rfl⟩) hp hs hb (fun h => nomatch h) (.inr rfl) hc
 -- `[[a` — a nest receives; the parent's trace prefix rides
 example {sp_br sp_o1 sp_o2 sp_a : SurfPos} {ev : List Event} (h1 : GLit '[' sp_br sp_o1) (h2 : GLit '[' sp_o1 sp_o2)
     (ha : TFlowNode n .flowIn sp_o2 sp_a ev) :
-    TFlowOpenStack n 2 (#[true].push true) (#[false].push false) (.value false) sp_br sp_a (([] ++ []) ++ ev) :=
-  (TFlowOpenStack.seqNest 1 #[true] #[false] false .sep .sep sp_br sp_o1 sp_o1 sp_o2 sp_o2 sp_o2 [] []
+    TFlowOpenStack n 2 (#[true].push true) (#[false].push false) (.value false) sp_br sp_br sp_a (([] ++ []) ++ ev) :=
+  (TFlowOpenStack.seqNest 1 #[true] #[false] false .sep .sep sp_br sp_br sp_o1 sp_o1 sp_o2 sp_o2 sp_o2 [] []
     (.seqBase sp_br sp_br sp_o1 sp_o1 sp_o1 .sep [] h1 (.none sp_o1) (.betweenEmpty sp_o1))
     (Iff.intro (fun h => nomatch h) (fun ⟨_, h⟩ => nomatch h)) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) h2 (.none sp_o2) (.betweenEmpty sp_o2)).receiveNode (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) ha (fun h => nomatch h)
 end P105Examples
@@ -16082,7 +16082,7 @@ variable {n : Nat}
 -- `[a,` — comma on a `.value` tail, glued
 example {sp_br sp_o sp_a sp_c : SurfPos} {ev : List Event} (ho : GLit '[' sp_br sp_o)
     (ha : TFlowNode n .flowIn sp_o sp_a ev) (hc : GLit ',' sp_a sp_c) :
-    TFlowOpenStack n 1 #[true] #[false] .sep sp_br sp_c ([] ++ ev) :=
+    TFlowOpenStack n 1 #[true] #[false] .sep sp_br sp_br sp_c ([] ++ ev) :=
   ((TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveNode
     (kj := false) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) ha (fun h => nomatch h)).comma
     (fun h => nomatch h) (.inr ⟨rfl, rfl⟩) hc
@@ -16090,18 +16090,18 @@ example {sp_br sp_o sp_a sp_c : SurfPos} {ev : List Event} (ho : GLit '[' sp_br 
 example {sp_br sp_o sp_a sp_c sp_b sp_o2 : SurfPos} {ev : List Event} (ho : GLit '{' sp_br sp_o)
     (ha : TFlowNode n .flowIn sp_o sp_a ev) (hc : GLit ':' sp_a sp_c) (hs : SSeparateLines n sp_c sp_b)
     (h2 : GLit '[' sp_b sp_o2) :
-    TFlowOpenStack n 2 (#[false].push true) (#[false].push true) .sep sp_br sp_o2 (([] ++ ev) ++ []) :=
+    TFlowOpenStack n 2 (#[false].push true) (#[false].push true) .sep sp_br sp_br sp_o2 (([] ++ ev) ++ []) :=
   ((TFlowOpenStack.mapBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveNodeColon
     (kj := false) (.inl rfl) (.inr ⟨rfl, rfl⟩) ha (fun h => nomatch h) (.inr rfl) hc).openNestSeq
     (Iff.intro (fun _ => ⟨false, rfl⟩) (fun _ => rfl)) (fun _ h => nomatch h) (.inl hs) h2
 example {sp_br sp_o1 sp_o2 : SurfPos} (h1 : GLit '[' sp_br sp_o1) (h2 : GLit '{' sp_o1 sp_o2) :
-    TFlowOpenStack n 2 (#[true].push false) (#[false].push false) .sep sp_br sp_o2 ([] ++ []) :=
+    TFlowOpenStack n 2 (#[true].push false) (#[false].push false) .sep sp_br sp_br sp_o2 ([] ++ []) :=
   (TFlowOpenStack.seqBase sp_br sp_br sp_o1 sp_o1 sp_o1 .sep [] h1 (.none sp_o1) (.betweenEmpty sp_o1)).openNestMap
     (Iff.intro (fun h => nomatch h) (fun ⟨_, h⟩ => nomatch h)) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) h2
 -- `[[a]` — the nested close lands on the parent as `.value true`; `{a: {}}`'s inner close likewise
 example {sp_br sp_o1 sp_o2 sp_a sp_c : SurfPos} {ev : List Event} (h1 : GLit '[' sp_br sp_o1) (h2 : GLit '[' sp_o1 sp_o2)
     (ha : TFlowNode n .flowIn sp_o2 sp_a ev) (hc : GLit ']' sp_a sp_c) :
-    TFlowOpenStack n 1 #[true] #[false] (.value true) sp_br sp_c ([] ++ ([] ++ ev)) :=
+    TFlowOpenStack n 1 #[true] #[false] (.value true) sp_br sp_br sp_c ([] ++ ([] ++ ev)) :=
   TFlowOpenStack.closeNestedSeq
     (TFlowOpenStack.seqBase sp_br sp_br sp_o1 sp_o1 sp_o1 .sep [] h1 (.none sp_o1) (.betweenEmpty sp_o1))
     (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) h2 (.none sp_o2)
@@ -16109,7 +16109,7 @@ example {sp_br sp_o1 sp_o2 sp_a sp_c : SurfPos} {ev : List Event} (h1 : GLit '['
 example {sp_br sp_o sp_a sp_c sp_b sp_o2 sp_e : SurfPos} {ev : List Event} (ho : GLit '{' sp_br sp_o)
     (ha : TFlowNode n .flowIn sp_o sp_a ev) (hc : GLit ':' sp_a sp_c) (hs : SSeparateLines n sp_c sp_b)
     (h2 : GLit '{' sp_b sp_o2) (he : GLit '}' sp_o2 sp_e) :
-    TFlowOpenStack n 1 #[false] #[false] (.value true) sp_br sp_e (([] ++ ev) ++ []) :=
+    TFlowOpenStack n 1 #[false] #[false] (.value true) sp_br sp_br sp_e (([] ++ ev) ++ []) :=
   TFlowOpenStack.closeNestedMap
     ((TFlowOpenStack.mapBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveNodeColon
       (kj := false) (.inl rfl) (.inr ⟨rfl, rfl⟩) ha (fun h => nomatch h) (.inr rfl) hc)
@@ -16117,13 +16117,117 @@ example {sp_br sp_o sp_a sp_c sp_b sp_o2 sp_e : SurfPos} {ev : List Event} (ho :
 -- `[a]` / `{}` — the base close hands the content out, the stack is `nil`
 example {sp_br sp_o sp_a sp_c : SurfPos} {ev : List Event} (ho : GLit '[' sp_br sp_o)
     (ha : TFlowNode n .flowIn sp_o sp_a ev) (hc : GLit ']' sp_a sp_c) :
-    TFlowContent n .flowOut sp_br sp_c ([] ++ ev) ∧ TFlowStackB n 0 #[] #[] (.value true) sp_br sp_br [] :=
+    TFlowContent n .flowOut sp_br sp_c ([] ++ ev) ∧ TFlowStackB n 0 #[] #[] (.value true) sp_br sp_br sp_br [] :=
   TSeqFrame.closeBase (sp_block := sp_br) ho (.none sp_o) (.midNode false sp_o sp_o sp_a [] ev (.init sp_o) ha (fun h => nomatch h))
     (.inr ⟨rfl, rfl⟩) hc
 example {sp_br sp_o sp_c : SurfPos} (ho : GLit '{' sp_br sp_o) (hc : GLit '}' sp_o sp_c) :
-    TFlowContent n .flowOut sp_br sp_c [] ∧ TFlowStackB n 0 #[] #[] (.value true) sp_br sp_br [] :=
+    TFlowContent n .flowOut sp_br sp_c [] ∧ TFlowStackB n 0 #[] #[] (.value true) sp_br sp_br sp_br [] :=
   TMapFrame.closeBase (sp_block := sp_br) ho (.none sp_o) (.betweenEmpty sp_o) (.inr ⟨rfl, rfl⟩) hc
 end P106Examples
+
+/-! Priority 150 (item 550): the base anchor as an index of `TFlowOpenStack` / `TFlowStackB`.  The
+    anchor is the outermost bracket, not the block boundary (`sp_before ≠ sp_br` is allowed), it
+    survives a nested open, and the base close reads its content FROM it. -/
+section P150Examples
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.FlowWalk
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
+open L4YAML.Proofs.StreamAccum (FrameTail)
+-- the anchor is `sp_br`, not `sp_before`
+example {n : Nat} {sp_before sp_br sp_o : SurfPos} (ho : GLit '[' sp_br sp_o) :
+    TFlowStackB n 1 #[true] #[false] .sep sp_before sp_br sp_o [] :=
+  TFlowStackB.openSeqBase ho (.none sp_o)
+-- `[[`: the nested open keeps the OUTER bracket as the anchor (not `sp_o1`, the inner one)
+example {n : Nat} {sp_before sp_br sp_o1 sp_o2 : SurfPos} (h1 : GLit '[' sp_br sp_o1) (h2 : GLit '[' sp_o1 sp_o2) :
+    TFlowOpenStack n 2 (#[true].push true) (#[false].push false) .sep sp_before sp_br sp_o2 ([] ++ []) :=
+  (TFlowOpenStack.seqBase sp_before sp_br sp_o1 sp_o1 sp_o1 .sep [] h1 (.none sp_o1) (.betweenEmpty sp_o1)).openNestSeq
+    (Iff.intro (fun h => nomatch h) (fun ⟨_, h⟩ => nomatch h)) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) h2
+-- whatever the depth, a bracket opens at the anchor (the nests pass their parent's on)
+example {n d : Nat} {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {ev : List Event}
+    (h : TFlowOpenStack n d ks km tl a b c ev) : ∃ sp_open, GLit '[' b sp_open ∨ GLit '{' b sp_open := by
+  induction h with
+  | seqBase _ _ sp_open _ _ _ _ h_open => exact ⟨sp_open, .inl h_open⟩
+  | mapBase _ _ sp_open _ _ _ _ h_open => exact ⟨sp_open, .inr h_open⟩
+  | seqNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
+  | mapNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
+  | seqNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
+  | mapNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
+-- depth 0: no anchor but the boundary; a stack claiming another one is refuted
+example {n : Nat} {ks km : Array Bool} {tl : FrameTail} {sp sp' sp_cur : SurfPos} {ev : List Event}
+    (h : TFlowStackB n 0 ks km tl sp sp' sp_cur ev) : sp' = sp ∧ sp_cur = sp ∧ ev = [] := by
+  cases h with
+  | nil => exact ⟨rfl, rfl, rfl⟩
+  | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
+-- `x [a]` with the boundary before `x`: the close's content starts at the bracket
+example {n : Nat} {sp_before sp_br sp_o sp_a sp_c : SurfPos} {ev : List Event} (ho : GLit '[' sp_br sp_o)
+    (ha : TFlowNode n .flowIn sp_o sp_a ev) (hc : GLit ']' sp_a sp_c) :
+    TFlowContent n .flowOut sp_br sp_c ([] ++ ev) ∧
+      TFlowStackB n 0 #[] #[] (.value true) sp_before sp_before sp_before [] :=
+  TSeqFrame.closeBase (sp_block := sp_before) ho (.none sp_o)
+    (.midNode false sp_o sp_o sp_a [] ev (.init sp_o) ha (fun h => nomatch h)) (.inr ⟨rfl, rfl⟩) hc
+-- the step, any arm, on a stack anchored at `sp_br` behind another boundary, leaving the flow
+-- with events in hand: the content is handed over FROM `sp_br` (not from `sp_before`, not from a
+-- fresh position) — the stack disjunct is refuted at depth 0, the open disjunct by `0 < flowLevel`
+example {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char} {km : Array Bool}
+    {sp_before sp_br sp_flow sp_scan sp_block' sp_flow' : SurfPos} {ev : List Event}
+    (arm : L4YAML.Proofs.StreamAccum.FlowArm sc s' c sp_before sp_flow sp_scan sp_block' sp_flow')
+    (hT : TFlowStackB n sc.flowLevel sc.flowStack km (L4YAML.Proofs.StreamAccum.tailOf sc.tokens)
+      sp_before sp_br sp_flow ev)
+    (hn : n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc)
+    (h_close : s'.flowLevel = 0) (h_in : 0 < sc.flowLevel) (h_ev : ev ≠ []) :
+    ∃ ev_g sp_tok, TFlowContent n .flowOut sp_br sp_tok (ev ++ ev_g) := by
+  have nil0 : ∀ {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
+      TFlowStackB n 0 ks km tl a b c e → e = [] := by
+    intro _ _ _ _ _ _ _ h
+    cases h with
+    | nil => rfl
+    | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
+  obtain ⟨ev_g, h⟩ := accum_step_flow_trace arm hT hn
+  rcases h with ⟨km', _, h⟩ | ⟨_, _, sp_tok, h, _⟩ | ⟨h0, _⟩
+  · rw [h_close] at h
+    exact absurd (List.append_eq_nil_iff.mp (nil0 h)).1 h_ev
+  · exact ⟨ev_g, sp_tok, h⟩
+  · omega
+-- the same through the fold's step `accum_step_flow_pairK` (the scanner's own close): the
+-- content it returns starts at the INCOMING `TFlowStackK`'s anchor, at floor 0
+open L4YAML.Scanner L4YAML.Proofs.StreamAccum L4YAML.Proofs.ScalarProduction L4YAML.Proofs.CouplingBridge L4YAML.Proofs.FlowAdjacency L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.ScannerCoupling L4YAML.Proofs.Serialization.TraceOf.ContentBridge in
+example {sp_base : SurfPos} {ev : List Event} (sc : ScannerState)
+    (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
+    (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
+    (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev)
+    (h_pending : sc.flowLevel = 0 → PendingNode sc false sp_start sp_flow sp_scan)
+    (h_corr : ScannerSurfCorr sc sp_scan)
+    (h_interior : sc.flowLevel ≥ 1 →
+      InteriorGap sc (tailOf sc.tokens) sp_flow sp_scan ∧ LastTokenReal sc.tokens ∧ sc.allowDirectives = false)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_sound : L4YAML.Proofs.PendingKeySound.Sound sc)
+    (h_dn : scanNextToken_checkDanglingNode sc s_prep = .ok ())
+    (h_fv : scanNextToken_checkFlowValueIndent sc s_prep = .ok ())
+    (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
+    (h_str_none : scanNextToken_dispatchStructural s_prep c = .ok none)
+    (h_dispatch : scanNextToken_dispatchFlowIndicators
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok (some s'))
+    (h_close : s'.flowLevel = 0) (h_ev : ev ≠ []) :
+    ∃ ev_g sp_tok, TFlowContent 0 .flowOut sp_base sp_tok (ev ++ ev_g) := by
+  have nil0 : ∀ {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
+      TFlowStackB 0 0 ks km tl a b c e → e = [] := by
+    intro _ _ _ _ _ _ _ h
+    cases h with
+    | nil => rfl
+    | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
+  obtain ⟨_, _, _, _, ev_g, _, _, _, h, _⟩ :=
+    accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
+      h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
+      h_str_none h_dispatch
+  rcases h with ⟨_, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, h⟩
+  · have hB := (hT 0 (Nat.zero_le _)).1
+    rw [h_close] at hB
+    exact absurd (List.append_eq_nil_iff.mp (nil0 hB)).1 h_ev
+  · exact ⟨ev_g, sp_tok, h 0 (Nat.zero_le _)⟩
+end P150Examples
 
 /-! Priority 107 (item 469, PR 2b-ii α2): `FlowArm` — `accum_step_flow`'s arm witness — read off the
     scanner's OWN step before it is stated.  The arm is the projection `(sc.flowLevel, sc.flowStack.back?, c)`

@@ -194,48 +194,48 @@ open frames: each parent's trace so far (at whatever tail it held when the child
 `.sep` for `[[`, `.colon false` for `{a: [`) followed by the innermost frame's.  `FlowOpenStack`'s scanner-side
 payloads (`resume`, `promise`, `inject`) are not mirrored: 2c couples them. -/
 inductive TFlowOpenStack (n : Nat) :
-    Nat → Array Bool → Array Bool → FrameTail → SurfPos → SurfPos → List Event → Prop where
+    Nat → Array Bool → Array Bool → FrameTail → SurfPos → SurfPos → SurfPos → List Event → Prop where
   | seqBase (sp_before sp_br sp_open sp_es sp_cur : SurfPos) (tl : FrameTail) (ev : List Event)
       (h_open : GLit '[' sp_br sp_open)
       (h_sep : GOpt (SSeparate n .flowOut) sp_open sp_es)
       (st : TSeqFrame n (inFlowCtx .flowOut) tl sp_es sp_cur ev) :
-      TFlowOpenStack n 1 #[true] #[false] tl sp_before sp_cur ev
+      TFlowOpenStack n 1 #[true] #[false] tl sp_before sp_br sp_cur ev
   | mapBase (sp_before sp_br sp_open sp_es sp_cur : SurfPos) (tl : FrameTail) (ev : List Event)
       (h_open : GLit '{' sp_br sp_open)
       (h_sep : GOpt (SSeparate n .flowOut) sp_open sp_es)
       (st : TMapFrame n (inFlowCtx .flowOut) tl sp_es sp_cur ev) :
-      TFlowOpenStack n 1 #[false] #[false] tl sp_before sp_cur ev
+      TFlowOpenStack n 1 #[false] #[false] tl sp_before sp_br sp_cur ev
   /-- Item 517: the mask `km` is the T face of `FlowOpenStack`'s key-map — bit `b` of a nest is
       WHETHER THE PARENT'S TAIL WAS `.colon` when the nest opened (the nest is a pair's value), a
       projection of the frame's own `tl_par` (Rule 8); the base's bit is `false` (block context).
       `TFlowStackK` couples it to the scanner by `KmSound sc km kc`, the S side's own obligation. -/
   | seqNest (d : Nat) (ks km : Array Bool) (b : Bool) (tl_par tl : FrameTail)
-      (sp_before sp_par sp_br sp_open sp_es sp_cur : SurfPos) (ev_par ev : List Event)
-      (parent : TFlowOpenStack n d ks km tl_par sp_before sp_par ev_par)
+      (sp_before sp_base sp_par sp_br sp_open sp_es sp_cur : SurfPos) (ev_par ev : List Event)
+      (parent : TFlowOpenStack n d ks km tl_par sp_before sp_base sp_par ev_par)
       (h_b : b = true ↔ ∃ kj, tl_par = .colon kj)
       (h_tail : ∀ kj, tl_par ≠ .value kj)
       (h_lead : SSeparateLines n sp_par sp_br ∨ (sp_br = sp_par ∧ tl_par.leadFree))
       (h_open : GLit '[' sp_br sp_open)
       (h_sep : GOpt (SSeparate n .flowIn) sp_open sp_es)
       (st : TSeqFrame n .flowIn tl sp_es sp_cur ev) :
-      TFlowOpenStack n (d + 1) (ks.push true) (km.push b) tl sp_before sp_cur (ev_par ++ ev)
+      TFlowOpenStack n (d + 1) (ks.push true) (km.push b) tl sp_before sp_base sp_cur (ev_par ++ ev)
   | mapNest (d : Nat) (ks km : Array Bool) (b : Bool) (tl_par tl : FrameTail)
-      (sp_before sp_par sp_br sp_open sp_es sp_cur : SurfPos) (ev_par ev : List Event)
-      (parent : TFlowOpenStack n d ks km tl_par sp_before sp_par ev_par)
+      (sp_before sp_base sp_par sp_br sp_open sp_es sp_cur : SurfPos) (ev_par ev : List Event)
+      (parent : TFlowOpenStack n d ks km tl_par sp_before sp_base sp_par ev_par)
       (h_b : b = true ↔ ∃ kj, tl_par = .colon kj)
       (h_tail : ∀ kj, tl_par ≠ .value kj)
       (h_lead : SSeparateLines n sp_par sp_br ∨ (sp_br = sp_par ∧ tl_par.leadFree))
       (h_open : GLit '{' sp_br sp_open)
       (h_sep : GOpt (SSeparate n .flowIn) sp_open sp_es)
       (st : TMapFrame n .flowIn tl sp_es sp_cur ev) :
-      TFlowOpenStack n (d + 1) (ks.push false) (km.push b) tl sp_before sp_cur (ev_par ++ ev)
+      TFlowOpenStack n (d + 1) (ks.push false) (km.push b) tl sp_before sp_base sp_cur (ev_par ++ ev)
   /-- A nest opened under a held property run (`[&a [b]]`, item 474): the parent, the lead to the
       run, the run's `TCNsProperties` twin and its separation to the bracket (`&a[` glued is what
       the scanner refuses), then the child as `seqNest`; at the close the run decorates the child
       (`receivePropsContent`), so the trace is `ev_par ++ (ev_p ++ ev)`. -/
   | seqNestProps (d : Nat) (ks km : Array Bool) (b : Bool) (tl_par tl : FrameTail)
-      (sp_before sp_par sp_p sp_end sp_br sp_open sp_es sp_cur : SurfPos) (ev_par ev_p ev : List Event)
-      (parent : TFlowOpenStack n d ks km tl_par sp_before sp_par ev_par)
+      (sp_before sp_base sp_par sp_p sp_end sp_br sp_open sp_es sp_cur : SurfPos) (ev_par ev_p ev : List Event)
+      (parent : TFlowOpenStack n d ks km tl_par sp_before sp_base sp_par ev_par)
       (h_b : b = true ↔ ∃ kj, tl_par = .colon kj)
       (h_tail : ∀ kj, tl_par ≠ .value kj)
       (h_lead : SSeparateLines n sp_par sp_p ∨ (sp_p = sp_par ∧ tl_par.leadFree))
@@ -244,10 +244,10 @@ inductive TFlowOpenStack (n : Nat) :
       (h_open : GLit '[' sp_br sp_open)
       (h_sep : GOpt (SSeparate n .flowIn) sp_open sp_es)
       (st : TSeqFrame n .flowIn tl sp_es sp_cur ev) :
-      TFlowOpenStack n (d + 1) (ks.push true) (km.push b) tl sp_before sp_cur (ev_par ++ (ev_p ++ ev))
+      TFlowOpenStack n (d + 1) (ks.push true) (km.push b) tl sp_before sp_base sp_cur (ev_par ++ (ev_p ++ ev))
   | mapNestProps (d : Nat) (ks km : Array Bool) (b : Bool) (tl_par tl : FrameTail)
-      (sp_before sp_par sp_p sp_end sp_br sp_open sp_es sp_cur : SurfPos) (ev_par ev_p ev : List Event)
-      (parent : TFlowOpenStack n d ks km tl_par sp_before sp_par ev_par)
+      (sp_before sp_base sp_par sp_p sp_end sp_br sp_open sp_es sp_cur : SurfPos) (ev_par ev_p ev : List Event)
+      (parent : TFlowOpenStack n d ks km tl_par sp_before sp_base sp_par ev_par)
       (h_b : b = true ↔ ∃ kj, tl_par = .colon kj)
       (h_tail : ∀ kj, tl_par ≠ .value kj)
       (h_lead : SSeparateLines n sp_par sp_p ∨ (sp_p = sp_par ∧ tl_par.leadFree))
@@ -256,16 +256,16 @@ inductive TFlowOpenStack (n : Nat) :
       (h_open : GLit '{' sp_br sp_open)
       (h_sep : GOpt (SSeparate n .flowIn) sp_open sp_es)
       (st : TMapFrame n .flowIn tl sp_es sp_cur ev) :
-      TFlowOpenStack n (d + 1) (ks.push false) (km.push b) tl sp_before sp_cur (ev_par ++ (ev_p ++ ev))
+      TFlowOpenStack n (d + 1) (ks.push false) (km.push b) tl sp_before sp_base sp_cur (ev_par ++ (ev_p ++ ev))
 
 /-- The `FlowStackB` sibling: no flow open (`nil`, depth 0, any tail, trace `[]`) or an open
     stack.  `nil` is what the re-walk starts from and returns to after a base close. -/
 inductive TFlowStackB (n : Nat) :
-    Nat → Array Bool → Array Bool → FrameTail → SurfPos → SurfPos → List Event → Prop where
-  | nil (sp : SurfPos) (tl : FrameTail) : TFlowStackB n 0 #[] #[] tl sp sp []
-  | «open» (d : Nat) (ks km : Array Bool) (tl : FrameTail) (sp_block sp_cur : SurfPos) (ev : List Event)
-      (h : TFlowOpenStack n d ks km tl sp_block sp_cur ev) :
-      TFlowStackB n d ks km tl sp_block sp_cur ev
+    Nat → Array Bool → Array Bool → FrameTail → SurfPos → SurfPos → SurfPos → List Event → Prop where
+  | nil (sp : SurfPos) (tl : FrameTail) : TFlowStackB n 0 #[] #[] tl sp sp sp []
+  | «open» (d : Nat) (ks km : Array Bool) (tl : FrameTail) (sp_block sp_base sp_cur : SurfPos) (ev : List Event)
+      (h : TFlowOpenStack n d ks km tl sp_block sp_base sp_cur ev) :
+      TFlowStackB n d ks km tl sp_block sp_base sp_cur ev
 
 /-- The `FlowStackK` sibling: the scanner-coupled S stack as it stands, and a `TraceOf` stack
     over the same frame indices with trace `ev`.  The S frame and the T frame sit side by side
@@ -275,15 +275,18 @@ inductive TFlowStackB (n : Nat) :
     base route at the opening bracket), so a T stack at one chosen `n` could not be matched to it
     without exposing it; at every floor, whichever `n` the S half holds, the T half holds there too.
     The step twins (`accum_step_flow_trace`, `accum_step_content_traceK`) take one `n` with `hn`
-    and are applied floor by floor (item 488). -/
+    and are applied floor by floor (item 488).  Item 550: `sp_base` is the T stack's anchor — the
+    outermost open bracket, `sp_block` itself at depth 0 (both checked in
+    `Tests/AdversarialInstantiation.lean`, P150) — one position at every floor; the base close reads its
+    `TFlowContent` from it. -/
 def TFlowStackK (sp_start : SurfPos) (sc : L4YAML.Scanner.ScannerState) (fl : Nat) (ks : Array Bool)
-    (tl : FrameTail) (sp_block sp_flow : SurfPos) (ev : List Event) : Prop :=
+    (tl : FrameTail) (sp_block sp_base sp_flow : SurfPos) (ev : List Event) : Prop :=
   FlowStackK sp_start sc fl ks tl sp_block sp_flow ∧
     -- Item 517: the T mask and its scanner coupling — one `km` at every floor (the frames' parent
     -- tails do not depend on the floor), `KmSound` the S side's own obligation on `(sc, km, kc)`.
     ∃ km kc, L4YAML.Proofs.StreamAccum.KmSound sc km kc ∧
     ∀ n, n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc →
-      TFlowStackB n fl ks km tl sp_block sp_flow ev ∧
+      TFlowStackB n fl ks km tl sp_block sp_base sp_flow ev ∧
       -- Item 509: the T twin of `FlowStackK`'s `.value kj` closure (item 85) — the `:` that
       -- turns a key candidate into a pair is paid by the step that created the tail (a
       -- completed pair stores the scanner's layout instead, refuted at the next `:`), because
@@ -291,7 +294,7 @@ def TFlowStackK (sp_start : SurfPos) (sc : L4YAML.Scanner.ScannerState) (fl : Na
       (0 < fl → ∀ kj, tl = .value kj →
         L4YAML.Proofs.EntryBoundaryLayout.KeyAfterValueLayout sc ∨
         ∀ sp_prep sp_tok, (SSeparateLines n sp_flow sp_prep ∨ sp_prep = sp_flow) →
-          GLit ':' sp_prep sp_tok → TFlowStackB n fl ks km (.colon kj) sp_block sp_tok ev)
+          GLit ':' sp_prep sp_tok → TFlowStackB n fl ks km (.colon kj) sp_block sp_base sp_tok ev)
 
 /-! ## §4 The entries algebra (T twins of `NodeProduction` §4 / `PreprocessProduction`) -/
 
@@ -756,9 +759,9 @@ lemma TMapFrame.retrace {n : Nat} {c : YamlContext} {tl : FrameTail} {a b : Surf
     {ev ev' : List Event} (h : ev = ev') (st : TMapFrame n c tl a b ev) : TMapFrame n c tl a b ev' :=
   h ▸ st
 
-lemma TFlowOpenStack.retrace {n D : Nat} {ks km : Array Bool} {tl : FrameTail} {a b : SurfPos}
-    {ev ev' : List Event} (h : ev = ev') (st : TFlowOpenStack n D ks km tl a b ev) :
-    TFlowOpenStack n D ks km tl a b ev' :=
+lemma TFlowOpenStack.retrace {sp_base : SurfPos} {n D : Nat} {ks km : Array Bool} {tl : FrameTail} {a b : SurfPos}
+    {ev ev' : List Event} (h : ev = ev') (st : TFlowOpenStack n D ks km tl a sp_base b ev) :
+    TFlowOpenStack n D ks km tl a sp_base b ev' :=
   h ▸ st
 
 /-- A prefix plus a finished entry: the `.value`-tailed `betweenEntries` frame
@@ -1088,9 +1091,9 @@ lemma TMapFrame.receiveNodeColon {n : Nat} {tl : FrameTail}
     and the nests at `.flowIn`, both `.flowIn` definitionally, and both openers' separations
     are `s-separate-lines`, so one `.flowIn`-typed step serves all four constructors; a nest's
     parent and its trace prefix ride unchanged. -/
-lemma TFlowOpenStack.liftTop {n D : Nat} {ks km : Array Bool} {tl tl' : FrameTail}
+lemma TFlowOpenStack.liftTop {sp_base : SurfPos} {n D : Nat} {ks km : Array Bool} {tl tl' : FrameTail}
     {sp_block sp_flow sp_new : SurfPos} {ev delta : List Event}
-    (h : TFlowOpenStack n D ks km tl sp_block sp_flow ev)
+    (h : TFlowOpenStack n D ks km tl sp_block sp_base sp_flow ev)
     (fs : ∀ {sp_open sp_es : SurfPos} {ev_f : List Event},
       GOpt (SSeparate n .flowIn) sp_open sp_es → TSeqFrame n .flowIn tl sp_es sp_flow ev_f →
       ∃ sp_es', GOpt (SSeparate n .flowIn) sp_open sp_es' ∧
@@ -1099,7 +1102,7 @@ lemma TFlowOpenStack.liftTop {n D : Nat} {ks km : Array Bool} {tl tl' : FrameTai
       GOpt (SSeparate n .flowIn) sp_open sp_es → TMapFrame n .flowIn tl sp_es sp_flow ev_f →
       ∃ sp_es', GOpt (SSeparate n .flowIn) sp_open sp_es' ∧
         TMapFrame n .flowIn tl' sp_es' sp_new (ev_f ++ delta)) :
-    TFlowOpenStack n D ks km tl' sp_block sp_new (ev ++ delta) := by
+    TFlowOpenStack n D ks km tl' sp_block sp_base sp_new (ev ++ delta) := by
   cases h with
   | seqBase sp_before sp_br sp_open sp_es sp_cur tl ev h_open h_sep st =>
     obtain ⟨sp_es', h_sep', st'⟩ := fs h_sep st
@@ -1107,79 +1110,79 @@ lemma TFlowOpenStack.liftTop {n D : Nat} {ks km : Array Bool} {tl tl' : FrameTai
   | mapBase sp_before sp_br sp_open sp_es sp_cur tl ev h_open h_sep st =>
     obtain ⟨sp_es', h_sep', st'⟩ := fm h_sep st
     exact .mapBase _ _ _ _ _ _ _ h_open h_sep' st'
-  | seqNest d ks km b tl_par tl sp_before sp_par sp_br sp_open sp_es sp_cur ev_par ev parent h_b h_tail h_lead h_open h_sep st =>
+  | seqNest d ks km b tl_par tl sp_before sp_base' sp_par sp_br sp_open sp_es sp_cur ev_par ev parent h_b h_tail h_lead h_open h_sep st =>
     obtain ⟨sp_es', h_sep', st'⟩ := fs h_sep st
     exact TFlowOpenStack.retrace (List.append_assoc _ _ _).symm
-      (.seqNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b h_tail h_lead h_open h_sep' st')
-  | mapNest d ks km b tl_par tl sp_before sp_par sp_br sp_open sp_es sp_cur ev_par ev parent h_b h_tail h_lead h_open h_sep st =>
+      (.seqNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b h_tail h_lead h_open h_sep' st')
+  | mapNest d ks km b tl_par tl sp_before sp_base' sp_par sp_br sp_open sp_es sp_cur ev_par ev parent h_b h_tail h_lead h_open h_sep st =>
     obtain ⟨sp_es', h_sep', st'⟩ := fm h_sep st
     exact TFlowOpenStack.retrace (List.append_assoc _ _ _).symm
-      (.mapNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b h_tail h_lead h_open h_sep' st')
-  | seqNestProps d ks km b tl_par tl sp_before sp_par sp_p sp_end sp_br sp_open sp_es sp_cur ev_par ev_p ev
+      (.mapNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b h_tail h_lead h_open h_sep' st')
+  | seqNestProps d ks km b tl_par tl sp_before sp_base' sp_par sp_p sp_end sp_br sp_open sp_es sp_cur ev_par ev_p ev
       parent h_b h_tail h_lead h_props h_psep h_open h_sep st =>
     obtain ⟨sp_es', h_sep', st'⟩ := fs h_sep st
     exact TFlowOpenStack.retrace
       (show ev_par ++ (ev_p ++ (ev ++ delta)) = (ev_par ++ (ev_p ++ ev)) ++ delta by
         simp only [List.append_assoc])
-      (.seqNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b h_tail h_lead h_props h_psep h_open h_sep' st')
-  | mapNestProps d ks km b tl_par tl sp_before sp_par sp_p sp_end sp_br sp_open sp_es sp_cur ev_par ev_p ev
+      (.seqNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b h_tail h_lead h_props h_psep h_open h_sep' st')
+  | mapNestProps d ks km b tl_par tl sp_before sp_base' sp_par sp_p sp_end sp_br sp_open sp_es sp_cur ev_par ev_p ev
       parent h_b h_tail h_lead h_props h_psep h_open h_sep st =>
     obtain ⟨sp_es', h_sep', st'⟩ := fm h_sep st
     exact TFlowOpenStack.retrace
       (show ev_par ++ (ev_p ++ (ev ++ delta)) = (ev_par ++ (ev_p ++ ev)) ++ delta by
         simp only [List.append_assoc])
-      (.mapNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b h_tail h_lead h_props h_psep h_open h_sep' st')
+      (.mapNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b h_tail h_lead h_props h_psep h_open h_sep' st')
 
 /-- `FlowOpenStack.receiveNode`: a completed `.flowIn` node into the top frame, which is not
     `.value`-tailed (`h_tail` = the scanner's adjacency guard); the tail becomes `.value kj`
     and the trace grows by the node's. -/
-lemma TFlowOpenStack.receiveNode {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
+lemma TFlowOpenStack.receiveNode {sp_base : SurfPos} {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
     {sp_block sp_flow sp_prep sp_ne : SurfPos} {ev ev_n : List Event} {kj : Bool}
-    (h : TFlowOpenStack n D ks km tl sp_block sp_flow ev)
+    (h : TFlowOpenStack n D ks km tl sp_block sp_base sp_flow ev)
     (h_tail : ∀ kj, tl ≠ .value kj)
     (h_lead : SSeparateLines n sp_flow sp_prep ∨ (sp_prep = sp_flow ∧ tl.leadFree))
     (h_node : TFlowNode n .flowIn sp_prep sp_ne ev_n)
     (hjson : kj = true → TCFlowJsonNode n .flowIn sp_prep sp_ne ev_n) :
-    TFlowOpenStack n D ks km (.value kj) sp_block sp_ne (ev ++ ev_n) :=
+    TFlowOpenStack n D ks km (.value kj) sp_block sp_base sp_ne (ev ++ ev_n) :=
   h.liftTop
     (fun h_sep st => st.receiveNode h_sep h_tail h_lead h_node hjson)
     (fun h_sep st => st.receiveNode h_sep h_tail h_lead h_node hjson)
 
 /-- `FlowOpenStack.receivePropsEmpty`: a held `[96]` run decides EMPTY content (`[&a]`,
     `[&a, b]`), the node is `propsEmpty`, the trace grows by the run's. -/
-lemma TFlowOpenStack.receivePropsEmpty {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
+lemma TFlowOpenStack.receivePropsEmpty {sp_base : SurfPos} {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
     {sp_block sp_flow sp_p sp_end : SurfPos} {ev ev_p : List Event}
-    (h : TFlowOpenStack n D ks km tl sp_block sp_flow ev)
+    (h : TFlowOpenStack n D ks km tl sp_block sp_base sp_flow ev)
     (h_tail : ∀ kj, tl ≠ .value kj)
     (h_lead : SSeparateLines n sp_flow sp_p ∨ (sp_p = sp_flow ∧ tl.leadFree))
     (h_props : TCNsProperties n .flowIn sp_p sp_end ev_p) :
-    TFlowOpenStack n D ks km (.value false) sp_block sp_end (ev ++ ev_p) :=
+    TFlowOpenStack n D ks km (.value false) sp_block sp_base sp_end (ev ++ ev_p) :=
   h.receiveNode h_tail h_lead (.propsEmpty _ _ _ _ _ h_props) (fun h => nomatch h)
 
 /-- `FlowOpenStack.receivePropsContent`: a held run decorates the content that follows
     (`[&a b]`, `[&a [b]]`); trace = run's ++ content's. -/
-lemma TFlowOpenStack.receivePropsContent {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
+lemma TFlowOpenStack.receivePropsContent {sp_base : SurfPos} {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
     {sp_block sp_flow sp_p sp_end sp_prep sp_ne : SurfPos} {ev ev_p ev_c : List Event} {kj : Bool}
-    (h : TFlowOpenStack n D ks km tl sp_block sp_flow ev)
+    (h : TFlowOpenStack n D ks km tl sp_block sp_base sp_flow ev)
     (h_tail : ∀ kj, tl ≠ .value kj)
     (h_lead : SSeparateLines n sp_flow sp_p ∨ (sp_p = sp_flow ∧ tl.leadFree))
     (h_props : TCNsProperties n .flowIn sp_p sp_end ev_p)
     (h_sep : SSeparate n .flowIn sp_end sp_prep)
     (h_content : TFlowContent n .flowIn sp_prep sp_ne ev_c)
     (hjson : kj = true → TCFlowJsonContent n .flowIn sp_prep sp_ne ev_c) :
-    TFlowOpenStack n D ks km (.value kj) sp_block sp_ne (ev ++ (ev_p ++ ev_c)) :=
+    TFlowOpenStack n D ks km (.value kj) sp_block sp_base sp_ne (ev ++ (ev_p ++ ev_c)) :=
   h.receiveNode h_tail h_lead (.propsContent _ _ _ _ _ _ _ _ h_props h_sep h_content)
     (fun hk => .propsContent _ _ _ _ _ _ _ _ h_props h_sep (hjson hk))
 
 /-- `FlowOpenStack.receiveQuestion`: `?` on a `.sep` tail; the tail becomes `.question`, the
     trace is kept (indicators are silent). -/
-lemma TFlowOpenStack.receiveQuestion {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
+lemma TFlowOpenStack.receiveQuestion {sp_base : SurfPos} {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
     {sp_block sp_flow sp_prep sp_tok : SurfPos} {ev : List Event}
-    (h : TFlowOpenStack n D ks km tl sp_block sp_flow ev)
+    (h : TFlowOpenStack n D ks km tl sp_block sp_base sp_flow ev)
     (h_tail : tl = .sep)
     (h_lead : SSeparateLines n sp_flow sp_prep ∨ (sp_prep = sp_flow ∧ tl.leadFree))
     (hq : GLit '?' sp_prep sp_tok) :
-    TFlowOpenStack n D ks km .question sp_block sp_tok ev := by
+    TFlowOpenStack n D ks km .question sp_block sp_base sp_tok ev := by
   subst h_tail
   exact TFlowOpenStack.retrace (List.append_nil _) (h.liftTop (delta := [])
     (fun h_sep st => by
@@ -1190,13 +1193,13 @@ lemma TFlowOpenStack.receiveQuestion {n D : Nat} {ks km : Array Bool} {tl : Fram
       exact ⟨a, b, TMapFrame.retrace (List.append_nil _).symm c⟩))
 
 /-- `FlowOpenStack.receiveColonSep`: `:` on a `.sep` tail (`[146]`'s empty key). -/
-lemma TFlowOpenStack.receiveColonSep {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
+lemma TFlowOpenStack.receiveColonSep {sp_base : SurfPos} {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
     {sp_block sp_flow sp_prep sp_tok : SurfPos} {ev : List Event}
-    (h : TFlowOpenStack n D ks km tl sp_block sp_flow ev)
+    (h : TFlowOpenStack n D ks km tl sp_block sp_base sp_flow ev)
     (h_tail : tl = .sep)
     (h_lead : SSeparateLines n sp_flow sp_prep ∨ (sp_prep = sp_flow ∧ tl.leadFree))
     (hcolon : GLit ':' sp_prep sp_tok) :
-    TFlowOpenStack n D ks km (.colon false) sp_block sp_tok ev := by
+    TFlowOpenStack n D ks km (.colon false) sp_block sp_base sp_tok ev := by
   subst h_tail
   exact TFlowOpenStack.retrace (List.append_nil _) (h.liftTop (delta := [])
     (fun h_sep st => by
@@ -1207,13 +1210,13 @@ lemma TFlowOpenStack.receiveColonSep {n D : Nat} {ks km : Array Bool} {tl : Fram
       exact ⟨a, b, TMapFrame.retrace (List.append_nil _).symm c⟩))
 
 /-- `FlowOpenStack.receiveColonQuestion`: `:` on a `.question` tail (`[? :`). -/
-lemma TFlowOpenStack.receiveColonQuestion {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
+lemma TFlowOpenStack.receiveColonQuestion {sp_base : SurfPos} {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
     {sp_block sp_flow sp_prep sp_tok : SurfPos} {ev : List Event}
-    (h : TFlowOpenStack n D ks km tl sp_block sp_flow ev)
+    (h : TFlowOpenStack n D ks km tl sp_block sp_base sp_flow ev)
     (h_tail : tl = .question)
     (h_lead : SSeparateLines n sp_flow sp_prep ∨ (sp_prep = sp_flow ∧ tl.leadFree))
     (hcolon : GLit ':' sp_prep sp_tok) :
-    TFlowOpenStack n D ks km (.colon false) sp_block sp_tok ev := by
+    TFlowOpenStack n D ks km (.colon false) sp_block sp_base sp_tok ev := by
   subst h_tail
   exact TFlowOpenStack.retrace (List.append_nil _) (h.liftTop (delta := [])
     (fun h_sep st => by
@@ -1225,15 +1228,15 @@ lemma TFlowOpenStack.receiveColonQuestion {n D : Nat} {ks km : Array Bool} {tl :
 
 /-- `FlowOpenStack.receiveColonPropsSep`: a held run then `:` on a `.sep` tail (`[&a : b]`); the
     run is the key, the trace grows by the run's. -/
-lemma TFlowOpenStack.receiveColonPropsSep {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
+lemma TFlowOpenStack.receiveColonPropsSep {sp_base : SurfPos} {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
     {sp_block sp_flow sp_p sp_end sp_prep sp_tok : SurfPos} {ev ev_p : List Event}
-    (h : TFlowOpenStack n D ks km tl sp_block sp_flow ev)
+    (h : TFlowOpenStack n D ks km tl sp_block sp_base sp_flow ev)
     (h_tail : tl = .sep)
     (h_lead : SSeparateLines n sp_flow sp_p ∨ (sp_p = sp_flow ∧ tl.leadFree))
     (h_props : TCNsProperties n .flowIn sp_p sp_end ev_p)
     (h_gap : GOpt (SSeparate n .flowIn) sp_end sp_prep)
     (hcolon : GLit ':' sp_prep sp_tok) :
-    TFlowOpenStack n D ks km (.colon false) sp_block sp_tok (ev ++ ev_p) := by
+    TFlowOpenStack n D ks km (.colon false) sp_block sp_base sp_tok (ev ++ ev_p) := by
   subst h_tail
   exact h.liftTop
     (fun h_sep st => st.receiveColonPropsSep h_sep h_lead h_props h_gap hcolon)
@@ -1241,15 +1244,15 @@ lemma TFlowOpenStack.receiveColonPropsSep {n D : Nat} {ks km : Array Bool} {tl :
 
 /-- `FlowOpenStack.receiveColonPropsQuestion`: a held run then `:` on a `.question` tail
     (`[? &a : b]`); the run is the explicit key. -/
-lemma TFlowOpenStack.receiveColonPropsQuestion {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
+lemma TFlowOpenStack.receiveColonPropsQuestion {sp_base : SurfPos} {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
     {sp_block sp_flow sp_p sp_end sp_prep sp_tok : SurfPos} {ev ev_p : List Event}
-    (h : TFlowOpenStack n D ks km tl sp_block sp_flow ev)
+    (h : TFlowOpenStack n D ks km tl sp_block sp_base sp_flow ev)
     (h_tail : tl = .question)
     (h_lead : SSeparateLines n sp_flow sp_p ∨ (sp_p = sp_flow ∧ tl.leadFree))
     (h_props : TCNsProperties n .flowIn sp_p sp_end ev_p)
     (h_gap : GOpt (SSeparate n .flowIn) sp_end sp_prep)
     (hcolon : GLit ':' sp_prep sp_tok) :
-    TFlowOpenStack n D ks km (.colon false) sp_block sp_tok (ev ++ ev_p) := by
+    TFlowOpenStack n D ks km (.colon false) sp_block sp_base sp_tok (ev ++ ev_p) := by
   subst h_tail
   exact h.liftTop
     (fun h_sep st => st.receiveColonPropsQuestion h_sep h_lead h_props h_gap hcolon)
@@ -1257,16 +1260,16 @@ lemma TFlowOpenStack.receiveColonPropsQuestion {n D : Nat} {ks km : Array Bool} 
 
 /-- `FlowOpenStack.receiveNodeColon`: a node and its `:` in one step on a `.sep` / `.question`
     tail; the tail becomes `.colon kj`, the trace grows by the key's. -/
-lemma TFlowOpenStack.receiveNodeColon {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
+lemma TFlowOpenStack.receiveNodeColon {sp_base : SurfPos} {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
     {sp_block sp_flow sp_prep sp_ne sp_prep₂ sp_tok : SurfPos} {ev ev_n : List Event} {kj : Bool}
-    (h : TFlowOpenStack n D ks km tl sp_block sp_flow ev)
+    (h : TFlowOpenStack n D ks km tl sp_block sp_base sp_flow ev)
     (h_tail : tl = .sep ∨ tl = .question)
     (h_lead : SSeparateLines n sp_flow sp_prep ∨ (sp_prep = sp_flow ∧ tl.leadFree))
     (h_node : TFlowNode n .flowIn sp_prep sp_ne ev_n)
     (hjson : kj = true → TCFlowJsonNode n .flowIn sp_prep sp_ne ev_n)
     (h_lead₂ : SSeparateLines n sp_ne sp_prep₂ ∨ sp_prep₂ = sp_ne)
     (hcolon : GLit ':' sp_prep₂ sp_tok) :
-    TFlowOpenStack n D ks km (.colon kj) sp_block sp_tok (ev ++ ev_n) :=
+    TFlowOpenStack n D ks km (.colon kj) sp_block sp_base sp_tok (ev ++ ev_n) :=
   h.liftTop
     (fun h_sep st => st.receiveNodeColon h_sep h_tail h_lead
       h_node hjson h_lead₂ hcolon)
@@ -1274,10 +1277,10 @@ lemma TFlowOpenStack.receiveNodeColon {n D : Nat} {ks km : Array Bool} {tl : Fra
       h_node hjson h_lead₂ hcolon)
 
 /-- `FlowOpenStack.receivePropsNodeColon`: the held run decorates the key (`[a, &x b : c]`). -/
-lemma TFlowOpenStack.receivePropsNodeColon {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
+lemma TFlowOpenStack.receivePropsNodeColon {sp_base : SurfPos} {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
     {sp_block sp_flow sp_p sp_end sp_prep sp_ne sp_prep₂ sp_tok : SurfPos}
     {ev ev_p ev_c : List Event} {kj : Bool}
-    (h : TFlowOpenStack n D ks km tl sp_block sp_flow ev)
+    (h : TFlowOpenStack n D ks km tl sp_block sp_base sp_flow ev)
     (h_tail : tl = .sep ∨ tl = .question)
     (h_lead : SSeparateLines n sp_flow sp_p ∨ (sp_p = sp_flow ∧ tl.leadFree))
     (h_props : TCNsProperties n .flowIn sp_p sp_end ev_p)
@@ -1286,7 +1289,7 @@ lemma TFlowOpenStack.receivePropsNodeColon {n D : Nat} {ks km : Array Bool} {tl 
     (hjson : kj = true → TCFlowJsonNode n .flowIn sp_p sp_ne (ev_p ++ ev_c))
     (h_lead₂ : SSeparateLines n sp_ne sp_prep₂ ∨ sp_prep₂ = sp_ne)
     (hcolon : GLit ':' sp_prep₂ sp_tok) :
-    TFlowOpenStack n D ks km (.colon kj) sp_block sp_tok (ev ++ (ev_p ++ ev_c)) :=
+    TFlowOpenStack n D ks km (.colon kj) sp_block sp_base sp_tok (ev ++ (ev_p ++ ev_c)) :=
   h.receiveNodeColon h_tail h_lead (.propsContent _ _ _ _ _ _ _ _ h_props h_sep h_content) hjson
     h_lead₂ hcolon
 
@@ -1294,13 +1297,13 @@ lemma TFlowOpenStack.receivePropsNodeColon {n D : Nat} {ks km : Array Bool} {tl 
 
 lemma TFlowStackB.openSeqBase {n : Nat} {sp_before sp_br sp_open sp_es : SurfPos}
     (h_open : GLit '[' sp_br sp_open) (h_sep : GOpt (SSeparate n .flowOut) sp_open sp_es) :
-    TFlowStackB n 1 #[true] #[false] .sep sp_before sp_es [] :=
-  .open _ _ _ _ _ _ _ (.seqBase _ _ _ _ _ _ _ h_open h_sep (.betweenEmpty sp_es))
+    TFlowStackB n 1 #[true] #[false] .sep sp_before sp_br sp_es [] :=
+  .open _ _ _ _ _ _ _ _ (.seqBase _ _ _ _ _ _ _ h_open h_sep (.betweenEmpty sp_es))
 
 lemma TFlowStackB.openMapBase {n : Nat} {sp_before sp_br sp_open sp_es : SurfPos}
     (h_open : GLit '{' sp_br sp_open) (h_sep : GOpt (SSeparate n .flowOut) sp_open sp_es) :
-    TFlowStackB n 1 #[false] #[false] .sep sp_before sp_es [] :=
-  .open _ _ _ _ _ _ _ (.mapBase _ _ _ _ _ _ _ h_open h_sep (.betweenEmpty sp_es))
+    TFlowStackB n 1 #[false] #[false] .sep sp_before sp_br sp_es [] :=
+  .open _ _ _ _ _ _ _ _ (.mapBase _ _ _ _ _ _ _ h_open h_sep (.betweenEmpty sp_es))
 
 
 /-! ## §7 The indicator steps on the stack (PR 2b-ii α1): `[` `{` push, `,` hold, `]` `}` close
@@ -1313,12 +1316,12 @@ lemma TFlowStackB.openMapBase {n : Nat} {sp_before sp_br sp_open sp_es : SurfPos
     and all, and the stack is `nil` again.  Indicators are silent: every step keeps the trace. -/
 
 /-- `,` into the top frame (`holdCommaLead` on the stack), trace kept. -/
-lemma TFlowOpenStack.comma {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
+lemma TFlowOpenStack.comma {sp_base : SurfPos} {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
     {sp_block sp_flow sp_prep sp_tok : SurfPos} {ev : List Event}
-    (h : TFlowOpenStack n D ks km tl sp_block sp_flow ev) (h_tail : tl ≠ .sep)
+    (h : TFlowOpenStack n D ks km tl sp_block sp_base sp_flow ev) (h_tail : tl ≠ .sep)
     (h_lead : SSeparateLines n sp_flow sp_prep ∨ (sp_prep = sp_flow ∧ tl.closeFree = true))
     (hcomma : GLit ',' sp_prep sp_tok) :
-    TFlowOpenStack n D ks km .sep sp_block sp_tok ev :=
+    TFlowOpenStack n D ks km .sep sp_block sp_base sp_tok ev :=
   TFlowOpenStack.retrace (List.append_nil _) (h.liftTop (delta := [])
     (fun h_sep st => by
       exact ⟨_, h_sep, TSeqFrame.retrace (List.append_nil _).symm (st.holdCommaLead h_tail h_lead hcomma)⟩)
@@ -1327,81 +1330,81 @@ lemma TFlowOpenStack.comma {n D : Nat} {ks km : Array Bool} {tl : FrameTail}
 
 /-- A nested `[` over a receptive parent: `betweenEmpty` pushed, the lead before the bracket kept
     in the nest for the close to spend; trace `ev_par ++ []`. -/
-lemma TFlowOpenStack.openNestSeq {n d : Nat} {ks km : Array Bool} {b : Bool} {tl_par : FrameTail}
+lemma TFlowOpenStack.openNestSeq {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {b : Bool} {tl_par : FrameTail}
     {sp_block sp_par sp_br sp_open : SurfPos} {ev_par : List Event}
-    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_par ev_par)
+    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_base sp_par ev_par)
     (h_b : b = true ↔ ∃ kj, tl_par = .colon kj)
     (h_tail : ∀ kj, tl_par ≠ .value kj)
     (h_lead : SSeparateLines n sp_par sp_br ∨ (sp_br = sp_par ∧ tl_par.leadFree))
     (h_open : GLit '[' sp_br sp_open) :
-    TFlowOpenStack n (d + 1) (ks.push true) (km.push b) .sep sp_block sp_open (ev_par ++ []) :=
-  .seqNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b h_tail h_lead h_open (.none sp_open) (.betweenEmpty sp_open)
+    TFlowOpenStack n (d + 1) (ks.push true) (km.push b) .sep sp_block sp_base sp_open (ev_par ++ []) :=
+  .seqNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b h_tail h_lead h_open (.none sp_open) (.betweenEmpty sp_open)
 
-lemma TFlowOpenStack.openNestMap {n d : Nat} {ks km : Array Bool} {b : Bool} {tl_par : FrameTail}
+lemma TFlowOpenStack.openNestMap {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {b : Bool} {tl_par : FrameTail}
     {sp_block sp_par sp_br sp_open : SurfPos} {ev_par : List Event}
-    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_par ev_par)
+    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_base sp_par ev_par)
     (h_b : b = true ↔ ∃ kj, tl_par = .colon kj)
     (h_tail : ∀ kj, tl_par ≠ .value kj)
     (h_lead : SSeparateLines n sp_par sp_br ∨ (sp_br = sp_par ∧ tl_par.leadFree))
     (h_open : GLit '{' sp_br sp_open) :
-    TFlowOpenStack n (d + 1) (ks.push false) (km.push b) .sep sp_block sp_open (ev_par ++ []) :=
-  .mapNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b h_tail h_lead h_open (.none sp_open) (.betweenEmpty sp_open)
+    TFlowOpenStack n (d + 1) (ks.push false) (km.push b) .sep sp_block sp_base sp_open (ev_par ++ []) :=
+  .mapNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b h_tail h_lead h_open (.none sp_open) (.betweenEmpty sp_open)
 
 /-- `inject` under a held run (`[&a [b]]`, item 474): the run's twin `h_props` and its separation
     to the bracket are recorded with the push; the child opens empty, trace `ev_par ++ (ev_p ++ [])`. -/
-lemma TFlowOpenStack.openNestSeqProps {n d : Nat} {ks km : Array Bool} {b : Bool} {tl_par : FrameTail}
+lemma TFlowOpenStack.openNestSeqProps {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {b : Bool} {tl_par : FrameTail}
     {sp_block sp_par sp_p sp_end sp_br sp_open : SurfPos} {ev_par ev_p : List Event}
-    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_par ev_par)
+    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_base sp_par ev_par)
     (h_b : b = true ↔ ∃ kj, tl_par = .colon kj)
     (h_tail : ∀ kj, tl_par ≠ .value kj)
     (h_lead : SSeparateLines n sp_par sp_p ∨ (sp_p = sp_par ∧ tl_par.leadFree))
     (h_props : TCNsProperties n .flowIn sp_p sp_end ev_p)
     (h_psep : SSeparate n .flowIn sp_end sp_br)
     (h_open : GLit '[' sp_br sp_open) :
-    TFlowOpenStack n (d + 1) (ks.push true) (km.push b) .sep sp_block sp_open (ev_par ++ (ev_p ++ [])) :=
-  .seqNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b h_tail h_lead h_props h_psep h_open
+    TFlowOpenStack n (d + 1) (ks.push true) (km.push b) .sep sp_block sp_base sp_open (ev_par ++ (ev_p ++ [])) :=
+  .seqNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b h_tail h_lead h_props h_psep h_open
     (.none sp_open) (.betweenEmpty sp_open)
 
-lemma TFlowOpenStack.openNestMapProps {n d : Nat} {ks km : Array Bool} {b : Bool} {tl_par : FrameTail}
+lemma TFlowOpenStack.openNestMapProps {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {b : Bool} {tl_par : FrameTail}
     {sp_block sp_par sp_p sp_end sp_br sp_open : SurfPos} {ev_par ev_p : List Event}
-    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_par ev_par)
+    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_base sp_par ev_par)
     (h_b : b = true ↔ ∃ kj, tl_par = .colon kj)
     (h_tail : ∀ kj, tl_par ≠ .value kj)
     (h_lead : SSeparateLines n sp_par sp_p ∨ (sp_p = sp_par ∧ tl_par.leadFree))
     (h_props : TCNsProperties n .flowIn sp_p sp_end ev_p)
     (h_psep : SSeparate n .flowIn sp_end sp_br)
     (h_open : GLit '{' sp_br sp_open) :
-    TFlowOpenStack n (d + 1) (ks.push false) (km.push b) .sep sp_block sp_open (ev_par ++ (ev_p ++ [])) :=
-  .mapNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b h_tail h_lead h_props h_psep h_open
+    TFlowOpenStack n (d + 1) (ks.push false) (km.push b) .sep sp_block sp_base sp_open (ev_par ++ (ev_p ++ [])) :=
+  .mapNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b h_tail h_lead h_props h_psep h_open
     (.none sp_open) (.betweenEmpty sp_open)
 
 /-- A nested `]`: the child closes (`closeLead`) and lands as the parent's JSON-like node, with
     the lead the push recorded; the parent's tail becomes `.value true`, trace `ev_par ++ ev`. -/
-lemma TFlowOpenStack.closeNestedSeq {n d : Nat} {ks km : Array Bool} {tl_par tl : FrameTail}
+lemma TFlowOpenStack.closeNestedSeq {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {tl_par tl : FrameTail}
     {sp_block sp_par sp_br sp_open sp_es sp_cur sp_prep sp_tok : SurfPos} {ev_par ev : List Event}
-    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_par ev_par)
+    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_base sp_par ev_par)
     (h_tail : ∀ kj, tl_par ≠ .value kj)
     (h_lead : SSeparateLines n sp_par sp_br ∨ (sp_br = sp_par ∧ tl_par.leadFree))
     (h_open : GLit '[' sp_br sp_open) (h_sep : GOpt (SSeparate n .flowIn) sp_open sp_es)
     (st : TSeqFrame n .flowIn tl sp_es sp_cur ev)
     (h_lead₂ : SSeparateLines n sp_cur sp_prep ∨ (sp_prep = sp_cur ∧ tl.closeFree = true))
     (h_close : GLit ']' sp_prep sp_tok) :
-    TFlowOpenStack n d ks km (.value true) sp_block sp_tok (ev_par ++ ev) :=
+    TFlowOpenStack n d ks km (.value true) sp_block sp_base sp_tok (ev_par ++ ev) :=
   have h_seq : TFlowSequence n .flowIn sp_br sp_tok ev :=
     TSeqFrame.closeLead (c_out := .flowIn) h_open h_sep st (h_lead₂.imp (fun h => ⟨h, h⟩) id) h_close
   parent.receiveNode h_tail h_lead (.content _ _ _ _ _ (.flowSeq _ _ _ _ _ h_seq))
     (fun _ => .content _ _ _ _ _ (.flowSeq _ _ _ _ _ h_seq))
 
-lemma TFlowOpenStack.closeNestedMap {n d : Nat} {ks km : Array Bool} {tl_par tl : FrameTail}
+lemma TFlowOpenStack.closeNestedMap {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {tl_par tl : FrameTail}
     {sp_block sp_par sp_br sp_open sp_es sp_cur sp_prep sp_tok : SurfPos} {ev_par ev : List Event}
-    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_par ev_par)
+    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_base sp_par ev_par)
     (h_tail : ∀ kj, tl_par ≠ .value kj)
     (h_lead : SSeparateLines n sp_par sp_br ∨ (sp_br = sp_par ∧ tl_par.leadFree))
     (h_open : GLit '{' sp_br sp_open) (h_sep : GOpt (SSeparate n .flowIn) sp_open sp_es)
     (st : TMapFrame n .flowIn tl sp_es sp_cur ev)
     (h_lead₂ : SSeparateLines n sp_cur sp_prep ∨ (sp_prep = sp_cur ∧ tl.closeFree = true))
     (h_close : GLit '}' sp_prep sp_tok) :
-    TFlowOpenStack n d ks km (.value true) sp_block sp_tok (ev_par ++ ev) :=
+    TFlowOpenStack n d ks km (.value true) sp_block sp_base sp_tok (ev_par ++ ev) :=
   have h_map : TFlowMapping n .flowIn sp_br sp_tok ev :=
     TMapFrame.closeLead (c_out := .flowIn) h_open h_sep st (h_lead₂.imp (fun h => ⟨h, h⟩) id) h_close
   parent.receiveNode h_tail h_lead (.content _ _ _ _ _ (.flowMap _ _ _ _ _ h_map))
@@ -1409,10 +1412,10 @@ lemma TFlowOpenStack.closeNestedMap {n d : Nat} {ks km : Array Bool} {tl_par tl 
 
 /-- A nested `]` under a held run (item 474): the child closes and lands as the parent's node
     DECORATED by the run (`receivePropsContent`, `propsContent`), trace `ev_par ++ (ev_p ++ ev)`. -/
-lemma TFlowOpenStack.closeNestedSeqProps {n d : Nat} {ks km : Array Bool} {tl_par tl : FrameTail}
+lemma TFlowOpenStack.closeNestedSeqProps {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {tl_par tl : FrameTail}
     {sp_block sp_par sp_p sp_end sp_br sp_open sp_es sp_cur sp_prep sp_tok : SurfPos}
     {ev_par ev_p ev : List Event}
-    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_par ev_par)
+    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_base sp_par ev_par)
     (h_tail : ∀ kj, tl_par ≠ .value kj)
     (h_lead : SSeparateLines n sp_par sp_p ∨ (sp_p = sp_par ∧ tl_par.leadFree))
     (h_props : TCNsProperties n .flowIn sp_p sp_end ev_p)
@@ -1421,16 +1424,16 @@ lemma TFlowOpenStack.closeNestedSeqProps {n d : Nat} {ks km : Array Bool} {tl_pa
     (st : TSeqFrame n .flowIn tl sp_es sp_cur ev)
     (h_lead₂ : SSeparateLines n sp_cur sp_prep ∨ (sp_prep = sp_cur ∧ tl.closeFree = true))
     (h_close : GLit ']' sp_prep sp_tok) :
-    TFlowOpenStack n d ks km (.value true) sp_block sp_tok (ev_par ++ (ev_p ++ ev)) :=
+    TFlowOpenStack n d ks km (.value true) sp_block sp_base sp_tok (ev_par ++ (ev_p ++ ev)) :=
   have h_seq : TFlowSequence n .flowIn sp_br sp_tok ev :=
     TSeqFrame.closeLead (c_out := .flowIn) h_open h_sep st (h_lead₂.imp (fun h => ⟨h, h⟩) id) h_close
   parent.receivePropsContent h_tail h_lead h_props h_psep (.flowSeq _ _ _ _ _ h_seq)
     (fun _ => .flowSeq _ _ _ _ _ h_seq)
 
-lemma TFlowOpenStack.closeNestedMapProps {n d : Nat} {ks km : Array Bool} {tl_par tl : FrameTail}
+lemma TFlowOpenStack.closeNestedMapProps {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {tl_par tl : FrameTail}
     {sp_block sp_par sp_p sp_end sp_br sp_open sp_es sp_cur sp_prep sp_tok : SurfPos}
     {ev_par ev_p ev : List Event}
-    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_par ev_par)
+    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_base sp_par ev_par)
     (h_tail : ∀ kj, tl_par ≠ .value kj)
     (h_lead : SSeparateLines n sp_par sp_p ∨ (sp_p = sp_par ∧ tl_par.leadFree))
     (h_props : TCNsProperties n .flowIn sp_p sp_end ev_p)
@@ -1439,7 +1442,7 @@ lemma TFlowOpenStack.closeNestedMapProps {n d : Nat} {ks km : Array Bool} {tl_pa
     (st : TMapFrame n .flowIn tl sp_es sp_cur ev)
     (h_lead₂ : SSeparateLines n sp_cur sp_prep ∨ (sp_prep = sp_cur ∧ tl.closeFree = true))
     (h_close : GLit '}' sp_prep sp_tok) :
-    TFlowOpenStack n d ks km (.value true) sp_block sp_tok (ev_par ++ (ev_p ++ ev)) :=
+    TFlowOpenStack n d ks km (.value true) sp_block sp_base sp_tok (ev_par ++ (ev_p ++ ev)) :=
   have h_map : TFlowMapping n .flowIn sp_br sp_tok ev :=
     TMapFrame.closeLead (c_out := .flowIn) h_open h_sep st (h_lead₂.imp (fun h => ⟨h, h⟩) id) h_close
   parent.receivePropsContent h_tail h_lead h_props h_psep (.flowMap _ _ _ _ _ h_map)
@@ -1453,10 +1456,10 @@ A closed nest is the parent's node, so the T promise `FlowOpenStack.seqNest.prom
 the S promise runs on (`b = false`); at a `.colon` parent the close completes a pair and the
 scanner's layout refutes the next `:` (`close_layout_of_bit` → `KeyAfterValueLayout`). -/
 
-lemma TFlowOpenStack.closeNestedSeqColon {n d : Nat} {ks km : Array Bool} {tl_par tl : FrameTail}
+lemma TFlowOpenStack.closeNestedSeqColon {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {tl_par tl : FrameTail}
     {sp_block sp_par sp_br sp_open sp_es sp_cur sp_prep sp_tok sp_prep₂ sp_tok₂ : SurfPos}
     {ev_par ev : List Event}
-    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_par ev_par)
+    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_base sp_par ev_par)
     (h_tail : tl_par = .sep ∨ tl_par = .question)
     (h_lead : SSeparateLines n sp_par sp_br ∨ (sp_br = sp_par ∧ tl_par.leadFree))
     (h_open : GLit '[' sp_br sp_open) (h_sep : GOpt (SSeparate n .flowIn) sp_open sp_es)
@@ -1465,16 +1468,16 @@ lemma TFlowOpenStack.closeNestedSeqColon {n d : Nat} {ks km : Array Bool} {tl_pa
     (h_close : GLit ']' sp_prep sp_tok)
     (h_lead₃ : SSeparateLines n sp_tok sp_prep₂ ∨ sp_prep₂ = sp_tok)
     (hcolon : GLit ':' sp_prep₂ sp_tok₂) :
-    TFlowOpenStack n d ks km (.colon true) sp_block sp_tok₂ (ev_par ++ ev) :=
+    TFlowOpenStack n d ks km (.colon true) sp_block sp_base sp_tok₂ (ev_par ++ ev) :=
   have h_seq : TFlowSequence n .flowIn sp_br sp_tok ev :=
     TSeqFrame.closeLead (c_out := .flowIn) h_open h_sep st (h_lead₂.imp (fun h => ⟨h, h⟩) id) h_close
   parent.receiveNodeColon h_tail h_lead (.content _ _ _ _ _ (.flowSeq _ _ _ _ _ h_seq))
     (fun _ => .content _ _ _ _ _ (.flowSeq _ _ _ _ _ h_seq)) h_lead₃ hcolon
 
-lemma TFlowOpenStack.closeNestedMapColon {n d : Nat} {ks km : Array Bool} {tl_par tl : FrameTail}
+lemma TFlowOpenStack.closeNestedMapColon {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {tl_par tl : FrameTail}
     {sp_block sp_par sp_br sp_open sp_es sp_cur sp_prep sp_tok sp_prep₂ sp_tok₂ : SurfPos}
     {ev_par ev : List Event}
-    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_par ev_par)
+    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_base sp_par ev_par)
     (h_tail : tl_par = .sep ∨ tl_par = .question)
     (h_lead : SSeparateLines n sp_par sp_br ∨ (sp_br = sp_par ∧ tl_par.leadFree))
     (h_open : GLit '{' sp_br sp_open) (h_sep : GOpt (SSeparate n .flowIn) sp_open sp_es)
@@ -1483,7 +1486,7 @@ lemma TFlowOpenStack.closeNestedMapColon {n d : Nat} {ks km : Array Bool} {tl_pa
     (h_close : GLit '}' sp_prep sp_tok)
     (h_lead₃ : SSeparateLines n sp_tok sp_prep₂ ∨ sp_prep₂ = sp_tok)
     (hcolon : GLit ':' sp_prep₂ sp_tok₂) :
-    TFlowOpenStack n d ks km (.colon true) sp_block sp_tok₂ (ev_par ++ ev) :=
+    TFlowOpenStack n d ks km (.colon true) sp_block sp_base sp_tok₂ (ev_par ++ ev) :=
   have h_map : TFlowMapping n .flowIn sp_br sp_tok ev :=
     TMapFrame.closeLead (c_out := .flowIn) h_open h_sep st (h_lead₂.imp (fun h => ⟨h, h⟩) id) h_close
   parent.receiveNodeColon h_tail h_lead (.content _ _ _ _ _ (.flowMap _ _ _ _ _ h_map))
@@ -1491,10 +1494,10 @@ lemma TFlowOpenStack.closeNestedMapColon {n d : Nat} {ks km : Array Bool} {tl_pa
 
 /-- Under a held run (`[&x [a]: b]`): the run decorates the KEY (`receivePropsNodeColon`),
     trace `ev_par ++ (ev_p ++ ev)`. -/
-lemma TFlowOpenStack.closeNestedSeqPropsColon {n d : Nat} {ks km : Array Bool} {tl_par tl : FrameTail}
+lemma TFlowOpenStack.closeNestedSeqPropsColon {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {tl_par tl : FrameTail}
     {sp_block sp_par sp_p sp_end sp_br sp_open sp_es sp_cur sp_prep sp_tok sp_prep₂ sp_tok₂ : SurfPos}
     {ev_par ev_p ev : List Event}
-    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_par ev_par)
+    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_base sp_par ev_par)
     (h_tail : tl_par = .sep ∨ tl_par = .question)
     (h_lead : SSeparateLines n sp_par sp_p ∨ (sp_p = sp_par ∧ tl_par.leadFree))
     (h_props : TCNsProperties n .flowIn sp_p sp_end ev_p)
@@ -1505,16 +1508,16 @@ lemma TFlowOpenStack.closeNestedSeqPropsColon {n d : Nat} {ks km : Array Bool} {
     (h_close : GLit ']' sp_prep sp_tok)
     (h_lead₃ : SSeparateLines n sp_tok sp_prep₂ ∨ sp_prep₂ = sp_tok)
     (hcolon : GLit ':' sp_prep₂ sp_tok₂) :
-    TFlowOpenStack n d ks km (.colon true) sp_block sp_tok₂ (ev_par ++ (ev_p ++ ev)) :=
+    TFlowOpenStack n d ks km (.colon true) sp_block sp_base sp_tok₂ (ev_par ++ (ev_p ++ ev)) :=
   have h_seq : TFlowSequence n .flowIn sp_br sp_tok ev :=
     TSeqFrame.closeLead (c_out := .flowIn) h_open h_sep st (h_lead₂.imp (fun h => ⟨h, h⟩) id) h_close
   parent.receivePropsNodeColon h_tail h_lead h_props h_psep (.flowSeq _ _ _ _ _ h_seq)
     (fun _ => .propsContent _ _ _ _ _ _ _ _ h_props h_psep (.flowSeq _ _ _ _ _ h_seq)) h_lead₃ hcolon
 
-lemma TFlowOpenStack.closeNestedMapPropsColon {n d : Nat} {ks km : Array Bool} {tl_par tl : FrameTail}
+lemma TFlowOpenStack.closeNestedMapPropsColon {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {tl_par tl : FrameTail}
     {sp_block sp_par sp_p sp_end sp_br sp_open sp_es sp_cur sp_prep sp_tok sp_prep₂ sp_tok₂ : SurfPos}
     {ev_par ev_p ev : List Event}
-    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_par ev_par)
+    (parent : TFlowOpenStack n d ks km tl_par sp_block sp_base sp_par ev_par)
     (h_tail : tl_par = .sep ∨ tl_par = .question)
     (h_lead : SSeparateLines n sp_par sp_p ∨ (sp_p = sp_par ∧ tl_par.leadFree))
     (h_props : TCNsProperties n .flowIn sp_p sp_end ev_p)
@@ -1525,7 +1528,7 @@ lemma TFlowOpenStack.closeNestedMapPropsColon {n d : Nat} {ks km : Array Bool} {
     (h_close : GLit '}' sp_prep sp_tok)
     (h_lead₃ : SSeparateLines n sp_tok sp_prep₂ ∨ sp_prep₂ = sp_tok)
     (hcolon : GLit ':' sp_prep₂ sp_tok₂) :
-    TFlowOpenStack n d ks km (.colon true) sp_block sp_tok₂ (ev_par ++ (ev_p ++ ev)) :=
+    TFlowOpenStack n d ks km (.colon true) sp_block sp_base sp_tok₂ (ev_par ++ (ev_p ++ ev)) :=
   have h_map : TFlowMapping n .flowIn sp_br sp_tok ev :=
     TMapFrame.closeLead (c_out := .flowIn) h_open h_sep st (h_lead₂.imp (fun h => ⟨h, h⟩) id) h_close
   parent.receivePropsNodeColon h_tail h_lead h_props h_psep (.flowMap _ _ _ _ _ h_map)
@@ -1542,7 +1545,7 @@ lemma TSeqFrame.closeBase {n : Nat} {tl : FrameTail}
     (st : TSeqFrame n (inFlowCtx .flowOut) tl sp_es sp_cur ev)
     (h_lead₂ : SSeparateLines n sp_cur sp_prep ∨ (sp_prep = sp_cur ∧ tl.closeFree = true))
     (h_close : GLit ']' sp_prep sp_tok) :
-    TFlowContent n .flowOut sp_br sp_tok ev ∧ TFlowStackB n 0 #[] #[] (.value true) sp_block sp_block [] :=
+    TFlowContent n .flowOut sp_br sp_tok ev ∧ TFlowStackB n 0 #[] #[] (.value true) sp_block sp_block sp_block [] :=
   ⟨.flowSeq _ _ _ _ _ (st.closeLead h_open h_sep (h_lead₂.imp (fun h => ⟨h, h⟩) id) h_close),
     .nil sp_block (.value true)⟩
 
@@ -1552,7 +1555,7 @@ lemma TMapFrame.closeBase {n : Nat} {tl : FrameTail}
     (st : TMapFrame n (inFlowCtx .flowOut) tl sp_es sp_cur ev)
     (h_lead₂ : SSeparateLines n sp_cur sp_prep ∨ (sp_prep = sp_cur ∧ tl.closeFree = true))
     (h_close : GLit '}' sp_prep sp_tok) :
-    TFlowContent n .flowOut sp_br sp_tok ev ∧ TFlowStackB n 0 #[] #[] (.value true) sp_block sp_block [] :=
+    TFlowContent n .flowOut sp_br sp_tok ev ∧ TFlowStackB n 0 #[] #[] (.value true) sp_block sp_block sp_block [] :=
   ⟨.flowMap _ _ _ _ _ (st.closeLead h_open h_sep (h_lead₂.imp (fun h => ⟨h, h⟩) id) h_close),
     .nil sp_block (.value true)⟩
 
@@ -1568,15 +1571,15 @@ lemma kmBit_iff (tl : FrameTail) : kmBit tl = true ↔ ∃ kj, tl = .colon kj :=
 
 /-- Item 520: the mask is one bit per frame — its size is the depth (the fold reads the arm's mask
     effect off the sizes: `km` / `km.push b` / `km.pop` differ by one). -/
-lemma TFlowOpenStack.km_size {n d : Nat} {ks km : Array Bool} {tl : FrameTail} {a b : SurfPos}
-    {ev : List Event} (h : TFlowOpenStack n d ks km tl a b ev) : km.size = d := by
+lemma TFlowOpenStack.km_size {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {tl : FrameTail} {a b : SurfPos}
+    {ev : List Event} (h : TFlowOpenStack n d ks km tl a sp_base b ev) : km.size = d := by
   induction h <;> simp_all [Array.size_push]
 
-lemma TFlowStackB.km_size {n d : Nat} {ks km : Array Bool} {tl : FrameTail} {a b : SurfPos}
-    {ev : List Event} (h : TFlowStackB n d ks km tl a b ev) : km.size = d := by
+lemma TFlowStackB.km_size {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {tl : FrameTail} {a b : SurfPos}
+    {ev : List Event} (h : TFlowStackB n d ks km tl a sp_base b ev) : km.size = d := by
   cases h with
   | nil => rfl
-  | «open» _ _ _ _ _ _ _ h => exact h.km_size
+  | «open» _ _ _ _ _ _ _ _ h => exact h.km_size
 
 /-! ## §8 The step on the T stack: `accum_step_flow_trace` = `FlowArm` → §6/§7 (item 469)
 
@@ -1613,12 +1616,12 @@ lemma PropsRun.toT {n : Nat} {ha ht : Bool} {s s' : SurfPos}
     an empty node (`receivePropsEmpty`), the trace growing by the run's events (`PropsRun.toT`).
     The gap's lead and run are read at every floor, so the
     stack's own `n` needs `n ≤ minContentIndentOf sc` (`FlowStackK`'s floor) to instantiate them. -/
-lemma gapRead_onT {n d : Nat} {ks km : Array Bool} {sc : L4YAML.Scanner.ScannerState}
+lemma gapRead_onT {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {sc : L4YAML.Scanner.ScannerState}
     {sp_block sp_flow sp_scan sp_flow₂ : SurfPos} {ev : List Event}
-    (hT : TFlowOpenStack n d ks km (tailOf sc.tokens) sp_block sp_flow ev)
+    (hT : TFlowOpenStack n d ks km (tailOf sc.tokens) sp_block sp_base sp_flow ev)
     (gap : GapRead sc sp_flow sp_scan sp_flow₂)
     (hn : n ≤ minContentIndentOf sc) :
-    ∃ ev_g, TFlowOpenStack n d ks km (gapTail sc) sp_block sp_flow₂ (ev ++ ev_g) := by
+    ∃ ev_g, TFlowOpenStack n d ks km (gapTail sc) sp_block sp_base sp_flow₂ (ev ++ ev_g) := by
   cases gap with
   | white _ h_nil =>
     rw [gapTail_of_nil h_nil]
@@ -1631,37 +1634,39 @@ lemma gapRead_onT {n d : Nat} {ks km : Array Bool} {sc : L4YAML.Scanner.ScannerS
 /-- **`accum_step_flow_trace`** — one flow-indicator step on the T stack, off the arm
     `accum_step_flow` reports.  Conclusion: the T stack at the post-state's indices with the trace
     grown by the gap's run (`ev ++ ev_g`), or the base close's hand-off (`[158]` content with that
-    trace, the stack `nil`), or the depth-0 open's fresh frame (trace `[]`; its landing position is
+    trace, the stack `nil`), or the depth-0 open's fresh frame (trace `[]`, anchored at the bracket
+    it consumed: `GLit c sp_br sp_open`, item 550; its landing position is
     `accum_flow_open_depth0`'s existential `sp_flow'`, so it is stated at the T side's `sp_open`).
     A nested open AFTER a held run (`[&a [b]]`: the run wraps the child, `inject`'s `propsContent`)
     is in the first disjunct, `ev_g` the run's events: `FlowArm.openNest.h_lead`'s ε disjunct
     carries `trailingPropertyRun sc.tokens = []` (item 497), so under the held run (`≠ []`) the
     lead is the strict separation `openNestSeqProps`/`openNestMapProps` ask.  The arm's
     obligations are read at every floor; `hn` is the stack's floor (`FlowStackK`'s `n ≤ minContentIndentOf`). -/
-lemma accum_step_flow_trace {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char}
+lemma accum_step_flow_trace {sp_base : SurfPos} {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char}
     {sp_block sp_flow sp_scan sp_block' sp_flow' : SurfPos} {ev : List Event} {km : Array Bool}
     (arm : FlowArm sc s' c sp_block sp_flow sp_scan sp_block' sp_flow')
-    (hT : TFlowStackB n sc.flowLevel sc.flowStack km (tailOf sc.tokens) sp_block sp_flow ev)
+    (hT : TFlowStackB n sc.flowLevel sc.flowStack km (tailOf sc.tokens) sp_block sp_base sp_flow ev)
     (hn : n ≤ minContentIndentOf sc) :
     ∃ ev_g,
       -- Item 517: the mask after the step — kept by a comma, pushed by a nested open (the bit is
       -- the pre-tail's `kmBit`), popped by a nested close.
       (∃ km', (km' = km ∨ (∃ b, km' = km.push b ∧ (b = true ↔ ∃ kj, tailOf sc.tokens = .colon kj)) ∨
           km' = km.pop) ∧
-        TFlowStackB n s'.flowLevel s'.flowStack km' (tailOf s'.tokens) sp_block' sp_flow' (ev ++ ev_g)) ∨
+        TFlowStackB n s'.flowLevel s'.flowStack km' (tailOf s'.tokens) sp_block' sp_base sp_flow' (ev ++ ev_g)) ∨
       (s'.flowLevel = 0 ∧ sp_flow' = sp_block' ∧
-        ∃ sp_br sp_tok, TFlowContent n .flowOut sp_br sp_tok (ev ++ ev_g) ∧
-          TFlowStackB n 0 #[] #[] (tailOf s'.tokens) sp_block' sp_flow' []) ∨
+        ∃ sp_tok, TFlowContent n .flowOut sp_base sp_tok (ev ++ ev_g) ∧
+          TFlowStackB n 0 #[] #[] (tailOf s'.tokens) sp_block' sp_block' sp_flow' []) ∨
       (sc.flowLevel = 0 ∧ ev = [] ∧ ev_g = [] ∧
-        ∃ sp_open, TFlowStackB n s'.flowLevel s'.flowStack #[false] (tailOf s'.tokens) sp_block' sp_open []) := by
+        ∃ sp_br sp_open, GLit c sp_br sp_open ∧
+          TFlowStackB n s'.flowLevel s'.flowStack #[false] (tailOf s'.tokens) sp_block' sp_br sp_open []) := by
   generalize hks : sc.flowStack = ks at hT
   cases arm with
   | openBase b sp_br sp_open sp_block'' sp_flow'' h_depth h_c h_open h_fl h_ks h_tl _ _ =>
     rw [h_depth] at hT
     cases hT with
-    | «open» _ _ _ _ _ _ _ h => cases h
+    | «open» _ _ _ _ _ _ _ _ h => cases h
     | nil =>
-      refine ⟨[], Or.inr (Or.inr ⟨h_depth, rfl, rfl, sp_open, ?_⟩)⟩
+      refine ⟨[], Or.inr (Or.inr ⟨h_depth, rfl, rfl, sp_br, sp_open, h_open, ?_⟩)⟩
       rw [h_fl, h_ks, h_tl]
       cases b
       · have h_open' : GLit '{' sp_br sp_open := by subst h_c; simpa using h_open
@@ -1672,7 +1677,7 @@ lemma accum_step_flow_trace {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c :
     obtain ⟨d, hd⟩ : ∃ d, sc.flowLevel = d + 1 := ⟨sc.flowLevel - 1, by omega⟩
     rw [hd] at hT
     cases hT with
-    | «open» _ _ _ _ _ _ _ hTO =>
+    | «open» _ _ _ _ _ _ _ _ hTO =>
     cases gap with
     | props ha ht sp_p h_tail₀ h_lead₀ h_run _ h_held =>
       obtain ⟨ev_p, hp⟩ := PropsRun.toT ((h_run n).resolve_right (fun h => h hn))
@@ -1683,10 +1688,10 @@ lemma accum_step_flow_trace {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c :
       rw [h_fl, h_ks, h_tl, hd, hks]
       cases b
       · have h_open' : GLit '{' sp_br sp_flow' := by subst h_c; simpa using h_open
-        exact .open _ _ _ _ _ _ _ (TFlowOpenStack.retrace (by simp)
+        exact .open _ _ _ _ _ _ _ _ (TFlowOpenStack.retrace (by simp)
           (hTO.openNestMapProps (kmBit_iff _) h_tail₀ h_lead₀' hp h_psep h_open'))
       · have h_open' : GLit '[' sp_br sp_flow' := by subst h_c; simpa using h_open
-        exact .open _ _ _ _ _ _ _ (TFlowOpenStack.retrace (by simp)
+        exact .open _ _ _ _ _ _ _ _ (TFlowOpenStack.retrace (by simp)
           (hTO.openNestSeqProps (kmBit_iff _) h_tail₀ h_lead₀' hp h_psep h_open'))
     | white _ h_nil =>
       have h_lead' := (h_lead n).resolve_right (fun h => h hn)
@@ -1696,24 +1701,24 @@ lemma accum_step_flow_trace {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c :
       rw [h_fl, h_ks, h_tl, hd, hks]
       cases b
       · have h_open' : GLit '{' sp_br sp_flow' := by subst h_c; simpa using h_open
-        exact .open _ _ _ _ _ _ _ (hTO.openNestMap (kmBit_iff _) h_tail h_lead' h_open')
+        exact .open _ _ _ _ _ _ _ _ (hTO.openNestMap (kmBit_iff _) h_tail h_lead' h_open')
       · have h_open' : GLit '[' sp_br sp_flow' := by subst h_c; simpa using h_open
-        exact .open _ _ _ _ _ _ _ (hTO.openNestSeq (kmBit_iff _) h_tail h_lead' h_open')
+        exact .open _ _ _ _ _ _ _ _ (hTO.openNestSeq (kmBit_iff _) h_tail h_lead' h_open')
   | comma sp_flow₂ sp_prep sp_tok gap h_depth h_c h_tail h_lead h_lit h_fl h_ks h_tl =>
     obtain ⟨d, hd⟩ : ∃ d, sc.flowLevel = d + 1 := ⟨sc.flowLevel - 1, by omega⟩
     rw [hd] at hT
     cases hT with
-    | «open» _ _ _ _ _ _ _ hTO =>
+    | «open» _ _ _ _ _ _ _ _ hTO =>
     have h_lead' := (h_lead n).resolve_right (fun h => h hn)
     obtain ⟨ev_g, hTO₂⟩ := gapRead_onT hTO gap hn
     refine ⟨ev_g, Or.inl ⟨_, Or.inl rfl, ?_⟩⟩
     rw [h_fl, h_ks, h_tl, hd, hks]
-    exact .open _ _ _ _ _ _ _ (hTO₂.comma h_tail h_lead' h_lit)
+    exact .open _ _ _ _ _ _ _ _ (hTO₂.comma h_tail h_lead' h_lit)
   | closeNested b sp_flow₂ sp_prep sp_tok gap h_depth h_c h_top h_lead h_lit h_fl h_ks h_tl =>
     obtain ⟨d, hd⟩ : ∃ d, sc.flowLevel = d + 1 + 1 := ⟨sc.flowLevel - 2, by omega⟩
     rw [hd] at hT
     cases hT with
-    | «open» _ _ _ _ _ _ _ hTO =>
+    | «open» _ _ _ _ _ _ _ _ hTO =>
     have h_lead' := (h_lead n).resolve_right (fun h => h hn)
     obtain ⟨ev_g, hTO₂⟩ := gapRead_onT hTO gap hn
     refine ⟨ev_g, Or.inl ⟨_, Or.inr (Or.inr rfl), ?_⟩⟩
@@ -1723,44 +1728,44 @@ lemma accum_step_flow_trace {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c :
     generalize hE : ev ++ ev_g = evT at hTO₂ ⊢
     generalize hgt : gapTail sc = tl₂ at hTO₂ h_lead'
     cases hTO₂ with
-    | seqNest _ ks₀ km₀ b₀ _ _ _ _ _ _ _ _ _ _ parent h_b₀ h_tail_p h_lead_p h_open h_sep st =>
+    | seqNest _ ks₀ km₀ b₀ _ _ _ _ _ _ _ _ _ _ _ parent h_b₀ h_tail_p h_lead_p h_open h_sep st =>
       rw [Array.back?_push] at h_top
       cases b
       · simp at h_top
       · have h_lit' : GLit ']' sp_prep sp_flow' := by subst h_c; simpa using h_lit
         rw [Array.pop_push, Array.pop_push]
-        exact .open _ _ _ _ _ _ _
+        exact .open _ _ _ _ _ _ _ _
           (TFlowOpenStack.closeNestedSeq parent h_tail_p h_lead_p h_open h_sep st h_lead' h_lit')
-    | mapNest _ ks₀ km₀ b₀ _ _ _ _ _ _ _ _ _ _ parent h_b₀ h_tail_p h_lead_p h_open h_sep st =>
+    | mapNest _ ks₀ km₀ b₀ _ _ _ _ _ _ _ _ _ _ _ parent h_b₀ h_tail_p h_lead_p h_open h_sep st =>
       rw [Array.back?_push] at h_top
       cases b
       · have h_lit' : GLit '}' sp_prep sp_flow' := by subst h_c; simpa using h_lit
         rw [Array.pop_push, Array.pop_push]
-        exact .open _ _ _ _ _ _ _
+        exact .open _ _ _ _ _ _ _ _
           (TFlowOpenStack.closeNestedMap parent h_tail_p h_lead_p h_open h_sep st h_lead' h_lit')
       · simp at h_top
-    | seqNestProps _ ks₀ km₀ b₀ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b₀ h_tail_p h_lead_p h_props h_psep h_open h_sep st =>
+    | seqNestProps _ ks₀ km₀ b₀ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b₀ h_tail_p h_lead_p h_props h_psep h_open h_sep st =>
       rw [Array.back?_push] at h_top
       cases b
       · simp at h_top
       · have h_lit' : GLit ']' sp_prep sp_flow' := by subst h_c; simpa using h_lit
         rw [Array.pop_push, Array.pop_push]
-        exact .open _ _ _ _ _ _ _
+        exact .open _ _ _ _ _ _ _ _
           (TFlowOpenStack.closeNestedSeqProps parent h_tail_p h_lead_p h_props h_psep h_open h_sep st
             h_lead' h_lit')
-    | mapNestProps _ ks₀ km₀ b₀ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b₀ h_tail_p h_lead_p h_props h_psep h_open h_sep st =>
+    | mapNestProps _ ks₀ km₀ b₀ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent h_b₀ h_tail_p h_lead_p h_props h_psep h_open h_sep st =>
       rw [Array.back?_push] at h_top
       cases b
       · have h_lit' : GLit '}' sp_prep sp_flow' := by subst h_c; simpa using h_lit
         rw [Array.pop_push, Array.pop_push]
-        exact .open _ _ _ _ _ _ _
+        exact .open _ _ _ _ _ _ _ _
           (TFlowOpenStack.closeNestedMapProps parent h_tail_p h_lead_p h_props h_psep h_open h_sep st
             h_lead' h_lit')
       · simp at h_top
   | closeBase b sp_flow₂ sp_prep sp_tok gap h_depth h_c h_top h_lead h_lit h_fl h_ks h_tl =>
     rw [h_depth] at hT
     cases hT with
-    | «open» _ _ _ _ _ _ _ hTO =>
+    | «open» _ _ _ _ _ _ _ _ hTO =>
     have h_lead' := (h_lead n).resolve_right (fun h => h hn)
     obtain ⟨ev_g, hTO₂⟩ := gapRead_onT hTO gap hn
     refine ⟨ev_g, Or.inr (Or.inl ⟨h_fl, rfl, ?_⟩)⟩
@@ -1769,20 +1774,20 @@ lemma accum_step_flow_trace {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c :
     generalize hE : ev ++ ev_g = evT at hTO₂ ⊢
     generalize hgt : gapTail sc = tl₂ at hTO₂ h_lead'
     cases hTO₂ with
-    | seqBase _ sp_br _ _ _ _ _ h_open h_sep st =>
+    | seqBase _ _ _ _ _ _ _ h_open h_sep st =>
       cases b
       · exact absurd h_top (by decide)
       · have h_lit' : GLit ']' sp_prep sp_tok := by subst h_c; simpa using h_lit
-        exact ⟨sp_br, sp_tok, TSeqFrame.closeBase h_open h_sep st h_lead' h_lit'⟩
-    | mapBase _ sp_br _ _ _ _ _ h_open h_sep st =>
+        exact ⟨sp_tok, TSeqFrame.closeBase h_open h_sep st h_lead' h_lit'⟩
+    | mapBase _ _ _ _ _ _ _ h_open h_sep st =>
       cases b
       · have h_lit' : GLit '}' sp_prep sp_tok := by subst h_c; simpa using h_lit
-        exact ⟨sp_br, sp_tok, TMapFrame.closeBase h_open h_sep st h_lead' h_lit'⟩
+        exact ⟨sp_tok, TMapFrame.closeBase h_open h_sep st h_lead' h_lit'⟩
       · exact absurd h_top (by decide)
-    | seqNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent _ _ _ _ _ _ => cases parent
-    | mapNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent _ _ _ _ _ _ => cases parent
-    | seqNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent _ _ _ _ _ _ _ _ => cases parent
-    | mapNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent _ _ _ _ _ _ _ _ => cases parent
+    | seqNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent _ _ _ _ _ _ => cases parent
+    | mapNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent _ _ _ _ _ _ => cases parent
+    | seqNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent _ _ _ _ _ _ _ _ => cases parent
+    | mapNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent _ _ _ _ _ _ _ _ => cases parent
 
 end StepTrace
 
