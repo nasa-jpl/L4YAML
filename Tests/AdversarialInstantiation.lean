@@ -16132,28 +16132,6 @@ section P150Examples
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.FlowWalk
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 open L4YAML.Proofs.StreamAccum (FrameTail)
-/-- Item 550: the anchor is the outermost bracket — a `[` or a `{` opens at `sp_base`, whatever
-    the depth (the nests pass their parent's anchor on). -/
-lemma P150.anchor_open {n d : Nat} {ks km : Array Bool} {tl : FrameTail}
-    {sp_block sp_base sp_cur : SurfPos} {ev : List Event}
-    (h : TFlowOpenStack n d ks km tl sp_block sp_base sp_cur ev) :
-    ∃ sp_open, GLit '[' sp_base sp_open ∨ GLit '{' sp_base sp_open := by
-  induction h with
-  | seqBase _ _ sp_open _ _ _ _ h_open => exact ⟨sp_open, .inl h_open⟩
-  | mapBase _ _ sp_open _ _ _ _ h_open => exact ⟨sp_open, .inr h_open⟩
-  | seqNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
-  | mapNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
-  | seqNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
-  | mapNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
-
-/-- Item 550: at depth 0 the anchor is the block boundary itself (no bracket is open). -/
-lemma P150.anchor_nil {n : Nat} {ks km : Array Bool} {tl : FrameTail}
-    {sp_block sp_base sp_cur : SurfPos} {ev : List Event}
-    (h : TFlowStackB n 0 ks km tl sp_block sp_base sp_cur ev) :
-    sp_base = sp_block ∧ sp_cur = sp_block ∧ ev = [] := by
-  cases h with
-  | nil => exact ⟨rfl, rfl, rfl⟩
-  | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
 -- the anchor is `sp_br`, not `sp_before`
 example {n : Nat} {sp_before sp_br sp_o : SurfPos} (ho : GLit '[' sp_br sp_o) :
     TFlowStackB n 1 #[true] #[false] .sep sp_before sp_br sp_o [] :=
@@ -16163,13 +16141,22 @@ example {n : Nat} {sp_before sp_br sp_o1 sp_o2 : SurfPos} (h1 : GLit '[' sp_br s
     TFlowOpenStack n 2 (#[true].push true) (#[false].push false) .sep sp_before sp_br sp_o2 ([] ++ []) :=
   (TFlowOpenStack.seqBase sp_before sp_br sp_o1 sp_o1 sp_o1 .sep [] h1 (.none sp_o1) (.betweenEmpty sp_o1)).openNestSeq
     (Iff.intro (fun h => nomatch h) (fun ⟨_, h⟩ => nomatch h)) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) h2
--- whatever the depth, a bracket opens at the anchor
+-- whatever the depth, a bracket opens at the anchor (the nests pass their parent's on)
 example {n d : Nat} {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {ev : List Event}
-    (h : TFlowOpenStack n d ks km tl a b c ev) : ∃ sp_open, GLit '[' b sp_open ∨ GLit '{' b sp_open :=
-  P150.anchor_open h
+    (h : TFlowOpenStack n d ks km tl a b c ev) : ∃ sp_open, GLit '[' b sp_open ∨ GLit '{' b sp_open := by
+  induction h with
+  | seqBase _ _ sp_open _ _ _ _ h_open => exact ⟨sp_open, .inl h_open⟩
+  | mapBase _ _ sp_open _ _ _ _ h_open => exact ⟨sp_open, .inr h_open⟩
+  | seqNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
+  | mapNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
+  | seqNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
+  | mapNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
 -- depth 0: no anchor but the boundary; a stack claiming another one is refuted
-example {n : Nat} {tl : FrameTail} {sp sp' : SurfPos} (h : TFlowStackB n 0 #[] #[] tl sp sp' sp []) : sp' = sp :=
-  (P150.anchor_nil h).1
+example {n : Nat} {ks km : Array Bool} {tl : FrameTail} {sp sp' sp_cur : SurfPos} {ev : List Event}
+    (h : TFlowStackB n 0 ks km tl sp sp' sp_cur ev) : sp' = sp ∧ sp_cur = sp ∧ ev = [] := by
+  cases h with
+  | nil => exact ⟨rfl, rfl, rfl⟩
+  | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
 -- `x [a]` with the boundary before `x`: the close's content starts at the bracket
 example {n : Nat} {sp_before sp_br sp_o sp_a sp_c : SurfPos} {ev : List Event} (ho : GLit '[' sp_br sp_o)
     (ha : TFlowNode n .flowIn sp_o sp_a ev) (hc : GLit ']' sp_a sp_c) :
@@ -16177,6 +16164,69 @@ example {n : Nat} {sp_before sp_br sp_o sp_a sp_c : SurfPos} {ev : List Event} (
       TFlowStackB n 0 #[] #[] (.value true) sp_before sp_before sp_before [] :=
   TSeqFrame.closeBase (sp_block := sp_before) ho (.none sp_o)
     (.midNode false sp_o sp_o sp_a [] ev (.init sp_o) ha (fun h => nomatch h)) (.inr ⟨rfl, rfl⟩) hc
+-- the step, any arm, on a stack anchored at `sp_br` behind another boundary, leaving the flow
+-- with events in hand: the content is handed over FROM `sp_br` (not from `sp_before`, not from a
+-- fresh position) — the stack disjunct is refuted at depth 0, the open disjunct by `0 < flowLevel`
+example {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char} {km : Array Bool}
+    {sp_before sp_br sp_flow sp_scan sp_block' sp_flow' : SurfPos} {ev : List Event}
+    (arm : L4YAML.Proofs.StreamAccum.FlowArm sc s' c sp_before sp_flow sp_scan sp_block' sp_flow')
+    (hT : TFlowStackB n sc.flowLevel sc.flowStack km (L4YAML.Proofs.StreamAccum.tailOf sc.tokens)
+      sp_before sp_br sp_flow ev)
+    (hn : n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc)
+    (h_close : s'.flowLevel = 0) (h_in : 0 < sc.flowLevel) (h_ev : ev ≠ []) :
+    ∃ ev_g sp_tok, TFlowContent n .flowOut sp_br sp_tok (ev ++ ev_g) := by
+  have nil0 : ∀ {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
+      TFlowStackB n 0 ks km tl a b c e → e = [] := by
+    intro _ _ _ _ _ _ _ h
+    cases h with
+    | nil => rfl
+    | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
+  obtain ⟨ev_g, h⟩ := accum_step_flow_trace arm hT hn
+  rcases h with ⟨km', _, h⟩ | ⟨_, _, sp_tok, h, _⟩ | ⟨h0, _⟩
+  · rw [h_close] at h
+    exact absurd (List.append_eq_nil_iff.mp (nil0 h)).1 h_ev
+  · exact ⟨ev_g, sp_tok, h⟩
+  · omega
+-- the same through the fold's step `accum_step_flow_pairK` (the scanner's own close): the
+-- content it returns starts at the INCOMING `TFlowStackK`'s anchor, at floor 0
+open L4YAML.Scanner L4YAML.Proofs.StreamAccum L4YAML.Proofs.ScalarProduction L4YAML.Proofs.CouplingBridge L4YAML.Proofs.FlowAdjacency L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.ScannerCoupling L4YAML.Proofs.Serialization.TraceOf.ContentBridge in
+example {sp_base : SurfPos} {ev : List Event} (sc : ScannerState)
+    (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
+    (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
+    (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev)
+    (h_pending : sc.flowLevel = 0 → PendingNode sc false sp_start sp_flow sp_scan)
+    (h_corr : ScannerSurfCorr sc sp_scan)
+    (h_interior : sc.flowLevel ≥ 1 →
+      InteriorGap sc (tailOf sc.tokens) sp_flow sp_scan ∧ LastTokenReal sc.tokens ∧ sc.allowDirectives = false)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_sound : L4YAML.Proofs.PendingKeySound.Sound sc)
+    (h_dn : scanNextToken_checkDanglingNode sc s_prep = .ok ())
+    (h_fv : scanNextToken_checkFlowValueIndent sc s_prep = .ok ())
+    (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
+    (h_str_none : scanNextToken_dispatchStructural s_prep c = .ok none)
+    (h_dispatch : scanNextToken_dispatchFlowIndicators
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok (some s'))
+    (h_close : s'.flowLevel = 0) (h_ev : ev ≠ []) :
+    ∃ ev_g sp_tok, TFlowContent 0 .flowOut sp_base sp_tok (ev ++ ev_g) := by
+  have nil0 : ∀ {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
+      TFlowStackB 0 0 ks km tl a b c e → e = [] := by
+    intro _ _ _ _ _ _ _ h
+    cases h with
+    | nil => rfl
+    | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
+  obtain ⟨_, _, _, _, ev_g, _, _, _, h, _⟩ :=
+    accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
+      h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
+      h_str_none h_dispatch
+  rcases h with ⟨_, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, h⟩
+  · have hB := (hT 0 (Nat.zero_le _)).1
+    rw [h_close] at hB
+    exact absurd (List.append_eq_nil_iff.mp (nil0 hB)).1 h_ev
+  · exact ⟨ev_g, sp_tok, h 0 (Nat.zero_le _)⟩
 end P150Examples
 
 /-! Priority 107 (item 469, PR 2b-ii α2): `FlowArm` — `accum_step_flow`'s arm witness — read off the
