@@ -90,7 +90,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `TPendingNode.directive_step_docEnd`, `DirectivePark` (+ 3 constructors) and `directive_step_park` (StreamBridge): the one `%` step spends
 -- `directive_step_noPending` / `_docEnd` / `_run` (three orphans fewer, itself one more); the fold is its consumer.
 def expectedDeadCensus : String :=
-  "population=14072 thm=10184 def=2514 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=5963 thm=4252 A-campaign=1139 A-orphan=101 C-api=1244 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
+  "population=14078 thm=10186 def=2514 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=5969 thm=4254 A-campaign=1145 A-orphan=100 C-api=1244 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
