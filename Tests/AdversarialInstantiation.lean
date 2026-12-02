@@ -21,6 +21,8 @@ public import L4YAML.Proofs.Serialization.TraceOf.Leaves
 public import L4YAML.Proofs.Serialization.TraceOf.Document
 public import L4YAML.Proofs.Serialization.TraceOf.DocBridge
 public import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+public meta import L4YAML.Proofs.Serialization.TokenEvents
+public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public import L4YAML.Proofs.Serialization.RefLex
 public import L4YAML.Proofs.Serialization.SerializationWellFormed
 public import L4YAML.Proofs.Serialization.TokenEvents
@@ -21141,6 +21143,603 @@ end Statements
 
 end P147
 
+namespace P148
+/-! **Priority 148 (item 548): the frames' producer, PRICED — is the trace side's level list the
+indentation stack as an exact list?**  The S side ties its frames to `indents` by membership only
+(`IndentStackCover.Covered`).  The T side's `TResumeFrames` wants the list itself: `blockLevels s`,
+the entries of `s.indents` above the sentinel, innermost first.  Read at every depth-0 step
+`(pre, post)` of the corpus, through the preprocessed state `sp` between them.
+Predictions (written and committed before this instrument ran): Q1 the stack's bottom entry is the
+sentinel `(-1, mapping)` at every state read (0 violations); Q2 the preprocess only pops: `sp`'s
+stack is a prefix of `pre`'s at every step (0 violations), and it pops at about 60 steps; Q3 the
+dispatch leaves the stack equal or pushes exactly ONE level at every step except the `---` / `...`
+steps, which pop (at most 10 such steps, 0 of any other shape); Q4 the columns above the sentinel
+strictly increase at every state (0 violations); Q5 the dispatch pushes a sequence level at 92 steps
+and a mapping level at about 150; Q6 a step whose preprocess ends the input or fails is read at 0.
+First reading (1260 steps): Q3's count REFUTED — the dispatch pops one level at 19 steps, not at most
+10.  Second reading, predictions written and committed before it ran: R1 all 19 dispatch pops are at
+a document marker (`'-'` or `'.'` at column 0), none at any other character; R2 on the 7 shallower
+rows of P147 (`shallowCandidates`), the preprocess pops TWO levels at exactly one step
+(`k:⏎  ? a: b⏎: v`) and stays a prefix at every step (0 `notPrefix`, 0 `dispatchOther`).
+Fourth reading (review of the item: a first character and a column do not tell `---` from a sequence's
+`-`, nor `...` from `.text`).  The pop is now classified by the scanner's own `atDocumentStart` /
+`atDocumentEnd` on the preprocessed state.  Predictions, written and committed before it ran: M1 the
+19 dispatch pops are 16 `docEnd`, 3 `docStart`, 0 `neither`; M2 on the rows `markerLookalikes` (a `-`
+or a `.` at column 0 that is NOT a marker, under an open level) the dispatch pops at 0 steps, and
+the preprocess pops at 4 or more.
+Fifth reading (review: the lookalike rows have no pop, so a "`-` or `.` at column 0" shortcut would
+pass M1 and M2 alike).  Every depth-0 step whose preprocessed state stands at column 0 on `-` or `.`
+is now read (`col0`), by the marker predicate and by whether the dispatch pops.  Predictions, written
+and committed before it ran: N1 on `markerLookalikes` there are 9 such steps, the predicate is false
+at all 9 and none pops; N2 on the corpus no step with the predicate false pops, the predicate is
+true at about 150 steps and false at about 100.
+Sixth reading (review: `col0` reads the disjunction, and the pop tally and the structural dispatch
+both give `atDocumentStart` priority, so a `---` that `atDocumentEnd` also accepted would show
+nowhere).  `col0` now records the two predicates separately.  Predictions, written and committed
+before it ran: O1 no step, on the corpus or the lookalikes, has both true; O2 no `-` step has
+`atDocumentEnd` true and no `.` step has `atDocumentStart` true; so the six corpus buckets keep their
+counts (115 `-` start-only, 97 `.` end-only, 90 neither).  And (review of the one-step instances:
+`one` reads the step count and the events, not the state equality `step_blockInd` proves) `stepSame`
+compares, by `repr`, the state `scanNextToken` returns with the state the block dispatcher returns
+on the preprocessed state; prediction O3: equal at each of `-`, `?`, `:`, and different when the
+dispatcher is run on the wrong character (`-` dispatched as `?`).
+Seventh reading (review: `!stepSame` also passes when the wrong dispatch returns no state, so it does
+not show two returned states differing).  `stepCmp` names the outcome: `same`, `differs`, `noDispatch`
+(the dispatcher errs or returns no state), `noStep`.  Prediction, written and committed before it
+ran: O4 `-` dispatched as `?` and as `:` both read `differs` (the dispatcher keys on the character it
+is handed, not on the input), `a` dispatched as `-` reads `noStep` or `differs`, never `same`. -/
+open L4YAML L4YAML.Scanner
+
+structure Tally where
+  steps : Nat := 0
+  noSentinel : List String := []
+  notPrefix : List String := []
+  prePops : List (String × Nat) := []
+  dispatch : List (String × Nat) := []
+  popAt : List (String × Nat) := []
+  dispatchOther : List String := []
+  notIncreasing : List String := []
+  noPrep : Nat := 0
+  popMarker : List (String × Nat) := []
+  col0 : List (String × Nat) := []
+  deriving Repr
+
+/-- A `-` or a `.` at column 0 that is not a document marker, under an open level. -/
+def markerLookalikes : List String :=
+  ["k:\n  a: b\n.c: d", "k:\n  a: b\n-c: d", "- - a\n- b", "k:\n  - a\n.x: y", "- a:\n    b\n- c",
+   "k:\n  a: b\n..c: d", "k:\n  a: b\n--c: d"]
+
+def ents (s : ScannerState) : List (Int × Bool) := s.indents.toList.map fun e => (e.column, e.isSequence)
+
+def increasing : List Int → Bool
+  | a :: b :: r => a < b && increasing (b :: r)
+  | _ => true
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match scanFiltered s, P107.stepsOf s with
+    | .ok _, some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          let tag := s!"{repr (String.ofList (s.toList.take 40))}@{pre.offset}"
+          t := { t with steps := t.steps + 1 }
+          let a := ents pre
+          let b := ents post
+          if a.head? != some (-1, false) || b.head? != some (-1, false) then
+            t := { t with noSentinel := t.noSentinel ++ [tag] }
+          if !increasing (a.map (·.1)) || !increasing (b.map (·.1)) then
+            t := { t with notIncreasing := t.notIncreasing ++ [tag] }
+          match scanNextToken_preprocess pre with
+          | .ok (some (sp, c)) =>
+            let m := ents sp
+            if sp.col == 0 && (c == '-' || c == '.') then
+              let key := s!"{repr c} start={atDocumentStart sp} end={atDocumentEnd sp} pop={decide (b.length < m.length)}"
+              t := { t with col0 := P111.bumpS t.col0 key }
+            if m.isPrefixOf a then
+              t := { t with prePops := P111.bumpS t.prePops s!"{a.length - m.length}" }
+            else t := { t with notPrefix := t.notPrefix ++ [tag] }
+            if b == m then t := { t with dispatch := P111.bumpS t.dispatch "same" }
+            else if b.length == m.length + 1 && m.isPrefixOf b then
+              let kind := if (b.getLast?.map (·.2)).getD false then "pushSeq" else "pushMap"
+              t := { t with dispatch := P111.bumpS t.dispatch kind }
+            else if b.isPrefixOf m then
+              t := { t with dispatch := P111.bumpS t.dispatch s!"pop{m.length - b.length}"
+                            popAt := P111.bumpS t.popAt s!"{repr c}/col{sp.col}"
+                            popMarker := P111.bumpS t.popMarker
+                              (if atDocumentStart sp then "docStart" else if atDocumentEnd sp then "docEnd"
+                               else "neither") }
+            else t := { t with dispatchOther := t.dispatchOther ++ [tag] }
+          | _ => t := { t with noPrep := t.noPrep + 1 }
+    | _, _ => pure ()
+  return t
+
+/-- Third reading: every corpus step by the `ScanTraceGap` field that owes it; block steps by the
+character the preprocess hands the dispatch.  Predictions (committed before the run): G1 `block`
+1260 (the first reading's steps); G2 `flowOpen` = `flowClose`, about 60 each; G3 `flowStep` about
+400; G4 among block steps `'-'` + `'?'` + `':'` total 318 + the document markers' `'-'`, `'%'` about
+20, `'.'` 16; G5 `'&'` + `'!'` + `'*'` about 120. -/
+def gapTally (rows : List String) : List (String × Nat) := Id.run do
+  let mut h : List (String × Nat) := []
+  for s in rows do
+    match scanFiltered s, P107.stepsOf s with
+    | .ok _, some sts =>
+      for (pre, post) in sts do
+        let k :=
+          if pre.flowLevel == 0 && post.flowLevel == 0 then
+            match scanNextToken_preprocess pre with
+            | .ok (some (_, c)) =>
+              if c == '-' || c == '?' || c == ':' || c == '%' || c == '.' || c == '&' || c == '!'
+                || c == '*' || c == '|' || c == '>' || c == '"' || c == '\''
+              then s!"block {repr c}" else "block other"
+            | _ => "block noPrep"
+          else if pre.flowLevel == 0 then "flowOpen"
+          else if post.flowLevel == 0 then "flowClose"
+          else "flowStep"
+        h := P111.bumpS h k
+    | _, _ => pure ()
+  return h
+
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TokenEvents L4YAML.Surface
+
+/-- `scan` is its loop from `StreamBridge.scanSeed`, by definition. -/
+lemma scan_eq_seed (input : String) :
+    scan input = scanLoop (StreamBridge.scanSeed input) ((input.utf8ByteSize + 1) * 4) := rfl
+
+/-- The empty input's seed is already at the end of input. -/
+lemma seedEmpty_none : scanNextToken (StreamBridge.scanSeed "") = .ok none := by
+  have h : (match scanNextToken (StreamBridge.scanSeed "") with | .ok none => true | _ => false) = true := by
+    native_decide
+  revert h
+  cases scanNextToken (StreamBridge.scanSeed "") with
+  | error e => simp
+  | ok o => cases o <;> simp
+
+/-- The end of the empty input adds no event. -/
+lemma seedEmpty_events :
+    tokenEvents ((unwindIndents (StreamBridge.scanSeed "") (-1)).emit .streamEnd).tokens = [] := by native_decide
+
+/-- **The gap is inhabited on the empty input** (Rule 2's smallest instance): no step exists, and
+the end of input closes the empty stream.  `B` pins the one reachable state. -/
+lemma gapEmpty : ScanTraceGap (· = StreamBridge.scanSeed "") (fun _ => False) "" where
+  seed := rfl
+  block := fun sc s' h _ _ hb => by rw [hb.2, seedEmpty_none] at h; cases h
+  flowOpen := fun sc s' h _ _ hb => by rw [hb.2, seedEmpty_none] at h; cases h
+  flowStep := fun _ _ _ _ _ h => h.elim
+  flowClose := fun _ _ _ _ _ h => h.elim
+  finish := fun sc _ _ _ _ _ hb => by
+    rw [hb.2, seedEmpty_events]
+    exact ⟨0, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)⟩
+
+/-- The skeleton, spent unconditionally on the empty input: its scan's events are its trace. -/
+lemma scanTrace_empty (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
+    TraceOf "" (tokenEvents tokens) := scan_trace_of_gap "" tokens gapEmpty h
+
+section DashGap
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge L4YAML.Proofs.CouplingBridge
+
+/-- `scanNextToken`'s result when the block-indicator dispatcher takes the step. -/
+lemma step_blockInd {sc s' s_prep sb : ScannerState} {c : Char}
+    (h : scanNextToken sc = .ok (some s'))
+    (hp : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (hdn : scanNextToken_checkDanglingNode sc s_prep = .ok ())
+    (hfv : scanNextToken_checkFlowValueIndent sc s_prep = .ok ())
+    (hs : scanNextToken_dispatchStructural s_prep c = .ok none)
+    (hnd : scanNextToken_checkNoPendingDirectives s_prep = .ok ())
+    (hbd : scanNextToken_checkBareDocument s_prep = .ok ())
+    (hf : scanNextToken_dispatchFlowIndicators (if s_prep.allowDirectives then
+        { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) c = .ok none)
+    (hb : scanNextToken_dispatchBlockIndicators (if s_prep.allowDirectives then
+        { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) c = .ok (some sb)) :
+    s' = sb := by
+  unfold scanNextToken at h
+  simp only [hp, hdn, hfv, hs, hnd, hbd, hf, hb, bind, Except.bind, pure, Except.pure] at h
+  simpa using h.symm
+
+def adOf (s : ScannerState) : ScannerState :=
+  if s.allowDirectives then { s with allowDirectives := false, documentEverStarted := true } else s
+
+def isPh (t : Option (Positioned YamlToken)) : Bool := match t with
+  | some t => t.val == .placeholder
+  | none => true
+
+/-- Every reading `indStep` spends, off the scanner's own first step on the one-character input. -/
+def indB (inp : String) (c : Char) : Bool :=
+  let sc0 := StreamBridge.scanSeed inp
+  (match scanNextToken sc0 with | .ok (some _) => true | _ => false) &&
+  match scanNextToken_preprocess sc0 with
+  | .ok (some (s, c')) =>
+    c' == c && s.offset == 0 && s.col == 0 && s.input == inp && (adOf s).peek? == some c &&
+    goOut (adOf s).tokens.toList [] == ([], []) &&
+    (match scanNextToken_checkDanglingNode sc0 s with | .ok () => true | _ => false) &&
+    (match scanNextToken_checkFlowValueIndent sc0 s with | .ok () => true | _ => false) &&
+    (match scanNextToken_dispatchStructural s c with | .ok none => true | _ => false) &&
+    (match scanNextToken_checkNoPendingDirectives s with | .ok () => true | _ => false) &&
+    (match scanNextToken_checkBareDocument s with | .ok () => true | _ => false) &&
+    (match scanNextToken_dispatchFlowIndicators (adOf s) c with | .ok none => true | _ => false) &&
+    isPh (adOf s).tokens.toList[(adOf s).simpleKey.tokenIndex]? &&
+    isPh (adOf s).tokens.toList[(adOf s).simpleKey.tokenIndex + 1]? &&
+    (match scanNextToken_dispatchBlockIndicators (adOf s) c with
+      | .ok (some sb) => sb.flowLevel == 0 &&
+          (match scanNextToken sb with | .ok none => true | _ => false) &&
+          tokenEvents ((unwindIndents sb (-1)).emit .streamEnd).tokens == []
+      | _ => false)
+  | _ => false
+
+/-- `scanNextToken` on the seed against the block dispatcher at `c` on the preprocessed state, by `repr`. -/
+def stepCmp (inp : String) (c : Char) : String :=
+  let sc0 := StreamBridge.scanSeed inp
+  match scanNextToken sc0, scanNextToken_preprocess sc0 with
+  | .ok (some s'), .ok (some (s, _)) =>
+    (match scanNextToken_dispatchBlockIndicators (adOf s) c with
+      | .ok (some sb) => if reprStr s' == reprStr sb then "same" else "differs"
+      | _ => "noDispatch")
+  | _, _ => "noStep"
+
+/-- The state the gap's `B` allows after the step: the end of input, no event, and the park closed. -/
+def IndDone (inp : String) (sc : ScannerState) : Prop :=
+  scanNextToken sc = .ok none ∧
+  tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens = [] ∧
+  ∃ col, TLYamlStream ⟨inp.toList, 0⟩ ⟨[], col⟩ []
+
+lemma indStep {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList = [c])
+    (h_route : TPendingNode.IndicatorRoute ⟨inp.toList, 0⟩ ⟨inp.toList, 0⟩ ([] ++ []) c)
+    (s' : ScannerState) (h : scanNextToken (StreamBridge.scanSeed inp) = .ok (some s')) :
+    s'.flowLevel = 0 ∧ TDepth0 ⟨inp.toList, 0⟩ s' ∧ IndDone inp s' := by
+  have hb := hB
+  unfold indB at hb
+  simp only [Bool.and_eq_true] at hb
+  obtain ⟨-, hb⟩ := hb
+  split at hb
+  · rename_i s c' h_pre
+    simp only [Bool.and_eq_true, beq_iff_eq] at hb
+    obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hc, hoff⟩, hcol⟩, hin⟩, hpeek⟩, hev⟩, hdn⟩, hfv⟩, hst⟩, hnd⟩, hbd⟩, hfl⟩, hp1⟩, hp2⟩, hd⟩ := hb
+    subst hc
+    have hdn' : scanNextToken_checkDanglingNode (StreamBridge.scanSeed inp) s = .ok () := by
+      revert hdn; cases scanNextToken_checkDanglingNode (StreamBridge.scanSeed inp) s <;> simp
+    have hfv' : scanNextToken_checkFlowValueIndent (StreamBridge.scanSeed inp) s = .ok () := by
+      revert hfv; cases scanNextToken_checkFlowValueIndent (StreamBridge.scanSeed inp) s <;> simp
+    have hst' : scanNextToken_dispatchStructural s c' = .ok none := by
+      revert hst; cases scanNextToken_dispatchStructural s c' with
+      | error e => simp
+      | ok o => cases o <;> simp
+    have hnd' : scanNextToken_checkNoPendingDirectives s = .ok () := by
+      revert hnd; cases scanNextToken_checkNoPendingDirectives s <;> simp
+    have hbd' : scanNextToken_checkBareDocument s = .ok () := by
+      revert hbd; cases scanNextToken_checkBareDocument s <;> simp
+    have hfl' : scanNextToken_dispatchFlowIndicators (adOf s) c' = .ok none := by
+      revert hfl; cases scanNextToken_dispatchFlowIndicators (adOf s) c' with
+      | error e => simp
+      | ok o => cases o <;> simp
+    split at hd
+    · rename_i sb h_disp
+      simp only [Bool.and_eq_true, beq_iff_eq] at hd
+      obtain ⟨⟨hsbfl, hnone⟩, hevEnd⟩ := hd
+      have hs' : s' = sb := step_blockInd h h_pre hdn' hfv' hst' hnd' hbd' hfl' h_disp
+      subst hs'
+      have hnone' : scanNextToken s' = .ok none := by
+        revert hnone; cases scanNextToken s' with
+        | error e => simp
+        | ok o => cases o <;> simp
+      obtain ⟨sp0, _, h0, _, _⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix inp
+      obtain ⟨sp, hcorr⟩ :=
+        L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr _ _ h0 s c' h_pre
+      have hsp : sp = ⟨inp.toList, 0⟩ := by
+        have h1 := hcorr.chars_from
+        rw [hin, hoff] at h1
+        have h2 := CharsFromOffset_unique h1 (chars_from_zero_toList inp)
+        have h3 := hcorr.col_eq
+        cases sp; simp_all
+      subst hsp
+      have hcorr_ad : ScannerSurfCorr (adOf s) ⟨inp.toList, 0⟩ :=
+        L4YAML.Proofs.StreamAccum.corr_of_allowDirectives_update hcorr
+      have hS : TSLYamlStream ⟨inp.toList, 0⟩ (adOf s) ⟨inp.toList, 0⟩ [] [] [] :=
+        ⟨(TSLYamlStream.seed inp.toList (ScannerState.mk' "") (by simp [ScannerState.mk'])).stream,
+          by simpa using hev⟩
+      obtain ⟨sp', h_lit, hcorr', hS', hP⟩ := TPendingNode.indicator_step_park hS hcorr_ad hpeek h_disp
+        (fun _ i t hi ht => by
+          rcases hi with rfl | rfl
+          · rw [ht] at hp1; simpa [isPh] using hp1
+          · rw [ht] at hp2; simpa [isPh] using hp2) h_route
+      refine ⟨hsbfl, ⟨false, _, sp', [], [], [], hS', hP, hcorr', nofun⟩, hnone', hevEnd, ?_⟩
+      rw [hl] at h_lit
+      cases h_lit
+      have h_close := TPendingNode.close_with_ssl hS' hP
+        (.withComment _ _ _ (.noSep _ _ (.eof 1)) (.nil _))
+      exact ⟨1, by simpa using h_close⟩
+    · cases hd
+  · cases hb
+
+/-- **The gap inhabited on a one-character block indicator**: one real `block` step (the scanner's
+own, through `indicator_step_park`), then the end of input.  The flow fields stay vacuous here. -/
+lemma gapInd {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList = [c])
+    (h_route : TPendingNode.IndicatorRoute ⟨inp.toList, 0⟩ ⟨inp.toList, 0⟩ ([] ++ []) c) :
+    ScanTraceGap (fun sc => sc = StreamBridge.scanSeed inp ∨ IndDone inp sc) (fun _ => False) inp where
+  seed := Or.inl rfl
+  block := fun sc s' h _ _ hb => by
+    rcases hb.2 with rfl | hd
+    · have := indStep hB hl h_route s' h; exact ⟨this.2.1, Or.inr this.2.2⟩
+    · rw [hd.1] at h; cases h
+  flowOpen := fun sc s' h _ h1 hb => by
+    rcases hb.2 with rfl | hd
+    · have := (indStep hB hl h_route s' h).1; omega
+    · rw [hd.1] at h; cases h
+  flowStep := fun _ _ _ _ _ h => h.elim
+  flowClose := fun _ _ _ _ _ h => h.elim
+  finish := fun sc h _ _ _ _ hb => by
+    rcases hb.2 with rfl | hd
+    · have hb := hB
+      unfold indB at hb
+      simp only [Bool.and_eq_true] at hb
+      rw [h] at hb; simp at hb
+    · rw [hd.2.1]; exact hd.2.2
+
+lemma dashRoute0 : TPendingNode.IndicatorRoute ⟨("-" : String).toList, 0⟩ ⟨("-" : String).toList, 0⟩ ([] ++ []) '-' :=
+  .dash 0 fun sp' sp_k ev hl hn hi => by
+    simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
+      (TBlockNode.blockSeq 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
+        (.single 0 _ _ sp' sp' _ ev (.zero _) hl hn hi))
+
+lemma questionRoute0 : TPendingNode.IndicatorRoute ⟨("?" : String).toList, 0⟩ ⟨("?" : String).toList, 0⟩ ([] ++ []) '?' :=
+  .question 0 fun sp_k ev h => by
+    simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
+      (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
+        (.single 0 _ _ _ ev (.zero _) h))
+
+lemma colonRoute0 : TPendingNode.IndicatorRoute ⟨(":" : String).toList, 0⟩ ⟨(":" : String).toList, 0⟩ ([] ++ []) ':' :=
+  .colon 0 fun sp' sp_k ev hl h => by
+    simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
+      (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
+        (.single 0 _ _ _ ev (.zero _) (.emptyKeyNode 0 _ _ _ ev hl h)))
+
+/-- The skeleton spent on `-`, `?` and `:`: each scan is traced through one real `block` step. -/
+lemma scanTrace_dash (tokens : Array (Positioned YamlToken)) (h : scan "-" = .ok tokens) :
+    TraceOf "-" (tokenEvents tokens) :=
+  scan_trace_of_gap "-" tokens (gapInd (by native_decide) (by decide) dashRoute0) h
+
+lemma scanTrace_question (tokens : Array (Positioned YamlToken)) (h : scan "?" = .ok tokens) :
+    TraceOf "?" (tokenEvents tokens) :=
+  scan_trace_of_gap "?" tokens (gapInd (by native_decide) (by decide) questionRoute0) h
+
+lemma scanTrace_colon (tokens : Array (Positioned YamlToken)) (h : scan ":" = .ok tokens) :
+    TraceOf ":" (tokenEvents tokens) :=
+  scan_trace_of_gap ":" tokens (gapInd (by native_decide) (by decide) colonRoute0) h
+end DashGap
+
+/-- The seed's tokens, offset and flow depth, read on a row. -/
+def seedReading (s : String) : List String × Nat × Nat :=
+  let sc := StreamBridge.scanSeed s
+  (sc.tokens.toList.map fun t => P91.tokName (some t.val), sc.offset, sc.flowLevel)
+end P148
+
+namespace P148Test
+def testFramesProducer (state : IO.Ref TestCollector) : IO Unit := do
+  let t := P148.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+  IO.println s!"P148 {repr t}"
+  check state "P148 the instrument reads at least one step" (t.steps > 0)
+  let gp := P148.gapTally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+  IO.println s!"P148 gap {repr gp}"
+  let cnt (k : String) : Nat := ((gp.find? (·.1 == k)).map (·.2)).getD 0
+  check state "P148 gap: 2688 corpus steps — block 1260, flowOpen 247, flowStep 934, flowClose 247"
+    ((gp.map (·.2)).foldl (· + ·) 0 == 2688 && cnt "flowOpen" == 247 && cnt "flowStep" == 934
+      && cnt "flowClose" == 247)
+  check state "P148 gap: block steps by character — '-' 237, ':' 172, '?' 29, '%' 64, '.' 101, '!' 96, '&' 54, '*' 9, other 426"
+    (cnt "block '-'" == 237 && cnt "block ':'" == 172 && cnt "block '?'" == 29 && cnt "block '%'" == 64
+      && cnt "block '.'" == 101 && cnt "block '!'" == 96 && cnt "block '&'" == 54 && cnt "block '*'" == 9
+      && cnt "block other" == 426)
+  -- Prediction (committed before the run): one `streamStart`, depth 0, offset 0 / 0 / 3 (the BOM's bytes).
+  let sd := ["", "a", "\uFEFFa"].map P148.seedReading
+  IO.println s!"P148 seed {repr sd}"
+  check state "P148 seed: `streamStart` alone, depth 0; a BOM's three bytes consumed"
+    (sd == [(["SS"], 0, 0), (["SS"], 0, 0), (["SS"], 3, 0)])
+  let z := P148.tally P147.shallowCandidates
+  IO.println s!"P148 shallow {repr z}"
+  check state "P148 corpus: 1260 steps; sentinel at the bottom, columns increasing, the preprocess leaves a PREFIX and the dispatch leaves the stack, pushes one level or pops, at every one"
+    (t.steps == 1260 && t.noSentinel.isEmpty && t.notPrefix.isEmpty && t.dispatchOther.isEmpty
+      && t.notIncreasing.isEmpty && t.noPrep == 0)
+  check state "P148 corpus: the preprocess pops one level at 12 steps and none at 1248"
+    (t.prePops == [("0", 1248), ("1", 12)])
+  check state "P148 corpus: the dispatch — same 986, a mapping level 163, a sequence level 92, one pop 19, the pops at document markers only"
+    (t.dispatch == [("same", 986), ("pushMap", 163), ("pushSeq", 92), ("pop1", 19)]
+      && t.popAt == [("'.'/col0", 16), ("'-'/col0", 3)])
+  check state "P148 shallower rows: one two-level pop, still a prefix; no dispatch pop"
+    (z.steps == 35 && z.prePops == [("0", 30), ("1", 4), ("2", 1)] && z.notPrefix.isEmpty
+      && z.dispatchOther.isEmpty && z.popAt.isEmpty && z.noSentinel.isEmpty && z.notIncreasing.isEmpty)
+  let lk := P148.tally P148.markerLookalikes
+  IO.println s!"P148 lookalikes {repr lk}"
+  check state "P148 pops by the scanner's marker predicates: 16 `atDocumentEnd`, 3 `atDocumentStart`, none at a non-marker"
+    (t.popMarker == [("docEnd", 16), ("docStart", 3)])
+  check state "P148 lookalikes (a non-marker `-` / `.` at column 0): 50 steps, the preprocess pops at 7, the dispatch at none"
+    (lk.steps == 50 && lk.prePops == [("0", 43), ("1", 7)] && lk.popAt.isEmpty && lk.popMarker.isEmpty
+      && lk.notPrefix.isEmpty && lk.dispatchOther.isEmpty)
+  check state "P148 column-0 `-` / `.` steps of the corpus, the two marker predicates read apart: 115 `-` start-only (3 pop), 97 `.` end-only (16 pop), 90 neither (none pops), none both"
+    (t.col0 == [("'-' start=true end=false pop=false", 112), ("'.' start=false end=true pop=false", 81),
+      ("'-' start=false end=false pop=false", 88), ("'.' start=false end=true pop=true", 16),
+      ("'.' start=false end=false pop=false", 2), ("'-' start=true end=false pop=true", 3)])
+  check state "P148 lookalikes: 9 column-0 `-` / `.` steps, both marker predicates false at every one (a first-character shortcut would say true), none pops"
+    (lk.col0 == [("'.' start=false end=false pop=false", 3), ("'-' start=false end=false pop=false", 6)])
+  -- The non-empty instances `gapInd` at `-`, `?`, `:`: the one `block` step and the trace each concludes.
+  let one (inp : String) (c : Char) : Bool :=
+    P148.indB inp c && ((P107.stepsOf inp).map (·.length)) == some 1
+      && (match scan inp with
+          | .ok toks => L4YAML.Proofs.Serialization.TokenEvents.tokenEvents toks == []
+          | _ => false)
+  check state "P148 `-`, `?`, `:`: every reading `indStep` spends holds; one scanner step; the scan's events are the empty trace"
+    (one "-" '-' && one "?" '?' && one ":" ':')
+  check state "P148 a reading of `indStep` fails off its input (`indB` is refutable): `-` read as `?`, and the input `a`"
+    (!P148.indB "-" '?' && !P148.indB "a" 'a')
+  let cmp := [P148.stepCmp "-" '-', P148.stepCmp "?" '?', P148.stepCmp ":" ':',
+    P148.stepCmp "-" '?', P148.stepCmp "-" ':', P148.stepCmp "a" '-']
+  IO.println s!"P148 stepCmp {cmp}"
+  check state "P148 `-`, `?`, `:`: the state `scanNextToken` returns is the block dispatcher's (`same`); a wrong dispatch (`-` as `?`, `-` as `:`, `a` as `-`) RETURNS a state and it `differs`"
+    (cmp == ["same", "same", "same", "differs", "differs", "differs"])
+end P148Test
+
+namespace P149
+/-! **Priority 149 (item 549): the flow fields of `ScanTraceGap`, PRICED.**  The tree already holds
+the flow steps on the T stack (`accum_step_flow_pairK`, `accum_step_content_pairK`,
+`accum_step_key_pairK` over `TFlowStackK`); what the fold's `F` owes beside them is read here on the
+1428 corpus steps that touch flow depth ≥ 1 (`flowOpen` 247, `flowStep` 934, `flowClose` 247).
+Predictions (written and committed before this instrument ran): F1 every step is taken by one of
+the three dispatchers the `pairK` lemmas cover — structural 0; flow indicators about 800, block
+indicators (`?` / `:`) about 150, content about 480; F2 the token array is extended (the old array
+is a prefix of the new) at every step except about 100, all of them a block-indicator `:` writing a
+saved key's slot; F3 the step's new tokens carry an event at about 80 steps; F4 of the 247 opens,
+about 10 follow a property run (the last token is an anchor or a tag); F5 about 150 of the 247 opens
+have the indentation stack at the sentinel alone (worded "at the root" when written; the third reading
+below shows that is not the same thing); F6 no step fails its preprocess.
+Second reading (prediction committed before it ran): F7 the state a flow step starts from holds a
+non-empty trailing property run — tokens whose events the T stack has not yet received, the lag any
+coupling of `TFlowStackK`'s `ev` to `tokenEvents` must carry — at about 40 of the 1428 steps, none of
+them taken by the block dispatcher.
+Third reading (review of the item: `openSentinelOnly` counts `[a]: b`, whose mapping level the scanner has
+not pushed yet at the `[`; 210 is "the stack is the sentinel alone", not "the flow node is the
+document's root node").  The sentinel-only opens are split by what follows the node's close: `key`
+when the next step is a `:` that pushes a mapping level, `node` otherwise.  Prediction, written and
+committed before it ran: F8 about 30 of the 210 are `key`, about 180 `node`; on the rows `[a]: b` and
+`[a]` the split reads one `key` and one `node`.
+Fourth reading (review: the item said the 205 `node` opens stand behind a document park, and
+`rootSplit` never reads the park).  `nodeBehind` reads, at each `node` open, the last token before
+the `[` / `{` once a trailing property run is dropped — a proxy for the park (stream start = the
+implicit document, `---`, a directive), not the T-side park itself.  Prediction, written and
+committed before it ran: F9 about 150 behind `streamStart`, about 50 behind `documentStart`, about 5
+behind `documentEnd` or a directive, and 0 behind anything else.
+F9 read 191 `streamStart`, 6 `documentEnd`, 4 `documentStart`, 4 `placeholder`: the last are
+`&x [a]`-shaped rows, where the saved-key slots precede the property run.  Fifth reading
+(`nodeBehindSlots`, the slots dropped with the run); prediction, written and committed before it
+ran: F10 195 `streamStart`, 6 `documentEnd`, 4 `documentStart`, nothing else.
+Sixth reading (review: the six proxy rows were checked as one histogram, so a row that stops being
+counted and a row that enters another's bucket could cancel).  Each row is read on its own
+(`proxyRows`: its opens, its sentinel-only opens, its `nodeBehindSlots`).  Prediction, written and
+committed before it ran: F11 every row has exactly 1 open; `[a]`, `--- [a]`, the directive row and
+`a⏎...⏎[b]` have 1 sentinel-only open behind `streamStart`, `documentStart`, `documentStart`,
+`documentEnd` in that order; `- [a]` and `k: [a]` have 0 sentinel-only opens and an empty reading. -/
+open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TokenEvents
+
+structure Tally where
+  steps : Nat := 0
+  disp : List (String × Nat) := []
+  notExtended : List (String × Nat) := []
+  eventful : List (String × Nat) := []
+  openAfterProps : Nat := 0
+  openSentinelOnly : Nat := 0
+  opens : Nat := 0
+  noPrep : Nat := 0
+  heldRun : List (String × Nat) := []
+  rootSplit : List (String × Nat) := []
+  nodeBehind : List (String × Nat) := []
+  nodeBehindSlots : List (String × Nat) := []
+  deriving Repr
+
+/-- The proxy's fixtures, each read on its own. -/
+def proxyRows : List String :=
+  ["[a]", "--- [a]", "%YAML 1.2\n--- [a]", "a\n...\n[b]", "- [a]", "k: [a]"]
+
+/-- The dispatcher that takes the step, in `scanNextToken`'s order. -/
+def dispatcherOf (pre : ScannerState) : Option (String × Char) :=
+  match scanNextToken_preprocess pre with
+  | .ok (some (s, c)) =>
+    match scanNextToken_dispatchStructural s c with
+    | .ok (some _) => some ("structural", c)
+    | _ =>
+      let s := if s.allowDirectives then { s with allowDirectives := false, documentEverStarted := true } else s
+      match scanNextToken_dispatchFlowIndicators s c with
+      | .ok (some _) => some ("flow", c)
+      | _ =>
+        match scanNextToken_dispatchBlockIndicators s c with
+        | .ok (some _) => some ("block", c)
+        | _ => some ("content", c)
+  | _ => none
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match scanFiltered s, P107.stepsOf s with
+    | .ok _, some sts =>
+      let arr := sts.toArray
+      for (pre, post) in sts, k in [0:arr.size] do
+        if pre.flowLevel == 0 && post.flowLevel ≥ 1 && pre.indents.size == 1 then
+          -- the first step after the node's close
+          let after := (arr.extract (k + 1) arr.size).toList.dropWhile (·.2.flowLevel ≥ 1)
+          let isKey := match after with
+            | _ :: (p2, q2) :: _ =>
+              q2.indents.size > p2.indents.size &&
+                (match scanNextToken_preprocess p2 with | .ok (some (_, c)) => c == ':' | _ => false)
+            | _ => false
+          t := { t with rootSplit := P111.bumpS t.rootSplit (if isKey then "key" else "node") }
+          if !isKey then
+            let before := (pre.tokens.toList.map (·.val)).reverse.dropWhile fun
+              | L4YAML.YamlToken.anchor _ | L4YAML.YamlToken.tag _ _ => true
+              | _ => false
+            let kind := match before.head? with
+              | none => "none"
+              | some tk => (((reprStr tk).splitOn " ").headD "").replace "L4YAML.YamlToken." ""
+            t := { t with nodeBehind := P111.bumpS t.nodeBehind kind }
+            let before2 := before.dropWhile fun
+              | L4YAML.YamlToken.placeholder => true
+              | _ => false
+            let kind2 := match before2.head? with
+              | none => "none"
+              | some tk => (((reprStr tk).splitOn " ").headD "").replace "L4YAML.YamlToken." ""
+            t := { t with nodeBehindSlots := P111.bumpS t.nodeBehindSlots kind2 }
+        if pre.flowLevel ≥ 1 || post.flowLevel ≥ 1 then
+          t := { t with steps := t.steps + 1 }
+          let field := if pre.flowLevel == 0 then "open" else if post.flowLevel == 0 then "close" else "step"
+          match dispatcherOf pre with
+          | some (d, c) =>
+            t := { t with disp := P111.bumpS t.disp s!"{field}/{d}" }
+            let a := pre.tokens.toList.map (·.val)
+            let b := post.tokens.toList.map (·.val)
+            if !a.isPrefixOf b then
+              t := { t with notExtended := P111.bumpS t.notExtended s!"{d} {repr c}" }
+            if tokenEvents post.tokens != tokenEvents pre.tokens then
+              t := { t with eventful := P111.bumpS t.eventful s!"{field}/{d}" }
+            if !(trailingPropertyRun pre.tokens).isEmpty then
+              t := { t with heldRun := P111.bumpS t.heldRun s!"{field}/{d}" }
+            if pre.flowLevel == 0 then
+              t := { t with opens := t.opens + 1 }
+              match pre.tokens.toList.getLast?.map (·.val) with
+              | some (L4YAML.YamlToken.anchor _) | some (L4YAML.YamlToken.tag _ _) => t := { t with openAfterProps := t.openAfterProps + 1 }
+              | _ => pure ()
+              if pre.indents.size == 1 then t := { t with openSentinelOnly := t.openSentinelOnly + 1 }
+          | none => t := { t with noPrep := t.noPrep + 1 }
+    | _, _ => pure ()
+  return t
+end P149
+
+namespace P149Test
+def testFlowPrice (state : IO.Ref TestCollector) : IO Unit := do
+  let t := P149.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+  IO.println s!"P149 {repr t}"
+  check state "P149 the instrument reads the 1428 flow steps; no preprocess fails" (t.steps == 1428 && t.noPrep == 0)
+  check state "P149 dispatchers: every flow step is a flow indicator (247 + 229 + 247), an in-flow `?` / `:` (171) or content (534); none structural"
+    (t.disp == [("open/flow", 247), ("step/block", 171), ("step/content", 534), ("close/flow", 247), ("step/flow", 229)])
+  check state "P149 tokens: the array is extended except at 117 in-flow `:` (a saved key's slot); events arrive at 107 content steps only"
+    (t.notExtended == [("block ':'", 117)] && t.eventful == [("step/content", 107)])
+  check state "P149 opens: 247, 210 with the stack the sentinel alone, 6 behind a property run"
+    (t.opens == 247 && t.openSentinelOnly == 210 && t.openAfterProps == 6)
+  check state "P149 held run: 99 steps start with a non-empty trailing property run, 6 of them at the block dispatcher"
+    (t.heldRun == [("step/content", 59), ("close/flow", 6), ("step/flow", 22), ("open/flow", 6), ("step/block", 6)])
+  let ex := (P149.tally ["[a]: b"]).rootSplit ++ (P149.tally ["[a]"]).rootSplit
+  IO.println s!"P149 split rows {repr ex}"
+  check state "P149 sentinel-only opens: 210 = 205 nodes no implicit-key `:` follows + 5 implicit keys"
+    (t.rootSplit == [("node", 205), ("key", 5)])
+  check state "P149 the 205 `node` opens by the last token before them (property run dropped): 191 stream start, 6 document end, 4 document start, 4 a saved-key slot"
+    (t.nodeBehind == [("streamStart", 191), ("documentEnd", 6), ("documentStart", 4), ("placeholder", 4)])
+  check state "P149 with the slots dropped too: 195 stream start, 6 document end, 4 document start, nothing else (a token proxy, not the T-side park)"
+    (t.nodeBehindSlots == [("streamStart", 195), ("documentEnd", 6), ("documentStart", 4)])
+  let px := P149.proxyRows.map fun r =>
+    let u := P149.tally [r]
+    (u.opens, u.openSentinelOnly, u.nodeBehindSlots)
+  IO.println s!"P149 proxy rows {repr px}"
+  check state "P149 the proxy row by row (opens, sentinel-only opens, token behind): `[a]` stream start; `--- [a]` and the directive row document start; `a⏎...⏎[b]` document end; `- [a]` and `k: [a]` open once and are not sentinel-only"
+    (px == [(1, 1, [("streamStart", 1)]), (1, 1, [("documentStart", 1)]), (1, 1, [("documentStart", 1)]),
+      (1, 1, [("documentEnd", 1)]), (1, 0, []), (1, 0, [])])
+  check state "P149 `[a]: b` is a `key` open, `[a]` a `node` open"
+    (ex == [("key", 1), ("node", 1)])
+end P149Test
+
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -21591,6 +22190,8 @@ def collectTests : IO VerifiedSuiteResult := do
   P142Test.testQuestionPark state
   P146Test.testBlockIndicatorSteps state
   P147Test.testClosingLandings state
+  P148Test.testFramesProducer state
+  P149Test.testFlowPrice state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
