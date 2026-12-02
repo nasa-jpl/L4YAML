@@ -311,7 +311,9 @@ def expectedCensus : String :=
 -- the twin of `question_open_map`; unreached until the depth-0 fold.
 -- 2026-11-28 (item 546, Row 19): corrHyp 639 → 641 — `TPendingNode.directive_step_docEnd` and `directive_step_park` (StreamBridge) hold `hcorr`: the `%` step
 -- behind a `...`, the twin of `PendingNode.dirRoute`'s `pendingDocEnd` arm; unreached until the depth-0 fold.
-  "corrHyp=641 streamConcl=92 both=45 free=0 pairConcl=1 held=3 pairAny=8"
+-- 2026-12-02 (item 551): corrHyp 641 → 642 — `HeldTrace.prop_step` (ContentBridge §10b) holds the pre-state's `h_corr`: it pins
+-- the held run's end (`ContentLead.props.h_end`) to the cursor; it concludes the held trace, not a stream.
+  "corrHyp=642 streamConcl=92 both=45 free=0 pairConcl=1 held=3 pairAny=8"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=
