@@ -97,8 +97,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- (thm 4266 → 4275), A-campaign 1161 → 1174 — StreamBridge's fold skeleton: `TDepth0`, `scanSeed`, `ScanTraceGap` with its
 -- constructor and six projections, and the lemmas `scanLoop_trace_of_gap`, `scanSeed_depth0`, `scan_trace_of_gap`.
 -- A-orphan stays 99: the test lemma `P148.scanTrace_empty` spends `scan_trace_of_gap`.
+-- 2026-12-02 (item 551): population 14104 → 14115 (thm 10201 → 10210, def 2520 → 2522), unreached 6002 → 6013 (thm 4275 → 4284),
+-- A-campaign 1174 → 1185: the coupling's eleven declarations (`props_snoc`; `HeldTrace`, `FlowCoupled`, `props_sepStop`, `lead_det`,
+-- `goOut_preprocess_inFlow`, `HeldTrace.spent` / `.of_value` / `.prop_step`, `trailingPropertyRun_push_real`, `dispatchFlow_pushes`),
+-- each called by a `pairK` step, none reached by a root until the flow fold; A-orphan stays 99.
 def expectedDeadCensus : String :=
-  "population=14104 thm=10201 def=2520 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6002 thm=4275 A-campaign=1174 A-orphan=99 C-api=1248 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
+  "population=14115 thm=10210 def=2522 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6013 thm=4284 A-campaign=1185 A-orphan=99 C-api=1248 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
