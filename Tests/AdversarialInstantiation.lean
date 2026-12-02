@@ -21733,6 +21733,9 @@ def testFlowPrice (state : IO.Ref TestCollector) : IO Unit := do
     let u := P149.tally [r]
     (u.opens, u.openSentinelOnly, u.nodeBehindSlots)
   IO.println s!"P149 proxy rows {repr px}"
+  check state "P149 the proxy row by row (opens, sentinel-only opens, token behind): `[a]` stream start; `--- [a]` and the directive row document start; `a⏎...⏎[b]` document end; `- [a]` and `k: [a]` open once and are not sentinel-only"
+    (px == [(1, 1, [("streamStart", 1)]), (1, 1, [("documentStart", 1)]), (1, 1, [("documentStart", 1)]),
+      (1, 1, [("documentEnd", 1)]), (1, 0, []), (1, 0, [])])
   check state "P149 `[a]: b` is a `key` open, `[a]` a `node` open"
     (ex == [("key", 1), ("node", 1)])
 end P149Test
