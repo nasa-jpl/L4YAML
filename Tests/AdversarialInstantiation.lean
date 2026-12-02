@@ -21576,6 +21576,170 @@ def testFramesProducer (state : IO.Ref TestCollector) : IO Unit := do
     (cmp == ["same", "same", "same", "differs", "differs", "differs"])
 end P148Test
 
+namespace P149
+/-! **Priority 149 (item 549): the flow fields of `ScanTraceGap`, PRICED.**  The tree already holds
+the flow steps on the T stack (`accum_step_flow_pairK`, `accum_step_content_pairK`,
+`accum_step_key_pairK` over `TFlowStackK`); what the fold's `F` owes beside them is read here on the
+1428 corpus steps that touch flow depth ≥ 1 (`flowOpen` 247, `flowStep` 934, `flowClose` 247).
+Predictions (written and committed before this instrument ran): F1 every step is taken by one of
+the three dispatchers the `pairK` lemmas cover — structural 0; flow indicators about 800, block
+indicators (`?` / `:`) about 150, content about 480; F2 the token array is extended (the old array
+is a prefix of the new) at every step except about 100, all of them a block-indicator `:` writing a
+saved key's slot; F3 the step's new tokens carry an event at about 80 steps; F4 of the 247 opens,
+about 10 follow a property run (the last token is an anchor or a tag); F5 about 150 of the 247 opens
+have the indentation stack at the sentinel alone (worded "at the root" when written; the third reading
+below shows that is not the same thing); F6 no step fails its preprocess.
+Second reading (prediction committed before it ran): F7 the state a flow step starts from holds a
+non-empty trailing property run — tokens whose events the T stack has not yet received, the lag any
+coupling of `TFlowStackK`'s `ev` to `tokenEvents` must carry — at about 40 of the 1428 steps, none of
+them taken by the block dispatcher.
+Third reading (review of the item: `openSentinelOnly` counts `[a]: b`, whose mapping level the scanner has
+not pushed yet at the `[`; 210 is "the stack is the sentinel alone", not "the flow node is the
+document's root node").  The sentinel-only opens are split by what follows the node's close: `key`
+when the next step is a `:` that pushes a mapping level, `node` otherwise.  Prediction, written and
+committed before it ran: F8 about 30 of the 210 are `key`, about 180 `node`; on the rows `[a]: b` and
+`[a]` the split reads one `key` and one `node`.
+Fourth reading (review: the item said the 205 `node` opens stand behind a document park, and
+`rootSplit` never reads the park).  `nodeBehind` reads, at each `node` open, the last token before
+the `[` / `{` once a trailing property run is dropped — a proxy for the park (stream start = the
+implicit document, `---`, a directive), not the T-side park itself.  Prediction, written and
+committed before it ran: F9 about 150 behind `streamStart`, about 50 behind `documentStart`, about 5
+behind `documentEnd` or a directive, and 0 behind anything else.
+F9 read 191 `streamStart`, 6 `documentEnd`, 4 `documentStart`, 4 `placeholder`: the last are
+`&x [a]`-shaped rows, where the saved-key slots precede the property run.  Fifth reading
+(`nodeBehindSlots`, the slots dropped with the run); prediction, written and committed before it
+ran: F10 195 `streamStart`, 6 `documentEnd`, 4 `documentStart`, nothing else.
+Sixth reading (review: the six proxy rows were checked as one histogram, so a row that stops being
+counted and a row that enters another's bucket could cancel).  Each row is read on its own
+(`proxyRows`: its opens, its sentinel-only opens, its `nodeBehindSlots`).  Prediction, written and
+committed before it ran: F11 every row has exactly 1 open; `[a]`, `--- [a]`, the directive row and
+`a⏎...⏎[b]` have 1 sentinel-only open behind `streamStart`, `documentStart`, `documentStart`,
+`documentEnd` in that order; `- [a]` and `k: [a]` have 0 sentinel-only opens and an empty reading. -/
+open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TokenEvents
+
+structure Tally where
+  steps : Nat := 0
+  disp : List (String × Nat) := []
+  notExtended : List (String × Nat) := []
+  eventful : List (String × Nat) := []
+  openAfterProps : Nat := 0
+  openSentinelOnly : Nat := 0
+  opens : Nat := 0
+  noPrep : Nat := 0
+  heldRun : List (String × Nat) := []
+  rootSplit : List (String × Nat) := []
+  nodeBehind : List (String × Nat) := []
+  nodeBehindSlots : List (String × Nat) := []
+  deriving Repr
+
+/-- The proxy's fixtures, each read on its own. -/
+def proxyRows : List String :=
+  ["[a]", "--- [a]", "%YAML 1.2\n--- [a]", "a\n...\n[b]", "- [a]", "k: [a]"]
+
+/-- The dispatcher that takes the step, in `scanNextToken`'s order. -/
+def dispatcherOf (pre : ScannerState) : Option (String × Char) :=
+  match scanNextToken_preprocess pre with
+  | .ok (some (s, c)) =>
+    match scanNextToken_dispatchStructural s c with
+    | .ok (some _) => some ("structural", c)
+    | _ =>
+      let s := if s.allowDirectives then { s with allowDirectives := false, documentEverStarted := true } else s
+      match scanNextToken_dispatchFlowIndicators s c with
+      | .ok (some _) => some ("flow", c)
+      | _ =>
+        match scanNextToken_dispatchBlockIndicators s c with
+        | .ok (some _) => some ("block", c)
+        | _ => some ("content", c)
+  | _ => none
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match scanFiltered s, P107.stepsOf s with
+    | .ok _, some sts =>
+      let arr := sts.toArray
+      for (pre, post) in sts, k in [0:arr.size] do
+        if pre.flowLevel == 0 && post.flowLevel ≥ 1 && pre.indents.size == 1 then
+          -- the first step after the node's close
+          let after := (arr.extract (k + 1) arr.size).toList.dropWhile (·.2.flowLevel ≥ 1)
+          let isKey := match after with
+            | _ :: (p2, q2) :: _ =>
+              q2.indents.size > p2.indents.size &&
+                (match scanNextToken_preprocess p2 with | .ok (some (_, c)) => c == ':' | _ => false)
+            | _ => false
+          t := { t with rootSplit := P111.bumpS t.rootSplit (if isKey then "key" else "node") }
+          if !isKey then
+            let before := (pre.tokens.toList.map (·.val)).reverse.dropWhile fun
+              | L4YAML.YamlToken.anchor _ | L4YAML.YamlToken.tag _ _ => true
+              | _ => false
+            let kind := match before.head? with
+              | none => "none"
+              | some tk => (((reprStr tk).splitOn " ").headD "").replace "L4YAML.YamlToken." ""
+            t := { t with nodeBehind := P111.bumpS t.nodeBehind kind }
+            let before2 := before.dropWhile fun
+              | L4YAML.YamlToken.placeholder => true
+              | _ => false
+            let kind2 := match before2.head? with
+              | none => "none"
+              | some tk => (((reprStr tk).splitOn " ").headD "").replace "L4YAML.YamlToken." ""
+            t := { t with nodeBehindSlots := P111.bumpS t.nodeBehindSlots kind2 }
+        if pre.flowLevel ≥ 1 || post.flowLevel ≥ 1 then
+          t := { t with steps := t.steps + 1 }
+          let field := if pre.flowLevel == 0 then "open" else if post.flowLevel == 0 then "close" else "step"
+          match dispatcherOf pre with
+          | some (d, c) =>
+            t := { t with disp := P111.bumpS t.disp s!"{field}/{d}" }
+            let a := pre.tokens.toList.map (·.val)
+            let b := post.tokens.toList.map (·.val)
+            if !a.isPrefixOf b then
+              t := { t with notExtended := P111.bumpS t.notExtended s!"{d} {repr c}" }
+            if tokenEvents post.tokens != tokenEvents pre.tokens then
+              t := { t with eventful := P111.bumpS t.eventful s!"{field}/{d}" }
+            if !(trailingPropertyRun pre.tokens).isEmpty then
+              t := { t with heldRun := P111.bumpS t.heldRun s!"{field}/{d}" }
+            if pre.flowLevel == 0 then
+              t := { t with opens := t.opens + 1 }
+              match pre.tokens.toList.getLast?.map (·.val) with
+              | some (L4YAML.YamlToken.anchor _) | some (L4YAML.YamlToken.tag _ _) => t := { t with openAfterProps := t.openAfterProps + 1 }
+              | _ => pure ()
+              if pre.indents.size == 1 then t := { t with openSentinelOnly := t.openSentinelOnly + 1 }
+          | none => t := { t with noPrep := t.noPrep + 1 }
+    | _, _ => pure ()
+  return t
+end P149
+
+namespace P149Test
+def testFlowPrice (state : IO.Ref TestCollector) : IO Unit := do
+  let t := P149.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+  IO.println s!"P149 {repr t}"
+  check state "P149 the instrument reads the 1428 flow steps; no preprocess fails" (t.steps == 1428 && t.noPrep == 0)
+  check state "P149 dispatchers: every flow step is a flow indicator (247 + 229 + 247), an in-flow `?` / `:` (171) or content (534); none structural"
+    (t.disp == [("open/flow", 247), ("step/block", 171), ("step/content", 534), ("close/flow", 247), ("step/flow", 229)])
+  check state "P149 tokens: the array is extended except at 117 in-flow `:` (a saved key's slot); events arrive at 107 content steps only"
+    (t.notExtended == [("block ':'", 117)] && t.eventful == [("step/content", 107)])
+  check state "P149 opens: 247, 210 with the stack the sentinel alone, 6 behind a property run"
+    (t.opens == 247 && t.openSentinelOnly == 210 && t.openAfterProps == 6)
+  check state "P149 held run: 99 steps start with a non-empty trailing property run, 6 of them at the block dispatcher"
+    (t.heldRun == [("step/content", 59), ("close/flow", 6), ("step/flow", 22), ("open/flow", 6), ("step/block", 6)])
+  let ex := (P149.tally ["[a]: b"]).rootSplit ++ (P149.tally ["[a]"]).rootSplit
+  IO.println s!"P149 split rows {repr ex}"
+  check state "P149 sentinel-only opens: 210 = 205 nodes no implicit-key `:` follows + 5 implicit keys"
+    (t.rootSplit == [("node", 205), ("key", 5)])
+  check state "P149 the 205 `node` opens by the last token before them (property run dropped): 191 stream start, 6 document end, 4 document start, 4 a saved-key slot"
+    (t.nodeBehind == [("streamStart", 191), ("documentEnd", 6), ("documentStart", 4), ("placeholder", 4)])
+  check state "P149 with the slots dropped too: 195 stream start, 6 document end, 4 document start, nothing else (a token proxy, not the T-side park)"
+    (t.nodeBehindSlots == [("streamStart", 195), ("documentEnd", 6), ("documentStart", 4)])
+  let px := P149.proxyRows.map fun r =>
+    let u := P149.tally [r]
+    (u.opens, u.openSentinelOnly, u.nodeBehindSlots)
+  IO.println s!"P149 proxy rows {repr px}"
+  check state "P149 the proxy row by row (opens, sentinel-only opens, token behind): `[a]` stream start; `--- [a]` and the directive row document start; `a⏎...⏎[b]` document end; `- [a]` and `k: [a]` open once and are not sentinel-only"
+    (px == [(1, 1, [("streamStart", 1)]), (1, 1, [("documentStart", 1)]), (1, 1, [("documentStart", 1)]),
+      (1, 1, [("documentEnd", 1)]), (1, 0, []), (1, 0, [])])
+  check state "P149 `[a]: b` is a `key` open, `[a]` a `node` open"
+    (ex == [("key", 1), ("node", 1)])
+end P149Test
+
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -22027,6 +22191,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P146Test.testBlockIndicatorSteps state
   P147Test.testClosingLandings state
   P148Test.testFramesProducer state
+  P149Test.testFlowPrice state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
