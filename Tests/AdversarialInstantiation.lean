@@ -21196,8 +21196,8 @@ def tally (rows : List String) : Tally := Id.run do
             else t := { t with notPrefix := t.notPrefix ++ [tag] }
             if b == m then t := { t with dispatch := P111.bumpS t.dispatch "same" }
             else if b.length == m.length + 1 && m.isPrefixOf b then
-              t := { t with dispatch := P111.bumpS t.dispatch
-                (if (b.getLast?.map (·.2)).getD false then "pushSeq" else "pushMap") }
+              let kind := if (b.getLast?.map (·.2)).getD false then "pushSeq" else "pushMap"
+              t := { t with dispatch := P111.bumpS t.dispatch kind }
             else if b.isPrefixOf m then
               t := { t with dispatch := P111.bumpS t.dispatch s!"pop{m.length - b.length}" }
             else t := { t with dispatchOther := t.dispatchOther ++ [tag] }
