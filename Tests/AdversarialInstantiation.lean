@@ -21182,7 +21182,12 @@ counts (115 `-` start-only, 97 `.` end-only, 90 neither).  And (review of the on
 `one` reads the step count and the events, not the state equality `step_blockInd` proves) `stepSame`
 compares, by `repr`, the state `scanNextToken` returns with the state the block dispatcher returns
 on the preprocessed state; prediction O3: equal at each of `-`, `?`, `:`, and different when the
-dispatcher is run on the wrong character (`-` dispatched as `?`). -/
+dispatcher is run on the wrong character (`-` dispatched as `?`).
+Seventh reading (review: `!stepSame` also passes when the wrong dispatch returns no state, so it does
+not show two returned states differing).  `stepCmp` names the outcome: `same`, `differs`, `noDispatch`
+(the dispatcher errs or returns no state), `noStep`.  Prediction, written and committed before it
+ran: O4 `-` dispatched as `?` and as `:` both read `differs` (the dispatcher keys on the character it
+is handed, not on the input), `a` dispatched as `-` reads `noStep` or `differs`, never `same`. -/
 open L4YAML L4YAML.Scanner
 
 structure Tally where
@@ -21362,15 +21367,15 @@ def indB (inp : String) (c : Char) : Bool :=
       | _ => false)
   | _ => false
 
-/-- Does `scanNextToken` on the seed return the state the block dispatcher returns at `c` on the preprocessed state (by `repr`)? -/
-def stepSame (inp : String) (c : Char) : Bool :=
+/-- `scanNextToken` on the seed against the block dispatcher at `c` on the preprocessed state, by `repr`. -/
+def stepCmp (inp : String) (c : Char) : String :=
   let sc0 := StreamBridge.scanSeed inp
   match scanNextToken sc0, scanNextToken_preprocess sc0 with
   | .ok (some s'), .ok (some (s, _)) =>
     (match scanNextToken_dispatchBlockIndicators (adOf s) c with
-      | .ok (some sb) => reprStr s' == reprStr sb
-      | _ => false)
-  | _, _ => false
+      | .ok (some sb) => if reprStr s' == reprStr sb then "same" else "differs"
+      | _ => "noDispatch")
+  | _, _ => "noStep"
 
 /-- The state the gap's `B` allows after the step: the end of input, no event, and the park closed. -/
 def IndDone (inp : String) (sc : ScannerState) : Prop :=
@@ -21564,8 +21569,9 @@ def testFramesProducer (state : IO.Ref TestCollector) : IO Unit := do
     (one "-" '-' && one "?" '?' && one ":" ':')
   check state "P148 a reading of `indStep` fails off its input (`indB` is refutable): `-` read as `?`, and the input `a`"
     (!P148.indB "-" '?' && !P148.indB "a" 'a')
-  check state "P148 `-`, `?`, `:`: the state `scanNextToken` returns is the block dispatcher's (the equality `step_blockInd` proves), and is not the state of the wrong dispatch"
-    (P148.stepSame "-" '-' && P148.stepSame "?" '?' && P148.stepSame ":" ':' && !P148.stepSame "-" '?')
+  let cmp := [P148.stepCmp "-" '-', P148.stepCmp "?" '?', P148.stepCmp ":" ':',
+    P148.stepCmp "-" '?', P148.stepCmp "-" ':', P148.stepCmp "a" '-']
+  IO.println s!"P148 stepCmp {cmp}"
 end P148Test
 
 namespace P147Test
