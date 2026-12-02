@@ -21237,6 +21237,47 @@ def gapTally (rows : List String) : List (String × Nat) := Id.run do
         h := P111.bumpS h k
     | _, _ => pure ()
   return h
+
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TokenEvents L4YAML.Surface
+
+/-- `scan` is its loop from `scanSeed`, by definition. -/
+lemma scan_eq_seed (input : String) :
+    scan input = scanLoop (scanSeed input) ((input.utf8ByteSize + 1) * 4) := rfl
+
+/-- The empty input's seed is already at the end of input. -/
+lemma seedEmpty_none : scanNextToken (scanSeed "") = .ok none := by
+  have h : (match scanNextToken (scanSeed "") with | .ok none => true | _ => false) = true := by
+    native_decide
+  revert h
+  cases scanNextToken (scanSeed "") with
+  | error e => simp
+  | ok o => cases o <;> simp
+
+/-- The end of the empty input adds no event. -/
+lemma seedEmpty_events :
+    tokenEvents ((unwindIndents (scanSeed "") (-1)).emit .streamEnd).tokens = [] := by native_decide
+
+/-- **The gap is inhabited on the empty input** (Rule 2's smallest instance): no step exists, and
+the end of input closes the empty stream.  `B` pins the one reachable state. -/
+lemma gapEmpty : ScanTraceGap (· = scanSeed "") (fun _ => False) "" where
+  seed := rfl
+  block := fun sc s' h _ _ hb => by rw [hb.2, seedEmpty_none] at h; cases h
+  flowOpen := fun sc s' h _ _ hb => by rw [hb.2, seedEmpty_none] at h; cases h
+  flowStep := fun _ _ _ _ _ h => h.elim
+  flowClose := fun _ _ _ _ _ h => h.elim
+  finish := fun sc _ _ _ _ _ hb => by
+    rw [hb.2, seedEmpty_events]
+    exact ⟨0, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)⟩
+
+/-- The skeleton, spent unconditionally on the empty input: its scan's events are its trace. -/
+lemma scanTrace_empty (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
+    TraceOf "" (tokenEvents tokens) := scan_trace_of_gap "" tokens gapEmpty h
+
+/-- The seed's tokens, offset and flow depth, read on a row. -/
+def seedReading (s : String) : List String × Nat × Nat :=
+  let sc := scanSeed s
+  (sc.tokens.toList.map fun t => P91.tokName (some t.val), sc.offset, sc.flowLevel)
 end P148
 
 namespace P148Test
@@ -21244,7 +21285,21 @@ def testFramesProducer (state : IO.Ref TestCollector) : IO Unit := do
   let t := P148.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
   IO.println s!"P148 {repr t}"
   check state "P148 the instrument reads at least one step" (t.steps > 0)
-  IO.println s!"P148 gap {repr (P148.gapTally (P113.allRows ++ P118.extraRows ++ P135.extraRows))}"
+  let gp := P148.gapTally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+  IO.println s!"P148 gap {repr gp}"
+  let cnt (k : String) : Nat := ((gp.find? (·.1 == k)).map (·.2)).getD 0
+  check state "P148 gap: 2688 corpus steps — block 1260, flowOpen 247, flowStep 934, flowClose 247"
+    ((gp.map (·.2)).foldl (· + ·) 0 == 2688 && cnt "flowOpen" == 247 && cnt "flowStep" == 934
+      && cnt "flowClose" == 247)
+  check state "P148 gap: block steps by character — '-' 237, ':' 172, '?' 29, '%' 64, '.' 101, '!' 96, '&' 54, '*' 9, other 426"
+    (cnt "block '-'" == 237 && cnt "block ':'" == 172 && cnt "block '?'" == 29 && cnt "block '%'" == 64
+      && cnt "block '.'" == 101 && cnt "block '!'" == 96 && cnt "block '&'" == 54 && cnt "block '*'" == 9
+      && cnt "block other" == 426)
+  -- Prediction (committed before the run): one `streamStart`, depth 0, offset 0 / 0 / 3 (the BOM's bytes).
+  let sd := ["", "a", "\uFEFFa"].map P148.seedReading
+  IO.println s!"P148 seed {repr sd}"
+  check state "P148 seed: `streamStart` alone, depth 0; a BOM's three bytes consumed"
+    (sd == [(["SS"], 0, 0), (["SS"], 0, 0), (["SS"], 3, 0)])
   let z := P148.tally P147.shallowCandidates
   IO.println s!"P148 shallow {repr z}"
   check state "P148 corpus: 1260 steps; sentinel at the bottom, columns increasing, the preprocess leaves a PREFIX and the dispatch leaves the stack, pushes one level or pops, at every one"
