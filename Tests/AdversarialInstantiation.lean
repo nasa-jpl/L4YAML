@@ -21557,12 +21557,13 @@ indicators (`?` / `:`) about 150, content about 480; F2 the token array is exten
 is a prefix of the new) at every step except about 100, all of them a block-indicator `:` writing a
 saved key's slot; F3 the step's new tokens carry an event at about 80 steps; F4 of the 247 opens,
 about 10 follow a property run (the last token is an anchor or a tag); F5 about 150 of the 247 opens
-are at the root (the indentation stack is the sentinel alone); F6 no step fails its preprocess.
+have the indentation stack at the sentinel alone (worded "at the root" when written; the third reading
+below shows that is not the same thing); F6 no step fails its preprocess.
 Second reading (prediction committed before it ran): F7 the state a flow step starts from holds a
 non-empty trailing property run — tokens whose events the T stack has not yet received, the lag any
 coupling of `TFlowStackK`'s `ev` to `tokenEvents` must carry — at about 40 of the 1428 steps, none of
 them taken by the block dispatcher.
-Third reading (review of the item: `openAtRoot` counts `[a]: b`, whose mapping level the scanner has
+Third reading (review of the item: `openSentinelOnly` counts `[a]: b`, whose mapping level the scanner has
 not pushed yet at the `[`; 210 is "the stack is the sentinel alone", not "the flow node is the
 document's root node").  The sentinel-only opens are split by what follows the node's close: `key`
 when the next step is a `:` that pushes a mapping level, `node` otherwise.  Prediction, written and
@@ -21576,7 +21577,7 @@ structure Tally where
   notExtended : List (String × Nat) := []
   eventful : List (String × Nat) := []
   openAfterProps : Nat := 0
-  openAtRoot : Nat := 0
+  openSentinelOnly : Nat := 0
   opens : Nat := 0
   noPrep : Nat := 0
   heldRun : List (String × Nat) := []
@@ -21634,7 +21635,7 @@ def tally (rows : List String) : Tally := Id.run do
               match pre.tokens.toList.getLast?.map (·.val) with
               | some (L4YAML.YamlToken.anchor _) | some (L4YAML.YamlToken.tag _ _) => t := { t with openAfterProps := t.openAfterProps + 1 }
               | _ => pure ()
-              if pre.indents.size == 1 then t := { t with openAtRoot := t.openAtRoot + 1 }
+              if pre.indents.size == 1 then t := { t with openSentinelOnly := t.openSentinelOnly + 1 }
           | none => t := { t with noPrep := t.noPrep + 1 }
     | _, _ => pure ()
   return t
@@ -21650,7 +21651,7 @@ def testFlowPrice (state : IO.Ref TestCollector) : IO Unit := do
   check state "P149 tokens: the array is extended except at 117 in-flow `:` (a saved key's slot); events arrive at 107 content steps only"
     (t.notExtended == [("block ':'", 117)] && t.eventful == [("step/content", 107)])
   check state "P149 opens: 247, 210 with the stack the sentinel alone, 6 behind a property run"
-    (t.opens == 247 && t.openAtRoot == 210 && t.openAfterProps == 6)
+    (t.opens == 247 && t.openSentinelOnly == 210 && t.openAfterProps == 6)
   check state "P149 held run: 99 steps start with a non-empty trailing property run, 6 of them at the block dispatcher"
     (t.heldRun == [("step/content", 59), ("close/flow", 6), ("step/flow", 22), ("open/flow", 6), ("step/block", 6)])
   let ex := (P149.tally ["[a]: b"]).rootSplit ++ (P149.tally ["[a]"]).rootSplit
