@@ -20721,6 +20721,499 @@ def testBlockIndicatorSteps (state : IO.Ref TestCollector) : IO Unit := do
     (pre.all (· == tk ["placeholder", "placeholder"]))
 end P146Test
 
+namespace P147
+/-! **Priority 147 (item 547): the closing landings, priced — what the open trace must remember of an
+open collection.**  Every depth-0 block-indicator step (`-` / `?` / `:` last) that does NOT open a
+collection (no `blockSequenceStart` / `blockMappingStart` pushed by the step): a NEXT entry of a level
+that is already open.  Read: is the level the step leaves on top of `indents` already an entry of the
+stack BEFORE the step (so the level is a projection of the scanner state, Rule 8), how many levels sit
+above it there (the levels the step closes), whether that equals the `blockEnd`s the step pushes,
+whether the level's kind is the indicator's (`isSequence` for `-`, a mapping for `:` / `?`), and how
+deep the stack is.
+Predictions (written and committed before this instrument ran): T1 26 `-` (118 - 92), about 140 `:`,
+0 `?` do not open; T2 the level on top after the step is an entry of the stack before it at every one
+(0 missing); T3 the levels above it number exactly the `blockEnd`s pushed at every one (0 mismatches),
+nonzero at 7; T4 the kind agrees at every one (0 mismatches); T5 the deepest stack before such a step
+holds 4 entries, the sentinel included.
+Second reading (review of #394): a `:` that adds ONLY its `value` token is the value indicator of an
+explicit key already open (`? a⏎: b`), not a next entry; it is counted apart (`explicitValue`).
+Predictions (committed before the re-run): V1 9 of the 37 `:` are explicit-key values, leaving 28 next
+entries; V2 all 9 close no level (`value/0` 31 → 22, `value/1` stays 6); V3 the 5 kind mismatches and
+the 26 `-` are unmoved.  And for the concrete resumed entry `*a : *b⏎*c : *d` (`resumedOrder`): W1 the
+route derived at the second `:` closes the stream with events `a`, `b`, `c`, `d` in that order.
+Third reading (second review of #394): "adds only `value`" is not `scanValue`'s test.  A keyless `:`
+deeper or shallower than the pending `?` is a NEW empty-key entry (`? earth: blue⏎  : x`); the split
+is now `scanValue`'s own `explicitValue` (`P144Test.explicitAt` at the step's state).  Predictions
+(committed before the re-run): X1 exactly 1 of the 17 moves to the next entries (17 → 16 explicit,
+`value/0` 14 → 13; 20 → 21 next `:`); X2 it closes no level, its landed level is a mapping in the
+stack before the step (0 missing, 0 end mismatches, 5 kind mismatches still); X3 no step that writes
+a `key` is explicit by `explicitAt` (the two tests differ only on keyless `:`).
+The corpus holds no keyless `:` off the `?`'s column (X1 REFUTED: 0 move), so two rows are read
+apart (`offColumnRows`).  Predictions (committed before that run): Y1 `? earth: blue⏎  : x⏎: y`
+gives one keyless NEW entry (`: x`, no level closed) and one explicit value (`: y`); Y2
+`k:⏎  ? a⏎: v` gives one keyless new entry closing one level and no explicit value; Y3 both land on
+a mapping level of the stack before the step (0 missing, 0 end / kind mismatches).
+Fourth reading (third review of #394): the shallower row writes its `key`, so only the deeper row
+tells `explicitAt` from "adds only `value`".  Predictions (committed before the run) on
+`shallowCandidates`: Z1 no candidate has a keyless next-entry `:` (a `:` shallower than the `?`
+closes the `?`'s level and writes its own `key`); Z2 none is explicit; Z3 at least two fail to scan
+or reach no such step (empty tally).
+Fifth reading (fourth review of #394): an empty tally does not say whether the scanner refused the
+row.  Prediction (committed before `scanStatus` ran): A1 the two empty rows (`- ? a⏎: v`,
+`k:⏎    ? a⏎  : v`) are both REJECTED by `scanFiltered`; the other five scan and have steps. -/
+open L4YAML L4YAML.Scanner P107 P111 P113
+
+structure Tally where
+  kinds : List (String × Nat) := []
+  missing : List String := []
+  popped : List (String × Nat) := []
+  endMismatch : List String := []
+  kindMismatch : List String := []
+  depths : List (String × Nat) := []
+  explicitValue : List (String × Nat) := []
+  keylessEntry : List String := []
+  explicitKeyed : List String := []
+  deriving Repr
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match scanFiltered s, P107.stepsOf s with
+    | .ok _, some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          let real (l : List (Positioned YamlToken)) := (l.filter fun tk => !P119.isPlaceholder tk.val).map (P111.kindOf ·.val)
+          let a := real pre.tokens.toList
+          let b := real post.tokens.toList
+          match b.reverse.head? with
+          | some k =>
+            if b.length > a.length && (k == "bEntry" || k == "key" || k == "value") then
+              let cnt (l : List String) (x : String) := (l.filter (· == x)).length
+              let opened := cnt b "bSeqStart" + cnt b "bMapStart" > cnt a "bSeqStart" + cnt a "bMapStart"
+              let ends := cnt b "bEnd" - cnt a "bEnd"
+              let tag := s!"{k} @{repr (String.ofList (s.toList.take 40))}"
+              let keyless := cnt b "key" == cnt a "key"
+              let explicit := k == "value" && P144Test.explicitAt pre
+              if explicit && !keyless then t := { t with explicitKeyed := t.explicitKeyed ++ [tag] }
+              if !opened && explicit then
+                t := { t with explicitValue := bumpS t.explicitValue s!"value/{ends}" }
+              else if !opened then
+                if k == "value" && keyless then t := { t with keylessEntry := t.keylessEntry ++ [tag] }
+                let preL := pre.indents.toList
+                t := { t with kinds := bumpS t.kinds k,
+                              depths := bumpS t.depths s!"{preL.length}" }
+                match post.indents.back? with
+                | some top =>
+                  match preL.reverse.findIdx? (· == top) with
+                  | some d =>
+                    t := { t with popped := bumpS t.popped s!"{k}/{d}",
+                                  endMismatch := if d == ends then t.endMismatch else t.endMismatch ++ [s!"{tag} above={d} ends={ends}"],
+                                  kindMismatch := if top.isSequence == (k == "bEntry") then t.kindMismatch else t.kindMismatch ++ [tag] }
+                  | none => t := { t with missing := t.missing ++ [tag] }
+                | none => t := { t with missing := t.missing ++ [tag] }
+          | none => pure ()
+    | _, _ => pure ()
+  return t
+
+/-- `:` off the pending `?`'s column: deeper (keyless, inside the key's content) and shallower
+(it writes its `key`, so only the deeper row separates `explicitAt` from "adds only `value`"). -/
+def offColumnRows : List String := ["? earth: blue\n  : x\n: y", "k:\n  ? a\n: v"]
+
+/-- Rows with a `:` shallower than a pending `?`, searched for a keyless one. -/
+def shallowCandidates : List String :=
+  ["k:\n  ? a\n: v", "k:\n  ? a\n  ? b\n: v", "- ? a\n: v", "k:\n    ? a\n  : v", "a:\n  b:\n    ? c\n  : d",
+   "k:\n  ?\n: v", "k:\n  ? a: b\n: v"]
+
+/-- Why a row's tally can be empty: the scanner refused it, or `stepsOf` gave no steps. -/
+def scanStatus (s : String) : String :=
+  match scanFiltered s, P107.stepsOf s with
+  | .error _, _ => "rejected"
+  | .ok _, none => "noSteps"
+  | .ok _, some _ => "scanned"
+
+section Statements
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge (TSLYamlStream)
+open L4YAML.Proofs.CouplingBridge
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
+open L4YAML.Proofs.Serialization.TokenEvents (goOut)
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+open L4YAML.Surface
+
+/-- The tokens the two-entry inputs hold before the second indicator: all silent. -/
+def silentKind (t : YamlToken) : Bool :=
+  t == .placeholder || t == .blockSequenceStart || t == .blockEntry || t == .blockMappingStart ||
+    t == .key || t == .value
+
+/-- The three-character input `c⏎c`. -/
+def twoIn (c : Char) : String := String.ofList [c, '\n', c]
+
+/-- The scanner's own readings at `c⏎c`: the first indicator's step off the preprocessed state, then
+the state the SECOND indicator's dispatch starts from (after the second preprocess), and that dispatch.
+Predictions (written and committed before this ran): U1 true at each of `-`, `?`, `:`; U2 the second
+dispatch's result carries 0 events; U3 its tokens are placeholder, placeholder, `blockSequenceStart`,
+`blockEntry`, placeholder, placeholder, `blockEntry` at `-`; the same with `blockMappingStart` / `key`
+/ `key` at `?`; `blockMappingStart`, `key`, `value`, `key`, placeholder, `value` at `:` (no second
+`blockMappingStart`, no `blockEnd` anywhere: the level stays open); U4 the stack before the second
+dispatch is the sentinel and the one level at column 0, of the indicator's kind. -/
+def secondStepB (c : Char) : Bool :=
+  match scanNextToken_preprocess (ScannerState.mk' (twoIn c)) with
+  | .ok (some (s₀, c₀)) =>
+    c₀ == c && s₀.offset == 0 && s₀.col == 0 && s₀.input == twoIn c && s₀.peek? == some c &&
+    s₀.tokens.toList.all (·.val == .placeholder) &&
+    (match scanNextToken_dispatchBlockIndicators s₀ c with
+     | .ok (some s₁) =>
+       (match scanNextToken_preprocess s₁ with
+        | .ok (some (s, c')) =>
+          c' == c && s.offset == 2 && s.col == 0 && s.input == twoIn c && s.peek? == some c &&
+          c.utf8Size == 1 && s.tokens.toList.all (silentKind ·.val) &&
+          ((s.tokens.toList.drop s.simpleKey.tokenIndex).take 2).all (·.val == .placeholder) &&
+          (match scanNextToken_dispatchBlockIndicators s c with | .ok (some _) => true | _ => false)
+        | _ => false)
+     | _ => false)
+  | _ => false
+
+/-- The second dispatch's result, read by the executable: token kinds, event count, and the stack the
+dispatch started from. -/
+def secondStepOut (c : Char) : Option (List String × Nat × List (Int × Bool)) :=
+  match scanNextToken_preprocess (ScannerState.mk' (twoIn c)) with
+  | .ok (some (s₀, _)) =>
+    match scanNextToken_dispatchBlockIndicators s₀ c with
+    | .ok (some s₁) =>
+      match scanNextToken_preprocess s₁ with
+      | .ok (some (s, _)) =>
+        match scanNextToken_dispatchBlockIndicators s c with
+        | .ok (some s') => some (s'.tokens.toList.map (reprStr ·.val), (goOut s'.tokens.toList []).1.length,
+            s.indents.toList.map fun e => (e.column, e.isSequence))
+        | _ => none
+      | _ => none
+    | _ => none
+  | _ => none
+
+/-- Silent tokens leave `goOut` where it started. -/
+lemma goOut_silentKinds : ∀ l : List (Positioned YamlToken), (∀ t ∈ l, silentKind t.val = true) →
+    goOut l [] = ([], [])
+  | [], _ => rfl
+  | t :: ts, hl => by
+    have ht := hl t (by simp)
+    simp only [silentKind, Bool.or_eq_true, beq_iff_eq] at ht
+    rw [L4YAML.Proofs.Serialization.TokenEvents.goOut_silent t
+      (by rcases ht with ((((h | h) | h) | h) | h) | h <;> rw [h] <;> rfl)
+      (by rcases ht with ((((h | h) | h) | h) | h) | h <;> rw [h] <;> simp)
+      (by intro _ _; rcases ht with ((((h | h) | h) | h) | h) | h <;> rw [h] <;> simp)]
+    exact goOut_silentKinds ts fun t' ht' => hl t' (by simp [ht'])
+
+/-- The line break between the two entries, as `[79]`. -/
+lemma twoIn_ssl (c : Char) : SSLComments ⟨['\n', c], 1⟩ ⟨[c], 0⟩ :=
+  .withComment _ _ _ (.noSep _ _ (.break _ _ (.lf _ _))) (.nil _)
+
+/-- **A REAL second entry, its route derived from the open level's frame**: at `c⏎c` the first
+indicator's step runs through `indicator_step_park` on `h_first`; the second starts from the state the
+scanner's own preprocess reaches, takes the route `h_second` (built by the callers from
+`TResumeFrames`, not assumed), and its returned park closes the empty node into the stream. -/
+lemma secondStep_closes (c : Char) (hb : secondStepB c = true)
+    (h_first : TPendingNode.IndicatorRoute ⟨[c, '\n', c], 0⟩ ⟨[c, '\n', c], 0⟩ ([] ++ []) c)
+    (h_second : TPendingNode.IndicatorRoute ⟨[c, '\n', c], 0⟩ ⟨[c], 0⟩ ([] ++ []) c) :
+    ∃ s₀ s₁ s_ad s' : ScannerState,
+      scanNextToken_preprocess (ScannerState.mk' (twoIn c)) = .ok (some (s₀, c)) ∧
+      scanNextToken_dispatchBlockIndicators s₀ c = .ok (some s₁) ∧
+      scanNextToken_preprocess s₁ = .ok (some (s_ad, c)) ∧
+      scanNextToken_dispatchBlockIndicators s_ad c = .ok (some s') ∧
+      TLYamlStream ⟨[c, '\n', c], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] := by
+  have hlist : (twoIn c).toList = [c, '\n', c] := by simp [twoIn]
+  unfold secondStepB at hb
+  split at hb
+  · rename_i s₀ c₀ h_pre₀
+    simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at hb
+    obtain ⟨⟨⟨⟨⟨⟨hc₀, hoff₀⟩, hcol₀⟩, hin₀⟩, hpeek₀⟩, htok₀⟩, hd₀⟩ := hb
+    subst hc₀
+    split at hd₀
+    · rename_i s₁ h_disp₀
+      split at hd₀
+      · rename_i s_ad c' h_pre
+        simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at hd₀
+        obtain ⟨⟨⟨⟨⟨⟨⟨⟨hc, hoff⟩, hcol⟩, hin⟩, hpeek⟩, hu⟩, htok⟩, hslot⟩, hd⟩ := hd₀
+        subst hc
+        split at hd
+        · rename_i s' h_disp
+          have h0 : ScannerSurfCorr (ScannerState.mk' (twoIn c')) ⟨(twoIn c').toList, 0⟩ :=
+            initial_corr _ _ (chars_from_zero_toList _)
+          obtain ⟨sp₀, hcorr₀⟩ :=
+            L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr _ _ h0 s₀ c' h_pre₀
+          have hsp₀ : sp₀ = ⟨[c', '\n', c'], 0⟩ := by
+            have h1 := hcorr₀.chars_from
+            rw [hin₀, hoff₀] at h1
+            have h2 := CharsFromOffset_unique h1 (chars_from_zero_toList (twoIn c'))
+            have h3 := hcorr₀.col_eq
+            cases sp₀; simp_all
+          subst hsp₀
+          have hS₀ : TSLYamlStream ⟨[c', '\n', c'], 0⟩ s₀ ⟨[c', '\n', c'], 0⟩ [] [] [] :=
+            ⟨(TSLYamlStream.seed [c', '\n', c'] (ScannerState.mk' "") (by simp [ScannerState.mk'])).stream,
+              goOut_silentKinds _ fun t ht => by rw [htok₀ t ht]; rfl⟩
+          obtain ⟨sp₁, h_lit₁, hcorr₁, _, _⟩ := TPendingNode.indicator_step_park hS₀ hcorr₀ hpeek₀ h_disp₀
+            (fun _ i t hi ht => htok₀ t (List.mem_of_getElem? ht)) h_first
+          obtain ⟨sp, hcorr⟩ :=
+            L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr _ _ hcorr₁ s_ad c' h_pre
+          have hsp : sp = ⟨[c'], 0⟩ := by
+            obtain ⟨pre, hp, hb⟩ := hcorr.input_prefix
+            have h3 := hcorr.col_eq
+            rw [hin, hlist] at hp
+            rw [hoff] at hb
+            have hn : '\n'.utf8Size = 1 := by decide
+            rcases pre with _ | ⟨a, _ | ⟨b, _ | ⟨d, r⟩⟩⟩
+            · simp [listByteSize] at hb
+            · simp only [List.cons_append, List.nil_append, List.cons.injEq] at hp
+              obtain ⟨rfl, _⟩ := hp
+              simp [listByteSize] at hb; omega
+            · simp only [List.cons_append, List.nil_append, List.cons.injEq] at hp
+              obtain ⟨_, _, hp⟩ := hp
+              cases sp; simp_all
+            · simp only [List.cons_append, List.cons.injEq] at hp
+              obtain ⟨rfl, rfl, rfl, _⟩ := hp
+              simp [listByteSize] at hb; omega
+          subst hsp
+          have hS : TSLYamlStream ⟨[c', '\n', c'], 0⟩ s_ad ⟨[c', '\n', c'], 0⟩ [] [] [] :=
+            ⟨hS₀.stream, goOut_silentKinds _ htok⟩
+          obtain ⟨sp', h_lit, _, hS', hP⟩ := TPendingNode.indicator_step_park hS hcorr hpeek h_disp
+            (fun _ i t hi ht => by
+              apply hslot t
+              rw [List.mem_iff_getElem?]
+              rcases hi with rfl | rfl
+              · exact ⟨0, by simpa [List.getElem?_take, List.getElem?_drop] using ht⟩
+              · exact ⟨1, by simpa [List.getElem?_take, List.getElem?_drop] using ht⟩) h_second
+          cases h_lit
+          have h_close := TPendingNode.close_with_ssl hS' hP
+            (.withComment _ _ _ (.noSep _ _ (.eof 1)) (.nil _))
+          exact ⟨s₀, s₁, s_ad, s', h_pre₀, h_disp₀, h_pre, h_disp, by simpa using h_close,
+            by simpa using congrArg Prod.fst hS'.events⟩
+        · cases hd
+      · cases hd₀
+    · cases hd₀
+  · cases hb
+
+/-- The root sequence's entries close the stream (the bottom every frame of `-⏎-` stands on). -/
+lemma rootSeqBottom (cs : List Char) : ∀ sp_end ev, TBlockSeqEntries 0 ⟨cs, 0⟩ sp_end ev →
+    TResumeFrames (TLYamlStream ⟨cs, 0⟩) [] sp_end ([] ++ ev) :=
+  fun sp_end ev h => .bottom _ _ (by
+    simpa using TLYamlStream.bareRoute (GStar.nil _) sp_end ev
+      (TBlockNode.blockSeq 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _)) h))
+
+/-- The root mapping's entries close the stream. -/
+lemma rootMapBottom (cs : List Char) : ∀ sp_end ev, TBlockMapEntries 0 ⟨cs, 0⟩ sp_end ev →
+    TResumeFrames (TLYamlStream ⟨cs, 0⟩) [] sp_end ([] ++ ev) :=
+  fun sp_end ev h => .bottom _ _ (by
+    simpa using TLYamlStream.bareRoute (GStar.nil _) sp_end ev
+      (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _)) h))
+
+/-- `-⏎-`: the second `-` is the open sequence's `cons`; its route comes from the frame `seqOpen`
+leaves behind the first (empty) entry. -/
+lemma secondDash_closes : ∃ s₀ s₁ s_ad s' : ScannerState,
+    scanNextToken_preprocess (ScannerState.mk' (twoIn '-')) = .ok (some (s₀, '-')) ∧
+    scanNextToken_dispatchBlockIndicators s₀ '-' = .ok (some s₁) ∧
+    scanNextToken_preprocess s₁ = .ok (some (s_ad, '-')) ∧
+    scanNextToken_dispatchBlockIndicators s_ad '-' = .ok (some s') ∧
+    TLYamlStream ⟨['-', '\n', '-'], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] :=
+  secondStep_closes '-' (by native_decide)
+    (.dash 0 fun sp' sp_k ev hl hn hi => (rootSeqBottom _ sp_k ev
+      (.single 0 _ _ sp' sp' _ ev (.zero _) hl hn hi)).close)
+    (TResumeFrames.dashRoute [] (ks := [])
+      (by simpa using TResumeFrames.seqOpen (rootSeqBottom _) (.zero _)
+            (GLit.mk ['\n', '-'] 0) (gnotLf _ _)
+            (TBlockIndented.empty 0 .blockIn _ _ (twoIn_ssl '-')))
+      (.zero _))
+
+/-- `?⏎?`: the second `?` is the open mapping's next explicit entry. -/
+lemma secondQuestion_closes : ∃ s₀ s₁ s_ad s' : ScannerState,
+    scanNextToken_preprocess (ScannerState.mk' (twoIn '?')) = .ok (some (s₀, '?')) ∧
+    scanNextToken_dispatchBlockIndicators s₀ '?' = .ok (some s₁) ∧
+    scanNextToken_preprocess s₁ = .ok (some (s_ad, '?')) ∧
+    scanNextToken_dispatchBlockIndicators s_ad '?' = .ok (some s') ∧
+    TLYamlStream ⟨['?', '\n', '?'], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] :=
+  secondStep_closes '?' (by native_decide)
+    (.question 0 fun sp_k ev h => (rootMapBottom _ sp_k ev (.single 0 _ _ _ ev (.zero _) h)).close)
+    (TResumeFrames.questionRoute [] (ks := [])
+      (by simpa using TResumeFrames.mapOpen (rootMapBottom _) (.zero _)
+            (.explicitEmpty 0 _ _ _ [] (GLit.mk ['\n', '?'] 0)
+              (TBlockIndented.empty 0 .blockOut _ _ (twoIn_ssl '?'))))
+      (.zero _))
+
+/-- `:⏎:`: the second `:` is the open mapping's next empty-key entry. -/
+lemma secondColon_closes : ∃ s₀ s₁ s_ad s' : ScannerState,
+    scanNextToken_preprocess (ScannerState.mk' (twoIn ':')) = .ok (some (s₀, ':')) ∧
+    scanNextToken_dispatchBlockIndicators s₀ ':' = .ok (some s₁) ∧
+    scanNextToken_preprocess s₁ = .ok (some (s_ad, ':')) ∧
+    scanNextToken_dispatchBlockIndicators s_ad ':' = .ok (some s') ∧
+    TLYamlStream ⟨[':', '\n', ':'], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] :=
+  secondStep_closes ':' (by native_decide)
+    (.colon 0 fun sp' sp_k ev hl h => (rootMapBottom _ sp_k ev
+      (.single 0 _ _ _ ev (.zero _) (.emptyKeyNode 0 _ _ _ ev hl h))).close)
+    (TResumeFrames.colonEmptyRoute [] (ks := [])
+      (by simpa using TResumeFrames.mapOpen (rootMapBottom _) (.zero _)
+            (.emptyKeyEmpty 0 _ _ _ (GLit.mk ['\n', ':'] 0) (twoIn_ssl ':')))
+      (.zero _))
+
+/-- The `:` behind an implicit key at a level `ks₁` closes onto (a dedent landing: the levels above
+close with empty tails): the derived route takes the empty value, and the key's events stay. -/
+lemma colonKey_closes (ks₁ ks : List FrameLevel) (n : Nat) (sp_start sp sp_key sp_ind sp' sp_k : SurfPos)
+    (ev₀ ev_k : List Event)
+    (h : TResumeFrames (TLYamlStream sp_start) (ks₁ ++ FrameLevel.map n :: ks) sp ev₀)
+    (h_ind : SIndent n sp sp_key) (h_key : TImplicitKey sp_key sp_ind ev_k)
+    (h_lit : GLit ':' sp_ind sp') (h_ssl : SSLComments sp' sp_k) :
+    TLYamlStream sp_start sp_k (ev₀ ++ ev_k) := by
+  cases TResumeFrames.colonRoute ks₁ h h_ind h_key with
+  | colon m hr => simpa using hr sp' sp_k [] h_lit (TBlockNode.emptyNode (m + 1) .blockOut _ _ h_ssl)
+
+/-- The input `*a : *b⏎*c : *d`: two implicit-key entries, every node an alias (four distinct events). -/
+def ordIn : List Char := ['*', 'a', ' ', ':', ' ', '*', 'b', '\n', '*', 'c', ' ', ':', ' ', '*', 'd']
+
+private lemma notAnchorSp (rest : List Char) (col : Nat) :
+    GNot (GChar isNsAnchorChar) ⟨' ' :: rest, col⟩ := fun _ h => by
+  cases h with | mk _ _ _ hp => exact absurd hp (by unfold isNsAnchorChar isNsChar; decide)
+
+private lemma notAnchorLf (rest : List Char) (col : Nat) :
+    GNot (GChar isNsAnchorChar) ⟨'\n' :: rest, col⟩ := fun _ h => by
+  cases h with | mk _ _ _ hp => exact absurd hp (by unfold isNsAnchorChar isNsChar; decide)
+
+private lemma nsLetter (c : Char) (h : c = 'a' ∨ c = 'b' ∨ c = 'c' ∨ c = 'd') : isNsAnchorChar c := by
+  rcases h with rfl | rfl | rfl | rfl <;> (unfold isNsAnchorChar isNsChar; decide)
+
+/-- The key `*a ` at column 0 of the first line. -/
+private lemma ordKeyA : TImplicitKey ⟨ordIn, 0⟩ ⟨[':', ' ', '*', 'b', '\n', '*', 'c', ' ', ':', ' ', '*', 'd'], 3⟩
+    [.useAlias "a"] :=
+  .jsonKey _ ⟨[' ', ':', ' ', '*', 'b', '\n', '*', 'c', ' ', ':', ' ', '*', 'd'], 2⟩ _ _
+    (.alias 0 .blockKey _ _ _ ⟨.mk _ 0 _ (.mk _ _ _ (.mk 'a' _ 1 (nsLetter 'a' (.inl rfl))) (.nil _))
+      (notAnchorSp _ _), rfl⟩)
+    (.some _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _))))
+
+/-- The key `*c ` at column 0 of the second line. -/
+private lemma ordKeyC : TImplicitKey ⟨['*', 'c', ' ', ':', ' ', '*', 'd'], 0⟩ ⟨[':', ' ', '*', 'd'], 3⟩
+    [.useAlias "c"] :=
+  .jsonKey _ ⟨[' ', ':', ' ', '*', 'd'], 2⟩ _ _
+    (.alias 0 .blockKey _ _ _ ⟨.mk _ 0 _ (.mk _ _ _ (.mk 'c' _ 1 (nsLetter 'c' (.inr (.inr (.inl rfl))))) (.nil _))
+      (notAnchorSp _ _), rfl⟩)
+    (.some _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _))))
+
+/-- The first entry `*a : *b⏎`. -/
+lemma ordEntry1 : TBlockMapEntry 0 ⟨ordIn, 0⟩ ⟨['*', 'c', ' ', ':', ' ', '*', 'd'], 0⟩ ([.useAlias "a"] ++ [.useAlias "b"]) :=
+  .implicitKeyNode 0 _ ⟨[':', ' ', '*', 'b', '\n', '*', 'c', ' ', ':', ' ', '*', 'd'], 3⟩ ⟨[' ', '*', 'b', '\n', '*', 'c', ' ', ':', ' ', '*', 'd'], 4⟩ _ _ _
+    ordKeyA (GLit.mk _ 3)
+    (.flowInBlock 1 .blockOut _ ⟨['*', 'b', '\n', '*', 'c', ' ', ':', ' ', '*', 'd'], 5⟩ ⟨['\n', '*', 'c', ' ', ':', ' ', '*', 'd'], 7⟩ _ _
+      (SSeparateLines.inline 1 _ _ (.whites _ _ (.mk _ _ _ (.space _ 4) (.nil _))))
+      (.alias 1 .flowOut _ _ _ ⟨.mk _ 5 _ (.mk _ _ _ (.mk 'b' _ 6 (nsLetter 'b' (.inr (.inl rfl)))) (.nil _))
+        (notAnchorLf _ _), rfl⟩)
+      (.withComment _ _ _ (.noSep _ _ (.break _ _ (.lf _ _))) (.nil _)))
+
+/-- The second entry's value ` *d` up to the end of input, at every indentation (the route's level
+is the route's own, so the value is supplied at whichever it names). -/
+lemma ordValue2 (m : Nat) : TBlockNode (m + 1) .blockOut ⟨[' ', '*', 'd'], 4⟩ ⟨[], 7⟩ [.useAlias "d"] :=
+  .flowInBlock (m + 1) .blockOut _ ⟨['*', 'd'], 5⟩ ⟨[], 7⟩ _ _
+    (SSeparateLines.inline (m + 1) _ _ (.whites _ _ (.mk _ _ _ (.space _ 4) (.nil _))))
+    (.alias (m + 1) .flowOut _ _ _ ⟨.mk _ 5 _ (.mk _ _ _ (.mk 'd' _ 6 (nsLetter 'd' (.inr (.inr (.inr rfl))))) (.nil _))
+      (fun _ h => by cases h), rfl⟩)
+    (.withComment _ _ _ (.noSep _ _ (.eof 7)) (.nil _))
+
+/-- **The resumed entry keeps the order of the existing, key and value events** (W1): at
+`*a : *b⏎*c : *d` the frame is BUILT behind the first entry (`mapOpen` over the root mapping), the
+route at the second `:` is `colonRoute`'s, and the stream it closes carries `a`, `b` (already in the
+open trace), then `c` (the key), then `d` (the value).  Nothing here is assumed. -/
+lemma resumedOrder : TLYamlStream ⟨ordIn, 0⟩ ⟨[], 7⟩
+    [.useAlias "a", .useAlias "b", .useAlias "c", .useAlias "d"] := by
+  have h_frame := TResumeFrames.mapOpen (rootMapBottom ordIn) (.zero _) ordEntry1
+  cases TResumeFrames.colonRoute [] (ks := []) h_frame (.zero _) ordKeyC with
+  | colon m hr => simpa using hr _ _ _ (GLit.mk _ 3) (ordValue2 m)
+
+/-- The same order through the frame alone, over the mapping's own entries (no stream): the
+restored frame closes `[187]` with the four events in order. -/
+lemma resumedOrder_entries : TBlockMapEntries 0 ⟨ordIn, 0⟩ ⟨[], 7⟩
+    [.useAlias "a", .useAlias "b", .useAlias "c", .useAlias "d"] := by
+  have h_frame := TResumeFrames.mapOpen (P := fun sp ev => TBlockMapEntries 0 ⟨ordIn, 0⟩ sp ev)
+    (ks := []) (ev₀ := []) (fun _ _ h => .bottom _ _ (by simpa using h)) (.zero _) ordEntry1
+  simpa using (TResumeFrames.mapNext h_frame (.zero _)
+    (.implicitKeyNode 0 _ _ _ _ _ _ ordKeyC (GLit.mk _ 3) (ordValue2 0))).close
+
+/-- A sequence nested in a mapping's value, the `-` landing back on the OUTER sequence (one level
+popped, the corpus's `- a:⏎  b⏎- c` shape): the route exists whatever the popped level's kind. -/
+lemma nestedDash_route (e : FrameLevel) (n : Nat) (ks : List FrameLevel) (sp_start sp sp_ind : SurfPos) (ev₀ : List Event)
+    (h : TResumeFrames (TLYamlStream sp_start) (e :: FrameLevel.seq n :: ks) sp ev₀)
+    (h_ind : SIndent n sp sp_ind) : TPendingNode.IndicatorRoute sp_start sp_ind ev₀ '-' :=
+  TResumeFrames.dashRoute [e] h h_ind
+end Statements
+
+end P147
+
+namespace P147Test
+def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
+  let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+  IO.println s!"P147 {repr t}"
+  let o := P147.offColumnRows.map fun r => P147.tally [r]
+  IO.println s!"P147 off-column {repr o}"
+  let z := P147.shallowCandidates.map fun r => P147.tally [r]
+  IO.println s!"P147 shallow {repr z}"
+  let zs := P147.shallowCandidates.map P147.scanStatus
+  IO.println s!"P147 shallow status {zs}"
+  IO.println s!"P147 second step: {['-', '?', ':'].map fun c => (c, P147.secondStepB c, P147.secondStepOut c)}"
+  -- Scored: T1 `-` 26 HELD, `:` REFUTED (37, not ≈ 140: a `:` whose key opened the mapping pushes
+  -- `blockMappingStart` in the same step and is not a next entry), `?` 0 HELD; T2 HELD; T3 HELD (nonzero
+  -- at 7); T4 REFUTED at 5 `-` steps (an indentless sequence in a mapping's value: the scanner pushes no
+  -- sequence level, the level under the `-` is the MAPPING's); T5 REFUTED (3, not 4).
+  -- Scored (second reading): V1 REFUTED (17 of the 37 `:` are the value indicator of an explicit key
+  -- already open, not 9: the `?` rows of the two extra corpora were not in the 9 I recalled); V2 REFUTED
+  -- (3 of the 17 close one level: `value/0` 31 → 17, `value/1` 6 → 3); V3 HELD (5 mismatches, 26 `-`).
+  check state "P147 46 depth-0 next-entry steps: 26 `-`, 20 `:`, no `?`"
+    (t.kinds.lookup "bEntry" == some 26 && t.kinds.lookup "value" == some 20 && t.kinds.length == 2)
+  -- Scored (third reading): X1 REFUTED (0 move: the corpus holds no keyless `:` off the `?`'s column, the
+  -- two tests agree on all 17); X2 vacuous with it; X3 HELD (no explicit step writes a `key`).
+  check state "P147 17 further `:` are explicit by `scanValue`'s own test (`explicitAt`: the value indicator of an open explicit key, `? a⏎: b`): not next entries; 14 close no level, 3 close one"
+    (t.explicitValue.lookup "value/0" == some 14 && t.explicitValue.lookup "value/1" == some 3 &&
+     t.explicitValue.length == 2)
+  check state "P147 on the corpus no next-entry `:` is keyless and no explicit `:` writes a `key`"
+    (t.keylessEntry.isEmpty && t.explicitKeyed.isEmpty)
+  -- Scored: Y1 HELD (`: x` a keyless new entry closing no level, `: y` explicit — it closes the inner
+  -- mapping's level, which Y1 did not predict); Y2 HELD on the entry (new, one level closed, not explicit)
+  -- but it is NOT keyless: the shallower `:` writes its `key`; Y3 HELD.
+  check state "P147 `? earth: blue⏎  : x⏎: y`: the deeper keyless `:` is a NEW entry on the inner mapping's level (no level closed), the `:` at the `?`'s column is the explicit value"
+    (o.head?.map (fun r => (r.kinds, r.popped, r.explicitValue, r.keylessEntry.length, r.missing.length, r.endMismatch.length, r.kindMismatch.length))
+      == some ([("value", 1)], [("value/0", 1)], [("value/1", 1)], 1, 0, 0, 0))
+  check state "P147 `k:⏎  ? a⏎: v`: the shallower `:` is a new entry closing one level, not an explicit value"
+    (o.getLast?.map (fun r => (r.kinds, r.popped, r.explicitValue.length, r.keylessEntry.length, r.missing.length, r.endMismatch.length, r.kindMismatch.length))
+      == some ([("value", 1)], [("value/1", 1)], 0, 0, 0, 0, 0))
+  -- Scored: Z1 HELD (no keyless next entry in the 7); Z2 HELD; Z3 HELD (`- ? a⏎: v` and
+  -- `k:⏎    ? a⏎  : v` reach no such step).
+  -- Scored: A1 HELD (the two empty rows are the two the scanner rejects; no scanned row is empty).
+  check state "P147 no shallower candidate has a keyless or explicit `:`, no missing level, no end mismatch: only the deeper row separates `explicitAt` from the token count"
+    (z.all (fun r => r.keylessEntry.isEmpty && r.explicitValue.isEmpty && r.explicitKeyed.isEmpty && r.missing.isEmpty && r.endMismatch.isEmpty))
+  check state "P147 each shallower candidate by name: its scan status, its next-entry steps and the levels each closes (the two empty readings are the two rows `scanFiltered` REJECTS)"
+    ((P147.shallowCandidates.zip (zs.zip (z.map fun r => (r.kinds, r.popped)))) ==
+      [("k:\n  ? a\n: v", "scanned", [("value", 1)], [("value/1", 1)]),
+       ("k:\n  ? a\n  ? b\n: v", "scanned", [("key", 1), ("value", 1)], [("key/0", 1), ("value/1", 1)]),
+       ("- ? a\n: v", "rejected", [], []),
+       ("k:\n    ? a\n  : v", "rejected", [], []),
+       ("a:\n  b:\n    ? c\n  : d", "scanned", [("value", 1)], [("value/1", 1)]),
+       ("k:\n  ?\n: v", "scanned", [("value", 1)], [("value/1", 1)]),
+       ("k:\n  ? a: b\n: v", "scanned", [("value", 1)], [("value/2", 1)])])
+  check state "P147 the level left on top is an entry of the stack before the step at all 46 (a projection of `indents`, Rule 8)"
+    t.missing.isEmpty
+  check state "P147 the levels above it number the `blockEnd`s pushed at all 46: 42 close none, 4 close one"
+    (t.endMismatch.isEmpty && t.popped.lookup "bEntry/0" == some 25 && t.popped.lookup "value/0" == some 17 &&
+     t.popped.lookup "value/1" == some 3 && t.popped.lookup "bEntry/1" == some 1 && t.popped.length == 4)
+  check state "P147 the level's kind is the indicator's at 41; at 5 `-` steps it is a MAPPING (the indentless sequence of a mapping's value: no `FrameLevel.seq` for `dashRoute`)"
+    (t.kindMismatch.length == 5 && t.kindMismatch.all (·.startsWith "bEntry"))
+  check state "P147 the stack before a next-entry step holds 2 entries at 33 and 3 at 13, the sentinel included"
+    (t.depths.lookup "2" == some 33 && t.depths.lookup "3" == some 13 && t.depths.length == 2)
+  -- Scored: U1 HELD; U2 HELD; U3 HELD at `-` and `?`, REFUTED at `:` in the order of one pair (the
+  -- second key's slots read placeholder, `key`: the `:` writes `key` over the SECOND slot when the
+  -- level is already open, and no `blockMappingStart` over the first); U4 HELD.
+  check state "P147 the scanner's own two steps at `-⏎-`, `?⏎?`, `:⏎:` satisfy `secondStep_closes`' premise"
+    (['-', '?', ':'].all P147.secondStepB)
+  check state "P147 the second dispatch's result: 0 events, no second collection start, no `blockEnd`, the one level at column 0 of the indicator's kind"
+    (P147.secondStepOut '-' == some (["L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.blockSequenceStart", "L4YAML.YamlToken.blockEntry",
+        "L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.blockEntry"], 0, [(-1, false), (0, true)]) &&
+     P147.secondStepOut '?' == some (["L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.blockMappingStart", "L4YAML.YamlToken.key",
+        "L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.key"], 0, [(-1, false), (0, false)]) &&
+     P147.secondStepOut ':' == some (["L4YAML.YamlToken.blockMappingStart", "L4YAML.YamlToken.key", "L4YAML.YamlToken.value", "L4YAML.YamlToken.placeholder", "L4YAML.YamlToken.key", "L4YAML.YamlToken.value"],
+        0, [(-1, false), (0, false)]))
+end P147Test
+
 /-! ## ValueOwnership — the block colon's scanner-owned exclusion (item 541 follow-up, row 12)
 
 The production proof retains TopUnmarked in the negative explicit-entry face.
@@ -21167,6 +21660,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P141Test.testContentBehindParks state
   P142Test.testQuestionPark state
   P146Test.testBlockIndicatorSteps state
+  P147Test.testClosingLandings state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

@@ -1046,6 +1046,149 @@ lemma TLYamlStream.bareRoute {sp_start sp : SurfPos}
     simpa using TLYamlStream.single sp_start sp sp_m sp_m ev_n [] h_nodoc
       (TOpt.some _ _ _ (TLAnyDocument.bare _ _ _ (TLBareDocument.mk _ _ _ h_bn))) (TStar.nil _)
 
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+
+/-- An entry and the level's compact tail are `[183]`'s entries (`single` at the empty tail). -/
+lemma seqEntries_of_tail {n : Nat} : ∀ {s s₁ s₂ a b : SurfPos} {ev1 ev_t : List Event},
+    SIndent n s s₁ → GLit '-' s₁ s₂ → GNot SNsChar s₂ → TBlockIndented n .blockIn s₂ a ev1 →
+    TCompactSeqTail n a b ev_t → TBlockSeqEntries n s b (ev1 ++ ev_t)
+  | s, s₁, s₂, a, _, ev1, _, hi, hl, hn, he, .nil _ _ => by
+    simpa using TBlockSeqEntries.single n s s₁ s₂ a a ev1 hi hl hn he
+  | s, s₁, s₂, a, b, ev1, _, hi, hl, hn, he, .cons _ _ _ _ _ _ e1 e2 hi' hl' hn' he' ht =>
+    .cons n s s₁ s₂ a b ev1 (e1 ++ e2) hi hl hn he (seqEntries_of_tail hi' hl' hn' he' ht)
+
+/-- An entry and the level's compact tail are `[187]`'s entries. -/
+lemma mapEntries_of_tail {n : Nat} : ∀ {s s₁ a b : SurfPos} {ev1 ev_t : List Event},
+    SIndent n s s₁ → TBlockMapEntry n s₁ a ev1 →
+    TCompactMapTail n a b ev_t → TBlockMapEntries n s b (ev1 ++ ev_t)
+  | s, s₁, a, _, ev1, _, hi, he, .nil _ _ => by
+    simpa using TBlockMapEntries.single n s s₁ a ev1 hi he
+  | s, s₁, a, b, ev1, _, hi, he, .cons _ _ _ _ _ e1 e2 hi' he' ht =>
+    .cons n s s₁ a b ev1 (e1 ++ e2) hi he (mapEntries_of_tail hi' he' ht)
+
+/-- A level's remaining entries, with their events, by its kind (the twin of `FrameLevel.tail`). -/
+def frameTail (e : FrameLevel) (sp sp_end : SurfPos) (ev : List Event) : Prop :=
+  if e.isSeq then TCompactSeqTail e.width sp sp_end ev else TCompactMapTail e.width sp sp_end ev
+
+/-- The open block collections at a park, innermost first (the twin of `ResumeFrames`): each level may
+go on with its remaining entries, whose events append to the open trace `ev`; the bottom is what the
+outermost level owes.  The levels are `FrameLevel`s, as on the S side: projections of `indents`. -/
+inductive TResumeFrames (P : SurfPos → List Event → Prop) :
+    List FrameLevel → SurfPos → List Event → Prop where
+  | bottom (sp : SurfPos) (ev : List Event) (h_bot : P sp ev) : TResumeFrames P [] sp ev
+  | level (e : FrameLevel) (ks : List FrameLevel) (sp : SurfPos) (ev : List Event)
+      (h_cont : ∀ sp_end ev_t, frameTail e sp sp_end ev_t → TResumeFrames P ks sp_end (ev ++ ev_t)) :
+      TResumeFrames P (e :: ks) sp ev
+
+namespace TResumeFrames
+
+variable {P : SurfPos → List Event → Prop}
+
+/-- Close the innermost levels `ks₁` with their empty tails (the `blockEnd`s of a dedent landing). -/
+lemma pop : ∀ (ks₁ : List FrameLevel) {ks : List FrameLevel} {sp : SurfPos} {ev : List Event},
+    TResumeFrames P (ks₁ ++ ks) sp ev → TResumeFrames P ks sp ev
+  | [], _, _, _, h => h
+  | e :: ks₁, _, sp, ev, h => by
+    cases h with
+    | level _ _ _ _ h_cont =>
+      have h_nil : frameTail e sp sp [] := by
+        unfold frameTail; split
+        · exact .nil _ _
+        · exact .nil _ _
+      simpa using pop ks₁ (h_cont sp [] h_nil)
+
+/-- Close every level: what the bottom owes, at the park (the twin of `ResumeFrames.close`). -/
+lemma close {ks : List FrameLevel} {sp : SurfPos} {ev : List Event}
+    (h : TResumeFrames P ks sp ev) : P sp ev := by
+  have h' : TResumeFrames P [] sp ev := pop ks (by simpa using h)
+  cases h' with | bottom _ _ h_bot => exact h_bot
+
+/-- A sequence level stands behind its entry: the entry's route, over all of `[183]`'s entries, is the
+level's frame once the first entry has closed. -/
+lemma seqOpen {n : Nat} {ks : List FrameLevel} {s s₁ s₂ s₃ : SurfPos} {ev₀ ev1 : List Event}
+    (h_route : ∀ sp_end ev, TBlockSeqEntries n s sp_end ev → TResumeFrames P ks sp_end (ev₀ ++ ev))
+    (h_ind : SIndent n s s₁) (h_lit : GLit '-' s₁ s₂) (h_not : GNot SNsChar s₂)
+    (h_entry : TBlockIndented n .blockIn s₂ s₃ ev1) :
+    TResumeFrames P (FrameLevel.seq n :: ks) s₃ (ev₀ ++ ev1) := by
+  refine .level _ _ _ _ fun sp_end ev_t ht => ?_
+  have ht' : TCompactSeqTail n s₃ sp_end ev_t := by simpa [frameTail] using ht
+  simpa [List.append_assoc] using h_route sp_end _ (seqEntries_of_tail h_ind h_lit h_not h_entry ht')
+
+/-- A mapping level stands behind its entry (the twin of `seqOpen` for `[187]`). -/
+lemma mapOpen {n : Nat} {ks : List FrameLevel} {s s₁ s₂ : SurfPos} {ev₀ ev1 : List Event}
+    (h_route : ∀ sp_end ev, TBlockMapEntries n s sp_end ev → TResumeFrames P ks sp_end (ev₀ ++ ev))
+    (h_ind : SIndent n s s₁) (h_entry : TBlockMapEntry n s₁ s₂ ev1) :
+    TResumeFrames P (FrameLevel.map n :: ks) s₂ (ev₀ ++ ev1) := by
+  refine .level _ _ _ _ fun sp_end ev_t ht => ?_
+  have ht' : TCompactMapTail n s₂ sp_end ev_t := by simpa [frameTail] using ht
+  simpa [List.append_assoc] using h_route sp_end _ (mapEntries_of_tail h_ind h_entry ht')
+
+/-- The sequence's NEXT entry (`TBlockSeqEntries.cons`): the frame stands again behind it. -/
+lemma seqNext {n : Nat} {ks : List FrameLevel} {s s₁ s₂ s₃ : SurfPos} {ev₀ ev1 : List Event}
+    (h : TResumeFrames P (FrameLevel.seq n :: ks) s ev₀)
+    (h_ind : SIndent n s s₁) (h_lit : GLit '-' s₁ s₂) (h_not : GNot SNsChar s₂)
+    (h_entry : TBlockIndented n .blockIn s₂ s₃ ev1) :
+    TResumeFrames P (FrameLevel.seq n :: ks) s₃ (ev₀ ++ ev1) := by
+  cases h with
+  | level _ _ _ _ h_cont =>
+    refine .level _ _ _ _ fun sp_end ev_t ht => ?_
+    have ht' : TCompactSeqTail n s₃ sp_end ev_t := by simpa [frameTail] using ht
+    simpa [List.append_assoc] using h_cont sp_end (ev1 ++ ev_t)
+      (by simpa [frameTail] using TCompactSeqTail.cons n s s₁ s₂ s₃ sp_end ev1 ev_t h_ind h_lit h_not h_entry ht')
+
+/-- The mapping's NEXT entry: the frame stands again behind it. -/
+lemma mapNext {n : Nat} {ks : List FrameLevel} {s s₁ s₂ : SurfPos} {ev₀ ev1 : List Event}
+    (h : TResumeFrames P (FrameLevel.map n :: ks) s ev₀)
+    (h_ind : SIndent n s s₁) (h_entry : TBlockMapEntry n s₁ s₂ ev1) :
+    TResumeFrames P (FrameLevel.map n :: ks) s₂ (ev₀ ++ ev1) := by
+  cases h with
+  | level _ _ _ _ h_cont =>
+    refine .level _ _ _ _ fun sp_end ev_t ht => ?_
+    have ht' : TCompactMapTail n s₂ sp_end ev_t := by simpa [frameTail] using ht
+    simpa [List.append_assoc] using h_cont sp_end (ev1 ++ ev_t)
+      (by simpa [frameTail] using TCompactMapTail.cons n s s₁ s₂ sp_end ev1 ev_t h_ind h_entry ht')
+
+variable {sp_start : SurfPos}
+
+/-- **The `-` of a next entry, its route DERIVED**: the levels `ks₁` above the sequence close (their
+`blockEnd`s), and the entry behind the `-` closes the stream through the sequence's frame. -/
+lemma dashRoute (ks₁ : List FrameLevel) {n : Nat} {ks : List FrameLevel} {sp sp_ind : SurfPos}
+    {ev₀ : List Event}
+    (h : TResumeFrames (TLYamlStream sp_start) (ks₁ ++ FrameLevel.seq n :: ks) sp ev₀)
+    (h_ind : SIndent n sp sp_ind) :
+    TPendingNode.IndicatorRoute sp_start sp_ind ev₀ '-' :=
+  .dash n fun _ _ _ h_lit h_not h_entry => (seqNext (pop ks₁ h) h_ind h_lit h_not h_entry).close
+
+/-- **The `?` of a next entry, its route derived** from the mapping's frame. -/
+lemma questionRoute (ks₁ : List FrameLevel) {n : Nat} {ks : List FrameLevel} {sp sp_ind : SurfPos}
+    {ev₀ : List Event}
+    (h : TResumeFrames (TLYamlStream sp_start) (ks₁ ++ FrameLevel.map n :: ks) sp ev₀)
+    (h_ind : SIndent n sp sp_ind) :
+    TPendingNode.IndicatorRoute sp_start sp_ind ev₀ '?' :=
+  .question n fun _ _ h_entry => (mapNext (pop ks₁ h) h_ind h_entry).close
+
+/-- **The `:` of a next entry behind its implicit key, its route derived**: the key's events `ev_k` are
+already in the open trace; the frame is the one that stood before the key. -/
+lemma colonRoute (ks₁ : List FrameLevel) {n : Nat} {ks : List FrameLevel} {sp sp_key sp_ind : SurfPos}
+    {ev₀ ev_k : List Event}
+    (h : TResumeFrames (TLYamlStream sp_start) (ks₁ ++ FrameLevel.map n :: ks) sp ev₀)
+    (h_ind : SIndent n sp sp_key) (h_key : TImplicitKey sp_key sp_ind ev_k) :
+    TPendingNode.IndicatorRoute sp_start sp_ind (ev₀ ++ ev_k) ':' :=
+  .colon n fun sp' sp_k ev h_lit h_val => by
+    simpa [List.append_assoc] using
+      (mapNext (pop ks₁ h) h_ind (.implicitKeyNode n _ _ _ _ ev_k ev h_key h_lit h_val)).close
+
+/-- The `:` of a next entry with an empty key (`[195]`'s `e-node`): no key event. -/
+lemma colonEmptyRoute (ks₁ : List FrameLevel) {n : Nat} {ks : List FrameLevel} {sp sp_ind : SurfPos}
+    {ev₀ : List Event}
+    (h : TResumeFrames (TLYamlStream sp_start) (ks₁ ++ FrameLevel.map n :: ks) sp ev₀)
+    (h_ind : SIndent n sp sp_ind) :
+    TPendingNode.IndicatorRoute sp_start sp_ind ev₀ ':' :=
+  .colon n fun _ _ ev h_lit h_val =>
+    (mapNext (pop ks₁ h) h_ind (.emptyKeyNode n _ _ _ ev h_lit h_val)).close
+
+end TResumeFrames
+
 end
 
 end L4YAML.Proofs.Serialization.TraceOf.StreamBridge
