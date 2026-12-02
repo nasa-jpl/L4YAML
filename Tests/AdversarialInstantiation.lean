@@ -21596,7 +21596,11 @@ Fourth reading (review: the item said the 205 `node` opens stand behind a docume
 the `[` / `{` once a trailing property run is dropped — a proxy for the park (stream start = the
 implicit document, `---`, a directive), not the T-side park itself.  Prediction, written and
 committed before it ran: F9 about 150 behind `streamStart`, about 50 behind `documentStart`, about 5
-behind `documentEnd` or a directive, and 0 behind anything else. -/
+behind `documentEnd` or a directive, and 0 behind anything else.
+F9 read 191 `streamStart`, 6 `documentEnd`, 4 `documentStart`, 4 `placeholder`: the last are
+`&x [a]`-shaped rows, where the saved-key slots precede the property run.  Fifth reading
+(`nodeBehindSlots`, the slots dropped with the run); prediction, written and committed before it
+ran: F10 195 `streamStart`, 6 `documentEnd`, 4 `documentStart`, nothing else. -/
 open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TokenEvents
 
 structure Tally where
@@ -21611,6 +21615,7 @@ structure Tally where
   heldRun : List (String × Nat) := []
   rootSplit : List (String × Nat) := []
   nodeBehind : List (String × Nat) := []
+  nodeBehindSlots : List (String × Nat) := []
   deriving Repr
 
 /-- The dispatcher that takes the step, in `scanNextToken`'s order. -/
@@ -21653,6 +21658,13 @@ def tally (rows : List String) : Tally := Id.run do
               | none => "none"
               | some tk => (((reprStr tk).splitOn " ").headD "").replace "L4YAML.YamlToken." ""
             t := { t with nodeBehind := P111.bumpS t.nodeBehind kind }
+            let before2 := before.dropWhile fun
+              | L4YAML.YamlToken.placeholder => true
+              | _ => false
+            let kind2 := match before2.head? with
+              | none => "none"
+              | some tk => (((reprStr tk).splitOn " ").headD "").replace "L4YAML.YamlToken." ""
+            t := { t with nodeBehindSlots := P111.bumpS t.nodeBehindSlots kind2 }
         if pre.flowLevel ≥ 1 || post.flowLevel ≥ 1 then
           t := { t with steps := t.steps + 1 }
           let field := if pre.flowLevel == 0 then "open" else if post.flowLevel == 0 then "close" else "step"
@@ -21695,6 +21707,8 @@ def testFlowPrice (state : IO.Ref TestCollector) : IO Unit := do
   IO.println s!"P149 split rows {repr ex}"
   check state "P149 sentinel-only opens: 210 = 205 nodes no implicit-key `:` follows + 5 implicit keys"
     (t.rootSplit == [("node", 205), ("key", 5)])
+  check state "P149 the 205 `node` opens by the last token before them (property run dropped): 191 stream start, 6 document end, 4 document start, 4 a saved-key slot"
+    (t.nodeBehind == [("streamStart", 191), ("documentEnd", 6), ("documentStart", 4), ("placeholder", 4)])
   check state "P149 `[a]: b` is a `key` open, `[a]` a `node` open"
     (ex == [("key", 1), ("node", 1)])
 end P149Test
