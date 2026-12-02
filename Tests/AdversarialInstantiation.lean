@@ -21572,6 +21572,8 @@ def testFramesProducer (state : IO.Ref TestCollector) : IO Unit := do
   let cmp := [P148.stepCmp "-" '-', P148.stepCmp "?" '?', P148.stepCmp ":" ':',
     P148.stepCmp "-" '?', P148.stepCmp "-" ':', P148.stepCmp "a" '-']
   IO.println s!"P148 stepCmp {cmp}"
+  check state "P148 `-`, `?`, `:`: the state `scanNextToken` returns is the block dispatcher's (`same`); a wrong dispatch (`-` as `?`, `-` as `:`, `a` as `-`) RETURNS a state and it `differs`"
+    (cmp == ["same", "same", "same", "differs", "differs", "differs"])
 end P148Test
 
 namespace P147Test
