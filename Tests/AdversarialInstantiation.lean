@@ -21536,6 +21536,7 @@ structure Tally where
   opens : Nat := 0
   noPrep : Nat := 0
   heldRun : List (String × Nat) := []
+  rootSplit : List (String × Nat) := []
   deriving Repr
 
 /-- The dispatcher that takes the step, in `scanNextToken`'s order. -/
@@ -21559,7 +21560,17 @@ def tally (rows : List String) : Tally := Id.run do
   for s in rows do
     match scanFiltered s, P107.stepsOf s with
     | .ok _, some sts =>
-      for (pre, post) in sts do
+      let arr := sts.toArray
+      for (pre, post) in sts, k in [0:arr.size] do
+        if pre.flowLevel == 0 && post.flowLevel ≥ 1 && pre.indents.size == 1 then
+          -- the first step after the node's close
+          let after := (arr.extract (k + 1) arr.size).toList.dropWhile (·.2.flowLevel ≥ 1)
+          let isKey := match after with
+            | _ :: (p2, q2) :: _ =>
+              q2.indents.size > p2.indents.size &&
+                (match scanNextToken_preprocess p2 with | .ok (some (_, c)) => c == ':' | _ => false)
+            | _ => false
+          t := { t with rootSplit := P111.bumpS t.rootSplit (if isKey then "key" else "node") }
         if pre.flowLevel ≥ 1 || post.flowLevel ≥ 1 then
           t := { t with steps := t.steps + 1 }
           let field := if pre.flowLevel == 0 then "open" else if post.flowLevel == 0 then "close" else "step"
@@ -21594,10 +21605,16 @@ def testFlowPrice (state : IO.Ref TestCollector) : IO Unit := do
     (t.disp == [("open/flow", 247), ("step/block", 171), ("step/content", 534), ("close/flow", 247), ("step/flow", 229)])
   check state "P149 tokens: the array is extended except at 117 in-flow `:` (a saved key's slot); events arrive at 107 content steps only"
     (t.notExtended == [("block ':'", 117)] && t.eventful == [("step/content", 107)])
-  check state "P149 opens: 247, 210 at the root, 6 behind a property run"
+  check state "P149 opens: 247, 210 with the stack the sentinel alone, 6 behind a property run"
     (t.opens == 247 && t.openAtRoot == 210 && t.openAfterProps == 6)
   check state "P149 held run: 99 steps start with a non-empty trailing property run, 6 of them at the block dispatcher"
     (t.heldRun == [("step/content", 59), ("close/flow", 6), ("step/flow", 22), ("open/flow", 6), ("step/block", 6)])
+  let ex := (P149.tally ["[a]: b"]).rootSplit ++ (P149.tally ["[a]"]).rootSplit
+  IO.println s!"P149 split rows {repr ex}"
+  check state "P149 sentinel-only opens: 210 = 205 nodes no implicit-key `:` follows + 5 implicit keys"
+    (t.rootSplit == [("node", 205), ("key", 5)])
+  check state "P149 `[a]: b` is a `key` open, `[a]` a `node` open"
+    (ex == [("key", 1), ("node", 1)])
 end P149Test
 
 namespace P147Test
