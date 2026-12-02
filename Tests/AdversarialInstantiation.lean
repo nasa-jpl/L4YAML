@@ -21141,6 +21141,78 @@ end Statements
 
 end P147
 
+namespace P148
+/-! **Priority 148 (item 548): the frames' producer, PRICED — is the trace side's level list the
+indentation stack as an exact list?**  The S side ties its frames to `indents` by membership only
+(`IndentStackCover.Covered`).  The T side's `TResumeFrames` wants the list itself: `blockLevels s`,
+the entries of `s.indents` above the sentinel, innermost first.  Read at every depth-0 step
+`(pre, post)` of the corpus, through the preprocessed state `sp` between them.
+Predictions (written and committed before this instrument ran): Q1 the stack's bottom entry is the
+sentinel `(-1, mapping)` at every state read (0 violations); Q2 the preprocess only pops: `sp`'s
+stack is a prefix of `pre`'s at every step (0 violations), and it pops at about 60 steps; Q3 the
+dispatch leaves the stack equal or pushes exactly ONE level at every step except the `---` / `...`
+steps, which pop (at most 10 such steps, 0 of any other shape); Q4 the columns above the sentinel
+strictly increase at every state (0 violations); Q5 the dispatch pushes a sequence level at 92 steps
+and a mapping level at about 150; Q6 a step whose preprocess ends the input or fails is read at 0. -/
+open L4YAML L4YAML.Scanner
+
+structure Tally where
+  steps : Nat := 0
+  noSentinel : List String := []
+  notPrefix : List String := []
+  prePops : List (String × Nat) := []
+  dispatch : List (String × Nat) := []
+  dispatchOther : List String := []
+  notIncreasing : List String := []
+  noPrep : Nat := 0
+  deriving Repr
+
+def ents (s : ScannerState) : List (Int × Bool) := s.indents.toList.map fun e => (e.column, e.isSequence)
+
+def increasing : List Int → Bool
+  | a :: b :: r => a < b && increasing (b :: r)
+  | _ => true
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match scanFiltered s, P107.stepsOf s with
+    | .ok _, some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          let tag := s!"{repr (String.ofList (s.toList.take 40))}@{pre.offset}"
+          t := { t with steps := t.steps + 1 }
+          let a := ents pre
+          let b := ents post
+          if a.head? != some (-1, false) || b.head? != some (-1, false) then
+            t := { t with noSentinel := t.noSentinel ++ [tag] }
+          if !increasing (a.map (·.1)) || !increasing (b.map (·.1)) then
+            t := { t with notIncreasing := t.notIncreasing ++ [tag] }
+          match scanNextToken_preprocess pre with
+          | .ok (some (sp, _)) =>
+            let m := ents sp
+            if m.isPrefixOf a then
+              t := { t with prePops := P107.bumpS t.prePops s!"{a.length - m.length}" }
+            else t := { t with notPrefix := t.notPrefix ++ [tag] }
+            if b == m then t := { t with dispatch := P107.bumpS t.dispatch "same" }
+            else if b.length == m.length + 1 && m.isPrefixOf b then
+              t := { t with dispatch := P107.bumpS t.dispatch
+                (if (b.getLast?.map (·.2)).getD false then "pushSeq" else "pushMap") }
+            else if b.isPrefixOf m then
+              t := { t with dispatch := P107.bumpS t.dispatch s!"pop{m.length - b.length}" }
+            else t := { t with dispatchOther := t.dispatchOther ++ [tag] }
+          | _ => t := { t with noPrep := t.noPrep + 1 }
+    | _, _ => pure ()
+  return t
+end P148
+
+namespace P148Test
+def testFramesProducer (state : IO.Ref TestCollector) : IO Unit := do
+  let t := P148.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+  IO.println s!"P148 {repr t}"
+  check state "P148 the instrument reads at least one step" (t.steps > 0)
+end P148Test
+
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -21591,6 +21663,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P142Test.testQuestionPark state
   P146Test.testBlockIndicatorSteps state
   P147Test.testClosingLandings state
+  P148Test.testFramesProducer state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
