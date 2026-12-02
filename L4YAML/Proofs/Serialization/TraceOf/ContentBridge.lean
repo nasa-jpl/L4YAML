@@ -2727,7 +2727,7 @@ lemma KeyArm.tail_ne_value {sc s' : ScannerState} {c : Char} {sp_block sp_flow s
 lemma accum_step_key_trace {sp_base : SurfPos} {d : Nat} {sc s' : ScannerState} {c : Char}
     {sp_block sp_flow sp_scan sp_block' sp_flow' : SurfPos} {ks km : Array Bool} {ev : List Event}
     (arm : L4YAML.Proofs.StreamAccum.KeyArm sc s' c sp_block sp_flow sp_scan sp_block' sp_flow') :
-    ∃ ev_g, ∀ n, n ≤ minContentIndentOf sc →
+    ∃ ev_g, (∀ ev_h, HeldTrace sc sp_flow sp_scan ev_h → ev_g = ev_h) ∧ ∀ n, n ≤ minContentIndentOf sc →
       TFlowStackB n (d + 1) ks km (tailOf sc.tokens) sp_block sp_base sp_flow ev →
       (∀ kj, tailOf sc.tokens = .value kj →
         L4YAML.Proofs.EntryBoundaryLayout.KeyAfterValueLayout sc ∨
@@ -2736,26 +2736,26 @@ lemma accum_step_key_trace {sp_base : SurfPos} {d : Nat} {sc s' : ScannerState} 
       TFlowStackB n (d + 1) ks km (tailOf s'.tokens) sp_block' sp_base sp_flow' (ev ++ ev_g) := by
   cases arm with
   | question sp_prep sp_tok h_c h_tail h_run h_lead h_lit h_fl h_ks h_tl =>
-    refine ⟨[], fun n hn hT _ => ?_⟩
+    refine ⟨[], fun _ hH => (hH.1 h_run).symm, fun n hn hT _ => ?_⟩
     rw [List.append_nil, h_tl]
     cases hT with
     | «open» _ _ _ _ _ _ _ _ hTO =>
       exact .open _ _ _ _ _ _ _ _ (hTO.receiveQuestion h_tail
         (((h_lead n).resolve_right (fun h => h hn)).imp id (fun h => ⟨h, by rw [h_tail]; rfl⟩)) h_lit)
   | colonValue kj sp_prep sp_tok h_c h_tail h_run h_lead h_lit h_layout h_fl h_ks h_tl =>
-    refine ⟨[], fun n hn hT hcl => ?_⟩
+    refine ⟨[], fun _ hH => (hH.1 h_run).symm, fun n hn hT hcl => ?_⟩
     rw [List.append_nil, h_tl]
     exact ((hcl kj h_tail).resolve_left h_layout) _ _
       ((h_lead n).resolve_right (fun h => h hn)) h_lit
   | colonSep sp_prep sp_tok h_c h_tail h_run h_lead h_lit h_fl h_ks h_tl =>
-    refine ⟨[], fun n hn hT _ => ?_⟩
+    refine ⟨[], fun _ hH => (hH.1 h_run).symm, fun n hn hT _ => ?_⟩
     rw [List.append_nil, h_tl]
     cases hT with
     | «open» _ _ _ _ _ _ _ _ hTO =>
       exact .open _ _ _ _ _ _ _ _ (hTO.receiveColonSep h_tail
         (((h_lead n).resolve_right (fun h => h hn)).imp id (fun h => ⟨h, by rw [h_tail]; rfl⟩)) h_lit)
   | colonQuestion sp_prep sp_tok h_c h_tail h_run h_lead h_lit h_fl h_ks h_tl =>
-    refine ⟨[], fun n hn hT _ => ?_⟩
+    refine ⟨[], fun _ hH => (hH.1 h_run).symm, fun n hn hT _ => ?_⟩
     rw [List.append_nil, h_tl]
     cases hT with
     | «open» _ _ _ _ _ _ _ _ hTO =>
@@ -2765,7 +2765,9 @@ lemma accum_step_key_trace {sp_base : SurfPos} {d : Nat} {sc s' : ScannerState} 
     obtain ⟨ev_p, hp₀⟩ :=
       L4YAML.Proofs.Serialization.TraceOf.FlowWalk.PropsRun.toT
         ((h_run _).resolve_right (fun h => h (Nat.le_refl _)))
-    refine ⟨ev_p, fun n hn hT _ => ?_⟩
+    refine ⟨ev_p, fun _ hH => HeldTrace.spent hH h_held (Nat.le_refl _)
+      (((h_lead _).resolve_right (fun h => h (Nat.le_refl _))).imp id (·.1))
+      ((h_run _).resolve_right (fun h => h (Nat.le_refl _))) hp₀, fun n hn hT _ => ?_⟩
     rw [h_tl]
     cases hT with
     | «open» _ _ _ _ _ _ _ _ hTO =>
@@ -2780,7 +2782,9 @@ lemma accum_step_key_trace {sp_base : SurfPos} {d : Nat} {sc s' : ScannerState} 
     obtain ⟨ev_p, hp₀⟩ :=
       L4YAML.Proofs.Serialization.TraceOf.FlowWalk.PropsRun.toT
         ((h_run _).resolve_right (fun h => h (Nat.le_refl _)))
-    refine ⟨ev_p, fun n hn hT _ => ?_⟩
+    refine ⟨ev_p, fun _ hH => HeldTrace.spent hH h_held (Nat.le_refl _)
+      (((h_lead _).resolve_right (fun h => h (Nat.le_refl _))).imp id (·.1))
+      ((h_run _).resolve_right (fun h => h (Nat.le_refl _))) hp₀, fun n hn hT _ => ?_⟩
     rw [h_tl]
     cases hT with
     | «open» _ _ _ _ _ _ _ _ hTO =>
@@ -2831,7 +2835,10 @@ lemma accum_step_key_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerSt
       ScannerSurfCorr s' sp_scan' ∧
       (s'.flowLevel ≥ 1 →
         InteriorGap s' (tailOf s'.tokens) sp_flow' sp_scan' ∧
-          LastTokenReal s'.tokens ∧ s'.allowDirectives = false) := by
+          LastTokenReal s'.tokens ∧ s'.allowDirectives = false) ∧
+      -- Item 551: the key step's suffix is the held run's trace (the `:`'s token side — the saved
+      -- key's slots — is `StreamBridge`'s, downstream of this module).
+      (∀ ev_h, HeldTrace sc sp_flow sp_scan ev_h → ev_g = ev_h) := by
   obtain ⟨hS, km, kc, hKm, hTall⟩ := h_flowK
   obtain ⟨g, b, f, sn, q1, q2, q3, q4, q5, q6, q7⟩ :=
     accum_step_block sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
@@ -2844,8 +2851,8 @@ lemma accum_step_key_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerSt
       (dispatchBlock_indents_of_inFlow h_pos h_preprocess h_dispatch)
   have hK' : KmSound s' km kc := dispatchBlock_km_faces h_pos hKm h_preprocess h_dispatch
   obtain ⟨hfl, hks, _⟩ := KeyArm.rides arm
-  obtain ⟨ev_g, hstep⟩ := accum_step_key_trace (d := d) (ks := sc.flowStack) (km := km) (ev := ev) arm
-  refine ⟨g, b, f, sn, ev_g, q1, q2, arm, ⟨q3, km, kc, hK', fun n hn => ?_⟩, q4, q5, q6⟩
+  obtain ⟨ev_g, hHg, hstep⟩ := accum_step_key_trace (d := d) (ks := sc.flowStack) (km := km) (ev := ev) arm
+  refine ⟨g, b, f, sn, ev_g, q1, q2, arm, ⟨q3, km, kc, hK', fun n hn => ?_⟩, q4, q5, q6, hHg⟩
   rw [hmin] at hn
   obtain ⟨hT, hcl⟩ := hTall n hn
   rw [hd] at hT hcl
