@@ -21160,7 +21160,13 @@ First reading (1260 steps): Q3's count REFUTED — the dispatch pops one level a
 10.  Second reading, predictions written and committed before it ran: R1 all 19 dispatch pops are at
 a document marker (`'-'` or `'.'` at column 0), none at any other character; R2 on the 7 shallower
 rows of P147 (`shallowCandidates`), the preprocess pops TWO levels at exactly one step
-(`k:⏎  ? a: b⏎: v`) and stays a prefix at every step (0 `notPrefix`, 0 `dispatchOther`). -/
+(`k:⏎  ? a: b⏎: v`) and stays a prefix at every step (0 `notPrefix`, 0 `dispatchOther`).
+Fourth reading (review of the item: a first character and a column do not tell `---` from a sequence's
+`-`, nor `...` from `.text`).  The pop is now classified by the scanner's own `atDocumentStart` /
+`atDocumentEnd` on the preprocessed state.  Predictions, written and committed before it ran: M1 the
+19 dispatch pops are 16 `docEnd`, 3 `docStart`, 0 `neither`; M2 on the rows `markerLookalikes` (a `-`
+or a `.` at column 0 that is NOT a marker, under an open level) the dispatch pops at 0 steps, and
+the preprocess pops at 4 or more. -/
 open L4YAML L4YAML.Scanner
 
 structure Tally where
