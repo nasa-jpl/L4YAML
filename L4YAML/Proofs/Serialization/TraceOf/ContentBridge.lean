@@ -2220,7 +2220,7 @@ lemma accum_step_flow_trace_uniform {sp_base : SurfPos} {sc s' : L4YAML.Scanner.
               GLit ':' sp_prep sp_tok →
               TFlowStackB n s'.flowLevel s'.flowStack km' (.colon kj) sp_block' sp_base sp_tok (ev ++ ev_g))) ∨
       (s'.flowLevel = 0 ∧ s'.flowStack = #[] ∧ 0 < sc.flowLevel ∧ sp_flow' = sp_block' ∧
-        ∃ sp_tok, ∀ {n : Nat}, n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc →
+        ∃ sp_tok, ScannerSurfCorr s' sp_tok ∧ ∀ {n : Nat}, n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc →
           TFlowStackB n sc.flowLevel sc.flowStack km (tailOf sc.tokens) sp_block sp_base sp_flow ev →
           TFlowContent n .flowOut sp_base sp_tok (ev ++ ev_g) ∧
             TFlowStackB n 0 #[] #[] (tailOf s'.tokens) sp_block' sp_block' sp_flow' []) ∨
@@ -2392,9 +2392,9 @@ lemma accum_step_flow_trace_uniform {sp_base : SurfPos} {sc s' : L4YAML.Scanner.
           | value kj => exact absurd rfl (h_tail_p kj)
         · exact Or.inl ⟨rfl, rfl⟩
       · simp at h_top
-  | closeBase b sp_flow₂ sp_prep sp_tok gap h_depth h_c h_top h_lead h_lit h_fl h_ks h_tl =>
+  | closeBase b sp_flow₂ sp_prep sp_tok gap h_depth h_c h_top h_lead h_lit h_fl h_ks h_tl h_corr' =>
     obtain ⟨ev_g, hGh, hG⟩ := gapRead_onT_uniform gap
-    refine ⟨ev_g, fun _ => hGh, Or.inr (Or.inl ⟨h_fl, h_ks, by omega, rfl, sp_tok, fun {n} hn hT => ?_⟩)⟩
+    refine ⟨ev_g, fun _ => hGh, Or.inr (Or.inl ⟨h_fl, h_ks, by omega, rfl, sp_tok, h_corr', fun {n} hn hT => ?_⟩)⟩
     generalize hks : sc.flowStack = ks at hT
     rw [h_depth] at hT
     cases hT with
@@ -2460,7 +2460,7 @@ lemma accum_step_flow_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerS
             (ev ++ ev_g)) ∨
         (s'.flowLevel = 0 ∧ 0 < sc.flowLevel ∧
           TFlowStackK sp_start s' s'.flowLevel s'.flowStack (tailOf s'.tokens) sp_block' sp_block' sp_flow' [] ∧
-          ∃ sp_tok, ∀ n, n ≤ minContentIndentOf sc →
+          ∃ sp_tok, ScannerSurfCorr s' sp_tok ∧ ∀ n, n ≤ minContentIndentOf sc →
             TFlowContent n .flowOut sp_base sp_tok (ev ++ ev_g))) ∧
       (s'.flowLevel = 0 → PendingNode s' false sp_start sp_flow' sp_scan') ∧
       ScannerSurfCorr s' sp_scan' ∧
@@ -2525,7 +2525,7 @@ lemma accum_step_flow_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerS
       rw [hgo_ad, hgo, hev, hevg]
       simp
   refine ⟨g, b, f, sn, ev_g, q1, q2, arm, ?_, q4, q5, q6, hcpl⟩
-  rcases hU with ⟨hflow, km', heff, hstep⟩ | ⟨hfl0, hks0, hflow, hfb, sp_tok, hclose⟩ |
+  rcases hU with ⟨hflow, km', heff, hstep⟩ | ⟨hfl0, hks0, hflow, hfb, sp_tok, hcorr_tok, hclose⟩ |
     ⟨hsc0, hevg, ⟨kc0, hkm0⟩, htl', sp_br, hbr, hopen⟩
   · -- The floor ceiling rides a nested step: the dispatcher keeps the indents, so does the
     -- in-flow preprocess.
@@ -2584,7 +2584,7 @@ lemma accum_step_flow_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerS
             else s_prep).indents = s_prep.indents).trans
             (L4YAML.Proofs.FlowIndentStable.preprocess_indents_of_inFlow
               (inFlow_of_flowLevel_eq hd) h_preprocess)))
-    refine Or.inr ⟨hfl0, hflow, ⟨q3, #[], kc, KmSound.empty s' kc, fun n hn => ?_⟩, sp_tok, fun n hn => ?_⟩
+    refine Or.inr ⟨hfl0, hflow, ⟨q3, #[], kc, KmSound.empty s' kc, fun n hn => ?_⟩, sp_tok, hcorr_tok, fun n hn => ?_⟩
     · rw [hmin] at hn
       obtain ⟨_, hnil⟩ := hclose hn (hTall n hn).1
       refine ⟨?_, fun h0 => absurd h0 (by omega)⟩
