@@ -1634,7 +1634,8 @@ lemma gapRead_onT {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {sc : L4Y
 /-- **`accum_step_flow_trace`** — one flow-indicator step on the T stack, off the arm
     `accum_step_flow` reports.  Conclusion: the T stack at the post-state's indices with the trace
     grown by the gap's run (`ev ++ ev_g`), or the base close's hand-off (`[158]` content with that
-    trace, the stack `nil`), or the depth-0 open's fresh frame (trace `[]`, anchored at the bracket
+    trace, ENDING AT THE SCANNER'S CURSOR — `ScannerSurfCorr s' sp_tok`, item 554, from
+    `FlowArm.closeBase.h_corr'`, as `accum_step_flow_trace_uniform` returns it — the stack `nil`), or the depth-0 open's fresh frame (trace `[]`, anchored at the bracket
     it consumed and landing at the step's own `sp_flow'`: `GLit c sp_br sp_flow'`, item 550, by
     `FlowArm.openBase`'s `sp_open = sp_flow'`).
     A nested open AFTER a held run (`[&a [b]]`: the run wraps the child, `inject`'s `propsContent`)
