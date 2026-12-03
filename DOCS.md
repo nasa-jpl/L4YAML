@@ -54883,6 +54883,22 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 **NEXT —** `B` and `flowOpen`.  (1) State `B` so that, with `TDepth0 sc`, it gives `P156`'s premises at a depth-0 open: the S-side tuple (`SLYamlStream`, `BlockStack`, `PendingNode sc false`), `ScanBundle sc`, the depth-0 `TFlowStackK`, the closed stream and `goOut s_prep.tokens = (ev_c ++ ev_o, [])` after the block-side preprocess, and a `ContentPark` whose route lands at the preprocessed cursor with floor `m ≤ minContentIndentOf s_prep`.  Price by statement which of these `content_step_park`'s premises already are (it is the same park, taken by a content step instead of a bracket).  (2) Lift the park's route (`P155`) as a lemma and prove `flowOpen` for the four parks.  (3) The `[a]: b` open (5 corpus opens), which has no `ContentPark`.
 
+### Item 558 (2026-12-03)
+
+**(β) PR 15, the base open off a park — entry opened with its predictions; the readings follow.**
+
+**The mandate.**  Item 557's NEXT, clauses (1) and (2), in the order that gives the new lemmas a consumer: lift the park's route, prove the open in the fold, and leave in `ScanTraceGap` only what `B` must supply at a bracket.
+
+**Departure, declared.**  The mandate says "state `B`" first.  `B` is the whole block side and is not built; stating it here would add lemmas no fold calls.  Instead `ScanTraceGap.flowOpen` is replaced by a smaller field: at a depth-0 step whose preprocess is `(s_prep, c)`, `B sc` supplies `OpenFacts` (the park and what stands beside it) or, for an open with no `ContentPark` (`[a]: b`), `FlowInv s'` itself.  The fold proves `FlowInv s'` from `OpenFacts`.
+
+**Predictions (before the scratch build).**
+
+- V1.  `flow_route_park : ContentPark … m ev → SSeparate m .flowOut sp_scan sp_prep → FlowRoute sp_start sp_prep m (ev_c ++ ev)` lifts from `P155` unchanged, four parks.
+- V2.  The separation comes off the preprocess alone, with no content dispatch: `preprocess_some_separate_at_floor` at the park's floor `IndentFloor sc m`, its epsilon case refuted for `[` / `{` by `resolve_eps_of_next` from `NextIsSep sc`.  Its other outcome, the under-run (the bracket lands left of the park's indentation), is not this park's and stays a premise of `OpenFacts` (`B` owes it).
+- V3.  `flow_open_step`: at `sc.flowLevel = 0`, `1 ≤ s'.flowLevel`, the dispatcher replay leaves only the flow dispatcher (`dispatchStructural` / `dispatchBlockIndicators` / `dispatchContent` keep the flow level: three existing lemmas), and `OpenFacts` gives `FlowInv s'` through `accum_step_flow_pairK`'s open face (item 557).  The floor at `s'` is the floor at `s_prep` (`dispatchFlowIndicators_preserves_indents`).
+- V4.  `OpenFacts` has 12 conjuncts: `SLYamlStream`, `BlockStack`, the depth-0 `TFlowStackK`, `PendingNode sc false`, `ScannerSurfCorr`, `ScanBundle`, the closed `TLYamlStream`, `goOut s_prep.tokens = (ev_c ++ ev, [])`, the `ContentPark`, `IndentFloor sc m`, `NextIsSep sc`, no under-run.
+- V5.  Pins: dead-census population +3 or +4 (`OpenFacts`, `flow_route_park`, `flow_open_step`), `A-campaign` up by the same, `A-orphan` unmoved at 96 (each new lemma has a library consumer); step-holder counts +1 to +3; the three `T`-walk guards that moved by 3 in item 555 move again by 1 or 2.
+
 
 
 ### Item 563 (2026-12-03)
