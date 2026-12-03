@@ -23224,6 +23224,44 @@ def testOpenParked (state : IO.Ref TestCollector) : IO Unit := do
     ((P158.stateAt "--- [a]" 2).isSome)
 end P158Test
 
+/-! **Priority 159 (item 559): the base open at the line start.**  `OpenFacts`' second side, built from
+`noPending`'s own fields, and the step read off it. -/
+namespace P159
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.ContentBridge L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf.FlowWalk
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.CouplingBridge
+
+-- `[a]`: nothing pending at the first document's line start.  The side is `noPending`'s fields: the
+-- park's column, floor 0, and `bareRoute`; no `ContentPark`, no `IndentFloor`, no `NextIsSep`.
+example {sp_start sp sp_gram sp_block sp_base sp_blockT : SurfPos} {sc s_prep : ScannerState} {c : Char}
+    (h_col : sp.col = 0) (h_nodoc : GStar SLDocumentPrefix sp_start sp)
+    (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
+    (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp [])
+    (h_pending : PendingNode sc false sp_start sp sp) (h_corr : ScannerSurfCorr sc sp) (b : ScanBundle sc)
+    (h_closed : TLYamlStream sp_start sp_blockT [])
+    (h_go : goOut s_prep.tokens.toList [] = ([], [])) :
+    OpenFacts sp_start sc s_prep c :=
+  ⟨sp_gram, sp_block, sp_base, sp, sp, sp_blockT, [], [], 0, h_stream, h_stack, h_flowK, h_pending, h_corr, b,
+    h_closed, by simpa using h_go, .inr ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_nodoc⟩⟩
+
+-- The line-start side needs column 0: off the line start it is not offered (the park side is).
+example {sp_start sp_scan : SurfPos} {ev_c ev : List Event} (h_col : sp_scan.col ≠ 0) :
+    ¬ ((0 : Nat) = 0 ∧ sp_scan.col = 0 ∧ ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_scan sp_m ev_n →
+        TLYamlStream sp_start sp_m (ev_c ++ ev ++ ev_n)) :=
+  fun h => h_col h.2.1
+
+-- The step off either side: the fold's call is unchanged.
+example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
+    (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
+    (hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c) :
+    FlowInv sp_start s' :=
+  flow_open_step sp_start sc s' h_ok h0 h1 hO
+end P159
+
 namespace P155Test
 def testFlowRoute (state : IO.Ref TestCollector) : IO Unit := do
   let rs := P155.rows.map P155.row

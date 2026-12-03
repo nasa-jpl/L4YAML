@@ -54926,6 +54926,40 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 
 
+### Item 559 (2026-12-03)
+
+**(β) PR 15, the base open at the line start — entry opened with its predictions; the readings follow.**
+
+**The mandate.**  Item 558's NEXT, clause (1), begins by reading the park out of `TPendingNode` on `[a]`.  That reading refutes item 558's coverage before any pricing: at `[a]` the park is `noPending` (item 555's `P155` row: last token `streamStart`, no open event), and `ContentPark` has no constructor for it.  Item 549's proxy counted about 205 of 247 base opens there.
+
+**Departure, declared.**  Clause (1)'s pricing waits; this item first makes `OpenFacts` cover the line-start open, so that the fold, not `B`, proves it.
+
+**Predictions (before the instances and the build).**
+
+- W1.  `OpenFacts`' four park conjuncts (`ContentPark`, `IndentFloor`, `NextIsSep`, no under-run) become one side of a disjunction.  The other side, at `m = 0`: `sp_scan.col = 0` and a route `∀ sp_m ev_n, TBlockNode 0 .blockIn sp_scan sp_m ev_n → TLYamlStream sp_start sp_m (ev_c ++ ev ++ ev_n)`.
+- W2.  The separation is `preprocess_some_separate_lines_0` (column 0, no floor, no under-run outcome); the route is `.flowInBlock 0 .blockIn`; the floor `0 ≤ minContentIndentOf s'` is trivial.  No new named lemma: the case is inline in `flow_open_step`.
+- W3.  `noPending` supplies the side by `TLYamlStream.bareRoute` with `ev = []`; an instance builds it from `noPending`'s own fields.
+- W4.  Pins: no population move (no new declaration); at most a holder count or a term-size pin moves.
+
+**The reading.**  `OpenFacts`' last conjunct is now a disjunction: the park with its floor, `NextIsSep` and the under-run excluded (item 558's four conjuncts, unchanged), or the line start (`m = 0`, `sp_scan.col = 0`, the route from `TBlockNode 0 .blockIn`).  `flow_open_step` takes the scanner replay once and splits only where the route is built: the park side as before; the line-start side reads the separation off `preprocess_some_separate_lines_0`, wraps the finished node by `.flowInBlock 0 .blockIn`, and its floor is `Nat.zero_le`.  `P159` builds the side from `noPending`'s fields with `TLYamlStream.bareRoute` and `ev = []`, refutes it off column 0, and reads the step off either side.  `ScanTraceGap.flowOpen` and the fold's call are unchanged.
+
+**Departure, declared.**  As in item 558, the library change compiled before `P159` was written; the instances preceded the full build, not the proof.  They are statement instances: no concrete scanner state is run through the step.
+
+**Predictions, scored.**
+
+| | Prediction | Reading |
+|---|---|---|
+| W1 | park conjuncts become one side; line-start side as stated | HELD |
+| W2 | `preprocess_some_separate_lines_0`, `.flowInBlock 0 .blockIn`, trivial floor; inline, no new lemma | HELD |
+| W3 | `noPending` supplies the side by `bareRoute`, `ev = []` | HELD (`P159`, first instance) |
+| W4 | no population move; at most a holder or term-size pin | HELD, stronger: no pin moved |
+
+**Gates.**  `lake build` 2649 jobs, exit 0, 11 warnings; adversarialinstantiation 62469 / 62469 (the three `P159` instances are compile-time).  No pin moved in `Tests/Guards/Proofs/*`.  `check-theorem-keyword`, `check-import-closure`, `check-serialization-proofs`, `check-closure-log`, `check-gate-vocab`, `dead-census -- --check`, `census-dashboard -- --check` green.  Axioms of `flow_open_step` and `scan_trace_of_gap`: the standard three plus inherited `native_decide` sites (not diffed against item 558's lists).  Not re-run: `run-all-tests`, suiterunner, eventscore, `check-hygiene`.
+
+**NEXT —** `B`, as item 558's NEXT with the line start now inside `OpenFacts`: (1) produce `OpenFacts` from `TDepth0 ∧ B` — the side out of `TPendingNode` (`noPending` → line start; `pendingProps` / `pendingBlock` / `pendingMapValue` / `pendingDocStart` → the park, with `IndentFloor` / `NextIsSep` and the under-run excluded), and the token-events equation at the preprocess; price each by statement on `[a]`, `&x [a]`, `--- [a]`, `- [a]`, `k: [a]` before any proof; (2) the open with no park (`[a]: b`): what stands in for the `ContentPark` when the flow node is an implicit key; (3) then the `block` field, whose frames' producer (item 548) is the remaining debt of the skeleton.
+
+
+
 ### Item 563 (2026-12-03)
 
 **(β) PR 24, the converse's top-level skeleton BUILT: `parseYaml_of_gap` from `ConverseGap` (three fields: `scans`, `trace`, `shape`); the filter joint PAID (`tokenEvents_filter_placeholder`).**
