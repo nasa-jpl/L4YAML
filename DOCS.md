@@ -55082,6 +55082,19 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 **NEXT —** item 560's clauses (2)–(4), now that every producer may read `Depth0`: (2) the `...` side of `OpenFacts`; (3) the tie between the S and T parks (one `n`, so the S park's `IndentFloor` / `NextIsSep` serve the T route), priced against carrying the floor in `TPendingNode`'s park constructors; (4) the transport at a silent preprocess; then the implicit-key open and the `block` field.
 
+### Item 562 (2026-12-03)
+
+**(β) PR 14, the `...` side of `OpenFacts`: a depth-0 `[` / `{` behind a document end marker opens through `TLYamlStream.suffixRoute`.**
+
+**The mandate.**  Item 561's NEXT, clause (2): "the `...` side of `OpenFacts`".  Clauses (3) and (4), the implicit-key open and the `block` field are not touched.
+
+**Predictions (before any instrument or build of this item).**
+
+- X1.  At the 6 corpus opens behind a `documentEnd` (item 560) the bracket stands on a later line than the marker: 6 of 6 cross a line.  Off the corpus, `a⏎...⏎[b]` and `a⏎... # c⏎[b]` open across the line; `a⏎... [b]` is refused by the scanner.
+- X2.  The side is `m = 0 ∧ ev = [.endDocument] ∧ SCDocumentEnd sp_blockT sp_scan ∧` the landing; `flow_open_step`'s third case is `suffixRoute` under `flowInBlock 0` at the landing, with no new lemma and no change to the first two cases.
+- X3.  The landing (`∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep`, `sp_prep` the bracket) is NOT derivable from the T park: `TPendingNode.pendingDocEnd` holds the marker only, and what excludes a same-line bracket is the S park's `h_line`.  It stays a premise of the side, as the under-run exclusion is of the park side, and joins clause (3)'s debt.
+- X4.  No new declaration; dead-census population, `A-campaign` and `A-orphan` unmoved; at most two guard files move.
+
 ### Item 563 (2026-12-03)
 
 **(β) PR 24, the converse's top-level skeleton BUILT: `parseYaml_of_gap` from `ConverseGap` (three fields: `scans`, `trace`, `shape`); the filter joint PAID (`tokenEvents_filter_placeholder`).**
