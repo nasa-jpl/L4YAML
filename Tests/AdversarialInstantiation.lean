@@ -22396,14 +22396,7 @@ lemma flowStep_F0 (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNextTo
     (h1 : 1 ≤ sc.flowLevel) (h1' : 1 ≤ s'.flowLevel) (hF : F0 sp_start sc) : F0 sp_start s' := by
   obtain ⟨sp_gram, sp_block, sp_base, sp_flow, sp_scan, ev_pre, ev, p, h_stream, h_stack, h_flowK,
     h_corr, h_int, h_cpl, b⟩ := hF
-  have hb' : ScanBundle s' := by
-    obtain ⟨k1, k2, k3⟩ := scanNextToken_preserves_FlowInv sc s' b.fpsv b.fni b.akpi h_ok
-    obtain ⟨hs, hc⟩ := ColFloor.scanNextToken_sound_colfloor h_ok b.sound b.mono b.base b.cf
-    exact ⟨ScannerCorrectness.scanNextToken_preserves_KeysBehindCursor sc s' h_ok b.kbc,
-      StaleCursorFloor.scanNextToken_preserves_StaleKeyCursorFloor sc s' h_ok b.scf,
-      IndentStackBase.scanNextToken_base h_ok b.base,
-      IndentStackMono.scanNextToken_mono h_ok b.mono b.base, hs, hc,
-      ColFloor.scanNextToken_preserves_LiveKeyTop sc s' h_ok b.lkt b.cf b.base, k3, k1, k2⟩
+  have hb' : ScanBundle s' := bundle_step h_ok b
   have h_pending : sc.flowLevel = 0 → PendingNode sc false sp_start sp_flow sp_scan := fun h => by omega
   have h_interior : sc.flowLevel ≥ 1 → InteriorGap sc (tailOf sc.tokens) sp_flow sp_scan ∧
       LastTokenReal sc.tokens ∧ sc.allowDirectives = false := fun _ => h_int
