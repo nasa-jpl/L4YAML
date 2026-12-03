@@ -104,8 +104,13 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-02 (item 552): population 14115 → 14116 (thm 10210 → 10211), unreached 6013 → 6014 (thm 4284 → 4285), A-campaign 1185 → 1186:
 -- `StreamBridge.key_step_coupled`, reached by no root until the flow fold.  A-orphan 99 → 98, NOT a library consumer: the test lemma
 -- `P152Examples.key_step_pair` spends `key_step_coupled` and `accum_step_key_pairK` together (the latter read off the difference).
+-- 2026-12-03 (item 553, review): A-orphan 98 → 96, D-test-only 272 → 276, B-roster 3308 → 3304 (thm 2961 → 2958) — NOT library
+-- consumers: the two preservation instances became the named test lemmas `P153.bundle_step` and `P153.flowStep_F0` so that their
+-- axioms can be profiled, and a named test lemma is a test-only consumer.  Four names left the roster for D-test-only
+-- (`Acceptance.Keeps`, `Acceptance.keeps_advance`, `StreamAccum.KmSound.empty`, `FlowSync.preprocess_preserves_flowLevel`);
+-- the two orphans that left were not identified (read off the difference).  Population and A-campaign unmoved.
 def expectedDeadCensus : String :=
-  "population=14116 thm=10211 def=2522 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6014 thm=4285 A-campaign=1186 A-orphan=98 C-api=1248 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
+  "population=14116 thm=10211 def=2522 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6014 thm=4285 A-campaign=1186 A-orphan=96 C-api=1248 D-test-only=276 B-roster=3304 thm=2958 cluster-roots=1459"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

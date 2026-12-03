@@ -746,7 +746,6 @@ L4YAML.Proofs.Indexed.ScannerCorrectness.scanLoopIx_increases_tokens thm
 L4YAML.Proofs.Indexed.EmitterScannability.FilteredGrowth.scanTagDirective_new_token_eqIx thm
 L4YAML.Proofs.ScannerIndent.advance_newline_line thm
 _private.L4YAML.Proofs.Parser.StreamCompleteness.0.L4YAML.Proofs.TokenGrammar.Inv.peek_advance thm
-L4YAML.Proofs.Acceptance.keeps_advance thm
 L4YAML.Proofs.EmitterScannability.SeqLocated.pos thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.saveSimpleKeyIx_preserves_SimpleKeyValidIx thm
 L4YAML.Proofs.Indexed.ScannerProgress.canStart_plainSafe thm
@@ -1229,7 +1228,6 @@ L4YAML.Proofs.Indexed.EmitterScannability.Basic.append_ofList_nil thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.scanNextTokenIx_dispatchBlockIndicators_maintains_SimpleKeyAboveIx thm
 L4YAML.Proofs.EmitterScannability.seqRec_of_carrier_and_windowFacts thm
 L4YAML.Proofs.Indexed.ScannerProgress.scanNextTokenIx_progress thm
-L4YAML.Proofs.Acceptance.Keeps def
 L4YAML.Proofs.Acceptance.DocMarkerAt def
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanNextTokenIx_dispatchFlowIndicators_ekStack_step thm
 L4YAML.Proofs.EmitterScannability.escapeChar_output_no_linebreak thm
@@ -2745,7 +2743,6 @@ L4YAML.Proofs.Indexed.NodeProofs.parseFlowMapping_aad thm
 L4YAML.Proofs.DumpRoundTrip.dumpDocuments_empty thm
 L4YAML.Proofs.EmitterScannability.SeqInteriorSeparators_descend thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.advanceN_explicitKeyStack thm
-L4YAML.Proofs.StreamAccum.KmSound.empty thm
 L4YAML.Scanner.Indexed.scanTagIx_offset_monotonic thm
 L4YAML.Proofs.DumpRoundTrip.dump_config_doubleQuoted thm
 L4YAML.Proofs.DumpRoundTrip.dumpDocuments_single thm
@@ -3031,7 +3028,6 @@ _private.L4YAML.Proofs.Parser.StreamCompleteness.0.L4YAML.Proofs.TokenGrammar.pe
 L4YAML.Proofs.Acceptance.GStar_SLEmptyOk_length thm
 L4YAML.Proofs.Acceptance.SCDoubleQuotedOk ind
 L4YAML.Proofs.Indexed.EmitterScannability.Basic.advance_line_of_peekIx thm
-L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel thm
 L4YAML.Proofs.Indexed.EmitterScannability.RoundTrip.ScanChainIx_preserves_raw_prefix thm
 L4YAML.Proofs.RoundTripComposition.roundtrip_typed_option_none thm
 L4YAML.Proofs.Indexed.EmitterScannability.Basic.CursorSurfCorrIx ind
