@@ -168,7 +168,9 @@ def expectedClosure : Nat := 288  -- -1 on 2026-11-14: `Proofs.Scanner.StructDep
 def expectedBill : String :=
 -- 2026-11-15 (item 520): Tp 38 → 39, T 30 → 31, shared 23 → 24; holders elsewhere dn/mid 11 → 12, fv/mid 13 → 14 —
 -- `accum_step_flow_pairK` holds `h_dn` / `h_fv` mid-stream for `accum_step_flow`, as `accum_step_content_pairK` does.
-  "Dp=11 Sp=0 Tp=40 T=32 shared=25 extra=15 capstonesInTp=2"
+-- 2026-12-03 (item 555): Tp 40 → 43, T 32 → 35, shared 25 → 28 — `flow_fold_step` consumes the three `pairK`
+-- steps; it, `scanLoop_trace_of_gap` and `scan_trace_of_gap` join both walks.
+  "Dp=11 Sp=0 Tp=43 T=35 shared=28 extra=15 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and

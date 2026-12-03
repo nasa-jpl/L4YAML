@@ -241,7 +241,9 @@ def holdsScanStream (n : Name) : MetaM (Nat × Nat × Bool) := do
 def expectedThread : String :=
 -- 2026-11-15 (item 520): thread 17 → 18 — `accum_step_flow_pairK` (ContentBridge) consumes `accum_step_flow`
 -- whole, one more declaration on the repair thread; prodThread / shared / capstones / rings unmoved.
-  "thread=19 prodThread=24 shared=15 capstones=2 rings=8"
+-- 2026-12-03 (item 555): thread 19 → 22, prodThread 24 → 27, shared 15 → 18 — `flow_fold_step` consumes the
+-- three `pairK` steps; it, `scanLoop_trace_of_gap` and `scan_trace_of_gap` join the thread.
+  "thread=22 prodThread=27 shared=18 capstones=2 rings=8"
 
 /-- The first ring: the five library consumers item 238 named, and item 239's
     own exhibit, which rides the arm on purpose and goes with it. -/
@@ -258,14 +260,15 @@ def expectedRing1 : List Name :=
 -- 2026-11-11 (item 484): total 14 → 15 with the thread; `accum_step_content_core` carries no park.
 -- 2026-11-13 (item 489): total 15 → 16 with the thread; `accum_step_content_pairB` carries no park.
 -- 2026-11-14 (item 490): total 16 → 17 with the thread; `accum_step_content_pairK` carries no park.
-def expectedDiscriminator : String := "withPark=3 covered=0 total=19"
+-- 2026-12-03 (item 555): total 19 → 22 and threadInT 19 → 22 with the thread (`flow_fold_step` and the fold's two lemmas).
+def expectedDiscriminator : String := "withPark=3 covered=0 total=22"
 
 /-- **The thread adds nothing to β.5's bill.**  Every declaration the weak
     repair's statement change travels through is already one of the
     twenty-six item 238 counted, so the choice of repair moves items between
     *restated* and *reproved* without moving the total. -/
 -- 2026-11-15 (item 520): threadInT 17 → 18 — `accum_step_flow_pairK` is on the thread and inside item 238's set.
-def expectedInT : String := "threadInT=19 outsideT=0"  -- 2026-10-24 (B3): thread 20 → 15, see above; 2026-11-13 (item 489): 15 → 16 with the thread (`accum_step_content_pairB` is in T); 2026-11-14 (item 490): 16 → 17 (`accum_step_content_pairK` is in T)
+def expectedInT : String := "threadInT=22 outsideT=0"  -- 2026-10-24 (B3): thread 20 → 15, see above; 2026-11-13 (item 489): 15 → 16 with the thread (`accum_step_content_pairB` is in T); 2026-11-14 (item 490): 16 → 17 (`accum_step_content_pairK` is in T)
 
 /-- The walk's reading of the park's users — the upper bracket on what the
     `retire` repair breaks. -/

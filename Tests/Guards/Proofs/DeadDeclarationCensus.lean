@@ -109,6 +109,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- axioms can be profiled, and a named test lemma is a test-only consumer.  Four names left the roster for D-test-only
 -- (`Acceptance.Keeps`, `Acceptance.keeps_advance`, `StreamAccum.KmSound.empty`, `FlowSync.preprocess_preserves_flowLevel`);
 -- the two orphans that left were not identified (read off the difference).  Population and A-campaign unmoved.
+-- 2026-12-03 (item 555): population 14116 → 14132 (thm 10211 → 10223, def 2522 → 2524), unreached 6014 → 6030,
+-- A-campaign 1186 → 1202 — StreamBridge's `ScanBundle` (the structure and its generated names), `ScanBundle.step`,
+-- `FlowRoute`, `FlowInv`, `flow_fold_step`: reached by no root until a capstone calls `scan_trace_of_gap`.
+-- A-orphan 98 → 96: `flow_fold_step` is a library consumer of the `pairK` steps and `key_step_coupled`.
+-- B-roster 3308 → 3302 (the six names the roster file lost), D-test-only 272 → 278, cluster-roots 1459 → 1458.
 def expectedDeadCensus : String :=
   "population=14116 thm=10211 def=2522 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6014 thm=4285 A-campaign=1186 A-orphan=96 C-api=1248 D-test-only=276 B-roster=3304 thm=2958 cluster-roots=1459"
 
