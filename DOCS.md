@@ -54855,6 +54855,19 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 **NEXT —** pay the two links, one PR.  (1) Tag the open face of `accum_step_flow_trace_uniform` / `accum_step_flow_pairK`: `(0 < sc.flowLevel ∧ sp_base' = sp_base) ∨ (sc.flowLevel = 0 ∧ …)`.  (2) Tie the bracket: `FlowArm.openBase` carries `ScannerSurfCorr` of the preprocessed state at the bracket's position, fed by its producer; the open face returns it.  Then `P156`'s instance loses its disjunction and takes the route at one position.  (3) After that, `B`: the S-side tuple, `ScanBundle`, the park with its floor at `s_prep`, and `p = []`; and the `[a]: b` open (5 corpus opens), which has no `ContentPark`.
 
+### Item 557 (2026-12-03)
+
+**(β) PR 15, the base open's two links PAID — entry opened with its predictions; the readings follow.**
+
+**The mandate.**  Item 556's NEXT, clauses (1) and (2): tag the open face of `accum_step_flow_pairK` by the incoming depth, and tie the base bracket's position to the preprocessed cursor.
+
+**Predictions (before the edit and the build).**
+
+- Q1.  The tie is one field on `FlowArm.openBase`, an obligation over the surface position `sp_br` and the scanner's own preprocess of `sc` (`∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ScannerSurfCorr s_prep sp_br`; Rule 8: no new index).  Both producers (`[` and `{` at depth 0) fill it from `scanNextToken_preprocess_corr`'s witness, which they already hold.  No new declaration.
+- Q2.  Restatements: `accum_step_flow_trace_uniform` (its open face returns the tie) and `accum_step_flow_pairK` (the face tagged, the tie at `s_prep`); `accum_step_flow_trace` matches the constructor and gains one binder, statement unchanged.  `flow_fold_step` re-reads the face: one pattern.  Test instances: about 6 destructuring sites.
+- Q3.  `P156`'s instance concludes `FlowInv s'` with no disjunction, from a route at ONE position: `∀ sp_prep, ScannerSurfCorr s_prep sp_prep → FlowRoute sp_start sp_prep m (ev_c ++ ev_o)`.
+- Q4.  Pins: the ghost-index pin (`FlowArm` field count) moves by one, as in item 554; the dead census does not move; preprocess-holder counts may move by 0 to 2.
+
 
 
 ### Item 563 (2026-12-03)
@@ -54904,3 +54917,4 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 Axiom census: `goOut_filter_placeholder`, `tokenEvents_filter_placeholder` — the standard three.  `parseYaml_of_gap` — the standard three (on this tree `scan_trace_of_gap` takes its steps as premises; it inherits `native_decide` sites once the flow leg lands).  `P163.gapEmpty`, `P163.parseYaml_empty` — plus 4 inherited `native_decide` sites each.  No `sorryAx`.
 
 **NEXT —** the gap now has three named legs; price each by statement before paying any.  (i) `shape`: state `ExactSurfaceLanguage` (or a first approximation) and instantiate "member ⇒ `checkTokenGrammar`" on the corpus, `&a⏎*a` the row it must exclude; decide whether `shape` is paid from the trace (`TraceOf input ev` ⇒ token shape) and not from a new language predicate.  (ii) `scans`: the 165 refused rows are what membership must exclude — read how many the grammar already refuses.  (iii) `trace`: the flow leg's queue (items 554–562) and what it leaves (the S/T park tie, the silent preprocess, the implicit-key open, the `block` field), now with the question this item raised: are its step fields provable on inputs outside the language (`&a⏎*a`), or must `ScanTraceGap` take membership.
+||||||| parent of 428c56ac (docs(row 12): item 557 — the entry, with predictions Q1–Q4 for the base open's cursor tie and depth tag, before the edit)
