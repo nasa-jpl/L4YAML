@@ -54823,6 +54823,19 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 **NEXT —** the base open, `flowOpen`.  (1) Choose `B` so that it holds what `FlowInv` needs at depth 0: the S-side tuple (`SLYamlStream`, `BlockStack`, the interior gap), `ScanBundle`, and a `ContentPark` under the cursor with its floor `m ≤ minContentIndentOf`.  Price it by statement first: which of these `TDepth0` already implies, and which block step must preserve.  (2) Prove `flowOpen` from `accum_step_flow_pairK`'s open face, the park's route (`P155`'s example, lifted as a lemma once it has this consumer) and the coupling's base open.  (3) `[a]: b`: the open at an implicit key has no `ContentPark`; price its route separately (5 corpus opens).  (4) Then the block side's `B` (item 548's exact frame list) and `finish`.
 
+### Item 556 (2026-12-03)
+
+**(β) PR 15, the base open `flowOpen` PRICED by statement — entry opened with its predictions; the readings follow.**
+
+**The mandate.**  Item 555's NEXT, clause (1): price, by statement, what `B` must hold for `flowOpen : TDepth0 sc ∧ B sc → FlowInv s' ∧ BF s'`.  No library code in this item.
+
+**Predictions (before the scratch build).**
+
+- O1.  `FlowInv s'` compiles as a test instance at `sc.flowLevel = 0`, `1 ≤ s'.flowLevel` from: the S-side tuple at depth 0 (`SLYamlStream`, `BlockStack`, `PendingNode sc false`, `ScannerSurfCorr`), `ScanBundle sc`, a closed `TLYamlStream sp_start sp_blockT ev_c`, the preprocess's token events `goOut s_prep.tokens = (ev_c ++ ev_o, [])`, a `FlowRoute sp_start sp_base m (ev_c ++ ev_o)` AT THE BRACKET'S POSITION, and `m ≤ minContentIndentOf s'`.  The dispatcher is replayed as in `flow_fold_step`; the flow dispatcher is the only arm that can raise the depth.
+- O2.  STARVED, one link: `accum_step_flow_pairK`'s open face names the bracket `GLit c sp_br sp_flow'` at an existential `sp_br` tied to no cursor (item 554's debt, on the open side).  The route is stated at the park's `SSeparate … sp_scan sp_prep`; nothing says `sp_prep = sp_br`.  Price: one field on `FlowArm.openBase` (`ScannerSurfCorr s_prep sp_br`), fed by `accum_flow_open_depth0`.
+- O3.  Of the premises, `TDepth0 sc` supplies two (the closed stream, the cursor); `B` owes the S-side tuple, `ScanBundle`, and the park's `ContentPark` with its floor.  `p = []` at the open is owed too: `TDepth0`'s `p` is free.
+- O4.  The floor at `s'`: `minContentIndentOf s' = minContentIndentOf s_prep` by `dispatchFlowIndicators_preserves_indents`; from `sc` to `s_prep` the block-side preprocess can pop indents, so the floor is owed at `s_prep`, not at `sc`.
+
 
 
 ### Item 563 (2026-12-03)
@@ -54872,3 +54885,4 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 Axiom census: `goOut_filter_placeholder`, `tokenEvents_filter_placeholder` — the standard three.  `parseYaml_of_gap` — the standard three (on this tree `scan_trace_of_gap` takes its steps as premises; it inherits `native_decide` sites once the flow leg lands).  `P163.gapEmpty`, `P163.parseYaml_empty` — plus 4 inherited `native_decide` sites each.  No `sorryAx`.
 
 **NEXT —** the gap now has three named legs; price each by statement before paying any.  (i) `shape`: state `ExactSurfaceLanguage` (or a first approximation) and instantiate "member ⇒ `checkTokenGrammar`" on the corpus, `&a⏎*a` the row it must exclude; decide whether `shape` is paid from the trace (`TraceOf input ev` ⇒ token shape) and not from a new language predicate.  (ii) `scans`: the 165 refused rows are what membership must exclude — read how many the grammar already refuses.  (iii) `trace`: the flow leg's queue (items 554–562) and what it leaves (the S/T park tie, the silent preprocess, the implicit-key open, the `block` field), now with the question this item raised: are its step fields provable on inputs outside the language (`&a⏎*a`), or must `ScanTraceGap` take membership.
+||||||| parent of bf0cddb0 (docs(row 12): item 556 — the entry, with predictions O1–O4 for the base open's price, before the scratch build)
