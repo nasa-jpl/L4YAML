@@ -21971,15 +21971,21 @@ def a3 : SurfPos := ⟨[], 5⟩
 def t1 : SurfPos := ⟨" &a".toList, 2⟩
 def t2 : SurfPos := ⟨"&a".toList, 3⟩
 def t0 : SurfPos := ⟨"!t &a".toList, 0⟩
+/-- The grammar's events on `&a !t` and on `!t &a`: proved below to be every `[96]` trace of those
+characters, and read by item 552's executable off the scanner's held run on the same characters. -/
+def gramAnchorTag : List L4YAML.Proofs.Serialization.SerializationWellFormed.Event :=
+  [.defineAnchor "a", .useTag "!"]
+def gramTagAnchor : List L4YAML.Proofs.Serialization.SerializationWellFormed.Event :=
+  [.useTag "!", .defineAnchor "a"]
 -- one instance, so that the built derivations are local (`have`), not top-level lemmas: on `&a !t`
 -- the whole span HAS a trace, every trace of it is the anchor's event THEN the tag's, and the wrong
 -- order is refuted; on `!t &a` the same with the tag's event first
 example :
     (∃ ev', TCNsProperties 0 .flowIn a0 a3 ev') ∧
-    (∀ ev', TCNsProperties 0 .flowIn a0 a3 ev' → ev' = [.defineAnchor "a", .useTag "!"]) ∧
+    (∀ ev', TCNsProperties 0 .flowIn a0 a3 ev' → ev' = gramAnchorTag) ∧
     ¬ TCNsProperties 0 .flowIn a0 a3 [.useTag "!", .defineAnchor "a"] ∧
     (∃ ev', TCNsProperties 0 .flowIn t0 a3 ev') ∧
-    (∀ ev', TCNsProperties 0 .flowIn t0 a3 ev' → ev' = [.useTag "!", .defineAnchor "a"]) ∧
+    (∀ ev', TCNsProperties 0 .flowIn t0 a3 ev' → ev' = gramTagAnchor) ∧
     ¬ TCNsProperties 0 .flowIn t0 a3 [.defineAnchor "a", .useTag "!"] := by
   have anchorA : ∀ {rest : List Char} {col : Nat} {e : SurfPos}, e = ⟨rest, col + 2⟩ →
       (∀ c r k, e = ⟨c :: r, k⟩ → ¬ isNsAnchorChar c) →
@@ -22139,6 +22145,203 @@ def testFlowCoupling (state : IO.Ref TestCollector) : IO Unit := do
       [('{', 0, 0, 0, false), ('&', 0, 1, 1, false), ('k', 1, 0, 0, false), (':', 0, 0, 0, true), ('v', 0, 0, 0, false), ('}', 0, 0, 0, false)],
       [('[', 1, 0, 0, false), ('b', 0, 0, 0, false), (']', 0, 0, 0, false)]])
 end P151Test
+
+namespace P152
+/-! Priority 152 (item 552): the in-flow `?` / `:` steps of the corpus read for the key step's token
+side — the saved key's two slots before the step, which slots the step rewrites, and what it leaves
+of the events and of a held property run.  Predictions K1–K4 are in item 552, written before this ran. -/
+open L4YAML L4YAML.Scanner
+open L4YAML.Proofs.Serialization.TokenEvents
+
+/-- The executable reading of `SimpleKeyPlaceholderInv`. -/
+def slotsOk (s : ScannerState) : Bool :=
+  !s.simpleKey.possible ||
+    (match s.tokens[s.simpleKey.tokenIndex]?, s.tokens[s.simpleKey.tokenIndex + 1]? with
+     | some a, some b => a.val == .placeholder && b.val == .placeholder
+     | _, _ => false)
+
+structure Tally where
+  steps : Nat := 0
+  byChar : List (String × Nat) := []
+  slotsBadPre : Nat := 0
+  slotsBadPrep : Nat := 0
+  /-- per character: the step rewrites the array (the pre-array is not a prefix of the post-array) -/
+  rewrites : List (String × Nat) := []
+  /-- at a rewrite: which slots changed, relative to the saved key's index, and to what -/
+  rewriteShape : List (String × Nat) := []
+  eventsMoved : Nat := 0
+  heldAfter : Nat := 0
+  /-- the whole `goOut` pair (events AND pending directive handles) differs across the step -/
+  pairMoved : Nat := 0
+  /-- pending directive handles are left after the step -/
+  pendingAfter : Nat := 0
+  /-- a property run is held at the preprocessed state (the step transfers its events to the stack) -/
+  heldBefore : Nat := 0
+  /-- the held run's events, in source order, are not the last events after the step -/
+  suffixLost : Nat := 0
+  /-- the held runs' events, one list per step that holds a run -/
+  heldEvents : List (List L4YAML.Proofs.Serialization.SerializationWellFormed.Event) := []
+  deriving Repr
+
+/-- The events of a held property run (`trailingPropertyRun` lists it newest first). -/
+def runEvents (run : List YamlToken) : List L4YAML.Proofs.Serialization.SerializationWellFormed.Event := tokenEvents (run.reverse.map tok).toArray
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match scanFiltered s, P107.stepsOf s with
+    | .ok _, some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel ≥ 1 then
+          match P149.dispatcherOf pre, scanNextToken_preprocess pre with
+          | some ("block", c), .ok (some (sp, _)) =>
+            t := { t with steps := t.steps + 1, byChar := P111.bumpS t.byChar (toString c) }
+            if !slotsOk pre then t := { t with slotsBadPre := t.slotsBadPre + 1 }
+            if !slotsOk sp then t := { t with slotsBadPrep := t.slotsBadPrep + 1 }
+            let a := sp.tokens.toList.map (·.val)
+            let b := post.tokens.toList.map (·.val)
+            if !a.isPrefixOf b then
+              t := { t with rewrites := P111.bumpS t.rewrites (toString c) }
+              let i := sp.simpleKey.tokenIndex
+              let diff := (List.range a.length).filter fun j => a[j]? != b[j]?
+              let shape := String.intercalate "," (diff.map fun j =>
+                s!"{if j ≥ i then s!"+{j - i}" else s!"-{i - j}"}:{repr (b[j]?.getD .placeholder)}")
+              t := { t with rewriteShape := P111.bumpS t.rewriteShape shape }
+            if tokenEvents post.tokens != tokenEvents pre.tokens then
+              t := { t with eventsMoved := t.eventsMoved + 1 }
+            if (trailingPropertyRun post.tokens).length > 0 then
+              t := { t with heldAfter := t.heldAfter + 1 }
+            let gPre := goOut pre.tokens.toList []
+            let gPost := goOut post.tokens.toList []
+            if gPost != gPre then t := { t with pairMoved := t.pairMoved + 1 }
+            if !gPost.2.isEmpty then t := { t with pendingAfter := t.pendingAfter + 1 }
+            let run := trailingPropertyRun sp.tokens
+            if !run.isEmpty then
+              t := { t with heldBefore := t.heldBefore + 1, heldEvents := t.heldEvents ++ [runEvents run] }
+              if !(runEvents run).isSuffixOf gPost.1 then t := { t with suffixLost := t.suffixLost + 1 }
+          | _, _ => pure ()
+    | _, _ => pure ()
+  return t
+end P152
+
+namespace P152Examples
+/-! Item 552's adversarial instances of `key_step_coupled`, the in-flow `?` / `:` step's token side. -/
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.ContentBridge L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.ScalarProduction L4YAML.Proofs.CouplingBridge L4YAML.Proofs.FlowAdjacency
+open L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.Serialization.TraceOf.FlowWalk
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (key_step_coupled)
+open L4YAML.Proofs.ScannerPlainScalarValid (AllKeysPlaceholderInv)
+
+/-- The step through its own premises: `accum_step_key_pairK`'s T half and the token side meet on
+the SAME `ev_g` and the same landing — the stack and the coupling the fold's `F` carries.
+Named (not an `example`) so that the dead census sees `key_step_coupled` spent, as item 548's
+`P148.scanTrace_empty` does for `scan_trace_of_gap`: the flow fold is its library consumer. -/
+lemma key_step_pair {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : ScannerState)
+    (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
+    (h_stream : SLYamlStream sp_start sp_gram)
+    (h_kbc : L4YAML.Proofs.ScannerCorrectness.KeysBehindCursor sc)
+    (h_scf : L4YAML.Proofs.StaleCursorFloor.StaleKeyCursorFloor sc)
+    (h_stack : BlockStack sp_gram sp_block)
+    (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev)
+    (h_pending : sc.flowLevel = 0 → PendingNode sc false sp_start sp_flow sp_scan)
+    (h_corr : ScannerSurfCorr sc sp_scan)
+    (h_interior : sc.flowLevel ≥ 1 →
+      InteriorGap sc (tailOf sc.tokens) sp_flow sp_scan ∧
+        LastTokenReal sc.tokens ∧ sc.allowDirectives = false)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_dn : scanNextToken_checkDanglingNode sc s_prep = .ok ())
+    (h_fv : scanNextToken_checkFlowValueIndent sc s_prep = .ok ())
+    (h_str_none : scanNextToken_dispatchStructural s_prep c = .ok none)
+    (h_dispatch : scanNextToken_dispatchBlockIndicators
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok (some s'))
+    (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
+    (h_sound : L4YAML.Proofs.PendingKeySound.Sound sc)
+    (h_cf : L4YAML.Proofs.ColFloor.ColFloor sc) (h_lkt : L4YAML.Proofs.ScalarWalkColFloor.LiveKeyTop sc)
+    (h_pos : 0 < sc.flowLevel)
+    (h_akpi : AllKeysPlaceholderInv sc)
+    (h_coupled : FlowCoupled sc sp_flow sp_scan ev_pre ev p) :
+    ∃ sp_block' sp_flow' sp_scan' ev_g,
+      TFlowStackK sp_start s' s'.flowLevel s'.flowStack (tailOf s'.tokens) sp_block' sp_base sp_flow'
+        (ev ++ ev_g) ∧
+      FlowCoupled s' sp_flow' sp_scan' ev_pre (ev ++ ev_g) p := by
+  obtain ⟨_, b, f, sn, ev_g, _, _, _, hK, _, _, _, hHg⟩ :=
+    accum_step_key_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_kbc h_scf
+      h_stack h_flowK h_pending h_corr h_interior h_preprocess h_dn h_fv h_str_none h_dispatch h_bare
+      h_base h_mono h_sound h_cf h_lkt h_pos
+  exact ⟨b, f, sn, ev_g, hK, key_step_coupled h_pos h_akpi h_preprocess h_dispatch hHg h_coupled f sn⟩
+
+/-- Nothing held before the step (most corpus `:` steps): the suffix is `[]` and the token
+events do not move. -/
+example {sc s_prep s' : ScannerState} {c : Char} {f sn : SurfPos} {ev_pre ev : List Event}
+    {p : List String} (h_pos : 0 < sc.flowLevel) (h_akpi : AllKeysPlaceholderInv sc)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_dispatch : scanNextToken_dispatchBlockIndicators
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok (some s'))
+    (h_run : trailingPropertyRun sc.tokens = [])
+    (h_coupled : FlowCoupled sc f sn ev_pre ev p) (f' sn' : SurfPos) :
+    FlowCoupled s' f' sn' ev_pre ev p := by
+  obtain ⟨ev_h, hgo, hH⟩ := h_coupled
+  have h0 : ev_h = [] := hH.1 h_run
+  subst h0
+  simpa using key_step_coupled (ev_g := []) h_pos h_akpi h_preprocess h_dispatch
+    (fun ev_h hH' => (hH'.1 h_run).symm) ⟨[], hgo, hH⟩ f' sn'
+
+/-- The suffix is pinned: a step whose T half returned `ev_g` cannot be coupled at another suffix
+unless the held run's trace is that one too — the held events are a function of the coupling. -/
+example {sc : ScannerState} {f sn : SurfPos} {ev_pre ev ev_g ev_g' : List Event} {p : List String}
+    (h_coupled : FlowCoupled sc f sn ev_pre ev p)
+    (h : ∀ ev_h, HeldTrace sc f sn ev_h → ev_g = ev_h)
+    (h' : ∀ ev_h, HeldTrace sc f sn ev_h → ev_g' = ev_h) : ev_g = ev_g' := by
+  obtain ⟨ev_h, _, hH⟩ := h_coupled
+  rw [h ev_h hH, h' ev_h hH]
+
+/-- At depth 0 the lemma says nothing: its first premise is refuted. -/
+example {sc : ScannerState} (h0 : sc.flowLevel = 0) : ¬ 0 < sc.flowLevel := by omega
+end P152Examples
+
+namespace P152Test
+def testKeyTokenSide (state : IO.Ref TestCollector) : IO Unit := do
+  let t := P152.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+  IO.println s!"P152 reading: {repr t}"
+  let fx := ["{a: b}", "[? a : b]", "{&a : b}", "[&a a: b]", "{? : }", "[a, b: c]"].map fun r => (r, P152.tally [r])
+  for (r, x) in fx do IO.println s!"P152 row {repr r} {repr x}"
+  check state "P152 the six fixtures, each on its own: (steps, rewrites) and nothing moved or held"
+    (fx.map (fun (_, x) => (x.steps, (x.rewrites.map (·.2)).sum, x.slotsBadPre + x.slotsBadPrep + x.eventsMoved + x.heldAfter))
+      == [(1, 1, 0), (2, 0, 0), (1, 1, 0), (1, 1, 0), (2, 0, 0), (1, 1, 0)])
+  check state "P152 K1: the saved key's two slots are placeholders before and after preprocessing at each of the 171 in-flow `?` / `:` steps"
+    (t.steps == 171 && t.slotsBadPre == 0 && t.slotsBadPrep == 0)
+  check state "P152 K2: 27 `?` and 144 `:`; the 125 rewrites are all `:`"
+    (t.byChar == [(":", 144), ("?", 27)] && t.rewrites == [(":", 125)])
+  check state "P152 K3: each rewrite changes exactly the slot at `tokenIndex + 1`, to `key`"
+    (t.rewriteShape == [("+1:L4YAML.YamlToken.key", 125)])
+  check state "P152 K4: no step moves the token events or leaves a held property run"
+    (t.eventsMoved == 0 && t.heldAfter == 0)
+  IO.println s!"P152 contract: pairMoved {t.pairMoved} pendingAfter {t.pendingAfter} heldBefore {t.heldBefore} suffixLost {t.suffixLost}"
+  let hx := ["[&a : b]", "[!t : b]", "[&a !t : b]", "[!t &a : b]", "{&a : b}", "%TAG !e! tag:e,2000:\n--- [!e!x : b]",
+    "[a : b]"].map fun r => (r, P152.tally [r])
+  IO.println s!"P152 held rows {repr (hx.map fun (r, x) => (r, x.steps, x.heldBefore, x.suffixLost, x.pairMoved, x.pendingAfter, x.heldAfter))}"
+  check state "P152 contract, corpus: no step moves the `goOut` pair (events and pending handles), none leaves a pending handle, and the 6 held runs' events are the last events after the step"
+    (t.pairMoved == 0 && t.pendingAfter == 0 && t.heldBefore == 6 && t.suffixLost == 0)
+  check state "P152 contract, fixtures: six steps with a held run (one or two properties, either order, behind a `%TAG`) transfer it; `[a : b]` holds none"
+    (hx.map (fun (_, x) => (x.steps, x.heldBefore, x.suffixLost, x.pairMoved, x.pendingAfter, x.heldAfter))
+      == [(1, 1, 0, 0, 0, 0), (1, 1, 0, 0, 0, 0), (1, 1, 0, 0, 0, 0), (1, 1, 0, 0, 0, 0), (1, 1, 0, 0, 0, 0),
+          (1, 1, 0, 0, 0, 0), (1, 0, 0, 0, 0, 0)])
+  check state "P152 contract: the suffix reading is order-sensitive (a run's events reversed are a different list)"
+    (P152.runEvents [.anchor "b", .anchor "a"] != P152.runEvents [.anchor "a", .anchor "b"])
+  check state "P152 contract, both sides: the scanner's held run on `[&a !t : b]` and `[!t &a : b]` reads the events P151 proves are every `[96]` trace of the characters `&a !t` and `!t &a`, and they are the suffix after the step (the step's own `ev_g` is not extracted: it exists only inside `key_step_pair`'s proof)"
+    ((hx.filter (fun (r, _) => r == "[&a !t : b]" || r == "[!t &a : b]")).map (fun (_, x) => (x.heldEvents, x.suffixLost))
+      == [([P151Examples.gramAnchorTag], 0), ([P151Examples.gramTagAnchor], 0)])
+end P152Test
 
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
@@ -22593,6 +22796,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P148Test.testFramesProducer state
   P149Test.testFlowPrice state
   P151Test.testFlowCoupling state
+  P152Test.testKeyTokenSide state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
