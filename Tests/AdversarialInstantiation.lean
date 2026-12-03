@@ -22140,6 +22140,167 @@ def testFlowCoupling (state : IO.Ref TestCollector) : IO Unit := do
       [('[', 1, 0, 0, false), ('b', 0, 0, 0, false), (']', 0, 0, 0, false)]])
 end P151Test
 
+namespace P152
+/-! Priority 152 (item 552): the in-flow `?` / `:` steps of the corpus read for the key step's token
+side — the saved key's two slots before the step, which slots the step rewrites, and what it leaves
+of the events and of a held property run.  Predictions K1–K4 are in item 552, written before this ran. -/
+open L4YAML L4YAML.Scanner
+open L4YAML.Proofs.Serialization.TokenEvents
+
+/-- The executable reading of `SimpleKeyPlaceholderInv`. -/
+def slotsOk (s : ScannerState) : Bool :=
+  !s.simpleKey.possible ||
+    (match s.tokens[s.simpleKey.tokenIndex]?, s.tokens[s.simpleKey.tokenIndex + 1]? with
+     | some a, some b => a.val == .placeholder && b.val == .placeholder
+     | _, _ => false)
+
+structure Tally where
+  steps : Nat := 0
+  byChar : List (String × Nat) := []
+  slotsBadPre : Nat := 0
+  slotsBadPrep : Nat := 0
+  /-- per character: the step rewrites the array (the pre-array is not a prefix of the post-array) -/
+  rewrites : List (String × Nat) := []
+  /-- at a rewrite: which slots changed, relative to the saved key's index, and to what -/
+  rewriteShape : List (String × Nat) := []
+  eventsMoved : Nat := 0
+  heldAfter : Nat := 0
+  deriving Repr
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match scanFiltered s, P107.stepsOf s with
+    | .ok _, some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel ≥ 1 then
+          match P149.dispatcherOf pre, scanNextToken_preprocess pre with
+          | some ("block", c), .ok (some (sp, _)) =>
+            t := { t with steps := t.steps + 1, byChar := P111.bumpS t.byChar (toString c) }
+            if !slotsOk pre then t := { t with slotsBadPre := t.slotsBadPre + 1 }
+            if !slotsOk sp then t := { t with slotsBadPrep := t.slotsBadPrep + 1 }
+            let a := sp.tokens.toList.map (·.val)
+            let b := post.tokens.toList.map (·.val)
+            if !a.isPrefixOf b then
+              t := { t with rewrites := P111.bumpS t.rewrites (toString c) }
+              let i := sp.simpleKey.tokenIndex
+              let diff := (List.range a.length).filter fun j => a[j]? != b[j]?
+              let shape := String.intercalate "," (diff.map fun j =>
+                s!"{if j ≥ i then s!"+{j - i}" else s!"-{i - j}"}:{repr (b[j]?.getD .placeholder)}")
+              t := { t with rewriteShape := P111.bumpS t.rewriteShape shape }
+            if tokenEvents post.tokens != tokenEvents pre.tokens then
+              t := { t with eventsMoved := t.eventsMoved + 1 }
+            if (trailingPropertyRun post.tokens).length > 0 then
+              t := { t with heldAfter := t.heldAfter + 1 }
+          | _, _ => pure ()
+    | _, _ => pure ()
+  return t
+end P152
+
+namespace P152Examples
+/-! Item 552's adversarial instances of `key_step_coupled`, the in-flow `?` / `:` step's token side. -/
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.ContentBridge L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.ScalarProduction L4YAML.Proofs.CouplingBridge L4YAML.Proofs.FlowAdjacency
+open L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.Serialization.TraceOf.FlowWalk
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (key_step_coupled)
+open L4YAML.Proofs.ScannerPlainScalarValid (AllKeysPlaceholderInv)
+
+/-- The step through its own premises: `accum_step_key_pairK`'s T half and the token side meet on
+the SAME `ev_g` and the same landing — the stack and the coupling the fold's `F` carries.
+Named (not an `example`) so that the dead census sees `key_step_coupled` spent, as item 548's
+`P148.scanTrace_empty` does for `scan_trace_of_gap`: the flow fold is its library consumer. -/
+lemma key_step_pair {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : ScannerState)
+    (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
+    (h_stream : SLYamlStream sp_start sp_gram)
+    (h_kbc : L4YAML.Proofs.ScannerCorrectness.KeysBehindCursor sc)
+    (h_scf : L4YAML.Proofs.StaleCursorFloor.StaleKeyCursorFloor sc)
+    (h_stack : BlockStack sp_gram sp_block)
+    (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev)
+    (h_pending : sc.flowLevel = 0 → PendingNode sc false sp_start sp_flow sp_scan)
+    (h_corr : ScannerSurfCorr sc sp_scan)
+    (h_interior : sc.flowLevel ≥ 1 →
+      InteriorGap sc (tailOf sc.tokens) sp_flow sp_scan ∧
+        LastTokenReal sc.tokens ∧ sc.allowDirectives = false)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_dn : scanNextToken_checkDanglingNode sc s_prep = .ok ())
+    (h_fv : scanNextToken_checkFlowValueIndent sc s_prep = .ok ())
+    (h_str_none : scanNextToken_dispatchStructural s_prep c = .ok none)
+    (h_dispatch : scanNextToken_dispatchBlockIndicators
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok (some s'))
+    (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
+    (h_sound : L4YAML.Proofs.PendingKeySound.Sound sc)
+    (h_cf : L4YAML.Proofs.ColFloor.ColFloor sc) (h_lkt : L4YAML.Proofs.ScalarWalkColFloor.LiveKeyTop sc)
+    (h_pos : 0 < sc.flowLevel)
+    (h_akpi : AllKeysPlaceholderInv sc)
+    (h_coupled : FlowCoupled sc sp_flow sp_scan ev_pre ev p) :
+    ∃ sp_block' sp_flow' sp_scan' ev_g,
+      TFlowStackK sp_start s' s'.flowLevel s'.flowStack (tailOf s'.tokens) sp_block' sp_base sp_flow'
+        (ev ++ ev_g) ∧
+      FlowCoupled s' sp_flow' sp_scan' ev_pre (ev ++ ev_g) p := by
+  obtain ⟨_, b, f, sn, ev_g, _, _, _, hK, _, _, _, hHg⟩ :=
+    accum_step_key_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_kbc h_scf
+      h_stack h_flowK h_pending h_corr h_interior h_preprocess h_dn h_fv h_str_none h_dispatch h_bare
+      h_base h_mono h_sound h_cf h_lkt h_pos
+  exact ⟨b, f, sn, ev_g, hK, key_step_coupled h_pos h_akpi h_preprocess h_dispatch hHg h_coupled f sn⟩
+
+/-- Nothing held before the step (most corpus `:` steps): the suffix is `[]` and the token
+events do not move. -/
+example {sc s_prep s' : ScannerState} {c : Char} {f sn : SurfPos} {ev_pre ev : List Event}
+    {p : List String} (h_pos : 0 < sc.flowLevel) (h_akpi : AllKeysPlaceholderInv sc)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_dispatch : scanNextToken_dispatchBlockIndicators
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok (some s'))
+    (h_run : trailingPropertyRun sc.tokens = [])
+    (h_coupled : FlowCoupled sc f sn ev_pre ev p) (f' sn' : SurfPos) :
+    FlowCoupled s' f' sn' ev_pre ev p := by
+  obtain ⟨ev_h, hgo, hH⟩ := h_coupled
+  have h0 : ev_h = [] := hH.1 h_run
+  subst h0
+  simpa using key_step_coupled (ev_g := []) h_pos h_akpi h_preprocess h_dispatch
+    (fun ev_h hH' => (hH'.1 h_run).symm) ⟨[], hgo, hH⟩ f' sn'
+
+/-- The suffix is pinned: a step whose T half returned `ev_g` cannot be coupled at another suffix
+unless the held run's trace is that one too — the held events are a function of the coupling. -/
+example {sc : ScannerState} {f sn : SurfPos} {ev_pre ev ev_g ev_g' : List Event} {p : List String}
+    (h_coupled : FlowCoupled sc f sn ev_pre ev p)
+    (h : ∀ ev_h, HeldTrace sc f sn ev_h → ev_g = ev_h)
+    (h' : ∀ ev_h, HeldTrace sc f sn ev_h → ev_g' = ev_h) : ev_g = ev_g' := by
+  obtain ⟨ev_h, _, hH⟩ := h_coupled
+  rw [h ev_h hH, h' ev_h hH]
+
+/-- At depth 0 the lemma says nothing: its first premise is refuted. -/
+example {sc : ScannerState} (h0 : sc.flowLevel = 0) : ¬ 0 < sc.flowLevel := by omega
+end P152Examples
+
+namespace P152Test
+def testKeyTokenSide (state : IO.Ref TestCollector) : IO Unit := do
+  let t := P152.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+  IO.println s!"P152 reading: {repr t}"
+  let fx := ["{a: b}", "[? a : b]", "{&a : b}", "[&a a: b]", "{? : }", "[a, b: c]"].map fun r => (r, P152.tally [r])
+  for (r, x) in fx do IO.println s!"P152 row {repr r} {repr x}"
+  check state "P152 the six fixtures, each on its own: (steps, rewrites) and nothing moved or held"
+    (fx.map (fun (_, x) => (x.steps, (x.rewrites.map (·.2)).sum, x.slotsBadPre + x.slotsBadPrep + x.eventsMoved + x.heldAfter))
+      == [(1, 1, 0), (2, 0, 0), (1, 1, 0), (1, 1, 0), (2, 0, 0), (1, 1, 0)])
+  check state "P152 K1: the saved key's two slots are placeholders before and after preprocessing at each of the 171 in-flow `?` / `:` steps"
+    (t.steps == 171 && t.slotsBadPre == 0 && t.slotsBadPrep == 0)
+  check state "P152 K2: 27 `?` and 144 `:`; the 125 rewrites are all `:`"
+    (t.byChar == [(":", 144), ("?", 27)] && t.rewrites == [(":", 125)])
+  check state "P152 K3: each rewrite changes exactly the slot at `tokenIndex + 1`, to `key`"
+    (t.rewriteShape == [("+1:L4YAML.YamlToken.key", 125)])
+  check state "P152 K4: no step moves the token events or leaves a held property run"
+    (t.eventsMoved == 0 && t.heldAfter == 0)
+end P152Test
+
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -22593,6 +22754,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P148Test.testFramesProducer state
   P149Test.testFlowPrice state
   P151Test.testFlowCoupling state
+  P152Test.testKeyTokenSide state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

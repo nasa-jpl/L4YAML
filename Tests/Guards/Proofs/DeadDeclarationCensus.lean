@@ -101,8 +101,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- A-campaign 1174 → 1185: the coupling's eleven declarations (`props_snoc`; `HeldTrace`, `FlowCoupled`, `props_sepStop`, `lead_det`,
 -- `goOut_preprocess_inFlow`, `HeldTrace.spent` / `.of_value` / `.prop_step`, `trailingPropertyRun_push_real`, `dispatchFlow_pushes`),
 -- each called by a `pairK` step, none reached by a root until the flow fold; A-orphan stays 99.
+-- 2026-12-02 (item 552): population 14115 → 14116 (thm 10210 → 10211), unreached 6013 → 6014 (thm 4284 → 4285), A-campaign 1185 → 1186:
+-- `StreamBridge.key_step_coupled`, reached by no root until the flow fold.  A-orphan 99 → 98, NOT a library consumer: the test lemma
+-- `P152Examples.key_step_pair` spends `key_step_coupled` and `accum_step_key_pairK` together (the latter read off the difference).
 def expectedDeadCensus : String :=
-  "population=14115 thm=10210 def=2522 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6013 thm=4284 A-campaign=1185 A-orphan=99 C-api=1248 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
+  "population=14116 thm=10211 def=2522 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6014 thm=4285 A-campaign=1186 A-orphan=98 C-api=1248 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

@@ -38,6 +38,8 @@ open L4YAML.Proofs.StreamAccum (scannedDirective_toSL white_prepend_SSLComments)
 open L4YAML.Proofs.PreprocessProduction (SSLComments_to_GStar)
 open L4YAML.Proofs.SurfaceSpan (sslComments_suffix)
 open L4YAML.Proofs.StructureProduction L4YAML.Proofs.CouplingBridge
+open L4YAML.Proofs.Serialization.TraceOf.ContentBridge (HeldTrace FlowCoupled goOut_preprocess_inFlow
+  trailingPropertyRun_push_real dispatchBlock_inFlow_cases)
 open L4YAML.Proofs.StreamAccum (ContentArm dispatchContent_blockScalar_prod)
 open L4YAML.Proofs.NodeProduction (SCDoubleQuoted_ctx_lift SCSingleQuoted_ctx_lift)
 open L4YAML.Proofs.Serialization.TraceOf.ContentBridge (accum_step_content_trace_out)
@@ -867,10 +869,11 @@ lemma question_step {k : Nat} {sp_start sp_block sp_ind : SurfPos} {s_ad s' : Sc
 /-- A silent token pushed on the stream leaves the events where they were. -/
 lemma events_emit (t : ScannerState) (v : YamlToken) (hv : tokenEvent v = none)
     (hds : v ≠ .documentStart) (hdir : ∀ h pfx, v ≠ .tagDirective h pfx) (e : List Event)
-    (he : goOut t.tokens.toList [] = (e, [])) : goOut (t.emit v).tokens.toList [] = (e, []) := by
+    {p : List String}
+    (he : goOut t.tokens.toList [] = (e, p)) : goOut (t.emit v).tokens.toList [] = (e, p) := by
   have htok : (t.emit v).tokens.toList = t.tokens.toList ++ [FlowBridge.indicatorTok t v] := by
     simp [ScannerState.emit, FlowBridge.indicatorTok]
-  rw [htok, goOut_append, he, FlowBridge.goOut_indicator t v hv [] hds hdir]; simp
+  rw [htok, goOut_append, he, FlowBridge.goOut_indicator t v hv p hds hdir]; simp
 
 /-- A silent token written over a `placeholder` leaves `goOut` where it was (the implicit key's
 `blockMappingStart` / `key`, which `scanValuePrepare` writes into the saved key's two slots). -/
@@ -907,18 +910,18 @@ lemma scanValue_tokens (s s' : ScannerState) (h : scanValue s = .ok s') :
 
 /-- `scanValuePrepare` leaves the events where they were, the saved key's two slots being
 `placeholder`s: it writes `blockMappingStart` / `key` over them, or pushes `blockMappingStart`. -/
-lemma scanValuePrepare_events (s : ScannerState) (e : List Event)
+lemma scanValuePrepare_events (s : ScannerState) (e : List Event) {p : List String}
     (h_slots : s.simpleKey.possible = true → ∀ i t,
       i = s.simpleKey.tokenIndex ∨ i = s.simpleKey.tokenIndex + 1 →
       s.tokens.toList[i]? = some t → t.val = .placeholder)
-    (he : goOut s.tokens.toList [] = (e, [])) :
-    goOut (scanValuePrepare s).tokens.toList [] = (e, []) := by
+    (he : goOut s.tokens.toList [] = (e, p)) :
+    goOut (scanValuePrepare s).tokens.toList [] = (e, p) := by
   unfold scanValuePrepare
   split
   · rename_i hp
     have hs := h_slots hp
     have one : ∀ (y : Positioned YamlToken), y.val = .key →
-        goOut (s.tokens.toList.set (s.simpleKey.tokenIndex + 1) y) [] = (e, []) := fun y hy => by
+        goOut (s.tokens.toList.set (s.simpleKey.tokenIndex + 1) y) [] = (e, p) := fun y hy => by
       rw [goOut_set_silent y (by rw [hy]; rfl) (by rw [hy]; simp) (by rw [hy]; simp) _ _ _
         (fun t ht => hs _ t (Or.inr rfl) ht)]
       exact he
@@ -1036,6 +1039,76 @@ lemma indicator_step_park {c : Char} {sp_start sp_block sp_ind : SurfPos} {s_ad 
   | colon n h => exact colon_step (n := n) hS hcorr hpeek h_dispatch h_slots h
 
 end TPendingNode
+
+/-- **The in-flow `?` / `:` step's token side** (item 552): the step leaves the token events where they
+were and holds no property run, so the coupling passes to the stack the step's T half returns (its
+suffix `ev_g` being the held run's trace — `accum_step_key_pairK`'s last conjunct).  The saved key's
+slots, which `:` writes `key` over, are `placeholder`s by the scanner's own `AllKeysPlaceholderInv`. -/
+lemma key_step_coupled {sc s_prep s' : ScannerState} {c : Char} {sp_flow sp_scan : SurfPos}
+    {ev_pre ev ev_g : List Event} {p : List String}
+    (h_pos : 0 < sc.flowLevel)
+    (h_akpi : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv sc)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_dispatch : scanNextToken_dispatchBlockIndicators
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok (some s'))
+    (h_held : ∀ ev_h, HeldTrace sc sp_flow sp_scan ev_h → ev_g = ev_h)
+    (h_coupled : FlowCoupled sc sp_flow sp_scan ev_pre ev p) (sp_flow' sp_scan' : SurfPos) :
+    FlowCoupled s' sp_flow' sp_scan' ev_pre (ev ++ ev_g) p := by
+  obtain ⟨ev_h, hgo, hH⟩ := h_coupled
+  obtain ⟨d, hd⟩ : ∃ d, sc.flowLevel = d + 1 := ⟨sc.flowLevel - 1, by omega⟩
+  have hgo_prep : goOut s_prep.tokens.toList [] = (ev_pre ++ (ev ++ ev_g), p) := by
+    rw [goOut_preprocess_inFlow (L4YAML.Proofs.StreamAccum.inFlow_of_flowLevel_eq hd) h_preprocess [], hgo, h_held ev_h hH]
+    simp
+  have h_slots : s_prep.simpleKey.possible = true → ∀ i t,
+      i = s_prep.simpleKey.tokenIndex ∨ i = s_prep.simpleKey.tokenIndex + 1 →
+      s_prep.tokens.toList[i]? = some t → t.val = .placeholder := by
+    intro hp i t hi ht
+    obtain ⟨h1, h2, h3, h4⟩ :=
+      (L4YAML.Proofs.ScannerPlainScalarValid.preprocess_preserves_AllKeysPlaceholderInv
+        sc s_prep c h_preprocess h_akpi).1 hp
+    rw [Array.getElem?_toList] at ht
+    rcases hi with rfl | rfl
+    · rw [Array.getElem?_eq_getElem h1] at ht
+      cases ht; exact h3 h1
+    · rw [Array.getElem?_eq_getElem h2] at ht
+      cases ht; exact h4 h2
+  have hfl_ad : (if s_prep.allowDirectives = true then
+      { s_prep with allowDirectives := false, documentEverStarted := true }
+    else s_prep).flowLevel = sc.flowLevel := by
+    rw [← L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel sc s_prep c h_preprocess]; split <;> rfl
+  have htok_ad : (if s_prep.allowDirectives = true then
+      { s_prep with allowDirectives := false, documentEverStarted := true }
+    else s_prep).tokens = s_prep.tokens := by split <;> rfl
+  have hsk_ad : (if s_prep.allowDirectives = true then
+      { s_prep with allowDirectives := false, documentEverStarted := true }
+    else s_prep).simpleKey = s_prep.simpleKey := by split <;> rfl
+  generalize (if s_prep.allowDirectives = true then
+      { s_prep with allowDirectives := false, documentEverStarted := true }
+    else s_prep) = s_ad at h_dispatch hfl_ad htok_ad hsk_ad
+  rw [← htok_ad] at hgo_prep
+  rw [← htok_ad, ← hsk_ad] at h_slots
+  have h_inflow : s_ad.inFlow = true := L4YAML.Proofs.StreamAccum.inFlow_of_flowLevel_eq (n := d) (by rw [hfl_ad]; omega)
+  have fin : ∀ (t : ScannerState) (v : YamlToken), s'.tokens = (t.emit v).tokens →
+      tokenEvent v = none → v ≠ .documentStart → (∀ h pfx, v ≠ .tagDirective h pfx) →
+      v ≠ .placeholder → v.isNodeProperty = false →
+      goOut t.tokens.toList [] = (ev_pre ++ (ev ++ ev_g), p) →
+      FlowCoupled s' sp_flow' sp_scan' ev_pre (ev ++ ev_g) p := by
+    intro t v hs' hv hds hdir hph hnp ht
+    have hrun : trailingPropertyRun s'.tokens = [] := by
+      rw [hs']
+      exact trailingPropertyRun_push_real (p := FlowBridge.indicatorTok t v) hph hnp
+    exact ⟨[], by rw [hs', TPendingNode.events_emit t v hv hds hdir _ ht]; simp,
+      fun _ => rfl, fun h => absurd hrun h⟩
+  rcases dispatchBlock_inFlow_cases h_inflow h_dispatch with ⟨_, hk⟩ | ⟨_, hv⟩
+  · refine fin s_ad .key ?_ rfl (by simp) (by simp) (by simp) rfl hgo_prep
+    rw [L4YAML.Proofs.DirectiveRuns.scanKey_tokens s_ad s' hk, h_inflow]; rfl
+  · refine fin _ .value (TPendingNode.scanValue_tokens s_ad s' hv) rfl (by simp) (by simp) (by simp) rfl ?_
+    rcases L4YAML.Proofs.ScannerCorrectness.scanValueClearKey_identity_or_clear s_ad with h | ⟨hp, ht⟩
+    · rw [h]; exact TPendingNode.scanValuePrepare_events s_ad _ h_slots hgo_prep
+    · exact TPendingNode.scanValuePrepare_events _ _ (fun h => by rw [hp] at h; cases h) (by rw [ht]; exact hgo_prep)
+
 
 /-- The bare-document route at the first document's line start: a completed `TBlockNode` at the park is
 the stream's `[210]` body (the twin of `nodocNodeRoute`). -/
