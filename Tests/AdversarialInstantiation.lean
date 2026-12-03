@@ -22371,7 +22371,7 @@ structure ScanBundle (s : ScannerState) : Prop where
   fni : FlowNestingInv s
 
 /-- V1: the ten scanner-side invariants ride one step together, from lemmas that exist. -/
-example {s s' : ScannerState} (hok : scanNextToken s = .ok (some s')) (b : ScanBundle s) :
+lemma bundle_step {s s' : ScannerState} (hok : scanNextToken s = .ok (some s')) (b : ScanBundle s) :
     ScanBundle s' := by
   obtain ⟨h1, h2, h3⟩ := scanNextToken_preserves_FlowInv s s' b.fpsv b.fni b.akpi hok
   obtain ⟨hs, hc⟩ := ColFloor.scanNextToken_sound_colfloor hok b.sound b.mono b.base b.cf
@@ -22392,7 +22392,7 @@ def F0 (sp_start : SurfPos) (sc : ScannerState) : Prop :=
     FlowCoupled sc sp_flow sp_scan ev_pre ev p ∧ ScanBundle sc
 
 /-- V4: `ScanTraceGap.flowStep` for `F0`, from the three `pairK` steps and `key_step_coupled`. -/
-example (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNextToken sc = .ok (some s'))
+lemma flowStep_F0 (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNextToken sc = .ok (some s'))
     (h1 : 1 ≤ sc.flowLevel) (h1' : 1 ≤ s'.flowLevel) (hF : F0 sp_start sc) : F0 sp_start s' := by
   obtain ⟨sp_gram, sp_block, sp_base, sp_flow, sp_scan, ev_pre, ev, p, h_stream, h_stack, h_flowK,
     h_corr, h_int, h_cpl, b⟩ := hF
@@ -22499,11 +22499,25 @@ example (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNextToken sc = .
                           q8 ev_pre p h_cpl, hb'⟩
 
 /-- What `F0` hands the close: the token events are the events before the flow, the stack's and a
-held run's. -/
+held run's — `ev` the events of the SAME stack, `ev_h` the trace of the SAME held run, so the split is
+not free (all events in `ev_pre` satisfies it only if the stack's and the run's traces are empty). -/
 example (sp_start : SurfPos) (sc : ScannerState) (hF : F0 sp_start sc) :
-    ∃ ev_pre ev ev_h p, goOut sc.tokens.toList [] = (ev_pre ++ ev ++ ev_h, p) := by
-  obtain ⟨_, _, _, _, _, ev_pre, ev, p, _, _, _, _, _, ⟨ev_h, h, _⟩, _⟩ := hF
-  exact ⟨ev_pre, ev, ev_h, p, h⟩
+    ∃ sp_block sp_base sp_flow sp_scan ev_pre ev ev_h p,
+      TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev ∧
+      goOut sc.tokens.toList [] = (ev_pre ++ ev ++ ev_h, p) ∧ HeldTrace sc sp_flow sp_scan ev_h := by
+  obtain ⟨_, sp_block, sp_base, sp_flow, sp_scan, ev_pre, ev, p, _, _, hK, _, _, ⟨ev_h, h, hH⟩, _⟩ := hF
+  exact ⟨sp_block, sp_base, sp_flow, sp_scan, ev_pre, ev, ev_h, p, hK, h, hH⟩
+
+/-- With no property run held, nothing is held: the token events are the events before the flow and
+the stack's own, over the stack `F0` carries. -/
+example (sp_start : SurfPos) (sc : ScannerState) (hF : F0 sp_start sc)
+    (h_run : trailingPropertyRun sc.tokens = []) :
+    ∃ sp_block sp_base sp_flow ev_pre ev p,
+      TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev ∧
+      goOut sc.tokens.toList [] = (ev_pre ++ ev, p) := by
+  obtain ⟨_, sp_block, sp_base, sp_flow, _, ev_pre, ev, p, _, _, hK, _, _, ⟨ev_h, h, hH⟩, _⟩ := hF
+  have := hH.1 h_run; subst this
+  exact ⟨sp_block, sp_base, sp_flow, ev_pre, ev, p, hK, by simpa using h⟩
 
 /-- `F0` holds only in a flow collection's interior as far as directives go: none is allowed. -/
 example (sp_start : SurfPos) (sc : ScannerState) (hF : F0 sp_start sc)
