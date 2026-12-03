@@ -1634,7 +1634,8 @@ lemma gapRead_onT {sp_base : SurfPos} {n d : Nat} {ks km : Array Bool} {sc : L4Y
 /-- **`accum_step_flow_trace`** — one flow-indicator step on the T stack, off the arm
     `accum_step_flow` reports.  Conclusion: the T stack at the post-state's indices with the trace
     grown by the gap's run (`ev ++ ev_g`), or the base close's hand-off (`[158]` content with that
-    trace, the stack `nil`), or the depth-0 open's fresh frame (trace `[]`, anchored at the bracket
+    trace, ENDING AT THE SCANNER'S CURSOR — `ScannerSurfCorr s' sp_tok`, item 554, from
+    `FlowArm.closeBase.h_corr'`, as `accum_step_flow_trace_uniform` returns it — the stack `nil`), or the depth-0 open's fresh frame (trace `[]`, anchored at the bracket
     it consumed and landing at the step's own `sp_flow'`: `GLit c sp_br sp_flow'`, item 550, by
     `FlowArm.openBase`'s `sp_open = sp_flow'`).
     A nested open AFTER a held run (`[&a [b]]`: the run wraps the child, `inject`'s `propsContent`)
@@ -1655,7 +1656,7 @@ lemma accum_step_flow_trace {sp_base : SurfPos} {n : Nat} {sc s' : L4YAML.Scanne
           km' = km.pop) ∧
         TFlowStackB n s'.flowLevel s'.flowStack km' (tailOf s'.tokens) sp_block' sp_base sp_flow' (ev ++ ev_g)) ∨
       (s'.flowLevel = 0 ∧ sp_flow' = sp_block' ∧
-        ∃ sp_tok, TFlowContent n .flowOut sp_base sp_tok (ev ++ ev_g) ∧
+        ∃ sp_tok, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp_tok ∧ TFlowContent n .flowOut sp_base sp_tok (ev ++ ev_g) ∧
           TFlowStackB n 0 #[] #[] (tailOf s'.tokens) sp_block' sp_block' sp_flow' []) ∨
       (sc.flowLevel = 0 ∧ ev = [] ∧ ev_g = [] ∧
         ∃ sp_br, GLit c sp_br sp_flow' ∧
@@ -1763,7 +1764,7 @@ lemma accum_step_flow_trace {sp_base : SurfPos} {n : Nat} {sc s' : L4YAML.Scanne
           (TFlowOpenStack.closeNestedMapProps parent h_tail_p h_lead_p h_props h_psep h_open h_sep st
             h_lead' h_lit')
       · simp at h_top
-  | closeBase b sp_flow₂ sp_prep sp_tok gap h_depth h_c h_top h_lead h_lit h_fl h_ks h_tl =>
+  | closeBase b sp_flow₂ sp_prep sp_tok gap h_depth h_c h_top h_lead h_lit h_fl h_ks h_tl h_corr' =>
     rw [h_depth] at hT
     cases hT with
     | «open» _ _ _ _ _ _ _ _ hTO =>
@@ -1779,11 +1780,11 @@ lemma accum_step_flow_trace {sp_base : SurfPos} {n : Nat} {sc s' : L4YAML.Scanne
       cases b
       · exact absurd h_top (by decide)
       · have h_lit' : GLit ']' sp_prep sp_tok := by subst h_c; simpa using h_lit
-        exact ⟨sp_tok, TSeqFrame.closeBase h_open h_sep st h_lead' h_lit'⟩
+        exact ⟨sp_tok, h_corr', TSeqFrame.closeBase h_open h_sep st h_lead' h_lit'⟩
     | mapBase _ _ _ _ _ _ _ h_open h_sep st =>
       cases b
       · have h_lit' : GLit '}' sp_prep sp_tok := by subst h_c; simpa using h_lit
-        exact ⟨sp_tok, TMapFrame.closeBase h_open h_sep st h_lead' h_lit'⟩
+        exact ⟨sp_tok, h_corr', TMapFrame.closeBase h_open h_sep st h_lead' h_lit'⟩
       · exact absurd h_top (by decide)
     | seqNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent _ _ _ _ _ _ => cases parent
     | mapNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent _ _ _ _ _ _ => cases parent
