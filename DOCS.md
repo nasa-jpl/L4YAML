@@ -54836,6 +54836,25 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 - O3.  Of the premises, `TDepth0 sc` supplies two (the closed stream, the cursor); `B` owes the S-side tuple, `ScanBundle`, and the park's `ContentPark` with its floor.  `p = []` at the open is owed too: `TDepth0`'s `p` is free.
 - O4.  The floor at `s'`: `minContentIndentOf s' = minContentIndentOf s_prep` by `dispatchFlowIndicators_preserves_indents`; from `sc` to `s_prep` the block-side preprocess can pop indents, so the floor is owed at `s_prep`, not at `sc`.
 
+**The reading (`P156`, two test instances, no library code).**  With every premise explicit, a depth-0 `[` / `{` yields `FlowInv s'` from `accum_step_flow_pairK`'s open face, the coupling's base-open clause (`goOut s_prep.tokens = (ev_c ++ ev_o, [])`), the route and the floor at `s'`.  Two links are missing, and the instance states both instead of hiding them:
+
+- **The bracket is tied to no cursor (O2).**  The instance has to assume the route at EVERY bracket position (`∀ sp_br sp_fl, GLit c sp_br sp_fl → FlowRoute … sp_br …`); a park supplies it at one position, the preprocessed cursor.
+- **The open face does not exclude "anchor kept" at depth 0 (not predicted).**  The face reads `sp_base' = sp_base ∨ (sc.flowLevel = 0 ∧ GLit c sp_base' sp_flow')`; its left disjunct carries no depth tag, so at `sc.flowLevel = 0` the instance's conclusion is a disjunction whose second side is that untagged face.
+- The depth-0 stack: `TFlowStackB n 0 …` is `nil`, with no events and the flow position equal to the block position (second instance).  `TFlowStackK` at depth 0 is taken as a premise; building it from `B` is the block side's.
+
+**Predictions, scored.**
+
+| | Reading | |
+|---|---|---|
+| O1 the instance compiles from the listed premises | compiles, with the two links above explicit | HELD |
+| O2 one starved link, the bracket's cursor | the bracket's cursor, AND the untagged face | REFUTED on the count |
+| O3 `TDepth0` supplies two premises; `B` owes the rest | read off the statements, not built: `TDepth0`'s stream is `TSLYamlStream` at `sc`, the instance needs the closed stream and `goOut` at `s_prep` with `p = []` | not measured by build |
+| O4 the floor is owed at `s_prep` | the instance takes it at `s'`; the transport from `s_prep` was not built | not measured |
+
+**Gates.**  No library declaration, no pin moved.  The battery's numbers are in the PR body.
+
+**NEXT —** pay the two links, one PR.  (1) Tag the open face of `accum_step_flow_trace_uniform` / `accum_step_flow_pairK`: `(0 < sc.flowLevel ∧ sp_base' = sp_base) ∨ (sc.flowLevel = 0 ∧ …)`.  (2) Tie the bracket: `FlowArm.openBase` carries `ScannerSurfCorr` of the preprocessed state at the bracket's position, fed by its producer; the open face returns it.  Then `P156`'s instance loses its disjunction and takes the route at one position.  (3) After that, `B`: the S-side tuple, `ScanBundle`, the park with its floor at `s_prep`, and `p = []`; and the `[a]: b` open (5 corpus opens), which has no `ContentPark`.
+
 
 
 ### Item 563 (2026-12-03)
@@ -54885,4 +54904,3 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 Axiom census: `goOut_filter_placeholder`, `tokenEvents_filter_placeholder` — the standard three.  `parseYaml_of_gap` — the standard three (on this tree `scan_trace_of_gap` takes its steps as premises; it inherits `native_decide` sites once the flow leg lands).  `P163.gapEmpty`, `P163.parseYaml_empty` — plus 4 inherited `native_decide` sites each.  No `sorryAx`.
 
 **NEXT —** the gap now has three named legs; price each by statement before paying any.  (i) `shape`: state `ExactSurfaceLanguage` (or a first approximation) and instantiate "member ⇒ `checkTokenGrammar`" on the corpus, `&a⏎*a` the row it must exclude; decide whether `shape` is paid from the trace (`TraceOf input ev` ⇒ token shape) and not from a new language predicate.  (ii) `scans`: the 165 refused rows are what membership must exclude — read how many the grammar already refuses.  (iii) `trace`: the flow leg's queue (items 554–562) and what it leaves (the S/T park tie, the silent preprocess, the implicit-key open, the `block` field), now with the question this item raised: are its step fields provable on inputs outside the language (`&a⏎*a`), or must `ScanTraceGap` take membership.
-||||||| parent of bf0cddb0 (docs(row 12): item 556 — the entry, with predictions O1–O4 for the base open's price, before the scratch build)

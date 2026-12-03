@@ -22671,6 +22671,59 @@ def split (s : String) : Option (List Event × List Event) := do
   if post.take pre.length == pre then some (pre, post.drop pre.length) else none
 end P155
 
+/-! **Priority 156 (item 556): the base open, PRICED by statement.**  What `FlowInv s'` costs at a
+depth-0 `[` / `{`, every premise explicit.  The second disjunct is the face the statement of
+`accum_step_flow_pairK` does not exclude at depth 0 (the anchor kept); `h_route` is assumed at EVERY
+bracket position because the step ties its bracket to no cursor. -/
+namespace P156
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.ContentBridge L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.PreprocessIndentStable
+open L4YAML.Proofs.Serialization.TraceOf.FlowWalk
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+
+example {sp_start sp_gram sp_block sp_base sp_flow sp_scan sp_blockT : SurfPos} {sc s_pre s' : ScannerState} {c : Char}
+    {ev_c ev_o : List Event} {m : Nat}
+    (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
+    (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
+    (h_pending : PendingNode sc false sp_start sp_flow sp_scan) (h_corr : ScannerSurfCorr sc sp_scan)
+    (b : ScanBundle sc) (hb' : ScanBundle s')
+    (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow [])
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_pre, c)))
+    (h_dn : scanNextToken_checkDanglingNode sc s_pre = .ok ())
+    (h_fv : scanNextToken_checkFlowValueIndent sc s_pre = .ok ())
+    (h_bare : scanNextToken_checkBareDocument s_pre = .ok ())
+    (h_str : scanNextToken_dispatchStructural s_pre c = .ok none)
+    (h_disp : scanNextToken_dispatchFlowIndicators
+        (if s_pre.allowDirectives then
+          { s_pre with allowDirectives := false, documentEverStarted := true }
+        else s_pre) c = .ok (some s'))
+    (h_closed : TLYamlStream sp_start sp_blockT ev_c)
+    (h_go : goOut s_pre.tokens.toList [] = (ev_c ++ ev_o, []))
+    (h_route : ∀ sp_br sp_fl, GLit c sp_br sp_fl → FlowRoute sp_start sp_br m (ev_c ++ ev_o))
+    (h_m : m ≤ minContentIndentOf s') :
+    FlowInv sp_start s' ∨ ∃ bl' fl' ev, TFlowStackK sp_start s' s'.flowLevel s'.flowStack (tailOf s'.tokens) bl' sp_base fl' ev := by
+  obtain ⟨g', bl', fl', sn', ev_g, q1, q2, _, q4, _, q6, q7, q8⟩ :=
+    accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s' c
+      h_stream h_stack h_flowK (fun _ => h_pending) h_corr (fun h => by omega) h_pre b.sound h_dn h_fv h_bare
+      b.base b.mono h_str h_disp
+  rcases q4 with ⟨_, sb, hsb, hK⟩ | ⟨h0', _⟩
+  · rcases hsb with rfl | ⟨_, hbr⟩
+    · exact Or.inr ⟨_, _, _, hK⟩
+    · exact Or.inl ⟨g', bl', sb, fl', sn', sp_blockT, ev_c, ev_o, [] ++ ev_g, m, q1, q2, hK, q6, q7 (by omega),
+        (q8 _ _).2 h0 h_go, hb', h_closed, h_route _ _ hbr, h_m⟩
+  · omega
+
+-- At depth 0 the T stack is `nil`: it has no events and the flow position is the block position.
+example {n : Nat} {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event}
+    (h : TFlowStackB n 0 ks km tl a b c e) : e = [] ∧ c = a := by
+  cases h with
+  | nil => exact ⟨rfl, rfl⟩
+  | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
+end P156
+
 namespace P155Test
 def testFlowRoute (state : IO.Ref TestCollector) : IO Unit := do
   let rs := P155.rows.map P155.row
