@@ -112,10 +112,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-03 (item 555): population 14116 → 14132 (thm 10211 → 10223, def 2522 → 2524), unreached 6014 → 6030,
 -- A-campaign 1186 → 1202 — StreamBridge's `ScanBundle` (the structure and its generated names), `ScanBundle.step`,
 -- `FlowRoute`, `FlowInv`, `flow_fold_step`: reached by no root until a capstone calls `scan_trace_of_gap`.
--- A-orphan 98 → 96: `flow_fold_step` is a library consumer of the `pairK` steps and `key_step_coupled`.
--- B-roster 3308 → 3302 (the six names the roster file lost), D-test-only 272 → 278, cluster-roots 1459 → 1458.
+-- A-orphan stays 96 (re-read on the base that holds item 553's review): `flow_fold_step` is the library consumer of the `pairK`
+-- steps and `key_step_coupled`, which the named test lemmas of item 553 had already taken off the orphan count.
+-- B-roster 3304 → 3302 (thm 2958 → 2956; the two names the roster file lost), D-test-only 276 → 278, cluster-roots 1459 → 1458.
 def expectedDeadCensus : String :=
-  "population=14116 thm=10211 def=2522 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6014 thm=4285 A-campaign=1186 A-orphan=96 C-api=1248 D-test-only=276 B-roster=3304 thm=2958 cluster-roots=1459"
+  "population=14132 thm=10223 def=2524 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6030 thm=4297 A-campaign=1202 A-orphan=96 C-api=1248 D-test-only=278 B-roster=3302 thm=2956 cluster-roots=1458"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
