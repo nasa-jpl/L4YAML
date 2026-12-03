@@ -21,6 +21,10 @@ public import L4YAML.Proofs.Serialization.TraceOf.Leaves
 public import L4YAML.Proofs.Serialization.TraceOf.Document
 public import L4YAML.Proofs.Serialization.TraceOf.DocBridge
 public import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+public import L4YAML.Proofs.Serialization.TraceOf.Converse
+public import L4YAML.Proofs.Parser.StreamCompleteness
+public meta import L4YAML.Proofs.Parser.TokenGrammar
+public meta import L4YAML.Parser.Composition
 public meta import L4YAML.Proofs.Serialization.TokenEvents
 public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public import L4YAML.Proofs.Serialization.RefLex
@@ -22529,6 +22533,94 @@ example (sp_start : SurfPos) (sc s_pre s_str : ScannerState) (c : Char) (h1 : 1 
     ((L4YAML.Proofs.ScannerAllowDirectives.preprocess_preserves_allowDirectives sc s_pre c h_pre).trans hi.2.2)
 end P153
 
+namespace P163
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+open L4YAML.Proofs.TokenGrammar
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.Serialization.TraceOf (TraceWellFormed)
+/-! Priority 163 (item 563): the converse's top-level skeleton (`parseYaml_of_gap`), instantiated
+on the empty input and read on the corpus for what its `shape` field owes. -/
+
+/-- **The converse's gap is inhabited on the empty input**: the trace leg is `P148.gapEmpty`, the
+other two are evaluations. -/
+lemma gapEmpty : ConverseGap "" where
+  scans := by
+    have h : (match scan "" with | .ok _ => true | .error _ => false) = true := by native_decide
+    revert h
+    cases scan "" with
+    | error e => simp
+    | ok ts => exact fun _ => ⟨ts, rfl⟩
+  trace := ⟨_, _, P148.gapEmpty⟩
+  shape := fun tokens h => by
+    have hc : (match scanFiltered "" with | .ok ts => checkTokenGrammar ts | .error _ => true) = true := by
+      native_decide
+    rw [h] at hc
+    exact checkTokenGrammar_sound hc
+
+/-- The skeleton spent on the empty input: only the well-formedness of its traces is left. -/
+lemma parseYaml_empty (h_wf : TraceWellFormed "") : ∃ docs, parseYaml "" = .ok docs :=
+  parseYaml_of_gap "" gapEmpty h_wf
+
+/-- The filter joint on a concrete array: a placeholder between two events. -/
+example : tokenEvents ((#[tok (.anchor "x"), tok .placeholder, tok (.alias "x")]).filter
+      fun t => t.val != .placeholder)
+    = tokenEvents #[tok (.anchor "x"), tok .placeholder, tok (.alias "x")] :=
+  tokenEvents_filter_placeholder _
+
+/-- `(parser ok, token grammar, state check)` of a row the scanner accepts. -/
+def verdict (s : String) : Option (Bool × Bool × Bool) :=
+  match scanFiltered s with
+  | .ok ts => some ((parseStream ts).toOption.isSome, checkTokenGrammar ts,
+      L4YAML.Proofs.Serialization.SerializationWellFormed.checkFrom {} (tokenEvents ts))
+  | .error _ => none
+
+/-- (refused by the scanner, then the eight cells `ppp` … in the order
+`(ok,g,s)`, `(ok,g,¬s)`, `(ok,¬g,s)`, `(ok,¬g,¬s)`, `(¬ok,g,s)`, `(¬ok,g,¬s)`, `(¬ok,¬g,s)`, `(¬ok,¬g,¬s)`) -/
+def tally (rows : List String) : Nat × List Nat := Id.run do
+  let mut refused := 0
+  let mut cells : Array Nat := Array.replicate 8 0
+  for s in rows do
+    match verdict s with
+    | none => refused := refused + 1
+    | some (ok, g, st) =>
+      let i := (if ok then 0 else 4) + (if g then 0 else 2) + (if st then 0 else 1)
+      cells := cells.modify i (· + 1)
+  return (refused, cells.toList)
+
+/-- The scan's full token events against the filtered ones, on every scanned row. -/
+def filterAgrees (rows : List String) : Nat × Nat := Id.run do
+  let mut n := 0
+  let mut same := 0
+  for s in rows do
+    match scan s with
+    | .ok ts =>
+      n := n + 1
+      if tokenEvents (ts.filter fun t => t.val != .placeholder) == tokenEvents ts then same := same + 1
+    | .error _ => pure ()
+  return (n, same)
+
+/-- Rows the scanner accepts and the token grammar refuses. -/
+def shapeFalse (rows : List String) : List String :=
+  rows.filter fun s => match verdict s with | some (_, false, _) => true | _ => false
+end P163
+namespace P163Test
+def testConverseSkeleton (state : IO.Ref TestCollector) : IO Unit := do
+  let rows := P113.allRows ++ P118.extraRows ++ P135.extraRows
+  let t := P163.tally rows
+  IO.println s!"P163 {repr t} of {rows.length}"
+  IO.println s!"P163 filter {repr (P163.filterAgrees rows)}"
+  check state "P163 of 792 rows: 165 refused by the scanner; 600 accepted with shape and state; 26 refused on state alone; 1 on shape alone; (parser refuses, shape, state) empty"
+    (t == (165, [600, 0, 0, 0, 0, 26, 1, 0]))
+  check state "P163 the placeholder filter moves no token event on any of the 627 scanned rows"
+    (P163.filterAgrees rows == (627, 627))
+  check state "P163 the one scanned row the token grammar refuses: `&a⏎*a`"
+    (P163.shapeFalse rows == ["&a\n*a"])
+  check state "P163 `\"\"` scans with shape and state"
+    (P163.verdict "" == some (true, true, true))
+end P163Test
+
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -22983,6 +23075,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P149Test.testFlowPrice state
   P151Test.testFlowCoupling state
   P152Test.testKeyTokenSide state
+  P163Test.testConverseSkeleton state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
