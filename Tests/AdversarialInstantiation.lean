@@ -21971,15 +21971,21 @@ def a3 : SurfPos := ⟨[], 5⟩
 def t1 : SurfPos := ⟨" &a".toList, 2⟩
 def t2 : SurfPos := ⟨"&a".toList, 3⟩
 def t0 : SurfPos := ⟨"!t &a".toList, 0⟩
+/-- The grammar's events on `&a !t` and on `!t &a`: proved below to be every `[96]` trace of those
+characters, and read by item 552's executable off the scanner's held run on the same characters. -/
+def gramAnchorTag : List L4YAML.Proofs.Serialization.SerializationWellFormed.Event :=
+  [.defineAnchor "a", .useTag "!"]
+def gramTagAnchor : List L4YAML.Proofs.Serialization.SerializationWellFormed.Event :=
+  [.useTag "!", .defineAnchor "a"]
 -- one instance, so that the built derivations are local (`have`), not top-level lemmas: on `&a !t`
 -- the whole span HAS a trace, every trace of it is the anchor's event THEN the tag's, and the wrong
 -- order is refuted; on `!t &a` the same with the tag's event first
 example :
     (∃ ev', TCNsProperties 0 .flowIn a0 a3 ev') ∧
-    (∀ ev', TCNsProperties 0 .flowIn a0 a3 ev' → ev' = [.defineAnchor "a", .useTag "!"]) ∧
+    (∀ ev', TCNsProperties 0 .flowIn a0 a3 ev' → ev' = gramAnchorTag) ∧
     ¬ TCNsProperties 0 .flowIn a0 a3 [.useTag "!", .defineAnchor "a"] ∧
     (∃ ev', TCNsProperties 0 .flowIn t0 a3 ev') ∧
-    (∀ ev', TCNsProperties 0 .flowIn t0 a3 ev' → ev' = [.useTag "!", .defineAnchor "a"]) ∧
+    (∀ ev', TCNsProperties 0 .flowIn t0 a3 ev' → ev' = gramTagAnchor) ∧
     ¬ TCNsProperties 0 .flowIn t0 a3 [.defineAnchor "a", .useTag "!"] := by
   have anchorA : ∀ {rest : List Char} {col : Nat} {e : SurfPos}, e = ⟨rest, col + 2⟩ →
       (∀ c r k, e = ⟨c :: r, k⟩ → ¬ isNsAnchorChar c) →
@@ -22165,7 +22171,20 @@ structure Tally where
   rewriteShape : List (String × Nat) := []
   eventsMoved : Nat := 0
   heldAfter : Nat := 0
+  /-- the whole `goOut` pair (events AND pending directive handles) differs across the step -/
+  pairMoved : Nat := 0
+  /-- pending directive handles are left after the step -/
+  pendingAfter : Nat := 0
+  /-- a property run is held at the preprocessed state (the step transfers its events to the stack) -/
+  heldBefore : Nat := 0
+  /-- the held run's events, in source order, are not the last events after the step -/
+  suffixLost : Nat := 0
+  /-- the held runs' events, one list per step that holds a run -/
+  heldEvents : List (List L4YAML.Proofs.Serialization.SerializationWellFormed.Event) := []
   deriving Repr
+
+/-- The events of a held property run (`trailingPropertyRun` lists it newest first). -/
+def runEvents (run : List YamlToken) : List L4YAML.Proofs.Serialization.SerializationWellFormed.Event := tokenEvents (run.reverse.map tok).toArray
 
 def tally (rows : List String) : Tally := Id.run do
   let mut t : Tally := {}
@@ -22192,6 +22211,14 @@ def tally (rows : List String) : Tally := Id.run do
               t := { t with eventsMoved := t.eventsMoved + 1 }
             if (trailingPropertyRun post.tokens).length > 0 then
               t := { t with heldAfter := t.heldAfter + 1 }
+            let gPre := goOut pre.tokens.toList []
+            let gPost := goOut post.tokens.toList []
+            if gPost != gPre then t := { t with pairMoved := t.pairMoved + 1 }
+            if !gPost.2.isEmpty then t := { t with pendingAfter := t.pendingAfter + 1 }
+            let run := trailingPropertyRun sp.tokens
+            if !run.isEmpty then
+              t := { t with heldBefore := t.heldBefore + 1, heldEvents := t.heldEvents ++ [runEvents run] }
+              if !(runEvents run).isSuffixOf gPost.1 then t := { t with suffixLost := t.suffixLost + 1 }
           | _, _ => pure ()
     | _, _ => pure ()
   return t
@@ -22299,7 +22326,23 @@ def testKeyTokenSide (state : IO.Ref TestCollector) : IO Unit := do
     (t.rewriteShape == [("+1:L4YAML.YamlToken.key", 125)])
   check state "P152 K4: no step moves the token events or leaves a held property run"
     (t.eventsMoved == 0 && t.heldAfter == 0)
+  IO.println s!"P152 contract: pairMoved {t.pairMoved} pendingAfter {t.pendingAfter} heldBefore {t.heldBefore} suffixLost {t.suffixLost}"
+  let hx := ["[&a : b]", "[!t : b]", "[&a !t : b]", "[!t &a : b]", "{&a : b}", "%TAG !e! tag:e,2000:\n--- [!e!x : b]",
+    "[a : b]"].map fun r => (r, P152.tally [r])
+  IO.println s!"P152 held rows {repr (hx.map fun (r, x) => (r, x.steps, x.heldBefore, x.suffixLost, x.pairMoved, x.pendingAfter, x.heldAfter))}"
+  check state "P152 contract, corpus: no step moves the `goOut` pair (events and pending handles), none leaves a pending handle, and the 6 held runs' events are the last events after the step"
+    (t.pairMoved == 0 && t.pendingAfter == 0 && t.heldBefore == 6 && t.suffixLost == 0)
+  check state "P152 contract, fixtures: six steps with a held run (one or two properties, either order, behind a `%TAG`) transfer it; `[a : b]` holds none"
+    (hx.map (fun (_, x) => (x.steps, x.heldBefore, x.suffixLost, x.pairMoved, x.pendingAfter, x.heldAfter))
+      == [(1, 1, 0, 0, 0, 0), (1, 1, 0, 0, 0, 0), (1, 1, 0, 0, 0, 0), (1, 1, 0, 0, 0, 0), (1, 1, 0, 0, 0, 0),
+          (1, 1, 0, 0, 0, 0), (1, 0, 0, 0, 0, 0)])
+  check state "P152 contract: the suffix reading is order-sensitive (a run's events reversed are a different list)"
+    (P152.runEvents [.anchor "b", .anchor "a"] != P152.runEvents [.anchor "a", .anchor "b"])
+  check state "P152 contract, both sides: the scanner's held run on `[&a !t : b]` and `[!t &a : b]` reads the events P151 proves are every `[96]` trace of the characters `&a !t` and `!t &a`, and they are the suffix after the step (the step's own `ev_g` is not extracted: it exists only inside `key_step_pair`'s proof)"
+    ((hx.filter (fun (r, _) => r == "[&a !t : b]" || r == "[!t &a : b]")).map (fun (_, x) => (x.heldEvents, x.suffixLost))
+      == [([P151Examples.gramAnchorTag], 0), ([P151Examples.gramTagAnchor], 0)])
 end P152Test
+
 
 namespace P153
 /-! Priority 153 (item 553): the flow fold's invariant priced by build.  `F0` is the candidate `F`
