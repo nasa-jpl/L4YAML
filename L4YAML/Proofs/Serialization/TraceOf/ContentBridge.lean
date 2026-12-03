@@ -2226,11 +2226,13 @@ lemma accum_step_flow_trace_uniform {sp_base : SurfPos} {sc s' : L4YAML.Scanner.
             TFlowStackB n 0 #[] #[] (tailOf s'.tokens) sp_block' sp_block' sp_flow' []) ∨
       (sc.flowLevel = 0 ∧ 0 < s'.flowLevel ∧ ev_g = [] ∧ (∃ kc, KmSound s' #[false] kc) ∧
         (∀ kj, tailOf s'.tokens ≠ .value kj) ∧
-        ∃ sp_br, GLit c sp_br sp_flow' ∧ ∀ n, TFlowStackB n s'.flowLevel s'.flowStack #[false] (tailOf s'.tokens) sp_block' sp_br sp_flow' [])) := by
+        ∃ sp_br, GLit c sp_br sp_flow' ∧
+          (∀ s_prep, L4YAML.Scanner.scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ScannerSurfCorr s_prep sp_br) ∧
+          ∀ n, TFlowStackB n s'.flowLevel s'.flowStack #[false] (tailOf s'.tokens) sp_block' sp_br sp_flow' [])) := by
   cases arm with
-  | openBase b sp_br sp_open sp_block'' sp_flow'' h_depth h_c h_open h_fl h_ks h_tl h_km h_sp =>
+  | openBase b sp_br sp_open sp_block'' sp_flow'' h_depth h_c h_open h_fl h_ks h_tl h_km h_sp h_br =>
     refine ⟨[], fun h => absurd h_depth (by omega), Or.inr (Or.inr ⟨h_depth, by omega, rfl, h_km, (fun _ h => by rw [h_tl] at h; cases h),
-      sp_br, h_sp ▸ h_open, fun n => ?_⟩)⟩
+      sp_br, h_sp ▸ h_open, h_br, fun n => ?_⟩)⟩
     rw [h_fl, h_ks, h_tl, h_sp]
     cases b
     · have h_open' : GLit '{' sp_br sp_open := by subst h_c; simpa using h_open
@@ -2455,7 +2457,8 @@ lemma accum_step_flow_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerS
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
       L4YAML.Proofs.StreamAccum.FlowArm sc s' c sp_block sp_flow sp_scan sp_block' sp_flow' ∧
-      ((0 < s'.flowLevel ∧ ∃ sp_base', (sp_base' = sp_base ∨ (sc.flowLevel = 0 ∧ GLit c sp_base' sp_flow')) ∧
+      ((0 < s'.flowLevel ∧ ∃ sp_base', ((0 < sc.flowLevel ∧ sp_base' = sp_base) ∨
+            (sc.flowLevel = 0 ∧ GLit c sp_base' sp_flow' ∧ ScannerSurfCorr s_prep sp_base')) ∧
           TFlowStackK sp_start s' s'.flowLevel s'.flowStack (tailOf s'.tokens) sp_block' sp_base' sp_flow'
             (ev ++ ev_g)) ∨
         (s'.flowLevel = 0 ∧ 0 < sc.flowLevel ∧
@@ -2526,7 +2529,7 @@ lemma accum_step_flow_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerS
       simp
   refine ⟨g, b, f, sn, ev_g, q1, q2, arm, ?_, q4, q5, q6, hcpl⟩
   rcases hU with ⟨hflow, hpos', km', heff, hstep⟩ | ⟨hfl0, hks0, hflow, hfb, sp_tok, hcorr_tok, hclose⟩ |
-    ⟨hsc0, hpos', hevg, ⟨kc0, hkm0⟩, htl', sp_br, hbr, hopen⟩
+    ⟨hsc0, hpos', hevg, ⟨kc0, hkm0⟩, htl', sp_br, hbr, hbrc, hopen⟩
   · -- The floor ceiling rides a nested step: the dispatcher keeps the indents, so does the
     -- in-flow preprocess.
     obtain ⟨d, hd⟩ : ∃ d, sc.flowLevel = d + 1 := ⟨sc.flowLevel - 1, by omega⟩
@@ -2567,7 +2570,7 @@ lemma accum_step_flow_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerS
           rw [hdec, Array.back?_push] at hback
           exact Option.some.inj hback
         · rcases hc with rfl | rfl <;> simp at hc'
-    refine Or.inl ⟨hpos', sp_base, Or.inl rfl, q3, km', kc, hK.1, fun n hn => ?_⟩
+    refine Or.inl ⟨hpos', sp_base, Or.inl ⟨hflow, rfl⟩, q3, km', kc, hK.1, fun n hn => ?_⟩
     rw [hmin] at hn
     obtain ⟨hT', hcl⟩ := hstep hn (hTall n hn).1
     refine ⟨hT', fun _ kj htl => ?_⟩
@@ -2601,7 +2604,7 @@ lemma accum_step_flow_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerS
       | nil => rfl
       | «open» _ _ _ _ _ _ _ _ h => cases h
     subst hev
-    exact Or.inl ⟨hpos', sp_br, Or.inr ⟨hsc0, hbr⟩, q3, #[false], kc0, hkm0, fun n _ => ⟨hopen n, fun _ kj h => absurd h (htl' kj)⟩⟩
+    exact Or.inl ⟨hpos', sp_br, Or.inr ⟨hsc0, hbr, hbrc _ h_preprocess⟩, q3, #[false], kc0, hkm0, fun n _ => ⟨hopen n, fun _ kj h => absurd h (htl' kj)⟩⟩
 
 
 /-! ## §12 The key step on the T stack (item 522)

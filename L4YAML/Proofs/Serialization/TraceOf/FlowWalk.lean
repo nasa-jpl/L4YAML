@@ -1663,7 +1663,7 @@ lemma accum_step_flow_trace {sp_base : SurfPos} {n : Nat} {sc s' : L4YAML.Scanne
           TFlowStackB n s'.flowLevel s'.flowStack #[false] (tailOf s'.tokens) sp_block' sp_br sp_flow' []) := by
   generalize hks : sc.flowStack = ks at hT
   cases arm with
-  | openBase b sp_br sp_open sp_block'' sp_flow'' h_depth h_c h_open h_fl h_ks h_tl _ h_sp =>
+  | openBase b sp_br sp_open sp_block'' sp_flow'' h_depth h_c h_open h_fl h_ks h_tl _ h_sp _ =>
     rw [h_depth] at hT
     cases hT with
     | «open» _ _ _ _ _ _ _ _ h => cases h

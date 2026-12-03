@@ -54868,6 +54868,21 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 - Q3.  `P156`'s instance concludes `FlowInv s'` with no disjunction, from a route at ONE position: `∀ sp_prep, ScannerSurfCorr s_prep sp_prep → FlowRoute sp_start sp_prep m (ev_c ++ ev_o)`.
 - Q4.  Pins: the ghost-index pin (`FlowArm` field count) moves by one, as in item 554; the dead census does not move; preprocess-holder counts may move by 0 to 2.
 
+**The reading.**  `FlowArm.openBase` carries `h_br : ∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ScannerSurfCorr s_prep sp_br`; the `[` and `{` producers in `accum_step_flow` fill it from the `scanNextToken_preprocess_corr` witness they already held.  `accum_step_flow_trace_uniform`'s open face returns it; `accum_step_flow_pairK`'s face now reads `(0 < sc.flowLevel ∧ sp_base' = sp_base) ∨ (sc.flowLevel = 0 ∧ GLit c sp_base' sp_flow' ∧ ScannerSurfCorr s_prep sp_base')`.  `P156`'s instance concludes `FlowInv s'` alone, its route premise taken at the preprocessed cursor only.  No declaration added, none lost.
+
+**Predictions, scored.**
+
+| | Reading | |
+|---|---|---|
+| Q1 one field, both producers fill it, no new declaration | as predicted | HELD |
+| Q2 two restatements, one binder in `accum_step_flow_trace`, one pattern in `flow_fold_step`, about 6 test sites | restatements and patterns as predicted; 2 test sites, not 6 | HELD but the test count |
+| Q3 `P156` concludes `FlowInv s'`, route at one position | compiles | HELD |
+| Q4 ghost-index pin moves by one; dead census unmoved; preprocess holders 0 to 2 | `FlowArm` state 2 → 3, prop 47 → 49, ghost 0; dead census unmoved; preprocess holders unmoved; NOT predicted: `eta` 612 → 613 in two reader censuses, and term sizes in `ValueLineOrigins` | REFUTED on the three unpredicted pins |
+
+**Gates.**  Pins, all population or term size, none directed: `GhostIndexCensus` (`FlowArm` state 2 → 3, prop 47 → 49: the field and its bound `s_prep`; ghost stays 0); `HypothesisReaderCensus` and `PremiseNecessityCensus` (`eta` 612 → 613: read together with the producers' new lambda, cause inferred, the reader does not list it); `ValueLineOrigins` (alts 5690 → 5692, liteNodes 694978 → 695438, no origin row moved).  Axioms of `accum_step_flow`, `accum_step_flow_trace`, `accum_step_flow_trace_uniform`, `accum_step_flow_pairK`: the standard three; `flow_fold_step`: the standard three plus the `native_decide` sites it already inherited from the content and key steps.  The battery's numbers are in the PR body.
+
+**NEXT —** `B` and `flowOpen`.  (1) State `B` so that, with `TDepth0 sc`, it gives `P156`'s premises at a depth-0 open: the S-side tuple (`SLYamlStream`, `BlockStack`, `PendingNode sc false`), `ScanBundle sc`, the depth-0 `TFlowStackK`, the closed stream and `goOut s_prep.tokens = (ev_c ++ ev_o, [])` after the block-side preprocess, and a `ContentPark` whose route lands at the preprocessed cursor with floor `m ≤ minContentIndentOf s_prep`.  Price by statement which of these `content_step_park`'s premises already are (it is the same park, taken by a content step instead of a bracket).  (2) Lift the park's route (`P155`) as a lemma and prove `flowOpen` for the four parks.  (3) The `[a]: b` open (5 corpus opens), which has no `ContentPark`.
+
 
 
 ### Item 563 (2026-12-03)
@@ -54918,3 +54933,4 @@ Axiom census: `goOut_filter_placeholder`, `tokenEvents_filter_placeholder` — t
 
 **NEXT —** the gap now has three named legs; price each by statement before paying any.  (i) `shape`: state `ExactSurfaceLanguage` (or a first approximation) and instantiate "member ⇒ `checkTokenGrammar`" on the corpus, `&a⏎*a` the row it must exclude; decide whether `shape` is paid from the trace (`TraceOf input ev` ⇒ token shape) and not from a new language predicate.  (ii) `scans`: the 165 refused rows are what membership must exclude — read how many the grammar already refuses.  (iii) `trace`: the flow leg's queue (items 554–562) and what it leaves (the S/T park tie, the silent preprocess, the implicit-key open, the `block` field), now with the question this item raised: are its step fields provable on inputs outside the language (`&a⏎*a`), or must `ScanTraceGap` take membership.
 ||||||| parent of 428c56ac (docs(row 12): item 557 — the entry, with predictions Q1–Q4 for the base open's cursor tie and depth tag, before the edit)
+||||||| parent of 7e942cc3 (feat(row 12): item 557 — the base open's two links PAID: `FlowArm.openBase` ties its bracket to the preprocessed cursor; `accum_step_flow_pairK`'s open face tagged by the incoming depth)
