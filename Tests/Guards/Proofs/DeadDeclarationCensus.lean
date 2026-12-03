@@ -109,8 +109,8 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- axioms can be profiled, and a named test lemma is a test-only consumer.  Four names left the roster for D-test-only
 -- (`Acceptance.Keeps`, `Acceptance.keeps_advance`, `StreamAccum.KmSound.empty`, `FlowSync.preprocess_preserves_flowLevel`);
 -- the two orphans that left were not identified (read off the difference).  Population and A-campaign unmoved.
-def expectedDeadCensus : String :=
 -- 2026-12-03 (item 563): population +8, `A-campaign` +8 (the `Converse` declarations); `B-roster` 3304 → 3115, `D-test-only` 276 → 465, `A-orphan` 96 → 95 — test-only: `P163.parseYaml_empty` is the first consumer of `parseStream_accepts`.
+def expectedDeadCensus : String :=
   "population=14124 thm=10217 def=2522 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6022 thm=4291 A-campaign=1194 A-orphan=95 C-api=1248 D-test-only=465 B-roster=3115 thm=2852 cluster-roots=1456"
 
 /-- `B-roster=N` out of the summary. -/
