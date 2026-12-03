@@ -16256,7 +16256,7 @@ example {sp_base : SurfPos} {ev : List Event} (sc : ScannerState)
     accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
       h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
       h_str_none h_dispatch
-  rcases h with ⟨_, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, h⟩
+  rcases h with ⟨_, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, _, h⟩
   · have hB := (hT 0 (Nat.zero_le _)).1
     rw [h_close] at hB
     exact absurd (List.append_eq_nil_iff.mp (nil0 hB)).1 h_ev
@@ -22057,11 +22057,54 @@ example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : Sca
       h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
       h_str_none h_dispatch
   have hgo := ((hc ev_pre p).1 h_in hC).2 h_close
-  rcases h with ⟨_, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, h⟩
+  rcases h with ⟨_, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, _, h⟩
   · have hB := (hT 0 (Nat.zero_le _)).1
     rw [h_close] at hB
     exact absurd (List.append_eq_nil_iff.mp (nil0 hB)).1 h_ev
   · exact ⟨ev_g, sp_tok, h 0 (Nat.zero_le _), hgo⟩
+-- Item 554: the base close's cursor tie.  The finished node's `TFlowContent` ends at the cursor of
+-- `s'` — at EVERY position `ScannerSurfCorr s'` names, hence at the step's own `sp_scan'` — over the
+-- same `ev ++ ev_g` as the token-events equation.  Stops compiling if the close face drops the tie.
+example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : ScannerState)
+    (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
+    (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
+    (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev)
+    (h_pending : sc.flowLevel = 0 → PendingNode sc false sp_start sp_flow sp_scan)
+    (h_corr : ScannerSurfCorr sc sp_scan)
+    (h_interior : sc.flowLevel ≥ 1 →
+      InteriorGap sc (tailOf sc.tokens) sp_flow sp_scan ∧ LastTokenReal sc.tokens ∧ sc.allowDirectives = false)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_sound : L4YAML.Proofs.PendingKeySound.Sound sc)
+    (h_dn : scanNextToken_checkDanglingNode sc s_prep = .ok ())
+    (h_fv : scanNextToken_checkFlowValueIndent sc s_prep = .ok ())
+    (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
+    (h_str_none : scanNextToken_dispatchStructural s_prep c = .ok none)
+    (h_dispatch : scanNextToken_dispatchFlowIndicators
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok (some s'))
+    (h_in : 0 < sc.flowLevel) (h_close : s'.flowLevel = 0) (h_ev : ev ≠ [])
+    (hC : FlowCoupled sc sp_flow sp_scan ev_pre ev p) :
+    ∃ ev_g, ∀ sp_x, ScannerSurfCorr s' sp_x → TFlowContent 0 .flowOut sp_base sp_x (ev ++ ev_g) ∧
+      goOut s'.tokens.toList [] = (ev_pre ++ (ev ++ ev_g), p) := by
+  have nil0 : ∀ {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
+      TFlowStackB 0 0 ks km tl a b c e → e = [] := by
+    intro _ _ _ _ _ _ _ h
+    cases h with
+    | nil => rfl
+    | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
+  obtain ⟨_, _, _, _, ev_g, _, _, _, h, _, _, _, hc⟩ :=
+    accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
+      h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
+      h_str_none h_dispatch
+  have hgo := ((hc ev_pre p).1 h_in hC).2 h_close
+  rcases h with ⟨_, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, hct, h⟩
+  · have hB := (hT 0 (Nat.zero_le _)).1
+    rw [h_close] at hB
+    exact absurd (List.append_eq_nil_iff.mp (nil0 hB)).1 h_ev
+  · exact ⟨ev_g, fun sp_x hx => ScannerSurfCorr_unique hct hx ▸ ⟨h 0 (Nat.zero_le _), hgo⟩⟩
 -- the content step: coupled before, coupled after, at the T stack's own event list
 example {sp_base : SurfPos} {d : Nat} {ev ev_pre : List Event} {p : List String} (sc : ScannerState)
     (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
