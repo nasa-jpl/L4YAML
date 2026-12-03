@@ -602,7 +602,9 @@ inductive ContentLead (sc : ScannerState) (tl : FrameTail) (sp_flow sp_prep : Su
   | white
       (h_tail : ∀ kj, tl ≠ .value kj)
       (h_lead : ∀ m, m ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc →
-        SSeparateLines m sp_flow sp_prep ∨ (sp_prep = sp_flow ∧ tl.leadFree)) :
+        SSeparateLines m sp_flow sp_prep ∨ (sp_prep = sp_flow ∧ tl.leadFree))
+      -- Item 551: nothing is held behind a white lead.
+      (h_nil : L4YAML.Scanner.trailingPropertyRun sc.tokens = []) :
       ContentLead sc tl sp_flow sp_prep
   | props (ha ht : Bool) (sp_p sp_e : SurfPos)
       (h_tail : ∀ kj, tl ≠ .value kj)
@@ -613,7 +615,10 @@ inductive ContentLead (sc : ScannerState) (tl : FrameTail) (sp_flow sp_prep : Su
       (h_sep : ∀ m, m ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc →
         SSeparate m (inFlowCtx .flowOut) sp_e sp_prep)
       (h_last : ∃ t, L4YAML.Scanner.lastRealTokenVal? sc.tokens = some t ∧
-        t.isNodeProperty = true) :
+        t.isNodeProperty = true)
+      -- Item 551: the run is the held one, and it ends at the scanner's cursor.
+      (h_held : L4YAML.Scanner.trailingPropertyRun sc.tokens ≠ [])
+      (h_end : ScannerSurfCorr sc sp_e) :
       ContentLead sc tl sp_flow sp_prep
 
 /-- The frame tail rides the preprocess inside a flow: `tailOf` reads `frameTokenVal?` and
@@ -684,6 +689,7 @@ lemma contentLead_of_interior {sc s_prep s_ad s' : ScannerState} {c : Char} {d :
           ⟨hne_comma, hne_rb, hne_rc⟩
           (L4YAML.Proofs.StreamAccum.not_valueCandidate_of_dispatch_none h_blk_none))
     refine .white h_tail (fun m hm => ?_)
+      (L4YAML.Proofs.StreamAccum.trailingPropertyRun_eq_nil_of_sync h_sync)
     have h_at := (h_lead_from h_ws h_gate m).resolve_right (fun h => h hm)
     exact L4YAML.Proofs.StreamAccum.lead_of_white_gap h_free h_peek
       (L4YAML.Proofs.StreamAccum.not_glue_weaken h_glue) h_at
@@ -694,6 +700,11 @@ lemma contentLead_of_interior {sc s_prep s_ad s' : ScannerState} {c : Char} {d :
       (by rcases ((h_run 0).resolve_right (fun h => h (Nat.zero_le _))).some_half with h | h
           · exact L4YAML.Proofs.StreamAccum.lastReal_isProperty_of_run (h_anchor h)
           · exact L4YAML.Proofs.StreamAccum.lastReal_isProperty_of_run (h_tag h))
+      (by intro hnil
+          rcases h_some with h | h
+          · have := h_anchor h; rw [hnil] at this; simp at this
+          · have := h_tag h; rw [hnil] at this; simp at this)
+      h_corr
     rcases (h_lead_at m).resolve_right (fun h => h hm) with h | ⟨h1, -⟩
     · exact h
     · exact absurd (L4YAML.Proofs.StreamAccum.NextIsSep.not_content h_next (h_peek h1) h_glue) id
@@ -1509,6 +1520,121 @@ lemma TCNsProperties_floor_mono {m n : Nat} {s s' : SurfPos} {ev : List Event} (
       exact .some _ _ _ (.mk _ t _ _ _ ⟨SSeparate_flowIn_mono hmn hsep, he⟩ hp)
 
 
+/-! ## §10b The flow event coupling (item 551)
+
+`TFlowStackK`'s event list is tied to the scanner's tokens here.  A property's token is pushed one
+step before the T stack receives its event (the stack receives a run with the node it decorates),
+so the coupling carries the held run's events `ev_h` beside the stack's: empty when nothing is held,
+and otherwise THE trace of any property run the surface reads from the frame's end to the cursor. -/
+
+/-- The events of the held property run: none when the scanner holds no run; otherwise the trace
+    of every surface run from the frame's end `sp_flow` to the cursor `sp_scan`. -/
+@[expose] def HeldTrace (sc : ScannerState) (sp_flow sp_scan : SurfPos) (ev_h : List Event) : Prop :=
+  (trailingPropertyRun sc.tokens = [] → ev_h = []) ∧
+  (trailingPropertyRun sc.tokens ≠ [] → ∀ m, m ≤ minContentIndentOf sc → ∀ sp_p ha ht,
+    (SSeparateLines m sp_flow sp_p ∨ sp_p = sp_flow) →
+    PropsRun m (inFlowCtx .flowOut) ha ht sp_p sp_scan →
+    TCNsProperties m .flowIn sp_p sp_scan ev_h)
+
+/-- The token events are the events before the flow, the T stack's, and the held run's. -/
+@[expose] def FlowCoupled (sc : ScannerState) (sp_flow sp_scan : SurfPos) (ev_pre ev : List Event)
+    (p : List String) : Prop :=
+  ∃ ev_h, L4YAML.Proofs.Serialization.TokenEvents.goOut sc.tokens.toList [] = (ev_pre ++ ev ++ ev_h, p) ∧
+    HeldTrace sc sp_flow sp_scan ev_h
+
+lemma props_sepStop {n : Nat} {c : YamlContext} {a m : SurfPos} {ev : List Event}
+    (h : TCNsProperties n c a m ev) : SepStop a := by
+  cases h with
+  | tagFirst _ _ _ _ _ ht _ => exact tag_sepStop ht.1
+  | anchorFirst _ _ _ _ _ ha _ => exact anchor_sepStop ha.1
+
+/-- Two leads from one frame end to separator stops end at the same position. -/
+lemma lead_det {m : Nat} {a b b' : SurfPos} (h : SSeparateLines m a b ∨ b = a)
+    (h' : SSeparateLines m a b' ∨ b' = a) (hb : SepStop b) (hb' : SepStop b') : b = b' := by
+  have e : skipSep a = b := by
+    rcases h with h | rfl
+    · rw [sepLines_skip h, skipSep_stop hb]
+    · exact skipSep_stop hb
+  have e' : skipSep a = b' := by
+    rcases h' with h' | rfl
+    · rw [sepLines_skip h', skipSep_stop hb']
+    · exact skipSep_stop hb'
+  exact e.symm.trans e'
+
+/-- Inside a flow the preprocess pushes at most a saved key's two placeholders: silent. -/
+lemma goOut_preprocess_inFlow {sc s_prep : ScannerState} {c : Char} (h_flow : sc.inFlow = true)
+    (h : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (q : List String) :
+    L4YAML.Proofs.Serialization.TokenEvents.goOut s_prep.tokens.toList q =
+      L4YAML.Proofs.Serialization.TokenEvents.goOut sc.tokens.toList q := by
+  rcases L4YAML.Proofs.StreamAccum.preprocess_tokens_of_inFlow h_flow h with h | ⟨t, ht, h⟩
+  · rw [h]
+  · have hs : ∀ r, L4YAML.Proofs.Serialization.TokenEvents.goOut [t] r = ([], r) := fun r => by
+      rw [L4YAML.Proofs.Serialization.TokenEvents.goOut_silent t (by rw [ht]; rfl) (by rw [ht]; simp)
+        (by intro a b; rw [ht]; simp)]
+      rfl
+    rw [h, Array.toList_push, Array.toList_push, L4YAML.Proofs.Serialization.TokenEvents.goOut_append,
+      L4YAML.Proofs.Serialization.TokenEvents.goOut_append, hs, hs]
+    simp
+
+/-- A consumed run's trace is the held one. -/
+lemma HeldTrace.spent {sc : ScannerState} {sp_flow sp_scan sp_p : SurfPos} {ev_h ev_p : List Event}
+    {m : Nat} {ha ht : Bool} (hH : HeldTrace sc sp_flow sp_scan ev_h)
+    (h_held : trailingPropertyRun sc.tokens ≠ []) (hm : m ≤ minContentIndentOf sc)
+    (h_lead : SSeparateLines m sp_flow sp_p ∨ sp_p = sp_flow)
+    (h_run : PropsRun m (inFlowCtx .flowOut) ha ht sp_p sp_scan)
+    (hT : TCNsProperties m .flowIn sp_p sp_scan ev_p) : ev_p = ev_h :=
+  props_det_eq hT (hH.2 h_held m hm sp_p ha ht h_lead h_run)
+
+/-- After a value-completing step nothing is held. -/
+lemma HeldTrace.of_value {s' : ScannerState} {f sn : SurfPos} {kj : Bool}
+    (h_gap : InteriorGap s' (tailOf s'.tokens) f sn) (htl : tailOf s'.tokens = .value kj) :
+    HeldTrace s' f sn [] := by
+  refine ⟨fun _ => rfl, fun hne => ?_⟩
+  exfalso
+  cases h_gap with
+  | white _ h_sync => exact hne (trailingPropertyRun_eq_nil_of_sync h_sync)
+  | props _ _ _ h_tail => exact h_tail kj htl
+
+/-- A property step extends the held run's trace by the pushed property's events. -/
+lemma HeldTrace.prop_step {sc s' : ScannerState} {tl : FrameTail} {sp_flow sp_scan sp_prep sp_a : SurfPos}
+    {ev_h ev_t : List Event} {ts : Array (Positioned YamlToken)} {tok : Positioned YamlToken}
+    (hH : HeldTrace sc sp_flow sp_scan ev_h)
+    (h_lead : ContentLead sc tl sp_flow sp_prep)
+    (h_corr : ScannerSurfCorr sc sp_scan)
+    (hmin : minContentIndentOf s' = minContentIndentOf sc)
+    (htok : s'.tokens = ts.push tok) (hph : tok.val ≠ .placeholder)
+    (hnp : tok.val.isNodeProperty = true)
+    (hp : TCNsAnchorProperty sp_prep sp_a ev_t ∨ TCNsTagProperty sp_prep sp_a ev_t) :
+    HeldTrace s' sp_flow sp_a (ev_h ++ ev_t) := by
+  refine ⟨fun hnil => ?_, fun _ m hm sp_p ha ht hl R => ?_⟩
+  · exfalso
+    have := trailingPropertyRun_push_head (tokens := ts) (f := fun _ => true) hph hnp rfl
+    rw [← htok, hnil] at this
+    simp at this
+  · rw [hmin] at hm
+    obtain ⟨ev'', hT''⟩ := L4YAML.Proofs.Serialization.TraceOf.FlowWalk.PropsRun.toT R
+    have hstop : SepStop sp_prep := by
+      rcases hp with h | h
+      · exact anchor_sepStop h.1
+      · exact tag_sepStop h.1
+    cases h_lead with
+    | white h_tail h_lead h_nil =>
+      have hpp : sp_p = sp_prep :=
+        lead_det hl ((h_lead m hm).imp id (·.1)) (props_sepStop hT'') hstop
+      subst hpp
+      rw [hH.1 h_nil, List.nil_append]
+      rcases hp with h | h
+      · simpa using TCNsProperties.anchorFirst sp_p sp_a sp_a _ [] h (.none sp_a)
+      · simpa using TCNsProperties.tagFirst sp_p sp_a sp_a _ [] h (.none sp_a)
+    | props ha0 ht0 sp_p0 sp_e h_tail h_lead_p h_run h_sep h_last h_held h_end =>
+      cases ScannerSurfCorr_unique h_end h_corr
+      have T0 := hH.2 h_held m hm sp_p0 ha0 ht0 ((h_lead_p m hm).imp id (·.1)) (h_run m hm)
+      have hpp : sp_p = sp_p0 :=
+        lead_det hl ((h_lead_p m hm).imp id (·.1)) (props_sepStop hT'') (props_sepStop T0)
+      subst hpp
+      rw [← props_snoc T0 (h_sep m hm) hp hT'']
+      exact hT''
+
 /-! ## §11 The `∀`-floor fold: the content step on `TFlowStackK` (item 490)
 
 `accum_step_content_pairB` closes the pair-level content step at ONE floor; `TFlowStackK` holds its
@@ -1570,7 +1696,10 @@ lemma accum_step_content_pairK {sp_base : SurfPos} {d : Nat} {ev : List Event} (
         InteriorGap s' (tailOf s'.tokens) sp_flow' sp_scan' ∧
           LastTokenReal s'.tokens ∧ s'.allowDirectives = false) ∧
       sp_block' = sp_block ∧
-      TFlowStackK sp_start s' s'.flowLevel s'.flowStack (tailOf s'.tokens) sp_block sp_base sp_flow' (ev ++ ev_n) := by
+      TFlowStackK sp_start s' s'.flowLevel s'.flowStack (tailOf s'.tokens) sp_block sp_base sp_flow' (ev ++ ev_n) ∧
+      -- Item 551: the token events stay the events before the flow, the stack's and the held run's.
+      (∀ ev_pre p, FlowCoupled sc sp_flow sp_scan ev_pre ev p →
+        FlowCoupled s' sp_flow' sp_scan' ev_pre (ev ++ ev_n) p) := by
   obtain ⟨h_flowS, km, kc, hKm, hTall⟩ := h_flowK
   obtain ⟨g, b, f, sn, q1, q2, q3, q4, q5, q6, sp_prep, sp_a, hcorr_ad, arm, q7⟩ :=
     accum_step_content (h_sound := h_sound) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
@@ -1715,43 +1844,78 @@ lemma accum_step_content_pairK {sp_base : SurfPos} {d : Nat} {ev : List Event} (
     | question =>
       exact Or.inr (fun sp_p sp_t h_l h_col => .«open» _ _ _ _ _ _ _ _
         (h_clos (by rw [h_tl_eq, h_tl_case]; exact Or.inr rfl) sp_p sp_t h_l h_col))
-  have key : ∃ ev_n, ∀ m, m ≤ minContentIndentOf sc →
+  have key : ∃ ev_n, (∀ m, m ≤ minContentIndentOf sc →
       TFlowStackB m s'.flowLevel s'.flowStack km (tailOf s'.tokens) sp_block sp_base f (ev ++ ev_n) ∧
       (0 < s'.flowLevel → ∀ kj, tailOf s'.tokens = .value kj →
         L4YAML.Proofs.EntryBoundaryLayout.KeyAfterValueLayout s' ∨
         ∀ sp_prep sp_tok, (SSeparateLines m f sp_prep ∨ sp_prep = f) → GLit ':' sp_prep sp_tok →
-          TFlowStackB m s'.flowLevel s'.flowStack km (.colon kj) sp_block sp_base sp_tok (ev ++ ev_n)) := by
+          TFlowStackB m s'.flowLevel s'.flowStack km (.colon kj) sp_block sp_base sp_tok (ev ++ ev_n))) ∧
+      (∀ ev_h, HeldTrace sc sp_flow sp_scan ev_h → ∃ ev_h' ev_t, HeldTrace s' f sn ev_h' ∧
+        PushesTrace s_ad.tokens s'.tokens ev_t ∧ ev_n ++ ev_h' = ev_h ++ ev_t) := by
+    have h_fl1 : s'.flowLevel ≥ 1 := by rw [h_fl', hd]; omega
     by_cases hprop : c = '&' ∨ c = '!'
     · -- Property arms: tail, trace and `sp_flow` kept at every floor; the kept tail is not
       -- `.value`, so the closure is vacuous.
-      refine ⟨[], ?_⟩
-      intro m hm
-      have h_kept := content_prop_tail_kept hcorr_ad hpeek h_dispatch hprop
-      rw [hkeep hprop, h_fl', h_fs', hd, h_kept, List.append_nil]
-      refine ⟨.«open» _ _ _ _ _ _ _ _ (h_fos m hm), ?_⟩
-      intro _ kj htl
-      rw [h_tl_eq] at htl
-      exact absurd htl (h_tail0 kj)
+      refine ⟨[], ?_, ?_⟩
+      · intro m hm
+        have h_kept := content_prop_tail_kept hcorr_ad hpeek h_dispatch hprop
+        rw [hkeep hprop, h_fl', h_fs', hd, h_kept, List.append_nil]
+        refine ⟨.«open» _ _ _ _ _ _ _ _ (h_fos m hm), ?_⟩
+        intro _ kj htl
+        rw [h_tl_eq] at htl
+        exact absurd htl (h_tail0 kj)
+      · intro ev_h hH
+        have hP : ∃ tok ev_t, s'.tokens = s_ad.tokens.push tok ∧ tok.val ≠ .placeholder ∧
+            tok.val.isNodeProperty = true ∧ PushesTrace s_ad.tokens s'.tokens ev_t ∧
+            (TCNsAnchorProperty sp_prep sn ev_t ∨ TCNsTagProperty sp_prep sn ev_t) := by
+          rcases hprop with hc | hc <;> subst hc
+          · obtain ⟨sp', name, htok, hc', hT⟩ :=
+              L4YAML.Proofs.Serialization.ScannerShape.dispatchContent_anchor_trace s_ad sp_prep hcorr_ad hpeek s' h_dispatch
+            cases ScannerSurfCorr_unique hc' q5
+            refine ⟨_, _, htok, by simp, by simp [YamlToken.isNodeProperty], ?_, Or.inl hT⟩
+            rw [htok]
+            simpa [L4YAML.Proofs.Serialization.TokenEvents.tokenEvent] using
+              pushesTrace_push s_ad.tokens (Positioned.mk s_ad.currentPos (.anchor name) s_ad.currentPos)
+                (by simp) (by simp)
+          · obtain ⟨sp', handle, suffix, htok, hc', hT⟩ :=
+              L4YAML.Proofs.Serialization.ScannerShape.dispatchContent_tag_trace s_ad sp_prep hcorr_ad hpeek s' h_dispatch
+            cases ScannerSurfCorr_unique hc' q5
+            refine ⟨_, _, htok, by simp, by simp [YamlToken.isNodeProperty], ?_, Or.inr hT⟩
+            rw [htok]
+            exact pushesTrace_push _ _ (by simp) (by simp)
+        obtain ⟨tok, ev_t, htok, hph, hnp, hpush, hp⟩ := hP
+        refine ⟨ev_h ++ ev_t, ev_t, ?_, hpush, by simp⟩
+        rw [hkeep hprop]
+        exact HeldTrace.prop_step hH h_lead h_corr hmin htok hph hnp hp
     · have hamp : c ≠ '&' := fun h => hprop (Or.inl h)
       have hbang : c ≠ '!' := fun h => hprop (Or.inr h)
       cases h_lead with
-      | white h_tail h_lead =>
+      | white h_tail h_lead h_nil =>
         -- The event suffix read at the top floor; every floor's suffix is the same `goOut` trace.
-        obtain ⟨ev_N, hpushN, -⟩ := accum_step_content_trace_in arm hcorr_ad hpeek h_ad_inflow h_not_doc
+        obtain ⟨ev_N, hpushN, hN⟩ := accum_step_content_trace_in arm hcorr_ad hpeek h_ad_inflow h_not_doc
           h_dispatch hcol (hn' _ (Nat.le_refl _)) (h_fos _ (Nat.le_refl _)) (by rw [h_tl_eq]; exact h_tail)
           (by rw [h_tl_eq]; exact h_lead _ (Nat.le_refl _))
-        refine ⟨ev_N, ?_⟩
-        intro m hm
-        obtain ⟨ev_m, hpush_m, h | ⟨-, h⟩⟩ := accum_step_content_trace_in arm hcorr_ad hpeek h_ad_inflow
-          h_not_doc h_dispatch hcol (hn' m hm) (h_fos m hm) (by rw [h_tl_eq]; exact h_tail)
-          (by rw [h_tl_eq]; exact h_lead m hm)
-        · obtain ⟨kj, sp_ne, h_tl', h_ws, h_nd, h_open, h_clos⟩ := h
-          rw [PushesTrace_unique hpush_m hpushN] at h_open h_clos
-          exact land m kj sp_ne ev_N h_tl' ⟨hamp, hbang⟩ h_ws h_nd h_open h_clos
-        · rcases h with ⟨hc, -⟩ | ⟨hc, -⟩
-          · exact absurd hc hamp
-          · exact absurd hc hbang
-      | props ha ht sp_p sp_e h_tail h_lead_p h_run h_sep h_last_sc =>
+        refine ⟨ev_N, ?_, ?_⟩
+        · intro m hm
+          obtain ⟨ev_m, hpush_m, h | ⟨-, h⟩⟩ := accum_step_content_trace_in arm hcorr_ad hpeek h_ad_inflow
+            h_not_doc h_dispatch hcol (hn' m hm) (h_fos m hm) (by rw [h_tl_eq]; exact h_tail)
+            (by rw [h_tl_eq]; exact h_lead m hm)
+          · obtain ⟨kj, sp_ne, h_tl', h_ws, h_nd, h_open, h_clos⟩ := h
+            rw [PushesTrace_unique hpush_m hpushN] at h_open h_clos
+            exact land m kj sp_ne ev_N h_tl' ⟨hamp, hbang⟩ h_ws h_nd h_open h_clos
+          · rcases h with ⟨hc, -⟩ | ⟨hc, -⟩
+            · exact absurd hc hamp
+            · exact absurd hc hbang
+        · intro ev_h hH
+          have hkj : ∃ kj, tailOf s'.tokens = .value kj := by
+            rcases hN with ⟨kj, _, h, -⟩ | ⟨-, ⟨hc, -⟩ | ⟨hc, -⟩⟩
+            · exact ⟨kj, h⟩
+            · exact absurd hc hamp
+            · exact absurd hc hbang
+          obtain ⟨kj, htl⟩ := hkj
+          refine ⟨[], ev_N, HeldTrace.of_value (q6 h_fl1).1 htl, hpushN, ?_⟩
+          rw [hH.1 h_nil]; simp
+      | props ha ht sp_p sp_e h_tail h_lead_p h_run h_sep h_last_sc h_held h_end =>
         have hstar : c ≠ '*' := by
           intro hc; subst hc
           have h_false := L4YAML.Proofs.StreamAccum.lastTokenIsNodeProperty_false_of_dispatch h_dispatch
@@ -1767,18 +1931,38 @@ lemma accum_step_content_pairK {sp_base : SurfPos} {d : Nat} {ev : List Event} (
         -- The held run's events, read at the top floor and carried down.
         obtain ⟨ev_p, h_props⟩ :=
           L4YAML.Proofs.Serialization.TraceOf.FlowWalk.PropsRun.toT (h_run _ (Nat.le_refl _))
-        refine ⟨ev_p ++ [], ?_⟩
-        intro m hm
-        obtain ⟨kj, sp_ne, -, h_tl', h_ws, h_nd, h_open, h_clos⟩ := accum_step_content_trace_in_props arm hcorr_ad hpeek
-          h_ad_inflow h_not_doc h_dispatch hcol (hn' m hm) (h_fos m hm) (by rw [h_tl_eq]; exact h_tail)
-          (by rw [h_tl_eq]; exact h_lead_p m hm) (TCNsProperties_floor_mono hm h_props) (h_sep m hm)
-          ⟨hamp, hbang, hstar⟩
-        exact land m kj sp_ne (ev_p ++ []) h_tl' ⟨hamp, hbang⟩ h_ws h_nd h_open h_clos
-  obtain ⟨ev_n, hk⟩ := key
+        refine ⟨ev_p ++ [], ?_, ?_⟩
+        · intro m hm
+          obtain ⟨kj, sp_ne, -, h_tl', h_ws, h_nd, h_open, h_clos⟩ := accum_step_content_trace_in_props arm hcorr_ad hpeek
+            h_ad_inflow h_not_doc h_dispatch hcol (hn' m hm) (h_fos m hm) (by rw [h_tl_eq]; exact h_tail)
+            (by rw [h_tl_eq]; exact h_lead_p m hm) (TCNsProperties_floor_mono hm h_props) (h_sep m hm)
+            ⟨hamp, hbang, hstar⟩
+          exact land m kj sp_ne (ev_p ++ []) h_tl' ⟨hamp, hbang⟩ h_ws h_nd h_open h_clos
+        · intro ev_h hH
+          obtain ⟨kj, sp_ne, hpush0, h_tl', -⟩ := accum_step_content_trace_in_props arm hcorr_ad hpeek
+            h_ad_inflow h_not_doc h_dispatch hcol (hn' _ (Nat.le_refl _)) (h_fos _ (Nat.le_refl _))
+            (by rw [h_tl_eq]; exact h_tail) (by rw [h_tl_eq]; exact h_lead_p _ (Nat.le_refl _)) h_props
+            (h_sep _ (Nat.le_refl _)) ⟨hamp, hbang, hstar⟩
+          have hee := ScannerSurfCorr_unique h_end h_corr
+          subst hee
+          have hev := HeldTrace.spent hH h_held (Nat.le_refl _)
+            ((h_lead_p _ (Nat.le_refl _)).imp id (·.1)) (h_run _ (Nat.le_refl _)) h_props
+          refine ⟨[], [], HeldTrace.of_value (q6 h_fl1).1 h_tl', hpush0, ?_⟩
+          rw [hev]; simp
+  obtain ⟨ev_n, hk, hcpl⟩ := key
   rw [hblk] at q3
-  exact ⟨g, b, f, sn, ev_n, q1, q2, q4, q5, q6, hblk, q3, km, kc,
+  refine ⟨g, b, f, sn, ev_n, q1, q2, q4, q5, q6, hblk, ⟨q3, km, kc,
     content_km_transport_any (by omega) hKm h_preprocess h_ad_def h_dispatch (Nat.le_of_lt h_off_gt),
-    fun m hm => hk m (by rwa [hmin] at hm)⟩
+    fun m hm => hk m (by rwa [hmin] at hm)⟩, ?_⟩
+  rintro ev_pre p ⟨ev_h, hgo, hH⟩
+  obtain ⟨ev_h', ev_t, hH', hpush, heq⟩ := hcpl ev_h hH
+  refine ⟨ev_h', ?_, hH'⟩
+  have h2 : L4YAML.Proofs.Serialization.TokenEvents.goOut s_ad.tokens.toList [] =
+      L4YAML.Proofs.Serialization.TokenEvents.goOut sc.tokens.toList [] := by
+    rw [h_ad_tokens]; exact goOut_preprocess_inFlow h_sc_inflow h_preprocess []
+  rw [hpush.goOut_at [], h2, hgo]
+  simp only [List.append_assoc]
+  rw [heq]
 
 /-! ## §10 The flow step on the T stack (item 520) -/
 
@@ -1787,18 +1971,20 @@ lemma accum_step_content_pairK {sp_base : SurfPos} {d : Nat} {ev : List Event} (
     ceiling `minContentIndentOf sc` and carried down to every floor the S half admits. -/
 lemma gapRead_onT_uniform {sp_base : SurfPos} {sc : L4YAML.Scanner.ScannerState} {sp_flow sp_scan sp_flow₂ : SurfPos}
     (gap : L4YAML.Proofs.StreamAccum.GapRead sc sp_flow sp_scan sp_flow₂) :
-    ∃ ev_g, ∀ {n d : Nat} {ks km : Array Bool} {sp_block : SurfPos} {ev : List Event},
+    ∃ ev_g, (∀ ev_h, HeldTrace sc sp_flow sp_scan ev_h → ev_g = ev_h) ∧ ∀ {n d : Nat} {ks km : Array Bool} {sp_block : SurfPos} {ev : List Event},
       n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc →
       TFlowOpenStack n d ks km (tailOf sc.tokens) sp_block sp_base sp_flow ev →
       TFlowOpenStack n d ks km (L4YAML.Proofs.StreamAccum.gapTail sc) sp_block sp_base sp_flow₂ (ev ++ ev_g) := by
   cases gap with
   | white _ h_nil =>
     rw [L4YAML.Proofs.StreamAccum.gapTail_of_nil h_nil]
-    exact ⟨[], fun _ hT => by simpa using hT⟩
+    exact ⟨[], fun _ hH => (hH.1 h_nil).symm, fun _ hT => by simpa using hT⟩
   | props ha ht sp_p h_tail h_lead h_run _ h_held =>
     rw [L4YAML.Proofs.StreamAccum.gapTail_of_held h_held]
     obtain ⟨ev_p, hp⟩ := PropsRun.toT ((h_run _).resolve_right (fun h => h (Nat.le_refl _)))
-    exact ⟨ev_p, fun hn hT =>
+    exact ⟨ev_p, fun _ hH => HeldTrace.spent hH h_held (Nat.le_refl _)
+        (((h_lead _).resolve_right (fun h => h (Nat.le_refl _))).imp id (·.1))
+        ((h_run _).resolve_right (fun h => h (Nat.le_refl _))) hp, fun hn hT =>
       hT.receivePropsEmpty h_tail ((h_lead _).resolve_right (fun h => h hn))
         (TCNsProperties_floor_mono hn hp)⟩
 
@@ -1936,6 +2122,77 @@ lemma dispatchFlow_km_faces {sc s_prep s' : ScannerState} {c : Char} {km : Array
                 exact Or.inr (Or.inr ⟨hc, comma_km_transport h_flow h_km h_preprocess h_ad_def h_hm hfe⟩)
           · simp at h_dispatch
 
+/-- Item 551: a real non-property token ends the held run. -/
+lemma trailingPropertyRun_push_real {tokens : Array (Positioned YamlToken)} {p : Positioned YamlToken}
+    (h : p.val ≠ .placeholder) (hnp : p.val.isNodeProperty = false) :
+    trailingPropertyRun (tokens.push p) = [] := by
+  unfold trailingPropertyRun
+  rw [lastRealTokenVal_push h]
+  simp [hnp]
+
+/-- Item 551: a flow indicator pushes one silent, real, non-property token. -/
+lemma dispatchFlow_pushes {s_ad s' : ScannerState} {c : Char}
+    (h_dispatch : scanNextToken_dispatchFlowIndicators s_ad c = .ok (some s')) :
+    ∃ tok, s'.tokens = s_ad.tokens.push tok ∧ tok.val ≠ .placeholder ∧
+      tok.val.isNodeProperty = false ∧ PushesTrace s_ad.tokens s'.tokens [] := by
+  have fin : ∀ {s'' : ScannerState} {t : Positioned YamlToken}, s''.tokens = s_ad.tokens.push t →
+      (t.val = .flowSequenceStart ∨ t.val = .flowSequenceEnd ∨ t.val = .flowMappingStart ∨
+        t.val = .flowMappingEnd ∨ t.val = .flowEntry) →
+      ∃ tok, s''.tokens = s_ad.tokens.push tok ∧ tok.val ≠ .placeholder ∧
+        tok.val.isNodeProperty = false ∧ PushesTrace s_ad.tokens s''.tokens [] := by
+    intro s'' t ht hv
+    refine ⟨t, ht, ?_, ?_, ?_⟩
+    · rcases hv with h | h | h | h | h <;> rw [h] <;> simp
+    · rcases hv with h | h | h | h | h <;> rw [h] <;> rfl
+    · rw [ht]
+      have hp := pushesTrace_push s_ad.tokens t
+        (by rcases hv with h | h | h | h | h <;> rw [h] <;> simp)
+        (by intro a b; rcases hv with h | h | h | h | h <;> rw [h] <;> simp)
+      have he : L4YAML.Proofs.Serialization.TokenEvents.tokenEvent t.val = none := by
+        rcases hv with h | h | h | h | h <;> rw [h] <;> rfl
+      rw [he] at hp
+      exact hp
+  replace h_dispatch := peel_flowAdj h_dispatch
+  simp only [bind, Except.bind, pure, Except.pure] at h_dispatch
+  split at h_dispatch
+  · have hs := Option.some.inj (Except.ok.inj h_dispatch)
+    subst hs
+    exact fin (scanFlowSequenceStart_tokens s_ad) (Or.inl rfl)
+  · split at h_dispatch
+    · split at h_dispatch
+      · simp at h_dispatch
+      · split at h_dispatch
+        · simp at h_dispatch
+        · split at h_dispatch
+          · simp at h_dispatch
+          · have hs := Option.some.inj (Except.ok.inj h_dispatch)
+            subst hs
+            exact fin (scanFlowSequenceEnd_tokens s_ad) (Or.inr (Or.inl rfl))
+    · split at h_dispatch
+      · have hs := Option.some.inj (Except.ok.inj h_dispatch)
+        subst hs
+        exact fin (scanFlowMappingStart_tokens s_ad) (Or.inr (Or.inr (Or.inl rfl)))
+      · split at h_dispatch
+        · split at h_dispatch
+          · simp at h_dispatch
+          · split at h_dispatch
+            · simp at h_dispatch
+            · split at h_dispatch
+              · simp at h_dispatch
+              · have hs := Option.some.inj (Except.ok.inj h_dispatch)
+                subst hs
+                exact fin (scanFlowMappingEnd_tokens s_ad) (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+        · split at h_dispatch
+          · split at h_dispatch
+            · simp at h_dispatch
+            · split at h_dispatch
+              · simp at h_dispatch
+              · rename_i s_fe hfe
+                have hs := Option.some.inj (Except.ok.inj h_dispatch)
+                subst hs
+                exact fin (scanFlowEntry_tokens hfe) (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+          · simp at h_dispatch
+
 /-- Item 520: `accum_step_flow_trace` with the floor inside — ONE event suffix `ev_g` and ONE
     mask effect for every floor `n ≤ minContentIndentOf sc` (the gap's events are floor-independent
     by `gapRead_onT_uniform`; the base open pushes none), each effect tagged by the indicator it
@@ -1949,7 +2206,8 @@ lemma accum_step_flow_trace_uniform {sp_base : SurfPos} {sc s' : L4YAML.Scanner.
     {sp_block sp_flow sp_scan sp_block' sp_flow' : SurfPos} {ev : List Event} (km : Array Bool)
     (arm : L4YAML.Proofs.StreamAccum.FlowArm sc s' c sp_block sp_flow sp_scan sp_block' sp_flow') :
     ∃ ev_g,
-      (0 < sc.flowLevel ∧ ∃ km',
+      (0 < sc.flowLevel → ∀ ev_h, HeldTrace sc sp_flow sp_scan ev_h → ev_g = ev_h) ∧
+      ((0 < sc.flowLevel ∧ ∃ km',
         ((c = ',' ∧ km' = km) ∨
           ((c = '[' ∨ c = '{') ∧ ColonKeyCase sc ∧
             ∃ b, km' = km.push b ∧ (b = true ↔ ∃ kj, tailOf sc.tokens = .colon kj)) ∨
@@ -1968,10 +2226,10 @@ lemma accum_step_flow_trace_uniform {sp_base : SurfPos} {sc s' : L4YAML.Scanner.
             TFlowStackB n 0 #[] #[] (tailOf s'.tokens) sp_block' sp_block' sp_flow' []) ∨
       (sc.flowLevel = 0 ∧ ev_g = [] ∧ (∃ kc, KmSound s' #[false] kc) ∧
         (∀ kj, tailOf s'.tokens ≠ .value kj) ∧
-        ∃ sp_br, GLit c sp_br sp_flow' ∧ ∀ n, TFlowStackB n s'.flowLevel s'.flowStack #[false] (tailOf s'.tokens) sp_block' sp_br sp_flow' []) := by
+        ∃ sp_br, GLit c sp_br sp_flow' ∧ ∀ n, TFlowStackB n s'.flowLevel s'.flowStack #[false] (tailOf s'.tokens) sp_block' sp_br sp_flow' [])) := by
   cases arm with
   | openBase b sp_br sp_open sp_block'' sp_flow'' h_depth h_c h_open h_fl h_ks h_tl h_km h_sp =>
-    refine ⟨[], Or.inr (Or.inr ⟨h_depth, rfl, h_km, (fun _ h => by rw [h_tl] at h; cases h),
+    refine ⟨[], fun h => absurd h_depth (by omega), Or.inr (Or.inr ⟨h_depth, rfl, h_km, (fun _ h => by rw [h_tl] at h; cases h),
       sp_br, h_sp ▸ h_open, fun n => ?_⟩)⟩
     rw [h_fl, h_ks, h_tl, h_sp]
     cases b
@@ -1985,7 +2243,9 @@ lemma accum_step_flow_trace_uniform {sp_base : SurfPos} {sc s' : L4YAML.Scanner.
     cases gap with
     | props ha ht sp_p h_tail₀ h_lead₀ h_run _ h_held =>
       obtain ⟨ev_p, hp₀⟩ := PropsRun.toT ((h_run _).resolve_right (fun h => h (Nat.le_refl _)))
-      refine ⟨ev_p, Or.inl ⟨by omega, _,
+      refine ⟨ev_p, fun _ _ hH => HeldTrace.spent hH h_held (Nat.le_refl _)
+          (((h_lead₀ _).resolve_right (fun h => h (Nat.le_refl _))).imp id (·.1))
+          ((h_run _).resolve_right (fun h => h (Nat.le_refl _))) hp₀, Or.inl ⟨by omega, _,
         Or.inr (Or.inl ⟨h_ctag, h_klay, kmBit (tailOf sc.tokens), rfl, kmBit_iff _⟩),
         fun {n} hn hT => ?_⟩⟩
       have hp := TCNsProperties_floor_mono hn hp₀
@@ -2006,7 +2266,7 @@ lemma accum_step_flow_trace_uniform {sp_base : SurfPos} {sc s' : L4YAML.Scanner.
         exact .open _ _ _ _ _ _ _ _ (TFlowOpenStack.retrace (by simp)
           (hTO.openNestSeqProps (kmBit_iff _) h_tail₀ h_lead₀' hp h_psep h_open'))
     | white _ h_nil =>
-      refine ⟨[], Or.inl ⟨by omega, _,
+      refine ⟨[], fun _ _ hH => (hH.1 h_nil).symm, Or.inl ⟨by omega, _,
         Or.inr (Or.inl ⟨h_ctag, h_klay, kmBit (tailOf sc.tokens), rfl, kmBit_iff _⟩),
         fun {n} hn hT => ?_⟩⟩
       generalize hks : sc.flowStack = ks at hT
@@ -2025,8 +2285,8 @@ lemma accum_step_flow_trace_uniform {sp_base : SurfPos} {sc s' : L4YAML.Scanner.
         exact .open _ _ _ _ _ _ _ _ (hTO.openNestSeq (kmBit_iff _) h_tail h_lead' h_open')
   | comma sp_flow₂ sp_prep sp_tok gap h_depth h_c h_tail h_lead h_lit h_fl h_ks h_tl =>
     obtain ⟨d, hd⟩ : ∃ d, sc.flowLevel = d + 1 := ⟨sc.flowLevel - 1, by omega⟩
-    obtain ⟨ev_g, hG⟩ := gapRead_onT_uniform gap
-    refine ⟨ev_g, Or.inl ⟨by omega, _, Or.inl ⟨h_c, rfl⟩, fun {n} hn hT => ?_⟩⟩
+    obtain ⟨ev_g, hGh, hG⟩ := gapRead_onT_uniform gap
+    refine ⟨ev_g, fun _ => hGh, Or.inl ⟨by omega, _, Or.inl ⟨h_c, rfl⟩, fun {n} hn hT => ?_⟩⟩
     generalize hks : sc.flowStack = ks at hT
     rw [hd] at hT
     cases hT with
@@ -2038,8 +2298,8 @@ lemma accum_step_flow_trace_uniform {sp_base : SurfPos} {sc s' : L4YAML.Scanner.
   | closeNested b sp_flow₂ sp_prep sp_tok gap h_depth h_c h_top h_lead h_lit h_fl h_ks h_tl =>
     obtain ⟨d, hd⟩ : ∃ d, sc.flowLevel = d + 1 + 1 := ⟨sc.flowLevel - 2, by omega⟩
     have h_ctag : c = ']' ∨ c = '}' := by subst h_c; cases b <;> simp
-    obtain ⟨ev_g, hG⟩ := gapRead_onT_uniform gap
-    refine ⟨ev_g, Or.inl ⟨by omega, _, Or.inr (Or.inr ⟨h_ctag, rfl⟩), fun {n} hn hT => ?_⟩⟩
+    obtain ⟨ev_g, hGh, hG⟩ := gapRead_onT_uniform gap
+    refine ⟨ev_g, fun _ => hGh, Or.inl ⟨by omega, _, Or.inr (Or.inr ⟨h_ctag, rfl⟩), fun {n} hn hT => ?_⟩⟩
     generalize hks : sc.flowStack = ks at hT
     rw [hd] at hT
     cases hT with
@@ -2133,8 +2393,8 @@ lemma accum_step_flow_trace_uniform {sp_base : SurfPos} {sc s' : L4YAML.Scanner.
         · exact Or.inl ⟨rfl, rfl⟩
       · simp at h_top
   | closeBase b sp_flow₂ sp_prep sp_tok gap h_depth h_c h_top h_lead h_lit h_fl h_ks h_tl =>
-    obtain ⟨ev_g, hG⟩ := gapRead_onT_uniform gap
-    refine ⟨ev_g, Or.inr (Or.inl ⟨h_fl, h_ks, by omega, rfl, sp_tok, fun {n} hn hT => ?_⟩)⟩
+    obtain ⟨ev_g, hGh, hG⟩ := gapRead_onT_uniform gap
+    refine ⟨ev_g, fun _ => hGh, Or.inr (Or.inl ⟨h_fl, h_ks, by omega, rfl, sp_tok, fun {n} hn hT => ?_⟩)⟩
     generalize hks : sc.flowStack = ks at hT
     rw [h_depth] at hT
     cases hT with
@@ -2206,15 +2466,65 @@ lemma accum_step_flow_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerS
       ScannerSurfCorr s' sp_scan' ∧
       (s'.flowLevel ≥ 1 →
         InteriorGap s' (tailOf s'.tokens) sp_flow' sp_scan' ∧
-          LastTokenReal s'.tokens ∧ s'.allowDirectives = false) := by
+          LastTokenReal s'.tokens ∧ s'.allowDirectives = false) ∧
+      -- Item 551: the coupling rides a nested step, ends at the base close, starts at the base open
+      -- (whose preprocess, outside the flow, is the block side's to account for).
+      (∀ ev_pre p,
+        (0 < sc.flowLevel → FlowCoupled sc sp_flow sp_scan ev_pre ev p →
+          (0 < s'.flowLevel → FlowCoupled s' sp_flow' sp_scan' ev_pre (ev ++ ev_g) p) ∧
+          (s'.flowLevel = 0 → L4YAML.Proofs.Serialization.TokenEvents.goOut s'.tokens.toList [] =
+            (ev_pre ++ (ev ++ ev_g), p))) ∧
+        (sc.flowLevel = 0 →
+          L4YAML.Proofs.Serialization.TokenEvents.goOut s_prep.tokens.toList [] = (ev_pre, p) →
+          FlowCoupled s' sp_flow' sp_scan' ev_pre (ev ++ ev_g) p)) := by
   obtain ⟨hS, km, kc, hKm, hTall⟩ := h_flowK
   obtain ⟨g, b, f, sn, q1, q2, ⟨q3, arm⟩, q4, q5, q6⟩ :=
     accum_step_flow sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
       h_stream h_stack hS h_pending h_corr h_sound h_mono h_interior h_preprocess h_dn h_fv h_str_none
       h_dispatch h_bare h_base
   have h_ksz : km.size = sc.flowLevel := TFlowStackB.km_size (hTall 0 (Nat.zero_le _)).1
-  obtain ⟨ev_g, hU⟩ := accum_step_flow_trace_uniform km arm
-  refine ⟨g, b, f, sn, ev_g, q1, q2, arm, ?_, q4, q5, q6⟩
+  obtain ⟨ev_g, hHg, hU⟩ := accum_step_flow_trace_uniform km arm
+  have hcpl : ∀ ev_pre p,
+      (0 < sc.flowLevel → FlowCoupled sc sp_flow sp_scan ev_pre ev p →
+        (0 < s'.flowLevel → FlowCoupled s' f sn ev_pre (ev ++ ev_g) p) ∧
+        (s'.flowLevel = 0 → L4YAML.Proofs.Serialization.TokenEvents.goOut s'.tokens.toList [] =
+          (ev_pre ++ (ev ++ ev_g), p))) ∧
+      (sc.flowLevel = 0 →
+        L4YAML.Proofs.Serialization.TokenEvents.goOut s_prep.tokens.toList [] = (ev_pre, p) →
+        FlowCoupled s' f sn ev_pre (ev ++ ev_g) p) := by
+    intro ev_pre p
+    obtain ⟨tok, htok, hph, hnp, hpush⟩ := dispatchFlow_pushes h_dispatch
+    have hH' : HeldTrace s' f sn [] :=
+      ⟨fun _ => rfl, fun h => absurd (by rw [htok]; exact trailingPropertyRun_push_real hph hnp) h⟩
+    have h_ad_tokens : (if s_prep.allowDirectives then
+        { s_prep with allowDirectives := false, documentEverStarted := true }
+      else s_prep).tokens = s_prep.tokens := by split <;> rfl
+    have hgo_ad := hpush.goOut_at []
+    rw [h_ad_tokens] at hgo_ad
+    refine ⟨fun hpos ⟨ev_h, hgo, hH⟩ => ?_, fun h0 hgo => ?_⟩
+    · obtain ⟨d, hd⟩ : ∃ d, sc.flowLevel = d + 1 := ⟨sc.flowLevel - 1, by omega⟩
+      have hgo' : L4YAML.Proofs.Serialization.TokenEvents.goOut s'.tokens.toList [] =
+          (ev_pre ++ (ev ++ ev_g), p) := by
+        rw [hgo_ad, goOut_preprocess_inFlow (inFlow_of_flowLevel_eq hd) h_preprocess [], hgo,
+          hHg hpos ev_h hH]
+        simp
+      exact ⟨fun _ => ⟨[], by rw [hgo']; simp, hH'⟩, fun _ => hgo'⟩
+    · have hev : ev = [] := by
+        have h0' := (hTall 0 (Nat.zero_le _)).1
+        generalize hks : sc.flowStack = ks at h0'
+        rw [h0] at h0'
+        cases h0' with
+        | nil => rfl
+        | «open» _ _ _ _ _ _ _ _ h => cases h
+      have hevg : ev_g = [] := by
+        rcases hU with ⟨hflow, -⟩ | ⟨-, -, hflow, -⟩ | ⟨-, hevg, -⟩
+        · omega
+        · omega
+        · exact hevg
+      refine ⟨[], ?_, hH'⟩
+      rw [hgo_ad, hgo, hev, hevg]
+      simp
+  refine ⟨g, b, f, sn, ev_g, q1, q2, arm, ?_, q4, q5, q6, hcpl⟩
   rcases hU with ⟨hflow, km', heff, hstep⟩ | ⟨hfl0, hks0, hflow, hfb, sp_tok, hclose⟩ |
     ⟨hsc0, hevg, ⟨kc0, hkm0⟩, htl', sp_br, hbr, hopen⟩
   · -- The floor ceiling rides a nested step: the dispatcher keeps the indents, so does the
@@ -2417,7 +2727,7 @@ lemma KeyArm.tail_ne_value {sc s' : ScannerState} {c : Char} {sp_block sp_flow s
 lemma accum_step_key_trace {sp_base : SurfPos} {d : Nat} {sc s' : ScannerState} {c : Char}
     {sp_block sp_flow sp_scan sp_block' sp_flow' : SurfPos} {ks km : Array Bool} {ev : List Event}
     (arm : L4YAML.Proofs.StreamAccum.KeyArm sc s' c sp_block sp_flow sp_scan sp_block' sp_flow') :
-    ∃ ev_g, ∀ n, n ≤ minContentIndentOf sc →
+    ∃ ev_g, (∀ ev_h, HeldTrace sc sp_flow sp_scan ev_h → ev_g = ev_h) ∧ ∀ n, n ≤ minContentIndentOf sc →
       TFlowStackB n (d + 1) ks km (tailOf sc.tokens) sp_block sp_base sp_flow ev →
       (∀ kj, tailOf sc.tokens = .value kj →
         L4YAML.Proofs.EntryBoundaryLayout.KeyAfterValueLayout sc ∨
@@ -2426,26 +2736,26 @@ lemma accum_step_key_trace {sp_base : SurfPos} {d : Nat} {sc s' : ScannerState} 
       TFlowStackB n (d + 1) ks km (tailOf s'.tokens) sp_block' sp_base sp_flow' (ev ++ ev_g) := by
   cases arm with
   | question sp_prep sp_tok h_c h_tail h_run h_lead h_lit h_fl h_ks h_tl =>
-    refine ⟨[], fun n hn hT _ => ?_⟩
+    refine ⟨[], fun _ hH => (hH.1 h_run).symm, fun n hn hT _ => ?_⟩
     rw [List.append_nil, h_tl]
     cases hT with
     | «open» _ _ _ _ _ _ _ _ hTO =>
       exact .open _ _ _ _ _ _ _ _ (hTO.receiveQuestion h_tail
         (((h_lead n).resolve_right (fun h => h hn)).imp id (fun h => ⟨h, by rw [h_tail]; rfl⟩)) h_lit)
   | colonValue kj sp_prep sp_tok h_c h_tail h_run h_lead h_lit h_layout h_fl h_ks h_tl =>
-    refine ⟨[], fun n hn hT hcl => ?_⟩
+    refine ⟨[], fun _ hH => (hH.1 h_run).symm, fun n hn hT hcl => ?_⟩
     rw [List.append_nil, h_tl]
     exact ((hcl kj h_tail).resolve_left h_layout) _ _
       ((h_lead n).resolve_right (fun h => h hn)) h_lit
   | colonSep sp_prep sp_tok h_c h_tail h_run h_lead h_lit h_fl h_ks h_tl =>
-    refine ⟨[], fun n hn hT _ => ?_⟩
+    refine ⟨[], fun _ hH => (hH.1 h_run).symm, fun n hn hT _ => ?_⟩
     rw [List.append_nil, h_tl]
     cases hT with
     | «open» _ _ _ _ _ _ _ _ hTO =>
       exact .open _ _ _ _ _ _ _ _ (hTO.receiveColonSep h_tail
         (((h_lead n).resolve_right (fun h => h hn)).imp id (fun h => ⟨h, by rw [h_tail]; rfl⟩)) h_lit)
   | colonQuestion sp_prep sp_tok h_c h_tail h_run h_lead h_lit h_fl h_ks h_tl =>
-    refine ⟨[], fun n hn hT _ => ?_⟩
+    refine ⟨[], fun _ hH => (hH.1 h_run).symm, fun n hn hT _ => ?_⟩
     rw [List.append_nil, h_tl]
     cases hT with
     | «open» _ _ _ _ _ _ _ _ hTO =>
@@ -2455,7 +2765,9 @@ lemma accum_step_key_trace {sp_base : SurfPos} {d : Nat} {sc s' : ScannerState} 
     obtain ⟨ev_p, hp₀⟩ :=
       L4YAML.Proofs.Serialization.TraceOf.FlowWalk.PropsRun.toT
         ((h_run _).resolve_right (fun h => h (Nat.le_refl _)))
-    refine ⟨ev_p, fun n hn hT _ => ?_⟩
+    refine ⟨ev_p, fun _ hH => HeldTrace.spent hH h_held (Nat.le_refl _)
+      (((h_lead _).resolve_right (fun h => h (Nat.le_refl _))).imp id (·.1))
+      ((h_run _).resolve_right (fun h => h (Nat.le_refl _))) hp₀, fun n hn hT _ => ?_⟩
     rw [h_tl]
     cases hT with
     | «open» _ _ _ _ _ _ _ _ hTO =>
@@ -2470,7 +2782,9 @@ lemma accum_step_key_trace {sp_base : SurfPos} {d : Nat} {sc s' : ScannerState} 
     obtain ⟨ev_p, hp₀⟩ :=
       L4YAML.Proofs.Serialization.TraceOf.FlowWalk.PropsRun.toT
         ((h_run _).resolve_right (fun h => h (Nat.le_refl _)))
-    refine ⟨ev_p, fun n hn hT _ => ?_⟩
+    refine ⟨ev_p, fun _ hH => HeldTrace.spent hH h_held (Nat.le_refl _)
+      (((h_lead _).resolve_right (fun h => h (Nat.le_refl _))).imp id (·.1))
+      ((h_run _).resolve_right (fun h => h (Nat.le_refl _))) hp₀, fun n hn hT _ => ?_⟩
     rw [h_tl]
     cases hT with
     | «open» _ _ _ _ _ _ _ _ hTO =>
@@ -2521,7 +2835,10 @@ lemma accum_step_key_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerSt
       ScannerSurfCorr s' sp_scan' ∧
       (s'.flowLevel ≥ 1 →
         InteriorGap s' (tailOf s'.tokens) sp_flow' sp_scan' ∧
-          LastTokenReal s'.tokens ∧ s'.allowDirectives = false) := by
+          LastTokenReal s'.tokens ∧ s'.allowDirectives = false) ∧
+      -- Item 551: the key step's suffix is the held run's trace (the `:`'s token side — the saved
+      -- key's slots — is `StreamBridge`'s, downstream of this module).
+      (∀ ev_h, HeldTrace sc sp_flow sp_scan ev_h → ev_g = ev_h) := by
   obtain ⟨hS, km, kc, hKm, hTall⟩ := h_flowK
   obtain ⟨g, b, f, sn, q1, q2, q3, q4, q5, q6, q7⟩ :=
     accum_step_block sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
@@ -2534,8 +2851,8 @@ lemma accum_step_key_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerSt
       (dispatchBlock_indents_of_inFlow h_pos h_preprocess h_dispatch)
   have hK' : KmSound s' km kc := dispatchBlock_km_faces h_pos hKm h_preprocess h_dispatch
   obtain ⟨hfl, hks, _⟩ := KeyArm.rides arm
-  obtain ⟨ev_g, hstep⟩ := accum_step_key_trace (d := d) (ks := sc.flowStack) (km := km) (ev := ev) arm
-  refine ⟨g, b, f, sn, ev_g, q1, q2, arm, ⟨q3, km, kc, hK', fun n hn => ?_⟩, q4, q5, q6⟩
+  obtain ⟨ev_g, hHg, hstep⟩ := accum_step_key_trace (d := d) (ks := sc.flowStack) (km := km) (ev := ev) arm
+  refine ⟨g, b, f, sn, ev_g, q1, q2, arm, ⟨q3, km, kc, hK', fun n hn => ?_⟩, q4, q5, q6, hHg⟩
   rw [hmin] at hn
   obtain ⟨hT, hcl⟩ := hTall n hn
   rw [hd] at hT hcl

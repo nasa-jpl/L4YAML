@@ -21878,6 +21878,268 @@ def testFlowPrice (state : IO.Ref TestCollector) : IO Unit := do
     (ex == [("key", 1), ("node", 1)])
 end P149Test
 
+namespace P151
+/-! **Priority 151 (item 551): the flow event coupling, read before it is stated.**  At every corpus
+flow step, the held property run's events against `tokenEvents`; predictions H1–H4 are in item 551,
+written and committed before this instrument ran. -/
+open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TokenEvents
+
+structure Tally where
+  steps : Nat := 0
+  notSuffixPre : Nat := 0
+  notSuffixPost : Nat := 0
+  eventful : List (String × Nat) := []
+  silentBang : Nat := 0
+  heldContent : List (String × Nat) := []
+  heldOther : List (String × Nat) := []
+  trace : List (Char × Nat × Nat × Nat × Bool) := []
+  deriving Repr
+
+def heldEvents (ts : Array (Positioned YamlToken)) : List L4YAML.Proofs.Serialization.SerializationWellFormed.Event :=
+  (trailingPropertyRun ts).reverse.filterMap tokenEvent
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match scanFiltered s, P107.stepsOf s with
+    | .ok _, some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel ≥ 1 || post.flowLevel ≥ 1 then
+          t := { t with steps := t.steps + 1 }
+          let ePre := tokenEvents pre.tokens
+          let ePost := tokenEvents post.tokens
+          if !(heldEvents pre.tokens).isSuffixOf ePre then t := { t with notSuffixPre := t.notSuffixPre + 1 }
+          if !(heldEvents post.tokens).isSuffixOf ePost then t := { t with notSuffixPost := t.notSuffixPost + 1 }
+          match P149.dispatcherOf pre with
+          | some (d, c) =>
+            let runPre := (trailingPropertyRun pre.tokens).length
+            let runPost := (trailingPropertyRun post.tokens).length
+            let a := pre.tokens.toList.map (·.val)
+            let b := post.tokens.toList.map (·.val)
+            t := { t with trace := t.trace ++ [(c, runPre, runPost, ePost.length - ePre.length, !a.isPrefixOf b)] }
+            if d == "content" then
+              if ePost != ePre then t := { t with eventful := P111.bumpS t.eventful (toString c) }
+              else if c == '!' then t := { t with silentBang := t.silentBang + 1 }
+            if runPre > 0 then
+              let k := if runPost > 0 then "kept" else "spent"
+              if d == "content" then t := { t with heldContent := P111.bumpS t.heldContent k }
+              else t := { t with heldOther := P111.bumpS t.heldOther k }
+          | none => pure ()
+    | _, _ => pure ()
+  return t
+end P151
+
+namespace P151Examples
+/-! Priority 151 (item 551), the statements: `HeldTrace` / `FlowCoupled` on the seed and against a
+wrong event list, `props_snoc`, and the coupling read through the two steps that carry it. -/
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.ContentBridge L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.ScalarProduction L4YAML.Proofs.CouplingBridge L4YAML.Proofs.FlowAdjacency
+open L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.Serialization.TraceOf.FlowWalk
+
+-- nothing held: the held trace is `[]`, and nothing else
+example {sc : ScannerState} {a b : SurfPos} (h : trailingPropertyRun sc.tokens = []) :
+    HeldTrace sc a b [] :=
+  ⟨fun _ => rfl, fun hn => absurd h hn⟩
+example {sc : ScannerState} {a b : SurfPos} {e : Event} (h : trailingPropertyRun sc.tokens = []) :
+    ¬ HeldTrace sc a b [e] :=
+  fun hH => by simpa using hH.1 h
+-- the seed (no token): coupled at the empty lists, and at no other stack list
+example {sc : ScannerState} {a b : SurfPos} (h : sc.tokens = #[]) : FlowCoupled sc a b [] [] [] :=
+  ⟨[], by rw [h]; rfl, fun _ => rfl, fun hn => absurd (by rw [h]; rfl) hn⟩
+example {sc : ScannerState} {a b : SurfPos} {e : Event} (h : sc.tokens = #[]) :
+    ¬ FlowCoupled sc a b [] [e] [] := by
+  rintro ⟨ev_h, hgo, -⟩
+  rw [h] at hgo
+  simp [goOut] at hgo
+-- a run extended by a tag, by an anchor: the run's events, then the property's
+example {n : Nat} {c : YamlContext} {s e t u : SurfPos} {ev₀ ev₁ ev' : List Event}
+    (h₀ : TCNsProperties n c s e ev₀) (hs : SSeparate n c e t) (hp : TCNsTagProperty t u ev₁)
+    (h' : TCNsProperties n c s u ev') : ev' = ev₀ ++ ev₁ := props_snoc h₀ hs (.inr hp) h'
+example {n : Nat} {c : YamlContext} {s e t u : SurfPos} {ev₀ ev₁ ev' : List Event}
+    (h₀ : TCNsProperties n c s e ev₀) (hs : SSeparate n c e t) (hp : TCNsAnchorProperty t u ev₁)
+    (h' : TCNsProperties n c s u ev') : ev' = ev₀ ++ ev₁ := props_snoc h₀ hs (.inl hp) h'
+-- `props_snoc` on CONCRETE two-property runs (review of the item): both derivations are built on
+-- the characters `&a !t` and `!t &a`, and the extended run's events are read in grammar order
+def a0 : SurfPos := ⟨"&a !t".toList, 0⟩
+def a1 : SurfPos := ⟨" !t".toList, 2⟩
+def a2 : SurfPos := ⟨"!t".toList, 3⟩
+def a3 : SurfPos := ⟨[], 5⟩
+def t1 : SurfPos := ⟨" &a".toList, 2⟩
+def t2 : SurfPos := ⟨"&a".toList, 3⟩
+def t0 : SurfPos := ⟨"!t &a".toList, 0⟩
+-- one instance, so that the built derivations are local (`have`), not top-level lemmas: on `&a !t`
+-- the whole span HAS a trace, every trace of it is the anchor's event THEN the tag's, and the wrong
+-- order is refuted; on `!t &a` the same with the tag's event first
+example :
+    (∃ ev', TCNsProperties 0 .flowIn a0 a3 ev') ∧
+    (∀ ev', TCNsProperties 0 .flowIn a0 a3 ev' → ev' = [.defineAnchor "a", .useTag "!"]) ∧
+    ¬ TCNsProperties 0 .flowIn a0 a3 [.useTag "!", .defineAnchor "a"] ∧
+    (∃ ev', TCNsProperties 0 .flowIn t0 a3 ev') ∧
+    (∀ ev', TCNsProperties 0 .flowIn t0 a3 ev' → ev' = [.useTag "!", .defineAnchor "a"]) ∧
+    ¬ TCNsProperties 0 .flowIn t0 a3 [.defineAnchor "a", .useTag "!"] := by
+  have anchorA : ∀ {rest : List Char} {col : Nat} {e : SurfPos}, e = ⟨rest, col + 2⟩ →
+      (∀ c r k, e = ⟨c :: r, k⟩ → ¬ isNsAnchorChar c) →
+      SCNsAnchorProperty ⟨'&' :: 'a' :: rest, col⟩ e := by
+    intro rest col e he hstop
+    subst he
+    exact .mk _ col _
+      (.mk _ _ _ (.mk 'a' _ (col + 1) (by unfold isNsAnchorChar isNsChar; decide)) (.nil _))
+      (gnot_of_head hstop)
+  have tagT : ∀ {rest : List Char} {col : Nat} {e : SurfPos}, e = ⟨rest, col + 2⟩ →
+      (∀ c r k, e = ⟨c :: r, k⟩ → ¬ isTagCharProp c) →
+      SCNsTagProperty ⟨'!' :: 't' :: rest, col⟩ e := by
+    intro rest col e he hstop
+    subst he
+    exact .primary _ col _ (.mk _ _ _ (.mk 't' _ (col + 1) (by decide)) (.nil _))
+      (gnot_of_head hstop)
+  have sepSpace : ∀ {rest : List Char} {col : Nat},
+      SSeparate 0 .flowIn ⟨' ' :: rest, col⟩ ⟨rest, col + 1⟩ := fun {rest col} =>
+    .inline 0 _ _ (.whites _ _ (.mk _ _ _ (.space rest col) (.nil _)))
+  have anchor_a01 : SCNsAnchorProperty a0 a1 :=
+    anchorA rfl (by intro c r k h; cases h; unfold isNsAnchorChar isNsChar; decide)
+  have tag_a23 : SCNsTagProperty a2 a3 := tagT rfl (by intro c r k h; cases h)
+  have tag_t01 : SCNsTagProperty t0 t1 := tagT rfl (by intro c r k h; cases h; decide)
+  have anchor_t23 : SCNsAnchorProperty t2 a3 := anchorA rfl (by intro c r k h; cases h)
+  have hA : ∀ ev', TCNsProperties 0 .flowIn a0 a3 ev' → ev' = [.defineAnchor "a", .useTag "!"] := by
+    intro ev' h'
+    have h := props_snoc (.anchorFirst a0 a1 a1 _ [] ⟨anchor_a01, rfl⟩ (.none a1)) sepSpace
+      (.inr ⟨tag_a23, rfl⟩) h'
+    rw [h]; decide
+  have hT : ∀ ev', TCNsProperties 0 .flowIn t0 a3 ev' → ev' = [.useTag "!", .defineAnchor "a"] := by
+    intro ev' h'
+    have h := props_snoc (.tagFirst t0 t1 t1 _ [] ⟨tag_t01, rfl⟩ (.none t1)) sepSpace
+      (.inl ⟨anchor_t23, rfl⟩) h'
+    rw [h]; decide
+  refine ⟨⟨_, .anchorFirst a0 a1 a3 _ _ ⟨anchor_a01, rfl⟩
+      (.some a1 a3 _ (.mk a1 a2 a3 [] _ ⟨sepSpace, rfl⟩ ⟨tag_a23, rfl⟩))⟩, hA, ?_,
+    ⟨_, .tagFirst t0 t1 a3 _ _ ⟨tag_t01, rfl⟩
+      (.some t1 a3 _ (.mk t1 t2 a3 [] _ ⟨sepSpace, rfl⟩ ⟨anchor_t23, rfl⟩))⟩, hT, ?_⟩
+  · intro h'; have := hA _ h'; revert this; decide
+  · intro h'; have := hT _ h'; revert this; decide
+-- the flow-indicator step leaving the flow, events in hand: the finished node's GRAMMAR trace and
+-- the token events are stated over the same `ev ++ ev_g` (review of the item)
+example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : ScannerState)
+    (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
+    (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
+    (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev)
+    (h_pending : sc.flowLevel = 0 → PendingNode sc false sp_start sp_flow sp_scan)
+    (h_corr : ScannerSurfCorr sc sp_scan)
+    (h_interior : sc.flowLevel ≥ 1 →
+      InteriorGap sc (tailOf sc.tokens) sp_flow sp_scan ∧ LastTokenReal sc.tokens ∧ sc.allowDirectives = false)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_sound : L4YAML.Proofs.PendingKeySound.Sound sc)
+    (h_dn : scanNextToken_checkDanglingNode sc s_prep = .ok ())
+    (h_fv : scanNextToken_checkFlowValueIndent sc s_prep = .ok ())
+    (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
+    (h_str_none : scanNextToken_dispatchStructural s_prep c = .ok none)
+    (h_dispatch : scanNextToken_dispatchFlowIndicators
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok (some s'))
+    (h_in : 0 < sc.flowLevel) (h_close : s'.flowLevel = 0) (h_ev : ev ≠ [])
+    (hC : FlowCoupled sc sp_flow sp_scan ev_pre ev p) :
+    ∃ ev_g sp_tok, TFlowContent 0 .flowOut sp_base sp_tok (ev ++ ev_g) ∧
+      goOut s'.tokens.toList [] = (ev_pre ++ (ev ++ ev_g), p) := by
+  have nil0 : ∀ {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
+      TFlowStackB 0 0 ks km tl a b c e → e = [] := by
+    intro _ _ _ _ _ _ _ h
+    cases h with
+    | nil => rfl
+    | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
+  obtain ⟨_, _, _, _, ev_g, _, _, _, h, _, _, _, hc⟩ :=
+    accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
+      h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
+      h_str_none h_dispatch
+  have hgo := ((hc ev_pre p).1 h_in hC).2 h_close
+  rcases h with ⟨_, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, h⟩
+  · have hB := (hT 0 (Nat.zero_le _)).1
+    rw [h_close] at hB
+    exact absurd (List.append_eq_nil_iff.mp (nil0 hB)).1 h_ev
+  · exact ⟨ev_g, sp_tok, h 0 (Nat.zero_le _), hgo⟩
+-- the content step: coupled before, coupled after, at the T stack's own event list
+example {sp_base : SurfPos} {d : Nat} {ev ev_pre : List Event} {p : List String} (sc : ScannerState)
+    (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos) (s_prep s' : ScannerState) (c : Char)
+    (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
+    (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev)
+    (h_pending : sc.flowLevel = 0 → PendingNode sc false sp_start sp_flow sp_scan)
+    (h_corr : ScannerSurfCorr sc sp_scan)
+    (h_interior : sc.flowLevel ≥ 1 →
+      InteriorGap sc (tailOf sc.tokens) sp_flow sp_scan ∧ LastTokenReal sc.tokens ∧ sc.allowDirectives = false)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_sound : L4YAML.Proofs.PendingKeySound.Sound sc)
+    (h_dn : scanNextToken_checkDanglingNode sc s_prep = .ok ())
+    (h_fv : scanNextToken_checkFlowValueIndent sc s_prep = .ok ())
+    (h_flow_none : scanNextToken_dispatchFlowIndicators
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok none)
+    (h_blk_none : scanNextToken_dispatchBlockIndicators
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok none)
+    (h_adj : scanNextToken_checkAdjacentValue
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok ())
+    (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
+    (h_dispatch : scanNextToken_dispatchContent
+        (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) c = .ok s')
+    (h_str_none : scanNextToken_dispatchStructural s_prep c = .ok none)
+    (h_not_doc : (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep).col = 0 →
+      atDocumentBoundary (if s_prep.allowDirectives then
+          { s_prep with allowDirectives := false, documentEverStarted := true }
+        else s_prep) = false)
+    (hd : sc.flowLevel = d + 1)
+    (hC : FlowCoupled sc sp_flow sp_scan ev_pre ev p) :
+    ∃ sp_flow' sp_scan' ev_n,
+      TFlowStackK sp_start s' s'.flowLevel s'.flowStack (tailOf s'.tokens) sp_block sp_base sp_flow' (ev ++ ev_n) ∧
+      FlowCoupled s' sp_flow' sp_scan' ev_pre (ev ++ ev_n) p := by
+  obtain ⟨_, _, f, sn, ev_n, _, _, _, _, _, _, hK, hc⟩ :=
+    accum_step_content_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
+      h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_flow_none h_blk_none h_adj
+      h_bare h_base h_mono h_dispatch h_str_none h_not_doc hd
+  exact ⟨f, sn, ev_n, hK, hc ev_pre p hC⟩
+end P151Examples
+
+namespace P151Test
+def testFlowCoupling (state : IO.Ref TestCollector) : IO Unit := do
+  let t := P151.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+  IO.println s!"P151 {repr { t with trace := [] }}"
+  for r in ["[&a b]", "[!t [x]]", "{&a k: v}", "&a [b]"] do
+    IO.println s!"P151 row {repr r} {repr (P151.tally [r]).trace}"
+  check state "P151 H1: the held run's events are a suffix of the token events before and after each of the 1428 flow steps"
+    (t.steps == 1428 && t.notSuffixPre == 0 && t.notSuffixPost == 0)
+  check state "P151 H2: the 107 eventful content steps are 65 `&`, 27 `!`, 15 `*`; one `!` step is silent (the empty handle)"
+    (t.eventful == [("&", 65), ("*", 15), ("!", 27)] && t.silentBang == 1)
+  check state "P151 H3: of 59 content steps behind a held run 10 extend it and 49 spend it; the 40 other held steps all spend it"
+    (t.heldContent == [("spent", 49), ("kept", 10)] && t.heldOther == [("spent", 40)])
+  let rows := ["[&a b]", "[!t [x]]", "{&a k: v}", "&a [b]"].map fun r => (P151.tally [r]).trace
+  let order := ["[&a !t x]", "[!t &a x]"].map fun r => match scanFiltered r with
+    | .ok ts => L4YAML.Proofs.Serialization.TokenEvents.tokenEvents ts
+    | .error _ => []
+  let E := L4YAML.Proofs.Serialization.SerializationWellFormed.Event
+  let wantOrder : List (List E) := [[.defineAnchor "a", .useTag "!"], [.useTag "!", .defineAnchor "a"]]
+  check state "P151 the scanner's events on `[&a !t x]` and `[!t &a x]` are in the grammar's order (the two concrete `props_snoc` instances)"
+    (order == wantOrder)
+  check state "P151 H4: the four mandated rows step by step (character, run before, run after, events gained, array rewritten); the depth-0 open SPENDS the park's run"
+    (rows == [[('[', 0, 0, 0, false), ('&', 0, 1, 1, false), ('b', 1, 0, 0, false), (']', 0, 0, 0, false)],
+      [('[', 0, 0, 0, false), ('!', 0, 1, 1, false), ('[', 1, 0, 0, false), ('x', 0, 0, 0, false), (']', 0, 0, 0, false), (']', 0, 0, 0, false)],
+      [('{', 0, 0, 0, false), ('&', 0, 1, 1, false), ('k', 1, 0, 0, false), (':', 0, 0, 0, true), ('v', 0, 0, 0, false), ('}', 0, 0, 0, false)],
+      [('[', 1, 0, 0, false), ('b', 0, 0, 0, false), (']', 0, 0, 0, false)]])
+end P151Test
+
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -22330,6 +22592,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P147Test.testClosingLandings state
   P148Test.testFramesProducer state
   P149Test.testFlowPrice state
+  P151Test.testFlowCoupling state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
