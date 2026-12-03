@@ -54777,7 +54777,7 @@ What K6 taught: `A-orphan` fell because the instance had to be a named test lemm
 |---|---|---|
 | C1 | tie absent from three statements | HELD |
 | C2 | one field, two producers, no new S-side lemma | HELD: each producer passes `hcorr_tok`, already in scope |
-| C3 | restated: 2 producers, 3–4 patterns, 2 lemmas, about 5 test instances | REFUTED on the counts: 2 patterns (one in `ContentBridge`, one in `FlowWalk`), 2 test instances re-destructure, 1 added; no lemma lost |
+| C3 | restated: 2 producers, 3–4 patterns, 2 lemmas, about 5 test instances | REFUTED on the counts: 2 patterns (one in `ContentBridge`, one in `FlowWalk`), 2 test instances re-destructure, 1 added; THREE lemma statements restated, not two — `accum_step_flow_trace`'s close face returns the tie as well (review); no lemma lost |
 | C4 | `GhostIndexCensus` moves; dead census and holder counts do not | REFUTED in part: `GhostIndexCensus`'s `FlowArm` row `prop=46 → 47` (the field's index stays `closeBase[14]`: my first re-pin to `[15]` was wrong and the build refused it); NOT predicted: `HypothesisReaderCensus` and `PremiseNecessityCensus` module tallies `eta=611 → 612` (the producer's new argument), `ValueLineOrigins` `liteNodes=694976 → 694978`.  Dead census unmoved |
 | C5 | the cursor instance compiles | HELD |
 
