@@ -55095,6 +55095,26 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 - X3.  The landing (`∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep`, `sp_prep` the bracket) is NOT derivable from the T park: `TPendingNode.pendingDocEnd` holds the marker only, and what excludes a same-line bracket is the S park's `h_line`.  It stays a premise of the side, as the under-run exclusion is of the park side, and joins clause (3)'s debt.
 - X4.  No new declaration; dead-census population, `A-campaign` and `A-orphan` unmoved; at most two guard files move.
 
+**The reading.**
+
+- **The side.**  `OpenFacts`' last disjunction has a third alternative: `m = 0 ∧ ev = [.endDocument] ∧ SCDocumentEnd sp_blockT sp_scan ∧ ∀ sp_prep, ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep`.  `sp_blockT` is the closed stream's end, so the marker starts where the park's stream stands.
+- **The step.**  `flow_open_step`'s third case reads the landing at the bracket's position and gives the route as `TLYamlStream.suffixRoute` over `flowInBlock 0` at the landing; the floor is 0.  The first two cases are unchanged.  No new lemma.
+- **The corpus** (`P162.tally`): 6 base opens behind a `documentEnd`, 6 on a later line than the marker.  Fixtures: `a⏎...⏎[b]`, `a⏎... # c⏎[b]`, `a⏎...⏎⏎  {b: c}` open across the line; `a⏎... [b]` is refused by the scanner.
+- **Not covered.**  No concrete scanner state is run through the step at this side.  The landing is a premise: its producer reads the S park's `h_line` (`sp_scan.col = 0 ∨ LineTailSuffix sp_scan.chars`), which the T park does not hold.
+
+**Predictions, scored.**
+
+| | Prediction | Reading |
+|---|---|---|
+| X1 | 6 of 6 cross a line; the three fixtures open, `a⏎... [b]` refused | HELD |
+| X2 | the side's shape; the third case by `suffixRoute`, no new lemma | HELD |
+| X3 | the landing stays a premise of the side | HELD as stated: no derivation was attempted from the T park, whose constructor holds the marker only |
+| X4 | no new declaration; dead census unmoved; at most two guard files | HELD: no guard file moved; two existing test instances restate (`.inr` to `.inr (.inl …)`) |
+
+**Gates.**  No pin moved.  `lake build`: 2649 jobs, exit 0, 11 warnings.  adversarialinstantiation 62475 / 62475.  `check-theorem-keyword`, `check-import-closure`, `check-serialization-proofs`, `check-closure-log`, `check-gate-vocab`, `dead-census --check`, `census-dashboard --check` green.  Axiom census: `scan_trace_of_gap` (which reaches `flow_open_step`) the standard three plus inherited `native_decide` sites, as before; `flow_open_step` was not profiled by name.  Not re-run: `run-all-tests`, suiterunner, eventscore, `check-hygiene`.
+
+**NEXT —** item 560's clause (3), now with three debts on it: the tie between the S and T parks (one `n`), so that the S park's `IndentFloor` / `NextIsSep` serve the T route at a `ContentPark`, the under-run is excluded, and the S `pendingDocEnd`'s `h_line` gives this item's landing; price it against carrying the floor (and `h_line`) in `TPendingNode`'s park constructors.  Then (4) the transport at a silent preprocess, the implicit-key open, and the `block` field.
+
 ### Item 563 (2026-12-03)
 
 **(β) PR 24, the converse's top-level skeleton BUILT: `parseYaml_of_gap` from `ConverseGap` (three fields: `scans`, `trace`, `shape`); the filter joint PAID (`tokenEvents_filter_placeholder`).**

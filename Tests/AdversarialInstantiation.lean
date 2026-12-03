@@ -23127,7 +23127,7 @@ example {sp_start sp sp_gram sp_block sp_base sp_blockT : SurfPos} {sc s_prep : 
     (h_go : goOut s_prep.tokens.toList [] = ([], [])) :
     OpenFacts sp_start sc s_prep c :=
   ⟨sp_gram, sp_block, sp_base, sp, sp, sp_blockT, [], [], 0, h_stream, h_stack, h_flowK, h_pending, h_corr, b,
-    h_closed, by simpa using h_go, .inr ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_nodoc⟩⟩
+    h_closed, by simpa using h_go, .inr (.inl ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_nodoc⟩)⟩
 
 -- The line-start side needs column 0: off the line start it is not offered (the park side is).
 example {sp_start sp_scan : SurfPos} {ev_c ev : List Event} (h_col : sp_scan.col ≠ 0) :
@@ -23512,7 +23512,7 @@ example {sp_start sp_gram sp_block sp_flow sp sp_blockT : SurfPos} {sc s_prep : 
   obtain ⟨rfl, h_col, h_nodoc, rfl⟩ := h_np
   exact ⟨sp_gram, sp_block, sp_block, sp_flow, _, _, [], [], 0, h_stream, h_stack, h_flowT,
     h_pending, h_corr, b, hS.stream, h_tr.trans hS.events,
-    .inr ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_nodoc⟩⟩
+    .inr (.inl ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_nodoc⟩)⟩
 
 -- `...`: the candidate third side's route, from the park's own fields
 example {sp_start sp_block sp_scan sp_mid : SurfPos} {sc : ScannerState} {ev_c : List Event}
@@ -23745,6 +23745,82 @@ def testBlockStep (state : IO.Ref TestCollector) : IO Unit := do
   check state "P161 G3 the walk refuses at the pinned step, not before: each for its own reason read off the raw step: the depth rises (`[a]`, `- [a]`, `k: {a: b}`), a scanner error (`\"a`), a clean end of scan (`a`)" P161.g3
   check state "P161 G4 the cursor tie of `SDepth0` read off the scanner alone on every state of the walks: the offset is the byte size of a character prefix of the input, the column counts from that prefix's last line break (LF or a bare CR), `inputEnd` is the input's size, no open indentation is negative" P161.g4
 end P161Test
+
+namespace P162
+open L4YAML L4YAML.Scanner
+/-! Priority 162 (item 562): the base opens behind a `...`, read for the line they stand on. -/
+
+/-- (opens behind a `documentEnd`, of them on a later line than the park) -/
+def tally (rows : List String) : Nat × Nat := Id.run do
+  let mut n := 0
+  let mut cross := 0
+  for s in rows do
+    match scanFiltered s, P107.stepsOf s with
+    | .ok _, some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel ≥ 1 && (P160.kindOf (pre.tokens.toList.map (·.val))).1 == "documentEnd" then
+          n := n + 1
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, _)) => if prep.line != pre.line then cross := cross + 1
+          | _ => pure ()
+    | _, _ => pure ()
+  return (n, cross)
+
+def fixtures : List String := ["a\n...\n[b]", "a\n... # c\n[b]", "a\n...\n\n  {b: c}", "a\n... [b]"]
+end P162
+namespace P162Examples
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.ContentBridge L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf.FlowWalk
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.CouplingBridge
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.FlowIndexLift
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode
+
+-- the producer, `...` side: the park's marker, the open `endDocument`, and the landing
+example {sp_start sp_gram sp_block sp_flow sp_scan sp_blockT : SurfPos} {sc s_prep : ScannerState} {c : Char}
+    {ev_c : List Event}
+    (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
+    (h_flowT : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_block sp_flow [])
+    (h_pending : PendingNode sc false sp_start sp_flow sp_scan) (h_corr : ScannerSurfCorr sc sp_scan)
+    (b : ScanBundle sc)
+    (hS : TSLYamlStream sp_start sc sp_blockT ev_c [.endDocument] [])
+    (h_tr : goOut s_prep.tokens.toList [] = goOut sc.tokens.toList [])
+    (h_marker : SCDocumentEnd sp_blockT sp_scan)
+    (h_land : ∀ sp_prep, ScannerSurfCorr s_prep sp_prep →
+      ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
+    OpenFacts sp_start sc s_prep c :=
+  ⟨sp_gram, sp_block, sp_block, sp_flow, _, _, ev_c, [.endDocument], 0, h_stream, h_stack, h_flowT,
+    h_pending, h_corr, b, hS.stream, h_tr.trans hS.events, .inr (.inr ⟨rfl, rfl, h_marker, h_land⟩)⟩
+
+-- the `...` side is not the line start: with the marker in hand the park is off column 0 … so the
+-- line-start side cannot stand in for it without its own route
+example {sp_start sp_scan sp_mid sp_blockT : SurfPos} {ev_c : List Event}
+    (h_closed : TLYamlStream sp_start sp_blockT ev_c)
+    (h_marker : SCDocumentEnd sp_blockT sp_scan) (h_ssl : SSLComments sp_scan sp_mid) :
+    ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_mid sp_m ev_n →
+      TLYamlStream sp_start sp_m (ev_c ++ [.endDocument] ++ ev_n) :=
+  fun sp_m ev_n h => by simpa using TLYamlStream.suffixRoute h_closed h_marker h_ssl sp_m ev_n h
+
+-- the step, read at the `...` side alone
+example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
+    (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
+    (hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c) :
+    FlowInv sp_start s' := flow_open_step sp_start sc s' h_ok h0 h1 hO
+end P162Examples
+namespace P162Test
+def testDocEndOpen (state : IO.Ref TestCollector) : IO Unit := do
+  let t := P162.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+  IO.println s!"P162 {repr t}"
+  check state "P162 the 6 base opens behind a `...`: every one on a later line than the marker"
+    (t == (6, 6))
+  let rows := P162.fixtures.map fun r =>
+    ((match L4YAML.Scanner.scanFiltered r with | .ok _ => true | .error _ => false), P162.tally [r])
+  IO.println s!"P162 rows {repr rows}"
+  check state "P162 fixtures: `a⏎...⏎[b]`, `a⏎... # c⏎[b]`, `a⏎...⏎⏎  {b: c}` open across the line; `a⏎... [b]` is refused"
+    (rows == [(true, (1, 1)), (true, (1, 1)), (true, (1, 1)), (false, (0, 0))])
+end P162Test
 
 
 namespace P155Test
@@ -24382,6 +24458,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P152Test.testKeyTokenSide state
   P160Test.testOpenProducer state
   P161Test.testBlockStep state
+  P162Test.testDocEndOpen state
   P155Test.testFlowRoute state
   P158Test.testOpenParked state
   P159Test.testLineStart state

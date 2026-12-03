@@ -1506,8 +1506,9 @@ lemma flow_route_park {sp_start sp_scan sp_prep : SurfPos} {c : Char} {ev_c ev :
 
 /-- **What a depth-0 `[` / `{` needs from the block side** (item 558): the S-side tuple, the scanner
 bundle, the closed stream and the preprocessed token events, and the park with its floor.  The last
-disjunction is the park (with its floor, the under-run excluded) or the line start (item 559:
-nothing pending at column 0, floor 0, the bare-document route). -/
+disjunction is the park (with its floor, the under-run excluded), the line start (item 559:
+nothing pending at column 0, floor 0, the bare-document route), or the `...` park (item 562: the
+marker, `endDocument` open, the bracket across the marker's `[79]`; `suffixRoute`). -/
 @[expose] def OpenFacts (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
   ∃ sp_gram sp_block sp_base sp_flow sp_scan sp_blockT ev_c ev m,
     SLYamlStream sp_start sp_gram ∧ BlockStack sp_gram sp_block ∧
@@ -1519,7 +1520,10 @@ nothing pending at column 0, floor 0, the bare-document route). -/
       (∀ sp_prep sp_mid, ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid → sp_mid.col = 0 →
         ¬ WhiteRunUnderRun m sp_mid sp_prep)) ∨
      (m = 0 ∧ sp_scan.col = 0 ∧ ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_scan sp_m ev_n →
-        TLYamlStream sp_start sp_m (ev_c ++ ev ++ ev_n)))
+        TLYamlStream sp_start sp_m (ev_c ++ ev ++ ev_n)) ∨
+     (m = 0 ∧ ev = [.endDocument] ∧ SCDocumentEnd sp_blockT sp_scan ∧
+      ∀ sp_prep, ScannerSurfCorr s_prep sp_prep →
+        ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep))
 
 /-- **The base open, one fold step** (item 558): at depth 0 only the flow dispatcher raises the
 depth; the park's separation comes off the preprocess, its route takes the bracket's position. -/
@@ -1586,7 +1590,8 @@ lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                   · omega
                 obtain ⟨sb, hbr, hK⟩ := h_open
                 have h_route : FlowRoute sp_start sb m (ev_c ++ ev_o) ∧ m ≤ minContentIndentOf s_flow_out := by
-                  rcases h_side with ⟨park, h_floor, h_next, h_nur⟩ | ⟨rfl, h_col, h_bare_route⟩
+                  rcases h_side with ⟨park, h_floor, h_next, h_nur⟩ | ⟨rfl, h_col, h_bare_route⟩ |
+                    ⟨rfl, rfl, h_marker, h_land⟩
                   · obtain ⟨sp_prep, hcorr_prep, h_sep_or⟩ :=
                       preprocess_some_separate_at_floor m sc sp_scan s_pre c_pre h_floor h_corr h_pre (GStar.nil _)
                         (fun _ _ => h_next.gate)
@@ -1609,6 +1614,11 @@ lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                     subst hsb
                     exact ⟨fun sp_tok evs hT sp_mid h_ssl => h_bare_route sp_mid evs
                       (.flowInBlock 0 .blockIn sp_scan sb sp_tok sp_mid evs h_sep (.content _ _ _ _ _ hT) h_ssl),
+                      Nat.zero_le _⟩
+                  · obtain ⟨sp_land, h_ssl_m, h_sep⟩ := h_land sb hbr
+                    exact ⟨fun sp_tok evs hT sp_mid h_ssl => by
+                      simpa using TLYamlStream.suffixRoute h_closed h_marker h_ssl_m sp_mid evs
+                        (.flowInBlock 0 .blockIn sp_land sb sp_tok sp_mid evs h_sep (.content _ _ _ _ _ hT) h_ssl),
                       Nat.zero_le _⟩
                 exact ⟨g', bl', sb, fl', sn', sp_blockT, ev_c, ev_o, [] ++ ev_g, m, q1, q2, hK, q6, q7 (by omega),
                   (q8 _ _).2 h0 h_go, b.step h_ok₀, h_closed, h_route.1, h_route.2⟩
