@@ -1655,7 +1655,7 @@ lemma accum_step_flow_trace {sp_base : SurfPos} {n : Nat} {sc s' : L4YAML.Scanne
           km' = km.pop) ∧
         TFlowStackB n s'.flowLevel s'.flowStack km' (tailOf s'.tokens) sp_block' sp_base sp_flow' (ev ++ ev_g)) ∨
       (s'.flowLevel = 0 ∧ sp_flow' = sp_block' ∧
-        ∃ sp_tok, TFlowContent n .flowOut sp_base sp_tok (ev ++ ev_g) ∧
+        ∃ sp_tok, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp_tok ∧ TFlowContent n .flowOut sp_base sp_tok (ev ++ ev_g) ∧
           TFlowStackB n 0 #[] #[] (tailOf s'.tokens) sp_block' sp_block' sp_flow' []) ∨
       (sc.flowLevel = 0 ∧ ev = [] ∧ ev_g = [] ∧
         ∃ sp_br, GLit c sp_br sp_flow' ∧
@@ -1779,11 +1779,11 @@ lemma accum_step_flow_trace {sp_base : SurfPos} {n : Nat} {sc s' : L4YAML.Scanne
       cases b
       · exact absurd h_top (by decide)
       · have h_lit' : GLit ']' sp_prep sp_tok := by subst h_c; simpa using h_lit
-        exact ⟨sp_tok, TSeqFrame.closeBase h_open h_sep st h_lead' h_lit'⟩
+        exact ⟨sp_tok, h_corr', TSeqFrame.closeBase h_open h_sep st h_lead' h_lit'⟩
     | mapBase _ _ _ _ _ _ _ h_open h_sep st =>
       cases b
       · have h_lit' : GLit '}' sp_prep sp_tok := by subst h_c; simpa using h_lit
-        exact ⟨sp_tok, TMapFrame.closeBase h_open h_sep st h_lead' h_lit'⟩
+        exact ⟨sp_tok, h_corr', TMapFrame.closeBase h_open h_sep st h_lead' h_lit'⟩
       · exact absurd h_top (by decide)
     | seqNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent _ _ _ _ _ _ => cases parent
     | mapNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ parent _ _ _ _ _ _ => cases parent

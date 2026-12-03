@@ -16174,7 +16174,8 @@ example {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char} {km : Array B
       sp_before sp_br sp_flow ev)
     (hn : n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc)
     (h_close : s'.flowLevel = 0) (h_in : 0 < sc.flowLevel) (h_ev : ev ≠ []) :
-    ∃ ev_g sp_tok, TFlowContent n .flowOut sp_br sp_tok (ev ++ ev_g) := by
+    ∃ ev_g sp_tok, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp_tok ∧
+      TFlowContent n .flowOut sp_br sp_tok (ev ++ ev_g) := by
   have nil0 : ∀ {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
       TFlowStackB n 0 ks km tl a b c e → e = [] := by
     intro _ _ _ _ _ _ _ h
@@ -16182,10 +16183,10 @@ example {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char} {km : Array B
     | nil => rfl
     | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
   obtain ⟨ev_g, h⟩ := accum_step_flow_trace arm hT hn
-  rcases h with ⟨_, km', _, h⟩ | ⟨_, _, sp_tok, h, _⟩ | ⟨h0, _⟩
+  rcases h with ⟨_, km', _, h⟩ | ⟨_, _, sp_tok, hc, h, _⟩ | ⟨h0, _⟩
   · rw [h_close] at h
     exact absurd (List.append_eq_nil_iff.mp (nil0 h)).1 h_ev
-  · exact ⟨ev_g, sp_tok, h⟩
+  · exact ⟨ev_g, sp_tok, hc, h⟩
   · omega
 -- the step taken at ZERO incoming depth (`sc.flowLevel = 0`): only the open applies — the stack
 -- disjunct is refuted by its `0 < sc.flowLevel` tag, the close by `0 < s'.flowLevel` — and it names
