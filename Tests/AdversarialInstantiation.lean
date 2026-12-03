@@ -22563,6 +22563,48 @@ lemma gapEmpty : ConverseGap "" where
 lemma parseYaml_empty (h_wf : TraceWellFormed "") : ∃ docs, parseYaml "" = .ok docs :=
   parseYaml_of_gap "" gapEmpty h_wf
 
+/-- A `ConverseGap` from two evaluations and a trace gap. -/
+lemma gapOf (inp : String)
+    (hs : (match scan inp with | .ok _ => true | .error _ => false) = true)
+    (hc : (match scanFiltered inp with | .ok ts => checkTokenGrammar ts | .error _ => true) = true)
+    (ht : ∃ B BF, ScanTraceGap B BF inp) : ConverseGap inp where
+  scans := by
+    revert hs
+    cases scan inp with
+    | error e => simp
+    | ok ts => exact fun _ => ⟨ts, rfl⟩
+  trace := ht
+  shape := fun tokens h => by
+    rw [h] at hc
+    exact checkTokenGrammar_sound hc
+
+/-- **The gap inhabited on three non-empty inputs** (`-`, `?`, `:`): the trace leg is item 548's
+`gapInd`, one real `block` step each. -/
+lemma gapDash : ConverseGap "-" :=
+  gapOf "-" (by native_decide) (by native_decide) ⟨_, _, P148.gapInd (by native_decide) (by decide) P148.dashRoute0⟩
+lemma gapQuestion : ConverseGap "?" :=
+  gapOf "?" (by native_decide) (by native_decide) ⟨_, _, P148.gapInd (by native_decide) (by decide) P148.questionRoute0⟩
+lemma gapColon : ConverseGap ":" :=
+  gapOf ":" (by native_decide) (by native_decide) ⟨_, _, P148.gapInd (by native_decide) (by decide) P148.colonRoute0⟩
+
+/-- The skeleton spent on them: `TraceWellFormed` is the one premise left (it quantifies over every
+trace of the input, so no reading of the scanner's events discharges it). -/
+lemma parseYaml_dash (h_wf : TraceWellFormed "-") : ∃ docs, parseYaml "-" = .ok docs :=
+  parseYaml_of_gap "-" gapDash h_wf
+lemma parseYaml_question (h_wf : TraceWellFormed "?") : ∃ docs, parseYaml "?" = .ok docs :=
+  parseYaml_of_gap "?" gapQuestion h_wf
+lemma parseYaml_colon (h_wf : TraceWellFormed ":") : ∃ docs, parseYaml ":" = .ok docs :=
+  parseYaml_of_gap ":" gapColon h_wf
+
+/-- The filter joint from a NON-EMPTY seed of pending handles: events and handles both. -/
+example : goOut ([tok (.anchor "x"), tok .placeholder, tok (.alias "x")].filter
+      fun t => t.val != .placeholder) ["!h!"]
+    = goOut [tok (.anchor "x"), tok .placeholder, tok (.alias "x")] ["!h!"] :=
+  goOut_filter_placeholder _ _
+example (ts : List (Positioned YamlToken)) (h₁ h₂ : String) :
+    (goOut (ts.filter fun t => t.val != .placeholder) [h₁, h₂]).2 = (goOut ts [h₁, h₂]).2 := by
+  rw [goOut_filter_placeholder]
+
 /-- The filter joint on a concrete array: a placeholder between two events. -/
 example : tokenEvents ((#[tok (.anchor "x"), tok .placeholder, tok (.alias "x")]).filter
       fun t => t.val != .placeholder)
@@ -22601,6 +22643,23 @@ def filterAgrees (rows : List String) : Nat × Nat := Id.run do
     | .error _ => pure ()
   return (n, same)
 
+/-- `goOut` from a seed of pending handles, the scan's tokens against the filtered ones: (rows
+scanned, rows where events AND handles agree, rows whose result still holds a pending handle). -/
+def filterAgreesSeeded (seed : List String) (rows : List String) : Nat × Nat × Nat := Id.run do
+  let mut n := 0
+  let mut same := 0
+  let mut held := 0
+  for s in rows do
+    match scan s with
+    | .ok ts =>
+      n := n + 1
+      let a := goOut (ts.toList.filter fun t => t.val != .placeholder) seed
+      let b := goOut ts.toList seed
+      if a.1 == b.1 && a.2 == b.2 then same := same + 1
+      if !b.2.isEmpty then held := held + 1
+    | .error _ => pure ()
+  return (n, same, held)
+
 /-- Rows the scanner accepts and the token grammar refuses. -/
 def shapeFalse (rows : List String) : List String :=
   rows.filter fun s => match verdict s with | some (_, false, _) => true | _ => false
@@ -22617,6 +22676,16 @@ def testConverseSkeleton (state : IO.Ref TestCollector) : IO Unit := do
     (P163.filterAgrees rows == (627, 627))
   check state "P163 the one scanned row the token grammar refuses: `&a⏎*a`"
     (P163.shapeFalse rows == ["&a\n*a"])
+  let sd := P163.filterAgreesSeeded ["!h!", "!g!"] rows
+  IO.println s!"P163 filter seeded {repr sd}"
+  check state "P163 from a seed of two pending handles the filter moves neither the events nor the handles on any scanned row"
+    (sd.1 == 627 && sd.2.1 == 627)
+  check state "P163 the seeded reading is not vacuous: some row ends with a handle still pending"
+    (sd.2.2 > 0)
+  let ne := ["-", "?", ":"].map fun s => (P163.verdict s, (parseYaml s).toOption.isSome)
+  IO.println s!"P163 non-empty {repr ne}"
+  check state "P163 `-`, `?`, `:` (the gap's non-empty instances): scanned with shape and state, and `parseYaml` accepts"
+    (ne.all fun r => r == (some (true, true, true), true))
   check state "P163 `\"\"` scans with shape and state"
     (P163.verdict "" == some (true, true, true))
 end P163Test
