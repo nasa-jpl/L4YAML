@@ -54885,7 +54885,7 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 ### Item 558 (2026-12-03)
 
-**(β) PR 15, the base open off a park — entry opened with its predictions; the readings follow.**
+**(β) PR 15, the base open off a park — BUILT: `flow_route_park`, `OpenFacts`, `flow_open_step`; `ScanTraceGap.flowOpen` now owes `OpenFacts` (or, with no park, `FlowInv`) and the fold proves the rest.**
 
 **The mandate.**  Item 557's NEXT, clauses (1) and (2), in the order that gives the new lemmas a consumer: lift the park's route, prove the open in the fold, and leave in `ScanTraceGap` only what `B` must supply at a bracket.
 
@@ -54898,6 +54898,29 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 - V3.  `flow_open_step`: at `sc.flowLevel = 0`, `1 ≤ s'.flowLevel`, the dispatcher replay leaves only the flow dispatcher (`dispatchStructural` / `dispatchBlockIndicators` / `dispatchContent` keep the flow level: three existing lemmas), and `OpenFacts` gives `FlowInv s'` through `accum_step_flow_pairK`'s open face (item 557).  The floor at `s'` is the floor at `s_prep` (`dispatchFlowIndicators_preserves_indents`).
 - V4.  `OpenFacts` has 12 conjuncts: `SLYamlStream`, `BlockStack`, the depth-0 `TFlowStackK`, `PendingNode sc false`, `ScannerSurfCorr`, `ScanBundle`, the closed `TLYamlStream`, `goOut s_prep.tokens = (ev_c ++ ev, [])`, the `ContentPark`, `IndentFloor sc m`, `NextIsSep sc`, no under-run.
 - V5.  Pins: dead-census population +3 or +4 (`OpenFacts`, `flow_route_park`, `flow_open_step`), `A-campaign` up by the same, `A-orphan` unmoved at 96 (each new lemma has a library consumer); step-holder counts +1 to +3; the three `T`-walk guards that moved by 3 in item 555 move again by 1 or 2.
+
+**The reading.**
+
+- `flow_route_park` (StreamBridge): the four `ContentPark` constructors each take a finished flow node at the park's separation.  The `props` park places the run's events before the node's; `docStart` goes through `TLBareDocument`.
+- `OpenFacts sp_start sc s_prep c`: the 12 conjuncts of V4, as predicted.  The under-run is stated as a negation over every `SSLComments` landing at column 0 (`¬ WhiteRunUnderRun m sp_mid sp_prep`).
+- `flow_open_step`: `scanNextToken sc = .ok (some s')`, `sc.flowLevel = 0`, `1 ≤ s'.flowLevel`, and `OpenFacts` at the step's preprocess give `FlowInv sp_start s'`.  The replay closes the structural, block-indicator and content branches by their flow-level lemmas.  One order differs from V2: `accum_step_flow_pairK` is called before the separation, because its arm (`FlowArm.openBase`) is what says the character is `[` or `{`, which `resolve_eps_of_next` needs.
+- `ScanTraceGap.flowOpen` now concludes `((∀ s_prep c, preprocess sc = (s_prep, c) → OpenFacts … sc s_prep c) ∨ FlowInv … s') ∧ BF s'`; `scanLoop_trace_of_gap` discharges the left side with `flow_open_step`.  The right side is the opening with no `ContentPark` (`[a]: b`, five corpus opens): still owed whole by `B`.
+
+**Departure, declared (Rule 2).**  The scratch proof of `flow_open_step` compiled before the `P158` instances were written; the instances were added before the lift's full build, not before the proof.  They are statement instances: no concrete scanner state is run through the step, and the `FlowInv` side of the field is not exercised on `[a]: b`.
+
+**Predictions, scored.**
+
+| | Reading | |
+|---|---|---|
+| V1 | four parks, lifted from `P155` | HELD |
+| V2 | separation off the preprocess; under-run a premise | HELD, with the call order above |
+| V3 | only the flow dispatcher raises the depth; floor rides | HELD |
+| V4 | 12 conjuncts | HELD |
+| V5 | population +3, `A-campaign` +3, `A-orphan` 96; step holders +1 | HELD on these; REFUTED on the guard count: eight guard files moved, not four — the prediction misread item 555, where seven had moved |
+
+**Gates.**  Pins, all by `flow_open_step` joining a walk through `accum_step_flow_pairK` unless said: `DropDependents` T 35 → 36 and its roster; `DropFalsity` total 35 → 36, bound 14 → 15 (class read off the build, cause not traced); `ParkBill` Tp 43 → 44, T 35 → 36, shared 28 → 29; `RepairChoice` thread 22 → 23, discriminator total 22 → 23, threadInT 22 → 23; `ProducerDerivation` union 31 → 32; `ParkGapCensus` T 36 → 37; `DispatchPrice` stepHolders 2127 → 2128 (one `scanNextToken` equation, named from the statement); `CarrierArmPrice` mentions 47 → 49 (`OpenFacts` holds `BlockStack`, `flow_open_step` destructures it); `GateVocabulary` mentions 528 → 529 (this entry names one more gate); `DeadDeclarationCensus` population 14132 → 14135, unreached 6030 → 6033, `A-campaign` 1202 → 1205, `A-orphan` 96.  `lake build` 2649 jobs, exit 0; adversarialinstantiation 62469 / 62469; `check-theorem-keyword`, `check-import-closure`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-scripts-lean`, `dead-census -- --check`, `census-dashboard -- --check` green.  Axioms: `flow_route_park` `propext`, `Quot.sound`; `flow_open_step`, `scanLoop_trace_of_gap`, `scan_trace_of_gap` the standard three plus `native_decide` sites inherited from the flow and content steps.  Not re-run: `run-all-tests`, `suiterunner`, `eventscore`, `check-hygiene`.
+
+**NEXT —** `B`, by what the fold now asks of it at a bracket: (1) produce `OpenFacts` from `TDepth0 ∧ B` — the park out of `TPendingNode`, `IndentFloor` / `NextIsSep` at the park, the token-events equation at the preprocess, and the under-run excluded; price each by statement on `[a]`, `&x [a]`, `--- [a]`, `- [a]`, `k: [a]` before any proof; (2) the open with no park (`[a]: b`): state what stands in for the `ContentPark` when the flow node is an implicit key, and price it; (3) then the `block` field, whose frames' producer (item 548) is the remaining debt of the skeleton.
 
 
 

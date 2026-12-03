@@ -1289,6 +1289,7 @@ open L4YAML.Proofs.ScalarProduction L4YAML.Proofs.CouplingBridge L4YAML.Proofs.F
 open L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.ScannerCoupling
 open L4YAML.Proofs.Serialization.TraceOf.FlowWalk
 open L4YAML.Proofs.ScannerPlainScalarValid
+open L4YAML.Proofs.FlowIndexLift TPendingNode
 
 /-- The ten scanner-side invariants the flow steps read, as one bundle: each is preserved by
 `scanNextToken` given the others. -/
@@ -1458,6 +1459,140 @@ lemma flow_fold_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                         exact ⟨g', bl', sp_base, fl', sn', sp_blockT, ev_c, ev_o, ev ++ ev_n, m, q1, q2, hK, q4, q5 (by omega),
                           q8 _ _ h_cpl, hb', h_closed, h_route, h_m'⟩
 
+/-- **The outer park's route for a flow node** (item 558): each `ContentPark` takes a finished flow
+node at its separation, as it takes a scalar (`content_step_park`). -/
+lemma flow_route_park {sp_start sp_scan sp_prep : SurfPos} {c : Char} {ev_c ev : List Event} {m : Nat}
+    (park : ContentPark sp_start sp_scan c ev_c m ev)
+    (h_sep : SSeparate m .flowOut sp_scan sp_prep) :
+    FlowRoute sp_start sp_prep m (ev_c ++ ev) := by
+  intro sp_tok evs hT sp_mid h_ssl
+  cases park with
+  | block n _ h_close =>
+    exact h_close sp_mid evs (.node n .blockIn _ _ _
+      (.flowInBlock (n + 1) .blockIn sp_scan sp_prep sp_tok sp_mid evs h_sep (.content _ _ _ _ _ hT) h_ssl))
+  | mapValue n _ h_close =>
+    exact h_close sp_mid evs (TBlockNode.blockOut_of_blockIn
+      (.flowInBlock (n + 1) .blockIn sp_scan sp_prep sp_tok sp_mid evs h_sep (.content _ _ _ _ _ hT) h_ssl))
+  | props _ sp_node sp_p ev_o ev_p h_sepP h_props h_route h_value =>
+    simpa [List.append_assoc] using h_route sp_mid (ev_p ++ evs)
+      (.flowInBlock m .blockIn sp_node sp_p sp_tok sp_mid (ev_p ++ evs) h_sepP
+        (.propsContent m .flowOut sp_p sp_scan sp_prep sp_tok ev_p evs h_props h_sep hT) h_ssl)
+  | docStart ed h_doc_route =>
+    have h0 : SSeparate 0 .flowOut sp_scan sp_prep := h_sep
+    simpa [List.append_assoc] using h_doc_route sp_mid evs (TAlt.left _ _ _ (TLBareDocument.mk _ _ _
+      (.flowInBlock 0 .blockIn sp_scan sp_prep sp_tok sp_mid evs h0 (.content _ _ _ _ _ hT) h_ssl)))
+
+/-- **What a depth-0 `[` / `{` needs from the block side** (item 558): the S-side tuple, the scanner
+bundle, the closed stream and the preprocessed token events, and the park with its floor.  The last
+conjunct excludes the under-run (the bracket left of the park's indentation: not this park's). -/
+@[expose] def OpenFacts (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
+  ∃ sp_gram sp_block sp_base sp_flow sp_scan sp_blockT ev_c ev m,
+    SLYamlStream sp_start sp_gram ∧ BlockStack sp_gram sp_block ∧
+    TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow [] ∧
+    PendingNode sc false sp_start sp_flow sp_scan ∧ ScannerSurfCorr sc sp_scan ∧ ScanBundle sc ∧
+    TLYamlStream sp_start sp_blockT ev_c ∧
+    goOut s_prep.tokens.toList [] = (ev_c ++ ev, []) ∧
+    ContentPark sp_start sp_scan c ev_c m ev ∧ IndentFloor sc m ∧ NextIsSep sc ∧
+    (∀ sp_prep sp_mid, ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid → sp_mid.col = 0 →
+      ¬ WhiteRunUnderRun m sp_mid sp_prep)
+
+/-- **The base open, one fold step** (item 558): at depth 0 only the flow dispatcher raises the
+depth; the park's separation comes off the preprocess, its route takes the bracket's position. -/
+lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNextToken sc = .ok (some s'))
+    (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
+    (hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c) :
+    FlowInv sp_start s' := by
+  have h_ok₀ := h_ok
+  unfold scanNextToken at h_ok
+  simp only [bind, Except.bind, pure, Except.pure] at h_ok
+  split at h_ok
+  · simp at h_ok
+  · split at h_ok
+    · exact absurd (Except.ok.inj h_ok) nofun
+    · rename_i s_pre c_pre h_pre
+      have hfl := preprocess_preserves_flowLevel sc s_pre c_pre h_pre
+      have h_ad_fl : (if s_pre.allowDirectives then
+          { s_pre with allowDirectives := false, documentEverStarted := true } else s_pre).flowLevel = 0 := by
+        rw [← h0, ← hfl]; split <;> rfl
+      split at h_ok
+      · simp at h_ok
+      rename_i u_dn h_dn
+      cases u_dn
+      split at h_ok
+      · simp at h_ok
+      rename_i u_fv h_fv
+      cases u_fv
+      generalize h_str_eq : scanNextToken_dispatchStructural s_pre c_pre = str_res at h_ok
+      split at h_ok
+      · simp at h_ok
+      · split at h_ok
+        · rename_i s_str
+          have h := Except.ok.inj h_ok; injection h with h; subst h
+          have := ScannerCorrectness.dispatchStructural_preserves_flowLevel _ _ _ h_str_eq
+          omega
+        · split at h_ok
+          · simp at h_ok
+          · split at h_ok
+            · simp at h_ok
+            rename_i u_bare h_bare
+            cases u_bare
+            split at h_ok
+            · simp at h_ok
+            · split at h_ok
+              · rename_i s_flow_out h_flow_disp
+                have h := Except.ok.inj h_ok; injection h with h; subst h
+                obtain ⟨sp_gram, sp_block, sp_base, sp_flow, sp_scan, sp_blockT, ev_c, ev_o, m, h_stream, h_stack,
+                  h_flowK, h_pending, h_corr, b, h_closed, h_go, park, h_floor, h_next, h_nur⟩ := hO _ _ h_pre
+                obtain ⟨g', bl', fl', sn', ev_g, q1, q2, arm, q4, _, q6, q7, q8⟩ :=
+                  accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_flow_out c_pre
+                    h_stream h_stack h_flowK (fun _ => h_pending) h_corr (fun h => by omega) h_pre b.sound h_dn h_fv
+                    h_bare b.base b.mono h_str_eq h_flow_disp
+                have h_c : c_pre = '[' ∨ c_pre = '{' := by
+                  cases arm with
+                  | openBase bb _ _ _ _ _ h_c => subst h_c; cases bb <;> simp
+                  | _ => omega
+                obtain ⟨sp_prep, hcorr_prep, h_sep_or⟩ :=
+                  preprocess_some_separate_at_floor m sc sp_scan s_pre c_pre h_floor h_corr h_pre (GStar.nil _)
+                    (fun _ _ => h_next.gate)
+                have h_sep_or := h_sep_or.imp_left (fun h => And.intro (resolve_eps_of_next h_next
+                  h_corr hcorr_prep (preprocess_some_peek h_pre) h_c h.1) h.2)
+                rcases h_sep_or with ⟨h_sep, h_floor_prep⟩ | ⟨sp_mid, h_ssl, h_col, h_ur, _⟩
+                · rcases q4 with ⟨_, sb, hsb, hK⟩ | ⟨h0', _⟩
+                  · rcases hsb with ⟨hpos, _⟩ | ⟨_, _, hbr⟩
+                    · omega
+                    · have hsb : sb = sp_prep := ScannerSurfCorr_unique hbr hcorr_prep
+                      subst hsb
+                      have h_m : m ≤ minContentIndentOf s_flow_out := by
+                        rw [minContentIndentOf_congr
+                          ((L4YAML.Proofs.FlowIndentStable.dispatchFlowIndicators_preserves_indents h_flow_disp).trans
+                            (by split <;> rfl : (if s_pre.allowDirectives then
+                                { s_pre with allowDirectives := false, documentEverStarted := true }
+                              else s_pre).indents = s_pre.indents))]
+                        exact h_floor_prep
+                      exact ⟨g', bl', sb, fl', sn', sp_blockT, ev_c, ev_o, [] ++ ev_g, m, q1, q2, hK, q6, q7 (by omega),
+                        (q8 _ _).2 h0 h_go, b.step h_ok₀, h_closed, flow_route_park park h_sep, h_m⟩
+                  · omega
+                · exact absurd h_ur (h_nur _ _ hcorr_prep h_ssl h_col)
+              · rename_i h_flow_none
+                split at h_ok
+                · simp at h_ok
+                · split at h_ok
+                  · rename_i s_blk h_blk
+                    have h := Except.ok.inj h_ok; injection h with h; subst h
+                    have := ScannerCorrectness.dispatchBlockIndicators_preserves_flowLevel _ _ _ h_blk
+                    omega
+                  · rename_i h_blk_none
+                    split at h_ok
+                    · simp at h_ok
+                    · rename_i u_adj h_adj
+                      cases u_adj
+                      split at h_ok
+                      · simp at h_ok
+                      · rename_i s_cnt h_cnt
+                        have h := Except.ok.inj h_ok; injection h with h; subst h
+                        have := ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ h_cnt
+                        omega
+
 end FlowFold
 
 /-- **What `scan_trace` still owes.**  `B` is what the block steps need beside `TDepth0` (the
@@ -1473,8 +1608,9 @@ structure ScanTraceGap (B BF : ScannerState → Prop) (input : String) : Prop wh
     TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc → TDepth0 ⟨input.toList, 0⟩ s' ∧ B s'
   /-- `[` / `{` at depth 0. -/
   flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
-    TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc → FlowInv ⟨input.toList, 0⟩ s' ∧ BF s'
-  /-- A step inside a flow collection: the frozen block side rides. -/
+    TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc →
+    ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+        OpenFacts ⟨input.toList, 0⟩ sc s_prep c) ∨ FlowInv ⟨input.toList, 0⟩ s') ∧ BF s'
   flowStep : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → 1 ≤ s'.flowLevel →
     BF sc → BF s'
   /-- The `]` / `}` that returns to depth 0: the block side thaws. -/
@@ -1526,7 +1662,8 @@ lemma scanLoop_trace_of_gap {B BF : ScannerState → Prop} {input : String}
         · obtain ⟨h_d, h_b⟩ := (flow_fold_step _ sc s' h_some h_sc (hF h_sc).1).2 h'
           exact ⟨h_d, g.flowClose sc s' h_some h_sc h' h_d h_b (hF h_sc).2⟩
       · rcases Nat.eq_zero_or_pos sc.flowLevel with h_sc | h_sc
-        · exact g.flowOpen sc s' h_some h_sc h' (h0 h_sc)
+        · obtain ⟨h_open, h_bf⟩ := g.flowOpen sc s' h_some h_sc h' (h0 h_sc)
+          exact ⟨h_open.elim (flow_open_step _ sc s' h_some h_sc h') id, h_bf⟩
         · exact ⟨(flow_fold_step _ sc s' h_some h_sc (hF h_sc).1).1 h',
             g.flowStep sc s' h_some h_sc h' (hF h_sc).2⟩
 

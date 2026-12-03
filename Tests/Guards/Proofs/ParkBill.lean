@@ -170,7 +170,8 @@ def expectedBill : String :=
 -- `accum_step_flow_pairK` holds `h_dn` / `h_fv` mid-stream for `accum_step_flow`, as `accum_step_content_pairK` does.
 -- 2026-12-03 (item 555): Tp 40 → 43, T 32 → 35, shared 25 → 28 — `flow_fold_step` consumes the three `pairK`
 -- steps; it, `scanLoop_trace_of_gap` and `scan_trace_of_gap` join both walks.
--- 2026-12-03 (item 555, on the base with item 563): +1 — `parseYaml_of_gap` (Converse) calls `scan_trace_of_gap`, which this item makes a dependent through `flow_fold_step`.
+-- 2026-12-03 (item 558): Tp 43 → 44, T 35 → 36, shared 28 → 29 — `flow_open_step` consumes
+-- `accum_step_flow_pairK` at the base open and joins both walks.
   "Dp=11 Sp=0 Tp=44 T=36 shared=29 extra=15 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which

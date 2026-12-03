@@ -22724,6 +22724,62 @@ example {n : Nat} {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : L
   | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
 end P156
 
+/-! **Priority 158 (item 558): the base open off a park.**  `flow_route_park` on each park, the step
+`flow_open_step`, and the fold's use of `ScanTraceGap.flowOpen`'s two sides. -/
+namespace P158
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode
+
+-- `--- [a]`: the document park's route closes the stream over the flow node's events, in order.
+example {sp_start sp_scan sp_prep sp_tok sp_mid : SurfPos} {c : Char} {ev_c ed evs : List Event}
+    (h_doc : ∀ sp_end eb, TLExplicitBody sp_scan sp_end eb →
+      TLYamlStream sp_start sp_end (ev_c ++ .beginDocument :: ed ++ eb))
+    (h_sep : SSeparate 0 .flowOut sp_scan sp_prep)
+    (hT : TFlowContent 0 .flowOut sp_prep sp_tok evs) (h_ssl : SSLComments sp_tok sp_mid) :
+    TLYamlStream sp_start sp_mid (ev_c ++ (.beginDocument :: ed) ++ evs) :=
+  flow_route_park (c := c) (.docStart ed h_doc) h_sep sp_tok evs hT sp_mid h_ssl
+
+-- `- [a]` and `k: [a]`: the block parks read the node at `n + 1`; the route is at that floor.
+example {sp_start sp_scan sp_prep : SurfPos} {c : Char} {ev_c ev_o : List Event} {n : Nat}
+    (h_close : ∀ sp_mid ev_n, TBlockIndented n .blockIn sp_scan sp_mid ev_n →
+      TLYamlStream sp_start sp_mid (ev_c ++ ev_o ++ ev_n))
+    (h_sep : SSeparate (n + 1) .flowOut sp_scan sp_prep) :
+    FlowRoute sp_start sp_prep (n + 1) (ev_c ++ ev_o) :=
+  flow_route_park (c := c) (.block n ev_o h_close) h_sep
+
+-- `&x [a]`: the property run's events stand before the flow node's.
+example {sp_start sp_scan sp_node sp_p sp_prep sp_tok sp_mid : SurfPos} {c : Char}
+    {ev_c ev_o ev_p evs : List Event} {n : Nat}
+    (h_sepP : SSeparate n .flowOut sp_node sp_p) (h_props : TCNsProperties n .flowOut sp_p sp_scan ev_p)
+    (h_route : ∀ sp_m ev_n, TBlockNode n .blockIn sp_node sp_m ev_n →
+      TLYamlStream sp_start sp_m (ev_c ++ ev_o ++ ev_n))
+    (h_value : c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*')
+    (h_sep : SSeparate n .flowOut sp_scan sp_prep)
+    (hT : TFlowContent n .flowOut sp_prep sp_tok evs) (h_ssl : SSLComments sp_tok sp_mid) :
+    TLYamlStream sp_start sp_mid (ev_c ++ (ev_o ++ ev_p) ++ evs) :=
+  flow_route_park (.props n sp_node sp_p ev_o ev_p h_sepP h_props h_route h_value) h_sep sp_tok evs hT
+    sp_mid h_ssl
+
+-- The step: a depth-0 step that ends inside a flow collection, with the block side's facts.
+example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
+    (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
+    (hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c) :
+    FlowInv sp_start s' ∧ ScanBundle s' := by
+  have h := flow_open_step sp_start sc s' h_ok h0 h1 hO
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, b, _⟩ := h
+  exact ⟨flow_open_step sp_start sc s' h_ok h0 h1 hO, b⟩
+
+-- A step that stays at depth 0 is not an open: `OpenFacts` is not asked for.
+example {B BF : ScannerState → Prop} {input : String} (g : ScanTraceGap B BF input)
+    {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
+    (h1 : 1 ≤ s'.flowLevel) (hb : TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc) :
+    FlowInv ⟨input.toList, 0⟩ s' ∧ BF s' :=
+  ⟨(g.flowOpen sc s' h_ok h0 h1 hb).1.elim (flow_open_step _ sc s' h_ok h0 h1) id,
+    (g.flowOpen sc s' h_ok h0 h1 hb).2⟩
+end P158
+
 namespace P155Test
 def testFlowRoute (state : IO.Ref TestCollector) : IO Unit := do
   let rs := P155.rows.map P155.row

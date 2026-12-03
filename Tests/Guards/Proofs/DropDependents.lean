@@ -375,7 +375,8 @@ def expectedCensus : String :=
 -- `dropClose`'s dependent through it; D / S / R unmoved.
 -- 2026-12-03 (item 555): T 32 → 35 — `flow_fold_step` (StreamBridge) consumes the three `pairK` steps; it,
 -- `scanLoop_trace_of_gap` and `scan_trace_of_gap` become `dropClose`'s dependents through them.
--- 2026-12-03 (item 555, on the base with item 563): +1 — `parseYaml_of_gap` (Converse) calls `scan_trace_of_gap`, which this item makes a dependent through `flow_fold_step`.
+-- 2026-12-03 (item 558): T 35 → 36 — `flow_open_step` (StreamBridge) consumes `accum_step_flow_pairK` at the
+-- base open, so `dropClose`'s drop reaches it; D / S / R unmoved.
   "D=4 S=0 R=0 T=36 capstonesInT=2 rawElim=11"
 
 /-- The first ring: two in the library, two in the instruments that exhibit the
@@ -425,6 +426,7 @@ def expectedTrans : List Name :=
    -- 2026-12-03 (item 555): the flow fold's step consumes the three `pairK` steps; the loop and `scan_trace_of_gap` call it.
    `L4YAML.Proofs.Serialization.TraceOf.Converse.parseYaml_of_gap,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_fold_step,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanLoop_trace_of_gap,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scan_trace_of_gap,
    `L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl,
