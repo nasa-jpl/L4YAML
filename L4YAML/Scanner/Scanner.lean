@@ -380,10 +380,10 @@ def propertyScanEscapesOk (r : Except ScanError ScannerState) : Bool :=
 def propertyScanOk (r : Except ScanError ScannerState) : Bool :=
   propertyScanFollowerOk r && propertyScanEscapesOk r
 
-/-- The error of a refused `!` arm: `malformedUriEscape` when the tag's escapes are the cause.
-    Only the refusal path scans again. -/
-def propertyScanErr (c : Char) (s : ScannerState) : ScanError :=
-  if propertyScanEscapesOk (scanTag s) then .invalidNodeProperties c s.line s.col
+/-- The error of a refused `!` arm, off the scan result `r`: `malformedUriEscape` when the tag's
+    escapes are the cause. -/
+def propertyScanErr (c : Char) (s : ScannerState) (r : Except ScanError ScannerState) : ScanError :=
+  if propertyScanEscapesOk r then .invalidNodeProperties c s.line s.col
   else .malformedUriEscape s.line s.col
 
 /-- Where an anchor or alias name ends, without emitting anything: the same
@@ -798,15 +798,16 @@ def scanNextToken_dispatchContent (s : ScannerState) (c : Char) :
     -- §6.9 [96]: one tag per node.
     -- §7.5 [161] (item 9f): and the tag is delimited — `!t"x"`, `!t[b]`.  The
     -- four `[97]` tag forms stop on four different character classes, so the
-    -- token's extent is only available from the scan itself; running it in the
-    -- guard keeps both tests on one `if` (and so the dispatcher's shape), and
-    -- `propertyScanFollowerOk` is vacuous on `.error`, so a failing scan still
-    -- reports its own error exactly as before.
-    -- §5.6 [39]: `propertyScanOk` tests the follower and the tag's `%` escapes on ONE scan.
-    if propertyRunHasTag s || propertyRunFull s || !propertyScanOk (scanTag s) then
-      .error (propertyScanErr c s)
+    -- token's extent is only available from the scan itself.  The scan runs
+    -- ONCE: `r` is shared by the guard, the error and the result, and both
+    -- tests stay on one `if` (so the dispatcher keeps its shape).
+    -- `propertyScanOk` is vacuous on `.error`, so a failing scan still reports
+    -- its own error exactly as before.  §5.6 [39]: it also tests the tag's `%` escapes.
+    let r := scanTag s
+    if propertyRunHasTag s || propertyRunFull s || !propertyScanOk r then
+      .error (propertyScanErr c s r)
     else do
-      let s' ← scanTag s
+      let s' ← r
       return s'
   if c == '|' || c == '>' then
     -- §8.1 [170]/[174]: `c-l+literal` and `c-l+folded` are reachable only

@@ -5344,7 +5344,9 @@ by the characters it consumed; `UriEscapes` reads `uriEscapesOk` on that run.  I
 accumulator; then the scanner's refusal against `uriEscapesOk` on each tag form. -/
 
 /-- One tag loop at `fuel`: is the returned string `acc ++ run`, `run` the consumed characters
-    (minus the closing `>` / `!` when the loop found it)?  Returns `(holds, closed)`. -/
+    (minus the closing `>` / `!` when the loop found it), and does the end state correspond to the
+    surface position after them — byte offset, column (one per character: no class holds a break
+    or a BOM), line, and next character (`ScannerSurfCorr`)?  Returns `(holds, closed)`. -/
 def walkTagLoopRun (which : String) (input acc : String) (start fuel : Nat) : Bool × Bool :=
   let s := (ScannerState.mk' input).advanceN start
   let chars := input.toList.drop start
@@ -5358,7 +5360,9 @@ def walkTagLoopRun (which : String) (input acc : String) (start fuel : Nat) : Bo
   let closer : List Char := if closed then (if which == "verbatim" then ['>'] else ['!']) else []
   let consumed := run ++ closer
   (out.toList == acc.toList ++ run && consumed == chars.take consumed.length &&
-    (String.ofList consumed).utf8ByteSize == s'.offset - s.offset, closed)
+    (String.ofList consumed).utf8ByteSize == s'.offset - s.offset &&
+    s'.col == s.col + consumed.length && s'.line == s.line &&
+    s'.peek? == (chars.drop consumed.length).head?, closed)
 
 def testUriEscapeRuns (state : IO.Ref TestCollector) : IO Unit := do
   setCategory state "Priority 36c: tag loops return their consumed run; `%` escapes ([39])"
@@ -5378,7 +5382,7 @@ def testUriEscapeRuns (state : IO.Ref TestCollector) : IO Unit := do
             rows := rows + 1
             let (ok, closed) := walkTagLoopRun which input acc start fuel
             if closed then closedRows := closedRows + 1
-            checkM state s!"run/{which}/{repr input}/start {start}/fuel {fuel}/acc {repr acc}: string = acc ++ consumed run"
+            checkM state s!"run/{which}/{repr input}/start {start}/fuel {fuel}/acc {repr acc}: string = acc ++ consumed run; offset, column, line, next char at the run's end"
               ok "refuted"
   checkM state "run rows" (rows == 2400) s!"got {rows}"
   checkM state "run rows that found the closing `>` / `!`" (closedRows == 102) s!"got {closedRows}"
@@ -5387,6 +5391,32 @@ def testUriEscapeRuns (state : IO.Ref TestCollector) : IO Unit := do
       ("%4G", false), ("%G1", false), ("%aF", true), ("%%41", false), ("%41%", false),
       ("a%41b", true), ("%41%42", true), ("a%", false), ("%2", false), ("ab%2Fcd", true)] do
     checkM state s!"uriEscapesOk {repr run}" (L4YAML.CharPredicates.uriEscapesOk run.toList == expected) ""
+  -- `propertyScanEscapesOk_emitAt`: the test reads the tag JUST emitted, whatever the stream held —
+  -- no token, a tag with good or bad escapes, a non-tag — and whatever its handle
+  let s0 := ScannerState.mk' "x"
+  let p0 := s0.currentPos
+  let olds : List (String × ScannerState) :=
+    [ ("no token", s0), ("good tag", s0.emitAt p0 (.tag "!" "a%41")),
+      ("bad tag", s0.emitAt p0 (.tag "!" "a%zz")), ("verbatim bad tag", s0.emitAt p0 (.tag "" "%")),
+      ("anchor", s0.emitAt p0 (.anchor "a")),
+      ("bad tag then anchor", (s0.emitAt p0 (.tag "!" "%")).emitAt p0 (.anchor "a")) ]
+  let mut emitRows := 0
+  for (label, old) in olds do
+    for handle in ["", "!", "!!", "!e!"] do
+      for sfx in ["", "a", "a%41", "%", "a%zz", "a%4", "%41%"] do
+        emitRows := emitRows + 1
+        checkM state s!"emitAt/{label}/handle {repr handle}/suffix {repr sfx}: test = uriEscapesOk of the new suffix"
+          (propertyScanEscapesOk (.ok (old.emitAt p0 (.tag handle sfx))) ==
+            L4YAML.CharPredicates.uriEscapesOk sfx.toList) "refuted"
+    -- the arms the lemma does not cover: a non-tag last token and a failed scan pass
+    checkM state s!"emitAt/{label}: a non-tag emitted last passes"
+      (propertyScanEscapesOk (.ok (old.emitAt p0 (.anchor "b")))) "refuted"
+  checkM state "emitAt rows" (emitRows == 168) s!"got {emitRows}"
+  checkM state "a failed scan passes the escape test (it reports its own error)"
+    (propertyScanEscapesOk (.error (.unterminatedVerbatimTag 0 0))) ""
+  -- without the emit the old token is what is read: the lemma's `emitAt` is load-bearing
+  checkM state "no emit: an old bad tag is read"
+    (!propertyScanEscapesOk (.ok (s0.emitAt p0 (.tag "!" "a%zz")))) ""
   -- the scanner refuses exactly the tags whose collected run fails the test; `none` = accepted,
   -- `some true` = `malformedUriEscape`, `some false` = another error
   let verdict (input : String) : Option Bool :=

@@ -1385,8 +1385,9 @@ def propertyScanOkIx {input : String} (r : Except ScanError (ScannerStateIx inpu
   propertyScanFollowerOkIx r && propertyScanEscapesOkIx r
 
 /-- The error of a refused `!` arm.  (Twin of `L4YAML.Scanner.propertyScanErr`.) -/
-def propertyScanErrIx {input : String} (c : Char) (s : ScannerStateIx input) : ScanError :=
-  if propertyScanEscapesOkIx (scanTagIx s) then
+def propertyScanErrIx {input : String} (c : Char) (s : ScannerStateIx input)
+    (r : Except ScanError (ScannerStateIx input)) : ScanError :=
+  if propertyScanEscapesOkIx r then
     .invalidNodeProperties c s.cursor.pos.line s.cursor.pos.col
   else .malformedUriEscape s.cursor.pos.line s.cursor.pos.col
 
@@ -1671,10 +1672,12 @@ def scanNextTokenIx_dispatchContent {input : String} (s : ScannerStateIx input)
   if c == '!' then
     -- Item 9e (§6.9 [96]): one tag per node.
     -- Item 9f (§7.5 [161]): and the tag is delimited — `!t"x"`, `!t[b]`.
-    if propertyRunHasTagIx s || propertyRunFullIx s || !propertyScanOkIx (scanTagIx s) then
-      .error (propertyScanErrIx c s)
+    -- One scan: `r` is shared by the guard, the error and the result.
+    let r := scanTagIx s
+    if propertyRunHasTagIx s || propertyRunFullIx s || !propertyScanOkIx r then
+      .error (propertyScanErrIx c s r)
     else do
-      let s' ← scanTagIx s
+      let s' ← r
       return s'
   if c == '|' || c == '>' then
     -- Item 9c (§8.1) then §6.7 [76], in legacy's order — see
