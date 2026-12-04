@@ -54823,6 +54823,38 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 **NEXT —** the base open, `flowOpen`.  (1) Choose `B` so that it holds what `FlowInv` needs at depth 0: the S-side tuple (`SLYamlStream`, `BlockStack`, the interior gap), `ScanBundle`, and a `ContentPark` under the cursor with its floor `m ≤ minContentIndentOf`.  Price it by statement first: which of these `TDepth0` already implies, and which block step must preserve.  (2) Prove `flowOpen` from `accum_step_flow_pairK`'s open face, the park's route (`P155`'s example, lifted as a lemma once it has this consumer) and the coupling's base open.  (3) `[a]: b`: the open at an implicit key has no `ContentPark`; price its route separately (5 corpus opens).  (4) Then the block side's `B` (item 548's exact frame list) and `finish`.
 
+### Item 556 (2026-12-03)
+
+**(β) PR 15, the base open `flowOpen` PRICED by statement (`P156`, two test instances, no library code) — two links are missing: the bracket's cursor, and the open face's untagged anchor-kept side.**
+
+**The mandate.**  Item 555's NEXT, clause (1), quoted: "the base open, `flowOpen`.  (1) Choose `B` so that it holds what `FlowInv` needs at depth 0: the S-side tuple (`SLYamlStream`, `BlockStack`, the interior gap), `ScanBundle`, and a `ContentPark` under the cursor with its floor `m ≤ minContentIndentOf`.  Price it by statement first: which of these `TDepth0` already implies, and which block step must preserve."  This item does the pricing by statement only (`flowOpen : TDepth0 sc ∧ B sc → FlowInv s' ∧ BF s'`), with no library code.  It does NOT choose `B`, and the mandate's split is answered only in part: what `TDepth0` implies is read off statements (O3, not built), and which block step must preserve each remaining fact is not priced here; clauses (2)–(4) are not started.
+
+**Predictions (before the scratch build).**
+
+- O1.  `FlowInv s'` compiles as a test instance at `sc.flowLevel = 0`, `1 ≤ s'.flowLevel` from: the S-side tuple at depth 0 (`SLYamlStream`, `BlockStack`, `PendingNode sc false`, `ScannerSurfCorr`), `ScanBundle sc`, a closed `TLYamlStream sp_start sp_blockT ev_c`, the preprocess's token events `goOut s_prep.tokens = (ev_c ++ ev_o, [])`, a `FlowRoute sp_start sp_base m (ev_c ++ ev_o)` AT THE BRACKET'S POSITION, and `m ≤ minContentIndentOf s'`.  The dispatcher is replayed as in `flow_fold_step`; the flow dispatcher is the only arm that can raise the depth.
+- O2.  STARVED, one link: `accum_step_flow_pairK`'s open face names the bracket `GLit c sp_br sp_flow'` at an existential `sp_br` tied to no cursor (item 554's debt, on the open side).  The route is stated at the park's `SSeparate … sp_scan sp_prep`; nothing says `sp_prep = sp_br`.  Price: one field on `FlowArm.openBase` (`ScannerSurfCorr s_prep sp_br`), fed by `accum_flow_open_depth0`.
+- O3.  Of the premises, `TDepth0 sc` supplies two (the closed stream, the cursor); `B` owes the S-side tuple, `ScanBundle`, and the park's `ContentPark` with its floor.  `p = []` at the open is owed too: `TDepth0`'s `p` is free.
+- O4.  The floor at `s'`: `minContentIndentOf s' = minContentIndentOf s_prep` by `dispatchFlowIndicators_preserves_indents`; from `sc` to `s_prep` the block-side preprocess can pop indents, so the floor is owed at `s_prep`, not at `sc`.
+
+**The reading (`P156`, two test instances, no library code).**  With every premise explicit, a depth-0 `[` / `{` yields `FlowInv s'` from `accum_step_flow_pairK`'s open face, the coupling's base-open clause (`goOut s_prep.tokens = (ev_c ++ ev_o, [])`), the route and the floor at `s'`.  Two links are missing, and the instance states both instead of hiding them:
+
+- **The bracket is tied to no cursor (O2).**  The instance has to assume the route at EVERY bracket position (`∀ sp_br sp_fl, GLit c sp_br sp_fl → FlowRoute … sp_br …`); a park supplies it at one position, the preprocessed cursor.
+- **The open face does not exclude "anchor kept" at depth 0 (not predicted).**  The face reads `sp_base' = sp_base ∨ (sc.flowLevel = 0 ∧ GLit c sp_base' sp_flow')`; its left disjunct carries no depth tag, so at `sc.flowLevel = 0` the instance's conclusion is a disjunction whose second side is that untagged face.
+- The depth-0 stack: `TFlowStackB n 0 …` is `nil`, with no events and the flow position equal to the block position (second instance).  `TFlowStackK` at depth 0 is taken as a premise; building it from `B` is the block side's.
+
+**Predictions, scored.**
+
+| | Reading | |
+|---|---|---|
+| O1 `FlowInv s'` from the listed premises | REFUTED as stated.  The instance proves the weaker `FlowInv s' ∨ ∃ bl' fl' ev, TFlowStackK … s' … sp_base …` (the untagged face), and only with premises O1 did not list: `ScanBundle s'` at the OUTPUT state (`hb'`; O1 listed `ScanBundle sc` only), the input stack `TFlowStackK … sc … []` (`h_flowK`), the route at every bracket position rather than at the bracket's, and the replayed dispatch equations.  What it teaches: the open needs the two links below, and `ScanBundle`'s step across the open (`ScanBundle.step`) and the depth-0 stack's producer are owed too | REFUTED |
+| O2 one starved link, the bracket's cursor | the bracket's cursor, AND the untagged face | REFUTED on the count |
+| O3 `TDepth0` supplies two premises; `B` owes the rest | read off the statements, not built: `TDepth0`'s stream is `TSLYamlStream` at `sc`, the instance needs the closed stream and `goOut` at `s_prep` with `p = []` | not measured by build |
+| O4 the floor is owed at `s_prep` | the instance takes it at `s'`; the transport from `s_prep` was not built | not measured |
+
+**Gates.**  No library declaration, no pin moved (`census-dashboard -- --diff` against the base: 0 directed, 0 population).  Replayed on the base with item 555 landed: `lake build` 2,652 jobs, exit 0, 12 warnings.  adversarialinstantiation 62,482 / 62,482 (the two `P156` instances are anonymous `example`s, checked by the build, no runtime row).  `check-theorem-keyword`, `check-import-closure`, `check-serialization-proofs`, `check-gate-vocab`, `check-closure-log`, `check-doc-graphs`, `dead-census -- --check`, `census-dashboard -- --check` green; `run-all-tests`, suiterunner, eventscore, `check-hygiene` not re-run.  Axiom census: no named declaration is added, so there is no profile to read; the two `example`s elaborate without `sorry` (the build's warning list names none).  Item 556's number leaves `declaredGaps` (`Scripts/Docs/ClosureLog.lean`).
+
+**NEXT —** pay the two links, one PR.  (1) Tag the open face of `accum_step_flow_trace_uniform` / `accum_step_flow_pairK`: `(0 < sc.flowLevel ∧ sp_base' = sp_base) ∨ (sc.flowLevel = 0 ∧ …)`.  (2) Tie the bracket: `FlowArm.openBase` carries `ScannerSurfCorr` of the preprocessed state at the bracket's position, fed by its producer; the open face returns it.  Then `P156`'s instance loses its disjunction and takes the route at one position.  (3) After that, `B`: the S-side tuple, `ScanBundle`, the park with its floor at `s_prep`, and `p = []`; and the `[a]: b` open (5 corpus opens), which has no `ContentPark`.
+
 
 
 ### Item 563 (2026-12-03)
