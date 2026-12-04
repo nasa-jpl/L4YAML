@@ -141,6 +141,11 @@ structure DumpConfig where
       string.  This is how `toYaml` marks non-string primitives.  When `false`
       the tag is written out (`!!bool true`). -/
   plainCoreScalars : Bool := true
+  /-- Write every tag in verbatim form `!<…>` (`!foo` as `!<!foo>`, `!!int` as
+      `!<tag:yaml.org,2002:int>`), so its meaning does not depend on the `%TAG`
+      directives in force.  `dumpDocument` turns this on for a document whose
+      directives redeclare `!` or `!!`. -/
+  verbatimTags : Bool := false
   deriving Repr, BEq, Inhabited, ToJson
 
 /-- Manual `FromJson` instance for `DumpConfig` that uses structure defaults
@@ -165,8 +170,11 @@ instance : Lean.FromJson DumpConfig where
       | .ok v => v | _ => false
     let plainCoreScalars := match json.getObjValAs? Bool "plainCoreScalars" with
       | .ok v => v | _ => true
+    let verbatimTags := match json.getObjValAs? Bool "verbatimTags" with
+      | .ok v => v | _ => false
     .ok { indent, defaultStyle, scalarStyle, lineWidth, sortKeys,
-          allowReservedPlain, omitEmpty, compactSequenceMap, plainCoreScalars }
+          allowReservedPlain, omitEmpty, compactSequenceMap, plainCoreScalars,
+          verbatimTags }
 
 /-! ## Private Helpers -/
 
@@ -289,17 +297,18 @@ def isPlainSafe (s : String) (allowReserved : Bool := false) : Bool :=
     exactly what implicit resolution of its content would say anyway, and whose
     content can be written plain.  Such a scalar may be emitted bare: a Core
     Schema reader recovers the same type, and quoting (which would make it a
-    string) must not happen. -/
+    string) must not happen.  Only the `!!` shorthand qualifies: a tag stored as
+    a URI was written out in full in the source and is kept. -/
 def isRedundantCoreTag (s : Scalar) : Bool :=
   s.style == .plain &&
   (match s.tag with
    | some t =>
      let ty := Schema.resolveImplicit s.content
-     match Schema.normalizeTag t with
-     | "tag:yaml.org,2002:null"  => ty.isNull
-     | "tag:yaml.org,2002:bool"  => ty.isBool
-     | "tag:yaml.org,2002:int"   => ty.isInt
-     | "tag:yaml.org,2002:float" => ty.isFloat
+     match t with
+     | "!!null"  => ty.isNull
+     | "!!bool"  => ty.isBool
+     | "!!int"   => ty.isInt
+     | "!!float" => ty.isFloat
      | _ => false
    | none => false)
 
@@ -467,34 +476,50 @@ def pushPercentEncoded (acc : String) (c : Char) : String :=
   (String.singleton c).toUTF8.foldl
     (fun acc b => ((acc.push '%').push (hex (b >>> 4))).push (hex (b &&& 0xF))) acc
 
+/-- Write the characters of a tag as `ns-uri-char`s [39]: a character outside the
+    set, or a `%` not followed by two hex digits, becomes `%XX` escapes. -/
+def pushUriChars (acc : String) : List Char → String
+  | [] => acc
+  | '%' :: a :: b :: rest =>
+    if a.isHexDigit && b.isHexDigit then pushUriChars (((acc.push '%').push a).push b) rest
+    else pushUriChars (acc ++ "%25") (a :: b :: rest)
+  | c :: rest =>
+    if c != '%' && CharPredicates.isUriCharBool c then pushUriChars (acc.push c) rest
+    else pushUriChars (pushPercentEncoded acc c) rest
+
 /-- The tag property `c-ns-tag-property` [97] that reads back as the stored tag `t`.
 
     The parser stores a shorthand on a default handle as written (`!`, `!foo`,
     `!!int`) and a verbatim or `%TAG`-expanded tag as the bare URI
     (`tag:yaml.org,2002:int`), see `Parser.State.resolveTag`.  The first kind is
     written back as is; anything else is a URI and must be wrapped as a verbatim
-    tag `!<uri>` [98], or it would be read as plain scalar content.  Characters
-    outside `ns-uri-char` [39] are percent-encoded so the output stays valid YAML. -/
-def tagProperty (t : String) : String :=
-  let cs := t.toList
-  let isShorthand :=
-    match cs with
-    | '!' :: '!' :: rest => !rest.isEmpty && rest.all CharPredicates.isTagCharBool
-    | '!' :: rest => rest.all CharPredicates.isTagCharBool
-    | _ => false
-  let isVerbatim :=
-    match cs with
-    | '!' :: '<' :: rest =>
-      rest.length > 1 && rest.getLast? == some '>' && rest.dropLast.all CharPredicates.isUriCharBool
-    | _ => false
-  if isShorthand || isVerbatim then t
-  else
-    (cs.foldl (fun acc c => if CharPredicates.isUriCharBool c then acc.push c else pushPercentEncoded acc c)
-      "!<").push '>'
+    tag `!<uri>` [98], or it would be read as plain scalar content.
+
+    With `verbatim` (the document redeclares `!` or `!!`, or
+    `DumpConfig.verbatimTags`), a shorthand is written verbatim too, so no `%TAG`
+    directive can rebind it: `!foo` as `!<!foo>`, `!!int` as
+    `!<tag:yaml.org,2002:int>`. -/
+def tagProperty (t : String) (verbatim : Bool := false) : String :=
+  let uri (cs : List Char) : String := (pushUriChars "!<" cs).push '>'
+  let isUri (cs : List Char) : Bool := pushUriChars "" cs == String.ofList cs
+  match t.toList with
+  | ['!'] => t
+  | '!' :: '!' :: rest =>
+    if rest.isEmpty || !rest.all CharPredicates.isTagCharBool || !isUri rest then uri t.toList
+    else if verbatim then uri ("tag:yaml.org,2002:".toList ++ rest)
+    else t
+  | '!' :: '<' :: rest =>
+    if rest.length > 1 && rest.getLast? == some '>' && isUri rest.dropLast then t
+    else uri t.toList
+  | '!' :: rest =>
+    if !verbatim && rest.all CharPredicates.isTagCharBool && isUri rest then t
+    else uri t.toList
+  | cs => uri cs
 
 /-- Build tag + anchor prefix for a node. No trailing space. -/
-def nodePrefix (tag : Option String) (anchor : Option String) : String :=
-  let t := match tag with | some t => tagProperty t | none => ""
+def nodePrefix (tag : Option String) (anchor : Option String)
+    (verbatimTags : Bool := false) : String :=
+  let t := match tag with | some t => tagProperty t verbatimTags | none => ""
   let a := match anchor with | some n => "&" ++ n | none => ""
   match t.isEmpty, a.isEmpty with
   | true, true => ""
@@ -570,7 +595,10 @@ where
         -- A `toYaml`-style non-string primitive: bare, untagged, never quoted.
         pushAnchor acc s.anchor ++ s.content
       else
-        let acc := match s.tag with | some t => acc ++ tagProperty t ++ " " | none => acc
+        let acc :=
+          match s.tag with
+          | some t => acc ++ tagProperty t cfg.verbatimTags ++ " "
+          | none => acc
         let acc := pushAnchor acc s.anchor
         match chooseScalarStyle s cfg ctx with
         | .plain => acc ++ s.content
@@ -580,7 +608,7 @@ where
         | .folded => pushBlockScalar acc s.content ">" s.blockMeta depth cfg.indent
     | .alias name => acc ++ "*" ++ name
     | .sequence style items tag anchor =>
-      let npfx := nodePrefix tag anchor
+      let npfx := nodePrefix tag anchor cfg.verbatimTags
       match resolveCollectionStyle style cfg ctx with
       | .flow =>
         let acc := if npfx.isEmpty then acc else acc ++ npfx ++ " "
@@ -594,7 +622,7 @@ where
             else (acc ++ npfx ++ "\n").pushn ' ' (depth * cfg.indent)
           dumpBlockListInto acc items 0 cfg depth
     | .mapping style pairs tag anchor =>
-      let npfx := nodePrefix tag anchor
+      let npfx := nodePrefix tag anchor cfg.verbatimTags
       match resolveCollectionStyle style cfg ctx with
       | .flow =>
         let acc := if npfx.isEmpty then acc else acc ++ npfx ++ " "
@@ -712,6 +740,16 @@ def dumpDirective : Directive → String
   | .tag handle tagPrefix => "%TAG " ++ handle ++ " " ++ tagPrefix
 
 /--
+The config `dump` uses for the value of `doc`: tags go verbatim when a `%TAG`
+directive of `doc` redeclares a default handle (`!` or `!!`), since a shorthand
+on that handle would be resolved against the new prefix on re-parse.
+-/
+def documentConfig (doc : YamlDocument) (cfg : DumpConfig) : DumpConfig :=
+  if doc.directives.any (fun | .tag h _ => h == "!" || h == "!!" | _ => false) then
+    { cfg with verbatimTags := true }
+  else cfg
+
+/--
 Dump a single YAML document.
 
 Produces:
@@ -730,7 +768,7 @@ dumpDocument { value := .plainScalar "hello", directives := #[.yaml "1.2"] }
 ```
 -/
 def dumpDocument (doc : YamlDocument) (cfg : DumpConfig := {}) : String :=
-  let body := dump doc.value cfg
+  let body := dump doc.value (documentConfig doc cfg)
   if doc.directives.isEmpty then
     -- No directives: emit bare value (omit `---` for minimal output)
     body
@@ -815,7 +853,7 @@ def dumpDocumentWithComments (doc : YamlDocument) (cfg : DumpConfig := {}) : Str
     let beforeStr := dumpCommentsOfPosition doc.comments .before
     let afterStr := dumpCommentsOfPosition doc.comments .after
     let inlineComments := doc.comments.filter fun (_, c) => c.position == .inline
-    let body := dump doc.value cfg
+    let body := dump doc.value (documentConfig doc cfg)
     -- Append inline comments to the first line of the body
     let bodyWithInline :=
       if inlineComments.isEmpty then body

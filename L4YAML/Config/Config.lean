@@ -108,6 +108,7 @@ instance : FromYaml DumpConfig where
       omitEmpty := (← getFieldOpt pairs "omitEmpty").getD dflt.omitEmpty
       compactSequenceMap := (← getFieldOpt pairs "compactSequenceMap").getD dflt.compactSequenceMap
       plainCoreScalars := (← getFieldOpt pairs "plainCoreScalars").getD dflt.plainCoreScalars
+      verbatimTags := (← getFieldOpt pairs "verbatimTags").getD dflt.verbatimTags
     }
 
 instance : ToYaml DumpConfig where
@@ -120,7 +121,8 @@ instance : ToYaml DumpConfig where
     ("allowReservedPlain", toYaml cfg.allowReservedPlain),
     ("omitEmpty", toYaml cfg.omitEmpty),
     ("compactSequenceMap", toYaml cfg.compactSequenceMap),
-    ("plainCoreScalars", toYaml cfg.plainCoreScalars)
+    ("plainCoreScalars", toYaml cfg.plainCoreScalars),
+    ("verbatimTags", toYaml cfg.verbatimTags)
   ]
 
 /-! ## Parser Limits Types -/

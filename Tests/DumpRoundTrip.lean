@@ -227,6 +227,15 @@ def testStylePreservation (state : IO.Ref TestCollector) : IO Unit := do
         | .ok v' => v == v'
         | .error _ => false)
      | .error _ => false)
+  check state "core tag in URI form kept by default"
+    (dump (.scalar ⟨"5", .plain, some "tag:yaml.org,2002:int", none, none⟩) ==
+      "!<tag:yaml.org,2002:int> 5")
+  check state "shorthand written verbatim when the document redeclares `!`"
+    (dumpDocument
+    { value := .scalar ⟨"v", .plain, some "!foo", none, none⟩, directives := #[.tag "!" "tag:example.com,2000:"] } ==
+      "%TAG ! tag:example.com,2000:\n---\n!<!foo> v")
+  check state "bare `%` in a tag is escaped"
+    (dump (.scalar ⟨"v", .plain, some "a%zz", none, none⟩) == "!<a%25zz> v")
 
 /-! ## §4: Dump→Parse Round-Trip -/
 

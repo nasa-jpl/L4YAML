@@ -171,6 +171,50 @@ private def tagRoundTrips (input : String) : Bool :=
 #guard tagRoundTrips "!<!foo> a"
 #guard tagRoundTrips "! a"
 
+
+/-- Parse the document `input`, dump it with its directives, parse the dump: the
+    two values are equal, tags included. -/
+private def docTagRoundTrips (input : String) : Bool :=
+  match parseYamlSingleRaw input with
+  | .ok d =>
+    (match parseYamlSingleRaw (dumpDocument d { plainCoreScalars := false }) with
+     | .ok d' => d.value == d'.value
+     | .error _ => false)
+  | .error _ => false
+
+-- A `%TAG` directive that redeclares `!` or `!!` is kept by `dumpDocument`, so a
+-- shorthand on that handle is written verbatim and the directive cannot rebind it
+#guard docTagRoundTrips "%TAG ! tag:example.com,2000:\n---\n!<!foo> a"
+#guard docTagRoundTrips "%TAG ! tag:example.com,2000:\n---\n[!<!foo> a, !bar b, !<x:y> c]"
+#guard docTagRoundTrips "%TAG !! tag:example.com,2000:\n---\n!!int 5"
+#guard docTagRoundTrips "%TAG !! tag:example.com,2000:\n---\n!<tag:yaml.org,2002:int> 5"
+#guard docTagRoundTrips "%TAG !e! tag:example.com,2000:\n---\n- !e!foo a\n- !bar b\n- !!str c"
+
+-- A `%` that does not start a `%XX` escape is escaped, so the output is valid
+-- for a reader that checks tag escapes; a valid escape is kept
+#guard tagRoundTrips "!<tag:x,2000:a%2Fb> v"
+#guard (parseYamlSingle "!<a%zz> v").toOption.map (dump ·) == some "!<a%25zz> v"
+
+-- Default config: only a `!!` shorthand core tag that says what the plain content
+-- already resolves to is left out (`plainCoreScalars`); a tag written as a URI
+-- in the source is kept, so the value round-trips with its tag
+private def defaultTagRoundTrips (input : String) : Bool :=
+  match parseYamlSingle input with
+  | .ok v =>
+    (match parseYamlSingle (dump v) with
+     | .ok v' => v == v'
+     | .error _ => false)
+  | .error _ => false
+
+#guard (parseYamlSingle "!<tag:yaml.org,2002:int> 5").toOption.map (dump ·) ==
+  some "!<tag:yaml.org,2002:int> 5"
+#guard (parseYamlSingle "!!int 5").toOption.map (dump ·) == some "5"
+#guard defaultTagRoundTrips "!<tag:yaml.org,2002:int> 5"
+#guard defaultTagRoundTrips "!<tag:yaml.org,2002:str> 5"
+#guard defaultTagRoundTrips "!<tag:yaml.org,2002:float> 1.5"
+#guard defaultTagRoundTrips "[!<tag:yaml.org,2002:int> 5, !<tag:yaml.org,2002:float> 1.5]"
+#guard defaultTagRoundTrips "%TAG !y! tag:yaml.org,2002:\n---\n{a: !y!int 5}"
+
 end L4YAML.Proofs.DumpRoundTrip
 
 end Blanket

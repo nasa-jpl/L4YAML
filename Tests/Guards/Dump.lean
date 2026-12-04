@@ -79,6 +79,20 @@ open L4YAML L4YAML.Dump
 #guard tagProperty "!e!foo" == "!<!e!foo>"
 #guard tagProperty "!<x:y>" == "!<x:y>"
 #guard tagProperty "a b>é" == "!<a%20b%3E%C3%A9>"
+#guard tagProperty "a%zz" == "!<a%25zz>"
+#guard tagProperty "a%2Fb%" == "!<a%2Fb%25>"
+#guard tagProperty "!a%zz" == "!<!a%25zz>"
+#guard tagProperty "!foo" true == "!<!foo>"
+#guard tagProperty "!!int" true == "!<tag:yaml.org,2002:int>"
+#guard tagProperty "!" true == "!"
+#guard dump (.scalar ⟨"v", .plain, some "!foo", none, none⟩) { verbatimTags := true } ==
+  "!<!foo> v"
+#guard dumpDocument
+    { value := .scalar ⟨"v", .plain, some "!foo", none, none⟩, directives := #[.tag "!" "tag:example.com,2000:"] } ==
+  "%TAG ! tag:example.com,2000:\n---\n!<!foo> v"
+#guard dumpDocument
+    { value := .scalar ⟨"v", .plain, some "!foo", none, none⟩, directives := #[.tag "!e!" "tag:example.com,2000:"] } ==
+  "%TAG !e! tag:example.com,2000:\n---\n!foo v"
 #guard dump (.scalar ⟨"5", .plain, some "tag:yaml.org,2002:int", none, none⟩)
   { plainCoreScalars := false } == "!<tag:yaml.org,2002:int> 5"
 #guard dump (.scalar ⟨"v", .plain, some "tag:example.com,2000:foo", some "a", none⟩) ==
