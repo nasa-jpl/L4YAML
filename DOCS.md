@@ -54827,7 +54827,7 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 **(β) PR 15, the base open `flowOpen` PRICED by statement (`P156`, two test instances, no library code) — two links are missing: the bracket's cursor, and the open face's untagged anchor-kept side.**
 
-**The mandate.**  Item 555's NEXT, clause (1): price, by statement, what `B` must hold for `flowOpen : TDepth0 sc ∧ B sc → FlowInv s' ∧ BF s'`.  No library code in this item.
+**The mandate.**  Item 555's NEXT, clause (1), quoted: "the base open, `flowOpen`.  (1) Choose `B` so that it holds what `FlowInv` needs at depth 0: the S-side tuple (`SLYamlStream`, `BlockStack`, the interior gap), `ScanBundle`, and a `ContentPark` under the cursor with its floor `m ≤ minContentIndentOf`.  Price it by statement first: which of these `TDepth0` already implies, and which block step must preserve."  This item does the pricing by statement only (`flowOpen : TDepth0 sc ∧ B sc → FlowInv s' ∧ BF s'`), with no library code.  It does NOT choose `B`, and the mandate's split is answered only in part: what `TDepth0` implies is read off statements (O3, not built), and which block step must preserve each remaining fact is not priced here; clauses (2)–(4) are not started.
 
 **Predictions (before the scratch build).**
 
@@ -54846,7 +54846,7 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 | | Reading | |
 |---|---|---|
-| O1 the instance compiles from the listed premises | compiles, with the two links above explicit | HELD |
+| O1 `FlowInv s'` from the listed premises | REFUTED as stated.  The instance proves the weaker `FlowInv s' ∨ ∃ bl' fl' ev, TFlowStackK … s' … sp_base …` (the untagged face), and only with premises O1 did not list: `ScanBundle s'` at the OUTPUT state (`hb'`; O1 listed `ScanBundle sc` only), the input stack `TFlowStackK … sc … []` (`h_flowK`), the route at every bracket position rather than at the bracket's, and the replayed dispatch equations.  What it teaches: the open needs the two links below, and `ScanBundle`'s step across the open (`ScanBundle.step`) and the depth-0 stack's producer are owed too | REFUTED |
 | O2 one starved link, the bracket's cursor | the bracket's cursor, AND the untagged face | REFUTED on the count |
 | O3 `TDepth0` supplies two premises; `B` owes the rest | read off the statements, not built: `TDepth0`'s stream is `TSLYamlStream` at `sc`, the instance needs the closed stream and `goOut` at `s_prep` with `p = []` | not measured by build |
 | O4 the floor is owed at `s_prep` | the instance takes it at `s'`; the transport from `s_prep` was not built | not measured |
