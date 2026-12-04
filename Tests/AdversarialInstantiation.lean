@@ -22724,6 +22724,506 @@ example {n : Nat} {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : L
   | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
 end P156
 
+/-! **Priority 158 (item 558): the base open off a park.**  `flow_route_park` on each park, the step
+`flow_open_step`, and the fold's use of `ScanTraceGap.flowOpen`'s two sides. -/
+namespace P158
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode
+
+-- `--- [a]`: the document park's route closes the stream over the flow node's events, in order.
+example {sp_start sp_scan sp_prep sp_tok sp_mid : SurfPos} {c : Char} {ev_c ed evs : List Event}
+    (h_doc : ∀ sp_end eb, TLExplicitBody sp_scan sp_end eb →
+      TLYamlStream sp_start sp_end (ev_c ++ .beginDocument :: ed ++ eb))
+    (h_sep : SSeparate 0 .flowOut sp_scan sp_prep)
+    (hT : TFlowContent 0 .flowOut sp_prep sp_tok evs) (h_ssl : SSLComments sp_tok sp_mid) :
+    TLYamlStream sp_start sp_mid (ev_c ++ (.beginDocument :: ed) ++ evs) :=
+  flow_route_park (c := c) (.docStart ed h_doc) h_sep sp_tok evs hT sp_mid h_ssl
+
+-- `- [a]` and `k: [a]`: the block parks read the node at `n + 1`; the route is at that floor.
+example {sp_start sp_scan sp_prep : SurfPos} {c : Char} {ev_c ev_o : List Event} {n : Nat}
+    (h_close : ∀ sp_mid ev_n, TBlockIndented n .blockIn sp_scan sp_mid ev_n →
+      TLYamlStream sp_start sp_mid (ev_c ++ ev_o ++ ev_n))
+    (h_sep : SSeparate (n + 1) .flowOut sp_scan sp_prep) :
+    FlowRoute sp_start sp_prep (n + 1) (ev_c ++ ev_o) :=
+  flow_route_park (c := c) (.block n ev_o h_close) h_sep
+
+-- `&x [a]`: the property run's events stand before the flow node's.
+example {sp_start sp_scan sp_node sp_p sp_prep sp_tok sp_mid : SurfPos} {c : Char}
+    {ev_c ev_o ev_p evs : List Event} {n : Nat}
+    (h_sepP : SSeparate n .flowOut sp_node sp_p) (h_props : TCNsProperties n .flowOut sp_p sp_scan ev_p)
+    (h_route : ∀ sp_m ev_n, TBlockNode n .blockIn sp_node sp_m ev_n →
+      TLYamlStream sp_start sp_m (ev_c ++ ev_o ++ ev_n))
+    (h_value : c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*')
+    (h_sep : SSeparate n .flowOut sp_scan sp_prep)
+    (hT : TFlowContent n .flowOut sp_prep sp_tok evs) (h_ssl : SSLComments sp_tok sp_mid) :
+    TLYamlStream sp_start sp_mid (ev_c ++ (ev_o ++ ev_p) ++ evs) :=
+  flow_route_park (.props n sp_node sp_p ev_o ev_p h_sepP h_props h_route h_value) h_sep sp_tok evs hT
+    sp_mid h_ssl
+
+-- The step: a depth-0 step that ends inside a flow collection, with the block side's facts.
+example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
+    (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
+    (hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c) :
+    FlowInv sp_start s' ∧ ScanBundle s' := by
+  have h := flow_open_step sp_start sc s' h_ok h0 h1 hO
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, b, _⟩ := h
+  exact ⟨flow_open_step sp_start sc s' h_ok h0 h1 hO, b⟩
+
+-- The fold's use of `flowOpen`: `OpenFacts` goes through `flow_open_step`; the `FlowInv` side comes
+-- with `¬ OpenParked sc s_prep`, so it is not available behind a park's token.
+example {B BF : ScannerState → Prop} {input : String} (g : ScanTraceGap B BF input)
+    {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
+    (h1 : 1 ≤ s'.flowLevel) (hb : TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc) :
+    FlowInv ⟨input.toList, 0⟩ s' ∧ BF s' :=
+  ⟨(g.flowOpen sc s' h_ok h0 h1 hb).1.elim (flow_open_step _ sc s' h_ok h0 h1) (·.2),
+    (g.flowOpen sc s' h_ok h0 h1 hb).2⟩
+
+/-! Review of item 558: a concrete parked opener.  `OpenFacts` is built for the real scanner state
+after the `---` of `--- [a]`, and `flow_open_step` is run on it.  `seed_accum` and `seed_flow_inv`
+restate what `scan` proves of its seed inside its own proofs (no library lemma states it yet). -/
+section A
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.PreprocessIndentStable
+lemma seed_accum (input : String) (st : ScannerState)
+    (h_st : st = (match (ScannerState.mk' input |>.emit .streamStart).peek? with
+      | some '\uFEFF' => (ScannerState.mk' input |>.emit .streamStart).consumeBOM
+      | _ => ScannerState.mk' input |>.emit .streamStart)) :
+    ∃ sp, SLYamlStream ⟨input.toList, 0⟩ sp ∧ ScannerCorrectness.KeysBehindCursor st ∧
+      StaleCursorFloor.StaleKeyCursorFloor st ∧
+      FlowStackK ⟨input.toList, 0⟩ st st.flowLevel st.flowStack (tailOf st.tokens) sp sp ∧
+      PendingNode st false ⟨input.toList, 0⟩ sp sp ∧ ScannerSurfCorr st sp ∧ ¬ st.flowLevel ≥ 1 ∧
+      IndentStackBase.SentinelBase st ∧ IndentStackMono.Mono st ∧ PendingKeySound.Sound st ∧
+      ColFloor.ColFloor st ∧ ScalarWalkColFloor.LiveKeyTop st := by
+  subst h_st
+  obtain ⟨sp, h_stream, h_corr, h_col, h_prefix⟩ := initial_stream_and_prefix input
+  refine ⟨sp,
+    h_stream,
+    -- Item 81: the seed's keys are vacuously behind — `mk'` saves nothing and
+    -- neither the `streamStart` emission nor §5.2's BOM touches key or stack.
+    (by
+      have h_sk0 : ((ScannerState.mk' input).emit YamlToken.streamStart).simpleKey.possible
+          = false := by simp [ScannerState.emit, ScannerState.mk']
+      have h_ss0 : ((ScannerState.mk' input).emit YamlToken.streamStart).simpleKeyStack
+          = #[] := by simp [ScannerState.emit, ScannerState.mk']
+      have h_base : ∀ s : ScannerState, s.simpleKey.possible = false →
+          s.simpleKeyStack = #[] → ScannerCorrectness.KeysBehindCursor s := by
+        intro s h1 h2
+        constructor
+        · intro hp; rw [h1] at hp; cases hp
+        · intro j hj; rw [h2] at hj; exact absurd hj (by simp)
+      split
+      · exact h_base _
+          (by rw [ScannerCorrectness.consumeBOM_preserves_simpleKey]; exact h_sk0)
+          (by rw [ScannerCorrectness.consumeBOM_preserves_simpleKeyStack]; exact h_ss0)
+      · exact h_base _ h_sk0 h_ss0),
+    -- Item 123: same seed, same reason — no key is live.
+    (by
+      have h_sk0 : ((ScannerState.mk' input).emit YamlToken.streamStart).simpleKey.possible
+          = false := by simp [ScannerState.emit, ScannerState.mk']
+      split
+      · exact StaleCursorFloor.StaleKeyCursorFloor.of_cleared
+          (by rw [ScannerCorrectness.consumeBOM_preserves_simpleKey]; exact h_sk0)
+      · exact StaleCursorFloor.StaleKeyCursorFloor.of_cleared h_sk0),
+    ?_,
+    -- Item 35: the seed parks at a LINE START — the stream's own, after the
+    -- BOM if there is one (§5.2 spends no column).  That is the whole of the
+    -- block-context side of `noPending`'s `h_col`.
+    -- Item 76: …and the seed's SAVE is armed, because `ScannerState.mk'` arms it
+    -- and neither the `streamStart` emission nor §5.2's BOM touches the flag.
+    -- **Item 223: …and the seed's SAVED KEY is down**, which is the conjunct the
+    -- tightened field asks for — and which THIS `refine` has been proving twice
+    -- already, at item 81's `KeysBehindCursor` and item 123's stale-cursor floor
+    -- (`h_sk0`, both above).  The fact was in hand at the park both times and
+    -- the park was handed the flag alone.
+    (PendingNode.noPending ⟨input.toList, 0⟩ sp (Or.inl h_col)
+      (Or.inl (by
+        have h_emit : ((ScannerState.mk' input).emit YamlToken.streamStart).simpleKeyAllowed
+            = true := by simp [ScannerState.emit, ScannerState.mk']
+        have h_sk0 : ((ScannerState.mk' input).emit YamlToken.streamStart).simpleKey.possible
+            = false := by simp [ScannerState.emit, ScannerState.mk']
+        split
+        · refine ⟨?_, ?_⟩
+          · show ({ (((ScannerState.mk' input).emit YamlToken.streamStart)).advance with
+                col := 0 } : ScannerState).simpleKeyAllowed = true
+            show (((ScannerState.mk' input).emit YamlToken.streamStart)).advance.simpleKeyAllowed
+              = true
+            rw [ScannerCorrectness.advance_preserves_simpleKeyAllowed]; exact h_emit
+          · rw [ScannerCorrectness.consumeBOM_preserves_simpleKey]; exact h_sk0
+        · exact ⟨h_emit, h_sk0⟩))
+      -- Item 116: the seed's `h_nodoc` is the real payment — the witness is
+      -- `initial_stream_and_prefix`'s own last conjunct, and the premise is
+      -- ignored because the seed holds it unconditionally.
+      (fun _ => h_prefix)
+      -- Item 186: and the seed's `h_noek`, paid the way `h_arm` is —
+      -- `ScannerState.mk'` writes the register `none`, the `streamStart`
+      -- emission carries it, and §5.2's BOM advance carries it too.
+      (fun _ => by
+        have h_emit : ((ScannerState.mk' input).emit YamlToken.streamStart).explicitKeyLine
+            = none := by simp [ScannerState.emit, ScannerState.mk']
+        split
+        · show ({ (((ScannerState.mk' input).emit YamlToken.streamStart)).advance with
+              col := 0 } : ScannerState).explicitKeyLine = none
+          show (((ScannerState.mk' input).emit YamlToken.streamStart)).advance.explicitKeyLine
+            = none
+          rw [ExplicitKeyCoupling.advance_preserves_explicitKeyLine]; exact h_emit
+        · exact h_emit)
+      -- Item 208: and the seed's `h_ntop`, paid the way `h_arm` and `h_noek`
+      -- are — `ScannerState.mk'` leaves the indent stack EMPTY, where
+      -- `currentIndent` reads the stream level `-1`, and neither the
+      -- `streamStart` emission nor §5.2's BOM advance pushes anything.  This
+      -- is the one producer of the eight that pays a witness rather than a
+      -- refutation, and the only one the instrument's raw error list splits:
+      -- its three arguments are `by` blocks, so a missing field breaks four
+      -- times and the naive census reads 11 for a constructor with 8.
+      (fun _ => by
+        have h_emit : ((ScannerState.mk' input).emit YamlToken.streamStart).currentIndent
+            < 0 := by
+          simp [ScannerState.currentIndent, ScannerState.emit, ScannerState.mk']
+        split
+        · show ({ (((ScannerState.mk' input).emit YamlToken.streamStart)).advance with
+              col := 0 } : ScannerState).currentIndent < 0
+          show (((ScannerState.mk' input).emit YamlToken.streamStart)).advance.currentIndent
+            < 0
+          rw [currentIndent_of_indents_eq
+            (ScannerLoopInvariant.advance_indents _)]
+          exact h_emit
+        · exact h_emit)
+      (fun _ hne => absurd h_col hne)),
+    h_corr,
+    (fun hge => absurd hge (by
+      -- the seed scanner is at flow level 0, so the flow-interior conjunct is vacuous
+      split <;>
+        simp [consumeBOM_flowLevel, ScannerCorrectness.emit_preserves_flowLevel,
+          ScannerState.mk'])),
+    -- Item 146: the seed's stack IS the sentinel, and neither the `streamStart`
+    -- emission nor §5.2's BOM touches it.
+    (by
+      have h_emit : IndentStackBase.SentinelBase
+          ((ScannerState.mk' input).emit YamlToken.streamStart) :=
+        (IndentStackBase.mk'_base input).of_indents_eq (ScannerContracts.emit_indents _ _)
+      split
+      · exact h_emit.of_indents_eq (by
+          show ({ ((ScannerState.mk' input).emit YamlToken.streamStart).advance with
+            col := 0 } : ScannerState).indents = _
+          exact CouplingBridge.advance_indents _)
+      · exact h_emit),
+    -- Item 147: and the seed's stack is monotone for the same reason — a
+    -- one-entry stack has no consecutive pair to order.
+    (by
+      have h_emit : IndentStackMono.Mono
+          ((ScannerState.mk' input).emit YamlToken.streamStart) :=
+        (IndentStackMono.mk'_mono input).of_indents_eq (ScannerContracts.emit_indents _ _)
+      split
+      · exact h_emit.of_indents_eq (by
+          show ({ ((ScannerState.mk' input).emit YamlToken.streamStart).advance with
+            col := 0 } : ScannerState).indents = _
+          exact CouplingBridge.advance_indents _)
+      · exact h_emit),
+    -- Item 339: the seed's pending-key carrier and column floor — `mk'` has no
+    -- pending key, an empty flow stack and the stream level `-1` under column 0;
+    -- the `streamStart` emission and §5.2's BOM advance keep all of it.
+    (by
+      split
+      · exact ColFloor.seed_bom_sound input
+      · exact ColFloor.seed_sound input),
+    (by
+      split
+      · exact ColFloor.seed_bom_colfloor input ‹_›
+      · exact ColFloor.seed_colfloor input),
+    (by
+      split
+      · exact ColFloor.seed_bom_LiveKeyTop input
+      · exact ColFloor.seed_LiveKeyTop input)⟩
+  -- B.4β: the initial scanner has `flowLevel = 0` (fresh `mk'`, `emit`/`advance`
+  -- preserve it), so the empty flow stack is `nil` (depth 0); its frame-tail
+  -- index is free (9b(ii)).
+  split
+  · rw [consumeBOM_flowLevel, ScannerCorrectness.consumeBOM_preserves_flowStack,
+        ScannerCorrectness.emit_preserves_flowStack]
+    exact ⟨0, 0, #[], none, ScannerState.mk' input, FlowStackB.nil sp _,
+      (by simp [ScannerCorrectness.emit_preserves_flowLevel, ScannerState.mk']),
+      fun h => absurd h (by simp [ScannerCorrectness.emit_preserves_flowLevel, ScannerState.mk']),
+      fun h => absurd h (by simp [ScannerCorrectness.emit_preserves_flowLevel, ScannerState.mk']),
+      Nat.zero_le _,
+      fun h => absurd h (by
+      simp [ScannerCorrectness.emit_preserves_flowLevel, ScannerState.mk'])⟩
+  · rw [ScannerCorrectness.emit_preserves_flowStack]
+    exact ⟨0, 0, #[], none, ScannerState.mk' input, FlowStackB.nil sp _,
+      (by simp [ScannerCorrectness.emit_preserves_flowLevel, ScannerState.mk']),
+      fun h => absurd h (by simp [ScannerCorrectness.emit_preserves_flowLevel, ScannerState.mk']),
+      fun h => absurd h (by simp [ScannerCorrectness.emit_preserves_flowLevel, ScannerState.mk']),
+      Nat.zero_le _,
+      fun h => absurd h (by
+      simp [ScannerCorrectness.emit_preserves_flowLevel, ScannerState.mk'])⟩
+
+end A
+section B
+open L4YAML L4YAML.Scanner L4YAML.Proofs L4YAML.Proofs.ScannerPlainScalarValid
+open L4YAML.Proofs.ScannerPlainScalar L4YAML.Proofs.ScannerCorrectness
+open L4YAML.Proofs.ScannerCorrectness.ScanHelpers L4YAML.Proofs.ScannerProofs
+lemma seed_flow_inv (input : String) (st : ScannerState)
+    (h_st : st = (match (ScannerState.mk' input |>.emit .streamStart).peek? with
+      | some '\uFEFF' => (ScannerState.mk' input |>.emit .streamStart).consumeBOM
+      | _ => ScannerState.mk' input |>.emit .streamStart)) :
+    FlowContextPSV st.tokens ∧ FlowNestingInv st ∧ AllKeysPlaceholderInv st := by
+  subst h_st
+  refine ⟨
+    (by -- FlowContextPSV for initial state (1 token: .streamStart, not plain)
+        have h_tok_eq : (match (ScannerState.mk' input |>.emit .streamStart).peek? with
+            | some '\uFEFF' => (ScannerState.mk' input |>.emit .streamStart).consumeBOM
+            | _ => ScannerState.mk' input |>.emit .streamStart).tokens =
+            (ScannerState.mk' input |>.emit .streamStart).tokens := by
+          split
+          · exact L4YAML.Proofs.ScannerCorrectness.consumeBOM_preserves_tokens _
+          · rfl
+        suffices h_suf : FlowContextPSV (ScannerState.mk' input |>.emit .streamStart).tokens by
+          exact Eq.mpr (congrArg FlowContextPSV h_tok_eq) h_suf
+        intro i hi h_flow
+        have h_size : (ScannerState.mk' input |>.emit .streamStart).tokens.size = 1 := by
+          rw [emit_tokens_size]; simp [ScannerState.mk']
+        have h_i0 : i = 0 := by omega
+        subst h_i0
+        simp [ScannerState.emit, ScannerState.mk']),
+    (by -- FlowNestingInv for initial state (flowLevel = 0, single non-flow token)
+        unfold FlowNestingInv
+        split <;> (
+          try simp only [consumeBOM_preserves_tokens, consumeBOM_preserves_flowLevel]
+          simp only [ScannerState.emit, ScannerState.mk', ScannerState.currentPos]
+          unfold flowNesting
+          exact flowNesting_go_streamStart _)),
+    (by -- AllKeysPlaceholderInv for initial state (simpleKey.possible = false, empty stack)
+        have h_poss : (match (ScannerState.mk' input |>.emit .streamStart).peek? with
+            | some '\uFEFF' => (ScannerState.mk' input |>.emit .streamStart).consumeBOM
+            | _ => ScannerState.mk' input |>.emit .streamStart).simpleKey.possible = false := by
+          split
+          · rw [consumeBOM_preserves_simpleKey]; simp [ScannerState.emit, ScannerState.mk']
+          · simp [ScannerState.emit, ScannerState.mk']
+        have h_stack : (match (ScannerState.mk' input |>.emit .streamStart).peek? with
+            | some '\uFEFF' => (ScannerState.mk' input |>.emit .streamStart).consumeBOM
+            | _ => ScannerState.mk' input |>.emit .streamStart).simpleKeyStack.size = 0 := by
+          split
+          · have := consumeBOM_preserves_simpleKeyStack (ScannerState.mk' input |>.emit .streamStart)
+            simp_all [ScannerState.emit, ScannerState.mk']
+          · simp [ScannerState.emit, ScannerState.mk']
+        have h_empty : ∀ j, ¬(j < (match (ScannerState.mk' input |>.emit .streamStart).peek? with
+            | some '\uFEFF' => (ScannerState.mk' input |>.emit .streamStart).consumeBOM
+            | _ => ScannerState.mk' input |>.emit .streamStart).simpleKeyStack.size) := by
+          intro j; rw [h_stack]; omega
+        have h_not_poss : ¬(match (ScannerState.mk' input |>.emit .streamStart).peek? with
+            | some '\uFEFF' => (ScannerState.mk' input |>.emit .streamStart).consumeBOM
+            | _ => ScannerState.mk' input |>.emit .streamStart).simpleKey.possible = true := by
+          rw [h_poss]; decide
+        exact ⟨fun hp => absurd hp h_not_poss,
+               fun j hj => absurd hj (h_empty j),
+               fun hp => absurd hp h_not_poss,
+               fun j hj => absurd hj (h_empty j)⟩)⟩
+
+end B
+section C
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.ContentBridge L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf.FlowWalk
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.CouplingBridge
+open L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.Serialization.TraceOf.DocBridge
+
+/-- The scanner's `k`-th state on `input`, from the seed. -/
+def stateAt (input : String) : Nat → Option ScannerState
+  | 0 => some (StreamBridge.scanSeed input)
+  | k + 1 => match stateAt input k with
+    | some s => (match scanNextToken s with | .ok (some s') => some s' | _ => none)
+    | none => none
+
+lemma stateAt_succ {input : String} {k : Nat} {s' : ScannerState} (h : stateAt input (k + 1) = some s') :
+    ∃ s, stateAt input k = some s ∧ scanNextToken s = .ok (some s') := by
+  rw [stateAt] at h
+  cases hk : stateAt input k with
+  | none => rw [hk] at h; cases h
+  | some s =>
+    rw [hk] at h
+    refine ⟨s, rfl, ?_⟩
+    simp only at h
+    split at h
+    · rename_i s'' hs; cases h; exact hs
+    · cases h
+
+/-- **`OpenFacts` on a concrete parked opener**: the state after the `---` of `--- [a]`. -/
+lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_prep : ScannerState) (c : Char)
+    (h_pre : scanNextToken_preprocess s1 = .ok (some (s_prep, c))) :
+    OpenFacts ⟨"--- [a]".toList, 0⟩ s1 s_prep c := by
+  obtain ⟨s0, h0, h_ok⟩ := stateAt_succ h
+  cases h0
+  obtain ⟨sp_s, q1, s_kbc, s_scf, s_fl, s_pn, s_corr, s_n1, s_base, s_mono, s_sound, s_cf, s_lkt⟩ :=
+    seed_accum "--- [a]" (StreamBridge.scanSeed "--- [a]") rfl
+  obtain ⟨s_fpsv, s_fni, s_akpi⟩ := seed_flow_inv "--- [a]" (StreamBridge.scanSeed "--- [a]") rfl
+  have hb1 : ScanBundle s1 := ScanBundle.step h_ok
+    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩
+  obtain ⟨g', bl', fl', sn', b', a1, a2, a3, a4, a5, a6, _⟩ :=
+    scanNextToken_accum_step (StreamBridge.scanSeed "--- [a]") ⟨"--- [a]".toList, 0⟩ sp_s sp_s sp_s sp_s s1
+      (b := false) q1 s_kbc s_scf (.nil sp_s) s_fl (fun _ => s_pn) nofun s_corr (fun h => absurd h s_n1)
+      s_base s_mono s_sound s_cf s_lkt h_ok
+  have hd : (match stateAt "--- [a]" 1 with
+      | some s => decide (s.flowLevel = 0 ∧ s.directivesPresent = false ∧ s.input = "--- [a]" ∧ s.offset = 3 ∧
+          s.col = 3 ∧ s.needIndentCheck = false ∧ s.peek? = some ' ')
+      | none => false) = true := by native_decide
+  rw [h] at hd
+  obtain ⟨hfl0, hdir, hin, hoff, hcol, hnic, hpk⟩ : s1.flowLevel = 0 ∧ s1.directivesPresent = false ∧
+      s1.input = "--- [a]" ∧ s1.offset = 3 ∧ s1.col = 3 ∧ s1.needIndentCheck = false ∧ s1.peek? = some ' ' := by
+    simpa using hd
+  have hb' : b' = false := by
+    cases b' with
+    | false => rfl
+    | true => rw [a5 rfl] at hdir; cases hdir
+  subst hb'
+  have h_flowT : TFlowStackK ⟨"--- [a]".toList, 0⟩ s1 s1.flowLevel s1.flowStack (tailOf s1.tokens) bl' bl' fl' [] := by
+    refine ⟨a3, ?_⟩
+    obtain ⟨n, kc, km, g, s0, hB, hsz, _⟩ := a3
+    have hks : s1.flowStack = #[] := Array.eq_empty_of_size_eq_zero (by omega)
+    rw [hfl0, hks] at hB ⊢
+    generalize tailOf s1.tokens = tl at hB ⊢
+    cases hB with
+    | nil sp tl => exact ⟨#[], 0, KmSound.empty _ 0, fun n _ => ⟨.nil _ _, by omega⟩⟩
+    | «open» d ks km tl sp_block sp_cur h => cases h
+  have hl : "--- [a]".toList = ['-', '-', '-', ' ', '[', 'a', ']'] := by decide
+  have hcf : CharsFromOffset "--- [a]" 3 [' ', '[', 'a', ']'] := by
+    have h0 := chars_from_zero_toList "--- [a]"
+    rw [hl] at h0
+    have e1 : (String.Pos.Raw.next "--- [a]" ⟨0⟩).byteIdx = 1 := by decide
+    have e2 : (String.Pos.Raw.next "--- [a]" ⟨1⟩).byteIdx = 2 := by decide
+    have e3 : (String.Pos.Raw.next "--- [a]" ⟨2⟩).byteIdx = 3 := by decide
+    have h1 := chars_from_cons_tail h0; rw [e1] at h1
+    have h2 := chars_from_cons_tail h1; rw [e2] at h2
+    have h3 := chars_from_cons_tail h2; rw [e3] at h3
+    exact h3
+  have hsn : sn' = ⟨[' ', '[', 'a', ']'], 3⟩ := by
+    have hc := a6.chars_from
+    rw [hin, hoff] at hc
+    have := CharsFromOffset_unique hc hcf
+    have hcc := a6.col_eq
+    cases sn'; simp_all
+  subst hsn
+  have h_go : goOut s_prep.tokens.toList [] = ([Event.beginDocument], []) := by
+    have hg : (match stateAt "--- [a]" 1 with
+        | some s => (match scanNextToken_preprocess s with
+          | .ok (some (p, _)) => decide (goOut p.tokens.toList [] = ([Event.beginDocument], []))
+          | _ => false)
+        | none => false) = true := by native_decide
+    rw [h] at hg; simp only [h_pre] at hg
+    simpa using hg
+  refine ⟨g', bl', bl', fl', _, ⟨"--- [a]".toList, 0⟩, [], [.beginDocument], 0, a1, a2, h_flowT, a4 hfl0, a6, hb1,
+    .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by simpa using h_go, ?_, IndentFloor.zero hnic, ?_, ?_⟩
+  · refine .docStart [] fun sp_end eb hb => ?_
+    have := TLYamlStream.explicitRoute (s := ⟨"--- [a]".toList, 0⟩) (.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _))
+      (.nil _) (hl ▸ SCDirectivesEnd.mk [' ', '[', 'a', ']']) hb
+    simpa using this
+  · unfold NextIsSep; rw [hpk]; decide
+  · rintro _ _ _ _ _ ⟨j, _, hj, _⟩; omega
+
+/-- **`flow_open_step` run on it**: `FlowInv` for the real state after the `[` of `--- [a]`. -/
+lemma flowInv_parked (s2 : ScannerState) (h : stateAt "--- [a]" 2 = some s2) :
+    FlowInv ⟨"--- [a]".toList, 0⟩ s2 := by
+  obtain ⟨s1, h1, h_ok⟩ := stateAt_succ h
+  have hd : (match stateAt "--- [a]" 1, stateAt "--- [a]" 2 with
+      | some a, some b => decide (a.flowLevel = 0 ∧ 1 ≤ b.flowLevel) | _, _ => false) = true := by native_decide
+  rw [h1, h] at hd
+  have hd' : s1.flowLevel = 0 ∧ 1 ≤ s2.flowLevel := by simpa using hd
+  exact flow_open_step _ s1 s2 h_ok hd'.1 hd'.2 (park_openFacts s1 h1)
+
+/-- `PropsRight`, computed. -/
+def propsRightB (i : Int) : List (Positioned YamlToken) → Bool
+  | [] => true
+  | t :: ts => match t.val with
+    | .anchor _ | .tag _ _ => decide (i < t.pos.col) && propsRightB i ts
+    | _ => true
+
+lemma propsRightB_iff (i : Int) (l : List (Positioned YamlToken)) : propsRightB i l = true ↔ PropsRight i l := by
+  induction l with
+  | nil => simp [propsRightB, PropsRight]
+  | cons t ts ih =>
+    unfold propsRightB PropsRight
+    generalize t.val = v
+    cases v <;> simp [ih]
+
+/-- `OpenParked`, computed. -/
+def parkedB (sc s_prep : ScannerState) : Bool :=
+  decide (sc.currentIndent < s_prep.col) && propsRightB sc.currentIndent sc.tokens.toList.reverse &&
+  match sc.tokens.back? with
+  | some t => (match t.val with
+    | .documentStart | .blockEntry | .key | .value | .anchor _ | .tag _ _ => true
+    | _ => false)
+  | none => false
+
+lemma parkedB_iff (sc s_prep : ScannerState) : parkedB sc s_prep = true ↔ OpenParked sc s_prep := by
+  unfold parkedB OpenParked
+  rw [Bool.and_eq_true, Bool.and_eq_true, propsRightB_iff, and_assoc]
+  cases sc.tokens.back? with
+  | none => simp
+  | some t => simp only; generalize t.val = v; cases v <;> simp
+
+/-- `parkedB` at the first depth-0 open of `input`, on its preprocess; `none` if there is none. -/
+def openFrom (input : String) : Nat → Nat → Option Bool
+  | 0, _ => none
+  | fuel + 1, k => match stateAt input k, stateAt input (k + 1) with
+    | some a, some b =>
+      if a.flowLevel = 0 ∧ 1 ≤ b.flowLevel then
+        (match scanNextToken_preprocess a with
+          | .ok (some (p, _)) => some (parkedB a p)
+          | _ => none)
+      else openFrom input fuel (k + 1)
+    | _, _ => none
+
+/-- The guard on the real opener: `--- [a]` cannot take `flowOpen`'s `FlowInv` side. -/
+lemma parked_guard (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_prep : ScannerState) (c : Char)
+    (h_pre : scanNextToken_preprocess s1 = .ok (some (s_prep, c))) : OpenParked s1 s_prep := by
+  have hd : (match stateAt "--- [a]" 1 with
+      | some s => (match scanNextToken_preprocess s with
+        | .ok (some (p, _)) => parkedB s p
+        | _ => false)
+      | none => false) = true := by native_decide
+  rw [h] at hd; simp only [h_pre] at hd
+  exact (parkedB_iff s1 s_prep).1 hd
+
+/-- `[a]: b` opens at the seed, behind no park's token: the `FlowInv` side is open to it. -/
+lemma seed_not_parked (input : String) (s_prep : ScannerState) :
+    ¬ OpenParked (StreamBridge.scanSeed input) s_prep := by
+  rw [← parkedB_iff]
+  have ht : (StreamBridge.scanSeed input).tokens =
+      ((ScannerState.mk' input).emit .streamStart).tokens := by
+    unfold StreamBridge.scanSeed
+    split
+    · exact L4YAML.Proofs.ScannerCorrectness.consumeBOM_preserves_tokens _
+    · rfl
+  unfold parkedB
+  rw [ht]
+  simp [ScannerState.emit, ScannerState.mk']
+end C
+end P158
+
+namespace P158Test
+/-- Review of item 558: `OpenParked` at the first depth-0 open of each row. -/
+def rows : List (String × Bool) :=
+  [("--- [a]", true), ("---\n[a]", true), ("- [a]", true), ("- {a: b}", true), ("k: [a]", true),
+   ("k:\n  [a]", true), ("? [a]", true), ("&x [a]", true), ("!t [a]", true), ("&x !t {a: b}", true),
+   ("[a]", false), ("{a: b}", false), ("[a]: b", false), ("x: y\n[a]: b", false), ("a\n...\n[b]", false),
+   -- a sibling key at the open indentation, behind a `:` / an anchor (review): not the park's node
+   ("k:\n[1]: b", false), ("a:\n  k:\n[1]: b", false), ("k: &x\n[a]: b", false), ("a:\n  k:\n  [1]: b", false),
+   -- a property at the sibling's column, the bracket right of it (second review)
+   ("k:\n&x [1]: b", false), ("k: &x\n!t [1]: b", false), ("a:\n  k:\n  &x !t [1]: b", false),
+   -- the value's own properties, on the next line and deeper
+   ("k:\n  &x [1]", true), ("k: &x\n  !t [1]", true)]
+
+def testOpenParked (state : IO.Ref TestCollector) : IO Unit := do
+  let rs := rows.map fun (i, _) => P158.openFrom i 16 0
+  IO.println s!"P158 rows {repr rs}"
+  check state "P158 G1: every row has a depth-0 open, and OpenParked holds exactly where the bracket and the properties before it stand behind a park's token, right of the open indentation"
+    (rs == rows.map fun (_, e) => some e)
+  check state "P158 G2: the three states of `--- [a]` up to the open exist"
+    ((P158.stateAt "--- [a]" 2).isSome)
+end P158Test
+
 namespace P155Test
 def testFlowRoute (state : IO.Ref TestCollector) : IO Unit := do
   let rs := P155.rows.map P155.row
@@ -23354,6 +23854,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P151Test.testFlowCoupling state
   P152Test.testKeyTokenSide state
   P155Test.testFlowRoute state
+  P158Test.testOpenParked state
   P163Test.testConverseSkeleton state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
