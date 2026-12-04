@@ -1059,6 +1059,9 @@ def scanTagDirectiveIx {input : String} (s : ScannerStateIx input)
   let r2 := collectTagPrefixLoopIx cAfterWS2 "" fuelP
   let tagPrefix := r2.1
   let cAfterPrefix := r2.2
+  -- [39] ns-uri-char (twin of `scanTagDirective`)
+  if !uriEscapesOk tagPrefix.toList then
+    throw (.malformedUriEscape cAfterWS2.pos.line cAfterWS2.pos.col)
   let colBeforeWs := cAfterPrefix.pos.col
   let cAfterTW := skipWhitespace cAfterPrefix
   -- Trailing-content validation (mirrors legacy `scanTagDirective`).
@@ -1366,6 +1369,28 @@ def propertyScanFollowerOkIx {input : String}
   | .ok s' => propertyFollowerOkIx s'.cursor
   | .error _ => true
 
+/-- §5.6 [39]: the tag a property scan just emitted has no malformed `%` escape.
+    (Twin of `L4YAML.Scanner.propertyScanEscapesOk`.) -/
+def propertyScanEscapesOkIx {input : String}
+    (r : Except ScanError (ScannerStateIx input)) : Bool :=
+  match r with
+  | .ok s' =>
+    match (s'.tokens.tokens.back?.map (·.token) : Option YamlToken) with
+    | some (.tag _ suffix) => uriEscapesOk suffix.toList
+    | _ => true
+  | .error _ => true
+
+/-- Follower and escape tests on one scan result.  (Twin of `L4YAML.Scanner.propertyScanOk`.) -/
+def propertyScanOkIx {input : String} (r : Except ScanError (ScannerStateIx input)) : Bool :=
+  propertyScanFollowerOkIx r && propertyScanEscapesOkIx r
+
+/-- The error of a refused `!` arm.  (Twin of `L4YAML.Scanner.propertyScanErr`.) -/
+def propertyScanErrIx {input : String} (c : Char) (s : ScannerStateIx input)
+    (r : Except ScanError (ScannerStateIx input)) : ScanError :=
+  if propertyScanEscapesOkIx r then
+    .invalidNodeProperties c s.cursor.pos.line s.cursor.pos.col
+  else .malformedUriEscape s.cursor.pos.line s.cursor.pos.col
+
 /-- Where an anchor or alias name ends, without emitting anything — the same
     `collectAnchorNameLoopIx` walk `scanAnchorOrAliasIx` runs.  (Twin of
     `L4YAML.Scanner.anchorNameEnd`.) -/
@@ -1647,11 +1672,12 @@ def scanNextTokenIx_dispatchContent {input : String} (s : ScannerStateIx input)
   if c == '!' then
     -- Item 9e (§6.9 [96]): one tag per node.
     -- Item 9f (§7.5 [161]): and the tag is delimited — `!t"x"`, `!t[b]`.
-    if propertyRunHasTagIx s || propertyRunFullIx s ||
-        !propertyScanFollowerOkIx (scanTagIx s) then
-      .error (.invalidNodeProperties c s.cursor.pos.line s.cursor.pos.col)
+    -- One scan: `r` is shared by the guard, the error and the result.
+    let r := scanTagIx s
+    if propertyRunHasTagIx s || propertyRunFullIx s || !propertyScanOkIx r then
+      .error (propertyScanErrIx c s r)
     else do
-      let s' ← scanTagIx s
+      let s' ← r
       return s'
   if c == '|' || c == '>' then
     -- Item 9c (§8.1) then §6.7 [76], in legacy's order — see

@@ -628,6 +628,8 @@ lemma scanTagDirective_corr (sc : ScannerState) (sp : SurfPos)
   split at hok
   · contradiction  -- [89]: a malformed `%TAG` handle is refused
   split at hok
+  · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
+  split at hok
   · split at hok
     · exact absurd hok (by simp)
     · have h := Except.ok.inj hok; subst h

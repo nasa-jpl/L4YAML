@@ -194,10 +194,13 @@ private def docTagRoundTrips (input : String) : Bool :=
 #guard docTagRoundTrips "%TAG ! !\n---\n!foo a"
 #guard docTagRoundTrips "%TAG !e! tag:example.com,2000:\n---\n- !e!foo a\n- !bar b\n- !!str c"
 
--- A `%` that does not start a `%XX` escape is escaped, so the output is valid
--- for a reader that checks tag escapes; a valid escape is kept
+-- A valid `%XX` escape is kept.  The scanner refuses a malformed one, so a parsed
+-- tag never has it; one built in code is escaped and then re-parses
 #guard tagRoundTrips "!<tag:x,2000:a%2Fb> v"
-#guard (parseYamlSingle "!<a%zz> v").toOption.map (dump ·) == some "!<a%25zz> v"
+#guard (parseYamlSingle "!<a%zz> v").toOption.isNone
+#guard (parseYamlSingle "!<tag:example.com,2024:discount%> value").toOption.isNone
+#guard dump (.scalar ⟨"v", .plain, some "a%zz", none, none⟩) == "!<a%25zz> v"
+#guard (parseYamlSingle "!<a%25zz> v").toOption.map (dump ·) == some "!<a%25zz> v"
 
 -- Default config: only a `!!` shorthand core tag that says what the plain content
 -- already resolves to is left out (`plainCoreScalars`); a tag written as a URI

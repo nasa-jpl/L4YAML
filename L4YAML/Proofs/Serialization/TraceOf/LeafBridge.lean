@@ -436,7 +436,8 @@ lemma isEmpty_false_of_toList {s : String} (h : s.toList ≠ []) : s.isEmpty = f
 /-- A scanned tag is the annotated tag leaf on its span, with the trace `tokenEvent` gives the token:
 verbatim tags trace to `[]` (their handle is empty), the others to `[.useTag handle]`. -/
 lemma scanTag_trace (sc : ScannerState) (sp : SurfPos) (hcorr : ScannerSurfCorr sc sp)
-    (hpeek : sc.peek? = some '!') (s' : ScannerState) (hok : scanTag sc = .ok s') :
+    (hpeek : sc.peek? = some '!') (s' : ScannerState) (hok : scanTag sc = .ok s')
+    (h_esc : propertyScanEscapesOk (.ok s') = true) :
     ∃ sp' handle suffix,
       s'.tokens = sc.tokens.push (Positioned.mk sc.currentPos (.tag handle suffix) sc.currentPos) ∧
       ScannerSurfCorr s' sp' ∧
@@ -444,8 +445,8 @@ lemma scanTag_trace (sc : ScannerState) (sp : SurfPos) (hcorr : ScannerSurfCorr 
   -- the surface derivation, from the producers
   obtain ⟨spS, hS, hcorrS⟩ : ∃ sp', SCNsTagProperty sp sp' ∧ ScannerSurfCorr s' sp' := by
     by_cases hb : sc.advance.peek? = some '!'
-    · exact scanTag_secondary_prod sc sp hcorr hpeek hb s' hok
-    · exact scanTag_nonSecondary_prod sc sp hcorr hpeek hb s' hok
+    · exact scanTag_secondary_prod sc sp hcorr hpeek hb s' hok h_esc
+    · exact scanTag_nonSecondary_prod sc sp hcorr hpeek hb s' hok h_esc
   obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
   subst hsp_eq
   have hmore := peek_some_has_more hpeek

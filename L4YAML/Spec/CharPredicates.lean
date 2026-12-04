@@ -902,8 +902,8 @@ lemma isWordChar_iff (c : Char) : isWordCharBool c = true ↔ isWordCharProp c :
 /-- `[39] ns-uri-char`: word-char plus URI-special characters and `%` (Prop).
 
     The spec production `'%' ns-hex-digit ns-hex-digit` is a multi-character
-    sequence; at the single-character level we accept `%` and leave hex-digit
-    validation to the enclosing loop. -/
+    sequence; at the single-character level we accept `%`, and the scanner checks
+    the two hex digits on the collected run (`uriEscapesOk`). -/
 @[yaml_spec "5.6" 36 "ns-hex-digit",
   yaml_spec "5.6" 38 "ns-word-char",
   yaml_spec "5.6" 39 "ns-uri-char"]
@@ -923,6 +923,20 @@ def isUriCharBool (c : Char) : Bool := decide (isUriCharProp c)
 
 lemma isUriChar_iff (c : Char) : isUriCharBool c = true ↔ isUriCharProp c := by
   simp [isUriCharBool, decide_eq_true_eq]
+
+/-- `[36] ns-hex-digit` (Bool). -/
+@[yaml_spec "5.6" 36 "ns-hex-digit"]
+def isNsHexDigitBool (c : Char) : Bool :=
+  ('0' ≤ c && c ≤ '9') || ('A' ≤ c && c ≤ 'F') || ('a' ≤ c && c ≤ 'f')
+
+/-- `[39] ns-uri-char`: every `%` in a run of URI characters opens `"%" ns-hex-digit ns-hex-digit`.
+    `isUriCharBool` admits `%` one character at a time; this is the two-digit check it leaves out. -/
+@[yaml_spec "5.6" 39 "ns-uri-char"]
+def uriEscapesOk : List Char → Bool
+  | [] => true
+  | '%' :: a :: b :: rest => isNsHexDigitBool a && isNsHexDigitBool b && uriEscapesOk rest
+  | '%' :: _ => false
+  | _ :: rest => uriEscapesOk rest
 
 /-- `[40] ns-tag-char`: `ns-uri-char - '!' - c-flow-indicator` (Prop). -/
 @[yaml_spec "5.6" 39 "ns-uri-char",
