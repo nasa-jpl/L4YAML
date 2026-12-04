@@ -170,6 +170,7 @@ def expectedBill : String :=
 -- `accum_step_flow_pairK` holds `h_dn` / `h_fv` mid-stream for `accum_step_flow`, as `accum_step_content_pairK` does.
 -- 2026-12-03 (item 555): Tp 40 → 43, T 32 → 35, shared 25 → 28 — `flow_fold_step` consumes the three `pairK`
 -- steps; it, `scanLoop_trace_of_gap` and `scan_trace_of_gap` join both walks.
+-- Increase approved by the owner (Nicolas, 2026-12-04, PR #408).
 -- 2026-12-03 (item 558): Tp 44 → 45, T 36 → 37, shared 29 → 30 — `flow_open_step` consumes
 -- `accum_step_flow_pairK` at the base open and joins both walks.
   "Dp=11 Sp=0 Tp=45 T=37 shared=30 extra=15 capstonesInTp=2"

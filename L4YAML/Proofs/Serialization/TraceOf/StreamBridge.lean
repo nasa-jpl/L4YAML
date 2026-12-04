@@ -1595,6 +1595,15 @@ lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
 
 end FlowFold
 
+/-- **The bracket stands behind a park's token** (item 558, review): the scanner's last token is one
+a `ContentPark` is read off (`---`, `-`, `?`, `:`, an anchor, a tag).  A projection of the state. -/
+@[expose] def OpenParked (sc : ScannerState) : Prop :=
+  match sc.tokens.back? with
+  | some t => (match t.val with
+    | .documentStart | .blockEntry | .key | .value | .anchor _ | .tag _ _ => True
+    | _ => False)
+  | none => False
+
 /-- **What `scan_trace` still owes.**  `B` is what the block steps need beside `TDepth0` (the
 frames tied to `sc.indents`, the saved key's slots); `BF` is the part of it frozen across a flow
 collection.  Both must be projections of the scanner state (Rule 8); neither is chosen here.  The
@@ -1606,12 +1615,13 @@ structure ScanTraceGap (B BF : ScannerState → Prop) (input : String) : Prop wh
   /-- A step that starts and ends in block context. -/
   block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
     TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc → TDepth0 ⟨input.toList, 0⟩ s' ∧ B s'
-  /-- `[` / `{` at depth 0.  The `FlowInv` side is the field as it stood before item 558 and is NOT
-  guarded to the opens with no park: a caller may supply it at any open, which is the larger debt. -/
+  /-- `[` / `{` at depth 0.  Behind a park's token (`OpenParked`) the block side owes `OpenFacts`;
+  `FlowInv` is accepted only where no park's token stands before the bracket. -/
   flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
     TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc →
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
-        OpenFacts ⟨input.toList, 0⟩ sc s_prep c) ∨ FlowInv ⟨input.toList, 0⟩ s') ∧ BF s'
+        OpenFacts ⟨input.toList, 0⟩ sc s_prep c) ∨
+      (¬ OpenParked sc ∧ FlowInv ⟨input.toList, 0⟩ s')) ∧ BF s'
   flowStep : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → 1 ≤ s'.flowLevel →
     BF sc → BF s'
   /-- The `]` / `}` that returns to depth 0: the block side thaws. -/
@@ -1664,7 +1674,7 @@ lemma scanLoop_trace_of_gap {B BF : ScannerState → Prop} {input : String}
           exact ⟨h_d, g.flowClose sc s' h_some h_sc h' h_d h_b (hF h_sc).2⟩
       · rcases Nat.eq_zero_or_pos sc.flowLevel with h_sc | h_sc
         · obtain ⟨h_open, h_bf⟩ := g.flowOpen sc s' h_some h_sc h' (h0 h_sc)
-          exact ⟨h_open.elim (flow_open_step _ sc s' h_some h_sc h') id, h_bf⟩
+          exact ⟨h_open.elim (flow_open_step _ sc s' h_some h_sc h') (·.2), h_bf⟩
         · exact ⟨(flow_fold_step _ sc s' h_some h_sc (hF h_sc).1).1 h',
             g.flowStep sc s' h_some h_sc h' (hF h_sc).2⟩
 

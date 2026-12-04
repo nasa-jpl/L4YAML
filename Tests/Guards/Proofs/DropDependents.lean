@@ -375,6 +375,7 @@ def expectedCensus : String :=
 -- `dropClose`'s dependent through it; D / S / R unmoved.
 -- 2026-12-03 (item 555): T 32 → 35 — `flow_fold_step` (StreamBridge) consumes the three `pairK` steps; it,
 -- `scanLoop_trace_of_gap` and `scan_trace_of_gap` become `dropClose`'s dependents through them.
+-- Increase approved by the owner (Nicolas, 2026-12-04, PR #408).
 -- 2026-12-03 (item 558): T 36 → 37 — `flow_open_step` (StreamBridge) consumes `accum_step_flow_pairK` at the
 -- base open, so `dropClose`'s drop reaches it; D / S / R unmoved.
   "D=4 S=0 R=0 T=37 capstonesInT=2 rawElim=11"
