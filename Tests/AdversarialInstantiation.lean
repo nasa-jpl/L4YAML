@@ -27,6 +27,7 @@ public meta import L4YAML.Proofs.Parser.TokenGrammar
 public meta import L4YAML.Parser.Composition
 public meta import L4YAML.Proofs.Serialization.TokenEvents
 public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+public meta import L4YAML.Proofs.Serialization.RefLex
 public import L4YAML.Proofs.Serialization.RefLex
 public import L4YAML.Proofs.Serialization.SerializationWellFormed
 public import L4YAML.Proofs.Serialization.TokenEvents
@@ -23213,7 +23214,7 @@ lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_
     rw [h] at hg; simp only [h_pre] at hg
     simpa using hg
   refine ⟨g', bl', bl', fl', _, ⟨"--- [a]".toList, 0⟩, [], [.beginDocument], 0, a1, a2, h_flowT, a4 hfl0, a6, hb1,
-    .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by simpa using h_go, ?_, IndentFloor.zero hnic, ?_, ?_⟩
+    .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by simpa using h_go, .inl ⟨?_, IndentFloor.zero hnic, ?_, ?_⟩⟩
   · refine .docStart [] fun sp_end eb hb => ?_
     have := TLYamlStream.explicitRoute (s := ⟨"--- [a]".toList, 0⟩) (.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _))
       (.nil _) (hl ▸ SCDirectivesEnd.mk [' ', '[', 'a', ']']) hb
@@ -23322,6 +23323,256 @@ def testOpenParked (state : IO.Ref TestCollector) : IO Unit := do
   check state "P158 G2: the three states of `--- [a]` up to the open exist"
     ((P158.stateAt "--- [a]" 2).isSome)
 end P158Test
+
+/-! **Priority 159 (item 559): the base open at the line start.**  `OpenFacts`' second side, built from
+`noPending`'s own fields, and the step read off it. -/
+namespace P159
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.ContentBridge L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf.FlowWalk
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.CouplingBridge
+
+-- `[a]`: nothing pending at the first document's line start.  The side is `noPending`'s fields: the
+-- park's column, floor 0, and `bareRoute`; no `ContentPark`, no `IndentFloor`, no `NextIsSep`.
+example {sp_start sp sp_gram sp_block sp_base sp_blockT : SurfPos} {sc s_prep : ScannerState} {c : Char}
+    (h_col : sp.col = 0) (h_nodoc : GStar SLDocumentPrefix sp_start sp)
+    (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
+    (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp [])
+    (h_pending : PendingNode sc false sp_start sp sp) (h_corr : ScannerSurfCorr sc sp) (b : ScanBundle sc)
+    (h_closed : TLYamlStream sp_start sp_blockT [])
+    (h_go : goOut s_prep.tokens.toList [] = ([], [])) :
+    OpenFacts sp_start sc s_prep c :=
+  ⟨sp_gram, sp_block, sp_base, sp, sp, sp_blockT, [], [], 0, h_stream, h_stack, h_flowK, h_pending, h_corr, b,
+    h_closed, by simpa using h_go, .inr ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_nodoc⟩⟩
+
+-- The line-start side needs column 0: off the line start it is not offered (the park side is).
+example {sp_start sp_scan : SurfPos} {ev_c ev : List Event} (h_col : sp_scan.col ≠ 0) :
+    ¬ ((0 : Nat) = 0 ∧ sp_scan.col = 0 ∧ ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_scan sp_m ev_n →
+        TLYamlStream sp_start sp_m (ev_c ++ ev ++ ev_n)) :=
+  fun h => h_col h.2.1
+
+-- The step off either side: the fold's call is unchanged.
+example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
+    (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
+    (hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c) :
+    FlowInv sp_start s' :=
+  flow_open_step sp_start sc s' h_ok h0 h1 hO
+/-! **Item 559, the concrete witnesses** (owed since item 555's review; widened in review): for ANY
+input whose first scanner step opens a flow collection, `OpenFacts`' line-start side is BUILT for the
+seed, `flow_open_step` run on it, then `flow_fold_step` over every step up to the base close. -/
+namespace W
+open P158
+
+/-- The seed's preprocess leaves no token event (evaluated per input). -/
+def seedGoB (input : String) : Bool :=
+  match scanNextToken_preprocess (StreamBridge.scanSeed input) with
+  | .ok (some (p, _)) => decide (goOut p.tokens.toList [] = ([], []))
+  | _ => false
+
+lemma seedGo_spec {input : String} (hB : seedGoB input = true) (s_prep : ScannerState) (c : Char)
+    (h_pre : scanNextToken_preprocess (StreamBridge.scanSeed input) = .ok (some (s_prep, c))) :
+    goOut s_prep.tokens.toList [] = ([], []) := by
+  unfold seedGoB at hB
+  rw [h_pre] at hB
+  simpa using hB
+
+/-- The seed has what the base open asks at the line start. -/
+lemma seed_openFacts (input : String) (s_prep : ScannerState) (c : Char)
+    (h_go : goOut s_prep.tokens.toList [] = ([], [])) :
+    OpenFacts ⟨input.toList, 0⟩ (StreamBridge.scanSeed input) s_prep c := by
+  obtain ⟨sp, _, h_corr, h_col, h_prefix⟩ := initial_stream_and_prefix input
+  obtain ⟨sp_s, s1, s_kbc, s_scf, s_fl, s_pn, s_corr, s_n1, s_base, s_mono, s_sound, s_cf, s_lkt⟩ :=
+    seed_accum input (StreamBridge.scanSeed input) rfl
+  obtain ⟨s_fpsv, s_fni, s_akpi⟩ := seed_flow_inv input (StreamBridge.scanSeed input) rfl
+  have h_eq : sp = sp_s := ScannerSurfCorr_unique h_corr s_corr
+  subst h_eq
+  have h0 : (StreamBridge.scanSeed input).flowLevel = 0 := by omega
+  have h_flowT : TFlowStackK ⟨input.toList, 0⟩ (StreamBridge.scanSeed input) (StreamBridge.scanSeed input).flowLevel
+      (StreamBridge.scanSeed input).flowStack (tailOf (StreamBridge.scanSeed input).tokens) sp sp sp [] := by
+    refine ⟨s_fl, ?_⟩
+    obtain ⟨n, kc, km, g, s0, hB, hsz, _⟩ := s_fl
+    have hks : (StreamBridge.scanSeed input).flowStack = #[] := Array.eq_empty_of_size_eq_zero (by omega)
+    rw [h0, hks] at hB ⊢
+    generalize tailOf (StreamBridge.scanSeed input).tokens = tl at hB ⊢
+    cases hB with
+    | nil sp tl => exact ⟨#[], 0, KmSound.empty _ 0, fun n _ => ⟨.nil _ _, by omega⟩⟩
+    | «open» d ks km tl sp_block sp_cur h => cases h
+  exact ⟨sp, sp, sp, sp, sp, sp, [], [], 0, s1, .nil sp, h_flowT, s_pn, s_corr,
+    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩,
+    .single _ sp sp sp [] [] h_prefix (.none _) (.nil _), by simpa using h_go,
+    .inr ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_prefix⟩⟩
+
+/-- The flow depth of the `k`-th state (0 where there is none). -/
+def lvl (input : String) (k : Nat) : Nat :=
+  match stateAt input k with | some s => s.flowLevel | none => 0
+
+/-- **`FlowInv` on real scanner states**: every state from the first step to step `k + 1`, when the
+first step opens and the depth stays positive. -/
+lemma flowInv_at (input : String) (hB : seedGoB input = true) : ∀ (k : Nat) (s : ScannerState),
+    stateAt input (k + 1) = some s → (∀ j, j ≤ k → 1 ≤ lvl input (j + 1)) → FlowInv ⟨input.toList, 0⟩ s := by
+  intro k
+  induction k with
+  | zero =>
+    intro s h h_in
+    obtain ⟨s0, h0, h_ok⟩ := stateAt_succ h
+    cases h0
+    have hl := h_in 0 (Nat.le_refl _)
+    simp only [lvl, h] at hl
+    exact flow_open_step _ _ s h_ok (scanSeed_depth0 input).1 hl
+      (fun sp c hp => seed_openFacts input sp c (seedGo_spec hB sp c hp))
+  | succ k ih =>
+    intro s h h_in
+    obtain ⟨s1, h1, h_ok⟩ := stateAt_succ h
+    have hl1 := h_in k (by omega)
+    simp only [lvl, h1] at hl1
+    have hl := h_in (k + 1) (Nat.le_refl _)
+    simp only [lvl, h] at hl
+    exact (flow_fold_step _ s1 s h_ok hl1 (ih s1 h1 (fun j hj => h_in j (by omega)))).1 hl
+
+/-- The walk's side conditions, evaluated: no token event at the seed's preprocess, depth positive
+on steps `1 … k + 1`, and step `k + 2` back at depth 0. -/
+def walkB (input : String) (k : Nat) : Bool :=
+  seedGoB input && (List.range (k + 1)).all (fun j => decide (1 ≤ lvl input (j + 1))) &&
+    (match stateAt input (k + 2) with | some s => decide (s.flowLevel = 0) | none => false)
+
+/-- **The base close on a real scanner state**: `TDepth0` with the scanner bundle, after `k + 1`
+steps inside. -/
+lemma close_of_walkB {input : String} {k : Nat} (h : walkB input k = true) :
+    ∃ s3, stateAt input (k + 2) = some s3 ∧ TDepth0 ⟨input.toList, 0⟩ s3 ∧ ScanBundle s3 := by
+  simp only [walkB, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at h
+  obtain ⟨⟨hB, h_in⟩, h3⟩ := h
+  cases h3s : stateAt input (k + 2) with
+  | none => rw [h3s] at h3; cases h3
+  | some s3 =>
+    rw [h3s] at h3
+    have h0 : s3.flowLevel = 0 := by simpa using h3
+    obtain ⟨s2, h2, h_ok⟩ := stateAt_succ h3s
+    have hl2 := h_in k (by omega)
+    simp only [lvl, h2] at hl2
+    exact ⟨s3, rfl, (flow_fold_step _ s2 s3 h_ok hl2
+      (flowInv_at input hB k s2 h2 (fun j hj => h_in j (by omega)))).2 h0⟩
+
+/-- Line-start opens, with the number of steps inside (less one) up to the base close. -/
+def rows : List (String × Nat) :=
+  [("[a]", 1), ("{a: b}", 3), ("[[a], {b: c}]", 9), ("[&x a, *x]", 4), ("# c\n[a]", 1), ("\n\n[a]", 1),
+   ("  [a]", 1), ("[a]\n", 1), ("[]", 0), ("[a]: b", 1)]
+
+example : walkB "[a]" 1 = true := by native_decide
+example := close_of_walkB (input := "[a]") (k := 1) (by native_decide)
+example := close_of_walkB (input := "{a: b}") (k := 3) (by native_decide)
+example := close_of_walkB (input := "[[a], {b: c}]") (k := 9) (by native_decide)
+example := close_of_walkB (input := "[&x a, *x]") (k := 4) (by native_decide)
+example := close_of_walkB (input := "# c\n[a]") (k := 1) (by native_decide)
+example := close_of_walkB (input := "[]") (k := 0) (by native_decide)
+-- The implicit key: the open and the close hold at the line start; the `:` after it is the block side's.
+example := close_of_walkB (input := "[a]: b") (k := 1) (by native_decide)
+
+/-- The seed of `[a]` is not `OpenParked`: `flowOpen`'s other side is open to it too. -/
+example (s_prep : ScannerState) : ¬ OpenParked (StreamBridge.scanSeed "[a]") s_prep := seed_not_parked "[a]" s_prep
+
+/-- The first `k` with `walkB`, and the token events at the base close. -/
+def read (input : String) (fuel : Nat) : Option (Nat × List Event) :=
+  ((List.range fuel).find? (walkB input ·)).bind fun k =>
+    (stateAt input (k + 2)).map fun s => (k, (goOut s.tokens.toList []).1)
+end W
+
+/-! Review of item 559: the grammar side, checked WITHOUT the fold.  Hand derivations by the
+annotated grammar's constructors alone, and the reference lexer's events beside the walk's. -/
+namespace G
+lemma eofComments (k : Nat) : SSLComments ⟨[], k⟩ ⟨[], k⟩ :=
+  .withComment _ _ _ (.noSep _ _ (.eof k)) (.nil _)
+
+/-- A flow node at column 0 closing at the input's end is a whole stream: the line-start route's
+shape (`startOfLine`, `flowInBlock 0 .blockIn`, a bare document), spelled out by constructors. -/
+lemma stream_of_flow {cs : List Char} {k : Nat} {ev : List Event}
+    (h : TFlowNode 0 .flowOut ⟨cs, 0⟩ ⟨[], k⟩ ev) : TLYamlStream ⟨cs, 0⟩ ⟨[], k⟩ ev := by
+  simpa using TLYamlStream.single ⟨cs, 0⟩ ⟨cs, 0⟩ ⟨[], k⟩ ⟨[], k⟩ ev [] (.nil _)
+    (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+      (.flowInBlock 0 .blockIn _ ⟨cs, 0⟩ _ _ ev (.inline _ _ _ (.startOfLine cs)) h (eofComments k)))))
+    (.nil _)
+
+/-- `[]`, by hand. -/
+example : TraceOf "[]" [] :=
+  ⟨2, stream_of_flow (.content _ _ _ _ _ (.flowSeq _ _ _ _ _
+    (.empty 0 .flowOut ⟨['[', ']'], 0⟩ ⟨[']'], 1⟩ ⟨[']'], 1⟩ ⟨[], 2⟩ (.mk _ _) (.none _) (.mk _ _))))⟩
+
+lemma plain_a (rest : List Char) (col : Nat) : SNsPlain 0 .flowIn ⟨'a' :: rest, col⟩ ⟨rest, col + 1⟩ :=
+  .mk 0 .flowIn _ _ _ (.mk .flowIn _ _ _
+    (.nonIndicator .flowIn 'a' rest col (by unfold isNsPlainSafe isNsChar; decide) (by decide)) (.nil _)) (.nil _)
+
+/-- `[a]`, by hand. -/
+example : TraceOf "[a]" [] :=
+  ⟨3, stream_of_flow (.content _ _ _ _ _ (.flowSeq _ _ _ _ _
+    (.nonempty 0 .flowOut ⟨['[', 'a', ']'], 0⟩ ⟨['a', ']'], 1⟩ ⟨['a', ']'], 1⟩ ⟨[']'], 2⟩ ⟨[], 3⟩ []
+      (.mk _ _) (.none _)
+      (.single 0 .flowIn _ _ _ [] (.node _ _ _ _ _ (.content _ _ _ _ _ (.plain _ _ _ _ (plain_a _ _)))) (.none _))
+      (.mk _ _))))⟩
+
+lemma whites_col {s s' : SurfPos} (h : GStar SSWhite s s') : s.col ≤ s'.col := by
+  induction h with
+  | nil _ => exact Nat.le_refl _
+  | cons _ _ _ h1 _ ih => cases h1 <;> simp at ih ⊢ <;> omega
+
+/-- Refutable side: the zero-width separation the route starts with exists at column 0 only. -/
+example {s s' : SurfPos} (h : SSeparateInLine s s') (e : s' = s) : s.col = 0 := by
+  cases h with
+  | startOfLine _ => rfl
+  | whites _ _ h =>
+    cases h with
+    | mk _ _ h1 h2 =>
+      have := whites_col h2
+      cases h1 <;> subst e <;> simp at this <;> omega
+
+/-- The reference lexer's events on a row (none where it refuses). -/
+def ref (input : String) : Option (List Event) := (L4YAML.Proofs.Serialization.EventsOf.refLex input).map L4YAML.Proofs.Serialization.EventsOf.eventsOfSegs
+
+/-- The scan limit of every reading below. -/
+def fuel : Nat := 24
+
+/-- The walk's rows as the runtime prints them. -/
+def walks : List (Option (Nat × List Event)) := W.rows.map fun (i, _) => W.read i fuel
+
+/-- The reference lexer's events, row by row. -/
+def refs : List (Option (List Event)) := W.rows.map fun (i, _) => ref i
+
+/-- Inputs with no line-start walk: the first step is not a flow open, or the collection is not closed. -/
+def refused : List String := ["a", "--- [a]", "- [a]", "k: [a]", "&x [a]", "[a", ""]
+
+/-- The token events expected at each row's base close. -/
+def expectedEvents : List (Option (List Event)) := W.rows.map fun (i, _) =>
+  some (if i == "[&x a, *x]" then [.defineAnchor "x", .useAlias "x"] else [])
+
+-- `P159 G2`–`G5`, each stated once: read by the build (below) and by the runtime suite.
+def g2 : Bool := walks.map (·.map (·.1)) == W.rows.map fun (_, k) => some k
+def g3 : Bool := walks.map (·.map (·.2)) == expectedEvents
+def g4 : Bool := (refused.map fun i => W.read i fuel) == List.replicate refused.length none
+def g5 : Bool := refs == walks.map (·.map (·.2))
+
+-- Build-gating: a mismatch fails `lake build`, not only the suite's printout.
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+example : g4 = true := by native_decide
+example : g5 = true := by native_decide
+end G
+end P159
+
+namespace P159Test
+def testLineStart (state : IO.Ref TestCollector) : IO Unit := do
+  let lv := (List.range 4).map fun k => (P158.stateAt "[a]" k).map (·.flowLevel)
+  IO.println s!"P159 flow levels on `[a]` {repr lv}"
+  check state "P159 G1: the four states of `[a]` exist: depth 0 at the seed, 1 after `[` and `a`, 0 after `]`"
+    (lv == [some 0, some 1, some 1, some 0])
+  IO.println s!"P159 walks {repr P159.G.walks}"
+  check state "P159 G2: on every line-start row the walk's conditions hold at the pinned step count" P159.G.g2
+  check state "P159 G3: the token events at the base close are the flow's own (anchor, alias), nothing else" P159.G.g3
+  check state "P159 G4: refutable: no walk where the first step is not a flow open, or the collection is not closed"
+    P159.G.g4
+  IO.println s!"P159 refLex {repr P159.G.refs}"
+  check state "P159 G5: independent of the fold: the reference lexer reads the same events on every row" P159.G.g5
+end P159Test
 
 namespace P155Test
 def testFlowRoute (state : IO.Ref TestCollector) : IO Unit := do
@@ -23955,6 +24206,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P152Test.testKeyTokenSide state
   P155Test.testFlowRoute state
   P158Test.testOpenParked state
+  P159Test.testLineStart state
   P163Test.testConverseSkeleton state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state

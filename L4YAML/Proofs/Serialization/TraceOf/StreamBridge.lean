@@ -1484,7 +1484,8 @@ lemma flow_route_park {sp_start sp_scan sp_prep : SurfPos} {c : Char} {ev_c ev :
 
 /-- **What a depth-0 `[` / `{` needs from the block side** (item 558): the S-side tuple, the scanner
 bundle, the closed stream and the preprocessed token events, and the park with its floor.  The last
-conjunct excludes the under-run (the bracket left of the park's indentation: not this park's). -/
+disjunction is the park (with its floor, the under-run excluded) or the line start (item 559:
+nothing pending at column 0, floor 0, the bare-document route). -/
 @[expose] def OpenFacts (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
   ∃ sp_gram sp_block sp_base sp_flow sp_scan sp_blockT ev_c ev m,
     SLYamlStream sp_start sp_gram ∧ BlockStack sp_gram sp_block ∧
@@ -1492,9 +1493,11 @@ conjunct excludes the under-run (the bracket left of the park's indentation: not
     PendingNode sc false sp_start sp_flow sp_scan ∧ ScannerSurfCorr sc sp_scan ∧ ScanBundle sc ∧
     TLYamlStream sp_start sp_blockT ev_c ∧
     goOut s_prep.tokens.toList [] = (ev_c ++ ev, []) ∧
-    ContentPark sp_start sp_scan c ev_c m ev ∧ IndentFloor sc m ∧ NextIsSep sc ∧
-    (∀ sp_prep sp_mid, ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid → sp_mid.col = 0 →
-      ¬ WhiteRunUnderRun m sp_mid sp_prep)
+    ((ContentPark sp_start sp_scan c ev_c m ev ∧ IndentFloor sc m ∧ NextIsSep sc ∧
+      (∀ sp_prep sp_mid, ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid → sp_mid.col = 0 →
+        ¬ WhiteRunUnderRun m sp_mid sp_prep)) ∨
+     (m = 0 ∧ sp_scan.col = 0 ∧ ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_scan sp_m ev_n →
+        TLYamlStream sp_start sp_m (ev_c ++ ev ++ ev_n)))
 
 /-- **The base open, one fold step** (item 558): at depth 0 only the flow dispatcher raises the
 depth; the park's separation comes off the preprocess, its route takes the bracket's position. -/
@@ -1542,7 +1545,7 @@ lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
               · rename_i s_flow_out h_flow_disp
                 have h := Except.ok.inj h_ok; injection h with h; subst h
                 obtain ⟨sp_gram, sp_block, sp_base, sp_flow, sp_scan, sp_blockT, ev_c, ev_o, m, h_stream, h_stack,
-                  h_flowK, h_pending, h_corr, b, h_closed, h_go, park, h_floor, h_next, h_nur⟩ := hO _ _ h_pre
+                  h_flowK, h_pending, h_corr, b, h_closed, h_go, h_side⟩ := hO _ _ h_pre
                 obtain ⟨g', bl', fl', sn', ev_g, q1, q2, arm, q4, _, q6, q7, q8⟩ :=
                   accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_flow_out c_pre
                     h_stream h_stack h_flowK (fun _ => h_pending) h_corr (fun h => by omega) h_pre b.sound h_dn h_fv
@@ -1551,28 +1554,42 @@ lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                   cases arm with
                   | openBase bb _ _ _ _ _ h_c => subst h_c; cases bb <;> simp
                   | _ => omega
-                obtain ⟨sp_prep, hcorr_prep, h_sep_or⟩ :=
-                  preprocess_some_separate_at_floor m sc sp_scan s_pre c_pre h_floor h_corr h_pre (GStar.nil _)
-                    (fun _ _ => h_next.gate)
-                have h_sep_or := h_sep_or.imp_left (fun h => And.intro (resolve_eps_of_next h_next
-                  h_corr hcorr_prep (preprocess_some_peek h_pre) h_c h.1) h.2)
-                rcases h_sep_or with ⟨h_sep, h_floor_prep⟩ | ⟨sp_mid, h_ssl, h_col, h_ur, _⟩
-                · rcases q4 with ⟨_, sb, hsb, hK⟩ | ⟨h0', _⟩
+                have h_open : ∃ sb, ScannerSurfCorr s_pre sb ∧
+                    TFlowStackK sp_start s_flow_out s_flow_out.flowLevel s_flow_out.flowStack
+                      (tailOf s_flow_out.tokens) bl' sb fl' ([] ++ ev_g) := by
+                  rcases q4 with ⟨_, sb, hsb, hK⟩ | ⟨h0', _⟩
                   · rcases hsb with ⟨hpos, _⟩ | ⟨_, _, hbr⟩
                     · omega
+                    · exact ⟨sb, hbr, hK⟩
+                  · omega
+                obtain ⟨sb, hbr, hK⟩ := h_open
+                have h_route : FlowRoute sp_start sb m (ev_c ++ ev_o) ∧ m ≤ minContentIndentOf s_flow_out := by
+                  rcases h_side with ⟨park, h_floor, h_next, h_nur⟩ | ⟨rfl, h_col, h_bare_route⟩
+                  · obtain ⟨sp_prep, hcorr_prep, h_sep_or⟩ :=
+                      preprocess_some_separate_at_floor m sc sp_scan s_pre c_pre h_floor h_corr h_pre (GStar.nil _)
+                        (fun _ _ => h_next.gate)
+                    have h_sep_or := h_sep_or.imp_left (fun h => And.intro (resolve_eps_of_next h_next
+                      h_corr hcorr_prep (preprocess_some_peek h_pre) h_c h.1) h.2)
+                    rcases h_sep_or with ⟨h_sep, h_floor_prep⟩ | ⟨sp_mid, h_ssl, h_col, h_ur, _⟩
                     · have hsb : sb = sp_prep := ScannerSurfCorr_unique hbr hcorr_prep
                       subst hsb
-                      have h_m : m ≤ minContentIndentOf s_flow_out := by
-                        rw [minContentIndentOf_congr
-                          ((L4YAML.Proofs.FlowIndentStable.dispatchFlowIndicators_preserves_indents h_flow_disp).trans
-                            (by split <;> rfl : (if s_pre.allowDirectives then
-                                { s_pre with allowDirectives := false, documentEverStarted := true }
-                              else s_pre).indents = s_pre.indents))]
-                        exact h_floor_prep
-                      exact ⟨g', bl', sb, fl', sn', sp_blockT, ev_c, ev_o, [] ++ ev_g, m, q1, q2, hK, q6, q7 (by omega),
-                        (q8 _ _).2 h0 h_go, b.step h_ok₀, h_closed, flow_route_park park h_sep, h_m⟩
-                  · omega
-                · exact absurd h_ur (h_nur _ _ hcorr_prep h_ssl h_col)
+                      refine ⟨flow_route_park park h_sep, ?_⟩
+                      rw [minContentIndentOf_congr
+                        ((L4YAML.Proofs.FlowIndentStable.dispatchFlowIndicators_preserves_indents h_flow_disp).trans
+                          (by split <;> rfl : (if s_pre.allowDirectives then
+                              { s_pre with allowDirectives := false, documentEverStarted := true }
+                            else s_pre).indents = s_pre.indents))]
+                      exact h_floor_prep
+                    · exact absurd h_ur (h_nur _ _ hcorr_prep h_ssl h_col)
+                  · obtain ⟨sp_prep, h_sep, hcorr_prep⟩ :=
+                      preprocess_some_separate_lines_0 sc sp_scan s_pre c_pre h_corr h_col h_pre
+                    have hsb : sb = sp_prep := ScannerSurfCorr_unique hbr hcorr_prep
+                    subst hsb
+                    exact ⟨fun sp_tok evs hT sp_mid h_ssl => h_bare_route sp_mid evs
+                      (.flowInBlock 0 .blockIn sp_scan sb sp_tok sp_mid evs h_sep (.content _ _ _ _ _ hT) h_ssl),
+                      Nat.zero_le _⟩
+                exact ⟨g', bl', sb, fl', sn', sp_blockT, ev_c, ev_o, [] ++ ev_g, m, q1, q2, hK, q6, q7 (by omega),
+                  (q8 _ _).2 h0 h_go, b.step h_ok₀, h_closed, h_route.1, h_route.2⟩
               · rename_i h_flow_none
                 split at h_ok
                 · simp at h_ok
