@@ -1606,7 +1606,8 @@ structure ScanTraceGap (B BF : ScannerState → Prop) (input : String) : Prop wh
   /-- A step that starts and ends in block context. -/
   block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
     TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc → TDepth0 ⟨input.toList, 0⟩ s' ∧ B s'
-  /-- `[` / `{` at depth 0. -/
+  /-- `[` / `{` at depth 0.  The `FlowInv` side is the field as it stood before item 558 and is NOT
+  guarded to the opens with no park: a caller may supply it at any open, which is the larger debt. -/
   flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
     TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc →
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
