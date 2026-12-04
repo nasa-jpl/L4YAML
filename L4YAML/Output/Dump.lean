@@ -141,10 +141,10 @@ structure DumpConfig where
       string.  This is how `toYaml` marks non-string primitives.  When `false`
       the tag is written out (`!!bool true`). -/
   plainCoreScalars : Bool := true
-  /-- Write every tag in verbatim form `!<…>` (`!foo` as `!<!foo>`, `!!int` as
-      `!<tag:yaml.org,2002:int>`), so its meaning does not depend on the `%TAG`
-      directives in force.  `dumpDocument` turns this on for a document whose
-      directives redeclare `!` or `!!`. -/
+  /-- Write every tag in verbatim form `!<…>` with its stored text (`!foo` as
+      `!<!foo>`, `!!int` as `!<!!int>`), so no `%TAG` directive can rebind it.
+      `dumpDocument` turns this on for a document whose directives redeclare
+      `!` or `!!`. -/
   verbatimTags : Bool := false
   deriving Repr, BEq, Inhabited, ToJson
 
@@ -497,16 +497,16 @@ def pushUriChars (acc : String) : List Char → String
 
     With `verbatim` (the document redeclares `!` or `!!`, or
     `DumpConfig.verbatimTags`), a shorthand is written verbatim too, so no `%TAG`
-    directive can rebind it: `!foo` as `!<!foo>`, `!!int` as
-    `!<tag:yaml.org,2002:int>`. -/
+    directive can rebind it: `!foo` as `!<!foo>`, `!!int` as `!<!!int>`, which
+    is how the parser stores them. -/
 def tagProperty (t : String) (verbatim : Bool := false) : String :=
   let uri (cs : List Char) : String := (pushUriChars "!<" cs).push '>'
   let isUri (cs : List Char) : Bool := pushUriChars "" cs == String.ofList cs
   match t.toList with
   | ['!'] => t
   | '!' :: '!' :: rest =>
-    if rest.isEmpty || !rest.all CharPredicates.isTagCharBool || !isUri rest then uri t.toList
-    else if verbatim then uri ("tag:yaml.org,2002:".toList ++ rest)
+    if verbatim || rest.isEmpty || !rest.all CharPredicates.isTagCharBool || !isUri rest then
+      uri t.toList
     else t
   | '!' :: '<' :: rest =>
     if rest.length > 1 && rest.getLast? == some '>' && isUri rest.dropLast then t

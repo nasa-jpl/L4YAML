@@ -83,7 +83,7 @@ open L4YAML L4YAML.Dump
 #guard tagProperty "a%2Fb%" == "!<a%2Fb%25>"
 #guard tagProperty "!a%zz" == "!<!a%25zz>"
 #guard tagProperty "!foo" true == "!<!foo>"
-#guard tagProperty "!!int" true == "!<tag:yaml.org,2002:int>"
+#guard tagProperty "!!int" true == "!<!!int>"
 #guard tagProperty "!" true == "!"
 #guard dump (.scalar ⟨"v", .plain, some "!foo", none, none⟩) { verbatimTags := true } ==
   "!<!foo> v"

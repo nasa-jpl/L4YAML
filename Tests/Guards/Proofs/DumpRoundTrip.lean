@@ -188,6 +188,10 @@ private def docTagRoundTrips (input : String) : Bool :=
 #guard docTagRoundTrips "%TAG ! tag:example.com,2000:\n---\n[!<!foo> a, !bar b, !<x:y> c]"
 #guard docTagRoundTrips "%TAG !! tag:example.com,2000:\n---\n!!int 5"
 #guard docTagRoundTrips "%TAG !! tag:example.com,2000:\n---\n!<tag:yaml.org,2002:int> 5"
+-- `%TAG !! !!` makes `!!str` a local tag; it is not written as the standard one
+#guard docTagRoundTrips "%TAG !! !!\n---\n!!str a"
+#guard docTagRoundTrips "%TAG !! !!\n---\n[!!int 5, !<!!map> {a: b}]"
+#guard docTagRoundTrips "%TAG ! !\n---\n!foo a"
 #guard docTagRoundTrips "%TAG !e! tag:example.com,2000:\n---\n- !e!foo a\n- !bar b\n- !!str c"
 
 -- A `%` that does not start a `%XX` escape is escaped, so the output is valid
