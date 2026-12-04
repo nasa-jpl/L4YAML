@@ -23378,6 +23378,55 @@ def read (input : String) (fuel : Nat) : Option (Nat × List Event) :=
   ((List.range fuel).find? (walkB input ·)).bind fun k =>
     (stateAt input (k + 2)).map fun s => (k, (goOut s.tokens.toList []).1)
 end W
+
+/-! Review of item 559: the grammar side, checked WITHOUT the fold.  Hand derivations by the
+annotated grammar's constructors alone, and the reference lexer's events beside the walk's. -/
+namespace G
+lemma eofComments (k : Nat) : SSLComments ⟨[], k⟩ ⟨[], k⟩ :=
+  .withComment _ _ _ (.noSep _ _ (.eof k)) (.nil _)
+
+/-- A flow node at column 0 closing at the input's end is a whole stream: the line-start route's
+shape (`startOfLine`, `flowInBlock 0 .blockIn`, a bare document), spelled out by constructors. -/
+lemma stream_of_flow {cs : List Char} {k : Nat} {ev : List Event}
+    (h : TFlowNode 0 .flowOut ⟨cs, 0⟩ ⟨[], k⟩ ev) : TLYamlStream ⟨cs, 0⟩ ⟨[], k⟩ ev := by
+  simpa using TLYamlStream.single ⟨cs, 0⟩ ⟨cs, 0⟩ ⟨[], k⟩ ⟨[], k⟩ ev [] (.nil _)
+    (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+      (.flowInBlock 0 .blockIn _ ⟨cs, 0⟩ _ _ ev (.inline _ _ _ (.startOfLine cs)) h (eofComments k)))))
+    (.nil _)
+
+lemma trace_empty : TraceOf "[]" [] :=
+  ⟨2, stream_of_flow (.content _ _ _ _ _ (.flowSeq _ _ _ _ _
+    (.empty 0 .flowOut ⟨['[', ']'], 0⟩ ⟨[']'], 1⟩ ⟨[']'], 1⟩ ⟨[], 2⟩ (.mk _ _) (.none _) (.mk _ _))))⟩
+
+lemma plain_a (rest : List Char) (col : Nat) : SNsPlain 0 .flowIn ⟨'a' :: rest, col⟩ ⟨rest, col + 1⟩ :=
+  .mk 0 .flowIn _ _ _ (.mk .flowIn _ _ _
+    (.nonIndicator .flowIn 'a' rest col (by unfold isNsPlainSafe isNsChar; decide) (by decide)) (.nil _)) (.nil _)
+
+lemma trace_a : TraceOf "[a]" [] :=
+  ⟨3, stream_of_flow (.content _ _ _ _ _ (.flowSeq _ _ _ _ _
+    (.nonempty 0 .flowOut ⟨['[', 'a', ']'], 0⟩ ⟨['a', ']'], 1⟩ ⟨['a', ']'], 1⟩ ⟨[']'], 2⟩ ⟨[], 3⟩ []
+      (.mk _ _) (.none _)
+      (.single 0 .flowIn _ _ _ [] (.node _ _ _ _ _ (.content _ _ _ _ _ (.plain _ _ _ _ (plain_a _ _)))) (.none _))
+      (.mk _ _))))⟩
+
+lemma whites_col {s s' : SurfPos} (h : GStar SSWhite s s') : s.col ≤ s'.col := by
+  induction h with
+  | nil _ => exact Nat.le_refl _
+  | cons _ _ _ h1 _ ih => cases h1 <;> simp at ih ⊢ <;> omega
+
+/-- Refutable side: the zero-width separation the route starts with exists at column 0 only. -/
+lemma sep_refl_col0 {s s' : SurfPos} (h : SSeparateInLine s s') (e : s' = s) : s.col = 0 := by
+  cases h with
+  | startOfLine _ => rfl
+  | whites _ _ h =>
+    cases h with
+    | mk _ _ h1 h2 =>
+      have := whites_col h2
+      cases h1 <;> subst e <;> simp at this <;> omega
+
+/-- The reference lexer's events on a row (none where it refuses). -/
+def ref (input : String) : Option (List Event) := (L4YAML.Proofs.Serialization.EventsOf.refLex input).map L4YAML.Proofs.Serialization.EventsOf.eventsOfSegs
+end G
 end P159
 
 namespace P159Test
@@ -23395,6 +23444,10 @@ def testLineStart (state : IO.Ref TestCollector) : IO Unit := do
       some (if i == "[&x a, *x]" then [.defineAnchor "x", .useAlias "x"] else []))
   check state "P159 G4: refutable: no walk where the first step is not a flow open, or the collection is not closed"
     ((["a", "--- [a]", "- [a]", "k: [a]", "&x [a]", "[a", ""].map fun i => P159.W.read i 24) == List.replicate 7 none)
+  let rf := P159.W.rows.map fun (i, _) => P159.G.ref i
+  IO.println s!"P159 refLex {repr rf}"
+  check state "P159 G5: independent of the fold: the reference lexer reads the same events on every row"
+    (rf == rs.map (·.map (·.2)))
 end P159Test
 
 namespace P155Test
