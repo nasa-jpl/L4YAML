@@ -54825,7 +54825,7 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 ### Item 556 (2026-12-03)
 
-**(β) PR 15, the base open `flowOpen` PRICED by statement — entry opened with its predictions; the readings follow.**
+**(β) PR 15, the base open `flowOpen` PRICED by statement (`P156`, two test instances, no library code) — two links are missing: the bracket's cursor, and the open face's untagged anchor-kept side.**
 
 **The mandate.**  Item 555's NEXT, clause (1): price, by statement, what `B` must hold for `flowOpen : TDepth0 sc ∧ B sc → FlowInv s' ∧ BF s'`.  No library code in this item.
 
