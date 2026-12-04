@@ -1595,11 +1595,19 @@ lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
 
 end FlowFold
 
+/-- Every token of the trailing property run (newest first) starts right of column `i`. -/
+@[expose] def PropsRight (i : Int) : List (Positioned YamlToken) → Prop
+  | [] => True
+  | t :: ts => match t.val with
+    | .anchor _ | .tag _ _ => i < t.pos.col ∧ PropsRight i ts
+    | _ => True
+
 /-- **The bracket stands behind a park's token, right of the open indentation** (item 558, review):
-the scanner's last token is one a `ContentPark` is read off (`---`, `-`, `?`, `:`, an anchor, a tag)
-and the preprocessed cursor is not a sibling's column (`k:⏎[a]: b`).  Projections of the two states. -/
+the scanner's last token is one a `ContentPark` is read off (`---`, `-`, `?`, `:`, an anchor, a tag),
+and neither the bracket nor a property before it stands at a sibling's column (`k:⏎[a]: b`,
+`k:⏎&x [a]: b`).  Projections of the two states. -/
 @[expose] def OpenParked (sc s_prep : ScannerState) : Prop :=
-  sc.currentIndent < s_prep.col ∧
+  sc.currentIndent < s_prep.col ∧ PropsRight sc.currentIndent sc.tokens.toList.reverse ∧
   match sc.tokens.back? with
   | some t => (match t.val with
     | .documentStart | .blockEntry | .key | .value | .anchor _ | .tag _ _ => True

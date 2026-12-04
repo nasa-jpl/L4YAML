@@ -23132,9 +23132,24 @@ lemma flowInv_parked (s2 : ScannerState) (h : stateAt "--- [a]" 2 = some s2) :
   have hd' : s1.flowLevel = 0 ∧ 1 ≤ s2.flowLevel := by simpa using hd
   exact flow_open_step _ s1 s2 h_ok hd'.1 hd'.2 (park_openFacts s1 h1)
 
+/-- `PropsRight`, computed. -/
+def propsRightB (i : Int) : List (Positioned YamlToken) → Bool
+  | [] => true
+  | t :: ts => match t.val with
+    | .anchor _ | .tag _ _ => decide (i < t.pos.col) && propsRightB i ts
+    | _ => true
+
+lemma propsRightB_iff (i : Int) (l : List (Positioned YamlToken)) : propsRightB i l = true ↔ PropsRight i l := by
+  induction l with
+  | nil => simp [propsRightB, PropsRight]
+  | cons t ts ih =>
+    unfold propsRightB PropsRight
+    generalize t.val = v
+    cases v <;> simp [ih]
+
 /-- `OpenParked`, computed. -/
 def parkedB (sc s_prep : ScannerState) : Bool :=
-  decide (sc.currentIndent < s_prep.col) &&
+  decide (sc.currentIndent < s_prep.col) && propsRightB sc.currentIndent sc.tokens.toList.reverse &&
   match sc.tokens.back? with
   | some t => (match t.val with
     | .documentStart | .blockEntry | .key | .value | .anchor _ | .tag _ _ => true
@@ -23143,6 +23158,7 @@ def parkedB (sc s_prep : ScannerState) : Bool :=
 
 lemma parkedB_iff (sc s_prep : ScannerState) : parkedB sc s_prep = true ↔ OpenParked sc s_prep := by
   unfold parkedB OpenParked
+  rw [Bool.and_eq_true, Bool.and_eq_true, propsRightB_iff, and_assoc]
   cases sc.tokens.back? with
   | none => simp
   | some t => simp only; generalize t.val = v; cases v <;> simp
@@ -23193,12 +23209,16 @@ def rows : List (String × Bool) :=
    ("k:\n  [a]", true), ("? [a]", true), ("&x [a]", true), ("!t [a]", true), ("&x !t {a: b}", true),
    ("[a]", false), ("{a: b}", false), ("[a]: b", false), ("x: y\n[a]: b", false), ("a\n...\n[b]", false),
    -- a sibling key at the open indentation, behind a `:` / an anchor (review): not the park's node
-   ("k:\n[1]: b", false), ("a:\n  k:\n[1]: b", false), ("k: &x\n[a]: b", false), ("a:\n  k:\n  [1]: b", false)]
+   ("k:\n[1]: b", false), ("a:\n  k:\n[1]: b", false), ("k: &x\n[a]: b", false), ("a:\n  k:\n  [1]: b", false),
+   -- a property at the sibling's column, the bracket right of it (second review)
+   ("k:\n&x [1]: b", false), ("k: &x\n!t [1]: b", false), ("a:\n  k:\n  &x !t [1]: b", false),
+   -- the value's own properties, on the next line and deeper
+   ("k:\n  &x [1]", true), ("k: &x\n  !t [1]", true)]
 
 def testOpenParked (state : IO.Ref TestCollector) : IO Unit := do
   let rs := rows.map fun (i, _) => P158.openFrom i 16 0
   IO.println s!"P158 rows {repr rs}"
-  check state "P158 G1: every row has a depth-0 open, and OpenParked holds exactly on the rows behind a park's token and right of the open indentation"
+  check state "P158 G1: every row has a depth-0 open, and OpenParked holds exactly where the bracket and the properties before it stand behind a park's token, right of the open indentation"
     (rs == rows.map fun (_, e) => some e)
   check state "P158 G2: the three states of `--- [a]` up to the open exist"
     ((P158.stateAt "--- [a]" 2).isSome)
