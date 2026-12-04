@@ -22489,7 +22489,7 @@ lemma flowStep_F0 (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNextTo
                     h_stream h_stack h_flowK h_pending h_corr h_interior h_pre b.sound h_dn h_fv h_bare
                     b.base b.mono h_str_eq h_flow_disp
                 rcases q4 with ⟨_, sb, hsb, hK⟩ | ⟨h0, _⟩
-                · rcases hsb with rfl | ⟨h0, _⟩
+                · rcases hsb with ⟨_, rfl⟩ | ⟨h0, _⟩
                   · exact ⟨g', bl', sb, fl', sn', ev_pre, ev ++ ev_g, p, q1, q2, hK, q6, q7 (by omega),
                       ((q8 ev_pre p).1 (by omega) h_cpl).1 (by omega), hb'⟩
                   · omega
@@ -22671,10 +22671,10 @@ def split (s : String) : Option (List Event × List Event) := do
   if post.take pre.length == pre then some (pre, post.drop pre.length) else none
 end P155
 
-/-! **Priority 156 (item 556): the base open, PRICED by statement.**  What `FlowInv s'` costs at a
-depth-0 `[` / `{`, every premise explicit.  The second disjunct is the face the statement of
-`accum_step_flow_pairK` does not exclude at depth 0 (the anchor kept); `h_route` is assumed at EVERY
-bracket position because the step ties its bracket to no cursor. -/
+/-! **Priority 156 (items 556, 557): the base open.**  What `FlowInv s'` costs at a depth-0 `[` / `{`,
+every premise explicit.  Item 557: the open face is tagged by the incoming depth and names its bracket
+at the preprocessed cursor, so the route is taken at that ONE position and the conclusion is `FlowInv`
+alone (item 556 read a disjunction and a route at every bracket position). -/
 namespace P156
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
 open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
@@ -22702,18 +22702,18 @@ example {sp_start sp_gram sp_block sp_base sp_flow sp_scan sp_blockT : SurfPos} 
         else s_pre) c = .ok (some s'))
     (h_closed : TLYamlStream sp_start sp_blockT ev_c)
     (h_go : goOut s_pre.tokens.toList [] = (ev_c ++ ev_o, []))
-    (h_route : ∀ sp_br sp_fl, GLit c sp_br sp_fl → FlowRoute sp_start sp_br m (ev_c ++ ev_o))
+    (h_route : ∀ sp_prep, ScannerSurfCorr s_pre sp_prep → FlowRoute sp_start sp_prep m (ev_c ++ ev_o))
     (h_m : m ≤ minContentIndentOf s') :
-    FlowInv sp_start s' ∨ ∃ bl' fl' ev, TFlowStackK sp_start s' s'.flowLevel s'.flowStack (tailOf s'.tokens) bl' sp_base fl' ev := by
+    FlowInv sp_start s' := by
   obtain ⟨g', bl', fl', sn', ev_g, q1, q2, _, q4, _, q6, q7, q8⟩ :=
     accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s' c
       h_stream h_stack h_flowK (fun _ => h_pending) h_corr (fun h => by omega) h_pre b.sound h_dn h_fv h_bare
       b.base b.mono h_str h_disp
   rcases q4 with ⟨_, sb, hsb, hK⟩ | ⟨h0', _⟩
-  · rcases hsb with rfl | ⟨_, hbr⟩
-    · exact Or.inr ⟨_, _, _, hK⟩
-    · exact Or.inl ⟨g', bl', sb, fl', sn', sp_blockT, ev_c, ev_o, [] ++ ev_g, m, q1, q2, hK, q6, q7 (by omega),
-        (q8 _ _).2 h0 h_go, hb', h_closed, h_route _ _ hbr, h_m⟩
+  · rcases hsb with ⟨hpos, _⟩ | ⟨_, _, hbr⟩
+    · omega
+    · exact ⟨g', bl', sb, fl', sn', sp_blockT, ev_c, ev_o, [] ++ ev_g, m, q1, q2, hK, q6, q7 (by omega),
+        (q8 _ _).2 h0 h_go, hb', h_closed, h_route _ hbr, h_m⟩
   · omega
 
 -- At depth 0 the T stack is `nil`: it has no events and the flow position is the block position.

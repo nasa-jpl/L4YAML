@@ -7124,7 +7124,9 @@ inductive FlowArm (sc s' : ScannerState) (c : Char) (sp_block sp_flow sp_scan : 
       (h_fl : s'.flowLevel = 1) (h_ks : s'.flowStack = #[b]) (h_tl : tailOf s'.tokens = .sep)
       -- Item 520: the T fold's base mask — the pushed key is possible, read where the park said so.
       (h_km : ∃ kc, KmSound s' #[false] kc)
-      (h_sp : sp_flow' = sp_open) :
+      (h_sp : sp_flow' = sp_open)
+      -- Item 557: the bracket stands at the preprocessed cursor (the park's route lands there).
+      (h_br : ∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ScannerSurfCorr s_prep sp_br) :
       FlowArm sc s' c sp_block sp_flow sp_scan sp_block' sp_flow'
   | openNest (b : Bool) (sp_flow₂ sp_br sp_open : SurfPos)
       (gap : GapRead sc sp_flow sp_scan sp_flow₂)
@@ -19773,7 +19775,7 @@ lemma accum_step_flow (sc : ScannerState)
                 (tailOf_scanFlowSequenceStart _).1,
                 show (#[] : Array Bool).push true = #[true] from rfl]
             exact FlowStackB.openSeqBase false resume h_open (GOpt.none sp_open))
-      exact ⟨g', bl', fl', sn', q1, q2, ⟨q3, .openBase true sp_prep sp_open bl' fl' h0 rfl h_open (by omega) (by rw [ScannerFlowCollection.scanFlowSequenceStart_pushes_true, h_ad_ks0]; rfl) (tailOf_scanFlowSequenceStart _).1 q7 q8⟩, fun _ => q4, q5, q6⟩
+      exact ⟨g', bl', fl', sn', q1, q2, ⟨q3, .openBase true sp_prep sp_open bl' fl' h0 rfl h_open (by omega) (by rw [ScannerFlowCollection.scanFlowSequenceStart_pushes_true, h_ad_ks0]; rfl) (tailOf_scanFlowSequenceStart _).1 q7 q8 (fun _ h => by rw [h_preprocess] at h; cases h; exact hcorr_prep)⟩, fun _ => q4, q5, q6⟩
     · split at h_dispatch
       · -- c == ']' at depth 0: `if flowLevel == 0 then .error` — flowLevel = 0 ⇒ error.
         rw [h_ad0] at h_dispatch; simp at h_dispatch
@@ -19833,7 +19835,7 @@ lemma accum_step_flow (sc : ScannerState)
                     (tailOf_scanFlowMappingStart _).1,
                     show (#[] : Array Bool).push false = #[false] from rfl]
                 exact FlowStackB.openMapBase false resume h_open (GOpt.none sp_open))
-          exact ⟨g', bl', fl', sn', q1, q2, ⟨q3, .openBase false sp_prep sp_open bl' fl' h0 rfl h_open (by omega) (by rw [ScannerFlowCollection.scanFlowMappingStart_pushes_false, h_ad_ks0]; rfl) (tailOf_scanFlowMappingStart _).1 q7 q8⟩, fun _ => q4, q5, q6⟩
+          exact ⟨g', bl', fl', sn', q1, q2, ⟨q3, .openBase false sp_prep sp_open bl' fl' h0 rfl h_open (by omega) (by rw [ScannerFlowCollection.scanFlowMappingStart_pushes_false, h_ad_ks0]; rfl) (tailOf_scanFlowMappingStart _).1 q7 q8 (fun _ h => by rw [h_preprocess] at h; cases h; exact hcorr_prep)⟩, fun _ => q4, q5, q6⟩
         · split at h_dispatch
           · -- c == '}' at depth 0: error (flowLevel == 0).
             rw [h_ad0] at h_dispatch; simp at h_dispatch

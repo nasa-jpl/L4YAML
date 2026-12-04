@@ -1393,7 +1393,7 @@ lemma flow_fold_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                     b.base b.mono h_str_eq h_flow_disp
                 rcases q4 with ⟨hpos', sb, hsb, hK⟩ | ⟨h0, hin, hK0, sp_tok, hct, hclose⟩
                 · refine ⟨fun h1' => ?_, fun h0' => by omega⟩
-                  rcases hsb with rfl | ⟨h0, _⟩
+                  rcases hsb with ⟨_, rfl⟩ | ⟨h0, _⟩
                   · exact ⟨g', bl', sb, fl', sn', sp_blockT, ev_c, ev_o, ev ++ ev_g, m, q1, q2, hK, q6, q7 (by omega),
                       ((q8 _ _).1 (by omega) h_cpl).1 (by omega), hb', h_closed, h_route, h_m'⟩
                   · omega
