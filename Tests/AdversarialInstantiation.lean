@@ -23260,77 +23260,123 @@ example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .
     (hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c) :
     FlowInv sp_start s' :=
   flow_open_step sp_start sc s' h_ok h0 h1 hO
-/-! **Item 559, the concrete witness** (owed since item 555's review): `OpenFacts`' line-start side
-BUILT for the seed of `[a]`, `flow_open_step` run on it, then `flow_fold_step` over `a` and `]`. -/
+/-! **Item 559, the concrete witnesses** (owed since item 555's review; widened in review): for ANY
+input whose first scanner step opens a flow collection, `OpenFacts`' line-start side is BUILT for the
+seed, `flow_open_step` run on it, then `flow_fold_step` over every step up to the base close. -/
 namespace W
 open P158
 
-/-- The seed of `[a]` has what the base open asks at the line start. -/
-lemma seed_openFacts (s_prep : ScannerState) (c : Char)
-    (h_pre : scanNextToken_preprocess (StreamBridge.scanSeed "[a]") = .ok (some (s_prep, c))) :
-    OpenFacts ⟨"[a]".toList, 0⟩ (StreamBridge.scanSeed "[a]") s_prep c := by
-  obtain ⟨sp, _, h_corr, h_col, h_prefix⟩ := initial_stream_and_prefix "[a]"
+/-- The seed's preprocess leaves no token event (evaluated per input). -/
+def seedGoB (input : String) : Bool :=
+  match scanNextToken_preprocess (StreamBridge.scanSeed input) with
+  | .ok (some (p, _)) => decide (goOut p.tokens.toList [] = ([], []))
+  | _ => false
+
+lemma seedGo_spec {input : String} (hB : seedGoB input = true) (s_prep : ScannerState) (c : Char)
+    (h_pre : scanNextToken_preprocess (StreamBridge.scanSeed input) = .ok (some (s_prep, c))) :
+    goOut s_prep.tokens.toList [] = ([], []) := by
+  unfold seedGoB at hB
+  rw [h_pre] at hB
+  simpa using hB
+
+/-- The seed has what the base open asks at the line start. -/
+lemma seed_openFacts (input : String) (s_prep : ScannerState) (c : Char)
+    (h_go : goOut s_prep.tokens.toList [] = ([], [])) :
+    OpenFacts ⟨input.toList, 0⟩ (StreamBridge.scanSeed input) s_prep c := by
+  obtain ⟨sp, _, h_corr, h_col, h_prefix⟩ := initial_stream_and_prefix input
   obtain ⟨sp_s, s1, s_kbc, s_scf, s_fl, s_pn, s_corr, s_n1, s_base, s_mono, s_sound, s_cf, s_lkt⟩ :=
-    seed_accum "[a]" (StreamBridge.scanSeed "[a]") rfl
-  obtain ⟨s_fpsv, s_fni, s_akpi⟩ := seed_flow_inv "[a]" (StreamBridge.scanSeed "[a]") rfl
+    seed_accum input (StreamBridge.scanSeed input) rfl
+  obtain ⟨s_fpsv, s_fni, s_akpi⟩ := seed_flow_inv input (StreamBridge.scanSeed input) rfl
   have h_eq : sp = sp_s := ScannerSurfCorr_unique h_corr s_corr
   subst h_eq
-  have h0 : (StreamBridge.scanSeed "[a]").flowLevel = 0 := by omega
-  have h_flowT : TFlowStackK ⟨"[a]".toList, 0⟩ (StreamBridge.scanSeed "[a]") (StreamBridge.scanSeed "[a]").flowLevel
-      (StreamBridge.scanSeed "[a]").flowStack (tailOf (StreamBridge.scanSeed "[a]").tokens) sp sp sp [] := by
+  have h0 : (StreamBridge.scanSeed input).flowLevel = 0 := by omega
+  have h_flowT : TFlowStackK ⟨input.toList, 0⟩ (StreamBridge.scanSeed input) (StreamBridge.scanSeed input).flowLevel
+      (StreamBridge.scanSeed input).flowStack (tailOf (StreamBridge.scanSeed input).tokens) sp sp sp [] := by
     refine ⟨s_fl, ?_⟩
     obtain ⟨n, kc, km, g, s0, hB, hsz, _⟩ := s_fl
-    have hks : (StreamBridge.scanSeed "[a]").flowStack = #[] := Array.eq_empty_of_size_eq_zero (by omega)
+    have hks : (StreamBridge.scanSeed input).flowStack = #[] := Array.eq_empty_of_size_eq_zero (by omega)
     rw [h0, hks] at hB ⊢
-    generalize tailOf (StreamBridge.scanSeed "[a]").tokens = tl at hB ⊢
+    generalize tailOf (StreamBridge.scanSeed input).tokens = tl at hB ⊢
     cases hB with
     | nil sp tl => exact ⟨#[], 0, KmSound.empty _ 0, fun n _ => ⟨.nil _ _, by omega⟩⟩
     | «open» d ks km tl sp_block sp_cur h => cases h
-  have h_go : goOut s_prep.tokens.toList [] = ([], []) := by
-    have hd : (match scanNextToken_preprocess (StreamBridge.scanSeed "[a]") with
-        | .ok (some (p, _)) => decide (goOut p.tokens.toList [] = ([], []))
-        | _ => false) = true := by native_decide
-    rw [h_pre] at hd
-    simpa using hd
   exact ⟨sp, sp, sp, sp, sp, sp, [], [], 0, s1, .nil sp, h_flowT, s_pn, s_corr,
     ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩,
     .single _ sp sp sp [] [] h_prefix (.none _) (.nil _), by simpa using h_go,
     .inr ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_prefix⟩⟩
 
-/-- **`FlowInv` on a concrete scanner state**: the state after the `[` of `[a]`. -/
-lemma flowInv_open (s1 : ScannerState) (h : stateAt "[a]" 1 = some s1) :
-    FlowInv ⟨"[a]".toList, 0⟩ s1 := by
-  obtain ⟨s0, h0, h_ok⟩ := stateAt_succ h
-  cases h0
-  have h1 : (match stateAt "[a]" 0, stateAt "[a]" 1 with
-      | some a, some b => decide (a.flowLevel = 0 ∧ 1 ≤ b.flowLevel) | _, _ => false) = true := by native_decide
-  rw [h] at h1
-  have h1' : (StreamBridge.scanSeed "[a]").flowLevel = 0 ∧ 1 ≤ s1.flowLevel := by simpa [stateAt] using h1
-  exact flow_open_step _ _ s1 h_ok h1'.1 h1'.2 seed_openFacts
+/-- The flow depth of the `k`-th state (0 where there is none). -/
+def lvl (input : String) (k : Nat) : Nat :=
+  match stateAt input k with | some s => s.flowLevel | none => 0
 
-/-- **`flow_fold_step` run on it**: over `a` the fold stays inside. -/
-lemma flowInv_inside (s2 : ScannerState) (h : stateAt "[a]" 2 = some s2) :
-    FlowInv ⟨"[a]".toList, 0⟩ s2 := by
-  have hd : (match stateAt "[a]" 1, stateAt "[a]" 2 with
-      | some a, some b => decide (1 ≤ a.flowLevel ∧ 1 ≤ b.flowLevel) | _, _ => false) = true := by native_decide
-  obtain ⟨s1, h1, h_ok⟩ := stateAt_succ h
-  rw [h1, h] at hd
-  have hd' : 1 ≤ s1.flowLevel ∧ 1 ≤ s2.flowLevel := by simpa using hd
-  exact (flow_fold_step _ s1 s2 h_ok hd'.1 (flowInv_open s1 h1)).1 hd'.2
+/-- **`FlowInv` on real scanner states**: every state from the first step to step `k + 1`, when the
+first step opens and the depth stays positive. -/
+lemma flowInv_at (input : String) (hB : seedGoB input = true) : ∀ (k : Nat) (s : ScannerState),
+    stateAt input (k + 1) = some s → (∀ j, j ≤ k → 1 ≤ lvl input (j + 1)) → FlowInv ⟨input.toList, 0⟩ s := by
+  intro k
+  induction k with
+  | zero =>
+    intro s h h_in
+    obtain ⟨s0, h0, h_ok⟩ := stateAt_succ h
+    cases h0
+    have hl := h_in 0 (Nat.le_refl _)
+    simp only [lvl, h] at hl
+    exact flow_open_step _ _ s h_ok (scanSeed_depth0 input).1 hl
+      (fun sp c hp => seed_openFacts input sp c (seedGo_spec hB sp c hp))
+  | succ k ih =>
+    intro s h h_in
+    obtain ⟨s1, h1, h_ok⟩ := stateAt_succ h
+    have hl1 := h_in k (by omega)
+    simp only [lvl, h1] at hl1
+    have hl := h_in (k + 1) (Nat.le_refl _)
+    simp only [lvl, h] at hl
+    exact (flow_fold_step _ s1 s h_ok hl1 (ih s1 h1 (fun j hj => h_in j (by omega)))).1 hl
 
-/-- **… and over `]` it lands on `TDepth0`**, with the scanner bundle. -/
-lemma depth0_close (s3 : ScannerState) (h : stateAt "[a]" 3 = some s3) :
-    TDepth0 ⟨"[a]".toList, 0⟩ s3 ∧ ScanBundle s3 := by
-  have hd : (match stateAt "[a]" 2, stateAt "[a]" 3 with
-      | some a, some b => decide (1 ≤ a.flowLevel ∧ b.flowLevel = 0) | _, _ => false) = true := by native_decide
-  obtain ⟨s2, h2, h_ok⟩ := stateAt_succ h
-  rw [h2, h] at hd
-  have hd' : 1 ≤ s2.flowLevel ∧ s3.flowLevel = 0 := by simpa using hd
-  have d := (flow_fold_step _ s2 s3 h_ok hd'.1 (flowInv_inside s2 h2)).2 hd'.2
-  exact ⟨d.1, d.2⟩
+/-- The walk's side conditions, evaluated: no token event at the seed's preprocess, depth positive
+on steps `1 … k + 1`, and step `k + 2` back at depth 0. -/
+def walkB (input : String) (k : Nat) : Bool :=
+  seedGoB input && (List.range (k + 1)).all (fun j => decide (1 ≤ lvl input (j + 1))) &&
+    (match stateAt input (k + 2) with | some s => decide (s.flowLevel = 0) | none => false)
+
+/-- **The base close on a real scanner state**: `TDepth0` with the scanner bundle, after `k + 1`
+steps inside. -/
+lemma close_of_walkB {input : String} {k : Nat} (h : walkB input k = true) :
+    ∃ s3, stateAt input (k + 2) = some s3 ∧ TDepth0 ⟨input.toList, 0⟩ s3 ∧ ScanBundle s3 := by
+  simp only [walkB, Bool.and_eq_true, List.all_eq_true, List.mem_range, decide_eq_true_eq] at h
+  obtain ⟨⟨hB, h_in⟩, h3⟩ := h
+  cases h3s : stateAt input (k + 2) with
+  | none => rw [h3s] at h3; cases h3
+  | some s3 =>
+    rw [h3s] at h3
+    have h0 : s3.flowLevel = 0 := by simpa using h3
+    obtain ⟨s2, h2, h_ok⟩ := stateAt_succ h3s
+    have hl2 := h_in k (by omega)
+    simp only [lvl, h2] at hl2
+    exact ⟨s3, rfl, (flow_fold_step _ s2 s3 h_ok hl2
+      (flowInv_at input hB k s2 h2 (fun j hj => h_in j (by omega)))).2 h0⟩
+
+/-- Line-start opens, with the number of steps inside (less one) up to the base close. -/
+def rows : List (String × Nat) :=
+  [("[a]", 1), ("{a: b}", 3), ("[[a], {b: c}]", 9), ("[&x a, *x]", 4), ("# c\n[a]", 1), ("\n\n[a]", 1),
+   ("  [a]", 1), ("[a]\n", 1), ("[]", 0), ("[a]: b", 1)]
+
+example : walkB "[a]" 1 = true := by native_decide
+example := close_of_walkB (input := "[a]") (k := 1) (by native_decide)
+example := close_of_walkB (input := "{a: b}") (k := 3) (by native_decide)
+example := close_of_walkB (input := "[[a], {b: c}]") (k := 9) (by native_decide)
+example := close_of_walkB (input := "[&x a, *x]") (k := 4) (by native_decide)
+example := close_of_walkB (input := "# c\n[a]") (k := 1) (by native_decide)
+example := close_of_walkB (input := "[]") (k := 0) (by native_decide)
+-- The implicit key: the open and the close hold at the line start; the `:` after it is the block side's.
+example := close_of_walkB (input := "[a]: b") (k := 1) (by native_decide)
 
 /-- The seed of `[a]` is not `OpenParked`: `flowOpen`'s other side is open to it too. -/
 example (s_prep : ScannerState) : ¬ OpenParked (StreamBridge.scanSeed "[a]") s_prep := seed_not_parked "[a]" s_prep
+
+/-- The first `k` with `walkB`, and the token events at the base close. -/
+def read (input : String) (fuel : Nat) : Option (Nat × List Event) :=
+  ((List.range fuel).find? (walkB input ·)).bind fun k =>
+    (stateAt input (k + 2)).map fun s => (k, (goOut s.tokens.toList []).1)
 end W
 end P159
 
@@ -23340,6 +23386,15 @@ def testLineStart (state : IO.Ref TestCollector) : IO Unit := do
   IO.println s!"P159 flow levels on `[a]` {repr lv}"
   check state "P159 G1: the four states of `[a]` exist: depth 0 at the seed, 1 after `[` and `a`, 0 after `]`"
     (lv == [some 0, some 1, some 1, some 0])
+  let rs := P159.W.rows.map fun (i, _) => P159.W.read i 24
+  IO.println s!"P159 walks {repr rs}"
+  check state "P159 G2: on every line-start row the walk's conditions hold at the pinned step count"
+    (rs.map (·.map (·.1)) == P159.W.rows.map fun (_, k) => some k)
+  check state "P159 G3: the token events at the base close are the flow's own (anchor, alias), nothing else"
+    (rs.map (·.map (·.2)) == P159.W.rows.map fun (i, _) =>
+      some (if i == "[&x a, *x]" then [.defineAnchor "x", .useAlias "x"] else []))
+  check state "P159 G4: refutable: no walk where the first step is not a flow open, or the collection is not closed"
+    ((["a", "--- [a]", "- [a]", "k: [a]", "&x [a]", "[a", ""].map fun i => P159.W.read i 24) == List.replicate 7 none)
 end P159Test
 
 namespace P155Test
