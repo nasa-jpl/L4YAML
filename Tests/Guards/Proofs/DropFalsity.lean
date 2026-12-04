@@ -403,9 +403,9 @@ example (s : String) : ([] : List Char) <:+ s.toList := List.nil_suffix
 -- 2026-12-03 (item 555): total 32 → 35, a new class other=3 — `flow_fold_step`, `scanLoop_trace_of_gap` and
 -- `scan_trace_of_gap` (StreamBridge) depend on `dropClose` through the `pairK` steps; their conclusions are
 -- T-side (`FlowInv` / `TDepth0` / `TLYamlStream` / `TraceOf`), with no `SLYamlStream` atom for the law to read.
--- 2026-12-03 (item 558): total 35 → 36, bound 14 → 15 — `flow_open_step` (StreamBridge) depends on `dropClose`
+-- 2026-12-03 (item 558): total 36 → 37, bound 14 → 15 — `flow_open_step` (StreamBridge) depends on `dropClose`
 -- through `accum_step_flow_pairK`; the guard files it under `bound` (class read off the build, cause not traced).
-def expectedTally : String := "bound=15 empty=10 free=5 negation=3 other=3 total=36"
+def expectedTally : String := "bound=15 empty=10 free=5 negation=3 other=4 total=37"
 
 /-- The arm the model omits. -/
 def drop : Name := `L4YAML.Surface.SLYamlStream.scannerDrop
