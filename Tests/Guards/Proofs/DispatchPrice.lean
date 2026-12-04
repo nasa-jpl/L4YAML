@@ -423,8 +423,9 @@ def expectedSteps : String :=
 -- `dispatchFlow_pushes` (a flow indicator pushes one silent real token), ContentBridge; named off their statements, not listed by `readDecl`.
 -- 2026-12-03 (item 555): stepHolders 2125 → 2127 — `ScanBundle.step` and `flow_fold_step` (StreamBridge) each hold
 -- one `scanNextToken` equation (named from their statements; the reader does not list holders).
--- 2026-12-03 (item 563): stepHolders 2125 → 2126 — one `Converse` declaration holds a scan `.ok` premise.
-  "stepHolders=2128 dispHolders=435 dispTwoCorr=42 fns=75 fnsIx=26"  -- 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
+-- 2026-12-03 (item 558): stepHolders 2128 → 2129 — `flow_open_step` (StreamBridge) holds one `scanNextToken`
+-- equation (named from its statement; the reader does not list holders).
+  "stepHolders=2129 dispHolders=435 dispTwoCorr=42 fns=75 fnsIx=26"  -- 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
 
 /-- **The ladder, at each population.**  `edge` is a production whose right
     endpoint is the step's output; `chain` requires a path to it from another
