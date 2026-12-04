@@ -194,6 +194,23 @@ private def docTagRoundTrips (input : String) : Bool :=
 #guard docTagRoundTrips "%TAG ! !\n---\n!foo a"
 #guard docTagRoundTrips "%TAG !e! tag:example.com,2000:\n---\n- !e!foo a\n- !bar b\n- !!str c"
 
+-- Default config: under a redeclared `!!`, `!!int 5` is a local tag and is kept
+private def docDefaultTagRoundTrips (input : String) : Bool :=
+  match parseYamlSingleRaw input with
+  | .ok d =>
+    (match parseYamlSingleRaw (dumpDocument d {}) with
+     | .ok d' => d.value == d'.value
+     | .error _ => false)
+  | .error _ => false
+
+#guard docDefaultTagRoundTrips "%TAG !! !!\n---\n!!int 5"
+#guard docDefaultTagRoundTrips "%TAG !! !!\n---\n[!!int 5, !!float 1.5]"
+#guard docDefaultTagRoundTrips "%TAG !! tag:example.com,2000:\n---\n!!int 5"
+#guard (parseYamlSingleRaw "%TAG !! !!\n---\n!!int 5").toOption.map (dumpDocument · {}) ==
+  some "%TAG !! !!\n---\n!<!!int> 5"
+-- Positive control: without a directive the redundant core shorthand is left out
+#guard (parseYamlSingleRaw "!!int 5").toOption.map (dumpDocument · {}) == some "5"
+
 -- A valid `%XX` escape is kept.  The scanner refuses a malformed one, so a parsed
 -- tag never has it; one built in code is escaped and then re-parses
 #guard tagRoundTrips "!<tag:x,2000:a%2Fb> v"

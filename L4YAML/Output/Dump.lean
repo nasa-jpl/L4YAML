@@ -742,10 +742,15 @@ def dumpDirective : Directive → String
 /--
 The config `dump` uses for the value of `doc`: tags go verbatim when a `%TAG`
 directive of `doc` redeclares a default handle (`!` or `!!`), since a shorthand
-on that handle would be resolved against the new prefix on re-parse.
+on that handle would be resolved against the new prefix on re-parse.  Under a
+redeclared `!!`, a stored `!!int` is not the core tag, so it is never left out.
 -/
 def documentConfig (doc : YamlDocument) (cfg : DumpConfig) : DumpConfig :=
-  if doc.directives.any (fun | .tag h _ => h == "!" || h == "!!" | _ => false) then
+  let redeclares (handle : String) : Bool :=
+    doc.directives.any (fun | .tag h _ => h == handle | _ => false)
+  if redeclares "!!" then
+    { cfg with verbatimTags := true, plainCoreScalars := false }
+  else if redeclares "!" then
     { cfg with verbatimTags := true }
   else cfg
 
