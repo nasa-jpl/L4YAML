@@ -54859,7 +54859,7 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 **(β) PR 15, the base open's two links PAID: `FlowArm.openBase` ties its bracket to the preprocessed cursor (`h_br`); `accum_step_flow_pairK`'s open face is tagged by the incoming depth.**
 
-**The mandate.**  Item 556's NEXT, clauses (1) and (2): tag the open face of `accum_step_flow_pairK` by the incoming depth, and tie the base bracket's position to the preprocessed cursor.
+**The mandate.**  Item 556's NEXT, clauses (1) and (2), quoted: "pay the two links, one PR.  (1) Tag the open face of `accum_step_flow_trace_uniform` / `accum_step_flow_pairK`: `(0 < sc.flowLevel ∧ sp_base' = sp_base) ∨ (sc.flowLevel = 0 ∧ …)`.  (2) Tie the bracket: `FlowArm.openBase` carries `ScannerSurfCorr` of the preprocessed state at the bracket's position, fed by its producer; the open face returns it.  Then `P156`'s instance loses its disjunction and takes the route at one position."  Clause (3) (`B`, and the `[a]: b` open) is not this item's.
 
 **Predictions (before the edit and the build).**
 
