@@ -375,6 +375,17 @@ def propertyScanEscapesOk (r : Except ScanError ScannerState) : Bool :=
     | _ => true
   | .error _ => true
 
+/-- The two tests the `!` arm makes on a property scan — `propertyScanFollowerOk` ([161]) and
+    `propertyScanEscapesOk` ([39]) — on one scan result. -/
+def propertyScanOk (r : Except ScanError ScannerState) : Bool :=
+  propertyScanFollowerOk r && propertyScanEscapesOk r
+
+/-- The error of a refused `!` arm: `malformedUriEscape` when the tag's escapes are the cause.
+    Only the refusal path scans again. -/
+def propertyScanErr (c : Char) (s : ScannerState) : ScanError :=
+  if propertyScanEscapesOk (scanTag s) then .invalidNodeProperties c s.line s.col
+  else .malformedUriEscape s.line s.col
+
 /-- Where an anchor or alias name ends, without emitting anything: the same
     `collectAnchorNameLoop` walk `scanAnchorOrAlias` runs, so the follower this
     reports is exactly the one the emitted token stops before. -/
@@ -791,11 +802,9 @@ def scanNextToken_dispatchContent (s : ScannerState) (c : Char) :
     -- guard keeps both tests on one `if` (and so the dispatcher's shape), and
     -- `propertyScanFollowerOk` is vacuous on `.error`, so a failing scan still
     -- reports its own error exactly as before.
-    if propertyRunHasTag s || propertyRunFull s ||
-        !propertyScanFollowerOk (scanTag s) || !propertyScanEscapesOk (scanTag s) then
-      -- §5.6 [39]: a `%` in the tag without two hex digits is reported as such.
-      .error (if propertyScanEscapesOk (scanTag s) then .invalidNodeProperties c s.line s.col
-              else .malformedUriEscape s.line s.col)
+    -- §5.6 [39]: `propertyScanOk` tests the follower and the tag's `%` escapes on ONE scan.
+    if propertyRunHasTag s || propertyRunFull s || !propertyScanOk (scanTag s) then
+      .error (propertyScanErr c s)
     else do
       let s' ← scanTag s
       return s'

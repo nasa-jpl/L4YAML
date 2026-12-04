@@ -5335,6 +5335,75 @@ def testDirectiveLoops (state : IO.Ref TestCollector) : IO Unit := do
         s!"scanner {repr hp}, relation {repr m}"
     | none => pure ()
 
+/-! ### Priority 36c (§5.6 [39]): the tag loops return what they consumed, and the `%` escape test
+
+`collectTagSuffixLoop_run`, `collectVerbatimTagLoop_run`, `collectTagHandleLoop_run` and
+`collectTagPrefixLoop_run` (StructureProduction) say each loop's string is its accumulator followed
+by the characters it consumed; `UriEscapes` reads `uriEscapesOk` on that run.  Instantiated at fuel
+0/1/2, the budget and one past it, at first/middle/last starts, with an empty and a non-empty
+accumulator; then the scanner's refusal against `uriEscapesOk` on each tag form. -/
+
+/-- One tag loop at `fuel`: is the returned string `acc ++ run`, `run` the consumed characters
+    (minus the closing `>` / `!` when the loop found it)?  Returns `(holds, closed)`. -/
+def walkTagLoopRun (which : String) (input acc : String) (start fuel : Nat) : Bool × Bool :=
+  let s := (ScannerState.mk' input).advanceN start
+  let chars := input.toList.drop start
+  let (out, closed, s') : String × Bool × ScannerState :=
+    match which with
+    | "suffix"   => let r := collectTagSuffixLoop s acc fuel; (r.1, false, r.2)
+    | "verbatim" => collectVerbatimTagLoop s acc fuel
+    | "handle"   => collectTagHandleLoop s acc fuel
+    | _          => let r := collectTagPrefixLoop s acc fuel; (r.1, false, r.2)
+  let run := out.toList.drop acc.length
+  let closer : List Char := if closed then (if which == "verbatim" then ['>'] else ['!']) else []
+  let consumed := run ++ closer
+  (out.toList == acc.toList ++ run && consumed == chars.take consumed.length &&
+    (String.ofList consumed).utf8ByteSize == s'.offset - s.offset, closed)
+
+def testUriEscapeRuns (state : IO.Ref TestCollector) : IO Unit := do
+  setCategory state "Priority 36c: tag loops return their consumed run; `%` escapes ([39])"
+  let inputs : List String :=
+    [ "", "a", "%", "%4", "%41", "%zz", "a%2Fb", "a%2Fb>", ">", "a>", "a%>", "%%41>", "e!a%z", "!x",
+      "a b", "tag:x%2F", "é%41", "a%41%", "[", "a,b", "\n" ]
+  let mut rows := 0
+  let mut closedRows := 0
+  for which in ["suffix", "verbatim", "handle", "prefix"] do
+    for input in inputs do
+      let n := input.length
+      let starts := [0, 1, n / 2, n - 1].filter (· ≤ n) |>.eraseDups
+      for start in starts do
+        let full := (String.ofList (input.toList.drop start)).utf8ByteSize
+        for fuel in [0, 1, 2, full, full + 1] do
+          for acc in ["", "x%"] do
+            rows := rows + 1
+            let (ok, closed) := walkTagLoopRun which input acc start fuel
+            if closed then closedRows := closedRows + 1
+            checkM state s!"run/{which}/{repr input}/start {start}/fuel {fuel}/acc {repr acc}: string = acc ++ consumed run"
+              ok "refuted"
+  checkM state "run rows" (rows == 2400) s!"got {rows}"
+  checkM state "run rows that found the closing `>` / `!`" (closedRows == 102) s!"got {closedRows}"
+  -- `uriEscapesOk` at lengths 0–3 after the `%`, first/middle/last position
+  for (run, expected) in [("", true), ("a", true), ("%", false), ("%4", false), ("%41", true),
+      ("%4G", false), ("%G1", false), ("%aF", true), ("%%41", false), ("%41%", false),
+      ("a%41b", true), ("%41%42", true), ("a%", false), ("%2", false), ("ab%2Fcd", true)] do
+    checkM state s!"uriEscapesOk {repr run}" (L4YAML.CharPredicates.uriEscapesOk run.toList == expected) ""
+  -- the scanner refuses exactly the tags whose collected run fails the test; `none` = accepted,
+  -- `some true` = `malformedUriEscape`, `some false` = another error
+  let verdict (input : String) : Option Bool :=
+    match scan input with
+    | .ok _ => none
+    | .error (.malformedUriEscape ..) => some true
+    | .error _ => some false
+  for (input, expected) in [
+      ("!<a%2Fb> v", none), ("!<a%zz> v", some true), ("!<a%> v", some true), ("!<%41> v", none),
+      ("!<a%4> v", some true), ("!!a%2F v", none), ("!!a%2 v", some true), ("!!% v", some true),
+      ("!e!a%21 v", none), ("!e!a%z v", some true), ("!a%41 v", none), ("!a%z v", some true),
+      ("!% v", some true), ("! v", none), ("!e! v", none), ("!!", none), ("!a%", some true),
+      ("!<a%zz", some false), ("!<> v", some false),
+      ("%TAG !e! tag:x%2F\n--- v", none), ("%TAG !e! tag:x%zz\n--- v", some true),
+      ("%TAG !e! %\n--- v", some true), ("%TAG !e! a%4\n--- v", some true)] do
+    checkM state s!"scan/{repr input}" (verdict input == expected) s!"got {repr (verdict input)}"
+
 /-- Priority 33 (EVENTSOF §10 slice 3): the Rule-2 ledger of `traceOf_unique` on the
 block/document fragment — the PARSER's side of each row.  The grammar side lives in
 `Tests/Guards/Proofs/TraceOfBlockAmbiguity.lean`: `a⏎&x` has the traces `[]` and
@@ -22006,7 +22075,7 @@ example :
     intro rest col e he hstop
     subst he
     exact .primary _ col _ (.mk _ _ _ (.mk 't' _ (col + 1) (by decide)) (.nil _))
-      (gnot_of_head hstop)
+      (gnot_of_head hstop) ⟨['t'], rfl, by decide⟩
   have sepSpace : ∀ {rest : List Char} {col : Nat},
       SSeparate 0 .flowIn ⟨' ' :: rest, col⟩ ⟨rest, col + 1⟩ := fun {rest col} =>
     .inline 0 _ _ (.whites _ _ (.mk _ _ _ (.space rest col) (.nil _)))
@@ -23748,6 +23817,7 @@ def collectTests : IO VerifiedSuiteResult := do
   testCloseColonOuter state
   testDirectiveLine state
   testDirectiveLoops state
+  testUriEscapeRuns state
   testExplicitColonRegister state
   testTraceOfLeafEvents state
   testTraceOfBlockLedger state

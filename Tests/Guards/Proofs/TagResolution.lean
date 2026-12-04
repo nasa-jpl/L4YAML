@@ -2,6 +2,7 @@ module
 
 public import L4YAML.Parser.Composition
 public import L4YAML.Parser.IndexedComposition
+public import L4YAML.Surface.Basic
 
 
 
@@ -220,6 +221,20 @@ def acceptsBoth (input : String) : Bool :=
 #guard !L4YAML.CharPredicates.uriEscapesOk "a%2".toList
 #guard !L4YAML.CharPredicates.uriEscapesOk "a%zz".toList
 #guard !L4YAML.CharPredicates.uriEscapesOk "%%41".toList
+
+-- The surface premise (`UriEscapes`, on `[97]`'s tag arms and `%TAG`'s prefix): a run with a
+-- malformed escape has no witness, so `!<a%zz>` is not derivable; `!<a%2Fb>` keeps its own.
+example : L4YAML.Surface.UriEscapes ['a', '%', '2', 'F', 'b', '>'] ['>'] :=
+  ⟨['a', '%', '2', 'F', 'b'], rfl, by decide⟩
+example : ¬ L4YAML.Surface.UriEscapes ['a', '%', 'z', 'z', '>'] ['>'] := by
+  rintro ⟨run, h, hok⟩
+  have hr : run = ['a', '%', 'z', 'z'] :=
+    List.append_cancel_right (show run ++ ['>'] = ['a', '%', 'z', 'z'] ++ ['>'] from h.symm)
+  subst hr; exact absurd hok (by decide)
+example : ¬ L4YAML.Surface.UriEscapes ['a', '%'] [] := by
+  rintro ⟨run, h, hok⟩
+  have hr : run = ['a', '%'] := by simpa using h.symm
+  subst hr; exact absurd hok (by decide)
 
 end Tests.Guards.Proofs.TagResolution
 
