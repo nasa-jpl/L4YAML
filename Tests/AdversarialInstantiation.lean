@@ -23430,16 +23430,33 @@ example {s s' : SurfPos} (h : SSeparateInLine s s') (e : s' = s) : s.col = 0 := 
 /-- The reference lexer's events on a row (none where it refuses). -/
 def ref (input : String) : Option (List Event) := (L4YAML.Proofs.Serialization.EventsOf.refLex input).map L4YAML.Proofs.Serialization.EventsOf.eventsOfSegs
 
-/-- The walk's rows as the runtime prints them. -/
-def walks : List (Option (Nat × List Event)) := W.rows.map fun (i, _) => W.read i 24
+/-- The scan limit of every reading below. -/
+def fuel : Nat := 24
 
--- Build-gating twins of `P159 G2`–`G5`: a mismatch fails `lake build`, not only the suite's printout.
-example : (walks.map (·.map (·.1)) == W.rows.map fun (_, k) => some k) = true := by native_decide
-example : (walks.map (·.map (·.2)) == W.rows.map fun (i, _) =>
-    some (if i == "[&x a, *x]" then [.defineAnchor "x", .useAlias "x"] else [])) = true := by native_decide
-example : ((["a", "--- [a]", "- [a]", "k: [a]", "&x [a]", "[a", ""].map fun i => W.read i 24) ==
-    List.replicate 7 none) = true := by native_decide
-example : ((W.rows.map fun (i, _) => ref i) == walks.map (·.map (·.2))) = true := by native_decide
+/-- The walk's rows as the runtime prints them. -/
+def walks : List (Option (Nat × List Event)) := W.rows.map fun (i, _) => W.read i fuel
+
+/-- The reference lexer's events, row by row. -/
+def refs : List (Option (List Event)) := W.rows.map fun (i, _) => ref i
+
+/-- Inputs with no line-start walk: the first step is not a flow open, or the collection is not closed. -/
+def refused : List String := ["a", "--- [a]", "- [a]", "k: [a]", "&x [a]", "[a", ""]
+
+/-- The token events expected at each row's base close. -/
+def expectedEvents : List (Option (List Event)) := W.rows.map fun (i, _) =>
+  some (if i == "[&x a, *x]" then [.defineAnchor "x", .useAlias "x"] else [])
+
+-- `P159 G2`–`G5`, each stated once: read by the build (below) and by the runtime suite.
+def g2 : Bool := walks.map (·.map (·.1)) == W.rows.map fun (_, k) => some k
+def g3 : Bool := walks.map (·.map (·.2)) == expectedEvents
+def g4 : Bool := (refused.map fun i => W.read i fuel) == List.replicate refused.length none
+def g5 : Bool := refs == walks.map (·.map (·.2))
+
+-- Build-gating: a mismatch fails `lake build`, not only the suite's printout.
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+example : g4 = true := by native_decide
+example : g5 = true := by native_decide
 end G
 end P159
 
@@ -23449,19 +23466,13 @@ def testLineStart (state : IO.Ref TestCollector) : IO Unit := do
   IO.println s!"P159 flow levels on `[a]` {repr lv}"
   check state "P159 G1: the four states of `[a]` exist: depth 0 at the seed, 1 after `[` and `a`, 0 after `]`"
     (lv == [some 0, some 1, some 1, some 0])
-  let rs := P159.W.rows.map fun (i, _) => P159.W.read i 24
-  IO.println s!"P159 walks {repr rs}"
-  check state "P159 G2: on every line-start row the walk's conditions hold at the pinned step count"
-    (rs.map (·.map (·.1)) == P159.W.rows.map fun (_, k) => some k)
-  check state "P159 G3: the token events at the base close are the flow's own (anchor, alias), nothing else"
-    (rs.map (·.map (·.2)) == P159.W.rows.map fun (i, _) =>
-      some (if i == "[&x a, *x]" then [.defineAnchor "x", .useAlias "x"] else []))
+  IO.println s!"P159 walks {repr P159.G.walks}"
+  check state "P159 G2: on every line-start row the walk's conditions hold at the pinned step count" P159.G.g2
+  check state "P159 G3: the token events at the base close are the flow's own (anchor, alias), nothing else" P159.G.g3
   check state "P159 G4: refutable: no walk where the first step is not a flow open, or the collection is not closed"
-    ((["a", "--- [a]", "- [a]", "k: [a]", "&x [a]", "[a", ""].map fun i => P159.W.read i 24) == List.replicate 7 none)
-  let rf := P159.W.rows.map fun (i, _) => P159.G.ref i
-  IO.println s!"P159 refLex {repr rf}"
-  check state "P159 G5: independent of the fold: the reference lexer reads the same events on every row"
-    (rf == rs.map (·.map (·.2)))
+    P159.G.g4
+  IO.println s!"P159 refLex {repr P159.G.refs}"
+  check state "P159 G5: independent of the fold: the reference lexer reads the same events on every row" P159.G.g5
 end P159Test
 
 namespace P155Test
