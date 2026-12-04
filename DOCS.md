@@ -54928,7 +54928,7 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 ### Item 559 (2026-12-03)
 
-**(β) PR 15, the base open at the line start — entry opened with its predictions; the readings follow.**
+**(β) PR 15, the base open at the line start BUILT: `OpenFacts`' line-start side, proved in `flow_open_step` through the bare-document route; the concrete witness owed since item 555's review (`P159.W`: `FlowInv` constructed after the `[` of `[a]`, `flow_fold_step` run over `a` and `]`).**
 
 **The mandate.**  Item 558's NEXT, clause (1), begins by reading the park out of `TPendingNode` on `[a]`.  That reading refutes item 558's coverage before any pricing: at `[a]` the park is `noPending` (item 555's `P155` row: last token `streamStart`, no open event), and `ContentPark` has no constructor for it.  Item 549's proxy counted about 205 of 247 base opens there.
 
@@ -54943,7 +54943,11 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 **The reading.**  `OpenFacts`' last conjunct is now a disjunction: the park with its floor, `NextIsSep` and the under-run excluded (item 558's four conjuncts, unchanged), or the line start (`m = 0`, `sp_scan.col = 0`, the route from `TBlockNode 0 .blockIn`).  `flow_open_step` takes the scanner replay once and splits only where the route is built: the park side as before; the line-start side reads the separation off `preprocess_some_separate_lines_0`, wraps the finished node by `.flowInBlock 0 .blockIn`, and its floor is `Nat.zero_le`.  `P159` builds the side from `noPending`'s fields with `TLYamlStream.bareRoute` and `ev = []`, refutes it off column 0, and reads the step off either side.  `ScanTraceGap.flowOpen` and the fold's call are unchanged.
 
-**Departure, declared.**  As in item 558, the library change compiled before `P159` was written; the instances preceded the full build, not the proof.  They are statement instances: no concrete scanner state is run through the step.
+**Departure, declared.**  As in item 558, the library change compiled before `P159` was written; the instances preceded the full build, not the proof.  The three `P159` examples are statement instances.
+
+**The concrete witness (`P159.W`, written 2026-12-04 on the base with item 558's review).**  Owed since item 555's review ("No concrete flow-fold witness"), on the input `[a]`: `seed_openFacts` BUILDS `OpenFacts` for the scanner's seed through the line-start side (`initial_stream_and_prefix`, item 558's `P158.seed_accum` / `P158.seed_flow_inv`, the token events at the preprocess by evaluation, `TLYamlStream.bareRoute`); `flowInv_open` runs `flow_open_step` on it and gives `FlowInv` for the real state after `[`; `flowInv_inside` runs `flow_fold_step` over `a`; `depth0_close` runs it over `]` and lands on `TDepth0 ∧ ScanBundle`.  The executable reads the four states' flow depths as 0, 1, 1, 0 (`P159 G1`).  One input only: no witness crosses a nested collection, a flow mapping or a key.
+
+**Against item 558's guard.**  Item 558's review left `flowOpen` two sides: `OpenFacts`, or `¬ OpenParked` with `FlowInv`.  The seed of `[a]` is not `OpenParked` (`P158.seed_not_parked`), so before this item only the `FlowInv` side was open to it and the field owed the invariant whole; now the `OpenFacts` side is provable there too, and the fold proves the step.  The guard is not changed: a line-start open may still take the `FlowInv` side.  Whether the line-start side holds at an implicit key (`[a]: b`, where the route's `TBlockNode 0 .blockIn` must be the whole mapping) is not measured.
 
 **Predictions, scored.**
 
@@ -54954,7 +54958,7 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 | W3 | `noPending` supplies the side by `bareRoute`, `ev = []` | HELD (`P159`, first instance) |
 | W4 | no population move; at most a holder or term-size pin | HELD, stronger: no pin moved |
 
-**Gates.**  `lake build` 2649 jobs, exit 0, 11 warnings; adversarialinstantiation 62469 / 62469 (the three `P159` instances are compile-time).  No pin moved in `Tests/Guards/Proofs/*`.  `check-theorem-keyword`, `check-import-closure`, `check-serialization-proofs`, `check-closure-log`, `check-gate-vocab`, `dead-census -- --check`, `census-dashboard -- --check` green.  Axioms of `flow_open_step` and `scan_trace_of_gap`: the standard three plus inherited `native_decide` sites (not diffed against item 558's lists).  Not re-run: `run-all-tests`, suiterunner, eventscore, `check-hygiene`.
+**Gates (re-read 2026-12-04 on the base with item 558 merged).**  `lake build` 2,652 jobs, exit 0, 12 warnings; adversarialinstantiation 62,485 / 62,485 (one more check, `P159 G1`).  No pin moved in `Tests/Guards/Proofs/*` (the dead census, test lemmas included, reads as before).  `Scripts/Docs/ClosureLog.lean` drops 559 from the declared gaps.  `check-theorem-keyword`, `check-import-closure`, `check-serialization-proofs`, `check-gate-vocab`, `check-closure-log`, `check-doc-graphs`, `dead-census -- --check`, `census-dashboard -- --check` green.  Axioms of `flow_open_step`, `scan_trace_of_gap`, `P159.W.seed_openFacts` and `P159.W.depth0_close`: the standard three plus `native_decide` sites (inherited, and the witness's own evaluations); no `sorryAx`.  Not run: `run-all-tests`, suiterunner, eventscore, `check-hygiene`.
 
 **NEXT —** `B`, as item 558's NEXT with the line start now inside `OpenFacts`: (1) produce `OpenFacts` from `TDepth0 ∧ B` — the side out of `TPendingNode` (`noPending` → line start; `pendingProps` / `pendingBlock` / `pendingMapValue` / `pendingDocStart` → the park, with `IndentFloor` / `NextIsSep` and the under-run excluded), and the token-events equation at the preprocess; price each by statement on `[a]`, `&x [a]`, `--- [a]`, `- [a]`, `k: [a]` before any proof; (2) the open with no park (`[a]: b`): what stands in for the `ContentPark` when the flow node is an implicit key; (3) then the `block` field, whose frames' producer (item 548) is the remaining debt of the skeleton.
 

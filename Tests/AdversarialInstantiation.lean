@@ -23114,7 +23114,7 @@ lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_
     rw [h] at hg; simp only [h_pre] at hg
     simpa using hg
   refine ⟨g', bl', bl', fl', _, ⟨"--- [a]".toList, 0⟩, [], [.beginDocument], 0, a1, a2, h_flowT, a4 hfl0, a6, hb1,
-    .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by simpa using h_go, ?_, IndentFloor.zero hnic, ?_, ?_⟩
+    .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by simpa using h_go, .inl ⟨?_, IndentFloor.zero hnic, ?_, ?_⟩⟩
   · refine .docStart [] fun sp_end eb hb => ?_
     have := TLYamlStream.explicitRoute (s := ⟨"--- [a]".toList, 0⟩) (.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _))
       (.nil _) (hl ▸ SCDirectivesEnd.mk [' ', '[', 'a', ']']) hb
@@ -23260,7 +23260,87 @@ example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .
     (hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c) :
     FlowInv sp_start s' :=
   flow_open_step sp_start sc s' h_ok h0 h1 hO
+/-! **Item 559, the concrete witness** (owed since item 555's review): `OpenFacts`' line-start side
+BUILT for the seed of `[a]`, `flow_open_step` run on it, then `flow_fold_step` over `a` and `]`. -/
+namespace W
+open P158
+
+/-- The seed of `[a]` has what the base open asks at the line start. -/
+lemma seed_openFacts (s_prep : ScannerState) (c : Char)
+    (h_pre : scanNextToken_preprocess (StreamBridge.scanSeed "[a]") = .ok (some (s_prep, c))) :
+    OpenFacts ⟨"[a]".toList, 0⟩ (StreamBridge.scanSeed "[a]") s_prep c := by
+  obtain ⟨sp, _, h_corr, h_col, h_prefix⟩ := initial_stream_and_prefix "[a]"
+  obtain ⟨sp_s, s1, s_kbc, s_scf, s_fl, s_pn, s_corr, s_n1, s_base, s_mono, s_sound, s_cf, s_lkt⟩ :=
+    seed_accum "[a]" (StreamBridge.scanSeed "[a]") rfl
+  obtain ⟨s_fpsv, s_fni, s_akpi⟩ := seed_flow_inv "[a]" (StreamBridge.scanSeed "[a]") rfl
+  have h_eq : sp = sp_s := ScannerSurfCorr_unique h_corr s_corr
+  subst h_eq
+  have h0 : (StreamBridge.scanSeed "[a]").flowLevel = 0 := by omega
+  have h_flowT : TFlowStackK ⟨"[a]".toList, 0⟩ (StreamBridge.scanSeed "[a]") (StreamBridge.scanSeed "[a]").flowLevel
+      (StreamBridge.scanSeed "[a]").flowStack (tailOf (StreamBridge.scanSeed "[a]").tokens) sp sp sp [] := by
+    refine ⟨s_fl, ?_⟩
+    obtain ⟨n, kc, km, g, s0, hB, hsz, _⟩ := s_fl
+    have hks : (StreamBridge.scanSeed "[a]").flowStack = #[] := Array.eq_empty_of_size_eq_zero (by omega)
+    rw [h0, hks] at hB ⊢
+    generalize tailOf (StreamBridge.scanSeed "[a]").tokens = tl at hB ⊢
+    cases hB with
+    | nil sp tl => exact ⟨#[], 0, KmSound.empty _ 0, fun n _ => ⟨.nil _ _, by omega⟩⟩
+    | «open» d ks km tl sp_block sp_cur h => cases h
+  have h_go : goOut s_prep.tokens.toList [] = ([], []) := by
+    have hd : (match scanNextToken_preprocess (StreamBridge.scanSeed "[a]") with
+        | .ok (some (p, _)) => decide (goOut p.tokens.toList [] = ([], []))
+        | _ => false) = true := by native_decide
+    rw [h_pre] at hd
+    simpa using hd
+  exact ⟨sp, sp, sp, sp, sp, sp, [], [], 0, s1, .nil sp, h_flowT, s_pn, s_corr,
+    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩,
+    .single _ sp sp sp [] [] h_prefix (.none _) (.nil _), by simpa using h_go,
+    .inr ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_prefix⟩⟩
+
+/-- **`FlowInv` on a concrete scanner state**: the state after the `[` of `[a]`. -/
+lemma flowInv_open (s1 : ScannerState) (h : stateAt "[a]" 1 = some s1) :
+    FlowInv ⟨"[a]".toList, 0⟩ s1 := by
+  obtain ⟨s0, h0, h_ok⟩ := stateAt_succ h
+  cases h0
+  have h1 : (match stateAt "[a]" 0, stateAt "[a]" 1 with
+      | some a, some b => decide (a.flowLevel = 0 ∧ 1 ≤ b.flowLevel) | _, _ => false) = true := by native_decide
+  rw [h] at h1
+  have h1' : (StreamBridge.scanSeed "[a]").flowLevel = 0 ∧ 1 ≤ s1.flowLevel := by simpa [stateAt] using h1
+  exact flow_open_step _ _ s1 h_ok h1'.1 h1'.2 seed_openFacts
+
+/-- **`flow_fold_step` run on it**: over `a` the fold stays inside. -/
+lemma flowInv_inside (s2 : ScannerState) (h : stateAt "[a]" 2 = some s2) :
+    FlowInv ⟨"[a]".toList, 0⟩ s2 := by
+  have hd : (match stateAt "[a]" 1, stateAt "[a]" 2 with
+      | some a, some b => decide (1 ≤ a.flowLevel ∧ 1 ≤ b.flowLevel) | _, _ => false) = true := by native_decide
+  obtain ⟨s1, h1, h_ok⟩ := stateAt_succ h
+  rw [h1, h] at hd
+  have hd' : 1 ≤ s1.flowLevel ∧ 1 ≤ s2.flowLevel := by simpa using hd
+  exact (flow_fold_step _ s1 s2 h_ok hd'.1 (flowInv_open s1 h1)).1 hd'.2
+
+/-- **… and over `]` it lands on `TDepth0`**, with the scanner bundle. -/
+lemma depth0_close (s3 : ScannerState) (h : stateAt "[a]" 3 = some s3) :
+    TDepth0 ⟨"[a]".toList, 0⟩ s3 ∧ ScanBundle s3 := by
+  have hd : (match stateAt "[a]" 2, stateAt "[a]" 3 with
+      | some a, some b => decide (1 ≤ a.flowLevel ∧ b.flowLevel = 0) | _, _ => false) = true := by native_decide
+  obtain ⟨s2, h2, h_ok⟩ := stateAt_succ h
+  rw [h2, h] at hd
+  have hd' : 1 ≤ s2.flowLevel ∧ s3.flowLevel = 0 := by simpa using hd
+  have d := (flow_fold_step _ s2 s3 h_ok hd'.1 (flowInv_inside s2 h2)).2 hd'.2
+  exact ⟨d.1, d.2⟩
+
+/-- The seed of `[a]` is not `OpenParked`: `flowOpen`'s other side is open to it too. -/
+example (s_prep : ScannerState) : ¬ OpenParked (StreamBridge.scanSeed "[a]") s_prep := seed_not_parked "[a]" s_prep
+end W
 end P159
+
+namespace P159Test
+def testLineStart (state : IO.Ref TestCollector) : IO Unit := do
+  let lv := (List.range 4).map fun k => (P158.stateAt "[a]" k).map (·.flowLevel)
+  IO.println s!"P159 flow levels on `[a]` {repr lv}"
+  check state "P159 G1: the four states of `[a]` exist: depth 0 at the seed, 1 after `[` and `a`, 0 after `]`"
+    (lv == [some 0, some 1, some 1, some 0])
+end P159Test
 
 namespace P155Test
 def testFlowRoute (state : IO.Ref TestCollector) : IO Unit := do
@@ -23893,6 +23973,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P152Test.testKeyTokenSide state
   P155Test.testFlowRoute state
   P158Test.testOpenParked state
+  P159Test.testLineStart state
   P163Test.testConverseSkeleton state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
