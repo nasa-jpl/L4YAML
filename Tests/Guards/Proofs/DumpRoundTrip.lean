@@ -142,6 +142,35 @@ private def dumpRoundTrips (v : YamlValue) (cfg : DumpConfig := {}) : Bool :=
 #guard dumpRoundTrips (.mapping .block #[
   (.plainScalar "key", .sequence .block #[.plainScalar "a"])]) { indent := 4 }
 
+
+-- ═══════════════════════════════════════════════════════════════════
+-- §4k: Tags survive parse → dump → parse (verbatim and `%TAG`-expanded tags)
+-- ═══════════════════════════════════════════════════════════════════
+
+/-- Parse `input`, dump it, parse the dump: the two values are equal, tags included. -/
+private def tagRoundTrips (input : String) : Bool :=
+  match parseYamlSingle input with
+  | .ok v =>
+    (match parseYamlSingle (dump v { plainCoreScalars := false }) with
+     | .ok v' => v == v'
+     | .error _ => false)
+  | .error _ => false
+
+#guard tagRoundTrips "!<tag:yaml.org,2002:int> 5"
+#guard tagRoundTrips "%TAG !e! tag:example.com,2000:\n---\n!e!foo bar"
+#guard tagRoundTrips "%TAG !e! !my-\n---\n!e!x y"
+#guard tagRoundTrips "!<tag:yaml.org,2002:seq> [a, b]"
+#guard tagRoundTrips "!<tag:yaml.org,2002:map> {k: v}"
+#guard tagRoundTrips "!<tag:yaml.org,2002:map>\nk: v"
+#guard tagRoundTrips "!<tag:yaml.org,2002:seq>\n- a\n- !<x:y> b"
+#guard tagRoundTrips "[!<a:b> c, {!<d:e> f: !<g:h> i}]"
+#guard tagRoundTrips "!<!a,b> [c]"
+#guard tagRoundTrips "!<tag:x,2000:a%20b> v"
+#guard tagRoundTrips "!!str a"
+#guard tagRoundTrips "!foo a"
+#guard tagRoundTrips "!<!foo> a"
+#guard tagRoundTrips "! a"
+
 end L4YAML.Proofs.DumpRoundTrip
 
 end Blanket

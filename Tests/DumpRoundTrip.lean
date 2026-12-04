@@ -214,6 +214,19 @@ def testStylePreservation (state : IO.Ref TestCollector) : IO Unit := do
   check state "tag + anchor both emitted"
     (dump (.scalar ⟨"v", .plain, some "!!str", some "anc", none⟩) ==
       "!!str &anc v")
+  check state "URI tag emitted as a verbatim tag"
+    (dump (.scalar ⟨"5", .plain, some "tag:yaml.org,2002:int", none, none⟩)
+      { plainCoreScalars := false } == "!<tag:yaml.org,2002:int> 5")
+  check state "URI tag on a block mapping emitted as a verbatim tag"
+    (dump (.mapping .block #[(.plainScalar "k", .plainScalar "v")]
+      (some "tag:yaml.org,2002:map") none) == "!<tag:yaml.org,2002:map>\nk: v")
+  check state "verbatim tag survives parse → dump → parse"
+    (match parseYamlSingle "!<tag:yaml.org,2002:int> 5" with
+     | .ok v =>
+       (match parseYamlSingle (dump v { plainCoreScalars := false }) with
+        | .ok v' => v == v'
+        | .error _ => false)
+     | .error _ => false)
 
 /-! ## §4: Dump→Parse Round-Trip -/
 

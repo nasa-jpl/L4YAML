@@ -461,9 +461,40 @@ def dumpBlockScalar (content : String) (indicator : String)
     (bsMeta : Option BlockScalarMeta) (depth : Nat) (indentWidth : Nat) : String :=
   pushBlockScalar "" content indicator bsMeta depth indentWidth
 
+/-- `%XX` escapes (upper-case hex) for the UTF-8 bytes of `c`. -/
+def pushPercentEncoded (acc : String) (c : Char) : String :=
+  let hex (n : UInt8) : Char := "0123456789ABCDEF".toList.getD n.toNat '0'
+  (String.singleton c).toUTF8.foldl
+    (fun acc b => ((acc.push '%').push (hex (b >>> 4))).push (hex (b &&& 0xF))) acc
+
+/-- The tag property `c-ns-tag-property` [97] that reads back as the stored tag `t`.
+
+    The parser stores a shorthand on a default handle as written (`!`, `!foo`,
+    `!!int`) and a verbatim or `%TAG`-expanded tag as the bare URI
+    (`tag:yaml.org,2002:int`), see `Parser.State.resolveTag`.  The first kind is
+    written back as is; anything else is a URI and must be wrapped as a verbatim
+    tag `!<uri>` [98], or it would be read as plain scalar content.  Characters
+    outside `ns-uri-char` [39] are percent-encoded so the output stays valid YAML. -/
+def tagProperty (t : String) : String :=
+  let cs := t.toList
+  let isShorthand :=
+    match cs with
+    | '!' :: '!' :: rest => !rest.isEmpty && rest.all CharPredicates.isTagCharBool
+    | '!' :: rest => rest.all CharPredicates.isTagCharBool
+    | _ => false
+  let isVerbatim :=
+    match cs with
+    | '!' :: '<' :: rest =>
+      rest.length > 1 && rest.getLast? == some '>' && rest.dropLast.all CharPredicates.isUriCharBool
+    | _ => false
+  if isShorthand || isVerbatim then t
+  else
+    (cs.foldl (fun acc c => if CharPredicates.isUriCharBool c then acc.push c else pushPercentEncoded acc c)
+      "!<").push '>'
+
 /-- Build tag + anchor prefix for a node. No trailing space. -/
 def nodePrefix (tag : Option String) (anchor : Option String) : String :=
-  let t := match tag with | some t => t | none => ""
+  let t := match tag with | some t => tagProperty t | none => ""
   let a := match anchor with | some n => "&" ++ n | none => ""
   match t.isEmpty, a.isEmpty with
   | true, true => ""
@@ -539,7 +570,7 @@ where
         -- A `toYaml`-style non-string primitive: bare, untagged, never quoted.
         pushAnchor acc s.anchor ++ s.content
       else
-        let acc := match s.tag with | some t => acc ++ t ++ " " | none => acc
+        let acc := match s.tag with | some t => acc ++ tagProperty t ++ " " | none => acc
         let acc := pushAnchor acc s.anchor
         match chooseScalarStyle s cfg ctx with
         | .plain => acc ++ s.content
