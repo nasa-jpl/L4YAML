@@ -373,7 +373,10 @@ def expectedWideCensus : String :=
 def expectedCensus : String :=
 -- 2026-11-15 (item 520, the flow fold): T 30 → 31 — `accum_step_flow_pairK` consumes `accum_step_flow` whole,
 -- `dropClose`'s dependent through it; D / S / R unmoved.
-  "D=4 S=0 R=0 T=32 capstonesInT=2 rawElim=11"
+-- 2026-12-03 (item 555): T 32 → 35 — `flow_fold_step` (StreamBridge) consumes the three `pairK` steps; it,
+-- `scanLoop_trace_of_gap` and `scan_trace_of_gap` become `dropClose`'s dependents through them.
+-- 2026-12-03 (item 555, on the base with item 563): +1 — `parseYaml_of_gap` (Converse) calls `scan_trace_of_gap`, which this item makes a dependent through `flow_fold_step`.
+  "D=4 S=0 R=0 T=36 capstonesInT=2 rawElim=11"
 
 /-- The first ring: two in the library, two in the instruments that exhibit the
     defect.  `stream_anything` is item 236's free-maker and item 235 restates it;
@@ -419,6 +422,11 @@ def expectedTrans : List Name :=
    `L4YAML.Proofs.Serialization.TraceOf.ContentBridge.accum_step_content_pairK,
    `L4YAML.Proofs.Serialization.TraceOf.ContentBridge.accum_step_flow_pairK,
    `L4YAML.Proofs.Serialization.TraceOf.ContentBridge.accum_step_key_pairK,
+   -- 2026-12-03 (item 555): the flow fold's step consumes the three `pairK` steps; the loop and `scan_trace_of_gap` call it.
+   `L4YAML.Proofs.Serialization.TraceOf.Converse.parseYaml_of_gap,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_fold_step,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanLoop_trace_of_gap,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scan_trace_of_gap,
    `L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl,
    `L4YAML.Proofs.StreamAccum.PendingNode.close_with_sslFrom,
    `L4YAML.Proofs.StreamAccum.accum_block_pending,

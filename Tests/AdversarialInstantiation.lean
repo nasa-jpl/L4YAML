@@ -16261,7 +16261,7 @@ example {sp_base : SurfPos} {ev : List Event} (sc : ScannerState)
     accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
       h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
       h_str_none h_dispatch
-  rcases h with ⟨_, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, _, h⟩
+  rcases h with ⟨_, _, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, _, h⟩
   · have hB := (hT 0 (Nat.zero_le _)).1
     rw [h_close] at hB
     exact absurd (List.append_eq_nil_iff.mp (nil0 hB)).1 h_ev
@@ -21450,7 +21450,7 @@ lemma gapEmpty : ScanTraceGap (· = StreamBridge.scanSeed "") (fun _ => False) "
   block := fun sc s' h _ _ hb => by rw [hb.2, seedEmpty_none] at h; cases h
   flowOpen := fun sc s' h _ _ hb => by rw [hb.2, seedEmpty_none] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
-  flowClose := fun _ _ _ _ _ h => h.elim
+  flowClose := fun _ _ _ _ _ _ _ h => h.elim
   finish := fun sc _ _ _ _ _ hb => by
     rw [hb.2, seedEmpty_events]
     exact ⟨0, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)⟩
@@ -21609,7 +21609,7 @@ lemma gapInd {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList
     · have := (indStep hB hl h_route s' h).1; omega
     · rw [hd.1] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
-  flowClose := fun _ _ _ _ _ h => h.elim
+  flowClose := fun _ _ _ _ _ _ _ h => h.elim
   finish := fun sc h _ _ _ _ hb => by
     rcases hb.2 with rfl | hd
     · have hb := hB
@@ -22068,7 +22068,7 @@ example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : Sca
       h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
       h_str_none h_dispatch
   have hgo := ((hc ev_pre p).1 h_in hC).2 h_close
-  rcases h with ⟨_, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, _, h⟩
+  rcases h with ⟨_, _, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, _, h⟩
   · have hB := (hT 0 (Nat.zero_le _)).1
     rw [h_close] at hB
     exact absurd (List.append_eq_nil_iff.mp (nil0 hB)).1 h_ev
@@ -22111,7 +22111,7 @@ example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : Sca
       h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
       h_str_none h_dispatch
   have hgo := ((hc ev_pre p).1 h_in hC).2 h_close
-  rcases h with ⟨_, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, hct, h⟩
+  rcases h with ⟨_, _, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, hct, h⟩
   · have hB := (hT 0 (Nat.zero_le _)).1
     rw [h_close] at hB
     exact absurd (List.append_eq_nil_iff.mp (nil0 hB)).1 h_ev
@@ -22488,7 +22488,7 @@ lemma flowStep_F0 (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNextTo
                   accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_flow_out c_pre
                     h_stream h_stack h_flowK h_pending h_corr h_interior h_pre b.sound h_dn h_fv h_bare
                     b.base b.mono h_str_eq h_flow_disp
-                rcases q4 with ⟨sb, hsb, hK⟩ | ⟨h0, _⟩
+                rcases q4 with ⟨_, sb, hsb, hK⟩ | ⟨h0, _⟩
                 · rcases hsb with rfl | ⟨h0, _⟩
                   · exact ⟨g', bl', sb, fl', sn', ev_pre, ev ++ ev_g, p, q1, q2, hK, q6, q7 (by omega),
                       ((q8 ev_pre p).1 (by omega) h_cpl).1 (by omega), hb'⟩
@@ -22576,6 +22576,118 @@ example (sp_start : SurfPos) (sc s_pre s_str : ScannerState) (c : Char) (h1 : 1 
     (inFlow_of_flowLevel_eq ((preprocess_preserves_flowLevel sc s_pre c h_pre).trans hd))
     ((L4YAML.Proofs.ScannerAllowDirectives.preprocess_preserves_allowDirectives sc s_pre c h_pre).trans hi.2.2)
 end P153
+
+/-! **Priority 155 (item 555): the outer park's route and the flow fold's step.**  `FlowRoute` is
+derived from each `ContentPark` (the base open's debt, not yet a library lemma: `flowOpen` is still
+a field of `ScanTraceGap`), and spent at the base close through `flow_fold_step`. -/
+namespace P155
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode
+
+-- Every park yields the route: `block` (`- [a]`), `mapValue` (`k: [a]`), `props` (`&x [a]`),
+-- `docStart` (`--- [a]`).  Stops compiling if a park cannot wrap a flow node.
+example {sp_start sp_scan sp_prep : SurfPos} {c : Char} {ev_c ev : List Event} {m : Nat}
+    (park : ContentPark sp_start sp_scan c ev_c m ev)
+    (h_sep : SSeparate m .flowOut sp_scan sp_prep) :
+    FlowRoute sp_start sp_prep m (ev_c ++ ev) := by
+  intro sp_tok evs hT sp_mid h_ssl
+  cases park with
+  | block n _ h_close =>
+    exact h_close sp_mid evs (.node n .blockIn _ _ _
+      (.flowInBlock (n + 1) .blockIn sp_scan sp_prep sp_tok sp_mid evs h_sep (.content _ _ _ _ _ hT) h_ssl))
+  | mapValue n _ h_close =>
+    exact h_close sp_mid evs (TBlockNode.blockOut_of_blockIn
+      (.flowInBlock (n + 1) .blockIn sp_scan sp_prep sp_tok sp_mid evs h_sep (.content _ _ _ _ _ hT) h_ssl))
+  | props _ sp_node sp_p ev_o ev_p h_sepP h_props h_route h_value =>
+    simpa [List.append_assoc] using h_route sp_mid (ev_p ++ evs)
+      (.flowInBlock m .blockIn sp_node sp_p sp_tok sp_mid (ev_p ++ evs) h_sepP
+        (.propsContent m .flowOut sp_p sp_scan sp_prep sp_tok ev_p evs h_props h_sep hT) h_ssl)
+  | docStart ed h_doc_route =>
+    have h0 : SSeparate 0 .flowOut sp_scan sp_prep := h_sep
+    simpa [List.append_assoc] using h_doc_route sp_mid evs (TAlt.left _ _ _ (TLBareDocument.mk _ _ _
+      (.flowInBlock 0 .blockIn sp_scan sp_prep sp_tok sp_mid evs h0 (.content _ _ _ _ _ hT) h_ssl)))
+
+example {sp_start sp_block sp_base sp_tok : SurfPos} {s' : ScannerState} {m : Nat}
+    {ev_c ev_o evs : List Event}
+    (h_stream : TLYamlStream sp_start sp_block ev_c)
+    (h_route : FlowRoute sp_start sp_base m (ev_c ++ ev_o))
+    (hT : TFlowContent m .flowOut sp_base sp_tok evs)
+    (h_corr : ScannerSurfCorr s' sp_tok)
+    (h_go : goOut s'.tokens.toList [] = (ev_c ++ ev_o ++ evs, [])) :
+    TDepth0 sp_start s' :=
+  ⟨false, sp_block, sp_tok, ev_c, ev_o ++ evs, [], ⟨h_stream, by simpa [List.append_assoc] using h_go⟩,
+    .pendingContent sp_block sp_tok sp_tok ev_c (ev_o ++ evs)
+      (fun sp_mid h_ssl => by simpa [List.append_assoc] using h_route sp_tok evs hT sp_mid h_ssl)
+      (GStar.nil _), h_corr, nofun⟩
+
+-- The fold's step, both faces read: staying inside keeps the state; the base close is `TDepth0`.
+example {sp : SurfPos} {sc s' : ScannerState} (h : scanNextToken sc = .ok (some s'))
+    (h1 : 1 ≤ sc.flowLevel) (hF : FlowInv sp sc) (h' : 1 ≤ s'.flowLevel) : FlowInv sp s' :=
+  (flow_fold_step sp sc s' h h1 hF).1 h'
+example {sp : SurfPos} {sc s' : ScannerState} (h : scanNextToken sc = .ok (some s'))
+    (h1 : 1 ≤ sc.flowLevel) (hF : FlowInv sp sc) (h' : s'.flowLevel = 0) : TDepth0 sp s' :=
+  ((flow_fold_step sp sc s' h h1 hF).2 h').1
+-- A route that refuses every finished node cannot hide: `FlowRoute` at an empty prefix on a
+-- one-event node returns exactly that node's events.
+example {sp sb st sm : SurfPos} {m : Nat} {e : Event} (hr : FlowRoute sp sb m [])
+    (hT : TFlowContent m .flowOut sb st [e]) (hs : SSLComments st sm) : TLYamlStream sp sm [e] :=
+  hr st [e] hT sm hs
+
+def lastName (ts : Array (Positioned YamlToken)) : String :=
+  match (ts.back?.map (·.val) : Option YamlToken) with
+  | some .streamStart => "streamStart"
+  | some .documentStart => "documentStart"
+  | some .blockEntry => "blockEntry"
+  | some .value => "value"
+  | some (.anchor _) => "anchor"
+  | _ => "other"
+
+/-- Per input: (base opens, base closes, last token before the open, events before the open,
+events gained inside, "the close's events = before ++ inside"). -/
+def row (s : String) : Option (Nat × Nat × String × Nat × Nat × Bool) := do
+  let steps ← P107.stepsOf s
+  let (o, _) ← steps.find? fun (a, b) => a.flowLevel == 0 && b.flowLevel ≥ 1
+  let (_, c) ← steps.find? fun (a, b) => a.flowLevel ≥ 1 && b.flowLevel == 0
+  let pre := tokenEvents o.tokens
+  let post := tokenEvents c.tokens
+  some ((steps.filter fun (a, b) => a.flowLevel == 0 && b.flowLevel ≥ 1).length,
+    (steps.filter fun (a, b) => a.flowLevel ≥ 1 && b.flowLevel == 0).length,
+    lastName o.tokens, pre.length, post.length - pre.length, post.take pre.length == pre)
+
+def rows : List String := ["[a]", "&x [a]", "--- [a]", "- [a]", "k: [a]", "[a]: b", "[&y a]", "- &x [*x]"]
+
+/-- Per input: the token events at the base open and the events the flow collection adds up to
+its base close, both in full (review of item 555: `row` reads only lengths and the prefix). -/
+def split (s : String) : Option (List Event × List Event) := do
+  let steps ← P107.stepsOf s
+  let (o, _) ← steps.find? fun (a, b) => a.flowLevel == 0 && b.flowLevel ≥ 1
+  let (_, c) ← steps.find? fun (a, b) => a.flowLevel ≥ 1 && b.flowLevel == 0
+  let pre := tokenEvents o.tokens
+  let post := tokenEvents c.tokens
+  if post.take pre.length == pre then some (pre, post.drop pre.length) else none
+end P155
+
+namespace P155Test
+def testFlowRoute (state : IO.Ref TestCollector) : IO Unit := do
+  let rs := P155.rows.map P155.row
+  IO.println s!"P155 rows {repr rs}"
+  check state "P155 R6: on the eight rows the base close's token events are the events before the open, then the flow's own"
+    (rs.all fun r => match r with | some (1, 1, _, _, _, true) => true | _ => false)
+  -- Review of item 555: the events themselves, not their count or the prefix.  Per row: the
+  -- events before the base open, then the events the flow collection adds up to its base close.
+  let sp := P155.rows.map P155.split
+  IO.println s!"P155 split {repr sp}"
+  check state "P155 R6: per row the events before the open and the flow's own events are the expected lists"
+    (sp == [some ([], []), some ([.defineAnchor "x"], []), some ([.beginDocument], []), some ([], []),
+      some ([], []), some ([], []), some ([], [.defineAnchor "y"]),
+      some ([.defineAnchor "x"], [.useAlias "x"])])
+  check state "P155 R6: the split is refutable: a row without a flow collection has none"
+    (P155.split "a" == none)
+end P155Test
 
 namespace P163
 open L4YAML L4YAML.Scanner L4YAML.TokenParser
@@ -23188,6 +23300,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P149Test.testFlowPrice state
   P151Test.testFlowCoupling state
   P152Test.testKeyTokenSide state
+  P155Test.testFlowRoute state
   P163Test.testConverseSkeleton state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state

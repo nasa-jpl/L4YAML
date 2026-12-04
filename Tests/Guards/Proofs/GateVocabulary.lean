@@ -136,8 +136,10 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- (not spelled here: it would move the count).
 -- 2026-12-02: names 115 → 116, mentions 520 → 522 — item 548: the fold skeleton's end-of-input field holds the two
 -- end-of-input gates of the scanner's loop, each named once (not spelled here: it would move the count).
+-- 2026-12-03: mentions 522 → 529 — item 555's text: six mentions as first written, one more in its re-read paragraph
+-- (not spelled here: it would move the count).
 def expectedGateVocab : String :=
-  "names=116 mentions=522 families=14 refuted=7 wrapped=4 self=2 unresolved=0"
+  "names=116 mentions=529 families=14 refuted=7 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 

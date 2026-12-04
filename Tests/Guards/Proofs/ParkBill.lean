@@ -168,7 +168,10 @@ def expectedClosure : Nat := 289  -- +1 on 2026-12-03: `Proofs.Serialization.Tra
 def expectedBill : String :=
 -- 2026-11-15 (item 520): Tp 38 → 39, T 30 → 31, shared 23 → 24; holders elsewhere dn/mid 11 → 12, fv/mid 13 → 14 —
 -- `accum_step_flow_pairK` holds `h_dn` / `h_fv` mid-stream for `accum_step_flow`, as `accum_step_content_pairK` does.
-  "Dp=11 Sp=0 Tp=40 T=32 shared=25 extra=15 capstonesInTp=2"
+-- 2026-12-03 (item 555): Tp 40 → 43, T 32 → 35, shared 25 → 28 — `flow_fold_step` consumes the three `pairK`
+-- steps; it, `scanLoop_trace_of_gap` and `scan_trace_of_gap` join both walks.
+-- 2026-12-03 (item 555, on the base with item 563): +1 — `parseYaml_of_gap` (Converse) calls `scan_trace_of_gap`, which this item makes a dependent through `flow_fold_step`.
+  "Dp=11 Sp=0 Tp=44 T=36 shared=29 extra=15 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and
