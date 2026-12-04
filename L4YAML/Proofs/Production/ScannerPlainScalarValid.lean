@@ -785,6 +785,8 @@ lemma scanTagDirective_new_tok_not_plain (s s_after_ws : ScannerState) (startPos
     split at h
     · contradiction  -- [89]: a malformed `%TAG` handle is refused
     split at h
+    · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
+    split at h
     · split at h
       · contradiction
       · simp only [Except.ok.injEq] at h; subst h
@@ -905,6 +907,8 @@ lemma scanTagDirective_new_not_plain (s s_after_ws : ScannerState) (startPos : Y
   simp only [bind, Except.bind] at h
   split at h
   · contradiction  -- [89]: a malformed `%TAG` handle is refused
+  split at h
+  · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
   split at h
   · -- some '#'
     split at h
@@ -2096,6 +2100,8 @@ lemma scanDirective_preserves_flowLevel (s s' : ScannerState)
           split at hm
           · contradiction  -- [89]: a malformed `%TAG` handle is refused
           split at hm
+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
+          split at hm
           · -- some '#'
             split at hm
             · contradiction
@@ -2187,6 +2193,8 @@ lemma scanTagDirective_new_tokens_not_flow (s s_after_ws : ScannerState) (startP
       (s.inputEnd - (skipWhitespace (collectTagHandleDirectiveLoop s_after_ws "" (s.inputEnd - s_after_ws.offset)).snd).offset)).fst, startPos⟩ := by
     split at h
     · contradiction  -- [89]: a malformed `%TAG` handle is refused
+    split at h
+    · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
     split at h
     · split at h
       · contradiction

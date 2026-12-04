@@ -122,8 +122,13 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- (`scanLoop_trace_of_gap`), reached by no root until a capstone calls `scan_trace_of_gap`.  A-orphan stays 95.
 -- 2026-12-04 (item 558, review): population 14143 → 14145 (def 2525 → 2527), unreached 6041 → 6043, A-campaign 1213 → 1215 —
 -- StreamBridge's `OpenParked` and its `PropsRight`, named by `ScanTraceGap.flowOpen`.
+-- 2026-12-04 (§5.6 [39] `%` escapes): population 14145 → 14150 (def 2527 → 2531) — `isNsHexDigitBool`, `uriEscapesOk`,
+-- `propertyScanEscapesOk`, `propertyScanEscapesOkIx` and the constructor `ScanError.malformedUriEscape`; unreached stays 6043.
+-- 2026-12-04 (§5.6 [39], review): population 14150 → 14161 (thm 10231 → 10237, def 2531 → 2536) — `Surface.UriEscapes`,
+-- `propertyScanOk`/`propertyScanErr` and their `Ix` twins; StructureProduction's four `_run` lemmas,
+-- `propertyScanEscapesOk_emitAt`, `propertyScanEscapesOk_of_dispatch`.  All reached: unreached stays 6043.
 def expectedDeadCensus : String :=
-  "population=14145 thm=10231 def=2527 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6043 thm=4305 A-campaign=1215 A-orphan=95 C-api=1248 D-test-only=467 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14161 thm=10237 def=2536 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6043 thm=4305 A-campaign=1215 A-orphan=95 C-api=1248 D-test-only=467 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

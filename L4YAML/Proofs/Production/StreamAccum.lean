@@ -4192,9 +4192,9 @@ lemma scannedDirective_toSL {sp sp_dir sp_mid : SurfPos}
   case yaml rest col s₁ s₂ s₃ s₄ hnot h_ws hd1 hdot hd2 h_tail =>
     exact .yaml rest col s₁ s₂ s₃ s₄ sp_mid hnot h_ws hd1 hdot hd2
       (directiveTail_prepend_SSLComments h_tail hstop hssl)
-  case tag rest col s₁ s₂ s₃ s₄ hnot h_ws h_hdl h_hnot h_ws2 h_pfx h_tail =>
+  case tag rest col s₁ s₂ s₃ s₄ hnot h_ws h_hdl h_hnot h_ws2 h_pfx h_esc h_tail =>
     exact .tag rest col s₁ s₂ s₃ s₄ sp_mid hnot h_ws h_hdl h_hnot h_ws2 h_pfx
-      (directiveTail_prepend_SSLComments h_tail hstop hssl)
+      (directiveTail_prepend_SSLComments h_tail hstop hssl) h_esc
   case reserved rest col s₀ hg hnot hY hT hsk =>
     exact .reserved rest col s₀ sp_dir sp_mid hg hnot hY hT hsk hssl
 
@@ -13386,19 +13386,19 @@ lemma tagProperty_col_lt {sp sp' : SurfPos} (h : SCNsTagProperty sp sp') :
     sp.col < sp'.col := by
   cases h with
   | verbatim =>
-    rename_i h_lt h_uri h_gt
+    rename_i h_lt h_uri _ h_gt
     have h1 := glit_col h_lt
     have h2 := gplus_gchar_col_lt h_uri
     have h3 := glit_col h_gt
     simp at h1 ⊢
     omega
   | secondary =>
-    rename_i h_star _
+    rename_i h_star _ _
     have := gstar_gchar_col_le h_star
     simp at this ⊢
     omega
   | named =>
-    rename_i h_word h_bang h_tail _
+    rename_i h_word h_bang h_tail _ _
     have h1 := gplus_gchar_col_lt h_word
     have h2 := glit_col h_bang
     have h3 := gstar_gchar_col_le h_tail
@@ -13406,7 +13406,7 @@ lemma tagProperty_col_lt {sp sp' : SurfPos} (h : SCNsTagProperty sp sp') :
     omega
   | nonSpecific => simp
   | primary =>
-    rename_i h_plus _
+    rename_i h_plus _ _
     have := gplus_gchar_col_lt h_plus
     simp at this ⊢
     omega
@@ -32937,6 +32937,7 @@ lemma dispatchContent_tagProp_prod (sc : ScannerState) (sp : SurfPos)
     (hpeek : sc.peek? = some '!')
     (hok : scanNextToken_dispatchContent sc '!' = .ok s') :
     ∃ sp', SCNsTagProperty sp sp' ∧ (∃ c, s'.peekBack? = some c ∧ (isWhiteSpaceBool c || isLineBreakBool c || c == '\uFEFF') = false) ∧ ScannerSurfCorr s' sp' := by
+  have h_esc := propertyScanEscapesOk_of_dispatch hok
   unfold scanNextToken_dispatchContent at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
   -- Skip '&' check
@@ -32958,14 +32959,14 @@ lemma dispatchContent_tagProp_prod (sc : ScannerState) (sp : SurfPos)
           by_cases hpeek2 : sc.advance.peek? = some '!'
           · -- Secondary tag `!!suffix`
             obtain ⟨sp', h_tag_prop, hcorr'⟩ :=
-              scanTag_secondary_prod sc sp hcorr hpeek hpeek2 s_tag h_tag
+              scanTag_secondary_prod sc sp hcorr hpeek hpeek2 s_tag h_tag (h_tag ▸ h_esc)
             obtain ⟨c, hpb, hflag⟩ := scanTag_peekBack hcorr hpeek h_tag
             exact ⟨sp', h_tag_prop, ⟨c, hpb, hflag⟩,
               ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix,
                 hcorr'.indent_cols_nonneg⟩⟩
           · -- Verbatim `!<uri>` or named `!handle!suffix` or non-specific `!`
             obtain ⟨sp', h_tag_prop, hcorr'⟩ :=
-              scanTag_nonSecondary_prod sc sp hcorr hpeek hpeek2 s_tag h_tag
+              scanTag_nonSecondary_prod sc sp hcorr hpeek hpeek2 s_tag h_tag (h_tag ▸ h_esc)
             obtain ⟨c, hpb, hflag⟩ := scanTag_peekBack hcorr hpeek h_tag
             exact ⟨sp', h_tag_prop, ⟨c, hpb, hflag⟩,
               ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix,
@@ -33646,7 +33647,7 @@ lemma dispatchContent_tag_next {s s' : ScannerState}
           simp only [Except.ok.injEq] at hok; subst hok
           apply nextIsSep_of_propertyFollowerOk
           cases hp : propertyFollowerOk s_tag
-          · exfalso; apply hcond; simp [propertyScanFollowerOk, h_tag, hp]
+          · exfalso; apply hcond; simp [propertyScanOk, propertyScanFollowerOk, h_tag, hp]
           · rfl
       · rename_i h_neq; exact absurd rfl h_neq
 

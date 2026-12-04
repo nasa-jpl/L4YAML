@@ -1004,6 +1004,8 @@ lemma scanTagDirective_new_token_eq (s s_after_ws : ScannerState) (startPos : Ya
   split at h
   · contradiction  -- [89]: a malformed `%TAG` handle is refused
   split at h
+  · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
+  split at h
   · -- some '#'
     split at h
     · contradiction

@@ -230,6 +230,9 @@ def scanTagDirective (s : ScannerState) (s_after_ws : ScannerState) (startPos : 
   let result2 := collectTagPrefixLoop s_after_ws2 "" fuel_prefix
   let tagPrefix := result2.1
   let s_after_prefix := result2.2
+  -- [39] ns-uri-char: a `%` in the prefix opens `"%" ns-hex-digit ns-hex-digit`.
+  if !uriEscapesOk tagPrefix.toList then
+    throw (.malformedUriEscape s_after_ws2.line s_after_ws2.col)
   -- Validate trailing content (match scanYamlDirective behavior)
   let colBeforeWs := s_after_prefix.col
   let s_validated := skipWhitespace s_after_prefix
