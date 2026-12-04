@@ -22659,6 +22659,16 @@ def row (s : String) : Option (Nat × Nat × String × Nat × Nat × Bool) := do
     lastName o.tokens, pre.length, post.length - pre.length, post.take pre.length == pre)
 
 def rows : List String := ["[a]", "&x [a]", "--- [a]", "- [a]", "k: [a]", "[a]: b", "[&y a]", "- &x [*x]"]
+
+/-- Per input: the token events at the base open and the events the flow collection adds up to
+its base close, both in full (review of item 555: `row` reads only lengths and the prefix). -/
+def split (s : String) : Option (List Event × List Event) := do
+  let steps ← P107.stepsOf s
+  let (o, _) ← steps.find? fun (a, b) => a.flowLevel == 0 && b.flowLevel ≥ 1
+  let (_, c) ← steps.find? fun (a, b) => a.flowLevel ≥ 1 && b.flowLevel == 0
+  let pre := tokenEvents o.tokens
+  let post := tokenEvents c.tokens
+  if post.take pre.length == pre then some (pre, post.drop pre.length) else none
 end P155
 
 namespace P155Test
@@ -22667,6 +22677,16 @@ def testFlowRoute (state : IO.Ref TestCollector) : IO Unit := do
   IO.println s!"P155 rows {repr rs}"
   check state "P155 R6: on the eight rows the base close's token events are the events before the open, then the flow's own"
     (rs.all fun r => match r with | some (1, 1, _, _, _, true) => true | _ => false)
+  -- Review of item 555: the events themselves, not their count or the prefix.  Per row: the
+  -- events before the base open, then the events the flow collection adds up to its base close.
+  let sp := P155.rows.map P155.split
+  IO.println s!"P155 split {repr sp}"
+  check state "P155 R6: per row the events before the open and the flow's own events are the expected lists"
+    (sp == [some ([], []), some ([.defineAnchor "x"], []), some ([.beginDocument], []), some ([], []),
+      some ([], []), some ([], []), some ([], [.defineAnchor "y"]),
+      some ([.defineAnchor "x"], [.useAlias "x"])])
+  check state "P155 R6: the split is refutable: a row without a flow collection has none"
+    (P155.split "a" == none)
 end P155Test
 
 namespace P163
