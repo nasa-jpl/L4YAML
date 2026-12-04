@@ -658,7 +658,7 @@ def expectedModuleTally : String :=
   -- 2026-11-22 (Lean v4.36.0): constants 1760 → 1747 and nothing else. The thirteen are generated equation lemmas
   -- v4.35.0 realized in this module and v4.36.0 does not: `FrameTail.leadFree.match_1.eq_1..4`,
   -- `propertyScanFollowerOk.match_1.eq_1..2`, `SNbDoubleText.match_1.eq_1..6`, `propsBlockLineCrossLoop.eq_def`.
--- 2026-12-03 (item 557): eta 612 → 613 — read with the two base-open producers now passing `FlowArm.openBase.h_br` as a lambda (cause inferred, not listed by the reader).
+-- 2026-12-03 (item 557): eta 612 → 613 — the new Prop binder `h_br` of the constructor `FlowArm.openBase`: a constructor has no body, so `binderUsesWith` puts its binders in the ETA lane.
   "constants=1742 decls=1386 eta=613 FIELD=175 READ=1400 RELAY=2915 RETURN=57 \
 UNUSED=27"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.

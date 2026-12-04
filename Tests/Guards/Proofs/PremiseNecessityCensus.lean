@@ -414,7 +414,7 @@ def expectedModuleTallyP : String :=
 -- Item 519 (review round): constants / decls +2 (the two `vslot` fallback `match` auxiliaries), READ +8 (the ancestors' covers and `h_expl`'s route / third conjunct read again at the open).
   -- 2026-11-22 (Lean v4.36.0): constants 1760 → 1747 and nothing else — the thirteen generated equation lemmas
   -- `HypothesisReaderCensus.expectedModuleTally` names, seen through this peel.
--- 2026-12-03 (item 557): eta 612 → 613, as `HypothesisReaderCensus` (the base-open producers' `h_br` lambda; cause inferred).
+-- 2026-12-03 (item 557): eta 612 → 613, as `HypothesisReaderCensus` (the constructor `FlowArm.openBase`'s new binder `h_br`).
   "constants=1742 decls=1386 eta=613 FIELD=201 READ=1463 RELAY=2707 RETURN=176 UNUSED=27"
 
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
