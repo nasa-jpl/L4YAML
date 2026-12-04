@@ -22772,7 +22772,7 @@ example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .
   exact ⟨flow_open_step sp_start sc s' h_ok h0 h1 hO, b⟩
 
 -- The fold's use of `flowOpen`: `OpenFacts` goes through `flow_open_step`; the `FlowInv` side comes
--- with `¬ OpenParked sc`, so it is not available behind a park's token.
+-- with `¬ OpenParked sc s_prep`, so it is not available behind a park's token.
 example {B BF : ScannerState → Prop} {input : String} (g : ScanTraceGap B BF input)
     {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
     (h1 : 1 ≤ s'.flowLevel) (hb : TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc) :
@@ -23133,34 +23133,46 @@ lemma flowInv_parked (s2 : ScannerState) (h : stateAt "--- [a]" 2 = some s2) :
   exact flow_open_step _ s1 s2 h_ok hd'.1 hd'.2 (park_openFacts s1 h1)
 
 /-- `OpenParked`, computed. -/
-def parkedB (sc : ScannerState) : Bool :=
+def parkedB (sc s_prep : ScannerState) : Bool :=
+  decide (sc.currentIndent < s_prep.col) &&
   match sc.tokens.back? with
   | some t => (match t.val with
     | .documentStart | .blockEntry | .key | .value | .anchor _ | .tag _ _ => true
     | _ => false)
   | none => false
 
-lemma parkedB_iff (sc : ScannerState) : parkedB sc = true ↔ OpenParked sc := by
+lemma parkedB_iff (sc s_prep : ScannerState) : parkedB sc s_prep = true ↔ OpenParked sc s_prep := by
   unfold parkedB OpenParked
   cases sc.tokens.back? with
   | none => simp
   | some t => simp only; generalize t.val = v; cases v <;> simp
 
-/-- The state a depth-0 open starts from, on the first such step of `input`; `none` if there is none. -/
-def openFrom (input : String) : Nat → Nat → Option ScannerState
+/-- `parkedB` at the first depth-0 open of `input`, on its preprocess; `none` if there is none. -/
+def openFrom (input : String) : Nat → Nat → Option Bool
   | 0, _ => none
   | fuel + 1, k => match stateAt input k, stateAt input (k + 1) with
-    | some a, some b => if a.flowLevel = 0 ∧ 1 ≤ b.flowLevel then some a else openFrom input fuel (k + 1)
+    | some a, some b =>
+      if a.flowLevel = 0 ∧ 1 ≤ b.flowLevel then
+        (match scanNextToken_preprocess a with
+          | .ok (some (p, _)) => some (parkedB a p)
+          | _ => none)
+      else openFrom input fuel (k + 1)
     | _, _ => none
 
 /-- The guard on the real opener: `--- [a]` cannot take `flowOpen`'s `FlowInv` side. -/
-lemma parked_guard (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) : OpenParked s1 := by
-  have hd : (match stateAt "--- [a]" 1 with | some s => parkedB s | none => false) = true := by native_decide
-  rw [h] at hd
-  exact (parkedB_iff s1).1 hd
+lemma parked_guard (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_prep : ScannerState) (c : Char)
+    (h_pre : scanNextToken_preprocess s1 = .ok (some (s_prep, c))) : OpenParked s1 s_prep := by
+  have hd : (match stateAt "--- [a]" 1 with
+      | some s => (match scanNextToken_preprocess s with
+        | .ok (some (p, _)) => parkedB s p
+        | _ => false)
+      | none => false) = true := by native_decide
+  rw [h] at hd; simp only [h_pre] at hd
+  exact (parkedB_iff s1 s_prep).1 hd
 
 /-- `[a]: b` opens at the seed, behind no park's token: the `FlowInv` side is open to it. -/
-lemma seed_not_parked (input : String) : ¬ OpenParked (StreamBridge.scanSeed input) := by
+lemma seed_not_parked (input : String) (s_prep : ScannerState) :
+    ¬ OpenParked (StreamBridge.scanSeed input) s_prep := by
   rw [← parkedB_iff]
   have ht : (StreamBridge.scanSeed input).tokens =
       ((ScannerState.mk' input).emit .streamStart).tokens := by
@@ -23179,12 +23191,14 @@ namespace P158Test
 def rows : List (String × Bool) :=
   [("--- [a]", true), ("---\n[a]", true), ("- [a]", true), ("- {a: b}", true), ("k: [a]", true),
    ("k:\n  [a]", true), ("? [a]", true), ("&x [a]", true), ("!t [a]", true), ("&x !t {a: b}", true),
-   ("[a]", false), ("{a: b}", false), ("[a]: b", false), ("x: y\n[a]: b", false), ("a\n...\n[b]", false)]
+   ("[a]", false), ("{a: b}", false), ("[a]: b", false), ("x: y\n[a]: b", false), ("a\n...\n[b]", false),
+   -- a sibling key at the open indentation, behind a `:` / an anchor (review): not the park's node
+   ("k:\n[1]: b", false), ("a:\n  k:\n[1]: b", false), ("k: &x\n[a]: b", false), ("a:\n  k:\n  [1]: b", false)]
 
 def testOpenParked (state : IO.Ref TestCollector) : IO Unit := do
-  let rs := rows.map fun (i, _) => (P158.openFrom i 16 0).map P158.parkedB
+  let rs := rows.map fun (i, _) => P158.openFrom i 16 0
   IO.println s!"P158 rows {repr rs}"
-  check state "P158 G1: every row has a depth-0 open, and OpenParked holds exactly on the rows behind a park's token"
+  check state "P158 G1: every row has a depth-0 open, and OpenParked holds exactly on the rows behind a park's token and right of the open indentation"
     (rs == rows.map fun (_, e) => some e)
   check state "P158 G2: the three states of `--- [a]` up to the open exist"
     ((P158.stateAt "--- [a]" 2).isSome)

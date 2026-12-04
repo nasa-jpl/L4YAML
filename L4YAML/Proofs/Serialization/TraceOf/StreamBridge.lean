@@ -1595,9 +1595,11 @@ lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
 
 end FlowFold
 
-/-- **The bracket stands behind a park's token** (item 558, review): the scanner's last token is one
-a `ContentPark` is read off (`---`, `-`, `?`, `:`, an anchor, a tag).  A projection of the state. -/
-@[expose] def OpenParked (sc : ScannerState) : Prop :=
+/-- **The bracket stands behind a park's token, right of the open indentation** (item 558, review):
+the scanner's last token is one a `ContentPark` is read off (`---`, `-`, `?`, `:`, an anchor, a tag)
+and the preprocessed cursor is not a sibling's column (`k:⏎[a]: b`).  Projections of the two states. -/
+@[expose] def OpenParked (sc s_prep : ScannerState) : Prop :=
+  sc.currentIndent < s_prep.col ∧
   match sc.tokens.back? with
   | some t => (match t.val with
     | .documentStart | .blockEntry | .key | .value | .anchor _ | .tag _ _ => True
@@ -1615,13 +1617,14 @@ structure ScanTraceGap (B BF : ScannerState → Prop) (input : String) : Prop wh
   /-- A step that starts and ends in block context. -/
   block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
     TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc → TDepth0 ⟨input.toList, 0⟩ s' ∧ B s'
-  /-- `[` / `{` at depth 0.  Behind a park's token (`OpenParked`) the block side owes `OpenFacts`;
-  `FlowInv` is accepted only where no park's token stands before the bracket. -/
+  /-- `[` / `{` at depth 0.  Behind a park's token and right of the open indentation (`OpenParked`)
+  the block side owes `OpenFacts`; `FlowInv` is accepted only where that fails. -/
   flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
     TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc →
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
         OpenFacts ⟨input.toList, 0⟩ sc s_prep c) ∨
-      (¬ OpenParked sc ∧ FlowInv ⟨input.toList, 0⟩ s')) ∧ BF s'
+      ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ OpenParked sc s_prep) ∧
+        FlowInv ⟨input.toList, 0⟩ s')) ∧ BF s'
   flowStep : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → 1 ≤ s'.flowLevel →
     BF sc → BF s'
   /-- The `]` / `}` that returns to depth 0: the block side thaws. -/
