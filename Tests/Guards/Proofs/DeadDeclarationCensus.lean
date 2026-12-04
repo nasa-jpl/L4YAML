@@ -117,8 +117,13 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- test lemmas of item 553 had already taken off the orphan count.
 -- B-roster 3115 → 3113 (thm 2852 → 2850; `scanNextToken_indents_of_inFlow`, `dispatchStructural_indents_of_inFlow`),
 -- D-test-only 465 → 467, cluster-roots 1456 → 1455.
+-- 2026-12-03 (item 558): population 14140 → 14143 (thm 10229 → 10231, def 2524 → 2525), unreached 6038 → 6041,
+-- A-campaign 1210 → 1213 — StreamBridge's `flow_route_park`, `OpenFacts`, `flow_open_step`: called by the fold
+-- (`scanLoop_trace_of_gap`), reached by no root until a capstone calls `scan_trace_of_gap`.  A-orphan stays 95.
+-- 2026-12-04 (item 558, review): population 14143 → 14145 (def 2525 → 2527), unreached 6041 → 6043, A-campaign 1213 → 1215 —
+-- StreamBridge's `OpenParked` and its `PropsRight`, named by `ScanTraceGap.flowOpen`.
 def expectedDeadCensus : String :=
-  "population=14140 thm=10229 def=2524 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6038 thm=4303 A-campaign=1210 A-orphan=95 C-api=1248 D-test-only=467 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14145 thm=10231 def=2527 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6043 thm=4305 A-campaign=1215 A-orphan=95 C-api=1248 D-test-only=467 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
