@@ -27,6 +27,7 @@ public meta import L4YAML.Proofs.Parser.TokenGrammar
 public meta import L4YAML.Parser.Composition
 public meta import L4YAML.Proofs.Serialization.TokenEvents
 public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+public meta import L4YAML.Proofs.Serialization.RefLex
 public import L4YAML.Proofs.Serialization.RefLex
 public import L4YAML.Proofs.Serialization.SerializationWellFormed
 public import L4YAML.Proofs.Serialization.TokenEvents
@@ -23394,7 +23395,8 @@ lemma stream_of_flow {cs : List Char} {k : Nat} {ev : List Event}
       (.flowInBlock 0 .blockIn _ ⟨cs, 0⟩ _ _ ev (.inline _ _ _ (.startOfLine cs)) h (eofComments k)))))
     (.nil _)
 
-lemma trace_empty : TraceOf "[]" [] :=
+/-- `[]`, by hand. -/
+example : TraceOf "[]" [] :=
   ⟨2, stream_of_flow (.content _ _ _ _ _ (.flowSeq _ _ _ _ _
     (.empty 0 .flowOut ⟨['[', ']'], 0⟩ ⟨[']'], 1⟩ ⟨[']'], 1⟩ ⟨[], 2⟩ (.mk _ _) (.none _) (.mk _ _))))⟩
 
@@ -23402,7 +23404,8 @@ lemma plain_a (rest : List Char) (col : Nat) : SNsPlain 0 .flowIn ⟨'a' :: rest
   .mk 0 .flowIn _ _ _ (.mk .flowIn _ _ _
     (.nonIndicator .flowIn 'a' rest col (by unfold isNsPlainSafe isNsChar; decide) (by decide)) (.nil _)) (.nil _)
 
-lemma trace_a : TraceOf "[a]" [] :=
+/-- `[a]`, by hand. -/
+example : TraceOf "[a]" [] :=
   ⟨3, stream_of_flow (.content _ _ _ _ _ (.flowSeq _ _ _ _ _
     (.nonempty 0 .flowOut ⟨['[', 'a', ']'], 0⟩ ⟨['a', ']'], 1⟩ ⟨['a', ']'], 1⟩ ⟨[']'], 2⟩ ⟨[], 3⟩ []
       (.mk _ _) (.none _)
@@ -23415,7 +23418,7 @@ lemma whites_col {s s' : SurfPos} (h : GStar SSWhite s s') : s.col ≤ s'.col :=
   | cons _ _ _ h1 _ ih => cases h1 <;> simp at ih ⊢ <;> omega
 
 /-- Refutable side: the zero-width separation the route starts with exists at column 0 only. -/
-lemma sep_refl_col0 {s s' : SurfPos} (h : SSeparateInLine s s') (e : s' = s) : s.col = 0 := by
+example {s s' : SurfPos} (h : SSeparateInLine s s') (e : s' = s) : s.col = 0 := by
   cases h with
   | startOfLine _ => rfl
   | whites _ _ h =>
@@ -23426,6 +23429,17 @@ lemma sep_refl_col0 {s s' : SurfPos} (h : SSeparateInLine s s') (e : s' = s) : s
 
 /-- The reference lexer's events on a row (none where it refuses). -/
 def ref (input : String) : Option (List Event) := (L4YAML.Proofs.Serialization.EventsOf.refLex input).map L4YAML.Proofs.Serialization.EventsOf.eventsOfSegs
+
+/-- The walk's rows as the runtime prints them. -/
+def walks : List (Option (Nat × List Event)) := W.rows.map fun (i, _) => W.read i 24
+
+-- Build-gating twins of `P159 G2`–`G5`: a mismatch fails `lake build`, not only the suite's printout.
+example : (walks.map (·.map (·.1)) == W.rows.map fun (_, k) => some k) = true := by native_decide
+example : (walks.map (·.map (·.2)) == W.rows.map fun (i, _) =>
+    some (if i == "[&x a, *x]" then [.defineAnchor "x", .useAlias "x"] else [])) = true := by native_decide
+example : ((["a", "--- [a]", "- [a]", "k: [a]", "&x [a]", "[a", ""].map fun i => W.read i 24) ==
+    List.replicate 7 none) = true := by native_decide
+example : ((W.rows.map fun (i, _) => ref i) == walks.map (·.map (·.2))) = true := by native_decide
 end G
 end P159
 
