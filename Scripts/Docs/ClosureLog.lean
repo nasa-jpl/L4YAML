@@ -36,7 +36,12 @@ def declaredGaps : List (Nat × String) :=
   [(18, "surrogate-hex-escapes-decoded-to-nul"),
    -- 442: the slot two concurrent lanes both took on 2026-11-06 — Row 19's entry became 443 and
    -- Row 12's (the (ω-negative) item) became 444; nothing was written as 442.
-   (442, "item-445-2026-11-06")]
+   (442, "item-445-2026-11-06"),
+   -- 556–562: the flow leg's items, each its own PR behind item 563 (the converse's skeleton, landed
+   -- first at the owner's request).  Each PR drops its own number here.
+   (556, "item-563-2026-12-03"),
+   (557, "item-563-2026-12-03"), (558, "item-563-2026-12-03"), (559, "item-563-2026-12-03"),
+   (560, "item-563-2026-12-03"), (561, "item-563-2026-12-03"), (562, "item-563-2026-12-03")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where

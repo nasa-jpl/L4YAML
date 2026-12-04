@@ -109,14 +109,16 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- axioms can be profiled, and a named test lemma is a test-only consumer.  Four names left the roster for D-test-only
 -- (`Acceptance.Keeps`, `Acceptance.keeps_advance`, `StreamAccum.KmSound.empty`, `FlowSync.preprocess_preserves_flowLevel`);
 -- the two orphans that left were not identified (read off the difference).  Population and A-campaign unmoved.
--- 2026-12-03 (item 555): population 14116 → 14132 (thm 10211 → 10223, def 2522 → 2524), unreached 6014 → 6030,
--- A-campaign 1186 → 1202 — StreamBridge's `ScanBundle` (the structure and its generated names), `ScanBundle.step`,
+-- 2026-12-03 (item 563): population +8, `A-campaign` +8 (the `Converse` declarations); `B-roster` 3304 → 3115, `D-test-only` 276 → 465, `A-orphan` 96 → 95 — test-only: `P163.parseYaml_empty` is the first consumer of `parseStream_accepts`.
+-- 2026-12-03 (item 555, on the base with item 563): population 14124 → 14140 (thm 10217 → 10229, def 2522 → 2524), unreached 6022 → 6038,
+-- A-campaign 1194 → 1210 — StreamBridge's `ScanBundle` (the structure and its generated names), `ScanBundle.step`,
 -- `FlowRoute`, `FlowInv`, `flow_fold_step`: reached by no root until a capstone calls `scan_trace_of_gap`.
--- A-orphan stays 96 (re-read on the base that holds item 553's review): `flow_fold_step` is the library consumer of the `pairK`
--- steps and `key_step_coupled`, which the named test lemmas of item 553 had already taken off the orphan count.
--- B-roster 3304 → 3302 (thm 2958 → 2956; the two names the roster file lost), D-test-only 276 → 278, cluster-roots 1459 → 1458.
+-- A-orphan stays 95: `flow_fold_step` is the library consumer of the `pairK` steps and `key_step_coupled`, which the named
+-- test lemmas of item 553 had already taken off the orphan count.
+-- B-roster 3115 → 3113 (thm 2852 → 2850; `scanNextToken_indents_of_inFlow`, `dispatchStructural_indents_of_inFlow`),
+-- D-test-only 465 → 467, cluster-roots 1456 → 1455.
 def expectedDeadCensus : String :=
-  "population=14132 thm=10223 def=2524 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6030 thm=4297 A-campaign=1202 A-orphan=96 C-api=1248 D-test-only=278 B-roster=3302 thm=2956 cluster-roots=1458"
+  "population=14140 thm=10229 def=2524 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6038 thm=4303 A-campaign=1210 A-orphan=95 C-api=1248 D-test-only=467 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
