@@ -33500,7 +33500,7 @@ lemma propertyRunHasTag_false_of_dispatch {s s' : ScannerState}
     · split at hok
       · split at hok
         · simp at hok
-        · rename_i hg; simp at hg; exact hg.1.1
+        · rename_i hg; simp at hg; exact hg.1.1.1
       · rename_i h_neq; exact absurd rfl h_neq
 
 /-- …and its tag twin (item 165). -/
@@ -33516,7 +33516,7 @@ lemma propertyRunFull_false_of_tag_dispatch {s s' : ScannerState}
     · split at hok
       · split at hok
         · simp at hok
-        · rename_i hg; simp at hg; exact hg.1.2
+        · rename_i hg; simp at hg; exact hg.1.1.2
       · rename_i h_neq; exact absurd rfl h_neq
 
 /-- Item 9e's third test: `[104]` is an alternative to the properties-bearing

@@ -1940,6 +1940,8 @@ lemma scanTagDirective_monotonic (s : ScannerState) (s_after_ws : ScannerState) 
   split at h
   · contradiction  -- [89]: a malformed `%TAG` handle is refused
   split at h
+  · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
+  split at h
   · -- some '#'
     split at h
     · contradiction
@@ -2631,6 +2633,8 @@ lemma scanTagDirective_preserves_prefix (s s_after_ws : ScannerState)
   simp only [bind, Except.bind] at h
   split at h
   · contradiction  -- [89]: a malformed `%TAG` handle is refused
+  split at h
+  · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
   split at h
   · -- some '#'
     split at h
@@ -6520,6 +6524,8 @@ lemma scanDirective_preserves_simpleKey (s : ScannerState) (s' : ScannerState)
           simp only [bind, Except.bind] at h_inner
           split at h_inner
           · contradiction  -- [89]: a malformed `%TAG` handle is refused
+          split at h_inner
+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
           split at h_inner <;> try (split at h_inner <;> try contradiction)
           all_goals (try contradiction)
           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
@@ -6568,6 +6574,8 @@ lemma scanDirective_preserves_simpleKeyStack (s : ScannerState) (s' : ScannerSta
           simp only [bind, Except.bind] at h_inner
           split at h_inner
           · contradiction  -- [89]: a malformed `%TAG` handle is refused
+          split at h_inner
+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
           split at h_inner <;> try (split at h_inner <;> try contradiction)
           all_goals (try contradiction)
           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
@@ -6615,6 +6623,8 @@ lemma scanDirective_preserves_flowLevel (s : ScannerState) (s' : ScannerState)
           simp only [bind, Except.bind] at h_inner
           split at h_inner
           · contradiction  -- [89]: a malformed `%TAG` handle is refused
+          split at h_inner
+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
           split at h_inner <;> try (split at h_inner <;> try contradiction)
           all_goals (try contradiction)
           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
@@ -9728,6 +9738,8 @@ lemma scanTagDirective_preserves_ScanInv (s s_after_ws : ScannerState)
   simp only [bind, Except.bind] at h_ok
   split at h_ok
   · contradiction  -- [89]: a malformed `%TAG` handle is refused
+  split at h_ok
+  · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
   split at h_ok
   · -- some '#'
     split at h_ok

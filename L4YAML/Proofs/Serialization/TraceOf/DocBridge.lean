@@ -548,6 +548,8 @@ lemma scanTagDirective_trace
       simp [throw, throwThe, MonadExceptOf.throw] at hok
   simp only [hshaped, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hok
   split at hok
+  · exact absurd hok (by simp)  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
+  split at hok
   · rename_i hpeek
     split at hok
     · exact absurd hok (by simp)

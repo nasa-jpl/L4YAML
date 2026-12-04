@@ -51,6 +51,7 @@ def rejectionLayer : ScanError → RejectionLayer
   | .expectedNewline .. => .surface
   | .directiveTrailingContent .. => .surface
   | .invalidTagHandle .. => .surface
+  | .malformedUriEscape .. => .surface
   | .duplicateYamlDirective .. => .surface
   | .directiveAfterContent .. => .surface
   | .directiveWithoutDocument .. => .surface

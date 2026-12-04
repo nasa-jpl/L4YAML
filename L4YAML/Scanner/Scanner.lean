@@ -364,6 +364,17 @@ def propertyScanFollowerOk (r : Except ScanError ScannerState) : Bool :=
   | .ok s' => propertyFollowerOk s'
   | .error _ => true
 
+/-- §5.6 [39]: the tag a property scan just emitted has no malformed `%` escape
+    (`uriEscapesOk` on its suffix or verbatim URI); vacuous on a failed scan. -/
+@[yaml_spec "5.6" 39 "ns-uri-char"]
+def propertyScanEscapesOk (r : Except ScanError ScannerState) : Bool :=
+  match r with
+  | .ok s' =>
+    match (s'.tokens.back?.map (·.val) : Option YamlToken) with
+    | some (.tag _ suffix) => uriEscapesOk suffix.toList
+    | _ => true
+  | .error _ => true
+
 /-- Where an anchor or alias name ends, without emitting anything: the same
     `collectAnchorNameLoop` walk `scanAnchorOrAlias` runs, so the follower this
     reports is exactly the one the emitted token stops before. -/
@@ -781,8 +792,10 @@ def scanNextToken_dispatchContent (s : ScannerState) (c : Char) :
     -- `propertyScanFollowerOk` is vacuous on `.error`, so a failing scan still
     -- reports its own error exactly as before.
     if propertyRunHasTag s || propertyRunFull s ||
-        !propertyScanFollowerOk (scanTag s) then
-      .error (.invalidNodeProperties c s.line s.col)
+        !propertyScanFollowerOk (scanTag s) || !propertyScanEscapesOk (scanTag s) then
+      -- §5.6 [39]: a `%` in the tag without two hex digits is reported as such.
+      .error (if propertyScanEscapesOk (scanTag s) then .invalidNodeProperties c s.line s.col
+              else .malformedUriEscape s.line s.col)
     else do
       let s' ← scanTag s
       return s'

@@ -1704,6 +1704,8 @@ lemma scanTagDirective_prod
   split at hok
   · contradiction  -- [89]: a malformed `%TAG` handle is refused
   split at hok
+  · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
+  split at hok
   · rename_i hpeek
     split at hok
     · exact absurd hok (by simp)
