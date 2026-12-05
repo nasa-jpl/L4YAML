@@ -23184,7 +23184,7 @@ lemma seed_openFacts (input : String) (s_prep : ScannerState) (c : Char)
   exact ⟨sp, sp, sp, sp, sp, sp, [], [], 0, s1, .nil sp, h_flowT, s_pn, s_corr,
     ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩,
     .single _ sp sp sp [] [] h_prefix (.none _) (.nil _), by simpa using h_go,
-    .inr ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_prefix⟩⟩
+    .inr (.inl ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_prefix⟩)⟩
 
 /-- The flow depth of the `k`-th state (0 where there is none). -/
 def lvl (input : String) (k : Nat) : Nat :=
@@ -23766,7 +23766,28 @@ def tally (rows : List String) : Nat × Nat := Id.run do
     | _, _ => pure ()
   return (n, cross)
 
-def fixtures : List String := ["a\n...\n[b]", "a\n... # c\n[b]", "a\n...\n\n  {b: c}", "a\n... [b]"]
+/-- Each fixture with what it must read: scanned or refused, and its `(opens, on a later line)`. -/
+def fixtures : List (String × Bool × Nat × Nat) :=
+  [("a\n...\n[b]", true, 1, 1), ("a\n... # c\n[b]", true, 1, 1), ("a\n...\n\n  {b: c}", true, 1, 1),
+   ("a\r\n...\r\n[b]", true, 1, 1), ("a\n... [b]", false, 0, 0), ("a\n...\n", true, 0, 0)]
+
+def scans (r : String) : Bool := match scanFiltered r with | .ok _ => true | .error _ => false
+
+-- `P162 G1`–`G2`, each stated once: read by the build (below) and by the runtime suite.
+def g1 : Bool := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (6, 6)
+def g2 : Bool := fixtures.all fun (r, ok, n) => scans r == ok && tally [r] == n
+
+example : g1 = true := by native_decide
+/-- Independent of the fold: on each scanned fixture the reference lexer (which never runs the scanner)
+reads the scan's token events, and on those with an open they hold the marker's `endDocument`. -/
+def g3 : Bool := fixtures.all fun (r, ok, n, _) => !ok ||
+  match scanFiltered r with
+  | .ok ts =>
+    let ev := L4YAML.Proofs.Serialization.TokenEvents.tokenEvents ts
+    P159.G.ref r == some ev && (n == 0 || ev.contains .endDocument)
+  | .error _ => false
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
 end P162
 namespace P162Examples
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
@@ -23811,15 +23832,9 @@ example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .
 end P162Examples
 namespace P162Test
 def testDocEndOpen (state : IO.Ref TestCollector) : IO Unit := do
-  let t := P162.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
-  IO.println s!"P162 {repr t}"
-  check state "P162 the 6 base opens behind a `...`: every one on a later line than the marker"
-    (t == (6, 6))
-  let rows := P162.fixtures.map fun r =>
-    ((match L4YAML.Scanner.scanFiltered r with | .ok _ => true | .error _ => false), P162.tally [r])
-  IO.println s!"P162 rows {repr rows}"
-  check state "P162 fixtures: `a⏎...⏎[b]`, `a⏎... # c⏎[b]`, `a⏎...⏎⏎  {b: c}` open across the line; `a⏎... [b]` is refused"
-    (rows == [(true, (1, 1)), (true, (1, 1)), (true, (1, 1)), (false, (0, 0))])
+  check state "P162 G1 the 6 base opens of the corpus behind a `...`: every one on a later line than the marker" P162.g1
+  check state s!"P162 G2 {P162.fixtures.length} fixtures: an open behind `...` crosses the line (LF, a comment, a blank line, CR LF); `a⏎... [b]` is refused by the scanner; `a⏎...⏎` has no open" P162.g2
+  check state "P162 G3 independent of the fold: on every scanned fixture the reference lexer reads the scan's token events; where there is an open they hold `endDocument`" P162.g3
 end P162Test
 
 
