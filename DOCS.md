@@ -54991,9 +54991,10 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 | Token behind the open | Opens | T-side park (by the constructors, not measured) | `OpenFacts` side |
 |---|---|---|---|
-| stream start | 195 | `noPending` | line start (item 559) |
-| `:` | 19 | `pendingMapValue` | park |
-| `-` | 15 | `pendingBlock` | park |
+| stream start, no property | 191 | `noPending` | line start (item 559) |
+| a property run (`&x [a]`, `!t [a]`): 4 behind the stream start, 1 behind `:`, 1 behind `-` | 6 | `pendingProps` | park |
+| `:` | 18 | `pendingMapValue` | park |
+| `-` | 14 | `pendingBlock` | park |
 | `?` | 2 | `pendingMapValue` (item 537) | park |
 | document start | 4 | `pendingDocStart` | park |
 | document end | 6 | `pendingDocEnd` | **none** |
@@ -55001,7 +55002,7 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 - The preprocess at an open leaves the `goOut` pair unmoved and adds only placeholders, at 247 of 247.  Off the corpus, `a:⏎  b: c⏎[d]: e` (a key open after a dedent) adds a non-slot token and still leaves `goOut` unmoved.
 - No parked open has a non-blank character at the park (0 of the non-key opens behind `-`, `:`, `?`, `---` or a property run).  `&a[b]`, `!t[b]` are refused; `-[a]`, `k:[a]`, `---[a]` scan as one plain scalar.
-- 13 opens cross a line; none lands at or left of the indentation stack's top.  `k:⏎[a]` and `- a⏎[b]` are refused.
+- 13 non-key opens cross a line; none lands at or left of the indentation stack's top.  `k:⏎[a]` and `- a⏎[b]` are refused.  No key open of the corpus crosses a line; off the corpus the three key fixtures that do (`k: v⏎[a]: b`, `a:⏎  b: c⏎[d]: e`, `k:⏎  v: w⏎  [a]: b`) each land at the indentation stack's top (a sibling key), so the excluded under-run is a fact of the non-key opens only.
 - By build (`P160Examples`): at depth 0 `FlowStackK` gives `TFlowStackK … sp_block sp_block sp_flow []`; from the S tuple, the bundle, `TSLYamlStream` and the transport `goOut s_prep.tokens = goOut sc.tokens`, `OpenFacts` follows at the line start with nothing more, and at a `ContentPark` with `IndentFloor sc m`, `NextIsSep sc` and the under-run excluded; the `...` park's route is `TLYamlStream.suffixRoute` from its own fields.
 
 **What the producer owes, by statement.**
@@ -55016,13 +55017,15 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 | | Prediction | Reading |
 |---|---|---|
 | Y1 | 6 opens behind `...` outside both sides; a third side owed | HELD |
-| Y2 | 5 + up to 10 keys; `:` about 25, `-` about 12, `?` at most 2 | counts REFUTED in detail: 6 keys, `:` 19, `-` 15, `?` 2; the kinds HELD |
+| Y2 | 5 + up to 10 keys; `:` about 25, `-` about 12, `?` at most 2 | counts REFUTED in detail: 6 keys, `:` 18, `-` 14, `?` 2, stream start 191; the kinds HELD but for one the prediction did not name, the property run (6) |
 | Y3 | 0 opens where the preprocess moves `goOut` | HELD (0 of 247); a loud preprocess exists off the corpus, at a key open |
 | Y4 | blank or absent next character at every parked open | HELD |
-| Y5 | 0 under-runs | HELD (0 of 13) |
+| Y5 | 0 under-runs | HELD for the non-key opens (0 of 13); a key open across a line stands at the indentation (3 of 3 fixtures, none in the corpus) |
 | Y6 | 5 of 9 conjuncts from a fold-carried state; `B` owes the transport and the side | HELD by build for the two sides; REFUTED on "nothing else": the park side also owes the tie between the S and T parks' `n` (point 3) |
 
-**Gates (re-read 2026-12-04 on the base with item 559 and the scanner fix of PR #410 merged).**  `lake build` 2,652 jobs, exit 0, 12 warnings; adversarialinstantiation 65,110 / 65,110 (4 `P160` checks are this item's; the base count was not re-read on this tree, so the rest of the move from item 559's 62,489 is not attributed).  suiterunner 869 passed / 0 failed / 151 skipped (1,020).  `run-all-tests` exit 0.  eventscore 347 / 358 correct.  No pin moved in `Tests/Guards/Proofs/*`.  `Scripts/Docs/ClosureLog.lean` drops 560 from the declared gaps.  `check-theorem-keyword`, `check-import-closure`, `check-serialization-proofs`, `check-gate-vocab`, `check-closure-log`, `check-doc-graphs`, `dead-census -- --check`, `census-dashboard -- --check` green.  No library declaration touched; the new test definitions are computable and the examples anonymous, so there is no named declaration whose axiom profile to read.  The readings of `P160` are pinned by its runtime checks only (not build-gating).  Not run: `check-hygiene`.
+**Review of this item's PR (2026-12-04).**  Three corrections to the instrument, the table re-read after them.  (a) The first reading dropped the property run before naming the token behind the open, so `&x [a]` was counted with the stream start and the table gave the whole bucket to `noPending`; the tally now marks a dropped run (`+props`): 6 opens, 4 of them out of the former 195.  (b) `isKey` looked only at the slots the bracket's own preprocess added, so `&a [1]: b` (slot reserved before the anchor) read as not a key; it now compares every slot up to the open.  The corpus count stays 6; `&a [1]: b` and `!t [1]: b` are fixtures.  (c) Line crossings counted keys but the under-run excluded them; they are now two counters each.  The four checks are `P160Pins.g1`–`g4`, read by both the runtime suite and build-gating examples.
+
+**Gates (re-read 2026-12-04 on the base with item 559 and the scanner fix of PR #410 merged).**  `lake build` 2,652 jobs, exit 0, 12 warnings; adversarialinstantiation 65,110 / 65,110 (4 `P160` checks are this item's; the base count was not re-read on this tree, so the rest of the move from item 559's 62,489 is not attributed).  suiterunner 869 passed / 0 failed / 151 skipped (1,020).  `run-all-tests` exit 0.  eventscore 347 / 358 correct.  No pin moved in `Tests/Guards/Proofs/*`.  `Scripts/Docs/ClosureLog.lean` drops 560 from the declared gaps.  `check-theorem-keyword`, `check-import-closure`, `check-serialization-proofs`, `check-gate-vocab`, `check-closure-log`, `check-doc-graphs`, `dead-census -- --check`, `census-dashboard -- --check` green.  No library declaration touched; the new test definitions are computable and the examples anonymous, so there is no named declaration whose axiom profile to read.  Not run: `check-hygiene`.
 
 **NEXT —** pay point 1 first, since every later producer reads it: (1) restate the fold's depth-0 state as `TDepth0 ∧ SDepth0 ∧ ScanBundle ∧ B` (`SDepth0` the S tuple with the directive flag), seeded from `initial_stream_and_prefix`, stepped by `scanNextToken_accum_step` and `ScanBundle.step`, and returned by `flow_fold_step`'s close; (2) the `...` side of `OpenFacts`; (3) the tie between the S and T parks (one `n`, so the S park's `IndentFloor` / `NextIsSep` serve the T route), priced against carrying the floor in `TPendingNode`'s park constructors; (4) the transport at a silent preprocess; then the implicit-key open and the `block` field.
 
