@@ -24147,7 +24147,7 @@ lemma scans_of_trace_refuted : ¬ (∀ input, Lang0 input → ∃ tokens, scan i
 
 /-- `(parser ok, shape, state)` cells over a row list, as `P163.tally`, with the shape-false rows. -/
 def lexemes : List String :=
-  ["a", "&a ", "*a", "- ", ": ", "? ", "\n", " ", "[", "]", ",", "--- ", "%TAG !! t:\n"]
+  ["a", "&a ", "*a", "- ", ": ", "? ", "\n", " ", "[", "]", ",", "--- ", "%TAG !! t:\n", "%TAG !e! t:\n"]
 
 def words : Nat → List String
   | 0 => [""]
@@ -24155,8 +24155,8 @@ def words : Nat → List String
 
 def allWords : List String := (words 1 ++ words 2 ++ words 3 ++ words 4)
 
-/-- A shape-false row's class, off the scanner's tokens: a property with an alias next, a second
-`%TAG` for one handle, or neither. -/
+/-- A shape-false row's class, off the scanner's tokens: a property with an alias next, one handle
+declared twice in one document's directives, or neither. -/
 def classOf (s : String) : String :=
   match scanFiltered s with
   | .error _ => "refused"
@@ -24167,8 +24167,14 @@ def classOf (s : String) : String :=
       | .tag _ _ :: .alias _ :: _ => true
       | _ :: r => propAlias r
       | [] => false
-    let dirs := vs.filterMap fun | .tagDirective h _ => some h | _ => none
-    if propAlias vs then "propAlias" else if dirs.length ≥ 2 then "dupTag" else "other"
+    -- one handle declared twice before the next document start or end
+    let rec dupTag (seen : List String) : List YamlToken → Bool
+      | .tagDirective h _ :: r => seen.contains h || dupTag (h :: seen) r
+      | .documentStart :: r => dupTag [] r
+      | .documentEnd :: r => dupTag [] r
+      | _ :: r => dupTag seen r
+      | [] => false
+    if propAlias vs then "propAlias" else if dupTag [] vs then "dupTag" else "other"
 
 /-- (words, refused, the eight cells, shape-false by class, the first few `other`) -/
 def wordTally (rows : List String) : Nat × Nat × List Nat × List (String × Nat) × List String := Id.run do
@@ -24195,12 +24201,13 @@ def refusals (rows : List String) : List (String × Nat) × Nat := Id.run do
 
 def count (l : List (String × Nat)) (k : String) : Nat := (l.lookup k).getD 0
 
-/-- G1: the words. 30,940 words, 24,837 refused by the scanner, 6,084 parsed, 19 scanned with a
-well-formed event list and no shape (9 a property then an alias, 10 a second `%TAG`), no other cell. -/
+/-- G1: the words. 41,370 words, 34,767 refused by the scanner, 6,568 parsed, 35 scanned with a
+well-formed event list and no shape (9 a property then an alias, 26 one handle declared twice in
+one document), no other cell; two `%TAG` of distinct handles never land there. -/
 def g1 : Bool :=
   let (n, refused, cells, cls, others) := wordTally allWords
-  n == 30940 && refused == 24837 && cells == [6084, 0, 0, 0, 0, 0, 19, 0] &&
-    count cls "propAlias" == 9 && count cls "dupTag" == 10 && cls.length == 2 && others.isEmpty
+  n == 41370 && refused == 34767 && cells == [6568, 0, 0, 0, 0, 0, 35, 0] &&
+    count cls "propAlias" == 9 && count cls "dupTag" == 26 && cls.length == 2 && others.isEmpty
 
 /-- G2: the corpus's 165 refusals fall under 29 scanner errors; the reference lexer refuses 18 of them. -/
 def g2 : Bool :=
@@ -24208,23 +24215,38 @@ def g2 : Bool :=
   kinds.length == 29 && (kinds.map (·.2)).sum == 165 && ref == 18 &&
     count kinds "L4YAML.ScanError.undefinedAlias" == 20
 
-/-- G3: the words' 24,837 refusals fall under 18 scanner errors, 4,109 of them an undefined alias. -/
+/-- G3: the words' 34,767 refusals fall under 18 scanner errors, 4,945 of them an undefined alias. -/
 def g3 : Bool :=
   let (kinds, ref) := refusals allWords
-  kinds.length == 18 && (kinds.map (·.2)).sum == 24837 && ref == 5989 &&
-    count kinds "L4YAML.ScanError.undefinedAlias" == 4109
+  kinds.length == 18 && (kinds.map (·.2)).sum == 34767 && ref == 14012 &&
+    count kinds "L4YAML.ScanError.undefinedAlias" == 4945
+
+/-- G4: the `%TAG` class by handle and document: (input, has shape, class). -/
+def tagFixtures : List (String × Bool × String) :=
+  [("%TAG !! t:\n%TAG !! t:\n--- a", false, "dupTag"),
+   ("%TAG !! t:\n%TAG !! u:\n--- a", false, "dupTag"),
+   ("%TAG !! t:\n%TAG !e! t:\n--- a", true, "other"),
+   ("%TAG !e! t:\n%TAG !! t:\n--- a", true, "other"),
+   ("%TAG !! t:\n--- a\n...\n%TAG !! t:\n--- b", true, "other"),
+   ("%TAG !! t:\n%TAG !e! t:\n%TAG !! t:\n--- a", false, "dupTag")]
+
+def g4 : Bool :=
+  tagFixtures.all fun (r, shape, cls) =>
+    (P163.verdict r).map (·.2.1) == some shape && classOf r == cls
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
 example : g3 = true := by native_decide
+example : g4 = true := by native_decide
 end P164
 namespace P164Test
 def testLang0 (state : IO.Ref TestCollector) : IO Unit := do
   let rows := P113.allRows ++ P118.extraRows ++ P135.extraRows
   let _ := rows
-  check state "P164 G1 words: 19 scanned without shape, 9 property-alias and 10 second %TAG" P164.g1
+  check state "P164 G1 words: 35 scanned without shape, 9 property-alias and 26 a handle declared twice in one document" P164.g1
   check state "P164 G2 corpus refusals: 29 scanner errors, 165 rows" P164.g2
-  check state "P164 G3 word refusals: 18 scanner errors, 4109 undefined aliases" P164.g3
+  check state "P164 G4 a second %TAG is a duplicate by handle within one document" P164.g4
+  check state "P164 G3 word refusals: 18 scanner errors, 4945 undefined aliases" P164.g3
 end P164Test
 
 namespace P147Test
