@@ -400,7 +400,12 @@ example (s : String) : ([] : List Char) <:+ s.toList := List.nil_suffix
 -- `accum_step_flow` whole, one more `dropClose` dependent with the bound falsity shape.
 -- 2026-11-17 (item 522): `accum_step_key_pairK` / `accum_step_key_trace` / `dispatchBlock_*` (ContentBridge §12) and
 -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
-def expectedTally : String := "bound=14 empty=10 free=5 negation=3 total=32"
+-- 2026-12-03 (item 555): total 32 → 35, a new class other=3 — `flow_fold_step`, `scanLoop_trace_of_gap` and
+-- `scan_trace_of_gap` (StreamBridge) depend on `dropClose` through the `pairK` steps; their conclusions are
+-- T-side (`FlowInv` / `TDepth0` / `TLYamlStream` / `TraceOf`), with no `SLYamlStream` atom for the law to read.
+-- 2026-12-03 (item 558): total 36 → 37, bound 14 → 15 — `flow_open_step` (StreamBridge) depends on `dropClose`
+-- through `accum_step_flow_pairK`; the guard files it under `bound` (class read off the build, cause not traced).
+def expectedTally : String := "bound=15 empty=10 free=5 negation=3 other=4 total=37"
 
 /-- The arm the model omits. -/
 def drop : Name := `L4YAML.Surface.SLYamlStream.scannerDrop

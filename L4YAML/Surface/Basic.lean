@@ -228,6 +228,12 @@ starts with '%' at the beginning of a line, followed by non-break content,
 and ends with comments. The detailed directive validation is handled by
 the scanner/parser — the surface syntax just needs to recognize the shape. -/
 
+/-- `[39] ns-uri-char`: the characters of `cs` before its tail `cs'` carry no malformed `%` escape — every `%`
+    opens `"%" ns-hex-digit ns-hex-digit` (`uriEscapesOk`).  The runs of `isUriCharProp` and
+    `isTagCharProp` admit `%` one character at a time; this is the premise that closes them. -/
+def UriEscapes (cs cs' : List Char) : Prop :=
+  ∃ run, cs = run ++ cs' ∧ uriEscapesOk run = true
+
 /-- [82] l-directive, stated as the scanner reads it (`scanDirective`, item 367).
     `'%'` then the directive NAME (a maximal run of ns-chars, `collectDirectiveNameLoop`),
     then one of three bodies:
@@ -259,6 +265,7 @@ inductive SLDirective : SurfPos → SurfPos → Prop where
       GStar SSWhite s₂ s₃ →
       GStar (GChar isUriCharProp) s₃ s₄ →
       SSLComments s₄ s' →
+      UriEscapes s₃.chars s₄.chars →
       SLDirective ⟨'%' :: 'T' :: 'A' :: 'G' :: rest, col⟩ s'
   | reserved (rest : List Char) (col : Nat) (s₀ s₁ s' : SurfPos) :
       GStar (GChar isNsChar) ⟨rest, col + 1⟩ s₀ →
@@ -279,22 +286,26 @@ Anchors have `&name` syntax. We encode the common patterns. -/
     [99] c-ns-shorthand-tag is `c-tag-handle ns-tag-char+`, so the `primary`
     suffix is non-empty and the bare `!` is only `nonSpecific` ([100]).
     Every arm ends with the MAXIMAL `[40] ns-tag-char` run (`GNot` lookahead):
-    `!t` is the primary tag `!t`, never `!` followed by `t`. -/
+    `!t` is the primary tag `!t`, never `!` followed by `t`.
+    `UriEscapes` is [39]'s `"%" ns-hex-digit ns-hex-digit` on the URI or suffix run. -/
 inductive SCNsTagProperty : SurfPos → SurfPos → Prop where
   | verbatim (rest : List Char) (col : Nat) (s₁ s₂ s' : SurfPos) :
       GLit '<' ⟨rest, col + 1⟩ s₁ →
       GPlus (GChar isUriCharProp) s₁ s₂ →
       GLit '>' s₂ s' →
+      UriEscapes s₁.chars s₂.chars →
       SCNsTagProperty ⟨'!' :: rest, col⟩ s'
   | secondary (srest : List Char) (col : Nat) (s' : SurfPos) :
       GStar (GChar isTagCharProp) ⟨srest, col + 2⟩ s' →
       GNot (GChar isTagCharProp) s' →
+      UriEscapes srest s'.chars →
       SCNsTagProperty ⟨'!' :: '!' :: srest, col⟩ s'
   | named (rest : List Char) (col : Nat) (s₁ s₂ s' : SurfPos) :
       GPlus (GChar isWordCharProp) ⟨rest, col + 1⟩ s₁ →
       GLit '!' s₁ s₂ →
       GStar (GChar isTagCharProp) s₂ s' →
       GNot (GChar isTagCharProp) s' →
+      UriEscapes s₂.chars s'.chars →
       SCNsTagProperty ⟨'!' :: rest, col⟩ s'
   | nonSpecific (rest : List Char) (col : Nat) :
       GNot (GChar isTagCharProp) ⟨rest, col + 1⟩ →
@@ -302,6 +313,7 @@ inductive SCNsTagProperty : SurfPos → SurfPos → Prop where
   | primary (rest : List Char) (col : Nat) (s' : SurfPos) :
       GPlus (GChar isTagCharProp) ⟨rest, col + 1⟩ s' →
       GNot (GChar isTagCharProp) s' →
+      UriEscapes rest s'.chars →
       SCNsTagProperty ⟨'!' :: rest, col⟩ s'
 
 /-- [101] c-ns-anchor-property: '&' followed by the MAXIMAL run of

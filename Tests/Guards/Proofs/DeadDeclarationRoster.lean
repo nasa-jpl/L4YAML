@@ -202,7 +202,6 @@ L4YAML.Proofs.EmitterScannability.seqInteriorSeparators_of_safebody_provider thm
 L4YAML.Proofs.DumpRoundTrip.dump_scalar_tag thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.overwriteAtCursor_flowStack thm
 L4YAML.Proofs.ErrorProperties.fromYamlType_unit_error thm
-L4YAML.Proofs.FlowSync.scanNextToken_indents_of_inFlow thm
 L4YAML.Proofs.RoundTrip.emit_scalar_nonempty thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.scanNextTokenIx_preprocess_preserves_ScanInvIx thm
 L4YAML.Proofs.FoldNewlines.markerFollower_eof thm
@@ -697,7 +696,6 @@ L4YAML.Proofs.ScannerFlowCollection.scanFlowSequenceEnd_flow_sync thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.scanLoopIx_increases_tokens thm
 L4YAML.Proofs.Indexed.EmitterScannability.FilteredGrowth.scanTagDirective_new_token_eqIx thm
 L4YAML.Proofs.ScannerIndent.advance_newline_line thm
-L4YAML.Proofs.Acceptance.keeps_advance thm
 L4YAML.Proofs.EmitterScannability.SeqLocated.pos thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.saveSimpleKeyIx_preserves_SimpleKeyValidIx thm
 L4YAML.Proofs.Indexed.ScannerProgress.canStart_plainSafe thm
@@ -1017,7 +1015,6 @@ L4YAML.Proofs.FlowKeyLift.doubleQuoted_toKey_of_noBreak thm
 L4YAML.Proofs.Indexed.EmitterScannability.ScanChain.ScannerSurfCorrIx.col_eq thm
 L4YAML.Proofs.EscapeResolution.replacement_char_valid thm
 L4YAML.Proofs.Indexed.Composition.parses_error_unterminated_flow_seq thm
-L4YAML.Proofs.FlowSync.dispatchStructural_indents_of_inFlow thm
 L4YAML.Proofs.ParserGrammable.goList_grammable_ordered thm
 L4YAML.Proofs.RoundTripComposition.roundtrip_typed_option_some thm
 L4YAML.Proofs.Indexed.WfaProofs.bev_wfa_pair thm
@@ -1150,7 +1147,6 @@ L4YAML.Proofs.Indexed.EmitterScannability.Basic.append_ofList_nil thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.scanNextTokenIx_dispatchBlockIndicators_maintains_SimpleKeyAboveIx thm
 L4YAML.Proofs.EmitterScannability.seqRec_of_carrier_and_windowFacts thm
 L4YAML.Proofs.Indexed.ScannerProgress.scanNextTokenIx_progress thm
-L4YAML.Proofs.Acceptance.Keeps def
 L4YAML.Proofs.Acceptance.DocMarkerAt def
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanNextTokenIx_dispatchFlowIndicators_ekStack_step thm
 L4YAML.Proofs.EmitterScannability.escapeChar_output_no_linebreak thm
@@ -2588,7 +2584,6 @@ L4YAML.Proofs.Indexed.NodeProofs.parseFlowMapping_aad thm
 L4YAML.Proofs.DumpRoundTrip.dumpDocuments_empty thm
 L4YAML.Proofs.EmitterScannability.SeqInteriorSeparators_descend thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.advanceN_explicitKeyStack thm
-L4YAML.Proofs.StreamAccum.KmSound.empty thm
 L4YAML.Scanner.Indexed.scanTagIx_offset_monotonic thm
 L4YAML.Proofs.DumpRoundTrip.dump_config_doubleQuoted thm
 L4YAML.Proofs.DumpRoundTrip.dumpDocuments_single thm
@@ -2858,7 +2853,6 @@ L4YAML.Proofs.Indexed.WfaProofs.parseNodeContent_wfa thm
 L4YAML.Proofs.Acceptance.GStar_SLEmptyOk_length thm
 L4YAML.Proofs.Acceptance.SCDoubleQuotedOk ind
 L4YAML.Proofs.Indexed.EmitterScannability.Basic.advance_line_of_peekIx thm
-L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel thm
 L4YAML.Proofs.Indexed.EmitterScannability.RoundTrip.ScanChainIx_preserves_raw_prefix thm
 L4YAML.Proofs.RoundTripComposition.roundtrip_typed_option_none thm
 L4YAML.Proofs.Indexed.EmitterScannability.Basic.CursorSurfCorrIx ind
