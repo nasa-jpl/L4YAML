@@ -55086,7 +55086,7 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 **(β) PR 14, the `...` side of `OpenFacts` BUILT: a depth-0 `[` / `{` behind a document end marker opens through `TLYamlStream.suffixRoute`.**  BUILT, not PAID: the side's landing is a premise (X3) and nothing produces `OpenFacts` yet.
 
-**The mandate.**  Item 561's NEXT: "item 560's clauses (2)–(4), now that every producer may read `Depth0`: (2) the `...` side of `OpenFacts`; (3) the tie between the S and T parks (one `n`, so the S park's `IndentFloor` / `NextIsSep` serve the T route), priced against carrying the floor in `TPendingNode`'s park constructors; (4) the transport at a silent preprocess; then the implicit-key open and the `block` field."  This item pays clause (2) only; clauses (3) and (4), the implicit-key open and the `block` field are not touched.
+**The mandate.**  Item 561's NEXT: "item 560's clauses (2)–(4), now that every producer may read `Depth0`: (2) the `...` side of `OpenFacts`; (3) the tie between the S and T parks (one `n`, so the S park's `IndentFloor` / `NextIsSep` serve the T route), priced against carrying the floor in `TPendingNode`'s park constructors; (4) the transport at a silent preprocess; then the implicit-key open and the `block` field."  This item builds clause (2)'s side only and does not pay it: the side's landing stays a premise (X3), which clause (3) owes; clauses (3) and (4), the implicit-key open and the `block` field are not touched.
 
 **Predictions (before any instrument or build of this item).**
 
