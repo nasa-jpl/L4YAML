@@ -209,6 +209,14 @@ def contains (s : YamlSpan) (pos : YamlPos) : Bool :=
 
 end YamlSpan
 
+/-- Store a resolved local tag such as `!!int` in verbatim form so it stays
+    distinct from the default secondary shorthand for a standard YAML tag.
+    The raw lexical resolver has already combined any declared prefix and suffix. -/
+def storedNodeTag (handles : Array (String × String)) (handle resolved : String) : String :=
+  if resolved.startsWith "!!" && (handle != "!!" || handles.any (·.1 == "!!")) then
+    "!<" ++ resolved ++ ">"
+  else resolved
+
 /--
 A YAML scalar with style information.
 

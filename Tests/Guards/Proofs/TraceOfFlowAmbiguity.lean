@@ -195,7 +195,7 @@ lemma readTagAnchor : TFlowNode 0 .flowIn u0 u7 [Event.useTag "!", Event.defineA
       (And.intro
         (SCNsTagProperty.primary _ 1 u2
           (GPlus.mk _ _ _ (GChar.mk 't' _ 2 (by decide)) (GStar.nil _))
-          gnot_tag_u2)
+          gnot_tag_u2 ⟨['t'], rfl, rfl⟩)
         (by decide))
       (TOpt.some _ _ _ (TSeq.mk u2 u3 u5 [] [Event.defineAnchor "x"]
         (And.intro
@@ -250,7 +250,7 @@ lemma readVerbatim : TFlowNode 0 .flowIn v0 v4 [] :=
         (SCNsTagProperty.verbatim _ 1 v2 v3 v4
           (GLit.mk _ 2)
           (GPlus.mk _ _ _ (GChar.mk 'a' _ 3 (by decide)) (GStar.nil _))
-          (GLit.mk _ 4))
+          (GLit.mk _ 4) ⟨['a'], rfl, rfl⟩)
         (by decide))
       (TOpt.none _))
 

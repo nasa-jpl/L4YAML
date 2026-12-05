@@ -292,6 +292,7 @@ lemma dispatchContent_tag_trace (s : ScannerState) (sp : SurfPos)
       s''.tokens = s.tokens.push (Positioned.mk s.currentPos (.tag handle suffix) s.currentPos) ∧
       ScannerSurfCorr s'' sp' ∧
       TCNsTagProperty sp sp' ((tokenEvent (.tag handle suffix)).toList) := by
+  have h_esc := L4YAML.Proofs.StructureProduction.propertyScanEscapesOk_of_dispatch h
   unfold scanNextToken_dispatchContent at h
   simp only [bind, pure, Pure.pure, Except.pure] at h
   simp only [Except.bind] at h
@@ -307,7 +308,7 @@ lemma dispatchContent_tag_trace (s : ScannerState) (sp : SurfPos)
         | error e => simp at h
         | ok s_t =>
           simp only [Except.ok.injEq] at h; subst h
-          exact scanTag_trace s sp hcorr hpeek s_t h_fn
+          exact scanTag_trace s sp hcorr hpeek s_t h_fn (h_fn ▸ h_esc)
       · exact absurd (by decide : ('!' == '!') = true) (by assumption)
 
 /-! ## S3 slice (3), first PR: the content dispatcher's `"` / `'` arms (item 464) -/

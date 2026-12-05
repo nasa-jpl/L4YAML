@@ -70,20 +70,38 @@ open L4YAML L4YAML.Dump
 #guard dump (.scalar ⟨"value", .plain, none, some "a1", none⟩) == "&a1 value"
 #guard dump (.scalar ⟨"42", .plain, some "!!int", none, none⟩) == "42"
 #guard dump (.scalar ⟨"42", .plain, some "!!int", none, none⟩) { plainCoreScalars := false } == "!!int 42"
--- Expanded URI tags must be valid node properties, including when the stored
--- URI starts with `!` but contains characters forbidden in shorthand suffixes.
-#guard renderTag "tag:yaml.org,2002:int" == "!<tag:yaml.org,2002:int>"
-#guard renderTag "https://example.com/widget" == "!<https://example.com/widget>"
-#guard renderTag "!foo,bar" == "!<!foo,bar>"
-#guard renderTag "!foo!bar" == "!<!foo!bar>"
-#guard renderTag "!foo" == "!foo"
-#guard renderTag "!!str" == "!!str"
-#guard renderTag "!" == "!"
-#guard renderTag "!<tag:example.com,2000:widget>" == "!<tag:example.com,2000:widget>"
-#guard nodePrefix (some "tag:example.com,2000:widget") (some "a") ==
-  "!<tag:example.com,2000:widget> &a"
-#guard dump (.scalar ⟨"bar", .plain, some "tag:example.com,2000:widget", some "a", none⟩) ==
-  "!<tag:example.com,2000:widget> &a bar"
+-- A URI tag is written as a verbatim tag `!<uri>`; a shorthand stays as stored
+#guard tagProperty "tag:yaml.org,2002:int" == "!<tag:yaml.org,2002:int>"
+#guard tagProperty "!!int" == "!!int"
+#guard tagProperty "!foo" == "!foo"
+#guard tagProperty "!" == "!"
+#guard tagProperty "!a,b" == "!<!a,b>"
+#guard tagProperty "!e!foo" == "!<!e!foo>"
+#guard tagProperty "!<x:y>" == "!<x:y>"
+#guard tagProperty "a b>é" == "!<a%20b%3E%C3%A9>"
+#guard tagProperty "a%zz" == "!<a%25zz>"
+#guard tagProperty "a%2Fb%" == "!<a%2Fb%25>"
+#guard tagProperty "!a%zz" == "!<!a%25zz>"
+#guard tagProperty "!foo" true == "!<!foo>"
+#guard tagProperty "!!int" true == "!<tag:yaml.org,2002:int>"
+#guard tagProperty "!<!!int>" true == "!<!!int>"
+#guard tagProperty "!" true == "!"
+#guard dump (.scalar ⟨"v", .plain, some "!foo", none, none⟩) { verbatimTags := true } ==
+  "!<!foo> v"
+#guard dumpDocument
+    { value := .scalar ⟨"v", .plain, some "!foo", none, none⟩, directives := #[.tag "!" "tag:example.com,2000:"] } ==
+  "%TAG ! tag:example.com,2000:\n---\n!<!foo> v"
+#guard dumpDocument
+    { value := .scalar ⟨"v", .plain, some "!foo", none, none⟩, directives := #[.tag "!e!" "tag:example.com,2000:"] } ==
+  "%TAG !e! tag:example.com,2000:\n---\n!foo v"
+#guard dump (.scalar ⟨"5", .plain, some "tag:yaml.org,2002:int", none, none⟩)
+  { plainCoreScalars := false } == "!<tag:yaml.org,2002:int> 5"
+#guard dump (.scalar ⟨"v", .plain, some "tag:example.com,2000:foo", some "a", none⟩) ==
+  "!<tag:example.com,2000:foo> &a v"
+#guard dump (.sequence .flow #[.plainScalar "a"] (some "tag:yaml.org,2002:seq") none) ==
+  "!<tag:yaml.org,2002:seq> [a]"
+#guard dump (.mapping .block #[(.plainScalar "k", .plainScalar "v")]
+  (some "tag:yaml.org,2002:map") none) == "!<tag:yaml.org,2002:map>\nk: v"
 #guard dump (.sequence .flow #[.plainScalar "a", .plainScalar "b"]) == "[a, b]"
 #guard dump (.mapping .flow #[(.plainScalar "k", .plainScalar "v")]) == "{k: v}"
 #guard dump (.sequence .flow #[]) == "[]"

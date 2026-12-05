@@ -484,14 +484,14 @@ def testExpandedTags (state : IO.Ref TestCollector) : IO Unit := do
   for (configName, cfg) in configs do
     for (name, input) in cases do
       checkM state s!"{configName}: {name}" (taggedRoundTrips input cfg) input
-  -- The default intentionally elides a redundant numeric Core tag. The
-  -- opt-out must retain it using valid verbatim syntax for expanded URIs.
+  -- Explicit URI tags survive the default writer and the opt-out setting.
+  -- Redundant shorthand Core tags retain their existing elision behavior.
   check state "expanded int: explicit tag retained when requested"
     (taggedRoundTrips "!<tag:yaml.org,2002:int> 5" { plainCoreScalars := false })
-  check state "expanded int: default elision retains resolved value"
+  check state "expanded int: default policy retains explicit tag and resolved value"
     (match parseYamlSingle "!<tag:yaml.org,2002:int> 5" with
      | .error _ => false
-     | .ok before => dump before == "5" &&
+     | .ok before => dump before == "!<tag:yaml.org,2002:int> 5" &&
        match parseYamlSingle (dump before) with
        | .error _ => false
        | .ok after => Schema.resolve before == Schema.resolve after)
