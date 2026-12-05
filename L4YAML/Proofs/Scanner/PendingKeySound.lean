@@ -1503,6 +1503,8 @@ lemma scanDirective_explicitKeyLine {s s' : ScannerState}
           simp only [bind, Except.bind] at h_inner
           split at h_inner
           · contradiction  -- [89]: a malformed `%TAG` handle is refused
+          split at h_inner
+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
           split at h_inner <;> try (split at h_inner <;> try contradiction)
           all_goals (try contradiction)
           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
@@ -1622,6 +1624,8 @@ lemma scanDirective_explicitKeyCol {s s' : ScannerState}
           simp only [bind, Except.bind] at h_inner
           split at h_inner
           · contradiction  -- [89]: a malformed `%TAG` handle is refused
+          split at h_inner
+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
           split at h_inner <;> try (split at h_inner <;> try contradiction)
           all_goals (try contradiction)
           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)

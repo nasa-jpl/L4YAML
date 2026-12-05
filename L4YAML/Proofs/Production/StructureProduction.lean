@@ -705,12 +705,119 @@ lemma collectTagHandleLoop_prod (sc : ScannerState) (sp : SurfPos)
     · -- peek? = none: stop
       exact ⟨sp, sp, GStar.nil sp, hcorr, Or.inl ⟨rfl, rfl⟩⟩
 
+/-! ### `[39]` escapes: what the tag loops return is what they consumed
+
+The `%`-escape test (`uriEscapesOk`) reads the collected string; `UriEscapes` speaks of the surface
+run.  These lemmas identify the two. -/
+
+/-- The escape test on a scan that emitted a tag is the test on that tag's suffix. -/
+lemma propertyScanEscapesOk_emitAt (s : ScannerState) (p : YamlPos) (h sfx : String) :
+    propertyScanEscapesOk (.ok (s.emitAt p (.tag h sfx))) = uriEscapesOk sfx.toList := by
+  simp [propertyScanEscapesOk, ScannerState.emitAt]
+
+/-- `collectTagSuffixLoop` returns its accumulator followed by exactly the characters it consumed. -/
+lemma collectTagSuffixLoop_run (fuel : Nat) : ∀ (sc : ScannerState) (sp : SurfPos) (acc : String),
+    ScannerSurfCorr sc sp →
+    ∃ sp' L, ScannerSurfCorr (collectTagSuffixLoop sc acc fuel).2 sp' ∧ sp.chars = L ++ sp'.chars ∧
+      (collectTagSuffixLoop sc acc fuel).1.toList = acc.toList ++ L := by
+  induction fuel with
+  | zero => intro sc sp acc hcorr; exact ⟨sp, [], hcorr, rfl, by simp [collectTagSuffixLoop]⟩
+  | succ n ih =>
+    intro sc sp acc hcorr
+    unfold collectTagSuffixLoop; split
+    · rename_i c hpeek; split
+      · rename_i hcond
+        obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
+        subst hsp_eq
+        have hne_nl : c ≠ '\n' := by
+          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+        have hne_cr : c ≠ '\r' := by
+          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+        obtain ⟨sp', L, hcorr', hL, hrun⟩ := ih sc.advance ⟨rest, sc.col + 1⟩ (acc.push c)
+          (advance_non_newline_corr sc c rest hcorr (peek_some_has_more hpeek) hne_nl hne_cr)
+        have hL' : rest = L ++ sp'.chars := hL
+        exact ⟨sp', c :: L, hcorr', by simp [hL'], by simp [hrun]⟩
+      · exact ⟨sp, [], hcorr, rfl, by simp⟩
+    · exact ⟨sp, [], hcorr, rfl, by simp⟩
+
+/-- `collectVerbatimTagLoop` returns its accumulator followed by the characters before the `>`. -/
+lemma collectVerbatimTagLoop_run (fuel : Nat) : ∀ (sc : ScannerState) (sp : SurfPos) (acc : String),
+    ScannerSurfCorr sc sp →
+    ∃ sp' L, ScannerSurfCorr (collectVerbatimTagLoop sc acc fuel).2.2 sp' ∧
+      (collectVerbatimTagLoop sc acc fuel).1.toList = acc.toList ++ L ∧
+      ((collectVerbatimTagLoop sc acc fuel).2.1 = true → sp.chars = L ++ '>' :: sp'.chars) := by
+  induction fuel with
+  | zero =>
+    intro sc sp acc hcorr
+    exact ⟨sp, [], hcorr, by simp [collectVerbatimTagLoop], fun h => by simp [collectVerbatimTagLoop] at h⟩
+  | succ n ih =>
+    intro sc sp acc hcorr
+    unfold collectVerbatimTagLoop; split
+    · rename_i hpeek
+      obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
+      subst hsp_eq
+      exact ⟨⟨rest, sc.col + 1⟩, [],
+        advance_non_newline_corr sc '>' rest hcorr (peek_some_has_more hpeek) (by decide) (by decide),
+        by simp, fun _ => rfl⟩
+    · rename_i c _ hpeek; split
+      · rename_i hcond
+        obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
+        subst hsp_eq
+        have hne_nl : c ≠ '\n' := by
+          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+        have hne_cr : c ≠ '\r' := by
+          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+        obtain ⟨sp', L, hcorr', hrun, hL⟩ := ih sc.advance ⟨rest, sc.col + 1⟩ (acc.push c)
+          (advance_non_newline_corr sc c rest hcorr (peek_some_has_more hpeek) hne_nl hne_cr)
+        refine ⟨sp', c :: L, hcorr', by simp [hrun], fun h => ?_⟩
+        have hL' : rest = L ++ '>' :: sp'.chars := hL h
+        simp [hL']
+      · exact ⟨sp, [], hcorr, by simp, fun h => by simp at h⟩
+    · exact ⟨sp, [], hcorr, by simp, fun h => by simp at h⟩
+
+/-- `collectTagHandleLoop` returns its accumulator followed by the word characters it consumed; without
+a closing `!` those are all it consumed. -/
+lemma collectTagHandleLoop_run (fuel : Nat) : ∀ (sc : ScannerState) (sp : SurfPos) (acc : String),
+    ScannerSurfCorr sc sp →
+    ∃ sp' L, ScannerSurfCorr (collectTagHandleLoop sc acc fuel).2.2 sp' ∧
+      (collectTagHandleLoop sc acc fuel).1.toList = acc.toList ++ L ∧
+      ((collectTagHandleLoop sc acc fuel).2.1 = false → sp.chars = L ++ sp'.chars) := by
+  induction fuel with
+  | zero =>
+    intro sc sp acc hcorr
+    exact ⟨sp, [], hcorr, by simp [collectTagHandleLoop], fun _ => rfl⟩
+  | succ n ih =>
+    intro sc sp acc hcorr
+    unfold collectTagHandleLoop; split
+    · rename_i hpeek
+      obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
+      subst hsp_eq
+      exact ⟨⟨rest, sc.col + 1⟩, [],
+        advance_non_newline_corr sc '!' rest hcorr (peek_some_has_more hpeek) (by decide) (by decide),
+        by simp, fun h => by simp at h⟩
+    · rename_i c _ hpeek; split
+      · rename_i hcond
+        obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
+        subst hsp_eq
+        have hne_nl : c ≠ '\n' := by
+          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+        have hne_cr : c ≠ '\r' := by
+          intro heq; rw [heq] at hcond; exact absurd hcond (by native_decide)
+        obtain ⟨sp', L, hcorr', hrun, hL⟩ := ih sc.advance ⟨rest, sc.col + 1⟩ (acc.push c)
+          (advance_non_newline_corr sc c rest hcorr (peek_some_has_more hpeek) hne_nl hne_cr)
+        refine ⟨sp', c :: L, hcorr', by simp [hrun], fun h => ?_⟩
+        have hL' : rest = L ++ sp'.chars := hL h
+        simp [hL']
+      · exact ⟨sp, [], hcorr, by simp, fun _ => rfl⟩
+    · exact ⟨sp, [], hcorr, by simp, fun _ => rfl⟩
+
 -- `scanTag` on the secondary branch (`!!suffix`) produces `SCNsTagProperty.secondary`.
 -- Preconditions: first char `!`, second char `!`.
 lemma scanTag_secondary_prod (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp)
     (hpeek : sc.peek? = some '!') (hpeek2 : sc.advance.peek? = some '!')
-    (s' : ScannerState) (hok : scanTag sc = .ok s') :
+    (s' : ScannerState) (hok : scanTag sc = .ok s')
+    (h_esc : propertyScanEscapesOk (.ok s') = true) :
     ∃ sp', SCNsTagProperty sp sp' ∧ ScannerSurfCorr s' sp' := by
   -- Decompose first `!`
   obtain ⟨rest1, hsp_eq1⟩ := peek_some_sp hcorr hpeek
@@ -741,7 +848,13 @@ lemma scanTag_secondary_prod (sc : ScannerState) (sp : SurfPos)
     exact absurd (h_lt ▸ hpeek2) (by decide)
   · -- some '!': secondary tag
     have h_inj := Except.ok.inj hok; subst h_inj
+    unfold scanSecondaryTag at h_esc; dsimp only [] at h_esc
+    change propertyScanEscapesOk (.ok (ScannerState.emitAt _ _ _)) = true at h_esc
+    rw [propertyScanEscapesOk_emitAt] at h_esc
     unfold scanSecondaryTag; dsimp only []
+    obtain ⟨sp'', L, hcorr_run, hL, hrun⟩ :=
+      collectTagSuffixLoop_run (sc.currentPos.offset + sc.advance.inputEnd - sc.advance.advance.offset)
+        sc.advance.advance ⟨srest, sc.advance.advance.col⟩ "" hcorr_bang2'
     obtain ⟨sp', h_gstar, hcorr_sfx, h_gnot⟩ :=
       collectTagSuffixLoop_prod sc.advance.advance ⟨srest, sc.advance.advance.col⟩
         hcorr_bang2' "" (sc.currentPos.offset + sc.advance.inputEnd - sc.advance.advance.offset)
@@ -751,7 +864,9 @@ lemma scanTag_secondary_prod (sc : ScannerState) (sp : SurfPos)
       have := hcorr_bang.col_eq; have := hcorr_bang2.col_eq
       dsimp only [] at *; omega
     rw [hcol_bridge] at h_gstar
-    refine ⟨sp', SCNsTagProperty.secondary srest sc.col sp' h_gstar h_gnot, ?_⟩
+    obtain rfl : sp'' = sp' := ScannerSurfCorr_unique hcorr_run hcorr_sfx
+    have h_run : UriEscapes srest sp''.chars := ⟨L, hL, by simpa [hrun] using h_esc⟩
+    refine ⟨sp'', SCNsTagProperty.secondary srest sc.col sp'' h_gstar h_gnot h_run, ?_⟩
     exact ⟨hcorr_sfx.chars_from, hcorr_sfx.col_eq, hcorr_sfx.end_eq, hcorr_sfx.input_prefix, hcorr_sfx.indent_cols_nonneg⟩
   · -- fallthrough: contradicts hpeek2
     rename_i _ h_not_bang
@@ -777,15 +892,22 @@ private lemma collectTagHandleLoop_inputEnd (s : ScannerState) (chars : String) 
 lemma scanNamedTag_prod (sc : ScannerState) (rest : List Char) (col : Nat)
     (hcorr : ScannerSurfCorr sc ⟨rest, col + 1⟩)
     (hpeek_not_bang : ¬(sc.peek? = some '!'))
-    (startPos : YamlPos) (inputEnd : Nat) (hend : sc.inputEnd ≤ inputEnd) :
+    (startPos : YamlPos) (inputEnd : Nat) (hend : sc.inputEnd ≤ inputEnd)
+    (h_esc : propertyScanEscapesOk (.ok (scanNamedTag sc startPos inputEnd)) = true) :
     ∃ sp', SCNsTagProperty ⟨'!' :: rest, col⟩ sp' ∧
            ScannerSurfCorr (scanNamedTag sc startPos inputEnd) sp' := by
+  unfold scanNamedTag at h_esc; dsimp only [] at h_esc
   unfold scanNamedTag; dsimp only []
   obtain ⟨sp_mid, sp_hdl, h_gstar_word, hcorr_hdl, h_bang_cases⟩ :=
     collectTagHandleLoop_prod sc ⟨rest, col + 1⟩ hcorr "" _
+  obtain ⟨sp_h, W, hcorr_h, hW, hWrun⟩ :=
+    collectTagHandleLoop_run (inputEnd - sc.offset) sc ⟨rest, col + 1⟩ "" hcorr
+  obtain rfl : sp_hdl = sp_h := ScannerSurfCorr_unique hcorr_hdl hcorr_h
   split
   · -- foundBang = true → named tag (handle + suffix)
     rename_i h_fb_true
+    simp only [h_fb_true, ↓reduceIte] at h_esc
+    rw [propertyScanEscapesOk_emitAt] at h_esc
     -- Resolve h_bang_cases to inr (foundBang = true)
     rcases h_bang_cases with ⟨_, h_fb⟩ | ⟨h_glit, _⟩
     · exact absurd (h_fb.symm.trans h_fb_true) (by decide)
@@ -813,10 +935,17 @@ lemma scanNamedTag_prod (sc : ScannerState) (rest : List Char) (col : Nat)
       -- Suffix production
       obtain ⟨sp', h_gstar_tag, hcorr_sfx, h_gnot⟩ :=
         collectTagSuffixLoop_prod _ sp_hdl hcorr_hdl "" (inputEnd - (collectTagHandleLoop sc "" (inputEnd - sc.offset)).snd.snd.offset) (by rw [collectTagHandleLoop_inputEnd]; omega)
-      exact ⟨sp', SCNsTagProperty.named rest col sp_mid sp_hdl sp' h_gplus h_glit h_gstar_tag h_gnot,
+      obtain ⟨sp'', L, hcorr_run, hL, hrun⟩ :=
+        collectTagSuffixLoop_run (inputEnd - (collectTagHandleLoop sc "" (inputEnd - sc.offset)).snd.snd.offset)
+          _ sp_hdl "" hcorr_hdl
+      obtain rfl : sp'' = sp' := ScannerSurfCorr_unique hcorr_run hcorr_sfx
+      have h_run : UriEscapes sp_hdl.chars sp''.chars := ⟨L, hL, by simpa [hrun] using h_esc⟩
+      exact ⟨sp'', SCNsTagProperty.named rest col sp_mid sp_hdl sp'' h_gplus h_glit h_gstar_tag h_gnot h_run,
              corr_of_emitAt _ _ hcorr_sfx⟩
   · -- foundBang = false → primary/non-specific tag
     rename_i h_fb_false
+    simp only [h_fb_false] at h_esc
+    rw [propertyScanEscapesOk_emitAt] at h_esc
     -- Resolve h_bang_cases to inl (foundBang = false)
     have h_eq : sp_mid = sp_hdl := by
       rcases h_bang_cases with ⟨h, _⟩ | ⟨_, h_fb⟩
@@ -835,7 +964,14 @@ lemma scanNamedTag_prod (sc : ScannerState) (rest : List Char) (col : Nat)
     · -- empty suffix: the bare `!` is the non-specific tag [100]
       subst h_ne
       exact ⟨_, SCNsTagProperty.nonSpecific rest col h_gnot, corr_of_emitAt _ _ hcorr_sfx⟩
-    · exact ⟨sp', SCNsTagProperty.primary rest col sp' (GStar_to_GPlus h_full h_ne) h_gnot,
+    · obtain ⟨sp'', L, hcorr_run, hL, hrun⟩ :=
+        collectTagSuffixLoop_run (inputEnd - (collectTagHandleLoop sc "" (inputEnd - sc.offset)).snd.snd.offset)
+          _ sp_mid (collectTagHandleLoop sc "" (inputEnd - sc.offset)).fst hcorr_hdl
+      obtain rfl : sp'' = sp' := ScannerSurfCorr_unique hcorr_run hcorr_sfx
+      have hW' : rest = W ++ sp_mid.chars := hWrun (by simpa using h_fb_false)
+      have h_run : UriEscapes rest sp''.chars :=
+        ⟨W ++ L, by simp [hW', hL], by simpa [hrun, hW] using h_esc⟩
+      exact ⟨sp'', SCNsTagProperty.primary rest col sp'' (GStar_to_GPlus h_full h_ne) h_gnot h_run,
              corr_of_emitAt _ _ hcorr_sfx⟩
 
 -- `scanTag` on non-secondary branches produces `SCNsTagProperty`.
@@ -845,7 +981,8 @@ lemma scanNamedTag_prod (sc : ScannerState) (rest : List Char) (col : Nat)
 lemma scanTag_nonSecondary_prod (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp)
     (hpeek : sc.peek? = some '!') (hpeek2 : ¬(sc.advance.peek? = some '!'))
-    (s' : ScannerState) (hok : scanTag sc = .ok s') :
+    (s' : ScannerState) (hok : scanTag sc = .ok s')
+    (h_esc : propertyScanEscapesOk (.ok s') = true) :
     ∃ sp', SCNsTagProperty sp sp' ∧ ScannerSurfCorr s' sp' := by
   obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
   subst hsp_eq
@@ -883,6 +1020,12 @@ lemma scanTag_nonSecondary_prod (sc : ScannerState) (sp : SurfPos)
         · exact absurd h_verb (by simp)  -- emptyVerbatimTagURI error
         · rename_i h_uri_ne  -- ¬(uri.isEmpty = true), i.e., uri ≠ ""
           have h_sv := Except.ok.inj h_verb
+          rw [← h_sv] at h_esc
+          change propertyScanEscapesOk (.ok (ScannerState.emitAt _ _ _)) = true at h_esc
+          rw [propertyScanEscapesOk_emitAt] at h_esc
+          obtain ⟨sp'', L, hcorr_run, hrun, hL⟩ :=
+            collectVerbatimTagLoop_run (sc.currentPos.offset + sc.advance.inputEnd - sc.advance.advance.offset)
+              sc.advance.advance ⟨rest2, sc.advance.advance.col⟩ "" hcorr_loop
           obtain ⟨sp_mid, sp', h_gstar, hcorr_uri, h_gt_or_eq, h_close_link, h_uri_link⟩ :=
             collectVerbatimTagLoop_prod sc.advance.advance ⟨rest2, sc.advance.advance.col⟩
               hcorr_loop "" _
@@ -903,10 +1046,14 @@ lemma scanTag_nonSecondary_prod (sc : ScannerState) (sp : SurfPos)
               -- h_uri_link gives uri = "", contradicting the split
               exfalso; simp [h_uri_link hne] at h_uri_ne
             · -- Well-formed !<uri>: construct verbatim evidence
-              exact ⟨sp',
+              obtain rfl : sp'' = sp' := ScannerSurfCorr_unique hcorr_run hcorr_uri
+              have h_mid : sp_mid.chars = '>' :: sp''.chars := by cases h_glit; rfl
+              have h_run : UriEscapes rest2 sp_mid.chars :=
+                ⟨L, by rw [h_mid]; exact hL (by simpa using h_fc_true), by simpa [hrun] using h_esc⟩
+              exact ⟨sp'',
                      SCNsTagProperty.verbatim ('<' :: rest2) sc.col
-                       ⟨rest2, sc.col + 2⟩ sp_mid sp'
-                       (GLit.mk rest2 (sc.col + 1)) (GStar_to_GPlus h_gstar hne) h_glit,
+                       ⟨rest2, sc.col + 2⟩ sp_mid sp''
+                       (GLit.mk rest2 (sc.col + 1)) (GStar_to_GPlus h_gstar hne) h_glit h_run,
                      corr_of_simpleKeyAllowed_update false hcorr_sv⟩
   · -- sc.advance.peek? = some '!': contradiction
     rename_i h_bang
@@ -918,10 +1065,26 @@ lemma scanTag_nonSecondary_prod (sc : ScannerState) (sp : SurfPos)
       ⟨hcorr_bang.chars_from, hcorr_bang.col_eq,
        hcorr_bang.end_eq, hcorr_bang.input_prefix, hcorr_bang.indent_cols_nonneg⟩
     obtain ⟨sp', h_tag, hcorr'⟩ := scanNamedTag_prod sc.advance rest sc.col
-      hcorr_adv hpeek2 sc.currentPos sc.inputEnd (Nat.le_of_eq (advance_inputEnd sc))
+      hcorr_adv hpeek2 sc.currentPos sc.inputEnd (Nat.le_of_eq (advance_inputEnd sc)) h_esc
     exact ⟨sp', h_tag, corr_of_simpleKeyAllowed_update false hcorr'⟩
 
 -- `scanTag` preserves correspondence on all branches.
+/-- A tag the `!` arm let through passed the `[39]` escape test. -/
+lemma propertyScanEscapesOk_of_dispatch {s s' : ScannerState}
+    (hok : scanNextToken_dispatchContent s '!' = .ok s') :
+    propertyScanEscapesOk (scanTag s) = true := by
+  unfold scanNextToken_dispatchContent at hok
+  simp only [bind, Except.bind, pure, Except.pure] at hok
+  split at hok
+  · rename_i h_eq; exact absurd h_eq (by decide)
+  · split at hok
+    · rename_i h_eq; exact absurd h_eq (by decide)
+    · split at hok
+      · split at hok
+        · simp at hok
+        · rename_i hg; simp [propertyScanOk] at hg; exact hg.2.2
+      · rename_i h_neq; exact absurd rfl h_neq
+
 lemma scanTag_prod (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState)
     (hok : scanTag sc = .ok s') :
@@ -1511,6 +1674,28 @@ lemma collectTagPrefixLoop_prod (sc : ScannerState) (sp : SurfPos)
       · exact ⟨sp, GStar.nil _, hcorr⟩
     · exact ⟨sp, GStar.nil _, hcorr⟩
 
+/-- `collectTagPrefixLoop` returns its accumulator followed by exactly the characters it consumed. -/
+lemma collectTagPrefixLoop_run (fuel : Nat) : ∀ (sc : ScannerState) (sp : SurfPos) (acc : String),
+    ScannerSurfCorr sc sp →
+    ∃ sp' L, ScannerSurfCorr (collectTagPrefixLoop sc acc fuel).2 sp' ∧ sp.chars = L ++ sp'.chars ∧
+      (collectTagPrefixLoop sc acc fuel).1.toList = acc.toList ++ L := by
+  induction fuel with
+  | zero => intro sc sp acc hcorr; exact ⟨sp, [], hcorr, rfl, by simp [collectTagPrefixLoop]⟩
+  | succ n ih =>
+    intro sc sp acc hcorr
+    unfold collectTagPrefixLoop; split
+    · rename_i c hpeek; split
+      · rename_i h_pred
+        have h_nlb := isUriChar_not_isLineBreak c h_pred
+        obtain ⟨rest, rfl⟩ := peek_some_sp hcorr hpeek
+        obtain ⟨sp', L, hcorr', hL, hrun⟩ := ih sc.advance ⟨rest, sc.col + 1⟩ (acc.push c)
+          (advance_non_newline_corr sc c rest hcorr (corr_nonempty_has_more hcorr)
+            (not_isLineBreak_not_newline c h_nlb) (not_isLineBreak_not_cr c h_nlb))
+        have hL' : rest = L ++ sp'.chars := hL
+        exact ⟨sp', c :: L, hcorr', by simp [hL'], by simp [hrun]⟩
+      · exact ⟨sp, [], hcorr, rfl, by simp⟩
+    · exact ⟨sp, [], hcorr, rfl, by simp⟩
+
 /-- Where a `%YAML`/`%TAG` line may stop after its last parameter, as the
     scanner's `directiveTrailingContent` check reads it: EOF, a break, or a `#`
     that at least one white separated from the parameter. -/
@@ -1556,6 +1741,7 @@ inductive ScannedDirective : SurfPos → SurfPos → Prop where
       GStar SSWhite s₂ s₃ →
       GStar (GChar isUriCharProp) s₃ s₄ →
       DirectiveTail s₄ s' →
+      UriEscapes s₃.chars s₄.chars →
       ScannedDirective ⟨'%' :: 'T' :: 'A' :: 'G' :: rest, col⟩ s'
   | reserved (rest : List Char) (col : Nat) (s₀ s' : SurfPos) :
       GStar (GChar isNsChar) ⟨rest, col + 1⟩ s₀ →
@@ -1686,7 +1872,7 @@ lemma scanTagDirective_prod
     (hok : scanTagDirective sc s_after_ws startPos = .ok s') :
     ∃ s₂ s₃ s₄ sp_v, GStar (GChar (fun c => isWordCharProp c ∨ c = '!')) sp_ws s₂ ∧
       GNot (GChar (fun c => isWordCharProp c ∨ c = '!')) s₂ ∧
-      GStar SSWhite s₂ s₃ ∧ GStar (GChar isUriCharProp) s₃ s₄ ∧
+      GStar SSWhite s₂ s₃ ∧ GStar (GChar isUriCharProp) s₃ s₄ ∧ UriEscapes s₃.chars s₄.chars ∧
       GStar SSWhite s₄ sp_v ∧ DirectiveStop s₄ sp_v ∧
       ScannerSurfCorr s' sp_v := by
   unfold scanTagDirective at hok
@@ -1704,12 +1890,21 @@ lemma scanTagDirective_prod
   split at hok
   · contradiction  -- [89]: a malformed `%TAG` handle is refused
   split at hok
+  · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
+  rename_i h_pct
+  have h_run : UriEscapes sp_ws2.chars sp_pfx.chars := by
+    obtain ⟨sp_r, L, hcorr_r, hL, hrun⟩ := collectTagPrefixLoop_run
+      (sc.inputEnd - (skipWhitespace (collectTagHandleDirectiveLoop s_after_ws ""
+        (sc.inputEnd - s_after_ws.offset)).2).offset) _ sp_ws2 "" hcorr_ws2
+    obtain rfl : sp_r = sp_pfx := ScannerSurfCorr_unique hcorr_r hcorr_pfx
+    exact ⟨L, hL, by simpa [hrun] using h_pct⟩
+  split at hok
   · rename_i hpeek
     split at hok
     · exact absurd hok (by simp)
     · rename_i hcol
       have h := Except.ok.inj hok; subst h
-      exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, h_ws, h_pfx, h_ws_val,
+      exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, h_ws, h_pfx, h_run, h_ws_val,
         directiveStop_of_validated hcorr_pfx hcorr_val (Or.inr (Or.inr ⟨hpeek, hcol⟩)),
         lift _ _ hcorr_val _ _ _⟩
   · rename_i c _ hpeek
@@ -1717,12 +1912,12 @@ lemma scanTagDirective_prod
     · exact absurd hok (by simp)
     · rename_i hlb
       have h := Except.ok.inj hok; subst h
-      exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, h_ws, h_pfx, h_ws_val,
+      exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, h_ws, h_pfx, h_run, h_ws_val,
         directiveStop_of_validated hcorr_pfx hcorr_val (Or.inr (Or.inl ⟨c, hpeek, by simpa using hlb⟩)),
         lift _ _ hcorr_val _ _ _⟩
   · rename_i hpeek
     have h := Except.ok.inj hok; subst h
-    exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, h_ws, h_pfx, h_ws_val,
+    exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, h_ws, h_pfx, h_run, h_ws_val,
       directiveStop_of_validated hcorr_pfx hcorr_val (Or.inl hpeek),
       lift _ _ hcorr_val _ _ _⟩
 
@@ -1784,10 +1979,10 @@ lemma scanDirective_prod (sc : ScannerState) (sp : SurfPos)
         split at hok
         · rename_i s_tag h_tag_ok
           have h_eol := Except.ok.inj hok; subst h_eol
-          obtain ⟨s₂, s₃, s₄, sp_v, h_hdl, h_hnot, h_ws2, h_pfx, h_wsv, hstop, hcorr_v⟩ :=
+          obtain ⟨s₂, s₃, s₄, sp_v, h_hdl, h_hnot, h_ws2, h_pfx, h_esc, h_wsv, hstop, hcorr_v⟩ :=
             scanTagDirective_prod _ sp_ws hcorr_ws sc hend_ws _ s_tag h_tag_ok
           obtain ⟨sp', h_skip, hcorr'⟩ := skipToEndOfLine_corr _ sp_v hcorr_v
-          exact ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot h_ws2 h_pfx ⟨sp_v, h_wsv, hstop, h_skip⟩,
+          exact ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot h_ws2 h_pfx ⟨sp_v, h_wsv, hstop, h_skip⟩ h_esc,
             hcorr', skipToEndOfLine_at_break_or_eof_chars _ sp' hcorr'⟩
         · simp at hok
       · -- reserved: `skipToEndOfLine` + `directivesPresent` flag (Fix B)

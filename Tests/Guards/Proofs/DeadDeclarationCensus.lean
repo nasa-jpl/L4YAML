@@ -97,8 +97,38 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- (thm 4266 → 4275), A-campaign 1161 → 1174 — StreamBridge's fold skeleton: `TDepth0`, `scanSeed`, `ScanTraceGap` with its
 -- constructor and six projections, and the lemmas `scanLoop_trace_of_gap`, `scanSeed_depth0`, `scan_trace_of_gap`.
 -- A-orphan stays 99: the test lemma `P148.scanTrace_empty` spends `scan_trace_of_gap`.
+-- 2026-12-02 (item 551): population 14104 → 14115 (thm 10201 → 10210, def 2520 → 2522), unreached 6002 → 6013 (thm 4275 → 4284),
+-- A-campaign 1174 → 1185: the coupling's eleven declarations (`props_snoc`; `HeldTrace`, `FlowCoupled`, `props_sepStop`, `lead_det`,
+-- `goOut_preprocess_inFlow`, `HeldTrace.spent` / `.of_value` / `.prop_step`, `trailingPropertyRun_push_real`, `dispatchFlow_pushes`),
+-- each called by a `pairK` step, none reached by a root until the flow fold; A-orphan stays 99.
+-- 2026-12-02 (item 552): population 14115 → 14116 (thm 10210 → 10211), unreached 6013 → 6014 (thm 4284 → 4285), A-campaign 1185 → 1186:
+-- `StreamBridge.key_step_coupled`, reached by no root until the flow fold.  A-orphan 99 → 98, NOT a library consumer: the test lemma
+-- `P152Examples.key_step_pair` spends `key_step_coupled` and `accum_step_key_pairK` together (the latter read off the difference).
+-- 2026-12-03 (item 553, review): A-orphan 98 → 96, D-test-only 272 → 276, B-roster 3308 → 3304 (thm 2961 → 2958) — NOT library
+-- consumers: the two preservation instances became the named test lemmas `P153.bundle_step` and `P153.flowStep_F0` so that their
+-- axioms can be profiled, and a named test lemma is a test-only consumer.  Four names left the roster for D-test-only
+-- (`Acceptance.Keeps`, `Acceptance.keeps_advance`, `StreamAccum.KmSound.empty`, `FlowSync.preprocess_preserves_flowLevel`);
+-- the two orphans that left were not identified (read off the difference).  Population and A-campaign unmoved.
+-- 2026-12-03 (item 563): population +8, `A-campaign` +8 (the `Converse` declarations); `B-roster` 3304 → 3115, `D-test-only` 276 → 465, `A-orphan` 96 → 95 — test-only: `P163.parseYaml_empty` is the first consumer of `parseStream_accepts`.
+-- 2026-12-03 (item 555, on the base with item 563): population 14124 → 14140 (thm 10217 → 10229, def 2522 → 2524), unreached 6022 → 6038,
+-- A-campaign 1194 → 1210 — StreamBridge's `ScanBundle` (the structure and its generated names), `ScanBundle.step`,
+-- `FlowRoute`, `FlowInv`, `flow_fold_step`: reached by no root until a capstone calls `scan_trace_of_gap`.
+-- A-orphan stays 95: `flow_fold_step` is the library consumer of the `pairK` steps and `key_step_coupled`, which the named
+-- test lemmas of item 553 had already taken off the orphan count.
+-- B-roster 3115 → 3113 (thm 2852 → 2850; `scanNextToken_indents_of_inFlow`, `dispatchStructural_indents_of_inFlow`),
+-- D-test-only 465 → 467, cluster-roots 1456 → 1455.
+-- 2026-12-03 (item 558): population 14140 → 14143 (thm 10229 → 10231, def 2524 → 2525), unreached 6038 → 6041,
+-- A-campaign 1210 → 1213 — StreamBridge's `flow_route_park`, `OpenFacts`, `flow_open_step`: called by the fold
+-- (`scanLoop_trace_of_gap`), reached by no root until a capstone calls `scan_trace_of_gap`.  A-orphan stays 95.
+-- 2026-12-04 (item 558, review): population 14143 → 14145 (def 2525 → 2527), unreached 6041 → 6043, A-campaign 1213 → 1215 —
+-- StreamBridge's `OpenParked` and its `PropsRight`, named by `ScanTraceGap.flowOpen`.
+-- 2026-12-04 (§5.6 [39] `%` escapes): population 14145 → 14150 (def 2527 → 2531) — `isNsHexDigitBool`, `uriEscapesOk`,
+-- `propertyScanEscapesOk`, `propertyScanEscapesOkIx` and the constructor `ScanError.malformedUriEscape`; unreached stays 6043.
+-- 2026-12-04 (§5.6 [39], review): population 14150 → 14161 (thm 10231 → 10237, def 2531 → 2536) — `Surface.UriEscapes`,
+-- `propertyScanOk`/`propertyScanErr` and their `Ix` twins; StructureProduction's four `_run` lemmas,
+-- `propertyScanEscapesOk_emitAt`, `propertyScanEscapesOk_of_dispatch`.  All reached: unreached stays 6043.
 def expectedDeadCensus : String :=
-  "population=14107 thm=10207 def=2517 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=5998 thm=4275 A-campaign=1174 A-orphan=99 C-api=1244 D-test-only=272 B-roster=3308 thm=2961 cluster-roots=1459"
+  "population=14168 thm=10243 def=2537 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6043 thm=4305 A-campaign=1215 A-orphan=95 C-api=1248 D-test-only=467 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
