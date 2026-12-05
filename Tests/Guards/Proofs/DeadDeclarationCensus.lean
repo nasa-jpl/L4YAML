@@ -139,7 +139,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `propertyScanOk`/`propertyScanErr` and their `Ix` twins; StructureProduction's four `_run` lemmas,
 -- `propertyScanEscapesOk_emitAt`, `propertyScanEscapesOk_of_dispatch`.  All reached: unreached stays 6043.
 def expectedDeadCensus : String :=
-  "population=14172 thm=10240 def=2543 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6050 thm=4308 A-campaign=1215 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14179 thm=10246 def=2544 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6050 thm=4308 A-campaign=1215 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
