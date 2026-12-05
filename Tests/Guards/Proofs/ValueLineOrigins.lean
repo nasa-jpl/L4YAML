@@ -1228,6 +1228,7 @@ def expectedLine : String :=
   -- alternatives and nodes; v4.36.0 elaborates the same proof text to slightly larger terms. No origin row moved.
   -- 2026-12-03 (item 557): term size only — alts 5690 → 5692, liteNodes 694978 → 695438 (the two base-open producers
   -- fill `FlowArm.openBase.h_br`). No origin row moved.
+  -- 2026-12-03 (item 561): alts 5692 → 5844, nodes 14441 → 14437, liteNodes 695438 → 699321 — the walk now passes `seed_accum` on the way from `scan_content_gives_stream_v2` (walk sizes only; cause inferred, no row moved).
   "positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=398 lets=760 lapps=1236 alts=5691 nodes=14465 liteNodes=695523"
 
 /-! ## §4 The reading -/

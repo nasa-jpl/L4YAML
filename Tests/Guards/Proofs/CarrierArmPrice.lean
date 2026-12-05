@@ -322,7 +322,8 @@ def expectedLine : String :=
   -- proof); prods and arm classes unchanged — §10's nine lemmas add no production.
   -- 2026-12-03 (item 555): mentions 45 → 47 — `FlowInv` holds `BlockStack` and `flow_fold_step` destructures it (StreamBridge).
   -- 2026-12-03 (item 558): mentions 47 → 49 — `OpenFacts` holds `BlockStack` and `flow_open_step` destructures it (StreamBridge).
-  "prods=175 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=49 producers=21 absorbReaders=5 absorbPlainReaders=0"
+  -- 2026-12-03 (item 561): mentions 49 → 52, producers 21 → 22 — `SDepth0` holds `BlockStack`, `SDepth0.step` destructures and rebuilds it, `scanSeed_depth0` builds it (`.nil`); which of them the reader counts as the producer was not read.
+  "prods=175 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=52 producers=22 absorbReaders=5 absorbPlainReaders=0"
 
 /-- Non-circularity, items 242–245's check: the closing lemma spends item 244's
     span (`glit`), lands in the candidate arm (`arm`), and routes through no
