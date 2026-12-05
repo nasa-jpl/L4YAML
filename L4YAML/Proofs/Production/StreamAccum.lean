@@ -4185,9 +4185,9 @@ lemma scannedDirective_toSL {sp sp_dir sp_mid : SurfPos}
   case yaml rest col s₁ s₂ s₃ s₄ hnot h_ws hd1 hdot hd2 h_tail =>
     exact .yaml rest col s₁ s₂ s₃ s₄ sp_mid hnot h_ws hd1 hdot hd2
       (directiveTail_prepend_SSLComments h_tail hstop hssl)
-  case tag rest col s₁ s₂ s₃ s₄ hnot h_ws h_hdl h_hnot h_ws2 h_pfx h_tail =>
+  case tag rest col s₁ s₂ s₃ s₄ hnot h_ws h_hdl h_hnot h_ws2 h_pfx h_esc h_tail =>
     exact .tag rest col s₁ s₂ s₃ s₄ sp_mid hnot h_ws h_hdl h_hnot h_ws2 h_pfx
-      (directiveTail_prepend_SSLComments h_tail hstop hssl)
+      (directiveTail_prepend_SSLComments h_tail hstop hssl) h_esc
   case reserved rest col s₀ hg hnot hY hT hsk =>
     exact .reserved rest col s₀ sp_dir sp_mid hg hnot hY hT hsk hssl
 
@@ -7117,7 +7117,9 @@ inductive FlowArm (sc s' : ScannerState) (c : Char) (sp_block sp_flow sp_scan : 
       (h_fl : s'.flowLevel = 1) (h_ks : s'.flowStack = #[b]) (h_tl : tailOf s'.tokens = .sep)
       -- Item 520: the T fold's base mask — the pushed key is possible, read where the park said so.
       (h_km : ∃ kc, KmSound s' #[false] kc)
-      (h_sp : sp_flow' = sp_open) :
+      (h_sp : sp_flow' = sp_open)
+      -- Item 557: the bracket stands at the preprocessed cursor (the park's route lands there).
+      (h_br : ∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ScannerSurfCorr s_prep sp_br) :
       FlowArm sc s' c sp_block sp_flow sp_scan sp_block' sp_flow'
   | openNest (b : Bool) (sp_flow₂ sp_br sp_open : SurfPos)
       (gap : GapRead sc sp_flow sp_scan sp_flow₂)
@@ -7157,7 +7159,8 @@ inductive FlowArm (sc s' : ScannerState) (c : Char) (sp_block sp_flow sp_scan : 
       (h_lead : ∀ m, (SSeparateLines m sp_flow₂ sp_prep ∨ (sp_prep = sp_flow₂ ∧ (gapTail sc).closeFree = true)) ∨
         ¬ (m ≤ minContentIndentOf sc))
       (h_lit : GLit c sp_prep sp_tok)
-      (h_fl : s'.flowLevel = 0) (h_ks : s'.flowStack = #[]) (h_tl : tailOf s'.tokens = .value true) :
+      (h_fl : s'.flowLevel = 0) (h_ks : s'.flowStack = #[]) (h_tl : tailOf s'.tokens = .value true)
+      (h_corr' : ScannerSurfCorr s' sp_tok) :
       FlowArm sc s' c sp_block sp_flow sp_scan sp_block sp_block
 
 /-- The arm `accum_step_block` took INSIDE a flow collection (`1 ≤ sc.flowLevel`): the `?` / `:`
@@ -13376,19 +13379,19 @@ lemma tagProperty_col_lt {sp sp' : SurfPos} (h : SCNsTagProperty sp sp') :
     sp.col < sp'.col := by
   cases h with
   | verbatim =>
-    rename_i h_lt h_uri h_gt
+    rename_i h_lt h_uri _ h_gt
     have h1 := glit_col h_lt
     have h2 := gplus_gchar_col_lt h_uri
     have h3 := glit_col h_gt
     simp at h1 ⊢
     omega
   | secondary =>
-    rename_i h_star _
+    rename_i h_star _ _
     have := gstar_gchar_col_le h_star
     simp at this ⊢
     omega
   | named =>
-    rename_i h_word h_bang h_tail _
+    rename_i h_word h_bang h_tail _ _
     have h1 := gplus_gchar_col_lt h_word
     have h2 := glit_col h_bang
     have h3 := gstar_gchar_col_le h_tail
@@ -13396,7 +13399,7 @@ lemma tagProperty_col_lt {sp sp' : SurfPos} (h : SCNsTagProperty sp sp') :
     omega
   | nonSpecific => simp
   | primary =>
-    rename_i h_plus _
+    rename_i h_plus _ _
     have := gplus_gchar_col_lt h_plus
     simp at this ⊢
     omega
@@ -19765,7 +19768,7 @@ lemma accum_step_flow (sc : ScannerState)
                 (tailOf_scanFlowSequenceStart _).1,
                 show (#[] : Array Bool).push true = #[true] from rfl]
             exact FlowStackB.openSeqBase false resume h_open (GOpt.none sp_open))
-      exact ⟨g', bl', fl', sn', q1, q2, ⟨q3, .openBase true sp_prep sp_open bl' fl' h0 rfl h_open (by omega) (by rw [ScannerFlowCollection.scanFlowSequenceStart_pushes_true, h_ad_ks0]; rfl) (tailOf_scanFlowSequenceStart _).1 q7 q8⟩, fun _ => q4, q5, q6⟩
+      exact ⟨g', bl', fl', sn', q1, q2, ⟨q3, .openBase true sp_prep sp_open bl' fl' h0 rfl h_open (by omega) (by rw [ScannerFlowCollection.scanFlowSequenceStart_pushes_true, h_ad_ks0]; rfl) (tailOf_scanFlowSequenceStart _).1 q7 q8 (fun _ h => by rw [h_preprocess] at h; cases h; exact hcorr_prep)⟩, fun _ => q4, q5, q6⟩
     · split at h_dispatch
       · -- c == ']' at depth 0: `if flowLevel == 0 then .error` — flowLevel = 0 ⇒ error.
         rw [h_ad0] at h_dispatch; simp at h_dispatch
@@ -19825,7 +19828,7 @@ lemma accum_step_flow (sc : ScannerState)
                     (tailOf_scanFlowMappingStart _).1,
                     show (#[] : Array Bool).push false = #[false] from rfl]
                 exact FlowStackB.openMapBase false resume h_open (GOpt.none sp_open))
-          exact ⟨g', bl', fl', sn', q1, q2, ⟨q3, .openBase false sp_prep sp_open bl' fl' h0 rfl h_open (by omega) (by rw [ScannerFlowCollection.scanFlowMappingStart_pushes_false, h_ad_ks0]; rfl) (tailOf_scanFlowMappingStart _).1 q7 q8⟩, fun _ => q4, q5, q6⟩
+          exact ⟨g', bl', fl', sn', q1, q2, ⟨q3, .openBase false sp_prep sp_open bl' fl' h0 rfl h_open (by omega) (by rw [ScannerFlowCollection.scanFlowMappingStart_pushes_false, h_ad_ks0]; rfl) (tailOf_scanFlowMappingStart _).1 q7 q8 (fun _ h => by rw [h_preprocess] at h; cases h; exact hcorr_prep)⟩, fun _ => q4, q5, q6⟩
         · split at h_dispatch
           · -- c == '}' at depth 0: error (flowLevel == 0).
             rw [h_ad0] at h_dispatch; simp at h_dispatch
@@ -20219,7 +20222,7 @@ lemma accum_step_flow (sc : ScannerState)
                 have h_seq := SeqFrame.closeLead h_open h_sep st (h_lead₂.imp (fun h => ⟨h, h⟩) id) h_close_lit
                 rw [show (#[true] : Array Bool).pop = #[] from rfl]
                 exact ⟨sp_gram, sp_block, sp_block, sp_tok, h_stream, h_stack,
-                  FlowStackK.withArm nn 0 #[] none sc (.closeBase true sp_flow₂ sp_prep sp_tok h_gap₂ (by rw [hd]) rfl hks (by rw [← h_gt]; exact h_lead₂m) h_close_lit (by rw [h_fl']) (by rw [ScannerFlowCollection.scanFlowSequenceEnd_pops, h_ad_ks]; rfl) (tailOf_scanFlowSequenceEnd _).1) ⟨FlowStackB.nil sp_block _, rfl, fun h => absurd h (by omega), fun h => absurd h (by omega), h_floorK',
+                  FlowStackK.withArm nn 0 #[] none sc (.closeBase true sp_flow₂ sp_prep sp_tok h_gap₂ (by rw [hd]) rfl hks (by rw [← h_gt]; exact h_lead₂m) h_close_lit (by rw [h_fl']) (by rw [ScannerFlowCollection.scanFlowSequenceEnd_pops, h_ad_ks]; rfl) (tailOf_scanFlowSequenceEnd _).1 hcorr_tok) ⟨FlowStackB.nil sp_block _, rfl, fun h => absurd h (by omega), fun h => absurd h (by omega), h_floorK',
                      fun h => absurd h (by omega)⟩,
                   (fun _ => PendingNode.pendingContent (sp_gram := sp_tok) (h_run := GStar.nil _) (h_gate := fun _ hcol h => CommentOk_false_of_peekBack hcol (scanFlowSequenceEnd_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess))) (by decide) h.1) (h_live := fun _ => close_poss_of_base (by omega) h_km rfl h_preprocess h_ad_def (ScannerCorrectness.scanFlowSequenceEnd_simpleKey_restored s_ad) ⟨_, scanFlowSequenceEnd_tokens s_ad⟩) sp_start sp_block sp_tok
                     (Or.inr ((restNodeStop_of_validateFlowClose hcorr_tok.end_eq
@@ -20457,7 +20460,7 @@ lemma accum_step_flow (sc : ScannerState)
                     have h_map := MapFrame.closeLead h_open h_sep st (h_lead₂.imp (fun h => ⟨h, h⟩) id) h_close_lit
                     rw [show (#[false] : Array Bool).pop = #[] from rfl]
                     exact ⟨sp_gram, sp_block, sp_block, sp_tok, h_stream, h_stack,
-                      FlowStackK.withArm nn 0 #[] none sc (.closeBase false sp_flow₂ sp_prep sp_tok h_gap₂ (by rw [hd]) rfl hks (by rw [← h_gt]; exact h_lead₂m) h_close_lit (by rw [h_fl']) (by rw [ScannerFlowCollection.scanFlowMappingEnd_pops, h_ad_ks]; rfl) (tailOf_scanFlowMappingEnd _).1) ⟨FlowStackB.nil sp_block _, rfl, fun h => absurd h (by omega), fun h => absurd h (by omega), h_floorK',
+                      FlowStackK.withArm nn 0 #[] none sc (.closeBase false sp_flow₂ sp_prep sp_tok h_gap₂ (by rw [hd]) rfl hks (by rw [← h_gt]; exact h_lead₂m) h_close_lit (by rw [h_fl']) (by rw [ScannerFlowCollection.scanFlowMappingEnd_pops, h_ad_ks]; rfl) (tailOf_scanFlowMappingEnd _).1 hcorr_tok) ⟨FlowStackB.nil sp_block _, rfl, fun h => absurd h (by omega), fun h => absurd h (by omega), h_floorK',
                      fun h => absurd h (by omega)⟩,
                       (fun _ => PendingNode.pendingContent (sp_gram := sp_tok) (h_run := GStar.nil _) (h_gate := fun _ hcol h => CommentOk_false_of_peekBack hcol (scanFlowMappingEnd_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess))) (by decide) h.1) (h_live := fun _ => close_poss_of_base (by omega) h_km rfl h_preprocess h_ad_def (ScannerCorrectness.scanFlowMappingEnd_simpleKey_restored s_ad) ⟨_, scanFlowMappingEnd_tokens s_ad⟩) sp_start sp_block sp_tok
                         (Or.inr ((restNodeStop_of_validateFlowClose hcorr_tok.end_eq
@@ -32930,6 +32933,7 @@ lemma dispatchContent_tagProp_prod (sc : ScannerState) (sp : SurfPos)
     (hpeek : sc.peek? = some '!')
     (hok : scanNextToken_dispatchContent sc '!' = .ok s') :
     ∃ sp', SCNsTagProperty sp sp' ∧ (∃ c, s'.peekBack? = some c ∧ (isWhiteSpaceBool c || isLineBreakBool c || c == '\uFEFF') = false) ∧ ScannerSurfCorr s' sp' := by
+  have h_esc := propertyScanEscapesOk_of_dispatch hok
   unfold scanNextToken_dispatchContent at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
   -- Skip '&' check
@@ -32951,14 +32955,14 @@ lemma dispatchContent_tagProp_prod (sc : ScannerState) (sp : SurfPos)
           by_cases hpeek2 : sc.advance.peek? = some '!'
           · -- Secondary tag `!!suffix`
             obtain ⟨sp', h_tag_prop, hcorr'⟩ :=
-              scanTag_secondary_prod sc sp hcorr hpeek hpeek2 s_tag h_tag
+              scanTag_secondary_prod sc sp hcorr hpeek hpeek2 s_tag h_tag (h_tag ▸ h_esc)
             obtain ⟨c, hpb, hflag⟩ := scanTag_peekBack hcorr hpeek h_tag
             exact ⟨sp', h_tag_prop, ⟨c, hpb, hflag⟩,
               ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix,
                 hcorr'.indent_cols_nonneg⟩⟩
           · -- Verbatim `!<uri>` or named `!handle!suffix` or non-specific `!`
             obtain ⟨sp', h_tag_prop, hcorr'⟩ :=
-              scanTag_nonSecondary_prod sc sp hcorr hpeek hpeek2 s_tag h_tag
+              scanTag_nonSecondary_prod sc sp hcorr hpeek hpeek2 s_tag h_tag (h_tag ▸ h_esc)
             obtain ⟨c, hpb, hflag⟩ := scanTag_peekBack hcorr hpeek h_tag
             exact ⟨sp', h_tag_prop, ⟨c, hpb, hflag⟩,
               ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix,
@@ -33639,7 +33643,7 @@ lemma dispatchContent_tag_next {s s' : ScannerState}
           simp only [Except.ok.injEq] at hok; subst hok
           apply nextIsSep_of_propertyFollowerOk
           cases hp : propertyFollowerOk s_tag
-          · exfalso; apply hcond; simp [propertyScanFollowerOk, h_tag, hp]
+          · exfalso; apply hcond; simp [propertyScanOk, propertyScanFollowerOk, h_tag, hp]
           · rfl
       · rename_i h_neq; exact absurd rfl h_neq
 

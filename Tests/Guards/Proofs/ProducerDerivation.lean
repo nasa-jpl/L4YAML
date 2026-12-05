@@ -262,10 +262,9 @@ def readDecl (n : Name) : MetaM Readings := do
 -- take a `ScannerSurfCorr` hypothesis), streamConcl 87 → 88 / both 40 → 41 (the renamed body concludes the stream).
 -- 2026-11-17 (item 522): `accum_step_key_pairK` holds `ScannerSurfCorr` and concludes `SLYamlStream` (corrHyp / streamConcl /
 -- both +1; the producer's thread prodThread 23 → 24, withCorr 18 → 19; against T prodInT 14 → 15, union 27 → 28).
--- 2026-11-26 (actual marked-column correspondence):
--- The unused off-column wrapper leaves the producer ring; the consumed actual-column lemma and helper retirement remeasure the authored population.
--- 2026-11-27: integration over owner item 538 retains both source changes.
--- The following snapshot is provisional until the native compiler remeasures this merge.
+-- 2026-12-04 (§5.6 [39] `%` escapes): corrHyp 642 → 646 — the four `_run` lemmas of StructureProduction
+-- (`collectTagSuffixLoop_run`, `collectVerbatimTagLoop_run`, `collectTagHandleLoop_run`, `collectTagPrefixLoop_run`)
+-- read a `ScannerSurfCorr` hypothesis; the stream-conclusion counts are unchanged.
 def expectedCensus : String :=
 -- 2026-10-23 ([147] glued value): corrHyp 545 → 546 — `flowGluedCollectionValue_false_of_corr_colon_blank` reads
 -- the `": "` surface through a `ScannerSurfCorr` hypothesis; the thread, held and pair rows are unchanged.
@@ -315,7 +314,9 @@ def expectedCensus : String :=
 -- the twin of `question_open_map`; unreached until the depth-0 fold.
 -- 2026-11-28 (item 546, Row 19): corrHyp 639 → 641 — `TPendingNode.directive_step_docEnd` and `directive_step_park` (StreamBridge) hold `hcorr`: the `%` step
 -- behind a `...`, the twin of `PendingNode.dirRoute`'s `pendingDocEnd` arm; unreached until the depth-0 fold.
-  "corrHyp=640 streamConcl=91 both=44 free=0 pairConcl=1 held=3 pairAny=8"
+-- 2026-12-02 (item 551): corrHyp 641 → 642 — `HeldTrace.prop_step` (ContentBridge §10b) holds the pre-state's `h_corr`: it pins
+-- the held run's end (`ContentLead.props.h_end`) to the cursor; it concludes the held trace, not a stream.
+  "corrHyp=645 streamConcl=91 both=44 free=0 pairConcl=1 held=3 pairAny=8"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=
@@ -340,7 +341,9 @@ def expectedHeldOnThreads : String := "onProdThread=0 onThread=0"
 -- 2026-11-11 (item 484, ContentArm): prodThread 20 → 21, rings 8 → 9, withCorr 15 → 16 — `accum_step_content_core`
 -- (the renamed body) sits one ring below its `accum_step_content` wrapper and carries the same correspondences.
 def expectedProdThread : String :=
-  "prodThread=23 rings=9 withCorr=18 covered=0"  -- 2026-11-13 (item 489): +1 with the thread, `accum_step_content_pairB` holds `h_corr`; 2026-11-14 (item 490): +1, `accum_step_content_pairK` holds `h_corr`
+-- 2026-12-03 (item 555): prodThread 24 → 27 — `flow_fold_step`, `scanLoop_trace_of_gap`, `scan_trace_of_gap` join it.
+-- 2026-12-03 (item 555, on the base with item 563): +1 — `parseYaml_of_gap` (Converse) calls `scan_trace_of_gap`, which this item makes a dependent through `flow_fold_step`.
+  "prodThread=27 rings=9 withCorr=18 covered=0"  -- 2026-11-13 (item 489): +1 with the thread, `accum_step_content_pairB` holds `h_corr`; 2026-11-14 (item 490): +1, `accum_step_content_pairK` holds `h_corr`
 
 /-- The first ring — the four definitions `--end producer` breaks, which is
     the same four this walk reads.
@@ -362,7 +365,8 @@ def expectedProdRing1 : List Name :=
 -- producer's own rows are unchanged.
 -- 2026-11-11 (item 484): `accum_step_content_core` joins both the producer's thread and T (prodInT=11 prodOutsideT=9 union=23 unionOutsideT=9 → prodInT=12 prodOutsideT=9 union=24 unionOutsideT=9).
 -- 2026-11-15 (item 520): union 26 → 27 — `accum_step_flow_pairK` joins the thread ∪ producers set inside T.
-def expectedProdInT : String := "prodInT=15 prodOutsideT=8 union=27 unionOutsideT=8"  -- 2026-11-13 (item 489): +1 in T with the thread; 2026-11-14 (item 490): +1 (`accum_step_content_pairK`)
+-- 2026-12-03 (item 558): union 32 → 33 — `flow_open_step` joins the thread ∪ producers set inside T; prodInT unmoved.
+def expectedProdInT : String := "prodInT=19 prodOutsideT=8 union=32 unionOutsideT=8"  -- 2026-11-13 (item 489): +1 in T with the thread; 2026-11-14 (item 490): +1 (`accum_step_content_pairK`)
 
 /-- **The ~~seven~~ nine, named.**  Three wrappers that partition the escape's
     own applications, four `accum_block_on_*` arms, and (DOCS item 287) the two

@@ -346,16 +346,19 @@ inductive TagOk : SurfPos → SurfPos → Prop where
       GLit '<' ⟨rest, col + 1⟩ s₁ →
       GPlus (GChar isUriCharProp) s₁ s₂ →
       GLit '>' s₂ s' →
+      UriEscapes s₁.chars s₂.chars →
       TagOk ⟨'!' :: rest, col⟩ s'
   | secondary (srest : List Char) (col : Nat) (s' : SurfPos) :
       GStar (GChar isTagCharProp) ⟨srest, col + 2⟩ s' →
       (∀ c, s'.chars.head? = some c → ¬ isTagCharProp c) →
+      UriEscapes srest s'.chars →
       TagOk ⟨'!' :: '!' :: srest, col⟩ s'
   | named (rest : List Char) (col : Nat) (s₁ s₂ s' : SurfPos) :
       GPlus (GChar isWordCharProp) ⟨rest, col + 1⟩ s₁ →
       GLit '!' s₁ s₂ →
       GStar (GChar isTagCharProp) s₂ s' →
       (∀ c, s'.chars.head? = some c → ¬ isTagCharProp c) →
+      UriEscapes s₂.chars s'.chars →
       TagOk ⟨'!' :: rest, col⟩ s'
   | primary (rest : List Char) (col : Nat) (s₁ s' : SurfPos) :
       GStar (GChar isWordCharProp) ⟨rest, col + 1⟩ s₁ →
@@ -363,6 +366,7 @@ inductive TagOk : SurfPos → SurfPos → Prop where
       GStar (GChar isTagCharProp) s₁ s' →
       (∀ c, s'.chars.head? = some c → ¬ isTagCharProp c) →
       rest.head? ≠ some '<' →
+      UriEscapes rest s'.chars →
       TagOk ⟨'!' :: rest, col⟩ s'
 
 private lemma gstar_append_local {P : SurfPos → SurfPos → Prop} {a b c : SurfPos}
@@ -378,15 +382,15 @@ private lemma gnot_gchar_of_hmax {P : Char → Prop} {sp : SurfPos}
 /-- `TagOk` is a sub-relation of `[97] c-ns-tag-property`. -/
 lemma TagOk.toSCNsTagProperty {s s' : SurfPos} (h : TagOk s s') : SCNsTagProperty s s' := by
   cases h with
-  | verbatim rest col s₁ s₂ s' h₁ h₂ h₃ => exact .verbatim rest col s₁ s₂ s' h₁ h₂ h₃
-  | secondary srest col s' h hmax => exact .secondary srest col s' h (gnot_gchar_of_hmax hmax)
-  | named rest col s₁ s₂ s' h₁ h₂ h₃ hmax =>
-    exact .named rest col s₁ s₂ s' h₁ h₂ h₃ (gnot_gchar_of_hmax hmax)
-  | primary rest col s₁ s' h _ hsuf hmax _ =>
+  | verbatim rest col s₁ s₂ s' h₁ h₂ h₃ he => exact .verbatim rest col s₁ s₂ s' h₁ h₂ h₃ he
+  | secondary srest col s' h hmax he => exact .secondary srest col s' h (gnot_gchar_of_hmax hmax) he
+  | named rest col s₁ s₂ s' h₁ h₂ h₃ hmax he =>
+    exact .named rest col s₁ s₂ s' h₁ h₂ h₃ (gnot_gchar_of_hmax hmax) he
+  | primary rest col s₁ s' h _ hsuf hmax _ he =>
     have hfull := gstar_append_local (GStar_gchar_lift (fun _ => isWordCharProp_to_isTagCharProp) h) hsuf
     by_cases h_ne : (⟨rest, col + 1⟩ : SurfPos) = s'
     · subst h_ne; exact .nonSpecific rest col (gnot_gchar_of_hmax hmax)
-    · exact .primary rest col s' (GStar_to_GPlus hfull h_ne) (gnot_gchar_of_hmax hmax)
+    · exact .primary rest col s' (GStar_to_GPlus hfull h_ne) (gnot_gchar_of_hmax hmax) he
 
 lemma wordChar_ne_lt_bang {c : Char} (hw : isWordCharProp c) : c ≠ '<' ∧ c ≠ '!' := by
   refine ⟨?_, ?_⟩ <;> intro e <;> subst e <;>
