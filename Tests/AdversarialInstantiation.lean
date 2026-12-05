@@ -23601,6 +23601,10 @@ structure Tally where
   crossKey : Nat := 0
   /-- key open across a line at a column not above the indentation stack's top -/
   underKey : Nat := 0
+  /-- cross-line opens against the indentation AFTER the preprocess: (left of, at, right of), non-key -/
+  post : Nat × Nat × Nat := (0, 0, 0)
+  /-- the same, key opens -/
+  postKey : Nat × Nat × Nat := (0, 0, 0)
   deriving Repr
 
 def kindOf (toks : List YamlToken) : String × Bool :=
@@ -23647,6 +23651,10 @@ def tally (rows : List String) : Tally := Id.run do
                 !(match pre.peek? with | none => true | some ch => ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r') then
               t := { t with notSep := t.notSep + 1 }
             if prep.line != pre.line then
+              let bump : Nat × Nat × Nat → Nat × Nat × Nat := fun (a, b, c) =>
+                if (prep.col : Int) < prep.currentIndent then (a + 1, b, c)
+                else if (prep.col : Int) == prep.currentIndent then (a, b + 1, c) else (a, b, c + 1)
+              if isKey then t := { t with postKey := bump t.postKey } else t := { t with post := bump t.post }
               if isKey then
                 t := { t with crossKey := t.crossKey + 1 }
                 if (prep.col : Int) ≤ pre.currentIndent then
@@ -23730,14 +23738,14 @@ example {sp_start sp_block sp_scan sp_mid : SurfPos} {sc : ScannerState} {ev_c :
   fun sp_m ev_n h => by simpa using TLYamlStream.suffixRoute hS.stream h_marker h_ssl sp_m ev_n h
 end P160Examples
 namespace P160Pins
-/-- (keys, token behind, goOut moved, loud preprocess, line crossed, non-key under-run, key under-run) -/
-def rowOf (r : String) : Nat × List (String × Nat) × Nat × Nat × Nat × Nat × Nat :=
+/-- (keys, token behind, goOut moved, loud preprocess, line crossed, non-key under-run, key under-run, post, postKey) -/
+def rowOf (r : String) : Nat × List (String × Nat) × Nat × Nat × Nat × Nat × Nat × (Nat × Nat × Nat) × (Nat × Nat × Nat) :=
   let u := P160.tally [r]
-  (u.keys, u.behind ++ u.keyBehind, u.goMoved, u.prepLoud, u.crossLine + u.crossKey, u.underRun, u.underKey)
+  (u.keys, u.behind ++ u.keyBehind, u.goMoved, u.prepLoud, u.crossLine + u.crossKey, u.underRun, u.underKey, u.post, u.postKey)
 
 def corpus : P160.Tally := P160.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 
-def rows : List (Nat × List (String × Nat) × Nat × Nat × Nat × Nat × Nat) := P160.fixtures.map rowOf
+def rows : List (Nat × List (String × Nat) × Nat × Nat × Nat × Nat × Nat × (Nat × Nat × Nat) × (Nat × Nat × Nat)) := P160.fixtures.map rowOf
 
 def outs : List (Bool × Nat) := P160.refused.map fun r =>
   match L4YAML.Scanner.scanFiltered r, P160.tally [r] with
@@ -23751,19 +23759,30 @@ def g1 : Bool :=
 
 def g2 : Bool :=
   corpus.goMoved == 0 && corpus.prepLoud == 0 && corpus.notSep == 0 && corpus.crossLine == 13 &&
-    corpus.underRun == 0 && corpus.crossKey == 0 && corpus.underKey == 0
+    corpus.underRun == 0 && corpus.crossKey == 0 && corpus.underKey == 0 &&
+    corpus.post == (0, 0, 13) && corpus.postKey == (0, 0, 0)
 
 def g3 : Bool :=
-  rows == [(0, [("streamStart", 1)], 0, 0, 0, 0, 0), (0, [("streamStart+props", 1)], 0, 0, 0, 0, 0),
-    (0, [("documentStart", 1)], 0, 0, 0, 0, 0), (0, [("blockEntry", 1)], 0, 0, 0, 0, 0),
-    (0, [("value", 1)], 0, 0, 0, 0, 0), (1, [("streamStart", 1)], 0, 0, 0, 0, 0),
-    (0, [("documentEnd", 1)], 0, 0, 1, 0, 0), (1, [("scalar", 1)], 0, 0, 1, 0, 1),
-    (1, [("blockEntry", 1)], 0, 0, 0, 0, 0), (0, [("value", 1)], 0, 0, 1, 0, 0),
-    (0, [("blockEntry", 1)], 0, 0, 0, 0, 0), (0, [("key", 1)], 0, 0, 0, 0, 0),
-    (0, [("blockEntry", 1)], 0, 0, 0, 0, 0), (0, [("blockEntry", 1)], 0, 0, 0, 0, 0),
-    (1, [("scalar", 1)], 0, 1, 1, 0, 1), (1, [("streamStart+props", 1)], 0, 0, 0, 0, 0),
-    (1, [("streamStart+props", 1)], 0, 0, 0, 0, 0), (0, [("value+props", 1)], 0, 0, 0, 0, 0),
-    (0, [("blockEntry+props", 1)], 0, 0, 1, 0, 0), (1, [("scalar", 1)], 0, 0, 1, 0, 1)]
+  rows == [(0, [("streamStart", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("streamStart+props", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("documentStart", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("blockEntry", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("value", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (1, [("streamStart", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("documentEnd", 1)], 0, 0, 1, 0, 0, (0, 0, 1), 0, 0, 0),
+    (1, [("scalar", 1)], 0, 0, 1, 0, 1, (0, 0, 0), 0, 1, 0),
+    (1, [("blockEntry", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("value", 1)], 0, 0, 1, 0, 0, (0, 0, 1), 0, 0, 0),
+    (0, [("blockEntry", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("key", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("blockEntry", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("blockEntry", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (1, [("scalar", 1)], 0, 1, 1, 0, 1, (0, 0, 0), 0, 1, 0),
+    (1, [("streamStart+props", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (1, [("streamStart+props", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("value+props", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("blockEntry+props", 1)], 0, 0, 1, 0, 0, (0, 0, 1), 0, 0, 0),
+    (1, [("scalar", 1)], 0, 0, 1, 0, 1, (0, 0, 0), 0, 1, 0)]
 
 def g4 : Bool :=
   outs == [(false, 0), (false, 0), (true, 0), (true, 0), (true, 0), (false, 0), (false, 0)]
@@ -23779,10 +23798,10 @@ def testOpenProducer (state : IO.Ref TestCollector) : IO Unit := do
   IO.println s!"P160 {repr P160Pins.corpus}"
   check state "P160 the 247 base opens: 6 implicit keys (5 behind the stream start, 1 behind a `-`); the 241 others by the token behind them, a property run split out (`+props`): 191 stream start, 18 `:`, 14 `-`, 2 `?`, 6 document end, 4 document start, 6 behind a property run (a token proxy, not the T-side park)"
     P160Pins.g1
-  check state "P160 the preprocess at an open: the `goOut` pair unmoved and only placeholders added at all 247; no parked open with a non-blank next character; 13 non-key opens cross a line, none at or left of the indentation; no key open of the corpus crosses a line"
+  check state "P160 the preprocess at an open: the `goOut` pair unmoved and only placeholders added at all 247; no parked open with a non-blank next character; 13 non-key opens cross a line, none at or left of the indentation before the preprocess, all 13 right of it after; no key open of the corpus crosses a line"
     P160Pins.g2
   IO.println s!"P160 rows {repr P160Pins.rows}"
-  check state "P160 fixtures, row by row (keys, token behind, goOut moved, loud preprocess, line crossed, non-key under-run, key under-run): a key open across a line stands at the indentation (3 rows); `&a [1]: b`, `!t [1]: b` read as keys; `a:⏎  b: c⏎[d]: e` is the one loud preprocess"
+  check state "P160 fixtures, row by row (keys, token behind, goOut moved, loud preprocess, line crossed, non-key under-run, key under-run, then left of / at / right of the indentation after the preprocess, non-key and key): a key open across a line stands exactly at the indentation after the preprocess (3 rows, the dedent row included); `&a [1]: b`, `!t [1]: b` read as keys; `a:⏎  b: c⏎[d]: e` is the one loud preprocess"
     P160Pins.g3
   IO.println s!"P160 refused {repr P160Pins.outs}"
   check state "P160 no bracket glued to a park: `&a[b]`, `!t[b]`, `k:⏎[a]`, `- a⏎[b]` are refused; `-[a]`, `k:[a]`, `---[a]` scan as one plain scalar and open nothing"
