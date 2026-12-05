@@ -23654,7 +23654,68 @@ example : ∃ s3, SDepth0 ⟨"[a]".toList, 0⟩ s3 :=
   let ⟨s3, _, d⟩ := P159.W.close_of_walkB (input := "[a]") (k := 1) (by native_decide); ⟨s3, d.2.1⟩
 example : ∃ s3, SDepth0 ⟨"[a]: b".toList, 0⟩ s3 :=
   let ⟨s3, _, d⟩ := P159.W.close_of_walkB (input := "[a]: b") (k := 1) (by native_decide); ⟨s3, d.2.1⟩
+
+/-- Every state up to step `k` exists and stands at flow depth 0 (evaluated per input). -/
+def walk0 (input : String) (k : Nat) : Bool :=
+  (List.range (k + 1)).all fun j => match P158.stateAt input j with
+    | some s => decide (s.flowLevel = 0) | none => false
+
+/-- **The block step on real scanner states**: the S side and the bundle at every state of a walk that
+stays at depth 0, the seed's carried through `SDepth0.step` and `ScanBundle.step` one step at a time. -/
+lemma sdepth0_at (input : String) : ∀ (k : Nat), walk0 input k = true →
+    ∃ s, P158.stateAt input k = some s ∧ SDepth0 ⟨input.toList, 0⟩ s ∧ ScanBundle s := by
+  intro k
+  induction k with
+  | zero => intro _; exact ⟨scanSeed input, rfl, (scanSeed_depth0 input).2.2⟩
+  | succ k ih =>
+    intro h
+    simp only [walk0, List.all_eq_true, List.mem_range] at h ih
+    obtain ⟨s, hs, d, b⟩ := ih (fun j hj => h j (by omega))
+    have hk := h (k + 1) (by omega)
+    have hk0 := h k (by omega)
+    rw [hs] at hk0
+    cases hs' : P158.stateAt input (k + 1) with
+    | none => rw [hs'] at hk; cases hk
+    | some s' =>
+      rw [hs'] at hk
+      obtain ⟨s₀, hs₀, h_ok⟩ := P158.stateAt_succ hs'
+      rw [hs] at hs₀; cases hs₀
+      exact ⟨s', rfl, d.step h_ok (by simpa using hk0) (by simpa using hk) b, b.step h_ok⟩
+
+/-- Block-only inputs with the number of scanner steps to the end of the scan, all at depth 0. -/
+def blockRows : List (String × Nat) :=
+  [("a", 1), ("- a", 2), ("k: v", 3), ("- a\n- b", 4), ("k:\n  - a\n  - b", 6), ("&x a: *x", 4),
+   ("? a\n: b", 4), ("--- a\n...", 3), ("# c\na", 1), ("a: |\n  b\n", 3)]
+
+/-- Inputs the walk refuses at the given step: a flow open, or a scanner error. -/
+def blockRefused : List (String × Nat) := [("[a]", 1), ("- [a]", 2), ("k: {a: b}", 3), ("\"a", 1), ("a", 2)]
+
+-- The S side at the last state of each row (ten applications of `sdepth0_at`).
+example : ∀ r ∈ blockRows, ∃ s, P158.stateAt r.1 r.2 = some s ∧ SDepth0 ⟨r.1.toList, 0⟩ s ∧ ScanBundle s :=
+  fun r hr => sdepth0_at r.1 r.2 (by revert r; native_decide)
+
+/-- Read without the lemma: per state of a row, the flow depth, the flow stack's size and whether the
+cursor stands inside the input and did not move back. -/
+def blockRead (input : String) (k : Nat) : List (Option (Nat × Nat × Bool)) :=
+  (List.range (k + 1)).map fun j => match P158.stateAt input j, P158.stateAt input (j - 1) with
+    | some s, some p => some (s.flowLevel, s.flowStack.size, decide (p.offset ≤ s.offset ∧ s.offset ≤ input.utf8ByteSize))
+    | _, _ => none
+
+-- `P161 G1`–`G3`, each stated once: read by the build (below) and by the runtime suite.
+def g1 : Bool := blockRows.all fun (i, k) => walk0 i k && (P158.stateAt i (k + 1)).isNone
+def g2 : Bool := blockRows.all fun (i, k) => blockRead i k == List.replicate (k + 1) (some (0, 0, true))
+def g3 : Bool := blockRefused.all fun (i, k) => !walk0 i k && walk0 i (k - 1)
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
 end P161
+namespace P161Test
+def testBlockStep (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P161 G1 ten block-only inputs walk at flow depth 0 to their pinned step, the scan's last" P161.g1
+  check state "P161 G2 on each state of those walks, read off the scanner alone: flow depth 0, empty flow stack, cursor inside the input and not moved back" P161.g2
+  check state "P161 G3 the walk refuses at the pinned step, not before: a flow open (`[a]`, `- [a]`, `k: {a: b}`), a scanner error (`\"a`), the end of the scan (`a`)" P161.g3
+end P161Test
 
 
 namespace P155Test
@@ -24291,6 +24352,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P151Test.testFlowCoupling state
   P152Test.testKeyTokenSide state
   P160Test.testOpenProducer state
+  P161Test.testBlockStep state
   P155Test.testFlowRoute state
   P158Test.testOpenParked state
   P159Test.testLineStart state
