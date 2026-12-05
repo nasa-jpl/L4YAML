@@ -142,6 +142,116 @@ private def dumpRoundTrips (v : YamlValue) (cfg : DumpConfig := {}) : Bool :=
 #guard dumpRoundTrips (.mapping .block #[
   (.plainScalar "key", .sequence .block #[.plainScalar "a"])]) { indent := 4 }
 
+
+-- ═══════════════════════════════════════════════════════════════════
+-- §4k: Tags survive parse → dump → parse (verbatim and `%TAG`-expanded tags)
+-- ═══════════════════════════════════════════════════════════════════
+
+/-- Parse `input`, dump it, parse the dump: the two values are equal, tags included. -/
+private def tagRoundTrips (input : String) : Bool :=
+  match parseYamlSingle input with
+  | .ok v =>
+    (match parseYamlSingle (dump v { plainCoreScalars := false }) with
+     | .ok v' => v == v'
+     | .error _ => false)
+  | .error _ => false
+
+#guard tagRoundTrips "!<tag:yaml.org,2002:int> 5"
+#guard tagRoundTrips "%TAG !e! tag:example.com,2000:\n---\n!e!foo bar"
+#guard tagRoundTrips "%TAG !e! !my-\n---\n!e!x y"
+#guard tagRoundTrips "!<tag:yaml.org,2002:seq> [a, b]"
+#guard tagRoundTrips "!<tag:yaml.org,2002:map> {k: v}"
+#guard tagRoundTrips "!<tag:yaml.org,2002:map>\nk: v"
+#guard tagRoundTrips "!<tag:yaml.org,2002:seq>\n- a\n- !<x:y> b"
+#guard tagRoundTrips "[!<a:b> c, {!<d:e> f: !<g:h> i}]"
+#guard tagRoundTrips "!<!a,b> [c]"
+#guard tagRoundTrips "!<tag:x,2000:a%20b> v"
+#guard tagRoundTrips "!!str a"
+#guard tagRoundTrips "!foo a"
+#guard tagRoundTrips "!<!foo> a"
+#guard tagRoundTrips "! a"
+
+
+/-- Parse the document `input`, dump it with its directives, parse the dump: the
+    two values are equal, tags included. -/
+private def docTagRoundTrips (input : String) : Bool :=
+  match parseYamlSingleRaw input with
+  | .ok d =>
+    (match parseYamlSingleRaw (dumpDocument d { plainCoreScalars := false }) with
+     | .ok d' => d.value == d'.value
+     | .error _ => false)
+  | .error _ => false
+
+-- A `%TAG` directive that redeclares `!` or `!!` is kept by `dumpDocument`, so a
+-- shorthand on that handle is written verbatim and the directive cannot rebind it
+#guard docTagRoundTrips "%TAG ! tag:example.com,2000:\n---\n!<!foo> a"
+#guard docTagRoundTrips "%TAG ! tag:example.com,2000:\n---\n[!<!foo> a, !bar b, !<x:y> c]"
+#guard docTagRoundTrips "%TAG !! tag:example.com,2000:\n---\n!!int 5"
+#guard docTagRoundTrips "%TAG !! tag:example.com,2000:\n---\n!<tag:yaml.org,2002:int> 5"
+-- `%TAG !! !!` makes `!!str` a local tag; it is not written as the standard one
+#guard docTagRoundTrips "%TAG !! !!\n---\n!!str a"
+#guard docTagRoundTrips "%TAG !! !!\n---\n[!!int 5, !<!!map> {a: b}]"
+#guard docTagRoundTrips "%TAG ! !\n---\n!foo a"
+#guard docTagRoundTrips "%TAG !e! tag:example.com,2000:\n---\n- !e!foo a\n- !bar b\n- !!str c"
+
+-- Default config: under a redeclared `!!`, `!!int 5` is a local tag and is kept
+private def docDefaultTagRoundTrips (input : String) : Bool :=
+  match parseYamlSingleRaw input with
+  | .ok d =>
+    (match parseYamlSingleRaw (dumpDocument d {}) with
+     | .ok d' => d.value == d'.value
+     | .error _ => false)
+  | .error _ => false
+
+#guard docDefaultTagRoundTrips "%TAG !! !!\n---\n!!int 5"
+#guard docDefaultTagRoundTrips "%TAG !! !!\n---\n[!!int 5, !!float 1.5]"
+#guard docDefaultTagRoundTrips "%TAG !! tag:example.com,2000:\n---\n!!int 5"
+#guard (parseYamlSingleRaw "%TAG !! !!\n---\n!!int 5").toOption.map (dumpDocument · {}) ==
+  some "%TAG !! !!\n---\n!<!!int> 5"
+-- Positive control: without a directive the redundant core shorthand is left out
+#guard (parseYamlSingleRaw "!!int 5").toOption.map (dumpDocument · {}) == some "5"
+
+-- A valid `%XX` escape is kept.  The scanner refuses a malformed one, so a parsed
+-- tag never has it; one built in code is escaped and then re-parses
+#guard tagRoundTrips "!<tag:x,2000:a%2Fb> v"
+#guard (parseYamlSingle "!<a%zz> v").toOption.isNone
+#guard (parseYamlSingle "!<tag:example.com,2024:discount%> value").toOption.isNone
+#guard dump (.scalar ⟨"v", .plain, some "a%zz", none, none⟩) == "!<a%25zz> v"
+#guard (parseYamlSingle "!<a%25zz> v").toOption.map (dump ·) == some "!<a%25zz> v"
+
+-- Default config: only a `!!` shorthand core tag that says what the plain content
+-- already resolves to is left out (`plainCoreScalars`); a tag written as a URI
+-- in the source is kept, so the value round-trips with its tag
+private def defaultTagRoundTrips (input : String) : Bool :=
+  match parseYamlSingle input with
+  | .ok v =>
+    (match parseYamlSingle (dump v) with
+     | .ok v' => v == v'
+     | .error _ => false)
+  | .error _ => false
+
+#guard (parseYamlSingle "!<tag:yaml.org,2002:int> 5").toOption.map (dump ·) ==
+  some "!<tag:yaml.org,2002:int> 5"
+#guard (parseYamlSingle "!!int 5").toOption.map (dump ·) == some "5"
+#guard defaultTagRoundTrips "!<tag:yaml.org,2002:int> 5"
+#guard defaultTagRoundTrips "!<tag:yaml.org,2002:str> 5"
+#guard defaultTagRoundTrips "!<tag:yaml.org,2002:float> 1.5"
+#guard defaultTagRoundTrips "[!<tag:yaml.org,2002:int> 5, !<tag:yaml.org,2002:float> 1.5]"
+#guard defaultTagRoundTrips "%TAG !y! tag:yaml.org,2002:\n---\n{a: !y!int 5}"
+
+-- Keep locally resolved tags distinct from standard shorthand, even with identical
+-- directives and node positions. Pin the emitted body independently of value equality.
+private def dumpedDocument (src : String) (cfg : DumpConfig := {}) : Option String :=
+  (parseYamlSingleRaw src).toOption.map (dumpDocument · cfg)
+
+#guard dumpedDocument "%TAG !! !!\n---\n!!int 5" == some "%TAG !! !!\n---\n!<!!int> 5"
+#guard dumpedDocument "%TAG !e! !!\n---\n!e!int 5" == some "%TAG !e! !!\n---\n!<!!int> 5"
+#guard dumpedDocument "%TAG !e! !!\n---\n!!int  5" == some "%TAG !e! !!\n---\n5"
+#guard dumpedDocument "!<!!int> 5" == some "!<!!int> 5"
+#guard dumpedDocument "!!int 5" == some "5"
+#guard dumpedDocument "!!str a" { verbatimTags := true } == some "!<tag:yaml.org,2002:str> a"
+
+
 end L4YAML.Proofs.DumpRoundTrip
 
 end Blanket
