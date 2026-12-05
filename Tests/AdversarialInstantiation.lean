@@ -23740,10 +23740,10 @@ example : g4 = true := by native_decide
 end P161
 namespace P161Test
 def testBlockStep (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P161 G1 eleven block-only inputs walk at flow depth 0 to their pinned step, where the scanner's raw result is a clean end of scan (not an error); every earlier step is a step at depth 0" P161.g1
+  check state s!"P161 G1 {P161.blockRows.length} block-only inputs (LF, CR LF and bare CR line breaks) walk at flow depth 0 to their pinned step, where the scanner's raw result is a clean end of scan (not an error); every earlier step is a step at depth 0" P161.g1
   check state "P161 G2 on each state of those walks, read off the scanner alone: flow depth 0, empty flow stack, cursor inside the input and not moved back" P161.g2
   check state "P161 G3 the walk refuses at the pinned step, not before: each for its own reason read off the raw step: the depth rises (`[a]`, `- [a]`, `k: {a: b}`), a scanner error (`\"a`), a clean end of scan (`a`)" P161.g3
-  check state "P161 G4 the cursor tie of `SDepth0` read off the scanner alone on every state of the walks: the offset is the byte size of a character prefix of the input, the column counts from that prefix's last line break, `inputEnd` is the input's size, no open indentation is negative" P161.g4
+  check state "P161 G4 the cursor tie of `SDepth0` read off the scanner alone on every state of the walks: the offset is the byte size of a character prefix of the input, the column counts from that prefix's last line break (LF or a bare CR), `inputEnd` is the input's size, no open indentation is negative" P161.g4
 end P161Test
 
 
