@@ -282,7 +282,8 @@ def expectedShare : List String :=
 
 /-- The producers the five do NOT reach. -/
 def expectedOutsideShare : List String :=
-  ["L4YAML.Proofs.StreamAccum.absorb_stacks",
+  ["L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanSeed_depth0",  -- item 561: the seed's `BlockStack.nil`
+   "L4YAML.Proofs.StreamAccum.absorb_stacks",
    "L4YAML.Proofs.StreamAccum.scan_content_gives_stream_v2",
    "Tests.Guards.ParkGapProduction.blockStack_refl"]
 
@@ -322,7 +323,8 @@ def expectedParks : List String :=
     positions its `nil`s re-emit at, the parks and flow heads it hands to. -/
 -- 2026-11-11 (item 484): the `accum_step_content` row is now `accum_step_content_core`'s, exit for exit (the body was renamed).
 def expectedLines : List String :=
-  ["absorb_stacks input=sp_block slots=0 nil=0 carrier=0 forward=0 other=0 loose=1 at=[] stream=[] flow=[] parks=[]",
+  ["scanSeed_depth0 input=none slots=0 nil=0 carrier=0 forward=0 other=0 loose=1 at=[] stream=[] flow=[] parks=[]",  -- item 561: the S seed; its `BlockStack.nil` is outside a package, as `scan_content_gives_stream_v2`'s
+   "absorb_stacks input=sp_block slots=0 nil=0 carrier=0 forward=0 other=0 loose=1 at=[] stream=[] flow=[] parks=[]",
    "absorb_stacksB input=sp_block slots=0 nil=0 carrier=0 forward=0 other=0 loose=1 at=[] stream=[] flow=[] parks=[]",
    "accum_block_on_closeThenBlock input=none slots=2 nil=2 carrier=0 forward=0 other=0 loose=0 at=[bound(sp_a):1,bound(sp_mid):1] stream=[bound:h_stream_a:1,bound:h_stream_new:=param:h_close_pending:1] flow=[nil:2] parks=[pendingBlock:2]",
    "accum_block_on_noPending input=sp_block slots=1 nil=1 carrier=0 forward=0 other=0 loose=0 at=[input(sp_block):1] stream=[param:h_stream_block:1] flow=[nil:1] parks=[pendingBlock:1]",
@@ -355,10 +357,12 @@ def expectedLines : List String :=
 
 -- 2026-10-18 (item 285): `slots`, `nil`, `atInput`, `nilStreamBound`, `flowOpen` and
 -- `posFree` each +1 and nothing else — the one exit `slot_ride` adds, read six ways.
+-- 2026-12-03 (item 561): producers, builders, outsideShare, walked, loose each +1 and nothing else —
+-- `scanSeed_depth0` builds the S seed's `BlockStack.nil` outside a package (`SDepth0` holds the carrier last).
 def expectedLine : String :=
-  "producers=21 readers=3 builders=18 share=18 outsideShare=3 shareInT=3 \
-shareOutsideT=15 buildersOutsideT=14 nilOutsideT=26 walked=25 slots=62 nil=44 \
-carrier=15 forward=3 other=0 loose=4 atInput=38 atParam=1 atBound=5 atExpr=0 \
+  "producers=22 readers=3 builders=19 share=18 outsideShare=4 shareInT=3 \
+shareOutsideT=15 buildersOutsideT=14 nilOutsideT=26 walked=26 slots=62 nil=44 \
+carrier=15 forward=3 other=0 loose=5 atInput=38 atParam=1 atBound=5 atExpr=0 \
 nilStreamParam=33 nilStreamBound=11 handedNone=0 flowOpen=5 handedPromise=35 \
 handedDemand=1 handedBound=3 posFree=53 through=15"
 

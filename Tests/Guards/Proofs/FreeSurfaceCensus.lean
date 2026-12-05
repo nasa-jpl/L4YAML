@@ -116,8 +116,9 @@ def expectedClosure : String := "modulesSeen=284"
 -- `accum_step_content_pairK` (ContentBridge §11) is stream-headed with the pair's nested conclusion, as `pairB`.
 -- 2026-11-17 (item 522): `accum_step_key_pairK` / `accum_step_key_trace` / `dispatchBlock_*` (ContentBridge §12) and
 -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
+-- 2026-12-03 (item 561): theorems and nestedConcl +1 — `seed_accum` joins the walk.
 def expectedCensus : String :=
-  "theorems=111 headYaml=5 headStream=35 nestedConcl=63 hypOnly=8 free=17 \
+  "theorems=112 headYaml=5 headStream=35 nestedConcl=64 hypOnly=8 free=17 \
 survivesBeta5=2 yamlInHypothesis=0"
 
 /-- Every free theorem, with the route that closes it.  A count alone would not

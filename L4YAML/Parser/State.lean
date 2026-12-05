@@ -297,7 +297,7 @@ def parseNodeProperties (ps : ParseState) : Except ScanError (NodeProperties × 
       -- Declared handles expand to `prefix ++ suffix`; undeclared builtins
       -- keep shorthand form (`!!suffix`, `!suffix`) for old-parser compat.
       let fullTag := resolveTag ps.tagHandles handle suffix
-      props := { props with tag := some fullTag }
+      props := { props with tag := some (storedNodeTag ps.tagHandles handle fullTag) }
       ps := ps.advance
     | _ => break
   -- §3.2.2.2/§7.1: the anchor OCCURS at the node's start event, so it is

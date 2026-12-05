@@ -378,7 +378,9 @@ def expectedCensus : String :=
 -- Increase approved by the owner (Nicolas, 2026-12-04, PR #408).
 -- 2026-12-03 (item 558): T 36 → 37 — `flow_open_step` (StreamBridge) consumes `accum_step_flow_pairK` at the
 -- base open, so `dropClose`'s drop reaches it; D / S / R unmoved.
-  "D=4 S=0 R=0 T=37 capstonesInT=2 rawElim=11"
+-- 2026-12-04 (item 561): T 37 → 38 — `SDepth0.step` (StreamBridge) calls `scanNextToken_accum_step`, which `dropClose` reaches.
+-- Increase approved by the owner (Nicolas, 2026-12-05, PR #413).
+  "D=4 S=0 R=0 T=38 capstonesInT=2 rawElim=11"
 
 /-- The first ring: two in the library, two in the instruments that exhibit the
     defect.  `stream_anything` is item 236's free-maker and item 235 restates it;
@@ -426,6 +428,7 @@ def expectedTrans : List Name :=
    `L4YAML.Proofs.Serialization.TraceOf.ContentBridge.accum_step_key_pairK,
    -- 2026-12-03 (item 555): the flow fold's step consumes the three `pairK` steps; the loop and `scan_trace_of_gap` call it.
    `L4YAML.Proofs.Serialization.TraceOf.Converse.parseYaml_of_gap,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SDepth0.step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanLoop_trace_of_gap,
