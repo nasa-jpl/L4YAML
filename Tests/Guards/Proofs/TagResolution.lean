@@ -1,6 +1,8 @@
 module
 
 public import L4YAML.Parser.Composition
+public import L4YAML.Parser.IndexedComposition
+public import L4YAML.Surface.Basic
 
 
 
@@ -8,6 +10,7 @@ public import L4YAML.Parser.Composition
 public meta import L4YAML.Spec.Types
 public meta import L4YAML.Parser.Composition
 public meta import L4YAML.Parser.State
+public meta import L4YAML.Parser.IndexedComposition
 @[expose] public section Blanket
 
 /-!
@@ -176,6 +179,62 @@ namespace Tests.Guards.Proofs.TagResolution
 #guard match parseYamlSingle "!<tag:yaml.org,2002:str> foo\n" with
   | .ok (.scalar s) => s.tag == some "tag:yaml.org,2002:str"
   | _ => false
+
+/-! ## §10: `%` escapes in tags — §5.6 [39] `ns-uri-char`
+
+A `%` in a verbatim tag, a shorthand suffix or a `%TAG` prefix must open
+`"%" ns-hex-digit ns-hex-digit`; both scanners refuse anything else. -/
+
+/-- The scan error of the legacy pipeline is `malformedUriEscape`. -/
+def refusesEscape (input : String) : Bool :=
+  match parseYaml input with | .error (.malformedUriEscape ..) => true | _ => false
+
+/-- The scan error of the indexed pipeline is `malformedUriEscape`. -/
+def refusesEscapeIx (input : String) : Bool :=
+  match L4YAML.TokenParser.Indexed.parseYamlIx input with
+  | .error (.malformedUriEscape ..) => true | _ => false
+
+/-- Both pipelines accept. -/
+def acceptsBoth (input : String) : Bool :=
+  (parseYaml input).isOk && (L4YAML.TokenParser.Indexed.parseYamlIx input).isOk
+
+-- Valid escapes are kept, undecoded.
+#guard match parseYamlSingle "!<a%2Fb> v\n" with
+  | .ok (.scalar s) => s.tag == some "a%2Fb"
+  | _ => false
+#guard ["!<a%2Fb> v\n", "!<a%2f%3A> v\n", "!<%41> v\n", "!e%21 v\n", "!!a%2Fb v\n",
+        "%TAG !e! tag:x%2F\n--- !e!a%21 v\n", "%TAG !e! tag:x%2F\n--- v\n",
+        "[!a%2Fb v, !<c%2F> w]\n", "k: !<a%2Fb> v\n"].all acceptsBoth
+
+-- Malformed escapes: one or no hex digit, a non-hex digit, a `%` at the end.
+#guard ["!<a%zz> v\n", "!<a%> v\n", "!<a%2> v\n", "!<a%2G> v\n", "!<%> v\n", "!<a%%41> v\n",
+        "!e!a%z v\n", "!a%z v\n", "!a% v\n", "!!a%4 v\n", "!a%2Fb%z v\n",
+        "[!a%z v]\n", "k: !<a%zz> v\n", "- !a%zz\n", "&x !a%z v\n",
+        "%TAG !e! tag:x%zz\n--- !e!a v\n", "%TAG !e! tag:x%\n--- v\n",
+        "%TAG !e! tag:x%2\n--- v\n"].all
+    (fun i => refusesEscape i && refusesEscapeIx i)
+
+-- The check itself.
+#guard L4YAML.CharPredicates.uriEscapesOk "a%2Fb".toList
+#guard L4YAML.CharPredicates.uriEscapesOk "".toList
+#guard !L4YAML.CharPredicates.uriEscapesOk "%".toList
+#guard !L4YAML.CharPredicates.uriEscapesOk "a%2".toList
+#guard !L4YAML.CharPredicates.uriEscapesOk "a%zz".toList
+#guard !L4YAML.CharPredicates.uriEscapesOk "%%41".toList
+
+-- The surface premise (`UriEscapes`, on `[97]`'s tag arms and `%TAG`'s prefix): a run with a
+-- malformed escape has no witness, so `!<a%zz>` is not derivable; `!<a%2Fb>` keeps its own.
+example : L4YAML.Surface.UriEscapes ['a', '%', '2', 'F', 'b', '>'] ['>'] :=
+  ⟨['a', '%', '2', 'F', 'b'], rfl, by decide⟩
+example : ¬ L4YAML.Surface.UriEscapes ['a', '%', 'z', 'z', '>'] ['>'] := by
+  rintro ⟨run, h, hok⟩
+  have hr : run = ['a', '%', 'z', 'z'] :=
+    List.append_cancel_right (show run ++ ['>'] = ['a', '%', 'z', 'z'] ++ ['>'] from h.symm)
+  subst hr; exact absurd hok (by decide)
+example : ¬ L4YAML.Surface.UriEscapes ['a', '%'] [] := by
+  rintro ⟨run, h, hok⟩
+  have hr : run = ['a', '%'] := by simpa using h.symm
+  subst hr; exact absurd hok (by decide)
 
 end Tests.Guards.Proofs.TagResolution
 

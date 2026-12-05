@@ -328,6 +328,7 @@ lemma named_tag_use_surface
     (hc : isWordCharProp c)
     (hhandle : ∀ d ∈ handleRest, isWordCharProp d)
     (hsuffix : ∀ d ∈ suffix, isTagCharProp d)
+    (hesc : L4YAML.CharPredicates.uriEscapesOk suffix = true)
     (htail : ∀ d ∈ tail.head?, L4YAML.CharPredicates.isTagCharBool d = false) :
     SCNsTagProperty
       ⟨'!' :: ((c :: handleRest) ++ '!' :: (suffix ++ tail)), col⟩
@@ -354,7 +355,7 @@ lemma named_tag_use_surface
     ⟨'!' :: (suffix ++ tail), col + 1 + handle.length⟩
     ⟨suffix ++ tail, col + 1 + handle.length + 1⟩
     ⟨tail, col + 1 + handle.length + 1 + suffix.length⟩
-    hwords hbang hsuffixStar (tail_gnot_tag tail _ htail)
+    hwords hbang hsuffixStar (tail_gnot_tag tail _ htail) ⟨suffix, rfl, hesc⟩
 
 /-! ## Composition with the already-proved runtime guards
 

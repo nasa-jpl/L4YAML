@@ -816,6 +816,8 @@ lemma scanDirective_fields (s s' : ScannerState) (h : scanDirective s = .ok s') 
           simp only [bind, Except.bind] at h_inner
           split at h_inner
           · contradiction
+          split at h_inner
+          · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
           split at h_inner <;> try (split at h_inner <;> try contradiction)
           all_goals (try contradiction)
           all_goals (simp only [Except.ok.injEq] at h_inner; subst h_inner)
