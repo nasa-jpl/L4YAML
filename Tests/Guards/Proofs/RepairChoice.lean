@@ -238,13 +238,15 @@ def holdsScanStream (n : Name) : MetaM (Nat × Nat × Bool) := do
 -- `accum_step_content_pairK` (ContentBridge §11) destructures the wrapper as `pairB` does; no new ring.
 -- 2026-11-17 (item 522): `accum_step_key_pairK` joins the thread (it destructures `accum_step_block`); the discriminator's
 -- total 18 → 19 and threadInT 18 → 19 with it.
+-- 2026-11-26 (actual marked-column correspondence):
+-- Remeasure the repair thread after the actual-column proof eliminates the three off-column calls and their unused wrapper.
 def expectedThread : String :=
 -- 2026-11-15 (item 520): thread 17 → 18 — `accum_step_flow_pairK` (ContentBridge) consumes `accum_step_flow`
 -- whole, one more declaration on the repair thread; prodThread / shared / capstones / rings unmoved.
 -- 2026-12-03 (item 555): thread 19 → 22, prodThread 24 → 27, shared 15 → 18 — `flow_fold_step` consumes the
 -- three `pairK` steps; it, `scanLoop_trace_of_gap` and `scan_trace_of_gap` join the thread.
 -- 2026-12-03 (item 558): thread 23 → 24 — `flow_open_step` consumes `accum_step_flow_pairK` and joins the thread.
-  "thread=24 prodThread=28 shared=19 capstones=2 rings=8"
+  "thread=24 prodThread=27 shared=19 capstones=2 rings=8"
 
 /-- The first ring: the five library consumers item 238 named, and item 239's
     own exhibit, which rides the arm on purpose and goes with it. -/
