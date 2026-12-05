@@ -23799,7 +23799,8 @@ def g5 : Bool :=
     ("- &x\n  [a]", [(false, 2, 0, 0)]), ("k:\n  v: w\n  [a]: b", [(true, 2, 2, 2)])]
 
 def g6 : Bool :=
-  corpus.landings.all fun (k, c, i0, i1) => !k && (c : Int) > i0 && (c : Int) > i1
+  corpus.landings == List.replicate 8 (false, 0, -1, -1) ++
+    [(false, 2, 0, 0), (false, 4, 2, 2), (false, 4, 2, 2), (false, 2, 0, 0), (false, 2, 0, 0)]
 
 -- build-gating twins of the runtime checks below
 example : g5 = true := by native_decide
@@ -23822,7 +23823,7 @@ def testOpenProducer (state : IO.Ref TestCollector) : IO Unit := do
   IO.println s!"P160 landings {repr P160Pins.landings}"
   check state "P160 cross-line fixtures, landing by landing (key, column, indentation before the preprocess, after): the dedent key `a:⏎  b: c⏎[d]: e` stands at column 0 against 2 before and 0 after; the other two keys at the indentation on both sides; the non-key ones right of it on both sides"
     P160Pins.g5
-  check state "P160 every cross-line open of the corpus is a non-key right of the indentation, before and after the preprocess"
+  check state "P160 the corpus' 13 cross-line landings, tuple by tuple: 8 at column 0 with no open indentation (-1 on both sides), 5 inside a block collection two columns right of its indentation (2 against 0 three times, 4 against 2 twice); no key"
     P160Pins.g6
   IO.println s!"P160 refused {repr P160Pins.outs}"
   check state "P160 no bracket glued to a park: `&a[b]`, `!t[b]`, `k:⏎[a]`, `- a⏎[b]` are refused; `-[a]`, `k:[a]`, `---[a]` scan as one plain scalar and open nothing"
