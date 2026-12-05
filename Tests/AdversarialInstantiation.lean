@@ -24022,6 +24022,211 @@ def testConverseSkeleton (state : IO.Ref TestCollector) : IO Unit := do
     (P163.verdict "" == some (true, true, true))
 end P163Test
 
+namespace P164
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.TokenGrammar
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+/-! Priority 164 (item 564): the `shape` and `scans` legs of `ConverseGap` priced against a first
+candidate for the exact language, `Lang0` (the input has a trace). -/
+
+/-- The first candidate: the input has a trace in the annotated grammar (no `scannerDrop`). -/
+def Lang0 (input : String) : Prop := ∃ ev, TraceOf input ev
+
+/-- The three legs over `Lang0`.  `trace` is stated on scanned inputs, with no membership. -/
+structure Legs : Prop where
+  scans : ∀ input, Lang0 input → TraceWellFormed input → ∃ tokens, scan input = .ok tokens
+  trace : ∀ input tokens, scan input = .ok tokens → ∃ B BF, ScanTraceGap B BF input
+  shape : ∀ input tokens, Lang0 input → TraceWellFormed input →
+    scanFiltered input = .ok tokens → TokenGrammar tokens
+
+/-- The converse over `Lang0` from the three legs, no further premise. -/
+lemma converse_of_legs (L : Legs) (input : String) (h : Lang0 input) (h_wf : TraceWellFormed input) :
+    ∃ docs, parseYaml input = .ok docs := by
+  obtain ⟨tokens, h_scan⟩ := L.scans input h h_wf
+  exact parseYaml_of_gap input
+    ⟨⟨tokens, h_scan⟩, L.trace input tokens h_scan, fun ts hts => L.shape input ts h h_wf hts⟩ h_wf
+
+/-- The `trace` leg gives membership of every scanned input: it cannot take membership as a premise. -/
+lemma lang0_of_scan (L : Legs) (input : String) (tokens : Array (Positioned YamlToken))
+    (h : scan input = .ok tokens) : Lang0 input := by
+  obtain ⟨B, BF, g⟩ := L.trace input tokens h
+  exact ⟨_, scan_trace_of_gap input tokens g h⟩
+
+private lemma ns_a : isNsAnchorChar 'a' := by unfold isNsAnchorChar isNsChar; decide
+
+abbrev w0 : SurfPos := ⟨['&', 'a', '\n', '*', 'a'], 0⟩
+abbrev w2 : SurfPos := ⟨['\n', '*', 'a'], 2⟩
+abbrev w3 : SurfPos := ⟨['*', 'a'], 0⟩
+abbrev w5 : SurfPos := ⟨[], 2⟩
+
+/-- `&a⏎*a` read as two bare documents through `implicitContinue`: `&a` on an empty node, then `*a`. -/
+lemma readAnchorAlias : TLYamlStream w0 w5 [Event.defineAnchor "a", Event.useAlias "a"] :=
+  .implicitContinue w0 w3 w3 w5 w5 [Event.defineAnchor "a"] [Event.useAlias "a"] []
+    (.single w0 w0 w3 w3 [Event.defineAnchor "a"] [] (.nil _)
+      (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+        (.flowInBlock 0 .blockIn w0 w0 w2 w3 [Event.defineAnchor "a"]
+          (.inline 0 _ _ (.startOfLine _))
+          (.propsEmpty 0 .flowOut w0 w2 _
+            (TCNsProperties.anchorFirst w0 w2 w2 [Event.defineAnchor "a"] []
+              (And.intro
+                (SCNsAnchorProperty.mk _ 0 w2
+                  (GPlus.mk _ _ _ (GChar.mk 'a' _ 1 ns_a) (.nil _))
+                  (fun _ hg => by
+                    cases hg with
+                    | mk _ _ _ hp => exact absurd hp (by unfold isNsAnchorChar isNsChar; decide)))
+                (by decide))
+              (.none _)))
+          (.withComment w2 w3 w3 (.noSep _ _ (.break _ _ (SBBreak.lf _ 2))) (.nil _))))))
+      (.nil _))
+    (.nil _)
+    (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+      (.flowInBlock 0 .blockIn w3 w3 w5 w5 [Event.useAlias "a"]
+        (.inline 0 _ _ (.startOfLine _))
+        (.alias 0 .flowOut w3 w5 _
+          (And.intro
+            (SCNsAliasNode.mk _ 0 w5
+              (GPlus.mk _ _ _ (GChar.mk 'a' _ 1 ns_a) (.nil _))
+              (fun _ hg => by cases hg))
+            (by decide)))
+        (.withComment _ _ _ (.noSep _ _ (.eof 2)) (.nil _))))))
+    (.nil _)
+
+/-- `&a⏎*a` is in `Lang0`. -/
+lemma lang0_anchorAlias : Lang0 "&a\n*a" := ⟨_, 2, readAnchorAlias⟩
+
+def tsA : Array (Positioned YamlToken) :=
+  match scanFiltered "&a\n*a" with | .ok ts => ts | .error _ => #[]
+
+/-- The scanner's tokens of `&a⏎*a` do not have the parser's shape. -/
+lemma not_shape_anchorAlias : ¬ TokenGrammar tsA := fun hG => by
+  have hs : checkFrom {} (tokenEvents tsA) = true := by native_decide
+  have hp : (parseStream tsA).toOption.isSome = false := by native_decide
+  obtain ⟨docs, hd⟩ := parseStream_accepts tsA hG ((checkFrom_correct _ _).1 hs)
+  simp [hd, Except.toOption] at hp
+
+/-- **A trace does not give the token shape**: the `shape` leg without the `TraceWellFormed`
+premise is false on `Lang0`. -/
+lemma shape_of_trace_refuted :
+    ¬ (∀ input tokens, Lang0 input → scanFiltered input = .ok tokens → TokenGrammar tokens) :=
+  fun h => by
+    have hs : (match scanFiltered "&a\n*a" with | .ok _ => true | .error _ => false) = true := by
+      native_decide
+    have ht : ∀ ts, scanFiltered "&a\n*a" = .ok ts → ts = tsA := fun ts e => by simp [tsA, e]
+    revert hs ht
+    cases hsc : scanFiltered "&a\n*a" with
+    | error e => simp
+    | ok ts => exact fun _ ht => not_shape_anchorAlias (ht ts rfl ▸ h _ ts lang0_anchorAlias hsc)
+
+/-- `*a` alone has a trace. -/
+lemma lang0_alias : Lang0 "*a" :=
+  ⟨[Event.useAlias "a"], 2,
+    .single w3 w3 w5 w5 [Event.useAlias "a"] [] (.nil _)
+      (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+        (.flowInBlock 0 .blockIn w3 w3 w5 w5 [Event.useAlias "a"]
+          (.inline 0 _ _ (.startOfLine _))
+          (.alias 0 .flowOut w3 w5 _
+            (And.intro
+              (SCNsAliasNode.mk _ 0 w5
+                (GPlus.mk _ _ _ (GChar.mk 'a' _ 1 ns_a) (.nil _))
+                (fun _ hg => by cases hg))
+              (by decide)))
+          (.withComment _ _ _ (.noSep _ _ (.eof 2)) (.nil _))))))
+      (.nil _)⟩
+
+/-- **A trace does not give a scan**: the scanner refuses `*a` (undefined alias), so the `scans`
+leg without the `TraceWellFormed` premise is false on `Lang0`. -/
+lemma scans_of_trace_refuted : ¬ (∀ input, Lang0 input → ∃ tokens, scan input = .ok tokens) :=
+  fun h => by
+    obtain ⟨ts, e⟩ := h _ lang0_alias
+    have hn : (scan "*a").toOption.isSome = false := by native_decide
+    simp [e, Except.toOption] at hn
+
+/-- `(parser ok, shape, state)` cells over a row list, as `P163.tally`, with the shape-false rows. -/
+def lexemes : List String :=
+  ["a", "&a ", "*a", "- ", ": ", "? ", "\n", " ", "[", "]", ",", "--- ", "%TAG !! t:\n"]
+
+def words : Nat → List String
+  | 0 => [""]
+  | n + 1 => (words n).flatMap fun w => lexemes.map (w ++ ·)
+
+def allWords : List String := (words 1 ++ words 2 ++ words 3 ++ words 4)
+
+/-- A shape-false row's class, off the scanner's tokens: a property with an alias next, a second
+`%TAG` for one handle, or neither. -/
+def classOf (s : String) : String :=
+  match scanFiltered s with
+  | .error _ => "refused"
+  | .ok ts =>
+    let vs := ts.toList.map (·.val)
+    let rec propAlias : List YamlToken → Bool
+      | .anchor _ :: .alias _ :: _ => true
+      | .tag _ _ :: .alias _ :: _ => true
+      | _ :: r => propAlias r
+      | [] => false
+    let dirs := vs.filterMap fun | .tagDirective h _ => some h | _ => none
+    if propAlias vs then "propAlias" else if dirs.length ≥ 2 then "dupTag" else "other"
+
+/-- (words, refused, the eight cells, shape-false by class, the first few `other`) -/
+def wordTally (rows : List String) : Nat × Nat × List Nat × List (String × Nat) × List String := Id.run do
+  let (refused, cells) := P163.tally rows
+  let mut cls : List (String × Nat) := []
+  let mut others : List String := []
+  for s in P163.shapeFalse rows do
+    let c := classOf s
+    cls := P111.bumpS cls c
+    if c == "other" && others.length < 12 then others := others ++ [s]
+  return (rows.length, refused, cells, cls, others)
+
+/-- The scanner's refusals by error constructor, and how many of them the reference lexer refuses. -/
+def refusals (rows : List String) : List (String × Nat) × Nat := Id.run do
+  let mut kinds : List (String × Nat) := []
+  let mut ref := 0
+  for s in rows do
+    match scanFiltered s with
+    | .ok _ => pure ()
+    | .error e =>
+      kinds := P111.bumpS kinds (((reprStr e).splitOn " ").headD "")
+      if (L4YAML.Proofs.Serialization.EventsOf.refLex s).isNone then ref := ref + 1
+  return (kinds, ref)
+
+def count (l : List (String × Nat)) (k : String) : Nat := (l.lookup k).getD 0
+
+/-- G1: the words. 30,940 words, 24,837 refused by the scanner, 6,084 parsed, 19 scanned with a
+well-formed event list and no shape (9 a property then an alias, 10 a second `%TAG`), no other cell. -/
+def g1 : Bool :=
+  let (n, refused, cells, cls, others) := wordTally allWords
+  n == 30940 && refused == 24837 && cells == [6084, 0, 0, 0, 0, 0, 19, 0] &&
+    count cls "propAlias" == 9 && count cls "dupTag" == 10 && cls.length == 2 && others.isEmpty
+
+/-- G2: the corpus's 165 refusals fall under 29 scanner errors; the reference lexer refuses 18 of them. -/
+def g2 : Bool :=
+  let (kinds, ref) := refusals (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+  kinds.length == 29 && (kinds.map (·.2)).sum == 165 && ref == 18 &&
+    count kinds "L4YAML.ScanError.undefinedAlias" == 20
+
+/-- G3: the words' 24,837 refusals fall under 18 scanner errors, 4,109 of them an undefined alias. -/
+def g3 : Bool :=
+  let (kinds, ref) := refusals allWords
+  kinds.length == 18 && (kinds.map (·.2)).sum == 24837 && ref == 5989 &&
+    count kinds "L4YAML.ScanError.undefinedAlias" == 4109
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+end P164
+namespace P164Test
+def testLang0 (state : IO.Ref TestCollector) : IO Unit := do
+  let rows := P113.allRows ++ P118.extraRows ++ P135.extraRows
+  let _ := rows
+  check state "P164 G1 words: 19 scanned without shape, 9 property-alias and 10 second %TAG" P164.g1
+  check state "P164 G2 corpus refusals: 29 scanner errors, 165 rows" P164.g2
+  check state "P164 G3 word refusals: 18 scanner errors, 4109 undefined aliases" P164.g3
+end P164Test
+
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -24485,6 +24690,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P158Test.testOpenParked state
   P159Test.testLineStart state
   P163Test.testConverseSkeleton state
+  P164Test.testLang0 state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
