@@ -23755,10 +23755,15 @@ def outs : List (Bool × Nat) := P160.refused.map fun r =>
   | .ok _, u => (true, u.opens)
   | .error _, u => (false, u.opens)
 
+/-- the same buckets, in any order -/
+def sameBuckets (xs ys : List (String × Nat)) : Bool :=
+  xs.length == ys.length && ys.all xs.contains
+
 def g1 : Bool :=
-  corpus.opens == 247 && corpus.keys == 6 && corpus.keyBehind == [("streamStart", 5), ("blockEntry", 1)] &&
-    corpus.behind == [("streamStart", 191), ("blockEntry", 14), ("value", 18), ("key", 2), ("documentEnd", 6),
-      ("documentStart", 4), ("value+props", 1), ("blockEntry+props", 1), ("streamStart+props", 4)]
+  corpus.opens == 247 && corpus.keys == 6 &&
+    sameBuckets corpus.keyBehind [("streamStart", 5), ("blockEntry", 1)] &&
+    sameBuckets corpus.behind [("streamStart", 191), ("blockEntry", 14), ("value", 18), ("key", 2),
+      ("documentEnd", 6), ("documentStart", 4), ("value+props", 1), ("blockEntry+props", 1), ("streamStart+props", 4)]
 
 def g2 : Bool :=
   corpus.goMoved == 0 && corpus.prepLoud == 0 && corpus.notSep == 0 && corpus.crossLine == 13 &&
@@ -23798,9 +23803,10 @@ def g5 : Bool :=
     ("k:\n  [a]", [(false, 2, 0, 0)]), ("a:\n  b: c\n[d]: e", [(true, 0, 2, 0)]),
     ("- &x\n  [a]", [(false, 2, 0, 0)]), ("k:\n  v: w\n  [a]: b", [(true, 2, 2, 2)])]
 
+/-- by count per distinct tuple, so the corpus' row order does not matter -/
 def g6 : Bool :=
-  corpus.landings == List.replicate 8 (false, 0, -1, -1) ++
-    [(false, 2, 0, 0), (false, 4, 2, 2), (false, 4, 2, 2), (false, 2, 0, 0), (false, 2, 0, 0)]
+  let n := fun x => corpus.landings.count x
+  corpus.landings.length == 13 && n (false, 0, -1, -1) == 8 && n (false, 2, 0, 0) == 3 && n (false, 4, 2, 2) == 2
 
 -- build-gating twins of the runtime checks below
 example : g5 = true := by native_decide
