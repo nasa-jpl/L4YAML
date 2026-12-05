@@ -39,7 +39,7 @@ def declaredGaps : List (Nat × String) :=
    (442, "item-445-2026-11-06"),
    -- 560–562: the flow leg's items, each its own PR behind item 563 (the converse's skeleton, landed
    -- first at the owner's request).  Each PR drops its own number here.
-   (560, "item-563-2026-12-03"), (561, "item-563-2026-12-03"), (562, "item-563-2026-12-03")]
+   (561, "item-563-2026-12-03"), (562, "item-563-2026-12-03")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where

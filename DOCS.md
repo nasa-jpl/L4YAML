@@ -54972,6 +54972,60 @@ What R5's refutation taught: every guard that walks `dropClose`'s dependents (`D
 
 
 
+### Item 560 (2026-12-03)
+
+**(β) PR 15, the producer of `OpenFacts` PRICED: the fold can carry five of its nine conjuncts itself; three facts per park and one more side are owed.  Tests only; no library change.**
+
+**The mandate.**  Item 559's NEXT: "** `B`, as item 558's NEXT with the line start now inside `OpenFacts`: (1) produce `OpenFacts` from `TDepth0 ∧ B` — the side out of `TPendingNode` (`noPending` → line start; `pendingProps` / `pendingBlock` / `pendingMapValue` / `pendingDocStart` → the park, with `IndentFloor` / `NextIsSep` and the under-run excluded), and the token-events equation at the preprocess; price each by statement on `[a]`, `&x [a]`, `--- [a]`, `- [a]`, `k: [a]` before any proof; (2) the open with no park (`[a]: b`): what stands in for the `ContentPark` when the flow node is an implicit key; (3) then the `block` field, whose frames' producer (item 548) is the remaining debt of the skeleton."  This item takes clause (1) only, and only its pricing (no proof); clauses (2) and (3) stay owed.
+
+**Predictions (before the instrument).**  Corpus: the 247 base opens of item 549 (`P113.allRows ++ P118.extraRows ++ P135.extraRows`); the park is read by token proxy (the last token before the open, property run and saved-key slots dropped), as item 549's `nodeBehindSlots` — a proxy, not the T-side park.
+
+- Y1.  **A park `OpenFacts` has no side for.**  Item 549 already pins 6 root opens behind a `documentEnd` (`a⏎...⏎[b]`).  `TPendingNode.pendingDocEnd` is neither a `ContentPark` nor the line start (`sp_scan` is behind the marker, not at column 0); its route is `TLYamlStream.suffixRoute` across `[79]`, as `content_step_docEnd`.  Predicted: these 6 are the only opens outside the two sides and the implicit keys; a third side is owed.
+- Y2.  **Park kinds over all 247** (proxy): implicit key 5 at the root plus up to 10 nested (`k: v⏎[a]: b`, `- [a]: b`); of the rest, stream start 195, document end 6, document start 4 (item 549's root pins), and the 37 non-root opens split between `value` (about 25) and `blockEntry` (about 12); an explicit `?` key at most 2; behind a scalar or a flow end only as an implicit key.
+- Y3.  **The preprocess moves the park at some opens.**  At an open after a dedent (`- - a⏎- [b]`? no: the open follows the `-` step) the preprocess emits no event token: predicted 0 opens where `goOut` differs between `sc` and the preprocessed state, so the park at the preprocess is `TDepth0`'s park and the token-events equation is `TSLYamlStream.events` transported across silent placeholder slots.
+- Y4.  **`NextIsSep` at the park.**  At every open behind `-`, `:`, `?`, `---` or a property the character at the park's cursor is blank or absent: predicted all of them; `&a[b]`, `!t[b]`, `-[a]`, `k:[a]`, `---[a]` are refused by the scanner or do not open there.
+- Y5.  **The under-run.**  At every non-key open that crosses a line the bracket's column is above the park's indentation: predicted 0 under-runs among accepted inputs (an under-run open is an implicit key of an outer mapping, or refused).
+- Y6.  **The S-side tuple and the bundle are not `B`'s to supply.**  By statement: `scanNextToken_accum_step` rides `SLYamlStream` / `BlockStack` / `FlowStackK` / `PendingNode` / `ScannerSurfCorr` across every step and `ScanBundle.step` the bundle, so the fold can carry them itself at depth 0; what it lacks is (a) `flow_fold_step`'s close returning them (it returns `TDepth0 ∧ ScanBundle` only) and (b) `TFlowStackK … []` at depth 0 from `FlowStackK`.  Predicted: 5 of `OpenFacts`' 9 conjuncts (S tuple, bundle) come from a fold-carried state with no new premise; the closed stream is `TSLYamlStream.stream`; `B` owes the token-events equation's transport, the side, and nothing else.
+
+**The reading** (`P160`, on the 247 base opens; the park by token proxy).
+
+| Token behind the open | Opens | T-side park (by the constructors, not measured) | `OpenFacts` side |
+|---|---|---|---|
+| stream start | 195 | `noPending` | line start (item 559) |
+| `:` | 19 | `pendingMapValue` | park |
+| `-` | 15 | `pendingBlock` | park |
+| `?` | 2 | `pendingMapValue` (item 537) | park |
+| document start | 4 | `pendingDocStart` | park |
+| document end | 6 | `pendingDocEnd` | **none** |
+| implicit key | 6 | (5 behind the stream start, 1 behind a `-`) | none (clause 2) |
+
+- The preprocess at an open leaves the `goOut` pair unmoved and adds only placeholders, at 247 of 247.  Off the corpus, `a:⏎  b: c⏎[d]: e` (a key open after a dedent) adds a non-slot token and still leaves `goOut` unmoved.
+- No parked open has a non-blank character at the park (0 of the non-key opens behind `-`, `:`, `?`, `---` or a property run).  `&a[b]`, `!t[b]` are refused; `-[a]`, `k:[a]`, `---[a]` scan as one plain scalar.
+- 13 opens cross a line; none lands at or left of the indentation stack's top.  `k:⏎[a]` and `- a⏎[b]` are refused.
+- By build (`P160Examples`): at depth 0 `FlowStackK` gives `TFlowStackK … sp_block sp_block sp_flow []`; from the S tuple, the bundle, `TSLYamlStream` and the transport `goOut s_prep.tokens = goOut sc.tokens`, `OpenFacts` follows at the line start with nothing more, and at a `ContentPark` with `IndentFloor sc m`, `NextIsSep sc` and the under-run excluded; the `...` park's route is `TLYamlStream.suffixRoute` from its own fields.
+
+**What the producer owes, by statement.**
+1. *The fold's state at depth 0* lacks the S tuple and `ScanBundle`.  Both have a step for every `scanNextToken` (`scanNextToken_accum_step`, `ScanBundle.step`); `flow_fold_step`'s close holds the S tuple inside its proof and returns `TDepth0 ∧ ScanBundle` only.  Carrying them is a restatement of the fold, not a premise.
+2. *A third side* for `pendingDocEnd` (6 opens): the landing `sp_mid` of `[79]` behind the marker, column 0, `suffixRoute`.
+3. *Three facts per park* (`IndentFloor`, `NextIsSep`, the under-run excluded): the S park carries its floor at its own `n`, the T park its route at its own `n`, and nothing ties the two `n`.  The content step (`content_step_park`) takes the same floor as a premise, so this debt is shared with the `block` field.
+4. *The transport* `goOut s_prep.tokens = goOut sc.tokens`: no lemma states it; the preprocess is silent at every corpus open.
+5. *The parks with no side*: `pendingDirective` (must be refused by the scanner at a bracket), `pendingContent` / `pendingBlockContent` (implicit keys only).  Not instantiated.
+
+**Predictions, scored.**
+
+| | Prediction | Reading |
+|---|---|---|
+| Y1 | 6 opens behind `...` outside both sides; a third side owed | HELD |
+| Y2 | 5 + up to 10 keys; `:` about 25, `-` about 12, `?` at most 2 | counts REFUTED in detail: 6 keys, `:` 19, `-` 15, `?` 2; the kinds HELD |
+| Y3 | 0 opens where the preprocess moves `goOut` | HELD (0 of 247); a loud preprocess exists off the corpus, at a key open |
+| Y4 | blank or absent next character at every parked open | HELD |
+| Y5 | 0 under-runs | HELD (0 of 13) |
+| Y6 | 5 of 9 conjuncts from a fold-carried state; `B` owes the transport and the side | HELD by build for the two sides; REFUTED on "nothing else": the park side also owes the tie between the S and T parks' `n` (point 3) |
+
+**Gates (re-read 2026-12-04 on the base with item 559 and the scanner fix of PR #410 merged).**  `lake build` 2,652 jobs, exit 0, 12 warnings; adversarialinstantiation 65,110 / 65,110 (4 `P160` checks are this item's; the base count was not re-read on this tree, so the rest of the move from item 559's 62,489 is not attributed).  suiterunner 869 passed / 0 failed / 151 skipped (1,020).  `run-all-tests` exit 0.  eventscore 347 / 358 correct.  No pin moved in `Tests/Guards/Proofs/*`.  `Scripts/Docs/ClosureLog.lean` drops 560 from the declared gaps.  `check-theorem-keyword`, `check-import-closure`, `check-serialization-proofs`, `check-gate-vocab`, `check-closure-log`, `check-doc-graphs`, `dead-census -- --check`, `census-dashboard -- --check` green.  No library declaration touched; the new test definitions are computable and the examples anonymous, so there is no named declaration whose axiom profile to read.  The readings of `P160` are pinned by its runtime checks only (not build-gating).  Not run: `check-hygiene`.
+
+**NEXT —** pay point 1 first, since every later producer reads it: (1) restate the fold's depth-0 state as `TDepth0 ∧ SDepth0 ∧ ScanBundle ∧ B` (`SDepth0` the S tuple with the directive flag), seeded from `initial_stream_and_prefix`, stepped by `scanNextToken_accum_step` and `ScanBundle.step`, and returned by `flow_fold_step`'s close; (2) the `...` side of `OpenFacts`; (3) the tie between the S and T parks (one `n`, so the S park's `IndentFloor` / `NextIsSep` serve the T route), priced against carrying the floor in `TPendingNode`'s park constructors; (4) the transport at a silent preprocess; then the implicit-key open and the `block` field.
+
 ### Item 563 (2026-12-03)
 
 **(β) PR 24, the converse's top-level skeleton BUILT: `parseYaml_of_gap` from `ConverseGap` (three fields: `scans`, `trace`, `shape`); the filter joint PAID (`tokenEvents_filter_placeholder`).**
