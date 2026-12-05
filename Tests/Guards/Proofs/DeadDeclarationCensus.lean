@@ -12,7 +12,8 @@ convention, (D) Rule 2 / instrument-only and (B) the roster, and compares two pi
 * `expectedDeadCensus` — the one-line summary (counts); `--write` rewrites it.
 * `expectedDeadRoster` (`DeadDeclarationRoster.lean`) — class (B) as a SET of fully-qualified
   names, shrink-only: a name entering it is a declaration reached by nothing — Rule 1's finding;
-  a name leaving it was deleted or reached by a capstone.
+  a name leaving it was deleted, reached by a library root, or reclassified
+  (including test-only reach).
 
 The guard below ties the two: the roster's line count is the `B-roster=` the summary names, so
 neither can be edited without the other.
@@ -69,6 +70,14 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-11-22 (item 531, β PR 4): population 14253 → 14260, thm 10215 → 10222, unreached 6549 → 6556 (thm 4624 → 4631),
 -- A-campaign 1334 → 1341 — StreamBridge's `content_step_routed` / `_docStart` / `_docEnd` / `_props`, `quoted_flowOut`,
 -- `TLYamlStream.suffixRoute` and `TCNsProperties.blockIn_of_flowOut`, unreached until the depth-0 fold spends the steps.
+-- 2026-11-21 (TAG directive repair): population +11 = three lemmas, seven defs/instances,
+-- and one error constructor. Four runtime declarations are reached; seven grammar/completeness
+-- helpers are test-only. The actual TagDirectiveConsumer reaches 189 existing B-roster names,
+-- moving B 3533 → 3344 and D 277 → 473 (189 existing + seven new), with no library deletion.
+-- This is test reach, not capstone closure; A/C and the capstone/export/Blueprint roots are unchanged.
+-- Cluster-roots 1459 → 1456 is recomputed on the remaining B set.
+-- Lean v4.36.0 adds the unreached `SerializationWellFormed.decMemString` decision instance.
+-- The standalone native census must recheck this expectation before the PR is updated.
 -- 2026-11-23 (item 532, β PR 5): population 14260 → 14262, thm 10222 → 10224, unreached 6556 → 6558 (thm 4631 → 4633),
 -- A-campaign 1341 → 1343 — ContentBridge's `TFlowContent.of_scalar` and `content_leaf_at`, spent by the unreached
 -- `TPendingNode.content_step_props` (now at every indentation).
@@ -93,6 +102,8 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- (thm 4254 → 4266), A-campaign 1145 → 1161 — StreamBridge's `TResumeFrames` (the inductive and its two constructors),
 -- `frameTail`, `seqEntries_of_tail`, `mapEntries_of_tail` and the ten `TResumeFrames.*` lemmas, unreached until the fold
 -- produces the frames; A-orphan 100 → 99 (Priority 147's lemmas spend all of them and `TLYamlStream.bareRoute`).
+-- 2026-11-27: integration over owner item 538 retains both source changes.
+-- The following snapshot is provisional until the native compiler remeasures this merge.
 -- 2026-12-02 (item 548): population 14087 → 14100 (thm 10192 → 10201, def 2514 → 2516), unreached 5985 → 5998
 -- (thm 4266 → 4275), A-campaign 1161 → 1174 — StreamBridge's fold skeleton: `TDepth0`, `scanSeed`, `ScanTraceGap` with its
 -- constructor and six projections, and the lemmas `scanLoop_trace_of_gap`, `scanSeed_depth0`, `scan_trace_of_gap`.
@@ -128,7 +139,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `propertyScanOk`/`propertyScanErr` and their `Ix` twins; StructureProduction's four `_run` lemmas,
 -- `propertyScanEscapesOk_emitAt`, `propertyScanEscapesOk_of_dispatch`.  All reached: unreached stays 6043.
 def expectedDeadCensus : String :=
-  "population=14167 thm=10237 def=2542 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6043 thm=4305 A-campaign=1215 A-orphan=95 C-api=1248 D-test-only=467 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14178 thm=10240 def=2549 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6050 thm=4308 A-campaign=1215 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
