@@ -24036,7 +24036,7 @@ candidate for the exact language, `Lang0` (the input has a trace). -/
 /-- The first candidate: the input has a trace in the annotated grammar (no `scannerDrop`). -/
 def Lang0 (input : String) : Prop := ∃ ev, TraceOf input ev
 
-/-- The three legs over `Lang0`.  `trace` is stated on scanned inputs, with no membership. -/
+/-- The three legs over `Lang0`.  `trace` is stated on scanned inputs; it could take membership too. -/
 structure Legs : Prop where
   scans : ∀ input, Lang0 input → TraceWellFormed input → ∃ tokens, scan input = .ok tokens
   trace : ∀ input tokens, scan input = .ok tokens → ∃ B BF, ScanTraceGap B BF input
@@ -24050,7 +24050,7 @@ lemma converse_of_legs (L : Legs) (input : String) (h : Lang0 input) (h_wf : Tra
   exact parseYaml_of_gap input
     ⟨⟨tokens, h_scan⟩, L.trace input tokens h_scan, fun ts hts => L.shape input ts h h_wf hts⟩ h_wf
 
-/-- The `trace` leg gives membership of every scanned input: it cannot take membership as a premise. -/
+/-- The `trace` leg, stated without membership, gives it of every scanned input. -/
 lemma lang0_of_scan (L : Legs) (input : String) (tokens : Array (Positioned YamlToken))
     (h : scan input = .ok tokens) : Lang0 input := by
   obtain ⟨B, BF, g⟩ := L.trace input tokens h
@@ -24221,7 +24221,7 @@ def g3 : Bool :=
   kinds.length == 18 && (kinds.map (·.2)).sum == 34767 && ref == 14012 &&
     count kinds "L4YAML.ScanError.undefinedAlias" == 4945
 
-/-- G4: the `%TAG` class by handle and document: (input, has shape, class). -/
+/-- G4: the `%TAG` class by handle and document: (input, parses and has shape, class); the state holds on all. -/
 def tagFixtures : List (String × Bool × String) :=
   [("%TAG !! t:\n%TAG !! t:\n--- a", false, "dupTag"),
    ("%TAG !! t:\n%TAG !! u:\n--- a", false, "dupTag"),
@@ -24232,7 +24232,7 @@ def tagFixtures : List (String × Bool × String) :=
 
 def g4 : Bool :=
   tagFixtures.all fun (r, shape, cls) =>
-    (P163.verdict r).map (·.2.1) == some shape && classOf r == cls
+    P163.verdict r == some (shape, shape, true) && classOf r == cls
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -24245,7 +24245,7 @@ def testLang0 (state : IO.Ref TestCollector) : IO Unit := do
   let _ := rows
   check state "P164 G1 words: 35 scanned without shape, 9 property-alias and 26 a handle declared twice in one document" P164.g1
   check state "P164 G2 corpus refusals: 29 scanner errors, 165 rows" P164.g2
-  check state "P164 G4 a second %TAG is a duplicate by handle within one document" P164.g4
+  check state "P164 G4 a second %TAG is a duplicate by handle within one document; full verdict (parser, shape, state) per fixture" P164.g4
   check state "P164 G3 word refusals: 18 scanner errors, 4945 undefined aliases" P164.g3
 end P164Test
 
