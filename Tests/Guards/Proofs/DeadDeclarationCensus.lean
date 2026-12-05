@@ -127,8 +127,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-04 (§5.6 [39], review): population 14150 → 14161 (thm 10231 → 10237, def 2531 → 2536) — `Surface.UriEscapes`,
 -- `propertyScanOk`/`propertyScanErr` and their `Ix` twins; StructureProduction's four `_run` lemmas,
 -- `propertyScanEscapesOk_emitAt`, `propertyScanEscapesOk_of_dispatch`.  All reached: unreached stays 6043.
+-- 2026-12-04 (item 561): population 14161 → 14166 (thm 10237 → 10240, def 2536 → 2538), unreached 6043 → 6046, A-campaign 1215 → 1218 —
+-- `SDepth0`, `Depth0`, `SDepth0.step` (StreamBridge, reached by the fold only); `seed_accum`, `seed_flow_inv` are reached by their capstones.
 def expectedDeadCensus : String :=
-  "population=14161 thm=10237 def=2536 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6043 thm=4305 A-campaign=1215 A-orphan=95 C-api=1248 D-test-only=467 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14166 thm=10240 def=2538 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6046 thm=4306 A-campaign=1218 A-orphan=95 C-api=1248 D-test-only=467 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
