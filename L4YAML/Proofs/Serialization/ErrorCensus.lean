@@ -53,6 +53,7 @@ def rejectionLayer : ScanError → RejectionLayer
   | .invalidTagHandle .. => .surface
   | .malformedUriEscape .. => .surface
   | .duplicateYamlDirective .. => .surface
+  | .duplicateTagDirective => .surface
   | .directiveAfterContent .. => .surface
   | .directiveWithoutDocument .. => .surface
   | .documentMarkerInScalar .. => .surface

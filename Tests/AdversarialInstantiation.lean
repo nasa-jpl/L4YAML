@@ -8,6 +8,7 @@ public import L4YAML.Parser.Composition
 public import L4YAML.Parser.IndexedComposition
 public import L4YAML.Proofs.Parser.ParserGrammableBase
 public import L4YAML.Proofs.Parser.TokenGrammar
+public import Tests.Guards.Proofs.TagDirectiveRepair
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Proofs.Serialization.TraceOf.FlowWalk
@@ -7406,7 +7407,9 @@ extractors on the guard inputs of `Tests/Guards/Proofs/TokenEventExtractors.lean
 row runs the parser (`parseStream`), `checkTokenGrammar`, the OLD state verdict
 (the retired checkTokenState over tokenEventsOf, recorded as literals), the NEW one
 (`checkFrom {} (tokenEvents ts)`, over `TokenEvents.tokenEvents`) and whether the two traces
-are equal.  Scanner rows: parser and both verdicts agree on all 32, the traces agree on 31 —
+are equal. Scanner rows pin parser acceptance separately from the serialization
+verdict: the duplicate TAG row is refused by the independent §6.8.2 requirement.
+Historically parser and both verdicts agreed on all 32, the traces agreed on 31 —
 the scanner-reachable witness `%TAG !h …⏎--- !h x` is the one trace seam (verdicts still
 agree).  Token rows pin the gaps A/D/D'/E (old true, new false except D'), the no-progress
 and post-`streamEnd` shapes B1/B2/C, and R1–R6: on R1/R3 `checkTokenGrammar` ∧ new verdict
@@ -7425,7 +7428,7 @@ def testTokenEventExtractorsSeam (state : IO.Ref TestCollector) : IO Unit := do
       ("--- a\n...\n--- b\n", true, true, true), ("a\n---\nb", true, true, true),
       ("%TAG !t! tag:x,2000:\n--- !t!a b", true, true, true),
       ("%TAG !t! tag:x,2000:\n%TAG !u! tag:y,2000:\n--- !u!a b", true, true, true),
-      ("%TAG !t! tag:x,2000:\n%TAG !t! tag:y,2000:\n--- !t!a b", true, true, true),
+      ("%TAG !t! tag:x,2000:\n%TAG !t! tag:y,2000:\n--- !t!a b", false, true, true),
       ("%YAML 1.2\n%TAG !t! tag:x,2000:\n--- !t!a b", true, true, true),
       ("%TAG !t! tag:x,2000:\n%YAML 1.2\n--- !t!a b", true, true, true),
       ("%TAG !t! tag:x,2000:\n--- !t!a b\n...\n%TAG !t! tag:y,2000:\n--- !t!c d", true, true, true),
@@ -7571,6 +7574,22 @@ run — vacuous for `parseStream_accepts`), D' stays true, and R1/R3 flip false 
 the parser REFUSING — the refutation of the restatement under the un-narrowed `TG.DocStart`,
 closed by narrowing `DocStart` to spec [209] (`---` after a non-empty directive run), which
 this grid pins as `TG = false` on R1/R3. -/
+def testTagDirectiveUniqueness (state : IO.Ref TestCollector) : IO Unit := do
+  setCategory state "Priority 55: YAML 6.8.2 explicit TAG uniqueness — independent requirement across six public APIs"
+  for src in L4YAML.Tests.Guards.TagDirectiveRepair.positiveControls do
+    checkM state s!"TAG legal control: {repr src}"
+      ((L4YAML.Tests.Guards.TagDirectiveRepair.apiVerdicts src).all id)
+      "one of classic/indexed raw/composed/comment APIs refused a legal control"
+  for src in L4YAML.Tests.Guards.TagDirectiveRepair.duplicateControls do
+    checkM state s!"TAG duplicate error: {repr src}"
+      ((L4YAML.Tests.Guards.TagDirectiveRepair.apiDuplicateErrors src).all id)
+      "one public API did not report duplicateTagDirective"
+  for (src, expected) in L4YAML.Tests.Guards.TagDirectiveRepair.directivePairs do
+    checkM state s!"TAG scoped handle pair: {repr src}, expected={expected}"
+      ((L4YAML.Tests.Guards.TagDirectiveRepair.apiVerdicts src).all (· == expected) &&
+        (expected || (L4YAML.Tests.Guards.TagDirectiveRepair.apiDuplicateErrors src).all id))
+      "public API disagreed with independently labelled handle/document-scope requirement"
+
 def testTokenStateOkRestatement (state : IO.Ref TestCollector) : IO Unit := do
   setCategory state "Priority 53: S5 slice 2 — TokenStateOk over tokenEvents: parser / TG / old / new verdicts on the %TAG seam, the ---less directive run (R1–R6) and A/D/D'/E"
   let newV (ts : Array (Positioned YamlToken)) : Bool :=
@@ -7582,7 +7601,7 @@ def testTokenStateOkRestatement (state : IO.Ref TestCollector) : IO Unit := do
     [ ("", true, true), ("a", true, true), ("--- a\n", true, true), ("--- a\n...\n--- b\n", true, true), ("a\n---\nb", true, true),
       ("%TAG !t! tag:x,2000:\n--- !t!a b", true, true),
       ("%TAG !t! tag:x,2000:\n%TAG !u! tag:y,2000:\n--- !u!a b", true, true),
-      ("%TAG !t! tag:x,2000:\n%TAG !t! tag:y,2000:\n--- !t!a b", true, true),
+      ("%TAG !t! tag:x,2000:\n%TAG !t! tag:y,2000:\n--- !t!a b", false, true),
       ("%YAML 1.2\n%TAG !t! tag:x,2000:\n--- !t!a b", true, true),
       ("%TAG !t! tag:x,2000:\n%YAML 1.2\n--- !t!a b", true, true),
       ("%TAG !t! tag:x,2000:\n--- !t!a b\n...\n%TAG !t! tag:y,2000:\n--- !t!c d", true, true),
@@ -23599,6 +23618,268 @@ def testLineStart (state : IO.Ref TestCollector) : IO Unit := do
   check state "P159 G5: independent of the fold: the reference lexer reads the same events on every row" P159.G.g5
 end P159Test
 
+/-! **Priority 160 (item 560): the producer of `OpenFacts`, priced.**  Every base open of the corpus by
+the token behind it (a proxy for the park), and what the preprocess does to the park. -/
+namespace P160
+open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TokenEvents
+
+structure Tally where
+  opens : Nat := 0
+  /-- implicit-key opens: the `:` after the close rewrites a slot reserved at or before the open -/
+  keys : Nat := 0
+  /-- the token behind a non-key open, property run and slots dropped; `+props` where a run was dropped -/
+  behind : List (String × Nat) := []
+  /-- the token behind a key open -/
+  keyBehind : List (String × Nat) := []
+  /-- the preprocess changes the `goOut` pair -/
+  goMoved : Nat := 0
+  /-- the preprocess adds a token that is not a placeholder -/
+  prepLoud : Nat := 0
+  /-- non-key open behind an indicator, `---` or a property: the park's next character is not a blank -/
+  notSep : Nat := 0
+  /-- the open crosses a line -/
+  crossLine : Nat := 0
+  /-- non-key open across a line at a column not above the indentation stack's top -/
+  underRun : Nat := 0
+  /-- key open across a line -/
+  crossKey : Nat := 0
+  /-- key open across a line at a column not above the indentation stack's top -/
+  underKey : Nat := 0
+  /-- cross-line opens against the indentation AFTER the preprocess: (left of, at, right of), non-key -/
+  post : Nat × Nat × Nat := (0, 0, 0)
+  /-- the same, key opens -/
+  postKey : Nat × Nat × Nat := (0, 0, 0)
+  /-- every cross-line open: (key, the bracket's column, indentation before the preprocess, after it) -/
+  landings : List (Bool × Nat × Int × Int) := []
+  deriving Repr
+
+def kindOf (toks : List YamlToken) : String × Bool :=
+  let r := toks.reverse
+  let r1 := r.dropWhile fun | .anchor _ | .tag _ _ | .placeholder => true | _ => false
+  let held := match (r.dropWhile fun | .placeholder => true | _ => false).head? with
+    | some (.anchor _) | some (.tag _ _) => true
+    | _ => false
+  (match r1.head? with
+    | none => "none"
+    | some tk => (((reprStr tk).splitOn " ").headD "").replace "L4YAML.YamlToken." "", held)
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match scanFiltered s, P107.stepsOf s with
+    | .ok _, some sts =>
+      let arr := sts.toArray
+      for (pre, post) in sts, k in [0:arr.size] do
+        if pre.flowLevel == 0 && post.flowLevel ≥ 1 then
+          t := { t with opens := t.opens + 1 }
+          let after := (arr.extract (k + 1) arr.size).toList.dropWhile (·.2.flowLevel ≥ 1)
+          let isKey := match after with
+            | _ :: (p2, q2) :: _ =>
+              (match scanNextToken_preprocess p2 with | .ok (some (_, c)) => c == ':' | _ => false) &&
+                (List.range post.tokens.size).any fun i =>
+                  (p2.tokens[i]?.map (·.val)) != (q2.tokens[i]?.map (·.val))
+            | _ => false
+          let (kind0, held) := kindOf (pre.tokens.toList.map (·.val))
+          let kind := if held then kind0 ++ "+props" else kind0
+          if isKey then
+            t := { t with keys := t.keys + 1, keyBehind := P111.bumpS t.keyBehind kind }
+          else
+            t := { t with behind := P111.bumpS t.behind kind }
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, _)) =>
+            if goOut prep.tokens.toList [] != goOut pre.tokens.toList [] then
+              t := { t with goMoved := t.goMoved + 1 }
+            if ((prep.tokens.toList.drop pre.tokens.size).any fun x => x.val != .placeholder) ||
+                !(pre.tokens.toList.map (·.val)).isPrefixOf (prep.tokens.toList.map (·.val)) then
+              t := { t with prepLoud := t.prepLoud + 1 }
+            let parked := held || ["blockEntry", "value", "key", "documentStart"].contains kind0
+            if !isKey && parked &&
+                !(match pre.peek? with | none => true | some ch => ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r') then
+              t := { t with notSep := t.notSep + 1 }
+            if prep.line != pre.line then
+              let bump : Nat × Nat × Nat → Nat × Nat × Nat := fun (a, b, c) =>
+                if (prep.col : Int) < prep.currentIndent then (a + 1, b, c)
+                else if (prep.col : Int) == prep.currentIndent then (a, b + 1, c) else (a, b, c + 1)
+              if isKey then t := { t with postKey := bump t.postKey } else t := { t with post := bump t.post }
+              t := { t with landings := t.landings ++ [(isKey, prep.col, pre.currentIndent, prep.currentIndent)] }
+              if isKey then
+                t := { t with crossKey := t.crossKey + 1 }
+                if (prep.col : Int) ≤ pre.currentIndent then
+                  t := { t with underKey := t.underKey + 1 }
+              else
+                t := { t with crossLine := t.crossLine + 1 }
+                if (prep.col : Int) ≤ pre.currentIndent then
+                  t := { t with underRun := t.underRun + 1 }
+          | _ => pure ()
+    | _, _ => pure ()
+  return t
+
+def fixtures : List String :=
+  ["[a]", "&x [a]", "--- [a]", "- [a]", "k: [a]", "[a]: b", "a\n...\n[b]", "k: v\n[a]: b", "- [a]: b",
+   "k:\n  [a]", "- - a\n- [b]", "? [a]\n: b", "k:\n  - a\n  - [b]", "- k: v\n- [a]", "a:\n  b: c\n[d]: e",
+   "&a [1]: b", "!t [1]: b", "k: &x [a]", "- &x\n  [a]", "k:\n  v: w\n  [a]: b"]
+
+def refused : List String := ["&a[b]", "!t[b]", "-[a]", "k:[a]", "---[a]", "k:\n[a]", "- a\n[b]"]
+end P160
+namespace P160Examples
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.ContentBridge L4YAML.Proofs.StreamAccum
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf.FlowWalk
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.CouplingBridge
+open L4YAML.Proofs.PreprocessIndentStable L4YAML.Proofs.FlowIndexLift
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode
+
+-- depth 0: the T stack is the S stack
+example {sp_start sp_block sp_flow : SurfPos} {sc : ScannerState} (h0 : sc.flowLevel = 0)
+    (h : FlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_flow) :
+    TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_block sp_flow [] := by
+  refine ⟨h, ?_⟩
+  obtain ⟨n, kc, km, g, s0, hB, hsz, _⟩ := h
+  have hks : sc.flowStack = #[] := Array.eq_empty_of_size_eq_zero (by omega)
+  rw [h0, hks] at hB ⊢
+  generalize tailOf sc.tokens = tl at hB ⊢
+  cases hB with
+  | nil sp tl => exact ⟨#[], 0, KmSound.empty sc 0, fun n _ => ⟨.nil _ _, by omega⟩⟩
+  | «open» d ks km tl sp_block sp_cur h => cases h
+
+-- the producer, park side
+example {sp_start sp_gram sp_block sp_flow sp_scan sp_blockT : SurfPos} {sc s_prep : ScannerState} {c : Char}
+    {ev_c ev_o : List Event} {m : Nat}
+    (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
+    (h_flowT : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_block sp_flow [])
+    (h_pending : PendingNode sc false sp_start sp_flow sp_scan) (h_corr : ScannerSurfCorr sc sp_scan)
+    (b : ScanBundle sc)
+    (hS : TSLYamlStream sp_start sc sp_blockT ev_c ev_o [])
+    (h_tr : goOut s_prep.tokens.toList [] = goOut sc.tokens.toList [])
+    (park : ContentPark sp_start sp_scan c ev_c m ev_o) (h_floor : IndentFloor sc m) (h_next : NextIsSep sc)
+    (h_nur : ∀ sp_prep sp_mid, ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid → sp_mid.col = 0 →
+      ¬ WhiteRunUnderRun m sp_mid sp_prep) :
+    OpenFacts sp_start sc s_prep c :=
+  ⟨sp_gram, sp_block, sp_block, sp_flow, sp_scan, sp_blockT, ev_c, ev_o, m, h_stream, h_stack, h_flowT,
+    h_pending, h_corr, b, hS.stream, h_tr.trans hS.events, .inl ⟨park, h_floor, h_next, h_nur⟩⟩
+
+-- the producer, line start: nothing beyond the transport
+example {sp_start sp_gram sp_block sp_flow sp sp_blockT : SurfPos} {sc s_prep : ScannerState} {c : Char}
+    {ev_c : List Event}
+    (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
+    (h_flowT : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_block sp_flow [])
+    (h_pending : PendingNode sc false sp_start sp_flow sp) (h_corr : ScannerSurfCorr sc sp)
+    (b : ScanBundle sc)
+    (hS : TSLYamlStream sp_start sc sp_blockT ev_c [] [])
+    (h_np : sp_blockT = sp ∧ sp.col = 0 ∧ GStar SLDocumentPrefix sp_start sp ∧ ev_c = [])
+    (h_tr : goOut s_prep.tokens.toList [] = goOut sc.tokens.toList []) :
+    OpenFacts sp_start sc s_prep c := by
+  obtain ⟨rfl, h_col, h_nodoc, rfl⟩ := h_np
+  exact ⟨sp_gram, sp_block, sp_block, sp_flow, _, _, [], [], 0, h_stream, h_stack, h_flowT,
+    h_pending, h_corr, b, hS.stream, h_tr.trans hS.events,
+    .inr ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_nodoc⟩⟩
+
+-- `...`: the candidate third side's route, from the park's own fields
+example {sp_start sp_block sp_scan sp_mid : SurfPos} {sc : ScannerState} {ev_c : List Event}
+    (hS : TSLYamlStream sp_start sc sp_block ev_c [.endDocument] [])
+    (h_marker : SCDocumentEnd sp_block sp_scan) (h_ssl : SSLComments sp_scan sp_mid) :
+    ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_mid sp_m ev_n →
+      TLYamlStream sp_start sp_m (ev_c ++ [.endDocument] ++ ev_n) :=
+  fun sp_m ev_n h => by simpa using TLYamlStream.suffixRoute hS.stream h_marker h_ssl sp_m ev_n h
+end P160Examples
+namespace P160Pins
+/-- (keys, token behind, goOut moved, loud preprocess, line crossed, non-key under-run, key under-run, post, postKey) -/
+def rowOf (r : String) : Nat × List (String × Nat) × Nat × Nat × Nat × Nat × Nat × (Nat × Nat × Nat) × (Nat × Nat × Nat) :=
+  let u := P160.tally [r]
+  (u.keys, u.behind ++ u.keyBehind, u.goMoved, u.prepLoud, u.crossLine + u.crossKey, u.underRun, u.underKey, u.post, u.postKey)
+
+def corpus : P160.Tally := P160.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+
+def rows : List (Nat × List (String × Nat) × Nat × Nat × Nat × Nat × Nat × (Nat × Nat × Nat) × (Nat × Nat × Nat)) := P160.fixtures.map rowOf
+
+def outs : List (Bool × Nat) := P160.refused.map fun r =>
+  match L4YAML.Scanner.scanFiltered r, P160.tally [r] with
+  | .ok _, u => (true, u.opens)
+  | .error _, u => (false, u.opens)
+
+/-- the same buckets, in any order -/
+def sameBuckets (xs ys : List (String × Nat)) : Bool :=
+  xs.length == ys.length && ys.all xs.contains
+
+def g1 : Bool :=
+  corpus.opens == 247 && corpus.keys == 6 &&
+    sameBuckets corpus.keyBehind [("streamStart", 5), ("blockEntry", 1)] &&
+    sameBuckets corpus.behind [("streamStart", 191), ("blockEntry", 14), ("value", 18), ("key", 2),
+      ("documentEnd", 6), ("documentStart", 4), ("value+props", 1), ("blockEntry+props", 1), ("streamStart+props", 4)]
+
+def g2 : Bool :=
+  corpus.goMoved == 0 && corpus.prepLoud == 0 && corpus.notSep == 0 && corpus.crossLine == 13 &&
+    corpus.underRun == 0 && corpus.crossKey == 0 && corpus.underKey == 0 &&
+    corpus.post == (0, 0, 13) && corpus.postKey == (0, 0, 0)
+
+def g3 : Bool :=
+  rows == [(0, [("streamStart", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("streamStart+props", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("documentStart", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("blockEntry", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("value", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (1, [("streamStart", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("documentEnd", 1)], 0, 0, 1, 0, 0, (0, 0, 1), 0, 0, 0),
+    (1, [("scalar", 1)], 0, 0, 1, 0, 1, (0, 0, 0), 0, 1, 0),
+    (1, [("blockEntry", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("value", 1)], 0, 0, 1, 0, 0, (0, 0, 1), 0, 0, 0),
+    (0, [("blockEntry", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("key", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("blockEntry", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("blockEntry", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (1, [("scalar", 1)], 0, 1, 1, 0, 1, (0, 0, 0), 0, 1, 0),
+    (1, [("streamStart+props", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (1, [("streamStart+props", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("value+props", 1)], 0, 0, 0, 0, 0, (0, 0, 0), 0, 0, 0),
+    (0, [("blockEntry+props", 1)], 0, 0, 1, 0, 0, (0, 0, 1), 0, 0, 0),
+    (1, [("scalar", 1)], 0, 0, 1, 0, 1, (0, 0, 0), 0, 1, 0)]
+
+def g4 : Bool :=
+  outs == [(false, 0), (false, 0), (true, 0), (true, 0), (true, 0), (false, 0), (false, 0)]
+
+def landings : List (String × List (Bool × Nat × Int × Int)) :=
+  (P160.fixtures.map fun r => (r, (P160.tally [r]).landings)).filter (!·.2.isEmpty)
+
+def g5 : Bool :=
+  landings == [("a\n...\n[b]", [(false, 0, -1, -1)]), ("k: v\n[a]: b", [(true, 0, 0, 0)]),
+    ("k:\n  [a]", [(false, 2, 0, 0)]), ("a:\n  b: c\n[d]: e", [(true, 0, 2, 0)]),
+    ("- &x\n  [a]", [(false, 2, 0, 0)]), ("k:\n  v: w\n  [a]: b", [(true, 2, 2, 2)])]
+
+/-- by count per distinct tuple, so the corpus' row order does not matter -/
+def g6 : Bool :=
+  let n := fun x => corpus.landings.count x
+  corpus.landings.length == 13 && n (false, 0, -1, -1) == 8 && n (false, 2, 0, 0) == 3 && n (false, 4, 2, 2) == 2
+
+-- build-gating twins of the runtime checks below
+example : g5 = true := by native_decide
+example : g6 = true := by native_decide
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+example : g4 = true := by native_decide
+end P160Pins
+namespace P160Test
+def testOpenProducer (state : IO.Ref TestCollector) : IO Unit := do
+  IO.println s!"P160 {repr P160Pins.corpus}"
+  check state "P160 the 247 base opens: 6 implicit keys (5 behind the stream start, 1 behind a `-`); the 241 others by the token behind them, a property run split out (`+props`): 191 stream start, 18 `:`, 14 `-`, 2 `?`, 6 document end, 4 document start, 6 behind a property run (a token proxy, not the T-side park)"
+    P160Pins.g1
+  check state "P160 the preprocess at an open: the `goOut` pair unmoved and only placeholders added at all 247; no parked open with a non-blank next character; 13 non-key opens cross a line, none at or left of the indentation before the preprocess, all 13 right of it after; no key open of the corpus crosses a line"
+    P160Pins.g2
+  IO.println s!"P160 rows {repr P160Pins.rows}"
+  check state "P160 fixtures, row by row (keys, token behind, goOut moved, loud preprocess, line crossed, non-key under-run, key under-run, then left of / at / right of the indentation after the preprocess, non-key and key): a key open across a line stands exactly at the indentation after the preprocess (3 rows, the dedent row included); `&a [1]: b`, `!t [1]: b` read as keys; `a:⏎  b: c⏎[d]: e` is the one loud preprocess"
+    P160Pins.g3
+  IO.println s!"P160 landings {repr P160Pins.landings}"
+  check state "P160 cross-line fixtures, landing by landing (key, column, indentation before the preprocess, after): the dedent key `a:⏎  b: c⏎[d]: e` stands at column 0 against 2 before and 0 after; the other two keys at the indentation on both sides; the non-key ones right of it on both sides"
+    P160Pins.g5
+  check state "P160 the corpus' 13 cross-line landings, tuple by tuple: 8 at column 0 with no open indentation (-1 on both sides), 5 inside a block collection two columns right of its indentation (2 against 0 three times, 4 against 2 twice); no key"
+    P160Pins.g6
+  IO.println s!"P160 refused {repr P160Pins.outs}"
+  check state "P160 no bracket glued to a park: `&a[b]`, `!t[b]`, `k:⏎[a]`, `- a⏎[b]` are refused; `-[a]`, `k:[a]`, `---[a]` scan as one plain scalar and open nothing"
+    P160Pins.g4
+end P160Test
+
 namespace P155Test
 def testFlowRoute (state : IO.Ref TestCollector) : IO Unit := do
   let rs := P155.rows.map P155.row
@@ -23754,12 +24035,14 @@ def testConverseSkeleton (state : IO.Ref TestCollector) : IO Unit := do
   let t := P163.tally rows
   IO.println s!"P163 {repr t} of {rows.length}"
   IO.println s!"P163 filter {repr (P163.filterAgrees rows)}"
-  check state "P163 of 792 rows: 165 refused by the scanner; 600 accepted with shape and state; 26 refused on state alone; 1 on shape alone; (parser refuses, shape, state) empty"
-    (t == (165, [600, 0, 0, 0, 0, 26, 1, 0]))
+  let duplicateTag := "%TAG !! tag:x\n%TAG !! tag:y\n--- a"
+  check state "P163 corpus retains the exact parser, grammar and state verdicts after duplicate TAG rejection"
+    (t == (165, [599, 0, 0, 0, 0, 26, 2, 0]) &&
+      P163.verdict duplicateTag == some (false, false, true))
   check state "P163 the placeholder filter moves no token event on any of the 627 scanned rows"
     (P163.filterAgrees rows == (627, 627))
-  check state "P163 the one scanned row the token grammar refuses: `&a⏎*a`"
-    (P163.shapeFalse rows == ["&a\n*a"])
+  check state "P163 the token grammar refuses the duplicate TAG and the property-prefixed alias"
+    (P163.shapeFalse rows == [duplicateTag, "&a\n*a"])
   let sd := P163.filterAgreesSeeded ["!h!", "!g!"] rows
   IO.println s!"P163 filter seeded {repr sd}"
   check state "P163 from a seed of two pending handles the filter moves neither the events nor the handles on any scanned row"
@@ -24169,6 +24452,7 @@ def collectTests : IO VerifiedSuiteResult := do
   testParseNodeCF state
   testBlockScalarTailEof state
   testTokenEventExtractorsSeam state
+  testTagDirectiveUniqueness state
   testTagHandleShape state
   testTokenStateOkRestatement state
   testAlignLemmas state
@@ -24230,6 +24514,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P149Test.testFlowPrice state
   P151Test.testFlowCoupling state
   P152Test.testKeyTokenSide state
+  P160Test.testOpenProducer state
   P155Test.testFlowRoute state
   P158Test.testOpenParked state
   P159Test.testLineStart state
