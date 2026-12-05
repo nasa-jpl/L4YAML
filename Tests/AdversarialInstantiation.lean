@@ -23605,6 +23605,8 @@ structure Tally where
   post : Nat × Nat × Nat := (0, 0, 0)
   /-- the same, key opens -/
   postKey : Nat × Nat × Nat := (0, 0, 0)
+  /-- every cross-line open: (key, the bracket's column, indentation before the preprocess, after it) -/
+  landings : List (Bool × Nat × Int × Int) := []
   deriving Repr
 
 def kindOf (toks : List YamlToken) : String × Bool :=
@@ -23655,6 +23657,7 @@ def tally (rows : List String) : Tally := Id.run do
                 if (prep.col : Int) < prep.currentIndent then (a + 1, b, c)
                 else if (prep.col : Int) == prep.currentIndent then (a, b + 1, c) else (a, b, c + 1)
               if isKey then t := { t with postKey := bump t.postKey } else t := { t with post := bump t.post }
+              t := { t with landings := t.landings ++ [(isKey, prep.col, pre.currentIndent, prep.currentIndent)] }
               if isKey then
                 t := { t with crossKey := t.crossKey + 1 }
                 if (prep.col : Int) ≤ pre.currentIndent then
@@ -23787,7 +23790,20 @@ def g3 : Bool :=
 def g4 : Bool :=
   outs == [(false, 0), (false, 0), (true, 0), (true, 0), (true, 0), (false, 0), (false, 0)]
 
+def landings : List (String × List (Bool × Nat × Int × Int)) :=
+  (P160.fixtures.map fun r => (r, (P160.tally [r]).landings)).filter (!·.2.isEmpty)
+
+def g5 : Bool :=
+  landings == [("a\n...\n[b]", [(false, 0, -1, -1)]), ("k: v\n[a]: b", [(true, 0, 0, 0)]),
+    ("k:\n  [a]", [(false, 2, 0, 0)]), ("a:\n  b: c\n[d]: e", [(true, 0, 2, 0)]),
+    ("- &x\n  [a]", [(false, 2, 0, 0)]), ("k:\n  v: w\n  [a]: b", [(true, 2, 2, 2)])]
+
+def g6 : Bool :=
+  corpus.landings.all fun (k, c, i0, i1) => !k && (c : Int) > i0 && (c : Int) > i1
+
 -- build-gating twins of the runtime checks below
+example : g5 = true := by native_decide
+example : g6 = true := by native_decide
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
 example : g3 = true := by native_decide
@@ -23803,6 +23819,11 @@ def testOpenProducer (state : IO.Ref TestCollector) : IO Unit := do
   IO.println s!"P160 rows {repr P160Pins.rows}"
   check state "P160 fixtures, row by row (keys, token behind, goOut moved, loud preprocess, line crossed, non-key under-run, key under-run, then left of / at / right of the indentation after the preprocess, non-key and key): a key open across a line stands exactly at the indentation after the preprocess (3 rows, the dedent row included); `&a [1]: b`, `!t [1]: b` read as keys; `a:⏎  b: c⏎[d]: e` is the one loud preprocess"
     P160Pins.g3
+  IO.println s!"P160 landings {repr P160Pins.landings}"
+  check state "P160 cross-line fixtures, landing by landing (key, column, indentation before the preprocess, after): the dedent key `a:⏎  b: c⏎[d]: e` stands at column 0 against 2 before and 0 after; the other two keys at the indentation on both sides; the non-key ones right of it on both sides"
+    P160Pins.g5
+  check state "P160 every cross-line open of the corpus is a non-key right of the indentation, before and after the preprocess"
+    P160Pins.g6
   IO.println s!"P160 refused {repr P160Pins.outs}"
   check state "P160 no bracket glued to a park: `&a[b]`, `!t[b]`, `k:⏎[a]`, `- a⏎[b]` are refused; `-[a]`, `k:[a]`, `---[a]` scan as one plain scalar and open nothing"
     P160Pins.g4
