@@ -23750,41 +23750,48 @@ namespace P162
 open L4YAML L4YAML.Scanner
 /-! Priority 162 (item 562): the base opens behind a `...`, read for the line they stand on. -/
 
-/-- (opens behind a `documentEnd`, of them on a later line than the park) -/
-def tally (rows : List String) : Nat × Nat := Id.run do
+/-- (opens whose park is the `documentEnd`, of them on a later line than the marker's own line, opens
+with a property run between the marker and the bracket).  The last are a property park's, not this
+side's: they are counted apart and not read for the line. -/
+def tally (rows : List String) : Nat × Nat × Nat := Id.run do
   let mut n := 0
   let mut cross := 0
+  let mut held := 0
   for s in rows do
     match scanFiltered s, P107.stepsOf s with
     | .ok _, some sts =>
       for (pre, post) in sts do
-        if pre.flowLevel == 0 && post.flowLevel ≥ 1 && (P160.kindOf (pre.tokens.toList.map (·.val))).1 == "documentEnd" then
-          n := n + 1
-          match scanNextToken_preprocess pre with
-          | .ok (some (prep, _)) => if prep.line != pre.line then cross := cross + 1
-          | _ => pure ()
+        let (kind, props) := P160.kindOf (pre.tokens.toList.map (·.val))
+        if pre.flowLevel == 0 && post.flowLevel ≥ 1 && kind == "documentEnd" then
+          if props then held := held + 1
+          else
+            n := n + 1
+            match scanNextToken_preprocess pre, pre.tokens.toList.reverse.find? (·.val == .documentEnd) with
+            | .ok (some (prep, _)), some tkM => if prep.line > tkM.pos.line then cross := cross + 1
+            | _, _ => pure ()
     | _, _ => pure ()
-  return (n, cross)
+  return (n, cross, held)
 
-/-- Each fixture with what it must read: scanned or refused, and its `(opens, on a later line)`. -/
-def fixtures : List (String × Bool × Nat × Nat) :=
-  [("a\n...\n[b]", true, 1, 1), ("a\n... # c\n[b]", true, 1, 1), ("a\n...\n\n  {b: c}", true, 1, 1),
-   ("a\r\n...\r\n[b]", true, 1, 1), ("a\n... [b]", false, 0, 0), ("a\n...\n", true, 0, 0)]
+/-- Each fixture with what it must read: scanned or refused, and its `(opens, on a later line, behind a property run)`. -/
+def fixtures : List (String × Bool × Nat × Nat × Nat) :=
+  [("a\n...\n[b]", true, 1, 1, 0), ("a\n... # c\n[b]", true, 1, 1, 0), ("a\n...\n\n  {b: c}", true, 1, 1, 0),
+   ("a\r\n...\r\n[b]", true, 1, 1, 0), ("a\n... [b]", false, 0, 0, 0), ("a\n...\n", true, 0, 0, 0),
+   ("a\n...\n&x [b]", true, 0, 0, 1), ("a\n...\n!t\n[b]", true, 0, 0, 1)]
 
 def scans (r : String) : Bool := match scanFiltered r with | .ok _ => true | .error _ => false
 
 -- `P162 G1`–`G2`, each stated once: read by the build (below) and by the runtime suite.
-def g1 : Bool := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (6, 6)
+def g1 : Bool := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (6, 6, 0)
 def g2 : Bool := fixtures.all fun (r, ok, n) => scans r == ok && tally [r] == n
 
 example : g1 = true := by native_decide
 /-- Independent of the fold: on each scanned fixture the reference lexer (which never runs the scanner)
 reads the scan's token events, and on those with an open they hold the marker's `endDocument`. -/
-def g3 : Bool := fixtures.all fun (r, ok, n, _) => !ok ||
+def g3 : Bool := fixtures.all fun (r, ok, n, _, held) => !ok ||
   match scanFiltered r with
   | .ok ts =>
     let ev := L4YAML.Proofs.Serialization.TokenEvents.tokenEvents ts
-    P159.G.ref r == some ev && (n == 0 || ev.contains .endDocument)
+    P159.G.ref r == some ev && ((n == 0 && held == 0) || ev.contains .endDocument)
   | .error _ => false
 example : g2 = true := by native_decide
 example : g3 = true := by native_decide
@@ -23832,8 +23839,8 @@ example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .
 end P162Examples
 namespace P162Test
 def testDocEndOpen (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P162 G1 the 6 base opens of the corpus behind a `...`: every one on a later line than the marker" P162.g1
-  check state s!"P162 G2 {P162.fixtures.length} fixtures: an open behind `...` crosses the line (LF, a comment, a blank line, CR LF); `a⏎... [b]` is refused by the scanner; `a⏎...⏎` has no open" P162.g2
+  check state "P162 G1 the 6 base opens of the corpus parked on a `...`: every one on a later line than the marker's own; none has a property run between the marker and the bracket" P162.g1
+  check state s!"P162 G2 {P162.fixtures.length} fixtures: an open behind `...` crosses the line (LF, a comment, a blank line, CR LF); `a⏎... [b]` is refused by the scanner; `a⏎...⏎` has no open; `a⏎...⏎&x [b]` and `a⏎...⏎!t⏎[b]` open behind a property run and are counted apart" P162.g2
   check state "P162 G3 independent of the fold: on every scanned fixture the reference lexer reads the scan's token events; where there is an open they hold `endDocument`" P162.g3
 end P162Test
 
