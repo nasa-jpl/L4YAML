@@ -23685,7 +23685,8 @@ lemma sdepth0_at (input : String) : ∀ (k : Nat), walk0 input k = true →
 /-- Block-only inputs with the number of scanner steps to the end of the scan, all at depth 0. -/
 def blockRows : List (String × Nat) :=
   [("a", 1), ("- a", 2), ("k: v", 3), ("- a\n- b", 4), ("k:\n  - a\n  - b", 6), ("&x a: *x", 4),
-   ("? a\n: b", 4), ("--- a\n...", 3), ("# c\na", 1), ("a: |\n  b\n", 3), ("é:\n  - ü\n", 4)]
+   ("? a\n: b", 4), ("--- a\n...", 3), ("# c\na", 1), ("a: |\n  b\n", 3), ("é:\n  - ü\n", 4),
+   ("- a\r\n- b", 4), ("- a\r- b", 4), ("k:\r  - a\r\n", 4)]
 
 /-- Inputs the walk refuses at the given step: a flow open, or a scanner error. -/
 def blockRefused : List (String × Nat × String) :=
@@ -23703,17 +23704,17 @@ def stepKind (input : String) (k : Nat) : String :=
 
 /-- `ScannerSurfCorr`'s content read off the scanner alone: the cursor's offset is the byte size of a
 prefix of the input's characters, its column is the count of characters behind the last line break of
-that prefix, `inputEnd` is the input's size, and no open indentation is negative. -/
+that prefix (LF or a bare CR, as `ScannerState.advance` resets it), `inputEnd` is the input's size, and no open indentation is negative. -/
 def corrRead (input : String) (s : ScannerState) : Bool :=
   let cs := input.toList
   (List.range (cs.length + 1)).any (fun n =>
     let pre := cs.take n
     (pre.foldl (fun a c => a + c.utf8Size) 0 == s.offset) &&
-      ((pre.reverse.takeWhile (fun c => c != '\n')).length == s.col)) &&
+      ((pre.reverse.takeWhile (fun c => c != '\n' && c != '\r')).length == s.col)) &&
     s.inputEnd == input.utf8ByteSize && s.input == input &&
     (List.range s.indents.size).all fun i => i == 0 || decide (0 ≤ (s.indents[i]!).column)
 
--- The S side at the last state of each row (eleven applications of `sdepth0_at`).
+-- The S side at the last state of each row (one application of `sdepth0_at` per row).
 example : ∀ r ∈ blockRows, ∃ s, P158.stateAt r.1 r.2 = some s ∧ SDepth0 ⟨r.1.toList, 0⟩ s ∧ ScanBundle s :=
   fun r hr => sdepth0_at r.1 r.2 (by revert r; native_decide)
 
