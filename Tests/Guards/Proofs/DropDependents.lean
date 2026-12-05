@@ -379,6 +379,7 @@ def expectedCensus : String :=
 -- 2026-12-03 (item 558): T 36 → 37 — `flow_open_step` (StreamBridge) consumes `accum_step_flow_pairK` at the
 -- base open, so `dropClose`'s drop reaches it; D / S / R unmoved.
 -- 2026-12-04 (item 561): T 37 → 38 — `SDepth0.step` (StreamBridge) calls `scanNextToken_accum_step`, which `dropClose` reaches.
+-- Increase approved by the owner (Nicolas, 2026-12-05, PR #413).
   "D=4 S=0 R=0 T=38 capstonesInT=2 rawElim=11"
 
 /-- The first ring: two in the library, two in the instruments that exhibit the

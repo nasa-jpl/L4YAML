@@ -23685,12 +23685,35 @@ lemma sdepth0_at (input : String) : ∀ (k : Nat), walk0 input k = true →
 /-- Block-only inputs with the number of scanner steps to the end of the scan, all at depth 0. -/
 def blockRows : List (String × Nat) :=
   [("a", 1), ("- a", 2), ("k: v", 3), ("- a\n- b", 4), ("k:\n  - a\n  - b", 6), ("&x a: *x", 4),
-   ("? a\n: b", 4), ("--- a\n...", 3), ("# c\na", 1), ("a: |\n  b\n", 3)]
+   ("? a\n: b", 4), ("--- a\n...", 3), ("# c\na", 1), ("a: |\n  b\n", 3), ("é:\n  - ü\n", 4)]
 
 /-- Inputs the walk refuses at the given step: a flow open, or a scanner error. -/
-def blockRefused : List (String × Nat) := [("[a]", 1), ("- [a]", 2), ("k: {a: b}", 3), ("\"a", 1), ("a", 2)]
+def blockRefused : List (String × Nat × String) :=
+  [("[a]", 1, "open"), ("- [a]", 2, "open"), ("k: {a: b}", 3, "open"), ("\"a", 1, "error"), ("a", 2, "end")]
 
--- The S side at the last state of each row (ten applications of `sdepth0_at`).
+/-- What the scanner's raw step from state `k` is: a clean end of scan, an error, a step into a flow
+collection, a step at depth 0 (`stateAt` alone reads the first two alike). -/
+def stepKind (input : String) (k : Nat) : String :=
+  match P158.stateAt input k with
+  | none => "none"
+  | some s => match scanNextToken s with
+    | .ok none => "end"
+    | .ok (some s') => if s'.flowLevel = 0 then "step" else "open"
+    | .error _ => "error"
+
+/-- `ScannerSurfCorr`'s content read off the scanner alone: the cursor's offset is the byte size of a
+prefix of the input's characters, its column is the count of characters behind the last line break of
+that prefix, `inputEnd` is the input's size, and no open indentation is negative. -/
+def corrRead (input : String) (s : ScannerState) : Bool :=
+  let cs := input.toList
+  (List.range (cs.length + 1)).any (fun n =>
+    let pre := cs.take n
+    (pre.foldl (fun a c => a + c.utf8Size) 0 == s.offset) &&
+      ((pre.reverse.takeWhile (fun c => c != '\n')).length == s.col)) &&
+    s.inputEnd == input.utf8ByteSize && s.input == input &&
+    (List.range s.indents.size).all fun i => i == 0 || decide (0 ≤ (s.indents[i]!).column)
+
+-- The S side at the last state of each row (eleven applications of `sdepth0_at`).
 example : ∀ r ∈ blockRows, ∃ s, P158.stateAt r.1 r.2 = some s ∧ SDepth0 ⟨r.1.toList, 0⟩ s ∧ ScanBundle s :=
   fun r hr => sdepth0_at r.1 r.2 (by revert r; native_decide)
 
@@ -23702,19 +23725,24 @@ def blockRead (input : String) (k : Nat) : List (Option (Nat × Nat × Bool)) :=
     | _, _ => none
 
 -- `P161 G1`–`G3`, each stated once: read by the build (below) and by the runtime suite.
-def g1 : Bool := blockRows.all fun (i, k) => walk0 i k && (P158.stateAt i (k + 1)).isNone
+def g1 : Bool := blockRows.all fun (i, k) => walk0 i k && stepKind i k == "end" &&
+  (List.range k).all fun j => stepKind i j == "step"
 def g2 : Bool := blockRows.all fun (i, k) => blockRead i k == List.replicate (k + 1) (some (0, 0, true))
-def g3 : Bool := blockRefused.all fun (i, k) => !walk0 i k && walk0 i (k - 1)
+def g3 : Bool := blockRefused.all fun (i, k, why) => !walk0 i k && walk0 i (k - 1) && stepKind i (k - 1) == why
+def g4 : Bool := blockRows.all fun (i, k) => (List.range (k + 1)).all fun j =>
+  match P158.stateAt i j with | some s => corrRead i s | none => false
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
 example : g3 = true := by native_decide
+example : g4 = true := by native_decide
 end P161
 namespace P161Test
 def testBlockStep (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P161 G1 ten block-only inputs walk at flow depth 0 to their pinned step, the scan's last" P161.g1
+  check state "P161 G1 eleven block-only inputs walk at flow depth 0 to their pinned step, where the scanner's raw result is a clean end of scan (not an error); every earlier step is a step at depth 0" P161.g1
   check state "P161 G2 on each state of those walks, read off the scanner alone: flow depth 0, empty flow stack, cursor inside the input and not moved back" P161.g2
-  check state "P161 G3 the walk refuses at the pinned step, not before: a flow open (`[a]`, `- [a]`, `k: {a: b}`), a scanner error (`\"a`), the end of the scan (`a`)" P161.g3
+  check state "P161 G3 the walk refuses at the pinned step, not before: each for its own reason read off the raw step: the depth rises (`[a]`, `- [a]`, `k: {a: b}`), a scanner error (`\"a`), a clean end of scan (`a`)" P161.g3
+  check state "P161 G4 the cursor tie of `SDepth0` read off the scanner alone on every state of the walks: the offset is the byte size of a character prefix of the input, the column counts from that prefix's last line break, `inputEnd` is the input's size, no open indentation is negative" P161.g4
 end P161Test
 
 
