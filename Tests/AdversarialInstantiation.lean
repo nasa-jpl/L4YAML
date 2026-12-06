@@ -24716,9 +24716,40 @@ def g6 : Bool :=
     (statesOf s).tail.all fun sc => 0 < sc.offset) &&
   seedRows.all (fun s => (scanSeed s).offset == 0) &&
   0 < (scanSeed "\uFEFF[a]").offset && !seedOK "\uFEFF[a]"
+/-- `content_offset_pos` on its own inputs: the content dispatch run directly on each preprocessed
+state.  (states off a document boundary at column 0, the character is the peeked one, dispatches
+that succeed, of those the cursor moved right, states at a boundary, of those a dispatch that
+succeeds and moves right). -/
+def directTally (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut pk := 0; let mut ok := 0; let mut adv := 0; let mut bd := 0; let mut bdAdv := 0
+  for s in rows do
+    for pre in statesOf s do
+      match scanNextToken_preprocess pre with
+      | .ok (some (prep, c)) =>
+        if prep.col == 0 && atDocumentBoundary prep then
+          bd := bd + 1
+          match scanNextToken_dispatchContent prep c with
+          | .ok s' => if prep.offset < s'.offset then bdAdv := bdAdv + 1
+          | _ => pure ()
+        else
+          n := n + 1
+          if prep.peek? == some c then pk := pk + 1
+          match scanNextToken_dispatchContent prep c with
+          | .ok s' => ok := ok + 1; if prep.offset < s'.offset && 0 < s'.offset then adv := adv + 1
+          | _ => pure ()
+      | _ => pure ()
+  return (n, pk, ok, adv, bd, bdAdv)
+def direct : Nat × Nat × Nat × Nat × Nat × Nat :=
+  directTally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def directFixtures : List String := ["[a]", "a", "--- a", "...", "---", "\uFEFFa", "- a", "? a", "&x a", "\"a\""]
+def g7 : Bool := direct == (2832, 2832, 1323, 1323, 260, 0) &&
+  directFixtures.map (fun s => directTally [s]) ==
+    [(3, 3, 1, 1, 0, 0), (1, 1, 1, 1, 0, 0), (1, 1, 1, 1, 1, 0), (0, 0, 0, 0, 1, 0), (0, 0, 0, 0, 1, 0),
+     (1, 1, 1, 1, 0, 0), (2, 2, 1, 1, 0, 0), (2, 2, 1, 1, 0, 0), (2, 2, 2, 2, 0, 0), (1, 1, 1, 1, 0, 0)]
 #guard g4
 #guard g5
 #guard g6
+#guard g7
 end P166
 namespace P166Test
 def testOpenFactsProducer (state : IO.Ref TestCollector) : IO Unit := do
@@ -24729,6 +24760,7 @@ def testOpenFactsProducer (state : IO.Ref TestCollector) : IO Unit := do
   check state s!"P166 G4 {P166.seedRows.length} seeds whose first step is a base open: premises decided, depth 1 after the step" P166.g4
   check state "P166 G5 seeds refused by the decision: a directive, a scalar, a `-`" P166.g5
   check state "P166 G6 the cursor is past the start behind every corpus step, at it on the seeds (a BOM seed excepted)" P166.g6
+  check state "P166 G7 the content dispatch run directly off a document boundary: every success moves the cursor right; none does at a boundary" P166.g7
 end P166Test
 
 namespace P147Test

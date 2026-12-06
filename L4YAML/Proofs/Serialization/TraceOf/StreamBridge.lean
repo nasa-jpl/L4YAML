@@ -1664,7 +1664,8 @@ off the state: a directive run pending (either side's `b` implies the flag), or 
   sc.directivesPresent = true ∨ (goOut sc.tokens.toList []).2 ≠ []
 
 /-- **A finished content node at the cursor** (item 566): the scanned events are a stream once `[79]`
-closes them, and the cursor is past the input's start (the seed is not such a state).  The
+closes them, and the cursor is past the input's start (a seed with no BOM is not such a state; `scanSeed` consumes a
+leading BOM, so that seed is not told apart).  The
 implicit-key open (`k: v⏎[a]: b`) consumes it; it is not a side to refute. -/
 @[expose] def OpenFinished (sp_start : SurfPos) (sc : ScannerState) : Prop :=
   ∃ sp_scan sp_gram, ScannerSurfCorr sc sp_scan ∧
