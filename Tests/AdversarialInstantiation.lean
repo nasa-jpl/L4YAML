@@ -22976,14 +22976,15 @@ example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, b, _⟩ := h
   exact ⟨flow_open_step sp_start sc s' h_ok h0 h1 hO, b⟩
 
--- The fold's use of `flowOpen`: `OpenFacts` goes through `flow_open_step`; the `FlowInv` side comes
--- with `¬ OpenParked sc s_prep`, so it is not available behind a park's token.
+-- The fold's use of `flowOpen` (restated by item 567): the landings and `¬ OpenResidue` go through
+-- `flow_open_of_depth0`; a `FlowInv` is taken from the field only off a finished content node.
 example {B BF : ScannerState → Prop} {input : String} (g : ScanTraceGap B BF input)
     {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
     (h1 : 1 ≤ s'.flowLevel) (hb : Depth0 ⟨input.toList, 0⟩ sc ∧ B sc) :
     FlowInv ⟨input.toList, 0⟩ s' ∧ BF s' :=
-  ⟨(g.flowOpen sc s' h_ok h0 h1 hb).1.elim (flow_open_step _ sc s' h_ok h0 h1) (·.2),
-    (g.flowOpen sc s' h_ok h0 h1 hb).2⟩
+  have g' := g.flowOpen sc s' h_ok h0 h1 hb
+  ⟨(flow_open_of_depth0 h_ok h0 h1 hb.1 (fun _ _ h => (g'.1 _ _ h).1) (fun _ _ h hF => ((g'.1 _ _ h).2 hF).1)
+    (fun _ _ h hF => ((g'.1 _ _ h).2 hF).2)).elim id (·.elim (absurd · g'.2.1) g'.2.2.1), g'.2.2.2⟩
 
 /-! Review of item 558: a concrete parked opener.  `OpenFacts` is built for the real scanner state
 after the `---` of `--- [a]`, and `flow_open_step` is run on it.  The seed's facts are the library's
@@ -23733,7 +23734,7 @@ example {sp : SurfPos} {sc s' : ScannerState} (h : scanNextToken sc = .ok (some 
 example {B BF : ScannerState → Prop} {input : String} (g : ScanTraceGap B BF input)
     {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
     (h1 : 1 ≤ s'.flowLevel) (hd : Depth0 ⟨input.toList, 0⟩ sc) (hB : B sc) : BF s' :=
-  (g.flowOpen sc s' h_ok h0 h1 ⟨hd, hB⟩).2
+  (g.flowOpen sc s' h_ok h0 h1 ⟨hd, hB⟩).2.2.2
 -- Concrete states: the S side at the real seed and at the real base close of `[a]` and `[a]: b`.
 example : SDepth0 ⟨"[a]".toList, 0⟩ (scanSeed "[a]") := (scanSeed_depth0 "[a]").2.2.1
 example : ∃ s3, SDepth0 ⟨"[a]".toList, 0⟩ s3 :=
@@ -24630,10 +24631,12 @@ conclusion, with the two premises it still takes. -/
 lemma seed_open (input : String) {s_prep : ScannerState} {c : Char}
     (h_pre : scanNextToken_preprocess (scanSeed input) = .ok (some (s_prep, c)))
     (h_value : c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*')
-    (h_nur : ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor (scanSeed input) m →
+    (h_nur : ¬ OpenFinished ⟨input.toList, 0⟩ (scanSeed input) →
+      ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor (scanSeed input) m →
       ScannerSurfCorr (scanSeed input) sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
       sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep)
-    (h_land : ∀ sp_block sp_scan sp_prep, SCDocumentEnd sp_block sp_scan → ScannerSurfCorr (scanSeed input) sp_scan →
+    (h_land : ¬ OpenFinished ⟨input.toList, 0⟩ (scanSeed input) → ∀ sp_block sp_scan sp_prep ev,
+      L4YAML.Proofs.Serialization.TraceOf.TLYamlStream ⟨input.toList, 0⟩ sp_block ev → SCDocumentEnd sp_block sp_scan → ScannerSurfCorr (scanSeed input) sp_scan →
       ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
     OpenFacts ⟨input.toList, 0⟩ (scanSeed input) s_prep c ∨ OpenResidue (scanSeed input) ∨
       OpenFinished ⟨input.toList, 0⟩ (scanSeed input) :=
@@ -24642,10 +24645,11 @@ lemma seed_open (input : String) {s_prep : ScannerState} {c : Char}
 -- any depth-0 state of the fold
 example {sp : SurfPos} {sc s_prep : ScannerState} {c : Char} (hD : Depth0 sp sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_value : c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*')
-    (h_nur : ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m →
+    (h_nur : ¬ OpenFinished sp sc → ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m →
       ScannerSurfCorr sc sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
       sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep)
-    (h_land : ∀ sp_block sp_scan sp_prep, SCDocumentEnd sp_block sp_scan → ScannerSurfCorr sc sp_scan →
+    (h_land : ¬ OpenFinished sp sc → ∀ sp_block sp_scan sp_prep ev, L4YAML.Proofs.Serialization.TraceOf.TLYamlStream sp sp_block ev →
+      SCDocumentEnd sp_block sp_scan → ScannerSurfCorr sc sp_scan →
       ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
     OpenFacts sp sc s_prep c ∨ OpenResidue sc ∨ OpenFinished sp sc := open_facts_of_depth0 hD h0 h_pre h_value h_nur h_land
 
@@ -24653,12 +24657,12 @@ example {sp : SurfPos} {sc s_prep : ScannerState} {c : Char} (hD : Depth0 sp sc)
 lemma open_of_depth0 {sp : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
     (h1 : 1 ≤ s'.flowLevel) (hD : Depth0 sp sc) (hR : ¬ OpenResidue sc)
     (hF : ¬ OpenFinished sp sc) (h_value : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*')
-    (h_nur : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+    (h_nur : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ OpenFinished sp sc →
       ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m →
       ScannerSurfCorr sc sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
       sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep)
-    (h_land : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
-      ∀ sp_block sp_scan sp_prep, SCDocumentEnd sp_block sp_scan → ScannerSurfCorr sc sp_scan →
+    (h_land : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ OpenFinished sp sc →
+      ∀ sp_block sp_scan sp_prep ev, L4YAML.Proofs.Serialization.TraceOf.TLYamlStream sp sp_block ev → SCDocumentEnd sp_block sp_scan → ScannerSurfCorr sc sp_scan →
       ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
     FlowInv sp s' := (flow_open_of_depth0 h_ok h0 h1 hD h_value h_nur h_land).resolve_right (not_or.mpr ⟨hR, hF⟩)
 
@@ -24692,9 +24696,9 @@ lemma seed_flow_open (input : String) (hB : seedOK input = true) {s' : ScannerSt
       rw [h_pre] at h_c
       simp only [Bool.or_eq_true, beq_iff_eq] at h_c
       rcases h_c with rfl | rfl <;> decide)
-    (fun s_prep c _ m sp_scan sp_prep sp_mid hfl _ _ _ _ ⟨j, _, hj, _⟩ => by
+    (fun s_prep c _ _ m sp_scan sp_prep sp_mid hfl _ _ _ _ ⟨j, _, hj, _⟩ => by
       have := hfl.2; omega)
-    (fun s_prep c _ sp_block sp_scan sp_prep hm hc _ => by
+    (fun s_prep c _ _ sp_block sp_scan sp_prep _ _ hm hc _ => by
       cases hm; have := hc.col_eq; simp only at this; omega)
   rcases h with h | h | h
   · exact h
@@ -24796,7 +24800,91 @@ def testOpenFactsProducer (state : IO.Ref TestCollector) : IO Unit := do
   check state s!"P166 G10 every dispatch moves the cursor right; those that do not: {repr stuck}" stuck.isEmpty
 end P166Test
 
+/-! **Priority 167 (item 567): `ScanTraceGap.flowOpen` restated over `flow_open_of_depth0`.**  The
+field's new body is instantiated before the restatement is relied on: at a real seed it holds off a
+Boolean reading of the state, and on the corpus the residue it must refute is read at every depth-0
+open. -/
 namespace P167
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TokenEvents L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+
+/-- The restated field's body (its `BF` conjunct aside) at a seed `P166.seedOK` accepts. -/
+lemma seed_field (input : String) (hB : P166.seedOK input = true) (s' : ScannerState) :
+    (∀ s_prep c, scanNextToken_preprocess (scanSeed input) = .ok (some (s_prep, c)) →
+      OpenLanding ⟨input.toList, 0⟩ (scanSeed input) s_prep c) ∧ ¬ OpenResidue (scanSeed input) ∧
+    (OpenFinished ⟨input.toList, 0⟩ (scanSeed input) → FlowInv ⟨input.toList, 0⟩ s') := by
+  simp only [P166.seedOK, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at hB
+  obtain ⟨⟨⟨⟨h_col, h_min⟩, h_res⟩, h_off⟩, h_c⟩ := hB
+  refine ⟨fun s_prep c h_pre => ⟨?_, fun _ => ⟨?_, ?_⟩⟩, P166.residue_false h_res, fun h => ?_⟩
+  · rw [h_pre] at h_c
+    simp only [Bool.or_eq_true, beq_iff_eq] at h_c
+    rcases h_c with rfl | rfl <;> decide
+  · intro m sp_scan sp_prep sp_mid hfl _ _ _ _ ⟨j, _, hj, _⟩
+    have := hfl.2; omega
+  · intro sp_block sp_scan sp_prep _ _ hm hc _
+    cases hm; have := hc.col_eq; simp only at this; omega
+  · obtain ⟨_, _, _, _, _, h⟩ := h
+    omega
+
+-- Review of item 567: why the `...` landing is owed only behind a marker a trace of the input ends
+-- before.  Any cursor at column 3 stands behind an `SCDocumentEnd` of some other input: the cursor
+-- after the `---` of `--- [a]`, where no break precedes the bracket.
+example : SCDocumentEnd ⟨"... [a]".toList, 0⟩ ⟨" [a]".toList, 3⟩ := .mk _
+
+/-- (depth-0 opens, directive flag set, handles pending, cursor at the input's start, the character is
+`[` or `{`), over every state before a step that opens a flow collection at depth 0. -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut dir := 0; let mut hnd := 0; let mut at0 := 0; let mut br := 0
+  for s in rows do
+    for sc in P166.statesOf s do
+      if sc.flowLevel == 0 then
+        match scanNextToken sc with
+        | .ok (some s') =>
+          if 1 ≤ s'.flowLevel then
+            n := n + 1
+            if sc.directivesPresent then dir := dir + 1
+            if !(goOut sc.tokens.toList []).2.isEmpty then hnd := hnd + 1
+            if sc.offset == 0 then at0 := at0 + 1
+            match scanNextToken_preprocess sc with
+            | .ok (some (_, c)) => if c == '[' || c == '{' then br := br + 1
+            | _ => pure ()
+        | _ => pure ()
+  return (n, dir, hnd, at0, br)
+def corpus : Nat × Nat × Nat × Nat × Nat := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def fixtures : List String :=
+  ["[a]", "%TAG !e! x\n--- [a]", "%YAML 1.2\n--- [a]", "%TAG !e! x\n[a]", "a\n...\n%TAG !e! x\n--- [a]",
+   "k: v\n[a]: b", "- [a]", "\uFEFF[a]"]
+/-- No corpus open has a residue; every character is a bracket; 232 of 289 opens are at the start. -/
+def g1 : Bool := corpus == (289, 0, 0, 232, 289)
+/-- A directive run before a bracket is closed by `---` (flag cleared, no handle pending) or refused
+(`%TAG !e! x⏎[a]` has no open); a BOM seed is past the start. -/
+def g2 : Bool := fixtures.map (fun s => tally [s]) ==
+  [(1, 0, 0, 1, 1), (1, 0, 0, 0, 1), (1, 0, 0, 0, 1), (0, 0, 0, 0, 0), (1, 0, 0, 0, 1), (1, 0, 0, 0, 1),
+   (1, 0, 0, 0, 1), (1, 0, 0, 0, 1)]
+/-- How the walk of `P166.statesOf` ends: the scanner's clean end, or its error (`none` = out of fuel). -/
+def endOf (s : String) : Option Bool :=
+  match (P166.statesOf s).getLast? with
+  | some sc => (match scanNextToken sc with
+    | .ok none => some true
+    | .error _ => some false
+    | .ok (some _) => none)
+  | none => none
+/-- `%TAG !e! x⏎[a]` ends in a scanner error; the seven others scan to the end. -/
+def g3 : Bool := fixtures.map endOf ==
+  [some true, some true, some true, some false, some true, some true, some true, some true]
+#guard g1
+#guard g2
+#guard g3
+end P167
+namespace P167Test
+def testFlowOpenRestated (state : IO.Ref TestCollector) : IO Unit := do
+  IO.println s!"P167 corpus {repr P167.corpus}"
+  check state "P167 G1 the 289 corpus depth-0 opens: no directive flag, no pending handle, a bracket at each; 232 at the input's start" P167.g1
+  check state "P167 G2 fixtures: a directive run before a bracket is closed by `---` or refused" P167.g2
+  check state s!"P167 G3 fixtures: `%TAG !e! x⏎[a]` is a scanner error, the others scan to the end (got {repr (P167.fixtures.map P167.endOf)})" P167.g3
+end P167Test
+
+namespace P169
 open L4YAML L4YAML.Scanner L4YAML.TokenParser
 open L4YAML.Proofs.TokenGrammar
 open L4YAML.Proofs.Serialization.TokenEvents
@@ -24804,7 +24892,7 @@ open L4YAML.Proofs.Serialization.SerializationWellFormed
 open L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.Serialization.TraceOf.Converse
-/-! Priority 167 (item 567): `ExactSurfaceLanguage` declared and the biconditional of 7.7 stated
+/-! Priority 169 (item 569): `ExactSurfaceLanguage` declared and the biconditional of 7.7 stated
 from `IffGap` (`parse_iff_grammar_of_gap`).  The gap is inhabited where `TraceWellFormed` is given,
 and priced at the two inputs item 564 found outside the language. -/
 
@@ -24877,12 +24965,12 @@ def g2 : Bool :=
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
-end P167
-namespace P167Test
+end P169
+namespace P169Test
 def testIffSkeleton (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P167 G1 three accepted inputs with a marker line a plain scalar can fold over: two documents, state holds" P167.g1
-  check state "P167 G2 `&a⏎*a` and `*a` are refused; the first scans with a well-formed event list" P167.g2
-end P167Test
+  check state "P169 G1 three accepted inputs with a marker line a plain scalar can fold over: two documents, state holds" P169.g1
+  check state "P169 G2 `&a⏎*a` and `*a` are refused; the first scans with a well-formed event list" P169.g2
+end P169Test
 
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
@@ -25345,12 +25433,13 @@ def collectTests : IO VerifiedSuiteResult := do
   P162Test.testDocEndOpen state
   P155Test.testFlowRoute state
   P158Test.testOpenParked state
+  P167Test.testFlowOpenRestated state
   P159Test.testLineStart state
   P163Test.testConverseSkeleton state
   P164Test.testLang0 state
   P165Test.testParkTie state
   P166Test.testOpenFactsProducer state
-  P167Test.testIffSkeleton state
+  P169Test.testIffSkeleton state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

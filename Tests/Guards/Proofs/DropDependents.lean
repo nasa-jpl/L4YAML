@@ -382,7 +382,7 @@ def expectedCensus : String :=
 -- Increase approved by the owner (Nicolas, 2026-12-05, PR #413).
 -- 2026-12-05 (item 566): T 38 → 39 — `flow_open_of_depth0` (StreamBridge) calls `flow_open_step`.
 -- Owner approval given 2026-12-06 (recorded in item 566).
--- 2026-12-06 (item 567): T 39 → 40 — `parse_iff_grammar_of_gap` (Converse) calls `scan_trace_of_gap`.  Awaits the owner's approval (PR #418).
+-- 2026-12-06 (item 569): T 39 → 40 — `parse_iff_grammar_of_gap` (Converse) calls `scan_trace_of_gap`.  Awaits the owner's approval (PR #418).
   "D=4 S=0 R=0 T=40 capstonesInT=2 rawElim=11"
 
 /-- The first ring: two in the library, two in the instruments that exhibit the
@@ -431,7 +431,7 @@ def expectedTrans : List Name :=
    `L4YAML.Proofs.Serialization.TraceOf.ContentBridge.accum_step_key_pairK,
    -- 2026-12-03 (item 555): the flow fold's step consumes the three `pairK` steps; the loop and `scan_trace_of_gap` call it.
    `L4YAML.Proofs.Serialization.TraceOf.Converse.parseYaml_of_gap,
-   -- 2026-12-06 (item 567): the biconditional from `IffGap` calls `scan_trace_of_gap` in its forward direction.
+   -- 2026-12-06 (item 569): the biconditional from `IffGap` calls `scan_trace_of_gap` in its forward direction.
    `L4YAML.Proofs.Serialization.TraceOf.Converse.parse_iff_grammar_of_gap,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SDepth0.step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_fold_step,

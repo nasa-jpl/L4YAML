@@ -431,7 +431,7 @@ def roster : List Target := [
   { census := "IffGapCensus", pin := "expectedSummary", field := "open", goal := .zero, move := .shrinkOnly,
     serves := "7.7 `parse_iff_grammar`: the fields of `IffGap` no declaration proves for every input (`trace` is one: a single `B`, `BF` for all of `ScanTraceGap`)",
     moves := "prove a field for every input and name the lemma in the census's `payers`; `trace` is the lane in progress (`flowOpen`, the implicit-key open, `block`) (item 566 NEXT), `scans` / `shape` were priced at item 564, `verdict` is new",
-    basis := "item 567" },
+    basis := "item 569" },
   -- Conclusions.
   { census := "ConclusionObligationCensus", pin := "expectedLedgerTally", field := "res", goal := .zero, move := .shrinkOnly,
     serves := "`Or.inr trivial` written in the ledger lemmas' conclusions", moves := "narrow each conclusion to its residue (item 228: price the relay damage first; `res` 123 → 58 was the lane's own direction)", basis := "items 227 / 228" },

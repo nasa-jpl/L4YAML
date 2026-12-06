@@ -2,7 +2,7 @@ import Lean
 import L4YAML.Proofs.Serialization.TraceOf.Converse
 
 /-!
-# The open fields of 7.7's biconditional (item 567)
+# The open fields of 7.7's biconditional (item 569)
 
 `parse_iff_grammar_of_gap` states `parse_iff_grammar` from `IffGap input`.  What the capstone still
 owes is the fields of that structure.  This census reads the field list off the environment and
