@@ -144,7 +144,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-04 (item 561): population +5 (thm +3, def +2; 14183 with #361 and #370), unreached +3 (6053), A-campaign 1215 → 1218 —
 -- `SDepth0`, `Depth0`, `SDepth0.step` (StreamBridge, reached by the fold only); `seed_accum`, `seed_flow_inv` are reached by their capstones.
 def expectedDeadCensus : String :=
-  "population=14171 thm=10239 def=2543 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6050 thm=4308 A-campaign=1215 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14182 thm=10242 def=2551 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6053 thm=4309 A-campaign=1218 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
