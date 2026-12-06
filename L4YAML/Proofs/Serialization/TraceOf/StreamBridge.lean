@@ -1874,6 +1874,17 @@ lemma flow_open_of_depth0 {sp_start : SurfPos} {sc s' : ScannerState}
     exact .inr ((open_facts_of_depth0 hD h0 h_pre (h_value _ _ h_pre) (h_nur _ _ h_pre)
       (h_land _ _ h_pre)).resolve_left hO)
 
+/-- **What a depth-0 `[` / `{` owes beside the depth-0 state** (item 567): the three premises of
+`flow_open_of_depth0` at one preprocess — the character is no property or alias indicator, a
+line-start landing does not under-run a floor, and a bracket behind `...` stands on a later line. -/
+@[expose] def OpenLanding (sc s_prep : ScannerState) (c : Char) : Prop :=
+  (c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*') ∧
+  (∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m →
+    ScannerSurfCorr sc sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
+    sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep) ∧
+  (∀ sp_block sp_scan sp_prep, SCDocumentEnd sp_block sp_scan → ScannerSurfCorr sc sp_scan →
+    ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep)
+
 /-- **What `scan_trace` still owes.**  `B` is what the block steps need beside `TDepth0` (the
 frames tied to `sc.indents`, the saved key's slots); `BF` is the part of it frozen across a flow
 collection.  Both must be projections of the scanner state (Rule 8); neither is chosen here.  The
@@ -1885,14 +1896,13 @@ structure ScanTraceGap (B BF : ScannerState → Prop) (input : String) : Prop wh
   /-- A step that starts and ends in block context. -/
   block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ sc ∧ B sc → TDepth0 ⟨input.toList, 0⟩ s' ∧ B s'
-  /-- `[` / `{` at depth 0.  Behind a park's token and right of the open indentation (`OpenParked`)
-  the block side owes `OpenFacts`; `FlowInv` is accepted only where that fails. -/
+  /-- `[` / `{` at depth 0, over `flow_open_of_depth0`: the block side owes the landings, no residue,
+  and the step off a finished content node (the implicit-key open); `OpenFacts` is the fold's. -/
   flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
     Depth0 ⟨input.toList, 0⟩ sc ∧ B sc →
-    ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
-        OpenFacts ⟨input.toList, 0⟩ sc s_prep c) ∨
-      ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ OpenParked sc s_prep) ∧
-        FlowInv ⟨input.toList, 0⟩ s')) ∧ BF s'
+    (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenLanding sc s_prep c) ∧
+    ¬ OpenResidue sc ∧
+    (OpenFinished ⟨input.toList, 0⟩ sc → FlowInv ⟨input.toList, 0⟩ s') ∧ BF s'
   flowStep : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → 1 ≤ s'.flowLevel →
     BF sc → BF s'
   /-- The `]` / `}` that returns to depth 0: the block side thaws. -/
@@ -1946,8 +1956,10 @@ lemma scanLoop_trace_of_gap {B BF : ScannerState → Prop} {input : String}
         · have h_d := (flow_fold_step _ sc s' h_some h_sc (hF h_sc).1).2 h'
           exact ⟨h_d, g.flowClose sc s' h_some h_sc h' h_d (hF h_sc).2⟩
       · rcases Nat.eq_zero_or_pos sc.flowLevel with h_sc | h_sc
-        · obtain ⟨h_open, h_bf⟩ := g.flowOpen sc s' h_some h_sc h' (h0 h_sc)
-          exact ⟨h_open.elim (flow_open_step _ sc s' h_some h_sc h') (·.2), h_bf⟩
+        · obtain ⟨h_land, h_res, h_fin, h_bf⟩ := g.flowOpen sc s' h_some h_sc h' (h0 h_sc)
+          exact ⟨(flow_open_of_depth0 h_some h_sc h' (h0 h_sc).1 (fun _ _ h => (h_land _ _ h).1)
+            (fun _ _ h => (h_land _ _ h).2.1) (fun _ _ h => (h_land _ _ h).2.2)).elim id
+              (·.elim (absurd · h_res) h_fin), h_bf⟩
         · exact ⟨(flow_fold_step _ sc s' h_some h_sc (hF h_sc).1).1 h',
             g.flowStep sc s' h_some h_sc h' (hF h_sc).2⟩
 
