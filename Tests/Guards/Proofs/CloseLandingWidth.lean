@@ -600,7 +600,7 @@ def expectedLine : String :=
 -- Item 371 (empties=25 → 27, emptyLemmas=6 → 8): the value-line packs end in the one-level
 -- `ResumeFrames`; `question_open_map`'s `h_expl`/`h_closeFV`/`h_framesV` come from the bound tail route `h_route51F`.
   -- 2026-12-03 (item 561): reach 38 → 39, as `StreamCompositions` (`seed_accum`, cause inferred).
-  "closeSites=5 closePairs=6 closePairsD=8 viaClose=3 params=5 spends=19 spendsC=5 spendsE=0 spendsN=14 handoffs=4 carries=0 untyped=1 edges=3 paramsWalked=7 widthInd=4 widthWs=1 widthNone=0 idxDirect=3 idxPacked=1 idxNone=1 cmp=0 cmpSame=0 both=3 bothCmp=0 handInd=3 handDirect=4 handCmp=3 sitesBoth=1 sitesWidth=2 sitesNeither=2 sitesBothAll=0 empties=31 emptyLemmas=9 emptyInd=15 emptyCmp=7 emptySame=1 emptyClose=2 sites=20 pairs=20 pairs21=20 pairs18=18 nonANoDrop=8 reach=37"
+  "closeSites=5 closePairs=6 closePairsD=8 viaClose=3 params=5 spends=19 spendsC=5 spendsE=0 spendsN=14 handoffs=4 carries=0 untyped=1 edges=3 paramsWalked=7 widthInd=4 widthWs=1 widthNone=0 idxDirect=3 idxPacked=1 idxNone=1 cmp=0 cmpSame=0 both=3 bothCmp=0 handInd=3 handDirect=4 handCmp=3 sitesBoth=1 sitesWidth=2 sitesNeither=2 sitesBothAll=0 empties=31 emptyLemmas=9 emptyInd=15 emptyCmp=7 emptySame=1 emptyClose=2 sites=20 pairs=20 pairs21=20 pairs18=18 nonANoDrop=8 reach=38"
 
 /-! ## §5 The reading -/
 

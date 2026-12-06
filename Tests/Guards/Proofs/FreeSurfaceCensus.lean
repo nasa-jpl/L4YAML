@@ -120,7 +120,7 @@ def expectedClosure : String := "modulesSeen=282"
 -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
 -- 2026-12-03 (item 561): theorems and nestedConcl +1 — `seed_accum` joins the walk.
 def expectedCensus : String :=
-  "theorems=110 headYaml=5 headStream=35 nestedConcl=62 hypOnly=8 free=17 \
+  "theorems=111 headYaml=5 headStream=35 nestedConcl=63 hypOnly=8 free=17 \
 survivesBeta5=2 yamlInHypothesis=0"
 
 /-- Every free theorem, with the route that closes it.  A count alone would not

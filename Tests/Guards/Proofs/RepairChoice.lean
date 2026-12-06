@@ -247,7 +247,7 @@ def expectedThread : String :=
 -- three `pairK` steps; it, `scanLoop_trace_of_gap` and `scan_trace_of_gap` join the thread.
 -- 2026-12-03 (item 558): thread 23 → 24 — `flow_open_step` consumes `accum_step_flow_pairK` and joins the thread.
 -- 2026-12-04 (item 561): thread 24 → 25, prodThread 28 → 29, shared 19 → 20 — `SDepth0.step` calls `scanNextToken_accum_step` and joins the thread.
-  "thread=24 prodThread=27 shared=19 capstones=2 rings=8"
+  "thread=25 prodThread=28 shared=20 capstones=2 rings=8"
 
 /-- The first ring: the five library consumers item 238 named, and item 239's
     own exhibit, which rides the arm on purpose and goes with it. -/
