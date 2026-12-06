@@ -316,11 +316,12 @@ def expectedCensus : String :=
 -- behind a `...`, the twin of `PendingNode.dirRoute`'s `pendingDocEnd` arm; unreached until the depth-0 fold.
 -- 2026-12-02 (item 551): corrHyp 641 → 642 — `HeldTrace.prop_step` (ContentBridge §10b) holds the pre-state's `h_corr`: it pins
 -- the held run's end (`ContentLead.props.h_end`) to the cursor; it concludes the held trace, not a stream.
+-- 2026-12-04 (item 561): streamConcl 92 → 93, pairConcl 1 → 2, pairAny 8 → 9 — `seed_accum` concludes the stream and the cursor tie at the seed, as `initial_stream_and_prefix`.
   "corrHyp=645 streamConcl=91 both=44 free=0 pairConcl=1 held=3 pairAny=8"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=
-  [`L4YAML.Proofs.StreamAccum.initial_stream_and_prefix]
+  [`L4YAML.Proofs.StreamAccum.initial_stream_and_prefix, `L4YAML.Proofs.StreamAccum.seed_accum]  -- item 561: `seed_accum` is the same seed, as its own lemma
 
 /-- The three statements that hold the datum as premises — every one an arm
     where nothing is parked, which is the same finding as the seed. -/
@@ -343,7 +344,7 @@ def expectedHeldOnThreads : String := "onProdThread=0 onThread=0"
 def expectedProdThread : String :=
 -- 2026-12-03 (item 555): prodThread 24 → 27 — `flow_fold_step`, `scanLoop_trace_of_gap`, `scan_trace_of_gap` join it.
 -- 2026-12-03 (item 555, on the base with item 563): +1 — `parseYaml_of_gap` (Converse) calls `scan_trace_of_gap`, which this item makes a dependent through `flow_fold_step`.
-  "prodThread=27 rings=9 withCorr=18 covered=0"  -- 2026-11-13 (item 489): +1 with the thread, `accum_step_content_pairB` holds `h_corr`; 2026-11-14 (item 490): +1, `accum_step_content_pairK` holds `h_corr`
+  "prodThread=27 rings=9 withCorr=18 covered=0"  -- item 561: +1 with the thread (`SDepth0.step`); 2026-11-13 (item 489): +1 with the thread, `accum_step_content_pairB` holds `h_corr`; 2026-11-14 (item 490): +1, `accum_step_content_pairK` holds `h_corr`
 
 /-- The first ring — the four definitions `--end producer` breaks, which is
     the same four this walk reads.
@@ -366,7 +367,7 @@ def expectedProdRing1 : List Name :=
 -- 2026-11-11 (item 484): `accum_step_content_core` joins both the producer's thread and T (prodInT=11 prodOutsideT=9 union=23 unionOutsideT=9 → prodInT=12 prodOutsideT=9 union=24 unionOutsideT=9).
 -- 2026-11-15 (item 520): union 26 → 27 — `accum_step_flow_pairK` joins the thread ∪ producers set inside T.
 -- 2026-12-03 (item 558): union 32 → 33 — `flow_open_step` joins the thread ∪ producers set inside T; prodInT unmoved.
-def expectedProdInT : String := "prodInT=19 prodOutsideT=8 union=32 unionOutsideT=8"  -- 2026-11-13 (item 489): +1 in T with the thread; 2026-11-14 (item 490): +1 (`accum_step_content_pairK`)
+def expectedProdInT : String := "prodInT=19 prodOutsideT=8 union=32 unionOutsideT=8"  -- item 561: prodInT 19 → 20, union 33 → 34 (`SDepth0.step`); 2026-11-13 (item 489): +1 in T with the thread; 2026-11-14 (item 490): +1 (`accum_step_content_pairK`)
 
 /-- **The ~~seven~~ nine, named.**  Three wrappers that partition the escape's
     own applications, four `accum_block_on_*` arms, and (DOCS item 287) the two

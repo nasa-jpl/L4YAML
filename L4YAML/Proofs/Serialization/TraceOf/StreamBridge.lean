@@ -1316,6 +1316,28 @@ lemma ScanBundle.step {s s' : ScannerState} (hok : scanNextToken s = .ok (some s
     IndentStackMono.scanNextToken_mono hok b.mono b.base, hs, hc,
     ColFloor.scanNextToken_preserves_LiveKeyTop s s' hok b.lkt b.cf b.base, h3, h1, h2⟩
 
+/-- The S side of the fold's state at depth 0: the tuple `scanNextToken_accum_step` rides, with its
+directive flag. -/
+@[expose] def SDepth0 (sp_start : SurfPos) (sc : ScannerState) : Prop :=
+  ∃ b sp_gram sp_block sp_flow sp_scan, SLYamlStream sp_start sp_gram ∧
+    FlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_flow ∧
+    PendingNode sc b sp_start sp_flow sp_scan ∧ (b = true → sc.directivesPresent = true) ∧
+    ScannerSurfCorr sc sp_scan ∧ BlockStack sp_gram sp_block
+
+/-- The fold's state at depth 0: the trace side, the S side, the scanner bundle. -/
+@[expose] def Depth0 (sp_start : SurfPos) (sc : ScannerState) : Prop :=
+  TDepth0 sp_start sc ∧ SDepth0 sp_start sc ∧ ScanBundle sc
+
+/-- The S side rides a step that starts and ends at depth 0. -/
+lemma SDepth0.step {sp_start : SurfPos} {sc s' : ScannerState} (hok : scanNextToken sc = .ok (some s'))
+    (h0 : sc.flowLevel = 0) (h0' : s'.flowLevel = 0) (b : ScanBundle sc) (h : SDepth0 sp_start sc) :
+    SDepth0 sp_start s' := by
+  obtain ⟨bb, g, bl, fl, sn, h1, h3, h4, h5, h6, h2⟩ := h
+  obtain ⟨g', bl', fl', sn', b', q1, q2, q3, q4, q5, q6, _⟩ :=
+    scanNextToken_accum_step sc sp_start g bl fl sn s' h1 b.kbc b.scf h2 h3 (fun _ => h4) h5 h6
+      (fun h => by omega) b.base b.mono b.sound b.cf b.lkt hok
+  exact ⟨b', g', bl', fl', sn', q1, q3, q4 h0', q5, q6, q2⟩
+
 /-- The outer park's route, frozen at the base `[` / `{`: a finished flow node at `sp_base`, read at
 the park's floor `m`, closes the stream over the events before the open. -/
 @[expose] def FlowRoute (sp_start sp_base : SurfPos) (m : Nat) (ev_pre : List Event) : Prop :=
@@ -1337,11 +1359,11 @@ and its floor. -/
     m ≤ minContentIndentOf sc
 
 /-- **The fold's one step inside a flow collection.**  Staying inside keeps `FlowInv`; the base
-`]` / `}` lands on `TDepth0` through the route, the finished node parked as content. -/
+`]` / `}` lands on `Depth0` through the route, the finished node parked as content. -/
 lemma flow_fold_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNextToken sc = .ok (some s'))
     (h1 : 1 ≤ sc.flowLevel) (hF : FlowInv sp_start sc) :
     (1 ≤ s'.flowLevel → FlowInv sp_start s') ∧
-      (s'.flowLevel = 0 → TDepth0 sp_start s' ∧ ScanBundle s') := by
+      (s'.flowLevel = 0 → Depth0 sp_start s') := by
   obtain ⟨sp_gram, sp_block, sp_base, sp_flow, sp_scan, sp_blockT, ev_c, ev_o, ev, m, h_stream, h_stack, h_flowK,
     h_corr, h_int, h_cpl, b, h_closed, h_route, h_m⟩ := hF
   have hb' : ScanBundle s' := b.step h_ok
@@ -1388,7 +1410,7 @@ lemma flow_fold_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
             · split at h_ok
               · rename_i s_flow_out h_flow_disp
                 have h := Except.ok.inj h_ok; injection h with h; subst h
-                obtain ⟨g', bl', fl', sn', ev_g, q1, q2, _, q4, _, q6, q7, q8⟩ :=
+                obtain ⟨g', bl', fl', sn', ev_g, q1, q2, _, q4, q5, q6, q7, q8⟩ :=
                   accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_flow_out c_pre
                     h_stream h_stack h_flowK h_pending h_corr h_interior h_pre b.sound h_dn h_fv h_bare
                     b.base b.mono h_str_eq h_flow_disp
@@ -1398,7 +1420,7 @@ lemma flow_fold_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                   · exact ⟨g', bl', sb, fl', sn', sp_blockT, ev_c, ev_o, ev ++ ev_g, m, q1, q2, hK, q6, q7 (by omega),
                       ((q8 _ _).1 (by omega) h_cpl).1 (by omega), hb', h_closed, h_route, h_m'⟩
                   · omega
-                · refine ⟨fun h1' => by omega, fun _ => ⟨?_, hb'⟩⟩
+                · refine ⟨fun h1' => by omega, fun _ => ⟨?_, ⟨false, g', bl', fl', sn', q1, hK0.1, q5 h0, nofun, q6, q2⟩, hb'⟩⟩
                   have hgo := ((q8 (ev_c ++ ev_o) []).1 (by omega) h_cpl).2 h0
                   exact ⟨false, sp_blockT, sp_tok, ev_c, ev_o ++ (ev ++ ev_g), [],
                     ⟨h_closed, by simpa [List.append_assoc] using hgo⟩,
@@ -1484,8 +1506,9 @@ lemma flow_route_park {sp_start sp_scan sp_prep : SurfPos} {c : Char} {ev_c ev :
 
 /-- **What a depth-0 `[` / `{` needs from the block side** (item 558): the S-side tuple, the scanner
 bundle, the closed stream and the preprocessed token events, and the park with its floor.  The last
-disjunction is the park (with its floor, the under-run excluded) or the line start (item 559:
-nothing pending at column 0, floor 0, the bare-document route). -/
+disjunction is the park (with its floor, the under-run excluded), the line start (item 559:
+nothing pending at column 0, floor 0, the bare-document route), or the `...` park (item 562: the
+marker, `endDocument` open, the bracket across the marker's `[79]`; `suffixRoute`). -/
 @[expose] def OpenFacts (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
   ∃ sp_gram sp_block sp_base sp_flow sp_scan sp_blockT ev_c ev m,
     SLYamlStream sp_start sp_gram ∧ BlockStack sp_gram sp_block ∧
@@ -1497,7 +1520,10 @@ nothing pending at column 0, floor 0, the bare-document route). -/
       (∀ sp_prep sp_mid, ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid → sp_mid.col = 0 →
         ¬ WhiteRunUnderRun m sp_mid sp_prep)) ∨
      (m = 0 ∧ sp_scan.col = 0 ∧ ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_scan sp_m ev_n →
-        TLYamlStream sp_start sp_m (ev_c ++ ev ++ ev_n)))
+        TLYamlStream sp_start sp_m (ev_c ++ ev ++ ev_n)) ∨
+     (m = 0 ∧ ev = [.endDocument] ∧ SCDocumentEnd sp_blockT sp_scan ∧
+      ∀ sp_prep, ScannerSurfCorr s_prep sp_prep →
+        ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep))
 
 /-- **The base open, one fold step** (item 558): at depth 0 only the flow dispatcher raises the
 depth; the park's separation comes off the preprocess, its route takes the bracket's position. -/
@@ -1564,7 +1590,8 @@ lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                   · omega
                 obtain ⟨sb, hbr, hK⟩ := h_open
                 have h_route : FlowRoute sp_start sb m (ev_c ++ ev_o) ∧ m ≤ minContentIndentOf s_flow_out := by
-                  rcases h_side with ⟨park, h_floor, h_next, h_nur⟩ | ⟨rfl, h_col, h_bare_route⟩
+                  rcases h_side with ⟨park, h_floor, h_next, h_nur⟩ | ⟨rfl, h_col, h_bare_route⟩ |
+                    ⟨rfl, rfl, h_marker, h_land⟩
                   · obtain ⟨sp_prep, hcorr_prep, h_sep_or⟩ :=
                       preprocess_some_separate_at_floor m sc sp_scan s_pre c_pre h_floor h_corr h_pre (GStar.nil _)
                         (fun _ _ => h_next.gate)
@@ -1587,6 +1614,11 @@ lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                     subst hsb
                     exact ⟨fun sp_tok evs hT sp_mid h_ssl => h_bare_route sp_mid evs
                       (.flowInBlock 0 .blockIn sp_scan sb sp_tok sp_mid evs h_sep (.content _ _ _ _ _ hT) h_ssl),
+                      Nat.zero_le _⟩
+                  · obtain ⟨sp_land, h_ssl_m, h_sep⟩ := h_land sb hbr
+                    exact ⟨fun sp_tok evs hT sp_mid h_ssl => by
+                      simpa using TLYamlStream.suffixRoute h_closed h_marker h_ssl_m sp_mid evs
+                        (.flowInBlock 0 .blockIn sp_land sb sp_tok sp_mid evs h_sep (.content _ _ _ _ _ hT) h_ssl),
                       Nat.zero_le _⟩
                 exact ⟨g', bl', sb, fl', sn', sp_blockT, ev_c, ev_o, [] ++ ev_g, m, q1, q2, hK, q6, q7 (by omega),
                   (q8 _ _).2 h0 h_go, b.step h_ok₀, h_closed, h_route.1, h_route.2⟩
@@ -1634,18 +1666,18 @@ and neither the bracket nor a property before it stands at a sibling's column (`
 /-- **What `scan_trace` still owes.**  `B` is what the block steps need beside `TDepth0` (the
 frames tied to `sc.indents`, the saved key's slots); `BF` is the part of it frozen across a flow
 collection.  Both must be projections of the scanner state (Rule 8); neither is chosen here.  The
-fold's state inside a flow collection is `FlowInv ∧ BF`; its step and the `TDepth0` half of its
-close are `flow_fold_step`. -/
+fold's state inside a flow collection is `FlowInv ∧ BF`, at depth 0 `Depth0 ∧ B`; the flow step, the
+`Depth0` half of its close, and the S side and the bundle of a block step are the fold's. -/
 structure ScanTraceGap (B BF : ScannerState → Prop) (input : String) : Prop where
   /-- The seed satisfies the block side's extra invariant. -/
   seed : B (scanSeed input)
   /-- A step that starts and ends in block context. -/
   block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
-    TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc → TDepth0 ⟨input.toList, 0⟩ s' ∧ B s'
+    Depth0 ⟨input.toList, 0⟩ sc ∧ B sc → TDepth0 ⟨input.toList, 0⟩ s' ∧ B s'
   /-- `[` / `{` at depth 0.  Behind a park's token and right of the open indentation (`OpenParked`)
   the block side owes `OpenFacts`; `FlowInv` is accepted only where that fails. -/
   flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
-    TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc →
+    Depth0 ⟨input.toList, 0⟩ sc ∧ B sc →
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
         OpenFacts ⟨input.toList, 0⟩ sc s_prep c) ∨
       ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ OpenParked sc s_prep) ∧
@@ -1654,11 +1686,11 @@ structure ScanTraceGap (B BF : ScannerState → Prop) (input : String) : Prop wh
     BF sc → BF s'
   /-- The `]` / `}` that returns to depth 0: the block side thaws. -/
   flowClose : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 →
-    TDepth0 ⟨input.toList, 0⟩ s' → ScanBundle s' → BF sc → B s'
+    Depth0 ⟨input.toList, 0⟩ s' → BF sc → B s'
   /-- The end of input: the park closes and the unwind's tokens add no event. -/
   finish : ∀ sc, scanNextToken sc = .ok none → sc.flowLevel = 0 → sc.directivesPresent = false →
     scanLoop_checkDanglingNode sc = .ok () → scanLoop_checkFlowValueIndent sc = .ok () →
-    TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc →
+    Depth0 ⟨input.toList, 0⟩ sc ∧ B sc →
     ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩
       (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens)
 
@@ -1666,7 +1698,7 @@ structure ScanTraceGap (B BF : ScannerState → Prop) (input : String) : Prop wh
 lemma scanLoop_trace_of_gap {B BF : ScannerState → Prop} {input : String}
     (g : ScanTraceGap B BF input) (fuel : Nat) : ∀ (sc : ScannerState)
     (tokens : Array (Positioned YamlToken)),
-    (sc.flowLevel = 0 → TDepth0 ⟨input.toList, 0⟩ sc ∧ B sc) → (1 ≤ sc.flowLevel → FlowInv ⟨input.toList, 0⟩ sc ∧ BF sc) →
+    (sc.flowLevel = 0 → Depth0 ⟨input.toList, 0⟩ sc ∧ B sc) → (1 ≤ sc.flowLevel → FlowInv ⟨input.toList, 0⟩ sc ∧ BF sc) →
     scanLoop sc fuel = .ok tokens →
     ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩ (tokenEvents tokens) := by
   induction fuel with
@@ -1697,20 +1729,28 @@ lemma scanLoop_trace_of_gap {B BF : ScannerState → Prop} {input : String}
     · rename_i s' h_some
       refine ih s' tokens (fun h' => ?_) (fun h' => ?_) h
       · rcases Nat.eq_zero_or_pos sc.flowLevel with h_sc | h_sc
-        · exact g.block sc s' h_some h_sc h' (h0 h_sc)
-        · obtain ⟨h_d, h_b⟩ := (flow_fold_step _ sc s' h_some h_sc (hF h_sc).1).2 h'
-          exact ⟨h_d, g.flowClose sc s' h_some h_sc h' h_d h_b (hF h_sc).2⟩
+        · obtain ⟨h_d, h_B⟩ := h0 h_sc
+          obtain ⟨h_t', h_B'⟩ := g.block sc s' h_some h_sc h' ⟨h_d, h_B⟩
+          exact ⟨⟨h_t', h_d.2.1.step h_some h_sc h' h_d.2.2, h_d.2.2.step h_some⟩, h_B'⟩
+        · have h_d := (flow_fold_step _ sc s' h_some h_sc (hF h_sc).1).2 h'
+          exact ⟨h_d, g.flowClose sc s' h_some h_sc h' h_d (hF h_sc).2⟩
       · rcases Nat.eq_zero_or_pos sc.flowLevel with h_sc | h_sc
         · obtain ⟨h_open, h_bf⟩ := g.flowOpen sc s' h_some h_sc h' (h0 h_sc)
           exact ⟨h_open.elim (flow_open_step _ sc s' h_some h_sc h') (·.2), h_bf⟩
         · exact ⟨(flow_fold_step _ sc s' h_some h_sc (hF h_sc).1).1 h',
             g.flowStep sc s' h_some h_sc h' (hF h_sc).2⟩
 
-/-- The seed is at depth 0 with nothing open: `streamStart` is silent, the park is `noPending`. -/
+/-- The seed is at depth 0 with nothing open: `streamStart` is silent, the park is `noPending`; the
+S side and the bundle are the accumulation's own seeds. -/
 lemma scanSeed_depth0 (input : String) :
-    (scanSeed input).flowLevel = 0 ∧ TDepth0 ⟨input.toList, 0⟩ (scanSeed input) := by
+    (scanSeed input).flowLevel = 0 ∧ Depth0 ⟨input.toList, 0⟩ (scanSeed input) := by
   obtain ⟨sp, _, h_corr, h_col, h_prefix⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
-  refine ⟨?_, false, sp, sp, [], [], [], ⟨?_, ?_⟩, .noPending sp [] h_col h_prefix rfl, h_corr, nofun⟩
+  obtain ⟨sp_s, s1, s_kbc, s_scf, s_fl, s_pn, s_corr, _, s_base, s_mono, s_sound, s_cf, s_lkt⟩ :=
+    L4YAML.Proofs.StreamAccum.seed_accum input (scanSeed input) rfl
+  obtain ⟨s_fpsv, s_fni, s_akpi⟩ := L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv input (scanSeed input) rfl
+  refine ⟨?_, ⟨false, sp, sp, [], [], [], ⟨?_, ?_⟩, .noPending sp [] h_col h_prefix rfl, h_corr, nofun⟩,
+    ⟨false, sp_s, sp_s, sp_s, sp_s, s1, s_fl, s_pn, nofun, s_corr, .nil sp_s⟩,
+    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩⟩
   · have : ∀ sc : ScannerState, sc.flowLevel = 0 → (sc.emit .streamStart).flowLevel = 0 := by
       intro sc hsc; simp [ScannerState.emit, hsc]
     unfold scanSeed

@@ -414,6 +414,7 @@ def expectedModuleTallyP : String :=
   -- 2026-11-22 (Lean v4.36.0): constants 1760 → 1747 and nothing else — the thirteen generated equation lemmas
   -- `HypothesisReaderCensus.expectedModuleTally` names, seen through this peel.
 -- 2026-12-03 (item 557): eta 612 → 613, as `HypothesisReaderCensus` (the constructor `FlowArm.openBase`'s new binder `h_br`).
+-- 2026-12-04 (item 561): constants, decls and RELAY +1 each, as `HypothesisReaderCensus` (`seed_accum`).
   "constants=1740 decls=1384 eta=613 FIELD=201 READ=1462 RELAY=2702 RETURN=176 UNUSED=24"
 
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the

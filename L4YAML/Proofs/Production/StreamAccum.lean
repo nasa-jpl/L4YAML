@@ -42494,17 +42494,22 @@ lemma initial_stream_and_prefix (input : String) :
     Compose initial stream + scanLoop_grammar_prod to prove scan_content_gives_stream.
     Initial state uses `BlockStack.nil` and `PendingNode.noPending` — no gap. -/
 
-lemma scan_content_gives_stream_v2
-    (input : String)
-    (tokens : Array (Positioned YamlToken))
-    (h : scan input = .ok tokens) :
-    ∃ sp_final : SurfPos, SLYamlStream ⟨input.toList, 0⟩ sp_final ∧
-                           sp_final.chars = [] := by
-  unfold scan at h
-  simp only [] at h
+/-- **The seed of the accumulation** (item 561): the S tuple and the seven scanner invariants
+`scanNextToken_accum_step` reads, at the state `scan` hands its loop. -/
+lemma seed_accum (input : String) (st : ScannerState)
+    (h_st : st = (match (ScannerState.mk' input |>.emit .streamStart).peek? with
+      | some '\uFEFF' => (ScannerState.mk' input |>.emit .streamStart).consumeBOM
+      | _ => ScannerState.mk' input |>.emit .streamStart)) :
+    ∃ sp, SLYamlStream ⟨input.toList, 0⟩ sp ∧ ScannerCorrectness.KeysBehindCursor st ∧
+      StaleCursorFloor.StaleKeyCursorFloor st ∧
+      FlowStackK ⟨input.toList, 0⟩ st st.flowLevel st.flowStack (tailOf st.tokens) sp sp ∧
+      PendingNode st false ⟨input.toList, 0⟩ sp sp ∧ ScannerSurfCorr st sp ∧ ¬ st.flowLevel ≥ 1 ∧
+      IndentStackBase.SentinelBase st ∧ IndentStackMono.Mono st ∧ PendingKeySound.Sound st ∧
+      ColFloor.ColFloor st ∧ ScalarWalkColFloor.LiveKeyTop st := by
+  subst h_st
   obtain ⟨sp, h_stream, h_corr, h_col, h_prefix⟩ := initial_stream_and_prefix input
-  refine scanLoop_grammar_prod _ ⟨input.toList, 0⟩ sp sp sp sp _ tokens
-    h_stream
+  refine ⟨sp,
+    h_stream,
     -- Item 81: the seed's keys are vacuously behind — `mk'` saves nothing and
     -- neither the `streamStart` emission nor §5.2's BOM touches key or stack.
     (by
@@ -42522,7 +42527,7 @@ lemma scan_content_gives_stream_v2
       · exact h_base _
           (by rw [ScannerCorrectness.consumeBOM_preserves_simpleKey]; exact h_sk0)
           (by rw [ScannerCorrectness.consumeBOM_preserves_simpleKeyStack]; exact h_ss0)
-      · exact h_base _ h_sk0 h_ss0)
+      · exact h_base _ h_sk0 h_ss0),
     -- Item 123: same seed, same reason — no key is live.
     (by
       have h_sk0 : ((ScannerState.mk' input).emit YamlToken.streamStart).simpleKey.possible
@@ -42530,8 +42535,8 @@ lemma scan_content_gives_stream_v2
       split
       · exact StaleCursorFloor.StaleKeyCursorFloor.of_cleared
           (by rw [ScannerCorrectness.consumeBOM_preserves_simpleKey]; exact h_sk0)
-      · exact StaleCursorFloor.StaleKeyCursorFloor.of_cleared h_sk0)
-    (BlockStack.nil sp) ?_
+      · exact StaleCursorFloor.StaleKeyCursorFloor.of_cleared h_sk0),
+    ?_,
     -- Item 35: the seed parks at a LINE START — the stream's own, after the
     -- BOM if there is one (§5.2 spends no column).  That is the whole of the
     -- block-context side of `noPending`'s `h_col`.
@@ -42542,7 +42547,7 @@ lemma scan_content_gives_stream_v2
     -- already, at item 81's `KeysBehindCursor` and item 123's stale-cursor floor
     -- (`h_sk0`, both above).  The fact was in hand at the park both times and
     -- the park was handed the flag alone.
-    (fun _ => PendingNode.noPending ⟨input.toList, 0⟩ sp (Or.inl h_col)
+    (PendingNode.noPending ⟨input.toList, 0⟩ sp (Or.inl h_col)
       (Or.inl (by
         have h_emit : ((ScannerState.mk' input).emit YamlToken.streamStart).simpleKeyAllowed
             = true := by simp [ScannerState.emit, ScannerState.mk']
@@ -42595,13 +42600,13 @@ lemma scan_content_gives_stream_v2
             (ScannerLoopInvariant.advance_indents _)]
           exact h_emit
         · exact h_emit)
-      (fun _ hne => absurd h_col hne))
-    (fun hb => Bool.noConfusion hb) h_corr
+      (fun _ hne => absurd h_col hne)),
+    h_corr,
     (fun hge => absurd hge (by
       -- the seed scanner is at flow level 0, so the flow-interior conjunct is vacuous
       split <;>
         simp [consumeBOM_flowLevel, ScannerCorrectness.emit_preserves_flowLevel,
-          ScannerState.mk']))
+          ScannerState.mk'])),
     -- Item 146: the seed's stack IS the sentinel, and neither the `streamStart`
     -- emission nor §5.2's BOM touches it.
     (by
@@ -42613,7 +42618,7 @@ lemma scan_content_gives_stream_v2
           show ({ ((ScannerState.mk' input).emit YamlToken.streamStart).advance with
             col := 0 } : ScannerState).indents = _
           exact CouplingBridge.advance_indents _)
-      · exact h_emit)
+      · exact h_emit),
     -- Item 147: and the seed's stack is monotone for the same reason — a
     -- one-entry stack has no consecutive pair to order.
     (by
@@ -42625,23 +42630,22 @@ lemma scan_content_gives_stream_v2
           show ({ ((ScannerState.mk' input).emit YamlToken.streamStart).advance with
             col := 0 } : ScannerState).indents = _
           exact CouplingBridge.advance_indents _)
-      · exact h_emit)
+      · exact h_emit),
     -- Item 339: the seed's pending-key carrier and column floor — `mk'` has no
     -- pending key, an empty flow stack and the stream level `-1` under column 0;
     -- the `streamStart` emission and §5.2's BOM advance keep all of it.
     (by
       split
       · exact ColFloor.seed_bom_sound input
-      · exact ColFloor.seed_sound input)
+      · exact ColFloor.seed_sound input),
     (by
       split
       · exact ColFloor.seed_bom_colfloor input ‹_›
-      · exact ColFloor.seed_colfloor input)
+      · exact ColFloor.seed_colfloor input),
     (by
       split
       · exact ColFloor.seed_bom_LiveKeyTop input
-      · exact ColFloor.seed_LiveKeyTop input)
-    h
+      · exact ColFloor.seed_LiveKeyTop input)⟩
   -- B.4β: the initial scanner has `flowLevel = 0` (fresh `mk'`, `emit`/`advance`
   -- preserve it), so the empty flow stack is `nil` (depth 0); its frame-tail
   -- index is free (9b(ii)).
@@ -42663,6 +42667,20 @@ lemma scan_content_gives_stream_v2
       Nat.zero_le _,
       fun h => absurd h (by
       simp [ScannerCorrectness.emit_preserves_flowLevel, ScannerState.mk'])⟩
+
+lemma scan_content_gives_stream_v2
+    (input : String)
+    (tokens : Array (Positioned YamlToken))
+    (h : scan input = .ok tokens) :
+    ∃ sp_final : SurfPos, SLYamlStream ⟨input.toList, 0⟩ sp_final ∧
+                           sp_final.chars = [] := by
+  unfold scan at h
+  simp only [] at h
+  obtain ⟨sp, h_stream, h_kbc, h_scf, h_flow, h_pending, h_corr, h_fl, h_base, h_mono, h_sound, h_cf, h_lkt⟩ :=
+    seed_accum input _ rfl
+  exact scanLoop_grammar_prod _ ⟨input.toList, 0⟩ sp sp sp sp _ tokens h_stream h_kbc h_scf
+    (BlockStack.nil sp) h_flow (fun _ => h_pending) (fun hb => Bool.noConfusion hb) h_corr
+    (fun hge => absurd hge h_fl) h_base h_mono h_sound h_cf h_lkt h
 
 /-! ## §6 Gap Analysis (historical — file is sorry-free)
 

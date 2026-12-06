@@ -5259,13 +5259,14 @@ lemma flowNesting_go_streamStart (p : YamlPos) :
       · omega
     · rfl
 
-/-- `scan` output satisfies `FlowContextPSV`. -/
-lemma scan_all_flow_context_psv (input : String)
-    (tokens : Array (Positioned YamlToken))
-    (h : scan input = .ok tokens) :
-    FlowContextPSV tokens := by
-  unfold scan at h; simp only [] at h
-  exact scanLoop_preserves_FlowInv _ _ _
+/-- **The seed of the three flow invariants** (item 561), at the state `scan` hands its loop. -/
+lemma seed_flow_inv (input : String) (st : ScannerState)
+    (h_st : st = (match (ScannerState.mk' input |>.emit .streamStart).peek? with
+      | some '\uFEFF' => (ScannerState.mk' input |>.emit .streamStart).consumeBOM
+      | _ => ScannerState.mk' input |>.emit .streamStart)) :
+    FlowContextPSV st.tokens ∧ FlowNestingInv st ∧ AllKeysPlaceholderInv st := by
+  subst h_st
+  refine ⟨
     (by -- FlowContextPSV for initial state (1 token: .streamStart, not plain)
         have h_tok_eq : (match (ScannerState.mk' input |>.emit .streamStart).peek? with
             | some '\uFEFF' => (ScannerState.mk' input |>.emit .streamStart).consumeBOM
@@ -5281,14 +5282,14 @@ lemma scan_all_flow_context_psv (input : String)
           rw [emit_tokens_size]; simp [ScannerState.mk']
         have h_i0 : i = 0 := by omega
         subst h_i0
-        simp [ScannerState.emit, ScannerState.mk'])
+        simp [ScannerState.emit, ScannerState.mk']),
     (by -- FlowNestingInv for initial state (flowLevel = 0, single non-flow token)
         unfold FlowNestingInv
         split <;> (
           try simp only [consumeBOM_preserves_tokens, consumeBOM_preserves_flowLevel]
           simp only [ScannerState.emit, ScannerState.mk', ScannerState.currentPos]
           unfold flowNesting
-          exact flowNesting_go_streamStart _))
+          exact flowNesting_go_streamStart _)),
     (by -- AllKeysPlaceholderInv for initial state (simpleKey.possible = false, empty stack)
         have h_poss : (match (ScannerState.mk' input |>.emit .streamStart).peek? with
             | some '\uFEFF' => (ScannerState.mk' input |>.emit .streamStart).consumeBOM
@@ -5314,8 +5315,16 @@ lemma scan_all_flow_context_psv (input : String)
         exact ⟨fun hp => absurd hp h_not_poss,
                fun j hj => absurd hj (h_empty j),
                fun hp => absurd hp h_not_poss,
-               fun j hj => absurd hj (h_empty j)⟩)
-    h
+               fun j hj => absurd hj (h_empty j)⟩)⟩
+
+/-- `scan` output satisfies `FlowContextPSV`. -/
+lemma scan_all_flow_context_psv (input : String)
+    (tokens : Array (Positioned YamlToken))
+    (h : scan input = .ok tokens) :
+    FlowContextPSV tokens := by
+  unfold scan at h; simp only [] at h
+  obtain ⟨h_fpsv, h_fni, h_akpi⟩ := seed_flow_inv input _ rfl
+  exact scanLoop_preserves_FlowInv _ _ _ h_fpsv h_fni h_akpi h
 
 /-! ### Filter preservation -/
 
