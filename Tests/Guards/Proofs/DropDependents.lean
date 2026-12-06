@@ -381,7 +381,7 @@ def expectedCensus : String :=
 -- 2026-12-04 (item 561): T 37 → 38 — `SDepth0.step` (StreamBridge) calls `scanNextToken_accum_step`, which `dropClose` reaches.
 -- Increase approved by the owner (Nicolas, 2026-12-05, PR #413).
 -- 2026-12-05 (item 566): T 38 → 39 — `flow_open_of_depth0` (StreamBridge) calls `flow_open_step`.
--- Owner approval requested (PR for item 566).
+-- Owner approval given 2026-12-06 (recorded in item 566).
   "D=4 S=0 R=0 T=39 capstonesInT=2 rawElim=11"
 
 /-- The first ring: two in the library, two in the instruments that exhibit the
