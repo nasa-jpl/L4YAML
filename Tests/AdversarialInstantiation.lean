@@ -22985,7 +22985,7 @@ example {B BF : ScannerState → Prop} {input : String} (g : ScanTraceGap B BF i
     (h1 : 1 ≤ s'.flowLevel) (hb : Depth0 ⟨input.toList, 0⟩ sc ∧ B sc) :
     FlowInv ⟨input.toList, 0⟩ s' ∧ BF s' :=
   have g' := g.flowOpen sc s' h_ok h0 h1 hb
-  ⟨(flow_open_of_depth0 h_ok h0 h1 hb.1 (fun _ _ h => (g'.1 _ _ h).1) (fun _ _ h => (g'.1 _ _ h).2)).elim id (·.elim (absurd · g'.2.1) g'.2.2.1), g'.2.2.2⟩
+  ⟨(flow_open_of_depth0 h_ok h0 h1 hb.1 g'.1).elim id (·.elim (absurd · g'.2.1) g'.2.2.1), g'.2.2.2⟩
 
 /-! Review of item 558: a concrete parked opener.  `OpenFacts` is built for the real scanner state
 after the `---` of `--- [a]`, and `flow_open_step` is run on it.  The seed's facts are the library's
@@ -24633,32 +24633,24 @@ example {sc s_prep : ScannerState} {c : Char} (h : scanNextToken_preprocess sc =
 conclusion, with the two premises it still takes. -/
 lemma seed_open (input : String) {s_prep : ScannerState} {c : Char}
     (h_pre : scanNextToken_preprocess (scanSeed input) = .ok (some (s_prep, c)))
-    (h_c : c = '[' ∨ c = '{')
-    (h_nur : ¬ OpenFinished ⟨input.toList, 0⟩ (scanSeed input) →
-      ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor (scanSeed input) m →
-      ScannerSurfCorr (scanSeed input) sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
-      sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep) :
+    (h_c : c = '[' ∨ c = '{') :
     OpenFacts ⟨input.toList, 0⟩ (scanSeed input) s_prep c ∨ OpenResidue (scanSeed input) ∨
-      OpenFinished ⟨input.toList, 0⟩ (scanSeed input) :=
-  open_facts_of_depth0 (scanSeed_depth0 input).2 (scanSeed_depth0 input).1 h_pre h_c h_nur
+      OpenFinished ⟨input.toList, 0⟩ (scanSeed input) ∨ OpenUnderRun ⟨input.toList, 0⟩ (scanSeed input) s_prep c :=
+  open_facts_of_depth0 (scanSeed_depth0 input).2 (scanSeed_depth0 input).1 h_pre h_c
 
 -- any depth-0 state of the fold
 example {sp : SurfPos} {sc s_prep : ScannerState} {c : Char} (hD : Depth0 sp sc) (h0 : sc.flowLevel = 0)
-    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_c : c = '[' ∨ c = '{')
-    (h_nur : ¬ OpenFinished sp sc → ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m →
-      ScannerSurfCorr sc sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
-      sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep) :
-    OpenFacts sp sc s_prep c ∨ OpenResidue sc ∨ OpenFinished sp sc := open_facts_of_depth0 hD h0 h_pre h_c h_nur
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_c : c = '[' ∨ c = '{') :
+    OpenFacts sp sc s_prep c ∨ OpenResidue sc ∨ OpenFinished sp sc ∨ OpenUnderRun sp sc s_prep c :=
+  open_facts_of_depth0 hD h0 h_pre h_c
 
 /-- The composite on any depth-0 state with no residue and no finished node: the base open's `FlowInv`. -/
 lemma open_of_depth0 {sp : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
     (h1 : 1 ≤ s'.flowLevel) (hD : Depth0 sp sc) (hR : ¬ OpenResidue sc)
     (hF : ¬ OpenFinished sp sc) (h_c : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → c = '[' ∨ c = '{')
-    (h_nur : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ OpenFinished sp sc →
-      ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m →
-      ScannerSurfCorr sc sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
-      sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep) :
-    FlowInv sp s' := (flow_open_of_depth0 h_ok h0 h1 hD h_c h_nur).resolve_right (not_or.mpr ⟨hR, hF⟩)
+    (hU : ∀ s_prep c, ¬ OpenUnderRun sp sc s_prep c) :
+    FlowInv sp s' := (flow_open_of_depth0 h_ok h0 h1 hD h_c).resolve_right
+      (not_or.mpr ⟨hR, not_or.mpr ⟨hF, fun ⟨_, _, _, h⟩ => hU _ _ h⟩⟩)
 
 /-- `OpenResidue`, decided on the state. -/
 def residueB (sc : ScannerState) : Bool := sc.directivesPresent || !(goOut sc.tokens.toList []).2.isEmpty
@@ -24689,13 +24681,12 @@ lemma seed_flow_open (input : String) (hB : seedOK input = true) {s' : ScannerSt
     (fun s_prep c h_pre => by
       rw [h_pre] at h_c
       simpa only [Bool.or_eq_true, beq_iff_eq] using h_c)
-    (fun s_prep c _ _ m sp_scan sp_prep sp_mid hfl _ _ _ _ ⟨j, _, hj, _⟩ => by
-      have := hfl.2; omega)
-  rcases h with h | h | h
+  rcases h with h | h | h | ⟨_, _, _, m, _, _, _, _, _, _, hfl, _, _, _, _, _, j, _, hj, _⟩
   · exact h
   · exact absurd h (residue_false h_res)
   · obtain ⟨_, _, _, _, _, h⟩ := h
     omega
+  · have := hfl.2; omega
 
 /-- Seeds whose first step is a base open. -/
 def seedRows : List String := ["[a]", "{a: b}", "[]", "\n[a]", "# c\n  [a]", "  {a: b}"]
@@ -24802,17 +24793,20 @@ open L4YAML.Proofs.Serialization.TokenEvents L4YAML.Proofs.Serialization.TraceOf
 /-- The restated field's body (its `BF` conjunct aside) at a seed `P166.seedOK` accepts. -/
 lemma seed_field (input : String) (hB : P166.seedOK input = true) (s' : ScannerState) :
     (∀ s_prep c, scanNextToken_preprocess (scanSeed input) = .ok (some (s_prep, c)) →
-      OpenLanding ⟨input.toList, 0⟩ (scanSeed input) s_prep c) ∧ ¬ OpenResidue (scanSeed input) ∧
-    (OpenFinished ⟨input.toList, 0⟩ (scanSeed input) → FlowInv ⟨input.toList, 0⟩ s') := by
+      OpenLanding c) ∧ ¬ OpenResidue (scanSeed input) ∧
+    (OpenFinished ⟨input.toList, 0⟩ (scanSeed input) ∨
+        (∃ s_prep c, scanNextToken_preprocess (scanSeed input) = .ok (some (s_prep, c)) ∧
+          OpenUnderRun ⟨input.toList, 0⟩ (scanSeed input) s_prep c) →
+      FlowInv ⟨input.toList, 0⟩ s') := by
   simp only [P166.seedOK, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at hB
   obtain ⟨⟨⟨⟨h_col, h_min⟩, h_res⟩, h_off⟩, h_c⟩ := hB
-  refine ⟨fun s_prep c h_pre => ⟨?_, fun _ => ?_⟩, P166.residue_false h_res, fun h => ?_⟩
+  refine ⟨fun s_prep c h_pre => ?_, P166.residue_false h_res, fun h => ?_⟩
   · rw [h_pre] at h_c
-    simpa only [Bool.or_eq_true, beq_iff_eq] using h_c
-  · intro m sp_scan sp_prep sp_mid hfl _ _ _ _ ⟨j, _, hj, _⟩
-    have := hfl.2; omega
-  · obtain ⟨_, _, _, _, _, h⟩ := h
-    omega
+    simpa only [OpenLanding, Bool.or_eq_true, beq_iff_eq] using h_c
+  · rcases h with h | ⟨_, _, _, m, _, _, _, _, _, _, hfl, _, _, _, _, _, j, _, hj, _⟩
+    · obtain ⟨_, _, _, _, _, h⟩ := h
+      omega
+    · have := hfl.2; omega
 
 -- Review of item 567: why the `...` landing is owed only behind a marker a trace of the input ends
 -- before.  Any cursor at column 3 stands behind an `SCDocumentEnd` of some other input: the cursor
@@ -25200,6 +25194,65 @@ def testIffSkeleton (state : IO.Ref TestCollector) : IO Unit := do
   check state "P169 G1 three accepted inputs with a marker line a plain scalar can fold over: two documents, state holds" P169.g1
   check state "P169 G2 `&a⏎*a` and `*a` are refused; the first scans with a well-formed event list" P169.g2
 end P169Test
+
+/-! **Priority 170 (item 570): the under-run exclusion refuted; the under-run is a side
+(`OpenUnderRun`).**  Read on real states: an open that crosses a line and lands left of the state's
+floor is accepted by the scanner's open step, and by `parseYaml` when a `:` follows (`k:⏎[a]: b`). -/
+namespace P170
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.CouplingBridge
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+
+-- the side needs a floor above 0: it is empty at a root open
+example {sp : SurfPos} {sc s_prep : ScannerState} {c : Char} (h : OpenUnderRun sp sc s_prep c) :
+    0 < L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc := by
+  obtain ⟨m, _, _, _, _, _, _, hfl, _, _, _, _, _, j, _, hj, _⟩ := h
+  have := hfl.2; omega
+
+-- the producer on any depth-0 state: four sides, no landing premise
+example {sp : SurfPos} {sc s_prep : ScannerState} {c : Char} (hD : Depth0 sp sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_c : c = '[' ∨ c = '{')
+    (hR : ¬ OpenResidue sc) (hF : ¬ OpenFinished sp sc) (hU : ¬ OpenUnderRun sp sc s_prep c) :
+    OpenFacts sp sc s_prep c :=
+  (open_facts_of_depth0 hD h0 h_pre h_c).resolve_right (not_or.mpr ⟨hR, not_or.mpr ⟨hF, hU⟩⟩)
+
+structure Row where
+  park : String
+  col : Nat
+  floor : Nat
+deriving Repr, BEq
+
+/-- (depth-0 opens, those that cross a line and land left of the floor with no indent check armed). -/
+def tally (rows : List String) : Nat × List Row := Id.run do
+  let mut n := 0
+  let mut under : List Row := []
+  for s in rows do
+    for sc in P166.statesOf s do
+      if sc.flowLevel == 0 then
+        match scanNextToken sc, scanNextToken_preprocess sc with
+        | .ok (some s'), .ok (some (s_prep, _)) =>
+          if 1 ≤ s'.flowLevel then
+            n := n + 1
+            let fl := L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc
+            if sc.line < s_prep.line && s_prep.col < fl && !sc.needIndentCheck then
+              under := ⟨P136.parkOf sc.tokens.toList, s_prep.col, fl⟩ :: under
+        | _, _ => pure ()
+  return (n, under.reverse)
+def corpus : Nat × List Row := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def fixtures : List String :=
+  ["k:\n[a]: b", "- k:\n  [a]: b", "? \n[a]: b", "k: &x\n[a]: b", "k: !t\n[a]: b",
+   "k:\n[a]", "-\n[a]", "k:\n [a]", "- [a]", "k: v\n[a]: b"]
+/-- Per fixture: its under-run opens, and whether `parseYaml` accepts the input. -/
+def fixtureRows : List (List Row × Bool) :=
+  fixtures.map fun s => ((tally [s]).2, (L4YAML.TokenParser.parseYaml s).toOption.isSome)
+-- corpus: 289 depth-0 opens; one under-run, off a finished content node (the `OpenFinished` side)
+#guard corpus == (289, [⟨"pendingContent", 0, 1⟩])
+-- fixtures: five accepted under-runs off an empty park, two refused, two with no under-run, one finished side
+#guard fixtureRows ==
+  [([⟨"pendingMapValue", 0, 1⟩], true), ([⟨"pendingMapValue", 2, 3⟩], true), ([⟨"pendingKey", 0, 1⟩], true),
+   ([⟨"pendingProps", 0, 1⟩], true), ([⟨"pendingProps", 0, 1⟩], true),
+   ([⟨"pendingMapValue", 0, 1⟩], false), ([⟨"pendingBlock", 0, 1⟩], false),
+   ([], true), ([], true), ([⟨"pendingContent", 0, 1⟩], true)]
+end P170
 
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
