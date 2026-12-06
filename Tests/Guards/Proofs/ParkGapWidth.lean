@@ -594,7 +594,8 @@ def expectedLadder : List String :=
    -- (`TraceOf/ContentBridge`) holds `hok` / `h_pre`: the T mask's content-step transport, route (μ).
    -- 2026-12-04 (§5.6 [39] `%` escapes): 197 → 198 — `propertyScanEscapesOk_of_dispatch` holds the `!` arm's `hok`.
    -- 2026-12-05 (item 565): 198 → 199 — `TPendingNode.props_floor` (StreamBridge) holds the property arm's `hok`.
-   "scanNextToken_dispatchContent holders=199 edge=3 chain=1",
+   -- 2026-12-06 (item 566, review): 199 → 200 — `TPendingNode.content_offset_pos` (StreamBridge) holds the content dispatch.
+   "scanNextToken_dispatchContent holders=200 edge=3 chain=1",
    -- 2026-11-12 (item 487, S3 slice (4) PR 2): preprocess holders 251 → 254 — `tailOf_preprocess_eq`, `contentLead_of_interior`, `accum_step_content_traceK`.
    -- 2026-11-13 (item 489): 254 → 255 — `accum_step_content_pairB` holds `h_preprocess`.
    -- 2026-11-14 (item 490): 255 → 256 — `accum_step_content_pairK` holds `h_preprocess`.

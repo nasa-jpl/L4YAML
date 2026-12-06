@@ -19655,10 +19655,11 @@ example (sp_start sp sp_prep sp_a sp_mid : SurfPos) (s_prep s' : ScannerState) (
     (hcorr : ScannerSurfCorr s_prep sp_prep) (hcorr' : ScannerSurfCorr s' sp_a)
     (hpeek : s_prep.peek? = some c) (h_depth : s_prep.flowLevel = 0)
     (h_dispatch : scanNextToken_dispatchContent s_prep c = .ok s') (h_ssl : SSLComments sp_a sp_mid)
-    (h_nicP : s_prep.needIndentCheck = false) :
+    (h_nicP : s_prep.needIndentCheck = false)
+    (h_nd : s_prep.col = 0 → atDocumentBoundary s_prep = false) :
     ∃ ev_n, (goOut s'.tokens.toList []).1 = ev_n ∧ TLYamlStream sp_start sp_mid ev_n := by
   obtain ⟨ev_n, hS', h_park⟩ := TPendingNode.content_step_noPending hS h_sep arm hcorr hcorr' hpeek h_depth
-    h_dispatch (fun sp_m ev h => by simpa using TLYamlStream.bareRoute h_nodoc sp_m ev h) h_nicP
+    h_dispatch (fun sp_m ev h => by simpa using TLYamlStream.bareRoute h_nodoc sp_m ev h) h_nicP h_nd
   exact ⟨ev_n, by simpa using congrArg Prod.fst hS'.events,
     by simpa using TPendingNode.close_with_ssl hS' h_park h_ssl⟩
 
@@ -19671,10 +19672,11 @@ example (sp_start sp sp_prep sp_a sp_mid : SurfPos) (s_prep s' : ScannerState) (
     (h_dispatch : scanNextToken_dispatchContent s_prep c = .ok s')
     (h_route : ∀ sp_m ev_n, TBlockNode 0 .blockIn sp sp_m ev_n → TLYamlStream sp_start sp_m (ev_c ++ ev_n))
     (h_ssl : SSLComments sp_a sp_mid)
-    (h_nicP : s_prep.needIndentCheck = false) :
+    (h_nicP : s_prep.needIndentCheck = false)
+    (h_nd : s_prep.col = 0 → atDocumentBoundary s_prep = false) :
     ∃ ev_n, (goOut s'.tokens.toList []).1 = ev_c ++ ev_n ∧ TLYamlStream sp_start sp_mid (ev_c ++ ev_n) := by
   obtain ⟨ev_n, hS', h_park⟩ := TPendingNode.content_step_noPending hS h_sep arm hcorr hcorr' hpeek h_depth
-    h_dispatch h_route h_nicP
+    h_dispatch h_route h_nicP h_nd
   exact ⟨ev_n, congrArg Prod.fst hS'.events, TPendingNode.close_with_ssl hS' h_park h_ssl⟩
 end Statements
 
@@ -19867,11 +19869,12 @@ example (sp_start sp_block sp_node sp_prep sp_a sp_mid : SurfPos) (s_prep s' : S
     (h_route : ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_node sp_m ev_n →
       TLYamlStream sp_start sp_m (ev_c ++ ev_o ++ ev_n))
     (h_ssl : SSLComments sp_a sp_mid)
-    (h_nicP : s_prep.needIndentCheck = false) :
+    (h_nicP : s_prep.needIndentCheck = false)
+    (h_nd : s_prep.col = 0 → atDocumentBoundary s_prep = false) :
     ∃ ev_n, (goOut s'.tokens.toList []).1 = ev_c ++ (ev_o ++ ev_n) ∧
       TLYamlStream sp_start sp_mid (ev_c ++ (ev_o ++ ev_n)) := by
   obtain ⟨ev_n, hS', h_park⟩ := TPendingNode.content_step_routed hS h_sep arm hcorr hcorr' hpeek h_depth
-    h_dispatch h_route h_nicP
+    h_dispatch h_route h_nicP h_nd
   exact ⟨ev_n, congrArg Prod.fst hS'.events, TPendingNode.close_with_ssl hS' h_park h_ssl⟩
 
 /-- `---` then content, from the park `docStart_step_noPending` leaves (`ed = []`, the route
@@ -19884,12 +19887,13 @@ example (sp_start sp sp_pre sp_scan sp_prep sp_a sp_mid : SurfPos) (s_prep s' : 
     (hcorr : ScannerSurfCorr s_prep sp_prep) (hcorr' : ScannerSurfCorr s' sp_a)
     (hpeek : s_prep.peek? = some c) (h_depth : s_prep.flowLevel = 0)
     (h_dispatch : scanNextToken_dispatchContent s_prep c = .ok s') (h_ssl : SSLComments sp_a sp_mid)
-    (h_nicP : s_prep.needIndentCheck = false) :
+    (h_nicP : s_prep.needIndentCheck = false)
+    (h_nd : s_prep.col = 0 → atDocumentBoundary s_prep = false) :
     ∃ ev_n, TLYamlStream sp_start sp_mid (ev_c ++ .beginDocument :: ev_n) := by
   obtain ⟨ev_n, hS', h_park⟩ := TPendingNode.content_step_docStart (ed := []) hS
     (fun sp_end eb hb => by
       simpa using TLYamlStream.explicitRoute h_stream (TPendingNode.SSLComments_to_GStar_prefix h_col h_pre) hde hb)
-    h_sep arm hcorr hcorr' hpeek h_depth h_dispatch h_nicP
+    h_sep arm hcorr hcorr' hpeek h_depth h_dispatch h_nicP h_nd
   exact ⟨ev_n, by simpa using TPendingNode.close_with_ssl hS' h_park h_ssl⟩
 
 /-- `...` then content: the closed trace, `endDocument`, then the step's events. -/
@@ -19901,11 +19905,12 @@ example (sp_start sp_block sp_scan sp_land sp_prep sp_a sp_mid : SurfPos) (s_pre
     (hcorr : ScannerSurfCorr s_prep sp_prep) (hcorr' : ScannerSurfCorr s' sp_a)
     (hpeek : s_prep.peek? = some c) (h_depth : s_prep.flowLevel = 0)
     (h_dispatch : scanNextToken_dispatchContent s_prep c = .ok s') (h_ssl : SSLComments sp_a sp_mid)
-    (h_nicP : s_prep.needIndentCheck = false) :
+    (h_nicP : s_prep.needIndentCheck = false)
+    (h_nd : s_prep.col = 0 → atDocumentBoundary s_prep = false) :
     ∃ ev_n, (goOut s'.tokens.toList []).1 = ev_c ++ .endDocument :: ev_n ∧
       TLYamlStream sp_start sp_mid (ev_c ++ .endDocument :: ev_n) := by
   obtain ⟨ev_n, hS', h_park⟩ := TPendingNode.content_step_docEnd hS h_marker h_land h_sep arm hcorr hcorr'
-    hpeek h_depth h_dispatch h_nicP
+    hpeek h_depth h_dispatch h_nicP h_nd
   exact ⟨ev_n, congrArg Prod.fst hS'.events, TPendingNode.close_with_ssl hS' h_park h_ssl⟩
 
 /-- A value behind the run `content_step_noPending` parked at the first document (`ev_o = []`, the route
@@ -22816,12 +22821,13 @@ example {sp_start sp_block sp_base sp_tok : SurfPos} {s' : ScannerState} {m : Na
     (h_route : FlowRoute sp_start sp_base m (ev_c ++ ev_o))
     (hT : TFlowContent m .flowOut sp_base sp_tok evs)
     (h_corr : ScannerSurfCorr s' sp_tok)
-    (h_go : goOut s'.tokens.toList [] = (ev_c ++ ev_o ++ evs, [])) :
+    (h_go : goOut s'.tokens.toList [] = (ev_c ++ ev_o ++ evs, []))
+    (h_off : 0 < s'.offset) :
     TDepth0 sp_start s' :=
   ⟨false, sp_block, sp_tok, ev_c, ev_o ++ evs, [], ⟨h_stream, by simpa [List.append_assoc] using h_go⟩,
     .pendingContent sp_block sp_tok sp_tok ev_c (ev_o ++ evs)
       (fun sp_mid h_ssl => by simpa [List.append_assoc] using h_route sp_tok evs hT sp_mid h_ssl)
-      (GStar.nil _), h_corr, nofun⟩
+      (GStar.nil _) h_off, h_corr, nofun⟩
 
 -- The fold's step, both faces read: staying inside keeps the state; the base close is `TDepth0`.
 example {sp : SurfPos} {sc s' : ScannerState} (h : scanNextToken sc = .ok (some s'))
@@ -24407,7 +24413,7 @@ example (hP : TPendingNode sp_start sc false sp_block sp_scan ev_c ev p) :
         p = []) ∨
       (ev = [.endDocument] ∧ SCDocumentEnd sp_block sp_scan) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream sp_start sp_mid (ev_c ++ ev)) ∧
-        GStar SSWhite sp_gram sp_scan) :=
+        GStar SSWhite sp_gram sp_scan ∧ 0 < sc.offset) :=
   TPendingNode.contentPark (c := '[') hP (by decide)
 
 example (hP : TPendingNode sp_start sc false sp_block sp_scan ev_c ev p) :=
@@ -24448,7 +24454,7 @@ lemma park_side {sp_start sp_block sp_scan : SurfPos} {sc : ScannerState} {ev_c 
     (∃ j, j ≤ m ∧ TPendingNode.ContentPark sp_start sp_scan '[' ev_c j ev ∧
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc j ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream sp_start sp_mid (ev_c ++ ev)) ∧
-        GStar SSWhite sp_gram sp_scan) := by
+        GStar SSWhite sp_gram sp_scan ∧ 0 < sc.offset) := by
   rcases TPendingNode.contentPark (c := '[') hP (by decide) with ⟨j, hp, hf, hn, _⟩ | ⟨_, h0, _⟩ | ⟨he, _⟩ | h
   · exact .inl ⟨j, h_max j hf, hp, hf, hn⟩
   · exact absurd h0 h_col
@@ -24472,7 +24478,7 @@ example (s : ScannerState) (h : P158.stateAt "- [a]" 1 = some s) (ev_o : List Ev
     (∃ j, j ≤ 1 ∧ TPendingNode.ContentPark ⟨"- [a]".toList, 0⟩ ⟨[' ', '[', 'a', ']'], 1⟩ '[' [] j ev_o ∧
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor s j ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream ⟨"- [a]".toList, 0⟩ sp_mid ([] ++ ev_o)) ∧
-        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 1⟩) := by
+        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 1⟩ ∧ 0 < s.offset) := by
   obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "- [a]" 1 1 = true)
   exact park_side (.pendingBlock ⟨"- [a]".toList, 0⟩ _ 0 [] ev_o h_close hf hn) (by decide) h_ev hmax
 
@@ -24483,7 +24489,7 @@ example (s : ScannerState) (h : P158.stateAt "k: [a]" 2 = some s) (ev_o : List E
     (∃ j, j ≤ 1 ∧ TPendingNode.ContentPark ⟨"k: [a]".toList, 0⟩ ⟨[' ', '[', 'a', ']'], 2⟩ '[' [] j ev_o ∧
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor s j ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream ⟨"k: [a]".toList, 0⟩ sp_mid ([] ++ ev_o)) ∧
-        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 2⟩) := by
+        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 2⟩ ∧ 0 < s.offset) := by
   obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "k: [a]" 2 1 = true)
   exact park_side (.pendingMapValue ⟨"k: [a]".toList, 0⟩ _ 0 [] ev_o h_close hf hn) (by decide) h_ev hmax
 
@@ -24498,7 +24504,7 @@ example (s : ScannerState) (h : P158.stateAt "&x [a]" 1 = some s) (sp_node sp_p 
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor s j ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid →
           TLYamlStream ⟨"&x [a]".toList, 0⟩ sp_mid ([] ++ ([.beginDocument] ++ ev_p))) ∧
-        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 2⟩) := by
+        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 2⟩ ∧ 0 < s.offset) := by
   obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "&x [a]" 1 0 = true)
   exact park_side (.pendingProps ⟨"&x [a]".toList, 0⟩ _ sp_node sp_p 0 [] [.beginDocument] ev_p h_sep h_props
     h_route hf hn) (by decide) (by simp) hmax
@@ -24510,7 +24516,7 @@ example (s : ScannerState) (h : P158.stateAt "--- [a]" 1 = some s) :
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor s j ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid →
           TLYamlStream ⟨"--- [a]".toList, 0⟩ sp_mid ([] ++ [.beginDocument])) ∧
-        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 3⟩) := by
+        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 3⟩ ∧ 0 < s.offset) := by
   obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "--- [a]" 1 0 = true)
   have hl : "--- [a]".toList = ['-', '-', '-', ' ', '[', 'a', ']'] := by decide
   refine park_side (.pendingDocStart ⟨"--- [a]".toList, 0⟩ _ [] [] (fun sp_end eb hb => ?_) hf hn) (by decide)
@@ -24525,7 +24531,7 @@ example (s : ScannerState) (h : P158.stateAt "[a]" 0 = some s)
     (h_nodoc : GStar SLDocumentPrefix ⟨"[a]".toList, 0⟩ ⟨"[a]".toList, 0⟩) :
     ((⟨"[a]".toList, 0⟩ : SurfPos).col = 0 ∧ ([] : List Event) = []) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream ⟨"[a]".toList, 0⟩ sp_mid ([] ++ [])) ∧
-        GStar SSWhite sp_gram ⟨"[a]".toList, 0⟩) := by
+        GStar SSWhite sp_gram ⟨"[a]".toList, 0⟩ ∧ 0 < s.offset) := by
   have hnic : (match P158.stateAt "[a]" 0 with | some s => s.needIndentCheck | none => false) = true := by
     native_decide
   rw [h] at hnic
@@ -24544,7 +24550,7 @@ example (s : ScannerState) (sp_start sp_block sp_scan : SurfPos) (ev_c : List Ev
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor s m ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
       SCDocumentEnd sp_block sp_scan ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream sp_start sp_mid (ev_c ++ [.endDocument])) ∧
-        GStar SSWhite sp_gram sp_scan) := by
+        GStar SSWhite sp_gram sp_scan ∧ 0 < s.offset) := by
   rcases TPendingNode.contentPark (c := '[') (TPendingNode.pendingDocEnd (sp_start := sp_start) (sc := s)
     sp_block sp_scan ev_c [] h_marker) (by decide) with ⟨m, hp, hf, hn, _⟩ | ⟨_, _, he, _⟩ | ⟨_, hm⟩ | h
   · exact .inl ⟨m, hp, hf, hn⟩
@@ -24669,18 +24675,18 @@ lemma residue_false {sc : ScannerState} (h : residueB sc = false) : ¬ OpenResid
 a bracket after the preprocess, no residue. -/
 def seedOK (input : String) : Bool :=
   (scanSeed input).col == 0 && L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf (scanSeed input) == 0 &&
-  !residueB (scanSeed input) &&
+  !residueB (scanSeed input) && (scanSeed input).offset == 0 &&
   match scanNextToken_preprocess (scanSeed input) with
   | .ok (some (_, c)) => c == '[' || c == '{'
   | _ => false
 
 /-- The composite at the seed of a real input, every premise discharged off the state: the base
-open's `FlowInv`, or the finished side (which no state fact refutes at the seed). -/
+open's `FlowInv` alone (the finished side needs a cursor past the input's start). -/
 lemma seed_flow_open (input : String) (hB : seedOK input = true) {s' : ScannerState}
     (h_ok : scanNextToken (scanSeed input) = .ok (some s')) (h1 : 1 ≤ s'.flowLevel) :
-    FlowInv ⟨input.toList, 0⟩ s' ∨ OpenFinished ⟨input.toList, 0⟩ (scanSeed input) := by
+    FlowInv ⟨input.toList, 0⟩ s' := by
   simp only [seedOK, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at hB
-  obtain ⟨⟨⟨h_col, h_min⟩, h_res⟩, h_c⟩ := hB
+  obtain ⟨⟨⟨⟨h_col, h_min⟩, h_res⟩, h_off⟩, h_c⟩ := hB
   have h := flow_open_of_depth0 h_ok (scanSeed_depth0 input).1 h1 (scanSeed_depth0 input).2
     (fun s_prep c h_pre => by
       rw [h_pre] at h_c
@@ -24691,9 +24697,10 @@ lemma seed_flow_open (input : String) (hB : seedOK input = true) {s' : ScannerSt
     (fun s_prep c _ sp_block sp_scan sp_prep hm hc _ => by
       cases hm; have := hc.col_eq; simp only at this; omega)
   rcases h with h | h | h
-  · exact .inl h
+  · exact h
   · exact absurd h (residue_false h_res)
-  · exact .inr h
+  · obtain ⟨_, _, _, _, _, h⟩ := h
+    omega
 
 /-- Seeds whose first step is a base open. -/
 def seedRows : List String := ["[a]", "{a: b}", "[]", "\n[a]", "# c\n  [a]", "  {a: b}"]
@@ -24702,8 +24709,16 @@ def g4 : Bool := seedRows.all fun s => seedOK s &&
   | .ok (some s') => s'.flowLevel == 1
   | _ => false
 def g5 : Bool := ["%TAG !e! x\n--- [a]", "a\n[b]", "- [a]"].all fun s => !seedOK s
+/-- The finished side's cursor fact: every state behind a step is past the input's start; a seed is
+at it, a BOM seed excepted (so `seed_flow_open` does not cover a BOM). -/
+def g6 : Bool :=
+  (P113.allRows ++ P118.extraRows ++ P135.extraRows).all (fun s =>
+    (statesOf s).tail.all fun sc => 0 < sc.offset) &&
+  seedRows.all (fun s => (scanSeed s).offset == 0) &&
+  0 < (scanSeed "\uFEFF[a]").offset && !seedOK "\uFEFF[a]"
 #guard g4
 #guard g5
+#guard g6
 end P166
 namespace P166Test
 def testOpenFactsProducer (state : IO.Ref TestCollector) : IO Unit := do
@@ -24713,6 +24728,7 @@ def testOpenFactsProducer (state : IO.Ref TestCollector) : IO Unit := do
   check state "P166 G3 fixtures: dedents, pending handles, `...`, a property run" P166.g3
   check state s!"P166 G4 {P166.seedRows.length} seeds whose first step is a base open: premises decided, depth 1 after the step" P166.g4
   check state "P166 G5 seeds refused by the decision: a directive, a scalar, a `-`" P166.g5
+  check state "P166 G6 the cursor is past the start behind every corpus step, at it on the seeds (a BOM seed excepted)" P166.g6
 end P166Test
 
 namespace P147Test
