@@ -312,6 +312,8 @@ def expectedAbsorbReaders : List String :=
 -- 2026-11-15 (item 520): mentions 43 → 44 — `accum_step_flow_pairK` (ContentBridge) mentions `FlowArm` in its
 -- conclusion; `broken=3` unmoved: `openBase` stays in the escape class though its landing is now carried (`h_sp`).
 -- 2026-11-17 (item 522): mentions 44 → 45 — `accum_step_key_pairK` concludes `KeyArm` (ContentBridge §12).
+-- 2026-11-26: the retired off-column wrapper removes one mention; the
+-- compiler remeasured 45 -> 44 while the detector and carrier inventory stay intact.
 def expectedLine : String :=
   -- 2026-11-12 (item 487): prods 172 → 173, ctors 328 → 330, anchoredOnly 17 → 19 — `ContentLead` (two anchored arms).
   -- 2026-11-13 (item 489, the landing agreement): prods 173 → 174 (`LastNonWhite`, ContentBridge §7, read now that
@@ -323,7 +325,7 @@ def expectedLine : String :=
   -- 2026-12-03 (item 555): mentions 45 → 47 — `FlowInv` holds `BlockStack` and `flow_fold_step` destructures it (StreamBridge).
   -- 2026-12-03 (item 558): mentions 47 → 49 — `OpenFacts` holds `BlockStack` and `flow_open_step` destructures it (StreamBridge).
   -- 2026-12-03 (item 561): mentions 49 → 52, producers 21 → 22 — `SDepth0` holds `BlockStack`, `SDepth0.step` destructures and rebuilds it, `scanSeed_depth0` builds it (`.nil`); which of them the reader counts as the producer was not read.
-  "prods=175 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=52 producers=22 absorbReaders=5 absorbPlainReaders=0"
+  "prods=175 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=51 producers=22 absorbReaders=5 absorbPlainReaders=0"
 
 /-- Non-circularity, items 242–245's check: the closing lemma spends item 244's
     span (`glit`), lands in the candidate arm (`arm`), and routes through no

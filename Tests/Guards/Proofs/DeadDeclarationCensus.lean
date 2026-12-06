@@ -102,6 +102,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- (thm 4254 → 4266), A-campaign 1145 → 1161 — StreamBridge's `TResumeFrames` (the inductive and its two constructors),
 -- `frameTail`, `seqEntries_of_tail`, `mapEntries_of_tail` and the ten `TResumeFrames.*` lemmas, unreached until the fold
 -- produces the frames; A-orphan 100 → 99 (Priority 147's lemmas spend all of them and `TLYamlStream.bareRoute`).
+-- 2026-11-26: one consumed actual-column lemma replaces the retired off-column
+-- wrapper and singleton helper: population 14050 -> 14049, thm 10170 -> 10169.
+-- The compiler leaves the unreached classes, B-roster and cluster roots unchanged.
 -- 2026-11-27: integration over owner item 538 retains both source changes.
 -- The following snapshot is provisional until the native compiler remeasures this merge.
 -- 2026-12-02 (item 548): population 14087 → 14100 (thm 10192 → 10201, def 2514 → 2516), unreached 5985 → 5998
@@ -144,7 +147,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `TPendingNode.props_floor` and `TPendingNode.contentPark` (StreamBridge).  A-orphan stays 94: `contentPark` read 95 while only anonymous
 -- examples applied it; the test lemma `P165.park_side` now references it (`dead-census` lists orphans by name; no library reader yet).
 def expectedDeadCensus : String :=
-  "population=14185 thm=10245 def=2551 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6055 thm=4311 A-campaign=1220 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14184 thm=10244 def=2551 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6055 thm=4311 A-campaign=1220 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
