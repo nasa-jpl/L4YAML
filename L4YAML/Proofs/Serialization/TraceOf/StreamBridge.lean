@@ -1681,12 +1681,19 @@ lemma open_facts_of_depth0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c : 
     (hD : Depth0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_value : c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*')
-    (h_nur : ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m →
+    (h_nur : ¬ OpenFinished sp_start sc →
+      ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m →
       ScannerSurfCorr sc sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
       sp_mid.col = 0 → ¬ WhiteRunUnderRun m sp_mid sp_prep)
-    (h_land : ∀ sp_block sp_scan sp_prep, SCDocumentEnd sp_block sp_scan → ScannerSurfCorr sc sp_scan →
+    (h_land : ¬ OpenFinished sp_start sc →
+      ∀ sp_block sp_scan sp_prep ev, TLYamlStream sp_start sp_block ev → SCDocumentEnd sp_block sp_scan →
+      ScannerSurfCorr sc sp_scan →
       ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
     OpenFacts sp_start sc s_prep c ∨ OpenResidue sc ∨ OpenFinished sp_start sc := by
+  by_cases hF : OpenFinished sp_start sc
+  · exact .inr (.inr hF)
+  have h_nur := h_nur hF
+  have h_land := h_land hF
   obtain ⟨⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, hdT⟩,
     ⟨bS, sp_gram, sp_block, sp_flow, sp_scan', h_stream, h_flow, h_pending, hdS, h_corr', h_stack⟩, hB⟩ := hD
   obtain rfl := ScannerSurfCorr_unique h_corr' h_corr
@@ -1710,7 +1717,7 @@ lemma open_facts_of_depth0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c : 
     · subst hp
       exact .inl ⟨sp_gram, sp_block, sp_block, sp_flow, sp_scan', sp_blockT, ev_c, _, 0, h_stream, h_stack, h_flowT,
         h_pending, h_corr, hB, hS.stream, h_tr,
-        .inr (.inr ⟨rfl, rfl, h_marker, fun sp_prep hc => h_land _ _ sp_prep h_marker h_corr hc⟩)⟩
+        .inr (.inr ⟨rfl, rfl, h_marker, fun sp_prep hc => h_land _ _ sp_prep _ hS.stream h_marker h_corr hc⟩)⟩
     · exact .inr (.inl (.inr (by rw [hS.events]; exact hp)))
   · exact .inr (.inr ⟨_, sp_g, h_corr, by rw [hS.events]; exact h_closable, h_run.1, h_run.2⟩)
 
@@ -1858,13 +1865,13 @@ lemma flow_open_of_depth0 {sp_start : SurfPos} {sc s' : ScannerState}
     (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
     (hD : Depth0 sp_start sc)
     (h_value : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*')
-    (h_nur : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+    (h_nur : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ OpenFinished sp_start sc →
       ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m →
       ScannerSurfCorr sc sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
       sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep)
-    (h_land : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
-      ∀ sp_block sp_scan sp_prep, SCDocumentEnd sp_block sp_scan → ScannerSurfCorr sc sp_scan →
-      ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
+    (h_land : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ OpenFinished sp_start sc →
+      ∀ sp_block sp_scan sp_prep ev, TLYamlStream sp_start sp_block ev → SCDocumentEnd sp_block sp_scan →
+      ScannerSurfCorr sc sp_scan → ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
     FlowInv sp_start s' ∨ OpenResidue sc ∨ OpenFinished sp_start sc := by
   by_cases hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c
   · exact .inl (flow_open_step sp_start sc s' h_ok h0 h1 hO)
@@ -1876,14 +1883,19 @@ lemma flow_open_of_depth0 {sp_start : SurfPos} {sc s' : ScannerState}
 
 /-- **What a depth-0 `[` / `{` owes beside the depth-0 state** (item 567): the three premises of
 `flow_open_of_depth0` at one preprocess — the character is no property or alias indicator, a
-line-start landing does not under-run a floor, and a bracket behind `...` stands on a later line. -/
-@[expose] def OpenLanding (sc s_prep : ScannerState) (c : Char) : Prop :=
+line-start landing does not under-run a floor, and a bracket behind `...` stands on a later line.
+The two landings are owed only off a finished content node (a sibling key `k: v⏎[a]: b` lands left
+of the value's floor), and the `...` is one a trace of the input ends before (any cursor at
+column 3 stands behind an `SCDocumentEnd` of some other input, e.g. `--- [a]`). -/
+@[expose] def OpenLanding (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
   (c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*') ∧
-  (∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m →
-    ScannerSurfCorr sc sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
-    sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep) ∧
-  (∀ sp_block sp_scan sp_prep, SCDocumentEnd sp_block sp_scan → ScannerSurfCorr sc sp_scan →
-    ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep)
+  (¬ OpenFinished sp_start sc →
+    (∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m →
+      ScannerSurfCorr sc sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
+      sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep) ∧
+    (∀ sp_block sp_scan sp_prep ev, TLYamlStream sp_start sp_block ev → SCDocumentEnd sp_block sp_scan →
+      ScannerSurfCorr sc sp_scan → ScannerSurfCorr s_prep sp_prep →
+      ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep))
 
 /-- **What `scan_trace` still owes.**  `B` is what the block steps need beside `TDepth0` (the
 frames tied to `sc.indents`, the saved key's slots); `BF` is the part of it frozen across a flow
@@ -1900,7 +1912,7 @@ structure ScanTraceGap (B BF : ScannerState → Prop) (input : String) : Prop wh
   and the step off a finished content node (the implicit-key open); `OpenFacts` is the fold's. -/
   flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
     Depth0 ⟨input.toList, 0⟩ sc ∧ B sc →
-    (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenLanding sc s_prep c) ∧
+    (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenLanding ⟨input.toList, 0⟩ sc s_prep c) ∧
     ¬ OpenResidue sc ∧
     (OpenFinished ⟨input.toList, 0⟩ sc → FlowInv ⟨input.toList, 0⟩ s') ∧ BF s'
   flowStep : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → 1 ≤ s'.flowLevel →
@@ -1958,7 +1970,7 @@ lemma scanLoop_trace_of_gap {B BF : ScannerState → Prop} {input : String}
       · rcases Nat.eq_zero_or_pos sc.flowLevel with h_sc | h_sc
         · obtain ⟨h_land, h_res, h_fin, h_bf⟩ := g.flowOpen sc s' h_some h_sc h' (h0 h_sc)
           exact ⟨(flow_open_of_depth0 h_some h_sc h' (h0 h_sc).1 (fun _ _ h => (h_land _ _ h).1)
-            (fun _ _ h => (h_land _ _ h).2.1) (fun _ _ h => (h_land _ _ h).2.2)).elim id
+            (fun _ _ h hF => ((h_land _ _ h).2 hF).1) (fun _ _ h hF => ((h_land _ _ h).2 hF).2)).elim id
               (·.elim (absurd · h_res) h_fin), h_bf⟩
         · exact ⟨(flow_fold_step _ sc s' h_some h_sc (hF h_sc).1).1 h',
             g.flowStep sc s' h_some h_sc h' (hF h_sc).2⟩
