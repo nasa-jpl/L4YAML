@@ -828,11 +828,16 @@ lemma content_step_park {m : Nat} {sp_start sp_block sp_scan sp_prep sp_a : Surf
     (h_depth : s_ad.flowLevel = 0)
     (h_dispatch : scanNextToken_dispatchContent s_ad c = .ok s')
     (h_not_doc : s_ad.col = 0 → atDocumentBoundary s_ad = false)
-    (h_src : L4YAML.Proofs.StreamAccum.SlotGateAt s_prep)
-    (h_nic : s_ad.needIndentCheck = false) :
+    (h_src : L4YAML.Proofs.StreamAccum.SlotGateAt s_prep) :
     (∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (ev ++ ev_n) [] ∧
         TPendingNode sp_start s' false sp_block sp_a ev_c (ev ++ ev_n) []) ∨
       L4YAML.Proofs.FlowIndexLift.DedentLanding m sp_scan sp_prep := by
+  have h_nic : s_ad.needIndentCheck = false := by
+    have h_nf : s_prep.inFlow = false := by
+      have : s_prep.flowLevel = 0 := by rw [h_ad] at h_depth; split at h_depth <;> exact h_depth
+      unfold ScannerState.inFlow; rw [this]; rfl
+    have := L4YAML.Proofs.StreamAccum.preprocess_nic_false_of_noflow sc s_prep c h_preprocess h_nf
+    rw [h_ad]; split <;> exact this
   have hcorr_ad : ScannerSurfCorr s_ad sp_prep := by
     rw [h_ad]; exact L4YAML.Proofs.StreamAccum.corr_of_allowDirectives_update hcorr_prep
   have hpeek : s_ad.peek? = some c := by

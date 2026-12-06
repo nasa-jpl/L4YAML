@@ -20293,13 +20293,12 @@ example (sp_start sp_block sp_scan sp_prep sp_a sp_mid : SurfPos) (sc s_prep s' 
         { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).col = 0 →
       atDocumentBoundary (if s_prep.allowDirectives then
         { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) = false)
-    (h_src : L4YAML.Proofs.StreamAccum.SlotGateAt s_prep) (h_ssl : SSLComments sp_a sp_mid)
-    (h_nicP : (if s_prep.allowDirectives then { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).needIndentCheck = false) :
+    (h_src : L4YAML.Proofs.StreamAccum.SlotGateAt s_prep) (h_ssl : SSLComments sp_a sp_mid) :
     (∃ ev_n, (goOut s'.tokens.toList []).1 = ev_c ++ (ev_o ++ ev_n) ∧
         TLYamlStream sp_start sp_mid (ev_c ++ (ev_o ++ ev_n))) ∨
       ∃ sp_l, SSLComments sp_scan sp_l ∧ sp_l.col = 0 ∧ sp_prep = sp_l := by
   rcases TPendingNode.content_step_park hS (.block 0 ev_o h_close) rfl h_floor h_col h_col h_next h_corr hcorr_prep
-      hcorr' h_preprocess arm h_depth h_dispatch h_not_doc h_src h_nicP with ⟨ev_n, hS', h_park⟩ | ⟨sp_l, j, h_l, h_c, hj, h_ind⟩
+      hcorr' h_preprocess arm h_depth h_dispatch h_not_doc h_src with ⟨ev_n, hS', h_park⟩ | ⟨sp_l, j, h_l, h_c, hj, h_ind⟩
   · exact Or.inl ⟨ev_n, congrArg Prod.fst hS'.events, TPendingNode.close_with_ssl hS' h_park h_ssl⟩
   · obtain rfl : j = 0 := by omega
     exact Or.inr ⟨sp_l, h_l, h_c, by cases h_ind; rfl⟩
@@ -20320,11 +20319,10 @@ example (k : Nat) (sp_start sp_block sp_scan sp_prep sp_a : SurfPos) (sc s_prep 
     (h_dispatch : scanNextToken_dispatchContent s_ad c = .ok s')
     (h_not_doc : s_ad.col = 0 → atDocumentBoundary s_ad = false)
     (h_src : L4YAML.Proofs.StreamAccum.SlotGateAt s_prep)
-    (h_no_dedent : ¬ L4YAML.Proofs.FlowIndexLift.DedentLanding (k + 2) sp_scan sp_prep)
-    (h_nicP : s_ad.needIndentCheck = false) :
+    (h_no_dedent : ¬ L4YAML.Proofs.FlowIndexLift.DedentLanding (k + 2) sp_scan sp_prep) :
     ∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (ev_o ++ ev_n) [] :=
   (TPendingNode.content_step_park hS (.mapValue (k + 1) ev_o h_close) h_ad h_floor h_col (by omega) h_next h_corr hcorr_prep
-      hcorr' h_preprocess arm h_depth h_dispatch h_not_doc h_src h_nicP).elim (fun ⟨ev_n, hS', _⟩ => ⟨ev_n, hS'⟩)
+      hcorr' h_preprocess arm h_depth h_dispatch h_not_doc h_src).elim (fun ⟨ev_n, hS', _⟩ => ⟨ev_n, hS'⟩)
     (fun h => absurd h h_no_dedent)
 
 /-- Behind `---` the reading index is 0, where no dedent exists: the step always routes. -/
@@ -20342,12 +20340,11 @@ example (sp_start sp_block sp_scan sp_prep sp_a : SurfPos) (sc s_prep s_ad s' : 
     (arm : ContentArm s_ad s' c sp_prep sp_a) (h_depth : s_ad.flowLevel = 0)
     (h_dispatch : scanNextToken_dispatchContent s_ad c = .ok s')
     (h_not_doc : s_ad.col = 0 → atDocumentBoundary s_ad = false)
-    (h_src : L4YAML.Proofs.StreamAccum.SlotGateAt s_prep)
-    (h_nicP : s_ad.needIndentCheck = false) :
+    (h_src : L4YAML.Proofs.StreamAccum.SlotGateAt s_prep) :
     ∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (.beginDocument :: ed ++ ev_n) [] :=
   (TPendingNode.content_step_park hS (.docStart ed h_doc_route) h_ad
       (L4YAML.Proofs.PreprocessIndentStable.IndentFloor.zero h_nic) (Nat.zero_le _) h_col0 h_next h_corr
-      hcorr_prep hcorr' h_preprocess arm h_depth h_dispatch h_not_doc h_src h_nicP).elim
+      hcorr_prep hcorr' h_preprocess arm h_depth h_dispatch h_not_doc h_src).elim
     (fun ⟨ev_n, hS', _⟩ => ⟨ev_n, by simpa using hS'⟩)
     (fun ⟨_, j, _, _, hj, _⟩ => absurd hj (Nat.not_lt_zero j))
 
@@ -20370,12 +20367,11 @@ example (k : Nat) (sp_start sp_block sp_scan sp_node sp_p sp_prep sp_a : SurfPos
     (h_dispatch : scanNextToken_dispatchContent s_ad c = .ok s')
     (h_not_doc : s_ad.col = 0 → atDocumentBoundary s_ad = false)
     (h_src : L4YAML.Proofs.StreamAccum.SlotGateAt s_prep)
-    (h_no_dedent : ¬ L4YAML.Proofs.FlowIndexLift.DedentLanding (k + 1) sp_scan sp_prep)
-    (h_nicP : s_ad.needIndentCheck = false) :
+    (h_no_dedent : ¬ L4YAML.Proofs.FlowIndexLift.DedentLanding (k + 1) sp_scan sp_prep) :
     ∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (ev_o ++ ev_p ++ ev_n) [] :=
   (TPendingNode.content_step_park hS (.props (k + 1) sp_node sp_p ev_o ev_p h_sepP h_props h_route h_value)
       h_ad h_floor h_col (by omega) h_next h_corr hcorr_prep hcorr' h_preprocess arm h_depth h_dispatch
-      h_not_doc h_src h_nicP).elim (fun ⟨ev_n, hS', _⟩ => ⟨ev_n, hS'⟩) (fun h => absurd h h_no_dedent)
+      h_not_doc h_src).elim (fun ⟨ev_n, hS', _⟩ => ⟨ev_n, hS'⟩) (fun h => absurd h h_no_dedent)
 end Statements
 
 end P141
@@ -24416,6 +24412,145 @@ example (hP : TPendingNode sp_start sc false sp_block sp_scan ev_c ev p) :
 example (hP : TPendingNode sp_start sc false sp_block sp_scan ev_c ev p) :=
   TPendingNode.contentPark (c := '{') hP (by decide)
 end Statements
+
+/-! Review of item 565: the classifier on parks built over real scanner states.  The scanner half of
+each park (`IndentFloor`, `NextIsSep`) is decided on the scan's own state; the route half is assumed
+(the `block` field owes it), except for `--- [a]`, whose route is built.  `contentPark`'s sides are
+`Prop`s and not exclusive, so each case refutes the sides its own position and events decide (the seed
+by the column, `...` by the events) and bounds the park's level by the floor computed on the state. -/
+section Concrete
+open P158 in
+/-- The scanner half of a park, read off the scan's `k`-th state: the floor holds at `m` and fails at
+`m + 1`. -/
+def floorAt (input : String) (k m : Nat) : Bool :=
+  match P158.stateAt input k with
+  | some s => P146.parkFactsB s m && !(decide (m + 1 ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s))
+  | none => false
+
+lemma floor_of_at {input : String} {k m : Nat} {s : ScannerState} (h : P158.stateAt input k = some s)
+    (hb : floorAt input k m = true) :
+    L4YAML.Proofs.PreprocessIndentStable.IndentFloor s m ∧ L4YAML.Proofs.StreamAccum.NextIsSep s ∧
+      ∀ j, L4YAML.Proofs.PreprocessIndentStable.IndentFloor s j → j ≤ m := by
+  unfold floorAt at hb
+  rw [h] at hb
+  simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at hb
+  obtain ⟨hf, hn⟩ := P146.parkFacts_of_B hb.1
+  exact ⟨hf, hn, fun j hj => by have := hj.2; omega⟩
+
+/-- A park right of column 0 whose events are not a lone `endDocument`: the classifier returns a
+`ContentPark` at a level the state's floor bounds, or finished content; never the seed or `...`. -/
+lemma park_side {sp_start sp_block sp_scan : SurfPos} {sc : ScannerState} {ev_c ev : List Event}
+    {p : List String} {m : Nat}
+    (hP : TPendingNode sp_start sc false sp_block sp_scan ev_c ev p)
+    (h_col : sp_scan.col ≠ 0) (h_ev : ev ≠ [.endDocument])
+    (h_max : ∀ j, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc j → j ≤ m) :
+    (∃ j, j ≤ m ∧ TPendingNode.ContentPark sp_start sp_scan '[' ev_c j ev ∧
+        L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc j ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc) ∨
+      (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream sp_start sp_mid (ev_c ++ ev)) ∧
+        GStar SSWhite sp_gram sp_scan) := by
+  rcases TPendingNode.contentPark (c := '[') hP (by decide) with ⟨j, hp, hf, hn⟩ | ⟨_, h0, _⟩ | ⟨he, _⟩ | h
+  · exact .inl ⟨j, h_max j hf, hp, hf, hn⟩
+  · exact absurd h0 h_col
+  · exact absurd he h_ev
+  · exact .inr h
+
+example : floorAt "- [a]" 1 1 = true := by native_decide
+example : floorAt "k: [a]" 2 1 = true := by native_decide
+example : floorAt "--- [a]" 1 0 = true := by native_decide
+example : floorAt "&x [a]" 1 0 = true := by native_decide
+example : floorAt "- - [a]" 2 3 = true := by native_decide
+-- Refutable: one above the floor, and at the stream start (`needIndentCheck` up), it fails.
+example : floorAt "- [a]" 1 2 = false := by native_decide
+example : floorAt "- [a]" 1 0 = false := by native_decide
+example : floorAt "[a]" 0 0 = false := by native_decide
+
+/-- `- [a]`, the state behind `-`: `pendingBlock 0`, level 1. -/
+example (s : ScannerState) (h : P158.stateAt "- [a]" 1 = some s) (ev_o : List Event) (h_ev : ev_o ≠ [.endDocument])
+    (h_close : ∀ sp_mid ev_n, TBlockIndented 0 .blockIn ⟨[' ', '[', 'a', ']'], 1⟩ sp_mid ev_n →
+      TLYamlStream ⟨"- [a]".toList, 0⟩ sp_mid ([] ++ ev_o ++ ev_n)) :
+    (∃ j, j ≤ 1 ∧ TPendingNode.ContentPark ⟨"- [a]".toList, 0⟩ ⟨[' ', '[', 'a', ']'], 1⟩ '[' [] j ev_o ∧
+        L4YAML.Proofs.PreprocessIndentStable.IndentFloor s j ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
+      (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream ⟨"- [a]".toList, 0⟩ sp_mid ([] ++ ev_o)) ∧
+        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 1⟩) := by
+  obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "- [a]" 1 1 = true)
+  exact park_side (.pendingBlock ⟨"- [a]".toList, 0⟩ _ 0 [] ev_o h_close hf hn) (by decide) h_ev hmax
+
+/-- `k: [a]`, the state behind `:`: `pendingMapValue 0`, level 1. -/
+example (s : ScannerState) (h : P158.stateAt "k: [a]" 2 = some s) (ev_o : List Event) (h_ev : ev_o ≠ [.endDocument])
+    (h_close : ∀ sp_mid ev_n, TBlockNode 1 .blockOut ⟨[' ', '[', 'a', ']'], 2⟩ sp_mid ev_n →
+      TLYamlStream ⟨"k: [a]".toList, 0⟩ sp_mid ([] ++ ev_o ++ ev_n)) :
+    (∃ j, j ≤ 1 ∧ TPendingNode.ContentPark ⟨"k: [a]".toList, 0⟩ ⟨[' ', '[', 'a', ']'], 2⟩ '[' [] j ev_o ∧
+        L4YAML.Proofs.PreprocessIndentStable.IndentFloor s j ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
+      (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream ⟨"k: [a]".toList, 0⟩ sp_mid ([] ++ ev_o)) ∧
+        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 2⟩) := by
+  obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "k: [a]" 2 1 = true)
+  exact park_side (.pendingMapValue ⟨"k: [a]".toList, 0⟩ _ 0 [] ev_o h_close hf hn) (by decide) h_ev hmax
+
+/-- `&x [a]`, the state behind the anchor: `pendingProps 0`, level 0. -/
+example (s : ScannerState) (h : P158.stateAt "&x [a]" 1 = some s) (sp_node sp_p : SurfPos) (ev_p : List Event)
+    (h_sep : SSeparate 0 .flowOut sp_node sp_p)
+    (h_props : TCNsProperties 0 .flowOut sp_p ⟨[' ', '[', 'a', ']'], 2⟩ ev_p)
+    (h_route : ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_node sp_m ev_n →
+      TLYamlStream ⟨"&x [a]".toList, 0⟩ sp_m ([] ++ [.beginDocument] ++ ev_n)) :
+    (∃ j, j ≤ 0 ∧ TPendingNode.ContentPark ⟨"&x [a]".toList, 0⟩ ⟨[' ', '[', 'a', ']'], 2⟩ '[' [] j
+          ([.beginDocument] ++ ev_p) ∧
+        L4YAML.Proofs.PreprocessIndentStable.IndentFloor s j ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
+      (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid →
+          TLYamlStream ⟨"&x [a]".toList, 0⟩ sp_mid ([] ++ ([.beginDocument] ++ ev_p))) ∧
+        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 2⟩) := by
+  obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "&x [a]" 1 0 = true)
+  exact park_side (.pendingProps ⟨"&x [a]".toList, 0⟩ _ sp_node sp_p 0 [] [.beginDocument] ev_p h_sep h_props
+    h_route hf hn) (by decide) (by simp) hmax
+
+/-- `--- [a]`, the state behind `---`, with the route built (no premise but the state): level 0. -/
+example (s : ScannerState) (h : P158.stateAt "--- [a]" 1 = some s) :
+    (∃ j, j ≤ 0 ∧ TPendingNode.ContentPark ⟨"--- [a]".toList, 0⟩ ⟨[' ', '[', 'a', ']'], 3⟩ '[' [] j
+          [.beginDocument] ∧
+        L4YAML.Proofs.PreprocessIndentStable.IndentFloor s j ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
+      (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid →
+          TLYamlStream ⟨"--- [a]".toList, 0⟩ sp_mid ([] ++ [.beginDocument])) ∧
+        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 3⟩) := by
+  obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "--- [a]" 1 0 = true)
+  have hl : "--- [a]".toList = ['-', '-', '-', ' ', '[', 'a', ']'] := by decide
+  refine park_side (.pendingDocStart ⟨"--- [a]".toList, 0⟩ _ [] [] (fun sp_end eb hb => ?_) hf hn) (by decide)
+    (by decide) hmax
+  have := L4YAML.Proofs.Serialization.TraceOf.DocBridge.TLYamlStream.explicitRoute (s := ⟨"--- [a]".toList, 0⟩) (.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _))
+    (.nil _) (hl ▸ SCDirectivesEnd.mk [' ', '[', 'a', ']']) hb
+  simpa using this
+
+/-- The seed of `[a]`, on the scan's own first state: `needIndentCheck` is up there, so no floor holds
+and the classifier's park side is refuted by the state; the `...` side by the events. -/
+example (s : ScannerState) (h : P158.stateAt "[a]" 0 = some s)
+    (h_nodoc : GStar SLDocumentPrefix ⟨"[a]".toList, 0⟩ ⟨"[a]".toList, 0⟩) :
+    ((⟨"[a]".toList, 0⟩ : SurfPos).col = 0 ∧ ([] : List Event) = []) ∨
+      (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream ⟨"[a]".toList, 0⟩ sp_mid ([] ++ [])) ∧
+        GStar SSWhite sp_gram ⟨"[a]".toList, 0⟩) := by
+  have hnic : (match P158.stateAt "[a]" 0 with | some s => s.needIndentCheck | none => false) = true := by
+    native_decide
+  rw [h] at hnic
+  rcases TPendingNode.contentPark (c := '[') (TPendingNode.noPending (sp_start := ⟨"[a]".toList, 0⟩) (sc := s)
+    ⟨"[a]".toList, 0⟩ [] rfl h_nodoc rfl) (by decide) with ⟨_, _, hf, _⟩ | ⟨_, h0, he, _⟩ | ⟨he, _⟩ | hc
+  · exact absurd hf.1 (by simp [hnic])
+  · exact .inl ⟨h0, he⟩
+  · cases he
+  · exact .inr hc
+
+/-- `...`: the events are a lone `endDocument`, which no `ContentPark` behind `---` or a property run
+has, and the seed side is refuted by them. -/
+example (s : ScannerState) (sp_start sp_block sp_scan : SurfPos) (ev_c : List Event)
+    (h_marker : SCDocumentEnd sp_block sp_scan) :
+    (∃ m, TPendingNode.ContentPark sp_start sp_scan '[' ev_c m [.endDocument] ∧
+        L4YAML.Proofs.PreprocessIndentStable.IndentFloor s m ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
+      SCDocumentEnd sp_block sp_scan ∨
+      (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream sp_start sp_mid (ev_c ++ [.endDocument])) ∧
+        GStar SSWhite sp_gram sp_scan) := by
+  rcases TPendingNode.contentPark (c := '[') (TPendingNode.pendingDocEnd (sp_start := sp_start) (sc := s)
+    sp_block sp_scan ev_c [] h_marker) (by decide) with h | ⟨_, _, he, _⟩ | ⟨_, hm⟩ | h
+  · exact .inl h
+  · cases he
+  · exact .inr (.inl hm)
+  · exact .inr (.inr h)
+end Concrete
 end P165
 namespace P165Test
 def testParkTie (state : IO.Ref TestCollector) : IO Unit := do
