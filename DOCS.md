@@ -55271,7 +55271,7 @@ Axiom census: `goOut_filter_placeholder`, `tokenEvents_filter_placeholder` — t
 | | Prediction | Reading |
 |---|---|---|
 | Q1 | closure pins unmoved | HELD |
-| Q2 | population only | REFUTED: `parse_iff_grammar_of_gap` calls `scan_trace_of_gap`, which runs through `dropClose` since item 555, so it joins every walk `parseYaml_of_gap` is on; four shrink-only counts rose by one |
+| Q2 | population only | REFUTED: `parse_iff_grammar_of_gap` calls `scan_trace_of_gap`, which runs through `dropClose` since item 555, so it joins every walk `parseYaml_of_gap` is on; two shrink-only counts rose by one (`DropDependents.T`, `ParkBill.Tp`) |
 | Q3 | one census, one directed field | HELD: 42 → 43 censuses, open 51 → 52 |
 | Q4 | instances and the two exclusions | HELD |
 
