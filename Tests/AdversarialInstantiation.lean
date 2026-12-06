@@ -24402,8 +24402,9 @@ variable {sp_start sp_block sp_scan : SurfPos} {sc : ScannerState} {ev_c ev : Li
 /-- The seed is no `ContentPark`: the classifier's second side. -/
 example (hP : TPendingNode sp_start sc false sp_block sp_scan ev_c ev p) :
     (∃ m, TPendingNode.ContentPark sp_start sp_scan '[' ev_c m ev ∧
-        L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc) ∨
-      (sp_scan = sp_block ∧ sp_scan.col = 0 ∧ ev = [] ∧ ev_c = []) ∨
+        L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc ∧ p = []) ∨
+      (sp_scan = sp_block ∧ sp_scan.col = 0 ∧ ev = [] ∧ ev_c = [] ∧ GStar SLDocumentPrefix sp_start sp_scan ∧
+        p = []) ∨
       (ev = [.endDocument] ∧ SCDocumentEnd sp_block sp_scan) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream sp_start sp_mid (ev_c ++ ev)) ∧
         GStar SSWhite sp_gram sp_scan) :=
@@ -24448,7 +24449,7 @@ lemma park_side {sp_start sp_block sp_scan : SurfPos} {sc : ScannerState} {ev_c 
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc j ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream sp_start sp_mid (ev_c ++ ev)) ∧
         GStar SSWhite sp_gram sp_scan) := by
-  rcases TPendingNode.contentPark (c := '[') hP (by decide) with ⟨j, hp, hf, hn⟩ | ⟨_, h0, _⟩ | ⟨he, _⟩ | h
+  rcases TPendingNode.contentPark (c := '[') hP (by decide) with ⟨j, hp, hf, hn, _⟩ | ⟨_, h0, _⟩ | ⟨he, _⟩ | h
   · exact .inl ⟨j, h_max j hf, hp, hf, hn⟩
   · exact absurd h0 h_col
   · exact absurd he h_ev
@@ -24545,8 +24546,8 @@ example (s : ScannerState) (sp_start sp_block sp_scan : SurfPos) (ev_c : List Ev
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream sp_start sp_mid (ev_c ++ [.endDocument])) ∧
         GStar SSWhite sp_gram sp_scan) := by
   rcases TPendingNode.contentPark (c := '[') (TPendingNode.pendingDocEnd (sp_start := sp_start) (sc := s)
-    sp_block sp_scan ev_c [] h_marker) (by decide) with h | ⟨_, _, he, _⟩ | ⟨_, hm⟩ | h
-  · exact .inl h
+    sp_block sp_scan ev_c [] h_marker) (by decide) with ⟨m, hp, hf, hn, _⟩ | ⟨_, _, he, _⟩ | ⟨_, hm⟩ | h
+  · exact .inl ⟨m, hp, hf, hn⟩
   · cases he
   · exact .inr (.inl hm)
   · exact .inr (.inr h)
@@ -24559,6 +24560,99 @@ def testParkTie (state : IO.Ref TestCollector) : IO Unit := do
   check state "P165 G2 the 196 opens at the stream start have no floor" P165.g2
   check state "P165 G3 fixtures row by row; a key open behind a scalar lands left of the floor" P165.g3
 end P165Test
+
+/-! **Priority 166 (item 566): the producer of `OpenFacts` off the fold's depth-0 state.**  Read
+before the proof: a successful preprocess adds only `blockEnd`s and placeholders, so the token events
+are the same on both sides of it, at every step of every corpus row. -/
+namespace P166
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TokenEvents L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.CouplingBridge
+
+/-- (preprocess steps, events equal across it, two placeholders reserved, `blockEnd`s written,
+tokens untouched, any other growth). -/
+abbrev Row := Nat × Nat × Nat × Nat × Nat × Nat
+
+def tally (rows : List String) : Row := Id.run do
+  let mut n := 0; let mut same := 0; let mut ph := 0; let mut be := 0; let mut id := 0; let mut other := 0
+  for s in rows do
+    match P107.stepsOf s with
+    | some sts =>
+      for (pre, _) in sts do
+        match scanNextToken_preprocess pre with
+        | .ok (some (prep, _)) =>
+          n := n + 1
+          if goOut prep.tokens.toList [] == goOut pre.tokens.toList [] then same := same + 1
+          let added := (prep.tokens.toList.drop pre.tokens.size).map (·.val)
+          if added.isEmpty then id := id + 1
+          else if added.all (fun t => t == .blockEnd || t == .placeholder) then
+            if added.any (· == .blockEnd) then be := be + 1
+            if added.any (· == .placeholder) then ph := ph + 1
+          else other := other + 1
+        | _ => pure ()
+    | none => pure ()
+  return (n, same, ph, be, id, other)
+
+def corpus : Row := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+
+/-- Fixtures: a dedent to a flow open, a dedent with handles pending, a `...`, a property run. -/
+def fixtures : List String :=
+  ["[a]", "a:\n  - b\nc: [d]", "- - a\n- [b]", "%TAG !e! x\n--- !e!a\n...\n[b]", "&x [a]", "a\n...\n[b]", ""]
+
+def g1 : Bool := corpus.1 == corpus.2.1 && corpus.2.2.2.2.2 == 0 && corpus.1 == 2715
+def g2 : Bool := corpus.2.2.1 == 1873 && corpus.2.2.2.1 ≥ 1
+def g3 : Bool := let t := tally fixtures; t.1 == t.2.1 && t.2.2.2.2.2 == 0 && t.2.2.2.1 ≥ 2
+#guard g1
+#guard g2
+#guard g3
+
+-- the transport, on any state: the statement the reading supports
+example {sc s_prep : ScannerState} {c : Char} (h : scanNextToken_preprocess sc = .ok (some (s_prep, c))) :
+    goOut s_prep.tokens.toList [] = goOut sc.tokens.toList [] := preprocess_goOut h
+
+/-- The seed of any input whose first step preprocesses to a value character: the producer's
+conclusion, with the two premises it still takes. -/
+lemma seed_open (input : String) {s_prep : ScannerState} {c : Char}
+    (h_pre : scanNextToken_preprocess (scanSeed input) = .ok (some (s_prep, c)))
+    (h_value : c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*')
+    (h_nur : ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor (scanSeed input) m →
+      ScannerSurfCorr (scanSeed input) sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
+      sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep)
+    (h_land : ∀ sp_block sp_scan sp_prep, SCDocumentEnd sp_block sp_scan → ScannerSurfCorr (scanSeed input) sp_scan →
+      ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
+    OpenFacts ⟨input.toList, 0⟩ (scanSeed input) s_prep c ∨ OpenResidue ⟨input.toList, 0⟩ (scanSeed input) :=
+  open_facts_of_depth0 (scanSeed_depth0 input).2 (scanSeed_depth0 input).1 h_pre h_value h_nur h_land
+
+-- any depth-0 state of the fold
+example {sp : SurfPos} {sc s_prep : ScannerState} {c : Char} (hD : Depth0 sp sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_value : c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*')
+    (h_nur : ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m →
+      ScannerSurfCorr sc sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
+      sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep)
+    (h_land : ∀ sp_block sp_scan sp_prep, SCDocumentEnd sp_block sp_scan → ScannerSurfCorr sc sp_scan →
+      ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
+    OpenFacts sp sc s_prep c ∨ OpenResidue sp sc := open_facts_of_depth0 hD h0 h_pre h_value h_nur h_land
+
+/-- The composite on any depth-0 state with no residue: the base open's `FlowInv`. -/
+lemma open_of_depth0 {sp : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
+    (h1 : 1 ≤ s'.flowLevel) (hD : Depth0 sp sc) (hR : ¬ OpenResidue sp sc)
+    (h_value : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*')
+    (h_nur : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+      ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m →
+      ScannerSurfCorr sc sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
+      sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep)
+    (h_land : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+      ∀ sp_block sp_scan sp_prep, SCDocumentEnd sp_block sp_scan → ScannerSurfCorr sc sp_scan →
+      ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
+    FlowInv sp s' := (flow_open_of_depth0 h_ok h0 h1 hD h_value h_nur h_land).resolve_right hR
+end P166
+namespace P166Test
+def testOpenFactsProducer (state : IO.Ref TestCollector) : IO Unit := do
+  IO.println s!"P166 corpus {repr P166.corpus} fixtures {repr (P166.tally P166.fixtures)}"
+  check state "P166 G1 every corpus preprocess step keeps the token events; it writes only blockEnds and placeholders" P166.g1
+  check state "P166 G2 the corpus reaches both writers (placeholders, blockEnds)" P166.g2
+  check state "P166 G3 fixtures: dedents, pending handles, `...`, a property run" P166.g3
+end P166Test
 
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
@@ -25025,6 +25119,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P163Test.testConverseSkeleton state
   P164Test.testLang0 state
   P165Test.testParkTie state
+  P166Test.testOpenFactsProducer state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

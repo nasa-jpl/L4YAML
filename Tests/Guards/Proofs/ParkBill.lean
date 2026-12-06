@@ -175,7 +175,9 @@ def expectedBill : String :=
 -- `accum_step_flow_pairK` at the base open and joins both walks.
 -- 2026-12-04 (item 561): Tp 45 → 46, T 37 → 38, shared 30 → 31 — `SDepth0.step` calls `scanNextToken_accum_step`.
 -- Increase approved by the owner (Nicolas, 2026-12-05, PR #413).
-  "Dp=11 Sp=0 Tp=46 T=38 shared=31 extra=15 capstonesInTp=2"
+-- 2026-12-05 (item 566): Tp 46 → 47, T 38 → 39, shared 31 → 32 — `flow_open_of_depth0` calls `flow_open_step`.
+-- Owner approval requested (PR for item 566).
+  "Dp=11 Sp=0 Tp=47 T=39 shared=32 extra=15 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and
