@@ -24895,24 +24895,167 @@ def landsB (pre post : ScannerState) : Bool := pre.line < post.line
 def charsFrom : List Char → Nat → List Char
   | [], _ => []
   | c :: cs, off => if off == 0 then c :: cs else charsFrom cs (off - c.utf8Size)
-/-- Split at `⏎`, `␍⏎`, `␍`. -/
-def linesOf : List Char → List Char → List (List Char)
-  | [], cur => [cur.reverse]
-  | '\r' :: '\n' :: cs, cur => cur.reverse :: linesOf cs []
-  | '\n' :: cs, cur => cur.reverse :: linesOf cs []
-  | '\r' :: cs, cur => cur.reverse :: linesOf cs []
-  | c :: cs, cur => linesOf cs (c :: cur)
-def isWhite (c : Char) : Bool := c == ' ' || c == '\t'
-/-- The landing's own shape on the consumed text, read without the lemma: `[79]` on the marker's line
-(a `#` needs white space before it), comment lines, then `[70]` at index 0 (a white run). -/
-def landsG (seg : List Char) : Bool :=
-  match linesOf seg [] with
-  | first :: rest@(_ :: _) =>
-    (let ws := first.dropWhile isWhite
-     ws.isEmpty || (ws.head? == some '#' && ws.length < first.length)) &&
-    rest.dropLast.all (fun l => let ws := l.dropWhile isWhite; ws.isEmpty || ws.head? == some '#') &&
-    (rest.getLast?.map (·.all isWhite)).getD false
-  | _ => false
+section
+open L4YAML.Surface L4YAML.CharPredicates
+/-- The reader, a recursion on characters: leading white run dropped / counted, a break,
+a comment to its break, comment lines, then the final white run's length (the landing column). -/
+def dropW : List Char → List Char
+  | [] => []
+  | c :: cs => if c = ' ' ∨ c = '\t' then dropW cs else c :: cs
+def nW : List Char → Nat
+  | [] => 0
+  | c :: cs => if c = ' ' ∨ c = '\t' then nW cs + 1 else 0
+def afterBreak : List Char → Option (List Char)
+  | [] => none
+  | c :: cs =>
+    if c = '\n' then some cs
+    else if c = '\r' then
+      match cs with
+      | d :: ds => if d = '\n' then some ds else some cs
+      | [] => some cs
+    else none
+def toBreak : List Char → Option (List Char)
+  | [] => none
+  | c :: cs => if c = '\n' ∨ c = '\r' then afterBreak (c :: cs) else toBreak cs
+def lineEnd : List Char → Option (List Char)
+  | [] => none
+  | c :: cs => if c = '#' then toBreak cs else afterBreak (c :: cs)
+def lines : Nat → List Char → Option Nat
+  | 0, _ => none
+  | f + 1, cs =>
+    if dropW cs = [] then some (nW cs)
+    else match lineEnd (dropW cs) with
+      | some l => lines f l
+      | none => none
+def landCol (seg : List Char) : Option Nat :=
+  match (if nW seg = 0 then afterBreak seg else lineEnd (dropW seg)) with
+  | some l => lines (l.length + 1) l
+  | none => none
+
+lemma whites (l r : List Char) (col : Nat) :
+    GStar SSWhite ⟨l ++ r, col⟩ ⟨dropW l ++ r, col + nW l⟩ := by
+  induction l generalizing col with
+  | nil => exact .nil _
+  | cons c cs ih =>
+    unfold dropW nW
+    by_cases h : c = ' ' ∨ c = '\t'
+    · simp only [h, ite_true]
+      have := ih (col + 1)
+      rw [show col + 1 + nW cs = col + (nW cs + 1) by omega] at this
+      rcases h with rfl | rfl
+      · exact .cons _ _ _ (.space _ _) this
+      · exact .cons _ _ _ (.tab _ _) this
+    · simp only [h, ite_false]; exact .nil _
+
+lemma sep_of_whites {a : List Char} {s' : SurfPos} (h : GStar SSWhite ⟨a, 0⟩ s') :
+    SSeparateInLine ⟨a, 0⟩ s' := by
+  cases h with
+  | nil => exact .startOfLine _
+  | cons _ s₂ _ h1 h2 => exact .whites _ _ (.mk _ _ _ h1 h2)
+
+lemma plus_of_whites {s s' : SurfPos} (h : GStar SSWhite s s') (hc : s.col ≠ s'.col) :
+    GPlus SSWhite s s' := by
+  cases h with
+  | nil => exact absurd rfl hc
+  | cons _ _ _ h1 h2 => exact .mk _ _ _ h1 h2
+
+lemma afterBreak_sound {l l' : List Char} (r : List Char) (col : Nat)
+    (h : afterBreak l = some l') : SBBreak ⟨l ++ r, col⟩ ⟨l' ++ r, 0⟩ := by
+  cases l with
+  | nil => simp [afterBreak] at h
+  | cons c cs =>
+    unfold afterBreak at h
+    by_cases h1 : c = '\n'
+    · simp only [h1, ite_true, Option.some.injEq] at h; subst h; subst h1; exact .lf _ _
+    · simp only [h1, ite_false] at h
+      by_cases h2 : c = '\r'
+      · subst h2
+        simp only [ite_true] at h
+        cases cs with
+        | nil => simp only [Option.some.injEq] at h; subst h; exact .cr _ _
+        | cons d ds =>
+          by_cases h3 : d = '\n'
+          · simp only [h3, ite_true, Option.some.injEq] at h; subst h; subst h3; exact .crLf _ _
+          · simp only [h3, ite_false, Option.some.injEq] at h; subst h; exact .cr _ _
+      · simp [h2] at h
+
+lemma toBreak_sound {l l' : List Char} (r : List Char) (col : Nat)
+    (h : toBreak l = some l') :
+    ∃ s₂, GStar SCommentChar ⟨l ++ r, col⟩ s₂ ∧ SBBreak s₂ ⟨l' ++ r, 0⟩ := by
+  induction l generalizing col with
+  | nil => simp [toBreak] at h
+  | cons c cs ih =>
+    unfold toBreak at h
+    by_cases h1 : c = '\n' ∨ c = '\r'
+    · simp only [h1, ite_true] at h
+      exact ⟨_, .nil _, afterBreak_sound r col h⟩
+    · simp only [h1, ite_false] at h
+      obtain ⟨s₂, hs, hb⟩ := ih (col + 1) h
+      refine ⟨s₂, .cons _ _ _ (.mk c _ col ?_) hs, hb⟩
+      intro hlb
+      apply h1
+      rcases hlb with hlb | hlb
+      · left; simpa [isLineFeedProp] using hlb
+      · right; simpa [isCarriageReturnProp] using hlb
+
+lemma lineEnd_sound {l l' : List Char} (r : List Char) (col : Nat)
+    (h : lineEnd l = some l') :
+    ∃ s₂ s₃, GOpt SCNbCommentText ⟨l ++ r, col⟩ s₂ ∧ SBComment s₂ ⟨l' ++ r, 0⟩ ∧ s₃ = s₂ := by
+  cases l with
+  | nil => simp [lineEnd] at h
+  | cons c cs =>
+    unfold lineEnd at h
+    by_cases h1 : c = '#'
+    · simp only [h1, ite_true] at h; subst h1
+      obtain ⟨s₂, hs, hb⟩ := toBreak_sound r (col + 1) h
+      exact ⟨s₂, s₂, .some _ _ (.mk _ _ _ hs), .break _ _ hb, rfl⟩
+    · simp only [h1, ite_false] at h
+      exact ⟨_, _, .none _, .break _ _ (afterBreak_sound r col h), rfl⟩
+
+lemma lines_sound (f : Nat) {cs : List Char} {k : Nat} (r : List Char)
+    (h : lines f cs = some k) :
+    ∃ sp_mid, GStar SLComment ⟨cs ++ r, 0⟩ sp_mid ∧ SSeparateInLine sp_mid ⟨r, k⟩ := by
+  induction f generalizing cs with
+  | zero => simp [lines] at h
+  | succ f ih =>
+    unfold lines at h
+    have hw := whites cs r 0
+    by_cases h1 : dropW cs = []
+    · simp only [h1, ite_true, Option.some.injEq] at h; subst h
+      rw [h1] at hw
+      simp only [List.nil_append, Nat.zero_add] at hw
+      exact ⟨_, .nil _, sep_of_whites hw⟩
+    · simp only [h1, ite_false] at h
+      split at h
+      · rename_i l hl
+        obtain ⟨s₂, _, hc, hb, _⟩ := lineEnd_sound r (0 + nW cs) hl
+        obtain ⟨sp_mid, hg, hsep⟩ := ih h
+        exact ⟨sp_mid, .cons _ _ _ (.mk _ _ _ _ (sep_of_whites hw) hc hb) hg, hsep⟩
+      · simp at h
+
+/-- The reader is sound: where it lands at column `k`, the grammar has the landing. -/
+lemma landCol_sound {seg : List Char} {k : Nat} (r : List Char) (col : Nat)
+    (h : landCol seg = some k) :
+    ∃ sp_mid, SSLComments ⟨seg ++ r, col⟩ sp_mid ∧ SSeparateLines 0 sp_mid ⟨r, k⟩ := by
+  unfold landCol at h
+  split at h
+  · rename_i l hl
+    obtain ⟨sp_mid, hg, hsep⟩ := lines_sound _ r h
+    refine ⟨sp_mid, ?_, .inline _ _ _ hsep⟩
+    by_cases h0 : nW seg = 0
+    · simp only [h0, ite_true] at hl
+      exact .withComment _ _ _ (.noSep _ _ (.break _ _ (afterBreak_sound r col hl))) hg
+    · simp only [h0, ite_false] at hl
+      obtain ⟨s₂, _, hc, hb, _⟩ := lineEnd_sound r (col + nW seg) hl
+      exact .withComment _ _ _ (.withSep _ _ _ _ (.whites _ _ (plus_of_whites (whites seg r col) (by simp only; omega))) hc hb) hg
+  · simp at h
+def landsG (seg : List Char) : Bool := (landCol seg).isSome
+/-- `landCol_sound` at `...⏎[b]` and `... # c⏎⇥[b]`: the grammar landing, built from the reader. -/
+example : ∃ sp_mid, SSLComments ⟨"\n[b]".toList, 3⟩ sp_mid ∧ SSeparateLines 0 sp_mid ⟨"[b]".toList, 0⟩ :=
+  landCol_sound (seg := "\n".toList) _ 3 (by decide)
+example : ∃ sp_mid, SSLComments ⟨" # c\n\t[b]".toList, 3⟩ sp_mid ∧ SSeparateLines 0 sp_mid ⟨"[b]".toList, 1⟩ :=
+  landCol_sound (seg := " # c\n\t".toList) _ 3 (by decide)
+end
 /-- The text a preprocess consumed. -/
 def consumed (input : String) (pre post : ScannerState) : List Char :=
   (charsFrom input.toList pre.offset).take ((charsFrom input.toList pre.offset).length - (charsFrom input.toList post.offset).length)
@@ -24934,7 +25077,7 @@ def tally (rows : List String) : Nat × List Row := Id.run do
         | .ok (some s'), .ok (some (s_prep, c)) =>
           if 1 ≤ s'.flowLevel then
             n := n + 1
-            if !(landsB sc s_prep && landsG (consumed s sc s_prep) && (c == '[' || c == '{')) then bad := ⟨s, sc.offset, s_prep.col⟩ :: bad
+            if !(landsB sc s_prep && landCol (consumed s sc s_prep) == some s_prep.col && (c == '[' || c == '{')) then bad := ⟨s, sc.offset, s_prep.col⟩ :: bad
         | _, _ => pure ()
   return (n, bad)
 def corpus : Nat × List Row := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -24952,11 +25095,11 @@ def g2 : Bool := fixtureRows ==
   [(1, 0, some true), (1, 0, some true), (1, 0, some true), (1, 0, some true), (1, 0, some true), (1, 0, some true),
    (0, 0, some false), (0, 0, some false), (0, 0, some false), (1, 0, some true), (0, 0, some true)]
 /-- The reader on consumed text given directly: seven it refuses (the last three on the
-final line alone), four it accepts. -/
+final line alone), four it accepts, each with its landing column. -/
 def g3 : Bool :=
   [" ", "x\n", "#c\n", "\nx\n", "\nx", "\n #", " # c\n\n- ",
-   "\n", " # c\n", "\n# c\n\t", "\r\n  "].map (fun t => landsG t.toList) ==
-  [false, false, false, false, false, false, false, true, true, true, true]
+   "\n", " # c\n", "\n# c\n\t", "\r\n  "].map (fun t => landCol t.toList) ==
+  [none, none, none, none, none, none, none, some 0, some 0, some 1, some 2]
 #guard g1
 #guard g2
 #guard g3
@@ -24965,7 +25108,7 @@ namespace P168Test
 def testDocEndLanding (state : IO.Ref TestCollector) : IO Unit := do
   check state s!"P168 G1 the corpus opens behind `...` cross a break onto a bracket, with the landing's grammar shape on the consumed text (got {repr P168.corpus})" P168.g1
   check state s!"P168 G2 fixtures: a later-line bracket lands, a same-line bracket is a scanner error (got {repr P168.fixtureRows})" P168.g2
-  check state "P168 G3 the grammar reader refuses a same-line landing, content and an unseparated comment; refuses content or a comment on the final line; accepts breaks, comments and a white run" P168.g3
+  check state "P168 G3 the grammar reader (proved sound, `landCol_sound`) refuses a same-line landing, content and an unseparated comment; refuses content or a comment on the final line; accepts breaks, comments and a white run" P168.g3
 end P168Test
 
 namespace P147Test
