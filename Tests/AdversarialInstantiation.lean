@@ -24880,7 +24880,8 @@ namespace P168
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.CouplingBridge
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
--- the lemma on any state: the marker's facts are the T park's own
+-- a statement instance only (it calls the lemma); the independent check of the conclusion is the
+-- reader `landCol` below, proved sound against the grammar without the lemma
 example {sc s_prep : ScannerState} {c : Char} {sp_block sp_scan sp_prep : SurfPos}
     (h_marker : SCDocumentEnd sp_block sp_scan) (h_line : L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars)
     (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) (h_corr : ScannerSurfCorr sc sp_scan)
@@ -24932,129 +24933,130 @@ def landCol (seg : List Char) : Option Nat :=
   | some l => lines (l.length + 1) l
   | none => none
 
-lemma whites (l r : List Char) (col : Nat) :
-    GStar SSWhite ⟨l ++ r, col⟩ ⟨dropW l ++ r, col + nW l⟩ := by
-  induction l generalizing col with
-  | nil => exact .nil _
-  | cons c cs ih =>
-    unfold dropW nW
-    by_cases h : c = ' ' ∨ c = '\t'
-    · simp only [h, ite_true]
-      have := ih (col + 1)
-      rw [show col + 1 + nW cs = col + (nW cs + 1) by omega] at this
-      rcases h with rfl | rfl
-      · exact .cons _ _ _ (.space _ _) this
-      · exact .cons _ _ _ (.tab _ _) this
-    · simp only [h, ite_false]; exact .nil _
-
-lemma sep_of_whites {a : List Char} {s' : SurfPos} (h : GStar SSWhite ⟨a, 0⟩ s') :
-    SSeparateInLine ⟨a, 0⟩ s' := by
-  cases h with
-  | nil => exact .startOfLine _
-  | cons _ s₂ _ h1 h2 => exact .whites _ _ (.mk _ _ _ h1 h2)
-
-lemma plus_of_whites {s s' : SurfPos} (h : GStar SSWhite s s') (hc : s.col ≠ s'.col) :
-    GPlus SSWhite s s' := by
-  cases h with
-  | nil => exact absurd rfl hc
-  | cons _ _ _ h1 h2 => exact .mk _ _ _ h1 h2
-
-lemma afterBreak_sound {l l' : List Char} (r : List Char) (col : Nat)
-    (h : afterBreak l = some l') : SBBreak ⟨l ++ r, col⟩ ⟨l' ++ r, 0⟩ := by
-  cases l with
-  | nil => simp [afterBreak] at h
-  | cons c cs =>
-    unfold afterBreak at h
-    by_cases h1 : c = '\n'
-    · simp only [h1, ite_true, Option.some.injEq] at h; subst h; subst h1; exact .lf _ _
-    · simp only [h1, ite_false] at h
-      by_cases h2 : c = '\r'
-      · subst h2
-        simp only [ite_true] at h
-        cases cs with
-        | nil => simp only [Option.some.injEq] at h; subst h; exact .cr _ _
-        | cons d ds =>
-          by_cases h3 : d = '\n'
-          · simp only [h3, ite_true, Option.some.injEq] at h; subst h; subst h3; exact .crLf _ _
-          · simp only [h3, ite_false, Option.some.injEq] at h; subst h; exact .cr _ _
-      · simp [h2] at h
-
-lemma toBreak_sound {l l' : List Char} (r : List Char) (col : Nat)
-    (h : toBreak l = some l') :
-    ∃ s₂, GStar SCommentChar ⟨l ++ r, col⟩ s₂ ∧ SBBreak s₂ ⟨l' ++ r, 0⟩ := by
-  induction l generalizing col with
-  | nil => simp [toBreak] at h
-  | cons c cs ih =>
-    unfold toBreak at h
-    by_cases h1 : c = '\n' ∨ c = '\r'
-    · simp only [h1, ite_true] at h
-      exact ⟨_, .nil _, afterBreak_sound r col h⟩
-    · simp only [h1, ite_false] at h
-      obtain ⟨s₂, hs, hb⟩ := ih (col + 1) h
-      refine ⟨s₂, .cons _ _ _ (.mk c _ col ?_) hs, hb⟩
-      intro hlb
-      apply h1
-      rcases hlb with hlb | hlb
-      · left; simpa [isLineFeedProp] using hlb
-      · right; simpa [isCarriageReturnProp] using hlb
-
-lemma lineEnd_sound {l l' : List Char} (r : List Char) (col : Nat)
-    (h : lineEnd l = some l') :
-    ∃ s₂ s₃, GOpt SCNbCommentText ⟨l ++ r, col⟩ s₂ ∧ SBComment s₂ ⟨l' ++ r, 0⟩ ∧ s₃ = s₂ := by
-  cases l with
-  | nil => simp [lineEnd] at h
-  | cons c cs =>
-    unfold lineEnd at h
-    by_cases h1 : c = '#'
-    · simp only [h1, ite_true] at h; subst h1
-      obtain ⟨s₂, hs, hb⟩ := toBreak_sound r (col + 1) h
-      exact ⟨s₂, s₂, .some _ _ (.mk _ _ _ hs), .break _ _ hb, rfl⟩
-    · simp only [h1, ite_false] at h
-      exact ⟨_, _, .none _, .break _ _ (afterBreak_sound r col h), rfl⟩
-
-lemma lines_sound (f : Nat) {cs : List Char} {k : Nat} (r : List Char)
-    (h : lines f cs = some k) :
-    ∃ sp_mid, GStar SLComment ⟨cs ++ r, 0⟩ sp_mid ∧ SSeparateInLine sp_mid ⟨r, k⟩ := by
-  induction f generalizing cs with
-  | zero => simp [lines] at h
-  | succ f ih =>
-    unfold lines at h
-    have hw := whites cs r 0
-    by_cases h1 : dropW cs = []
-    · simp only [h1, ite_true, Option.some.injEq] at h; subst h
-      rw [h1] at hw
-      simp only [List.nil_append, Nat.zero_add] at hw
-      exact ⟨_, .nil _, sep_of_whites hw⟩
-    · simp only [h1, ite_false] at h
-      split at h
-      · rename_i l hl
-        obtain ⟨s₂, _, hc, hb, _⟩ := lineEnd_sound r (0 + nW cs) hl
-        obtain ⟨sp_mid, hg, hsep⟩ := ih h
-        exact ⟨sp_mid, .cons _ _ _ (.mk _ _ _ _ (sep_of_whites hw) hc hb) hg, hsep⟩
-      · simp at h
-
-/-- The reader is sound: where it lands at column `k`, the grammar has the landing. -/
-lemma landCol_sound {seg : List Char} {k : Nat} (r : List Char) (col : Nat)
-    (h : landCol seg = some k) :
-    ∃ sp_mid, SSLComments ⟨seg ++ r, col⟩ sp_mid ∧ SSeparateLines 0 sp_mid ⟨r, k⟩ := by
-  unfold landCol at h
-  split at h
-  · rename_i l hl
-    obtain ⟨sp_mid, hg, hsep⟩ := lines_sound _ r h
-    refine ⟨sp_mid, ?_, .inline _ _ _ hsep⟩
-    by_cases h0 : nW seg = 0
-    · simp only [h0, ite_true] at hl
-      exact .withComment _ _ _ (.noSep _ _ (.break _ _ (afterBreak_sound r col hl))) hg
-    · simp only [h0, ite_false] at hl
-      obtain ⟨s₂, _, hc, hb, _⟩ := lineEnd_sound r (col + nW seg) hl
-      exact .withComment _ _ _ (.withSep _ _ _ _ (.whites _ _ (plus_of_whites (whites seg r col) (by simp only; omega))) hc hb) hg
-  · simp at h
 def landsG (seg : List Char) : Bool := (landCol seg).isSome
-/-- `landCol_sound` at `...⏎[b]` and `... # c⏎⇥[b]`: the grammar landing, built from the reader. -/
-example : ∃ sp_mid, SSLComments ⟨"\n[b]".toList, 3⟩ sp_mid ∧ SSeparateLines 0 sp_mid ⟨"[b]".toList, 0⟩ :=
-  landCol_sound (seg := "\n".toList) _ 3 (by decide)
-example : ∃ sp_mid, SSLComments ⟨" # c\n\t[b]".toList, 3⟩ sp_mid ∧ SSeparateLines 0 sp_mid ⟨"[b]".toList, 1⟩ :=
-  landCol_sound (seg := " # c\n\t".toList) _ 3 (by decide)
+/-- The reader is sound: where it lands at column `k`, the grammar has the landing; then the
+lemma at `...⏎[b]` and `... # c⏎⇥[b]`.  One `example`, its steps local: no named declaration. -/
+example :
+    (∀ (seg r : List Char) (k col : Nat), landCol seg = some k →
+      ∃ sp_mid, SSLComments ⟨seg ++ r, col⟩ sp_mid ∧ SSeparateLines 0 sp_mid ⟨r, k⟩) ∧
+    (∃ sp_mid, SSLComments ⟨"\n[b]".toList, 3⟩ sp_mid ∧ SSeparateLines 0 sp_mid ⟨"[b]".toList, 0⟩) ∧
+    (∃ sp_mid, SSLComments ⟨" # c\n\t[b]".toList, 3⟩ sp_mid ∧
+      SSeparateLines 0 sp_mid ⟨"[b]".toList, 1⟩) := by
+  have whites : ∀ (l r : List Char) (col : Nat),
+      GStar SSWhite ⟨l ++ r, col⟩ ⟨dropW l ++ r, col + nW l⟩ := by
+    intro l r col
+    induction l generalizing col with
+    | nil => exact .nil _
+    | cons c cs ih =>
+      unfold dropW nW
+      by_cases h : c = ' ' ∨ c = '\t'
+      · simp only [h, ite_true]
+        have := ih (col + 1)
+        rw [show col + 1 + nW cs = col + (nW cs + 1) by omega] at this
+        rcases h with rfl | rfl
+        · exact .cons _ _ _ (.space _ _) this
+        · exact .cons _ _ _ (.tab _ _) this
+      · simp only [h, ite_false]; exact .nil _
+  have sep_of_whites : ∀ (a : List Char) (s' : SurfPos), GStar SSWhite ⟨a, 0⟩ s' →
+      SSeparateInLine ⟨a, 0⟩ s' := by
+    intro a s' h
+    cases h with
+    | nil => exact .startOfLine _
+    | cons _ s₂ _ h1 h2 => exact .whites _ _ (.mk _ _ _ h1 h2)
+  have plus_of_whites : ∀ (s s' : SurfPos), GStar SSWhite s s' → s.col ≠ s'.col →
+      GPlus SSWhite s s' := by
+    intro s s' h hc
+    cases h with
+    | nil => exact absurd rfl hc
+    | cons _ _ _ h1 h2 => exact .mk _ _ _ h1 h2
+  have afterBreak_sound : ∀ (l l' r : List Char) (col : Nat), afterBreak l = some l' →
+      SBBreak ⟨l ++ r, col⟩ ⟨l' ++ r, 0⟩ := by
+    intro l l' r col h
+    cases l with
+    | nil => simp [afterBreak] at h
+    | cons c cs =>
+      unfold afterBreak at h
+      by_cases h1 : c = '\n'
+      · simp only [h1, ite_true, Option.some.injEq] at h; subst h; subst h1; exact .lf _ _
+      · simp only [h1, ite_false] at h
+        by_cases h2 : c = '\r'
+        · subst h2
+          simp only [ite_true] at h
+          cases cs with
+          | nil => simp only [Option.some.injEq] at h; subst h; exact .cr _ _
+          | cons d ds =>
+            by_cases h3 : d = '\n'
+            · simp only [h3, ite_true, Option.some.injEq] at h; subst h; subst h3; exact .crLf _ _
+            · simp only [h3, ite_false, Option.some.injEq] at h; subst h; exact .cr _ _
+        · simp [h2] at h
+  have toBreak_sound : ∀ (l l' r : List Char) (col : Nat), toBreak l = some l' →
+      ∃ s₂, GStar SCommentChar ⟨l ++ r, col⟩ s₂ ∧ SBBreak s₂ ⟨l' ++ r, 0⟩ := by
+    intro l l' r col h
+    induction l generalizing col with
+    | nil => simp [toBreak] at h
+    | cons c cs ih =>
+      unfold toBreak at h
+      by_cases h1 : c = '\n' ∨ c = '\r'
+      · simp only [h1, ite_true] at h
+        exact ⟨_, .nil _, afterBreak_sound _ _ r col h⟩
+      · simp only [h1, ite_false] at h
+        obtain ⟨s₂, hs, hb⟩ := ih (col + 1) h
+        refine ⟨s₂, .cons _ _ _ (.mk c _ col ?_) hs, hb⟩
+        intro hlb
+        apply h1
+        rcases hlb with hlb | hlb
+        · left; simpa [isLineFeedProp] using hlb
+        · right; simpa [isCarriageReturnProp] using hlb
+  have lineEnd_sound : ∀ (l l' r : List Char) (col : Nat), lineEnd l = some l' →
+      ∃ s₂, GOpt SCNbCommentText ⟨l ++ r, col⟩ s₂ ∧ SBComment s₂ ⟨l' ++ r, 0⟩ := by
+    intro l l' r col h
+    cases l with
+    | nil => simp [lineEnd] at h
+    | cons c cs =>
+      unfold lineEnd at h
+      by_cases h1 : c = '#'
+      · simp only [h1, ite_true] at h; subst h1
+        obtain ⟨s₂, hs, hb⟩ := toBreak_sound _ _ r (col + 1) h
+        exact ⟨s₂, .some _ _ (.mk _ _ _ hs), .break _ _ hb⟩
+      · simp only [h1, ite_false] at h
+        exact ⟨_, .none _, .break _ _ (afterBreak_sound _ _ r col h)⟩
+  have lines_sound : ∀ (f : Nat) (cs r : List Char) (k : Nat), lines f cs = some k →
+      ∃ sp_mid, GStar SLComment ⟨cs ++ r, 0⟩ sp_mid ∧ SSeparateInLine sp_mid ⟨r, k⟩ := by
+    intro f cs r k h
+    induction f generalizing cs with
+    | zero => simp [lines] at h
+    | succ f ih =>
+      unfold lines at h
+      have hw := whites cs r 0
+      by_cases h1 : dropW cs = []
+      · simp only [h1, ite_true, Option.some.injEq] at h; subst h
+        rw [h1] at hw
+        simp only [List.nil_append, Nat.zero_add] at hw
+        exact ⟨_, .nil _, sep_of_whites _ _ hw⟩
+      · simp only [h1, ite_false] at h
+        split at h
+        · rename_i l hl
+          obtain ⟨s₂, hc, hb⟩ := lineEnd_sound _ _ r (0 + nW cs) hl
+          obtain ⟨sp_mid, hg, hsep⟩ := ih _ h
+          exact ⟨sp_mid, .cons _ _ _ (.mk _ _ _ _ (sep_of_whites _ _ hw) hc hb) hg, hsep⟩
+        · simp at h
+  have sound : ∀ (seg r : List Char) (k col : Nat), landCol seg = some k →
+      ∃ sp_mid, SSLComments ⟨seg ++ r, col⟩ sp_mid ∧ SSeparateLines 0 sp_mid ⟨r, k⟩ := by
+    intro seg r k col h
+    unfold landCol at h
+    split at h
+    · rename_i l hl
+      obtain ⟨sp_mid, hg, hsep⟩ := lines_sound _ _ r _ h
+      refine ⟨sp_mid, ?_, .inline _ _ _ hsep⟩
+      by_cases h0 : nW seg = 0
+      · simp only [h0, ite_true] at hl
+        exact .withComment _ _ _ (.noSep _ _ (.break _ _ (afterBreak_sound _ _ r col hl))) hg
+      · simp only [h0, ite_false] at hl
+        obtain ⟨s₂, hc, hb⟩ := lineEnd_sound _ _ r (col + nW seg) hl
+        exact .withComment _ _ _ (.withSep _ _ _ _
+          (.whites _ _ (plus_of_whites _ _ (whites seg r col) (by simp only; omega))) hc hb) hg
+    · simp at h
+  exact ⟨sound, sound "\n".toList _ 0 3 (by decide), sound " # c\n\t".toList _ 1 3 (by decide)⟩
 end
 /-- The text a preprocess consumed. -/
 def consumed (input : String) (pre post : ScannerState) : List Char :=
@@ -25108,7 +25110,7 @@ namespace P168Test
 def testDocEndLanding (state : IO.Ref TestCollector) : IO Unit := do
   check state s!"P168 G1 the corpus opens behind `...` cross a break onto a bracket, with the landing's grammar shape on the consumed text (got {repr P168.corpus})" P168.g1
   check state s!"P168 G2 fixtures: a later-line bracket lands, a same-line bracket is a scanner error (got {repr P168.fixtureRows})" P168.g2
-  check state "P168 G3 the grammar reader (proved sound, `landCol_sound`) refuses a same-line landing, content and an unseparated comment; refuses content or a comment on the final line; accepts breaks, comments and a white run" P168.g3
+  check state "P168 G3 the grammar reader (proved sound) refuses a same-line landing, content and an unseparated comment; refuses content or a comment on the final line; accepts breaks, comments and a white run" P168.g3
 end P168Test
 
 namespace P147Test
