@@ -1639,22 +1639,23 @@ lemma tflowStackK_of_depth0 {sp_start sp_block sp_flow : SurfPos} {sc : ScannerS
   | nil sp tl => exact ⟨#[], 0, L4YAML.Proofs.StreamAccum.KmSound.empty sc 0, fun n _ => ⟨.nil _ _, by omega⟩⟩
   | «open» d ks km tl sp_block sp_cur h => cases h
 
-/-- **What the fold's depth-0 state does not give a depth-0 `[` / `{`** (item 566): a directive run
-still pending on either side, handles pending behind a `...`, or a finished content node at the
-cursor (the implicit-key open, `k: v⏎[a]: b`). -/
-@[expose] def OpenResidue (sp_start : SurfPos) (sc : ScannerState) : Prop :=
-  (∃ sp_block sp_scan ev_c ev p, TPendingNode sp_start sc true sp_block sp_scan ev_c ev p) ∨
-  (∃ sp_flow sp_scan, PendingNode sc true sp_start sp_flow sp_scan) ∨
-  (∃ sp_block sp_scan ev_c p, p ≠ [] ∧ TPendingNode sp_start sc false sp_block sp_scan ev_c [.endDocument] p) ∨
-  (∃ sp_scan sp_gram ev_c ev, ScannerSurfCorr sc sp_scan ∧
-    (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream sp_start sp_mid (ev_c ++ ev)) ∧
-    GStar SSWhite sp_gram sp_scan)
+/-- **What the fold's depth-0 state does not give a depth-0 `[` / `{`** (item 566), both read
+off the state: a directive run pending (either side's `b` implies the flag), or handles pending. -/
+@[expose] def OpenResidue (sc : ScannerState) : Prop :=
+  sc.directivesPresent = true ∨ (goOut sc.tokens.toList []).2 ≠ []
+
+/-- **A finished content node at the cursor** (item 566): the scanned events are a stream once `[79]`
+closes them.  The implicit-key open (`k: v⏎[a]: b`) consumes it; it is not a side to refute. -/
+@[expose] def OpenFinished (sp_start : SurfPos) (sc : ScannerState) : Prop :=
+  ∃ sp_scan sp_gram, ScannerSurfCorr sc sp_scan ∧
+    (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream sp_start sp_mid (goOut sc.tokens.toList []).1) ∧
+    GStar SSWhite sp_gram sp_scan
 
 /-- **The producer of `OpenFacts`** (item 566) off the fold's depth-0 state.  Paid here: the
 transport across the silent preprocess (`preprocess_goOut`), the depth-0 T stack, the line-start side
 (`bareRoute` off the seed's `[202]*`), the agreement of the two sides' cursors.  Still premises: no
-under-run at the park's floor (`h_nur`) and the landing behind `...` (`h_land`); what the state does
-not decide is `OpenResidue`. -/
+under-run at the park's floor (`h_nur`) and the landing behind `...` (`h_land`); beside them
+`OpenResidue` (to refute) and `OpenFinished` (the implicit-key open's input). -/
 lemma open_facts_of_depth0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c : Char}
     (hD : Depth0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
@@ -1664,15 +1665,15 @@ lemma open_facts_of_depth0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c : 
       sp_mid.col = 0 → ¬ WhiteRunUnderRun m sp_mid sp_prep)
     (h_land : ∀ sp_block sp_scan sp_prep, SCDocumentEnd sp_block sp_scan → ScannerSurfCorr sc sp_scan →
       ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
-    OpenFacts sp_start sc s_prep c ∨ OpenResidue sp_start sc := by
-  obtain ⟨⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, _⟩,
-    ⟨bS, sp_gram, sp_block, sp_flow, sp_scan', h_stream, h_flow, h_pending, _, h_corr', h_stack⟩, hB⟩ := hD
+    OpenFacts sp_start sc s_prep c ∨ OpenResidue sc ∨ OpenFinished sp_start sc := by
+  obtain ⟨⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, hdT⟩,
+    ⟨bS, sp_gram, sp_block, sp_flow, sp_scan', h_stream, h_flow, h_pending, hdS, h_corr', h_stack⟩, hB⟩ := hD
   obtain rfl := ScannerSurfCorr_unique h_corr' h_corr
   cases bT with
-  | true => exact .inr (.inl ⟨_, _, _, _, _, hP⟩)
+  | true => exact .inr (.inl (.inl (hdT rfl)))
   | false =>
   cases bS with
-  | true => exact .inr (.inr (.inl ⟨_, _, h_pending⟩))
+  | true => exact .inr (.inl (.inl (hdS rfl)))
   | false =>
   have h_flowT := tflowStackK_of_depth0 h0 h_flow
   have h_tr := (preprocess_goOut h_pre).trans hS.events
@@ -1689,8 +1690,8 @@ lemma open_facts_of_depth0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c : 
       exact .inl ⟨sp_gram, sp_block, sp_block, sp_flow, sp_scan', sp_blockT, ev_c, _, 0, h_stream, h_stack, h_flowT,
         h_pending, h_corr, hB, hS.stream, h_tr,
         .inr (.inr ⟨rfl, rfl, h_marker, fun sp_prep hc => h_land _ _ sp_prep h_marker h_corr hc⟩)⟩
-    · exact .inr (.inr (.inr (.inl ⟨_, _, _, p, hp, hP⟩)))
-  · exact .inr (.inr (.inr (.inr ⟨_, sp_g, ev_c, ev, h_corr, h_closable, h_run⟩)))
+    · exact .inr (.inl (.inr (by rw [hS.events]; exact hp)))
+  · exact .inr (.inr ⟨_, sp_g, h_corr, by rw [hS.events]; exact h_closable, h_run⟩)
 
 /-- **The base open, one fold step** (item 558): at depth 0 only the flow dispatcher raises the
 depth; the park's separation comes off the preprocess, its route takes the bracket's position. -/
@@ -1831,7 +1832,7 @@ and neither the bracket nor a property before it stands at a sibling's column (`
   | none => False
 
 /-- **The base open off the depth-0 state** (item 566): `open_facts_of_depth0` into `flow_open_step`.
-The fold's `flowOpen` owes the two landings and the refutation of `OpenResidue`, no longer `OpenFacts`. -/
+`FlowInv` wherever the producer gives `OpenFacts`; the other sides only where it does not. -/
 lemma flow_open_of_depth0 {sp_start : SurfPos} {sc s' : ScannerState}
     (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
     (hD : Depth0 sp_start sc)
@@ -1843,11 +1844,14 @@ lemma flow_open_of_depth0 {sp_start : SurfPos} {sc s' : ScannerState}
     (h_land : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
       ∀ sp_block sp_scan sp_prep, SCDocumentEnd sp_block sp_scan → ScannerSurfCorr sc sp_scan →
       ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
-    FlowInv sp_start s' ∨ OpenResidue sp_start sc := by
-  by_cases hR : OpenResidue sp_start sc
-  · exact .inr hR
-  · exact .inl (flow_open_step sp_start sc s' h_ok h0 h1 fun s_prep c h_pre =>
-      (open_facts_of_depth0 hD h0 h_pre (h_value _ _ h_pre) (h_nur _ _ h_pre) (h_land _ _ h_pre)).resolve_right hR)
+    FlowInv sp_start s' ∨ OpenResidue sc ∨ OpenFinished sp_start sc := by
+  by_cases hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c
+  · exact .inl (flow_open_step sp_start sc s' h_ok h0 h1 hO)
+  · obtain ⟨s_prep, hO⟩ := Classical.not_forall.mp hO
+    obtain ⟨c, hO⟩ := Classical.not_forall.mp hO
+    obtain ⟨h_pre, hO⟩ := Classical.not_imp.mp hO
+    exact .inr ((open_facts_of_depth0 hD h0 h_pre (h_value _ _ h_pre) (h_nur _ _ h_pre)
+      (h_land _ _ h_pre)).resolve_left hO)
 
 /-- **What `scan_trace` still owes.**  `B` is what the block steps need beside `TDepth0` (the
 frames tied to `sc.indents`, the saved key's slots); `BF` is the part of it frozen across a flow
