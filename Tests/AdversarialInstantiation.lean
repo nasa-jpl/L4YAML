@@ -19218,9 +19218,10 @@ example (sp_start sp sp_mid : SurfPos) (sc : ScannerState)
 /-- `pendingDocEnd` closes with `endDocument` last. -/
 example (sp_start sp_block sp_scan sp_mid : SurfPos) (sc : ScannerState) (ev_c : List Event)
     (hS : TSLYamlStream sp_start sc sp_block ev_c [.endDocument] []) (hm : SCDocumentEnd sp_block sp_scan)
+    (h_line : L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc)
     (h_ssl : SSLComments sp_scan sp_mid) :
     TLYamlStream sp_start sp_mid (ev_c ++ [.endDocument]) :=
-  TPendingNode.close_with_ssl hS (.pendingDocEnd _ _ ev_c [] hm) h_ssl
+  TPendingNode.close_with_ssl hS (.pendingDocEnd _ _ ev_c [] hm h_line h_next) h_ssl
 /-- `pendingDocStart` with two declarations closes on the empty body: `beginDocument` first, `!a!` before `!b!`. -/
 example (sp_start sp_block sp_scan sp_mid : SurfPos) (sc : ScannerState) (ev_c : List Event)
     (hS : TSLYamlStream sp_start sc sp_block ev_c [.beginDocument, .declareTag "!a!", .declareTag "!b!"] [])
@@ -19269,10 +19270,11 @@ example (sp_start sp sp_prep : SurfPos) (s_prep s' : ScannerState) (ev_c : List 
     (hS : TSLYamlStream sp_start s_prep sp ev_c [] []) (h_col : sp.col = 0)
     (h_pre : SSLComments sp sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
     (rest : List Char) (hchars : sp_prep.chars = '.' :: '.' :: '.' :: rest) (hcol : sp_prep.col = 0)
+    (h_fol : (match s_prep.peekAt? 3 with | none => true | some c => L4YAML.CharPredicates.isBlankBool c) = true)
     (hok : scanDocumentEnd s_prep = .ok s') :
     ∃ sp', ScannerSurfCorr s' sp' ∧ TSLYamlStream sp_start s' sp_prep ev_c [.endDocument] [] ∧
       TPendingNode sp_start s' false sp_prep sp' ev_c [.endDocument] [] :=
-  TPendingNode.docEnd_step hS h_col h_pre hcorr rest hchars hcol hok
+  TPendingNode.docEnd_step hS h_col h_pre hcorr rest hchars hcol h_fol hok
 /-- `%` from the seed's park (item 546: the closed trace is `[]`, `[202]*` alone behind the park): the handle
 (if named) is the one pending, the run opens at the landing. -/
 example (sp_start sp sp_prep : SurfPos) (s_prep s' : ScannerState)
@@ -22983,8 +22985,7 @@ example {B BF : ScannerState → Prop} {input : String} (g : ScanTraceGap B BF i
     (h1 : 1 ≤ s'.flowLevel) (hb : Depth0 ⟨input.toList, 0⟩ sc ∧ B sc) :
     FlowInv ⟨input.toList, 0⟩ s' ∧ BF s' :=
   have g' := g.flowOpen sc s' h_ok h0 h1 hb
-  ⟨(flow_open_of_depth0 h_ok h0 h1 hb.1 (fun _ _ h => (g'.1 _ _ h).1) (fun _ _ h hF => ((g'.1 _ _ h).2 hF).1)
-    (fun _ _ h hF => ((g'.1 _ _ h).2 hF).2)).elim id (·.elim (absurd · g'.2.1) g'.2.2.1), g'.2.2.2⟩
+  ⟨(flow_open_of_depth0 h_ok h0 h1 hb.1 (fun _ _ h => (g'.1 _ _ h).1) (fun _ _ h => (g'.1 _ _ h).2)).elim id (·.elim (absurd · g'.2.1) g'.2.2.1), g'.2.2.2⟩
 
 /-! Review of item 558: a concrete parked opener.  `OpenFacts` is built for the real scanner state
 after the `---` of `--- [a]`, and `flow_open_step` is run on it.  The seed's facts are the library's
@@ -24412,7 +24413,8 @@ example (hP : TPendingNode sp_start sc false sp_block sp_scan ev_c ev p) :
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc ∧ p = []) ∨
       (sp_scan = sp_block ∧ sp_scan.col = 0 ∧ ev = [] ∧ ev_c = [] ∧ GStar SLDocumentPrefix sp_start sp_scan ∧
         p = []) ∨
-      (ev = [.endDocument] ∧ SCDocumentEnd sp_block sp_scan) ∨
+      (ev = [.endDocument] ∧ SCDocumentEnd sp_block sp_scan ∧
+        L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream sp_start sp_mid (ev_c ++ ev)) ∧
         GStar SSWhite sp_gram sp_scan ∧ 0 < sc.offset) :=
   TPendingNode.contentPark (c := '[') hP (by decide)
@@ -24546,14 +24548,15 @@ example (s : ScannerState) (h : P158.stateAt "[a]" 0 = some s)
 /-- `...`: the events are a lone `endDocument`, which no `ContentPark` behind `---` or a property run
 has, and the seed side is refuted by them. -/
 example (s : ScannerState) (sp_start sp_block sp_scan : SurfPos) (ev_c : List Event)
-    (h_marker : SCDocumentEnd sp_block sp_scan) :
+    (h_marker : SCDocumentEnd sp_block sp_scan)
+    (h_line : L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s) :
     (∃ m, TPendingNode.ContentPark sp_start sp_scan '[' ev_c m [.endDocument] ∧
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor s m ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
       SCDocumentEnd sp_block sp_scan ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream sp_start sp_mid (ev_c ++ [.endDocument])) ∧
         GStar SSWhite sp_gram sp_scan ∧ 0 < s.offset) := by
   rcases TPendingNode.contentPark (c := '[') (TPendingNode.pendingDocEnd (sp_start := sp_start) (sc := s)
-    sp_block sp_scan ev_c [] h_marker) (by decide) with ⟨m, hp, hf, hn, _⟩ | ⟨_, _, he, _⟩ | ⟨_, hm⟩ | h
+    sp_block sp_scan ev_c [] h_marker h_line h_next) (by decide) with ⟨m, hp, hf, hn, _⟩ | ⟨_, _, he, _⟩ | ⟨_, hm, _⟩ | h
   · exact .inl ⟨m, hp, hf, hn⟩
   · cases he
   · exact .inr (.inl hm)
@@ -24630,41 +24633,32 @@ example {sc s_prep : ScannerState} {c : Char} (h : scanNextToken_preprocess sc =
 conclusion, with the two premises it still takes. -/
 lemma seed_open (input : String) {s_prep : ScannerState} {c : Char}
     (h_pre : scanNextToken_preprocess (scanSeed input) = .ok (some (s_prep, c)))
-    (h_value : c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*')
+    (h_c : c = '[' ∨ c = '{')
     (h_nur : ¬ OpenFinished ⟨input.toList, 0⟩ (scanSeed input) →
       ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor (scanSeed input) m →
       ScannerSurfCorr (scanSeed input) sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
-      sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep)
-    (h_land : ¬ OpenFinished ⟨input.toList, 0⟩ (scanSeed input) → ∀ sp_block sp_scan sp_prep ev,
-      L4YAML.Proofs.Serialization.TraceOf.TLYamlStream ⟨input.toList, 0⟩ sp_block ev → SCDocumentEnd sp_block sp_scan → ScannerSurfCorr (scanSeed input) sp_scan →
-      ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
+      sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep) :
     OpenFacts ⟨input.toList, 0⟩ (scanSeed input) s_prep c ∨ OpenResidue (scanSeed input) ∨
       OpenFinished ⟨input.toList, 0⟩ (scanSeed input) :=
-  open_facts_of_depth0 (scanSeed_depth0 input).2 (scanSeed_depth0 input).1 h_pre h_value h_nur h_land
+  open_facts_of_depth0 (scanSeed_depth0 input).2 (scanSeed_depth0 input).1 h_pre h_c h_nur
 
 -- any depth-0 state of the fold
 example {sp : SurfPos} {sc s_prep : ScannerState} {c : Char} (hD : Depth0 sp sc) (h0 : sc.flowLevel = 0)
-    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_value : c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*')
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_c : c = '[' ∨ c = '{')
     (h_nur : ¬ OpenFinished sp sc → ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m →
       ScannerSurfCorr sc sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
-      sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep)
-    (h_land : ¬ OpenFinished sp sc → ∀ sp_block sp_scan sp_prep ev, L4YAML.Proofs.Serialization.TraceOf.TLYamlStream sp sp_block ev →
-      SCDocumentEnd sp_block sp_scan → ScannerSurfCorr sc sp_scan →
-      ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
-    OpenFacts sp sc s_prep c ∨ OpenResidue sc ∨ OpenFinished sp sc := open_facts_of_depth0 hD h0 h_pre h_value h_nur h_land
+      sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep) :
+    OpenFacts sp sc s_prep c ∨ OpenResidue sc ∨ OpenFinished sp sc := open_facts_of_depth0 hD h0 h_pre h_c h_nur
 
 /-- The composite on any depth-0 state with no residue and no finished node: the base open's `FlowInv`. -/
 lemma open_of_depth0 {sp : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
     (h1 : 1 ≤ s'.flowLevel) (hD : Depth0 sp sc) (hR : ¬ OpenResidue sc)
-    (hF : ¬ OpenFinished sp sc) (h_value : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*')
+    (hF : ¬ OpenFinished sp sc) (h_c : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → c = '[' ∨ c = '{')
     (h_nur : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ OpenFinished sp sc →
       ∀ m sp_scan sp_prep sp_mid, L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m →
       ScannerSurfCorr sc sp_scan → ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid →
-      sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep)
-    (h_land : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ OpenFinished sp sc →
-      ∀ sp_block sp_scan sp_prep ev, L4YAML.Proofs.Serialization.TraceOf.TLYamlStream sp sp_block ev → SCDocumentEnd sp_block sp_scan → ScannerSurfCorr sc sp_scan →
-      ScannerSurfCorr s_prep sp_prep → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep) :
-    FlowInv sp s' := (flow_open_of_depth0 h_ok h0 h1 hD h_value h_nur h_land).resolve_right (not_or.mpr ⟨hR, hF⟩)
+      sp_mid.col = 0 → ¬ L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep) :
+    FlowInv sp s' := (flow_open_of_depth0 h_ok h0 h1 hD h_c h_nur).resolve_right (not_or.mpr ⟨hR, hF⟩)
 
 /-- `OpenResidue`, decided on the state. -/
 def residueB (sc : ScannerState) : Bool := sc.directivesPresent || !(goOut sc.tokens.toList []).2.isEmpty
@@ -24694,12 +24688,9 @@ lemma seed_flow_open (input : String) (hB : seedOK input = true) {s' : ScannerSt
   have h := flow_open_of_depth0 h_ok (scanSeed_depth0 input).1 h1 (scanSeed_depth0 input).2
     (fun s_prep c h_pre => by
       rw [h_pre] at h_c
-      simp only [Bool.or_eq_true, beq_iff_eq] at h_c
-      rcases h_c with rfl | rfl <;> decide)
+      simpa only [Bool.or_eq_true, beq_iff_eq] using h_c)
     (fun s_prep c _ _ m sp_scan sp_prep sp_mid hfl _ _ _ _ ⟨j, _, hj, _⟩ => by
       have := hfl.2; omega)
-    (fun s_prep c _ _ sp_block sp_scan sp_prep _ _ hm hc _ => by
-      cases hm; have := hc.col_eq; simp only at this; omega)
   rcases h with h | h | h
   · exact h
   · exact absurd h (residue_false h_res)
@@ -24815,14 +24806,11 @@ lemma seed_field (input : String) (hB : P166.seedOK input = true) (s' : ScannerS
     (OpenFinished ⟨input.toList, 0⟩ (scanSeed input) → FlowInv ⟨input.toList, 0⟩ s') := by
   simp only [P166.seedOK, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at hB
   obtain ⟨⟨⟨⟨h_col, h_min⟩, h_res⟩, h_off⟩, h_c⟩ := hB
-  refine ⟨fun s_prep c h_pre => ⟨?_, fun _ => ⟨?_, ?_⟩⟩, P166.residue_false h_res, fun h => ?_⟩
+  refine ⟨fun s_prep c h_pre => ⟨?_, fun _ => ?_⟩, P166.residue_false h_res, fun h => ?_⟩
   · rw [h_pre] at h_c
-    simp only [Bool.or_eq_true, beq_iff_eq] at h_c
-    rcases h_c with rfl | rfl <;> decide
+    simpa only [Bool.or_eq_true, beq_iff_eq] using h_c
   · intro m sp_scan sp_prep sp_mid hfl _ _ _ _ ⟨j, _, hj, _⟩
     have := hfl.2; omega
-  · intro sp_block sp_scan sp_prep _ _ hm hc _
-    cases hm; have := hc.col_eq; simp only at this; omega
   · obtain ⟨_, _, _, _, _, h⟩ := h
     omega
 
@@ -24883,6 +24871,247 @@ def testFlowOpenRestated (state : IO.Ref TestCollector) : IO Unit := do
   check state "P167 G2 fixtures: a directive run before a bracket is closed by `---` or refused" P167.g2
   check state s!"P167 G3 fixtures: `%TAG !e! x⏎[a]` is a scanner error, the others scan to the end (got {repr (P167.fixtures.map P167.endOf)})" P167.g3
 end P167Test
+
+/-! **Priority 168 (item 568): the `...` landing paid (`docEnd_landing`).**  The statement is read on
+real states before the proof is relied on: at every depth-0 open whose state stands behind a `...`
+token, the preprocess crosses a break and lands at column 0; a bracket on the marker's own line is a
+scanner error. -/
+namespace P168
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.CouplingBridge
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+
+-- a statement instance only (it calls the lemma); the independent check of the conclusion is the
+-- reader `landCol` below, proved sound against the grammar without the lemma
+example {sc s_prep : ScannerState} {c : Char} {sp_block sp_scan sp_prep : SurfPos}
+    (h_marker : SCDocumentEnd sp_block sp_scan) (h_line : L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars)
+    (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) (h_corr : ScannerSurfCorr sc sp_scan)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_corr' : ScannerSurfCorr s_prep sp_prep) :
+    c = '[' → ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep :=
+  fun h => docEnd_landing h_marker h_line h_next h_corr h_pre (.inl h) h_corr'
+
+/-- The landing read on the two states: the preprocess crossed a break. -/
+def landsB (pre post : ScannerState) : Bool := pre.line < post.line
+
+/-- The characters from byte offset `off` on. -/
+def charsFrom : List Char → Nat → List Char
+  | [], _ => []
+  | c :: cs, off => if off == 0 then c :: cs else charsFrom cs (off - c.utf8Size)
+section
+open L4YAML.Surface L4YAML.CharPredicates
+/-- The reader, a recursion on characters: leading white run dropped / counted, a break,
+a comment to its break, comment lines, then the final white run's length (the landing column). -/
+def dropW : List Char → List Char
+  | [] => []
+  | c :: cs => if c = ' ' ∨ c = '\t' then dropW cs else c :: cs
+def nW : List Char → Nat
+  | [] => 0
+  | c :: cs => if c = ' ' ∨ c = '\t' then nW cs + 1 else 0
+def afterBreak : List Char → Option (List Char)
+  | [] => none
+  | c :: cs =>
+    if c = '\n' then some cs
+    else if c = '\r' then
+      match cs with
+      | d :: ds => if d = '\n' then some ds else some cs
+      | [] => some cs
+    else none
+def toBreak : List Char → Option (List Char)
+  | [] => none
+  | c :: cs => if c = '\n' ∨ c = '\r' then afterBreak (c :: cs) else toBreak cs
+def lineEnd : List Char → Option (List Char)
+  | [] => none
+  | c :: cs => if c = '#' then toBreak cs else afterBreak (c :: cs)
+def lines : Nat → List Char → Option Nat
+  | 0, _ => none
+  | f + 1, cs =>
+    if dropW cs = [] then some (nW cs)
+    else match lineEnd (dropW cs) with
+      | some l => lines f l
+      | none => none
+def landCol (seg : List Char) : Option Nat :=
+  match (if nW seg = 0 then afterBreak seg else lineEnd (dropW seg)) with
+  | some l => lines (l.length + 1) l
+  | none => none
+
+def landsG (seg : List Char) : Bool := (landCol seg).isSome
+/-- The reader is sound: where it lands at column `k`, the grammar has the landing; then the
+lemma at `...⏎[b]` and `... # c⏎⇥[b]`.  One `example`, its steps local: no named declaration. -/
+example :
+    (∀ (seg r : List Char) (k col : Nat), landCol seg = some k →
+      ∃ sp_mid, SSLComments ⟨seg ++ r, col⟩ sp_mid ∧ SSeparateLines 0 sp_mid ⟨r, k⟩) ∧
+    (∃ sp_mid, SSLComments ⟨"\n[b]".toList, 3⟩ sp_mid ∧ SSeparateLines 0 sp_mid ⟨"[b]".toList, 0⟩) ∧
+    (∃ sp_mid, SSLComments ⟨" # c\n\t[b]".toList, 3⟩ sp_mid ∧
+      SSeparateLines 0 sp_mid ⟨"[b]".toList, 1⟩) := by
+  have whites : ∀ (l r : List Char) (col : Nat),
+      GStar SSWhite ⟨l ++ r, col⟩ ⟨dropW l ++ r, col + nW l⟩ := by
+    intro l r col
+    induction l generalizing col with
+    | nil => exact .nil _
+    | cons c cs ih =>
+      unfold dropW nW
+      by_cases h : c = ' ' ∨ c = '\t'
+      · simp only [h, ite_true]
+        have := ih (col + 1)
+        rw [show col + 1 + nW cs = col + (nW cs + 1) by omega] at this
+        rcases h with rfl | rfl
+        · exact .cons _ _ _ (.space _ _) this
+        · exact .cons _ _ _ (.tab _ _) this
+      · simp only [h, ite_false]; exact .nil _
+  have sep_of_whites : ∀ (a : List Char) (s' : SurfPos), GStar SSWhite ⟨a, 0⟩ s' →
+      SSeparateInLine ⟨a, 0⟩ s' := by
+    intro a s' h
+    cases h with
+    | nil => exact .startOfLine _
+    | cons _ s₂ _ h1 h2 => exact .whites _ _ (.mk _ _ _ h1 h2)
+  have plus_of_whites : ∀ (s s' : SurfPos), GStar SSWhite s s' → s.col ≠ s'.col →
+      GPlus SSWhite s s' := by
+    intro s s' h hc
+    cases h with
+    | nil => exact absurd rfl hc
+    | cons _ _ _ h1 h2 => exact .mk _ _ _ h1 h2
+  have afterBreak_sound : ∀ (l l' r : List Char) (col : Nat), afterBreak l = some l' →
+      SBBreak ⟨l ++ r, col⟩ ⟨l' ++ r, 0⟩ := by
+    intro l l' r col h
+    cases l with
+    | nil => simp [afterBreak] at h
+    | cons c cs =>
+      unfold afterBreak at h
+      by_cases h1 : c = '\n'
+      · simp only [h1, ite_true, Option.some.injEq] at h; subst h; subst h1; exact .lf _ _
+      · simp only [h1, ite_false] at h
+        by_cases h2 : c = '\r'
+        · subst h2
+          simp only [ite_true] at h
+          cases cs with
+          | nil => simp only [Option.some.injEq] at h; subst h; exact .cr _ _
+          | cons d ds =>
+            by_cases h3 : d = '\n'
+            · simp only [h3, ite_true, Option.some.injEq] at h; subst h; subst h3; exact .crLf _ _
+            · simp only [h3, ite_false, Option.some.injEq] at h; subst h; exact .cr _ _
+        · simp [h2] at h
+  have toBreak_sound : ∀ (l l' r : List Char) (col : Nat), toBreak l = some l' →
+      ∃ s₂, GStar SCommentChar ⟨l ++ r, col⟩ s₂ ∧ SBBreak s₂ ⟨l' ++ r, 0⟩ := by
+    intro l l' r col h
+    induction l generalizing col with
+    | nil => simp [toBreak] at h
+    | cons c cs ih =>
+      unfold toBreak at h
+      by_cases h1 : c = '\n' ∨ c = '\r'
+      · simp only [h1, ite_true] at h
+        exact ⟨_, .nil _, afterBreak_sound _ _ r col h⟩
+      · simp only [h1, ite_false] at h
+        obtain ⟨s₂, hs, hb⟩ := ih (col + 1) h
+        refine ⟨s₂, .cons _ _ _ (.mk c _ col ?_) hs, hb⟩
+        intro hlb
+        apply h1
+        rcases hlb with hlb | hlb
+        · left; simpa [isLineFeedProp] using hlb
+        · right; simpa [isCarriageReturnProp] using hlb
+  have lineEnd_sound : ∀ (l l' r : List Char) (col : Nat), lineEnd l = some l' →
+      ∃ s₂, GOpt SCNbCommentText ⟨l ++ r, col⟩ s₂ ∧ SBComment s₂ ⟨l' ++ r, 0⟩ := by
+    intro l l' r col h
+    cases l with
+    | nil => simp [lineEnd] at h
+    | cons c cs =>
+      unfold lineEnd at h
+      by_cases h1 : c = '#'
+      · simp only [h1, ite_true] at h; subst h1
+        obtain ⟨s₂, hs, hb⟩ := toBreak_sound _ _ r (col + 1) h
+        exact ⟨s₂, .some _ _ (.mk _ _ _ hs), .break _ _ hb⟩
+      · simp only [h1, ite_false] at h
+        exact ⟨_, .none _, .break _ _ (afterBreak_sound _ _ r col h)⟩
+  have lines_sound : ∀ (f : Nat) (cs r : List Char) (k : Nat), lines f cs = some k →
+      ∃ sp_mid, GStar SLComment ⟨cs ++ r, 0⟩ sp_mid ∧ SSeparateInLine sp_mid ⟨r, k⟩ := by
+    intro f cs r k h
+    induction f generalizing cs with
+    | zero => simp [lines] at h
+    | succ f ih =>
+      unfold lines at h
+      have hw := whites cs r 0
+      by_cases h1 : dropW cs = []
+      · simp only [h1, ite_true, Option.some.injEq] at h; subst h
+        rw [h1] at hw
+        simp only [List.nil_append, Nat.zero_add] at hw
+        exact ⟨_, .nil _, sep_of_whites _ _ hw⟩
+      · simp only [h1, ite_false] at h
+        split at h
+        · rename_i l hl
+          obtain ⟨s₂, hc, hb⟩ := lineEnd_sound _ _ r (0 + nW cs) hl
+          obtain ⟨sp_mid, hg, hsep⟩ := ih _ h
+          exact ⟨sp_mid, .cons _ _ _ (.mk _ _ _ _ (sep_of_whites _ _ hw) hc hb) hg, hsep⟩
+        · simp at h
+  have sound : ∀ (seg r : List Char) (k col : Nat), landCol seg = some k →
+      ∃ sp_mid, SSLComments ⟨seg ++ r, col⟩ sp_mid ∧ SSeparateLines 0 sp_mid ⟨r, k⟩ := by
+    intro seg r k col h
+    unfold landCol at h
+    split at h
+    · rename_i l hl
+      obtain ⟨sp_mid, hg, hsep⟩ := lines_sound _ _ r _ h
+      refine ⟨sp_mid, ?_, .inline _ _ _ hsep⟩
+      by_cases h0 : nW seg = 0
+      · simp only [h0, ite_true] at hl
+        exact .withComment _ _ _ (.noSep _ _ (.break _ _ (afterBreak_sound _ _ r col hl))) hg
+      · simp only [h0, ite_false] at hl
+        obtain ⟨s₂, hc, hb⟩ := lineEnd_sound _ _ r (col + nW seg) hl
+        exact .withComment _ _ _ (.withSep _ _ _ _
+          (.whites _ _ (plus_of_whites _ _ (whites seg r col) (by simp only; omega))) hc hb) hg
+    · simp at h
+  exact ⟨sound, sound "\n".toList _ 0 3 (by decide), sound " # c\n\t".toList _ 1 3 (by decide)⟩
+end
+/-- The text a preprocess consumed. -/
+def consumed (input : String) (pre post : ScannerState) : List Char :=
+  (charsFrom input.toList pre.offset).take ((charsFrom input.toList pre.offset).length - (charsFrom input.toList post.offset).length)
+
+structure Row where
+  input : String
+  offset : Nat
+  col : Nat
+deriving Repr, BEq
+
+/-- (depth-0 opens behind a `...` token, those whose landing `landsB` refuses). -/
+def tally (rows : List String) : Nat × List Row := Id.run do
+  let mut n := 0
+  let mut bad : List Row := []
+  for s in rows do
+    for sc in P166.statesOf s do
+      if sc.flowLevel == 0 && P136.parkOf sc.tokens.toList == "pendingDocEnd" then
+        match scanNextToken sc, scanNextToken_preprocess sc with
+        | .ok (some s'), .ok (some (s_prep, c)) =>
+          if 1 ≤ s'.flowLevel then
+            n := n + 1
+            if !(landsB sc s_prep && landCol (consumed s sc s_prep) == some s_prep.col && (c == '[' || c == '{')) then bad := ⟨s, sc.offset, s_prep.col⟩ :: bad
+        | _, _ => pure ()
+  return (n, bad)
+def corpus : Nat × List Row := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def fixtures : List String :=
+  ["a\n...\n[b]", "a\n... # c\n[b]", "a\n...\n\n  {b: c}", "a\n...\n# c\n\t[b]", "a\n... \t\n[b]",
+   "a\n...\r\n[b]", "a\n... [b]", "a\n...\t{b: c}", "... [a]", "...\n[a]", "--- [a]"]
+/-- Per fixture: (opens behind `...`, refused landings, how the scan ends). -/
+def fixtureRows : List (Nat × Nat × Option Bool) :=
+  fixtures.map fun s => let t := tally [s]; (t.1, t.2.length, P167.endOf s)
+/-- Six corpus opens stand behind `...`; each crosses a break onto a bracket. -/
+def g1 : Bool := corpus.1 == 6 && corpus.2.isEmpty
+/-- A bracket on a later line lands; one on the marker's own line is a scanner error; `--- [a]` has
+no `...` token behind the open. -/
+def g2 : Bool := fixtureRows ==
+  [(1, 0, some true), (1, 0, some true), (1, 0, some true), (1, 0, some true), (1, 0, some true), (1, 0, some true),
+   (0, 0, some false), (0, 0, some false), (0, 0, some false), (1, 0, some true), (0, 0, some true)]
+/-- The reader on consumed text given directly: seven it refuses (the last three on the
+final line alone), four it accepts, each with its landing column. -/
+def g3 : Bool :=
+  [" ", "x\n", "#c\n", "\nx\n", "\nx", "\n #", " # c\n\n- ",
+   "\n", " # c\n", "\n# c\n\t", "\r\n  "].map (fun t => landCol t.toList) ==
+  [none, none, none, none, none, none, none, some 0, some 0, some 1, some 2]
+#guard g1
+#guard g2
+#guard g3
+end P168
+namespace P168Test
+def testDocEndLanding (state : IO.Ref TestCollector) : IO Unit := do
+  check state s!"P168 G1 the corpus opens behind `...` cross a break onto a bracket, with the landing's grammar shape on the consumed text (got {repr P168.corpus})" P168.g1
+  check state s!"P168 G2 fixtures: a later-line bracket lands, a same-line bracket is a scanner error (got {repr P168.fixtureRows})" P168.g2
+  check state "P168 G3 the grammar reader (proved sound) refuses a same-line landing, content and an unseparated comment; refuses content or a comment on the final line; accepts breaks, comments and a white run" P168.g3
+end P168Test
 
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
@@ -25346,6 +25575,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P155Test.testFlowRoute state
   P158Test.testOpenParked state
   P167Test.testFlowOpenRestated state
+  P168Test.testDocEndLanding state
   P159Test.testLineStart state
   P163Test.testConverseSkeleton state
   P164Test.testLang0 state
