@@ -140,6 +140,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `propertyScanEscapesOk_emitAt`, `propertyScanEscapesOk_of_dispatch`.  All reached: unreached stays 6043.
 -- 2026-12-04 (item 561): population +5 (thm +3, def +2; 14183 with #361 and #370), unreached +3 (6053), A-campaign 1215 → 1218 —
 -- `SDepth0`, `Depth0`, `SDepth0.step` (StreamBridge, reached by the fold only); `seed_accum`, `seed_flow_inv` are reached by their capstones.
+-- 2026-12-05 (item 565): population 14183 → 14185 (thm +2), unreached 6053 → 6055, A-campaign 1218 → 1220 —
+-- `TPendingNode.props_floor` and `TPendingNode.contentPark` (StreamBridge).  A-orphan stays 94: `contentPark` read 95 while only anonymous
+-- examples applied it; the test lemma `P165.park_side` now references it (`dead-census` lists orphans by name; no library reader yet).
 def expectedDeadCensus : String :=
   "population=14190 thm=10249 def=2552 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6053 thm=4309 A-campaign=1218 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
 
