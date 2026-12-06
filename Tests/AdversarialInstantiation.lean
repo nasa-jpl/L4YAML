@@ -24951,10 +24951,12 @@ no `...` token behind the open. -/
 def g2 : Bool := fixtureRows ==
   [(1, 0, some true), (1, 0, some true), (1, 0, some true), (1, 0, some true), (1, 0, some true), (1, 0, some true),
    (0, 0, some false), (0, 0, some false), (0, 0, some false), (1, 0, some true), (0, 0, some true)]
-/-- The reader on consumed text given directly: four it refuses, four it accepts. -/
+/-- The reader on consumed text given directly: seven it refuses (the last three on the
+final line alone), four it accepts. -/
 def g3 : Bool :=
-  [" ", "x\n", "#c\n", "\nx\n", "\n", " # c\n", "\n# c\n\t", "\r\n  "].map (fun t => landsG t.toList) ==
-  [false, false, false, false, true, true, true, true]
+  [" ", "x\n", "#c\n", "\nx\n", "\nx", "\n #", " # c\n\n- ",
+   "\n", " # c\n", "\n# c\n\t", "\r\n  "].map (fun t => landsG t.toList) ==
+  [false, false, false, false, false, false, false, true, true, true, true]
 #guard g1
 #guard g2
 #guard g3
@@ -24963,7 +24965,7 @@ namespace P168Test
 def testDocEndLanding (state : IO.Ref TestCollector) : IO Unit := do
   check state s!"P168 G1 the corpus opens behind `...` cross a break onto a bracket, with the landing's grammar shape on the consumed text (got {repr P168.corpus})" P168.g1
   check state s!"P168 G2 fixtures: a later-line bracket lands, a same-line bracket is a scanner error (got {repr P168.fixtureRows})" P168.g2
-  check state "P168 G3 the grammar reader refuses a same-line landing, content and an unseparated comment; accepts breaks, comments and a white run" P168.g3
+  check state "P168 G3 the grammar reader refuses a same-line landing, content and an unseparated comment; refuses content or a comment on the final line; accepts breaks, comments and a white run" P168.g3
 end P168Test
 
 namespace P147Test
