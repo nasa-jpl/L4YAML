@@ -148,11 +148,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- A-orphan stays 94: the test lemma `P166.open_of_depth0` references `flow_open_of_depth0` (no library reader yet).
 -- 2026-12-06 (item 566, review): population 14191 → 14192 (thm +1), unreached 6061 → 6062, A-campaign 1226 → 1227 — `TPendingNode.content_offset_pos`.
 -- 2026-12-06 (item 567): population 14192 → 14193 (def +1), unreached 6062 → 6063, A-campaign 1227 → 1228 — `OpenLanding`.
--- 2026-12-06 (item 569): population 14193 → 14202 (thm +6, def +1), unreached 6063 → 6072, A-campaign 1228 → 1237 —
+-- 2026-12-06 (item 568): population 14193 → 14194 (thm +1), unreached 6063 → 6064, A-campaign 1228 → 1229 — `docEnd_landing`.
+-- 2026-12-06 (item 569): population 14194 → 14203 (thm +6, def +1), unreached 6064 → 6073, A-campaign 1229 → 1238 —
 -- `ExactSurfaceLanguage`, `IffGap` with its projections, `IffGap.converse`, `parse_iff_grammar_of_gap` (Converse); none is on a
 -- capstone until 7.7 is one.  A-orphan 94 → 93: not traced by name; `parseYaml_of_gap` gaining a library caller (`parse_iff_grammar_of_gap`) is the candidate.
 def expectedDeadCensus : String :=
-  "population=14202 thm=10256 def=2555 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6072 thm=4322 A-campaign=1237 A-orphan=93 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14203 thm=10257 def=2555 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6073 thm=4323 A-campaign=1238 A-orphan=93 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

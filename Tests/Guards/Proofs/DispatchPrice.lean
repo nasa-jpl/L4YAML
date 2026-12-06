@@ -429,8 +429,9 @@ def expectedSteps : String :=
 -- dispatch's decls 197 → 198 — `propertyScanEscapesOk_of_dispatch` (StructureProduction) holds the `!` arm's dispatch equation.
 -- 2026-12-05 (item 565): stepHolders 2131 → 2132, dispHolders 436 → 437, the content dispatch's decls 198 → 199 —
 -- `TPendingNode.props_floor` (StreamBridge) holds the property arm's dispatch equation (named from its statement).
-  "stepHolders=2139 dispHolders=438 dispTwoCorr=42 fns=75 fnsIx=26"  -- item 566, review: +1 / +1, `content_offset_pos` holds a content dispatch (its decls 199 → 200)  -- item 566: +3, `preprocess_goOut`, `open_facts_of_depth0`, `flow_open_of_depth0` (the first two hold a preprocess: decls 263 → 265; cause inferred from the statements)  -- item 561: +1, `SDepth0.step` holds one `scanNextToken`; 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
--- 2026-12-06 (item 569): stepHolders 2136 → 2139 — the biconditional's skeleton in `TraceOf/Converse.lean` (`IffGap`,
+-- 2026-12-06 (item 568): stepHolders 2136 → 2137 — `docEnd_landing` (StreamBridge) holds the preprocess step.
+  "stepHolders=2140 dispHolders=438 dispTwoCorr=42 fns=75 fnsIx=26"  -- item 566, review: +1 / +1, `content_offset_pos` holds a content dispatch (its decls 199 → 200)  -- item 566: +3, `preprocess_goOut`, `open_facts_of_depth0`, `flow_open_of_depth0` (the first two hold a preprocess: decls 263 → 265; cause inferred from the statements)  -- item 561: +1, `SDepth0.step` holds one `scanNextToken`; 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
+-- 2026-12-06 (item 569): stepHolders 2137 → 2140 — the biconditional's skeleton in `TraceOf/Converse.lean` (`IffGap`,
 -- `IffGap.converse`, `parse_iff_grammar_of_gap` are the module's only new statements; the guard prints the count, not the names).
 
 /-- **The ladder, at each population.**  `edge` is a production whose right
@@ -455,9 +456,11 @@ def expectedSteps : String :=
 -- typed at the preprocessed state with its output correspondence a hypothesis; `scanNextToken_dispatchContent` decls 192 → 195.
 -- 2026-11-23 (item 532, β PR 5): the ladder unmoved — `content_leaf_at` holds the content dispatch typed at the preprocessed
 -- state but its output correspondence is a CONCLUSION, so it is no edge; the per-function reading's decls 191 → 192.
+-- 2026-12-06 (item 568): TYPED edge 33 → 34, chain 14 → 15; SURF edge 21 → 22, chain 4 → 5 — `docEnd_landing` (StreamBridge)
+-- holds the preprocess step with both correspondences as hypotheses and concludes the Surface landing behind `...`.
 def expectedLadder : List String :=
-  ["TYPED edge=33 chain=14 fnEdge=4 fnChain=2",
-   "SURF edge=21 chain=4 fnEdge=3 fnChain=2",
+  ["TYPED edge=34 chain=15 fnEdge=4 fnChain=2",
+   "SURF edge=22 chain=5 fnEdge=3 fnChain=2",
    "SPEC edge=4 chain=1 fnEdge=2 fnChain=1"]
 
 /-- The six that carry a Surface path across a scanner step.  Five are
@@ -468,7 +471,9 @@ def expectedLadder : List String :=
 -- `_inline` twin still chains.
 def expectedChainSurf : List Name :=
   -- item 534 (the fold step): `content_sep_of_preprocess` re-carries `indentedValue_reads_at_any_indent`'s separator across the step.
+  -- item 568: `docEnd_landing` carries the landing behind `...` across the preprocess.
   [`L4YAML.Proofs.Serialization.TraceOf.StreamBridge.TPendingNode.content_sep_of_preprocess,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.docEnd_landing,
    `L4YAML.Proofs.StreamAccum.indentedValue_reads_at_any_indent,
    `L4YAML.Proofs.StreamAccum.preprocess_flow_thread,
    `L4YAML.Proofs.StreamAccum.tab_refutes_dispatch_inline]
@@ -539,6 +544,7 @@ def expectedChainSpec : List Name :=
 -- `h_dispatch` / `h_preprocess`.
 -- 2026-11-14 (item 490): dispatchContent 184 → 185, preprocess 255 → 256 — `accum_step_content_pairK` holds
 -- `h_dispatch` / `h_preprocess`.
+-- 2026-12-06 (item 568): `scanNextToken_preprocess` decls 265 → 266, chain 4 → 5 — `docEnd_landing`.
 def expectedPerFn : List String :=
   -- 2026-11-08 (item 459, review): dispatchContent decls 170 → 173 — the three `ScannerShape.dispatchContent_*_trace` consumers.
   -- 2026-11-08 (item 464, S3 slice (3) first PR): dispatchContent decls 173 → 175 — `ScannerShape.dispatchContent_{doubleQuoted,singleQuoted}_trace`.
@@ -551,7 +557,7 @@ def expectedPerFn : List String :=
   ["scanNextToken_dispatchContent decls=200 chain=1",
    -- 2026-12-02 (item 551): preprocess 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b) holds the preprocess step's `.ok`.
    -- 2026-12-02 (item 552): preprocess 262 → 263 — `key_step_coupled` (StreamBridge) holds the preprocess step's `.ok`.
-   "scanNextToken_preprocess decls=265 chain=4"]
+   "scanNextToken_preprocess decls=266 chain=5"]
 
 /-- **The one worked precedent is outside the work.**  It is not in item 238's
     transitive set and not on either repair thread, so β.5 neither pays for it
