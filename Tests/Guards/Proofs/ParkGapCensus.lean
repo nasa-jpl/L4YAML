@@ -269,7 +269,7 @@ spans={String.intercalate "," (s.spans.map (·.getString!)).toList}"
 -- 2026-11-17 (item 522): T 32 → 33 — `accum_step_key_pairK` (ContentBridge §12) joins the T set.
 -- 2026-12-03 (item 555): T 33 → 36 — `flow_fold_step`, `scanLoop_trace_of_gap`, `scan_trace_of_gap` join the walk.
 -- 2026-12-03 (item 558): T 37 → 38 — `flow_open_step` joins the walk.
-def expectedPop : String := "D=4 T=39 pop=9 sites=12"  -- item 561: T 38 → 39, `SDepth0.step` joins the walk; 2026-11-13 (item 489): T 29 → 30, `accum_step_content_pairB` destructures the wrapper; 2026-11-14 (item 490): T 30 → 31, `accum_step_content_pairK` likewise
+def expectedPop : String := "D=4 T=40 pop=9 sites=12"  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`  -- item 561: T 38 → 39, `SDepth0.step` joins the walk; 2026-11-13 (item 489): T 29 → 30, `accum_step_content_pairB` destructures the wrapper; 2026-11-14 (item 490): T 30 → 31, `accum_step_content_pairK` likewise
 
 /-- **The answer, in one line.**  Four independent readings of "connected", all
     zero, beside the correspondence census that explains why the fourth is. -/
