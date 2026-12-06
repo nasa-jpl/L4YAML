@@ -143,8 +143,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-05 (item 565): population 14183 → 14185 (thm +2), unreached 6053 → 6055, A-campaign 1218 → 1220 —
 -- `TPendingNode.props_floor` and `TPendingNode.contentPark` (StreamBridge).  A-orphan stays 94: `contentPark` read 95 while only anonymous
 -- examples applied it; the test lemma `P165.park_side` now references it (`dead-census` lists orphans by name; no library reader yet).
+-- 2026-12-05 (item 566): population 14185 → 14191 (thm +4, def +2), unreached 6055 → 6061, A-campaign 1220 → 1226 —
+-- `preprocess_goOut`, `tflowStackK_of_depth0`, `OpenResidue`, `OpenFinished`, `open_facts_of_depth0`, `flow_open_of_depth0` (StreamBridge).
+-- A-orphan stays 94: the test lemma `P166.open_of_depth0` references `flow_open_of_depth0` (no library reader yet).
+-- 2026-12-06 (item 566, review): population 14191 → 14192 (thm +1), unreached 6061 → 6062, A-campaign 1226 → 1227 — `TPendingNode.content_offset_pos`.
 def expectedDeadCensus : String :=
-  "population=14185 thm=10245 def=2551 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6055 thm=4311 A-campaign=1220 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14192 thm=10250 def=2553 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6062 thm=4316 A-campaign=1227 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
