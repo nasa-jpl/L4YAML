@@ -582,7 +582,7 @@ def expectedLadder : List String :=
    -- 2026-11-14 (item 490): 143 → 144 — `accum_step_content_pairK` holds `h_blk_none`.
    -- 2026-11-25 (item 538, β PR 7): 147 → 148 — `TPendingNode.question_step` holds `h_dispatch` at `?`.
    -- 2026-12-02 (item 552): dispatchBlockIndicators holders 151 → 152 — `key_step_coupled` (StreamBridge) holds `h_dispatch`.
-   "scanNextToken_dispatchBlockIndicators holders=152 edge=1 chain=0",
+   "scanNextToken_dispatchBlockIndicators holders=153 edge=1 chain=0",
    -- 2026-11-08 (item 459, review): dispatchContent holders 170 → 173 — `ScannerShape.dispatchContent_{anchor,alias,tag}_trace`.
    -- 2026-11-08 (item 464, S3 slice (3) first PR): dispatchContent holders 173 → 175 — `ScannerShape.dispatchContent_{doubleQuoted,singleQuoted}_trace`.
    -- 2026-11-12 (item 486, S3 slice (4) PR 1): dispatchContent holders 175 → 180 — `TraceOf/ContentBridge`'s three twins
@@ -602,7 +602,7 @@ def expectedLadder : List String :=
    -- `h_preprocess` (the flow fold's two steps); dispatchContent / dispatchBlockIndicators unmoved.
    -- 2026-12-02 (item 551): preprocess holders 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b).
    -- 2026-12-02 (item 552): preprocess holders 262 → 263 — `key_step_coupled` (StreamBridge).
-   "scanNextToken_preprocess holders=263 edge=18 chain=4"]
+   "scanNextToken_preprocess holders=264 edge=18 chain=4"]
 
 /-- **What §1's proofs spend.**  `drop=false` is the non-circularity check
     items 242 and 243 also carry: a measurement of what the escape costs may

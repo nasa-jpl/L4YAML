@@ -144,7 +144,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `TPendingNode.props_floor` and `TPendingNode.contentPark` (StreamBridge).  A-orphan stays 94: `contentPark` read 95 while only anonymous
 -- examples applied it; the test lemma `P165.park_side` now references it (`dead-census` lists orphans by name; no library reader yet).
 def expectedDeadCensus : String :=
-  "population=14185 thm=10245 def=2551 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6055 thm=4311 A-campaign=1220 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14192 thm=10251 def=2552 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6055 thm=4311 A-campaign=1220 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
