@@ -1706,8 +1706,9 @@ lemma docEnd_landing {sc s_prep : ScannerState} {c : Char} {sp_block sp_scan sp_
       (L4YAML.Proofs.LineOpenGuard.head_of_peek h_corr' (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre)) h_c).elim
 
 /-- **A park the open under-runs** (item 570): the bracket crossed a line and stands left of the
-park's floor (`k:⏎[a]: b`, column 0 under floor 1).  The park's node is empty and the bracket opens an
-implicit key of an outer mapping; like `OpenFinished` it is a side to consume, not to refute. -/
+park's floor (`k:⏎[a]: b`, column 0 under floor 1).  It records the landing only, not what follows the
+close: the bracket heads an implicit key of an outer mapping, or the scan is refused after the close
+(`k:⏎[a]`).  Like `OpenFinished` it is a side to consume, not to refute. -/
 @[expose] def OpenUnderRun (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
   ∃ m sp_scan sp_prep sp_mid ev_c ev, ContentPark sp_start sp_scan c ev_c m ev ∧ IndentFloor sc m ∧ NextIsSep sc ∧
     ScannerSurfCorr sc sp_scan ∧ ScannerSurfCorr s_prep sp_prep ∧ SSLComments sp_scan sp_mid ∧ sp_mid.col = 0 ∧

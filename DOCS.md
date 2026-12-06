@@ -55432,8 +55432,10 @@ Deferred (future work, test-strengthening; no effect on `parse_iff_grammar`): pr
 | | Predicted | Read | |
 |---|---|---|---|
 | U1 | 0 of 289 corpus opens under-run | 1 of 289, at `pendingContent` | REFUTED on the count: the Boolean reader does not exclude the finished side, which one corpus row has.  0 off an empty park. |
-| U2 | five accepted, two refused, two without, one finished | as predicted (`-⏎[a]`'s park, not predicted, is `pendingBlock`) | HELD |
+| U2 | five accepted, two refused, two without, one finished | as written (`-⏎[a]`'s park, not predicted, is `pendingBlock`) | HELD only on what the scratch had not read: the park names, the column at `k: !t⏎[a]: b`, and the rows `k:⏎ [a]`, `- [a]`, `k: v⏎[a]: b`.  The rest is NOT a prediction (below). |
 | U3 | one call changed in the fold; `DeadDeclarationCensus` population +1, no shrink-only count | one call; population +1 with `unreached` +1 and `A-campaign` +1 (the dashboard counts all four as population moves, none directed) | HELD (the two companion counters were not named) |
+
+Review, first round.  (a) U2 was not a prediction on most of its content: the scratch evaluation that found the refutation had already read, before U2 was written, the open's column and `currentIndent` at `k:⏎[a]: b`, `k:⏎[a]`, `-⏎[a]`, `- k:⏎  [a]: b`, `k: &x⏎[a]: b`, `? ⏎[a]: b`, and scan / parse acceptance at those and at `k: !t⏎[a]: b`.  Those rows of U2 restate a reading; a departure from the protocol, recorded, not repaired.  U1 and U3 were written before their readings.  (b) `OpenUnderRun`'s docstring promised an implicit key; the predicate has no `:` in it and holds at `k:⏎[a]`, refused after the close.  The docstring now says it records the landing only.
 
 **Limits.**  (1) Nothing is paid: the false clause is removed and its negation is handed to the implicit-key open.  (2) `flowOpen` asks `FlowInv` off every under-run, including `k:⏎[a]` and `-⏎[a]`, which the scanner refuses only after the close; whether `FlowInv` is provable there, or the side must carry a later refusal instead, is not read.  (3) `OpenUnderRun` is not inhabited by a constructed state; the fixtures read its Boolean shadow (line crossed, column under `minContentIndentOf`, no indent check armed), not the grammar relation.  (4) The corpus has no under-run off an empty park, so the side is exercised by fixtures only.
 
