@@ -24742,13 +24742,16 @@ def directTally (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat :=
 def direct : Nat × Nat × Nat × Nat × Nat × Nat :=
   directTally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 def directFixtures : List String := ["[a]", "a", "--- a", "...", "---", "\uFEFFa", "- a", "? a", "&x a", "\"a\""]
-/-- The successful dispatches off a document boundary at column 0, split three ways as (input,
-character, offset before, after): the character is not the peeked one (`content_offset_pos`'s premise
-fails, so the lemma says nothing); its premises hold and the cursor is at 0 after (its
-counterexample); the cursor did not move right (strict progress fails; the lemma may still hold). -/
-def directCases (rows : List String) :
-    List (String × Char × Nat × Nat) × List (String × Char × Nat × Nat) × List (String × Char × Nat × Nat) :=
-  Id.run do
+/-- The successful dispatches off a document boundary at column 0 that fail a check, each as (input,
+character, offset before, after).  `noPeek`: the character is not the peeked one (`content_offset_pos`'s
+premise fails, so the lemma says nothing).  `refute`: its premises hold and the cursor is at 0 after
+(its counterexample).  `stuck`: the cursor did not move right (the lemma may still hold). -/
+structure DirectCases where
+  noPeek : List (String × Char × Nat × Nat)
+  refute : List (String × Char × Nat × Nat)
+  stuck : List (String × Char × Nat × Nat)
+  deriving Repr
+def directCases (rows : List String) : DirectCases := Id.run do
   let mut noPeek := []; let mut refute := []; let mut stuck := []
   for s in rows do
     for pre in statesOf s do
@@ -24763,17 +24766,11 @@ def directCases (rows : List String) :
             if !(prep.offset < s'.offset) then stuck := row :: stuck
           | _ => pure ()
       | _ => pure ()
-  return (noPeek.reverse, refute.reverse, stuck.reverse)
+  return ⟨noPeek.reverse, refute.reverse, stuck.reverse⟩
 def directRows : List String := P113.allRows ++ P118.extraRows ++ P135.extraRows ++ directFixtures
-/-- info: [] -/
+/-- info: { noPeek := [], refute := [], stuck := [] } -/
 #guard_msgs in
-#eval (directCases directRows).1
-/-- info: [] -/
-#guard_msgs in
-#eval (directCases directRows).2.1
-/-- info: [] -/
-#guard_msgs in
-#eval (directCases directRows).2.2
+#eval directCases directRows
 def g7 : Bool := direct == (2832, 2832, 1323, 1323, 260, 0) &&
   directFixtures.map (fun s => directTally [s]) ==
     [(3, 3, 1, 1, 0, 0), (1, 1, 1, 1, 0, 0), (1, 1, 1, 1, 1, 0), (0, 0, 0, 0, 1, 0), (0, 0, 0, 0, 1, 0),
@@ -24793,7 +24790,7 @@ def testOpenFactsProducer (state : IO.Ref TestCollector) : IO Unit := do
   check state "P166 G5 seeds refused by the decision: a directive, a scalar, a `-`" P166.g5
   check state "P166 G6 the cursor is past the start behind every corpus step, at it on the seeds (a BOM seed excepted)" P166.g6
   check state "P166 G7 the content dispatch run directly off a document boundary: every success moves the cursor right; none does at a boundary" P166.g7
-  let (noPeek, refute, stuck) := P166.directCases P166.directRows
+  let ⟨noPeek, refute, stuck⟩ := P166.directCases P166.directRows
   check state s!"P166 G8 every dispatched character is the peeked one; mismatches (input, character, offset before, after): {repr noPeek}" noPeek.isEmpty
   check state s!"P166 G9 no dispatch refutes the cursor lemma (premises hold, cursor at 0 after): {repr refute}" refute.isEmpty
   check state s!"P166 G10 every dispatch moves the cursor right; those that do not: {repr stuck}" stuck.isEmpty
