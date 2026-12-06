@@ -24742,6 +24742,24 @@ def directTally (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat :=
 def direct : Nat × Nat × Nat × Nat × Nat × Nat :=
   directTally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 def directFixtures : List String := ["[a]", "a", "--- a", "...", "---", "\uFEFFa", "- a", "? a", "&x a", "\"a\""]
+/-- The dispatches that refute `content_offset_pos`: (input, character, offset before, after). -/
+def directRefuters (rows : List String) : List (String × Char × Nat × Nat) := Id.run do
+  let mut acc : List (String × Char × Nat × Nat) := []
+  for s in rows do
+    for pre in statesOf s do
+      match scanNextToken_preprocess pre with
+      | .ok (some (prep, c)) =>
+        if !(prep.col == 0 && atDocumentBoundary prep) then
+          match scanNextToken_dispatchContent prep c with
+          | .ok s' =>
+            if !(prep.peek? == some c && prep.offset < s'.offset && 0 < s'.offset) then
+              acc := (s, c, prep.offset, s'.offset) :: acc
+          | _ => pure ()
+      | _ => pure ()
+  return acc.reverse
+/-- info: [] -/
+#guard_msgs in
+#eval directRefuters (P113.allRows ++ P118.extraRows ++ P135.extraRows ++ directFixtures)
 def g7 : Bool := direct == (2832, 2832, 1323, 1323, 260, 0) &&
   directFixtures.map (fun s => directTally [s]) ==
     [(3, 3, 1, 1, 0, 0), (1, 1, 1, 1, 0, 0), (1, 1, 1, 1, 1, 0), (0, 0, 0, 0, 1, 0), (0, 0, 0, 0, 1, 0),
@@ -24761,6 +24779,8 @@ def testOpenFactsProducer (state : IO.Ref TestCollector) : IO Unit := do
   check state "P166 G5 seeds refused by the decision: a directive, a scalar, a `-`" P166.g5
   check state "P166 G6 the cursor is past the start behind every corpus step, at it on the seeds (a BOM seed excepted)" P166.g6
   check state "P166 G7 the content dispatch run directly off a document boundary: every success moves the cursor right; none does at a boundary" P166.g7
+  let refuters := P166.directRefuters (P113.allRows ++ P118.extraRows ++ P135.extraRows ++ P166.directFixtures)
+  check state s!"P166 G8 no dispatch refutes the cursor lemma; refuters (input, character, offset before, after): {repr refuters}" refuters.isEmpty
 end P166Test
 
 namespace P147Test
