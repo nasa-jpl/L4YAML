@@ -24891,6 +24891,32 @@ example {sc s_prep : ScannerState} {c : Char} {sp_block sp_scan sp_prep : SurfPo
 /-- The landing read on the two states: the preprocess crossed a break. -/
 def landsB (pre post : ScannerState) : Bool := pre.line < post.line
 
+/-- The characters from byte offset `off` on. -/
+def charsFrom : List Char → Nat → List Char
+  | [], _ => []
+  | c :: cs, off => if off == 0 then c :: cs else charsFrom cs (off - c.utf8Size)
+/-- Split at `⏎`, `␍⏎`, `␍`. -/
+def linesOf : List Char → List Char → List (List Char)
+  | [], cur => [cur.reverse]
+  | '\r' :: '\n' :: cs, cur => cur.reverse :: linesOf cs []
+  | '\n' :: cs, cur => cur.reverse :: linesOf cs []
+  | '\r' :: cs, cur => cur.reverse :: linesOf cs []
+  | c :: cs, cur => linesOf cs (c :: cur)
+def isWhite (c : Char) : Bool := c == ' ' || c == '\t'
+/-- The landing's own shape on the consumed text, read without the lemma: `[79]` on the marker's line
+(a `#` needs white space before it), comment lines, then `[70]` at index 0 (a white run). -/
+def landsG (seg : List Char) : Bool :=
+  match linesOf seg [] with
+  | first :: rest@(_ :: _) =>
+    (let ws := first.dropWhile isWhite
+     ws.isEmpty || (ws.head? == some '#' && ws.length < first.length)) &&
+    rest.dropLast.all (fun l => let ws := l.dropWhile isWhite; ws.isEmpty || ws.head? == some '#') &&
+    (rest.getLast?.map (·.all isWhite)).getD false
+  | _ => false
+/-- The text a preprocess consumed. -/
+def consumed (input : String) (pre post : ScannerState) : List Char :=
+  (charsFrom input.toList pre.offset).take ((charsFrom input.toList pre.offset).length - (charsFrom input.toList post.offset).length)
+
 structure Row where
   input : String
   offset : Nat
@@ -24908,7 +24934,7 @@ def tally (rows : List String) : Nat × List Row := Id.run do
         | .ok (some s'), .ok (some (s_prep, c)) =>
           if 1 ≤ s'.flowLevel then
             n := n + 1
-            if !(landsB sc s_prep && (c == '[' || c == '{')) then bad := ⟨s, sc.offset, s_prep.col⟩ :: bad
+            if !(landsB sc s_prep && landsG (consumed s sc s_prep) && (c == '[' || c == '{')) then bad := ⟨s, sc.offset, s_prep.col⟩ :: bad
         | _, _ => pure ()
   return (n, bad)
 def corpus : Nat × List Row := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -24925,13 +24951,19 @@ no `...` token behind the open. -/
 def g2 : Bool := fixtureRows ==
   [(1, 0, some true), (1, 0, some true), (1, 0, some true), (1, 0, some true), (1, 0, some true), (1, 0, some true),
    (0, 0, some false), (0, 0, some false), (0, 0, some false), (1, 0, some true), (0, 0, some true)]
+/-- The reader on consumed text given directly: four it refuses, four it accepts. -/
+def g3 : Bool :=
+  [" ", "x\n", "#c\n", "\nx\n", "\n", " # c\n", "\n# c\n\t", "\r\n  "].map (fun t => landsG t.toList) ==
+  [false, false, false, false, true, true, true, true]
 #guard g1
 #guard g2
+#guard g3
 end P168
 namespace P168Test
 def testDocEndLanding (state : IO.Ref TestCollector) : IO Unit := do
-  check state s!"P168 G1 the corpus opens behind `...` cross a break onto a bracket (got {repr P168.corpus})" P168.g1
+  check state s!"P168 G1 the corpus opens behind `...` cross a break onto a bracket, with the landing's grammar shape on the consumed text (got {repr P168.corpus})" P168.g1
   check state s!"P168 G2 fixtures: a later-line bracket lands, a same-line bracket is a scanner error (got {repr P168.fixtureRows})" P168.g2
+  check state "P168 G3 the grammar reader refuses a same-line landing, content and an unseparated comment; accepts breaks, comments and a white run" P168.g3
 end P168Test
 
 namespace P147Test
