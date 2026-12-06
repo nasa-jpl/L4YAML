@@ -177,7 +177,10 @@ def expectedBill : String :=
 -- Increase approved by the owner (Nicolas, 2026-12-05, PR #413).
 -- 2026-12-05 (item 566): Tp 46 → 47, T 38 → 39, shared 31 → 32 — `flow_open_of_depth0` calls `flow_open_step`.
 -- Owner approval given 2026-12-06 (recorded in item 566).
-  "Dp=11 Sp=0 Tp=47 T=39 shared=32 extra=15 capstonesInTp=2"
+-- 2026-12-06 (item 569): Tp 47 → 48, T 39 → 40, shared 32 → 33 — `parse_iff_grammar_of_gap` calls `scan_trace_of_gap`
+-- in its forward direction, as `parseYaml_of_gap` does in the converse.  No new construction of the park or the arm.
+-- Awaits the owner's approval (PR #418).
+  "Dp=11 Sp=0 Tp=48 T=40 shared=33 extra=15 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and
