@@ -143,8 +143,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-05 (item 565): population 14183 → 14185 (thm +2), unreached 6053 → 6055, A-campaign 1218 → 1220 —
 -- `TPendingNode.props_floor` and `TPendingNode.contentPark` (StreamBridge).  A-orphan stays 94: `contentPark` read 95 while only anonymous
 -- examples applied it; the test lemma `P165.park_side` now references it (`dead-census` lists orphans by name; no library reader yet).
+-- 2026-12-06 (item 567): population 14185 → 14194 (thm +6, def +1), unreached 6055 → 6064, A-campaign 1220 → 1229 —
+-- `ExactSurfaceLanguage`, `IffGap` with its projections, `IffGap.converse`, `parse_iff_grammar_of_gap` (Converse); none is on a
+-- capstone until 7.7 is one.  A-orphan 94 → 93: not traced by name; `parseYaml_of_gap` gaining a library caller (`parse_iff_grammar_of_gap`) is the candidate.
 def expectedDeadCensus : String :=
-  "population=14185 thm=10245 def=2551 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6055 thm=4311 A-campaign=1220 A-orphan=94 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14194 thm=10251 def=2552 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6064 thm=4317 A-campaign=1229 A-orphan=93 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

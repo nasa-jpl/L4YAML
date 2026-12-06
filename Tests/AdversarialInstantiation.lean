@@ -24560,6 +24560,94 @@ def testParkTie (state : IO.Ref TestCollector) : IO Unit := do
   check state "P165 G3 fixtures row by row; a key open behind a scalar lands left of the floor" P165.g3
 end P165Test
 
+namespace P167
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+open L4YAML.Proofs.TokenGrammar
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+/-! Priority 167 (item 567): `ExactSurfaceLanguage` declared and the biconditional of 7.7 stated
+from `IffGap` (`parse_iff_grammar_of_gap`).  The gap is inhabited where `TraceWellFormed` is given,
+and priced at the two inputs item 564 found outside the language. -/
+
+/-- The gap from two evaluations, a trace gap and the input's well-formed traces. -/
+lemma gapOf (inp : String)
+    (hs : (match scan inp with | .ok _ => true | .error _ => false) = true)
+    (hc : (match scanFiltered inp with | .ok ts => checkTokenGrammar ts | .error _ => true) = true)
+    (ht : ∃ B BF, ScanTraceGap B BF inp) (h_wf : TraceWellFormed inp) : IffGap inp where
+  scans := fun _ _ => (P163.gapOf inp hs hc ht).scans
+  trace := fun _ _ => ht
+  shape := fun _ _ => (P163.gapOf inp hs hc ht).shape
+  verdict := fun _ ev _ _ _ h_ev => h_wf ev h_ev
+
+/-- Both directions spent on `-`: the converse accepts it, the forward direction returns
+membership. -/
+lemma iff_dash (h_wf : TraceWellFormed "-") :
+    ExactSurfaceLanguage "-" ∧ ∃ docs, parseYaml "-" = .ok docs :=
+  have g := gapOf "-" (by native_decide) (by native_decide)
+    ⟨_, _, P148.gapInd (by native_decide) (by decide) P148.dashRoute0⟩ h_wf
+  have hp := P163.parseYaml_dash h_wf
+  ⟨((parse_iff_grammar_of_gap "-" g).1 hp).1, hp⟩
+
+/-- The same on the empty input. -/
+lemma iff_empty (h_wf : TraceWellFormed "") :
+    ExactSurfaceLanguage "" ∧ ∃ docs, parseYaml "" = .ok docs :=
+  have g : IffGap "" :=
+    { scans := fun _ _ => P163.gapEmpty.scans, trace := fun _ _ => P163.gapEmpty.trace,
+      shape := fun _ _ => P163.gapEmpty.shape, verdict := fun _ ev _ _ _ h_ev => h_wf ev h_ev }
+  have hp := (parse_iff_grammar_of_gap "" g).2 ⟨⟨[], traceOf_empty⟩, h_wf⟩
+  ⟨((parse_iff_grammar_of_gap "" g).1 hp).1, hp⟩
+
+/-- **The `shape` field at `&a⏎*a`**: the input is a member and its tokens have no shape, so the
+gap is inhabited there only if some trace of it is ill formed. -/
+lemma gap_anchorAlias (g : IffGap "&a\n*a") : ¬ TraceWellFormed "&a\n*a" := fun h_wf => by
+  have hs : (match scanFiltered "&a\n*a" with | .ok _ => true | .error _ => false) = true := by
+    native_decide
+  cases hsc : scanFiltered "&a\n*a" with
+  | error e => simp [hsc] at hs
+  | ok ts =>
+    have e : ts = P164.tsA := by simp [P164.tsA, hsc]
+    exact P164.not_shape_anchorAlias (e ▸ g.shape P164.lang0_anchorAlias h_wf ts hsc)
+
+/-- **The `scans` field at `*a`**: a member the scanner refuses; here the one-event trace is
+ill formed, so the field holds and the biconditional excludes the input by its second conjunct. -/
+lemma gap_alias (g : IffGap "*a") : ¬ TraceWellFormed "*a" := fun h_wf => by
+  obtain ⟨ts, e⟩ := g.scans P164.lang0_alias h_wf
+  have hn : (scan "*a").toOption.isSome = false := by native_decide
+  simp [e, Except.toOption] at hn
+
+/-- Under the gap neither input is accepted. -/
+lemma not_parse_anchorAlias (g : IffGap "&a\n*a") : ¬ ∃ docs, parseYaml "&a\n*a" = .ok docs :=
+  fun h => gap_anchorAlias g ((parse_iff_grammar_of_gap _ g).1 h).2
+
+/-- `(documents parsed, the scanner's events pass the state check)`. -/
+def reading (s : String) : Option Nat × Option Bool :=
+  ((parseYaml s).toOption.map (·.size), (scan s).toOption.map fun ts => checkFrom {} (tokenEvents ts))
+
+/-- G1: three accepted inputs on which the `verdict` field is not expected to hold on today's
+grammar.  Each has a column-0 marker line a plain scalar can fold over (item 542) and a comment
+line that ends that scalar; the folded reading loses the anchor or the `%TAG` and keeps its use.
+The folded traces are NOT built here: the parser side only. -/
+def g1 : Bool :=
+  ["a\n--- &x\n# c\n- *x", "a\n---\n- &x b\n# c\n- *x", "a\n...\n%TAG !e! x\n# c\n--- !e!b"].all
+    fun s => reading s == (some 2, some true)
+
+/-- G2: the two priced inputs, parser side: both refused; `&a⏎*a` scans with a well-formed event
+list, `*a` does not scan. -/
+def g2 : Bool :=
+  reading "&a\n*a" == (none, some true) && reading "*a" == (none, none)
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+end P167
+namespace P167Test
+def testIffSkeleton (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P167 G1 three accepted inputs with a marker line a plain scalar can fold over: two documents, state holds" P167.g1
+  check state "P167 G2 `&a⏎*a` and `*a` are refused; the first scans with a well-formed event list" P167.g2
+end P167Test
+
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -25025,6 +25113,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P163Test.testConverseSkeleton state
   P164Test.testLang0 state
   P165Test.testParkTie state
+  P167Test.testIffSkeleton state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
