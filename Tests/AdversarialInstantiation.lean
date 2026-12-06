@@ -24582,14 +24582,14 @@ lemma gapOf (inp : String)
   shape := fun _ _ => (P163.gapOf inp hs hc ht).shape
   verdict := fun _ ev _ _ _ h_ev => h_wf ev h_ev
 
-/-- Both directions spent on `-`: the converse accepts it, the forward direction returns
-membership. -/
+/-- Both directions spent on `-`: the forward direction returns membership from item 563's
+acceptance, the converse accepts it again from that membership. -/
 lemma iff_dash (h_wf : TraceWellFormed "-") :
     ExactSurfaceLanguage "-" ∧ ∃ docs, parseYaml "-" = .ok docs :=
   have g := gapOf "-" (by native_decide) (by native_decide)
     ⟨_, _, P148.gapInd (by native_decide) (by decide) P148.dashRoute0⟩ h_wf
-  have hp := P163.parseYaml_dash h_wf
-  ⟨((parse_iff_grammar_of_gap "-" g).1 hp).1, hp⟩
+  have hl := ((parse_iff_grammar_of_gap "-" g).1 (P163.parseYaml_dash h_wf)).1
+  ⟨hl, (parse_iff_grammar_of_gap "-" g).2 ⟨hl, h_wf⟩⟩
 
 /-- The same on the empty input. -/
 lemma iff_empty (h_wf : TraceWellFormed "") :

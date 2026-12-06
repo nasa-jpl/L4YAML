@@ -429,8 +429,8 @@ def roster : List Target := [
     serves := "the five openers' `_ ∨ True` optional contexts (`h_res_land`, `h_sfx_land`, `h_nodoc_land`, `h_mk_land`, `h_pr_land`, …)", moves := "Row 19's step (3) explicit-only narrowing (item 494's 13 sites) and R12's (2b) fixpoint; each context made plain at its producers", basis := "items 375 / 494" },
   -- 7.7's biconditional, stated from its gap.
   { census := "IffGapCensus", pin := "expectedSummary", field := "open", goal := .zero, move := .shrinkOnly,
-    serves := "7.7 `parse_iff_grammar`: the fields of `IffGap` (with `trace` as the fields of `ScanTraceGap`) no declaration proves for every input",
-    moves := "prove a field for every input and name the lemma in the census's `payers`; `trace.flowOpen`, the implicit-key open and `trace.block` are the lane in progress (item 566 NEXT), `scans` / `shape` were priced at item 564, `verdict` is new",
+    serves := "7.7 `parse_iff_grammar`: the fields of `IffGap` no declaration proves for every input (`trace` is one: a single `B`, `BF` for all of `ScanTraceGap`)",
+    moves := "prove a field for every input and name the lemma in the census's `payers`; `trace` is the lane in progress (`flowOpen`, the implicit-key open, `block`) (item 566 NEXT), `scans` / `shape` were priced at item 564, `verdict` is new",
     basis := "item 567" },
   -- Conclusions.
   { census := "ConclusionObligationCensus", pin := "expectedLedgerTally", field := "res", goal := .zero, move := .shrinkOnly,
