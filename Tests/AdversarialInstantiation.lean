@@ -26328,7 +26328,7 @@ premises and the six parks' `h_nodir`, read off the scanner on the accepted corp
 open L4YAML L4YAML.Scanner L4YAML.Surface
 open L4YAML.Proofs.Serialization.TokenEvents L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.CharPredicates
-open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf.DocBridge
 
 /-- The step is `scanDirective` on the preprocessed state, at `%` in column 0. -/
 def isDirStep (pre post : ScannerState) : Bool :=
@@ -26428,30 +26428,64 @@ def traceReadOk (pre post : ScannerState) : Bool :=
     a.1 == b.1 && a.2 == (L4YAML.Proofs.Serialization.EventsOf.declaredHandle (textBetween pre.input prep.offset post.offset)).toList ++ b.2
   | _ => false
 
+/-- A step refuting `traceReadOk`: the input, the conclusion's (events, handles) as the grammar's
+reader predicts them, and what the scanner's tokens give. -/
+structure TraceBad where
+  input : String
+  expected : List Event × List String
+  got : List Event × List String
+  deriving Repr, BEq
+
 /-- Over `rows`: (directive steps at depth 0, those passing `traceReadOk`, those declaring a handle);
-the inputs of the failures. -/
-def traceReads (rows : List String) : (Nat × Nat × Nat) × List String := Id.run do
+the refuting steps. -/
+def traceReads (rows : List String) : (Nat × Nat × Nat) × List TraceBad := Id.run do
   let mut n := 0
   let mut ok := 0
   let mut named := 0
-  let mut bad : List String := []
+  let mut bad : List TraceBad := []
   for s in rows do
     match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
     | some sts =>
       for (pre, post) in sts do
         if pre.flowLevel == 0 && post.flowLevel == 0 && isDirStep pre post then
           n := n + 1
-          if traceReadOk pre post then ok := ok + 1 else bad := s :: bad
-          if (goOut post.tokens.toList []).2.length > (goOut pre.tokens.toList []).2.length then
-            named := named + 1
+          let b := goOut pre.tokens.toList []
+          let a := goOut post.tokens.toList []
+          if traceReadOk pre post then ok := ok + 1
+          else
+            let exp := match scanNextToken_preprocess pre with
+              | .ok (some (prep, _)) => (b.1,
+                  (L4YAML.Proofs.Serialization.EventsOf.declaredHandle
+                    (textBetween pre.input prep.offset post.offset)).toList ++ b.2)
+              | _ => b
+            bad := ⟨s, exp, a⟩ :: bad
+          if a.2.length > b.2.length then named := named + 1
     | none => pure ()
   return ((n, ok, named), bad)
 
-def corpusTrace : (Nat × Nat × Nat) × List String :=
+def corpusTrace : (Nat × Nat × Nat) × List TraceBad :=
   traceReads (P113.allRows ++ P118.extraRows ++ P135.extraRows)
-def fixtureTrace : (Nat × Nat × Nat) × List String := traceReads fixtures
+def fixtureTrace : (Nat × Nat × Nat) × List TraceBad := traceReads fixtures
 def g5 : Bool := corpusTrace == ((64, 64, 40), []) && fixtureTrace == ((13, 13, 3), [])
-#guard g5
+-- a refutation fails the build WITH its counterexamples (input, expected, got)
+#eval show IO Unit from do
+  unless g5 do
+    throw (IO.userError s!"P182 G5 refuted: corpus {repr corpusTrace.1} {repr corpusTrace.2}; fixtures {repr fixtureTrace.1} {repr fixtureTrace.2}")
+
+/-- The state after the scanner's first step at `inp`. -/
+def afterSeedStep (inp : String) : ScannerState :=
+  match scanNextToken (scanSeed inp) with
+  | .ok (some s') => s'
+  | _ => scanSeed inp
+
+-- The conclusion's stream half BUILT on concrete inputs, no step lemma: the empty closed stream at the
+-- seed and the events computed off the scanner's tokens — a named handle, a reserved directive.
+example : TSLYamlStream ⟨"%TAG !e! tag:x\n---\na".toList, 0⟩ (afterSeedStep "%TAG !e! tag:x\n---\na")
+    ⟨"%TAG !e! tag:x\n---\na".toList, 0⟩ [] [] ["!e!"] :=
+  ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+example : TSLYamlStream ⟨"%FOO bar\n---\na".toList, 0⟩ (afterSeedStep "%FOO bar\n---\na")
+    ⟨"%FOO bar\n---\na".toList, 0⟩ [] [] [] :=
+  ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
 
 /-- The scanner's first step at `inp` is `scanDirective` on the preprocessed seed. -/
 def seedDirB (inp : String) : Bool :=
@@ -26499,7 +26533,8 @@ def testDirectiveArm (state : IO.Ref TestCollector) : IO Unit := do
   check state "P182 G2 each starts with `allowDirectives` up and leaves `directivesPresent` up; no other `%` at column 0" P182.g2
   check state "P182 G3 `h_nodir`: `allowDirectives` is down after every step but a directive and a `...`" P182.g3
   check state "P182 G4 fixtures: one directive step per directive, none behind content; a `%` at column 0 elsewhere is refused" P182.g4
-  check state "P182 G5 the step's trace reading without the lemma: events unchanged, the pending handles gain the grammar reader's handle" P182.g5
+  checkM state s!"P182 G5 the step's trace reading without the lemma: events unchanged, the pending handles gain the grammar reader's handle (corpus {repr P182.corpusTrace.1}, fixtures {repr P182.fixtureTrace.1})"
+    P182.g5 s!"{repr (P182.corpusTrace.2 ++ P182.fixtureTrace.2)}"
 end P182Test
 
 
