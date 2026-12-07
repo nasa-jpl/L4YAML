@@ -153,11 +153,15 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `ExactSurfaceLanguage`, `IffGap` with its projections, `IffGap.converse`, `parse_iff_grammar_of_gap` (Converse); none is on a
 -- capstone until 7.7 is one.  A-orphan 94 → 93: not traced by name; `parseYaml_of_gap` gaining a library caller (`parse_iff_grammar_of_gap`) is the candidate.
 -- 2026-12-06 (item 570): population 14203 → 14204 (def +1), unreached 6073 → 6074, A-campaign 1238 → 1239 — `OpenUnderRun`.
--- 2026-12-06 (item 574): population 14204 → 14216 (thm +10, def +2), unreached 6074 → 6086, A-campaign 1239 → 1251 —
+-- 2026-12-07 (item 573): population 14204 → 14209 (thm +5), unreached 6074 → 6079, A-campaign 1239 → 1244 — `flow_dispatch_bracket`,
+-- `open_step_bracket`, `goOut_pending_of_dirRun`, `open_no_residue`, `scanSeed_dirInv` (StreamBridge 125 → 130).  D-test-only 474 → 476,
+-- B-roster 3113 → 3111 (thm 2850 → 2848), cluster-roots 1455 → 1454: `preprocess_preserves_directivesPresent` and its dependency
+-- `saveSimpleKey_preserves_directivesPresent` leave the roster (read off the roster's diff), now called by `open_step_bracket`.
+-- 2026-12-06 (item 574): population 14209 → 14221 (thm +10, def +2), unreached 6079 → 6091, A-campaign 1244 → 1256 —
 -- `TraceOf/ForbiddenFree.lean` (`SLineStart`, `SForbiddenFree`, the algebra, `dispatchStructural_of_boundary`); on no capstone
--- until the `[206]` flip spends them.  B-roster 3113 → 3112, D-test-only 474 → 475: `Acceptance.NotDocMarker` is read by `P174`.
+-- until the `[206]` flip spends them.  B-roster 3111 → 3110, D-test-only 476 → 477: `Acceptance.NotDocMarker` is read by `P174`.
 def expectedDeadCensus : String :=
-  "population=14216 thm=10267 def=2558 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6086 thm=4333 A-campaign=1251 A-orphan=93 C-api=1248 D-test-only=475 B-roster=3112 thm=2850 cluster-roots=1455"
+  "population=14221 thm=10272 def=2558 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6091 thm=4338 A-campaign=1256 A-orphan=93 C-api=1248 D-test-only=477 B-roster=3110 thm=2848 cluster-roots=1454"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

@@ -8,6 +8,7 @@ public import L4YAML.Proofs.Serialization.TraceOf.DocBridge
 public import L4YAML.Proofs.Serialization.TraceOf.ContentBridge
 public import L4YAML.Proofs.Serialization.TraceOf.FlowBridge
 public import L4YAML.Proofs.Foundation.SurfaceSpan
+public import L4YAML.Proofs.Scanner.DirectiveRuns
 
 /-!
 # The depth-0 pending node, T side (item 527, β PR 1)
@@ -1919,8 +1920,111 @@ lemma flow_open_of_depth0 {sp_start : SurfPos} {sc s' : ScannerState}
 
 /-- **What a depth-0 `[` / `{` owes beside the depth-0 state** (item 567): the premise of
 `flow_open_of_depth0` at one preprocess — the character is a bracket.  The landing behind `...` is
-paid (item 568, `docEnd_landing`); the under-run is not excluded but a side (item 570, `OpenUnderRun`). -/
+paid (item 568, `docEnd_landing`); the under-run is not excluded but a side (item 570, `OpenUnderRun`);
+the bracket itself is the step's (item 573, `open_step_bracket`). -/
 @[expose] def OpenLanding (c : Char) : Prop := c = '[' ∨ c = '{'
+
+/-- A flow dispatch that takes its character at depth 0 read `[` or `{`: `]`, `}` and `,` are refused there. -/
+lemma flow_dispatch_bracket {s s' : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchFlowIndicators s c = .ok (some s')) (h0 : s.flowLevel = 0) :
+    c = '[' ∨ c = '{' := by
+  by_cases hb : c = '['
+  · exact .inl hb
+  by_cases hc : c = '{'
+  · exact .inr hc
+  exfalso
+  unfold scanNextToken_dispatchFlowIndicators at h
+  replace h := L4YAML.Proofs.FlowAdjacency.peel_flowAdj h
+  simp only [bind, pure, Pure.pure, Except.pure, Except.bind, beq_iff_eq, hb, hc, h0, ite_false, ite_true] at h
+  repeat (any_goals (split at h))
+  all_goals simp_all
+
+/-- **The step that opens a flow collection at depth 0** (item 573): no directive run is pending
+(`[209]`'s check stands before the flow dispatch) and the character is a bracket. -/
+lemma open_step_bracket {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
+    (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel) :
+    sc.directivesPresent = false ∧
+      ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenLanding c := by
+  unfold scanNextToken at h_ok
+  simp only [bind, Except.bind, pure, Except.pure] at h_ok
+  split at h_ok <;> (try (simp at h_ok; done))
+  split at h_ok <;> (try (simp at h_ok; done))
+  rename_i s c h_pre
+  have h_fl := L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ h_pre
+  have h_dp := L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ h_pre
+  split at h_ok <;> (try (simp at h_ok; done))
+  split at h_ok <;> (try (simp at h_ok; done))
+  split at h_ok <;> (try (simp at h_ok; done))
+  rename_i o h_struct
+  split at h_ok
+  · simp only [Except.ok.injEq, Option.some.injEq] at h_ok
+    have := L4YAML.Proofs.ScannerCorrectness.dispatchStructural_preserves_flowLevel _ _ _ h_struct
+    subst h_ok; omega
+  split at h_ok <;> (try (simp at h_ok; done))
+  rename_i u h_dir
+  have h_dp' : s.directivesPresent = false := by
+    unfold scanNextToken_checkNoPendingDirectives at h_dir
+    split at h_dir
+    · simp at h_dir
+    · rename_i hn; simpa using hn
+  split at h_ok <;> (try (simp at h_ok; done))
+  split at h_ok <;> (try (simp at h_ok; done))
+  rename_i o2 h_flow
+  refine ⟨by rw [← h_dp]; exact h_dp', fun s_prep c' h_pre' => ?_⟩
+  rw [h_pre] at h_pre'
+  simp only [Except.ok.injEq, Option.some.injEq, Prod.mk.injEq] at h_pre'
+  obtain ⟨-, rfl⟩ := h_pre'
+  split at h_ok
+  · simp only [Except.ok.injEq, Option.some.injEq] at h_ok
+    subst h_ok
+    refine flow_dispatch_bracket h_flow ?_
+    split <;> simp_all
+  exfalso
+  split at h_ok <;> (try (simp at h_ok; done))
+  rename_i o3 h_blk
+  split at h_ok
+  · simp only [Except.ok.injEq, Option.some.injEq] at h_ok
+    have := L4YAML.Proofs.ScannerCorrectness.dispatchBlockIndicators_preserves_flowLevel _ _ _ h_blk
+    subst h_ok
+    have : (if s.allowDirectives = true then { s with allowDirectives := false, documentEverStarted := true } else s).flowLevel = s.flowLevel := by
+      split <;> rfl
+    omega
+  split at h_ok <;> (try (simp at h_ok; done))
+  split at h_ok <;> (try (simp at h_ok; done))
+  rename_i s'' h_cont
+  simp only [Except.ok.injEq, Option.some.injEq] at h_ok
+  have := L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ h_cont
+  subst h_ok
+  have : (if s.allowDirectives = true then { s with allowDirectives := false, documentEverStarted := true } else s).flowLevel = s.flowLevel := by
+    split <;> rfl
+  omega
+
+/-- A closed directive run leaves no handle pending: `goOut` empties its pending list at each `---`. -/
+lemma goOut_pending_of_dirRun : ∀ (l : List (Positioned YamlToken)) (o : Bool) (p : List String),
+    (o = false → p = []) → L4YAML.Proofs.DirectiveRuns.dirRun o (l.map Positioned.val) = some false →
+    (goOut l p).2 = []
+  | [], o, p, hp, h => by
+    simp only [List.map_nil, L4YAML.Proofs.DirectiveRuns.dirRun_nil, Option.some.injEq] at h
+    simpa [goOut] using hp h
+  | t :: ts, o, p, hp, h => by
+    obtain ⟨pos, v, e⟩ := t
+    simp only [List.map_cons, L4YAML.Proofs.DirectiveRuns.dirRun, List.foldl_cons] at h
+    cases v <;> cases o <;>
+      simp only [L4YAML.Proofs.DirectiveRuns.dirStep, L4YAML.Proofs.DirectiveRuns.foldl_dirStep_none,
+        reduceCtorEq] at h <;>
+      simp only [goOut] <;>
+      first
+        | exact goOut_pending_of_dirRun ts _ _ (by simp_all) h
+        | (split <;> exact goOut_pending_of_dirRun ts _ _ (by simp_all) h)
+
+/-- **No residue at a depth-0 open** (item 573), from the directive-run invariant. -/
+lemma open_no_residue {sc s' : ScannerState} (hI : L4YAML.Proofs.DirectiveRuns.DirInv sc)
+    (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel) :
+    ¬ OpenResidue sc := by
+  have h_dp := (open_step_bracket h_ok h0 h1).1
+  rintro (h | h)
+  · simp [h_dp] at h
+  · exact h (goOut_pending_of_dirRun _ false [] (fun _ => rfl) (hI.closed h_dp))
 
 /-- **What `scan_trace` still owes.**  `B` is what the block steps need beside `TDepth0` (the
 frames tied to `sc.indents`, the saved key's slots); `BF` is the part of it frozen across a flow
@@ -1933,12 +2037,11 @@ structure ScanTraceGap (B BF : ScannerState → Prop) (input : String) : Prop wh
   /-- A step that starts and ends in block context. -/
   block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ sc ∧ B sc → TDepth0 ⟨input.toList, 0⟩ s' ∧ B s'
-  /-- `[` / `{` at depth 0, over `flow_open_of_depth0`: the block side owes the bracket, no residue,
-  and the step off a finished content node or an under-run park (the implicit-key open); `OpenFacts` is the fold's. -/
+  /-- `[` / `{` at depth 0, over `flow_open_of_depth0`: the block side owes the step off a finished
+  content node or an under-run park (the implicit-key open); `OpenFacts`, the bracket and the absence
+  of a residue are the fold's (item 573). -/
   flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
     Depth0 ⟨input.toList, 0⟩ sc ∧ B sc →
-    (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenLanding c) ∧
-    ¬ OpenResidue sc ∧
     (OpenFinished ⟨input.toList, 0⟩ sc ∨
         (∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧ OpenUnderRun ⟨input.toList, 0⟩ sc s_prep c) →
       FlowInv ⟨input.toList, 0⟩ s') ∧ BF s'
@@ -1958,13 +2061,14 @@ structure ScanTraceGap (B BF : ScannerState → Prop) (input : String) : Prop wh
 lemma scanLoop_trace_of_gap {B BF : ScannerState → Prop} {input : String}
     (g : ScanTraceGap B BF input) (fuel : Nat) : ∀ (sc : ScannerState)
     (tokens : Array (Positioned YamlToken)),
+    L4YAML.Proofs.ScannerCorrectness.AllKeysValid sc → L4YAML.Proofs.DirectiveRuns.DirInv sc →
     (sc.flowLevel = 0 → Depth0 ⟨input.toList, 0⟩ sc ∧ B sc) → (1 ≤ sc.flowLevel → FlowInv ⟨input.toList, 0⟩ sc ∧ BF sc) →
     scanLoop sc fuel = .ok tokens →
     ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩ (tokenEvents tokens) := by
   induction fuel with
-  | zero => intro sc tokens _ _ h; simp [scanLoop] at h
+  | zero => intro sc tokens _ _ _ _ h; simp [scanLoop] at h
   | succ fuel ih =>
-    intro sc tokens h0 hF h
+    intro sc tokens hA hI h0 hF h
     simp only [scanLoop] at h
     split at h
     · simp at h
@@ -1987,7 +2091,8 @@ lemma scanLoop_trace_of_gap {B BF : ScannerState → Prop} {input : String}
       simp only [Except.ok.injEq] at h
       rw [← h]; exact this
     · rename_i s' h_some
-      refine ih s' tokens (fun h' => ?_) (fun h' => ?_) h
+      refine ih s' tokens (L4YAML.Proofs.ScannerCorrectness.scanNextToken_preserves_AllKeysValid sc s' hA h_some)
+        (L4YAML.Proofs.DirectiveRuns.DirInv_scanNextToken sc s' hA hI h_some) (fun h' => ?_) (fun h' => ?_) h
       · rcases Nat.eq_zero_or_pos sc.flowLevel with h_sc | h_sc
         · obtain ⟨h_d, h_B⟩ := h0 h_sc
           obtain ⟨h_t', h_B'⟩ := g.block sc s' h_some h_sc h' ⟨h_d, h_B⟩
@@ -1995,9 +2100,9 @@ lemma scanLoop_trace_of_gap {B BF : ScannerState → Prop} {input : String}
         · have h_d := (flow_fold_step _ sc s' h_some h_sc (hF h_sc).1).2 h'
           exact ⟨h_d, g.flowClose sc s' h_some h_sc h' h_d (hF h_sc).2⟩
       · rcases Nat.eq_zero_or_pos sc.flowLevel with h_sc | h_sc
-        · obtain ⟨h_land, h_res, h_fin, h_bf⟩ := g.flowOpen sc s' h_some h_sc h' (h0 h_sc)
-          exact ⟨(flow_open_of_depth0 h_some h_sc h' (h0 h_sc).1 h_land).elim id
-              (·.elim (absurd · h_res) h_fin), h_bf⟩
+        · obtain ⟨h_fin, h_bf⟩ := g.flowOpen sc s' h_some h_sc h' (h0 h_sc)
+          exact ⟨(flow_open_of_depth0 h_some h_sc h' (h0 h_sc).1 (open_step_bracket h_some h_sc h').2).elim id
+              (·.elim (absurd · (open_no_residue hI h_some h_sc h')) h_fin), h_bf⟩
         · exact ⟨(flow_fold_step _ sc s' h_some h_sc (hF h_sc).1).1 h',
             g.flowStep sc s' h_some h_sc h' (hF h_sc).2⟩
 
@@ -2030,6 +2135,18 @@ lemma scanSeed_depth0 (input : String) :
       exact h_toks _ (by simp [ScannerState.mk'])
     · exact h_toks _ (by simp [ScannerState.mk'])
 
+/-- The seed's keys are valid and its directive run is closed (`scan_inv`'s seed, named). -/
+lemma scanSeed_dirInv (input : String) :
+    L4YAML.Proofs.ScannerCorrectness.AllKeysValid (scanSeed input) ∧ L4YAML.Proofs.DirectiveRuns.DirInv (scanSeed input) := by
+  have hA0 := L4YAML.Proofs.DirectiveRuns.AllKeysValid_init input
+  have hI0 := L4YAML.Proofs.DirectiveRuns.DirInv_init input
+  unfold scanSeed
+  split
+  · have h_tok := L4YAML.Proofs.ScannerCorrectness.consumeBOM_preserves_tokens ((ScannerState.mk' input).emit .streamStart)
+    exact ⟨L4YAML.Proofs.ScannerCorrectness.AllKeysValid_mono _ _ hA0 (L4YAML.Proofs.ScannerCorrectness.consumeBOM_preserves_simpleKey _) (L4YAML.Proofs.ScannerCorrectness.consumeBOM_preserves_simpleKeyStack _)
+      (by simp [h_tok]) (fun i hi => by simp [h_tok]), L4YAML.Proofs.DirectiveRuns.DirInv_consumeBOM _ hA0 hI0⟩
+  · exact ⟨hA0, hI0⟩
+
 /-- **`scan_trace`, conditionally**: a successful scan's token events are a trace of the input,
 given the gap.  On `scan`'s tokens; `scanFiltered` drops placeholders, which carry no event. -/
 lemma scan_trace_of_gap (input : String) (tokens : Array (Positioned YamlToken))
@@ -2037,7 +2154,8 @@ lemma scan_trace_of_gap (input : String) (tokens : Array (Positioned YamlToken))
     (h : scan input = .ok tokens) : TraceOf input (tokenEvents tokens) := by
   have h' : scanLoop (scanSeed input) ((input.utf8ByteSize + 1) * 4) = .ok tokens := h
   obtain ⟨h_fl, h_d0⟩ := scanSeed_depth0 input
-  exact scanLoop_trace_of_gap g _ _ tokens (fun _ => ⟨h_d0, g.seed⟩) (fun h1 => by omega) h'
+  exact scanLoop_trace_of_gap g _ _ tokens (scanSeed_dirInv input).1 (scanSeed_dirInv input).2
+    (fun _ => ⟨h_d0, g.seed⟩) (fun h1 => by omega) h'
 
 end
 
