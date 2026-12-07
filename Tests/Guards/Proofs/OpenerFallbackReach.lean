@@ -98,7 +98,7 @@ def expectedSummary : String :=
 
 def expectedRows : List String :=
   ["colon_open_map ← indicator_open_map: h_sfx_land=RELAY h_nodoc_land=RELAY h_mk_land=RELAY h_res_land=RELAY h_ref_land=RELAY h_cov_in=SPLIT h_pr_land=RELAY OPEN",
-    "colon_open_map ← indicator_open_map ← accum_block_on_noPending: h_sfx_land=DECLINE h_nodoc_land=PAY h_mk_land=DECLINE h_res_land=DECLINE h_ref_land=DECLINE h_cov_in=SPLIT h_pr_land=DECLINE PAYS",
+    "colon_open_map ← indicator_open_map ← accum_block_on_noPending: h_sfx_land=DECLINE h_nodoc_land=PAY h_mk_land=DECLINE h_res_land=PAY h_ref_land=DECLINE h_cov_in=SPLIT h_pr_land=DECLINE PAYS",
     "colon_open_map ← indicator_open_map ← accum_block_on_pendingBlock: h_sfx_land=DECLINE h_nodoc_land=DECLINE h_mk_land=DECLINE h_res_land=SPLIT h_ref_land=DECLINE h_cov_in=SPLIT h_pr_land=DECLINE OPEN",
     "colon_open_map ← indicator_open_map ← accum_block_on_pendingBlock ← accum_block_pending: h_sfx_land=DECLINE h_nodoc_land=DECLINE h_mk_land=DECLINE h_res_land=SPLIT h_ref_land=DECLINE h_cov_in=SPLIT h_pr_land=DECLINE OPEN",
     "colon_open_map ← indicator_open_map ← accum_block_on_closeThenBlock: h_sfx_land=SPLIT h_nodoc_land=DECLINE h_mk_land=SPLIT h_res_land=SPLIT h_ref_land=RELAY h_cov_in=SPLIT h_pr_land=SPLIT OPEN",
@@ -113,7 +113,7 @@ def expectedRows : List String :=
     "colon_open_map ← indicator_open_map ← accum_block_on_pendingBlockContent ← accum_block_pending: h_sfx_land=DECLINE h_nodoc_land=DECLINE h_mk_land=DECLINE h_res_land=SPLIT h_ref_land=PAY h_cov_in=SPLIT h_pr_land=DECLINE PAYS",
     "colon_open_map: opts=7 paths=14 fallback=0 pays=7 open=7",
     "question_open_map ← indicator_open_map: h_sfx_land=RELAY h_nodoc_land=RELAY h_mk_land=RELAY h_res_land=RELAY h_ref_land=RELAY h_cov_in=SPLIT h_cov_nil=SPLIT h_pr_land=RELAY OPEN",
-    "question_open_map ← indicator_open_map ← accum_block_on_noPending: h_sfx_land=DECLINE h_nodoc_land=PAY h_mk_land=DECLINE h_res_land=DECLINE h_ref_land=DECLINE h_cov_in=SPLIT h_cov_nil=SPLIT h_pr_land=DECLINE PAYS",
+    "question_open_map ← indicator_open_map ← accum_block_on_noPending: h_sfx_land=DECLINE h_nodoc_land=PAY h_mk_land=DECLINE h_res_land=PAY h_ref_land=DECLINE h_cov_in=SPLIT h_cov_nil=SPLIT h_pr_land=DECLINE PAYS",
     "question_open_map ← indicator_open_map ← accum_block_on_pendingBlock: h_sfx_land=DECLINE h_nodoc_land=DECLINE h_mk_land=DECLINE h_res_land=SPLIT h_ref_land=DECLINE h_cov_in=SPLIT h_cov_nil=SPLIT h_pr_land=DECLINE OPEN",
     "question_open_map ← indicator_open_map ← accum_block_on_pendingBlock ← accum_block_pending: h_sfx_land=DECLINE h_nodoc_land=DECLINE h_mk_land=DECLINE h_res_land=SPLIT h_ref_land=DECLINE h_cov_in=SPLIT h_cov_nil=SPLIT h_pr_land=DECLINE OPEN",
     "question_open_map ← indicator_open_map ← accum_block_on_closeThenBlock: h_sfx_land=SPLIT h_nodoc_land=DECLINE h_mk_land=SPLIT h_res_land=SPLIT h_ref_land=RELAY h_cov_in=SPLIT h_cov_nil=SPLIT h_pr_land=SPLIT OPEN",

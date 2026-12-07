@@ -39,7 +39,11 @@ def declaredGaps : List (Nat × String) :=
    (442, "item-445-2026-11-06"),
    -- 575: the trace lane's pricing item (the implicit-key open), on its own branch; drop this row
    -- when that entry lands.
-   (575, "item-576-2026-12-07")]
+   (575, "item-576-2026-12-07"),
+   -- 577, 578: the quoted walks and the re-pricing of `[211]`, each on its own branch; drop a row
+   -- when its entry lands.
+   (577, "item-579-2026-12-07"),
+   (578, "item-579-2026-12-07")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where

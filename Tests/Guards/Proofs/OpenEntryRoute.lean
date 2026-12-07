@@ -490,7 +490,7 @@ def expectedLine : String :=
 -- Item 371 (t1Pairs=6 → 2, t1Sites=8 → 4, t2Pairs=2 → 6, t2Sites=4 → 8, covered1=6 → 2): the value-line packs end in the one-level
 -- `ResumeFrames`; `question_open_map`'s `h_expl`/`h_closeFV`/`h_framesV` come from the bound tail route `h_route51F`.
   -- 2026-12-03 (item 561): reach 38 → 39, as `StreamCompositions` (`seed_accum`, cause inferred).
-  "aPairs=10 aSites=13 t1Pairs=2 t1Sites=4 t2Pairs=7 t2Sites=8 nPairs=1 nSites=1 multi=0 inline=0 covered1=2 covered2=9 stackedPairs=0 stackedNoDrop=0 nonA=10 nonANoDrop=8 pairs21=20 pairs18=18 sites=20 pairs=20 exhibits=5 closedFirst=1 handedNode=4 avail=13 behindLemmas=5 behindOpeners=0 aheadOpeners=3 funnelApps=4 paid=2 punted=2 other=0 chainApps=2 entryApps=6 qApps=1 cApps=1 reach=39"
+  "aPairs=10 aSites=13 t1Pairs=2 t1Sites=4 t2Pairs=7 t2Sites=8 nPairs=1 nSites=1 multi=0 inline=0 covered1=2 covered2=9 stackedPairs=0 stackedNoDrop=0 nonA=11 nonANoDrop=9 pairs21=21 pairs18=19 sites=21 pairs=21 exhibits=5 closedFirst=1 handedNode=4 avail=13 behindLemmas=5 behindOpeners=0 aheadOpeners=3 funnelApps=4 paid=2 punted=2 other=0 chainApps=2 entryApps=6 qApps=1 cApps=1 reach=39"
 
 /-! ## §6 The reading -/
 
@@ -593,7 +593,8 @@ funnelApps={fLines.size} paid={paid} punted={punted} other={other} chainApps={ch
   -- (2026-10-24, B3 [66] col-0 threading: 23/21/21/18 → 19/19/18/16, as StreamCompositions pins)
   -- (2026-10-31, item 412: 20/20/19/17 → 20/20/20/18 — question_open_map's h_expl gains the chain one frame up,
   --  one new composition shape, as StreamCompositions pins)
-  unless sites.size == 20 && pairs.size == 20 && shapeComps.size == 20 && noDrop.size == 18 do
+  -- (2026-12-07, item 579: 20/20/20/18 → 21/21/21/19 — the virgin park pays `h_res_land`, one new site and shape, as StreamCompositions pins)
+  unless sites.size == 21 && pairs.size == 21 && shapeComps.size == 21 && noDrop.size == 19 do
     throwError "item 249's frame moved under this pass: sites={sites.size} pairs={pairs.size} shapeComps={shapeComps.size} noDrop={noDrop.size}"
   let check (name : String) (gotL : Array String) (exp : List String) : MetaM Unit := do
     let gotL := gotL.map (·.trimAscii.toString)
