@@ -25374,7 +25374,7 @@ def fixtures : List String := P170.fixtures ++ ["k:\n[a] # c\nb: c", "k:\n[a]\nb
    ([⟨false, true⟩], .step), ([⟨false, true⟩], .step), ([⟨false, true⟩], .loopEnd)]
 
 /-- `FlowRoute` at the bracket of `k:⏎[a]`, at any floor and over any events, gives a trace of the
-whole text: `FlowInv` at that open asks the grammar to accept `k:⏎[a]`. -/
+whole text. -/
 
 example (m : Nat) (ev_pre : List Event)
     (h : FlowRoute ⟨"k:\n[a]".toList, 0⟩ ⟨"[a]".toList, 0⟩ m ev_pre) :
@@ -25386,6 +25386,26 @@ example (m : Nat) (ev_pre : List Event)
         (.mk m .flowIn _ _ _ (.mk .flowIn _ _ _
           (.nonIndicator .flowIn 'a' [']'] 1 (by unfold isNsPlainSafe isNsChar; decide) (by decide)) (.nil _)) (.nil _))))) (.none _))
       (.mk _ _))) ⟨[], 3⟩ (P159.G.eofComments 3)⟩
+
+/-- The grammar ACCEPTS `k:⏎[a]`, as two documents: `k:⏎` is a bare document (a mapping whose value
+is empty), and `FlowRoute` at the bracket holds at floor 0 by `[211]`'s `implicitContinue`. -/
+example : FlowRoute ⟨"k:\n[a]".toList, 0⟩ ⟨"[a]".toList, 0⟩ 0 [] := by
+  have h₁ : TLYamlStream ⟨"k:\n[a]".toList, 0⟩ ⟨"[a]".toList, 0⟩ [] := by
+    simpa using TLYamlStream.bareRoute (GStar.nil _) _ _
+      (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] [] (.none _) (.startOfLine _ _ (.nil _))
+        (.single 0 _ _ _ _ (.zero _)
+          (.implicitKeyEmpty 0 _ ⟨[':', '\n', '[', 'a', ']'], 1⟩ ⟨['\n', '[', 'a', ']'], 2⟩ _ _
+            (.yamlKey _ _ _ (.mk .blockKey _ _ _
+                (.nonIndicator .blockKey 'k' _ 0 (by unfold isNsPlainSafe isNsChar; decide) (by decide)) (.nil _))
+              (.none _))
+            (GLit.mk _ 1)
+            (.withComment _ _ _ (.noSep _ _ (.break _ _ (.lf _ _))) (.nil _)))))
+  exact fun sp_tok evs h sp_mid h_ssl => by
+    simpa using TLYamlStream.implicitContinue _ _ _ sp_mid sp_mid [] evs [] h₁ (GStar.nil _)
+      (TOpt.some _ _ _ (TLAnyDocument.bare _ _ _ (TLBareDocument.mk _ _ _
+        (TBlockNode.flowInBlock 0 .blockIn _ _ sp_tok _ evs
+          (SSeparateLines.inline 0 _ _ (.startOfLine _))
+          (TFlowNode.content 0 .flowOut _ _ evs h) h_ssl)))) (TStar.nil _)
 end P175
 
 namespace P171
