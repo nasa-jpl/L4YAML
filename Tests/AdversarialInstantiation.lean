@@ -25329,6 +25329,114 @@ def inherit (o : Bool) (p : List String) : Nat × Nat × Nat := Id.run do
 -- the premise is needed: a closed start with a handle pending keeps it on 8,421 of its 9,865 closed runs
 #guard inherit false ["!i!"] == (14425, 9865, 8421)
 end P173
+namespace P175
+/-! **Priority 175 (item 575): `FlowInv` off an under-run, priced.**  The two readers the base close
+is gated on, read after every base close; `FlowRoute` at the bracket of `k:⏎[a]`, instantiated. -/
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TokenEvents L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+
+/-- One base close: §9.2's reader and §8.1's reader on the state after it. -/
+structure Close where
+  dangling : Bool
+  under : Bool
+  deriving BEq, Repr
+/-- How a scan ends: accepted, refused by a step, or refused by the loop's end checks. -/
+inductive End where | ok | step | loopEnd
+  deriving BEq, Repr
+/-- The base closes of one input, in order, and how its scan ends. -/
+def read (s : String) : List Close × End := Id.run do
+  let mut sc := scanSeed s
+  let mut acc : List Close := []
+  for _ in [0:(s.utf8ByteSize + 1) * 4] do
+    match scanNextToken sc with
+    | .ok (some s') =>
+      if 1 ≤ sc.flowLevel && s'.flowLevel = 0 then
+        acc := ⟨(danglingNodePos? s').isSome, (underIndentedFlowValuePos? s').isSome⟩ :: acc
+      sc := s'
+    | .ok none => return (acc.reverse, if (scan s).toOption.isSome then .ok else .loopEnd)
+    | .error _ => return (acc.reverse, .step)
+  return (acc.reverse, .step)
+/-- Corpus: base closes, those with §9.2's reader set, those with §8.1's reader set. -/
+def corpus : Nat × Nat × Nat :=
+  let cs := ((P113.allRows ++ P118.extraRows ++ P135.extraRows).map fun s => (read s).1).flatten
+  (cs.length, (cs.filter (·.dangling)).length, (cs.filter (·.under)).length)
+/-- `P170`'s ten fixtures, and three more refused under-runs with text behind the close. -/
+def fixtures : List String := P170.fixtures ++ ["k:\n[a] # c\nb: c", "k:\n[a]\nb: c", "k:\n[a]\n"]
+-- corpus: 254 base closes; §8.1's reader is set after none, §9.2's after one (the finished side's)
+#guard corpus == (254, 1, 0)
+-- §8.1's reader is set after the close of EVERY under-run off an empty park, accepted or refused
+#guard fixtures.map read ==
+  [([⟨false, true⟩], .ok), ([⟨false, true⟩], .ok), ([⟨false, true⟩], .ok), ([⟨false, true⟩], .ok),
+   ([⟨false, true⟩], .ok), ([⟨false, true⟩], .loopEnd), ([⟨false, true⟩], .loopEnd),
+   ([⟨false, false⟩], .ok), ([⟨false, false⟩], .ok), ([⟨true, false⟩], .ok),
+   ([⟨false, true⟩], .step), ([⟨false, true⟩], .step), ([⟨false, true⟩], .loopEnd)]
+
+/-- `FlowRoute` at the bracket of `k:⏎[a]`, at any floor and over any events, gives a trace of the
+whole text. -/
+
+example (m : Nat) (ev_pre : List Event)
+    (h : FlowRoute ⟨"k:\n[a]".toList, 0⟩ ⟨"[a]".toList, 0⟩ m ev_pre) :
+    ∃ ev, TLYamlStream ⟨"k:\n[a]".toList, 0⟩ ⟨[], 3⟩ ev :=
+  ⟨_, h ⟨[], 3⟩ _ (.flowSeq _ _ _ _ _
+    (.nonempty m .flowOut ⟨['[', 'a', ']'], 0⟩ ⟨['a', ']'], 1⟩ ⟨['a', ']'], 1⟩ ⟨[']'], 2⟩ ⟨[], 3⟩ []
+      (.mk _ _) (.none _)
+      (.single m .flowIn _ _ _ [] (.node _ _ _ _ _ (.content _ _ _ _ _ (.plain _ _ _ _
+        (.mk m .flowIn _ _ _ (.mk .flowIn _ _ _
+          (.nonIndicator .flowIn 'a' [']'] 1 (by unfold isNsPlainSafe isNsChar; decide) (by decide)) (.nil _)) (.nil _))))) (.none _))
+      (.mk _ _))) ⟨[], 3⟩ (P159.G.eofComments 3)⟩
+
+/-- The grammar ACCEPTS `k:⏎[a]`, as two documents: `k:⏎` is a bare document (a mapping whose value
+is empty), and `FlowRoute` at the bracket holds at floor 0 by `[211]`'s `implicitContinue`. -/
+example : FlowRoute ⟨"k:\n[a]".toList, 0⟩ ⟨"[a]".toList, 0⟩ 0 [] := by
+  have h₁ : TLYamlStream ⟨"k:\n[a]".toList, 0⟩ ⟨"[a]".toList, 0⟩ [] := by
+    simpa using TLYamlStream.bareRoute (GStar.nil _) _ _
+      (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] [] (.none _) (.startOfLine _ _ (.nil _))
+        (.single 0 _ _ _ _ (.zero _)
+          (.implicitKeyEmpty 0 _ ⟨[':', '\n', '[', 'a', ']'], 1⟩ ⟨['\n', '[', 'a', ']'], 2⟩ _ _
+            (.yamlKey _ _ _ (.mk .blockKey _ _ _
+                (.nonIndicator .blockKey 'k' _ 0 (by unfold isNsPlainSafe isNsChar; decide) (by decide)) (.nil _))
+              (.none _))
+            (GLit.mk _ 1)
+            (.withComment _ _ _ (.noSep _ _ (.break _ _ (.lf _ _))) (.nil _)))))
+  exact fun sp_tok evs h sp_mid h_ssl => by
+    simpa using TLYamlStream.implicitContinue _ _ _ sp_mid sp_mid [] evs [] h₁ (GStar.nil _)
+      (TOpt.some _ _ _ (TLAnyDocument.bare _ _ _ (TLBareDocument.mk _ _ _
+        (TBlockNode.flowInBlock 0 .blockIn _ _ sp_tok _ evs
+          (SSeparateLines.inline 0 _ _ (.startOfLine _))
+          (TFlowNode.content 0 .flowOut _ _ evs h) h_ssl)))) (TStar.nil _)
+/-- The same route at EVERY under-run, over the park's own events, off `OpenUnderRun` itself: each
+`ContentPark` closes the stream at the line start under the bracket (an empty node), and the
+finished flow node is a bare document behind it at floor 0. -/
+example {sp_start : SurfPos} {sc s_prep : ScannerState} {c : Char} (h : OpenUnderRun sp_start sc s_prep c) :
+    ∃ sp_prep ev_pre, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s_prep sp_prep ∧
+      FlowRoute sp_start sp_prep 0 ev_pre := by
+  obtain ⟨m, sp_scan, sp_prep, sp_mid, ev_c, ev, park, _, _, _, h_corr, h_ssl, h_col, h_under⟩ := h
+  refine ⟨sp_prep, ev_c ++ ev, h_corr, ?_⟩
+  have h_closed : TLYamlStream sp_start sp_mid (ev_c ++ ev) := by
+    cases park with
+    | block n _ h_close => simpa using h_close sp_mid [] (.empty n .blockIn _ _ h_ssl)
+    | mapValue n _ h_close => simpa using h_close sp_mid [] (.emptyNode (n + 1) .blockOut _ _ h_ssl)
+    | props _ sp_node sp_p ev_o ev_p h_sepP h_props h_route h_value =>
+      simpa [List.append_assoc] using h_route sp_mid ev_p
+        (.flowInBlock m .blockIn _ _ _ _ ev_p h_sepP (.propsEmpty m .flowOut _ _ ev_p h_props) h_ssl)
+    | docStart ed h_doc_route =>
+      obtain ⟨j, _, hj, _⟩ := h_under
+      exact absurd hj (Nat.not_lt_zero j)
+  obtain ⟨j, sx, _, h_ind, h_ws, _⟩ := h_under
+  have h_run : GStar SSWhite sp_mid sp_prep :=
+    L4YAML.Proofs.ScalarProduction.gstar_sswhite_append
+      (L4YAML.Proofs.ScalarProduction.sindent_to_gstar_sswhite h_ind) h_ws
+  have h_sep : SSeparateInLine sp_mid sp_prep :=
+    L4YAML.Proofs.PreprocessProduction.GStar_SSWhite_to_SSeparateInLine _ _ h_run (fun _ => h_col)
+  intro sp_tok evs hT sp_end h_ssl'
+  simpa using TLYamlStream.implicitContinue _ _ _ sp_end sp_end (ev_c ++ ev) evs [] h_closed (GStar.nil _)
+    (TOpt.some _ _ _ (TLAnyDocument.bare _ _ _ (TLBareDocument.mk _ _ _
+      (TBlockNode.flowInBlock 0 .blockIn _ _ sp_tok _ evs
+        (SSeparateLines.inline 0 _ _ h_sep)
+        (TFlowNode.content 0 .flowOut _ _ evs hT) h_ssl')))) (TStar.nil _)
+end P175
 
 namespace P171
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
