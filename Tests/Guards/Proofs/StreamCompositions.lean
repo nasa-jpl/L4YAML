@@ -994,9 +994,11 @@ partial def spineOf (e : Expr) : MetaM String := do
     | none => pure "_"
 
 /-- Every constant `decl`'s proof reaches, following the constants DEFINED IN a module of the
-`L4YAML` library (lemmas opened, transitively).  By defining module, not by name: a private
+`L4YAML` library (lemmas opened, transitively; a constant `closed` holds of is recorded and NOT opened, for the
+control).  By defining module, not by name: a private
 lemma's name is under `_private`, not `L4YAML`. -/
-partial def libConstsReached (decl : Name) : MetaM (Std.HashSet Name) := do
+partial def libConstsReached (decl : Name) (closed : Name → Bool := fun _ => false) :
+    MetaM (Std.HashSet Name) := do
   let env ← getEnv
   let inLib (c : Name) : Bool := match env.getModuleIdxFor? c with
     | some i => (`L4YAML).isPrefixOf env.header.moduleNames[i.toNat]!
@@ -1009,7 +1011,7 @@ partial def libConstsReached (decl : Name) : MetaM (Std.HashSet Name) := do
     if seen.contains c then continue
     seen := seen.insert c
     let some ci := env.find? c | continue
-    if env.isConstructor c then continue
+    if env.isConstructor c || closed c then continue
     let some v := ci.value? (allowOpaque := true) | continue
     for u in v.getUsedConstants do
       if inLib u && !seen.contains u then todo := u :: todo
@@ -1031,6 +1033,12 @@ def expectedResLandTailAlts : List (List (List String)) :=
 the stream's first document. -/
 def expectedNodocSpine : String :=
   "ResumeFrames.bottom(SLYamlStream.single(_,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk(lemma:rootBlockMap))),GStar.nil))"
+
+/-- What `scanKey_inFlow_eq` reaches ONLY through the body of the private `emitKey_advance_inFlow`
+(lost when that lemma is recorded without being opened). -/
+def expectedOnlyThroughPrivate : List String :=
+  ["L4YAML.Proofs.ScannerCorrectness.advance_preserves_flowLevel",
+   "L4YAML.Proofs.ScannerCorrectness.emit_preserves_flowLevel"]
 
 /-- Private library constants `nodocMapRouteF`'s proof reaches (followed like the others). -/
 def expectedNodocPrivateReached : Nat := 1
@@ -1074,13 +1082,19 @@ run_cmd Lean.Elab.Command.liftTermElabM do
   let rc ← streamCtorsReached ``rootMapRouteF
   unless rc.contains "SLYamlStream.implicitContinue" do
     throwError "streamCtorsReached rootMapRouteF: expected `implicitContinue`, got {rc}"
-  -- control: a private library lemma is followed (`SSLComments_prepend_comment` uses the private
-  -- `not_lineStop_cons`), and its name is not under `L4YAML` (a namespace test would skip it)
-  let reached := (← libConstsReached ``SSLComments_prepend_comment).toList
-  let priv := reached.filter fun c =>
-    privateToUserName? c == some `L4YAML.Proofs.StreamAccum.not_lineStop_cons
+  -- control: a private library lemma is OPENED, not only recorded.  `scanKey_inFlow_eq` uses the
+  -- private `emitKey_advance_inFlow` (name not under `L4YAML`); with that lemma recorded but
+  -- closed, exactly the constants reachable only through its body are lost.
+  let isP (c : Name) : Bool :=
+    privateToUserName? c == some `L4YAML.Proofs.StreamAccum.emitKey_advance_inFlow
+  let full ← libConstsReached ``scanKey_inFlow_eq
+  let blocked ← libConstsReached ``scanKey_inFlow_eq isP
+  let priv := full.toList.filter isP
   unless priv.length == 1 && priv.all (fun c => !(`L4YAML).isPrefixOf c) do
-    throwError "libConstsReached: private `not_lineStop_cons` not followed as expected: {priv}"
+    throwError "libConstsReached: private `emitKey_advance_inFlow` not reached as expected: {priv}"
+  let lost := ((full.toList.filter (!blocked.contains ·)).map toString).toArray.qsort (· < ·) |>.toList
+  unless lost == expectedOnlyThroughPrivate do
+    throwError "libConstsReached through `emitKey_advance_inFlow` moved:\n  got      {lost}\n  expected {expectedOnlyThroughPrivate}"
   let nPriv := ((← libConstsReached ``nodocMapRouteF).toList.filter isPrivateName).length
   unless nPriv == expectedNodocPrivateReached do
     throwError "libConstsReached nodocMapRouteF private constants moved: got {nPriv}: {(← libConstsReached ``nodocMapRouteF).toList.filter isPrivateName}"
