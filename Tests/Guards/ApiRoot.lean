@@ -50,6 +50,14 @@ def documentsIx (s : String) : Except ScanError (Array YamlDocument) :=
   TokenParser.Indexed.parseYamlIx s
 def single (s : String) : Except ScanError YamlValue := TokenParser.Indexed.parseYamlSingleIx s
 def limited (s : String) := parseYamlSafe s ParserLimits.strict
+def limitedSingle (s : String) := parseYamlSingleSafe s
+def singleClassic (s : String) : Except ScanError YamlValue := TokenParser.parseYamlSingle s
+def typed (s : String) : Except ScanError Schema.YamlType := parseTyped s
+def emitted (v : YamlValue) : String := Emit.emit v
+def emittedDocument (d : YamlDocument) : String := Emit.emitWithComments d
+def loadDefaults : Config.LoadConfig := {}
+def configLimits : ParserLimits := Config.configParserLimits
+def configParse (s : String) : Except String Endpoint := Config.parseConfigYaml Endpoint s
 
 /-! ## 2. The closure is slim -/
 
