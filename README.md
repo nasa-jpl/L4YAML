@@ -256,6 +256,20 @@ output, idempotence and token-shape equality.
 
 ### Lean
 
+A package that only *uses* the library imports the slim public root instead
+of the umbrella:
+
+```lean
+public import L4YAML.Api
+```
+
+[L4YAML/Api.lean](L4YAML/Api.lean) brings the parser, the typed schema layer
+(`parseAs`, `toYaml`, the `FromYaml`/`ToYaml` deriving handlers), the emitters
+(`Dump.dump`, `Json.yamlToJson`) and the limits and configuration.  The
+umbrella `import L4YAML` additionally brings the proofs, so its import closure
+is several times larger; a consumer that documents its API with doc-gen4 gets
+pages for the modules of the root it imports.
+
 ```lean
 import L4YAML
 
