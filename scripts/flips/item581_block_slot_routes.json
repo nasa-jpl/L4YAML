@@ -1,7 +1,7 @@
 {
   "item": 581,
   "tag": "PRICE-581-BLOCK-SLOT-ROUTES",
-  "rev": "HEAD",
+  "rev": "352f1626",
   "target": "L4YAML",
   "log": "scratch/price581_block_slot.log",
   "msgWidth": 110,
