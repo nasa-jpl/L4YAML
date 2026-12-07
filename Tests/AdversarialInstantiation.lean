@@ -25582,7 +25582,10 @@ has no token), `a` does not; and fed a token at no `[206]` line start, `a` diffe
 def g3 : Bool :=
   forbidden "a\n--- &x\n- *x" == [2] &&
     tallyWith (fun _ => some []) ["a\n--- &x\n- *x", "a"] == (2, 1, 1) &&
-    tallyWith (fun _ => some [0]) ["a", "---"] == (2, 1, 1)
+    tallyWith (fun _ => some [0]) ["a", "---"] == (2, 1, 1) &&
+    -- equal lengths, a shifted offset: `a⏎---` has its `[206]` line start at 2, not at 3
+    tallyWith (fun _ => some [3]) ["a\n---"] == (1, 1, 1) &&
+    tallyWith (fun _ => some [2]) ["a\n---"] == (1, 1, 0)
 
 /-- G4: the spans the algebra is instantiated on below, read by `P172.forbiddenFree` — the `Bool`
 reading of the premise, which uses none of the lemmas: `a⏎b` whole, its two lines, an empty span
@@ -25640,18 +25643,26 @@ lemma notMarker_not_forb : ¬ SCForbidden ⟨sA.chars, 0⟩ :=
   not_sCForbidden_of_notDocMarker (sp := sA)
     (fun _ => ⟨fun r h => by simp [sA] at h, fun r h => by simp [sA] at h⟩) rfl
 
-/-- At a column-0 `---` the dispatch is `scanDocumentStart`; at `...`, `scanDocumentEnd`. -/
-def dispatchIs (input : String) (c : Char) : Bool :=
+/-- At a column-0 `---` the dispatch is `scanDocumentStart`; at `...`, `scanDocumentEnd`.  Read
+against literals, not against the two functions: exactly one token is pushed, of the stated kind,
+at offset 0 / column 0, and the cursor stands at the stated offset and column. -/
+def dispatchIs (input : String) (c : Char) (kind : L4YAML.YamlToken) (off col : Nat) : Bool :=
   let s := ScannerState.mk' input
   s.col == 0 && atDocumentBoundary s &&
     match scanNextToken_dispatchStructural s c with
     | .ok (some r) =>
-      (atDocumentStart s && r.tokens.size == (scanDocumentStart s).tokens.size) ||
-        (atDocumentEnd s &&
-          (scanDocumentEnd s).toOption.map (·.tokens.size) == some r.tokens.size)
+      r.tokens.size == s.tokens.size + 1 &&
+        (r.tokens.toList.getLast?.map fun t => t.val == kind && t.pos.offset == 0 && t.pos.col == 0)
+          == some true &&
+        r.offset == off && r.col == col
     | _ => false
-example : dispatchIs "--- a" '-' = true := by native_decide
-example : dispatchIs "...\n" '.' = true := by native_decide
+example : dispatchIs "--- a" '-' .documentStart 3 3 = true := by native_decide
+example : dispatchIs "...\n" '.' .documentEnd 3 3 = true := by native_decide
+-- the reading refutes a wrong marker, a wrong cursor, and a line that is not `[206]`
+example : dispatchIs "--- a" '-' .documentEnd 3 3 = false := by native_decide
+example : dispatchIs "...\n" '.' .documentStart 3 3 = false := by native_decide
+example : dispatchIs "--- a" '-' .documentStart 4 4 = false := by native_decide
+example : dispatchIs "---a" '-' .documentStart 3 3 = false := by native_decide
 lemma dispatch_some (s : ScannerState) (c : Char) (r : Option ScannerState) (h0 : s.col = 0)
     (hb : atDocumentBoundary s = true) (h : scanNextToken_dispatchStructural s c = .ok r) :
     r.isSome = true := by
