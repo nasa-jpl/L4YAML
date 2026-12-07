@@ -25304,27 +25304,29 @@ def fixtureRows : List ((Nat × Nat × Nat × Nat × Nat) × (Nat × Nat × Nat 
 example (l : List (Positioned YamlToken)) (h : dirRun true (l.map Positioned.val) = some false) :
     (goOut l ["!i!"]).2 = [] := goOut_pending_of_dirRun l true ["!i!"] (by simp) h
 def alphabet : List YamlToken :=
-  [.placeholder, .versionDirective 1 2, .tagDirective "!e!" "x", .tagDirective "!" "x", .documentStart,
-   .documentEnd, .streamEnd]
+  [.streamStart, .streamEnd, .placeholder, .versionDirective 1 2, .tagDirective "!e!" "x", .tagDirective "!" "x",
+   .documentStart, .documentEnd, .blockSequenceStart, .blockMappingStart, .blockEnd, .blockEntry, .key, .value,
+   .flowSequenceStart, .flowSequenceEnd, .flowMappingStart, .flowMappingEnd, .flowEntry, .anchor "a", .alias "a",
+   .tag "!e!" "t", .scalar "s" .plain, .comment "c"]
 def lists : Nat → List (List YamlToken)
   | 0 => [[]]
   | n + 1 => lists n ++ ((lists n).filter (·.length == n)).flatMap fun l => alphabet.map (· :: l)
-/-- Over every token list of length ≤ 4 from start `(o, p)`: (lists, closed runs, closed runs with a
+/-- Over every token list of length ≤ 3 from start `(o, p)`: (lists, closed runs, closed runs with a
 handle still pending). -/
 def inherit (o : Bool) (p : List String) : Nat × Nat × Nat := Id.run do
   let mut n := 0; let mut closed := 0; let mut bad := 0
-  for l in lists 4 do
+  for l in lists 3 do
     n := n + 1
     if dirRun o l == some false then
       closed := closed + 1
       if !(goOut (l.map fun v => ⟨default, v, default⟩) p).2.isEmpty then bad := bad + 1
   return (n, closed, bad)
 -- under the lemma's premise (closed start with nothing pending, or an open start with 0, 1, 2 inherited
--- handles): 2,801 lists each, 677 / 364 closed runs, none with a handle pending
+-- handles): 14,425 lists each, 9,865 / 570 closed runs, none with a handle pending
 #guard (inherit false [], inherit true [], inherit true ["!i!"], inherit true ["!i!", "!j!"]) ==
-  ((2801, 677, 0), (2801, 364, 0), (2801, 364, 0), (2801, 364, 0))
--- the premise is needed: a closed start with a handle pending keeps it on 121 of its 677 closed runs
-#guard inherit false ["!i!"] == (2801, 677, 121)
+  ((14425, 9865, 0), (14425, 570, 0), (14425, 570, 0), (14425, 570, 0))
+-- the premise is needed: a closed start with a handle pending keeps it on 8,421 of its 9,865 closed runs
+#guard inherit false ["!i!"] == (14425, 9865, 8421)
 end P173
 
 namespace P171
