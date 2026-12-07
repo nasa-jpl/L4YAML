@@ -648,6 +648,7 @@ def expectedSites : List String :=
     "accum_block_pending→accum_block_on_pendingBlock.h_close_pending [SSLComments ⇒ Stream] segments=3 comps=3",
     "accum_block_pending→accum_block_on_closeThenBlock.h_vslot [[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ Stream | [col(_)=_+1] SBlockIndented(_,blockOut) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream] segments=2 comps=2",
     "accum_structural_pending→dispatch_new_pending.h_dir_route [SLDirectiveDocument ⇒ Stream] segments=1 comps=1",
+    "accum_block_on_noPending→indicator_open_map.h_res_land [SCompactMapTail(_) ⇒ Resume(_)▹Stream] segments=1 comps=1",
     "structural_dispatch_to_pending:pendingDocStart.h_doc_route [GAlt(SLBareDocument,GSeq(SENode,SSLComments)) ⇒ Stream] segments=1 comps=1",
     "question_open_map:pendingMapValue.h_kslot [SBlockNode(_+1,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream] segments=2 comps=1"]
 
@@ -686,7 +687,8 @@ def expectedSiteComps : List String :=
     "accum_block_pending→accum_block_on_closeThenBlock.h_vslot ⟶ (via)",
     "accum_structural_pending→dispatch_new_pending.h_dir_route ⟶ SLYamlStream.suffixContinue[S,GPlus.mk(SLDocumentSuffix.mk,GStar.nil),GStar.nil,GOpt.some(SLAnyDocument.directive(prem:SLDirectiveDocument)),GStar.nil]",
     "structural_dispatch_to_pending:pendingDocStart.h_doc_route ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.explicit(SLExplicitDocument.withContent)),GStar.nil]",
-    "question_open_map:pendingMapValue.h_kslot ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S]"]
+    "question_open_map:pendingMapValue.h_kslot ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S]",
+    "accum_block_on_noPending→indicator_open_map.h_res_land ⟶ SLYamlStream.implicitContinue[S,GStar.cons(SLDocumentPrefix.comments,GStar.nil),GOpt.none,GStar.nil] ▹ ResumeFrames.bottom[S]"]
 
 -- Item 304: the bottom of the value-line compositions is `KeyFrames.bottom`.
 -- 2026-10-24 (B3 [66] col-0 threading): three composition shapes were only built at the dropped content-park sites.
@@ -705,7 +707,8 @@ def expectedComps : List String :=
    -- Item 371: the restated value-line pack — `ResumeFrames.one`'s level over its bottom (12 → 14)
    "SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ KeyFrames.bottom[S]",
    "SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S]",
-   "SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.level[var:∀→le,S]"]
+   "SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.level[var:∀→le,S]",
+   "SLYamlStream.implicitContinue[S,GStar.cons(SLDocumentPrefix.comments,GStar.nil),GOpt.none,GStar.nil] ▹ ResumeFrames.bottom[S]"]
 -- 2026-10-24 (B3 [66] col-0 threading): follows the dropped content-park sites above.
 -- 2026-10-29 (item 388): the two mapping-park compositions open on `SBlockNode(_+1,blockOut)` (see expectedSites).
 def expectedShapeComps : List String :=
@@ -729,7 +732,8 @@ def expectedShapeComps : List String :=
    "SBlockNode(_+1,blockOut) ⇒ Resume(map(_)::_)▹Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.level[var:∀→le,S]",
    "SSLComments ⇒ Key(_)▹ExplValueLine(_) ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ KeyFrames.bottom[S]",
    "[col(_)=_+1] SBlockIndented(_,blockOut) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream ⟶ (fact)",
-   "SSLComments ⇒ Resume(_)▹Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.level[var:∀→le,S]"]
+   "SSLComments ⇒ Resume(_)▹Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.level[var:∀→le,S]",
+   "SCompactMapTail(_) ⇒ Resume(_)▹Stream ⟶ SLYamlStream.implicitContinue[S,GStar.cons(SLDocumentPrefix.comments,GStar.nil),GOpt.none,GStar.nil] ▹ ResumeFrames.bottom[S]"]
 /-- 2026-10-18 (item 284): `unmarked` 218 -> 206 and nothing else.  The twelve are
     `accum_content_pending`'s `pendingFlow` arm, whose landings ran through the
     shared builder's four routes and now defer to the escape at every landing:
@@ -799,7 +803,7 @@ def expectedLine : String :=
   -- `accum_step_content_pairK` composes `accum_step_content`, but `dead` counts `absurd`/`False.elim` ends on the
   -- walked segments, and the fold's refutations sit inside the `_in`/`_in_props` twins it calls, not on its own walk.
   -- 2026-12-03 (item 561): reach 38 → 39 — `seed_accum` (cause inferred from the one new StreamAccum lemma, not listed by the reader).
-  "sites=20 genuine=20 pairs=20 viaSites=0 segments=40 genuineSegs=39 facts=1 stacked=0 comps=14 byCtor=11 byFull=39 shapes=14 shapeComps=20 shapeCompsNoDrop=18 obtainedSites=8 approxSites=0 prev=16 new=5 missing=1 prevStyle=16 prevStyleOff=0 newVsStyle=5 styleOnly=1 segHops=11 segAbsorb=3 single=0 dropClose=1 directive=1 hops=13 hopMax=4 approx=37 dead=8 opaque=0 unmarked=157 reach=39"
+  "sites=21 genuine=21 pairs=21 viaSites=0 segments=41 genuineSegs=40 facts=1 stacked=0 comps=15 byCtor=12 byFull=40 shapes=15 shapeComps=21 shapeCompsNoDrop=19 obtainedSites=8 approxSites=0 prev=17 new=5 missing=1 prevStyle=17 prevStyleOff=0 newVsStyle=5 styleOnly=1 segHops=11 segAbsorb=3 single=0 dropClose=1 directive=1 hops=13 hopMax=4 approx=37 dead=8 opaque=0 unmarked=157 reach=39"
 
 /-! ## §5 The reading -/
 
@@ -922,5 +926,177 @@ opaque={s.opq.size} unmarked={s.unmarked} reach={reach.size}"
     throwError "item 248's reading, redone here, differs from its pinned provenance: {prevStyleOff}"
   unless got == expectedLine do
     throwError "StreamCompositions moved:\n  got      {got}\n  expected {expectedLine}"
+
+/-! ## §6 The tail match of the virgin park's resume face (item 579)
+
+`expectedSiteComps`' row for `accum_block_on_noPending→indicator_open_map.h_res_land` records one
+arm, the empty tail's (`implicitContinue[…comments…] ▹ ResumeFrames.bottom`).  The non-empty
+tail's arm is a lemma application and leaves no composition there, so it is read off the proof
+terms here, in two steps: (1) inside the `h_res_land` argument of the `indicator_open_map`
+application — not anywhere else in the proof — the head of each alternative of the `match` on the
+`[188]` tail; (2) what the non-empty alternative's lemma, `nodocMapRouteF`, builds: its own
+constructor spine, and every `SLYamlStream` constructor its proof reaches through the lemmas it
+calls.  Term readings (which constants are applied), not readings of a `Prop`. -/
+
+/-- The head constant of each alternative of every `match` on an `SCompactMapTail` inside `e`,
+one array per `match`, alternatives in constructor order. -/
+def tailAltsIn (e : Expr) : MetaM (Array (Array String)) := do
+  let st ← IO.mkRef (#[] : Array (Array String))
+  let _ ← Meta.transform e (pre := fun e => do
+    if let some m ← matchMatcherApp? e then
+      let dts ← m.discrs.mapM fun d => do
+        let t ← whnf (← inferType d); pure ((t.getAppFn.constName?.map toString).getD "")
+      if dts.any (· == "L4YAML.Surface.SCompactMapTail") then
+        let hs ← m.alts.mapM fun a => lambdaTelescope a fun _ b =>
+          pure ((b.getAppFn.constName?.map fun n => if isStreamCtor n then short2 n else short n).getD "?")
+        st.modify (·.push hs)
+    pure .continue)
+  st.get
+
+def valueOf (decl : Name) : MetaM Expr := do
+  let some v := ((← getEnv).find? decl).bind (·.value? (allowOpaque := true))
+    | throwError "no value: {decl}"
+  pure v
+
+/-- The whole-proof reading (the control's other side): every tail `match` of `decl`. -/
+def tailAlts (decl : Name) : MetaM (Array (Array String)) := do tailAltsIn (← valueOf decl)
+
+/-- `argTailAlts` on a term: the tail matches inside the argument at `callee`'s `binder`. -/
+def argTailAltsIn (v : Expr) (callee : Name) (binder : Name) :
+    MetaM (Array (Array (Array String))) := do
+  let ci ← getConstInfo callee
+  let some idx ← forallTelescope ci.type fun xs _ => xs.findIdxM? fun x =>
+      return (← x.fvarId!.getUserName) == binder
+    | throwError "{callee} has no binder {binder}"
+  let st ← IO.mkRef (#[] : Array (Array (Array String)))
+  let _ ← Meta.transform v (pre := fun e => do
+    if e.isApp && e.getAppFn.isConstOf callee && e.getAppNumArgs > idx then
+      st.modify (·.push (← tailAltsIn (e.getArg! idx)))
+    pure .continue)
+  st.get
+
+/-- The call-site reading: for each application of `callee` in `decl`'s proof, the tail matches
+inside the argument bound to `callee`'s binder `binder` — one entry per application. -/
+def argTailAlts (decl callee : Name) (binder : Name) : MetaM (Array (Array (Array String))) := do
+  argTailAltsIn (← valueOf decl) callee binder
+
+/-- A proof term's constructor spine: constructors are descended through their proof arguments,
+a lemma is named and not opened, anything else is `_`. -/
+partial def spineOf (e : Expr) : MetaM String := do
+  lambdaTelescope e fun _ b => do
+    match b.getAppFn.constName? with
+    | some n =>
+      if (← getEnv).isConstructor n then
+        let parts ← b.getAppArgs.filterMapM fun a => do
+          if ← isProofArg a then some <$> spineOf a else pure none
+        pure (if parts.isEmpty then short2 n else s!"{short2 n}({String.intercalate "," parts.toList})")
+      else pure s!"lemma:{short n}"
+    | none => pure "_"
+
+/-- Every constant `decl`'s proof reaches, following the constants DEFINED IN a module of the
+`L4YAML` library (lemmas opened, transitively; a constant `closed` holds of is recorded and NOT opened, for the
+control).  By defining module, not by name: a private
+lemma's name is under `_private`, not `L4YAML`. -/
+partial def libConstsReached (decl : Name) (closed : Name → Bool := fun _ => false) :
+    MetaM (Std.HashSet Name) := do
+  let env ← getEnv
+  let inLib (c : Name) : Bool := match env.getModuleIdxFor? c with
+    | some i => (`L4YAML).isPrefixOf env.header.moduleNames[i.toNat]!
+    | none => false
+  let mut seen : Std.HashSet Name := {}
+  let mut todo := [decl]
+  while !todo.isEmpty do
+    let c := todo.head!
+    todo := todo.tail!
+    if seen.contains c then continue
+    seen := seen.insert c
+    let some ci := env.find? c | continue
+    if env.isConstructor c || closed c then continue
+    let some v := ci.value? (allowOpaque := true) | continue
+    for u in v.getUsedConstants do
+      if inLib u && !seen.contains u then todo := u :: todo
+  pure seen
+
+/-- The `SLYamlStream` constructors among `libConstsReached decl`. -/
+def streamCtorsReached (decl : Name) : MetaM (Array String) := do
+  let env ← getEnv
+  let cs := (← libConstsReached decl).toArray.filter fun c =>
+    env.isConstructor c && c.getPrefix == ``SLYamlStream
+  pure ((cs.map short2).qsort (· < ·))
+
+/-- At the one `indicator_open_map` application, inside `h_res_land`: one `match`, `nil` the
+stream in hand under `ResumeFrames.bottom`, `cons` `nodocMapRouteF`. -/
+def expectedResLandTailAlts : List (List (List String)) :=
+  [[["ResumeFrames.bottom", "nodocMapRouteF"]]]
+
+/-- `nodocMapRouteF` bottoms the frames at a stream built by `single` over a bare document —
+the stream's first document. -/
+def expectedNodocSpine : String :=
+  "ResumeFrames.bottom(SLYamlStream.single(_,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk(lemma:rootBlockMap))),GStar.nil))"
+
+/-- What `scanKey_inFlow_eq` reaches ONLY through the body of the private `emitKey_advance_inFlow`
+(lost when that lemma is recorded without being opened). -/
+def expectedOnlyThroughPrivate : List String :=
+  ["L4YAML.Proofs.ScannerCorrectness.advance_preserves_flowLevel",
+   "L4YAML.Proofs.ScannerCorrectness.emit_preserves_flowLevel"]
+
+/-- Private library constants `nodocMapRouteF`'s proof reaches (followed like the others). -/
+def expectedNodocPrivateReached : Nat := 1
+
+/-- … and its proof reaches no other stream constructor: no `implicitContinue`. -/
+def expectedNodocStreamCtors : List String := ["SLYamlStream.single"]
+
+run_cmd Lean.Elab.Command.liftTermElabM do
+  let nested (x : Array (Array (Array String))) := x.toList.map (·.toList.map (·.toList))
+  let got := nested (← argTailAlts ``accum_block_on_noPending ``indicator_open_map `h_res_land)
+  unless got == expectedResLandTailAlts do
+    throwError "argTailAlts accum_block_on_noPending h_res_land moved:\n  got      {got}\n  expected {expectedResLandTailAlts}"
+  -- controls on the same application: its neighbouring arguments hold no tail match
+  for b in [`h_nodoc_land, `h_mk_land, `h_sfx_land] do
+    let g := nested (← argTailAlts ``accum_block_on_noPending ``indicator_open_map b)
+    unless g == [[]] do throwError "argTailAlts {b}: expected one application, no tail match; got {g}"
+  -- control (a term elaborated here, no declaration): `Or.elim` with a tail match in `left` only
+  let ctrl ← instantiateMVars (← Term.elabTerm (← `(
+    (Or.elim (c := ∀ n s s', Surface.SCompactMapTail n s s' → True) (Or.inl True.intro : True ∨ True)
+      (fun _ _ _ _ h => match h with
+        | .nil _ _ => trivial
+        | .cons .. => True.intro)
+      (fun _ _ _ _ _ => trivial)))) none)
+  let ca := nested (← argTailAltsIn ctrl ``Or.elim `left)
+  let cb := nested (← argTailAltsIn ctrl ``Or.elim `right)
+  let cw := (← tailAltsIn ctrl).size
+  unless ca == [[["trivial", "intro"]]] && cb == [[]] && cw == 1 do
+    throwError "call-site control moved: left {ca}, right {cb}, whole term {cw}"
+  -- control: the three openers whose resume face is not paid match on no tail anywhere
+  for d in [``accum_block_on_closeThenBlock, ``accum_block_on_pendingBlockContent,
+      ``accum_block_on_pendingBlock] do
+    let g ← tailAlts d
+    unless g.isEmpty do throwError "tailAlts {d}: expected no tail match, got {g}"
+  let sp ← spineOf (← valueOf ``nodocMapRouteF)
+  unless sp == expectedNodocSpine do
+    throwError "spineOf nodocMapRouteF moved:\n  got      {sp}\n  expected {expectedNodocSpine}"
+  let sc := (← streamCtorsReached ``nodocMapRouteF).toList
+  unless sc == expectedNodocStreamCtors do
+    throwError "streamCtorsReached nodocMapRouteF moved:\n  got      {sc}\n  expected {expectedNodocStreamCtors}"
+  -- control: the reader does see `implicitContinue` where it is built (`rootMapRouteF`)
+  let rc ← streamCtorsReached ``rootMapRouteF
+  unless rc.contains "SLYamlStream.implicitContinue" do
+    throwError "streamCtorsReached rootMapRouteF: expected `implicitContinue`, got {rc}"
+  -- control: a private library lemma is OPENED, not only recorded.  `scanKey_inFlow_eq` uses the
+  -- private `emitKey_advance_inFlow` (name not under `L4YAML`); with that lemma recorded but
+  -- closed, exactly the constants reachable only through its body are lost.
+  let isP (c : Name) : Bool :=
+    privateToUserName? c == some `L4YAML.Proofs.StreamAccum.emitKey_advance_inFlow
+  let full ← libConstsReached ``scanKey_inFlow_eq
+  let blocked ← libConstsReached ``scanKey_inFlow_eq isP
+  let priv := full.toList.filter isP
+  unless priv.length == 1 && priv.all (fun c => !(`L4YAML).isPrefixOf c) do
+    throwError "libConstsReached: private `emitKey_advance_inFlow` not reached as expected: {priv}"
+  let lost := ((full.toList.filter (!blocked.contains ·)).map toString).toArray.qsort (· < ·) |>.toList
+  unless lost == expectedOnlyThroughPrivate do
+    throwError "libConstsReached through `emitKey_advance_inFlow` moved:\n  got      {lost}\n  expected {expectedOnlyThroughPrivate}"
+  let nPriv := ((← libConstsReached ``nodocMapRouteF).toList.filter isPrivateName).length
+  unless nPriv == expectedNodocPrivateReached do
+    throwError "libConstsReached nodocMapRouteF private constants moved: got {nPriv}: {(← libConstsReached ``nodocMapRouteF).toList.filter isPrivateName}"
 
 end Tests.Guards.StreamCompositions

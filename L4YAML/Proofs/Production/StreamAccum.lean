@@ -27118,9 +27118,16 @@ lemma accum_block_on_noPending
           -- Item 137: a virgin park is not a marker park — `pendingDocStart`
           -- has its own arm and this one has started no document at all.
           (Or.inr trivial)
-          -- Item 173: a virgin park keeps no level open, so there is nothing
-          -- for a landing to resume and the arm punts by its own reading.
-          (Or.inr trivial)
+          -- Item 579 (was item 173's punt): a virgin park keeps no level open, and its resume
+          -- face is PAID at no frames — a tail of `[188]` entries off the landing is the stream's
+          -- first document (`nodocMapRouteF`'s `single`), the empty tail the stream in hand.
+          (Or.inl ⟨[], fun _ h => absurd h List.not_mem_nil, fun sp_end h_tail =>
+            match h_tail with
+            | .nil _ _ => ResumeFrames.bottom _
+                (ssl_comments_extend_stream sp_start sp_block _ h_stream_block h_colN h_ssl_pre)
+            | .cons _ _ _ _ _ hi he ht =>
+                nodocMapRouteF hcol_mid
+                  (ssl_comments_extend_prefixes (h_nodoc h_scflow) h_colN h_ssl_pre) hi _ he _ ht⟩)
           -- Item 142: a virgin park pays the HEAD arm above, so the fallback
           -- §9.2 refutes is unreachable from here for a different reason and
           -- this arm punts.
