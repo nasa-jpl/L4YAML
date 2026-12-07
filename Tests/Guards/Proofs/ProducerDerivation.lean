@@ -318,7 +318,7 @@ def expectedCensus : String :=
 -- the held run's end (`ContentLead.props.h_end`) to the cursor; it concludes the held trace, not a stream.
 -- 2026-12-04 (item 561): streamConcl 92 → 93, pairConcl 1 → 2, pairAny 8 → 9 — `seed_accum` concludes the stream and the cursor tie at the seed, as `initial_stream_and_prefix`.
 -- 2026-12-06 (item 568): corrHyp 646 → 647 — `docEnd_landing` (StreamBridge) holds the marker state's `h_corr` and concludes the landing, not a stream.
-  "corrHyp=647 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+  "corrHyp=651 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=

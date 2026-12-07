@@ -3,7 +3,7 @@ Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
-public import L4YAML.Proofs.Production.Acceptance.Quoted
+public import L4YAML.Proofs.Production.Acceptance.Plain
 
 /-!
 # `[206] c-forbidden`-free spans (item 574)
@@ -178,5 +178,311 @@ lemma dispatchStructural_of_boundary {s : ScannerState} {c : Char} {r : Option S
         | ok s' =>
           rw [hd] at h
           exact Or.inr ⟨he, s', rfl, by injection h with h; exact h.symm⟩
+
+
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling L4YAML.Proofs.ScalarCoupling
+  L4YAML.Proofs.ScalarProduction
+
+/-! ## The plain walk (item 576)
+
+`collectPlainScalarLoop` crosses a line break only through a fold (`foldQuotedNewlines` in flow,
+`collectPlainScalar_handleBlockLineBreak` in block), whose text is white space and breaks, and it
+tests `[206]` at the head of every iteration that reads a character.  So the span it consumes is
+`SForbiddenFree`. -/
+
+/-- A run of white space and line breaks from `s` to `s'`: `s'` is `s` itself when the run is
+    empty, and stands at column 0 right behind a break. -/
+def SBlankRun (s s' : SurfPos) : Prop :=
+  ∃ p, s.chars = p ++ s'.chars ∧ (∀ c ∈ p, isBlankProp c) ∧ (p = [] → s' = s) ∧
+    (∀ b, p.getLast? = some b → isLineBreakProp b → s'.col = 0)
+
+namespace SBlankRun
+
+lemma refl (s : SurfPos) : SBlankRun s s :=
+  ⟨[], by simp, by simp, fun _ => rfl, by simp⟩
+
+lemma trans {a b c : SurfPos} (h₁ : SBlankRun a b) (h₂ : SBlankRun b c) : SBlankRun a c := by
+  obtain ⟨p, hp, hb, he, hc⟩ := h₁
+  obtain ⟨q, hq, hb', he', hc'⟩ := h₂
+  by_cases hq0 : q = []
+  · obtain rfl := he' hq0
+    exact ⟨p, hp, hb, he, hc⟩
+  · refine ⟨p ++ q, by rw [hp, hq, List.append_assoc], ?_, ?_, ?_⟩
+    · intro x hx
+      rcases List.mem_append.1 hx with h | h
+      · exact hb x h
+      · exact hb' x h
+    · intro h
+      exact absurd (List.append_eq_nil_iff.1 h).2 hq0
+    · intro x hx
+      rw [getLast?_append_ne hq0] at hx
+      exact hc' x hx
+
+lemma of_break {s s' : SurfPos} (h : SBBreak s s') : SBlankRun s s' := by
+  cases h with
+  | crLf rest col =>
+    exact ⟨['\r', '\n'], rfl, by simp [isBlankProp, isLineBreakProp, isLineFeedProp,
+      isCarriageReturnProp], by simp, fun _ _ _ => rfl⟩
+  | cr rest col =>
+    exact ⟨['\r'], rfl, by simp [isBlankProp, isLineBreakProp, isCarriageReturnProp], by simp,
+      fun _ _ _ => rfl⟩
+  | lf rest col =>
+    exact ⟨['\n'], rfl, by simp [isBlankProp, isLineBreakProp, isLineFeedProp], by simp,
+      fun _ _ _ => rfl⟩
+
+lemma of_white {s s' : SurfPos} (h : SSWhite s s') : SBlankRun s s' := by
+  cases h with
+  | space rest col =>
+    refine ⟨[' '], rfl, by simp [isBlankProp, isWhiteSpaceProp, isSpaceProp], by simp, ?_⟩
+    intro b hb hbr
+    obtain rfl : ' ' = b := by simpa using hb
+    simp [isLineBreakProp, isLineFeedProp, isCarriageReturnProp] at hbr
+  | tab rest col =>
+    refine ⟨['\t'], rfl, by simp [isBlankProp, isWhiteSpaceProp, isTabProp], by simp, ?_⟩
+    intro b hb hbr
+    obtain rfl : '\t' = b := by simpa using hb
+    simp [isLineBreakProp, isLineFeedProp, isCarriageReturnProp] at hbr
+
+lemma of_gstar {P : SurfPos → SurfPos → Prop} (hP : ∀ a b, P a b → SBlankRun a b)
+    {s s' : SurfPos} (h : GStar P s s') : SBlankRun s s' := by
+  induction h with
+  | nil s => exact refl s
+  | cons a b c hab _ ih => exact trans (hP _ _ hab) ih
+
+lemma of_gopt {P : SurfPos → SurfPos → Prop} (hP : ∀ a b, P a b → SBlankRun a b)
+    {s s' : SurfPos} (h : GOpt P s s') : SBlankRun s s' := by
+  match h with
+  | .none _ => exact refl _
+  | .some _ _ h => exact hP _ _ h
+
+lemma of_indent {n : Nat} {s s' : SurfPos} (h : SIndent n s s') : SBlankRun s s' := by
+  induction h with
+  | zero s => exact refl s
+  | succ n rest col s' _ ih => exact trans (of_white (.space rest col)) ih
+
+lemma of_separateInLine {s s' : SurfPos} (h : SSeparateInLine s s') : SBlankRun s s' := by
+  match h with
+  | .whites _ _ (.mk _ _ _ hab hbc) =>
+    exact trans (of_white hab) (of_gstar (fun _ _ => of_white) hbc)
+  | .startOfLine chars => exact refl _
+
+lemma of_flowLinePrefix {n : Nat} {s s' : SurfPos} (h : SFlowLinePrefix n s s') :
+    SBlankRun s s' := by
+  match h with
+  | .mk _ _ _ _ hi ho => exact trans (of_indent hi) (of_gopt (fun _ _ => of_separateInLine) ho)
+
+lemma of_lEmpty {n : Nat} {c : YamlContext} {s s' : SurfPos} (h : SLEmpty n c s s') :
+    SBlankRun s s' := by
+  match h with
+  | .block _ _ _ _ _ _ ho hb =>
+    exact trans (of_gopt (fun _ _ ⟨_, _, h⟩ => of_indent h) ho) (of_break hb)
+  | .flow _ _ _ _ _ _ ho hb =>
+    exact trans (of_gopt (fun _ _ => of_flowLinePrefix) ho) (of_break hb)
+  | .flowLt _ _ _ _ _ _ ⟨_, _, hi⟩ hb =>
+    exact trans (of_indent hi) (of_break hb)
+
+/-- A blank run holds no `[206]`: every character in it is white space or a break. -/
+lemma free {s s' : SurfPos} (h : SBlankRun s s') : SForbiddenFree s s' := by
+  obtain ⟨p, hp, hb, -, -⟩ := h
+  intro pre post hpre hlt _ hf
+  have hlen : pre.length < p.length := by
+    rw [hp] at hlt; simp only [List.length_append] at hlt; omega
+  obtain ⟨q, rfl⟩ : pre <+: p :=
+    List.prefix_of_prefix_length_le ⟨post, hpre.symm⟩ ⟨s'.chars, hp.symm⟩ (Nat.le_of_lt hlen)
+  have hpost : post = q ++ s'.chars := by
+    have : pre ++ post = pre ++ (q ++ s'.chars) := by rw [← hpre, hp, List.append_assoc]
+    exact List.append_cancel_left this
+  cases q with
+  | nil => simp at hlen
+  | cons c t =>
+    have hc : isBlankProp c := hb c (by simp)
+    rw [hpost] at hf
+    generalize hq : (c :: t ++ s'.chars) = l at hf
+    have hcc : c = '-' ∨ c = '.' := by
+      cases hf with
+      | directivesEnd rest _ => exact Or.inl (List.cons.inj hq).1
+      | documentEnd rest _ => exact Or.inr (List.cons.inj hq).1
+    rcases hcc with rfl | rfl <;>
+      simp [isBlankProp, isWhiteSpaceProp, isSpaceProp, isTabProp, isLineBreakProp,
+        isLineFeedProp, isCarriageReturnProp] at hc
+
+/-- A blank run then a free span: the joint is at column 0 when it is a line start. -/
+lemma append_free {s m s' : SurfPos} (h : SBlankRun s m) (h₂ : SForbiddenFree m s') :
+    SForbiddenFree s s' := by
+  obtain ⟨p, hp, hb, he, hc⟩ := id h
+  refine append h.free h₂ hp ?_
+  rintro (⟨rfl, h0⟩ | ⟨b, hl, hbr⟩)
+  · rw [he rfl]; exact h0
+  · exact hc b hl hbr
+
+end SBlankRun
+
+/-- `[206]` at a surface position is a document marker as the scanner reads it. -/
+lemma docMarkerAt_of_sCForbidden {sp : SurfPos} (h : SCForbidden ⟨sp.chars, 0⟩) :
+    DocMarkerAt sp := by
+  generalize hc : sp.chars = l at h
+  have hfol : ∀ r, Surface.isMarkerFollower r → ∀ c, r.head? = some c → isBlankBool c = true := by
+    intro r hr c hh
+    cases r with
+    | nil => simp at hh
+    | cons d t =>
+      obtain rfl : d = c := by simpa using hh
+      simpa [Surface.isMarkerFollower, isBlankBool, isWhiteSpaceProp, isSpaceProp, isTabProp,
+        isLineBreakProp, isLineFeedProp, isCarriageReturnProp, isWhiteSpaceBool, isSpaceBool,
+        isTabBool, isLineBreakBool, isLineFeedBool, isCarriageReturnBool, or_assoc] using hr
+  cases h with
+  | directivesEnd rest hF => exact ⟨'-', rest, Or.inl rfl, hc, hfol rest hF⟩
+  | documentEnd rest hF => exact ⟨'.', rest, Or.inr rfl, hc, hfol rest hF⟩
+
+/-- An iteration of the plain walk that does not terminate on its character does not stand on
+    `[206]`: the terminator test reads the document boundary at column 0. -/
+lemma not_sCForbidden_of_terminates_none {sc : ScannerState} {sp : SurfPos} {c : Char}
+    {content spaces : String} {inFlow : Bool}
+    (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some c)
+    (h : collectPlainScalar_terminates? c sc content spaces inFlow = none) (h0 : sp.col = 0) :
+    ¬ SCForbidden ⟨sp.chars, 0⟩ := by
+  intro hf
+  have hb := atDocumentBoundary_true_of_marker hcorr (docMarkerAt_of_sCForbidden hf) h0
+  have hcol : sc.col = 0 := by rw [← hcorr.col_eq]; exact h0
+  obtain ⟨rest, rfl⟩ := peek_some_sp hcorr hpeek
+  have hc : c = '-' ∨ c = '.' := by
+    generalize hq : (c :: rest) = l at hf
+    cases hf with
+    | directivesEnd r _ => exact Or.inl (List.cons.inj hq).1
+    | documentEnd r _ => exact Or.inr (List.cons.inj hq).1
+  unfold collectPlainScalar_terminates? at h
+  rcases hc with rfl | rfl <;> simp [hb, hcol] at h <;> split at h <;> simp_all
+
+/-- One character that is not a break, read from a position that is not `[206]`. -/
+lemma advance_free {sc : ScannerState} {sp : SurfPos} {c : Char}
+    (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some c)
+    (hnl : c ≠ '\n') (hcr : c ≠ '\r')
+    (h0 : sp.col = 0 → ¬ SCForbidden ⟨sp.chars, 0⟩) :
+    ∃ sp₁, ScannerSurfCorr sc.advance sp₁ ∧
+      ∀ sp', SForbiddenFree sp₁ sp' → SForbiddenFree sp sp' := by
+  obtain ⟨rest, rfl⟩ := peek_some_sp hcorr hpeek
+  refine ⟨⟨rest, sc.col + 1⟩,
+    advance_non_newline_corr sc c rest hcorr (peek_some_has_more hpeek) hnl hcr, ?_⟩
+  intro sp' h₂
+  refine append (p := [c]) (oneLine (body := [c]) rfl (by simp) h0) h₂ rfl ?_
+  rintro (⟨h, -⟩ | ⟨b, hl, hbr⟩)
+  · cases h
+  · obtain rfl : c = b := by simpa using hl
+    rcases hbr with h | h
+    · exact absurd (by simpa [isLineFeedProp] using h) hnl
+    · exact absurd (by simpa [isCarriageReturnProp] using h) hcr
+
+/-- **The plain walk's half of the scanner-side `[206]` fact.**  The span
+    `collectPlainScalarLoop` consumes holds no `[206]` line start: from any state, with any
+    fuel, in flow or block context. -/
+lemma collectPlainScalarLoop_forbiddenFree (sc : ScannerState) (sp : SurfPos)
+    (content spaces : String) (fuel : Nat) (inFlow : Bool) (contentIndent inputEnd : Nat)
+    {result : PlainScalarResult}
+    (hcorr : ScannerSurfCorr sc sp)
+    (hok : collectPlainScalarLoop sc content spaces fuel inFlow contentIndent inputEnd
+           = .ok result) :
+    ∃ sp', ScannerSurfCorr result.state sp' ∧ SForbiddenFree sp sp' := by
+  have stay : ∃ sp', ScannerSurfCorr sc sp' ∧ SForbiddenFree sp sp' :=
+    ⟨sp, hcorr, nil (Nat.le_refl _)⟩
+  induction fuel generalizing sc sp content spaces with
+  | zero =>
+    simp [collectPlainScalarLoop] at hok; subst hok; exact stay
+  | succ fuel' ih =>
+    unfold collectPlainScalarLoop at hok
+    split at hok
+    · have h := Except.ok.inj hok; subst h; exact stay
+    · rename_i c hpeek
+      split at hok
+      · rename_i r_term h_term
+        have h := Except.ok.inj hok; subst h
+        rw [terminates_state_eq c sc content spaces inFlow r_term h_term]
+        exact stay
+      · rename_i h_term_none
+        have h0 := not_sCForbidden_of_terminates_none hcorr hpeek h_term_none
+        split at hok
+        · rename_i hlb
+          split at hok
+          · simp only [bind, Except.bind] at hok
+            split at hok <;> try contradiction
+            rename_i fold_result heq
+            cases fold_result with
+            | mk folded s_fold =>
+              split at hok
+              · have h := Except.ok.inj hok; subst h; exact stay
+              · split at hok
+                · cases hok
+                generalize h_loop : collectPlainScalarLoop s_fold _ "" fuel' inFlow
+                  contentIndent inputEnd = cont_result at hok
+                cases cont_result with
+                | ok inner_result =>
+                  dsimp only [] at hok
+                  split at hok
+                  · have h := Except.ok.inj hok; subst h; exact stay
+                  · have h := Except.ok.inj hok; subst h
+                    obtain ⟨sp₁, sp₂, sp₃, hbr, hem, hpre, hc₃⟩ :=
+                      foldQuotedNewlines_prod sc sp c hcorr hpeek hlb heq
+                    obtain ⟨sp', hc', hf'⟩ := ih s_fold sp₃ _ "" hc₃ h_loop
+                      ⟨sp₃, hc₃, nil (Nat.le_refl _)⟩
+                    exact ⟨sp', hc', SBlankRun.append_free
+                      ((SBlankRun.of_break hbr).trans
+                        ((SBlankRun.of_gstar (fun _ _ => SBlankRun.of_lEmpty) hem).trans
+                          (SBlankRun.of_flowLinePrefix hpre))) hf'⟩
+                | error e => simp at hok
+          · split at hok
+            · have h := Except.ok.inj hok; subst h; exact stay
+            · rename_i content' s'' hblk
+              split at hok
+              · have h := Except.ok.inj hok; subst h; exact stay
+              · generalize h_loop : collectPlainScalarLoop s'' content' "" fuel' inFlow
+                  contentIndent inputEnd = cont_result at hok
+                cases cont_result with
+                | ok inner_result =>
+                  dsimp only [] at hok
+                  split at hok
+                  · have h := Except.ok.inj hok; subst h; exact stay
+                  · have h := Except.ok.inj hok; subst h
+                    obtain ⟨sp₁, sp₂, sp₃, hbr, hem, hpre, hc₃⟩ :=
+                      handleBlockLineBreak_prod sc sp c content contentIndent inputEnd
+                        hcorr hpeek hlb hblk
+                    obtain ⟨sp', hc', hf'⟩ := ih s'' sp₃ content' "" hc₃ h_loop
+                      ⟨sp₃, hc₃, nil (Nat.le_refl _)⟩
+                    exact ⟨sp', hc', SBlankRun.append_free
+                      ((SBlankRun.of_break hbr).trans
+                        ((SBlankRun.of_gstar (fun _ _ => SBlankRun.of_lEmpty) hem).trans
+                          (SBlankRun.of_flowLinePrefix hpre))) hf'⟩
+                | error e => simp at hok
+        · split at hok
+          · rename_i hws_char
+            obtain ⟨sp₁, hc₁, hjoin⟩ := advance_free hcorr hpeek
+              (isWhiteSpace_not_newline c hws_char) (isWhiteSpace_not_cr c hws_char) h0
+            obtain ⟨sp', hc', hf'⟩ := ih sc.advance sp₁ content (spaces.push c) hc₁ hok
+              ⟨sp₁, hc₁, nil (Nat.le_refl _)⟩
+            exact ⟨sp', hc', hjoin sp' hf'⟩
+          · split at hok
+            · have h := Except.ok.inj hok; subst h; exact stay
+            · rename_i h_unsafe
+              have h_safe : isPlainSafeBool c inFlow = true := by
+                cases hb : isPlainSafeBool c inFlow <;> simp_all
+              obtain ⟨sp₁, hc₁, hjoin⟩ := advance_free hcorr hpeek
+                (isPlainSafe_not_newline h_safe).1 (isPlainSafe_not_newline h_safe).2 h0
+              obtain ⟨sp', hc', hf'⟩ := ih sc.advance sp₁ _ "" hc₁ hok
+                ⟨sp₁, hc₁, nil (Nat.le_refl _)⟩
+              exact ⟨sp', hc', hjoin sp' hf'⟩
+
+/-- The plain scalar's own step: the span `scanPlainScalar` consumes holds no `[206]` line
+    start. -/
+lemma scanPlainScalar_forbiddenFree {sc s' : ScannerState} {sp : SurfPos}
+    (hcorr : ScannerSurfCorr sc sp) (hok : scanPlainScalar sc = .ok s') :
+    ∃ sp', ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' := by
+  unfold scanPlainScalar at hok
+  simp only [bind, Except.bind] at hok
+  split at hok
+  · simp at hok
+  · rename_i result hloop
+    simp only [Except.ok.injEq] at hok; subst hok
+    obtain ⟨sp', hc', hf'⟩ :=
+      collectPlainScalarLoop_forbiddenFree sc sp "" "" _ _ _ _ hcorr hloop
+    exact ⟨sp',
+      corr_of_simpleKeyAllowed_needIndentCheck_update false false (corr_of_emitAt _ _ hc'), hf'⟩
 
 end L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree

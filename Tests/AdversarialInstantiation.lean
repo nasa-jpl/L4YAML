@@ -25677,6 +25677,71 @@ def testScannerForbidden (state : IO.Ref TestCollector) : IO Unit := do
   check state "P174 G4 the spans of the algebra's instances, by the `Bool` reading (no lemma): four pass, the folded one fails" P174.g4
 end P174Test
 
+namespace P176
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
+/-! **Priority 176 (item 576): the plain walk's half of the scanner-side `[206]` fact, by statement
+first.**  `collectPlainScalarLoop_forbiddenFree` is stated over every state, fuel and context, so
+it is read over every state `scan` reaches on the corpus and `P174`'s fixtures, each advanced by
+0, 1 and 2 characters, at fuel 0 / 1 / 2 / the scanner's own, in block and flow, at two floors.
+The span is read by `P172.forbiddenFree`, the `Bool` premise, which uses no lemma. -/
+
+/-- The character index of a byte offset. -/
+def charIdx (s : String) (off : Nat) : Nat :=
+  (s.toList.foldl (fun (acc : Nat × Nat) c =>
+    if acc.1 < off then (acc.1 + c.utf8Size, acc.2 + 1) else acc) (0, 0)).2
+
+def advN : Nat → ScannerState → ScannerState
+  | 0, s => s
+  | n + 1, s => if s.peek?.isSome then advN n s.advance else s
+
+/-- (runs of the loop that return, those that cross a line, those whose span is not free). -/
+def walk (rows : List String) : Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut cross := 0; let mut bad := 0
+  for i in rows do
+    for sc0 in P166.statesOf i do
+      for j in [0, 1, 2] do
+        let sc := advN j sc0
+        for fuel in [0, 1, 2, (sc.inputEnd - sc.offset + 1) * 2] do
+          for inFlow in [false, true] do
+            for ci in [0, 2] do
+              match collectPlainScalarLoop sc "" "" fuel inFlow ci sc.inputEnd with
+              | .ok r =>
+                n := n + 1
+                let a := charIdx i sc.offset
+                if r.state.line > sc.line then cross := cross + 1
+                if !(P172.forbiddenFree i a sc.col (charIdx i r.state.offset - a)) then bad := bad + 1
+              | .error _ => pure ()
+  return (n, cross, bad)
+
+/-- G1: 187740 returning runs, 5211 across a line, 0 with a `[206]` line start in the span. -/
+def g1 : Bool := walk (P174.corpusRows ++ P174.fixtures) == (187740, 5211, 0)
+
+/-- G2: the reading refuses where it must — the folded span of `P171` (the walk the scanner does
+not take), a span one character past the walk's stop on `a⏎--- b`, and a span that starts on the
+marker; and the walk's own stop on `a⏎--- b` is before the break (offset 1). -/
+def g2 : Bool :=
+  !P172.forbiddenFree "a\n--- &x\n- *x" 0 0 9 && !P172.forbiddenFree "a\n--- b" 0 0 3 &&
+    !P172.forbiddenFree "--- b" 0 0 1 && P172.forbiddenFree "a\n--- b" 0 0 2 &&
+    ((collectPlainScalarLoop (ScannerState.mk' "a\n--- b") "" "" 20 false 0 7).toOption.map
+      (·.state.offset)) == some 1 &&
+    charIdx "é\n---" 3 == 2
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+
+/-- The step's lemma, instantiated: any plain scalar the scanner reads from a corresponding
+position leaves a free span. -/
+lemma plainStep_free (sc s' : ScannerState) (sp : L4YAML.Surface.SurfPos)
+    (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp) (h : scanPlainScalar sc = .ok s') :
+    ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' :=
+  scanPlainScalar_forbiddenFree hc h
+end P176
+namespace P176Test
+def testPlainWalkForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P176 G1 the plain walk from every reached state (advanced 0/1/2, fuel 0/1/2/full, block and flow): 187740 runs, 5211 across a line, 0 spans with a `[206]` line start" P176.g1
+  check state "P176 G2 the reading refuses the folded span, a span past the walk's stop and a span on the marker; the walk on `a⏎--- b` stops before the break" P176.g2
+end P176Test
+
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -26149,6 +26214,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P171Test.testVerdictRefuted state
   P172Test.testForbiddenFree state
   P174Test.testScannerForbidden state
+  P176Test.testPlainWalkForbiddenFree state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
