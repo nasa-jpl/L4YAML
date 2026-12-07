@@ -152,8 +152,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-06 (item 569): population 14194 → 14203 (thm +6, def +1), unreached 6064 → 6073, A-campaign 1229 → 1238 —
 -- `ExactSurfaceLanguage`, `IffGap` with its projections, `IffGap.converse`, `parse_iff_grammar_of_gap` (Converse); none is on a
 -- capstone until 7.7 is one.  A-orphan 94 → 93: not traced by name; `parseYaml_of_gap` gaining a library caller (`parse_iff_grammar_of_gap`) is the candidate.
+-- 2026-12-06 (item 570): population 14203 → 14204 (def +1), unreached 6073 → 6074, A-campaign 1238 → 1239 — `OpenUnderRun`.
 def expectedDeadCensus : String :=
-  "population=14203 thm=10257 def=2555 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6073 thm=4323 A-campaign=1238 A-orphan=93 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
+  "population=14204 thm=10257 def=2556 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6074 thm=4323 A-campaign=1239 A-orphan=93 C-api=1248 D-test-only=474 B-roster=3113 thm=2850 cluster-roots=1455"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
