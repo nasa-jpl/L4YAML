@@ -25823,8 +25823,9 @@ open ExplicitOnlyMirror
 /-! **Priority 178 (item 578): the explicit-only narrowing of `[211]`'s `implicitContinue`, re-read
 at the bare-after-bare family `P175` found (`k:⏎[a]`).**  A pricing item: no statement of the
 library is restated here.  Each row pins the parser's (documents, root arity) — `none` = refused —
-beside the document-start count of the explicit-only walk and of today's broad constructor
-(Priority 68's `docsWalk`; a count of document starts, NOT a membership oracle). -/
+beside the document-start count of the explicit-only walk and of the broad walk (Priority 68's
+`docsWalk`: a line-based mirror counting document starts, NOT a membership oracle — it shows no
+derivation and excludes none). -/
 
 /-- (input, parser, explicit-only starts, broad starts). -/
 def rows : List (String × Option (Nat × Nat) × Nat × Nat) :=
@@ -25844,18 +25845,24 @@ def g1 : Bool :=
   rows.length == 24 &&
     rows.all fun (i, p, e, b) => parserRow i == p && explicitOnlyDocs i == e && broadDocs i == b
 
-/-- G2: on every accepted row (13) the parser's document count is the explicit-only count; it is
-the broad count on 4 of them only — the rows with no second column-0 content line to split at. -/
+/-- The rows as OBSERVED: the parser and the two walks run on each input (the tabled values of
+`rows` are not read). -/
+def observed : List (Option (Nat × Nat) × Nat × Nat) :=
+  rows.map fun (i, _, _, _) => (parserRow i, explicitOnlyDocs i, broadDocs i)
+
+/-- G2: of the observed rows the parser accepts 13; on all 13 its document count is the
+explicit-only walk's, and on 4 of them it is also the broad walk's. -/
 def g2 : Bool :=
-  let acc := rows.filterMap fun (_, p, e, b) => p.map fun (d, _) => (d, e, b)
+  let acc := observed.filterMap fun (p, e, b) => p.map fun (d, _) => (d, e, b)
   acc.length == 13 && acc.all (fun (d, e, _) => d == e) &&
     (acc.filter fun (d, _, b) => d == b).length == 4
 
-/-- G3: the 11 refused rows — `P175`'s `k:⏎[a]` and its siblings — each have one explicit-only
-start and two broad ones: the second bare document is the only split the broad walk adds. -/
+/-- G3: the parser refuses 11 of the observed rows — `P175`'s `k:⏎[a]` among them; on each the
+explicit-only walk counts 1 document start and the broad walk 2.  The walks count starts by line:
+this does not say how the grammar, broad or narrowed, derives or refuses these texts. -/
 def g3 : Bool :=
-  let ref := rows.filter fun (_, p, _, _) => p.isNone
-  ref.length == 11 && ref.all fun (_, _, e, b) => e == 1 && b == 2
+  let ref := observed.filter fun (p, _, _) => p.isNone
+  ref.length == 11 && ref.all fun (_, e, b) => e == 1 && b == 2
 
 /-- G4: the readings are not constant — a `...` or a `---` between the two nodes turns each
 refused shape into an accepted two-document one, with both walks at 2 (or 3 under `---`). -/
@@ -25873,8 +25880,8 @@ end P178
 namespace P178Test
 def testBareAfterBarePrice (state : IO.Ref TestCollector) : IO Unit := do
   check state "P178 G1 the bare-after-bare family, 24 rows: parser (documents, arity), explicit-only starts, broad starts, as tabled" P178.g1
-  check state "P178 G2 on the 13 accepted rows parser documents = the explicit-only count; = the broad count on 4 only" P178.g2
-  check state "P178 G3 the 11 refused rows (`k:⏎[a]` and siblings): explicit-only 1, broad 2" P178.g3
+  check state "P178 G2 observed: 13 rows accepted; parser documents = the explicit-only count on all 13, = the broad count on 4" P178.g2
+  check state "P178 G3 observed: the parser refuses 11 rows (`k:⏎[a]` among them); on each the explicit-only walk counts 1 start, the broad walk 2" P178.g3
   check state "P178 G4 a `...` or `---` between the two nodes turns the refused shape into two documents" P178.g4
 end P178Test
 
