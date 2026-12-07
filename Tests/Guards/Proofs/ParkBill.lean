@@ -180,7 +180,9 @@ def expectedBill : String :=
 -- 2026-12-06 (item 569): Tp 47 → 48, T 39 → 40, shared 32 → 33 — `parse_iff_grammar_of_gap` calls `scan_trace_of_gap`
 -- in its forward direction, as `parseYaml_of_gap` does in the converse.  No new construction of the park or the arm.
 -- Awaits the owner's approval (PR #418).
-  "Dp=11 Sp=0 Tp=48 T=40 shared=33 extra=15 capstonesInTp=2"
+-- 2026-12-07 (item 582): Tp 48 → 49, extra 15 → 16 — `directive_of_depth0` splits on the park to build the
+-- `DirectivePark` of a `%` step (three parks admitted, six refused by `h_nodir`).  Awaits the owner's approval.
+  "Dp=11 Sp=0 Tp=49 T=40 shared=33 extra=16 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and
