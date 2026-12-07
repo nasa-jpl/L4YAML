@@ -257,7 +257,7 @@ output, idempotence and token-shape equality.
 ### Lean
 
 ```lean
-import L4YAML
+import L4YAML.Api   -- `public import L4YAML.Api` in a `module` file
 
 -- Safe mode (recommended for untrusted input):
 let result := parseYamlSafe input                -- default limits
@@ -276,6 +276,14 @@ def load (s : String) : Except L4YAML.YamlError AppConfig :=
 -- Dump with custom style:
 let text := L4YAML.Dump.dump value { defaultStyle := .block, indent := 2 }
 ```
+
+[L4YAML/Api.lean](L4YAML/Api.lean) is the slim public root for a package that
+only *uses* the library: the parser, the typed schema layer, the emitters
+(`Dump.dump`, `Json.yamlToJson`) and the limits and configuration.  The
+umbrella `import L4YAML` additionally brings the proofs, so its import closure
+is several times larger; import it to state or use a theorem about the parser.
+A consumer that documents its API with doc-gen4 gets pages for the modules of
+the root it imports.
 
 ### C
 

@@ -127,6 +127,7 @@ public import L4YAML.Proofs.Schema.TagResolution
 public import L4YAML.Scanner.Scanner
 public import L4YAML.Schema.Schema
 public import L4YAML.Schema.Api
+public import L4YAML.Api
 public import L4YAML.Schema.Deriving
 public import L4YAML.Schema.Dump
 public import L4YAML.Schema.FromToYaml
@@ -173,6 +174,10 @@ open L4YAML
 - **TokenParser**: Token-level parser producing `YamlValue`
 - **Grammar**: Formal specification as inductive `Prop`s
 - **Proofs**: Soundness, completeness, round-trip, composition
+
+A package that only uses the library imports `L4YAML.Api`, the slim public
+root: the parser, the schema layer, the emitters and the configuration,
+without the proofs this umbrella additionally brings.
 -/
 
 end Blanket
