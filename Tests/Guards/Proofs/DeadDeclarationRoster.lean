@@ -1727,7 +1727,6 @@ L4YAML.Proofs.DocumentContracts.non_hash_not_comment thm
 L4YAML.Proofs.RoundTripComposition.roundtrip_typed_int_neg7 thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.StackEndLineOnLineIx def
 L4YAML.Proofs.Acceptance.scanValue_accepts thm
-L4YAML.Proofs.ScannerDirectivesPresent.saveSimpleKey_preserves_directivesPresent thm
 L4YAML.Proofs.FlowIndexLift.DoubleQuotedCrossed def
 L4YAML.Proofs.Indexed.EmitterScannability.ParseStream.scanFilteredIx_emitScalar_eq thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.escapeString_length_ge thm
@@ -2560,7 +2559,6 @@ L4YAML.Proofs.EmitterScannability.MapLocated.entry thm
 L4YAML.Proofs.ParserWellBehaved.peek_of_isFlowContentStart thm
 L4YAML.Proofs.Acceptance.PlainEntryOk.white ctor
 L4YAML.Scanner.Indexed.roundtrip_flow_map_empty thm
-L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent thm
 L4YAML.Proofs.RoundTripComposition.roundtrip_typed_array_strings thm
 L4YAML.Proofs.Indexed.WfaProofs.parseSinglePairMapping_wfa thm
 L4YAML.Proofs.Acceptance.lineRunPlus_toBodyTail thm
