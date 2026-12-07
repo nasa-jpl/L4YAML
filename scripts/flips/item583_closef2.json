@@ -1,0 +1,56 @@
+{
+  "item": 583,
+  "tag": "CLOSEF2-583",
+  "rev": "d1ed5118",
+  "target": "L4YAML",
+  "log": "scratch/price583_closef2.log",
+  "msgWidth": 100,
+  "rounds": 1,
+  "files": [
+    {
+      "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+      "patches": [
+        {
+          "name": "L2781.ctor.pendingBlockContent.closeF",
+          "line": 2781,
+          "old": [
+            "sp_fin) ∨ True)) ∨ True)"
+          ],
+          "new": [
+            "sp_fin) ∨ True)) ∨ False)"
+          ]
+        },
+        {
+          "name": "L3000.ctor.pendingBlock.closeF",
+          "line": 3000,
+          "old": [
+            "sp_fin) ∨ True)) ∨ True)"
+          ],
+          "new": [
+            "sp_fin) ∨ True)) ∨ False)"
+          ]
+        },
+        {
+          "name": "L29352.pendingBlockContent.closeF",
+          "line": 29352,
+          "old": [
+            "sp_fin) ∨ True)) ∨ True)"
+          ],
+          "new": [
+            "sp_fin) ∨ True)) ∨ False)"
+          ]
+        },
+        {
+          "name": "L29968.pendingBlock.closeF",
+          "line": 29968,
+          "old": [
+            "sp_fin) ∨ True)) ∨ True)"
+          ],
+          "new": [
+            "sp_fin) ∨ True)) ∨ False)"
+          ]
+        }
+      ]
+    }
+  ]
+}

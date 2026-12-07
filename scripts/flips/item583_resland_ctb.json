@@ -1,0 +1,26 @@
+{
+  "item": 583,
+  "tag": "RESLAND-CTB-583",
+  "rev": "d1ed5118",
+  "target": "L4YAML",
+  "log": "scratch/price583_resland_ctb.log",
+  "msgWidth": 100,
+  "rounds": 1,
+  "files": [
+    {
+      "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+      "patches": [
+        {
+          "name": "L27910.closeThenBlock.h_res_land",
+          "line": 27910,
+          "old": [
+            "ks sp_end) ∨ True := by"
+          ],
+          "new": [
+            "ks sp_end) ∨ False := by"
+          ]
+        }
+      ]
+    }
+  ]
+}
