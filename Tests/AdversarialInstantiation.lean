@@ -26164,16 +26164,16 @@ def armOf (pre post : ScannerState) : String :=
     else if ["anchor", "tag", "scalar", "alias"].contains n then "content" else "other:" ++ n
 
 def lineStart (k : String) : Bool := ["streamStart", "documentEnd"].contains k
-def dirKind (k : String) : Bool := ["versionDirective", "tagDirective"].contains k
 def openPark (k : String) : Bool := ["documentStart", "blockEntry", "value", "key"].contains k
 def finished (k : String) : Bool := ["scalar", "alias", "flowSequenceEnd", "flowMappingEnd"].contains k
 
 /-- What the step needs: `park` = a step lemma off the park `TDepth0` carries; `close` = the park's
 close, then the line-start lemma; `route:*` = an `IndicatorRoute`, by where the indicator stands;
-`frames` = content behind a finished node. -/
-def needOf (arm kind0 : String) (held sameLine : Bool) : String :=
-  if arm == "directive" then (if (lineStart kind0 || dirKind kind0) && !held then "park" else "unpriced")
-  else if arm == "docStart" then (if (kind0 == "streamStart" || dirKind kind0) && !held then "park" else "close")
+`frames` = content behind a finished node.  `run` = a directive run is pending (the scanner's own flags: a
+reserved directive writes no token); `wroteKey` = the step writes a `key` token in front of the `:` (an implicit key; an empty key's stands at the `:`). -/
+def needOf (arm kind0 : String) (held run wroteKey : Bool) : String :=
+  if arm == "directive" then (if (lineStart kind0 || run) && !held then "park" else "unpriced")
+  else if arm == "docStart" then (if (kind0 == "streamStart" || run) && !held then "park" else "close")
   else if arm == "docEnd" then (if kind0 == "streamStart" && !held then "park" else "close")
   else if arm == "content" then
     (if held || lineStart kind0 || openPark kind0 then "park"
@@ -26182,7 +26182,7 @@ def needOf (arm kind0 : String) (held sameLine : Bool) : String :=
     (if held then "route:props"
      else if lineStart kind0 || kind0 == "documentStart" then "route:root"
      else if openPark kind0 then "route:nested"
-     else if finished kind0 then (if arm == "colon" && sameLine then "route:implicitKey" else "route:resume")
+     else if finished kind0 then (if arm == "colon" && wroteKey then "route:implicitKey" else "route:resume")
      else "unpriced")
   else "unpriced"
 
@@ -26197,20 +26197,25 @@ structure Tally where
 def tally (rows : List String) : Tally := Id.run do
   let mut t : Tally := {}
   for s in rows do
-    match P107.stepsOf s with
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
     | some sts =>
       for (pre, post) in sts do
         if pre.flowLevel == 0 && post.flowLevel == 0 then
           let arm := armOf pre post
           let (kind0, held) := P160.kindOf (pre.tokens.toList.map (·.val))
-          let (same, pops) := match scanNextToken_preprocess pre with
+          let pops := match scanNextToken_preprocess pre with
             | .ok (some (prep, _)) =>
-              (prep.line == pre.line,
-               ((prep.tokens.toList.drop pre.tokens.size).filter
-                 (fun (x : Positioned YamlToken) => x.val == YamlToken.blockEnd)).length)
-            | _ => (true, 0)
+              ((prep.tokens.toList.drop pre.tokens.size).filter
+                (fun (x : Positioned YamlToken) => x.val == YamlToken.blockEnd)).length
+            | _ => 0
+          let colonAt := (post.tokens.toList.getLast?.map (·.pos.offset)).getD 0
+          let wroteKey := (List.range post.tokens.size).any fun i =>
+            (post.tokens[i]?.map (·.val)) == some YamlToken.key &&
+            (pre.tokens[i]?.map (·.val)) != some YamlToken.key &&
+            (post.tokens[i]?.map (fun (x : Positioned YamlToken) => decide (x.pos.offset < colonAt))).getD false
+          let run := pre.directivesPresent && pre.allowDirectives
           t := { t with steps := t.steps + 1, arms := P111.bumpS t.arms arm,
-                        needs := P111.bumpS t.needs (needOf arm kind0 held same) }
+                        needs := P111.bumpS t.needs (needOf arm kind0 held run wroteKey) }
           if pops > 0 then
             t := { t with pops := if arm == "content" then (t.pops.1, t.pops.2 + 1) else (t.pops.1 + 1, t.pops.2) }
     | none => pure ()
@@ -26219,18 +26224,19 @@ def tally (rows : List String) : Tally := Id.run do
 def count (h : List (String × Nat)) (k : String) : Nat := (h.find? (·.1 == k)).elim 0 (·.2)
 
 def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
--- seven arms, no other; 1,275 steps
-#guard corpus.steps == 1275 && corpus.arms.length == 7 && (corpus.arms.map (·.2)).sum == 1275
-#guard corpus.arms == [("content", 674), ("colon", 173), ("docStart", 115), ("docEnd", 97), ("dash", 118),
-  ("question", 29), ("directive", 69)]
--- 866 steps off a park `TDepth0` carries, 77 behind a close, 320 on an indicator's route, 12 on the frames
-#guard corpus.needs == [("park", 866), ("route:implicitKey", 125), ("close", 77), ("route:root", 114),
-  ("route:nested", 35), ("route:resume", 39), ("frames", 12), ("route:props", 7)]
+-- seven arms, no other; 1,260 steps
+#guard corpus.steps == 1260 && corpus.arms.length == 7 && (corpus.arms.map (·.2)).sum == 1260
+#guard corpus.arms == [("content", 666), ("colon", 171), ("docStart", 115), ("docEnd", 97), ("dash", 118),
+  ("question", 29), ("directive", 64)]
+-- 854 steps off a park `TDepth0` carries, 77 behind a close, 318 on an indicator's route, 11 on the frames
+#guard corpus.needs == [("park", 854), ("route:implicitKey", 122), ("close", 77), ("route:root", 114),
+  ("route:nested", 35), ("route:resume", 40), ("frames", 11), ("route:props", 7)]
 #guard count corpus.needs "unpriced" == 0 && corpus.pops == (7, 5)
 
 def fixtures : List String :=
   ["a", "%YAML 1.2\n---\na", "---\n---", "a\n...\n...", "- a\n- b", "k: v", "k: v\nj: w", "? a\n: b",
-   "- - a", "&x\n- a", "a\n---\nb", "- a\n...", "k:\n  - a\nj: w"]
+   "- - a", "&x\n- a", "a\n---\nb", "- a\n...", "k:\n  - a\nj: w",
+   "%TAG !e! tag:x", "? |\n  *x\n: b", "%FOO bar\n---\na", "a\n...\n%FOO bar\n---\nb", "a: b\n: c"]
 def fixtureNeeds : List (List (String × Nat)) := fixtures.map fun s => (tally [s]).needs
 #guard fixtureNeeds ==
   [[("park", 1)], [("park", 3)], [("park", 1), ("close", 1)], [("park", 1), ("close", 2)],
@@ -26238,20 +26244,22 @@ def fixtureNeeds : List (List (String × Nat)) := fixtures.map fun s => (tally [
    [("park", 3), ("route:implicitKey", 2), ("frames", 1)], [("route:root", 1), ("park", 2), ("route:resume", 1)],
    [("route:root", 1), ("route:nested", 1), ("park", 1)], [("park", 2), ("route:props", 1)],
    [("park", 2), ("close", 1)], [("route:root", 1), ("park", 1), ("close", 1)],
-   [("park", 3), ("route:implicitKey", 2), ("route:nested", 1), ("frames", 1)]]
+   [("park", 3), ("route:implicitKey", 2), ("route:nested", 1), ("frames", 1)],
+   [], [("route:root", 1), ("park", 2), ("route:resume", 1)], [("park", 3)], [("park", 4), ("close", 1)],
+   [("park", 3), ("route:implicitKey", 1), ("route:resume", 1)]]
 
-def g1 : Bool := corpus.steps == 1275 && corpus.arms.length == 7 && (corpus.arms.map (·.2)).sum == 1275
-def g2 : Bool := count corpus.needs "unpriced" == 0 && (corpus.needs.map (·.2)).sum == 1275
-def g3 : Bool := count corpus.needs "park" == 866 && count corpus.needs "close" == 77
-def g4 : Bool := count corpus.needs "frames" == 12 &&
-  (["route:implicitKey", "route:root", "route:nested", "route:resume", "route:props"].map (count corpus.needs)).sum == 320
+def g1 : Bool := corpus.steps == 1260 && corpus.arms.length == 7 && (corpus.arms.map (·.2)).sum == 1260
+def g2 : Bool := count corpus.needs "unpriced" == 0 && (corpus.needs.map (·.2)).sum == 1260
+def g3 : Bool := count corpus.needs "park" == 854 && count corpus.needs "close" == 77
+def g4 : Bool := count corpus.needs "frames" == 11 &&
+  (["route:implicitKey", "route:root", "route:nested", "route:resume", "route:props"].map (count corpus.needs)).sum == 318
 end P180
 namespace P180Test
 def testBlockFieldPrice (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P180 G1 the corpus' 1,275 depth-0 → depth-0 steps fall in seven arms, no other" P180.g1
+  check state "P180 G1 the corpus' 1,260 depth-0 → depth-0 steps fall in seven arms, no other" P180.g1
   check state "P180 G2 every step is classed by what the trace side's step needs; none unpriced" P180.g2
-  check state "P180 G3 observed: 866 steps off a park the depth-0 state carries, 77 behind the park's close" P180.g3
-  check state "P180 G4 observed: 320 indicator steps on a route and 12 content steps on the frames, neither carried" P180.g4
+  check state "P180 G3 observed: 854 steps off a park the depth-0 state carries, 77 behind the park's close" P180.g3
+  check state "P180 G4 observed: 318 indicator steps on a route and 11 content steps on the frames, neither carried" P180.g4
 end P180Test
 
 
