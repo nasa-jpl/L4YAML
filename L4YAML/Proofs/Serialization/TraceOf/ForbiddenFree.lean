@@ -485,4 +485,290 @@ lemma scanPlainScalar_forbiddenFree {sc s' : ScannerState} {sp : SurfPos}
     exact ⟨sp',
       corr_of_simpleKeyAllowed_needIndentCheck_update false false (corr_of_emitAt _ _ hc'), hf'⟩
 
+/-! ## The quoted walks -/
+
+/-- A landing the quoted walks accept — neither `---` nor `...` read at it — is not `[206]`. -/
+lemma not_sCForbidden_of_boundary_false {sc : ScannerState} {sp : SurfPos}
+    (hcorr : ScannerSurfCorr sc sp)
+    (h : ¬ (atDocumentStart sc || atDocumentEnd sc) = true) (h0 : sp.col = 0) :
+    ¬ SCForbidden ⟨sp.chars, 0⟩ := fun hf =>
+  h (atDocumentBoundary_true_of_marker hcorr (docMarkerAt_of_sCForbidden hf) h0)
+
+/-- A non-empty run with no line break, read from a position that is not `[206]`. -/
+lemma inline_free {sp sp₁ : SurfPos} {body : List Char} (hs : sp.chars = body ++ sp₁.chars)
+    (hne : body ≠ []) (hb : ∀ c ∈ body, ¬ isLineBreakProp c)
+    (h0 : sp.col = 0 → ¬ SCForbidden ⟨sp.chars, 0⟩) :
+    ∀ sp', SForbiddenFree sp₁ sp' → SForbiddenFree sp sp' := by
+  intro sp' h₂
+  refine append (p := body)
+    (oneLine (body := body) hs (fun c hc => hb c ((List.dropLast_sublist body).subset hc)) h0) h₂ hs ?_
+  rintro (⟨h, -⟩ | ⟨b, hl, hbr⟩)
+  · exact absurd h hne
+  · exact absurd hbr (hb b (List.mem_of_getLast? hl))
+
+private lemma not_break_of_ne {c : Char} (hnl : c ≠ '\n') (hcr : c ≠ '\r') :
+    ¬ isLineBreakProp c := by
+  rintro (h | h)
+  · exact hnl (by simpa [isLineFeedProp] using h)
+  · exact hcr (by simpa [isCarriageReturnProp] using h)
+
+/-- `advance_free` with the column it lands on: past a character that is not a break the
+    column is not 0. -/
+lemma advance_inline {sc : ScannerState} {sp : SurfPos} {c : Char}
+    (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some c)
+    (hnl : c ≠ '\n') (hcr : c ≠ '\r')
+    (h0 : sp.col = 0 → ¬ SCForbidden ⟨sp.chars, 0⟩) :
+    ∃ sp₁, ScannerSurfCorr sc.advance sp₁ ∧ sp₁.col ≠ 0 ∧
+      ∀ sp', SForbiddenFree sp₁ sp' → SForbiddenFree sp sp' := by
+  obtain ⟨rest, rfl⟩ := peek_some_sp hcorr hpeek
+  exact ⟨⟨rest, sc.col + 1⟩,
+    advance_non_newline_corr sc c rest hcorr (peek_some_has_more hpeek) hnl hcr, by simp,
+    inline_free (body := [c]) rfl (by simp) (by simpa using not_break_of_ne hnl hcr) h0⟩
+
+/-- A hex escape's letter and digits: one line, landing past column 0. -/
+lemma hexEscape_inline {sc s' : ScannerState} {sp : SurfPos} {c ch : Char} {n : Nat}
+    (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some c)
+    (hnl : c ≠ '\n') (hcr : c ≠ '\r')
+    (h0 : sp.col = 0 → ¬ SCForbidden ⟨sp.chars, 0⟩)
+    (hok : parseHexEscape sc.advance n = .ok (ch, s')) :
+    ∃ sp₁, ScannerSurfCorr s' sp₁ ∧ sp₁.col ≠ 0 ∧
+      ∀ sp', SForbiddenFree sp₁ sp' → SForbiddenFree sp sp' := by
+  obtain ⟨rest, rfl⟩ := peek_some_sp hcorr hpeek
+  have ha := advance_non_newline_corr sc c rest hcorr (peek_some_has_more hpeek) hnl hcr
+  obtain ⟨consumed, rest', hch, -, hhex, hc⟩ := parseHexEscape_prod sc.advance rest _ n ha hok
+  refine ⟨⟨rest', sc.col + 1 + n⟩, hc, by simp, ?_⟩
+  refine inline_free (body := c :: consumed) (by simp [hch]) (by simp) ?_ h0
+  intro d hd
+  rcases List.mem_cons.mp hd with rfl | hd
+  · exact not_break_of_ne hnl hcr
+  · have hx := hhex d hd
+    refine not_break_of_ne ?_ ?_ <;> rintro rfl <;> revert hx <;> unfold isNsHexDigit <;> decide
+
+/-- An escape's body (the character after `\`, and a hex escape's digits): one line, landing
+    past column 0. -/
+lemma processEscape_inline {sc s' : ScannerState} {sp : SurfPos} {ch : Char}
+    (hcorr : ScannerSurfCorr sc sp)
+    (h0 : sp.col = 0 → ¬ SCForbidden ⟨sp.chars, 0⟩)
+    (hok : processEscape sc = .ok (ch, s')) :
+    ∃ sp₁, ScannerSurfCorr s' sp₁ ∧ sp₁.col ≠ 0 ∧
+      ∀ sp', SForbiddenFree sp₁ sp' → SForbiddenFree sp sp' := by
+  unfold processEscape at hok
+  split at hok
+  · simp at hok
+  · rename_i c hpeek
+    dsimp only [] at hok
+    split at hok <;> first
+      | exact hexEscape_inline hcorr hpeek (by decide) (by decide) h0 hok
+      | (obtain ⟨-, rfl⟩ := hok
+         exact advance_inline hcorr hpeek (by decide) (by decide) h0)
+      | (simp at hok)
+
+/-- **The double-quoted walk's half of the scanner-side `[206]` fact.**  From a position that
+    is not `[206]`, the span `collectDoubleQuotedLoop` consumes holds no `[206]` line start:
+    each fold's landing is read against `---` and `...` before the walk goes on. -/
+lemma collectDoubleQuotedLoop_forbiddenFree (sc : ScannerState) (sp : SurfPos)
+    (content : String) (fuel : Nat)
+    (startPos : YamlPos) (inFlow : Bool) (currentIndent : Int) (inputEnd : Nat)
+    (protectedLen : Nat)
+    {result_content : String} {s' : ScannerState}
+    (hcorr : ScannerSurfCorr sc sp)
+    (h0 : sp.col = 0 → ¬ SCForbidden ⟨sp.chars, 0⟩)
+    (hok : collectDoubleQuotedLoop sc content fuel startPos inFlow currentIndent inputEnd
+           protectedLen = .ok (result_content, s')) :
+    ∃ sp', ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' := by
+  induction fuel generalizing sc sp content protectedLen with
+  | zero => simp [collectDoubleQuotedLoop] at hok
+  | succ fuel' ih =>
+    unfold collectDoubleQuotedLoop at hok
+    split at hok
+    · exact absurd hok (by simp)
+    · rename_i hpeek
+      simp only [Except.ok.injEq, Prod.mk.injEq] at hok
+      obtain ⟨-, rfl⟩ := hok
+      obtain ⟨sp₁, hc₁, -, hj⟩ := advance_inline hcorr hpeek (by decide) (by decide) h0
+      exact ⟨sp₁, hc₁, hj sp₁ (nil (Nat.le_refl _))⟩
+    · rename_i hpeek
+      obtain ⟨sp₁, hc₁, hcol₁, hj₁⟩ := advance_inline hcorr hpeek (by decide) (by decide) h0
+      dsimp only [] at hok
+      split at hok
+      · rename_i c2 hpeek2
+        split at hok
+        · rename_i hlb
+          simp only [bind, Except.bind] at hok
+          split at hok
+          · exact absurd hok (by simp)
+          · rename_i fold_result hfold
+            obtain ⟨folded, s_fold⟩ := fold_result
+            obtain ⟨_, _, sp₃, hbr, hem, hpre, hc₃⟩ :=
+              foldQuotedNewlines_prod sc.advance sp₁ c2 hc₁ hpeek2 hlb hfold
+            have hrun := (SBlankRun.of_break hbr).trans
+              ((SBlankRun.of_gstar (fun _ _ => SBlankRun.of_lEmpty) hem).trans
+                (SBlankRun.of_flowLinePrefix hpre))
+            split at hok
+            · simp at hok
+            · rename_i hnb
+              split at hok
+              · simp at hok
+              · obtain ⟨sp', hc', hf'⟩ := ih _ sp₃ _ _ hc₃
+                  (not_sCForbidden_of_boundary_false hc₃ hnb) hok
+                exact ⟨sp', hc', hj₁ sp' (hrun.append_free hf')⟩
+        · simp only [bind, Except.bind] at hok
+          split at hok
+          · exact absurd hok (by simp)
+          · rename_i esc_result hproc
+            obtain ⟨sp₂, hc₂, hcol₂, hj₂⟩ :=
+              processEscape_inline hc₁ (fun h => absurd h hcol₁) hproc
+            obtain ⟨sp', hc', hf'⟩ := ih _ sp₂ _ _ hc₂ (fun h => absurd h hcol₂) hok
+            exact ⟨sp', hc', hj₁ sp' (hj₂ sp' hf')⟩
+      · exact absurd hok (by simp)
+    · rename_i c hne_dq hne_bs hpeek
+      split at hok
+      · rename_i hlb
+        simp only [bind, Except.bind] at hok
+        split at hok
+        · exact absurd hok (by simp)
+        · rename_i fold_result hfold
+          obtain ⟨folded, s_fold⟩ := fold_result
+          obtain ⟨_, _, sp₃, hbr, hem, hpre, hc₃⟩ :=
+            foldQuotedNewlines_prod sc sp c hcorr hpeek hlb hfold
+          have hrun := (SBlankRun.of_break hbr).trans
+            ((SBlankRun.of_gstar (fun _ _ => SBlankRun.of_lEmpty) hem).trans
+              (SBlankRun.of_flowLinePrefix hpre))
+          split at hok
+          · simp at hok
+          · rename_i hnb
+            split at hok
+            · simp at hok
+            · obtain ⟨sp', hc', hf'⟩ := ih _ sp₃ _ _ hc₃
+                (not_sCForbidden_of_boundary_false hc₃ hnb) hok
+              exact ⟨sp', hc', hrun.append_free hf'⟩
+      · rename_i hlb
+        split at hok
+        · simp at hok
+        · obtain ⟨sp₁, hc₁, hcol₁, hj₁⟩ := advance_inline hcorr hpeek
+            (by rintro rfl; revert hlb; decide) (by rintro rfl; revert hlb; decide) h0
+          obtain ⟨sp', hc', hf'⟩ := ih sc.advance sp₁ _ _ hc₁ (fun h => absurd h hcol₁) hok
+          exact ⟨sp', hc', hj₁ sp' hf'⟩
+
+/-- **The single-quoted walk's half.**  As the double-quoted walk, without escapes. -/
+lemma collectSingleQuotedLoop_forbiddenFree (sc : ScannerState) (sp : SurfPos)
+    (content : String) (fuel : Nat)
+    (startPos : YamlPos) (inFlow : Bool) (currentIndent : Int) (inputEnd : Nat)
+    {result_content : String} {s' : ScannerState}
+    (hcorr : ScannerSurfCorr sc sp)
+    (h0 : sp.col = 0 → ¬ SCForbidden ⟨sp.chars, 0⟩)
+    (hok : collectSingleQuotedLoop sc content fuel startPos inFlow currentIndent inputEnd
+           = .ok (result_content, s')) :
+    ∃ sp', ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' := by
+  induction fuel generalizing sc sp content with
+  | zero => simp [collectSingleQuotedLoop] at hok
+  | succ fuel' ih =>
+    unfold collectSingleQuotedLoop at hok
+    split at hok
+    · exact absurd hok (by simp)
+    · rename_i hpeek
+      obtain ⟨sp₁, hc₁, hcol₁, hj₁⟩ := advance_inline hcorr hpeek (by decide) (by decide) h0
+      dsimp only [] at hok
+      split at hok
+      · rename_i hpeek2
+        obtain ⟨sp₂, hc₂, hcol₂, hj₂⟩ := advance_inline hc₁ hpeek2 (by decide) (by decide)
+          (fun h => absurd h hcol₁)
+        obtain ⟨sp', hc', hf'⟩ := ih sc.advance.advance sp₂ _ hc₂ (fun h => absurd h hcol₂) hok
+        exact ⟨sp', hc', hj₁ sp' (hj₂ sp' hf')⟩
+      · simp only [Except.ok.injEq, Prod.mk.injEq] at hok
+        obtain ⟨-, rfl⟩ := hok
+        exact ⟨sp₁, hc₁, hj₁ sp₁ (nil (Nat.le_refl _))⟩
+    · rename_i c hne_sq hpeek
+      split at hok
+      · rename_i hlb
+        simp only [bind, Except.bind] at hok
+        split at hok
+        · exact absurd hok (by simp)
+        · rename_i fold_result hfold
+          obtain ⟨folded, s_fold⟩ := fold_result
+          obtain ⟨_, _, sp₃, hbr, hem, hpre, hc₃⟩ :=
+            foldQuotedNewlines_prod sc sp c hcorr hpeek hlb hfold
+          have hrun := (SBlankRun.of_break hbr).trans
+            ((SBlankRun.of_gstar (fun _ _ => SBlankRun.of_lEmpty) hem).trans
+              (SBlankRun.of_flowLinePrefix hpre))
+          split at hok
+          · simp at hok
+          · rename_i hnb
+            split at hok
+            · simp at hok
+            · obtain ⟨sp', hc', hf'⟩ := ih _ sp₃ _ hc₃
+                (not_sCForbidden_of_boundary_false hc₃ hnb) hok
+              exact ⟨sp', hc', hrun.append_free hf'⟩
+      · rename_i hlb
+        split at hok
+        · simp at hok
+        · obtain ⟨sp₁, hc₁, hcol₁, hj₁⟩ := advance_inline hcorr hpeek
+            (by rintro rfl; revert hlb; decide) (by rintro rfl; revert hlb; decide) h0
+          obtain ⟨sp', hc', hf'⟩ := ih sc.advance sp₁ _ hc₁ (fun h => absurd h hcol₁) hok
+          exact ⟨sp', hc', hj₁ sp' hf'⟩
+
+/-- A position whose first character is neither `-` nor `.` is not `[206]`. -/
+lemma not_sCForbidden_of_head {sp : SurfPos} {c : Char} {rest : List Char}
+    (hs : sp.chars = c :: rest) (hd : c ≠ '-') (hp : c ≠ '.') : ¬ SCForbidden ⟨sp.chars, 0⟩ := by
+  intro hf
+  generalize hq : sp.chars = l at hf
+  rw [hs] at hq
+  cases hf with
+  | directivesEnd r _ => exact hd (List.cons.inj hq).1
+  | documentEnd r _ => exact hp (List.cons.inj hq).1
+
+/-- The double-quoted scalar's own step, read at its opening quote. -/
+lemma scanDoubleQuoted_forbiddenFree {sc s' : ScannerState} {sp : SurfPos}
+    (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some '"')
+    (hok : scanDoubleQuoted sc = .ok s') :
+    ∃ sp', ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' := by
+  obtain ⟨rest, hsp⟩ := peek_some_sp hcorr hpeek
+  obtain ⟨sp₁, hc₁, hcol₁, hj₁⟩ := advance_inline hcorr hpeek (by decide) (by decide)
+    (fun _ => not_sCForbidden_of_head (by rw [hsp]) (by decide) (by decide))
+  unfold scanDoubleQuoted at hok
+  simp only [bind, Except.bind] at hok
+  split at hok
+  · simp at hok
+  · rename_i pair hloop
+    obtain ⟨content, s_after_close⟩ := pair
+    simp only [] at hloop hok
+    obtain ⟨sp', hc', hf'⟩ := collectDoubleQuotedLoop_forbiddenFree sc.advance sp₁ "" _ _ _ _ _ 0
+      hc₁ (fun h => absurd h hcol₁) hloop
+    have hres := corr_of_simpleKeyAllowed_needIndentCheck_update false false
+      (corr_of_emitAt (sc.currentPos) (.scalar content .doubleQuoted) hc')
+    split at hok
+    · split at hok
+      · simp at hok
+      · have h := Except.ok.inj hok; subst h
+        exact ⟨sp', hres, hj₁ sp' hf'⟩
+    · have h := Except.ok.inj hok; subst h
+      exact ⟨sp', hres, hj₁ sp' hf'⟩
+
+/-- The single-quoted scalar's own step, read at its opening quote. -/
+lemma scanSingleQuoted_forbiddenFree {sc s' : ScannerState} {sp : SurfPos}
+    (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some '\'')
+    (hok : scanSingleQuoted sc = .ok s') :
+    ∃ sp', ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' := by
+  obtain ⟨rest, hsp⟩ := peek_some_sp hcorr hpeek
+  obtain ⟨sp₁, hc₁, hcol₁, hj₁⟩ := advance_inline hcorr hpeek (by decide) (by decide)
+    (fun _ => not_sCForbidden_of_head (by rw [hsp]) (by decide) (by decide))
+  unfold scanSingleQuoted at hok
+  simp only [bind, Except.bind] at hok
+  split at hok
+  · simp at hok
+  · rename_i pair hloop
+    obtain ⟨content, s_after_close⟩ := pair
+    simp only [] at hloop hok
+    obtain ⟨sp', hc', hf'⟩ := collectSingleQuotedLoop_forbiddenFree sc.advance sp₁ "" _ _ _ _ _
+      hc₁ (fun h => absurd h hcol₁) hloop
+    have hres := corr_of_simpleKeyAllowed_needIndentCheck_update false false
+      (corr_of_emitAt (sc.currentPos) (.scalar content .singleQuoted) hc')
+    split at hok
+    · split at hok
+      · simp at hok
+      · have h := Except.ok.inj hok; subst h
+        exact ⟨sp', hres, hj₁ sp' hf'⟩
+    · have h := Except.ok.inj hok; subst h
+      exact ⟨sp', hres, hj₁ sp' hf'⟩
+
 end L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
