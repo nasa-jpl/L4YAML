@@ -1,0 +1,36 @@
+{
+  "item": 583,
+  "tag": "MT-583",
+  "rev": "d1ed5118",
+  "target": "L4YAML",
+  "log": "scratch/price583_mt.log",
+  "msgWidth": 100,
+  "rounds": 1,
+  "files": [
+    {
+      "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+      "patches": [
+        {
+          "name": "L29352.pendingBlockContent.mt",
+          "line": 29352,
+          "old": [
+            "sp_fin) ∨ True)) ∨ True)"
+          ],
+          "new": [
+            "sp_fin) ∨ False)) ∨ True)"
+          ]
+        },
+        {
+          "name": "L29968.pendingBlock.mt",
+          "line": 29968,
+          "old": [
+            "sp_fin) ∨ True)) ∨ True)"
+          ],
+          "new": [
+            "sp_fin) ∨ False)) ∨ True)"
+          ]
+        }
+      ]
+    }
+  ]
+}

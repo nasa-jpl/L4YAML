@@ -55877,3 +55877,60 @@ So ten decline lines stand in five fields; six of them sit behind an empty-mark 
 **Review round 1 (2026-12-07).**  Three findings.  (R1)'s declines were reported paid; they are not — the reading had been taken off the heads of the instrument's error terms, which hide a decline nested under an `Or.inl` or an `if`.  The reading paragraph now lists them by line and says the instrument does not count declines.  The spec's `rev` was `HEAD`, a floating revision; it is `352f1626`.  The suite results were missing and are recorded above, run on the tree merged with item 580 (whose gap row is dropped; the gates above are that tree's).
 
 **Review round 2 (2026-12-07).**  Two findings.  Round 1's correction itself overstated: it put every (R1) decline behind the empty-mark guard and counted eight lines.  The mapping arm's chain has no such guard, its domained twin has two more decline lines (28435 / 28436), and item 545 had already removed `h_slotV`'s singleton-mark decline; the table above replaces the sentence, arm by arm.  The PR summary named a gap for item 580 and three suites as not re-run; it was rewritten with round 1 and agrees with the gates above.
+
+### Item 583 (2026-12-07)
+
+**The narrowing's prerequisite, upstream — PRICED, no library change: the four relay facts of item 581 and the sequence birth, eight flips (`scripts/flips/item583_*.json`, rev `d1ed5118`, one round each, every hash restored).  At the two consumers' premise: cover 4 / 3, frames 2 / 1, mapping-top 5 / 2; `accum_block_on_closeThenBlock`'s own `h_res_land` 3 / 1; the item-388 birth handing `map nv :: ksv` 1 / 1.  With the field flipped on the two park constructors as well: cover 9 / 3, frames 11 / 6, mapping-top 13 / 5 — almost all relays again, so these are FLOORS and no fixpoint was reached.  (F2) – (F4) are three conjuncts of ONE field (`h_closeF` of the two block parks) and share their sites; (F1) is not a missing frame at the birth.**  Docs + eight specs + one `declaredGaps` row (582, the trace lane's open item); no library, test or guard file changed, no pin moved.
+
+**The mandate.**  Item 581's NEXT (item 582 is the trace lane's, not yet landed): "(1) PRICE (F1) before stating it: the six writer sites want `[map k]` under a sequence park's tail, which item 494 placed at `accum_block_on_closeThenBlock`'s two sequence births (they keep `[]` over `SCompactSeqTail`, item 492); a spec that flips those births' frame list, to a fixpoint, with Rule 2 first on `a:⏎- b⏎c: 1`, `a:⏎  b: 1⏎c: 2` and `? - a⏎: b` (30421 may be a refusal, not a frame).  (2) PRICE the relays upstream: one spec per field (`h_cvO`, `h_closeF`, `h_mt`, `deeperLandingResume`'s `∨ True`), each `∨ True` → `∨ False` at the field, so (F2) – (F5) get writer counts".  Followed, with two departures, both from reading the arms first.  (a) The two `[]` births of `h_entryTailF` (28068 / 28070) are the root-sequence route (`h_doc`) and a sequence at another width; neither stands in a mapping at `k`, so `[map k]` is false there.  The birth that does stand in one is item 388's (`a:⏎- b`, `nv = k`, line 28121), which hands the mapping's own `ksv`; that is the birth flipped.  (b) Rule 2 on the three inputs is Priority 120's (item 494: 12 `framesAtLine` rows + 8 parser rows), re-run here with the battery rather than re-stated; no statement is proposed by this item.  (F5)'s flip is at the `have` in `accum_block_on_closeThenBlock`, where `deeperLandingResume`'s `∨ True` arrives.
+
+**Predictions, before the instruments** (`scratch/583-predictions.txt`).  P1 — cover at the two consumers: 6..12 sites / 3..5 declarations.  P2 — frames: 4..8 / 3..5.  P3 — mapping-top: 6..12 / 3..5.  P4 — `closeThenBlock`'s `h_res_land`: 3..5 / 1.  P5 — the birth: 0 errors; amended before any run, on reading the birth's fourth conjunct, to 0 or 1.  P6 — no two of the five share a site.  Round 2, written after round 1 and before it ran: P7 — cover 10..20.  P8 — frames 4..10.  P9 — mapping-top 8..16.  P10 — the dispatcher's two sites gone in all three.
+
+**The reading.**
+
+*(i) Round 1 — the field flipped at `accum_block_on_pendingBlockContent` / `accum_block_on_pendingBlock`'s `h_closeF_old` only.*
+
+| Tag | Field | Errors / declarations | Sites |
+|---|---|---|---|
+| `COVER-583` | (F2) the cover's `∨ True` | 4 / 3 | 29508, 30085 (each lemma relays its park's cover onto the `-` park it builds); 31398, 31406 (`accum_block_pending` hands the park's field over) |
+| `CLOSEF-583` | (F3) the outer `∨ True` | 2 / 1 | 31398, 31406 |
+| `MT-583` | (F4) the mapping-top conjunct's `∨ True` | 5 / 2 | 30094 (twice, one line), 30419 (`Or.inr h_tr`, item 581's own (F4) site); 31398, 31406 |
+| `RESLAND-CTB-583` | (F5) `closeThenBlock`'s `have h_res_land` | 3 / 1 | 27927, 27928 (`deeperLandingResume h_valF …`, twice); 28354 (the opener's argument, item 581's (F5) site) |
+| `BIRTH-583` | (F1) line 28121: `ksv` → `FrameLevel.map nv :: ksv`, the route kept unclosed | 1 / 1 | 28134: the mapping-top conjunct returns `ResumeFrames … ksv`, not `… (map nv :: ksv)` |
+
+The only caller of the two consumers is the dispatcher `accum_block_pending`, which reads the field off the park (`h_closeF99`, `h_closeF369`).  So round 1 names no writer for (F2) – (F4): the writers are wherever a `pendingBlockContent` / `pendingBlock` park is built.
+
+*(ii) Round 2 — the same three fields flipped on the two `PendingNode` constructors too* (lines 2768 / 2781, 2987 / 3000).
+
+| Tag | Errors / declarations | By declaration |
+|---|---|---|
+| `COVER2-583` | 9 / 3 | `accum_block_on_closeThenBlock` 1 (28288); `accum_content_on_pendingBlock_indented` 3; `accum_content_pending` 5 |
+| `CLOSEF2-583` | 11 / 6 | `accum_flow_open_depth0` 1; `accum_block_on_closeThenBlock` 1 (28288); `accum_block_on_pendingBlockContent` 1; `accum_block_on_pendingBlock` 1; `accum_content_on_pendingBlock_indented` 3; `accum_content_pending` 4 |
+| `MT2-583` | 13 / 5 (10 lines; three are reported twice) | `accum_block_on_closeThenBlock` 1 (28288); `accum_block_on_pendingBlockContent` 1; `accum_block_on_pendingBlock` 1 (30419); `accum_content_on_pendingBlock_indented` 6 (3 lines); `accum_content_pending` 4 |
+
+Read in the file, the round-2 sites are relays once more: `h_cv.imp … id`, `h_mt.imp …`, `match … | Or.inr _ => Or.inr trivial`, or a park's field handed on by name (40871).  The literal declines seen so far, each read in the file and none counted by an instrument: the cover at 28122, 28137, 28138 (the three arms of `h_seqFrames` in `accum_block_on_closeThenBlock`, behind the one relay site 28288); the mapping-top fact at 28137, at 40533 / 40662 / 40788 (`accum_content_pending`), and the no-push half at 29518 ("the content twin carries no top bound").  28138 relays `h_valF`'s own decline (`h_tr`).  No fixpoint: every round moves the count to the next relay ring (`h_valF`, `h_seqF`, the content parks), and `rounds` in a spec repeats the SAME flip behind sorried sites, it does not walk upstream.
+
+*(iii) What the rounds settle.*  (F2), (F3) and (F4) are three conjuncts of one premise, so they share sites (31398 / 31406 in round 1; 28288 and 40871 in round 2) and travel as one carrier: one field of the two block parks, written at the parks' births.  (F5) is `h_valF`'s `∨ True` read through `deeperLandingResume` — a different field of a different park (the mapping-value park), 2 sites.  (F1) is not what item 581 called it: the mapping's frame IS at the item-388 birth (`closeF` returns `ResumeFrames … (map nv :: ksv)` and the code closes it with `level_inv`), and keeping it costs one conjunct (28134).  Keeping it pays none of the six sites by itself: each stands in the `FrameLevel.map k ∉ ks` branch of a `by_cases`, and what turns that branch into a contradiction is the cover (`preprocess_landing_mem_or_seq` reads `map k ∈ ks` off `Covered`).  So the six split again: two need a cover whose floor reaches `k` (29667, 30435), two are sequence tops with the key cleared (29666, 30434), two are no-pop landings where no cover is consulted at all (29653, 30421).
+
+*(iv) One asymmetry, read not measured.*  In the no-pop branch `accum_block_on_pendingBlock` derives `n ≤ k` and pays `n < k` with `deeperLandingResumeSeq` and `n = k` with `h_mt` (30380 – 30419); `accum_block_on_pendingBlockContent`'s no-pop branch is a bare `fun _ => Or.inr trivial` (29653) although it destructures the same `closeF` and `h_mt`.  Whether the content lemma has the floor fact the other spends (`landing_floor_of_arm`) is a probe build, not done here.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 6..12 / 3..5 | REFUTED, low — 4 / 3.  The consumers have one caller. |
+| P2 | 4..8 / 3..5 | REFUTED, low — 2 / 1. |
+| P3 | 6..12 / 3..5 | REFUTED, low — 5 / 2. |
+| P4 | 3..5 / 1 | HELD — 3 / 1. |
+| P5 | 0, amended to 0 or 1 | HELD as amended — 1 / 1; the first form was wrong. |
+| P6 | no shared site | REFUTED — the three field flips share the dispatcher's two sites: one premise, three conjuncts. |
+| P7 | 10..20 | REFUTED, low — 9. |
+| P8 | 4..10 | REFUTED, high — 11. |
+| P9 | 8..16 | HELD — 13 (10 lines). |
+| P10 | 31398 / 31406 gone | HELD. |
+
+P1 – P3 taught the same thing as P6: the price of a field is not at its consumer.  A park's field is read by one dispatcher and written at every birth of that park, so the flip belongs on the constructor, and even there one round finds the next ring of relays.
+
+**Gates.**  No library, test or guard file changed; eight specs and one `declaredGaps` row (582, the trace lane's) are the only changes besides this entry.  `lake run census-dashboard -- --diff origin/fix-a-grammar-completeness`: directed 0 / population 0.  Every flip printed `identical=true` on `StreamAccum.lean` (hash `7f3c73c8881eb21a` both sides) and rebuilt `L4YAML` on the restored tree, exit 0; `--dry` finds every anchor.  Full `lake build`: 2,671 jobs, 12 warnings, exit 0.  `lake exe adversarialinstantiation` 65314 / 65314 (Priority 120's 20 rows among them).  `run-all-tests` exit 0; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (570 entries, items 11..583, 3 gaps), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`: green.  NOT run: `check-hygiene`.  No declaration touched, so no axiom census.
+
+**NEXT —** the narrowing's prerequisite, one carrier at a time.  (1) PROBE (iv): port `accum_block_on_pendingBlock`'s no-pop arm into `accum_block_on_pendingBlockContent` at 29653 (`n < k` by `deeperLandingResumeSeq`, `n = k` by `h_mt`); a build says whether the floor fact is there.  If it is, `RES-LAND-494` reads 11 / 3 with no new premise.  (2) The block parks' `h_closeF` as ONE carrier: an instrument that walks the flip upstream ring by ring (flip, read the relays, add their premises to the spec, repeat) until only literal declines are left — a `scripts-flip` mode, Lean (Rule 9) — and its count for the cover, the frames and the mapping-top fact together.  (3) (F5): `h_valF`'s `∨ True` at the mapping-value park, the same walk.  (4) Then pay, `RES-LAND-494` re-read after each; at 0 / 0 the surface and trace flips are applied together (item 579's NEXT (2)).  The item-388 birth keeping its frame (28121 / 28134) is not on the path by itself and is left alone.  Step 12.3.4.2's slot side stays where item 541 left it.  Trace side: the under-run of `flowOpen` waits on (4).  The block-scalar walk, the preprocess and the directive line of item 576's NEXT (1b) are still owed.
