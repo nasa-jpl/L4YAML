@@ -25840,7 +25840,8 @@ def endOk (i : String) (s' : ScannerState) : Bool :=
 /-- The loops, from every reached state advanced 0 / 1 / 2, fuel 0 / 1 / 2 / the scanner's own,
 block and flow, floors -1 / 0 / 2, empty and non-empty accumulators (and a protected prefix for
 the double-quoted loop): (runs that return under the premise, those across a line, those not
-free; runs that return from a `[206]` start, those not free). -/
+free; runs that return from a `[206]` start, those not free; over EVERY returned run, both
+groups, those failing `endOk`). -/
 def walkQ (dq : Bool) (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
   let mut n := 0; let mut cross := 0; let mut bad := 0; let mut m := 0; let mut mbad := 0
   let mut endBad := 0
@@ -25870,7 +25871,9 @@ def walkQ (dq : Bool) (rows : List String) : Nat × Nat × Nat × Nat × Nat × 
                 | .error _ => pure ()
   return (n, cross, bad, m, mbad, endBad)
 
-/-- The steps themselves; the premise is the opening quote under the cursor. -/
+/-- The steps themselves; the premise is the opening quote under the cursor: (steps that return
+at a quote, those across a line, those not free; steps that return off a quote, those not free;
+over EVERY returned step, both groups, those failing `endOk`). -/
 def walkStep (dq : Bool) (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
   let mut n := 0; let mut cross := 0; let mut bad := 0; let mut m := 0; let mut mbad := 0
   let mut endBad := 0
