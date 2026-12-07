@@ -25818,6 +25818,66 @@ def testPlainWalkForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
   check state "P176 G5 the endpoint reading refuses an offset inside a character, past the end, and an end before the start; reads exact boundaries, the end of input included" P176.g5
 end P176Test
 
+namespace P178
+open ExplicitOnlyMirror
+/-! **Priority 178 (item 578): the explicit-only narrowing of `[211]`'s `implicitContinue`, re-read
+at the bare-after-bare family `P175` found (`k:⏎[a]`).**  A pricing item: no statement of the
+library is restated here.  Each row pins the parser's (documents, root arity) — `none` = refused —
+beside the document-start count of the explicit-only walk and of today's broad constructor
+(Priority 68's `docsWalk`; a count of document starts, NOT a membership oracle). -/
+
+/-- (input, parser, explicit-only starts, broad starts). -/
+def rows : List (String × Option (Nat × Nat) × Nat × Nat) :=
+  [("k:\n[a]", none, 1, 2), ("k:\n{a: 1}", none, 1, 2), ("k:\n\"x\"", none, 1, 2),
+   ("k:\n'x'", none, 1, 2), ("k:\nx", none, 1, 2), ("k:\n- a", some (1, 1), 1, 2),
+   ("k:\n[a]: b", some (1, 2), 1, 2), ("- k:\n  [a]: b", some (1, 1), 1, 1),
+   ("? \n[a]: b", some (1, 2), 1, 2), ("k: &x\n[a]: b", some (1, 2), 1, 2),
+   ("k: !t\n[a]: b", some (1, 2), 1, 2), ("a\n--- &x\n- *x", some (2, 0), 2, 3),
+   ("a: 1\nb: 2", some (1, 2), 1, 2), ("a\n[b]", some (1, 0), 1, 2), ("- a\n[b]", none, 1, 2),
+   ("[a]\n[b]", none, 1, 2), ("[a]\nb", none, 1, 2), ("a: 1\n[b]", none, 1, 2),
+   ("\"a\"\n\"b\"", none, 1, 2), ("a\n...\n[b]", some (2, 0), 2, 2),
+   ("k:\n...\n[a]", some (2, 1), 2, 2), ("k:\n---\n[a]", some (2, 1), 2, 3),
+   ("k:\n--- [a]", some (2, 1), 2, 2), ("k:\n# c\n[a]", none, 1, 2)]
+
+/-- G1: the table is what the parser and the two walks say, row by row (24 rows). -/
+def g1 : Bool :=
+  rows.length == 24 &&
+    rows.all fun (i, p, e, b) => parserRow i == p && explicitOnlyDocs i == e && broadDocs i == b
+
+/-- G2: on every accepted row (13) the parser's document count is the explicit-only count; it is
+the broad count on 4 of them only — the rows with no second column-0 content line to split at. -/
+def g2 : Bool :=
+  let acc := rows.filterMap fun (_, p, e, b) => p.map fun (d, _) => (d, e, b)
+  acc.length == 13 && acc.all (fun (d, e, _) => d == e) &&
+    (acc.filter fun (d, _, b) => d == b).length == 4
+
+/-- G3: the 11 refused rows — `P175`'s `k:⏎[a]` and its siblings — each have one explicit-only
+start and two broad ones: the second bare document is the only split the broad walk adds. -/
+def g3 : Bool :=
+  let ref := rows.filter fun (_, p, _, _) => p.isNone
+  ref.length == 11 && ref.all fun (_, _, e, b) => e == 1 && b == 2
+
+/-- G4: the readings are not constant — a `...` or a `---` between the two nodes turns each
+refused shape into an accepted two-document one, with both walks at 2 (or 3 under `---`). -/
+def g4 : Bool :=
+  parserRow "k:\n[a]" == none && parserRow "k:\n...\n[a]" == some (2, 1) &&
+    parserRow "k:\n--- [a]" == some (2, 1) && parserRow "a\n[b]" == some (1, 0) &&
+    explicitOnlyDocs "k:\n...\n[a]" == 2 && explicitOnlyDocs "k:\n[a]" == 1 &&
+    broadDocs "k:\n[a]" != explicitOnlyDocs "k:\n[a]"
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+example : g4 = true := by native_decide
+end P178
+namespace P178Test
+def testBareAfterBarePrice (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P178 G1 the bare-after-bare family, 24 rows: parser (documents, arity), explicit-only starts, broad starts, as tabled" P178.g1
+  check state "P178 G2 on the 13 accepted rows parser documents = the explicit-only count; = the broad count on 4 only" P178.g2
+  check state "P178 G3 the 11 refused rows (`k:⏎[a]` and siblings): explicit-only 1, broad 2" P178.g3
+  check state "P178 G4 a `...` or `---` between the two nodes turns the refused shape into two documents" P178.g4
+end P178Test
+
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -26291,6 +26351,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P172Test.testForbiddenFree state
   P174Test.testScannerForbidden state
   P176Test.testPlainWalkForbiddenFree state
+  P178Test.testBareAfterBarePrice state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
