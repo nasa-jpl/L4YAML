@@ -157,8 +157,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `open_step_bracket`, `goOut_pending_of_dirRun`, `open_no_residue`, `scanSeed_dirInv` (StreamBridge 125 → 130).  D-test-only 474 → 476,
 -- B-roster 3113 → 3111 (thm 2850 → 2848), cluster-roots 1455 → 1454: `preprocess_preserves_directivesPresent` and its dependency
 -- `saveSimpleKey_preserves_directivesPresent` leave the roster (read off the roster's diff), now called by `open_step_bracket`.
+-- 2026-12-06 (item 574): population 14209 → 14221 (thm +10, def +2), unreached 6079 → 6091, A-campaign 1244 → 1256 —
+-- `TraceOf/ForbiddenFree.lean` (`SLineStart`, `SForbiddenFree`, the algebra, `dispatchStructural_of_boundary`); on no capstone
+-- until the `[206]` flip spends them.  B-roster 3111 → 3110, D-test-only 476 → 477: `Acceptance.NotDocMarker` is read by `P174`.
 def expectedDeadCensus : String :=
-  "population=14209 thm=10262 def=2556 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6079 thm=4328 A-campaign=1244 A-orphan=93 C-api=1248 D-test-only=476 B-roster=3111 thm=2848 cluster-roots=1454"
+  "population=14221 thm=10272 def=2558 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6091 thm=4338 A-campaign=1256 A-orphan=93 C-api=1248 D-test-only=477 B-roster=3110 thm=2848 cluster-roots=1454"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

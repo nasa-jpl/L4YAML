@@ -1584,7 +1584,6 @@ L4YAML.Proofs.RegisterWitness.StepLanding def
 L4YAML.Proofs.Indexed.WellBehaved.parseNode_flowNesting_ix thm
 L4YAML.Proofs.Indexed.NodeProofs.parseSinglePairMapping_aad thm
 L4YAML.Proofs.Acceptance.PlainOneLineOk.mk ctor
-L4YAML.Proofs.Acceptance.NotDocMarker def
 L4YAML.Scanner.Indexed.hexStringValue_empty thm
 L4YAML.Proofs.RoundTripComposition.roundtrip_typed_string_hello thm
 L4YAML.Proofs.EmitterScannability.MapInteriorSeparators'_narrow thm
