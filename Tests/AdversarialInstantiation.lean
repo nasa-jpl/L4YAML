@@ -22978,7 +22978,7 @@ example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, b, _⟩ := h
   exact ⟨flow_open_step sp_start sc s' h_ok h0 h1 hO, b⟩
 
--- The fold's use of `flowOpen` (restated by items 567 and 572): the bracket and `¬ OpenResidue` are the
+-- The fold's use of `flowOpen` (restated by items 567 and 573): the bracket and `¬ OpenResidue` are the
 -- step's own (`open_step_bracket`, `open_no_residue`); a `FlowInv` is taken from the field only off a
 -- finished content node or an under-run.
 example {B BF : ScannerState → Prop} {input : String} (g : ScanTraceGap B BF input)
@@ -25256,7 +25256,7 @@ def fixtureRows : List (List Row × Bool) :=
    ([⟨"pendingMapValue", 0, 1⟩], false), ([⟨"pendingBlock", 0, 1⟩], false),
    ([], true), ([], true), ([⟨"pendingContent", 0, 1⟩], true)]
 end P170
-namespace P172
+namespace P173
 open L4YAML L4YAML.Scanner L4YAML.Surface
 open L4YAML.Proofs.Serialization.TokenEvents L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 open L4YAML.Proofs.DirectiveRuns
@@ -25300,7 +25300,7 @@ def fixtureRows : List ((Nat × Nat × Nat × Nat × Nat) × (Nat × Nat × Nat 
    ((1, 0, 0, 0, 1), (1, 1, 0, 0), some true), ((1, 0, 0, 0, 1), (1, 0, 0, 0), some true),
    ((0, 0, 0, 0, 0), (0, 0, 0, 0), some false), ((0, 0, 0, 0, 0), (0, 0, 0, 0), some false),
    ((0, 0, 0, 0, 0), (0, 0, 0, 0), some false)]
-end P172
+end P173
 
 namespace P171
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
@@ -25423,6 +25423,77 @@ namespace P171Test
 def testVerdictRefuted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P171 G1 `a⏎--- &x⏎- *x`: accepted, two documents; the scanner's events define `x` before its use (the folded trace `[useAlias x]` is a lemma)" P171.g1
 end P171Test
+
+namespace P172
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+/-! **Priority 172 (item 572): the `[206]` narrowing of `[207]`, by statement first.**  The candidate
+premise of `SLBareDocument.mk` / `TLBareDocument.mk` (`scripts/flips/item572_forbidden_free.json`):
+no line start strictly inside the span begins `[206] c-forbidden`.  Read here as a `Bool` on
+`(input, offset, column, length)`: the spans the scanner reads as bare documents pass, the folded
+ones fail. -/
+
+def ffGo : List Char → Bool → Nat → Bool
+  | _, _, 0 => true
+  | [], _, _ => true
+  | c :: cs, atStart, n + 1 =>
+    !(atStart && L4YAML.Grammar.isCForbiddenPrefix (c :: cs)) && ffGo cs (c == '\n' || c == '\r') n
+
+def forbiddenFree (input : String) (off col len : Nat) : Bool :=
+  ffGo (input.toList.drop off) (col == 0) len
+
+/-- G1: 27 spans.  `true` = a span the scanner's reading takes as a bare document (or a plain
+line that is not `[206]`); `false` = a folded span, or one the scanner refuses.  Every span lies
+inside its input. -/
+def spans : List (String × Nat × Nat × Nat × Bool) :=
+  [("a\n...", 0, 0, 5, false), ("a\n...", 0, 0, 2, true),
+   ("a\n---", 0, 0, 5, false), ("a\n---", 0, 0, 2, true),
+   ("a\n--- &x\n- *x", 0, 0, 9, false), ("a\n--- &x\n- *x", 0, 0, 2, true),
+   ("a\n--- &x\n- *x", 5, 3, 8, true),
+   ("a\n...b", 0, 0, 6, true), ("a\n ...", 0, 0, 6, true), ("a\n... b", 0, 0, 7, false),
+   ("--- a\n...", 3, 3, 3, true), ("---\na\n---", 3, 3, 3, true), ("---\na\n---", 3, 3, 6, false),
+   ("|\n...\n", 0, 0, 2, true), ("|\n...\n", 0, 0, 6, false),
+   ("\uFEFF---", 1, 0, 3, false), ("---", 0, 0, 3, false), ("----", 0, 0, 4, true),
+   ("---a", 0, 0, 4, true), ("- ---", 0, 0, 5, true), ("-", 0, 0, 1, true), ("", 0, 0, 0, true),
+   ("\"a\n...\"", 0, 0, 7, true), ("\"a\n... \"", 0, 0, 8, false), ("[a,\n...\n]", 0, 0, 9, false),
+   ("a\r\n...", 0, 0, 6, false), ("a\r...", 0, 0, 5, false)]
+
+def g1 : Bool :=
+  spans.all fun (i, o, c, l, e) => o + l ≤ i.length && forbiddenFree i o c l == e
+
+def refused : List String := ["a\n... b", "\"a\n... \"", "[a,\n...\n]"]
+
+def accepted : List (String × Nat × List Event) :=
+  [("a\n...", 1, [Event.endDocument]), ("a\r...", 1, [Event.endDocument]),
+   ("a\r\n...", 1, [Event.endDocument]), ("|\n...\n", 1, [Event.endDocument]),
+   ("a\n---", 2, [Event.beginDocument]), ("\uFEFF---", 1, [Event.beginDocument]),
+   ("---", 1, [Event.beginDocument]),
+   ("---\na\n---", 2, [Event.beginDocument, Event.beginDocument]),
+   ("a\n--- &x\n- *x", 2, [Event.beginDocument, Event.defineAnchor "x", Event.useAlias "x"]),
+   ("--- a\n...", 1, [Event.beginDocument, Event.endDocument]),
+   ("a\n...b", 1, []), ("a\n ...", 1, []), ("----", 1, []), ("---a", 1, []), ("- ---", 1, []),
+   ("-", 1, []), ("", 0, []), ("\"a\n...\"", 1, [])]
+
+/-- G2: the parser and scanner side of EVERY input of `spans`.  The readings are as listed; an
+input with a failing span is refused, or the scanner's events carry a marker (the document count
+alone would not say so); an input with no marker event has no failing span. -/
+def g2 : Bool :=
+  let ev (s : String) := ((parseYaml s).toOption.map (·.size), (scan s).toOption.map tokenEvents)
+  let marker (e : List Event) := e.contains Event.beginDocument || e.contains Event.endDocument
+  refused.all (fun s => ev s == (none, none)) &&
+    accepted.all (fun (s, n, e) => ev s == (some n, some e)) &&
+    spans.all fun (i, _, _, _, ok) =>
+      refused.contains i ||
+        accepted.any fun (s, _, e) => s == i && (ok || marker e)
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+end P172
+namespace P172Test
+def testForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P172 G1 the `[206]` premise on 27 spans: holds on the scanner's bare documents, fails on the folded ones; every span inside its input" P172.g1
+  check state "P172 G2 every span's input read (3 refused, 18 accepted): a failing span's input is refused or its events carry a marker" P172.g2
+end P172Test
 
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
@@ -25894,6 +25965,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P166Test.testOpenFactsProducer state
   P169Test.testIffSkeleton state
   P171Test.testVerdictRefuted state
+  P172Test.testForbiddenFree state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

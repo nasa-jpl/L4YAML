@@ -1921,7 +1921,7 @@ lemma flow_open_of_depth0 {sp_start : SurfPos} {sc s' : ScannerState}
 /-- **What a depth-0 `[` / `{` owes beside the depth-0 state** (item 567): the premise of
 `flow_open_of_depth0` at one preprocess — the character is a bracket.  The landing behind `...` is
 paid (item 568, `docEnd_landing`); the under-run is not excluded but a side (item 570, `OpenUnderRun`);
-the bracket itself is the step's (item 572, `open_step_bracket`). -/
+the bracket itself is the step's (item 573, `open_step_bracket`). -/
 @[expose] def OpenLanding (c : Char) : Prop := c = '[' ∨ c = '{'
 
 /-- A flow dispatch that takes its character at depth 0 read `[` or `{`: `]`, `}` and `,` are refused there. -/
@@ -1939,7 +1939,7 @@ lemma flow_dispatch_bracket {s s' : ScannerState} {c : Char}
   repeat (any_goals (split at h))
   all_goals simp_all
 
-/-- **The step that opens a flow collection at depth 0** (item 572): no directive run is pending
+/-- **The step that opens a flow collection at depth 0** (item 573): no directive run is pending
 (`[209]`'s check stands before the flow dispatch) and the character is a bracket. -/
 lemma open_step_bracket {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
     (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel) :
@@ -2017,7 +2017,7 @@ lemma goOut_pending_of_dirRun : ∀ (l : List (Positioned YamlToken)) (o : Bool)
         | exact goOut_pending_of_dirRun ts _ _ (by simp_all) h
         | (split <;> exact goOut_pending_of_dirRun ts _ _ (by simp_all) h)
 
-/-- **No residue at a depth-0 open** (item 572), from the directive-run invariant. -/
+/-- **No residue at a depth-0 open** (item 573), from the directive-run invariant. -/
 lemma open_no_residue {sc s' : ScannerState} (hI : L4YAML.Proofs.DirectiveRuns.DirInv sc)
     (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel) :
     ¬ OpenResidue sc := by
@@ -2039,7 +2039,7 @@ structure ScanTraceGap (B BF : ScannerState → Prop) (input : String) : Prop wh
     Depth0 ⟨input.toList, 0⟩ sc ∧ B sc → TDepth0 ⟨input.toList, 0⟩ s' ∧ B s'
   /-- `[` / `{` at depth 0, over `flow_open_of_depth0`: the block side owes the step off a finished
   content node or an under-run park (the implicit-key open); `OpenFacts`, the bracket and the absence
-  of a residue are the fold's (item 572). -/
+  of a residue are the fold's (item 573). -/
   flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
     Depth0 ⟨input.toList, 0⟩ sc ∧ B sc →
     (OpenFinished ⟨input.toList, 0⟩ sc ∨

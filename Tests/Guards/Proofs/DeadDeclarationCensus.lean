@@ -153,7 +153,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `ExactSurfaceLanguage`, `IffGap` with its projections, `IffGap.converse`, `parse_iff_grammar_of_gap` (Converse); none is on a
 -- capstone until 7.7 is one.  A-orphan 94 → 93: not traced by name; `parseYaml_of_gap` gaining a library caller (`parse_iff_grammar_of_gap`) is the candidate.
 -- 2026-12-06 (item 570): population 14203 → 14204 (def +1), unreached 6073 → 6074, A-campaign 1238 → 1239 — `OpenUnderRun`.
--- 2026-12-07 (item 572): population 14204 → 14209 (thm +5), unreached 6074 → 6079, A-campaign 1239 → 1244 — `flow_dispatch_bracket`,
+-- 2026-12-07 (item 573): population 14204 → 14209 (thm +5), unreached 6074 → 6079, A-campaign 1239 → 1244 — `flow_dispatch_bracket`,
 -- `open_step_bracket`, `goOut_pending_of_dirRun`, `open_no_residue`, `scanSeed_dirInv` (StreamBridge 125 → 130).  D-test-only 474 → 476,
 -- B-roster 3113 → 3111 (thm 2850 → 2848), cluster-roots 1455 → 1454: `preprocess_preserves_directivesPresent` and its dependency
 -- `saveSimpleKey_preserves_directivesPresent` leave the roster (read off the roster's diff), now called by `open_step_bracket`.
