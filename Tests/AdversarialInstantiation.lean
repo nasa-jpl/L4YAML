@@ -23,6 +23,7 @@ public import L4YAML.Proofs.Serialization.TraceOf.Document
 public import L4YAML.Proofs.Serialization.TraceOf.DocBridge
 public import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public import L4YAML.Proofs.Serialization.TraceOf.Converse
+public import L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
 public import L4YAML.Proofs.Parser.StreamCompleteness
 public meta import L4YAML.Proofs.Parser.TokenGrammar
 public meta import L4YAML.Parser.Composition
@@ -25447,6 +25448,132 @@ def testForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
   check state "P172 G2 every span's input read (3 refused, 18 accepted): a failing span's input is refused or its events carry a marker" P172.g2
 end P172Test
 
+namespace P174
+/-! **Priority 174 (item 574): the scanner-side `[206]` fact, by statement first.**  In an input
+the scanner accepts, the line starts that begin `[206] c-forbidden` are exactly the positions of
+its `---` / `...` tokens.  Line starts are read off the text (the input's start, a leading BOM
+passed, behind `\n` or `\r`), by byte offset. -/
+
+def forbGo : List Char → Bool → Nat → List Nat → List Nat
+  | [], _, _, acc => acc.reverse
+  | c :: cs, atStart, off, acc =>
+    let acc := if atStart && L4YAML.Grammar.isCForbiddenPrefix (c :: cs) then off :: acc else acc
+    forbGo cs ((c == '\n' || c == '\r') || (off == 0 && c == '\uFEFF')) (off + c.utf8Size) acc
+
+/-- Byte offsets of the `[206]` line starts of an input. -/
+def forbidden (s : String) : List Nat := forbGo s.toList true 0 []
+
+/-- Byte offsets of the scanner's `---` / `...` tokens; `none` where it refuses. -/
+def markers (s : String) : Option (List Nat) :=
+  (scan s).toOption.map fun ts =>
+    (ts.toList.filter fun t => t.val == .documentStart || t.val == .documentEnd).map (·.pos.offset)
+
+/-- (accepted, accepted with a `[206]` line start, accepted and the two lists differ). -/
+def tally (rows : List String) : Nat × Nat × Nat :=
+  rows.foldl (fun (a, b, c) s =>
+    match markers s with
+    | none => (a, b, c)
+    | some m => (a + 1, if (forbidden s).isEmpty then b else b + 1,
+        if m == forbidden s then c else c + 1)) (0, 0, 0)
+
+def corpusRows : List String := (P113.allRows ++ P118.extraRows ++ P135.extraRows).eraseDups
+
+def fixtures : List String :=
+  ["", "---", "...", "---\n---", "...\n...", "--- |\n---", "--- |\n a\n...", "'a\n---'", "'a\n--- '",
+   "\"\n---\"", "%YAML 1.2\n---", "%YAML 1.2\n---\n...\n---", "- |\n  a\n---", "- |\n  a\n--- b",
+   "? a\n---", "a:\n---", "a:\n...", "[\n---]", "[\n--- ]", "#\n---", "\t\n---", " \n...",
+   "--- >\n...\n", "...\n\uFEFF---", "\uFEFF...", "a\r---", "a\r\n---\r\n...", "a\n---\tb", "a\n...\t",
+   "--- a\n--- b\n--- c", "|\n---", "|\n\n---", ">\n\n...\n", "|+\n\n...", "|-\n---\n", "a: |\n ---\n...",
+   "- a\n- b\n...\n- c", "a #\n---", "a\n---#", "a\n--- #", "a\n...#", "a\n... #", "&x\n---", "!t\n...",
+   "- &x\n---", "a: !t\n---", "a\n\n\n---", "a\n \n---", "---\n \n...", "'a'\n---", "\"a\"\n...",
+   "[a]\n---", "{a: b}\n...", "? \n---", "- \n...", "-\n---", "?\n...", ":\n---", "*x\n---",
+   "&x a\n--- *x", "---\n---\n---", "...\n...\n...", "--- ---", "--- ...", "... ---", "---\n... a"]
+
+/-- G1: the corpus — 792 rows, 627 accepted, 158 of them with a `[206]` line start, 0 differ. -/
+def g1 : Bool := corpusRows.length == 792 && tally corpusRows == (627, 158, 0)
+
+/-- G2: 66 fixtures at the walks that cross a break (block scalar, quoted, comment, directive,
+blank lines, BOM, `\r`) — 59 accepted, 0 differ; and no fixture the scanner refuses is one the
+parser accepts. -/
+def g2 : Bool :=
+  fixtures.length == 66 && (tally fixtures).1 == 59 && (tally fixtures).2.2 == 0 &&
+    fixtures.all fun s => (markers s).isSome || (parseYaml s).toOption.isNone
+
+/-- G3: the refuter sees a difference where there is one — a `[206]` line start the token list
+does not hold (`P171`'s folded reading of `a⏎--- &x⏎- *x` has no marker at offset 2). -/
+def g3 : Bool := forbidden "a\n--- &x\n- *x" == [2] && ([] : List Nat) != forbidden "a\n--- &x\n- *x"
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+
+/-! The algebra of `SForbiddenFree`, instantiated: the span of `a⏎b` is free by its two lines
+joined at the break (`oneLine`, `append`), its tail and its prefix are free (`tail`, `shorten`,
+`nil`); the span over `a⏎---` is not, by the `Bool` reading (`sCForbidden_iff`); and at a
+column-0 `---` the structural dispatch is the marker's own step
+(`dispatchStructural_of_boundary`). -/
+section Algebra
+open L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
+
+def sA : SurfPos := ⟨"a\nb".toList, 0⟩
+def sB : SurfPos := ⟨"b".toList, 0⟩
+def sE : SurfPos := ⟨[], 1⟩
+
+lemma not_forb (l : List Char) (h : L4YAML.Grammar.isCForbiddenPrefix l = false) :
+    ¬ SCForbidden ⟨l, 0⟩ := fun hf => by rw [(sCForbidden_iff l).1 hf] at h; exact absurd h (by decide)
+
+lemma free_line1 : SForbiddenFree sA sB :=
+  oneLine (body := "a\n".toList) (by decide) (by decide) (fun _ => not_forb _ (by decide))
+
+lemma free_line2 : SForbiddenFree sB sE :=
+  oneLine (body := "b".toList) (by decide) (by decide) (fun _ => not_forb _ (by decide))
+
+/-- The two lines joined at the break. -/
+lemma free_both : SForbiddenFree sA sE :=
+  append (p := "a\n".toList) free_line1 free_line2 (by decide) (fun _ => rfl)
+
+/-- Its tail from the second line, its prefix, and an empty span. -/
+lemma free_tail : SForbiddenFree sB sE :=
+  tail (p := "a\n".toList) free_both (by decide) (fun _ => Or.inr ⟨'\n', by decide, by decide⟩)
+lemma free_shorten : SForbiddenFree sA sB := shorten free_both (by decide)
+lemma free_nil : SForbiddenFree sE sE := nil (Nat.le_refl _)
+
+/-- The folded span of `P171` is NOT free: `---` and a space stand at the line start after `a⏎`. -/
+example : ¬ SForbiddenFree ⟨"a\n--- &x\n".toList, 0⟩ ⟨[], 0⟩ := fun h =>
+  h "a\n".toList "--- &x\n".toList (by decide) (by decide) (Or.inr ⟨'\n', by decide, by decide⟩)
+    ((sCForbidden_iff _).2 (by decide))
+
+/-- `NotDocMarker` excludes `[206]`, at a position that is not a marker. -/
+lemma notMarker_not_forb : ¬ SCForbidden ⟨sA.chars, 0⟩ :=
+  not_sCForbidden_of_notDocMarker (sp := sA)
+    (fun _ => ⟨fun r h => by simp [sA] at h, fun r h => by simp [sA] at h⟩) rfl
+
+/-- At a column-0 `---` the dispatch is `scanDocumentStart`; at `...`, `scanDocumentEnd`. -/
+def dispatchIs (input : String) (c : Char) : Bool :=
+  let s := ScannerState.mk' input
+  s.col == 0 && atDocumentBoundary s &&
+    match scanNextToken_dispatchStructural s c with
+    | .ok (some r) =>
+      (atDocumentStart s && r.tokens.size == (scanDocumentStart s).tokens.size) ||
+        (atDocumentEnd s &&
+          (scanDocumentEnd s).toOption.map (·.tokens.size) == some r.tokens.size)
+    | _ => false
+example : dispatchIs "--- a" '-' = true := by native_decide
+example : dispatchIs "...\n" '.' = true := by native_decide
+lemma dispatch_some (s : ScannerState) (c : Char) (r : Option ScannerState) (h0 : s.col = 0)
+    (hb : atDocumentBoundary s = true) (h : scanNextToken_dispatchStructural s c = .ok r) :
+    r.isSome = true := by
+  rcases dispatchStructural_of_boundary h0 hb h with ⟨_, rfl⟩ | ⟨_, _, _, rfl⟩ <;> rfl
+end Algebra
+end P174
+namespace P174Test
+def testScannerForbidden (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P174 G1 the corpus: the `[206]` line starts of an accepted input are its marker tokens' positions (627 accepted, 158 with one, 0 differ)" P174.g1
+  check state "P174 G2 66 fixtures at the break-crossing walks: 59 accepted, 0 differ; none refused by the scanner alone" P174.g2
+  check state "P174 G3 the refuter sees a `[206]` line start with no marker token" P174.g3
+end P174Test
+
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -25918,6 +26045,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P169Test.testIffSkeleton state
   P171Test.testVerdictRefuted state
   P172Test.testForbiddenFree state
+  P174Test.testScannerForbidden state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
