@@ -25818,6 +25818,157 @@ def testPlainWalkForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
   check state "P176 G5 the endpoint reading refuses an offset inside a character, past the end, and an end before the start; reads exact boundaries, the end of input included" P176.g5
 end P176Test
 
+namespace P177
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
+/-! **Priority 177 (item 577): the quoted walks' half of the scanner-side `[206]` fact, by statement
+first.**  Unlike the plain walk, the quoted loops read no boundary before their first character, so
+the loops' lemmas carry a premise (the start is not `[206]`) and the steps' the opening quote.  Both
+are read here with and without the premise: under it no span holds a `[206]` line start; without
+it some do, so the premise is owed. -/
+
+/-- The loops' premise by the `Bool` reading: the start is not a `[206]` line start. -/
+def h0 (i : String) (sc : ScannerState) : Bool :=
+  match P176.charIdx? i sc.offset with
+  | some a => P172.forbiddenFree i a sc.col 1
+  | none => false
+
+/-- The rest of `ScannerSurfCorr` at a returned state: the same input, and `inputEnd` its byte
+length (`end_eq`).  A run that returns without it is counted as not free. -/
+def endOk (i : String) (s' : ScannerState) : Bool :=
+  s'.input == i && s'.inputEnd == i.utf8ByteSize
+
+/-- The loops, from every reached state advanced 0 / 1 / 2, fuel 0 / 1 / 2 / the scanner's own,
+block and flow, floors -1 / 0 / 2, empty and non-empty accumulators (and a protected prefix for
+the double-quoted loop): (runs that return under the premise, those across a line, those not
+free; runs that return from a `[206]` start, those not free; over EVERY returned run, both
+groups, those failing `endOk`). -/
+def walkQ (dq : Bool) (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut cross := 0; let mut bad := 0; let mut m := 0; let mut mbad := 0
+  let mut endBad := 0
+  for i in rows do
+    for sc0 in P166.statesOf i do
+      for j in [0, 1, 2] do
+        let sc := P176.advN j sc0
+        for fuel in [0, 1, 2, sc.inputEnd - sc.offset + 1] do
+          for inFlow in [false, true] do
+            for ci in [(-1 : Int), 0, 2] do
+              for (content, p) in [("", 0), ("x \t", 0), ("x \t", 1)] do
+                if !dq && p == 1 then continue
+                let r := if dq then
+                    collectDoubleQuotedLoop sc content fuel sc.currentPos inFlow ci sc.inputEnd p
+                  else collectSingleQuotedLoop sc content fuel sc.currentPos inFlow ci sc.inputEnd
+                match r with
+                | .ok (_, s') =>
+                  let free := P176.spanFree i sc.offset s'.offset sc.col && endOk i s'
+                  if !endOk i s' then endBad := endBad + 1
+                  if h0 i sc then
+                    n := n + 1
+                    if s'.line > sc.line then cross := cross + 1
+                    if !free then bad := bad + 1
+                  else
+                    m := m + 1
+                    if !free then mbad := mbad + 1
+                | .error _ => pure ()
+  return (n, cross, bad, m, mbad, endBad)
+
+/-- The steps themselves; the premise is the opening quote under the cursor: (steps that return
+at a quote, those across a line, those not free; steps that return off a quote, those not free;
+over EVERY returned step, both groups, those failing `endOk`). -/
+def walkStep (dq : Bool) (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut cross := 0; let mut bad := 0; let mut m := 0; let mut mbad := 0
+  let mut endBad := 0
+  for i in rows do
+    for sc0 in P166.statesOf i do
+      for j in [0, 1, 2] do
+        let sc := P176.advN j sc0
+        match (if dq then scanDoubleQuoted sc else scanSingleQuoted sc) with
+        | .ok s' =>
+          let free := P176.spanFree i sc.offset s'.offset sc.col && endOk i s'
+          if !endOk i s' then endBad := endBad + 1
+          if sc.peek? == some (if dq then '"' else '\'') then
+            n := n + 1
+            if s'.line > sc.line then cross := cross + 1
+            if !free then bad := bad + 1
+          else
+            m := m + 1
+            if !free then mbad := mbad + 1
+        | .error _ => pure ()
+  return (n, cross, bad, m, mbad, endBad)
+/-- Fixtures at the quoted walks: a marker behind a fold, an escaped break, a blank line, `\r`;
+a `[206]` start with a quote behind it; indented and non-marker look-alikes. -/
+def extra : List String :=
+  ["\"a\n---\"", "\"a\n--- \"", "\"a\n...\n\"", "'a\n---'", "'a\n--- '", "'a\n...\n'", "\"a\\\n--- \"",
+   "\"a\\\n\n... \"", "\"a\n\n--- b\"", "'a\n\n--- b'", "--- \"", "--- '", "... \"x\"", "\"\\x41\n--- \"",
+   "\"a\r\n--- \"", "'a\r--- '", "\"a\n ---\"", "'a\n ... '", "k: \"a\n--- \"", "[\"a\n--- \"]", "\"é\n--- \"", "''\n--- ''"]
+def rows : List String := P174.corpusRows ++ P174.fixtures ++ extra
+
+/-- G1: the double-quoted loop — 13782 runs under the premise, 300 across a line, 0 not free; from
+a `[206]` start 60 runs return and all 60 are not free. -/
+def g1 : Bool := walkQ true rows == (13782, 300, 0, 60, 60, 0)
+
+/-- G2: the single-quoted loop — 6348 runs, 156 across a line, 0 not free; from a `[206]` start 20
+return, 20 not free.  The last component, here and in `G1` / `G3`, counts over EVERY returned
+run (the controls too) those failing `endOk`: 0. -/
+def g2 : Bool := walkQ false rows == (6348, 156, 0, 20, 20, 0)
+
+/-- G3: the steps — `scanDoubleQuoted` at a `"`: 83 return, 15 across a line, 0 not free;
+`scanSingleQuoted` at a `'`: 53, 6, 0.  Off a quote 214 and 190 return, 6 each not free. -/
+def g3 : Bool :=
+  walkStep true rows == (83, 15, 0, 214, 6, 0) && walkStep false rows == (53, 6, 0, 190, 6, 0)
+
+/-- G4: the fixtures, by the offset each step returns at (`none` = refused).  A marker behind a
+fold, an escaped break or a blank line is refused; `---"` and ` ---` are not markers; `--- "` read
+as a quoted scalar from its `-` returns, which is the run the steps' premise excludes. -/
+def g4 : Bool :=
+  let dq := fun i => (scanDoubleQuoted (ScannerState.mk' i)).toOption.map (·.offset)
+  let sq := fun i => (scanSingleQuoted (ScannerState.mk' i)).toOption.map (·.offset)
+  dq "\"a\n---\"" == some 7 && dq "\"a\n--- \"" == none && dq "\"a\n...\n\"" == none &&
+    dq "\"a\\\n--- \"" == none && dq "\"a\n\n--- b\"" == none && dq "\"a\r\n--- \"" == none &&
+    dq "\"a\n ---\"" == some 8 && dq "\"é\n--- \"" == none &&
+    sq "'a\n---'" == some 7 && sq "'a\n--- '" == none && sq "'a\r--- '" == none &&
+    sq "'a\n ... '" == some 9 && sq "''\n--- ''" == some 2 &&
+    dq "--- \"" == some 5 && sq "--- '" == some 5 &&
+    !P176.spanFree "--- \"" 0 5 0 && !P176.spanFree "--- '" 0 5 0 &&
+    !h0 "--- \"" (ScannerState.mk' "--- \"") && h0 "\"a\"" (ScannerState.mk' "\"a\"")
+
+/-- G5: `endOk` refuses a returned state whose `inputEnd` or input is not the row's, and accepts
+the scanner's own on `"é"` (4 bytes) and on the empty input.  The wrong inputs are of 5, 3 and
+(`"ab"`, `"è"`) the same 4 bytes, so a length-only reading fails it. -/
+def g5 : Bool :=
+  let s0 := ScannerState.mk' "\"é\""
+  match scanDoubleQuoted s0 with
+  | .ok s' =>
+      endOk "\"é\"" s' && s'.offset == 4 && s'.inputEnd == 4 &&
+        !endOk "\"é\"" { s' with inputEnd := 3 } && !endOk "\"é\"" { s' with inputEnd := 5 } &&
+        !endOk "\"é\"x" s' && !endOk "\"e\"" s' &&
+        "\"ab\"".utf8ByteSize == 4 && !endOk "\"ab\"" s' && !endOk "\"è\"" s' &&
+        endOk "" (ScannerState.mk' "") && !endOk "" { ScannerState.mk' "" with inputEnd := 1 }
+  | .error _ => false
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+example : g4 = true := by native_decide
+example : g5 = true := by native_decide
+
+/-- The steps' lemmas, instantiated: a quoted scalar read at its opening quote leaves a free span. -/
+lemma quotedStep_free (sc s' : ScannerState) (sp : L4YAML.Surface.SurfPos)
+    (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp) :
+    (sc.peek? = some '"' → scanDoubleQuoted sc = .ok s' →
+      ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp') ∧
+    (sc.peek? = some '\'' → scanSingleQuoted sc = .ok s' →
+      ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp') :=
+  ⟨scanDoubleQuoted_forbiddenFree hc, scanSingleQuoted_forbiddenFree hc⟩
+end P177
+namespace P177Test
+def testQuotedWalkForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P177 G1 the double-quoted loop from every reached state (advanced 0/1/2, four fuels, block and flow, three floors, three accumulators): 13782 runs, 300 across a line, 0 not free; from a `[206]` start 60 return, 60 not free" P177.g1
+  check state "P177 G2 the single-quoted loop: 6348 runs, 156 across a line, 0 not free; from a `[206]` start 20 return, 20 not free" P177.g2
+  check state "P177 G3 `scanDoubleQuoted` / `scanSingleQuoted` at their quote: 83 / 53 return, 15 / 6 across a line, 0 not free; off a quote 6 each are not free" P177.g3
+  check state "P177 G4 the fixtures: a marker behind a fold, an escaped break or a blank line is refused; `--- \"` read from its `-` returns and is not free" P177.g4
+  check state "P177 G5 a returned state whose `inputEnd` or input is not the row's (longer, shorter, or of the same byte length) is refused by the sweeps' reading; the scanner's own on `\"é\"` and on the empty input is accepted" P177.g5
+end P177Test
+
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
   let t := P147.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -26291,6 +26442,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P172Test.testForbiddenFree state
   P174Test.testScannerForbidden state
   P176Test.testPlainWalkForbiddenFree state
+  P177Test.testQuotedWalkForbiddenFree state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
