@@ -1,0 +1,56 @@
+{
+  "item": 583,
+  "tag": "BIRTH-583",
+  "rev": "d1ed5118",
+  "target": "L4YAML",
+  "log": "scratch/price583_birth.log",
+  "msgWidth": 100,
+  "rounds": 1,
+  "files": [
+    {
+      "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+      "patches": [
+        {
+          "name": "L28121.birth.frames",
+          "line": 28121,
+          "old": [
+            "⟨ksv, fun fr hf =>"
+          ],
+          "new": [
+            "⟨FrameLevel.map nv :: ksv, fun fr hf =>"
+          ]
+        },
+        {
+          "name": "L28122.birth.bound",
+          "line": 28122,
+          "old": [
+            "Nat.le_trans ((closeF _ (SBlockNode.emptyNode _ _ _ _ h_ssl)).bound fr hf) hnk, Or.inr trivial,"
+          ],
+          "new": [
+            "(List.mem_cons.mp hf).elim (fun h => h ▸ hnk) (fun h' => Nat.le_trans (h_ltv fr h') hnk), Or.inr trivial,"
+          ]
+        },
+        {
+          "name": "L28128.birth.route",
+          "line": 28128,
+          "old": [
+            "h_tail))).level_inv"
+          ],
+          "new": [
+            "h_tail))),"
+          ]
+        },
+        {
+          "name": "L28129.birth.route.tail",
+          "line": 28129,
+          "old": [
+            "sp_end (SCompactMapTail.nil nv sp_end),"
+          ],
+          "new": [
+            "-- (flipped: the frame is kept)"
+          ]
+        }
+      ]
+    }
+  ]
+}
