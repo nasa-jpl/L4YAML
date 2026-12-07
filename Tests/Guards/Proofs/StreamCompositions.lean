@@ -932,16 +932,17 @@ opaque={s.opq.size} unmarked={s.unmarked} reach={reach.size}"
 `expectedSiteComps`' row for `accum_block_on_noPending→indicator_open_map.h_res_land` records one
 arm, the empty tail's (`implicitContinue[…comments…] ▹ ResumeFrames.bottom`).  The non-empty
 tail's arm is a lemma application and leaves no composition there, so it is read off the proof
-term here: the head of each alternative of the `match` on the `[188]` tail, in constructor
-order.  A term reading (which constant each alternative applies), not a reading of a `Prop`. -/
+terms here, in two steps: (1) inside the `h_res_land` argument of the `indicator_open_map`
+application — not anywhere else in the proof — the head of each alternative of the `match` on the
+`[188]` tail; (2) what the non-empty alternative's lemma, `nodocMapRouteF`, builds: its own
+constructor spine, and every `SLYamlStream` constructor its proof reaches through the lemmas it
+calls.  Term readings (which constants are applied), not readings of a `Prop`. -/
 
-/-- The head constant of each alternative of every `match` on an `SCompactMapTail` in `decl`'s
-proof term, one array per `match`, alternatives in constructor order. -/
-def tailAlts (decl : Name) : MetaM (Array (Array String)) := do
-  let some v := ((← getEnv).find? decl).bind (·.value? (allowOpaque := true))
-    | throwError "no value: {decl}"
+/-- The head constant of each alternative of every `match` on an `SCompactMapTail` inside `e`,
+one array per `match`, alternatives in constructor order. -/
+def tailAltsIn (e : Expr) : MetaM (Array (Array String)) := do
   let st ← IO.mkRef (#[] : Array (Array String))
-  let _ ← Meta.transform v (pre := fun e => do
+  let _ ← Meta.transform e (pre := fun e => do
     if let some m ← matchMatcherApp? e then
       let dts ← m.discrs.mapM fun d => do
         let t ← whnf (← inferType d); pure ((t.getAppFn.constName?.map toString).getD "")
@@ -952,18 +953,112 @@ def tailAlts (decl : Name) : MetaM (Array (Array String)) := do
     pure .continue)
   st.get
 
-/-- One `match`, two alternatives: `nil` is the stream in hand under `ResumeFrames.bottom`,
-`cons` is `nodocMapRouteF` (the tail in the stream's first document). -/
-def expectedTailAlts : List (List String) := [["ResumeFrames.bottom", "nodocMapRouteF"]]
+def valueOf (decl : Name) : MetaM Expr := do
+  let some v := ((← getEnv).find? decl).bind (·.value? (allowOpaque := true))
+    | throwError "no value: {decl}"
+  pure v
+
+/-- The whole-proof reading (the control's other side): every tail `match` of `decl`. -/
+def tailAlts (decl : Name) : MetaM (Array (Array String)) := do tailAltsIn (← valueOf decl)
+
+/-- The call-site reading: for each application of `callee` in `decl`'s proof, the tail matches
+inside the argument bound to `callee`'s binder `binder` — one entry per application. -/
+def argTailAlts (decl callee : Name) (binder : Name) : MetaM (Array (Array (Array String))) := do
+  let ci ← getConstInfo callee
+  let some idx ← forallTelescope ci.type fun xs _ => xs.findIdxM? fun x =>
+      return (← x.fvarId!.getUserName) == binder
+    | throwError "{callee} has no binder {binder}"
+  let st ← IO.mkRef (#[] : Array (Array (Array String)))
+  let _ ← Meta.transform (← valueOf decl) (pre := fun e => do
+    if e.isApp && e.getAppFn.isConstOf callee && e.getAppNumArgs > idx then
+      st.modify (·.push (← tailAltsIn (e.getArg! idx)))
+    pure .continue)
+  st.get
+
+/-- A proof term's constructor spine: constructors are descended through their proof arguments,
+a lemma is named and not opened, anything else is `_`. -/
+partial def spineOf (e : Expr) : MetaM String := do
+  lambdaTelescope e fun _ b => do
+    match b.getAppFn.constName? with
+    | some n =>
+      if (← getEnv).isConstructor n then
+        let parts ← b.getAppArgs.filterMapM fun a => do
+          if ← isProofArg a then some <$> spineOf a else pure none
+        pure (if parts.isEmpty then short2 n else s!"{short2 n}({String.intercalate "," parts.toList})")
+      else pure s!"lemma:{short n}"
+    | none => pure "_"
+
+/-- Every `SLYamlStream` constructor `decl`'s proof reaches, following the constants of the
+`L4YAML` namespace it uses (lemmas opened, transitively). -/
+partial def streamCtorsReached (decl : Name) : MetaM (Array String) := do
+  let env ← getEnv
+  let mut seen : Std.HashSet Name := {}
+  let mut todo := [decl]
+  let mut out : Array String := #[]
+  while !todo.isEmpty do
+    let c := todo.head!
+    todo := todo.tail!
+    if seen.contains c then continue
+    seen := seen.insert c
+    let some ci := env.find? c | continue
+    if env.isConstructor c then
+      if c.getPrefix == ``SLYamlStream then out := out.push (short2 c)
+      continue
+    let some v := ci.value? (allowOpaque := true) | continue
+    for u in v.getUsedConstants do
+      if (`L4YAML).isPrefixOf u && !seen.contains u then todo := u :: todo
+  pure (out.qsort (· < ·))
+
+/-- At the one `indicator_open_map` application, inside `h_res_land`: one `match`, `nil` the
+stream in hand under `ResumeFrames.bottom`, `cons` `nodocMapRouteF`. -/
+def expectedResLandTailAlts : List (List (List String)) :=
+  [[["ResumeFrames.bottom", "nodocMapRouteF"]]]
+
+/-- `nodocMapRouteF` bottoms the frames at a stream built by `single` over a bare document —
+the stream's first document. -/
+def expectedNodocSpine : String :=
+  "ResumeFrames.bottom(SLYamlStream.single(_,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk(lemma:rootBlockMap))),GStar.nil))"
+
+/-- … and its proof reaches no other stream constructor: no `implicitContinue`. -/
+def expectedNodocStreamCtors : List String := ["SLYamlStream.single"]
+
+/-- Control for the call-site reading: a tail `match` in one argument is not read at another. -/
+private lemma ctrlCallee (_h_a : True) (_h_b : ∀ n s s', Surface.SCompactMapTail n s s' → True) : True :=
+  trivial
+private lemma ctrlCaller : True :=
+  ctrlCallee trivial fun _ _ _ h => match h with
+    | .nil _ _ => trivial
+    | .cons .. => True.intro
 
 run_cmd Lean.Elab.Command.liftTermElabM do
-  let got := (← tailAlts ``accum_block_on_noPending).toList.map (·.toList)
-  unless got == expectedTailAlts do
-    throwError "tailAlts accum_block_on_noPending moved:\n  got      {got}\n  expected {expectedTailAlts}"
-  -- control: the three openers whose resume face is not paid match on no tail
+  let nested (x : Array (Array (Array String))) := x.toList.map (·.toList.map (·.toList))
+  let got := nested (← argTailAlts ``accum_block_on_noPending ``indicator_open_map `h_res_land)
+  unless got == expectedResLandTailAlts do
+    throwError "argTailAlts accum_block_on_noPending h_res_land moved:\n  got      {got}\n  expected {expectedResLandTailAlts}"
+  -- controls on the same application: its neighbouring arguments hold no tail match
+  for b in [`h_nodoc_land, `h_mk_land, `h_sfx_land] do
+    let g := nested (← argTailAlts ``accum_block_on_noPending ``indicator_open_map b)
+    unless g == [[]] do throwError "argTailAlts {b}: expected one application, no tail match; got {g}"
+  -- control: the synthetic caller's match sits in `_h_b`; it is read there and not at `_h_a`
+  let ca := nested (← argTailAlts ``ctrlCaller ``ctrlCallee `_h_a)
+  let cb := nested (← argTailAlts ``ctrlCaller ``ctrlCallee `_h_b)
+  let cw := (← tailAlts ``ctrlCaller).size
+  unless ca == [[]] && cb == [[["trivial", "intro"]]] && cw == 1 do
+    throwError "call-site control moved: _h_a {ca}, _h_b {cb}, whole proof {cw}"
+  -- control: the three openers whose resume face is not paid match on no tail anywhere
   for d in [``accum_block_on_closeThenBlock, ``accum_block_on_pendingBlockContent,
       ``accum_block_on_pendingBlock] do
     let g ← tailAlts d
     unless g.isEmpty do throwError "tailAlts {d}: expected no tail match, got {g}"
+  let sp ← spineOf (← valueOf ``nodocMapRouteF)
+  unless sp == expectedNodocSpine do
+    throwError "spineOf nodocMapRouteF moved:\n  got      {sp}\n  expected {expectedNodocSpine}"
+  let sc := (← streamCtorsReached ``nodocMapRouteF).toList
+  unless sc == expectedNodocStreamCtors do
+    throwError "streamCtorsReached nodocMapRouteF moved:\n  got      {sc}\n  expected {expectedNodocStreamCtors}"
+  -- control: the reader does see `implicitContinue` where it is built (`rootMapRouteF`)
+  let rc ← streamCtorsReached ``rootMapRouteF
+  unless rc.contains "SLYamlStream.implicitContinue" do
+    throwError "streamCtorsReached rootMapRouteF: expected `implicitContinue`, got {rc}"
 
 end Tests.Guards.StreamCompositions
