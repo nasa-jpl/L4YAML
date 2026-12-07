@@ -927,4 +927,43 @@ opaque={s.opq.size} unmarked={s.unmarked} reach={reach.size}"
   unless got == expectedLine do
     throwError "StreamCompositions moved:\n  got      {got}\n  expected {expectedLine}"
 
+/-! ## §6 The tail match of the virgin park's resume face (item 579)
+
+`expectedSiteComps`' row for `accum_block_on_noPending→indicator_open_map.h_res_land` records one
+arm, the empty tail's (`implicitContinue[…comments…] ▹ ResumeFrames.bottom`).  The non-empty
+tail's arm is a lemma application and leaves no composition there, so it is read off the proof
+term here: the head of each alternative of the `match` on the `[188]` tail, in constructor
+order.  A term reading (which constant each alternative applies), not a reading of a `Prop`. -/
+
+/-- The head constant of each alternative of every `match` on an `SCompactMapTail` in `decl`'s
+proof term, one array per `match`, alternatives in constructor order. -/
+def tailAlts (decl : Name) : MetaM (Array (Array String)) := do
+  let some v := ((← getEnv).find? decl).bind (·.value? (allowOpaque := true))
+    | throwError "no value: {decl}"
+  let st ← IO.mkRef (#[] : Array (Array String))
+  let _ ← Meta.transform v (pre := fun e => do
+    if let some m ← matchMatcherApp? e then
+      let dts ← m.discrs.mapM fun d => do
+        let t ← whnf (← inferType d); pure ((t.getAppFn.constName?.map toString).getD "")
+      if dts.any (· == "L4YAML.Surface.SCompactMapTail") then
+        let hs ← m.alts.mapM fun a => lambdaTelescope a fun _ b =>
+          pure ((b.getAppFn.constName?.map fun n => if isStreamCtor n then short2 n else short n).getD "?")
+        st.modify (·.push hs)
+    pure .continue)
+  st.get
+
+/-- One `match`, two alternatives: `nil` is the stream in hand under `ResumeFrames.bottom`,
+`cons` is `nodocMapRouteF` (the tail in the stream's first document). -/
+def expectedTailAlts : List (List String) := [["ResumeFrames.bottom", "nodocMapRouteF"]]
+
+run_cmd Lean.Elab.Command.liftTermElabM do
+  let got := (← tailAlts ``accum_block_on_noPending).toList.map (·.toList)
+  unless got == expectedTailAlts do
+    throwError "tailAlts accum_block_on_noPending moved:\n  got      {got}\n  expected {expectedTailAlts}"
+  -- control: the three openers whose resume face is not paid match on no tail
+  for d in [``accum_block_on_closeThenBlock, ``accum_block_on_pendingBlockContent,
+      ``accum_block_on_pendingBlock] do
+    let g ← tailAlts d
+    unless g.isEmpty do throwError "tailAlts {d}: expected no tail match, got {g}"
+
 end Tests.Guards.StreamCompositions
