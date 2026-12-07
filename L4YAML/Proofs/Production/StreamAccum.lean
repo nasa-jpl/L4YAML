@@ -29636,7 +29636,7 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
             -- which this parameter's type cannot take.  The residue is a BOTTOM,
             -- not a missing field. ═══
             (by
-              rcases h_closeF_old with ⟨ks, _, h_cvO, closeF, h_mt⟩ | _
+              rcases h_closeF_old with ⟨ks, h_ltF, h_cvO, closeF, h_mt⟩ | _
               · by_cases hmem : FrameLevel.map k ∈ ks
                 · obtain ⟨ks', hw, cont⟩ :=
                     (closeF sp_mid h_ssl sp_mid (SCompactSeqTail.nil n sp_mid)).resumeAt hmem
@@ -29650,7 +29650,26 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
                     have := SIndent_col h_ind
                     rw [hcol_mid] at this
                     omega
-                  exact (Classical.em (s_prep.indents = sc.indents)).elim (fun _ => Or.inr trivial)
+                  exact (Classical.em (s_prep.indents = sc.indents)).elim
+                    -- Item 584: the no-pop landing AT the park's column on a MAPPING top is the
+                    -- enclosing mapping's sibling (`a:⏎- b⏎? c`), routed by the park's `h_mt`
+                    -- as at `accum_block_on_pendingBlock` (item 389).  The content park carries
+                    -- no level bound, so `n = k` and the top are split on, not derived.
+                    (fun h_eq =>
+                      if hk : n = k then
+                        (Classical.em ((s_prep.col : Int) = s_prep.currentIndent ∧
+                            atSequenceIndent s_prep = false)).elim
+                          (fun ⟨hcol, hmap⟩ => by
+                            subst hk
+                            rcases h_mt with r | h_tr
+                            · have route := r (mapTop_of_indents_eq h_eq.symm
+                                (mapTop_of_atSequenceIndent_false
+                                  (IndentStackBase.preprocess_base h_preprocess h_base) hcol hmap))
+                              exact Or.inl ⟨ks, h_ltF, fun sp_fin h_mt' =>
+                                route sp_mid h_ssl sp_mid (SCompactSeqTail.nil n sp_mid) sp_fin h_mt'⟩
+                            · exact Or.inr h_tr)
+                          (fun _ => Or.inr trivial)
+                      else Or.inr trivial)
                     (fun h_pop =>
                       match h_cvO with
                       | Or.inl ⟨lo, _, hc⟩ =>
