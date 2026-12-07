@@ -25544,12 +25544,14 @@ def markers (s : String) : Option (List Nat) :=
     (ts.toList.filter fun t => t.val == .documentStart || t.val == .documentEnd).map (·.pos.offset)
 
 /-- (accepted, accepted with a `[206]` line start, accepted and the two lists differ). -/
-def tally (rows : List String) : Nat × Nat × Nat :=
+def tallyWith (mk : String → Option (List Nat)) (rows : List String) : Nat × Nat × Nat :=
   rows.foldl (fun (a, b, c) s =>
-    match markers s with
+    match mk s with
     | none => (a, b, c)
     | some m => (a + 1, if (forbidden s).isEmpty then b else b + 1,
         if m == forbidden s then c else c + 1)) (0, 0, 0)
+
+def tally : List String → Nat × Nat × Nat := tallyWith markers
 
 def corpusRows : List String := (P113.allRows ++ P118.extraRows ++ P135.extraRows).eraseDups
 
@@ -25574,15 +25576,29 @@ def g2 : Bool :=
   fixtures.length == 66 && (tally fixtures).1 == 59 && (tally fixtures).2.2 == 0 &&
     fixtures.all fun s => (markers s).isSome || (parseYaml s).toOption.isNone
 
-/-- G3: the refuter sees a difference where there is one — a `[206]` line start the token list
-does not hold (`P171`'s folded reading of `a⏎--- &x⏎- *x` has no marker at offset 2). -/
-def g3 : Bool := forbidden "a\n--- &x\n- *x" == [2] && ([] : List Nat) != forbidden "a\n--- &x\n- *x"
+/-- G3: the counter counts a difference where there is one — the same tally, fed the folded
+reading's token offsets (no marker): `P171`'s input differs (its `[206]` line start at offset 2
+has no token), `a` does not; and fed a token at no `[206]` line start, `a` differs. -/
+def g3 : Bool :=
+  forbidden "a\n--- &x\n- *x" == [2] &&
+    tallyWith (fun _ => some []) ["a\n--- &x\n- *x", "a"] == (2, 1, 1) &&
+    tallyWith (fun _ => some [0]) ["a", "---"] == (2, 1, 1)
+
+/-- G4: the spans the algebra is instantiated on below, read by `P172.forbiddenFree` — the `Bool`
+reading of the premise, which uses none of the lemmas: `a⏎b` whole, its two lines, an empty span
+pass; the folded span of `P171` fails. -/
+def g4 : Bool :=
+  [("a\nb", 0, 0, 3, true), ("a\nb", 0, 0, 2, true), ("a\nb", 2, 0, 1, true), ("a\nb", 3, 1, 0, true),
+   ("a\n--- &x\n", 0, 0, 9, false)].all fun (i, o, c, l, e) =>
+    o + l ≤ i.length && P172.forbiddenFree i o c l == e
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
 example : g3 = true := by native_decide
+example : g4 = true := by native_decide
 
-/-! The algebra of `SForbiddenFree`, instantiated: the span of `a⏎b` is free by its two lines
+/-! The algebra of `SForbiddenFree`, instantiated (a use of each lemma, not a refutation check:
+the independent reading of the same spans is `G4`): the span of `a⏎b` is free by its two lines
 joined at the break (`oneLine`, `append`), its tail and its prefix are free (`tail`, `shorten`,
 `nil`); the span over `a⏎---` is not, by the `Bool` reading (`sCForbidden_iff`); and at a
 column-0 `---` the structural dispatch is the marker's own step
@@ -25646,7 +25662,8 @@ namespace P174Test
 def testScannerForbidden (state : IO.Ref TestCollector) : IO Unit := do
   check state "P174 G1 the corpus: the `[206]` line starts of an accepted input are its marker tokens' positions (627 accepted, 158 with one, 0 differ)" P174.g1
   check state "P174 G2 66 fixtures at the break-crossing walks: 59 accepted, 0 differ; none refused by the scanner alone" P174.g2
-  check state "P174 G3 the refuter sees a `[206]` line start with no marker token" P174.g3
+  check state "P174 G3 the mismatch counter counts a `[206]` line start with no marker token, and a token at no `[206]` line start" P174.g3
+  check state "P174 G4 the spans of the algebra's instances, by the `Bool` reading (no lemma): four pass, the folded one fails" P174.g4
 end P174Test
 
 namespace P147Test
