@@ -961,19 +961,24 @@ def valueOf (decl : Name) : MetaM Expr := do
 /-- The whole-proof reading (the control's other side): every tail `match` of `decl`. -/
 def tailAlts (decl : Name) : MetaM (Array (Array String)) := do tailAltsIn (← valueOf decl)
 
-/-- The call-site reading: for each application of `callee` in `decl`'s proof, the tail matches
-inside the argument bound to `callee`'s binder `binder` — one entry per application. -/
-def argTailAlts (decl callee : Name) (binder : Name) : MetaM (Array (Array (Array String))) := do
+/-- `argTailAlts` on a term: the tail matches inside the argument at `callee`'s `binder`. -/
+def argTailAltsIn (v : Expr) (callee : Name) (binder : Name) :
+    MetaM (Array (Array (Array String))) := do
   let ci ← getConstInfo callee
   let some idx ← forallTelescope ci.type fun xs _ => xs.findIdxM? fun x =>
       return (← x.fvarId!.getUserName) == binder
     | throwError "{callee} has no binder {binder}"
   let st ← IO.mkRef (#[] : Array (Array (Array String)))
-  let _ ← Meta.transform (← valueOf decl) (pre := fun e => do
+  let _ ← Meta.transform v (pre := fun e => do
     if e.isApp && e.getAppFn.isConstOf callee && e.getAppNumArgs > idx then
       st.modify (·.push (← tailAltsIn (e.getArg! idx)))
     pure .continue)
   st.get
+
+/-- The call-site reading: for each application of `callee` in `decl`'s proof, the tail matches
+inside the argument bound to `callee`'s binder `binder` — one entry per application. -/
+def argTailAlts (decl callee : Name) (binder : Name) : MetaM (Array (Array (Array String))) := do
+  argTailAltsIn (← valueOf decl) callee binder
 
 /-- A proof term's constructor spine: constructors are descended through their proof arguments,
 a lemma is named and not opened, anything else is `_`. -/
@@ -988,26 +993,34 @@ partial def spineOf (e : Expr) : MetaM String := do
       else pure s!"lemma:{short n}"
     | none => pure "_"
 
-/-- Every `SLYamlStream` constructor `decl`'s proof reaches, following the constants of the
-`L4YAML` namespace it uses (lemmas opened, transitively). -/
-partial def streamCtorsReached (decl : Name) : MetaM (Array String) := do
+/-- Every constant `decl`'s proof reaches, following the constants DEFINED IN a module of the
+`L4YAML` library (lemmas opened, transitively).  By defining module, not by name: a private
+lemma's name is under `_private`, not `L4YAML`. -/
+partial def libConstsReached (decl : Name) : MetaM (Std.HashSet Name) := do
   let env ← getEnv
+  let inLib (c : Name) : Bool := match env.getModuleIdxFor? c with
+    | some i => (`L4YAML).isPrefixOf env.header.moduleNames[i.toNat]!
+    | none => false
   let mut seen : Std.HashSet Name := {}
   let mut todo := [decl]
-  let mut out : Array String := #[]
   while !todo.isEmpty do
     let c := todo.head!
     todo := todo.tail!
     if seen.contains c then continue
     seen := seen.insert c
     let some ci := env.find? c | continue
-    if env.isConstructor c then
-      if c.getPrefix == ``SLYamlStream then out := out.push (short2 c)
-      continue
+    if env.isConstructor c then continue
     let some v := ci.value? (allowOpaque := true) | continue
     for u in v.getUsedConstants do
-      if (`L4YAML).isPrefixOf u && !seen.contains u then todo := u :: todo
-  pure (out.qsort (· < ·))
+      if inLib u && !seen.contains u then todo := u :: todo
+  pure seen
+
+/-- The `SLYamlStream` constructors among `libConstsReached decl`. -/
+def streamCtorsReached (decl : Name) : MetaM (Array String) := do
+  let env ← getEnv
+  let cs := (← libConstsReached decl).toArray.filter fun c =>
+    env.isConstructor c && c.getPrefix == ``SLYamlStream
+  pure ((cs.map short2).qsort (· < ·))
 
 /-- At the one `indicator_open_map` application, inside `h_res_land`: one `match`, `nil` the
 stream in hand under `ResumeFrames.bottom`, `cons` `nodocMapRouteF`. -/
@@ -1019,16 +1032,11 @@ the stream's first document. -/
 def expectedNodocSpine : String :=
   "ResumeFrames.bottom(SLYamlStream.single(_,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk(lemma:rootBlockMap))),GStar.nil))"
 
+/-- Private library constants `nodocMapRouteF`'s proof reaches (followed like the others). -/
+def expectedNodocPrivateReached : Nat := 1
+
 /-- … and its proof reaches no other stream constructor: no `implicitContinue`. -/
 def expectedNodocStreamCtors : List String := ["SLYamlStream.single"]
-
-/-- Control for the call-site reading: a tail `match` in one argument is not read at another. -/
-private lemma ctrlCallee (_h_a : True) (_h_b : ∀ n s s', Surface.SCompactMapTail n s s' → True) : True :=
-  trivial
-private lemma ctrlCaller : True :=
-  ctrlCallee trivial fun _ _ _ h => match h with
-    | .nil _ _ => trivial
-    | .cons .. => True.intro
 
 run_cmd Lean.Elab.Command.liftTermElabM do
   let nested (x : Array (Array (Array String))) := x.toList.map (·.toList.map (·.toList))
@@ -1039,12 +1047,18 @@ run_cmd Lean.Elab.Command.liftTermElabM do
   for b in [`h_nodoc_land, `h_mk_land, `h_sfx_land] do
     let g := nested (← argTailAlts ``accum_block_on_noPending ``indicator_open_map b)
     unless g == [[]] do throwError "argTailAlts {b}: expected one application, no tail match; got {g}"
-  -- control: the synthetic caller's match sits in `_h_b`; it is read there and not at `_h_a`
-  let ca := nested (← argTailAlts ``ctrlCaller ``ctrlCallee `_h_a)
-  let cb := nested (← argTailAlts ``ctrlCaller ``ctrlCallee `_h_b)
-  let cw := (← tailAlts ``ctrlCaller).size
-  unless ca == [[]] && cb == [[["trivial", "intro"]]] && cw == 1 do
-    throwError "call-site control moved: _h_a {ca}, _h_b {cb}, whole proof {cw}"
+  -- control (a term elaborated here, no declaration): `Or.elim` with a tail match in `left` only
+  let ctrl ← instantiateMVars (← Term.elabTerm (← `(
+    (Or.elim (c := ∀ n s s', Surface.SCompactMapTail n s s' → True) (Or.inl True.intro : True ∨ True)
+      (fun _ _ _ _ h => match h with
+        | .nil _ _ => trivial
+        | .cons .. => True.intro)
+      (fun _ _ _ _ _ => trivial)))) none)
+  let ca := nested (← argTailAltsIn ctrl ``Or.elim `left)
+  let cb := nested (← argTailAltsIn ctrl ``Or.elim `right)
+  let cw := (← tailAltsIn ctrl).size
+  unless ca == [[["trivial", "intro"]]] && cb == [[]] && cw == 1 do
+    throwError "call-site control moved: left {ca}, right {cb}, whole term {cw}"
   -- control: the three openers whose resume face is not paid match on no tail anywhere
   for d in [``accum_block_on_closeThenBlock, ``accum_block_on_pendingBlockContent,
       ``accum_block_on_pendingBlock] do
@@ -1060,5 +1074,15 @@ run_cmd Lean.Elab.Command.liftTermElabM do
   let rc ← streamCtorsReached ``rootMapRouteF
   unless rc.contains "SLYamlStream.implicitContinue" do
     throwError "streamCtorsReached rootMapRouteF: expected `implicitContinue`, got {rc}"
+  -- control: a private library lemma is followed (`SSLComments_prepend_comment` uses the private
+  -- `not_lineStop_cons`), and its name is not under `L4YAML` (a namespace test would skip it)
+  let reached := (← libConstsReached ``SSLComments_prepend_comment).toList
+  let priv := reached.filter fun c =>
+    privateToUserName? c == some `L4YAML.Proofs.StreamAccum.not_lineStop_cons
+  unless priv.length == 1 && priv.all (fun c => !(`L4YAML).isPrefixOf c) do
+    throwError "libConstsReached: private `not_lineStop_cons` not followed as expected: {priv}"
+  let nPriv := ((← libConstsReached ``nodocMapRouteF).toList.filter isPrivateName).length
+  unless nPriv == expectedNodocPrivateReached do
+    throwError "libConstsReached nodocMapRouteF private constants moved: got {nPriv}: {(← libConstsReached ``nodocMapRouteF).toList.filter isPrivateName}"
 
 end Tests.Guards.StreamCompositions
