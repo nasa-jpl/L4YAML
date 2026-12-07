@@ -409,7 +409,7 @@ def expectedEndsLit : List String :=
 -- 2026-12-06 (item 574): prods 175 → 176 — `SForbiddenFree` (TraceOf/ForbiddenFree), a `SurfPos → SurfPos → Prop` def.
 def expectedLine : String :=
   "pop=10 sites=13 spend=6 nospend=7 len1=6 ends=GStar(SSWhite)+SIndent \
-depth=3 prods=176 ctors=336 \
+depth=3 prods=177 ctors=336 \
 endsLit=48 minus=1 question=3 colon=26 chainEnds=0 blockArms=1 seqArms=10 \
 mapArms=10 streamArms=4 streamHonest=3"
 
