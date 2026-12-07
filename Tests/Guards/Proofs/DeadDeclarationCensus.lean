@@ -164,8 +164,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- lemmas and the plain walk's (`ForbiddenFree.lean`), on no capstone until the `[206]` flip.  B-roster 3110 → 3106 (thm 2848 → 2845),
 -- D-test-only 477 → 481: the test lemma `P176.plainStep_free` spends the walk, which reads `Acceptance.DocMarkerAt`,
 -- `atDocumentBoundary_true_of_marker`, `peekAt_of_corr`, `peekAtLoop_chars` (read off the roster's diff).
+-- 2026-12-07 (item 577): population 14239 → 14250 (thm +11), unreached 6109 → 6120, A-campaign 1274 → 1285 — the quoted walks'
+-- lemmas of `ForbiddenFree.lean` (on no capstone until the flip); the roster is unmoved.
 def expectedDeadCensus : String :=
-  "population=14239 thm=10289 def=2559 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6109 thm=4355 A-campaign=1274 A-orphan=93 C-api=1248 D-test-only=481 B-roster=3106 thm=2845 cluster-roots=1454"
+  "population=14250 thm=10300 def=2559 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6120 thm=4366 A-campaign=1285 A-orphan=93 C-api=1248 D-test-only=481 B-roster=3106 thm=2845 cluster-roots=1454"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
