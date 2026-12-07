@@ -1028,7 +1028,6 @@ L4YAML.Proofs.Indexed.EmitterScannability.EmitScans.ScanChainGrewIx_of_scanNextT
 L4YAML.Proofs.Indexed.Grammable.DeclarationsBound def
 L4YAML.Proofs.CommentProperties.compose_preserves_nodePositions thm
 L4YAML.Proofs.EmitterScannability.seqHRec_of_root_and_emit thm
-L4YAML.Proofs.Acceptance.atDocumentBoundary_true_of_marker thm
 L4YAML.Proofs.EmitterScannability.SeqLocated.entry thm
 L4YAML.Proofs.ScalarProduction.scanPlainScalar_to_flowNode_flowIn thm
 L4YAML.Proofs.Indexed.ScannerPlainScalarValid.scanTagIx_preserves_flowLevel thm
@@ -1147,7 +1146,6 @@ L4YAML.Proofs.Indexed.EmitterScannability.Basic.append_ofList_nil thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.scanNextTokenIx_dispatchBlockIndicators_maintains_SimpleKeyAboveIx thm
 L4YAML.Proofs.EmitterScannability.seqRec_of_carrier_and_windowFacts thm
 L4YAML.Proofs.Indexed.ScannerProgress.scanNextTokenIx_progress thm
-L4YAML.Proofs.Acceptance.DocMarkerAt def
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanNextTokenIx_dispatchFlowIndicators_ekStack_step thm
 L4YAML.Proofs.EmitterScannability.escapeChar_output_no_linebreak thm
 L4YAML.Proofs.Acceptance.IndentOk.toSCIndentationIndicator thm
@@ -1853,7 +1851,6 @@ L4YAML.Proofs.Indexed.WfaProofs.handleBlockMappingKeyEntry_wfa thm
 L4YAML.Proofs.RoundTripComposition.roundtrip_empty_flow_seq thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.dispatchStructural_none_non_directive thm
 L4YAML.Proofs.Acceptance.parseBlockHeaderLoop_accepts thm
-L4YAML.Proofs.Acceptance.peekAt_of_corr thm
 L4YAML.Proofs.EmitterScannability.EmitScansInFlowSKDR def
 L4YAML.Proofs.Indexed.ScannerCorrectness._inline_scalar_preserves_prefix thm
 L4YAML.Proofs.ParserGrammable.goPairs_grammable_ordered thm
@@ -2688,7 +2685,6 @@ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.LastRawNotValueIx def
 L4YAML.Proofs.Indexed.ScannerProgress.scanAnchorOrAliasIx_offset_lt thm
 L4YAML.Proofs.Indexed.NodeProofs.AG.advance thm
 L4YAML.Indexed.IxCursor.advanceN_offset_monotonic thm
-L4YAML.Proofs.Acceptance.peekAtLoop_chars thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.overwriteAtCursor_preserves_other_start thm
 L4YAML.Proofs.FlowIndexLift.SSeparateLines_at thm
 L4YAML.Proofs.RegisterWitness.SlotWitness def
