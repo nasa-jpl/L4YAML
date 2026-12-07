@@ -26395,19 +26395,63 @@ def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 def fixtures : List String :=
   ["%YAML 1.2\n---\na", "%YAML 1.2\n%TAG !e! tag:x\n---\na", "a\n...\n%YAML 1.2\n---\nb", "%FOO bar\n---\na",
    "a\n%b", "---\n%b", "- a\n%b", "k: v\n%b", "&x\n%b", "a\n---\n%b", "\uFEFF%YAML 1.2\n---\na",
-   "# c\n%YAML 1.2\n---\na", "%YAML 1.2\n---\n[a]", "[a]\n...\n%YAML 1.2\n---\nb"]
+   "# c\n%YAML 1.2\n---\na", "%YAML 1.2\n---\n[a]", "[a]\n...\n%YAML 1.2\n---\nb",
+   "%TAG ! tag:x\n---\na", "%TAG !! tag:x\n---\na", "%TAG !a! tag:x\n%TAG !f! tag:y\n---\na"]
 def fixtureReads : List (Bool × Nat × Nat × Nat) :=
   fixtures.map fun s => let t := tally [s]; ((scan s).toOption.isSome, t.dir, t.dirFlagUp, t.pctOther)
 #guard fixtureReads ==
   [(true, 1, 1, 0), (true, 2, 2, 0), (true, 1, 1, 0), (true, 1, 1, 0), (true, 0, 0, 0), (false, 0, 0, 0),
    (false, 0, 0, 0), (false, 0, 0, 0), (false, 0, 0, 0), (false, 0, 0, 0), (true, 1, 1, 0), (true, 1, 1, 0),
-   (true, 1, 1, 0), (true, 1, 1, 0)]
+   (true, 1, 1, 0), (true, 1, 1, 0), (true, 1, 1, 0), (true, 1, 1, 0), (true, 2, 2, 0)]
 
 def g1 : Bool := corpus.dir == 64 && corpus.dirArm == 64 && corpus.armOnly == 0
 def g2 : Bool := corpus.dirFlagUp == 64 && corpus.dirPresent == 64 && corpus.pctOther == 0
 def g3 : Bool := corpus.after == [("other:down", 2527), ("docEnd:up", 97), ("directive:up", 64)]
-def g4 : Bool := fixtureReads.map (·.2.1) == [1, 2, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1] &&
+def g4 : Bool :=
+  fixtureReads.map (fun r => (r.1, r.2.1)) ==
+    [(true, 1), (true, 2), (true, 1), (true, 1), (true, 0), (false, 0), (false, 0), (false, 0), (false, 0),
+     (false, 0), (true, 1), (true, 1), (true, 1), (true, 1), (true, 1), (true, 1), (true, 2)] &&
   fixtureReads.all fun r => r.2.1 == r.2.2.1 && r.2.2.2 == 0
+
+/-- The source text between two byte offsets of the input. -/
+def textBetween (inp : String) (a b : Nat) : List Char :=
+  (String.fromUTF8! (inp.toUTF8.extract a b)).toList
+
+/-- `directive_step_park`'s conclusion on the events, read WITHOUT the lemma: the token events after
+the step (`goOut`) are those before it, and the pending handles gain exactly the handle the grammar's
+reader (`declaredHandle`) finds in the source text the step consumed. -/
+def traceReadOk (pre post : ScannerState) : Bool :=
+  match scanNextToken_preprocess pre with
+  | .ok (some (prep, _)) =>
+    let b := goOut pre.tokens.toList []
+    let a := goOut post.tokens.toList []
+    a.1 == b.1 && a.2 == (L4YAML.Proofs.Serialization.EventsOf.declaredHandle (textBetween pre.input prep.offset post.offset)).toList ++ b.2
+  | _ => false
+
+/-- Over `rows`: (directive steps at depth 0, those passing `traceReadOk`, those declaring a handle);
+the inputs of the failures. -/
+def traceReads (rows : List String) : (Nat × Nat × Nat) × List String := Id.run do
+  let mut n := 0
+  let mut ok := 0
+  let mut named := 0
+  let mut bad : List String := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 && isDirStep pre post then
+          n := n + 1
+          if traceReadOk pre post then ok := ok + 1 else bad := s :: bad
+          if (goOut post.tokens.toList []).2.length > (goOut pre.tokens.toList []).2.length then
+            named := named + 1
+    | none => pure ()
+  return ((n, ok, named), bad)
+
+def corpusTrace : (Nat × Nat × Nat) × List String :=
+  traceReads (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def fixtureTrace : (Nat × Nat × Nat) × List String := traceReads fixtures
+def g5 : Bool := corpusTrace == ((64, 64, 40), []) && fixtureTrace == ((13, 13, 3), [])
+#guard g5
 
 /-- The scanner's first step at `inp` is `scanDirective` on the preprocessed seed. -/
 def seedDirB (inp : String) : Bool :=
@@ -26455,6 +26499,7 @@ def testDirectiveArm (state : IO.Ref TestCollector) : IO Unit := do
   check state "P182 G2 each starts with `allowDirectives` up and leaves `directivesPresent` up; no other `%` at column 0" P182.g2
   check state "P182 G3 `h_nodir`: `allowDirectives` is down after every step but a directive and a `...`" P182.g3
   check state "P182 G4 fixtures: one directive step per directive, none behind content; a `%` at column 0 elsewhere is refused" P182.g4
+  check state "P182 G5 the step's trace reading without the lemma: events unchanged, the pending handles gain the grammar reader's handle" P182.g5
 end P182Test
 
 
