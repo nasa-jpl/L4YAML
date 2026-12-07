@@ -22978,14 +22978,17 @@ example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, b, _⟩ := h
   exact ⟨flow_open_step sp_start sc s' h_ok h0 h1 hO, b⟩
 
--- The fold's use of `flowOpen` (restated by item 567): the landings and `¬ OpenResidue` go through
--- `flow_open_of_depth0`; a `FlowInv` is taken from the field only off a finished content node.
+-- The fold's use of `flowOpen` (restated by items 567 and 572): the bracket and `¬ OpenResidue` are the
+-- step's own (`open_step_bracket`, `open_no_residue`); a `FlowInv` is taken from the field only off a
+-- finished content node or an under-run.
 example {B BF : ScannerState → Prop} {input : String} (g : ScanTraceGap B BF input)
     {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
-    (h1 : 1 ≤ s'.flowLevel) (hb : Depth0 ⟨input.toList, 0⟩ sc ∧ B sc) :
+    (h1 : 1 ≤ s'.flowLevel) (hb : Depth0 ⟨input.toList, 0⟩ sc ∧ B sc)
+    (hI : L4YAML.Proofs.DirectiveRuns.DirInv sc) :
     FlowInv ⟨input.toList, 0⟩ s' ∧ BF s' :=
   have g' := g.flowOpen sc s' h_ok h0 h1 hb
-  ⟨(flow_open_of_depth0 h_ok h0 h1 hb.1 g'.1).elim id (·.elim (absurd · g'.2.1) g'.2.2.1), g'.2.2.2⟩
+  ⟨(flow_open_of_depth0 h_ok h0 h1 hb.1 (open_step_bracket h_ok h0 h1).2).elim id
+    (·.elim (absurd · (open_no_residue hI h_ok h0 h1)) g'.1), g'.2⟩
 
 /-! Review of item 558: a concrete parked opener.  `OpenFacts` is built for the real scanner state
 after the `---` of `--- [a]`, and `flow_open_step` is run on it.  The seed's facts are the library's
@@ -23735,7 +23738,7 @@ example {sp : SurfPos} {sc s' : ScannerState} (h : scanNextToken sc = .ok (some 
 example {B BF : ScannerState → Prop} {input : String} (g : ScanTraceGap B BF input)
     {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
     (h1 : 1 ≤ s'.flowLevel) (hd : Depth0 ⟨input.toList, 0⟩ sc) (hB : B sc) : BF s' :=
-  (g.flowOpen sc s' h_ok h0 h1 ⟨hd, hB⟩).2.2.2
+  (g.flowOpen sc s' h_ok h0 h1 ⟨hd, hB⟩).2
 -- Concrete states: the S side at the real seed and at the real base close of `[a]` and `[a]: b`.
 example : SDepth0 ⟨"[a]".toList, 0⟩ (scanSeed "[a]") := (scanSeed_depth0 "[a]").2.2.1
 example : ∃ s3, SDepth0 ⟨"[a]".toList, 0⟩ s3 :=
@@ -25253,6 +25256,51 @@ def fixtureRows : List (List Row × Bool) :=
    ([⟨"pendingMapValue", 0, 1⟩], false), ([⟨"pendingBlock", 0, 1⟩], false),
    ([], true), ([], true), ([⟨"pendingContent", 0, 1⟩], true)]
 end P170
+namespace P172
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TokenEvents L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.DirectiveRuns
+
+-- statement instances: the step alone gives the flag and the bracket; the invariant gives no residue
+example {sc s' : ScannerState} (h : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
+    (h1 : 1 ≤ s'.flowLevel) : sc.directivesPresent = false := (open_step_bracket h h0 h1).1
+example {sc s' : ScannerState} (hI : DirInv sc) (h : scanNextToken sc = .ok (some s'))
+    (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel) : (goOut sc.tokens.toList []).2 = [] :=
+  Classical.not_not.mp fun hn => open_no_residue hI h h0 h1 (.inr hn)
+example : (goOut [⟨default, .tagDirective "!e!" "x", default⟩] []).2 ≠ [] := by decide
+
+/-- Over every state of the walks: (states, directive flag set, handles pending, handles pending with the
+flag clear, closed runs (`dirRun false = some false`) with a handle pending). -/
+def states (rows : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut dir := 0; let mut hnd := 0; let mut bad := 0; let mut badRun := 0
+  for s in rows do
+    for sc in P166.statesOf s do
+      n := n + 1
+      let pend := !(goOut sc.tokens.toList []).2.isEmpty
+      if sc.directivesPresent then dir := dir + 1
+      if pend then hnd := hnd + 1
+      if pend && !sc.directivesPresent then bad := bad + 1
+      if pend && dirRun false (vals sc) == some false then badRun := badRun + 1
+  return (n, dir, hnd, bad, badRun)
+def corpus : Nat × Nat × Nat × Nat × Nat := states (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def fixtures : List String :=
+  ["%TAG !e! x\n{a: b}", "%YAML 1.2\n[a]", "%TAG !e! x\n# c\n[a]", "%TAG !e! x\n%TAG !f! y\n--- {a: b}",
+   "--- [a]\n...\n%TAG !e! x\n--- !e!t [b]", "%TAG !e! x\n--- a\n--- [b]", "%TAG !e! x\n---\n[a]",
+   "%YAML 1.2\n--- [a]", "]", "}", ","]
+/-- Per fixture: the open tally of `P167.tally`, the flag / handle counts over its states, how it ends. -/
+def fixtureRows : List ((Nat × Nat × Nat × Nat × Nat) × (Nat × Nat × Nat × Nat) × Option Bool) :=
+  fixtures.map fun s => (P167.tally [s], (states [s]).2, P167.endOf s)
+-- corpus: 3,733 states, 77 with the flag, 53 with a handle pending; none pending with the flag clear or a closed run
+#guard corpus == (3733, 77, 53, 0, 0)
+-- fixtures: three directive runs refused before a bracket, five closed by `---`, three closers refused at depth 0
+#guard fixtureRows ==
+  [((0, 0, 0, 0, 0), (1, 1, 0, 0), some false), ((0, 0, 0, 0, 0), (1, 0, 0, 0), some false),
+   ((0, 0, 0, 0, 0), (1, 1, 0, 0), some false), ((1, 0, 0, 0, 1), (2, 2, 0, 0), some true),
+   ((2, 0, 0, 0, 2), (1, 1, 0, 0), some true), ((1, 0, 0, 0, 1), (1, 1, 0, 0), some true),
+   ((1, 0, 0, 0, 1), (1, 1, 0, 0), some true), ((1, 0, 0, 0, 1), (1, 0, 0, 0), some true),
+   ((0, 0, 0, 0, 0), (0, 0, 0, 0), some false), ((0, 0, 0, 0, 0), (0, 0, 0, 0), some false),
+   ((0, 0, 0, 0, 0), (0, 0, 0, 0), some false)]
+end P172
 
 namespace P147Test
 def testClosingLandings (state : IO.Ref TestCollector) : IO Unit := do
