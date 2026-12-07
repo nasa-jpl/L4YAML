@@ -26144,6 +26144,31 @@ def testBareAfterBarePrice (state : IO.Ref TestCollector) : IO Unit := do
   check state "P178 G4 a `...` or `---` between the two nodes turns the refused shape into two documents" P178.g4
 end P178Test
 
+namespace P179
+/-! **Priority 179 (item 579): the virgin park's resume face.**  `accum_block_on_noPending` now
+pays `indicator_open_map`'s `h_res_land` at no frames: a `:` / `?` that opens the stream's first
+document is followed by its sibling entries in that same document.  A parser reading only (the
+document count); it runs no lemma and shows no derivation. -/
+
+def docs (s : String) : Option Nat := (parseYaml s).toOption.map (·.size)
+
+/-- G1: an indicator opening the first document, alone and with sibling entries: one document. -/
+def g1 : Bool :=
+  [": v", "? k", ": v\nb: 2", "? a\n: b\nc: d", "# c\n: v\nb: 2", "? a\n? b"].all
+    fun s => docs s == some 1
+
+/-- G2: the reading separates — a marker between the entries gives two documents, and a
+sequence entry or a flow collection at column 0 behind the entry is refused. -/
+def g2 : Bool :=
+  docs ": v\n--- \nb: 2" == some 2 && docs ": v\n...\nb: 2" == some 2 &&
+    docs ": v\n- x" == none && docs ": v\n[a]" == none
+end P179
+namespace P179Test
+def testVirginResume (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P179 G1 a `:` / `?` opening the first document, alone and with sibling entries (6 rows): one document each, by the parser" P179.g1
+  check state "P179 G2 controls: a marker between the entries gives two documents; `- x` and `[a]` at column 0 behind `: v` are refused" P179.g2
+end P179Test
+
 namespace P180
 /-! **Priority 180 (item 580): `ScanTraceGap.block` priced.**  Every depth-0 → depth-0 step of the
 corpus, by the scanner's arm and by what the trace side's step lemma needs from the state before it. -/
@@ -26738,6 +26763,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P176Test.testPlainWalkForbiddenFree state
   P177Test.testQuotedWalkForbiddenFree state
   P178Test.testBareAfterBarePrice state
+  P179Test.testVirginResume state
   P180Test.testBlockFieldPrice state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state

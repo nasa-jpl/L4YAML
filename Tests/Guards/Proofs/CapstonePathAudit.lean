@@ -273,7 +273,7 @@ def expectedOff : List String :=
    "L4YAML.Proofs.StreamAccum.indicator_open_map[22].h_sfx_land top ∨ True off-unread DECLINE=3",
    "L4YAML.Proofs.StreamAccum.indicator_open_map[23].h_nodoc_land top ∨ True off-unread DECLINE=3",
    "L4YAML.Proofs.StreamAccum.indicator_open_map[24].h_mk_land top ∨ True off-unread DECLINE=3",
-   "L4YAML.Proofs.StreamAccum.indicator_open_map[25].h_res_land top ∨ True off-unread DECLINE=1",
+   "L4YAML.Proofs.StreamAccum.indicator_open_map[25].h_res_land top ∨ True off-unread",
    "L4YAML.Proofs.StreamAccum.indicator_open_map[26].h_ref_land top ∨ True off-unread DECLINE=2",
    "L4YAML.Proofs.StreamAccum.indicator_open_map[27].h_cov top ∨ True off-honest DECLINE=1",
    "L4YAML.Proofs.StreamAccum.indicator_open_map[28].h_pr_land top ∨ True off-unread DECLINE=3",

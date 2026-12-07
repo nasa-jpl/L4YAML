@@ -1,3 +1,4 @@
+import Tests.Guards.ApiRoot
 import Tests.Guards.Dump
 import Tests.Guards.Parity.IndexedScanAndParse
 import Tests.Guards.Parity.ScalarTrimImpl
