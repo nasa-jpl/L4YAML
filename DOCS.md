@@ -55551,3 +55551,54 @@ Review, first round.  (a) U2 was not a prediction on most of its content: the sc
 **Gates.**  Pins: `DeadDeclarationCensus.expectedDeadCensus` population 14204 → 14209 (thm 10257 → 10262), unreached 6074 → 6079 (thm 4323 → 4328), A-campaign 1239 → 1244 — the five new lemmas, reached by the fold only; D-test-only 474 → 476, B-roster 3113 → 3111 (thm 2850 → 2848), cluster-roots 1455 → 1454 — `preprocess_preserves_directivesPresent` and `saveSimpleKey_preserves_directivesPresent` leave `DeadDeclarationRoster.lean` (read off its diff), the first now called by `open_step_bracket`.  `DispatchPrice.expectedSteps` stepHolders 2140 → 2143, dispHolders 438 → 439 — `flow_dispatch_bracket` holds the flow dispatch, `open_step_bracket` and `open_no_residue` hold `scanNextToken` (inferred from the statements; the guard prints counts).  `census-dashboard -- --diff`: 0 directed.  `IffGapCensus` holds (field list unchanged).  `lake build` 2663 jobs, exit 0, 12 warnings; adversarialinstantiation 65290 / 65290 (both re-read after merging items 571 and 572; no pin moved in the merges); suiterunner 869 passed / 0 failed / 151 skipped, `run-all-tests` exit 0, eventscore 347 / 358 (all re-run on the merged head); `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` green (all on the merged head).  The 65290 total does not count `P173`: its corpus census and fixtures are build-time `#guard`s, checked by `lake build`, not by the adversarial executable.  Axioms: `open_step_bracket`, `open_no_residue`, `scanSeed_dirInv` the standard three; `scan_trace_of_gap` the standard three and `native_decide` call sites; no `sorryAx`.  Not run: `check-pack-births`.
 
 **NEXT —** the implicit-key open, which consumes `OpenFinished` and `OpenUnderRun`: price first whether `FlowInv` holds off an under-run that is refused after its close (`k:⏎[a]`), or whether that side must be narrowed by the `:` that follows.  Then the `block` field, with item 565's step premises and `docEnd_step`'s follower premise, then `finish`.  Language side: item 572's NEXT.
+
+### Item 575 (2026-12-07)
+
+**`FlowInv` off an under-run PRICED: it asks the grammar to accept `k:⏎[a]` (`FlowRoute` is ungated where the S side's route is gated); §8.1's reader is set after the close of every under-run, accepted or refused.  No library statement changed.**
+
+**The mandate.**  Item 573's NEXT: "the implicit-key open, which consumes `OpenFinished` and `OpenUnderRun`: price first whether `FlowInv` holds off an under-run that is refused after its close (`k:⏎[a]`), or whether that side must be narrowed by the `:` that follows.  Then the `block` field, with item 565's step premises and `docEnd_step`'s follower premise, then `finish`.  Language side: item 572's NEXT."  This item takes the first clause, the price, and builds nothing.  Number 574 is the language lane's; it is a declared gap here.
+
+**Capstone chain (Rule 1).**  No declaration is added to the library.  The statement priced is `ScanTraceGap.flowOpen`, under `parse_iff_grammar` ← `parseYaml_of_gap` ← `ConverseGap.trace` ← `scan_trace_of_gap`.
+
+**Predictions (written before the first run of the instrument, after reading `FlowRoute`, `FlowBaseRoutes`, `GateOf` and `FlowBaseAnchor.gate`).**
+- G1 — the five accepted under-run fixtures of `P170`: after the base close, `underIndentedFlowValuePos?` and `danglingNodePos?` are both `none`.
+- G2 — the two refused ones (`k:⏎[a]`, `-⏎[a]`): the close step succeeds, the next step is a scanner error, and one of the two readers is set after the close.
+- G3 — the fixtures with no under-run off an empty park: both readers `none` after the close.
+- G4 — corpus: at most 289 base closes; §8.1's reader set after 0 of them, §9.2's after 1.
+- G5 — `FlowRoute` at the bracket of `k:⏎[a]`, at any floor and over any events, gives `TLYamlStream` of the whole text (the example compiles).
+
+**The reading (`P175`, build-gating `#guard`s and one compiled example).**
+- Fixtures, per base close (§9.2's reader, §8.1's reader) and the scan's end:
+
+| Input | §9.2 | §8.1 | End |
+|---|---|---|---|
+| `k:⏎[a]: b`, `- k:⏎  [a]: b`, `? ⏎[a]: b`, `k: &x⏎[a]: b`, `k: !t⏎[a]: b` | clear | set | accepted |
+| `k:⏎[a]`, `-⏎[a]`, `k:⏎[a]⏎` | clear | set | refused by the loop's end check |
+| `k:⏎[a] # c⏎b: c`, `k:⏎[a]⏎b: c` | clear | set | refused by a later step |
+| `k:⏎ [a]`, `- [a]` | clear | clear | accepted |
+| `k: v⏎[a]: b` (the finished side) | set | clear | accepted |
+
+- Corpus: 254 base closes; §9.2's reader set after 1, §8.1's after 0.
+- The example: for every `m` and `ev_pre`, `FlowRoute ⟨"k:⏎[a]", 0⟩ ⟨"[a]", 0⟩ m ev_pre → ∃ ev, TLYamlStream ⟨"k:⏎[a]", 0⟩ ⟨[], 3⟩ ev`, by a hand derivation of `TFlowContent m .flowOut` for `[a]` and `SSLComments` at the end of input.
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| G1 | both readers clear | §8.1's reader SET at all five | REFUTED.  The reader fires at the close whether or not a `:` follows; the `:` is what the scanner waits for (`scanNextToken_checkFlowValueIndent` runs only once `simpleKeyAllowed` is back).  The close state cannot tell an accepted under-run from a refused one. |
+| G2 | error at the next step | `k:⏎[a]`, `-⏎[a]`: every step succeeds, the loop's end check refuses; with text behind the close a later step refuses | REFUTED on where; the reader is set, as predicted. |
+| G3 | both clear | both clear at `k:⏎ [a]`, `- [a]`; §9.2's set at `k: v⏎[a]: b` | HELD for the two rows it names (the third is the finished side, not predicted). |
+| G4 | ≤ 289; 0; 1 | 254; 0; 1 | HELD. |
+| G5 | compiles | compiles | HELD. |
+
+**The price.**
+1. `FlowInv` holds a `FlowRoute` at the base bracket: every finished flow node there, followed by `[79]`, closes the stream.  At `k:⏎[a]` such a node and such a tail exist (G5), so `FlowInv` at that open gives a trace of `k:⏎[a]`.  The scanner step that opens it succeeds, so `flowOpen` owes `FlowInv` there.  By the productions the grammar refuses the text (the value of `k:` needs `s-indent(1)` before `[`); that refusal is argued, not proved, so "`FlowInv` is false there" is not a kernel fact.  What the kernel checked is G5 alone: `FlowRoute` at that bracket implies a trace of the text.
+2. The S side does not have this problem: `FlowBaseRoutes.value` is under `GateOf g`, and the close pays the gate with `FlowBaseAnchor.gate` off its own two readers (`danglingNodePos?`, `underIndentedFlowValuePos?`).  `FlowStackK` hides `g` and its anchor behind `∃`; `TFlowStackB` has no gate.  The T park `TPendingNode.pendingContent.h_closable` is ungated too, where the S park's is under both readers.
+3. Two ways to make the under-run side provable.  (a) GATE the T side as the S side is: `FlowRoute` under the base frame's gate, `pendingContent.h_closable` under the two readers, paid where the scanner reads them (the step's two checks, `finish`'s two premises, which are already there).  Sites, read off `StreamBridge.lean` and not counted by a build: 10 constructions of `TPendingNode.pendingContent`, 4 readings of its `h_closable`, 2 constructions and 1 reading of `FlowRoute`; `FlowStackK` must expose `g` (or `FlowInv` carry its own anchor).  (b) NARROW by the future: `IffGap.trace` is owed only where `scan` succeeds, so `B` and `BF` may carry "the loop succeeds from here" (a projection of the state, kept by every step for free); the open would then have to show that no `[79]` follows the close the grammar reaches, which needs the grammar's close to be the scanner's (a determinism fact about `TFlowContent` that nothing carries).  (a) is the S side's own design and its facts are already carried; (b) is cheap to carry and has no producer for the fact it needs.
+4. Neither way gives the `:` behind an accepted under-run its route: after the close the T park is `pendingContent` with one route, and `k:⏎[a]: b` needs the key's.  That is the `block` field's (the S park has `h_key`; the T park has no twin).
+
+**Limits.**  (1) The grammar's refusal of `k:⏎[a]` is argued from the productions, not proved.  (2) The site counts in (3a) are read, not built; the flip that would count them is not written.  (3) The fixtures are thirteen inputs; the corpus has one under-run, on the finished side.
+
+**Gates.**  No pin moved (test file, `DOCS.md` and the gap row only).  `census-dashboard -- --check` and `dead-census -- --check` green.  `lake build` 2663 jobs, exit 0, 12 warnings.  `adversarialinstantiation` 65290 / 65290 (`P175`'s checks are build-time `#guard`s and one example, outside that total).  `suiterunner` 869 passed / 0 failed / 151 skipped; `run-all-tests` exit 0; `eventscore` 347 / 358.  Text gates green: `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (562 entries, 3 declared gaps), `check-serialization-proofs`, `check-gate-vocab`, `check-scripts-lean`.  `check-hygiene`: 17029 theorems, 0 sorries, 0 unvalidated axioms.  Not run: `check-pack-births`.  Axioms: nothing added to the library; the example is checked by the kernel.
+
+**NEXT —** the gate on the T side, way (a) of the price, subject to the owner's choice between (a) and (b): `TPendingNode.pendingContent.h_closable` under the two readers and `FlowRoute` under the base frame's gate, by statement and flip first (the 17 sites read here, counted by a build), then built; with it `flowOpen`'s under-run side is provable off the park alone.  Then the `block` field, where the `:` behind an accepted under-run needs the T twin of the S park's `h_key`, with item 565's step premises and `docEnd_step`'s follower premise, then `finish`.  Language side: item 572's NEXT.

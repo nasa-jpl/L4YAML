@@ -25328,6 +25328,64 @@ def inherit (o : Bool) (p : List String) : Nat × Nat × Nat := Id.run do
 -- the premise is needed: a closed start with a handle pending keeps it on 8,421 of its 9,865 closed runs
 #guard inherit false ["!i!"] == (14425, 9865, 8421)
 end P173
+namespace P175
+/-! **Priority 175 (item 575): `FlowInv` off an under-run, priced.**  The two readers the base close
+is gated on, read after every base close; `FlowRoute` at the bracket of `k:⏎[a]`, instantiated. -/
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TokenEvents L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+
+/-- One base close: §9.2's reader and §8.1's reader on the state after it. -/
+structure Close where
+  dangling : Bool
+  under : Bool
+  deriving BEq, Repr
+/-- How a scan ends: accepted, refused by a step, or refused by the loop's end checks. -/
+inductive End where | ok | step | loopEnd
+  deriving BEq, Repr
+/-- The base closes of one input, in order, and how its scan ends. -/
+def read (s : String) : List Close × End := Id.run do
+  let mut sc := scanSeed s
+  let mut acc : List Close := []
+  for _ in [0:(s.utf8ByteSize + 1) * 4] do
+    match scanNextToken sc with
+    | .ok (some s') =>
+      if 1 ≤ sc.flowLevel && s'.flowLevel = 0 then
+        acc := ⟨(danglingNodePos? s').isSome, (underIndentedFlowValuePos? s').isSome⟩ :: acc
+      sc := s'
+    | .ok none => return (acc.reverse, if (scan s).toOption.isSome then .ok else .loopEnd)
+    | .error _ => return (acc.reverse, .step)
+  return (acc.reverse, .step)
+/-- Corpus: base closes, those with §9.2's reader set, those with §8.1's reader set. -/
+def corpus : Nat × Nat × Nat :=
+  let cs := ((P113.allRows ++ P118.extraRows ++ P135.extraRows).map fun s => (read s).1).flatten
+  (cs.length, (cs.filter (·.dangling)).length, (cs.filter (·.under)).length)
+/-- `P170`'s ten fixtures, and three more refused under-runs with text behind the close. -/
+def fixtures : List String := P170.fixtures ++ ["k:\n[a] # c\nb: c", "k:\n[a]\nb: c", "k:\n[a]\n"]
+-- corpus: 254 base closes; §8.1's reader is set after none, §9.2's after one (the finished side's)
+#guard corpus == (254, 1, 0)
+-- §8.1's reader is set after the close of EVERY under-run off an empty park, accepted or refused
+#guard fixtures.map read ==
+  [([⟨false, true⟩], .ok), ([⟨false, true⟩], .ok), ([⟨false, true⟩], .ok), ([⟨false, true⟩], .ok),
+   ([⟨false, true⟩], .ok), ([⟨false, true⟩], .loopEnd), ([⟨false, true⟩], .loopEnd),
+   ([⟨false, false⟩], .ok), ([⟨false, false⟩], .ok), ([⟨true, false⟩], .ok),
+   ([⟨false, true⟩], .step), ([⟨false, true⟩], .step), ([⟨false, true⟩], .loopEnd)]
+
+/-- `FlowRoute` at the bracket of `k:⏎[a]`, at any floor and over any events, gives a trace of the
+whole text: `FlowInv` at that open asks the grammar to accept `k:⏎[a]`. -/
+
+example (m : Nat) (ev_pre : List Event)
+    (h : FlowRoute ⟨"k:\n[a]".toList, 0⟩ ⟨"[a]".toList, 0⟩ m ev_pre) :
+    ∃ ev, TLYamlStream ⟨"k:\n[a]".toList, 0⟩ ⟨[], 3⟩ ev :=
+  ⟨_, h ⟨[], 3⟩ _ (.flowSeq _ _ _ _ _
+    (.nonempty m .flowOut ⟨['[', 'a', ']'], 0⟩ ⟨['a', ']'], 1⟩ ⟨['a', ']'], 1⟩ ⟨[']'], 2⟩ ⟨[], 3⟩ []
+      (.mk _ _) (.none _)
+      (.single m .flowIn _ _ _ [] (.node _ _ _ _ _ (.content _ _ _ _ _ (.plain _ _ _ _
+        (.mk m .flowIn _ _ _ (.mk .flowIn _ _ _
+          (.nonIndicator .flowIn 'a' [']'] 1 (by unfold isNsPlainSafe isNsChar; decide) (by decide)) (.nil _)) (.nil _))))) (.none _))
+      (.mk _ _))) ⟨[], 3⟩ (P159.G.eofComments 3)⟩
+end P175
 
 namespace P171
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
