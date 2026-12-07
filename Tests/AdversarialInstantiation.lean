@@ -25406,6 +25406,46 @@ example : FlowRoute ⟨"k:\n[a]".toList, 0⟩ ⟨"[a]".toList, 0⟩ 0 [] := by
         (TBlockNode.flowInBlock 0 .blockIn _ _ sp_tok _ evs
           (SSeparateLines.inline 0 _ _ (.startOfLine _))
           (TFlowNode.content 0 .flowOut _ _ evs h) h_ssl)))) (TStar.nil _)
+/-- The same route at EVERY under-run, over the park's own events: each `ContentPark` closes the
+stream at the line start under the bracket (an empty node), and the finished flow node is a bare
+document behind it at floor 0.  The premises are `OpenUnderRun`'s own conjuncts. -/
+example {sp_start sp_scan sp_mid sp_prep : SurfPos} {c : Char} {ev_c ev : List Event} {m : Nat}
+    (park : TPendingNode.ContentPark sp_start sp_scan c ev_c m ev)
+    (h_ssl : SSLComments sp_scan sp_mid) (h_col : sp_mid.col = 0)
+    (h_under : L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep) :
+    FlowRoute sp_start sp_prep 0 (ev_c ++ ev) := by
+  have h_closed : TLYamlStream sp_start sp_mid (ev_c ++ ev) := by
+    cases park with
+    | block n _ h_close => simpa using h_close sp_mid [] (.empty n .blockIn _ _ h_ssl)
+    | mapValue n _ h_close => simpa using h_close sp_mid [] (.emptyNode (n + 1) .blockOut _ _ h_ssl)
+    | props _ sp_node sp_p ev_o ev_p h_sepP h_props h_route h_value =>
+      simpa [List.append_assoc] using h_route sp_mid ev_p
+        (.flowInBlock m .blockIn _ _ _ _ ev_p h_sepP (.propsEmpty m .flowOut _ _ ev_p h_props) h_ssl)
+    | docStart ed h_doc_route =>
+      obtain ⟨j, _, hj, _⟩ := h_under
+      exact absurd hj (Nat.not_lt_zero j)
+  obtain ⟨j, sx, _, h_ind, h_ws, _⟩ := h_under
+  have h_run : GStar SSWhite sp_mid sp_prep :=
+    L4YAML.Proofs.ScalarProduction.gstar_sswhite_append
+      (L4YAML.Proofs.ScalarProduction.sindent_to_gstar_sswhite h_ind) h_ws
+  have h_sep : SSeparateInLine sp_mid sp_prep :=
+    L4YAML.Proofs.PreprocessProduction.GStar_SSWhite_to_SSeparateInLine _ _ h_run (fun _ => h_col)
+  intro sp_tok evs hT sp_end h_ssl'
+  simpa using TLYamlStream.implicitContinue _ _ _ sp_end sp_end (ev_c ++ ev) evs [] h_closed (GStar.nil _)
+    (TOpt.some _ _ _ (TLAnyDocument.bare _ _ _ (TLBareDocument.mk _ _ _
+      (TBlockNode.flowInBlock 0 .blockIn _ _ sp_tok _ evs
+        (SSeparateLines.inline 0 _ _ h_sep)
+        (TFlowNode.content 0 .flowOut _ _ evs hT) h_ssl')))) (TStar.nil _)
+
+/-- ... so `OpenUnderRun` itself gives a `FlowRoute` at the preprocessed cursor. -/
+example {sp_start : SurfPos} {sc s_prep : ScannerState} {c : Char} (h : OpenUnderRun sp_start sc s_prep c)
+    (h_gen : ∀ {sp_scan sp_mid sp_prep : SurfPos} {ev_c ev : List Event} {m : Nat},
+      TPendingNode.ContentPark sp_start sp_scan c ev_c m ev → SSLComments sp_scan sp_mid → sp_mid.col = 0 →
+      L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep →
+      FlowRoute sp_start sp_prep 0 (ev_c ++ ev)) :
+    ∃ sp_prep ev_pre, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s_prep sp_prep ∧ FlowRoute sp_start sp_prep 0 ev_pre := by
+  obtain ⟨m, sp_scan, sp_prep, sp_mid, ev_c, ev, park, _, _, _, h_corr, h_ssl, h_col, h_under⟩ := h
+  exact ⟨sp_prep, ev_c ++ ev, h_corr, h_gen park h_ssl h_col h_under⟩
 end P175
 
 namespace P171
