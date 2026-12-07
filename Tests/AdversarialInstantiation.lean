@@ -25397,7 +25397,7 @@ def forbiddenFree (input : String) (off col len : Nat) : Bool :=
 /-- G1: 27 spans.  `true` = a span the scanner's reading takes as a bare document (or a plain
 line that is not `[206]`); `false` = a folded span, or one the scanner refuses.  Every span lies
 inside its input. -/
-def g1 : Bool :=
+def spans : List (String × Nat × Nat × Nat × Bool) :=
   [("a\n...", 0, 0, 5, false), ("a\n...", 0, 0, 2, true),
    ("a\n---", 0, 0, 5, false), ("a\n---", 0, 0, 2, true),
    ("a\n--- &x\n- *x", 0, 0, 9, false), ("a\n--- &x\n- *x", 0, 0, 2, true),
@@ -25408,22 +25408,35 @@ def g1 : Bool :=
    ("\uFEFF---", 1, 0, 3, false), ("---", 0, 0, 3, false), ("----", 0, 0, 4, true),
    ("---a", 0, 0, 4, true), ("- ---", 0, 0, 5, true), ("-", 0, 0, 1, true), ("", 0, 0, 0, true),
    ("\"a\n...\"", 0, 0, 7, true), ("\"a\n... \"", 0, 0, 8, false), ("[a,\n...\n]", 0, 0, 9, false),
-   ("a\r\n...", 0, 0, 6, false), ("a\r...", 0, 0, 5, false)].all
-    fun (i, o, c, l, e) => o + l ≤ i.length && forbiddenFree i o c l == e
+   ("a\r\n...", 0, 0, 6, false), ("a\r...", 0, 0, 5, false)]
 
-/-- G2: the parser and scanner side of the rows.  An input whose span fails is refused, or the
-scanner reads the marker there (its events say so, the document count alone would not); an input
-whose line is not `[206]` is one document with no marker event. -/
+def g1 : Bool :=
+  spans.all fun (i, o, c, l, e) => o + l ≤ i.length && forbiddenFree i o c l == e
+
+def refused : List String := ["a\n... b", "\"a\n... \"", "[a,\n...\n]"]
+
+def accepted : List (String × Nat × List Event) :=
+  [("a\n...", 1, [Event.endDocument]), ("a\r...", 1, [Event.endDocument]),
+   ("a\r\n...", 1, [Event.endDocument]), ("|\n...\n", 1, [Event.endDocument]),
+   ("a\n---", 2, [Event.beginDocument]), ("\uFEFF---", 1, [Event.beginDocument]),
+   ("---", 1, [Event.beginDocument]),
+   ("---\na\n---", 2, [Event.beginDocument, Event.beginDocument]),
+   ("a\n--- &x\n- *x", 2, [Event.beginDocument, Event.defineAnchor "x", Event.useAlias "x"]),
+   ("--- a\n...", 1, [Event.beginDocument, Event.endDocument]),
+   ("a\n...b", 1, []), ("a\n ...", 1, []), ("----", 1, []), ("---a", 1, []), ("- ---", 1, []),
+   ("-", 1, []), ("", 0, []), ("\"a\n...\"", 1, [])]
+
+/-- G2: the parser and scanner side of EVERY input of `spans`.  The readings are as listed; an
+input with a failing span is refused, or the scanner's events carry a marker (the document count
+alone would not say so); an input with no marker event has no failing span. -/
 def g2 : Bool :=
   let ev (s : String) := ((parseYaml s).toOption.map (·.size), (scan s).toOption.map tokenEvents)
-  ["a\n... b", "\"a\n... \"", "[a,\n...\n]"].all (fun s => ev s == (none, none)) &&
-    [("a\n...", 1, [Event.endDocument]), ("a\r...", 1, [Event.endDocument]),
-     ("a\r\n...", 1, [Event.endDocument]), ("|\n...\n", 1, [Event.endDocument]),
-     ("a\n---", 2, [Event.beginDocument]), ("\uFEFF---", 1, [Event.beginDocument]),
-     ("---\na\n---", 2, [Event.beginDocument, Event.beginDocument]),
-     ("a\n...b", 1, []), ("a\n ...", 1, []), ("----", 1, []), ("---a", 1, []), ("- ---", 1, []),
-     ("\"a\n...\"", 1, [])].all
-      fun (s, n, e) => ev s == (some n, some e)
+  let marker (e : List Event) := e.contains Event.beginDocument || e.contains Event.endDocument
+  refused.all (fun s => ev s == (none, none)) &&
+    accepted.all (fun (s, n, e) => ev s == (some n, some e)) &&
+    spans.all fun (i, _, _, _, ok) =>
+      refused.contains i ||
+        accepted.any fun (s, _, e) => s == i && (ok || marker e)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -25431,7 +25444,7 @@ end P172
 namespace P172Test
 def testForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
   check state "P172 G1 the `[206]` premise on 27 spans: holds on the scanner's bare documents, fails on the folded ones; every span inside its input" P172.g1
-  check state "P172 G2 the failing spans' inputs: refused, or the scanner's events carry the marker; the non-`[206]` lines carry none" P172.g2
+  check state "P172 G2 every span's input read (3 refused, 18 accepted): a failing span's input is refused or its events carry a marker" P172.g2
 end P172Test
 
 namespace P147Test
