@@ -2303,7 +2303,8 @@ open L4YAML.Proofs.FlowIndexLift TPendingNode
 
 /-- **The content landing behind `...`**: `scanDocumentEnd` leaves only `[79]` on the marker's line
 (`h_line`) and the content dispatcher takes neither a break nor a `#`, so the content stands on a later
-line, at column 0, and reads `[70]` at index 0. -/
+line and reads `[70]` at index 0 from that line's start `sp_mid` (column 0).  The content itself may be
+indented (`...⏎  a`): `[71]` at index 0 takes the white run up to it. -/
 lemma docEnd_landing_content {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_scan sp_prep : SurfPos}
     (h_line : L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars)
     (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc)

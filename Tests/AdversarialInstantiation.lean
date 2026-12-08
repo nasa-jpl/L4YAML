@@ -26934,6 +26934,82 @@ def g4 : Bool := fixtureReads ==
    (true, 1, [("fold", 1)], 1), (true, 4, [("fold", 3), ("finished", 1)], 4), (false, 0, [], 0), (false, 0, [], 0)]
 #guard g4
 
+-- The conclusion BUILT by hand at a content step, no step lemma (`content_of_depth0`, `content_step_*`
+-- unused): the stream and the content park behind the seed's `a` and behind `---⏎a` (the scalar on the
+-- next line, read `[70]` through the marker's break).
+/-- The scanner's first step at `inp`, read for the content arm: refused, ended, or a step with the
+content character if it is one. -/
+def seedContent (inp : String) : Option (Option (Option Char)) :=
+  match scanNextToken (scanSeed inp) with
+  | .ok (some s') => some (some ((contentOf (scanSeed inp) s').map (·.2)))
+  | .ok none => some none
+  | .error _ => none
+/-- The same at the second step; `none` when the first step is refused or missing. -/
+def secondContent (inp : String) : Option (Option (Option (Option Char))) :=
+  match scanNextToken (scanSeed inp) with
+  | .ok (some s1) =>
+    some (match scanNextToken s1 with
+     | .ok (some s2) => some (some ((contentOf s1 s2).map (·.2))) | .ok none => some none | .error _ => none)
+  | _ => none
+def aInp : String := "a"
+def startAInp : String := "---\na"
+-- the step read IS the content step (a real step that is no content step, a clean end and a refusal
+-- read apart); the park's cursor is the scanner's: offset, column, nothing left
+#guard seedContent aInp == some (some (some 'a')) && seedContent "- a" == some (some none) &&
+  seedContent "---" == some (some none) && seedContent "" == some none && seedContent "@a" == none &&
+  secondContent startAInp == some (some (some (some 'a'))) && seedContent startAInp == some (some none) &&
+  secondContent "a: b" == some (some (some none)) && secondContent "a" == some (some none) &&
+  secondContent "- @a" == some none && secondContent "@a" == none &&
+  (P182.afterSeedStep aInp).offset == 1 && (P182.afterSeedStep aInp).col == 1 &&
+  (P185.secondStep startAInp).1.offset == 3 && (P185.secondStep startAInp).2.offset == 5 &&
+  (P185.secondStep startAInp).2.col == 1
+
+-- content behind `...` on an INDENTED line is accepted and is the fold's (`docEnd_landing_content`:
+-- the line's start is at column 0, the content need not be)
+#guard (scan "a\n...\n  b").toOption.isSome && (tally ["a\n...\n  b"]).1 ==
+  { steps := 2, armOk := 2, armOnly := 0, sides := [("fold", 2)], traceOk := 2 }
+
+example : TSLYamlStream ⟨aInp.toList, 0⟩ (P182.afterSeedStep aInp) ⟨aInp.toList, 0⟩ [] [] [] ∧
+    TPendingNode ⟨aInp.toList, 0⟩ (P182.afterSeedStep aInp) false ⟨aInp.toList, 0⟩ ⟨[], 1⟩ [] [] [] := by
+  refine ⟨⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .pendingContent _ _ ⟨[], 1⟩ [] [] (fun sp_mid h_ssl => ?_) (.nil _) ?_ (by native_decide) (by native_decide)⟩
+  · change TLYamlStream ⟨['a'], 0⟩ _ _
+    exact .single _ _ _ _ [] [] (.nil _) (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+      (.flowInBlock 0 .blockIn _ _ ⟨[], 1⟩ _ []
+        (.inline 0 _ _ (.startOfLine _))
+        (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
+          (SNsPlainMultiLine.mk 0 .flowOut _ ⟨[], 1⟩ _
+            (SNsPlainOneLine.mk .flowOut _ _ _
+              (SNsPlainFirst.nonIndicator .flowOut 'a' _ 0 (show isNsChar 'a' by unfold isNsChar; decide)
+                (by unfold isIndicatorProp; decide)) (.nil _))
+            (.nil _))))
+        h_ssl)))) (.nil _)
+  · have h : (P182.afterSeedStep aInp).peek? = none := by native_decide
+    intro _ _ hc; rw [h] at hc; cases hc.2
+example : TSLYamlStream ⟨startAInp.toList, 0⟩ (P185.secondStep startAInp).2 ⟨startAInp.toList, 0⟩ []
+      [.beginDocument] [] ∧
+    TPendingNode ⟨startAInp.toList, 0⟩ (P185.secondStep startAInp).2 false ⟨startAInp.toList, 0⟩ ⟨[], 1⟩
+      [] [.beginDocument] [] := by
+  refine ⟨⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .pendingContent _ _ ⟨[], 1⟩ [] [.beginDocument] (fun sp_mid h_ssl => ?_) (.nil _) ?_ (by native_decide)
+      (by native_decide)⟩
+  · change TLYamlStream ⟨['-', '-', '-', '\n', 'a'], 0⟩ _ _
+    exact .single _ _ _ _ [.beginDocument] [] (.nil _) (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨['\n', 'a'], 3⟩ _ []
+      (.mk _) (.left _ _ _ (.mk _ _ _
+      (.flowInBlock 0 .blockIn _ ⟨['a'], 0⟩ ⟨[], 1⟩ _ []
+        (.commented 0 _ ⟨['a'], 0⟩ _
+          (.withComment _ _ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 3))) (.nil _))
+          (.mk 0 _ _ _ (.zero _) (.none _)))
+        (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
+          (SNsPlainMultiLine.mk 0 .flowOut _ ⟨[], 1⟩ _
+            (SNsPlainOneLine.mk .flowOut _ _ _
+              (SNsPlainFirst.nonIndicator .flowOut 'a' _ 0 (show isNsChar 'a' by unfold isNsChar; decide)
+                (by unfold isIndicatorProp; decide)) (.nil _))
+            (.nil _))))
+        h_ssl)))))) (.nil _)
+  · have h : (P185.secondStep startAInp).2.peek? = none := by native_decide
+    intro _ _ hc; rw [h] at hc; cases hc.2
+
 /-- The statement on its own premises: a content step off the fold's state lands in `TDepth0` or in
 the residue; a step that is in neither refutes `Depth0`. -/
 example {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
