@@ -26702,6 +26702,39 @@ example {s_prep s' : ScannerState} (h : s_prep.directivesPresent = true)
     (hok : scanDocumentEnd s_prep = .ok s') : False := by
   have := L4YAML.Proofs.ScanStrictCoupling.scanDocumentEnd_ok_directivesPresent hok
   rw [h] at this; cases this
+-- The conclusion BUILT by hand at a marker, no step lemma (`marker_of_depth0`, `docStart_step_*`,
+-- `docEnd_step` unused): the stream and the park behind the seed's `---` and the seed's `...`.
+/-- The state after the scanner's first step at `inp`, and whether that step is a `MarkerStep` (by side). -/
+def seedMarker (inp : String) : Option Bool :=
+  match scanNextToken (scanSeed inp) with
+  | .ok (some s') => markerOf (scanSeed inp) s'
+  | _ => none
+def startInp : String := "---\na"
+def endInp : String := "...\na"
+-- the first step IS the marker step; the park's cursor is the scanner's: offset, column, text left
+#guard seedMarker startInp == some true && seedMarker endInp == some false && seedMarker "a" == none &&
+  seedMarker "" == none && seedMarker "%YAML 1.2\n---" == none
+#guard (P182.afterSeedStep startInp).offset == 3 && (P182.afterSeedStep startInp).col == 3 &&
+  startInp.toList.drop 3 == ['\n', 'a'] && (P182.afterSeedStep endInp).offset == 3 &&
+  (P182.afterSeedStep endInp).col == 3 && endInp.toList.drop 3 == ['\n', 'a']
+
+example : TSLYamlStream ⟨startInp.toList, 0⟩ (P182.afterSeedStep startInp) ⟨startInp.toList, 0⟩ [] [.beginDocument] [] :=
+  ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+example : TPendingNode ⟨startInp.toList, 0⟩ (P182.afterSeedStep startInp) false ⟨startInp.toList, 0⟩
+    ⟨['\n', 'a'], 3⟩ [] [.beginDocument] [] := by
+  refine .pendingDocStart _ _ _ [] (fun sp_end eb hb => ?_) ⟨by native_decide, Nat.zero_le _⟩ ?_ (by native_decide)
+  · simpa using TLYamlStream.single ⟨startInp.toList, 0⟩ ⟨startInp.toList, 0⟩ sp_end sp_end _ []
+      (.nil _) (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨['\n', 'a'], 3⟩ _ eb (.mk _) hb))) (.nil _)
+  · have h : (P182.afterSeedStep startInp).peek? = some '\n' := by native_decide
+    unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; decide
+example : TSLYamlStream ⟨endInp.toList, 0⟩ (P182.afterSeedStep endInp) ⟨endInp.toList, 0⟩ [] [.endDocument] [] :=
+  ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+example : TPendingNode ⟨endInp.toList, 0⟩ (P182.afterSeedStep endInp) false ⟨endInp.toList, 0⟩
+    ⟨['\n', 'a'], 3⟩ [] [.endDocument] [] := by
+  refine .pendingDocEnd _ _ _ (.mk _) (.stop _ (by decide) ?_) ?_
+  · show L4YAML.Proofs.LineOpenGuard.TailSuffix '\n'; unfold L4YAML.Proofs.LineOpenGuard.TailSuffix; decide
+  · have h : (P182.afterSeedStep endInp).peek? = some '\n' := by native_decide
+    unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; decide
 end P185
 namespace P185Test
 def testMarkerArm (state : IO.Ref TestCollector) : IO Unit := do
