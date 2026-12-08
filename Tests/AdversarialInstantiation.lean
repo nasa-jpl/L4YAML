@@ -26969,6 +26969,39 @@ def startAInp : String := "---\na"
 #guard (scan "a\n...\n  b").toOption.isSome && (tally ["a\n...\n  b"]).1 ==
   { steps := 2, armOk := 2, armOnly := 0, sides := [("fold", 2)], traceOk := 2 }
 
+/-- Where preprocessing lands before the third step of `inp`: offset, column, character. -/
+def thirdLanding (inp : String) : Option (Nat × Nat × Char) :=
+  match scanNextToken (scanSeed inp) with
+  | .ok (some s1) =>
+    (match scanNextToken s1 with
+     | .ok (some s2) =>
+       (match scanNextToken_preprocess s2 with
+        | .ok (some (prep, c)) => some (prep.offset, prep.col, c) | _ => none)
+     | _ => none)
+  | _ => none
+-- behind `...` the content `b` lands at column 2 (offset 8), not at column 0; the third step is its
+-- content step
+#guard thirdLanding "a\n...\n  b" == some (8, 2, 'b') &&
+  (match scanNextToken (scanSeed "a\n...\n  b") with
+   | .ok (some s1) => (match scanNextToken s1 with
+     | .ok (some s2) => (match scanNextToken s2 with
+       | .ok (some s3) => (contentOf s2 s3).map (·.2) == some 'b' && P185.markerOf s1 s2 == some false
+       | _ => false)
+     | _ => false)
+   | _ => false)
+-- `TDepth0`'s third conjunct, the cursor tie `ScannerSurfCorr`, on both fixtures (every field: the
+-- text left, the column, the input's end, the prefix, the indentation stack)
+example : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr (P182.afterSeedStep aInp) ⟨[], 1⟩ :=
+  ⟨.at_end _ (by native_decide), by native_decide, by native_decide, ⟨['a'], by native_decide⟩,
+    fun i hi h0 => by
+      have h : (P182.afterSeedStep aInp).indents.size = 1 := by native_decide
+      omega⟩
+example : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr (P185.secondStep startAInp).2 ⟨[], 1⟩ :=
+  ⟨.at_end _ (by native_decide), by native_decide, by native_decide,
+    ⟨['-', '-', '-', '\n', 'a'], by native_decide⟩,
+    fun i hi h0 => by
+      have h : (P185.secondStep startAInp).2.indents.size = 1 := by native_decide
+      omega⟩
 example : TSLYamlStream ⟨aInp.toList, 0⟩ (P182.afterSeedStep aInp) ⟨aInp.toList, 0⟩ [] [] [] ∧
     TPendingNode ⟨aInp.toList, 0⟩ (P182.afterSeedStep aInp) false ⟨aInp.toList, 0⟩ ⟨[], 1⟩ [] [] [] := by
   refine ⟨⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
