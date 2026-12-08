@@ -26502,7 +26502,9 @@ open L4YAML.Proofs.Serialization.EventsOf (declaredHandle)
 open L4YAML.Proofs.SurfaceSpan (sslComments_suffix)
 def fooInp : String := "%FOO bar\n---\na"
 def fooTail : List Char := ['\n', '-', '-', '-', '\n', 'a']
-#guard (afterSeedStep fooInp).offset == 8 && seedDirB fooInp
+-- the park's cursor ⟨fooTail, 8⟩ is the scanner's: offset, column and the text left
+#guard (afterSeedStep fooInp).offset == 8 && (afterSeedStep fooInp).col == 8 &&
+  (fooInp.toList.drop (afterSeedStep fooInp).offset) == fooTail && seedDirB fooInp
 
 example : TPendingNode ⟨fooInp.toList, 0⟩ (afterSeedStep fooInp) true ⟨fooInp.toList, 0⟩ ⟨fooTail, 8⟩ [] [] [] := by
   have ns : ∀ c, c = 'F' ∨ c = 'O' → isNsChar c := by
