@@ -26704,16 +26704,18 @@ example {s_prep s' : ScannerState} (h : s_prep.directivesPresent = true)
   rw [h] at this; cases this
 -- The conclusion BUILT by hand at a marker, no step lemma (`marker_of_depth0`, `docStart_step_*`,
 -- `docEnd_step` unused): the stream and the park behind the seed's `---` and the seed's `...`.
-/-- The state after the scanner's first step at `inp`, and whether that step is a `MarkerStep` (by side). -/
-def seedMarker (inp : String) : Option Bool :=
+/-- Whether the scanner's first step at `inp` is a `MarkerStep` (by side); `none` = no step at all. -/
+def seedMarker (inp : String) : Option (Option Bool) :=
   match scanNextToken (scanSeed inp) with
-  | .ok (some s') => markerOf (scanSeed inp) s'
+  | .ok (some s') => some (markerOf (scanSeed inp) s')
   | _ => none
 def startInp : String := "---\na"
 def endInp : String := "...\na"
 -- the first step IS the marker step; the park's cursor is the scanner's: offset, column, text left
-#guard seedMarker startInp == some true && seedMarker endInp == some false && seedMarker "a" == none &&
-  seedMarker "" == none && seedMarker "%YAML 1.2\n---" == none
+-- (a real first step that is no marker reads `some none`; no step reads `none`)
+#guard seedMarker startInp == some (some true) && seedMarker endInp == some (some false) &&
+  seedMarker "a" == some none && seedMarker "%YAML 1.2\n---" == some none && seedMarker "- a" == some none &&
+  seedMarker "" == none
 #guard (P182.afterSeedStep startInp).offset == 3 && (P182.afterSeedStep startInp).col == 3 &&
   startInp.toList.drop 3 == ['\n', 'a'] && (P182.afterSeedStep endInp).offset == 3 &&
   (P182.afterSeedStep endInp).col == 3 && endInp.toList.drop 3 == ['\n', 'a']
@@ -26742,15 +26744,24 @@ def secondStep (inp : String) : ScannerState × ScannerState :=
   match scanNextToken (scanSeed inp) with
   | .ok (some s1) => (match scanNextToken s1 with | .ok (some s2) => (s1, s2) | _ => (scanSeed inp, scanSeed inp))
   | _ => (scanSeed inp, scanSeed inp)
+/-- Whether the scanner's second step at `inp` is a `MarkerStep` (by side); `none` = no second step. -/
+def secondMarker (inp : String) : Option (Option Bool) :=
+  match scanNextToken (scanSeed inp) with
+  | .ok (some s1) => (match scanNextToken s1 with | .ok (some s2) => some (markerOf s1 s2) | _ => none)
+  | _ => none
 def aStartInp : String := "a\n---"
 def aEndInp : String := "a\n..."
 -- the second step IS the marker step, from the content park off column 0; the cursors are the scanner's
-#guard markerOf (secondStep aStartInp).1 (secondStep aStartInp).2 == some true &&
+-- (a real second step that is no marker reads `some none`: `:`, a scalar behind `-`, a second key;
+-- `a⏎b` is one scalar, so it has no second step: `none`, as the empty input)
+#guard secondMarker aStartInp == some (some true) && secondMarker aEndInp == some (some false) &&
+  secondMarker "a: b" == some none && secondMarker "- a" == some none && secondMarker "&x a" == some none &&
+  secondMarker "---\na" == some none && secondMarker "a\nb" == none && secondMarker "" == none &&
+  markerOf (secondStep aStartInp).1 (secondStep aStartInp).2 == some true &&
   markerOf (secondStep aEndInp).1 (secondStep aEndInp).2 == some false &&
   (secondStep aStartInp).1.col == 1 && (secondStep aEndInp).1.col == 1 &&
   (secondStep aStartInp).2.offset == 5 && (secondStep aStartInp).2.col == 3 &&
-  (secondStep aEndInp).2.offset == 5 && (secondStep aEndInp).2.col == 3 &&
-  markerOf (secondStep "a\nb").1 (secondStep "a\nb").2 == none
+  (secondStep aEndInp).2.offset == 5 && (secondStep aEndInp).2.col == 3
 
 -- `streamA`: `[207]` on `a⏎` before the marker line `m`, by hand (the plain scalar and its line break).
 example : TSLYamlStream ⟨aStartInp.toList, 0⟩ (secondStep aStartInp).2 ⟨['-', '-', '-'], 0⟩ [] [.beginDocument] [] ∧
