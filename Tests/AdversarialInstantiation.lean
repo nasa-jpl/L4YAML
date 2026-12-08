@@ -26735,6 +26735,64 @@ example : TPendingNode ⟨endInp.toList, 0⟩ (P182.afterSeedStep endInp) false 
   · show L4YAML.Proofs.LineOpenGuard.TailSuffix '\n'; unfold L4YAML.Proofs.LineOpenGuard.TailSuffix; decide
   · have h : (P182.afterSeedStep endInp).peek? = some '\n' := by native_decide
     unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; decide
+-- The same behind CONTENT (the close-first route by hand): the plain scalar `a` is closed as a bare
+-- document up to the marker's line, then `---` opens the next document / `...` parks on the closed stream.
+/-- The scanner's second step at `inp`: the states before and after, the seed twice if there is none. -/
+def secondStep (inp : String) : ScannerState × ScannerState :=
+  match scanNextToken (scanSeed inp) with
+  | .ok (some s1) => (match scanNextToken s1 with | .ok (some s2) => (s1, s2) | _ => (scanSeed inp, scanSeed inp))
+  | _ => (scanSeed inp, scanSeed inp)
+def aStartInp : String := "a\n---"
+def aEndInp : String := "a\n..."
+-- the second step IS the marker step, from the content park off column 0; the cursors are the scanner's
+#guard markerOf (secondStep aStartInp).1 (secondStep aStartInp).2 == some true &&
+  markerOf (secondStep aEndInp).1 (secondStep aEndInp).2 == some false &&
+  (secondStep aStartInp).1.col == 1 && (secondStep aEndInp).1.col == 1 &&
+  (secondStep aStartInp).2.offset == 5 && (secondStep aStartInp).2.col == 3 &&
+  (secondStep aEndInp).2.offset == 5 && (secondStep aEndInp).2.col == 3 &&
+  markerOf (secondStep "a\nb").1 (secondStep "a\nb").2 == none
+
+-- `streamA`: `[207]` on `a⏎` before the marker line `m`, by hand (the plain scalar and its line break).
+example : TSLYamlStream ⟨aStartInp.toList, 0⟩ (secondStep aStartInp).2 ⟨['-', '-', '-'], 0⟩ [] [.beginDocument] [] ∧
+    TPendingNode ⟨aStartInp.toList, 0⟩ (secondStep aStartInp).2 false ⟨['-', '-', '-'], 0⟩ ⟨[], 3⟩
+      [] [.beginDocument] [] := by
+  let m : List Char := ['-', '-', '-']
+  have streamA : TLYamlStream ⟨'a' :: '\n' :: m, 0⟩ ⟨m, 0⟩ [] :=
+    .single _ _ _ _ [] [] (.nil _) (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+      (.flowInBlock 0 .blockIn _ _ ⟨'\n' :: m, 1⟩ _ []
+        (.inline 0 _ _ (.startOfLine _))
+        (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
+          (SNsPlainMultiLine.mk 0 .flowOut _ ⟨'\n' :: m, 1⟩ _
+            (SNsPlainOneLine.mk .flowOut _ _ _
+              (SNsPlainFirst.nonIndicator .flowOut 'a' _ 0 (show isNsChar 'a' by unfold isNsChar; decide)
+                (by unfold isIndicatorProp; decide)) (.nil _))
+            (.nil _))))
+        (.withComment _ ⟨m, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 1))) (.nil _)))))) (.nil _)
+  refine ⟨⟨streamA, by native_decide⟩,
+    .pendingDocStart _ _ _ [] (fun sp_end eb hb => ?_) ⟨by native_decide, Nat.zero_le _⟩ ?_ (by native_decide)⟩
+  · change TLYamlStream ⟨'a' :: '\n' :: m, 0⟩ _ _
+    simpa using TLYamlStream.implicitContinue _ _ _ sp_end sp_end [] _ [] streamA
+      (.nil _) (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨[], 3⟩ _ eb (.mk _) hb))) (.nil _)
+  · have h : (secondStep aStartInp).2.peek? = none := by native_decide
+    unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; trivial
+example : TSLYamlStream ⟨aEndInp.toList, 0⟩ (secondStep aEndInp).2 ⟨['.', '.', '.'], 0⟩ [] [.endDocument] [] ∧
+    TPendingNode ⟨aEndInp.toList, 0⟩ (secondStep aEndInp).2 false ⟨['.', '.', '.'], 0⟩ ⟨[], 3⟩
+      [] [.endDocument] [] := by
+  let m : List Char := ['.', '.', '.']
+  have streamA : TLYamlStream ⟨'a' :: '\n' :: m, 0⟩ ⟨m, 0⟩ [] :=
+    .single _ _ _ _ [] [] (.nil _) (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+      (.flowInBlock 0 .blockIn _ _ ⟨'\n' :: m, 1⟩ _ []
+        (.inline 0 _ _ (.startOfLine _))
+        (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
+          (SNsPlainMultiLine.mk 0 .flowOut _ ⟨'\n' :: m, 1⟩ _
+            (SNsPlainOneLine.mk .flowOut _ _ _
+              (SNsPlainFirst.nonIndicator .flowOut 'a' _ 0 (show isNsChar 'a' by unfold isNsChar; decide)
+                (by unfold isIndicatorProp; decide)) (.nil _))
+            (.nil _))))
+        (.withComment _ ⟨m, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 1))) (.nil _)))))) (.nil _)
+  refine ⟨⟨streamA, by native_decide⟩, .pendingDocEnd _ _ _ (.mk _) .nil ?_⟩
+  have h : (secondStep aEndInp).2.peek? = none := by native_decide
+  unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; trivial
 end P185
 namespace P185Test
 def testMarkerArm (state : IO.Ref TestCollector) : IO Unit := do
