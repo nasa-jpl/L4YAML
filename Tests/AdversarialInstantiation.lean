@@ -26704,18 +26704,24 @@ example {s_prep s' : ScannerState} (h : s_prep.directivesPresent = true)
   rw [h] at this; cases this
 -- The conclusion BUILT by hand at a marker, no step lemma (`marker_of_depth0`, `docStart_step_*`,
 -- `docEnd_step` unused): the stream and the park behind the seed's `---` and the seed's `...`.
-/-- Whether the scanner's first step at `inp` is a `MarkerStep` (by side); `none` = no step at all. -/
-def seedMarker (inp : String) : Option (Option Bool) :=
+/-- What a step reader found: the scanner refused, the input ended cleanly with no step, or a step
+(with `markerOf`'s reading of it). -/
+inductive StepRead where
+  | refused | ended | step (m : Option Bool)
+  deriving BEq, Repr
+/-- The scanner's first step at `inp`, read for `MarkerStep` (by side). -/
+def seedMarker (inp : String) : StepRead :=
   match scanNextToken (scanSeed inp) with
-  | .ok (some s') => some (markerOf (scanSeed inp) s')
-  | _ => none
+  | .ok (some s') => .step (markerOf (scanSeed inp) s')
+  | .ok none => .ended
+  | .error _ => .refused
 def startInp : String := "---\na"
 def endInp : String := "...\na"
 -- the first step IS the marker step; the park's cursor is the scanner's: offset, column, text left
--- (a real first step that is no marker reads `some none`; no step reads `none`)
-#guard seedMarker startInp == some (some true) && seedMarker endInp == some (some false) &&
-  seedMarker "a" == some none && seedMarker "%YAML 1.2\n---" == some none && seedMarker "- a" == some none &&
-  seedMarker "" == none
+-- (a real first step that is no marker, a clean end and a refusal read apart)
+#guard seedMarker startInp == .step (some true) && seedMarker endInp == .step (some false) &&
+  seedMarker "a" == .step none && seedMarker "%YAML 1.2\n---" == .step none && seedMarker "- a" == .step none &&
+  seedMarker "" == .ended && seedMarker "@a" == .refused && seedMarker "*" == .refused
 #guard (P182.afterSeedStep startInp).offset == 3 && (P182.afterSeedStep startInp).col == 3 &&
   startInp.toList.drop 3 == ['\n', 'a'] && (P182.afterSeedStep endInp).offset == 3 &&
   (P182.afterSeedStep endInp).col == 3 && endInp.toList.drop 3 == ['\n', 'a']
@@ -26744,19 +26750,24 @@ def secondStep (inp : String) : ScannerState × ScannerState :=
   match scanNextToken (scanSeed inp) with
   | .ok (some s1) => (match scanNextToken s1 with | .ok (some s2) => (s1, s2) | _ => (scanSeed inp, scanSeed inp))
   | _ => (scanSeed inp, scanSeed inp)
-/-- Whether the scanner's second step at `inp` is a `MarkerStep` (by side); `none` = no second step. -/
-def secondMarker (inp : String) : Option (Option Bool) :=
+/-- The scanner's second step at `inp`, read for `MarkerStep` (by side); a first step that is
+refused or missing reads the same way. -/
+def secondMarker (inp : String) : StepRead :=
   match scanNextToken (scanSeed inp) with
-  | .ok (some s1) => (match scanNextToken s1 with | .ok (some s2) => some (markerOf s1 s2) | _ => none)
-  | _ => none
+  | .ok (some s1) =>
+    (match scanNextToken s1 with
+     | .ok (some s2) => .step (markerOf s1 s2) | .ok none => .ended | .error _ => .refused)
+  | .ok none => .ended
+  | .error _ => .refused
 def aStartInp : String := "a\n---"
 def aEndInp : String := "a\n..."
 -- the second step IS the marker step, from the content park off column 0; the cursors are the scanner's
--- (a real second step that is no marker reads `some none`: `:`, a scalar behind `-`, a second key;
--- `a⏎b` is one scalar, so it has no second step: `none`, as the empty input)
-#guard secondMarker aStartInp == some (some true) && secondMarker aEndInp == some (some false) &&
-  secondMarker "a: b" == some none && secondMarker "- a" == some none && secondMarker "&x a" == some none &&
-  secondMarker "---\na" == some none && secondMarker "a\nb" == none && secondMarker "" == none &&
+-- (a real second step that is no marker: `:`, a scalar behind `-` or a property, content behind `---`;
+-- `a⏎b` is one scalar and ends cleanly after it; `- @a`, `%YAML 1.2⏎...` are refused at the second step)
+#guard secondMarker aStartInp == .step (some true) && secondMarker aEndInp == .step (some false) &&
+  secondMarker "a: b" == .step none && secondMarker "- a" == .step none && secondMarker "&x a" == .step none &&
+  secondMarker "---\na" == .step none && secondMarker "a\nb" == .ended && secondMarker "" == .ended &&
+  secondMarker "- @a" == .refused && secondMarker "%YAML 1.2\n..." == .refused && secondMarker "@a" == .refused &&
   markerOf (secondStep aStartInp).1 (secondStep aStartInp).2 == some true &&
   markerOf (secondStep aEndInp).1 (secondStep aEndInp).2 == some false &&
   (secondStep aStartInp).1.col == 1 && (secondStep aEndInp).1.col == 1 &&
