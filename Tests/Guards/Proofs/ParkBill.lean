@@ -183,7 +183,9 @@ def expectedBill : String :=
 -- 2026-12-07 (item 582): Tp 48 → 49, extra 15 → 16 — `directive_of_depth0` splits on the park to build the
 -- `DirectivePark` of a `%` step (three parks admitted, six refused by `h_nodir`).
 -- Increase approved by the owner (Nicolas, 2026-12-07, PR #434).
-  "Dp=11 Sp=0 Tp=49 T=40 shared=33 extra=16 capstonesInTp=2"
+-- 2026-12-07 (item 585): Tp 49 → 50, extra 16 → 17 — `marker_of_depth0` splits on the park at a `---` / `...` step
+-- (a directive run flushes or refuses; the others close).  Awaits the owner's approval.
+  "Dp=11 Sp=0 Tp=50 T=40 shared=33 extra=17 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and

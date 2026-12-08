@@ -166,8 +166,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `atDocumentBoundary_true_of_marker`, `peekAt_of_corr`, `peekAtLoop_chars` (read off the roster's diff).
 -- 2026-12-07 (item 577): population 14239 → 14250 (thm +11), unreached 6109 → 6120, A-campaign 1274 → 1285 — the quoted walks'
 -- lemmas of `ForbiddenFree.lean` (on no capstone until the flip); the roster is unmoved.
+-- 2026-12-07 (item 585): population 14251 → 14256 (thm +4, def +1), unreached 6121 → 6126, A-campaign 1286 → 1291 — `MarkerStep`,
+-- `marker_of_depth0`, `close_landing` and the two gate lemmas (`StreamBridge`); A-orphan 92 → 89.
 def expectedDeadCensus : String :=
-  "population=14251 thm=10301 def=2559 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6121 thm=4367 A-campaign=1286 A-orphan=92 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
+  "population=14256 thm=10305 def=2560 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6126 thm=4371 A-campaign=1291 A-orphan=89 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
