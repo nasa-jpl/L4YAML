@@ -29651,10 +29651,8 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
                     rw [hcol_mid] at this
                     omega
                   exact (Classical.em (s_prep.indents = sc.indents)).elim
-                    -- Item 584: the no-pop landing AT the park's column on a MAPPING top is the
-                    -- enclosing mapping's sibling (`a:⏎- b⏎? c`), routed by the park's `h_mt`
-                    -- as at `accum_block_on_pendingBlock` (item 389).  The content park carries
-                    -- no level bound, so `n = k` and the top are split on, not derived.
+                    -- The no-pop landing at the park's column on a mapping top (`a:⏎- b⏎? c`) rides
+                    -- `h_mt`; no level bound here, so `n = k` and the top are split on, not derived.
                     (fun h_eq =>
                       if hk : n = k then
                         (Classical.em ((s_prep.col : Int) = s_prep.currentIndent ∧
