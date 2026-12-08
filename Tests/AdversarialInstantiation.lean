@@ -26472,21 +26472,6 @@ def g5 : Bool := corpusTrace == ((64, 64, 40), []) && fixtureTrace == ((13, 13, 
   unless g5 do
     throw (IO.userError s!"P182 G5 refuted: corpus {repr corpusTrace.1} {repr corpusTrace.2}; fixtures {repr fixtureTrace.1} {repr fixtureTrace.2}")
 
-/-- The state after the scanner's first step at `inp`. -/
-def afterSeedStep (inp : String) : ScannerState :=
-  match scanNextToken (scanSeed inp) with
-  | .ok (some s') => s'
-  | _ => scanSeed inp
-
--- The conclusion's stream half BUILT on concrete inputs, no step lemma: the empty closed stream at the
--- seed and the events computed off the scanner's tokens — a named handle, a reserved directive.
-example : TSLYamlStream ⟨"%TAG !e! tag:x\n---\na".toList, 0⟩ (afterSeedStep "%TAG !e! tag:x\n---\na")
-    ⟨"%TAG !e! tag:x\n---\na".toList, 0⟩ [] [] ["!e!"] :=
-  ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
-example : TSLYamlStream ⟨"%FOO bar\n---\na".toList, 0⟩ (afterSeedStep "%FOO bar\n---\na")
-    ⟨"%FOO bar\n---\na".toList, 0⟩ [] [] [] :=
-  ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
-
 /-- The scanner's first step at `inp` is `scanDirective` on the preprocessed seed. -/
 def seedDirB (inp : String) : Bool :=
   match scanNextToken (scanSeed inp) with
@@ -26494,6 +26479,54 @@ def seedDirB (inp : String) : Bool :=
   | _ => false
 #guard seedDirB "%YAML 1.2\n---\na" && seedDirB "%FOO bar\n---\na" && seedDirB "\uFEFF%YAML 1.2\n---\na" &&
   seedDirB "# c\n%TAG !e! tag:x\n---\na" && !seedDirB "a" && !seedDirB "" && !seedDirB "---\n%b"
+
+/-- The state after the scanner's first step at `inp`. -/
+def afterSeedStep (inp : String) : ScannerState :=
+  match scanNextToken (scanSeed inp) with
+  | .ok (some s') => s'
+  | _ => scanSeed inp
+
+-- The conclusion's stream half BUILT on concrete inputs, no step lemma: the empty closed stream at the
+-- seed and the events computed off the scanner's tokens — a named handle, a reserved directive.  Each
+-- carries `seedDirB`: the state read IS the directive step's, not `afterSeedStep`'s fallback seed.
+example : seedDirB "%TAG !e! tag:x\n---\na" = true ∧ TSLYamlStream ⟨"%TAG !e! tag:x\n---\na".toList, 0⟩ (afterSeedStep "%TAG !e! tag:x\n---\na")
+    ⟨"%TAG !e! tag:x\n---\na".toList, 0⟩ [] [] ["!e!"] :=
+  ⟨by native_decide, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+example : seedDirB "%FOO bar\n---\na" = true ∧ TSLYamlStream ⟨"%FOO bar\n---\na".toList, 0⟩ (afterSeedStep "%FOO bar\n---\na")
+    ⟨"%FOO bar\n---\na".toList, 0⟩ [] [] [] :=
+  ⟨by native_decide, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+
+-- The conclusion's PARK half BUILT on the reserved directive, no step lemma: `[82]`'s reserved arm
+-- derived by hand on `%FOO bar`, up to any `s-l-comments` behind the scanner's cursor (offset 8).
+open L4YAML.Proofs.Serialization.EventsOf (declaredHandle)
+open L4YAML.Proofs.SurfaceSpan (sslComments_suffix)
+def fooInp : String := "%FOO bar\n---\na"
+def fooTail : List Char := ['\n', '-', '-', '-', '\n', 'a']
+#guard (afterSeedStep fooInp).offset == 8 && seedDirB fooInp
+
+example : TPendingNode ⟨fooInp.toList, 0⟩ (afterSeedStep fooInp) true ⟨fooInp.toList, 0⟩ ⟨fooTail, 8⟩ [] [] [] := by
+  have ns : ∀ c, c = 'F' ∨ c = 'O' → isNsChar c := by
+    intro c h; rcases h with rfl | rfl <;> (unfold isNsChar; decide)
+  have ct : ∀ c, c = ' ' ∨ c = 'b' ∨ c = 'a' ∨ c = 'r' → isCommentTextChar c := by
+    intro c h; rcases h with rfl | rfl | rfl | rfl <;> (unfold isCommentTextChar; decide)
+  refine .pendingDirective _ _ _ _ (.seed _ (.nil _)) fun sp_mid hssl => ?_
+  have hsuf := sslComments_suffix hssl
+  have hlen : sp_mid.chars.length ≤ 6 := hsuf.length_le
+  have hev : declaredHandle (span ⟨fooInp.toList, 0⟩ sp_mid) = none := by
+    have : ∀ n, n ≤ 6 → declaredHandle (fooInp.toList.take (14 - n)) = none := by decide
+    simpa [span, fooInp] using this _ hlen
+  have hd : SLDirective ⟨fooInp.toList, 0⟩ sp_mid := by
+    refine SLDirective.reserved ('F' :: 'O' :: 'O' :: ' ' :: 'b' :: 'a' :: 'r' :: fooTail) 0
+      ⟨' ' :: 'b' :: 'a' :: 'r' :: fooTail, 4⟩ ⟨fooTail, 8⟩ sp_mid ?_ ?_ ?_ ?_ ?_ hssl
+    · exact .cons _ _ _ (.mk _ _ _ (ns _ (.inl rfl))) (.cons _ _ _ (.mk _ _ _ (ns _ (.inr rfl)))
+        (.cons _ _ _ (.mk _ _ _ (ns _ (.inr rfl))) (.nil _)))
+    · intro s' h; cases h with | mk c rest col h => exact absurd h (by unfold isNsChar; decide)
+    · decide
+    · decide
+    · exact .cons _ _ _ (.mk _ _ _ (ct _ (.inl rfl))) (.cons _ _ _ (.mk _ _ _ (ct _ (.inr (.inl rfl))))
+        (.cons _ _ _ (.mk _ _ _ (ct _ (.inr (.inr (.inl rfl))))) (.cons _ _ _ (.mk _ _ _ (ct _ (.inr (.inr (.inr rfl))))) (.nil _))))
+  have hT : TLDirective ⟨fooInp.toList, 0⟩ sp_mid [] := ⟨hd, by rw [hev]; rfl⟩
+  simpa using TPlus.mk (P := TLDirective) _ _ _ _ [] hT (TStar.nil _)
 
 -- The seed's `%` step: the fold's own state, no premise but the scanner's three readings.
 example (inp : String) (s_prep s' : ScannerState)
