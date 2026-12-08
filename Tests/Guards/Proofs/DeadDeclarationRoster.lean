@@ -2036,7 +2036,6 @@ L4YAML.Schema.parseHex_go_num thm
 L4YAML.Proofs.EmitterScannability.flowSubrangesOk_of_window_producers thm
 L4YAML.Proofs.ScannerIndentStack.pushSequenceIndent_preserves_offset_le thm
 L4YAML.Proofs.CommentProperties.emitWithComments_no_comments thm
-L4YAML.Proofs.StreamAccum.nodir_of_flow_dispatch thm
 L4YAML.Proofs.IndentStackCover.scanNextToken_cover thm
 L4YAML.Proofs.ScannerContracts.emit_preserves_flowStack thm
 L4YAML.Proofs.EmitterScannability.recmappair_window thm
@@ -2943,7 +2942,6 @@ L4YAML.Proofs.StreamAccum.FlowStack.nil ctor
 L4YAML.Scanner.Indexed.ScannerStateIx.emit_cursor thm
 L4YAML.Proofs.ScannerCorrectness.unwindIndents_input_eq thm
 L4YAML.Proofs.DumpRoundTrip.dump_scalar_anchor thm
-L4YAML.Proofs.EmitterScannability.scanYamlDirective_new_token_eq thm
 L4YAML.Proofs.SurfaceCoupling.SBBreak_crlf_col thm
 L4YAML.Proofs.BlockScalarContracts.isContentChar_complement thm
 L4YAML.Proofs.Acceptance.hexDigitVal def
