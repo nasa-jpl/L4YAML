@@ -26828,6 +26828,89 @@ def testMarkerArm (state : IO.Ref TestCollector) : IO Unit := do
     s!"{repr P185.corpus.2}"
   check state "P185 G5 fixtures: acceptance, marker steps by side, the events reading" P185.g5
 end P185Test
+namespace P186
+/-! **Priority 186 (item 586): the content arm of `ScanTraceGap.block`.**  `content_of_depth0`'s premise
+(`ContentStep`) and its residue (`ContentResidue`), read off the scanner on the accepted corpus. -/
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TokenEvents L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf.DocBridge
+
+/-- `ContentStep`, decided: the preprocessed state, the dispatched character. -/
+def contentOf (pre post : ScannerState) : Option (ScannerState × Char) :=
+  match scanNextToken_preprocess pre with
+  | .ok (some (prep, c)) =>
+    let ad := if prep.allowDirectives then { prep with allowDirectives := false, documentEverStarted := true } else prep
+    if prep.directivesPresent == false && (ad.col != 0 || atDocumentBoundary ad == false) &&
+      (match scanNextToken_dispatchContent ad c with | .ok s' => reprStr s' == reprStr post | _ => false)
+    then some (prep, c) else none
+  | _ => none
+
+/-- The side of a content step, off the tokens before it (`P160.kindOf`, as `P180.needOf` reads it):
+`finished` = behind a finished node; `props` = a property or an alias behind a held property run;
+`below` = the step crossed a line and landed under the scanner's floor before it (an upper bound of the
+under-run side); `fold` = none of the three. -/
+def sideOf (pre prep : ScannerState) (c : Char) : String :=
+  let (kind0, held) := P160.kindOf (pre.tokens.toList.map (·.val))
+  if held then (if c == '&' || c == '!' || c == '*' then "props"
+    else if pre.line < prep.line && prep.col < L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf pre then "below"
+    else "fold")
+  else if P180.finished kind0 then "finished"
+  else if P180.openPark kind0 && kind0 != "documentStart" && pre.line < prep.line &&
+    prep.col < L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf pre then "below"
+  else if P180.lineStart kind0 || P180.openPark kind0 then "fold" else "unpriced:" ++ kind0
+
+/-- The conclusion's events WITHOUT the lemma: the step keeps the events before it as a prefix, and
+adds at most the content's own (an anchor, an alias; a tag or a scalar adds none). -/
+def traceReadOk (pre post : ScannerState) : Bool :=
+  let b := (goOut pre.tokens.toList []).1
+  let a := (goOut post.tokens.toList []).1
+  b.isPrefixOf a && a.length ≤ b.length + 1
+
+structure Tally where
+  /-- depth-0 content steps (`ContentStep`) -/
+  steps : Nat := 0
+  /-- of those: `P180`'s arm is `content` -/
+  armOk : Nat := 0
+  /-- `P180`'s `content` arm that is not a `ContentStep` -/
+  armOnly : Nat := 0
+  sides : List (String × Nat) := []
+  traceOk : Nat := 0
+  deriving Repr, BEq
+
+def tally (rows : List String) : Tally × List (String × String) := Id.run do
+  let mut t : Tally := {}
+  let mut bad : List (String × String) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          let arm := P180.armOf pre post
+          match contentOf pre post with
+          | some (prep, c) =>
+            let side := sideOf pre prep c
+            t := { t with steps := t.steps + 1, armOk := t.armOk + (if arm == "content" then 1 else 0),
+                          sides := P111.bumpS t.sides side }
+            if traceReadOk pre post then t := { t with traceOk := t.traceOk + 1 }
+            else bad := (s, side) :: bad
+          | none => if arm == "content" then t := { t with armOnly := t.armOnly + 1 }
+    | none => pure ()
+  return (t, bad)
+
+def corpus : Tally × List (String × String) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+#eval corpus
+
+def fixtures : List String :=
+  ["a", "---\na", "--- a", "a\n...\nb", "- a", "-\n a", "k: v", "k:\n v", "k:\nv", "k: v\nj: w", "a:\nb: c",
+   "&x a", "&x\na", "&a !t x", "&a\n!t x", "&a *b", "!t\n- a", "- &x\n  a", "- a\n- b", "? a\n: b",
+   "\"q\"", "'q' #c", "|\n a", "- |\n a", "*x", "- *x", "k: *x", "\uFEFFa", "# c\na", "%YAML 1.2\n---\na",
+   "%FOO bar\n---\na", "a\n---\nb", "-\n- a", "- - a", "k:\n  - a\nj: w", "@a", "- @a"]
+def fixtureReads : List (Bool × Nat × List (String × Nat) × Nat) :=
+  fixtures.map fun s => let t := (tally [s]).1; ((scan s).toOption.isSome, t.steps, t.sides, t.traceOk)
+#eval fixtureReads
+end P186
+
 
 
 namespace P147Test
