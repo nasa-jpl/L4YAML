@@ -21827,7 +21827,7 @@ lemma gapInd {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList
   seed := Or.inl rfl
   block := fun sc s' h _ _ hb => by
     rcases hb.2 with rfl | hd
-    · have := indStep hB hl h_route s' h; exact ⟨fun _ _ => this.2.1, Or.inr this.2.2⟩
+    · have := indStep hB hl h_route s' h; exact ⟨fun _ _ _ => this.2.1, Or.inr this.2.2⟩
     · rw [hd.1] at h; cases h
   flowOpen := fun sc s' h _ h1 hb => by
     rcases hb.2 with rfl | hd
@@ -26899,7 +26899,18 @@ def tally (rows : List String) : Tally × List (String × String) := Id.run do
   return (t, bad)
 
 def corpus : Tally × List (String × String) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
-#eval corpus
+
+/-- G1: the corpus' content steps at depth 0 are `P180`'s `content` arm (666), neither more. -/
+def g1 : Bool := corpus.1.steps == 666 && corpus.1.armOk == 666 && corpus.1.armOnly == 0
+#guard g1
+/-- G2: 642 are the fold's; the residue is 24: 11 behind a finished node, 11 properties or aliases
+behind a held run, 2 below the floor. -/
+def g2 : Bool := corpus.1.sides == [("fold", 642), ("finished", 11), ("props", 11), ("below", 2)]
+#guard g2
+/-- G3: the conclusion's events, read without the lemma, on every corpus step. -/
+def g3 : Bool := corpus.1.traceOk == 666 && corpus.2.isEmpty
+#eval show Lean.Elab.Command.CommandElabM Unit from do
+  unless g3 do throwError "P186 G3 refuted: {repr corpus.2}"
 
 def fixtures : List String :=
   ["a", "---\na", "--- a", "a\n...\nb", "- a", "-\n a", "k: v", "k:\n v", "k:\nv", "k: v\nj: w", "a:\nb: c",
@@ -26908,8 +26919,40 @@ def fixtures : List String :=
    "%FOO bar\n---\na", "a\n---\nb", "-\n- a", "- - a", "k:\n  - a\nj: w", "@a", "- @a"]
 def fixtureReads : List (Bool × Nat × List (String × Nat) × Nat) :=
   fixtures.map fun s => let t := (tally [s]).1; ((scan s).toOption.isSome, t.steps, t.sides, t.traceOk)
-#eval fixtureReads
+/-- G4: the fixtures: acceptance, content steps, sides, steps whose reading holds.  `k:⏎v`, `&a *b`,
+`*x`, `- *x`, `k: *x`, `@a` and `- @a` are refused. -/
+def g4 : Bool := fixtureReads ==
+  [(true, 1, [("fold", 1)], 1), (true, 1, [("fold", 1)], 1), (true, 1, [("fold", 1)], 1), (true, 2, [("fold", 2)], 2),
+   (true, 1, [("fold", 1)], 1), (true, 1, [("fold", 1)], 1), (true, 2, [("fold", 2)], 2), (true, 2, [("fold", 2)], 2),
+   (false, 0, [], 0), (true, 4, [("fold", 3), ("finished", 1)], 4), (true, 3, [("fold", 2), ("below", 1)], 3),
+   (true, 2, [("fold", 2)], 2), (true, 2, [("fold", 2)], 2), (true, 3, [("fold", 2), ("props", 1)], 3),
+   (true, 3, [("fold", 2), ("props", 1)], 3), (false, 0, [], 0), (true, 2, [("fold", 2)], 2),
+   (true, 2, [("fold", 2)], 2), (true, 2, [("fold", 2)], 2), (true, 2, [("fold", 2)], 2), (true, 1, [("fold", 1)], 1),
+   (true, 1, [("fold", 1)], 1), (true, 1, [("fold", 1)], 1), (true, 1, [("fold", 1)], 1), (false, 0, [], 0),
+   (false, 0, [], 0), (false, 0, [], 0), (true, 1, [("fold", 1)], 1), (true, 1, [("fold", 1)], 1),
+   (true, 1, [("fold", 1)], 1), (true, 1, [("fold", 1)], 1), (true, 2, [("fold", 2)], 2), (true, 1, [("fold", 1)], 1),
+   (true, 1, [("fold", 1)], 1), (true, 4, [("fold", 3), ("finished", 1)], 4), (false, 0, [], 0), (false, 0, [], 0)]
+#guard g4
+
+/-- The statement on its own premises: a content step off the fold's state lands in `TDepth0` or in
+the residue; a step that is in neither refutes `Depth0`. -/
+example {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (hD : Depth0 sp_start sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_c : ContentStep s_prep s' c)
+    (h_res : ¬ ContentResidue sp_start sc s_prep c) : TDepth0 sp_start s' :=
+  (content_of_depth0 hD h0 h_pre h_c).resolve_right h_res
+/-- A pending directive run refutes `ContentStep` (the scanner's check stands before the dispatch). -/
+example {s_prep s' : ScannerState} {c : Char} (h : s_prep.directivesPresent = true) :
+    ¬ ContentStep s_prep s' c := fun hc => by rw [hc.1] at h; cases h
 end P186
+namespace P186Test
+def testContentArm (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P186 G1 the corpus' 666 content steps at depth 0 are `P180`'s content arm" P186.g1
+  check state "P186 G2 642 are the fold's; residue 24 (11 finished, 11 behind a run, 2 below the floor)" P186.g2
+  checkM state s!"P186 G3 the step's events without the lemma ({repr P186.corpus.1.traceOk} / 666)" P186.g3
+    s!"{repr P186.corpus.2}"
+  check state "P186 G4 fixtures: acceptance, content steps, sides, the events reading" P186.g4
+end P186Test
 
 
 
@@ -27392,6 +27435,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P180Test.testBlockFieldPrice state
   P182Test.testDirectiveArm state
   P185Test.testMarkerArm state
+  P186Test.testContentArm state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
