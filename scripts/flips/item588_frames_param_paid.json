@@ -3,6 +3,7 @@
   "tag": "FRAMES-PARAM-PAID-588",
   "rev": "8fa12207",
   "target": "Tests.AdversarialInstantiation",
+  "lib": ":(glob)**/*.lean",
   "log": "scratch/price588_param_paid.log",
   "msgWidth": 100,
   "rounds": 1,
