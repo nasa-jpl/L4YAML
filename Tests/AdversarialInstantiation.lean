@@ -27158,7 +27158,7 @@ def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 #guard corpus.land == [("dash/sameKind", 21), ("colon/sameKind", 37), ("dash/otherKind", 5)]
 #guard corpus.framesAt == [("under2/closed0", 1), ("under1/closed0", 5), ("under1/closed1", 3), ("under2/closed1", 2)]
 #guard corpus.after == [("0", 679), ("1", 478), ("2+", 103)]
--- behind an open park and pushing nothing: an empty node's next entry (5) and the indentless sequence (5)
+-- behind an open park and pushing nothing: 4 indentless `-`, 3 sequence siblings, 3 `:` completing a `?` key
 #guard corpus.openStay == [("-\n- a", 1), ("a:\n- b", 2), ("a:\n- - b", 2), ("?\n: ", 1), ("? \n: ", 1),
   ("a:\n- b\n- c", 2), ("a:\n  -\n  - b", 6), ("- &a\n- *a", 4), ("? &a\n: *a", 4), ("k:\n- a", 2)]
 
@@ -27166,7 +27166,8 @@ def pushes : Nat := ((corpus.move.filter (·.1.endsWith "/push")).map (·.2)).su
 def g1 : Bool := corpus.steps == 1260 && pushes == 255 && (corpus.pushOnto.map (·.2)).sum == 255
 def g2 : Bool := P180.count corpus.pushOnto "1" + P180.count corpus.pushOnto "2+" == 46
 def g3 : Bool := (corpus.land.map (·.2)).sum == 63 && P180.count corpus.land "dash/otherKind" == 5
-def g4 : Bool := (corpus.framesAt.map (·.2)).sum == 11 && P180.count corpus.framesAt "under0/closed0" == 0
+def g4 : Bool := (corpus.framesAt.map (·.2)).sum == 11 &&
+  ((corpus.framesAt.filter (·.1.startsWith "under0")).map (·.2)).sum == 0
 def g5 : Bool := corpus.openStay.length == 10
 end P187
 namespace P187Test
@@ -27175,7 +27176,7 @@ def testFramesPrice (state : IO.Ref TestCollector) : IO Unit := do
   check state "P187 G2 observed: 46 pushes stand on a non-empty level list, whose frames the opening step must keep" P187.g2
   check state "P187 G3 observed: 63 indicator steps push nothing; 5 land on a level of the other kind (the indentless sequence)" P187.g3
   check state "P187 G4 observed: a level stands under each of the 11 content steps behind a finished node" P187.g4
-  check state "P187 G5 observed: 10 steps behind an open park push nothing (an empty node's next entry, the indentless sequence)" P187.g5
+  check state "P187 G5 observed: 10 steps behind an open park push nothing (4 indentless dashes, 3 sequence siblings, 3 colons completing an explicit key)" P187.g5
 end P187Test
 
 
