@@ -1,0 +1,284 @@
+{
+  "item": 588,
+  "tag": "FRAMES-PARAM-PAID-588",
+  "rev": "8fa12207",
+  "target": "Tests.AdversarialInstantiation",
+  "log": "scratch/price588_param_paid.log",
+  "msgWidth": 100,
+  "rounds": 1,
+  "files": [
+    {
+      "file": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+      "patches": [
+        {
+          "name": "L294.rename",
+          "line": 294,
+          "old": [
+            "  refine TPendingNode.pendingDirective _ _ _ _"
+          ],
+          "new": [
+            "  refine TPendingNodeF.pendingDirective _ _ _ _"
+          ]
+        },
+        {
+          "name": "L320.rename",
+          "line": 320,
+          "old": [
+            "  refine TPendingNode.pendingDirective _ _ _ _"
+          ],
+          "new": [
+            "  refine TPendingNodeF.pendingDirective _ _ _ _"
+          ]
+        },
+        {
+          "name": "L344.rename",
+          "line": 344,
+          "old": [
+            "  refine TPendingNode.pendingDirective _ _ _ _ h_ready fun sp_mid hssl => ?_"
+          ],
+          "new": [
+            "  refine TPendingNodeF.pendingDirective _ _ _ _ h_ready fun sp_mid hssl => ?_"
+          ]
+        },
+        {
+          "name": "L399.rename",
+          "line": 399,
+          "old": [
+            "  exact TPendingNode.pendingDocStart _ _ _ [] (fun sp_end eb hb => by"
+          ],
+          "new": [
+            "  exact TPendingNodeF.pendingDocStart _ _ _ [] (fun sp_end eb hb => by"
+          ]
+        },
+        {
+          "name": "L421.rename",
+          "line": 421,
+          "old": [
+            "  exact TPendingNode.pendingDocStart _ _ _ _ (fun sp_end eb hb => by"
+          ],
+          "new": [
+            "  exact TPendingNodeF.pendingDocStart _ _ _ _ (fun sp_end eb hb => by"
+          ]
+        },
+        {
+          "name": "L439.rename",
+          "line": 439,
+          "old": [
+            "    TPendingNode.pendingDocEnd _ _ _ hm"
+          ],
+          "new": [
+            "    TPendingNodeF.pendingDocEnd _ _ _ hm"
+          ]
+        },
+        {
+          "name": "L148.param",
+          "line": 148,
+          "old": [
+            "inductive TPendingNode (sp_start : SurfPos) (sc : ScannerState) :"
+          ],
+          "new": [
+            "inductive TPendingNodeF (P : SurfPos → List Event → Prop) (sp_start : SurfPos) (sc : ScannerState) :"
+          ]
+        },
+        {
+          "name": "L154.param",
+          "line": 154,
+          "old": [
+            "      TPendingNode sp_start sc false sp sp ev_c [] []"
+          ],
+          "new": [
+            "      TPendingNodeF P sp_start sc false sp sp ev_c [] []"
+          ]
+        },
+        {
+          "name": "L160.param",
+          "line": 160,
+          "old": [
+            "      TPendingNode sp_start sc false sp_block sp_scan ev_c [.endDocument] []"
+          ],
+          "new": [
+            "      TPendingNodeF P sp_start sc false sp_block sp_scan ev_c [.endDocument] []"
+          ]
+        },
+        {
+          "name": "L168.param",
+          "line": 168,
+          "old": [
+            "      TPendingNode sp_start sc true sp_block sp_scan ev_c [] p"
+          ],
+          "new": [
+            "      TPendingNodeF P sp_start sc true sp_block sp_scan ev_c [] p"
+          ]
+        },
+        {
+          "name": "L173.param",
+          "line": 173,
+          "old": [
+            "        TLYamlStream sp_start sp_end (ev_c ++ .beginDocument :: ed ++ eb))"
+          ],
+          "new": [
+            "        P sp_end (ev_c ++ .beginDocument :: ed ++ eb))"
+          ]
+        },
+        {
+          "name": "L177.param",
+          "line": 177,
+          "old": [
+            "      TPendingNode sp_start sc false sp_block sp_scan ev_c (.beginDocument :: ed) []"
+          ],
+          "new": [
+            "      TPendingNodeF P sp_start sc false sp_block sp_scan ev_c (.beginDocument :: ed) []"
+          ]
+        },
+        {
+          "name": "L182.param",
+          "line": 182,
+          "old": [
+            "        TLYamlStream sp_start sp_mid (ev_c ++ ev_o))"
+          ],
+          "new": [
+            "        P sp_mid (ev_c ++ ev_o))"
+          ]
+        },
+        {
+          "name": "L188.param",
+          "line": 188,
+          "old": [
+            "      TPendingNode sp_start sc false sp_block sp_scan ev_c ev_o []"
+          ],
+          "new": [
+            "      TPendingNodeF P sp_start sc false sp_block sp_scan ev_c ev_o []"
+          ]
+        },
+        {
+          "name": "L195.param",
+          "line": 195,
+          "old": [
+            "        TLYamlStream sp_start sp_m (ev_c ++ ev_o ++ ev_n))"
+          ],
+          "new": [
+            "        P sp_m (ev_c ++ ev_o ++ ev_n))"
+          ]
+        },
+        {
+          "name": "L199.param",
+          "line": 199,
+          "old": [
+            "      TPendingNode sp_start sc false sp_block sp_scan ev_c (ev_o ++ ev_p) []"
+          ],
+          "new": [
+            "      TPendingNodeF P sp_start sc false sp_block sp_scan ev_c (ev_o ++ ev_p) []"
+          ]
+        },
+        {
+          "name": "L203.param",
+          "line": 203,
+          "old": [
+            "        TLYamlStream sp_start sp_mid (ev_c ++ ev_o ++ ev_n))"
+          ],
+          "new": [
+            "        P sp_mid (ev_c ++ ev_o ++ ev_n))"
+          ]
+        },
+        {
+          "name": "L207.param",
+          "line": 207,
+          "old": [
+            "      TPendingNode sp_start sc false sp_block sp_scan ev_c ev_o []"
+          ],
+          "new": [
+            "      TPendingNodeF P sp_start sc false sp_block sp_scan ev_c ev_o []"
+          ]
+        },
+        {
+          "name": "L211.param",
+          "line": 211,
+          "old": [
+            "        TLYamlStream sp_start sp_mid (ev_c ++ ev_o ++ ev_n))"
+          ],
+          "new": [
+            "        P sp_mid (ev_c ++ ev_o ++ ev_n))"
+          ]
+        },
+        {
+          "name": "L215.param",
+          "line": 215,
+          "old": [
+            "      TPendingNode sp_start sc false sp_block sp_scan ev_c ev_o []"
+          ],
+          "new": [
+            "      TPendingNodeF P sp_start sc false sp_block sp_scan ev_c ev_o []"
+          ]
+        },
+        {
+          "name": "L219.param",
+          "line": 219,
+          "old": [
+            "        TLYamlStream sp_start sp_mid (ev_c ++ ev_o))"
+          ],
+          "new": [
+            "        P sp_mid (ev_c ++ ev_o))"
+          ]
+        },
+        {
+          "name": "L222.param",
+          "line": 222,
+          "old": [
+            "          TLYamlStream sp_start sp_end (ev_c ++ ev_o ++ ev_n))"
+          ],
+          "new": [
+            "          P sp_end (ev_c ++ ev_o ++ ev_n))"
+          ]
+        },
+        {
+          "name": "L228.param",
+          "line": 228,
+          "old": [
+            "      TPendingNode sp_start sc false sp_block sp_scan ev_c ev_o []"
+          ],
+          "new": [
+            "      TPendingNodeF P sp_start sc false sp_block sp_scan ev_c ev_o []"
+          ]
+        },
+        {
+          "name": "L230.abbrev",
+          "line": 230,
+          "old": [
+            "namespace TPendingNode"
+          ],
+          "new": [
+            "abbrev TPendingNode (sp_start : SurfPos) (sc : ScannerState) :=",
+            "  TPendingNodeF (TLYamlStream sp_start) sp_start sc",
+            "",
+            "namespace TPendingNode"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Tests/AdversarialInstantiation.lean",
+      "patches": [
+        {
+          "name": "L24581.rename",
+          "line": 24581,
+          "old": [
+            "  rcases TPendingNode.contentPark (c := '[') (TPendingNode.noPending (sp_start := ⟨\"[a]\".toList, 0⟩) (sc := s)"
+          ],
+          "new": [
+            "  rcases TPendingNode.contentPark (c := '[') (TPendingNodeF.noPending (sp_start := ⟨\"[a]\".toList, 0⟩) (sc := s)"
+          ]
+        },
+        {
+          "name": "L24598.rename",
+          "line": 24598,
+          "old": [
+            "  rcases TPendingNode.contentPark (c := '[') (TPendingNode.pendingDocEnd (sp_start := sp_start) (sc := s)"
+          ],
+          "new": [
+            "  rcases TPendingNode.contentPark (c := '[') (TPendingNodeF.pendingDocEnd (sp_start := sp_start) (sc := s)"
+          ]
+        }
+      ]
+    }
+  ]
+}
