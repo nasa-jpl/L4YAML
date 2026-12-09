@@ -26242,12 +26242,14 @@ def landings (input : String) (line : Nat) (fuel : Nat := 64) :
     | _ => return out
   return out
 
-/-- G3: the arm's guards, read before and after preprocessing at the landing — no pop, column 0
-on a top at 0, not a sequence top.  It does not read which park is pending nor `h_mt`'s side. -/
+/-- G3: the arm's scanner-side guards, read before and after preprocessing at the landing — no
+pop, column 0 on a top at 0, not a sequence top — and the `-` above it at column 0.  The park's
+width `n` is a derivation index, not read here: `n = k` and `h_mt`'s side are not established. -/
 def g3 : Bool :=
   [("a:\n- b\n? c\n", 2, '?'), ("a:\n- b\n? c\n: d\n", 2, '?'), ("a:\n- b\n: c\n", 2, ':'),
    ("a:\n- b\n- c\n? d\n", 3, '?')].all
-    fun (s, l, c) => (landings s l).head? == some (c, true, 0, 0, false)
+    fun (s, l, c) => (landings s l).head? == some (c, true, 0, 0, false) &&
+      (landings s (l - 1)).head?.map (fun r => (r.1, r.2.2.1)) == some ('-', 0)
 
 /-- G4 controls: the indented sequence's landing pops; the root sequence's stands on a sequence
 top; `a:⏎- b⏎  ? c` has no landing on its last line. -/
@@ -26266,7 +26268,7 @@ namespace P184Test
 def testContentParkMapTop (state : IO.Ref TestCollector) : IO Unit := do
   check state "P184 G1 `?` / `:` at the column of a zero-indented sequence under `a:` (4 rows): stack [map 0, map 0] at the `-` line and at the landing, one document" P184.g1
   check state "P184 G2 controls: an indented sequence shows `seq 2` at its line; `- a⏎? b` and `? a⏎- b⏎? c` are refused" P184.g2
-  check state "P184 G3 the arm's guards at the landing's preprocessing step (4 rows): no pop, column 0 on a top at 0, not a sequence top — the park and `h_mt`'s side are not read" P184.g3
+  check state "P184 G3 the arm's guards at the landing's preprocessing step (4 rows): no pop, column 0 on a top at 0, not a sequence top, the `-` above at column 0 — the park, its width `n` and `h_mt`'s side are not read" P184.g3
   check state "P184 G4 controls: the indented sequence's landing pops; the root sequence's is on a sequence top; `a:⏎- b⏎  ? c` has no landing on its last line" P184.g4
 end P184Test
 namespace P180
