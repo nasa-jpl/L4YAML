@@ -29669,8 +29669,8 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
                     -- `h_mt`.  Item 590: off column 0 the level bound gives `n ≤ k`, so a landing left of the
                     -- park is refuted and, at `n = k`, a top off the column or a sequence top under a live key is.
                     (fun h_eq =>
-                      have h_off : sp_scan.col ≠ 0 → s_prep.currentIndent ≤ (s_prep.col : Int) ∧ n ≤ k := fun hc0 => by
-                        have h_fl := landing_floor_of_arm h_noflow h_larm hc0 h_base h_preprocess
+                      have h_off : s_prep.currentIndent ≤ (s_prep.col : Int) ∧ n ≤ k := by
+                        have h_fl := dash_landing_floor h_noflow h_larm h_nic0 h_base h_preprocess
                         have h_ci := currentIndent_of_indents_eq h_eq
                         omega
                       if hk : n = k then
@@ -29686,26 +29686,31 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
                                 route sp_mid h_ssl sp_mid (SCompactSeqTail.nil n sp_mid) sp_fin h_mt'⟩
                             · exact Or.inr h_tr)
                           (fun hno =>
-                            if hD : sp_scan.col ≠ 0 ∧ (c = ':' → (if s_prep.allowDirectives then
+                            -- Narrower than the opener's `h_src`: §8.2.1's sequence-top check reads the saved
+                            -- key, so a cleared key is not refuted by a column mismatch with the `?` alone.
+                            if hD : (c = ':' → (if s_prep.allowDirectives then
                                     { s_prep with allowDirectives := false, documentEverStarted := true }
                                   else s_prep).explicitKeyLine = none ∨
                                   (scanValueClearKey (if s_prep.allowDirectives then
                                     { s_prep with allowDirectives := false, documentEverStarted := true }
                                   else s_prep)).simpleKey.possible = true) then
-                              absurd ⟨by have := h_off hD.1; have h_ci := currentIndent_of_indents_eq h_eq; omega,
+                              -- Item 595: on column 0 the park's armed flag saves the key at the cursor.
+                              have h_sk : s_prep.simpleKey.possible = true ∧ s_prep.simpleKey.pos.col = s_prep.col :=
+                                if hc0 : sp_scan.col = 0 then
+                                  preprocess_saved_key_col ((h_park.resolve_right (by omega)).1) h_noflow h_preprocess
+                                else ⟨(h_larm hc0 h_noflow).1, (h_larm hc0 h_noflow).2.1⟩
+                              absurd ⟨by have := h_off; have h_ci := currentIndent_of_indents_eq h_eq; omega,
                                 seqTop_refuted_at_indicator_le hcv (by
-                                    have := h_off hD.1; have h_ci := currentIndent_of_indents_eq h_eq; omega) h_noflow
-                                  (h_larm hD.1 h_noflow).2.1 (h_larm hD.1 h_noflow).1 hD.2 h_dispatch⟩ hno
+                                    have := h_off; have h_ci := currentIndent_of_indents_eq h_eq; omega) h_noflow
+                                  h_sk.2 h_sk.1 hD h_dispatch⟩ hno
                             else Or.inr trivial)
-                      else if hD : sp_scan.col ≠ 0 ∧ k < n then absurd (h_off hD.1).2 (by omega)
                       -- Item 592: the park's level IS the top, so a landing right of it stands at no open
-                      -- level and §9.2 refuses it; left of it from a column-0 park stays declined.
-                      else if hlt : n < k then
+                      -- level and §9.2 refuses it.  Item 595: the floor holds on column 0 too (`h_nic0`).
+                      else
                         (bareDocument_refutes_landing h_bare h_preprocess h_noflow
                           (landing_or_park_ska h_noflow h_larm (h_park.imp_left And.left) h_preprocess) h_base
                           (no_open_level_right_of_top (h_mono.of_indents_eq h_eq) (by
-                            have h_ci := currentIndent_of_indents_eq h_eq; omega)) h_tail139).elim
-                      else Or.inr trivial)
+                            have h_ci := currentIndent_of_indents_eq h_eq; have := h_off.2; omega)) h_tail139).elim)
                     (fun h_pop =>
                       match h_cvO with
                       | Or.inl ⟨lo, _, hc⟩ =>

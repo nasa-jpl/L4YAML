@@ -26401,6 +26401,61 @@ def testRightOfTop (state : IO.Ref TestCollector) : IO Unit := do
   check state "P192 G1 219660 inputs: no no-pop `?` / `:` step right of the top behind a finished node; 2632 on the top, 1344 accepted" P192.g1
   check state "P192 G2 six rows aimed at the landing are refused at it by §9.2's check" P192.g2
 end P192Test
+
+/-! ## P195 — item 595: the column-0 park's no-pop landing (a scanner reading; no lemma is run) -/
+namespace P195
+open L4YAML L4YAML.Scanner
+
+/-- `P192.walk`'s steps; counts those LEFT of the top, those on the top from a line-start state, and
+of the latter the ones on a sequence top and the ones with the indent check down. -/
+def walk (input : String) (fuel : Nat := 48) : Nat × Nat × Nat × Nat := Id.run do
+  let mut s := ScannerState.mk' input
+  let mut l := 0
+  let mut z := 0
+  let mut q := 0
+  let mut nz := 0
+  for _ in [:fuel] do
+    let pre := scanNextToken_preprocess s
+    match scanNextToken s with
+    | .ok (some s') =>
+      match pre with
+      | .ok (some (sp, c)) =>
+        let last := s.tokens.toList.getLast?
+        let wrote := (s'.tokens.toList.drop s.tokens.size).any fun t =>
+          P192.nameOf t.val == "key" || P192.nameOf t.val == "value"
+        if (c == '?' || c == ':') && wrote && sp.indents == s.indents && sp.inFlow == false
+            && ["scalar", "alias", "flowSequenceEnd", "flowMappingEnd"].contains
+              ((last.map (P192.nameOf ·.val)).getD "")
+            && (last.map (·.pos.line)).getD 0 < sp.currentPos.line then
+          if (sp.col : Int) < sp.currentIndent then l := l + 1
+          else if (sp.col : Int) == sp.currentIndent && s.col == 0 then
+            z := z + 1
+            if atSequenceIndent sp then q := q + 1
+            if s.needIndentCheck == false then nz := nz + 1
+      | _ => pure ()
+      s := s'
+    | .ok none => return (l, z, q, nz)
+    | .error _ => return (l, z, q, nz)
+  return (l, z, q, nz)
+
+def tally : List Nat := Id.run do
+  let mut r := [0, 0, 0, 0, 0, 0]
+  for i in P192.inputs do
+    let (l, z, q, nz) := walk i
+    let b := fun (x : Bool) => if x then 1 else 0
+    r := [r[0]! + 1, r[1]! + b (l > 0), r[2]! + b (z > 0),
+      r[3]! + b (z > 0 && (parseYaml i).toOption.isSome), r[4]! + b (q > 0), r[5]! + b (nz > 0)]
+  return r
+
+/-- G1: on `P192`'s 219660 inputs no such step stands left of the top; 8 inputs have one on the top
+from a line start (all accepted), none on a sequence top, none with the indent check down. -/
+def g1 : Bool := tally == [219660, 0, 8, 8, 0, 0]
+end P195
+
+namespace P195Test
+def testLeftOfTop (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P195 G1 219660 inputs: no no-pop `?` / `:` step left of the top behind a finished node; 8 on the top from a line start, 8 accepted, 0 on a sequence top" P195.g1
+end P195Test
 namespace P180
 /-! **Priority 180 (item 580): `ScanTraceGap.block` priced.**  Every depth-0 → depth-0 step of the
 corpus, by the scanner's arm and by what the trace side's step lemma needs from the state before it. -/
@@ -28306,6 +28361,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P184Test.testContentParkMapTop state
   P190Test.testContentParkLevel state
   P192Test.testRightOfTop state
+  P195Test.testLeftOfTop state
   P180Test.testBlockFieldPrice state
   P182Test.testDirectiveArm state
   P185Test.testMarkerArm state
