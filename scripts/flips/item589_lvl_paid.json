@@ -1,0 +1,126 @@
+{
+  "item": 589,
+  "tag": "LVL-PAID-589",
+  "rev": "d1465a15",
+  "target": "L4YAML",
+  "log": "scratch/price589_lvl_paid.log",
+  "msgWidth": 100,
+  "rounds": 1,
+  "files": [
+    {
+      "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+      "patches": [
+        {
+          "name": "L2711.ctor.h_line",
+          "line": 2711,
+          "old": [
+            "(h_line : sp_scan.col = 0 ∨ LineNodeStop sp_scan.chars)"
+          ],
+          "new": [
+            "(h_line : (sp_scan.col = 0 ∨ LineNodeStop sp_scan.chars) ∧ (n : Int) ≤ sc.currentIndent)"
+          ]
+        },
+        {
+          "name": "L14285.reader",
+          "line": 14285,
+          "old": [
+            "(refuted (h_line.imp id"
+          ],
+          "new": [
+            "(refuted (h_line.1.imp id"
+          ]
+        },
+        {
+          "name": "L29262.accum.premise",
+          "line": 29262,
+          "old": [
+            "(h_line : sp_scan.col = 0 ∨ LineNodeStop sp_scan.chars)"
+          ],
+          "new": [
+            "(h_line : sp_scan.col = 0 ∨ LineNodeStop sp_scan.chars) (h_lvl_old : (n : Int) ≤ sc.currentIndent)"
+          ]
+        },
+        {
+          "name": "L31408.relay",
+          "line": 31408,
+          "old": [
+            "(fun hd _ => h_closableBC hd) h_line"
+          ],
+          "new": [
+            "(fun hd _ => h_closableBC hd) h_line.1 h_line.2"
+          ]
+        },
+        {
+          "name": "L37215.producer",
+          "line": 37215,
+          "old": [
+            "sp_start sp_block sp_scan' _ n h_line"
+          ],
+          "new": [
+            "sp_start sp_block sp_scan' _ n ⟨h_line, by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); have f := IndentFloor.int_le_of_succ h_floor_old; have g := preprocess_currentIndent_le h_preprocess h_mono h_base; have c := separate_col_ge h_sep_all (by omega); have d := hcorr_prep.col_eq; rcases preprocess_indents_or_underIndent h_preprocess with q | q; exact (by rw [e, currentIndent_of_indents_eq q]; exact f); omega⟩"
+          ]
+        },
+        {
+          "name": "L37600.producer",
+          "line": 37600,
+          "old": [
+            "sp_start sp_block sp_scan' _ n h_line"
+          ],
+          "new": [
+            "sp_start sp_block sp_scan' _ n ⟨h_line, by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); have f := IndentFloor.int_le_of_succ h_floor_old; have g := preprocess_currentIndent_le h_preprocess h_mono h_base; have c := separate_col_ge h_sep_all (by omega); have d := hcorr_prep.col_eq; rcases preprocess_indents_or_underIndent h_preprocess with q | q; exact (by rw [e, currentIndent_of_indents_eq q]; exact f); omega⟩"
+          ]
+        },
+        {
+          "name": "L37682.producer",
+          "line": 37682,
+          "old": [
+            "sp_start sp_block sp_scan' _ n h_line"
+          ],
+          "new": [
+            "sp_start sp_block sp_scan' _ n ⟨h_line, by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); have f := IndentFloor.int_le_of_succ h_floor_old; have g := preprocess_currentIndent_le h_preprocess h_mono h_base; have c := separate_col_ge h_sep_all (by omega); have d := hcorr_prep.col_eq; rcases preprocess_indents_or_underIndent h_preprocess with q | q; exact (by rw [e, currentIndent_of_indents_eq q]; exact f); omega⟩"
+          ]
+        },
+        {
+          "name": "L39361.reader",
+          "line": 39361,
+          "old": [
+            "nodeStop_content_residue_is_colon h_line h_dispatch"
+          ],
+          "new": [
+            "nodeStop_content_residue_is_colon h_line.1 h_dispatch"
+          ]
+        },
+        {
+          "name": "L40525.producer",
+          "line": 40525,
+          "old": [
+            "                           h_line"
+          ],
+          "new": [
+            "                           ⟨h_line, by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); rw [e, currentIndent_of_indents_eq (h_indents0 h_floor_p.1)]; exact IndentFloor.int_le_of_succ h_floor_p⟩"
+          ]
+        },
+        {
+          "name": "L40652.producer",
+          "line": 40652,
+          "old": [
+            "                           h_line"
+          ],
+          "new": [
+            "                           ⟨h_line, by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); rw [e, currentIndent_of_indents_eq (h_indents0 h_floor_p.1)]; exact IndentFloor.int_le_of_succ h_floor_p⟩"
+          ]
+        },
+        {
+          "name": "L40780.producer",
+          "line": 40780,
+          "old": [
+            "                           h_line"
+          ],
+          "new": [
+            "                           ⟨h_line, by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); rw [e, currentIndent_of_indents_eq (h_indents0 h_floor_p.1)]; exact IndentFloor.int_le_of_succ h_floor_p⟩"
+          ]
+        }
+      ]
+    }
+  ]
+}
