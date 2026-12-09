@@ -27100,6 +27100,8 @@ structure Tally where
   after : List (String × Nat) := []
   /-- the steps behind an open park that push nothing: the row and the offset -/
   openStay : List (String × Nat) := []
+  /-- the same steps by the indicator and the kind of the level landed on -/
+  openKind : List (String × Nat) := []
   deriving Repr, BEq
 
 def tally (rows : List String) : Tally := Id.run do
@@ -27140,7 +27142,13 @@ def tally (rows : List String) : Tally := Id.run do
                   else if (arm == "dash") == isSeq then "sameKind" else "otherKind"
               t := { t with land := P111.bumpS t.land s!"{arm}/{k}" }
             if (need == "route:nested" || need == "route:props") && mv == "stay" then
-              t := { t with openStay := t.openStay ++ [(s, pre.offset)] }
+              let k := match m.getLast? with
+                | none => "none"
+                | some (col, isSeq) =>
+                  if col < 0 then "sentinel"
+                  else if (arm == "dash") == isSeq then "sameKind" else "otherKind"
+              t := { t with openStay := t.openStay ++ [(s, pre.offset)],
+                            openKind := P111.bumpS t.openKind s!"{arm}/{k}" }
             if need == "frames" then
               t := { t with framesAt := P111.bumpS t.framesAt s!"under{d}/closed{a.length - m.length}" }
           | _ => pure ()
@@ -27168,7 +27176,10 @@ def g2 : Bool := P180.count corpus.pushOnto "1" + P180.count corpus.pushOnto "2+
 def g3 : Bool := (corpus.land.map (·.2)).sum == 63 && P180.count corpus.land "dash/otherKind" == 5
 def g4 : Bool := (corpus.framesAt.map (·.2)).sum == 11 &&
   ((corpus.framesAt.filter (·.1.startsWith "under0")).map (·.2)).sum == 0
-def g5 : Bool := corpus.openStay.length == 10
+def g5 : Bool := corpus.openStay.length == 10 && P180.count corpus.openKind "dash/otherKind" == 4 &&
+  P180.count corpus.openKind "dash/sameKind" == 3 && P180.count corpus.openKind "colon/sameKind" == 3
+#guard corpus.openKind == [("dash/sameKind", 3), ("dash/otherKind", 4), ("colon/sameKind", 3)]
+#guard g1 && g2 && g3 && g4 && g5
 end P187
 namespace P187Test
 def testFramesPrice (state : IO.Ref TestCollector) : IO Unit := do
