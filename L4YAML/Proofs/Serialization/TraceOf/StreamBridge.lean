@@ -995,18 +995,18 @@ lemma content_step_park {m : Nat} {sp_start sp_block sp_scan sp_prep sp_a : Surf
 explicit key: `question_open_map` parks it in `pendingMapValue k`, closed through `[191]`'s key slot
 (`explicitEmpty` over `TBlockIndented.node`).  `scanKey` pushes `blockMappingStart` (when it opens the
 mapping) and `key`, both silent, so the open trace does not move. -/
-lemma question_step {k : Nat} {sp_start sp_block sp_ind : SurfPos} {s_ad s' : ScannerState}
+lemma question_step {P : SurfPos → List Event → Prop} {k : Nat} {sp_start sp_block sp_ind : SurfPos} {s_ad s' : ScannerState}
     {ev_c ev_o : List Event}
     (hS : TSLYamlStream sp_start s_ad sp_block ev_c ev_o [])
     (hcorr : ScannerSurfCorr s_ad sp_ind) (hpeek : s_ad.peek? = some '?')
     (h_dispatch : scanNextToken_dispatchBlockIndicators s_ad '?' = .ok (some s'))
     (h_nd : s_ad.allowDirectives = false)
     (h_route : ∀ sp_k ev, TBlockMapEntry k sp_ind sp_k ev →
-      TLYamlStream sp_start sp_k (ev_c ++ ev_o ++ ev))
+      P sp_k (ev_c ++ ev_o ++ ev))
     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (k + 1)) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s') :
     ∃ sp', GLit '?' sp_ind sp' ∧ ScannerSurfCorr s' sp' ∧
       TSLYamlStream sp_start s' sp_block ev_c ev_o [] ∧
-      TPendingNode sp_start s' false sp_block sp' ev_c ev_o [] := by
+      TPendingNodeF P sp_start s' false sp_block sp' ev_c ev_o [] := by
   obtain ⟨sp', h_lit, hcorr'⟩ :=
     L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod _ sp_ind hcorr hpeek h_dispatch
   have hk := L4YAML.Proofs.StreamAccum.dispatchBlock_question_scanKey h_dispatch
@@ -1111,18 +1111,18 @@ lemma scanValuePrepare_events (s : ScannerState) (e : List Event) {p : List Stri
 /-- **The `-` step, T side**: at a `-` the dispatcher takes, the stream's events are unchanged
 (`blockSequenceStart` and `blockEntry` are silent) and the scanner parks in `pendingBlock` behind the
 indicator, the entry's node closing the stream through the `-`'s route. -/
-lemma dash_step {n : Nat} {sp_start sp_block sp_ind : SurfPos} {s_ad s' : ScannerState}
+lemma dash_step {P : SurfPos → List Event → Prop} {n : Nat} {sp_start sp_block sp_ind : SurfPos} {s_ad s' : ScannerState}
     {ev_c ev_o : List Event}
     (hS : TSLYamlStream sp_start s_ad sp_block ev_c ev_o [])
     (hcorr : ScannerSurfCorr s_ad sp_ind) (hpeek : s_ad.peek? = some '-')
     (h_dispatch : scanNextToken_dispatchBlockIndicators s_ad '-' = .ok (some s'))
     (h_nd : s_ad.allowDirectives = false)
     (h_route : ∀ sp' sp_k ev, GLit '-' sp_ind sp' → GNot SNsChar sp' →
-      TBlockIndented n .blockIn sp' sp_k ev → TLYamlStream sp_start sp_k (ev_c ++ ev_o ++ ev))
+      TBlockIndented n .blockIn sp' sp_k ev → P sp_k (ev_c ++ ev_o ++ ev))
     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1)) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s') :
     ∃ sp', GLit '-' sp_ind sp' ∧ GNot SNsChar sp' ∧ ScannerSurfCorr s' sp' ∧
       TSLYamlStream sp_start s' sp_block ev_c ev_o [] ∧
-      TPendingNode sp_start s' false sp_block sp' ev_c ev_o [] := by
+      TPendingNodeF P sp_start s' false sp_block sp' ev_c ev_o [] := by
   obtain ⟨sp', h_lit, h_not, hcorr'⟩ :=
     L4YAML.Proofs.StreamAccum.dispatchBlockEntry_full_prod _ sp_ind hcorr hpeek h_dispatch
   have hk := L4YAML.Proofs.StreamAccum.dispatchBlock_dash_scanBlockEntry h_dispatch
@@ -1142,7 +1142,7 @@ lemma dash_step {n : Nat} {sp_start sp_block sp_ind : SurfPos} {s_ad s' : Scanne
 /-- **The `:` step, T side**: at a `:` the dispatcher takes, the stream's events are unchanged — the
 implicit key's `blockMappingStart` / `key` go over the saved key's `placeholder` slots (`h_slots`), and
 `value` is silent — and the scanner parks in `pendingMapValue` behind the indicator. -/
-lemma colon_step {n : Nat} {sp_start sp_block sp_ind : SurfPos} {s_ad s' : ScannerState}
+lemma colon_step {P : SurfPos → List Event → Prop} {n : Nat} {sp_start sp_block sp_ind : SurfPos} {s_ad s' : ScannerState}
     {ev_c ev_o : List Event}
     (hS : TSLYamlStream sp_start s_ad sp_block ev_c ev_o [])
     (hcorr : ScannerSurfCorr s_ad sp_ind) (hpeek : s_ad.peek? = some ':')
@@ -1152,11 +1152,11 @@ lemma colon_step {n : Nat} {sp_start sp_block sp_ind : SurfPos} {s_ad s' : Scann
       i = s_ad.simpleKey.tokenIndex ∨ i = s_ad.simpleKey.tokenIndex + 1 →
       s_ad.tokens.toList[i]? = some t → t.val = .placeholder)
     (h_route : ∀ sp' sp_k ev, GLit ':' sp_ind sp' →
-      TBlockNode (n + 1) .blockOut sp' sp_k ev → TLYamlStream sp_start sp_k (ev_c ++ ev_o ++ ev))
+      TBlockNode (n + 1) .blockOut sp' sp_k ev → P sp_k (ev_c ++ ev_o ++ ev))
     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1)) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s') :
     ∃ sp', GLit ':' sp_ind sp' ∧ ScannerSurfCorr s' sp' ∧
       TSLYamlStream sp_start s' sp_block ev_c ev_o [] ∧
-      TPendingNode sp_start s' false sp_block sp' ev_c ev_o [] := by
+      TPendingNodeF P sp_start s' false sp_block sp' ev_c ev_o [] := by
   obtain ⟨sp', h_lit, hcorr'⟩ :=
     L4YAML.Proofs.StreamAccum.dispatchBlockValue_full_prod _ sp_ind hcorr hpeek h_dispatch
   have hk := L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue h_dispatch
@@ -1173,26 +1173,26 @@ lemma colon_step {n : Nat} {sp_start sp_block sp_ind : SurfPos} {s_ad s' : Scann
 
 /-- What the block indicator at `sp_ind` closes the stream through, by indicator: the entry behind `-`,
 the explicit entry at `?`, the value's node behind `:`. -/
-inductive IndicatorRoute (sp_start : SurfPos) (s' : ScannerState) (sp_ind : SurfPos) (ev₀ : List Event) :
+inductive IndicatorRoute (P : SurfPos → List Event → Prop) (s' : ScannerState) (sp_ind : SurfPos) (ev₀ : List Event) :
     Char → Prop where
   | dash (n : Nat)
       (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1))
       (h : ∀ sp' sp_k ev, GLit '-' sp_ind sp' → GNot SNsChar sp' →
-        TBlockIndented n .blockIn sp' sp_k ev → TLYamlStream sp_start sp_k (ev₀ ++ ev)) :
-      IndicatorRoute sp_start s' sp_ind ev₀ '-'
+        TBlockIndented n .blockIn sp' sp_k ev → P sp_k (ev₀ ++ ev)) :
+      IndicatorRoute P s' sp_ind ev₀ '-'
   | question (k : Nat)
       (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (k + 1))
-      (h : ∀ sp_k ev, TBlockMapEntry k sp_ind sp_k ev → TLYamlStream sp_start sp_k (ev₀ ++ ev)) :
-      IndicatorRoute sp_start s' sp_ind ev₀ '?'
+      (h : ∀ sp_k ev, TBlockMapEntry k sp_ind sp_k ev → P sp_k (ev₀ ++ ev)) :
+      IndicatorRoute P s' sp_ind ev₀ '?'
   | colon (n : Nat)
       (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1))
       (h : ∀ sp' sp_k ev, GLit ':' sp_ind sp' →
-        TBlockNode (n + 1) .blockOut sp' sp_k ev → TLYamlStream sp_start sp_k (ev₀ ++ ev)) :
-      IndicatorRoute sp_start s' sp_ind ev₀ ':'
+        TBlockNode (n + 1) .blockOut sp' sp_k ev → P sp_k (ev₀ ++ ev)) :
+      IndicatorRoute P s' sp_ind ev₀ ':'
 
 /-- **The fold's one step at a block indicator**: `-`, `?` or `:` taken by the dispatcher leaves the
 events where they were and parks behind the indicator. -/
-lemma indicator_step_park {c : Char} {sp_start sp_block sp_ind : SurfPos} {s_ad s' : ScannerState}
+lemma indicator_step_park {P : SurfPos → List Event → Prop} {c : Char} {sp_start sp_block sp_ind : SurfPos} {s_ad s' : ScannerState}
     {ev_c ev_o : List Event}
     (hS : TSLYamlStream sp_start s_ad sp_block ev_c ev_o [])
     (hcorr : ScannerSurfCorr s_ad sp_ind) (hpeek : s_ad.peek? = some c)
@@ -1201,10 +1201,10 @@ lemma indicator_step_park {c : Char} {sp_start sp_block sp_ind : SurfPos} {s_ad 
     (h_slots : s_ad.simpleKey.possible = true → ∀ i t,
       i = s_ad.simpleKey.tokenIndex ∨ i = s_ad.simpleKey.tokenIndex + 1 →
       s_ad.tokens.toList[i]? = some t → t.val = .placeholder)
-    (h_route : IndicatorRoute sp_start s' sp_ind (ev_c ++ ev_o) c) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s') :
+    (h_route : IndicatorRoute P s' sp_ind (ev_c ++ ev_o) c) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s') :
     ∃ sp', GLit c sp_ind sp' ∧ ScannerSurfCorr s' sp' ∧
       TSLYamlStream sp_start s' sp_block ev_c ev_o [] ∧
-      TPendingNode sp_start s' false sp_block sp' ev_c ev_o [] := by
+      TPendingNodeF P sp_start s' false sp_block sp' ev_c ev_o [] := by
   cases h_route with
   | dash n hf h =>
     obtain ⟨sp', h1, _, h2, h3, h4⟩ := dash_step (n := n) hS hcorr hpeek h_dispatch h_nd h hf h_next
@@ -1403,7 +1403,7 @@ lemma dashRoute (ks₁ : List FrameLevel) {n : Nat} {ks : List FrameLevel} {sp s
     {ev₀ : List Event}
     (h : TResumeFrames (TLYamlStream sp_start) (ks₁ ++ FrameLevel.seq n :: ks) sp ev₀)
     (h_ind : SIndent n sp sp_ind) {s' : ScannerState} (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1)) :
-    TPendingNode.IndicatorRoute sp_start s' sp_ind ev₀ '-' :=
+    TPendingNode.IndicatorRoute (TLYamlStream sp_start) s' sp_ind ev₀ '-' :=
   .dash n h_floor fun _ _ _ h_lit h_not h_entry => (seqNext (pop ks₁ h) h_ind h_lit h_not h_entry).close
 
 /-- **The `?` of a next entry, its route derived** from the mapping's frame. -/
@@ -1411,7 +1411,7 @@ lemma questionRoute (ks₁ : List FrameLevel) {n : Nat} {ks : List FrameLevel} {
     {ev₀ : List Event}
     (h : TResumeFrames (TLYamlStream sp_start) (ks₁ ++ FrameLevel.map n :: ks) sp ev₀)
     (h_ind : SIndent n sp sp_ind) {s' : ScannerState} (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1)) :
-    TPendingNode.IndicatorRoute sp_start s' sp_ind ev₀ '?' :=
+    TPendingNode.IndicatorRoute (TLYamlStream sp_start) s' sp_ind ev₀ '?' :=
   .question n h_floor fun _ _ h_entry => (mapNext (pop ks₁ h) h_ind h_entry).close
 
 /-- **The `:` of a next entry behind its implicit key, its route derived**: the key's events `ev_k` are
@@ -1421,7 +1421,7 @@ lemma colonRoute (ks₁ : List FrameLevel) {n : Nat} {ks : List FrameLevel} {sp 
     (h : TResumeFrames (TLYamlStream sp_start) (ks₁ ++ FrameLevel.map n :: ks) sp ev₀)
     (h_ind : SIndent n sp sp_key) (h_key : TImplicitKey sp_key sp_ind ev_k) {s' : ScannerState}
     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1)) :
-    TPendingNode.IndicatorRoute sp_start s' sp_ind (ev₀ ++ ev_k) ':' :=
+    TPendingNode.IndicatorRoute (TLYamlStream sp_start) s' sp_ind (ev₀ ++ ev_k) ':' :=
   .colon n h_floor fun sp' sp_k ev h_lit h_val => by
     simpa [List.append_assoc] using
       (mapNext (pop ks₁ h) h_ind (.implicitKeyNode n _ _ _ _ ev_k ev h_key h_lit h_val)).close
@@ -1431,9 +1431,59 @@ lemma colonEmptyRoute (ks₁ : List FrameLevel) {n : Nat} {ks : List FrameLevel}
     {ev₀ : List Event}
     (h : TResumeFrames (TLYamlStream sp_start) (ks₁ ++ FrameLevel.map n :: ks) sp ev₀)
     (h_ind : SIndent n sp sp_ind) {s' : ScannerState} (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1)) :
-    TPendingNode.IndicatorRoute sp_start s' sp_ind ev₀ ':' :=
+    TPendingNode.IndicatorRoute (TLYamlStream sp_start) s' sp_ind ev₀ ':' :=
   .colon n h_floor fun _ _ ev h_lit h_val =>
     (mapNext (pop ks₁ h) h_ind (.emptyKeyNode n _ _ _ ev h_lit h_val)).close
+
+/-- A compact sequence's level stands behind its first entry (`[185]`): the route of the block-indented
+node that holds it, across the `m` spaces before its `-`, is the level's frame once that entry closed. -/
+lemma compactSeqOpen {n m : Nat} {c : YamlContext} {ks : List FrameLevel} {s s₁ s₂ s₃ : SurfPos}
+    {ev₀ ev1 : List Event}
+    (h_route : ∀ sp_end ev, TBlockIndented n c s sp_end ev → TResumeFrames P ks sp_end (ev₀ ++ ev))
+    (h_ind : SIndent m s s₁) (h_lit : GLit '-' s₁ s₂) (h_not : GNot SNsChar s₂)
+    (h_entry : TBlockIndented (n + 1 + m) .blockIn s₂ s₃ ev1) :
+    TResumeFrames P (FrameLevel.seq (n + 1 + m) :: ks) s₃ (ev₀ ++ ev1) := by
+  refine .level _ _ _ _ fun sp_end ev_t ht => ?_
+  have ht' : TCompactSeqTail (n + 1 + m) s₃ sp_end ev_t := by simpa [frameTail] using ht
+  simpa [List.append_assoc] using h_route sp_end _
+    (.compactSeq n c m s s₁ sp_end _ h_ind (.mk _ s₁ s₂ s₃ sp_end ev1 ev_t h_lit h_not h_entry ht'))
+
+/-- A compact mapping's level stands behind its first entry (`[195]`; the twin of `compactSeqOpen`). -/
+lemma compactMapOpen {n m : Nat} {c : YamlContext} {ks : List FrameLevel} {s s₁ s₂ : SurfPos}
+    {ev₀ ev1 : List Event}
+    (h_route : ∀ sp_end ev, TBlockIndented n c s sp_end ev → TResumeFrames P ks sp_end (ev₀ ++ ev))
+    (h_ind : SIndent m s s₁) (h_entry : TBlockMapEntry (n + 1 + m) s₁ s₂ ev1) :
+    TResumeFrames P (FrameLevel.map (n + 1 + m) :: ks) s₂ (ev₀ ++ ev1) := by
+  refine .level _ _ _ _ fun sp_end ev_t ht => ?_
+  have ht' : TCompactMapTail (n + 1 + m) s₂ sp_end ev_t := by simpa [frameTail] using ht
+  simpa [List.append_assoc] using h_route sp_end _
+    (.compactMap n c m s s₁ sp_end _ h_ind (.mk _ s₁ s₂ sp_end ev1 ev_t h_entry ht'))
+
+/-- **The `-` that opens a compact sequence, its route derived** from the park behind the enclosing
+`-` (`- - a`): the new level is consed on the frames the park closes into. -/
+lemma compactDashRoute {n m : Nat} {c : YamlContext} {ks : List FrameLevel} {sp sp_ind : SurfPos} {ev₀ : List Event}
+    (h_route : ∀ sp_end ev, TBlockIndented n c sp sp_end ev → TResumeFrames P ks sp_end (ev₀ ++ ev))
+    (h_ind : SIndent m sp sp_ind) {s' : ScannerState}
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1 + m + 1)) :
+    TPendingNode.IndicatorRoute (TResumeFrames P (FrameLevel.seq (n + 1 + m) :: ks)) s' sp_ind ev₀ '-' :=
+  .dash _ h_floor fun _ _ _ h_lit h_not h_entry => compactSeqOpen h_route h_ind h_lit h_not h_entry
+
+/-- **The `?` that opens a compact mapping, its route derived** (`- ? a`). -/
+lemma compactQuestionRoute {n m : Nat} {c : YamlContext} {ks : List FrameLevel} {sp sp_ind : SurfPos} {ev₀ : List Event}
+    (h_route : ∀ sp_end ev, TBlockIndented n c sp sp_end ev → TResumeFrames P ks sp_end (ev₀ ++ ev))
+    (h_ind : SIndent m sp sp_ind) {s' : ScannerState}
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1 + m + 1)) :
+    TPendingNode.IndicatorRoute (TResumeFrames P (FrameLevel.map (n + 1 + m) :: ks)) s' sp_ind ev₀ '?' :=
+  .question _ h_floor fun _ _ h_entry => compactMapOpen h_route h_ind h_entry
+
+/-- **The `:` that opens a compact mapping on an empty key, its route derived** (`- : a`). -/
+lemma compactColonEmptyRoute {n m : Nat} {c : YamlContext} {ks : List FrameLevel} {sp sp_ind : SurfPos} {ev₀ : List Event}
+    (h_route : ∀ sp_end ev, TBlockIndented n c sp sp_end ev → TResumeFrames P ks sp_end (ev₀ ++ ev))
+    (h_ind : SIndent m sp sp_ind) {s' : ScannerState}
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1 + m + 1)) :
+    TPendingNode.IndicatorRoute (TResumeFrames P (FrameLevel.map (n + 1 + m) :: ks)) s' sp_ind ev₀ ':' :=
+  .colon _ h_floor fun _ _ ev h_lit h_val =>
+    compactMapOpen h_route h_ind (.emptyKeyNode _ _ _ _ ev h_lit h_val)
 
 end TResumeFrames
 
