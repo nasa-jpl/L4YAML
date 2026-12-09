@@ -595,7 +595,9 @@ def expectedLadder : List String :=
    -- 2026-12-04 (§5.6 [39] `%` escapes): 197 → 198 — `propertyScanEscapesOk_of_dispatch` holds the `!` arm's `hok`.
    -- 2026-12-05 (item 565): 198 → 199 — `TPendingNode.props_floor` (StreamBridge) holds the property arm's `hok`.
    -- 2026-12-06 (item 566, review): 199 → 200 — `TPendingNode.content_offset_pos` (StreamBridge) holds the content dispatch.
-   "scanNextToken_dispatchContent holders=201 edge=3 chain=1",
+   -- 2026-12-07 (item 586): dispatchContent holders 201 → 203; preprocess holders 268 → 271, edge 19 → 20, chain 5 → 6 —
+   -- `docEnd_landing_content`, `content_step_floor`, `content_of_depth0` (StreamBridge).
+   "scanNextToken_dispatchContent holders=203 edge=3 chain=1",
    -- 2026-11-12 (item 487, S3 slice (4) PR 2): preprocess holders 251 → 254 — `tailOf_preprocess_eq`, `contentLead_of_interior`, `accum_step_content_traceK`.
    -- 2026-11-13 (item 489): 254 → 255 — `accum_step_content_pairB` holds `h_preprocess`.
    -- 2026-11-14 (item 490): 255 → 256 — `accum_step_content_pairK` holds `h_preprocess`.
@@ -604,7 +606,7 @@ def expectedLadder : List String :=
    -- 2026-12-02 (item 551): preprocess holders 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b).
    -- 2026-12-02 (item 552): preprocess holders 262 → 263 — `key_step_coupled` (StreamBridge).
    -- 2026-12-06 (item 568): preprocess holders 265 → 266, edge 18 → 19, chain 4 → 5 — `docEnd_landing` (StreamBridge).
-   "scanNextToken_preprocess holders=268 edge=19 chain=5"]
+   "scanNextToken_preprocess holders=271 edge=20 chain=6"]
 
 /-- **What §1's proofs spend.**  `drop=false` is the non-circularity check
     items 242 and 243 also carry: a measurement of what the escape costs may
