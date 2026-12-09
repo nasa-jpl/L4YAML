@@ -40559,7 +40559,7 @@ lemma accum_content_pending (sc : ScannerState)
                   -- rides (`? - &p a⏎  - y⏎: v`).
                   exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
                          BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
-                         PendingNode.pendingBlockContent (h_run := ‹_›) (h_gate := ‹_›) (h_live := live_of_dispatch h_dispatch hamp hbang (by rw [allowDirectives_update_simpleKey, h_inherit]; exact h_possP) hcorr_result) sp_start sp_block sp_scan' _ k
+                         PendingNode.pendingBlockContent (h_run := ‹_›) (h_gate := ‹_›) (h_live := live_of_dispatch h_dispatch hamp hbang (by rw [allowDirectives_update_simpleKey, h_inherit]; exact h_possP) hcorr_result) sp_start sp_block sp_scan' _ k  -- item 592: floor `k ≤ top`, `h_ptop_p` `top < k + 1`
                            h_line (by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); rw [e, currentIndent_of_indents_eq (h_indents0 h_floor_p.1)]; have f := IndentFloor.int_le_of_succ h_floor_p; have t := h_ptop_p (Nat.succ_pos k); omega)
                            (fun h_nd sp_mid h_ssl => h_route (h_nd_rel h_nd) sp_mid (h_nodeAtG sp_mid h_ssl))
                            (fun sp_mid h_ssl sp_end h_tail =>
@@ -40686,7 +40686,7 @@ lemma accum_content_pending (sc : ScannerState)
                 | inl routeE =>
                   exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
                          BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
-                         PendingNode.pendingBlockContent (h_run := GStar.nil _) (h_gate := fun _ hcol h => (scanBlockScalar_park (dispatchContent_blockScalar_scan _ hbs h_dispatch)).elim (fun h0 => hcol h0) (fun hne => hne h.2)) (h_live := live_of_dispatch h_dispatch hamp hbang (by rw [allowDirectives_update_simpleKey, h_inherit]; exact h_possP) hcorr_result) sp_start sp_block sp_scan' _ k
+                         PendingNode.pendingBlockContent (h_run := GStar.nil _) (h_gate := fun _ hcol h => (scanBlockScalar_park (dispatchContent_blockScalar_scan _ hbs h_dispatch)).elim (fun h0 => hcol h0) (fun hne => hne h.2)) (h_live := live_of_dispatch h_dispatch hamp hbang (by rw [allowDirectives_update_simpleKey, h_inherit]; exact h_possP) hcorr_result) sp_start sp_block sp_scan' _ k  -- item 592: floor `k ≤ top`, `h_ptop_p` `top < k + 1`
                            h_line (by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); rw [e, currentIndent_of_indents_eq (h_indents0 h_floor_p.1)]; have f := IndentFloor.int_le_of_succ h_floor_p; have t := h_ptop_p (Nat.succ_pos k); omega)
                            (fun h_nd sp_mid h_ssl => h_route (h_nd_rel h_nd) sp_mid (h_nodeAt sp_mid h_ssl))
                            (fun sp_mid h_ssl sp_end h_tail =>
@@ -40814,7 +40814,7 @@ lemma accum_content_pending (sc : ScannerState)
                   -- multi-line value (`k:⏎  - &p "a⏎    b"⏎  - y`).
                   exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
                          BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
-                         PendingNode.pendingBlockContent (h_run := ‹_›) (h_gate := ‹_›) (h_live := live_of_dispatch h_dispatch hamp hbang (by rw [allowDirectives_update_simpleKey, h_inherit]; exact h_possP) hcorr_result) sp_start sp_block sp_scan' _ k
+                         PendingNode.pendingBlockContent (h_run := ‹_›) (h_gate := ‹_›) (h_live := live_of_dispatch h_dispatch hamp hbang (by rw [allowDirectives_update_simpleKey, h_inherit]; exact h_possP) hcorr_result) sp_start sp_block sp_scan' _ k  -- item 592: floor `k ≤ top`, `h_ptop_p` `top < k + 1`
                            h_line (by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); rw [e, currentIndent_of_indents_eq (h_indents0 h_floor_p.1)]; have f := IndentFloor.int_le_of_succ h_floor_p; have t := h_ptop_p (Nat.succ_pos k); omega)
                            (fun h_nd sp_mid h_ssl => h_route (h_nd_rel h_nd) sp_mid (h_nodeAtG sp_mid h_ssl))
                            (fun sp_mid h_ssl sp_end h_tail =>
