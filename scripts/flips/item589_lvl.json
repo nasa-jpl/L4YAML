@@ -1,0 +1,66 @@
+{
+  "item": 589,
+  "tag": "LVL-589",
+  "rev": "d1465a15",
+  "target": "L4YAML",
+  "log": "scratch/price589_lvl.log",
+  "msgWidth": 100,
+  "rounds": 1,
+  "files": [
+    {
+      "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+      "patches": [
+        {
+          "name": "L2711.ctor.h_line",
+          "line": 2711,
+          "old": [
+            "(h_line : sp_scan.col = 0 ∨ LineNodeStop sp_scan.chars)"
+          ],
+          "new": [
+            "(h_line : (sp_scan.col = 0 ∨ LineNodeStop sp_scan.chars) ∧ (n : Int) ≤ sc.currentIndent)"
+          ]
+        },
+        {
+          "name": "L14285.reader",
+          "line": 14285,
+          "old": [
+            "(refuted (h_line.imp id"
+          ],
+          "new": [
+            "(refuted (h_line.1.imp id"
+          ]
+        },
+        {
+          "name": "L29262.accum.premise",
+          "line": 29262,
+          "old": [
+            "(h_line : sp_scan.col = 0 ∨ LineNodeStop sp_scan.chars)"
+          ],
+          "new": [
+            "(h_line : sp_scan.col = 0 ∨ LineNodeStop sp_scan.chars) (h_lvl_old : (n : Int) ≤ sc.currentIndent)"
+          ]
+        },
+        {
+          "name": "L31408.relay",
+          "line": 31408,
+          "old": [
+            "(fun hd _ => h_closableBC hd) h_line"
+          ],
+          "new": [
+            "(fun hd _ => h_closableBC hd) h_line.1 h_line.2"
+          ]
+        },
+        {
+          "name": "L39361.reader",
+          "line": 39361,
+          "old": [
+            "nodeStop_content_residue_is_colon h_line h_dispatch"
+          ],
+          "new": [
+            "nodeStop_content_residue_is_colon h_line.1 h_dispatch"
+          ]
+        }
+      ]
+    }
+  ]
+}
