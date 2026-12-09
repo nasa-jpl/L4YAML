@@ -26223,6 +26223,39 @@ def g1 : Bool :=
     fun (s, landing) => row s 1 == ([.map 0, .map 0], some 1) &&
       framesAtLine s landing == [.map 0, .map 0]
 
+open L4YAML L4YAML.Scanner in
+/-- Each preprocessing step that stands on `line`: the dispatched character, whether it popped
+nothing, the column, the stack's top column, and `atSequenceIndent` — the arm's four guards. -/
+def landings (input : String) (line : Nat) (fuel : Nat := 64) :
+    List (Char × Bool × Int × Int × Bool) := Id.run do
+  let mut s := ScannerState.mk' input
+  let mut out := []
+  for _ in [:fuel] do
+    match scanNextToken_preprocess s with
+    | .ok (some (sp, c)) =>
+      if sp.currentPos.line == line then
+        out := out ++ [(c, sp.indents == s.indents, (sp.col : Int), sp.currentIndent,
+          atSequenceIndent sp)]
+    | _ => pure ()
+    match scanNextToken s with
+    | .ok (some s') => s := s'
+    | _ => return out
+  return out
+
+/-- G3: the arm's guards, read before and after preprocessing at the landing — no pop, column 0
+on a top at 0, not a sequence top.  It does not read which park is pending nor `h_mt`'s side. -/
+def g3 : Bool :=
+  [("a:\n- b\n? c\n", 2, '?'), ("a:\n- b\n? c\n: d\n", 2, '?'), ("a:\n- b\n: c\n", 2, ':'),
+   ("a:\n- b\n- c\n? d\n", 3, '?')].all
+    fun (s, l, c) => (landings s l).head? == some (c, true, 0, 0, false)
+
+/-- G4 controls: the indented sequence's landing pops; the root sequence's stands on a sequence
+top; `a:⏎- b⏎  ? c` has no landing on its last line. -/
+def g4 : Bool :=
+  (landings "a:\n  - b\n? c\n" 2).head? == some ('?', false, 0, 0, false) &&
+    (landings "- a\n? b\n" 1).head? == some ('?', true, 0, 0, true) &&
+    landings "a:\n- b\n  ? c\n" 2 == []
+
 /-- G2: the reading separates — an indented sequence is popped (not this arm), and a root
 sequence followed by `?` at its column (a sequence top) is refused. -/
 def g2 : Bool :=
@@ -26233,6 +26266,8 @@ namespace P184Test
 def testContentParkMapTop (state : IO.Ref TestCollector) : IO Unit := do
   check state "P184 G1 `?` / `:` at the column of a zero-indented sequence under `a:` (4 rows): stack [map 0, map 0] at the `-` line and at the landing, one document" P184.g1
   check state "P184 G2 controls: an indented sequence shows `seq 2` at its line; `- a⏎? b` and `? a⏎- b⏎? c` are refused" P184.g2
+  check state "P184 G3 the arm's guards at the landing's preprocessing step (4 rows): no pop, column 0 on a top at 0, not a sequence top — the park and `h_mt`'s side are not read" P184.g3
+  check state "P184 G4 controls: the indented sequence's landing pops; the root sequence's is on a sequence top; `a:⏎- b⏎  ? c` has no landing on its last line" P184.g4
 end P184Test
 namespace P180
 /-! **Priority 180 (item 580): `ScanTraceGap.block` priced.**  Every depth-0 → depth-0 step of the
