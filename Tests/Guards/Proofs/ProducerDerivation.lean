@@ -320,7 +320,8 @@ def expectedCensus : String :=
 -- 2026-12-06 (item 568): corrHyp 646 → 647 — `docEnd_landing` (StreamBridge) holds the marker state's `h_corr` and concludes the landing, not a stream.
 -- 2026-12-07 (item 585): corrHyp 659 → 662 — `content_end_gate`, `flow_dispatch_gate`, `TPendingNode.close_landing` (StreamBridge) hold a cursor tie.
 -- 2026-12-07 (item 586): corrHyp 662 → 664 — `docEnd_landing_content` and `content_step_floor` (StreamBridge) hold a cursor tie.
-  "corrHyp=664 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+-- 2026-12-09 (item 594): corrHyp 664 → 665 — `content_of_park` (StreamBridge) holds a cursor tie.
+  "corrHyp=665 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=
