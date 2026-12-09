@@ -27656,6 +27656,58 @@ example {sp_mid : SurfPos} {ev_n : List Event}
     (.succ 0 _ 1 _ (.zero _)) (GLit.mk [' ', 'a'] 2) (gnotSpace _ _) h
 
 end P193
+namespace P194
+/-! **Priority 194 (item 594): the levels at the P-free parks, and across a content step.**
+Predictions F1–F3: item 594 (committed before this instrument was written). -/
+open L4YAML L4YAML.Scanner
+
+structure Tally where
+  /-- depth-0 states (pre-states of a step, and the last post-state of each row) -/
+  states : Nat := 0
+  /-- by last token (`start` = `streamStart`, `docEnd`, `other`), levels empty or not, `allowDirectives` -/
+  byKey : List (String × Nat) := []
+  /-- content steps: `levelsOf` after against `levelsOf` before the preprocess -/
+  content : List (String × Nat) := []
+  deriving Repr, BEq
+
+def keyOf (sc : ScannerState) : String :=
+  let last := match sc.tokens.toList.getLast?.map (·.val) with
+    | some .streamStart => "start" | some .documentEnd => "docEnd" | _ => "other"
+  s!"{last}/{if (P191.lv sc).isEmpty then "empty" else "levels"}/{if sc.allowDirectives then "dir" else "nodir"}"
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      let scs := sts.map (·.1) ++ (sts.getLast?.map (·.2)).toList
+      for sc in scs do
+        if sc.flowLevel == 0 then
+          t := { t with states := t.states + 1, byKey := P111.bumpS t.byKey (keyOf sc) }
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          if (P186.contentOf pre post).isSome then
+            let k := if P191.lv post == P191.lv pre then "same" else "moved"
+            t := { t with content := P111.bumpS t.content k }
+    | none => pure ()
+  return t
+
+def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+#eval corpus
+/-- The content steps whose levels moved: row, offset before, widths before and after. -/
+def moved (rows : List String) : List (String × Nat × List (Nat × Bool) × List (Nat × Bool)) := Id.run do
+  let mut acc := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 && (P186.contentOf pre post).isSome &&
+            P191.lv post != P191.lv pre then
+          acc := (s, pre.offset, P191.lv pre, P191.lv post) :: acc
+    | none => pure ()
+  return acc.reverse
+#eval moved (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+end P194
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
