@@ -27062,6 +27062,88 @@ def testContentArm (state : IO.Ref TestCollector) : IO Unit := do
     s!"{repr P186.corpus.2}"
   check state "P186 G4 fixtures: acceptance, content steps, sides, the events reading" P186.g4
 end P186Test
+namespace P187
+/-! **Priority 187 (item 587): the frames in `B`, PRICED.**  Every depth-0 → depth-0 step of the corpus
+(`P180`'s 1,260) read against the level list `TResumeFrames` wants: the entries of `indents` above the
+sentinel, at the state before, the preprocessed state and the state after.  `P180.needOf` names what the
+step needs; this reads, per need, whether the step pushes a level, how many levels stand under it (the
+frames an opening step must keep), how many the preprocess closes, and whether the level landed on is of
+the indicator's kind.
+Predictions (written and committed before this instrument ran):
+F1 levels above the sentinel after the preprocess, over the 1,260 steps: none at about 560, one at
+about 500, two at about 180, three or more at about 20; the deepest is 3.
+F2 the 255 pushes (`P148`: 163 mapping, 92 sequence) by need: `route:root` 114 of 114, `route:nested`
+35 of 35, `route:props` 7 of 7, `route:implicitKey` 99 of 122, `route:resume` 0 of 40.
+F3 a push onto a non-empty level list (the opening step must keep the frames under it): about 60 of 255.
+F4 the 63 indicator steps that push nothing: 5 land on a level of the other kind (the indentless
+sequence), 58 on a level of the indicator's kind; none lands on the sentinel.
+F5 the 11 `frames` content steps: a level stands under each (0 at the bare sentinel); the preprocess
+closes a level at 5 or fewer.
+F6 steps whose state after holds at most one level (one inlined frame, as `pendingBlockContent` has,
+would do): about 1,050 of 1,260. -/
+open L4YAML L4YAML.Scanner
+
+structure Tally where
+  steps : Nat := 0
+  /-- levels above the sentinel after the preprocess -/
+  depth : List (String × Nat) := []
+  /-- per need: `push` / `stay` / `pop` by the dispatch -/
+  move : List (String × Nat) := []
+  /-- pushes by the number of levels under the new one -/
+  pushOnto : List (String × Nat) := []
+  /-- indicator steps that push nothing, by where they land -/
+  land : List (String × Nat) := []
+  /-- `frames` content steps: levels under / levels the preprocess closes -/
+  framesAt : List (String × Nat) := []
+  /-- levels above the sentinel after the step -/
+  after : List (String × Nat) := []
+  deriving Repr, BEq
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, _)) =>
+            let arm := P180.armOf pre post
+            let (kind0, held) := P160.kindOf (pre.tokens.toList.map (·.val))
+            let colonAt := (post.tokens.toList.getLast?.map (·.pos.offset)).getD 0
+            let wroteKey := (List.range post.tokens.size).any fun i =>
+              (post.tokens[i]?.map (·.val)) == some YamlToken.key &&
+              (pre.tokens[i]?.map (·.val)) != some YamlToken.key &&
+              (post.tokens[i]?.map (fun (x : Positioned YamlToken) => decide (x.pos.offset < colonAt))).getD false
+            let run := pre.directivesPresent && pre.allowDirectives
+            let need := P180.needOf arm kind0 held run wroteKey
+            let a := P148.ents pre
+            let m := P148.ents prep
+            let b := P148.ents post
+            let d := m.length - 1
+            let mv := if b.length > m.length then "push" else if b.length < m.length then "pop" else "stay"
+            t := { t with steps := t.steps + 1,
+                          depth := P111.bumpS t.depth (if d ≥ 3 then "3+" else s!"{d}"),
+                          after := P111.bumpS t.after (if b.length - 1 ≥ 2 then "2+" else s!"{b.length - 1}"),
+                          move := P111.bumpS t.move s!"{need}/{mv}" }
+            if mv == "push" then
+              t := { t with pushOnto := P111.bumpS t.pushOnto (if d ≥ 2 then "2+" else s!"{d}") }
+            if ["dash", "question", "colon"].contains arm && mv == "stay" then
+              let top := m.getLast?
+              let k := match top with
+                | none => "none"
+                | some (col, isSeq) =>
+                  if col < 0 then "sentinel"
+                  else if (arm == "dash") == isSeq then "sameKind" else "otherKind"
+              t := { t with land := P111.bumpS t.land s!"{arm}/{k}" }
+            if need == "frames" then
+              t := { t with framesAt := P111.bumpS t.framesAt s!"under{d}/closed{a.length - m.length}" }
+          | _ => pure ()
+    | none => pure ()
+  return t
+
+def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+end P187
 
 
 
