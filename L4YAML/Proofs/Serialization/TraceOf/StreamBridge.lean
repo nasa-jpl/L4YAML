@@ -150,13 +150,15 @@ inductive TPendingNodeF (P : SurfPos → List Event → Prop) (sp_start : SurfPo
   /-- Nothing open, at a block-context line start: no event, no handle.  The park is the stream's
   seed (the twin of `noPending.h_nodoc`): `[202]*` alone behind it, the closed trace empty. -/
   | noPending (sp : SurfPos) (ev_c : List Event) (h_col : sp.col = 0)
-      (h_nodoc : GStar SLDocumentPrefix sp_start sp) (h_nil : ev_c = []) :
+      (h_nodoc : GStar SLDocumentPrefix sp_start sp) (h_nil : ev_c = [])
+      (h_dir : sc.allowDirectives = true) :
       TPendingNodeF P sp_start sc false sp sp ev_c [] []
   /-- `...` scanned: `endDocument` is open, awaiting `[79]`. -/
   | pendingDocEnd (sp_block sp_scan : SurfPos) (ev_c : List Event)
       (h_marker : SCDocumentEnd sp_block sp_scan)
       (h_line : L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars)
-      (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) :
+      (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc)
+      (h_dir : sc.allowDirectives = true) :
       TPendingNodeF P sp_start sc false sp_block sp_scan ev_c [.endDocument] []
   /-- A directive run since `sp_block`: no event yet; closed by `[79]` it is `[82]+` with the
   pending handles' declarations in textual order (`p` is newest first); `h_ready` is where the run
@@ -443,7 +445,8 @@ lemma docEnd_step {sp_start sp sp_prep : SurfPos} {s_prep s' : ScannerState} {ev
     TPendingNodeF.pendingDocEnd _ _ _ hm
       ((L4YAML.Proofs.LineOpenGuard.scanDocumentEnd_restTailSuffix hcorr'.end_eq hok).to_surface hcorr')
       (L4YAML.Proofs.StreamAccum.nextIsSep_after_marker3 hcorr hchars hcorr'
-        (L4YAML.Proofs.StreamAccum.SCDocumentEnd_chars hm hchars) h_fol)⟩
+        (L4YAML.Proofs.StreamAccum.SCDocumentEnd_chars hm hchars) h_fol)
+      (L4YAML.Proofs.DirectiveRuns.scanDocumentEnd_fields _ _ hok).2.2.1⟩
 
 /-- The park's comment gate behind a quoted scalar, a block scalar or an alias: the cursor is at a
 line start or no `#` reads as a comment there. -/
@@ -565,7 +568,7 @@ lemma content_offset_pos {s s' : ScannerState} {c : Char} (hpeek : s.peek? = som
 /-- **The content step, routed** (items 529 / 531, the twin of `content_dispatch_routed`): the node
 anchors at `sp_node` beside the open events `ev_o`, and parks as `pendingContent` (a scalar, an alias)
 or `pendingProps` (`&` / `!`); `h_route` is how a completed node at the anchor re-enters the stream. -/
-lemma content_step_routed {sp_start sp_block sp_node sp_prep sp_a : SurfPos} {s_prep s' : ScannerState}
+lemma content_step_routed {P : SurfPos → List Event → Prop} {sp_start sp_block sp_node sp_prep sp_a : SurfPos} {s_prep s' : ScannerState}
     {c : Char} {ev_c ev_o : List Event}
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c ev_o [])
     (h_sep : SSeparateLines 0 sp_node sp_prep)
@@ -575,12 +578,12 @@ lemma content_step_routed {sp_start sp_block sp_node sp_prep sp_a : SurfPos} {s_
     (h_depth : s_prep.flowLevel = 0)
     (h_dispatch : scanNextToken_dispatchContent s_prep c = .ok s')
     (h_route : ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_node sp_m ev_n →
-      TLYamlStream sp_start sp_m (ev_c ++ ev_o ++ ev_n))
+      P sp_m (ev_c ++ ev_o ++ ev_n))
     (h_nic : s_prep.needIndentCheck = false)
     (h_not_doc : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_nd : s_prep.allowDirectives = false) :
     ∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (ev_o ++ ev_n) [] ∧
-      TPendingNode sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] := by
+      TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] := by
   obtain ⟨ev_n, hpt, hdisj⟩ := accum_step_content_trace_out arm hcorr hpeek h_depth h_dispatch
   refine ⟨ev_n, ⟨hS.stream, by rw [hpt.goOut_at [], hS.events]; simp⟩, ?_⟩
   rcases hdisj with ⟨hev, sp_gram, hT, hws, hh, -⟩ | ⟨hev, hc, -⟩ | ⟨hev, hc, -⟩ | ⟨hca, ha, hnx⟩ | ⟨hct, ht, hnx⟩ | ⟨hca, hal⟩
@@ -622,7 +625,7 @@ lemma content_step_routed {sp_start sp_block sp_node sp_prep sp_a : SurfPos} {s_
 /-- **The content step at a line-start park** (item 529, the twin of `content_dispatch_routed`'s two
 sites): `content_step_routed` from `noPending` at `sp` — nothing open, the node anchors at the park;
 `h_route` is `TLYamlStream.bareRoute` at the first document. -/
-lemma content_step_noPending {sp_start sp sp_prep sp_a : SurfPos} {s_prep s' : ScannerState} {c : Char}
+lemma content_step_noPending {P : SurfPos → List Event → Prop} {sp_start sp sp_prep sp_a : SurfPos} {s_prep s' : ScannerState} {c : Char}
     {ev_c : List Event}
     (hS : TSLYamlStream sp_start s_prep sp ev_c [] [])
     (h_sep : SSeparateLines 0 sp sp_prep)
@@ -632,23 +635,23 @@ lemma content_step_noPending {sp_start sp sp_prep sp_a : SurfPos} {s_prep s' : S
     (h_depth : s_prep.flowLevel = 0)
     (h_dispatch : scanNextToken_dispatchContent s_prep c = .ok s')
     (h_route : ∀ sp_m ev_n, TBlockNode 0 .blockIn sp sp_m ev_n →
-      TLYamlStream sp_start sp_m (ev_c ++ ev_n))
+      P sp_m (ev_c ++ ev_n))
     (h_nic : s_prep.needIndentCheck = false)
     (h_not_doc : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_nd : s_prep.allowDirectives = false) :
     ∃ ev_n, TSLYamlStream sp_start s' sp ev_c ev_n [] ∧
-      TPendingNode sp_start s' false sp sp_a ev_c ev_n [] := by
+      TPendingNodeF P sp_start s' false sp sp_a ev_c ev_n [] := by
   simpa using content_step_routed hS h_sep arm hcorr hcorr' hpeek h_depth h_dispatch
     (fun sp_m ev h => by simpa using h_route sp_m ev h) h_nic h_not_doc h_nd
 
 /-- **The content step behind `---`** (item 531, the twin of `accum_content_pending`'s `pendingDocStart`
 arm): the node anchors just after the marker — on its line or across `h_sep`'s comment lines — and
 re-enters through `h_doc_route`'s bare-document branch, inside the one explicit document. -/
-lemma content_step_docStart {sp_start sp_block sp_scan sp_prep sp_a : SurfPos} {s_prep s' : ScannerState}
+lemma content_step_docStart {P : SurfPos → List Event → Prop} {sp_start sp_block sp_scan sp_prep sp_a : SurfPos} {s_prep s' : ScannerState}
     {c : Char} {ev_c ed : List Event}
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c (.beginDocument :: ed) [])
     (h_doc_route : ∀ sp_end eb, TLExplicitBody sp_scan sp_end eb →
-      TLYamlStream sp_start sp_end (ev_c ++ .beginDocument :: ed ++ eb))
+      P sp_end (ev_c ++ .beginDocument :: ed ++ eb))
     (h_sep : SSeparateLines 0 sp_scan sp_prep)
     (arm : ContentArm s_prep s' c sp_prep sp_a)
     (hcorr : ScannerSurfCorr s_prep sp_prep) (hcorr' : ScannerSurfCorr s' sp_a)
@@ -659,7 +662,7 @@ lemma content_step_docStart {sp_start sp_block sp_scan sp_prep sp_a : SurfPos} {
     (h_not_doc : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_nd : s_prep.allowDirectives = false) :
     ∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (.beginDocument :: ed ++ ev_n) [] ∧
-      TPendingNode sp_start s' false sp_block sp_a ev_c (.beginDocument :: ed ++ ev_n) [] := by
+      TPendingNodeF P sp_start s' false sp_block sp_a ev_c (.beginDocument :: ed ++ ev_n) [] := by
   simpa using content_step_routed hS h_sep arm hcorr hcorr' hpeek h_depth h_dispatch
     (fun sp_m ev h => by
       simpa using h_doc_route sp_m ev (TAlt.left _ _ _ (TLBareDocument.mk _ _ _ h))) h_nic h_not_doc h_nd
@@ -667,7 +670,7 @@ lemma content_step_docStart {sp_start sp_block sp_scan sp_prep sp_a : SurfPos} {
 /-- **The content step behind `...`** (item 531, the twin of `accum_content_pending`'s `pendingDocEnd`
 arm): the marker's line ends in `[79]`, so the node anchors at the landing `sp_mid` and re-enters
 through `TLYamlStream.suffixRoute` — `suffixContinue`'s own document slot. -/
-lemma content_step_docEnd {sp_start sp_block sp_scan sp_mid sp_prep sp_a : SurfPos}
+lemma content_step_docEnd {P : SurfPos → List Event → Prop} {sp_start sp_block sp_scan sp_mid sp_prep sp_a : SurfPos}
     {s_prep s' : ScannerState} {c : Char} {ev_c : List Event}
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c [.endDocument] [])
     (h_marker : SCDocumentEnd sp_block sp_scan) (h_ssl : SSLComments sp_scan sp_mid)
@@ -679,24 +682,25 @@ lemma content_step_docEnd {sp_start sp_block sp_scan sp_mid sp_prep sp_a : SurfP
     (h_dispatch : scanNextToken_dispatchContent s_prep c = .ok s')
     (h_nic : s_prep.needIndentCheck = false)
     (h_not_doc : s_prep.col = 0 → atDocumentBoundary s_prep = false)
-    (h_nd : s_prep.allowDirectives = false) :
+    (h_nd : s_prep.allowDirectives = false)
+    (h_lift : ∀ sp ev, TLYamlStream sp_start sp ev → P sp ev) :
     ∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (.endDocument :: ev_n) [] ∧
-      TPendingNode sp_start s' false sp_block sp_a ev_c (.endDocument :: ev_n) [] := by
+      TPendingNodeF P sp_start s' false sp_block sp_a ev_c (.endDocument :: ev_n) [] := by
   simpa using content_step_routed hS h_sep arm hcorr hcorr' hpeek h_depth h_dispatch
-    (fun sp_m ev h => by simpa using TLYamlStream.suffixRoute hS.stream h_marker h_ssl sp_m ev h) h_nic h_not_doc h_nd
+    (fun sp_m ev h => h_lift _ _ (by simpa using TLYamlStream.suffixRoute hS.stream h_marker h_ssl sp_m ev h)) h_nic h_not_doc h_nd
 
 /-- **The value behind a property run** (items 531 / 532, the twin of `accum_content_pending`'s five
 content sites in its `pendingProps` arm): a scalar is silent and the run DECORATES it at the run's own
 indentation `n` — `[161]`'s `propsContent` over `content_leaf_at`, or `[198]`'s props slot for a block
 scalar — so the open events are unchanged and the park's own route takes the decorated node.
 `h_floor` is the park's `IndentFloor`, read at the preprocessed state. -/
-lemma content_step_props {n : Nat} {sp_start sp_block sp_scan sp_node sp_p sp_prep sp_a : SurfPos}
+lemma content_step_props {P : SurfPos → List Event → Prop} {n : Nat} {sp_start sp_block sp_scan sp_node sp_p sp_prep sp_a : SurfPos}
     {s_prep s' : ScannerState} {c : Char} {ev_c ev_o ev_p : List Event}
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c (ev_o ++ ev_p) [])
     (h_sepP : SSeparate n .flowOut sp_node sp_p)
     (h_props : TCNsProperties n .flowOut sp_p sp_scan ev_p)
     (h_route : ∀ sp_m ev_n, TBlockNode n .blockIn sp_node sp_m ev_n →
-      TLYamlStream sp_start sp_m (ev_c ++ ev_o ++ ev_n))
+      P sp_m (ev_c ++ ev_o ++ ev_n))
     (h_sep : SSeparate n .flowOut sp_scan sp_prep)
     (arm : ContentArm s_prep s' c sp_prep sp_a)
     (hcorr : ScannerSurfCorr s_prep sp_prep) (hcorr' : ScannerSurfCorr s' sp_a)
@@ -708,7 +712,7 @@ lemma content_step_props {n : Nat} {sp_start sp_block sp_scan sp_node sp_p sp_pr
     (h_value : c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*')
     (h_nd : s_prep.allowDirectives = false) :
     TSLYamlStream sp_start s' sp_block ev_c (ev_o ++ ev_p) [] ∧
-      TPendingNode sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_p) [] := by
+      TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_p) [] := by
   obtain ⟨ev_n, hpt, hdisj⟩ := accum_step_content_trace_out arm hcorr hpeek h_depth h_dispatch
   have hev : ev_n = [] := by
     rcases hdisj with ⟨hev, -⟩ | ⟨hev, -⟩ | ⟨hev, -⟩ | ⟨hc, -⟩ | ⟨hc, -⟩ | ⟨hc, -⟩
@@ -753,12 +757,12 @@ lemma content_step_props {n : Nat} {sp_start sp_block sp_scan sp_node sp_p sp_pr
 `indentedValue_reads_at_any_indent`'s readings): `content_step_routed` off a park whose node reads at
 `n`, under the scanner's content floor.  A scalar or an alias parks as `pendingContent`, the leaf
 re-read at `n` (`content_leaf_at`); `&` / `!` park as `pendingProps` at `n`. -/
-lemma content_step_at {n : Nat} {sp_start sp_block sp_node sp_prep sp_a : SurfPos} {s_prep s' : ScannerState}
+lemma content_step_at {P : SurfPos → List Event → Prop} {n : Nat} {sp_start sp_block sp_node sp_prep sp_a : SurfPos} {s_prep s' : ScannerState}
     {c : Char} {ev_c ev_o : List Event}
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c ev_o [])
     (h_sep : SSeparate n .flowOut sp_node sp_prep)
     (h_route : ∀ sp_m ev_n, TBlockNode n .blockIn sp_node sp_m ev_n →
-      TLYamlStream sp_start sp_m (ev_c ++ ev_o ++ ev_n))
+      P sp_m (ev_c ++ ev_o ++ ev_n))
     (arm : ContentArm s_prep s' c sp_prep sp_a)
     (hcorr : ScannerSurfCorr s_prep sp_prep) (hcorr' : ScannerSurfCorr s' sp_a)
     (hpeek : s_prep.peek? = some c)
@@ -769,11 +773,11 @@ lemma content_step_at {n : Nat} {sp_start sp_block sp_node sp_prep sp_a : SurfPo
     (h_nic : s_prep.needIndentCheck = false)
     (h_nd : s_prep.allowDirectives = false) :
     ∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (ev_o ++ ev_n) [] ∧
-      TPendingNode sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] := by
+      TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] := by
   obtain ⟨ev_n, hpt, hdisj⟩ := accum_step_content_trace_out arm hcorr hpeek h_depth h_dispatch
   refine ⟨ev_n, ⟨hS.stream, by rw [hpt.goOut_at [], hS.events]; simp⟩, ?_⟩
   have h_scalar : ev_n = [] → (c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*') →
-      TPendingNode sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] := fun hev h_value => by
+      TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] := fun hev h_value => by
     subst hev
     by_cases hbs : c = '|' ∨ c = '>'
     · obtain ⟨sp_bs, d, h_fl, -, hcorr_bs, h_absorb⟩ :=
@@ -818,11 +822,11 @@ lemma content_step_at {n : Nat} {sp_start sp_block sp_node sp_prep sp_a : SurfPo
 
 /-- **The content step behind `-`** (item 534, the twin of `accum_content_on_pendingBlock_indented`'s
 content sites): the entry's node reads at `n + 1` and closes the park through `[185]`'s node branch. -/
-lemma content_step_block {n : Nat} {sp_start sp_block sp_scan sp_prep sp_a : SurfPos} {s_prep s' : ScannerState}
+lemma content_step_block {P : SurfPos → List Event → Prop} {n : Nat} {sp_start sp_block sp_scan sp_prep sp_a : SurfPos} {s_prep s' : ScannerState}
     {c : Char} {ev_c ev_o : List Event}
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c ev_o [])
     (h_close : ∀ sp_mid ev_n, TBlockIndented n .blockIn sp_scan sp_mid ev_n →
-      TLYamlStream sp_start sp_mid (ev_c ++ ev_o ++ ev_n))
+      P sp_mid (ev_c ++ ev_o ++ ev_n))
     (h_sep : SSeparate (n + 1) .flowOut sp_scan sp_prep)
     (arm : ContentArm s_prep s' c sp_prep sp_a)
     (hcorr : ScannerSurfCorr s_prep sp_prep) (hcorr' : ScannerSurfCorr s' sp_a)
@@ -834,17 +838,17 @@ lemma content_step_block {n : Nat} {sp_start sp_block sp_scan sp_prep sp_a : Sur
     (h_nic : s_prep.needIndentCheck = false)
     (h_nd : s_prep.allowDirectives = false) :
     ∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (ev_o ++ ev_n) [] ∧
-      TPendingNode sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] :=
+      TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] :=
   content_step_at hS h_sep (fun sp_m ev h => h_close sp_m ev (.node n .blockIn _ _ _ h))
     arm hcorr hcorr' hpeek h_depth h_dispatch h_not_doc h_floor h_nic h_nd
 
 /-- **The content step behind `:`** (item 534, the twin of `accum_content_on_pendingMapValue_indented`'s
 content sites): the value reads at `n + 1` and fills `[189]`'s `.blockOut` slot re-labelled. -/
-lemma content_step_mapValue {n : Nat} {sp_start sp_block sp_scan sp_prep sp_a : SurfPos}
+lemma content_step_mapValue {P : SurfPos → List Event → Prop} {n : Nat} {sp_start sp_block sp_scan sp_prep sp_a : SurfPos}
     {s_prep s' : ScannerState} {c : Char} {ev_c ev_o : List Event}
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c ev_o [])
     (h_close : ∀ sp_mid ev_n, TBlockNode (n + 1) .blockOut sp_scan sp_mid ev_n →
-      TLYamlStream sp_start sp_mid (ev_c ++ ev_o ++ ev_n))
+      P sp_mid (ev_c ++ ev_o ++ ev_n))
     (h_sep : SSeparate (n + 1) .flowOut sp_scan sp_prep)
     (arm : ContentArm s_prep s' c sp_prep sp_a)
     (hcorr : ScannerSurfCorr s_prep sp_prep) (hcorr' : ScannerSurfCorr s' sp_a)
@@ -856,7 +860,7 @@ lemma content_step_mapValue {n : Nat} {sp_start sp_block sp_scan sp_prep sp_a : 
     (h_nic : s_prep.needIndentCheck = false)
     (h_nd : s_prep.allowDirectives = false) :
     ∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (ev_o ++ ev_n) [] ∧
-      TPendingNode sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] :=
+      TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] :=
   content_step_at hS h_sep (fun sp_m ev h => h_close sp_m ev (TBlockNode.blockOut_of_blockIn h))
     arm hcorr hcorr' hpeek h_depth h_dispatch h_not_doc h_floor h_nic h_nd
 
@@ -908,27 +912,27 @@ lemma content_sep_of_preprocess {m : Nat} {sc s_prep s_ad s' : ScannerState} {c 
 /-- **The parks a content step is routed off by its separation alone** (item 534): the park's route
 and the indentation `m` its node reads at — `n + 1` behind `-` and `:`, the run's own `n` behind a
 property run (a silent value only), `0` behind `---`.  `ev` is the open document's events. -/
-inductive ContentPark (sp_start sp_scan : SurfPos) (c : Char) (ev_c : List Event) :
+inductive ContentPark (P : SurfPos → List Event → Prop) (sp_scan : SurfPos) (c : Char) (ev_c : List Event) :
     Nat → List Event → Prop where
   | block (n : Nat) (ev_o : List Event)
       (h_close : ∀ sp_mid ev_n, TBlockIndented n .blockIn sp_scan sp_mid ev_n →
-        TLYamlStream sp_start sp_mid (ev_c ++ ev_o ++ ev_n)) :
-      ContentPark sp_start sp_scan c ev_c (n + 1) ev_o
+        P sp_mid (ev_c ++ ev_o ++ ev_n)) :
+      ContentPark P sp_scan c ev_c (n + 1) ev_o
   | mapValue (n : Nat) (ev_o : List Event)
       (h_close : ∀ sp_mid ev_n, TBlockNode (n + 1) .blockOut sp_scan sp_mid ev_n →
-        TLYamlStream sp_start sp_mid (ev_c ++ ev_o ++ ev_n)) :
-      ContentPark sp_start sp_scan c ev_c (n + 1) ev_o
+        P sp_mid (ev_c ++ ev_o ++ ev_n)) :
+      ContentPark P sp_scan c ev_c (n + 1) ev_o
   | props (n : Nat) (sp_node sp_p : SurfPos) (ev_o ev_p : List Event)
       (h_sep : SSeparate n .flowOut sp_node sp_p)
       (h_props : TCNsProperties n .flowOut sp_p sp_scan ev_p)
       (h_route : ∀ sp_m ev_n, TBlockNode n .blockIn sp_node sp_m ev_n →
-        TLYamlStream sp_start sp_m (ev_c ++ ev_o ++ ev_n))
+        P sp_m (ev_c ++ ev_o ++ ev_n))
       (h_value : c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*') :
-      ContentPark sp_start sp_scan c ev_c n (ev_o ++ ev_p)
+      ContentPark P sp_scan c ev_c n (ev_o ++ ev_p)
   | docStart (ed : List Event)
       (h_doc_route : ∀ sp_end eb, TLExplicitBody sp_scan sp_end eb →
-        TLYamlStream sp_start sp_end (ev_c ++ .beginDocument :: ed ++ eb)) :
-      ContentPark sp_start sp_scan c ev_c 0 (.beginDocument :: ed)
+        P sp_end (ev_c ++ .beginDocument :: ed ++ eb)) :
+      ContentPark P sp_scan c ev_c 0 (.beginDocument :: ed)
 
 /-- **The content step off a park, one fold step** (item 534, the twin of `accum_content_pending`'s
 `pendingBlock` / `pendingMapValue` / `pendingProps` / `pendingDocStart` content arms): from the park's
@@ -936,10 +940,10 @@ own state `sc` — its floor at the park's reading index `m`, its column, the se
 preprocessing lands the content at `s-separate(m)` and the park's route takes the node
 (`content_step_block`, `content_step_mapValue`, `content_step_props`, `content_step_docStart`); or the
 landing is the DEDENT and the park is not this step's. -/
-lemma content_step_park {m : Nat} {sp_start sp_block sp_scan sp_prep sp_a : SurfPos}
+lemma content_step_park {P : SurfPos → List Event → Prop} {m : Nat} {sp_start sp_block sp_scan sp_prep sp_a : SurfPos}
     {sc s_prep s_ad s' : ScannerState} {c : Char} {ev_c ev : List Event}
     (hS : TSLYamlStream sp_start s_ad sp_block ev_c ev [])
-    (park : ContentPark sp_start sp_scan c ev_c m ev)
+    (park : ContentPark P sp_scan c ev_c m ev)
     (h_ad : s_ad = if s_prep.allowDirectives then
         { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep)
     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m)
@@ -954,7 +958,7 @@ lemma content_step_park {m : Nat} {sp_start sp_block sp_scan sp_prep sp_a : Surf
     (h_not_doc : s_ad.col = 0 → atDocumentBoundary s_ad = false)
     (h_src : L4YAML.Proofs.StreamAccum.SlotGateAt s_prep) :
     (∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (ev ++ ev_n) [] ∧
-        TPendingNode sp_start s' false sp_block sp_a ev_c (ev ++ ev_n) []) ∨
+        TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev ++ ev_n) []) ∨
       L4YAML.Proofs.FlowIndexLift.DedentLanding m sp_scan sp_prep := by
   have h_nic : s_ad.needIndentCheck = false := by
     have h_nf : s_prep.inFlow = false := by
@@ -1717,7 +1721,7 @@ lemma flow_fold_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
 /-- **The outer park's route for a flow node** (item 558): each `ContentPark` takes a finished flow
 node at its separation, as it takes a scalar (`content_step_park`). -/
 lemma flow_route_park {sp_start sp_scan sp_prep : SurfPos} {c : Char} {ev_c ev : List Event} {m : Nat}
-    (park : ContentPark sp_start sp_scan c ev_c m ev)
+    (park : ContentPark (TLYamlStream sp_start) sp_scan c ev_c m ev)
     (h_sep : SSeparate m .flowOut sp_scan sp_prep) :
     FlowRoute sp_start sp_prep m (ev_c ++ ev) := by
   intro sp_tok evs hT sp_mid h_ssl
@@ -1744,7 +1748,7 @@ lemma TPendingNode.contentPark {sp_start sp_block sp_scan : SurfPos} {sc : Scann
     {ev_c ev : List Event} {p : List String}
     (hP : TPendingNode sp_start sc false sp_block sp_scan ev_c ev p)
     (h_value : c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*') :
-    (∃ m, ContentPark sp_start sp_scan c ev_c m ev ∧
+    (∃ m, ContentPark (TLYamlStream sp_start) sp_scan c ev_c m ev ∧
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m ∧
         L4YAML.Proofs.StreamAccum.NextIsSep sc ∧ p = []) ∨
       (sp_scan = sp_block ∧ sp_scan.col = 0 ∧ ev = [] ∧ ev_c = [] ∧ GStar SLDocumentPrefix sp_start sp_scan ∧
@@ -1808,7 +1812,7 @@ marker, `endDocument` open, the bracket across the marker's `[79]`; `suffixRoute
     PendingNode sc false sp_start sp_flow sp_scan ∧ ScannerSurfCorr sc sp_scan ∧ ScanBundle sc ∧
     TLYamlStream sp_start sp_blockT ev_c ∧
     goOut s_prep.tokens.toList [] = (ev_c ++ ev, []) ∧
-    ((ContentPark sp_start sp_scan c ev_c m ev ∧ IndentFloor sc m ∧ NextIsSep sc ∧
+    ((ContentPark (TLYamlStream sp_start) sp_scan c ev_c m ev ∧ IndentFloor sc m ∧ NextIsSep sc ∧
       (∀ sp_prep sp_mid, ScannerSurfCorr s_prep sp_prep → SSLComments sp_scan sp_mid → sp_mid.col = 0 →
         ¬ WhiteRunUnderRun m sp_mid sp_prep)) ∨
      (m = 0 ∧ sp_scan.col = 0 ∧ ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_scan sp_m ev_n →
@@ -1875,7 +1879,7 @@ park's floor (`k:⏎[a]: b`, column 0 under floor 1).  It records the landing on
 close: the bracket heads an implicit key of an outer mapping, or the scan is refused after the close
 (`k:⏎[a]`).  Like `OpenFinished` it is a side to consume, not to refute. -/
 @[expose] def OpenUnderRun (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
-  ∃ m sp_scan sp_prep sp_mid ev_c ev, ContentPark sp_start sp_scan c ev_c m ev ∧ IndentFloor sc m ∧ NextIsSep sc ∧
+  ∃ m sp_scan sp_prep sp_mid ev_c ev, ContentPark (TLYamlStream sp_start) sp_scan c ev_c m ev ∧ IndentFloor sc m ∧ NextIsSep sc ∧
     ScannerSurfCorr sc sp_scan ∧ ScannerSurfCorr s_prep sp_prep ∧ SSLComments sp_scan sp_mid ∧ sp_mid.col = 0 ∧
     WhiteRunUnderRun m sp_mid sp_prep
 
@@ -2386,10 +2390,10 @@ lemma docEnd_landing_content {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_s
 /-- **The content step off a park, by the park's floor alone**: `content_step_park` without the
 park's column or its slot gate.  Preprocessing lands the content at `s-separate(m)` (the content is
 never glued to the park: `NextIsSep`), or it crossed a line and under-runs the floor. -/
-lemma content_step_floor {m : Nat} {sp_start sp_block sp_scan sp_prep sp_a : SurfPos}
+lemma content_step_floor {P : SurfPos → List Event → Prop} {m : Nat} {sp_start sp_block sp_scan sp_prep sp_a : SurfPos}
     {sc s_prep s_ad s' : ScannerState} {c : Char} {ev_c ev : List Event}
     (hS : TSLYamlStream sp_start s_ad sp_block ev_c ev [])
-    (park : ContentPark sp_start sp_scan c ev_c m ev)
+    (park : ContentPark P sp_scan c ev_c m ev)
     (h_ad : s_ad = if s_prep.allowDirectives then
         { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep)
     (h_floor : IndentFloor sc m) (h_next : NextIsSep sc)
@@ -2401,7 +2405,7 @@ lemma content_step_floor {m : Nat} {sp_start sp_block sp_scan sp_prep sp_a : Sur
     (h_dispatch : scanNextToken_dispatchContent s_ad c = .ok s')
     (h_not_doc : s_ad.col = 0 → atDocumentBoundary s_ad = false) :
     (∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (ev ++ ev_n) [] ∧
-        TPendingNode sp_start s' false sp_block sp_a ev_c (ev ++ ev_n) []) ∨
+        TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev ++ ev_n) []) ∨
       ∃ sp_mid, SSLComments sp_scan sp_mid ∧ sp_mid.col = 0 ∧ WhiteRunUnderRun m sp_mid sp_prep := by
   have h_nic : s_ad.needIndentCheck = false := by
     have h_nf : s_prep.inFlow = false := by
@@ -2465,15 +2469,34 @@ consume, not to refute. -/
     ((c = '&' ∨ c = '!' ∨ c = '*') ∧ ∃ n sp_p sp_scan ev_p, ScannerSurfCorr sc sp_scan ∧
       TCNsProperties n .flowOut sp_p sp_scan ev_p)
 
-/-- **The content step off the fold's depth-0 state**: off the seed, behind `...`, and off the four
-indicator and property parks at their floor, the node parks behind the content and the T side
-follows; the rest is `ContentResidue`. -/
-lemma content_of_depth0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
-    (hD : Depth0 sp_start sc) (h0 : sc.flowLevel = 0)
+/-- A content park's routes follow its bottom. -/
+lemma TPendingNode.ContentPark.imp {P Q : SurfPos → List Event → Prop} {sp_scan : SurfPos} {c : Char} {ev_c ev : List Event}
+    {m : Nat} (h : ∀ sp e, P sp e → Q sp e) (park : ContentPark P sp_scan c ev_c m ev) :
+    ContentPark Q sp_scan c ev_c m ev := by
+  cases park with
+  | block n _ h_close => exact .block n _ fun _ _ ht => h _ _ (h_close _ _ ht)
+  | mapValue n _ h_close => exact .mapValue n _ fun _ _ ht => h _ _ (h_close _ _ ht)
+  | props _ sp_node sp_p ev_o ev_p h_sep h_props h_route h_value =>
+    exact .props _ sp_node sp_p ev_o ev_p h_sep h_props (fun _ _ ht => h _ _ (h_route _ _ ht)) h_value
+  | docStart ed h_doc => exact .docStart ed fun _ _ ht => h _ _ (h_doc _ _ ht)
+
+/-- **The content step off a park of any bottom `P`**: off the seed and behind `...` the node routes
+through the stream, which `P` takes where directives are allowed (`h_lift`); off the four indicator
+and property parks at their floor it routes through the park's own `P`; the rest is `ContentResidue`,
+read through `P`'s close (`h_close`). -/
+lemma content_of_park {P : SurfPos → List Event → Prop} {sp_start sp_blockT sp_scan : SurfPos}
+    {sc s_prep s' : ScannerState} {c : Char} {bT : Bool} {ev_c ev : List Event} {p : List String}
+    (hS : TSLYamlStream sp_start sc sp_blockT ev_c ev p)
+    (hP : TPendingNodeF P sp_start sc bT sp_blockT sp_scan ev_c ev p)
+    (h_corr : ScannerSurfCorr sc sp_scan) (h_bdp : bT = true → sc.directivesPresent = true)
+    (h_lift : sc.allowDirectives = true → ∀ sp e, TLYamlStream sp_start sp e → P sp e)
+    (h_close : ∀ sp e, P sp e → TLYamlStream sp_start sp e)
+    (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : ContentStep s_prep s' c) :
-    TDepth0 sp_start s' ∨ ContentResidue sp_start sc s_prep c := by
-  obtain ⟨⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp⟩, -, -⟩ := hD
+    (∃ sp_a ev', TSLYamlStream sp_start s' sp_blockT ev_c ev' [] ∧
+        TPendingNodeF P sp_start s' false sp_blockT sp_a ev_c ev' [] ∧ ScannerSurfCorr s' sp_a) ∨
+      ContentResidue sp_start sc s_prep c := by
   obtain ⟨h_dp, h_not_doc, h_dispatch⟩ := h_c
   have h_dpsc : sc.directivesPresent = false := by
     rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ h_pre]; exact h_dp
@@ -2506,30 +2529,34 @@ lemma content_of_depth0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : 
       rw [show s_ad.tokens = s_prep.tokens by rw [h_ad]; split <;> rfl]
       exact (preprocess_goOut h_pre).trans hS.events⟩
   have fin : ∀ ev' : List Event → List Event, (∃ ev_n, TSLYamlStream sp_start s' sp_blockT ev_c (ev' ev_n) [] ∧
-      TPendingNode sp_start s' false sp_blockT sp_a ev_c (ev' ev_n) []) → TDepth0 sp_start s' :=
-    fun _ ⟨_, hS', hP'⟩ => ⟨false, _, sp_a, _, _, _, hS', hP', hcorr', nofun⟩
-  have park_side : ∀ m, ContentPark sp_start sp_scan c ev_c m ev → IndentFloor sc m → NextIsSep sc → p = [] →
-      TDepth0 sp_start s' ∨ ContentResidue sp_start sc s_prep c := by
+      TPendingNodeF P sp_start s' false sp_blockT sp_a ev_c (ev' ev_n) []) →
+      ∃ sp_a ev', TSLYamlStream sp_start s' sp_blockT ev_c ev' [] ∧
+        TPendingNodeF P sp_start s' false sp_blockT sp_a ev_c ev' [] ∧ ScannerSurfCorr s' sp_a :=
+    fun _ ⟨_, hS', hP'⟩ => ⟨sp_a, _, hS', hP', hcorr'⟩
+  have park_side : ∀ m, ContentPark P sp_scan c ev_c m ev → IndentFloor sc m → NextIsSep sc → p = [] →
+      (∃ sp_a ev', TSLYamlStream sp_start s' sp_blockT ev_c ev' [] ∧
+        TPendingNodeF P sp_start s' false sp_blockT sp_a ev_c ev' [] ∧ ScannerSurfCorr s' sp_a) ∨
+        ContentResidue sp_start sc s_prep c := by
     rintro m park h_floor h_next rfl
     rcases content_step_floor hS_ad park h_ad h_floor h_next h_corr hcorr_prep hcorr' h_pre arm h_depth
       h_dispatch h_not_doc with h | ⟨sp_mid, h_ssl, h_col, h_ur⟩
     · exact .inl (fin (ev ++ ·) h)
-    · exact .inr (.inr (.inl ⟨m, sp_scan, sp_prep, sp_mid, ev_c, ev, park, h_floor, h_next, h_corr, hcorr_prep,
+    · exact .inr (.inr (.inl ⟨m, sp_scan, sp_prep, sp_mid, ev_c, ev, ContentPark.imp h_close park, h_floor, h_next, h_corr, hcorr_prep,
         h_ssl, h_col, h_ur⟩))
   cases hP with
-  | noPending _ _ h_col h_nodoc h_nil =>
+  | noPending _ _ h_col h_nodoc h_nil h_dir =>
     subst h_nil
     obtain ⟨sp_prep', h_sep, hc'⟩ := preprocess_some_separate_lines_0 sc _ s_prep c h_corr h_col h_pre
     obtain rfl := ScannerSurfCorr_unique hc' hcorr_prep
     exact .inl (fin (fun e => e) (content_step_noPending hS_ad h_sep arm hcorr_ad hcorr' hpeek h_depth h_dispatch
-      (by simpa using TLYamlStream.bareRoute h_nodoc) h_nic h_not_doc h_nd))
-  | pendingDocEnd _ _ _ h_marker h_line h_next =>
+      (fun _ _ ht => h_lift h_dir _ _ (by simpa using TLYamlStream.bareRoute h_nodoc _ _ ht)) h_nic h_not_doc h_nd))
+  | pendingDocEnd _ _ _ h_marker h_line h_next h_dir =>
     obtain ⟨sp_mid, h_ssl, h_sep⟩ := docEnd_landing_content h_line h_next h_corr h_pre h_dispatch hcorr_prep
     exact .inl (fin (fun e => .endDocument :: e) (content_step_docEnd hS_ad h_marker h_ssl h_sep arm hcorr_ad hcorr'
-      hpeek h_depth h_dispatch h_nic h_not_doc h_nd))
+      hpeek h_depth h_dispatch h_nic h_not_doc h_nd (h_lift h_dir)))
   | pendingDocStart _ _ _ ed h_doc h_floor h_next => exact park_side 0 (.docStart ed h_doc) h_floor h_next rfl
   | pendingContent _ _ sp_gram _ _ h_closable h_run _ h_off =>
-    exact .inr (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact h_closable, h_run, h_off⟩)
+    exact .inr (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun sp h => h_close _ _ (h_closable sp h), h_run, h_off⟩)
   | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next =>
     by_cases h_value : c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*'
     · exact park_side n (.props n sp_node sp_p ev_o ev_p h_sep h_props h_route h_value) h_floor h_next rfl
@@ -2545,7 +2572,51 @@ lemma content_of_depth0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : 
   | pendingMapValue _ _ n _ _ h_close h_floor h_next =>
     exact park_side (n + 1) (.mapValue n _ h_close) h_floor h_next rfl
   | pendingBlockContent _ _ sp_gram _ _ _ h_closable _ h_run _ h_off =>
-    exact .inr (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact h_closable, h_run, h_off⟩)
+    exact .inr (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun sp h => h_close _ _ (h_closable sp h), h_run, h_off⟩)
+
+/-- **The content step off the fold's depth-0 state**: off the seed, behind `...`, and off the four
+indicator and property parks at their floor, the node parks behind the content and the T side
+follows; the rest is `ContentResidue`. -/
+lemma content_of_depth0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (hD : Depth0 sp_start sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : ContentStep s_prep s' c) :
+    TDepth0 sp_start s' ∨ ContentResidue sp_start sc s_prep c := by
+  obtain ⟨⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp⟩, -, -⟩ := hD
+  rcases content_of_park hS hP h_corr h_bdp (fun _ _ _ h => h) (fun _ _ h => h) h0 h_pre h_c with
+    ⟨sp_a, ev', hS', hP', hcorr'⟩ | h
+  · exact .inl ⟨false, _, sp_a, _, _, _, hS', hP', hcorr', nofun⟩
+  · exact .inr h
+
+/-- The open levels of `sc`, innermost first: its indentation entries above the sentinel. -/
+@[expose] def levelsOf (sc : ScannerState) : List FrameLevel :=
+  (sc.indents.toList.drop 1).reverse.map FrameLevel.ofEntry
+
+/-- `TDepth0` with its frames: the same park, each conclusion closing into the open levels of `sc`
+(`TResumeFrames` over `levelsOf sc`) in place of the stream; where directives are allowed (the seed,
+behind `...`) no level is open. -/
+@[expose] def TFrames0 (sp_start : SurfPos) (sc : ScannerState) : Prop :=
+  ∃ b sp_block sp_scan ev_c ev_o p, TSLYamlStream sp_start sc sp_block ev_c ev_o p ∧
+    TPendingNodeF (TResumeFrames (TLYamlStream sp_start) (levelsOf sc)) sp_start sc b sp_block sp_scan
+      ev_c ev_o p ∧ ScannerSurfCorr sc sp_scan ∧ (b = true → sc.directivesPresent = true) ∧
+    (sc.allowDirectives = true → levelsOf sc = [])
+
+/-- **The content step off the frames' depth-0 state, the levels kept** (`h_lv`): the node parks
+behind the content with the same levels below it; the rest is `ContentResidue`. -/
+lemma content_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : ContentStep s_prep s' c) (h_lv : levelsOf s' = levelsOf sc) :
+    TFrames0 sp_start s' ∨ ContentResidue sp_start sc s_prep c := by
+  obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp, h_e⟩ := hT
+  rcases content_of_park hS hP h_corr h_bdp
+    (fun hd sp e h => by rw [h_e hd]; exact .bottom _ _ h) (fun _ _ h => h.close) h0 h_pre h_c with
+    ⟨sp_a, ev', hS', hP', hcorr'⟩ | h
+  · refine .inl ⟨false, _, sp_a, _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun, fun hd => ?_⟩
+    have := (L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_c.2.2).trans
+      (allowDirectives_update_false _)
+    rw [this] at hd; cases hd
+  · exact .inr h
 
 end ContentFold
 
@@ -2661,11 +2732,18 @@ lemma scanLoop_trace_of_gap {B BF : ScannerState → Prop} {input : String}
 S side and the bundle are the accumulation's own seeds. -/
 lemma scanSeed_depth0 (input : String) :
     (scanSeed input).flowLevel = 0 ∧ Depth0 ⟨input.toList, 0⟩ (scanSeed input) := by
+  have h_dir : (scanSeed input).allowDirectives = true := by
+    unfold scanSeed
+    split
+    · simp only [ScannerState.consumeBOM, ScannerState.advance]
+      repeat' split
+      all_goals rfl
+    · rfl
   obtain ⟨sp, _, h_corr, h_col, h_prefix⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
   obtain ⟨sp_s, s1, s_kbc, s_scf, s_fl, s_pn, s_corr, _, s_base, s_mono, s_sound, s_cf, s_lkt⟩ :=
     L4YAML.Proofs.StreamAccum.seed_accum input (scanSeed input) rfl
   obtain ⟨s_fpsv, s_fni, s_akpi⟩ := L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv input (scanSeed input) rfl
-  refine ⟨?_, ⟨false, sp, sp, [], [], [], ⟨?_, ?_⟩, .noPending sp [] h_col h_prefix rfl, h_corr, nofun⟩,
+  refine ⟨?_, ⟨false, sp, sp, [], [], [], ⟨?_, ?_⟩, .noPending sp [] h_col h_prefix rfl h_dir, h_corr, nofun⟩,
     ⟨false, sp_s, sp_s, sp_s, sp_s, s1, s_fl, s_pn, nofun, s_corr, .nil sp_s⟩,
     ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩⟩
   · have : ∀ sc : ScannerState, sc.flowLevel = 0 → (sc.emit .streamStart).flowLevel = 0 := by

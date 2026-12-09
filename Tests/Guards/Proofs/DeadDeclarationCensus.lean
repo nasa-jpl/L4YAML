@@ -176,8 +176,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- family `TPendingNodeF` takes its bottom as a parameter and `TPendingNode` is now a definition over it (`StreamBridge`).
 -- 2026-12-09 (item 593): population 14262 → 14267 (thm +5), unreached 6132 → 6137, A-campaign 1297 → 1302 — the five
 -- `TResumeFrames.compact*` lemmas (`StreamBridge`), called from the adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-09 (item 594): population 14267 → 14273 (thm +4, def +2), unreached 6137 → 6142, A-campaign 1302 → 1307 —
+-- `levelsOf`, `TFrames0`, `ContentPark.imp`, `content_of_park`, `content_of_frames0` (`StreamBridge`); `content_of_frames0`
+-- is called from the adversarial file only; A-orphan 87 unmoved.
 def expectedDeadCensus : String :=
-  "population=14267 thm=10313 def=2563 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6137 thm=4379 A-campaign=1302 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
+  "population=14273 thm=10317 def=2565 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6142 thm=4382 A-campaign=1307 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
