@@ -20825,7 +20825,7 @@ example (c : Char) (sp_start sp_block sp_ind sp_mid : SurfPos) (s_ad s' : Scanne
     (h_slots : s_ad.simpleKey.possible = true → ∀ i t,
       i = s_ad.simpleKey.tokenIndex ∨ i = s_ad.simpleKey.tokenIndex + 1 →
       s_ad.tokens.toList[i]? = some t → t.val = .placeholder)
-    (h_route : TPendingNode.IndicatorRoute sp_start s' sp_ind (ev_c ++ ev_o) c)
+    (h_route : TPendingNode.IndicatorRoute (TLYamlStream sp_start) s' sp_ind (ev_c ++ ev_o) c)
     (h_nx : L4YAML.Proofs.StreamAccum.NextIsSep s')
     (h_ssl : ∀ sp', GLit c sp_ind sp' → SSLComments sp' sp_mid)
     (h_adF : s_ad.allowDirectives = false) :
@@ -20919,7 +20919,7 @@ stream at the end of input.  The state the event equation speaks of is NAMED: it
 result `s'` on the preprocessed state `s_ad` (review of the item: an unpinned `∃ s'` would be met by
 any state without events). -/
 lemma rootStep_closes (c : Char) (hb : rootStepB c = true) (hpark : rootParkB c = true)
-    (h_route : ∀ s', L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1 → TPendingNode.IndicatorRoute ⟨[c], 0⟩ s' ⟨[c], 0⟩ ([] ++ []) c) :
+    (h_route : ∀ s', L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1 → TPendingNode.IndicatorRoute (TLYamlStream ⟨[c], 0⟩) s' ⟨[c], 0⟩ ([] ++ []) c) :
     ∃ s_ad s' : ScannerState,
       scanNextToken_preprocess (ScannerState.mk' (String.singleton c)) = .ok (some (s_ad, c)) ∧
       scanNextToken_dispatchBlockIndicators (ad s_ad) c = .ok (some s') ∧
@@ -21268,9 +21268,9 @@ scanner's own preprocess reaches, takes the route `h_second` (built by the calle
 `TResumeFrames`, not assumed), and its returned park closes the empty node into the stream. -/
 lemma secondStep_closes (c : Char) (hb : secondStepB c = true) (hpark : secondParkB c = true)
     (h_first : ∀ s', L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1 →
-      TPendingNode.IndicatorRoute ⟨[c, '\n', c], 0⟩ s' ⟨[c, '\n', c], 0⟩ ([] ++ []) c)
+      TPendingNode.IndicatorRoute (TLYamlStream ⟨[c, '\n', c], 0⟩) s' ⟨[c, '\n', c], 0⟩ ([] ++ []) c)
     (h_second : ∀ s', L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1 →
-      TPendingNode.IndicatorRoute ⟨[c, '\n', c], 0⟩ s' ⟨[c], 0⟩ ([] ++ []) c) :
+      TPendingNode.IndicatorRoute (TLYamlStream ⟨[c, '\n', c], 0⟩) s' ⟨[c], 0⟩ ([] ++ []) c) :
     ∃ s₀ s₁ s_ad s' : ScannerState,
       scanNextToken_preprocess (ScannerState.mk' (twoIn c)) = .ok (some (s₀, c)) ∧
       scanNextToken_dispatchBlockIndicators (P146.ad s₀) c = .ok (some s₁) ∧
@@ -21505,7 +21505,7 @@ popped, the corpus's `- a:⏎  b⏎- c` shape): the route exists whatever the po
 lemma nestedDash_route (e : FrameLevel) (n : Nat) (ks : List FrameLevel) (sp_start sp sp_ind : SurfPos) (ev₀ : List Event)
     (h : TResumeFrames (TLYamlStream sp_start) (e :: FrameLevel.seq n :: ks) sp ev₀)
     (h_ind : SIndent n sp sp_ind) (s' : ScannerState) (h_fl : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1)) :
-    TPendingNode.IndicatorRoute sp_start s' sp_ind ev₀ '-' :=
+    TPendingNode.IndicatorRoute (TLYamlStream sp_start) s' sp_ind ev₀ '-' :=
   TResumeFrames.dashRoute [e] h h_ind h_fl
 end Statements
 
@@ -21752,7 +21752,7 @@ def IndDone (inp : String) (sc : ScannerState) : Prop :=
   ∃ col, TLYamlStream ⟨inp.toList, 0⟩ ⟨[], col⟩ []
 
 lemma indStep {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList = [c])
-    (h_route : ∀ s', L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1 → TPendingNode.IndicatorRoute ⟨inp.toList, 0⟩ s' ⟨inp.toList, 0⟩ ([] ++ []) c)
+    (h_route : ∀ s', L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1 → TPendingNode.IndicatorRoute (TLYamlStream ⟨inp.toList, 0⟩) s' ⟨inp.toList, 0⟩ ([] ++ []) c)
     (s' : ScannerState) (h : scanNextToken (StreamBridge.scanSeed inp) = .ok (some s')) :
     s'.flowLevel = 0 ∧ TDepth0 ⟨inp.toList, 0⟩ s' ∧ IndDone inp s' := by
   have hb := hB
@@ -21822,7 +21822,7 @@ lemma indStep {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toLis
 /-- **The gap inhabited on a one-character block indicator**: one real `block` step (the scanner's
 own, through `indicator_step_park`), then the end of input.  The flow fields stay vacuous here. -/
 lemma gapInd {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList = [c])
-    (h_route : ∀ s', L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1 → TPendingNode.IndicatorRoute ⟨inp.toList, 0⟩ s' ⟨inp.toList, 0⟩ ([] ++ []) c) :
+    (h_route : ∀ s', L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1 → TPendingNode.IndicatorRoute (TLYamlStream ⟨inp.toList, 0⟩) s' ⟨inp.toList, 0⟩ ([] ++ []) c) :
     ScanTraceGap (fun sc => sc = StreamBridge.scanSeed inp ∨ IndDone inp sc) (fun _ => False) inp where
   seed := Or.inl rfl
   block := fun sc s' h _ _ hb => by
@@ -21844,21 +21844,21 @@ lemma gapInd {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList
     · rw [hd.2.1]; exact hd.2.2
 
 lemma dashRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1) :
-    TPendingNode.IndicatorRoute ⟨("-" : String).toList, 0⟩ s' ⟨("-" : String).toList, 0⟩ ([] ++ []) '-' :=
+    TPendingNode.IndicatorRoute (TLYamlStream ⟨("-" : String).toList, 0⟩) s' ⟨("-" : String).toList, 0⟩ ([] ++ []) '-' :=
   .dash 0 hf fun sp' sp_k ev hl hn hi => by
     simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
       (TBlockNode.blockSeq 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
         (.single 0 _ _ sp' sp' _ ev (.zero _) hl hn hi))
 
 lemma questionRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1) :
-    TPendingNode.IndicatorRoute ⟨("?" : String).toList, 0⟩ s' ⟨("?" : String).toList, 0⟩ ([] ++ []) '?' :=
+    TPendingNode.IndicatorRoute (TLYamlStream ⟨("?" : String).toList, 0⟩) s' ⟨("?" : String).toList, 0⟩ ([] ++ []) '?' :=
   .question 0 hf fun sp_k ev h => by
     simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
       (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
         (.single 0 _ _ _ ev (.zero _) h))
 
 lemma colonRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1) :
-    TPendingNode.IndicatorRoute ⟨(":" : String).toList, 0⟩ s' ⟨(":" : String).toList, 0⟩ ([] ++ []) ':' :=
+    TPendingNode.IndicatorRoute (TLYamlStream ⟨(":" : String).toList, 0⟩) s' ⟨(":" : String).toList, 0⟩ ([] ++ []) ':' :=
   .colon 0 hf fun sp' sp_k ev hl h => by
     simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
       (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
@@ -27502,6 +27502,165 @@ example {sp_start : SurfPos} {sc : ScannerState} (h : TFrames0 sp_start sc) : TD
     exact .pendingBlockContent _ _ sg n _ _ (fun _ h => (h1 _ h).close)
       (fun _ h _ _ ht => (h2 _ h _ _ ht).close) h3 h4 h5 h6
 end P191
+namespace P193
+/-! **Priority 193 (item 593): the pushes onto a non-empty level list, by where the pusher stands.**
+Over `P180`'s depth-0 steps: each `cons` onto a non-empty `P191.lv`, by `P180.needOf` and by whether
+the new level's column is the first non-space column of the cursor's line (`line`) or not (`compact`).
+Predictions E1–E5: item 593 (committed before this instrument was written). -/
+open L4YAML L4YAML.Scanner
+
+/-- The number of spaces that open the line byte `off` stands on. -/
+def lineIndent (s : String) (off : Nat) : Nat := Id.run do
+  let b := s.toUTF8
+  let mut i := off
+  while i > 0 && b[i - 1]! != 10 do
+    i := i - 1
+  let mut k := 0
+  while i + k < b.size && b[i + k]! == 32 do
+    k := k + 1
+  return k
+
+/-- The last non-space character before byte `off` (rows here are ASCII up to it). -/
+def prevChar (s : String) (off : Nat) : Char := Id.run do
+  let b := s.toUTF8
+  let mut i := off
+  while i > 0 && b[i - 1]! == 32 do
+    i := i - 1
+  return if i == 0 then '^' else Char.ofNat (b[i - 1]!).toNat
+
+structure Tally where
+  /-- per need and place, the pushes onto a non-empty list -/
+  onto : List (String × Nat) := []
+  /-- the compact ones: row, offset of the preprocessed cursor, levels after -/
+  compact : List (String × Nat × List (Nat × Bool)) := []
+  /-- the compact ones off an indicator route, by the cursor's character and the last non-space
+  character before it -/
+  byCh : List (String × Nat) := []
+  deriving Repr, BEq
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, c)) =>
+            let arm := P180.armOf pre post
+            let (kind0, held) := P160.kindOf (pre.tokens.toList.map (·.val))
+            let colonAt := (post.tokens.toList.getLast?.map (·.pos.offset)).getD 0
+            let wroteKey := (List.range post.tokens.size).any fun i =>
+              (post.tokens[i]?.map (·.val)) == some YamlToken.key &&
+              (pre.tokens[i]?.map (·.val)) != some YamlToken.key &&
+              (post.tokens[i]?.map (fun (x : Positioned YamlToken) => decide (x.pos.offset < colonAt))).getD false
+            let run := pre.directivesPresent && pre.allowDirectives
+            let need := P180.needOf arm kind0 held run wroteKey
+            let lp := P191.lv prep
+            let lq := P191.lv post
+            if P191.relOf lp lq == "cons" && !lp.isEmpty then
+              let place := if (lq.head?.map (·.1)) == some (lineIndent s prep.offset) then "line" else "compact"
+              t := { t with onto := P111.bumpS t.onto s!"{need}/{place}" }
+              if place == "compact" then
+                t := { t with compact := t.compact ++ [(s, prep.offset, lq)] }
+                if need != "route:implicitKey" then
+                  t := { t with byCh := P111.bumpS t.byCh s!"{c} behind {prevChar s prep.offset}" }
+          | _ => pure ()
+    | none => pure ()
+  return t
+
+def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def g1 : Bool := corpus.onto == [("route:nested/compact", 18), ("route:nested/line", 9),
+  ("route:implicitKey/line", 12), ("route:implicitKey/compact", 5), ("route:props/line", 2)]
+def g2 : Bool := corpus.byCh == [("- behind -", 11), ("? behind -", 2), (": behind -", 3), ("- behind ?", 2)] &&
+  corpus.compact.length == 23
+#guard g1 && g2
+
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.CouplingBridge (ScannerSurfCorr)
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge (TSLYamlStream)
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
+
+-- The compact routes through the fold's indicator step: off a park whose block-indented node closes
+-- into the frames `ks`, the step parks over the new level consed on `ks`.
+lemma dash_park {P : SurfPos → List Event → Prop} {n m : Nat} {c : YamlContext} {ks : List FrameLevel}
+    {sp_start sp_block sp sp_ind : SurfPos} {s_ad s' : ScannerState} {ev_c ev_o : List Event}
+    (hS : TSLYamlStream sp_start s_ad sp_block ev_c ev_o [])
+    (hcorr : ScannerSurfCorr s_ad sp_ind) (hpeek : s_ad.peek? = some '-')
+    (h_dispatch : scanNextToken_dispatchBlockIndicators s_ad '-' = .ok (some s'))
+    (h_nd : s_ad.allowDirectives = false)
+    (h_slots : s_ad.simpleKey.possible = true → ∀ i t,
+      i = s_ad.simpleKey.tokenIndex ∨ i = s_ad.simpleKey.tokenIndex + 1 →
+      s_ad.tokens.toList[i]? = some t → t.val = .placeholder)
+    (h_route : ∀ sp_end ev, TBlockIndented n c sp sp_end ev →
+      TResumeFrames P ks sp_end (ev_c ++ ev_o ++ ev))
+    (h_ind : SIndent m sp sp_ind)
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1 + m + 1))
+    (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s') :
+    ∃ sp', GLit '-' sp_ind sp' ∧ ScannerSurfCorr s' sp' ∧ TSLYamlStream sp_start s' sp_block ev_c ev_o [] ∧
+      TPendingNodeF (TResumeFrames P (FrameLevel.seq (n + 1 + m) :: ks)) sp_start s' false sp_block sp'
+        ev_c ev_o [] :=
+  TPendingNode.indicator_step_park hS hcorr hpeek h_dispatch h_nd h_slots
+    (TResumeFrames.compactDashRoute h_route h_ind h_floor) h_next
+
+lemma question_park {P : SurfPos → List Event → Prop} {n m : Nat} {c : YamlContext} {ks : List FrameLevel}
+    {sp_start sp_block sp sp_ind : SurfPos} {s_ad s' : ScannerState} {ev_c ev_o : List Event}
+    (hS : TSLYamlStream sp_start s_ad sp_block ev_c ev_o [])
+    (hcorr : ScannerSurfCorr s_ad sp_ind) (hpeek : s_ad.peek? = some '?')
+    (h_dispatch : scanNextToken_dispatchBlockIndicators s_ad '?' = .ok (some s'))
+    (h_nd : s_ad.allowDirectives = false)
+    (h_slots : s_ad.simpleKey.possible = true → ∀ i t,
+      i = s_ad.simpleKey.tokenIndex ∨ i = s_ad.simpleKey.tokenIndex + 1 →
+      s_ad.tokens.toList[i]? = some t → t.val = .placeholder)
+    (h_route : ∀ sp_end ev, TBlockIndented n c sp sp_end ev →
+      TResumeFrames P ks sp_end (ev_c ++ ev_o ++ ev))
+    (h_ind : SIndent m sp sp_ind)
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1 + m + 1))
+    (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s') :
+    ∃ sp', GLit '?' sp_ind sp' ∧ ScannerSurfCorr s' sp' ∧ TSLYamlStream sp_start s' sp_block ev_c ev_o [] ∧
+      TPendingNodeF (TResumeFrames P (FrameLevel.map (n + 1 + m) :: ks)) sp_start s' false sp_block sp'
+        ev_c ev_o [] :=
+  TPendingNode.indicator_step_park hS hcorr hpeek h_dispatch h_nd h_slots
+    (TResumeFrames.compactQuestionRoute h_route h_ind h_floor) h_next
+
+lemma colon_park {P : SurfPos → List Event → Prop} {n m : Nat} {c : YamlContext} {ks : List FrameLevel}
+    {sp_start sp_block sp sp_ind : SurfPos} {s_ad s' : ScannerState} {ev_c ev_o : List Event}
+    (hS : TSLYamlStream sp_start s_ad sp_block ev_c ev_o [])
+    (hcorr : ScannerSurfCorr s_ad sp_ind) (hpeek : s_ad.peek? = some ':')
+    (h_dispatch : scanNextToken_dispatchBlockIndicators s_ad ':' = .ok (some s'))
+    (h_nd : s_ad.allowDirectives = false)
+    (h_slots : s_ad.simpleKey.possible = true → ∀ i t,
+      i = s_ad.simpleKey.tokenIndex ∨ i = s_ad.simpleKey.tokenIndex + 1 →
+      s_ad.tokens.toList[i]? = some t → t.val = .placeholder)
+    (h_route : ∀ sp_end ev, TBlockIndented n c sp sp_end ev →
+      TResumeFrames P ks sp_end (ev_c ++ ev_o ++ ev))
+    (h_ind : SIndent m sp sp_ind)
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1 + m + 1))
+    (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s') :
+    ∃ sp', GLit ':' sp_ind sp' ∧ ScannerSurfCorr s' sp' ∧ TSLYamlStream sp_start s' sp_block ev_c ev_o [] ∧
+      TPendingNodeF (TResumeFrames P (FrameLevel.map (n + 1 + m) :: ks)) sp_start s' false sp_block sp'
+        ev_c ev_o [] :=
+  TPendingNode.indicator_step_park hS hcorr hpeek h_dispatch h_nd h_slots
+    (TResumeFrames.compactColonEmptyRoute h_route h_ind h_floor) h_next
+
+-- E4: the frames behind the second `-` of `- - a`, through `compactSeqOpen` over the root `-`'s route.
+example {sp_mid : SurfPos} {ev_n : List Event}
+    (h : TBlockIndented 2 .blockIn ⟨[' ', 'a'], 3⟩ sp_mid ev_n) :
+    TResumeFrames (TLYamlStream ⟨['-', ' ', '-', ' ', 'a'], 0⟩) [FrameLevel.seq 2, FrameLevel.seq 0]
+      sp_mid ev_n := by
+  simpa using TResumeFrames.compactSeqOpen (n := 0) (m := 1) (ev₀ := [])
+    (fun _ _ h' => by
+      simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _)
+        (GLit.mk [' ', '-', ' ', 'a'] 0) (gnotSpace _ _) h')
+    (.succ 0 _ 1 _ (.zero _)) (GLit.mk [' ', 'a'] 2) (gnotSpace _ _) h
+
+end P193
+namespace P193Test
+def testCompact (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
+  check state "P193 G2 observed: the 18 compact indicator pushes are 11 `-` behind `-`, 2 `?` behind `-`, 3 `:` behind `-`, 2 `-` behind `?`" P193.g2
+end P193Test
 namespace P191Test
 def testLevels (state : IO.Ref TestCollector) : IO Unit := do
   check state "P191 G1 observed: the 255 pushes cons one level onto `levelsOf` after the preprocess, 46 of them onto a non-empty list" P191.g1
@@ -27997,6 +28156,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P186Test.testContentArm state
   P187Test.testFramesPrice state
   P191Test.testLevels state
+  P193Test.testCompact state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
