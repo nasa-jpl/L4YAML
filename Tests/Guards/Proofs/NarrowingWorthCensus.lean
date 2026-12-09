@@ -587,19 +587,19 @@ def expectedWorthLedger : List String :=
   ["splits=11 sup=1 inner h_closeFV_old :: accum_content_on_pendingBlock_indented#33",
    "splits=11 sup=1 inner h_closeF_old :: accum_content_on_pendingBlock_indented#14",
    "splits=8 sup=1 - h_kslot_old :: accum_content_on_pendingBlock_indented#13",
-   "splits=7 sup=1 inner h_closeF99 :: accum_content_on_pendingMapValue_indented#18",
+   "splits=7 sup=1 inner h_closeF99 :: accum_content_on_pendingMapValue_indented#19",
    "splits=6 sup=1 inner h_closeFV_old :: accum_block_on_pendingBlock#31",
-   "splits=5 sup=1 - h_seqF168 :: accum_content_on_pendingMapValue_indented#38",
+   "splits=5 sup=1 - h_seqF168 :: accum_content_on_pendingMapValue_indented#39",
    "splits=4 sup=1 - h_kslotUp :: accum_block_on_pendingBlock#30",
-   "splits=4 sup=1 inner h_closeFV108 :: accum_content_on_pendingMapValue_indented#20",
+   "splits=4 sup=1 inner h_closeFV108 :: accum_content_on_pendingMapValue_indented#21",
    "splits=4 sup=1 inner h_closeFV_old :: accum_block_on_pendingBlockContent#38",
    "splits=3 sup=4 - h_cov :: indicator_open_map#27",
    "splits=3 sup=1 - h_kslot :: accum_block_on_pendingBlock#13",
-   "splits=3 sup=1 - h_kslot :: accum_content_on_pendingMapValue_indented#17",
+   "splits=3 sup=1 - h_kslot :: accum_content_on_pendingMapValue_indented#18",
    "splits=3 sup=1 - h_kslotUp_old :: accum_content_on_pendingBlock_indented#32",
    "splits=3 sup=1 - h_resV_land :: question_open_map#27",
    "splits=3 sup=1 - h_seqF_old :: accum_content_on_pendingBlock_indented#15",
-   "splits=3 sup=1 - h_vslot :: accum_content_on_pendingMapValue_indented#16",
+   "splits=3 sup=1 - h_vslot :: accum_content_on_pendingMapValue_indented#17",
    "splits=2 sup=1 - h_resV_land :: colon_open_map#26",
    "splits=2 sup=1 inner h_closeF_old :: accum_block_on_pendingBlock#32",
    "splits=2 sup=1 inner h_closeF_old :: accum_block_on_pendingBlockContent#37",
@@ -923,7 +923,7 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- and v4.36.0 does not: 26 `eq_def` unfold lemmas (the `YamlValue.resolveAliases*` / `adaptForFlowContext` / `stripAnchors` and
 -- `Grammar.toYamlValue` / `stripAnnotations` families, `Emit.emit`, three scanner loops, …) and `ValidNode.plainScalar{Block,Flow}.congr_simp`.
 -- 2026-12-04 (item 561): theorems +2 (6437 with #361) — two of `seed_accum`, `seed_flow_inv`, `SDepth0.step` are counted (which two not read).
-def expectedNoopTally : String := "theorems=6437 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+def expectedNoopTally : String := "theorems=6438 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries
