@@ -26218,9 +26218,10 @@ def row (s : String) (line : Nat) : List FrameLevel × Option Nat :=
 /-- G1: `?` / `:` at the column of a zero-indented sequence under `a:` lands on the mapping top
 `map 0` with no pop, in one document. -/
 def g1 : Bool :=
-  ["a:\n- b\n? c\n", "a:\n- b\n? c\n: d\n", "a:\n- b\n: c\n", "a:\n- b\n- c\n? d\n"].all
-    fun s => row s 1 == ([.map 0, .map 0], some 1) &&
-      framesAtLine s ((s.splitOn "\n").length - 2) == [.map 0, .map 0]
+  [("a:\n- b\n? c\n", 2), ("a:\n- b\n? c\n: d\n", 2), ("a:\n- b\n: c\n", 2),
+   ("a:\n- b\n- c\n? d\n", 3)].all
+    fun (s, landing) => row s 1 == ([.map 0, .map 0], some 1) &&
+      framesAtLine s landing == [.map 0, .map 0]
 
 /-- G2: the reading separates — an indented sequence is popped (not this arm), and a root
 sequence followed by `?` at its column (a sequence top) is refused. -/
