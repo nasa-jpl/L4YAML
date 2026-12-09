@@ -51,11 +51,11 @@ def expectedSummary : String :=
 def expectedOn : List String :=
   -- Item 519: the four flow-close splits are PAID from `vslot` (shrink: `pendingContent.h_vpack` on-relay DECLINE 4 → 2).
   ["L4YAML.Proofs.StreamAccum.PendingNode.pendingContent[9].h_vpack top ∨ PackAlt on-relay DECLINE=2",
-   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[12].h_kslot top ∨ PackAlt on-relay",
+   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[13].h_kslot top ∨ PackAlt on-relay",
    "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlock[10].h_kslot top ∨ PackAlt on-relay",
    "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock[10].h_vpack top ∨ PackAlt on-drop DECLINE=3",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock[13].h_kslot top ∨ PackAlt on-drop",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[15].h_kslot top ∨ PackAlt on-drop",
+   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[16].h_kslot top ∨ PackAlt on-drop",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent[16].h_vpack top ∨ PackAlt on-relay"]
 
 -- Item 508 (2026-11-14): `entryKeyPack_of_dispatch` took the `h_dead` premise after `h_preprocess`, so its
@@ -94,13 +94,13 @@ def expectedOff : List String :=
    "L4YAML.Proofs.StreamAccum.PendingNode.pendingProps[26].h_closeFV top ∨ PackAlt off-unread DECLINE=3",
    "L4YAML.Proofs.StreamAccum.PendingNode.pendingProps[26].h_closeFV nested ∨ True nested-unresolved DECLINE=3",
    "L4YAML.Proofs.StreamAccum.PendingNode.pendingProps[28].h_closeFEV top ∨ PackAlt off-unread DECLINE=3",
-   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[13].h_closeF top ∨ True off-honest",
-   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[13].h_closeF nested ∨ True nested-unresolved",
-   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[13].h_closeF nested ∨ True nested-unresolved",
-   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[16].h_seqF top ∨ True off-unread DECLINE=3",
-   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[17].h_kslotUp top ∨ PackAlt off-unread",
-   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[18].h_closeFV top ∨ PackAlt off-unread",
-   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[18].h_closeFV nested ∨ True nested-unresolved",
+   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[14].h_closeF top ∨ True off-honest",
+   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[14].h_closeF nested ∨ True nested-unresolved",
+   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[14].h_closeF nested ∨ True nested-unresolved",
+   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[17].h_seqF top ∨ True off-unread DECLINE=3",
+   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[18].h_kslotUp top ∨ PackAlt off-unread",
+   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[19].h_closeFV top ∨ PackAlt off-unread",
+   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[19].h_closeFV nested ∨ True nested-unresolved",
    "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlock[11].h_closeF top ∨ True off-unread",
    "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlock[11].h_closeF nested ∨ True nested-unresolved",
    "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlock[11].h_closeF nested ∨ True nested-unresolved",
@@ -151,13 +151,13 @@ def expectedOff : List String :=
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock[32].h_closeF_old top ∨ True off-honest",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock[32].h_closeF_old nested ∨ True off-honest-nested",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock[32].h_closeF_old nested ∨ True off-honest-nested",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[34].h_seqF_old top ∨ True off-unread",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[35].h_kslotUp top ∨ PackAlt off-honest",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[36].h_closeF_old top ∨ True off-honest",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[36].h_closeF_old nested ∨ True off-honest-nested",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[36].h_closeF_old nested ∨ True off-honest-nested",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[37].h_closeFV_old top ∨ PackAlt off-honest",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[37].h_closeFV_old nested ∨ True nested-unresolved",
+   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[35].h_seqF_old top ∨ True off-unread",
+   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[36].h_kslotUp top ∨ PackAlt off-honest",
+   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[37].h_closeF_old top ∨ True off-honest",
+   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[37].h_closeF_old nested ∨ True off-honest-nested",
+   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[37].h_closeF_old nested ∨ True off-honest-nested",
+   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[38].h_closeFV_old top ∨ PackAlt off-honest",
+   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[38].h_closeFV_old nested ∨ True nested-unresolved",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent[33].h_seqF168 top ∨ True off-unread",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent[34].h_mapF109 top ∨ True off-unread",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent[35].h_mapFV108 top ∨ PackAlt off-honest",
@@ -311,11 +311,11 @@ def expectedOff : List String :=
 
 def expectedFamilies : List String :=
   [ "L4YAML.Proofs.StreamAccum.PendingNode.pendingContent: [9].h_vpack ∨ PackAlt on-relay",
-    "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent: [12].h_kslot ∨ PackAlt on-relay",
+    "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent: [13].h_kslot ∨ PackAlt on-relay",
     "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlock: [10].h_kslot ∨ PackAlt on-relay",
     "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock: [10].h_vpack ∨ PackAlt on-drop",
     "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock: [13].h_kslot ∨ PackAlt on-drop",
-    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent: [15].h_kslot ∨ PackAlt on-drop",
+    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent: [16].h_kslot ∨ PackAlt on-drop",
     "L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent: [16].h_vpack ∨ PackAlt on-relay"
   ]
 

@@ -764,7 +764,7 @@ def expectedArgs : List String :=
 --   by the landing consumer (its `∨ NoMapLine` anchors were STOP-priced and restored).
 def expectedDoor : List String :=
   ["PendingNode.pendingBlock: fields=19 data=4 faces=15 equations=5 used=11 dropped=4 h_close(_h_close),h_nodir(h_nodir✝),h_offer(h_offer✝),h_seqTop(h_seqTop✝)",
-   "PendingNode.pendingBlockContent: fields=22 data=5 faces=17 equations=5 used=16 dropped=1 h_nodir(h_nodir✝)"]
+   "PendingNode.pendingBlockContent: fields=23 data=5 faces=18 equations=5 used=17 dropped=1 h_nodir(h_nodir✝)"]
 -- 2026-11-06 (item 437): `apps` 52 → 53 and `doorDropped` 3/1 → 4/1 — `pendingBlock`'s new `h_seqTop`
 --   is one more constructor application and one more dropped (not yet read) field at the landing.
 -- 2026-10-18 (item 284): `decisions` 126 → 127, `apps` 39 → 40 and `doorDropped`
