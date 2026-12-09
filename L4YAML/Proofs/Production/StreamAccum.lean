@@ -29686,6 +29686,8 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
                                 route sp_mid h_ssl sp_mid (SCompactSeqTail.nil n sp_mid) sp_fin h_mt'⟩
                             · exact Or.inr h_tr)
                           (fun hno =>
+                            -- Narrower than the opener's `h_src`: §8.2.1's sequence-top check reads the saved
+                            -- key, so a cleared key is not refuted by a column mismatch with the `?` alone.
                             if hD : (c = ':' → (if s_prep.allowDirectives then
                                     { s_prep with allowDirectives := false, documentEverStarted := true }
                                   else s_prep).explicitKeyLine = none ∨
