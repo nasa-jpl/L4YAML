@@ -1148,10 +1148,10 @@ dite⇒SPLIT=7]"
 -- four flow-close `Classical.em` splits on the closed state's marks are gone (`vslot` every-mark pays
 -- `h_vpack` / `h_framesV` outright) and the open's three `frameChainUnion` ladders with them.
 def expectedSplitLanding : String :=
-  "survived=175 collapsed=12 leaves=420 elsewhere=14 [DECLINE=210, PAY=196, \
-VIA=14] \
-[DECLINE|DECLINE|DECLINE|DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|VIA|VIA|VIA|VIA|VIA=1, \
-DECLINE|DECLINE|DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|VIA|VIA|VIA=1, \
+  "survived=175 collapsed=12 leaves=418 elsewhere=13 [DECLINE=209, PAY=196, \
+VIA=13] \
+[DECLINE|DECLINE|DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|VIA|VIA|VIA=1, \
+DECLINE|DECLINE|DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|VIA|VIA|VIA|VIA=1, \
 DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, \
 DECLINE|DECLINE|DECLINE|PAY=2, DECLINE|DECLINE|DECLINE|PAY|PAY=1, \
 DECLINE|DECLINE|DECLINE|PAY|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY|VIA=3, \
@@ -1266,7 +1266,7 @@ def expectedSplitBranch : String :=
 -- Item 519: splits 174 → 175, leaves 420 → 422, relayRooted 164 → 161, siteDecided 10 → 14, plainRoot 55 → 52,
 -- DECLINE-closed 105 → 102, DECLINE-free 112 → 116, PAY-free 191 → 192 — the four flow-close `Classical.em`
 -- splits are gone and the open's three ladders with them (`vslot` every-mark).
-  "splits=175 leaves=420 relayRooted=159 siteDecided=16 optionalRoot=109 plainRoot=50 agree=114/114 disagree=0 [DECLINE-closed=97, DECLINE-free=113, PAY-free=196, VIA False.elim-=1, VIA L4YAML.Proofs.StreamAccum.deeperLandingResume-=2, VIA L4YAML.Proofs.StreamAccum.flowKeyRoute_of_root-=1, VIA absurd-=10]"
+  "splits=175 leaves=418 relayRooted=159 siteDecided=16 optionalRoot=109 plainRoot=50 agree=114/114 disagree=0 [DECLINE-closed=96, DECLINE-free=113, PAY-free=196, VIA False.elim-=1, VIA L4YAML.Proofs.StreamAccum.deeperLandingResume-=2, VIA L4YAML.Proofs.StreamAccum.flowKeyRoute_of_root-=1, VIA absurd-=9]"
 
 /-- **The ten splits the site decides for itself**, which is the whole residue
     of the branch question after `expectedSplitBranch`.  Four are a `dite` on a
