@@ -27080,7 +27080,8 @@ sequence), 58 on a level of the indicator's kind; none lands on the sentinel.
 F5 the 11 `frames` content steps: a level stands under each (0 at the bare sentinel); the preprocess
 closes a level at 5 or fewer.
 F6 steps whose state after holds at most one level (one inlined frame, as `pendingBlockContent` has,
-would do): about 1,050 of 1,260. -/
+would do): about 1,050 of 1,260.
+Measured (the guards below; scored in item 587): F1, F3, F6 and three parts of F2 REFUTED, F4 and F5 HELD. -/
 open L4YAML L4YAML.Scanner
 
 structure Tally where
@@ -27097,6 +27098,8 @@ structure Tally where
   framesAt : List (String × Nat) := []
   /-- levels above the sentinel after the step -/
   after : List (String × Nat) := []
+  /-- the steps behind an open park that push nothing: the row and the offset -/
+  openStay : List (String × Nat) := []
   deriving Repr, BEq
 
 def tally (rows : List String) : Tally := Id.run do
@@ -27136,6 +27139,8 @@ def tally (rows : List String) : Tally := Id.run do
                   if col < 0 then "sentinel"
                   else if (arm == "dash") == isSeq then "sameKind" else "otherKind"
               t := { t with land := P111.bumpS t.land s!"{arm}/{k}" }
+            if (need == "route:nested" || need == "route:props") && mv == "stay" then
+              t := { t with openStay := t.openStay ++ [(s, pre.offset)] }
             if need == "frames" then
               t := { t with framesAt := P111.bumpS t.framesAt s!"under{d}/closed{a.length - m.length}" }
           | _ => pure ()
@@ -27143,7 +27148,35 @@ def tally (rows : List String) : Tally := Id.run do
   return t
 
 def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+#guard corpus.steps == 1260
+#guard corpus.depth == [("0", 869), ("1", 331), ("2", 57), ("3+", 3)]
+#guard corpus.move == [("park/stay", 854), ("route:implicitKey/push", 109), ("close/stay", 58),
+  ("route:root/push", 114), ("route:nested/push", 27), ("route:nested/stay", 8), ("route:resume/stay", 40),
+  ("close/pop", 19), ("frames/stay", 11), ("route:implicitKey/stay", 13), ("route:props/push", 5),
+  ("route:props/stay", 2)]
+#guard corpus.pushOnto == [("0", 209), ("1", 43), ("2+", 3)]
+#guard corpus.land == [("dash/sameKind", 21), ("colon/sameKind", 37), ("dash/otherKind", 5)]
+#guard corpus.framesAt == [("under2/closed0", 1), ("under1/closed0", 5), ("under1/closed1", 3), ("under2/closed1", 2)]
+#guard corpus.after == [("0", 679), ("1", 478), ("2+", 103)]
+-- behind an open park and pushing nothing: an empty node's next entry (5) and the indentless sequence (5)
+#guard corpus.openStay == [("-\n- a", 1), ("a:\n- b", 2), ("a:\n- - b", 2), ("?\n: ", 1), ("? \n: ", 1),
+  ("a:\n- b\n- c", 2), ("a:\n  -\n  - b", 6), ("- &a\n- *a", 4), ("? &a\n: *a", 4), ("k:\n- a", 2)]
+
+def pushes : Nat := ((corpus.move.filter (·.1.endsWith "/push")).map (·.2)).sum
+def g1 : Bool := corpus.steps == 1260 && pushes == 255 && (corpus.pushOnto.map (·.2)).sum == 255
+def g2 : Bool := P180.count corpus.pushOnto "1" + P180.count corpus.pushOnto "2+" == 46
+def g3 : Bool := (corpus.land.map (·.2)).sum == 63 && P180.count corpus.land "dash/otherKind" == 5
+def g4 : Bool := (corpus.framesAt.map (·.2)).sum == 11 && P180.count corpus.framesAt "under0/closed0" == 0
+def g5 : Bool := corpus.openStay.length == 10
 end P187
+namespace P187Test
+def testFramesPrice (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P187 G1 observed: 255 of the corpus' 1,260 depth-0 steps push a level" P187.g1
+  check state "P187 G2 observed: 46 pushes stand on a non-empty level list, whose frames the opening step must keep" P187.g2
+  check state "P187 G3 observed: 63 indicator steps push nothing; 5 land on a level of the other kind (the indentless sequence)" P187.g3
+  check state "P187 G4 observed: a level stands under each of the 11 content steps behind a finished node" P187.g4
+  check state "P187 G5 observed: 10 steps behind an open park push nothing (an empty node's next entry, the indentless sequence)" P187.g5
+end P187Test
 
 
 
@@ -27627,6 +27660,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P182Test.testDirectiveArm state
   P185Test.testMarkerArm state
   P186Test.testContentArm state
+  P187Test.testFramesPrice state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
