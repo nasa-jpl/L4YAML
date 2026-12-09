@@ -325,7 +325,7 @@ def expectedLine : String :=
   -- 2026-12-03 (item 561): mentions 49 → 52, producers 21 → 22 — `SDepth0` holds `BlockStack`, `SDepth0.step` destructures and rebuilds it, `scanSeed_depth0` builds it (`.nil`); which of them the reader counts as the producer was not read.
   -- 2026-12-06 (item 574): prods 175 → 176 — `SForbiddenFree` (TraceOf/ForbiddenFree), a relation over two surface positions.
   -- 2026-12-07 (item 582): mentions 53 → 54 — `directive_of_depth0` destructures `SDepth0`, which holds `BlockStack` (StreamBridge).
-  "prods=177 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=54 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)
+  "prods=177 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=55 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)
 
 /-- Non-circularity, items 242–245's check: the closing lemma spends item 244's
     span (`glit`), lands in the candidate arm (`arm`), and routes through no

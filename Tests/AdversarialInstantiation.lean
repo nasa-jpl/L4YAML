@@ -20077,7 +20077,7 @@ example (s_ad s' : ScannerState) (c : Char) (sp_prep : SurfPos)
     (h_amp : c ≠ '&') (h_star : c ≠ '*') (h_bang : c ≠ '!') (h_pipe : c ≠ '|') (h_gt : c ≠ '>')
     (h_dispatch : scanNextToken_dispatchContent s_ad c = .ok s') :
     ∃ sp_gram sp', TFlowContent (minContentIndentOf s_ad) .flowOut sp_prep sp_gram [] ∧ ScannerSurfCorr s' sp' := by
-  obtain ⟨sp_gram, sp', hT, -, hc⟩ := content_leaf_at _ hcorr hpeek h_flow h_not_doc h_amp h_star h_bang h_pipe
+  obtain ⟨sp_gram, sp', hT, -, -, hc⟩ := content_leaf_at _ hcorr hpeek h_flow h_not_doc h_amp h_star h_bang h_pipe
     h_gt h_dispatch (Nat.le_refl _)
   exact ⟨sp_gram, sp', hT, hc⟩
 
@@ -21827,7 +21827,7 @@ lemma gapInd {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList
   seed := Or.inl rfl
   block := fun sc s' h _ _ hb => by
     rcases hb.2 with rfl | hd
-    · have := indStep hB hl h_route s' h; exact ⟨fun _ => this.2.1, Or.inr this.2.2⟩
+    · have := indStep hB hl h_route s' h; exact ⟨fun _ _ _ => this.2.1, Or.inr this.2.2⟩
     · rw [hd.1] at h; cases h
   flowOpen := fun sc s' h _ h1 hb => by
     rcases hb.2 with rfl | hd
@@ -22846,12 +22846,13 @@ example {sp_start sp_block sp_base sp_tok : SurfPos} {s' : ScannerState} {m : Na
     (hT : TFlowContent m .flowOut sp_base sp_tok evs)
     (h_corr : ScannerSurfCorr s' sp_tok)
     (h_go : goOut s'.tokens.toList [] = (ev_c ++ ev_o ++ evs, []))
+    (h_gate : s'.col ≠ 0 → ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk s' ∧ s'.peek? = some '#'))
     (h_off : 0 < s'.offset) (h_nd : s'.allowDirectives = false) :
     TDepth0 sp_start s' :=
   ⟨false, sp_block, sp_tok, ev_c, ev_o ++ evs, [], ⟨h_stream, by simpa [List.append_assoc] using h_go⟩,
     .pendingContent sp_block sp_tok sp_tok ev_c (ev_o ++ evs)
       (fun sp_mid h_ssl => by simpa [List.append_assoc] using h_route sp_tok evs hT sp_mid h_ssl)
-      (GStar.nil _) h_off h_nd, h_corr, nofun⟩
+      (GStar.nil _) (fun _ => h_gate) h_off h_nd, h_corr, nofun⟩
 
 -- The fold's step, both faces read: staying inside keeps the state; the base close is `TDepth0`.
 example {sp : SurfPos} {sc s' : ScannerState} (h : scanNextToken sc = .ok (some s'))
@@ -26584,11 +26585,11 @@ example {sp_start sp_block sp_scan : SurfPos} {sc s_prep s' : ScannerState} {ev_
   | noPending => exact h_ne.1 rfl
   | pendingDocEnd => exact h_ne.2 rfl
   | pendingDocStart _ _ _ _ _ _ _ hd => rw [hd] at hA; cases hA
-  | pendingContent _ _ _ _ _ _ _ _ hd => rw [hd] at hA; cases hA
+  | pendingContent _ _ _ _ _ _ _ _ _ hd => rw [hd] at hA; cases hA
   | pendingProps _ _ _ _ _ _ _ _ _ _ _ _ _ hd => rw [hd] at hA; cases hA
   | pendingBlock _ _ _ _ _ _ _ _ hd => rw [hd] at hA; cases hA
   | pendingMapValue _ _ _ _ _ _ _ _ hd => rw [hd] at hA; cases hA
-  | pendingBlockContent _ _ _ _ _ _ _ _ _ _ hd => rw [hd] at hA; cases hA
+  | pendingBlockContent _ _ _ _ _ _ _ _ _ _ _ hd => rw [hd] at hA; cases hA
 end P182
 namespace P182Test
 def testDirectiveArm (state : IO.Ref TestCollector) : IO Unit := do
@@ -26599,6 +26600,624 @@ def testDirectiveArm (state : IO.Ref TestCollector) : IO Unit := do
   checkM state s!"P182 G5 the step's trace reading without the lemma: events unchanged, the pending handles gain the grammar reader's handle (corpus {repr P182.corpusTrace.1}, fixtures {repr P182.fixtureTrace.1})"
     P182.g5 s!"{repr (P182.corpusTrace.2 ++ P182.fixtureTrace.2)}"
 end P182Test
+
+
+namespace P185
+/-! **Priority 185 (item 585): the `---` / `...` arm of `ScanTraceGap.block`.**  `marker_of_depth0`'s
+premise (`MarkerStep`) and its conclusion's events, read off the scanner on the accepted corpus. -/
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TokenEvents L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf.DocBridge
+
+/-- `MarkerStep`, decided: `some true` = the `---` side, `some false` = the `...` side. -/
+def markerOf (pre post : ScannerState) : Option Bool :=
+  match scanNextToken_preprocess pre with
+  | .ok (some (prep, _)) =>
+    if atDocumentStart prep && reprStr (scanDocumentStart prep) == reprStr post then some true
+    else if atDocumentEnd prep &&
+      (match scanDocumentEnd prep with | .ok s' => reprStr s' == reprStr post | _ => false) then some false
+    else none
+  | _ => none
+
+/-- The conclusion's events WITHOUT the lemma: after `---` the tokens' events are those before, then
+`beginDocument` and the pending handles' declarations in textual order, no handle left; after `...`
+they are those before, then `endDocument`, the handles untouched. -/
+def traceReadOk (pre post : ScannerState) (start : Bool) : Bool :=
+  let b := goOut pre.tokens.toList []
+  let a := goOut post.tokens.toList []
+  if start then a == (b.1 ++ Event.beginDocument :: b.2.reverse.map Event.declareTag, [])
+  else a == (b.1 ++ [Event.endDocument], b.2)
+
+structure Tally where
+  /-- depth-0 marker steps, by side -/
+  starts : Nat := 0
+  ends : Nat := 0
+  /-- of those: `P180`'s arm agrees -/
+  armOk : Nat := 0
+  /-- `P180`'s `docStart` / `docEnd` arm that is not a `MarkerStep` -/
+  armOnly : Nat := 0
+  /-- `...` with a directive run pending before the step -/
+  endInRun : Nat := 0
+  /-- `---` with a directive run pending before the step -/
+  startInRun : Nat := 0
+  /-- the park is off column 0 (the step crosses a line break first) -/
+  offCol0 : Nat := 0
+  /-- the park's cursor reads `#` -/
+  hashAtPark : Nat := 0
+  /-- `traceReadOk` holds -/
+  traceOk : Nat := 0
+  deriving Repr, BEq
+
+/-- A marker step refuting `traceReadOk`: the input, the side, the events and handles before, after. -/
+structure TraceBad where
+  input : String
+  start : Bool
+  before : List Event × List String
+  got : List Event × List String
+  deriving Repr, BEq
+
+def tally (rows : List String) : Tally × List TraceBad := Id.run do
+  let mut t : Tally := {}
+  let mut bad : List TraceBad := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          let arm := P180.armOf pre post
+          match markerOf pre post with
+          | some st =>
+            t := { t with starts := t.starts + (if st then 1 else 0), ends := t.ends + (if st then 0 else 1),
+                          armOk := t.armOk + (if arm == (if st then "docStart" else "docEnd") then 1 else 0),
+                          endInRun := t.endInRun + (if !st && pre.directivesPresent then 1 else 0),
+                          startInRun := t.startInRun + (if st && pre.directivesPresent then 1 else 0),
+                          offCol0 := t.offCol0 + (if pre.col != 0 then 1 else 0),
+                          hashAtPark := t.hashAtPark + (if pre.peek? == some '#' then 1 else 0) }
+            if traceReadOk pre post st then t := { t with traceOk := t.traceOk + 1 }
+            else bad := ⟨s, st, goOut pre.tokens.toList [], goOut post.tokens.toList []⟩ :: bad
+          | none => if arm == "docStart" || arm == "docEnd" then t := { t with armOnly := t.armOnly + 1 }
+    | none => pure ()
+  return (t, bad)
+
+def corpus : Tally × List TraceBad := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+
+def fixtures : List String :=
+  ["---", "...", "---\n---", "...\n...", "a\n---\nb", "a\n...", "- a\n---\nb", "k:\n---\nb", "k: v\n...",
+   "&x\n---\nb", "a #c\n---\nb", "a  \n...", "a #c\n...", "%YAML 1.2\n---", "%YAML 1.2\n...",
+   "%TAG !e! tag:x\n---\n!e!a", "%TAG !a! tag:x\n%TAG !f! tag:y\n---\na", "%FOO bar\n---\na", "---x", "--- a",
+   "... #c", "[a]\n---\nb", "\"q\"\n...", "|\n a\n---\nb", "---\n...\n---", "-\n---\nb", "? a\n---\nb",
+   "a\n ---", "*x\n---", "&x a\n---\n*x", "\uFEFF---", "# c\n---\na", "a\n...\n%YAML 1.2\n---\nb", "'q' #c\n---\nb"]
+def fixtureReads : List (Bool × Nat × Nat × Nat × Nat) :=
+  fixtures.map fun s => let t := (tally [s]).1; ((scan s).toOption.isSome, t.starts, t.ends, t.traceOk, t.armOnly)
+
+/-- G1: the corpus' marker steps at depth 0 are `P180`'s two arms (115 `---`, 97 `...`), neither more. -/
+def g1 : Bool := corpus.1.starts == 115 && corpus.1.ends == 97 && corpus.1.armOk == 212 && corpus.1.armOnly == 0
+#guard g1
+/-- G2: no `...` behind an open directive run (the scanner refuses it); 58 `---` flush one. -/
+def g2 : Bool := corpus.1.endInRun == 0 && corpus.1.startInRun == 58
+#guard g2
+/-- G3: 133 of the 212 park off column 0 (the landing crosses a line break); 2 read `#` at the park. -/
+def g3 : Bool := corpus.1.offCol0 == 133 && corpus.1.hashAtPark == 2
+#guard g3
+/-- G4: the conclusion's events, read without the lemma, on every corpus step. -/
+def g4 : Bool := corpus.1.traceOk == 212 && corpus.2.isEmpty
+#eval show Lean.Elab.Command.CommandElabM Unit from do
+  unless g4 do throwError "P185 G4 refuted: {repr corpus.2}"
+/-- G5: the fixtures: acceptance, `---` steps, `...` steps, steps whose reading holds, arm-only steps.
+`%YAML 1.2⏎...`, `*x⏎---` and `&x a⏎---⏎*x` are refused; `---x` and `a⏎ ---` are scalars. -/
+def g5 : Bool := fixtureReads ==
+  [(true, 1, 0, 1, 0), (true, 0, 1, 1, 0), (true, 2, 0, 2, 0), (true, 0, 2, 2, 0), (true, 1, 0, 1, 0), (true, 0, 1, 1, 0),
+   (true, 1, 0, 1, 0), (true, 1, 0, 1, 0), (true, 0, 1, 1, 0), (true, 1, 0, 1, 0), (true, 1, 0, 1, 0),
+   (true, 0, 1, 1, 0), (true, 0, 1, 1, 0), (true, 1, 0, 1, 0), (false, 0, 0, 0, 0), (true, 1, 0, 1, 0),
+   (true, 1, 0, 1, 0), (true, 1, 0, 1, 0), (true, 0, 0, 0, 0), (true, 1, 0, 1, 0), (true, 0, 1, 1, 0),
+   (true, 1, 0, 1, 0), (true, 0, 1, 1, 0), (true, 1, 0, 1, 0), (true, 2, 1, 3, 0), (true, 1, 0, 1, 0),
+   (true, 1, 0, 1, 0), (true, 0, 0, 0, 0), (false, 0, 0, 0, 0), (false, 0, 0, 0, 0), (true, 1, 0, 1, 0),
+   (true, 1, 0, 1, 0), (true, 1, 1, 2, 0), (true, 1, 0, 1, 0)]
+#guard g5
+
+-- The lemma on its own inputs: either side of `MarkerStep`, any park.
+example {sp : SurfPos} {sc s_prep : ScannerState} {c : Char} (hD : Depth0 sp sc)
+    (hI : L4YAML.Proofs.DirectiveRuns.DirInv sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_at : atDocumentStart s_prep = true) :
+    TDepth0 sp (scanDocumentStart s_prep) := marker_of_depth0 hD hI h0 h_pre (.inl ⟨h_at, rfl⟩)
+example {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char} (hD : Depth0 sp sc)
+    (hI : L4YAML.Proofs.DirectiveRuns.DirInv sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_at : atDocumentEnd s_prep = true)
+    (hok : scanDocumentEnd s_prep = .ok s') : TDepth0 sp s' := marker_of_depth0 hD hI h0 h_pre (.inr ⟨h_at, hok⟩)
+-- `...` behind an open run is no `MarkerStep`: the scanner refuses it.
+example {s_prep s' : ScannerState} (h : s_prep.directivesPresent = true)
+    (hok : scanDocumentEnd s_prep = .ok s') : False := by
+  have := L4YAML.Proofs.ScanStrictCoupling.scanDocumentEnd_ok_directivesPresent hok
+  rw [h] at this; cases this
+-- The conclusion BUILT by hand at a marker, no step lemma (`marker_of_depth0`, `docStart_step_*`,
+-- `docEnd_step` unused): the stream and the park behind the seed's `---` and the seed's `...`.
+/-- What a step reader found: the scanner refused, the input ended cleanly with no step, or a step
+(with `markerOf`'s reading of it). -/
+inductive StepRead where
+  | refused | ended | step (m : Option Bool)
+  deriving BEq, Repr
+/-- The scanner's first step at `inp`, read for `MarkerStep` (by side). -/
+def seedMarker (inp : String) : StepRead :=
+  match scanNextToken (scanSeed inp) with
+  | .ok (some s') => .step (markerOf (scanSeed inp) s')
+  | .ok none => .ended
+  | .error _ => .refused
+def startInp : String := "---\na"
+def endInp : String := "...\na"
+-- the first step IS the marker step; the park's cursor is the scanner's: offset, column, text left
+-- (a real first step that is no marker, a clean end and a refusal read apart)
+#guard seedMarker startInp == .step (some true) && seedMarker endInp == .step (some false) &&
+  seedMarker "a" == .step none && seedMarker "%YAML 1.2\n---" == .step none && seedMarker "- a" == .step none &&
+  seedMarker "" == .ended && seedMarker "@a" == .refused && seedMarker "*" == .refused
+#guard (P182.afterSeedStep startInp).offset == 3 && (P182.afterSeedStep startInp).col == 3 &&
+  startInp.toList.drop 3 == ['\n', 'a'] && (P182.afterSeedStep endInp).offset == 3 &&
+  (P182.afterSeedStep endInp).col == 3 && endInp.toList.drop 3 == ['\n', 'a']
+
+example : TSLYamlStream ⟨startInp.toList, 0⟩ (P182.afterSeedStep startInp) ⟨startInp.toList, 0⟩ [] [.beginDocument] [] :=
+  ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+example : TPendingNode ⟨startInp.toList, 0⟩ (P182.afterSeedStep startInp) false ⟨startInp.toList, 0⟩
+    ⟨['\n', 'a'], 3⟩ [] [.beginDocument] [] := by
+  refine .pendingDocStart _ _ _ [] (fun sp_end eb hb => ?_) ⟨by native_decide, Nat.zero_le _⟩ ?_ (by native_decide)
+  · simpa using TLYamlStream.single ⟨startInp.toList, 0⟩ ⟨startInp.toList, 0⟩ sp_end sp_end _ []
+      (.nil _) (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨['\n', 'a'], 3⟩ _ eb (.mk _) hb))) (.nil _)
+  · have h : (P182.afterSeedStep startInp).peek? = some '\n' := by native_decide
+    unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; decide
+example : TSLYamlStream ⟨endInp.toList, 0⟩ (P182.afterSeedStep endInp) ⟨endInp.toList, 0⟩ [] [.endDocument] [] :=
+  ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+example : TPendingNode ⟨endInp.toList, 0⟩ (P182.afterSeedStep endInp) false ⟨endInp.toList, 0⟩
+    ⟨['\n', 'a'], 3⟩ [] [.endDocument] [] := by
+  refine .pendingDocEnd _ _ _ (.mk _) (.stop _ (by decide) ?_) ?_
+  · show L4YAML.Proofs.LineOpenGuard.TailSuffix '\n'; unfold L4YAML.Proofs.LineOpenGuard.TailSuffix; decide
+  · have h : (P182.afterSeedStep endInp).peek? = some '\n' := by native_decide
+    unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; decide
+-- The same behind CONTENT (the close-first route by hand): the plain scalar `a` is closed as a bare
+-- document up to the marker's line, then `---` opens the next document / `...` parks on the closed stream.
+/-- The scanner's second step at `inp`: the states before and after, the seed twice if there is none. -/
+def secondStep (inp : String) : ScannerState × ScannerState :=
+  match scanNextToken (scanSeed inp) with
+  | .ok (some s1) => (match scanNextToken s1 with | .ok (some s2) => (s1, s2) | _ => (scanSeed inp, scanSeed inp))
+  | _ => (scanSeed inp, scanSeed inp)
+/-- The scanner's second step at `inp`, read for `MarkerStep` (by side): `none` when the FIRST step
+is refused or missing (read that one with `seedMarker`), `some _` once the first step is taken. -/
+def secondMarker (inp : String) : Option StepRead :=
+  match scanNextToken (scanSeed inp) with
+  | .ok (some s1) =>
+    some (match scanNextToken s1 with
+     | .ok (some s2) => .step (markerOf s1 s2) | .ok none => .ended | .error _ => .refused)
+  | _ => none
+def aStartInp : String := "a\n---"
+def aEndInp : String := "a\n..."
+-- the second step IS the marker step, from the content park off column 0; the cursors are the scanner's
+-- (a real second step that is no marker: `:`, a scalar behind `-` or a property, content behind `---`;
+-- `a⏎b` is one scalar and ends cleanly after it; `- @a`, `%YAML 1.2⏎...` take their first step (`-`,
+-- the directive) and are refused at the second; `@a` is refused and the empty input ends at the first)
+#guard secondMarker aStartInp == some (.step (some true)) && secondMarker aEndInp == some (.step (some false)) &&
+  secondMarker "a: b" == some (.step none) && secondMarker "- a" == some (.step none) &&
+  secondMarker "&x a" == some (.step none) && secondMarker "---\na" == some (.step none) &&
+  secondMarker "a\nb" == some .ended && seedMarker "a\nb" == .step none &&
+  secondMarker "- @a" == some .refused && seedMarker "- @a" == .step none &&
+  secondMarker "%YAML 1.2\n..." == some .refused && seedMarker "%YAML 1.2\n..." == .step none &&
+  secondMarker "@a" == none && seedMarker "@a" == .refused && secondMarker "" == none && seedMarker "" == .ended &&
+  markerOf (secondStep aStartInp).1 (secondStep aStartInp).2 == some true &&
+  markerOf (secondStep aEndInp).1 (secondStep aEndInp).2 == some false &&
+  (secondStep aStartInp).1.col == 1 && (secondStep aEndInp).1.col == 1 &&
+  (secondStep aStartInp).2.offset == 5 && (secondStep aStartInp).2.col == 3 &&
+  (secondStep aEndInp).2.offset == 5 && (secondStep aEndInp).2.col == 3
+
+-- `streamA`: `[207]` on `a⏎` before the marker line `m`, by hand (the plain scalar and its line break).
+example : TSLYamlStream ⟨aStartInp.toList, 0⟩ (secondStep aStartInp).2 ⟨['-', '-', '-'], 0⟩ [] [.beginDocument] [] ∧
+    TPendingNode ⟨aStartInp.toList, 0⟩ (secondStep aStartInp).2 false ⟨['-', '-', '-'], 0⟩ ⟨[], 3⟩
+      [] [.beginDocument] [] := by
+  let m : List Char := ['-', '-', '-']
+  have streamA : TLYamlStream ⟨'a' :: '\n' :: m, 0⟩ ⟨m, 0⟩ [] :=
+    .single _ _ _ _ [] [] (.nil _) (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+      (.flowInBlock 0 .blockIn _ _ ⟨'\n' :: m, 1⟩ _ []
+        (.inline 0 _ _ (.startOfLine _))
+        (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
+          (SNsPlainMultiLine.mk 0 .flowOut _ ⟨'\n' :: m, 1⟩ _
+            (SNsPlainOneLine.mk .flowOut _ _ _
+              (SNsPlainFirst.nonIndicator .flowOut 'a' _ 0 (show isNsChar 'a' by unfold isNsChar; decide)
+                (by unfold isIndicatorProp; decide)) (.nil _))
+            (.nil _))))
+        (.withComment _ ⟨m, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 1))) (.nil _)))))) (.nil _)
+  refine ⟨⟨streamA, by native_decide⟩,
+    .pendingDocStart _ _ _ [] (fun sp_end eb hb => ?_) ⟨by native_decide, Nat.zero_le _⟩ ?_ (by native_decide)⟩
+  · change TLYamlStream ⟨'a' :: '\n' :: m, 0⟩ _ _
+    simpa using TLYamlStream.implicitContinue _ _ _ sp_end sp_end [] _ [] streamA
+      (.nil _) (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨[], 3⟩ _ eb (.mk _) hb))) (.nil _)
+  · have h : (secondStep aStartInp).2.peek? = none := by native_decide
+    unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; trivial
+example : TSLYamlStream ⟨aEndInp.toList, 0⟩ (secondStep aEndInp).2 ⟨['.', '.', '.'], 0⟩ [] [.endDocument] [] ∧
+    TPendingNode ⟨aEndInp.toList, 0⟩ (secondStep aEndInp).2 false ⟨['.', '.', '.'], 0⟩ ⟨[], 3⟩
+      [] [.endDocument] [] := by
+  let m : List Char := ['.', '.', '.']
+  have streamA : TLYamlStream ⟨'a' :: '\n' :: m, 0⟩ ⟨m, 0⟩ [] :=
+    .single _ _ _ _ [] [] (.nil _) (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+      (.flowInBlock 0 .blockIn _ _ ⟨'\n' :: m, 1⟩ _ []
+        (.inline 0 _ _ (.startOfLine _))
+        (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
+          (SNsPlainMultiLine.mk 0 .flowOut _ ⟨'\n' :: m, 1⟩ _
+            (SNsPlainOneLine.mk .flowOut _ _ _
+              (SNsPlainFirst.nonIndicator .flowOut 'a' _ 0 (show isNsChar 'a' by unfold isNsChar; decide)
+                (by unfold isIndicatorProp; decide)) (.nil _))
+            (.nil _))))
+        (.withComment _ ⟨m, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 1))) (.nil _)))))) (.nil _)
+  refine ⟨⟨streamA, by native_decide⟩, .pendingDocEnd _ _ _ (.mk _) .nil ?_⟩
+  have h : (secondStep aEndInp).2.peek? = none := by native_decide
+  unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; trivial
+end P185
+namespace P185Test
+def testMarkerArm (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P185 G1 the corpus' 212 marker steps at depth 0 are the `---` (115) and `...` (97) arms" P185.g1
+  check state "P185 G2 no `...` behind an open directive run; 58 `---` flush one" P185.g2
+  check state "P185 G3 133 marker steps park off column 0; 2 read `#` at the park" P185.g3
+  checkM state s!"P185 G4 the step's events without the lemma ({repr P185.corpus.1.traceOk} / 212)" P185.g4
+    s!"{repr P185.corpus.2}"
+  check state "P185 G5 fixtures: acceptance, marker steps by side, the events reading" P185.g5
+end P185Test
+namespace P186
+/-! **Priority 186 (item 586): the content arm of `ScanTraceGap.block`.**  `content_of_depth0`'s premise
+(`ContentStep`) and its residue (`ContentResidue`), read off the scanner on the accepted corpus. -/
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TokenEvents L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.Serialization.TraceOf.DocBridge
+
+/-- `ContentStep`, decided: the preprocessed state, the dispatched character. -/
+def contentOf (pre post : ScannerState) : Option (ScannerState × Char) :=
+  match scanNextToken_preprocess pre with
+  | .ok (some (prep, c)) =>
+    let ad := if prep.allowDirectives then { prep with allowDirectives := false, documentEverStarted := true } else prep
+    if prep.directivesPresent == false && (ad.col != 0 || atDocumentBoundary ad == false) &&
+      (match scanNextToken_dispatchContent ad c with | .ok s' => reprStr s' == reprStr post | _ => false)
+    then some (prep, c) else none
+  | _ => none
+
+/-- The side of a content step, off the tokens before it (`P160.kindOf`, as `P180.needOf` reads it):
+`finished` = behind a finished node; `props` = a property or an alias behind a held property run;
+`below` = the step crossed a line and landed under the scanner's floor before it (an upper bound of the
+under-run side); `fold` = none of the three. -/
+def sideOf (pre prep : ScannerState) (c : Char) : String :=
+  let (kind0, held) := P160.kindOf (pre.tokens.toList.map (·.val))
+  if held then (if c == '&' || c == '!' || c == '*' then "props"
+    else if pre.line < prep.line && prep.col < L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf pre then "below"
+    else "fold")
+  else if P180.finished kind0 then "finished"
+  else if P180.openPark kind0 && kind0 != "documentStart" && pre.line < prep.line &&
+    prep.col < L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf pre then "below"
+  else if P180.lineStart kind0 || P180.openPark kind0 then "fold" else "unpriced:" ++ kind0
+
+/-- The conclusion's events WITHOUT the lemma: the step keeps the events before it as a prefix, and
+adds at most the content's own (an anchor, an alias; a tag or a scalar adds none). -/
+def traceReadOk (pre post : ScannerState) : Bool :=
+  let b := (goOut pre.tokens.toList []).1
+  let a := (goOut post.tokens.toList []).1
+  b.isPrefixOf a && a.length ≤ b.length + 1
+
+structure Tally where
+  /-- depth-0 content steps (`ContentStep`) -/
+  steps : Nat := 0
+  /-- of those: `P180`'s arm is `content` -/
+  armOk : Nat := 0
+  /-- `P180`'s `content` arm that is not a `ContentStep` -/
+  armOnly : Nat := 0
+  sides : List (String × Nat) := []
+  traceOk : Nat := 0
+  deriving Repr, BEq
+
+def tally (rows : List String) : Tally × List (String × String) := Id.run do
+  let mut t : Tally := {}
+  let mut bad : List (String × String) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          let arm := P180.armOf pre post
+          match contentOf pre post with
+          | some (prep, c) =>
+            let side := sideOf pre prep c
+            t := { t with steps := t.steps + 1, armOk := t.armOk + (if arm == "content" then 1 else 0),
+                          sides := P111.bumpS t.sides side }
+            if traceReadOk pre post then t := { t with traceOk := t.traceOk + 1 }
+            else bad := (s, side) :: bad
+          | none => if arm == "content" then t := { t with armOnly := t.armOnly + 1 }
+    | none => pure ()
+  return (t, bad)
+
+def corpus : Tally × List (String × String) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+
+/-- G1: the corpus' content steps at depth 0 are `P180`'s `content` arm (666), neither more. -/
+def g1 : Bool := corpus.1.steps == 666 && corpus.1.armOk == 666 && corpus.1.armOnly == 0
+#guard g1
+/-- G2: 642 are the fold's; the residue is 24: 11 behind a finished node, 11 properties or aliases
+behind a held run, 2 below the floor. -/
+def g2 : Bool := corpus.1.sides == [("fold", 642), ("finished", 11), ("props", 11), ("below", 2)]
+#guard g2
+/-- G3: the conclusion's events, read without the lemma, on every corpus step. -/
+def g3 : Bool := corpus.1.traceOk == 666 && corpus.2.isEmpty
+#eval show Lean.Elab.Command.CommandElabM Unit from do
+  unless g3 do throwError "P186 G3 refuted: {repr corpus.2}"
+
+def fixtures : List String :=
+  ["a", "---\na", "--- a", "a\n...\nb", "- a", "-\n a", "k: v", "k:\n v", "k:\nv", "k: v\nj: w", "a:\nb: c",
+   "&x a", "&x\na", "&a !t x", "&a\n!t x", "&a *b", "!t\n- a", "- &x\n  a", "- a\n- b", "? a\n: b",
+   "\"q\"", "'q' #c", "|\n a", "- |\n a", "*x", "- *x", "k: *x", "\uFEFFa", "# c\na", "%YAML 1.2\n---\na",
+   "%FOO bar\n---\na", "a\n---\nb", "-\n- a", "- - a", "k:\n  - a\nj: w", "@a", "- @a"]
+def fixtureReads : List (Bool × Nat × List (String × Nat) × Nat) :=
+  fixtures.map fun s => let t := (tally [s]).1; ((scan s).toOption.isSome, t.steps, t.sides, t.traceOk)
+/-- G4: the fixtures: acceptance, content steps, sides, steps whose reading holds.  `k:⏎v`, `&a *b`,
+`*x`, `- *x`, `k: *x`, `@a` and `- @a` are refused. -/
+def g4 : Bool := fixtureReads ==
+  [(true, 1, [("fold", 1)], 1), (true, 1, [("fold", 1)], 1), (true, 1, [("fold", 1)], 1), (true, 2, [("fold", 2)], 2),
+   (true, 1, [("fold", 1)], 1), (true, 1, [("fold", 1)], 1), (true, 2, [("fold", 2)], 2), (true, 2, [("fold", 2)], 2),
+   (false, 0, [], 0), (true, 4, [("fold", 3), ("finished", 1)], 4), (true, 3, [("fold", 2), ("below", 1)], 3),
+   (true, 2, [("fold", 2)], 2), (true, 2, [("fold", 2)], 2), (true, 3, [("fold", 2), ("props", 1)], 3),
+   (true, 3, [("fold", 2), ("props", 1)], 3), (false, 0, [], 0), (true, 2, [("fold", 2)], 2),
+   (true, 2, [("fold", 2)], 2), (true, 2, [("fold", 2)], 2), (true, 2, [("fold", 2)], 2), (true, 1, [("fold", 1)], 1),
+   (true, 1, [("fold", 1)], 1), (true, 1, [("fold", 1)], 1), (true, 1, [("fold", 1)], 1), (false, 0, [], 0),
+   (false, 0, [], 0), (false, 0, [], 0), (true, 1, [("fold", 1)], 1), (true, 1, [("fold", 1)], 1),
+   (true, 1, [("fold", 1)], 1), (true, 1, [("fold", 1)], 1), (true, 2, [("fold", 2)], 2), (true, 1, [("fold", 1)], 1),
+   (true, 1, [("fold", 1)], 1), (true, 4, [("fold", 3), ("finished", 1)], 4), (false, 0, [], 0), (false, 0, [], 0)]
+#guard g4
+
+-- The conclusion BUILT by hand at a content step, no step lemma (`content_of_depth0`, `content_step_*`
+-- unused): the stream and the content park behind the seed's `a` and behind `---⏎a` (the scalar on the
+-- next line, read `[70]` through the marker's break).
+/-- The scanner's first step at `inp`, read for the content arm: refused, ended, or a step with the
+content character if it is one. -/
+def seedContent (inp : String) : Option (Option (Option Char)) :=
+  match scanNextToken (scanSeed inp) with
+  | .ok (some s') => some (some ((contentOf (scanSeed inp) s').map (·.2)))
+  | .ok none => some none
+  | .error _ => none
+/-- The same at the second step; `none` when the first step is refused or missing. -/
+def secondContent (inp : String) : Option (Option (Option (Option Char))) :=
+  match scanNextToken (scanSeed inp) with
+  | .ok (some s1) =>
+    some (match scanNextToken s1 with
+     | .ok (some s2) => some (some ((contentOf s1 s2).map (·.2))) | .ok none => some none | .error _ => none)
+  | _ => none
+def aInp : String := "a"
+def startAInp : String := "---\na"
+-- the step read IS the content step (a real step that is no content step, a clean end and a refusal
+-- read apart); the park's cursor is the scanner's: offset, column, nothing left
+#guard seedContent aInp == some (some (some 'a')) && seedContent "- a" == some (some none) &&
+  seedContent "---" == some (some none) && seedContent "" == some none && seedContent "@a" == none &&
+  secondContent startAInp == some (some (some (some 'a'))) && seedContent startAInp == some (some none) &&
+  secondContent "a: b" == some (some (some none)) && secondContent "a" == some (some none) &&
+  secondContent "- @a" == some none && secondContent "@a" == none &&
+  (P182.afterSeedStep aInp).offset == 1 && (P182.afterSeedStep aInp).col == 1 &&
+  (P185.secondStep startAInp).1.offset == 3 && (P185.secondStep startAInp).2.offset == 5 &&
+  (P185.secondStep startAInp).2.col == 1
+
+-- content behind `...` on an INDENTED line is accepted and is the fold's (`docEnd_landing_content`:
+-- the line's start is at column 0, the content need not be)
+#guard (scan "a\n...\n  b").toOption.isSome && (tally ["a\n...\n  b"]).1 ==
+  { steps := 2, armOk := 2, armOnly := 0, sides := [("fold", 2)], traceOk := 2 }
+
+/-- Where preprocessing lands before the third step of `inp`: offset, column, character. -/
+def thirdLanding (inp : String) : Option (Nat × Nat × Char) :=
+  match scanNextToken (scanSeed inp) with
+  | .ok (some s1) =>
+    (match scanNextToken s1 with
+     | .ok (some s2) =>
+       (match scanNextToken_preprocess s2 with
+        | .ok (some (prep, c)) => some (prep.offset, prep.col, c) | _ => none)
+     | _ => none)
+  | _ => none
+-- behind `...` the content `b` lands at column 2 (offset 8), not at column 0; the third step is its
+-- content step
+#guard thirdLanding "a\n...\n  b" == some (8, 2, 'b') &&
+  (match scanNextToken (scanSeed "a\n...\n  b") with
+   | .ok (some s1) => (match scanNextToken s1 with
+     | .ok (some s2) => (match scanNextToken s2 with
+       | .ok (some s3) => (contentOf s2 s3).map (·.2) == some 'b' && P185.markerOf s1 s2 == some false
+       | _ => false)
+     | _ => false)
+   | _ => false)
+-- `TDepth0`'s third conjunct, the cursor tie `ScannerSurfCorr`, on both fixtures (every field: the
+-- text left, the column, the input's end, the prefix, the indentation stack)
+example : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr (P182.afterSeedStep aInp) ⟨[], 1⟩ :=
+  ⟨.at_end _ (by native_decide), by native_decide, by native_decide, ⟨['a'], by native_decide⟩,
+    fun i hi h0 => by
+      have h : (P182.afterSeedStep aInp).indents.size = 1 := by native_decide
+      omega⟩
+example : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr (P185.secondStep startAInp).2 ⟨[], 1⟩ :=
+  ⟨.at_end _ (by native_decide), by native_decide, by native_decide,
+    ⟨['-', '-', '-', '\n', 'a'], by native_decide⟩,
+    fun i hi h0 => by
+      have h : (P185.secondStep startAInp).2.indents.size = 1 := by native_decide
+      omega⟩
+example : TSLYamlStream ⟨aInp.toList, 0⟩ (P182.afterSeedStep aInp) ⟨aInp.toList, 0⟩ [] [] [] ∧
+    TPendingNode ⟨aInp.toList, 0⟩ (P182.afterSeedStep aInp) false ⟨aInp.toList, 0⟩ ⟨[], 1⟩ [] [] [] := by
+  refine ⟨⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .pendingContent _ _ ⟨[], 1⟩ [] [] (fun sp_mid h_ssl => ?_) (.nil _) ?_ (by native_decide) (by native_decide)⟩
+  · change TLYamlStream ⟨['a'], 0⟩ _ _
+    exact .single _ _ _ _ [] [] (.nil _) (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+      (.flowInBlock 0 .blockIn _ _ ⟨[], 1⟩ _ []
+        (.inline 0 _ _ (.startOfLine _))
+        (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
+          (SNsPlainMultiLine.mk 0 .flowOut _ ⟨[], 1⟩ _
+            (SNsPlainOneLine.mk .flowOut _ _ _
+              (SNsPlainFirst.nonIndicator .flowOut 'a' _ 0 (show isNsChar 'a' by unfold isNsChar; decide)
+                (by unfold isIndicatorProp; decide)) (.nil _))
+            (.nil _))))
+        h_ssl)))) (.nil _)
+  · have h : (P182.afterSeedStep aInp).peek? = none := by native_decide
+    intro _ _ hc; rw [h] at hc; cases hc.2
+example : TSLYamlStream ⟨startAInp.toList, 0⟩ (P185.secondStep startAInp).2 ⟨startAInp.toList, 0⟩ []
+      [.beginDocument] [] ∧
+    TPendingNode ⟨startAInp.toList, 0⟩ (P185.secondStep startAInp).2 false ⟨startAInp.toList, 0⟩ ⟨[], 1⟩
+      [] [.beginDocument] [] := by
+  refine ⟨⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .pendingContent _ _ ⟨[], 1⟩ [] [.beginDocument] (fun sp_mid h_ssl => ?_) (.nil _) ?_ (by native_decide)
+      (by native_decide)⟩
+  · change TLYamlStream ⟨['-', '-', '-', '\n', 'a'], 0⟩ _ _
+    exact .single _ _ _ _ [.beginDocument] [] (.nil _) (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨['\n', 'a'], 3⟩ _ []
+      (.mk _) (.left _ _ _ (.mk _ _ _
+      (.flowInBlock 0 .blockIn _ ⟨['a'], 0⟩ ⟨[], 1⟩ _ []
+        (.commented 0 _ ⟨['a'], 0⟩ _
+          (.withComment _ _ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 3))) (.nil _))
+          (.mk 0 _ _ _ (.zero _) (.none _)))
+        (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
+          (SNsPlainMultiLine.mk 0 .flowOut _ ⟨[], 1⟩ _
+            (SNsPlainOneLine.mk .flowOut _ _ _
+              (SNsPlainFirst.nonIndicator .flowOut 'a' _ 0 (show isNsChar 'a' by unfold isNsChar; decide)
+                (by unfold isIndicatorProp; decide)) (.nil _))
+            (.nil _))))
+        h_ssl)))))) (.nil _)
+  · have h : (P185.secondStep startAInp).2.peek? = none := by native_decide
+    intro _ _ hc; rw [h] at hc; cases hc.2
+
+/-- The statement on its own premises: a content step off the fold's state lands in `TDepth0` or in
+the residue; a step that is in neither refutes `Depth0`. -/
+example {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (hD : Depth0 sp_start sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_c : ContentStep s_prep s' c)
+    (h_res : ¬ ContentResidue sp_start sc s_prep c) : TDepth0 sp_start s' :=
+  (content_of_depth0 hD h0 h_pre h_c).resolve_right h_res
+/-- A pending directive run refutes `ContentStep` (the scanner's check stands before the dispatch). -/
+example {s_prep s' : ScannerState} {c : Char} (h : s_prep.directivesPresent = true) :
+    ¬ ContentStep s_prep s' c := fun hc => by rw [hc.1] at h; cases h
+end P186
+namespace P186Test
+def testContentArm (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P186 G1 the corpus' 666 content steps at depth 0 are `P180`'s content arm" P186.g1
+  check state "P186 G2 642 are the fold's; residue 24 (11 finished, 11 behind a run, 2 below the floor)" P186.g2
+  checkM state s!"P186 G3 the step's events without the lemma ({repr P186.corpus.1.traceOk} / 666)" P186.g3
+    s!"{repr P186.corpus.2}"
+  check state "P186 G4 fixtures: acceptance, content steps, sides, the events reading" P186.g4
+end P186Test
+namespace P187
+/-! **Priority 187 (item 587): the frames in `B`, PRICED.**  Every depth-0 → depth-0 step of the corpus
+(`P180`'s 1,260) read against the level list `TResumeFrames` wants: the entries of `indents` above the
+sentinel, at the state before, the preprocessed state and the state after.  `P180.needOf` names what the
+step needs; this reads, per need, whether the step pushes a level, how many levels stand under it (the
+frames an opening step must keep), how many the preprocess closes, and whether the level landed on is of
+the indicator's kind.
+Predictions (written and committed before this instrument ran):
+F1 levels above the sentinel after the preprocess, over the 1,260 steps: none at about 560, one at
+about 500, two at about 180, three or more at about 20; the deepest is 3.
+F2 the 255 pushes (`P148`: 163 mapping, 92 sequence) by need: `route:root` 114 of 114, `route:nested`
+35 of 35, `route:props` 7 of 7, `route:implicitKey` 99 of 122, `route:resume` 0 of 40.
+F3 a push onto a non-empty level list (the opening step must keep the frames under it): about 60 of 255.
+F4 the 63 indicator steps that push nothing: 5 land on a level of the other kind (the indentless
+sequence), 58 on a level of the indicator's kind; none lands on the sentinel.
+F5 the 11 `frames` content steps: a level stands under each (0 at the bare sentinel); the preprocess
+closes a level at 5 or fewer.
+F6 steps whose state after holds at most one level (one inlined frame, as `pendingBlockContent` has,
+would do): about 1,050 of 1,260.
+Measured (the guards below; scored in item 587): F1, F3, F6 and three parts of F2 REFUTED, F4 and F5 HELD. -/
+open L4YAML L4YAML.Scanner
+
+structure Tally where
+  steps : Nat := 0
+  /-- levels above the sentinel after the preprocess -/
+  depth : List (String × Nat) := []
+  /-- per need: `push` / `stay` / `pop` by the dispatch -/
+  move : List (String × Nat) := []
+  /-- pushes by the number of levels under the new one -/
+  pushOnto : List (String × Nat) := []
+  /-- indicator steps that push nothing, by where they land -/
+  land : List (String × Nat) := []
+  /-- `frames` content steps: levels under / levels the preprocess closes -/
+  framesAt : List (String × Nat) := []
+  /-- levels above the sentinel after the step -/
+  after : List (String × Nat) := []
+  /-- the steps behind an open park that push nothing: the row and the offset -/
+  openStay : List (String × Nat) := []
+  /-- the same steps by the indicator and the kind of the level landed on -/
+  openKind : List (String × Nat) := []
+  deriving Repr, BEq
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, _)) =>
+            let arm := P180.armOf pre post
+            let (kind0, held) := P160.kindOf (pre.tokens.toList.map (·.val))
+            let colonAt := (post.tokens.toList.getLast?.map (·.pos.offset)).getD 0
+            let wroteKey := (List.range post.tokens.size).any fun i =>
+              (post.tokens[i]?.map (·.val)) == some YamlToken.key &&
+              (pre.tokens[i]?.map (·.val)) != some YamlToken.key &&
+              (post.tokens[i]?.map (fun (x : Positioned YamlToken) => decide (x.pos.offset < colonAt))).getD false
+            let run := pre.directivesPresent && pre.allowDirectives
+            let need := P180.needOf arm kind0 held run wroteKey
+            let a := P148.ents pre
+            let m := P148.ents prep
+            let b := P148.ents post
+            let d := m.length - 1
+            let mv := if b.length > m.length then "push" else if b.length < m.length then "pop" else "stay"
+            t := { t with steps := t.steps + 1,
+                          depth := P111.bumpS t.depth (if d ≥ 3 then "3+" else s!"{d}"),
+                          after := P111.bumpS t.after (if b.length - 1 ≥ 2 then "2+" else s!"{b.length - 1}"),
+                          move := P111.bumpS t.move s!"{need}/{mv}" }
+            if mv == "push" then
+              t := { t with pushOnto := P111.bumpS t.pushOnto (if d ≥ 2 then "2+" else s!"{d}") }
+            if ["dash", "question", "colon"].contains arm && mv == "stay" then
+              let top := m.getLast?
+              let k := match top with
+                | none => "none"
+                | some (col, isSeq) =>
+                  if col < 0 then "sentinel"
+                  else if (arm == "dash") == isSeq then "sameKind" else "otherKind"
+              t := { t with land := P111.bumpS t.land s!"{arm}/{k}" }
+            if (need == "route:nested" || need == "route:props") && mv == "stay" then
+              let k := match m.getLast? with
+                | none => "none"
+                | some (col, isSeq) =>
+                  if col < 0 then "sentinel"
+                  else if (arm == "dash") == isSeq then "sameKind" else "otherKind"
+              t := { t with openStay := t.openStay ++ [(s, pre.offset)],
+                            openKind := P111.bumpS t.openKind s!"{arm}/{k}" }
+            if need == "frames" then
+              t := { t with framesAt := P111.bumpS t.framesAt s!"under{d}/closed{a.length - m.length}" }
+          | _ => pure ()
+    | none => pure ()
+  return t
+
+def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+#guard corpus.steps == 1260
+#guard corpus.depth == [("0", 869), ("1", 331), ("2", 57), ("3+", 3)]
+#guard corpus.move == [("park/stay", 854), ("route:implicitKey/push", 109), ("close/stay", 58),
+  ("route:root/push", 114), ("route:nested/push", 27), ("route:nested/stay", 8), ("route:resume/stay", 40),
+  ("close/pop", 19), ("frames/stay", 11), ("route:implicitKey/stay", 13), ("route:props/push", 5),
+  ("route:props/stay", 2)]
+#guard corpus.pushOnto == [("0", 209), ("1", 43), ("2+", 3)]
+#guard corpus.land == [("dash/sameKind", 21), ("colon/sameKind", 37), ("dash/otherKind", 5)]
+#guard corpus.framesAt == [("under2/closed0", 1), ("under1/closed0", 5), ("under1/closed1", 3), ("under2/closed1", 2)]
+#guard corpus.after == [("0", 679), ("1", 478), ("2+", 103)]
+-- behind an open park and pushing nothing: 4 indentless `-`, 3 sequence siblings, 3 `:` completing a `?` key
+#guard corpus.openStay == [("-\n- a", 1), ("a:\n- b", 2), ("a:\n- - b", 2), ("?\n: ", 1), ("? \n: ", 1),
+  ("a:\n- b\n- c", 2), ("a:\n  -\n  - b", 6), ("- &a\n- *a", 4), ("? &a\n: *a", 4), ("k:\n- a", 2)]
+
+def pushes : Nat := ((corpus.move.filter (·.1.endsWith "/push")).map (·.2)).sum
+def g1 : Bool := corpus.steps == 1260 && pushes == 255 && (corpus.pushOnto.map (·.2)).sum == 255
+def g2 : Bool := P180.count corpus.pushOnto "1" + P180.count corpus.pushOnto "2+" == 46
+def g3 : Bool := (corpus.land.map (·.2)).sum == 63 && P180.count corpus.land "dash/otherKind" == 5
+def g4 : Bool := (corpus.framesAt.map (·.2)).sum == 11 &&
+  ((corpus.framesAt.filter (·.1.startsWith "under0")).map (·.2)).sum == 0
+def g5 : Bool := corpus.openStay.length == 10 && P180.count corpus.openKind "dash/otherKind" == 4 &&
+  P180.count corpus.openKind "dash/sameKind" == 3 && P180.count corpus.openKind "colon/sameKind" == 3
+#guard corpus.openKind == [("dash/sameKind", 3), ("dash/otherKind", 4), ("colon/sameKind", 3)]
+#guard g1 && g2 && g3 && g4 && g5
+end P187
+namespace P187Test
+def testFramesPrice (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P187 G1 observed: 255 of the corpus' 1,260 depth-0 steps push a level" P187.g1
+  check state "P187 G2 observed: 46 pushes stand on a non-empty level list, whose frames the opening step must keep" P187.g2
+  check state "P187 G3 observed: 63 indicator steps push nothing; 5 land on a level of the other kind (the indentless sequence)" P187.g3
+  check state "P187 G4 observed: a level stands under each of the 11 content steps behind a finished node" P187.g4
+  check state "P187 G5 observed: 10 steps behind an open park push nothing (4 indentless dashes, 3 sequence siblings, 3 colons completing an explicit key)" P187.g5
+end P187Test
+
 
 
 namespace P147Test
@@ -27080,6 +27699,9 @@ def collectTests : IO VerifiedSuiteResult := do
   P184Test.testContentParkMapTop state
   P180Test.testBlockFieldPrice state
   P182Test.testDirectiveArm state
+  P185Test.testMarkerArm state
+  P186Test.testContentArm state
+  P187Test.testFramesPrice state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
