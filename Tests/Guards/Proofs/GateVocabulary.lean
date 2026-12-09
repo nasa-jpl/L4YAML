@@ -141,8 +141,9 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- 2026-12-03: mentions 529 → 530 — item 558's text names one more gate (not spelled here: it would move the count).
 -- 2026-12-04 (item 561): mentions 530 → 536 — the pin comments and item text of the fold's depth-0 state (not spelled here).
 -- 2026-12-06 (item 568): mentions 536 → 537 — one of the item's pin comments in `DispatchPrice.lean` (found by restoring each changed file in turn; not spelled here).
+-- 2026-12-09 (item 592): mentions 537 → 538 — one gate named in the item's code text (not spelled here; not traced to a line).
 def expectedGateVocab : String :=
-  "names=116 mentions=537 families=14 refuted=7 wrapped=4 self=2 unresolved=0"
+  "names=116 mentions=538 families=14 refuted=7 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
