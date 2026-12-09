@@ -27062,6 +27062,133 @@ def testContentArm (state : IO.Ref TestCollector) : IO Unit := do
     s!"{repr P186.corpus.2}"
   check state "P186 G4 fixtures: acceptance, content steps, sides, the events reading" P186.g4
 end P186Test
+namespace P187
+/-! **Priority 187 (item 587): the frames in `B`, PRICED.**  Every depth-0 → depth-0 step of the corpus
+(`P180`'s 1,260) read against the level list `TResumeFrames` wants: the entries of `indents` above the
+sentinel, at the state before, the preprocessed state and the state after.  `P180.needOf` names what the
+step needs; this reads, per need, whether the step pushes a level, how many levels stand under it (the
+frames an opening step must keep), how many the preprocess closes, and whether the level landed on is of
+the indicator's kind.
+Predictions (written and committed before this instrument ran):
+F1 levels above the sentinel after the preprocess, over the 1,260 steps: none at about 560, one at
+about 500, two at about 180, three or more at about 20; the deepest is 3.
+F2 the 255 pushes (`P148`: 163 mapping, 92 sequence) by need: `route:root` 114 of 114, `route:nested`
+35 of 35, `route:props` 7 of 7, `route:implicitKey` 99 of 122, `route:resume` 0 of 40.
+F3 a push onto a non-empty level list (the opening step must keep the frames under it): about 60 of 255.
+F4 the 63 indicator steps that push nothing: 5 land on a level of the other kind (the indentless
+sequence), 58 on a level of the indicator's kind; none lands on the sentinel.
+F5 the 11 `frames` content steps: a level stands under each (0 at the bare sentinel); the preprocess
+closes a level at 5 or fewer.
+F6 steps whose state after holds at most one level (one inlined frame, as `pendingBlockContent` has,
+would do): about 1,050 of 1,260.
+Measured (the guards below; scored in item 587): F1, F3, F6 and three parts of F2 REFUTED, F4 and F5 HELD. -/
+open L4YAML L4YAML.Scanner
+
+structure Tally where
+  steps : Nat := 0
+  /-- levels above the sentinel after the preprocess -/
+  depth : List (String × Nat) := []
+  /-- per need: `push` / `stay` / `pop` by the dispatch -/
+  move : List (String × Nat) := []
+  /-- pushes by the number of levels under the new one -/
+  pushOnto : List (String × Nat) := []
+  /-- indicator steps that push nothing, by where they land -/
+  land : List (String × Nat) := []
+  /-- `frames` content steps: levels under / levels the preprocess closes -/
+  framesAt : List (String × Nat) := []
+  /-- levels above the sentinel after the step -/
+  after : List (String × Nat) := []
+  /-- the steps behind an open park that push nothing: the row and the offset -/
+  openStay : List (String × Nat) := []
+  /-- the same steps by the indicator and the kind of the level landed on -/
+  openKind : List (String × Nat) := []
+  deriving Repr, BEq
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, _)) =>
+            let arm := P180.armOf pre post
+            let (kind0, held) := P160.kindOf (pre.tokens.toList.map (·.val))
+            let colonAt := (post.tokens.toList.getLast?.map (·.pos.offset)).getD 0
+            let wroteKey := (List.range post.tokens.size).any fun i =>
+              (post.tokens[i]?.map (·.val)) == some YamlToken.key &&
+              (pre.tokens[i]?.map (·.val)) != some YamlToken.key &&
+              (post.tokens[i]?.map (fun (x : Positioned YamlToken) => decide (x.pos.offset < colonAt))).getD false
+            let run := pre.directivesPresent && pre.allowDirectives
+            let need := P180.needOf arm kind0 held run wroteKey
+            let a := P148.ents pre
+            let m := P148.ents prep
+            let b := P148.ents post
+            let d := m.length - 1
+            let mv := if b.length > m.length then "push" else if b.length < m.length then "pop" else "stay"
+            t := { t with steps := t.steps + 1,
+                          depth := P111.bumpS t.depth (if d ≥ 3 then "3+" else s!"{d}"),
+                          after := P111.bumpS t.after (if b.length - 1 ≥ 2 then "2+" else s!"{b.length - 1}"),
+                          move := P111.bumpS t.move s!"{need}/{mv}" }
+            if mv == "push" then
+              t := { t with pushOnto := P111.bumpS t.pushOnto (if d ≥ 2 then "2+" else s!"{d}") }
+            if ["dash", "question", "colon"].contains arm && mv == "stay" then
+              let top := m.getLast?
+              let k := match top with
+                | none => "none"
+                | some (col, isSeq) =>
+                  if col < 0 then "sentinel"
+                  else if (arm == "dash") == isSeq then "sameKind" else "otherKind"
+              t := { t with land := P111.bumpS t.land s!"{arm}/{k}" }
+            if (need == "route:nested" || need == "route:props") && mv == "stay" then
+              let k := match m.getLast? with
+                | none => "none"
+                | some (col, isSeq) =>
+                  if col < 0 then "sentinel"
+                  else if (arm == "dash") == isSeq then "sameKind" else "otherKind"
+              t := { t with openStay := t.openStay ++ [(s, pre.offset)],
+                            openKind := P111.bumpS t.openKind s!"{arm}/{k}" }
+            if need == "frames" then
+              t := { t with framesAt := P111.bumpS t.framesAt s!"under{d}/closed{a.length - m.length}" }
+          | _ => pure ()
+    | none => pure ()
+  return t
+
+def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+#guard corpus.steps == 1260
+#guard corpus.depth == [("0", 869), ("1", 331), ("2", 57), ("3+", 3)]
+#guard corpus.move == [("park/stay", 854), ("route:implicitKey/push", 109), ("close/stay", 58),
+  ("route:root/push", 114), ("route:nested/push", 27), ("route:nested/stay", 8), ("route:resume/stay", 40),
+  ("close/pop", 19), ("frames/stay", 11), ("route:implicitKey/stay", 13), ("route:props/push", 5),
+  ("route:props/stay", 2)]
+#guard corpus.pushOnto == [("0", 209), ("1", 43), ("2+", 3)]
+#guard corpus.land == [("dash/sameKind", 21), ("colon/sameKind", 37), ("dash/otherKind", 5)]
+#guard corpus.framesAt == [("under2/closed0", 1), ("under1/closed0", 5), ("under1/closed1", 3), ("under2/closed1", 2)]
+#guard corpus.after == [("0", 679), ("1", 478), ("2+", 103)]
+-- behind an open park and pushing nothing: 4 indentless `-`, 3 sequence siblings, 3 `:` completing a `?` key
+#guard corpus.openStay == [("-\n- a", 1), ("a:\n- b", 2), ("a:\n- - b", 2), ("?\n: ", 1), ("? \n: ", 1),
+  ("a:\n- b\n- c", 2), ("a:\n  -\n  - b", 6), ("- &a\n- *a", 4), ("? &a\n: *a", 4), ("k:\n- a", 2)]
+
+def pushes : Nat := ((corpus.move.filter (·.1.endsWith "/push")).map (·.2)).sum
+def g1 : Bool := corpus.steps == 1260 && pushes == 255 && (corpus.pushOnto.map (·.2)).sum == 255
+def g2 : Bool := P180.count corpus.pushOnto "1" + P180.count corpus.pushOnto "2+" == 46
+def g3 : Bool := (corpus.land.map (·.2)).sum == 63 && P180.count corpus.land "dash/otherKind" == 5
+def g4 : Bool := (corpus.framesAt.map (·.2)).sum == 11 &&
+  ((corpus.framesAt.filter (·.1.startsWith "under0")).map (·.2)).sum == 0
+def g5 : Bool := corpus.openStay.length == 10 && P180.count corpus.openKind "dash/otherKind" == 4 &&
+  P180.count corpus.openKind "dash/sameKind" == 3 && P180.count corpus.openKind "colon/sameKind" == 3
+#guard corpus.openKind == [("dash/sameKind", 3), ("dash/otherKind", 4), ("colon/sameKind", 3)]
+#guard g1 && g2 && g3 && g4 && g5
+end P187
+namespace P187Test
+def testFramesPrice (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P187 G1 observed: 255 of the corpus' 1,260 depth-0 steps push a level" P187.g1
+  check state "P187 G2 observed: 46 pushes stand on a non-empty level list, whose frames the opening step must keep" P187.g2
+  check state "P187 G3 observed: 63 indicator steps push nothing; 5 land on a level of the other kind (the indentless sequence)" P187.g3
+  check state "P187 G4 observed: a level stands under each of the 11 content steps behind a finished node" P187.g4
+  check state "P187 G5 observed: 10 steps behind an open park push nothing (4 indentless dashes, 3 sequence siblings, 3 colons completing an explicit key)" P187.g5
+end P187Test
 
 
 
@@ -27545,6 +27672,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P182Test.testDirectiveArm state
   P185Test.testMarkerArm state
   P186Test.testContentArm state
+  P187Test.testFramesPrice state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
