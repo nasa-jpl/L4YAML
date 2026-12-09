@@ -2709,6 +2709,8 @@ inductive PendingNode (sc : ScannerState) : Bool → SurfPos → SurfPos → Sur
       route lemma the mapping VALUE's pending uses. -/
   | pendingBlockContent (sp_start sp_block sp_scan sp_gram : SurfPos) (n : Nat)
       (h_line : sp_scan.col = 0 ∨ LineNodeStop sp_scan.chars)
+      -- Item 590: the level bound, `pendingBlock.h_lvl`'s twin; the six producers pay it off their floor.
+      (h_lvl : (n : Int) ≤ sc.currentIndent)
       -- **Item 159: the face, on this park too.**  `pendingContent.h_closable`
       -- has carried §9.2's reading since item 157, and the run's ride into an
       -- ENTRY parks HERE — `- "x"⏎b` makes a `pendingBlockContent`, not a
@@ -3497,7 +3499,7 @@ lemma PendingNode.arm_tight_or_col {sc : ScannerState}
   | pendingMapValue => exact Or.inr (by assumption)
   -- Item 80: the two content parks state the tight arm outright…
   | pendingContent _ _ _ _ _ _ _ _ _ h_arm => exact h_arm
-  | pendingBlockContent _ _ _ _ _ _ _ _ _ _ h_arm => exact h_arm
+  | pendingBlockContent _ _ _ _ _ _ _ _ _ _ _ h_arm => exact h_arm
   -- Item 222: …and so does the escape…
   | pendingFlow _ _ _ _ h_arm _ _ => exact h_arm
   -- Item 223: …and so do the two document markers, whose scans clear the saved
@@ -7342,7 +7344,7 @@ lemma PendingNode.close_with_ssl {sc : ScannerState}
   | pendingFlow =>
     -- Absorb opaque scanner content (flow/block indicators) via scannerDrop.
     exact SLYamlStream.scannerDrop sp_start sp_block sp_scan sp_mid h_stream h_ssl
-  | pendingBlockContent _ _ _ _ _ _ h_closable _ _ _ _ _ _ _ _ _ _ _ _ h_run _ =>
+  | pendingBlockContent _ _ _ _ _ _ _ h_closable _ _ _ _ _ _ _ _ _ _ _ _ h_run _ =>
     exact h_closable h_nd sp_mid (white_prepend_SSLComments h_run h_ssl)
   | pendingDocEnd _ _ _ _ h_marker _ _ =>
     exact SLYamlStream.suffixContinue sp_start sp_block sp_mid sp_mid sp_mid sp_mid
@@ -7392,7 +7394,7 @@ lemma PendingNode.close_with_sslFrom {sc : ScannerState}
   | pendingFlow _ _ _ _ _ _ _ _ h_gate =>
     obtain ⟨sp_g, h_run, h_g⟩ := h_gate
     exact dropClose h_stream sp_g sp_mid (SSLCommentsFrom_at_park h_corr h_run h_g h_from h_ok)
-  | pendingBlockContent _ _ _ _ _ _ h_closable _ _ _ _ _ _ _ _ _ _ _ _ h_run h_gate _ =>
+  | pendingBlockContent _ _ _ _ _ _ _ h_closable _ _ _ _ _ _ _ _ _ _ _ _ h_run h_gate _ =>
     exact h_closable h_nd sp_mid (SSLCommentsFrom_at_park h_corr h_run h_gate h_from h_ok)
   | pendingDocEnd _ _ _ _ h_marker _ _ _ _ h_next =>
     have h_ssl := SSLCommentsFrom_at_park h_corr (GStar.nil _)
@@ -14277,7 +14279,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
       -- closed the document — so the suffix face above is the honest route.
       -- Item 201: and no `?` frame stands over a closed document either.
       (Or.inr trivial) (Or.inr (PackAlt.ofRefused h_noekE))
-  | pendingBlockContent _ _ _ _ n176 h_line h_closableB _ _ _ _ _ h_closeF176 _ h_tail143 _ _ h_cFV201 _ h_runB h_gateB _ =>
+  | pendingBlockContent _ _ _ _ n176 h_line _ h_closableB _ _ _ _ _ h_closeF176 _ h_tail143 _ _ h_cFV201 _ h_runB h_gateB _ =>
 
     -- Item 176: the entry-level face read at the EMPTY tail is the
     -- landing-level face (item 110's own spend), so `k:⏎  - x⏎[1]: b`
@@ -29259,7 +29261,7 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
     (h_close_pending : danglingNodePos? sc = none →
       underIndentedFlowValuePos? sc = none →
       ∀ sp_mid, SSLComments sp_gram sp_mid → SLYamlStream sp_start sp_mid)
-    (h_line : sp_scan.col = 0 ∨ LineNodeStop sp_scan.chars)
+    (h_line : sp_scan.col = 0 ∨ LineNodeStop sp_scan.chars) (h_lvl_old : (n : Int) ≤ sc.currentIndent)
     (h_entry_old : ∀ (sp : SurfPos), SSLComments sp_gram sp →
       ∀ (sp_end : SurfPos), SCompactSeqTail n sp sp_end → SLYamlStream sp_start sp_end)
     -- Item 92: the park's value-line pack (`pendingBlockContent.h_kslot`) —
@@ -29652,8 +29654,13 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
                     omega
                   exact (Classical.em (s_prep.indents = sc.indents)).elim
                     -- The no-pop landing at the park's column on a mapping top (`a:⏎- b⏎? c`) rides
-                    -- `h_mt`; no level bound here, so `n = k` and the top are split on, not derived.
+                    -- `h_mt`.  Item 590: off column 0 the level bound gives `n ≤ k`, so a landing left of the
+                    -- park is refuted and, at `n = k`, a top off the column or a sequence top under a live key is.
                     (fun h_eq =>
+                      have h_off : sp_scan.col ≠ 0 → s_prep.currentIndent ≤ (s_prep.col : Int) ∧ n ≤ k := fun hc0 => by
+                        have h_fl := landing_floor_of_arm h_noflow h_larm hc0 h_base h_preprocess
+                        have h_ci := currentIndent_of_indents_eq h_eq
+                        omega
                       if hk : n = k then
                         (Classical.em ((s_prep.col : Int) = s_prep.currentIndent ∧
                             atSequenceIndent s_prep = false)).elim
@@ -29666,7 +29673,20 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
                               exact Or.inl ⟨ks, h_ltF, fun sp_fin h_mt' =>
                                 route sp_mid h_ssl sp_mid (SCompactSeqTail.nil n sp_mid) sp_fin h_mt'⟩
                             · exact Or.inr h_tr)
-                          (fun _ => Or.inr trivial)
+                          (fun hno =>
+                            if hD : sp_scan.col ≠ 0 ∧ (c = ':' → (if s_prep.allowDirectives then
+                                    { s_prep with allowDirectives := false, documentEverStarted := true }
+                                  else s_prep).explicitKeyLine = none ∨
+                                  (scanValueClearKey (if s_prep.allowDirectives then
+                                    { s_prep with allowDirectives := false, documentEverStarted := true }
+                                  else s_prep)).simpleKey.possible = true) then
+                              absurd ⟨by have := h_off hD.1; have h_ci := currentIndent_of_indents_eq h_eq; omega,
+                                seqTop_refuted_at_indicator_le hcv (by
+                                    have := h_off hD.1; have h_ci := currentIndent_of_indents_eq h_eq; omega) h_noflow
+                                  (h_larm hD.1 h_noflow).2.1 (h_larm hD.1 h_noflow).1 hD.2 h_dispatch⟩ hno
+                            else Or.inr trivial)
+                      else if hD : sp_scan.col ≠ 0 ∧ k < n then absurd (h_off hD.1).2 (by omega)
+                      -- `n < k` stays declined: `closeF` takes a `SCompactSeqTail n`; a mapping entry at `k` has no place in it.
                       else Or.inr trivial)
                     (fun h_pop =>
                       match h_cvO with
@@ -31400,12 +31420,12 @@ lemma accum_block_pending (sc : ScannerState)
         (h_closeFV108.imp (fun hall => ⟨nmv, fun nv hm => let ⟨ks, h_le, _, fV⟩ := hall nv hm; ⟨ks, h_le, fV⟩⟩) id)
         -- Item 208: a value park is never at column 0, so the premise is refuted.
         (nic0_of_col_pos h_col0_mv) (GStar.nil _) (fun _ _ => (h_nextM (sc_noflow_of_prep h_preprocess h_noflow)).gate) h_mcstep
-  | pendingBlockContent _ _ _ _ n_old h_line h_closableBC h_entry_old h_key_old h_stale47 h_arm77 h_kslot92 h_closeF99 _ h_tail139 h_seqF167 h_kslotUp190 h_closeFV198 h_nic0B h_runBC h_gateBC h_live290 =>
+  | pendingBlockContent _ _ _ _ n_old h_line h_lvl590 h_closableBC h_entry_old h_key_old h_stale47 h_arm77 h_kslot92 h_closeF99 _ h_tail139 h_seqF167 h_kslotUp190 h_closeFV198 h_nic0B h_runBC h_gateBC h_live290 =>
     -- Item 22: the pending's own entry index rides through; the `n ≠ 0`
     -- deferral this arm used to open is gone with it.
     -- Item 37: and what is left of the escape is `[154]`'s `:`.
     exact accum_block_on_pendingBlockContent sc sp_start sp_block sp_scan s_prep s' c
-      sp_prep sp_scan' n_old h_stream_block (fun hd _ => h_closableBC hd) h_line
+      sp_prep sp_scan' n_old h_stream_block (fun hd _ => h_closableBC hd) h_line h_lvl590
       h_entry_old h_kslot92 h_key_old h_stale47 h_kbc h_scf hcorr_prep hcorr_result h_corr h_noflow
       h_arm77 h_preprocess h_dispatch h_bare h_dn h_fv h_base h_sound h_mono h_tail139 h_seqF167
       -- Item 190: the park's second frame, relayed as its first is.
@@ -37212,7 +37232,7 @@ lemma accum_content_on_pendingBlock_indented
     ⟨sp_gramf, h_node_f, h_tws_f, h_gate_f, h_sep_all, h_line, hna, hnt⟩ | h_ded
   · exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
            BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
-           PendingNode.pendingBlockContent (h_run := ‹_›) (h_gate := ‹_›) (h_live := live_of_dispatch h_dispatch hna hnt (by rw [allowDirectives_update_simpleKey]; exact (preprocess_saved_key_fresh h_ska (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) hcorr_result) sp_start sp_block sp_scan' _ n h_line
+           PendingNode.pendingBlockContent (h_run := ‹_›) (h_gate := ‹_›) (h_live := live_of_dispatch h_dispatch hna hnt (by rw [allowDirectives_update_simpleKey]; exact (preprocess_saved_key_fresh h_ska (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) hcorr_result) sp_start sp_block sp_scan' _ n h_line (by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); have f := IndentFloor.int_le_of_succ h_floor_old; have g := preprocess_currentIndent_le h_preprocess h_mono h_base; have c := separate_col_ge h_sep_all (by omega); have d := hcorr_prep.col_eq; rcases preprocess_indents_or_underIndent h_preprocess with q | q; exact (by rw [e, currentIndent_of_indents_eq q]; exact f); omega)
              (fun _ sp_final h_ssl =>
                h_close_old sp_final
                  (SBlockIndented.node n .blockIn sp_scan sp_final
@@ -37597,7 +37617,7 @@ lemma accum_content_on_pendingBlock_indented
         (fun h_fld' => folded_blockNode h_sep_all (GOpt.none sp_prep) h_fld')
     exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
            BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
-           PendingNode.pendingBlockContent (h_run := GStar.nil _) (h_gate := fun _ => blockScalar_park_gate (preprocess_some_peek h_preprocess) h_dispatch hbs) (h_live := live_of_dispatch h_dispatch hna hnt (by rw [allowDirectives_update_simpleKey]; exact (preprocess_saved_key_fresh h_ska (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) hcorr_result) sp_start sp_block sp_scan' _ n h_line
+           PendingNode.pendingBlockContent (h_run := GStar.nil _) (h_gate := fun _ => blockScalar_park_gate (preprocess_some_peek h_preprocess) h_dispatch hbs) (h_live := live_of_dispatch h_dispatch hna hnt (by rw [allowDirectives_update_simpleKey]; exact (preprocess_saved_key_fresh h_ska (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) hcorr_result) sp_start sp_block sp_scan' _ n h_line (by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); have f := IndentFloor.int_le_of_succ h_floor_old; have g := preprocess_currentIndent_le h_preprocess h_mono h_base; have c := separate_col_ge h_sep_all (by omega); have d := hcorr_prep.col_eq; rcases preprocess_indents_or_underIndent h_preprocess with q | q; exact (by rw [e, currentIndent_of_indents_eq q]; exact f); omega)
              (fun _ sp_final h_ssl =>
                h_close_old sp_final
                  (SBlockIndented.node n .blockIn sp_scan sp_final
@@ -37679,7 +37699,7 @@ lemma accum_content_on_pendingBlock_indented
     -- the entry's own index; arm 1's park with the fixed-index node.
     exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
            BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
-           PendingNode.pendingBlockContent (h_run := ‹_›) (h_gate := ‹_›) (h_live := live_of_dispatch h_dispatch hna hnt (by rw [allowDirectives_update_simpleKey]; exact (preprocess_saved_key_fresh h_ska (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) hcorr_result) sp_start sp_block sp_scan' _ n h_line
+           PendingNode.pendingBlockContent (h_run := ‹_›) (h_gate := ‹_›) (h_live := live_of_dispatch h_dispatch hna hnt (by rw [allowDirectives_update_simpleKey]; exact (preprocess_saved_key_fresh h_ska (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) hcorr_result) sp_start sp_block sp_scan' _ n h_line (by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); have f := IndentFloor.int_le_of_succ h_floor_old; have g := preprocess_currentIndent_le h_preprocess h_mono h_base; have c := separate_col_ge h_sep_all (by omega); have d := hcorr_prep.col_eq; rcases preprocess_indents_or_underIndent h_preprocess with q | q; exact (by rw [e, currentIndent_of_indents_eq q]; exact f); omega)
              (fun _ sp_final h_ssl =>
                h_close_old sp_final
                  (SBlockIndented.node n .blockIn sp_scan sp_final
@@ -39314,7 +39334,7 @@ lemma accum_content_pending (sc : ScannerState)
     subst h_colon
     exact absurd h_adj
       (checkAdjacentValue_refutes_stale (h_stale h_res) h_flow_disp h_pay h_pay_sk)
-  | pendingBlockContent _ _ _ _ n h_line _h_closable _h_closable_entry _h_key h_stale _
+  | pendingBlockContent _ _ _ _ n h_line _ _h_closable _h_closable_entry _h_key h_stale _
       _h_kslot h_closeF110 _ h_tail139b _ _ h_closeFV110 h_nic0B h_runB _h_gateB _ =>
     -- ═══ Item 47: same rung, entry-parked (`- "a" :b`) — same refutation. ═══
     --
@@ -40522,7 +40542,7 @@ lemma accum_content_pending (sc : ScannerState)
                   exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
                          BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
                          PendingNode.pendingBlockContent (h_run := ‹_›) (h_gate := ‹_›) (h_live := live_of_dispatch h_dispatch hamp hbang (by rw [allowDirectives_update_simpleKey, h_inherit]; exact h_possP) hcorr_result) sp_start sp_block sp_scan' _ k
-                           h_line
+                           h_line (by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); rw [e, currentIndent_of_indents_eq (h_indents0 h_floor_p.1)]; exact IndentFloor.int_le_of_succ h_floor_p)
                            (fun h_nd sp_mid h_ssl => h_route (h_nd_rel h_nd) sp_mid (h_nodeAtG sp_mid h_ssl))
                            (fun sp_mid h_ssl sp_end h_tail =>
                              routeE sp_mid (h_nodeAtG sp_mid h_ssl) sp_end h_tail)
@@ -40649,7 +40669,7 @@ lemma accum_content_pending (sc : ScannerState)
                   exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
                          BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
                          PendingNode.pendingBlockContent (h_run := GStar.nil _) (h_gate := fun _ hcol h => (scanBlockScalar_park (dispatchContent_blockScalar_scan _ hbs h_dispatch)).elim (fun h0 => hcol h0) (fun hne => hne h.2)) (h_live := live_of_dispatch h_dispatch hamp hbang (by rw [allowDirectives_update_simpleKey, h_inherit]; exact h_possP) hcorr_result) sp_start sp_block sp_scan' _ k
-                           h_line
+                           h_line (by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); rw [e, currentIndent_of_indents_eq (h_indents0 h_floor_p.1)]; exact IndentFloor.int_le_of_succ h_floor_p)
                            (fun h_nd sp_mid h_ssl => h_route (h_nd_rel h_nd) sp_mid (h_nodeAt sp_mid h_ssl))
                            (fun sp_mid h_ssl sp_end h_tail =>
                              routeE sp_mid (h_nodeAt sp_mid h_ssl) sp_end h_tail)
@@ -40777,7 +40797,7 @@ lemma accum_content_pending (sc : ScannerState)
                   exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
                          BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
                          PendingNode.pendingBlockContent (h_run := ‹_›) (h_gate := ‹_›) (h_live := live_of_dispatch h_dispatch hamp hbang (by rw [allowDirectives_update_simpleKey, h_inherit]; exact h_possP) hcorr_result) sp_start sp_block sp_scan' _ k
-                           h_line
+                           h_line (by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); rw [e, currentIndent_of_indents_eq (h_indents0 h_floor_p.1)]; exact IndentFloor.int_le_of_succ h_floor_p)
                            (fun h_nd sp_mid h_ssl => h_route (h_nd_rel h_nd) sp_mid (h_nodeAtG sp_mid h_ssl))
                            (fun sp_mid h_ssl sp_end h_tail =>
                              routeE sp_mid (h_nodeAtG sp_mid h_ssl) sp_end h_tail)

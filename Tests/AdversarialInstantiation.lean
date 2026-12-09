@@ -26271,6 +26271,49 @@ def testContentParkMapTop (state : IO.Ref TestCollector) : IO Unit := do
   check state "P184 G3 the arm's guards at the landing's preprocessing step (4 rows): no pop, column 0 on a top at 0, not a sequence top, the `-` above at column 0 — the park, its width `n` and `h_mt`'s side are not read" P184.g3
   check state "P184 G4 controls: the indented sequence's landing pops; the root sequence's is on a sequence top; `a:⏎- b⏎  ? c` has no landing on its last line" P184.g4
 end P184Test
+namespace P190
+/-! **Priority 190 (item 590): the content park's level bound, spent.**
+`accum_block_on_pendingBlockContent` refutes, at a no-pop `?` / `:` landing off column 0, a
+sequence top under a live key and a top right of the landing.  A scanner reading only: the park's
+width `n` is a derivation index and is not read; the refutations themselves are the build's. -/
+open L4YAML L4YAML.Scanner
+
+/-- Whether the scanner runs to the end of the input. -/
+def scans (input : String) (fuel : Nat := 64) : Bool := Id.run do
+  let mut s := ScannerState.mk' input
+  for _ in [:fuel] do
+    match scanNextToken s with
+    | .ok (some s') => s := s'
+    | .ok none => return true
+    | .error _ => return false
+  return true
+
+/-- G1: a no-pop `?` landing on a sequence top at its column is a state the scanner refuses to
+leave (3 rows: root, nested, after two entries). -/
+def g1 : Bool :=
+  [("- a\n? b\n", 1, 0), ("x:\n  - a\n  ? b\n", 2, 2), ("- a\n- b\n? c\n", 2, 0)].all
+    fun (s, l, k) => (P184.landings s l).head? == some ('?', true, k, k, true) && !scans s
+
+/-- G2: on the accepted rows the no-pop landing stands on its top, not left of it, and not on
+a sequence top (4 rows, with a block scalar and a quoted entry). -/
+def g2 : Bool :=
+  ["a:\n- b\n? c\n", "a:\n- b\n- c\n? d\n", "a:\n- |\n  x\n? c\n", "a:\n- \"b\"\n: c\n"].all
+    fun s => scans s && (parseYaml s).toOption.isSome &&
+      ((List.range 6).flatMap (P184.landings s)).all fun (c, nopop, col, top, seq) =>
+        !(c == '?' || c == ':') || !nopop || (top ≤ col && (col != top || !seq))
+
+/-- G3 control: a no-pop `?` right of its top behind a closed quoted entry is refused too — the
+deeper landing the item leaves declined is not shown reached by this row. -/
+def g3 : Bool :=
+  (P184.landings "- \"b\"\n  ? c\n" 1).head? == some ('?', true, 2, 0, false) &&
+    !scans "- \"b\"\n  ? c\n"
+end P190
+namespace P190Test
+def testContentParkLevel (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P190 G1 a no-pop `?` on a sequence top at its column (3 rows): the scanner refuses" P190.g1
+  check state "P190 G2 accepted rows (4): every no-pop `?` / `:` landing stands at or right of its top and, at the top, not on a sequence top" P190.g2
+  check state "P190 G3 control: `- \"b\"⏎  ? c` lands right of its top with no pop and is refused" P190.g3
+end P190Test
 namespace P180
 /-! **Priority 180 (item 580): `ScanTraceGap.block` priced.**  Every depth-0 → depth-0 step of the
 corpus, by the scanner's arm and by what the trace side's step lemma needs from the state before it. -/
@@ -27735,6 +27778,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P178Test.testBareAfterBarePrice state
   P179Test.testVirginResume state
   P184Test.testContentParkMapTop state
+  P190Test.testContentParkLevel state
   P180Test.testBlockFieldPrice state
   P182Test.testDirectiveArm state
   P185Test.testMarkerArm state
