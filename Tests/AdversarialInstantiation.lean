@@ -24578,7 +24578,7 @@ example (s : ScannerState) (h : P158.stateAt "[a]" 0 = some s)
   have hnic : (match P158.stateAt "[a]" 0 with | some s => s.needIndentCheck | none => false) = true := by
     native_decide
   rw [h] at hnic
-  rcases TPendingNode.contentPark (c := '[') (TPendingNode.noPending (sp_start := ⟨"[a]".toList, 0⟩) (sc := s)
+  rcases TPendingNode.contentPark (c := '[') (TPendingNodeF.noPending (sp_start := ⟨"[a]".toList, 0⟩) (sc := s)
     ⟨"[a]".toList, 0⟩ [] rfl h_nodoc rfl) (by decide) with ⟨_, _, hf, _⟩ | ⟨_, h0, he, _⟩ | ⟨he, _⟩ | hc
   · exact absurd hf.1 (by simp [hnic])
   · exact .inl ⟨h0, he⟩
@@ -24595,7 +24595,7 @@ example (s : ScannerState) (sp_start sp_block sp_scan : SurfPos) (ev_c : List Ev
       SCDocumentEnd sp_block sp_scan ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream sp_start sp_mid (ev_c ++ [.endDocument])) ∧
         GStar SSWhite sp_gram sp_scan ∧ 0 < s.offset) := by
-  rcases TPendingNode.contentPark (c := '[') (TPendingNode.pendingDocEnd (sp_start := sp_start) (sc := s)
+  rcases TPendingNode.contentPark (c := '[') (TPendingNodeF.pendingDocEnd (sp_start := sp_start) (sc := s)
     sp_block sp_scan ev_c h_marker h_line h_next) (by decide) with ⟨m, hp, hf, hn, _⟩ | ⟨_, _, he, _⟩ | ⟨_, hm, _⟩ | h
   · exact .inl ⟨m, hp, hf, hn⟩
   · cases he
@@ -27298,6 +27298,218 @@ def testFramesPrice (state : IO.Ref TestCollector) : IO Unit := do
   check state "P187 G4 observed: a level stands under each of the 11 content steps behind a finished node" P187.g4
   check state "P187 G5 observed: 10 steps behind an open park push nothing (4 indentless dashes, 3 sequence siblings, 3 colons completing an explicit key)" P187.g5
 end P187Test
+namespace P191
+/-! **Priority 191 (item 591): the level list and the frames' state, instantiated before any proof.**
+`levelsOf sc` is the list `TFrames0` closes into.  Read over `P180`'s 1,260 depth-0 steps: how the list
+after a step stands to the list after the preprocess (`cons` a new level, `same`, a `suffix`, `other`),
+by `P180.needOf`; then `TFrames0`'s stream, park and cursor built by hand on three inputs.
+Predictions D1–D6: item 591 (committed before this instrument was written). -/
+open L4YAML L4YAML.Scanner
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.CouplingBridge (ScannerSurfCorr)
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge (TSLYamlStream)
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
+
+-- The candidate statement, held HERE until its first producer needs it in the library (a library
+-- definition nothing reads is an orphan).
+/-- The open levels of `sc`, innermost first: its indentation entries above the sentinel. -/
+def levelsOf (sc : ScannerState) : List FrameLevel :=
+  (sc.indents.toList.drop 1).reverse.map FrameLevel.ofEntry
+
+/-- `TDepth0` with its frames: the same park, each conclusion closing into the open levels of `sc`
+(`TResumeFrames` over `levelsOf sc`) in place of the stream. -/
+def TFrames0 (sp_start : SurfPos) (sc : ScannerState) : Prop :=
+  ∃ b sp_block sp_scan ev_c ev_o p, TSLYamlStream sp_start sc sp_block ev_c ev_o p ∧
+    TPendingNodeF (TResumeFrames (TLYamlStream sp_start) (levelsOf sc)) sp_start sc b sp_block sp_scan
+      ev_c ev_o p ∧ ScannerSurfCorr sc sp_scan ∧ (b = true → sc.directivesPresent = true)
+
+def lv (s : ScannerState) : List (Nat × Bool) := (levelsOf s).map fun e => (e.width, e.isSeq)
+
+/-- The list after against the list after the preprocess. -/
+def relOf (lp lq : List (Nat × Bool)) : String :=
+  if lq == lp then "same" else if lq.tail == lp then "cons"
+  else if lq.isSuffixOf lp then "suffix" else "other"
+
+structure Tally where
+  steps : Nat := 0
+  /-- steps where `levelsOf` is the entries above the sentinel as `P187` read them (`P148.ents`) -/
+  agree : Nat := 0
+  /-- per need, the relation -/
+  move : List (String × Nat) := []
+  /-- content steps (`P186.contentOf`), the relation -/
+  content : List (String × Nat) := []
+  /-- `cons` onto a non-empty list -/
+  consOnto : Nat := 0
+  /-- `frames` content steps: a level after the preprocess or none, and the relation -/
+  frames : List (String × Nat) := []
+  /-- the steps behind an open park that push nothing: row, offset, the levels after the preprocess,
+  the relation -/
+  openStay : List (String × Nat × List (Nat × Bool) × String) := []
+  /-- `suffix` steps that leave no level -/
+  popEmpty : Nat := 0
+  deriving Repr, BEq
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, _)) =>
+            let arm := P180.armOf pre post
+            let (kind0, held) := P160.kindOf (pre.tokens.toList.map (·.val))
+            let colonAt := (post.tokens.toList.getLast?.map (·.pos.offset)).getD 0
+            let wroteKey := (List.range post.tokens.size).any fun i =>
+              (post.tokens[i]?.map (·.val)) == some YamlToken.key &&
+              (pre.tokens[i]?.map (·.val)) != some YamlToken.key &&
+              (post.tokens[i]?.map (fun (x : Positioned YamlToken) => decide (x.pos.offset < colonAt))).getD false
+            let run := pre.directivesPresent && pre.allowDirectives
+            let need := P180.needOf arm kind0 held run wroteKey
+            let lp := lv prep
+            let lq := lv post
+            let rel := relOf lp lq
+            let ag := lq == (((P148.ents post).drop 1).reverse.map fun (c, q) => (c.toNat, q))
+            t := { t with steps := t.steps + 1, agree := t.agree + (if ag then 1 else 0),
+                          move := P111.bumpS t.move s!"{need}/{rel}" }
+            if (P186.contentOf pre post).isSome then
+              t := { t with content := P111.bumpS t.content rel }
+            if rel == "cons" && !lp.isEmpty then t := { t with consOnto := t.consOnto + 1 }
+            if rel == "suffix" && lq.isEmpty then t := { t with popEmpty := t.popEmpty + 1 }
+            if need == "frames" then
+              t := { t with frames := P111.bumpS t.frames s!"{if lp.isEmpty then "none" else "level"}/{rel}" }
+            if (need == "route:nested" || need == "route:props") && rel != "cons" then
+              t := { t with openStay := t.openStay ++ [(s, pre.offset, lp, rel)] }
+          | _ => pure ()
+    | none => pure ()
+  return t
+
+def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+#guard corpus.steps == 1260 && corpus.agree == 1260
+#guard corpus.move == [("park/same", 854), ("route:implicitKey/cons", 109), ("close/same", 58),
+  ("route:root/cons", 114), ("route:nested/cons", 27), ("route:nested/same", 8), ("route:resume/same", 40),
+  ("close/suffix", 19), ("frames/same", 11), ("route:implicitKey/same", 13), ("route:props/cons", 5),
+  ("route:props/same", 2)]
+#guard corpus.content == [("same", 666)]
+#guard corpus.frames == [("level/same", 11)]
+#guard corpus.openStay == [("-\n- a", 1, [(0, true)], "same"), ("a:\n- b", 2, [(0, false)], "same"),
+  ("a:\n- - b", 2, [(0, false)], "same"), ("?\n: ", 1, [(0, false)], "same"),
+  ("? \n: ", 1, [(0, false)], "same"), ("a:\n- b\n- c", 2, [(0, false)], "same"),
+  ("a:\n  -\n  - b", 6, [(2, true), (0, false)], "same"), ("- &a\n- *a", 4, [(0, true)], "same"),
+  ("? &a\n: *a", 4, [(0, false)], "same"), ("k:\n- a", 2, [(0, false)], "same")]
+
+def conses : Nat := ((corpus.move.filter (·.1.endsWith "/cons")).map (·.2)).sum
+def others : Nat := ((corpus.move.filter (·.1.endsWith "/other")).map (·.2)).sum
+def g1 : Bool := conses == 255 && corpus.consOnto == 46
+def g2 : Bool := corpus.openStay.length == 10 && corpus.openStay.all (·.2.2.2 == "same") &&
+  P180.count corpus.move "route:nested/same" + P180.count corpus.move "route:resume/same" +
+    P180.count corpus.move "route:implicitKey/same" + P180.count corpus.move "route:props/same" == 63
+def g3 : Bool := P180.count corpus.move "close/suffix" == 19 && corpus.popEmpty == 19
+def g4 : Bool := corpus.frames == [("level/same", 11)]
+def g5 : Bool := corpus.content == [("same", 666)] && others == 0 && corpus.agree == 1260
+#guard g1 && g2 && g3 && g4 && g5
+
+-- `TFrames0` BUILT by hand, no step lemma: the stream, the park over `levelsOf` and the cursor behind
+-- the `-` of `- a` (a root push), the second `-` of `- - a` (a push onto a level) and the second `-`
+-- of `-⏎- a` (an `openStay` row: the level stays).
+def dashA : String := "- a"
+def dashDashA : String := "- - a"
+def dashNlDashA : String := "-\n- a"
+#guard lv (P182.afterSeedStep dashA) == [(0, true)] &&
+  lv (P185.secondStep dashDashA).2 == [(2, true), (0, true)] &&
+  lv (P185.secondStep dashNlDashA).2 == [(0, true)] &&
+  (P182.afterSeedStep dashA).offset == 1 && (P185.secondStep dashDashA).2.offset == 3 &&
+  (P185.secondStep dashNlDashA).2.offset == 3 && (P185.secondStep dashNlDashA).1.offset == 1
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+example : TFrames0 ⟨dashA.toList, 0⟩ (P182.afterSeedStep dashA) := by
+  have hl : levelsOf (P182.afterSeedStep dashA) = [FrameLevel.seq 0] := by native_decide
+  refine ⟨false, ⟨dashA.toList, 0⟩, ⟨[' ', 'a'], 1⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
+      (by have hp : (P182.afterSeedStep dashA).peek? = some ' ' := by native_decide
+          simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide),
+    ⟨.cons _ (by native_decide) ' ' _ (by native_decide)
+        (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp⟩
+  rw [hl]
+  change TResumeFrames (TLYamlStream ⟨['-', ' ', 'a'], 0⟩) _ _ _
+  simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', 'a'] 0)
+    (gnotSpace _ _) h
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+example : TFrames0 ⟨dashDashA.toList, 0⟩ (P185.secondStep dashDashA).2 := by
+  have hl : levelsOf (P185.secondStep dashDashA).2 = [FrameLevel.seq 2, FrameLevel.seq 0] := by native_decide
+  refine ⟨false, ⟨dashDashA.toList, 0⟩, ⟨[' ', 'a'], 3⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .pendingBlock _ _ 2 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
+      (by have hp : (P185.secondStep dashDashA).2.peek? = some ' ' := by native_decide
+          simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide),
+    ⟨.cons _ (by native_decide) ' ' _ (by native_decide)
+        (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
+      by native_decide, by native_decide, ⟨['-', ' ', '-'], by native_decide⟩, by native_decide⟩, by simp⟩
+  rw [hl]
+  change TResumeFrames (TLYamlStream ⟨['-', ' ', '-', ' ', 'a'], 0⟩) _ _ _
+  refine .level _ _ _ _ fun sp_end ev_t ht => ?_
+  have ht' : TCompactSeqTail 2 sp_mid sp_end ev_t := by simpa [frameTail] using ht
+  simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', '-', ' ', 'a'] 0)
+    (gnotSpace _ _) (TBlockIndented.compactSeq 0 .blockIn 1 ⟨[' ', '-', ' ', 'a'], 1⟩ ⟨['-', ' ', 'a'], 2⟩
+      sp_end (ev_n ++ ev_t) (.succ 0 _ 1 _ (.zero _))
+      (TCompactSeq.mk 2 _ ⟨[' ', 'a'], 3⟩ sp_mid sp_end ev_n ev_t (GLit.mk [' ', 'a'] 2) (gnotSpace _ _) h ht'))
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+example : TFrames0 ⟨dashNlDashA.toList, 0⟩ (P185.secondStep dashNlDashA).2 := by
+  have hl : levelsOf (P185.secondStep dashNlDashA).2 = [FrameLevel.seq 0] := by native_decide
+  refine ⟨false, ⟨dashNlDashA.toList, 0⟩, ⟨[' ', 'a'], 1⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
+      (by have hp : (P185.secondStep dashNlDashA).2.peek? = some ' ' := by native_decide
+          simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide),
+    ⟨.cons _ (by native_decide) ' ' _ (by native_decide)
+        (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
+      by native_decide, by native_decide, ⟨['-', '\n', '-'], by native_decide⟩, by native_decide⟩, by simp⟩
+  rw [hl]
+  change TResumeFrames (TLYamlStream ⟨['-', '\n', '-', ' ', 'a'], 0⟩) _ _ _
+  have h1 : TResumeFrames (TLYamlStream ⟨['-', '\n', '-', ' ', 'a'], 0⟩) [FrameLevel.seq 0]
+      ⟨['-', ' ', 'a'], 0⟩ [] := by
+    simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _)
+      (GLit.mk ['\n', '-', ' ', 'a'] 0) (gnotLf _ _)
+      (TBlockIndented.empty 0 .blockIn _ ⟨['-', ' ', 'a'], 0⟩ (sslBreakAt ['-', ' ', 'a'] 1))
+  have h2 := TResumeFrames.seqNext h1 (.zero _) (GLit.mk [' ', 'a'] 0) (gnotSpace _ _) h
+  simpa using h2
+
+-- The frames' state gives `TDepth0` back (every level closed): what the fold's lemmas read.
+example {sp_start : SurfPos} {sc : ScannerState} (h : TFrames0 sp_start sc) : TDepth0 sp_start sc := by
+  obtain ⟨b, sp_block, sp_scan, ev_c, ev_o, p, hS, hP, hcorr, hb⟩ := h
+  refine ⟨b, sp_block, sp_scan, ev_c, ev_o, p, hS, ?_, hcorr, hb⟩
+  cases hP with
+  | noPending _ _ h1 h2 h3 => exact .noPending _ _ h1 h2 h3
+  | pendingDocEnd _ _ _ h1 h2 h3 => exact .pendingDocEnd _ _ _ h1 h2 h3
+  | pendingDirective _ _ _ _ h1 h2 => exact .pendingDirective _ _ _ _ h1 h2
+  | pendingDocStart _ _ _ ed h1 h2 h3 h4 =>
+    exact .pendingDocStart _ _ _ ed (fun _ _ h => (h1 _ _ h).close) h2 h3 h4
+  | pendingContent _ _ sg _ _ h1 h2 h3 h4 h5 =>
+    exact .pendingContent _ _ sg _ _ (fun _ h => (h1 _ h).close) h2 h3 h4 h5
+  | pendingProps _ _ sn sq n _ eo ep h1 h2 h3 h4 h5 h6 =>
+    exact .pendingProps _ _ sn sq n _ eo ep h1 h2 (fun _ _ h => (h3 _ _ h).close) h4 h5 h6
+  | pendingBlock _ _ n _ _ h1 h2 h3 h4 =>
+    exact .pendingBlock _ _ n _ _ (fun _ _ h => (h1 _ _ h).close) h2 h3 h4
+  | pendingMapValue _ _ n _ _ h1 h2 h3 h4 =>
+    exact .pendingMapValue _ _ n _ _ (fun _ _ h => (h1 _ _ h).close) h2 h3 h4
+  | pendingBlockContent _ _ sg n _ _ h1 h2 h3 h4 h5 h6 =>
+    exact .pendingBlockContent _ _ sg n _ _ (fun _ h => (h1 _ h).close)
+      (fun _ h _ _ ht => (h2 _ h _ _ ht).close) h3 h4 h5 h6
+end P191
+namespace P191Test
+def testLevels (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P191 G1 observed: the 255 pushes cons one level onto `levelsOf` after the preprocess, 46 of them onto a non-empty list" P191.g1
+  check state "P191 G2 observed: the 63 indicator steps that push nothing leave `levelsOf` as it is, the 10 behind an open park among them" P191.g2
+  check state "P191 G3 observed: the 19 marker pops leave no level" P191.g3
+  check state "P191 G4 observed: a level stands under each of the 11 content steps behind a finished node, and the step keeps the list" P191.g4
+  check state "P191 G5 observed: the 666 content steps keep the list; no step leaves a list that is not a cons, the same or a suffix" P191.g5
+end P191Test
 
 
 
@@ -27784,6 +27996,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P185Test.testMarkerArm state
   P186Test.testContentArm state
   P187Test.testFramesPrice state
+  P191Test.testLevels state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

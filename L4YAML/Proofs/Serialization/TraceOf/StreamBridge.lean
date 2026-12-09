@@ -145,19 +145,19 @@ lemma TBlockNode.blockOut_of_blockIn {n : Nat} {s s' : SurfPos} {ev : List Event
 /-- The twin of `PendingNode` at the four stream-level parks.  Indices: the directive flag (S's
 `b`), the closed stream's end `sp_block`, the scanner's `sp_scan`, the closed trace `ev_c`, the
 open events `ev_o`, the pending handles `p` (newest first). -/
-inductive TPendingNode (sp_start : SurfPos) (sc : ScannerState) :
+inductive TPendingNodeF (P : SurfPos → List Event → Prop) (sp_start : SurfPos) (sc : ScannerState) :
     Bool → SurfPos → SurfPos → List Event → List Event → List String → Prop where
   /-- Nothing open, at a block-context line start: no event, no handle.  The park is the stream's
   seed (the twin of `noPending.h_nodoc`): `[202]*` alone behind it, the closed trace empty. -/
   | noPending (sp : SurfPos) (ev_c : List Event) (h_col : sp.col = 0)
       (h_nodoc : GStar SLDocumentPrefix sp_start sp) (h_nil : ev_c = []) :
-      TPendingNode sp_start sc false sp sp ev_c [] []
+      TPendingNodeF P sp_start sc false sp sp ev_c [] []
   /-- `...` scanned: `endDocument` is open, awaiting `[79]`. -/
   | pendingDocEnd (sp_block sp_scan : SurfPos) (ev_c : List Event)
       (h_marker : SCDocumentEnd sp_block sp_scan)
       (h_line : L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars)
       (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) :
-      TPendingNode sp_start sc false sp_block sp_scan ev_c [.endDocument] []
+      TPendingNodeF P sp_start sc false sp_block sp_scan ev_c [.endDocument] []
   /-- A directive run since `sp_block`: no event yet; closed by `[79]` it is `[82]+` with the
   pending handles' declarations in textual order (`p` is newest first); `h_ready` is where the run
   was allowed to start (the seed, or behind a `...`). -/
@@ -165,67 +165,71 @@ inductive TPendingNode (sp_start : SurfPos) (sc : ScannerState) :
       (h_ready : TDirReady sp_start sp_block ev_c)
       (h_dir_acc : ∀ sp_mid, SSLComments sp_scan sp_mid →
         TPlus TLDirective sp_block sp_mid (p.reverse.map .declareTag)) :
-      TPendingNode sp_start sc true sp_block sp_scan ev_c [] p
+      TPendingNodeF P sp_start sc true sp_block sp_scan ev_c [] p
   /-- `---` scanned: `beginDocument` and the declarations are open; the body closes the
   document into the stream (the twin of `h_doc_route`, a route not a document). -/
   | pendingDocStart (sp_block sp_scan : SurfPos) (ev_c ed : List Event)
       (h_doc_route : ∀ sp_end eb, TLExplicitBody sp_scan sp_end eb →
-        TLYamlStream sp_start sp_end (ev_c ++ .beginDocument :: ed ++ eb))
+        P sp_end (ev_c ++ .beginDocument :: ed ++ eb))
       (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc 0)
       (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc)
       (h_nodir : sc.allowDirectives = false) :
-      TPendingNode sp_start sc false sp_block sp_scan ev_c (.beginDocument :: ed) []
+      TPendingNodeF P sp_start sc false sp_block sp_scan ev_c (.beginDocument :: ed) []
   /-- A content node parked (the twin of `pendingContent.h_closable`, item 528): `ev_o` is the open
   document's events so far, the node's own included; `[79]` from `sp_gram` closes it into the stream. -/
   | pendingContent (sp_block sp_scan sp_gram : SurfPos) (ev_c ev_o : List Event)
       (h_closable : ∀ sp_mid, SSLComments sp_gram sp_mid →
-        TLYamlStream sp_start sp_mid (ev_c ++ ev_o))
+        P sp_mid (ev_c ++ ev_o))
       (h_run : GStar SSWhite sp_gram sp_scan)
       (h_gate : sp_gram = sp_scan → sc.col ≠ 0 →
         ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#'))
       (h_off : 0 < sc.offset)
       (h_nodir : sc.allowDirectives = false) :
-      TPendingNode sp_start sc false sp_block sp_scan ev_c ev_o []
+      TPendingNodeF P sp_start sc false sp_block sp_scan ev_c ev_o []
   /-- A property run parked before its node (the twin of `pendingProps.h_route`): the run's events
   `ev_p` are already in the open trace; the node they decorate carries them. -/
   | pendingProps (sp_block sp_scan sp_node sp_p : SurfPos) (n : Nat) (ev_c ev_o ev_p : List Event)
       (h_sep : SSeparate n .flowOut sp_node sp_p)
       (h_props : TCNsProperties n .flowOut sp_p sp_scan ev_p)
       (h_route : ∀ sp_m ev_n, TBlockNode n .blockIn sp_node sp_m ev_n →
-        TLYamlStream sp_start sp_m (ev_c ++ ev_o ++ ev_n))
+        P sp_m (ev_c ++ ev_o ++ ev_n))
       (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc n)
       (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc)
       (h_nodir : sc.allowDirectives = false) :
-      TPendingNode sp_start sc false sp_block sp_scan ev_c (ev_o ++ ev_p) []
+      TPendingNodeF P sp_start sc false sp_block sp_scan ev_c (ev_o ++ ev_p) []
   /-- A `-` parked (the twin of `pendingBlock.h_close`): the entry's node, indented, closes it. -/
   | pendingBlock (sp_block sp_scan : SurfPos) (n : Nat) (ev_c ev_o : List Event)
       (h_close : ∀ sp_mid ev_n, TBlockIndented n .blockIn sp_scan sp_mid ev_n →
-        TLYamlStream sp_start sp_mid (ev_c ++ ev_o ++ ev_n))
+        P sp_mid (ev_c ++ ev_o ++ ev_n))
       (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc (n + 1))
       (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc)
       (h_nodir : sc.allowDirectives = false) :
-      TPendingNode sp_start sc false sp_block sp_scan ev_c ev_o []
+      TPendingNodeF P sp_start sc false sp_block sp_scan ev_c ev_o []
   /-- A `:` parked (the twin of `pendingMapValue.h_close`): the value node closes it. -/
   | pendingMapValue (sp_block sp_scan : SurfPos) (n : Nat) (ev_c ev_o : List Event)
       (h_close : ∀ sp_mid ev_n, TBlockNode (n + 1) .blockOut sp_scan sp_mid ev_n →
-        TLYamlStream sp_start sp_mid (ev_c ++ ev_o ++ ev_n))
+        P sp_mid (ev_c ++ ev_o ++ ev_n))
       (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc (n + 1))
       (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc)
       (h_nodir : sc.allowDirectives = false) :
-      TPendingNode sp_start sc false sp_block sp_scan ev_c ev_o []
+      TPendingNodeF P sp_start sc false sp_block sp_scan ev_c ev_o []
   /-- Content inside a compact entry (the twin of `pendingBlockContent.h_closable`). -/
   | pendingBlockContent (sp_block sp_scan sp_gram : SurfPos) (n : Nat) (ev_c ev_o : List Event)
       (h_closable : ∀ sp_mid, SSLComments sp_gram sp_mid →
-        TLYamlStream sp_start sp_mid (ev_c ++ ev_o))
+        P sp_mid (ev_c ++ ev_o))
       (h_closable_entry : ∀ sp_mid, SSLComments sp_gram sp_mid →
         ∀ sp_end ev_n, TCompactSeqTail n sp_mid sp_end ev_n →
-          TLYamlStream sp_start sp_end (ev_c ++ ev_o ++ ev_n))
+          P sp_end (ev_c ++ ev_o ++ ev_n))
       (h_run : GStar SSWhite sp_gram sp_scan)
       (h_gate : sp_gram = sp_scan → sc.col ≠ 0 →
         ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#'))
       (h_off : 0 < sc.offset)
       (h_nodir : sc.allowDirectives = false) :
-      TPendingNode sp_start sc false sp_block sp_scan ev_c ev_o []
+      TPendingNodeF P sp_start sc false sp_block sp_scan ev_c ev_o []
+
+/-- The parks whose bottom is the stream: every conclusion closes the stream. -/
+abbrev TPendingNode (sp_start : SurfPos) (sc : ScannerState) :=
+  TPendingNodeF (TLYamlStream sp_start) sp_start sc
 
 namespace TPendingNode
 
@@ -291,7 +295,7 @@ lemma directive_step_noPending {sp_start sp sp_prep : SurfPos} {s_prep s' : Scan
   have hS' : TSLYamlStream sp_start s' sp [] [] (declaredHandle (span sp_prep sp')).toList := by
     simpa using hS.push htoks (hgo [])
   refine ⟨sp', hcorr', ⟨TLYamlStream.extendComments hS'.stream h_col h_pre, hS'.events⟩, ?_⟩
-  refine TPendingNode.pendingDirective _ _ _ _
+  refine TPendingNodeF.pendingDirective _ _ _ _
     (.seed _ (GStar_trans h_nodoc (SSLComments_to_GStar_prefix h_col h_pre))) fun sp_mid hssl => ?_
   have := hstable sp_mid (List.IsSuffix.length_le (sslComments_suffix hssl))
   simpa [option_toList_reverse] using TPlus.mk _ _ _ _ [] (⟨scannedDirective_toSL hsd hbrk hssl, by rw [this]⟩ :
@@ -317,7 +321,7 @@ lemma directive_step_docEnd {sp_start sp_block sp_scan sp_prep : SurfPos} {s_pre
       (declaredHandle (span sp_prep sp')).toList := by
     simpa using hS.push htoks (hgo [])
   refine ⟨sp', hcorr', ⟨TLYamlStream.closeSuffix hS'.stream h_marker h_pre, by simpa using hS'.events⟩, ?_⟩
-  refine TPendingNode.pendingDirective _ _ _ _
+  refine TPendingNodeF.pendingDirective _ _ _ _
     (.suffix sp_block sp_prep _ ev_c _ hS.stream
       (TPlus.mk _ _ _ _ [] (TLDocumentSuffix.mk sp_block sp_scan sp_prep h_marker h_pre) (TStar.nil _))
       (GStar.nil _)) fun sp_mid hssl => ?_
@@ -341,7 +345,7 @@ lemma directive_step_run {sp_start sp_block sp_scan sp_prep : SurfPos} {s_prep s
   obtain ⟨sp', hsd, hcorr', hbrk, new, htoks, hgo, hstable⟩ :=
     scanDirective_trace s_prep sp_prep hcorr hpeek s' hok
   refine ⟨sp', hcorr', by simpa using hS.push htoks (hgo p), ?_⟩
-  refine TPendingNode.pendingDirective _ _ _ _ h_ready fun sp_mid hssl => ?_
+  refine TPendingNodeF.pendingDirective _ _ _ _ h_ready fun sp_mid hssl => ?_
   have := hstable sp_mid (List.IsSuffix.length_le (sslComments_suffix hssl))
   simpa [option_toList_reverse, List.reverse_append] using
     TPlus_TLDirective_snoc (h_acc sp_prep h_pre) (⟨scannedDirective_toSL hsd hbrk hssl, by rw [this]⟩ :
@@ -396,7 +400,7 @@ lemma docStart_step_noPending {sp_start sp sp_prep : SurfPos} {s_prep : ScannerS
       TPendingNode sp_start (scanDocumentStart s_prep) false sp sp' ev_c [.beginDocument] [] := by
   obtain ⟨sp', hde, hcorr', hS'⟩ := hS.docStart sp_prep hcorr rest hchars hcol
   refine ⟨sp', hcorr', by simpa using hS', ?_⟩
-  exact TPendingNode.pendingDocStart _ _ _ [] (fun sp_end eb hb => by
+  exact TPendingNodeF.pendingDocStart _ _ _ [] (fun sp_end eb hb => by
     simpa using TLYamlStream.explicitRoute hS.stream (SSLComments_to_GStar_prefix h_col h_pre) hde hb) h_floor h_next
     (L4YAML.Proofs.DirectiveRuns.scanDocumentStart_fields _).2.2.1
 
@@ -418,7 +422,7 @@ lemma docStart_step_run {sp_start sp_block sp_scan sp_prep : SurfPos} {s_prep : 
       TPendingNode sp_start (scanDocumentStart s_prep) false sp_block sp' ev_c (.beginDocument :: p.reverse.map .declareTag) [] := by
   obtain ⟨sp', hde, hcorr', hS'⟩ := hS.docStart sp_prep hcorr rest hchars hcol
   refine ⟨sp', hcorr', by simpa using hS', ?_⟩
-  exact TPendingNode.pendingDocStart _ _ _ _ (fun sp_end eb hb => by
+  exact TPendingNodeF.pendingDocStart _ _ _ _ (fun sp_end eb hb => by
     simpa using TLYamlStream.directiveRoute h_ready (h_acc sp_prep h_pre) hde hb) h_floor h_next
     (L4YAML.Proofs.DirectiveRuns.scanDocumentStart_fields _).2.2.1
 
@@ -436,7 +440,7 @@ lemma docEnd_step {sp_start sp sp_prep : SurfPos} {s_prep s' : ScannerState} {ev
       TPendingNode sp_start s' false sp_prep sp' ev_c [.endDocument] [] := by
   obtain ⟨sp', hm, hcorr', hS'⟩ := hS.docEnd sp_prep hcorr rest hchars hcol s' hok
   exact ⟨sp', hcorr', ⟨TLYamlStream.extendComments hS'.stream h_col h_pre, by simpa using hS'.events⟩,
-    TPendingNode.pendingDocEnd _ _ _ hm
+    TPendingNodeF.pendingDocEnd _ _ _ hm
       ((L4YAML.Proofs.LineOpenGuard.scanDocumentEnd_restTailSuffix hcorr'.end_eq hok).to_surface hcorr')
       (L4YAML.Proofs.StreamAccum.nextIsSep_after_marker3 hcorr hchars hcorr'
         (L4YAML.Proofs.StreamAccum.SCDocumentEnd_chars hm hchars) h_fol)⟩
@@ -1310,7 +1314,7 @@ lemma mapEntries_of_tail {n : Nat} : ∀ {s s₁ a b : SurfPos} {ev1 ev_t : List
     .cons n s s₁ a b ev1 (e1 ++ e2) hi he (mapEntries_of_tail hi' he' ht)
 
 /-- A level's remaining entries, with their events, by its kind (the twin of `FrameLevel.tail`). -/
-def frameTail (e : FrameLevel) (sp sp_end : SurfPos) (ev : List Event) : Prop :=
+@[expose] def frameTail (e : FrameLevel) (sp sp_end : SurfPos) (ev : List Event) : Prop :=
   if e.isSeq then TCompactSeqTail e.width sp sp_end ev else TCompactMapTail e.width sp sp_end ev
 
 /-- The open block collections at a park, innermost first (the twin of `ResumeFrames`): each level may

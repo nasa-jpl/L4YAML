@@ -172,8 +172,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `docEnd_landing_content`, `content_step_floor`, `content_of_depth0`, `ContentStep`, `ContentResidue` (`StreamBridge`, on no
 -- capstone until `ScanTraceGap` is instantiated); A-orphan 89 → 87: `content_step_noPending` and `content_step_docEnd` are now
 -- called by `content_of_depth0`.
+-- 2026-12-09 (item 591): population 14261 → 14262 (def +1), unreached 6131 → 6132, A-campaign 1296 → 1297 — the park
+-- family `TPendingNodeF` takes its bottom as a parameter and `TPendingNode` is now a definition over it (`StreamBridge`).
 def expectedDeadCensus : String :=
-  "population=14261 thm=10308 def=2562 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6131 thm=4374 A-campaign=1296 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
+  "population=14262 thm=10308 def=2563 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6132 thm=4374 A-campaign=1297 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
