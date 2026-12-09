@@ -662,7 +662,7 @@ def expectedModuleTally : String :=
 -- 2026-12-04 (item 561): constants, decls and RELAY +1 each — `seed_accum`, the seed of `scan_content_gives_stream_v2` as its own lemma.
 -- 2026-12-07 (item 584): constants, decls +1 and READ +2 — the content park's no-pop arm (`accum_block_on_pendingBlockContent`); the one new generated constant was not identified by name.
 -- 2026-12-09 (item 590): eta +1 and READ +1 — the constructor field `pendingBlockContent.h_lvl` and the binder `h_lvl_old` that reads it.
-  "constants=1745 decls=1389 eta=614 FIELD=175 READ=1406 RELAY=2916 RETURN=57 \
+  "constants=1746 decls=1390 eta=615 FIELD=174 READ=1406 RELAY=2921 RETURN=57 \
 UNUSED=27"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.
@@ -858,7 +858,7 @@ def expectedCoreTerminal : List String :=
   [ "accum_block_on_pendingBlock#29 (h_seqF_old)",
     "accum_block_on_pendingBlockContent#35 (h_seqF_old)",
     "accum_block_on_pendingContent#33 (h_seqF168)",
-    "accum_content_on_pendingMapValue_indented#14 (h_ncol_old)",
+    "accum_content_on_pendingMapValue_indented#15 (h_ncol_old)",
     "colon_open_map#24 (h_cov_in)",
       "flowKeyRoute_of_root#24 (h_tail143)",  -- item 311: `{g}` precedes it
     "indicator_open_map#26 (h_ref_land)",

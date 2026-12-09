@@ -26302,8 +26302,8 @@ def g2 : Bool :=
       ((List.range 6).flatMap (P184.landings s)).all fun (c, nopop, col, top, seq) =>
         !(c == '?' || c == ':') || !nopop || (top ≤ col && (col != top || !seq))
 
-/-- G3 control: a no-pop `?` right of its top behind a closed quoted entry is refused too — the
-deeper landing the item leaves declined is not shown reached by this row. -/
+/-- G3 control: a no-pop `?` right of its top behind a closed quoted entry is refused too (the
+class item 592 refutes, `P192`). -/
 def g3 : Bool :=
   (P184.landings "- \"b\"\n  ? c\n" 1).head? == some ('?', true, 2, 0, false) &&
     !scans "- \"b\"\n  ? c\n"
@@ -26314,6 +26314,91 @@ def testContentParkLevel (state : IO.Ref TestCollector) : IO Unit := do
   check state "P190 G2 accepted rows (4): every no-pop `?` / `:` landing stands at or right of its top and, at the top, not on a sequence top" P190.g2
   check state "P190 G3 control: `- \"b\"⏎  ? c` lands right of its top with no pop and is refused" P190.g3
 end P190Test
+namespace P192
+/-! **Priority 192 (item 592): a no-pop `?` / `:` landing right of the stack's top, behind a finished node.**
+`accum_block_on_pendingBlockContent` refutes it by §9.2's check.  A scanner reading only: which park
+is pending and its width `n` are not read; the refutation itself is the build's. -/
+open L4YAML L4YAML.Scanner
+
+def nameOf (tk : YamlToken) : String := (((reprStr tk).splitOn " ").headD "").replace "L4YAML.YamlToken." ""
+
+/-- Steps that dispatch a `?` / `:` on a later line than a finished node with no pop: those right of
+the top, those on it, and whether the scanner reaches the end. -/
+def walk (input : String) (fuel : Nat := 48) : Nat × Nat × Bool := Id.run do
+  let mut s := ScannerState.mk' input
+  let mut d := 0
+  let mut e := 0
+  for _ in [:fuel] do
+    let pre := scanNextToken_preprocess s
+    match scanNextToken s with
+    | .ok (some s') =>
+      match pre with
+      | .ok (some (sp, c)) =>
+        let last := s.tokens.toList.getLast?
+        let wrote := (s'.tokens.toList.drop s.tokens.size).any fun t =>
+          nameOf t.val == "key" || nameOf t.val == "value"
+        if (c == '?' || c == ':') && wrote && sp.indents == s.indents && sp.inFlow == false
+            && ["scalar", "alias", "flowSequenceEnd", "flowMappingEnd"].contains
+              ((last.map (nameOf ·.val)).getD "")
+            && (last.map (·.pos.line)).getD 0 < sp.currentPos.line then
+          if (sp.col : Int) > sp.currentIndent then d := d + 1
+          else if (sp.col : Int) == sp.currentIndent then e := e + 1
+      | _ => pure ()
+      s := s'
+    | .ok none => return (d, e, true)
+    | .error _ => return (d, e, false)
+  return (d, e, true)
+
+def lines : List String :=
+  ["", " ", "  ", "    "].flatMap fun i =>
+    ["- b", "- - b", "- \"b\"", "- [a]", "- |", "- &x b", "- *x", "x", "? c", ": c", "a:", "a: b",
+      "- ? c", "- a: b", "\"q\""].map fun b => i ++ b ++ "\n"
+
+def inputs : List String :=
+  lines ++ (lines.flatMap fun a => lines.map (a ++ ·)) ++
+    (lines.flatMap fun a => lines.flatMap fun b => lines.map fun c => a ++ b ++ c)
+
+/-- (inputs, with a step right of the top, with a step on the top, of those accepted). -/
+def tally : Nat × Nat × Nat × Nat := Id.run do
+  let mut r := (0, 0, 0, 0)
+  for i in inputs do
+    let (d, e, _) := walk i
+    r := (r.1 + 1, r.2.1 + (if d > 0 then 1 else 0), r.2.2.1 + (if e > 0 then 1 else 0),
+      r.2.2.2 + (if e > 0 && (parseYaml i).toOption.isSome then 1 else 0))
+  return r
+
+/-- G1: on 219660 inputs of up to three lines no such step stands right of the top; 2632 inputs
+have one on the top, 1344 of them accepted (the reading is not vacuous). -/
+def g1 : Bool := tally == (219660, 0, 2632, 1344)
+
+/-- The failing step of a refused input: its character, column, top, and whether §9.2's check is
+the refusal. -/
+def refusal (input : String) (fuel : Nat := 48) : Option (Char × Nat × Int × Bool) := Id.run do
+  let mut s := ScannerState.mk' input
+  for _ in [:fuel] do
+    match scanNextToken s with
+    | .ok (some s') => s := s'
+    | .ok none => return none
+    | .error _ =>
+      match scanNextToken_preprocess s with
+      | .ok (some (sp, c)) =>
+        return some (c, sp.col, sp.currentIndent,
+          match scanNextToken_checkBareDocument sp with | .ok _ => false | .error _ => true)
+      | _ => return none
+  return none
+
+/-- G2: six rows that aim at the landing are refused at it by `scanNextToken_checkBareDocument`. -/
+def g2 : Bool :=
+  [("- \"b\"\n  ? c\n", '?', 2, 0), ("- \"b\"\n  : c\n", ':', 2, 0), ("- [a]\n  ? c\n", '?', 2, 0),
+    ("a:\n- \"b\"\n  ? c\n", '?', 2, 0), ("- |\n  x\n ? c\n", '?', 1, 0),
+    ("- &x \"b\"\n    : c\n", ':', 4, 0)].all
+    fun (s, c, col, top) => refusal s == some (c, col, top, true)
+end P192
+namespace P192Test
+def testRightOfTop (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P192 G1 219660 inputs: no no-pop `?` / `:` step right of the top behind a finished node; 2632 on the top, 1344 accepted" P192.g1
+  check state "P192 G2 six rows aimed at the landing are refused at it by §9.2's check" P192.g2
+end P192Test
 namespace P180
 /-! **Priority 180 (item 580): `ScanTraceGap.block` priced.**  Every depth-0 → depth-0 step of the
 corpus, by the scanner's arm and by what the trace side's step lemma needs from the state before it. -/
@@ -28150,6 +28235,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P179Test.testVirginResume state
   P184Test.testContentParkMapTop state
   P190Test.testContentParkLevel state
+  P192Test.testRightOfTop state
   P180Test.testBlockFieldPrice state
   P182Test.testDirectiveArm state
   P185Test.testMarkerArm state

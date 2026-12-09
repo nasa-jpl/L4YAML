@@ -46,7 +46,7 @@ def expectedSummary : String :=
 -- the four flow-close `Classical.em` splits are gone (PAID from `vslot`), the open's three ladders with them; shrink-only.
 -- Item 519 (review round): arms 237 → 239 (the two fallback `match`es at the `vslot` writers), off-honest 91 → 92 / off-unread 56 → 55 (`pendingBlock.h_kslotUp` read again at the open).
 -- 2026-12-03 (item 561): streamAccum-reached 1152/1262 → 1153/1263 — `seed_accum`, reached through `scan_content_gives_stream_v2`.
-  "positions=252 on=7 off=178 unresolved=67 on-drop=3 on-via=0 on-relay=4 on-conclusion=0 off-honest=90 off-unread=55 off-conclusion=19 off-unreached=0 on-drop-nested=0 on-via-nested=0 on-relay-nested=0 off-honest-nested=14 nested-unresolved=67 on-by-alt: True=0 PackAlt=7 PackAltG=0 off-by-alt: True=122 PackAlt=49 PackAltG=7 pack-declines: on=5 off=39 consumed=scan_content_gives_stream_v2 streamAccum-reached=1153/1263 unrooted-arms=94 arms=228 relays=138 drop-set=8/8"
+  "positions=252 on=7 off=178 unresolved=67 on-drop=3 on-via=0 on-relay=4 on-conclusion=0 off-honest=90 off-unread=55 off-conclusion=19 off-unreached=0 on-drop-nested=0 on-via-nested=0 on-relay-nested=0 off-honest-nested=14 nested-unresolved=67 on-by-alt: True=0 PackAlt=7 PackAltG=0 off-by-alt: True=122 PackAlt=49 PackAltG=7 pack-declines: on=5 off=39 consumed=scan_content_gives_stream_v2 streamAccum-reached=1154/1264 unrooted-arms=94 arms=228 relays=138 drop-set=8/8"
 
 def expectedOn : List String :=
   -- Item 519: the four flow-close splits are PAID from `vslot` (shrink: `pendingContent.h_vpack` on-relay DECLINE 4 → 2).
@@ -169,19 +169,19 @@ def expectedOff : List String :=
    "L4YAML.Proofs.StreamAccum.accum_content_on_pendingBlock_indented[32].h_kslotUp_old top ∨ PackAlt off-honest",
    "L4YAML.Proofs.StreamAccum.accum_content_on_pendingBlock_indented[33].h_closeFV_old top ∨ PackAlt off-honest",
    "L4YAML.Proofs.StreamAccum.accum_content_on_pendingBlock_indented[33].h_closeFV_old nested ∨ True nested-unresolved",
-   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[14].h_ncol_old top ∨ True off-unread",
-   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[15].h_expl nested ∨ PackAlt off-honest-nested",
-   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[16].h_vslot top ∨ PackAlt off-honest",
-   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[17].h_kslot top ∨ PackAlt off-honest",
-   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[18].h_closeF99 top ∨ True off-honest",
-   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[18].h_closeF99 nested ∨ True nested-unresolved",
-   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[19].h_frames99 top ∨ True off-unread",
-   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[19].h_frames99 nested ∨ True nested-unresolved",
-   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[20].h_closeFV108 top ∨ PackAlt off-honest",
-   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[20].h_closeFV108 nested ∨ True nested-unresolved",
-   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[21].h_framesV108 top ∨ PackAlt off-unread",
-   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[21].h_framesV108 nested ∨ True nested-unresolved",
-   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[38].h_seqF168 top ∨ True off-honest",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[15].h_ncol_old top ∨ True off-unread",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[16].h_expl nested ∨ PackAlt off-honest-nested",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[17].h_vslot top ∨ PackAlt off-honest",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[18].h_kslot top ∨ PackAlt off-honest",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[19].h_closeF99 top ∨ True off-honest",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[19].h_closeF99 nested ∨ True nested-unresolved",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[20].h_frames99 top ∨ True off-unread",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[20].h_frames99 nested ∨ True nested-unresolved",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[21].h_closeFV108 top ∨ PackAlt off-honest",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[21].h_closeFV108 nested ∨ True nested-unresolved",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[22].h_framesV108 top ∨ PackAlt off-unread",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[22].h_framesV108 nested ∨ True nested-unresolved",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[39].h_seqF168 top ∨ True off-honest",
    "L4YAML.Proofs.StreamAccum.bareNodeRoute_or_refused[11].h_tail top ∨ True off-unread",
    "L4YAML.Proofs.StreamAccum.bareNodeRoute_or_refused_content[12].h_tail top ∨ True off-unread",
    "L4YAML.Proofs.StreamAccum.colon_open_map[19].h_sfx_land top ∨ True off-honest",

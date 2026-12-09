@@ -417,7 +417,7 @@ def expectedModuleTallyP : String :=
 -- 2026-12-03 (item 557): eta 612 → 613, as `HypothesisReaderCensus` (the constructor `FlowArm.openBase`'s new binder `h_br`).
 -- 2026-12-04 (item 561): constants, decls and RELAY +1 each, as `HypothesisReaderCensus` (`seed_accum`).
 -- 2026-12-09 (item 590): eta +1 and READ +1, as `HypothesisReaderCensus` (the field `pendingBlockContent.h_lvl` and its reader `h_lvl_old`).
-  "constants=1745 decls=1389 eta=614 FIELD=201 READ=1469 RELAY=2708 RETURN=176 UNUSED=27"
+  "constants=1746 decls=1390 eta=615 FIELD=200 READ=1469 RELAY=2713 RETURN=176 UNUSED=27"
 
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
 -- `_ ∨ True` population — its sibling's move, under this peel.  Item 288: and
@@ -539,7 +539,7 @@ def expectedNineResolved : List String :=
   [ "accum_block_on_pendingBlock#29 (h_seqF_old) => ELIM@L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock#28>Or.casesOn#3",
     "accum_block_on_pendingBlockContent#35 (h_seqF_old) => ELIM@L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock#28>Or.casesOn#3",
     "accum_block_on_pendingContent#33 (h_seqF168) => RETURN@L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent#33",
-    "accum_content_on_pendingMapValue_indented#14 (h_ncol_old) => FIELD@L4YAML.Proofs.StreamAccum.PendingNode.pendingProps#19",
+    "accum_content_on_pendingMapValue_indented#15 (h_ncol_old) => FIELD@L4YAML.Proofs.StreamAccum.PendingNode.pendingProps#19",
     "colon_open_map#24 (h_cov_in) => FIELD@And.intro#2",
     "flowKeyRoute_of_root#24 (h_tail143) => RETURN@L4YAML.Proofs.StreamAccum.flowKeyRoute_of_root#24",
     "indicator_open_map#26 (h_ref_land) => ELIM@L4YAML.Proofs.StreamAccum.rootMapRouteF_or_refused#7>L4YAML.Proofs.StreamAccum.rootMapRouteF_or_refused.match_1_1#4, ELIM@L4YAML.Proofs.StreamAccum.rootMapRoute_or_refused#7>L4YAML.Proofs.StreamAccum.rootMapRoute_or_refused.match_1_1#4",
@@ -558,7 +558,7 @@ run_cmd do
   let env ← getEnv
   let nine : List (Name × Nat) :=
     [ (``accum_block_on_pendingBlock, 29), (``accum_block_on_pendingBlockContent, 35),
-      (``accum_block_on_pendingContent, 33), (``accum_content_on_pendingMapValue_indented, 14),
+      (``accum_block_on_pendingContent, 33), (``accum_content_on_pendingMapValue_indented, 15),
       (``colon_open_map, 24), (``flowKeyRoute_of_root, 24), (``indicator_open_map, 26), (``indicator_open_map, 30), (``indicator_open_map, 32),
       (``question_open_map, 23), (``question_open_map, 24) ]
   if nine.length != expectedCoreTerminal.length then
