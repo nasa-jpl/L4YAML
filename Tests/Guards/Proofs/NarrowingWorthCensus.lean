@@ -329,10 +329,11 @@ def expectedHeadCensus : List String :=
    "Covered 3",
    "Eq 14",
    "FVAR 2",
-   "Floor 16",
+   -- Item 602: `Floor` 16 → 17, `KeyFrames` 2 → 1 — `h_mapFV108`'s first conjunct is its cover now, not its frames.
+   "Floor 17",
    "GStar 4",
    "IndentFloor 1",
-   "KeyFrames 2",
+   "KeyFrames 1",
    -- Item 409 (2026-10-30): the pack faces carry a `MarkedColsIn` head (+2); `explFrameValueLine`'s
    -- three `ResumeFrames` heads are gone (18 → 15).
    "MarkedColsIn 18",
@@ -549,8 +550,8 @@ def chainKeySet : Std.HashSet String :=
 -- 2026-10-28 (item 380, PR #146 review): splits 105 → 108 — `h_kslotUp`'s `Or.elim` decisions (see the ledger); pairs/sup unchanged.
 -- 2026-11-02 (item 422): the two re-counted `h_kslotUp` rows (see `expectedWorthLedger`).
 def expectedWorthTally : String :=
-  "pairs=37 splits=109 sup=100 chainPairs=0 chainSplits=0 innerPairs=13 \
-innerSplits=56"
+  "pairs=37 splits=109 sup=100 chainPairs=0 chainSplits=0 innerPairs=14 \
+innerSplits=57"
 
 /-- The ledger, worth-first.  `chain` is §3's verdict — a narrowing here lands
     on another unconditional inhabitant; `inner` means the face carries a
@@ -619,8 +620,9 @@ def expectedWorthLedger : List String :=
    "splits=1 sup=1 - h_kslotD :: colon_open_map_implicit#29",
    "splits=1 sup=1 - h_kslotD :: colon_open_map_props#29",
    "splits=1 sup=1 - h_kslotUp :: accum_block_on_pendingBlockContent#36",
-   "splits=1 sup=1 - h_mapFV108 :: accum_block_on_pendingContent#35",
-   "splits=1 sup=1 - h_routeS :: colon_open_map_implicit#27"]
+   "splits=1 sup=1 - h_routeS :: colon_open_map_implicit#27",
+   -- Item 602: `-` → `inner`, the cover conjunct sits inside the marks' quantifier.
+   "splits=1 sup=1 inner h_mapFV108 :: accum_block_on_pendingContent#35"]
 
 /-- **What the mandate's instrument could have answered.**  Of the 36 pairs a
     narrowing would target, this many have a face a scanner-state census can

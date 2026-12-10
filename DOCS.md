@@ -56586,3 +56586,33 @@ In `Tests/AdversarialInstantiation.lean` (`P200`): the frames' state behind the 
 **Gates.**  No library or guard file changes; no pin moved.  `check-closure-log`, `check-gate-vocab`, `check-scripts-lean` green.  Item 600 is the trace lane's, declared as a gap until it lands.
 
 **NEXT —** the cover's `∨ True`, continued.  (1) `h_mapFV108`: add the conjunct in the park's own shape and relay `h_framesV`'s cover through `accum_block_pending` (4 sites); the two direct writers of `accum_block_on_pendingContent` become relays.  (2) `h_resV_land`: state the cover of the suffix `KeyFrames.resumeAtMap` returns, run Rule 2 on it, then the 12 sites.  (3) The two origins without a cover (`pendingProps.h_closeFEV`, `h_valFV`): price each as a field change with its producers.  (4) Item 599's (2) and (3), unchanged.  Trace side: item 596's NEXT, which this entry does not replace.
+
+### Item 602 (2026-12-10)
+
+**`h_mapFV108` STATES the cover its source holds and RELAYS it (`accum_block_pending` → `accum_block_on_pendingContent`, 4 sites, no new premise or lemma): two direct writers of "no cover" become relays (`inrTrivial` 451 → 449, `COVER-ALL-602` 38 / 13); one `∨ True` position is ADDED on the owner's word (`positions` 252 → 253); `RES-LAND-494` 9 / 3 unchanged.**
+
+**The mandate.**  Item 601's NEXT (1): "`h_mapFV108`: add the conjunct in the park's own shape and relay `h_framesV`'s cover through `accum_block_pending` (4 sites); the two direct writers of `accum_block_on_pendingContent` become relays."
+
+**Predictions** (written before the edit).  P1: 4 sites in 2 declarations, no other declaration breaks.  P2: `inrTrivial` 451 → 449.  P3: `COVER-ALL` re-read with the new occurrence: direct writers 14 → 12, total 40 / 14 → 38 / 14.  P4: `RES-LAND-494` 9 / 3 unchanged.  P5: no new premise, lemma or axiom; the relay may need a shape change.
+
+**The edit.**  The premise `h_mapFV108` of `accum_block_on_pendingContent` gains, inside the marks' quantifier, the conjunct `(∃ lo n, Floor lo n ks ∧ Covered lo ks sc) ∨ True` — the content park's `h_framesV` conjunct, verbatim.  `accum_block_pending` passes the conjunct it used to drop (`⟨ks, _, fV⟩` → `⟨ks, hcov, fV⟩`); the two hand-ons of `accum_block_on_pendingContent` (to `accum_block_on_pendingBlockContent` and `accum_block_on_closeThenBlock`) pass `hcov` where they wrote `Or.inr trivial`; the item-307 pack read skips it.  Rule 2: no statement is new — the conjunct is the source's, under its own fallback, so no instantiation can refute it; no namespace added.
+
+**The rise, and the owner's word.**  Relaying a cover held as "a cover, or nothing" states that shape once more: `OrTrueAudit` `positions` 252 → 253 (`nested` 90 → 91, `True` 177 → 178), the new position `accum_block_on_pendingContent[35].h_mapFV108 nested ∨ True`; `CapstonePathAudit` `unresolved` 67 → 68 is the same position read by the path audit.  These pins are shrink-only.  The rise was put to the owner with the alternative (leave the writers, delete the fallback at the park fields first) and approved on 2026-12-10; it is recorded at the `OrTrueAudit` pin.  The position leaves with the fallback of the field it copies.
+
+**The reading.**  `COVER-ALL-602` (the 38 occurrences flipped to `∨ False`, one round, a floor, one reading): 38 sites / 13 declarations, against item 599's 40 / 14; `accum_block_on_pendingContent` is off the list.  `RES-LAND-494`: 9 / 3 (1 + 4 + 4), unchanged.  Both flips restored the file identically and the library rebuilt green.
+
+**Pins moved, with cause.**  `OrTrueAudit`: summary (above), one position row, writers `accum_block_on_pendingContent` ×12 → ×10.  `CapstonePathAudit`: summary and one OFF-residue row (the same position).  `IndexCensus`: `valueline/frames/occ=1` ×2 → ×1, `occ=3` ×8 → ×9 (the frames are read once more, by the cover).  `NarrowingWorthCensus`: heads `Floor` 16 → 17, `KeyFrames` 2 → 1 (the premise's first conjunct is the cover now); the ledger row of `h_mapFV108` `-` → `inner`; tally `innerPairs` 13 → 14, `innerSplits` 56 → 57.  Term-size pins, the relay's proof terms: `CloseStackCover` / `PuntCoverInputs` / `PaidLeafDelta` `nodes` 126759 → 126840, `PaidLeafDelta` `floorNodes` 35308 → 35417, `ValueLineOrigins` `alts` 5901 → 5902, `liteNodes` 705763 → 705926.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 4 sites / 2 declarations | HELD |
+| P2 | `inrTrivial` 451 → 449 | HELD — but the `positions` rise was not predicted: the item-601 NEXT named the shape and not its census cost |
+| P3 | writers 14 → 12, 38 / 14 | sites HELD (38); declarations REFUTED (13: the lemma had no other cover error); the writer count is read off the two edited sites, not re-classified |
+| P4 | 9 / 3 | HELD |
+| P5 | nothing new; maybe a shape change | HELD, no shape change needed (`∃ lo n` on both sides) |
+
+**Gates.**  Full `lake build` 2671 jobs, 12 warnings.  `check-theorem-keyword`, `check-import-closure`, `check-closure-log`, `check-gate-vocab`, `check-pack-births`, `check-serialization-proofs`, `check-scripts-lean`, `census-dashboard -- --check` green.  `run-all-tests` green (adversarial 65359 / 65359), `suiterunner` 869 / 0 / 151, `eventscore` 347 / 358, all before this entry was written.  Axioms of `accum_block_on_pendingContent` and `accum_block_pending`: the standard three and the `native_decide` call sites of `consumeNewline_line_succ` and the three `dispatchBlock*_full_prod`.
+
+**NEXT —** the cover's `∨ True`, continued.  (1) `h_resV_land`: state the cover of the suffix `KeyFrames.resumeAtMap` returns, run Rule 2 on it, then the 12 sites of `COV-RESV-601` — in the fallback's shape, which adds positions as this item did; put the count to the owner before the edit, not after.  (2) The two origins without a cover (`pendingProps.h_closeFEV`, `h_valFV`): price each as a field change with its producers.  (3) The five fresh-frame writers (item 599's (2)): the scanner fact, read adversarially first.  (4) Delete the fallback at the park fields once no direct writer is left.  Trace side: item 596's NEXT, which this entry does not replace.

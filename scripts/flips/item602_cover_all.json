@@ -1,0 +1,26 @@
+{
+ "item": 602,
+ "tag": "COVER-ALL-602",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/602-coverall.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "ALL",
+     "old": [
+      "Covered lo ks sc) ∨ True) ∧"
+     ],
+     "new": [
+      "Covered lo ks sc) ∨ False) ∧"
+     ],
+     "count": 38
+    }
+   ]
+  }
+ ]
+}
