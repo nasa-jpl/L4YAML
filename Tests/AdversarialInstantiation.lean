@@ -20863,9 +20863,9 @@ example (n m : Nat) (sp_start sp_block sp_ind sp₁ sp_k : SurfPos) (s_ad s' : S
       TBlockIndented n .blockIn sp' sp_k ev → TLYamlStream sp_start sp_k (ev_c ++ ev_o ++ ev))
     (h_cm : ∀ sp', GLit '-' sp_ind sp' → SIndent m sp' sp₁ ∧ TCompactMap (n + 1 + m) sp₁ sp_k ev)
     (h_fl : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1)) (h_nx : L4YAML.Proofs.StreamAccum.NextIsSep s')
-    (h_adF : s_ad.allowDirectives = false) :
+    (h_adF : s_ad.allowDirectives = false) (h_colI : sp_ind.col = n) :
     TLYamlStream sp_start sp_k (ev_c ++ ev_o ++ ev) := by
-  obtain ⟨sp', h_lit, h_not, _, _, _⟩ := TPendingNode.dash_step hS hcorr hpeek h_dispatch h_adF h_route h_fl h_nx
+  obtain ⟨sp', h_lit, h_not, _, _, _⟩ := TPendingNode.dash_step hS hcorr hpeek h_dispatch h_adF h_route h_fl h_nx h_colI
   exact h_route _ _ _ h_lit h_not (.compactMap n .blockIn m _ _ _ _ (h_cm _ h_lit).1 (h_cm _ h_lit).2)
 
 /-- The park facts of a scanner state, read by the executable (item 565): the indentation floor `n`
@@ -20979,10 +20979,10 @@ example : ∃ s_ad s' : ScannerState,
     scanNextToken_preprocess (ScannerState.mk' "-") = .ok (some (s_ad, '-')) ∧
     scanNextToken_dispatchBlockIndicators (ad s_ad) '-' = .ok (some s') ∧
     TLYamlStream ⟨['-'], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] :=
-  rootStep_closes '-' (by native_decide) (by native_decide) <| fun _ hf => .dash 0 hf fun sp' sp_k ev hl hn hi => by
+  rootStep_closes '-' (by native_decide) (by native_decide) <| fun _ hf => .dash 0 hf (fun sp' sp_k ev hl hn hi => by
     simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
       (TBlockNode.blockSeq 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
-        (.single 0 _ _ sp' sp' _ ev (.zero _) hl hn hi))
+        (.single 0 _ _ sp' sp' _ ev (.zero _) hl hn hi))) rfl
 
 /-- `?`: the lone explicit entry of a mapping at the document's indentation. -/
 example : ∃ s_ad s' : ScannerState,
@@ -21380,13 +21380,13 @@ lemma secondDash_closes : ∃ s₀ s₁ s_ad s' : ScannerState,
     scanNextToken_dispatchBlockIndicators (P146.ad s_ad) '-' = .ok (some s') ∧
     TLYamlStream ⟨['-', '\n', '-'], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] :=
   secondStep_closes '-' (by native_decide) (by native_decide)
-    (fun _ hf => .dash 0 hf fun sp' sp_k ev hl hn hi => (rootSeqBottom _ sp_k ev
-      (.single 0 _ _ sp' sp' _ ev (.zero _) hl hn hi)).close)
+    (fun _ hf => .dash 0 hf (fun sp' sp_k ev hl hn hi => (rootSeqBottom _ sp_k ev
+      (.single 0 _ _ sp' sp' _ ev (.zero _) hl hn hi)).close) rfl)
     (fun _ hf => TResumeFrames.dashRoute [] (ks := [])
       (by simpa using TResumeFrames.seqOpen (rootSeqBottom _) (.zero _)
             (GLit.mk ['\n', '-'] 0) (gnotLf _ _)
             (TBlockIndented.empty 0 .blockIn _ _ (twoIn_ssl '-')))
-      (.zero _) hf)
+      (.zero _) hf rfl)
 
 /-- `?⏎?`: the second `?` is the open mapping's next explicit entry. -/
 lemma secondQuestion_closes : ∃ s₀ s₁ s_ad s' : ScannerState,
@@ -21508,9 +21508,10 @@ lemma resumedOrder_entries : TBlockMapEntries 0 ⟨ordIn, 0⟩ ⟨[], 7⟩
 popped, the corpus's `- a:⏎  b⏎- c` shape): the route exists whatever the popped level's kind. -/
 lemma nestedDash_route (e : FrameLevel) (n : Nat) (ks : List FrameLevel) (sp_start sp sp_ind : SurfPos) (ev₀ : List Event)
     (h : TResumeFrames (TLYamlStream sp_start) (e :: FrameLevel.seq n :: ks) sp ev₀)
-    (h_ind : SIndent n sp sp_ind) (s' : ScannerState) (h_fl : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1)) :
+    (h_ind : SIndent n sp sp_ind) (s' : ScannerState) (h_fl : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1))
+    (h_colI : sp_ind.col = n) :
     TPendingNode.IndicatorRoute (TLYamlStream sp_start) s' sp_ind ev₀ '-' :=
-  TResumeFrames.dashRoute [e] h h_ind h_fl
+  TResumeFrames.dashRoute [e] h h_ind h_fl h_colI
 end Statements
 
 end P147
@@ -21849,10 +21850,10 @@ lemma gapInd {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList
 
 lemma dashRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1) :
     TPendingNode.IndicatorRoute (TLYamlStream ⟨("-" : String).toList, 0⟩) s' ⟨("-" : String).toList, 0⟩ ([] ++ []) '-' :=
-  .dash 0 hf fun sp' sp_k ev hl hn hi => by
+  .dash 0 hf (fun sp' sp_k ev hl hn hi => by
     simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
       (TBlockNode.blockSeq 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
-        (.single 0 _ _ sp' sp' _ ev (.zero _) hl hn hi))
+        (.single 0 _ _ sp' sp' _ ev (.zero _) hl hn hi))) rfl
 
 lemma questionRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1) :
     TPendingNode.IndicatorRoute (TLYamlStream ⟨("?" : String).toList, 0⟩) s' ⟨("?" : String).toList, 0⟩ ([] ++ []) '?' :=
@@ -24549,7 +24550,9 @@ example (s : ScannerState) (h : P158.stateAt "- [a]" 1 = some s) (ev_o : List Ev
         GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 1⟩ ∧ 0 < s.offset) := by
   obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "- [a]" 1 1 = true)
   exact park_side (.pendingBlock ⟨"- [a]".toList, 0⟩ _ 0 [] ev_o h_close hf hn
-    (nodir_of_at h (by native_decide : nodirAt "- [a]" 1 = true))) (by decide) h_ev hmax
+    (nodir_of_at h (by native_decide : nodirAt "- [a]" 1 = true)) rfl
+    (by have hb : (P158.stateAt "- [a]" 1).map (·.simpleKeyAllowed) = some true := by native_decide
+        rw [h] at hb; simpa using hb)) (by decide) h_ev hmax
 
 /-- `k: [a]`, the state behind `:`: `pendingMapValue 0`, level 1. -/
 example (s : ScannerState) (h : P158.stateAt "k: [a]" 2 = some s) (ev_o : List Event) (h_ev : ev_o ≠ [.endDocument])
@@ -27654,6 +27657,18 @@ lemma sentinel_of {s : ScannerState}
   | none => rw [hh] at h; cases h
   | some e => rw [hh] at h; cases e; simp at h; simp [h]
 
+/-- The indent stack is strictly increasing, as a Boolean. -/
+def monoB (s : ScannerState) : Bool :=
+  (List.range (s.indents.size - 1)).all fun i =>
+    decide ((s.indents[i]?.map (·.column)).getD 0 < (s.indents[i + 1]?.map (·.column)).getD 0)
+
+/-- `IndentStackMono.Mono` off its Boolean reading. -/
+lemma mono_of {s : ScannerState} (h : monoB s = true) : L4YAML.Proofs.IndentStackMono.Mono s := by
+  intro i hi
+  have h1 := List.all_eq_true.mp h i (by simp only [List.mem_range]; omega)
+  have hi' : i < s.indents.size := by omega
+  simpa [Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem hi'] using h1
+
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 lemma dashA_frames : TFrames0 ⟨dashA.toList, 0⟩ (P182.afterSeedStep dashA) := by
   have hl : levelsOf (P182.afterSeedStep dashA) = [FrameLevel.seq 0] := by native_decide
@@ -27661,10 +27676,10 @@ lemma dashA_frames : TFrames0 ⟨dashA.toList, 0⟩ (P182.afterSeedStep dashA) :
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
     .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P182.afterSeedStep dashA).peek? = some ' ' := by native_decide
-          simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide),
+          simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
-      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide, sentinel_of (by native_decide)⟩
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide)⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', ' ', 'a'], 0⟩) _ _ _
   simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', 'a'] 0)
@@ -27677,10 +27692,10 @@ example : TFrames0 ⟨dashDashA.toList, 0⟩ (P185.secondStep dashDashA).2 := by
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
     .pendingBlock _ _ 2 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P185.secondStep dashDashA).2.peek? = some ' ' := by native_decide
-          simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide),
+          simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
-      by native_decide, by native_decide, ⟨['-', ' ', '-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide, sentinel_of (by native_decide)⟩
+      by native_decide, by native_decide, ⟨['-', ' ', '-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide)⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', ' ', '-', ' ', 'a'], 0⟩) _ _ _
   refine .level _ _ _ _ fun sp_end ev_t ht => ?_
@@ -27697,10 +27712,10 @@ example : TFrames0 ⟨dashNlDashA.toList, 0⟩ (P185.secondStep dashNlDashA).2 :
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
     .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P185.secondStep dashNlDashA).2.peek? = some ' ' := by native_decide
-          simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide),
+          simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
-      by native_decide, by native_decide, ⟨['-', '\n', '-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide, sentinel_of (by native_decide)⟩
+      by native_decide, by native_decide, ⟨['-', '\n', '-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide)⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', '\n', '-', ' ', 'a'], 0⟩) _ _ _
   have h1 : TResumeFrames (TLYamlStream ⟨['-', '\n', '-', ' ', 'a'], 0⟩) [FrameLevel.seq 0]
@@ -27725,8 +27740,8 @@ example {sp_start : SurfPos} {sc : ScannerState} (h : TFrames0 sp_start sc) : TD
     exact .pendingContent _ _ sg _ _ (fun _ h => (h1 _ h).close) h2 h3 h4 h5
   | pendingProps _ _ sn sq n _ eo ep h1 h2 h3 h4 h5 h6 =>
     exact .pendingProps _ _ sn sq n _ eo ep h1 h2 (fun _ _ h => (h3 _ _ h).close) h4 h5 h6
-  | pendingBlock _ _ n _ _ h1 h2 h3 h4 =>
-    exact .pendingBlock _ _ n _ _ (fun _ _ h => (h1 _ _ h).close) h2 h3 h4
+  | pendingBlock _ _ n _ _ h1 h2 h3 h4 h5 h6 =>
+    exact .pendingBlock _ _ n _ _ (fun _ _ h => (h1 _ _ h).close) h2 h3 h4 h5 h6
   | pendingMapValue _ _ n _ _ h1 h2 h3 h4 =>
     exact .pendingMapValue _ _ n _ _ (fun _ _ h => (h1 _ _ h).close) h2 h3 h4
   | pendingBlockContent _ _ sg n _ _ h1 h2 h3 h4 h5 h6 =>
@@ -27828,12 +27843,12 @@ lemma dash_park {P : SurfPos → List Event → Prop} {n m : Nat} {c : YamlConte
       TResumeFrames P ks sp_end (ev_c ++ ev_o ++ ev))
     (h_ind : SIndent m sp sp_ind)
     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1 + m + 1))
-    (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s') :
+    (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s') (h_colI : sp_ind.col = n + 1 + m) :
     ∃ sp', GLit '-' sp_ind sp' ∧ ScannerSurfCorr s' sp' ∧ TSLYamlStream sp_start s' sp_block ev_c ev_o [] ∧
       TPendingNodeF (TResumeFrames P (FrameLevel.seq (n + 1 + m) :: ks)) sp_start s' false sp_block sp'
         ev_c ev_o [] :=
   TPendingNode.indicator_step_park hS hcorr hpeek h_dispatch h_nd h_slots
-    (TResumeFrames.compactDashRoute h_route h_ind h_floor) h_next
+    (TResumeFrames.compactDashRoute h_route h_ind h_floor h_colI) h_next
 
 lemma question_park {P : SurfPos → List Event → Prop} {n m : Nat} {c : YamlContext} {ks : List FrameLevel}
     {sp_start sp_block sp sp_ind : SurfPos} {s_ad s' : ScannerState} {ev_c ev_o : List Event}
@@ -28173,7 +28188,7 @@ lemma dashA_seed : TFrames0 ⟨P191.dashA.toList, 0⟩ (scanSeed P191.dashA) := 
     ⟨.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
-    P191.sentinel_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 /-- `rootOpen_of_frames0` CONSUMED off the hand-built seed of `- a`: the `-` step gives the frames'
@@ -28194,7 +28209,7 @@ lemma qA_seed : TFrames0 ⟨qA.toList, 0⟩ (scanSeed qA) := by
     ⟨.cons _ (by native_decide) '?' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
-    P191.sentinel_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 lemma qA_rootOpen {s_prep s' : ScannerState} {c : Char}
@@ -28215,7 +28230,7 @@ lemma endDashA_frames : TFrames0 ⟨endDashA.toList, 0⟩ (P182.afterSeedStep en
         (.cons _ (by native_decide) ' ' _ (by native_decide)
           (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
       by native_decide, by native_decide, ⟨['.', '.', '.'], by native_decide⟩, by native_decide⟩, by simp,
-    fun _ => hl, P191.sentinel_of (by native_decide)⟩
+    fun _ => hl, P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
   · show L4YAML.Proofs.LineOpenGuard.TailSuffix '\n'; unfold L4YAML.Proofs.LineOpenGuard.TailSuffix; decide
   · have h : (P182.afterSeedStep endDashA).peek? = some '\n' := by native_decide
     unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; decide
@@ -28301,6 +28316,151 @@ def testRootPushes (state : IO.Ref TestCollector) : IO Unit := do
   check state "P198 G2 observed: `rootOpen_of_frames0`'s premises hold on 86 `-` / `?` steps, each leaving the one level at the cursor" P198.g2
   check state "P198 G3 observed: `rootOpen_of_docStart`'s premises hold on all 6 `-` / `?` steps behind `---`, each on a later line and consing the new level" P198.g3
 end P198Test
+namespace P200
+/-! **Priority 200 (item 600): the 18 compact indicator pushes, by what the scanner gives.**
+Over `P198`'s compact selector: the levels across the preprocess, the landing against the top level, the
+new level against the cursor, the park's cursor against the token behind it, the top level before the
+push; and the indent stack's strict monotonicity at every depth-0 state.  Predictions E1–E5: item 600
+(committed before this instrument was written). -/
+open L4YAML L4YAML.Scanner
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+open L4YAML.Proofs.CouplingBridge (ScannerSurfCorr)
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge (TSLYamlStream)
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
+
+structure Tally where
+  /-- compact pushes: `kept`/`popped` × `right`/`notRight` × `atCol`/`offCol` -/
+  push : List (String × Nat) := []
+  /-- token behind / indicator / park cursor `adj` (one right of the token behind) or `far` /
+  top level before `seqAt` (a sequence at the token's column), `mapAt`, `other` -/
+  park : List (String × Nat) := []
+  /-- depth-0 states: `(all, strictly increasing)` -/
+  mono : Nat × Nat := (0, 0)
+  deriving Repr, BEq
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          t := { t with mono := (t.mono.1 + 1, t.mono.2 + (if P191.monoB pre && P191.monoB post then 1 else 0)) }
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, c)) =>
+            let arm := P180.armOf pre post
+            let (kind0, held) := P160.kindOf (pre.tokens.toList.map (·.val))
+            let colonAt := (post.tokens.toList.getLast?.map (·.pos.offset)).getD 0
+            let wroteKey := (List.range post.tokens.size).any fun i =>
+              (post.tokens[i]?.map (·.val)) == some YamlToken.key &&
+              (pre.tokens[i]?.map (·.val)) != some YamlToken.key &&
+              (post.tokens[i]?.map (fun (x : Positioned YamlToken) => decide (x.pos.offset < colonAt))).getD false
+            let run := pre.directivesPresent && pre.allowDirectives
+            let need := P180.needOf arm kind0 held run wroteKey
+            let l0 := P191.lv pre
+            let lp := P191.lv prep
+            let lq := P191.lv post
+            if P191.relOf lp lq == "cons" && need != "route:implicitKey" && !lp.isEmpty &&
+                (lq.head?.map (·.1)) != some (P193.lineIndent s prep.offset) then
+              let k := if l0 == lp then "kept" else "popped"
+              let r := if prep.currentIndent < (prep.col : Int) then "right" else "notRight"
+              let a := if lq.head? == some (prep.col, c == '-') then "atCol" else "offCol"
+              let tcol := (pre.tokens.toList.getLast?.map (·.pos.col)).getD 0
+              let adj := if pre.col == tcol + 1 then "adj" else "far"
+              let top := if l0.head? == some (tcol, true) then "seqAt"
+                else if l0.head? == some (tcol, false) then "mapAt" else "other"
+              t := { t with
+                push := P111.bumpS t.push s!"{k}/{r}/{a}",
+                park := P111.bumpS t.park s!"{kind0}/{c}/{adj}/{top}" }
+          | _ => pure ()
+    | none => pure ()
+  return t
+
+def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+
+def g1 : Bool := corpus.push == [("kept/right/atCol", 18)]
+def g2 : Bool := corpus.park == [("blockEntry/-/adj/seqAt", 10), ("blockEntry/-/adj/mapAt", 1),
+  ("blockEntry/?/adj/seqAt", 2), ("blockEntry/:/adj/seqAt", 3), ("key/-/adj/mapAt", 2)]
+def g3 : Bool := corpus.mono == (1260, 1260)
+#guard g1 && g2 && g3
+
+/-- The step off the first token's state: does the preprocess keep the levels, land right of the top
+level, and does the step cons the level at the cursor of the given kind. -/
+def stepB (inp : String) (c : Char) : Bool :=
+  let sc := P182.afterSeedStep inp
+  match scanNextToken_preprocess sc, scanNextToken sc with
+  | .ok (some (prep, c')), .ok (some post) =>
+    c' == c && P191.lv prep == P191.lv sc && decide (prep.currentIndent < (prep.col : Int)) &&
+      P191.lv post == (prep.col, c == '-') :: P191.lv sc && P191.monoB post
+  | _, _ => false
+
+#guard stepB "- ? a" '?' && stepB "- - a" '-' && stepB "- : a" ':' && stepB "? - a" '-'
+-- Refutable: a `-` on the next line at the park's column opens nothing; a scalar is no indicator.
+#guard !stepB "-\n- a" '-' && !stepB "- a" '-' && !stepB "- ? a" '-'
+
+def dashQA : String := "- ? a"
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- The frames' state behind the `-` of `- ? a`, built by hand: the sequence level at 0, the `-` park at column 1. -/
+lemma dashQA_frames : TFrames0 ⟨dashQA.toList, 0⟩ (P182.afterSeedStep dashQA) := by
+  have hl : levelsOf (P182.afterSeedStep dashQA) = [FrameLevel.seq 0] := by native_decide
+  refine ⟨false, ⟨dashQA.toList, 0⟩, ⟨[' ', '?', ' ', 'a'], 1⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
+      (by have hp : (P182.afterSeedStep dashQA).peek? = some ' ' := by native_decide
+          simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
+    ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '?' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+  rw [hl]
+  change TResumeFrames (TLYamlStream ⟨['-', ' ', '?', ' ', 'a'], 0⟩) _ _ _
+  simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', '?', ' ', 'a'] 0)
+    (gnotSpace _ _) h
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- `indicatorOpen_of_frames0` CONSUMED off the hand-built state behind the first `-` of `- ? a`. -/
+lemma dashQA_open {s_prep s' : ScannerState} {c : Char}
+    (h_pre : scanNextToken_preprocess (P182.afterSeedStep dashQA) = .ok (some (s_prep, c)))
+    (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?') :
+    TFrames0 ⟨dashQA.toList, 0⟩ s' ∨ IndicatorResidue ⟨dashQA.toList, 0⟩ (P182.afterSeedStep dashQA) c ∨
+      (s_prep.col : Int) ≤ s_prep.currentIndent :=
+  indicatorOpen_of_frames0 dashQA_frames (by native_decide) h_pre h_c hc
+
+def dashDashA : String := "- - a"
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- The same behind the first `-` of `- - a`. -/
+lemma dashDashA_frames : TFrames0 ⟨dashDashA.toList, 0⟩ (P182.afterSeedStep dashDashA) := by
+  have hl : levelsOf (P182.afterSeedStep dashDashA) = [FrameLevel.seq 0] := by native_decide
+  refine ⟨false, ⟨dashDashA.toList, 0⟩, ⟨[' ', '-', ' ', 'a'], 1⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
+      (by have hp : (P182.afterSeedStep dashDashA).peek? = some ' ' := by native_decide
+          simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
+    ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+  rw [hl]
+  change TResumeFrames (TLYamlStream ⟨['-', ' ', '-', ' ', 'a'], 0⟩) _ _ _
+  simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', '-', ' ', 'a'] 0)
+    (gnotSpace _ _) h
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- `indicatorOpen_of_frames0` CONSUMED off the hand-built state behind the first `-` of `- - a`. -/
+lemma dashDashA_open {s_prep s' : ScannerState} {c : Char}
+    (h_pre : scanNextToken_preprocess (P182.afterSeedStep dashDashA) = .ok (some (s_prep, c)))
+    (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?') :
+    TFrames0 ⟨dashDashA.toList, 0⟩ s' ∨ IndicatorResidue ⟨dashDashA.toList, 0⟩ (P182.afterSeedStep dashDashA) c ∨
+      (s_prep.col : Int) ≤ s_prep.currentIndent :=
+  indicatorOpen_of_frames0 dashDashA_frames (by native_decide) h_pre h_c hc
+end P200
+namespace P200Test
+def testCompactPushes (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P200 G1 observed: the 18 compact indicator pushes keep the levels across the preprocess, land right of the top level and cons the level at the cursor" P200.g1
+  check state "P200 G2 observed: 16 stand one column behind a `-` (11 `-`, 2 `?`, 3 `:`), 2 `-` one column behind a `?`" P200.g2
+  check state "P200 G3 observed: the indent stack is strictly increasing before and after all 1,260 depth-0 steps" P200.g3
+  check state "P200 the second step of `- ? a`, `- - a`, `- : a`, `? - a` conses the level at the cursor; `-⏎- a`, `- a` do not" (P200.stepB "- ? a" '?' && P200.stepB "- - a" '-' && P200.stepB "- : a" ':' && P200.stepB "? - a" '-' && !P200.stepB "-\n- a" '-' && !P200.stepB "- a" '-')
+end P200Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -28808,6 +28968,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P194Test.testLevels state
   P196Test.testLanding state
   P198Test.testRootPushes state
+  P200Test.testCompactPushes state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
