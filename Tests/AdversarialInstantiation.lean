@@ -27729,28 +27729,7 @@ example : TFrames0 ⟨dashNlDashA.toList, 0⟩ (P185.secondStep dashNlDashA).2 :
   simpa using h2
 
 -- The frames' state gives `TDepth0` back (every level closed): what the fold's lemmas read.
-example {sp_start : SurfPos} {sc : ScannerState} (h : TFrames0 sp_start sc) : TDepth0 sp_start sc := by
-  obtain ⟨b, sp_block, sp_scan, ev_c, ev_o, p, hS, hP, hcorr, hb, -⟩ := h
-  refine ⟨b, sp_block, sp_scan, ev_c, ev_o, p, hS, ?_, hcorr, hb⟩
-  cases hP with
-  | noPending _ _ h1 h2 h3 h4 h5 => exact .noPending _ _ h1 h2 h3 h4 h5
-  | pendingDocEnd _ _ _ h1 h2 h3 h4 h5 => exact .pendingDocEnd _ _ _ h1 h2 h3 h4 h5
-  | pendingDirective _ _ _ _ h1 h2 => exact .pendingDirective _ _ _ _ h1 h2
-  | pendingDocStart _ _ _ ed h1 h2 h3 h4 h5 =>
-    exact .pendingDocStart _ _ _ ed (fun _ _ h => (h1 _ _ h).close) h2 h3 h4 h5
-  | pendingContent _ _ sg _ _ h1 h2 h3 h4 h5 =>
-    exact .pendingContent _ _ sg _ _ (fun _ h => (h1 _ h).close) h2 h3 h4 h5
-  | pendingProps _ _ sn sq n _ eo ep h1 h2 h3 h4 h5 h6 =>
-    exact .pendingProps _ _ sn sq n _ eo ep h1 h2 (fun _ _ h => (h3 _ _ h).close) h4 h5 h6
-  | pendingBlock _ _ n _ _ h1 h2 h3 h4 h5 h6 =>
-    exact .pendingBlock _ _ n _ _ (fun _ _ h => (h1 _ _ h).close) h2 h3 h4 h5 h6
-  | pendingMapValue _ _ n _ _ h1 h2 h3 h4 =>
-    exact .pendingMapValue _ _ n _ _ (fun _ _ h => (h1 _ _ h).close) h2 h3 h4
-  | pendingKey _ _ n _ _ h1 h2 h3 h4 h5 h6 =>
-    exact .pendingKey _ _ n _ _ (fun _ _ h => (h1 _ _ h).close) h2 h3 h4 h5 h6
-  | pendingBlockContent _ _ sg n _ _ h1 h2 h3 h4 h5 h6 =>
-    exact .pendingBlockContent _ _ sg n _ _ (fun _ h => (h1 _ h).close)
-      (fun _ h _ _ ht => (h2 _ h _ _ ht).close) h3 h4 h5 h6
+lemma frames0_depth0 {sp_start : SurfPos} {sc : ScannerState} (h : TFrames0 sp_start sc) : TDepth0 sp_start sc := h.depth0
 end P191
 namespace P193
 /-! **Priority 193 (item 593): the pushes onto a non-empty level list, by where the pusher stands.**
@@ -29145,6 +29124,137 @@ def testNestedPushes (state : IO.Ref TestCollector) : IO Unit := do
      P191.lv (P185.secondStep P209.nlQDashA).2 == [(2, true), (0, false)] &&
      P191.lv (P185.secondStep "-\n- a").2 == [(0, true)])
 end P209Test
+
+namespace P212
+/-! **Priority 212 (item 612): the `---` / `...` steps behind a close, by marker, park and levels.**
+Every depth-0 step `P180.needOf` reads as `close`: the marker, the token behind (and whether a property
+run is held), `directivesPresent` before it, and the open levels before the step, after the preprocess
+and after the step.  Predictions C1–C5: item 612 (committed before this instrument). -/
+open L4YAML L4YAML.Scanner
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+open L4YAML.Proofs.CouplingBridge (ScannerSurfCorr)
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge (TSLYamlStream)
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
+
+def tally (rows : List String) : List (String × Nat) := Id.run do
+  let mut t : List (String × Nat) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, _)) =>
+            let arm := P180.armOf pre post
+            let (kind0, held) := P160.kindOf (pre.tokens.toList.map (·.val))
+            let run := pre.directivesPresent && pre.allowDirectives
+            if P180.needOf arm kind0 held run false == "close" then
+              t := P111.bumpS t s!"{arm}|{kind0}/{held}|dp={pre.directivesPresent}|{(P191.lv pre).length}/{(P191.lv prep).length}/{(P191.lv post).length}|ind={post.indents.size}"
+          | _ => pure ()
+    | none => pure ()
+  return t
+
+def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def sel (f : String → Bool) : List (String × Nat) := corpus.filter fun p => f p.1
+def total (l : List (String × Nat)) : Nat := (l.map (·.2)).sum
+
+#guard corpus ==
+  [("docEnd|scalar/false|dp=false|0/0/0|ind=1", 23), ("docStart|documentEnd/false|dp=false|0/0/0|ind=1", 8),
+   ("docEnd|documentEnd/false|dp=false|0/0/0|ind=1", 6), ("docEnd|scalar/false|dp=false|1/1/0|ind=1", 14),
+   ("docStart|scalar/false|dp=false|0/0/0|ind=1", 8), ("docEnd|streamStart/true|dp=false|0/0/0|ind=1", 1),
+   ("docEnd|flowSequenceEnd/false|dp=false|0/0/0|ind=1", 2), ("docStart|flowSequenceEnd/false|dp=false|0/0/0|ind=1", 1),
+   ("docEnd|blockEntry/false|dp=false|1/1/0|ind=1", 1), ("docEnd|flowMappingEnd/false|dp=false|0/0/0|ind=1", 1),
+   ("docEnd|documentStart/false|dp=false|0/0/0|ind=1", 8), ("docEnd|value/false|dp=false|1/1/0|ind=1", 1),
+   ("docStart|scalar/false|dp=false|1/1/0|ind=1", 3)]
+-- C1 / C2: 77 steps, no directive run pending, no level after; 19 with a level open at the marker (one
+-- level, kept by the preprocess), 58 with none.
+def g1 : Bool := total corpus == 77 && (sel fun k => (k.splitOn "|dp=false|").length == 1).isEmpty &&
+  (sel fun k => !k.endsWith "/0|ind=1").isEmpty &&
+  total (sel fun k => (k.splitOn "|1/1/0|").length == 2) == 19 &&
+  total (sel fun k => (k.splitOn "|0/0/0|").length == 2) == 58
+-- C3 / C4: 20 `---` and 57 `...`; 52 behind a finished node, 10 behind an open park, 14 behind a `...`,
+-- 1 behind a held property run.
+def g2 : Bool := total (sel (·.startsWith "docStart")) == 20 && total (sel (·.startsWith "docEnd")) == 57 &&
+  total (sel fun k => P180.finished (((k.splitOn "|").getD 1 "").splitOn "/").head!) == 52 &&
+  total (sel fun k => P180.openPark (((k.splitOn "|").getD 1 "").splitOn "/").head!) == 10 &&
+  total (sel fun k => (k.splitOn "|documentEnd/").length == 2) == 14 &&
+  total (sel fun k => (k.splitOn "/true|").length == 2) == 1
+#guard g1 && g2
+
+def dashEnd : String := "-\n..."
+def dashStart : String := "-\n---"
+-- Refutable: both are accepted; the second step is the marker (`...`, `---`), behind the `-` whose level
+-- is open, and leaves no level.
+#guard (scan dashEnd).toOption.isSome && (scan dashStart).toOption.isSome &&
+  P185.secondMarker dashEnd == some (.step (some false)) && P185.secondMarker dashStart == some (.step (some true)) &&
+  P191.lv (P185.secondStep dashEnd).1 == [(0, true)] && P191.lv (P185.secondStep dashStart).1 == [(0, true)] &&
+  P191.lv (P185.secondStep dashEnd).2 == [] && P191.lv (P185.secondStep dashStart).2 == []
+-- Refutable: a marker is not what keeps the level — the next line's `-` behind the same park does.
+#guard P185.secondMarker "-\n- a" == some (.step none) && P191.lv (P185.secondStep "-\n- a").2 == [(0, true)]
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- `TFrames0` behind the `-` of `dashEnd`, by hand: the sequence level at column 0 is open. -/
+lemma dashEnd_frames : TFrames0 ⟨dashEnd.toList, 0⟩ (P182.afterSeedStep dashEnd) := by
+  have hl : levelsOf (P182.afterSeedStep dashEnd) = [FrameLevel.seq 0] := by native_decide
+  refine ⟨false, ⟨dashEnd.toList, 0⟩, ⟨['\n', '.', '.', '.'], 1⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
+      (by have hp : (P182.afterSeedStep dashEnd).peek? = some '\n' := by native_decide
+          simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
+    ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '.' _ (by native_decide) (.cons _ (by native_decide) '.' _ (by native_decide) (.cons _ (by native_decide) '.' _ (by native_decide) (.at_end _ (by native_decide))))),
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+  rw [hl]
+  change TResumeFrames (TLYamlStream ⟨['-', '\n', '.', '.', '.'], 0⟩) _ _ _
+  simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk ['\n', '.', '.', '.'] 0)
+    (gnotLf _ _) h
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- **`-⏎...`: the marker behind an open `-` gives the frames' state itself**, `marker_of_frames0`
+CONSUMED off the hand-built state; the directive-run side is refuted by the scanner's flag. -/
+lemma dashEnd_marker {s_prep s' : ScannerState} {c : Char}
+    (h_pre : scanNextToken_preprocess (P182.afterSeedStep dashEnd) = .ok (some (s_prep, c)))
+    (h_m : MarkerStep s_prep s') : TFrames0 ⟨dashEnd.toList, 0⟩ s' := by
+  rcases marker_of_frames0 dashEnd_frames (by native_decide) h_pre h_m with h | h
+  · exact h
+  · exfalso; revert h; native_decide
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- `TFrames0` behind the `-` of `dashStart`, by hand: the sequence level at column 0 is open. -/
+lemma dashStart_frames : TFrames0 ⟨dashStart.toList, 0⟩ (P182.afterSeedStep dashStart) := by
+  have hl : levelsOf (P182.afterSeedStep dashStart) = [FrameLevel.seq 0] := by native_decide
+  refine ⟨false, ⟨dashStart.toList, 0⟩, ⟨['\n', '-', '-', '-'], 1⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
+      (by have hp : (P182.afterSeedStep dashStart).peek? = some '\n' := by native_decide
+          simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
+    ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.at_end _ (by native_decide))))),
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+  rw [hl]
+  change TResumeFrames (TLYamlStream ⟨['-', '\n', '-', '-', '-'], 0⟩) _ _ _
+  simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk ['\n', '-', '-', '-'] 0)
+    (gnotLf _ _) h
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- **`-⏎---`: the marker behind an open `-` gives the frames' state itself**, `marker_of_frames0`
+CONSUMED off the hand-built state; the directive-run side is refuted by the scanner's flag. -/
+lemma dashStart_marker {s_prep s' : ScannerState} {c : Char}
+    (h_pre : scanNextToken_preprocess (P182.afterSeedStep dashStart) = .ok (some (s_prep, c)))
+    (h_m : MarkerStep s_prep s') : TFrames0 ⟨dashStart.toList, 0⟩ s' := by
+  rcases marker_of_frames0 dashStart_frames (by native_decide) h_pre h_m with h | h
+  · exact h
+  · exfalso; revert h; native_decide
+end P212
+
+namespace P212Test
+def testCloseSteps (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P212 G1 observed: 77 marker steps behind a close, no directive run pending, no level after; 19 with a level open, 58 with none" P212.g1
+  check state "P212 G2 observed: 20 `---` and 57 `...`; 52 behind a finished node, 10 behind an open park, 14 behind `...`, 1 behind a property run" P212.g2
+  check state "P212 `-⏎...` and `-⏎---`: the marker behind an open `-` leaves no level; `-⏎- a` keeps it"
+    (P191.lv (P185.secondStep P212.dashEnd).2 == [] && P191.lv (P185.secondStep P212.dashStart).2 == [] &&
+     P191.lv (P185.secondStep P212.dashEnd).1 == [(0, true)] && P191.lv (P185.secondStep "-\n- a").2 == [(0, true)])
+end P212Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -29658,6 +29768,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P205Test.testColonStep state
   P206Test.testScannerFacts state
   P209Test.testNestedPushes state
+  P212Test.testCloseSteps state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

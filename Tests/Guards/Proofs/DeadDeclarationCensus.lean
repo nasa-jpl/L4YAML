@@ -193,8 +193,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `resume_cover_of_indicator`, all reached; unreached and every class unmoved.
 -- 2026-12-10 (item 609): population 14298 → 14301 (thm +3), unreached 6161 → 6164, A-campaign 1326 → 1329 —
 -- `open_of_landing`, `TPendingNode.ContentPark.entriesRoute`, `nestedOpen_of_park`, reached from the adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-10 (item 612): population 14301 → 14307 (thm +6), unreached 6164 → 6170, A-campaign 1329 → 1335 —
+-- `TPendingNodeF.imp`, `marker_of_park`, `TFrames0.depth0`, `TFrames0.of_depth0`, `levelsOf_marker`, `marker_of_frames0`:
+-- `marker_of_depth0` is itself unreached, the rest are reached from the adversarial file only; A-orphan 87 unmoved.
 def expectedDeadCensus : String :=
-  "population=14301 thm=10341 def=2568 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6164 thm=4400 A-campaign=1329 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
+  "population=14307 thm=10347 def=2568 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6170 thm=4406 A-campaign=1335 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
