@@ -26836,7 +26836,7 @@ lemma block_dispatch_deferred_inline
 
 /-- **The indicator landing's hop on the cover** — `dedent_cover_of_landing`'s twin for
     a landing whose own step can open a level: the pop is taken on the dispatch state, and
-    the one mapping level a block indicator opens is the landing's column, already consed. -/
+    the one mapping level a block indicator opens is the landing's column, already consed (`dedup_head`: the frame list names it twice, the stack holds it once). -/
 lemma resume_cover_of_indicator {s_dis s' : ScannerState} {c : Char} {lo n k : Nat}
     {ks ks' : List FrameLevel}
     (h_dispatch : scanNextToken_dispatchBlockIndicators s_dis c = .ok (some s'))
