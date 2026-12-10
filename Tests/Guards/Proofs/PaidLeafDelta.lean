@@ -234,6 +234,7 @@ def expectedPayments : List String :=
 -- bind the ghost `m` now name `n`); valueF's cover adds its literal at the mapping arm.
 -- 2026-11-14 (item 492's rebase onto item 498): item 498's opener floor prepends the own level (`map k :: ks`) to the births' `[map k]`, reading
 -- `[map k, map k]` at the openers — the scanner's `[map 0, map 0]` at the root (Priority 71).
+-- Item 599: +10 floor writes (39 → 42 rows), the ten dropped covers relayed under a pushed sequence level or as they stand.
 def expectedFloorLits : List String :=
     ["accum_block_on_closeThenBlock lo=lo idx=k ks=map(…) :: ksv var ×1",
    "accum_block_on_closeThenBlock lo=nv + 1 idx=nv + 1 + m ks=[] lit ×2",
@@ -241,8 +242,11 @@ def expectedFloorLits : List String :=
    "accum_block_on_pendingBlock lo=n + 1 idx=k ks=[] lit ×1",
    "accum_block_on_pendingBlock lo=n + 1 idx=n + 1 + m ks=[] lit ×1",
    "accum_block_on_pendingBlock lo=lo idx=k ks=ks var ×2",
+   "accum_block_on_pendingBlock lo=lo idx=k ks=seq(…) :: ks var ×1",
+   "accum_block_on_pendingBlock lo=lo idx=n + 1 + m ks=seq(…) :: ks var ×1",
    "accum_block_on_pendingBlockContent lo=lo idx=k ks=ks var ×2",
-   "accum_content_on_pendingBlock_indented lo=lo idx=n ks=ks var ×8",
+   "accum_content_on_pendingBlock_indented lo=lo idx=n + 1 ks=seq(…) :: ks var ×6",
+   "accum_content_on_pendingBlock_indented lo=lo idx=n ks=ks var ×9",
    "accum_content_on_pendingMapValue_indented lo=lo idx=n + 1 ks=ks var ×5",
    "accum_content_on_pendingMapValue_indented lo=lo idx=n ks=ks var ×1",
    "accum_content_pending lo=lo idx=k ks=map(…) :: ks var ×10",
@@ -271,7 +275,7 @@ def expectedFloorLits : List String :=
    "accum_content_pending lo=lo idx=0 ks=ks var ×2",
    "accum_content_pending lo=lo idx=k + 1 ks=ks var ×3",
    "accum_content_pending lo=lo idx=m ks=ks var ×7",
-   "accum_content_pending lo=lo idx=n ks=ks var ×4",
+   "accum_content_pending lo=lo idx=n ks=ks var ×5",
    "accum_flow_open_depth0 lo=lo idx=n_old + 1 ks=map(…) :: ks var ×1",
    "accum_step_flow lo=lo idx=nn ks=ks var ×2"]
 -- 2026-10-29 (item 394, option B): Floor.mono_index gains two uses — the mapping arm lifts the park's
@@ -391,6 +395,7 @@ def expectedTransports : List String :=
 -- alternative) are new leaves under the floor; no paid-leaf row moved.
 -- 2026-11-17 (item 520, rebased over item 521 + review round 1): nodes 123,560 → 125,681, floorNodes 34967 → 34958 (round 2: the stamp witnesses and their readers gone), floorNodes 34,967 unmoved (the +1 read on items 518/519's trees is gone with round 1's inlined witness) — `accum_step_flow_pairK`'s proof term joins the walk; the base-mask witness reads each arm's own stamps (round 1); every structural field unmoved.
 def expectedLine : String :=
+-- Item 599: floorLits 101 → 111, var 83 → 93 (the ten cover relays); floorNodes 35050 → 35308 and nodes are walked-term totals.
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); nodes 117690 → 117529, floorNodes 28226 → 28222 (walked-term totals).
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`); the three `match h_kslot_* with` blocks go — nodes 117529 → 117431 (walked-term total; floorNodes read from the build).
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): floorNodes 28222 → 28223.
@@ -411,7 +416,7 @@ def expectedLine : String :=
 -- Item 519: `nodes` 124487 → 124358 (123677 before the review round: the `pendingBlock` / `pendingMapValue` writers keep the ancestors' covers and `h_expl` as fallback funders, read in order), `floorNodes` 35190 → 35353 (35252 before the review round) — the depth-0 open's three `frameChainUnion`
 -- ladders are gone and the closes' `vslot` reads are new floor terms; rows / payments / leaves unmoved.
   -- 2026-12-03 (item 561): nodes 125599 → 125595 — `scan_content_gives_stream_v2`'s proof term, its seed now `seed_accum` (cause inferred: the only walked proof that changed).
-  "rows=125 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=101 own=12 lit=6 var=83 ownLemmas=2 scanned=36 monoIndex=11 monoIndexLemmas=7 floorCons=4 floorConsLemmas=2 floorPopTo=1 floorPopToLemmas=1 leOfMem=0 coveredPopTo=1 coveredPopToLemmas=1 raiseFloor=0 dedupHead=2 dedupHeadLemmas=2 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=126679 floorNodes=35050"
+  "rows=125 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=111 own=12 lit=6 var=93 ownLemmas=2 scanned=36 monoIndex=11 monoIndexLemmas=7 floorCons=4 floorConsLemmas=2 floorPopTo=1 floorPopToLemmas=1 leOfMem=0 coveredPopTo=1 coveredPopToLemmas=1 raiseFloor=0 dedupHead=2 dedupHeadLemmas=2 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=126759 floorNodes=35308"
 
 /-! ## §4 The reading -/
 
