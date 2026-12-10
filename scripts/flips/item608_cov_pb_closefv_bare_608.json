@@ -13,18 +13,18 @@
     {
      "name": "pendingBlock_h_closeFV_cover_bare",
      "old": [
-      "      (h_closeFV : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel),",
-      "        ((∃ lo m : Nat, IndentStackCover.Floor lo m ks ∧",
-      "          IndentStackCover.Covered lo ks sc) ∨ True) ∧",
-      "        ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →",
-      "        KeyFrames (ExplValueLine sp_start nv) ks sp_m) ∨ PackAlt sc)"
+      "      -- Item 305: the levels above stand strictly LEFT of the entry (`pendingBlockContent`'s note).",
+      "      (h_closeFV : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ n) ∧",
+      "        -- Item 364: K1-fresh — the cover `h_closeF` carries, on the value-line twin.",
+      "        ((∃ lo : Nat, IndentStackCover.Floor lo n ks ∧",
+      "          IndentStackCover.Covered lo ks sc) ∨ True) ∧"
      ],
      "new": [
-      "      (h_closeFV : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel),",
-      "        (∃ lo m : Nat, IndentStackCover.Floor lo m ks ∧",
-      "          IndentStackCover.Covered lo ks sc) ∧",
-      "        ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →",
-      "        KeyFrames (ExplValueLine sp_start nv) ks sp_m) ∨ PackAlt sc)"
+      "      -- Item 305: the levels above stand strictly LEFT of the entry (`pendingBlockContent`'s note).",
+      "      (h_closeFV : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ n) ∧",
+      "        -- Item 364: K1-fresh — the cover `h_closeF` carries, on the value-line twin.",
+      "        (∃ lo : Nat, IndentStackCover.Floor lo n ks ∧",
+      "          IndentStackCover.Covered lo ks sc) ∧"
      ],
      "count": 1
     }
