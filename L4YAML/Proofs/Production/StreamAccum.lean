@@ -30310,13 +30310,13 @@ lemma accum_block_on_pendingBlock
                  -- the `-` that lands back at `n` conses onto THIS level's tail, and
                  -- `KeyFrames.resumeAt` finds it only if the stack names it. ═══
                  (h_closeFV_old.elim
-                  (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, _, closeFV⟩ := hall nv (RegisterWitness.MarkedColsIn.relay (h_mcstep_ne (by decide) _ (RegisterWitness.MarkedColsIn.self sc)) (fun _ h => h) nv hm); ⟨FrameLevel.seq n :: ks,
+                  (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, hcov, closeFV⟩ := hall nv (RegisterWitness.MarkedColsIn.relay (h_mcstep_ne (by decide) _ (RegisterWitness.MarkedColsIn.self sc)) (fun _ h => h) nv hm); ⟨FrameLevel.seq n :: ks,
                       fun k' hk' => by
                         rcases List.mem_cons.mp hk' with rfl | h'
                         · exact Nat.le_of_lt hlt
                         · exact Nat.le_of_lt (Nat.lt_of_le_of_lt (h_ltk k' h') hlt),
-                      -- Item 364: K1-seq cover declined (`FrameLevel.seq` reading owed)
-                      Or.inr trivial,
+                      -- Item 599: the cover relayed; a sequence level is outside its reading.
+                      hcov.imp (fun ⟨lo, hfl, hc⟩ => ⟨lo, ⟨by have := hfl.1; omega, fun e he => by rcases List.mem_cons.mp he with rfl | h'; exact hfl.1; exact hfl.2 e h'⟩, (IndentStackCover.scanBlockEntry_cover (dispatchBlockIndicators_dash_scan h_dispatch).1 (dispatchBlockIndicators_dash_scan h_dispatch).2 ((IndentStackCover.preprocess_cover h_preprocess hc).of_indents_eq (by split <;> rfl))).mono (fun _ h => List.mem_cons_of_mem _ h)⟩) id,
                       fun sp_m h_bi sp_e h_tail =>
                         KeyFrames.seqLevel n ks sp_e h_ltk (fun sp_end h_tail' =>
                           closeFV sp_e
@@ -30820,13 +30820,13 @@ lemma accum_block_on_pendingBlock
                -- `resumeAt`'s membership gate (item 155). ═══
                -- Item 305: the outer entry's level PUSHED, as at the landed nested arm.
                (h_closeFV_old.elim
-                (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, _, closeFV⟩ := hall nv (RegisterWitness.MarkedColsIn.relay (h_mcstep_ne (by decide) _ (RegisterWitness.MarkedColsIn.self sc)) (fun _ h => h) nv hm); ⟨FrameLevel.seq n :: ks,
+                (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, hcov, closeFV⟩ := hall nv (RegisterWitness.MarkedColsIn.relay (h_mcstep_ne (by decide) _ (RegisterWitness.MarkedColsIn.self sc)) (fun _ h => h) nv hm); ⟨FrameLevel.seq n :: ks,
                     fun k' hk' => by
                       rcases List.mem_cons.mp hk' with rfl | h'
                       · dsimp only; omega
                       · exact Nat.le_of_lt (Nat.lt_of_le_of_lt (h_ltk k' h') (by omega)),
-                    -- Item 364: K1-seq cover declined (`FrameLevel.seq` reading owed)
-                    Or.inr trivial,
+                    -- Item 599: the cover relayed; a sequence level is outside its reading.
+                    hcov.imp (fun ⟨lo, hfl, hc⟩ => ⟨lo, ⟨by have := hfl.1; omega, fun e he => by rcases List.mem_cons.mp he with rfl | h'; exact hfl.1; exact hfl.2 e h'⟩, (IndentStackCover.scanBlockEntry_cover (dispatchBlockIndicators_dash_scan h_dispatch).1 (dispatchBlockIndicators_dash_scan h_dispatch).2 ((IndentStackCover.preprocess_cover h_preprocess hc).of_indents_eq (by split <;> rfl))).mono (fun _ h => List.mem_cons_of_mem _ h)⟩) id,
                     fun sp_m h_bi sp_e h_tail =>
                       KeyFrames.seqLevel n ks sp_e h_ltk (fun sp_end h_tail' =>
                         closeFV sp_e
@@ -37326,22 +37326,22 @@ lemma accum_content_on_pendingBlock_indented
                -- back to `n` from inside it is this sequence's next entry
                -- (`?⏎- a: 1⏎- b⏎: w`): `KeyFrames.seqLevel n` over the node with
                -- the tail kept open, where the stream twin above closes it `nil`.
-               -- The dedent face is the same push over the EMPTY entry.  No
-               -- cover: the entry park carries none on this lane (item 149).
+               -- The dedent face is the same push over the EMPTY entry.
+               -- Item 599: the park's cover is relayed under the pushed sequence level.
                (h_closeFV_old.elim
-                (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, _, closeFV⟩ := hall nv hm; ⟨FrameLevel.seq n :: ks,
+                (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, h_cv, closeFV⟩ := hall nv hm; ⟨FrameLevel.seq n :: ks,
                     fun k' hk' => by
                       rcases List.mem_cons.mp hk' with rfl | h'
                       · exact Nat.le_refl _
                       · exact h_ltk k' h',
-                    Or.inr trivial,
+                    h_cv.imp (fun ⟨lo, hfl, hc⟩ => ⟨lo, ⟨Nat.le_succ_of_le hfl.1, fun e he => by rcases List.mem_cons.mp he with rfl | h'; exact hfl.1; exact hfl.2 e h'⟩, hc.mono (fun _ h => List.mem_cons_of_mem _ h)⟩) id,
                     fun sp_m h_bn =>
                       KeyFrames.seqLevel n ks sp_m h_ltk (fun sp_end h_tail =>
                         closeFV sp_m (SBlockIndented.node n .blockIn sp_scan sp_m h_bn)
                           sp_end h_tail)⟩))
                 (fun h => Or.inr h))
                (h_closeFV_old.elim
-                (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, _, closeFV⟩ := hall nv hm; ⟨FrameLevel.seq n :: ks, Or.inr trivial,
+                (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, h_cv, closeFV⟩ := hall nv hm; ⟨FrameLevel.seq n :: ks, h_cv.imp (fun ⟨lo, hfl, hc⟩ => ⟨lo, ⟨Nat.le_succ_of_le hfl.1, fun e he => by rcases List.mem_cons.mp he with rfl | h'; exact hfl.1; exact hfl.2 e h'⟩, hc.mono (fun _ h => List.mem_cons_of_mem _ h)⟩) id,
                     fun sp_m h_ssl =>
                       KeyFrames.seqLevel n ks sp_m h_ltk (fun sp_end h_tail =>
                         closeFV sp_m (SBlockIndented.empty n .blockIn sp_scan sp_m h_ssl)
@@ -37509,19 +37509,19 @@ lemma accum_content_on_pendingBlock_indented
                -- implicit twin** — the entry's level pushed on `h_closeFV_old`'s
                -- stack, over the node and over the empty entry.
                (h_closeFV_old.elim
-                (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, _, closeFV⟩ := hall nv hm; ⟨FrameLevel.seq n :: ks,
+                (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, h_cv, closeFV⟩ := hall nv hm; ⟨FrameLevel.seq n :: ks,
                     fun k' hk' => by
                       rcases List.mem_cons.mp hk' with rfl | h'
                       · exact Nat.le_refl _
                       · exact h_ltk k' h',
-                    Or.inr trivial,
+                    h_cv.imp (fun ⟨lo, hfl, hc⟩ => ⟨lo, ⟨Nat.le_succ_of_le hfl.1, fun e he => by rcases List.mem_cons.mp he with rfl | h'; exact hfl.1; exact hfl.2 e h'⟩, hc.mono (fun _ h => List.mem_cons_of_mem _ h)⟩) id,
                     fun sp_m h_bn =>
                       KeyFrames.seqLevel n ks sp_m h_ltk (fun sp_end h_tail =>
                         closeFV sp_m (SBlockIndented.node n .blockIn sp_scan sp_m h_bn)
                           sp_end h_tail)⟩))
                 (fun h => Or.inr h))
                (h_closeFV_old.elim
-                (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, _, closeFV⟩ := hall nv hm; ⟨FrameLevel.seq n :: ks, Or.inr trivial,
+                (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, h_cv, closeFV⟩ := hall nv hm; ⟨FrameLevel.seq n :: ks, h_cv.imp (fun ⟨lo, hfl, hc⟩ => ⟨lo, ⟨Nat.le_succ_of_le hfl.1, fun e he => by rcases List.mem_cons.mp he with rfl | h'; exact hfl.1; exact hfl.2 e h'⟩, hc.mono (fun _ h => List.mem_cons_of_mem _ h)⟩) id,
                     fun sp_m h_ssl =>
                       KeyFrames.seqLevel n ks sp_m h_ltk (fun sp_end h_tail =>
                         closeFV sp_m (SBlockIndented.empty n .blockIn sp_scan sp_m h_ssl)
@@ -37793,22 +37793,22 @@ lemma accum_content_on_pendingBlock_indented
                -- back to `n` from inside it is this sequence's next entry
                -- (`?⏎- a: 1⏎- b⏎: w`): `KeyFrames.seqLevel n` over the node with
                -- the tail kept open, where the stream twin above closes it `nil`.
-               -- The dedent face is the same push over the EMPTY entry.  No
-               -- cover: the entry park carries none on this lane (item 149).
+               -- The dedent face is the same push over the EMPTY entry.
+               -- Item 599: the park's cover is relayed under the pushed sequence level.
                (h_closeFV_old.elim
-                (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, _, closeFV⟩ := hall nv hm; ⟨FrameLevel.seq n :: ks,
+                (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, h_cv, closeFV⟩ := hall nv hm; ⟨FrameLevel.seq n :: ks,
                     fun k' hk' => by
                       rcases List.mem_cons.mp hk' with rfl | h'
                       · exact Nat.le_refl _
                       · exact h_ltk k' h',
-                    Or.inr trivial,
+                    h_cv.imp (fun ⟨lo, hfl, hc⟩ => ⟨lo, ⟨Nat.le_succ_of_le hfl.1, fun e he => by rcases List.mem_cons.mp he with rfl | h'; exact hfl.1; exact hfl.2 e h'⟩, hc.mono (fun _ h => List.mem_cons_of_mem _ h)⟩) id,
                     fun sp_m h_bn =>
                       KeyFrames.seqLevel n ks sp_m h_ltk (fun sp_end h_tail =>
                         closeFV sp_m (SBlockIndented.node n .blockIn sp_scan sp_m h_bn)
                           sp_end h_tail)⟩))
                 (fun h => Or.inr h))
                (h_closeFV_old.elim
-                (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, _, closeFV⟩ := hall nv hm; ⟨FrameLevel.seq n :: ks, Or.inr trivial,
+                (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, h_cv, closeFV⟩ := hall nv hm; ⟨FrameLevel.seq n :: ks, h_cv.imp (fun ⟨lo, hfl, hc⟩ => ⟨lo, ⟨Nat.le_succ_of_le hfl.1, fun e he => by rcases List.mem_cons.mp he with rfl | h'; exact hfl.1; exact hfl.2 e h'⟩, hc.mono (fun _ h => List.mem_cons_of_mem _ h)⟩) id,
                     fun sp_m h_ssl =>
                       KeyFrames.seqLevel n ks sp_m h_ltk (fun sp_end h_tail =>
                         closeFV sp_m (SBlockIndented.empty n .blockIn sp_scan sp_m h_ssl)
@@ -37970,8 +37970,8 @@ lemma accum_content_on_pendingBlock_indented
                (SCompactSeqTail.nil n sp_m)⟩
          | Or.inr _ => Or.inr trivial)
         (h_closeFV_old.elim
-         (fun hall => Or.inl (fun nv hm => let ⟨ks, _, _, closeFV⟩ := hall nv hm;
-             ⟨ks, Or.inr trivial, fun sp_m h_ssl =>
+         (fun hall => Or.inl (fun nv hm => let ⟨ks, _, h_cv, closeFV⟩ := hall nv hm;
+             ⟨ks, h_cv.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, n, hb, hc⟩) id, fun sp_m h_ssl =>
              closeFV sp_m (SBlockIndented.empty n .blockIn sp_scan sp_m h_ssl) sp_m
                (SCompactSeqTail.nil n sp_m)⟩))
          (fun h_alt => Or.inr h_alt))
