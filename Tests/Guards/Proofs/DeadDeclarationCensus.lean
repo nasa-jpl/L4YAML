@@ -189,6 +189,8 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `compactOpen_of_block`, `IndicatorResidue`, `indicatorOpen_of_frames0`, reached from the adversarial file only; A-orphan 87 unmoved.
 -- 2026-12-10 (item 603): population 14286 → 14290 (thm +3, ctor +1), unreached 6154 → 6158, A-campaign 1319 → 1323 —
 -- `TPendingNodeF.pendingKey`, `scanValue_indents_eq`, `levelsOf_open_colon_of_right`, `compactColon_of_block`, reached from the adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-10 (item 604, re-pinned at item 607): population 14293 → 14298 (thm +5) — the four `…_cover_at` lemmas and
+-- `resume_cover_of_indicator`, all reached; unreached and every class unmoved.
 def expectedDeadCensus : String :=
   "population=14298 thm=10338 def=2568 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6161 thm=4397 A-campaign=1326 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
 
