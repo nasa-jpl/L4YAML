@@ -181,8 +181,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- is called from the adversarial file only; A-orphan 87 unmoved.
 -- 2026-12-09 (item 596): population 14273 → 14274 (thm +1), unreached 6142 → 6143, A-campaign 1307 → 1308 —
 -- `levelsOf_content_of_right` (`StreamBridge`), reached only through `content_of_frames0`; A-orphan 87 unmoved.
+-- 2026-12-10 (item 598): population 14274 → 14278 (thm +3, def +1), unreached 6143 → 6147, A-campaign 1308 → 1312 —
+-- `IndicatorStep`, `levelsOf_push`, `levelsOf_open_of_right`, `rootOpen_of_frames0`, reached from the adversarial file only.
+-- Second pass, on the base with item 597: population → 14283, unreached → 6151, A-campaign → 1316 — `MarkerLine`,
+-- `MarkerLine.of_docStart`, `rootOpen_of_landing`, `rootOpen_of_docStart` (item 597's lemma is reached); A-orphan 87 unmoved.
 def expectedDeadCensus : String :=
-  "population=14274 thm=10318 def=2565 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6143 thm=4383 A-campaign=1308 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
+  "population=14283 thm=10325 def=2567 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6151 thm=4389 A-campaign=1316 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
