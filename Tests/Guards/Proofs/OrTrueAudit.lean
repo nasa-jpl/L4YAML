@@ -264,7 +264,8 @@ def expectedSummary : String :=
 -- Item 599: inrTrivial 458 → 451 — ten dropped covers relayed (`accum_content_on_pendingBlock_indented` 28 → 24, `accum_block_on_pendingBlock` 24 → 22, `accum_content_pending` 75 → 74); shrink-only.
 -- Item 592: inrTrivial 458 → 461, on the owner's word (2026-12-09) — four writes of `accum_block_pending` counted apart by binder depth (`pendingProps` has one more field), no new type; one decline of `accum_block_on_pendingBlockContent` gone.
   -- Item 602: positions 252 → 253, on the owner's word (2026-12-10) — `accum_block_on_pendingContent.h_mapFV108` states the cover it relays, in its source's `∨ True` shape; inrTrivial 451 → 449 (its two writes relay).
-  "positions=253 top=162 nested=91 True=178 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=449"
+  -- Item 604: positions 253 → 256, on the owner's word (2026-12-10) — `h_resV_land` of `colon_open_map`, `question_open_map` and `indicator_open_map` states the cover it relays, in its source's `∨ True` shape; inrTrivial 449 → 447 (one write each in the first two is now a relay).
+  "positions=256 top=162 nested=94 True=181 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=447"
 
 -- Item 508 (2026-11-14): `entryKeyPack_of_dispatch` took the `h_dead` premise after `h_preprocess`,
 -- so its `h_nodeS` / `h_nodeSF` positions read [31] / [32] (were [30] / [31]) — an index shift, not a
@@ -409,6 +410,7 @@ def expectedPositions : List String :=
     "L4YAML.Proofs.StreamAccum.colon_open_map[24].h_cov_in top ∨ True",
     "L4YAML.Proofs.StreamAccum.colon_open_map[25].h_pr_land top ∨ True",
     "L4YAML.Proofs.StreamAccum.colon_open_map[26].h_resV_land top ∨ PackAlt",
+    "L4YAML.Proofs.StreamAccum.colon_open_map[26].h_resV_land nested ∨ True",
     "L4YAML.Proofs.StreamAccum.colon_open_map[28].h_explUp_chainD top ∨ PackAlt",
     "L4YAML.Proofs.StreamAccum.colon_open_map_implicit[12].h_routeF top ∨ True",
     "L4YAML.Proofs.StreamAccum.colon_open_map_implicit[12].h_routeF nested ∨ True",
@@ -496,6 +498,7 @@ def expectedPositions : List String :=
     "L4YAML.Proofs.StreamAccum.indicator_open_map[28].h_pr_land top ∨ True",
     "L4YAML.Proofs.StreamAccum.indicator_open_map[29].h_explUp_chain top ∨ PackAlt",
     "L4YAML.Proofs.StreamAccum.indicator_open_map[30].h_resV_land top ∨ PackAlt",
+    "L4YAML.Proofs.StreamAccum.indicator_open_map[30].h_resV_land nested ∨ True",
     "L4YAML.Proofs.StreamAccum.indicator_open_map[32].h_explUp_chainD top ∨ PackAlt",
     "L4YAML.Proofs.StreamAccum.keyctx_of_preprocess[ret] top ∨ True",
     "L4YAML.Proofs.StreamAccum.markerctx_of_landing[11].h_mk top ∨ True",
@@ -511,6 +514,7 @@ def expectedPositions : List String :=
     "L4YAML.Proofs.StreamAccum.question_open_map[25].h_pr_land top ∨ True",
     "L4YAML.Proofs.StreamAccum.question_open_map[26].h_explUp_chain top ∨ PackAlt",
     "L4YAML.Proofs.StreamAccum.question_open_map[27].h_resV_land top ∨ PackAlt",
+    "L4YAML.Proofs.StreamAccum.question_open_map[27].h_resV_land nested ∨ True",
     "L4YAML.Proofs.StreamAccum.question_open_map[29].h_explUp_chainD top ∨ PackAlt",
     "L4YAML.Proofs.StreamAccum.resumectx_of_landing[13].h_fS top ∨ True",
     "L4YAML.Proofs.StreamAccum.resumectx_of_landing[13].h_fS nested ∨ True",
@@ -905,7 +909,7 @@ def expectedWriters : List String :=
   -- Item 519 (review round): ×67 → ×68 — the `pendingBlock` / `pendingMapValue` `vslot` fallback chains each end in one decline, the first draft's single decline gone (+2 −1).
   "L4YAML.Proofs.StreamAccum.accum_flow_open_depth0 ×47 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_step_flow ×4 (StreamAccum)",
-  "L4YAML.Proofs.StreamAccum.colon_open_map ×3 (StreamAccum)",
+  "L4YAML.Proofs.StreamAccum.colon_open_map ×2 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.colon_open_map_explicit ×5 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.colon_open_map_implicit ×4 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.colon_open_map_props ×4 (StreamAccum)",
@@ -924,7 +928,7 @@ def expectedWriters : List String :=
   "L4YAML.Proofs.StreamAccum.keyctx_of_preprocess ×3 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.markerctx_of_landing ×3 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.nodocctx_of_preprocess ×3 (StreamAccum)",
-  "L4YAML.Proofs.StreamAccum.question_open_map ×6 (StreamAccum)",
+  "L4YAML.Proofs.StreamAccum.question_open_map ×5 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.resumectx_of_landing ×9 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.scanValue_ok_park_facts ×1 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.suffixctx_of_landing ×3 (StreamAccum)"]

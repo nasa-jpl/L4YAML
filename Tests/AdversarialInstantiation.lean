@@ -28681,6 +28681,53 @@ def testCompactColon (state : IO.Ref TestCollector) : IO Unit := do
   check state "P203 G5 observed: a possible saved key holds two placeholders after all 1,260 preprocesses" P203.g5
   check state "P203 the named second step of `- : a` and `? - a` is the scanner's; a wrong character is no step" (P203.preB P203.dashColonA ':' && P203.stepB P203.dashColonA ':' && P203.preB P203.qDashA '-' && P203.stepB P203.qDashA '-' && !P203.preB P203.dashColonA '-' && !P203.stepB "- a" ':')
 end P203Test
+namespace P204
+/-! **Priority 204 (item 604): the mapping level a block indicator opens is at the line's own column.**
+`IndentStackCover.dispatchBlockIndicators_cover_at`, read on the scanner before its proof is spent:
+under a fresh saved key, every mapping level of the stack after the step is one before it or the column. -/
+open L4YAML L4YAML.Scanner
+
+/-- Block-context `-` / `?` / `:` dispatches under a fresh save: (steps, steps that opened a mapping
+level, steps with a mapping level neither held before nor at the column). -/
+def walk (input : String) (fuel : Nat := 48) : Nat × Nat × Nat := Id.run do
+  let mut s := ScannerState.mk' input
+  let mut r := (0, 0, 0)
+  for _ in [:fuel] do
+    match scanNextToken s with
+    | .ok (some s') =>
+      match scanNextToken_preprocess s with
+      | .ok (some (sp, c)) =>
+        let sd := if sp.allowDirectives then
+          { sp with allowDirectives := false, documentEverStarted := true } else sp
+        match scanNextToken_dispatchBlockIndicators sd c with
+        | .ok (some s2) =>
+          if sd.inFlow == false && (!sd.simpleKey.possible || sd.simpleKey.pos.col == sd.col) then
+            let fresh := s2.indents.toList.filter fun e => !e.isSequence && !sd.indents.contains e
+            r := (r.1 + 1, r.2.1 + (if fresh.isEmpty then 0 else 1),
+              r.2.2 + (if fresh.all (·.column == (sd.col : Int)) then 0 else 1))
+        | _ => pure ()
+      | _ => pure ()
+      s := s'
+    | _ => return r
+  return r
+
+def tally : Nat × Nat × Nat := Id.run do
+  let mut r := (0, 0, 0)
+  for i in P192.inputs do
+    let (a, b, c) := walk i
+    r := (r.1 + a, r.2.1 + b, r.2.2 + c)
+  return r
+
+/-- G1: no step of the corpus opens a mapping level off the line's column. -/
+def g1 : Bool := tally.2.2 == 0
+/-- G2: the reading is not vacuous — steps are reached and some open a level. -/
+def g2 : Bool := tally.1 > 0 && tally.2.1 > 0
+end P204
+namespace P204Test
+def testIndicatorLevel (state : IO.Ref TestCollector) : IO Unit := do
+  check state s!"P204 G1 no block-indicator step opens a mapping level off its column {P204.tally}" P204.g1
+  check state "P204 G2 the reading reaches steps that open a level" P204.g2
+end P204Test
 
 namespace P205
 /-! **Priority 205 (item 605): the depth-0 `:` steps by the saved key and the explicit-key line.**
@@ -29454,6 +29501,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P198Test.testRootPushes state
   P200Test.testCompactPushes state
   P203Test.testCompactColon state
+  P204Test.testIndicatorLevel state
   P205Test.testColonStep state
   P206Test.testScannerFacts state
   P143Test.testRootEmptyDomain state
