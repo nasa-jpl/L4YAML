@@ -26456,6 +26456,63 @@ namespace P195Test
 def testLeftOfTop (state : IO.Ref TestCollector) : IO Unit := do
   check state "P195 G1 219660 inputs: no no-pop `?` / `:` step left of the top behind a finished node; 8 on the top from a line start, 8 accepted, 0 on a sequence top" P195.g1
 end P195Test
+/-! ## P197 — item 597: the keyless `:` on a sequence top (`seqTop_refuted_at_colon_cleared` instantiated) -/
+namespace P197
+open L4YAML L4YAML.Scanner
+
+def lines : List String :=
+  ["", " ", "  ", "    "].flatMap fun i =>
+    ["- b", "- - b", "- \"b\"", "- [a]", "- |", "- &x b", "- *x", "x", "? c", ": c", "a:", "a: b",
+      "- ? c", "- a: b", "\"q\"", "?", ":", "? - a", "- ?"].map fun b => i ++ b ++ "\n"
+
+def inputs : List String :=
+  lines ++ (lines.flatMap fun a => lines.map (a ++ ·)) ++
+    (lines.flatMap fun a => lines.flatMap fun b => lines.map fun c => a ++ b ++ c)
+
+/-- Per input: the `:` dispatch states holding the lemma's premises with a sequence top under the
+cursor, and of those the ones whose dispatch succeeds (a counterexample to the lemma). -/
+def walk (input : String) (fuel : Nat := 48) : Nat × Nat := Id.run do
+  let mut s := ScannerState.mk' input
+  let mut a := 0
+  let mut b := 0
+  for _ in [:fuel] do
+    match scanNextToken_preprocess s with
+    | .ok (some (sp, c)) =>
+      let sd := if sp.allowDirectives then
+          { sp with allowDirectives := false, documentEverStarted := true } else sp
+      if c == ':' && sd.inFlow == false && sd.explicitKeyLine.isSome
+          && (scanValueClearKey sd).simpleKey.possible == false && atSequenceIndent sd then
+        a := a + 1
+        match scanNextToken_dispatchBlockIndicators sd ':' with
+        | .ok (some _) => b := b + 1
+        | _ => pure ()
+    | _ => pure ()
+    match scanNextToken s with
+    | .ok (some s') => s := s'
+    | _ => return (a, b)
+  return (a, b)
+
+def tally : List Nat := Id.run do
+  let mut r := [0, 0, 0]
+  for i in inputs do
+    let (a, b) := walk i
+    r := [r[0]! + 1, r[1]! + (if a > 0 then 1 else 0), r[2]! + (if b > 0 then 1 else 0)]
+  return r
+
+/-- G1: the premises are REACHED (a zero beside an unreached class says nothing) and no dispatch
+succeeds there.  Before item 597's refusal the last entry read 574, none of them parsed. -/
+def g1 : Bool := tally == [444828, 582, 0]
+
+/-- G2: the same on rows aimed at it. -/
+def g2 : Bool := ["? - a\n  : c\n", "? - a\n  :\n", "?\n- - a\n  : a\n", "?\n  - a\n  : a\n"].all fun i =>
+  walk i == (1, 0) && (parseYaml i).toOption.isNone
+end P197
+
+namespace P197Test
+def testKeylessColon (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P197 G1 444828 inputs: 582 reach a keyless `:` on a sequence top, 0 dispatch there" P197.g1
+  check state "P197 G2 four rows aimed at it: reached once, refused, not parsed" P197.g2
+end P197Test
 namespace P180
 /-! **Priority 180 (item 580): `ScanTraceGap.block` priced.**  Every depth-0 → depth-0 step of the
 corpus, by the scanner's arm and by what the trace side's step lemma needs from the state before it. -/
@@ -28362,6 +28419,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P190Test.testContentParkLevel state
   P192Test.testRightOfTop state
   P195Test.testLeftOfTop state
+  P197Test.testKeylessColon state
   P180Test.testBlockFieldPrice state
   P182Test.testDirectiveArm state
   P185Test.testMarkerArm state

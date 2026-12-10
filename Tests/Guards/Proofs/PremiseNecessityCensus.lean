@@ -417,7 +417,7 @@ def expectedModuleTallyP : String :=
 -- 2026-12-03 (item 557): eta 612 → 613, as `HypothesisReaderCensus` (the constructor `FlowArm.openBase`'s new binder `h_br`).
 -- 2026-12-04 (item 561): constants, decls and RELAY +1 each, as `HypothesisReaderCensus` (`seed_accum`).
 -- 2026-12-09 (item 590): eta +1 and READ +1, as `HypothesisReaderCensus` (the field `pendingBlockContent.h_lvl` and its reader `h_lvl_old`).
-  "constants=1746 decls=1390 eta=615 FIELD=200 READ=1469 RELAY=2713 RETURN=176 UNUSED=27"
+  "constants=1746 decls=1390 eta=615 FIELD=200 READ=1466 RELAY=2715 RETURN=176 UNUSED=27"
 
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
 -- `_ ∨ True` population — its sibling's move, under this peel.  Item 288: and
