@@ -20478,13 +20478,13 @@ example (sp_start sp_block sp_ind sp_mid : SurfPos) (s_ad s' : ScannerState) (ev
     (h_route : ∀ sp_k ev, TBlockMapEntry 0 sp_ind sp_k ev → TLYamlStream sp_start sp_k (ev_c ++ ev_o ++ ev))
     (h_ssl : ∀ sp', GLit '?' sp_ind sp' → SSLComments sp' sp_mid)
     (h_fl : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (0 + 1)) (h_nx : L4YAML.Proofs.StreamAccum.NextIsSep s')
-    (h_adF : s_ad.allowDirectives = false) :
+    (h_adF : s_ad.allowDirectives = false) (h_col : sp_ind.col = 0) :
     (goOut s'.tokens.toList []).1 = ev_c ++ ev_o ∧ TLYamlStream sp_start sp_mid (ev_c ++ ev_o) := by
-  obtain ⟨sp', h_lit, _, hS', hP⟩ := TPendingNode.question_step hS hcorr hpeek h_dispatch h_adF h_route h_fl h_nx
+  obtain ⟨sp', h_lit, _, hS', hP⟩ := TPendingNode.question_step hS hcorr hpeek h_dispatch h_adF h_route h_fl h_nx h_col
   exact ⟨congrArg Prod.fst hS'.events, TPendingNode.close_with_ssl hS' hP (h_ssl _ h_lit)⟩
 
-/-- A nested `?` (`k + 1`): the park is `pendingMapValue`, so the content step behind it is
-`ContentPark.mapValue`'s. -/
+/-- A nested `?` (`k + 1`): the park is `pendingKey`; the content step behind it is
+`ContentPark.mapValue`'s, off the step's route. -/
 example (k : Nat) (sp_start sp_block sp_ind : SurfPos) (s_ad s' : ScannerState) (c : Char)
     (ev_c ev_o : List Event)
     (hS : TSLYamlStream sp_start s_ad sp_block ev_c ev_o [])
@@ -20493,9 +20493,9 @@ example (k : Nat) (sp_start sp_block sp_ind : SurfPos) (s_ad s' : ScannerState) 
     (h_route : ∀ sp_k ev, TBlockMapEntry (k + 1) sp_ind sp_k ev →
       TLYamlStream sp_start sp_k (ev_c ++ ev_o ++ ev))
     (h_fl : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (k + 1 + 1)) (h_nx : L4YAML.Proofs.StreamAccum.NextIsSep s')
-    (h_adF : s_ad.allowDirectives = false) :
+    (h_adF : s_ad.allowDirectives = false) (h_col : sp_ind.col = k + 1) :
     ∃ sp', ScannerSurfCorr s' sp' ∧ TPendingNode.ContentPark (TLYamlStream sp_start) sp' c ev_c (k + 2) ev_o := by
-  obtain ⟨sp', h_lit, hcorr', _, _⟩ := TPendingNode.question_step hS hcorr hpeek h_dispatch h_adF h_route h_fl h_nx
+  obtain ⟨sp', h_lit, hcorr', _, _⟩ := TPendingNode.question_step hS hcorr hpeek h_dispatch h_adF h_route h_fl h_nx h_col
   exact ⟨sp', hcorr', .mapValue (k + 1) ev_o fun sp_mid ev_n h =>
     h_route _ _ (.explicitEmpty (k + 1) _ _ _ _ h_lit (.node (k + 1) .blockOut _ _ _ h))⟩
 
@@ -20989,10 +20989,10 @@ example : ∃ s_ad s' : ScannerState,
     scanNextToken_preprocess (ScannerState.mk' "?") = .ok (some (s_ad, '?')) ∧
     scanNextToken_dispatchBlockIndicators (ad s_ad) '?' = .ok (some s') ∧
     TLYamlStream ⟨['?'], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] :=
-  rootStep_closes '?' (by native_decide) (by native_decide) <| fun _ hf => .question 0 hf fun sp_k ev h => by
+  rootStep_closes '?' (by native_decide) (by native_decide) <| fun _ hf => .question 0 hf (fun sp_k ev h => by
     simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
       (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
-        (.single 0 _ _ _ ev (.zero _) h))
+        (.single 0 _ _ _ ev (.zero _) h))) rfl
 
 /-- `:`: the lone empty-key entry of a mapping at the document's indentation. -/
 example : ∃ s_ad s' : ScannerState,
@@ -21396,12 +21396,12 @@ lemma secondQuestion_closes : ∃ s₀ s₁ s_ad s' : ScannerState,
     scanNextToken_dispatchBlockIndicators (P146.ad s_ad) '?' = .ok (some s') ∧
     TLYamlStream ⟨['?', '\n', '?'], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] :=
   secondStep_closes '?' (by native_decide) (by native_decide)
-    (fun _ hf => .question 0 hf fun sp_k ev h => (rootMapBottom _ sp_k ev (.single 0 _ _ _ ev (.zero _) h)).close)
+    (fun _ hf => .question 0 hf (fun sp_k ev h => (rootMapBottom _ sp_k ev (.single 0 _ _ _ ev (.zero _) h)).close) rfl)
     (fun _ hf => TResumeFrames.questionRoute [] (ks := [])
       (by simpa using TResumeFrames.mapOpen (rootMapBottom _) (.zero _)
             (.explicitEmpty 0 _ _ _ [] (GLit.mk ['\n', '?'] 0)
               (TBlockIndented.empty 0 .blockOut _ _ (twoIn_ssl '?'))))
-      (.zero _) hf)
+      (.zero _) hf rfl)
 
 /-- `:⏎:`: the second `:` is the open mapping's next empty-key entry. -/
 lemma secondColon_closes : ∃ s₀ s₁ s_ad s' : ScannerState,
@@ -21857,10 +21857,10 @@ lemma dashRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable.
 
 lemma questionRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1) :
     TPendingNode.IndicatorRoute (TLYamlStream ⟨("?" : String).toList, 0⟩) s' ⟨("?" : String).toList, 0⟩ ([] ++ []) '?' :=
-  .question 0 hf fun sp_k ev h => by
+  .question 0 hf (fun sp_k ev h => by
     simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
       (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
-        (.single 0 _ _ _ ev (.zero _) h))
+        (.single 0 _ _ _ ev (.zero _) h))) rfl
 
 lemma colonRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1) :
     TPendingNode.IndicatorRoute (TLYamlStream ⟨(":" : String).toList, 0⟩) s' ⟨(":" : String).toList, 0⟩ ([] ++ []) ':' :=
@@ -26906,6 +26906,7 @@ example {sp_start sp_block sp_scan : SurfPos} {sc s_prep s' : ScannerState} {ev_
   | pendingProps _ _ _ _ _ _ _ _ _ _ _ _ _ hd => rw [hd] at hA; cases hA
   | pendingBlock _ _ _ _ _ _ _ _ hd => rw [hd] at hA; cases hA
   | pendingMapValue _ _ _ _ _ _ _ _ hd => rw [hd] at hA; cases hA
+  | pendingKey _ _ _ _ _ _ _ _ hd => rw [hd] at hA; cases hA
   | pendingBlockContent _ _ _ _ _ _ _ _ _ _ _ hd => rw [hd] at hA; cases hA
 end P182
 namespace P182Test
@@ -27744,6 +27745,8 @@ example {sp_start : SurfPos} {sc : ScannerState} (h : TFrames0 sp_start sc) : TD
     exact .pendingBlock _ _ n _ _ (fun _ _ h => (h1 _ _ h).close) h2 h3 h4 h5 h6
   | pendingMapValue _ _ n _ _ h1 h2 h3 h4 =>
     exact .pendingMapValue _ _ n _ _ (fun _ _ h => (h1 _ _ h).close) h2 h3 h4
+  | pendingKey _ _ n _ _ h1 h2 h3 h4 h5 h6 =>
+    exact .pendingKey _ _ n _ _ (fun _ _ h => (h1 _ _ h).close) h2 h3 h4 h5 h6
   | pendingBlockContent _ _ sg n _ _ h1 h2 h3 h4 h5 h6 =>
     exact .pendingBlockContent _ _ sg n _ _ (fun _ h => (h1 _ h).close)
       (fun _ h _ _ ht => (h2 _ h _ _ ht).close) h3 h4 h5 h6
@@ -27863,12 +27866,12 @@ lemma question_park {P : SurfPos → List Event → Prop} {n m : Nat} {c : YamlC
       TResumeFrames P ks sp_end (ev_c ++ ev_o ++ ev))
     (h_ind : SIndent m sp sp_ind)
     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1 + m + 1))
-    (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s') :
+    (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s') (h_col : sp_ind.col = n + 1 + m) :
     ∃ sp', GLit '?' sp_ind sp' ∧ ScannerSurfCorr s' sp' ∧ TSLYamlStream sp_start s' sp_block ev_c ev_o [] ∧
       TPendingNodeF (TResumeFrames P (FrameLevel.map (n + 1 + m) :: ks)) sp_start s' false sp_block sp'
         ev_c ev_o [] :=
   TPendingNode.indicator_step_park hS hcorr hpeek h_dispatch h_nd h_slots
-    (TResumeFrames.compactQuestionRoute h_route h_ind h_floor) h_next
+    (TResumeFrames.compactQuestionRoute h_route h_ind h_floor h_col) h_next
 
 lemma colon_park {P : SurfPos → List Event → Prop} {n m : Nat} {c : YamlContext} {ks : List FrameLevel}
     {sp_start sp_block sp sp_ind : SurfPos} {s_ad s' : ScannerState} {ev_c ev_o : List Event}
@@ -28461,6 +28464,222 @@ def testCompactPushes (state : IO.Ref TestCollector) : IO Unit := do
   check state "P200 G3 observed: the indent stack is strictly increasing before and after all 1,260 depth-0 steps" P200.g3
   check state "P200 the second step of `- ? a`, `- - a`, `- : a`, `? - a` conses the level at the cursor; `-⏎- a`, `- a` do not" (P200.stepB "- ? a" '?' && P200.stepB "- - a" '-' && P200.stepB "- : a" ':' && P200.stepB "? - a" '-' && !P200.stepB "-\n- a" '-' && !P200.stepB "- a" '-')
 end P200Test
+namespace P203
+/-! **Priority 203 (item 603): the 5 compact pushes left, by what `colon_step` and the `?` park need.**
+Over `P200`'s compact selector: at the `:` behind a `-`, the simple key the preprocess saves and its
+slots; at the `-` behind a `?`, the park's flag and column; the depth-0 steps off a `key` token by what
+they dispatch; the saved key's slots at every depth-0 step.  Predictions G1–G5: item 603 (committed
+before this instrument was written). -/
+open L4YAML L4YAML.Scanner
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+open L4YAML.Proofs.CouplingBridge (ScannerSurfCorr)
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge (TSLYamlStream)
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
+
+/-- The two slots at a possible saved key's token index are `placeholder`s. -/
+def slotsB (s : ScannerState) : Bool :=
+  !s.simpleKey.possible ||
+    ((s.tokens[s.simpleKey.tokenIndex]?.map (·.val)) == some YamlToken.placeholder &&
+     (s.tokens[s.simpleKey.tokenIndex + 1]?.map (·.val)) == some YamlToken.placeholder)
+
+structure Tally where
+  /-- the `:` behind a `-`: `allowed`/`notAllowed` × `saved`/`notSaved` × `id`/`cleared` × `slots`/`noSlots` × `noEk`/`ek` -/
+  colon : List (String × Nat) := []
+  /-- the `-` behind a `?`: `allowed`/`notAllowed` × `adj`/`far` × `mapAt`/`other` -/
+  dash : List (String × Nat) := []
+  /-- depth-0 steps by the last token (`key`, `value`) -/
+  behind : List (String × Nat) := []
+  /-- steps off a `key`: the dispatched character's class × `same`/`later` line -/
+  offKey : List (String × Nat) := []
+  /-- depth-0 steps with a possible saved key after the preprocess: `(all, both slots placeholder)` -/
+  slots : Nat × Nat := (0, 0)
+  deriving Repr, BEq
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          let (kind0, held) := P160.kindOf (pre.tokens.toList.map (·.val))
+          if kind0 == "key" || kind0 == "value" then
+            t := { t with behind := P111.bumpS t.behind kind0 }
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, c)) =>
+            if prep.simpleKey.possible then
+              t := { t with slots := (t.slots.1 + 1, t.slots.2 + (if slotsB prep then 1 else 0)) }
+            if kind0 == "key" then
+              let cls := if c == '-' || c == '?' || c == ':' then s!"{c}" else "content"
+              let ln := if prep.line == pre.line then "same" else "later"
+              t := { t with offKey := P111.bumpS t.offKey s!"{cls}/{ln}" }
+            let arm := P180.armOf pre post
+            let colonAt := (post.tokens.toList.getLast?.map (·.pos.offset)).getD 0
+            let wroteKey := (List.range post.tokens.size).any fun i =>
+              (post.tokens[i]?.map (·.val)) == some YamlToken.key &&
+              (pre.tokens[i]?.map (·.val)) != some YamlToken.key &&
+              (post.tokens[i]?.map (fun (x : Positioned YamlToken) => decide (x.pos.offset < colonAt))).getD false
+            let run := pre.directivesPresent && pre.allowDirectives
+            let need := P180.needOf arm kind0 held run wroteKey
+            let l0 := P191.lv pre
+            let lp := P191.lv prep
+            let lq := P191.lv post
+            if P191.relOf lp lq == "cons" && need != "route:implicitKey" && !lp.isEmpty &&
+                (lq.head?.map (·.1)) != some (P193.lineIndent s prep.offset) then
+              let al := if pre.simpleKeyAllowed then "allowed" else "notAllowed"
+              let tcol := (pre.tokens.toList.getLast?.map (·.pos.col)).getD 0
+              if kind0 == "blockEntry" && c == ':' then
+                let sv := if prep.simpleKey.possible && prep.simpleKey.pos.col == prep.col then "saved" else "notSaved"
+                let ck := if reprStr (scanValueClearKey prep) == reprStr prep then "id" else "cleared"
+                let sl := if prep.simpleKey.possible && slotsB prep then "slots" else "noSlots"
+                let ek := if prep.explicitKeyLine.isNone then "noEk" else "ek"
+                t := { t with colon := P111.bumpS t.colon s!"{al}/{sv}/{ck}/{sl}/{ek}" }
+              if kind0 == "key" && c == '-' then
+                let adj := if pre.col == tcol + 1 then "adj" else "far"
+                let top := if l0.head? == some (tcol, false) then "mapAt" else "other"
+                t := { t with dash := P111.bumpS t.dash s!"{al}/{adj}/{top}" }
+          | _ => pure ()
+    | none => pure ()
+  return t
+
+def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+
+def g1 : Bool := corpus.colon == [("allowed/saved/id/slots/noEk", 3)]
+def g2 : Bool := corpus.dash == [("allowed/adj/mapAt", 2)]
+def g3 : Bool := corpus.behind == [("value", 157), ("key", 26)]
+def g4 : Bool := corpus.offKey == [("content/same", 21), (":/later", 3), ("-/same", 2)]
+def g5 : Bool := corpus.slots == (1260, 1260)
+#guard g1 && g2 && g3 && g4 && g5
+
+/-- The preprocessed state of the second step of `inp`, NAMED. -/
+def prepOf (inp : String) : ScannerState :=
+  match scanNextToken_preprocess (P182.afterSeedStep inp) with
+  | .ok (some (p, _)) => p
+  | _ => P182.afterSeedStep inp
+
+/-- The state the block-indicator dispatcher gives at `prepOf inp`, NAMED. -/
+def postOf (inp : String) (c : Char) : ScannerState :=
+  match scanNextToken_dispatchBlockIndicators (P146.ad (prepOf inp)) c with
+  | .ok (some p) => p
+  | _ => prepOf inp
+
+def preB (inp : String) (c : Char) : Bool :=
+  match scanNextToken_preprocess (P182.afterSeedStep inp) with
+  | .ok (some (_, c')) => c' == c
+  | _ => false
+
+def stepB (inp : String) (c : Char) : Bool :=
+  !(prepOf inp).directivesPresent &&
+  match scanNextToken_dispatchBlockIndicators (P146.ad (prepOf inp)) c, scanNextToken (P182.afterSeedStep inp) with
+  | .ok (some p), .ok (some q) => reprStr p == reprStr q
+  | _, _ => false
+
+lemma pre_eq {inp : String} {c : Char} (h : preB inp c = true) :
+    scanNextToken_preprocess (P182.afterSeedStep inp) = .ok (some (prepOf inp, c)) := by
+  unfold preB at h; unfold prepOf
+  rcases hh : scanNextToken_preprocess (P182.afterSeedStep inp) with e | (_ | ⟨p, c'⟩) <;>
+    rw [hh] at h <;> simp at h
+  subst h; rfl
+
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+lemma step_eq {inp : String} {c : Char} (h : stepB inp c = true) :
+    IndicatorStep (prepOf inp) (postOf inp c) c := by
+  unfold stepB at h
+  simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+  refine ⟨h.1, ?_⟩
+  have h2 := h.2
+  unfold postOf
+  change scanNextToken_dispatchBlockIndicators (P146.ad (prepOf inp)) c = _
+  rcases hh : scanNextToken_dispatchBlockIndicators (P146.ad (prepOf inp)) c with e | (_ | p) <;>
+    rw [hh] at h2 <;> simp at h2
+
+/-- `AllKeysPlaceholderInv` as a check, for a state with no stacked key. -/
+def akpiB (s : ScannerState) : Bool :=
+  s.simpleKeyStack.size == 0 && (!s.simpleKey.possible ||
+    ((s.tokens[s.simpleKey.tokenIndex]?.map (·.val)) == some YamlToken.placeholder &&
+     (s.tokens[s.simpleKey.tokenIndex + 1]?.map (·.val)) == some YamlToken.placeholder))
+
+open L4YAML.Proofs.ScannerPlainScalarValid in
+lemma akpi_of {s : ScannerState} (h : akpiB s = true) : AllKeysPlaceholderInv s := by
+  unfold akpiB at h
+  simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, Bool.not_eq_true'] at h
+  obtain ⟨h2, h1⟩ := h
+  refine ⟨fun hp => ?_, fun j hj => by omega, fun _ j hj => by omega, fun j hj => by omega⟩
+  rcases h1 with h1 | ⟨ha, hb⟩
+  · rw [h1] at hp; cases hp
+  · have h1 : s.simpleKey.tokenIndex < s.tokens.size := by
+      by_cases hn : s.simpleKey.tokenIndex < s.tokens.size
+      · exact hn
+      · rw [Array.getElem?_eq_none (by omega)] at ha; cases ha
+    have h2 : s.simpleKey.tokenIndex + 1 < s.tokens.size := by
+      by_cases hn : s.simpleKey.tokenIndex + 1 < s.tokens.size
+      · exact hn
+      · rw [Array.getElem?_eq_none (by omega)] at hb; cases hb
+    refine ⟨h1, h2, fun _ => ?_, fun _ => ?_⟩
+    · rw [Array.getElem?_eq_getElem h1] at ha; simpa using ha
+    · rw [Array.getElem?_eq_getElem h2] at hb; simpa using hb
+
+def dashColonA : String := "- : a"
+def qDashA : String := "? - a"
+
+#guard preB dashColonA ':' && stepB dashColonA ':' && preB qDashA '-' && stepB qDashA '-'
+-- Refutable: the named step is the scanner's; a wrong character is no step.
+#guard !preB dashColonA '-' && !stepB dashColonA '-' && !preB qDashA '?' && !stepB "- a" ':'
+#guard P191.lv (postOf dashColonA ':') == [(2, false), (0, true)] &&
+  P191.lv (postOf qDashA '-') == [(2, true), (0, false)]
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- **`- : a`: the `:` behind the `-` gives the frames' state itself**, `compactColon_of_block` CONSUMED
+off the hand-built `-` park, at the named preprocess result. -/
+lemma dashColonA_frames : TFrames0 ⟨dashColonA.toList, 0⟩ (postOf dashColonA ':') := by
+  have hl : levelsOf (P182.afterSeedStep dashColonA) = [FrameLevel.seq 0] := by native_decide
+  refine compactColon_of_block (sp_block := ⟨dashColonA.toList, 0⟩) (sp_scan := ⟨[' ', ':', ' ', 'a'], 1⟩)
+    (sp_prep := ⟨[':', ' ', 'a'], 2⟩) (n := 0) (ctx := .blockIn) (ev_c := []) (ev := [])
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+    (fun sp_mid ev_n h => ?_) rfl (by native_decide)
+    ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩
+    (by native_decide) (P191.sentinel_of (by native_decide)) (P191.mono_of (by native_decide))
+    (akpi_of (by native_decide))
+    (pre_eq (by native_decide)) (step_eq (by native_decide))
+    ⟨.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
+      by native_decide, by native_decide, ⟨['-', ' '], by native_decide⟩, by native_decide⟩
+    (.cons _ _ _ (.space _ _) (.nil _)) (by native_decide) (by native_decide)
+  rw [hl]
+  change TResumeFrames (TLYamlStream ⟨['-', ' ', ':', ' ', 'a'], 0⟩) _ _ _
+  simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', ':', ' ', 'a'] 0)
+    (gnotSpace _ _) h
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- **`? - a`: the `-` behind the `?` gives the frames' state itself**, `compactOpen_of_block` CONSUMED
+off the hand-built `?` park (`pendingKey`'s fields), at the named preprocess result. -/
+lemma qDashA_frames : TFrames0 ⟨qDashA.toList, 0⟩ (postOf qDashA '-') := by
+  have hl : levelsOf (P182.afterSeedStep qDashA) = [FrameLevel.map 0] := by native_decide
+  refine compactOpen_of_block (sp_block := ⟨qDashA.toList, 0⟩) (sp_scan := ⟨[' ', '-', ' ', 'a'], 1⟩)
+    (sp_prep := ⟨['-', ' ', 'a'], 2⟩) (n := 0) (ctx := .blockOut) (ev_c := []) (ev := [])
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+    (fun sp_mid ev_n h => ?_) rfl (by native_decide)
+    ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
+      by native_decide, by native_decide, ⟨['?'], by native_decide⟩, by native_decide⟩
+    (by native_decide) (P191.sentinel_of (by native_decide)) (P191.mono_of (by native_decide))
+    (pre_eq (by native_decide)) (step_eq (by native_decide)) (.inl rfl)
+    ⟨.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
+      by native_decide, by native_decide, ⟨['?', ' '], by native_decide⟩, by native_decide⟩
+    (.cons _ _ _ (.space _ _) (.nil _)) (by native_decide)
+  rw [hl]
+  change TResumeFrames (TLYamlStream ⟨['?', ' ', '-', ' ', 'a'], 0⟩) _ _ _
+  simpa using TResumeFrames.mapOpen (P147.rootMapBottom _) (.zero _)
+    (.explicitEmpty 0 _ _ _ _ (GLit.mk [' ', '-', ' ', 'a'] 0) h)
+end P203
+namespace P203Test
+def testCompactColon (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P203 G1 observed: the 3 `:` behind a `-` take a simple key, save it at the cursor, clear nothing, hold two placeholders, with no `?` pending" P203.g1
+  check state "P203 G2 observed: the 2 `-` behind a `?` take a simple key, one column behind the `?`, on a mapping level at its column" P203.g2
+  check state "P203 G3 observed: 157 depth-0 steps behind a `value`, 26 behind a `key`" P203.g3
+  check state "P203 G4 observed: off a `key`, 21 content on its line, 3 `:` on a later line, 2 `-` on its line" P203.g4
+  check state "P203 G5 observed: a possible saved key holds two placeholders after all 1,260 preprocesses" P203.g5
+  check state "P203 the named second step of `- : a` and `? - a` is the scanner's; a wrong character is no step" (P203.preB P203.dashColonA ':' && P203.stepB P203.dashColonA ':' && P203.preB P203.qDashA '-' && P203.stepB P203.qDashA '-' && !P203.preB P203.dashColonA '-' && !P203.stepB "- a" ':')
+end P203Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -28969,6 +29188,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P196Test.testLanding state
   P198Test.testRootPushes state
   P200Test.testCompactPushes state
+  P203Test.testCompactColon state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
