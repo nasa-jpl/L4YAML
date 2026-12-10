@@ -257,6 +257,9 @@ def posLine (p : Pos) : String := s!"{p.decl}{p.site} {p.kind} ∨ {p.alt}"
 -- `km_push_at_open` ×2, `close_col_of_base` ×2, `flowKeyPack_of_close.h_base` ×2, `flowOpen_stamp` / `flowOpen_marker` ×4),
 -- inrTrivial 484 → 460, writers 39 → 37, paid 26 → 24, conclusions 11 → 9, spent 104 → 102 — the base slot's stamp /
 -- marker `∨ True` conjuncts deleted; the close decides both on its own state.
+-- 2026-12-10 (item 608): positions 256 → 258 (nested +2, True +2), on the owner's word (2026-12-10) — the cover conjunct of the park field
+-- `pendingProps.h_closeFEV` and of `accum_block_on_closeThenBlock.h_valFV`, each in its source's `∨ True` shape; inrTrivial falls
+-- 447 → 444 (`accum_content_pending` ×74 → ×71: the three `h_closeFEV_k` folds relay; `accum_block_on_closeThenBlock` stays ×26, one relay and one decline on the slot branch).
 def expectedSummary : String :=
 -- Item 519: inrTrivial 497 → 495 — the two flow-close `h_vpack` `Or.inr trivial` arms are PAID from `vslot`
 -- (the `h_framesV` arms keep their `[]` cover decline); shrink-only.
@@ -265,7 +268,7 @@ def expectedSummary : String :=
 -- Item 592: inrTrivial 458 → 461, on the owner's word (2026-12-09) — four writes of `accum_block_pending` counted apart by binder depth (`pendingProps` has one more field), no new type; one decline of `accum_block_on_pendingBlockContent` gone.
   -- Item 602: positions 252 → 253, on the owner's word (2026-12-10) — `accum_block_on_pendingContent.h_mapFV108` states the cover it relays, in its source's `∨ True` shape; inrTrivial 451 → 449 (its two writes relay).
   -- Item 604: positions 253 → 256, on the owner's word (2026-12-10) — `h_resV_land` of `colon_open_map`, `question_open_map` and `indicator_open_map` states the cover it relays, in its source's `∨ True` shape; inrTrivial 449 → 447 (one write each in the first two is now a relay).
-  "positions=256 top=162 nested=94 True=181 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=447"
+  "positions=258 top=162 nested=96 True=183 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=444"
 
 -- Item 508 (2026-11-14): `entryKeyPack_of_dispatch` took the `h_dead` premise after `h_preprocess`,
 -- so its `h_nodeS` / `h_nodeSF` positions read [31] / [32] (were [30] / [31]) — an index shift, not a
@@ -306,6 +309,7 @@ def expectedPositions : List String :=
     "L4YAML.Proofs.StreamAccum.PendingNode.pendingProps[26].h_closeFV top ∨ PackAlt",
     "L4YAML.Proofs.StreamAccum.PendingNode.pendingProps[26].h_closeFV nested ∨ True",
     "L4YAML.Proofs.StreamAccum.PendingNode.pendingProps[28].h_closeFEV top ∨ PackAlt",
+    "L4YAML.Proofs.StreamAccum.PendingNode.pendingProps[28].h_closeFEV nested ∨ True",
     "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[13].h_kslot top ∨ PackAlt",
     "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[14].h_closeF top ∨ True",
     "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[14].h_closeF nested ∨ True",
@@ -358,6 +362,7 @@ def expectedPositions : List String :=
     "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock[31].h_mapFV top ∨ PackAlt",
     "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock[31].h_mapFV nested ∨ True",
     "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock[32].h_valFV top ∨ True",
+    "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock[32].h_valFV nested ∨ True",
     "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock[13].h_kslot top ∨ PackAlt",
     "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock[29].h_seqF_old top ∨ True",
     "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock[30].h_kslotUp top ∨ PackAlt",
@@ -905,7 +910,7 @@ def expectedWriters : List String :=
   "L4YAML.Proofs.StreamAccum.accum_content_on_noPending ×12 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingBlock_indented ×24 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented ×29 (StreamAccum)",
-  "L4YAML.Proofs.StreamAccum.accum_content_pending ×74 (StreamAccum)",
+  "L4YAML.Proofs.StreamAccum.accum_content_pending ×71 (StreamAccum)",
   -- Item 519 (review round): ×67 → ×68 — the `pendingBlock` / `pendingMapValue` `vslot` fallback chains each end in one decline, the first draft's single decline gone (+2 −1).
   "L4YAML.Proofs.StreamAccum.accum_flow_open_depth0 ×47 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_step_flow ×4 (StreamAccum)",

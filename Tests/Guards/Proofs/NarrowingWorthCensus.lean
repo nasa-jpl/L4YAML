@@ -552,8 +552,9 @@ def chainKeySet : Std.HashSet String :=
 -- 2026-11-02 (item 422): the two re-counted `h_kslotUp` rows (see `expectedWorthLedger`).
 -- Item 604: innerPairs 14 → 16, innerSplits 57 → 62 — `h_resV_land` at `colon_open_map` (2) and `question_open_map` (3) reads `inner`.
 def expectedWorthTally : String :=
-  "pairs=37 splits=109 sup=100 chainPairs=0 chainSplits=0 innerPairs=16 \
-innerSplits=62"
+  -- Item 608: innerPairs 16 → 17, innerSplits 62 → 63 — `accum_block_on_closeThenBlock.h_valFV` (see `expectedWorthLedger`).
+  "pairs=37 splits=109 sup=100 chainPairs=0 chainSplits=0 innerPairs=17 \
+innerSplits=63"
 
 /-- The ledger, worth-first.  `chain` is §3's verdict — a narrowing here lands
     on another unconditional inhabitant; `inner` means the face carries a
@@ -615,8 +616,9 @@ def expectedWorthLedger : List String :=
    "splits=1 sup=11 - h_mk :: accum_block_on_closeThenBlock#20",
    "splits=1 sup=11 - h_pr :: accum_block_on_closeThenBlock#30",
    "splits=1 sup=11 - h_sfx :: accum_block_on_closeThenBlock#19",
-   "splits=1 sup=11 - h_valFV :: accum_block_on_closeThenBlock#32",
    "splits=1 sup=11 inner h_mapFV :: accum_block_on_closeThenBlock#31",
+   -- Item 608: `-` → `inner` — `h_valFV` now states the nested cover `∨ True`.
+   "splits=1 sup=11 inner h_valFV :: accum_block_on_closeThenBlock#32",
    "splits=1 sup=1 - h_explUp_chainD :: colon_open_map#28",
    "splits=1 sup=1 - h_explUp_chainD :: question_open_map#29",
    "splits=1 sup=1 - h_kslot :: accum_block_on_pendingBlockContent#16",
