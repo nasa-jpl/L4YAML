@@ -923,7 +923,7 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- and v4.36.0 does not: 26 `eq_def` unfold lemmas (the `YamlValue.resolveAliases*` / `adaptForFlowContext` / `stripAnchors` and
 -- `Grammar.toYamlValue` / `stripAnnotations` families, `Emit.emit`, three scanner loops, …) and `ValidNode.plainScalar{Block,Flow}.congr_simp`.
 -- 2026-12-04 (item 561): theorems +2 (6437 with #361) — two of `seed_accum`, `seed_flow_inv`, `SDepth0.step` are counted (which two not read).
-def expectedNoopTally : String := "theorems=6438 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+def expectedNoopTally : String := "theorems=6439 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries

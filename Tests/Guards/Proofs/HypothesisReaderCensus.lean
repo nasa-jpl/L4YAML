@@ -662,7 +662,8 @@ def expectedModuleTally : String :=
 -- 2026-12-04 (item 561): constants, decls and RELAY +1 each — `seed_accum`, the seed of `scan_content_gives_stream_v2` as its own lemma.
 -- 2026-12-07 (item 584): constants, decls +1 and READ +2 — the content park's no-pop arm (`accum_block_on_pendingBlockContent`); the one new generated constant was not identified by name.
 -- 2026-12-09 (item 590): eta +1 and READ +1 — the constructor field `pendingBlockContent.h_lvl` and the binder `h_lvl_old` that reads it.
-  "constants=1746 decls=1390 eta=615 FIELD=174 READ=1406 RELAY=2921 RETURN=57 \
+-- 2026-12-09 (item 597): READ −2, RELAY +1; constants and decls level (+1 `seqTop_refuted_at_colon_cleared`, −1 a `Classical.em` destructuring auxiliary) — `h_surv` leaves the three `seqTop_refuted_at_indicator*` lemmas.
+  "constants=1746 decls=1390 eta=615 FIELD=174 READ=1404 RELAY=2922 RETURN=57 \
 UNUSED=27"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.

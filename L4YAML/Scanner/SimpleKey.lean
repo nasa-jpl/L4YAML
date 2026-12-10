@@ -345,6 +345,11 @@ def scanValueValidate (s : ScannerState) : Except ScanError Unit := do
         throw (.sameLineExplicitValue s.line s.col)
       else if (s.col : Int) != s.currentIndent then
         throw (.misindentedExplicitValue s.line s.col s.currentIndent)
+      -- Item 597: §8.2.1 for the keyless `:` — a sequence's own column takes `-` entries only
+      -- (`? - a⏎  : c`); the saved-key check above does not see it once the `?` cleared the key.
+      -- A dedented `:` (`? - a⏎: b`) is not here: preprocessing has popped the sequence.
+      else if atSequenceIndent s then
+        throw (.trailingContent s.line s.col)
   -- Item 48: §8.2.2 [194] — an implicit value is `s-l+block-node`, which has
   -- no same-line mapping, so a SECOND block-context value indicator on an
   -- implicit `:`'s line has no derivation (`k: v : w`, `k: v: w`,
