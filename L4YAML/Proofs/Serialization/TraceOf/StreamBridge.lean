@@ -3024,8 +3024,8 @@ lemma scanValue_indents_eq {s s' : ScannerState} (h : scanValue s = .ok s') :
   simp [L4YAML.Proofs.ScannerLoopInvariant.advance_indents,
     L4YAML.Proofs.PreprocessIndentStable.emit_indents]
 
-/-- **A `:` on a fresh key at the cursor, right of the top level and with no `?` pending, opens a
-mapping level at the cursor**: the preprocess pops nothing, `scanValueClearKey` is the identity and
+/-- **A `:` on a fresh key at the cursor, right of the top level and with no `?` pending on another
+line, opens a mapping level at the cursor**: the preprocess pops nothing, `scanValueClearKey` is the identity and
 `scanValuePrepare` pushes at the saved key's column. -/
 lemma levelsOf_open_colon_of_right {sc s_prep s' : ScannerState}
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
@@ -3033,7 +3033,7 @@ lemma levelsOf_open_colon_of_right {sc s_prep s' : ScannerState}
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
     (h_right : s_prep.currentIndent < (s_prep.col : Int))
     (h_poss : s_prep.simpleKey.possible = true) (h_pcol : s_prep.simpleKey.pos.col = s_prep.col)
-    (h_nek : s_prep.explicitKeyLine = none) :
+    (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line) :
     levelsOf s' = FrameLevel.map s_prep.col :: levelsOf sc := by
   have h1 : s_prep.indents = sc.indents := by
     rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
@@ -3044,11 +3044,15 @@ lemma levelsOf_open_colon_of_right {sc s_prep s' : ScannerState}
     { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) = s_ad at h_dispatch
   have h3 : s_ad.indents = sc.indents ∧ s_ad.inFlow = false ∧
       s_ad.currentIndent = s_prep.currentIndent ∧ s_ad.simpleKey = s_prep.simpleKey ∧
-      s_ad.explicitKeyLine = none := by
+      (∀ l, s_ad.explicitKeyLine = some l → l = s_ad.line) := by
     rw [← h_ad, ← h1]; split <;> exact ⟨rfl, h_noflow, rfl, rfl, h_nek⟩
   obtain ⟨h_ind, h_nf, h_ci, h_sk, h_ek⟩ := h3
   have hk := scanValue_indents_eq (L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue h_dispatch)
-  have h_id : scanValueClearKey s_ad = s_ad := by unfold scanValueClearKey; rw [h_ek]
+  have h_id : scanValueClearKey s_ad = s_ad := by
+    unfold scanValueClearKey
+    cases h_e : s_ad.explicitKeyLine with
+    | none => rfl
+    | some l => simp [h_ek l h_e]
   have h_gt : (s_ad.simpleKey.pos.col : Int) > s_ad.currentIndent := by
     rw [h_sk, h_pcol, h_ci]; exact h_right
   rw [h_id] at hk
@@ -3057,8 +3061,38 @@ lemma levelsOf_open_colon_of_right {sc s_prep s' : ScannerState}
   rw [levelsOf_push h_base (hk.trans (by rw [h_ind])), h_sk, h_pcol]
   simp [FrameLevel.ofEntry]
 
+/-- The saved key's two slots after the preprocess are `placeholder`s, read at the dispatch state. -/
+lemma slots_of_akpi {sc s_prep : ScannerState}
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
+    (h_akpi : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv sc) :
+    (if s_prep.allowDirectives then
+      { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).simpleKey.possible = true →
+      ∀ i t, i = (if s_prep.allowDirectives then
+        { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).simpleKey.tokenIndex ∨
+        i = (if s_prep.allowDirectives then
+        { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).simpleKey.tokenIndex + 1 →
+      (if s_prep.allowDirectives then
+        { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).tokens.toList[i]? = some t →
+      t.val = .placeholder := by
+    rw [show (if s_prep.allowDirectives then
+        { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).tokens = s_prep.tokens by
+          split <;> rfl,
+      show (if s_prep.allowDirectives then
+        { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).simpleKey = s_prep.simpleKey by
+          split <;> rfl]
+    intro hp i t hi ht
+    obtain ⟨h1, h2, h3, h4⟩ :=
+      (L4YAML.Proofs.ScannerPlainScalarValid.preprocess_preserves_AllKeysPlaceholderInv
+        sc s_prep ':' h_pre h_akpi).1 hp
+    rw [Array.getElem?_toList] at ht
+    rcases hi with rfl | rfl
+    · rw [Array.getElem?_eq_getElem h1] at ht
+      cases ht; exact h3 h1
+    · rw [Array.getElem?_eq_getElem h2] at ht
+      cases ht; exact h4 h2
+
 /-- **The compact `:` behind a `-`** (`- : a`): a `:` on the park's own line, right of the top level,
-with no `?` pending, opens a mapping level at its column `n + 1 + m` on an empty key and parks behind
+with no `?` pending on another line, opens a mapping level at its column `n + 1 + m` on an empty key and parks behind
 the indicator; the level's frame is `compactMapOpen` over the park's route at `[195]`'s empty key.
 `h_close`, `h_col` and `h_sk` are the `-` park's fields; the saved key's slots are the scanner's
 `AllKeysPlaceholderInv`. -/
@@ -3076,7 +3110,7 @@ lemma compactColon_of_block {sp_start sp_block sp_scan sp_prep : SurfPos} {sc s_
     (h_c : IndicatorStep s_prep s' ':')
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep) (h_ws : GStar SSWhite sp_scan sp_prep)
     (h_right : s_prep.currentIndent < (s_prep.col : Int))
-    (h_nek : s_prep.explicitKeyLine = none) :
+    (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line) :
     TFrames0 sp_start s' := by
   have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
   have h_noflow : s_prep.inFlow = false := by unfold ScannerState.inFlow; rw [h_fl]; rfl
@@ -3105,31 +3139,7 @@ lemma compactColon_of_block {sp_start sp_block sp_scan sp_prep : SurfPos} {sc s_
         { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).tokens = s_prep.tokens by
           split <;> rfl]
       exact (preprocess_goOut h_pre).trans hS.events⟩
-  have h_slots : (if s_prep.allowDirectives then
-      { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).simpleKey.possible = true →
-      ∀ i t, i = (if s_prep.allowDirectives then
-        { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).simpleKey.tokenIndex ∨
-        i = (if s_prep.allowDirectives then
-        { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).simpleKey.tokenIndex + 1 →
-      (if s_prep.allowDirectives then
-        { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).tokens.toList[i]? = some t →
-      t.val = .placeholder := by
-    rw [show (if s_prep.allowDirectives then
-        { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).tokens = s_prep.tokens by
-          split <;> rfl,
-      show (if s_prep.allowDirectives then
-        { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).simpleKey = s_prep.simpleKey by
-          split <;> rfl]
-    intro hp i t hi ht
-    obtain ⟨h1, h2, h3, h4⟩ :=
-      (L4YAML.Proofs.ScannerPlainScalarValid.preprocess_preserves_AllKeysPlaceholderInv
-        sc s_prep ':' h_pre h_akpi).1 hp
-    rw [Array.getElem?_toList] at ht
-    rcases hi with rfl | rfl
-    · rw [Array.getElem?_eq_getElem h1] at ht
-      cases ht; exact h3 h1
-    · rw [Array.getElem?_eq_getElem h2] at ht
-      cases ht; exact h4 h2
+  have h_slots := slots_of_akpi h_pre h_akpi
   have h_nd' : s'.allowDirectives = false :=
     (L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives h_dispatch).trans h_nd
   have h_base' : L4YAML.Proofs.IndentStackBase.SentinelBase s' :=
@@ -3214,6 +3224,188 @@ lemma indicatorOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState
         .mapValue n _ (fun _ _ h => h_close _ _ (.node _ _ _ _ _ h)), h_floor, h_next⟩))
     · exact .inl (compactOpen_of_block hS h_close h_col h_sk h_corr h0 h_base h_mono h_pre h_c hc hcorr_prep
         h_ws h_right)
+  | pendingBlockContent _ _ sp_gram _ _ _ h_closable _ h_run _ h_off =>
+    exact .inr (.inl (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun sp h => (h_closable sp h).close,
+      h_run, h_off⟩))
+
+/-- **The root `:` at a landing**: a `:` on a fresh key at a line's indentation, right of the top
+level and with no `?` pending on another line, opens a mapping level at its column `k` on an empty key
+(`[195]`'s `e-node`) and parks behind the indicator; the level's frame is `mapOpen` over the park's
+node route at the landing.  The saved key's slots are the scanner's `AllKeysPlaceholderInv`. -/
+lemma rootColon_of_landing {sp_start sp_block sp_scan sp_node sp_mid sp_prep : SurfPos}
+    {sc s_prep s' : ScannerState} {ev_c ev : List Event}
+    (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
+    (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
+    (h_akpi : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv sc)
+    (h_poss : s_prep.simpleKey.possible = true) (h_pcol : s_prep.simpleKey.pos.col = s_prep.col)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
+    (h_c : IndicatorStep s_prep s' ':')
+    (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
+    (h_ssl : SSLComments sp_node sp_mid) (h_col : sp_mid.col = 0)
+    (h_ws : GStar SSWhite sp_mid sp_prep) (h_suf : sp_mid.chars <:+ sp_scan.chars)
+    (h_right : s_prep.currentIndent < (s_prep.col : Int))
+    (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
+    (h_node : ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_node sp_m ev_n →
+      TResumeFrames (TLYamlStream sp_start) (levelsOf sc) sp_m (ev_c ++ ev ++ ev_n)) :
+    TFrames0 sp_start s' := by
+  have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
+  have h_noflow : s_prep.inFlow = false := by unfold ScannerState.inFlow; rw [h_fl]; rfl
+  have h_pk := preprocess_some_peek h_pre
+  have h_dispatch := h_c.2
+  have h_next' := dispatchBlock_next_of_some h_noflow h_pk h_dispatch
+  refine (L4YAML.Proofs.StreamAccum.gstar_white_sIndent_or_tab h_ws).elim (fun h_ind => ?_) (fun h_tab =>
+    (L4YAML.Proofs.StreamAccum.tab_refutes_dispatch h_noflow h_corr h_suf h_col hcorr_prep h_ws h_tab
+      h_pre h_dispatch).elim)
+  obtain ⟨k, h_ind⟩ := h_ind
+  have hk : sp_prep.col = k := by
+    have := L4YAML.Proofs.StreamAccum.SIndent_col h_ind; rw [h_col] at this; omega
+  have h_colk : s_prep.col = k := by rw [← hcorr_prep.col_eq]; exact hk
+  have h_lv := levelsOf_open_colon_of_right h_pre h_c h_noflow h_base h_right h_poss h_pcol h_nek
+  rw [h_colk] at h_lv
+  have hcorr_ad := corr_of_allowDirectives_update hcorr_prep
+  have hpeek_ad : (if s_prep.allowDirectives then
+      { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).peek? = some ':' := by
+    split <;> exact h_pk
+  have h_nd := allowDirectives_update_false s_prep
+  have hS_ad : TSLYamlStream sp_start (if s_prep.allowDirectives then
+      { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) sp_block ev_c ev [] :=
+    ⟨hS.stream, by
+      rw [show (if s_prep.allowDirectives then
+        { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).tokens = s_prep.tokens by
+          split <;> rfl]
+      exact (preprocess_goOut h_pre).trans hS.events⟩
+  have h_slots := slots_of_akpi h_pre h_akpi
+  have h_nd' : s'.allowDirectives = false :=
+    (L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives h_dispatch).trans h_nd
+  have h_base' : L4YAML.Proofs.IndentStackBase.SentinelBase s' :=
+    L4YAML.Proofs.IndentStackBase.dispatchBlockIndicators_base h_dispatch
+      ((L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base).of_indents_eq (by split <;> rfl))
+  have h_mono' : L4YAML.Proofs.IndentStackMono.Mono s' :=
+    L4YAML.Proofs.IndentStackMono.dispatchBlockIndicators_mono h_dispatch
+      ((L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono).of_indents_eq (by split <;> rfl))
+      ((L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base).of_indents_eq (by split <;> rfl))
+  obtain ⟨sp', -, hcorr', hS', hP'⟩ := colon_step
+    (P := TResumeFrames (TLYamlStream sp_start) (FrameLevel.map k :: levelsOf sc)) (n := k) hS_ad hcorr_ad hpeek_ad
+    h_dispatch h_nd h_slots
+    (fun _ _ ev' hl hv => TResumeFrames.mapOpen (fun sp_end ev'' h => h_node _ _ (by
+      simpa using TBlockNode.blockMap 0 .blockIn k _ _ _ _ [] ev'' (.none _) h_ssl
+        (by simpa using h))) h_ind (.emptyKeyNode k _ _ _ ev' hl hv))
+    (L4YAML.Proofs.StreamAccum.indicator_floor_colon_at_col_of_save hk hcorr_prep
+      (by split <;> exact h_noflow) h_pcol h_pre h_dispatch) h_next'
+  exact ⟨false, _, sp', _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun,
+    (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono'⟩
+
+/-- **The `:` that opens a level on an empty key, off the frames' depth-0 state**: the root push
+where directives are allowed and behind `---`, the compact push behind a `-` or a `?` on its own line; the rest is
+`IndicatorResidue`, the indicator at or left of the top level, or a `?` pending on another line.
+`h_dirk`, `h_markk`: a simple key is allowed where directives are (the seed, behind `...`) and behind `---`. -/
+lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
+    (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
+    (h_akpi : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv sc)
+    (h_dirk : sc.allowDirectives = true → sc.simpleKeyAllowed = true)
+    (h_markc : sc.docStartLine = some sc.line → sc.col ≠ 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
+    (h_c : IndicatorStep s_prep s' ':') :
+    TFrames0 sp_start s' ∨ IndicatorResidue sp_start sc ':' ∨ (s_prep.col : Int) ≤ s_prep.currentIndent ∨
+      ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line := by
+  by_cases h_left : (s_prep.col : Int) ≤ s_prep.currentIndent
+  · exact .inr (.inr (.inl h_left))
+  have h_right : s_prep.currentIndent < (s_prep.col : Int) := by omega
+  by_cases h_ek : ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line
+  · exact .inr (.inr (.inr h_ek))
+  have h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line := fun l hl =>
+    Classical.byContradiction fun hne => h_ek ⟨l, hl, hne⟩
+  obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp, h_e, h_base, h_mono⟩ := hT
+  have h_dpsc : sc.directivesPresent = false := by
+    rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ h_pre]; exact h_c.1
+  have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
+  have h_noflow : s_prep.inFlow = false := by unfold ScannerState.inFlow; rw [h_fl]; rfl
+  obtain ⟨sp_prep, hcorr_prep⟩ :=
+    L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc sp_scan h_corr s_prep ':' h_pre
+  have h_pk := preprocess_some_peek h_pre
+  cases bT with
+  | true => rw [h_bdp rfl] at h_dpsc; cases h_dpsc
+  | false =>
+  cases hP with
+  | noPending _ _ h_col h_nodoc h_nil hd =>
+    subst h_nil
+    have h_lv0 := h_e hd
+    obtain ⟨sp_mid, sp_ws, sp_p, h_disj, h_ws, -, h_corr_p, h_pk', h_suf⟩ :=
+      preprocess_some_ssl_comments_landing sc _ s_prep ':' h_corr h_pre (GStar.nil _)
+        (fun _ h => absurd (by rw [← h_corr.col_eq]; exact h_col) h)
+    obtain rfl := ScannerSurfCorr_unique hcorr_prep h_corr_p
+    obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [h_pk]; simp)
+    rcases h_disj with ⟨h_ssl, h_col', -⟩ | ⟨-, h, -⟩
+    · exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col (h_dirk hd) h_noflow h_pre).1
+        (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col (h_dirk hd) h_noflow h_pre).2 h_pre h_c
+        hcorr_prep h_ssl h_col' h_ws h_suf h_right h_nek
+        (fun sp_m ev_n h => by
+          rw [h_lv0]; exact .bottom _ _ (by simpa using TLYamlStream.bareRoute h_nodoc sp_m ev_n h)))
+    · exact absurd h_col h
+  | pendingDocEnd _ _ _ h_marker h_line h_next hd =>
+    have h_lv0 := h_e hd
+    obtain ⟨sp_mid, sp_ws, sp_p, h_disj, h_ws, -, h_corr_p, h_pk', h_suf⟩ :=
+      preprocess_some_ssl_comments_landing sc _ s_prep ':' h_corr h_pre (GStar.nil _)
+        (fun _ _ => h_next.gate)
+    obtain rfl := ScannerSurfCorr_unique hcorr_prep h_corr_p
+    obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [h_pk]; simp)
+    rcases h_disj with ⟨h_ssl, h_col', -⟩ | ⟨rfl, -⟩
+    · exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col (h_dirk hd) h_noflow h_pre).1
+        (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col (h_dirk hd) h_noflow h_pre).2 h_pre h_c
+        hcorr_prep (L4YAML.Proofs.StreamAccum.sslComments_refl_of_col0 h_col') h_col' h_ws
+        (List.suffix_refl _ |>.trans h_suf) h_right h_nek
+        (fun sp_m ev_n h => by
+          rw [h_lv0]
+          exact .bottom _ _ (by simpa using TLYamlStream.suffixRoute hS.stream h_marker h_ssl sp_m ev_n h)))
+    · exact (L4YAML.Proofs.LineOpenGuard.LineTailSuffix.no_content_across_whites h_line h_ws
+        (L4YAML.Proofs.LineOpenGuard.head_of_peek hcorr_prep h_pk) (by decide) (by decide) (by decide)).elim
+  | pendingDocStart _ _ _ ed h_doc h_floor h_next _ h_mark =>
+    obtain ⟨sp_mid, sp_ws, sp_p, h_disj, h_ws, -, h_corr_p, h_pk', h_suf⟩ :=
+      preprocess_some_ssl_comments_landing sc _ s_prep ':' h_corr h_pre (GStar.nil _)
+        (fun _ _ => h_next.gate)
+    obtain rfl := ScannerSurfCorr_unique hcorr_prep h_corr_p
+    obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [h_pk]; simp)
+    rcases h_disj with ⟨h_ssl, h_col', h_save⟩ | ⟨-, -, h_pay, -⟩
+    · have h_sv := h_save (by rw [h_corr.col_eq]; exact h_markc h_mark.2.1) h_noflow
+      exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi h_sv.1 h_sv.2.1 h_pre h_c hcorr_prep
+        h_ssl h_col' h_ws h_suf h_right h_nek
+        (fun sp_m ev_n h => by
+          simpa using h_doc sp_m ev_n (TAlt.left _ _ _ (TLBareDocument.mk _ _ _ h))))
+    · exact (L4YAML.Proofs.StreamAccum.dispatch_refutes_sameLine h_floor.1 h_mark.1 (Or.inr (Or.inl h_mark.2.1))
+        (L4YAML.Proofs.StreamAccum.preprocess_preserves_implicitValueLine sc s_prep ':' h_pre)
+        (L4YAML.Proofs.StreamAccum.preprocess_preserves_docStartLine sc s_prep ':' h_pre)
+        (L4YAML.Proofs.StreamAccum.noflow_disp_of_noflow h_noflow) h_pay h_c.2).elim
+  | pendingContent _ _ sp_gram _ _ h_closable h_run _ h_off =>
+    exact .inr (.inl (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun sp h => (h_closable sp h).close,
+      h_run, h_off⟩))
+  | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next =>
+    exact .inr (.inl (.inr ⟨_, _, _, n, _, hS, h_corr,
+      .props n sp_node sp_p ev_o ev_p h_sep h_props h_route (by decide), h_floor, h_next⟩))
+  | pendingBlock _ _ n _ _ h_close h_floor h_next _ h_col h_sk =>
+    obtain ⟨sp_mid, sp_ws, sp_p, h_disj, h_ws, -, h_corr_p, h_pk', -⟩ :=
+      preprocess_some_ssl_comments_landing sc _ s_prep ':' h_corr h_pre (GStar.nil _)
+        (fun _ _ => h_next.gate)
+    obtain rfl := ScannerSurfCorr_unique hcorr_prep h_corr_p
+    obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [h_pk]; simp)
+    rcases h_disj with - | ⟨rfl, -⟩
+    · exact .inr (.inl (.inr ⟨_, _, _, n + 1, _, hS, h_corr, .block n _ h_close, h_floor, h_next⟩))
+    · exact .inl (compactColon_of_block hS h_close h_col h_sk h_corr h0 h_base h_mono h_akpi h_pre h_c
+        hcorr_prep h_ws h_right h_nek)
+  | pendingMapValue _ _ n _ _ h_close h_floor h_next =>
+    exact .inr (.inl (.inr ⟨_, _, _, n + 1, _, hS, h_corr, .mapValue n _ h_close, h_floor, h_next⟩))
+  | pendingKey _ _ n _ _ h_close h_floor h_next _ h_col h_sk =>
+    obtain ⟨sp_mid, sp_ws, sp_p, h_disj, h_ws, -, h_corr_p, h_pk', -⟩ :=
+      preprocess_some_ssl_comments_landing sc _ s_prep ':' h_corr h_pre (GStar.nil _)
+        (fun _ _ => h_next.gate)
+    obtain rfl := ScannerSurfCorr_unique hcorr_prep h_corr_p
+    obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [h_pk]; simp)
+    rcases h_disj with - | ⟨rfl, -⟩
+    · exact .inr (.inl (.inr ⟨_, _, _, n + 1, _, hS, h_corr,
+        .mapValue n _ (fun _ _ h => h_close _ _ (.node _ _ _ _ _ h)), h_floor, h_next⟩))
+    · exact .inl (compactColon_of_block hS h_close h_col h_sk h_corr h0 h_base h_mono h_akpi h_pre h_c
+        hcorr_prep h_ws h_right h_nek)
   | pendingBlockContent _ _ sp_gram _ _ _ h_closable _ h_run _ h_off =>
     exact .inr (.inl (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun sp h => (h_closable sp h).close,
       h_run, h_off⟩))
