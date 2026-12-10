@@ -29037,6 +29037,8 @@ inductive ND : SurfPos → SurfPos → Prop where
       ND s s₁ → GStar SLDocumentPrefix s₁ s₂ → GOpt SLAnyDocument s₂ s₃ →
       GStar SLDocumentSuffix s₃ s' → ND s s'
 
+/-- The suffix law OF THE MODEL, by induction on it: nothing is assumed of the ambient stream, where
+    the law is false. -/
 lemma nd_suffix {a b : SurfPos} (h : ND a b) : b.chars <:+ a.chars := by
   induction h with
   | single _ _ _ hp hd hs =>
