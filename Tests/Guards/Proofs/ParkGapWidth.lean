@@ -608,7 +608,7 @@ def expectedLadder : List String :=
    -- 2026-12-02 (item 551): preprocess holders 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b).
    -- 2026-12-02 (item 552): preprocess holders 262 → 263 — `key_step_coupled` (StreamBridge).
    -- 2026-12-06 (item 568): preprocess holders 265 → 266, edge 18 → 19, chain 4 → 5 — `docEnd_landing` (StreamBridge).
-   "scanNextToken_preprocess holders=285 edge=24 chain=8"]  -- item 605: 282 → 285, `slots_of_akpi`, `rootColon_of_landing` (edge +1), `colonOpen_of_frames0`;  -- item 603: 280 → 282, `compactColon_of_block` (edge and chain +1), `levelsOf_open_colon_of_right`; item 600: 278 → 280, `compactOpen_of_block` (edge and chain +1), `indicatorOpen_of_frames0`; item 598: 274 → 278, `levelsOf_open_of_right`, `rootOpen_of_landing`, `rootOpen_of_frames0`, `rootOpen_of_docStart`
+   "scanNextToken_preprocess holders=287 edge=25 chain=8"]  -- item 609: 285 → 287, `open_of_landing` (edge +1), `nestedOpen_of_park`;  -- item 605: 282 → 285, `slots_of_akpi`, `rootColon_of_landing` (edge +1), `colonOpen_of_frames0`;  -- item 603: 280 → 282, `compactColon_of_block` (edge and chain +1), `levelsOf_open_colon_of_right`; item 600: 278 → 280, `compactOpen_of_block` (edge and chain +1), `indicatorOpen_of_frames0`; item 598: 274 → 278, `levelsOf_open_of_right`, `rootOpen_of_landing`, `rootOpen_of_frames0`, `rootOpen_of_docStart`
 
 /-- **What §1's proofs spend.**  `drop=false` is the non-circularity check
     items 242 and 243 also carry: a measurement of what the escape costs may

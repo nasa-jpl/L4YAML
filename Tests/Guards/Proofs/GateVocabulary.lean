@@ -144,9 +144,10 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- 2026-12-09 (item 592): mentions 537 → 538 — one gate named in the item's code text (not spelled here; not traced to a line).
 -- 2026-12-09 (item 596): mentions 538 → 539 — the item's pin comment in `DispatchPrice.lean` (found by restoring that file; not spelled here).
 -- 2026-12-10 (item 598): mentions 539 → 540 — the item's pin comment in `DispatchPrice.lean`.
--- 2026-12-10 (item 611): names 116 → 117, mentions 540 → 541, refuted 7 → 8 — the item names its `P211` refutation once in `DOCS.md` (not spelled here).
+-- 2026-12-10 (item 609): mentions 540 → 541 — the item's pin comment in `DispatchPrice.lean`.
+-- 2026-12-10 (item 611): names 116 → 117, mentions 541 → 542, refuted 7 → 8 — the item names its `P211` refutation once in `DOCS.md` (not spelled here).
 def expectedGateVocab : String :=
-  "names=117 mentions=541 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
+  "names=117 mentions=542 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
