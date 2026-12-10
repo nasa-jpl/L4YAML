@@ -29169,7 +29169,7 @@ lemma accum_block_on_pendingContent
     -- park's levels stand inside a still-open `?` frame, the sibling entry the
     -- landing opens resumes the level and the frame's `:` line is what the
     -- level closes onto (`?⏎  ?⏎    a: b⏎  ? c⏎: w`) — the residue item 194
-    -- named as a BOTTOM.
+    -- named as a BOTTOM.  Item 602: the cover conjunct is the park's `h_framesV` one, relayed in its own `∨ True` shape.
     (h_mapFV108 : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel),
       ((∃ lo n : Nat, IndentStackCover.Floor lo n ks ∧
         IndentStackCover.Covered lo ks sc) ∨ True) ∧
