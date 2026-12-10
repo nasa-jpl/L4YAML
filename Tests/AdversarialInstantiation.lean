@@ -26506,12 +26506,19 @@ def g1 : Bool := tally == [444828, 582, 0]
 /-- G2: the same on rows aimed at it. -/
 def g2 : Bool := ["? - a\n  : c\n", "? - a\n  :\n", "?\n- - a\n  : a\n", "?\n  - a\n  : a\n"].all fun i =>
   walk i == (1, 0) && (parseYaml i).toOption.isNone
+
+/-- The valid neighbours: the dedent pops the key's sequence before the `:` is validated. -/
+def g3 : Bool :=
+  ["? - a\n: b\n", "? - a\n: - b\n", "?\n  - a\n:\n  - b\n", "- ? - a\n  : b\n",
+   "? - a\n  - c\n: b\n", "k:\n  ? - a\n  : b\n"].all fun i =>
+  walk i == (0, 0) && (parseYaml i).toOption.isSome
 end P197
 
 namespace P197Test
 def testKeylessColon (state : IO.Ref TestCollector) : IO Unit := do
   check state "P197 G1 444828 inputs: 582 reach a keyless `:` on a sequence top, 0 dispatch there" P197.g1
   check state "P197 G2 four rows aimed at it: reached once, refused, not parsed" P197.g2
+  check state "P197 G3 six valid explicit-key rows with a sequence key: never reached, parsed" P197.g3
 end P197Test
 namespace P180
 /-! **Priority 180 (item 580): `ScanTraceGap.block` priced.**  Every depth-0 → depth-0 step of the
