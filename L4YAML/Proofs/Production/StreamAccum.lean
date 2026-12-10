@@ -37327,7 +37327,7 @@ lemma accum_content_on_pendingBlock_indented
                -- (`?⏎- a: 1⏎- b⏎: w`): `KeyFrames.seqLevel n` over the node with
                -- the tail kept open, where the stream twin above closes it `nil`.
                -- The dedent face is the same push over the EMPTY entry.
-               -- Item 599: the park's cover is relayed under the pushed sequence level.
+               -- Item 599: the park's cover is relayed under the pushed sequence level, on `sc` (`hc.mono`); the pending node's, on `s'`, goes by `h_cov_step`.
                (h_closeFV_old.elim
                 (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, h_cv, closeFV⟩ := hall nv hm; ⟨FrameLevel.seq n :: ks,
                     fun k' hk' => by
@@ -37794,7 +37794,7 @@ lemma accum_content_on_pendingBlock_indented
                -- (`?⏎- a: 1⏎- b⏎: w`): `KeyFrames.seqLevel n` over the node with
                -- the tail kept open, where the stream twin above closes it `nil`.
                -- The dedent face is the same push over the EMPTY entry.
-               -- Item 599: the park's cover is relayed under the pushed sequence level.
+               -- Item 599: the park's cover is relayed under the pushed sequence level, on `sc` (`hc.mono`); the pending node's, on `s'`, goes by `h_cov_step`.
                (h_closeFV_old.elim
                 (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, h_cv, closeFV⟩ := hall nv hm; ⟨FrameLevel.seq n :: ks,
                     fun k' hk' => by
