@@ -56732,3 +56732,39 @@ In `Tests/AdversarialInstantiation.lean` (`P205`): `prepS` names the preprocess'
 **Gates.**  `DispatchPrice`: `expectedSteps` stepHolders 2172 → 2175 (`slots_of_akpi`, `rootColon_of_landing`, `colonOpen_of_frames0` hold the preprocess step) and its row `scanNextToken_preprocess` decls 282 → 285; `expectedLadder` TYPED edge 39 → 40, SURF edge 26 → 27 (`rootColon_of_landing` holds both correspondences).  `ParkGapWidth`'s ladder row `scanNextToken_preprocess`: holders 282 → 285, edge 23 → 24, same cause.  `ProducerDerivation`: corrHyp 670 → 671 — `rootColon_of_landing` takes `ScannerSurfCorr`.  `DeadDeclarationCensus`: population 14290 → 14293 (thm +3), unreached 6158 → 6161, `A-campaign` 1323 → 1326 — the three new lemmas, reached from the adversarial file only.  `census-dashboard -- --diff`: 0 directed, 6 population moves; no shrink-only pin moved.  `lake build`: 2,671 jobs, exit 0, 12 warnings.  `adversarialinstantiation` 65,376 / 65,376; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-hygiene` clean (17,138 theorems, 0 sorries, 733 / 733 replayed).  Text gates green: `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (3 gaps declared, 604 among them), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`.  Axioms: `slots_of_akpi`, `levelsOf_open_colon_of_right`, `P205.prepS_eq`, `P205.tally`, `P205.g6` the standard three; `rootColon_of_landing`, `compactColon_of_block`, `colonOpen_of_frames0` add the `dispatchBlock*_full_prod` `native_decide` sites; the `P205` instances add their own `native_decide` sites; no `sorryAx`.
 
 **NEXT —** the frames' indicator steps, continued.  (1) The three scanner facts `colonOpen_of_frames0` takes — `AllKeysPlaceholderInv`, a simple key allowed where directives are, the cursor on `---`'s line off column 0 — as invariants of the scanner's step (the fold's `B`), or carried by `TFrames0`; price both.  (2) `IndicatorResidue`'s park side: the nested push on a later line of a `-` park, and the pushes behind a `?` / `:` park and a property run (item 591's 32 line-start pushes), each by its own lemma off the park's route.  (3) The 58 `close` steps.  (4) As item 591's: resume stays (40), marker pops (19), the five indentless `-`, the `OpenFinished` residue (11, with the 5 preprocess pops as `TResumeFrames.close` of the popped levels), the implicit key's 122 `:` (the 14 `right/same` and 18 + 6 `left` of this item's reading among them, the 17 value indicators of an open `?` included), `finish`.  The under-run side of `flowOpen` stays held.  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 607 (2026-12-10)
+
+**The cover conjunct PRICED on the two origins that hold none (`COV-CLOSEFEV-607` 4 / 2, `COV-VALFV-607` 4 / 3); every producer the flips break holds a cover it drops.  No library edit, no build beyond the flips' own.**
+
+**The mandate.**  Item 604's NEXT (1): "The two origins without a cover (`pendingProps.h_closeFEV`, `h_valFV`): price each as a field change with its producers (`COV-CLOSEFEVK-601` 4 / 1, `COV-SEQFRAMESV-601` 4 / 1 are the consumer side)."
+
+**Predictions** (written before either flip ran, from the source: six `PendingNode.pendingProps` constructor sites, three destructuring patterns, one premise).  P1: `COV-CLOSEFEV-607` 9 sites in 7 declarations.  P2: `COV-VALFV-607` 4 sites in 2 declarations.  P3: neither flip breaks a file other than `StreamAccum.lean` in its round.  P4: 4 of the 6 constructor sites hold a cover for the frames they write (a guess, said as one).
+
+**The instruments.**  Two specs under `scripts/flips/` (`item607_cov_closefev_607.json`, `item607_cov_valfv_607.json`), each inserting `((∃ lo m : Nat, Floor lo m ks ∧ Covered lo ks sc) ∨ True) ∧` after the width bound — the shape `pendingBlock.h_closeFV` carries, fallback included, since that is the shape a relay can pay in (item 601).  One round each, so each number is a floor; one reading each.
+
+**The reading**, by site.
+
+| flip | sites / declarations | producers (what each holds) | consumers |
+|---|---|---|---|
+| `COV-CLOSEFEV-607` (the field) | 4 / 2 | 3: `accum_content_on_pendingBlock_indented` 37669 builds the field from `h_closeFV_old` and binds its cover to `_`; `accum_content_pending` 39895 and 40042 step the old park's own field | 1: the `have h_closeFEV_k` of `accum_content_pending` (40477) |
+| `COV-VALFV-607` (the premise of `accum_block_on_closeThenBlock`) | 4 / 3 | 3: `accum_block_on_pendingBlock` 30433 (from `h_closeFV_old`, cover bound to `_`), `accum_block_pending` 31368 and 31488 (from `h_closeFV108`, cover bound to `_`) | 1: the `rcases` under `h_seqFramesV` (28289) |
+
+*The constructor sites the first flip does not break.*  Four of the six `PendingNode.pendingProps` sites did not error in the round: the two of the virgin park (36131, 36172) write `Or.inr (PackAlt…)` for the field, which no conjunct inside the left disjunct touches; the two at 37506 and 38482 were not read to their `h_closeFEV` argument.  The count is a floor for that reason too.
+
+*So neither origin is a fresh writer.*  Item 601 read both as holding no cover; that is true of the two statements and false of what feeds them: all six producer sites the flips break build the statement from a field that carries `(cover) ∨ True` (`h_closeFV_old`, `h_closeFV108`) or from the field itself across a step.  The three that drop a cover need no transport other than the ones items 599 and 604 used (`h_cov_step` across a content step); the two step relays need the same.  Whether the three consumers of `h_closeFEV_k` and the one of `h_seqFramesV` (items 601's 3 + 1) then relay to the end is the paying item's reading, not this one's.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 9 / 7 | REFUTED: 4 / 2 — two constructor sites write the `PackAlt` side, two are unread, and two of the three destructuring patterns did not error in the round (not read) |
+| P2 | 4 / 2 | sites HELD (4); declarations REFUTED (3: the premise has two callers' declarations, not one) |
+| P3 | one file | HELD |
+| P4 | 4 of 6 | not scored as stated: of the 3 producer sites the flip breaks, 3 hold a cover; the other 3 were not read |
+
+Both flips restored `StreamAccum.lean` identically (hash `16dea23d7954c5d3` both sides) and rebuilt `L4YAML` green.
+
+**Gates.**  No library or guard file changes; no pin moved.  `check-closure-log`, `check-gate-vocab`, `check-scripts-lean` green.  Item 606 is the trace lane's, declared as a gap until it lands.
+
+**NEXT —** the cover's `∨ True`, continued.  (1) Pay both origins as relays in the fallback's shape: `pendingProps.h_closeFEV` (4 sites, then `h_closeFEV_k`'s 3 consumers) and `h_valFV` (4 sites, then `h_seqFramesV`'s arms and its consumer); each adds `∨ True` positions to `OrTrueAudit` and `CapstonePathAudit`, to be measured by a local trial and put to the owner before the commit, as at items 602 and 604.  (2)–(4) Item 604's (2)–(4), unchanged.  Trace side: item 605's NEXT, which this entry does not replace.
