@@ -994,6 +994,8 @@ def expectedEight : List String :=
 -- 2026-10-26 (item 369): the `-` park's `h_closeF` now feeds `accum_block_on_pendingBlock` (was dropped).
 -- 2026-10-29 (item 394, option B): +1 door — accum_flow_open_depth0 reads pendingMapValue.h_closeF's
 -- cover through Covered.of_subset (preprocess_indents_subset) into FlowBaseRoutes.valueF.
+-- 2026-12-10 (item 608): +3 doors — `pendingProps.h_closeFEV` carries a cover now, and the three walks that destructure the props park
+-- without spending it (`accum_block_pending`, `accum_flow_open_depth0`, `accum_structural_pending`) read as dropping it.
 def expectedDoor : List String :=
   ["accum_block_pending: door:pendingBlock.h_closeF → accum_block_on_pendingBlock.h_closeF_old kept",
    "accum_block_pending: door:pendingBlock.h_closeFV → accum_block_on_pendingBlock.h_closeFV_old forgotten",
@@ -1007,6 +1009,7 @@ def expectedDoor : List String :=
    "accum_block_pending: door:pendingMapValue.h_framesV → accum_block_on_closeThenBlock.h_mapFV forgotten",
    "accum_block_pending: door:pendingProps.h_closeF dropped",
    "accum_block_pending: door:pendingProps.h_closeFE dropped",
+   "accum_block_pending: door:pendingProps.h_closeFEV dropped",
    "accum_block_pending: door:pendingProps.h_closeFV → accum_block_on_closeThenBlock.h_mapFV forgotten",
    "accum_content_pending: door:pendingBlock.h_closeF → accum_content_on_pendingBlock_indented.h_closeF_old kept",
    "accum_content_pending: door:pendingBlock.h_closeFV → accum_content_on_pendingBlock_indented.h_closeFV_old forgotten",
@@ -1030,6 +1033,7 @@ def expectedDoor : List String :=
    "accum_flow_open_depth0: door:pendingMapValue.h_framesV dropped",
    "accum_flow_open_depth0: door:pendingProps.h_closeF dropped",
    "accum_flow_open_depth0: door:pendingProps.h_closeFE dropped",
+   "accum_flow_open_depth0: door:pendingProps.h_closeFEV dropped",
    "accum_flow_open_depth0: door:pendingProps.h_closeFV dropped",
    "accum_structural_pending: door:pendingBlock.h_closeF dropped",
    "accum_structural_pending: door:pendingBlock.h_closeFV dropped",
@@ -1043,6 +1047,7 @@ def expectedDoor : List String :=
    "accum_structural_pending: door:pendingMapValue.h_framesV dropped",
    "accum_structural_pending: door:pendingProps.h_closeF dropped",
    "accum_structural_pending: door:pendingProps.h_closeFE dropped",
+   "accum_structural_pending: door:pendingProps.h_closeFEV dropped",
    "accum_structural_pending: door:pendingProps.h_closeFV dropped"]
 /-- **The walk's own line.**  `nodes` is the proof-term size of the twenty-four
     declarations walked, and it is the one reading item 272 moves: carrying
@@ -1179,7 +1184,8 @@ def expectedLine : String :=
 -- (`FlowBaseRoutes.vslot` every-mark); no row, door or leaf moved.
   -- 2026-12-03 (item 561): nodes 125599 → 125595 — `scan_content_gives_stream_v2`'s proof term, its seed now `seed_accum` (cause inferred: the only walked proof that changed).
   -- Item 602: nodes 126759 → 126840 — `accum_block_pending` and `accum_block_on_pendingContent` relay `h_framesV`'s cover through `h_mapFV108`.
-  "positions=25 ctorFields=7 lemParams=24 lemmas=20 walked=26 doors=9 rows=128 ctorRows=49 lemRows=50 localRows=4 fnRows=19 fnpRows=4 valRows=2 coverTypes=5 mentions=0 pbc=6 pbcRelay=6 pbcPaid=0 pbcPunt=0 pbcCoverPunt=0 pb=7 pbRelay=3 pbPaid=4 pbPunt=0 pbCoverPunt=0 pmv=6 pmvRelay=4 pmvPaid=1 pmvPunt=0 pmvCoverPunt=1 valF=11 valFRelay=2 valFPaid=0 valFPunt=9 contentPaid=6 contentPunt=13 contentCoverPunt=4 contentLemma=0 contentOpen=2 contentPos=17 entryPaid=6 entryPunt=13 entryCoverPunt=4 entryLemma=0 entryOpen=2 entryPos=17 eight=8 eightPB=4 eightPBC=4 eightIndents=0 eightTop=8 eightFloor=0 eightMinCI=0 eightNic=8 eightPrep=8 eightCover=8 doorUses=49 doorKept=9 doorForgotten=17 doorDropped=23 doorsOther=5 nodes=127133"
+  -- Item 608: doorUses 49 → 52, doorDropped 23 → 26 (`pendingProps.h_closeFEV`, see `expectedDoor`); nodes 127133 → 128931 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV`.
+  "positions=25 ctorFields=7 lemParams=24 lemmas=20 walked=26 doors=9 rows=128 ctorRows=49 lemRows=50 localRows=4 fnRows=19 fnpRows=4 valRows=2 coverTypes=5 mentions=0 pbc=6 pbcRelay=6 pbcPaid=0 pbcPunt=0 pbcCoverPunt=0 pb=7 pbRelay=3 pbPaid=4 pbPunt=0 pbCoverPunt=0 pmv=6 pmvRelay=4 pmvPaid=1 pmvPunt=0 pmvCoverPunt=1 valF=11 valFRelay=2 valFPaid=0 valFPunt=9 contentPaid=6 contentPunt=13 contentCoverPunt=4 contentLemma=0 contentOpen=2 contentPos=17 entryPaid=6 entryPunt=13 entryCoverPunt=4 entryLemma=0 entryOpen=2 entryPos=17 eight=8 eightPB=4 eightPBC=4 eightIndents=0 eightTop=8 eightFloor=0 eightMinCI=0 eightNic=8 eightPrep=8 eightCover=8 doorUses=52 doorKept=9 doorForgotten=17 doorDropped=26 doorsOther=5 nodes=128931"
 
 /-! ## §6 The reading -/
 

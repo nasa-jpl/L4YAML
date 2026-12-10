@@ -1,0 +1,34 @@
+{
+ "item": 608,
+ "tag": "COV-PP-CLOSEFV-BARE-608",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/608-COV-PP-CLOSEFV-BARE-608.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "pendingProps_h_closeFV_cover_bare",
+     "old": [
+      "      (h_closeFV : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel),",
+      "        ((∃ lo m : Nat, IndentStackCover.Floor lo m ks ∧",
+      "          IndentStackCover.Covered lo ks sc) ∨ True) ∧",
+      "        ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_m) ∨ PackAlt sc)"
+     ],
+     "new": [
+      "      (h_closeFV : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel),",
+      "        (∃ lo m : Nat, IndentStackCover.Floor lo m ks ∧",
+      "          IndentStackCover.Covered lo ks sc) ∧",
+      "        ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_m) ∨ PackAlt sc)"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

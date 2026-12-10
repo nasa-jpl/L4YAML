@@ -653,7 +653,7 @@ def expectedSpends : List String :=
   [
   "keyctx_of_preprocess #1 width feeds=tuple frames=[] cover=none floor=none above=[other(s_prep.simpleKey.possible = true ∧ s_pre…),other((∃ k, SIndent k sp_mid sp_ws) ∨ ∃ sa sb,…),other(h_disj:SSLComments sp_g sp_mid ∧ sp_mid.…)] beside=[]",
    -- Item 371: the restated value-line pack (`⇒ Resume(map(_)::[])▹Stream`, `ResumeFrames.one`'s level)
-   "accum_block_on_closeThenBlock #2 width feeds=tuple frames=[base:h_base,closeF(opt):h_mapF,closeF(opt):h_seqF,closeF(opt):h_vpack,closeF(opt,cover@2,floor@2):h_valF,closeF:h_vslot,closeFV(opt):h_valFV,closeFV(opt,cover@2,floor@2):h_mapFV,mono:h_mono,nic0:h_nic0,tail(opt):h_tail139] cover=@2 floor=@2 above=[other(h_land:SSLComments sp_gram sp_mid ∧ sp_m…)] beside=[]",
+   "accum_block_on_closeThenBlock #2 width feeds=tuple frames=[base:h_base,closeF(opt):h_mapF,closeF(opt):h_seqF,closeF(opt):h_vpack,closeF(opt,cover@2,floor@2):h_valF,closeF:h_vslot,closeFV(opt,cover@2,floor@2):h_mapFV,closeFV(opt,cover@2,floor@2):h_valFV,mono:h_mono,nic0:h_nic0,tail(opt):h_tail139] cover=@2 floor=@2 above=[other(h_land:SSLComments sp_gram sp_mid ∧ sp_m…)] beside=[]",
    -- item 385: the no-pop leaf (`s_prep.indents = sc.indents`) passes the park's `closeF` frames
    -- into `deeperLandingResumeSeq` instead of declining (`E:pass`)
    -- 2026-10-29 (item 387): `#3` gains `kn(n < k)→paid,E:pass|—` before `col0` — the no-pop arm's

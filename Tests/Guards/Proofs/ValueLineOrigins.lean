@@ -1233,7 +1233,8 @@ def expectedLine : String :=
   -- fill `FlowArm.openBase.h_br`). No origin row moved.
   -- 2026-12-03 (item 561): alts 5692 → 5844, nodes 14441 → 14437, liteNodes 695438 → 699321 — the walk now passes `seed_accum` on the way from `scan_content_gives_stream_v2` (walk sizes only; cause inferred, no row moved).
   -- Item 602: alts 5901 → 5902, liteNodes 705763 → 705926 — the `h_mapFV108` cover relay's proof terms.
-  "positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=399 lets=835 lapps=1316 alts=5958 nodes=14539 liteNodes=713708"
+  -- Item 608: lets 835 → 836, lapps 1316 → 1324, alts 5958 → 5971, nodes 14539 → 14541, liteNodes 713708 → 716862 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV`; no origin row moved.
+  "positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=399 lets=836 lapps=1324 alts=5971 nodes=14541 liteNodes=716862"
 
 /-! ## §4 The reading -/
 

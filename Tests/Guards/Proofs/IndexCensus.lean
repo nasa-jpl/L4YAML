@@ -300,15 +300,16 @@ def expected : List String :=
    -- Item 602: `occ=1` ×2 → ×1, `occ=3` ×8 → ×9 — `h_mapFV108`'s frames are also read by the cover it now states.
    "valueline/frames/occ=1  ×1",
    -- Item 604: `occ=2` ×10 → ×7, `occ=4` ×15 → ×18 — `h_resV_land`'s frames are also read by the cover it now states (three premises).
-   "valueline/frames/occ=2  ×7",
+   -- Item 608: `occ=2` ×7 → ×5, `occ=4` ×18 → ×20, `other/occ=2` → `occ=4` — the frames of `pendingProps.h_closeFEV` and `h_valFV` are also read by the cover each now states.
+   "valueline/frames/occ=2  ×5",
    "valueline/frames/occ=3  ×9",
-   "valueline/frames/occ=4  ×18",
+   "valueline/frames/occ=4  ×20",
    "valueline/other/occ=10  ×5",
    "valueline/other/occ=13  ×1",
    "valueline/other/occ=16  ×1",
    "valueline/other/occ=19  ×1",
-   "valueline/other/occ=2  ×1",
-   "valueline/other/occ=3  ×1"]
+   "valueline/other/occ=3  ×1",
+   "valueline/other/occ=4  ×1"]
 
 /-- The three carriers a TYPE-ONLY census cannot see. -/
 def expectedSurface : List String :=

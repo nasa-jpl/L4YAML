@@ -1,0 +1,34 @@
+{
+ "item": 608,
+ "tag": "COV-PB-CLOSEFV-BARE-608",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/608-COV-PB-CLOSEFV-BARE-608.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "pendingBlock_h_closeFV_cover_bare",
+     "old": [
+      "      -- Item 305: the levels above stand strictly LEFT of the entry (`pendingBlockContent`'s note).",
+      "      (h_closeFV : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ n) ∧",
+      "        -- Item 364: K1-fresh — the cover `h_closeF` carries, on the value-line twin.",
+      "        ((∃ lo : Nat, IndentStackCover.Floor lo n ks ∧",
+      "          IndentStackCover.Covered lo ks sc) ∨ True) ∧"
+     ],
+     "new": [
+      "      -- Item 305: the levels above stand strictly LEFT of the entry (`pendingBlockContent`'s note).",
+      "      (h_closeFV : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ n) ∧",
+      "        -- Item 364: K1-fresh — the cover `h_closeF` carries, on the value-line twin.",
+      "        (∃ lo : Nat, IndentStackCover.Floor lo n ks ∧",
+      "          IndentStackCover.Covered lo ks sc) ∧"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}
