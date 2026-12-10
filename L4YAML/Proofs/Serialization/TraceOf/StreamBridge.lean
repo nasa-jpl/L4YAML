@@ -143,10 +143,11 @@ lemma TBlockNode.blockOut_of_blockIn {n : Nat} {s s' : SurfPos} {ev : List Event
   | emptyNode _ _ _ _ h_ssl => exact .emptyNode n .blockOut s s' h_ssl
 
 /-- The scanner sits behind a `---` it has just scanned: the marker's token is the last one, the
-marker is on the cursor's line, and the indent stack is unwound to its base. -/
+marker is on the cursor's line, the indent stack is unwound to its base, and the cursor is past the marker
+(off column 0: item 606, 115 of 115). -/
 @[expose] def MarkerLine (sc : ScannerState) : Prop :=
   L4YAML.Proofs.FlowAdjacency.LastTokenReal sc.tokens ∧ sc.docStartLine = some sc.line ∧
-    (sc.currentIndent ≤ -1 ∨ sc.indents.size ≤ 1)
+    (sc.currentIndent ≤ -1 ∨ sc.indents.size ≤ 1) ∧ sc.col ≠ 0
 
 /-- `scanDocumentStart` leaves the scanner behind its marker. -/
 lemma MarkerLine.of_docStart {s_prep : ScannerState} {sp : SurfPos} {rest : List Char}
@@ -154,7 +155,12 @@ lemma MarkerLine.of_docStart {s_prep : ScannerState} {sp : SurfPos} {rest : List
     (hcol : sp.col = 0) (h_nic : s_prep.needIndentCheck = false) :
     MarkerLine (scanDocumentStart s_prep) := by
   refine ⟨(L4YAML.Proofs.StreamAccum.scanDocumentStart_park_facts s_prep sp hcorr rest hchars hcol h_nic).2.1,
-    L4YAML.Proofs.StreamAccum.scanDocumentStart_docStartLine s_prep, ?_⟩
+    L4YAML.Proofs.StreamAccum.scanDocumentStart_docStartLine s_prep, ?_, ?_⟩
+  rotate_left
+  · obtain ⟨sp', hde, hc'⟩ := L4YAML.Proofs.StructureProduction.scanDocumentStart_prod s_prep sp hcorr rest hchars hcol
+    rw [← hc'.col_eq]
+    cases hde
+    simp
   have hi := L4YAML.Proofs.DocStartLiveInv.scanDocumentStart_indents s_prep
   unfold ScannerState.currentIndent
   rw [hi]
@@ -169,14 +175,14 @@ inductive TPendingNodeF (P : SurfPos → List Event → Prop) (sp_start : SurfPo
   seed (the twin of `noPending.h_nodoc`): `[202]*` alone behind it, the closed trace empty. -/
   | noPending (sp : SurfPos) (ev_c : List Event) (h_col : sp.col = 0)
       (h_nodoc : GStar SLDocumentPrefix sp_start sp) (h_nil : ev_c = [])
-      (h_dir : sc.allowDirectives = true) :
+      (h_dir : sc.allowDirectives = true) (h_key : sc.simpleKeyAllowed = true) :
       TPendingNodeF P sp_start sc false sp sp ev_c [] []
   /-- `...` scanned: `endDocument` is open, awaiting `[79]`. -/
   | pendingDocEnd (sp_block sp_scan : SurfPos) (ev_c : List Event)
       (h_marker : SCDocumentEnd sp_block sp_scan)
       (h_line : L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars)
       (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc)
-      (h_dir : sc.allowDirectives = true) :
+      (h_dir : sc.allowDirectives = true) (h_key : sc.simpleKeyAllowed = true) :
       TPendingNodeF P sp_start sc false sp_block sp_scan ev_c [.endDocument] []
   /-- A directive run since `sp_block`: no event yet; closed by `[79]` it is `[82]+` with the
   pending handles' declarations in textual order (`p` is newest first); `h_ready` is where the run
@@ -482,7 +488,8 @@ lemma docEnd_step {sp_start sp sp_prep : SurfPos} {s_prep s' : ScannerState} {ev
       ((L4YAML.Proofs.LineOpenGuard.scanDocumentEnd_restTailSuffix hcorr'.end_eq hok).to_surface hcorr')
       (L4YAML.Proofs.StreamAccum.nextIsSep_after_marker3 hcorr hchars hcorr'
         (L4YAML.Proofs.StreamAccum.SCDocumentEnd_chars hm hchars) h_fol)
-      (L4YAML.Proofs.DirectiveRuns.scanDocumentEnd_fields _ _ hok).2.2.1⟩
+      (L4YAML.Proofs.DirectiveRuns.scanDocumentEnd_fields _ _ hok).2.2.1
+      (L4YAML.Proofs.LineOpenGuard.scanDocumentEnd_simpleKeyAllowed hok)⟩
 
 /-- The park's comment gate behind a quoted scalar, a block scalar or an alias: the cursor is at a
 line start or no `#` reads as a comment there. -/
@@ -2924,7 +2931,7 @@ lemma rootOpen_of_docStart {sp_start sp_block sp_scan : SurfPos} {sc s_prep s' :
   have h_right : s_prep.currentIndent < (s_prep.col : Int) := by
     have h1 := L4YAML.Proofs.StreamAccum.preprocess_currentIndent_le h_pre h_mono h_base
     have h2 : sc.currentIndent ≤ -1 := by
-      rcases h_mark.2.2 with h | h
+      rcases h_mark.2.2.1 with h | h
       · exact h
       · rw [h_base.currentIndent_of_size_le_one h]; exact Int.le_refl _
     omega
@@ -3300,12 +3307,11 @@ lemma rootColon_of_landing {sp_start sp_block sp_scan sp_node sp_mid sp_prep : S
 /-- **The `:` that opens a level on an empty key, off the frames' depth-0 state**: the root push
 where directives are allowed and behind `---`, the compact push behind a `-` or a `?` on its own line; the rest is
 `IndicatorResidue`, the indicator at or left of the top level, or a `?` pending on another line.
-`h_dirk`, `h_markk`: a simple key is allowed where directives are (the seed, behind `...`) and behind `---`. -/
+A simple key is allowed where directives are (the seed, behind `...`: the parks' `h_key`), and the cursor
+behind `---` is off column 0 (`MarkerLine`); `h_akpi` is the fold's own (`Depth0`'s `akpi`). -/
 lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_akpi : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv sc)
-    (h_dirk : sc.allowDirectives = true → sc.simpleKeyAllowed = true)
-    (h_markc : sc.docStartLine = some sc.line → sc.col ≠ 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
     (h_c : IndicatorStep s_prep s' ':') :
     TFrames0 sp_start s' ∨ IndicatorResidue sp_start sc ':' ∨ (s_prep.col : Int) ≤ s_prep.currentIndent ∨
@@ -3329,7 +3335,7 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
   | true => rw [h_bdp rfl] at h_dpsc; cases h_dpsc
   | false =>
   cases hP with
-  | noPending _ _ h_col h_nodoc h_nil hd =>
+  | noPending _ _ h_col h_nodoc h_nil hd hk =>
     subst h_nil
     have h_lv0 := h_e hd
     obtain ⟨sp_mid, sp_ws, sp_p, h_disj, h_ws, -, h_corr_p, h_pk', h_suf⟩ :=
@@ -3338,13 +3344,13 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     obtain rfl := ScannerSurfCorr_unique hcorr_prep h_corr_p
     obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [h_pk]; simp)
     rcases h_disj with ⟨h_ssl, h_col', -⟩ | ⟨-, h, -⟩
-    · exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col (h_dirk hd) h_noflow h_pre).1
-        (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col (h_dirk hd) h_noflow h_pre).2 h_pre h_c
+    · exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).1
+        (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).2 h_pre h_c
         hcorr_prep h_ssl h_col' h_ws h_suf h_right h_nek
         (fun sp_m ev_n h => by
           rw [h_lv0]; exact .bottom _ _ (by simpa using TLYamlStream.bareRoute h_nodoc sp_m ev_n h)))
     · exact absurd h_col h
-  | pendingDocEnd _ _ _ h_marker h_line h_next hd =>
+  | pendingDocEnd _ _ _ h_marker h_line h_next hd hk =>
     have h_lv0 := h_e hd
     obtain ⟨sp_mid, sp_ws, sp_p, h_disj, h_ws, -, h_corr_p, h_pk', h_suf⟩ :=
       preprocess_some_ssl_comments_landing sc _ s_prep ':' h_corr h_pre (GStar.nil _)
@@ -3352,8 +3358,8 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     obtain rfl := ScannerSurfCorr_unique hcorr_prep h_corr_p
     obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [h_pk]; simp)
     rcases h_disj with ⟨h_ssl, h_col', -⟩ | ⟨rfl, -⟩
-    · exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col (h_dirk hd) h_noflow h_pre).1
-        (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col (h_dirk hd) h_noflow h_pre).2 h_pre h_c
+    · exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).1
+        (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).2 h_pre h_c
         hcorr_prep (L4YAML.Proofs.StreamAccum.sslComments_refl_of_col0 h_col') h_col' h_ws
         (List.suffix_refl _ |>.trans h_suf) h_right h_nek
         (fun sp_m ev_n h => by
@@ -3368,7 +3374,7 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     obtain rfl := ScannerSurfCorr_unique hcorr_prep h_corr_p
     obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [h_pk]; simp)
     rcases h_disj with ⟨h_ssl, h_col', h_save⟩ | ⟨-, -, h_pay, -⟩
-    · have h_sv := h_save (by rw [h_corr.col_eq]; exact h_markc h_mark.2.1) h_noflow
+    · have h_sv := h_save (by rw [h_corr.col_eq]; exact h_mark.2.2.2) h_noflow
       exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi h_sv.1 h_sv.2.1 h_pre h_c hcorr_prep
         h_ssl h_col' h_ws h_suf h_right h_nek
         (fun sp_m ev_n h => by
@@ -3531,11 +3537,18 @@ lemma scanSeed_depth0 (input : String) :
       repeat' split
       all_goals rfl
     · rfl
+  have h_key : (scanSeed input).simpleKeyAllowed = true := by
+    unfold scanSeed
+    split
+    · simp only [ScannerState.consumeBOM, ScannerState.advance]
+      repeat' split
+      all_goals rfl
+    · rfl
   obtain ⟨sp, _, h_corr, h_col, h_prefix⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
   obtain ⟨sp_s, s1, s_kbc, s_scf, s_fl, s_pn, s_corr, _, s_base, s_mono, s_sound, s_cf, s_lkt⟩ :=
     L4YAML.Proofs.StreamAccum.seed_accum input (scanSeed input) rfl
   obtain ⟨s_fpsv, s_fni, s_akpi⟩ := L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv input (scanSeed input) rfl
-  refine ⟨?_, ⟨false, sp, sp, [], [], [], ⟨?_, ?_⟩, .noPending sp [] h_col h_prefix rfl h_dir, h_corr, nofun⟩,
+  refine ⟨?_, ⟨false, sp, sp, [], [], [], ⟨?_, ?_⟩, .noPending sp [] h_col h_prefix rfl h_dir h_key, h_corr, nofun⟩,
     ⟨false, sp_s, sp_s, sp_s, sp_s, s1, s_fl, s_pn, nofun, s_corr, .nil sp_s⟩,
     ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩⟩
   · have : ∀ sc : ScannerState, sc.flowLevel = 0 → (sc.emit .streamStart).flowLevel = 0 := by
