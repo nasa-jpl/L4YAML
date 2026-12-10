@@ -56505,3 +56505,40 @@ P3 taught the same thing as P1: a guard `sp_scan.col ≠ 0` in this lemma marks 
 **Gates.**  Full `lake build` green (2671 jobs, 12 warnings).  `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `run-all-tests` green (adversarial instantiation 65356 / 65356).  Pins moved, all in `Tests/Guards/Proofs/`, by cause.  *The relays:* `OrTrueAudit` `inrTrivial` 458 → 451 and the three writers' rows; `PaidLeafDelta.expectedFloorLits` 39 → 42 rows (+10 floor writes; `accum_content_pending`'s `ks` at `idx=n` ×4 → ×5 is the tenth), `floorLits` 101 → 111, `var` 83 → 93.  *Term size and names only:* `PaidLeafDelta` `floorNodes` 35050 → 35308, and `nodes` 126679 → 126759 there and in `CloseStackCover` and `PuntCoverInputs` (the walked term of `accum_content_pending`); `ValueLineOrigins` `lets` 815 → 817, `alts` 5863 → 5901, `liteNodes` 701992 → 705763; `OpenerFallbackReach.expectedBuilderSplit` reads `accum_block_on_pendingBlock.match_1_36` where it read `match_1_35` (three paths, classes unchanged).  Text gates green: `check-theorem-keyword`, `check-import-closure`, `check-closure-log`, `check-gate-vocab`, `check-pack-births`, `check-serialization-proofs`, `check-scripts-lean`, `census-dashboard -- --check`.  `check-hygiene` not run (its input is CI's).
 
 **NEXT —** the cover's `∨ True`, continued, in the order that lets the fallback leave a field.  (1) Group (b): give the four cover-less sources (`h_resV_land`, `h_mapFV108`, `h_closeFEV_k`, `h_seqFramesV`) the cover conjunct — price each by flip first, since each is a restatement of a park field with its own producers.  (2) Group (c): state "no mapping open at or right of the floor" at the five fresh-frame writers and run Rule 2 on it before proving; where it is false, the fallback becomes a named case, not `True`.  (3) When `COVER-ALL-599` reads 0 direct writers, delete the `∨ True` from the cover conjunct and re-read `RES-LAND-494`.  Then the frames and the mapping-top conjuncts by the same three steps.  Items 592's (2) and (3) and 597's (3) stand.  Trace side: item 596's NEXT, which this entry does not replace.
+
+### Item 601 (2026-12-10)
+
+**The cover conjunct PRICED on the four sources read as carrying none (`COV-RESV-601` 12 / 6, `COV-MAPFV108-601` 4 / 2, `COV-CLOSEFEVK-601` 4 / 1, `COV-SEQFRAMESV-601` 4 / 1); two of the four are not cover-less at their origin.  No library edit, no build beyond the flips' own.**
+
+**The mandate.**  Item 599's NEXT (1): "Group (b): give the four cover-less sources (`h_resV_land`, `h_mapFV108`, `h_closeFEV_k`, `h_seqFramesV`) the cover conjunct — price each by flip first, since each is a restatement of a park field with its own producers."
+
+**Predictions** (written before any flip ran; the conjunct added without `∨ True`, one round, floors).  P1: `COV-RESV-601` 8–14 sites in 5 declarations.  P2: `COV-MAPFV108-601` 3–6 in 2–3.  P3: `COV-CLOSEFEVK-601` 4 in 1.  P4: `COV-SEQFRAMESV-601` 2 in 1.  P5: every flip restores the file identically and the library rebuilds green.
+
+**The instruments.**  Four specs under `scripts/flips/` (`item601_cov_*.json`), each inserting `(∃ lo n, Floor lo n ks ∧ Covered lo ks s) ∧` — no fallback — after the width bound of the statement, at the state its marks are read on.  One round each, so each number is a floor; one reading each.
+
+**The reading**, by site.
+
+| flip | sites / declarations | must produce a cover | must only re-destructure or relay |
+|---|---|---|---|
+| `COV-RESV-601` (5 statements of `h_resV_land`) | 12 / 6 | 6: the two `have`s (`flowKeyRoute_of_root` 12788, `accum_block_on_closeThenBlock` 27986), `question_open_map` 24777 / 24780, the callers `accum_block_on_pendingBlockContent` 29788 and `accum_block_on_pendingBlock` 30545 | 6: `flowKeyRoute_of_root` 12842, `colon_open_map` ×2, `question_open_map` ×3 |
+| `COV-MAPFV108-601` | 4 / 2 | 1: `accum_block_pending` 31140 | 3 in `accum_block_on_pendingContent` |
+| `COV-CLOSEFEVK-601` | 4 / 1 | 1: the `have` (40423) | 3 consumers |
+| `COV-SEQFRAMESV-601` | 4 / 1 | 3: the `have`'s arms (28254, 28257, 28258) | 1 consumer |
+
+*What each producer holds*, read in the file.  `h_mapFV108`: its one caller builds it from the content park's `h_framesV`, which carries `(cover) ∨ True` and is destructured `⟨ks, _, fV⟩` — the cover is dropped, as in item 599's group (a).  `h_resV_land`: every producer builds it from `h_mapFV` (which carries `(cover) ∨ True`) through `KeyFrames.resumeAtMap`, which returns the frames below the level it resumes at; the cover of that suffix is not stated by any lemma.  `h_closeFEV_k`: from the properties park's `h_closeFEV`, which has no cover conjunct.  `h_seqFramesV`: from `h_valFV` and `h_slotV'`, neither with a cover conjunct.  So group (b) is two kinds: two sources whose origin holds a cover behind `∨ True` (`h_mapFV108`, `h_resV_land`), and two whose origin holds none (`h_closeFEV`, `h_valFV`).
+
+**What the prices do not say.**  The conjunct was priced without the fallback, but the two origins that hold a cover hold it as `(cover) ∨ True`, so their producers can pay only in that shape until the fallback leaves the origin.  The order is therefore: relay in the fallback's shape now (the direct writers become relays), and delete the fallback once, when no direct writer is left.  Whether `Covered` passes to the suffix `resumeAtMap` returns is not read here; it is a statement to instantiate before proving.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 8–14 / 5 | sites HELD (12); declarations REFUTED (6: `flowKeyRoute_of_root` holds a `have` of the same name, not counted) |
+| P2 | 3–6 / 2–3 | HELD (4 / 2) |
+| P3 | 4 / 1 | HELD |
+| P4 | 2 / 1 | REFUTED: 4 — the `have` has three arms, each an error |
+| P5 | restored, rebuilt | HELD (hash identical and `L4YAML` green after each) |
+
+**Gates.**  No library or guard file changes; no pin moved.  `check-closure-log`, `check-gate-vocab`, `check-scripts-lean` green.  Item 600 is the trace lane's, declared as a gap until it lands.
+
+**NEXT —** the cover's `∨ True`, continued.  (1) `h_mapFV108`: add the conjunct in the park's own shape and relay `h_framesV`'s cover through `accum_block_pending` (4 sites); the two direct writers of `accum_block_on_pendingContent` become relays.  (2) `h_resV_land`: state the cover of the suffix `KeyFrames.resumeAtMap` returns, run Rule 2 on it, then the 12 sites.  (3) The two origins without a cover (`pendingProps.h_closeFEV`, `h_valFV`): price each as a field change with its producers.  (4) Item 599's (2) and (3), unchanged.  Trace side: item 596's NEXT, which this entry does not replace.
