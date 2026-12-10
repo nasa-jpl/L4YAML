@@ -28727,6 +28727,189 @@ def testIndicatorLevel (state : IO.Ref TestCollector) : IO Unit := do
   check state s!"P204 G1 no block-indicator step opens a mapping level off its column {P204.tally}" P204.g1
   check state "P204 G2 the reading reaches steps that open a level" P204.g2
 end P204Test
+
+namespace P205
+/-! **Priority 205 (item 605): the depth-0 `:` steps by the saved key and the explicit-key line.**
+The 22 root `:` pushes by what `colon_step` needs; every depth-0 `:` with the explicit-key line set after
+the preprocess; the `:` behind a `blockEntry`.  Predictions H1–H5: item 605 (committed before this
+instrument was written). -/
+open L4YAML L4YAML.Scanner
+
+structure Tally where
+  root : List (String × Nat) := []
+  rootBehind : List (String × Nat) := []
+  ek : List (String × Nat) := []
+  ekDash : List (String × Nat) := []
+  all : Nat := 0
+  /-- `colonOpen_of_frames0`'s decidable sides at every depth-0 `:`, with what the step does to the levels. -/
+  sides : List (String × Nat) := []
+  /-- The depth-0 `:` with only the sentinel on the stack; those where a simple key is allowed (`h_root`). -/
+  rootAllowed : Nat × Nat := (0, 0)
+  /-- Depth-0 steps (any character) where directives are allowed, and those of them where a simple key
+  is allowed (`h_dirk`); those on `---`'s line, and those of them off column 0 (`h_markc`). -/
+  dirk : Nat × Nat := (0, 0)
+  markc : Nat × Nat := (0, 0)
+  deriving Repr, BEq
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          let (kind0, held) := P160.kindOf (pre.tokens.toList.map (·.val))
+          if pre.allowDirectives then
+            t := { t with dirk := (t.dirk.1 + 1, t.dirk.2 + (if pre.simpleKeyAllowed then 1 else 0)) }
+          if pre.docStartLine == some pre.line then
+            t := { t with markc := (t.markc.1 + 1, t.markc.2 + (if pre.col != 0 then 1 else 0)) }
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, c)) =>
+            if c == ':' then
+              let side := if (prep.col : Int) ≤ prep.currentIndent then "left"
+                else if prep.explicitKeyLine.isSome && prep.explicitKeyLine != some prep.line then "ekOther"
+                else "right"
+              t := { t with all := t.all + 1,
+                            sides := P111.bumpS t.sides s!"{side}/{P191.relOf (P191.lv pre) (P191.lv post)}" }
+              if pre.indents.size ≤ 1 then
+                t := { t with rootAllowed := (t.rootAllowed.1 + 1,
+                  t.rootAllowed.2 + (if pre.simpleKeyAllowed then 1 else 0)) }
+            let arm := P180.armOf pre post
+            let colonAt := (post.tokens.toList.getLast?.map (·.pos.offset)).getD 0
+            let wroteKey := (List.range post.tokens.size).any fun i =>
+              (post.tokens[i]?.map (·.val)) == some YamlToken.key &&
+              (pre.tokens[i]?.map (·.val)) != some YamlToken.key &&
+              (post.tokens[i]?.map (fun (x : Positioned YamlToken) => decide (x.pos.offset < colonAt))).getD false
+            let run := pre.directivesPresent && pre.allowDirectives
+            let need := P180.needOf arm kind0 held run wroteKey
+            let lp := P191.lv prep
+            let lq := P191.lv post
+            let sv := if prep.simpleKey.possible && prep.simpleKey.pos.col == prep.col then "saved" else "notSaved"
+            let ck := if reprStr (scanValueClearKey prep) == reprStr prep then "id" else "cleared"
+            let sl := if prep.simpleKey.possible && P203.slotsB prep then "slots" else "noSlots"
+            let ekS := if prep.explicitKeyLine.isNone then "noEk" else "ek"
+            if c == ':' && P191.relOf lp lq == "cons" && need == "route:root" then
+              let ln := if prep.line == pre.line && pre.offset != 0 then "same" else "later"
+              t := { t with root := P111.bumpS t.root s!"{sv}/{ck}/{sl}/{ekS}",
+                            rootBehind := P111.bumpS t.rootBehind s!"{kind0}/{ln}" }
+            if c == ':' && prep.explicitKeyLine.isSome then
+              let ln := if prep.explicitKeyLine == some prep.line then "sameLine" else "laterLine"
+              t := { t with ek := P111.bumpS t.ek s!"{ln}/{sv}/{ck}/{P191.relOf lp lq}/{kind0}" }
+            if c == ':' && kind0 == "blockEntry" then
+              t := { t with ekDash := P111.bumpS t.ekDash s!"{ekS}/{if prep.line == pre.line then "same" else "later"}/{P191.relOf lp lq}" }
+          | _ => pure ()
+    | none => pure ()
+  return t
+
+def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+#eval corpus
+def g1 : Bool := corpus.root == [("saved/id/slots/noEk", 22)]
+def g2 : Bool := corpus.rootBehind ==
+  [("streamStart/later", 7), ("documentEnd/later", 12), ("documentStart/later", 2), ("streamStart/same", 1)]
+def g3 : Bool := corpus.ek == [("laterLine/saved/cleared/same/scalar", 12),
+  ("laterLine/saved/cleared/same/flowSequenceEnd", 2), ("laterLine/saved/cleared/same/key", 3),
+  ("sameLine/notSaved/id/cons/scalar", 1)]
+def g4 : Bool := corpus.ekDash == [("noEk/same/cons", 3), ("noEk/same/same", 1)]
+def g5 : Bool := corpus.all == 172 &&
+  corpus.sides == [("right/cons", 134), ("left/same", 18), ("right/same", 14), ("left/suffix", 6)]
+/-- `colonOpen_of_frames0`'s two scanner premises, read WITHOUT the lemma over every depth-0 step. -/
+def g6 : Bool := corpus.dirk.1 == corpus.dirk.2 && corpus.dirk.1 == 552 &&
+  corpus.markc.1 == corpus.markc.2 && 0 < corpus.markc.1 && corpus.rootAllowed == (114, 22)
+#guard g1 && g2 && g3 && g4 && g5 && g6
+-- H4's hand-written row is refused by the scanner; H5's is accepted.
+#guard !(scan "?\n  - : a").toOption.isSome && (scan "? - : a").toOption.isSome
+
+/-- The preprocess result at a state, NAMED. -/
+def prepS (sc : ScannerState) : ScannerState :=
+  match scanNextToken_preprocess sc with
+  | .ok (some (p, _)) => p
+  | _ => sc
+
+lemma prepS_eq {sc s_prep : ScannerState} {c : Char}
+    (h : scanNextToken_preprocess sc = .ok (some (s_prep, c))) : s_prep = prepS sc := by
+  unfold prepS; rw [h]
+
+def colonA : String := ": a"
+def endColonA : String := "...\n: a"
+-- Refutable: both are accepted and their `:` step leaves one mapping level at column 0.
+#guard (scan colonA).toOption.isSome && (scan endColonA).toOption.isSome &&
+  P191.lv (P182.afterSeedStep colonA) == [(0, false)] &&
+  P191.lv (P185.secondStep endColonA).2 == [(0, false)]
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- The frames' state at the seed of `: a`, built by hand: no level, the `noPending` park. -/
+lemma colonA_seed : TFrames0 ⟨colonA.toList, 0⟩ (scanSeed colonA) := by
+  have hl : levelsOf (scanSeed colonA) = [] := by native_decide
+  refine ⟨false, ⟨colonA.toList, 0⟩, ⟨colonA.toList, 0⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.nil _) rfl (by native_decide),
+    ⟨.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide)
+        (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- **`: a`: `colonOpen_of_frames0` CONSUMED off the hand-built seed**; the two decidable sides (the
+indicator at or left of the top level, a `?` pending on another line) are refuted on the named
+preprocess result. -/
+lemma colonA_open {s_prep s' : ScannerState}
+    (h_pre : scanNextToken_preprocess (scanSeed colonA) = .ok (some (s_prep, ':')))
+    (h_c : IndicatorStep s_prep s' ':') :
+    TFrames0 ⟨colonA.toList, 0⟩ s' ∨ IndicatorResidue ⟨colonA.toList, 0⟩ (scanSeed colonA) ':' := by
+  have he := prepS_eq h_pre
+  rcases colonOpen_of_frames0 colonA_seed (by native_decide) (P203.akpi_of (by native_decide))
+    (fun _ => by native_decide) (fun h => absurd h (by native_decide)) h_pre h_c with h | h | h | ⟨l, h, hne⟩
+  · exact .inl h
+  · exact .inr h
+  · subst he; exact absurd h (by native_decide)
+  · subst he
+    have : (prepS (scanSeed colonA)).explicitKeyLine = none := by native_decide
+    rw [this] at h; cases h
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- The `...` side: the frames' state behind the marker of `...⏎: a`, built by hand. -/
+lemma endColonA_frames : TFrames0 ⟨endColonA.toList, 0⟩ (P182.afterSeedStep endColonA) := by
+  have hl : levelsOf (P182.afterSeedStep endColonA) = [] := by native_decide
+  refine ⟨false, ⟨endColonA.toList, 0⟩, ⟨['\n', ':', ' ', 'a'], 3⟩, [], [.endDocument], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .pendingDocEnd _ _ _ (.mk _) (.stop _ (by decide) ?_) ?_ (by native_decide),
+    ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide)
+        (.cons _ (by native_decide) ' ' _ (by native_decide)
+          (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
+      by native_decide, by native_decide, ⟨['.', '.', '.'], by native_decide⟩, by native_decide⟩, by simp,
+    fun _ => hl, P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+  · show L4YAML.Proofs.LineOpenGuard.TailSuffix '\n'; unfold L4YAML.Proofs.LineOpenGuard.TailSuffix; decide
+  · have h : (P182.afterSeedStep endColonA).peek? = some '\n' := by native_decide
+    unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; decide
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+lemma endColonA_open {s_prep s' : ScannerState}
+    (h_pre : scanNextToken_preprocess (P182.afterSeedStep endColonA) = .ok (some (s_prep, ':')))
+    (h_c : IndicatorStep s_prep s' ':') :
+    TFrames0 ⟨endColonA.toList, 0⟩ s' ∨
+      IndicatorResidue ⟨endColonA.toList, 0⟩ (P182.afterSeedStep endColonA) ':' := by
+  have he := prepS_eq h_pre
+  rcases colonOpen_of_frames0 endColonA_frames (by native_decide) (P203.akpi_of (by native_decide))
+    (fun _ => by native_decide) (fun h => absurd h (by native_decide)) h_pre h_c with h | h | h | ⟨l, h, hne⟩
+  · exact .inl h
+  · exact .inr h
+  · subst he; exact absurd h (by native_decide)
+  · subst he
+    have : (prepS (P182.afterSeedStep endColonA)).explicitKeyLine = none := by native_decide
+    rw [this] at h; cases h
+end P205
+namespace P205Test
+def testColonStep (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P205 G1 observed: the 22 root `:` save a key at the cursor with two placeholders, clear nothing, with no `?` pending" P205.g1
+  check state "P205 G2 observed: the 22 root `:` stand behind the stream start (8), `...` (12) and `---` (2); one on the park's line" P205.g2
+  check state "P205 G3 observed: 18 depth-0 `:` see an explicit-key line, 17 on a later line (key cleared, no push), 1 on its own (push)" P205.g3
+  check state "P205 G4 observed: no `:` behind a `-` sees an explicit-key line" P205.g4
+  check state "P205 G5 observed: 172 depth-0 `:`; right of the top level none has a `?` pending on another line" P205.g5
+  check state "P205 G6 observed: a simple key is allowed at all 552 depth-0 steps where directives are; every step on `---`'s line is off column 0; only 22 of 114 sentinel-only `:` allow a key" P205.g6
+  check state "P205 `?⏎  - : a` is refused, `? - : a` accepted; `: a` and `...⏎: a` leave one mapping level at column 0"
+    (!(scan "?\n  - : a").toOption.isSome && (scan "? - : a").toOption.isSome &&
+     P191.lv (P182.afterSeedStep P205.colonA) == [(0, false)] && P191.lv (P185.secondStep P205.endColonA).2 == [(0, false)])
+end P205Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -29237,6 +29420,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P200Test.testCompactPushes state
   P203Test.testCompactColon state
   P204Test.testIndicatorLevel state
+  P205Test.testColonStep state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

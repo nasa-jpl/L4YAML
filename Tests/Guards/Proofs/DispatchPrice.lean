@@ -443,7 +443,7 @@ def expectedSteps : String :=
 -- 2026-12-09 (item 596): stepHolders 2161 → 2162, `scanNextToken_preprocess` decls 273 → 274 — `levelsOf_content_of_right` holds the preprocess step.
 -- 2026-12-10 (item 598): stepHolders 2162 → 2166 (2167 with item 597), `scanNextToken_preprocess` decls 274 → 278 — `levelsOf_open_of_right`, `rootOpen_of_landing`, `rootOpen_of_frames0` and `rootOpen_of_docStart` hold the preprocess step.
   -- Item 604: +4 / +2 — the four `…_cover_at` lemmas hold a step, `dispatchBlockIndicators_cover_at` and `resume_cover_of_indicator` the dispatch.
-  "stepHolders=2176 dispHolders=447 dispTwoCorr=44 fns=75 fnsIx=26"  -- item 597: +1 / +1, `seqTop_refuted_at_colon_cleared` holds the `:` dispatch  -- item 574: +1 / +1, `dispatchStructural_of_boundary` (ForbiddenFree) holds the structural dispatch  -- item 566, review: +1 / +1, `content_offset_pos` holds a content dispatch (its decls 199 → 200)  -- item 566: +3, `preprocess_goOut`, `open_facts_of_depth0`, `flow_open_of_depth0` (the first two hold a preprocess: decls 263 → 265; cause inferred from the statements)  -- item 561: +1, `SDepth0.step` holds one `scanNextToken`; 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
+  "stepHolders=2179 dispHolders=447 dispTwoCorr=44 fns=75 fnsIx=26"  -- item 597: +1 / +1, `seqTop_refuted_at_colon_cleared` holds the `:` dispatch  -- item 574: +1 / +1, `dispatchStructural_of_boundary` (ForbiddenFree) holds the structural dispatch  -- item 566, review: +1 / +1, `content_offset_pos` holds a content dispatch (its decls 199 → 200)  -- item 566: +3, `preprocess_goOut`, `open_facts_of_depth0`, `flow_open_of_depth0` (the first two hold a preprocess: decls 263 → 265; cause inferred from the statements)  -- item 561: +1, `SDepth0.step` holds one `scanNextToken`; 2026-11-15 (item 517): +1/+1, `content_km_transport_any` (ContentBridge) holds `h_pre` / `hok`, the T mask's content-step transport; (item 512): +1/+1, `marks_step_content` holds `h_preprocess` / `h_dispatch`; 2026-11-14: `Proofs.Scanner.StructDepth` deleted (owner's ruling on items 446–452): its (γ1) `DInv` readers leave, stepHolders 2120 → 2103, dispHolders 422 → 418; `ScannerShape.scanFiltered_noComment` (item 451's holder) deleted with it: 2103 → 2102; `DocStartLiveInv.scanFiltered_liveF` too: 2102 → 2101  -- 2026-11-13 (item 489): +1/+1, `accum_step_content_pairB` holds `h_dispatch`; 2026-11-14 (item 490): +1/+1, `accum_step_content_pairK` holds it too
 -- 2026-12-06 (item 569): stepHolders 2137 → 2140 — the biconditional's skeleton in `TraceOf/Converse.lean` (`IffGap`,
 -- `IffGap.converse`, `parse_iff_grammar_of_gap` are the module's only new statements; the guard prints the count, not the names).
 -- 2026-12-07 (item 573): stepHolders 2140 → 2143, dispHolders 438 → 439 — `flow_dispatch_bracket` holds the flow dispatch;
@@ -479,8 +479,8 @@ def expectedSteps : String :=
 -- 2026-12-10 (item 598): TYPED edge 36 → 37, SURF edge 23 → 24 — `rootOpen_of_landing` (StreamBridge) holds the preprocess
 -- step with both correspondences as hypotheses.
 def expectedLadder : List String :=
-  ["TYPED edge=39 chain=19 fnEdge=4 fnChain=2",
-   "SURF edge=26 chain=8 fnEdge=3 fnChain=2",
+  ["TYPED edge=40 chain=19 fnEdge=4 fnChain=2",
+   "SURF edge=27 chain=8 fnEdge=3 fnChain=2",
    "SPEC edge=4 chain=1 fnEdge=2 fnChain=1"]
 
 /-- The six that carry a Surface path across a scanner step.  Five are
@@ -585,7 +585,7 @@ def expectedPerFn : List String :=
   ["scanNextToken_dispatchContent decls=203 chain=1",
    -- 2026-12-02 (item 551): preprocess 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b) holds the preprocess step's `.ok`.
    -- 2026-12-02 (item 552): preprocess 262 → 263 — `key_step_coupled` (StreamBridge) holds the preprocess step's `.ok`.
-   "scanNextToken_preprocess decls=282 chain=8"]
+   "scanNextToken_preprocess decls=285 chain=8"]
 
 /-- **The one worked precedent is outside the work.**  It is not in item 238's
     transitive set and not on either repair thread, so β.5 neither pays for it
