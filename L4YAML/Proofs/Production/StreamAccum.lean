@@ -29171,6 +29171,8 @@ lemma accum_block_on_pendingContent
     -- level closes onto (`?⏎  ?⏎    a: b⏎  ? c⏎: w`) — the residue item 194
     -- named as a BOTTOM.
     (h_mapFV108 : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel),
+      ((∃ lo n : Nat, IndentStackCover.Floor lo n ks ∧
+        IndentStackCover.Covered lo ks sc) ∨ True) ∧
       ∀ sp_m : SurfPos, SSLComments sp_gram sp_m →
       KeyFrames (ExplValueLine sp_start nv) ks sp_m) ∨ PackAlt sc)
     -- **Item 208 (LAST): the park's own INDENT CHECK**, item 154's field made
@@ -29227,7 +29229,7 @@ lemma accum_block_on_pendingContent
         -- Item 175: a content park holds no property run.
         (Or.inr trivial)
         -- Item 197: …and the same levels under an open `?` frame.
-        (h_mapFV108.imp (fun hall nv hm => let ⟨ks, fV⟩ := hall nv hm; ⟨ks, Or.inr trivial, fV⟩) id)
+        (h_mapFV108.imp (fun hall nv hm => let ⟨ks, hcov, fV⟩ := hall nv hm; ⟨ks, hcov, fV⟩) id)
         -- Item 198: a content park awaits no node, so the relay this lemma's
         -- `-` arm spends off a CLOSED value park has no payer here.
         (Or.inr trivial)
@@ -29244,7 +29246,7 @@ lemma accum_block_on_pendingContent
       (h_mapFV108.elim
        (fun hall => Or.inl ⟨RegisterWitness.markedCols sc,
            fun nv' hmem sp_m sp_i sp_c h_ssl_m h_iv h_lit sp_v h_sbi => by
-             obtain ⟨_, fV⟩ := hall nv' hmem
+             obtain ⟨_, _, fV⟩ := hall nv' hmem
              exact (fV sp_m h_ssl_m).close sp_i sp_c h_iv h_lit sp_v h_sbi⟩)
        (fun h_alt => Or.inr h_alt))
       (Or.inr (fun h_res _ => (nodeStop_refutes_inline_residue h_line
@@ -29261,7 +29263,7 @@ lemma accum_block_on_pendingContent
       -- Item 175: a content park holds no property run.
       (Or.inr trivial)
       -- Item 197: …and the same levels under an open `?` frame.
-      (h_mapFV108.imp (fun hall nv hm => let ⟨ks, fV⟩ := hall nv hm; ⟨ks, Or.inr trivial, fV⟩) id)
+      (h_mapFV108.imp (fun hall nv hm => let ⟨ks, hcov, fV⟩ := hall nv hm; ⟨ks, hcov, fV⟩) id)
       -- Item 198: and no awaited node, as at the `:` half above.
       (Or.inr trivial)
 
@@ -31136,7 +31138,7 @@ lemma accum_block_pending (sc : ScannerState)
       -- **Item 197: and the VALUE-LINE face beside it** — `h_framesV`, paid on
       -- this park since item 108 and read by nothing until now.  This is the
       -- payer the residue item 194 named was waiting on.
-      (h_framesV108.imp (fun hall nv hm => let ⟨ks, _, fV⟩ := hall nv hm; ⟨ks, fV⟩) id)
+      (h_framesV108.imp (fun hall nv hm => let ⟨ks, hcov, fV⟩ := hall nv hm; ⟨ks, hcov, fV⟩) id)
       -- Item 208: the park's own indent check (item 154's field, item 207's
       -- unconditional reading), for the closed-park landing below.
       h_nic0C h_live290 h_mcstep h_mcstep_ne h_cf h_lkt
