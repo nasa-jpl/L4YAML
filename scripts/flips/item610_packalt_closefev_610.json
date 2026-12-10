@@ -1,0 +1,32 @@
+{
+ "item": 610,
+ "tag": "PACKALT-CLOSEFEV-610",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/610-PACKALT-CLOSEFEV-610.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "pendingProps_h_closeFEV_no_PackAlt",
+     "old": [
+      "      (h_closeFEV : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ne : Nat) (ks : List FrameLevel), n = ne + 1 ∧ (∀ fr ∈ ks, fr.width ≤ ne) ∧ ((∃ lo : Nat, IndentStackCover.Floor lo ne ks ∧ IndentStackCover.Covered lo ks sc) ∨ True) ∧",
+      "        ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →",
+      "        ∀ sp_end : SurfPos, SCompactSeqTail ne sp_m sp_end →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc)"
+     ],
+     "new": [
+      "      (h_closeFEV : ∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ne : Nat) (ks : List FrameLevel), n = ne + 1 ∧ (∀ fr ∈ ks, fr.width ≤ ne) ∧ ((∃ lo : Nat, IndentStackCover.Floor lo ne ks ∧ IndentStackCover.Covered lo ks sc) ∨ True) ∧",
+      "        ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →",
+      "        ∀ sp_end : SurfPos, SCompactSeqTail ne sp_m sp_end →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_end)"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}
