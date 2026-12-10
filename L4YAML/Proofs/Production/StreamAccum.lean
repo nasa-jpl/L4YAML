@@ -28280,7 +28280,7 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
         ∀ sp_mid : SurfPos, SBlockIndented k .blockIn sp_scan' sp_mid →
         ∀ sp_end : SurfPos, SCompactSeqTail k sp_mid sp_end →
         KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc := by
-      -- The slot's and the resumed stack's branch states no cover: one decline, shared by both fallthroughs.
+      -- The slot's and the resumed stack's branch states no cover: one decline, shared by both fallthroughs.  The frames branch relays `h_valFV`'s cover: its floor at `nn + 1` lifts to `k` by `nn < k`, its state moves by `h_cov_step`.
       have h_slotVc := h_slotV'.imp (fun hall nv hm => let ⟨ks, hw, fV⟩ := hall nv hm; (⟨ks, hw, Or.inr trivial, fV⟩ : ∃ ks : List FrameLevel, (∀ fr ∈ ks, fr.width ≤ k) ∧ ((∃ lo : Nat, IndentStackCover.Floor lo k ks ∧ IndentStackCover.Covered lo ks s') ∨ True) ∧ ∀ sp_mid : SurfPos, SBlockIndented k .blockIn sp_scan' sp_mid → ∀ sp_end : SurfPos, SCompactSeqTail k sp_mid sp_end → KeyFrames (ExplValueLine sp_start nv) ks sp_end)) id
       rcases h_valFV with ⟨nn, hall⟩ | _
       · by_cases hnn : nn < k
