@@ -27923,6 +27923,167 @@ namespace P196Test
 def testLanding (state : IO.Ref TestCollector) : IO Unit := do
   check state "P196 G1 observed: 653 content steps land right of the top level and keep the levels; the 13 at the top are behind a finished node (11, 5 of them popping) or under the floor (2)" P196.g1
 end P196Test
+namespace P198
+/-! **Priority 198 (item 598): the root pushes and the indicator pushes, by what the scanner gives.**
+Over `P180`'s depth-0 steps: each `cons` on `P191.lv`, by `P180.needOf`; for the root ones the token
+behind, the indicator and the landing column; for every indicator push whether the preprocess popped
+nothing and the new level is the cursor's column.  Predictions R1–R6: item 598 (committed before this
+instrument was written). -/
+open L4YAML L4YAML.Scanner
+
+/-- No line break between byte `a` and byte `b` of `s`. -/
+def sameLine (s : String) (a b : Nat) : Bool :=
+  let bs := s.toUTF8
+  (List.range (b - a)).all fun i => bs[a + i]! != 10
+
+structure Tally where
+  /-- root pushes: levels before empty, after exactly `[(col, c == '-')]` -/
+  rootOne : Nat × Nat := (0, 0)
+  /-- root pushes by token behind -/
+  rootBehind : List (String × Nat) := []
+  /-- root pushes by indicator -/
+  rootCh : List (String × Nat) := []
+  /-- root pushes by landing: `col0` / `right`, `line` / `same` -/
+  rootLand : List (String × Nat) := []
+  /-- every `cons`, by need: `right`/`notRight` of the top after the preprocess, the new level `atCol`
+  or `offCol` of the cursor, the levels across the preprocess `kept` or `popped` -/
+  push : List (String × Nat) := []
+  /-- compact indicator pushes: `same`/`cross` line from the park, token behind -/
+  compact : List (String × Nat) := []
+  deriving Repr, BEq
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, c)) =>
+            let arm := P180.armOf pre post
+            let (kind0, held) := P160.kindOf (pre.tokens.toList.map (·.val))
+            let colonAt := (post.tokens.toList.getLast?.map (·.pos.offset)).getD 0
+            let wroteKey := (List.range post.tokens.size).any fun i =>
+              (post.tokens[i]?.map (·.val)) == some YamlToken.key &&
+              (pre.tokens[i]?.map (·.val)) != some YamlToken.key &&
+              (post.tokens[i]?.map (fun (x : Positioned YamlToken) => decide (x.pos.offset < colonAt))).getD false
+            let run := pre.directivesPresent && pre.allowDirectives
+            let need := P180.needOf arm kind0 held run wroteKey
+            let l0 := P191.lv pre
+            let lp := P191.lv prep
+            let lq := P191.lv post
+            if P191.relOf lp lq == "cons" then
+              let r := if prep.currentIndent < (prep.col : Int) then "right" else "notRight"
+              let a := if (lq.head?.map (·.1)) == some prep.col then "atCol" else "offCol"
+              let k := if l0 == lp then "kept" else "popped"
+              t := { t with push := P111.bumpS t.push s!"{need}/{r}/{a}/{k}" }
+              if need == "route:root" then
+                let one := l0.isEmpty && lq == [(prep.col, c == '-')]
+                let landC := if prep.col == 0 then "col0" else "right"
+                let landL := if sameLine s pre.offset prep.offset && pre.offset != 0 then "same" else "line"
+                t := { t with
+                  rootOne := (t.rootOne.1 + 1, t.rootOne.2 + (if one then 1 else 0)),
+                  rootBehind := P111.bumpS t.rootBehind kind0,
+                  rootCh := P111.bumpS t.rootCh (toString c),
+                  rootLand := P111.bumpS t.rootLand (landC ++ "/" ++ landL) }
+              if need != "route:implicitKey" && !lp.isEmpty &&
+                  (lq.head?.map (·.1)) != some (P193.lineIndent s prep.offset) then
+                let ln := if sameLine s pre.offset prep.offset then "same" else "cross"
+                t := { t with compact := P111.bumpS t.compact (ln ++ "/" ++ kind0) }
+          | _ => pure ()
+    | none => pure ()
+  return t
+
+def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+#eval corpus
+/-- `rootOpen_of_frames0`'s premises and conclusion read off the scanner WITHOUT the lemma, over every
+depth-0 step: `(premises hold, a `-` / `?` step, the levels after are the one level at the cursor)`. -/
+def cover (rows : List String) : List (String × Nat) := Id.run do
+  let mut t : List (String × Nat) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, c)) =>
+            let ad := if prep.allowDirectives then
+              { prep with allowDirectives := false, documentEverStarted := true } else prep
+            let ind := !prep.directivesPresent && (c == '-' || c == '?') &&
+              (match scanNextToken_dispatchBlockIndicators ad c with
+                | .ok (some q) => q.offset == post.offset && q.tokens.size == post.tokens.size
+                | _ => false)
+            if ind then
+              let prem := pre.allowDirectives && P191.lv pre == [] &&
+                pre.indents[0]? == some { column := -1, isSequence := false }
+              let concl := P191.lv post == [(prep.col, c == '-')]
+              t := P111.bumpS t ((if prem then "prem" else "noPrem") ++ "/" ++ toString c ++ "/" ++
+                (if concl then "one" else "other"))
+          | _ => pure ()
+    | none => pure ()
+  return t
+
+def coverCorpus : List (String × Nat) := cover (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+#eval coverCorpus
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- The frames' state at the seed of `- a`, built by hand: no level, the `noPending` park. -/
+lemma dashA_seed : TFrames0 ⟨P191.dashA.toList, 0⟩ (scanSeed P191.dashA) := by
+  have hl : levelsOf (scanSeed P191.dashA) = [] := by native_decide
+  refine ⟨false, ⟨P191.dashA.toList, 0⟩, ⟨P191.dashA.toList, 0⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.nil _) rfl (by native_decide),
+    ⟨.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide)
+        (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl⟩
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- `rootOpen_of_frames0` CONSUMED off the hand-built seed of `- a`: the `-` step gives the frames'
+state behind it. -/
+lemma dashA_rootOpen {s_prep s' : ScannerState} {c : Char}
+    (h_pre : scanNextToken_preprocess (scanSeed P191.dashA) = .ok (some (s_prep, c)))
+    (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?') :
+    TFrames0 ⟨P191.dashA.toList, 0⟩ s' :=
+  rootOpen_of_frames0 dashA_seed (by native_decide)
+    (by
+      have h : (scanSeed P191.dashA).indents[0]?.map (fun e => (e.column, e.isSequence)) = some (-1, false) := by
+        native_decide
+      unfold L4YAML.Proofs.IndentStackBase.SentinelBase
+      cases hh : (scanSeed P191.dashA).indents[0]? with
+      | none => rw [hh] at h; cases h
+      | some e => rw [hh] at h; cases e; simp at h; simp [h])
+    (by native_decide) h_pre h_c hc
+
+-- The premises `dashA_rootOpen` takes hold on the scanner's own first step, and the state it concludes
+-- on is the one `P191.dashA_frames` built by hand.
+#guard (match scanNextToken_preprocess (scanSeed P191.dashA) with
+  | .ok (some (prep, c)) => c == '-' && !prep.directivesPresent &&
+      (match scanNextToken_dispatchBlockIndicators
+          { prep with allowDirectives := false, documentEverStarted := true } c with
+        | .ok (some q) => reprStr q == reprStr (P182.afterSeedStep P191.dashA) && prep.allowDirectives
+        | _ => false)
+  | _ => false)
+/-- The 114 root pushes: all leave the one level at the cursor; by the token behind, the indicator and
+the landing; the 18 compact indicator pushes stand on the park's own line. -/
+def g1 : Bool := corpus.rootOne == (114, 114) &&
+  corpus.rootBehind == [("streamStart", 81), ("documentEnd", 25), ("documentStart", 8)] &&
+  corpus.rootCh == [("-", 66), (":", 22), ("?", 26)] &&
+  corpus.rootLand == [("col0/line", 110), ("col0/same", 1), ("right/line", 3)] &&
+  corpus.push == [("route:implicitKey/right/offCol/kept", 109), ("route:root/right/atCol/kept", 114),
+    ("route:nested/right/atCol/kept", 27), ("route:props/right/atCol/kept", 5)] &&
+  corpus.compact == [("same/blockEntry", 16), ("same/key", 2)]
+/-- `rootOpen_of_frames0` read off the scanner: its premises hold on 86 `-` / `?` steps (61 + 25) and
+each leaves the one level at the cursor; no step refutes it. -/
+def g2 : Bool := coverCorpus == [("prem/-/one", 61), ("noPrem/-/other", 34), ("noPrem/-/one", 23),
+  ("prem/?/one", 25), ("noPrem/?/one", 1), ("noPrem/?/other", 3)]
+#guard g1 && g2
+end P198
+namespace P198Test
+def testRootPushes (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P198 G1 observed: the 114 root pushes leave one level at the cursor (66 `-`, 26 `?`, 22 `:`; 81 behind the stream start, 25 behind `...`, 8 behind `---`); the 18 compact indicator pushes are on the park's line" P198.g1
+  check state "P198 G2 observed: `rootOpen_of_frames0`'s premises hold on 86 `-` / `?` steps, each leaving the one level at the cursor" P198.g2
+end P198Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -28428,6 +28589,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P193Test.testCompact state
   P194Test.testLevels state
   P196Test.testLanding state
+  P198Test.testRootPushes state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
