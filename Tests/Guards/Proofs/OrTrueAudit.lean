@@ -263,7 +263,8 @@ def expectedSummary : String :=
 -- Item 519 (review round): inrTrivial 495 → 496, see the writers' row for `accum_flow_open_depth0`.
 -- Item 599: inrTrivial 458 → 451 — ten dropped covers relayed (`accum_content_on_pendingBlock_indented` 28 → 24, `accum_block_on_pendingBlock` 24 → 22, `accum_content_pending` 75 → 74); shrink-only.
 -- Item 592: inrTrivial 458 → 461, on the owner's word (2026-12-09) — four writes of `accum_block_pending` counted apart by binder depth (`pendingProps` has one more field), no new type; one decline of `accum_block_on_pendingBlockContent` gone.
-  "positions=252 top=162 nested=90 True=177 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=451"
+  -- Item 602: positions 252 → 253, on the owner's word (2026-12-10) — `accum_block_on_pendingContent.h_mapFV108` states the cover it relays, in its source's `∨ True` shape; inrTrivial 451 → 449 (its two writes relay).
+  "positions=253 top=162 nested=91 True=178 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=449"
 
 -- Item 508 (2026-11-14): `entryKeyPack_of_dispatch` took the `h_dead` premise after `h_preprocess`,
 -- so its `h_nodeS` / `h_nodeSF` positions read [31] / [32] (were [30] / [31]) — an index shift, not a
@@ -376,6 +377,7 @@ def expectedPositions : List String :=
     "L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent[33].h_seqF168 top ∨ True",
     "L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent[34].h_mapF109 top ∨ True",
     "L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent[35].h_mapFV108 top ∨ PackAlt",
+    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent[35].h_mapFV108 nested ∨ True",
     "L4YAML.Proofs.StreamAccum.accum_content_on_pendingBlock_indented[13].h_kslot_old top ∨ PackAlt",
     "L4YAML.Proofs.StreamAccum.accum_content_on_pendingBlock_indented[14].h_closeF_old top ∨ True",
     "L4YAML.Proofs.StreamAccum.accum_content_on_pendingBlock_indented[14].h_closeF_old nested ∨ True",
@@ -894,7 +896,7 @@ def expectedWriters : List String :=
   "L4YAML.Proofs.StreamAccum.accum_block_on_noPending ×6 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock ×22 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent ×21 (StreamAccum)",
-  "L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent ×12 (StreamAccum)",
+  "L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent ×10 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_block_pending ×45 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_content_on_noPending ×12 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingBlock_indented ×24 (StreamAccum)",

@@ -297,9 +297,10 @@ def expected : List String :=
    "stream/other/occ=4  ×5",
    "stream/other/occ=6  ×1",
    "stream/other/occ=8  ×2",
-   "valueline/frames/occ=1  ×2",
+   -- Item 602: `occ=1` ×2 → ×1, `occ=3` ×8 → ×9 — `h_mapFV108`'s frames are also read by the cover it now states.
+   "valueline/frames/occ=1  ×1",
    "valueline/frames/occ=2  ×10",
-   "valueline/frames/occ=3  ×8",
+   "valueline/frames/occ=3  ×9",
    "valueline/frames/occ=4  ×15",
    "valueline/other/occ=10  ×5",
    "valueline/other/occ=13  ×1",
