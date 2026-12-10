@@ -2601,13 +2601,34 @@ behind `...`) no level is open. -/
       ev_c ev_o p ∧ ScannerSurfCorr sc sp_scan ∧ (b = true → sc.directivesPresent = true) ∧
     (sc.allowDirectives = true → levelsOf sc = [])
 
-/-- **The content step off the frames' depth-0 state, the levels kept** (`h_lv`): the node parks
-behind the content with the same levels below it; the rest is `ContentResidue`. -/
+/-- A content step that lands right of the top level keeps the levels: the preprocess popped nothing
+(`preprocess_indents_or_underIndent`) and the content dispatch writes no level. -/
+lemma levelsOf_content_of_right {sc s_prep s' : ScannerState} {c : Char}
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : ContentStep s_prep s' c) (h_right : s_prep.currentIndent < (s_prep.col : Int)) :
+    levelsOf s' = levelsOf sc := by
+  have h1 : s_prep.indents = sc.indents := by
+    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+    · exact h
+    · omega
+  have h2 := L4YAML.Proofs.IndentStackBase.dispatchContent_preserves_indents h_c.2.2
+  have h3 : (if s_prep.allowDirectives then
+      { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).indents = s_prep.indents := by
+    split <;> rfl
+  unfold levelsOf; rw [h2, h3, h1]
+
+/-- **The content step off the frames' depth-0 state**: the node parks behind the content with the
+same levels below it; the rest is `ContentResidue`, or the content landed at or left of the top
+level (a sibling or a dedent: the preprocess may have popped levels). -/
 lemma content_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
-    (h_c : ContentStep s_prep s' c) (h_lv : levelsOf s' = levelsOf sc) :
-    TFrames0 sp_start s' ∨ ContentResidue sp_start sc s_prep c := by
+    (h_c : ContentStep s_prep s' c) :
+    TFrames0 sp_start s' ∨ ContentResidue sp_start sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent := by
+  by_cases h_left : (s_prep.col : Int) ≤ s_prep.currentIndent
+  · exact .inr (.inr h_left)
+  have h_right : s_prep.currentIndent < (s_prep.col : Int) := by omega
+  have h_lv := levelsOf_content_of_right h_pre h_c h_right
   obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp, h_e⟩ := hT
   rcases content_of_park hS hP h_corr h_bdp
     (fun hd sp e h => by rw [h_e hd]; exact .bottom _ _ h) (fun _ _ h => h.close) h0 h_pre h_c with
@@ -2616,7 +2637,7 @@ lemma content_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c :
     have := (L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_c.2.2).trans
       (allowDirectives_update_false _)
     rw [this] at hd; cases hd
-  · exact .inr h
+  · exact .inr (.inl h)
 
 end ContentFold
 

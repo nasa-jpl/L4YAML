@@ -27849,10 +27849,10 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 step behind the `-` keeps the sequence level below its park. -/
 lemma dashA_content {s_prep s' : ScannerState} {c : Char}
     (h_pre : scanNextToken_preprocess (P182.afterSeedStep P191.dashA) = .ok (some (s_prep, c)))
-    (h_c : ContentStep s_prep s' c)
-    (h_lv : levelsOf s' = levelsOf (P182.afterSeedStep P191.dashA)) :
-    TFrames0 ⟨P191.dashA.toList, 0⟩ s' ∨ ContentResidue ⟨P191.dashA.toList, 0⟩ (P182.afterSeedStep P191.dashA) s_prep c :=
-  content_of_frames0 P191.dashA_frames (by native_decide) h_pre h_c h_lv
+    (h_c : ContentStep s_prep s' c) :
+    TFrames0 ⟨P191.dashA.toList, 0⟩ s' ∨ ContentResidue ⟨P191.dashA.toList, 0⟩ (P182.afterSeedStep P191.dashA) s_prep c ∨
+      (s_prep.col : Int) ≤ s_prep.currentIndent :=
+  content_of_frames0 P191.dashA_frames (by native_decide) h_pre h_c
 
 def g1 : Bool := corpus.byKey == [("start/empty/dir", 618), ("other/empty/nodir", 728),
   ("other/levels/nodir", 618), ("docEnd/empty/dir", 97), ("other/empty/dir", 64)] && corpus.states == 2125
@@ -27866,6 +27866,63 @@ def testLevels (state : IO.Ref TestCollector) : IO Unit := do
   check state "P194 G1 observed: no level is open where directives are allowed (779 states); the seed and `...` states allow them" P194.g1
   check state "P194 G2 observed: 661 of 666 content steps keep the levels; the 5 others leave a proper suffix" P194.g2
 end P194Test
+
+namespace P196
+/-! **Priority 196 (item 596): the levels across a content step, by side and by landing.**
+Predictions H1–H4: item 596 (committed before this instrument was written). -/
+open L4YAML L4YAML.Scanner
+
+/-- `side/same|moved/right|at|left`: `P186.sideOf`, the levels after against before, and the landing
+column against the top level after the preprocess. -/
+def keyOf (pre prep post : ScannerState) (c : Char) : String :=
+  let side := P186.sideOf pre prep c
+  let k := if P191.lv post == P191.lv pre then "same" else "moved"
+  let l := if prep.currentIndent < (prep.col : Int) then "right"
+    else if prep.currentIndent == (prep.col : Int) then "at" else "left"
+  s!"{side}/{k}/{l}"
+
+def tally (rows : List String) : List (String × Nat) := Id.run do
+  let mut t : List (String × Nat) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match P186.contentOf pre post with
+          | some (prep, c) => t := P111.bumpS t (keyOf pre prep post c)
+          | none => pure ()
+    | none => pure ()
+  return t
+
+def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+
+/-- G1: the levels move only on a landing at the top level, and only behind a finished node (5); every
+step right of the top keeps them (653: the 642 the fold pays and the 11 behind a property run). -/
+def g1 : Bool := corpus == [("fold/same/right", 642), ("finished/same/at", 6), ("props/same/right", 11),
+  ("finished/moved/at", 5), ("below/same/at", 2)]
+#guard g1
+
+-- `levelsOf_content_of_right`'s statement, read off the scanner WITHOUT the lemma: no step right of the
+-- top moves the levels (the refutation would be a `…/moved/right` key).
+#guard corpus.all fun (k, _) => !(k.endsWith "/moved/right")
+
+-- The `a` of `- a` lands right of the `-`'s level (column 2 against 0): `dashA_content`'s third side is
+-- not the one taken.
+#guard (match scanNextToken_preprocess (P182.afterSeedStep P191.dashA) with
+  | .ok (some (prep, c)) => c == 'a' && prep.currentIndent == 0 && prep.col == 2
+  | _ => false)
+-- `a:⏎  b:⏎    c⏎d: e`: the `d` lands at the outer level after the preprocess popped two.
+#guard (match P107.stepsOf "a:\n  b:\n    c\nd: e" with
+  | some sts => sts.any fun (pre, post) => match P186.contentOf pre post with
+      | some (prep, c) => c == 'd' && prep.col == 0 && prep.currentIndent == 0 &&
+          (P191.lv pre).length == 2 && (P191.lv post).length == 1
+      | none => false
+  | none => false)
+end P196
+namespace P196Test
+def testLanding (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P196 G1 observed: 653 content steps land right of the top level and keep the levels; the 13 at the top are behind a finished node (11, 5 of them popping) or under the floor (2)" P196.g1
+end P196Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -28370,6 +28427,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P191Test.testLevels state
   P193Test.testCompact state
   P194Test.testLevels state
+  P196Test.testLanding state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
