@@ -56845,4 +56845,3 @@ Unchanged limit: the three `PackAlt` writers of the field (`content_dispatch_rou
 - **N3** — at all 32 the cursor's column is at least the park's reading index (`n + 1` behind `-`, `?` and `:`, `n` behind a property run), read as `currentIndent + 1 ≤ col`.
 - **N4** — by indicator: `-` ≥ 18, `?` ≥ 5, `:` ≤ 4.
 - **N5** — one lemma off `ContentPark` takes the `-` / `?` of all three parks: `rootOpen_of_landing`'s node route generalized from `TBlockNode 0 .blockIn` to the entries' route at the cursor's column breaks at most 4 sites, all in `StreamBridge.lean`; `indicatorOpen_of_frames0`'s park residue is then a same-line indicator behind a `:` park or a property run, 0 corpus steps.
-||||||| adc881ec
