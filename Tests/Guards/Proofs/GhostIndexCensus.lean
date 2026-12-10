@@ -291,7 +291,9 @@ it may only shrink. -/
 -- 2026-11-17 (item 520, review round 2): or 142 → 140 — `KmSound`'s two `P ∨ True` stamp / marker conjuncts deleted.
 -- 2026-11-17 (item 522): `accum_step_key_pairK` / `accum_step_key_trace` / `dispatchBlock_*` (ContentBridge §12) and
 -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
-def expectedSummary : String := "carriers=64 snapshot=9 ghost=74 or=139"
+-- 2026-12-10 (item 608): or 139 → 140, on the owner's word (2026-12-10) — the cover conjunct of `pendingProps.h_closeFEV` is the park's own
+-- `∨ True` shape (its source `pendingBlock.h_closeFV` holds no more); PendingNode scalar 66 → 67 is its `lo`. ghost unmoved (74).
+def expectedSummary : String := "carriers=64 snapshot=9 ghost=74 or=140"
 
 -- 2026-10-24 (B3 [66] col-0 threading): carriers 61 → 62 — `SSLCommentsFrom` (the separator-less comment product).
 -- 2026-10-25 (#99 landed): the `FlowLead`/`leadFree`/`closeFree` tally rows go with the deleted carrier and
@@ -348,7 +350,7 @@ def expectedTally : List String :=
    "ParkCore: surface=0 state=2 prop=5 scalar=6 snapshot=0 ghost=1 or=0",
    "ParkFloor: surface=0 state=2 prop=4 scalar=4 snapshot=0 ghost=0 or=0",
    "ParkSlot: surface=0 state=2 prop=3 scalar=7 snapshot=0 ghost=0 or=1",
-   "PendingNode: surface=141 state=1 prop=301 scalar=66 snapshot=0 ghost=24 or=66",
+   "PendingNode: surface=141 state=1 prop=301 scalar=67 snapshot=0 ghost=24 or=67",
    "PropsKeyPack: surface=13 state=1 prop=14 scalar=7 snapshot=0 ghost=3 or=5",
    "PropsNodeRoute: surface=6 state=0 prop=1 scalar=0 snapshot=0 ghost=0 or=0",
    "PropsRideRoute: surface=7 state=0 prop=1 scalar=0 snapshot=0 ghost=0 or=0",
@@ -558,6 +560,7 @@ def expectedDisjuncts : List String :=
    "PendingNode.pendingProps[26].h_closeFV ∨ PackAlt sc",
    "PendingNode.pendingProps[26].h_closeFV ∨ True",
    "PendingNode.pendingProps[28].h_closeFEV ∨ PackAlt sc",
+   "PendingNode.pendingProps[28].h_closeFEV ∨ True",
    "PendingNode.pendingProps[29].h_slot ∨ SlotFace sc.tokens",
    "PendingNode.pendingDocEnd[4].h_line ∨ LineOpenGuard.LineTailSuffix sp_scan.chars",
    "PendingNode.pendingDocEnd[6].h_arm ∨ 0 < sp_scan.col",
