@@ -261,9 +261,9 @@ def expectedSummary : String :=
 -- Item 519: inrTrivial 497 → 495 — the two flow-close `h_vpack` `Or.inr trivial` arms are PAID from `vslot`
 -- (the `h_framesV` arms keep their `[]` cover decline); shrink-only.
 -- Item 519 (review round): inrTrivial 495 → 496, see the writers' row for `accum_flow_open_depth0`.
--- Item 599: inrTrivial 458 → 452 — nine dropped covers relayed (`accum_content_on_pendingBlock_indented` 28 → 24, `accum_block_on_pendingBlock` 24 → 22); shrink-only.
+-- Item 599: inrTrivial 458 → 451 — ten dropped covers relayed (`accum_content_on_pendingBlock_indented` 28 → 24, `accum_block_on_pendingBlock` 24 → 22, `accum_content_pending` 75 → 74); shrink-only.
 -- Item 592: inrTrivial 458 → 461, on the owner's word (2026-12-09) — four writes of `accum_block_pending` counted apart by binder depth (`pendingProps` has one more field), no new type; one decline of `accum_block_on_pendingBlockContent` gone.
-  "positions=252 top=162 nested=90 True=177 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=452"
+  "positions=252 top=162 nested=90 True=177 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=451"
 
 -- Item 508 (2026-11-14): `entryKeyPack_of_dispatch` took the `h_dead` premise after `h_preprocess`,
 -- so its `h_nodeS` / `h_nodeSF` positions read [31] / [32] (were [30] / [31]) — an index shift, not a
@@ -899,7 +899,7 @@ def expectedWriters : List String :=
   "L4YAML.Proofs.StreamAccum.accum_content_on_noPending ×12 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingBlock_indented ×24 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented ×29 (StreamAccum)",
-  "L4YAML.Proofs.StreamAccum.accum_content_pending ×75 (StreamAccum)",
+  "L4YAML.Proofs.StreamAccum.accum_content_pending ×74 (StreamAccum)",
   -- Item 519 (review round): ×67 → ×68 — the `pendingBlock` / `pendingMapValue` `vslot` fallback chains each end in one decline, the first draft's single decline gone (+2 −1).
   "L4YAML.Proofs.StreamAccum.accum_flow_open_depth0 ×47 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_step_flow ×4 (StreamAccum)",

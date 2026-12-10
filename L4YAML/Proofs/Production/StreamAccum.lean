@@ -39372,8 +39372,8 @@ lemma accum_content_pending (sc : ScannerState)
       -- The sequence entry stands under no explicit-key frame that is a STACK
       -- (item 108's note at the producers): `h_kslot` is a single value line,
       -- not a `ResumeFrames`, so the value face has nothing to carry.
-      (h_closeFV110.imp (fun hall nv hm => let ⟨ks, _, _, closeFV⟩ := hall nv hm;
-          ⟨ks, Or.inr trivial,
+      (h_closeFV110.imp (fun hall nv hm => let ⟨ks, _, h_cv, closeFV⟩ := hall nv hm;
+          ⟨ks, h_cv.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, n, hb, hc⟩) id,
              fun sp_m h_ssl => closeFV sp_m h_ssl sp_m (SCompactSeqTail.nil n sp_m)⟩) id)
       (Or.inr trivial) (Or.inr trivial)
       -- Item 139: the entry-level content park pays the same face, for the
