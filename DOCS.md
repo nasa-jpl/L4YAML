@@ -56735,7 +56735,7 @@ In `Tests/AdversarialInstantiation.lean` (`P205`): `prepS` names the preprocess'
 
 ### Item 607 (2026-12-10)
 
-**The cover conjunct PRICED on the two origins that hold none (`COV-CLOSEFEV-607` 4 / 2, `COV-VALFV-607` 4 / 3); every producer the flips break holds a cover it drops.  No library edit, no build beyond the flips' own.**
+**The cover conjunct PRICED on the two origins that hold none (`COV-CLOSEFEV-607` 4 / 2, `COV-VALFV-607` 4 / 3); every producer the flips break holds a cover it drops; three `pendingProps` writers take the field's `PackAlt` side and are not priced.  No library edit, no build beyond the flips' own.**
 
 **The mandate.**  Item 604's NEXT (1): "The two origins without a cover (`pendingProps.h_closeFEV`, `h_valFV`): price each as a field change with its producers (`COV-CLOSEFEVK-601` 4 / 1, `COV-SEQFRAMESV-601` 4 / 1 are the consumer side)."
 
@@ -56750,21 +56750,21 @@ In `Tests/AdversarialInstantiation.lean` (`P205`): `prepS` names the preprocess'
 | `COV-CLOSEFEV-607` (the field) | 4 / 2 | 3: `accum_content_on_pendingBlock_indented` 37669 builds the field from `h_closeFV_old` and binds its cover to `_`; `accum_content_pending` 39895 and 40042 step the old park's own field | 1: the `have h_closeFEV_k` of `accum_content_pending` (40477) |
 | `COV-VALFV-607` (the premise of `accum_block_on_closeThenBlock`) | 4 / 3 | 3: `accum_block_on_pendingBlock` 30433 (from `h_closeFV_old`, cover bound to `_`), `accum_block_pending` 31368 and 31488 (from `h_closeFV108`, cover bound to `_`) | 1: the `rcases` under `h_seqFramesV` (28289) |
 
-*The constructor sites the first flip does not break.*  Four of the six `PendingNode.pendingProps` sites did not error in the round: the two of the virgin park (36131, 36172) write `Or.inr (PackAlt…)` for the field, which no conjunct inside the left disjunct touches; the two at 37506 and 38482 were not read to their `h_closeFEV` argument.  The count is a floor for that reason too.
+*The constructor sites the first flip does not break* (corrected after review: the first writing of this paragraph named 37506 as unread; it is the constructor whose argument breaks at 37669).  Of the six `PendingNode.pendingProps` sites, three break (37506 at its argument 37669; 39796 and 39949 at 39895 and 40042).  The other three write the field's right disjunct and are out of the flip's reach: `content_dispatch_routed` 36131 and 36172 (`Or.inr (PackAlt.step_dispatch …)`) and `accum_content_on_pendingMapValue_indented` 38482 (`Or.inr trivial`).  `PackAlt sc` is `True` by definition (`abbrev`, line 1087), so `h_closeFEV` is itself `(frames) ∨ True`, and a conjunct added inside the left disjunct prices only the sites that take it.  The three `PackAlt` writers hold no frames at all for this face; what they cost is the price of `PackAlt`'s own removal on this field, which this item does not measure.
 
-*So neither origin is a fresh writer.*  Item 601 read both as holding no cover; that is true of the two statements and false of what feeds them: all six producer sites the flips break build the statement from a field that carries `(cover) ∨ True` (`h_closeFV_old`, `h_closeFV108`) or from the field itself across a step.  The three that drop a cover need no transport other than the ones items 599 and 604 used (`h_cov_step` across a content step); the two step relays need the same.  Whether the three consumers of `h_closeFEV_k` and the one of `h_seqFramesV` (items 601's 3 + 1) then relay to the end is the paying item's reading, not this one's.
+*So no producer the flips reach is a fresh writer.*  Item 601 read both as holding no cover; that is true of the two statements and false of what feeds them: all six producer sites the flips break build the statement from a field that carries `(cover) ∨ True` (`h_closeFV_old`, `h_closeFV108`) or from the field itself across a step.  The three that drop a cover need no transport other than the ones items 599 and 604 used (`h_cov_step` across a content step); the two step relays need the same.  Whether the three consumers of `h_closeFEV_k` and the one of `h_seqFramesV` (items 601's 3 + 1) then relay to the end is the paying item's reading, not this one's.
 
 **Predictions, scored.**
 
 | P | said | result |
 |---|---|---|
-| P1 | 9 / 7 | REFUTED: 4 / 2 — two constructor sites write the `PackAlt` side, two are unread, and two of the three destructuring patterns did not error in the round (not read) |
+| P1 | 9 / 7 | REFUTED: 4 / 2 — three constructor sites write the `PackAlt` side, and two of the three destructuring patterns did not error in the round (not read) |
 | P2 | 4 / 2 | sites HELD (4); declarations REFUTED (3: the premise has two callers' declarations, not one) |
 | P3 | one file | HELD |
-| P4 | 4 of 6 | not scored as stated: of the 3 producer sites the flip breaks, 3 hold a cover; the other 3 were not read |
+| P4 | 4 of 6 | not scored as stated: of the 3 constructor sites the flip breaks, 3 hold a cover; the other 3 write `PackAlt` and hold no frames |
 
 Both flips restored `StreamAccum.lean` identically (hash `16dea23d7954c5d3` both sides) and rebuilt `L4YAML` green.
 
-**Gates.**  No library or guard file changes; no pin moved.  `check-closure-log`, `check-gate-vocab`, `check-scripts-lean` green.  Item 606 is the trace lane's, declared as a gap until it lands.
+**Gates.**  No library file changes.  `DeadDeclarationCensus.expectedDeadCensus` population 14293 → 14298 (thm +5): item 604's five lemmas, all reached — a pin item 604 left stale because `dead-census -- --check` is not among the gates it ran; re-pinned here.  `check-closure-log`, `check-gate-vocab`, `check-scripts-lean` green.  Item 606 is the trace lane's, declared as a gap until it lands.
 
-**NEXT —** the cover's `∨ True`, continued.  (1) Pay both origins as relays in the fallback's shape: `pendingProps.h_closeFEV` (4 sites, then `h_closeFEV_k`'s 3 consumers) and `h_valFV` (4 sites, then `h_seqFramesV`'s arms and its consumer); each adds `∨ True` positions to `OrTrueAudit` and `CapstonePathAudit`, to be measured by a local trial and put to the owner before the commit, as at items 602 and 604.  (2)–(4) Item 604's (2)–(4), unchanged.  Trace side: item 605's NEXT, which this entry does not replace.
+**NEXT —** the cover's `∨ True`, continued.  (1) Pay both origins as relays in the fallback's shape: `pendingProps.h_closeFEV` (4 sites, then `h_closeFEV_k`'s 3 consumers) and `h_valFV` (4 sites, then `h_seqFramesV`'s arms and its consumer); each adds `∨ True` positions to `OrTrueAudit` and `CapstonePathAudit`, to be measured by a local trial and put to the owner before the commit, as at items 602 and 604.  (2) The three `PackAlt` writers of `pendingProps.h_closeFEV` (36131, 36172, 38482): read what each holds and price the right disjunct's removal on this field.  (3)–(5) Item 604's (2)–(4), unchanged.  An item runs `lake run dead-census -- --check` before it is reported green.  Trace side: item 605's NEXT, which this entry does not replace.
