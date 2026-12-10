@@ -262,7 +262,7 @@ def expectedSummary : String :=
 -- (the `h_framesV` arms keep their `[]` cover decline); shrink-only.
 -- Item 519 (review round): inrTrivial 495 → 496, see the writers' row for `accum_flow_open_depth0`.
 -- Item 592: inrTrivial 458 → 461, on the owner's word (2026-12-09) — four writes of `accum_block_pending` counted apart by binder depth (`pendingProps` has one more field), no new type; one decline of `accum_block_on_pendingBlockContent` gone.
-  "positions=252 top=162 nested=90 True=177 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=461"
+  "positions=252 top=162 nested=90 True=177 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=458"
 
 -- Item 508 (2026-11-14): `entryKeyPack_of_dispatch` took the `h_dead` premise after `h_preprocess`,
 -- so its `h_nodeS` / `h_nodeSF` positions read [31] / [32] (were [30] / [31]) — an index shift, not a
@@ -891,8 +891,8 @@ def expectedWriters : List String :=
   "L4YAML.Proofs.StreamAccum.FlowBaseRoutes.ofValue ×3 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock ×26 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_block_on_noPending ×6 (StreamAccum)",
-  "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock ×26 (StreamAccum)",
-  "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent ×22 (StreamAccum)",
+  "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock ×24 (StreamAccum)",
+  "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent ×21 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent ×12 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_block_pending ×45 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_content_on_noPending ×12 (StreamAccum)",

@@ -819,6 +819,9 @@ def scanValueValidateIx {input : String} (s : ScannerStateIx input) :
         throw (.sameLineExplicitValue s.cursor.pos.line s.cursor.pos.col)
       else if (s.cursor.pos.col : Int) != s.currentIndent then
         throw (.misindentedExplicitValue s.cursor.pos.line s.cursor.pos.col s.currentIndent)
+      -- Item 597: mirror of the legacy keyless-`:` sequence-top refusal.
+      else if atSequenceIndentIx s then
+        throw (.trailingContent s.cursor.pos.line s.cursor.pos.col)
   -- Item 48: mirror of the legacy same-line checks — see `scanValueValidate`.
   if !s.inFlow && s.implicitValueLine == some s.cursor.pos.line then
     throw (.nestedMappingOnLine s.cursor.pos.line s.cursor.pos.col)

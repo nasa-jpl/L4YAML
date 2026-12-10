@@ -23383,22 +23383,44 @@ lemma seqTop_refuted_at_colon_cursor {s s' : ScannerState}
           exact h_le)
     rw [hseq] at h_ns; exact absurd h_ns (by decide)
 
-/-- **Item 378: both indicators, on the dispatch state.**  The `:` needs the saved key
-    to survive the clear (`h_surv`: a dead register, or the survival itself — the
-    opener's `h_src` first two disjuncts); the `?` needs nothing beyond the dispatch. -/
+/-- **Item 597: a keyless `:` under a pending `?` stands on no sequence top.**  The `?` cleared the
+    saved key, so §8.2.1's saved-key check is blind; `scanValueValidate` refuses the cursor itself. -/
+lemma seqTop_refuted_at_colon_cleared {s s' : ScannerState}
+    (h_dispatch : scanNextToken_dispatchBlockIndicators s ':' = .ok (some s'))
+    (h_noflow : s.inFlow = false) (h_ek : s.explicitKeyLine ≠ none)
+    (h_cl : ¬ (scanValueClearKey s).simpleKey.possible = true) :
+    atSequenceIndent s = false := by
+  have hv := EntryBoundaryLayout.scanValue_ok_validate_ok (dispatchBlock_colon_scanValue h_dispatch)
+  obtain ⟨hcol, hind, hfl, -, hekl, hline, -⟩ := PreprocessIndentStable.scanValueClearKey_fields s
+  have hseq : atSequenceIndent (scanValueClearKey s) = atSequenceIndent s := by
+    unfold atSequenceIndent; rw [hind, hcol]
+  rw [← hseq]
+  cases hs : atSequenceIndent (scanValueClearKey s) with
+  | false => rfl
+  | true =>
+    exfalso
+    obtain ⟨ek, hek⟩ := Option.ne_none_iff_exists'.mp h_ek
+    have hp : (scanValueClearKey s).simpleKey.possible = false := by simpa using h_cl
+    unfold scanValueValidate at hv
+    simp [bind, Except.bind, throw, throwThe, MonadExceptOf.throw, hp, hfl, h_noflow, hekl, hek, hs] at hv
+    split at hv <;> (try split at hv) <;> cases hv
+
+/-- **Item 378: both indicators, on the dispatch state.**  A `:` whose saved key survives the
+    clear is refused on the key; item 597: one whose key the pending `?` cleared is refused on
+    the cursor.  The `?` needs nothing beyond the dispatch. -/
 lemma seqTop_refuted_at_indicator_core {s s' : ScannerState} {c : Char}
     (hcv : c = ':' ∨ c = '?')
     (h_dispatch : scanNextToken_dispatchBlockIndicators s c = .ok (some s'))
     (h_noflow : s.inFlow = false) (h_le : (s.col : Int) ≤ s.currentIndent)
-    (h_key : s.simpleKey.pos.col = s.col) (h_poss : s.simpleKey.possible = true)
-    (h_surv : c = ':' → s.explicitKeyLine = none ∨
-      (scanValueClearKey s).simpleKey.possible = true) :
+    (h_key : s.simpleKey.pos.col = s.col) (h_poss : s.simpleKey.possible = true) :
     atSequenceIndent s = false := by
   rcases hcv with rfl | rfl
-  · refine seqTop_refuted_at_colon_cursor h_dispatch h_noflow ?_ h_key h_le
-    rcases h_surv rfl with h_ek | h_p
-    · rw [scanValueClearKey_id_of_ek_none h_ek]; exact h_poss
-    · exact h_p
+  · by_cases h_ek : s.explicitKeyLine = none
+    · exact seqTop_refuted_at_colon_cursor h_dispatch h_noflow
+        (by rw [scanValueClearKey_id_of_ek_none h_ek]; exact h_poss) h_key h_le
+    · by_cases h_p : (scanValueClearKey s).simpleKey.possible = true
+      · exact seqTop_refuted_at_colon_cursor h_dispatch h_noflow h_p h_key h_le
+      · exact seqTop_refuted_at_colon_cleared h_dispatch h_noflow h_ek h_p
   · exact seqTop_refuted_at_question h_dispatch h_noflow
 
 /-- **Item 387: a `:`/`?` that dispatched with the cursor at or under `currentIndent`
@@ -23414,12 +23436,6 @@ lemma seqTop_refuted_at_indicator_le {s_prep s' : ScannerState} {c : Char}
     (h_noflow : s_prep.inFlow = false)
     (h_key : s_prep.simpleKey.pos.col = s_prep.col)
     (h_poss : s_prep.simpleKey.possible = true)
-    (h_surv : c = ':' → (if s_prep.allowDirectives then
-        { s_prep with allowDirectives := false, documentEverStarted := true }
-      else s_prep).explicitKeyLine = none ∨
-      (scanValueClearKey (if s_prep.allowDirectives then
-        { s_prep with allowDirectives := false, documentEverStarted := true }
-      else s_prep)).simpleKey.possible = true)
     (h_dispatch : scanNextToken_dispatchBlockIndicators
         (if s_prep.allowDirectives then
           { s_prep with allowDirectives := false, documentEverStarted := true }
@@ -23427,10 +23443,10 @@ lemma seqTop_refuted_at_indicator_le {s_prep s' : ScannerState} {c : Char}
     atSequenceIndent s_prep = false := by
   rw [← atSequenceIndent_disp s_prep]
   by_cases had : s_prep.allowDirectives = true
-  · simp only [had, ↓reduceIte] at h_dispatch h_surv ⊢
-    exact seqTop_refuted_at_indicator_core hcv h_dispatch h_noflow h_le h_key h_poss h_surv
-  · simp only [had, Bool.false_eq_true, ↓reduceIte] at h_dispatch h_surv ⊢
-    exact seqTop_refuted_at_indicator_core hcv h_dispatch h_noflow h_le h_key h_poss h_surv
+  · simp only [had, ↓reduceIte] at h_dispatch ⊢
+    exact seqTop_refuted_at_indicator_core hcv h_dispatch h_noflow h_le h_key h_poss
+  · simp only [had, Bool.false_eq_true, ↓reduceIte] at h_dispatch ⊢
+    exact seqTop_refuted_at_indicator_core hcv h_dispatch h_noflow h_le h_key h_poss
 
 /-- **Item 378: at a POPPED landing, a `:`/`?` that dispatched stands on no sequence
     top.**  The pop puts the cursor at or under `currentIndent`
@@ -23443,12 +23459,6 @@ lemma seqTop_refuted_at_indicator {sc s_prep s' : ScannerState} {c : Char}
     (h_noflow : s_prep.inFlow = false)
     (h_key : s_prep.simpleKey.pos.col = s_prep.col)
     (h_poss : s_prep.simpleKey.possible = true)
-    (h_surv : c = ':' → (if s_prep.allowDirectives then
-        { s_prep with allowDirectives := false, documentEverStarted := true }
-      else s_prep).explicitKeyLine = none ∨
-      (scanValueClearKey (if s_prep.allowDirectives then
-        { s_prep with allowDirectives := false, documentEverStarted := true }
-      else s_prep)).simpleKey.possible = true)
     (h_dispatch : scanNextToken_dispatchBlockIndicators
         (if s_prep.allowDirectives then
           { s_prep with allowDirectives := false, documentEverStarted := true }
@@ -23456,7 +23466,7 @@ lemma seqTop_refuted_at_indicator {sc s_prep s' : ScannerState} {c : Char}
     atSequenceIndent s_prep = false :=
   seqTop_refuted_at_indicator_le hcv
     ((preprocess_indents_or_underIndent h_preprocess).resolve_left h_pop)
-    h_noflow h_key h_poss h_surv h_dispatch
+    h_noflow h_key h_poss h_dispatch
 
 /-- The three block indicators park before a separator (§8.2.1/§8.2.2 lookahead). -/
 lemma dispatchBlock_colon_next {s s' : ScannerState} (h_noflow : s.inFlow = false)
@@ -29686,15 +29696,8 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
                                 route sp_mid h_ssl sp_mid (SCompactSeqTail.nil n sp_mid) sp_fin h_mt'⟩
                             · exact Or.inr h_tr)
                           (fun hno =>
-                            -- Narrower than the opener's `h_src`: §8.2.1's sequence-top check reads the saved
-                            -- key, so a cleared key is not refuted by a column mismatch with the `?` alone.
-                            if hD : (c = ':' → (if s_prep.allowDirectives then
-                                    { s_prep with allowDirectives := false, documentEverStarted := true }
-                                  else s_prep).explicitKeyLine = none ∨
-                                  (scanValueClearKey (if s_prep.allowDirectives then
-                                    { s_prep with allowDirectives := false, documentEverStarted := true }
-                                  else s_prep)).simpleKey.possible = true) then
                               -- Item 595: on column 0 the park's armed flag saves the key at the cursor.
+                              -- Item 597: the cleared-key `:` is refused too, so no decline is left here.
                               have h_sk : s_prep.simpleKey.possible = true ∧ s_prep.simpleKey.pos.col = s_prep.col :=
                                 if hc0 : sp_scan.col = 0 then
                                   preprocess_saved_key_col ((h_park.resolve_right (by omega)).1) h_noflow h_preprocess
@@ -29702,8 +29705,7 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
                               absurd ⟨by have := h_off; have h_ci := currentIndent_of_indents_eq h_eq; omega,
                                 seqTop_refuted_at_indicator_le hcv (by
                                     have := h_off; have h_ci := currentIndent_of_indents_eq h_eq; omega) h_noflow
-                                  h_sk.2 h_sk.1 hD h_dispatch⟩ hno
-                            else Or.inr trivial)
+                                  h_sk.2 h_sk.1 h_dispatch⟩ hno)
                       -- Item 592: the park's level IS the top, so a landing right of it stands at no open
                       -- level and §9.2 refuses it.  Item 595: the floor holds on column 0 too (`h_nic0`).
                       else
@@ -29719,11 +29721,9 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
                               (h_scol ▸ hlo) hc with
                           | Or.inl hm => absurd (h_scol ▸ hm) hmem
                           | Or.inr ⟨e, h_back, h_seq, h_col⟩ =>
-                            (Classical.em _).elim
-                              (fun h_surv => absurd (seqTop_refuted_at_indicator hcv h_preprocess h_pop
-                                  h_noflow (landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess) (preprocess_saved_key_possible_post (landing_or_park_ska h_noflow h_larm (h_park.imp_left And.left) h_preprocess) h_noflow h_preprocess) h_surv h_dispatch)
-                                (by unfold atSequenceIndent; rw [h_back]; simp [h_seq, h_col]))
-                              (fun _ => Or.inr trivial)
+                            absurd (seqTop_refuted_at_indicator hcv h_preprocess h_pop
+                                  h_noflow (landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess) (preprocess_saved_key_possible_post (landing_or_park_ska h_noflow h_larm (h_park.imp_left And.left) h_preprocess) h_noflow h_preprocess) h_dispatch)
+                                (by unfold atSequenceIndent; rw [h_back]; simp [h_seq, h_col])
                         else Or.inr trivial
                       | Or.inr _ => Or.inr trivial)
               · exact Or.inr trivial)
@@ -30449,26 +30449,20 @@ lemma accum_block_on_pendingBlock
                       -- column (`a:⏎- b` pushed nothing), so the `:` is that mapping's sibling
                       -- (`a:⏎-⏎c: 1`), whose route is not among this park's frames — declined, with
                       -- the `:` whose saved key the live register clears.
-                      (Classical.em (atSequenceIndent s_prep = true ∧ (c = ':' →
-                          (if s_prep.allowDirectives then
-          { s_prep with allowDirectives := false, documentEverStarted := true }
-        else s_prep).explicitKeyLine = none ∨
-                          (scanValueClearKey (if s_prep.allowDirectives then
-          { s_prep with allowDirectives := false, documentEverStarted := true }
-        else s_prep)).simpleKey.possible = true))).elim
-                        (fun ⟨hseq, h_surv⟩ => absurd
+                      (Classical.em (atSequenceIndent s_prep = true)).elim
+                        (fun hseq => absurd
                           (seqTop_refuted_at_indicator_le hcv
                             (by rw [currentIndent_of_indents_eq h_eq, h_scol]; omega)
                             h_noflow (preprocess_saved_key_col h_sk h_noflow h_preprocess).2
-                            (preprocess_saved_key_col h_sk h_noflow h_preprocess).1 h_surv h_dispatch)
+                            (preprocess_saved_key_col h_sk h_noflow h_preprocess).1 h_dispatch)
                           (by simp [hseq]))
                         -- Item 389: a MAPPING top is the enclosing mapping at `n`, and its
                         -- sibling is the park's `h_mt` conjunct (paid at the landed birth);
                         -- what stays declined is the `:` whose saved key the live register
                         -- clears on a sequence top (`? - a⏎: b`'s explicit value).
-                        (fun _ => by
+                        (fun hns => by
                           obtain rfl : n = k := (by omega)
-                          by_cases hmap : atSequenceIndent s_prep = false
+                          have hmap : atSequenceIndent s_prep = false := by simpa using hns
                           · rcases h_mt with r | h_tr
                             · have route := r (mapTop_of_indents_eq h_eq.symm
                                 (mapTop_of_atSequenceIndent_false (IndentStackBase.preprocess_base h_preprocess h_base)
@@ -30476,9 +30470,7 @@ lemma accum_block_on_pendingBlock
                               exact Or.inl ⟨ks, fun fr hf => by have := h_ltF fr hf; omega, fun sp_fin h_mt' =>
                                 route sp_mid (SBlockIndented.empty n .blockIn sp_scan sp_mid h_ssl)
                                   sp_mid (SCompactSeqTail.nil n sp_mid) sp_fin h_mt'⟩
-                            · exact Or.inr h_tr
-                          -- Item 389: a `:` on a sequence top (`? - a⏎: b`) stays declined; only the mapping-top sibling is routed above.
-                          · exact Or.inr trivial))
+                            · exact Or.inr h_tr))
                   (fun h_pop =>
                     match h_cvO with
                     | Or.inl ⟨lo, _, hc⟩ =>
@@ -30487,11 +30479,9 @@ lemma accum_block_on_pendingBlock
                             (h_scol ▸ hlo) hc with
                         | Or.inl hm => absurd (h_scol ▸ hm) hmem
                         | Or.inr ⟨e, h_back, h_seq, h_col⟩ =>
-                          (Classical.em _).elim
-                            (fun h_surv => absurd (seqTop_refuted_at_indicator hcv h_preprocess h_pop
-                                h_noflow (preprocess_saved_key_col h_sk h_noflow h_preprocess).2 (preprocess_saved_key_col h_sk h_noflow h_preprocess).1 h_surv h_dispatch)
-                              (by unfold atSequenceIndent; rw [h_back]; simp [h_seq, h_col]))
-                            (fun _ => Or.inr trivial)
+                          absurd (seqTop_refuted_at_indicator hcv h_preprocess h_pop
+                                h_noflow (preprocess_saved_key_col h_sk h_noflow h_preprocess).2 (preprocess_saved_key_col h_sk h_noflow h_preprocess).1 h_dispatch)
+                              (by unfold atSequenceIndent; rw [h_back]; simp [h_seq, h_col])
                       else Or.inr trivial
                     | Or.inr _ => Or.inr trivial)
             · exact Or.inr trivial)
