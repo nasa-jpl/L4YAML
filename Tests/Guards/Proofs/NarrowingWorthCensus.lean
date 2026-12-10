@@ -300,7 +300,8 @@ def isSurfFace (env : Environment) (lhs : Expr) : MetaM Bool := do
 -- one strict head shape fewer; binders/faces unchanged.
 -- 2026-11-17 (item 520, review round 2): `flowOpen_stamp` / `flowOpen_marker` and the stamp / marker readers deleted with
 -- `KmSound`'s base-slot `∨ True` conjuncts.
-def expectedFaceTally : String := "binders=158 faces=63 heads=18"
+-- Item 604: faces 63 → 62 — `h_resV_land`'s first conjunct is its cover in all three openers (one face shape fewer).
+def expectedFaceTally : String := "binders=158 faces=62 heads=18"
 
 /-- The conclusion head of every left disjunct.  `FVAR 2` is `frameChainUnion`,
     whose face is schematic in `P` — the two rows no census of any kind can
@@ -549,9 +550,10 @@ def chainKeySet : Std.HashSet String :=
 -- 2026-10-26 (item 370): splits 104 → 105, innerSplits 56 → 57 — the sibling `-` arm's split of `h_closeF_old`.
 -- 2026-10-28 (item 380, PR #146 review): splits 105 → 108 — `h_kslotUp`'s `Or.elim` decisions (see the ledger); pairs/sup unchanged.
 -- 2026-11-02 (item 422): the two re-counted `h_kslotUp` rows (see `expectedWorthLedger`).
+-- Item 604: innerPairs 14 → 16, innerSplits 57 → 62 — `h_resV_land` at `colon_open_map` (2) and `question_open_map` (3) reads `inner`.
 def expectedWorthTally : String :=
-  "pairs=37 splits=109 sup=100 chainPairs=0 chainSplits=0 innerPairs=14 \
-innerSplits=57"
+  "pairs=37 splits=109 sup=100 chainPairs=0 chainSplits=0 innerPairs=16 \
+innerSplits=62"
 
 /-- The ledger, worth-first.  `chain` is §3's verdict — a narrowing here lands
     on another unconditional inhabitant; `inner` means the face carries a
@@ -598,12 +600,13 @@ def expectedWorthLedger : List String :=
    "splits=3 sup=1 - h_kslot :: accum_block_on_pendingBlock#13",
    "splits=3 sup=1 - h_kslot :: accum_content_on_pendingMapValue_indented#18",
    "splits=3 sup=1 - h_kslotUp_old :: accum_content_on_pendingBlock_indented#32",
-   "splits=3 sup=1 - h_resV_land :: question_open_map#27",
    "splits=3 sup=1 - h_seqF_old :: accum_content_on_pendingBlock_indented#15",
    "splits=3 sup=1 - h_vslot :: accum_content_on_pendingMapValue_indented#17",
-   "splits=2 sup=1 - h_resV_land :: colon_open_map#26",
+   -- Item 604: `-` → `inner` (here and at `colon_open_map`), the cover conjunct sits inside the marks' quantifier.
+   "splits=3 sup=1 inner h_resV_land :: question_open_map#27",
    "splits=2 sup=1 inner h_closeF_old :: accum_block_on_pendingBlock#32",
    "splits=2 sup=1 inner h_closeF_old :: accum_block_on_pendingBlockContent#37",
+   "splits=2 sup=1 inner h_resV_land :: colon_open_map#26",
    "splits=2 sup=1 inner h_routeF :: colon_open_map_implicit#12",
    "splits=2 sup=1 inner h_routeF :: colon_open_map_props#11",
    "splits=2 sup=1 inner h_routeFV :: colon_open_map_implicit#13",
@@ -925,7 +928,8 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- and v4.36.0 does not: 26 `eq_def` unfold lemmas (the `YamlValue.resolveAliases*` / `adaptForFlowContext` / `stripAnchors` and
 -- `Grammar.toYamlValue` / `stripAnnotations` families, `Emit.emit`, three scanner loops, …) and `ValidNode.plainScalar{Block,Flow}.congr_simp`.
 -- 2026-12-04 (item 561): theorems +2 (6437 with #361) — two of `seed_accum`, `seed_flow_inv`, `SDepth0.step` are counted (which two not read).
-def expectedNoopTally : String := "theorems=6439 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+-- Item 604: theorems +5 — the four `…_cover_at` lemmas and `resume_cover_of_indicator`.
+def expectedNoopTally : String := "theorems=6444 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries

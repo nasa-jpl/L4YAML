@@ -832,6 +832,7 @@ sixth component (`nodes` 95163 → 96024). -/
 -- 2026-10-29 (item 394, option B): accum_step_flow's two h_framesS relays now carry the cover
 -- from valueF (paid, not punted); accum_content_pending's h_fS local re-read with the restated
 -- h_closeF cover (`∃ lo, Floor lo n ks`).
+-- Item 604: 125 → 128 rows — the three indicator landings hand `resume_cover_of_indicator` the park's cover across preprocessing.
 def expectedRows : List String :=
   ["accum_block_on_closeThenBlock #1 param:landing_frame_of_cover.h_cov := via:Covered.of_indents_eq(via:IndentStackCover.preprocess_cover(relay(λ:h✝)))",
    "accum_block_on_closeThenBlock #1 fn:accum_block_on_closeThenBlock.h_cov_step := via:IndentStackCover.scanBlockEntry_cover(via:Covered.of_indents_eq(via:IndentStackCover.preprocess_cover(relay(fnp:accum_block_on_closeThenBlock.h_cov_step.hc))))",
@@ -841,10 +842,12 @@ def expectedRows : List String :=
    "accum_block_on_pendingBlock #1 ctor:pendingBlock.h_closeF := match[paid{cover=step(relay(param:accum_block_on_pendingBlock.h_closeF_old))}|punt]",
    "accum_block_on_pendingBlock #2 ctor:pendingBlock.h_closeF := paid{cover=lit(lo=n + 1,idx=k,ks=[],by=via:IndentStackCover.scanBlockEntry_cover(via:Covered.of_indents_eq(via:IndentStackCover.preprocess_cover(lemma(IndentStackCover.covered_nil_of_top_le)))))}",
    "accum_block_on_pendingBlock #1 param:preprocess_landing_mem_or_seq.h_cov := relay(param:accum_block_on_pendingBlock.h_closeF_old)",
+   "accum_block_on_pendingBlock #1 param:resume_cover_of_indicator.h_cv := via:Covered.of_indents_eq(via:IndentStackCover.preprocess_cover(relay(λ:x✝)))",
    "accum_block_on_pendingBlock #1 param:landing_frame_of_cover.h_cov := via:Covered.of_indents_eq(via:IndentStackCover.preprocess_cover(relay(λ:h✝)))",
    "accum_block_on_pendingBlock #3 ctor:pendingBlock.h_closeF := paid{cover=lit(lo=n + 1,idx=n + 1 + m,ks=[],by=via:IndentStackCover.scanBlockEntry_cover(via:Covered.of_indents_eq(via:IndentStackCover.preprocess_cover(lemma(IndentStackCover.covered_nil_of_top_le)))))}",
    "accum_block_on_pendingBlockContent #1 ctor:pendingBlock.h_closeF := match[paid{cover=step(relay(param:accum_block_on_pendingBlockContent.h_closeF_old))}|punt]",
    "accum_block_on_pendingBlockContent #1 param:preprocess_landing_mem_or_seq.h_cov := relay(param:accum_block_on_pendingBlockContent.h_closeF_old)",
+   "accum_block_on_pendingBlockContent #1 param:resume_cover_of_indicator.h_cv := via:Covered.of_indents_eq(via:IndentStackCover.preprocess_cover(relay(λ:x✝)))",
    "accum_block_on_pendingBlockContent #1 param:landing_frame_of_cover.h_cov := via:Covered.of_indents_eq(via:IndentStackCover.preprocess_cover(relay(λ:h✝)))",
    "accum_block_pending #1 param:accum_block_on_pendingBlockContent.h_closeF_old := relay(door:pendingBlockContent.h_closeF)",
    "accum_block_pending #1 param:accum_block_on_pendingBlock.h_closeF_old := relay(door:pendingBlock.h_closeF)",
@@ -946,6 +949,7 @@ def expectedRows : List String :=
    "resumectx_of_landing #1 param:preprocess_landing_mem_or_seq.h_cov := relay(param:resumectx_of_landing.h_fS)",
    "accum_block_on_closeThenBlock #1 param:deeperLandingResume.h_valF := relay(param:accum_block_on_closeThenBlock.h_valF)",
    "accum_block_on_closeThenBlock #2 param:deeperLandingResume.h_valF := relay(param:accum_block_on_closeThenBlock.h_valF)",
+   "accum_block_on_closeThenBlock #1 param:resume_cover_of_indicator.h_cv := via:Covered.of_indents_eq(via:IndentStackCover.preprocess_cover(relay(λ:x✝)))",
    "accum_block_on_closeThenBlock #1 local:accum_block_on_closeThenBlock.h_seqFrames := cases[ite[paid{cover=step(relay(param:accum_block_on_closeThenBlock.h_valF))}|ite[paid{cover=punt}|paid{cover=punt}]]|paid{cover=punt}]",
    "accum_block_on_pendingBlock #1 param:accum_block_on_closeThenBlock.h_valF := punt",
    "accum_block_on_pendingBlockContent #1 param:accum_block_on_closeThenBlock.h_valF := punt",
@@ -1155,6 +1159,8 @@ def expectedDoor : List String :=
 -- 2026-11-17 (item 520, rebased over item 521 + review round 1): nodes 123,560 → 125,681 (round 2: the stamp witnesses and their readers gone) — `accum_step_flow_pairK`'s proof term joins the walk; the base-mask witness reads each arm's own stamps (round 1); every structural field unmoved.
 -- 2026-11-26: nodes 125681 → 125693, measured after the root key-slot
 -- payment from actual marked columns. All structural fields and cover rows match.
+-- Item 604: positions 24 → 25, lemParams 23 → 24, lemmas 19 → 20, rows 125 → 128, lemRows 47 → 50, nodes 126840 → 127133 —
+-- `resume_cover_of_indicator.h_cv` is a new cover position, fed at the three indicator landings.
 def expectedLine : String :=
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); nodes 117690 → 117529 (walked-term total; the `elim[punt|punt]` face rows unchanged).
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`); the three `match h_kslot_* with` blocks go — nodes 117529 → 117431 (walked-term total).
@@ -1173,7 +1179,7 @@ def expectedLine : String :=
 -- (`FlowBaseRoutes.vslot` every-mark); no row, door or leaf moved.
   -- 2026-12-03 (item 561): nodes 125599 → 125595 — `scan_content_gives_stream_v2`'s proof term, its seed now `seed_accum` (cause inferred: the only walked proof that changed).
   -- Item 602: nodes 126759 → 126840 — `accum_block_pending` and `accum_block_on_pendingContent` relay `h_framesV`'s cover through `h_mapFV108`.
-  "positions=24 ctorFields=7 lemParams=23 lemmas=19 walked=26 doors=9 rows=125 ctorRows=49 lemRows=47 localRows=4 fnRows=19 fnpRows=4 valRows=2 coverTypes=5 mentions=0 pbc=6 pbcRelay=6 pbcPaid=0 pbcPunt=0 pbcCoverPunt=0 pb=7 pbRelay=3 pbPaid=4 pbPunt=0 pbCoverPunt=0 pmv=6 pmvRelay=4 pmvPaid=1 pmvPunt=0 pmvCoverPunt=1 valF=11 valFRelay=2 valFPaid=0 valFPunt=9 contentPaid=6 contentPunt=13 contentCoverPunt=4 contentLemma=0 contentOpen=2 contentPos=17 entryPaid=6 entryPunt=13 entryCoverPunt=4 entryLemma=0 entryOpen=2 entryPos=17 eight=8 eightPB=4 eightPBC=4 eightIndents=0 eightTop=8 eightFloor=0 eightMinCI=0 eightNic=8 eightPrep=8 eightCover=8 doorUses=49 doorKept=9 doorForgotten=17 doorDropped=23 doorsOther=5 nodes=126840"
+  "positions=25 ctorFields=7 lemParams=24 lemmas=20 walked=26 doors=9 rows=128 ctorRows=49 lemRows=50 localRows=4 fnRows=19 fnpRows=4 valRows=2 coverTypes=5 mentions=0 pbc=6 pbcRelay=6 pbcPaid=0 pbcPunt=0 pbcCoverPunt=0 pb=7 pbRelay=3 pbPaid=4 pbPunt=0 pbCoverPunt=0 pmv=6 pmvRelay=4 pmvPaid=1 pmvPunt=0 pmvCoverPunt=1 valF=11 valFRelay=2 valFPaid=0 valFPunt=9 contentPaid=6 contentPunt=13 contentCoverPunt=4 contentLemma=0 contentOpen=2 contentPos=17 entryPaid=6 entryPunt=13 entryCoverPunt=4 entryLemma=0 entryOpen=2 entryPos=17 eight=8 eightPB=4 eightPBC=4 eightIndents=0 eightTop=8 eightFloor=0 eightMinCI=0 eightNic=8 eightPrep=8 eightCover=8 doorUses=49 doorKept=9 doorForgotten=17 doorDropped=23 doorsOther=5 nodes=127133"
 
 /-! ## §6 The reading -/
 

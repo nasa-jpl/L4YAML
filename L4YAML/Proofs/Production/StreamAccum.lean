@@ -24352,6 +24352,7 @@ lemma colon_open_map {sc : ScannerState} (sp_start sp_land sp_ind : SurfPos) (k 
     -- a second `:` at the same column is that level's next entry and the
     -- OUTER frame's line is still owed (`?⏎  ?⏎    - a⏎  : b⏎  : c⏎: w`).
     (h_resV_land : (∀ nv ∈ RegisterWitness.markedCols s', ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧
+      ((∃ lo : Nat, IndentStackCover.Floor lo k (FrameLevel.map k :: ks) ∧ IndentStackCover.Covered lo (FrameLevel.map k :: ks) s') ∨ True) ∧
       ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →
         KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc)
     -- **Item 322 (LAST): the alternative's TRANSPORT across the `:`.**  This lemma states its
@@ -24511,14 +24512,14 @@ lemma colon_open_map {sc : ScannerState} (sp_start sp_land sp_ind : SurfPos) (k 
            -- the awaited node, or closed empty on the landing's comments — so
            -- a DEEPER landing chains onto this bottom instead of dropping it.
            (match h_resV_land with
-            | Or.inl hall => Or.inl (fun nv hm => let ⟨ksV, h_ltV, contV⟩ := hall nv hm;
+            | Or.inl hall => Or.inl (fun nv hm => let ⟨ksV, h_ltV, hcovV, contV⟩ := hall nv hm;
                 ⟨FrameLevel.map k :: ksV,
                   (by
                     rintro k' hk'
                     rcases List.mem_cons.mp hk' with rfl | h'
                     · exact Nat.le_refl _
                     · exact h_ltV k' h'),
-                  Or.inr trivial,
+                  (hcovV.imp (fun ⟨lo, h_fl, hC⟩ => ⟨lo, ⟨Nat.le_succ_of_le h_fl.1, h_fl.2⟩, hC⟩) id),
                   fun sp_v h_node =>
                     KeyFrames.mapLevel k ksV sp_v h_ltV
                       (resumeMapRouteK h_ind contV sp_v
@@ -24526,8 +24527,8 @@ lemma colon_open_map {sc : ScannerState} (sp_start sp_land sp_ind : SurfPos) (k 
                           (SBlockNode_blockIn_to_blockOut h_node)))⟩)
             | Or.inr h_alt => Or.inr (h_alt_step h_alt))
            (match h_resV_land with
-            | Or.inl hall => Or.inl (fun nv hm => let ⟨ksV, h_ltV, contV⟩ := hall nv hm;
-                ⟨FrameLevel.map k :: ksV, Or.inr trivial,
+            | Or.inl hall => Or.inl (fun nv hm => let ⟨ksV, h_ltV, hcovV, contV⟩ := hall nv hm;
+                ⟨FrameLevel.map k :: ksV, (hcovV.imp (fun ⟨lo, h_fl, hC⟩ => ⟨lo, ⟨Nat.le_succ_of_le h_fl.1, h_fl.2⟩, hC⟩) id),
                   fun sp_m h_ssl =>
                     KeyFrames.mapLevel k ksV sp_m h_ltV
                       (resumeMapRouteK h_ind contV sp_m
@@ -24661,6 +24662,7 @@ lemma question_open_map {sc : ScannerState} (sp_start sp_land sp_ind : SurfPos) 
     -- in the same body, and this lemma unions them — which is why the park
     -- carries one chain and the landed `:` still picks by column.
     (h_resV_land : (∀ nv ∈ RegisterWitness.markedCols s', nv ≠ k → ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧
+      ((∃ lo : Nat, IndentStackCover.Floor lo k (FrameLevel.map k :: ks) ∧ IndentStackCover.Covered lo (FrameLevel.map k :: ks) s') ∨ True) ∧
       ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →
         KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc)
     -- **Item 209 (LAST): the `?`'s own stack TOP**, the slot's half of the
@@ -24773,7 +24775,7 @@ lemma question_open_map {sc : ScannerState} (sp_start sp_land sp_ind : SurfPos) 
        | Or.inl hall =>
            Or.inl ⟨(RegisterWitness.markedCols s').filter (fun x => decide (x ≠ k)), fun nv hm => by
              obtain ⟨hm', hne⟩ := List.mem_filter.mp hm
-             obtain ⟨_, _, contV⟩ := hall nv hm' (of_decide_eq_true hne)
+             obtain ⟨_, _, _, contV⟩ := hall nv hm' (of_decide_eq_true hne)
              exact resumeFrameRouteK h_ind contV⟩
        | Or.inr h_alt => Or.inr h_alt)
   exact ⟨sp_land, sp_land, sp_land, sp_scan', h_stream_land,
@@ -24898,13 +24900,13 @@ lemma question_open_map {sc : ScannerState} (sp_start sp_land sp_ind : SurfPos) 
                               (SBlockIndented.node nv .blockOut sp_scan' sp_v
                                 (SBlockNode_blockIn_to_blockOut h_node))
                               h_iv h_colon h_sbi)))⟩
-                · obtain ⟨ksV, h_ltV, contV⟩ := hall nv hm hk'
+                · obtain ⟨ksV, h_ltV, hcovV, contV⟩ := hall nv hm hk'
                   exact ⟨FrameLevel.map k :: ksV,
                     fun fr hfr => by
                       rcases List.mem_cons.mp hfr with rfl | h'
                       · exact Nat.le_refl _
                       · exact h_ltV fr h',
-                    Or.inr trivial,
+                    (hcovV.imp (fun ⟨lo, h_fl, hC⟩ => ⟨lo, ⟨Nat.le_succ_of_le h_fl.1, h_fl.2⟩, hC⟩) id),
                     fun sp_v h_node =>
                       KeyFrames.mapLevel k ksV sp_v h_ltV
                         (resumeMapRouteK h_ind contV sp_v
@@ -24926,8 +24928,8 @@ lemma question_open_map {sc : ScannerState} (sp_start sp_land sp_ind : SurfPos) 
                             (SBlockMapEntry.explicit nv sp_ind sp_scan' sp_m sp_i sp_c sp_w h_lit
                               (SBlockIndented.empty nv .blockOut sp_scan' sp_m h_ssl)
                               h_iv h_colon h_sbi)))⟩
-                · obtain ⟨ksV, h_ltV, contV⟩ := hall nv hm hk'
-                  exact ⟨FrameLevel.map k :: ksV, Or.inr trivial,
+                · obtain ⟨ksV, h_ltV, hcovV, contV⟩ := hall nv hm hk'
+                  exact ⟨FrameLevel.map k :: ksV, (hcovV.imp (fun ⟨lo, h_fl, hC⟩ => ⟨lo, ⟨Nat.le_succ_of_le h_fl.1, h_fl.2⟩, hC⟩) id),
                     fun sp_m h_ssl =>
                       KeyFrames.mapLevel k ksV sp_m h_ltV
                         (resumeMapRouteK h_ind contV sp_m
@@ -24961,7 +24963,7 @@ lemma question_open_map {sc : ScannerState} (sp_start sp_land sp_ind : SurfPos) 
                     rintro x hx
                     rcases List.mem_append.mp hx with hx' | hx'
                     · obtain ⟨hm', hne⟩ := List.mem_filter.mp hx'
-                      obtain ⟨_, _, contV⟩ := hall x hm' (of_decide_eq_true hne)
+                      obtain ⟨_, _, _, contV⟩ := hall x hm' (of_decide_eq_true hne)
                       exact resumeFrameRouteK h_ind contV
                     · exact upD x hx'⟩
             | Or.inl ⟨nsD, hdomD, upD⟩, Or.inr _ =>
@@ -25621,6 +25623,7 @@ lemma indicator_open_map {sc : ScannerState}
     -- the stream bottom; item 194 named this one and could not pay it because
     -- the arm it would have paid did not exist.
     (h_resV_land : (∀ nv ∈ RegisterWitness.markedCols s', (c = '?' → nv ≠ k) → ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧
+      ((∃ lo : Nat, IndentStackCover.Floor lo k (FrameLevel.map k :: ks) ∧ IndentStackCover.Covered lo (FrameLevel.map k :: ks) s') ∨ True) ∧
       ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →
         KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc)
     -- **Item 209 (LAST): the DISPATCH's floor**, required rather than
@@ -26831,6 +26834,28 @@ lemma block_dispatch_deferred_inline
     (nodir_of_block_dispatch h_dispatch) (nic0_of_block_dispatch h_preprocess h_dispatch hcorr)
     (Or.inl (block_indicator_arm h_dispatch)) h_gate
 
+/-- **The indicator landing's hop on the cover** — `dedent_cover_of_landing`'s twin for
+    a landing whose own step can open a level: the pop is taken on the dispatch state, and
+    the one mapping level a block indicator opens is the landing's column, already consed. -/
+lemma resume_cover_of_indicator {s_dis s' : ScannerState} {c : Char} {lo n k : Nat}
+    {ks ks' : List FrameLevel}
+    (h_dispatch : scanNextToken_dispatchBlockIndicators s_dis c = .ok (some s'))
+    (h_noflow : s_dis.inFlow = false)
+    (h_fresh : s_dis.simpleKey.possible = true → s_dis.simpleKey.pos.col = s_dis.col)
+    (h_mono : IndentStackMono.Mono s_dis)
+    (h_top : s_dis.currentIndent ≤ (s_dis.col : Int))
+    (h_col : s_dis.col = k)
+    (h_fl : IndentStackCover.Floor lo n ks)
+    (h_cv : IndentStackCover.Covered lo ks s_dis)
+    (hmem : FrameLevel.map k ∈ ks)
+    (h_w : ResumeWidths ks ks' k) :
+    ∃ lo : Nat, IndentStackCover.Floor lo k (FrameLevel.map k :: ks') ∧
+      IndentStackCover.Covered lo (FrameLevel.map k :: ks') s' := by
+  subst h_col
+  exact ⟨lo, h_fl.pop_to hmem h_w.sub,
+    (IndentStackCover.dispatchBlockIndicators_cover_at h_dispatch h_noflow h_fresh
+      (h_cv.pop_to h_mono h_top h_w.keep)).dedup_head⟩
+
 /-- **Item 358 — the K1 bridge.**  An indicator landing on a SIBLING level (the landing
     column is the stack's top) under a cover whose floor is at or left of it is a frame of
     the cover's list whenever that top is a MAPPING level: `Covered` says exactly that, and
@@ -27970,6 +27995,7 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
         (h_mcstep_ne hq _ (RegisterWitness.MarkedColsIn.self sc)) (fun _ h => h) nv hm
   have h_resV_land : (∀ nv ∈ RegisterWitness.markedCols s', (c = '?' → nv ≠ k) →
       ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧
+      ((∃ lo : Nat, IndentStackCover.Floor lo k (FrameLevel.map k :: ks) ∧ IndentStackCover.Covered lo (FrameLevel.map k :: ks) s') ∨ True) ∧
       ∀ sp_end : SurfPos, SCompactMapTail k sp_mid sp_end →
         KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc := by
     rcases h_mapFV with hall | h_alt
@@ -27978,7 +28004,16 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
       · exact Or.inl (fun nv hm hne => by
           obtain ⟨ks', h_w, cont⟩ :=
             ((hall nv (h_markBack nv hm hne)).choose_spec.2 sp_mid h_ssl).resumeAtMap (hmem nv hm hne)
-          exact ⟨ks', h_w.le, cont⟩)
+          exact ⟨ks', h_w.le,
+            ((hall nv (h_markBack nv hm hne)).choose_spec.1.imp (fun ⟨lo, _, h_fl, hC⟩ =>
+              resume_cover_of_indicator h_dispatch (noflow_disp_of_noflow h_noflow)
+                (fun _ => by split <;> exact (show s_prep.simpleKey.pos.col = s_prep.col from landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess))
+                ((IndentStackMono.preprocess_mono h_preprocess h_mono).of_indents_eq (by split <;> rfl))
+                (by split <;> exact (show s_prep.currentIndent ≤ (s_prep.col : Int) from dash_landing_floor h_noflow h_larm h_nic0 h_base h_preprocess))
+                (by have h1 := SIndent_col h_ind; rw [hcol_mid] at h1; have h2 := hcorr_prep.col_eq; split <;> (show s_prep.col = k; omega))
+                h_fl ((IndentStackCover.preprocess_cover h_preprocess hC).of_indents_eq (by split <;> rfl))
+                (hmem nv hm hne) h_w) id),
+            cont⟩)
       · simp only [Classical.not_forall] at hmem
         obtain ⟨nv, hm, hne, hmem⟩ := hmem
         -- the floor IS a frame — the negative arm is refuted; the rest is K1's residue.
@@ -29782,7 +29817,16 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
                 · exact Or.inl (fun nv hm hne => by
                     have fV := (hall nv (h_markBack nv hm hne)).choose_spec.2.2 sp_mid h_ssl sp_mid (SCompactSeqTail.nil n sp_mid)
                     obtain ⟨ks', h_w, cont⟩ := fV.resumeAtMap (hmem nv hm hne)
-                    exact ⟨ks', h_w.le, cont⟩)
+                    exact ⟨ks', h_w.le,
+                      ((hall nv (h_markBack nv hm hne)).choose_spec.2.1.imp (fun ⟨lo, h_fl, hC⟩ =>
+                        resume_cover_of_indicator h_dispatch (noflow_disp_of_noflow h_noflow)
+                          (fun _ => by split <;> exact (show s_prep.simpleKey.pos.col = s_prep.col from landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess))
+                          ((IndentStackMono.preprocess_mono h_preprocess h_mono).of_indents_eq (by split <;> rfl))
+                          (by split <;> exact (show s_prep.currentIndent ≤ (s_prep.col : Int) from dash_landing_floor h_noflow h_larm h_nic0 h_base h_preprocess))
+                          (by have h1 := SIndent_col h_ind; rw [hcol_mid] at h1; have h2 := hcorr_prep.col_eq; split <;> (show s_prep.col = k; omega))
+                          h_fl ((IndentStackCover.preprocess_cover h_preprocess hC).of_indents_eq (by split <;> rfl))
+                          (hmem nv hm hne) h_w) id),
+                      cont⟩)
                 · simp only [Classical.not_forall] at hmem
                   obtain ⟨nv, hm, hne, hmem⟩ := hmem
                   have hcov := (hall nv (h_markBack nv hm hne)).choose_spec.2.1
@@ -30539,7 +30583,16 @@ lemma accum_block_on_pendingBlock
               · exact Or.inl (fun nv hm hne => by
                   have fV := (hall nv (h_markBack nv hm hne)).choose_spec.2.2 sp_mid (SBlockIndented.empty n .blockIn sp_scan sp_mid h_ssl) sp_mid (SCompactSeqTail.nil n sp_mid)
                   obtain ⟨ks', h_w, cont⟩ := fV.resumeAtMap (hmem nv hm hne)
-                  exact ⟨ks', h_w.le, cont⟩)
+                  exact ⟨ks', h_w.le,
+                    ((hall nv (h_markBack nv hm hne)).choose_spec.2.1.imp (fun ⟨lo, h_fl, hC⟩ =>
+                      resume_cover_of_indicator h_dispatch (noflow_disp_of_noflow h_noflow)
+                        (fun _ => by split <;> exact (show s_prep.simpleKey.pos.col = s_prep.col from (preprocess_saved_key_col h_sk h_noflow h_preprocess).2))
+                        ((IndentStackMono.preprocess_mono h_preprocess h_mono).of_indents_eq (by split <;> rfl))
+                        (by split <;> exact (show s_prep.currentIndent ≤ (s_prep.col : Int) from landing_floor_of_arm h_noflow h_larm (by omega) h_base h_preprocess))
+                        (by have h1 := SIndent_col h_ind; rw [hcol_mid] at h1; have h2 := hcorr_prep.col_eq; split <;> (show s_prep.col = k; omega))
+                        h_fl ((IndentStackCover.preprocess_cover h_preprocess hC).of_indents_eq (by split <;> rfl))
+                        (hmem nv hm hne) h_w) id),
+                    cont⟩)
               · simp only [Classical.not_forall] at hmem
                 obtain ⟨nv, hm, hne, hmem⟩ := hmem
                 have hcov := (hall nv (h_markBack nv hm hne)).choose_spec.2.1

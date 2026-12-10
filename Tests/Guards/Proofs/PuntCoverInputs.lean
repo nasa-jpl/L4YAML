@@ -753,8 +753,9 @@ def expectedBottomsPaid : List String :=
    "compact_open_map #1 ctor:pendingMapValue.h_closeF idx=n + 1 + m bottom=below[h_close_old:SBlockIndented(n) below(syn)] resume=[h_chainUp:frames(map(…) :: []); h_expl105:tail(n + 1 + m)←SBlockMapEntry(n + 1 + m)] relaySrc=[]",
    "question_open_map #1 ctor:pendingMapValue.h_closeF idx=k bottom=at[h_route51:SBlockMapEntry(k) at(syn); h_route51F:SCompactMapTail(k) at(syn)] resume=[h_res_land:tail(k)←landing; h_explUp_chain:frames(map(…) :: []); h_resV_land:tail(k)←landing; h_explUp_chainD:frames(map(…) :: []); h✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_routeF:tail(k)←SBlockMapEntry(k); h_upAll:frames(map(…) :: [])] relaySrc=[val:question_open_map.h✝]"]
 -- 2026-10-23 (item 349): `nodes` 105448 → 105463 — `h_dead` threaded through the content step.
+-- Item 604: four more — the `…_cover_at` lemmas name the level a block indicator opens (the line's own column).
 def expectedNamed : String :=
-  "named=[CoverStep.cons_of_top_eq,Covered.cons,Covered.dedup_head,Covered.pop_to,IndentStackCover.covered_singleton_of_top_le,IndentStackCover.pushMappingIndent_cover,IndentStackCover.scanValuePrepare_cover_key,IndentStackCover.scanValue_cover_key]"
+  "named=[CoverStep.cons_of_top_eq,Covered.cons,Covered.dedup_head,Covered.pop_to,IndentStackCover.covered_singleton_of_top_le,IndentStackCover.dispatchBlockIndicators_cover_at,IndentStackCover.pushMappingIndent_cover,IndentStackCover.scanKey_cover_at,IndentStackCover.scanValuePrepare_cover_at,IndentStackCover.scanValuePrepare_cover_key,IndentStackCover.scanValue_cover_at,IndentStackCover.scanValue_cover_key]"
 /-- **The cover's own line.**  `nodes` is the proof-term size of the walked
     declarations and it is the one reading item 272 moves, for the reason
     `CloseStackCover` records: the under-run disjunct gains a component the
@@ -825,6 +826,7 @@ def expectedNamed : String :=
 -- 2026-11-10 (item 469, review round 1): nodes 124519 → 124539 — as CloseStackCover (same walk): `FlowStackK.withArm` around the same body tuples, the arm's `∀ m` leads and `gapTail` rewrites at the sites.
 -- 2026-11-09 (item 469, `FlowStackKA` arm conclusion): nodes 124500 → 124519 — the pack sites wrap their unchanged body tuples in `ofPack`/`ofK` (the same walk `CloseStackCover` reads).
 -- 2026-11-17 (item 520, rebased over item 521 + review round 1): nodes 123,560 → 125,681 (round 2: the stamp witnesses and their readers gone) — `accum_step_flow_pairK`'s proof term joins the walk; the base-mask witness reads each arm's own stamps (round 1); every structural field unmoved.
+-- Item 604: named 8 → 12, rows 125 → 128, nodes 126840 → 127133 — the four `…_cover_at` lemmas and `resume_cover_of_indicator`'s three feeds.
 def expectedLine : String :=
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); nodes 117690 → 117529 (walked-term total).
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`); the three `match h_kslot_* with` blocks go — nodes 117529 → 117431 (walked-term total).
@@ -842,7 +844,7 @@ def expectedLine : String :=
 -- Item 519: `nodes` 124487 → 124358 (123677 before the review round: the `pendingBlock` / `pendingMapValue` writers keep the ancestors' covers and `h_expl` as fallback funders, read in order) — the depth-0 open's three `frameChainUnion` ladders are gone; no site, shape or bound moved.
   -- 2026-12-03 (item 561): nodes 125599 → 125595 — `scan_content_gives_stream_v2`'s proof term, its seed now `seed_accum` (cause inferred: the only walked proof that changed).
   -- Item 602: nodes 126759 → 126840 — `accum_block_pending` and `accum_block_on_pendingContent` relay `h_framesV`'s cover through `h_mapFV108`.
-  "sites=3 pb=0 pmv=0 props=3 idx0=2 mono=1 monoOpt=0 base=1 baseOpt=0 prep=1 dispB=0 dispC=3 hc=2 chr=2 dash=0 corr=3 noflow=3 save=1 fl=0 top=1 larm=0 floor=1 nic=3 armed=0 col0=1 ids=0 coverSites=1 coverBinders=4 coverFnSites=3 full=1 fullB=0 missMono=2 missBase=2 missPrep=2 missFloorSrc=2 own=1 empty=0 relay=1 relayEntries=4 bounds=1 below=1 belowSyn=1 belowArm=0 at=0 atSyn=0 atArm=0 undecided=0 bOwn=0 bOld=1 landedBelow=0 inlineBelow=1 payable=1 lack=2 lackCallers=16 lackSupplied=0 lackSuppliedB=2 lackLow=2 lackPayable=0 vacuous=2 bottomBelow=0 paidRows=16 bottomPaidBelow=5 bottomPaidRelay=9 named=8 rows=125 nodes=126840"
+  "sites=3 pb=0 pmv=0 props=3 idx0=2 mono=1 monoOpt=0 base=1 baseOpt=0 prep=1 dispB=0 dispC=3 hc=2 chr=2 dash=0 corr=3 noflow=3 save=1 fl=0 top=1 larm=0 floor=1 nic=3 armed=0 col0=1 ids=0 coverSites=1 coverBinders=4 coverFnSites=3 full=1 fullB=0 missMono=2 missBase=2 missPrep=2 missFloorSrc=2 own=1 empty=0 relay=1 relayEntries=4 bounds=1 below=1 belowSyn=1 belowArm=0 at=0 atSyn=0 atArm=0 undecided=0 bOwn=0 bOld=1 landedBelow=0 inlineBelow=1 payable=1 lack=2 lackCallers=16 lackSupplied=0 lackSuppliedB=2 lackLow=2 lackPayable=0 vacuous=2 bottomBelow=0 paidRows=16 bottomPaidBelow=5 bottomPaidRelay=9 named=12 rows=128 nodes=127133"
 
 /-! ## §3 The reading -/
 

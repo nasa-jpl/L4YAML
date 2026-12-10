@@ -282,7 +282,7 @@ def expectedBinders : List String :=
 -- arm's shape (`simpleKeyAllowed = true ∧ … ∨ KeyAfterValueLayout sc`); `accum_step_flow` forwards the gap tuple's
 -- `h_klay` into it at the two nested-open sites, which the census reads as a DECLINE (no `Or.inl` written).
 def expectedTally : String :=
-  "edges=111 skipped=41 DECLINE=22 FIELD=7 PAY=17 RELAY=33 VIA=32"
+  "edges=115 skipped=41 DECLINE=22 FIELD=7 PAY=17 RELAY=37 VIA=32"
 
 run_cmd do
   let env ← getEnv
@@ -314,8 +314,9 @@ run_cmd do
     row needs the resolver and not a grep. -/
 -- 2026-11-02 (item 422): closeThenBlock 4 → 5, pendingBlockContent 8 → 9 — one more `MarkedColsIn s_prep [k]` projection read at
 -- each (the `h_outer` decision moved from the park's cover to the prepared register).
+-- Item 604: 10 → 12 and 6 → 8 — each landing reads the save twice more, as the fresh-key premise of the cover it relays.
 def expectedProjections : List String :=
-  [ "10 accum_block_on_pendingBlockContent", "6 accum_block_on_closeThenBlock" ]
+  [ "12 accum_block_on_pendingBlockContent", "8 accum_block_on_closeThenBlock" ]
 
 run_cmd do
   let (es, _) ← armEdges ``L4YAML.Proofs.StreamAccum.landing_or_park_ska
