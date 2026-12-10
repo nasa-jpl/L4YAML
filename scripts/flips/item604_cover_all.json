@@ -1,0 +1,36 @@
+{
+ "item": 604,
+ "tag": "COVER-ALL-604",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/604-coverall.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "ALL",
+     "old": [
+      "Covered lo ks sc) ∨ True) ∧"
+     ],
+     "new": [
+      "Covered lo ks sc) ∨ False) ∧"
+     ],
+     "count": 38
+    },
+    {
+     "name": "RESV",
+     "old": [
+      "((∃ lo : Nat, IndentStackCover.Floor lo k (FrameLevel.map k :: ks) ∧ IndentStackCover.Covered lo (FrameLevel.map k :: ks) s') ∨ True) ∧"
+     ],
+     "new": [
+      "((∃ lo : Nat, IndentStackCover.Floor lo k (FrameLevel.map k :: ks) ∧ IndentStackCover.Covered lo (FrameLevel.map k :: ks) s') ∨ False) ∧"
+     ],
+     "count": 4
+    }
+   ]
+  }
+ ]
+}

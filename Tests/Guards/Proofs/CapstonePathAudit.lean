@@ -47,7 +47,8 @@ def expectedSummary : String :=
 -- Item 519 (review round): arms 237 → 239 (the two fallback `match`es at the `vslot` writers), off-honest 91 → 92 / off-unread 56 → 55 (`pendingBlock.h_kslotUp` read again at the open).
 -- 2026-12-03 (item 561): streamAccum-reached 1152/1262 → 1153/1263 — `seed_accum`, reached through `scan_content_gives_stream_v2`.
   -- Item 602: positions 252 → 253, unresolved 67 → 68 — `accum_block_on_pendingContent.h_mapFV108`'s nested cover `∨ True` (see `OrTrueAudit`).
-  "positions=253 on=7 off=178 unresolved=68 on-drop=3 on-via=0 on-relay=4 on-conclusion=0 off-honest=90 off-unread=55 off-conclusion=19 off-unreached=0 on-drop-nested=0 on-via-nested=0 on-relay-nested=0 off-honest-nested=14 nested-unresolved=68 on-by-alt: True=0 PackAlt=7 PackAltG=0 off-by-alt: True=122 PackAlt=49 PackAltG=7 pack-declines: on=5 off=39 consumed=scan_content_gives_stream_v2 streamAccum-reached=1155/1265 unrooted-arms=94 arms=228 relays=138 drop-set=8/8"
+  -- Item 604: positions 253 → 256, unresolved 68 → 71, on the owner's word (2026-12-10) — the nested cover `∨ True` of `h_resV_land` at the three openers (see `OrTrueAudit`); reached +1 / +1 (`resume_cover_of_indicator`).
+  "positions=256 on=7 off=178 unresolved=71 on-drop=3 on-via=0 on-relay=4 on-conclusion=0 off-honest=90 off-unread=55 off-conclusion=19 off-unreached=0 on-drop-nested=0 on-via-nested=0 on-relay-nested=0 off-honest-nested=14 nested-unresolved=71 on-by-alt: True=0 PackAlt=7 PackAltG=0 off-by-alt: True=122 PackAlt=49 PackAltG=7 pack-declines: on=5 off=39 consumed=scan_content_gives_stream_v2 streamAccum-reached=1156/1266 unrooted-arms=94 arms=228 relays=138 drop-set=8/8"
 
 def expectedOn : List String :=
   -- Item 519: the four flow-close splits are PAID from `vslot` (shrink: `pendingContent.h_vpack` on-relay DECLINE 4 → 2).
@@ -194,6 +195,7 @@ def expectedOff : List String :=
    "L4YAML.Proofs.StreamAccum.colon_open_map[24].h_cov_in top ∨ True off-unread",
    "L4YAML.Proofs.StreamAccum.colon_open_map[25].h_pr_land top ∨ True off-honest",
    "L4YAML.Proofs.StreamAccum.colon_open_map[26].h_resV_land top ∨ PackAlt off-honest",
+   "L4YAML.Proofs.StreamAccum.colon_open_map[26].h_resV_land nested ∨ True nested-unresolved",
    "L4YAML.Proofs.StreamAccum.colon_open_map[28].h_explUp_chainD top ∨ PackAlt off-honest",
    "L4YAML.Proofs.StreamAccum.colon_open_map_implicit[12].h_routeF top ∨ True off-honest",
    "L4YAML.Proofs.StreamAccum.colon_open_map_implicit[12].h_routeF nested ∨ True nested-unresolved",
@@ -281,6 +283,7 @@ def expectedOff : List String :=
    "L4YAML.Proofs.StreamAccum.indicator_open_map[28].h_pr_land top ∨ True off-unread DECLINE=3",
    "L4YAML.Proofs.StreamAccum.indicator_open_map[29].h_explUp_chain top ∨ PackAlt off-unread DECLINE=2",
    "L4YAML.Proofs.StreamAccum.indicator_open_map[30].h_resV_land top ∨ PackAlt off-unread DECLINE=1",
+   "L4YAML.Proofs.StreamAccum.indicator_open_map[30].h_resV_land nested ∨ True nested-unresolved DECLINE=1",
    "L4YAML.Proofs.StreamAccum.indicator_open_map[32].h_explUp_chainD top ∨ PackAlt off-unread DECLINE=2",
    "L4YAML.Proofs.StreamAccum.keyctx_of_preprocess[ret] top ∨ True off-conclusion",
    "L4YAML.Proofs.StreamAccum.markerctx_of_landing[11].h_mk top ∨ True off-honest",
@@ -296,6 +299,7 @@ def expectedOff : List String :=
    "L4YAML.Proofs.StreamAccum.question_open_map[25].h_pr_land top ∨ True off-honest",
    "L4YAML.Proofs.StreamAccum.question_open_map[26].h_explUp_chain top ∨ PackAlt off-unread",
    "L4YAML.Proofs.StreamAccum.question_open_map[27].h_resV_land top ∨ PackAlt off-honest",
+   "L4YAML.Proofs.StreamAccum.question_open_map[27].h_resV_land nested ∨ True nested-unresolved",
    "L4YAML.Proofs.StreamAccum.question_open_map[29].h_explUp_chainD top ∨ PackAlt off-honest",
    "L4YAML.Proofs.StreamAccum.resumectx_of_landing[13].h_fS top ∨ True off-honest",
    "L4YAML.Proofs.StreamAccum.resumectx_of_landing[13].h_fS nested ∨ True off-honest-nested",

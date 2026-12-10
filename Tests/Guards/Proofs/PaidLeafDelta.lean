@@ -255,6 +255,8 @@ def expectedFloorLits : List String :=
    "colon_fires_implicit_key lo=lo idx=k ks=map(…) :: ks var ×2",
    "colon_fires_props_key lo=lo idx=k ks=map(…) :: ks var ×2",
    "colon_open_map lo=k idx=k ks=map(…) :: map(…) :: [] own ×5",
+   -- Item 604: three rows — the cover `h_resV_land` relays (floor weakened to `k + 1` at the two consumers) and the helper's own.
+   "colon_open_map lo=lo idx=k + 1 ks=map(…) :: ksV var ×2",
    "colon_open_map_implicit lo=lo idx=k + 1 ks=map(…) :: ks var ×2",
    "colon_open_map_implicit lo=lo idx=k ks=map(…) :: ks var ×2",
    "colon_open_map_props lo=lo idx=k + 1 ks=map(…) :: ks var ×2",
@@ -267,6 +269,8 @@ def expectedFloorLits : List String :=
    "entryPropsKeyPack_of_dispatch lo=lo idx=w ks=map(…) :: ks var ×2",
    "question_open_map lo=nv + 1 idx=nv + 1 ks=[] own ×2",
    "question_open_map lo=k idx=k ks=map(…) :: map(…) :: [] own ×5",
+   "question_open_map lo=lo idx=k + 1 ks=map(…) :: ksV var ×2",
+   "resume_cover_of_indicator lo=lo idx=col(…) ks=map(…) :: ks' var ×1",
    "accum_block_on_pendingBlock lo=lo idx=n ks=ks var ×1",
    "accum_block_on_pendingBlockContent lo=lo idx=n ks=ks var ×1",
    "accum_block_pending lo=lo idx=nmv + 1 ks=ks var ×2",
@@ -281,14 +285,15 @@ def expectedFloorLits : List String :=
 -- 2026-10-29 (item 394, option B): Floor.mono_index gains two uses — the mapping arm lifts the park's
 -- cover to the flow level (n_old + 1) for valueF, and the closed-content birth lifts n → n + 1.
 -- 2026-11-14 (item 492's rebase onto item 498): the openers' 10 covers lift by `Covered.cons` (the births), 4 → 14 in 4 declarations.
+-- Item 604: `Floor.pop_to`, `Covered.pop_to`, `Covered.dedup_head` each +1 — `resume_cover_of_indicator` applies all three.
 def expectedTransports : List String :=
   ["Floor.mono_index: 11 in 7 [accum_block_on_closeThenBlock=1, accum_content_on_pendingMapValue_indented=1, accum_flow_open_depth0=1, colon_open_map_implicit=2, colon_open_map_props=2, entryKeyPack_of_dispatch=2, entryPropsKeyPack_of_dispatch=2]",
    "Floor.cons: 4 in 2 [entryKeyPack_of_dispatch=2, entryPropsKeyPack_of_dispatch=2]",
-   "Floor.pop_to: 1 in 1 [dedent_cover_of_floor=1]",
+   "Floor.pop_to: 2 in 2 [dedent_cover_of_floor=1, resume_cover_of_indicator=1]",
    "Floor.le_of_mem: 0 in 0 []",
-   "Covered.pop_to: 1 in 1 [dedent_cover_of_floor=1]",
+   "Covered.pop_to: 2 in 2 [dedent_cover_of_floor=1, resume_cover_of_indicator=1]",
    "Covered.raise_floor: 0 in 0 []",
-   "Covered.dedup_head: 2 in 2 [colon_open_map_implicit=1, colon_open_map_props=1]",
+   "Covered.dedup_head: 3 in 3 [colon_open_map_implicit=1, colon_open_map_props=1, resume_cover_of_indicator=1]",
    "Covered.cons: 14 in 4 [colon_open_map=5, entryKeyPack_of_dispatch=2, entryPropsKeyPack_of_dispatch=2, question_open_map=5]"]
 -- 2026-10-18 (item 284): `rows` 169 → 167 and `nodes` 96125 → 97863 are
 -- `CloseStackCover`'s, read through the same rows.  `floorNodes` 24488 → 24476
@@ -394,6 +399,7 @@ def expectedTransports : List String :=
 -- 31499 → 31617 — the root arms' `if hw : w = 0` payments (the empty-domain `Or.inl` and the dead-register
 -- alternative) are new leaves under the floor; no paid-leaf row moved.
 -- 2026-11-17 (item 520, rebased over item 521 + review round 1): nodes 123,560 → 125,681, floorNodes 34967 → 34958 (round 2: the stamp witnesses and their readers gone), floorNodes 34,967 unmoved (the +1 read on items 518/519's trees is gone with round 1's inlined witness) — `accum_step_flow_pairK`'s proof term joins the walk; the base-mask witness reads each arm's own stamps (round 1); every structural field unmoved.
+-- Item 604: rows 125 → 128, floorLits 111 → 116 (var 93 → 98), scanned 36 → 38, the three transports +1 each, nodes — see the lists above.
 def expectedLine : String :=
 -- Item 599: floorLits 101 → 111, var 83 → 93 (the ten cover relays); floorNodes 35050 → 35308 and nodes are walked-term totals.
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); nodes 117690 → 117529, floorNodes 28226 → 28222 (walked-term totals).
@@ -417,7 +423,7 @@ def expectedLine : String :=
 -- ladders are gone and the closes' `vslot` reads are new floor terms; rows / payments / leaves unmoved.
   -- 2026-12-03 (item 561): nodes 125599 → 125595 — `scan_content_gives_stream_v2`'s proof term, its seed now `seed_accum` (cause inferred: the only walked proof that changed).
   -- Item 602: nodes 126759 → 126840, floorNodes 35308 → 35417 — the `h_mapFV108` cover relay's proof terms; no row moved.
-  "rows=125 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=111 own=12 lit=6 var=93 ownLemmas=2 scanned=36 monoIndex=11 monoIndexLemmas=7 floorCons=4 floorConsLemmas=2 floorPopTo=1 floorPopToLemmas=1 leOfMem=0 coveredPopTo=1 coveredPopToLemmas=1 raiseFloor=0 dedupHead=2 dedupHeadLemmas=2 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=126840 floorNodes=35417"
+  "rows=128 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=116 own=12 lit=6 var=98 ownLemmas=2 scanned=38 monoIndex=11 monoIndexLemmas=7 floorCons=4 floorConsLemmas=2 floorPopTo=2 floorPopToLemmas=2 leOfMem=0 coveredPopTo=2 coveredPopToLemmas=2 raiseFloor=0 dedupHead=3 dedupHeadLemmas=3 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=127133 floorNodes=37332"
 
 /-! ## §4 The reading -/
 
