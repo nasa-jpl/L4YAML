@@ -28992,6 +28992,159 @@ def testScannerFacts (state : IO.Ref TestCollector) : IO Unit := do
   check state "P206 the saved-key slots hold at every state and across every step"
     (t.akpi.1 == t.akpi.2.1 && t.akpiStep.1 == t.akpiStep.2)
 end P206Test
+namespace P209
+/-! **Priority 209 (item 609): the depth-0 pushes by park, landing and line.**  Every depth-0 step that
+conses a level: its need, the token behind (and whether a property run is held), the indicator, whether
+the preprocess kept the levels / landed right of the top level / the new level is the cursor's column,
+whether the indicator is on the park's line, whether it stands at its line's indentation, and whether a
+level was open.  Predictions N1–N5: item 609 (committed before this instrument). -/
+open L4YAML L4YAML.Scanner
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+open L4YAML.Proofs.CouplingBridge (ScannerSurfCorr)
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge (TSLYamlStream)
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
+
+def tally (rows : List String) : List (String × Nat) := Id.run do
+  let mut t : List (String × Nat) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, c)) =>
+            let arm := P180.armOf pre post
+            let (kind0, held) := P160.kindOf (pre.tokens.toList.map (·.val))
+            let colonAt := (post.tokens.toList.getLast?.map (·.pos.offset)).getD 0
+            let wroteKey := (List.range post.tokens.size).any fun i =>
+              (post.tokens[i]?.map (·.val)) == some YamlToken.key &&
+              (pre.tokens[i]?.map (·.val)) != some YamlToken.key &&
+              (post.tokens[i]?.map (fun (x : Positioned YamlToken) => decide (x.pos.offset < colonAt))).getD false
+            let run := pre.directivesPresent && pre.allowDirectives
+            let need := P180.needOf arm kind0 held run wroteKey
+            let l0 := P191.lv pre
+            let lp := P191.lv prep
+            let lq := P191.lv post
+            if P191.relOf lp lq == "cons" then
+              let k := if l0 == lp then "kept" else "popped"
+              let r := if prep.currentIndent < (prep.col : Int) then "right" else "notRight"
+              let a := if lq.head? == some (prep.col, c == '-') then "atCol" else "offCol"
+              let ln := if P198.sameLine s pre.offset prep.offset && pre.offset != 0 then "same" else "later"
+              let ls := if (lq.head?.map (·.1)) == some (P193.lineIndent s prep.offset) then "lineStart" else "inLine"
+              let e := if l0.isEmpty then "empty" else "nonEmpty"
+              t := P111.bumpS t s!"{need}|{kind0}/{held}|{c}|{k}/{r}/{a}|{ln}|{ls}|{e}"
+          | _ => pure ()
+    | none => pure ()
+  return t
+
+def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def sel (f : String → Bool) : List (String × Nat) := corpus.filter fun p => f p.1
+def total (l : List (String × Nat)) : Nat := (l.map (·.2)).sum
+
+-- 255 pushes: 114 root, 109 an implicit key's `:`, 27 nested by need (18 compact, 9 on a later line), 5 off a property run.
+#guard total corpus == 255 && total (sel (·.startsWith "route:root")) == 114 &&
+  total (sel (·.startsWith "route:implicitKey")) == 109 &&
+  total (sel (·.startsWith "route:nested")) == 27 && total (sel (·.startsWith "route:props")) == 5
+-- N1 (refuted, 14 not 32): the nested pushes on a later line — 2 behind `-`, 7 behind `:` — and the 5
+-- behind a property run; none behind `?` on a later line, none a `:`.
+def g1 : Bool := sel (fun k => (k.startsWith "route:nested" || k.startsWith "route:props") && (k.splitOn "|later|").length == 2) ==
+  [("route:nested|blockEntry/false|-|kept/right/atCol|later|lineStart|nonEmpty", 2),
+   ("route:nested|value/false|-|kept/right/atCol|later|lineStart|nonEmpty", 6),
+   ("route:props|streamStart/true|-|kept/right/atCol|later|lineStart|empty", 3),
+   ("route:nested|value/false|?|kept/right/atCol|later|lineStart|nonEmpty", 1),
+   ("route:props|value/true|-|kept/right/atCol|later|lineStart|nonEmpty", 1),
+   ("route:props|blockEntry/true|-|kept/right/atCol|later|lineStart|nonEmpty", 1)]
+#guard g1
+-- The nested pushes on the park's line are items 600 / 603's 18 compact ones, all behind `-` / `?`.
+def g2 : Bool := sel (fun k => k.startsWith "route:nested" && (k.splitOn "|same|").length == 2) ==
+  [("route:nested|blockEntry/false|-|kept/right/atCol|same|inLine|nonEmpty", 11),
+   ("route:nested|blockEntry/false|?|kept/right/atCol|same|inLine|nonEmpty", 2),
+   ("route:nested|blockEntry/false|:|kept/right/atCol|same|inLine|nonEmpty", 3),
+   ("route:nested|key/false|-|kept/right/atCol|same|inLine|nonEmpty", 2)]
+#guard g2
+-- N2: every `-` / `?` push keeps the levels, lands right and opens at the cursor; no property-run push
+-- is on the run's line.
+def g3 : Bool := (sel fun k => (k.splitOn "|:|").length == 1 && (k.splitOn "|kept/right/atCol|").length == 1).isEmpty &&
+  (sel fun k => k.startsWith "route:props" && (k.splitOn "|same|").length == 2).isEmpty
+#guard g3
+
+def nlDashA : String := "-\n  - a"
+def nlQDashA : String := "?\n  - a"
+-- Refutable: both are accepted; the second step opens a sequence level at column 2 over the first.
+#guard (scan nlDashA).toOption.isSome && (scan nlQDashA).toOption.isSome &&
+  P191.lv (P185.secondStep nlDashA).2 == [(2, true), (0, true)] &&
+  P191.lv (P185.secondStep nlQDashA).2 == [(2, true), (0, false)]
+-- Refutable: at the park's column the next line's `-` opens nothing behind `-`.
+#guard P191.lv (P185.secondStep "-\n- a").2 == [(0, true)]
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- **`-⏎  - a`: the `-` on the park's next line gives the frames' state itself**, `nestedOpen_of_park`
+CONSUMED off the hand-built `-` park; the park's own line is refuted by the line break. -/
+lemma nlDashA_frames {s_prep s' : ScannerState}
+    (h_pre : scanNextToken_preprocess (P182.afterSeedStep nlDashA) = .ok (some (s_prep, '-')))
+    (h_c : IndicatorStep s_prep s' '-') : TFrames0 ⟨nlDashA.toList, 0⟩ s' := by
+  have hl : levelsOf (P182.afterSeedStep nlDashA) = [FrameLevel.seq 0] := by native_decide
+  have he := P205.prepS_eq h_pre
+  rcases nestedOpen_of_park (sp_block := ⟨nlDashA.toList, 0⟩) (sp_scan := ⟨['\n', ' ', ' ', '-', ' ', 'a'], 1⟩)
+    (ev_c := []) (ev := []) (m := 1)
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+    ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))))),
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩
+    (by native_decide) (P191.sentinel_of (by native_decide)) (P191.mono_of (by native_decide))
+    h_pre h_c (.inl rfl) (by subst he; native_decide)
+    (.block 0 [] (fun sp_mid ev_n h => by
+      rw [hl]
+      change TResumeFrames (TLYamlStream ⟨['-', '\n', ' ', ' ', '-', ' ', 'a'], 0⟩) _ _ _
+      simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _)
+        (GLit.mk ['\n', ' ', ' ', '-', ' ', 'a'] 0) (gnotLf _ _) h))
+    ⟨by native_decide, by native_decide⟩
+    (by have hp : (P182.afterSeedStep nlDashA).peek? = some '\n' := by native_decide
+        simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) with h | ⟨sp, hc, hws, -⟩
+  · exact h
+  · exfalso
+    cases hws with
+    | nil => have := hc.col_eq; subst he; revert this; native_decide
+    | cons _ s₂ _ hw _ => cases hw
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- **`?⏎  - a`: the same behind a `?`**, off the hand-built `?` park read as `ContentPark.mapValue`. -/
+lemma nlQDashA_frames {s_prep s' : ScannerState}
+    (h_pre : scanNextToken_preprocess (P182.afterSeedStep nlQDashA) = .ok (some (s_prep, '-')))
+    (h_c : IndicatorStep s_prep s' '-') : TFrames0 ⟨nlQDashA.toList, 0⟩ s' := by
+  have hl : levelsOf (P182.afterSeedStep nlQDashA) = [FrameLevel.map 0] := by native_decide
+  have he := P205.prepS_eq h_pre
+  rcases nestedOpen_of_park (sp_block := ⟨nlQDashA.toList, 0⟩) (sp_scan := ⟨['\n', ' ', ' ', '-', ' ', 'a'], 1⟩)
+    (ev_c := []) (ev := []) (m := 1)
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+    ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))))),
+      by native_decide, by native_decide, ⟨['?'], by native_decide⟩, by native_decide⟩
+    (by native_decide) (P191.sentinel_of (by native_decide)) (P191.mono_of (by native_decide))
+    h_pre h_c (.inl rfl) (by subst he; native_decide)
+    (.mapValue 0 [] (fun sp_mid ev_n h => by
+      rw [hl]
+      change TResumeFrames (TLYamlStream ⟨['?', '\n', ' ', ' ', '-', ' ', 'a'], 0⟩) _ _ _
+      simpa using TResumeFrames.mapOpen (P147.rootMapBottom _) (.zero _)
+        (.explicitEmpty 0 _ _ _ _ (GLit.mk ['\n', ' ', ' ', '-', ' ', 'a'] 0) (.node _ _ _ _ _ h))))
+    ⟨by native_decide, by native_decide⟩
+    (by have hp : (P182.afterSeedStep nlQDashA).peek? = some '\n' := by native_decide
+        simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) with h | ⟨sp, hc, hws, -⟩
+  · exact h
+  · exfalso
+    cases hws with
+    | nil => have := hc.col_eq; subst he; revert this; native_decide
+    | cons _ s₂ _ hw _ => cases hw
+end P209
+
+namespace P209Test
+def testNestedPushes (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P209 G1 observed: 14 pushes off a park on a later line (2 behind `-`, 7 behind `:`, 5 behind a property run)" P209.g1
+  check state "P209 G2 observed: the 18 nested pushes on the park's line stand behind `-` / `?`" P209.g2
+  check state "P209 G3 observed: every `-` / `?` push keeps the levels, lands right, opens at the cursor; none on a property run's line" P209.g3
+  check state "P209 `-⏎  - a` and `?⏎  - a` open a level at column 2; `-⏎- a` opens none"
+    (P191.lv (P185.secondStep P209.nlDashA).2 == [(2, true), (0, true)] &&
+     P191.lv (P185.secondStep P209.nlQDashA).2 == [(2, true), (0, false)] &&
+     P191.lv (P185.secondStep "-\n- a").2 == [(0, true)])
+end P209Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -29504,6 +29657,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P204Test.testIndicatorLevel state
   P205Test.testColonStep state
   P206Test.testScannerFacts state
+  P209Test.testNestedPushes state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
