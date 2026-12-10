@@ -19214,16 +19214,16 @@ open L4YAML.Surface
 example (sp_start sp sp_mid : SurfPos) (sc : ScannerState)
     (hS : TSLYamlStream sp_start sc sp [] [] []) (h_col : sp.col = 0)
     (h_nodoc : GStar SLDocumentPrefix sp_start sp) (h_ssl : SSLComments sp sp_mid)
-    (h_dir : sc.allowDirectives = true) :
+    (h_dir : sc.allowDirectives = true) (h_key : sc.simpleKeyAllowed = true) :
     TLYamlStream sp_start sp_mid [] := by
-  simpa using TPendingNode.close_with_ssl hS (.noPending sp [] h_col h_nodoc rfl h_dir) h_ssl
+  simpa using TPendingNode.close_with_ssl hS (.noPending sp [] h_col h_nodoc rfl h_dir h_key) h_ssl
 /-- `pendingDocEnd` closes with `endDocument` last. -/
 example (sp_start sp_block sp_scan sp_mid : SurfPos) (sc : ScannerState) (ev_c : List Event)
     (hS : TSLYamlStream sp_start sc sp_block ev_c [.endDocument] []) (hm : SCDocumentEnd sp_block sp_scan)
     (h_line : L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc)
-    (h_ssl : SSLComments sp_scan sp_mid) (h_dir : sc.allowDirectives = true) :
+    (h_ssl : SSLComments sp_scan sp_mid) (h_dir : sc.allowDirectives = true) (h_key : sc.simpleKeyAllowed = true) :
     TLYamlStream sp_start sp_mid (ev_c ++ [.endDocument]) :=
-  TPendingNode.close_with_ssl hS (.pendingDocEnd _ _ ev_c hm h_line h_next h_dir) h_ssl
+  TPendingNode.close_with_ssl hS (.pendingDocEnd _ _ ev_c hm h_line h_next h_dir h_key) h_ssl
 /-- `pendingDocStart` with two declarations closes on the empty body: `beginDocument` first, `!a!` before `!b!`. -/
 example (sp_start sp_block sp_scan sp_mid : SurfPos) (sc : ScannerState) (ev_c : List Event)
     (hS : TSLYamlStream sp_start sc sp_block ev_c [.beginDocument, .declareTag "!a!", .declareTag "!b!"] [])
@@ -24490,17 +24490,17 @@ lemma nodir_of_at {input : String} {k : Nat} {s : ScannerState} (h : P158.stateA
   rw [h] at hb
   simpa using hb
 
-/-- `MarkerLine` as a Boolean: the last token is real, the marker is on the line, the stack is at its base. -/
+/-- `MarkerLine` as a Boolean: the last token is real, the marker is on the line, the stack is at its base, the cursor off column 0. -/
 def markerLineB (s : ScannerState) : Bool :=
   decide (0 < s.tokens.size) &&
     (match s.tokens[s.tokens.size - 1]!.val with | .placeholder => false | _ => true) &&
-    s.docStartLine == some s.line && decide (s.indents.size ≤ 1)
+    s.docStartLine == some s.line && decide (s.indents.size ≤ 1) && decide (s.col ≠ 0)
 
 lemma markerLine_of_B {s : ScannerState} (hb : markerLineB s = true) : MarkerLine s := by
   unfold markerLineB at hb
   simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hb
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hb
-  exact ⟨⟨h1, fun h => by rw [h] at h2; cases h2⟩, h3, .inr h4⟩
+  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := hb
+  exact ⟨⟨h1, fun h => by rw [h] at h2; cases h2⟩, h3, .inr h4, h5⟩
 
 def markerAt (input : String) (k : Nat) : Bool :=
   match P158.stateAt input k with
@@ -24602,7 +24602,8 @@ example (s : ScannerState) (h : P158.stateAt "--- [a]" 1 = some s) :
 /-- The seed of `[a]`, on the scan's own first state: `needIndentCheck` is up there, so no floor holds
 and the classifier's park side is refuted by the state; the `...` side by the events. -/
 example (s : ScannerState) (h : P158.stateAt "[a]" 0 = some s)
-    (h_nodoc : GStar SLDocumentPrefix ⟨"[a]".toList, 0⟩ ⟨"[a]".toList, 0⟩) (h_dir : s.allowDirectives = true) :
+    (h_nodoc : GStar SLDocumentPrefix ⟨"[a]".toList, 0⟩ ⟨"[a]".toList, 0⟩) (h_dir : s.allowDirectives = true)
+    (h_key : s.simpleKeyAllowed = true) :
     ((⟨"[a]".toList, 0⟩ : SurfPos).col = 0 ∧ ([] : List Event) = []) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream ⟨"[a]".toList, 0⟩ sp_mid ([] ++ [])) ∧
         GStar SSWhite sp_gram ⟨"[a]".toList, 0⟩ ∧ 0 < s.offset) := by
@@ -24610,7 +24611,7 @@ example (s : ScannerState) (h : P158.stateAt "[a]" 0 = some s)
     native_decide
   rw [h] at hnic
   rcases TPendingNode.contentPark (c := '[') (TPendingNodeF.noPending (sp_start := ⟨"[a]".toList, 0⟩) (sc := s)
-    ⟨"[a]".toList, 0⟩ [] rfl h_nodoc rfl h_dir) (by decide) with ⟨_, _, hf, _⟩ | ⟨_, h0, he, _⟩ | ⟨he, _⟩ | hc
+    ⟨"[a]".toList, 0⟩ [] rfl h_nodoc rfl h_dir h_key) (by decide) with ⟨_, _, hf, _⟩ | ⟨_, h0, he, _⟩ | ⟨he, _⟩ | hc
   · exact absurd hf.1 (by simp [hnic])
   · exact .inl ⟨h0, he⟩
   · cases he
@@ -24621,14 +24622,14 @@ has, and the seed side is refuted by them. -/
 example (s : ScannerState) (sp_start sp_block sp_scan : SurfPos) (ev_c : List Event)
     (h_marker : SCDocumentEnd sp_block sp_scan)
     (h_line : L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s)
-    (h_dir : s.allowDirectives = true) :
+    (h_dir : s.allowDirectives = true) (h_key : s.simpleKeyAllowed = true) :
     (∃ m, TPendingNode.ContentPark (TLYamlStream sp_start) sp_scan '[' ev_c m [.endDocument] ∧
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor s m ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
       SCDocumentEnd sp_block sp_scan ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TLYamlStream sp_start sp_mid (ev_c ++ [.endDocument])) ∧
         GStar SSWhite sp_gram sp_scan ∧ 0 < s.offset) := by
   rcases TPendingNode.contentPark (c := '[') (TPendingNodeF.pendingDocEnd (sp_start := sp_start) (sc := s)
-    sp_block sp_scan ev_c h_marker h_line h_next h_dir) (by decide) with ⟨m, hp, hf, hn, _⟩ | ⟨_, _, he, _⟩ | ⟨_, hm, _⟩ | h
+    sp_block sp_scan ev_c h_marker h_line h_next h_dir h_key) (by decide) with ⟨m, hp, hf, hn, _⟩ | ⟨_, _, he, _⟩ | ⟨_, hm, _⟩ | h
   · exact .inl ⟨m, hp, hf, hn⟩
   · cases he
   · exact .inr (.inl hm)
@@ -27086,7 +27087,7 @@ example : TSLYamlStream ⟨endInp.toList, 0⟩ (P182.afterSeedStep endInp) ⟨en
   ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
 example : TPendingNode ⟨endInp.toList, 0⟩ (P182.afterSeedStep endInp) false ⟨endInp.toList, 0⟩
     ⟨['\n', 'a'], 3⟩ [] [.endDocument] [] := by
-  refine .pendingDocEnd _ _ _ (.mk _) (.stop _ (by decide) ?_) ?_ (by native_decide)
+  refine .pendingDocEnd _ _ _ (.mk _) (.stop _ (by decide) ?_) ?_ (by native_decide) (by native_decide)
   · show L4YAML.Proofs.LineOpenGuard.TailSuffix '\n'; unfold L4YAML.Proofs.LineOpenGuard.TailSuffix; decide
   · have h : (P182.afterSeedStep endInp).peek? = some '\n' := by native_decide
     unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; decide
@@ -27163,7 +27164,7 @@ example : TSLYamlStream ⟨aEndInp.toList, 0⟩ (secondStep aEndInp).2 ⟨['.', 
                 (by unfold isIndicatorProp; decide)) (.nil _))
             (.nil _))))
         (.withComment _ ⟨m, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 1))) (.nil _)))))) (.nil _)
-  refine ⟨⟨streamA, by native_decide⟩, .pendingDocEnd _ _ _ (.mk _) .nil ?_ (by native_decide)⟩
+  refine ⟨⟨streamA, by native_decide⟩, .pendingDocEnd _ _ _ (.mk _) .nil ?_ (by native_decide) (by native_decide)⟩
   have h : (secondStep aEndInp).2.peek? = none := by native_decide
   unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; trivial
 end P185
@@ -27732,8 +27733,8 @@ example {sp_start : SurfPos} {sc : ScannerState} (h : TFrames0 sp_start sc) : TD
   obtain ⟨b, sp_block, sp_scan, ev_c, ev_o, p, hS, hP, hcorr, hb, -⟩ := h
   refine ⟨b, sp_block, sp_scan, ev_c, ev_o, p, hS, ?_, hcorr, hb⟩
   cases hP with
-  | noPending _ _ h1 h2 h3 h4 => exact .noPending _ _ h1 h2 h3 h4
-  | pendingDocEnd _ _ _ h1 h2 h3 h4 => exact .pendingDocEnd _ _ _ h1 h2 h3 h4
+  | noPending _ _ h1 h2 h3 h4 h5 => exact .noPending _ _ h1 h2 h3 h4 h5
+  | pendingDocEnd _ _ _ h1 h2 h3 h4 h5 => exact .pendingDocEnd _ _ _ h1 h2 h3 h4 h5
   | pendingDirective _ _ _ _ h1 h2 => exact .pendingDirective _ _ _ _ h1 h2
   | pendingDocStart _ _ _ ed h1 h2 h3 h4 h5 =>
     exact .pendingDocStart _ _ _ ed (fun _ _ h => (h1 _ _ h).close) h2 h3 h4 h5
@@ -28187,7 +28188,7 @@ lemma dashA_seed : TFrames0 ⟨P191.dashA.toList, 0⟩ (scanSeed P191.dashA) := 
   have hl : levelsOf (scanSeed P191.dashA) = [] := by native_decide
   refine ⟨false, ⟨P191.dashA.toList, 0⟩, ⟨P191.dashA.toList, 0⟩, [], [], [],
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide),
+    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
@@ -28208,7 +28209,7 @@ lemma qA_seed : TFrames0 ⟨qA.toList, 0⟩ (scanSeed qA) := by
   have hl : levelsOf (scanSeed qA) = [] := by native_decide
   refine ⟨false, ⟨qA.toList, 0⟩, ⟨qA.toList, 0⟩, [], [], [],
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide),
+    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '?' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
@@ -28228,7 +28229,7 @@ lemma endDashA_frames : TFrames0 ⟨endDashA.toList, 0⟩ (P182.afterSeedStep en
   have hl : levelsOf (P182.afterSeedStep endDashA) = [] := by native_decide
   refine ⟨false, ⟨endDashA.toList, 0⟩, ⟨['\n', '-', ' ', 'a'], 3⟩, [], [.endDocument], [],
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .pendingDocEnd _ _ _ (.mk _) (.stop _ (by decide) ?_) ?_ (by native_decide),
+    .pendingDocEnd _ _ _ (.mk _) (.stop _ (by decide) ?_) ?_ (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide)
         (.cons _ (by native_decide) ' ' _ (by native_decide)
           (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
@@ -28842,7 +28843,7 @@ lemma colonA_seed : TFrames0 ⟨colonA.toList, 0⟩ (scanSeed colonA) := by
   have hl : levelsOf (scanSeed colonA) = [] := by native_decide
   refine ⟨false, ⟨colonA.toList, 0⟩, ⟨colonA.toList, 0⟩, [], [], [],
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide),
+    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
@@ -28857,8 +28858,8 @@ lemma colonA_open {s_prep s' : ScannerState}
     (h_c : IndicatorStep s_prep s' ':') :
     TFrames0 ⟨colonA.toList, 0⟩ s' ∨ IndicatorResidue ⟨colonA.toList, 0⟩ (scanSeed colonA) ':' := by
   have he := prepS_eq h_pre
-  rcases colonOpen_of_frames0 colonA_seed (by native_decide) (P203.akpi_of (by native_decide))
-    (fun _ => by native_decide) (fun h => absurd h (by native_decide)) h_pre h_c with h | h | h | ⟨l, h, hne⟩
+  rcases colonOpen_of_frames0 colonA_seed (by native_decide)
+    (L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv colonA _ rfl).2.2 h_pre h_c with h | h | h | ⟨l, h, hne⟩
   · exact .inl h
   · exact .inr h
   · subst he; exact absurd h (by native_decide)
@@ -28872,7 +28873,7 @@ lemma endColonA_frames : TFrames0 ⟨endColonA.toList, 0⟩ (P182.afterSeedStep 
   have hl : levelsOf (P182.afterSeedStep endColonA) = [] := by native_decide
   refine ⟨false, ⟨endColonA.toList, 0⟩, ⟨['\n', ':', ' ', 'a'], 3⟩, [], [.endDocument], [],
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .pendingDocEnd _ _ _ (.mk _) (.stop _ (by decide) ?_) ?_ (by native_decide),
+    .pendingDocEnd _ _ _ (.mk _) (.stop _ (by decide) ?_) ?_ (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide)
         (.cons _ (by native_decide) ' ' _ (by native_decide)
           (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
@@ -28890,7 +28891,7 @@ lemma endColonA_open {s_prep s' : ScannerState}
       IndicatorResidue ⟨endColonA.toList, 0⟩ (P182.afterSeedStep endColonA) ':' := by
   have he := prepS_eq h_pre
   rcases colonOpen_of_frames0 endColonA_frames (by native_decide) (P203.akpi_of (by native_decide))
-    (fun _ => by native_decide) (fun h => absurd h (by native_decide)) h_pre h_c with h | h | h | ⟨l, h, hne⟩
+    h_pre h_c with h | h | h | ⟨l, h, hne⟩
   · exact .inl h
   · exact .inr h
   · subst he; exact absurd h (by native_decide)
@@ -28910,6 +28911,87 @@ def testColonStep (state : IO.Ref TestCollector) : IO Unit := do
     (!(scan "?\n  - : a").toOption.isSome && (scan "? - : a").toOption.isSome &&
      P191.lv (P182.afterSeedStep P205.colonA) == [(0, false)] && P191.lv (P185.secondStep P205.endColonA).2 == [(0, false)])
 end P205Test
+namespace P206
+/-! **Priority 206 (item 606): the three scanner facts `colonOpen_of_frames0` took, by where they are born.**
+The column behind every `---` step; `simpleKeyAllowed` at every seed and behind every `...` step, and the
+last token where directives are allowed with no run pending; `AllKeysPlaceholderInv` (its decidable twin,
+stacked keys included) at every state.  Predictions K1–K5: item 606 (committed before this instrument). -/
+open L4YAML L4YAML.Scanner
+
+def keyOk (s : ScannerState) (k : SimpleKeyState) : Bool :=
+  !k.possible ||
+    ((s.tokens[k.tokenIndex]?.map (·.val)) == some YamlToken.placeholder &&
+     (s.tokens[k.tokenIndex + 1]?.map (·.val)) == some YamlToken.placeholder)
+
+/-- `AllKeysPlaceholderInv`'s four conjuncts as a check, stacked keys included. -/
+def akpiFull (s : ScannerState) : Bool :=
+  let st := s.simpleKeyStack.toList
+  keyOk s s.simpleKey && st.all (keyOk s) &&
+    (!s.simpleKey.possible || st.all fun k => !k.possible || decide (k.tokenIndex + 1 < s.simpleKey.tokenIndex)) &&
+    (List.range st.length).all fun j => (List.range j).all fun k =>
+      match st[j]?, st[k]? with
+      | some a, some b => !a.possible || !b.possible || decide (b.tokenIndex + 1 < a.tokenIndex)
+      | _, _ => true
+
+structure Tally where
+  /-- the column behind a `---` step -/
+  markCol : List (String × Nat) := []
+  /-- seeds, and those allowing a simple key; states behind a `...` step, and those allowing one -/
+  seedKey : Nat × Nat := (0, 0)
+  endKey : Nat × Nat := (0, 0)
+  /-- depth-0 states where directives are allowed and no run is pending, by the last token -/
+  dirBehind : List (String × Nat) := []
+  /-- states (every step's source, in flow context too), those where the twin holds, those with a stacked key -/
+  akpi : Nat × Nat × Nat := (0, 0, 0)
+  /-- steps whose source satisfies the twin, and those of them whose target does -/
+  akpiStep : Nat × Nat := (0, 0)
+  deriving Repr, BEq
+
+def lastIs (s : ScannerState) (t : YamlToken) : Bool := (s.tokens.toList.getLast?.map (·.val)) == some t
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      match sts.head? with
+      | some (s0, _) =>
+        t := { t with seedKey := (t.seedKey.1 + 1, t.seedKey.2 + (if s0.simpleKeyAllowed then 1 else 0)) }
+      | none => pure ()
+      for (pre, post) in sts do
+        t := { t with akpi := (t.akpi.1 + 1, t.akpi.2.1 + (if akpiFull pre then 1 else 0),
+                               t.akpi.2.2 + (if pre.simpleKeyStack.size != 0 then 1 else 0)) }
+        if akpiFull pre then
+          t := { t with akpiStep := (t.akpiStep.1 + 1, t.akpiStep.2 + (if akpiFull post then 1 else 0)) }
+        if pre.tokens.size < post.tokens.size && lastIs post .documentStart then
+          t := { t with markCol := P111.bumpS t.markCol s!"{post.col}" }
+        if pre.tokens.size < post.tokens.size && lastIs post .documentEnd then
+          t := { t with endKey := (t.endKey.1 + 1, t.endKey.2 + (if post.simpleKeyAllowed then 1 else 0)) }
+        if pre.flowLevel == 0 && pre.allowDirectives && !pre.directivesPresent then
+          t := { t with dirBehind := P111.bumpS t.dirBehind (P160.kindOf (pre.tokens.toList.map (·.val))).1 }
+    | none => pure ()
+  return t
+
+def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- K1: the cursor is at column 3 behind every `---` (115 of 115): `MarkerLine`'s `col ≠ 0`.
+#guard corpus.markCol == [("3", 115)]
+-- K2: a simple key is allowed at every seed (618) and behind every `...` (97): the parks' `h_key`.
+#guard corpus.seedKey == (618, 618) && corpus.endKey == (97, 97)
+-- Directives allowed with no run pending is the seed or behind `...`, nowhere else.
+#guard corpus.dirBehind == [("streamStart", 618), ("documentEnd", 72)]
+-- K3: `AllKeysPlaceholderInv`'s twin at every state (2,688; 1,181 with a stacked key) and across every step.
+#guard corpus.akpi == (2688, 2688, 1181) && corpus.akpiStep == (2688, 2688)
+end P206
+
+namespace P206Test
+def testScannerFacts (state : IO.Ref TestCollector) : IO Unit := do
+  let t := P206.corpus
+  check state "P206 the cursor is off column 0 behind every `---`" (t.markCol.all fun p => p.1 != "0")
+  check state "P206 a simple key is allowed at every seed and behind every `...`"
+    (t.seedKey.1 == t.seedKey.2 && t.endKey.1 == t.endKey.2)
+  check state "P206 the saved-key slots hold at every state and across every step"
+    (t.akpi.1 == t.akpi.2.1 && t.akpiStep.1 == t.akpiStep.2)
+end P206Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -29421,6 +29503,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P203Test.testCompactColon state
   P204Test.testIndicatorLevel state
   P205Test.testColonStep state
+  P206Test.testScannerFacts state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
