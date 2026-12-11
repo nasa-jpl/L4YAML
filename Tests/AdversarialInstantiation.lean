@@ -29595,6 +29595,132 @@ namespace P216Test
 def testSeqOpenSteps (state : IO.Ref TestCollector) : IO Unit := do
   check state "P216 G1 observed, 2809 steps × 13 columns: all 106 `false → true` of `sameIndentSequenceOpen` emit a `-` on the column; the 13 at a mapping's indent have a slot awaited" P216.g1
 end P216Test
+
+namespace P218
+/-! **Priority 218 (item 618): the 21 `:` resume stays, by what the scanner holds at the `:`.**
+`P214`'s `:` steps, each read by the scanner's explicit-value test, the explicit-key line before the
+preprocess, the saved key, the park's key gate and `AllKeysPlaceholderInv`'s twin.  Predictions
+C1–C5: item 618 (committed before this instrument). -/
+open L4YAML L4YAML.Scanner
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+open L4YAML.Proofs.CouplingBridge (ScannerSurfCorr)
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge (TSLYamlStream)
+def tally (rows : List String) : List (String × Nat) := Id.run do
+  let mut t : List (String × Nat) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, _)) =>
+            let arm := P180.armOf pre post
+            let (kind0, held) := P160.kindOf (pre.tokens.toList.map (·.val))
+            let run := pre.directivesPresent && pre.allowDirectives
+            let colonAt := (post.tokens.toList.getLast?.map (·.pos.offset)).getD 0
+            let wroteKey := (List.range post.tokens.size).any fun i =>
+              (post.tokens[i]?.map (·.val)) == some YamlToken.key &&
+              (pre.tokens[i]?.map (·.val)) != some YamlToken.key &&
+              (post.tokens[i]?.map (fun (x : Positioned YamlToken) => decide (x.pos.offset < colonAt))).getD false
+            if P180.needOf arm kind0 held run wroteKey == "route:resume" && arm == "colon" then
+              let kc := scanValueClearKey (P146.ad prep)
+              let ev := kc.explicitKeyLine.isSome && !kc.simpleKey.possible && ((prep.col : Int) == kc.explicitKeyCol)
+              let saved := prep.simpleKey.possible && prep.simpleKey.pos.col == prep.col
+              let gate := pre.simpleKeyAllowed || pre.col != 0
+              t := P111.bumpS t s!"ev={ev}|ekl={prep.explicitKeyLine.isSome}|ekl0={pre.explicitKeyLine.isSome}|saved={saved}|gate={gate}|akpi={P206.akpiFull pre}|col0={decide (pre.col = 0)}|{P191.relOf (P191.lv prep) (P191.lv post)}"
+          | _ => pure ()
+    | none => pure ()
+  return t
+def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+#guard corpus ==
+  [("ev=true|ekl=true|ekl0=true|saved=true|gate=true|akpi=true|col0=false|same", 13),
+   ("ev=false|ekl=false|ekl0=false|saved=true|gate=true|akpi=true|col0=false|same", 6),
+   ("ev=false|ekl=false|ekl0=true|saved=true|gate=true|akpi=true|col0=false|same", 1),
+   ("ev=true|ekl=true|ekl0=true|saved=true|gate=true|akpi=true|col0=true|same", 1)]
+
+def total (t : List (String × Nat)) : Nat := (t.map (·.2)).foldl (· + ·) 0
+def has (k sub : String) : Bool := (k.splitOn sub).length == 2
+def sel (p : String → Bool) : List (String × Nat) := corpus.filter fun kv => p kv.1
+-- C1: the scanner's explicit-value test holds at 14 and at none of the other 7; 1 of the 7 had a `?`
+-- line the preprocess cleared.
+def g1 : Bool := total corpus == 21 && total (sel (has · "ev=true|ekl=true|")) == 14 &&
+  total (sel (has · "ev=false|ekl=false|")) == 7 && total (sel (has · "|ekl=false|ekl0=true|")) == 1
+#guard g1
+-- C2 / C3: a key saved at the cursor, the park's key gate and the slots invariant's twin at all 21;
+-- every one keeps the preprocess's levels.
+def g2 : Bool := (sel fun k => !(has k "|saved=true|gate=true|akpi=true|" && k.endsWith "|same")).isEmpty
+#guard g2
+-- The node behind the `:` ends at a line's start (where `colonStay_of_frames0` owes `h_key`) at 1.
+def g3 : Bool := total (sel (has · "|col0=true|")) == 1
+#guard g3
+
+def qAColonB : String := "? a\n: b"
+/-- `qAColonB` behind its `a`: the second step's state. -/
+def s2 : ScannerState := P214.contS (P205.prepS (P182.afterSeedStep qAColonB)) 'a'
+-- Refutable: accepted; `s2` is the scanner's own second step; the third step is a `:` at the mapping
+-- level's column, which keeps the one level.
+#guard (scan qAColonB).toOption.isSome &&
+  reprStr s2 == reprStr (P185.secondStep qAColonB).2 &&
+  P191.lv s2 == [(0, false)] && P191.lv (P205.prepS s2) == [(0, false)] && (P205.prepS s2).col == 0 &&
+  (match scanNextToken s2 with | .ok (some s3) => P191.lv s3 == [(0, false)] | _ => false)
+-- Refutable: one column right the input is refused, so the stay is at the level's column alone.
+#guard !(scan "? a\n : b").toOption.isSome
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- `TFrames0` behind the `?` of `qAColonB`, by hand: the mapping level at column 0 is open. -/
+lemma qAColonB_frames : TFrames0 ⟨qAColonB.toList, 0⟩ (P182.afterSeedStep qAColonB) := by
+  have hl : levelsOf (P182.afterSeedStep qAColonB) = [FrameLevel.map 0] := by native_decide
+  refine ⟨false, ⟨qAColonB.toList, 0⟩, ⟨[' ', 'a', '\n', ':', ' ', 'b'], 1⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .pendingKey _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
+      (by have hp : (P182.afterSeedStep qAColonB).peek? = some ' ' := by native_decide
+          simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
+    ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))))),
+      by native_decide, by native_decide, ⟨['?'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+  rw [hl]
+  change TResumeFrames (TLYamlStream ⟨['?', ' ', 'a', '\n', ':', ' ', 'b'], 0⟩) _ _ _
+  simpa using TResumeFrames.mapOpen (P147.rootMapBottom _) (.zero _)
+    (.explicitEmpty 0 _ _ _ _ (GLit.mk [' ', 'a', '\n', ':', ' ', 'b'] 0) h)
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- **`? a⏎: b`: the `:` resumes the mapping level**, `colonStay_of_frames0` CONSUMED off the frames
+`content_of_frames0` gives behind the `a`; the content step's landing left of the level is refuted by
+the scanner's column, its residue and the stay's are kept as sides. -/
+lemma qAColonB_stay {p1 t2 p2 s3 : ScannerState}
+    (h_pre1 : scanNextToken_preprocess (P182.afterSeedStep qAColonB) = .ok (some (p1, 'a')))
+    (h_c1 : ContentStep p1 t2 'a')
+    (h_pre2 : scanNextToken_preprocess t2 = .ok (some (p2, ':')))
+    (h_c2 : IndicatorStep p2 s3 ':') :
+    TFrames0 ⟨qAColonB.toList, 0⟩ s3 ∨ IndicatorResidue ⟨qAColonB.toList, 0⟩ t2 ':' ∨
+      ContentResidue ⟨qAColonB.toList, 0⟩ (P182.afterSeedStep qAColonB) p1 'a' := by
+  have he1 := P205.prepS_eq h_pre1
+  have ht2 : t2 = s2 := by
+    have h := h_c1.2.2
+    subst he1
+    unfold s2 P214.contS P146.ad
+    rw [h]
+  have he2 := P205.prepS_eq h_pre2
+  rcases content_of_frames0 qAColonB_frames (by native_decide) h_pre1 h_c1 with hT | hr | hl
+  · rcases colonStay_of_frames0 (ks := []) hT (by subst ht2; native_decide)
+      (P203.akpi_of (by subst ht2; native_decide))
+      (fun hz => by exfalso; subst ht2; revert hz; native_decide) h_pre2 h_c2
+      (by subst he2; subst ht2; native_decide) (by subst he2; subst ht2; native_decide) with h | h
+    · exact .inl h
+    · exact .inr (.inl h)
+  · exact .inr (.inr hr)
+  · exfalso; subst he1; revert hl; native_decide
+end P218
+namespace P218Test
+def testColonStays (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P218 G1 the 21 `:` resume stays: 14 the scanner's explicit value, 7 not; 1 of the 7 behind a `?` line the preprocess cleared" P218.g1
+  check state "P218 G2 all 21 save a key at the cursor, pass the key gate, hold the slots invariant and keep the levels" P218.g2
+  check state "P218 G3 the node behind the `:` ends at a line's start at 1 of 21" P218.g3
+  check state "P218 `? a⏎: b` keeps its mapping level across the `:`; `? a⏎ : b` is refused"
+    ((match scanNextToken P218.s2 with | .ok (some s3) => P191.lv s3 == [(0, false)] | _ => false) &&
+     !(scan "? a\n : b").toOption.isSome)
+end P218Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -30112,6 +30238,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P214Test.testResumeStays state
   P215Test.testRunBehindProps state
   P216Test.testSeqOpenSteps state
+  P218Test.testColonStays state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
