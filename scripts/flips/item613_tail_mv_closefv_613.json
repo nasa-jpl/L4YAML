@@ -1,0 +1,42 @@
+{
+ "item": 613,
+ "tag": "TAIL-MV-CLOSEFV-613",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/613-TAIL-MV-CLOSEFV-613.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "pendingMapValue_h_closeFV_tail",
+     "old": [
+      "        ∀ sp_mid : SurfPos, SBlockNode (n + 1) .blockIn sp_scan sp_mid →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_mid) ∨ PackAlt sc)"
+     ],
+     "new": [
+      "        ∀ sp_mid : SurfPos, SBlockNode (n + 1) .blockIn sp_scan sp_mid →",
+      "        ∀ sp_end : SurfPos, SCompactSeqTail n sp_mid sp_end →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "h_closeFV108_premise_tail",
+     "old": [
+      "      ∀ sp_mid : SurfPos, SBlockNode (n + 1) .blockIn sp_scan sp_mid →",
+      "      KeyFrames (ExplValueLine sp_start nv) ks sp_mid) ∨ PackAlt sc)"
+     ],
+     "new": [
+      "      ∀ sp_mid : SurfPos, SBlockNode (n + 1) .blockIn sp_scan sp_mid →",
+      "      ∀ sp_end : SurfPos, SCompactSeqTail n sp_mid sp_end →",
+      "      KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc)"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}
