@@ -3470,6 +3470,248 @@ lemma indicatorOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState
     exact .inr (.inl (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun sp h => (h_closable sp h).close,
       h_run, h_off⟩))
 
+/-- A popped indentation entry was the innermost level. -/
+lemma levelsOf_pop {s t : ScannerState} (hsz : 1 < s.indents.size) (ht : t.indents = s.indents.pop) :
+    ∃ e, levelsOf s = e :: levelsOf t := by
+  have hsz' : 1 < s.indents.toList.length := by simpa using hsz
+  unfold levelsOf
+  rw [ht, Array.toList_pop]
+  generalize s.indents.toList = l at hsz'
+  match l, hsz' with
+  | a :: l', hsz' =>
+    have hne : l' ≠ [] := by rintro rfl; simp at hsz'
+    rw [List.dropLast_cons_of_ne_nil hne]
+    refine ⟨FrameLevel.ofEntry (l'.getLast hne), ?_⟩
+    have h1 : (a :: l').drop 1 = l'.dropLast ++ [l'.getLast hne] := by
+      simp [List.dropLast_concat_getLast]
+    rw [h1]
+    simp
+
+/-- An unwind only pops: the levels after it are a suffix of the levels before. -/
+lemma levelsOf_unwindLoop_suffix : ∀ (fuel : Nat) (s : ScannerState) (col : Int),
+    ∃ ks₁, levelsOf s = ks₁ ++ levelsOf (unwindIndentsLoop s col fuel) := by
+  intro fuel
+  induction fuel with
+  | zero => intro s col; exact ⟨[], by simp [unwindIndentsLoop]⟩
+  | succ fuel ih =>
+    intro s col
+    unfold unwindIndentsLoop
+    split
+    · rename_i hguard
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hguard
+      have step : ∀ t : ScannerState, t.indents = s.indents.pop →
+          ∃ ks₁, levelsOf s = ks₁ ++ levelsOf (unwindIndentsLoop t col fuel) := fun t ht => by
+        obtain ⟨e, he⟩ := levelsOf_pop hguard.2 ht
+        obtain ⟨ks₁, h⟩ := ih t col
+        exact ⟨e :: ks₁, he.trans (by rw [List.cons_append, ← h])⟩
+      exact step _ (by
+        show (s.emit .blockEnd).indents.pop = _
+        rw [L4YAML.Proofs.PreprocessIndentStable.emit_indents])
+    · exact ⟨[], by simp⟩
+
+/-- The preprocess only pops: the levels after it are a suffix of the levels before. -/
+lemma levelsOf_preprocess_suffix {sc s_prep : ScannerState} {c : Char}
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) :
+    ∃ ks₁, levelsOf sc = ks₁ ++ levelsOf s_prep := by
+  obtain ⟨s_u, s_skip, hsk, h_save, h_cases⟩ :=
+    L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim h_pre
+  have h_skip : s_skip.indents = sc.indents :=
+    L4YAML.Proofs.PreprocessIndentStable.skipToContent_preserves_indents sc s_skip hsk
+  have h1 : levelsOf s_prep = levelsOf s_u := by
+    unfold levelsOf
+    rw [h_save, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_indents,
+      L4YAML.Proofs.PreprocessIndentStable.saveSimpleKey_preserves_indents]
+  have h2 : levelsOf sc = levelsOf s_skip := by unfold levelsOf; rw [h_skip]
+  rw [h1, h2]
+  rcases h_cases with rfl | rfl
+  · exact ⟨[], rfl⟩
+  · exact levelsOf_unwindLoop_suffix _ s_skip _
+
+/-- A `-` or `?` at or left of the top level pushes no level: the levels after the step are the
+levels after the preprocess. -/
+lemma levelsOf_stay {s_prep s' : ScannerState} {c : Char}
+    (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?') (h_noflow : s_prep.inFlow = false)
+    (h_at : (s_prep.col : Int) ≤ s_prep.currentIndent) : levelsOf s' = levelsOf s_prep := by
+  obtain ⟨-, h_dispatch⟩ := h_c
+  generalize h_ad : (if s_prep.allowDirectives then
+    { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) = s_ad at h_dispatch
+  have h3 : s_ad.indents = s_prep.indents ∧ s_ad.col = s_prep.col ∧ s_ad.inFlow = false ∧
+      s_ad.currentIndent = s_prep.currentIndent := by
+    rw [← h_ad]; split <;> exact ⟨rfl, rfl, h_noflow, rfl⟩
+  obtain ⟨h_ind, h_col, h_nf, h_ci⟩ := h3
+  have : s'.indents = s_prep.indents := by
+    rcases hc with rfl | rfl
+    · have hk := L4YAML.Proofs.PreprocessIndentStable.scanBlockEntry_indents h_nf
+        (L4YAML.Proofs.StreamAccum.dispatchBlock_dash_scanBlockEntry h_dispatch)
+      unfold pushSequenceIndent at hk
+      rw [ite_eq_right (by rw [h_ci, h_col]; intro h; omega)] at hk
+      exact hk.trans h_ind
+    · have hk := L4YAML.Proofs.PreprocessIndentStable.scanKey_indents h_nf
+        (L4YAML.Proofs.StreamAccum.dispatchBlock_question_scanKey h_dispatch)
+      unfold pushMappingIndent at hk
+      rw [ite_eq_right (by rw [h_ci, h_col]; intro h; omega)] at hk
+      exact hk.trans h_ind
+  unfold levelsOf; rw [this]
+
+/-- **The resume stay at a landing**: a `-` at the top sequence level's column, or a `?` at the top
+mapping level's, behind a node closed at the line's start, pushes no level and parks behind the
+indicator; the level goes on with the entry (`TResumeFrames.seqNext` / `mapNext`). -/
+lemma stay_of_landing {sp_start sp_block sp_scan sp_mid sp_prep : SurfPos}
+    {sc s_prep s' : ScannerState} {c : Char} {ev_c ev : List Event} {ks : List FrameLevel}
+    (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
+    (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?')
+    (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
+    (h_col : sp_mid.col = 0)
+    (h_ws : GStar SSWhite sp_mid sp_prep) (h_suf : sp_mid.chars <:+ sp_scan.chars)
+    (h_at : (s_prep.col : Int) ≤ s_prep.currentIndent)
+    (h_top : levelsOf s_prep = ⟨s_prep.col, c == '-'⟩ :: ks)
+    (h_frames : TResumeFrames (TLYamlStream sp_start) (levelsOf s_prep) sp_mid (ev_c ++ ev)) :
+    TFrames0 sp_start s' := by
+  have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
+  have h_noflow : s_prep.inFlow = false := by unfold ScannerState.inFlow; rw [h_fl]; rfl
+  have h_pk := preprocess_some_peek h_pre
+  have h_dispatch := h_c.2
+  have h_next' := dispatchBlock_next_of_some h_noflow h_pk h_dispatch
+  refine (L4YAML.Proofs.StreamAccum.gstar_white_sIndent_or_tab h_ws).elim (fun h_ind => ?_) (fun h_tab =>
+    (L4YAML.Proofs.StreamAccum.tab_refutes_dispatch h_noflow h_corr h_suf h_col hcorr_prep h_ws h_tab
+      h_pre h_dispatch).elim)
+  obtain ⟨k, h_ind⟩ := h_ind
+  have hk : sp_prep.col = k := by
+    have := L4YAML.Proofs.StreamAccum.SIndent_col h_ind; rw [h_col] at this; omega
+  have h_colk : s_prep.col = k := by rw [← hcorr_prep.col_eq]; exact hk
+  have h_lv := (levelsOf_stay h_c hc h_noflow h_at).trans h_top
+  rw [h_top] at h_frames
+  rw [h_colk] at h_lv h_frames
+  have hcorr_ad := corr_of_allowDirectives_update hcorr_prep
+  have hpeek_ad : (if s_prep.allowDirectives then
+      { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).peek? = some c := by
+    split <;> exact h_pk
+  have h_nd := allowDirectives_update_false s_prep
+  have hS_ad : TSLYamlStream sp_start (if s_prep.allowDirectives then
+      { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) sp_block ev_c ev [] :=
+    ⟨hS.stream, by
+      rw [show (if s_prep.allowDirectives then
+        { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep).tokens = s_prep.tokens by
+          split <;> rfl]
+      exact (preprocess_goOut h_pre).trans hS.events⟩
+  have h_nd' : s'.allowDirectives = false :=
+    (L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives h_dispatch).trans h_nd
+  have h_base' : L4YAML.Proofs.IndentStackBase.SentinelBase s' :=
+    L4YAML.Proofs.IndentStackBase.dispatchBlockIndicators_base h_dispatch
+      ((L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base).of_indents_eq (by split <;> rfl))
+  have h_mono' : L4YAML.Proofs.IndentStackMono.Mono s' :=
+    L4YAML.Proofs.IndentStackMono.dispatchBlockIndicators_mono h_dispatch
+      ((L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono).of_indents_eq (by split <;> rfl))
+      ((L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base).of_indents_eq (by split <;> rfl))
+  rcases hc with rfl | rfl
+  · obtain ⟨sp', -, -, hcorr', hS', hP'⟩ := dash_step
+      (P := TResumeFrames (TLYamlStream sp_start) (FrameLevel.seq k :: ks)) (n := k) hS_ad hcorr_ad hpeek_ad
+      h_dispatch h_nd
+      (fun _ _ _ hl hn he => TResumeFrames.seqNext h_frames h_ind hl hn he)
+      (L4YAML.Proofs.StreamAccum.indicator_floor_dash_at_col hk hcorr_prep h_pre h_dispatch) h_next' hk
+    exact ⟨false, _, sp', _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun,
+      (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono'⟩
+  · obtain ⟨sp', -, hcorr', hS', hP'⟩ := question_step
+      (P := TResumeFrames (TLYamlStream sp_start) (FrameLevel.map k :: ks)) (k := k) hS_ad hcorr_ad hpeek_ad
+      h_dispatch h_nd
+      (fun _ _ he => TResumeFrames.mapNext h_frames h_ind he)
+      (L4YAML.Proofs.StreamAccum.indicator_floor_question_at_col hk hcorr_prep
+        (by split <;> exact h_noflow) h_pre h_dispatch) h_next' hk
+    exact ⟨false, _, sp', _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun,
+      (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono'⟩
+
+/-- **The resume stay behind a finished node**: the node closes over the landing into the levels
+before the preprocess, the popped levels close with no further entry (`TResumeFrames.pop`), and the
+indicator goes on with the level left on top (`stay_of_landing`); or the indicator stands on the
+node's own line. -/
+lemma resumeStay_of_finished {sp_start sp_block sp_scan sp_gram : SurfPos}
+    {sc s_prep s' : ScannerState} {c : Char} {ev_c ev : List Event} {ks : List FrameLevel}
+    (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
+    (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?')
+    (h_at : (s_prep.col : Int) ≤ s_prep.currentIndent)
+    (h_top : levelsOf s_prep = ⟨s_prep.col, c == '-'⟩ :: ks)
+    (h_closable : ∀ sp_mid, SSLComments sp_gram sp_mid →
+      TResumeFrames (TLYamlStream sp_start) (levelsOf sc) sp_mid (ev_c ++ ev))
+    (h_run : GStar SSWhite sp_gram sp_scan)
+    (h_gate : sp_gram = sp_scan → sc.col ≠ 0 →
+      ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#')) :
+    TFrames0 sp_start s' ∨ sp_scan.col ≠ 0 := by
+  obtain ⟨sp_prep, hcorr_prep⟩ :=
+    L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc sp_scan h_corr s_prep c h_pre
+  obtain ⟨sp_mid, sp_ws, sp_p, h_disj, h_ws, -, h_corr_p, h_pk', h_suf⟩ :=
+    preprocess_some_ssl_comments_landing sc _ s_prep c h_corr h_pre h_run h_gate
+  obtain rfl := ScannerSurfCorr_unique hcorr_prep h_corr_p
+  obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [preprocess_some_peek h_pre]; simp)
+  rcases h_disj with ⟨h_ssl, h_col', -⟩ | ⟨-, h_col, -⟩
+  · obtain ⟨ks₁, h_sfx⟩ := levelsOf_preprocess_suffix h_pre
+    have h_fr := h_closable _ h_ssl
+    rw [h_sfx] at h_fr
+    exact .inl (stay_of_landing hS h_corr h0 h_base h_mono h_pre h_c hc hcorr_prep h_col' h_ws h_suf h_at
+      h_top (TResumeFrames.pop ks₁ h_fr))
+  · exact .inr h_col
+
+/-- **The `-` / `?` that resumes a level, off the frames' depth-0 state**: at the top level's column
+(a sequence level for `-`, a mapping level for `?`) behind a finished node the level goes on with the
+indicator's entry; the rest is `IndicatorResidue` (the park is open, or the indicator stands on the
+node's line). -/
+lemma resumeStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    {ks : List FrameLevel}
+    (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?')
+    (h_at : (s_prep.col : Int) ≤ s_prep.currentIndent)
+    (h_top : levelsOf s_prep = ⟨s_prep.col, c == '-'⟩ :: ks) :
+    TFrames0 sp_start s' ∨ IndicatorResidue sp_start sc c := by
+  obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp, h_e, h_base, h_mono⟩ := hT
+  have h_dpsc : sc.directivesPresent = false := by
+    rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ h_pre]; exact h_c.1
+  have h_value : c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*' := by rcases hc with rfl | rfl <;> decide
+  have h_dir : sc.allowDirectives = false := by
+    cases hd : sc.allowDirectives with
+    | false => rfl
+    | true =>
+      obtain ⟨ks₁, h_sfx⟩ := levelsOf_preprocess_suffix h_pre
+      rw [h_e hd, h_top] at h_sfx
+      simp at h_sfx
+  cases bT with
+  | true => rw [h_bdp rfl] at h_dpsc; cases h_dpsc
+  | false =>
+  cases hP with
+  | noPending _ _ _ _ _ hd => rw [h_dir] at hd; cases hd
+  | pendingDocEnd _ _ _ _ _ _ hd => rw [h_dir] at hd; cases hd
+  | pendingDocStart _ _ _ ed h_doc h_floor h_next _ h_mark =>
+    exact .inr (.inr ⟨_, _, _, 0, _, hS, h_corr, .docStart ed h_doc, h_floor, h_next⟩)
+  | pendingContent _ _ sp_gram _ _ h_closable h_run h_gate h_off =>
+    rcases resumeStay_of_finished hS h_corr h0 h_base h_mono h_pre h_c hc h_at h_top h_closable h_run
+      h_gate with h | -
+    · exact .inl h
+    · exact .inr (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun sp h => (h_closable sp h).close,
+        h_run, h_off⟩)
+  | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next =>
+    exact .inr (.inr ⟨_, _, _, n, _, hS, h_corr,
+      .props n sp_node sp_p ev_o ev_p h_sep h_props h_route h_value, h_floor, h_next⟩)
+  | pendingBlock _ _ n _ _ h_close h_floor h_next =>
+    exact .inr (.inr ⟨_, _, _, n + 1, _, hS, h_corr, .block n _ h_close, h_floor, h_next⟩)
+  | pendingMapValue _ _ n _ _ h_close h_floor h_next =>
+    exact .inr (.inr ⟨_, _, _, n + 1, _, hS, h_corr, .mapValue n _ h_close, h_floor, h_next⟩)
+  | pendingKey _ _ n _ _ h_close h_floor h_next =>
+    exact .inr (.inr ⟨_, _, _, n + 1, _, hS, h_corr,
+      .mapValue n _ (fun _ _ h => h_close _ _ (.node _ _ _ _ _ h)), h_floor, h_next⟩)
+  | pendingBlockContent _ _ sp_gram _ _ _ h_closable _ h_run h_gate h_off =>
+    rcases resumeStay_of_finished hS h_corr h0 h_base h_mono h_pre h_c hc h_at h_top h_closable h_run
+      h_gate with h | -
+    · exact .inl h
+    · exact .inr (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun sp h => (h_closable sp h).close,
+        h_run, h_off⟩)
+
 /-- **The root `:` at a landing**: a `:` on a fresh key at a line's indentation, right of the top
 level and with no `?` pending on another line, opens a mapping level at its column `k` on an empty key
 (`[195]`'s `e-node`) and parks behind the indicator; the level's frame is `mapOpen` over the park's
