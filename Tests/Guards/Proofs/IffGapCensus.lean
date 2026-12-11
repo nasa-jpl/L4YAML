@@ -11,8 +11,8 @@ exists, is not itself stated under `IffGap` or `ConverseGap`, and has no `sorryA
 rest: the capstone is unconditional when it reads 0.  The guard does not check that a payer's
 statement is the field; that is read at review.
 
-`trace` is ONE leg.  It asks for a single pair `B`, `BF` serving all six fields of `ScanTraceGap`,
-so six lemmas proved under different invariants do not pay it (review of PR #418); its payer
+`trace` is ONE leg.  It asks for a single pair `B`, `BF` serving all five fields of `ScanTraceGap`,
+so five lemmas proved under different invariants do not pay it (review of PR #418); its payer
 gives `∃ B BF, ScanTraceGap B BF input` at every scanned input.  `traceFields` is the size of that
 structure, a reading without a target: a field added to it makes the one leg larger.
 -/
@@ -27,9 +27,9 @@ open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 def payers : List (String × Name) := []
 
 def expectedFields : String :=
-  "IffGap=[scans,trace,shape,verdict] ScanTraceGap=[seed,block,flowOpen,flowStep,flowClose,finish]"
+  "IffGap=[scans,trace,shape,verdict] ScanTraceGap=[seed,block,flowOpen,flowStep,flowClose]"
 
-def expectedSummary : String := "legs=4 paid=0 open=4 traceFields=6"
+def expectedSummary : String := "legs=4 paid=0 open=4 traceFields=5"
 
 run_cmd do
   let env ← getEnv

@@ -202,8 +202,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-11 (item 618): population 14314 → 14318 (thm +4), unreached 6177 → 6181, A-campaign 1342 → 1346 —
 -- `levelsOf_stay_colon`, `colonStay_of_landing`, `colonStay_of_finished`, `colonStay_of_frames0`, reached from the
 -- adversarial file only; A-orphan 87 unmoved.
+-- EOF: four lemmas replace the finish projection (+3 campaign declarations). Roster unchanged.
 def expectedDeadCensus : String :=
-  "population=14318 thm=10358 def=2568 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6181 thm=4417 A-campaign=1346 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
+  "population=14321 thm=10361 def=2568 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6184 thm=4420 A-campaign=1349 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

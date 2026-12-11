@@ -394,9 +394,10 @@ def accumNs : Name := `L4YAML.Proofs.StreamAccum
 -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
 -- 2026-12-02 (item 548): elsewhere dn/eof 14 → 15, fv/eof 15 → 16 — `ScanTraceGap.finish` (StreamBridge), the skeleton's
 -- end-of-input field, holds both end-of-input gates' `.ok` as hypotheses.
+-- EOF closure removes that field. The scanner still runs both checks.
 def expectedGateHolders : String :=
   "dn/mid=23 dn/eof=5 fv/mid=17 fv/eof=4 | \
-elsewhere dn/mid=13 dn/eof=15 fv/mid=15 fv/eof=16"
+elsewhere dn/mid=13 dn/eof=14 fv/mid=15 fv/eof=15"
 
 set_option maxHeartbeats 4000000 in
 run_cmd Lean.Elab.Command.liftCoreM do
