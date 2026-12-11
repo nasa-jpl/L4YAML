@@ -271,6 +271,32 @@ inductive TPendingNodeF (P : SurfPos → List Event → Prop) (sp_start : SurfPo
 abbrev TPendingNode (sp_start : SurfPos) (sc : ScannerState) :=
   TPendingNodeF (TLYamlStream sp_start) sp_start sc
 
+/-- The park family is monotone in its bottom: every conclusion is mapped. -/
+lemma TPendingNodeF.imp {P Q : SurfPos → List Event → Prop} {sp_start sp_block sp_scan : SurfPos}
+    {sc : ScannerState} {b : Bool} {ev_c ev_o : List Event} {p : List String}
+    (h : ∀ sp ev, P sp ev → Q sp ev)
+    (hP : TPendingNodeF P sp_start sc b sp_block sp_scan ev_c ev_o p) :
+    TPendingNodeF Q sp_start sc b sp_block sp_scan ev_c ev_o p := by
+  cases hP with
+  | noPending _ _ h1 h2 h3 h4 h5 => exact .noPending _ _ h1 h2 h3 h4 h5
+  | pendingDocEnd _ _ _ h1 h2 h3 h4 h5 => exact .pendingDocEnd _ _ _ h1 h2 h3 h4 h5
+  | pendingDirective _ _ _ _ h1 h2 => exact .pendingDirective _ _ _ _ h1 h2
+  | pendingDocStart _ _ _ ed h1 h2 h3 h4 h5 =>
+    exact .pendingDocStart _ _ _ ed (fun _ _ x => h _ _ (h1 _ _ x)) h2 h3 h4 h5
+  | pendingContent _ _ sg _ _ h1 h2 h3 h4 h5 =>
+    exact .pendingContent _ _ sg _ _ (fun _ x => h _ _ (h1 _ x)) h2 h3 h4 h5
+  | pendingProps _ _ sn sq n _ eo ep h1 h2 h3 h4 h5 h6 =>
+    exact .pendingProps _ _ sn sq n _ eo ep h1 h2 (fun _ _ x => h _ _ (h3 _ _ x)) h4 h5 h6
+  | pendingBlock _ _ n _ _ h1 h2 h3 h4 h5 h6 =>
+    exact .pendingBlock _ _ n _ _ (fun _ _ x => h _ _ (h1 _ _ x)) h2 h3 h4 h5 h6
+  | pendingMapValue _ _ n _ _ h1 h2 h3 h4 =>
+    exact .pendingMapValue _ _ n _ _ (fun _ _ x => h _ _ (h1 _ _ x)) h2 h3 h4
+  | pendingKey _ _ n _ _ h1 h2 h3 h4 h5 h6 =>
+    exact .pendingKey _ _ n _ _ (fun _ _ x => h _ _ (h1 _ _ x)) h2 h3 h4 h5 h6
+  | pendingBlockContent _ _ sg n _ _ h1 h2 h3 h4 h5 h6 =>
+    exact .pendingBlockContent _ _ sg n _ _ (fun _ x => h _ _ (h1 _ x))
+      (fun _ x _ _ ht => h _ _ (h2 _ x _ _ ht)) h3 h4 h5 h6
+
 namespace TPendingNode
 
 /-- The close (the twin of `PendingNode.close_with_ssl` at these parks): `[79]` from the park
@@ -2327,6 +2353,62 @@ lemma TPendingNode.close_landing {sp_start sp_block sp_scan sp_mid : SurfPos} {s
   | pendingBlockContent _ _ _ _ _ _ h_closable _ h_run h_gate =>
     exact ⟨rfl, h_closable _ (h_land _ h_run h_gate)⟩
 
+/-- **The `---` / `...` step off a park that holds no directive run**: the park closes over the
+landing, then the marker is read at the line start. -/
+lemma marker_of_park {sp_start sp_blockT sp_scan' : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    {ev_c ev : List Event} {p : List String}
+    (hS : TSLYamlStream sp_start sc sp_blockT ev_c ev p)
+    (hP : TPendingNode sp_start sc false sp_blockT sp_scan' ev_c ev p)
+    (h_corr : ScannerSurfCorr sc sp_scan') (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_m : MarkerStep s_prep s') : TDepth0 sp_start s' := by
+  have hpeek := L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre
+  obtain ⟨sp_p, h_corr_p⟩ :=
+    L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc sp_scan' h_corr s_prep c h_pre
+  have hcol : sp_p.col = 0 := by
+    rcases h_m with ⟨h, -⟩ | ⟨h, -⟩
+    · exact (atDocumentStart_chars s_prep sp_p h_corr_p h).choose_spec.2
+    · exact (atDocumentEnd_chars s_prep sp_p h_corr_p h).choose_spec.2
+  have h_land : ∀ sp_g, GStar SSWhite sp_g sp_scan' →
+      (sp_g = sp_scan' → sc.col ≠ 0 → ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#')) → SSLComments sp_g sp_p := by
+    intro sp_g h_run h_gate
+    obtain ⟨sp_mid, sp_ws, sp_p', h_disj, h_ws, -, h_corr_p', h_pk, -⟩ :=
+      L4YAML.Proofs.StreamAccum.preprocess_some_ssl_comments_landing sc sp_scan' s_prep c h_corr h_pre h_run h_gate
+    obtain rfl := ScannerSurfCorr_unique h_corr_p' h_corr_p
+    obtain rfl : sp_p' = sp_ws := by
+      cases h_pk with
+      | inl h => exact h
+      | inr h => rw [hpeek] at h; cases h
+    obtain rfl := L4YAML.Proofs.StreamAccum.gstar_sswhite_nil_of_col0 h_ws hcol
+    rcases h_disj with ⟨h_ssl, -, -⟩ | ⟨rfl, hne, -⟩
+    · exact h_ssl
+    · exact absurd hcol hne
+  have h_ev : goOut s_prep.tokens.toList [] = (ev_c ++ ev, p) := (preprocess_goOut h_pre).trans hS.events
+  have h_nic := L4YAML.Proofs.StreamAccum.preprocess_nic_false_of_noflow _ _ _ h_pre
+    (by unfold ScannerState.inFlow; rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ h_pre, h0]; rfl)
+  -- the marker off a closed stream at the landing
+  have fin : ∀ ev', p = [] → TLYamlStream sp_start sp_p ev' → ev' = ev_c ++ ev → TDepth0 sp_start s' := by
+    rintro ev' rfl h_str rfl
+    have hS0 : TSLYamlStream sp_start s_prep sp_p (ev_c ++ ev) [] [] := ⟨h_str, by simpa using h_ev⟩
+    rcases h_m with ⟨h_at, rfl⟩ | ⟨h_at, hok⟩
+    · obtain ⟨rest, hchars, -⟩ := atDocumentStart_chars s_prep sp_p h_corr_p h_at
+      obtain ⟨sp1, hde, hcorr1, -⟩ := hS0.docStart sp_p h_corr_p rest hchars hcol
+      obtain ⟨sp', hc', hS', hP'⟩ := TPendingNode.docStart_step_noPending hS0 hcol
+        (L4YAML.Proofs.StreamAccum.sslComments_refl_of_col0 hcol) h_corr_p rest hchars hcol
+        (L4YAML.Proofs.PreprocessIndentStable.IndentFloor.zero
+          (L4YAML.Proofs.StreamAccum.scanDocumentStart_park_facts s_prep sp_p h_corr_p rest hchars hcol h_nic).1)
+        (L4YAML.Proofs.StreamAccum.nextIsSep_after_marker3 h_corr_p hchars hcorr1
+          (L4YAML.Proofs.StreamAccum.SCDirectivesEnd_chars hde hchars)
+          (L4YAML.Proofs.StreamAccum.atDocumentStart_follower h_at)) h_nic
+      exact ⟨false, _, sp', _, _, _, hS', hP', hc', nofun⟩
+    · obtain ⟨rest, hchars, -⟩ := atDocumentEnd_chars s_prep sp_p h_corr_p h_at
+      obtain ⟨sp', hc', hS', hP'⟩ := TPendingNode.docEnd_step hS0 hcol
+        (L4YAML.Proofs.StreamAccum.sslComments_refl_of_col0 hcol) h_corr_p rest hchars hcol
+        (L4YAML.Proofs.StreamAccum.atDocumentEnd_follower h_at) hok
+      exact ⟨false, _, sp', _, _, _, hS', hP', hc', nofun⟩
+  obtain ⟨hp, h_str⟩ := TPendingNode.close_landing hS hP h_corr h_land
+  exact fin _ hp h_str rfl
+
 /-- **The `---` / `...` step off the fold's depth-0 state**: the park closes over the landing (a
 directive run flushes at `---` and refuses `...`), then the marker is read at the line start. -/
 lemma marker_of_depth0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
@@ -2362,30 +2444,9 @@ lemma marker_of_depth0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : C
   have h_dp := L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ h_pre
   have h_nic := L4YAML.Proofs.StreamAccum.preprocess_nic_false_of_noflow _ _ _ h_pre
     (by unfold ScannerState.inFlow; rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ h_pre, h0]; rfl)
-  -- the marker off a closed stream at the landing
-  have fin : ∀ ev', p = [] → TLYamlStream sp_start sp_p ev' → ev' = ev_c ++ ev → TDepth0 sp_start s' := by
-    rintro ev' rfl h_str rfl
-    have hS0 : TSLYamlStream sp_start s_prep sp_p (ev_c ++ ev) [] [] := ⟨h_str, by simpa using h_ev⟩
-    rcases h_m with ⟨h_at, rfl⟩ | ⟨h_at, hok⟩
-    · obtain ⟨rest, hchars, -⟩ := atDocumentStart_chars s_prep sp_p h_corr_p h_at
-      obtain ⟨sp1, hde, hcorr1, -⟩ := hS0.docStart sp_p h_corr_p rest hchars hcol
-      obtain ⟨sp', hc', hS', hP'⟩ := TPendingNode.docStart_step_noPending hS0 hcol
-        (L4YAML.Proofs.StreamAccum.sslComments_refl_of_col0 hcol) h_corr_p rest hchars hcol
-        (L4YAML.Proofs.PreprocessIndentStable.IndentFloor.zero
-          (L4YAML.Proofs.StreamAccum.scanDocumentStart_park_facts s_prep sp_p h_corr_p rest hchars hcol h_nic).1)
-        (L4YAML.Proofs.StreamAccum.nextIsSep_after_marker3 h_corr_p hchars hcorr1
-          (L4YAML.Proofs.StreamAccum.SCDirectivesEnd_chars hde hchars)
-          (L4YAML.Proofs.StreamAccum.atDocumentStart_follower h_at)) h_nic
-      exact ⟨false, _, sp', _, _, _, hS', hP', hc', nofun⟩
-    · obtain ⟨rest, hchars, -⟩ := atDocumentEnd_chars s_prep sp_p h_corr_p h_at
-      obtain ⟨sp', hc', hS', hP'⟩ := TPendingNode.docEnd_step hS0 hcol
-        (L4YAML.Proofs.StreamAccum.sslComments_refl_of_col0 hcol) h_corr_p rest hchars hcol
-        (L4YAML.Proofs.StreamAccum.atDocumentEnd_follower h_at) hok
-      exact ⟨false, _, sp', _, _, _, hS', hP', hc', nofun⟩
   cases bT with
   | false =>
-    obtain ⟨hp, h_str⟩ := TPendingNode.close_landing hS hP h_corr h_land
-    exact fin _ hp h_str rfl
+    exact marker_of_park hS hP h_corr h0 h_pre h_m
   | true =>
     have hdp : sc.directivesPresent = true := h_bdp rfl
     cases hP with
@@ -2704,6 +2765,77 @@ lemma content_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c :
       (allowDirectives_update_false _)
     rw [this] at hd; cases hd
   · exact .inr (.inl h)
+
+/-- The frames' state gives the fold's back: every level closed (`TResumeFrames.close`). -/
+lemma TFrames0.depth0 {sp_start : SurfPos} {sc : ScannerState} (h : TFrames0 sp_start sc) :
+    TDepth0 sp_start sc := by
+  obtain ⟨b, sp_block, sp_scan, ev_c, ev_o, p, hS, hP, hcorr, hb, -⟩ := h
+  exact ⟨b, sp_block, sp_scan, ev_c, ev_o, p, hS, hP.imp (fun _ _ x => x.close), hcorr, hb⟩
+
+/-- The fold's state where no level is open is the frames' state. -/
+lemma TFrames0.of_depth0 {sp_start : SurfPos} {sc : ScannerState} (h : TDepth0 sp_start sc)
+    (h_lv : levelsOf sc = []) (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc) : TFrames0 sp_start sc := by
+  obtain ⟨b, sp_block, sp_scan, ev_c, ev_o, p, hS, hP, hcorr, hb⟩ := h
+  exact ⟨b, sp_block, sp_scan, ev_c, ev_o, p, hS, by rw [h_lv]; exact hP.imp (fun _ _ x => .bottom _ _ x),
+    hcorr, hb, fun _ => h_lv, h_base, h_mono⟩
+
+/-- A document marker leaves no level open: `unwindIndents s (-1)` pops the stack to its sentinel
+(the stack is monotone above it, so a top at `-1` is the sentinel itself). -/
+lemma levelsOf_marker {s_prep s' : ScannerState} (h_m : MarkerStep s_prep s')
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase s_prep)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono s_prep) : levelsOf s' = [] := by
+  have hind : s'.indents = (unwindIndents s_prep (-1)).indents := by
+    rcases h_m with ⟨-, rfl⟩ | ⟨-, hok⟩
+    · unfold scanDocumentStart
+      simp [L4YAML.Proofs.IndentStackBase.advanceN_preserves_indents]
+    · rw [L4YAML.Proofs.ColFloor.scanDocumentEnd_shape hok]
+      simp [L4YAML.Proofs.IndentStackBase.advanceN_preserves_indents]
+  have hb' := L4YAML.Proofs.IndentStackBase.unwindIndents_base s_prep (-1) h_base
+  have hm' := L4YAML.Proofs.IndentStackMono.unwindIndents_mono s_prep (-1) h_mono
+  have hsz : (unwindIndents s_prep (-1)).indents.size ≤ 1 := by
+    rcases L4YAML.Proofs.DirectiveRuns.unwindIndents_neg_one_quiet s_prep with h | h
+    · exact h
+    · rcases Nat.lt_or_ge 1 (unwindIndents s_prep (-1)).indents.size with hgt | hle
+      · have h1 := hm'.le_currentIndent _ (Array.getElem_mem (i := 1) hgt)
+        have h2 := hm' 0 hgt
+        have h3 : (unwindIndents s_prep (-1)).indents[0]'(by omega) = { column := -1, isSequence := false } := by
+          have := hb'
+          rw [L4YAML.Proofs.IndentStackBase.SentinelBase, Array.getElem?_eq_getElem (by omega)] at this
+          exact Option.some.inj this
+        rw [h3] at h2
+        simp only [Nat.zero_add] at h2
+        omega
+      · exact hle
+  have hd : s'.indents.toList.drop 1 = [] := by
+    rw [hind]; exact List.drop_eq_nil_of_le (by simpa using hsz)
+  unfold levelsOf
+  rw [hd]
+  rfl
+
+/-- **The `---` / `...` step off the frames' depth-0 state**: the open levels close with the park
+(`TResumeFrames.close`), the marker is read at the line start and leaves no level; the rest is a
+pending directive run (`marker_of_depth0`'s, which reads the S side's park). -/
+lemma marker_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_m : MarkerStep s_prep s') :
+    TFrames0 sp_start s' ∨ sc.directivesPresent = true := by
+  obtain ⟨b, sp_block, sp_scan, ev_c, ev_o, p, hS, hP, hcorr, hb, -, h_base, h_mono⟩ := hT
+  cases b with
+  | true => exact .inr (hb rfl)
+  | false =>
+    have h_base' := L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base
+    have h_mono' := L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono
+    refine .inl (TFrames0.of_depth0
+      (marker_of_park hS (hP.imp (fun _ _ x => x.close)) hcorr h0 h_pre h_m)
+      (levelsOf_marker h_m h_base' h_mono') ?_ ?_)
+    · rcases h_m with ⟨-, rfl⟩ | ⟨-, hok⟩
+      · exact L4YAML.Proofs.IndentStackBase.scanDocumentStart_base _ h_base'
+      · exact L4YAML.Proofs.IndentStackBase.scanDocumentEnd_base hok h_base'
+    · rcases h_m with ⟨-, rfl⟩ | ⟨-, hok⟩
+      · exact L4YAML.Proofs.IndentStackMono.scanDocumentStart_mono _ h_mono'
+      · exact L4YAML.Proofs.IndentStackMono.scanDocumentEnd_mono hok h_mono'
 
 /-- The step dispatched a block indicator at the preprocessed cursor: no directive run is pending
 (`[209]`'s check stands before the dispatch) and the block-indicator dispatcher took the character. -/
