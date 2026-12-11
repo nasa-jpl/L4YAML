@@ -1,0 +1,24 @@
+{
+ "item": 617,
+ "tag": "MAP-VALUE-GUARD-617",
+ "rev": "HEAD",
+ "target": "L4YAML.Proofs.Production.StreamAccum",
+ "log": "scratch/617-MAP-VALUE-GUARD.log",
+ "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+ "patches": [
+  {
+   "name": "pendingMapValue_no_sequence_at_entry_column",
+   "old": [
+    "      (h_next : sc.inFlow = false → NextIsSep sc) :",
+    "      PendingNode sc false sp_start sp_block sp_scan"
+   ],
+   "new": [
+    "      (h_next : sc.inFlow = false → NextIsSep sc)",
+    "      (h_noSeq : (sameIndentSequenceOpen sc.tokens (n : Int) ||",
+    "        sc.indents.any (fun l => l.isSequence && l.column == (n : Int))) = false) :",
+    "      PendingNode sc false sp_start sp_block sp_scan"
+   ],
+   "count": 1
+  }
+ ]
+}

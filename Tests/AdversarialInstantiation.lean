@@ -29492,6 +29492,361 @@ def testCloseSteps (state : IO.Ref TestCollector) : IO Unit := do
      P191.lv (P185.secondStep P212.dashEnd).1 == [(0, true)] && P191.lv (P185.secondStep "-\n- a").2 == [(0, true)])
 end P212Test
 
+/-! ## The value-line tail behind a property
+Row 12, items 616–617. The intended path is pendingProps.h_closeFEV →
+pendingBlockContent.h_closeFV → accum_block_on_pendingBlockContent or
+accum_flow_open_depth0 → scan_content_gives_stream_v2.
+
+The two inputs below have the same mapping column and the same live outer
+question when the flow key opens. Only the second has an open indentless
+sequence. A flow opening therefore cannot by itself supply the guard. -/
+namespace ValueTail
+open L4YAML.Surface L4YAML.Proofs L4YAML.Proofs.RegisterWitness
+
+def openAt (sc : ScannerState) (k : Int) : Bool :=
+  sameIndentSequenceOpen sc.tokens k || sc.indents.any (fun l => l.isSequence && l.column == k)
+
+def flowFace (s : String) : Option Bool := do
+  guard (parseYaml s).isOk
+  let steps ← P107.stepsOf s
+  let (pre, _) ← steps.find? fun (pre, post) => pre.flowLevel == 0 && post.flowLevel == 1
+  guard (pre.currentIndent == 2 && markedCols pre == [0] &&
+    pre.tokens.back?.map (·.val.isNodeBody) == some true)
+  return openAt pre 2
+
+#guard flowFace "? k: &p x\n  []: v\n: w" == some false
+#guard flowFace "? k:\n  - &p x\n  []: v\n: w" == some true
+
+def step (s : ScannerState) := (scanNextToken s).toOption.join.getD s
+def seed := (ScannerState.mk' "? -").emit .streamStart
+def dash := step (step seed)
+#guard dash.currentIndent == 2 && markedCols dash == [0] && openAt dash 2
+
+open L4YAML.Proofs.ScalarProduction L4YAML.Proofs.StreamAccum
+abbrev stop : SurfPos := ⟨[], 3⟩
+abbrev start : SurfPos := ⟨['?', ' ', '-'], 0⟩
+
+/- At the end of `? -` only the empty node remains. This lets the real
+   sequence entry close either of the two node contexts at that position. -/
+lemma noSep {p : SurfPos} (h : SSeparateLines 3 stop p) : False := by
+  match h with
+  | .inline _ _ _ (.whites _ _ (.mk _ _ _ hw _)) =>
+    obtain ⟨_, _, he, _⟩ := sswhite_head hw
+    cases he
+  | .commented _ _ _ _ hc hp =>
+    rw [sslcomments_at_eof rfl hc] at hp
+    cases hp with | mk _ _ hi _ => cases hi
+
+lemma atEnd {p : SurfPos} (h : SBlockNode 3 .blockOut stop p) : p = stop := by
+  match h with
+  | .blockLiteral _ _ _ _ _ _ hs _ _
+  | .blockFolded _ _ _ _ _ _ hs _ _
+  | .flowInBlock _ _ _ _ _ _ hs _ _ => exact (noSep hs).elim
+  | .blockSeq _ _ _ _ _ _ _ ho hc he
+  | .blockMap _ _ _ _ _ _ _ ho hc he =>
+    match ho with
+    | .some _ _ (.mk _ _ _ hs _) => exact (noSep hs).elim
+    | .none _ =>
+      rw [sslcomments_at_eof rfl hc] at he
+      have hz : ∀ {k q}, SIndent k stop q → k = 0 := by intro k q h; cases h; rfl
+      cases he <;> have h := hz ‹SIndent _ stop _› <;> simp [seqSpaces] at h <;> omega
+  | .emptyNode _ _ _ _ hc => exact sslcomments_at_eof rfl hc
+
+/- The state is reached in two successful steps. The input and the surface agree. -/
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 1000000 in
+lemma reached : scanNextToken seed = .ok (some (step seed)) ∧
+    scanNextToken (step seed) = .ok (some dash) ∧ CouplingBridge.ScannerSurfCorr dash stop := by
+  have ok (s : ScannerState) (h : (scanNextToken s).toOption.join.isSome = true) :
+      scanNextToken s = .ok (some (step s)) := by
+    unfold step
+    cases he : scanNextToken s with
+    | error => rw [he] at h; cases h
+    | ok v => rw [he] at h; cases v <;> first | rfl | cases h
+  refine ⟨ok _ (by decide +kernel), ok _ (by decide +kernel),
+    .at_end _ (by decide +kernel), by decide +kernel, by decide +kernel,
+    ⟨['?', ' ', '-'], by decide +kernel⟩, ?_⟩
+  intro i hi h
+  have hs : dash.indents.size = 3 := by decide +kernel
+  have : i = 1 ∨ i = 2 := by omega
+  rcases this with rfl | rfl <;> rw [← getElem!_pos dash.indents _ hi] <;> decide +kernel
+
+lemma slot (p : SurfPos) (h : SBlockIndented 2 .blockOut stop p) : SLYamlStream start p := by
+  have hi : SBlockIndented 2 .blockIn stop p := by
+    match h with
+    | .compactSeq _ _ m _ q _ a b => exact .compactSeq _ _ m _ q _ a b
+    | .compactMap _ _ m _ q _ a b => exact .compactMap _ _ m _ q _ a b
+    | .empty _ _ _ _ hc => exact .empty _ _ _ _ hc
+    | .node _ _ _ _ hn => rw [atEnd hn]; exact .empty _ _ _ _ (sslEof 3)
+  exact rootMapRoute (sp_land := start) rfl
+    (.single _ _ _ _ (.nil _) (.none _) (.nil _)) (.zero _) p
+    (.explicitEmpty 0 _ ⟨[' ', '-'], 1⟩ _ (.mk _ 0)
+      (.compactSeq 0 _ 1 _ ⟨['-'], 2⟩ _ (.succ 0 _ 1 _ (.zero _))
+        (.mk _ _ stop p _ (.mk [] 2) (gnotEof 3) hi (.nil _ _))))
+
+/- A countermodel to deriving the guard's falsity from the map park's
+   fields alone. Supply the actual constructor, including the informative
+   h_closeFV and its cover. The state is a dash step (reached above).
+   This says nothing against the actual mapping producers. PendingNode is
+   Prop, so the constructor application here matters, not a tag test. -/
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 2000000 in
+lemma writer : PendingNode dash false start start stop ∧ openAt dash 2 = true ∧
+    markedCols dash = [0] := by
+  have hn : NotQuestionPark dash := by
+    intro i h
+    rw [show prevRealIdx? dash.tokens dash.tokens.size = some 8 by decide +kernel] at h
+    cases h
+    decide +kernel
+  refine ⟨PendingNode.pendingMapValue start start stop 2
+    (fun p h => slot p (.node _ _ _ _ h)) ?_ ?_ ?_ ?_ (.inr ⟨rfl, slot⟩) (.inr hn)
+    (.inl ⟨?_, rfl, slot⟩) ?_ (by decide) (.inl (by decide))
+    (.inr trivial) (.inr trivial) (.inr trivial) (.inl ?_) (.inr trivial)
+    ?_ (.inr trivial) (.inr (.inl hn)) ⟨8, ?_, ?_⟩ ?_, ?_, ?_⟩
+  · unfold PreprocessIndentStable.IndentFloor; decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · unfold FlowAdjacency.LastTokenReal; decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · intro nv _
+    refine ⟨[], by simp, .inl ⟨1, by simp [IndentStackCover.Floor], ?_⟩, ?_⟩
+    · have h : dash.indents.toList.all (fun e => e.isSequence || e.column < 1) = true := by decide +kernel
+      intro e he hs hle
+      have := List.all_eq_true.mp h e (by simpa using he)
+      simp [hs] at this; omega
+    · intro p h
+      rw [atEnd (NodeProduction.SBlockNode_blockIn_to_blockOut h)]
+      exact .bottom _ (fun i c hi hl => by cases hi; cases hl)
+  · decide +kernel
+  · decide +kernel
+  · decide +kernel
+  · intro _
+    unfold NextIsSep
+    rw [show dash.peek? = none by decide +kernel]
+    trivial
+  · decide +kernel
+  · decide +kernel
+
+open L4YAML.Proofs.CloseStaleExplicitKey L4YAML.Proofs.EntryBoundaryLayout
+open L4YAML.Proofs.PreprocessIndentStable
+
+/- The backward walk ignores closes, saved placeholders and node tokens.
+   The stack may lose levels during preprocessing, hence the implication. -/
+lemma walk_push (ts : Array (Positioned YamlToken)) (p : Positioned YamlToken) (k : Int)
+    (he : p.val ≠ .blockEntry) (hk : p.val ≠ .key) (hv : p.val ≠ .value) :
+    sameIndentSequenceOpen (ts.push p) k = sameIndentSequenceOpen ts k := by
+  have below : ∀ i ≤ ts.size, sameIndentSequenceOpenLoop (ts.push p) k i =
+      sameIndentSequenceOpenLoop ts k i := by
+    intro i hi
+    induction i with
+    | zero => rfl
+    | succ i ih =>
+      rw [sameIndentSequenceOpenLoop, sameIndentSequenceOpenLoop,
+        push_getElem!_below i hi, ih (by omega)]
+  unfold sameIndentSequenceOpen
+  rw [Array.size_push, sameIndentSequenceOpenLoop, push_getElem!_top]
+  simp [he, hk, hv, below]
+
+lemma walk_unwind (s : ScannerState) (c k : Int) (fuel : Nat) :
+    sameIndentSequenceOpen (unwindIndentsLoop s c fuel).tokens k =
+      sameIndentSequenceOpen s.tokens k := by
+  induction fuel generalizing s with
+  | zero => unfold unwindIndentsLoop; rfl
+  | succ f ih =>
+    unfold unwindIndentsLoop
+    split
+    · rw [ih]
+      exact walk_push _ { pos := s.currentPos, val := .blockEnd } k
+        (by simp) (by simp) (by simp)
+    · rfl
+
+lemma preprocess_back {s p : ScannerState} {c : Char} {k : Int}
+    (hp : scanNextToken_preprocess s = .ok (some (p, c))) :
+    openAt p k = true → openAt s k = true := by
+  simp only [openAt, Bool.or_eq_true, Array.any_eq_true']
+  refine Or.imp ?_ (fun ⟨e, he, ht⟩ => ⟨e, preprocess_indents_subset hp e he, ht⟩)
+  obtain ⟨u, t, hskip, hsave, hu⟩ := preprocess_save_elim hp
+  rw [hsave, closeStaleExplicitKey_tokens, ← ScannerCorrectness.skipToContent_preserves_tokens s t hskip]
+  have hw : sameIndentSequenceOpen u.tokens k = sameIndentSequenceOpen t.tokens k := by
+    rcases hu with rfl | rfl
+    · rfl
+    · exact walk_unwind _ _ _ _
+  rcases saveSimpleKey_tokens_shape u with h | ⟨q, hq, h⟩
+  · rw [h, hw]; exact id
+  · have hq' := fun ts => walk_push ts q k (by simp [hq]) (by simp [hq]) (by simp [hq])
+    rw [h, hq', hq', hw]; exact id
+
+abbrev landed (s : ScannerState) :=
+  if s.allowDirectives then { s with allowDirectives := false, documentEverStarted := true } else s
+
+lemma relay {s p t : ScannerState} {c : Char} {k : Int}
+    (hp : scanNextToken_preprocess s = .ok (some (p, c)))
+    (hd : scanNextToken_dispatchContent (landed p) c = .ok t) :
+    openAt t k = true → openAt s k = true := by
+  obtain ⟨v, hv, ht⟩ := dispatchContent_tokens_push_node hd
+  have hn : v ≠ .blockEntry ∧ v ≠ .key ∧ v ≠ .value := by
+    cases v <;> simp_all only [YamlToken.isNodeProperty, YamlToken.isNodeBody,
+      reduceCtorEq, ne_eq, not_false_eq_true, and_self, or_self, Bool.false_eq_true]
+  have h : openAt t k = openAt (landed p) k := by
+    unfold openAt
+    rw [IndentStackBase.dispatchContent_preserves_indents hd, ht,
+      walk_push _ _ _ hn.1 hn.2.1 hn.2.2]
+  rw [h, show openAt (landed p) k = openAt p k by unfold landed; split <;> rfl]
+  exact preprocess_back hp
+
+/-- The k = n arm of accum_block_on_pendingBlockContent. The stack handles
+    a pushed sequence and the token walk handles an indentless one. -/
+lemma landing {s p t : ScannerState} {k : Nat}
+    (hp : scanNextToken_preprocess s = .ok (some (p, '-')))
+    (ht : CompletedTail s) (hf : p.inFlow = false)
+    (hd : scanNextToken_dispatchBlockIndicators (landed p) '-' = .ok (some t))
+    (hm : IndentStackMono.Mono s) (hl : (k : Int) = s.currentIndent)
+    (hc : p.col = k) : openAt s k = true := by
+  have he : p.indents = s.indents := by
+    apply preprocess_indents_eq_of_le hp hm
+    rcases preprocess_indents_or_underIndent hp with h | h
+    · rw [currentIndent_of_indents_eq h]; exact Int.le_refl _
+    · omega
+  have htop : p.currentIndent = (k : Int) := (currentIndent_of_indents_eq he).trans hl.symm
+  have h : OpenSeqEntry p := by
+    have h' : OpenSeqEntry (landed p) := blockEntry_landing_openSeq hp ht hf hd
+    unfold landed at h'
+    split at h' <;> exact h'
+  apply preprocess_back hp
+  rw [openAt, Bool.or_eq_true, Array.any_eq_true']
+  rcases h with h | h
+  · unfold ScannerState.currentIndent at htop
+    unfold atMappingIndent at h
+    cases hb : p.indents.back? with
+    | none => rw [hb] at htop; simp at htop
+    | some e =>
+      rw [hb] at htop h
+      refine Or.inr ⟨e, ?_, ?_⟩
+      · obtain ⟨a, ha⟩ := Array.back?_eq_some_iff.mp hb
+        rw [ha]; simp
+      · simp [hc, htop] at h
+        simp [h, htop]
+  · exact Or.inl (hc ▸ h)
+
+open L4YAML.Proofs.IndentStackCover
+
+/- With an empty list of frames the question's own mark lives below the floor.
+   The map writer has index n + 1. The proposed tail still asks for n. -/
+def props := step (step ((ScannerState.mk' "? &p x\n: w").emit .streamStart))
+#guard (parseYaml "? &p x\n: w").isOk && props.currentIndent == 0 &&
+  props.tokens.back?.map (·.val.isNodeProperty) == some true &&
+  markedCols props == [0] && !openAt props 0
+
+def HasCover (s : ScannerState) (n : Nat) (ks : List FrameLevel) : Prop :=
+  ∃ lo, Floor lo n ks ∧ Covered lo ks s
+
+/-- Exactly the one column lost when lowering the index. -/
+lemma lower {s : ScannerState} {n : Nat} {ks : List FrameLevel}
+    (h : HasCover s (n + 1) ks) :
+    HasCover s n ks ↔
+      ∀ e ∈ s.indents, e.isSequence = false → e.column = n → FrameLevel.map n ∈ ks := by
+  constructor
+  · rintro ⟨lo, hf, hc⟩ e he hs heq
+    simpa [heq] using hc e he hs (by have := hf.1; omega)
+  · intro atN
+    obtain ⟨lo, hf, hc⟩ := h
+    refine ⟨min lo n, ⟨Nat.min_le_right _ _, fun e he =>
+      Nat.le_trans (Nat.min_le_left _ _) (hf.2 e he)⟩, ?_⟩
+    intro e he hs hle
+    by_cases hge : (lo : Int) ≤ e.column
+    · exact hc e he hs hge
+    · have heq : e.column = n := by have := hf.1; omega
+      simpa [heq] using atN e he hs heq
+
+set_option maxRecDepth 4096 in
+lemma props_floor : openAt props 0 = false ∧ HasCover props 1 [] ∧ ¬ HasCover props 0 [] := by
+  have h : HasCover props 1 [] := by
+    refine ⟨1, by simp [Floor], ?_⟩
+    have ha : props.indents.toList.all (fun e => e.column < 1) = true := by decide +kernel
+    intro e he _ hle
+    have := List.all_eq_true.mp ha e (by simpa using he)
+    simp at this; omega
+  refine ⟨by decide +kernel, h, ?_⟩
+  have hit : props.indents.any (fun e => !e.isSequence && e.column == 0) = true := by decide +kernel
+  obtain ⟨e, he, ht⟩ := Array.any_eq_true'.mp hit
+  simp at ht
+  exact fun bad => List.not_mem_nil ((lower h).mp bad e he ht.1 ht.2)
+
+/-- Require the lower index only where a sibling tail can actually consume it. -/
+def bound (s : ScannerState) (n : Nat) := if openAt s n then n else n + 1
+
+lemma carry {s p t : ScannerState} {c : Char} {n : Nat} {ks : List FrameLevel}
+    (hp : scanNextToken_preprocess s = .ok (some (p, c)))
+    (hd : scanNextToken_dispatchContent (landed p) c = .ok t)
+    (h : HasCover s (bound s n) ks) : HasCover t (bound t n) ks := by
+  obtain ⟨lo, hf, hc⟩ := h
+  refine ⟨lo, hf.mono_index ?_, dispatchContent_cover hd
+    ((preprocess_cover hp hc).of_indents_eq (by unfold landed; split <;> rfl))⟩
+  unfold bound
+  by_cases ht : openAt t n = true
+  · simp [ht, relay hp hd ht]
+  · simp [ht]; split <;> omega
+
+/-- The informative fields only. R is the node on pendingProps and the comments
+    on pendingBlockContent. The same ks must serve both the node and the tail. -/
+def Guarded (s : ScannerState) (n : Nat) (start : SurfPos) (R : SurfPos → Prop) : Prop :=
+  ∀ nv ∈ markedCols s, ∃ ks : List FrameLevel,
+    (∀ fr ∈ ks, fr.width ≤ n) ∧ HasCover s (bound s n) ks ∧
+    ∀ m, R m → KeyFrames (ExplValueLine start nv) ks m ∧
+      (openAt s n = true → ∀ e, SCompactSeqTail n m e →
+        KeyFrames (ExplValueLine start nv) ks e)
+
+/-- The mapping writer needs the additional scanner fact. Its existing
+    node and cover then suffice, even at the question's own mark. -/
+lemma fromMap {s : ScannerState} {n : Nat} {start sp : SurfPos}
+    (hg : openAt s n = false)
+    (h : ∀ nv ∈ markedCols s, ∃ ks : List FrameLevel,
+      (∀ fr ∈ ks, fr.width ≤ n) ∧ HasCover s (n + 1) ks ∧
+      ∀ m, SBlockNode (n + 1) .blockIn sp m → KeyFrames (ExplValueLine start nv) ks m) :
+    Guarded s n start (SBlockNode (n + 1) .blockIn sp) := by
+  intro nv hm
+  obtain ⟨ks, hw, hc, f⟩ := h nv hm
+  exact ⟨ks, hw, by simpa [bound, hg] using hc,
+    fun m r => ⟨f m r, fun ho => by simp [hg] at ho⟩⟩
+
+/-- Identity for a further property, the decorated node for a body. -/
+lemma content {s p t : ScannerState} {c : Char} {n : Nat} {start : SurfPos}
+    {R Q : SurfPos → Prop} (hp : scanNextToken_preprocess s = .ok (some (p, c)))
+    (hd : scanNextToken_dispatchContent (landed p) c = .ok t)
+    (h : Guarded s n start R) (node : ∀ m, Q m → R m) : Guarded t n start Q := by
+  intro nv hm
+  obtain ⟨ks, hw, hc, f⟩ := h nv (marks_step_content hp hd nv hm)
+  refine ⟨ks, hw, carry hp hd hc, fun m r => ?_⟩
+  have g := f m (node m r)
+  exact ⟨g.1, fun ho => g.2 (relay hp hd ho)⟩
+
+/-- The same-column dash recovers the old bound and the entire tail. -/
+lemma sibling {s : ScannerState} {n : Nat} {start sp : SurfPos}
+    (h : Guarded s n start (SSLComments sp)) (hg : openAt s n = true) :
+    ∀ nv ∈ markedCols s, ∃ ks : List FrameLevel,
+      (∀ fr ∈ ks, fr.width ≤ n) ∧ HasCover s n ks ∧
+      ∀ m, SSLComments sp m → ∀ e, SCompactSeqTail n m e →
+        KeyFrames (ExplValueLine start nv) ks e := by
+  intro nv hm
+  obtain ⟨ks, hw, hc, f⟩ := h nv hm
+  exact ⟨ks, hw, by simpa [bound, hg] using hc, fun m r => (f m r).2 hg⟩
+
+/-- The flow arm keeps the sequence frame when open. Otherwise the node's
+    frames already meet the requirement of accum_flow_open_depth0. -/
+lemma flow {s : ScannerState} {n : Nat} {start sp : SurfPos}
+    (h : Guarded s n start (SSLComments sp)) :
+    ∀ nv ∈ markedCols s, ∃ ks : List FrameLevel, ∀ m, SSLComments sp m →
+      KeyFrames (ExplValueLine start nv) ks m := by
+  intro nv hm
+  obtain ⟨ks, hw, _, close⟩ := h nv hm
+  by_cases hg : openAt s n = true
+  · exact ⟨FrameLevel.seq n :: ks, fun m hs =>
+      KeyFrames.seqLevel n ks m hw ((close m hs).2 hg)⟩
+  · exact ⟨ks, fun m hs => (close m hs).1⟩
+
+end ValueTail
+
 namespace P215
 /-! **Priority 215 (item 615): a sequence run behind a props park, read by where the park stands.**
 Item 613's NEXT (1).  `pendingProps.h_closeFEV` asks for the value-line frames past a run of `-`
