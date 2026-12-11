@@ -29417,6 +29417,95 @@ def testRunBehindProps (state : IO.Ref TestCollector) : IO Unit := do
   check state "P215 G2 the run behind a props node under a sequence entry (5 rows), or as the node itself (3 rows): one document" P215.g2
   check state "P215 G3 an indentless sequence on the mapping's own column continues behind a props node (6 rows); the park's own key between them refuses it (1 row)" P215.g3
 end P215Test
+
+namespace P217
+/-! **Priority 217 (item 617): the guard proposed for the value-line tail, on the scanner's steps.**
+`G st c` — a sequence is open on column `c`: the token walk finds one, or the indent stack holds
+a sequence level there.  The proposed field owes the frames after a NON-EMPTY run only under
+`G`.  Three faces, observed on the corpus' accepted inputs and `P215`'s rows (a tally, not a
+proof): the writer (`G` false behind a `:`), the relay (`G` does not turn true without a `-`),
+the consumer (`G` true where a `-` lands on a completed node at the park's column).
+Predictions Q1–Q4: item 617, written before this ran. -/
+open L4YAML L4YAML.Scanner
+
+def G (st : ScannerState) (c : Int) : Bool :=
+  sameIndentSequenceOpen st.tokens c || st.indents.any fun l => l.isSequence && l.column == c
+
+def nEntry (ts : Array (Positioned YamlToken)) : Nat :=
+  (ts.toList.filter fun t => t.val == .blockEntry).length
+
+def entryAt (ts : Array (Positioned YamlToken)) (c : Int) : Nat :=
+  (ts.toList.filter fun t => t.val == .blockEntry && (t.pos.col : Int) == c).length
+
+/-- Rows aimed at the three faces: a `:` behind a sequence, flow keys left of an open sequence,
+indentless sequences under explicit and compact keys, empty entries. -/
+def own : List String :=
+  ["? - a\n: &p x", "- ? a\n  : &p x\n- y", "k:\n- a\n: b", "k:\n- a\nj:\n- b", "- - a\n  - b\n- c",
+   "a:\n  - b\nc:\n  - d\n", "- a:\n  - b\n  c:\n  - d", "? k\n:\n- a\n- b", "k:\n  ? a\n  :\n  - b\n  - c",
+   "- k:\n  - a\n  - b\n- c", "k: [a,\n b: c]\n", "- [a,\n  b: c]\n- d", "k:\n- [a, b: c]\n- d", "k:\n- {a: b}\n- d",
+   "- !!t\n- &a\n- *a", "k:\n- &p\n- y", "---\n- a\n- b", "k:\n-\n-\n", "- k:\n  -\n    a\n  - b",
+   "k:\n  - a\n  -   b: c\n      d: e\n  - f", "- [a,\nb: c]\n- d", "k:\n- [a,\nb: c]\n- d", "k:\n- \"a\nb\": c\n- d",
+   "k:\n- ? [a,\nb]\n  : c\n- d", "? - a\n  - b\n: - c\n  - d", "k:\n- a\n- - b\n  - c\n- d"]
+
+def rows : List String :=
+  (P113.allRows ++ P118.extraRows ++ P135.extraRows ++ P215.underMapValue ++ P215.underSeqEntry ++
+    P215.runIsNode ++ P215.sharedColumn ++ P215.keyBetween ++ own).eraseDups
+
+/-- (steps; writer population, exceptions; relay exceptions; consumer population, exceptions). -/
+def tally : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut w := 0; let mut wx := 0; let mut rx := 0; let mut c := 0; let mut cx := 0
+  for s in rows do
+    match P107.stepsOf s with
+    | some sts =>
+      for (pre, post) in sts do
+        n := n + 1
+        if !post.inFlow && post.tokens.back?.map (·.val) == some .value then
+          w := w + 1
+          if G post post.currentIndent then wx := wx + 1
+        if nEntry post.tokens == nEntry pre.tokens then
+          for k in List.range 13 do
+            if !G pre (k : Int) && G post (k : Int) then rx := rx + 1
+        let ci := pre.currentIndent
+        if entryAt post.tokens ci > entryAt pre.tokens ci && !nodeSlotAwaited pre.tokens then
+          c := c + 1
+          if !G pre ci then cx := cx + 1
+    | none => pure ()
+  return (n, w, wx, rx, c, cx)
+
+/-- `P107.stepsOf`, keeping the steps taken before a refusal. -/
+def stepsPrefix (s : String) : List (ScannerState × ScannerState) := Id.run do
+  let mut sc := (ScannerState.mk' s).emit .streamStart
+  let mut acc : List (ScannerState × ScannerState) := []
+  for _ in [0:(s.utf8ByteSize + 1) * 4] do
+    match scanNextToken sc with
+    | .ok (some s') => acc := (sc, s') :: acc; sc := s'
+    | _ => return acc.reverse
+  return acc.reverse
+
+/-- `G` at the state behind the first node property, on the innermost level's column:
+(true, false, no such state). -/
+def atFirstProp (rs : List String) : Nat × Nat × Nat := Id.run do
+  let mut t := 0; let mut f := 0; let mut miss := 0
+  for s in rs do
+    let sts := stepsPrefix s
+    match sts.find? fun (_, post) => post.tokens.back?.map (·.val.isNodeProperty) == some true with
+    | some (_, post) => if G post post.currentIndent then t := t + 1 else f := f + 1
+    | none => miss := miss + 1
+  return (t, f, miss)
+
+#guard (own.filter fun r => (P107.stepsOf r).isNone).length == 4
+#guard tally == (2989, 211, 0, 0, 42, 0)
+#guard atFirstProp P215.underMapValue == (0, 11, 0)
+#guard atFirstProp P215.sharedColumn == (3, 3, 0)
+#guard atFirstProp P215.keyBetween == (0, 1, 0)
+def g1 : Bool := tally.2.2.1 == 0 && tally.2.2.2.1 == 0 && tally.2.2.2.2.2 == 0
+def g2 : Bool := (atFirstProp P215.underMapValue).1 == 0 && (atFirstProp P215.sharedColumn).1 == 3
+end P217
+namespace P217Test
+def testTailGuard (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P217 G1 observed, 2989 steps: the guard is false behind a `:` (211), does not turn true without a `-`, and is true where a `-` lands on a completed node at the level's column (42)" P217.g1
+  check state "P217 G2 observed: behind the first property the guard is false on the 11 map-value rows and true on the 3 shared-column rows whose props sit on the sequence's column" P217.g2
+end P217Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -29932,6 +30021,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P209Test.testNestedPushes state
   P212Test.testCloseSteps state
   P215Test.testRunBehindProps state
+  P217Test.testTailGuard state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
