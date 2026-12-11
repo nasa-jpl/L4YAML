@@ -27923,7 +27923,6 @@ def tally (rows : List String) : Tally := Id.run do
   return t
 
 def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
-#eval corpus
 /-- The content steps whose levels moved: row, offset before, widths before and after. -/
 def moved (rows : List String) : List (String × Nat × List (Nat × Bool) × List (Nat × Bool)) := Id.run do
   let mut acc := []
@@ -28097,7 +28096,6 @@ def tally (rows : List String) : Tally := Id.run do
   return t
 
 def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
-#eval corpus
 /-- `rootOpen_of_frames0`'s premises and conclusion read off the scanner WITHOUT the lemma, over every
 depth-0 step: `(premises hold, a `-` / `?` step, the levels after are the one level at the cursor)`. -/
 def cover (rows : List String) : List (String × Nat) := Id.run do
@@ -28783,7 +28781,6 @@ def tally (rows : List String) : Tally := Id.run do
   return t
 
 def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
-#eval corpus
 def g1 : Bool := corpus.root == [("saved/id/slots/noEk", 22)]
 def g2 : Bool := corpus.rootBehind ==
   [("streamStart/later", 7), ("documentEnd/later", 12), ("documentStart/later", 2), ("streamStart/same", 1)]
@@ -29357,6 +29354,134 @@ lemma dashStart_marker {s_prep s' : ScannerState} {c : Char}
   · exact h
   · exfalso; revert h; native_decide
 end P212
+
+namespace P214
+/-! **Priority 214 (item 614): the resume stays, by indicator, level and preprocess.**
+Every depth-0 step `P180.needOf` reads as `route:resume`: the indicator, the token behind, the open
+levels before the step, after the preprocess and after the step, where the top level stands against the
+cursor, and its kind.  Predictions R1–R5: item 614 (committed before this instrument). -/
+open L4YAML L4YAML.Scanner
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+open L4YAML.Proofs.CouplingBridge (ScannerSurfCorr)
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge (TSLYamlStream)
+def tally (rows : List String) : List (String × Nat) := Id.run do
+  let mut t : List (String × Nat) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, _)) =>
+            let arm := P180.armOf pre post
+            let (kind0, held) := P160.kindOf (pre.tokens.toList.map (·.val))
+            let run := pre.directivesPresent && pre.allowDirectives
+            let colonAt := (post.tokens.toList.getLast?.map (·.pos.offset)).getD 0
+            let wroteKey := (List.range post.tokens.size).any fun i =>
+              (post.tokens[i]?.map (·.val)) == some YamlToken.key &&
+              (pre.tokens[i]?.map (·.val)) != some YamlToken.key &&
+              (post.tokens[i]?.map (fun (x : Positioned YamlToken) => decide (x.pos.offset < colonAt))).getD false
+            if P180.needOf arm kind0 held run wroteKey == "route:resume" then
+              let top := (P191.lv prep).head?
+              let where_ := match top with | some (w, _) => if w == prep.col then "at" else if w < prep.col then "right" else "left" | none => "none"
+              let kd := match top with | some (_, q) => if q then "seq" else "map" | none => "-"
+              t := P111.bumpS t s!"{arm}|{kind0}|{(P191.lv pre).length}/{(P191.lv prep).length}/{(P191.lv post).length}|{P191.relOf (P191.lv prep) (P191.lv post)}|{where_}|{kd}|sk={prep.simpleKey.possible}|ekl={prep.explicitKeyLine.isSome}"
+          | _ => pure ()
+    | none => pure ()
+  return t
+def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def sel (f : String → Bool) : List (String × Nat) := corpus.filter fun p => f p.1
+def total (l : List (String × Nat)) : Nat := (l.map (·.2)).sum
+def has (k sub : String) : Bool := (k.splitOn sub).length ≥ 2
+
+#guard corpus ==
+  [("colon|scalar|1/1/1|same|at|map|sk=true|ekl=true", 8), ("colon|scalar|1/1/1|same|at|map|sk=true|ekl=false", 4),
+   ("colon|scalar|2/2/2|same|at|map|sk=true|ekl=true", 1), ("dash|flowSequenceEnd|2/2/2|same|at|seq|sk=true|ekl=false", 1),
+   ("dash|scalar|1/1/1|same|at|seq|sk=true|ekl=false", 9), ("dash|flowSequenceEnd|1/1/1|same|at|seq|sk=true|ekl=false", 3),
+   ("colon|flowSequenceEnd|1/1/1|same|at|map|sk=true|ekl=true", 2), ("colon|scalar|2/1/1|same|at|map|sk=true|ekl=true", 3),
+   ("dash|scalar|2/2/2|same|at|seq|sk=true|ekl=false", 3), ("dash|scalar|2/1/1|same|at|seq|sk=true|ekl=false", 1),
+   ("colon|scalar|2/1/1|same|at|map|sk=true|ekl=false", 3), ("dash|scalar|1/1/1|same|at|map|sk=true|ekl=false", 1),
+   ("dash|scalar|2/2/2|same|at|seq|sk=true|ekl=true", 1)]
+-- R1: 40 steps; 19 `-`, 21 `:`, no `?`.
+def g1 : Bool := total corpus == 40 && total (sel (·.startsWith "dash|")) == 19 &&
+  total (sel (·.startsWith "colon|")) == 21 && (sel (·.startsWith "question|")).isEmpty
+-- R2 / R3: every step keeps the preprocess's levels, the top level at the cursor's column; the
+-- preprocess pops one level at 7 (2 → 1), none at 33.
+def g2 : Bool := (sel fun k => !has k "|same|at|").isEmpty && total (sel (has · "|2/1/1|")) == 7 &&
+  total (sel fun k => has k "|1/1/1|" || has k "|2/2/2|") == 33
+-- R4: every `:` on a mapping level; 18 `-` on a sequence level, 1 on a mapping level (indentless).
+def g3 : Bool := (sel fun k => k.startsWith "colon|" && !has k "|map|").isEmpty &&
+  total (sel fun k => k.startsWith "dash|" && has k "|seq|") == 18 &&
+  total (sel fun k => k.startsWith "dash|" && has k "|map|") == 1
+#guard g1 && g2 && g3
+
+def dashADashB : String := "- a\n- b"
+/-- The state a content dispatch gives at `p`, NAMED. -/
+def contS (p : ScannerState) (c : Char) : ScannerState :=
+  match scanNextToken_dispatchContent (P146.ad p) c with
+  | .ok s => s
+  | _ => p
+/-- `dashADashB` behind its `a`: the second step's state. -/
+def s2 : ScannerState := contS (P205.prepS (P182.afterSeedStep dashADashB)) 'a'
+-- Refutable: accepted; `s2` is the scanner's own second step; the third step is a `-` at the sequence
+-- level's column, which keeps the one level.
+#guard (scan dashADashB).toOption.isSome &&
+  reprStr s2 == reprStr (P185.secondStep dashADashB).2 &&
+  P191.lv s2 == [(0, true)] && P191.lv (P205.prepS s2) == [(0, true)] && (P205.prepS s2).col == 0 &&
+  (match scanNextToken s2 with | .ok (some s3) => P191.lv s3 == [(0, true)] | _ => false)
+-- Refutable: one column right, the `-` is not at the level's column (it continues the scalar).
+#guard (match P107.stepsOf "- a\n - b" with | some sts => sts.length == 2 | none => false)
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- `TFrames0` behind the `-` of `dashADashB`, by hand: the sequence level at column 0 is open. -/
+lemma dashADashB_frames : TFrames0 ⟨dashADashB.toList, 0⟩ (P182.afterSeedStep dashADashB) := by
+  have hl : levelsOf (P182.afterSeedStep dashADashB) = [FrameLevel.seq 0] := by native_decide
+  refine ⟨false, ⟨dashADashB.toList, 0⟩, ⟨[' ', 'a', '\n', '-', ' ', 'b'], 1⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
+      (by have hp : (P182.afterSeedStep dashADashB).peek? = some ' ' := by native_decide
+          simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
+    ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))))),
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+  rw [hl]
+  change TResumeFrames (TLYamlStream ⟨['-', ' ', 'a', '\n', '-', ' ', 'b'], 0⟩) _ _ _
+  simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', 'a', '\n', '-', ' ', 'b'] 0)
+    (gnotSpace _ _) h
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- **`- a⏎- b`: the second `-` resumes the sequence level**, `resumeStay_of_frames0` CONSUMED off the
+frames `content_of_frames0` gives behind the `a`; the content step's landing left of the level is
+refuted by the scanner's column, its residue and the stay's are kept as sides. -/
+lemma dashADashB_stay {p1 t2 p2 s3 : ScannerState}
+    (h_pre1 : scanNextToken_preprocess (P182.afterSeedStep dashADashB) = .ok (some (p1, 'a')))
+    (h_c1 : ContentStep p1 t2 'a')
+    (h_pre2 : scanNextToken_preprocess t2 = .ok (some (p2, '-')))
+    (h_c2 : IndicatorStep p2 s3 '-') :
+    TFrames0 ⟨dashADashB.toList, 0⟩ s3 ∨ IndicatorResidue ⟨dashADashB.toList, 0⟩ t2 '-' ∨
+      ContentResidue ⟨dashADashB.toList, 0⟩ (P182.afterSeedStep dashADashB) p1 'a' := by
+  have he1 := P205.prepS_eq h_pre1
+  have ht2 : t2 = s2 := by
+    have h := h_c1.2.2
+    subst he1
+    unfold s2 contS P146.ad
+    rw [h]
+  have he2 := P205.prepS_eq h_pre2
+  rcases content_of_frames0 dashADashB_frames (by native_decide) h_pre1 h_c1 with hT | hr | hl
+  · rcases resumeStay_of_frames0 (ks := []) hT (by subst ht2; native_decide) h_pre2 h_c2 (.inl rfl)
+      (by subst he2; subst ht2; native_decide) (by subst he2; subst ht2; native_decide) with h | h
+    · exact .inl h
+    · exact .inr (.inl h)
+  · exact .inr (.inr hr)
+  · exfalso; subst he1; revert hl; native_decide
+end P214
+namespace P214Test
+def testResumeStays (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P214 G1 the 40 resume stays: 19 `-`, 21 `:`, no `?`" P214.g1
+  check state "P214 G2 every stay keeps the preprocess's levels at the cursor's column; 7 behind a pop" P214.g2
+  check state "P214 G3 every `:` on a mapping level; 18 `-` on a sequence level, 1 on a mapping level" P214.g3
+end P214Test
 
 namespace P212Test
 def testCloseSteps (state : IO.Ref TestCollector) : IO Unit := do
@@ -29984,6 +30109,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P206Test.testScannerFacts state
   P209Test.testNestedPushes state
   P212Test.testCloseSteps state
+  P214Test.testResumeStays state
   P215Test.testRunBehindProps state
   P216Test.testSeqOpenSteps state
   P143Test.testRootEmptyDomain state
