@@ -57058,7 +57058,7 @@ So the bottom's fact is not carried by the run; it is vacuous before any non-emp
 | an indentless sequence on a mapping's own column, a props node inside its entry, then `-` on that column (`k:⏎- &p x⏎- y`, `k:⏎- m:⏎    &p x⏎- y`) | 6 | one document, all 6 |
 | the same, the park's own key between the earlier `-` and the run (`k:⏎- a⏎m:⏎  &p x⏎- y`) | 1 | refused |
 
-The first family is the map-value writer's park followed by a non-empty run: on these rows the scanner refuses it.  This is 11 inputs, not a proof; it says the non-empty tail the field demands of that writer was not observed to be reachable, and that the same demand is real for the sequence-entry writers.  The third family is not a counterexample: there the run is consumed as the node (`SBlockNode (n + 1)`), before any tail.
+The first family is the map-value writer's park followed by a non-empty run: on these rows the scanner refuses it.  This is 11 inputs, not a proof; it says the non-empty tail the field demands of that writer was not observed to be reachable, and that the same demand is real for the sequence-entry writers.  The third family is not a counterexample to the reading above, but ~~there the run is consumed as the node (`SBlockNode (n + 1)`), before any tail~~ that sentence was not read off the file (item 616): `accum_block_pending` closes such a park as a props-only node and hands the `-` to `accum_block_on_closeThenBlock`, on `h_closeFV`, without reading `h_closeFEV`.
 
 **The last two families (review of the first commit).**  An indentless sequence pushes no level of its own: on `k:⏎- &p x⏎- y` the stack's top at the second `-` is the mapping at column 0, and the `-` is accepted.  `scanBlockEntryValidate` refuses a `-` at a mapping's column only when no node slot is awaited and `sameIndentSequenceOpen` finds no earlier `-` on that column before a `.key` / `.value` at or left of it.  So a refutation stated on the stack alone ("the level at `k` is a mapping") is false, on 6 rows; the first draft of this entry proposed exactly that.  On the map-value writer's rows the walk stops at the park's own key (read off the definition and the 12 refused rows, not proved).
 
@@ -57067,3 +57067,44 @@ The first family is the map-value writer's park followed by a non-empty run: on 
 **Gates.**  `Tests/AdversarialInstantiation.lean`: namespace `P215` (3 checks), adversarial tests 65385 → 65391.  `Scripts/Docs/ClosureLog.lean`: gap row `(614, …)`.  No guard pin moved.  Full `lake build` 2671 jobs; `run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` pass.  Not run: suite runner, event score, `check-hygiene`, the axiom census (`P215` holds `def`s read by `check`, no lemma).
 
 **NEXT —** the cover's `∨ True`, continued.  (1) Trace the content park's `h_closeFV` tail to the site that opens it (`accum_block_on_closeThenBlock`'s `-` landing); state, for that landing, the refusal on the scanner's own test (`atMappingIndent`, `nodeSlotAwaited` false, `sameIndentSequenceOpen` false because the walk meets the park's own `.key` / `.value` first), not on the stack's top alone, which `P215`'s shared-column rows refute; instantiate it adversarially with those rows as the separating ones, and only then price paying the map-value writer's `Or.inr trivial` from it.  (2) Item 610's (2): the callers of `content_dispatch_routed` and `h_alt`.  (3) Item 608's (2): the slot branch of `h_seqFramesV`.  (4) Item 608's (3): re-classify `COVER-ALL-608`'s 31 sites, then the family deletion at the park fields in one flip.  (5) Item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.
+
+### Item 616 (2026-12-11)
+
+**The content park's value-line tail TRACED to the one site that opens it non-empty (`accum_block_on_pendingBlockContent`, the `-` at `k = n`), and the scanner fact that would refuse that `-` INSTANTIATED (`P216`: over 2809 steps × 13 columns, `sameIndentSequenceOpen` turns `false → true` 106 times, each on a step emitting a `-` on that column); no library edit, no flip.  A refusal at the consumer does not discharge the writer's `∀ sp_end`: the field has to be restated, and that is the owner's decision.**
+
+**The mandate.**  Item 615's NEXT (1): "Trace the content park's `h_closeFV` tail to the site that opens it (`accum_block_on_closeThenBlock`'s `-` landing); state, for that landing, the refusal on the scanner's own test (`atMappingIndent`, `nodeSlotAwaited` false, `sameIndentSequenceOpen` false because the walk meets the park's own `.key` / `.value` first), not on the stack's top alone, which `P215`'s shared-column rows refute; instantiate it adversarially with those rows as the separating ones, and only then price paying the map-value writer's `Or.inr trivial` from it."  Departure: the site is not in `accum_block_on_closeThenBlock` (below), and nothing was priced.
+
+**Predictions (written before `P216` ran; `scratch/616-pred.txt`, not committed).**  C1: every `false → true` of `sameIndentSequenceOpen tokens c` across a step emits a `-` at column `c` (0 exceptions).  C2: at each of those steps standing at a mapping's own indent, a node slot is awaited (0 exceptions).  C3: some of those steps are not at a mapping's indent (> 0).  C4: `true → false` occurs (> 0).
+
+**The trace (read in the file, not built).**  `pendingBlockContent.h_closeFV` reaches `accum_block_on_pendingBlockContent` as `h_closeFV_old` through `accum_block_pending` (a relay).  There it is used at four sites.  One opens the tail non-empty: under `by_cases hkn : k = n`, the landed `-` is consed onto the tail and the result is relayed into `pendingBlock.h_closeFV` (`closeFV sp_mid h_ssl sp_e (SCompactSeqTail.cons k …)`).  The other three (the `:` / `?` resume and two `.elim` relays) instantiate it at `SCompactSeqTail.nil`.  So the non-empty tail of the props park's `h_closeFEV` is opened only after a content token (item 615's three relays), at a `-` on the park's own width.
+
+**The statement.**  For the map-value writer's park at index `n + 1`, a scanner-state projection: `sameIndentSequenceOpen sc.tokens n = false`.  With `atMappingIndent` and `nodeSlotAwaited = false` at the landing it refuses the `-` (`scanBlockEntry_error_of_bad`, already in the library).  It needs (a) the fact at the writer, (b) its preservation through the content token, (c) `atMappingIndent` at the landing.  None of the three is stated in Lean here or proved.
+
+**The instantiation (`P216`).**  652 accepted inputs (the corpus and `P215`'s rows), 2809 scanner steps, columns 0..12:
+
+| Reading | Count |
+|---|---:|
+| `false → true` at a column | 106 |
+| … of which the step emits a `-` on that column | 106 |
+| … of which at a mapping's own indent | 13 |
+| … of which a node slot is awaited | 13 |
+| `true → false` | 3 |
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| C1 | 0 exceptions | 0 of 106 | HELD |
+| C2 | 0 exceptions | 0 of 13 | HELD, and not independent: it is `scanBlockEntryValidate`'s own test |
+| C3 | > 0 | 93 | HELD |
+| C4 | > 0 | 3 | HELD |
+
+C1 is the reading that could have failed: token insertions (a saved key) and the preprocess's closes do not turn the walk's answer to `true`.  It supports (b) on these inputs; it is a tally, not a proof, and it says nothing of (a) or (c).
+
+**What the refusal does not pay.**  The field's obligation is `∀ sp_end, SCompactSeqTail n sp_mid sp_end → KeyFrames … sp_end`, over surface positions; refusing the scanner step at the one consumer leaves the writer still owing it for every `sp_end`.  To use the refusal the field itself must ask less, for instance by guarding the non-empty tail with a projection of the park's state.  Any such form adds a connective to a park field of the accumulation invariant (the `GhostIndexCensus` `or` reading, shrink-only) on `pendingProps.h_closeFEV`, `pendingBlockContent.h_closeFV` and what they feed.  Not stated, not instantiated, not priced; put to the owner.
+
+**Correction to item 615.**  Its sentence on the third family ("the run is consumed as the node") was not read off the file; corrected where it lives.
+
+**Gates.**  `Tests/AdversarialInstantiation.lean`: namespace `P216` (one `#guard`, 1 check), adversarial tests 65391 → 65392.  No guard pin moved.  Full `lake build` 2671 jobs; `run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` pass.  Not run: suite runner, event score, `check-hygiene`, the axiom census (`P216` holds `def`s and a `#guard`, no lemma).
+
+**NEXT —** the cover's `∨ True`, continued.  (1) On the owner's word only: a restated tail for the value-line faces (`pendingProps.h_closeFEV`, `pendingBlockContent.h_closeFV`, `pendingBlock.h_closeFV`) that the map-value writer can pay, instantiated adversarially (`P215`'s shared-column rows are the separating ones) and priced by a flip before any edit.  (2) Item 610's (2): the callers of `content_dispatch_routed` and `h_alt`.  (3) Item 608's (2): the slot branch of `h_seqFramesV`.  (4) Item 608's (3): re-classify `COVER-ALL-608`'s 31 sites, then the family deletion at the park fields in one flip.  (5) Item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.
