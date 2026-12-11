@@ -56947,3 +56947,41 @@ So the bottom's fact is not carried by the run; it is vacuous before any non-emp
 **Gates.**  No library or guard file changes; `Tests/AdversarialInstantiation.lean` gains the `P211` namespace (compile-time lemmas, no runtime check) and one import (`L4YAML.Proofs.Foundation.SurfaceSpanSupply`).  Full `lake build` green (2671 jobs, 12 warnings, none in `P211`); `run-all-tests` green (adversarial instantiation 65381 / 65381); `check-closure-log`, `check-gate-vocab`, `check-theorem-keyword`, `check-import-closure`, `check-pack-births`, `check-scripts-lean`, `dead-census -- --check` and `census-dashboard -- --check` pass.  One pin moved, `Tests/Guards/Proofs/GateVocabulary.lean` `expectedGateVocab`: names 116 → 117, mentions 541 → 542 (540 → 541 is item 609's), refuted 7 → 8, because the `P211` docstring in the test file names the refutation once (the census reads `L4YAML/**` and `Tests/**`, not this entry).  Axioms of the six `P211` lemmas: `propext`, `Classical.choice`, `Quot.sound` at most.  `suiterunner` and `eventscore` not re-run (no library or scanner change).
 
 **NEXT —** the cover's `∨ True`, continued.  (1) Read the producers of `h_closeFV108` (the callers of `accum_content_on_pendingMapValue_indented`) for what they hold at the position after the run: whether the frame list's head is the sequence level at `n` (then `seqHead_rides`' shape pays the site), or whether the premise must be restated with the `SCompactSeqTail n` quantifier the field has; price the restatement by a flip before any edit.  (2) Item 610's (2): the callers of `content_dispatch_routed` and `h_alt`.  (3) Item 608's (2): the slot branch of `h_seqFramesV`.  (4) Item 608's (3): re-classify `COVER-ALL-608`'s 31 sites, then the family deletion at the park fields in one flip.  (5) Item 604's (3)–(4), unchanged.  Trace side: item 609's NEXT, which this entry does not replace.
+
+### Item 612 (2026-12-10)
+
+**The tail quantifier on the map-value park's value-line face PRICED (`TAIL-MV-CLOSEFV-612` 15 errors / 6 declarations) and its producers READ: none holds the sequence level at `n` as its head, so `P211.seqHead_rides` pays no site; no library edit.**  Five producer sites write the frames: four with the mapping level at `k` as head, one at no frames with the bottom read off the `?` entry.  Each builds its fact from a mapping entry that ends at the node's end, so none holds the position after a run.  The nine consumer sites read the face at the node's end, which the restated face gives at the empty tail.  `inrTrivial` stays 444.
+
+**The mandate.**  Item 611's NEXT (1): "Read the producers of `h_closeFV108` (the callers of `accum_content_on_pendingMapValue_indented`) for what they hold at the position after the run: whether the frame list's head is the sequence level at `n` (then `seqHead_rides`' shape pays the site), or whether the premise must be restated with the `SCompactSeqTail n` quantifier the field has; price the restatement by a flip before any edit."  Its (2)–(5) are not answered here and are carried to this entry's NEXT.
+
+**Predictions** (written before the flip ran).  P1: the flip breaks about 15 errors / 8 declarations in one round.  P2: producers are the six `PendingNode.pendingMapValue` constructions; at least three write the right disjunct for the field and do not break.  P3: consumers: `accum_content_on_pendingMapValue_indented` breaks at four `match h_closeFV108` sites and three relays to another lemma; the destructuring in `accum_block_pending` breaks at its two `.imp` relays.  P4: the `Or.inr trivial` item 610 read does not break (it is the right disjunct), so the flip does not price paying it.
+
+**The flip.**  `scripts/flips/item612_tail_mv_closefv_612.json` adds `∀ sp_end, SCompactSeqTail n sp_mid sp_end →` to `pendingMapValue.h_closeFV` and to the premise `h_closeFV108` of `accum_content_on_pendingMapValue_indented`, the conclusion read at `sp_end` (two anchors, one match each; one round, a floor, one reading): 15 errors in 6 declarations.  The source was restored identically and the library rebuilt green on it.  Line numbers are the flipped tree's.
+
+| declaration | lines | side | what the site holds (read in the file, not built) |
+|---|---|---|---|
+| `colon_open_map` | 24525 | producer | head `FrameLevel.map k`; the level's tail goes through `resumeMapRouteK` on `SBlockMapEntry.emptyKeyNode`, which ends at the node's end |
+| `question_open_map` | 24897, 24898, 24912 | producer | at `nv = k`: no frames, the bottom from `h_route51F` on `SBlockMapEntry.explicit`; otherwise head `FrameLevel.map k` on `SBlockMapEntry.explicitEmpty` |
+| `colon_open_map_implicit` | 25930 | producer | head `FrameLevel.map k`, `routeFV` on `SBlockMapEntry.implicitKeyNode` |
+| `colon_open_map_props` | 26153 | producer | head `FrameLevel.map k`, `routeFV` on `SBlockMapEntry.implicitKeyNode` |
+| `accum_block_pending` | 31371, 31491 | consumer | two `.imp … id` relays of the park's own field |
+| `accum_content_on_pendingMapValue_indented` | 38365, 38450, 38506, 38557, 38635, 38678, 38747 | consumer | three relays of the premise to another lemma, four `match` arms that apply the face to a node they build |
+
+*The producers.*  `colon_open_map_explicit` and `compact_open_map` also construct the park and did not break; their argument for the field was not read.  No broken producer's head is `FrameLevel.seq n`: the park's index is `k + 1` and the level the indicator opens is the mapping at `k`.  So `seqHead_rides`' shape is not the shape of any site read.  The surface entries the producers build (`[189]`'s `emptyKeyNode`, `implicitKeyNode`, `explicit`, `explicitEmpty`) take the value's node and stop there; none takes a following `SCompactSeqTail`.  At no frames (`question_open_map`, `nv = k`) the restated face is item 611's refuted instance in kind: a bottom at the node's end asked for after a run.
+
+*The consumers.*  All nine read the face at the node's end.  Under the restatement each is `SCompactSeqTail.nil` away from what it reads today; that was read, not built.
+
+*What this says about the site.*  The `Or.inr trivial` item 610 read asks for the frames past a run at `n` under a props park born from a map value.  The restatement moves that debt onto five producer sites that hold a mapping entry and no run.  It is not paid from what any of them holds.  Whether a non-empty run at `n` can follow that props park at all (the park's index is `n + 1`, the open level is the mapping at `n`) was not read; if it cannot, the field's quantifier is wider than its one map-value writer needs.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | about 15 errors / 8 declarations | 15 / 6 — errors HELD, declarations REFUTED: two producers did not break |
+| P2 | six constructions, at least three on the right disjunct | REFUTED — four of six break, each writing frames; the two unbroken were not read |
+| P3 | 4 + 3 in the lemma, 2 in `accum_block_pending` | HELD |
+| P4 | the `Or.inr trivial` does not break | HELD |
+
+**Gates.**  No library, test or guard file changes; one flip spec added.  Full `lake build` (2671 jobs) green on this tree before the entry was written; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `dead-census -- --check` and `census-dashboard -- --check` pass with it.  `run-all-tests`, `suiterunner` and `eventscore` not re-run (nothing they read changes).
+
+**NEXT —** the cover's `∨ True`, continued.  (1) Read whether a non-empty `SCompactSeqTail n` can follow the props park `accum_content_on_pendingMapValue_indented` builds (index `n + 1` under the mapping at `n`): read the consumers of `pendingProps.h_closeFEV`'s tail quantifier and which of them the map-value writer feeds; if none, price narrowing the field for that writer by a flip, with an adversarial instantiation of the narrowed statement first.  Read `colon_open_map_explicit` and `compact_open_map`'s argument for `pendingMapValue.h_closeFV`.  (2) Item 610's (2): the callers of `content_dispatch_routed` and `h_alt`.  (3) Item 608's (2): the slot branch of `h_seqFramesV`.  (4) Item 608's (3): re-classify `COVER-ALL-608`'s 31 sites, then the family deletion at the park fields in one flip.  (5) Item 604's (3)–(4), unchanged.  Trace side: item 609's NEXT, which this entry does not replace.
