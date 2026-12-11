@@ -11,6 +11,7 @@ public import L4YAML.Proofs.Parser.TokenGrammar
 public import Tests.Guards.Proofs.TagDirectiveRepair
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Production.StreamAccum
+public import L4YAML.Proofs.Foundation.SurfaceSpanSupply
 public import L4YAML.Proofs.Serialization.TraceOf.FlowWalk
 public import L4YAML.Proofs.Scanner.RegisterWitness
 public import L4YAML.Proofs.Serialization.ScannerShape
@@ -29124,6 +29125,116 @@ def testNestedPushes (state : IO.Ref TestCollector) : IO Unit := do
      P191.lv (P185.secondStep P209.nlQDashA).2 == [(2, true), (0, false)] &&
      P191.lv (P185.secondStep "-\n- a").2 == [(0, true)])
 end P209Test
+/-! ## P211 — the tail ride of the value-line frames, INSTANTIATED before any proof (item 611)
+
+Item 610's NEXT: `KeyFrames (ExplValueLine sp_start nv) ks sp_mid → SCompactSeqTail n sp_mid sp_end →
+KeyFrames (ExplValueLine sp_start nv) ks sp_end` for widths `≤ n`.  `TailRide S` is that statement with
+the stream relation a parameter, so it can be read in the post-β.5 relation (`ND`, `[211]` without
+`scannerDrop`) and not only in the ambient one, where `scannerDrop` reaches every column-0 position.
+
+Verdict: **theorem-refuted** in `ND` at `ks = []`, `n = nv = 0`, on `-⏎:⏎q` (`tailRide_refuted`): the
+bottom's antecedent is vacuous at a position that opens with `-`, and it is an obligation after the run.
+In the ambient relation the same instance's target is derivable, through `scannerDrop` only
+(`ambient_target`).  The frame half does ride, for any bottom, when the innermost level is the
+sequence at `n` itself (`seqHead_rides`). -/
+namespace P211
+open L4YAML.Surface L4YAML.CharPredicates L4YAML.Proofs.IndentStackCover L4YAML.Proofs.StreamAccum L4YAML.Proofs.SurfaceSpan
+
+/-- `ExplValueLine` over a stream relation `S`. -/
+def EVL (S : SurfPos → SurfPos → Prop) (sp_start : SurfPos) (nv : Nat) (sp_e : SurfPos) : Prop :=
+  ∀ sp_i sp_c : SurfPos, SIndent nv sp_e sp_i → GLit ':' sp_i sp_c →
+  ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
+  ResumeFrames (S sp_start) [FrameLevel.map nv] sp_w
+
+/-- At the ambient stream it IS the library's predicate. -/
+example (sp_start : SurfPos) (nv : Nat) (sp_e : SurfPos) :
+    EVL SLYamlStream sp_start nv sp_e = ExplValueLine sp_start nv sp_e := rfl
+
+/-- The candidate, item 610's NEXT verbatim, over `S`. -/
+def TailRide (S : SurfPos → SurfPos → Prop) : Prop :=
+  ∀ (sp_start : SurfPos) (nv n : Nat) (ks : List FrameLevel) (sp_mid sp_end : SurfPos),
+    (∀ fr ∈ ks, fr.width ≤ n) →
+    KeyFrames (EVL S sp_start nv) ks sp_mid → SCompactSeqTail n sp_mid sp_end →
+    KeyFrames (EVL S sp_start nv) ks sp_end
+
+/-- `[211]` without `scannerDrop` (the three arms of `Tests/Guards/Proofs/DropFalsity.lean`'s
+    `StreamND`). -/
+inductive ND : SurfPos → SurfPos → Prop where
+  | single (s s₁ s₂ s' : SurfPos) :
+      GStar SLDocumentPrefix s s₁ → GOpt SLAnyDocument s₁ s₂ → GStar SLDocumentSuffix s₂ s' → ND s s'
+  | suffixContinue (s s₁ s₂ s₃ s₄ s' : SurfPos) :
+      ND s s₁ → GPlus SLDocumentSuffix s₁ s₂ → GStar SLDocumentPrefix s₂ s₃ →
+      GOpt SLAnyDocument s₃ s₄ → GStar SLDocumentSuffix s₄ s' → ND s s'
+  | implicitContinue (s s₁ s₂ s₃ s' : SurfPos) :
+      ND s s₁ → GStar SLDocumentPrefix s₁ s₂ → GOpt SLAnyDocument s₂ s₃ →
+      GStar SLDocumentSuffix s₃ s' → ND s s'
+
+/-- The suffix law OF THE MODEL, by induction on it: nothing is assumed of the ambient stream, where
+    the law is false. -/
+lemma nd_suffix {a b : SurfPos} (h : ND a b) : b.chars <:+ a.chars := by
+  induction h with
+  | single _ _ _ hp hd hs =>
+      exact ((gstar_suffix (fun _ _ => slDocumentSuffix_suffix) hs).trans
+        (gopt_suffix (fun _ _ => slAnyDocument_suffix) hd)).trans
+        (gstar_suffix (fun _ _ => slDocumentPrefix_suffix) hp)
+  | suffixContinue _ _ _ _ _ _ hpl hp hd hs ih =>
+      exact ((((gstar_suffix (fun _ _ => slDocumentSuffix_suffix) hs).trans
+        (gopt_suffix (fun _ _ => slAnyDocument_suffix) hd)).trans
+        (gstar_suffix (fun _ _ => slDocumentPrefix_suffix) hp)).trans
+        (gplus_suffix (fun _ _ => slDocumentSuffix_suffix) hpl)).trans ih
+  | implicitContinue _ _ _ _ _ hp hd hs ih =>
+      exact (((gstar_suffix (fun _ _ => slDocumentSuffix_suffix) hs).trans
+        (gopt_suffix (fun _ _ => slAnyDocument_suffix) hd)).trans
+        (gstar_suffix (fun _ _ => slDocumentPrefix_suffix) hp)).trans ih
+
+/-- `-⏎:⏎q` at column 0, and what is left of it after the one-entry run. -/
+def spMid : SurfPos := ⟨['-', '\n', ':', '\n', 'q'], 0⟩
+def spEnd : SurfPos := ⟨[':', '\n', 'q'], 0⟩
+
+/-- The run: one empty entry at width 0. -/
+lemma run : SCompactSeqTail 0 spMid spEnd :=
+  SCompactSeqTail.cons 0 _ spMid ⟨['\n', ':', '\n', 'q'], 1⟩ spEnd _
+    (SIndent.zero _) (GLit.mk _ 0) (gnotLf _ 1)
+    (SBlockIndented.empty 0 .blockIn _ _ (sslBreakAt _ 1)) (SCompactSeqTail.nil 0 _)
+
+/-- The antecedent holds of ANY stream relation and ANY start: no `:` opens `-⏎…`. -/
+lemma hyp (S : SurfPos → SurfPos → Prop) (sp_start : SurfPos) :
+    KeyFrames (EVL S sp_start 0) [] spMid :=
+  .bottom _ (fun sp_i sp_c h_i h_c => by cases h_i; cases h_c)
+
+/-- **The candidate is FALSE once `scannerDrop` is gone**: at the bottom it would derive a stream from
+    the empty input to `q`. -/
+lemma tailRide_refuted : ¬ TailRide ND := by
+  intro h
+  have kf := h ⟨[], 0⟩ 0 0 [] spMid spEnd (fun _ hm => absurd hm List.not_mem_nil) (hyp ND _) run
+  cases kf with
+  | bottom _ h_bot =>
+    have rf := h_bot spEnd ⟨['\n', 'q'], 1⟩ (SIndent.zero _) (GLit.mk _ 0) ⟨['q'], 0⟩
+      (SBlockIndented.empty 0 .blockOut _ _ (sslBreakAt _ 1))
+    cases rf with
+    | level _ _ _ _ h_cont =>
+      cases h_cont _ (SCompactMapTail.nil 0 _) with
+      | bottom _ h_s =>
+        have := (nd_suffix h_s).length_le
+        simp at this
+
+/-- In the ambient relation that target is derivable — by `scannerDrop`, the arm β.5 deletes. -/
+lemma ambient_target : SLYamlStream ⟨[], 0⟩ ⟨['q'], 0⟩ :=
+  SLYamlStream.scannerDrop _ _ ⟨['q'], 0⟩ _
+    (SLYamlStream.single _ _ _ _ (GStar.nil _) (GOpt.none _) (GStar.nil _))
+    (SSLComments.startOfLine _ _ (GStar.nil _))
+
+/-- What does ride: under an innermost sequence level at the run's own width the run is a prefix of
+    that level's tail, for every bottom `P` and every stream relation. -/
+lemma seqHead_rides {P : SurfPos → Prop} {n : Nat} {ks : List FrameLevel} {sp_mid sp_end : SurfPos}
+    (h : KeyFrames P (FrameLevel.seq n :: ks) sp_mid) (h_run : SCompactSeqTail n sp_mid sp_end) :
+    KeyFrames P (FrameLevel.seq n :: ks) sp_end := by
+  cases h with
+  | level _ _ _ h_lt h_cont =>
+    exact .seqLevel n ks sp_end h_lt (fun sp_e h_t => h_cont sp_e (SCompactSeqTail_append h_run h_t))
+
+end P211
+
 
 namespace P212
 /-! **Priority 212 (item 612): the `---` / `...` steps behind a close, by marker, park and levels.**
