@@ -29381,6 +29381,15 @@ def underMapValue : List String :=
    "a:\n  k:\n    &p x\n  - y", "k:\n  &p x\n- y\n- z", "k:\n  &p [a]\n- y", "k:\n  &p \"x\"\n- y",
    "k:\n  &p !t x\n- y", "k: &p x\n- y", "k:\n  &p |\n   x\n- y"]
 
+/-- An indentless sequence on the mapping's own column (`scanBlockEntryValidate`'s backward walk
+finds its earlier `-`): the stack's top is the mapping, and the run is accepted. -/
+def sharedColumn : List String :=
+  ["k:\n- &p x\n- y", "k:\n- a\n-\n  &p x\n- y", "j:\n  k:\n  - &p x\n  - y",
+   "k:\n- m:\n    &p x\n- y", "k:\n- m: &p x\n- y", "k:\n- ? m\n  :\n    &p x\n- y"]
+
+/-- The same, the park's own entry standing between: its key ends the walk, and the run is refused. -/
+def keyBetween : List String := ["k:\n- a\nm:\n  &p x\n- y"]
+
 /-- The park under a sequence entry, then `-` at the sequence's column. -/
 def underSeqEntry : List String :=
   ["k:\n- &p x\n- y", "- - &p x\n  - y", "? - &p x\n  - y", "- &p x\n- y", "- !t x\n- y\n- z"]
@@ -29395,11 +29404,18 @@ def g1 : Bool := underMapValue.length == 11 && underMapValue.all fun s => docs s
 def g2 : Bool :=
   underSeqEntry.length == 5 && runIsNode.length == 3 &&
     (underSeqEntry ++ runIsNode).all fun s => docs s == some 1
+
+/-- G3: "the level at the run's column is a mapping" does not refuse the run — an indentless
+sequence on that column continues (6 rows); the park's own key between them refuses it (1 row). -/
+def g3 : Bool :=
+  sharedColumn.length == 6 && sharedColumn.all (fun s => docs s == some 1) &&
+    keyBetween.all fun s => docs s == none
 end P215
 namespace P215Test
 def testRunBehindProps (state : IO.Ref TestCollector) : IO Unit := do
   check state "P215 G1 a `-` run behind a complete props node under a mapping value: refused on 11 rows" P215.g1
   check state "P215 G2 the run behind a props node under a sequence entry (5 rows), or as the node itself (3 rows): one document" P215.g2
+  check state "P215 G3 an indentless sequence on the mapping's own column continues behind a props node (6 rows); the park's own key between them refuses it (1 row)" P215.g3
 end P215Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
