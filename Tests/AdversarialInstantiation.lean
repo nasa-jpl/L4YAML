@@ -29366,6 +29366,57 @@ def testCloseSteps (state : IO.Ref TestCollector) : IO Unit := do
     (P191.lv (P185.secondStep P212.dashEnd).2 == [] && P191.lv (P185.secondStep P212.dashStart).2 == [] &&
      P191.lv (P185.secondStep P212.dashEnd).1 == [(0, true)] && P191.lv (P185.secondStep "-\n- a").2 == [(0, true)])
 end P212Test
+
+namespace P215
+/-! **Priority 215 (item 615): a sequence run behind a props park, read by where the park stands.**
+Item 613's NEXT (1).  `pendingProps.h_closeFEV` asks for the value-line frames past a run of `-`
+entries at the enclosing width.  A parser reading only (the document count; `none` = refused): it
+runs no lemma, shows no derivation, and says nothing of positions the scanner does not reach. -/
+
+def docs (s : String) : Option Nat := (parseYaml s).toOption.map (·.size)
+
+/-- The park under a mapping value, its node complete, then `-` at the mapping's column. -/
+def underMapValue : List String :=
+  ["k:\n  &p x\n- y", "k:\n  !!str x\n- y", "? k\n:\n  &p x\n- y", "- k:\n    &p x\n  - y",
+   "a:\n  k:\n    &p x\n  - y", "k:\n  &p x\n- y\n- z", "k:\n  &p [a]\n- y", "k:\n  &p \"x\"\n- y",
+   "k:\n  &p !t x\n- y", "k: &p x\n- y", "k:\n  &p |\n   x\n- y"]
+
+/-- An indentless sequence on the mapping's own column (`scanBlockEntryValidate`'s backward walk
+finds its earlier `-`): the stack's top is the mapping, and the run is accepted. -/
+def sharedColumn : List String :=
+  ["k:\n- &p x\n- y", "k:\n- a\n-\n  &p x\n- y", "j:\n  k:\n  - &p x\n  - y",
+   "k:\n- m:\n    &p x\n- y", "k:\n- m: &p x\n- y", "k:\n- ? m\n  :\n    &p x\n- y"]
+
+/-- The same, the park's own entry standing between: its key ends the walk, and the run is refused. -/
+def keyBetween : List String := ["k:\n- a\nm:\n  &p x\n- y"]
+
+/-- The park under a sequence entry, then `-` at the sequence's column. -/
+def underSeqEntry : List String :=
+  ["k:\n- &p x\n- y", "- - &p x\n  - y", "? - &p x\n  - y", "- &p x\n- y", "- !t x\n- y\n- z"]
+
+/-- The park under a mapping value with no node yet: the `-` run is the node itself. -/
+def runIsNode : List String := ["k:\n  &p\n- y", "k: &p\n- y", "k: !t\n- y\n- z"]
+
+/-- G1: under a mapping value the run behind a complete node is refused, on all 11 rows. -/
+def g1 : Bool := underMapValue.length == 11 && underMapValue.all fun s => docs s == none
+
+/-- G2: under a sequence entry (5 rows), and where the run is the node (3 rows): one document. -/
+def g2 : Bool :=
+  underSeqEntry.length == 5 && runIsNode.length == 3 &&
+    (underSeqEntry ++ runIsNode).all fun s => docs s == some 1
+
+/-- G3: "the level at the run's column is a mapping" does not refuse the run — an indentless
+sequence on that column continues (6 rows); the park's own key between them refuses it (1 row). -/
+def g3 : Bool :=
+  sharedColumn.length == 6 && sharedColumn.all (fun s => docs s == some 1) &&
+    keyBetween.all fun s => docs s == none
+end P215
+namespace P215Test
+def testRunBehindProps (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P215 G1 a `-` run behind a complete props node under a mapping value: refused on 11 rows" P215.g1
+  check state "P215 G2 the run behind a props node under a sequence entry (5 rows), or as the node itself (3 rows): one document" P215.g2
+  check state "P215 G3 an indentless sequence on the mapping's own column continues behind a props node (6 rows); the park's own key between them refuses it (1 row)" P215.g3
+end P215Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -29880,6 +29931,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P206Test.testScannerFacts state
   P209Test.testNestedPushes state
   P212Test.testCloseSteps state
+  P215Test.testRunBehindProps state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
