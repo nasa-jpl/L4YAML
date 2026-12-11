@@ -266,6 +266,8 @@ def readDecl (n : Name) : MetaM Readings := do
 -- (`collectTagSuffixLoop_run`, `collectVerbatimTagLoop_run`, `collectTagHandleLoop_run`, `collectTagPrefixLoop_run`)
 -- read a `ScannerSurfCorr` hypothesis; the stream-conclusion counts are unchanged.
 def expectedCensus : String :=
+-- item 618: corrHyp 676 → 678 — `colonStay_of_landing` and `colonStay_of_finished` take the cursor's
+-- `ScannerSurfCorr`; the stream-conclusion counts are unchanged.
 -- 2026-10-23 ([147] glued value): corrHyp 545 → 546 — `flowGluedCollectionValue_false_of_corr_colon_blank` reads
 -- the `": "` surface through a `ScannerSurfCorr` hypothesis; the thread, held and pair rows are unchanged.
 -- 2026-10-24 (B3 [66] col-0 threading): corrHyp 546 → 583, streamConcl 90 → 91, both 40 → 41 — the
@@ -324,7 +326,7 @@ def expectedCensus : String :=
 -- 2026-12-10 (item 612): corrHyp 673 → 674 — `marker_of_park` (StreamBridge) holds a cursor tie and concludes `TDepth0`, not a stream.
 -- 2026-12-10 (item 609): corrHyp 671 → 673 — `open_of_landing` and `nestedOpen_of_park` (StreamBridge) hold a cursor tie and conclude `TFrames0`, not a stream.
 -- 2026-12-10 (item 614): corrHyp 674 → 676 — `stay_of_landing` and `resumeStay_of_finished` (StreamBridge) hold a cursor tie and conclude `TFrames0`, not a stream.
-  "corrHyp=676 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+  "corrHyp=678 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=
