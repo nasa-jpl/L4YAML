@@ -29418,6 +29418,59 @@ def testRunBehindProps (state : IO.Ref TestCollector) : IO Unit := do
   check state "P215 G3 an indentless sequence on the mapping's own column continues behind a props node (6 rows); the park's own key between them refuses it (1 row)" P215.g3
 end P215Test
 
+namespace P216
+/-! **Priority 216 (item 616): `sameIndentSequenceOpen` across one scanner step, by column.**
+The fact a park under a mapping value would carry to refuse a later `-` on the mapping's column:
+the walk answers `false`, and stays `false` until a `-` on that column is emitted.  Observed on
+the corpus' accepted inputs and `P215`'s, columns 0..12; a tally, not a proof.  Predictions
+C1–C4: item 616 (written before this instrument ran). -/
+open L4YAML L4YAML.Scanner
+
+def nEntry (ts : Array (Positioned YamlToken)) (c : Nat) : Nat :=
+  (ts.toList.filter fun t => t.val == .blockEntry && t.pos.col == c).length
+
+def rows : List String :=
+  (P113.allRows ++ P118.extraRows ++ P135.extraRows ++ P215.underMapValue ++ P215.underSeqEntry ++
+    P215.runIsNode ++ P215.sharedColumn ++ P215.keyBetween).eraseDups
+
+/-- (accepted inputs, steps, `false → true` at a column, of which the step emits a `-` on it, of
+which at a mapping's own indent, of which a node slot is awaited, `true → false`). -/
+def tally : Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut inputs := 0; let mut n := 0; let mut ft := 0; let mut dash := 0
+  let mut atMap := 0; let mut slot := 0; let mut tf := 0
+  for s in rows do
+    match P107.stepsOf s with
+    | some sts =>
+      inputs := inputs + 1
+      for (pre, post) in sts do
+        n := n + 1
+        for c in List.range 13 do
+          let a := sameIndentSequenceOpen pre.tokens (c : Int)
+          let b := sameIndentSequenceOpen post.tokens (c : Int)
+          if !a && b then
+            ft := ft + 1
+            if nEntry post.tokens c > nEntry pre.tokens c then
+              dash := dash + 1
+              match scanNextToken_preprocess pre with
+              | .ok (some (prep, _)) =>
+                if atMappingIndent prep then
+                  atMap := atMap + 1
+                  if nodeSlotAwaited prep.tokens then slot := slot + 1
+              | _ => pure ()
+          if a && !b then tf := tf + 1
+    | none => pure ()
+  return (inputs, n, ft, dash, atMap, slot, tf)
+
+#guard tally == (652, 2809, 106, 106, 13, 13, 3)
+-- C1: every `false → true` is a step that emits a `-` on that column.  C2: at a mapping's own
+-- indent each such step has a node slot awaited (the scanner's own test, so not independent).
+def g1 : Bool := tally.2.2.1 == tally.2.2.2.1 && tally.2.2.2.2.1 == tally.2.2.2.2.2.1
+end P216
+namespace P216Test
+def testSeqOpenSteps (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P216 G1 observed, 2809 steps × 13 columns: all 106 `false → true` of `sameIndentSequenceOpen` emit a `-` on the column; the 13 at a mapping's indent have a slot awaited" P216.g1
+end P216Test
+
 namespace P217
 /-! **Priority 217 (item 617): the guard proposed for the value-line tail, on the scanner's steps.**
 `G st c` — a sequence is open on column `c`: the token walk finds one, or the indent stack holds
@@ -30021,6 +30074,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P209Test.testNestedPushes state
   P212Test.testCloseSteps state
   P215Test.testRunBehindProps state
+  P216Test.testSeqOpenSteps state
   P217Test.testTailGuard state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state

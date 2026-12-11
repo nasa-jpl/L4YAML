@@ -38,9 +38,7 @@ def declaredGaps : List (Nat × String) :=
    -- Row 12's (the (ω-negative) item) became 444; nothing was written as 442.
    (442, "item-445-2026-11-06"),
    -- 614: the trace lane's, on its own branch; dropped by whichever of the two lands second.
-   (614, "item-615-2026-12-11"),
-   -- 616: the frames lane's own, on its branch (PR #469); dropped when it lands.
-   (616, "item-617-2026-12-11")]
+   (614, "item-615-2026-12-11")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where
