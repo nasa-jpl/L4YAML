@@ -30241,6 +30241,86 @@ namespace P221Test
 def testWriterParts (state : IO.Ref TestCollector) : IO Unit := do
   check state "P221 G1 observed: where a `:` or `?` token is last (226 + 41 states) the stack is strict with a mapping on top, and the walk stops at a `.key`/`.value` token with no `-` token behind it" P221.g1
 end P221Test
+namespace P223
+/-! **Priority 223 (item 623): the writer's parts by step shape.**  `P221`'s 267 states, classed by
+the step that made them, a heuristic over the two states and not the six producers themselves:
+`Q` a `?`, `Qc` a `?` behind an indicator on its line, `I` a `:` that writes its `.key` token, `P`
+the same behind properties, `E` a `:` under a pending explicit key, `C` / `Cc` any other `:`.
+A tally, not a proof.  Predictions W3–W4: item 623, written before this ran. -/
+open L4YAML L4YAML.Scanner
+
+def classOf (pre post : ScannerState) : String := Id.run do
+  let n := post.tokens.size
+  let last := post.tokens[n - 1]!
+  let prev : Option (Positioned YamlToken) :=
+    match (List.range pre.tokens.size).reverse.find?
+        (fun (i : Nat) => !(pre.tokens[i]!.val == YamlToken.placeholder)) with
+    | some i => some pre.tokens[i]!
+    | none => none
+  let compact : Bool := match prev with
+    | some p => (p.val == .blockEntry || p.val == .key || p.val == .value) &&
+        p.pos.line == last.pos.line
+    | none => false
+  if last.val == .key then return (if compact then "Qc" else "Q")
+  let kj := (List.range (n - 1)).reverse.find? fun (i : Nat) => post.tokens[i]!.val == YamlToken.key
+  let fresh : Bool := match kj with
+    | some j => !(decide (j < pre.tokens.size) && pre.tokens[j]!.val == YamlToken.key)
+    | none => false
+  if fresh then
+    let j := kj.get!
+    let nx : Option YamlToken :=
+      match (List.range (n - 1)).find?
+          (fun (i : Nat) => decide (j < i) && !(post.tokens[i]!.val == YamlToken.placeholder)) with
+      | some i => some post.tokens[i]!.val
+      | none => none
+    let props : Bool := match nx with
+      | some (.anchor _) => true
+      | some (.tag _ _) => true
+      | _ => false
+    return (if props then "P" else "I")
+  if pre.explicitKeyLine.isSome then return "E"
+  return (if compact then "Cc" else "C")
+
+/-- Per class: states, `G` true after, stack not strict before, top not a mapping before, stack
+not strict after, top not a mapping after, the step pushes, the stop is the step's last token,
+`G` true before on the column after. -/
+def tally : List (String × List Nat) := Id.run do
+  let mut m : List (String × List Nat) := []
+  for s in P220.rows do
+    match P107.stepsOf s with
+    | some sts =>
+      for (pre, post) in sts do
+        let last := post.tokens.back?.map (·.val)
+        if !post.inFlow && (last == some .value || last == some .key) then
+          let c := post.currentIndent
+          let k := classOf pre post
+          let b := fun (x : Bool) => if x then 1 else 0
+          let stopNew : Bool := match P221.stop post.tokens c with
+            | some j => j + 1 == post.tokens.size
+            | none => false
+          let row := [1, b (P217.G post c), b (!P221.strict pre.indents),
+            b (pre.indents.back?.map (·.isSequence) != some false),
+            b (!P221.strict post.indents),
+            b (post.indents.back?.map (·.isSequence) != some false),
+            b (post.indents.size > pre.indents.size), b stopNew, b (P217.G pre c)]
+          m := match m.find? (·.1 == k) with
+            | some _ => m.map fun (k', r') =>
+                if k' == k then (k', List.zipWith (· + ·) r' row) else (k', r')
+            | none => m ++ [(k, row)]
+    | none => pure ()
+  return m
+
+#guard tally ==
+  [("I", [193, 0, 0, 17, 0, 0, 168, 35, 3]), ("Q", [34, 0, 0, 0, 0, 0, 34, 34, 0]),
+   ("E", [28, 0, 0, 6, 0, 0, 0, 28, 2]), ("Qc", [7, 0, 0, 5, 0, 0, 7, 7, 0]),
+   ("C", [1, 0, 0, 0, 0, 0, 1, 0, 0]), ("P", [4, 0, 0, 0, 0, 0, 4, 0, 0])]
+def g1 : Bool :=
+  tally.all fun (_, r) => r[1]! == 0 && r[2]! == 0 && r[4]! == 0 && r[5]! == 0
+end P223
+namespace P223Test
+def testWriterShapes (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P223 G1 observed: in each of the six step shapes met (193 / 34 / 28 / 7 / 1 / 4 states) the guard is false after the step, the stack is strict before and after, and a mapping is on top after" P223.g1
+end P223Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -30764,6 +30844,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P222Test.testKeyOffPark state
   P220Test.testWriterGuard state
   P221Test.testWriterParts state
+  P223Test.testWriterShapes state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

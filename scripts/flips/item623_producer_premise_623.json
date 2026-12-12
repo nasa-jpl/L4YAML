@@ -1,0 +1,108 @@
+{
+ "item": 623,
+ "tag": "PRODUCER-PREMISE-623",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/623-PRODUCER-PREMISE-623.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "colon_open_map",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc)",
+      "    (h_top_in : s'.currentIndent ≤ (k : Int)) :",
+      "    ∃ sp_gram' sp_block' sp_flow' sp_scan',"
+     ],
+     "new": [
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc)",
+      "    (h_top_in : s'.currentIndent ≤ (k : Int))",
+      "    (h_noseq : (sameIndentSequenceOpen s'.tokens ((k : Nat) : Int) || s'.indents.any (fun l => l.isSequence && l.column == ((k : Nat) : Int))) = false) :",
+      "    ∃ sp_gram' sp_block' sp_flow' sp_scan',"
+     ],
+     "count": 1
+    },
+    {
+     "name": "question_open_map",
+     "old": [
+      "    (h_explUp_chainD : (∃ ns : List Nat, RegisterWitness.MarkedColsIn s' (k :: ns) ∧ ∀ nv ∈ ns,",
+      "      ∀ sp_v : SurfPos, SBlockMapEntry k sp_ind sp_v →",
+      "      ∀ sp_i sp_c : SurfPos, SIndent nv sp_v sp_i → GLit ':' sp_i sp_c →",
+      "      ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →",
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc) :",
+      "    ∃ sp_gram' sp_block' sp_flow' sp_scan',"
+     ],
+     "new": [
+      "    (h_explUp_chainD : (∃ ns : List Nat, RegisterWitness.MarkedColsIn s' (k :: ns) ∧ ∀ nv ∈ ns,",
+      "      ∀ sp_v : SurfPos, SBlockMapEntry k sp_ind sp_v →",
+      "      ∀ sp_i sp_c : SurfPos, SIndent nv sp_v sp_i → GLit ':' sp_i sp_c →",
+      "      ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →",
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc)",
+      "    (h_noseq : (sameIndentSequenceOpen s'.tokens ((k : Nat) : Int) || s'.indents.any (fun l => l.isSequence && l.column == ((k : Nat) : Int))) = false) :",
+      "    ∃ sp_gram' sp_block' sp_flow' sp_scan',"
+     ],
+     "count": 1
+    },
+    {
+     "name": "colon_open_map_explicit",
+     "old": [
+      "      (∃ x ∈ RegisterWitness.markedCols s_prep, x ≠ nv)) :",
+      "    ∃ sp_gram' sp_block' sp_flow' sp_scan',"
+     ],
+     "new": [
+      "      (∃ x ∈ RegisterWitness.markedCols s_prep, x ≠ nv))",
+      "    (h_noseq : (sameIndentSequenceOpen s'.tokens ((nv : Nat) : Int) || s'.indents.any (fun l => l.isSequence && l.column == ((nv : Nat) : Int))) = false) :",
+      "    ∃ sp_gram' sp_block' sp_flow' sp_scan',"
+     ],
+     "count": 1
+    },
+    {
+     "name": "compact_open_map",
+     "old": [
+      "      RegisterWitness.MarkedColsIn s' ((s_prep.col : Int).toNat :: ns)) :",
+      "    ∃ sp_gram' sp_block' sp_flow' sp_scan',"
+     ],
+     "new": [
+      "      RegisterWitness.MarkedColsIn s' ((s_prep.col : Int).toNat :: ns))",
+      "    (h_noseq : (sameIndentSequenceOpen s'.tokens ((n + 1 + m : Nat) : Int) || s'.indents.any (fun l => l.isSequence && l.column == ((n + 1 + m : Nat) : Int))) = false) :",
+      "    ∃ sp_gram' sp_block' sp_flow' sp_scan',"
+     ],
+     "count": 1
+    },
+    {
+     "name": "colon_open_map_implicit",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ alt)",
+      "    (h_top_in : s'.currentIndent ≤ (k : Int)) :",
+      "    ∃ sp_gram' sp_block' sp_flow' sp_scan',"
+     ],
+     "new": [
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ alt)",
+      "    (h_top_in : s'.currentIndent ≤ (k : Int))",
+      "    (h_noseq : (sameIndentSequenceOpen s'.tokens ((k : Nat) : Int) || s'.indents.any (fun l => l.isSequence && l.column == ((k : Nat) : Int))) = false) :",
+      "    ∃ sp_gram' sp_block' sp_flow' sp_scan',"
+     ],
+     "count": 1
+    },
+    {
+     "name": "colon_open_map_props",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc)",
+      "    (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc) :",
+      "    ∃ sp_gram' sp_block' sp_flow' sp_scan',"
+     ],
+     "new": [
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc)",
+      "    (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc)",
+      "    (h_noseq : (sameIndentSequenceOpen s'.tokens ((k : Nat) : Int) || s'.indents.any (fun l => l.isSequence && l.column == ((k : Nat) : Int))) = false) :",
+      "    ∃ sp_gram' sp_block' sp_flow' sp_scan',"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}
