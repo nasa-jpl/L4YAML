@@ -57250,3 +57250,57 @@ So 14 are the scanner's explicit value, 6 are empty keys with no `?` in sight, a
 **Gates.**  `lake build` 2,671 jobs, exit 0, 12 warnings.  Pins moved, all population, none shrink-only: `expectedCensus` (`ProducerDerivation.lean`) corrHyp 676 → 678 — `colonStay_of_landing` and `colonStay_of_finished` hold a cursor tie; `DispatchPrice.lean` stepHolders 2187 → 2190, `scanNextToken_preprocess` decls 293 → 296, ladder TYPED edge 42 → 43 and SURF edge 29 → 30, `ParkGapWidth.lean` preprocess holders 293 → 296 and edge 26 → 27 — the three `colonStay_…` lemmas hold the preprocess step (`colonStay_of_landing` the edge); `expectedDeadCensus` population 14314 → 14318, unreached 6177 → 6181, A-campaign 1342 → 1346 — the four new lemmas; A-orphan 87 unmoved.  `declaredGaps`: `(617, …)` added (the cover lane's item, open).  Text gates, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` green.  `adversarialinstantiation` 65,399 / 65,399; `run-all-tests` exit 0; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358.  Axioms: `levelsOf_stay_colon` the standard three; `colonStay_of_landing`, `colonStay_of_finished`, `colonStay_of_frames0` the standard three plus `dispatchBlockValue_full_prod`'s two `native_decide` call sites (through `colon_step`); no `sorryAx`.  The `P218` declarations (the adversarial file is not a module) were not profiled; their `native_decide` sites are their own.
 
 **NEXT —** the frames' indicator steps, continued.  (1) `colonStay_of_frames0`'s `h_key`: the landing's save at a park on column 0 (`preprocess_some_ssl_comments_landing` states it off column 0; the content parks would carry `simpleKeyAllowed` behind a node ended by a break), 1 corpus step.  (2) The 1 indentless `-` of item 614 and, as item 591's, the other four; the `OpenFinished` residue (11, with the 5 preprocess pops by `levelsOf_preprocess_suffix`); the implicit key's 122 `:` (the 14 `right/same` and 18 + 6 `left` of item 605's reading among them); `finish`.  (3) With the implicit key's `:` in place: instances of `nestedOpen_of_park` off a `:` park and a property run built by the frames' own steps (7 and 5 corpus steps), the same-line `-` / `?` behind them refuted or built (0 corpus steps), an instance of `marker_of_frames0` behind a finished node, `dashADashB_stay` and `qAColonB_stay` concluding `TFrames0` itself, an instance of `colonStay_of_frames0` on an empty key and behind a pop.  (4) When `ScanTraceGap.block` is restated over the frames, `colonOpen_of_frames0`'s and `colonStay_of_frames0`'s `h_akpi` is `Depth0`'s `akpi`, and the marker's directive-run side is `marker_of_depth0`'s; if a consumer needs `[189]`'s `explicit` entry for `? a⏎: b`, the `?` park's frame takes a second route then.  The under-run side of `flowOpen` stays held.  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 620 (2026-12-11)
+
+**The guarded tail's second consumer READ and PAID in the flip from the first conjunct (`TAIL-GUARD-FLOWOPEN-620`: 12 errors / 3 declarations, was 13 / 4); the map-value writer's missing fact STATED, INSTANTIATED on the scanner's states (`P220`: 0 exceptions over 226 states / 390 column checks, 0 over 30 property steps) and PRICED as a premise (`WRITER-PREMISE-620`: 1 / 1) and as a park field (`WRITER-FIELD-620`: 32 errors / 10 declarations, one round); no library edit.**
+
+**The mandate.**  Item 617's NEXT (1): "read `accum_flow_open_depth0`'s use of the tail (is a sequence open on the park's column there?), then state the writer's fact (`G` false at `pendingMapValue`'s index) as a lemma off the park's fields or as a field, instantiate it and price it; only then the guarded restatement itself".  The owner's word (2026-12-11, CI down): go on with reading, testing and pricing; no restatement of a park field.  Item 619 is the trace lane's (`feature/frames-implicit-colons`), declared as a gap until it lands.
+
+**The second consumer (read in the file, then built in the flip).**  At the `pendingBlockContent` branch of `accum_flow_open_depth0` the goal is `∃ ks, ∀ sp_m, SSL … → KeyFrames … ks sp_m`.  Today the site answers with `FrameLevel.seq n :: ks` through `KeyFrames.seqLevel`, which is what asks for the tail.  The goal does not ask for the sequence level: `ks` itself, with the field's frames at `sp_m`, answers it.  Under the guarded field that is the first conjunct, so the question "is a sequence open on the park's column there" need not be answered.  `TAIL-GUARD-FLOWOPEN-620` is item 617's two patches plus this site rewritten to `⟨ks, fun sp_m h_ssl => (closeFV sp_m h_ssl).1⟩`: the declaration no longer breaks.
+
+**The writer's fact.**  At `accum_content_on_pendingMapValue_indented`, with `n` the park's index and `sc` its scanner state:
+
+```lean
+(sameIndentSequenceOpen sc.tokens (n : Int) ||
+  sc.indents.any (fun l => l.isSequence && l.column == (n : Int))) = false
+```
+
+It is item 617's `G sc n = false`, a `Bool` projection of the scanner state (Rule 8), with no connective counted by `GhostIndexCensus`.  Not stated in the library.
+
+**Predictions (written before `P220` or any flip ran; `scratch/620-predictions.md`, not committed).**  R0 `TAIL-GUARD-FLOWOPEN-620`: 12 errors / 3 declarations, `accum_flow_open_depth0` not among them.  R1: every post-step state out of flow whose last token is `.value` has `G` false on that token's column and on the column of the nearest `.key` token behind it; 0 exceptions over 211 states.  R2: in at least 200 of the 211 one of the two columns is `currentIndent`.  R3: from such a state, a step whose new last token is a node property keeps `G` false on both columns; 0 exceptions, population > 15.  R4 `WRITER-PREMISE-620`: 1 error / 1 declaration (`accum_content_pending`).  R5 `WRITER-FIELD-620`: 15–40 errors / 8–20 declarations, one round.
+
+**The instantiation (`P220`).**  `P217`'s rows (211 writer states, the population R1 and R2 were written on) and, added after the first reading `(211, 367, 0, 210, 20, 0)`, 12 rows aimed at the writer: a `:` behind an explicit key that holds a sequence, a mapping entry inside sequence entries, a property as the awaited value.  All 12 are accepted.
+
+| | Population | Exceptions |
+|---|---:|---:|
+| `G` false behind a `.value`, on the `:` token's column and the nearest key's | 226 states, 390 column checks | 0 |
+| one of the two columns is `currentIndent` | 225 of 226 | — |
+| `G` still false on both after a property step | 30 steps | 0 |
+
+**theorem-holds** on this grid.  It is a tally over scanner states, not over parks: "last token `.value`" stands in for `pendingMapValue`, and the two columns for its index `n`; that `n` is one of them was not read off the park's fields.
+
+**The prices.**  Each one round (a floor), the source restored identically each time (`1f11d9aa167ceeca`).
+
+| Flip | Errors / declarations | By declaration |
+|---|---|---|
+| `TAIL-GUARD-FLOWOPEN-620` | 12 / 3 | `accum_content_pending` 7, `accum_content_on_pendingBlock_indented` 4, `accum_block_pending` 1 |
+| `WRITER-PREMISE-620` (the fact as the lemma's last premise) | 1 / 1 | `accum_content_pending` 1, the call |
+| `WRITER-FIELD-620` (the fact as the last field of `pendingMapValue`) | 32 / 10 | `accum_flow_open_depth0` 6, `question_open_map` 5, `colon_open_map_implicit` 4, `accum_block_pending` 4, `compact_open_map` 3, `accum_content_pending` 3, `colon_open_map` 2, `colon_open_map_explicit` 2, `colon_open_map_props` 2, `PendingNode.close_with_sslFrom` 1 |
+
+The premise flip moves the debt to the one caller and prices nothing else; the field flip is the price of carrying the fact.  Its 32 sites were not classified: which are constructions of the park (each owes the fact) and which are destructurings broken by the arity alone was not read, nor whether each `…_open_map` producer can prove the fact from what it holds.  `P220` says the fact holds at those states on 226 of them; it does not say from which premises.
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| R0 | 12 / 3; not `accum_flow_open_depth0` | 12 / 3; not among them | HELD |
+| R1 | 0 exceptions over 211 | 0 over 211 (0 over 226 with the added rows) | HELD |
+| R2 | at least 200 of 211 | 210 of 211 (225 of 226) | HELD |
+| R3 | 0 exceptions, > 15 | 0 of 20 (0 of 30) | HELD |
+| R4 | 1 / 1, `accum_content_pending` | 1 / 1, `accum_content_pending` | HELD |
+| R5 | 15–40 / 8–20 | 32 / 10 | HELD (a wide band) |
+
+**Gates.**  `Tests/AdversarialInstantiation.lean`: namespace `P220` (two `#guard`s, 1 check), adversarial tests 65401 → 65402.  `Scripts/Docs/ClosureLog.lean`: `(619, …)` declared.  No guard pin moved.  Full `lake build` 2671 jobs; `run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` pass.  Not run: suite runner, event score, `check-hygiene`; no lemma added, so no axiom census.
+
+**NEXT —** the cover's `∨ True`, continued.  (1) Classify `WRITER-FIELD-620`'s 32 sites (construction or destructuring) and read, at each producer of `pendingMapValue`, what it holds that gives `G` false on the park's index; state the fact as a lemma per producer and instantiate it before any edit.  (2) On the owner's word only: the guarded restatement of `pendingProps.h_closeFEV` and `pendingBlockContent.h_closeFV` with the new field, in one trial, the `GhostIndexCensus` reading taken off the build.  (3) Item 610's (2): the callers of `content_dispatch_routed` and `h_alt`.  (4) Item 608's (2)–(3) and item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.

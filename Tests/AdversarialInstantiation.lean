@@ -29810,6 +29810,62 @@ def testColonStays (state : IO.Ref TestCollector) : IO Unit := do
     ((match scanNextToken P218.s2 with | .ok (some s3) => P191.lv s3 == [(0, false)] | _ => false) &&
      !(scan "? a\n : b").toOption.isSome)
 end P218Test
+
+namespace P220
+/-! **Priority 220 (item 620): the guard's negation where a mapping value is awaited.**
+`P217.G` at a state whose last token is `.value`, on the two columns the entry can stand on: the
+`:` token's own (an explicit or keyless value) and the nearest `.key` token's behind it (an
+implicit key).  The fact the map-value writer would need to write the guarded tail of item 617.
+A tally over scanner states, not over parks, and not a proof.  Predictions R1–R3: item 620,
+written before this ran. -/
+open L4YAML L4YAML.Scanner
+
+def keyCol (ts : Array (Positioned YamlToken)) : Option Nat :=
+  (ts.toList.reverse.find? fun t => t.val == .key).map (·.pos.col)
+
+def cols (st : ScannerState) : List Nat :=
+  match st.tokens.back? with
+  | some t => (t.pos.col :: (keyCol st.tokens).toList).eraseDups
+  | none => []
+
+/-- Rows aimed at the writer: a `:` behind an explicit key holding a sequence, a mapping entry
+inside sequence entries, a property as the awaited value. -/
+def own : List String :=
+  ["?\n- a\n: v", "- ? - a\n  : b", "k:\n- ? a\n  : &p b\n- c", "- k: &p\n- v", "? - a\n  - b\n: &p x\n",
+   "- - k: &p v", "- a\n- k: &p\n    v\n- b", "- - a\n  - k: !t v\n- c", "k:\n- j: &p x\n- y", "- ?\n  - a\n  : &p b\n- c",
+   "- : &p x\n- y", "k:\n- : !t\n- y"]
+
+def rows : List String := (P217.rows ++ own).eraseDups
+
+/-- (writer states, column checks, exceptions, states where a column is `currentIndent`;
+property steps off a writer state, exceptions). -/
+def tally : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut w := 0; let mut k := 0; let mut wx := 0; let mut top := 0; let mut p := 0; let mut px := 0
+  for s in rows do
+    match P107.stepsOf s with
+    | some sts =>
+      for (pre, post) in sts do
+        if !post.inFlow && post.tokens.back?.map (·.val) == some .value then
+          w := w + 1
+          if (cols post).any fun c => (c : Int) == post.currentIndent then top := top + 1
+          for c in cols post do
+            k := k + 1
+            if P217.G post (c : Int) then wx := wx + 1
+        if !pre.inFlow && pre.tokens.back?.map (·.val) == some .value
+            && post.tokens.back?.map (·.val.isNodeProperty) == some true then
+          p := p + 1
+          if (cols pre).any fun c => P217.G post (c : Int) then px := px + 1
+    | none => pure ()
+  return (w, k, wx, top, p, px)
+
+#guard (own.filter fun r => (P107.stepsOf r).isNone).length == 0
+#guard tally == (226, 390, 0, 225, 30, 0)
+def g1 : Bool := tally.2.2.1 == 0 && tally.2.2.2.2.2 == 0
+end P220
+namespace P220Test
+def testWriterGuard (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P220 G1 observed: behind a `:` the guard is false on the `:` token's column and on the nearest key's (226 states, 390 checks), and stays false across a property step (30)" P220.g1
+end P220Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -30329,6 +30385,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P216Test.testSeqOpenSteps state
   P217Test.testTailGuard state
   P218Test.testColonStays state
+  P220Test.testWriterGuard state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
