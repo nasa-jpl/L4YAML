@@ -57155,6 +57155,58 @@ C1 is the reading that could have failed: token insertions (a saved key) and the
 
 **NEXT —** the cover's `∨ True`, continued.  (1) On the owner's word only: a restated tail for the value-line faces (`pendingProps.h_closeFEV`, `pendingBlockContent.h_closeFV`, `pendingBlock.h_closeFV`) that the map-value writer can pay, instantiated adversarially (`P215`'s shared-column rows are the separating ones) and priced by a flip before any edit.  (2) Item 610's (2): the callers of `content_dispatch_routed` and `h_alt`.  (3) Item 608's (2): the slot branch of `h_seqFramesV`.  (4) Item 608's (3): re-classify `COVER-ALL-608`'s 31 sites, then the family deletion at the park fields in one flip.  (5) Item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.
 
+### Item 617 (2026-12-11)
+
+**The guarded form of the value-line tail STATED, INSTANTIATED on the scanner's steps (`P217`: 0 exceptions on the writer, relay and consumer faces over 2989 steps) and PRICED (`TAIL-GUARD-617`: 13 errors / 4 declarations, one round); no library edit.  The map-value writer does not break under the flip and is not paid by it: paying it needs the guard's negation at that writer, which no premise holds today.**
+
+**The mandate.**  Item 616's NEXT (1): "On the owner's word only: a restated tail for the value-line faces … that the map-value writer can pay, instantiated adversarially (`P215`'s shared-column rows are the separating ones) and priced by a flip before any edit."  The owner's word (2026-12-11): state it, test it, price it, report before any edit; the census rise is not approved.
+
+**The statement.**  `G sc c` := `sameIndentSequenceOpen sc.tokens c || sc.indents.any (fun l => l.isSequence && l.column == c)` — a `Bool` projection of the scanner state (Rule 8), no new index.  The stack disjunct is there for the consumer: a `-` that lands where the top level is a sequence is not validated by the token walk.  `pendingProps.h_closeFEV` and `pendingBlockContent.h_closeFV` would read, in place of `∀ sp_end, SCompactSeqTail ne sp_m sp_end → KeyFrames … ks sp_end`:
+
+```lean
+KeyFrames (ExplValueLine sp_start nv) ks sp_m ∧
+(G sc ne = true → ∀ sp_end, SCompactSeqTail ne sp_m sp_end → KeyFrames (ExplValueLine sp_start nv) ks sp_end)
+```
+
+The first conjunct is the old field at `SCompactSeqTail.nil`, so the old field implies the guarded one and a reader at the empty run loses nothing when `G` is false.  `pendingBlock.h_closeFV` is left as it is: the park stands behind a `-` on its own column, so the guard would be true there.  The form adds a `∧` and an implication, no `Or`; read off `GhostIndexCensus`'s source it counts `Or` applications, so the `or` reading (140) is predicted unchanged.  Not measured: the flip builds the library only.
+
+**Predictions (written before `P217` and the flip ran; `scratch/617-predictions.md`, not committed).**  Q1 writer: every post-step state out of flow whose last token is `.value` has `G st currentIndent = false`; 0 exceptions, population > 100.  Q2 relay: on a step emitting no `-`, `G` never turns `false → true` at columns 0..12; 0 exceptions.  Q3 consumer: on a step emitting a `-` at `c = pre.currentIndent` with no node slot awaited, `G pre c = true`; 0 exceptions, population > 20.  Q4: behind the first property, on the innermost level's column, `P215.underMapValue` 11 false; `P215.sharedColumn` 3 true / 3 false.  Q5 flip: 12–25 errors, 3–5 declarations; `accum_content_pending` and `accum_block_on_pendingBlockContent` among them; `accum_content_on_pendingMapValue_indented` not.
+
+**The instantiation (`P217`).**  The corpus' accepted inputs, `P215`'s rows and 26 rows of its own aimed at the three faces (22 accepted): 2989 scanner steps.
+
+| Face | Population | Exceptions |
+|---|---:|---:|
+| writer: `G` false behind a `.value`, on the level's column | 211 | 0 |
+| relay: `G` `false → true` on a step emitting no `-` (13 columns) | 2989 steps | 0 |
+| consumer: `G` true where a `-` lands on a completed node at the level's column | 42 | 0 |
+
+Behind the first property: `underMapValue` 0 true / 11 false; `sharedColumn` 3 / 3; `keyBetween` 0 / 1.  **theorem-holds** on this grid.  It is a tally over scanner states, not over parks: "behind a `.value`" stands in for `pendingMapValue`, and "a completed node at the level's column" for the content park at `k = n`.
+
+**The price (`TAIL-GUARD-617`, `scripts/flips/item617_tail_guard_617.json`).**  13 errors in 4 declarations, one round (a floor); the source restored identically (`1f11d9aa167ceeca`).  By site, read in the file, not built:
+
+| Declaration | Sites | What each is |
+|---|---:|---|
+| `accum_content_pending` | 7 | one reader at the empty run (payable by the first conjunct); two relays to a props park, `h_closeFEV_k`, three feeds to the content park (each owes "the guard at the new state gives the guard at the old", the relay face) |
+| `accum_content_on_pendingBlock_indented` | 4 | producers of the content park off `pendingBlock`'s unguarded field: weaker, so a rewrap |
+| `accum_block_pending` | 1 | the relay into `accum_block_on_pendingBlockContent`'s `h_closeFV_old`, whose statement the flip leaves unguarded; the `-` at `k = n` there is the consumer face |
+| `accum_flow_open_depth0` | 1 | **a second consumer of the non-empty tail**: at a flow open on the content park it builds `FrameLevel.seq n :: ks` and hands the tail on whole.  Whether the guard is true there was not read and is not what `P217`'s consumer row measures |
+
+**What the flip does not show.**  `accum_content_on_pendingMapValue_indented` writes `Or.inr trivial` for the whole field, so it does not break (as items 607, 610 and 613 found for `PackAlt` writers).  To write the guarded field it must hold `G s' n = false`.  No premise of that lemma states it.  It would come from a new field on `pendingMapValue` or from a lemma off the park's existing fields; neither is stated or priced.
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| Q1 | 0 exceptions, > 100 | 0 of 211 | HELD |
+| Q2 | 0 | 0 | HELD |
+| Q3 | 0 exceptions, > 20 | 0 of 42 | HELD |
+| Q4 | 11 false; 3 / 3 | 11 false; 3 / 3 | HELD |
+| Q5 | 12–25 / 3–5; `accum_block_on_pendingBlockContent` breaks; the writer does not | 13 / 4; it does not break; the writer does not | count HELD; REFUTED on one name: that lemma takes the field as a premise of its own, so the break is at its caller `accum_block_pending` |
+
+**Gates.**  `Tests/AdversarialInstantiation.lean`: namespace `P217` (five `#guard`s, 2 checks), adversarial tests 65395 → 65397 (65401 with item 618's `P218` on the merged tree).  No guard pin moved.  Full `lake build` 2671 jobs; `run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` pass.  Not run: suite runner, event score, `check-hygiene`; no lemma added, so no axiom census.
+
+**NEXT —** the cover's `∨ True`, continued.  (1) On the owner's word: read `accum_flow_open_depth0`'s use of the tail (is a sequence open on the park's column there?), then state the writer's fact (`G` false at `pendingMapValue`'s index) as a lemma off the park's fields or as a field, instantiate it and price it; only then the guarded restatement itself, with the `GhostIndexCensus` reading taken off a build.  (2) Item 610's (2): the callers of `content_dispatch_routed` and `h_alt`.  (3) Item 608's (2): the slot branch of `h_seqFramesV`.  (4) Item 608's (3): re-classify `COVER-ALL-608`'s 31 sites, then the family deletion at the park fields in one flip.  (5) Item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.
+
 ### Item 618 (2026-12-11)
 
 **The `:` that resumes a mapping level off the frames' state BUILT (`colonStay_of_frames0`, `colonStay_of_landing`, `levelsOf_stay_colon`): the level goes on with an entry on an empty key, an explicit value included; the 21 `:` resume stays PRICED by what the scanner holds (`P218`): 14 explicit values, 6 empty keys, 1 behind a `?` line the preprocess cleared.**
