@@ -23061,11 +23061,11 @@ lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_
     L4YAML.Proofs.StreamAccum.seed_accum "--- [a]" (StreamBridge.scanSeed "--- [a]") rfl
   obtain ⟨s_fpsv, s_fni, s_akpi⟩ := L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv "--- [a]" (StreamBridge.scanSeed "--- [a]") rfl
   have hb1 : ScanBundle s1 := ScanBundle.step h_ok
-    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩
+    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni, KeyHistory.seed "--- [a]"⟩
   obtain ⟨g', bl', fl', sn', b', a1, a2, a3, a4, a5, a6, _⟩ :=
     scanNextToken_accum_step (StreamBridge.scanSeed "--- [a]") ⟨"--- [a]".toList, 0⟩ sp_s sp_s sp_s sp_s s1
       (b := false) q1 s_kbc s_scf (.nil sp_s) s_fl (fun _ => s_pn) nofun s_corr (fun h => absurd h s_n1)
-      s_base s_mono s_sound s_cf s_lkt h_ok
+      s_base s_mono s_sound s_cf s_lkt (KeyHistory.seed "--- [a]") h_ok
   have hd : (match stateAt "--- [a]" 1 with
       | some s => decide (s.flowLevel = 0 ∧ s.directivesPresent = false ∧ s.input = "--- [a]" ∧ s.offset = 3 ∧
           s.col = 3 ∧ s.needIndentCheck = false ∧ s.peek? = some ' ')
@@ -23302,7 +23302,7 @@ lemma seed_openFacts (input : String) (s_prep : ScannerState) (c : Char)
     | nil sp tl => exact ⟨#[], 0, KmSound.empty _ 0, fun n _ => ⟨.nil _ _, by omega⟩⟩
     | «open» d ks km tl sp_block sp_cur h => cases h
   exact ⟨sp, sp, sp, sp, sp, sp, [], [], 0, s1, .nil sp, h_flowT, s_pn, s_corr,
-    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩,
+    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni, KeyHistory.seed input⟩,
     .single _ sp sp sp [] [] h_prefix (.none _) (.nil _), by simpa using h_go,
     .inr (.inl ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_prefix⟩)⟩
 

@@ -281,8 +281,9 @@ def expectedBinders : List String :=
 -- 2026-11-15 (item 520): edges 109 → 110, DECLINE 21 → 22 — `FlowArm.openNest.h_klay` (the T fold's carrier) has the
 -- arm's shape (`simpleKeyAllowed = true ∧ … ∨ KeyAfterValueLayout sc`); `accum_step_flow` forwards the gap tuple's
 -- `h_klay` into it at the two nested-open sites, which the census reads as a DECLINE (no `Or.inl` written).
+-- Row 12: the map guard reads two armed saves and six projections at the indicator landings.
 def expectedTally : String :=
-  "edges=115 skipped=41 DECLINE=22 FIELD=7 PAY=17 RELAY=37 VIA=32"
+  "edges=123 skipped=41 DECLINE=22 FIELD=7 PAY=19 RELAY=43 VIA=32"
 
 run_cmd do
   let env ← getEnv
@@ -316,7 +317,7 @@ run_cmd do
 -- each (the `h_outer` decision moved from the park's cover to the prepared register).
 -- Item 604: 10 → 12 and 6 → 8 — each landing reads the save twice more, as the fresh-key premise of the cover it relays.
 def expectedProjections : List String :=
-  [ "12 accum_block_on_pendingBlockContent", "8 accum_block_on_closeThenBlock" ]
+  [ "11 accum_block_on_closeThenBlock", "15 accum_block_on_pendingBlockContent" ]
 
 run_cmd do
   let (es, _) ← armEdges ``L4YAML.Proofs.StreamAccum.landing_or_park_ska

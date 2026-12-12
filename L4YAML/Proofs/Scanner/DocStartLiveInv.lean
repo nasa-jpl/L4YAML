@@ -35,8 +35,9 @@ public import L4YAML.Proofs.Scanner.ColFloor
     * `stack` — a stacked possible key sits after a non-boundary, or is the
       outermost (`j = 0`) with `currentIndent < key.col`;
     * `tail` / `stackTail` — no boundary token sits at or after a possible
-      key's `tokenIndex` (`TailOK`), so `scanValue`'s retroactive `.key` /
-      `.blockMappingStart` insertion stays shape-safe.
+      key's `tokenIndex`, so `scanValue`'s retroactive `.key` /
+      `.blockMappingStart` insertion stays shape-safe. Stacked keys and keys that survive
+      preprocessing also have no block entry in that suffix (`TailOK`).
 
     Priority 94 (Tests/AdversarialInstantiation.lean) instantiates every clause on
     971 reached states before these proofs; the `simpleKeyAllowed` arm of `slot`
@@ -67,8 +68,19 @@ def SlotOK (L : List YamlToken) (fl : Nat) (ci : Int) (al : Bool) (k : SimpleKey
   Bnd (lastReal (L.take k.tokenIndex)) = false ∨
     (fl = 0 ∧ (ci < (k.pos.col : Int) ∨ al = true))
 
-/-- No boundary token from index `idx` on. -/
-def TailOK (L : List YamlToken) (idx : Nat) : Prop := ∀ t ∈ L.drop idx, Bnd (some t) = false
+/-- A block entry re-arms saving. The key it leaves behind cannot be spent. -/
+def tailStop (t : YamlToken) : Bool := Bnd (some t) || t == .blockEntry
+
+lemma bnd_of_tailStop {t : YamlToken} (h : tailStop t = false) : Bnd (some t) = false :=
+  (Bool.or_eq_false_iff.mp h).1
+
+/-- No boundary or block entry from index `idx` on. -/
+def TailOK (L : List YamlToken) (idx : Nat) : Prop := ∀ t ∈ L.drop idx, tailStop t = false
+
+/-- After preprocessing, both the slot and its tail are free of the stale-key exception. -/
+def StrongSlot (s : ScannerState) : Prop :=
+  s.simpleKey.possible = true →
+    SlotOK (vals s) s.flowLevel s.currentIndent false s.simpleKey ∧ TailOK (vals s) s.simpleKey.tokenIndex
 
 structure LiveInv (s : ScannerState) : Prop where
   head : (vals s)[0]? = some .streamStart
@@ -81,17 +93,22 @@ structure LiveInv (s : ScannerState) : Prop where
   stack : ∀ j (h : j < s.simpleKeyStack.size), s.simpleKeyStack[j].possible = true →
     Bnd (lastReal ((vals s).take s.simpleKeyStack[j].tokenIndex)) = false ∨
       (j = 0 ∧ s.currentIndent < (s.simpleKeyStack[j].pos.col : Int))
-  tail : s.simpleKey.possible = true → TailOK (vals s) s.simpleKey.tokenIndex
+  tail : s.simpleKey.possible = true →
+    (∀ t ∈ (vals s).drop s.simpleKey.tokenIndex, Bnd (some t) = false) ∧
+    ((s.flowLevel = 0 → s.simpleKeyAllowed = false) → TailOK (vals s) s.simpleKey.tokenIndex)
   stackTail : ∀ j (h : j < s.simpleKeyStack.size), s.simpleKeyStack[j].possible = true →
     TailOK (vals s) s.simpleKeyStack[j].tokenIndex
 
 lemma TailOK_append (L M : List YamlToken) (idx : Nat) (hk : idx ≤ L.length)
-    (h : TailOK L idx) (hM : ∀ t ∈ M, Bnd (some t) = false) : TailOK (L ++ M) idx := by
+    (h : TailOK L idx) (hM : ∀ t ∈ M, tailStop t = false) : TailOK (L ++ M) idx := by
   intro t ht
   rw [List.drop_append_of_le_length hk] at ht
   rcases List.mem_append.1 ht with ht | ht
   · exact h t ht
   · exact hM t ht
+
+lemma TailOK.live {L : List YamlToken} {i : Nat} (h : TailOK L i) :
+    ∀ t ∈ L.drop i, Bnd (some t) = false := fun t ht => bnd_of_tailStop (h t ht)
 
 /-- Key transport: a still-possible key is the old one. -/
 def KeyTr (s s' : ScannerState) : Prop :=
@@ -143,7 +160,8 @@ lemma LiveInv.ext (s s' : ScannerState) (hI : LiveInv s) (M : List YamlToken)
       Bnd (lastReal ((vals s).take s.simpleKey.tokenIndex)) = false ∨ s'.simpleKeyAllowed = true)
     (hMb : s'.simpleKey.possible = true ∨
       (∃ j, ∃ h : j < s'.simpleKeyStack.size, s'.simpleKeyStack[j].possible = true) →
-      ∀ t ∈ M, Bnd (some t) = false)
+      ∀ t ∈ M, tailStop t = false)
+    (hclean : s'.simpleKey.possible = true → TailOK (vals s) s.simpleKey.tokenIndex)
     (hkey : KeyTr s s') (hst : s'.simpleKeyStack = s.simpleKeyStack)
     (hkl : s.simpleKey.possible = true → s.simpleKey.tokenIndex ≤ (vals s).length)
     (hsl : ∀ j (h : j < s.simpleKeyStack.size), s.simpleKeyStack[j].possible = true →
@@ -204,7 +222,8 @@ lemma LiveInv.ext (s s' : ScannerState) (hI : LiveInv s) (M : List YamlToken)
     obtain ⟨hp0, hidx, _⟩ := hkey hp
     have hM' := hMb (Or.inl hp)
     rw [hv, hidx]
-    exact TailOK_append _ _ _ (hkl hp0) (hI.tail hp0) hM'
+    have ht := TailOK_append _ _ _ (hkl hp0) (hclean hp) hM'
+    exact ⟨ht.live, fun _ => ht⟩
   stackTail := by
     intro j hj hp
     have hM' := hMb (Or.inr ⟨j, hj, hp⟩)
@@ -216,6 +235,7 @@ lemma LiveInv.ext (s s' : ScannerState) (hI : LiveInv s) (M : List YamlToken)
     only go up; the key is unchanged or cleared. -/
 lemma LiveInv.ofFields (s t : ScannerState) (ht : t.tokens = s.tokens)
     (hind : t.indents = s.indents) (hfl : t.flowLevel = s.flowLevel)
+    (ha : s.simpleKeyAllowed = true → t.simpleKeyAllowed = true)
     (hal : t.simpleKey.possible = true → s.simpleKeyAllowed = true → s.flowLevel = 0 →
       ¬ s.currentIndent < (s.simpleKey.pos.col : Int) →
       Bnd (lastReal ((vals s).take s.simpleKey.tokenIndex)) = false ∨ t.simpleKeyAllowed = true)
@@ -239,7 +259,11 @@ lemma LiveInv.ofFields (s t : ScannerState) (ht : t.tokens = s.tokens)
     exact hI.stack j hj hp
   · intro hp
     obtain ⟨hp0, hidx, _⟩ := hkey hp
-    rw [hv, hidx]; exact hI.tail hp0
+    rw [hv, hidx]
+    refine ⟨(hI.tail hp0).1, fun h => (hI.tail hp0).2 ?_⟩
+    intro hz
+    rw [← hfl] at hz
+    exact Bool.eq_false_iff.mpr fun he => Bool.false_ne_true ((h hz).symm.trans (ha he))
   · intro j hj hp
     simp only [hst] at hj hp ⊢
     rw [hv]; exact hI.stackTail j hj hp
@@ -248,13 +272,14 @@ lemma LiveInv_skipToContent (s s1 : ScannerState) (h : skipToContent s = .ok s1)
     (hI : LiveInv s) : LiveInv s1 :=
   LiveInv.ofFields s s1 (skipToContent_preserves_tokens s s1 h)
     (skipToContent_preserves_indents s s1 h) (skipToContent_preserves_flowLevel s s1 h)
+    (fun hb => FlowSync.skipToContent_simpleKeyAllowed_mono s s1 hb h)
     (fun _ hb _ _ => Or.inr (FlowSync.skipToContent_simpleKeyAllowed_mono s s1 hb h))
     (KeyTr.ofEq (skipToContent_preserves_simpleKey s s1 h))
     (skipToContent_preserves_simpleKeyStack s s1 h) hI
 
 lemma LiveInv_needIndentCheck (s : ScannerState) (hI : LiveInv s) :
     LiveInv { s with needIndentCheck := false } :=
-  LiveInv.ofFields s _ rfl rfl rfl (fun _ h _ _ => Or.inr h) (KeyTr.ofEq rfl) rfl hI
+  LiveInv.ofFields s _ rfl rfl rfl (fun h => h) (fun _ h _ _ => Or.inr h) (KeyTr.ofEq rfl) rfl hI
 
 /-! ### The unwind: `blockEnd`s after a non-boundary -/
 
@@ -341,7 +366,7 @@ lemma LiveInv_unwindIndents (s : ScannerState) (col : Int) (hc : -1 ≤ col)
       · rw [hBr'.currentIndent_of_size_le_one h]; omega
     have hall' : ∀ t ∈ (.blockEnd :: M), t = .blockEnd := by
       intro t ht; simp at ht; rcases ht with rfl | ht; rfl; exact hall t ht
-    have hMb : ∀ t ∈ (.blockEnd :: M), Bnd (some t) = false := by
+    have hMb : ∀ t ∈ (.blockEnd :: M), tailStop t = false := by
       intro t ht; rw [hall' t ht]; rfl
     refine ⟨?_, ?_, fun _ => hBr, fun _ => hBr, (fun h => by rw [hBr] at h; cases h), ?_, ?_, ?_, ?_⟩
     · rw [hM]
@@ -371,7 +396,14 @@ lemma LiveInv_unwindIndents (s : ScannerState) (col : Int) (hc : -1 ≤ col)
     · intro hp
       rw [hk] at hp ⊢
       rw [hM]
-      exact TailOK_append _ _ _ (by have := keyLen_of_AllKeysValid s hA hp; omega) (hI.tail hp) hMb
+      constructor
+      · intro t ht
+        rw [List.drop_append_of_le_length (by have := keyLen_of_AllKeysValid s hA hp; omega)] at ht
+        exact (List.mem_append.mp ht).elim ((hI.tail hp).1 t) (fun h => bnd_of_tailStop (hMb t h))
+      · intro ha
+        rw [← hr, unwindIndentsLoop_preserves_simpleKeyAllowed] at ha
+        rw [unwindIndentsLoop_preserves_flowLevel] at ha
+        exact TailOK_append _ _ _ (by have := keyLen_of_AllKeysValid s hA hp; omega) ((hI.tail hp).2 ha) hMb
     · intro j hj hp
       simp only [hst] at hj hp ⊢
       rw [hM]
@@ -395,7 +427,7 @@ lemma LiveInv.ofSave (s t : ScannerState) (ph : Positioned YamlToken) (hph : ph.
     intro u hu; simp at hu; rcases hu with rfl | rfl <;> rfl
   have hlr : lastReal (vals s ++ [.placeholder, .placeholder]) = lastReal (vals s) :=
     lastReal_append_ph _ _ hphs
-  have hMb : ∀ u ∈ ([.placeholder, .placeholder] : List YamlToken), Bnd (some u) = false := by
+  have hMb : ∀ u ∈ ([.placeholder, .placeholder] : List YamlToken), tailStop u = false := by
     intro u hu; simp at hu; rcases hu with rfl | rfl <;> rfl
   have hlen : (vals s).length = s.tokens.size := vals_length s
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -425,10 +457,12 @@ lemma LiveInv.ofSave (s t : ScannerState) (ph : Positioned YamlToken) (hph : ph.
     exact hI.stack j hj hp
   · intro _
     rw [hv, hki]
-    intro u hu
-    rw [List.drop_append_of_le_length (by omega),
-      show (vals s).drop s.tokens.size = [] from List.drop_of_length_le (by omega)] at hu
-    exact hMb u hu
+    have ht : TailOK (vals s ++ [.placeholder, .placeholder]) s.tokens.size := by
+      intro u hu
+      rw [List.drop_append_of_le_length (by omega),
+        show (vals s).drop s.tokens.size = [] from List.drop_of_length_le (by omega)] at hu
+      exact hMb u hu
+    exact ⟨ht.live, fun _ => ht⟩
   · intro j hj hp
     simp only [hst] at hj hp ⊢
     rw [hv]
@@ -449,7 +483,7 @@ lemma LiveInv_closeStaleExplicitKey (s : ScannerState) (hI : LiveInv s) :
   rcases closeStaleExplicitKey_cases s with h | ⟨c, _, h⟩
   · rw [h]; exact hI
   · rw [h]
-    exact LiveInv.ofFields s _ rfl rfl rfl (fun _ h _ _ => Or.inr h) (KeyTr.ofEq rfl) rfl hI
+    exact LiveInv.ofFields s _ rfl rfl rfl (fun h => h) (fun _ h _ _ => Or.inr h) (KeyTr.ofEq rfl) rfl hI
 
 /-! ### Preprocessing -/
 
@@ -501,7 +535,7 @@ lemma LiveInv_scanDocumentStart (s : ScannerState) (hB : SentinelBase s) (hA : A
   have hIu := LiveInv_unwindIndents s (-1) (by omega) hB hA hI
   have hAu := unwindIndents_preserves_AllKeysValid s (-1) hA
   have hind := scanDocumentStart_indents s
-  refine LiveInv.ext _ _ hIu [.documentStart] hv ?_ hind ?_ ?_ ?_ (KeyTr.ofCleared hk) ?_ ?_ ?_
+  refine LiveInv.ext _ _ hIu [.documentStart] hv ?_ hind ?_ ?_ ?_ (fun hp => by rw [hk] at hp; cases hp) (KeyTr.ofCleared hk) ?_ ?_ ?_
   · intro t ht _; simp at ht; subst ht; exact ⟨rfl, rfl⟩
   · rw [scanDocumentStart_preserves_flowLevel, unwindIndents_preserves_flowLevel]
   · intro hp; rw [hk] at hp; cases hp
@@ -544,10 +578,12 @@ lemma scanDirective_allowDirectives_true (s s' : ScannerState) (h : scanDirectiv
   · contradiction
   · rename_i hn; simpa using hn
 
-lemma LiveInv_scanDirective (s s' : ScannerState) (h : scanDirective s = .ok s')
+lemma LiveInv_scanDirective (s s' : ScannerState) (hS : StrongSlot s) (h : scanDirective s = .ok s')
     (hD : DirInv s) (hB : SentinelBase s) (hA : AllKeysValid s) (hI : LiveInv s) : LiveInv s' := by
   obtain ⟨hv, _, _⟩ := scanDirective_fields s s' h
   have hq : Quiet s := hD.quiet (scanDirective_allowDirectives_true s s' h)
+  have hk := scanDirective_preserves_simpleKey s s' h
+  have ht := fun (hp : s'.simpleKey.possible = true) => (hS (by rwa [hk] at hp)).2
   have hal : s'.simpleKey.possible = true → s.simpleKeyAllowed = true → s.flowLevel = 0 →
       ¬ s.currentIndent < (s.simpleKey.pos.col : Int) →
       Bnd (lastReal ((vals s).take s.simpleKey.tokenIndex)) = false ∨ s'.simpleKeyAllowed = true := by
@@ -564,11 +600,11 @@ lemma LiveInv_scanDirective (s s' : ScannerState) (h : scanDirective s = .ok s')
   rcases hv with hv | ⟨d, hv, hd⟩
   · exact LiveInv.ext s s' hI [] (by rw [hv]; simp) (fun t ht => by simp at ht)
       (scanDirective_preserves_indents h) (scanDirective_preserves_flowLevel s s' h) hal
-      (fun _ t ht => by simp at ht) (KeyTr.ofEq (scanDirective_preserves_simpleKey s s' h))
+      (fun _ t ht => by simp at ht) ht (KeyTr.ofEq hk)
       (scanDirective_preserves_simpleKeyStack s s' h) hkl hsl
   · refine LiveInv.ext s s' hI [d] hv ?_
       (scanDirective_preserves_indents h) (scanDirective_preserves_flowLevel s s' h) hal
-      ?_ (KeyTr.ofEq (scanDirective_preserves_simpleKey s s' h))
+      ?_ ht (KeyTr.ofEq hk)
       (scanDirective_preserves_simpleKeyStack s s' h) hkl hsl
     · intro t ht _
       have htd : t = d := by simpa using ht
@@ -593,7 +629,7 @@ lemma flowLevel_zero_of_marker_guard (s : ScannerState)
 
 lemma LiveInv_dispatchStructural (s : ScannerState) (c : Char) (s' : ScannerState)
     (h : scanNextToken_dispatchStructural s c = .ok (some s'))
-    (hD : DirInv s) (hF : FlowSync s) (hB : SentinelBase s) (hA : AllKeysValid s)
+    (hS : StrongSlot s) (hD : DirInv s) (hF : FlowSync s) (hB : SentinelBase s) (hA : AllKeysValid s)
     (hI : LiveInv s) : LiveInv s' := by
   unfold scanNextToken_dispatchStructural at h
   simp only [bind, pure, Pure.pure, Except.pure] at h
@@ -607,20 +643,16 @@ lemma LiveInv_dispatchStructural (s : ScannerState) (c : Char) (s' : ScannerStat
     | exact LiveInv_scanDocumentStart s hB hA hI
     | exact LiveInv_scanDocumentEnd _ _ (by assumption)
         (flowLevel_zero_of_marker_guard s (by assumption) (by assumption)) hF hB hA hI
-    | exact LiveInv_scanDirective _ _ (by assumption) hD hB hA hI
+    | exact LiveInv_scanDirective _ _ hS (by assumption) hD hB hA hI
 
 /-! ### After preprocessing the slot is in strong form (no stale arm) -/
 
 /-- The slot condition without the stale arm. -/
-def StrongSlot (s : ScannerState) : Prop :=
-  s.simpleKey.possible = true →
-    SlotOK (vals s) s.flowLevel s.currentIndent false s.simpleKey
-
 lemma StrongSlot.of_al_false (s : ScannerState) (hI : LiveInv s)
     (hb : s.simpleKeyAllowed = false) : StrongSlot s := by
   intro hp
   have := hI.slot hp
-  rwa [hb] at this
+  rw [hb] at this; exact ⟨this, (hI.tail hp).2 (fun _ => hb)⟩
 
 /-- After preprocessing the `al` arm is never needed. -/
 lemma hal_of_StrongSlot {s s' : ScannerState} (hkey : KeyTr s s') (hS : StrongSlot s) :
@@ -629,7 +661,7 @@ lemma hal_of_StrongSlot {s s' : ScannerState} (hkey : KeyTr s s') (hS : StrongSl
       Bnd (lastReal ((vals s).take s.simpleKey.tokenIndex)) = false ∨ s'.simpleKeyAllowed = true := by
   intro hp _ _ hnlt
   obtain ⟨hp0, _, _⟩ := hkey hp
-  rcases hS hp0 with h | ⟨_, h | h⟩
+  rcases (hS hp0).1 with h | ⟨_, h | h⟩
   · exact Or.inl h
   · exact absurd h hnlt
   · cases h
@@ -642,6 +674,7 @@ lemma StrongSlot_saveSimpleKey (s : ScannerState) (hI : LiveInv s) : StrongSlot 
     intro hp
     have hfl : 0 < s.flowLevel := by
       have := hin.1; unfold ScannerState.inFlow at this; simpa using this
+    refine ⟨?_, (hI.tail hp).2 (by omega)⟩
     rcases hI.slot hp with h | ⟨h0, _⟩
     · exact Or.inl h
     · omega
@@ -652,6 +685,10 @@ lemma StrongSlot_saveSimpleKey (s : ScannerState) (hI : LiveInv s) : StrongSlot 
       have hv : vals ({ s with tokens := (s.tokens.push ph).push ph } : ScannerState) = vals s ++ [.placeholder, .placeholder] := by
         simp [vals, toks, ← hph0]
       have hlen : (vals s).length = s.tokens.size := vals_length s
+      refine ⟨?_, ?_⟩
+      case refine_2 =>
+        change TailOK (vals { s with tokens := (s.tokens.push ph).push ph }) s.tokens.size
+        rw [hv, ← hlen]; simp [TailOK, tailStop, Bnd]
       show Bnd (lastReal ((vals { s with tokens := (s.tokens.push ph).push ph }).take s.tokens.size)) = false ∨
         (s.flowLevel = 0 ∧ (s.currentIndent < (s.currentPos.col : Int) ∨ false = true))
       rw [hv, take_append_of_le' _ _ _ (by omega),
@@ -715,14 +752,14 @@ lemma head_append {s : ScannerState} (hI : LiveInv s) (M : List YamlToken) :
 
 /-- A live, non-boundary token is appended, the key cleared and pushed. -/
 lemma LiveInv.flowStart (s s' : ScannerState) (t : YamlToken) (hlive : liveTok t = true)
-    (hnp : nonPh t = true) (hbnd : Bnd (some t) = false)
+    (hnp : nonPh t = true) (hbnd : tailStop t = false)
     (hv : vals s' = vals s ++ [t]) (hk : s'.simpleKey.possible = false)
     (hst : s'.simpleKeyStack = s.simpleKeyStack.push s.simpleKey) (hind : s'.indents = s.indents)
     (hF : FlowSync s) (hS : StrongSlot s) (hA : AllKeysValid s) (hI : LiveInv s) : LiveInv s' := by
   have hci : s'.currentIndent = s.currentIndent := by simp [ScannerState.currentIndent, hind]
   have hlr : lastReal (vals s') = some t := by rw [hv, lastReal_snoc, hnp]; rfl
-  have hBr : Bnd (lastReal (vals s')) = false := by rw [hlr]; exact hbnd
-  have hMb : ∀ u ∈ [t], Bnd (some u) = false := by
+  have hBr : Bnd (lastReal (vals s')) = false := by rw [hlr]; exact bnd_of_tailStop hbnd
+  have hMb : ∀ u ∈ [t], tailStop u = false := by
     intro u hu; simp at hu; subst hu; exact hbnd
   refine ⟨by rw [hv]; exact head_append hI _, ?_, fun _ => hBr, fun _ => hBr,
     (fun h => by rw [hBr] at h; cases h), (fun hp => by rw [hk] at hp; cases hp), ?_,
@@ -737,7 +774,7 @@ lemma LiveInv.flowStart (s s' : ScannerState) (t : YamlToken) (hlive : liveTok t
       exact hI.stack j hlt hp
     · simp only [Array.getElem_push, hlt, dite_false] at hp ⊢
       rw [take_append_of_le' _ _ _ (by have := keyLen_of_AllKeysValid s hA hp; omega)]
-      rcases hS hp with h | ⟨h0, h1 | h1⟩
+      rcases (hS hp).1 with h | ⟨h0, h1 | h1⟩
       · exact Or.inl h
       · right
         refine ⟨?_, h1⟩
@@ -752,19 +789,19 @@ lemma LiveInv.flowStart (s s' : ScannerState) (t : YamlToken) (hlive : liveTok t
       exact TailOK_append _ _ _ (by have := stackLen_of_AllKeysValid s hA j hlt hp; omega)
         (hI.stackTail j hlt hp) hMb
     · simp only [Array.getElem_push, hlt, dite_false] at hp ⊢
-      exact TailOK_append _ _ _ (by have := keyLen_of_AllKeysValid s hA hp; omega) (hI.tail hp) hMb
+      exact TailOK_append _ _ _ (by have := keyLen_of_AllKeysValid s hA hp; omega) (hS hp).2 hMb
 
 /-- A non-boundary token is appended after a non-boundary, the key popped back. -/
 lemma LiveInv.flowEnd (s s' : ScannerState) (t : YamlToken)
-    (hnp : nonPh t = true) (hbnd : Bnd (some t) = false)
+    (hnp : nonPh t = true) (hbnd : tailStop t = false)
     (hv : vals s' = vals s ++ [t]) (hpos : 0 < s.flowLevel) (hfl : s'.flowLevel = s.flowLevel - 1)
     (hk : s'.simpleKey = s.simpleKeyStack.back?.getD {})
     (hst : s'.simpleKeyStack = s.simpleKeyStack.pop) (hind : s'.indents = s.indents)
     (hF : FlowSync s) (hA : AllKeysValid s) (hI : LiveInv s) : LiveInv s' := by
   have hci : s'.currentIndent = s.currentIndent := by simp [ScannerState.currentIndent, hind]
   have hlr : lastReal (vals s') = some t := by rw [hv, lastReal_snoc, hnp]; rfl
-  have hBr : Bnd (lastReal (vals s')) = false := by rw [hlr]; exact hbnd
-  have hMb : ∀ u ∈ [t], Bnd (some u) = false := by
+  have hBr : Bnd (lastReal (vals s')) = false := by rw [hlr]; exact bnd_of_tailStop hbnd
+  have hMb : ∀ u ∈ [t], tailStop u = false := by
     intro u hu; simp at hu; subst hu; exact hbnd
   have hsz : s.simpleKeyStack.size = s.flowLevel := by have := hF.1; have := hF.2; omega
   refine ⟨by rw [hv]; exact head_append hI _, ?_, fun _ => hBr, fun _ => hBr,
@@ -802,8 +839,9 @@ lemma LiveInv.flowEnd (s s' : ScannerState) (t : YamlToken)
       obtain ⟨hlt, hk'⟩ := hb
       rw [← hk'] at hp ⊢
       rw [hv]
-      exact TailOK_append _ _ _ (by have := stackLen_of_AllKeysValid s hA _ hlt hp; omega)
+      have ht := TailOK_append _ _ _ (by have := stackLen_of_AllKeysValid s hA _ hlt hp; omega)
         (hI.stackTail _ hlt hp) hMb
+      exact ⟨ht.live, fun _ => ht⟩
   · intro j hj hp
     simp only [hst] at hj hp ⊢
     have hj' : j < s.simpleKeyStack.size := by simp at hj; omega
@@ -815,14 +853,14 @@ lemma LiveInv.flowEnd (s s' : ScannerState) (t : YamlToken)
 /-- A non-boundary token appended after a non-boundary with the key cleared and the
     rest untouched. -/
 lemma LiveInv.deadSnoc (s s' : ScannerState) (t : YamlToken)
-    (hnp : nonPh t = true) (hbnd : Bnd (some t) = false)
+    (hnp : nonPh t = true) (hbnd : tailStop t = false)
     (hv : vals s' = vals s ++ [t]) (hlast : Bnd (lastReal (vals s)) = false)
     (hk : s'.simpleKey.possible = false) (hst : s'.simpleKeyStack = s.simpleKeyStack)
     (hind : s'.indents = s.indents) (hA : AllKeysValid s) (hI : LiveInv s) : LiveInv s' := by
   have hci : s'.currentIndent = s.currentIndent := by simp [ScannerState.currentIndent, hind]
   have hlr : lastReal (vals s') = some t := by rw [hv, lastReal_snoc, hnp]; rfl
-  have hBr : Bnd (lastReal (vals s')) = false := by rw [hlr]; exact hbnd
-  have hMb : ∀ u ∈ [t], Bnd (some u) = false := by
+  have hBr : Bnd (lastReal (vals s')) = false := by rw [hlr]; exact bnd_of_tailStop hbnd
+  have hMb : ∀ u ∈ [t], tailStop u = false := by
     intro u hu; simp at hu; subst hu; exact hbnd
   refine ⟨by rw [hv]; exact head_append hI _, ?_, fun _ => hBr, fun _ => hBr,
     (fun h => by rw [hBr] at h; cases h), (fun hp => by rw [hk] at hp; cases hp), ?_,
@@ -945,9 +983,9 @@ lemma Bnd_lastReal_of_tail (L : List YamlToken) (idx : Nat) (h : TailOK L idx)
     (hex : ∃ u ∈ L.drop idx, nonPh u = true) : Bnd (lastReal L) = false := by
   obtain ⟨t, ht, _, hl⟩ := lastReal_append_real (L.take idx) (L.drop idx) hex
   rw [List.take_append_drop] at hl
-  rw [hl]; exact h t ht
+  rw [hl]; exact bnd_of_tailStop (h t ht)
 
-lemma TailOK_set (L : List YamlToken) (idx j : Nat) (t : YamlToken) (ht : Bnd (some t) = false)
+lemma TailOK_set (L : List YamlToken) (idx j : Nat) (t : YamlToken) (ht : tailStop t = false)
     (h : TailOK L idx) : TailOK (L.set j t) idx := by
   intro u hu
   rw [List.drop_set] at hu
@@ -1022,7 +1060,7 @@ lemma LiveInv.ofPieces (s s' : ScannerState) (hhead : (vals s')[0]? = some .stre
 
 /-- Tokens appended, key cleared. -/
 lemma LiveInv.clearedAppend (s s' : ScannerState) (M : List YamlToken)
-    (hv : vals s' = vals s ++ M) (hMb : ∀ t ∈ M, Bnd (some t) = false)
+    (hv : vals s' = vals s ++ M) (hMb : ∀ t ∈ M, tailStop t = false)
     (hshape : Shape (vals s')) (hlast : Bnd (lastReal (vals s')) = false)
     (hk : s'.simpleKey.possible = false) (hst : s'.simpleKeyStack = s.simpleKeyStack)
     (hci : 0 < s.simpleKeyStack.size → s'.currentIndent = s.currentIndent)
@@ -1080,7 +1118,10 @@ lemma LiveInv_scanBlockEntry (s s' : ScannerState) (h : scanBlockEntry s = .ok s
   · intro hp
     rw [hk] at hp ⊢
     rw [hv]
-    exact TailOK_append _ _ _ (by have := keyLen_of_AllKeysValid s hA hp; omega) (hI.tail hp) hMb
+    refine ⟨?_, fun ha => absurd (ha hfl') (by simp [hal'])⟩
+    intro t ht
+    rw [List.drop_append_of_le_length (by have := keyLen_of_AllKeysValid s hA hp; omega)] at ht
+    exact (List.mem_append.mp ht).elim ((hI.tail hp).1 t) (hMb t)
   · intro j hj; exfalso; rw [hst, hsz] at hj; exact absurd hj (by omega)
 
 lemma LiveInv_scanKey (s s' : ScannerState) (h : scanKey s = .ok s')
@@ -1091,7 +1132,7 @@ lemma LiveInv_scanKey (s s' : ScannerState) (h : scanKey s = .ok s')
   have hst := scanKey_preserves_simpleKeyStack s s' h
   have hsz : s.simpleKeyStack.size = s.flowLevel := by have := hF.1; have := hF.2; omega
   -- the token before the `.key` is not a boundary
-  have hpre : ∃ M, vals s' = vals s ++ M ++ [.key] ∧ LiveExt M ∧ (∀ t ∈ M, Bnd (some t) = false) ∧
+  have hpre : ∃ M, vals s' = vals s ++ M ++ [.key] ∧ LiveExt M ∧ (∀ t ∈ M, tailStop t = false) ∧
       Bnd (lastReal (vals s ++ M)) = false := by
     cases hin : s.inFlow with
     | true =>
@@ -1143,7 +1184,7 @@ lemma Bnd_lastReal_take_succ (L : List YamlToken) (idx : Nat) (hT : TailOK L idx
       have hmem : u ∈ L.drop idx := by
         rw [List.mem_iff_getElem?]
         exact ⟨0, by rw [List.getElem?_drop]; simpa using hu⟩
-      exact hT u hmem
+      exact bnd_of_tailStop (hT u hmem)
     | false =>
       simp only [Bool.false_eq_true, ↓reduceIte]
       rcases hprev with h | ⟨u', hu', hnu'⟩
@@ -1215,7 +1256,7 @@ lemma prepare_pieces (s1 : ScannerState) (hval : scanValueValidate s1 = .ok ())
   unfold scanValuePrepare
   split
   · rename_i hp
-    have hT := hI1.tail hp
+    have hT := (hS1 hp).2
     have hlt : s1.simpleKey.tokenIndex + 1 < (vals s1).length := by
       rw [vals_length]; exact (hA1.1 hp).2.1
     have hidx0 : s1.simpleKey.tokenIndex ≠ 0 := by
@@ -1250,7 +1291,7 @@ lemma prepare_pieces (s1 : ScannerState) (hval : scanValueValidate s1 = .ok ())
         dsimp only
         simp only [vals, toks_setIfInBounds]
         have hprev : Bnd (lastReal ((vals s1).take s1.simpleKey.tokenIndex)) = false := by
-          rcases hS1 hp with h | ⟨_, h | h⟩
+          rcases (hS1 hp).1 with h | ⟨_, h | h⟩
           · exact h
           · exact absurd h (by omega)
           · cases h
@@ -1268,7 +1309,7 @@ lemma prepare_pieces (s1 : ScannerState) (hval : scanValueValidate s1 = .ok ())
       have hfl : 0 < s1.flowLevel := by
         unfold ScannerState.inFlow at hin; simp at hin; omega
       have hprev : Bnd (lastReal ((vals s1).take s1.simpleKey.tokenIndex)) = false := by
-        rcases hS1 hp with h | ⟨h0, _⟩
+        rcases (hS1 hp).1 with h | ⟨h0, _⟩
         · exact h
         · omega
       obtain ⟨hs2, hl2, hh2⟩ := key_set_pieces _ _ hT hshape hhead hlt hidx0 (Or.inl hprev)
@@ -1320,7 +1361,7 @@ lemma LiveInv_scanValue (s s' : ScannerState) (h : scanValue s = .ok s')
   have hci1 : (scanValueClearKey s).currentIndent = s.currentIndent := by
     simp [ScannerState.currentIndent, hc1.1]
   have hI1 : LiveInv (scanValueClearKey s) :=
-    LiveInv.ofFields s _ ht1 hc1.1 hc1.2.2.1 (fun _ h _ _ => Or.inr (by rw [hal1]; exact h))
+    LiveInv.ofFields s _ ht1 hc1.1 hc1.2.2.1 (fun h => by rw [hal1]; exact h) (fun _ h _ _ => Or.inr (by rw [hal1]; exact h))
       (fun hp => by
         rcases hk1 with hk1 | hk1
         · exact KeyTr.ofEq hk1 hp
@@ -1380,10 +1421,10 @@ lemma LiveInv_dispatchBlock (s : ScannerState) (c : Char) (s' : ScannerState)
 
 /-- `s'` is `s` plus exactly one live, non-boundary token. -/
 def PushLive (s s' : ScannerState) : Prop :=
-  ∃ t, vals s' = vals s ++ [t] ∧ liveTok t = true ∧ Bnd (some t) = false
+  ∃ t, vals s' = vals s ++ [t] ∧ liveTok t = true ∧ tailStop t = false
 
 lemma PushLive.emitAt (s s0 : ScannerState) (p : YamlPos) (t : YamlToken)
-    (h0 : s0.tokens = s.tokens) (ht : liveTok t = true ∧ Bnd (some t) = false) :
+    (h0 : s0.tokens = s.tokens) (ht : liveTok t = true ∧ tailStop t = false) :
     PushLive s (s0.emitAt p t) :=
   ⟨t, by rw [vals_emitAt]; simp [vals, h0], ht.1, ht.2⟩
 
@@ -1588,9 +1629,9 @@ lemma LiveInv_dispatchContent (s : ScannerState) (c : Char) (s' : ScannerState)
     (h : scanNextToken_dispatchContent s c = .ok s')
     (hS : StrongSlot s) (hA : AllKeysValid s) (hI : LiveInv s) : LiveInv s' := by
   obtain ⟨⟨t, hv, hlive, hbnd⟩, hkey⟩ := dispatchContent_live s c s' h
-  refine LiveInv.ext s s' hI [t] hv (fun u hu _ => by simp at hu; subst hu; exact ⟨hlive, hbnd⟩)
+  refine LiveInv.ext s s' hI [t] hv (fun u hu _ => by simp at hu; subst hu; exact ⟨hlive, bnd_of_tailStop hbnd⟩)
     (L4YAML.Proofs.IndentStackBase.dispatchContent_preserves_indents h) ?_ (hal_of_StrongSlot hkey hS)
-    (fun _ u hu => by simp at hu; subst hu; exact hbnd) hkey ?_
+    (fun _ u hu => by simp at hu; subst hu; exact hbnd) (fun hp => (hS (hkey hp).1).2) hkey ?_
     (fun hp => by have := keyLen_of_AllKeysValid s hA hp; omega)
     (fun j hj hp => by have := stackLen_of_AllKeysValid s hA j hj hp; omega)
   · first
@@ -1623,14 +1664,14 @@ lemma LiveInv_scanNextToken (s s' : ScannerState) (hA : AllKeysValid s) (hD : Di
   split at h <;> (try (simp at h; done))
   split at h
   · simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
-    exact LiveInv_dispatchStructural s2 c _ (by assumption) hD2 hF2 hB2 hA2 hI2
+    exact LiveInv_dispatchStructural s2 c _ (by assumption) hS2 hD2 hF2 hB2 hA2 hI2
   · split at h <;> (try (simp at h; done))
     split at h <;> (try (simp at h; done))
     have hA3 := allowDir_ite_preserves_AllKeysValid s2 hA2
     have hI3 : LiveInv (if s2.allowDirectives = true then
         { s2 with allowDirectives := false, documentEverStarted := true } else s2) := by
       split
-      · exact LiveInv.ofFields s2 _ rfl rfl rfl (fun _ h _ _ => Or.inr h) (KeyTr.ofEq rfl) rfl hI2
+      · exact LiveInv.ofFields s2 _ rfl rfl rfl (fun h => h) (fun _ h _ _ => Or.inr h) (KeyTr.ofEq rfl) rfl hI2
       · exact hI2
     have hS3 : StrongSlot (if s2.allowDirectives = true then
         { s2 with allowDirectives := false, documentEverStarted := true } else s2) := by
@@ -1714,6 +1755,7 @@ lemma FlowSync_init (input : String) : FlowSync ((ScannerState.mk' input).emit .
 lemma LiveInv_consumeBOM (s : ScannerState) (hI : LiveInv s) : LiveInv s.consumeBOM :=
   LiveInv.ofFields s _ (consumeBOM_preserves_tokens s) (consumeBOM_indents s)
     (consumeBOM_preserves_flowLevel s)
+    (fun h => by show s.advance.simpleKeyAllowed = true; rw [advance_preserves_simpleKeyAllowed]; exact h)
     (fun _ h _ _ => Or.inr (by
       show s.advance.simpleKeyAllowed = true
       rw [advance_preserves_simpleKeyAllowed]; exact h))
