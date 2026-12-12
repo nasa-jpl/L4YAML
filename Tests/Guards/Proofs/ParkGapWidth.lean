@@ -584,7 +584,8 @@ def expectedLadder : List String :=
    -- 2026-12-02 (item 552): dispatchBlockIndicators holders 151 → 152 — `key_step_coupled` (StreamBridge) holds `h_dispatch`.
    -- Item 597 (2026-12-09): `seqTop_refuted_at_colon_cleared` holds the `:` dispatch (+1 holder).
    -- Item 604: +2 holders — `IndentStackCover.dispatchBlockIndicators_cover_at` and `resume_cover_of_indicator`.
-   "scanNextToken_dispatchBlockIndicators holders=155 edge=1 chain=0",
+   -- Row 12: indicator, landed and inherited read the dispatch. Only inherited also reads preprocessing.
+   "scanNextToken_dispatchBlockIndicators holders=158 edge=1 chain=0",
    -- 2026-11-08 (item 459, review): dispatchContent holders 170 → 173 — `ScannerShape.dispatchContent_{anchor,alias,tag}_trace`.
    -- 2026-11-08 (item 464, S3 slice (3) first PR): dispatchContent holders 173 → 175 — `ScannerShape.dispatchContent_{doubleQuoted,singleQuoted}_trace`.
    -- 2026-11-12 (item 486, S3 slice (4) PR 1): dispatchContent holders 175 → 180 — `TraceOf/ContentBridge`'s three twins
@@ -608,7 +609,7 @@ def expectedLadder : List String :=
    -- 2026-12-02 (item 551): preprocess holders 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b).
    -- 2026-12-02 (item 552): preprocess holders 262 → 263 — `key_step_coupled` (StreamBridge).
    -- 2026-12-06 (item 568): preprocess holders 265 → 266, edge 18 → 19, chain 4 → 5 — `docEnd_landing` (StreamBridge).
-   "scanNextToken_preprocess holders=296 edge=27 chain=8"]  -- item 618: 293 → 296, edge 26 → 27, `colonStay_of_landing` (edge +1), `colonStay_of_finished`, `colonStay_of_frames0`;  -- item 614: 289 → 293, `levelsOf_preprocess_suffix`, `stay_of_landing` (edge +1), `resumeStay_of_finished`, `resumeStay_of_frames0`;  -- item 612: 287 → 289, `marker_of_park`, `marker_of_frames0`;  -- item 609: 285 → 287, `open_of_landing` (edge +1), `nestedOpen_of_park`;  -- item 605: 282 → 285, `slots_of_akpi`, `rootColon_of_landing` (edge +1), `colonOpen_of_frames0`;  -- item 603: 280 → 282, `compactColon_of_block` (edge and chain +1), `levelsOf_open_colon_of_right`; item 600: 278 → 280, `compactOpen_of_block` (edge and chain +1), `indicatorOpen_of_frames0`; item 598: 274 → 278, `levelsOf_open_of_right`, `rootOpen_of_landing`, `rootOpen_of_frames0`, `rootOpen_of_docStart`
+   "scanNextToken_preprocess holders=297 edge=27 chain=8"]  -- item 618: 293 → 296, edge 26 → 27, `colonStay_of_landing` (edge +1), `colonStay_of_finished`, `colonStay_of_frames0`;  -- item 614: 289 → 293, `levelsOf_preprocess_suffix`, `stay_of_landing` (edge +1), `resumeStay_of_finished`, `resumeStay_of_frames0`;  -- item 612: 287 → 289, `marker_of_park`, `marker_of_frames0`;  -- item 609: 285 → 287, `open_of_landing` (edge +1), `nestedOpen_of_park`;  -- item 605: 282 → 285, `slots_of_akpi`, `rootColon_of_landing` (edge +1), `colonOpen_of_frames0`;  -- item 603: 280 → 282, `compactColon_of_block` (edge and chain +1), `levelsOf_open_colon_of_right`; item 600: 278 → 280, `compactOpen_of_block` (edge and chain +1), `indicatorOpen_of_frames0`; item 598: 274 → 278, `levelsOf_open_of_right`, `rootOpen_of_landing`, `rootOpen_of_frames0`, `rootOpen_of_docStart`
 
 /-- **What §1's proofs spend.**  `drop=false` is the non-circularity check
     items 242 and 243 also carry: a measurement of what the escape costs may

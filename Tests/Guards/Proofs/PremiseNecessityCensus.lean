@@ -419,7 +419,8 @@ def expectedModuleTallyP : String :=
 -- 2026-12-09 (item 590): eta +1 and READ +1, as `HypothesisReaderCensus` (the field `pendingBlockContent.h_lvl` and its reader `h_lvl_old`).
   -- Item 604: constants, decls +6, READ +16, RELAY +9, RETURN +7 — `resume_cover_of_indicator` and the cover relays of `h_resV_land` (see `HypothesisReaderCensus`).
   -- Item 608: constants, decls +3 and READ +6, as `HypothesisReaderCensus` (the cover relays through `pendingProps.h_closeFEV` and `h_valFV`).
-  "constants=1755 decls=1399 eta=615 FIELD=200 READ=1488 RELAY=2724 RETURN=183 UNUSED=27"
+  -- Row 12: the saved pair and the six guard writes, with the same 27 unused premises.
+  "constants=1780 decls=1417 eta=622 FIELD=207 READ=1506 RELAY=2766 RETURN=185 UNUSED=27"
 
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
 -- `_ ∨ True` population — its sibling's move, under this peel.  Item 288: and
