@@ -29834,6 +29834,188 @@ lemma qAColonB_stay {p1 t2 p2 s3 : ScannerState}
   · exact .inr (.inr hr)
   · exfalso; subst he1; revert hl; native_decide
 end P218
+namespace P219
+/-! **Priority 219 (item 619): the implicit key's `:`, by the key's own step.**
+Every depth-0 `:` at which, after the preprocess, a simple key is possible and saved LEFT of the
+cursor: the levels across the `:`, and the earlier step whose preprocess lands on the key's offset
+(the character there, the token behind, its landing against the top level, the levels its preprocess
+pops).  `after`: what a simple key is after every other depth-0 step.  Predictions K1–K5: item 619
+(committed before this instrument). -/
+open L4YAML L4YAML.Scanner
+structure Tally where
+  all : Nat := 0
+  line : Nat := 0
+  rows : List (String × Nat) := []
+  /-- After each depth-0 step, by its arm: `live` = a simple key possible, saved on the cursor's line,
+  and no new one allowed (the next preprocess keeps it); `stale` = the same with a new one allowed; `dead` otherwise. -/
+  after : List (String × Nat) := []
+  /-- The `:` side's premises of `keyColon_of_keyFrames0` hold (key on the line, behind the
+  cursor, right of the top level, no `?` on another line, the slots invariant, the line kept). -/
+  cons : Nat := 0
+  /-- Beside `cons`: the key's step is the step before, a one-line plain scalar where directives are
+  allowed (`keyContent_of_frames0`'s premises). -/
+  built : Nat := 0
+  /-- Beside `cons`: the key's step is the step before, a one-line plain scalar, directives closed. -/
+  closed : Nat := 0
+  deriving Repr, BEq
+
+def clsOf (c : Char) : String :=
+  if c == '&' || c == '!' then "prop" else if c == '[' || c == '{' then "flow"
+  else if c == '-' then "dash" else if c == '?' then "question" else if c == ':' then "colon"
+  else if c == '*' then "alias" else if c == '\'' || c == '"' then "quoted"
+  else if c == '|' || c == '>' then "blockScalar" else if c == '%' then "percent" else "plain"
+
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      let arr := sts.toArray
+      for i in [0:arr.size] do
+        let (pre, post) := arr[i]!
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, c)) =>
+            let onLine := post.simpleKey.possible && post.simpleKey.pos.line == post.line
+            let live := if !onLine then "dead" else if post.simpleKeyAllowed then "stale" else "live"
+            let arm := P180.armOf pre post
+            t := { t with after := P111.bumpS t.after s!"{arm}/{live}" }
+            if c == ':' && prep.simpleKey.possible && prep.simpleKey.pos.offset < prep.offset then
+              t := { t with all := t.all + 1,
+                            line := t.line + (if prep.simpleKey.pos.line == prep.line then 1 else 0) }
+              let rel := P191.relOf (P191.lv prep) (P191.lv post)
+              let consOk := prep.simpleKey.pos.line == prep.line &&
+                prep.currentIndent < (prep.col : Int) &&
+                prep.currentIndent < (prep.simpleKey.pos.col : Int) &&
+                (match prep.explicitKeyLine with | some l => l == prep.line | none => true) &&
+                P206.akpiFull pre && prep.line == pre.line
+              let prodOk := match (if i == 0 then none else some arr[i - 1]!) with
+                | some (pj, tj) =>
+                  (match scanNextToken_preprocess pj with
+                   | .ok (some (qj, cj)) =>
+                     (qj.offset == prep.simpleKey.pos.offset && clsOf cj == "plain" &&
+                       tj.line == qj.line && qj.currentIndent < (qj.col : Int), pj.allowDirectives)
+                   | _ => (false, false))
+                | none => (false, false)
+              t := { t with cons := t.cons + (if consOk then 1 else 0),
+                            built := t.built + (if consOk && prodOk.1 && prodOk.2 then 1 else 0),
+                            closed := t.closed + (if consOk && prodOk.1 && !prodOk.2 then 1 else 0) }
+              let mut key := "notFound"
+              for j in [0:i] do
+                let (pj, _) := arr[j]!
+                match scanNextToken_preprocess pj with
+                | .ok (some (qj, cj)) =>
+                  if qj.offset == prep.simpleKey.pos.offset then
+                    let (kj, _) := P160.kindOf (pj.tokens.toList.map (·.val))
+                    let top := (P191.lv qj).head?
+                    let wh := match top with
+                      | some (w, _) => if w == qj.col then "at" else if w < qj.col then "right" else "left"
+                      | none => "none"
+                    key := s!"{clsOf cj}|{kj}|{wh}|pop={(P191.lv pj).length - (P191.lv qj).length}|fl={pj.flowLevel}"
+                | _ => pure ()
+              t := { t with rows := P111.bumpS t.rows s!"{rel}|{key}" }
+          | _ => pure ()
+    | none => pure ()
+  return t
+
+def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def total (l : List (String × Nat)) : Nat := (l.map (·.2)).foldl (· + ·) 0
+def sel (p : String → Bool) : List (String × Nat) := corpus.rows.filter fun r => p r.1
+def has (k sub : String) : Bool := (k.splitOn sub).length > 1
+/-- G1 (K1): 122 implicit-key `:`, every key saved on the cursor's line. -/
+def g1 : Bool := corpus.all == 122 && corpus.line == 122 && total corpus.rows == 122
+/-- G2 (K2): 109 push a level, 13 keep it, none pops. -/
+def g2 : Bool := total (sel (·.startsWith "cons|")) == 109 && total (sel (·.startsWith "same|")) == 13
+/-- G3 (K3): the key's step is found for all; 92 with no level open, 17 right of the top level, 13 at
+it; 5 behind a preprocess pop. -/
+def g3 : Bool := total (sel (has · "notFound")) == 0 &&
+  total (sel (has · "|none|")) == 92 && total (sel (has · "|right|")) == 17 &&
+  total (sel (has · "|at|")) == 13 && total (sel (has · "|pop=1|")) == 5
+/-- G4 (K4): the key's first character: 106 plain, 6 quoted, 6 flow open, 4 property. -/
+def g4 : Bool := total (sel fun k => has k "|plain|") == 106 && total (sel fun k => has k "|quoted|") == 6 &&
+  total (sel fun k => has k "|flow|") == 6 && total (sel fun k => has k "|prop|") == 4
+/-- G5 (K5): a key the next preprocess keeps stands only behind content (628 of 666); behind `-` (118)
+and a directive (64) a saved key is stale (a new one is allowed); behind `:`, `?`, `---`, `...` none. -/
+def g5 : Bool := corpus.after == [("content/live", 628), ("colon/dead", 171), ("docStart/dead", 115),
+  ("docEnd/dead", 97), ("dash/stale", 118), ("question/dead", 29), ("directive/stale", 64), ("content/dead", 38)]
+/-- G6: `keyColon_of_keyFrames0`'s scanner premises hold at the 109 pushes and at no keep; 73 of them
+stand right behind a one-line plain scalar where directives are allowed (`keyContent_of_frames0`),
+20 behind one where they are closed. -/
+def g6 : Bool := corpus.cons == 109 && corpus.built == 73 && corpus.closed == 20
+#guard g1 && g2 && g3 && g4 && g5 && g6
+
+def aB : String := "a: b"
+/-- `aB` behind its `a`: the scanner's first step. -/
+def s1 : ScannerState := P214.contS (P205.prepS (scanSeed aB)) 'a'
+-- Refutable: accepted; `s1` is the scanner's own first step, with the key saved at column 0 and no
+-- level; the `:` opens the mapping level at the key's column.  A tab before the key is refused.
+#guard (scan aB).toOption.isSome && reprStr s1 == reprStr (P182.afterSeedStep aB) &&
+  s1.simpleKey.possible && s1.simpleKey.pos.col == 0 && P191.lv s1 == [] &&
+  (match scanNextToken s1 with | .ok (some s2) => P191.lv s2 == [(0, false)] | _ => false) &&
+  !(scan "\ta: b").toOption.isSome
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- The frames' state at the seed of `a: b`, built by hand: no level, the `noPending` park. -/
+lemma aB_seed : TFrames0 ⟨aB.toList, 0⟩ (scanSeed aB) := by
+  have hl : levelsOf (scanSeed aB) = [] := by native_decide
+  refine ⟨false, ⟨aB.toList, 0⟩, ⟨aB.toList, 0⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
+    ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide)
+        (.cons _ (by native_decide) ' ' _ (by native_decide)
+          (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))),
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- **`a: b`: the `:` opens the entry's level over the key `a`**, `keyContent_of_frames0` and
+`keyColon_of_keyFrames0` CONSUMED off the hand-built seed; the scanner premises are decided on the
+named states, the two surface sides (a tab in the key's indentation, the `:` at a line's start) kept. -/
+lemma aB_open {p1 t1 p2 s2 : ScannerState}
+    (h_pre1 : scanNextToken_preprocess (scanSeed aB) = .ok (some (p1, 'a')))
+    (h_c1 : ContentStep p1 t1 'a')
+    (h_pre2 : scanNextToken_preprocess t1 = .ok (some (p2, ':')))
+    (h_c2 : IndicatorStep p2 s2 ':') :
+    TFrames0 ⟨aB.toList, 0⟩ s2 ∨
+      (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p2 sp_prep ∧ sp_prep.col = p2.col ∧
+        ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
+      ∃ sp_prep sp_l, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p1 sp_prep ∧ GStar SSWhite sp_l sp_prep ∧
+        (sp_l.col ≠ 0 ∨ ∃ sa sb, GStar SSWhite sp_l sa ∧ SSWhite sa sb ∧ sa.chars.head? = some '\t' ∧
+          GStar SSWhite sb sp_prep) := by
+  have he1 := P205.prepS_eq h_pre1
+  have ht1 : t1 = s1 := by
+    have h := h_c1.2.2
+    subst he1
+    unfold s1 P214.contS P146.ad
+    rw [h]
+  have he2 := P205.prepS_eq h_pre2
+  rcases keyContent_of_frames0 aB_seed (by native_decide) (by native_decide) h_pre1 h_c1 (by decide)
+    (by subst ht1; subst he1; native_decide) with hK | hr
+  · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
+      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2
+      (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
+      (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
+      (fun l h => by
+        subst he2; subst ht1
+        have : (P205.prepS s1).explicitKeyLine = none := by native_decide
+        rw [this] at h; cases h) with h | h
+    · exact .inl h
+    · exact .inr (.inl h)
+  · exact .inr (.inr hr)
+end P219
+namespace P219Test
+def testImplicitColons (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P219 G1 the 122 implicit-key `:`: every key saved on the cursor's line" P219.g1
+  check state "P219 G2 109 push a level, 13 keep it, none pops" P219.g2
+  check state "P219 G3 the key's own step found for all: 92 with no level open, 17 right of the top level, 13 at it, 5 behind a pop" P219.g3
+  check state "P219 G4 the key's first character: 106 plain, 6 quoted, 6 flow open, 4 property" P219.g4
+  check state "P219 G5 a kept key stands only behind content (628 of 666); stale behind `-` and a directive" P219.g5
+  check state "P219 G6 the `:` side's premises hold at the 109 pushes; 73 behind a root plain key, 20 behind one with directives closed" P219.g6
+  check state "P219 `a: b` opens its mapping level at the key's column; a tab before the key is refused"
+    ((match scanNextToken P219.s1 with | .ok (some s2) => P191.lv s2 == [(0, false)] | _ => false) &&
+     !(scan "\ta: b").toOption.isSome)
+end P219Test
+
 namespace P218Test
 def testColonStays (state : IO.Ref TestCollector) : IO Unit := do
   check state "P218 G1 the 21 `:` resume stays: 14 the scanner's explicit value, 7 not; 1 of the 7 behind a `?` line the preprocess cleared" P218.g1
@@ -29843,6 +30025,200 @@ def testColonStays (state : IO.Ref TestCollector) : IO Unit := do
     ((match scanNextToken P218.s2 with | .ok (some s3) => P191.lv s3 == [(0, false)] | _ => false) &&
      !(scan "? a\n : b").toOption.isSome)
 end P218Test
+
+namespace P220
+/-! **Priority 220 (item 620): the guard's negation where a mapping value is awaited.**
+`P217.G` at a state whose last token is `.value`, on the two columns the entry can stand on: the
+`:` token's own (an explicit or keyless value) and the nearest `.key` token's behind it (an
+implicit key).  The fact the map-value writer would need to write the guarded tail of item 617.
+A tally over scanner states, not over parks, and not a proof.  Predictions R1–R3: item 620,
+written before this ran. -/
+open L4YAML L4YAML.Scanner
+
+def keyCol (ts : Array (Positioned YamlToken)) : Option Nat :=
+  (ts.toList.reverse.find? fun t => t.val == .key).map (·.pos.col)
+
+def cols (st : ScannerState) : List Nat :=
+  match st.tokens.back? with
+  | some t => (t.pos.col :: (keyCol st.tokens).toList).eraseDups
+  | none => []
+
+/-- Rows aimed at the writer: a `:` behind an explicit key holding a sequence, a mapping entry
+inside sequence entries, a property as the awaited value. -/
+def own : List String :=
+  ["?\n- a\n: v", "- ? - a\n  : b", "k:\n- ? a\n  : &p b\n- c", "- k: &p\n- v", "? - a\n  - b\n: &p x\n",
+   "- - k: &p v", "- a\n- k: &p\n    v\n- b", "- - a\n  - k: !t v\n- c", "k:\n- j: &p x\n- y", "- ?\n  - a\n  : &p b\n- c",
+   "- : &p x\n- y", "k:\n- : !t\n- y"]
+
+def rows : List String := (P217.rows ++ own).eraseDups
+
+/-- (writer states, column checks, exceptions, states where a column is `currentIndent`;
+property steps off a writer state, exceptions). -/
+def tally : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut w := 0; let mut k := 0; let mut wx := 0; let mut top := 0; let mut p := 0; let mut px := 0
+  for s in rows do
+    match P107.stepsOf s with
+    | some sts =>
+      for (pre, post) in sts do
+        if !post.inFlow && post.tokens.back?.map (·.val) == some .value then
+          w := w + 1
+          if (cols post).any fun c => (c : Int) == post.currentIndent then top := top + 1
+          for c in cols post do
+            k := k + 1
+            if P217.G post (c : Int) then wx := wx + 1
+        if !pre.inFlow && pre.tokens.back?.map (·.val) == some .value
+            && post.tokens.back?.map (·.val.isNodeProperty) == some true then
+          p := p + 1
+          if (cols pre).any fun c => P217.G post (c : Int) then px := px + 1
+    | none => pure ()
+  return (w, k, wx, top, p, px)
+
+#guard (own.filter fun r => (P107.stepsOf r).isNone).length == 0
+#guard tally == (226, 390, 0, 225, 30, 0)
+def g1 : Bool := tally.2.2.1 == 0 && tally.2.2.2.2.2 == 0
+end P220
+namespace P220Test
+def testWriterGuard (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P220 G1 observed: behind a `:` the guard is false on the `:` token's column and on the nearest key's (226 states, 390 checks), and stays false across a property step (30)" P220.g1
+end P220Test
+namespace P221
+/-! **Priority 221 (item 621): the parts of the writer's fact, where a mapping entry is open.**
+`P217.G st currentIndent = false` (item 620) read as two facts a producer of the map-value park
+could hold: the stack is strictly increasing with a mapping on top, and the token walk stops at a
+`.key`/`.value` token with no `-` token behind it.  States out of flow whose last token is `.value`
+or `.key`.  A tally over scanner states, not over parks, and not a proof.  Predictions U1–U5:
+item 621, written before this ran. -/
+open L4YAML L4YAML.Scanner
+
+def strict (a : Array IndentEntry) : Bool :=
+  (List.range (a.size - 1)).all fun i => a[i]!.column < a[i + 1]!.column
+
+/-- Index of the last `.key`/`.value` token on a column `≤ c`. -/
+def stop (ts : Array (Positioned YamlToken)) (c : Int) : Option Nat :=
+  (List.range ts.size).reverse.find? fun j =>
+    (ts[j]!.val == .key || ts[j]!.val == .value) && (ts[j]!.pos.col : Int) <= c
+
+/-- (`.value` states, `.key` states, `G` true, top absent or a sequence, stack not strict,
+no stop, a `-` token behind the stop; stop is the last token in `.value` / `.key` states, stop is
+earlier in `.value` / `.key` states, earlier stop not a `.key` on the column). -/
+def tally : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut v := 0; let mut q := 0; let mut gx := 0; let mut tx := 0; let mut mx := 0
+  let mut sx := 0; let mut bx := 0; let mut hv := 0; let mut hq := 0; let mut bv := 0
+  let mut bq := 0; let mut kx := 0
+  for s in P220.rows do
+    match P107.stepsOf s with
+    | some sts =>
+      for (_, post) in sts do
+        let last := post.tokens.back?.map (·.val)
+        if !post.inFlow && (last == some .value || last == some .key) then
+          let isV := last == some .value
+          if isV then v := v + 1 else q := q + 1
+          let c := post.currentIndent
+          if P217.G post c then gx := gx + 1
+          if post.indents.back?.map (·.isSequence) != some false then tx := tx + 1
+          if !strict post.indents then mx := mx + 1
+          match stop post.tokens c with
+          | none => sx := sx + 1
+          | some j =>
+            if (List.range post.tokens.size).any fun i => j < i && post.tokens[i]!.val == .blockEntry then
+              bx := bx + 1
+            if j + 1 == post.tokens.size then
+              if isV then hv := hv + 1 else hq := hq + 1
+            else
+              if isV then bv := bv + 1 else bq := bq + 1
+              if !(post.tokens[j]!.val == .key && (post.tokens[j]!.pos.col : Int) == c) then kx := kx + 1
+    | none => pure ()
+  return (v, q, gx, tx, mx, sx, bx, hv, hq, bv, bq, kx)
+
+#guard tally == (226, 41, 0, 0, 0, 0, 0, 63, 41, 163, 0, 0)
+def g1 : Bool :=
+  let (_, _, gx, tx, mx, sx, bx, _, _, _, bq, kx) := tally
+  gx == 0 && tx == 0 && mx == 0 && sx == 0 && bx == 0 && bq == 0 && kx == 0
+end P221
+namespace P221Test
+def testWriterParts (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P221 G1 observed: where a `:` or `?` token is last (226 + 41 states) the stack is strict with a mapping on top, and the walk stops at a `.key`/`.value` token with no `-` token behind it" P221.g1
+end P221Test
+namespace P223
+/-! **Priority 223 (item 623): the writer's parts by step shape.**  `P221`'s 267 states, classed by
+the step that made them, a heuristic over the two states and not the six producers themselves:
+`Q` a `?`, `Qc` a `?` behind an indicator on its line, `I` a `:` that writes its `.key` token, `P`
+the same behind properties, `E` a `:` under a pending explicit key, `C` / `Cc` any other `:`.
+A tally, not a proof.  Predictions W3–W4: item 623, written before this ran. -/
+open L4YAML L4YAML.Scanner
+
+def classOf (pre post : ScannerState) : String := Id.run do
+  let n := post.tokens.size
+  let last := post.tokens[n - 1]!
+  let prev : Option (Positioned YamlToken) :=
+    match (List.range pre.tokens.size).reverse.find?
+        (fun (i : Nat) => !(pre.tokens[i]!.val == YamlToken.placeholder)) with
+    | some i => some pre.tokens[i]!
+    | none => none
+  let compact : Bool := match prev with
+    | some p => (p.val == .blockEntry || p.val == .key || p.val == .value) &&
+        p.pos.line == last.pos.line
+    | none => false
+  if last.val == .key then return (if compact then "Qc" else "Q")
+  let kj := (List.range (n - 1)).reverse.find? fun (i : Nat) => post.tokens[i]!.val == YamlToken.key
+  let fresh : Bool := match kj with
+    | some j => !(decide (j < pre.tokens.size) && pre.tokens[j]!.val == YamlToken.key)
+    | none => false
+  if fresh then
+    let j := kj.get!
+    let nx : Option YamlToken :=
+      match (List.range (n - 1)).find?
+          (fun (i : Nat) => decide (j < i) && !(post.tokens[i]!.val == YamlToken.placeholder)) with
+      | some i => some post.tokens[i]!.val
+      | none => none
+    let props : Bool := match nx with
+      | some (.anchor _) => true
+      | some (.tag _ _) => true
+      | _ => false
+    return (if props then "P" else "I")
+  if pre.explicitKeyLine.isSome then return "E"
+  return (if compact then "Cc" else "C")
+
+/-- Per class: states, `G` true after, stack not strict before, top not a mapping before, stack
+not strict after, top not a mapping after, the step pushes, the stop is the step's last token,
+`G` true before on the column after. -/
+def tally : List (String × List Nat) := Id.run do
+  let mut m : List (String × List Nat) := []
+  for s in P220.rows do
+    match P107.stepsOf s with
+    | some sts =>
+      for (pre, post) in sts do
+        let last := post.tokens.back?.map (·.val)
+        if !post.inFlow && (last == some .value || last == some .key) then
+          let c := post.currentIndent
+          let k := classOf pre post
+          let b := fun (x : Bool) => if x then 1 else 0
+          let stopNew : Bool := match P221.stop post.tokens c with
+            | some j => j + 1 == post.tokens.size
+            | none => false
+          let row := [1, b (P217.G post c), b (!P221.strict pre.indents),
+            b (pre.indents.back?.map (·.isSequence) != some false),
+            b (!P221.strict post.indents),
+            b (post.indents.back?.map (·.isSequence) != some false),
+            b (post.indents.size > pre.indents.size), b stopNew, b (P217.G pre c)]
+          m := match m.find? (·.1 == k) with
+            | some _ => m.map fun (k', r') =>
+                if k' == k then (k', List.zipWith (· + ·) r' row) else (k', r')
+            | none => m ++ [(k, row)]
+    | none => pure ()
+  return m
+
+#guard tally ==
+  [("I", [193, 0, 0, 17, 0, 0, 168, 35, 3]), ("Q", [34, 0, 0, 0, 0, 0, 34, 34, 0]),
+   ("E", [28, 0, 0, 6, 0, 0, 0, 28, 2]), ("Qc", [7, 0, 0, 5, 0, 0, 7, 7, 0]),
+   ("C", [1, 0, 0, 0, 0, 0, 1, 0, 0]), ("P", [4, 0, 0, 0, 0, 0, 4, 0, 0])]
+def g1 : Bool :=
+  tally.all fun (_, r) => r[1]! == 0 && r[2]! == 0 && r[4]! == 0 && r[5]! == 0
+end P223
+namespace P223Test
+def testWriterShapes (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P223 G1 observed: in each of the six step shapes met (193 / 34 / 28 / 7 / 1 / 4 states) the guard is false after the step, the stack is strict before and after, and a mapping is on top after" P223.g1
+end P223Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -30363,6 +30739,10 @@ def collectTests : IO VerifiedSuiteResult := do
   SavedKeyTest.test state
   P217Test.testTailGuard state
   P218Test.testColonStays state
+  P219Test.testImplicitColons state
+  P220Test.testWriterGuard state
+  P221Test.testWriterParts state
+  P223Test.testWriterShapes state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

@@ -57250,3 +57250,233 @@ So 14 are the scanner's explicit value, 6 are empty keys with no `?` in sight, a
 **Gates.**  `lake build` 2,671 jobs, exit 0, 12 warnings.  Pins moved, all population, none shrink-only: `expectedCensus` (`ProducerDerivation.lean`) corrHyp 676 → 678 — `colonStay_of_landing` and `colonStay_of_finished` hold a cursor tie; `DispatchPrice.lean` stepHolders 2187 → 2190, `scanNextToken_preprocess` decls 293 → 296, ladder TYPED edge 42 → 43 and SURF edge 29 → 30, `ParkGapWidth.lean` preprocess holders 293 → 296 and edge 26 → 27 — the three `colonStay_…` lemmas hold the preprocess step (`colonStay_of_landing` the edge); `expectedDeadCensus` population 14314 → 14318, unreached 6177 → 6181, A-campaign 1342 → 1346 — the four new lemmas; A-orphan 87 unmoved.  `declaredGaps`: `(617, …)` added (the cover lane's item, open).  Text gates, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` green.  `adversarialinstantiation` 65,399 / 65,399; `run-all-tests` exit 0; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358.  Axioms: `levelsOf_stay_colon` the standard three; `colonStay_of_landing`, `colonStay_of_finished`, `colonStay_of_frames0` the standard three plus `dispatchBlockValue_full_prod`'s two `native_decide` call sites (through `colon_step`); no `sorryAx`.  The `P218` declarations (the adversarial file is not a module) were not profiled; their `native_decide` sites are their own.
 
 **NEXT —** the frames' indicator steps, continued.  (1) `colonStay_of_frames0`'s `h_key`: the landing's save at a park on column 0 (`preprocess_some_ssl_comments_landing` states it off column 0; the content parks would carry `simpleKeyAllowed` behind a node ended by a break), 1 corpus step.  (2) The 1 indentless `-` of item 614 and, as item 591's, the other four; the `OpenFinished` residue (11, with the 5 preprocess pops by `levelsOf_preprocess_suffix`); the implicit key's 122 `:` (the 14 `right/same` and 18 + 6 `left` of item 605's reading among them); `finish`.  (3) With the implicit key's `:` in place: instances of `nestedOpen_of_park` off a `:` park and a property run built by the frames' own steps (7 and 5 corpus steps), the same-line `-` / `?` behind them refuted or built (0 corpus steps), an instance of `marker_of_frames0` behind a finished node, `dashADashB_stay` and `qAColonB_stay` concluding `TFrames0` itself, an instance of `colonStay_of_frames0` on an empty key and behind a pop.  (4) When `ScanTraceGap.block` is restated over the frames, `colonOpen_of_frames0`'s and `colonStay_of_frames0`'s `h_akpi` is `Depth0`'s `akpi`, and the marker's directive-run side is `marker_of_depth0`'s; if a consumer needs `[189]`'s `explicit` entry for `? a⏎: b`, the `?` park's frame takes a second route then.  The under-run side of `flowOpen` stays held.  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 619 (2026-12-11)
+
+**The implicit key's `:` off its key's state BUILT for the push (`keyColon_of_keyFrames0`, `levelsOf_open_keyColon`), the key's state `TKeyFrames0` produced by a root plain scalar (`keyContent_of_frames0`, `keyContent_of_landing`); the 122 implicit-key `:` PRICED (`P219`): 109 push a level, 13 keep it; 73 of the 109 on the two built lemmas.**
+
+**The mandate.**  Item 618's NEXT, part (2), taken before part (1) (the largest piece first; part (1) is 1 corpus step): "(2) The 1 indentless `-` of item 614 and, as item 591's, the other four; the `OpenFinished` residue (11, with the 5 preprocess pops by `levelsOf_preprocess_suffix`); the implicit key's 122 `:` (the 14 `right/same` and 18 + 6 `left` of item 605's reading among them); `finish`."  This item takes the implicit key's `:` alone: the `:` whose saved key stands LEFT of the cursor, behind the node the content step parked.  `pendingContent` holds that node closed as a content node (`h_closable`) and nothing that reads it back as `[193]`/`[194]`'s key; the S side holds it as `ImplicitKeyPack ∨ KeyPackPunt` (`pendingContent.h_key`).
+
+**Predictions** (committed before `P219` was written).  The steps are the depth-0 `:` steps of the accepted corpus (`P113.allRows ++ P118.extraRows ++ P135.extraRows`, 172 by `P205.g5`) at which, after the preprocess, a simple key is possible and saved left of the cursor.
+- K1: 122 of the 172; at all of them the saved key is on the cursor's line.
+- K2: by the levels across the `:` (after the preprocess against after the step): pushed (`cons`) at 85 or more, kept (`same`) at 20 or more, none popped (the pops are the key's own step's).
+- K3: the step at which the key was saved (the earlier step whose preprocess lands on the key's offset) is found for all; its landing against the top level: right at 85 or more (what `content_of_frames0` builds), at the top level at 20 or more (its third side, not built), and its preprocess pops a level at 5 or more.
+- K4: the key's first step is a property (`&` / `!`) at 5 or more, a flow open (`[` / `{`) at 5 or more, content otherwise.
+- K5: a simple key is NOT possible after every depth-0 indicator, marker and directive step, so a key fact stated beside the park in `TFrames0` (a conjunct, not a constructor field) is paid vacuously by every producer but the content step's.
+
+**The reading** (`P219`, `Tests/AdversarialInstantiation.lean`; guards `g1`–`g6`).  122 of the 172 depth-0 `:` have a key saved left of the cursor, all 122 on the cursor's line.  By the levels across the `:` and the key's own step (the earlier step whose preprocess lands on the saved offset; found for all 122):
+
+| levels | key's landing | steps |
+|---|---|---|
+| pushed | no level open | 92 |
+| pushed | right of the top level | 17 |
+| kept | at the top level | 13 (5 behind a preprocess pop of the key's step) |
+
+The key's first character: plain 106, quoted 6, flow open 6, property 4.  After every depth-0 step (1,260), the saved key by the step's arm: behind content a key possible on the line with no new one allowed at 628 of 666 (38 none); behind `-` (118) and a directive (64) the flag is set on the line but a new key is allowed (the next preprocess re-saves: stale); behind `:` (171), `?` (29), `---` (115), `...` (97) none.  `g6`: the scanner premises of `keyColon_of_keyFrames0` (key on the line and behind the cursor, cursor and key right of the top level, no `?` pending on another line, `P206.akpiFull`) hold at the 109 pushes and at none of the 13 keeps; at 73 of the 109 the step before is a one-line plain scalar where directives are allowed (`keyContent_of_frames0`'s premises), at 20 one where they are closed, at 16 neither.
+
+**What was built** (`StreamBridge.lean`).  `TKeyFrames0 sp_start sc`: the state behind a key — the stream, the cursor, the landing `SSLComments` then `SIndent k` to the key, `TImplicitKey` from the key to any whitespace run behind it, the node route of the landing over `levelsOf sc`, the saved key possible at column `k`, directives closed, `SentinelBase`, `Mono`.  `levelsOf_open_keyColon`: a `:` behind a saved key right of the top level opens `FrameLevel.map` at the key's column over the levels before the preprocess.  `keyColon_of_keyFrames0`: off `TKeyFrames0`, the `:` gives `TFrames0` on `colon_step`'s `pendingMapValue`, the level opened by `TResumeFrames.mapOpen` with `TBlockMapEntry.implicitKeyNode`; the floor is `implicit_key_floor`'s; the key's inheritance across the preprocess is derived (`preprocess_some_savedKey_shape`), not taken.  Its other side is the cursor's run from a line's start.  `keyContent_of_landing`: a one-line plain scalar (`dispatchContent_plainScalar_key_prod`, `ImplicitKeyHead.yaml`) at a landing right of the top level is `TKeyFrames0`.  `keyContent_of_frames0`: the same off `TFrames0` where directives are allowed (the seed, behind `...`); its other side is a tab in the key's indentation or the scalar on the `...` line.  No statement of an existing lemma changed; `TResumeFrames`, `TPendingNodeF` and `TFrames0` are untouched.  Instance (`P219`): `a: b`, `aB_seed` by hand, `aB_open` off `keyContent_of_frames0` then `keyColon_of_keyFrames0`, the scanner premises decided on the named states; guards pin the scanner's own first step, the level opened at the key's column, and `⇥a: b` refused.
+
+**Not done.**  (a) `TKeyFrames0` is a second state beside `TFrames0`, not a park of it: a fold over the steps must carry both behind a content step (`content_of_frames0` gives `TFrames0`, `keyContent_of_frames0` gives `TKeyFrames0`, of the same step), and nothing yet says so in one statement.  (b) The key's state has one producer: a one-line plain scalar where directives are allowed, 73 of the 109 pushes.  The 20 behind a plain scalar with directives closed (behind `---`, `-`, `?`, `:` and their parks) need `keyContent_of_landing` called off each park's landing; the 16 others are the quoted (6), flow (6) and property (4) keys by count, not read row by row.  (c) The 13 keeps (the `:` whose key stands at the top mapping level: the next entry of an open mapping) are outside `keyColon_of_keyFrames0`: they need `TResumeFrames.mapNext` with `implicitKeyNode` and the key's step at the top level, which is `content_of_frames0`'s unbuilt third side.  (d) `keyColon_of_keyFrames0` takes `h_akpi` (as `colonOpen_of_frames0`).  (e) `aB_open` concludes "frames' state or two surface sides"; the sides are not refuted on `a: b`.  (f) The five declarations are called by each other and from the adversarial file only.
+
+**Predictions, scored.**
+
+| | Prediction | Verdict |
+|---|---|---|
+| K1 | 122 of 172, every key on the cursor's line | HELD (`g1`) |
+| K2 | pushed ≥ 85, kept ≥ 20, none popped | HELD on pushed (109) and popped (0); REFUTED on kept: 13.  The keeps are exactly the keys at the top level |
+| K3 | the key's step found for all; right ≥ 85, at the top level ≥ 20, a pop at ≥ 5 | HELD on found (122), right (92 with no level open + 17) and pops (5); REFUTED on at-the-top: 13 |
+| K4 | property ≥ 5, flow open ≥ 5, content otherwise | REFUTED on property (4); HELD on flow open (6); quoted (6) was not predicted apart |
+| K5 | no simple key possible after an indicator, marker or directive step | HELD behind `:`, `?`, `---`, `...`; REFUTED as stated behind `-` and a directive, where the flag is set but stale.  The design consequence held: the key fact is the content step's to pay, hence a state of its own rather than a conjunct of `TFrames0` |
+
+**Gates.**  `lake build` 2,671 jobs, exit 0, 12 warnings.  Pins moved, all population, none shrink-only: `expectedCensus` (`ProducerDerivation.lean`) corrHyp 678 → 679 — `keyContent_of_landing` takes the cursor's `ScannerSurfCorr`; `DispatchPrice.lean` stepHolders 2190 → 2194, `scanNextToken_preprocess` decls 296 → 300, ladder TYPED edge 43 → 44 and SURF edge 30 → 31, `ParkGapWidth.lean` preprocess holders 296 → 300 and edge 27 → 28 — the four new lemmas hold the preprocess step (one of them the edge; which was not read); `expectedDeadCensus` population 14318 → 14323, unreached 6181 → 6186, A-campaign 1346 → 1351 — the five new declarations; A-orphan 87 unmoved.  Text gates, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` green.  `adversarialinstantiation` 65,406 / 65,406 (65,408 with item 617 merged in; build, closure log, dashboard and dead census repeated on the merged tree, the suites not); `run-all-tests` exit 0; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358.  Axioms: `TKeyFrames0`, `levelsOf_open_keyColon` the standard three; `keyColon_of_keyFrames0` the standard three plus `dispatchBlockValue_full_prod`'s two `native_decide` call sites (through `colon_step`); `keyContent_of_landing`, `keyContent_of_frames0` the standard three plus the `native_decide` call sites of `ScalarProduction` and `StructureProduction` that `dispatchContent_plainScalar_key_prod` and the content dispatch carry (44 sites in 15 lemmas); no `sorryAx`.  The `P219` declarations (the adversarial file is not a module) were not profiled; their `native_decide` sites are their own.
+
+**NEXT —** the implicit key on the frames, continued.  (1) One statement for the state behind a content step: `TFrames0` and, where the scalar is a one-line plain key, `TKeyFrames0` — so that the fold takes `keyColon_of_keyFrames0` at a `:` and `content_of_frames0`'s consumers elsewhere.  (2) `keyContent_of_landing` off the parks where directives are closed (20 corpus pushes: behind `---`, `-`, `?`, `:`), then the quoted, flow and property keys (16: `ImplicitKeyHead.json` and the property run).  (3) The 13 keeps: the key's step at the top mapping level (`content_of_frames0`'s third side, with the 5 preprocess pops by `levelsOf_preprocess_suffix`) and the `:` by `mapNext` with `implicitKeyNode`.  (4) Item 618's NEXT (1), (3) and (4) stand as written; of its (2), the indentless `-`, the `OpenFinished` residue and `finish` remain.  The under-run side of `flowOpen` stays held.  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 620 (2026-12-11)
+
+**The guarded tail's second consumer READ and PAID in the flip from the first conjunct (`TAIL-GUARD-FLOWOPEN-620`: 12 errors / 3 declarations, was 13 / 4); the map-value writer's missing fact STATED, INSTANTIATED on the scanner's states (`P220`: 0 exceptions over 226 states / 390 column checks, 0 over 30 property steps) and PRICED as a premise (`WRITER-PREMISE-620`: 1 / 1) and as a park field (`WRITER-FIELD-620`: 6 errors / 6 declarations, one round); no library edit.**
+
+**The mandate.**  Item 617's NEXT (1): "read `accum_flow_open_depth0`'s use of the tail (is a sequence open on the park's column there?), then state the writer's fact (`G` false at `pendingMapValue`'s index) as a lemma off the park's fields or as a field, instantiate it and price it; only then the guarded restatement itself".  The owner's word (2026-12-11, CI down): go on with reading, testing and pricing; no restatement of a park field.  Item 619 is the trace lane's (`feature/frames-implicit-colons`), declared as a gap until it lands.
+
+**The second consumer (read in the file, then built in the flip).**  At the `pendingBlockContent` branch of `accum_flow_open_depth0` the goal is `∃ ks, ∀ sp_m, SSL … → KeyFrames … ks sp_m`.  Today the site answers with `FrameLevel.seq n :: ks` through `KeyFrames.seqLevel`, which is what asks for the tail.  The goal does not ask for the sequence level: `ks` itself, with the field's frames at `sp_m`, answers it.  Under the guarded field that is the first conjunct, so the question "is a sequence open on the park's column there" need not be answered.  `TAIL-GUARD-FLOWOPEN-620` is item 617's two patches plus this site rewritten to `⟨ks, fun sp_m h_ssl => (closeFV sp_m h_ssl).1⟩`: the declaration no longer breaks.
+
+**The writer's fact.**  At `accum_content_on_pendingMapValue_indented`, with `n` the park's index and `sc` its scanner state:
+
+```lean
+(sameIndentSequenceOpen sc.tokens (n : Int) ||
+  sc.indents.any (fun l => l.isSequence && l.column == (n : Int))) = false
+```
+
+It is item 617's `G sc n = false`, a `Bool` projection of the scanner state (Rule 8), with no connective counted by `GhostIndexCensus`.  Not stated in the library.
+
+**Predictions (written before `P220` or any flip ran; `scratch/620-predictions.md`, not committed).**  R0 `TAIL-GUARD-FLOWOPEN-620`: 12 errors / 3 declarations, `accum_flow_open_depth0` not among them.  R1: every post-step state out of flow whose last token is `.value` has `G` false on that token's column and on the column of the nearest `.key` token behind it; 0 exceptions over 211 states.  R2: in at least 200 of the 211 one of the two columns is `currentIndent`.  R3: from such a state, a step whose new last token is a node property keeps `G` false on both columns; 0 exceptions, population > 15.  R4 `WRITER-PREMISE-620`: 1 error / 1 declaration (`accum_content_pending`).  R5 `WRITER-FIELD-620`: 15–40 errors / 8–20 declarations, one round.
+
+**The instantiation (`P220`).**  `P217`'s rows (211 writer states, the population R1 and R2 were written on) and, added after the first reading `(211, 367, 0, 210, 20, 0)`, 12 rows aimed at the writer: a `:` behind an explicit key that holds a sequence, a mapping entry inside sequence entries, a property as the awaited value.  All 12 are accepted.
+
+| | Population | Exceptions |
+|---|---:|---:|
+| `G` false behind a `.value`, on the `:` token's column and the nearest key's | 226 states, 390 column checks | 0 |
+| one of the two columns is `currentIndent` | 225 of 226 | — |
+| `G` still false on both after a property step | 30 steps | 0 |
+
+**theorem-holds** on this grid.  It is a tally over scanner states, not over parks: "last token `.value`" stands in for `pendingMapValue`, and the two columns for its index `n`; that `n` is one of them was not read off the park's fields.
+
+**The prices.**  Each one round (a floor), the source restored identically each time (`1f11d9aa167ceeca`).
+
+| Flip | Errors / declarations | By declaration |
+|---|---|---|
+| `TAIL-GUARD-FLOWOPEN-620` | 12 / 3 | `accum_content_pending` 7, `accum_content_on_pendingBlock_indented` 4, `accum_block_pending` 1 |
+| `WRITER-PREMISE-620` (the fact as the lemma's last premise) | 1 / 1 | `accum_content_pending` 1, the call |
+| `WRITER-FIELD-620` (the fact as the last field of `pendingMapValue`, behind `h_next`) | 6 / 6 | one site each in `colon_open_map`, `question_open_map`, `colon_open_map_explicit`, `compact_open_map`, `colon_open_map_implicit`, `colon_open_map_props` |
+
+The premise flip moves the debt to the one caller and prices nothing else; the field flip is the price of carrying the fact.  Its six sites are the six constructions of the park, each an application missing the new argument; no destructuring breaks, since a positional pattern may stop short of the last field.  Whether each `…_open_map` producer can prove the fact from what it holds was not read.
+
+**A first reading of `WRITER-FIELD-620`, withdrawn.**  The spec first put the field behind `h_nodir`, four fields before the end, and read 32 errors / 10 declarations.  That count included positional patterns whose later names shifted onto the new field (in `accum_content_pending` the name `h_seqF168` bound the new fact), which a last field does not cause.  The review of this item's PR found it; the spec now appends the field and the 6 / 6 above is its reading.  `P220` says the fact holds at those states on 226 of them; it does not say from which premises.
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| R0 | 12 / 3; not `accum_flow_open_depth0` | 12 / 3; not among them | HELD |
+| R1 | 0 exceptions over 211 | 0 over 211 (0 over 226 with the added rows) | HELD |
+| R2 | at least 200 of 211 | 210 of 211 (225 of 226) | HELD |
+| R3 | 0 exceptions, > 15 | 0 of 20 (0 of 30) | HELD |
+| R4 | 1 / 1, `accum_content_pending` | 1 / 1, `accum_content_pending` | HELD |
+| R5 | 15–40 / 8–20 | 6 / 6 | REFUTED: the band was written for a field that shifts positional patterns; appended last it breaks only the constructions |
+
+**Gates.**  `Tests/AdversarialInstantiation.lean`: namespace `P220` (two `#guard`s, 1 check), adversarial tests 65401 → 65402.  `Scripts/Docs/ClosureLog.lean`: `(619, …)` declared.  No guard pin moved.  Full `lake build` 2671 jobs; `run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` pass.  Not run: suite runner, event score, `check-hygiene`; no lemma added, so no axiom census.
+
+**NEXT —** the cover's `∨ True`, continued.  (1) Read, at each of the six producers of `pendingMapValue` that `WRITER-FIELD-620` breaks, what it holds that gives `G` false on the park's index; state the fact as a lemma per producer and instantiate it before any edit.  (2) On the owner's word only: the guarded restatement of `pendingProps.h_closeFEV` and `pendingBlockContent.h_closeFV` with the new field, in one trial, the `GhostIndexCensus` reading taken off the build.  (3) Item 610's (2): the callers of `content_dispatch_routed` and `h_alt`.  (4) Item 608's (2)–(3) and item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.
+
+### Item 621 (2026-12-12)
+
+**The map-value writer's fact READ at its six producers and split into four parts; three of them INSTANTIATED (`P221`: 0 exceptions, 267 states); no producer holds all four; no library edit.**  Each of the six constructions of `pendingMapValue` holds the bounds that put the stack's top on the park's index.  One holds stack monotonicity, of the state before the step.  None holds the top's kind or anything about the token array.  Full build and gates below.
+
+**The mandate.**  Item 620's NEXT (1): "Read, at each of the six producers of `pendingMapValue` that `WRITER-FIELD-620` breaks, what it holds that gives `G` false on the park's index; state the fact as a lemma per producer and instantiate it before any edit."  This item reads and instantiates; it states the parts in prose and in `P221`, not as Lean lemmas, because no producer's premises reach the fact (below).
+
+**Predictions.**  Written before `P221` ran.  A writer state is a post-step state out of flow whose last token is `.value` or `.key`; `c` is its `currentIndent`.
+U1: `G post c = false`, 0 exceptions, at least 226 `.value` states and more than 20 `.key` states.
+U2: the top level exists and is a mapping, 0 exceptions.
+U3: the stack is strictly increasing, 0 exceptions.
+U4: the walk's stop (the last `.key`/`.value` token on a column `≤ c`) exists, and no `.blockEntry` token of any column stands behind it, 0 exceptions each.
+U5: in every `.key` state the stop is the last token; in `.value` states both classes (the last token, an earlier one) have more than 30 members; every earlier stop is a `.key` token on column `c`.
+U6, by reading: all six producers hold `h_dispatch`; one (`compact_open_map`) holds `IndentStackMono.Mono`, of `sc` and not of `s'`; none holds a premise naming the top's kind or the token array's shape.
+
+**The fact, in four parts.**  `G s' n = false` (item 617's guard, item 620's fact) at the park's state `s'` and index `n` follows from:
+
+- (A1) `s'.currentIndent = n`;
+- (A2) the stack is strictly increasing (`IndentStackMono.Mono s'`), so only its top stands on column `n`;
+- (A3) the top level is a mapping;
+- (B) the backward walk of `sameIndentSequenceOpen` meets a `.key` or `.value` token on a column `≤ n` before any `.blockEntry` token on column `n`.
+
+A1–A3 refute the stack disjunct, B the token disjunct.  That the four imply the fact is read off the two definitions, not proved.
+
+**The reading, by producer** (in the file, not built).
+
+| Producer | Park index | A1 | A2 | A3 | B |
+|---|---|---|---|---|---|
+| `colon_open_map` | `k` | `h_floor_in`, `h_top_in` | no | no | no |
+| `question_open_map` | `k` | `h_floor_in`, `h_top_in` | no | no | no |
+| `colon_open_map_explicit` | `nv` | `h_floor_in`, `h_top_in` | no | no | no |
+| `compact_open_map` | `n + 1 + m` | `h_floor_in`, `h_top_in` | `h_mono`, of `sc` | no | no |
+| `colon_open_map_implicit` | `k` | `h_floor`, `h_top_in` | no | no | no |
+| `colon_open_map_props` | `k` | `implicit_key_floor`, `implicit_colon_top_le` | no | no | no |
+
+A1 is `IndentFloor s' (n + 1)` (so `n ≤ currentIndent`, by `minContentIndentOf`) against the top bound `currentIndent ≤ n`; every producer passes both to the park.  A2 at `s'` would come from the pre-step state by `dispatchBlockIndicators_mono`, which also asks `IndentStackBase.SentinelBase`; `compact_open_map` holds `IndentStackMono.Mono sc` without the base, and the other five hold neither.  A3 has no premise at any of the six: none of their statements mentions `isSequence`, `back?` or `atSequenceIndent`.  B has no premise either: all six hold `h_dispatch`, from which the token array of `s'` is determined, but the lemma that says so (`scanValue_tokens`) is in `StreamBridge.lean`, which imports `StreamAccum.lean`, and it does not describe where the `.key` token is written.
+
+**The instrument (`P221`).**  Over item 620's rows, every post-step state out of flow whose last token is `.value` or `.key`:
+
+| | Count |
+|---|---:|
+| `.value` states / `.key` states | 226 / 41 |
+| `G` true at `currentIndent` | 0 |
+| top absent or a sequence (A3) | 0 |
+| stack not strictly increasing (A2) | 0 |
+| no stop (B) | 0 |
+| a `.blockEntry` token behind the stop (B) | 0 |
+| stop is the last token: `.value` / `.key` states | 63 / 41 |
+| stop is earlier: `.value` / `.key` states | 163 / 0 |
+| earlier stop not a `.key` on column `currentIndent` | 0 |
+
+So B has two shapes on these inputs: the indicator's own token stands at or left of the top (63 `:`, all 41 `?`), or the `:` stands right of it and the walk reaches the entry's `.key` token on the top's column with no `-` token between (163).  The check on `.blockEntry` is stronger than B needs (any column).  A tally over scanner states standing in for parks, not a proof; the states are not tagged by producer, so coverage of each of the six shapes is not shown.  A1 is not tallied: `c` is `currentIndent` by construction.
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| U1 | 0 exceptions; ≥ 226 and > 20 | 0; 226 and 41 | HELD |
+| U2 | 0 exceptions | 0 | HELD |
+| U3 | 0 exceptions | 0 | HELD |
+| U4 | 0 and 0 | 0 and 0 | HELD |
+| U5 | `.key`: all last; `.value`: both > 30; earlier stops all `.key` on `c` | 41 of 41; 63 and 163; 0 exceptions | HELD |
+| U6 | all hold `h_dispatch`; one holds `Mono` of `sc`; none the top's kind or the tokens | as predicted | HELD (a reading) |
+
+**Gates.**  `Tests/AdversarialInstantiation.lean`: namespace `P221` (one `#guard`, 1 check), adversarial tests 65402 → 65403.  `Scripts/Docs/ClosureLog.lean`: `(619, …)` still declared.  No guard pin moved.  Full `lake build` 2671 jobs; `run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` pass.  Not run: suite runner, event score, `check-hygiene`; no lemma added, so no axiom census.
+
+**NEXT —** the cover's `∨ True`, continued.  (1) Price A2, A3 and B as premises of the six producers (one flip each, or one for the three), and read at their callers which hold `IndentStackMono.Mono` and `IndentStackBase.SentinelBase` of the pre-step state; state A3 and B as lemmas over `scanValue` / `scanKey` and instantiate them per producer shape, with the states tagged by producer, before any edit.  (2) On the owner's word only: the guarded restatement of `pendingProps.h_closeFEV` and `pendingBlockContent.h_closeFV` with the new field, in one trial, the `GhostIndexCensus` reading taken off the build.  (3) Item 610's (2): the callers of `content_dispatch_routed` and `h_alt`.  (4) Item 608's (2)–(3) and item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.
+
+### Item 623 (2026-12-12)
+
+**The map-value writer's fact PRICED as a premise of its six producers (`PRODUCER-PREMISE-623`: 20 errors / 6 declarations, over 9 calls) and READ at their six callers; the parts INSTANTIATED by step shape (`P223`: 0 exceptions, 267 states, six shapes); no library edit.**  Five of the six callers hold `IndentStackMono.Mono sc` as a premise, three with `IndentStackBase.SentinelBase sc`.  None holds the top's kind at `s'` or a fact on `s'.tokens`.  The token part is made by the step itself on 5 of the 267 states.  Full build and gates below.
+
+**The mandate.**  Item 621's NEXT (1): "Price A2, A3 and B as premises of the six producers (one flip each, or one for the three), and read at their callers which hold `IndentStackMono.Mono` and `IndentStackBase.SentinelBase` of the pre-step state; state A3 and B as lemmas over `scanValue` / `scanKey` and instantiate them per producer shape, with the states tagged by producer, before any edit."  One flip for the three, as the whole fact `G s' n = false`.  A departure: A3 and B are instantiated by step shape in `P223`, not stated as Lean lemmas, and the shapes are a heuristic over the two scanner states, not the producers (below).  Item 622 is the trace lane's and is declared as a gap.
+
+**Predictions.**  Written before the flip and `P223` ran.
+W1: flip `PRODUCER-PREMISE-623` (the fact as the last premise of each of the six producers): 9 errors / 6 declarations, the six callers; one round, a floor.
+W2, by reading: fewer than half of the six callers hold `IndentStackMono.Mono` of any state; none holds a premise on the top's kind at `s'` or on `s'.tokens`.
+W3: `P223`, the 267 states of `P221` classed by shape, six classes standing for the six producers: every class has at least 5 members; 0 exceptions to `G` false in each class.
+W4: in every class the stack before the step is strict (0 exceptions); the top before the step is not always a mapping.
+
+**The price.**  `scripts/flips/item623_producer_premise_623.json`, one round, the source restored identically:
+
+| Caller | Calls | Error sites |
+|---|---:|---:|
+| `indicator_open_map` | 2 (`colon_open_map`, `question_open_map`) | 2 |
+| `accum_block_on_closeThenBlock` | 2 (`compact_open_map`, `colon_open_map_explicit`) | 4 |
+| `accum_block_on_pendingBlockContent` | 1 (`colon_open_map_explicit`) | 5 |
+| `accum_block_on_pendingBlock` | 2 (`colon_open_map_explicit`, `compact_open_map`) | 7 |
+| `colon_fires_implicit_key` | 1 | 1 |
+| `colon_fires_props_key` | 1 | 1 |
+| | 9 | 20 |
+
+The 9 calls are a search of the file, not a build count.  The 20 sites exceed them because five calls are bound by a `have` without a type and each later use of the name fails (16 sites); the four `exact` calls fail once each.  A floor: the callers' callers are behind it.
+
+**The reading, by caller** (premises in the statement, read in the file, not built).
+
+| Caller | `Mono sc` | `SentinelBase sc` | top's kind | `s'.tokens` |
+|---|---|---|---|---|
+| `indicator_open_map` | inside `h_cov`'s `… ∨ True` | inside `h_cov`'s `… ∨ True` | no | no |
+| `accum_block_on_closeThenBlock` | `h_mono` | `h_base` | no | no |
+| `accum_block_on_pendingBlockContent` | `h_mono` | `h_base` | hypothesis of an implication, at `sc` | no |
+| `accum_block_on_pendingBlock` | `h_mono` | `h_base` | hypothesis of an implication, at `sc` | no |
+| `colon_fires_implicit_key` | `h_mono` | no | no | no |
+| `colon_fires_props_key` | `h_mono` | no | no | no |
+
+So A2 at `s'` is reachable by `dispatchBlockIndicators_mono` at three callers as they stand, at two more with the base added, and at `indicator_open_map` only if its cover's left disjunct is taken.  The two mentions of the top's kind are antecedents (`(∃ e, sc.indents.back? = some e ∧ e.isSequence = false) → …`), about the state before the step; no caller asserts a mapping on top.  Whether the callers of these six hold the base or the cover's left side was not read.
+
+**The instrument (`P223`).**  `P221`'s 267 states, classed by the step that made them.  The classes are read off the two scanner states: `Q` a `?`; `Qc` a `?` behind an indicator token on its line; `I` a `:` step that writes its own `.key` token; `P` the same with properties behind the key; `E` a `:` under a pending explicit key; `C` / `Cc` any other `:`, alone or behind an indicator on its line.
+
+| Shape | States | `G` true after | not strict before | top not a mapping before | not strict after | top not a mapping after | step pushes | stop is the step's last token | `G` true before, on the column after |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `I` | 193 | 0 | 0 | 17 | 0 | 0 | 168 | 35 | 3 |
+| `Q` | 34 | 0 | 0 | 0 | 0 | 0 | 34 | 34 | 0 |
+| `E` | 28 | 0 | 0 | 6 | 0 | 0 | 0 | 28 | 2 |
+| `Qc` | 7 | 0 | 0 | 5 | 0 | 0 | 7 | 7 | 0 |
+| `C` | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| `P` | 4 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
+| `Cc` | 0 | | | | | | | | |
+
+Three things the table says.  A3 is not inherited: on 28 states the top before the step is absent or a sequence, and a mapping stands on top after (by a push in `I` and `Qc`, with no push in `E`; how the top changes there was not read).  B is not inherited either: on 5 states (`I` 3, `E` 2) the guard is true before the step on the column the park takes and false after, so the step's own tokens make it false.  And the stop is the step's last token in every `Q`, `Qc` and `E` state but in 35 of 193 `I` states; in the other 158, and in `C` and `P`, it is an earlier `.key` token (item 621).  Limits: the classes are a heuristic, not the producers; `Cc` is empty and `C` has one state, so the compact `:` of `compact_open_map` is not covered and `colon_open_map` barely; a tally over scanner states, not a proof.
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| W1 | 9 errors / 6 declarations | 20 / 6, over 9 calls | REFUTED on the count (a `have` breaks at each use), HELD on the declarations |
+| W2 | fewer than 3 of 6 hold `Mono`; none the top's kind or tokens | 5 of 6 hold `Mono sc`; none asserts the kind or tokens | REFUTED on `Mono` (item 621 read the producers, not their callers), HELD on the rest |
+| W3 | six classes, each ≥ 5; 0 exceptions to `G` false | seven classes stated, six met, `C` 1 and `P` 4; 0 exceptions | REFUTED on the sizes, HELD on `G` |
+| W4 | strict before, 0 exceptions; top before not always a mapping | 0; 28 states | HELD |
+
+**Gates.**  `Tests/AdversarialInstantiation.lean`: namespace `P223` (one `#guard`, 1 check), adversarial tests 65411 with the one check added (65403 at item 621, before item 619's merged in).  `Scripts/Docs/ClosureLog.lean`: `(622, …)` declared.  `scripts/flips/item623_producer_premise_623.json` added.  No guard pin moved.  Full `lake build` 2671 jobs; `run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` pass.  Not run: suite runner, event score, `check-hygiene`; no lemma added, so no axiom census.
+
+**NEXT —** the cover's `∨ True`, continued.  (1) State B as a lemma over the step's token writes (the `.key` or `.value` token the step emits on a column `≤ n`, and no `.blockEntry` token after it), in a file below `StreamAccum.lean`, and A3 as a lemma over the push and over the explicit `:`'s landing; instantiate both on rows that reach the compact `:` and the keyless `:`, which `P223` does not cover, before any proof.  (2) Read at the callers of `colon_fires_implicit_key`, `colon_fires_props_key` and `indicator_open_map` whether `IndentStackBase.SentinelBase sc` is held.  (3) On the owner's word only: the guarded restatement of `pendingProps.h_closeFEV` and `pendingBlockContent.h_closeFV` with the new field, in one trial, the `GhostIndexCensus` reading taken off the build.  (4) Item 610's (2), item 608's (2)–(3) and item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.

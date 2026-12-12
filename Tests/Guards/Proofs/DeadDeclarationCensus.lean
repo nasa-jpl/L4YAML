@@ -202,8 +202,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-11 (item 618): population 14314 → 14318 (thm +4), unreached 6177 → 6181, A-campaign 1342 → 1346 —
 -- `levelsOf_stay_colon`, `colonStay_of_landing`, `colonStay_of_finished`, `colonStay_of_frames0`, reached from the
 -- adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-11 (item 619): population 14318 → 14323 (thm +4, def +1), unreached 6181 → 6186, A-campaign 1346 → 1351 —
+-- `TKeyFrames0`, `levelsOf_open_keyColon`, `keyColon_of_keyFrames0`, `keyContent_of_landing`,
+-- `keyContent_of_frames0`, reached from the adversarial file only; A-orphan 87 unmoved.
 def expectedDeadCensus : String :=
-  "population=14356 thm=10391 def=2573 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6158 thm=4395 A-campaign=1347 A-orphan=87 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14361 thm=10395 def=2574 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6163 thm=4399 A-campaign=1352 A-orphan=87 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
