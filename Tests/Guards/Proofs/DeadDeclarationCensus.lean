@@ -208,8 +208,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-12 (item 622): population 14323 → 14326 (thm +2, def +1), unreached 6186 → 6189, A-campaign 1351 → 1354 —
 -- `keyContent_of_park`, `keyContent_of_root` (item 619's root lemma, renamed), `KeyResidue`, reached from the
 -- adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-12 (item 625): population 14326 → 14335 (thm +7, def +2), unreached 6189 → 6198, A-campaign 1354 → 1363 —
+-- `TKeyFramesOn`, `TKeyStay0`, `mapTail_of_entries`, `levelsOf_keep_keyColon`, `keyColon_of_keyFramesOn`,
+-- `keyColon_of_keyStay0`, `keyContentOn_of_landing`, `keyStay_of_finished`, `keyStay_of_frames0`, reached from the
+-- adversarial file only; A-orphan 87 unmoved.
 def expectedDeadCensus : String :=
-  "population=14326 thm=10364 def=2570 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6189 thm=4423 A-campaign=1354 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
+  "population=14335 thm=10371 def=2572 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6198 thm=4430 A-campaign=1363 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
