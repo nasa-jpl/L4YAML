@@ -260,6 +260,8 @@ def posLine (p : Pos) : String := s!"{p.decl}{p.site} {p.kind} ∨ {p.alt}"
 -- 2026-12-10 (item 608): positions 256 → 258 (nested +2, True +2), on the owner's word (2026-12-10) — the cover conjunct of the park field
 -- `pendingProps.h_closeFEV` and of `accum_block_on_closeThenBlock.h_valFV`, each in its source's `∨ True` shape; inrTrivial falls
 -- 447 → 444 (`accum_content_pending` ×74 → ×71: the three `h_closeFEV_k` folds relay; `accum_block_on_closeThenBlock` stays ×26, one relay and one decline on the slot branch).
+-- The saved-key argument changes the elaborated term in accum_block_pending (45 → 41).
+-- No position, supply class or consumer class changed.
 def expectedSummary : String :=
 -- Item 519: inrTrivial 497 → 495 — the two flow-close `h_vpack` `Or.inr trivial` arms are PAID from `vslot`
 -- (the `h_framesV` arms keep their `[]` cover decline); shrink-only.
@@ -268,7 +270,7 @@ def expectedSummary : String :=
 -- Item 592: inrTrivial 458 → 461, on the owner's word (2026-12-09) — four writes of `accum_block_pending` counted apart by binder depth (`pendingProps` has one more field), no new type; one decline of `accum_block_on_pendingBlockContent` gone.
   -- Item 602: positions 252 → 253, on the owner's word (2026-12-10) — `accum_block_on_pendingContent.h_mapFV108` states the cover it relays, in its source's `∨ True` shape; inrTrivial 451 → 449 (its two writes relay).
   -- Item 604: positions 253 → 256, on the owner's word (2026-12-10) — `h_resV_land` of `colon_open_map`, `question_open_map` and `indicator_open_map` states the cover it relays, in its source's `∨ True` shape; inrTrivial 449 → 447 (one write each in the first two is now a relay).
-  "positions=258 top=162 nested=96 True=183 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=444"
+  "positions=258 top=162 nested=96 True=183 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=440"
 
 -- Item 508 (2026-11-14): `entryKeyPack_of_dispatch` took the `h_dead` premise after `h_preprocess`,
 -- so its `h_nodeS` / `h_nodeSF` positions read [31] / [32] (were [30] / [31]) — an index shift, not a
@@ -906,7 +908,7 @@ def expectedWriters : List String :=
   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock ×22 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent ×21 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent ×10 (StreamAccum)",
-  "L4YAML.Proofs.StreamAccum.accum_block_pending ×45 (StreamAccum)",
+  "L4YAML.Proofs.StreamAccum.accum_block_pending ×41 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_content_on_noPending ×12 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingBlock_indented ×24 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented ×29 (StreamAccum)",

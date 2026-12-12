@@ -175,7 +175,8 @@ lemma colon_fires_from_any_park
         (if s_prep.allowDirectives then
           { s_prep with allowDirectives := false, documentEverStarted := true }
         else s_prep) ':' = .ok (some s'))
-    (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc) :
+    (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc)
+    (h_saved : SavedKey.Inv sc) :
     ∃ sp_gram' sp_block' sp_flow' sp_scan',
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
@@ -192,5 +193,6 @@ lemma colon_fires_from_any_park
     -- Item 287: the consumer takes the punt as a builder, told what an inline
     -- residue at the park is; this route's punt is already the conclusion.
     h_kbc h_scf h_live (fun _ => h_punt) hcorr_prep hcorr_result h_corr h_sound h_mono h_noflow h_preprocess h_dispatch h_cf h_lkt
+    (h_saved.preprocess h_preprocess)
 
 end Tests.Guards.ArmDemandLedger
