@@ -29866,6 +29866,64 @@ namespace P220Test
 def testWriterGuard (state : IO.Ref TestCollector) : IO Unit := do
   check state "P220 G1 observed: behind a `:` the guard is false on the `:` token's column and on the nearest key's (226 states, 390 checks), and stays false across a property step (30)" P220.g1
 end P220Test
+namespace P221
+/-! **Priority 221 (item 621): the parts of the writer's fact, where a mapping entry is open.**
+`P217.G st currentIndent = false` (item 620) read as two facts a producer of the map-value park
+could hold: the stack is strictly increasing with a mapping on top, and the token walk stops at a
+`.key`/`.value` token with no `-` token behind it.  States out of flow whose last token is `.value`
+or `.key`.  A tally over scanner states, not over parks, and not a proof.  Predictions U1–U5:
+item 621, written before this ran. -/
+open L4YAML L4YAML.Scanner
+
+def strict (a : Array IndentEntry) : Bool :=
+  (List.range (a.size - 1)).all fun i => a[i]!.column < a[i + 1]!.column
+
+/-- Index of the last `.key`/`.value` token on a column `≤ c`. -/
+def stop (ts : Array (Positioned YamlToken)) (c : Int) : Option Nat :=
+  (List.range ts.size).reverse.find? fun j =>
+    (ts[j]!.val == .key || ts[j]!.val == .value) && (ts[j]!.pos.col : Int) <= c
+
+/-- (`.value` states, `.key` states, `G` true, top absent or a sequence, stack not strict,
+no stop, a `-` token behind the stop; stop is the last token in `.value` / `.key` states, stop is
+earlier in `.value` / `.key` states, earlier stop not a `.key` on the column). -/
+def tally : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut v := 0; let mut q := 0; let mut gx := 0; let mut tx := 0; let mut mx := 0
+  let mut sx := 0; let mut bx := 0; let mut hv := 0; let mut hq := 0; let mut bv := 0
+  let mut bq := 0; let mut kx := 0
+  for s in P220.rows do
+    match P107.stepsOf s with
+    | some sts =>
+      for (_, post) in sts do
+        let last := post.tokens.back?.map (·.val)
+        if !post.inFlow && (last == some .value || last == some .key) then
+          let isV := last == some .value
+          if isV then v := v + 1 else q := q + 1
+          let c := post.currentIndent
+          if P217.G post c then gx := gx + 1
+          if post.indents.back?.map (·.isSequence) != some false then tx := tx + 1
+          if !strict post.indents then mx := mx + 1
+          match stop post.tokens c with
+          | none => sx := sx + 1
+          | some j =>
+            if (List.range post.tokens.size).any fun i => j < i && post.tokens[i]!.val == .blockEntry then
+              bx := bx + 1
+            if j + 1 == post.tokens.size then
+              if isV then hv := hv + 1 else hq := hq + 1
+            else
+              if isV then bv := bv + 1 else bq := bq + 1
+              if !(post.tokens[j]!.val == .key && (post.tokens[j]!.pos.col : Int) == c) then kx := kx + 1
+    | none => pure ()
+  return (v, q, gx, tx, mx, sx, bx, hv, hq, bv, bq, kx)
+
+#guard tally == (226, 41, 0, 0, 0, 0, 0, 63, 41, 163, 0, 0)
+def g1 : Bool :=
+  let (_, _, gx, tx, mx, sx, bx, _, _, _, bq, kx) := tally
+  gx == 0 && tx == 0 && mx == 0 && sx == 0 && bx == 0 && bq == 0 && kx == 0
+end P221
+namespace P221Test
+def testWriterParts (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P221 G1 observed: where a `:` or `?` token is last (226 + 41 states) the stack is strict with a mapping on top, and the walk stops at a `.key`/`.value` token with no `-` token behind it" P221.g1
+end P221Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -30386,6 +30444,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P217Test.testTailGuard state
   P218Test.testColonStays state
   P220Test.testWriterGuard state
+  P221Test.testWriterParts state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
