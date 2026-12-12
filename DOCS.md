@@ -57480,3 +57480,68 @@ Three things the table says.  A3 is not inherited: on 28 states the top before t
 **Gates.**  `Tests/AdversarialInstantiation.lean`: namespace `P223` (one `#guard`, 1 check), adversarial tests 65411 with the one check added (65403 at item 621, before item 619's merged in).  `Scripts/Docs/ClosureLog.lean`: `(622, …)` declared.  `scripts/flips/item623_producer_premise_623.json` added.  No guard pin moved.  Full `lake build` 2671 jobs; `run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` pass.  Not run: suite runner, event score, `check-hygiene`; no lemma added, so no axiom census.
 
 **NEXT —** the cover's `∨ True`, continued.  (1) State B as a lemma over the step's token writes (the `.key` or `.value` token the step emits on a column `≤ n`, and no `.blockEntry` token after it), in a file below `StreamAccum.lean`, and A3 as a lemma over the push and over the explicit `:`'s landing; instantiate both on rows that reach the compact `:` and the keyless `:`, which `P223` does not cover, before any proof.  (2) Read at the callers of `colon_fires_implicit_key`, `colon_fires_props_key` and `indicator_open_map` whether `IndentStackBase.SentinelBase sc` is held.  (3) On the owner's word only: the guarded restatement of `pendingProps.h_closeFEV` and `pendingBlockContent.h_closeFV` with the new field, in one trial, the `GhostIndexCensus` reading taken off the build.  (4) Item 610's (2), item 608's (2)–(3) and item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.
+
+### Item 624 (2026-12-12)
+
+**What a block `:` / `?` step writes STATED as three lemmas and INSTANTIATED by the scanner's own branch (`P224`: 0 exceptions, 285 steps, seven branches, the compact and keyless `:` among them); no library edit.**  Every step pushes one mapping level or keeps the stack with the entry on `currentIndent`.  The token walk stops at the step's last token, or at the `.key` token the step writes into the key's slot.  One fact has no holder read yet: no `-` token behind the slot.  Full build and gates below.
+
+**The mandate.**  Item 623's NEXT (1): "State B as a lemma over the step's token writes (the `.key` or `.value` token the step emits on a column `≤ n`, and no `.blockEntry` token after it), in a file below `StreamAccum.lean`, and A3 as a lemma over the push and over the explicit `:`'s landing; instantiate both on rows that reach the compact `:` and the keyless `:`, which `P223` does not cover, before any proof."  The statements are given below as Lean text in this entry and instantiated in `P224`; none is added to the library and none is proved.
+
+**Predictions.**  Written before `P224` ran (X8 after the first run, before its two columns ran).  The dispatch state `s` is the state after the preprocess; the entry's column is the key's when `scanValueClearKey s` has one, else the cursor's.
+X1: seven classes by the scanner's branch are met (`Q`, `Qc`, `K` a `:` with no key and no pending `?`, `Kc`, `E`, `I`, `P`); `K` ≥ 3, `Kc` ≥ 2.
+X2: every step pushes one mapping level or keeps the stack; 0 others.
+X3: steps that keep the stack with the entry's column off `currentIndent`: more than 0, all in `E`.
+X4: a mapping is on top after the step, 0 exceptions.
+X5: on steps that keep the stack with the entry on `currentIndent`, a mapping is on top before, 0 exceptions.
+X6: the stop is the step's last token in `Q`, `Qc`, `K`, `Kc`, `E`; in `I` and `P` it is the last token or the `.key` token at `simpleKey.tokenIndex + 1`; no `.blockEntry` token behind it; 0 exceptions.
+X7: `currentIndent` after the step is the entry's column, except on X3's states.
+X8: in `I` and `P` the slot `simpleKey.tokenIndex + 1` is inside the token array before the step, and every non-placeholder token behind it stands on the key's line strictly right of the key's column; 0 exceptions each.
+
+**The statements.**  Over `scanNextToken_dispatchBlockIndicators s c = .ok (some s')`, `c = ':' ∨ c = '?'`, `s.inFlow = false`:
+
+```lean
+-- (S1) the stack across the step
+(∃ col, s'.indents = s.indents.push { column := col, isSequence := false }) ∨ s'.indents = s.indents
+-- (S2) the walk at the step's own token
+(t.val = .key ∨ t.val = .value) → (t.pos.col : Int) ≤ c →
+  sameIndentSequenceOpen (ts.push t) c = false
+-- (S3) the walk through the key's slot
+(hj : j < ts.size) → ts[j].val = .key → (ts[j].pos.col : Int) ≤ c →
+  (∀ i (h : i < ts.size), j < i → ts[i].val ≠ .blockEntry) →
+  sameIndentSequenceOpen ts c = false
+```
+
+S2 and S3 are over `sameIndentSequenceOpen` alone (`Scanner/TokenQueries.lean`), so they can stand below `StreamAccum.lean`.  A3 is then S1 by cases: after a push the top is the pushed mapping; where the stack is kept, the producers' A1 puts the entry on `currentIndent`, and the lemmas the file already has refuse a sequence there (`seqTop_refuted_at_question`, `seqTop_refuted_at_colon_cursor`, `seqTop_refuted_at_colon_cleared`, `seqTopKey_refuted_at_colon`, then `mapTop_of_atSequenceIndent_false`, which asks `IndentStackBase.SentinelBase`).  That composition is read off their statements, not built.  B is S2 where the indicator's token stands on the park's column, and S3 where a key stands behind the `:`; S3's last hypothesis is the fact with no holder read.
+
+**The instrument (`P224`).**  Item 620's rows and 17 own rows; every block `:` / `?` step, classed at `s`:
+
+| Branch | Steps | pushes a mapping | keeps the stack | stop is the last token | stop is the written `.key` |
+|---|---:|---:|---:|---:|---:|
+| `I`, a `:` with a key behind it | 162 | 145 | 17 | 0 | 162 |
+| `P`, the same with a property behind the slot | 6 | 6 | 0 | 0 | 6 |
+| `K`, a `:` whose key is saved at the cursor | 34 | 24 | 10 | 34 | 0 |
+| `Kc`, the same behind an indicator on its line | 10 | 10 | 0 | 10 | 0 |
+| `E`, a `:` with no key under a pending `?` | 29 | 0 | 29 | 29 | 0 |
+| `Q`, a `?` | 36 | 36 | 0 | 36 | 0 |
+| `Qc`, a `?` behind an indicator on its line | 8 | 8 | 0 | 8 | 0 |
+
+Zero in every class for: neither push nor keep; keeps with the entry off `currentIndent`; top not a mapping after; keeps on `currentIndent` under a non-mapping; any other stop; a `.blockEntry` token behind the stop; `currentIndent` after off the entry's column; `G` true after; slot out of bounds; a token behind the slot off the key's line or left of the key's column.  The three own rows with a `:` deeper than its `?` (`?␣a⏎␣␣:␣x` and two more) are refused, which is why no step keeps the stack off `currentIndent`.
+
+Two corrections the runs forced.  The branch "no key and no pending `?`" of `scanValuePrepare` is not met (class `N`, 0 steps): a keyless `:` carries a key the preprocess saved at the `:` itself, so `K` / `Kc` were redefined as "the key's offset is the cursor's" and the table uses that.  And X8's strict column test failed on all 168 `I` / `P` steps (the key's first token stands on the key's column); the table's last test is the weak one (`≤`), which does not exclude a `-` token on the key's column, so "no `.blockEntry` behind the slot" has to be held as its own fact.  A tally over scanner states, not a proof; the classes follow the scanner's branches, not the six producers' premises.
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| X1 | seven classes; `K` ≥ 3, `Kc` ≥ 2 | as first defined `K` / `Kc` 0; redefined 34 / 10 | REFUTED as stated |
+| X2 | 0 others | 0 | HELD |
+| X3 | more than 0, all in `E` | 0: the rows aimed at it are refused | REFUTED |
+| X4 | 0 exceptions | 0 | HELD |
+| X5 | 0 exceptions | 0 | HELD |
+| X6 | as stated, 0 exceptions | 0; `I` / `P` always the written `.key`, never the last token | HELD |
+| X7 | 0 exceptions off X3 | 0, on all 285 | HELD |
+| X8 | slot in bounds; tokens behind it strictly right | in bounds 168 / 168; strict test fails 168 / 168, weak test 0 | HELD on the bound, REFUTED on the column |
+
+**Gates.**  `Tests/AdversarialInstantiation.lean`: namespace `P224` (two `#guard`s, 2 checks), adversarial tests 65411 → 65413.  No guard pin moved and no library file changed.  Full `lake build` (2671 jobs) exit 0; `lake run run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` pass.  Not run: suiterunner, eventscore, `check-hygiene`.  Item 622 stays a declared gap.
+
+**NEXT —** the cover's `∨ True`, continued.  (1) Read who holds "no `.blockEntry` token behind the key's slot" at a `:` with a key (`EntryBoundaryLayout.lean`, `PendingKeySound.lean`, `ScalarWalkColFloor.LiveKeyTop`'s `KeyFollower`), and what gives the token array of `s'` below `StreamAccum.lean` (`scanValue_tokens` stands above it); instantiate the candidate before stating it.  (2) On the owner's word: prove S1–S3 in a file below `StreamAccum.lean`, each with its caller named, and the writer's fact per producer from them; then the guarded restatement of `pendingProps.h_closeFEV` and `pendingBlockContent.h_closeFV` in one trial, the `GhostIndexCensus` reading taken off the build.  (3) Item 623's (2): `IndentStackBase.SentinelBase sc` at the callers of `colon_fires_implicit_key`, `colon_fires_props_key` and `indicator_open_map`.  (4) Item 610's (2), item 608's (2)–(3) and item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.
