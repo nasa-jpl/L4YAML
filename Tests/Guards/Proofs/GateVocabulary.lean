@@ -146,8 +146,9 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- 2026-12-10 (item 598): mentions 539 → 540 — the item's pin comment in `DispatchPrice.lean`.
 -- 2026-12-10 (item 609): mentions 540 → 541 — the item's pin comment in `DispatchPrice.lean`.
 -- 2026-12-10 (item 611): names 116 → 117, mentions 541 → 542, refuted 7 → 8 — the `P211` docstring in `Tests/AdversarialInstantiation.lean` names its refutation once (not spelled here); `DOCS.md` is not scanned.
+-- EOF: mentions 542 → 543. The terminal lemma names the scanner fold that consumes it.
 def expectedGateVocab : String :=
-  "names=117 mentions=542 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
+  "names=117 mentions=543 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
