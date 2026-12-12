@@ -1,0 +1,33 @@
+{
+ "item": 620,
+ "tag": "WRITER-FIELD-620",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/620-WRITER-FIELD-620.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "pendingMapValue_h_noseq",
+     "old": [
+      "      (h_offer : OfferPred sc.tokens)",
+      "      -- `[66]` narrowed to col 0: the scanner's comment gate at this park, off a",
+      "      -- line start — the indicator that parked here is the last consumed char.",
+      "      (h_next : sc.inFlow = false → NextIsSep sc) :"
+     ],
+     "new": [
+      "      (h_offer : OfferPred sc.tokens)",
+      "      -- `[66]` narrowed to col 0: the scanner's comment gate at this park, off a",
+      "      -- line start — the indicator that parked here is the last consumed char.",
+      "      (h_next : sc.inFlow = false → NextIsSep sc)",
+      "      (h_noseq : (sameIndentSequenceOpen sc.tokens (n : Int) || sc.indents.any (fun l => l.isSequence && l.column == (n : Int))) = false) :"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}
