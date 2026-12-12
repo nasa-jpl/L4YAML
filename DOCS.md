@@ -57306,3 +57306,70 @@ The premise flip moves the debt to the one caller and prices nothing else; the f
 **Gates.**  `Tests/AdversarialInstantiation.lean`: namespace `P220` (two `#guard`s, 1 check), adversarial tests 65401 → 65402.  `Scripts/Docs/ClosureLog.lean`: `(619, …)` declared.  No guard pin moved.  Full `lake build` 2671 jobs; `run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` pass.  Not run: suite runner, event score, `check-hygiene`; no lemma added, so no axiom census.
 
 **NEXT —** the cover's `∨ True`, continued.  (1) Read, at each of the six producers of `pendingMapValue` that `WRITER-FIELD-620` breaks, what it holds that gives `G` false on the park's index; state the fact as a lemma per producer and instantiate it before any edit.  (2) On the owner's word only: the guarded restatement of `pendingProps.h_closeFEV` and `pendingBlockContent.h_closeFV` with the new field, in one trial, the `GhostIndexCensus` reading taken off the build.  (3) Item 610's (2): the callers of `content_dispatch_routed` and `h_alt`.  (4) Item 608's (2)–(3) and item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.
+
+### Item 621 (2026-12-12)
+
+**The map-value writer's fact READ at its six producers and split into four parts; three of them INSTANTIATED (`P221`: 0 exceptions, 267 states); no producer holds all four; no library edit.**  Each of the six constructions of `pendingMapValue` holds the bounds that put the stack's top on the park's index.  One holds stack monotonicity, of the state before the step.  None holds the top's kind or anything about the token array.  Full build and gates below.
+
+**The mandate.**  Item 620's NEXT (1): "Read, at each of the six producers of `pendingMapValue` that `WRITER-FIELD-620` breaks, what it holds that gives `G` false on the park's index; state the fact as a lemma per producer and instantiate it before any edit."  This item reads and instantiates; it states the parts in prose and in `P221`, not as Lean lemmas, because no producer's premises reach the fact (below).
+
+**Predictions.**  Written before `P221` ran.  A writer state is a post-step state out of flow whose last token is `.value` or `.key`; `c` is its `currentIndent`.
+U1: `G post c = false`, 0 exceptions, at least 226 `.value` states and more than 20 `.key` states.
+U2: the top level exists and is a mapping, 0 exceptions.
+U3: the stack is strictly increasing, 0 exceptions.
+U4: the walk's stop (the last `.key`/`.value` token on a column `≤ c`) exists, and no `.blockEntry` token of any column stands behind it, 0 exceptions each.
+U5: in every `.key` state the stop is the last token; in `.value` states both classes (the last token, an earlier one) have more than 30 members; every earlier stop is a `.key` token on column `c`.
+U6, by reading: all six producers hold `h_dispatch`; one (`compact_open_map`) holds `IndentStackMono.Mono`, of `sc` and not of `s'`; none holds a premise naming the top's kind or the token array's shape.
+
+**The fact, in four parts.**  `G s' n = false` (item 617's guard, item 620's fact) at the park's state `s'` and index `n` follows from:
+
+- (A1) `s'.currentIndent = n`;
+- (A2) the stack is strictly increasing (`IndentStackMono.Mono s'`), so only its top stands on column `n`;
+- (A3) the top level is a mapping;
+- (B) the backward walk of `sameIndentSequenceOpen` meets a `.key` or `.value` token on a column `≤ n` before any `.blockEntry` token on column `n`.
+
+A1–A3 refute the stack disjunct, B the token disjunct.  That the four imply the fact is read off the two definitions, not proved.
+
+**The reading, by producer** (in the file, not built).
+
+| Producer | Park index | A1 | A2 | A3 | B |
+|---|---|---|---|---|---|
+| `colon_open_map` | `k` | `h_floor_in`, `h_top_in` | no | no | no |
+| `question_open_map` | `k` | `h_floor_in`, `h_top_in` | no | no | no |
+| `colon_open_map_explicit` | `nv` | `h_floor_in`, `h_top_in` | no | no | no |
+| `compact_open_map` | `n + 1 + m` | `h_floor_in`, `h_top_in` | `h_mono`, of `sc` | no | no |
+| `colon_open_map_implicit` | `k` | `h_floor`, `h_top_in` | no | no | no |
+| `colon_open_map_props` | `k` | `implicit_key_floor`, `implicit_colon_top_le` | no | no | no |
+
+A1 is `IndentFloor s' (n + 1)` (so `n ≤ currentIndent`, by `minContentIndentOf`) against the top bound `currentIndent ≤ n`; every producer passes both to the park.  A2 at `s'` would come from the pre-step state by `dispatchBlockIndicators_mono`, which also asks `IndentStackBase.SentinelBase`; `compact_open_map` holds `IndentStackMono.Mono sc` without the base, and the other five hold neither.  A3 has no premise at any of the six: none of their statements mentions `isSequence`, `back?` or `atSequenceIndent`.  B has no premise either: all six hold `h_dispatch`, from which the token array of `s'` is determined, but the lemma that says so (`scanValue_tokens`) is in `StreamBridge.lean`, which imports `StreamAccum.lean`, and it does not describe where the `.key` token is written.
+
+**The instrument (`P221`).**  Over item 620's rows, every post-step state out of flow whose last token is `.value` or `.key`:
+
+| | Count |
+|---|---:|
+| `.value` states / `.key` states | 226 / 41 |
+| `G` true at `currentIndent` | 0 |
+| top absent or a sequence (A3) | 0 |
+| stack not strictly increasing (A2) | 0 |
+| no stop (B) | 0 |
+| a `.blockEntry` token behind the stop (B) | 0 |
+| stop is the last token: `.value` / `.key` states | 63 / 41 |
+| stop is earlier: `.value` / `.key` states | 163 / 0 |
+| earlier stop not a `.key` on column `currentIndent` | 0 |
+
+So B has two shapes on these inputs: the indicator's own token stands at or left of the top (63 `:`, all 41 `?`), or the `:` stands right of it and the walk reaches the entry's `.key` token on the top's column with no `-` token between (163).  The check on `.blockEntry` is stronger than B needs (any column).  A tally over scanner states standing in for parks, not a proof; the states are not tagged by producer, so coverage of each of the six shapes is not shown.  A1 is not tallied: `c` is `currentIndent` by construction.
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| U1 | 0 exceptions; ≥ 226 and > 20 | 0; 226 and 41 | HELD |
+| U2 | 0 exceptions | 0 | HELD |
+| U3 | 0 exceptions | 0 | HELD |
+| U4 | 0 and 0 | 0 and 0 | HELD |
+| U5 | `.key`: all last; `.value`: both > 30; earlier stops all `.key` on `c` | 41 of 41; 63 and 163; 0 exceptions | HELD |
+| U6 | all hold `h_dispatch`; one holds `Mono` of `sc`; none the top's kind or the tokens | as predicted | HELD (a reading) |
+
+**Gates.**  `Tests/AdversarialInstantiation.lean`: namespace `P221` (one `#guard`, 1 check), adversarial tests 65402 → 65403.  `Scripts/Docs/ClosureLog.lean`: `(619, …)` still declared.  No guard pin moved.  Full `lake build` 2671 jobs; `run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` pass.  Not run: suite runner, event score, `check-hygiene`; no lemma added, so no axiom census.
+
+**NEXT —** the cover's `∨ True`, continued.  (1) Price A2, A3 and B as premises of the six producers (one flip each, or one for the three), and read at their callers which hold `IndentStackMono.Mono` and `IndentStackBase.SentinelBase` of the pre-step state; state A3 and B as lemmas over `scanValue` / `scanKey` and instantiate them per producer shape, with the states tagged by producer, before any edit.  (2) On the owner's word only: the guarded restatement of `pendingProps.h_closeFEV` and `pendingBlockContent.h_closeFV` with the new field, in one trial, the `GhostIndexCensus` reading taken off the build.  (3) Item 610's (2): the callers of `content_dispatch_routed` and `h_alt`.  (4) Item 608's (2)–(3) and item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.
