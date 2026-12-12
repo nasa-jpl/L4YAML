@@ -57414,3 +57414,69 @@ So B has two shapes on these inputs: the indicator's own token stands at or left
 **Gates.**  `Tests/AdversarialInstantiation.lean`: namespace `P221` (one `#guard`, 1 check), adversarial tests 65402 → 65403.  `Scripts/Docs/ClosureLog.lean`: `(619, …)` still declared.  No guard pin moved.  Full `lake build` 2671 jobs; `run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` pass.  Not run: suite runner, event score, `check-hygiene`; no lemma added, so no axiom census.
 
 **NEXT —** the cover's `∨ True`, continued.  (1) Price A2, A3 and B as premises of the six producers (one flip each, or one for the three), and read at their callers which hold `IndentStackMono.Mono` and `IndentStackBase.SentinelBase` of the pre-step state; state A3 and B as lemmas over `scanValue` / `scanKey` and instantiate them per producer shape, with the states tagged by producer, before any edit.  (2) On the owner's word only: the guarded restatement of `pendingProps.h_closeFEV` and `pendingBlockContent.h_closeFV` with the new field, in one trial, the `GhostIndexCensus` reading taken off the build.  (3) Item 610's (2): the callers of `content_dispatch_routed` and `h_alt`.  (4) Item 608's (2)–(3) and item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.
+
+### Item 623 (2026-12-12)
+
+**The map-value writer's fact PRICED as a premise of its six producers (`PRODUCER-PREMISE-623`: 20 errors / 6 declarations, over 9 calls) and READ at their six callers; the parts INSTANTIATED by step shape (`P223`: 0 exceptions, 267 states, six shapes); no library edit.**  Five of the six callers hold `IndentStackMono.Mono sc` as a premise, three with `IndentStackBase.SentinelBase sc`.  None holds the top's kind at `s'` or a fact on `s'.tokens`.  The token part is made by the step itself on 5 of the 267 states.  Full build and gates below.
+
+**The mandate.**  Item 621's NEXT (1): "Price A2, A3 and B as premises of the six producers (one flip each, or one for the three), and read at their callers which hold `IndentStackMono.Mono` and `IndentStackBase.SentinelBase` of the pre-step state; state A3 and B as lemmas over `scanValue` / `scanKey` and instantiate them per producer shape, with the states tagged by producer, before any edit."  One flip for the three, as the whole fact `G s' n = false`.  A departure: A3 and B are instantiated by step shape in `P223`, not stated as Lean lemmas, and the shapes are a heuristic over the two scanner states, not the producers (below).  Item 622 is the trace lane's and is declared as a gap.
+
+**Predictions.**  Written before the flip and `P223` ran.
+W1: flip `PRODUCER-PREMISE-623` (the fact as the last premise of each of the six producers): 9 errors / 6 declarations, the six callers; one round, a floor.
+W2, by reading: fewer than half of the six callers hold `IndentStackMono.Mono` of any state; none holds a premise on the top's kind at `s'` or on `s'.tokens`.
+W3: `P223`, the 267 states of `P221` classed by shape, six classes standing for the six producers: every class has at least 5 members; 0 exceptions to `G` false in each class.
+W4: in every class the stack before the step is strict (0 exceptions); the top before the step is not always a mapping.
+
+**The price.**  `scripts/flips/item623_producer_premise_623.json`, one round, the source restored identically:
+
+| Caller | Calls | Error sites |
+|---|---:|---:|
+| `indicator_open_map` | 2 (`colon_open_map`, `question_open_map`) | 2 |
+| `accum_block_on_closeThenBlock` | 2 (`compact_open_map`, `colon_open_map_explicit`) | 4 |
+| `accum_block_on_pendingBlockContent` | 1 (`colon_open_map_explicit`) | 5 |
+| `accum_block_on_pendingBlock` | 2 (`colon_open_map_explicit`, `compact_open_map`) | 7 |
+| `colon_fires_implicit_key` | 1 | 1 |
+| `colon_fires_props_key` | 1 | 1 |
+| | 9 | 20 |
+
+The 9 calls are a search of the file, not a build count.  The 20 sites exceed them because five calls are bound by a `have` without a type and each later use of the name fails (16 sites); the four `exact` calls fail once each.  A floor: the callers' callers are behind it.
+
+**The reading, by caller** (premises in the statement, read in the file, not built).
+
+| Caller | `Mono sc` | `SentinelBase sc` | top's kind | `s'.tokens` |
+|---|---|---|---|---|
+| `indicator_open_map` | inside `h_cov`'s `… ∨ True` | inside `h_cov`'s `… ∨ True` | no | no |
+| `accum_block_on_closeThenBlock` | `h_mono` | `h_base` | no | no |
+| `accum_block_on_pendingBlockContent` | `h_mono` | `h_base` | hypothesis of an implication, at `sc` | no |
+| `accum_block_on_pendingBlock` | `h_mono` | `h_base` | hypothesis of an implication, at `sc` | no |
+| `colon_fires_implicit_key` | `h_mono` | no | no | no |
+| `colon_fires_props_key` | `h_mono` | no | no | no |
+
+So A2 at `s'` is reachable by `dispatchBlockIndicators_mono` at three callers as they stand, at two more with the base added, and at `indicator_open_map` only if its cover's left disjunct is taken.  The two mentions of the top's kind are antecedents (`(∃ e, sc.indents.back? = some e ∧ e.isSequence = false) → …`), about the state before the step; no caller asserts a mapping on top.  Whether the callers of these six hold the base or the cover's left side was not read.
+
+**The instrument (`P223`).**  `P221`'s 267 states, classed by the step that made them.  The classes are read off the two scanner states: `Q` a `?`; `Qc` a `?` behind an indicator token on its line; `I` a `:` step that writes its own `.key` token; `P` the same with properties behind the key; `E` a `:` under a pending explicit key; `C` / `Cc` any other `:`, alone or behind an indicator on its line.
+
+| Shape | States | `G` true after | not strict before | top not a mapping before | not strict after | top not a mapping after | step pushes | stop is the step's last token | `G` true before, on the column after |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `I` | 193 | 0 | 0 | 17 | 0 | 0 | 168 | 35 | 3 |
+| `Q` | 34 | 0 | 0 | 0 | 0 | 0 | 34 | 34 | 0 |
+| `E` | 28 | 0 | 0 | 6 | 0 | 0 | 0 | 28 | 2 |
+| `Qc` | 7 | 0 | 0 | 5 | 0 | 0 | 7 | 7 | 0 |
+| `C` | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| `P` | 4 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 |
+| `Cc` | 0 | | | | | | | | |
+
+Three things the table says.  A3 is not inherited: on 28 states the top before the step is absent or a sequence, and a mapping stands on top after (by a push in `I` and `Qc`, with no push in `E`; how the top changes there was not read).  B is not inherited either: on 5 states (`I` 3, `E` 2) the guard is true before the step on the column the park takes and false after, so the step's own tokens make it false.  And the stop is the step's last token in every `Q`, `Qc` and `E` state but in 35 of 193 `I` states; in the other 158, and in `C` and `P`, it is an earlier `.key` token (item 621).  Limits: the classes are a heuristic, not the producers; `Cc` is empty and `C` has one state, so the compact `:` of `compact_open_map` is not covered and `colon_open_map` barely; a tally over scanner states, not a proof.
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| W1 | 9 errors / 6 declarations | 20 / 6, over 9 calls | REFUTED on the count (a `have` breaks at each use), HELD on the declarations |
+| W2 | fewer than 3 of 6 hold `Mono`; none the top's kind or tokens | 5 of 6 hold `Mono sc`; none asserts the kind or tokens | REFUTED on `Mono` (item 621 read the producers, not their callers), HELD on the rest |
+| W3 | six classes, each ≥ 5; 0 exceptions to `G` false | seven classes stated, six met, `C` 1 and `P` 4; 0 exceptions | REFUTED on the sizes, HELD on `G` |
+| W4 | strict before, 0 exceptions; top before not always a mapping | 0; 28 states | HELD |
+
+**Gates.**  `Tests/AdversarialInstantiation.lean`: namespace `P223` (one `#guard`, 1 check), adversarial tests 65411 with the one check added (65403 at item 621, before item 619's merged in).  `Scripts/Docs/ClosureLog.lean`: `(622, …)` declared.  `scripts/flips/item623_producer_premise_623.json` added.  No guard pin moved.  Full `lake build` 2671 jobs; `run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` pass.  Not run: suite runner, event score, `check-hygiene`; no lemma added, so no axiom census.
+
+**NEXT —** the cover's `∨ True`, continued.  (1) State B as a lemma over the step's token writes (the `.key` or `.value` token the step emits on a column `≤ n`, and no `.blockEntry` token after it), in a file below `StreamAccum.lean`, and A3 as a lemma over the push and over the explicit `:`'s landing; instantiate both on rows that reach the compact `:` and the keyless `:`, which `P223` does not cover, before any proof.  (2) Read at the callers of `colon_fires_implicit_key`, `colon_fires_props_key` and `indicator_open_map` whether `IndentStackBase.SentinelBase sc` is held.  (3) On the owner's word only: the guarded restatement of `pendingProps.h_closeFEV` and `pendingBlockContent.h_closeFV` with the new field, in one trial, the `GhostIndexCensus` reading taken off the build.  (4) Item 610's (2), item 608's (2)–(3) and item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.
