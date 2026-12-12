@@ -57253,7 +57253,7 @@ So 14 are the scanner's explicit value, 6 are empty keys with no `?` in sight, a
 
 ### Item 620 (2026-12-11)
 
-**The guarded tail's second consumer READ and PAID in the flip from the first conjunct (`TAIL-GUARD-FLOWOPEN-620`: 12 errors / 3 declarations, was 13 / 4); the map-value writer's missing fact STATED, INSTANTIATED on the scanner's states (`P220`: 0 exceptions over 226 states / 390 column checks, 0 over 30 property steps) and PRICED as a premise (`WRITER-PREMISE-620`: 1 / 1) and as a park field (`WRITER-FIELD-620`: 32 errors / 10 declarations, one round); no library edit.**
+**The guarded tail's second consumer READ and PAID in the flip from the first conjunct (`TAIL-GUARD-FLOWOPEN-620`: 12 errors / 3 declarations, was 13 / 4); the map-value writer's missing fact STATED, INSTANTIATED on the scanner's states (`P220`: 0 exceptions over 226 states / 390 column checks, 0 over 30 property steps) and PRICED as a premise (`WRITER-PREMISE-620`: 1 / 1) and as a park field (`WRITER-FIELD-620`: 6 errors / 6 declarations, one round); no library edit.**
 
 **The mandate.**  Item 617's NEXT (1): "read `accum_flow_open_depth0`'s use of the tail (is a sequence open on the park's column there?), then state the writer's fact (`G` false at `pendingMapValue`'s index) as a lemma off the park's fields or as a field, instantiate it and price it; only then the guarded restatement itself".  The owner's word (2026-12-11, CI down): go on with reading, testing and pricing; no restatement of a park field.  Item 619 is the trace lane's (`feature/frames-implicit-colons`), declared as a gap until it lands.
 
@@ -57286,9 +57286,11 @@ It is item 617's `G sc n = false`, a `Bool` projection of the scanner state (Rul
 |---|---|---|
 | `TAIL-GUARD-FLOWOPEN-620` | 12 / 3 | `accum_content_pending` 7, `accum_content_on_pendingBlock_indented` 4, `accum_block_pending` 1 |
 | `WRITER-PREMISE-620` (the fact as the lemma's last premise) | 1 / 1 | `accum_content_pending` 1, the call |
-| `WRITER-FIELD-620` (the fact as the last field of `pendingMapValue`) | 32 / 10 | `accum_flow_open_depth0` 6, `question_open_map` 5, `colon_open_map_implicit` 4, `accum_block_pending` 4, `compact_open_map` 3, `accum_content_pending` 3, `colon_open_map` 2, `colon_open_map_explicit` 2, `colon_open_map_props` 2, `PendingNode.close_with_sslFrom` 1 |
+| `WRITER-FIELD-620` (the fact as the last field of `pendingMapValue`, behind `h_next`) | 6 / 6 | one site each in `colon_open_map`, `question_open_map`, `colon_open_map_explicit`, `compact_open_map`, `colon_open_map_implicit`, `colon_open_map_props` |
 
-The premise flip moves the debt to the one caller and prices nothing else; the field flip is the price of carrying the fact.  Its 32 sites were not classified: which are constructions of the park (each owes the fact) and which are destructurings broken by the arity alone was not read, nor whether each `…_open_map` producer can prove the fact from what it holds.  `P220` says the fact holds at those states on 226 of them; it does not say from which premises.
+The premise flip moves the debt to the one caller and prices nothing else; the field flip is the price of carrying the fact.  Its six sites are the six constructions of the park, each an application missing the new argument; no destructuring breaks, since a positional pattern may stop short of the last field.  Whether each `…_open_map` producer can prove the fact from what it holds was not read.
+
+**A first reading of `WRITER-FIELD-620`, withdrawn.**  The spec first put the field behind `h_nodir`, four fields before the end, and read 32 errors / 10 declarations.  That count included positional patterns whose later names shifted onto the new field (in `accum_content_pending` the name `h_seqF168` bound the new fact), which a last field does not cause.  The review of this item's PR found it; the spec now appends the field and the 6 / 6 above is its reading.  `P220` says the fact holds at those states on 226 of them; it does not say from which premises.
 
 **Predictions, scored.**
 
@@ -57299,8 +57301,8 @@ The premise flip moves the debt to the one caller and prices nothing else; the f
 | R2 | at least 200 of 211 | 210 of 211 (225 of 226) | HELD |
 | R3 | 0 exceptions, > 15 | 0 of 20 (0 of 30) | HELD |
 | R4 | 1 / 1, `accum_content_pending` | 1 / 1, `accum_content_pending` | HELD |
-| R5 | 15–40 / 8–20 | 32 / 10 | HELD (a wide band) |
+| R5 | 15–40 / 8–20 | 6 / 6 | REFUTED: the band was written for a field that shifts positional patterns; appended last it breaks only the constructions |
 
 **Gates.**  `Tests/AdversarialInstantiation.lean`: namespace `P220` (two `#guard`s, 1 check), adversarial tests 65401 → 65402.  `Scripts/Docs/ClosureLog.lean`: `(619, …)` declared.  No guard pin moved.  Full `lake build` 2671 jobs; `run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` pass.  Not run: suite runner, event score, `check-hygiene`; no lemma added, so no axiom census.
 
-**NEXT —** the cover's `∨ True`, continued.  (1) Classify `WRITER-FIELD-620`'s 32 sites (construction or destructuring) and read, at each producer of `pendingMapValue`, what it holds that gives `G` false on the park's index; state the fact as a lemma per producer and instantiate it before any edit.  (2) On the owner's word only: the guarded restatement of `pendingProps.h_closeFEV` and `pendingBlockContent.h_closeFV` with the new field, in one trial, the `GhostIndexCensus` reading taken off the build.  (3) Item 610's (2): the callers of `content_dispatch_routed` and `h_alt`.  (4) Item 608's (2)–(3) and item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.
+**NEXT —** the cover's `∨ True`, continued.  (1) Read, at each of the six producers of `pendingMapValue` that `WRITER-FIELD-620` breaks, what it holds that gives `G` false on the park's index; state the fact as a lemma per producer and instantiate it before any edit.  (2) On the owner's word only: the guarded restatement of `pendingProps.h_closeFEV` and `pendingBlockContent.h_closeFV` with the new field, in one trial, the `GhostIndexCensus` reading taken off the build.  (3) Item 610's (2): the callers of `content_dispatch_routed` and `h_alt`.  (4) Item 608's (2)–(3) and item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.

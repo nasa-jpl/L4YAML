@@ -13,13 +13,17 @@
     {
      "name": "pendingMapValue_h_noseq",
      "old": [
-      "      (h_nodir : sc.allowDirectives = false)",
-      "      -- **Item 168 — the cascade's middle hop** (LAST, same reason).  This is"
+      "      (h_offer : OfferPred sc.tokens)",
+      "      -- `[66]` narrowed to col 0: the scanner's comment gate at this park, off a",
+      "      -- line start — the indicator that parked here is the last consumed char.",
+      "      (h_next : sc.inFlow = false → NextIsSep sc) :"
      ],
      "new": [
-      "      (h_nodir : sc.allowDirectives = false)",
-      "      (h_noseq : (sameIndentSequenceOpen sc.tokens (n : Int) || sc.indents.any (fun l => l.isSequence && l.column == (n : Int))) = false)",
-      "      -- **Item 168 — the cascade's middle hop** (LAST, same reason).  This is"
+      "      (h_offer : OfferPred sc.tokens)",
+      "      -- `[66]` narrowed to col 0: the scanner's comment gate at this park, off a",
+      "      -- line start — the indicator that parked here is the last consumed char.",
+      "      (h_next : sc.inFlow = false → NextIsSep sc)",
+      "      (h_noseq : (sameIndentSequenceOpen sc.tokens (n : Int) || sc.indents.any (fun l => l.isSequence && l.column == (n : Int))) = false) :"
      ],
      "count": 1
     }
