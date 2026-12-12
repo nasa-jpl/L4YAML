@@ -1,0 +1,48 @@
+{
+ "item": 617,
+ "tag": "TAIL-GUARD-617",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/617-TAIL-GUARD-617.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "pendingProps_h_closeFEV_guard",
+     "old": [
+      "        ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →",
+      "        ∀ sp_end : SurfPos, SCompactSeqTail ne sp_m sp_end →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc)"
+     ],
+     "new": [
+      "        ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_m ∧",
+      "        ((sameIndentSequenceOpen sc.tokens (ne : Int) || sc.indents.any (fun l => l.isSequence && l.column == (ne : Int))) = true →",
+      "        ∀ sp_end : SurfPos, SCompactSeqTail ne sp_m sp_end →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_end)) ∨ PackAlt sc)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "pendingBlockContent_h_closeFV_guard",
+     "old": [
+      "        ∀ sp_mid : SurfPos, SSLComments sp_gram sp_mid →",
+      "        ∀ sp_end : SurfPos, SCompactSeqTail n sp_mid sp_end →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc)"
+     ],
+     "new": [
+      "        ∀ sp_mid : SurfPos, SSLComments sp_gram sp_mid →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_mid ∧",
+      "        ((sameIndentSequenceOpen sc.tokens (n : Int) || sc.indents.any (fun l => l.isSequence && l.column == (n : Int))) = true →",
+      "        ∀ sp_end : SurfPos, SCompactSeqTail n sp_mid sp_end →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_end)) ∨ PackAlt sc)"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}
