@@ -293,7 +293,7 @@ it may only shrink. -/
 -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
 -- 2026-12-10 (item 608): or 139 → 140, on the owner's word (2026-12-10) — the cover conjunct of `pendingProps.h_closeFEV` is the park's own
 -- `∨ True` shape (its source `pendingBlock.h_closeFV` holds no more); PendingNode scalar 66 → 67 is its `lo`. ghost unmoved (74).
-def expectedSummary : String := "carriers=64 snapshot=9 ghost=74 or=140"
+def expectedSummary : String := "carriers=68 snapshot=9 ghost=74 or=140"
 
 -- 2026-10-24 (B3 [66] col-0 threading): carriers 61 → 62 — `SSLCommentsFrom` (the separator-less comment product).
 -- 2026-10-25 (#99 landed): the `FlowLead`/`leadFree`/`closeFree` tally rows go with the deleted carrier and
@@ -350,7 +350,7 @@ def expectedTally : List String :=
    "ParkCore: surface=0 state=2 prop=5 scalar=6 snapshot=0 ghost=1 or=0",
    "ParkFloor: surface=0 state=2 prop=4 scalar=4 snapshot=0 ghost=0 or=0",
    "ParkSlot: surface=0 state=2 prop=3 scalar=7 snapshot=0 ghost=0 or=1",
-   "PendingNode: surface=141 state=1 prop=301 scalar=67 snapshot=0 ghost=24 or=67",
+   "PendingNode: surface=141 state=1 prop=302 scalar=68 snapshot=0 ghost=24 or=67",
    "PropsKeyPack: surface=13 state=1 prop=14 scalar=7 snapshot=0 ghost=3 or=5",
    "PropsNodeRoute: surface=6 state=0 prop=1 scalar=0 snapshot=0 ghost=0 or=0",
    "PropsRideRoute: surface=7 state=0 prop=1 scalar=0 snapshot=0 ghost=0 or=0",
@@ -361,6 +361,10 @@ def expectedTally : List String :=
    "ResumeWidths: surface=0 state=0 prop=2 scalar=4 snapshot=0 ghost=3 or=0",
    "ResvOk: surface=0 state=1 prop=2 scalar=5 snapshot=0 ghost=0 or=0",
    "ResvOkLe: surface=0 state=1 prop=2 scalar=5 snapshot=0 ghost=0 or=0",
+   "Clear: surface=0 state=0 prop=0 scalar=2 snapshot=0 ghost=0 or=0",
+   "Inv: surface=0 state=1 prop=2 scalar=0 snapshot=0 ghost=0 or=0",
+   "Ready: surface=0 state=1 prop=1 scalar=0 snapshot=0 ghost=0 or=0",
+   "Stacked: surface=0 state=0 prop=2 scalar=3 snapshot=0 ghost=0 or=0",
    "SeqEntryTail: surface=3 state=0 prop=1 scalar=1 snapshot=0 ghost=0 or=0",
    "SeqFrame: surface=40 state=0 prop=38 scalar=7 snapshot=0 ghost=1 or=0",
    "SeqTopKey: surface=0 state=1 prop=0 scalar=1 snapshot=0 ghost=0 or=0",

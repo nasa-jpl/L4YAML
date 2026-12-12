@@ -23060,12 +23060,13 @@ lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_
   obtain ⟨sp_s, q1, s_kbc, s_scf, s_fl, s_pn, s_corr, s_n1, s_base, s_mono, s_sound, s_cf, s_lkt⟩ :=
     L4YAML.Proofs.StreamAccum.seed_accum "--- [a]" (StreamBridge.scanSeed "--- [a]") rfl
   obtain ⟨s_fpsv, s_fni, s_akpi⟩ := L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv "--- [a]" (StreamBridge.scanSeed "--- [a]") rfl
+  have h_saved := SavedKey.initial "--- [a]" (StreamBridge.scanSeed "--- [a]") rfl
   have hb1 : ScanBundle s1 := ScanBundle.step h_ok
-    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩
+    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni, h_saved⟩
   obtain ⟨g', bl', fl', sn', b', a1, a2, a3, a4, a5, a6, _⟩ :=
     scanNextToken_accum_step (StreamBridge.scanSeed "--- [a]") ⟨"--- [a]".toList, 0⟩ sp_s sp_s sp_s sp_s s1
       (b := false) q1 s_kbc s_scf (.nil sp_s) s_fl (fun _ => s_pn) nofun s_corr (fun h => absurd h s_n1)
-      s_base s_mono s_sound s_cf s_lkt h_ok
+      s_base s_mono s_sound s_cf s_lkt h_saved.1 h_ok
   have hd : (match stateAt "--- [a]" 1 with
       | some s => decide (s.flowLevel = 0 ∧ s.directivesPresent = false ∧ s.input = "--- [a]" ∧ s.offset = 3 ∧
           s.col = 3 ∧ s.needIndentCheck = false ∧ s.peek? = some ' ')
@@ -23302,7 +23303,8 @@ lemma seed_openFacts (input : String) (s_prep : ScannerState) (c : Char)
     | nil sp tl => exact ⟨#[], 0, KmSound.empty _ 0, fun n _ => ⟨.nil _ _, by omega⟩⟩
     | «open» d ks km tl sp_block sp_cur h => cases h
   exact ⟨sp, sp, sp, sp, sp, sp, [], [], 0, s1, .nil sp, h_flowT, s_pn, s_corr,
-    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩,
+    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni,
+      SavedKey.initial input _ rfl⟩,
     .single _ sp sp sp [] [] h_prefix (.none _) (.nil _), by simpa using h_go,
     .inr (.inl ⟨rfl, h_col, by simpa using TLYamlStream.bareRoute h_prefix⟩)⟩
 
@@ -29679,6 +29681,37 @@ def atFirstProp (rs : List String) : Nat × Nat × Nat := Id.run do
 def g1 : Bool := tally.2.2.1 == 0 && tally.2.2.2.1 == 0 && tally.2.2.2.2.2 == 0
 def g2 : Bool := (atFirstProp P215.underMapValue).1 == 0 && (atFirstProp P215.sharedColumn).1 == 3
 end P217
+namespace SavedKeyTest
+open L4YAML L4YAML.Scanner
+/-- Inspect the suffix after the two reserved slots, before the colon overwrites them. -/
+def clearAfter (s : ScannerState) (k : SimpleKeyState) : Bool :=
+  k.tokenIndex + 2 ≤ s.tokens.size &&
+  !(s.tokens.extract (k.tokenIndex + 2) s.tokens.size).any (·.val == .blockEntry)
+
+/-- The dash's key really is dirty. Using its index in the new state would fail the test. -/
+def replacement : Bool := Id.run do
+  let [_, _, dash, key, value] := P166.statesOf ":\n-\na:" | return false
+  return dash.simpleKey.possible && dash.simpleKeyAllowed && !clearAfter dash dash.simpleKey &&
+    key.simpleKey.possible && !key.simpleKeyAllowed && !clearAfter key dash.simpleKey &&
+    clearAfter key key.simpleKey && P217.G key key.simpleKey.pos.col &&
+    !P217.G value key.simpleKey.pos.col
+
+def resolves (row : String) : Bool := Id.run do
+  let states := P166.statesOf row
+  for (pre, post) in states.zip states.tail do
+    if pre.flowLevel != 0 then continue
+    let .ok (some (s, ':')) := scanNextToken_preprocess pre | continue
+    let k := s.simpleKey
+    return k.possible && k.pos.offset < s.offset && clearAfter s k &&
+      post.tokens[k.tokenIndex + 1]?.map (·.val) == some .key && !P217.G post k.pos.col
+  return false
+
+def test (state : IO.Ref TestCollector) : IO Unit := do
+  check state "saved key: the dash's stale index fails and the replacement stops the walk" replacement
+  check state "saved key: a property alone supplies the key" (resolves "&p : v")
+  check state "saved key: two flow closes restore the outer key" (resolves "[{k: v}]: b")
+end SavedKeyTest
+
 namespace P217Test
 def testTailGuard (state : IO.Ref TestCollector) : IO Unit := do
   check state "P217 G1 observed, 2989 steps: the guard is false behind a `:` (211), does not turn true without a `-`, and is true where a `-` lands on a completed node at the level's column (42)" P217.g1
@@ -30327,6 +30360,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P214Test.testResumeStays state
   P215Test.testRunBehindProps state
   P216Test.testSeqOpenSteps state
+  SavedKeyTest.test state
   P217Test.testTailGuard state
   P218Test.testColonStays state
   P143Test.testRootEmptyDomain state

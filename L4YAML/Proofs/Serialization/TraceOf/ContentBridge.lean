@@ -2850,7 +2850,7 @@ lemma accum_step_key_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerSt
   obtain ⟨g, b, f, sn, q1, q2, q3, q4, q5, q6, q7⟩ :=
     accum_step_block sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
       h_stream h_kbc h_scf h_stack hS h_pending h_corr h_interior h_preprocess h_dn h_fv
-      h_str_none h_dispatch h_bare h_base h_mono h_sound h_cf h_lkt
+      h_str_none h_dispatch h_bare h_base h_mono h_sound h_cf h_lkt (fun h0 => absurd h0 (by omega))
   have arm := q7 h_pos
   obtain ⟨d, hd⟩ : ∃ d, sc.flowLevel = d + 1 := ⟨sc.flowLevel - 1, by omega⟩
   have hmin : minContentIndentOf s' = minContentIndentOf sc :=

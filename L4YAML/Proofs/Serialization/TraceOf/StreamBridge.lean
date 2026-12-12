@@ -1601,7 +1601,7 @@ open L4YAML.Proofs.Serialization.TraceOf.FlowWalk
 open L4YAML.Proofs.ScannerPlainScalarValid
 open L4YAML.Proofs.FlowIndexLift TPendingNode
 
-/-- The ten scanner-side invariants the flow steps read, as one bundle: each is preserved by
+/-- The scanner-side invariants the fold reads, as one bundle: each is preserved by
 `scanNextToken` given the others. -/
 structure ScanBundle (s : ScannerState) : Prop where
   kbc : ScannerCorrectness.KeysBehindCursor s
@@ -1614,6 +1614,7 @@ structure ScanBundle (s : ScannerState) : Prop where
   akpi : AllKeysPlaceholderInv s
   fpsv : FlowContextPSV s.tokens
   fni : FlowNestingInv s
+  saved : StreamAccum.SavedKey.Inv s ∧ FlowSync.FlowSync s
 
 /-- The bundle rides every scanner step. -/
 lemma ScanBundle.step {s s' : ScannerState} (hok : scanNextToken s = .ok (some s')) (b : ScanBundle s) :
@@ -1624,7 +1625,8 @@ lemma ScanBundle.step {s s' : ScannerState} (hok : scanNextToken s = .ok (some s
     StaleCursorFloor.scanNextToken_preserves_StaleKeyCursorFloor s s' hok b.scf,
     IndentStackBase.scanNextToken_base hok b.base,
     IndentStackMono.scanNextToken_mono hok b.mono b.base, hs, hc,
-    ColFloor.scanNextToken_preserves_LiveKeyTop s s' hok b.lkt b.cf b.base, h3, h1, h2⟩
+    ColFloor.scanNextToken_preserves_LiveKeyTop s s' hok b.lkt b.cf b.base, h3, h1, h2,
+    ⟨b.saved.1.step b.saved.2 hok, FlowSync.FlowSync_scanNextToken _ _ b.saved.2 hok⟩⟩
 
 /-- The S side of the fold's state at depth 0: the tuple `scanNextToken_accum_step` rides, with its
 directive flag. -/
@@ -1645,7 +1647,7 @@ lemma SDepth0.step {sp_start : SurfPos} {sc s' : ScannerState} (hok : scanNextTo
   obtain ⟨bb, g, bl, fl, sn, h1, h3, h4, h5, h6, h2⟩ := h
   obtain ⟨g', bl', fl', sn', b', q1, q2, q3, q4, q5, q6, _⟩ :=
     scanNextToken_accum_step sc sp_start g bl fl sn s' h1 b.kbc b.scf h2 h3 (fun _ => h4) h5 h6
-      (fun h => by omega) b.base b.mono b.sound b.cf b.lkt hok
+      (fun h => by omega) b.base b.mono b.sound b.cf b.lkt b.saved.1 hok
   exact ⟨b', g', bl', fl', sn', q1, q3, q4 h0', q5, q6, q2⟩
 
 /-- The outer park's route, frozen at the base `[` / `{`: a finished flow node at `sp_base`, read at
@@ -4218,7 +4220,8 @@ lemma scanSeed_depth0 (input : String) :
   obtain ⟨s_fpsv, s_fni, s_akpi⟩ := L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv input (scanSeed input) rfl
   refine ⟨?_, ⟨false, sp, sp, [], [], [], ⟨?_, ?_⟩, .noPending sp [] h_col h_prefix rfl h_dir h_key, h_corr, nofun⟩,
     ⟨false, sp_s, sp_s, sp_s, sp_s, s1, s_fl, s_pn, nofun, s_corr, .nil sp_s⟩,
-    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni⟩⟩
+    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni,
+      StreamAccum.SavedKey.initial input _ rfl⟩⟩
   · have : ∀ sc : ScannerState, sc.flowLevel = 0 → (sc.emit .streamStart).flowLevel = 0 := by
       intro sc hsc; simp [ScannerState.emit, hsc]
     unfold scanSeed
