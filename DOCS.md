@@ -58324,10 +58324,13 @@ def AtLineStart (pre : List Char) : Prop :=
   pre = [] ∨ pre = ['\uFEFF'] ∨ ∃ b, pre.getLast? = some b ∧ isLineBreakProp b
 
 line_col : ∀ (pre : List Char), sc.input.toList = pre ++ sp.chars →
-  (∀ b, pre.getLast? = some b → isLineBreakProp b → sc.col = 0) ∧ (sc.col = 0 → AtLineStart pre)
+  (pre = [] → sc.col = 0) ∧ (∀ b, pre.getLast? = some b → isLineBreakProp b → sc.col = 0) ∧
+    (sc.col = 0 → AtLineStart pre)
 ```
 
-The first conjunct is item 641's field.  The byte-order mark's disjunct names the whole prefix, not its last character: a mark elsewhere in the stream is content and spends a column.
+The first conjunct is new beside item 641's: the forward direction also covers the stream's start (`pre = []`), which the input-defined base needs to read a marker at offset 0; it is paid by `initial_corr` and refuted by every advance (the prefix is then non-empty).  Behind the byte-order mark the column is 0 too, but no reader asks for it, so it is not stated.
+
+The first conjunct is item 641's field, widened by the stream's start.  The byte-order mark's disjunct names the whole prefix, not its last character: a mark elsewhere in the stream is content and spends a column.
 
 **Predictions** (C1–C5, written before the test; E1–E3 are what the owner was told before the edit; scored below).
 

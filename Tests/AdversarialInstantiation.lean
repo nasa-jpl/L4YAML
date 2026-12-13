@@ -70,16 +70,18 @@ namespace Tests.AdversarialInstantiation
 last character is no line break or the column is 0 (item 641). -/
 lemma lineCol_of {inp : String} {chars : List Char} {col : Nat} (P : List Char)
     (h : inp.toList = P ++ chars)
-    (hd : (P.getLast?.all (fun b => !(b == '\n' || b == '\r')) || col == 0) = true)
+    (hd : ((P != [] && P.getLast?.all (fun b => !(b == '\n' || b == '\r'))) || col == 0) = true)
     (hz : (col != 0 || P == [] || P == ['\uFEFF'] ||
       P.getLast?.any (fun b => b == '\n' || b == '\r')) = true := by native_decide) :
     ∀ (pre : List Char), inp.toList = pre ++ chars →
+      (pre = [] → col = 0) ∧
       (∀ b, pre.getLast? = some b → L4YAML.CharPredicates.isLineBreakProp b → col = 0) ∧
       (col = 0 → L4YAML.Proofs.CouplingBridge.AtLineStart pre) := by
   intro pre hs
   have : pre = P := List.append_cancel_right (hs.symm.trans h)
   subst this
-  refine ⟨fun b hl hb => ?_, fun h0 => ?_⟩
+  refine ⟨fun hl => ?_, fun b hl hb => ?_, fun h0 => ?_⟩
+  · subst hl; simpa using hd
   · rw [hl] at hd
     rcases hb with hb | hb <;>
       simp_all [L4YAML.CharPredicates.isLineFeedProp, L4YAML.CharPredicates.isCarriageReturnProp]
@@ -32800,7 +32802,7 @@ example : g2 = true := by native_decide
 example (input : String) : ∀ pre b, input.toList = pre ++ input.toList → pre.getLast? = some b →
     L4YAML.CharPredicates.isLineBreakProp b → (ScannerState.mk' input).col = 0 :=
   fun pre b hs => ((L4YAML.Proofs.CouplingBridge.initial_corr input input.toList
-    (L4YAML.Proofs.CouplingBridge.chars_from_zero_toList input)).line_col pre hs).1 b
+    (L4YAML.Proofs.CouplingBridge.chars_from_zero_toList input)).line_col pre hs).2.1 b
 end P241
 
 namespace P243

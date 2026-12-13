@@ -225,10 +225,11 @@ structure ScannerSurfCorr (sc : ScannerState) (sp : SurfPos) : Prop where
   end_eq : sc.inputEnd = sc.input.utf8ByteSize
   input_prefix : ∃ pre, sc.input.toList = pre ++ sp.chars ∧ listByteSize pre = sc.offset
   indent_cols_nonneg : ∀ (i : Nat) (hi : i < sc.indents.size), i > 0 → sc.indents[i].column ≥ 0
-  /-- Behind a line break the scanner's column is 0 (item 641), and column 0 is a line start
-      (item 643). -/
+  /-- At the stream's start and behind a line break the scanner's column is 0 (item 641), and
+      column 0 is a line start (item 643). -/
   line_col : ∀ (pre : List Char), sc.input.toList = pre ++ sp.chars →
-    (∀ b, pre.getLast? = some b → isLineBreakProp b → sc.col = 0) ∧ (sc.col = 0 → AtLineStart pre)
+    (pre = [] → sc.col = 0) ∧ (∀ b, pre.getLast? = some b → isLineBreakProp b → sc.col = 0) ∧
+      (sc.col = 0 → AtLineStart pre)
 
 -- Derive `currentIndent ≥ 0` from `ScannerSurfCorr` when indent stack has non-sentinel entries.
 lemma ScannerSurfCorr.currentIndent_nonneg {sc : ScannerState} {sp : SurfPos}
@@ -278,7 +279,7 @@ lemma initial_corr (input : String) (cs : List Char)
   have heq : cs = input.toList := CharsFromOffset_unique hcs (chars_from_zero_toList input)
   ⟨hcs, rfl, rfl, ⟨[], by subst heq; exact ⟨rfl, rfl⟩⟩,
    fun i hi h0 => by simp [ScannerState.mk'] at hi; omega,
-   fun pre hs => ⟨fun _ _ _ => rfl, fun _ => Or.inl (by
+   fun pre hs => ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ => Or.inl (by
      subst heq; simpa [ScannerState.mk'] using hs)⟩⟩
 
 /-! ## §3 Peek/EOF Correspondence -/
@@ -648,7 +649,7 @@ lemma advance_non_newline_corr (sc : ScannerState) (c : Char) (rest : List Char)
         obtain ⟨pre, hsplit, -⟩ := hcorr.input_prefix
         rw [advance_input] at hs
         obtain rfl := snoc_of_split hsplit hs
-        refine ⟨fun b hl hb => ?_, fun h0 => ?_⟩
+        refine ⟨fun h => absurd h (by simp), fun b hl hb => ?_, fun h0 => ?_⟩
         · obtain rfl : c = b := by simpa using hl
           rcases hb with h | h
           · exact absurd (by simpa [isLineFeedProp] using h) hnl
@@ -681,7 +682,7 @@ lemma advance_newline_corr (sc : ScannerState) (rest : List Char)
         obtain ⟨pre, hsplit, -⟩ := hcorr.input_prefix
         rw [advance_input] at hs
         obtain rfl := snoc_of_split hsplit hs
-        exact ⟨fun _ _ _ => advance_col_newline sc hmore hyes,
+        exact ⟨fun _ => advance_col_newline sc hmore hyes, fun _ _ _ => advance_col_newline sc hmore hyes,
           fun _ => Or.inr (Or.inr ⟨'\n', by simp, Or.inl (by simp [isLineFeedProp])⟩)⟩
     }
 
@@ -710,7 +711,7 @@ lemma advance_cr_corr (sc : ScannerState) (rest : List Char)
         obtain ⟨pre, hsplit, -⟩ := hcorr.input_prefix
         rw [advance_input] at hs
         obtain rfl := snoc_of_split hsplit hs
-        exact ⟨fun _ _ _ => advance_col_cr sc hmore hcr,
+        exact ⟨fun _ => advance_col_cr sc hmore hcr, fun _ _ _ => advance_col_cr sc hmore hcr,
           fun _ => Or.inr (Or.inr ⟨'\r', by simp, Or.inr (by simp [isCarriageReturnProp])⟩)⟩
     }
 
@@ -740,7 +741,7 @@ lemma skip_byte_corr (sc : ScannerState) (c : Char) (rest : List Char) (col : Na
       line_col := fun pre' hs => by
         obtain ⟨pre, hsplit, -⟩ := hcorr.input_prefix
         obtain rfl := snoc_of_split hsplit hs
-        exact ⟨fun _ _ _ => hc0, fun _ => Or.inr (Or.inr ⟨c, by simp, hbr⟩)⟩
+        exact ⟨fun _ => hc0, fun _ _ _ => hc0, fun _ => Or.inr (Or.inr ⟨c, by simp, hbr⟩)⟩
     }
 
 /-! ## §5 Production Coupling (Scanner → Surface) -/

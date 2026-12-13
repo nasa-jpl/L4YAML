@@ -43163,7 +43163,7 @@ lemma bom_advance_gives_prefix (input : String) (sp : SurfPos)
               exact h
             have hpre : pre = ['\uFEFF'] := List.append_cancel_right (hs'.symm.trans hin)
             subst hpre
-            exact ⟨fun _ _ _ => rfl, fun _ => Or.inr (Or.inl rfl)⟩⟩,
+            exact ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ => Or.inr (Or.inl rfl)⟩⟩,
          rfl⟩
 
 /-- Initial stream: at position 0, the empty stream is valid.  The last
