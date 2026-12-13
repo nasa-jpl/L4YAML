@@ -209,7 +209,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `keyContent_of_park`, `keyContent_of_root` (item 619's root lemma, renamed), `KeyResidue`, reached from the
 -- adversarial file only; A-orphan 87 unmoved.
 def expectedDeadCensus : String :=
-  "population=14326 thm=10364 def=2570 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6189 thm=4423 A-campaign=1354 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
+  "population=14364 thm=10397 def=2575 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6166 thm=4401 A-campaign=1355 A-orphan=87 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

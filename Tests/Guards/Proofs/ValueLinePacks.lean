@@ -1147,7 +1147,7 @@ def expectedLine : String :=
 -- punts are PAID chains from `FlowBaseRoutes.vslot` (every mark of the open state, read at the close).
   -- 2026-12-03 (item 561): nodes 14406 → 14402 — as `CloseStackCover` (`scan_content_gives_stream_v2`'s proof term; cause inferred).
   -- Item 608: nodes 14504 → 14506 — the cover conjunct of `pendingProps.h_closeFEV`.
-  "packs=12 framesOn=7 params=33 paramLemmas=20 apps=51 rows=166 ctorRows=80 paramRows=86 punt=17 stamp=24 empty=1 relay=35 step=11 via=4 chain=53 route=2 frames=3 tail=2 other=6 alt=8 held=8 levelVar=55 none=15 spendTail=10 lemmas=21 helpers=[frameChainUnion,frameChainUnionD] touched=149 nodes=14506"
+  "packs=12 framesOn=7 params=33 paramLemmas=20 apps=51 rows=166 ctorRows=80 paramRows=86 punt=17 stamp=24 empty=1 relay=35 step=11 via=4 chain=53 route=2 frames=3 tail=2 other=6 alt=8 held=8 levelVar=55 none=15 spendTail=10 lemmas=21 helpers=[frameChainUnion,frameChainUnionD] touched=149 nodes=14568"
 
 /-! ## §4 The reading -/
 
