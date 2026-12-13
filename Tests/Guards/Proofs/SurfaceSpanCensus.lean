@@ -673,7 +673,7 @@ maxPayment={maxPayment} export={export_}"
     vocabulary, and it is the number this section exists to keep at zero-or-
     known.  `corrFields`/`posFields` name the coordinate that is missing. -/
 def expectedRefuters : String :=
-  "mentions=25 lift=11 span=14 elsewhere=0 corrFields=5 posFields=2"
+  "mentions=25 lift=11 span=14 elsewhere=0 corrFields=6 posFields=2"
 
 /-- The same population split by POLARITY, which is the sharper reading:
     `produces` concludes a `¬ BreakBetween`, `assumes` takes one as a

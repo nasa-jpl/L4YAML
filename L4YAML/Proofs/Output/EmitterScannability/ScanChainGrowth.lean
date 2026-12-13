@@ -689,6 +689,11 @@ lemma scanNextToken_flow_value (s : ScannerState)
         have : s_final.indents[i] = s.advance.indents[i]'hi' := by
           simp only [h_final_indents]
         rw [this]; exact h_adv_corr.indent_cols_nonneg i hi' h0
+      line_col := fun pre' b hs hl hb => by
+        obtain ⟨pre, hsplit, -⟩ := hcorr.input_prefix
+        rw [h_final_input, advance_input] at hs
+        obtain rfl := getLast_of_split hsplit hs hl
+        exact absurd hb (by simp [isLineBreakProp, isLineFeedProp, isCarriageReturnProp])
     }
   · -- s_final.flowLevel = s.flowLevel
     show s_adv.flowLevel = s.flowLevel

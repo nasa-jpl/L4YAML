@@ -525,7 +525,7 @@ lemma scanTagDirective_trace
   have lift : ∀ (s_v : ScannerState) (sp_v : SurfPos), ScannerSurfCorr s_v sp_v →
       ∀ (startPos : YamlPos) (h t : String),
       ScannerSurfCorr { s_v.emitAt startPos (.tagDirective h t) with directivesPresent := true } sp_v :=
-    fun _ _ hc _ _ _ => ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg⟩
+    fun _ _ hc _ _ _ => ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩
   have htoks : ∀ (s_v : ScannerState) (h t : String), s_v.tokens = s_after_ws.tokens →
       ({ s_v.emitAt startPos (.tagDirective h t) with directivesPresent := true } : ScannerState).tokens
         = s_after_ws.tokens.push { pos := startPos, val := .tagDirective h t } := by
@@ -605,7 +605,7 @@ lemma scanDirective_trace (sc : ScannerState) (sp : SurfPos)
   · dsimp only [] at hok
     have hmore := corr_nonempty_has_more hcorr
     have hcorr_pct := advance_non_newline_corr sc '%' rest
-      ⟨hcorr.chars_from, rfl, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+      ⟨hcorr.chars_from, rfl, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
       hmore (by decide) (by decide)
     obtain ⟨nm, sp_name, hchars, hcol, hall, hname, hnot, hcorr_name⟩ :=
       collectDirectiveNameLoop_prod sc.advance ⟨rest, sc.col + 1⟩ hcorr_pct ""
@@ -746,7 +746,7 @@ lemma scanDirective_trace (sc : ScannerState) (sp : SurfPos)
         refine ⟨sp', .reserved (nm ++ tail) sc.col ⟨tail, sc.col + 1 + nm.length⟩ sp'
           (gstar_gchar_of_all nm tail (sc.col + 1) hall) hnot ?_ ?_
           (GStar_trans (GStar_SSWhite_to_GStar_SCommentChar h_ws) h_skip),
-          ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩,
+          ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩,
           skipToEndOfLine_at_break_or_eof_chars _ sp' hcorr',
           [], ?_, ?_, ?_⟩
         · intro heq; apply h_y

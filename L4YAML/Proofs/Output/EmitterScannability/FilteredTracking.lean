@@ -269,7 +269,7 @@ lemma scanNextToken_flow_close_seq_outermost_ext (s : ScannerState)
       have ⟨_, h_lt⟩ := peek_of_chars_cons s_ad ']' [] s_ad.col h_ad_corr
       exact advance_non_newline_corr (s_ad.emit .flowSequenceEnd) ']' []
         ⟨h_ad_corr.chars_from, h_ad_corr.col_eq, h_ad_corr.end_eq,
-         h_ad_corr.input_prefix, h_ad_corr.indent_cols_nonneg⟩
+         h_ad_corr.input_prefix, h_ad_corr.indent_cols_nonneg, h_ad_corr.line_col⟩
         (show (s_ad.emit .flowSequenceEnd).offset < (s_ad.emit .flowSequenceEnd).inputEnd from h_lt)
         (by decide) (by decide))
   -- Indents preservation: s'.indents = s.indents
@@ -368,7 +368,7 @@ lemma scanNextToken_flow_close_mapping_outermost_ext (s : ScannerState)
       have ⟨_, h_lt⟩ := peek_of_chars_cons s_ad '}' [] s_ad.col h_ad_corr
       exact advance_non_newline_corr (s_ad.emit .flowMappingEnd) '}' []
         ⟨h_ad_corr.chars_from, h_ad_corr.col_eq, h_ad_corr.end_eq,
-         h_ad_corr.input_prefix, h_ad_corr.indent_cols_nonneg⟩
+         h_ad_corr.input_prefix, h_ad_corr.indent_cols_nonneg, h_ad_corr.line_col⟩
         (show (s_ad.emit .flowMappingEnd).offset < (s_ad.emit .flowMappingEnd).inputEnd from h_lt)
         (by decide) (by decide))
   -- Indents preservation: s'.indents = s.indents
