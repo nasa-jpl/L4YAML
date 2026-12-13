@@ -166,7 +166,7 @@ lemma scanBlockScalar_prod_at (sc : ScannerState) (sp : SurfPos)
   dsimp only [] at hok
   have hoff : ∀ d, (parseBlockHeaderLoop sc.advance .clip none 2).2.1 = some d → d ≥ 1 :=
     parseBlockHeaderLoop_offset_preserves sc.advance .clip none 2 (fun _ h => nomatch h)
-  obtain ⟨sp_adv_gen, hcorr_adv⟩ := advance_corr sc sp hcorr
+  obtain ⟨sp_adv_gen, hcorr_adv⟩ := advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
   obtain ⟨sp_hdr, h_hdr_chars, hcorr_hdr⟩ :=
     parseBlockHeaderLoop_prod sc.advance sp_adv_gen hcorr_adv 2
   obtain ⟨sp_ws, h_ws, hcorr_ws⟩ :=

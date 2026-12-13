@@ -673,7 +673,7 @@ maxPayment={maxPayment} export={export_}"
     vocabulary, and it is the number this section exists to keep at zero-or-
     known.  `corrFields`/`posFields` name the coordinate that is missing. -/
 def expectedRefuters : String :=
-  "mentions=25 lift=11 span=14 elsewhere=0 corrFields=6 posFields=2"
+  "mentions=26 lift=11 span=14 elsewhere=1 corrFields=6 posFields=2"
 
 /-- The same population split by POLARITY, which is the sharper reading:
     `produces` concludes a `¬ BreakBetween`, `assumes` takes one as a
@@ -682,8 +682,7 @@ def expectedRefuters : String :=
     list.  The last is the number a refuter needs and it is zero: every
     payment in §4 of `FlowKeyLift` asks for a fact the library never proves of
     a derivation. -/
-def expectedRefutationSupply : String :=
-  "produces=2 assumes=6 overDerivation=0"
+def expectedRefutationSupply : String := "produces=3 assumes=6 overDerivation=1"
 
 /-- Every `¬ BreakBetween a b` inside a type, with its two positions.  Written
     as a walk rather than a pattern match on the conclusion because a payment
