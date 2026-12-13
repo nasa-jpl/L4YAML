@@ -31591,6 +31591,106 @@ def testCompactKey (state : IO.Ref TestCollector) : IO Unit := do
   check state "P231 G1 the 4 compact keys: 3 behind `-`, 1 behind `?`, each one space right of a park that allows a simple key, one column right of the top level, the `:` pushing" P231.g1
   check state "P231 G2 a tab between the `-` / `?` and the key is refused; `- a: b⏎  c: d` is accepted and `- a: b⏎ c: d` refused" P231.g2
 end P231Test
+/-! ## P232 — the preprocess and directive walks' halves of the scanner-side `[206]` fact (item 632) -/
+namespace P232
+def extra : List String :=
+  ["\n---", " \n...", "# c\n---", "\n\n--- a", " ---", "#---", "# c\r\n... ", "\t\n---\n", "a # c\n---\nb", "a\n# c\n...\n",
+   "%YAML 1.2\n---\na", "%TAG ! tag:x,2000:\n---\n!a b", "%FOO bar # c\n---\n", "%YAML 1.2 # c\n--- a\n...\n%YAML 1.2\n---\n",
+   "%FOO\n...", "- a\n\n\n# c\n\n---\n- b", "[a,\n# c\n b]\n---", "\uFEFF# c\n---", "a\n  \n \n... ", "%X"]
+def rows : List String := P174.corpusRows ++ P174.fixtures ++ P228.extra ++ extra
+def walkP (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut cross := 0; let mut bad := 0; let mut endBad := 0; let mut m := 0; let mut mc := 0
+  for i in rows do
+    for sc0 in P166.statesOf i do
+      for j in [0, 1, 2] do
+        let sc := P176.advN j sc0
+        for fuel in [0, 1, 2, sc.inputEnd - sc.offset + 1] do
+          match skipToContentLoop sc fuel with
+          | .ok s' =>
+            n := n + 1
+            if s'.line > sc.line then cross := cross + 1
+            if !P177.endOk i s' then endBad := endBad + 1
+            if !(P176.spanFree i sc.offset s'.offset sc.col && P177.endOk i s') then bad := bad + 1
+            if !P177.h0 i sc then
+              m := m + 1
+              if s'.offset != sc.offset then mc := mc + 1
+          | .error _ => pure ()
+  return (n, cross, bad, endBad, m, mc)
+def walkD (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut cross := 0; let mut bad := 0; let mut m := 0; let mut mbad := 0; let mut endBad := 0
+  for i in rows do
+    for sc0 in P166.statesOf i do
+      for j in [0, 1, 2] do
+        for ad in [true, false] do
+          let sc1 := P176.advN j sc0
+          let sc := { sc1 with allowDirectives := ad || sc1.allowDirectives }
+          match scanDirective sc with
+          | .ok s' =>
+            let free := P176.spanFree i sc.offset s'.offset sc.col && P177.endOk i s'
+            if !P177.endOk i s' then endBad := endBad + 1
+            if sc.peek? == some '%' then
+              n := n + 1
+              if s'.line > sc.line then cross := cross + 1
+              if !free then bad := bad + 1
+            else
+              m := m + 1
+              if !free then mbad := mbad + 1
+          | .error _ => pure ()
+  return (n, cross, bad, m, mbad, endBad)
+def off (i : String) : Option Nat := (skipToContent (ScannerState.mk' i)).toOption.map (·.offset)
+def g1 : Bool := walkP rows == (48856, 3286, 0, 0, 1600, 0)
+/-- Off a `%` the step is refuted: the premise `sc.peek? = some '%'` is part of the statement. -/
+def g2 : Bool := walkD rows == (182, 0, 0, 15379, 1123, 0)
+def g3 : Bool :=
+  [("\n---", 1), (" \n...", 2), ("# c\n---", 4), ("\n\n--- a", 2), (" ---", 1), ("#---", 4)].all
+    fun (i, k) => off i == some k
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+/-- Control on the reading on preprocess inputs (as `P228.g5`): every line start strictly before
+the landing cursor is tested against the whole rest of the input, so landing on a marker is free
+and consuming its first character is not. -/
+def g4 : Bool :=
+  P176.spanFree "# c\n---" 0 4 0 && !P176.spanFree "# c\n---" 0 5 0 &&
+  P176.spanFree "\n\n--- a" 0 2 0 && !P176.spanFree "\n\n--- a" 0 3 0 &&
+  P176.spanFree " \n...x" 0 6 0 && !P176.spanFree " \n... " 0 6 0 &&
+  P176.spanFree "%X\n---" 0 3 0 && !P176.spanFree "%X\n---" 0 4 0
+
+example : g4 = true := by native_decide
+
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree in
+/-- P, proved: the statement `g1` tallies, at every fuel. -/
+lemma preprocess_free (sc s' : ScannerState) (sp : L4YAML.Surface.SurfPos) (fuel : Nat)
+    (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp)
+    (h : skipToContentLoop sc fuel = .ok s') :
+    ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' :=
+  skipToContentLoop_forbiddenFree sc sp fuel s' hc h
+
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree in
+/-- P, proved at the scanner's own fuel. -/
+lemma preprocess_free_own (sc s' : ScannerState) (sp : L4YAML.Surface.SurfPos)
+    (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp)
+    (h : skipToContent sc = .ok s') :
+    ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' :=
+  skipToContent_forbiddenFree hc h
+
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree in
+/-- D, proved at its `%`: the statement `g2`'s first three counts tally. -/
+lemma directive_free (sc s' : ScannerState) (sp : L4YAML.Surface.SurfPos)
+    (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp) (hp : sc.peek? = some '%')
+    (h : scanDirective sc = .ok s') :
+    ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' :=
+  scanDirective_forbiddenFree hc hp h
+end P232
+
+namespace P232Test
+def testPreprocessDirectiveWalk (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P232 G1 `skipToContentLoop`: 48856 runs, 3286 across a line, 0 not free, 0 off the input; 1600 from a `[206]` start, all consuming nothing" P232.g1
+  check state "P232 G2 `scanDirective`: 182 steps at `%` (0 across a line), 0 not free; 15379 off one, 1123 not free" P232.g2
+  check state "P232 G3 the preprocess stops at a marker line behind blank and comment lines and reads through a comment's `---` (6 fixtures)" P232.g3
+  check state "P232 G4 control: the reading passes a walk landing on a marker and fails one consuming its first character (8 spans)" P232.g4
+end P232Test
 
 namespace P233
 /-! **Priority 233 (item 633): the quoted key.**
@@ -32691,6 +32791,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P229Test.testLineStartKey state
   P230Test.testBlockScalarWalkProved state
   P231Test.testCompactKey state
+  P232Test.testPreprocessDirectiveWalk state
   P233Test.testQuotedKey state
   P234Test.testForbiddenFreeField state
   P235Test.testFlowPropertyKey state

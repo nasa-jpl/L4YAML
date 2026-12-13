@@ -266,7 +266,7 @@ def readDecl (n : Name) : MetaM Readings := do
 -- (`collectTagSuffixLoop_run`, `collectVerbatimTagLoop_run`, `collectTagHandleLoop_run`, `collectTagPrefixLoop_run`)
 -- read a `ScannerSurfCorr` hypothesis; the stream-conclusion counts are unchanged.
 def expectedCensus : String :=
--- item 635: corrHyp 692 → 693 — `keyScalar_of_dispatch` takes the dispatch state's `ScannerSurfCorr`;
+-- item 635: corrHyp 704 → 705 — `keyScalar_of_dispatch` takes the dispatch state's `ScannerSurfCorr`;
 -- the stream-conclusion counts are unchanged.
 -- item 622: corrHyp 679 → 680 — `keyContent_of_park` takes the park's `ScannerSurfCorr`; the
 -- stream-conclusion counts are unchanged.
@@ -336,7 +336,9 @@ def expectedCensus : String :=
 -- 2026-12-10 (item 614): corrHyp 674 → 676 — `stay_of_landing` and `resumeStay_of_finished` (StreamBridge) hold a cursor tie and conclude `TFrames0`, not a stream.
 -- 2026-12-13 (item 630): corrHyp 682 → 690 — the block-scalar walk of `ForbiddenFree.lean` (`SInline.of_advance`, four `…_inline` loops and steps,
 -- `collectBlockScalarLoop_forbiddenFree`, `scanBlockScalar_forbiddenFree`, `collectCommentTextLoop_inline`) holds a cursor tie and concludes a `[206]`-free span, not a stream.
-  "corrHyp=693 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+-- 2026-12-13 (item 632): corrHyp 692 → 704 — the preprocess and directive walks of `ForbiddenFree.lean` (`skipToContentComment_inline`, `skipToEndOfLineLoop_inline`,
+-- the five directive loops' and two directive bodies' `…_inline`, `skipToContentLoop_forbiddenFree`, `skipToContent_forbiddenFree`, `scanDirective_forbiddenFree`) hold a cursor tie and conclude a `[206]`-free span, not a stream.
+  "corrHyp=705 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=

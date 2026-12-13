@@ -1061,4 +1061,314 @@ lemma scanBlockScalar_forbiddenFree {sc s' : ScannerState} {sp : SurfPos}
         exact (L _).imp fun sp' h => ⟨⟨h.1.chars_from, h.1.col_eq, h.1.end_eq, h.1.input_prefix,
           h.1.indent_cols_nonneg⟩, h.2⟩
 
+/-! ## The preprocess and directive walks (item 632) -/
+
+/-- A character a `Bool` test accepts is not a break when the test refuses both breaks. -/
+private lemma not_break_of_test {P : Char → Bool} {c : Char} (hP : P c = true)
+    (h1 : P '\n' = false) (h2 : P '\r' = false) : ¬ isLineBreakBool c = true := by
+  intro hl
+  have : c = '\n' ∨ c = '\r' := by
+    simpa [isLineBreakBool, isLineFeedBool, isCarriageReturnBool] using hl
+  rcases this with rfl | rfl
+  · rw [h1] at hP; exact absurd hP (by simp)
+  · rw [h2] at hP; exact absurd hP (by simp)
+
+/-- White space does not start at a character that is neither a space nor a tab. -/
+lemma whites_eq_of_head {s s' : SurfPos} {c : Char} {rest : List Char}
+    (h : GStar SSWhite s s') (hs : s.chars = c :: rest) (h1 : c ≠ ' ') (h2 : c ≠ '\t') :
+    s' = s := by
+  cases h with
+  | nil => rfl
+  | cons _ s₂ _ hw _ =>
+    cases hw with
+    | space r col => simp at hs; exact absurd hs.1.symm h1
+    | tab r col => simp at hs; exact absurd hs.1.symm h2
+
+/-- The preprocess's comment stays on its line, and reads nothing off a `#`. -/
+lemma skipToContentComment_inline (sc : ScannerState) (sp : SurfPos)
+    (hcorr : ScannerSurfCorr sc sp) :
+    ∃ sp', ScannerSurfCorr (skipToContentComment sc) sp' ∧ SInline sp sp' ∧
+      (sc.peek? ≠ some '#' → sp' = sp) := by
+  unfold skipToContentComment
+  dsimp only []
+  have stay : ∃ sp', ScannerSurfCorr sc sp' ∧ SInline sp sp' ∧
+      (sc.peek? ≠ some '#' → sp' = sp) := ⟨sp, hcorr, SInline.refl sp, fun _ => rfl⟩
+  split
+  · rename_i hpeek
+    obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek (by decide)
+    obtain ⟨sp', hc', hi'⟩ := collectCommentTextLoop_inline sc.advance sp₁ ""
+      (sc.advance.inputEnd - sc.advance.offset) hc₁
+    split
+    · split
+      · exact ⟨sp', corr_of_comments_update _ hc', hi₁.trans hi', fun h => absurd hpeek h⟩
+      · exact stay
+    · split
+      · exact ⟨sp', corr_of_comments_update _ hc', hi₁.trans hi', fun h => absurd hpeek h⟩
+      · exact stay
+  · exact stay
+
+/-- **The preprocess's half of the scanner-side `[206]` fact.**  The span `skipToContentLoop`
+    consumes holds no `[206]` line start, from any state and with any fuel: a round that starts
+    on a `[206]` line start reads nothing, since `-` and `.` are neither white space, a `#` nor
+    a break. -/
+lemma skipToContentLoop_forbiddenFree (sc : ScannerState) (sp : SurfPos) (fuel : Nat)
+    (s' : ScannerState) (hcorr : ScannerSurfCorr sc sp)
+    (hok : skipToContentLoop sc fuel = .ok s') :
+    ∃ sp', ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' := by
+  induction fuel generalizing sc sp with
+  | zero =>
+    simp [skipToContentLoop] at hok; subst hok
+    exact ⟨sp, hcorr, nil (Nat.le_refl _)⟩
+  | succ fuel' ih =>
+    unfold skipToContentLoop at hok
+    split at hok
+    · exact absurd hok (by simp)
+    · rename_i s1 hws
+      dsimp only [] at hok
+      obtain ⟨sp₁, hw, hc₁⟩ := skipToContentWs_ok_corr sc sp s1 hcorr hws
+      obtain ⟨sp₂, hc₂, hi₂, hid⟩ := skipToContentComment_inline s1 sp₁ hc₁
+      have hi := (SInline.of_whites hw).trans hi₂
+      by_cases hf : sp.col = 0 ∧ SCForbidden ⟨sp.chars, 0⟩
+      · obtain ⟨c, rest, hs, hc⟩ : ∃ c rest, sp.chars = c :: rest ∧ (c = '-' ∨ c = '.') := by
+          have h2 := hf.2
+          generalize sp.chars = l at h2 ⊢
+          cases h2 with
+          | directivesEnd r _ => exact ⟨_, _, rfl, Or.inl rfl⟩
+          | documentEnd r _ => exact ⟨_, _, rfl, Or.inr rfl⟩
+        have hw1 : c ≠ ' ' ∧ c ≠ '\t' ∧ c ≠ '#' ∧ ¬ isLineBreakBool c = true := by
+          rcases hc with rfl | rfl <;> decide
+        have e1 : sp₁ = sp := whites_eq_of_head hw hs hw1.1 hw1.2.1
+        rw [e1] at hc₁ hid
+        have e2 : sp₂ = sp := hid (by
+          intro hp
+          obtain ⟨r, hr⟩ := peek_some_sp hc₁ hp
+          rw [hr] at hs
+          exact hw1.2.2.1 (List.cons.inj hs).1.symm)
+        rw [e2] at hc₂
+        have hstay : skipToContentComment s1 = s' := by
+          split at hok
+          · rename_i c2 hpeek2
+            obtain ⟨r, hr⟩ := peek_some_sp hc₂ hpeek2
+            rw [hr] at hs
+            obtain rfl := (List.cons.inj hs).1
+            split at hok
+            · exact absurd ‹_› hw1.2.2.2
+            · exact Except.ok.inj hok
+          · exact Except.ok.inj hok
+        rw [← hstay]
+        exact ⟨sp, hc₂, nil (Nat.le_refl _)⟩
+      · have h0 : sp.col = 0 → ¬ SCForbidden ⟨sp.chars, 0⟩ := fun h h' => hf ⟨h, h'⟩
+        split at hok
+        · rename_i c hpeek
+          split at hok
+          · rename_i hlb
+            obtain ⟨sp₃, hbr, hc₃⟩ := consumeNewline_sbreak_corr _ sp₂ c hc₂ hpeek hlb
+            split at hok
+            all_goals
+              obtain ⟨sp', hc', hf'⟩ := ih _ sp₃ (by
+                first | exact hc₃ | exact ⟨hc₃.chars_from, hc₃.col_eq, hc₃.end_eq,
+                  hc₃.input_prefix, hc₃.indent_cols_nonneg⟩) hok
+              exact ⟨sp', hc', hi.free_append h0 ((SBlankRun.of_break hbr).append_free hf')⟩
+          · have h := Except.ok.inj hok; subst h
+            exact ⟨sp₂, hc₂, hi.free_append h0 (nil (Nat.le_refl _))⟩
+        · have h := Except.ok.inj hok; subst h
+          exact ⟨sp₂, hc₂, hi.free_append h0 (nil (Nat.le_refl _))⟩
+
+/-- The preprocess at the scanner's own fuel. -/
+lemma skipToContent_forbiddenFree {sc s' : ScannerState} {sp : SurfPos}
+    (hcorr : ScannerSurfCorr sc sp) (hok : skipToContent sc = .ok s') :
+    ∃ sp', ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' :=
+  skipToContentLoop_forbiddenFree sc sp _ s' hcorr hok
+
+/-- The rest of a directive's line stops before its break. -/
+lemma skipToEndOfLineLoop_inline (sc : ScannerState) (sp : SurfPos) (fuel : Nat)
+    (hcorr : ScannerSurfCorr sc sp) :
+    ∃ sp', ScannerSurfCorr (skipToEndOfLineLoop sc fuel) sp' ∧ SInline sp sp' := by
+  induction fuel generalizing sc sp with
+  | zero => simp [skipToEndOfLineLoop]; exact ⟨sp, hcorr, SInline.refl sp⟩
+  | succ fuel' ih =>
+    unfold skipToEndOfLineLoop; split
+    · rename_i c hpeek; split
+      · exact ⟨sp, hcorr, SInline.refl sp⟩
+      · rename_i hstop
+        obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek hstop
+        obtain ⟨sp', hc', hi'⟩ := ih sc.advance sp₁ hc₁
+        exact ⟨sp', hc', hi₁.trans hi'⟩
+    · exact ⟨sp, hcorr, SInline.refl sp⟩
+
+lemma collectDirectiveNameLoop_inline (sc : ScannerState) (sp : SurfPos)
+    (name : String) (fuel : Nat) (hcorr : ScannerSurfCorr sc sp) :
+    ∃ sp', ScannerSurfCorr (collectDirectiveNameLoop sc name fuel).2 sp' ∧ SInline sp sp' := by
+  induction fuel generalizing sc sp name with
+  | zero => simp [collectDirectiveNameLoop]; exact ⟨sp, hcorr, SInline.refl sp⟩
+  | succ fuel' ih =>
+    unfold collectDirectiveNameLoop; split
+    · rename_i c hpeek; split
+      · rename_i hcond
+        obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek (by intro h; simp [h] at hcond)
+        obtain ⟨sp', hc', hi'⟩ := ih sc.advance sp₁ _ hc₁
+        exact ⟨sp', hc', hi₁.trans hi'⟩
+      · exact ⟨sp, hcorr, SInline.refl sp⟩
+    · exact ⟨sp, hcorr, SInline.refl sp⟩
+
+lemma collectVersionMajorLoop_inline (sc : ScannerState) (sp : SurfPos)
+    (major : String) (fuel : Nat) (hcorr : ScannerSurfCorr sc sp) :
+    ∃ sp', ScannerSurfCorr (collectVersionMajorLoop sc major fuel).2 sp' ∧ SInline sp sp' := by
+  induction fuel generalizing sc sp major with
+  | zero => simp [collectVersionMajorLoop]; exact ⟨sp, hcorr, SInline.refl sp⟩
+  | succ fuel' ih =>
+    unfold collectVersionMajorLoop; split
+    · rename_i hpeek
+      obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek (by decide)
+      exact ⟨sp₁, hc₁, hi₁⟩
+    · rename_i c hpeek; split
+      · rename_i hcond
+        obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek (not_break_of_test hcond (by decide) (by decide))
+        obtain ⟨sp', hc', hi'⟩ := ih sc.advance sp₁ _ hc₁
+        exact ⟨sp', hc', hi₁.trans hi'⟩
+      · exact ⟨sp, hcorr, SInline.refl sp⟩
+    · exact ⟨sp, hcorr, SInline.refl sp⟩
+
+lemma collectVersionMinorLoop_inline (sc : ScannerState) (sp : SurfPos)
+    (minor : String) (fuel : Nat) (hcorr : ScannerSurfCorr sc sp) :
+    ∃ sp', ScannerSurfCorr (collectVersionMinorLoop sc minor fuel).2 sp' ∧ SInline sp sp' := by
+  induction fuel generalizing sc sp minor with
+  | zero => simp [collectVersionMinorLoop]; exact ⟨sp, hcorr, SInline.refl sp⟩
+  | succ fuel' ih =>
+    unfold collectVersionMinorLoop; split
+    · rename_i c hpeek; split
+      · rename_i hcond
+        obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek (not_break_of_test hcond (by decide) (by decide))
+        obtain ⟨sp', hc', hi'⟩ := ih sc.advance sp₁ _ hc₁
+        exact ⟨sp', hc', hi₁.trans hi'⟩
+      · exact ⟨sp, hcorr, SInline.refl sp⟩
+    · exact ⟨sp, hcorr, SInline.refl sp⟩
+
+lemma collectTagHandleDirectiveLoop_inline (sc : ScannerState) (sp : SurfPos)
+    (handle : String) (fuel : Nat) (hcorr : ScannerSurfCorr sc sp) :
+    ∃ sp', ScannerSurfCorr (collectTagHandleDirectiveLoop sc handle fuel).2 sp' ∧ SInline sp sp' := by
+  induction fuel generalizing sc sp handle with
+  | zero => simp [collectTagHandleDirectiveLoop]; exact ⟨sp, hcorr, SInline.refl sp⟩
+  | succ fuel' ih =>
+    unfold collectTagHandleDirectiveLoop; split
+    · rename_i c hpeek; split
+      · rename_i hcond
+        obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek (not_break_of_test (P := fun c => isWordCharBool c || c == '!') hcond (by decide) (by decide))
+        obtain ⟨sp', hc', hi'⟩ := ih sc.advance sp₁ _ hc₁
+        exact ⟨sp', hc', hi₁.trans hi'⟩
+      · exact ⟨sp, hcorr, SInline.refl sp⟩
+    · exact ⟨sp, hcorr, SInline.refl sp⟩
+
+lemma collectTagPrefixLoop_inline (sc : ScannerState) (sp : SurfPos)
+    (pfx : String) (fuel : Nat) (hcorr : ScannerSurfCorr sc sp) :
+    ∃ sp', ScannerSurfCorr (collectTagPrefixLoop sc pfx fuel).2 sp' ∧ SInline sp sp' := by
+  induction fuel generalizing sc sp pfx with
+  | zero => simp [collectTagPrefixLoop]; exact ⟨sp, hcorr, SInline.refl sp⟩
+  | succ fuel' ih =>
+    unfold collectTagPrefixLoop; split
+    · rename_i c hpeek; split
+      · rename_i hcond
+        obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek (not_break_of_test hcond (by decide) (by decide))
+        obtain ⟨sp', hc', hi'⟩ := ih sc.advance sp₁ _ hc₁
+        exact ⟨sp', hc', hi₁.trans hi'⟩
+      · exact ⟨sp, hcorr, SInline.refl sp⟩
+    · exact ⟨sp, hcorr, SInline.refl sp⟩
+
+/-- A `%YAML` directive's version stays on the directive's line. -/
+lemma scanYamlDirective_inline (sc : ScannerState)
+    (s_after_ws : ScannerState) (sp_ws : SurfPos)
+    (hcorr_ws : ScannerSurfCorr s_after_ws sp_ws)
+    (startPos : YamlPos) (s' : ScannerState)
+    (hok : scanYamlDirective sc s_after_ws startPos = .ok s') :
+    ∃ sp', ScannerSurfCorr s' sp' ∧ SInline sp_ws sp' := by
+  unfold scanYamlDirective at hok
+  simp only [bind, Except.bind] at hok
+  split at hok
+  · exact absurd hok (by simp)
+  · obtain ⟨sp₁, hc₁, hi₁⟩ := collectVersionMajorLoop_inline s_after_ws sp_ws "" _ hcorr_ws
+    obtain ⟨sp₂, hc₂, hi₂⟩ := collectVersionMinorLoop_inline _ sp₁ "" _ hc₁
+    obtain ⟨sp₃, hw, hc₃⟩ := skipWhitespace_corr _ sp₂ hc₂
+    have hi := (hi₁.trans hi₂).trans (SInline.of_whites hw)
+    split at hok
+    · split at hok
+      · exact absurd hok (by simp)
+      · split at hok
+        · exact absurd hok (by simp)
+        · have h := Except.ok.inj hok; subst h
+          exact ⟨sp₃, ⟨hc₃.chars_from, hc₃.col_eq, hc₃.end_eq, hc₃.input_prefix,
+            hc₃.indent_cols_nonneg⟩, hi⟩
+    · split at hok
+      · exact absurd hok (by simp)
+      · split at hok
+        · exact absurd hok (by simp)
+        · have h := Except.ok.inj hok; subst h
+          exact ⟨sp₃, ⟨hc₃.chars_from, hc₃.col_eq, hc₃.end_eq, hc₃.input_prefix,
+            hc₃.indent_cols_nonneg⟩, hi⟩
+    · split at hok
+      · exact absurd hok (by simp)
+      · have h := Except.ok.inj hok; subst h
+        exact ⟨sp₃, ⟨hc₃.chars_from, hc₃.col_eq, hc₃.end_eq, hc₃.input_prefix,
+          hc₃.indent_cols_nonneg⟩, hi⟩
+
+/-- A `%TAG` directive's handle and prefix stay on the directive's line. -/
+lemma scanTagDirective_inline (sc : ScannerState)
+    (s_after_ws : ScannerState) (sp_ws : SurfPos)
+    (hcorr_ws : ScannerSurfCorr s_after_ws sp_ws)
+    (startPos : YamlPos) (s' : ScannerState)
+    (hok : scanTagDirective sc s_after_ws startPos = .ok s') :
+    ∃ sp', ScannerSurfCorr s' sp' ∧ SInline sp_ws sp' := by
+  unfold scanTagDirective at hok
+  simp only [bind, Except.bind] at hok
+  obtain ⟨sp₁, hc₁, hi₁⟩ := collectTagHandleDirectiveLoop_inline s_after_ws sp_ws "" _ hcorr_ws
+  obtain ⟨sp₂, hw₂, hc₂⟩ := skipWhitespace_corr _ sp₁ hc₁
+  obtain ⟨sp₃, hc₃, hi₃⟩ := collectTagPrefixLoop_inline _ sp₂ "" _ hc₂
+  obtain ⟨sp₄, hw₄, hc₄⟩ := skipWhitespace_corr _ sp₃ hc₃
+  have hi := ((hi₁.trans (SInline.of_whites hw₂)).trans hi₃).trans (SInline.of_whites hw₄)
+  repeat (any_goals (split at hok))
+  all_goals first
+    | contradiction
+    | (have h := Except.ok.inj hok
+       subst h
+       exact ⟨sp₄, ⟨hc₄.chars_from, hc₄.col_eq, hc₄.end_eq, hc₄.input_prefix,
+         hc₄.indent_cols_nonneg⟩, hi⟩)
+    | simp at hok
+
+/-- **The directive line's half of the scanner-side `[206]` fact**, read at its `%`: the span
+    `scanDirective` consumes stays on the directive's line, which a `%` opens. -/
+lemma scanDirective_forbiddenFree {sc s' : ScannerState} {sp : SurfPos}
+    (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some '%')
+    (hok : scanDirective sc = .ok s') :
+    ∃ sp', ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' := by
+  have h0 : sp.col = 0 → ¬ SCForbidden ⟨sp.chars, 0⟩ := by
+    obtain ⟨rest, rfl⟩ := peek_some_sp hcorr hpeek
+    exact fun _ => not_sCForbidden_of_head rfl (by decide) (by decide)
+  unfold scanDirective at hok
+  split at hok
+  · exact absurd hok (by simp)
+  · dsimp only [] at hok
+    obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek (by decide)
+    obtain ⟨sp₂, hc₂, hi₂⟩ := collectDirectiveNameLoop_inline sc.advance sp₁ "" _ hc₁
+    obtain ⟨sp₃, hw, hc₃⟩ := skipWhitespace_corr _ sp₂ hc₂
+    have hi := (hi₁.trans hi₂).trans (SInline.of_whites hw)
+    split at hok
+    · split at hok
+      · rename_i s_yaml h_yaml
+        have h_eq := Except.ok.inj hok; subst h_eq
+        obtain ⟨sp₄, hc₄, hi₄⟩ := scanYamlDirective_inline sc _ sp₃ hc₃ _ s_yaml h_yaml
+        obtain ⟨sp', hc', hi'⟩ := skipToEndOfLineLoop_inline s_yaml sp₄ _ hc₄
+        exact ⟨sp', hc', ((hi.trans hi₄).trans hi').free_append h0 (nil (Nat.le_refl _))⟩
+      · simp at hok
+    · split at hok
+      · split at hok
+        · rename_i s_tag h_tag
+          have h_eq := Except.ok.inj hok; subst h_eq
+          obtain ⟨sp₄, hc₄, hi₄⟩ := scanTagDirective_inline sc _ sp₃ hc₃ _ s_tag h_tag
+          obtain ⟨sp', hc', hi'⟩ := skipToEndOfLineLoop_inline s_tag sp₄ _ hc₄
+          exact ⟨sp', hc', ((hi.trans hi₄).trans hi').free_append h0 (nil (Nat.le_refl _))⟩
+        · simp at hok
+      · have h := Except.ok.inj hok; subst h
+        obtain ⟨sp', hc', hi'⟩ := skipToEndOfLineLoop_inline _ sp₃ _ hc₃
+        exact ⟨sp', ⟨hc'.chars_from, hc'.col_eq, hc'.end_eq, hc'.input_prefix,
+          hc'.indent_cols_nonneg⟩, (hi.trans hi').free_append h0 (nil (Nat.le_refl _))⟩
+
 end L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
