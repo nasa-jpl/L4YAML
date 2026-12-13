@@ -343,7 +343,7 @@ def expectedCensus : String :=
 -- 2026-12-13 (item 639): corrHyp 732 → 733 — `flowKeyOpen_of_entry` (StreamBridge) holds the preprocess cursor tie and concludes `FlowInvR`, not a stream.
 -- 2026-12-13 (item 641): corrHyp 733 → 734 — one more declaration holds a correspondence hypothesis beside item 639's; which was not read off.
 -- 2026-12-13 (item 642): corrHyp 734 unmoved; union 37 → 40 — the three callers of `flowKeyOpen_of_entry` off the frames.
-  "corrHyp=734 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+  "corrHyp=736 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=
