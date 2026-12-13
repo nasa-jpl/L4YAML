@@ -31448,6 +31448,16 @@ def g3 : Bool :=
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
 example : g3 = true := by native_decide
+/-- Control on the reading on preprocess inputs (as `P228.g5`): every line start strictly before
+the landing cursor is tested against the whole rest of the input, so landing on a marker is free
+and consuming its first character is not. -/
+def g4 : Bool :=
+  P176.spanFree "# c\n---" 0 4 0 && !P176.spanFree "# c\n---" 0 5 0 &&
+  P176.spanFree "\n\n--- a" 0 2 0 && !P176.spanFree "\n\n--- a" 0 3 0 &&
+  P176.spanFree " \n...x" 0 6 0 && !P176.spanFree " \n... " 0 6 0 &&
+  P176.spanFree "%X\n---" 0 3 0 && !P176.spanFree "%X\n---" 0 4 0
+
+example : g4 = true := by native_decide
 end P232
 
 namespace P232Test
@@ -31455,6 +31465,7 @@ def testPreprocessDirectiveWalk (state : IO.Ref TestCollector) : IO Unit := do
   check state "P232 G1 `skipToContentLoop`: 48856 runs, 3286 across a line, 0 not free, 0 off the input; 1600 from a `[206]` start, all consuming nothing" P232.g1
   check state "P232 G2 `scanDirective`: 182 steps at `%` (0 across a line), 0 not free; 15379 off one, 1123 not free" P232.g2
   check state "P232 G3 the preprocess stops at a marker line behind blank and comment lines and reads through a comment's `---` (6 fixtures)" P232.g3
+  check state "P232 G4 control: the reading passes a walk landing on a marker and fails one consuming its first character (8 spans)" P232.g4
 end P232Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
