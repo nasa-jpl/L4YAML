@@ -2213,6 +2213,78 @@ lemma ScanBase.free {sc : ScannerState} {sp b : SurfPos} (h : ScanBase sc sp b) 
   obtain ⟨pre, hl, -, -, hdb⟩ := h
   exact hdb.free hl
 
+/-- **The restriction of a free span to a later start** (item 636's R under H2): the later
+    start is not itself a `[206]` line start. -/
+lemma SForbiddenFree.restrict {b m e : SurfPos} {p : List Char} (h : SForbiddenFree b e)
+    (hb : b.chars = p ++ m.chars) (h2 : m.col = 0 → ¬ SCForbidden ⟨m.chars, 0⟩) :
+    SForbiddenFree m e := by
+  intro pre post hsplit hlen hls
+  rcases hls with ⟨rfl, h0⟩ | ⟨c, hc, hbr⟩
+  · simp only [List.nil_append] at hsplit
+    rw [← hsplit]; exact h2 h0
+  · have hne : pre ≠ [] := by rintro rfl; simp at hc
+    refine h (p ++ pre) post (by rw [hb, hsplit, List.append_assoc]) ?_
+      (Or.inr ⟨c, by rw [getLast?_append_ne hne]; exact hc, hbr⟩)
+    rw [hb]; simp only [List.length_append] at hlen ⊢; omega
+
+/-- The cursor's text is a suffix of its base's. -/
+lemma ScanBase.suffix {sc : ScannerState} {sp b : SurfPos} (h : ScanBase sc sp b) :
+    ∃ p, b.chars = p ++ sp.chars := by
+  obtain ⟨pre, hl, -, -, hdb⟩ := h
+  rcases hdb with ⟨rfl, -⟩ | ⟨p, q, hpq, -, -, rfl, hle, -⟩
+  · exact ⟨pre, hl⟩
+  · obtain ⟨t, rfl, rfl⟩ := split_of_le hpq hl (by omega)
+    simp only [List.length_append] at hle
+    exact ⟨t.drop 3, by simp [List.drop_append_of_le_length (show 3 ≤ t.length by omega)]⟩
+
+/-- **The base across a free span**: a later cursor of the same input, reached over a
+    `[206]`-free span, has the same base. -/
+lemma ScanBase.extend {sc s' : ScannerState} {sp sp' b : SurfPos} {m : List Char}
+    (hcorr : ScannerSurfCorr sc sp) (hc' : ScannerSurfCorr s' sp') (hin : s'.input = sc.input)
+    (hb : ScanBase sc sp b) (hm : sp.chars = m ++ sp'.chars) (hm0 : m = [] → sp'.col = sp.col)
+    (hf : SForbiddenFree sp sp') : ScanBase s' sp' b := by
+  obtain ⟨pre, hl, hbom, hbc, hdb⟩ := hb
+  have hcol : AtLineStart pre → sp.col = 0 := by
+    intro h
+    rw [hcorr.col_eq]
+    rcases h with h | h | ⟨x, hx, hbr⟩
+    · exact (hcorr.line_col pre hl).1 h
+    · exact hbc h
+    · exact (hcorr.line_col pre hl).2.1 x hx hbr
+  have hl' : sc.input.toList = (pre ++ m) ++ sp'.chars := by rw [hl, hm, List.append_assoc]
+  refine ⟨pre ++ m, by rw [hin]; exact hl', ?_, ?_, ?_⟩
+  · intro h; rw [hin]; exact hbom (List.append_eq_nil_iff.1 h).1
+  · intro h
+    by_cases hm1 : m = []
+    · subst hm1
+      rw [← hc'.col_eq, hm0 rfl, hcorr.col_eq]; exact hbc (by simpa using h)
+    · exfalso
+      by_cases hp : pre = []
+      · subst hp; apply hbom rfl; rw [hl']; simp only [List.nil_append] at h; simp [h]
+      · have := congrArg List.length h
+        simp only [List.length_append, List.length_singleton] at this
+        have := List.length_pos_iff.2 hp; have := List.length_pos_iff.2 hm1; omega
+  · rw [hin]; exact hdb.extend hl hm hf hcol hbom
+
+/-- **The `[206]` premise of a continuation result**: every document base of the cursor is
+    `[206]`-free up to `e`. -/
+def BaseFree (sc : ScannerState) (sp e : SurfPos) : Prop :=
+  ∀ b, ScanBase sc sp b → SForbiddenFree b e
+
+/-- The premise at a later cursor pays it at an earlier one of the same document. -/
+lemma BaseFree.back {sc s' : ScannerState} {sp sp' e : SurfPos} {m : List Char}
+    (hcorr : ScannerSurfCorr sc sp) (hc' : ScannerSurfCorr s' sp') (hin : s'.input = sc.input)
+    (hm : sp.chars = m ++ sp'.chars) (hm0 : m = [] → sp'.col = sp.col)
+    (hf : SForbiddenFree sp sp') (h : BaseFree s' sp' e) : BaseFree sc sp e :=
+  fun b hb => h b (hb.extend hcorr hc' hin hm hm0 hf)
+
+/-- The premise read at a document's own start `m` behind the cursor. -/
+lemma BaseFree.restrict {sc : ScannerState} {sp b m e : SurfPos} {p : List Char}
+    (h : BaseFree sc sp e) (hb : ScanBase sc sp b) (hm : sp.chars = p ++ m.chars)
+    (h2 : m.col = 0 → ¬ SCForbidden ⟨m.chars, 0⟩) : SForbiddenFree m e := by
+  obtain ⟨q, hq⟩ := hb.suffix
+  exact (h b hb).restrict (p := q ++ p) (by rw [hq, hm, List.append_assoc]) h2
+
 private lemma sCForbidden_of_boundary {s : ScannerState} {sp : SurfPos}
     (hcorr : ScannerSurfCorr s sp) (hb : atDocumentBoundary s = true) :
     SCForbidden ⟨sp.chars, 0⟩ := by
@@ -2294,16 +2366,8 @@ lemma scanNextToken_scanBase {sc s' : ScannerState} {sp b : SurfPos}
     obtain ⟨m, rfl, hm⟩ := split_of_bytes hl hl' (by omega)
     have hm0 : m ≠ [] := by
       rintro rfl; simp only [List.append_nil] at hs'; omega
-    refine ⟨sp', hc', Or.inl ⟨p0 ++ m, by rw [hin]; exact hl', ?_, ?_, ?_⟩⟩
-    · intro h; simp [hm0] at h
-    · intro h
-      exfalso
-      by_cases hp : p0 = []
-      · subst hp; apply hbom rfl; rw [hl']; simp only [List.nil_append] at h; simp [h]
-      · have := congrArg List.length h
-        simp only [List.length_append, List.length_singleton] at this
-        have := List.length_pos_iff.2 hp; have := List.length_pos_iff.2 hm0; omega
-    · rw [hin]; exact hdb.extend hl hm hf' hcol hbom
+    exact ⟨sp', hc', Or.inl (ScanBase.extend hcorr hc' hin ⟨p0, hl, hbom, hbc, hdb⟩ hm
+      (fun h => absurd h hm0) hf')⟩
 
 
 /-- The base at the state `scan` hands its loop: the text's start, the cursor there or just
