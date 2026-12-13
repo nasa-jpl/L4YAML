@@ -148,8 +148,9 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- 2026-12-10 (item 611): names 116 → 117, mentions 541 → 542, refuted 7 → 8 — the `P211` docstring in `Tests/AdversarialInstantiation.lean` names its refutation once (not spelled here); `DOCS.md` is not scanned.
 -- 2026-12-13 (item 638): names 117 → 119, mentions 542 → 546 — the item's two step lemmas, each named once in its pin comments in
 -- `DispatchPrice.lean` and `ProducerDerivation.lean` (read off the comments, not traced by restoring each file; not spelled here).
+-- 2026-12-13 (item 642): mentions 547 → 548 — the item's pin comment in `DispatchPrice.lean` (as for items 596–609; not traced by restoring the file).
 def expectedGateVocab : String :=
-  "names=119 mentions=547 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
+  "names=119 mentions=548 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
