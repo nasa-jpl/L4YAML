@@ -1657,9 +1657,10 @@ the park's floor `m`, closes the stream over the events before the open. -/
     TLYamlStream sp_start sp_mid (ev_pre ++ evs)
 
 /-- The fold's state inside a flow collection: the S-side tuple, the T stack, the event coupling
-(nothing held: `p = []`), the scanner bundle, and the outer park as its closed stream, its route
-and its floor. -/
-@[expose] def FlowInv (sp_start : SurfPos) (sc : ScannerState) : Prop :=
+(nothing held: `p = []`), the scanner bundle, and the outer park as its closed stream, its floor and
+what was frozen at the base `[` / `{` (`R`, item 639: the stream's route for `FlowInv`, the entry's
+route for a flow key), which no step inside reads. -/
+@[expose] def FlowInvR (R : SurfPos → Nat → List Event → Prop) (sp_start : SurfPos) (sc : ScannerState) : Prop :=
   ∃ sp_gram sp_block sp_base sp_flow sp_scan sp_blockT ev_c ev_o ev m,
     SLYamlStream sp_start sp_gram ∧ BlockStack sp_gram sp_block ∧
     TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow ev ∧
@@ -1667,15 +1668,31 @@ and its floor. -/
     (InteriorGap sc (tailOf sc.tokens) sp_flow sp_scan ∧ LastTokenReal sc.tokens ∧
       sc.allowDirectives = false) ∧
     FlowCoupled sc sp_flow sp_scan (ev_c ++ ev_o) ev [] ∧ ScanBundle sc ∧
-    TLYamlStream sp_start sp_blockT ev_c ∧ FlowRoute sp_start sp_base m (ev_c ++ ev_o) ∧
+    TLYamlStream sp_start sp_blockT ev_c ∧ R sp_base m (ev_c ++ ev_o) ∧
     m ≤ minContentIndentOf sc
 
-/-- **The fold's one step inside a flow collection.**  Staying inside keeps `FlowInv`; the base
-`]` / `}` lands on `Depth0` through the route, the finished node parked as content. -/
-lemma flow_fold_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNextToken sc = .ok (some s'))
-    (h1 : 1 ≤ sc.flowLevel) (hF : FlowInv sp_start sc) :
-    (1 ≤ s'.flowLevel → FlowInv sp_start s') ∧
-      (s'.flowLevel = 0 → Depth0 sp_start s') := by
+/-- The fold's state inside a flow collection, the outer park's route frozen (`FlowRoute`). -/
+@[expose] def FlowInv (sp_start : SurfPos) (sc : ScannerState) : Prop :=
+  FlowInvR (FlowRoute sp_start) sp_start sc
+
+/-- What the base `]` / `}` leaves (item 639): the closed collection as `[158]` content from the base
+bracket to the cursor, with what was frozen at the open, the stream and its events, the comment gate
+behind the bracket, and the S side and the bundle at depth 0. -/
+@[expose] def FlowClosedR (R : SurfPos → Nat → List Event → Prop) (sp_start : SurfPos) (s' : ScannerState) : Prop :=
+  ∃ sp_base sp_tok sp_blockT ev_c ev_o evs m,
+    TSLYamlStream sp_start s' sp_blockT ev_c (ev_o ++ evs) [] ∧ R sp_base m (ev_c ++ ev_o) ∧
+    TFlowContent m .flowOut sp_base sp_tok evs ∧ ScannerSurfCorr s' sp_tok ∧
+    (s'.col ≠ 0 → ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk s' ∧ s'.peek? = some '#')) ∧
+    0 < s'.offset ∧ s'.allowDirectives = false ∧ SDepth0 sp_start s' ∧ ScanBundle s'
+
+/-- **The fold's one step inside a flow collection, whatever was frozen at the open** (item 639).
+Staying inside keeps `FlowInvR R`; the base `]` / `}` leaves `FlowClosedR R`, the closed content
+beside what was frozen. -/
+lemma flow_fold_step {R : SurfPos → Nat → List Event → Prop} (sp_start : SurfPos) (sc s' : ScannerState)
+    (h_ok : scanNextToken sc = .ok (some s'))
+    (h1 : 1 ≤ sc.flowLevel) (hF : FlowInvR R sp_start sc) :
+    (1 ≤ s'.flowLevel → FlowInvR R sp_start s') ∧
+      (s'.flowLevel = 0 → FlowClosedR R sp_start s') := by
   have h_off : 0 < s'.offset :=
     Nat.lt_of_le_of_lt (Nat.zero_le _) (L4YAML.Proofs.ScannerCorrectness.scanNextToken_progress sc s' h_ok)
   obtain ⟨sp_gram, sp_block, sp_base, sp_flow, sp_scan, sp_blockT, ev_c, ev_o, ev, m, h_stream, h_stack, h_flowK,
@@ -1734,20 +1751,17 @@ lemma flow_fold_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                   · exact ⟨g', bl', sb, fl', sn', sp_blockT, ev_c, ev_o, ev ++ ev_g, m, q1, q2, hK, q6, q7 (by omega),
                       ((q8 _ _).1 (by omega) h_cpl).1 (by omega), hb', h_closed, h_route, h_m'⟩
                   · omega
-                · refine ⟨fun h1' => by omega, fun _ => ⟨?_, ⟨false, g', bl', fl', sn', q1, hK0.1, q5 h0, nofun, q6, q2⟩, hb'⟩⟩
+                · refine ⟨fun h1' => by omega, fun _ => ?_⟩
                   have hgo := ((q8 (ev_c ++ ev_o) []).1 (by omega) h_cpl).2 h0
-                  exact ⟨false, sp_blockT, sp_tok, ev_c, ev_o ++ (ev ++ ev_g), [],
-                    ⟨h_closed, by simpa [List.append_assoc] using hgo⟩,
-                    .pendingContent sp_blockT sp_tok sp_tok ev_c _
-                      (fun sp_mid h_ssl => by
-                        simpa [List.append_assoc] using h_route sp_tok _ (hclose m h_m) sp_mid h_ssl)
-                      (GStar.nil _)
-                      (fun _ => flow_dispatch_gate
-                        (L4YAML.Proofs.StreamAccum.corr_of_allowDirectives_update
-                          (L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc sp_scan h_corr s_pre c_pre h_pre).choose_spec)
-                        (by have hp := L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre
-                            split <;> exact hp) h_flow_disp)
-                      h_off (L4YAML.Proofs.StreamAccum.nodir_of_flow_dispatch h_flow_disp), hct, nofun⟩
+                  exact ⟨sp_base, sp_tok, sp_blockT, ev_c, ev_o, ev ++ ev_g, m,
+                    ⟨h_closed, by simpa [List.append_assoc] using hgo⟩, h_route, hclose m h_m, hct,
+                    flow_dispatch_gate
+                      (L4YAML.Proofs.StreamAccum.corr_of_allowDirectives_update
+                        (L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc sp_scan h_corr s_pre c_pre h_pre).choose_spec)
+                      (by have hp := L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre
+                          split <;> exact hp) h_flow_disp,
+                    h_off, L4YAML.Proofs.StreamAccum.nodir_of_flow_dispatch h_flow_disp,
+                    ⟨false, g', bl', fl', sn', q1, hK0.1, q5 h0, nofun, q6, q2⟩, hb'⟩
               · rename_i h_flow_none
                 split at h_ok
                 · simp at h_ok
@@ -1800,6 +1814,15 @@ lemma flow_fold_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                         refine ⟨fun h1' => ?_, fun h0' => by omega⟩
                         exact ⟨g', bl', sp_base, fl', sn', sp_blockT, ev_c, ev_o, ev ++ ev_n, m, q1, q2, hK, q4, q5 (by omega),
                           q8 _ _ h_cpl, hb', h_closed, h_route, h_m'⟩
+
+/-- The base `]` / `}` over the stream's route lands on `Depth0`, the finished node parked as content. -/
+lemma depth0_of_flowClosed {sp_start : SurfPos} {s' : ScannerState}
+    (hC : FlowClosedR (FlowRoute sp_start) sp_start s') : Depth0 sp_start s' := by
+  obtain ⟨sp_base, sp_tok, sp_blockT, ev_c, ev_o, evs, m, hS, h_route, h_cnt, hct, h_gate, h_off, h_nodir, hSD, hb'⟩ := hC
+  exact ⟨⟨false, sp_blockT, sp_tok, ev_c, ev_o ++ evs, [], hS,
+    .pendingContent sp_blockT sp_tok sp_tok ev_c _
+      (fun sp_mid h_ssl => by simpa [List.append_assoc] using h_route sp_tok _ h_cnt sp_mid h_ssl)
+      (GStar.nil _) (fun _ => h_gate) h_off h_nodir, hct, nofun⟩, hSD, hb'⟩
 
 /-- **The outer park's route for a flow node** (item 558): each `ContentPark` takes a finished flow
 node at its separation, as it takes a scalar (`content_step_park`). -/
@@ -1905,6 +1928,19 @@ marker, `endDocument` open, the bracket across the marker's `[79]`; `suffixRoute
      (m = 0 ∧ ev = [.endDocument] ∧ SCDocumentEnd sp_blockT sp_scan ∧
       ∀ sp_prep, ScannerSurfCorr s_prep sp_prep →
         ∃ sp_mid, SSLComments sp_scan sp_mid ∧ SSeparateLines 0 sp_mid sp_prep))
+
+/-- `OpenFacts` with the park's side replaced by what the open freezes (item 639): at a bracket,
+`R` at the preprocessed cursor with the floor `m`. -/
+@[expose] def OpenFactsR (R : SurfPos → Nat → List Event → Prop) (sp_start : SurfPos) (sc s_prep : ScannerState)
+    (c : Char) : Prop :=
+  ∃ sp_gram sp_block sp_base sp_flow sp_scan sp_blockT ev_c ev m,
+    SLYamlStream sp_start sp_gram ∧ BlockStack sp_gram sp_block ∧
+    TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp_flow [] ∧
+    PendingNode sc false sp_start sp_flow sp_scan ∧ ScannerSurfCorr sc sp_scan ∧ ScanBundle sc ∧
+    TLYamlStream sp_start sp_blockT ev_c ∧
+    goOut s_prep.tokens.toList [] = (ev_c ++ ev, []) ∧
+    ((c = '[' ∨ c = '{') → ∀ sb, ScannerSurfCorr s_prep sb →
+      R sb m (ev_c ++ ev) ∧ m ≤ minContentIndentOf s_prep)
 
 /-- At depth 0 the T stack is the S stack: no frame, no event. -/
 lemma tflowStackK_of_depth0 {sp_start sp_block sp_flow : SurfPos} {sc : ScannerState} (h0 : sc.flowLevel = 0)
@@ -2017,10 +2053,11 @@ lemma open_facts_of_depth0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c : 
 
 /-- **The base open, one fold step** (item 558): at depth 0 only the flow dispatcher raises the
 depth; the park's separation comes off the preprocess, its route takes the bracket's position. -/
-lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNextToken sc = .ok (some s'))
+lemma flow_open_step {R : SurfPos → Nat → List Event → Prop} (sp_start : SurfPos) (sc s' : ScannerState)
+    (h_ok : scanNextToken sc = .ok (some s'))
     (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
-    (hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c) :
-    FlowInv sp_start s' := by
+    (hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFactsR R sp_start sc s_prep c) :
+    FlowInvR R sp_start s' := by
   have h_ok₀ := h_ok
   unfold scanNextToken at h_ok
   simp only [bind, Except.bind, pure, Except.pure] at h_ok
@@ -2079,37 +2116,14 @@ lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                     · exact ⟨sb, hbr, hK⟩
                   · omega
                 obtain ⟨sb, hbr, hK⟩ := h_open
-                have h_route : FlowRoute sp_start sb m (ev_c ++ ev_o) ∧ m ≤ minContentIndentOf s_flow_out := by
-                  rcases h_side with ⟨park, h_floor, h_next, h_nur⟩ | ⟨rfl, h_col, h_bare_route⟩ |
-                    ⟨rfl, rfl, h_marker, h_land⟩
-                  · obtain ⟨sp_prep, hcorr_prep, h_sep_or⟩ :=
-                      preprocess_some_separate_at_floor m sc sp_scan s_pre c_pre h_floor h_corr h_pre (GStar.nil _)
-                        (fun _ _ => h_next.gate)
-                    have h_sep_or := h_sep_or.imp_left (fun h => And.intro (resolve_eps_of_next h_next
-                      h_corr hcorr_prep (preprocess_some_peek h_pre) h_c h.1) h.2)
-                    rcases h_sep_or with ⟨h_sep, h_floor_prep⟩ | ⟨sp_mid, h_ssl, h_col, h_ur, _⟩
-                    · have hsb : sb = sp_prep := ScannerSurfCorr_unique hbr hcorr_prep
-                      subst hsb
-                      refine ⟨flow_route_park park h_sep, ?_⟩
-                      rw [minContentIndentOf_congr
-                        ((L4YAML.Proofs.FlowIndentStable.dispatchFlowIndicators_preserves_indents h_flow_disp).trans
-                          (by split <;> rfl : (if s_pre.allowDirectives then
-                              { s_pre with allowDirectives := false, documentEverStarted := true }
-                            else s_pre).indents = s_pre.indents))]
-                      exact h_floor_prep
-                    · exact absurd h_ur (h_nur _ _ hcorr_prep h_ssl h_col)
-                  · obtain ⟨sp_prep, h_sep, hcorr_prep⟩ :=
-                      preprocess_some_separate_lines_0 sc sp_scan s_pre c_pre h_corr h_col h_pre
-                    have hsb : sb = sp_prep := ScannerSurfCorr_unique hbr hcorr_prep
-                    subst hsb
-                    exact ⟨fun sp_tok evs hT sp_mid h_ssl => h_bare_route sp_mid evs
-                      (.flowInBlock 0 .blockIn sp_scan sb sp_tok sp_mid evs h_sep (.content _ _ _ _ _ hT) h_ssl),
-                      Nat.zero_le _⟩
-                  · obtain ⟨sp_land, h_ssl_m, h_sep⟩ := h_land sb hbr
-                    exact ⟨fun sp_tok evs hT sp_mid h_ssl => by
-                      simpa using TLYamlStream.suffixRoute h_closed h_marker h_ssl_m sp_mid evs
-                        (.flowInBlock 0 .blockIn sp_land sb sp_tok sp_mid evs h_sep (.content _ _ _ _ _ hT) h_ssl),
-                      Nat.zero_le _⟩
+                have h_route : R sb m (ev_c ++ ev_o) ∧ m ≤ minContentIndentOf s_flow_out := by
+                  refine ⟨(h_side h_c sb hbr).1, ?_⟩
+                  rw [minContentIndentOf_congr
+                    ((L4YAML.Proofs.FlowIndentStable.dispatchFlowIndicators_preserves_indents h_flow_disp).trans
+                      (by split <;> rfl : (if s_pre.allowDirectives then
+                          { s_pre with allowDirectives := false, documentEverStarted := true }
+                        else s_pre).indents = s_pre.indents))]
+                  exact (h_side h_c sb hbr).2
                 exact ⟨g', bl', sb, fl', sn', sp_blockT, ev_c, ev_o, [] ++ ev_g, m, q1, q2, hK, q6, q7 (by omega),
                   (q8 _ _).2 h0 h_go, b.step h_ok₀, h_closed, h_route.1, h_route.2⟩
               · rename_i h_flow_none
@@ -2131,6 +2145,40 @@ lemma flow_open_step (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNex
                         have h := Except.ok.inj h_ok; injection h with h; subst h
                         have := ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ h_cnt
                         omega
+
+/-- `OpenFacts` gives what the stream's route freezes: each side of the park is `FlowRoute` at the
+bracket (item 558's routes, read off the preprocess alone). -/
+lemma openFactsR_of_openFacts {sp_start : SurfPos} {sc s_prep : ScannerState} {c : Char}
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (hO : OpenFacts sp_start sc s_prep c) : OpenFactsR (FlowRoute sp_start) sp_start sc s_prep c := by
+  obtain ⟨sp_gram, sp_block, sp_base, sp_flow, sp_scan, sp_blockT, ev_c, ev, m, h_stream, h_stack,
+    h_flowK, h_pending, h_corr, b, h_closed, h_go, h_side⟩ := hO
+  refine ⟨sp_gram, sp_block, sp_base, sp_flow, sp_scan, sp_blockT, ev_c, ev, m, h_stream, h_stack,
+    h_flowK, h_pending, h_corr, b, h_closed, h_go, fun h_c sb hsb0 => ?_⟩
+  rcases h_side with ⟨park, h_floor, h_next, h_nur⟩ | ⟨rfl, h_col, h_bare_route⟩ |
+    ⟨rfl, rfl, h_marker, h_land⟩
+  · obtain ⟨sp_prep, hcorr_prep, h_sep_or⟩ :=
+      preprocess_some_separate_at_floor m sc sp_scan s_prep c h_floor h_corr h_pre (GStar.nil _)
+        (fun _ _ => h_next.gate)
+    have h_sep_or := h_sep_or.imp_left (fun h => And.intro (resolve_eps_of_next h_next
+      h_corr hcorr_prep (preprocess_some_peek h_pre) h_c h.1) h.2)
+    rcases h_sep_or with ⟨h_sep, h_floor_prep⟩ | ⟨sp_mid, h_ssl, h_col, h_ur, _⟩
+    · have hsb : sb = sp_prep := ScannerSurfCorr_unique hsb0 hcorr_prep
+      subst hsb
+      exact ⟨flow_route_park park h_sep, h_floor_prep⟩
+    · exact absurd h_ur (h_nur _ _ hcorr_prep h_ssl h_col)
+  · obtain ⟨sp_prep, h_sep, hcorr_prep⟩ :=
+      preprocess_some_separate_lines_0 sc sp_scan s_prep c h_corr h_col h_pre
+    have hsb : sb = sp_prep := ScannerSurfCorr_unique hsb0 hcorr_prep
+    subst hsb
+    exact ⟨fun sp_tok evs hT sp_mid h_ssl => h_bare_route sp_mid evs
+      (.flowInBlock 0 .blockIn sp_scan sb sp_tok sp_mid evs h_sep (.content _ _ _ _ _ hT) h_ssl),
+      Nat.zero_le _⟩
+  · obtain ⟨sp_land, h_ssl_m, h_sep⟩ := h_land sb hsb0
+    exact ⟨fun sp_tok evs hT sp_mid h_ssl => by
+      simpa using TLYamlStream.suffixRoute h_closed h_marker h_ssl_m sp_mid evs
+        (.flowInBlock 0 .blockIn sp_land sb sp_tok sp_mid evs h_sep (.content _ _ _ _ _ hT) h_ssl),
+      Nat.zero_le _⟩
 
 end FlowFold
 
@@ -2162,7 +2210,7 @@ lemma flow_open_of_depth0 {sp_start : SurfPos} {sc s' : ScannerState}
     FlowInv sp_start s' ∨ OpenResidue sc ∨ OpenFinished sp_start sc ∨
       ∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧ OpenUnderRun sp_start sc s_prep c := by
   by_cases hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c
-  · exact .inl (flow_open_step sp_start sc s' h_ok h0 h1 hO)
+  · exact .inl (flow_open_step sp_start sc s' h_ok h0 h1 fun s_prep c h_pre => openFactsR_of_openFacts h_pre (hO s_prep c h_pre))
   · obtain ⟨s_prep, hO⟩ := Classical.not_forall.mp hO
     obtain ⟨c, hO⟩ := Classical.not_forall.mp hO
     obtain ⟨h_pre, hO⟩ := Classical.not_imp.mp hO
@@ -4926,6 +4974,55 @@ lemma flowKey_of_closedNode {m : Nat} {sp_key sp_gram : SurfPos} {evs : List Eve
       (L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep hw)
   · exact .inr hres
 
+/-- What a flow key freezes at its base `[` / `{` (item 639): the route of the entry the key opens
+into the mapping level at column `k` over `ks`, as `TKeyFramesOn` holds it. -/
+@[expose] def FlowKeyRoute (sp_start : SurfPos) (k : Nat) (ks : List FrameLevel) (sp_base : SurfPos) (_ : Nat)
+    (ev : List Event) : Prop :=
+  ∀ sp_e ev_e, TBlockMapEntry k sp_base sp_e ev_e →
+    TResumeFrames (TLYamlStream sp_start) (FrameLevel.map k :: ks) sp_e (ev ++ ev_e)
+
+/-- **The flow key's close is the key's state** (item 639): behind the base `]` / `}` of a collection
+whose open froze its entry's route, with the saved key restored at column `k`, the closed collection
+is `[193]`'s JSON key with its events, unless it crossed a line (`SepResidue` on its span). -/
+lemma keyFrames_of_flowClosed {sp_start : SurfPos} {s' : ScannerState} {k : Nat} {ks : List FrameLevel}
+    (hC : FlowClosedR (FlowKeyRoute sp_start k ks) sp_start s')
+    (h_poss : s'.simpleKey.possible = true) (h_col : s'.simpleKey.pos.col = k) :
+    TKeyFramesOn false ks sp_start s' ∨
+      ∃ sp_base sp_tok, ScannerSurfCorr s' sp_tok ∧ SepResidue sp_base sp_tok := by
+  obtain ⟨sp_base, sp_tok, sp_blockT, ev_c, ev_o, evs, m, hS, h_route, h_cnt, hct, h_gate, -, h_nodir, -, hb⟩ := hC
+  rcases flowKey_of_closed h_cnt with h_key | h_res
+  · exact .inl ⟨sp_blockT, sp_tok, sp_base, sp_tok, k, ev_c, ev_o, evs, hS, hct, h_key, .nil _,
+      fun _ => h_gate, h_route, h_poss, h_col, h_nodir, hb.base, hb.mono, nofun⟩
+  · exact .inr ⟨sp_base, sp_tok, hct, h_res⟩
+
+/-- **A base `[` / `{` at a key's position freezes its entry's route** (item 639, the flow twin of
+`keyContentOn_of_entry`): the open leaves `FlowInvR` over `FlowKeyRoute`, off the S side and the
+bundle at depth 0; the other side is the directive flag held. -/
+lemma flowKeyOpen_of_entry {sp_start sp_block sp_prep : SurfPos}
+    {sc s_prep s' : ScannerState} {c : Char} {k : Nat} {ev_c ev : List Event} {ks : List FrameLevel}
+    (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
+    (hSD : SDepth0 sp_start sc) (hB : ScanBundle sc)
+    (h_ok : scanNextToken sc = .ok (some s'))
+    (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
+    (h_ent : ∀ sp_e ev_e, TBlockMapEntry k sp_prep sp_e ev_e →
+      TResumeFrames (TLYamlStream sp_start) (FrameLevel.map k :: ks) sp_e (ev_c ++ ev ++ ev_e)) :
+    FlowInvR (FlowKeyRoute sp_start k ks) sp_start s' ∨ sc.directivesPresent = true := by
+  obtain ⟨bS, sp_gram, sp_blockS, sp_flow, sp_scan, h_stream, h_flow, h_pending, hdS, h_corr, h_stack⟩ := hSD
+  cases bS with
+  | true => exact .inr (hdS rfl)
+  | false =>
+  refine .inl (flow_open_step sp_start sc s' h_ok h0 h1 fun s_prep' c' h_pre' => ?_)
+  obtain ⟨rfl, rfl⟩ : s_prep' = s_prep ∧ c' = c := by
+    have h := h_pre'.symm.trans h_pre
+    simpa using h
+  exact ⟨sp_gram, sp_blockS, sp_blockS, sp_flow, sp_scan, sp_block, ev_c, ev, 0, h_stream, h_stack,
+    tflowStackK_of_depth0 h0 h_flow, h_pending, h_corr, hB, hS.stream, (preprocess_goOut h_pre).trans hS.events,
+    fun _ sb hsb => by
+      obtain rfl := ScannerSurfCorr_unique hsb hcorr_prep
+      exact ⟨h_ent, Nat.zero_le _⟩⟩
+
 end FlowKeyT
 
 /-- A quoted scalar's dispatch keeps whether a simple key is possible: it only stamps the key's end
@@ -5800,7 +5897,7 @@ lemma scanLoop_trace_of_gap {B BF : ScannerState → Prop} {input : String}
               obtain ⟨hc, hdir⟩ := Classical.not_imp.mp hdir
               exact directive_of_depth0 h_d h_sc hp hc (Classical.not_not.mp hdir)
           exact ⟨⟨h_t', h_d.2.1.step h_some h_sc h' h_d.2.2, h_d.2.2.step h_some⟩, h_B'⟩
-        · have h_d := (flow_fold_step _ sc s' h_some h_sc (hF h_sc).1).2 h'
+        · have h_d := depth0_of_flowClosed ((flow_fold_step _ sc s' h_some h_sc (hF h_sc).1).2 h')
           exact ⟨h_d, g.flowClose sc s' h_some h_sc h' h_d (hF h_sc).2⟩
       · rcases Nat.eq_zero_or_pos sc.flowLevel with h_sc | h_sc
         · obtain ⟨h_fin, h_bf⟩ := g.flowOpen sc s' h_some h_sc h' (h0 h_sc)

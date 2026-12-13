@@ -22866,7 +22866,7 @@ example {sp : SurfPos} {sc s' : ScannerState} (h : scanNextToken sc = .ok (some 
   (flow_fold_step sp sc s' h h1 hF).1 h'
 example {sp : SurfPos} {sc s' : ScannerState} (h : scanNextToken sc = .ok (some s'))
     (h1 : 1 ≤ sc.flowLevel) (hF : FlowInv sp sc) (h' : s'.flowLevel = 0) : TDepth0 sp s' :=
-  ((flow_fold_step sp sc s' h h1 hF).2 h').1
+  (depth0_of_flowClosed ((flow_fold_step sp sc s' h h1 hF).2 h')).1
 -- A route that refuses every finished node cannot hide: `FlowRoute` at an empty prefix on a
 -- one-event node returns exactly that node's events.
 example {sp sb st sm : SurfPos} {m : Nat} {e : Event} (hr : FlowRoute sp sb m [])
@@ -23003,9 +23003,9 @@ example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .
     (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
     (hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c) :
     FlowInv sp_start s' ∧ ScanBundle s' := by
-  have h := flow_open_step sp_start sc s' h_ok h0 h1 hO
+  have h := flow_open_step sp_start sc s' h_ok h0 h1 (fun s_prep c h_pre => openFactsR_of_openFacts h_pre (hO s_prep c h_pre))
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, b, _⟩ := h
-  exact ⟨flow_open_step sp_start sc s' h_ok h0 h1 hO, b⟩
+  exact ⟨flow_open_step sp_start sc s' h_ok h0 h1 (fun s_prep c h_pre => openFactsR_of_openFacts h_pre (hO s_prep c h_pre)), b⟩
 
 -- The fold's use of `flowOpen` (restated by items 567 and 573): the bracket and `¬ OpenResidue` are the
 -- step's own (`open_step_bracket`, `open_no_residue`); a `FlowInv` is taken from the field only off a
@@ -23132,7 +23132,7 @@ lemma flowInv_parked (s2 : ScannerState) (h : stateAt "--- [a]" 2 = some s2) :
       | some a, some b => decide (a.flowLevel = 0 ∧ 1 ≤ b.flowLevel) | _, _ => false) = true := by native_decide
   rw [h1, h] at hd
   have hd' : s1.flowLevel = 0 ∧ 1 ≤ s2.flowLevel := by simpa using hd
-  exact flow_open_step _ s1 s2 h_ok hd'.1 hd'.2 (park_openFacts s1 h1)
+  exact flow_open_step _ s1 s2 h_ok hd'.1 hd'.2 (fun s_prep c h_pre => openFactsR_of_openFacts h_pre (park_openFacts s1 h1 s_prep c h_pre))
 
 /-- `PropsRight`, computed. -/
 def propsRightB (i : Int) : List (Positioned YamlToken) → Bool
@@ -23261,7 +23261,7 @@ example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .
     (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
     (hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c) :
     FlowInv sp_start s' :=
-  flow_open_step sp_start sc s' h_ok h0 h1 hO
+  flow_open_step sp_start sc s' h_ok h0 h1 (fun s_prep c h_pre => openFactsR_of_openFacts h_pre (hO s_prep c h_pre))
 /-! **Item 559, the concrete witnesses** (owed since item 555's review; widened in review): for ANY
 input whose first scanner step opens a flow collection, `OpenFacts`' line-start side is BUILT for the
 seed, `flow_open_step` run on it, then `flow_fold_step` over every step up to the base close. -/
@@ -23325,7 +23325,7 @@ lemma flowInv_at (input : String) (hB : seedGoB input = true) : ∀ (k : Nat) (s
     have hl := h_in 0 (Nat.le_refl _)
     simp only [lvl, h] at hl
     exact flow_open_step _ _ s h_ok (scanSeed_depth0 input).1 hl
-      (fun sp c hp => seed_openFacts input sp c (seedGo_spec hB sp c hp))
+      (fun sp c hp => openFactsR_of_openFacts hp (seed_openFacts input sp c (seedGo_spec hB sp c hp)))
   | succ k ih =>
     intro s h h_in
     obtain ⟨s1, h1, h_ok⟩ := stateAt_succ h
@@ -23355,7 +23355,7 @@ lemma close_of_walkB {input : String} {k : Nat} (h : walkB input k = true) :
     obtain ⟨s2, h2, h_ok⟩ := stateAt_succ h3s
     have hl2 := h_in k (by omega)
     simp only [lvl, h2] at hl2
-    have d := (flow_fold_step _ s2 s3 h_ok hl2
+    have d := depth0_of_flowClosed <| (flow_fold_step _ s2 s3 h_ok hl2
       (flowInv_at input hB k s2 h2 (fun j hj => h_in j (by omega)))).2 h0
     exact ⟨s3, rfl, d⟩
 
@@ -23764,7 +23764,7 @@ example {sp : SurfPos} {sc s' : ScannerState} (h : scanNextToken sc = .ok (some 
 -- The base close returns the whole state, the S side included.
 example {sp : SurfPos} {sc s' : ScannerState} (h : scanNextToken sc = .ok (some s'))
     (h1 : 1 ≤ sc.flowLevel) (hF : FlowInv sp sc) (h' : s'.flowLevel = 0) :
-    SDepth0 sp s' ∧ ScanBundle s' := ((flow_fold_step sp sc s' h h1 hF).2 h').2
+    SDepth0 sp s' ∧ ScanBundle s' := (depth0_of_flowClosed ((flow_fold_step sp sc s' h h1 hF).2 h')).2
 -- The fold hands `Depth0` to `flowOpen`, so a producer of `OpenFacts` may read the S park.
 example {B BF : ScannerState → Prop} {input : String} (g : ScanTraceGap B BF input)
     {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
@@ -23957,7 +23957,7 @@ example {sp_start sp_scan sp_mid sp_blockT : SurfPos} {ev_c : List Event}
 example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
     (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
     (hO : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → OpenFacts sp_start sc s_prep c) :
-    FlowInv sp_start s' := flow_open_step sp_start sc s' h_ok h0 h1 hO
+    FlowInv sp_start s' := flow_open_step sp_start sc s' h_ok h0 h1 (fun s_prep c h_pre => openFactsR_of_openFacts h_pre (hO s_prep c h_pre))
 end P162Examples
 namespace P162Test
 def testDocEndOpen (state : IO.Ref TestCollector) : IO Unit := do
@@ -32613,6 +32613,118 @@ def testStepForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
   check state "P238 G3 the preprocess as a prefix, fuel 0 / 1 / 2 / own: 321466 spans free behind the landing, 0 not free from the start" P238.g3
   check state "P238 G4 control: one character past the landing, 19857 of 335264 spans are not free from the start" P238.g4
 end P238Test
+
+namespace P239
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf.DocBridge L4YAML.Proofs.IndentStackCover
+
+/-- The scanner's step at a state, NAMED. -/
+def stepS (sc : ScannerState) : ScannerState :=
+  match scanNextToken sc with
+  | .ok (some s) => s
+  | _ => sc
+
+lemma stepS_eq {sc s : ScannerState} (h : scanNextToken sc = .ok (some s)) : s = stepS sc := by
+  unfold stepS; rw [h]
+
+/-- The states of a scan, the seed first. -/
+def states (input : String) : List ScannerState :=
+  let rec go (fuel : Nat) (s : ScannerState) (acc : List ScannerState) : List ScannerState :=
+    match fuel with
+    | 0 => acc.reverse
+    | fuel + 1 => match scanNextToken s with
+      | .ok (some s') => go fuel s' (s' :: acc)
+      | _ => acc.reverse
+  go (input.length + 2) (scanSeed input) [scanSeed input]
+
+/-- The base closes of a scan whose open stood where the preprocess saved a key: (the open's column,
+the restored key possible, the restored key's column, the levels kept from before the open). -/
+def baseCloses (input : String) : List (Nat × Bool × Nat × Bool) :=
+  let ss := states input
+  let rec go (open? : Option (ScannerState × ScannerState)) : List ScannerState → List (Nat × Bool × Nat × Bool)
+    | a :: b :: rest =>
+      if a.flowLevel == 0 && b.flowLevel ≥ 1 then go (some (a, P205.prepS a)) (b :: rest)
+      else if a.flowLevel ≥ 1 && b.flowLevel == 0 then
+        (match open? with
+          | some (_, p) => [(p.col, b.simpleKey.possible, b.simpleKey.pos.col, P191.lv b == P191.lv p)]
+          | none => []) ++ go none (b :: rest)
+      else go open? (b :: rest)
+    | _ => []
+  go none ss
+
+def keyRows : List String := ["[]: b", "[a]: b", "{a: b}: c", "[a, b]: c", "- [a]: b", "[[]]: b", "{}: b"]
+-- Refutable: behind each base close the restored key is possible, at the open's column, the levels as
+-- the open's preprocess left them.
+def g1 : Bool := keyRows.all fun i => (baseCloses i).length == 1 &&
+  (baseCloses i).all fun (c, poss, kc, lv) => poss && kc == c && lv
+#guard g1
+-- Refutable (observed, P4's control refuted): the restored key is possible at the open's column also
+-- where no key follows — a collection crossing a line, a value, a bare node; the refusal of
+-- `[a,⏎ b]: c` is the `:` step's, not the close's.
+def g2 : Bool := ["[a,\n b]", "a: [b]", "[a,\n b]: c", "- [a]", "[a]"].all (fun i => (baseCloses i).length == 1 &&
+    (baseCloses i).all fun (c, poss, kc, lv) => poss && kc == c && lv) &&
+  (match parseYaml "[a,\n b]: c" with | Except.ok _ => false | Except.error _ => true)
+#guard g2
+
+def emptyStr : String := "[]: b"
+def e0 : SurfPos := ⟨emptyStr.toList, 0⟩
+
+/-- The stream at the seed of `[]: b`: nothing closed, nothing open. -/
+lemma empty_stream : TSLYamlStream e0 (scanSeed emptyStr) e0 [] [] [] :=
+  ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+
+/-- The entry's route at the root of `[]: b`: the entry opens `[187]` at column 0, a bare document. -/
+lemma empty_route : ∀ sp_e ev_e, TBlockMapEntry 0 e0 sp_e ev_e →
+    TResumeFrames (TLYamlStream e0) (FrameLevel.map 0 :: []) sp_e ([] ++ [] ++ ev_e) :=
+  by
+  intro sp_e ev_e he
+  have h_map : ∀ sp_m ev_n, TBlockMapEntries 0 e0 sp_m ev_n →
+      TResumeFrames (TLYamlStream e0) [] sp_m ([] ++ [] ++ ev_n) := fun sp_m ev_n h =>
+    .bottom _ _ (by
+      simpa using TLYamlStream.bareRoute (sp_start := e0) (.nil _) sp_m ev_n
+        (by simpa using (TBlockNode.blockMap 0 .blockIn 0 e0 e0 e0 sp_m [] ev_n (.none _)
+          (L4YAML.Proofs.StreamAccum.sslComments_refl_of_col0 rfl) (by simpa using h))))
+  exact TResumeFrames.mapOpen (fun sp_end ev' h => h_map _ _ h) (.zero _) he
+
+/-- **`[]: b`: the `[` freezes the entry's route, the `]` leaves the key's state**, two steps off the
+seed: `flowKeyOpen_of_entry`, `flow_fold_step`, `keyFrames_of_flowClosed`; the side kept is the
+collection crossing a line. -/
+lemma empty_close {p1 s1 s2 : ScannerState}
+    (h_pre1 : scanNextToken_preprocess (scanSeed emptyStr) = .ok (some (p1, '[')))
+    (h_ok1 : scanNextToken (scanSeed emptyStr) = .ok (some s1))
+    (h_ok2 : scanNextToken s1 = .ok (some s2)) :
+    TKeyFramesOn false [] e0 s2 ∨
+      ∃ sp_base sp_tok, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s2 sp_tok ∧
+        L4YAML.Proofs.FlowKeyLift.SepResidue sp_base sp_tok := by
+  have he1 := P205.prepS_eq h_pre1
+  have hs1 := stepS_eq h_ok1
+  have hs2 := stepS_eq h_ok2
+  have hD := (scanSeed_depth0 emptyStr).2
+  have hcp : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p1 e0 := by
+    subst he1
+    exact ⟨.cons _ (by native_decide) '[' _ (by native_decide)
+        (.cons _ (by native_decide) ']' _ (by native_decide)
+        (.cons _ (by native_decide) ':' _ (by native_decide)
+        (.cons _ (by native_decide) ' ' _ (by native_decide)
+        (.cons _ (by native_decide) 'b' _ (by native_decide)
+        (.at_end _ (by native_decide)))))),
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩
+  rcases flowKeyOpen_of_entry empty_stream hD.2.1 hD.2.2 h_ok1 (by native_decide)
+    (by subst hs1; native_decide) h_pre1 hcp empty_route with hF | hd
+  · exact keyFrames_of_flowClosed
+      ((flow_fold_step e0 s1 s2 h_ok2 (by subst hs1; native_decide) hF).2 (by subst hs2; subst hs1; native_decide))
+      (by subst hs2; subst hs1; native_decide) (by subst hs2; subst hs1; native_decide)
+  · exact absurd hd (by native_decide)
+
+end P239
+
+namespace P239Test
+def testFlowKeyClose (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P239 G1 7 flow keys: one base close each, the restored key possible at the open's column, the levels kept" P239.g1
+  check state "P239 G2 observed: the restored key is possible also behind a collection crossing a line, a value, a bare node; `[a,⏎ b]: c` is refused" P239.g2
+end P239Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -33152,6 +33264,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P236Test.testForbiddenFreeRestrict state
   P237Test.testFlowKeyLift state
   P238Test.testStepForbiddenFree state
+  P239Test.testFlowKeyClose state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
