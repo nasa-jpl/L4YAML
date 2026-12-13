@@ -665,7 +665,7 @@ def expectedModuleTally : String :=
 -- 2026-12-09 (item 597): READ −2, RELAY +1; constants and decls level (+1 `seqTop_refuted_at_colon_cleared`, −1 a `Classical.em` destructuring auxiliary) — `h_surv` leaves the three `seqTop_refuted_at_indicator*` lemmas.
 -- Item 604: constants, decls and RETURN +6, READ +16, RELAY +10 — `resume_cover_of_indicator` and the three producers' cover terms (anonymous functions of the relay); the six were not identified by name.
   -- 2026-12-10 (item 608): constants, decls +3 and READ +6 — generated matchers of the cover relays through `pendingProps.h_closeFEV` and `h_valFV` (no declaration added by hand; not identified by name).
-  "constants=1755 decls=1399 eta=615 FIELD=174 READ=1426 RELAY=2932 RETURN=63 \
+  "constants=1796 decls=1430 eta=616 FIELD=178 READ=1448 RELAY=3024 RETURN=63 \
 UNUSED=27"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.
