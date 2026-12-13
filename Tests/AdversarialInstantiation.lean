@@ -26618,7 +26618,8 @@ lemma actual_plain_eof : ∃ post, scanNextToken_dispatchContent before 'a' = .o
       | ok o => cases o <;> simp
     have hinit := initial_corr "a # c" "a # c".toList (chars_from_zero_toList _)
     have hc : ScannerSurfCorr before ⟨"a # c".toList, 0⟩ :=
-      ⟨hinit.chars_from, hinit.col_eq, hinit.end_eq, hinit.input_prefix, hinit.indent_cols_nonneg⟩
+      ⟨hinit.chars_from, hinit.col_eq, hinit.end_eq, hinit.input_prefix, hinit.indent_cols_nonneg,
+        hinit.line_col⟩
     obtain ⟨gram, scan, ht, hrun, hgate, hc'⟩ := ContentBridge.content_leaf_at 0 hc
       (by native_decide) (by native_decide) (fun _ => by native_decide)
       (by decide) (by decide) (by decide) (by decide) (by decide) hd (Nat.zero_le _)
