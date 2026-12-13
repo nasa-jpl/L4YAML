@@ -995,7 +995,7 @@ def expectedWriters : List String :=
    "compact_open_map #1 ctor:pendingMapValue.h_expl idx=n + 1 + m := relay:chain(let:h_expl105<param:compact_open_map.hc(hc)) ns=— spend=— holds=[h_chainUp:frames(map(…) :: [])←SBlockIndented(nv); h_expl105:tail(n + 1 + m)←SBlockMapEntry(n + 1 + m)] ⊢ —",
    "compact_open_map #1 ctor:pendingMapValue.h_vslot idx=n + 1 + m := relay:chain(let:h_vslot105<param:compact_open_map.hc(hc)) ns=— spend=— holds=[h_chainUp:frames(map(…) :: [])←SBlockIndented(nv); h_expl105:tail(n + 1 + m)←SBlockMapEntry(n + 1 + m)] ⊢ —",
    "compact_open_map #1 ctor:pendingMapValue.h_kslot idx=n + 1 + m := punt ns=— spend=— holds=[h_chainUp:frames(map(…) :: [])←SBlockIndented(nv); h_expl105:tail(n + 1 + m)←SBlockMapEntry(n + 1 + m)] ⊢ —",
-   "compact_open_map #1 ctor:pendingMapValue.h_explUp idx=n + 1 + m := alt[stamp|stamp] ns=—|— spend=—|— holds=[h_chainUp:frames(map(…) :: [])←SBlockIndented(nv); h_expl105:tail(n + 1 + m)←SBlockMapEntry(n + 1 + m)] ⊢ held(h_expl105)",
+   "compact_open_map #1 ctor:pendingMapValue.h_explUp idx=n + 1 + m := alt[stamp|alt[paid:chain|stamp]] ns=—|markedCols(…)|— spend=—|up←param:compact_open_map.h_chainUp|— holds=[h_chainUp:frames(map(…) :: [])←SBlockIndented(nv); h_expl105:tail(n + 1 + m)←SBlockMapEntry(n + 1 + m)] ⊢ level-var",
    "content_dispatch_routed #1 ctor:pendingProps.h_kslot idx=0 := punt ns=— spend=— holds=[] ⊢ —",
    "content_dispatch_routed #1 ctor:pendingProps.h_kslotE idx=0 := punt ns=— spend=— holds=[] ⊢ —",
    "content_dispatch_routed #2 ctor:pendingProps.h_kslot idx=0 := punt ns=— spend=— holds=[] ⊢ —",
@@ -1032,7 +1032,7 @@ def expectedPerPos : List String :=
    "ctor:pendingMapValue.h_expl writers=6 punt=0 stamp=4 empty=0 relay=1 step=0 via=0 chain=1 route=0 frames=0 tail=0 other=0 alt=0 held=1 levelVar=0 none=0 touched=6",
    "ctor:pendingMapValue.h_vslot writers=6 punt=0 stamp=3 empty=0 relay=1 step=0 via=0 chain=1 route=1 frames=0 tail=0 other=0 alt=0 held=1 levelVar=0 none=1 touched=6",
    "ctor:pendingMapValue.h_kslot writers=6 punt=2 stamp=0 empty=0 relay=0 step=0 via=0 chain=3 route=0 frames=0 tail=1 other=0 alt=0 held=1 levelVar=3 none=0 touched=4",
-   "ctor:pendingMapValue.h_explUp writers=6 punt=0 stamp=4 empty=0 relay=0 step=0 via=0 chain=0 route=0 frames=0 tail=0 other=0 alt=2 held=1 levelVar=1 none=0 touched=6",
+   "ctor:pendingMapValue.h_explUp writers=6 punt=0 stamp=4 empty=0 relay=0 step=0 via=0 chain=0 route=0 frames=0 tail=0 other=0 alt=2 held=0 levelVar=2 none=0 touched=6",
    "param:accum_block_on_closeThenBlock.h_vpack writers=11 punt=3 stamp=0 empty=0 relay=1 step=0 via=1 chain=3 route=0 frames=2 tail=0 other=1 alt=0 held=1 levelVar=6 none=0 touched=8",
    "param:accum_block_on_closeThenBlock.h_vslot writers=11 punt=0 stamp=10 empty=0 relay=0 step=0 via=0 chain=0 route=0 frames=0 tail=0 other=0 alt=1 held=1 levelVar=0 none=0 touched=11",
    "param:accum_block_on_pendingBlock.h_kslot writers=1 punt=0 stamp=0 empty=0 relay=1 step=0 via=0 chain=0 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=0 none=0 touched=1",
@@ -1147,7 +1147,7 @@ def expectedLine : String :=
 -- punts are PAID chains from `FlowBaseRoutes.vslot` (every mark of the open state, read at the close).
   -- 2026-12-03 (item 561): nodes 14406 → 14402 — as `CloseStackCover` (`scan_content_gives_stream_v2`'s proof term; cause inferred).
   -- Item 608: nodes 14504 → 14506 — the cover conjunct of `pendingProps.h_closeFEV`.
-  "packs=12 framesOn=7 params=33 paramLemmas=20 apps=51 rows=166 ctorRows=80 paramRows=86 punt=17 stamp=24 empty=1 relay=35 step=11 via=4 chain=53 route=2 frames=2 tail=2 other=7 alt=8 held=8 levelVar=55 none=15 spendTail=10 lemmas=21 helpers=[frameChainUnion,frameChainUnionD] touched=149 nodes=14572"
+  "packs=12 framesOn=7 params=33 paramLemmas=20 apps=51 rows=166 ctorRows=80 paramRows=86 punt=17 stamp=24 empty=1 relay=35 step=11 via=4 chain=53 route=2 frames=2 tail=2 other=7 alt=8 held=7 levelVar=56 none=15 spendTail=10 lemmas=21 helpers=[frameChainUnion,frameChainUnionD] touched=149 nodes=14572"
 
 /-! ## §4 The reading -/
 

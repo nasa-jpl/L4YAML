@@ -26132,13 +26132,22 @@ lemma compact_open_map (sp_start sp_entry sp_ind : SurfPos) (n m : Nat)
              (h_ref.elim (fun h => Or.inr (PackAlt.ofRefused h)) (fun _ => Or.inr trivial))
              (h_ref.elim (fun h => Or.inr (PackAlt.ofRefused h)) (fun _ => Or.inr trivial))
            (nodir_of_block_dispatch h_dispatch) (Or.inr trivial)
-           -- Item 190: the compact `?` has the literal but no outer frame's
-           -- line reaches it — this park stands inside a COMPACT key, whose
-           -- landing has yet to reach the branch that would spend one.
+           -- The compact entry closes with an empty tail before the outer
+           -- value line. Its own column is the only possible new mark.
            (match hc with
             | Or.inl h => Or.inr (Or.inl (dispatchBlock_colon_notQuestion (h ▸ h_dispatch)))
-            -- Item 405: the compact `?`'s chain has no domain here — DECLINED (ruling (a)).
-            | Or.inr _ => Or.inr (Or.inr trivial)),
+            | Or.inr h =>
+              match h_chainUp with
+              | Or.inl up => Or.inl ⟨sp_ind, RegisterWitness.markedCols sc, h_qlit h,
+                  by
+                    have he : s_prep.col = n + 1 + m := by
+                      rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_entry]
+                    simpa only [Int.toNat_natCast, he] using
+                      h_mcstep _ (RegisterWitness.MarkedColsIn.self sc),
+                  fun nv hm sp_v entry => up nv hm sp_v
+                    (.compactMap n ctx m sp_entry sp_ind sp_v h_ind
+                      (.mk _ _ _ _ entry (.nil _ _)))⟩
+              | Or.inr _ => Or.inr (Or.inr trivial)),
          hcorr_result⟩
 
 -- The two KEYLESS block-mapping openers under one name (item 20).  They

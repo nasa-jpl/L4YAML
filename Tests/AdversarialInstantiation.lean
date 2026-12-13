@@ -29770,6 +29770,9 @@ def landing (s : String) : Option (List Nat × Nat) := do
   guard (p.explicitKeyLine.isSome && p.explicitKeyCol == (p.col : Int))
   return (markedCols pre, p.col)
 
+#guard landing "? ?\n: w" == some ([0, 2], 0)
+#guard landing "? ?\n  : w" == some ([0, 2], 2)
+#guard landing "? ? ?\n  : w" == some ([0, 2, 4], 2)
 #guard landing "?\n  ? -\n: w" == some ([0, 2], 0)
 #guard landing "?\n  ? - a\n: w" == some ([0, 2], 0)
 #guard landing "? - a\n  - b\n: w" == some ([0], 0)

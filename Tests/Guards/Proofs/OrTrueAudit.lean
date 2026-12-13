@@ -826,7 +826,7 @@ def expectedConsumers : List String :=
    "L4YAML.Proofs.StreamAccum.colon_open_map_props[11].h_routeF spent [cased=2 passed=0]",
    "L4YAML.Proofs.StreamAccum.colon_open_map_props[12].h_routeFV spent [cased=2 passed=0]",
    "L4YAML.Proofs.StreamAccum.colon_open_map_props[29].h_kslotD spent [cased=1 passed=0]",
-   "L4YAML.Proofs.StreamAccum.compact_open_map[30].h_chainUp spent [cased=1 passed=0]",
+   "L4YAML.Proofs.StreamAccum.compact_open_map[30].h_chainUp spent [cased=2 passed=0]",
    "L4YAML.Proofs.StreamAccum.content_dispatch_after_close[16].h_keyctx relayed [cased=0 passed=1]",
    "L4YAML.Proofs.StreamAccum.content_dispatch_after_close[19].h_propsctx relayed [cased=0 passed=1]",
    "L4YAML.Proofs.StreamAccum.content_dispatch_routed[18].h_keyctx spent [cased=2 passed=8]",
