@@ -32352,6 +32352,181 @@ def testForbiddenFreeRestrict (state : IO.Ref TestCollector) : IO Unit := do
   check state "P236 G5 control: without H2 the restricted span is not free (5 spans)" P236.g5
 end P236Test
 
+/-! ## P237 (item 637): a closed one-line flow collection is an implicit key, T side -/
+namespace P237
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+
+def k0 : SurfPos := ⟨"[]: b".toList, 0⟩
+def k2 : SurfPos := ⟨": b".toList, 2⟩
+
+/-- `[]` read as ordinary flow content at any floor. -/
+lemma empty_out : TFlowContent 3 .flowOut k0 k2 [] :=
+  .flowSeq _ _ _ _ _ (.empty _ _ _ ⟨"]: b".toList, 1⟩ ⟨"]: b".toList, 1⟩ _ (.mk _ _) (.none _) (.mk _ _))
+
+/-- `[]: b`: the closed `[]` is the implicit key, no events; the residue side is refuted on the span. -/
+lemma empty_key : TImplicitKey k0 k2 [] := by
+  rcases flowKey_of_closed empty_out with h | h | h
+  · exact h _ (.nil _)
+  · obtain ⟨pre, hsp, ch, hmem, hbr⟩ := h
+    have : pre = ['[', ']'] := by
+      have hsp' : "[]: b".toList = pre ++ ": b".toList := hsp
+      have hl := congrArg List.length hsp'
+      simp at hl
+      match pre, hsp', hl with
+      | [a, b], h', _ => simp at h'; rw [← h'.1, ← h'.2]
+    subst this
+    simp at hmem
+    rcases hmem with rfl | rfl <;> exact absurd hbr (by decide)
+  · exact absurd h (by unfold atEnd k2; simp)
+
+open L4YAML.Proofs.FlowKeyLift in
+/-- The node form of the same: `[]` as a `[161]` node. -/
+lemma empty_keyNode : (∀ sp_ind, GStar SSWhite k2 sp_ind → TImplicitKey k0 sp_ind []) ∨ SepResidue k0 k2 :=
+  flowKey_of_closedNode (.content _ _ _ _ _ empty_out)
+
+/-- `[[]]` read as ordinary flow content: the outer `[161]` at `.flowOut`, its entry `[]` at `.flowIn`. -/
+lemma nested_out : TFlowContent 3 .flowOut ⟨"[[]]: b".toList, 0⟩ ⟨": b".toList, 4⟩ [] :=
+  .flowSeq _ _ _ _ _ (.nonempty _ _ _ ⟨"[]]: b".toList, 1⟩ ⟨"[]]: b".toList, 1⟩ ⟨"]: b".toList, 3⟩ _ _
+    (.mk _ _) (.none _)
+    (.single _ _ _ ⟨"]: b".toList, 3⟩ _ _
+      (.node _ _ _ _ _ (.content _ _ _ _ _ (.flowSeq _ _ _ _ _
+        (.empty _ _ _ ⟨"]]: b".toList, 2⟩ ⟨"]]: b".toList, 2⟩ _ (.mk _ _) (.none _) (.mk _ _)))))
+      (.none _))
+    (.mk _ _))
+
+open L4YAML.Proofs.FlowKeyLift in
+/-- `[[]]: b`: the outer collection is read at `.blockKey`, its entry `[]` at `.flowKey` (`KeyPair.inFlow`),
+both through the `nonempty` arm; the right side is the residue, not refuted here. -/
+lemma nested_key : TFlowContent 0 .blockKey ⟨"[[]]: b".toList, 0⟩ ⟨": b".toList, 4⟩ [] ∨
+    SepResidue ⟨"[[]]: b".toList, 0⟩ ⟨": b".toList, 4⟩ :=
+  tFlowContent_toBlockKey nested_out
+
+/-- The target of `nested_key` is inhabited as stated: the inner `[]` stands at `.flowKey` under the outer `.blockKey`. -/
+lemma nested_target : TFlowContent 0 .blockKey ⟨"[[]]: b".toList, 0⟩ ⟨": b".toList, 4⟩ [] :=
+  .flowSeq _ _ _ _ _ (.nonempty _ _ _ ⟨"[]]: b".toList, 1⟩ ⟨"[]]: b".toList, 1⟩ ⟨"]: b".toList, 3⟩ _ _
+    (.mk _ _) (.none _)
+    (.single 0 .flowKey _ ⟨"]: b".toList, 3⟩ _ _
+      (.node _ _ _ _ _ (.content _ _ _ _ _ (.flowSeq _ _ _ _ _
+        (.empty 0 .flowKey _ ⟨"]]: b".toList, 2⟩ ⟨"]]: b".toList, 2⟩ _ (.mk _ _) (.none _) (.mk _ _)))))
+      (.none _))
+    (.mk _ _))
+
+section Arms
+open L4YAML.Proofs.FlowKeyLift
+
+/-- A position by its remaining text and column. -/
+abbrev at_ (t : String) (c : Nat) : SurfPos := ⟨t.toList, c⟩
+
+lemma seq_out : TFlowSequence 3 .flowIn (at_ "[]" 1) (at_ "" 3) [] :=
+  .empty _ _ _ (at_ "]" 2) (at_ "]" 2) _ (.mk _ _) (.none _) (.mk _ _)
+lemma map_out : TFlowMapping 3 .flowIn (at_ "{}" 1) (at_ "" 3) [] :=
+  .empty _ _ _ (at_ "}" 2) (at_ "}" 2) _ (.mk _ _) (.none _) (.mk _ _)
+
+/-- Each of the eight collection lemmas on a literal-only derivation, at the entries' pairing
+(`.flowIn` to `.flowKey`): the floor 3 becomes 0, the events stay. -/
+lemma arm_sequence : TFlowSequence 0 .flowKey (at_ "[]" 1) (at_ "" 3) [] ∨ SepResidue (at_ "[]" 1) (at_ "" 3) :=
+  tFlowSequence_toKey seq_out (.inr ⟨rfl, rfl⟩)
+lemma arm_mapping : TFlowMapping 0 .flowKey (at_ "{}" 1) (at_ "" 3) [] ∨ SepResidue (at_ "{}" 1) (at_ "" 3) :=
+  tFlowMapping_toKey map_out (.inr ⟨rfl, rfl⟩)
+lemma arm_jsonContent :
+    TCFlowJsonContent 0 .flowKey (at_ "[]" 1) (at_ "" 3) [] ∨ SepResidue (at_ "[]" 1) (at_ "" 3) :=
+  tCFlowJsonContent_toKey (.flowSeq _ _ _ _ _ seq_out) (.inr ⟨rfl, rfl⟩)
+lemma arm_jsonNode :
+    TCFlowJsonNode 0 .flowKey (at_ "{}" 1) (at_ "" 3) [] ∨ SepResidue (at_ "{}" 1) (at_ "" 3) :=
+  tCFlowJsonNode_toKey (.content _ _ _ _ _ (.flowMap _ _ _ _ _ map_out)) (.inr ⟨rfl, rfl⟩)
+lemma arm_seqEntry : TFlowSeqEntry 0 .flowKey (at_ "[]" 1) (at_ "" 3) [] ∨ SepResidue (at_ "[]" 1) (at_ "" 3) :=
+  tFlowSeqEntry_toKey (.node _ _ _ _ _ (.content _ _ _ _ _ (.flowSeq _ _ _ _ _ seq_out))) (.inr ⟨rfl, rfl⟩)
+lemma arm_seqEntries :
+    TFlowSeqEntries 0 .flowKey (at_ "[]" 1) (at_ "" 3) [] ∨ SepResidue (at_ "[]" 1) (at_ "" 3) :=
+  tFlowSeqEntries_toKey
+    (.single _ _ _ _ _ _ (.node _ _ _ _ _ (.content _ _ _ _ _ (.flowSeq _ _ _ _ _ seq_out))) (.none _))
+    (.inr ⟨rfl, rfl⟩)
+lemma arm_mapEntry : TFlowMapEntry 0 .flowKey (at_ ":" 1) (at_ "" 2) [] ∨ SepResidue (at_ ":" 1) (at_ "" 2) :=
+  tFlowMapEntry_toKey (.emptyKeyEmpty 3 _ _ _ (.mk _ _)) (.inr ⟨rfl, rfl⟩)
+lemma arm_mapEntries :
+    TFlowMapEntries 0 .flowKey (at_ ":" 1) (at_ "" 2) [] ∨ SepResidue (at_ ":" 1) (at_ "" 2) :=
+  tFlowMapEntries_toKey (.single 3 _ _ _ _ _ (.emptyKeyEmpty _ _ _ _ (.mk _ _)) (.none _)) (.inr ⟨rfl, rfl⟩)
+
+end Arms
+
+def onlyStr : String := "&x : b"
+/-- `onlyStr` behind its property. -/
+def only1 : ScannerState := P214.contS (P205.prepS (scanSeed onlyStr)) '&'
+-- Refutable: accepted; `only1` is the scanner's own first step; the key is saved at the property's
+-- column 0, no level; the `:` behind the white opens the mapping level at column 0.
+#guard (scan onlyStr).toOption.isSome && reprStr only1 == reprStr (P182.afterSeedStep onlyStr) &&
+  only1.simpleKey.possible && only1.simpleKey.pos.col == 0 && only1.col == 2 && P191.lv only1 == [] &&
+  (match scanNextToken only1 with | .ok (some s2) => P191.lv s2 == [(0, false)] | _ => false)
+
+/-- The frames' state at the seed of `&x : b`, built by hand: no level, the `noPending` park. -/
+lemma only_seed : TFrames0 ⟨onlyStr.toList, 0⟩ (scanSeed onlyStr) := by
+  have hl : levelsOf (scanSeed onlyStr) = [] := by native_decide
+  refine ⟨false, ⟨onlyStr.toList, 0⟩, ⟨onlyStr.toList, 0⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
+    ⟨.cons _ (by native_decide) '&' _ (by native_decide)
+        (.cons _ (by native_decide) 'x' _ (by native_decide)
+        (.cons _ (by native_decide) ' ' _ (by native_decide)
+        (.cons _ (by native_decide) ':' _ (by native_decide)
+        (.cons _ (by native_decide) ' ' _ (by native_decide)
+        (.cons _ (by native_decide) 'b' _ (by native_decide)
+        (.at_end _ (by native_decide))))))),
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
+
+/-- **`&x : b`: the anchor, then the `:` right behind the property run**, two steps off the hand-built
+seed: `keyContent_of_frames0` leaves the key's state at `pr = true` and `keyColon_of_keyFrames0` takes
+it as it is (the key is `[96]`'s run on an empty node); the residue sides kept. -/
+lemma only_open {p1 t1 p2 s2 : ScannerState}
+    (h_pre1 : scanNextToken_preprocess (scanSeed onlyStr) = .ok (some (p1, '&')))
+    (h_c1 : ContentStep p1 t1 '&')
+    (h_pre2 : scanNextToken_preprocess t1 = .ok (some (p2, ':')))
+    (h_c2 : IndicatorStep p2 s2 ':') :
+    TFrames0 ⟨onlyStr.toList, 0⟩ s2 ∨
+      (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p2 sp_prep ∧ sp_prep.col = p2.col ∧
+        ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
+      ContentResidue ⟨onlyStr.toList, 0⟩ (scanSeed onlyStr) p1 '&' ∨
+      KeyResidue ⟨onlyStr.toList, 0⟩ (scanSeed onlyStr) p1 := by
+  have he1 := P205.prepS_eq h_pre1
+  have ht1 : t1 = only1 := by
+    have h := h_c1.2.2
+    subst he1
+    unfold only1 P214.contS P146.ad
+    rw [h]
+  have he2 := P205.prepS_eq h_pre2
+  rcases keyContent_of_frames0 only_seed (by native_decide) h_pre1 h_c1 (by decide)
+    (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
+  · have hK1 : TKeyFrames0 true ⟨onlyStr.toList, 0⟩ t1 := hK
+    rcases keyColon_of_keyFrames0 hK1 (by subst ht1; native_decide)
+      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2
+      (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
+      (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
+      (fun l h => by
+        subst he2; subst ht1
+        have : (P205.prepS only1).explicitKeyLine = none := by native_decide
+        rw [this] at h; cases h) with h | h
+    · exact .inl h
+    · exact .inr (.inl h)
+  · exact .inr (.inr (.inl hr))
+  · exact .inr (.inr (.inr hr))
+  · exact absurd hl (by subst he1; native_decide)
+
+def flowKeyRows : List (String × Bool) :=
+  [("[]: b", true), ("[a]: b", true), ("{a: b}: c", true), ("[a, b]: c", true), ("- [a]: b", true),
+   ("[a,\n b]: c", false), ("[\n]: b", false), ("&x : b", true), ("&x\n: b", true), ("&x a\n: b", false)]
+
+def g1 : Bool := flowKeyRows.all fun (i, ok) => (match parseYaml i with | Except.ok _ => true | Except.error _ => false) == ok
+#guard g1
+
+end P237
+
+namespace P237Test
+def testFlowKeyLift (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P237 G1 one-line flow keys and `&x : b` are accepted; a flow key over two lines and `&x a⏎: b` are refused, `&x⏎: b` is accepted" P237.g1
+end P237Test
+
 namespace P238
 open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
 /-! **Priority 238 (item 638): the `[206]` fact for a whole `scanNextToken` step, proved.**
@@ -32975,6 +33150,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P234Test.testForbiddenFreeField state
   P235Test.testFlowPropertyKey state
   P236Test.testForbiddenFreeRestrict state
+  P237Test.testFlowKeyLift state
   P238Test.testStepForbiddenFree state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state

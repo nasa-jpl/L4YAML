@@ -227,8 +227,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `dispatchContent_quoted_possible`, read by `keyContentOn_of_entry` only; A-orphan 87 unmoved.
 -- 2026-12-13 (item 638): population 14408 → 14437 (thm +29), unreached 6210 → 6239, A-campaign 1399 → 1428 — the whole-step walk of
 -- `ForbiddenFree.lean` (29 lemmas), reached from the adversarial file only until the `[206]` field reads them; A-orphan 87 unmoved.
+-- 2026-12-13 (item 637): population 14437 → 14452 (thm +15), unreached 6239 → 6254, A-campaign 1428 → 1443 — the T twin of
+-- `FlowKeyLift` §3 in `StreamBridge.lean` (`tprops_toKey`, ten `t*_toKey`, two `*_toBlockKey`, `flowKey_of_closed`,
+-- `flowKey_of_closedNode`), reached from the adversarial file only until the flow key's close reads them; A-orphan 87 → 85
+-- (shrink-only, down): `tFlowContent_suffix` and `tCFlowJsonContent_suffix` (UniqueFlow) are now read outside their own block.
 def expectedDeadCensus : String :=
-  "population=14437 thm=10467 def=2578 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6239 thm=4471 A-campaign=1428 A-orphan=87 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14452 thm=10482 def=2578 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6254 thm=4486 A-campaign=1443 A-orphan=85 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
