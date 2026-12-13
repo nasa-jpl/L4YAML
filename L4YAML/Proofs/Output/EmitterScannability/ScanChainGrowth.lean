@@ -675,42 +675,7 @@ lemma scanNextToken_flow_value (s : ScannerState)
     unfold scanValuePrepare
     simp only [h_svp_flow, Bool.not_true, Bool.false_eq_true, ite_false]
     split <;> (try (split <;> rfl)); rfl
-  refine ⟨s_final, h_snt, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · -- ScannerSurfCorr s_final ⟨' ' :: rest', s_final.col⟩
-    exact {
-      chars_from := by rw [h_final_input, h_final_offset]; exact h_adv_corr.chars_from
-      col_eq := rfl
-      end_eq := by rw [h_final_inputEnd, h_final_input]; exact h_adv_corr.end_eq
-      input_prefix := by rw [h_final_input, h_final_offset]; exact h_adv_corr.input_prefix
-      indent_cols_nonneg := by
-        intro i hi h0
-        have hi' : i < s.advance.indents.size := by
-          rw [← h_final_indents]; exact hi
-        have : s_final.indents[i] = s.advance.indents[i]'hi' := by
-          simp only [h_final_indents]
-        rw [this]; exact h_adv_corr.indent_cols_nonneg i hi' h0
-      line_col := fun pre' b hs hl hb => by
-        obtain ⟨pre, hsplit, -⟩ := hcorr.input_prefix
-        rw [h_final_input, advance_input] at hs
-        obtain rfl := getLast_of_split hsplit hs hl
-        exact absurd hb (by simp [isLineBreakProp, isLineFeedProp, isCarriageReturnProp])
-    }
-  · -- s_final.flowLevel = s.flowLevel
-    show s_adv.flowLevel = s.flowLevel
-    rw [show s_adv.flowLevel = s_tok.flowLevel from advance_flowLevel s_tok]
-    show s_prep.flowLevel = s.flowLevel
-    rw [h_prep_fl, h_ad_fl]
-  · -- s_final.directivesPresent = s.directivesPresent
-    show s_adv.directivesPresent = s.directivesPresent
-    rw [show s_adv.directivesPresent = s_tok.directivesPresent from advance_dp s_tok]
-    show s_prep.directivesPresent = s.directivesPresent
-    rw [h_prep_dp, h_ad_dp]
-  · -- s_final.indents = s.indents
-    show s_adv.indents = s.indents
-    rw [show s_adv.indents = s_tok.indents from advance_indents s_tok]
-    show s_prep.indents = s.indents
-    rw [h_prep_indents, h_ad_indents]
-  · -- s_final.col = s.col + 1
+  have h_final_col : s_final.col = s.col + 1 := by
     show s_adv.col = s.col + 1
     -- s_adv = s_tok.advance, s_tok at ':' (non-newline), advance increments col
     have h_tok_col : s_tok.col = s.col := by
@@ -735,6 +700,44 @@ lemma scanNextToken_flow_value (s : ScannerState)
       (by rw [h_tok_char]; decide)
       (by rw [h_tok_char]; decide)]
     rw [h_tok_col]
+  refine ⟨s_final, h_snt, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · -- ScannerSurfCorr s_final ⟨' ' :: rest', s_final.col⟩
+    exact {
+      chars_from := by rw [h_final_input, h_final_offset]; exact h_adv_corr.chars_from
+      col_eq := rfl
+      end_eq := by rw [h_final_inputEnd, h_final_input]; exact h_adv_corr.end_eq
+      input_prefix := by rw [h_final_input, h_final_offset]; exact h_adv_corr.input_prefix
+      indent_cols_nonneg := by
+        intro i hi h0
+        have hi' : i < s.advance.indents.size := by
+          rw [← h_final_indents]; exact hi
+        have : s_final.indents[i] = s.advance.indents[i]'hi' := by
+          simp only [h_final_indents]
+        rw [this]; exact h_adv_corr.indent_cols_nonneg i hi' h0
+      line_col := by
+        intro pre' hs
+        rw [h_final_input] at hs
+        have h := h_adv_corr.line_col pre' hs
+        rw [← h_adv_corr.col_eq] at h
+        rw [h_final_col]; exact h
+    }
+  · -- s_final.flowLevel = s.flowLevel
+    show s_adv.flowLevel = s.flowLevel
+    rw [show s_adv.flowLevel = s_tok.flowLevel from advance_flowLevel s_tok]
+    show s_prep.flowLevel = s.flowLevel
+    rw [h_prep_fl, h_ad_fl]
+  · -- s_final.directivesPresent = s.directivesPresent
+    show s_adv.directivesPresent = s.directivesPresent
+    rw [show s_adv.directivesPresent = s_tok.directivesPresent from advance_dp s_tok]
+    show s_prep.directivesPresent = s.directivesPresent
+    rw [h_prep_dp, h_ad_dp]
+  · -- s_final.indents = s.indents
+    show s_adv.indents = s.indents
+    rw [show s_adv.indents = s_tok.indents from advance_indents s_tok]
+    show s_prep.indents = s.indents
+    rw [h_prep_indents, h_ad_indents]
+  · -- s_final.col = s.col + 1
+    exact h_final_col
   · -- s_final.inFlow = true
     show s_adv.inFlow = true
     rw [h_adv_inFlow, h_tok_inFlow, h_prep_inFlow]; exact h_ad_inFlow

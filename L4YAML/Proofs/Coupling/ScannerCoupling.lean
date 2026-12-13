@@ -189,7 +189,7 @@ lemma consumeNewline_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
       obtain ⟨rest2, hchars2⟩ := peek_some_chars sc.advance ⟨rest, 0⟩ '\n' hadv hpeek2
       subst hchars2
       have hskip := skip_byte_corr sc.advance '\n' rest2 0 hadv hmore2
-        (fun _ => hadv.col_eq.symm)
+        (Or.inl (by simp [isLineFeedProp])) hadv.col_eq.symm
       exact ⟨⟨rest2, 0⟩, corr_of_needIndentCheck_update true hskip⟩
     · -- lone '\r' (or end of input): returns { sc.advance with needIndentCheck := true }
       exact ⟨⟨rest, 0⟩, corr_of_needIndentCheck_update true hadv⟩

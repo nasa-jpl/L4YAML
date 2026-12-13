@@ -238,7 +238,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- the key-entry lemmas and the flow-key producers off the frames' state (`flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0`,
 -- `levelsOf_flow_step`), net of the scalar wrappers they replace; on no capstone's path until the gap is closed; A-orphan 85 unmoved.
 def expectedDeadCensus : String :=
-  "population=14471 thm=10496 def=2583 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6271 thm=4498 A-campaign=1460 A-orphan=85 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14472 thm=10496 def=2584 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6271 thm=4498 A-campaign=1460 A-orphan=85 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
