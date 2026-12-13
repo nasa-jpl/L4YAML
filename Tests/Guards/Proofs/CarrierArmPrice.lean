@@ -328,7 +328,8 @@ def expectedLine : String :=
   -- 2026-12-13 (item 630): prods 177 → 178 — `SInline` (TraceOf/ForbiddenFree), a relation over two surface positions.
   -- 2026-12-13 (item 639): mentions 55 → 58 — `FlowInvR` and `OpenFactsR` hold `BlockStack`, `flowKeyOpen_of_entry` destructures it (StreamBridge); which three the reader counts was not read.
   -- 2026-12-13 (item 642): mentions 58 → 59 — one of the flow-key producers off the frames destructures `SDepth0` (StreamBridge); which was not read.
-  "prods=178 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=59 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)
+  -- 2026-12-13 (item 645): prods 178 → 179 — `ScanBase` (see `DispatchPrice.expectedAlphabet`).
+  "prods=179 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=59 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)
 
 /-- Non-circularity, items 242–245's check: the closing lemma spends item 244's
     span (`glit`), lands in the candidate arm (`arm`), and routes through no
