@@ -282,7 +282,7 @@ def expectedBinders : List String :=
 -- arm's shape (`simpleKeyAllowed = true ∧ … ∨ KeyAfterValueLayout sc`); `accum_step_flow` forwards the gap tuple's
 -- `h_klay` into it at the two nested-open sites, which the census reads as a DECLINE (no `Or.inl` written).
 def expectedTally : String :=
-  "edges=123 skipped=41 DECLINE=22 FIELD=7 PAY=19 RELAY=43 VIA=32"
+  "edges=119 skipped=44 DECLINE=22 FIELD=7 PAY=17 RELAY=43 VIA=30"
 
 run_cmd do
   let env ← getEnv

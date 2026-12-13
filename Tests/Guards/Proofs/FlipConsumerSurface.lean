@@ -468,8 +468,9 @@ All three lanes, in one walk of the module. -/
        "question_open_map: rootMapRoute_or_refused=1 rootMapRouteF_or_refused=1"]⟩,
     ⟨⟨"DEFERRAL", deferral, deferral.map (ns ++ ·)⟩,
       ["accum_block_on_closeThenBlock: block_dispatch_deferred_stamp_offcol=1 block_dispatch_deferred_stamp_nopack=1",
-       "accum_block_on_pendingBlock: block_dispatch_deferred_stamp_offcol=1 block_dispatch_deferred_stamp_nopack=1",
-       "accum_block_on_pendingBlockContent: block_dispatch_deferred_stamp_offcol=1 block_dispatch_deferred_stamp_nopack=1",
+       -- Both sequence parks spend the registered column directly.
+       "accum_block_on_pendingBlock: block_dispatch_deferred_stamp_nopack=1",
+       "accum_block_on_pendingBlockContent: block_dispatch_deferred_stamp_nopack=1",
        -- Item 288: the value park's frameless arm is refuted; the dead
        -- `pendingFlow` arm's application is the one left here.
        "accum_block_pending: block_dispatch_deferred_inline=1",

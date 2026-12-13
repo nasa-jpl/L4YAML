@@ -805,7 +805,7 @@ def expectedRows : List String :=
    "accum_block_on_pendingBlock #1 param:compact_open_map.h_chainUp := paid:chain/built pos=[param:accum_block_on_pendingBlock.h_kslotUp] origins=[O4,O69] none=[stamp] ⊢ some-held 1/2",
    "accum_block_on_pendingBlockContent #1 ctor:pendingBlock.h_kslot := paid:other/built pos=[param:accum_block_on_pendingBlockContent.h_kslot] origins=[O4,O69] none=[fact,stamp] ⊢ some-held 1/2",
    "accum_block_on_pendingBlockContent #1 ctor:pendingBlock.h_kslotUp := paid:chain/built pos=[param:accum_block_on_pendingBlockContent.h_kslotUp] origins=[O4,O69] none=[stamp] ⊢ some-held 1/2",
-   "accum_block_on_pendingBlockContent #1 param:accum_block_on_closeThenBlock.h_vpack := paid:frames/built pos=[] origins=[O1] none=[stamp] ⊢ none-held 0/1",
+   "accum_block_on_pendingBlockContent #1 param:accum_block_on_closeThenBlock.h_vpack := paid:other/built pos=[] origins=[O1] none=[stamp] ⊢ none-held 0/1",
    "accum_block_on_pendingBlockContent #1 param:accum_block_on_closeThenBlock.h_vslot := stamp/stamp pos=[] origins=[] none=[stamp] ⊢ —",
    "accum_block_on_pendingBlockContent #1 param:indicator_open_map.h_explUp_chain := punt/punt pos=[] origins=[] none=[punt] ⊢ —",
    "accum_block_on_pendingBlockContent #1 param:indicator_open_map.h_explUp_chainD := punt/punt pos=[] origins=[] none=[punt] ⊢ —",
@@ -1234,7 +1234,7 @@ def expectedLine : String :=
   -- 2026-12-03 (item 561): alts 5692 → 5844, nodes 14441 → 14437, liteNodes 695438 → 699321 — the walk now passes `seed_accum` on the way from `scan_content_gives_stream_v2` (walk sizes only; cause inferred, no row moved).
   -- Item 602: alts 5901 → 5902, liteNodes 705763 → 705926 — the `h_mapFV108` cover relay's proof terms.
   -- Item 608: lets 835 → 836, lapps 1316 → 1324, alts 5958 → 5971, nodes 14539 → 14541, liteNodes 713708 → 716862 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV`; no origin row moved.
-  "positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=399 lets=842 lapps=1324 alts=5972 nodes=14604 liteNodes=717852"
+  "positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=399 lets=853 lapps=1362 alts=5996 nodes=14608 liteNodes=726332"
 
 /-! ## §4 The reading -/
 

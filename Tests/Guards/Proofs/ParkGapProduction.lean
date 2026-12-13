@@ -15,7 +15,7 @@ number nothing held: **what that literal costs where the six stand.**
 
 This module answers it with four readings and three proofs.
 
-**§1 asks what the six sites' grammar path ENDS in**, which is the question item
+**§1 asks what the four sites' grammar path ENDS in**, which is the question item
 244's census never posed: it measured that a path exists and how many steps sit
 beyond it, not what the last production on it is.  At all six the answer is the
 same and it is one edge long: `GStar SSWhite` — `[33] s-white` repeated — and
@@ -38,7 +38,7 @@ library's two hundred and thirty-five constructors do.  Twenty-three of those
 thirty end at one of the three block indicators, and every one of the
 twenty-three is a FLOW form: `MapFrame`, `SeqFrame`, `PendingFlowMapEntry`,
 `PendingFlowSeqEntry`, `SFlowMapEntry`, `SFlowSeqEntry`.  **`-` ends nothing at
-all**, and none of the three productions on the six sites' own chain —
+all**, and none of the three productions on the four sites' own chain —
 `SBlockSeqEntries`, `SBlockMapEntry`, `SBlockIndented` — is among the thirty.
 
 **§4 closes the loop the mandate warned about.**  The twenty-three that exist
@@ -261,14 +261,8 @@ step=scanNextToken_dispatchBlockIndicators len=1 ends=GStar(SSWhite)+SIndent",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock <- \
 L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack \
 step=scanNextToken_dispatchBlockIndicators len=1 ends=GStar(SSWhite)+SIndent",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock <- \
-L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol \
-step=scanNextToken_dispatchBlockIndicators len=1 ends=GStar(SSWhite)+SIndent",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent <- \
 L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack \
-step=scanNextToken_dispatchBlockIndicators len=1 ends=GStar(SSWhite)+SIndent",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent <- \
-L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol \
 step=scanNextToken_dispatchBlockIndicators len=1 ends=GStar(SSWhite)+SIndent",
    "L4YAML.Proofs.StreamAccum.accum_block_pending <- \
 L4YAML.Proofs.StreamAccum.block_dispatch_deferred_inline NOSPEND",
@@ -409,7 +403,7 @@ def expectedEndsLit : List String :=
 -- 2026-12-06 (item 574): prods 175 → 176 — `SForbiddenFree` (TraceOf/ForbiddenFree), a `SurfPos → SurfPos → Prop` def.
 -- 2026-12-13 (item 630): prods 177 → 178 — `SInline` (TraceOf/ForbiddenFree), a `SurfPos → SurfPos → Prop` def.
 def expectedLine : String :=
-  "pop=10 sites=13 spend=6 nospend=7 len1=6 ends=GStar(SSWhite)+SIndent \
+  "pop=10 sites=11 spend=4 nospend=7 len1=4 ends=GStar(SSWhite)+SIndent \
 depth=3 prods=178 ctors=336 \
 endsLit=48 minus=1 question=3 colon=26 chainEnds=0 blockArms=1 seqArms=10 \
 mapArms=10 streamArms=4 streamHonest=3"
@@ -441,7 +435,7 @@ run_cmd Lean.Elab.Command.liftTermElabM do
     rows := rows ++ o
   let paths := rows.qsort (· < ·)
   unless paths.toList == expectedPaths do
-    throwError "the six sites' grammar path moved:\n{String.intercalate "\n" paths.toList}"
+    throwError "the four sites' grammar path moved:\n{String.intercalate "\n" paths.toList}"
   let spend := (paths.filter (fun r => !r.endsWith "NOSPEND")).size
   let len1 := (paths.filter (fun (r : String) => (r.splitOn "len=1").length > 1)).size
   let mut endsSet : Array String := #[]

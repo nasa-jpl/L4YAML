@@ -1921,6 +1921,10 @@ def OfferPred (ts : Array (Positioned YamlToken)) : Prop :=
 def NotQuestionPark (sc : ScannerState) : Prop :=
   ∀ i, prevRealIdx? sc.tokens sc.tokens.size = some i → sc.tokens[i]!.val ≠ .key
 
+
+/-- The two ways a sequence can remain open at a mapping entry (item 617). -/
+def ValueTail.openAt (sc : ScannerState) (k : Int) : Bool :=
+  sameIndentSequenceOpen sc.tokens k || sc.indents.any (fun l => l.isSequence && l.column == k)
 -- ~~**The `[96]` tail window that CROSSED a break**~~ (`PropsWindowCross`,
 -- item 170) is DELETED at item 181.  It named the array whose last real token
 -- has a PROPERTY on a different line directly below it — the configuration
@@ -2475,10 +2479,12 @@ inductive PendingNode (sc : ScannerState) : Bool → SurfPos → SurfPos → Sur
       -- punted `pendingBlockContent.h_closeFV` at all three entry-content
       -- producers for want of exactly this. ═══
       -- Item 305: …and the levels above stand strictly left of the entry (`pendingBlock.h_closeFV`'s note).
-      (h_closeFEV : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ne : Nat) (ks : List FrameLevel), n = ne + 1 ∧ (∀ fr ∈ ks, fr.width ≤ ne) ∧ ((∃ lo : Nat, IndentStackCover.Floor lo ne ks ∧ IndentStackCover.Covered lo ks sc) ∨ True) ∧
+      (h_closeFEV : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ne : Nat) (ks : List FrameLevel), n = ne + 1 ∧ (∀ fr ∈ ks, fr.width ≤ ne) ∧ ((∃ lo : Nat, IndentStackCover.Floor lo (ne + 1) ks ∧
+        (ValueTail.openAt sc ne = true → lo ≤ ne) ∧ IndentStackCover.Covered lo ks sc) ∨ True) ∧
         ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →
-        ∀ sp_end : SurfPos, SCompactSeqTail ne sp_m sp_end →
-        KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc)
+        KeyFrames (ExplValueLine sp_start nv) ks sp_m ∧
+        (ValueTail.openAt sc ne = true → ∀ sp_end : SurfPos, SCompactSeqTail ne sp_m sp_end →
+        KeyFrames (ExplValueLine sp_start nv) ks sp_end)) ∨ PackAlt sc)
       -- **Item 284 — the run's SLOT face, gated as `h_route` is** (LAST, same
       -- reason).  Wherever §9.2 is silent at this park the run stands on the
       -- base stack or has an offer behind it: `ParkSlot.slotRun`, which the
@@ -2857,11 +2863,13 @@ inductive PendingNode (sc : ScannerState) : Bool → SurfPos → SurfPos → Sur
       (h_closeFV : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ n) ∧
         -- Item 364: K1-fresh — the cover `h_closeF` has carried since item 155, on the
         -- value-line twin (`h_closeFV_old`'s shape, item 358).
-        ((∃ lo : Nat, IndentStackCover.Floor lo n ks ∧
+        ((∃ lo : Nat, IndentStackCover.Floor lo (n + 1) ks ∧
+        (ValueTail.openAt sc n = true → lo ≤ n) ∧
           IndentStackCover.Covered lo ks sc) ∨ True) ∧
         ∀ sp_mid : SurfPos, SSLComments sp_gram sp_mid →
-        ∀ sp_end : SurfPos, SCompactSeqTail n sp_mid sp_end →
-        KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc)
+        KeyFrames (ExplValueLine sp_start nv) ks sp_mid ∧
+        (ValueTail.openAt sc n = true → ∀ sp_end : SurfPos, SCompactSeqTail n sp_mid sp_end →
+        KeyFrames (ExplValueLine sp_start nv) ks sp_end)) ∨ PackAlt sc)
       -- **Item 207 — the park's own INDENT CHECK** (LAST, so the patterns
       -- naming the older fields still bind them), `pendingContent.h_nic0`'s
       -- twin at the ENTRY-level park.  The two constructors have the same
@@ -14304,17 +14312,14 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
       (Or.inr trivial) (Or.inl h_tail143)
       (h_closeF176.imp (fun ⟨ks, _, _, closeF, _⟩ =>
         ⟨ks, fun sp_m h_ssl => closeF sp_m h_ssl sp_m (SCompactSeqTail.nil n176 sp_m)⟩) id)
-      -- Item 201: item 197's own field ~~at the same empty tail~~ — the sequence
-      -- lane's value-line resume (`h_closeFV`, built at item 198) reaches the
-      -- flow open for the first time here.  **Item 306: the entry's own level is
-      -- PUSHED where its tail was closed**, as on every stack handed past an
-      -- entry's content.  `flowKeyRoute_of_root` declines the sequence case, so
-      -- a flow key landing at the entry's own column is payable here and not
-      -- yet informative.
-      (h_cFV201.imp (fun hall nv hm => let ⟨ks, h_ltk, _, closeFV⟩ := hall nv hm;
-        ⟨FrameLevel.seq n176 :: ks, fun sp_m h_ssl =>
-          KeyFrames.seqLevel n176 ks sp_m h_ltk (fun sp_end h_tail =>
-            closeFV sp_m h_ssl sp_end h_tail)⟩) id)
+      -- Retain the sequence frame when its tail is available. A map
+      -- value instead hands the flow opener its node frames directly.
+      (h_cFV201.imp (fun hall nv hm => by
+        obtain ⟨ks, hw, _, closeFV⟩ := hall nv hm
+        by_cases hg : ValueTail.openAt sc n176 = true
+        · exact ⟨FrameLevel.seq n176 :: ks, fun sp_m h_ssl =>
+            KeyFrames.seqLevel n176 ks sp_m hw ((closeFV sp_m h_ssl).2 hg)⟩
+        · exact ⟨ks, fun sp_m h_ssl => (closeFV sp_m h_ssl).1⟩) id)
   | pendingFlow _ _ _ _ _ _ _ h_live0F h_gateF =>
     -- The deferred state: its own closing strategy is the drop, and the flow
     -- node opened here keeps riding it (β.5 retires this with pendingFlow, R3).
@@ -20943,7 +20948,7 @@ lemma scanValue_prefix_off_targets {s s' : ScannerState} (h_flow : s.inFlow = tr
       -- the clear-key either kept the pending key (targets excluded by h_ne)
       -- or this branch is unreachable
       rw [ite_eq_right (by simp)]
-      have h_keep : (scanValueClearKey s).simpleKey.possible = true → 
+      have h_keep : (scanValueClearKey s).simpleKey.possible = true →
           (scanValueClearKey s).simpleKey = s.simpleKey := by
         unfold scanValueClearKey
         split
@@ -24566,9 +24571,132 @@ end SavedKey
 namespace ValueTail
 open L4YAML.Proofs.EntryBoundaryLayout L4YAML.Proofs.PreprocessIndentStable
 
-/-- The two ways a sequence can remain open at a mapping entry (item 617). -/
-def openAt (sc : ScannerState) (k : Int) : Bool :=
-  sameIndentSequenceOpen sc.tokens k || sc.indents.any (fun l => l.isSequence && l.column == k)
+lemma push_walk (ts : Array (Positioned YamlToken)) (p : Positioned YamlToken)
+    (h : p.val ≠ .blockEntry) (k : Int) :
+    sameIndentSequenceOpen (ts.push p) k = true → sameIndentSequenceOpen ts k = true := by
+  unfold sameIndentSequenceOpen
+  rw [Array.size_push, sameIndentSequenceOpenLoop, push_getElem!_top]
+  have below : ∀ i ≤ ts.size, sameIndentSequenceOpenLoop (ts.push p) k i =
+      sameIndentSequenceOpenLoop ts k i := by
+    intro i
+    induction i with
+    | zero => simp [sameIndentSequenceOpenLoop]
+    | succ i ih =>
+      intro hi
+      rw [sameIndentSequenceOpenLoop, sameIndentSequenceOpenLoop,
+        push_getElem!_below _ (by omega), ih (by omega)]
+  simp [h, below _ (Nat.le_refl _)]
+
+lemma unwind_back (s : ScannerState) (col k : Int) (fuel : Nat) :
+    openAt (unwindIndentsLoop s col fuel) k = true → openAt s k = true := by
+  induction fuel generalizing s with
+  | zero => rw [unwindIndentsLoop]; exact id
+  | succ m ih =>
+    rw [unwindIndentsLoop]
+    split
+    · intro h
+      have h' := ih _ h
+      unfold openAt at h' ⊢
+      rw [Bool.or_eq_true, Array.any_eq_true'] at h' ⊢
+      rcases h' with ht | ⟨e, he, hs⟩
+      · exact .inl (push_walk s.tokens {pos := s.currentPos, val := .blockEnd} (by simp) k ht)
+      · exact .inr ⟨e, indents_mem_of_mem_pop he, hs⟩
+    · exact id
+
+lemma pre_back {s t : ScannerState} {c : Char} {k : Int}
+    (hp : scanNextToken_preprocess s = .ok (some (t, c))) :
+    openAt t k = true → openAt s k = true := by
+  obtain ⟨u, w, hw, rfl, hu⟩ := preprocess_save_elim hp
+  have hb : openAt u k = true → openAt w k = true := by
+    rcases hu with rfl | rfl
+    · exact id
+    · exact unwind_back _ _ _ _
+  intro h
+  have h' : openAt (saveSimpleKey u) k = true := by
+    rcases closeStaleExplicitKey_cases (saveSimpleKey u) with e | ⟨_, _, e⟩ <;> rw [e] at h <;> exact h
+  rw [show openAt s k = openAt w k by
+    unfold openAt; rw [ScannerCorrectness.skipToContent_preserves_tokens _ _ hw, skipToContent_preserves_indents _ _ hw]]
+  apply hb
+  unfold openAt at h' ⊢
+  rw [saveSimpleKey_preserves_indents, Bool.or_eq_true] at h'
+  rw [Bool.or_eq_true]
+  refine h'.imp_left ?_
+  rcases saveSimpleKey_tokens_shape u with e | ⟨p, hv, e⟩ <;> rw [e]
+  · exact id
+  · have hn : p.val ≠ .blockEntry := by simp [hv]
+    exact fun ht => push_walk _ p hn _ (push_walk _ p hn _ ht)
+
+lemma content_back {sc s_prep s' : ScannerState} {c : Char} {k : Int}
+    (hp : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (hd : scanNextToken_dispatchContent (if s_prep.allowDirectives then
+      { s_prep with allowDirectives := false, documentEverStarted := true }
+    else s_prep) c = .ok s') :
+    openAt s' k = true → openAt sc k = true := by
+  intro h
+  apply pre_back hp
+  obtain ⟨a, ha, hv⟩ := dispatchContent_tokens_push_node hd
+  have hn : a ≠ .blockEntry := by rintro rfl; cases ha <;> contradiction
+  unfold openAt at h ⊢
+  rw [hv, IndentStackBase.dispatchContent_preserves_indents hd, Bool.or_eq_true] at h
+  rw [Bool.or_eq_true]
+  split at h <;> exact h.imp_left (push_walk _ _ hn k)
+
+lemma dash {sc s_prep s' : ScannerState} {n : Nat}
+    (hp : scanNextToken_preprocess sc = .ok (some (s_prep, '-')))
+    (hd : scanNextToken_dispatchBlockIndicators (if s_prep.allowDirectives then
+      { s_prep with allowDirectives := false, documentEverStarted := true }
+    else s_prep) '-' = .ok (some s'))
+    (hf : s_prep.inFlow = false) (ht : CompletedTail sc)
+    (hm : IndentStackMono.Mono sc) (hl : (n : Int) = sc.currentIndent)
+    (hc : s_prep.col = n) : openAt sc n = true := by
+  have hi : s_prep.indents = sc.indents := by
+    rcases preprocess_indents_or_underIndent hp with e | h
+    · exact e
+    · exact preprocess_indents_eq_of_le hp hm (by omega)
+  have ho : OpenSeqEntry s_prep := by
+    have h := blockEntry_landing_openSeq hp ht hf hd
+    split at h <;> exact h
+  apply pre_back hp
+  unfold openAt
+  rw [Bool.or_eq_true, Array.any_eq_true']
+  rcases ho with h | h
+  · right
+    unfold atMappingIndent at h
+    unfold ScannerState.currentIndent at hl
+    rw [← hi] at hl
+    cases he : s_prep.indents.back? with
+    | none => rw [he] at hl; simp at hl
+    | some e =>
+      rw [he] at hl h
+      change (n : Int) = e.column at hl
+      obtain ⟨ys, hy⟩ := Array.back?_eq_some_iff.mp he
+      exact ⟨e, by simp [hy], by simpa [hc, hl] using h⟩
+  · exact .inl (by simpa only [hc] using h)
+
+section
+open L4YAML.Proofs.PendingKeySound
+
+/-- An explicit value on its register column spends a mark that was
+    already present before the landing, even across a dedent. -/
+lemma stamp_marked {sc s : ScannerState} {k : Nat}
+    (hp : scanNextToken_preprocess sc = .ok (some (s, ':')))
+    (hs : Sound sc) (hm : IndentStackMono.Mono sc)
+    (hf : s.inFlow = false) (hc : s.col = k)
+    (hl : s.explicitKeyLine ≠ none) (he : (s.col : Int) = s.explicitKeyCol) :
+    k ∈ RegisterWitness.markedCols sc := by
+  have h := preprocess_sound hp hs hm
+  have hr := h.reg (by simpa [ScannerState.inFlow] using hf)
+  rw [innermostPendingKey_eq] at hr
+  obtain ⟨l, e⟩ := Option.ne_none_iff_exists'.mp hl
+  rw [e, ← he] at hr
+  obtain ⟨i, _, hi, hcol⟩ := innermost_some_mem _ _ _ _ hr.symm
+  obtain ⟨c, hc', _⟩ := h.slots.2 i l hi
+  rw [hc'] at hcol
+  change c = (s.col : Int) at hcol
+  have hmem := RegisterWitness.preprocess_markedCols hp
+    (RegisterWitness.MarkedColsIn.self sc) i l c hi hc'
+  simpa [hcol, hc] using hmem
+end
 
 lemma scanValue_tokens (s s' : ScannerState) (h : scanValue s = .ok s') :
     s'.tokens = ((scanValuePrepare (scanValueClearKey s)).emit .value).tokens := by
@@ -29974,11 +30102,13 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
     -- closes the enclosing `?` with an `e-node` and one that leaves its line
     -- owed.  Spent at the `:`/`?` arm's `h_mapFV` (item 197).
     (h_closeFV_old : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ n) ∧
-      ((∃ lo : Nat, IndentStackCover.Floor lo n ks ∧
+      ((∃ lo : Nat, IndentStackCover.Floor lo (n + 1) ks ∧
+      (ValueTail.openAt sc n = true → lo ≤ n) ∧
         IndentStackCover.Covered lo ks sc) ∨ True) ∧
       ∀ sp_mid : SurfPos, SSLComments sp_gram sp_mid →
-      ∀ sp_end : SurfPos, SCompactSeqTail n sp_mid sp_end →
-      KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc)
+      KeyFrames (ExplValueLine sp_start nv) ks sp_mid ∧
+      (ValueTail.openAt sc n = true → ∀ sp_end : SurfPos, SCompactSeqTail n sp_mid sp_end →
+      KeyFrames (ExplValueLine sp_start nv) ks sp_end)) ∨ PackAlt sc)
     -- **Item 208 (LAST): the park's own INDENT CHECK where it stands AT a line
     -- start** — item 154's field, made unconditional at item 207 and read here
     -- at the BLOCK landing.  `landing_floor_of_arm` reads the `-`'s floor off
@@ -30089,6 +30219,8 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
             (corr_of_allowDirectives_update hcorr_prep) hpeek_disp h_dispatch
         have hsp_dash2_eq := ScannerSurfCorr_unique hcorr_dash2 hcorr_result
         rw [hsp_dash2_eq] at h_dash2 h_gnot2
+        have h_open := ValueTail.dash h_preprocess h_dispatch h_noflow h_tail139 h_mono h_lvl_old
+          (by have := SIndent_col h_ind; have := hcorr_prep.col_eq; omega)
         have h_cont := h_entry_old sp_mid h_ssl
         exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
                BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
@@ -30152,14 +30284,14 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
                  -- other bottom (`?⏎  ?⏎    - a⏎    - b⏎  ? c⏎: w`).
                  (h_closeFV_old.elim
                   (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, hcov, closeFV⟩ := hall nv (RegisterWitness.MarkedColsIn.relay (h_mcstep_ne (by decide) _ (RegisterWitness.MarkedColsIn.self sc)) (fun _ h => h) nv hm); ⟨ks, h_ltk,
-                      hcov.imp (fun ⟨lo, h_floor, hc⟩ => ⟨lo, h_floor,
+                      hcov.imp (fun ⟨lo, h_floor, hb, hc⟩ => ⟨lo, ⟨hb h_open, h_floor.2⟩,
                         IndentStackCover.scanBlockEntry_cover
                           (dispatchBlockIndicators_dash_scan h_dispatch).1
                           (dispatchBlockIndicators_dash_scan h_dispatch).2
                           ((IndentStackCover.preprocess_cover h_preprocess hc).of_indents_eq
                             (by split <;> rfl))⟩) id,
                       fun sp_m h_bi sp_e h_tail =>
-                        closeFV sp_mid h_ssl sp_e
+                        (closeFV sp_mid h_ssl).2 h_open sp_e
                           (SCompactSeqTail.cons k sp_mid _ sp_scan' sp_m sp_e
                             h_ind h_dash2 h_gnot2 h_bi h_tail)⟩))
                   (fun h_alt => Or.inr (PackAlt.step_blockEntry h_preprocess h_dispatch h_alt)))
@@ -30183,7 +30315,7 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
            (fun hall => Or.inl ⟨RegisterWitness.markedCols sc,
                fun nv' hmem sp_m sp_i sp_c h_ssl_m h_iv h_lit sp_v h_sbi => by
                  obtain ⟨_, _, _, closeFV⟩ := hall nv' hmem
-                 exact (closeFV sp_m h_ssl_m sp_m (SCompactSeqTail.nil n sp_m)).close
+                 exact (closeFV sp_m h_ssl_m).1.close
                    sp_i sp_c h_iv h_lit sp_v h_sbi⟩)
            (fun h_alt => Or.inr h_alt))
           (Or.inr (fun h_res _ => (nodeStop_refutes_inline_residue h_line (Or.inl rfl) h_res).elim)) hcorr_prep hcorr_result h_corr h_noflow
@@ -30203,8 +30335,8 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
           -- ~~Item 197: nor a value-line-bottomed one, for both reasons at once.~~
           -- **Item 307: the stack, for the `-` arm's resume.**
           (h_closeFV_old.elim
-           (fun hall => Or.inl (fun nv hm => let ⟨ks, _, hcov, closeFV⟩ := hall nv hm; ⟨ks, hcov.imp (fun ⟨lo, hf⟩ => ⟨lo, n, hf⟩) id, fun sp_m h_ssl_m =>
-               closeFV sp_m h_ssl_m sp_m (SCompactSeqTail.nil n sp_m)⟩))
+           (fun hall => Or.inl (fun nv hm => let ⟨ks, _, hcov, closeFV⟩ := hall nv hm; ⟨ks, hcov.imp (fun ⟨lo, hf, _, hc⟩ => ⟨lo, n + 1, hf, hc⟩) id, fun sp_m h_ssl_m =>
+               (closeFV sp_m h_ssl_m).1⟩))
            (fun h_alt => Or.inr h_alt))
           -- Item 198: this park's own `h_closeFV` is a SEQUENCE face (the
           -- collection's tail), not the awaited-node face this relay carries;
@@ -30374,10 +30506,10 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
               · by_cases hmem : ∀ nv (hm : nv ∈ RegisterWitness.markedCols s') (hne : c = '?' → nv ≠ k),
                     FrameLevel.map k ∈ (hall nv (h_markBack nv hm hne)).choose
                 · exact Or.inl (fun nv hm hne => by
-                    have fV := (hall nv (h_markBack nv hm hne)).choose_spec.2.2 sp_mid h_ssl sp_mid (SCompactSeqTail.nil n sp_mid)
+                    have fV := ((hall nv (h_markBack nv hm hne)).choose_spec.2.2 sp_mid h_ssl).1
                     obtain ⟨ks', h_w, cont⟩ := fV.resumeAtMap (hmem nv hm hne)
                     exact ⟨ks', h_w.le,
-                      ((hall nv (h_markBack nv hm hne)).choose_spec.2.1.imp (fun ⟨lo, h_fl, hC⟩ =>
+                      ((hall nv (h_markBack nv hm hne)).choose_spec.2.1.imp (fun ⟨lo, h_fl, _, hC⟩ =>
                         resume_cover_of_indicator h_dispatch (noflow_disp_of_noflow h_noflow)
                           (fun _ => by split <;> exact (show s_prep.simpleKey.pos.col = s_prep.col from landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess))
                           ((IndentStackMono.preprocess_mono h_preprocess h_mono).of_indents_eq (by split <;> rfl))
@@ -30391,7 +30523,7 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
                   have hcov := (hall nv (h_markBack nv hm hne)).choose_spec.2.1
                   -- Item 358: under a carried cover, a sibling `?`/live-key `:` at or right of
                   -- the floor IS a frame — the negative arm is refuted; the rest is K1's residue.
-                  rcases hcov with ⟨lo, _, hC⟩ | _
+                  rcases hcov with ⟨lo, _, _, hC⟩ | _
                   · by_cases h_pay : lo ≤ s_prep.col ∧ s_prep.currentIndent = (s_prep.col : Int) ∧
                         s_prep.col = k ∧ (c = '?' ∨
                           ∀ top, s_prep.indents.back? = some top → top.isSequence = false)
@@ -30498,24 +30630,10 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
               · exact h_explicit hup
               · exact h_gen (fun _ => h_src)
           · rcases h_kslot with kslot | _
-            · by_cases hknv : k ∈ RegisterWitness.markedCols sc
-              · exact h_explicit (kslot k hknv)
-              · -- Item 185: the pack is OFF the landing's column.
-                -- **Item 190: …so the frame ABOVE it is tried before deferring**
-                -- (`?⏎  ? - a⏎: w` — the inner `?` at 2, the outer at 0).
-                rcases h_upSpend with hup | ⟨nsU, hU⟩
-                · exact h_explicit hup
-                · -- Item 192: the premise is over the park's own frame AND the
-                  -- chain above it — every frame this park is standing inside.
-                  exact block_dispatch_deferred_stamp_offcol sp_start sp_mid sp_scan' s'
-                    (h_close_pending h_nd_land h_ui_land _ h_ssl)
-                    (arm_tight_of_block_dispatch h_preprocess h_dispatch hcorr_result) hcorr_result
-                    (nodir_of_block_dispatch h_dispatch) h_src
-                    (explicit_at_indent_of_dispatch h_dispatch
-                      (noflow_disp_of_noflow h_noflow) h_src)
-                    (ns := RegisterWitness.markedCols sc ++ nsU)
-                    (fun hm => (List.mem_append.mp hm).elim hknv hU)
-                    (nic0_of_block_dispatch h_preprocess h_dispatch hcorr_result) (Or.inl (block_indicator_arm h_dispatch)) ⟨sp_scan', GStar.nil _, fun _ _ => (dispatchBlock_next_of_some h_noflow (preprocess_some_peek h_preprocess) h_dispatch).gate⟩
+            · exact h_explicit (kslot k (ValueTail.stamp_marked h_preprocess h_sound h_mono h_noflow
+                (by rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_mid, Nat.zero_add])
+                (fun he => h_src (.inl (by split <;> exact he)))
+                (Classical.byContradiction fun hn => h_src (.inr (.inr (by split <;> exact hn))))))
             · -- Item 185: the park carries NO pack.
               exact block_dispatch_deferred_stamp_nopack sp_start sp_mid sp_scan' s'
                 (h_close_pending h_nd_land h_ui_land _ h_ssl)
@@ -31294,23 +31412,10 @@ lemma accum_block_on_pendingBlock
             · exact h_explicit hup
             · exact h_gen (fun _ => h_src)
         · rcases h_kslot with kslot | _
-          · by_cases hknv : k ∈ RegisterWitness.markedCols sc
-            · exact h_explicit (kslot k hknv)
-            · -- Item 185: the pack is OFF the landing's column.
-              -- **Item 190: …so the frame ABOVE it is tried before deferring.**
-              rcases h_upSpend with hup | ⟨nsU, hU⟩
-              · exact h_explicit hup
-              · -- Item 192: over the park's own frame and its chain, as on the
-                -- content twin.
-                exact block_dispatch_deferred_stamp_offcol sp_start sp_mid sp_scan' s'
-                  (h_close_pending h_nd_land h_ui_land _ h_ssl)
-                  (arm_tight_of_block_dispatch h_preprocess h_dispatch hcorr_result) hcorr_result
-                  (nodir_of_block_dispatch h_dispatch) h_src
-                  (explicit_at_indent_of_dispatch h_dispatch
-                    (noflow_disp_of_noflow h_noflow) h_src)
-                  (ns := RegisterWitness.markedCols sc ++ nsU)
-                  (fun hm => (List.mem_append.mp hm).elim hknv hU)
-                  (nic0_of_block_dispatch h_preprocess h_dispatch hcorr_result) (Or.inl (block_indicator_arm h_dispatch)) ⟨sp_scan', GStar.nil _, fun _ _ => (dispatchBlock_next_of_some h_noflow (preprocess_some_peek h_preprocess) h_dispatch).gate⟩
+          · exact h_explicit (kslot k (ValueTail.stamp_marked h_preprocess h_sound h_mono h_noflow
+              (by rw [← hcorr_prep.col_eq, SIndent_col h_ind, hcol_mid, Nat.zero_add])
+              (fun he => h_src (.inl (by split <;> exact he)))
+              (Classical.byContradiction fun hn => h_src (.inr (.inr (by split <;> exact hn))))))
           · -- Item 185: the park carries NO pack.
             exact block_dispatch_deferred_stamp_nopack sp_start sp_mid sp_scan' s'
               (h_close_pending h_nd_land h_ui_land _ h_ssl)
@@ -38048,13 +38153,14 @@ lemma accum_content_on_pendingBlock_indented
              -- finished stream.
              (h_closeFV_old.elim
               (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, hcov, closeFV⟩ := hall nv (marks_step_content h_preprocess h_dispatch nv hm); ⟨ks, h_ltk,
-                  hcov.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, hb, h_cov_step lo ks hc⟩) id,
+                  hcov.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, hb.mono_index (Nat.le_succ _), fun _ => hb.1, h_cov_step lo ks hc⟩) id,
                   fun sp_final h_ssl =>
-                    closeFV sp_final
+                    let run := closeFV sp_final
                       (SBlockIndented.node n .blockIn sp_scan sp_final
                         (SBlockNode.flowInBlock (n + 1) .blockIn sp_scan sp_prep sp_gram sp_final
                           h_sep_all (h_flow_all (n + 1))
-                          h_ssl))⟩))
+                          h_ssl))
+                    ⟨run sp_final (SCompactSeqTail.nil n sp_final), fun _ => run⟩⟩))
               (fun h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h)))
               -- **Item 207: and the park's own indent check.**  The entry-level park
               -- is the same content dispatch one slot in, so the same five arguments
@@ -38235,10 +38341,11 @@ lemma accum_content_on_pendingBlock_indented
              -- instead of the finished stream.
              (h_closeFV_old.elim
               -- Item 521: at EVERY mark of the new park's state (each a pre-state mark across the step).
-              (fun hall => Or.inl fun nv hm => let ⟨ks, h_ltk, hcov, closeFV⟩ := hall nv (markedCols_mem_of_step_content h_preprocess h_dispatch hm); ⟨n, ks, rfl, h_ltk, hcov.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, hb, h_cov_step lo ks hc⟩) id,
-                  fun sp_m h_bn sp_end h_tail =>
-                    closeFV sp_m (SBlockIndented.node n .blockIn sp_scan sp_m h_bn)
-                      sp_end h_tail⟩)
+              (fun hall => Or.inl fun nv hm => let ⟨ks, h_ltk, hcov, closeFV⟩ := hall nv (markedCols_mem_of_step_content h_preprocess h_dispatch hm); ⟨n, ks, rfl, h_ltk, hcov.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, hb.mono_index (Nat.le_succ _), fun _ => hb.1, h_cov_step lo ks hc⟩) id,
+                  fun sp_m h_bn =>
+                    let run := closeFV sp_m (SBlockIndented.node n .blockIn sp_scan sp_m h_bn)
+
+                    ⟨run sp_m (SCompactSeqTail.nil n sp_m), fun _ => run⟩⟩)
               (fun h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h))),
            hcorr_result⟩
   · -- Item 26: `  - |` — `[198]`'s block scalar at the ENTRY's index.  The
@@ -38321,11 +38428,12 @@ lemma accum_content_on_pendingBlock_indented
              -- Item 198: same relay, the re-read node folded in as above.
              (h_closeFV_old.elim
               (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, hcov, closeFV⟩ := hall nv (marks_step_content h_preprocess h_dispatch nv hm); ⟨ks, h_ltk,
-                  hcov.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, hb, h_cov_step lo ks hc⟩) id,
+                  hcov.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, hb.mono_index (Nat.le_succ _), fun _ => hb.1, h_cov_step lo ks hc⟩) id,
                   fun sp_final h_ssl =>
-                    closeFV sp_final
+                    let run := closeFV sp_final
                       (SBlockIndented.node n .blockIn sp_scan sp_final
-                        (h_nodeAt sp_final h_ssl))⟩))
+                        (h_nodeAt sp_final h_ssl))
+                    ⟨run sp_final (SCompactSeqTail.nil n sp_final), fun _ => run⟩⟩))
               (fun h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h)))
               -- **Item 207: and the park's own indent check.**  The entry-level park
               -- is the same content dispatch one slot in, so the same five arguments
@@ -38507,13 +38615,14 @@ lemma accum_content_on_pendingBlock_indented
              -- Item 198: same relay, the multi-line value's node.
              (h_closeFV_old.elim
               (fun hall => Or.inl (fun nv hm => let ⟨ks, h_ltk, hcov, closeFV⟩ := hall nv (marks_step_content h_preprocess h_dispatch nv hm); ⟨ks, h_ltk,
-                  hcov.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, hb, h_cov_step lo ks hc⟩) id,
+                  hcov.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, hb.mono_index (Nat.le_succ _), fun _ => hb.1, h_cov_step lo ks hc⟩) id,
                   fun sp_final h_ssl =>
-                    closeFV sp_final
+                    let run := closeFV sp_final
                       (SBlockIndented.node n .blockIn sp_scan sp_final
                         (SBlockNode.flowInBlock (n + 1) .blockIn sp_scan sp_prep sp_gramf sp_final
                           h_sep_all h_node_f
-                          h_ssl))⟩))
+                          h_ssl))
+                    ⟨run sp_final (SCompactSeqTail.nil n sp_final), fun _ => run⟩⟩))
               (fun h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h)))
               -- **Item 207: and the park's own indent check.**  The entry-level park
               -- is the same content dispatch one slot in, so the same five arguments
@@ -38788,7 +38897,8 @@ lemma accum_content_on_pendingMapValue_indented
     -- Item 284: what the token behind this landing pays a property run's
     -- slot face with (`SlotGateAt`).
     (h_next : NextIsSep sc)
-    (h_src : SlotGateAt s_prep) :
+    (h_src : SlotGateAt s_prep)
+    (h_noSeq : ValueTail.openAt sc n = false) :
     ∃ sp_gram' sp_block' sp_flow' sp_scan',
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
@@ -39123,10 +39233,16 @@ lemma accum_content_on_pendingMapValue_indented
                   closeFV⟩)
               | Or.inr h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h))
              (nodir_of_content_dispatch h_dispatch)
-             -- Item 199: a sentinel-level props park stands under no entry, so it has
-             -- no ENTRY face to bottom — `h_closeFE` is punted here for the same
-             -- reason and by the same producer.
-             (Or.inr trivial),
+             -- The map value has no sequence continuation. The empty run
+             -- uses its own frames, even for a question with no outer frames.
+             (h_closeFV108.imp (fun hall nv hm =>
+               let ⟨ks, hw, hcov, closeFV⟩ := hall nv (marks_step_content h_preprocess h_dispatch nv hm)
+               let closed : ValueTail.openAt s' n = true → False := fun hg =>
+                 Bool.false_ne_true (h_noSeq.symm.trans (ValueTail.content_back h_preprocess h_dispatch hg))
+               ⟨n, ks, rfl, hw,
+                 hcov.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, hb, fun hg => (closed hg).elim, h_cov_step lo ks hc⟩) id,
+                 fun sp_m hn => ⟨closeFV sp_m hn, fun hg => (closed hg).elim⟩⟩)
+               (PackAlt.step_content h_preprocess h_dispatch)),
            hcorr_result⟩
   · -- Item 26: `  a: |`, `  : |`, `  ? |` — the mapping twin of the sequence
     -- entry's block-scalar value, closing at the entry's own index.
@@ -39998,8 +40114,8 @@ lemma accum_content_pending (sc : ScannerState)
       -- (item 108's note at the producers): `h_kslot` is a single value line,
       -- not a `ResumeFrames`, so the value face has nothing to carry.
       (h_closeFV110.imp (fun hall nv hm => let ⟨ks, _, h_cv, closeFV⟩ := hall nv hm;
-          ⟨ks, h_cv.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, n, hb, hc⟩) id,
-             fun sp_m h_ssl => closeFV sp_m h_ssl sp_m (SCompactSeqTail.nil n sp_m)⟩) id)
+          ⟨ks, h_cv.imp (fun ⟨lo, hb, _, hc⟩ => ⟨lo, n + 1, hb, hc⟩) id,
+             fun sp_m h_ssl => (closeFV sp_m h_ssl).1⟩) id)
       (Or.inr trivial) (Or.inr trivial)
       -- Item 139: the entry-level content park pays the same face, for the
       -- same reason and off the same producers.
@@ -40462,7 +40578,10 @@ lemma accum_content_pending (sc : ScannerState)
                  (nodir_of_content_dispatch h_dispatch)
                  -- Item 199: the ENTRY face's value-line twin steps with it — the field
                  -- carries no cover, so the step is the identity.
-                 (h_closeFEV_p.imp (fun h nv hm => let ⟨ne, ks, hne, h_ltk, hcov, r⟩ := h nv (markedCols_mem_of_step_content h_preprocess h_dispatch hm); ⟨ne, ks, hne, h_ltk, hcov.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, hb, h_cov_step lo ks hc⟩) id, r⟩) (PackAlt.step_content h_preprocess h_dispatch)),
+                 (h_closeFEV_p.imp (fun h nv hm => let ⟨ne, ks, hne, h_ltk, hcov, r⟩ := h nv (markedCols_mem_of_step_content h_preprocess h_dispatch hm); ⟨ne, ks, hne, h_ltk, hcov.imp (fun ⟨lo, hb, bound, hc⟩ =>
+                   ⟨lo, hb, fun hg => bound (ValueTail.content_back h_preprocess h_dispatch hg), h_cov_step lo ks hc⟩) id,
+                     fun sp_m hn => ⟨(r sp_m hn).1, fun hg =>
+                       (r sp_m hn).2 (ValueTail.content_back h_preprocess h_dispatch hg)⟩⟩) (PackAlt.step_content h_preprocess h_dispatch)),
                hcorr_result⟩
       · by_cases hbang : c = '!'
         · -- ═══ `!` on the run's line: the mirror ═══
@@ -40609,7 +40728,10 @@ lemma accum_content_pending (sc : ScannerState)
                    (nodir_of_content_dispatch h_dispatch)
                    -- Item 199: the ENTRY face's value-line twin steps with it — the field
                    -- carries no cover, so the step is the identity.
-                   (h_closeFEV_p.imp (fun h nv hm => let ⟨ne, ks, hne, h_ltk, hcov, r⟩ := h nv (markedCols_mem_of_step_content h_preprocess h_dispatch hm); ⟨ne, ks, hne, h_ltk, hcov.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, hb, h_cov_step lo ks hc⟩) id, r⟩) (PackAlt.step_content h_preprocess h_dispatch)),
+                   (h_closeFEV_p.imp (fun h nv hm => let ⟨ne, ks, hne, h_ltk, hcov, r⟩ := h nv (markedCols_mem_of_step_content h_preprocess h_dispatch hm); ⟨ne, ks, hne, h_ltk, hcov.imp (fun ⟨lo, hb, bound, hc⟩ =>
+                     ⟨lo, hb, fun hg => bound (ValueTail.content_back h_preprocess h_dispatch hg), h_cov_step lo ks hc⟩) id,
+                     fun sp_m hn => ⟨(r sp_m hn).1, fun hg =>
+                       (r sp_m hn).2 (ValueTail.content_back h_preprocess h_dispatch hg)⟩⟩) (PackAlt.step_content h_preprocess h_dispatch)),
                  hcorr_result⟩
         · by_cases hstar : c = '*'
           · -- ═══ `*` on the run's line: REFUTED (items 9e/9k) ═══
@@ -41036,10 +41158,12 @@ lemma accum_content_pending (sc : ScannerState)
               -- The park's `ne` is the enclosing collection's width and the
               -- landing names it; the field carries no cover, so `ne = k` is
               -- the whole step.
-              have h_closeFEV_k : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧ ((∃ lo : Nat, IndentStackCover.Floor lo k ks ∧ IndentStackCover.Covered lo ks sc) ∨ True) ∧
+              have h_closeFEV_k : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧ ((∃ lo : Nat, IndentStackCover.Floor lo (k + 1) ks ∧
+                  (ValueTail.openAt sc k = true → lo ≤ k) ∧ IndentStackCover.Covered lo ks sc) ∨ True) ∧
                   ∀ sp_m : SurfPos, SBlockNode (k + 1) .blockIn sp_node sp_m →
-                  ∀ sp_end : SurfPos, SCompactSeqTail k sp_m sp_end →
-                  KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc := by
+                  KeyFrames (ExplValueLine sp_start nv) ks sp_m ∧
+                  (ValueTail.openAt sc k = true → ∀ sp_end : SurfPos, SCompactSeqTail k sp_m sp_end →
+                  KeyFrames (ExplValueLine sp_start nv) ks sp_end)) ∨ PackAlt sc := by
                 rcases h_closeFEV_p with hall | h_alt
                 · exact Or.inl (fun nv hm => by
                     obtain ⟨ne, ks, hne, h_ltk, hcov, r⟩ := hall nv hm
@@ -41225,9 +41349,11 @@ lemma accum_content_pending (sc : ScannerState)
                            -- this step exactly as the stream face above does
                            -- (`?⏎  ?⏎    - &p a⏎  ? b⏎: w`). ═══
                            (match h_closeFEV_k with
-                            | Or.inl hall => Or.inl (fun nv' hm => let ⟨ks, h_ltk, hcov, closeFEV⟩ := hall nv' (markedCols_mem_of_step_content h_preprocess h_dispatch hm); ⟨ks, h_ltk, hcov.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, hb, h_cov_step lo ks hc⟩) id,
-                                fun sp_mid h_ssl sp_end h_tail =>
-                                  closeFEV sp_mid (h_nodeAtG sp_mid h_ssl) sp_end h_tail⟩)
+                            | Or.inl hall => Or.inl (fun nv' hm => let ⟨ks, h_ltk, hcov, closeFEV⟩ := hall nv' (markedCols_mem_of_step_content h_preprocess h_dispatch hm); ⟨ks, h_ltk, hcov.imp (fun ⟨lo, hb, bound, hc⟩ =>
+                              ⟨lo, hb, fun hg => bound (ValueTail.content_back h_preprocess h_dispatch hg), h_cov_step lo ks hc⟩) id,
+                                fun sp_mid h_ssl =>
+                                  let run := closeFEV sp_mid (h_nodeAtG sp_mid h_ssl)
+                                  ⟨run.1, fun hg => run.2 (ValueTail.content_back h_preprocess h_dispatch hg)⟩⟩)
                             | Or.inr h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h))
                             -- **Item 207: and the park's own indent check.**  The entry-level park
                             -- is the same content dispatch one slot in, so the same five arguments
@@ -41348,9 +41474,11 @@ lemma accum_content_pending (sc : ScannerState)
                             | Or.inr h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h))
                            -- Item 199: as above — the same fold, the same field.
                            (match h_closeFEV_k with
-                            | Or.inl hall => Or.inl (fun nv' hm => let ⟨ks, h_ltk, hcov, closeFEV⟩ := hall nv' (markedCols_mem_of_step_content h_preprocess h_dispatch hm); ⟨ks, h_ltk, hcov.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, hb, h_cov_step lo ks hc⟩) id,
-                                fun sp_mid h_ssl sp_end h_tail =>
-                                  closeFEV sp_mid (h_nodeAt sp_mid h_ssl) sp_end h_tail⟩)
+                            | Or.inl hall => Or.inl (fun nv' hm => let ⟨ks, h_ltk, hcov, closeFEV⟩ := hall nv' (markedCols_mem_of_step_content h_preprocess h_dispatch hm); ⟨ks, h_ltk, hcov.imp (fun ⟨lo, hb, bound, hc⟩ =>
+                              ⟨lo, hb, fun hg => bound (ValueTail.content_back h_preprocess h_dispatch hg), h_cov_step lo ks hc⟩) id,
+                                fun sp_mid h_ssl =>
+                                  let run := closeFEV sp_mid (h_nodeAt sp_mid h_ssl)
+                                  ⟨run.1, fun hg => run.2 (ValueTail.content_back h_preprocess h_dispatch hg)⟩⟩)
                             | Or.inr h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h))
                             -- **Item 207: and the park's own indent check.**  The entry-level park
                             -- is the same content dispatch one slot in, so the same five arguments
@@ -41474,9 +41602,11 @@ lemma accum_content_pending (sc : ScannerState)
                             | Or.inr h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h))
                            -- Item 199: as above — the same fold, the same field.
                            (match h_closeFEV_k with
-                            | Or.inl hall => Or.inl (fun nv' hm => let ⟨ks, h_ltk, hcov, closeFEV⟩ := hall nv' (markedCols_mem_of_step_content h_preprocess h_dispatch hm); ⟨ks, h_ltk, hcov.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, hb, h_cov_step lo ks hc⟩) id,
-                                fun sp_mid h_ssl sp_end h_tail =>
-                                  closeFEV sp_mid (h_nodeAtG sp_mid h_ssl) sp_end h_tail⟩)
+                            | Or.inl hall => Or.inl (fun nv' hm => let ⟨ks, h_ltk, hcov, closeFEV⟩ := hall nv' (markedCols_mem_of_step_content h_preprocess h_dispatch hm); ⟨ks, h_ltk, hcov.imp (fun ⟨lo, hb, bound, hc⟩ =>
+                              ⟨lo, hb, fun hg => bound (ValueTail.content_back h_preprocess h_dispatch hg), h_cov_step lo ks hc⟩) id,
+                                fun sp_mid h_ssl =>
+                                  let run := closeFEV sp_mid (h_nodeAtG sp_mid h_ssl)
+                                  ⟨run.1, fun hg => run.2 (ValueTail.content_back h_preprocess h_dispatch hg)⟩⟩)
                             | Or.inr h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h))
                             -- **Item 207: and the park's own indent check.**  The entry-level park
                             -- is the same content dispatch one slot in, so the same five arguments
@@ -41550,11 +41680,11 @@ lemma accum_content_pending (sc : ScannerState)
       h_kslotUp190
       -- Item 198: and the park's value-line-bottomed stack, relayed with it.
       (h_closeFV198.imp (fun hall nv hm => let ⟨ks, hw, hcov, fV⟩ := hall nv hm; ⟨ks, hw, hcov, fV⟩) id)
-  | pendingMapValue _ _ _ n_old h_close_old h_floor_old h_top_old h_nic101 h_real101 h_ivl101 h_expl51 h_vslot51 h_sk58 h_col0_old h_ncol_old h_kslot93 h_closeF99 h_frames99 h_closeFV108 h_framesV108 h_nodir_old h_seqF168 _ h_offer_mv h_nextMV =>
+  | pendingMapValue _ _ _ n_old h_close_old h_floor_old h_top_old h_nic101 h_real101 h_ivl101 h_expl51 h_vslot51 h_sk58 h_col0_old h_ncol_old h_kslot93 h_closeF99 h_frames99 h_closeFV108 h_framesV108 h_nodir_old h_seqF168 _ h_offer_mv h_nextMV h_noSeq =>
     -- Item 179 retired the 0/nonzero split, as at the `pendingBlock` arm
     -- above: the mapping twin answers at every index and the root entry is
     -- the `n = 0` instance.
-    exact accum_content_on_pendingMapValue_indented (h_dead := h_dead) (h_sound := h_sound) (h_fl0 := h_fl0) (h_next := h_nextMV (noflow_of_fl0 h_fl0)) (h_src := slotGateAt_of_offerPred h_offer_mv h_base h_preprocess) sc sp_start sp_block sp_scan n_old
+    exact accum_content_on_pendingMapValue_indented (h_noSeq := h_noSeq) (h_dead := h_dead) (h_sound := h_sound) (h_fl0 := h_fl0) (h_next := h_nextMV (noflow_of_fl0 h_fl0)) (h_src := slotGateAt_of_offerPred h_offer_mv h_base h_preprocess) sc sp_start sp_block sp_scan n_old
       s_prep s' c sp_prep sp_scan' h_stream_block (fun sp h => h_close_old sp (SBlockNode_blockIn_to_blockOut h)) h_floor_old h_top_old h_col0_old
       -- Item 209: the content lane reads the SLOT and not the top beside it,
       -- so the top is projected away here rather than restated downstream — a

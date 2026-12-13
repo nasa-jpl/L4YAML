@@ -238,7 +238,10 @@ def expectedPayments : List String :=
 -- Item 608: +8 floor writes (45 → 47 rows) — the cover relayed through `pendingProps.h_closeFEV` (`accum_content_on_pendingBlock_indented`,
 -- `accum_content_pending`) and into `h_valFV` (`accum_block_on_pendingBlock`, `accum_block_on_closeThenBlock`).
 def expectedFloorLits : List String :=
-    ["accum_block_on_closeThenBlock lo=lo idx=k ks=map(…) :: ksv var ×1",
+    ["accum_content_on_pendingBlock_indented lo=lo idx=n + 1 ks=ks var ×4",
+   "accum_content_pending lo=lo idx=n + 1 ks=ks var ×1",
+   "accum_content_pending lo=lo idx=ne + 1 ks=ks var ×2",
+   "accum_block_on_closeThenBlock lo=lo idx=k ks=map(…) :: ksv var ×1",
    "accum_block_on_closeThenBlock lo=nv + 1 idx=nv + 1 + m ks=[] lit ×2",
    "accum_block_on_noPending lo=0 idx=k ks=[] lit ×1",
    "accum_block_on_pendingBlock lo=n + 1 idx=k ks=[] lit ×1",
@@ -248,12 +251,12 @@ def expectedFloorLits : List String :=
    "accum_block_on_pendingBlock lo=lo idx=n + 1 + m ks=seq(…) :: ks var ×1",
    "accum_block_on_pendingBlockContent lo=lo idx=k ks=ks var ×2",
    "accum_content_on_pendingBlock_indented lo=lo idx=n + 1 ks=seq(…) :: ks var ×6",
-   "accum_content_on_pendingBlock_indented lo=lo idx=n ks=ks var ×10",
-   "accum_content_on_pendingMapValue_indented lo=lo idx=n + 1 ks=ks var ×5",
+   "accum_content_on_pendingBlock_indented lo=lo idx=n ks=ks var ×6",
+   "accum_content_on_pendingMapValue_indented lo=lo idx=n + 1 ks=ks var ×6",
    "accum_content_on_pendingMapValue_indented lo=lo idx=n ks=ks var ×1",
    "accum_content_pending lo=lo idx=k ks=map(…) :: ks var ×10",
-   "accum_content_pending lo=lo idx=k ks=ks var ×6",
-   "accum_content_pending lo=lo idx=ne ks=ks var ×5",
+   "accum_content_pending lo=lo idx=k ks=ks var ×3",
+   "accum_content_pending lo=lo idx=ne ks=ks var ×3",
    "colon_fires_implicit_key lo=lo idx=k ks=map(…) :: ks var ×2",
    "colon_fires_props_key lo=lo idx=k ks=map(…) :: ks var ×2",
    "colon_open_map lo=k idx=k ks=map(…) :: map(…) :: [] own ×5",
@@ -274,14 +277,14 @@ def expectedFloorLits : List String :=
    "question_open_map lo=lo idx=k + 1 ks=map(…) :: ksV var ×2",
    "resume_cover_of_indicator lo=lo idx=col(…) ks=map(…) :: ks' var ×1",
    "accum_block_on_pendingBlock lo=lo idx=n ks=ks var ×1",
-   "accum_block_on_pendingBlockContent lo=lo idx=n ks=ks var ×1",
+   "accum_block_on_pendingBlockContent lo=lo idx=n + 1 ks=ks var ×1",
    "accum_block_pending lo=lo idx=nmv + 1 ks=ks var ×2",
    "accum_content_on_pendingMapValue_indented lo=lo idx=n + 1 ks=map(…) :: ks var ×1",
    "accum_content_on_pendingMapValue_indented lo=lo idx=n ks=map(…) :: ks var ×3",
    "accum_content_pending lo=lo idx=0 ks=ks var ×2",
-   "accum_content_pending lo=lo idx=k + 1 ks=ks var ×3",
+   "accum_content_pending lo=lo idx=k + 1 ks=ks var ×6",
    "accum_content_pending lo=lo idx=m ks=ks var ×7",
-   "accum_content_pending lo=lo idx=n ks=ks var ×5",
+   "accum_content_pending lo=lo idx=n ks=ks var ×4",
    "accum_flow_open_depth0 lo=lo idx=n_old + 1 ks=map(…) :: ks var ×1",
    "accum_step_flow lo=lo idx=nn ks=ks var ×2",
    "accum_block_on_closeThenBlock lo=lo idx=k ks=ksv var ×1",
@@ -292,7 +295,7 @@ def expectedFloorLits : List String :=
 -- Item 604: `Floor.pop_to`, `Covered.pop_to`, `Covered.dedup_head` each +1 — `resume_cover_of_indicator` applies all three.
 -- Item 608: `Floor.mono_index` 11 → 13 — the covers written into `h_valFV` lift their floor to its width (`accum_block_on_pendingBlock`, `accum_block_on_closeThenBlock`).
 def expectedTransports : List String :=
-  ["Floor.mono_index: 13 in 8 [accum_block_on_closeThenBlock=2, accum_block_on_pendingBlock=1, accum_content_on_pendingMapValue_indented=1, accum_flow_open_depth0=1, colon_open_map_implicit=2, colon_open_map_props=2, entryKeyPack_of_dispatch=2, entryPropsKeyPack_of_dispatch=2]",
+  ["Floor.mono_index: 17 in 9 [accum_block_on_closeThenBlock=2, accum_block_on_pendingBlock=1, accum_content_on_pendingBlock_indented=4, accum_content_on_pendingMapValue_indented=1, accum_flow_open_depth0=1, colon_open_map_implicit=2, colon_open_map_props=2, entryKeyPack_of_dispatch=2, entryPropsKeyPack_of_dispatch=2]",
    "Floor.cons: 4 in 2 [entryKeyPack_of_dispatch=2, entryPropsKeyPack_of_dispatch=2]",
    "Floor.pop_to: 2 in 2 [dedent_cover_of_floor=1, resume_cover_of_indicator=1]",
    "Floor.le_of_mem: 0 in 0 []",
@@ -429,7 +432,7 @@ def expectedLine : String :=
   -- 2026-12-03 (item 561): nodes 125599 → 125595 — `scan_content_gives_stream_v2`'s proof term, its seed now `seed_accum` (cause inferred: the only walked proof that changed).
   -- Item 602: nodes 126759 → 126840, floorNodes 35308 → 35417 — the `h_mapFV108` cover relay's proof terms; no row moved.
   -- Item 608: floorLits 116 → 124, var 98 → 106, monoIndex 11 → 13, monoIndexLemmas 7 → 8, nodes 127133 → 128931, floorNodes 37332 → 38722 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV` (see `expectedFloorLits`, `expectedTransports`).
-  "rows=128 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=124 own=12 lit=6 var=106 ownLemmas=2 scanned=38 monoIndex=13 monoIndexLemmas=8 floorCons=4 floorConsLemmas=2 floorPopTo=2 floorPopToLemmas=2 leOfMem=0 coveredPopTo=2 coveredPopToLemmas=2 raiseFloor=0 dedupHead=3 dedupHeadLemmas=3 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=128993 floorNodes=38761"
+  "rows=128 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=125 own=12 lit=6 var=107 ownLemmas=2 scanned=38 monoIndex=17 monoIndexLemmas=9 floorCons=4 floorConsLemmas=2 floorPopTo=2 floorPopToLemmas=2 leOfMem=0 coveredPopTo=2 coveredPopToLemmas=2 raiseFloor=0 dedupHead=3 dedupHeadLemmas=3 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=131831 floorNodes=39069"
 
 /-! ## §4 The reading -/
 

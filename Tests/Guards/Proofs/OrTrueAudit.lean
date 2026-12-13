@@ -270,7 +270,7 @@ def expectedSummary : String :=
 -- Item 592: inrTrivial 458 → 461, on the owner's word (2026-12-09) — four writes of `accum_block_pending` counted apart by binder depth (`pendingProps` has one more field), no new type; one decline of `accum_block_on_pendingBlockContent` gone.
   -- Item 602: positions 252 → 253, on the owner's word (2026-12-10) — `accum_block_on_pendingContent.h_mapFV108` states the cover it relays, in its source's `∨ True` shape; inrTrivial 451 → 449 (its two writes relay).
   -- Item 604: positions 253 → 256, on the owner's word (2026-12-10) — `h_resV_land` of `colon_open_map`, `question_open_map` and `indicator_open_map` states the cover it relays, in its source's `∨ True` shape; inrTrivial 449 → 447 (one write each in the first two is now a relay).
-  "positions=258 top=162 nested=96 True=183 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=440"
+  "positions=258 top=162 nested=96 True=183 PackAlt=66 PackAltG=9 modules=2 supply: paid=28 relayed=115 declined-only=0 never-supplied=0 unresolved=8 conclusions=9 consumers: spent=102 relayed=13 unused=0 unreadable=36 writers=37 inrTrivial=439"
 
 -- Item 508 (2026-11-14): `entryKeyPack_of_dispatch` took the `h_dead` premise after `h_preprocess`,
 -- so its `h_nodeS` / `h_nodeSF` positions read [31] / [32] (were [30] / [31]) — an index shift, not a
@@ -556,7 +556,7 @@ def expectedSupply : List String :=
   "L4YAML.Proofs.StreamAccum.PendingNode.pendingProps[24].h_closeFE relayed [DECLINE=3 FIELD=2 SPLIT=1]",
   "L4YAML.Proofs.StreamAccum.PendingNode.pendingProps[25].h_closeF relayed [DECLINE=3 FIELD=2 SPLIT=1]",
   "L4YAML.Proofs.StreamAccum.PendingNode.pendingProps[26].h_closeFV relayed [DECLINE=3 FIELD=2 SPLIT=1]",
-  "L4YAML.Proofs.StreamAccum.PendingNode.pendingProps[28].h_closeFEV relayed [DECLINE=3 FIELD=2 SPLIT=1]",
+  "L4YAML.Proofs.StreamAccum.PendingNode.pendingProps[28].h_closeFEV relayed [DECLINE=2 FIELD=2 RELAY=1 SPLIT=1]",
   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[13].h_kslot relayed [SPLIT=6]",
   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[14].h_closeF relayed [SPLIT=6]",
   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[17].h_seqF relayed [DECLINE=3 SPLIT=3]",
@@ -807,7 +807,7 @@ def expectedConsumers : List String :=
    "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[18].h_kslot spent [cased=6 passed=3]",
    "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[19].h_closeF99 spent [cased=9 passed=0]",
    "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[20].h_frames99 spent [cased=3 passed=3]",
-   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[21].h_closeFV108 spent [cased=6 passed=3]",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[21].h_closeFV108 spent [cased=7 passed=3]",
    "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[22].h_framesV108 spent [cased=3 passed=3]",
    "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[39].h_seqF168 spent [cased=7 passed=0]",
    "L4YAML.Proofs.StreamAccum.bareNodeRoute_or_refused[11].h_tail unreadable [cased=0 passed=0]",
@@ -911,7 +911,7 @@ def expectedWriters : List String :=
   "L4YAML.Proofs.StreamAccum.accum_block_pending ×41 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_content_on_noPending ×12 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingBlock_indented ×24 (StreamAccum)",
-  "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented ×29 (StreamAccum)",
+  "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented ×28 (StreamAccum)",
   "L4YAML.Proofs.StreamAccum.accum_content_pending ×71 (StreamAccum)",
   -- Item 519 (review round): ×67 → ×68 — the `pendingBlock` / `pendingMapValue` `vslot` fallback chains each end in one decline, the first draft's single decline gone (+2 −1).
   "L4YAML.Proofs.StreamAccum.accum_flow_open_depth0 ×47 (StreamAccum)",

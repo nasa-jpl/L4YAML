@@ -71,7 +71,6 @@ L4YAML.Proofs.EmitterScannability.seqWindowFacts_of_emit_and_primitives_map thm
 L4YAML.Proofs.Indexed.EmitterScannability.ScanChain.ScannerSurfCorrIx.input_prefix thm
 L4YAML.Proofs.Acceptance.lineBreak_cases thm
 L4YAML.Schema.toNatL?_num thm
-L4YAML.Proofs.StreamAccum.blockEntry_landing_openSeq thm
 L4YAML.Proofs.Completeness.decEqYamlValue.decEqListYV def
 L4YAML.Scanner.Indexed.peekIsIndentChar_atEnd thm
 L4YAML.Proofs.DumpRoundTrip.isPlainSafe_true thm
@@ -1883,7 +1882,6 @@ L4YAML.Proofs.ScannerIndentStack.unwindBody_simpleKeyStack thm
 L4YAML.Proofs.EscapeResolution.replacement_char_printable thm
 L4YAML.Proofs.Acceptance.AutoIndentOk.eof ctor
 L4YAML.Proofs.EscapeResolution.resolveNamedEscape_count thm
-L4YAML.Proofs.StreamAccum.scanBlockEntry_error_of_bad thm
 L4YAML.Proofs.CommentRoundTrip.comment_roundtrip_mapping thm
 L4YAML.Proofs.EmitterScannability.flowBodyContentDeepSeq_of_window_producers_map thm
 L4YAML.Proofs.EmitterScannability.scanDoubleQuoted_first_filtered_token thm
@@ -2201,13 +2199,11 @@ L4YAML.Proofs.EmitterScannability.seqSeparatorFacts_of_recseqbody thm
 L4YAML.Proofs.EmitterScannability.RecMapEntry.toWellBracketed thm
 L4YAML.Proofs.EmitterScannability.flowBodyWindow_advance thm
 L4YAML.Schema.parseExponentL?_num thm
-L4YAML.Proofs.StreamAccum.dispatchBlockEntry_sameIndentSeq thm
 L4YAML.Proofs.Acceptance.PlainBreakStopOk.underIndent ctor
 L4YAML.Proofs.Indexed.EmitterScannability.Basic.escapeChar_head_not_quote thm
 _private.L4YAML.Proofs.Production.FlowIndexLift.0.L4YAML.Proofs.FlowIndexLift.doubleText_of_oneLine thm
 L4YAML.Proofs.EmitterScannability.seqWindow_flowBodyContent_seq thm
 L4YAML.Proofs.EmitterScannability.EmitPairListScansInFlow_strong.toWeak thm
-L4YAML.Proofs.StreamAccum.OpenSeqEntry def
 L4YAML.Proofs.Indexed.EmitterScannability.ScanChain.scanNextTokenIx_preprocess_eof thm
 L4YAML.Scanner.Indexed.roundtripOk def
 L4YAML.Proofs.PreprocessProduction.SSeparateLines_prepend_white thm
@@ -2335,7 +2331,6 @@ L4YAML.Proofs.ScannerIndent.advance_newline_col thm
 L4YAML.Proofs.ScannerWhitespace.consumeNewline_preserves_inputEnd thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.SimpleKeyStackValidIx_mono_pos thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanNextTokenIx_preprocess_flow_ws1 thm
-L4YAML.Proofs.StreamAccum.nodeSlotAwaited_false_of_landing thm
 L4YAML.Proofs.RoundTrip.emit_scalar_hello thm
 L4YAML.Proofs.CommentProperties.compose_strip_all_comm thm
 L4YAML.Proofs.Acceptance.SBBreakOk.lf ctor
@@ -2612,7 +2607,6 @@ L4YAML.Proofs.Acceptance.SCDoubleQuotedMultiOk ind
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanNextTokenIx_dispatchBlockIndicators_preserves_explicitKeyStack thm
 L4YAML.Proofs.EmitterScannability.recseqbody_head_entry thm
 L4YAML.Proofs.EscapeResolution.escape_esc thm
-L4YAML.Proofs.StreamAccum.nodeSlotAwaited_false_of_danglingPred thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.scanValuePrepareIx_preserves_AllKeysValidIx thm
 L4YAML.Proofs.Acceptance.GStar_lineChar_toNb thm
 L4YAML.Proofs.EmitterScannability.seqTypedInterior_of_opener thm
