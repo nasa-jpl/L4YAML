@@ -32800,6 +32800,16 @@ lemma empty_close {p1 s1 s2 : ScannerState}
       (by subst hs2; subst hs1; native_decide) (by subst hs2; subst hs1; native_decide)
   · exact absurd hd (by native_decide)
 
+-- The frozen route read at an ordinary close, as `depth0_of_flowClosed` reads it: the closed
+-- documents' events, then the open ones, then the collection's, in that order.
+example {sp_start sp_base sp_tok sp_mid : SurfPos} {m : Nat} {ev_c ev_o evs : List Event}
+    (h_route : FlowRoute sp_start sp_base m (ev_c ++ ev_o))
+    (h_cnt : TFlowContent m .flowOut sp_base sp_tok evs) (h_ssl : SSLComments sp_tok sp_mid) :
+    TLYamlStream sp_start sp_mid (ev_c ++ (ev_o ++ evs)) := by
+  simpa [List.append_assoc] using h_route sp_tok _ h_cnt sp_mid h_ssl
+-- Refutable: the order is not a regrouping accident; the lists do not commute.
+#guard ([1] ++ ([2] ++ [3]) : List Nat) != [2] ++ ([1] ++ [3])
+
 end P239
 
 namespace P239Test
