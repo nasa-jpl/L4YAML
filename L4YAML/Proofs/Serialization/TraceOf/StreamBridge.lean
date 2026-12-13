@@ -4661,6 +4661,20 @@ lemma keyStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c :
           h_run, h_off⟩))
       · obtain ⟨sp_prep, sp_l, hc, hw, ht⟩ := h
         exact .inr (.inr (.inr (.inr ⟨sp_prep, sp_l, hc, hw, .inr ht⟩)))
+  have opn : ∀ {m : Nat},
+      TPendingNode.ContentPark (TResumeFrames (TLYamlStream sp_start) (levelsOf sc)) sp_scan c ev_c m ev →
+      L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m → L4YAML.Proofs.StreamAccum.NextIsSep sc →
+      (∀ sp_mid, SSLComments sp_scan sp_mid →
+        TResumeFrames (TLYamlStream sp_start) (levelsOf sc) sp_mid (ev_c ++ ev)) →
+      TSLYamlStream sp_start sc sp_blockT ev_c ev [] →
+      TKeyStay0 sp_start s' ∨ IndicatorResidue sp_start sc c ∨ KeyResidue sp_start sc s_prep :=
+    fun {m} park h_floor h_next h_closable hS => by
+      rcases keyStay_of_finished hS h_corr h0 h_base h_mono h_key h_pre h_c h_plain h_line h_top h_closable
+        (GStar.nil _) (fun _ _ => h_next.gate) with h | - | h
+      · exact .inl h
+      · exact .inr (.inl (.inr ⟨_, _, _, m, _, hS, h_corr, park, h_floor, h_next⟩))
+      · obtain ⟨sp_prep, sp_l, hc, hw, ht⟩ := h
+        exact .inr (.inr (.inr (.inr ⟨sp_prep, sp_l, hc, hw, .inr ht⟩)))
   cases bT with
   | true => rw [h_bdp rfl] at h_dpsc; cases h_dpsc
   | false =>
@@ -4671,15 +4685,20 @@ lemma keyStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c :
     exact .inr (.inl (.inr ⟨_, _, _, 0, _, hS, h_corr, .docStart ed h_doc, h_floor, h_next⟩))
   | pendingContent _ _ sp_gram _ _ h_closable h_run h_gate h_off => exact fin h_closable h_run h_gate h_off hS
   | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next =>
-    exact .inr (.inl (.inr ⟨_, _, _, n, _, hS, h_corr,
-      .props n sp_node sp_p ev_o ev_p h_sep h_props h_route h_value, h_floor, h_next⟩))
+    exact opn (.props n sp_node sp_p ev_o ev_p h_sep h_props h_route h_value) h_floor h_next
+      (fun sp_mid h_ssl => by
+        simpa using h_route sp_mid ev_p (TBlockNode.flowInBlock n .blockIn _ _ _ _ ev_p h_sep
+          (TFlowNode.propsEmpty n .flowOut _ _ ev_p h_props) h_ssl)) hS
   | pendingBlock _ _ n _ _ h_close h_floor h_next =>
-    exact .inr (.inl (.inr ⟨_, _, _, n + 1, _, hS, h_corr, .block n _ h_close, h_floor, h_next⟩))
+    exact opn (.block n _ h_close) h_floor h_next
+      (fun sp_mid h_ssl => by simpa using h_close sp_mid [] (TBlockIndented.empty n .blockIn _ _ h_ssl)) hS
   | pendingMapValue _ _ n _ _ h_close h_floor h_next =>
-    exact .inr (.inl (.inr ⟨_, _, _, n + 1, _, hS, h_corr, .mapValue n _ h_close, h_floor, h_next⟩))
+    exact opn (.mapValue n _ h_close) h_floor h_next
+      (fun sp_mid h_ssl => by
+        simpa using h_close sp_mid [] (TBlockNode.emptyNode (n + 1) .blockOut _ _ h_ssl)) hS
   | pendingKey _ _ n _ _ h_close h_floor h_next =>
-    exact .inr (.inl (.inr ⟨_, _, _, n + 1, _, hS, h_corr,
-      .mapValue n _ (fun _ _ h => h_close _ _ (.node _ _ _ _ _ h)), h_floor, h_next⟩))
+    exact opn (.mapValue n _ (fun _ _ h => h_close _ _ (.node _ _ _ _ _ h))) h_floor h_next
+      (fun sp_mid h_ssl => by simpa using h_close sp_mid [] (TBlockIndented.empty n .blockOut _ _ h_ssl)) hS
   | pendingBlockContent _ _ sp_gram _ _ _ h_closable _ h_run h_gate h_off =>
     exact fin h_closable h_run h_gate h_off hS
 
