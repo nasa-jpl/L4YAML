@@ -179,7 +179,7 @@ lemma consumeNewline_sbreak_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
       obtain ⟨hrest_eq, _⟩ := hchars2
       subst hrest_eq
       -- Raw offset skip for the \n byte (line count already handled by \r)
-      have hskip := skip_byte_corr sc.advance '\n' rest2 0 hadv hmore2 (fun _ => hadv.col_eq.symm)
+      have hskip := skip_byte_corr sc.advance '\n' rest2 0 hadv hmore2 (Or.inl (by simp [isLineFeedProp])) hadv.col_eq.symm
       refine ⟨⟨rest2, 0⟩, SBBreak.crLf rest2 sc.col, ?_⟩
       exact corr_of_needIndentCheck_update true hskip
     · -- lone '\r': col=0, line+1 done by advance

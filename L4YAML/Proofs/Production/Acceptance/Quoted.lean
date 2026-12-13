@@ -706,7 +706,7 @@ lemma consumeNewline_accepts (sc : ScannerState) {sp sp' : SurfPos}
     have hcol := hcorr.col_eq; simp only at hcol; subst hcol
     have hadv := advance_cr_corr sc ('\n' :: rest) hcorr hmore
     obtain ⟨hpeek2, hmore2⟩ := peek_of_corr hadv
-    have hskip := skip_byte_corr sc.advance '\n' rest 0 hadv hmore2 (fun _ => hadv.col_eq.symm)
+    have hskip := skip_byte_corr sc.advance '\n' rest 0 hadv hmore2 (Or.inl (by simp [isLineFeedProp])) hadv.col_eq.symm
     unfold consumeNewline; simp only [hpeek, hpeek2]
     exact ⟨corr_of_needIndentCheck_update true hskip, (keeps_advance sc).1, (keeps_advance sc).2.1, (keeps_advance sc).2.2⟩
   | cr rest col hq =>
