@@ -374,7 +374,7 @@ def expectedTally : List String :=
    "StaleNodeTail: surface=0 state=1 prop=0 scalar=1 snapshot=0 ghost=0 or=0",
    "StalePark: surface=0 state=1 prop=0 scalar=0 snapshot=0 ghost=0 or=0",
    "SuffixRun: surface=4 state=0 prop=0 scalar=0 snapshot=0 ghost=0 or=0",
-   "ScannerSurfCorr: surface=1 state=1 prop=11 scalar=6 snapshot=0 ghost=0 or=0"]
+   "ScannerSurfCorr: surface=1 state=1 prop=13 scalar=6 snapshot=0 ghost=0 or=0"]
 
 /-- The list to shrink.  Read with the header's caveat: `FlowOpenHeld`'s `S` (and
     `ParkCore`'s, which holds it) is a list of TOKEN INDICES, a projection of

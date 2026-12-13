@@ -43145,7 +43145,25 @@ lemma bom_advance_gives_prefix (input : String) (sp : SurfPos)
   exact ⟨⟨rest, 0⟩,
          SLDocumentPrefix.bom rest 0 ⟨rest, 0⟩ (GStar.nil _),
          ⟨h_adv.chars_from, rfl, h_adv.end_eq, h_adv.input_prefix,
-          h_adv.indent_cols_nonneg, fun _ _ _ _ _ => rfl⟩,
+          h_adv.indent_cols_nonneg, fun pre hs => by
+            have hin : input.toList = ['\uFEFF'] ++ rest := by
+              obtain ⟨p, hp, hz⟩ := h_corr.input_prefix
+              have hp0 : p = [] := by
+                have : listByteSize p = 0 := hz
+                cases p with
+                | nil => rfl
+                | cons a t => simp [listByteSize] at this; have := Char.utf8Size_pos a; omega
+              subst hp0
+              have hp' : input.toList = [] ++ '\uFEFF' :: rest := hp
+              simpa using hp'
+            have hs' : input.toList = pre ++ rest := by
+              have h := hs
+              rw [show (((ScannerState.mk' input).emit .streamStart).consumeBOM).input = input
+                from (advance_input _).trans rfl] at h
+              exact h
+            have hpre : pre = ['\uFEFF'] := List.append_cancel_right (hs'.symm.trans hin)
+            subst hpre
+            exact ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ => Or.inr (Or.inl rfl)⟩⟩,
          rfl⟩
 
 /-- Initial stream: at position 0, the empty stream is valid.  The last

@@ -22,7 +22,7 @@ Proof that `scanNextToken` preserves the offset/inputEnd/input
 bound invariant:
   `s'.offset ≤ s'.inputEnd ∧ s'.inputEnd = s.inputEnd ∧ s'.input = s.input`
 
-Additionally threads `IsValid` (UTF-8 position validity) through
+Additionally threads `IsValid` (UTF-8 position validity) and `LineStep` through
 the scanner pipeline.
 
 ## Structure
@@ -45,13 +45,55 @@ open L4YAML.Proofs.BlockScalarFlowGuard
 
 /-! ## §1  Bound Invariant Bundle
 
-For threading through the scanner, we track four properties relative
+For threading through the scanner, we track five properties relative
 to an original state `s₀`:
 1. offset ≤ inputEnd
 2. inputEnd = s₀.inputEnd
 3. input = s₀.input
 4. IsValid at the current position
+5. line increase or an unbroken UTF-8 span
 -/
+
+/-- Raw UTF-8 advances within one physical line. The end may be EOF. -/
+inductive Inline (input : String) : Nat → Nat → Prop where
+  | refl (i) : Inline input i i
+  | step {i j} : i < input.utf8ByteSize →
+      String.Pos.Raw.get input ⟨i⟩ ≠ '\n' → String.Pos.Raw.get input ⟨i⟩ ≠ '\r' →
+      Inline input (String.Pos.Raw.next input ⟨i⟩).byteIdx j → Inline input i j
+
+lemma Inline.trans {input : String} {i j k : Nat}
+    (h : Inline input i j) (t : Inline input j k) : Inline input i k := by
+  induction h with
+  | refl => exact t
+  | step a b c _ ih => exact .step a b c (ih t)
+
+/-- A line increase discharges the span. This also covers CRLF, where
+the scanner skips the LF byte after incrementing the line at the CR. -/
+def LineStep (s t : ScannerState) : Prop :=
+  s.line < t.line ∨ (s.line = t.line ∧ Inline s.input s.offset t.offset)
+
+lemma LineStep.trans {s t u : ScannerState} (h : LineStep s t) (g : LineStep t u)
+    (eq : t.input = s.input) : LineStep s u := by
+  rcases h with h | ⟨h, a⟩ <;> rcases g with g | ⟨g, b⟩
+  · exact .inl (by omega)
+  · exact .inl (by omega)
+  · exact .inl (by omega)
+  · exact .inr ⟨h.trans g, a.trans (eq ▸ b)⟩
+
+lemma LineStep.advance (s : ScannerState) (hend : s.inputEnd = s.input.utf8ByteSize) :
+    LineStep s s.advance := by
+  unfold LineStep ScannerState.advance
+  split
+  · rename_i more
+    dsimp only []
+    split
+    · exact .inl (Nat.lt_succ_self _)
+    · rename_i lf
+      split
+      · exact .inl (Nat.lt_succ_self _)
+      · rename_i cr
+        exact .inr ⟨rfl, .step (by omega) (by simpa using lf) (by simpa using cr) (.refl _)⟩
+  · exact .inr ⟨rfl, .refl _⟩
 
 /-- Bundle of properties preserved through scanner operations. -/
 structure BoundInv (s₀ s : ScannerState) : Prop where
@@ -59,13 +101,14 @@ structure BoundInv (s₀ s : ScannerState) : Prop where
   inputEnd_eq : s.inputEnd = s₀.inputEnd
   input_eq : s.input = s₀.input
   isValid : String.Pos.Raw.IsValid s.input ⟨s.offset⟩
+  lineStep : LineStep s₀ s
 
 /-- Reflexive: BoundInv holds for the initial state. -/
 lemma BoundInv.refl (s : ScannerState)
     (h_le : s.offset ≤ s.inputEnd)
     (h_iv : String.Pos.Raw.IsValid s.input ⟨s.offset⟩) :
     BoundInv s s :=
-  ⟨h_le, rfl, rfl, h_iv⟩
+  ⟨h_le, rfl, rfl, h_iv, .inr ⟨rfl, .refl _⟩⟩
 
 /-- BoundInv is transitive through intermediate states. -/
 lemma BoundInv.trans {s₀ s₁ s₂ : ScannerState}
@@ -74,7 +117,7 @@ lemma BoundInv.trans {s₀ s₁ s₂ : ScannerState}
   ⟨h₂.offset_le,
    by rw [h₂.inputEnd_eq, h₁.inputEnd_eq],
    by rw [h₂.input_eq, h₁.input_eq],
-   h₂.isValid⟩
+   h₂.isValid, h₁.lineStep.trans h₂.lineStep h₁.input_eq⟩
 
 /-! ## §2  Building-Block BoundInv Preservation -/
 
@@ -88,7 +131,8 @@ lemma advance_BoundInv {s₀ : ScannerState} (s : ScannerState)
     by rw [advance_inputEnd]; exact advance_offset_le s h.isValid h.offset_le hie,
     by rw [advance_inputEnd, h.inputEnd_eq],
     by rw [advance_input, h.input_eq],
-    advance_isValid s h.isValid hie
+    advance_isValid s h.isValid hie,
+    h.lineStep.trans (.advance s hie) h.input_eq
   ⟩
 
 /-- `emit` preserves BoundInv. -/
@@ -98,7 +142,7 @@ lemma emit_BoundInv {s₀ : ScannerState} (s : ScannerState) (tok : YamlToken)
   ⟨by rw [emit_offset, emit_inputEnd]; exact h.offset_le,
    by rw [emit_inputEnd]; exact h.inputEnd_eq,
    by rw [emit_input]; exact h.input_eq,
-   by rw [emit_input]; rw [show (s.emit tok).offset = s.offset from rfl]; exact h.isValid⟩
+   by rw [emit_input]; rw [show (s.emit tok).offset = s.offset from rfl]; exact h.isValid, h.lineStep⟩
 
 /-- `emitAt` preserves BoundInv. -/
 lemma emitAt_BoundInv {s₀ : ScannerState} (s : ScannerState) (pos : YamlPos) (tok : YamlToken)
@@ -108,7 +152,7 @@ lemma emitAt_BoundInv {s₀ : ScannerState} (s : ScannerState) (pos : YamlPos) (
   ⟨by unfold ScannerState.emitAt; exact h.offset_le,
    by unfold ScannerState.emitAt; exact h.inputEnd_eq,
    by unfold ScannerState.emitAt; exact h.input_eq,
-   by unfold ScannerState.emitAt; exact h.isValid⟩
+   by unfold ScannerState.emitAt; exact h.isValid, h.lineStep⟩
 
 /-- `pushSequenceIndent` preserves BoundInv. -/
 lemma pushSequenceIndent_BoundInv {s₀ : ScannerState} (s : ScannerState) (col : Int)
@@ -117,7 +161,8 @@ lemma pushSequenceIndent_BoundInv {s₀ : ScannerState} (s : ScannerState) (col 
   ⟨by rw [pushSequenceIndent_offset, pushSequenceIndent_inputEnd]; exact h.offset_le,
    by rw [pushSequenceIndent_inputEnd]; exact h.inputEnd_eq,
    by rw [pushSequenceIndent_input]; exact h.input_eq,
-   by rw [pushSequenceIndent_input]; rw [pushSequenceIndent_offset]; exact h.isValid⟩
+   by rw [pushSequenceIndent_input]; rw [pushSequenceIndent_offset]; exact h.isValid,
+   by unfold pushSequenceIndent; split <;> exact h.lineStep⟩
 
 /-- `pushMappingIndent` preserves BoundInv. -/
 lemma pushMappingIndent_BoundInv {s₀ : ScannerState} (s : ScannerState) (col : Int)
@@ -126,7 +171,8 @@ lemma pushMappingIndent_BoundInv {s₀ : ScannerState} (s : ScannerState) (col :
   ⟨by rw [pushMappingIndent_offset, pushMappingIndent_inputEnd]; exact h.offset_le,
    by rw [pushMappingIndent_inputEnd]; exact h.inputEnd_eq,
    by rw [pushMappingIndent_input]; exact h.input_eq,
-   by rw [pushMappingIndent_input]; rw [pushMappingIndent_offset]; exact h.isValid⟩
+   by rw [pushMappingIndent_input]; rw [pushMappingIndent_offset]; exact h.isValid,
+   by unfold pushMappingIndent; split <;> exact h.lineStep⟩
 
 /-- `saveSimpleKey` preserves BoundInv. -/
 lemma saveSimpleKey_BoundInv {s₀ : ScannerState} (s : ScannerState)
@@ -135,20 +181,22 @@ lemma saveSimpleKey_BoundInv {s₀ : ScannerState} (s : ScannerState)
   ⟨by rw [saveSimpleKey_offset, saveSimpleKey_inputEnd]; exact h.offset_le,
    by rw [saveSimpleKey_inputEnd]; exact h.inputEnd_eq,
    by rw [saveSimpleKey_input]; exact h.input_eq,
-   by rw [saveSimpleKey_input]; rw [saveSimpleKey_offset]; exact h.isValid⟩
+   by rw [saveSimpleKey_input]; rw [saveSimpleKey_offset]; exact h.isValid,
+   by unfold saveSimpleKey; split <;> (try split) <;> exact h.lineStep⟩
 
-/-- Field updates not touching offset/inputEnd/input preserve BoundInv. -/
+/-- Field updates not touching line, offset, inputEnd or input preserve BoundInv. -/
 lemma fieldUpdate_BoundInv {s₀ : ScannerState} (s : ScannerState)
     (s' : ScannerState)
     (h : BoundInv s₀ s)
     (hoff : s'.offset = s.offset)
     (hie : s'.inputEnd = s.inputEnd)
-    (hinp : s'.input = s.input) :
+    (hinp : s'.input = s.input) (hline : s'.line = s.line) :
     BoundInv s₀ s' :=
   ⟨by rw [hoff, hie]; exact h.offset_le,
    by rw [hie]; exact h.inputEnd_eq,
    by rw [hinp]; exact h.input_eq,
-   by rw [hinp, hoff]; exact h.isValid⟩
+   by rw [hinp, hoff]; exact h.isValid,
+   h.lineStep.trans (.inr ⟨hline.symm, by rw [hoff]; exact .refl _⟩) h.input_eq⟩
 
 /-! ## §3  Flow Indicator Scanners — BoundInv Preservation
 
@@ -164,16 +212,16 @@ lemma scanFlowSequenceStart_BoundInv (s : ScannerState)
   let s_kd : ScannerState := { s with simpleKey := { possible := false } }
   let s_em := s_kd.emit .flowSequenceStart
   let s_adv := s_em.advance
-  have h1 : BoundInv s s_kd := fieldUpdate_BoundInv _ _ h rfl rfl rfl
+  have h1 : BoundInv s s_kd := fieldUpdate_BoundInv _ _ h rfl rfl rfl rfl
   have h2 : BoundInv s s_em := emit_BoundInv _ _ h1
   have h3 : BoundInv s s_adv := advance_BoundInv _ h2 hend
-  exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid⟩
+  exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid, h3.lineStep⟩
 
 /-- Item 333: the register reset reads no bound-bearing field. -/
 lemma closeStaleExplicitKey_BoundInv {s₀ : ScannerState} (s : ScannerState)
     (h : BoundInv s₀ s) : BoundInv s₀ (closeStaleExplicitKey s) := by
   rcases closeStaleExplicitKey_cases s with h_eq | ⟨_, _, h_eq⟩ <;> rw [h_eq] <;>
-    exact ⟨h.offset_le, h.inputEnd_eq, h.input_eq, h.isValid⟩
+    exact ⟨h.offset_le, h.inputEnd_eq, h.input_eq, h.isValid, h.lineStep⟩
 
 lemma scanFlowMappingStart_BoundInv (s : ScannerState)
     (h : BoundInv s s) (hend : s.inputEnd = s.input.utf8ByteSize) :
@@ -181,10 +229,10 @@ lemma scanFlowMappingStart_BoundInv (s : ScannerState)
   let s_kd : ScannerState := { s with simpleKey := { possible := false } }
   let s_em := s_kd.emit .flowMappingStart
   let s_adv := s_em.advance
-  have h1 : BoundInv s s_kd := fieldUpdate_BoundInv _ _ h rfl rfl rfl
+  have h1 : BoundInv s s_kd := fieldUpdate_BoundInv _ _ h rfl rfl rfl rfl
   have h2 : BoundInv s s_em := emit_BoundInv _ _ h1
   have h3 : BoundInv s s_adv := advance_BoundInv _ h2 hend
-  exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid⟩
+  exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid, h3.lineStep⟩
 
 lemma scanFlowSequenceEnd_BoundInv (s : ScannerState)
     (h : BoundInv s s) (hend : s.inputEnd = s.input.utf8ByteSize) :
@@ -193,7 +241,7 @@ lemma scanFlowSequenceEnd_BoundInv (s : ScannerState)
   let s_adv := s_em.advance
   have h2 : BoundInv s s_em := emit_BoundInv _ _ h
   have h3 : BoundInv s s_adv := advance_BoundInv _ h2 hend
-  exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid⟩
+  exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid, h3.lineStep⟩
 
 lemma scanFlowMappingEnd_BoundInv (s : ScannerState)
     (h : BoundInv s s) (hend : s.inputEnd = s.input.utf8ByteSize) :
@@ -202,7 +250,7 @@ lemma scanFlowMappingEnd_BoundInv (s : ScannerState)
   let s_adv := s_em.advance
   have h2 : BoundInv s s_em := emit_BoundInv _ _ h
   have h3 : BoundInv s s_adv := advance_BoundInv _ h2 hend
-  exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid⟩
+  exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid, h3.lineStep⟩
 
 lemma scanFlowEntry_BoundInv (s s' : ScannerState)
     (h : BoundInv s s) (hend : s.inputEnd = s.input.utf8ByteSize)
@@ -217,9 +265,9 @@ lemma scanFlowEntry_BoundInv (s s' : ScannerState)
   split at hok
   · split at hok <;> (try contradiction)
     injection hok with hok; subst hok
-    exact ⟨h_adv.offset_le, h_adv.inputEnd_eq, h_adv.input_eq, h_adv.isValid⟩
+    exact ⟨h_adv.offset_le, h_adv.inputEnd_eq, h_adv.input_eq, h_adv.isValid, h_adv.lineStep⟩
   · injection hok with hok; subst hok
-    exact ⟨h_adv.offset_le, h_adv.inputEnd_eq, h_adv.input_eq, h_adv.isValid⟩
+    exact ⟨h_adv.offset_le, h_adv.inputEnd_eq, h_adv.input_eq, h_adv.isValid, h_adv.lineStep⟩
 
 /-! ## §4  Block Indicator Scanners — BoundInv Preservation -/
 
@@ -241,14 +289,14 @@ lemma scanBlockEntry_BoundInv (s s' : ScannerState)
     have h1 : BoundInv s s_pi := pushSequenceIndent_BoundInv _ _ h
     have h2 : BoundInv s s_em := emit_BoundInv _ _ h1
     have h3 : BoundInv s s_adv := advance_BoundInv _ h2 hend
-    exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid⟩
+    exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid, h3.lineStep⟩
   · -- flow: no pushSequenceIndent
     injection hok with hok; subst hok
     let s_em := s.emit .blockEntry
     let s_adv := s_em.advance
     have h2 : BoundInv s s_em := emit_BoundInv _ _ h
     have h3 : BoundInv s s_adv := advance_BoundInv _ h2 hend
-    exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid⟩
+    exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid, h3.lineStep⟩
 
 lemma scanKey_BoundInv (s s' : ScannerState)
     (h : BoundInv s s) (hend : s.inputEnd = s.input.utf8ByteSize)
@@ -271,9 +319,9 @@ lemma scanKey_BoundInv (s s' : ScannerState)
     split at hok
     · split at hok <;> try contradiction
       injection hok with hok; subst hok
-      exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid⟩
+      exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid, h3.lineStep⟩
     · injection hok with hok; subst hok
-      exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid⟩
+      exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid, h3.lineStep⟩
   · -- flow: no pushMappingIndent
     let s_em := s.emit .key
     let s_adv := s_em.advance
@@ -282,9 +330,9 @@ lemma scanKey_BoundInv (s s' : ScannerState)
     split at hok
     · split at hok <;> try contradiction
       injection hok with hok; subst hok
-      exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid⟩
+      exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid, h3.lineStep⟩
     · injection hok with hok; subst hok
-      exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid⟩
+      exact ⟨h3.offset_le, h3.inputEnd_eq, h3.input_eq, h3.isValid, h3.lineStep⟩
 
 /-! ## §5  Per-Dispatch BoundInv Preservation
 
@@ -369,6 +417,22 @@ lemma scanValue_BoundInv (s s' : ScannerState)
               · unfold pushMappingIndent ScannerState.emit; split <;> rfl
               · rfl
         rw [h_vp, h_ck]
+      have h_line : (scanValuePrepare (scanValueClearKey s)).line = s.line := by
+        have h_ck : (scanValueClearKey s).line = s.line := by
+          simp only [scanValueClearKey]
+          split
+          · split <;> (try split) <;> rfl
+          · rfl
+        have h_vp : ∀ kc : ScannerState, (scanValuePrepare kc).line = kc.line := by
+          intro kc; simp only [scanValuePrepare]
+          split
+          · split <;> (try split) <;> rfl
+          · split
+            · rfl
+            · split
+              · unfold pushMappingIndent ScannerState.emit; split <;> rfl
+              · rfl
+        rw [h_vp, h_ck]
       have h_ie : (scanValuePrepare (scanValueClearKey s)).inputEnd = s.inputEnd := by
         have h_ck : (scanValueClearKey s).inputEnd = s.inputEnd := by
           simp only [scanValueClearKey]
@@ -408,10 +472,10 @@ lemma scanValue_BoundInv (s s' : ScannerState)
         ⟨by rw [h_off, h_ie]; exact h_bi.offset_le,
          by rw [h_ie],
          by rw [h_inp],
-         h_iv⟩
+         h_iv, .inr ⟨h_line.symm, by rw [h_off]; exact .refl _⟩⟩
       have h_em := emit_BoundInv _ .value h_prep
       have h_adv := advance_BoundInv _ h_em hend
-      exact ⟨h_adv.offset_le, h_adv.inputEnd_eq, h_adv.input_eq, h_adv.isValid⟩
+      exact ⟨h_adv.offset_le, h_adv.inputEnd_eq, h_adv.input_eq, h_adv.isValid, h_adv.lineStep⟩
 
 /-- `dispatchBlockIndicators` preserves BoundInv.
     Fully proven — scanBlockEntry, scanKey use no loops. scanValue
@@ -527,7 +591,7 @@ lemma skipToContentComment_BoundInv {s₀ : ScannerState} (s : ScannerState)
     <;> (split <;> first
       | (exact fieldUpdate_BoundInv _ _
           (collectCommentTextLoop_BoundInv s.advance "" _ (advance_BoundInv s h hend) hend)
-          rfl rfl rfl)
+          rfl rfl rfl rfl)
       | exact h)
   · exact h
 
@@ -539,8 +603,9 @@ lemma consumeNewline_BoundInv {s₀ : ScannerState} (s : ScannerState)
   unfold consumeNewline
   split
   · -- '\n': { s.advance with needIndentCheck := true }
-    exact fieldUpdate_BoundInv _ _ (advance_BoundInv s h hend) rfl rfl rfl
+    exact fieldUpdate_BoundInv _ _ (advance_BoundInv s h hend) rfl rfl rfl rfl
   · -- '\r'
+    rename_i cr
     simp only []
     split
     · -- CRLF
@@ -554,7 +619,7 @@ lemma consumeNewline_BoundInv {s₀ : ScannerState} (s : ScannerState)
         split at h_peek
         · assumption
         · cases h_peek
-      refine ⟨?_, h_adv.inputEnd_eq, h_adv.input_eq, ?_⟩
+      refine ⟨?_, h_adv.inputEnd_eq, h_adv.input_eq, ?_, ?_⟩
       · -- offset_le
         rw [h_ie]
         exact raw_next_le_utf8ByteSize s.advance.input ⟨s.advance.offset⟩
@@ -562,8 +627,16 @@ lemma consumeNewline_BoundInv {s₀ : ScannerState} (s : ScannerState)
       · -- isValid
         exact next_isValid s.advance.input ⟨s.advance.offset⟩ h_adv.isValid
           (show s.advance.offset < s.advance.input.utf8ByteSize by omega)
+      · have inc : s.advance.line = s.line + 1 := by
+          unfold ScannerState.peek? at cr
+          split at cr
+          · rename_i more
+            have eq := Option.some.inj cr
+            simp [ScannerState.advance, more, eq]
+          · contradiction
+        exact h.lineStep.trans (.inl (show s.line < s.advance.line by omega)) h.input_eq
     · -- CR only: { s.advance with needIndentCheck := true }
-      exact fieldUpdate_BoundInv _ _ (advance_BoundInv s h hend) rfl rfl rfl
+      exact fieldUpdate_BoundInv _ _ (advance_BoundInv s h hend) rfl rfl rfl rfl
   · -- other: s
     exact h
 
@@ -608,7 +681,7 @@ lemma skipToContentLoop_BoundInv {s₀ : ScannerState} (s s' : ScannerState) (fu
           split at hok
           · -- !isInFlowSequence → { s3 with simpleKeyAllowed := true }
             refine ih _ ?_ hok
-            exact fieldUpdate_BoundInv _ _ h_nl rfl rfl rfl
+            exact fieldUpdate_BoundInv _ _ h_nl rfl rfl rfl rfl
           · -- isInFlowSequence → s3
             exact ih _ h_nl hok
         · -- ¬ isLineBreakBool c → .ok s2
@@ -634,7 +707,7 @@ lemma unwindIndentsLoop_BoundInv {s₀ : ScannerState} (s : ScannerState)
   | succ n ih =>
     simp only [unwindIndentsLoop]
     split  -- currentIndent > col && indents.size > 1
-    · exact ih _ (fieldUpdate_BoundInv _ _ (emit_BoundInv _ .blockEnd h) rfl rfl rfl)
+    · exact ih _ (fieldUpdate_BoundInv _ _ (emit_BoundInv _ .blockEnd h) rfl rfl rfl rfl)
     · exact h
 
 /-- `unwindIndents` preserves BoundInv. -/
@@ -916,7 +989,7 @@ lemma scanBlockScalarSkipComment_BoundInv {s₀ : ScannerState} (s : ScannerStat
     <;> (split <;> first
       | (exact fieldUpdate_BoundInv _ _
           (collectCommentTextLoop_BoundInv s.advance "" _ (advance_BoundInv s h hend) hend)
-          rfl rfl rfl)
+          rfl rfl rfl rfl)
       | exact h)
   · exact h
 
@@ -1018,10 +1091,10 @@ lemma scanDocumentStart_BoundInv (s : ScannerState)
     BoundInv s (scanDocumentStart s) := by
   have h_unw := unwindIndents_BoundInv s (-1) h
   have h_kd : BoundInv s { unwindIndents s (-1) with simpleKey := { possible := false } } :=
-    fieldUpdate_BoundInv _ _ h_unw rfl rfl rfl
+    fieldUpdate_BoundInv _ _ h_unw rfl rfl rfl rfl
   have h_em := emit_BoundInv _ .documentStart h_kd
   have h_adv := advanceN_BoundInv _ 3 h_em hend
-  exact fieldUpdate_BoundInv _ _ h_adv rfl rfl rfl
+  exact fieldUpdate_BoundInv _ _ h_adv rfl rfl rfl rfl
 
 set_option maxHeartbeats 3200000 in
 lemma scanDocumentEnd_BoundInv (s s' : ScannerState)
@@ -1036,7 +1109,7 @@ lemma scanDocumentEnd_BoundInv (s s' : ScannerState)
   -- but the returned state is always the same
   have h_unw := unwindIndents_BoundInv s (-1) h
   have h_kd : BoundInv s { unwindIndents s (-1) with simpleKey := { possible := false } } :=
-    fieldUpdate_BoundInv _ _ h_unw rfl rfl rfl
+    fieldUpdate_BoundInv _ _ h_unw rfl rfl rfl rfl
   have h_em := emit_BoundInv _ .documentEnd h_kd
   have h_adv := advanceN_BoundInv _ 3 h_em hend
   have h_res : BoundInv s { (unwindIndents s (-1) |> fun s => { s with simpleKey := { possible := false } }
@@ -1045,7 +1118,7 @@ lemma scanDocumentEnd_BoundInv (s s' : ScannerState)
     directivesPresent := false, definedAnchors := #[],
     -- Item 317: the marker ends the explicit-key register.
     explicitKeyLine := none, explicitKeyCol := -1 } :=
-    fieldUpdate_BoundInv _ _ h_adv rfl rfl rfl
+    fieldUpdate_BoundInv _ _ h_adv rfl rfl rfl rfl
   repeat split at hok
   all_goals (try dsimp only [] at hok)
   all_goals (
@@ -1076,7 +1149,7 @@ lemma scanYamlDirective_BoundInv {s₀ : ScannerState} (s s_ws s' : ScannerState
   have h_sw := skipWhitespace_BoundInv _ h_min hend
   have h_res : BoundInv s₀ { s_val.emitAt startPos (.versionDirective (collectVersionMajorLoop s_ws "" (s.inputEnd - s_ws.offset)).1.toNat! (collectVersionMinorLoop s_maj "" (s.inputEnd - s_maj.offset)).1.toNat!) with
     seenYamlDirective := true, directivesPresent := true } :=
-    ⟨h_sw.offset_le, h_sw.inputEnd_eq, h_sw.input_eq, h_sw.isValid⟩
+    ⟨h_sw.offset_le, h_sw.inputEnd_eq, h_sw.input_eq, h_sw.isValid, h_sw.lineStep⟩
   repeat split at hok
   all_goals (try dsimp only [] at hok)
   all_goals (
@@ -1107,7 +1180,7 @@ lemma scanTagDirective_BoundInv {s₀ : ScannerState} (s s_ws s' : ScannerState)
     (s.inputEnd - s_ws2.offset) h_ws2 hend
   have h_sw := skipWhitespace_BoundInv _ h_pfx hend
   have h_res : BoundInv s₀ { s_val.emitAt startPos (.tagDirective (collectTagHandleDirectiveLoop s_ws "" (s.inputEnd - s_ws.offset)).1 (collectTagPrefixLoop s_ws2 "" (s.inputEnd - s_ws2.offset)).1) with directivesPresent := true } :=
-    ⟨h_sw.offset_le, h_sw.inputEnd_eq, h_sw.input_eq, h_sw.isValid⟩
+    ⟨h_sw.offset_le, h_sw.inputEnd_eq, h_sw.input_eq, h_sw.isValid, h_sw.lineStep⟩
   repeat split at hok
   all_goals (try dsimp only [] at hok)
   all_goals (
@@ -1148,7 +1221,7 @@ lemma scanDirective_BoundInv (s s' : ScannerState)
         · cases hok
       · cases hok
         have h_eol := skipToEndOfLine_BoundInv _ h_ws hend
-        exact ⟨h_eol.offset_le, h_eol.inputEnd_eq, h_eol.input_eq, h_eol.isValid⟩
+        exact ⟨h_eol.offset_le, h_eol.inputEnd_eq, h_eol.input_eq, h_eol.isValid, h_eol.lineStep⟩
 
 -- Content scanner BoundInv lemmas (all proven — complex loops)
 
@@ -1164,7 +1237,7 @@ lemma scanAnchorOrAlias_BoundInv (s s' : ScannerState) (isAnchor : Bool)
     have h_adv := advance_BoundInv s h hend
     have h_name := collectAnchorNameLoop_BoundInv s.advance ""
       (s.inputEnd - s.advance.offset) h_adv hend
-    exact ⟨h_name.offset_le, h_name.inputEnd_eq, h_name.input_eq, h_name.isValid⟩
+    exact ⟨h_name.offset_le, h_name.inputEnd_eq, h_name.input_eq, h_name.isValid, h_name.lineStep⟩
 
 -- Tag sub-scanner helpers
 
@@ -1219,15 +1292,15 @@ lemma scanTag_BoundInv (s s' : ScannerState)
     · next v heq =>
       simp only [Except.ok.injEq] at hok; subst hok
       exact fieldUpdate_BoundInv _ _
-        (scanVerbatimTag_BoundInv s.advance v s.currentPos h_adv hend heq) rfl rfl rfl
+        (scanVerbatimTag_BoundInv s.advance v s.currentPos h_adv hend heq) rfl rfl rfl rfl
   · -- some '!' → scanSecondaryTag
     simp only [Except.ok.injEq] at hok; subst hok
     exact fieldUpdate_BoundInv _ _
-      (scanSecondaryTag_BoundInv s.advance s.currentPos h_adv hend) rfl rfl rfl
+      (scanSecondaryTag_BoundInv s.advance s.currentPos h_adv hend) rfl rfl rfl rfl
   · -- _ → scanNamedTag
     simp only [Except.ok.injEq] at hok; subst hok
     exact fieldUpdate_BoundInv _ _
-      (scanNamedTag_BoundInv s.advance s.currentPos s.inputEnd h_adv hend) rfl rfl rfl
+      (scanNamedTag_BoundInv s.advance s.currentPos s.inputEnd h_adv hend) rfl rfl rfl rfl
 
 -- Block scalar loop BoundInv
 
@@ -1275,7 +1348,8 @@ lemma scanBlockScalarBody_BoundInv {s₀ : ScannerState} (s_orig s_after_newline
       exact ⟨(collectBlockScalarLoop_BoundInv s_after_newline "" _ _ _ h hend).offset_le,
              (collectBlockScalarLoop_BoundInv s_after_newline "" _ _ _ h hend).inputEnd_eq,
              (collectBlockScalarLoop_BoundInv s_after_newline "" _ _ _ h hend).input_eq,
-             (collectBlockScalarLoop_BoundInv s_after_newline "" _ _ _ h hend).isValid⟩
+             (collectBlockScalarLoop_BoundInv s_after_newline "" _ _ _ h hend).isValid,
+             (collectBlockScalarLoop_BoundInv s_after_newline "" _ _ _ h hend).lineStep⟩
   | none =>
     dsimp only [] at hok
     split at hok  -- match autoDetectErr?
@@ -1286,7 +1360,8 @@ lemma scanBlockScalarBody_BoundInv {s₀ : ScannerState} (s_orig s_after_newline
         exact ⟨(collectBlockScalarLoop_BoundInv s_after_newline "" _ _ _ h hend).offset_le,
                (collectBlockScalarLoop_BoundInv s_after_newline "" _ _ _ h hend).inputEnd_eq,
                (collectBlockScalarLoop_BoundInv s_after_newline "" _ _ _ h hend).input_eq,
-               (collectBlockScalarLoop_BoundInv s_after_newline "" _ _ _ h hend).isValid⟩
+               (collectBlockScalarLoop_BoundInv s_after_newline "" _ _ _ h hend).isValid,
+             (collectBlockScalarLoop_BoundInv s_after_newline "" _ _ _ h hend).lineStep⟩
 
 set_option maxHeartbeats 3200000 in
 lemma scanBlockScalar_BoundInv (s s' : ScannerState)
@@ -1444,10 +1519,10 @@ lemma scanDoubleQuoted_BoundInv (s s' : ScannerState)
       | error e => simp at hok
       | ok u =>
         simp only [Except.ok.injEq] at hok; subst hok
-        exact ⟨h_dq.offset_le, h_dq.inputEnd_eq, h_dq.input_eq, h_dq.isValid⟩
+        exact ⟨h_dq.offset_le, h_dq.inputEnd_eq, h_dq.input_eq, h_dq.isValid, h_dq.lineStep⟩
     · -- no validation
       simp only [Except.ok.injEq] at hok; subst hok
-      exact ⟨h_dq.offset_le, h_dq.inputEnd_eq, h_dq.input_eq, h_dq.isValid⟩
+      exact ⟨h_dq.offset_le, h_dq.inputEnd_eq, h_dq.input_eq, h_dq.isValid, h_dq.lineStep⟩
 
 set_option maxHeartbeats 3200000 in
 lemma scanSingleQuoted_BoundInv (s s' : ScannerState)
@@ -1469,9 +1544,9 @@ lemma scanSingleQuoted_BoundInv (s s' : ScannerState)
       | error e => simp at hok
       | ok u =>
         simp only [Except.ok.injEq] at hok; subst hok
-        exact ⟨h_sq.offset_le, h_sq.inputEnd_eq, h_sq.input_eq, h_sq.isValid⟩
+        exact ⟨h_sq.offset_le, h_sq.inputEnd_eq, h_sq.input_eq, h_sq.isValid, h_sq.lineStep⟩
     · simp only [Except.ok.injEq] at hok; subst hok
-      exact ⟨h_sq.offset_le, h_sq.inputEnd_eq, h_sq.input_eq, h_sq.isValid⟩
+      exact ⟨h_sq.offset_le, h_sq.inputEnd_eq, h_sq.input_eq, h_sq.isValid, h_sq.lineStep⟩
 
 -- Plain scalar loop BoundInv
 
@@ -1607,7 +1682,8 @@ lemma scanPlainScalar_BoundInv (s s' : ScannerState)
     exact ⟨(collectPlainScalarLoop_BoundInv _ _ _ _ _ _ _ _ h hend heq).offset_le,
            (collectPlainScalarLoop_BoundInv _ _ _ _ _ _ _ _ h hend heq).inputEnd_eq,
            (collectPlainScalarLoop_BoundInv _ _ _ _ _ _ _ _ h hend heq).input_eq,
-           (collectPlainScalarLoop_BoundInv _ _ _ _ _ _ _ _ h hend heq).isValid⟩
+           (collectPlainScalarLoop_BoundInv _ _ _ _ _ _ _ _ h hend heq).isValid,
+             (collectPlainScalarLoop_BoundInv _ _ _ _ _ _ _ _ h hend heq).lineStep⟩
 
 /-! ## §6  Dispatch-Level BoundInv Preservation -/
 
@@ -1636,7 +1712,7 @@ lemma preprocess_preserves_bound (s : ScannerState) (sp : ScannerState) (c : Cha
       · -- unwind branch: s2 = { unwindIndents s1 col with needIndentCheck := false }
         have h_uw := unwindIndents_BoundInv s1 s1.col h_bi1
         have h_bi2 : BoundInv s { unwindIndents s1 s1.col with needIndentCheck := false } :=
-          ⟨h_uw.offset_le, h_uw.inputEnd_eq, h_uw.input_eq, h_uw.isValid⟩
+          ⟨h_uw.offset_le, h_uw.inputEnd_eq, h_uw.input_eq, h_uw.isValid, h_uw.lineStep⟩
         -- Split on error check (indents.size < savedIndentSize && ...)
         split at hok
         · cases hok  -- error
@@ -1711,7 +1787,7 @@ lemma dispatchContent_preserves_bound (s sp s' : ScannerState) (c : Char)
     · rename_i s_a heq
       simp only [Except.ok.injEq] at hok; subst hok
       have h_aa := scanAnchorOrAlias_BoundInv sp _ true h_refl h_hend heq
-      exact BoundInv.trans h_bi ⟨h_aa.offset_le, h_aa.inputEnd_eq, h_aa.input_eq, h_aa.isValid⟩
+      exact BoundInv.trans h_bi ⟨h_aa.offset_le, h_aa.inputEnd_eq, h_aa.input_eq, h_aa.isValid, h_aa.lineStep⟩
   -- 2. c == '*' (alias)
   · split at hok
     · split at hok  -- item 9e: the property-run guard
@@ -1742,7 +1818,7 @@ lemma dispatchContent_preserves_bound (s sp s' : ScannerState) (c : Char)
               split at hok
               · simp only [Except.ok.injEq] at hok; subst hok
                 have h_dq := scanDoubleQuoted_BoundInv sp _ h_refl h_hend heq
-                exact BoundInv.trans h_bi ⟨h_dq.offset_le, h_dq.inputEnd_eq, h_dq.input_eq, h_dq.isValid⟩
+                exact BoundInv.trans h_bi ⟨h_dq.offset_le, h_dq.inputEnd_eq, h_dq.input_eq, h_dq.isValid, h_dq.lineStep⟩
               · simp only [Except.ok.injEq] at hok; subst hok
                 exact BoundInv.trans h_bi (scanDoubleQuoted_BoundInv sp _ h_refl h_hend heq)
           -- 6. c == '\'' (single quoted)
@@ -1753,7 +1829,7 @@ lemma dispatchContent_preserves_bound (s sp s' : ScannerState) (c : Char)
                 split at hok
                 · simp only [Except.ok.injEq] at hok; subst hok
                   have h_sq := scanSingleQuoted_BoundInv sp _ h_refl h_hend heq
-                  exact BoundInv.trans h_bi ⟨h_sq.offset_le, h_sq.inputEnd_eq, h_sq.input_eq, h_sq.isValid⟩
+                  exact BoundInv.trans h_bi ⟨h_sq.offset_le, h_sq.inputEnd_eq, h_sq.input_eq, h_sq.isValid, h_sq.lineStep⟩
                 · simp only [Except.ok.injEq] at hok; subst hok
                   exact BoundInv.trans h_bi (scanSingleQuoted_BoundInv sp _ h_refl h_hend heq)
             -- 7. canStartPlainScalar (plain scalar)
@@ -1769,20 +1845,14 @@ lemma dispatchContent_preserves_bound (s sp s' : ScannerState) (c : Char)
 lemma allowDirectives_toggle_BoundInv {s₀ sp : ScannerState}
     (h : BoundInv s₀ sp) :
     BoundInv s₀ { sp with allowDirectives := false, documentEverStarted := true } :=
-  fieldUpdate_BoundInv _ _ h rfl rfl rfl
+  fieldUpdate_BoundInv _ _ h rfl rfl rfl rfl
 
-/-- Main composition: `scanNextToken` preserves BoundInv.
-
-This mirrors the per-dispatch structure of `scanNextToken_progress`
-but tracks the full BoundInv bundle (offset ≤ inputEnd, inputEnd/input
-preserved, IsValid) instead of just offset increase.
-
-The proof dispatches to per-dispatch preservation lemmas from §3-§6. -/
-lemma scanNextToken_preserves_bound_full (s s' : ScannerState)
-    (h : scanNextToken s = .ok (some s'))
-    (h_bi : BoundInv s s)
-    (hend : s.inputEnd = s.input.utf8ByteSize) :
-    BoundInv s s' := by
+/-- Measure from the prepared cursor, excluding any lines crossed before dispatch. -/
+lemma scanNextToken_from_pre (s s' : ScannerState)
+    (h : scanNextToken s = .ok (some s')) {p : ScannerState} {ch : Char}
+    (pre : scanNextToken_preprocess s = .ok (some (p, ch)))
+    (h_bi : BoundInv p p) (hend : p.inputEnd = p.input.utf8ByteSize) :
+    BoundInv p s' := by
   unfold scanNextToken at h
   simp only [bind, Except.bind, pure, Except.pure, Bind.bind, Pure.pure] at h
   -- Split on preprocess result
@@ -1791,7 +1861,8 @@ lemma scanNextToken_preserves_bound_full (s s' : ScannerState)
   · split at h
     · simp at h  -- none ≠ some
     · rename_i sp c h_pre
-      have h_bi_sp := preprocess_preserves_bound s sp c h_bi hend h_pre
+      obtain ⟨rfl, rfl⟩ : sp = p ∧ c = ch := by simpa using h_pre.symm.trans pre
+      have h_bi_sp := h_bi
       -- Helpers for dispatchers that use reflexive BoundInv
       have h_bi_sp_refl : BoundInv sp sp :=
         BoundInv.refl sp h_bi_sp.offset_le h_bi_sp.isValid
@@ -1809,7 +1880,7 @@ lemma scanNextToken_preserves_bound_full (s s' : ScannerState)
       · split at h
         · -- some s1 (structural handled it)
           simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
-          exact dispatchStructural_preserves_bound s sp _ c h_bi_sp hend ‹_›
+          exact dispatchStructural_preserves_bound sp sp _ c h_bi_sp hend ‹_›
         · -- none (structural passed, continue to flow/block/content)
           -- Pending-directives check (Fix B)
           split at h
@@ -1851,13 +1922,13 @@ lemma scanNextToken_preserves_bound_full (s s' : ScannerState)
                       | error => cases h
                       | ok s_dc =>
                         simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
-                        exact dispatchContent_preserves_bound s sp _ c h_bi_sp hend h_dc
+                        exact dispatchContent_preserves_bound sp sp _ c h_bi_sp hend h_dc
             · -- true case: dispatchers use { sp with allowDirectives := false, ... }
               -- After simp reduces the if, h contains dispatchers applied
               -- to the struct. Since the struct has the same offset/inputEnd/input
               -- as sp, all BoundInv results follow from the false case structure.
               -- We split directly on the dispatch matches in h.
-              have h_bi_sp2 : BoundInv s
+              have h_bi_sp2 : BoundInv sp
                   { sp with allowDirectives := false, documentEverStarted := true } :=
                 allowDirectives_toggle_BoundInv h_bi_sp
               -- The dispatchers in h are applied to the expanded struct.
@@ -1883,7 +1954,30 @@ lemma scanNextToken_preserves_bound_full (s s' : ScannerState)
                       · split at h  -- content dispatcher result
                         · cases h
                         · simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
-                          exact dispatchContent_preserves_bound s _ _ c h_bi_sp2 hend ‹_›
+                          exact dispatchContent_preserves_bound sp _ _ c h_bi_sp2 hend ‹_›
+
+/-- Main composition: `scanNextToken` preserves BoundInv.
+
+This mirrors the per-dispatch structure of `scanNextToken_progress`
+but tracks the full BoundInv bundle (offset ≤ inputEnd, inputEnd/input
+preserved, IsValid) instead of just offset increase.
+
+The proof dispatches to per-dispatch preservation lemmas from §3-§6. -/
+lemma scanNextToken_preserves_bound_full (s s' : ScannerState)
+    (h : scanNextToken s = .ok (some s'))
+    (h_bi : BoundInv s s)
+    (hend : s.inputEnd = s.input.utf8ByteSize) :
+    BoundInv s s' := by
+  have pre : ∃ p ch, scanNextToken_preprocess s = .ok (some (p, ch)) := by
+    unfold scanNextToken at h
+    simp only [bind, Except.bind, pure, Except.pure] at h
+    split at h <;> (try simp at h; done)
+    split at h <;> (try simp at h; done)
+    exact ⟨_, _, by assumption⟩
+  obtain ⟨p, ch, hp⟩ := pre
+  have b := preprocess_preserves_bound _ _ _ h_bi hend hp
+  exact b.trans (scanNextToken_from_pre s s' h hp (.refl _ b.offset_le b.isValid)
+    (by rw [b.inputEnd_eq, b.input_eq, hend]))
 
 /-- Wrapper matching the signature used in EmitterScannability. -/
 lemma scanNextToken_preserves_bound (s s' : ScannerState)

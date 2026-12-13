@@ -932,7 +932,8 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- 2026-12-04 (item 561): theorems +2 (6437 with #361) — two of `seed_accum`, `seed_flow_inv`, `SDepth0.step` are counted (which two not read).
 -- Item 604: theorems +5 — the four `…_cover_at` lemmas and `resume_cover_of_indicator`.
 -- Three FlowKeyLift lemmas on byte limits. Neither no-op count moves.
-def expectedNoopTally : String := "theorems=6738 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+-- The scanner span proof adds five declarations to the tally. Both no-op counts still equal 14.
+def expectedNoopTally : String := "theorems=6743 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries

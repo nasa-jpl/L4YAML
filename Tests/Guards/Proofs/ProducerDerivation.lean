@@ -265,8 +265,6 @@ def readDecl (n : Name) : MetaM Readings := do
 -- 2026-12-04 (§5.6 [39] `%` escapes): corrHyp 642 → 646 — the four `_run` lemmas of StructureProduction
 -- (`collectTagSuffixLoop_run`, `collectVerbatimTagLoop_run`, `collectTagHandleLoop_run`, `collectTagPrefixLoop_run`)
 -- read a `ScannerSurfCorr` hypothesis; the stream-conclusion counts are unchanged.
--- The cursor ties in within_line, keyFrames_of_flowClosed and the two landing producers add four.
--- flowKey_of_steps replaces flowKeyOpen_of_entry and joins the producer thread via flow_fold_step.
 def expectedCensus : String :=
 -- item 635: corrHyp 704 → 705 — `keyScalar_of_dispatch` takes the dispatch state's `ScannerSurfCorr`;
 -- the stream-conclusion counts are unchanged.
@@ -344,7 +342,8 @@ def expectedCensus : String :=
 -- `scanNextToken_preprocess_forbiddenFree`, `scanNextToken_forbiddenFree`) holds a cursor tie and concludes a `[206]`-free span, not a stream.
 -- 2026-12-13 (item 639): corrHyp 732 → 733 — `flowKeyOpen_of_entry` (StreamBridge) holds the preprocess cursor tie and concludes `FlowInvR`, not a stream.
 -- 2026-12-13 (item 641): corrHyp 733 → 734 — one more declaration holds a correspondence hypothesis beside item 639's; which was not read off.
-  "corrHyp=738 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+-- 2026-12-13 (item 642): corrHyp 734 unmoved; union 37 → 40 — the three callers of `flowKeyOpen_of_entry` off the frames.
+  "corrHyp=736 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=
@@ -395,7 +394,7 @@ def expectedProdRing1 : List Name :=
 -- 2026-11-11 (item 484): `accum_step_content_core` joins both the producer's thread and T (prodInT=11 prodOutsideT=9 union=23 unionOutsideT=9 → prodInT=12 prodOutsideT=9 union=24 unionOutsideT=9).
 -- 2026-11-15 (item 520): union 26 → 27 — `accum_step_flow_pairK` joins the thread ∪ producers set inside T.
 -- 2026-12-03 (item 558): union 32 → 33 — `flow_open_step` joins the thread ∪ producers set inside T; prodInT unmoved.
-def expectedProdInT : String := "prodInT=22 prodOutsideT=9 union=37 unionOutsideT=9"  -- item 569: +1, `parse_iff_grammar_of_gap` calls `scan_trace_of_gap`  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`  -- item 561: prodInT 19 → 20, union 33 → 34 (`SDepth0.step`); 2026-11-13 (item 489): +1 in T with the thread; 2026-11-14 (item 490): +1 (`accum_step_content_pairK`)
+def expectedProdInT : String := "prodInT=22 prodOutsideT=9 union=40 unionOutsideT=9"  -- item 569: +1, `parse_iff_grammar_of_gap` calls `scan_trace_of_gap`  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`  -- item 561: prodInT 19 → 20, union 33 → 34 (`SDepth0.step`); 2026-11-13 (item 489): +1 in T with the thread; 2026-11-14 (item 490): +1 (`accum_step_content_pairK`)
 
 /-- **The ~~seven~~ nine, named.**  Three wrappers that partition the escape's
     own applications, four `accum_block_on_*` arms, and (DOCS item 287) the two

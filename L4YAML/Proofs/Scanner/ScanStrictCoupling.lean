@@ -526,7 +526,12 @@ theorem scan_full_consumption (input : String)
        | some '\uFEFF' => (ScannerState.mk' input |>.emit .streamStart).consumeBOM
        | _ => ScannerState.mk' input |>.emit .streamStart) sp := by
     split
-    · exact (consumeBOM_corr _ _ h_emit).imp fun _ h => h.1
+    · rename_i h_peek
+      have h_more := peek_some_hasMore _ _ h_peek
+      obtain ⟨rest, h_chars⟩ := peek_some_chars _ _ '\uFEFF' h_emit h_peek
+      have h_chars' : input.toList = '\uFEFF' :: rest := h_chars
+      exact (consumeBOM_corr _ rest (by rw [← h_chars']; exact h_emit) h_more h_chars').imp
+        fun _ h => h.1
     · exact ⟨_, h_emit⟩
   obtain ⟨sp_bom, h_bom⟩ := h_bom
   exact scanLoop_full_consumption _ sp_bom _ tokens h_bom h

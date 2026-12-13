@@ -106,7 +106,7 @@ lemma consumeNewline_break_prod (sc : ScannerState) (sp : SurfPos) (c : Char)
       obtain ⟨rest2, hchars2⟩ := peek_some_chars sc.advance ⟨rest, 0⟩ '\n' hadv hpeek2
       subst hchars2
       exact ⟨⟨rest2, 0⟩, SBBreak.crLf rest2 sc.col, rfl,
-        corr_of_needIndentCheck_update true (skip_byte_corr sc.advance '\n' rest2 0 hadv hmore2 (fun _ => hadv.col_eq.symm))⟩
+        corr_of_needIndentCheck_update true (skip_byte_corr sc.advance '\n' rest2 0 hadv hmore2 (Or.inl (by simp [isLineFeedProp])) hadv.col_eq.symm)⟩
     · -- lone CR
       exact ⟨⟨rest, 0⟩, SBBreak.cr rest sc.col, rfl,
         corr_of_needIndentCheck_update true hadv⟩

@@ -234,11 +234,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-13 (item 639): population 14452 → 14460 (thm +4, def +4), unreached 6254 → 6262, A-campaign 1443 → 1451 — the fold over a
 -- route (`FlowInvR`, `FlowClosedR`, `OpenFactsR`, `FlowKeyRoute`; `depth0_of_flowClosed`, `openFactsR_of_openFacts`,
 -- `flowKeyOpen_of_entry`, `keyFrames_of_flowClosed`), on no capstone's path until the gap is closed; A-orphan 85 unmoved.
--- Flow-key walk over the item 639 fold. Ten more lemmas and four definitions,
--- nine more campaign declarations, five more test-only, one fewer orphan.
--- The B roster is unchanged.
+-- 2026-12-13 (item 642): population 14462 → 14471 (thm +8, def +1), unreached 6262 → 6271, A-campaign 1451 → 1460 — `KeyEntry`,
+-- the key-entry lemmas and the flow-key producers off the frames' state (`flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0`,
+-- `levelsOf_flow_step`), net of the scalar wrappers they replace; on no capstone's path until the gap is closed; A-orphan 85 unmoved.
 def expectedDeadCensus : String :=
-  "population=14476 thm=10498 def=2586 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6276 thm=4500 A-campaign=1460 A-orphan=84 C-api=1248 D-test-only=487 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14501 thm=10515 def=2591 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6291 thm=4512 A-campaign=1475 A-orphan=84 C-api=1248 D-test-only=487 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
