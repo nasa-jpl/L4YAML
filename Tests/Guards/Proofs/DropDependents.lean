@@ -383,7 +383,9 @@ def expectedCensus : String :=
 -- 2026-12-05 (item 566): T 38 → 39 — `flow_open_of_depth0` (StreamBridge) calls `flow_open_step`.
 -- Owner approval given 2026-12-06 (recorded in item 566).
 -- 2026-12-06 (item 569): T 39 → 40 — `parse_iff_grammar_of_gap` (Converse) calls `scan_trace_of_gap`.  Awaits the owner's approval (PR #418).
-  "D=4 S=0 R=0 T=40 capstonesInT=2 rawElim=11"
+-- 2026-12-13 (item 639): T 40 → 41 — `flowKeyOpen_of_entry` (StreamBridge) calls `flow_open_step` at a flow
+-- key's base open, so `dropClose`'s drop reaches it; D / S / R unmoved.  Awaits the owner's approval.
+  "D=4 S=0 R=0 T=41 capstonesInT=2 rawElim=11"
 
 /-- The first ring: two in the library, two in the instruments that exhibit the
     defect.  `stream_anything` is item 236's free-maker and item 235 restates it;
@@ -434,6 +436,7 @@ def expectedTrans : List Name :=
    -- 2026-12-06 (item 569): the biconditional from `IffGap` calls `scan_trace_of_gap` in its forward direction.
    `L4YAML.Proofs.Serialization.TraceOf.Converse.parse_iff_grammar_of_gap,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SDepth0.step,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_entry,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_of_depth0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_step,
