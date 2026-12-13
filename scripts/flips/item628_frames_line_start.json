@@ -13,11 +13,13 @@
     {
      "name": "TFrames0_line_start_conjunct",
      "old": [
-      "  L4YAML.Proofs.IndentStackBase.SentinelBase sc ∧ L4YAML.Proofs.IndentStackMono.Mono sc"
+      "    (sc.allowDirectives = true → levelsOf sc = []) ∧",
+      "    L4YAML.Proofs.IndentStackBase.SentinelBase sc ∧ L4YAML.Proofs.IndentStackMono.Mono sc"
      ],
      "new": [
-      "  L4YAML.Proofs.IndentStackBase.SentinelBase sc ∧ L4YAML.Proofs.IndentStackMono.Mono sc ∧",
-      "  (sc.col = 0 → sc.simpleKeyAllowed = true)"
+      "    (sc.allowDirectives = true → levelsOf sc = []) ∧",
+      "    L4YAML.Proofs.IndentStackBase.SentinelBase sc ∧ L4YAML.Proofs.IndentStackMono.Mono sc ∧",
+      "    (sc.col = 0 → sc.simpleKeyAllowed = true)"
      ],
      "count": 1
     }
