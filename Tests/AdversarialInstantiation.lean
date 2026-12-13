@@ -30971,12 +30971,128 @@ lemma openStr_keep {p1 t1 p2 t2 p3 t3 p4 s4 : ScannerState}
   · exact .inr (.inr (.inr (.inr (.inr (.inl hr)))))
   · exact .inr (.inr (.inr (.inr (.inr (.inr hr)))))
   · exfalso; subst he1; revert hl; native_decide
+def dashStr : String := "a:\n  -\nb: c"
+/-- `dashStr` behind its `a`, its first `:`, its `-` and its `b`. -/
+def d1 : ScannerState := P214.contS (P205.prepS (scanSeed dashStr)) 'a'
+def d2 : ScannerState := P222.indS (P205.prepS d1) ':'
+def d3 : ScannerState := P222.indS (P205.prepS d2) '-'
+def d4 : ScannerState := P214.contS (P205.prepS d3) 'b'
+-- Refutable: accepted; `d1`..`d4` are the scanner's own first four steps; behind the open `-` two
+-- levels stand, the preprocess before `b` pops the sequence level, the key is saved at column 0 and
+-- its `:` keeps the mapping level.  Between the two levels the key is refused (`a:⏎  -⏎ b: c`).
+def g3 : Bool :=
+  (scan dashStr).toOption.isSome && (P225.stepN dashStr 0).map reprStr == some (reprStr d1) &&
+  (P225.stepN dashStr 1).map reprStr == some (reprStr d2) &&
+  (P225.stepN dashStr 2).map reprStr == some (reprStr d3) &&
+  (P225.stepN dashStr 3).map reprStr == some (reprStr d4) &&
+  P191.lv d3 == [(2, true), (0, false)] && P191.lv (P205.prepS d3) == [(0, false)] &&
+  d4.simpleKey.possible && d4.simpleKey.pos.col == 0 && P191.lv d4 == [(0, false)] &&
+  (match scanNextToken d4 with | .ok (some s5) => P191.lv s5 == [(0, false)] | _ => false) &&
+  !(scan "a:\n  -\n b: c").toOption.isSome
+#guard g3
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- The frames' state at the seed of `a:⏎  -⏎b: c`, built by hand: no level, the `noPending` park. -/
+lemma dashStr_seed : TFrames0 ⟨dashStr.toList, 0⟩ (scanSeed dashStr) := by
+  have hl : levelsOf (scanSeed dashStr) = [] := by native_decide
+  refine ⟨false, ⟨dashStr.toList, 0⟩, ⟨dashStr.toList, 0⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
+    ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'c' _ (by native_decide) (.at_end _ (by native_decide)))))))))))),
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- **`a:⏎  -⏎b: c`: the key behind an open `-` park and a pop, then its `:`**, five steps off the
+hand-built seed: `keyContent_of_frames0` (`a`), `keyColon_of_keyFrames0` (the `:`),
+`indicatorOpen_of_frames0` (the `-`, a sequence level over the `:` park), `keyStay_of_frames0` (`b`:
+the `-` park's route is over both levels, the popped one is closed first), `keyColon_of_keyStay0`. -/
+lemma dashStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
+    (h_pre1 : scanNextToken_preprocess (scanSeed dashStr) = .ok (some (p1, 'a')))
+    (h_c1 : ContentStep p1 t1 'a')
+    (h_pre2 : scanNextToken_preprocess t1 = .ok (some (p2, ':')))
+    (h_c2 : IndicatorStep p2 t2 ':')
+    (h_pre3 : scanNextToken_preprocess t2 = .ok (some (p3, '-')))
+    (h_c3 : IndicatorStep p3 t3 '-')
+    (h_pre4 : scanNextToken_preprocess t3 = .ok (some (p4, 'b')))
+    (h_c4 : ContentStep p4 t4 'b')
+    (h_pre5 : scanNextToken_preprocess t4 = .ok (some (p5, ':')))
+    (h_c5 : IndicatorStep p5 s5 ':') :
+    TFrames0 ⟨dashStr.toList, 0⟩ s5 ∨
+      (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p5 sp_prep ∧ sp_prep.col = p5.col ∧
+        ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
+      IndicatorResidue ⟨dashStr.toList, 0⟩ t3 'b' ∨ KeyResidue ⟨dashStr.toList, 0⟩ t3 p4 ∨
+      IndicatorResidue ⟨dashStr.toList, 0⟩ t2 '-' ∨
+      (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p2 sp_prep ∧ sp_prep.col = p2.col ∧
+        ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
+      ContentResidue ⟨dashStr.toList, 0⟩ (scanSeed dashStr) p1 'a' ∨
+      KeyResidue ⟨dashStr.toList, 0⟩ (scanSeed dashStr) p1 := by
+  have he1 := P205.prepS_eq h_pre1
+  have ht1 : t1 = d1 := by
+    have h := h_c1.2.2
+    subst he1
+    unfold d1 P214.contS P146.ad
+    rw [h]
+  have he2 := P205.prepS_eq h_pre2
+  have ht2 : t2 = d2 := by
+    have h := h_c2.2
+    subst he2; subst ht1
+    unfold d2 P222.indS P146.ad
+    rw [h]
+  have he3 := P205.prepS_eq h_pre3
+  have ht3 : t3 = d3 := by
+    have h := h_c3.2
+    subst he3; subst ht2
+    unfold d3 P222.indS P146.ad
+    rw [h]
+  have he4 := P205.prepS_eq h_pre4
+  have ht4 : t4 = d4 := by
+    have h := h_c4.2.2
+    subst he4; subst ht3
+    unfold d4 P214.contS P146.ad
+    rw [h]
+  have he5 := P205.prepS_eq h_pre5
+  rcases keyContent_of_frames0 dashStr_seed (by native_decide) h_pre1 h_c1 (by decide)
+    (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
+  · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
+      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2
+      (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
+      (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
+      (fun l h => by
+        subst he2; subst ht1
+        have : (P205.prepS d1).explicitKeyLine = none := by native_decide
+        rw [this] at h; cases h) with hF2 | h
+    · rcases indicatorOpen_of_frames0 hF2 (by subst ht2; native_decide) h_pre3 h_c3 (.inl rfl)
+        with hF3 | hr | hl
+      · rcases keyStay_of_frames0 (ks := []) hF3 (by subst ht3; native_decide)
+          (fun h => by exfalso; subst ht3; revert h; native_decide) h_pre4 h_c4 (by decide)
+          (by subst ht4; subst he4; subst ht3; native_decide)
+          (by subst he4; subst ht3; native_decide) with hK4 | hr | hr
+        · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
+            (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5
+            (by subst he5; subst ht4; native_decide) (by subst he5; subst ht4; native_decide)
+            (by subst he5; subst ht4; native_decide) (by subst he5; subst ht4; native_decide)
+            (fun l h => by
+              subst he5; subst ht4
+              have : (P205.prepS d4).explicitKeyLine = none := by native_decide
+              rw [this] at h; cases h) with h | h
+          · exact .inl h
+          · exact .inr (.inl h)
+        · exact .inr (.inr (.inl hr))
+        · exact .inr (.inr (.inr (.inl hr)))
+      · exact .inr (.inr (.inr (.inr (.inl hr))))
+      · exfalso; subst he3; subst ht2; revert hl; native_decide
+    · exact .inr (.inr (.inr (.inr (.inr (.inl h)))))
+  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl hr))))))
+  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr hr))))))
+  · exfalso; subst he1; revert hl; native_decide
 end P226
 
 namespace P226Test
 def testKeyBehindOpenPark (state : IO.Ref TestCollector) : IO Unit := do
   check state "P226 G1 the 2 keys behind an open `:` stand on a later line with no pop; the 5 depth-0 line starts all stand behind a block scalar with `simpleKeyAllowed`" P226.g1
   check state "P226 G2 `a:⏎b: c`: the key behind the open `:` is saved at the level's column and its `:` keeps the level; so behind an open `?` and an open `-`; `a:⏎ b: c` opens a second level" P226.g2
+  check state "P226 G3 `a:⏎  -⏎b: c`: the preprocess before `b` pops the open `-`'s sequence level, the key is saved at the mapping level's column and its `:` keeps the level; `a:⏎  -⏎ b: c` is refused" P226.g3
 end P226Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
