@@ -31503,7 +31503,7 @@ lemma dashAB_seed : TFrames0 ⟨dashABStr.toList, 0⟩ (scanSeed dashABStr) := b
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 /-- **`- a: b`: the compact key behind a `-`, then its `:`**, three steps off the hand-built seed: `rootOpen_of_frames0` (the `-`),
-`keyContent_of_frames0` (the key on the park's own line: `keyContent_of_compact`),
+`keyContent_of_frames0` (the key on the park's own line: `keyEntry_of_compact`),
 `keyColon_of_keyFrames0` (the `:`).  The scanner premises are decided on the named states and the
 landing left of the top level is refuted; the surface sides are kept. -/
 lemma dashAB_open {p1 t1 p2 t2 p3 s3 : ScannerState}
@@ -31576,7 +31576,7 @@ lemma qAB_seed : TFrames0 ⟨qABStr.toList, 0⟩ (scanSeed qABStr) := by
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 /-- **`? a: b`: the compact key behind a `?`, then its `:`**, three steps off the hand-built seed: `rootOpen_of_frames0` (the `?`),
-`keyContent_of_frames0` (the key on the park's own line: `keyContent_of_compact`),
+`keyContent_of_frames0` (the key on the park's own line: `keyEntry_of_compact`),
 `keyColon_of_keyFrames0` (the `:`).  The scanner premises are decided on the named states and the
 landing left of the top level is refuted; the surface sides are kept. -/
 lemma qAB_open {p1 t1 p2 t2 p3 s3 : ScannerState}

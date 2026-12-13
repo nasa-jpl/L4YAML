@@ -5603,34 +5603,10 @@ lemma keyEntry_of_park {sp_start sp_block sp_scan : SurfPos}
     · exact .inr (.inr ⟨_, _, hcorr_prep, h_ws, .inr h_tab⟩)
   · exact .inr (.inr ⟨_, _, hcorr_prep, h_ws, .inl h_col⟩)
 
-/-- **The key off a park under a content step** (item 622): `keyEntry_of_park`, the levels kept. -/
-lemma keyContent_of_park {sp_start sp_block sp_scan : SurfPos}
-    {sc s_prep s' : ScannerState} {c : Char} {ev_c ev : List Event} {m : Nat}
-    (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
-    (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
-    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
-    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
-    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
-    (h_c : ContentStep s_prep s' c)
-    (h_plain : c ≠ '*' ∧ c ≠ '|' ∧ c ≠ '>')
-    (h_line : s'.line = s_prep.line)
-    (h_right : s_prep.currentIndent < (s_prep.col : Int))
-    (park : TPendingNode.ContentPark (TResumeFrames (TLYamlStream sp_start) (levelsOf sc)) sp_scan c ev_c m ev)
-    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m)
-    (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) :
-    TKeyFrames0 (c == '&' || c == '!') sp_start s' ∨ sp_scan.col = 0 ∨
-      ∃ sp_prep sp_l, ScannerSurfCorr s_prep sp_prep ∧ GStar SSWhite sp_l sp_prep ∧
-        (sp_l.col ≠ 0 ∨ ∃ sa sb, GStar SSWhite sp_l sa ∧ SSWhite sa sb ∧ sa.chars.head? = some '\t' ∧
-          GStar SSWhite sb sp_prep) := by
-  refine (keyEntry_of_park hS h_corr h0 h_pre h_right park h_floor h_next).imp_left fun hE => ?_
-  unfold TKeyFrames0
-  rw [levelsOf_content_of_right h_pre h_c h_right]
-  exact (keyContentOn_of_keyEntry hE h0 h_base h_mono h_pre h_c h_plain h_line).1
-
 /-- **The compact key** (item 630): a one-line plain scalar right of the top level behind a `-` / `?`
 park (`- a: b`, `? a: b`).  On the park's own line, across spaces, it is the key's state over
 `TResumeFrames.compactMapOpen` (`[195]`'s entry opens the compact mapping level at the key's column
-over the park's levels); on a later line it is `keyContent_of_park`'s; the rest is a tab before the key. -/
+over the park's levels); on a later line it is `keyEntry_of_park`'s; the rest is a tab before the key. -/
 lemma keyEntry_of_compact {sp_start sp_block sp_scan : SurfPos}
     {sc s_prep : ScannerState} {c : Char} {ev_c ev : List Event} {m n : Nat} {ctx : YamlContext}
     (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
@@ -5664,33 +5640,6 @@ lemma keyEntry_of_compact {sp_start sp_block sp_scan : SurfPos}
         (by have := L4YAML.Proofs.StreamAccum.SIndent_col h_ind; have := hcorr_prep.col_eq; omega) h_poss h_pcol
         (fun _ _ he => TResumeFrames.compactMapOpen h_close h_ind he))
     · exact .inr (.inr ⟨_, _, hcorr_prep, h_ws, .inr h_tab⟩)
-
-/-- **The compact key under a content step** (item 630): `keyEntry_of_compact`, the levels kept. -/
-lemma keyContent_of_compact {sp_start sp_block sp_scan : SurfPos}
-    {sc s_prep s' : ScannerState} {c : Char} {ev_c ev : List Event} {m n : Nat} {ctx : YamlContext}
-    (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
-    (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
-    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
-    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
-    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
-    (h_c : ContentStep s_prep s' c)
-    (h_plain : c ≠ '*' ∧ c ≠ '|' ∧ c ≠ '>')
-    (h_line : s'.line = s_prep.line)
-    (h_right : s_prep.currentIndent < (s_prep.col : Int))
-    (h_close : ∀ sp_mid ev_n, TBlockIndented n ctx sp_scan sp_mid ev_n →
-      TResumeFrames (TLYamlStream sp_start) (levelsOf sc) sp_mid (ev_c ++ ev ++ ev_n))
-    (h_col : sp_scan.col = n + 1) (h_sk : sc.simpleKeyAllowed = true)
-    (park : TPendingNode.ContentPark (TResumeFrames (TLYamlStream sp_start) (levelsOf sc)) sp_scan c ev_c m ev)
-    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m)
-    (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) :
-    TKeyFrames0 (c == '&' || c == '!') sp_start s' ∨ sp_scan.col = 0 ∨
-      ∃ sp_prep sp_l, ScannerSurfCorr s_prep sp_prep ∧ GStar SSWhite sp_l sp_prep ∧
-        (sp_l.col ≠ 0 ∨ ∃ sa sb, GStar SSWhite sp_l sa ∧ SSWhite sa sb ∧ sa.chars.head? = some '\t' ∧
-          GStar SSWhite sb sp_prep) := by
-  refine (keyEntry_of_compact hS h_corr h0 h_pre h_right h_close h_col h_sk park h_floor h_next).imp_left fun hE => ?_
-  unfold TKeyFrames0
-  rw [levelsOf_content_of_right h_pre h_c h_right]
-  exact (keyContentOn_of_keyEntry hE h0 h_base h_mono h_pre h_c h_plain h_line).1
 
 /-- **What the frames' state does not give a plain key**: a finished content node at the cursor (the
 key of a later entry), a park at a line's start, or the scalar on the park's own line (the compact
