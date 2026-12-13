@@ -213,7 +213,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `TKeyFramesOn`, `TKeyStay0`, `mapTail_of_entries`, `levelsOf_keep_keyColon`, `keyColon_of_keyFramesOn`,
 -- `keyColon_of_keyStay0`, `keyContentOn_of_landing`, `keyStay_of_finished`, `keyStay_of_frames0`, reached from the
 -- adversarial file only; A-orphan 87 unmoved.
--- 2026-12-13 (item 628): population 14373 → 14375 (thm +2), unreached 6175 → 6177, A-campaign 1364 → 1366 —
+-- 2026-12-13 (item 629): population 14373 → 14375 (thm +2), unreached 6175 → 6177, A-campaign 1364 → 1366 —
 -- `lineStart_of_indicator`, `lineStart_of_content`, reached from the adversarial file only; A-orphan 87 unmoved.
 def expectedDeadCensus : String :=
   "population=14375 thm=10406 def=2577 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6177 thm=4410 A-campaign=1366 A-orphan=87 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
