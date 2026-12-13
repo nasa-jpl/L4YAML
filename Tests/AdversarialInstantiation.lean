@@ -32351,6 +32351,93 @@ def testForbiddenFreeRestrict (state : IO.Ref TestCollector) : IO Unit := do
   check state "P236 G4 H2 at column-0 states advanced by 1 / 2 characters: 0 of 363 fail where the step returns without a marker; 29 of 146 refused" P236.g4
   check state "P236 G5 control: without H2 the restricted span is not free (5 spans)" P236.g5
 end P236Test
+
+namespace P238
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
+/-! **Priority 238 (item 638): the `[206]` fact for a whole `scanNextToken` step, proved.**
+`P234`'s S in the shape the lemma has: a returned step has a returned preprocess whose span is
+free; then either the preprocess lands at column 0 on a document boundary and the structural
+dispatch returns the step (the marker's own), or the whole span is free.  The preprocess is read
+in its prefix form: a span free behind the landing is free from the start. -/
+
+/-- The step's lemma, instantiated: no premise beside the surface correspondence. -/
+lemma step_free (sc s' : ScannerState) (sp : L4YAML.Surface.SurfPos)
+    (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp)
+    (h : scanNextToken sc = .ok (some s')) :
+    ∃ s_pre c sp_m, scanNextToken_preprocess sc = .ok (some (s_pre, c)) ∧
+      L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s_pre sp_m ∧ SForbiddenFree sp sp_m ∧
+      ((s_pre.col = 0 ∧ atDocumentBoundary s_pre = true ∧
+          scanNextToken_dispatchStructural s_pre c = .ok (some s')) ∨
+        ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp') :=
+  scanNextToken_forbiddenFree hc h
+
+/-- (returned steps, no returned preprocess, preprocess span not free; marker steps by the lemma's
+reading, disagreements with "a marker token was emitted", marker steps the structural dispatch
+does not return; other steps, not free). -/
+def walkS (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut noPre := 0; let mut preBad := 0; let mut m := 0; let mut dis := 0; let mut mOff := 0
+  let mut o := 0; let mut bad := 0
+  for i in rows do
+    for sc0 in P166.statesOf i do
+      for j in js do
+        let sc := P176.advN j sc0
+        match scanNextToken sc with
+        | .ok (some s') =>
+          n := n + 1
+          match scanNextToken_preprocess sc with
+          | .ok (some (sp, c)) =>
+            if !P176.spanFree i sc.offset sp.offset sc.col then preBad := preBad + 1
+            let isM := sp.col == 0 && atDocumentBoundary sp
+            if isM != decide (P234.markers s' > P234.markers sc) then dis := dis + 1
+            if isM then
+              m := m + 1
+              match scanNextToken_dispatchStructural sp c with
+              | .ok (some r) => if r.offset != s'.offset || r.tokens.size != s'.tokens.size then mOff := mOff + 1
+              | _ => mOff := mOff + 1
+            else
+              o := o + 1
+              if !P176.spanFree i sc.offset s'.offset sc.col then bad := bad + 1
+          | _ => noPre := noPre + 1
+        | _ => pure ()
+  return (n, noPre, preBad, m, dis, mOff, o, bad)
+/-- The prefix form: (pairs read with a free span behind the landing shifted by `d`, those not free from the start). -/
+def walkP (d : Nat) (rows : List String) : Nat × Nat := Id.run do
+  let mut n := 0; let mut bad := 0
+  for i in rows do
+    for sc0 in P166.statesOf i do
+      for j in [0, 1, 2] do
+        let sc := P176.advN j sc0
+        for fuel in [0, 1, 2, sc.inputEnd - sc.offset + 1] do
+          match skipToContentLoop sc fuel with
+          | .ok r0 =>
+            let r := P176.advN d r0
+            let mut e := r
+            for _ in [0:7] do
+              if P176.spanFree i r.offset e.offset r.col then
+                n := n + 1
+                if !P176.spanFree i sc.offset e.offset sc.col then bad := bad + 1
+              e := P176.advN 1 e
+          | .error _ => pure ()
+  return (n, bad)
+def g1 : Bool := walkS [0] P234.rows == (3249, 0, 0, 376, 0, 0, 2873, 0)
+def g2 : Bool := walkS [1, 2] P234.rows == (4924, 0, 0, 412, 0, 0, 4512, 0)
+def g3 : Bool := walkP 0 P234.rows == (321466, 0)
+/-- Control: the prefix form is the landing's; one character further it is refuted. -/
+def g4 : Bool := walkP 1 P234.rows == (335264, 19857)
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+example : g4 = true := by native_decide
+end P238
+
+namespace P238Test
+def testStepForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P238 G1 3249 returned steps from reached states: each has a returned preprocess with a free span; 376 marker steps by the lemma's reading, 0 disagreeing with the tokens; 2873 others, 0 not free" P238.g1
+  check state "P238 G2 4924 returned steps from states advanced by 1 / 2 characters: 412 marker steps, 4512 others, 0 exceptions" P238.g2
+  check state "P238 G3 the preprocess as a prefix, fuel 0 / 1 / 2 / own: 321466 spans free behind the landing, 0 not free from the start" P238.g3
+  check state "P238 G4 control: one character past the landing, 19857 of 335264 spans are not free from the start" P238.g4
+end P238Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -32888,6 +32975,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P234Test.testForbiddenFreeField state
   P235Test.testFlowPropertyKey state
   P236Test.testForbiddenFreeRestrict state
+  P238Test.testStepForbiddenFree state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
