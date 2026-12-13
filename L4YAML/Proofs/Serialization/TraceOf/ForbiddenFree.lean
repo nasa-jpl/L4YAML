@@ -866,7 +866,8 @@ lemma collectCommentTextLoop_inline (sc : ScannerState) (sp : SurfPos)
 /-- **The block-scalar walk's half of the scanner-side `[206]` fact.**  The span
     `collectBlockScalarLoop` consumes holds no `[206]` line start, from any state, with any
     fuel and content indent: each line is read only behind the walk's own test of `---` and
-    `...` at column 0. -/
+    `...` at column 0.  The test precedes the indent, so content indent 0 is covered; the span
+    excludes the landing position, so a walk that stops on a marker is free. -/
 lemma collectBlockScalarLoop_forbiddenFree (sc : ScannerState) (sp : SurfPos)
     (rawContent : String) (fuel : Nat) (contentIndent inputEnd : Nat)
     (hcorr : ScannerSurfCorr sc sp) :
