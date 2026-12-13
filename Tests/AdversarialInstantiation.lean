@@ -31163,7 +31163,16 @@ def g4 : Bool := off "|\n \n..." == none && off "|+\n \n...\n" == none && off "|
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
 example : g3 = true := by native_decide
+/-- Control on the reading itself: as `SForbiddenFree`, it tests every line start strictly before
+the landing cursor against the whole rest of the input, so landing on a marker is free and
+consuming its first character is not. -/
+def g5 : Bool :=
+  P176.spanFree "|\n---\n" 0 2 0 && !P176.spanFree "|\n---\n" 0 3 0 &&
+  P176.spanFree "|\n---\n" 2 2 0 && !P176.spanFree "|\n---\n" 2 3 0 &&
+  P176.spanFree "|\n ---\n" 0 7 0 && !P176.spanFree "|\n... " 0 6 0 && P176.spanFree "|\n...x" 0 6 0
+
 example : g4 = true := by native_decide
+example : g5 = true := by native_decide
 end P228
 
 namespace P228Test
@@ -31172,6 +31181,7 @@ def testBlockScalarWalkForbiddenFree (state : IO.Ref TestCollector) : IO Unit :=
   check state "P228 G2 `scanBlockScalar`: 66 steps at `|` / `>` (65 across a line) and 4547 off one, 0 not free" P228.g2
   check state "P228 G3 the walk stops at a marker line and reads through an indented or trailed look-alike (8 fixtures)" P228.g3
   check state "P228 G4 observed: `|⏎␠⏎...` is refused, `|⏎␠⏎` is accepted" P228.g4
+  check state "P228 G5 control: the reading passes a walk landing on a marker and fails one consuming its first character (7 spans)" P228.g5
 end P228Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
