@@ -31390,6 +31390,72 @@ namespace P230Test
 def testBlockScalarWalkProved (state : IO.Ref TestCollector) : IO Unit := do
   check state "P230 G1 the block-scalar step's premise holds at the start of each of `P228`'s 20 fixtures" P230.g1
 end P230Test
+
+/-! ## P232 — the preprocess and directive walks' halves of the scanner-side `[206]` fact (item 632) -/
+namespace P232
+def extra : List String :=
+  ["\n---", " \n...", "# c\n---", "\n\n--- a", " ---", "#---", "# c\r\n... ", "\t\n---\n", "a # c\n---\nb", "a\n# c\n...\n",
+   "%YAML 1.2\n---\na", "%TAG ! tag:x,2000:\n---\n!a b", "%FOO bar # c\n---\n", "%YAML 1.2 # c\n--- a\n...\n%YAML 1.2\n---\n",
+   "%FOO\n...", "- a\n\n\n# c\n\n---\n- b", "[a,\n# c\n b]\n---", "\uFEFF# c\n---", "a\n  \n \n... ", "%X"]
+def rows : List String := P174.corpusRows ++ P174.fixtures ++ P228.extra ++ extra
+def walkP (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut cross := 0; let mut bad := 0; let mut endBad := 0; let mut m := 0; let mut mc := 0
+  for i in rows do
+    for sc0 in P166.statesOf i do
+      for j in [0, 1, 2] do
+        let sc := P176.advN j sc0
+        for fuel in [0, 1, 2, sc.inputEnd - sc.offset + 1] do
+          match skipToContentLoop sc fuel with
+          | .ok s' =>
+            n := n + 1
+            if s'.line > sc.line then cross := cross + 1
+            if !P177.endOk i s' then endBad := endBad + 1
+            if !(P176.spanFree i sc.offset s'.offset sc.col && P177.endOk i s') then bad := bad + 1
+            if !P177.h0 i sc then
+              m := m + 1
+              if s'.offset != sc.offset then mc := mc + 1
+          | .error _ => pure ()
+  return (n, cross, bad, endBad, m, mc)
+def walkD (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut cross := 0; let mut bad := 0; let mut m := 0; let mut mbad := 0; let mut endBad := 0
+  for i in rows do
+    for sc0 in P166.statesOf i do
+      for j in [0, 1, 2] do
+        for ad in [true, false] do
+          let sc1 := P176.advN j sc0
+          let sc := { sc1 with allowDirectives := ad || sc1.allowDirectives }
+          match scanDirective sc with
+          | .ok s' =>
+            let free := P176.spanFree i sc.offset s'.offset sc.col && P177.endOk i s'
+            if !P177.endOk i s' then endBad := endBad + 1
+            if sc.peek? == some '%' then
+              n := n + 1
+              if s'.line > sc.line then cross := cross + 1
+              if !free then bad := bad + 1
+            else
+              m := m + 1
+              if !free then mbad := mbad + 1
+          | .error _ => pure ()
+  return (n, cross, bad, m, mbad, endBad)
+def off (i : String) : Option Nat := (skipToContent (ScannerState.mk' i)).toOption.map (·.offset)
+def g1 : Bool := walkP rows == (48856, 3286, 0, 0, 1600, 0)
+/-- Off a `%` the step is refuted: the premise `sc.peek? = some '%'` is part of the statement. -/
+def g2 : Bool := walkD rows == (182, 0, 0, 15379, 1123, 0)
+def g3 : Bool :=
+  [("\n---", 1), (" \n...", 2), ("# c\n---", 4), ("\n\n--- a", 2), (" ---", 1), ("#---", 4)].all
+    fun (i, k) => off i == some k
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+end P232
+
+namespace P232Test
+def testPreprocessDirectiveWalk (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P232 G1 `skipToContentLoop`: 48856 runs, 3286 across a line, 0 not free, 0 off the input; 1600 from a `[206]` start, all consuming nothing" P232.g1
+  check state "P232 G2 `scanDirective`: 182 steps at `%` (0 across a line), 0 not free; 15379 off one, 1123 not free" P232.g2
+  check state "P232 G3 the preprocess stops at a marker line behind blank and comment lines and reads through a comment's `---` (6 fixtures)" P232.g3
+end P232Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -31921,6 +31987,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P228Test.testBlockScalarWalkForbiddenFree state
   P229Test.testLineStartKey state
   P230Test.testBlockScalarWalkProved state
+  P232Test.testPreprocessDirectiveWalk state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

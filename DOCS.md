@@ -57807,3 +57807,46 @@ Unlike the quoted loops (item 577) neither carries a premise on the start: the l
 **Gates.**  Pins moved, all population: `ProducerDerivation` `corrHyp` 682 → 690 (eight new holders of a cursor tie); `DispatchPrice` `prodTyped` 177 → 178 and `ParkGapProduction` / `CarrierArmPrice` `prods` 177 → 178 (`SInline`, a relation over two surface positions); `DispatchPrice` `stepHolders` 2221 → 2222 (`scanBlockScalar_forbiddenFree`).  `DeadDeclarationCensus` population 14375 → 14389, unreached 6177 → 6191, A-campaign 1366 → 1380: the section's 14 declarations are reached from the adversarial file only, as the plain and quoted walks are, until the `[206]` field reads them (AWAY on the dead census; the reader is this entry's NEXT).  No other directed pin moved; no `∨ True` position, ghost index or carrier is added.  Axioms: both lemmas `[propext, Classical.choice, Quot.sound]`.  Full `lake build` exit 0 (2671 jobs); `lake run run-all-tests` green (adversarial 65434 / 65434); `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` pass.  Not run: suiterunner, eventscore, `check-hygiene`.
 
 **NEXT —** language side, continued from item 628: the comment / blank-line preprocess and the directive line, one walk per item, statement and `P`-sweep first; then the field on the accumulation invariant that holds "the span scanned so far is `[206]`-free between markers", priced by a flip and coordinated with the trace lane (it touches `StreamBridge.lean`'s neighbours); then the `[206]` restatement of the grammar.  Whether S holds off an indicator is open and not needed by the dispatcher.  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 629's.  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 632 (2026-12-13)
+
+**The preprocess and directive walks' halves of the scanner-side `[206]` fact STATED and INSTANTIATED (`P232`: 0 exceptions on 48856 preprocess runs and 182 directive steps at a `%`; off a `%` the directive step is REFUTED 1123 times); no library edit, nothing proved.**  Two statements, tested before any proof: `skipToContent` (its loop at any fuel) ends on the input with a `[206]`-free span behind it, with no premise on the start; `scanDirective` does so from a `%`.
+
+**The mandate.**  Item 631 is the trace lane's (not landed; a declared gap).  This entry answers item 630's NEXT, language side: "the comment / blank-line preprocess and the directive line, one walk per item, statement and `P`-sweep first".  One departure: both walks are stated and swept in this one item, since neither is proved here; their proofs are one item each.  Capstone: `parse_iff_grammar` (through `parse_iff_grammar_of_gap`); chain: these walks → the `[206]` field on the accumulation invariant → the `[206]` restatement of the grammar → `IffGap.verdict` re-asked.
+
+**The statements** (in this entry only; not in the library, not proved).
+
+- **P** (`skipToContentLoop_forbiddenFree`): for `ScannerSurfCorr sc sp`, every `fuel` and `skipToContentLoop sc fuel = .ok s'`, `∃ sp', ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp'`; `skipToContent` is its instance at the scanner's own fuel.
+- **D** (`scanDirective_forbiddenFree`): for `ScannerSurfCorr sc sp`, `sc.peek? = some '%'` and `scanDirective sc = .ok s'`, `∃ sp', ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp'`.
+
+P carries no premise on the start, as item 630's loop: a `[206]` line start stands on `-` or `.`, which is neither white space, a `#` nor a break, so the loop consumes nothing there.  D carries its `%`, as the quoted steps carry their quote and item 630's step its indicator.
+
+**Predictions** (written before the run, `scratch/632-predictions.md`).  P1: P has 0 runs not free and 0 off the input.  P2: 500 or more runs cross a line.  P3: every run from a `[206]` start consumes nothing; 20 or more.  P4: D at a `%`: 10 or more return, 0 not free, 0 across a line.  P5: D off a `%`: some steps return and 1 or more is not free.  P6: the preprocess stops at the marker on `⏎---`, `␠⏎...`, `# c⏎---`, `⏎⏎--- a` and reads through `␠---` and `#---`.
+
+**The reading** (`P232`, pinned by `native_decide`; rows: `P174.corpusRows`, `P174.fixtures`, `P228.extra` and 20 new fixtures; every state `scan` reaches, advanced by 0 / 1 / 2 characters).
+
+| Reading | Runs | Across a line | Not free | Off the input |
+|---|---:|---:|---:|---:|
+| P: fuel 0 / 1 / 2 / the scanner's own (`g1`) | 48856 | 3286 | 0 | 0 |
+| P from a `[206]` line start (`g1`) | 1600 | 0, none consumes | 0 | 0 |
+| D at a `%`, `allowDirectives` as reached and forced on (`g2`) | 182 | 0 | 0 | 0 |
+| D off a `%` (`g2`) | 15379 | not counted | 1123 | 0 |
+
+`g3`: from the start of the input the preprocess stops at the marker in `⏎---` (1), `␠⏎...` (2), `# c⏎---` (4) and `⏎⏎--- a` (2), stops behind the space in `␠---` (1), and reads the comment `#---` to the end (4).
+
+**Limits.**  A tally, not a proof.  The span is read by `P176.spanFree`, the `Bool` reading (item 628's `g5` is its control), not by `SForbiddenFree`.  D's states with `allowDirectives` forced on are states the scanner may never reach.  The 1123 are the step run where the dispatcher never calls it (`scanNextToken_dispatchStructural` calls it on `%` at column 0).
+
+**Predictions, scored.**
+
+| | Prediction | Verdict |
+|---|---|---|
+| P1 | P: 0 not free, 0 off the input | HELD |
+| P2 | 500 or more across a line | HELD (3286) |
+| P3 | a run from a `[206]` start consumes nothing; 20 or more | HELD (1600) |
+| P4 | D at `%`: 10 or more, 0 not free, 0 across a line | HELD (182) |
+| P5 | D off `%`: 1 or more not free | HELD (1123 of 15379) |
+| P6 | the six fixtures | HELD |
+
+**Gates.**  No library file and no guard pin changed.  `Tests/AdversarialInstantiation.lean`: `P232`, `P232Test`.  `Scripts/Docs/ClosureLog.lean`: item 631 declared as a gap.  Full `lake build` exit 0 (2671 jobs); `lake run run-all-tests` green (adversarial 65437 / 65437); `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` pass.  Not run: suiterunner, eventscore, `check-hygiene`.
+
+**NEXT —** language side: prove P in `ForbiddenFree.lean` (by induction on the fuel: `skipToContentWs` and `skipToContentComment` are `SInline`, the break is one `SBlankRun` step whose line start is free because the next round's first character is read before anything is consumed), then D (the name, the parameters and `skipToEndOfLine` are `SInline` behind a `%`), one item each, on the owner's word; then the field on the accumulation invariant that holds "the span scanned so far is `[206]`-free between markers", priced by a flip and coordinated with the trace lane; then the `[206]` restatement of the grammar.  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 631's.  Surface side: item 602's NEXT, which this entry does not replace.
