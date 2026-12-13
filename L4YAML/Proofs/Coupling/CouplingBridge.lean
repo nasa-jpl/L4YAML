@@ -220,6 +220,9 @@ structure ScannerSurfCorr (sc : ScannerState) (sp : SurfPos) : Prop where
   end_eq : sc.inputEnd = sc.input.utf8ByteSize
   input_prefix : ∃ pre, sc.input.toList = pre ++ sp.chars ∧ listByteSize pre = sc.offset
   indent_cols_nonneg : ∀ (i : Nat) (hi : i < sc.indents.size), i > 0 → sc.indents[i].column ≥ 0
+  /-- Behind a line break the scanner's column is 0 (item 641). -/
+  line_col : ∀ (pre : List Char) (b : Char), sc.input.toList = pre ++ sp.chars →
+    pre.getLast? = some b → isLineBreakProp b → sc.col = 0
 
 -- Derive `currentIndent ≥ 0` from `ScannerSurfCorr` when indent stack has non-sentinel entries.
 lemma ScannerSurfCorr.currentIndent_nonneg {sc : ScannerState} {sp : SurfPos}
@@ -268,7 +271,7 @@ lemma initial_corr (input : String) (cs : List Char)
     ScannerSurfCorr (ScannerState.mk' input) ⟨cs, 0⟩ :=
   have heq : cs = input.toList := CharsFromOffset_unique hcs (chars_from_zero_toList input)
   ⟨hcs, rfl, rfl, ⟨[], by subst heq; exact ⟨rfl, rfl⟩⟩,
-   fun i hi h0 => by simp [ScannerState.mk'] at hi; omega⟩
+   fun i hi h0 => by simp [ScannerState.mk'] at hi; omega, fun _ _ _ _ _ => rfl⟩
 
 /-! ## §3 Peek/EOF Correspondence -/
 
@@ -603,6 +606,13 @@ lemma advance_line_non_newline (s : ScannerState) (h : s.offset < s.inputEnd)
   · dsimp only []; simp [hnl, hcr]
   · omega
 
+/-- The last character of the prefix one character further on is that character. -/
+lemma getLast_of_split {l pre₀ pre rest : List Char} {c b : Char}
+    (h₀ : l = pre₀ ++ c :: rest) (h : l = pre ++ rest) (hl : pre.getLast? = some b) : b = c := by
+  have : pre = pre₀ ++ [c] :=
+    List.append_cancel_right (by rw [← h, h₀, List.append_assoc]; rfl)
+  subst this; simpa using hl.symm
+
 /-- Advance past non-newline, non-CR preserves correspondence. -/
 lemma advance_non_newline_corr (sc : ScannerState) (c : Char) (rest : List Char)
     (hcorr : ScannerSurfCorr sc ⟨c :: rest, sc.col⟩)
@@ -628,6 +638,13 @@ lemma advance_non_newline_corr (sc : ScannerState) (c : Char) (rest : List Char)
                       listByteSize_append]; simp [listByteSize]; omega⟩
       indent_cols_nonneg := fun i hi h0 => by
         simp only [advance_indents] at hi ⊢; exact hcorr.indent_cols_nonneg i hi h0
+      line_col := fun pre' b hs hl hb => by
+        obtain ⟨pre, hsplit, -⟩ := hcorr.input_prefix
+        rw [advance_input] at hs
+        obtain rfl := getLast_of_split hsplit hs hl
+        rcases hb with h | h
+        · exact absurd (by simpa [isLineFeedProp] using h) hnl
+        · exact absurd (by simpa [isCarriageReturnProp] using h) hcr
     }
 
 /-- Advance past `\n` preserves correspondence with column reset. -/
@@ -651,6 +668,7 @@ lemma advance_newline_corr (sc : ScannerState) (rest : List Char)
                       listByteSize_append]; simp [listByteSize]; omega⟩
       indent_cols_nonneg := fun i hi h0 => by
         simp only [advance_indents] at hi ⊢; exact hcorr.indent_cols_nonneg i hi h0
+      line_col := fun _ _ _ _ _ => advance_col_newline sc hmore hyes
     }
 
 /-- Advance past `\r` preserves correspondence with column reset. -/
@@ -674,6 +692,7 @@ lemma advance_cr_corr (sc : ScannerState) (rest : List Char)
                       listByteSize_append]; simp [listByteSize]; omega⟩
       indent_cols_nonneg := fun i hi h0 => by
         simp only [advance_indents] at hi ⊢; exact hcorr.indent_cols_nonneg i hi h0
+      line_col := fun _ _ _ _ _ => advance_col_cr sc hmore hcr
     }
 
 /-- Skip one character by raw offset increment, preserving correspondence.
@@ -681,7 +700,8 @@ lemma advance_cr_corr (sc : ScannerState) (rest : List Char)
     handled by the preceding `\r` advance. -/
 lemma skip_byte_corr (sc : ScannerState) (c : Char) (rest : List Char) (col : Nat)
     (hcorr : ScannerSurfCorr sc ⟨c :: rest, col⟩)
-    (_hmore : sc.offset < sc.inputEnd) :
+    (_hmore : sc.offset < sc.inputEnd)
+    (hc0 : isLineBreakProp c → sc.col = 0) :
     ScannerSurfCorr
       { sc with offset := (String.Pos.Raw.next sc.input ⟨sc.offset⟩).byteIdx }
       ⟨rest, col⟩ := by
@@ -698,6 +718,10 @@ lemma skip_byte_corr (sc : ScannerState) (c : Char) (rest : List Char) (col : Na
                by rw [next_byteIdx, hc,
                       listByteSize_append]; simp [listByteSize]; omega⟩
       indent_cols_nonneg := hcorr.indent_cols_nonneg
+      line_col := fun pre' b hs hl hb => by
+        obtain ⟨pre, hsplit, -⟩ := hcorr.input_prefix
+        obtain rfl := getLast_of_split hsplit hs hl
+        exact hc0 hb
     }
 
 /-! ## §5 Production Coupling (Scanner → Surface) -/
@@ -848,26 +872,26 @@ lemma SIndent_gives_GStar_SSWhite {n : Nat} {s s' : SurfPos}
 lemma corr_of_comments_update {sc : ScannerState} {sp : SurfPos}
     (cs : Array (L4YAML.YamlPos × String)) (hcorr : ScannerSurfCorr sc sp) :
     ScannerSurfCorr { sc with comments := cs } sp :=
-  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
 
 /-- Updating `needIndentCheck` preserves correspondence. -/
 lemma corr_of_needIndentCheck_update {sc : ScannerState} {sp : SurfPos}
     (b : Bool) (hcorr : ScannerSurfCorr sc sp) :
     ScannerSurfCorr { sc with needIndentCheck := b } sp :=
-  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
 
 /-- Updating `simpleKeyAllowed` preserves correspondence. -/
 lemma corr_of_simpleKeyAllowed_update {sc : ScannerState} {sp : SurfPos}
     (b : Bool) (hcorr : ScannerSurfCorr sc sp) :
     ScannerSurfCorr { sc with simpleKeyAllowed := b } sp :=
-  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
 
 /-- Item 47's scalar-scan epilogue updates both flags; neither is read by the
     correspondence. -/
 lemma corr_of_simpleKeyAllowed_needIndentCheck_update {sc : ScannerState} {sp : SurfPos}
     (b b' : Bool) (hcorr : ScannerSurfCorr sc sp) :
     ScannerSurfCorr { sc with simpleKeyAllowed := b, needIndentCheck := b' } sp :=
-  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
 
 /-! ## §10 PeekBack Reasoning -/
 

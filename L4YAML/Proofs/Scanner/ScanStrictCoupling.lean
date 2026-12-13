@@ -237,7 +237,7 @@ lemma scanNextToken_dispatchContent_corr (sc : ScannerState) (sp : SurfPos) (c :
     | ok s_a =>
       have h := Except.ok.inj hok; subst h
       obtain ⟨sp', hcorr'⟩ := scanAnchorOrAlias_corr sc sp hcorr true s_a h_anch
-      exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+      exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
   · split at hok
     · split at hok   -- item 9e: the property-run guard
       · simp at hok
@@ -265,7 +265,7 @@ lemma scanNextToken_dispatchContent_corr (sc : ScannerState) (sp : SurfPos) (c :
             · have h := Except.ok.inj hok; subst h
               obtain ⟨sp', hcorr'⟩ := scanDoubleQuoted_corr sc sp hcorr ‹_›
               split
-              · exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+              · exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
               · exact ⟨sp', hcorr'⟩
           · split at hok
             · split at hok
@@ -273,7 +273,7 @@ lemma scanNextToken_dispatchContent_corr (sc : ScannerState) (sp : SurfPos) (c :
               · have h := Except.ok.inj hok; subst h
                 obtain ⟨sp', hcorr'⟩ := scanSingleQuoted_corr sc sp hcorr ‹_›
                 split
-                · exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+                · exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
                 · exact ⟨sp', hcorr'⟩
             · split at hok
               · -- canStartPlainScalar: scanPlainScalar returns directly
@@ -287,7 +287,7 @@ lemma scanNextToken_dispatchContent_corr (sc : ScannerState) (sp : SurfPos) (c :
 lemma closeStaleExplicitKey_corr (s : ScannerState) (sp : SurfPos)
     (h : ScannerSurfCorr s sp) : ScannerSurfCorr (closeStaleExplicitKey s) sp := by
   rcases closeStaleExplicitKey_cases s with h_eq | ⟨_, _, h_eq⟩ <;> rw [h_eq] <;>
-    exact ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩
+    exact ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩
 
 lemma scanNextToken_preprocess_corr (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState) (c : Char)
@@ -313,7 +313,7 @@ lemma scanNextToken_preprocess_corr (sc : ScannerState) (sp : SurfPos)
             have hcorr3 : ScannerSurfCorr
                 { (unwindIndents s_content ↑s_content.col) with
                   needIndentCheck := false } sp2 :=
-              ⟨hcorr2.chars_from, hcorr2.col_eq, hcorr2.end_eq, hcorr2.input_prefix, hcorr2.indent_cols_nonneg⟩
+              ⟨hcorr2.chars_from, hcorr2.col_eq, hcorr2.end_eq, hcorr2.input_prefix, hcorr2.indent_cols_nonneg, hcorr2.line_col⟩
             exact ⟨sp2, closeStaleExplicitKey_corr _ sp2 (saveSimpleKey_corr _ sp2 hcorr3)⟩
       · split at hok
         · simp at hok
@@ -408,7 +408,7 @@ lemma scanNextToken_corr (sc : ScannerState) (sp : SurfPos)
                     { s_pre with allowDirectives := false, documentEverStarted := true }
                   else s_pre) sp_pre := by
                 split
-                · exact ⟨hcorr_pre.chars_from, hcorr_pre.col_eq, hcorr_pre.end_eq, hcorr_pre.input_prefix, hcorr_pre.indent_cols_nonneg⟩
+                · exact ⟨hcorr_pre.chars_from, hcorr_pre.col_eq, hcorr_pre.end_eq, hcorr_pre.input_prefix, hcorr_pre.indent_cols_nonneg, hcorr_pre.line_col⟩
                 · exact hcorr_pre
               split at hok
               · rename_i s_flow h_flow
@@ -519,7 +519,7 @@ theorem scan_full_consumption (input : String)
   have h_init := initial_corr input input.toList h_chars
   have h_emit : ScannerSurfCorr ((ScannerState.mk' input).emit .streamStart)
       ⟨input.toList, 0⟩ :=
-    ⟨h_init.chars_from, h_init.col_eq, h_init.end_eq, h_init.input_prefix, h_init.indent_cols_nonneg⟩
+    ⟨h_init.chars_from, h_init.col_eq, h_init.end_eq, h_init.input_prefix, h_init.indent_cols_nonneg, h_init.line_col⟩
   -- BOM handling preserves ScannerSurfCorr
   have h_bom : ∃ sp, ScannerSurfCorr
       (match (ScannerState.mk' input |>.emit .streamStart).peek? with

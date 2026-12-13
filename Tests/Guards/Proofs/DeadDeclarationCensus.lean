@@ -235,7 +235,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- route (`FlowInvR`, `FlowClosedR`, `OpenFactsR`, `FlowKeyRoute`; `depth0_of_flowClosed`, `openFactsR_of_openFacts`,
 -- `flowKeyOpen_of_entry`, `keyFrames_of_flowClosed`), on no capstone's path until the gap is closed; A-orphan 85 unmoved.
 def expectedDeadCensus : String :=
-  "population=14460 thm=10486 def=2582 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6262 thm=4490 A-campaign=1451 A-orphan=85 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14462 thm=10488 def=2582 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6262 thm=4490 A-campaign=1451 A-orphan=85 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

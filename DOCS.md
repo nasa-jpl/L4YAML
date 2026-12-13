@@ -58258,3 +58258,55 @@ Five declarations break that `TERMINAL-PREMISE-634` did not: `accum_step_flow`, 
 **Gates.**  Full build green (2671 jobs, 21 warning lines in the log); `run-all-tests` green, adversarial 65463 / 65463 (five new checks); suite runner 869 passed / 0 failed / 151 skipped; event score 347 / 358.  One pin moves: `GateVocabulary` mentions 546 → 547 (this entry names `SForbiddenFree.append` once more than the log did).  No library file changes, so no census of declarations moves and there is no axiom profile to report; the five `P240` pins are `native_decide` in the test file.  `check-closure-log` (gap 639 declared), `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` pass.  `check-hygiene` not run.
 
 **NEXT —** language side: the scan-loop invariant PAID in `ForbiddenFree.lean` — the base as a definition on `ScannerState`, R1–R3 and the field over `scanLoop`, read by no shared file yet; then the `[206]` premise on every continuation result in the projection's shape (`TERMINAL-PREMISE-PROJ-640`), the directive route's restatement priced first, coordinated with the trace lane before the first edit of `StreamAccum.lean`, with item 636's R in its H2 form proved where the route sites read it; then the `[206]` restatement of the grammar (`FLIP-206-ROUTES-634`).  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 639's.  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 641 (2026-12-13)
+
+**`ScannerSurfCorr` STATES that a cursor just behind a line break is at column 0 (new field `line_col`), PAID at every producer of the correspondence and INSTANTIATED (`P241`: 0 exceptions on 43 + 778 states and 528 + 865 preprocess landings behind a break); one library statement gains a premise (`skip_byte_corr`); standard axioms only.**  The field is a `Prop` read off the scanner state and the surface position; no index is added.
+
+**The mandate.**  Item 640's NEXT, language side: "the scan-loop invariant PAID in `ForbiddenFree.lean` — the base as a definition on `ScannerState`, R1–R3 and the field over `scanLoop`, read by no shared file yet".  **Departure, on the owner's word (2026-12-13, "let's do A"):** R3 (a cursor at a line start is at column 0) is held by no invariant — `ScannerSurfCorr` only said the two columns agree, and the step lemmas of items 576–638 drop the fact — so joining one step's free span to the next (`SForbiddenFree.append`) had no premise to read.  Two homes were put to the owner: (A) a field of `ScannerSurfCorr`, a shared structure; (B) about 70 lemmas of `ForbiddenFree.lean` restated to carry it.  A was chosen, unpriced.  Capstone: `parse_iff_grammar`, through `IffGap.verdict` and the `[206]` narrowing.  The trace lane was told before the edit.
+
+**The statement.**
+
+```lean
+line_col : ∀ (pre : List Char) (b : Char), sc.input.toList = pre ++ sp.chars →
+  pre.getLast? = some b → isLineBreakProp b → sc.col = 0
+```
+
+The converse is false (the control below): behind a byte-order mark the column is 0 and no break precedes.
+
+**Predictions** (written before the test and before the edit; scored below).  T1–T4 for the test, E1–E3 for the edit.
+
+**The reading** (`P241`, pinned by `native_decide`; rows: `P234.rows`; "behind a break" is read off the input's characters).
+
+| Reading | Runs | Behind a break | Not at column 0 |
+|---|---:|---:|---:|
+| Reached states | 4152 | 43 | 0 |
+| States advanced 1 / 2 characters | 8304 | 778 | 0 |
+| Preprocess landings, reached | 3412 | 528 | 0 |
+| Preprocess landings, advanced | 6039 | 865 | 0 |
+| Control: column 0, neither behind a break nor at offset 0, reached | 946 | | 15 |
+
+**The edit.**  24 library files, 5 test and guard files.
+- **Where the field is proved, not relayed (15 sites).**  `initial_corr` (the prefix is empty); `advance_non_newline_corr` (the character passed is the prefix's last, and is no break — new helper `getLast_of_split`); `advance_newline_corr`, `advance_cr_corr` (the column is 0); `skip_byte_corr` (new premise `isLineBreakProp c → sc.col = 0`, paid at its five callers from the `\r` step's column); `consumeBOM_corr` and the BOM arm of the stream's prefix in `StreamAccum.lean` (the column is 0); the `:` step of `ScanChainGrowth.lean` (the `:` is no break); the two field-wise transports (`ScannerSurfCorr_transfer`, `corr_congr`).
+- **`consumeNewline_unconditional_corr`** read its `\r` arm through `advance_corr`, which forgets which character was passed; it now reads `advance_cr_corr`.  Its statement is unchanged.
+- **Relays.**  266 mentions of `.line_col` in the library: constructions that rebuild the structure field by field take one more component.
+- **Test file.**  37 hand-built witnesses of `ScannerSurfCorr` take the field from one helper (`lineCol_of`: the given prefix, and either its last character is no break or the column is 0, by `native_decide`).  Item 639's one witness (`hcp` in `P239.empty_close`) takes it the same way.
+- **A docstring corrected where it lives:** `consumeBOM_corr` said nothing but `col_eq` mentions the column.
+
+**What the reading does not say.**  The tally reads "behind a break" off character indices, not through the field's `pre`.  No reader of the field beyond the relays exists yet: the scan-loop invariant is the next item.
+
+**Predictions, scored.**
+
+| | Prediction | Result |
+|---|---|---|
+| T1 | reached states: 0 exceptions; 900–950 states behind a break | HELD on exceptions; REFUTED on the count (43): item 640's 931 counted the stream's start and marker ends as line starts, this reading counts only a preceding break |
+| T2 | advanced 1 / 2: 0 exceptions | HELD |
+| T3 | preprocess landings: 0 exceptions | HELD |
+| T4 | the control fails exactly 15 times at reached states | HELD |
+| E1 | at most 40 sites need a proof rather than one more component | HELD in the library (15); with the test file's 37 witnesses, 52 |
+| E2 | 25–33 files edited | HELD: 30 with this log |
+| E3 | no statement outside the structure changes | REFUTED: `skip_byte_corr` takes a premise (a raw offset skip keeps the column, so the field needs the skipped character's column fact) |
+
+**Gates.**  Full build green (2671 jobs, 21 warning lines in the log), on the base holding item 639; `run-all-tests` green, adversarial 65467 / 65467 (two new checks); suite runner 869 passed / 0 failed / 151 skipped; event score 347 / 358.  Pins moved, all populations: `SurfaceSpanCensus` `corrFields` 5 → 6 (the field); `GhostIndexCensus` `ScannerSurfCorr` row `prop` 7 → 11, `scalar` 4 → 6 (the field's binders and hypotheses; `ghost=0`, `or=0` unchanged); `NarrowingWorthCensus` theorems 6733 → 6735 and dead census population / theorems 14460 → 14462 / 10486 → 10488 (`getLast_of_split` and one more, taken to be the field's projection, not read off; `unreached` unchanged); `ProducerDerivation` `corrHyp` 733 → 734 (the declaration that moved it was not read off).  Axioms of `getLast_of_split`, `initial_corr`, the three `advance_*_corr`, `skip_byte_corr` and `corr_congr`: `propext`, `Classical.choice`, `Quot.sound`.  `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` pass.  `check-hygiene` not run.
+
+**NEXT —** language side: the scan-loop invariant PAID in `ForbiddenFree.lean`, reading `line_col` as the joint premise of `SForbiddenFree.append` — the base as a definition on `ScannerState` (the token reading of item 640, or the end of the last `---` / `...` line start before the cursor read off the input, tested first behind a byte-order mark), the step facts and the field over `scanLoop`; then the `[206]` premise on every continuation result in the projection's shape (`TERMINAL-PREMISE-PROJ-640`), the directive route's restatement priced first; then the `[206]` restatement of the grammar (`FLIP-206-ROUTES-634`).  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 639's.  Surface side: item 602's NEXT.

@@ -34,7 +34,7 @@ open L4YAML.Grammar
 
 lemma emit_corr (sc : ScannerState) {sp : SurfPos} (hcorr : ScannerSurfCorr sc sp)
     (tok : YamlToken) : ScannerSurfCorr (sc.emit tok) sp :=
-  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
 
 lemma tokens_advance (sc : ScannerState) : sc.advance.tokens = sc.tokens := (keeps_advance sc).1
 
@@ -69,12 +69,12 @@ lemma scanBlockEntry_accepts (sc : ScannerState) {sp sp' : SurfPos}
         pushSequenceIndent_corr sc _ hcorr _ (Int.natCast_nonneg _)
       have h := advance_corr (emit_corr _ hind .blockEntry) (by decide) (by decide)
       simp only [htab, Bool.false_eq_true, ite_false, hsame, hval]
-      exact ⟨_, rfl, ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩,
+      exact ⟨_, rfl, ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩,
         by simp [tokens_advance, ScannerState.emit, pushSequenceIndent_currentPos]⟩
     · rename_i hf
       have hf' : sc.inFlow = true := by simpa using hf
       have h := advance_corr (emit_corr _ hcorr .blockEntry) (by decide) (by decide)
-      exact ⟨_, rfl, ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩,
+      exact ⟨_, rfl, ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩,
         by simp [tokens_advance, ScannerState.emit]⟩
 
 lemma pushMappingIndent_inFlow (sc : ScannerState) (col : Int) :
@@ -112,7 +112,7 @@ lemma scanKey_accepts (sc : ScannerState) {sp sp' : SurfPos}
         | cons d tl => rw [(peek_of_corr h).1]; intro e; exact htab (by simpa using e)
       split
       · rename_i e; exact absurd e hpk
-      · exact ⟨_, rfl, ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩,
+      · exact ⟨_, rfl, ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩,
           by simp [tokens_advance, ScannerState.emit, pushMappingIndent_currentPos]⟩
     · rename_i hf
       have hf' : sc.inFlow = true := by simpa using hf
@@ -120,7 +120,7 @@ lemma scanKey_accepts (sc : ScannerState) {sp sp' : SurfPos}
       have hfl : (sc.emit .key).advance.inFlow = true := by
         rw [advance_inFlow]; exact hf'
       simp only [hfl, Bool.not_true, Bool.false_eq_true, ite_false]
-      exact ⟨_, rfl, ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩,
+      exact ⟨_, rfl, ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩,
         by simp [tokens_advance, ScannerState.emit]⟩
 
 /-! ## `:` -/
@@ -183,7 +183,7 @@ lemma scanValue_accepts (sc : ScannerState) {sp sp' : SurfPos}
       · rfl
     unfold scanValue
     simp only [bind, Except.bind, hval, hitc, htc]
-    exact ⟨_, rfl, ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩,
+    exact ⟨_, rfl, ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩,
       by simp [tokens_advance, ScannerState.emit, scanValuePrepare_currentPos,
         scanValueClearKey_currentPos]⟩
 
