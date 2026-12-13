@@ -31094,6 +31094,85 @@ def testKeyBehindOpenPark (state : IO.Ref TestCollector) : IO Unit := do
   check state "P226 G2 `a:⏎b: c`: the key behind the open `:` is saved at the level's column and its `:` keeps the level; so behind an open `?` and an open `-`; `a:⏎ b: c` opens a second level" P226.g2
   check state "P226 G3 `a:⏎  -⏎b: c`: the preprocess before `b` pops the open `-`'s sequence level, the key is saved at the mapping level's column and its `:` keeps the level; `a:⏎  -⏎ b: c` is refused" P226.g3
 end P226Test
+namespace P228
+/-! **Priority 228 (item 628): the block-scalar walk's half of the scanner-side `[206]` fact, by
+statement first.**  Two statements, neither in the library: over every state, fuel, content indent
+and accumulator, the state `collectBlockScalarLoop` returns stands on the input and the span to it
+is `[206]`-free (no premise on the start); and the same for `scanBlockScalar sc = .ok s'` (no
+premise on the character under the cursor).  The span is read by `P172.forbiddenFree`. -/
+
+def extra : List String :=
+  ["|\n---\n", "|\n a\n--- b", "|\n ---\n", "|\n---x\n", "|\r\n... ", "|\n\n\n--- a", "|1\n ---\n", "|\n---",
+   ">\n a\n\n...", "k: |\n  a\n...\n", "- >\n  a\n---\n- b", "|\n\uFEFF---", "|2\n  a\n ---\n--- ", "|\n a\r--- ",
+   "| # c\n---", "|+\n \n...\n", "|\n \n \n---\t", ">-\n...x\n... ", "k: |\n ---\n--- |\n ...\n...", "|\n  \n--- "]
+def rows : List String := P174.corpusRows ++ P174.fixtures ++ extra
+
+/-- (runs, across a line, not free, endBad; runs from a `[206]` start, of those consuming > 0). -/
+def walkL (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut cross := 0; let mut bad := 0; let mut endBad := 0; let mut m := 0; let mut mc := 0
+  for i in rows do
+    for sc0 in P166.statesOf i do
+      for j in [0, 1, 2] do
+        let sc := P176.advN j sc0
+        for fuel in [0, 1, 2, sc.inputEnd - sc.offset + 1] do
+          for ci in [0, 1, 2, 4] do
+            for acc in ["", "x\n"] do
+              let (_, s') := collectBlockScalarLoop sc acc fuel ci sc.inputEnd
+              n := n + 1
+              if s'.line > sc.line then cross := cross + 1
+              if !P177.endOk i s' then endBad := endBad + 1
+              if !(P176.spanFree i sc.offset s'.offset sc.col && P177.endOk i s') then bad := bad + 1
+              if !P177.h0 i sc then
+                m := m + 1
+                if s'.offset != sc.offset then mc := mc + 1
+  return (n, cross, bad, endBad, m, mc)
+
+/-- (at `|`/`>`: return, across a line, not free; off: return, not free; endBad over all). -/
+def walkS (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut cross := 0; let mut bad := 0; let mut m := 0; let mut mbad := 0; let mut endBad := 0
+  for i in rows do
+    for sc0 in P166.statesOf i do
+      for j in [0, 1, 2] do
+        let sc := P176.advN j sc0
+        match scanBlockScalar sc with
+        | .ok s' =>
+          let free := P176.spanFree i sc.offset s'.offset sc.col && P177.endOk i s'
+          if !P177.endOk i s' then endBad := endBad + 1
+          if sc.peek? == some '|' || sc.peek? == some '>' then
+            n := n + 1
+            if s'.line > sc.line then cross := cross + 1
+            if !free then bad := bad + 1
+          else
+            m := m + 1
+            if !free then mbad := mbad + 1
+        | .error _ => pure ()
+  return (n, cross, bad, m, mbad, endBad)
+
+/-- The offset the step returns at from the start of `i`. -/
+def off (i : String) : Option Nat := (scanBlockScalar (ScannerState.mk' i)).toOption.map (·.offset)
+
+def g1 : Bool := walkL rows == (384768, 41964, 0, 0, 12384, 0)
+def g2 : Bool := walkS rows == (66, 65, 0, 4547, 0, 0)
+def g3 : Bool :=
+  [("|\n---\n", 2), ("|\n a\n--- b", 5), ("|\n ---\n", 7), ("|\n---x\n", 7), ("|\r\n... ", 3),
+   ("|\n\n\n--- a", 4), ("|1\n ---\n", 8), ("|\n---", 2)].all fun (i, k) => off i == some k
+/-- Observed, for the `scans` leg: a blank line more indented than a following marker line is
+refused; the same body at the end of input is accepted. -/
+def g4 : Bool := off "|\n \n..." == none && off "|+\n \n...\n" == none && off "|\n \n" == some 4
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+example : g4 = true := by native_decide
+end P228
+
+namespace P228Test
+def testBlockScalarWalkForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P228 G1 `collectBlockScalarLoop`: 384768 runs, 41964 across a line, 0 not free, 0 off the input; 12384 from a `[206]` start, all consuming nothing" P228.g1
+  check state "P228 G2 `scanBlockScalar`: 66 steps at `|` / `>` (65 across a line) and 4547 off one, 0 not free" P228.g2
+  check state "P228 G3 the walk stops at a marker line and reads through an indented or trailed look-alike (8 fixtures)" P228.g3
+  check state "P228 G4 observed: `|⏎␠⏎...` is refused, `|⏎␠⏎` is accepted" P228.g4
+end P228Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -31622,6 +31701,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P224Test.testStepWrites state
   P225Test.testKeyOfLaterEntry state
   P226Test.testKeyBehindOpenPark state
+  P228Test.testBlockScalarWalkForbiddenFree state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

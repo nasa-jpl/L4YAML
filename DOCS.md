@@ -57700,3 +57700,48 @@ Against item 620's `TAIL-GUARD-FLOWOPEN-620` (12 / 3) the reader costs one site,
 **Gates.**  No guard pin moved and no library file changed; `Tests/AdversarialInstantiation.lean` unchanged.  `Scripts/Docs/ClosureLog.lean`: gap row `(626, "item-627-2026-12-13")`.  Item 624's stale sentence about item 622 as a gap is removed where it stood (§5).  Full `lake build` exit 0; `lake run run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` pass.  Not run: suiterunner, eventscore, `check-hygiene`.
 
 **NEXT —** the fallback lane is parked here, priced: the guarded restatement costs 13 sites and one new step lemma (`openAt` false across a property run's content step) and removes no `∨ True` until the cover's floor at the reader is also carried.  Whoever resumes it states and tests that step lemma on the park's own index first.  The trace lane's NEXT is item 625's (and item 626's when it lands).  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 628 (2026-12-13)
+
+**The block-scalar walk's half of the scanner-side `[206]` fact STATED and INSTANTIATED (`P228`: 0 exceptions on 384768 loop runs and 4613 steps); no library edit, nothing proved.**  Two statements, tested before any proof: the loop `collectBlockScalarLoop` and the step `scanBlockScalar` each end on the input with a `[206]`-free span behind them, with no premise on the start.  The walk's own terminator at a marker line is observed on 12384 runs that start at one and consume nothing.
+
+**The mandate.**  Item 627 parked the fallback lane.  This item takes up the language side where item 577's NEXT left it: "Language side: (1b) continued, one walk per item — the block scalar (its body is read by indentation, and a `[206]` line start is at column 0: the walk owes its own terminator at a marker), then the comment / blank-line preprocess and the directive line".  It is step 3.1 of the plan agreed with the owner for `parse_iff_grammar`: the prerequisites of `IffGap.verdict`.  Capstone: `parse_iff_grammar` (through `parse_iff_grammar_of_gap`); chain: this walk → the `[206]` field on the accumulation invariant → the `[206]` restatement of the grammar → `verdict` re-asked.
+
+**The statements** (in this entry only; not in the library, not proved).
+
+- **L** (`collectBlockScalarLoop_forbiddenFree`): for `ScannerSurfCorr sc sp` and every `raw`, `fuel`, `contentIndent`, the state `s'` of `collectBlockScalarLoop sc raw fuel contentIndent sc.inputEnd` has `∃ sp', ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp'`.
+- **S** (`scanBlockScalar_forbiddenFree`): for `ScannerSurfCorr sc sp` and `scanBlockScalar sc = .ok s'`, `∃ sp', ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp'`.
+
+Unlike the quoted loops (item 577) neither carries a premise on the start: the loop tests `s.col == 0 && atDocumentBoundary s` before it reads a line, and the step reads its indicator and header on the line it starts on.
+
+**Predictions** (written before the run, `scratch/628-predictions.md`).  B1: L has 0 runs not free and 0 off the input.  B2: 1000 or more runs cross a line.  B3: every run from a `[206]` start consumes nothing; 20 or more.  B4: S at `|` / `>`: 0 not free, 20 or more return, 10 or more across a line.  B5: S off `|` / `>`: 0 not free, because such a step is refused.  B6: eight fixtures stop at offsets 2, 5, 7, 7, 3, 4, 8, 2.
+
+**The reading** (`P228`, pinned by `native_decide`; rows: `P174.corpusRows`, `P174.fixtures` and 20 block-scalar fixtures; every state `scan` reaches, advanced by 0 / 1 / 2 characters).
+
+| Reading | Runs | Across a line | Not free | Off the input |
+|---|---:|---:|---:|---:|
+| L: fuel 0 / 1 / 2 / the scanner's own, content indent 0 / 1 / 2 / 4, empty and non-empty accumulator (`g1`) | 384768 | 41964 | 0 | 0 |
+| L from a `[206]` line start (`g1`) | 12384 | 0, none consumes | 0 | 0 |
+| S at `|` / `>` (`g2`) | 66 | 65 | 0 | 0 |
+| S off `|` / `>` (`g2`) | 4547 | not counted | 0 | 0 |
+
+`g3`: from the start of the input the step stops at the marker in `|⏎---⏎` (2), `|⏎ a⏎--- b` (5), `|⏎⏎⏎--- a` (4), `|` CR LF `... ` (3) and `|⏎---` (2), and reads through the look-alike in `|⏎ ---⏎` (7), `|⏎---x⏎` (7) and `|1⏎ ---⏎` (8).
+
+**Observed, for the `scans` leg** (`g4`; not read against the grammar).  `|⏎␠⏎...` and `|+⏎␠⏎...⏎` are refused with `blockScalarIndentMismatch`: the indent auto-detection reads the marker line as a content line less indented than the blank line before it.  `|⏎␠⏎` is accepted.  If the grammar holds the first two, each is a counterexample to `IffGap.scans`; that is a question for the item that states `scans`.
+
+**Limits.**  A tally, not a proof.  The span is read by `P172.forbiddenFree`, the `Bool` reading, not by `SForbiddenFree`.  S is exercised on 66 block-scalar steps only; the 4547 steps off an indicator are the step run on states the dispatcher never gives it.
+
+**Predictions, scored.**
+
+| | Prediction | Verdict |
+|---|---|---|
+| B1 | L: 0 not free, 0 off the input | HELD |
+| B2 | 1000 or more across a line | HELD (41964) |
+| B3 | a run from a `[206]` start consumes nothing; 20 or more | HELD (12384) |
+| B4 | S at `|` / `>`: 0 not free; 20 / 10 or more | HELD (66 / 65) |
+| B5 | S off `|` / `>`: 0 not free, by refusal | HELD on the count, REFUTED on the reason: 4547 such steps return (the step advances past any character and reads a header), each with a free span |
+| B6 | the eight offsets | HELD |
+
+**Gates.**  No library file and no guard pin changed.  `Tests/AdversarialInstantiation.lean`: `P228`, `P228Test`.  Full `lake build` exit 0; `lake run run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` pass.  Not run: suiterunner, eventscore, `check-hygiene`.
+
+**NEXT —** language side: prove L and S in `ForbiddenFree.lean` beside the plain and quoted walks (L by induction on the fuel, the marker test giving the free line start; S through the header, the comment skip and the newline by `SBlankRun`), on the owner's word; then the comment / blank-line preprocess and the directive line, one walk per item; then the field on the accumulation invariant, priced by a flip.  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 626's.  Surface side: item 602's NEXT, which this entry does not replace.
