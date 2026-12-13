@@ -436,7 +436,7 @@ def expectedTrans : List Name :=
    -- 2026-12-06 (item 569): the biconditional from `IffGap` calls `scan_trace_of_gap` in its forward direction.
    `L4YAML.Proofs.Serialization.TraceOf.Converse.parse_iff_grammar_of_gap,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SDepth0.step,
-   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_entry,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKey_of_steps,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_of_depth0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_step,

@@ -139,13 +139,60 @@ def SepCommentedArm (n : Nat) (s s' : SurfPos) : Prop :=
     that reaches a `:`: the key crosses no line, and a `:` follows it, so the
     input did not run out.
 
-    **Nothing in the library holds either fact** (item 233).  `BreakBetween`
-    occurs in the type of twenty-five declarations, eleven here and fourteen
-    in `SurfaceSpan`, and in none anywhere else; what `[193]` states is a fact
-    about the scanner's line counter, and the scanner/surface correspondence
-    carries characters, a column, an offset and an indent bound, but not the
-    line.  `Tests/Guards/Proofs/SurfaceSpanCensus.lean` §8 keeps the count. -/
+    A scanner byte limit suffices for the first fact, without extending
+    the scanner/surface correspondence (`noBreak_of_byteLimit`). -/
 def SepResidue (s s' : SurfPos) : Prop := BreakBetween s s' ∨ atEnd s'
+
+open L4YAML.CharPredicates
+
+/-- UTF-8 bytes available before the first LF or CR. -/
+def lineBytes (s : SurfPos) : Nat :=
+  (String.ofList (s.chars.takeWhile fun c => !isLineBreakBool c)).utf8ByteSize
+
+/-- The closing cursor is strictly beyond the first line of the opening cursor. -/
+def PastLine (s t : SurfPos) : Prop :=
+  lineBytes s + (String.ofList t.chars).utf8ByteSize < (String.ofList s.chars).utf8ByteSize
+
+lemma noBreak_of_byteLimit {s t : SurfPos} (h : ¬ PastLine s t) : ¬ BreakBetween s t := by
+  rintro ⟨pre, hpre, x, hx, hbr⟩
+  apply h
+  unfold PastLine lineBytes
+  unfold Span at hpre
+  rw [hpre]
+  clear h hpre
+  induction pre with
+  | nil => simp at hx
+  | cons c p ih =>
+    have hc := Char.utf8Size_pos c
+    cases hcb : isLineBreakBool c with
+    | true =>
+      simp [hcb]
+      omega
+    | false =>
+      have hne : x ≠ c := by
+        rintro rfl
+        exact Bool.noConfusion (hcb.symm.trans ((CharPredicates.isLineBreak_iff x).mpr hbr))
+      have hi := ih ((List.mem_cons.mp hx).resolve_left hne)
+      simp [hcb] at hi ⊢
+      omega
+
+lemma pastLine_of_break {s t : SurfPos} (h : BreakBetween s t) : PastLine s t :=
+  Classical.byContradiction fun hn => noBreak_of_byteLimit hn h
+
+lemma PastLine.residue {s t : SurfPos} (h : PastLine s t) (hs : t.chars <:+ s.chars) :
+    SepResidue s t := by
+  obtain ⟨p, hp⟩ := hs
+  by_cases hb : ∃ c ∈ p, isLineBreakProp c
+  · exact .inl ⟨p, hp.symm, hb⟩
+  have hall : ∀ c ∈ p, (!isLineBreakBool c) = true := by
+    intro c hc
+    cases he : isLineBreakBool c with
+    | false => rfl
+    | true => exact absurd ⟨c, hc, (CharPredicates.isLineBreak_iff c).mp he⟩ hb
+  unfold PastLine lineBytes at h
+  rw [← hp, List.takeWhile_append_of_pos hall] at h
+  simp at h
+  omega
 
 /-- **The residue widens.**  An interior residue is a residue of any span that
     brackets it — the property `True` was standing in for at item 228's

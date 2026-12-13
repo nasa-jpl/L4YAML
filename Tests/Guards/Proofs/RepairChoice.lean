@@ -246,7 +246,7 @@ def expectedThread : String :=
 -- 2026-12-03 (item 558): thread 23 → 24 — `flow_open_step` consumes `accum_step_flow_pairK` and joins the thread.
 -- 2026-12-04 (item 561): thread 24 → 25, prodThread 28 → 29, shared 19 → 20 — `SDepth0.step` calls `scanNextToken_accum_step` and joins the thread.
 -- 2026-12-05 (item 566): thread 26 → 27 — `flow_open_of_depth0` calls `flow_open_step`.
-  "thread=28 prodThread=30 shared=21 capstones=2 rings=8"  -- item 639: +1, `flowKeyOpen_of_entry` calls `flow_open_step`
+  "thread=28 prodThread=31 shared=22 capstones=2 rings=8"  -- flowKey_of_steps uses both flow_open_step and flow_fold_step
 -- 2026-12-06 (item 569): thread 26 → 27, prodThread 29 → 30, shared 20 → 21 — `parse_iff_grammar_of_gap` calls `scan_trace_of_gap` and joins the thread.
 
 /-- The first ring: the five library consumers item 238 named, and item 239's
