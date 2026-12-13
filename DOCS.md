@@ -57985,3 +57985,50 @@ P carries no premise on the start, as item 630's loop: a `[206]` line start stan
 **Gates.**  No library file and no guard pin changes.  `Tests/AdversarialInstantiation.lean`: `P234`, `P234Test`.  Both flips were run on the tree before item 633 landed; the three files they patch are identical on this tree, and both specs pass `--dry` on it.  Two flip specs added under `scripts/flips/`.  Full `lake build` exit 0 (2671 jobs); `lake run run-all-tests` green (adversarial 65441 / 65441); `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` green.  `suiterunner`, `eventscore` and `check-hygiene` not run.
 
 **NEXT —** language side, on the owner's word: the document base as an index of `PendingNode` and the `[206]` premise on every continuation result, with the field "free from the base to the cursor" fed by the step lemmas of items 630 and 632; first the lemma "free from the base gives free from the document's own start", stated and swept; then the `[206]` restatement of the grammar (`FLIP-206-ROUTES-634`).  The trace lane has nothing in flight that restates `PendingNode` or a route type.  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 633's.  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 636 (2026-12-13)
+
+**The restriction of a `[206]`-free span to a later start STATED and INSTANTIATED (`P236`: 0 exceptions on 13700 pairs); its premise is "the start is not a `[206]` line start" (H2: 0 exceptions on 1073 returned steps without a marker), not the premise `SForbiddenFree.tail` takes (H1: refuted on 15 states behind a byte-order mark); no library edit.**  The route sites of item 634 can pay the restriction from the fact the dispatch already holds.
+
+**The mandate.**  Item 635 is the trace lane's, not landed when this is written (declared gap); this entry answers item 634's NEXT, language side, its first clause: "first the lemma "free from the base gives free from the document's own start", stated and swept".  No departure.  Capstone: `parse_iff_grammar` (through `parse_iff_grammar_of_gap`); chain: this restriction → the route sites' `[206]` premise (item 634) → the `[206]` restatement of the grammar → `IffGap.verdict` re-asked.
+
+**The statements** (R's H2 form is not in the library and not proved).
+
+- **R**: `SForbiddenFree b e`, `b.chars = p ++ m.chars` and a premise on `m` give `SForbiddenFree m e`.
+- **H1**: `m.col = 0 → SLineStart b p`.  R under H1 is `SForbiddenFree.tail`, in the library.
+- **H2**: `m.col = 0 → ¬ SCForbidden ⟨m.chars, 0⟩`.  R under H2 is a variant of `tail`: the one split H1 serves (`pre = []`) is the one H2 answers directly.
+- **Source of H2**: for `ScannerSurfCorr sc m` and `scanNextToken sc = .ok (some s')` emitting no `---` / `...` token, H2 holds at `m`.
+
+**Predictions** (written before each run, `scratch/636-predictions.md`).  P1: H1 fails on at most 5 reached states, all behind a byte-order mark.  P2: H2 fails on more than 300.  P3: H1 ∨ H2: 0 exceptions.  P4: R on pairs of reached states of one document: 0 not free.  P5: the same pairs with `m` advanced by one character: at least 1 not free.  P6 (second run): H2 has 0 exceptions on column-0 states whose step emits no marker or does not return a state.  P7: the same on states advanced by 1 / 2 characters.
+
+**The reading** (`P236`, pinned by `native_decide`; rows: `P234.rows`; the base is `P234.lastMarkerEnd`).
+
+| Reading | Runs | Exceptions |
+|---|---:|---:|
+| H1 at column-0 reached states | 946 | 15 |
+| H2 at column-0 reached states | 946 | 153 |
+| H1 ∨ H2 | 946 | 5 |
+| H2, step returns a state without a marker (reached; advanced 1 / 2) | 710; 363 | 0; 0 |
+| H2, step refused or ended (reached; advanced 1 / 2) | 79; 146 | 2; 29 |
+| R on pairs `m ≤ e` of one document, `b..e` free (G2) | 13700 | 0 |
+| Control: restricted span without H2 (G5) | 2 | 2 not free |
+
+The 15 H1 exceptions all stand just behind a byte-order mark: the scanner's column is 0 there and no line break precedes.  The 5 that also fail H2 are a `---` / `...` there, and their step emits the marker.  The 31 refused steps failing H2 are refusals of a marker (`documentMarkerInFlow`, `underIndentedFlowContent`, `trailingContentAfterDocEnd`, `directiveWithoutDocument`), read off one unpinned listing.
+
+**What the reading does not say.**  A tally, not a proof.  Spans are read by `P176.spanFree`, not by `SForbiddenFree`; H2 by `P177.h0`.  "Reached states" is wider than "states at which a route is built".  The pairs of P5 (`m` advanced by one character) found no failure and are not pinned: G5 is the only control for R, on two hand-written inputs.
+
+**Predictions, scored.**
+
+| | Prediction | Result |
+|---|---|---|
+| P1 | H1 fails on at most 5, all behind a byte-order mark | REFUTED on the count: 15; all behind a byte-order mark |
+| P2 | H2 fails on more than 300 | REFUTED: 153 |
+| P3 | H1 ∨ H2: 0 | REFUTED: 5 — a marker behind a byte-order mark; H1 is not the premise |
+| P4 | R on pairs: 0 not free | HELD: 0 of 13700 |
+| P5 | pairs with `m` advanced: at least 1 not free | REFUTED: 0 of 10216 — an advanced state is at column 0 only behind a line break; the control had to be written by hand (G5) |
+| P6 | H2: 0 where the step emits no marker or does not return | REFUTED: 2 refused steps fail; 0 of 710 where the step returns — the source of H2 is a returned step |
+| P7 | the same, advanced 1 / 2 | REFUTED the same way: 29 refused; 0 of 363 returned |
+
+**Gates.**  No library file and no guard pin changes.  `Tests/AdversarialInstantiation.lean`: `P236`, `P236Test`.  `Scripts/Docs/ClosureLog.lean`: gap row for item 635.  Full `lake build` exit 0 (2671 jobs); `lake run run-all-tests` green (adversarial 65450 / 65450); `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` green.  `suiterunner`, `eventscore` and `check-hygiene` not run.
+
+**NEXT —** language side, on the owner's word (given 2026-12-12): the document base as an index of `PendingNode`, alone and with no new obligation, coordinated with the trace lane; then the `[206]` premise on every continuation result (`TERMINAL-PREMISE-634`), with R's H2 form proved where the route sites read it; then the `[206]` restatement of the grammar (`FLIP-206-ROUTES-634`).  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 635's.  Surface side: item 602's NEXT, which this entry does not replace.
