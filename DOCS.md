@@ -58156,3 +58156,71 @@ No premise beside the surface correspondence.  The left disjunct is informative 
 **Gates.**  Library: `ForbiddenFree.lean` only (+705 / −11 lines; 29 new lemmas, `skipToContentLoop_forbiddenFree` re-derived).  Pins moved, all population, none shrink-only, all caused by the new lemmas (which declaration moved which per-function reading was not read off the census): `ProducerDerivation` `corrHyp` 705 → 732; `DispatchPrice` `stepHolders` 2232 → 2247, `dispHolders` 456 → 461, `scanNextToken_dispatchContent` decls 206 → 207, `scanNextToken_preprocess` decls 315 → 316; `ParkGapWidth` the same two holders and `scanNextToken_dispatchBlockIndicators` holders 159 → 160; `GateVocabulary` names 117 → 119, mentions 542 → 546; `DeadDeclarationCensus` population 14408 → 14437, unreached 6210 → 6239, A-campaign 1399 → 1428.  `GhostIndexCensus` unmoved.  `Tests/AdversarialInstantiation.lean`: `P238`, `P238Test`.  `Scripts/Docs/ClosureLog.lean`: gap row for item 637; item 635's dropped.  Axioms (`#print axioms` on 17 of the declarations, the step lemma and the four dispatchers among them): `propext`, `Classical.choice`, `Quot.sound`; `dispatchContent_forbiddenFree` and `scanNextToken_forbiddenFree` also hold the two `native_decide` sites of `isPlainSafe_not_newline`, as `scanPlainScalar_forbiddenFree` already did; no `sorryAx`.  Full `lake build` exit 0 (2671 jobs, 12 warnings) on the tree merged with item 635; `lake run run-all-tests` green (adversarial 65457 / 65457); `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` green.  `suiterunner`, `eventscore` and `check-hygiene` not run.
 
 **NEXT —** language side: the document base as an index of `PendingNode` **together with** its field "the span from the base to the scanner's cursor is `[206]`-free" — priced by flip first, then built, its step case paid by `scanNextToken_forbiddenFree` and its marker case by moving the base; coordinated with the trace lane before the first edit of `StreamAccum.lean`.  Then the `[206]` premise on every continuation result (`TERMINAL-PREMISE-634`), with item 636's R in its H2 form proved where the route sites read it; then the `[206]` restatement of the grammar (`FLIP-206-ROUTES-634`).  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 635's.  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 640 (2026-12-13)
+
+**The document base read as a PROJECTION of the scanner state: its three step facts STATED and INSTANTIATED (`P240`: 0 exceptions on 7385 steps without a marker, 788 marker steps, 1713 line-start states and 738 end-of-input states) and the continuation premise PRICED against it (`TERMINAL-PREMISE-PROJ-640` 84 errors / 38 declarations, against `TERMINAL-PREMISE-634` 75 / 33 on the same tree); no fifth index on `PendingNode` is needed; no library edit.**  The base is the end of the last `---` / `...` token of `sc.tokens`, so the `[206]` field is a fact about the scan loop alone and the stored routes name the base through the scanner they are stored at.
+
+**The mandate.**  Item 639 is the trace lane's, not written when this is (declared gap).  Item 638's NEXT, language side: "the document base as an index of `PendingNode` **together with** its field "the span from the base to the scanner's cursor is `[206]`-free" — priced by flip first, then built".  **Departure, on the owner's word (2026-12-13, chosen between the two):** before a fifth index, the base as a projection of the scanner state (Rule 8's third kind) — the scanner-only invariant stated and tested first, then the continuation premise priced against it; the index only if the continuations cannot be typed without it.  Capstone: `parse_iff_grammar`, through `IffGap.verdict` and the `[206]` narrowing.
+
+**The statements** (none proved here).  `B sc` is `P234.lastMarkerEnd sc`: offset + 3 and column 3 of the last `.documentStart` / `.documentEnd` token of `sc.tokens`, `(0, 0)` when there is none.
+- **Field.**  At every state `scan` reaches, the span from `B sc` to the cursor is `[206]`-free (item 634's F, `P234` G3: 0 of 4152).
+- **R1.**  A returned step that emits no marker has `B s' = B sc`.
+- **R2.**  A returned step that emits a marker has the cursor of `s'` at `B s'`.
+- **R3.**  A cursor at a line start seen from `B sc` (at the base with the base at column 0, or behind a line break) is at column 0 — the joint premise of `SForbiddenFree.append`, at reached states and at the preprocess landing of a returned step.
+
+The field's proof over `scanLoop` is then: a marker step resets the span to empty (R2); any other step appends the step's free span (`scanNextToken_forbiddenFree`) to the span so far (R1, `SForbiddenFree.append` under R3).
+
+**Predictions.**  Six for the test (R1–R6) and four for the flips (F1–F4), each written before its instrument ran; scored below.
+
+**The reading** (`P240`, pinned by `native_decide`; rows: `P234.rows`).
+
+| Reading | Runs | Exceptions |
+|---|---:|---:|
+| R1, reached states; advanced 1 / 2 characters | 2873; 4512 | 0; 0 |
+| R2, reached; advanced | 376; 412 | 0; 0 |
+| R3 at states, reached; advanced | 931; 782 | 0; 0 |
+| R3 at preprocess landings, reached; advanced | 1291; 730 | 0; 0 |
+| Control, the converse of R3 (column 0 gives a line start), reached | 946 | 15, behind a byte-order mark |
+| End-of-input state (`.ok none`) free from its base | 738 | 0 |
+
+**The price.**  `scripts/flips/item640_terminal_premise_projection.json` is item 634's second flip with the base named: `DocStream b s e := DocFree640 b e → SLYamlStream s e`, the base `DocBase640 sc` (an opaque `ScannerState → SurfPos`) in `PendingNode`, in the five definitions that bind a scanner and in 21 lemma statements; a section variable in the statements that hold no scanner (the route lemmas); a placeholder inside proofs.  Five scanner-free definitions (`ExplValueLine`, `SeqEntryTail`, `MarkerNodeRoute`, `PropsRideRoute`, `PropsNodeRoute`) take the base as an explicit argument (88 use lines).  354 hunks, all in `StreamAccum.lean`.
+
+| Reading, first layer of one file | Errors | Declarations |
+|---|---:|---:|
+| `TERMINAL-PREMISE-634`, rerun on this tree | 75 | 33 |
+| `TERMINAL-PREMISE-PROJ-640` | 84 | 38 |
+
+The 84, by what the message names:
+- **53 premise sites** — one base on both sides: a route must take the premise, a closer must pay it.  The kind item 634 priced.
+- **13 transport sites in 5 declarations** — `DocBase640 sc` against `DocBase640 s'` (9) or `DocBase640 s_prep` against `DocBase640 s'` (4): `colon_fires_props_key` 4, `colon_fires_implicit_key` 4, `accum_content_on_pendingBlock_indented` 2, `accum_content_on_pendingMapValue_indented` 2, `accum_structural_pending` 1.  Each is paid by R1 (and its preprocess half) — except the next.
+- **The directive route is not an equality.**  The site in `accum_structural_pending` hands `h_dir_route_old`, stored before the directive document's own `---`, to `structural_dispatch_after_directives` behind it: the base moves across the marker (R2).  That continuation's premise must be read from the base behind its marker; the restatement is not priced.  An index would meet the same site.
+- **7 artifacts of the flip** (a placeholder the rewrite left undetermined) and **11 unclassified** (unsolved goals and mismatches that name no base).
+
+Five declarations break that `TERMINAL-PREMISE-634` did not: `accum_step_flow`, `colon_fires_implicit_key`, `colon_fires_props_key`, `compact_open_map`, `content_dispatch_routed`.
+
+**What the reading does not say.**
+- The tally reads spans by `P176.spanFree` and line starts off the input's characters, not by `SForbiddenFree` / `SLineStart`.  "End of marker" is offset + 3 by this reading: marker tokens record a zero-width end.
+- The flip is a floor: one file's first layer.  `StreamBridge.lean`, `ContentBridge.lean` and the guard modules are behind it.
+- Which scanner a statement names was chosen by script and corrected twice from the errors (21 lemmas); the spec is that result, not a design.
+- `lake exe scripts-flip` on this spec stops at Lean's 100-error cap (it reports 101).  The 84 is `lake env lean -DmaxErrors=5000` on the patched file, taken twice (the second on the spec as committed, the same 84 messages); the file was restored identically (same md5) after every run.  Three earlier runs are not readings: one gave the five scanner-free definitions an implicit base nothing determines, two were capped.
+- Whether each transport site holds "this step emits no marker" was not read.
+
+**Predictions, scored.**
+
+| | Prediction | Result |
+|---|---|---|
+| R1 | a step without a marker keeps the base: 0 on 2873 + 4512 | HELD |
+| R2 | a marker step lands on the new base: 0 on 376 + 412 | HELD |
+| R3 | line start seen from the base gives column 0: 0 at states | HELD |
+| R4 | the same at the preprocess landing: 0 | HELD |
+| R5 | the converse fails at least 10 times | HELD: 15 |
+| R6 | at least 100 end-of-input states, all free from the base | HELD: 738, 0 |
+| F1 | `TERMINAL-PREMISE-634` rerun: 70–80 errors, 31–35 declarations | HELD: 75 / 33 |
+| F2 | the projection flip: 90–160 errors in 38–55 declarations | REFUTED on errors (84), held on declarations (38): transport is 13 sites, not the tens predicted |
+| F3 | every declaration beyond 634's is a step lemma transporting the base | REFUTED: 2 of 5 are; transport also shows in 3 declarations 634 already broke |
+| F4 | the source is restored identically | HELD |
+
+**Gates.**  Full build green (2671 jobs, 21 warning lines in the log); `run-all-tests` green, adversarial 65463 / 65463 (five new checks); suite runner 869 passed / 0 failed / 151 skipped; event score 347 / 358.  One pin moves: `GateVocabulary` mentions 546 → 547 (this entry names `SForbiddenFree.append` once more than the log did).  No library file changes, so no census of declarations moves and there is no axiom profile to report; the five `P240` pins are `native_decide` in the test file.  `check-closure-log` (gap 639 declared), `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` pass.  `check-hygiene` not run.
+
+**NEXT —** language side: the scan-loop invariant PAID in `ForbiddenFree.lean` — the base as a definition on `ScannerState`, R1–R3 and the field over `scanLoop`, read by no shared file yet; then the `[206]` premise on every continuation result in the projection's shape (`TERMINAL-PREMISE-PROJ-640`), the directive route's restatement priced first, coordinated with the trace lane before the first edit of `StreamAccum.lean`, with item 636's R in its H2 form proved where the route sites read it; then the `[206]` restatement of the grammar (`FLIP-206-ROUTES-634`).  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 639's.  Surface side: item 602's NEXT, which this entry does not replace.

@@ -32605,6 +32605,88 @@ example : g2 = true := by native_decide
 example : g3 = true := by native_decide
 example : g4 = true := by native_decide
 end P238
+namespace P240
+/-! **Priority 240 (item 640): the document base as a projection of the scanner state.**
+The base is `P234.lastMarkerEnd`: the end of the last `---` / `...` token of `sc.tokens`, the
+stream's start when there is none.  The three step facts the scan-loop invariant "free from the
+base to the cursor" needs beside `scanNextToken_forbiddenFree`: a step without a marker keeps the
+base, a marker step lands on the new base, and a cursor at a line start seen from the base is at
+column 0 (the joint premise of `SForbiddenFree.append`). -/
+/-- The cursor stands at a line start as seen from the base `(d, c)`. -/
+def lineStart (i : String) (sc : ScannerState) (d c : Nat) : Bool :=
+  (sc.offset == d && c == 0) ||
+    (sc.offset > d && match P176.charIdx? i sc.offset with
+      | some k => k > 0 && (match i.toList[k - 1]? with | some ch => ch == '\n' || ch == '\r' | none => false)
+      | none => false)
+/-- (non-marker steps, base moved; marker steps, cursor not on the new base). -/
+def walkB (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut moved := 0; let mut m := 0; let mut off := 0
+  for i in rows do
+    for sc0 in P166.statesOf i do
+      for j in js do
+        let sc := P176.advN j sc0
+        match scanNextToken sc with
+        | .ok (some s') =>
+          if P234.markers s' > P234.markers sc then
+            m := m + 1
+            if P234.lastMarkerEnd s' != (s'.offset, s'.col) then off := off + 1
+          else
+            n := n + 1
+            if P234.lastMarkerEnd s' != P234.lastMarkerEnd sc then moved := moved + 1
+        | _ => pure ()
+  return (n, moved, m, off)
+/-- (states, at a line start, of those not at column 0; at column 0, of those not at a line start;
+preprocess landings, at a line start, not at column 0). -/
+def walkC (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut ls := 0; let mut bad := 0; let mut z := 0; let mut conv := 0
+  let mut pn := 0; let mut pls := 0; let mut pbad := 0
+  for i in rows do
+    for sc0 in P166.statesOf i do
+      for j in js do
+        let sc := P176.advN j sc0
+        let (d, c) := P234.lastMarkerEnd sc
+        n := n + 1
+        if lineStart i sc d c then
+          ls := ls + 1
+          if sc.col != 0 then bad := bad + 1
+        if sc.col == 0 then
+          z := z + 1
+          if !lineStart i sc d c then conv := conv + 1
+        match scanNextToken sc, scanNextToken_preprocess sc with
+        | .ok (some _), .ok (some (sp, _)) =>
+          pn := pn + 1
+          if lineStart i sp d c then
+            pls := pls + 1
+            if sp.col != 0 then pbad := pbad + 1
+        | _, _ => pure ()
+  return (n, ls, bad, z, conv, pn, pls, pbad)
+/-- (rows whose walk ends in `.ok none`, of those not free from the base). -/
+def walkE (rows : List String) : Nat × Nat := Id.run do
+  let mut n := 0; let mut bad := 0
+  for i in rows do
+    match (P166.statesOf i).getLast? with
+    | some sc =>
+      match scanNextToken sc with
+      | .ok none =>
+        n := n + 1
+        let (d, c) := P234.lastMarkerEnd sc
+        if !P176.spanFree i d sc.offset c then bad := bad + 1
+      | _ => pure ()
+    | none => pure ()
+  return (n, bad)
+def g1 : Bool := walkB [0] P234.rows == (2873, 0, 376, 0)
+def g2 : Bool := walkB [1, 2] P234.rows == (4512, 0, 412, 0)
+/-- The fifth component is the control: column 0 without a line start, behind a byte-order mark. -/
+def g3 : Bool := walkC [0] P234.rows == (4152, 931, 0, 946, 15, 3249, 1291, 0)
+def g4 : Bool := walkC [1, 2] P234.rows == (8304, 782, 0, 782, 0, 4924, 730, 0)
+def g5 : Bool := walkE P234.rows == (738, 0)
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+example : g4 = true := by native_decide
+example : g5 = true := by native_decide
+end P240
 
 namespace P238Test
 def testStepForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
@@ -32613,6 +32695,14 @@ def testStepForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
   check state "P238 G3 the preprocess as a prefix, fuel 0 / 1 / 2 / own: 321466 spans free behind the landing, 0 not free from the start" P238.g3
   check state "P238 G4 control: one character past the landing, 19857 of 335264 spans are not free from the start" P238.g4
 end P238Test
+namespace P240Test
+def testDocumentBase (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P240 G1 2873 returned steps without a marker keep the document base; 376 marker steps land on the new base" P240.g1
+  check state "P240 G2 states advanced by 1 / 2 characters: 4512 steps keep the base, 412 marker steps land on it" P240.g2
+  check state "P240 G3 931 reached states and 1291 preprocess landings at a line start seen from the base are at column 0; control: 15 of 946 column-0 states are at no line start" P240.g3
+  check state "P240 G4 states advanced by 1 / 2 characters: 782 states and 730 landings at a line start, all at column 0" P240.g4
+  check state "P240 G5 738 end-of-input states are free from their base" P240.g5
+end P240Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -33152,6 +33242,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P236Test.testForbiddenFreeRestrict state
   P237Test.testFlowKeyLift state
   P238Test.testStepForbiddenFree state
+  P240Test.testDocumentBase state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
