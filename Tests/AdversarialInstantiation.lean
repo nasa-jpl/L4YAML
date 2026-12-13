@@ -31658,6 +31658,30 @@ def g4 : Bool :=
   P176.spanFree "%X\n---" 0 3 0 && !P176.spanFree "%X\n---" 0 4 0
 
 example : g4 = true := by native_decide
+
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree in
+/-- P, proved: the statement `g1` tallies, at every fuel. -/
+lemma preprocess_free (sc s' : ScannerState) (sp : L4YAML.Surface.SurfPos) (fuel : Nat)
+    (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp)
+    (h : skipToContentLoop sc fuel = .ok s') :
+    ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' :=
+  skipToContentLoop_forbiddenFree sc sp fuel s' hc h
+
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree in
+/-- P, proved at the scanner's own fuel. -/
+lemma preprocess_free_own (sc s' : ScannerState) (sp : L4YAML.Surface.SurfPos)
+    (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp)
+    (h : skipToContent sc = .ok s') :
+    ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' :=
+  skipToContent_forbiddenFree hc h
+
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree in
+/-- D, proved at its `%`: the statement `g2`'s first three counts tally. -/
+lemma directive_free (sc s' : ScannerState) (sp : L4YAML.Surface.SurfPos)
+    (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp) (hp : sc.peek? = some '%')
+    (h : scanDirective sc = .ok s') :
+    ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' :=
+  scanDirective_forbiddenFree hc hp h
 end P232
 
 namespace P232Test
