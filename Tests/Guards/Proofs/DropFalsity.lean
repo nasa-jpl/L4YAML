@@ -407,7 +407,7 @@ example (s : String) : ([] : List Char) <:+ s.toList := List.nil_suffix
 -- through `accum_step_flow_pairK`; the guard files it under `bound` (class read off the build, cause not traced).
 -- 2026-12-04 (item 561): total 37 → 38, bound 15 → 16 — `SDepth0.step` (StreamBridge) depends on `dropClose` through `scanNextToken_accum_step`.
 -- 2026-12-05 (item 566): total 39 → 40, other 5 → 6 — `flow_open_of_depth0` calls `flow_open_step`.
-def expectedTally : String := "bound=16 empty=10 free=5 negation=3 other=7 total=41"  -- item 639: +1, `flowKeyOpen_of_entry` calls `flow_open_step`
+def expectedTally : String := "bound=16 empty=10 free=5 negation=3 other=10 total=44"  -- item 639: +1, `flowKeyOpen_of_entry` calls `flow_open_step`; item 642: +3, `flowKeyOpen_of_keyEntry`, `flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0` call it
 -- 2026-12-06 (item 569): total 39 → 40, other 5 → 6 — `parse_iff_grammar_of_gap` (Converse) calls `scan_trace_of_gap`
 -- in its forward direction; its statement is a biconditional, which the guard files under `other`.
 
