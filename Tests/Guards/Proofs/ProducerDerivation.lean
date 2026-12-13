@@ -336,7 +336,9 @@ def expectedCensus : String :=
 -- `collectBlockScalarLoop_forbiddenFree`, `scanBlockScalar_forbiddenFree`, `collectCommentTextLoop_inline`) holds a cursor tie and concludes a `[206]`-free span, not a stream.
 -- 2026-12-13 (item 632): corrHyp 692 → 704 — the preprocess and directive walks of `ForbiddenFree.lean` (`skipToContentComment_inline`, `skipToEndOfLineLoop_inline`,
 -- the five directive loops' and two directive bodies' `…_inline`, `skipToContentLoop_forbiddenFree`, `skipToContent_forbiddenFree`, `scanDirective_forbiddenFree`) hold a cursor tie and conclude a `[206]`-free span, not a stream.
-  "corrHyp=704 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+-- 2026-12-13 (item 638): corrHyp 704 → 731 — the whole-step walk of `ForbiddenFree.lean` (the leaf `…_inline` lemmas, the four `dispatch…_forbiddenFree`,
+-- `scanNextToken_preprocess_forbiddenFree`, `scanNextToken_forbiddenFree`) holds a cursor tie and concludes a `[206]`-free span, not a stream.
+  "corrHyp=731 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=
