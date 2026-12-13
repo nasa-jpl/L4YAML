@@ -58016,6 +58016,55 @@ P carries no premise on the start, as item 630's loop: a `[206]` line start stan
 
 **Not done.**  The flow keys (6) are priced, not built.  The two instances (`&x a: b`, `!t a: b`) conclude `TFrames0` or one of five residue sides.  There is no proof instance of `&x : b`, of two properties (the run's state takes one property step; a second is not a step yet), of a quoted scalar behind a property through the frames, or of a property key off a park or as a later entry (scanner guards only).  `keyScalar_of_dispatch` and `keyContentOn_of_props` are reached only from the frames' producers and the test file.
 
-**Gates.**  `lake build` 2,671 jobs, exit 0, 12 warnings.  Pins moved, all population, none shrink-only: `ProducerDerivation` `corrHyp` 692 → 693 (`keyScalar_of_dispatch` takes a `ScannerSurfCorr`); `DispatchPrice` `stepHolders` 2225 → 2227, `dispHolders` 455 → 456, `scanNextToken_dispatchContent decls` 205 → 206, `scanNextToken_preprocess decls` 314 → 315; `ParkGapWidth` holders 205 → 206 and 314 → 315 (`keyScalar_of_dispatch` holds the content dispatch, `keyContentOn_of_props` the preprocess); `DeadDeclarationCensus` population 14392 → 14394, unreached 6194 → 6196, A-campaign 1383 → 1385, A-orphan 87 and B-roster 3081 unmoved.  Text gates (`check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`), `census-dashboard -- --check`, `dead-census -- --check` and `check-hygiene` green.  `adversarialinstantiation` 65,444 / 65,444 (with item 634 merged in); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358.  Axioms: `keyScalar_of_dispatch`, `keyContentOn_of_entry`, `keyContentOn_of_props`, `keyColon_of_keyFramesOn`, `keyColon_of_keyFrames0`, `keyColon_of_keyStay0`, `keyContent_of_frames0`, `keyStay_of_frames0` the standard three plus the `native_decide` call sites of the dispatch lemmas they read; the `P235` instances the same plus their own.  No `sorryAx`.
+A guard on `&x a: b` pins the events across the scalar step: `[defineAnchor "x"]` behind the property and behind the scalar, one token more.
+
+**Gates.**  `lake build` 2,671 jobs, exit 0, 12 warnings.  Pins moved, all population, none shrink-only: `ProducerDerivation` `corrHyp` 704 → 705 (`keyScalar_of_dispatch` takes a `ScannerSurfCorr`); `DispatchPrice` `stepHolders` 2230 → 2232, `dispHolders` 455 → 456, `scanNextToken_dispatchContent decls` 205 → 206, `scanNextToken_preprocess decls` 314 → 315; `ParkGapWidth` holders 205 → 206 and 314 → 315 (`keyScalar_of_dispatch` holds the content dispatch, `keyContentOn_of_props` the preprocess); `DeadDeclarationCensus` population 14406 → 14408, unreached 6208 → 6210, A-campaign 1397 → 1399 (all read over items 632 and 636, merged in), A-orphan 87 and B-roster 3081 unmoved.  Text gates (`check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`), `census-dashboard -- --check`, `dead-census -- --check` and `check-hygiene` green.  `adversarialinstantiation` 65,453 / 65,453 (with items 632, 634 and 636 merged in); `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358.  Axioms: `keyScalar_of_dispatch`, `keyContentOn_of_entry`, `keyContentOn_of_props`, `keyColon_of_keyFramesOn`, `keyColon_of_keyFrames0`, `keyColon_of_keyStay0`, `keyContent_of_frames0`, `keyStay_of_frames0` the standard three plus the `native_decide` call sites of the dispatch lemmas they read; the `P235` instances the same plus their own.  No `sorryAx`.
 
 **NEXT — the implicit key on the frames, continued.**  (1) The flow key (6): the T twin of `FlowKeyLift`'s `*_toBlockKey` for a closed one-line flow node (`TFlowContent m .flowOut` to `TFlowContent 0 .blockKey`, residue a crossed line), priced first by its arm count; then the close of a flow key as a producer of `TKeyFramesOn false`, off `flow_fold_step`'s close.  (2) A second property as a step of the run's state, and instances of `&x : b`, of a property key off a park and as a later entry.  (3) Item 633's NEXT (2) and (3) stand as written.  Language side: item 634's NEXT, on the owner's word.  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 636 (2026-12-13)
+
+**The restriction of a `[206]`-free span to a later start STATED and INSTANTIATED (`P236`: 0 exceptions on 13700 pairs); its premise is "the start is not a `[206]` line start" (H2: 0 exceptions on 1073 returned steps without a marker), not the premise `SForbiddenFree.tail` takes (H1: refuted on 15 states behind a byte-order mark); no library edit.**  The route sites of item 634 can pay the restriction from the fact the dispatch already holds.
+
+**The mandate.**  Item 635 is the trace lane's, not landed when this is written (declared gap); this entry answers item 634's NEXT, language side, its first clause: "first the lemma "free from the base gives free from the document's own start", stated and swept".  No departure.  Capstone: `parse_iff_grammar` (through `parse_iff_grammar_of_gap`); chain: this restriction → the route sites' `[206]` premise (item 634) → the `[206]` restatement of the grammar → `IffGap.verdict` re-asked.
+
+**The statements** (R's H2 form is not in the library and not proved).
+
+- **R**: `SForbiddenFree b e`, `b.chars = p ++ m.chars` and a premise on `m` give `SForbiddenFree m e`.
+- **H1**: `m.col = 0 → SLineStart b p`.  R under H1 is `SForbiddenFree.tail`, in the library.
+- **H2**: `m.col = 0 → ¬ SCForbidden ⟨m.chars, 0⟩`.  R under H2 is a variant of `tail`: the one split H1 serves (`pre = []`) is the one H2 answers directly.
+- **Source of H2**: for `ScannerSurfCorr sc m` and `scanNextToken sc = .ok (some s')` emitting no `---` / `...` token, H2 holds at `m`.
+
+**Predictions** (written before each run, `scratch/636-predictions.md`).  P1: H1 fails on at most 5 reached states, all behind a byte-order mark.  P2: H2 fails on more than 300.  P3: H1 ∨ H2: 0 exceptions.  P4: R on pairs of reached states of one document: 0 not free.  P5: the same pairs with `m` advanced by one character: at least 1 not free.  P6 (second run): H2 has 0 exceptions on column-0 states whose step emits no marker or does not return a state.  P7: the same on states advanced by 1 / 2 characters.
+
+**The reading** (`P236`, pinned by `native_decide`; rows: `P234.rows`; the base is `P234.lastMarkerEnd`).
+
+| Reading | Runs | Exceptions |
+|---|---:|---:|
+| H1 at column-0 reached states | 946 | 15 |
+| H2 at column-0 reached states | 946 | 153 |
+| H1 ∨ H2 | 946 | 5 |
+| H2, step returns a state without a marker (reached; advanced 1 / 2) | 710; 363 | 0; 0 |
+| H2, step refused or ended (reached; advanced 1 / 2) | 79; 146 | 2; 29 |
+| R on pairs `m ≤ e` of one document, `b..e` free (G2) | 13700 | 0 |
+| Control: restricted span without H2 (G5) | 2 | 2 not free |
+
+The 15 H1 exceptions all stand just behind a byte-order mark: the scanner's column is 0 there and no line break precedes.  The 5 that also fail H2 are a `---` / `...` there, and their step emits the marker.  The 31 refused steps failing H2 are refusals of a marker (`documentMarkerInFlow`, `underIndentedFlowContent`, `trailingContentAfterDocEnd`, `directiveWithoutDocument`), read off one unpinned listing.
+
+**What the reading does not say.**  A tally, not a proof.  Spans are read by `P176.spanFree`, not by `SForbiddenFree`; H2 by `P177.h0`.  "Reached states" is wider than "states at which a route is built".  The pairs of P5 (`m` advanced by one character) found no failure and are not pinned: G5 is the only control for R, on two hand-written inputs.
+
+**Predictions, scored.**
+
+| | Prediction | Result |
+|---|---|---|
+| P1 | H1 fails on at most 5, all behind a byte-order mark | REFUTED on the count: 15; all behind a byte-order mark |
+| P2 | H2 fails on more than 300 | REFUTED: 153 |
+| P3 | H1 ∨ H2: 0 | REFUTED: 5 — a marker behind a byte-order mark; H1 is not the premise |
+| P4 | R on pairs: 0 not free | HELD: 0 of 13700 |
+| P5 | pairs with `m` advanced: at least 1 not free | REFUTED: 0 of 10216 — an advanced state is at column 0 only behind a line break; the control had to be written by hand (G5) |
+| P6 | H2: 0 where the step emits no marker or does not return | REFUTED: 2 refused steps fail; 0 of 710 where the step returns — the source of H2 is a returned step |
+| P7 | the same, advanced 1 / 2 | REFUTED the same way: 29 refused; 0 of 363 returned |
+
+**Gates.**  No library file and no guard pin changes.  `Tests/AdversarialInstantiation.lean`: `P236`, `P236Test`.  `Scripts/Docs/ClosureLog.lean`: gap row for item 635.  Full `lake build` exit 0 (2671 jobs); `lake run run-all-tests` green (adversarial 65450 / 65450); `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` green.  `suiterunner`, `eventscore` and `check-hygiene` not run.
+
+**NEXT —** language side, on the owner's word (given 2026-12-12): the document base as an index of `PendingNode`, alone and with no new obligation, coordinated with the trace lane; then the `[206]` premise on every continuation result (`TERMINAL-PREMISE-634`), with R's H2 form proved where the route sites read it; then the `[206]` restatement of the grammar (`FLIP-206-ROUTES-634`).  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 635's.  Surface side: item 602's NEXT, which this entry does not replace.
