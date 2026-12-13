@@ -31356,6 +31356,41 @@ def testLineStartKey (state : IO.Ref TestCollector) : IO Unit := do
   check state "P229 G2 `a: |⏎ x⏎b: c`: the block scalar ends at column 0 with a simple key allowed, the key `b` is saved there and its `:` keeps the level; `a: |⏎ x⏎ b: c` reads ` b: c` into the scalar" P229.g2
 end P229Test
 
+namespace P230
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
+/-! **Priority 229 (item 630): `P228`'s two statements, proved.**  The loop's lemma is `P228`'s L as
+stated; the step's carries the premise that the cursor stands on `|` or `>`, which `P228` G2 read
+on 66 steps (the 4547 steps off an indicator are not covered by the lemma). -/
+
+/-- The loop's lemma, instantiated: no premise on the start, any fuel, indent and accumulator. -/
+lemma blockLoop_free (sc : ScannerState) (sp : L4YAML.Surface.SurfPos) (acc : String)
+    (fuel ci e : Nat) (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp) :
+    ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr
+        (collectBlockScalarLoop sc acc fuel ci e).2 sp' ∧ SForbiddenFree sp sp' :=
+  collectBlockScalarLoop_forbiddenFree sc sp acc fuel ci e hc
+
+/-- The step's lemma, instantiated: a block scalar read at its `|` or `>` leaves a free span. -/
+lemma blockStep_free (sc s' : ScannerState) (sp : L4YAML.Surface.SurfPos)
+    (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp)
+    (hp : sc.peek? = some '|' ∨ sc.peek? = some '>') (h : scanBlockScalar sc = .ok s') :
+    ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' :=
+  scanBlockScalar_forbiddenFree hc hp h
+
+/-- The premise is the dispatcher's: every row of `P228` whose step returns from the start of the
+input stands on an indicator there. -/
+def g1 : Bool :=
+  P228.extra.all fun i =>
+    let sc := ScannerState.mk' i
+    (scanBlockScalar sc).toOption.isNone || sc.peek? == some '|' || sc.peek? == some '>'
+
+example : g1 = true := by native_decide
+end P230
+
+namespace P230Test
+def testBlockScalarWalkProved (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P230 G1 the block-scalar step's premise holds at the start of each of `P228`'s 20 fixtures" P230.g1
+end P230Test
+
 namespace P231
 /-! **Priority 231 (item 631): the compact key.**
 `P222`'s pushing implicit-key `:` behind a one-line plain scalar on the park's own line: the token
@@ -32086,6 +32121,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P226Test.testKeyBehindOpenPark state
   P228Test.testBlockScalarWalkForbiddenFree state
   P229Test.testLineStartKey state
+  P230Test.testBlockScalarWalkProved state
   P231Test.testCompactKey state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state

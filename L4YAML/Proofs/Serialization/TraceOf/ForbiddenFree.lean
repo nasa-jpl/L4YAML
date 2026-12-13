@@ -771,4 +771,294 @@ lemma scanSingleQuoted_forbiddenFree {sc s' : ScannerState} {sp : SurfPos}
     · have h := Except.ok.inj hok; subst h
       exact ⟨sp', hres, hj₁ sp' hf'⟩
 
+/-! ## The block-scalar walk (item 630) -/
+
+/-- `s'` stands behind `s` on the same line: no line break between them. -/
+def SInline (s s' : SurfPos) : Prop :=
+  ∃ body, s.chars = body ++ s'.chars ∧ (∀ c ∈ body, ¬ isLineBreakProp c) ∧ (body = [] → s' = s)
+
+namespace SInline
+
+lemma refl (s : SurfPos) : SInline s s := ⟨[], rfl, by simp, fun _ => rfl⟩
+
+lemma trans {a b c : SurfPos} (h₁ : SInline a b) (h₂ : SInline b c) : SInline a c := by
+  obtain ⟨p, hp, hpb, hpe⟩ := h₁
+  obtain ⟨q, hq, hqb, hqe⟩ := h₂
+  refine ⟨p ++ q, by rw [hp, hq, List.append_assoc], ?_, ?_⟩
+  · intro x hx
+    rcases List.mem_append.1 hx with h | h
+    · exact hpb x h
+    · exact hqb x h
+  · intro h
+    obtain ⟨rfl, rfl⟩ := List.append_eq_nil_iff.1 h
+    rw [hqe rfl, hpe rfl]
+
+/-- An inline run from a position that is not `[206]`, then a free span. -/
+lemma free_append {s m s' : SurfPos} (h : SInline s m)
+    (h0 : s.col = 0 → ¬ SCForbidden ⟨s.chars, 0⟩) (h₂ : SForbiddenFree m s') :
+    SForbiddenFree s s' := by
+  obtain ⟨body, hs, hb, he⟩ := h
+  by_cases hne : body = []
+  · rw [← he hne]; exact h₂
+  · exact inline_free hs hne hb h0 s' h₂
+
+/-- One character that is not a break. -/
+lemma of_advance {sc : ScannerState} {sp : SurfPos} {c : Char}
+    (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some c)
+    (hlb : ¬ isLineBreakBool c = true) :
+    ∃ sp₁, ScannerSurfCorr sc.advance sp₁ ∧ SInline sp sp₁ := by
+  have hnl : c ≠ '\n' := by rintro rfl; exact hlb (by decide)
+  have hcr : c ≠ '\r' := by rintro rfl; exact hlb (by decide)
+  obtain ⟨rest, rfl⟩ := peek_some_sp hcorr hpeek
+  exact ⟨⟨rest, sc.col + 1⟩,
+    advance_non_newline_corr sc c rest hcorr (peek_some_has_more hpeek) hnl hcr,
+    [c], rfl, by simpa using not_break_of_ne hnl hcr, by simp⟩
+
+end SInline
+
+/-- The indent of a block-scalar line: spaces only. -/
+lemma consumeExactSpaces_inline (sc : ScannerState) (sp : SurfPos) (count : Nat)
+    (hcorr : ScannerSurfCorr sc sp) :
+    ∃ sp', ScannerSurfCorr (consumeExactSpaces sc count).2 sp' ∧ SInline sp sp' := by
+  induction count generalizing sc sp with
+  | zero => simp [consumeExactSpaces]; exact ⟨sp, hcorr, SInline.refl sp⟩
+  | succ count' ih =>
+    unfold consumeExactSpaces; split
+    · rename_i hpeek
+      obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek (by decide)
+      obtain ⟨sp', hc', hi'⟩ := ih sc.advance sp₁ hc₁
+      exact ⟨sp', hc', hi₁.trans hi'⟩
+    · exact ⟨sp, hcorr, SInline.refl sp⟩
+
+/-- The text of a block-scalar line stops before its break. -/
+lemma collectLineContentLoop_inline (sc : ScannerState) (sp : SurfPos)
+    (content : String) (fuel : Nat) (hcorr : ScannerSurfCorr sc sp) :
+    ∃ sp', ScannerSurfCorr (collectLineContentLoop sc content fuel).2 sp' ∧ SInline sp sp' := by
+  induction fuel generalizing sc sp content with
+  | zero => simp [collectLineContentLoop]; exact ⟨sp, hcorr, SInline.refl sp⟩
+  | succ fuel' ih =>
+    unfold collectLineContentLoop; split
+    · rename_i c hpeek; split
+      · exact ⟨sp, hcorr, SInline.refl sp⟩
+      · rename_i hstop
+        obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek
+          (by intro h; exact hstop (by simp [h]))
+        obtain ⟨sp', hc', hi'⟩ := ih sc.advance sp₁ _ hc₁
+        exact ⟨sp', hc', hi₁.trans hi'⟩
+    · exact ⟨sp, hcorr, SInline.refl sp⟩
+
+/-- A comment's text stops before its break. -/
+lemma collectCommentTextLoop_inline (sc : ScannerState) (sp : SurfPos)
+    (text : String) (fuel : Nat) (hcorr : ScannerSurfCorr sc sp) :
+    ∃ sp', ScannerSurfCorr (collectCommentTextLoop sc text fuel).2 sp' ∧ SInline sp sp' := by
+  induction fuel generalizing sc sp text with
+  | zero => simp [collectCommentTextLoop]; exact ⟨sp, hcorr, SInline.refl sp⟩
+  | succ fuel' ih =>
+    unfold collectCommentTextLoop; split
+    · rename_i c hpeek; split
+      · exact ⟨sp, hcorr, SInline.refl sp⟩
+      · rename_i hstop
+        obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek hstop
+        obtain ⟨sp', hc', hi'⟩ := ih sc.advance sp₁ _ hc₁
+        exact ⟨sp', hc', hi₁.trans hi'⟩
+    · exact ⟨sp, hcorr, SInline.refl sp⟩
+
+/-- **The block-scalar walk's half of the scanner-side `[206]` fact.**  The span
+    `collectBlockScalarLoop` consumes holds no `[206]` line start, from any state, with any
+    fuel and content indent: each line is read only behind the walk's own test of `---` and
+    `...` at column 0.  The test precedes the indent, so content indent 0 is covered; the span
+    excludes the landing position, so a walk that stops on a marker is free. -/
+lemma collectBlockScalarLoop_forbiddenFree (sc : ScannerState) (sp : SurfPos)
+    (rawContent : String) (fuel : Nat) (contentIndent inputEnd : Nat)
+    (hcorr : ScannerSurfCorr sc sp) :
+    ∃ sp', ScannerSurfCorr
+        (collectBlockScalarLoop sc rawContent fuel contentIndent inputEnd).2 sp' ∧
+      SForbiddenFree sp sp' := by
+  have stay : ∃ sp', ScannerSurfCorr sc sp' ∧ SForbiddenFree sp sp' :=
+    ⟨sp, hcorr, nil (Nat.le_refl _)⟩
+  induction fuel generalizing sc sp rawContent with
+  | zero => simp [collectBlockScalarLoop]; exact stay
+  | succ fuel' ih =>
+    unfold collectBlockScalarLoop
+    split
+    · exact stay
+    · rename_i hnb
+      have h0 : sp.col = 0 → ¬ SCForbidden ⟨sp.chars, 0⟩ := by
+        intro hc hf
+        have hb := atDocumentBoundary_true_of_marker hcorr (docMarkerAt_of_sCForbidden hf) hc
+        have hcol : sc.col = 0 := by rw [← hcorr.col_eq]; exact hc
+        exact hnb (by simp [hcol, hb])
+      generalize hce : consumeExactSpaces sc contentIndent = p at *
+      obtain ⟨spacesConsumed, s_after_spaces⟩ := p
+      simp only [] at *
+      obtain ⟨sp₁, hc₁, hi₁⟩ : ∃ sp', ScannerSurfCorr s_after_spaces sp' ∧ SInline sp sp' := by
+        have := consumeExactSpaces_inline sc sp contentIndent hcorr
+        rw [hce] at this; exact this
+      split
+      · exact ⟨sp₁, hc₁, hi₁.free_append h0 (nil (Nat.le_refl _))⟩
+      · rename_i c hpeek
+        split
+        · rename_i hlb
+          obtain ⟨sp₂, hbr, hc₂⟩ := consumeNewline_sbreak_corr _ sp₁ c hc₁ hpeek hlb
+          obtain ⟨sp', hc', hf'⟩ := ih _ sp₂ _ hc₂ ⟨sp₂, hc₂, nil (Nat.le_refl _)⟩
+          exact ⟨sp', hc', hi₁.free_append h0 ((SBlankRun.of_break hbr).append_free hf')⟩
+        · split
+          · exact stay
+          · generalize hcl : collectLineContentLoop s_after_spaces "" _ = q2 at *
+            obtain ⟨lineContent, s_after_line⟩ := q2
+            simp only [] at *
+            obtain ⟨sp₂, hc₂, hi₂⟩ :
+                ∃ sp', ScannerSurfCorr s_after_line sp' ∧ SInline sp₁ sp' := by
+              have := collectLineContentLoop_inline s_after_spaces sp₁ ""
+                (inputEnd - s_after_spaces.offset + 1) hc₁
+              rw [hcl] at this; exact this
+            have hi := hi₁.trans hi₂
+            split
+            · rename_i c2 hpeek2
+              split
+              · rename_i hlb2
+                obtain ⟨sp₃, hbr, hc₃⟩ := consumeNewline_sbreak_corr _ sp₂ c2 hc₂ hpeek2 hlb2
+                obtain ⟨sp', hc', hf'⟩ := ih _ sp₃ _ hc₃ ⟨sp₃, hc₃, nil (Nat.le_refl _)⟩
+                exact ⟨sp', hc', hi.free_append h0 ((SBlankRun.of_break hbr).append_free hf')⟩
+              · split
+                · exact stay
+                · exact ⟨sp₂, hc₂, hi.free_append h0 (nil (Nat.le_refl _))⟩
+            · exact ⟨sp₂, hc₂, hi.free_append h0 (nil (Nat.le_refl _))⟩
+
+/-- A header indicator is the character under the cursor. -/
+lemma peek_of_headerIndicator {sc : ScannerState} {chomp : ChompStyle}
+    {explicitOffset : Option Nat} {c : Char}
+    (h : peekBlockHeaderIndicator? sc chomp explicitOffset = some c) : sc.peek? = some c := by
+  unfold peekBlockHeaderIndicator? at h
+  split at h
+  · rename_i c' hp
+    split at h
+    · simp at h
+    · split at h
+      · simp at h
+      · obtain rfl := Option.some.inj h; exact hp
+  · simp at h
+
+/-- The header's indicators: a chomping sign and an indentation digit, on the opener's line. -/
+lemma parseBlockHeaderLoop_inline (sc : ScannerState) (sp : SurfPos)
+    (chomp : ChompStyle) (explicitOffset : Option Nat) (fuel : Nat)
+    (hcorr : ScannerSurfCorr sc sp) :
+    ∃ sp', ScannerSurfCorr (parseBlockHeaderLoop sc chomp explicitOffset fuel).2.2 sp' ∧
+      SInline sp sp' := by
+  induction fuel generalizing sc sp chomp explicitOffset with
+  | zero => simp [parseBlockHeaderLoop]; exact ⟨sp, hcorr, SInline.refl sp⟩
+  | succ fuel' ih =>
+    unfold parseBlockHeaderLoop; split
+    · rename_i h
+      obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr (peek_of_headerIndicator h) (by decide)
+      obtain ⟨sp', hc', hi'⟩ := ih sc.advance sp₁ .strip explicitOffset hc₁
+      exact ⟨sp', hc', hi₁.trans hi'⟩
+    · rename_i h
+      obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr (peek_of_headerIndicator h) (by decide)
+      obtain ⟨sp', hc', hi'⟩ := ih sc.advance sp₁ .keep explicitOffset hc₁
+      exact ⟨sp', hc', hi₁.trans hi'⟩
+    · rename_i c _ _ _; split
+      · rename_i hd
+        obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr
+            (peek_of_headerIndicator (c := c) (by assumption)) (by
+          intro hl
+          have : c = '\n' ∨ c = '\r' := by
+            simpa [isLineBreakBool, isLineFeedBool, isCarriageReturnBool] using hl
+          rcases this with rfl | rfl <;> simp at hd)
+        obtain ⟨sp', hc', hi'⟩ := ih sc.advance sp₁ chomp _ hc₁
+        exact ⟨sp', hc', hi₁.trans hi'⟩
+      · exact ⟨sp, hcorr, SInline.refl sp⟩
+    · exact ⟨sp, hcorr, SInline.refl sp⟩
+
+/-- White space is inline. -/
+lemma SInline.of_whites {s s' : SurfPos} (h : GStar SSWhite s s') : SInline s s' := by
+  induction h with
+  | nil s => exact SInline.refl s
+  | cons s₁ s₂ s₃ hw _ ih =>
+    refine SInline.trans ?_ ih
+    cases hw with
+    | space rest col =>
+      exact ⟨[' '], rfl, by simp [isLineBreakProp, isLineFeedProp, isCarriageReturnProp], by simp⟩
+    | tab rest col =>
+      exact ⟨['\t'], rfl, by simp [isLineBreakProp, isLineFeedProp, isCarriageReturnProp], by simp⟩
+
+/-- The header's comment stays on the opener's line. -/
+lemma scanBlockScalarSkipComment_inline (sc : ScannerState) (sp : SurfPos)
+    (hcorr : ScannerSurfCorr sc sp) :
+    ∃ sp', ScannerSurfCorr (scanBlockScalarSkipComment sc) sp' ∧ SInline sp sp' := by
+  unfold scanBlockScalarSkipComment
+  split
+  · rename_i hpeek
+    dsimp only []
+    split
+    · split
+      · obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpeek (by decide)
+        obtain ⟨sp', hc', hi'⟩ := collectCommentTextLoop_inline sc.advance sp₁ ""
+          (sc.advance.inputEnd - sc.advance.offset) hc₁
+        exact ⟨sp', ⟨hc'.chars_from, hc'.col_eq, hc'.end_eq, hc'.input_prefix,
+          hc'.indent_cols_nonneg⟩, hi₁.trans hi'⟩
+      · exact ⟨sp, hcorr, SInline.refl sp⟩
+    · exact ⟨sp, hcorr, SInline.refl sp⟩
+  · exact ⟨sp, hcorr, SInline.refl sp⟩
+
+/-- The block scalar's own step, read at its `|` or `>`: the span `scanBlockScalar` consumes
+    holds no `[206]` line start. -/
+lemma scanBlockScalar_forbiddenFree {sc s' : ScannerState} {sp : SurfPos}
+    (hcorr : ScannerSurfCorr sc sp)
+    (hpeek : sc.peek? = some '|' ∨ sc.peek? = some '>')
+    (hok : scanBlockScalar sc = .ok s') :
+    ∃ sp', ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' := by
+  obtain ⟨c, hpk, hd, hp, hlb⟩ : ∃ c, sc.peek? = some c ∧ c ≠ '-' ∧ c ≠ '.' ∧
+      ¬ isLineBreakBool c = true := by
+    rcases hpeek with h | h
+    · exact ⟨_, h, by decide, by decide, by decide⟩
+    · exact ⟨_, h, by decide, by decide, by decide⟩
+  have h0 : sp.col = 0 → ¬ SCForbidden ⟨sp.chars, 0⟩ := by
+    obtain ⟨rest, rfl⟩ := peek_some_sp hcorr hpk
+    exact fun _ => not_sCForbidden_of_head rfl hd hp
+  unfold scanBlockScalar at hok
+  dsimp only [] at hok
+  obtain ⟨sp₁, hc₁, hi₁⟩ := SInline.of_advance hcorr hpk hlb
+  obtain ⟨sp₂, hc₂, hi₂⟩ := parseBlockHeaderLoop_inline sc.advance sp₁ .clip none 2 hc₁
+  obtain ⟨sp₃, hw, hc₃⟩ := skipWhitespace_corr _ sp₂ hc₂
+  obtain ⟨sp₄, hc₄, hi₄⟩ := scanBlockScalarSkipComment_inline _ sp₃ hc₃
+  have hi := ((hi₁.trans hi₂).trans (SInline.of_whites hw)).trans hi₄
+  split at hok
+  · simp at hok
+  · rename_i s_nl hcn
+    obtain ⟨sp₅, hc₅, hjoin⟩ : ∃ sp₅, ScannerSurfCorr s_nl sp₅ ∧
+        ∀ sp', SForbiddenFree sp₅ sp' → SForbiddenFree sp sp' := by
+      unfold scanBlockScalarConsumeNewline at hcn
+      split at hcn
+      · rename_i c' hpeek'
+        split at hcn
+        · rename_i hlb'
+          have h := Except.ok.inj hcn; subst h
+          obtain ⟨sp₅, hbr, hc₅⟩ := consumeNewline_sbreak_corr _ sp₄ c' hc₄ hpeek' hlb'
+          exact ⟨sp₅, hc₅, fun sp' hf' =>
+            hi.free_append h0 ((SBlankRun.of_break hbr).append_free hf')⟩
+        · split at hcn
+          · have h := Except.ok.inj hcn; subst h
+            exact ⟨sp₄, hc₄, fun sp' hf' => hi.free_append h0 hf'⟩
+          · exact absurd hcn (by simp)
+      · have h := Except.ok.inj hcn; subst h
+        exact ⟨sp₄, hc₄, fun sp' hf' => hi.free_append h0 hf'⟩
+    unfold scanBlockScalarBody at hok
+    dsimp only [] at hok
+    split at hok
+    · exact absurd hok (by simp)
+    · have L : ∀ ci, ∃ sp', ScannerSurfCorr (collectBlockScalarLoop s_nl ""
+          (sc.inputEnd - s_nl.offset + 1) ci sc.inputEnd).2 sp' ∧ SForbiddenFree sp sp' := by
+        intro ci
+        obtain ⟨sp', hc', hf'⟩ := collectBlockScalarLoop_forbiddenFree s_nl sp₅ ""
+          (sc.inputEnd - s_nl.offset + 1) ci sc.inputEnd hc₅
+        exact ⟨sp', hc', hjoin sp' hf'⟩
+      repeat (any_goals (split at hok))
+      all_goals (try contradiction)
+      all_goals
+        have h := Except.ok.inj hok
+        subst h
+        exact (L _).imp fun sp' h => ⟨⟨h.1.chars_from, h.1.col_eq, h.1.end_eq, h.1.input_prefix,
+          h.1.indent_cols_nonneg⟩, h.2⟩
+
 end L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
