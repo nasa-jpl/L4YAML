@@ -33331,6 +33331,19 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl hr)))))))
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr hr)))))))
   · exfalso; subst he1; revert hl; native_decide
+/-- **The event order across the flow fold** (review of item 642): `flowKeyOpen_of_keyEntry` holds two
+splits of the scanner's events, its own and the entry's; the entry's route reads their concatenation
+only, so it stands over the lemma's split without the two splits being equal. -/
+example {sp_start sp_prep : SurfPos} {k : Nat} {ks : List FrameLevel} {ev_c ev ev_c' ev' : List Event}
+    (he : ev_c ++ ev = ev_c' ++ ev')
+    (h_ent : ∀ sp_e ev_e, TBlockMapEntry k sp_prep sp_e ev_e →
+      TResumeFrames (TLYamlStream sp_start) (FrameLevel.map k :: ks) sp_e (ev_c' ++ ev' ++ ev_e)) :
+    ∀ sp_e ev_e, TBlockMapEntry k sp_prep sp_e ev_e →
+      TResumeFrames (TLYamlStream sp_start) (FrameLevel.map k :: ks) sp_e (ev_c ++ ev ++ ev_e) :=
+  fun sp_e ev_e h => by rw [he]; exact h_ent sp_e ev_e h
+-- Refutable: two splits of one list need not agree part by part.
+#guard (([1], [2, 3]) : List Nat × List Nat) != ([1, 2], [3]) && ([1] ++ [2, 3] : List Nat) == [1, 2] ++ [3]
+
 end P242
 
 namespace P242Test
