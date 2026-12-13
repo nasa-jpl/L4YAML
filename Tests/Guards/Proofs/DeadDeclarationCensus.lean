@@ -219,12 +219,14 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `ForbiddenFree.lean` (`SInline` and 13 lemmas), reached from the adversarial file only until the `[206]` field reads it; A-orphan 87 unmoved.
 -- 2026-12-13 (item 631): population 14389 → 14391 (thm +2), unreached 6191 → 6193, A-campaign 1380 → 1382 —
 -- `keyContentOn_of_entry`, `keyContent_of_compact`, reached from the adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-13 (item 635): population 14406 → 14408 (thm +2), unreached 6208 → 6210, A-campaign 1397 → 1399 —
+-- `keyScalar_of_dispatch` and `keyContentOn_of_props`, reached only from the frames' producers and the test file.
 -- 2026-12-13 (item 632): population 14391 → 14405, unreached 6193 → 6207, A-campaign 1382 → 1396 — the preprocess and directive walks of
 -- `ForbiddenFree.lean` (14 lemmas), reached from the adversarial file only until the `[206]` field reads them; A-orphan 87 unmoved.
 -- 2026-12-13 (item 633): population 14405 → 14406 (thm +1), unreached 6207 → 6208, A-campaign 1396 → 1397 —
 -- `dispatchContent_quoted_possible`, read by `keyContentOn_of_entry` only; A-orphan 87 unmoved.
 def expectedDeadCensus : String :=
-  "population=14406 thm=10436 def=2578 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6208 thm=4440 A-campaign=1397 A-orphan=87 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14408 thm=10438 def=2578 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6210 thm=4442 A-campaign=1399 A-orphan=87 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
