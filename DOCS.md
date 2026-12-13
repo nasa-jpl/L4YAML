@@ -58405,3 +58405,128 @@ The first conjunct is item 641's field, widened by the stream's start.  The byte
 **Gates.**  Full build green (2671 jobs, 21 warning lines in the log); `run-all-tests` green, adversarial 65471 / 65471 (two new checks); suite runner 869 passed / 0 failed / 151 skipped; event score 347 / 358.  Pins moved, both populations: `GhostIndexCensus` `ScannerSurfCorr` row `prop` 11 → 13 (the stream-start and converse conjuncts); dead census population 14471 → 14472, definitions 2583 → 2584 (`AtLineStart`; theorems unchanged, `snoc_of_split` for `getLast_of_split`).  Axioms of `snoc_of_split`: `propext`, `Quot.sound`; of `initial_corr`, the three `advance_*_corr`, `skip_byte_corr`, `consumeBOM_corr` and `consumeNewline_unconditional_corr`: `propext`, `Classical.choice`, `Quot.sound`.  `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` pass.  `check-hygiene` not run.
 
 **NEXT —** language side: the scan-loop invariant PAID in `ForbiddenFree.lean` — the base as a definition on the input and the cursor's offset (the end of the last `[206]` line start strictly before the cursor), "free from the base" over one step from `scanNextToken_forbiddenFree` and `line_col`'s two directions, then over `scanLoop`; then the `[206]` premise on every continuation result in the projection's shape (`TERMINAL-PREMISE-PROJ-640`), the directive route's restatement priced first; then the `[206]` restatement of the grammar (`FLIP-206-ROUTES-634`).  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 642's.  Surface side: item 602's NEXT.
+
+### Item 644 (2026-12-13)
+
+**The scanner's line tied to the surface PAID (`ScannerSurfCorr.line_col` states `sc.line = lineBreaks pre` and that no cursor stands between a `\r` and its `\n`; `ScannerState.advance` unchanged; `advance_corr` takes `sc.peek? ≠ some '\r'`, paid at every caller), and the flow key's crossed-line side REFUTED where the close is on the open's scanner line (`not_breakBetween_of_line`, `keyFrames_of_flowClosed_line`): `[a]: b`, `{a: b}: c`, `- [a]: b` and `a: b⏎[c]: d` conclude through the key's `:` with no `SepResidue` (`P242`); INSTANTIATED (`P244`: 0 exceptions on 4228 reached states and 3472 preprocess landings; control 14 of 8456).**  No field is added (the structure keeps six), no index is introduced: the fact relates the scanner's own `line` to the surface prefix before the cursor.
+
+**The mandate.**  Item 642's NEXT, trace side (item 643 and item 645 are the language lane's): "the implicit key on the frames, continued.  (1) The line: on the owner's word, the scanner's line tied to the surface (a field of `ScannerSurfCorr`, or a scanner-state invariant), then `keyFrames_of_flowClosed`'s residue refuted from the saved key's line and its two scanner premises derived from the fold (the close restores the open's saved key).  (2) Flow-key instances off a park on a later line and behind `?`.  (3) Item 639's NEXT (2) and (3) stand as written."  This item is the first half of (1): the line is tied and the residue is refuted from the scanner's line at the two cursors.  Departures: the owner chose the correspondence over a scanner-state invariant, and the unchanged scanner over a changed `advance` (*The price* below); the two scanner premises of the close and the equality of the two lines are still decided on each instance; (2) and (3) are untouched.
+
+**Predictions.**  No scratch file was written for this item, which departs from the protocol: the predictions are the ones stated to the owner in the session before each measurement or build, restated here.
+
+| # | Prediction |
+|---|---|
+| P1 | On every state the scanner reaches, its line is the number of line breaks before the cursor, a `\r\n` counted once: 0 exceptions |
+| P2 | A line field costs what item 641's did: the content in the three `advance_*_corr` lemmas, about 300 relays in 30 files gaining one component |
+| P3 | The newline `advance` lemma takes a premise "this `\n` is not behind a `\r`", paid at its callers |
+| P4 | Changing `advance` to count a `\r\n` once is the cheap route: about 89 sites unfold `advance`, most not reading `line` |
+| P5 | With the scanner unchanged, the premise on `advance_corr` is payable at each of its 138 sites (a search count) from the character the scanner has just peeked |
+
+**The reading.**  *The measurement* (`P244`, before any edit).  Over `P234`'s rows and 18 new ones (LF only, CR only, `\r\n`, a byte-order mark, comments, block scalars, quoted scalars, flow collections, document markers, flow keys), the scanner's line equals `lineBreaks` of the consumed prefix on all 4228 reached states and all 3472 preprocess landings, and none stands between a `\r` and its `\n` (`g1`).  The control is the same states advanced by 1 or 2 characters (`g2`): 14 of 8456 are off the count and 21 stand between a `\r` and its `\n`.  `ScannerState.advance` adds a line for a `\r` and for a `\n`; the scanner never advances over the `\n` of a pair (`consumeNewline` skips that byte), but a lemma about one `advance` on any character has to.
+
+*The price.*  Three routes were priced by a build and reverted.  Changing `advance` to add no line for a `\n` behind a `\r` broke 3 shallow sites and falsified `consumeNewline_line_succ`, whose four strict users would then need "this `\n` is not behind a `\r`" in scanner-only lemmas that cannot see it.  Stepping `advance` over the pair broke 26 sites in the first 6 of 572 modules, among them "after `advance` the next character is the one that was 1 ahead".  Leaving the scanner alone and giving `advance_corr` the premise broke all 21 sites of the first file that uses it.  The owner chose the last: it is the only one whose bill is bounded, and it changes no scanner behaviour.
+
+*The statement.*
+
+```lean
+def lineBreaksRev : List Char → Nat
+  | [] => 0
+  | c :: cs =>
+      (if c == '\r' || (c == '\n' && cs.head? != some '\r') then 1 else 0) + lineBreaksRev cs
+
+def lineBreaks (pre : List Char) : Nat := lineBreaksRev pre.reverse
+
+  line_col : ∀ (pre : List Char), sc.input.toList = pre ++ sp.chars →
+    (pre = [] → sc.col = 0) ∧ (∀ b, pre.getLast? = some b → isLineBreakProp b → sc.col = 0) ∧
+      (sc.col = 0 → AtLineStart pre) ∧
+      sc.line = lineBreaks pre ∧ ¬ (pre.getLast? = some '\r' ∧ sp.chars.head? = some '\n')
+```
+
+The last conjunct is what P3 could not be: no caller of the newline lemma knows what precedes the cursor, but the correspondence can say it once.  With it `advance_newline_corr` takes no new premise; `advance_cr_corr` takes `rest.head? ≠ some '\n'` (a lone `\r`), and the pair is one step, `advance_crlf_corr` (the `advance` over `\r`, then the raw skip of `\n`), which replaces `skip_byte_corr` at its callers.  `advance_peek_of_corr` reads the character behind the cursor's off the surface before any correspondence at `sc.advance` exists, which is how a caller decides between the two.  `advance_corr` takes `sc.peek? ≠ some '\r'`; the generic loops above it take the same premise or `'\r' ∉ sp.chars.take n` (`advanceN`, the document markers), and the production dispatch wrappers of `StreamAccum.lean` take the peeked character (`hpk`).  The two field-wise transports, `ScannerSurfCorr_transfer` and `corr_congr`, take the equality of the two lines.  Four local duplicates met on the way are deleted in favour of the declaration they copied (`peekAtLoop_chars` and `peekAt_of_corr` in `Acceptance/Plain.lean`, `unwindIndentsLoop_corr_exact` and `unwindIndents_corr_exact` in `StructureProduction.lean`).  18 library files change (552 lines added, 395 removed); item 645's `ForbiddenFree.lean` needed one projection moved when the base was merged in.  No caller failed to pay.
+
+*The payoff.*  `lineBreaks_lt_of_break`: a prefix extended by a span holding a line break has strictly more breaks, unless the span starts with the `\n` of a pair the prefix ends in, which the last conjunct excludes at a cursor.  `not_breakBetween_of_line`: two cursors of one input on the same scanner line have no `BreakBetween`.  `keyFrames_of_flowClosed_line` applies it to `keyFrames_of_flowClosed`'s two named cursors: with the close's line equal to the open's and a character at the close's cursor, the conclusion is `TKeyFramesOn false ks sp_start s'` alone.  The four flow-key instances of `P242` call it and lose the `SepResidue` disjunct from their statements.  `P244.g3` measures the scanner side independently of the lemma: on the 11 flow-key rows the close is on the open's line and the span has no break, on 6 crossing controls (LF, CR, `\r\n`, an empty collection, behind `-`) the lines differ and the span has a break, and over all rows the two never agree in the wrong sense.
+
+**Predictions, scored.**
+
+| # | Verdict | What the reading said |
+|---|---|---|
+| P1 | HELD | 0 of 4228 states, 0 of 3472 landings; the control separates (14 of 8456) |
+| P2 | REFUTED | the fact sits in the existing `line_col`, so no relay changed; the content is not three lemmas but `advance_corr` and every loop and caller above it, 18 files |
+| P3 | REFUTED | the callers cannot see behind the cursor; the premise became a conjunct of the field, and the premise that is paid is on the `\r`, not the `\n` |
+| P4 | REFUTED by the build | it rested on a search (§1): the change falsifies `consumeNewline_line_succ`, and the pair-stepping variant breaks generic `advance` facts |
+| P5 | HELD | every caller pays from a peek it already holds or from the characters its guard matched; the count of 138 was a search and was not re-taken off the build |
+
+**Not done.**  The equality of the two scanner lines, the unchanged input, and the two scanner premises of the close (the restored key possible, at the open's column) are decided on each instance by `native_decide`, not derived from the fold or from the `:`'s own line check.  A close at the end of the input keeps `keyFrames_of_flowClosed`'s residue (`keyFrames_of_flowClosed_line` asks for a character at the cursor).  `keyFrames_of_flowClosed_line` and `not_breakBetween_of_line` are called by the test instances only; no library producer spends them yet.  The scalar keys' residues (`KeyResidue`, `ContentResidue`, `IndicatorResidue`, the `:` at a line's start) are untouched.  No flip spec was written; the price was read off three reverted builds.
+
+**Gates.**  `lake build` exit 0, 2671 jobs, 21 warning lines.  `lake exe adversarialinstantiation` 65477 / 65477 (three new checks, `P244` G1–G3).  `lake exe suiterunner` 869 passed, 0 failed, 151 skipped; `lake exe eventscore` 347 / 358; `lake run run-all-tests` exit 0; `lake run check-hygiene -- docs/reports/stats.json` 0 sorries, 0 unvalidated axioms.  Green: `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (the `(644, …)` gap row of item 645 dropped), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`.  CI did not run (the runner is down); every figure here is local.  Axioms, probed: `lineBreaks_lt_of_break`, `advance_crlf_corr`, `advance_corr`, `not_breakBetween_of_line`, `keyFrames_of_flowClosed_line` — `propext`, `Classical.choice`, `Quot.sound`; the other touched declarations were not probed one by one and rest on the hygiene gate.  Pins against the base, by `census-dashboard -- --diff`: one directed, `SurfaceSpanCensus.expectedRefuters` `elsewhere` 0 → 1 against a goal of 0 (`not_breakBetween_of_line` is a `BreakBetween` mention in `StreamBridge.lean`, outside the lift and span modules) — a hold broken, for the owner to accept or to have the lemma moved; with it `mentions` 25 → 26 and `expectedRefutationSupply` `produces` 2 → 3, `overDerivation` 0 → 1 (the first refuter stated over two cursors).  Population: `DeadDeclarationCensus` population 14488 → 14503 (thm 10509 → 10522, def 2587 → 2589: `lineBreaksRev`, `lineBreaks`), unreached 6287 → 6290, A-campaign 1476 → 1478, D-test-only 482 → 483 (the two flow-key lemmas and what only they reach), A-orphan 86 unmoved; `HypothesisReaderCensus` RELAY 3024 → 3028 and `PremiseNecessityCensus` RELAY 2815 → 2819 (the `\r` premise relayed to `advance_corr` in `StreamAccum.lean`); `ProducerDerivation` corrHyp 736 → 740; `NarrowingWorthCensus` theorems 6735 → 6750; `ValueLineOrigins` lets 842 → 844, alts 5972 → 5976, liteNodes 717852 → 718039 (term size, no origin row moved).  For corrHyp, the two RELAY counts and the unreached three, the declarations behind the count were not read off by name.
+
+**NEXT — the implicit key on the frames, continued.**  (1) The close's premises off the scanner: the two lines equal from the `:`'s own check on the saved key (`simpleKey.pos.line` against the cursor's line), the restored key possible at the open's column from the fold, so that `keyFrames_of_flowClosed_line` is spent by a library producer and the instances decide nothing; the close at the end of the input.  (2) The same line fact against the scalar keys' residues, priced first.  (3) Flow-key instances off a park on a later line and behind `?`.  (4) Item 639's NEXT (2) and (3) stand as written.  Language side: item 645's NEXT.  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 645 (2026-12-13)
+
+**The document base read off the input STATED in the library (`InputFree`, `DocBaseOf`, `ScanBase`) and the scan-loop `[206]` invariant PAID in `ForbiddenFree.lean` (`scanNextToken_scanBase`, `scanLoop_scanBase`, `scan_scanBase`): the span from the base to the cursor is `[206]`-free at the state a successful `scan` ends on; INSTANTIATED (`P245`: 0 exceptions on 3249 + 4924 returned steps, 376 + 412 of them a marker's); standard axioms and the two existing `native_decide` sites only.**  No index, no field, no carrier is added; `ScannerSurfCorr` is read, not restated.
+
+**The mandate.**  Item 643's NEXT, language side: "the scan-loop invariant PAID in `ForbiddenFree.lean` — the base as a definition on the input and the cursor's offset (the end of the last `[206]` line start strictly before the cursor), "free from the base" over one step from `scanNextToken_forbiddenFree` and `line_col`'s two directions, then over `scanLoop`".  This item is that step.  Item 644 is the trace lane's (the scanner's line count on `ScannerSurfCorr`), declared as a gap until it lands.
+
+**The statements.**
+
+```lean
+def InputFree (l : List Char) (lo hi : Nat) : Prop :=
+  ∀ p q, l = p ++ q → lo ≤ p.length → p.length < hi → AtLineStart p → ¬ SCForbidden ⟨q, 0⟩
+
+def DocBaseOf (l pre : List Char) (b : SurfPos) : Prop :=
+  (b = ⟨l, 0⟩ ∧ InputFree l 0 pre.length) ∨
+  ∃ p q, l = p ++ q ∧ AtLineStart p ∧ SCForbidden ⟨q, 0⟩ ∧ b = ⟨q.drop 3, 3⟩ ∧
+    p.length + 3 ≤ pre.length ∧ InputFree l (p.length + 1) pre.length
+
+def ScanBase (sc : ScannerState) (sp b : SurfPos) : Prop :=
+  ∃ pre, sc.input.toList = pre ++ sp.chars ∧
+    (pre = [] → sc.input.toList.head? ≠ some '\uFEFF') ∧
+    (pre = ['\uFEFF'] → sc.col = 0) ∧ DocBaseOf sc.input.toList pre b
+
+lemma ScanBase.free (h : ScanBase sc sp b) : SForbiddenFree b sp
+
+lemma scanNextToken_scanBase (hcorr : ScannerSurfCorr sc sp) (hb : ScanBase sc sp b)
+    (hok : scanNextToken sc = .ok (some s')) :
+    s'.input = sc.input ∧ ∃ sp', ScannerSurfCorr s' sp' ∧
+      (ScanBase s' sp' b ∨
+        (ScanBase s' sp' sp' ∧ ∃ s_pre c, scanNextToken_preprocess sc = .ok (some (s_pre, c)) ∧
+          s_pre.col = 0 ∧ atDocumentBoundary s_pre = true))
+
+lemma scan_scanBase (h : scan input = .ok tokens) :
+    ∃ s sp b, s.input = input ∧ ScannerSurfCorr s sp ∧ ScanBase s sp b ∧
+      SForbiddenFree b sp ∧ scanNextToken s = .ok none
+```
+
+The base is a relation between the input, the prefix behind the cursor and a surface position; nothing is stored.  `DocBaseOf.free` is by definition of the base; `DocBaseOf.extend` (a free span keeps the base) reads `line_col`'s forward directions as the joint premise; `DocBaseOf.marker` (a `[206]` line start at the cursor is the next base) reads its converse.  The two byte-order-mark clauses of `ScanBase` hold the one line start `line_col` does not give forward: just behind a leading mark the column is 0, and the cursor is never at offset 0 of a text that begins with one.  `ScanBase.seed` pays both at the state `scan` hands its loop.
+
+**Predictions** (D1–D5, written before `P245` ran; the proof had compiled in scratch first, so the test is a check of the instrument's reading against a proved statement, not a refutation attempt before the proof — a departure from Rule 2's order, recorded here).
+
+**The reading** (`P245`, pinned by `native_decide`; rows: `P234.rows`; the base is `P243.offBase`, the test's Boolean reading, not `DocBaseOf`).
+
+| Reading | Runs | Exceptions |
+|---|---:|---:|
+| A returned step that is no marker's keeps the input base, reached / advanced 1–2 | 2873 / 4512 | 0 / 0 |
+| A marker's step lands the cursor on the new base | 376 / 412 | 0 / 0 |
+| Control: a marker's step keeps its base | 376 / 412 | fails on all |
+| Rows led by a byte-order mark: reached states at the mark | 47 states, 15 rows | 0 |
+| The same: states just behind the mark off column 0 | 15 | 0 |
+| Control: the raw start state (`ScannerState.mk'`) stands at the mark | 15 rows | 15 |
+
+**The edit.**  `ForbiddenFree.lean`: three definitions and thirteen lemmas (four private), two imports (`StructureProduction`, `TabIndentBridge`).  `ofList_utf8ByteSize`, `corr_isValid` and `corr_offset_le` move from `StreamAccum.lean` to `CouplingBridge.lean`, statements and proofs unchanged, so that `ForbiddenFree.lean` reads them without importing `StreamAccum.lean`.
+
+**What the item does not say.**  `scan_scanBase` speaks of the state the loop ends on, not of every state it passes; the per-state fact is `scanNextToken_scanBase` with `ScanBase.seed`, which is what a walk of the accumulation invariant will read.  No library declaration reads the base yet: `scan_scanBase` is an orphan of the dead census until the continuation premise reads the step lemma.  In the marker's disjunct the new base is the cursor's own position; that the marker token was emitted is not stated.  The directive route, whose base moves across its own `---`, is not touched.
+
+**Predictions, scored.**
+
+| | Prediction | Result |
+|---|---|---|
+| D1 | a returned step that is no marker's keeps the input base: 0 exceptions on 2873 reached and 4512 advanced | HELD |
+| D2 | a marker's step lands on the new base: 0 exceptions on 376 and 412 | HELD |
+| D3 | control "base unchanged" at marker steps fails on all 376 and 412 | HELD |
+| D4 | behind a leading byte-order mark every reached state is past it and at column 0 just behind it, at least 15 states | HELD (15) |
+| D5 | control: the state before `scan` consumes the mark fails on every such row | HELD (15 rows) |
+
+**Gates.**  Full build green (2671 jobs, 12 warning lines in the log); `run-all-tests` green, adversarial 65474 / 65474 (three new checks); suite runner 869 passed / 0 failed / 151 skipped; event score 347 / 358.  Pins moved, all populations: `ProducerDerivation` `corrHyp` 734 → 736 (`scanNextToken_scanBase`, `scanLoop_scanBase`); `DispatchPrice` `stepHolders` 2255 → 2258 and `prodTyped` 178 → 179, with `prods` 178 → 179 in `ParkGapProduction` and `CarrierArmPrice` (`ScanBase` ends in two surface positions, so the alphabet count takes it; it is a relation on a scanner state, not a production); `HypothesisReaderCensus` and `PremiseNecessityCensus` module tallies constants −3, decls −2, READ −2 and `CapstonePathAudit` `streamAccum-reached` 1193/1304 → 1190/1301 (the three lemmas moved to `CouplingBridge.lean`); dead census population 14472 → 14488 (thm +13, def +3), unreached 6271 → 6287, A-campaign 1460 → 1476, A-orphan 85 → 86 (`scan_scanBase`); `GateVocabulary` names 119 → 121, mentions 548 → 552 (the pin comments; the two names not traced).  Axioms: `scan_scanBase`, `scanLoop_scanBase`, `scanNextToken_scanBase`: `propext`, `Classical.choice`, `Quot.sound` and the two `native_decide` sites of `ScalarProduction.isPlainSafe_not_newline` that item 638's step lemma already reads; `ScanBase.seed`, `ScanBase.free`, `corr_offset_le`: the standard three; `DocBaseOf.marker`, `DocBaseOf.extend`: `propext`, `Quot.sound`.  `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` green.  `check-hygiene` not run.
+
+**NEXT —** language side: the `[206]` premise on every continuation result in the projection's shape (`TERMINAL-PREMISE-PROJ-640`), with `ScanBase` as the base and `scanNextToken_scanBase` paying the transport sites; the directive route's restatement priced first (its base moves across its own `---`); then the `[206]` restatement of the grammar (`FLIP-206-ROUTES-634`).  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 642's (item 644 in progress).  Surface side: item 602's NEXT.

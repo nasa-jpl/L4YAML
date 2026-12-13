@@ -237,8 +237,14 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-13 (item 642): population 14462 → 14471 (thm +8, def +1), unreached 6262 → 6271, A-campaign 1451 → 1460 — `KeyEntry`,
 -- the key-entry lemmas and the flow-key producers off the frames' state (`flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0`,
 -- `levelsOf_flow_step`), net of the scalar wrappers they replace; on no capstone's path until the gap is closed; A-orphan 85 unmoved.
+-- 2026-12-13 (item 645): population 14472 → 14488 (thm +13, def +3), unreached 6271 → 6287, A-campaign 1460 → 1476 — the document
+-- base of `ForbiddenFree.lean` (`InputFree`, `DocBaseOf`, `ScanBase` and their lemmas up to `scan_scanBase`), on no capstone's path
+-- until the continuation premise reads it; A-orphan 85 → 86 — `scan_scanBase`, the loop's closing statement, read by `P245` only.
+-- 2026-12-13 (item 644): population 14488 → 14503 (thm +13, def +2: `lineBreaksRev`, `lineBreaks`), unreached 6287 → 6290, A-campaign
+-- 1476 → 1478, D-test-only 482 → 483 — the three unreached are on the chain to `keyFrames_of_flowClosed_line`, which `P242` / `P244`
+-- alone read (which three was not read off); the other additions are reached through `ScannerSurfCorr`'s producers; A-orphan 86 unmoved.
 def expectedDeadCensus : String :=
-  "population=14472 thm=10496 def=2584 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6271 thm=4498 A-campaign=1460 A-orphan=85 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14503 thm=10522 def=2589 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6290 thm=4514 A-campaign=1478 A-orphan=86 C-api=1248 D-test-only=483 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
