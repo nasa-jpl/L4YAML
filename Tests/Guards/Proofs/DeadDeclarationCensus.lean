@@ -234,9 +234,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-13 (item 639): population 14452 → 14460 (thm +4, def +4), unreached 6254 → 6262, A-campaign 1443 → 1451 — the fold over a
 -- route (`FlowInvR`, `FlowClosedR`, `OpenFactsR`, `FlowKeyRoute`; `depth0_of_flowClosed`, `openFactsR_of_openFacts`,
 -- `flowKeyOpen_of_entry`, `keyFrames_of_flowClosed`), on no capstone's path until the gap is closed; A-orphan 85 unmoved.
+-- 2026-12-13 (item 642): population 14462 → 14471 (thm +8, def +1), unreached 6262 → 6271, A-campaign 1451 → 1460 — `KeyEntry`,
+-- the key-entry lemmas and the flow-key producers off the frames' state (`flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0`,
+-- `levelsOf_flow_step`), net of the scalar wrappers they replace; on no capstone's path until the gap is closed; A-orphan 85 unmoved.
 -- The guarded value-line reader reaches OpenSeqEntry and five block-entry lemmas.
 def expectedDeadCensus : String :=
-  "population=14468 thm=10494 def=2582 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6256 thm=4485 A-campaign=1451 A-orphan=85 C-api=1248 D-test-only=482 B-roster=3075 thm=2816 cluster-roots=1451"
+  "population=14477 thm=10502 def=2583 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6265 thm=4493 A-campaign=1460 A-orphan=85 C-api=1248 D-test-only=482 B-roster=3075 thm=2816 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
