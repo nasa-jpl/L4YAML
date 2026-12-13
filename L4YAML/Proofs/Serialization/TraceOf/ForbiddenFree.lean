@@ -6,6 +6,8 @@ module
 public import L4YAML.Proofs.Production.Acceptance.Plain
 public import L4YAML.Proofs.Scanner.ScanStrictCoupling
 public import L4YAML.Proofs.Production.ScannerPlainScalarValid
+public import L4YAML.Proofs.Production.StructureProduction
+public import L4YAML.Proofs.Coupling.TabIndentBridge
 
 /-!
 # `[206] c-forbidden`-free spans (item 574)
@@ -2064,5 +2066,342 @@ lemma scanNextToken_forbiddenFree {sc s' : ScannerState} {sp : SurfPos}
                       · rename_i s_cnt h_cnt
                         have h := Except.ok.inj hok; injection h with h; subst h
                         exact dispatchContent_forbiddenFree hcorr_ad hpeek_ad h0 h_cnt
+
+/-! ## The document base, read off the input (item 645) -/
+
+private lemma getLast?_append_ne' {p q : List Char} (h : q ≠ []) :
+    (p ++ q).getLast? = q.getLast? := by
+  rw [List.getLast?_append]
+  cases hq : q.getLast? with
+  | none => exact absurd (List.getLast?_eq_none_iff.1 hq) h
+  | some x => rfl
+
+/-- No `[206]` line start of the text `l` at a split of length in `[lo, hi)`. -/
+def InputFree (l : List Char) (lo hi : Nat) : Prop :=
+  ∀ p q, l = p ++ q → lo ≤ p.length → p.length < hi → AtLineStart p → ¬ SCForbidden ⟨q, 0⟩
+
+lemma InputFree.append {l : List Char} {lo mid hi : Nat} (h₁ : InputFree l lo mid)
+    (h₂ : InputFree l mid hi) : InputFree l lo hi := by
+  intro p q hpq hlo hhi hls
+  by_cases h : p.length < mid
+  · exact h₁ p q hpq hlo h hls
+  · exact h₂ p q hpq (by omega) hhi hls
+
+/-- `b` is the document base of the cursor behind `pre` in the text `l`: the end of the last
+    `[206]` line start the cursor has passed, or the text's start when there is none. -/
+def DocBaseOf (l pre : List Char) (b : SurfPos) : Prop :=
+  (b = ⟨l, 0⟩ ∧ InputFree l 0 pre.length) ∨
+  ∃ p q, l = p ++ q ∧ AtLineStart p ∧ SCForbidden ⟨q, 0⟩ ∧ b = ⟨q.drop 3, 3⟩ ∧
+    p.length + 3 ≤ pre.length ∧ InputFree l (p.length + 1) pre.length
+
+private lemma split_of_le {l p q p' q' : List Char} (h : l = p ++ q) (h' : l = p' ++ q')
+    (hle : p.length ≤ p'.length) : ∃ t, p' = p ++ t ∧ q = t ++ q' := by
+  have hpp : p ++ q = p' ++ q' := h ▸ h'
+  rcases List.append_eq_append_iff.1 hpp with ⟨a, ha, hb⟩ | ⟨c, hc, hd⟩
+  · exact ⟨a, ha, hb⟩
+  · have : c = [] := by
+      have := congrArg List.length hc; simp only [List.length_append] at this
+      exact List.eq_nil_of_length_eq_zero (by omega)
+    subst this
+    exact ⟨[], by simpa using hc.symm, by simpa using hd.symm⟩
+
+/-- The span from the document base to the cursor is `[206]`-free. -/
+lemma DocBaseOf.free {l pre : List Char} {b sp : SurfPos} (h : DocBaseOf l pre b)
+    (hl : l = pre ++ sp.chars) : SForbiddenFree b sp := by
+  intro p' post hb hlt hls
+  have hlen := congrArg List.length hl
+  simp only [List.length_append] at hlen
+  rcases h with ⟨rfl, hf⟩ | ⟨p, q, hpq, -, hforb, rfl, hle, hf⟩
+  · refine hf p' post hb (Nat.zero_le _) (by simp only at hlt; omega) ?_
+    rcases hls with ⟨rfl, -⟩ | h
+    · exact Or.inl rfl
+    · exact Or.inr (Or.inr h)
+  · have h3 : 3 ≤ q.length := by cases hforb <;> simp
+    have hlq := congrArg List.length hpq
+    simp only [List.length_append] at hlq
+    simp only [List.length_drop] at hlt
+    have hq : q = q.take 3 ++ (p' ++ post) := by
+      simp only at hb; rw [← hb]; exact (List.take_append_drop 3 q).symm
+    refine hf (p ++ q.take 3 ++ p') post ?_ ?_ ?_ ?_
+    · rw [hpq]; simp only [List.append_assoc]; exact congrArg (p ++ ·) hq
+    · simp only [List.length_append, List.length_take]; omega
+    · simp only [List.length_append, List.length_take]; omega
+    · rcases hls with ⟨-, h0⟩ | ⟨c, hc, hbr⟩
+      · exact absurd h0 (by simp)
+      · have hne : p' ≠ [] := by rintro rfl; simp at hc
+        exact Or.inr (Or.inr ⟨c, by rw [getLast?_append_ne' hne]; exact hc, hbr⟩)
+
+/-- A free span behind the cursor keeps the base: the cursor moves over `m`. -/
+lemma DocBaseOf.extend {l pre m : List Char} {b sp sp' : SurfPos} (h : DocBaseOf l pre b)
+    (hl : l = pre ++ sp.chars) (hm : sp.chars = m ++ sp'.chars) (hfree : SForbiddenFree sp sp')
+    (hcol : AtLineStart pre → sp.col = 0) (hbom : pre = [] → l.head? ≠ some '\uFEFF') :
+    DocBaseOf l (pre ++ m) b := by
+  have hs : InputFree l pre.length (pre ++ m).length := by
+    intro p q hpq hlo hhi hls
+    obtain ⟨t, rfl, ht⟩ := split_of_le hl hpq hlo
+    refine hfree t q ht ?_ ?_
+    · rw [hm]; simp only [List.length_append] at hhi ⊢; omega
+    · by_cases ht0 : t = []
+      · subst ht0; exact Or.inl ⟨rfl, hcol (by simpa using hls)⟩
+      · rcases hls with h | h | ⟨c, hc, hbr⟩
+        · simp [ht0] at h
+        · exfalso
+          by_cases hp : pre = []
+          · subst hp; apply hbom rfl; rw [hpq]; simp only [List.nil_append] at h; simp [h]
+          · have := congrArg List.length h
+            simp only [List.length_append, List.length_singleton] at this
+            have := List.length_pos_iff.2 hp; have := List.length_pos_iff.2 ht0; omega
+        · exact Or.inr ⟨c, by rw [getLast?_append_ne' ht0] at hc; exact hc, hbr⟩
+  rcases h with ⟨rfl, hf⟩ | ⟨p, q, hpq, hls, hforb, rfl, hle, hf⟩
+  · exact Or.inl ⟨rfl, hf.append hs⟩
+  · exact Or.inr ⟨p, q, hpq, hls, hforb, rfl, by simp only [List.length_append]; omega,
+      hf.append hs⟩
+
+/-- A `[206]` line start at the cursor is the next base: the cursor behind its three
+    characters stands on it. -/
+lemma DocBaseOf.marker {l pre : List Char} {sp : SurfPos} (hl : l = pre ++ sp.chars)
+    (hls : AtLineStart pre) (hf : SCForbidden ⟨sp.chars, 0⟩) :
+    DocBaseOf l (pre ++ sp.chars.take 3) ⟨sp.chars.drop 3, 3⟩ := by
+  have h3 : 3 ≤ sp.chars.length := by
+    generalize sp.chars = cs at hf; cases hf <;> simp
+  refine Or.inr ⟨pre, sp.chars, hl, hls, hf, rfl, by simp [List.length_take]; omega, ?_⟩
+  intro p q hpq hlo hhi hp
+  obtain ⟨t, rfl, ht⟩ := split_of_le hl hpq (by omega)
+  simp only [List.length_append, List.length_take] at hlo hhi
+  have ht0 : t ≠ [] := by rintro rfl; simp only [List.length_nil] at hlo; omega
+  have hlast : ∀ c, t.getLast? = some c → c = '-' ∨ c = '.' := by
+    intro c hc
+    generalize sp.chars = cs at hf ht
+    cases hf <;>
+    · rcases t with _ | ⟨a, _ | ⟨b', _ | ⟨c', t'⟩⟩⟩
+      · exact absurd rfl ht0
+      · simp at ht hc; rcases ht with ⟨rfl, -⟩; simp [← hc]
+      · simp at ht hc; rcases ht with ⟨rfl, rfl, -⟩; simp [← hc]
+      · simp at hhi; omega
+  rcases hp with h | h | ⟨c, hc, hbr⟩
+  · simp [ht0] at h
+  · have hc : t.getLast? = some '\uFEFF' := by
+      rw [← getLast?_append_ne' (p := pre) ht0, h]; rfl
+    rcases hlast _ hc with h | h <;> exact absurd h (by decide)
+  · rw [getLast?_append_ne' ht0] at hc
+    rcases hlast c hc with rfl | rfl <;>
+      simp [isLineBreakProp, isLineFeedProp, isCarriageReturnProp] at hbr
+
+private lemma split_of_bytes {l p q p' q' : List Char} (h : l = p ++ q) (h' : l = p' ++ q')
+    (hle : listByteSize p ≤ listByteSize p') : ∃ t, p' = p ++ t ∧ q = t ++ q' := by
+  have hpp : p ++ q = p' ++ q' := h ▸ h'
+  rcases List.append_eq_append_iff.1 hpp with ⟨a, ha, hb⟩ | ⟨c, hc, hd⟩
+  · exact ⟨a, ha, hb⟩
+  · have : c = [] := by
+      refine Classical.byContradiction fun hne => ?_
+      have := listByteSize_pos_of_ne_nil hne
+      rw [hc, listByteSize_append] at hle; omega
+    subst this
+    exact ⟨[], by simpa using hc.symm, by simpa using hd.symm⟩
+
+/-- **The document base of a scanner state**, read off the input: `b` is the base of the
+    cursor, the cursor has left a leading byte-order mark behind, and just behind that mark
+    the column is 0 (the one line start `ScannerSurfCorr.line_col` does not give forward). -/
+def ScanBase (sc : ScannerState) (sp b : SurfPos) : Prop :=
+  ∃ pre, sc.input.toList = pre ++ sp.chars ∧
+    (pre = [] → sc.input.toList.head? ≠ some '\uFEFF') ∧
+    (pre = ['\uFEFF'] → sc.col = 0) ∧ DocBaseOf sc.input.toList pre b
+
+/-- The span from the base to the cursor is `[206]`-free. -/
+lemma ScanBase.free {sc : ScannerState} {sp b : SurfPos} (h : ScanBase sc sp b) :
+    SForbiddenFree b sp := by
+  obtain ⟨pre, hl, -, -, hdb⟩ := h
+  exact hdb.free hl
+
+private lemma sCForbidden_of_boundary {s : ScannerState} {sp : SurfPos}
+    (hcorr : ScannerSurfCorr s sp) (hb : atDocumentBoundary s = true) :
+    SCForbidden ⟨sp.chars, 0⟩ := by
+  have hfol : ∀ r : List Char, sp.chars[3]? = r.head? →
+      (match s.peekAt? 3 with | none => true | some c => isBlankBool c) = true →
+      Surface.isMarkerFollower r := by
+    intro r hr h
+    rw [peekAt_of_corr hcorr 3, hr] at h
+    cases r with
+    | nil => trivial
+    | cons c t => exact (isBlank_iff c).1 h
+  simp only [atDocumentBoundary, Bool.or_eq_true] at hb
+  rcases hb with hs | he
+  · obtain ⟨rest, hch, -⟩ := atDocumentStart_chars s sp hcorr hs
+    simp only [atDocumentStart, Bool.and_eq_true] at hs
+    rw [hch]; exact .directivesEnd rest (hfol rest (by rw [hch]; cases rest <;> rfl) hs.2)
+  · obtain ⟨rest, hch, -⟩ := atDocumentEnd_chars s sp hcorr he
+    simp only [atDocumentEnd, Bool.and_eq_true] at he
+    rw [hch]; exact .documentEnd rest (hfol rest (by rw [hch]; cases rest <;> rfl) he.2)
+
+/-- **The base across a step.**  A `scanNextToken` step that emits keeps the document base,
+    or is a document marker's own step and lands the cursor on the new base. -/
+lemma scanNextToken_scanBase {sc s' : ScannerState} {sp b : SurfPos}
+    (hcorr : ScannerSurfCorr sc sp) (hb : ScanBase sc sp b)
+    (hok : scanNextToken sc = .ok (some s')) :
+    s'.input = sc.input ∧ ∃ sp', ScannerSurfCorr s' sp' ∧
+      (ScanBase s' sp' b ∨
+        (ScanBase s' sp' sp' ∧ ∃ s_pre c, scanNextToken_preprocess sc = .ok (some (s_pre, c)) ∧
+          s_pre.col = 0 ∧ atDocumentBoundary s_pre = true)) := by
+  obtain ⟨s_pre, c, sp_m, hpre, hcm, hfm, hrest⟩ := scanNextToken_forbiddenFree hcorr hok
+  obtain ⟨pre, hl, hbom, hbc, hdb⟩ := hb
+  have hin : s'.input = sc.input :=
+    (ScannerBound.scanNextToken_preserves_bound sc s' hok (corr_offset_le hcorr) hcorr.end_eq
+      (corr_isValid hcorr)).2.2.1
+  have hin_m : s_pre.input = sc.input := TabIndentBridge.preprocess_input hpre
+  refine ⟨hin, ?_⟩
+  obtain ⟨p0, hl0, hs0⟩ := hcorr.input_prefix
+  obtain rfl : p0 = pre := List.append_cancel_right (hl0.symm.trans hl)
+  have hcol : AtLineStart p0 → sp.col = 0 := by
+    intro h
+    rw [hcorr.col_eq]
+    rcases h with h | h | ⟨x, hx, hbr⟩
+    · exact (hcorr.line_col p0 hl).1 h
+    · exact hbc h
+    · exact (hcorr.line_col p0 hl).2.1 x hx hbr
+  rcases hrest with ⟨h0, hbd, hds⟩ | ⟨sp', hc', hf'⟩
+  · obtain ⟨pm, hlm, hsm⟩ := hcm.input_prefix
+    have hlm' : sc.input.toList = pm ++ sp_m.chars := hin_m ▸ hlm
+    have hforb := sCForbidden_of_boundary hcm hbd
+    have hls : AtLineStart pm := (hcm.line_col pm hlm).2.2 h0
+    have hdb' := DocBaseOf.marker hlm' hls hforb
+    have key : ∀ sp', ScannerSurfCorr s' sp' → sp' = ⟨sp_m.chars.drop 3, 3⟩ →
+        ∃ sp', ScannerSurfCorr s' sp' ∧
+          (ScanBase s' sp' b ∨ (ScanBase s' sp' sp' ∧ ∃ s_pre c,
+            scanNextToken_preprocess sc = .ok (some (s_pre, c)) ∧
+            s_pre.col = 0 ∧ atDocumentBoundary s_pre = true)) := by
+      rintro sp' hc' rfl
+      have h3 : 3 ≤ sp_m.chars.length := by
+        generalize sp_m.chars = cs at hforb; cases hforb <;> simp
+      have hlen : (pm ++ sp_m.chars.take 3).length = pm.length + 3 := by
+        simp only [List.length_append, List.length_take]; omega
+      refine ⟨_, hc', Or.inr ⟨⟨pm ++ sp_m.chars.take 3, ?_, ?_, ?_, hin ▸ hdb'⟩,
+        s_pre, c, hpre, h0, hbd⟩⟩
+      · rw [hin, hlm', List.append_assoc, List.take_append_drop]
+      · intro h; rw [h] at hlen; simp at hlen
+      · intro h; rw [h] at hlen; simp only [List.length_singleton] at hlen; omega
+    rcases dispatchStructural_of_boundary h0 hbd hds with ⟨hst, hr⟩ | ⟨hen, s'', hok'', hr⟩
+    · obtain ⟨rest, hch, hc0⟩ := atDocumentStart_chars s_pre sp_m hcm hst
+      obtain ⟨sp', hde, hc'⟩ := StructureProduction.scanDocumentStart_prod s_pre sp_m hcm rest hch hc0
+      injection hr with hr; subst hr
+      exact key sp' hc' (by cases hde; rfl)
+    · obtain ⟨rest, hch, hc0⟩ := atDocumentEnd_chars s_pre sp_m hcm hen
+      obtain ⟨sp', hde, hc'⟩ := StructureProduction.scanDocumentEnd_prod s_pre sp_m hcm rest hch hc0 s'' hok''
+      injection hr with hr; subst hr
+      exact key sp' hc' (by cases hde; rfl)
+  · obtain ⟨p', hl', hs'⟩ := hc'.input_prefix
+    rw [hin] at hl'
+    have hprog := ScannerCorrectness.scanNextToken_progress sc s' hok
+    obtain ⟨m, rfl, hm⟩ := split_of_bytes hl hl' (by omega)
+    have hm0 : m ≠ [] := by
+      rintro rfl; simp only [List.append_nil] at hs'; omega
+    refine ⟨sp', hc', Or.inl ⟨p0 ++ m, by rw [hin]; exact hl', ?_, ?_, ?_⟩⟩
+    · intro h; simp [hm0] at h
+    · intro h
+      exfalso
+      by_cases hp : p0 = []
+      · subst hp; apply hbom rfl; rw [hl']; simp only [List.nil_append] at h; simp [h]
+      · have := congrArg List.length h
+        simp only [List.length_append, List.length_singleton] at this
+        have := List.length_pos_iff.2 hp; have := List.length_pos_iff.2 hm0; omega
+    · rw [hin]; exact hdb.extend hl hm hf' hcol hbom
+
+
+/-- The base at the state `scan` hands its loop: the text's start, the cursor there or just
+    behind the byte-order mark. -/
+lemma ScanBase.seed {sc : ScannerState} {sp : SurfPos} {pre : List Char}
+    (hl : sc.input.toList = pre ++ sp.chars)
+    (h : (pre = [] ∧ sc.input.toList.head? ≠ some '\uFEFF') ∨ (pre = ['\uFEFF'] ∧ sc.col = 0)) :
+    ScanBase sc sp ⟨sc.input.toList, 0⟩ := by
+  refine ⟨pre, hl, ?_, ?_, Or.inl ⟨rfl, ?_⟩⟩
+  · rintro rfl; rcases h with ⟨-, h⟩ | ⟨h, -⟩
+    · exact h
+    · exact absurd h (by simp)
+  · rintro rfl; rcases h with ⟨h, -⟩ | ⟨-, h⟩
+    · exact absurd h (by simp)
+    · exact h
+  · intro p q hpq _ hhi _ hforb
+    rcases h with ⟨rfl, -⟩ | ⟨rfl, -⟩
+    · simp at hhi
+    · have hp : p = [] := List.eq_nil_of_length_eq_zero (by simpa using hhi)
+      subst hp
+      rw [hl] at hpq
+      simp only [List.nil_append, List.singleton_append] at hpq
+      rw [← hpq] at hforb
+      cases hforb
+
+/-- **The base along the scan loop.**  A `scanLoop` run that succeeds from a state with a
+    base ends at a state with a base, on the same input. -/
+lemma scanLoop_scanBase : ∀ (fuel : Nat) (sc : ScannerState) (sp b : SurfPos)
+    (tokens : Array (Positioned YamlToken)),
+    ScannerSurfCorr sc sp → ScanBase sc sp b → scanLoop sc fuel = .ok tokens →
+    ∃ s sp' b', s.input = sc.input ∧ ScannerSurfCorr s sp' ∧ ScanBase s sp' b' ∧
+      scanNextToken s = .ok none := by
+  intro fuel
+  induction fuel with
+  | zero => intro sc sp b tokens _ _ h; simp [scanLoop] at h
+  | succ n ih =>
+    intro sc sp b tokens hcorr hb h
+    simp only [scanLoop] at h
+    split at h
+    · simp at h
+    · rename_i hnone
+      exact ⟨sc, sp, b, rfl, hcorr, hb, hnone⟩
+    · rename_i s' hsome
+      obtain ⟨hin, sp', hc', hb' | ⟨hb', -⟩⟩ := scanNextToken_scanBase hcorr hb hsome
+      · obtain ⟨s, sp'', b', hi, h1, h2, h3⟩ := ih s' sp' b tokens hc' hb' h
+        exact ⟨s, sp'', b', hi.trans hin, h1, h2, h3⟩
+      · obtain ⟨s, sp'', b', hi, h1, h2, h3⟩ := ih s' sp' sp' tokens hc' hb' h
+        exact ⟨s, sp'', b', hi.trans hin, h1, h2, h3⟩
+
+/-- **The `[206]` invariant of `scan`.**  A successful `scan` ends at a state whose span from
+    its document base to the cursor is `[206]`-free. -/
+lemma scan_scanBase {input : String} {tokens : Array (Positioned YamlToken)}
+    (h : scan input = .ok tokens) :
+    ∃ s sp b, s.input = input ∧ ScannerSurfCorr s sp ∧ ScanBase s sp b ∧
+      SForbiddenFree b sp ∧ scanNextToken s = .ok none := by
+  unfold scan at h
+  simp only [] at h
+  have h_init := initial_corr input input.toList (CouplingBridge.chars_from_zero_toList input)
+  have h_emit : ScannerSurfCorr ((ScannerState.mk' input).emit .streamStart)
+      ⟨input.toList, 0⟩ :=
+    ⟨h_init.chars_from, h_init.col_eq, h_init.end_eq, h_init.input_prefix,
+      h_init.indent_cols_nonneg, h_init.line_col⟩
+  have key : ∀ (st : ScannerState) (sp : SurfPos) (pre : List Char), st.input = input →
+      ScannerSurfCorr st sp → st.input.toList = pre ++ sp.chars →
+      ((pre = [] ∧ st.input.toList.head? ≠ some '\uFEFF') ∨ (pre = ['\uFEFF'] ∧ st.col = 0)) →
+      scanLoop st ((input.utf8ByteSize + 1) * 4) = .ok tokens →
+      ∃ s sp b, s.input = input ∧ ScannerSurfCorr s sp ∧ ScanBase s sp b ∧
+        SForbiddenFree b sp ∧ scanNextToken s = .ok none := by
+    intro st sp pre hi hc hl hseed hloop
+    obtain ⟨s, sp', b', hi', h1, h2, h3⟩ :=
+      scanLoop_scanBase _ st sp _ tokens hc (ScanBase.seed hl hseed) hloop
+    exact ⟨s, sp', b', hi'.trans hi, h1, h2, h2.free, h3⟩
+  split at h
+  · rename_i hpeek
+    have hmore := peek_some_hasMore _ _ hpeek
+    obtain ⟨rest, hch⟩ := peek_some_chars _ _ '\uFEFF' h_emit hpeek
+    simp only at hch
+    have hc0 : ScannerSurfCorr ((ScannerState.mk' input).emit .streamStart)
+        ⟨'\uFEFF' :: rest, ((ScannerState.mk' input).emit .streamStart).col⟩ := by
+      rw [← hch]; exact h_emit
+    have h0 : ((ScannerState.mk' input).emit .streamStart).input.toList = '\uFEFF' :: rest :=
+      hch
+    obtain ⟨sp', hc', hcol⟩ := consumeBOM_corr _ rest hc0 hmore h0
+    have hadv := advance_non_newline_corr _ '\uFEFF' rest hc0 hmore (by decide) (by decide)
+    have hrest : sp'.chars = rest := CharsFromOffset_unique hc'.chars_from hadv.chars_from
+    refine key _ sp' ['\uFEFF'] (advance_input _) hc' ?_ (Or.inr ⟨rfl, ?_⟩) h
+    · rw [hrest]; exact (congrArg String.toList (advance_input _)).trans h0
+    · rw [← hc'.col_eq]; exact hcol
+  · rename_i hpeek
+    refine key _ ⟨input.toList, 0⟩ [] rfl h_emit rfl (Or.inl ⟨rfl, ?_⟩) h
+    intro hh
+    obtain ⟨rest, hr⟩ : ∃ rest, input.toList = '\uFEFF' :: rest := by
+      show ∃ rest, input.toList = '\uFEFF' :: rest
+      have : input.toList.head? = some '\uFEFF' := hh
+      cases hl : input.toList with
+      | nil => rw [hl] at this; simp at this
+      | cons a t => rw [hl] at this; simp at this; exact ⟨t, by rw [this]⟩
+    have h1 := (peek_of_corr (col := 0) (by rw [← hr]; exact h_emit)).1
+    exact hpeek h1
 
 end L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree

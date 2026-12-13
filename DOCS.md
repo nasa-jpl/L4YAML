@@ -58405,3 +58405,72 @@ The first conjunct is item 641's field, widened by the stream's start.  The byte
 **Gates.**  Full build green (2671 jobs, 21 warning lines in the log); `run-all-tests` green, adversarial 65471 / 65471 (two new checks); suite runner 869 passed / 0 failed / 151 skipped; event score 347 / 358.  Pins moved, both populations: `GhostIndexCensus` `ScannerSurfCorr` row `prop` 11 → 13 (the stream-start and converse conjuncts); dead census population 14471 → 14472, definitions 2583 → 2584 (`AtLineStart`; theorems unchanged, `snoc_of_split` for `getLast_of_split`).  Axioms of `snoc_of_split`: `propext`, `Quot.sound`; of `initial_corr`, the three `advance_*_corr`, `skip_byte_corr`, `consumeBOM_corr` and `consumeNewline_unconditional_corr`: `propext`, `Classical.choice`, `Quot.sound`.  `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` pass.  `check-hygiene` not run.
 
 **NEXT —** language side: the scan-loop invariant PAID in `ForbiddenFree.lean` — the base as a definition on the input and the cursor's offset (the end of the last `[206]` line start strictly before the cursor), "free from the base" over one step from `scanNextToken_forbiddenFree` and `line_col`'s two directions, then over `scanLoop`; then the `[206]` premise on every continuation result in the projection's shape (`TERMINAL-PREMISE-PROJ-640`), the directive route's restatement priced first; then the `[206]` restatement of the grammar (`FLIP-206-ROUTES-634`).  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 642's.  Surface side: item 602's NEXT.
+
+### Item 645 (2026-12-13)
+
+**The document base read off the input STATED in the library (`InputFree`, `DocBaseOf`, `ScanBase`) and the scan-loop `[206]` invariant PAID in `ForbiddenFree.lean` (`scanNextToken_scanBase`, `scanLoop_scanBase`, `scan_scanBase`): the span from the base to the cursor is `[206]`-free at the state a successful `scan` ends on; INSTANTIATED (`P245`: 0 exceptions on 3249 + 4924 returned steps, 376 + 412 of them a marker's); standard axioms and the two existing `native_decide` sites only.**  No index, no field, no carrier is added; `ScannerSurfCorr` is read, not restated.
+
+**The mandate.**  Item 643's NEXT, language side: "the scan-loop invariant PAID in `ForbiddenFree.lean` — the base as a definition on the input and the cursor's offset (the end of the last `[206]` line start strictly before the cursor), "free from the base" over one step from `scanNextToken_forbiddenFree` and `line_col`'s two directions, then over `scanLoop`".  This item is that step.  Item 644 is the trace lane's (the scanner's line count on `ScannerSurfCorr`), declared as a gap until it lands.
+
+**The statements.**
+
+```lean
+def InputFree (l : List Char) (lo hi : Nat) : Prop :=
+  ∀ p q, l = p ++ q → lo ≤ p.length → p.length < hi → AtLineStart p → ¬ SCForbidden ⟨q, 0⟩
+
+def DocBaseOf (l pre : List Char) (b : SurfPos) : Prop :=
+  (b = ⟨l, 0⟩ ∧ InputFree l 0 pre.length) ∨
+  ∃ p q, l = p ++ q ∧ AtLineStart p ∧ SCForbidden ⟨q, 0⟩ ∧ b = ⟨q.drop 3, 3⟩ ∧
+    p.length + 3 ≤ pre.length ∧ InputFree l (p.length + 1) pre.length
+
+def ScanBase (sc : ScannerState) (sp b : SurfPos) : Prop :=
+  ∃ pre, sc.input.toList = pre ++ sp.chars ∧
+    (pre = [] → sc.input.toList.head? ≠ some '\uFEFF') ∧
+    (pre = ['\uFEFF'] → sc.col = 0) ∧ DocBaseOf sc.input.toList pre b
+
+lemma ScanBase.free (h : ScanBase sc sp b) : SForbiddenFree b sp
+
+lemma scanNextToken_scanBase (hcorr : ScannerSurfCorr sc sp) (hb : ScanBase sc sp b)
+    (hok : scanNextToken sc = .ok (some s')) :
+    s'.input = sc.input ∧ ∃ sp', ScannerSurfCorr s' sp' ∧
+      (ScanBase s' sp' b ∨
+        (ScanBase s' sp' sp' ∧ ∃ s_pre c, scanNextToken_preprocess sc = .ok (some (s_pre, c)) ∧
+          s_pre.col = 0 ∧ atDocumentBoundary s_pre = true))
+
+lemma scan_scanBase (h : scan input = .ok tokens) :
+    ∃ s sp b, s.input = input ∧ ScannerSurfCorr s sp ∧ ScanBase s sp b ∧
+      SForbiddenFree b sp ∧ scanNextToken s = .ok none
+```
+
+The base is a relation between the input, the prefix behind the cursor and a surface position; nothing is stored.  `DocBaseOf.free` is by definition of the base; `DocBaseOf.extend` (a free span keeps the base) reads `line_col`'s forward directions as the joint premise; `DocBaseOf.marker` (a `[206]` line start at the cursor is the next base) reads its converse.  The two byte-order-mark clauses of `ScanBase` hold the one line start `line_col` does not give forward: just behind a leading mark the column is 0, and the cursor is never at offset 0 of a text that begins with one.  `ScanBase.seed` pays both at the state `scan` hands its loop.
+
+**Predictions** (D1–D5, written before `P245` ran; the proof had compiled in scratch first, so the test is a check of the instrument's reading against a proved statement, not a refutation attempt before the proof — a departure from Rule 2's order, recorded here).
+
+**The reading** (`P245`, pinned by `native_decide`; rows: `P234.rows`; the base is `P243.offBase`, the test's Boolean reading, not `DocBaseOf`).
+
+| Reading | Runs | Exceptions |
+|---|---:|---:|
+| A returned step that is no marker's keeps the input base, reached / advanced 1–2 | 2873 / 4512 | 0 / 0 |
+| A marker's step lands the cursor on the new base | 376 / 412 | 0 / 0 |
+| Control: a marker's step keeps its base | 376 / 412 | fails on all |
+| Rows led by a byte-order mark: reached states at the mark | 47 states, 15 rows | 0 |
+| The same: states just behind the mark off column 0 | 15 | 0 |
+| Control: the raw start state (`ScannerState.mk'`) stands at the mark | 15 rows | 15 |
+
+**The edit.**  `ForbiddenFree.lean`: three definitions and thirteen lemmas (four private), two imports (`StructureProduction`, `TabIndentBridge`).  `ofList_utf8ByteSize`, `corr_isValid` and `corr_offset_le` move from `StreamAccum.lean` to `CouplingBridge.lean`, statements and proofs unchanged, so that `ForbiddenFree.lean` reads them without importing `StreamAccum.lean`.
+
+**What the item does not say.**  `scan_scanBase` speaks of the state the loop ends on, not of every state it passes; the per-state fact is `scanNextToken_scanBase` with `ScanBase.seed`, which is what a walk of the accumulation invariant will read.  No library declaration reads the base yet: `scan_scanBase` is an orphan of the dead census until the continuation premise reads the step lemma.  In the marker's disjunct the new base is the cursor's own position; that the marker token was emitted is not stated.  The directive route, whose base moves across its own `---`, is not touched.
+
+**Predictions, scored.**
+
+| | Prediction | Result |
+|---|---|---|
+| D1 | a returned step that is no marker's keeps the input base: 0 exceptions on 2873 reached and 4512 advanced | HELD |
+| D2 | a marker's step lands on the new base: 0 exceptions on 376 and 412 | HELD |
+| D3 | control "base unchanged" at marker steps fails on all 376 and 412 | HELD |
+| D4 | behind a leading byte-order mark every reached state is past it and at column 0 just behind it, at least 15 states | HELD (15) |
+| D5 | control: the state before `scan` consumes the mark fails on every such row | HELD (15 rows) |
+
+**Gates.**  Full build green (2671 jobs, 12 warning lines in the log); `run-all-tests` green, adversarial 65474 / 65474 (three new checks); suite runner 869 passed / 0 failed / 151 skipped; event score 347 / 358.  Pins moved, all populations: `ProducerDerivation` `corrHyp` 734 → 736 (`scanNextToken_scanBase`, `scanLoop_scanBase`); `DispatchPrice` `stepHolders` 2255 → 2258 and `prodTyped` 178 → 179, with `prods` 178 → 179 in `ParkGapProduction` and `CarrierArmPrice` (`ScanBase` ends in two surface positions, so the alphabet count takes it; it is a relation on a scanner state, not a production); `HypothesisReaderCensus` and `PremiseNecessityCensus` module tallies constants −3, decls −2, READ −2 and `CapstonePathAudit` `streamAccum-reached` 1193/1304 → 1190/1301 (the three lemmas moved to `CouplingBridge.lean`); dead census population 14472 → 14488 (thm +13, def +3), unreached 6271 → 6287, A-campaign 1460 → 1476, A-orphan 85 → 86 (`scan_scanBase`); `GateVocabulary` names 119 → 121, mentions 548 → 552 (the pin comments; the two names not traced).  Axioms: `scan_scanBase`, `scanLoop_scanBase`, `scanNextToken_scanBase`: `propext`, `Classical.choice`, `Quot.sound` and the two `native_decide` sites of `ScalarProduction.isPlainSafe_not_newline` that item 638's step lemma already reads; `ScanBase.seed`, `ScanBase.free`, `corr_offset_le`: the standard three; `DocBaseOf.marker`, `DocBaseOf.extend`: `propext`, `Quot.sound`.  `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` green.  `check-hygiene` not run.
+
+**NEXT —** language side: the `[206]` premise on every continuation result in the projection's shape (`TERMINAL-PREMISE-PROJ-640`), with `ScanBase` as the base and `scanNextToken_scanBase` paying the transport sites; the directive route's restatement priced first (its base moves across its own `---`); then the `[206]` restatement of the grammar (`FLIP-206-ROUTES-634`).  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 642's (item 644 in progress).  Surface side: item 602's NEXT.
