@@ -57925,3 +57925,63 @@ P carries no premise on the start, as item 630's loop: a `[206]` line start stan
 **Gates.**  `lake build` 2,671 jobs, exit 0, 12 warnings.  Pins moved, all population, none shrink-only, all caused by `dispatchContent_quoted_possible` holding a content-dispatch equation: `DispatchPrice` `stepHolders` 2224 → 2225, `dispHolders` 454 → 455 and `scanNextToken_dispatchContent decls` 204 → 205; `ParkGapWidth` `scanNextToken_dispatchContent holders` 204 → 205; `DeadDeclarationCensus` population 14391 → 14392, unreached 6193 → 6194, A-campaign 1382 → 1383, A-orphan 87 and B-roster 3081 unmoved.  Text gates (`check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`), `census-dashboard -- --check`, `dead-census -- --check` and `check-hygiene` green.  `adversarialinstantiation` 65,438 / 65,438; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358.  Axioms: `dispatchContent_quoted_possible` the standard three; `keyContentOn_of_entry`, `keyContent_of_root`, `keyContent_of_park`, `keyContent_of_compact`, `keyStay_of_frames0`, `keyContent_of_frames0` the standard three plus the `native_decide` call sites of the content dispatch; the `P233` instances the standard three plus their own and the lemmas' `native_decide` call sites.  No `sorryAx`.
 
 **NEXT — the implicit key on the frames, continued.**  (1) The flow and property keys (10 of item 619's 16: `ImplicitKeyHead.json`'s flow collections and the property run), each several steps and so a producer of `TKeyFramesOn` of its own beside `keyContentOn_of_entry`; price the two first, the flow key by what the flow walk already concludes at its close.  (2) An instance of `keyContent_of_frames0` behind `---`, of `keyStay_of_frames0` behind an open `?`, of `colonStay_of_frames0` at a line's start, of the compact key at depth (`- - a: b`), and of a quoted key off a park and as a later entry.  (3) Item 618's NEXT (1), (3) and (4) stand as written; of its (2), the indentless `-`, the `OpenFinished` residue and `finish` remain.  The under-run side of `flowOpen` stays held.  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 634 (2026-12-13)
+
+**The `[206]` field of the accumulation invariant STATED, INSTANTIATED (`P234`: 0 exceptions on 7385 steps without a marker, 788 marker steps and 4152 reached states) and PRICED twice (`FLIP-206-ROUTES-634` 47 errors / 16 declarations; `TERMINAL-PREMISE-634` 75 errors / 33 declarations); the field needs a document base that no index of `PendingNode` holds; no library edit.**  The grammar narrowing is payable only if every stored route takes the `[206]` fact as a premise at its end, and that premise is stated from a position the invariant does not carry today.
+
+**The mandate.**  Item 633 is the trace lane's; item 632 is not landed when this is written (gap already declared); this entry answers item 632's NEXT, language side: "the field on the accumulation invariant that holds "the span scanned so far is `[206]`-free between markers", stated, swept and priced by a flip before any edit, and coordinated with the trace lane".  No departure.  Capstone: `parse_iff_grammar` (through `parse_iff_grammar_of_gap`); chain: this field → the `[206]` restatement of the grammar → `IffGap.verdict` re-asked.
+
+**The statements** (neither in the library, neither proved).
+
+- **S** (step): for `ScannerSurfCorr sc sp` and `scanNextToken sc = .ok (some s')`: if the step emits no `---` / `...` token, the span from `sp` to the returned position is `SForbiddenFree`; if it emits one, the span from `sp` to the marker is `SForbiddenFree` and the marker stands on a `[206]` line start.
+- **F** (field): at every state `scan` reaches, the span from the end of the last `---` / `...` token (the stream's start if there is none) to the cursor is `SForbiddenFree`.
+
+**Predictions** (written before each run, `scratch/634-predictions.md`).  P1: S on reached states: 0 not free, 0 marker steps with a span not free.  P2: the same from states advanced by 1 / 2 characters.  P3: 100 or more marker steps, each on a `[206]` line start.  P4: F: 0 not free on 1000 or more states.  P5: F read from the stream's start fails on 50 or more states.  P6: 500 or more steps without a marker cross a line.  Q1 (second flip): 60–150 errors in 25–45 declarations, all in `StreamAccum.lean`.  Q2: the two bridge files not reached.  Q3: 8 or more of the first flip's 16 declarations break again.  Q4: the source restored identically.  No prediction was written for the first flip.
+
+**The reading** (`P234`, pinned by `native_decide`; rows: `P174.corpusRows`, `P174.fixtures`, `P228.extra` and 25 new multi-document fixtures).
+
+| Reading | Runs | Across a line | Not free |
+|---|---:|---:|---:|
+| S without a marker, reached states (`g1`) | 2873 | 410 | 0 |
+| S with a marker, reached states (`g1`) | 376 | not counted | 0 before the marker; 0 off a `[206]` line start |
+| S without a marker, states advanced 1 / 2 (`g2`) | 4512 | 622 | 0 |
+| S with a marker, states advanced 1 / 2 (`g2`) | 412 | not counted | 0; 0 |
+| F from the last marker's end (`g3`) | 4152 (688 behind a marker) | not counted | 0 |
+| F from the stream's start, the control (`g3`) | 4152 | not counted | 678 |
+
+**Limits of the reading.**  A tally, not a proof.  The span is read by `P176.spanFree`, the `Bool` reading, not by `SForbiddenFree`.  The marker's end is read as its start plus 3: the marker tokens record a zero-width end, and a first run on the recorded end failed on all 688 states behind a marker.
+
+**The first price** (`lake exe scripts-flip scripts/flips/item634_forbidden_free_routes.json`, one round, so a floor; the three files restored with identical hashes and the restored tree rebuilt).  Item 572's narrowing (`SForbiddenFree s s'` on `SLBareDocument.mk` and `TLBareDocument.mk`) plus the premise on the twelve route lemmas that build a bare document: **47 errors in 16 declarations**, all in `StreamAccum.lean`: `content_dispatch_routed` 8; `flowKeyRoute_of_root` 6; `colon_open_map`, `question_open_map`, `accum_content_pending` 4 each; `accum_flow_open_depth0`, `accum_block_on_noPending` 3 each; `rootMapRoute_or_refused`, `rootMapRouteF_or_refused`, `bareNodeRoute_or_refused`, `topLevelFlowResumeSep_or_refused`, `bareNodeRoute_or_refused_content`, `accum_content_on_noPending` 2 each; `accum_block_on_closeThenBlock`, `accum_block_pending`, `content_dispatch_after_close` 1 each.  Item 572 read 18 / 16 with the twelve routes among the broken; with the routes patched the errors are their users.
+
+**What the errors say.**  A route is stored as a continuation (`∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → SLYamlStream sp_start sp_m`, `ResumeFrames (SLYamlStream sp_start) ks sp_v`) and applied at the node's end.  The `[206]` fact is needed up to that end, which the route's producer does not hold.  So a field on the park is not enough: every continuation's result takes the fact as a premise, and the step that applies it pays the premise from the field.  The premise is stated from a position that stays fixed while the continuation is stored.  `sp_start` is refuted (`g3`, 678); `sp_block` and `sp_scan` move at every step.  The position is the document base (the end of the last marker, or the stream's start): a surface position (Rule 8), and a fifth index of `PendingNode`.
+
+**The second price** (`lake exe scripts-flip scripts/flips/item634_terminal_premise.json`, 159 patches over 266 continuation results, one round, so a floor; `StreamAccum.lean` restored with an identical hash and the restored tree rebuilt).  Every continuation result `SLYamlStream sp_start e` becomes `DocStream sp_start e := DocFree634 e → SLYamlStream sp_start e`, `DocFree634` an opaque stand-in for "free from the document base to `e`"; the grammar is not narrowed.  **75 errors in 33 declarations**, all in `StreamAccum.lean`:
+
+| Group | Declarations | Sites |
+|---|---:|---:|
+| The twelve routes (`rootMapRoute`, `rootMapRouteF`, `nodocMapRoute`, `nodocMapRouteF`, `suffixMapRoute`, `suffixMapRouteF`, `bareNodeRoute`, `suffixNodeRoute`, `nodocNodeRoute`, `topLevelFlowResumeSep`, `suffixFlowResumeSep`, `nodocFlowResumeSep`) | 12 | 12 |
+| Closers: `PendingNode.close_with_sslFrom` 6, `PendingNode.close_with_ssl` 5, `PendingNode.dirRoute` 2, `PendingNode.propsClose` 1, `dropClose` 1 | 5 | 15 |
+| Steps: `accum_content_pending` 9, `accum_block_on_closeThenBlock` 6, `accum_block_on_pendingBlockContent` 4, `accum_block_on_pendingBlock` 4, `accum_structural_pending` 3, `accum_flow_open_depth0` 3, `accum_block_on_noPending` 3, `flowKeyRoute_of_root` 2, `accum_block_pending` 2, `accum_content_on_noPending` 2, `accum_content_on_pendingMapValue_indented` 2, `structural_dispatch_to_pending` 1, `accum_content_on_pendingBlock_indented` 1 | 13 | 42 |
+| Key-pack producers: `entryKeyPack_of_dispatch`, `entryPropsKeyPack_of_dispatch`, `keyctx_of_preprocess`, 2 each | 3 | 6 |
+
+**Not priced.**  The index itself: the base is a file constant in the flip, so no binder is threaded.  `PendingNode` is written 130 times in the library (`StreamAccum.lean` 112, `StreamBridge.lean` 17, `ContentBridge.lean` 8 lines; a text count, not a build count), and every definition that stores a route needs the index too.  Later rounds, the two bridge files and the guard modules.  One lemma neither stated nor swept: free from the base to `e` gives free from the document's own start to `e`; it needs the document's start not to be a marker, which the dispatch tests.
+
+**Predictions, scored.**
+
+| | Prediction | Verdict |
+|---|---|---|
+| P1 | S reached: 0 not free | HELD |
+| P2 | S advanced 1 / 2: 0 not free | HELD |
+| P3 | 100 or more marker steps, all on a `[206]` start | HELD (376, 412) |
+| P4 | F: 0 not free, 1000 or more states | HELD (4152), after the marker's end was read as start + 3 |
+| P5 | F from the stream's start fails on 50 or more | HELD (678) |
+| P6 | 500 or more steps across a line | REFUTED (410): fewer line-crossing steps on reached states than assumed |
+| Q1 | 60–150 errors, 25–45 declarations, `StreamAccum.lean` only | HELD (75 / 33) |
+| Q2 | bridge files not reached | HELD |
+| Q3 | 8 or more of the first 16 break again | REFUTED (7): the four `…_or_refused` routes, `bareNodeRoute_or_refused_content`, the two `…_open_map` lemmas, `content_dispatch_routed` and `content_dispatch_after_close` do not break in the second flip's first round; why was not read |
+| Q4 | source restored identically | HELD |
+
+**Gates.**  No library file and no guard pin changes.  `Tests/AdversarialInstantiation.lean`: `P234`, `P234Test`.  Both flips were run on the tree before item 633 landed; the three files they patch are identical on this tree, and both specs pass `--dry` on it.  Two flip specs added under `scripts/flips/`.  Full `lake build` exit 0 (2671 jobs); `lake run run-all-tests` green (adversarial 65441 / 65441); `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` green.  `suiterunner`, `eventscore` and `check-hygiene` not run.
+
+**NEXT —** language side, on the owner's word: the document base as an index of `PendingNode` and the `[206]` premise on every continuation result, with the field "free from the base to the cursor" fed by the step lemmas of items 630 and 632; first the lemma "free from the base gives free from the document's own start", stated and swept; then the `[206]` restatement of the grammar (`FLIP-206-ROUTES-634`).  The trace lane has nothing in flight that restates `PendingNode` or a route type.  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 633's.  Surface side: item 602's NEXT, which this entry does not replace.

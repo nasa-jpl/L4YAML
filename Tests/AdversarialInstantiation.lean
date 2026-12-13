@@ -31886,6 +31886,76 @@ def testQuotedKey (state : IO.Ref TestCollector) : IO Unit := do
   check state "P233 G1 the 6 quoted keys: 3 double, 3 single, all at the root, the key's step right before the `:` on its line, the `:` right behind the quote, a push" P233.g1
   check state "P233 G2 a quoted key over two lines is refused; white before the `:` is accepted; a later quoted key is accepted at the level's column and refused right of it" P233.g2
 end P233Test
+
+namespace P234
+/-! **Priority 234 (item 634): the `[206]` field of the accumulation invariant, by statement first.**
+Two statements, neither in the library.  S: a `scanNextToken` step that emits no `---` / `...`
+leaves a `[206]`-free span; one that emits a marker leaves a free span up to the marker, which
+stands on a `[206]` line start.  F: at every state `scan` reaches, the span from the end of the
+last marker (the stream's start if none) to the cursor is `[206]`-free.  Read by `P176.spanFree`. -/
+def extra : List String :=
+  ["a\n---\nb", "a\n...\nb", "--- a\n--- b\n...\n", "---\n---\n---", "...\n...\n", "%YAML 1.2\n---\na\n...\n%YAML 1.2\n---\nb",
+   "- a\n- b\n---\n- c", "k: v\n---\nk: w\n...", "[a, b]\n---\n{c: d}", "\"a\"\n--- \"b\"", "'a'\n...\n'b'", "|\n a\n---\n>\n b\n...",
+   "# c\n---\n# d\n...\n# e", "\uFEFF---\na", "a\n\n\n---\n\n\nb", "&x a\n--- *x", "!t a\n--- !u b", "? a\n: b\n---\n? c", "--- |\n a\n--- >\n b",
+   "---\r\na\r\n...\r\n", "--- # c\na\n... # d\n", "a: [b,\n c]\n---\nd", "- - a\n  - b\n...\n- c", "---\n...\n---\n...", "a\n--- b\n--- c\n--- d"]
+def rows : List String := P174.corpusRows ++ P174.fixtures ++ P228.extra ++ extra
+def isMarker (t : YamlToken) : Bool := match t with | .documentStart => true | .documentEnd => true | _ => false
+def markers (sc : ScannerState) : Nat := (sc.tokens.toList.filter fun t => isMarker t.val).length
+/-- (non-marker steps, across a line, not free; marker steps, span before the marker not free, marker not at a `[206]` start, off the input). -/
+def walkS (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut cross := 0; let mut bad := 0; let mut m := 0; let mut mbad := 0; let mut mnot := 0; let mut endBad := 0
+  for i in rows do
+    for sc0 in P166.statesOf i do
+      for j in js do
+        let sc := P176.advN j sc0
+        match scanNextToken sc with
+        | .ok (some s') =>
+          if !P177.endOk i s' then endBad := endBad + 1
+          if markers s' > markers sc then
+            m := m + 1
+            match scanNextToken_preprocess sc with
+            | .ok (some (sp, _)) =>
+              if !P176.spanFree i sc.offset sp.offset sc.col then mbad := mbad + 1
+              if P177.h0 i sp then mnot := mnot + 1
+            | _ => mbad := mbad + 1
+          else
+            n := n + 1
+            if s'.line > sc.line then cross := cross + 1
+            if !P176.spanFree i sc.offset s'.offset sc.col then bad := bad + 1
+        | _ => pure ()
+  return (n, cross, bad, m, mbad, mnot, endBad)
+def lastMarkerEnd (sc : ScannerState) : Nat × Nat :=
+  match (sc.tokens.toList.filter fun t => isMarker t.val).getLast? with
+  | some t => (t.pos.offset + 3, 3)
+  | none => (0, 0)
+/-- (reached states, not free from the last marker's end, not free from the stream's start, states with a marker behind). -/
+def walkF (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut bad := 0; let mut bad0 := 0; let mut withM := 0
+  for i in rows do
+    for sc in P166.statesOf i do
+      n := n + 1
+      let (d, c) := lastMarkerEnd sc
+      if markers sc > 0 then withM := withM + 1
+      if !P176.spanFree i d sc.offset c then bad := bad + 1
+      if !P176.spanFree i 0 sc.offset 0 then bad0 := bad0 + 1
+  return (n, bad, bad0, withM)
+def g1 : Bool := walkS [0] rows == (2873, 410, 0, 376, 0, 0, 0)
+def g2 : Bool := walkS [1, 2] rows == (4512, 622, 0, 412, 0, 0, 0)
+/-- F holds from the last marker's end (0 not free) and is refuted from the stream's start (678):
+the base of the span is part of the statement. -/
+def g3 : Bool := walkF rows == (4152, 0, 678, 688)
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+end P234
+
+namespace P234Test
+def testForbiddenFreeField (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P234 G1 S on reached states: 2873 steps without a marker (410 across a line), 0 not free; 376 marker steps, 0 with a span before the marker not free, 0 off a `[206]` line start" P234.g1
+  check state "P234 G2 S on states advanced by 1 / 2 characters: 4512 steps, 0 not free; 412 marker steps, 0 exceptions" P234.g2
+  check state "P234 G3 F on 4152 reached states (688 behind a marker): 0 not free from the last marker's end, 678 not free from the stream's start" P234.g3
+end P234Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -32420,6 +32490,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P231Test.testCompactKey state
   P232Test.testPreprocessDirectiveWalk state
   P233Test.testQuotedKey state
+  P234Test.testForbiddenFreeField state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

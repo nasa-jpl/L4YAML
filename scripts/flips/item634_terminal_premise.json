@@ -1,0 +1,1610 @@
+{
+ "item": 634,
+ "tag": "TERMINAL-PREMISE-634",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/634-flip2-build.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "DEF_DOCSTREAM",
+     "old": [
+      "inductive ResumeFrames (P : SurfPos → Prop) : List FrameLevel → SurfPos → Prop where"
+     ],
+     "new": [
+      "opaque DocFree634 : SurfPos → Prop",
+      "",
+      "def DocStream (s e : SurfPos) : Prop := DocFree634 e → SLYamlStream s e",
+      "",
+      "inductive ResumeFrames (P : SurfPos → Prop) : List FrameLevel → SurfPos → Prop where"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T1",
+     "old": [
+      "          ∀ sp_mid, SSLCommentsFrom sp_scan sp_mid → (SSLComments sp_scan sp_mid ∨ CommentOk sc) → SLYamlStream sp_start sp_mid),"
+     ],
+     "new": [
+      "          ∀ sp_mid, SSLCommentsFrom sp_scan sp_mid → (SSLComments sp_scan sp_mid ∨ CommentOk sc) → DocStream sp_start sp_mid),"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T2",
+     "old": [
+      "        ∀ sp_mid, SSLCommentsFrom sp_scan sp_mid → (SSLComments sp_scan sp_mid ∨ CommentOk sc) → SLYamlStream sp_start sp_mid :="
+     ],
+     "new": [
+      "        ∀ sp_mid, SSLCommentsFrom sp_scan sp_mid → (SSLComments sp_scan sp_mid ∨ CommentOk sc) → DocStream sp_start sp_mid :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T3",
+     "old": [
+      "              ResumeFrames (SLYamlStream sp_start) [FrameLevel.map k] sp_v) ∨ (∃ nsU : List Nat, k ∉ nsU) := by"
+     ],
+     "new": [
+      "              ResumeFrames (DocStream sp_start) [FrameLevel.map k] sp_v) ∨ (∃ nsU : List Nat, k ∉ nsU) := by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T4",
+     "old": [
+      "            ResumeFrames (SLYamlStream sp_start) ks sp_e) ∨ (ExplicitValueRefused s_prep ∨ SeqTopKey s_prep)) →"
+     ],
+     "new": [
+      "            ResumeFrames (DocStream sp_start) ks sp_e) ∨ (ExplicitValueRefused s_prep ∨ SeqTopKey s_prep)) →"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T5",
+     "old": [
+      "          ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc)) ∨ NotQuestionPark sc)"
+     ],
+     "new": [
+      "          ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc)) ∨ NotQuestionPark sc)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T6",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt s')) ∨ NotQuestionPark s' :="
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt s')) ∨ NotQuestionPark s' :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T7",
+     "old": [
+      "            ResumeFrames (SLYamlStream sp_start) [FrameLevel.map k] sp_v) ∨ (∃ nsU : List Nat, k ∉ nsU) := by"
+     ],
+     "new": [
+      "            ResumeFrames (DocStream sp_start) [FrameLevel.map k] sp_v) ∨ (∃ nsU : List Nat, k ∉ nsU) := by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T8",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc)) ∨ NotQuestionPark sc)"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc)) ∨ NotQuestionPark sc)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T9",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ NotQuestionPark sc ∨ PackAlt sc)"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_w) ∨ NotQuestionPark sc ∨ PackAlt sc)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T10",
+     "old": [
+      "    (h_close_old : ∀ (sp : SurfPos), SBlockNode (n + 1) .blockIn sp_scan sp → SLYamlStream sp_start sp)"
+     ],
+     "new": [
+      "    (h_close_old : ∀ (sp : SurfPos), SBlockNode (n + 1) .blockIn sp_scan sp → DocStream sp_start sp)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T11",
+     "old": [
+      "              have h_route372 : (∀ sp_v, SBlockMapEntry w sp_prep sp_v → SLYamlStream sp_start sp_v) ∨"
+     ],
+     "new": [
+      "              have h_route372 : (∀ sp_v, SBlockMapEntry w sp_prep sp_v → DocStream sp_start sp_v) ∨"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T12",
+     "old": [
+      "    (h_close_old : ∀ (sp : SurfPos), SBlockIndented n .blockIn sp_scan sp → SLYamlStream sp_start sp)"
+     ],
+     "new": [
+      "    (h_close_old : ∀ (sp : SurfPos), SBlockIndented n .blockIn sp_scan sp → DocStream sp_start sp)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T13",
+     "old": [
+      "                  ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc := by"
+     ],
+     "new": [
+      "                  ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc := by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T14",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)) ∨ True :="
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)) ∨ True :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T15",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)) ∨ True)"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)) ∨ True)"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T16",
+     "old": [
+      "              ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)) ∨"
+     ],
+     "new": [
+      "              ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)) ∨"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T17",
+     "old": [
+      "    (h_compact : ((∀ sp, SBlockIndented n .blockIn sp_scan sp → SLYamlStream sp_start sp) ∧"
+     ],
+     "new": [
+      "    (h_compact : ((∀ sp, SBlockIndented n .blockIn sp_scan sp → DocStream sp_start sp) ∧"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T18",
+     "old": [
+      "            ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)) ∨"
+     ],
+     "new": [
+      "            ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)) ∨"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T19",
+     "old": [
+      "    ((∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v) ∨ SeqTopKey sc) ∧"
+     ],
+     "new": [
+      "    ((∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream sp_start sp_v) ∨ SeqTopKey sc) ∧"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T20",
+     "old": [
+      "          ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)) :="
+     ],
+     "new": [
+      "          ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)) :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T21",
+     "old": [
+      "    have h_docnode : ∀ sp, SBlockNode 0 .blockIn sp_scan sp → SLYamlStream sp_start sp :="
+     ],
+     "new": [
+      "    have h_docnode : ∀ sp, SBlockNode 0 .blockIn sp_scan sp → DocStream sp_start sp :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T22",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nvU] sp_v) ∨ PackAlt sc)) ∨"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) [FrameLevel.map nvU] sp_v) ∨ PackAlt sc)) ∨"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T23",
+     "old": [
+      "          ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)))"
+     ],
+     "new": [
+      "          ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)))"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T24",
+     "old": [
+      "              ∀ sp_m, SBlockNode n .blockIn sp_node sp_m → SLYamlStream sp_start sp_m :="
+     ],
+     "new": [
+      "              ∀ sp_m, SBlockNode n .blockIn sp_node sp_m → DocStream sp_start sp_m :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T25",
+     "old": [
+      "    (h_route : ∀ sp_m, SBlockNode n .blockIn sp_node sp_m → SLYamlStream sp_start sp_m)"
+     ],
+     "new": [
+      "    (h_route : ∀ sp_m, SBlockNode n .blockIn sp_node sp_m → DocStream sp_start sp_m)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T26",
+     "old": [
+      "          ∀ sp_end, SCompactSeqTail k sp_final sp_end → SLYamlStream sp_start sp_end :="
+     ],
+     "new": [
+      "          ∀ sp_end, SCompactSeqTail k sp_final sp_end → DocStream sp_start sp_end :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T27",
+     "old": [
+      "      ∀ (sp_end : SurfPos), SCompactSeqTail n sp sp_end → SLYamlStream sp_start sp_end)"
+     ],
+     "new": [
+      "      ∀ (sp_end : SurfPos), SCompactSeqTail n sp sp_end → DocStream sp_start sp_end)"
+     ],
+     "count": 3
+    },
+    {
+     "name": "T28",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAltG g) ∧"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAltG g) ∧"
+     ],
+     "count": 3
+    },
+    {
+     "name": "T29",
+     "old": [
+      "          ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)"
+     ],
+     "new": [
+      "          ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T30",
+     "old": [
+      "      ∀ sp_end, SLDirectiveDocument sp_mid sp_end → SLYamlStream sp_start sp_end := by"
+     ],
+     "new": [
+      "      ∀ sp_end, SLDirectiveDocument sp_mid sp_end → DocStream sp_start sp_end := by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T31",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc :="
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T32",
+     "old": [
+      "    (h_node : ∀ sp, SBlockNode (n + 1) .blockIn sp_scan sp → SLYamlStream sp_start sp)"
+     ],
+     "new": [
+      "    (h_node : ∀ sp, SBlockNode (n + 1) .blockIn sp_scan sp → DocStream sp_start sp)"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T33",
+     "old": [
+      "            ∀ sp_m, SBlockNode n .blockIn sp_node sp_m → SLYamlStream sp_start sp_m :="
+     ],
+     "new": [
+      "            ∀ sp_m, SBlockNode n .blockIn sp_node sp_m → DocStream sp_start sp_m :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T34",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) (FrameLevel.map n :: ks) sp_mid) ∨ True)"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) (FrameLevel.map n :: ks) sp_mid) ∨ True)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T35",
+     "old": [
+      "        ∀ sp_end, SLDirectiveDocument sp_mid sp_end → SLYamlStream sp_start sp_end :="
+     ],
+     "new": [
+      "        ∀ sp_end, SLDirectiveDocument sp_mid sp_end → DocStream sp_start sp_end :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T36",
+     "old": [
+      "    (h_close_old : ∀ sp, SBlockIndented n ctx sp_entry sp → SLYamlStream sp_start sp)"
+     ],
+     "new": [
+      "    (h_close_old : ∀ sp, SBlockIndented n ctx sp_entry sp → DocStream sp_start sp)"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T37",
+     "old": [
+      "        ∀ sp_end, SCompactSeqTail k sp_final sp_end → SLYamlStream sp_start sp_end :="
+     ],
+     "new": [
+      "        ∀ sp_end, SCompactSeqTail k sp_final sp_end → DocStream sp_start sp_end :="
+     ],
+     "count": 2
+    },
+    {
+     "name": "T38",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc) ∧"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc) ∧"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T39",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)"
+     ],
+     "count": 9
+    },
+    {
+     "name": "T40",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAltG g) ∧"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAltG g) ∧"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T41",
+     "old": [
+      "      ∀ sp_end, SLDirectiveDocument sp_prep sp_end → SLYamlStream sp_start sp_end :="
+     ],
+     "new": [
+      "      ∀ sp_end, SLDirectiveDocument sp_prep sp_end → DocStream sp_start sp_end :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T42",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc :="
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T43",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) (FrameLevel.map nv :: ks) sp_mid) ∨ True)"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) (FrameLevel.map nv :: ks) sp_mid) ∨ True)"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T44",
+     "old": [
+      "  ∀ sp_end : SurfPos, SCompactSeqTail ke sp_e sp_end → SLYamlStream sp_start sp_end"
+     ],
+     "new": [
+      "  ∀ sp_end : SurfPos, SCompactSeqTail ke sp_e sp_end → DocStream sp_start sp_end"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T45",
+     "old": [
+      "      ∀ sp_end, SCompactSeqTail k sp_final sp_end → SLYamlStream sp_start sp_end :="
+     ],
+     "new": [
+      "      ∀ sp_end, SCompactSeqTail k sp_final sp_end → DocStream sp_start sp_end :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T46",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) (FrameLevel.map n :: ks) sp_mid) ∨ True)"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) (FrameLevel.map n :: ks) sp_mid) ∨ True)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T47",
+     "old": [
+      "    ∀ sp_v, SBlockMapEntry (n + 1 + m) sp_key sp_v → SLYamlStream sp_start sp_v :="
+     ],
+     "new": [
+      "    ∀ sp_v, SBlockMapEntry (n + 1 + m) sp_key sp_v → DocStream sp_start sp_v :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T48",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAlt sc)"
+     ],
+     "count": 11
+    },
+    {
+     "name": "T49",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc)"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_w) ∨ PackAlt sc)"
+     ],
+     "count": 6
+    },
+    {
+     "name": "T50",
+     "old": [
+      "      ∀ sp_e : SurfPos, SCompactMapTail n sp_v sp_e → SLYamlStream sp_start sp_e)"
+     ],
+     "new": [
+      "      ∀ sp_e : SurfPos, SCompactMapTail n sp_v sp_e → DocStream sp_start sp_e)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T51",
+     "old": [
+      "        ∀ sp_end, SCompactSeqTail n sp_mid sp_end → SLYamlStream sp_start sp_end)"
+     ],
+     "new": [
+      "        ∀ sp_end, SCompactSeqTail n sp_mid sp_end → DocStream sp_start sp_end)"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T52",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAltG g"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_v) ∨ PackAltG g"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T53",
+     "old": [
+      "    (h_close : ∀ sp, SBlockNode n .blockIn sp_scan sp → SLYamlStream sp_start sp)"
+     ],
+     "new": [
+      "    (h_close : ∀ sp, SBlockNode n .blockIn sp_scan sp → DocStream sp_start sp)"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T54",
+     "old": [
+      "      ∀ sp_end, SLDirectiveDocument sp_mid sp_end → SLYamlStream sp_start sp_end)"
+     ],
+     "new": [
+      "      ∀ sp_end, SLDirectiveDocument sp_mid sp_end → DocStream sp_start sp_end)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T55",
+     "old": [
+      "    (h_route : ∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v)"
+     ],
+     "new": [
+      "    (h_route : ∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream sp_start sp_v)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T56",
+     "old": [
+      "          ((∀ sp_v, SBlockMapEntry k sp_prep sp_v → SLYamlStream sp_start sp_v) ∨"
+     ],
+     "new": [
+      "          ((∀ sp_v, SBlockMapEntry k sp_prep sp_v → DocStream sp_start sp_v) ∨"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T57",
+     "old": [
+      "    with one inductive: `ResumeFrames (SLYamlStream sp_start)` is item 99's, and"
+     ],
+     "new": [
+      "    with one inductive: `ResumeFrames (DocStream sp_start)` is item 99's, and"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T58",
+     "old": [
+      "        ∀ sp_m, SBlockNode n .blockIn sp_node sp_m → SLYamlStream sp_start sp_m)"
+     ],
+     "new": [
+      "        ∀ sp_m, SBlockNode n .blockIn sp_node sp_m → DocStream sp_start sp_m)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T59",
+     "old": [
+      "          SBlockIndented n .blockOut sp_scan sp_v → SLYamlStream sp_start sp_v))"
+     ],
+     "new": [
+      "          SBlockIndented n .blockOut sp_scan sp_v → DocStream sp_start sp_v))"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T60",
+     "old": [
+      "    (h_close : ∀ sp, SBlockIndented n cc sp_entry sp → SLYamlStream sp_start sp)"
+     ],
+     "new": [
+      "    (h_close : ∀ sp, SBlockIndented n cc sp_entry sp → DocStream sp_start sp)"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T61",
+     "old": [
+      "    (h_node : ∀ sp, SBlockNode n .blockIn sp_scan sp → SLYamlStream sp_start sp)"
+     ],
+     "new": [
+      "    (h_node : ∀ sp, SBlockNode n .blockIn sp_scan sp → DocStream sp_start sp)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T62",
+     "old": [
+      "            -- bottom: `ResumeFrames (SLYamlStream sp_start)` says the stream is"
+     ],
+     "new": [
+      "            -- bottom: `ResumeFrames (DocStream sp_start)` says the stream is"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T63",
+     "old": [
+      "      ((∀ sp, SBlockIndented n .blockIn sp_scan sp → SLYamlStream sp_start sp) ∧"
+     ],
+     "new": [
+      "      ((∀ sp, SBlockIndented n .blockIn sp_scan sp → DocStream sp_start sp) ∧"
+     ],
+     "count": 3
+    },
+    {
+     "name": "T64",
+     "old": [
+      "          (∀ sp_v, SBlockMapEntry k sp_prep sp_v → SLYamlStream sp_start sp_v) →"
+     ],
+     "new": [
+      "          (∀ sp_v, SBlockMapEntry k sp_prep sp_v → DocStream sp_start sp_v) →"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T65",
+     "old": [
+      "    sp_e → SLYamlStream sp_start sp_e` for a `[183]` already open — not another"
+     ],
+     "new": [
+      "    sp_e → DocStream sp_start sp_e` for a `[183]` already open — not another"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T66",
+     "old": [
+      "    (h_route : ∀ sp_v, SBlockMapEntry k sp_p sp_v → SLYamlStream sp_start sp_v)"
+     ],
+     "new": [
+      "    (h_route : ∀ sp_v, SBlockMapEntry k sp_p sp_v → DocStream sp_start sp_v)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T67",
+     "old": [
+      "          ResumeFrames (SLYamlStream sp_start) ks sp_fin) ∨ True)) ∨ True := by"
+     ],
+     "new": [
+      "          ResumeFrames (DocStream sp_start) ks sp_fin) ∨ True)) ∨ True := by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T68",
+     "old": [
+      "              ResumeFrames (SLYamlStream sp_start) [FrameLevel.map k] sp_v) =>"
+     ],
+     "new": [
+      "              ResumeFrames (DocStream sp_start) [FrameLevel.map k] sp_v) =>"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T69",
+     "old": [
+      "        SBlockIndented n .blockOut sp_scan sp_v → SLYamlStream sp_start sp_v))"
+     ],
+     "new": [
+      "        SBlockIndented n .blockOut sp_scan sp_v → DocStream sp_start sp_v))"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T70",
+     "old": [
+      "                  ResumeFrames (SLYamlStream sp_start) ks sp_end) ∨ True := by"
+     ],
+     "new": [
+      "                  ResumeFrames (DocStream sp_start) ks sp_end) ∨ True := by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T71",
+     "old": [
+      "      ∀ sp_end, SLDirectiveDocument sp sp_end → SLYamlStream sp_start sp_end)"
+     ],
+     "new": [
+      "      ∀ sp_end, SLDirectiveDocument sp sp_end → DocStream sp_start sp_end)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T72",
+     "old": [
+      "            SBlockNode 0 .blockIn sp_mid sp_m → SLYamlStream sp_start sp_m :="
+     ],
+     "new": [
+      "            SBlockNode 0 .blockIn sp_mid sp_m → DocStream sp_start sp_m :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T73",
+     "old": [
+      "      ∀ sp_mid, SSLComments sp_scan sp_mid → SLYamlStream sp_start sp_mid :="
+     ],
+     "new": [
+      "      ∀ sp_mid, SSLComments sp_scan sp_mid → DocStream sp_start sp_mid :="
+     ],
+     "count": 3
+    },
+    {
+     "name": "T74",
+     "old": [
+      "        SLYamlStream sp_start sp_v) ∨ s'.implicitValueLine = some s'.line :="
+     ],
+     "new": [
+      "        DocStream sp_start sp_v) ∨ s'.implicitValueLine = some s'.line :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T75",
+     "old": [
+      "            ResumeFrames (SLYamlStream sp_start) [FrameLevel.map k] sp_v) =>"
+     ],
+     "new": [
+      "            ResumeFrames (DocStream sp_start) [FrameLevel.map k] sp_v) =>"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T76",
+     "old": [
+      "        ∀ sp_mid, SSLComments sp_g sp_mid → SLYamlStream sp_start sp_mid) =>"
+     ],
+     "new": [
+      "        ∀ sp_mid, SSLComments sp_g sp_mid → DocStream sp_start sp_mid) =>"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T77",
+     "old": [
+      "      (∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v) ∧"
+     ],
+     "new": [
+      "      (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream sp_start sp_v) ∧"
+     ],
+     "count": 3
+    },
+    {
+     "name": "T78",
+     "old": [
+      "        SLDirectiveDocument sp_block sp_end → SLYamlStream sp_start sp_end)"
+     ],
+     "new": [
+      "        SLDirectiveDocument sp_block sp_end → DocStream sp_start sp_end)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T79",
+     "old": [
+      "    ∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v := by"
+     ],
+     "new": [
+      "    ∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream sp_start sp_v := by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T80",
+     "old": [
+      "    ∀ sp_e, SBlockSeqEntries k sp_land sp_e → SLYamlStream sp_start sp_e :="
+     ],
+     "new": [
+      "    ∀ sp_e, SBlockSeqEntries k sp_land sp_e → DocStream sp_start sp_e :="
+     ],
+     "count": 2
+    },
+    {
+     "name": "T81",
+     "old": [
+      "        ∀ sp_mid, SSLComments sp_g sp_mid → SLYamlStream sp_start sp_mid) →"
+     ],
+     "new": [
+      "        ∀ sp_mid, SSLComments sp_g sp_mid → DocStream sp_start sp_mid) →"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T82",
+     "old": [
+      "            SLYamlStream sp_start sp_v)) ∧ s'.simpleKeyAllowed = true := by"
+     ],
+     "new": [
+      "            DocStream sp_start sp_v)) ∧ s'.simpleKeyAllowed = true := by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T83",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ alt)"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_w) ∨ alt)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T84",
+     "old": [
+      "          ∀ sp_mid, SSLComments sp_g sp_mid → SLYamlStream sp_start sp_mid)"
+     ],
+     "new": [
+      "          ∀ sp_mid, SSLComments sp_g sp_mid → DocStream sp_start sp_mid)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T85",
+     "old": [
+      "          SBlockNode 0 .blockIn sp_mid sp_m → SLYamlStream sp_start sp_m :="
+     ],
+     "new": [
+      "          SBlockNode 0 .blockIn sp_mid sp_m → DocStream sp_start sp_m :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T86",
+     "old": [
+      "          ResumeFrames (SLYamlStream sp_start) ks sp_fin) ∨ True)) ∨ True)"
+     ],
+     "new": [
+      "          ResumeFrames (DocStream sp_start) ks sp_fin) ∨ True)) ∨ True)"
+     ],
+     "count": 3
+    },
+    {
+     "name": "T87",
+     "old": [
+      "        SLYamlStream sp_start sp_v) ∨ sc.implicitValueLine = some sc.line)"
+     ],
+     "new": [
+      "        DocStream sp_start sp_v) ∨ sc.implicitValueLine = some sc.line)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T88",
+     "old": [
+      "      ∀ sp_mid, SSLComments sp_gram sp_mid → SLYamlStream sp_start sp_mid)"
+     ],
+     "new": [
+      "      ∀ sp_mid, SSLComments sp_gram sp_mid → DocStream sp_start sp_mid)"
+     ],
+     "count": 3
+    },
+    {
+     "name": "T89",
+     "old": [
+      "      ∀ sp_mid, SSLComments sp_scan sp_mid → SLYamlStream sp_start sp_mid)"
+     ],
+     "new": [
+      "      ∀ sp_mid, SSLComments sp_scan sp_mid → DocStream sp_start sp_mid)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T90",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v := by"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_v := by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T91",
+     "old": [
+      "    (∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v) ∧"
+     ],
+     "new": [
+      "    (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream sp_start sp_v) ∧"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T92",
+     "old": [
+      "    (∀ sp, SBlockNode 0 .blockIn sp_node sp → SLYamlStream sp_start sp) ∧"
+     ],
+     "new": [
+      "    (∀ sp, SBlockNode 0 .blockIn sp_node sp → DocStream sp_start sp) ∧"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T93",
+     "old": [
+      "      SLDirectiveDocument sp_block sp_end → SLYamlStream sp_start sp_end)"
+     ],
+     "new": [
+      "      SLDirectiveDocument sp_block sp_end → DocStream sp_start sp_end)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T94",
+     "old": [
+      "            ResumeFrames (SLYamlStream sp_start) ks' sp_end) ∨ True := by"
+     ],
+     "new": [
+      "            ResumeFrames (DocStream sp_start) ks' sp_end) ∨ True := by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T95",
+     "old": [
+      "      ∀ sp_e, SCompactMapTail k sp_k sp_e → SLYamlStream sp_start sp_e :="
+     ],
+     "new": [
+      "      ∀ sp_e, SCompactMapTail k sp_k sp_e → DocStream sp_start sp_e :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T96",
+     "old": [
+      "    ∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v :="
+     ],
+     "new": [
+      "    ∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream sp_start sp_v :="
+     ],
+     "count": 7
+    },
+    {
+     "name": "T97",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) ks sp_fin) ∨ True)) ∨ True)"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) ks sp_fin) ∨ True)) ∨ True)"
+     ],
+     "count": 3
+    },
+    {
+     "name": "T98",
+     "old": [
+      "    (∀ sp_v, SBlockMapEntry k sp_p sp_v → SLYamlStream sp_start sp_v) ∧"
+     ],
+     "new": [
+      "    (∀ sp_v, SBlockMapEntry k sp_p sp_v → DocStream sp_start sp_v) ∧"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T99",
+     "old": [
+      "      ∀ sp_mid, SSLComments sp_g sp_mid → SLYamlStream sp_start sp_mid)"
+     ],
+     "new": [
+      "      ∀ sp_mid, SSLComments sp_g sp_mid → DocStream sp_start sp_mid)"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T100",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) :"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_w) :"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T101",
+     "old": [
+      "    ∀ sp_e sp_m, SSLComments sp_e sp_m → SLYamlStream sp_start sp_m :="
+     ],
+     "new": [
+      "    ∀ sp_e sp_m, SSLComments sp_e sp_m → DocStream sp_start sp_m :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T102",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v)"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_v)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T103",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) ks sp_end) ∨ True := by"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) ks sp_end) ∨ True := by"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T104",
+     "old": [
+      "    ∀ sp, SBlockNode 0 .blockIn sp_mk sp → SLYamlStream sp_start sp"
+     ],
+     "new": [
+      "    ∀ sp, SBlockNode 0 .blockIn sp_mk sp → DocStream sp_start sp"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T105",
+     "old": [
+      "                  SLYamlStream sp_start sp_end) ∨ PackAlt sc := by"
+     ],
+     "new": [
+      "                  DocStream sp_start sp_end) ∨ PackAlt sc := by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T106",
+     "old": [
+      "            ResumeFrames (SLYamlStream sp_start) ks sp_m) ∨ True)"
+     ],
+     "new": [
+      "            ResumeFrames (DocStream sp_start) ks sp_m) ∨ True)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T107",
+     "old": [
+      "          ResumeFrames (SLYamlStream sp_start) ks sp_m) ∨ True :="
+     ],
+     "new": [
+      "          ResumeFrames (DocStream sp_start) ks sp_m) ∨ True :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T108",
+     "old": [
+      "      SSLComments sp_ne sp_mid → SLYamlStream sp_start sp_mid) :"
+     ],
+     "new": [
+      "      SSLComments sp_ne sp_mid → DocStream sp_start sp_mid) :"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T109",
+     "old": [
+      "  ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w"
+     ],
+     "new": [
+      "  ResumeFrames (DocStream sp_start) [FrameLevel.map nv] sp_w"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T110",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) ks sp_e) ∨ True) ∧"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) ks sp_e) ∨ True) ∧"
+     ],
+     "count": 3
+    },
+    {
+     "name": "T111",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) ks sp_mid) ∨ True)"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) ks sp_mid) ∨ True)"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T112",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) ks sp_fin) ∨ True)"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) ks sp_fin) ∨ True)"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T113",
+     "old": [
+      "      SSLComments sp_ne sp_m → SLYamlStream sp_start sp_m := by"
+     ],
+     "new": [
+      "      SSLComments sp_ne sp_m → DocStream sp_start sp_m := by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T114",
+     "old": [
+      "      SLYamlStream sp_start sp) ∧ sp_scan.col = nc + 1) ∨ True)"
+     ],
+     "new": [
+      "      DocStream sp_start sp) ∧ sp_scan.col = nc + 1) ∨ True)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T115",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) ks sp_m) ∨ True) →"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) ks sp_m) ∨ True) →"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T116",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) ks sp_end) ∨ True)"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) ks sp_end) ∨ True)"
+     ],
+     "count": 3
+    },
+    {
+     "name": "T117",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) ks sp_fin) ∨ True :="
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) ks sp_fin) ∨ True :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T118",
+     "old": [
+      "        SSLComments sp_ne sp_m → SLYamlStream sp_start sp_m) →"
+     ],
+     "new": [
+      "        SSLComments sp_ne sp_m → DocStream sp_start sp_m) →"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T119",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) ks_e sp_end := by"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) ks_e sp_end := by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T120",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) ks sp_e) ∨ True) ∧"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) ks sp_e) ∨ True) ∧"
+     ],
+     "count": 3
+    },
+    {
+     "name": "T121",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) ks sp_m) ∨ True)"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) ks sp_m) ∨ True)"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T122",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) ks sp_fin) ∨ True)"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) ks sp_fin) ∨ True)"
+     ],
+     "count": 4
+    },
+    {
+     "name": "T123",
+     "old": [
+      "            SLYamlStream sp_start sp) ∧ sp_scan.col = n + 1 ∧"
+     ],
+     "new": [
+      "            DocStream sp_start sp) ∧ sp_scan.col = n + 1 ∧"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T124",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) ks sp_mid) ∨ True)"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) ks sp_mid) ∨ True)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T125",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) ks sp_mid) ∨ True"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) ks sp_mid) ∨ True"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T126",
+     "old": [
+      "      SSLComments sp_ne sp_m → SLYamlStream sp_start sp_m :="
+     ],
+     "new": [
+      "      SSLComments sp_ne sp_m → DocStream sp_start sp_m :="
+     ],
+     "count": 3
+    },
+    {
+     "name": "T127",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) ks sp_end := by"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) ks sp_end := by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T128",
+     "old": [
+      "    SSLComments sp_ne sp_mid → SLYamlStream sp_start sp_mid"
+     ],
+     "new": [
+      "    SSLComments sp_ne sp_mid → DocStream sp_start sp_mid"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T129",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) ks sp_m) ∨ True)"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) ks sp_m) ∨ True)"
+     ],
+     "count": 7
+    },
+    {
+     "name": "T130",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) ks sp_e) ∨ True)"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) ks sp_e) ∨ True)"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T131",
+     "old": [
+      "          SLYamlStream sp_start sp) ∧ sp_scan.col = n + 1 ∧"
+     ],
+     "new": [
+      "          DocStream sp_start sp) ∧ sp_scan.col = n + 1 ∧"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T132",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) ks sp_end) ∧"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) ks sp_end) ∧"
+     ],
+     "count": 5
+    },
+    {
+     "name": "T133",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) ks sp_end) :"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) ks sp_end) :"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T134",
+     "old": [
+      "        ResumeFrames (SLYamlStream sp_start) ks sp_e :="
+     ],
+     "new": [
+      "        ResumeFrames (DocStream sp_start) ks sp_e :="
+     ],
+     "count": 2
+    },
+    {
+     "name": "T135",
+     "old": [
+      "      SLYamlStream sp_start sp_v := fun sp_v h_entry =>"
+     ],
+     "new": [
+      "      DocStream sp_start sp_v := fun sp_v h_entry =>"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T136",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) ks sp_end) ∧"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) ks sp_end) ∧"
+     ],
+     "count": 3
+    },
+    {
+     "name": "T137",
+     "old": [
+      "      SLYamlStream sp_start sp) ∧ sp_scan.col = n + 1 ∧"
+     ],
+     "new": [
+      "      DocStream sp_start sp) ∧ sp_scan.col = n + 1 ∧"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T138",
+     "old": [
+      "    ResumeFrames (SLYamlStream sp_start) [] sp_e := by"
+     ],
+     "new": [
+      "    ResumeFrames (DocStream sp_start) [] sp_e := by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T139",
+     "old": [
+      "      ResumeFrames (SLYamlStream sp_start) ks sp_end)"
+     ],
+     "new": [
+      "      ResumeFrames (DocStream sp_start) ks sp_end)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T140",
+     "old": [
+      "        SLYamlStream sp_start sp_end) ∨ PackAlt sc)"
+     ],
+     "new": [
+      "        DocStream sp_start sp_end) ∨ PackAlt sc)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T141",
+     "old": [
+      "    ResumeFrames (SLYamlStream sp_start) [] sp_e :="
+     ],
+     "new": [
+      "    ResumeFrames (DocStream sp_start) [] sp_e :="
+     ],
+     "count": 7
+    },
+    {
+     "name": "T142",
+     "old": [
+      "        SLYamlStream sp_start sp_v) ∨ PackAlt sc)"
+     ],
+     "new": [
+      "        DocStream sp_start sp_v) ∨ PackAlt sc)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T143",
+     "old": [
+      "            SLYamlStream sp_start sp_end := by"
+     ],
+     "new": [
+      "            DocStream sp_start sp_end := by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T144",
+     "old": [
+      "          SLYamlStream sp_start sp_e) ∧"
+     ],
+     "new": [
+      "          DocStream sp_start sp_e) ∧"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T145",
+     "old": [
+      "        SLYamlStream sp_start sp_mid :="
+     ],
+     "new": [
+      "        DocStream sp_start sp_mid :="
+     ],
+     "count": 3
+    },
+    {
+     "name": "T146",
+     "old": [
+      "      SLYamlStream sp_start sp_m := by"
+     ],
+     "new": [
+      "      DocStream sp_start sp_m := by"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T147",
+     "old": [
+      "        SLYamlStream sp_start sp_mid)"
+     ],
+     "new": [
+      "        DocStream sp_start sp_mid)"
+     ],
+     "count": 4
+    },
+    {
+     "name": "T148",
+     "old": [
+      "        SLYamlStream sp_start sp_end)"
+     ],
+     "new": [
+      "        DocStream sp_start sp_end)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T149",
+     "old": [
+      "        SLYamlStream sp_start sp_v) ∧"
+     ],
+     "new": [
+      "        DocStream sp_start sp_v) ∧"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T150",
+     "old": [
+      "        SLYamlStream sp_start sp_e) ∧"
+     ],
+     "new": [
+      "        DocStream sp_start sp_e) ∧"
+     ],
+     "count": 2
+    },
+    {
+     "name": "T151",
+     "old": [
+      "        SLYamlStream sp_start sp_e :="
+     ],
+     "new": [
+      "        DocStream sp_start sp_e :="
+     ],
+     "count": 2
+    },
+    {
+     "name": "T152",
+     "old": [
+      "      SLYamlStream sp_start sp_v) :="
+     ],
+     "new": [
+      "      DocStream sp_start sp_v) :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T153",
+     "old": [
+      "      SLYamlStream sp_start sp_m :="
+     ],
+     "new": [
+      "      DocStream sp_start sp_m :="
+     ],
+     "count": 3
+    },
+    {
+     "name": "T154",
+     "old": [
+      "      SLYamlStream sp_start sp_v :="
+     ],
+     "new": [
+      "      DocStream sp_start sp_v :="
+     ],
+     "count": 2
+    },
+    {
+     "name": "T155",
+     "old": [
+      "      SLYamlStream sp_start sp_k :="
+     ],
+     "new": [
+      "      DocStream sp_start sp_k :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T156",
+     "old": [
+      "      SLYamlStream sp_start sp_mid"
+     ],
+     "new": [
+      "      DocStream sp_start sp_mid"
+     ],
+     "count": 1
+    },
+    {
+     "name": "T157",
+     "old": [
+      "      SLYamlStream sp_start sp :="
+     ],
+     "new": [
+      "      DocStream sp_start sp :="
+     ],
+     "count": 1
+    },
+    {
+     "name": "T158",
+     "old": [
+      "      SLYamlStream sp_start sp_m)"
+     ],
+     "new": [
+      "      DocStream sp_start sp_m)"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}
