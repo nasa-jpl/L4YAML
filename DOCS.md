@@ -57700,3 +57700,19 @@ Against item 620's `TAIL-GUARD-FLOWOPEN-620` (12 / 3) the reader costs one site,
 **Gates.**  No guard pin moved and no library file changed; `Tests/AdversarialInstantiation.lean` unchanged.  `Scripts/Docs/ClosureLog.lean`: gap row `(626, "item-627-2026-12-13")`.  Item 624's stale sentence about item 622 as a gap is removed where it stood (§5).  Full `lake build` exit 0; `lake run run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` pass.  Not run: suiterunner, eventscore, `check-hygiene`.
 
 **NEXT —** the fallback lane is parked here, priced: the guarded restatement costs 13 sites and one new step lemma (`openAt` false across a property run's content step) and removes no `∨ True` until the cover's floor at the reader is also carried.  Whoever resumes it states and tests that step lemma on the park's own index first.  The trace lane's NEXT is item 625's (and item 626's when it lands).  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 628 (2026-12-13)
+
+**IN PROGRESS — the saved key at a line's start: `TFrames0` carries `sc.col = 0 → sc.simpleKeyAllowed = true`; predictions committed before the flip and `P228`.**
+
+**The mandate.**  Item 626's NEXT: "the implicit key on the frames, continued.  (1) `h_key` at a line's start: carry `sc.col = 0 → sc.simpleKeyAllowed = true` on `TFrames0` (priced first by flip: the producers of `TFrames0` that must supply it; the block scalar's content step is the only one that reaches column 0), then discharge `h_key` in `keyStay_of_frames0` and `colonStay_of_frames0` from the preprocess's save.  (2) The 4 compact keys (`- a: b`, `? a: b`) off the `-` / `?` park's own line, by `compactMapOpen`'s route.  (3) The quoted, flow and property keys (16: `ImplicitKeyHead.json` and the property run), each a second producer of `TKeyFramesOn` beside `keyContentOn_of_landing`.  (4) An instance of `keyContent_of_frames0` behind `---`, and of `keyStay_of_frames0` behind an open `?`.  (5) Item 618's NEXT (1), (3) and (4) stand as written; of its (2), the indentless `-`, the `OpenFinished` residue and `finish` remain.  The under-run side of `flowOpen` stays held.  Surface side: item 602's NEXT, which this entry does not replace."  This item takes (1).  Item 627 (the fallback lane) is not on this lane; its NEXT points here.
+
+**Predictions** (committed before the flip `scripts/flips/item628_frames_line_start.json` and `P228` were written).
+
+| # | Prediction |
+|---|---|
+| W1 | Corpus (`P228`): every block-context state a step leaves at column 0 has `simpleKeyAllowed`: 0 violators.  The states behind a step at column 0 are few (under 40) and all behind a content step; none behind an indicator, a marker or a directive |
+| W2 | Flip (the conjunct added to `TFrames0`, nothing else): the errors fall only in `StreamBridge.lean`, in 20 to 24 declarations (its 23 conclusion sites), none a statement |
+| W3 | Each broken producer pays from a lemma the library has: the indicator steps by `dispatchBlockIndicators_col_pos`, the content step by `dispatchContent_arm_or_col_any`; the marker step needs 1 new scanner lemma (the marker's column), and no other new scanner lemma is needed |
+| W4 | `h_key` leaves the statements of `keyStay_of_frames0` and `colonStay_of_frames0` with no premise replacing it; the save at the cursor comes from `skipToContent_simpleKeyAllowed_mono` and `saveSimpleKey` |
+| W5 | Corpus (`P228`): the preprocess off a block-context state at column 0 always saves a key at the cursor's column (0 violators), the seed included |
