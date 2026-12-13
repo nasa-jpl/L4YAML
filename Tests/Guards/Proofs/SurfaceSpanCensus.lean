@@ -593,8 +593,10 @@ def residueWrappers : List String :=
 /-- Each group as `names/distinct users`.  Users are counted OUTSIDE
     `FlowKeyLift` and inside `L4YAML`, which is the only thing that imports
     it. -/
+-- 2026-12-13 (item 637): leaves 6/0 → 6/11 — the eleven T twins in `StreamBridge.lean` (`tprops_toKey` and the ten
+-- `t*_toKey`) are the leaves' first users outside `FlowKeyLift`.
 def expectedDemand : String :=
-  "exports=8/0 wrappers=3/2 payments=6/0 leaves=6/0"
+  "exports=8/0 wrappers=3/2 payments=6/0 leaves=6/11"
 
 run_cmd liftTermElabM do
   let env ← getEnv
@@ -671,7 +673,7 @@ maxPayment={maxPayment} export={export_}"
     vocabulary, and it is the number this section exists to keep at zero-or-
     known.  `corrFields`/`posFields` name the coordinate that is missing. -/
 def expectedRefuters : String :=
-  "mentions=25 lift=11 span=14 elsewhere=0 corrFields=5 posFields=2"
+  "mentions=25 lift=11 span=14 elsewhere=0 corrFields=6 posFields=2"
 
 /-- The same population split by POLARITY, which is the sharper reading:
     `produces` concludes a `¬ BreakBetween`, `assumes` takes one as a

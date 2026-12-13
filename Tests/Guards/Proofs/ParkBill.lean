@@ -186,7 +186,11 @@ def expectedBill : String :=
 -- 2026-12-07 (item 585): Tp 49 → 50, extra 16 → 17 — `marker_of_depth0` splits on the park at a `---` / `...` step
 -- (a directive run flushes or refuses; the others close).
 -- Increase approved by the owner (Nicolas, 2026-12-07, PR #437).
-  "Dp=11 Sp=0 Tp=50 T=40 shared=33 extra=17 capstonesInTp=2"
+-- 2026-12-13 (item 639): Tp 50 → 51, T 40 → 41, shared 33 → 34 — `flowKeyOpen_of_entry` calls `flow_open_step`
+-- at a flow key's base open.  Awaits the owner's approval.
+-- 2026-12-13 (item 642): Tp 51 → 54, T 41 → 44, shared 34 → 37 — `flowKeyOpen_of_keyEntry`,
+-- `flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0` reach `flow_open_step` through `flowKeyOpen_of_entry`.
+  "Dp=11 Sp=0 Tp=54 T=44 shared=37 extra=17 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and

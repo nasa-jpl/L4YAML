@@ -85,16 +85,21 @@ lemma advance_corr (sc : ScannerState) (sp : SurfPos)
     rw [this]; exact ⟨sp, hcorr⟩
 
 /-- The BOM's own step, at the surface (§5.2, item 35).  `consumeBOM` is
-    `advance` with the column put back to 0, and `ScannerSurfCorr`'s only
-    column conjunct is `sp.col = sc.col` — so the surface position that
-    corresponds is `advance`'s, read at column 0.  Nothing else in the
-    correspondence mentions the column. -/
-lemma consumeBOM_corr (sc : ScannerState) (sp : SurfPos)
-    (hcorr : ScannerSurfCorr sc sp) :
+    `advance` with the column put back to 0, so the surface position that
+    corresponds is `advance`'s, read at column 0.  The mark is the stream's
+    first character, which is what `line_col` reads at column 0. -/
+lemma consumeBOM_corr (sc : ScannerState) (rest : List Char)
+    (hcorr : ScannerSurfCorr sc ⟨'\uFEFF' :: rest, sc.col⟩) (hmore : sc.offset < sc.inputEnd)
+    (h0 : sc.input.toList = '\uFEFF' :: rest) :
     ∃ sp', ScannerSurfCorr sc.consumeBOM sp' ∧ sp'.col = 0 := by
-  obtain ⟨sp', h'⟩ := advance_corr sc sp hcorr
-  exact ⟨⟨sp'.chars, 0⟩,
-    ⟨h'.chars_from, rfl, h'.end_eq, h'.input_prefix, h'.indent_cols_nonneg⟩, rfl⟩
+  have h' := advance_non_newline_corr sc '\uFEFF' rest hcorr hmore (by decide) (by decide)
+  refine ⟨⟨rest, 0⟩,
+    ⟨h'.chars_from, rfl, h'.end_eq, h'.input_prefix, h'.indent_cols_nonneg, fun pre hs => ?_⟩, rfl⟩
+  have hs' : sc.input.toList = pre ++ rest := by rw [← advance_input sc]; exact hs
+  have hpre : pre = ['\uFEFF'] :=
+    List.append_cancel_right (hs'.symm.trans (h0.trans (by simp)))
+  subst hpre
+  exact ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ => Or.inr (Or.inl rfl)⟩
 
 /-- `consumeNewline` preserves correspondence unconditionally. -/
 lemma consumeNewline_unconditional_corr (sc : ScannerState) (sp : SurfPos)
@@ -106,20 +111,31 @@ lemma consumeNewline_unconditional_corr (sc : ScannerState) (sp : SurfPos)
     obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr
     exact ⟨sp', corr_of_needIndentCheck_update true hcorr'⟩
   · -- peek? = some '\r': advance, then check for LF
-    obtain ⟨sp1, hcorr1⟩ := advance_corr sc sp hcorr
+    rename_i hpeek
+    have hmore := peek_some_hasMore sc '\r' hpeek
+    obtain ⟨rest, hchars⟩ := peek_some_chars sc sp '\r' hcorr hpeek
+    have hsp_eq : sp = ⟨'\r' :: rest, sc.col⟩ := by
+      have hcol := hcorr.col_eq
+      cases sp with | mk cs cl =>
+      simp only [] at hchars hcol; subst hchars; subst hcol; rfl
+    subst hsp_eq
+    have hcorr1 := advance_cr_corr sc rest hcorr hmore
+    generalize hsp1 : (⟨rest, 0⟩ : SurfPos) = sp1 at hcorr1
+    have hcol0 : sc.advance.col = 0 := by rw [← hcorr1.col_eq, ← hsp1]
     dsimp only []  -- inline let s' := sc.advance
     split
     · -- CRLF: raw offset skip (not another advance)
       rename_i hpeek2
       have hmore2 : sc.advance.offset < sc.advance.inputEnd :=
         peek_some_hasMore sc.advance '\n' hpeek2
-      obtain ⟨c2, rest2, hchars2, _⟩ := peek_corr sc.advance sp1 hcorr1 hmore2
+      obtain ⟨rest2, hchars2⟩ := peek_some_chars sc.advance sp1 '\n' hcorr1 hpeek2
       have hcol1 := hcorr1.col_eq
-      have hsp1_eq : sp1 = ⟨c2 :: rest2, sc.advance.col⟩ := by
+      have hsp1_eq : sp1 = ⟨'\n' :: rest2, sc.advance.col⟩ := by
         cases sp1 with | mk cs cl =>
         simp only [] at hchars2 hcol1; subst hchars2; subst hcol1; rfl
       subst hsp1_eq
-      have hskip := skip_byte_corr sc.advance c2 rest2 sc.advance.col hcorr1 hmore2
+      have hskip := skip_byte_corr sc.advance '\n' rest2 sc.advance.col hcorr1 hmore2
+        (Or.inl (by simp [isLineFeedProp])) hcol0
       exact ⟨⟨rest2, sc.advance.col⟩, corr_of_needIndentCheck_update true hskip⟩
     · -- lone CR
       exact ⟨sp1, corr_of_needIndentCheck_update true hcorr1⟩
@@ -131,7 +147,7 @@ lemma corr_of_emitAt {sc : ScannerState} {sp : SurfPos}
     (pos : YamlPos) (tok : YamlToken)
     (hcorr : ScannerSurfCorr sc sp) :
     ScannerSurfCorr (sc.emitAt pos tok) sp :=
-  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
 
 /-! ## §2 Utility Loops -/
 
@@ -716,7 +732,7 @@ lemma scanBlockScalarSkipComment_corr (sc : ScannerState) (sp : SurfPos)
         obtain ⟨sp_ct, _, hcorr_ct⟩ :=
           collectCommentTextLoop_corr sc.advance sp_adv ""
             (sc.advance.inputEnd - sc.advance.offset) hcorr_adv (Nat.le.refl)
-        exact ⟨sp_ct, ⟨hcorr_ct.chars_from, hcorr_ct.col_eq, hcorr_ct.end_eq, hcorr_ct.input_prefix, hcorr_ct.indent_cols_nonneg⟩⟩
+        exact ⟨sp_ct, ⟨hcorr_ct.chars_from, hcorr_ct.col_eq, hcorr_ct.end_eq, hcorr_ct.input_prefix, hcorr_ct.indent_cols_nonneg, hcorr_ct.line_col⟩⟩
       · -- commentOk = false
         exact ⟨sp, hcorr⟩
     · -- peekBack? = none → commentOk = false
@@ -776,7 +792,7 @@ lemma scanBlockScalarBody_corr (sc_orig sc_after_nl : ScannerState)
     all_goals
       have h := Except.ok.inj hok
       subst h
-      exact ⟨sp_loop, ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg⟩⟩
+      exact ⟨sp_loop, ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg, hcorr_loop.line_col⟩⟩
 
 /-- `scanBlockScalar` preserves correspondence on `.ok` paths. -/
 lemma scanBlockScalar_corr (sc : ScannerState) (sp : SurfPos)

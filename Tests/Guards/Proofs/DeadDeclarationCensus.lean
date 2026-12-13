@@ -213,9 +213,36 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `TKeyFramesOn`, `TKeyStay0`, `mapTail_of_entries`, `levelsOf_keep_keyColon`, `keyColon_of_keyFramesOn`,
 -- `keyColon_of_keyStay0`, `keyContentOn_of_landing`, `keyStay_of_finished`, `keyStay_of_frames0`, reached from the
 -- adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-13 (item 629): population 14373 → 14375 (thm +2), unreached 6175 → 6177, A-campaign 1364 → 1366 —
+-- `lineStart_of_indicator`, `lineStart_of_content`, reached from the adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-13 (item 630): population 14375 → 14389, unreached 6177 → 6191, A-campaign 1366 → 1380 — the block-scalar walk of
+-- `ForbiddenFree.lean` (`SInline` and 13 lemmas), reached from the adversarial file only until the `[206]` field reads it; A-orphan 87 unmoved.
+-- 2026-12-13 (item 631): population 14389 → 14391 (thm +2), unreached 6191 → 6193, A-campaign 1380 → 1382 —
+-- `keyContentOn_of_entry`, `keyContent_of_compact`, reached from the adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-13 (item 635): population 14406 → 14408 (thm +2), unreached 6208 → 6210, A-campaign 1397 → 1399 —
+-- `keyScalar_of_dispatch` and `keyContentOn_of_props`, reached only from the frames' producers and the test file.
+-- 2026-12-13 (item 632): population 14391 → 14405, unreached 6193 → 6207, A-campaign 1382 → 1396 — the preprocess and directive walks of
+-- `ForbiddenFree.lean` (14 lemmas), reached from the adversarial file only until the `[206]` field reads them; A-orphan 87 unmoved.
+-- 2026-12-13 (item 633): population 14405 → 14406 (thm +1), unreached 6207 → 6208, A-campaign 1396 → 1397 —
+-- `dispatchContent_quoted_possible`, read by `keyContentOn_of_entry` only; A-orphan 87 unmoved.
+-- 2026-12-13 (item 638): population 14408 → 14437 (thm +29), unreached 6210 → 6239, A-campaign 1399 → 1428 — the whole-step walk of
+-- `ForbiddenFree.lean` (29 lemmas), reached from the adversarial file only until the `[206]` field reads them; A-orphan 87 unmoved.
+-- 2026-12-13 (item 637): population 14437 → 14452 (thm +15), unreached 6239 → 6254, A-campaign 1428 → 1443 — the T twin of
+-- `FlowKeyLift` §3 in `StreamBridge.lean` (`tprops_toKey`, ten `t*_toKey`, two `*_toBlockKey`, `flowKey_of_closed`,
+-- `flowKey_of_closedNode`), reached from the adversarial file only until the flow key's close reads them; A-orphan 87 → 85
+-- (shrink-only, down): `tFlowContent_suffix` and `tCFlowJsonContent_suffix` (UniqueFlow) are now read outside their own block.
+-- 2026-12-13 (item 639): population 14452 → 14460 (thm +4, def +4), unreached 6254 → 6262, A-campaign 1443 → 1451 — the fold over a
+-- route (`FlowInvR`, `FlowClosedR`, `OpenFactsR`, `FlowKeyRoute`; `depth0_of_flowClosed`, `openFactsR_of_openFacts`,
+-- `flowKeyOpen_of_entry`, `keyFrames_of_flowClosed`), on no capstone's path until the gap is closed; A-orphan 85 unmoved.
+-- 2026-12-13 (item 642): population 14462 → 14471 (thm +8, def +1), unreached 6262 → 6271, A-campaign 1451 → 1460 — `KeyEntry`,
+-- the key-entry lemmas and the flow-key producers off the frames' state (`flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0`,
+-- `levelsOf_flow_step`), net of the scalar wrappers they replace; on no capstone's path until the gap is closed; A-orphan 85 unmoved.
+-- 2026-12-13 (item 645): population 14472 → 14488 (thm +13, def +3), unreached 6271 → 6287, A-campaign 1460 → 1476 — the document
+-- base of `ForbiddenFree.lean` (`InputFree`, `DocBaseOf`, `ScanBase` and their lemmas up to `scan_scanBase`), on no capstone's path
+-- until the continuation premise reads it; A-orphan 85 → 86 — `scan_scanBase`, the loop's closing statement, read by `P245` only.
 -- EOF: four lemmas replace the finish projection (+3 campaign declarations). Roster unchanged.
 def expectedDeadCensus : String :=
-  "population=14376 thm=10407 def=2577 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6178 thm=4411 A-campaign=1367 A-orphan=87 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14491 thm=10512 def=2587 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6290 thm=4514 A-campaign=1479 A-orphan=86 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
