@@ -149,7 +149,7 @@ lemma scanAnchorOrAlias_accepts (sc : ScannerState) (isAnchor : Bool) {marker : 
     refine ⟨{ sc'.emitAt sc.currentPos
         (if isAnchor then YamlToken.anchor name' else YamlToken.alias name') with
         simpleKeyAllowed := false }, name', ?_,
-      ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg⟩, ?_⟩
+      ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩, ?_⟩
     · unfold scanAnchorOrAlias
       simp only [heq, hne, Bool.false_eq_true, ite_false]
     · simp [ScannerState.emitAt, ((keeps_advance sc).trans hk).1]
@@ -426,7 +426,7 @@ lemma scanTag_accepts (sc : ScannerState) {sp sp' : SurfPos}
       have hc := corr_of_emitAt sc.currentPos (YamlToken.tag "" uri') hcorr'
       refine ⟨{ sc'.emitAt sc.currentPos (YamlToken.tag "" uri') with
           simpleKeyAllowed := false }, "", uri', ?_,
-        ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg⟩, ?_⟩
+        ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩, ?_⟩
       · simp [scanTag, hpk₁, scanVerbatimTag, heq, hne, Functor.map, Except.map]
       · simp [ScannerState.emitAt, (((keeps_advance sc).trans (keeps_advance sc.advance)).trans hk).1]
   | secondary srest col s' hsuf hmax =>
@@ -442,7 +442,7 @@ lemma scanTag_accepts (sc : ScannerState) {sp sp' : SurfPos}
     have hc := corr_of_emitAt sc.currentPos (YamlToken.tag "!!" suf') hcorr'
     refine ⟨{ sc'.emitAt sc.currentPos (YamlToken.tag "!!" suf') with
         simpleKeyAllowed := false }, "!!", suf', ?_,
-      ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg⟩, ?_⟩
+      ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩, ?_⟩
     · simp [scanTag, hpk₁, scanSecondaryTag, heq]
     · simp [ScannerState.emitAt, (((keeps_advance sc).trans (keeps_advance sc.advance)).trans hk).1]
   | named rest col s₁ s₂ s' hhand hbang hsuf hmax =>
@@ -465,7 +465,7 @@ lemma scanTag_accepts (sc : ScannerState) {sp sp' : SurfPos}
     have hc := corr_of_emitAt sc.currentPos (YamlToken.tag ("!" ++ chars' ++ "!") suf') hcorr₂
     refine ⟨{ sc₂.emitAt sc.currentPos (YamlToken.tag ("!" ++ chars' ++ "!") suf') with
         simpleKeyAllowed := false }, "!" ++ chars' ++ "!", suf', ?_,
-      ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg⟩, ?_⟩
+      ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩, ?_⟩
     · simp [scanTag, hpk₁, hne₁, hne₂, scanNamedTag, heq₁, heq₂]
     · simp [ScannerState.emitAt, (((keeps_advance sc).trans hk₁).trans hk₂).1]
   | primary rest col s₁ s' hhand hmax hsuf hmax₂ hlt =>
@@ -482,7 +482,7 @@ lemma scanTag_accepts (sc : ScannerState) {sp sp' : SurfPos}
     have hc := corr_of_emitAt sc.currentPos (YamlToken.tag "!" suf') hcorr₂
     refine ⟨{ sc₂.emitAt sc.currentPos (YamlToken.tag "!" suf') with
         simpleKeyAllowed := false }, "!", suf', ?_,
-      ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg⟩, ?_⟩
+      ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩, ?_⟩
     · cases rest with
       | nil =>
         have hpk₁ := peek_none_of_corr hadv₁

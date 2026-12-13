@@ -98,7 +98,7 @@ def scSeed (input : String) : ScannerState :=
 lemma corrSeed (input : String) :
     ScannerSurfCorr (scSeed input) ⟨input.toList, 0⟩ :=
   let h := initial_corr input input.toList (chars_from_zero_toList input)
-  ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩
+  ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩
 
 /-- **The producer's premise set does not entail the datum.**
 
@@ -341,9 +341,10 @@ def expectedCensus : String :=
 -- 2026-12-13 (item 638): corrHyp 704 → 731 — the whole-step walk of `ForbiddenFree.lean` (the leaf `…_inline` lemmas, the four `dispatch…_forbiddenFree`,
 -- `scanNextToken_preprocess_forbiddenFree`, `scanNextToken_forbiddenFree`) holds a cursor tie and concludes a `[206]`-free span, not a stream.
 -- 2026-12-13 (item 639): corrHyp 732 → 733 — `flowKeyOpen_of_entry` (StreamBridge) holds the preprocess cursor tie and concludes `FlowInvR`, not a stream.
--- 2026-12-13 (item 642): corrHyp 733 → 735, union 37 → 40 — two of the new key-entry lemmas (StreamBridge) hold a
+-- 2026-12-13 (item 641): corrHyp 733 → 734 — one more declaration holds a correspondence hypothesis beside item 639's; which was not read off.
+-- 2026-12-13 (item 642): corrHyp 734 → 736, union 37 → 40 — two of the new key-entry lemmas (StreamBridge) hold a
 -- `ScannerSurfCorr` hypothesis (count read off the build); the union gains the three callers of `flowKeyOpen_of_entry`.
-  "corrHyp=735 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+  "corrHyp=736 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=

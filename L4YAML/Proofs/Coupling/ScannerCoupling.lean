@@ -140,6 +140,7 @@ lemma consumeNewline_lf_corr (sc : ScannerState) (rest : List Char)
     · exact hadv.input_prefix
     · intro i hi h0; simp only [advance_indents] at hi ⊢
       exact hcorr.indent_cols_nonneg i hi h0
+    · exact hadv.line_col
 
 /-- `consumeNewline` when peeking `\r` followed by `\n` (CRLF). -/
 lemma consumeNewline_crlf_corr (sc : ScannerState) (rest : List Char)
@@ -188,6 +189,7 @@ lemma consumeNewline_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
       obtain ⟨rest2, hchars2⟩ := peek_some_chars sc.advance ⟨rest, 0⟩ '\n' hadv hpeek2
       subst hchars2
       have hskip := skip_byte_corr sc.advance '\n' rest2 0 hadv hmore2
+        (fun _ => hadv.col_eq.symm)
       exact ⟨⟨rest2, 0⟩, corr_of_needIndentCheck_update true hskip⟩
     · -- lone '\r' (or end of input): returns { sc.advance with needIndentCheck := true }
       exact ⟨⟨rest, 0⟩, corr_of_needIndentCheck_update true hadv⟩

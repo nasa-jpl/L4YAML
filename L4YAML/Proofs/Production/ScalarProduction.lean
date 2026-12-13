@@ -179,7 +179,7 @@ lemma consumeNewline_sbreak_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
       obtain ⟨hrest_eq, _⟩ := hchars2
       subst hrest_eq
       -- Raw offset skip for the \n byte (line count already handled by \r)
-      have hskip := skip_byte_corr sc.advance '\n' rest2 0 hadv hmore2
+      have hskip := skip_byte_corr sc.advance '\n' rest2 0 hadv hmore2 (fun _ => hadv.col_eq.symm)
       refine ⟨⟨rest2, 0⟩, SBBreak.crLf rest2 sc.col, ?_⟩
       exact corr_of_needIndentCheck_update true hskip
     · -- lone '\r': col=0, line+1 done by advance
@@ -5101,7 +5101,7 @@ lemma scanBlockScalarBody_literal_prod (sc_orig sc_after_nl : ScannerState)
     · rename_i h_gate
       have h := Except.ok.inj hok; subst h
       exact ⟨sp_loop, contentIndent, h_lit_content,
-             ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg⟩,
+             ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg, hcorr_loop.line_col⟩,
              h_absorb.resolve_right (not_blockScalarTabStop_of_gate hcorr_loop h_gate)⟩
   | none =>
     rw [hoff_eq] at hok
@@ -5124,7 +5124,7 @@ lemma scanBlockScalarBody_literal_prod (sc_orig sc_after_nl : ScannerState)
       · rename_i h_gate
         have h := Except.ok.inj hok; subst h
         exact ⟨sp_loop, ci, h_lit_content,
-               ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg⟩,
+               ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg, hcorr_loop.line_col⟩,
                h_absorb.resolve_right (not_blockScalarTabStop_of_gate hcorr_loop h_gate)⟩
 
 -- `scanBlockScalarBody` for folded also produces `SLLiteralContent` + correspondence.
@@ -5156,7 +5156,7 @@ lemma scanBlockScalarBody_folded_prod (sc_orig sc_after_nl : ScannerState)
     · rename_i h_gate
       have h := Except.ok.inj hok; subst h
       exact ⟨sp_loop, contentIndent, h_lit_content,
-             ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg⟩,
+             ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg, hcorr_loop.line_col⟩,
              h_absorb.resolve_right (not_blockScalarTabStop_of_gate hcorr_loop h_gate)⟩
   | none =>
     rw [hoff_eq] at hok
@@ -5179,7 +5179,7 @@ lemma scanBlockScalarBody_folded_prod (sc_orig sc_after_nl : ScannerState)
       · rename_i h_gate
         have h := Except.ok.inj hok; subst h
         exact ⟨sp_loop, ci, h_lit_content,
-               ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg⟩,
+               ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg, hcorr_loop.line_col⟩,
                h_absorb.resolve_right (not_blockScalarTabStop_of_gate hcorr_loop h_gate)⟩
 
 -- `scanBlockScalar` produces `SCLLiteral 0` or `SCLFolded 0` and preserves correspondence.
