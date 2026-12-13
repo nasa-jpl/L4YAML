@@ -202,9 +202,15 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-11 (item 618): population 14314 → 14318 (thm +4), unreached 6177 → 6181, A-campaign 1342 → 1346 —
 -- `levelsOf_stay_colon`, `colonStay_of_landing`, `colonStay_of_finished`, `colonStay_of_frames0`, reached from the
 -- adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-11 (item 619): population 14318 → 14323 (thm +4, def +1), unreached 6181 → 6186, A-campaign 1346 → 1351 —
+-- `TKeyFrames0`, `levelsOf_open_keyColon`, `keyColon_of_keyFrames0`, `keyContent_of_landing`,
+-- `keyContent_of_frames0`, reached from the adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-12 (item 622): population 14323 → 14326 (thm +2, def +1), unreached 6186 → 6189, A-campaign 1351 → 1354 —
+-- `keyContent_of_park`, `keyContent_of_root` (item 619's root lemma, renamed), `KeyResidue`, reached from the
+-- adversarial file only; A-orphan 87 unmoved.
 -- EOF: four lemmas replace the finish projection (+3 campaign declarations). Roster unchanged.
 def expectedDeadCensus : String :=
-  "population=14321 thm=10361 def=2568 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6184 thm=4420 A-campaign=1349 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
+  "population=14367 thm=10400 def=2575 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6169 thm=4404 A-campaign=1358 A-orphan=87 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
