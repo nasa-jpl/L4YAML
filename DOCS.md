@@ -58203,7 +58203,7 @@ Five declarations break that `TERMINAL-PREMISE-634` did not: `accum_step_flow`, 
 - The tally reads spans by `P176.spanFree` and line starts off the input's characters, not by `SForbiddenFree` / `SLineStart`.  "End of marker" is offset + 3 by this reading: marker tokens record a zero-width end.
 - The flip is a floor: one file's first layer.  `StreamBridge.lean`, `ContentBridge.lean` and the guard modules are behind it.
 - Which scanner a statement names was chosen by script and corrected twice from the errors (21 lemmas); the spec is that result, not a design.
-- `lake exe scripts-flip` on this spec stops at Lean's 100-error cap (it reports 101).  The 84 is `lake env lean -DmaxErrors=5000` on the patched file, taken once; the file was restored identically (same md5) after every run.  Three earlier runs are not readings: one gave the five scanner-free definitions an implicit base nothing determines, two were capped.
+- `lake exe scripts-flip` on this spec stops at Lean's 100-error cap (it reports 101).  The 84 is `lake env lean -DmaxErrors=5000` on the patched file, taken twice (the second on the spec as committed, the same 84 messages); the file was restored identically (same md5) after every run.  Three earlier runs are not readings: one gave the five scanner-free definitions an implicit base nothing determines, two were capped.
 - Whether each transport site holds "this step emits no marker" was not read.
 
 **Predictions, scored.**
