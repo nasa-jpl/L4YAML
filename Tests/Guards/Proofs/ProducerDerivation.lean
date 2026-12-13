@@ -332,7 +332,9 @@ def expectedCensus : String :=
 -- 2026-12-10 (item 612): corrHyp 673 → 674 — `marker_of_park` (StreamBridge) holds a cursor tie and concludes `TDepth0`, not a stream.
 -- 2026-12-10 (item 609): corrHyp 671 → 673 — `open_of_landing` and `nestedOpen_of_park` (StreamBridge) hold a cursor tie and conclude `TFrames0`, not a stream.
 -- 2026-12-10 (item 614): corrHyp 674 → 676 — `stay_of_landing` and `resumeStay_of_finished` (StreamBridge) hold a cursor tie and conclude `TFrames0`, not a stream.
-  "corrHyp=682 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+-- 2026-12-13 (item 629): corrHyp 682 → 690 — the block-scalar walk of `ForbiddenFree.lean` (`SInline.of_advance`, four `…_inline` loops and steps,
+-- `collectBlockScalarLoop_forbiddenFree`, `scanBlockScalar_forbiddenFree`, `collectCommentTextLoop_inline`) holds a cursor tie and concludes a `[206]`-free span, not a stream.
+  "corrHyp=690 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=

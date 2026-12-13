@@ -31183,6 +31183,41 @@ def testBlockScalarWalkForbiddenFree (state : IO.Ref TestCollector) : IO Unit :=
   check state "P228 G4 observed: `|⏎␠⏎...` is refused, `|⏎␠⏎` is accepted" P228.g4
   check state "P228 G5 control: the reading passes a walk landing on a marker and fails one consuming its first character (7 spans)" P228.g5
 end P228Test
+
+namespace P229
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
+/-! **Priority 229 (item 629): `P228`'s two statements, proved.**  The loop's lemma is `P228`'s L as
+stated; the step's carries the premise that the cursor stands on `|` or `>`, which `P228` G2 read
+on 66 steps (the 4547 steps off an indicator are not covered by the lemma). -/
+
+/-- The loop's lemma, instantiated: no premise on the start, any fuel, indent and accumulator. -/
+lemma blockLoop_free (sc : ScannerState) (sp : L4YAML.Surface.SurfPos) (acc : String)
+    (fuel ci e : Nat) (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp) :
+    ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr
+        (collectBlockScalarLoop sc acc fuel ci e).2 sp' ∧ SForbiddenFree sp sp' :=
+  collectBlockScalarLoop_forbiddenFree sc sp acc fuel ci e hc
+
+/-- The step's lemma, instantiated: a block scalar read at its `|` or `>` leaves a free span. -/
+lemma blockStep_free (sc s' : ScannerState) (sp : L4YAML.Surface.SurfPos)
+    (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp)
+    (hp : sc.peek? = some '|' ∨ sc.peek? = some '>') (h : scanBlockScalar sc = .ok s') :
+    ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' :=
+  scanBlockScalar_forbiddenFree hc hp h
+
+/-- The premise is the dispatcher's: every row of `P228` whose step returns from the start of the
+input stands on an indicator there. -/
+def g1 : Bool :=
+  P228.extra.all fun i =>
+    let sc := ScannerState.mk' i
+    (scanBlockScalar sc).toOption.isNone || sc.peek? == some '|' || sc.peek? == some '>'
+
+example : g1 = true := by native_decide
+end P229
+
+namespace P229Test
+def testBlockScalarWalkProved (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P229 G1 the block-scalar step's premise holds at the start of each of `P228`'s 20 fixtures" P229.g1
+end P229Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -31712,6 +31747,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P225Test.testKeyOfLaterEntry state
   P226Test.testKeyBehindOpenPark state
   P228Test.testBlockScalarWalkForbiddenFree state
+  P229Test.testBlockScalarWalkProved state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
