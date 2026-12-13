@@ -4117,17 +4117,17 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
       h_run, h_off⟩))
 
 /-- The key's state over the levels `ks` (item 625): the plain scalar the content step parked, read as
-`[193]`'s key at its line's indentation `k`, with the route of `[187]`'s entries at its landing into `ks`. -/
+`[193]`'s key at column `k`, with the route of the entry it opens into the mapping level over `ks`
+(item 630: the entry's route, which a line's indentation and a compact `-` / `?` both give). -/
 @[expose] def TKeyFramesOn (ks : List FrameLevel) (sp_start : SurfPos) (sc : ScannerState) : Prop :=
-  ∃ sp_block sp_scan sp_mid sp_key sp_gram k ev_c ev_b ev_k,
+  ∃ sp_block sp_scan sp_key sp_gram k ev_c ev_b ev_k,
     TSLYamlStream sp_start sc sp_block ev_c (ev_b ++ ev_k) [] ∧ ScannerSurfCorr sc sp_scan ∧
-    SIndent k sp_mid sp_key ∧
     (∀ sp_ind, GStar SSWhite sp_gram sp_ind → TImplicitKey sp_key sp_ind ev_k) ∧
     GStar SSWhite sp_gram sp_scan ∧
     (sp_gram = sp_scan → sc.col ≠ 0 →
       ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#')) ∧
-    (∀ sp_m ev_n, TBlockMapEntries k sp_mid sp_m ev_n →
-      TResumeFrames (TLYamlStream sp_start) ks sp_m (ev_c ++ ev_b ++ ev_n)) ∧
+    (∀ sp_e ev_e, TBlockMapEntry k sp_key sp_e ev_e →
+      TResumeFrames (TLYamlStream sp_start) (FrameLevel.map k :: ks) sp_e (ev_c ++ ev_b ++ ev_e)) ∧
     sc.simpleKey.possible = true ∧ sc.simpleKey.pos.col = k ∧ sc.allowDirectives = false ∧
     L4YAML.Proofs.IndentStackBase.SentinelBase sc ∧ L4YAML.Proofs.IndentStackMono.Mono sc
 
@@ -4236,8 +4236,8 @@ lemma keyColon_of_keyFramesOn {sp_start : SurfPos} {sc s_prep s' : ScannerState}
   have h_inh : s_prep.simpleKey = sc.simpleKey :=
     (L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape h_pre).resolve_left
       (fun h => h_behind (by rw [h.2]; rfl))
-  obtain ⟨sp_block, sp_scan, sp_mid0, sp_key, sp_gram, k, ev_c, ev_b, ev_k, hS, h_corr,
-    h_ind, h_head, h_run, h_gate, h_map, h_poss, h_kcol, h_nd0, h_base, h_mono⟩ := hK
+  obtain ⟨sp_block, sp_scan, sp_key, sp_gram, k, ev_c, ev_b, ev_k, hS, h_corr,
+    h_head, h_run, h_gate, h_ent, h_poss, h_kcol, h_nd0, h_base, h_mono⟩ := hK
   have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
   have h_noflow : s_prep.inFlow = false := by unfold ScannerState.inFlow; rw [h_fl]; rfl
   have h_pk := preprocess_some_peek h_pre
@@ -4279,9 +4279,7 @@ lemma keyColon_of_keyFramesOn {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     (P := TResumeFrames (TLYamlStream sp_start) (FrameLevel.map k :: ks)) (n := k) hS_ad hcorr_ad hpeek_ad
     h_dispatch h_nd h_slots
     (fun _ _ ev' hl hv => by
-      simpa [List.append_assoc] using
-        TResumeFrames.mapOpen (ev₀ := ev_c ++ ev_b) (fun sp_end ev'' h => h_map _ _ h) h_ind
-          (.implicitKeyNode k _ _ _ _ ev_k ev' h_key hl hv))
+      simpa [List.append_assoc] using h_ent _ _ (.implicitKeyNode k _ _ _ _ ev_k ev' h_key hl hv))
     (L4YAML.Proofs.StreamAccum.implicit_key_floor h_poss h_kcol h_inh h_kline h_behind h_noflow h_pre h_dispatch)
     h_next'
   exact ⟨false, _, sp', _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun,
@@ -4308,9 +4306,9 @@ lemma keyColon_of_keyFrames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
   have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
   have h_noflow : s_prep.inFlow = false := by unfold ScannerState.inFlow; rw [h_fl]; rfl
   have h_poss' : s_prep.simpleKey.possible = true := by
-    rw [h_inh]; obtain ⟨_, _, _, _, _, _, _, _, _, -, -, -, -, -, -, -, h_poss, -⟩ := hK; exact h_poss
+    rw [h_inh]; obtain ⟨_, _, _, _, _, _, _, _, -, -, -, -, -, -, h_poss, -⟩ := hK; exact h_poss
   have h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc := by
-    obtain ⟨_, _, _, _, _, _, _, _, _, -, -, -, -, -, -, -, -, -, -, h_base, -⟩ := hK; exact h_base
+    obtain ⟨_, _, _, _, _, _, _, _, -, -, -, -, -, -, -, -, -, h_base, -⟩ := hK; exact h_base
   exact keyColon_of_keyFramesOn hK h0 h_akpi h_pre h_c h_kline h_behind
     (levelsOf_open_keyColon h_pre h_c h_noflow h_base h_rightc h_right h_poss' h_nek)
 
@@ -4336,15 +4334,14 @@ lemma keyColon_of_keyStay0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
   have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
   have h_noflow : s_prep.inFlow = false := by unfold ScannerState.inFlow; rw [h_fl]; rfl
   have h_poss' : s_prep.simpleKey.possible = true := by
-    rw [h_inh]; obtain ⟨_, _, _, _, _, _, _, _, _, -, -, -, -, -, -, -, h_poss, -⟩ := hK; exact h_poss
+    rw [h_inh]; obtain ⟨_, _, _, _, _, _, _, _, -, -, -, -, -, -, h_poss, -⟩ := hK; exact h_poss
   exact keyColon_of_keyFramesOn hK h0 h_akpi h_pre h_c h_kline h_behind
     ((levelsOf_keep_keyColon h_pre h_c h_noflow h_rightc h_poss' h_at h_nek).trans (by rw [h_top, h_inh]))
 
-/-- **A plain scalar at a landing is the key's state**: a one-line plain scalar at a line's
-indentation, right of the top level, parks as `[193]`'s key over the landing's node route; the saved
-key is the preprocess's, at the scalar's column.  The route is over `[187]`'s entries at that column,
-which the root and every park give (item 622). -/
-lemma keyContentOn_of_landing {sp_start sp_block sp_mid sp_prep : SurfPos}
+/-- **A plain scalar is the key's state over its entry's route** (item 630): a one-line plain scalar
+at column `k` parks as `[193]`'s key; the saved key is the preprocess's, at the scalar's column.  The
+route is the one of the entry the key opens, into the mapping level at `k` over `ks`. -/
+lemma keyContentOn_of_entry {sp_start sp_block sp_prep : SurfPos}
     {sc s_prep s' : ScannerState} {c : Char} {k : Nat} {ev_c ev : List Event} {ks : List FrameLevel}
     (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
     (h0 : sc.flowLevel = 0)
@@ -4356,9 +4353,9 @@ lemma keyContentOn_of_landing {sp_start sp_block sp_mid sp_prep : SurfPos}
     (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'')
     (h_line : s'.line = s_prep.line)
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
-    (h_col : sp_mid.col = 0) (h_ind : SIndent k sp_mid sp_prep)
-    (h_map : ∀ sp_m ev_n, TBlockMapEntries k sp_mid sp_m ev_n →
-      TResumeFrames (TLYamlStream sp_start) ks sp_m (ev_c ++ ev ++ ev_n)) :
+    (hk : sp_prep.col = k)
+    (h_ent : ∀ sp_e ev_e, TBlockMapEntry k sp_prep sp_e ev_e →
+      TResumeFrames (TLYamlStream sp_start) (FrameLevel.map k :: ks) sp_e (ev_c ++ ev ++ ev_e)) :
     TKeyFramesOn ks sp_start s' ∧ s'.simpleKey.pos.col = k := by
   obtain ⟨h_dp, h_not_doc, h_dispatch⟩ := h_c
   generalize h_ad : (if s_prep.allowDirectives then
@@ -4394,12 +4391,9 @@ lemma keyContentOn_of_landing {sp_start sp_block sp_mid sp_prep : SurfPos}
     · exact absurd h h_bang
     · exact absurd h h_star
   subst hev
-  have hk : sp_prep.col = k := by
-    have := L4YAML.Proofs.StreamAccum.SIndent_col h_ind
-    omega
-  refine ⟨⟨sp_block, sp_a, sp_mid, sp_prep, sp_gram, k, ev_c, ev, [], ⟨hS.stream, ?_⟩, hcorr',
-    h_ind, fun sp_ind hw => .yamlKey _ _ _ h_ol (L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep hw),
-    h_tws, fun h _ hh => h_hash h hh.2, by simpa using h_map,
+  refine ⟨⟨sp_block, sp_a, sp_prep, sp_gram, k, ev_c, ev, [], ⟨hS.stream, ?_⟩, hcorr',
+    fun sp_ind hw => .yamlKey _ _ _ h_ol (L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep hw),
+    h_tws, fun h _ hh => h_hash h hh.2, by simpa using h_ent,
     by rw [h_sk_pres, h_sk_ad.1]; exact h_poss,
     by rw [h_sk_pres, h_sk_ad.1, h_pcol, ← hcorr_prep.col_eq]; exact hk,
     (L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd,
@@ -4410,6 +4404,30 @@ lemma keyContentOn_of_landing {sp_start sp_block sp_mid sp_prep : SurfPos}
     by rw [h_sk_pres, h_sk_ad.1, h_pcol, ← hcorr_prep.col_eq]; exact hk⟩
   rw [hpt.goOut_at [], show s_ad.tokens = s_prep.tokens from h_sk_ad.2.2.2.1, preprocess_goOut h_pre, hS.events]
   simp
+
+/-- **A plain scalar at a landing is the key's state**: a one-line plain scalar at a line's
+indentation parks as `[193]`'s key over the landing's node route.  The route is over `[187]`'s
+entries at that column, which the root and every park give (item 622); the entry's is
+`TResumeFrames.mapOpen` over it. -/
+lemma keyContentOn_of_landing {sp_start sp_block sp_mid sp_prep : SurfPos}
+    {sc s_prep s' : ScannerState} {c : Char} {k : Nat} {ev_c ev : List Event} {ks : List FrameLevel}
+    (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
+    (h0 : sc.flowLevel = 0)
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
+    (h_poss : s_prep.simpleKey.possible = true) (h_pcol : s_prep.simpleKey.pos.col = s_prep.col)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : ContentStep s_prep s' c)
+    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'')
+    (h_line : s'.line = s_prep.line)
+    (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
+    (h_col : sp_mid.col = 0) (h_ind : SIndent k sp_mid sp_prep)
+    (h_map : ∀ sp_m ev_n, TBlockMapEntries k sp_mid sp_m ev_n →
+      TResumeFrames (TLYamlStream sp_start) ks sp_m (ev_c ++ ev ++ ev_n)) :
+    TKeyFramesOn ks sp_start s' ∧ s'.simpleKey.pos.col = k :=
+  keyContentOn_of_entry hS h0 h_base h_mono h_poss h_pcol h_pre h_c h_plain h_line hcorr_prep
+    (by have := L4YAML.Proofs.StreamAccum.SIndent_col h_ind; omega)
+    (fun _ _ he => TResumeFrames.mapOpen (fun sp_end ev' h => h_map _ _ h) h_ind he)
 
 /-- **A plain scalar at a landing right of the top level is the key's state** (item 619): the levels
 are kept (`levelsOf_content_of_right`), so the route is into the scanner's own. -/
@@ -4642,6 +4660,52 @@ lemma keyContent_of_park {sp_start sp_block sp_scan : SurfPos}
     · exact .inr (.inr ⟨_, _, hcorr_prep, h_ws, .inr h_tab⟩)
   · exact .inr (.inr ⟨_, _, hcorr_prep, h_ws, .inl h_col⟩)
 
+/-- **The compact key** (item 630): a one-line plain scalar right of the top level behind a `-` / `?`
+park (`- a: b`, `? a: b`).  On the park's own line, across spaces, it is the key's state over
+`TResumeFrames.compactMapOpen` (`[195]`'s entry opens the compact mapping level at the key's column
+over the park's levels); on a later line it is `keyContent_of_park`'s; the rest is a tab before the key. -/
+lemma keyContent_of_compact {sp_start sp_block sp_scan : SurfPos}
+    {sc s_prep s' : ScannerState} {c : Char} {ev_c ev : List Event} {m n : Nat} {ctx : YamlContext}
+    (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
+    (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : ContentStep s_prep s' c)
+    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'')
+    (h_line : s'.line = s_prep.line)
+    (h_right : s_prep.currentIndent < (s_prep.col : Int))
+    (h_close : ∀ sp_mid ev_n, TBlockIndented n ctx sp_scan sp_mid ev_n →
+      TResumeFrames (TLYamlStream sp_start) (levelsOf sc) sp_mid (ev_c ++ ev ++ ev_n))
+    (h_col : sp_scan.col = n + 1) (h_sk : sc.simpleKeyAllowed = true)
+    (park : TPendingNode.ContentPark (TResumeFrames (TLYamlStream sp_start) (levelsOf sc)) sp_scan c ev_c m ev)
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m)
+    (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) :
+    TKeyFrames0 sp_start s' ∨ sp_scan.col = 0 ∨
+      ∃ sp_prep sp_l, ScannerSurfCorr s_prep sp_prep ∧ GStar SSWhite sp_l sp_prep ∧
+        (sp_l.col ≠ 0 ∨ ∃ sa sb, GStar SSWhite sp_l sa ∧ SSWhite sa sb ∧ sa.chars.head? = some '\t' ∧
+          GStar SSWhite sb sp_prep) := by
+  obtain ⟨sp_prep, hcorr_prep⟩ :=
+    L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc sp_scan h_corr s_prep c h_pre
+  have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
+  have h_noflow : s_prep.inFlow = false := by unfold ScannerState.inFlow; rw [h_fl]; rfl
+  obtain ⟨sp_mid, sp_ws, sp_p, h_disj, h_ws, -, h_corr_p, h_pk', -⟩ :=
+    preprocess_some_ssl_comments_landing sc _ s_prep c h_corr h_pre (GStar.nil _)
+      (fun _ _ => h_next.gate)
+  obtain rfl := ScannerSurfCorr_unique hcorr_prep h_corr_p
+  obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [preprocess_some_peek h_pre]; simp)
+  rcases h_disj with - | ⟨rfl, -, -⟩
+  · exact keyContent_of_park hS h_corr h0 h_base h_mono h_pre h_c h_plain h_line h_right park h_floor h_next
+  · rcases L4YAML.Proofs.StreamAccum.gstar_white_sIndent_or_tab h_ws with ⟨k, h_ind⟩ | h_tab
+    · obtain ⟨h_poss, h_pcol⟩ := L4YAML.Proofs.StreamAccum.preprocess_saved_key_col h_sk h_noflow h_pre
+      refine .inl ?_
+      unfold TKeyFrames0
+      rw [levelsOf_content_of_right h_pre h_c h_right]
+      exact (keyContentOn_of_entry hS h0 h_base h_mono h_poss h_pcol h_pre h_c h_plain h_line hcorr_prep
+        (by have := L4YAML.Proofs.StreamAccum.SIndent_col h_ind; omega)
+        (fun _ _ he => TResumeFrames.compactMapOpen h_close h_ind he)).1
+    · exact .inr (.inr ⟨_, _, hcorr_prep, h_ws, .inr h_tab⟩)
+
 /-- **What the frames' state does not give a plain key**: a finished content node at the cursor (the
 key of a later entry), a park at a line's start, or the scalar on the park's own line (the compact
 mapping) / behind a tab.  Sides to consume. -/
@@ -4737,8 +4801,9 @@ lemma keyStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c :
 
 /-- **The plain key off the frames' depth-0 state** (item 622): a one-line plain scalar right of the
 top level leaves BOTH states — the frames' (`content_of_frames0`: the scalar as a node) and the key's
-(the scalar as `[193]`'s key) — off the root where directives are allowed and off the `---`, `-`,
-`?`, `:` and property parks on a later line; the rest is `ContentResidue`, `KeyResidue`, or the
+(the scalar as `[193]`'s key) — off the root where directives are allowed, off the `---`, `-`,
+`?`, `:` and property parks on a later line, and off the `-` / `?` parks on their own line (the
+compact key, item 630); the rest is `ContentResidue`, `KeyResidue`, or the
 landing at or left of the top level. -/
 lemma keyContent_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
@@ -4772,6 +4837,21 @@ lemma keyContent_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {
           (fun hK => .inl ⟨hF, hK⟩)
           (fun h => h.elim (fun hz => .inr (.inr (.inl (.inr (.inl ⟨_, h_corr, hz, h_nd⟩)))))
             (fun hr => .inr (.inr (.inl (.inr (.inr hr))))))
+    have finC : ∀ {m n : Nat} {ctx : YamlContext},
+        (∀ sp_mid ev_n, TBlockIndented n ctx sp_scan sp_mid ev_n →
+          TResumeFrames (TLYamlStream sp_start) (levelsOf sc) sp_mid (ev_c ++ ev ++ ev_n)) →
+        sp_scan.col = n + 1 → sc.simpleKeyAllowed = true →
+        TPendingNode.ContentPark (TResumeFrames (TLYamlStream sp_start) (levelsOf sc)) sp_scan c ev_c m ev →
+        L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m → L4YAML.Proofs.StreamAccum.NextIsSep sc →
+        TSLYamlStream sp_start sc sp_blockT ev_c ev [] →
+        (TFrames0 sp_start s' ∧ TKeyFrames0 sp_start s') ∨ ContentResidue sp_start sc s_prep c ∨
+          KeyResidue sp_start sc s_prep ∨ (s_prep.col : Int) ≤ s_prep.currentIndent :=
+      fun h_close h_col h_sk park h_floor h_next hS' =>
+        (keyContent_of_compact hS' h_corr h0 h_base h_mono h_pre h_c h_plain h_line h_right h_close h_col h_sk
+          park h_floor h_next).elim
+          (fun hK => .inl ⟨hF, hK⟩)
+          (fun h => h.elim (fun hz => .inr (.inr (.inl (.inr (.inl ⟨_, h_corr, hz, h_nd⟩)))))
+            (fun hr => .inr (.inr (.inl (.inr (.inr hr))))))
     cases bT with
     | true => rw [h_bdp rfl] at h_dpsc; cases h_dpsc
     | false =>
@@ -4784,10 +4864,11 @@ lemma keyContent_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {
         h_run, h_off⟩)))
     | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next =>
       exact fin (.props n sp_node sp_p ev_o ev_p h_sep h_props h_route h_value) h_floor h_next hS
-    | pendingBlock _ _ n _ _ h_close h_floor h_next => exact fin (.block n _ h_close) h_floor h_next hS
+    | pendingBlock _ _ n _ _ h_close h_floor h_next _ h_col h_sk =>
+      exact finC h_close h_col h_sk (.block n _ h_close) h_floor h_next hS
     | pendingMapValue _ _ n _ _ h_close h_floor h_next => exact fin (.mapValue n _ h_close) h_floor h_next hS
-    | pendingKey _ _ n _ _ h_close h_floor h_next =>
-      exact fin (.mapValue n _ (fun _ _ h => h_close _ _ (.node _ _ _ _ _ h))) h_floor h_next hS
+    | pendingKey _ _ n _ _ h_close h_floor h_next _ h_col h_sk =>
+      exact finC h_close h_col h_sk (.mapValue n _ (fun _ _ h => h_close _ _ (.node _ _ _ _ _ h))) h_floor h_next hS
     | pendingBlockContent _ _ sp_gram _ _ _ h_closable _ h_run _ h_off =>
       exact .inr (.inr (.inl (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun sp h => (h_closable sp h).close,
         h_run, h_off⟩)))

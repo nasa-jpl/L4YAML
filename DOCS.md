@@ -57787,17 +57787,17 @@ Unlike the quoted loops (item 577) neither carries a premise on the start: the l
 
 **NEXT —** the implicit key on the frames, continued.  (1) The 4 compact keys (`- a: b`, `? a: b`) off the `-` / `?` park's own line, by `compactMapOpen`'s route.  (2) The quoted, flow and property keys (16: `ImplicitKeyHead.json` and the property run), each a second producer of `TKeyFramesOn` beside `keyContentOn_of_landing`.  (3) An instance of `keyContent_of_frames0` behind `---`, of `keyStay_of_frames0` behind an open `?`, and of `colonStay_of_frames0` at a line's start.  (4) Item 618's NEXT (1), (3) and (4) stand as written; of its (2), the indentless `-`, the `OpenFinished` residue and `finish` remain.  The under-run side of `flowOpen` stays held.  Surface side: item 602's NEXT, which this entry does not replace.
 
-### Item 630 (2026-12-13)
+### Item 631 (2026-12-13)
 
-**IN PROGRESS — the compact key (`- a: b`, `? a: b`): the plain key on the `-` / `?` park's own line; predictions committed before `P230` and the restatement.**
+**IN PROGRESS — the compact key (`- a: b`, `? a: b`): the plain key on the `-` / `?` park's own line; predictions committed before `P231` and the restatement.**
 
 **The mandate.**  Item 629's NEXT: "the implicit key on the frames, continued.  (1) The 4 compact keys (`- a: b`, `? a: b`) off the `-` / `?` park's own line, by `compactMapOpen`'s route.  (2) The quoted, flow and property keys (16: `ImplicitKeyHead.json` and the property run), each a second producer of `TKeyFramesOn` beside `keyContentOn_of_landing`.  (3) An instance of `keyContent_of_frames0` behind `---`, of `keyStay_of_frames0` behind an open `?`, and of `colonStay_of_frames0` at a line's start.  (4) Item 618's NEXT (1), (3) and (4) stand as written; of its (2), the indentless `-`, the `OpenFinished` residue and `finish` remain.  The under-run side of `flowOpen` stays held.  Surface side: item 602's NEXT, which this entry does not replace."  This item takes (1).
 
-**Predictions** (committed before `P230` was written and before `TKeyFramesOn` was restated).
+**Predictions** (committed before `P231` was written and before `TKeyFramesOn` was restated).
 
 | # | Prediction |
 |---|---|
-| X1 | Corpus (`P230`): the same-line plain keys behind a `-` or `?` park that push are item 622's 4 (3 behind `-`, 1 behind `?`); at all 4 the park has `simpleKeyAllowed`, the run between the park and the key is spaces only (no tab), and the park's cursor stands one column right of its indicator |
+| X1 | Corpus (`P231`): the same-line plain keys behind a `-` or `?` park that push are item 622's 4 (3 behind `-`, 1 behind `?`); at all 4 the park has `simpleKeyAllowed`, the run between the park and the key is spaces only (no tab), and the park's cursor stands one column right of its indicator |
 | X2 | Restating `TKeyFramesOn` to carry the first entry's route (`TBlockMapEntry k` at the key into `map k :: ks`) in place of `SIndent` and the `TBlockMapEntries` route breaks 2 declarations (`keyColon_of_keyFramesOn`, `keyContentOn_of_landing`), read off the first build after the restatement |
 | X3 | No statement changes beside `TKeyFramesOn`: `keyContent_of_frames0`, `keyColon_of_keyFrames0`, `keyStay_of_frames0` and `keyColon_of_keyStay0` keep theirs; 2 new lemmas (the key off an entry route, the compact key off a `-` / `?` park) |
 | X4 | Pins: `DispatchPrice` `stepHolders` +2 and `scanNextToken_preprocess` +2 (with `ParkGapWidth`), dead census population +2; no shrink-only pin moves |
