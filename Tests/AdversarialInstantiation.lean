@@ -27684,7 +27684,7 @@ lemma dashA_frames : TFrames0 ⟨dashA.toList, 0⟩ (P182.afterSeedStep dashA) :
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
-      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide)⟩
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', ' ', 'a'], 0⟩) _ _ _
   simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', 'a'] 0)
@@ -27700,7 +27700,7 @@ example : TFrames0 ⟨dashDashA.toList, 0⟩ (P185.secondStep dashDashA).2 := by
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
-      by native_decide, by native_decide, ⟨['-', ' ', '-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide)⟩
+      by native_decide, by native_decide, ⟨['-', ' ', '-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', ' ', '-', ' ', 'a'], 0⟩) _ _ _
   refine .level _ _ _ _ fun sp_end ev_t ht => ?_
@@ -27720,7 +27720,7 @@ example : TFrames0 ⟨dashNlDashA.toList, 0⟩ (P185.secondStep dashNlDashA).2 :
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
-      by native_decide, by native_decide, ⟨['-', '\n', '-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide)⟩
+      by native_decide, by native_decide, ⟨['-', '\n', '-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', '\n', '-', ' ', 'a'], 0⟩) _ _ _
   have h1 : TResumeFrames (TLYamlStream ⟨['-', '\n', '-', ' ', 'a'], 0⟩) [FrameLevel.seq 0]
@@ -28172,7 +28172,7 @@ lemma dashA_seed : TFrames0 ⟨P191.dashA.toList, 0⟩ (scanSeed P191.dashA) := 
     ⟨.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
-    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 /-- `rootOpen_of_frames0` CONSUMED off the hand-built seed of `- a`: the `-` step gives the frames'
@@ -28193,7 +28193,7 @@ lemma qA_seed : TFrames0 ⟨qA.toList, 0⟩ (scanSeed qA) := by
     ⟨.cons _ (by native_decide) '?' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
-    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 lemma qA_rootOpen {s_prep s' : ScannerState} {c : Char}
@@ -28214,7 +28214,7 @@ lemma endDashA_frames : TFrames0 ⟨endDashA.toList, 0⟩ (P182.afterSeedStep en
         (.cons _ (by native_decide) ' ' _ (by native_decide)
           (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
       by native_decide, by native_decide, ⟨['.', '.', '.'], by native_decide⟩, by native_decide⟩, by simp,
-    fun _ => hl, P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    fun _ => hl, P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
   · show L4YAML.Proofs.LineOpenGuard.TailSuffix '\n'; unfold L4YAML.Proofs.LineOpenGuard.TailSuffix; decide
   · have h : (P182.afterSeedStep endDashA).peek? = some '\n' := by native_decide
     unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; decide
@@ -28395,7 +28395,7 @@ lemma dashQA_frames : TFrames0 ⟨dashQA.toList, 0⟩ (P182.afterSeedStep dashQA
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '?' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
-    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', ' ', '?', ' ', 'a'], 0⟩) _ _ _
   simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', '?', ' ', 'a'] 0)
@@ -28423,7 +28423,7 @@ lemma dashDashA_frames : TFrames0 ⟨dashDashA.toList, 0⟩ (P182.afterSeedStep 
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
-    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', ' ', '-', ' ', 'a'], 0⟩) _ _ _
   simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', '-', ' ', 'a'] 0)
@@ -28826,7 +28826,7 @@ lemma colonA_seed : TFrames0 ⟨colonA.toList, 0⟩ (scanSeed colonA) := by
     ⟨.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
-    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 /-- **`: a`: `colonOpen_of_frames0` CONSUMED off the hand-built seed**; the two decidable sides (the
@@ -28857,7 +28857,7 @@ lemma endColonA_frames : TFrames0 ⟨endColonA.toList, 0⟩ (P182.afterSeedStep 
         (.cons _ (by native_decide) ' ' _ (by native_decide)
           (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
       by native_decide, by native_decide, ⟨['.', '.', '.'], by native_decide⟩, by native_decide⟩, by simp,
-    fun _ => hl, P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    fun _ => hl, P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
   · show L4YAML.Proofs.LineOpenGuard.TailSuffix '\n'; unfold L4YAML.Proofs.LineOpenGuard.TailSuffix; decide
   · have h : (P182.afterSeedStep endColonA).peek? = some '\n' := by native_decide
     unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; decide
@@ -29313,7 +29313,7 @@ lemma dashEnd_frames : TFrames0 ⟨dashEnd.toList, 0⟩ (P182.afterSeedStep dash
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '.' _ (by native_decide) (.cons _ (by native_decide) '.' _ (by native_decide) (.cons _ (by native_decide) '.' _ (by native_decide) (.at_end _ (by native_decide))))),
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
-    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', '\n', '.', '.', '.'], 0⟩) _ _ _
   simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk ['\n', '.', '.', '.'] 0)
@@ -29340,7 +29340,7 @@ lemma dashStart_frames : TFrames0 ⟨dashStart.toList, 0⟩ (P182.afterSeedStep 
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.at_end _ (by native_decide))))),
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
-    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', '\n', '-', '-', '-'], 0⟩) _ _ _
   simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk ['\n', '-', '-', '-'] 0)
@@ -29446,7 +29446,7 @@ lemma dashADashB_frames : TFrames0 ⟨dashADashB.toList, 0⟩ (P182.afterSeedSte
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))))),
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
-    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', ' ', 'a', '\n', '-', ' ', 'b'], 0⟩) _ _ _
   simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', 'a', '\n', '-', ' ', 'b'] 0)
@@ -29800,7 +29800,7 @@ lemma qAColonB_frames : TFrames0 ⟨qAColonB.toList, 0⟩ (P182.afterSeedStep qA
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))))),
       by native_decide, by native_decide, ⟨['?'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
-    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['?', ' ', 'a', '\n', ':', ' ', 'b'], 0⟩) _ _ _
   simpa using TResumeFrames.mapOpen (P147.rootMapBottom _) (.zero _)
@@ -29827,7 +29827,7 @@ lemma qAColonB_stay {p1 t2 p2 s3 : ScannerState}
   rcases content_of_frames0 qAColonB_frames (by native_decide) h_pre1 h_c1 with hT | hr | hl
   · rcases colonStay_of_frames0 (ks := []) hT (by subst ht2; native_decide)
       (P203.akpi_of (by subst ht2; native_decide))
-      (fun hz => by exfalso; subst ht2; revert hz; native_decide) h_pre2 h_c2
+      h_pre2 h_c2
       (by subst he2; subst ht2; native_decide) (by subst he2; subst ht2; native_decide) with h | h
     · exact .inl h
     · exact .inr (.inl h)
@@ -29965,7 +29965,7 @@ lemma aB_seed : TFrames0 ⟨aB.toList, 0⟩ (scanSeed aB) := by
         (.cons _ (by native_decide) ' ' _ (by native_decide)
           (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
-    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 /-- **`a: b`: the `:` opens the entry's level over the key `a`**, `keyContent_of_root` and
@@ -30105,7 +30105,7 @@ lemma dashNlAB_seed : TFrames0 ⟨dashNlAB.toList, 0⟩ (scanSeed dashNlAB) := b
     .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))))))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
-    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 /-- **`-⏎  a: b`: the key on the `-` park's next line, then its `:`**, three steps off the hand-built
@@ -30565,7 +30565,7 @@ lemma aBcD_seed : TFrames0 ⟨aBcD.toList, 0⟩ (scanSeed aBcD) := by
     .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) 'c' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'd' _ (by native_decide) (.at_end _ (by native_decide)))))))))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
-    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 /-- **`a: b⏎c: d`: the key of the second entry, then its `:`**, five steps off the hand-built seed:
@@ -30629,7 +30629,7 @@ lemma aBcD_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
         rw [this] at h; cases h) with hF2 | h
     · rcases content_of_frames0 hF2 (by subst ht2; native_decide) h_pre3 h_c3 with hF3 | hr | hl
       · rcases keyStay_of_frames0 (ks := []) hF3 (by subst ht3; native_decide)
-          (fun h => by exfalso; subst ht3; revert h; native_decide) h_pre4 h_c4 (by decide)
+          h_pre4 h_c4 (by decide)
           (by subst ht4; subst he4; subst ht3; native_decide)
           (by subst he4; subst ht3; native_decide) with hK4 | hr | hr
         · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
@@ -30679,7 +30679,7 @@ lemma popStr_seed : TFrames0 ⟨popStr.toList, 0⟩ (scanSeed popStr) := by
     .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'c' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) 'd' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'e' _ (by native_decide) (.at_end _ (by native_decide))))))))))))))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
-    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 /-- The surface side a `:` lemma leaves: the cursor's indentation run from a line's start. -/
 def colonSide (p : ScannerState) : Prop :=
@@ -30771,7 +30771,7 @@ lemma popStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 t5 p6 t6 p7 t7 : ScannerState}
                       rw [this] at h; cases h) with hF4 | h
         · rcases content_of_frames0 hF4 (by subst ht4; native_decide) h_pre5 h_c5 with hF5 | hr | hl
           · rcases keyStay_of_frames0 (ks := []) hF5 (by subst ht5; native_decide)
-              (fun h => by exfalso; subst ht5; revert h; native_decide) h_pre6 h_c6 (by decide)
+              h_pre6 h_c6 (by decide)
               (by subst ht6; subst he6; subst ht5; native_decide)
               (by subst he6; subst ht5; native_decide) with hK6 | hr | hr
             · rcases keyColon_of_keyStay0 hK6 (by subst ht6; native_decide)
@@ -30898,7 +30898,7 @@ lemma openStr_seed : TFrames0 ⟨openStr.toList, 0⟩ (scanSeed openStr) := by
     .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'c' _ (by native_decide) (.at_end _ (by native_decide)))))))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
-    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 /-- **`a:⏎b: c`: the key behind an open `:` park, then its `:`**, four steps off the hand-built seed:
@@ -30952,7 +30952,7 @@ lemma openStr_keep {p1 t1 p2 t2 p3 t3 p4 s4 : ScannerState}
         have : (P205.prepS o1).explicitKeyLine = none := by native_decide
         rw [this] at h; cases h) with hF2 | h
     · rcases keyStay_of_frames0 (ks := []) hF2 (by subst ht2; native_decide)
-        (fun h => by exfalso; subst ht2; revert h; native_decide) h_pre3 h_c3 (by decide)
+        h_pre3 h_c3 (by decide)
         (by subst ht3; subst he3; subst ht2; native_decide)
         (by subst he3; subst ht2; native_decide) with hK3 | hr | hr
       · rcases keyColon_of_keyStay0 hK3 (by subst ht3; native_decide)
@@ -31000,7 +31000,7 @@ lemma dashStr_seed : TFrames0 ⟨dashStr.toList, 0⟩ (scanSeed dashStr) := by
     .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'c' _ (by native_decide) (.at_end _ (by native_decide)))))))))))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
-    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide)⟩
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 /-- **`a:⏎  -⏎b: c`: the key behind an open `-` park and a pop, then its `:`**, five steps off the
@@ -31065,7 +31065,7 @@ lemma dashStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
     · rcases indicatorOpen_of_frames0 hF2 (by subst ht2; native_decide) h_pre3 h_c3 (.inl rfl)
         with hF3 | hr | hl
       · rcases keyStay_of_frames0 (ks := []) hF3 (by subst ht3; native_decide)
-          (fun h => by exfalso; subst ht3; revert h; native_decide) h_pre4 h_c4 (by decide)
+          h_pre4 h_c4 (by decide)
           (by subst ht4; subst he4; subst ht3; native_decide)
           (by subst he4; subst ht3; native_decide) with hK4 | hr | hr
         · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
@@ -31185,8 +31185,180 @@ def testBlockScalarWalkForbiddenFree (state : IO.Ref TestCollector) : IO Unit :=
 end P228Test
 
 namespace P229
+/-! **Priority 229 (item 629): the simple key at a line's start, on the frames' state.**
+`post0`: the block-context states a step leaves at column 0, by the flag and the step's kind.
+`pre0`: the preprocess off a block-context state at column 0, by whether it saves a key at the cursor.
+Predictions W1–W5: item 629 (committed before this instrument). -/
+open L4YAML L4YAML.Scanner
+
+def tally (rows : List String) : List (String × Nat) := Id.run do
+  let mut t : List (String × Nat) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      let arr := sts.toArray
+      for i in [0:arr.size] do
+        let ((pre : ScannerState), (post : ScannerState)) := arr[i]!
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some ((q : ScannerState), c)) =>
+            let kind := if q.col == 0 && atDocumentBoundary q then "marker" else
+              (if P226.isContent c then "content" else P219.clsOf c)
+            if post.col == 0 then
+              t := P111.bumpS t s!"post0|ska={post.simpleKeyAllowed}|{kind}"
+            if pre.col == 0 then
+              let saved := q.simpleKey.possible && q.simpleKey.pos.col == q.col
+              t := P111.bumpS t s!"pre0|ska={pre.simpleKeyAllowed}|saved={saved}|first={i == 0}|off0={pre.offset == 0}|{kind}"
+          | _ => pure ()
+    | none => pure ()
+  return t
+
+def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+/-- The reading: 9 states behind a step at column 0, all behind a content step with `simpleKeyAllowed`;
+the preprocess off a state at column 0 (the first step of 422 rows, 5 later steps) always saves a key
+at the cursor. -/
+def expected : List (String × Nat) :=
+  [("pre0|ska=true|saved=true|first=true|off0=true|content", 208),
+   ("pre0|ska=true|saved=true|first=true|off0=true|marker", 74),
+   ("pre0|ska=true|saved=true|first=true|off0=true|dash", 53),
+   ("pre0|ska=true|saved=true|first=true|off0=true|colon", 7),
+   ("pre0|ska=true|saved=true|first=true|off0=true|question", 21),
+   ("pre0|ska=true|saved=true|first=true|off0=true|percent", 47),
+   ("pre0|ska=true|saved=true|first=true|off0=false|colon", 1),
+   ("pre0|ska=true|saved=true|first=true|off0=false|marker", 3), ("post0|ska=true|content", 9),
+   ("pre0|ska=true|saved=true|first=false|off0=false|marker", 2),
+   ("pre0|ska=true|saved=true|first=true|off0=false|content", 6),
+   ("pre0|ska=true|saved=true|first=false|off0=false|content", 1),
+   ("pre0|ska=true|saved=true|first=false|off0=false|dash", 1),
+   ("pre0|ska=true|saved=true|first=false|off0=false|colon", 1),
+   ("pre0|ska=true|saved=true|first=true|off0=false|percent", 2)]
+def g1 : Bool := corpus == expected
+#guard g1
+
+def blkStr : String := "a: |\n x\nb: c"
+/-- `blkStr` behind its `a`, its first `:`, its block scalar and its `b`. -/
+def s1 : ScannerState := P214.contS (P205.prepS (scanSeed blkStr)) 'a'
+def s2 : ScannerState := P222.indS (P205.prepS s1) ':'
+def s3 : ScannerState := P214.contS (P205.prepS s2) '|'
+def s4 : ScannerState := P214.contS (P205.prepS s3) 'b'
+-- Refutable: accepted; `s1`..`s4` are the scanner's own first four steps; the block scalar leaves the
+-- cursor at column 0 with a simple key allowed, the preprocess before `b` moves nothing and saves the
+-- key there, and the `:` keeps the level.  `a: |⏎ x⏎ b: c` reads ` b: c` into the scalar (3 steps).
+def g2 : Bool := (scan blkStr).toOption.isSome && (P225.stepN blkStr 0).map reprStr == some (reprStr s1) &&
+  (P225.stepN blkStr 1).map reprStr == some (reprStr s2) && (P225.stepN blkStr 2).map reprStr == some (reprStr s3) &&
+  (P225.stepN blkStr 3).map reprStr == some (reprStr s4) &&
+  s3.col == 0 && s3.simpleKeyAllowed && 0 < s3.offset && (P205.prepS s3).offset == s3.offset &&
+  (P205.prepS s3).simpleKey.possible && (P205.prepS s3).simpleKey.pos.col == 0 &&
+  s4.simpleKey.possible && s4.simpleKey.pos.col == 0 && P191.lv s4 == [(0, false)] &&
+  (match scanNextToken s4 with | .ok (some s5) => P191.lv s5 == [(0, false)] | _ => false) &&
+  ((P107.stepsOf "a: |\n x\n b: c").map (·.length)) == some 3
+#guard g2
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- The frames' state at the seed of `a: |⏎ x⏎b: c`, built by hand: no level, the `noPending` park. -/
+lemma blkStr_seed : TFrames0 ⟨blkStr.toList, 0⟩ (scanSeed blkStr) := by
+  have hl : levelsOf (scanSeed blkStr) = [] := by native_decide
+  refine ⟨false, ⟨blkStr.toList, 0⟩, ⟨blkStr.toList, 0⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
+    ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '|' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'x' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'c' _ (by native_decide) (.at_end _ (by native_decide))))))))))))),
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- **`a: |⏎ x⏎b: c`: the key behind a block scalar, at a line's start**, five steps off the hand-built
+seed: `keyContent_of_frames0` (`a`), `keyColon_of_keyFrames0` (the `:`), `content_of_frames0` (the block
+scalar, which ends at column 0), `keyStay_of_frames0` (`b`: the saved key is no premise, it comes from
+the frames' line-start flag), `keyColon_of_keyStay0`.  The surface sides are kept. -/
+lemma blkStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
+    (h_pre1 : scanNextToken_preprocess (scanSeed blkStr) = .ok (some (p1, 'a')))
+    (h_c1 : ContentStep p1 t1 'a')
+    (h_pre2 : scanNextToken_preprocess t1 = .ok (some (p2, ':')))
+    (h_c2 : IndicatorStep p2 t2 ':')
+    (h_pre3 : scanNextToken_preprocess t2 = .ok (some (p3, '|')))
+    (h_c3 : ContentStep p3 t3 '|')
+    (h_pre4 : scanNextToken_preprocess t3 = .ok (some (p4, 'b')))
+    (h_c4 : ContentStep p4 t4 'b')
+    (h_pre5 : scanNextToken_preprocess t4 = .ok (some (p5, ':')))
+    (h_c5 : IndicatorStep p5 s5 ':') :
+    TFrames0 ⟨blkStr.toList, 0⟩ s5 ∨
+      (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p5 sp_prep ∧ sp_prep.col = p5.col ∧
+        ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
+      IndicatorResidue ⟨blkStr.toList, 0⟩ t3 'b' ∨ KeyResidue ⟨blkStr.toList, 0⟩ t3 p4 ∨
+      ContentResidue ⟨blkStr.toList, 0⟩ t2 p3 '|' ∨
+      (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p2 sp_prep ∧ sp_prep.col = p2.col ∧
+        ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
+      ContentResidue ⟨blkStr.toList, 0⟩ (scanSeed blkStr) p1 'a' ∨ KeyResidue ⟨blkStr.toList, 0⟩ (scanSeed blkStr) p1 := by
+  have he1 := P205.prepS_eq h_pre1
+  have ht1 : t1 = s1 := by
+    have h := h_c1.2.2
+    subst he1
+    unfold s1 P214.contS P146.ad
+    rw [h]
+  have he2 := P205.prepS_eq h_pre2
+  have ht2 : t2 = s2 := by
+    have h := h_c2.2
+    subst he2; subst ht1
+    unfold s2 P222.indS P146.ad
+    rw [h]
+  have he3 := P205.prepS_eq h_pre3
+  have ht3 : t3 = s3 := by
+    have h := h_c3.2.2
+    subst he3; subst ht2
+    unfold s3 P214.contS P146.ad
+    rw [h]
+  have he4 := P205.prepS_eq h_pre4
+  have ht4 : t4 = s4 := by
+    have h := h_c4.2.2
+    subst he4; subst ht3
+    unfold s4 P214.contS P146.ad
+    rw [h]
+  have he5 := P205.prepS_eq h_pre5
+  rcases keyContent_of_frames0 blkStr_seed (by native_decide) h_pre1 h_c1 (by decide)
+    (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
+  · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
+      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2
+      (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
+      (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
+      (fun l h => by
+        subst he2; subst ht1
+        have : (P205.prepS s1).explicitKeyLine = none := by native_decide
+        rw [this] at h; cases h) with hF2 | h
+    · rcases content_of_frames0 hF2 (by subst ht2; native_decide) h_pre3 h_c3 with hF3 | hr | hl
+      · rcases keyStay_of_frames0 (ks := []) hF3 (by subst ht3; native_decide)
+          h_pre4 h_c4 (by decide)
+          (by subst ht4; subst he4; subst ht3; native_decide)
+          (by subst he4; subst ht3; native_decide) with hK4 | hr | hr
+        · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
+            (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5
+            (by subst he5; subst ht4; native_decide) (by subst he5; subst ht4; native_decide)
+            (by subst he5; subst ht4; native_decide) (by subst he5; subst ht4; native_decide)
+            (fun l h => by
+              subst he5; subst ht4
+              have : (P205.prepS s4).explicitKeyLine = none := by native_decide
+              rw [this] at h; cases h) with h | h
+          · exact .inl h
+          · exact .inr (.inl h)
+        · exact .inr (.inr (.inl hr))
+        · exact .inr (.inr (.inr (.inl hr)))
+      · exact .inr (.inr (.inr (.inr (.inl hr))))
+      · exfalso; subst he3; subst ht2; revert hl; native_decide
+    · exact .inr (.inr (.inr (.inr (.inr (.inl h)))))
+  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl hr))))))
+  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr hr))))))
+  · exfalso; subst he1; revert hl; native_decide
+
+end P229
+
+namespace P229Test
+def testLineStartKey (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P229 G1 every block-context state a step leaves at column 0 allows a simple key, and the preprocess off a state at column 0 saves a key at the cursor" P229.g1
+  check state "P229 G2 `a: |⏎ x⏎b: c`: the block scalar ends at column 0 with a simple key allowed, the key `b` is saved there and its `:` keeps the level; `a: |⏎ x⏎ b: c` reads ` b: c` into the scalar" P229.g2
+end P229Test
+
+namespace P230
 open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
-/-! **Priority 229 (item 629): `P228`'s two statements, proved.**  The loop's lemma is `P228`'s L as
+/-! **Priority 229 (item 630): `P228`'s two statements, proved.**  The loop's lemma is `P228`'s L as
 stated; the step's carries the premise that the cursor stands on `|` or `>`, which `P228` G2 read
 on 66 steps (the 4547 steps off an indicator are not covered by the lemma). -/
 
@@ -31212,12 +31384,12 @@ def g1 : Bool :=
     (scanBlockScalar sc).toOption.isNone || sc.peek? == some '|' || sc.peek? == some '>'
 
 example : g1 = true := by native_decide
-end P229
+end P230
 
-namespace P229Test
+namespace P230Test
 def testBlockScalarWalkProved (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P229 G1 the block-scalar step's premise holds at the start of each of `P228`'s 20 fixtures" P229.g1
-end P229Test
+  check state "P230 G1 the block-scalar step's premise holds at the start of each of `P228`'s 20 fixtures" P230.g1
+end P230Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -31747,7 +31919,8 @@ def collectTests : IO VerifiedSuiteResult := do
   P225Test.testKeyOfLaterEntry state
   P226Test.testKeyBehindOpenPark state
   P228Test.testBlockScalarWalkForbiddenFree state
-  P229Test.testBlockScalarWalkProved state
+  P229Test.testLineStartKey state
+  P230Test.testBlockScalarWalkProved state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

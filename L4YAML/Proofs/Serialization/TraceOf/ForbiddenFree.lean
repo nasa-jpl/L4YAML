@@ -771,7 +771,7 @@ lemma scanSingleQuoted_forbiddenFree {sc s' : ScannerState} {sp : SurfPos}
     · have h := Except.ok.inj hok; subst h
       exact ⟨sp', hres, hj₁ sp' hf'⟩
 
-/-! ## The block-scalar walk (item 629) -/
+/-! ## The block-scalar walk (item 630) -/
 
 /-- `s'` stands behind `s` on the same line: no line break between them. -/
 def SInline (s s' : SurfPos) : Prop :=
