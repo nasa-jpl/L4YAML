@@ -31956,6 +31956,93 @@ def testForbiddenFreeField (state : IO.Ref TestCollector) : IO Unit := do
   check state "P234 G2 S on states advanced by 1 / 2 characters: 4512 steps, 0 not free; 412 marker steps, 0 exceptions" P234.g2
   check state "P234 G3 F on 4152 reached states (688 behind a marker): 0 not free from the last marker's end, 678 not free from the stream's start" P234.g3
 end P234Test
+
+namespace P236
+/-! **Priority 236 (item 636): a `[206]`-free span restricted to a later start, by statement first.**
+R: `SForbiddenFree b e` and `m` between them give `SForbiddenFree m e`, under a premise on `m`.
+H1: `m` at column 0 is a line start seen from `b` (`SForbiddenFree.tail`'s premise).  H2: `m` is
+not a `[206]` line start.  Neither H2's variant of `tail` nor its source is in the library. -/
+def rows : List String := P234.rows
+def lineStartB (i : String) (d c : Nat) (m : ScannerState) : Bool :=
+  match P176.charIdx? i d, P176.charIdx? i m.offset with
+  | some ib, some im =>
+    (im == ib && c == 0) || (im > ib && match i.toList[im - 1]? with | some ch => ch == '\n' || ch == '\r' | none => false)
+  | _, _ => false
+/-- (states, col 0, H1 fails, H2 fails, both fail). -/
+def walkH (rows : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut z := 0; let mut b1 := 0; let mut b2 := 0; let mut b12 := 0
+  for i in rows do
+    for m in P166.statesOf i do
+      n := n + 1
+      let (d, c) := P234.lastMarkerEnd m
+      if m.col == 0 then
+        z := z + 1
+        let h1 := lineStartB i d c m
+        let h2 := P177.h0 i m
+        if !h1 then b1 := b1 + 1
+        if !h2 then b2 := b2 + 1
+        if !h1 && !h2 then b12 := b12 + 1
+  return (n, z, b1, b2, b12)
+/-- (pairs m ≤ e with one base and b..e free, m..e not free). `j` advances `m`. -/
+def walkP (j : Nat) (rows : List String) : Nat × Nat := Id.run do
+  let mut n := 0; let mut bad := 0
+  for i in rows do
+    let sts := P166.statesOf i
+    for m0 in sts do
+      let m := P176.advN j m0
+      let bm := P234.lastMarkerEnd m0
+      for e in sts do
+        if m.offset ≤ e.offset && P234.lastMarkerEnd e == bm && bm.1 ≤ m.offset then
+          if P176.spanFree i bm.1 e.offset bm.2 then
+            n := n + 1
+            if !P176.spanFree i m.offset e.offset m.col then bad := bad + 1
+  return (n, bad)
+/-- (col-0 states, next step a marker, returns no marker, of those H2 fails, refused or ended, of those H2 fails). -/
+def walkN (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut z := 0; let mut mk := 0; let mut nm := 0; let mut bad := 0; let mut rf := 0; let mut rbad := 0
+  for i in rows do
+    for m0 in P166.statesOf i do
+      for j in js do
+        let m := P176.advN j m0
+        if m.col == 0 then
+          z := z + 1
+          match scanNextToken m with
+          | .ok (some s') =>
+            if P234.markers s' > P234.markers m then mk := mk + 1 else
+              nm := nm + 1
+              if !P177.h0 i m then bad := bad + 1
+          | _ =>
+            rf := rf + 1
+            if !P177.h0 i m then rbad := rbad + 1
+  return (z, mk, nm, bad, rf, rbad)
+/-- H1 fails on 15 of 946 column-0 states (behind a byte-order mark), H2 on 153, both on 5. -/
+def g1 : Bool := walkH rows == (4152, 946, 15, 153, 5)
+/-- R on 13700 pairs of reached states of one document: 0 not free. -/
+def g2 : Bool := walkP 0 rows == (13700, 0)
+/-- H2 holds where the step returns a state and emits no marker (0 of 710); 2 refused steps fail it. -/
+def g3 : Bool := walkN [0] rows == (946, 157, 710, 0, 79, 2)
+def g4 : Bool := walkN [1, 2] rows == (782, 273, 363, 0, 146, 29)
+/-- Control for R: without H2 the restricted span is not free (a marker behind a byte-order mark,
+and a mid-line `---` read at column 0). -/
+def g5 : Bool :=
+  P176.spanFree "\uFEFF---\na" 0 7 0 && !P176.spanFree "\uFEFF---\na" 3 7 0 &&
+  P176.spanFree "a ---\nb" 0 7 0 && !P176.spanFree "a ---\nb" 2 7 0 && P176.spanFree "a ---\nb" 2 7 2
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+example : g4 = true := by native_decide
+example : g5 = true := by native_decide
+end P236
+
+namespace P236Test
+def testForbiddenFreeRestrict (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P236 G1 946 column-0 reached states: H1 (line start seen from the base) fails on 15, H2 (not a `[206]` start) on 153, both on 5" P236.g1
+  check state "P236 G2 R on 13700 pairs of reached states of one document with a free span from the base: 0 not free" P236.g2
+  check state "P236 G3 H2 at column-0 reached states: 0 of 710 fail where the step returns without a marker; 2 of 79 refused or ended steps fail" P236.g3
+  check state "P236 G4 H2 at column-0 states advanced by 1 / 2 characters: 0 of 363 fail where the step returns without a marker; 29 of 146 refused" P236.g4
+  check state "P236 G5 control: without H2 the restricted span is not free (5 spans)" P236.g5
+end P236Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -32491,6 +32578,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P232Test.testPreprocessDirectiveWalk state
   P233Test.testQuotedKey state
   P234Test.testForbiddenFreeField state
+  P236Test.testForbiddenFreeRestrict state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
