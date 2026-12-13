@@ -31786,6 +31786,309 @@ def testQuotedKey (state : IO.Ref TestCollector) : IO Unit := do
   check state "P233 G1 the 6 quoted keys: 3 double, 3 single, all at the root, the key's step right before the `:` on its line, the `:` right behind the quote, a push" P233.g1
   check state "P233 G2 a quoted key over two lines is refused; white before the `:` is accepted; a later quoted key is accepted at the level's column and refused right of it" P233.g2
 end P233Test
+namespace P235
+/-! **Priority 235 (item 635): the flow and property keys.**
+`P219`'s implicit-key `:` whose key's first step dispatched a flow open or a property: the character,
+the token behind the key, its landing against the top level, whether directives are allowed, the
+number of steps from the key's first step to the `:` and their characters, whether the key starts on
+the park's line and the `:` on the key's, the characters between the last step's end and the `:`, the
+saved key's column and the levels before the `:`.  Predictions P1–P5: item 635 (committed before
+this instrument). -/
+open L4YAML L4YAML.Scanner
+
+def tally (rows : List String) : List (String × Nat) := Id.run do
+  let mut t : List (String × Nat) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      let arr := sts.toArray
+      for i in [1:arr.size] do
+        let ((pre : ScannerState), (post : ScannerState)) := arr[i]!
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some ((prep : ScannerState), c)) =>
+            if c == ':' && prep.simpleKey.possible && prep.simpleKey.pos.offset < prep.offset then
+              let mut key := "notFound"
+              let mut cls := ""
+              for j in [0:i] do
+                let ((pk : ScannerState), (_ : ScannerState)) := arr[j]!
+                match scanNextToken_preprocess pk with
+                | .ok (some ((qk : ScannerState), ck)) =>
+                  if qk.offset == prep.simpleKey.pos.offset then
+                    let (kj, _) := P160.kindOf (pk.tokens.toList.map (·.val))
+                    let wh := match (P191.lv qk).head? with
+                      | some (w, _) => if w == qk.col then "at" else if w < qk.col then "right" else "left"
+                      | none => "none"
+                    cls := P219.clsOf ck
+                    -- chars of the steps between j and i
+                    let mut chs := ""
+                    for l in [j:i] do
+                      let ((pl : ScannerState), _) := arr[l]!
+                      match scanNextToken_preprocess pl with
+                      | .ok (some (_, cl)) => chs := chs.push cl
+                      | _ => chs := chs.push '?'
+                    key := s!"{ck}|behind={kj}|{wh}|dir={pk.allowDirectives}|steps={i - j}|chs={chs}|sameLineAsPark={pk.line == qk.line}|keyLine={prep.line == qk.line}|gap={prep.offset - (arr[i-1]!).2.offset}|pcol={qk.col}|lv={(P191.lv pre).length}"
+                | _ => pure ()
+              if cls == "prop" || cls == "flow" then
+                let lvl := if (P191.lv post).length == (P191.lv pre).length + 1 then "push"
+                  else if (P191.lv post).length == (P191.lv pre).length then "keep" else "other"
+                t := P111.bumpS t s!"{cls}|{lvl}|{key}"
+          | _ => pure ()
+    | none => pure ()
+  return t
+
+
+def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+/-- G1: the 10 (6 flow, 4 property), every `:` a push right behind the key's last step, on the key's
+line.  A property key is two steps (the property, the scalar); a flow key three or five. -/
+def expected : List (String × Nat) :=
+  [("flow|push|[|behind=streamStart|none|dir=true|steps=3|chs=[a]|sameLineAsPark=true|keyLine=true|gap=0|pcol=0|lv=0", 2),
+   ("flow|push|{|behind=streamStart|none|dir=true|steps=5|chs={a:b}|sameLineAsPark=true|keyLine=true|gap=0|pcol=0|lv=0", 1),
+   ("flow|push|[|behind=streamStart|none|dir=true|steps=5|chs=[a,b]|sameLineAsPark=true|keyLine=true|gap=0|pcol=0|lv=0", 2),
+   ("flow|push|[|behind=blockEntry|right|dir=false|steps=3|chs=[a]|sameLineAsPark=true|keyLine=true|gap=0|pcol=2|lv=1", 1),
+   ("prop|push|&|behind=streamStart|none|dir=true|steps=2|chs=&a|sameLineAsPark=true|keyLine=true|gap=0|pcol=0|lv=0", 2),
+   ("prop|push|!|behind=streamStart|none|dir=true|steps=2|chs=!a|sameLineAsPark=true|keyLine=true|gap=0|pcol=0|lv=0", 1),
+   ("prop|push|&|behind=value|right|dir=false|steps=2|chs=&b|sameLineAsPark=false|keyLine=true|gap=0|pcol=2|lv=1", 1)]
+def g1 : Bool := corpus == expected
+#guard g1
+
+/-- The scanner's steps on `s`, each by its dispatched character, the saved key (possible / column /
+line), whether a simple key was allowed before it and the levels after it; `none` when refused. -/
+def info (s : String) : Option (List String) :=
+  (if (scan s).toOption.isSome then P107.stepsOf s else none).map fun sts =>
+    sts.map fun ((pre : ScannerState), (post : ScannerState)) =>
+      match scanNextToken_preprocess pre with
+      | .ok (some ((q : ScannerState), c)) =>
+        s!"{c}@{q.col} key={q.simpleKey.possible}/{q.simpleKey.pos.col}/l{q.simpleKey.pos.line} ska={pre.simpleKeyAllowed} lv={(P191.lv post).length}"
+      | _ => "-"
+
+/-- G2: the property run's boundaries.  Two properties keep the key at the first (`&x !t a: b`); a
+property right before the `:` is an empty key (`&x : b`); a tab separates as a space does; a quoted
+scalar and a flow sequence follow a property; a property on its own line saves the key at the next
+line's scalar (`&x⏎a: b`); a later entry's and a compact entry's property key.  Refused: `&a,b: c`,
+an alias behind a property (`&x *y : b`) and the `:` on a later line (`&x a⏎: b`). -/
+def g2 : Bool :=
+  info "&x !t a: b" == some ["&@0 key=true/0/l0 ska=true lv=0", "!@3 key=true/0/l0 ska=false lv=0",
+    "a@6 key=true/0/l0 ska=false lv=0", ":@7 key=true/0/l0 ska=false lv=1", "b@9 key=true/9/l0 ska=true lv=1"] &&
+  info "&x : b" == some ["&@0 key=true/0/l0 ska=true lv=0", ":@3 key=true/0/l0 ska=false lv=1",
+    "b@5 key=true/5/l0 ska=true lv=1"] &&
+  info "&x\ta: b" == some ["&@0 key=true/0/l0 ska=true lv=0", "a@3 key=true/0/l0 ska=false lv=0",
+    ":@4 key=true/0/l0 ska=false lv=1", "b@6 key=true/6/l0 ska=true lv=1"] &&
+  info "&x \"a\": b" == some ["&@0 key=true/0/l0 ska=true lv=0", "\"@3 key=true/0/l0 ska=false lv=0",
+    ":@6 key=true/0/l0 ska=false lv=1", "b@8 key=true/8/l0 ska=true lv=1"] &&
+  info "&x [a]: b" == some ["&@0 key=true/0/l0 ska=true lv=0", "[@3 key=true/0/l0 ska=false lv=0",
+    "a@4 key=true/4/l0 ska=true lv=0", "]@5 key=true/4/l0 ska=false lv=0", ":@6 key=true/0/l0 ska=false lv=1",
+    "b@8 key=true/8/l0 ska=true lv=1"] &&
+  info "&x\na: b" == some ["&@0 key=true/0/l0 ska=true lv=0", "a@0 key=true/0/l1 ska=false lv=0",
+    ":@1 key=true/0/l1 ska=false lv=1", "b@3 key=true/3/l1 ska=true lv=1"] &&
+  info "a: b\n&x c: d" == some ["a@0 key=true/0/l0 ska=true lv=0", ":@1 key=true/0/l0 ska=false lv=1",
+    "b@3 key=true/3/l0 ska=true lv=1", "&@0 key=true/0/l1 ska=false lv=1", "c@3 key=true/0/l1 ska=false lv=1",
+    ":@4 key=true/0/l1 ska=false lv=1", "d@6 key=true/6/l1 ska=true lv=1"] &&
+  info "- &x a: b" == some ["-@0 key=true/0/l0 ska=true lv=1", "&@2 key=true/2/l0 ska=true lv=1",
+    "a@5 key=true/2/l0 ska=false lv=1", ":@6 key=true/2/l0 ska=false lv=2", "b@8 key=true/8/l0 ska=true lv=2"] &&
+  info "&a,b: c" == none && info "&x *y : b" == none && info "&x a\n: b" == none
+#guard g2
+
+/-- G3: the flow key's boundaries.  At the close of `[a]` the key is still saved at the bracket's
+column and no level is open; the `:` pushes.  A flow key over two lines is refused. -/
+def g3 : Bool :=
+  info "[a]: b" == some ["[@0 key=true/0/l0 ska=true lv=0", "a@1 key=true/1/l0 ska=true lv=0",
+    "]@2 key=true/1/l0 ska=false lv=0", ":@3 key=true/0/l0 ska=false lv=1", "b@5 key=true/5/l0 ska=true lv=1"] &&
+  info "[a,\n b]: c" == none && info "{a: b}: c" != none && info "- [a]: b" != none
+#guard g3
+
+def ampStr : String := "&x a: b"
+/-- `ampStr` behind its property. -/
+def amp1 : ScannerState := P214.contS (P205.prepS (scanSeed ampStr)) '&'
+/-- `ampStr` behind the scalar behind its property. -/
+def amp2 : ScannerState := P214.contS (P205.prepS amp1) 'a'
+-- Refutable: accepted; `amp1` and `amp2` are the scanner's own first two steps; the key stays saved at
+-- the property's column 0 across both, no simple key allowed behind the property, no level; the `:`
+-- opens the mapping level at column 0.
+#guard (scan ampStr).toOption.isSome && reprStr amp1 == reprStr (P182.afterSeedStep ampStr) &&
+  (match scanNextToken amp1 with | .ok (some s) => reprStr s == reprStr amp2 | _ => false) &&
+  amp1.simpleKey.possible && amp1.simpleKey.pos.col == 0 && !amp1.simpleKeyAllowed && amp1.col == 2 &&
+  amp2.simpleKey.possible && amp2.simpleKey.pos.col == 0 && amp2.line == 0 && amp2.col == 4 &&
+  P191.lv amp1 == [] && P191.lv amp2 == [] &&
+  (match scanNextToken amp2 with | .ok (some s3) => P191.lv s3 == [(0, false)] | _ => false)
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- The frames' state at the seed of `&x a: b`, built by hand: no level, the `noPending` park. -/
+lemma amp_seed : TFrames0 ⟨ampStr.toList, 0⟩ (scanSeed ampStr) := by
+  have hl : levelsOf (scanSeed ampStr) = [] := by native_decide
+  refine ⟨false, ⟨ampStr.toList, 0⟩, ⟨ampStr.toList, 0⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
+    ⟨.cons _ (by native_decide) '&' _ (by native_decide)
+        (.cons _ (by native_decide) 'x' _ (by native_decide)
+        (.cons _ (by native_decide) ' ' _ (by native_decide)
+        (.cons _ (by native_decide) 'a' _ (by native_decide)
+        (.cons _ (by native_decide) ':' _ (by native_decide)
+        (.cons _ (by native_decide) ' ' _ (by native_decide)
+        (.cons _ (by native_decide) 'b' _ (by native_decide)
+        (.at_end _ (by native_decide)))))))),
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- **`&x a: b`: the anchor, the scalar behind it, then the `:`**, three steps off the hand-built seed:
+`keyContent_of_frames0` (the property is the key's state behind `[96]`'s run), `keyContentOn_of_props`
+(the scalar is `[161]`'s content behind the run, `[193]`'s JSON key) and `keyColon_of_keyFrames0` (the
+`:` opens the level); the scanner premises are decided on the named states, the residue sides kept. -/
+lemma amp_open {p1 t1 p2 t2 p3 s3 : ScannerState}
+    (h_pre1 : scanNextToken_preprocess (scanSeed ampStr) = .ok (some (p1, '&')))
+    (h_c1 : ContentStep p1 t1 '&')
+    (h_pre2 : scanNextToken_preprocess t1 = .ok (some (p2, 'a')))
+    (h_c2 : ContentStep p2 t2 'a')
+    (h_pre3 : scanNextToken_preprocess t2 = .ok (some (p3, ':')))
+    (h_c3 : IndicatorStep p3 s3 ':') :
+    TFrames0 ⟨ampStr.toList, 0⟩ s3 ∨
+      (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p3 sp_prep ∧ sp_prep.col = p3.col ∧
+        ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
+      (∃ sp_scan sp_mid, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr t1 sp_scan ∧
+        SSLComments sp_scan sp_mid ∧ sp_mid.col = 0) ∨
+      (∃ sp_scan, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr t1 sp_scan ∧
+        L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p2 sp_scan) ∨
+      ContentResidue ⟨ampStr.toList, 0⟩ (scanSeed ampStr) p1 '&' ∨
+      KeyResidue ⟨ampStr.toList, 0⟩ (scanSeed ampStr) p1 := by
+  have he1 := P205.prepS_eq h_pre1
+  have ht1 : t1 = amp1 := by
+    have h := h_c1.2.2
+    subst he1
+    unfold amp1 P214.contS P146.ad
+    rw [h]
+  have he2 := P205.prepS_eq h_pre2
+  have ht2 : t2 = amp2 := by
+    have h := h_c2.2.2
+    subst he2; subst ht1
+    unfold amp2 P214.contS P146.ad
+    rw [h]
+  have he3 := P205.prepS_eq h_pre3
+  rcases keyContent_of_frames0 amp_seed (by native_decide) h_pre1 h_c1 (by decide)
+    (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
+  · have hK1 : TKeyFramesOn true (levelsOf t1) ⟨ampStr.toList, 0⟩ t1 := hK
+    rcases keyContentOn_of_props hK1 (by subst ht1; native_decide) h_pre2 h_c2 (by decide)
+      (by subst ht2; subst he2; subst ht1; native_decide) with ⟨hK2, -⟩ | hr | hr
+    · have hK3 : TKeyFrames0 false ⟨ampStr.toList, 0⟩ t2 := by
+        unfold TKeyFrames0
+        rw [show levelsOf t2 = levelsOf t1 from by subst ht2; subst ht1; native_decide]
+        exact hK2
+      rcases keyColon_of_keyFrames0 hK3 (by subst ht2; native_decide)
+        (P203.akpi_of (by subst ht2; native_decide)) h_pre3 h_c3
+        (by subst he3; subst ht2; native_decide) (by subst he3; subst ht2; native_decide)
+        (by subst he3; subst ht2; native_decide) (by subst he3; subst ht2; native_decide)
+        (fun l h => by
+          subst he3; subst ht2
+          have : (P205.prepS amp2).explicitKeyLine = none := by native_decide
+          rw [this] at h; cases h) with h | h
+      · exact .inl h
+      · exact .inr (.inl h)
+    · exact .inr (.inr (.inl hr))
+    · exact .inr (.inr (.inr (.inl hr)))
+  · exact .inr (.inr (.inr (.inr (.inl hr))))
+  · exact .inr (.inr (.inr (.inr (.inr hr))))
+  · exact absurd hl (by subst he1; native_decide)
+
+def tagStr : String := "!t a: b"
+/-- `tagStr` behind its property. -/
+def tag1 : ScannerState := P214.contS (P205.prepS (scanSeed tagStr)) '!'
+/-- `tagStr` behind the scalar behind its property. -/
+def tag2 : ScannerState := P214.contS (P205.prepS tag1) 'a'
+-- Refutable: accepted; `tag1` and `tag2` are the scanner's own first two steps; the key stays saved at
+-- the property's column 0 across both, no simple key allowed behind the property, no level; the `:`
+-- opens the mapping level at column 0.
+#guard (scan tagStr).toOption.isSome && reprStr tag1 == reprStr (P182.afterSeedStep tagStr) &&
+  (match scanNextToken tag1 with | .ok (some s) => reprStr s == reprStr tag2 | _ => false) &&
+  tag1.simpleKey.possible && tag1.simpleKey.pos.col == 0 && !tag1.simpleKeyAllowed && tag1.col == 2 &&
+  tag2.simpleKey.possible && tag2.simpleKey.pos.col == 0 && tag2.line == 0 && tag2.col == 4 &&
+  P191.lv tag1 == [] && P191.lv tag2 == [] &&
+  (match scanNextToken tag2 with | .ok (some s3) => P191.lv s3 == [(0, false)] | _ => false)
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- The frames' state at the seed of `!t a: b`, built by hand: no level, the `noPending` park. -/
+lemma tag_seed : TFrames0 ⟨tagStr.toList, 0⟩ (scanSeed tagStr) := by
+  have hl : levelsOf (scanSeed tagStr) = [] := by native_decide
+  refine ⟨false, ⟨tagStr.toList, 0⟩, ⟨tagStr.toList, 0⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
+    ⟨.cons _ (by native_decide) '!' _ (by native_decide)
+        (.cons _ (by native_decide) 't' _ (by native_decide)
+        (.cons _ (by native_decide) ' ' _ (by native_decide)
+        (.cons _ (by native_decide) 'a' _ (by native_decide)
+        (.cons _ (by native_decide) ':' _ (by native_decide)
+        (.cons _ (by native_decide) ' ' _ (by native_decide)
+        (.cons _ (by native_decide) 'b' _ (by native_decide)
+        (.at_end _ (by native_decide)))))))),
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- **`!t a: b`: the tag, the scalar behind it, then the `:`**, three steps off the hand-built seed:
+`keyContent_of_frames0` (the property is the key's state behind `[96]`'s run), `keyContentOn_of_props`
+(the scalar is `[161]`'s content behind the run, `[193]`'s JSON key) and `keyColon_of_keyFrames0` (the
+`:` opens the level); the scanner premises are decided on the named states, the residue sides kept. -/
+lemma tag_open {p1 t1 p2 t2 p3 s3 : ScannerState}
+    (h_pre1 : scanNextToken_preprocess (scanSeed tagStr) = .ok (some (p1, '!')))
+    (h_c1 : ContentStep p1 t1 '!')
+    (h_pre2 : scanNextToken_preprocess t1 = .ok (some (p2, 'a')))
+    (h_c2 : ContentStep p2 t2 'a')
+    (h_pre3 : scanNextToken_preprocess t2 = .ok (some (p3, ':')))
+    (h_c3 : IndicatorStep p3 s3 ':') :
+    TFrames0 ⟨tagStr.toList, 0⟩ s3 ∨
+      (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p3 sp_prep ∧ sp_prep.col = p3.col ∧
+        ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
+      (∃ sp_scan sp_mid, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr t1 sp_scan ∧
+        SSLComments sp_scan sp_mid ∧ sp_mid.col = 0) ∨
+      (∃ sp_scan, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr t1 sp_scan ∧
+        L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p2 sp_scan) ∨
+      ContentResidue ⟨tagStr.toList, 0⟩ (scanSeed tagStr) p1 '!' ∨
+      KeyResidue ⟨tagStr.toList, 0⟩ (scanSeed tagStr) p1 := by
+  have he1 := P205.prepS_eq h_pre1
+  have ht1 : t1 = tag1 := by
+    have h := h_c1.2.2
+    subst he1
+    unfold tag1 P214.contS P146.ad
+    rw [h]
+  have he2 := P205.prepS_eq h_pre2
+  have ht2 : t2 = tag2 := by
+    have h := h_c2.2.2
+    subst he2; subst ht1
+    unfold tag2 P214.contS P146.ad
+    rw [h]
+  have he3 := P205.prepS_eq h_pre3
+  rcases keyContent_of_frames0 tag_seed (by native_decide) h_pre1 h_c1 (by decide)
+    (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
+  · have hK1 : TKeyFramesOn true (levelsOf t1) ⟨tagStr.toList, 0⟩ t1 := hK
+    rcases keyContentOn_of_props hK1 (by subst ht1; native_decide) h_pre2 h_c2 (by decide)
+      (by subst ht2; subst he2; subst ht1; native_decide) with ⟨hK2, -⟩ | hr | hr
+    · have hK3 : TKeyFrames0 false ⟨tagStr.toList, 0⟩ t2 := by
+        unfold TKeyFrames0
+        rw [show levelsOf t2 = levelsOf t1 from by subst ht2; subst ht1; native_decide]
+        exact hK2
+      rcases keyColon_of_keyFrames0 hK3 (by subst ht2; native_decide)
+        (P203.akpi_of (by subst ht2; native_decide)) h_pre3 h_c3
+        (by subst he3; subst ht2; native_decide) (by subst he3; subst ht2; native_decide)
+        (by subst he3; subst ht2; native_decide) (by subst he3; subst ht2; native_decide)
+        (fun l h => by
+          subst he3; subst ht2
+          have : (P205.prepS tag2).explicitKeyLine = none := by native_decide
+          rw [this] at h; cases h) with h | h
+      · exact .inl h
+      · exact .inr (.inl h)
+    · exact .inr (.inr (.inl hr))
+    · exact .inr (.inr (.inr (.inl hr)))
+  · exact .inr (.inr (.inr (.inr (.inl hr))))
+  · exact .inr (.inr (.inr (.inr (.inr hr))))
+  · exact absurd hl (by subst he1; native_decide)
+
+end P235
+
+namespace P235Test
+def testFlowPropertyKey (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P235 G1 the 10 flow and property keys: 6 flow (three or five steps), 4 property (two steps), every `:` a push right behind the key's last step on the key's line" P235.g1
+  check state "P235 G2 a property run keeps the key at its first property across a second property, a tab, a quoted scalar and a flow sequence; `&a,b: c`, `&x *y : b` and `&x a⏎: b` are refused" P235.g2
+  check state "P235 G3 at the close of a flow key the key is saved at the bracket's column, no level open; a flow key over two lines is refused" P235.g3
+end P235Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -32319,6 +32622,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P230Test.testBlockScalarWalkProved state
   P231Test.testCompactKey state
   P233Test.testQuotedKey state
+  P235Test.testFlowPropertyKey state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
