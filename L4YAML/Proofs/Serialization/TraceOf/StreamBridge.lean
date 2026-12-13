@@ -4338,8 +4338,51 @@ lemma keyColon_of_keyStay0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
   exact keyColon_of_keyFramesOn hK h0 h_akpi h_pre h_c h_kline h_behind
     ((levelsOf_keep_keyColon h_pre h_c h_noflow h_rightc h_poss' h_at h_nek).trans (by rw [h_top, h_inh]))
 
-/-- **A plain scalar is the key's state over its entry's route** (item 630): a one-line plain scalar
-at column `k` parks as `[193]`'s key; the saved key is the preprocess's, at the scalar's column.  The
+/-- A quoted scalar's dispatch keeps whether a simple key is possible: it only stamps the key's end
+line (item 633). -/
+lemma dispatchContent_quoted_possible {sc s' : ScannerState} {c : Char} (hc : c = '"' ∨ c = '\'')
+    (hok : scanNextToken_dispatchContent sc c = .ok s') :
+    s'.simpleKey.possible = sc.simpleKey.possible := by
+  unfold scanNextToken_dispatchContent at hok
+  simp only [bind, Except.bind, pure, Except.pure] at hok
+  rcases hc with rfl | rfl
+  · split at hok
+    · rename_i h_eq; exact absurd h_eq (by decide)
+    · split at hok
+      · rename_i h_eq; exact absurd h_eq (by decide)
+      · split at hok
+        · rename_i h_eq; exact absurd h_eq (by decide)
+        · split at hok
+          · rename_i h_eq; exact absurd h_eq (by decide)
+          · split at hok
+            · split at hok
+              · simp at hok
+              · rename_i s_dq hdq
+                have h := Except.ok.inj hok; subst h
+                have h_sk := L4YAML.Proofs.ScannerCorrectness.scanDoubleQuoted_preserves_simpleKey sc s_dq hdq
+                split <;> simp_all
+            · rename_i h_neq; exact absurd rfl h_neq
+  · split at hok
+    · rename_i h_eq; exact absurd h_eq (by decide)
+    · split at hok
+      · rename_i h_eq; exact absurd h_eq (by decide)
+      · split at hok
+        · rename_i h_eq; exact absurd h_eq (by decide)
+        · split at hok
+          · rename_i h_eq; exact absurd h_eq (by decide)
+          · split at hok
+            · rename_i h_eq; exact absurd h_eq (by decide)
+            · split at hok
+              · split at hok
+                · simp at hok
+                · rename_i s_sq hsq
+                  have h := Except.ok.inj hok; subst h
+                  have h_sk := L4YAML.Proofs.ScannerCorrectness.scanSingleQuoted_preserves_simpleKey sc s_sq hsq
+                  split <;> simp_all
+              · rename_i h_neq; exact absurd rfl h_neq
+
+/-- **A plain or quoted scalar is the key's state over its entry's route** (items 631, 633): a one-line
+plain or quoted scalar at column `k` parks as `[193]`'s key; the saved key is the preprocess's, at the scalar's column.  The
 route is the one of the entry the key opens, into the mapping level at `k` over `ks`. -/
 lemma keyContentOn_of_entry {sp_start sp_block sp_prep : SurfPos}
     {sc s_prep s' : ScannerState} {c : Char} {k : Nat} {ev_c ev : List Event} {ks : List FrameLevel}
@@ -4350,7 +4393,7 @@ lemma keyContentOn_of_entry {sp_start sp_block sp_prep : SurfPos}
     (h_poss : s_prep.simpleKey.possible = true) (h_pcol : s_prep.simpleKey.pos.col = s_prep.col)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : ContentStep s_prep s' c)
-    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'')
+    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>')
     (h_line : s'.line = s_prep.line)
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
     (hk : sp_prep.col = k)
@@ -4376,10 +4419,42 @@ lemma keyContentOn_of_entry {sp_start sp_block sp_prep : SurfPos}
   have h_sk_ad : s_ad.simpleKey = s_prep.simpleKey ∧ s_ad.line = s_prep.line ∧ s_ad.col = s_prep.col ∧
       s_ad.tokens = s_prep.tokens ∧ s_ad.indents = s_prep.indents := by
     rw [h_ad]; split <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
-  obtain ⟨h_amp, h_star, h_bang, h_pipe, h_gt, h_dq, h_sq⟩ := h_plain
-  obtain ⟨h_sk_pres, h_cond⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_plainScalar_key_prod _ sp_prep
-    hcorr_ad hpeek h_noflow h_amp h_star h_bang h_pipe h_gt h_dq h_sq h_not_doc h_dispatch
-  obtain ⟨sp_gram, sp_a, h_ol, h_tws, h_hash, hcorr'⟩ := h_cond (by rw [h_line, h_sk_ad.2.1])
+  obtain ⟨h_amp, h_star, h_bang, h_pipe, h_gt⟩ := h_plain
+  have h_ln : s'.line = s_ad.line := by rw [h_line, h_sk_ad.2.1]
+  have h_col' : s'.peekBack? = some c → (c = '"' ∨ c = '\'') → s'.col ≠ 0 →
+      ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk s' ∧ s'.peek? = some '#') := fun hpb hq hcol hh =>
+    L4YAML.Proofs.PreprocessProduction.CommentOk_false_of_peekBack hcol hpb
+      (by rcases hq with rfl | rfl <;> decide) hh.1
+  have hK : ∃ sp_gram sp_a,
+      (∀ sp_ind, GStar SSWhite sp_gram sp_ind → TImplicitKey sp_prep sp_ind []) ∧
+      GStar SSWhite sp_gram sp_a ∧
+      (sp_gram = sp_a → s'.col ≠ 0 →
+        ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk s' ∧ s'.peek? = some '#')) ∧
+      ScannerSurfCorr s' sp_a ∧ s'.simpleKey.possible = s_ad.simpleKey.possible ∧
+      s'.simpleKey.pos = s_ad.simpleKey.pos := by
+    by_cases h_dq : c = '"'
+    · subst h_dq
+      obtain ⟨h_pp, h_cond⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_doubleQuoted_key_prod _ sp_prep
+        hcorr_ad hpeek h_dispatch
+      obtain ⟨sp_a, h_q, h_pb, hcorr'⟩ := h_cond h_ln
+      exact ⟨sp_a, sp_a, fun sp_ind hw => .jsonKey _ _ _ _ (.content _ _ _ _ _ (.doubleQ _ _ _ _ h_q))
+          (L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep hw), .nil _,
+        fun _ => h_col' h_pb (.inl rfl), hcorr', dispatchContent_quoted_possible (.inl rfl) h_dispatch, h_pp⟩
+    · by_cases h_sq : c = '\''
+      · subst h_sq
+        obtain ⟨h_pp, h_cond⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_singleQuoted_key_prod _ sp_prep
+          hcorr_ad hpeek h_dispatch
+        obtain ⟨sp_a, h_q, h_pb, hcorr'⟩ := h_cond h_ln
+        exact ⟨sp_a, sp_a, fun sp_ind hw => .jsonKey _ _ _ _ (.content _ _ _ _ _ (.singleQ _ _ _ _ h_q))
+            (L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep hw), .nil _,
+          fun _ => h_col' h_pb (.inr rfl), hcorr', dispatchContent_quoted_possible (.inr rfl) h_dispatch, h_pp⟩
+      · obtain ⟨h_sk_pres, h_cond⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_plainScalar_key_prod _ sp_prep
+          hcorr_ad hpeek h_noflow h_amp h_star h_bang h_pipe h_gt h_dq h_sq h_not_doc h_dispatch
+        obtain ⟨sp_gram, sp_a, h_ol, h_tws, h_hash, hcorr'⟩ := h_cond h_ln
+        exact ⟨sp_gram, sp_a, fun sp_ind hw => .yamlKey _ _ _ h_ol
+            (L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep hw), h_tws,
+          fun h _ hh => h_hash h hh.2, hcorr', by rw [h_sk_pres], by rw [h_sk_pres]⟩
+  obtain ⟨sp_gram, sp_a, h_keyT, h_tws, h_cmt, hcorr', h_poss', h_pos'⟩ := hK
   obtain ⟨sp_a', arm⟩ := contentArm_of_dispatch s_ad sp_prep c hcorr_ad hpeek h_not_doc (fun h => by omega) h_dispatch
   obtain ⟨ev_n, hpt, hdisj⟩ := accum_step_content_trace_out arm hcorr_ad hpeek h_depth h_dispatch
   have hev : ev_n = [] := by
@@ -4392,16 +4467,15 @@ lemma keyContentOn_of_entry {sp_start sp_block sp_prep : SurfPos}
     · exact absurd h h_star
   subst hev
   refine ⟨⟨sp_block, sp_a, sp_prep, sp_gram, k, ev_c, ev, [], ⟨hS.stream, ?_⟩, hcorr',
-    fun sp_ind hw => .yamlKey _ _ _ h_ol (L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep hw),
-    h_tws, fun h _ hh => h_hash h hh.2, by simpa using h_ent,
-    by rw [h_sk_pres, h_sk_ad.1]; exact h_poss,
-    by rw [h_sk_pres, h_sk_ad.1, h_pcol, ← hcorr_prep.col_eq]; exact hk,
+    h_keyT, h_tws, h_cmt, by simpa using h_ent,
+    by rw [h_poss', h_sk_ad.1]; exact h_poss,
+    by rw [h_pos', h_sk_ad.1, h_pcol, ← hcorr_prep.col_eq]; exact hk,
     (L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd,
     L4YAML.Proofs.IndentStackBase.dispatchContent_base h_dispatch
       ((L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base).of_indents_eq h_sk_ad.2.2.2.2),
     L4YAML.Proofs.IndentStackMono.dispatchContent_mono h_dispatch
       ((L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono).of_indents_eq h_sk_ad.2.2.2.2)⟩,
-    by rw [h_sk_pres, h_sk_ad.1, h_pcol, ← hcorr_prep.col_eq]; exact hk⟩
+    by rw [h_pos', h_sk_ad.1, h_pcol, ← hcorr_prep.col_eq]; exact hk⟩
   rw [hpt.goOut_at [], show s_ad.tokens = s_prep.tokens from h_sk_ad.2.2.2.1, preprocess_goOut h_pre, hS.events]
   simp
 
@@ -4418,7 +4492,7 @@ lemma keyContentOn_of_landing {sp_start sp_block sp_mid sp_prep : SurfPos}
     (h_poss : s_prep.simpleKey.possible = true) (h_pcol : s_prep.simpleKey.pos.col = s_prep.col)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : ContentStep s_prep s' c)
-    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'')
+    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>')
     (h_line : s'.line = s_prep.line)
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
     (h_col : sp_mid.col = 0) (h_ind : SIndent k sp_mid sp_prep)
@@ -4440,7 +4514,7 @@ lemma keyContent_of_landing {sp_start sp_block sp_mid sp_prep : SurfPos}
     (h_poss : s_prep.simpleKey.possible = true) (h_pcol : s_prep.simpleKey.pos.col = s_prep.col)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : ContentStep s_prep s' c)
-    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'')
+    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>')
     (h_line : s'.line = s_prep.line)
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
     (h_col : sp_mid.col = 0) (h_ind : SIndent k sp_mid sp_prep)
@@ -4466,7 +4540,7 @@ lemma keyStay_of_finished {sp_start sp_block sp_scan sp_gram : SurfPos}
     (h_key : sc.col = 0 → s_prep.simpleKey.possible = true ∧ s_prep.simpleKey.pos.col = s_prep.col)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : ContentStep s_prep s' c)
-    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'')
+    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>')
     (h_line : s'.line = s_prep.line)
     (h_top : levelsOf s_prep = FrameLevel.map s_prep.col :: ks)
     (h_closable : ∀ sp_mid, SSLComments sp_gram sp_mid →
@@ -4523,7 +4597,7 @@ lemma keyContent_of_root {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c :
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0) (h_dir : sc.allowDirectives = true)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : ContentStep s_prep s' c)
-    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'')
+    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>')
     (h_line : s'.line = s_prep.line) :
     TKeyFrames0 sp_start s' ∨ ∃ sp_prep sp_l, ScannerSurfCorr s_prep sp_prep ∧ GStar SSWhite sp_l sp_prep ∧
       (sp_l.col ≠ 0 ∨ ∃ sa sb, GStar SSWhite sp_l sa ∧ SSWhite sa sb ∧ sa.chars.head? = some '\t' ∧
@@ -4619,7 +4693,7 @@ lemma keyContent_of_park {sp_start sp_block sp_scan : SurfPos}
     (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : ContentStep s_prep s' c)
-    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'')
+    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>')
     (h_line : s'.line = s_prep.line)
     (h_right : s_prep.currentIndent < (s_prep.col : Int))
     (park : TPendingNode.ContentPark (TResumeFrames (TLYamlStream sp_start) (levelsOf sc)) sp_scan c ev_c m ev)
@@ -4672,7 +4746,7 @@ lemma keyContent_of_compact {sp_start sp_block sp_scan : SurfPos}
     (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : ContentStep s_prep s' c)
-    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'')
+    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>')
     (h_line : s'.line = s_prep.line)
     (h_right : s_prep.currentIndent < (s_prep.col : Int))
     (h_close : ∀ sp_mid ev_n, TBlockIndented n ctx sp_scan sp_mid ev_n →
@@ -4723,7 +4797,7 @@ lemma keyStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c :
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : ContentStep s_prep s' c)
-    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'')
+    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>')
     (h_line : s'.line = s_prep.line)
     (h_top : levelsOf s_prep = FrameLevel.map s_prep.col :: ks) :
     TKeyStay0 sp_start s' ∨ IndicatorResidue sp_start sc c ∨ KeyResidue sp_start sc s_prep := by
@@ -4809,7 +4883,7 @@ lemma keyContent_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : ContentStep s_prep s' c)
-    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '"' ∧ c ≠ '\'')
+    (h_plain : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ c ≠ '|' ∧ c ≠ '>')
     (h_line : s'.line = s_prep.line) :
     (TFrames0 sp_start s' ∧ TKeyFrames0 sp_start s') ∨ ContentResidue sp_start sc s_prep c ∨
       KeyResidue sp_start sc s_prep ∨ (s_prep.col : Int) ≤ s_prep.currentIndent := by
