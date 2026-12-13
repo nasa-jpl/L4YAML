@@ -42,7 +42,7 @@ lemma corr_of_emit {sc : ScannerState} {sp : SurfPos}
     (tok : YamlToken)
     (hcorr : ScannerSurfCorr sc sp) :
     ScannerSurfCorr (sc.emit tok) sp :=
-  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
 
 /-- `advanceNLoop` preserves correspondence by composing `advance_corr`. -/
 lemma advanceNLoop_corr (sc : ScannerState) (sp : SurfPos)
@@ -70,16 +70,16 @@ lemma scanFlowSequenceStart_corr (sc : ScannerState) (sp : SurfPos)
   unfold scanFlowSequenceStart
   obtain ⟨sp', hcorr'⟩ := advance_corr
     ({ sc with simpleKey := { possible := false } }.emit .flowSequenceStart) sp
-    ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
-  exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+    ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
+  exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
 
 lemma scanFlowSequenceEnd_corr (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) :
     ∃ sp', ScannerSurfCorr (scanFlowSequenceEnd sc) sp' := by
   unfold scanFlowSequenceEnd
   obtain ⟨sp', hcorr'⟩ := advance_corr (sc.emit .flowSequenceEnd) sp
-    ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
-  exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+    ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
+  exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
 
 lemma scanFlowMappingStart_corr (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) :
@@ -87,16 +87,16 @@ lemma scanFlowMappingStart_corr (sc : ScannerState) (sp : SurfPos)
   unfold scanFlowMappingStart
   obtain ⟨sp', hcorr'⟩ := advance_corr
     ({ sc with simpleKey := { possible := false } }.emit .flowMappingStart) sp
-    ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
-  exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+    ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
+  exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
 
 lemma scanFlowMappingEnd_corr (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) :
     ∃ sp', ScannerSurfCorr (scanFlowMappingEnd sc) sp' := by
   unfold scanFlowMappingEnd
   obtain ⟨sp', hcorr'⟩ := advance_corr (sc.emit .flowMappingEnd) sp
-    ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
-  exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+    ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
+  exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
 
 lemma scanFlowEntry_corr (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState)
@@ -109,12 +109,12 @@ lemma scanFlowEntry_corr (sc : ScannerState) (sp : SurfPos)
     · exact absurd hok (by simp)
     · have h := Except.ok.inj hok; subst h
       obtain ⟨sp', hcorr'⟩ := advance_corr (sc.emit .flowEntry) sp
-        ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
-      exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+        ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
+      exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
   · have h := Except.ok.inj hok; subst h
     obtain ⟨sp', hcorr'⟩ := advance_corr (sc.emit .flowEntry) sp
-      ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
-    exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+      ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
+    exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
 
 /-! ## §3 Indentation Management -/
 
@@ -131,7 +131,7 @@ lemma unwindIndentsLoop_corr (sc : ScannerState) (sp : SurfPos)
          fun i hi h0 => by
            simp only [ScannerState.emit] at hi ⊢
            rw [Array.getElem_pop]
-           exact hcorr.indent_cols_nonneg i (by simp [Array.size_pop] at hi; omega) h0⟩
+           exact hcorr.indent_cols_nonneg i (by simp [Array.size_pop] at hi; omega) h0, hcorr_emit.line_col⟩
     · exact ⟨sp, hcorr⟩
 
 lemma unwindIndents_corr (sc : ScannerState) (sp : SurfPos)
@@ -151,7 +151,7 @@ lemma pushSequenceIndent_corr (sc : ScannerState) (sp : SurfPos)
              · rw [Array.getElem_push_lt h]; exact hcorr.indent_cols_nonneg i h h0
              · have : i = sc.indents.size := by
                  simp [Array.size_push] at hi; omega
-               subst this; rw [Array.getElem_push_eq]; exact hcol⟩
+               subst this; rw [Array.getElem_push_eq]; exact hcol, hcorr.line_col⟩
   · exact hcorr
 
 lemma pushMappingIndent_corr (sc : ScannerState) (sp : SurfPos)
@@ -165,7 +165,7 @@ lemma pushMappingIndent_corr (sc : ScannerState) (sp : SurfPos)
              · rw [Array.getElem_push_lt h]; exact hcorr.indent_cols_nonneg i h h0
              · have : i = sc.indents.size := by
                  simp [Array.size_push] at hi; omega
-               subst this; rw [Array.getElem_push_eq]; exact hcol⟩
+               subst this; rw [Array.getElem_push_eq]; exact hcol, hcorr.line_col⟩
   · exact hcorr
 
 /-! ## §4 Node Properties: Anchor & Tag Collection Loops -/
@@ -195,7 +195,7 @@ lemma scanAnchorOrAlias_corr (sc : ScannerState) (sp : SurfPos)
     obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr
     obtain ⟨sp_name, hcorr_name⟩ :=
       collectAnchorNameLoop_corr sc.advance sp_adv hcorr_adv "" _
-    exact ⟨sp_name, ⟨hcorr_name.chars_from, hcorr_name.col_eq, hcorr_name.end_eq, hcorr_name.input_prefix, hcorr_name.indent_cols_nonneg⟩⟩
+    exact ⟨sp_name, ⟨hcorr_name.chars_from, hcorr_name.col_eq, hcorr_name.end_eq, hcorr_name.input_prefix, hcorr_name.indent_cols_nonneg, hcorr_name.line_col⟩⟩
 
 lemma collectVerbatimTagLoop_corr (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) (uri : String) (fuel : Nat) :
@@ -260,7 +260,7 @@ lemma scanVerbatimTag_corr (sc : ScannerState) (sp : SurfPos)
       obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr
       obtain ⟨sp_uri, hcorr_uri⟩ :=
         collectVerbatimTagLoop_corr sc.advance sp_adv hcorr_adv "" _
-      exact ⟨sp_uri, ⟨hcorr_uri.chars_from, hcorr_uri.col_eq, hcorr_uri.end_eq, hcorr_uri.input_prefix, hcorr_uri.indent_cols_nonneg⟩⟩
+      exact ⟨sp_uri, ⟨hcorr_uri.chars_from, hcorr_uri.col_eq, hcorr_uri.end_eq, hcorr_uri.input_prefix, hcorr_uri.indent_cols_nonneg, hcorr_uri.line_col⟩⟩
 
 lemma scanSecondaryTag_corr (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) (startPos : YamlPos) :
@@ -269,7 +269,7 @@ lemma scanSecondaryTag_corr (sc : ScannerState) (sp : SurfPos)
   obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr
   obtain ⟨sp_sfx, hcorr_sfx⟩ :=
     collectTagSuffixLoop_corr sc.advance sp_adv hcorr_adv "" _
-  exact ⟨sp_sfx, ⟨hcorr_sfx.chars_from, hcorr_sfx.col_eq, hcorr_sfx.end_eq, hcorr_sfx.input_prefix, hcorr_sfx.indent_cols_nonneg⟩⟩
+  exact ⟨sp_sfx, ⟨hcorr_sfx.chars_from, hcorr_sfx.col_eq, hcorr_sfx.end_eq, hcorr_sfx.input_prefix, hcorr_sfx.indent_cols_nonneg, hcorr_sfx.line_col⟩⟩
 
 lemma scanNamedTag_corr (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) (startPos : YamlPos) (inputEnd : Nat) :
@@ -281,11 +281,11 @@ lemma scanNamedTag_corr (sc : ScannerState) (sp : SurfPos)
   · -- foundBang = true: collect suffix
     obtain ⟨sp_sfx, hcorr_sfx⟩ :=
       collectTagSuffixLoop_corr _ sp_hdl hcorr_hdl "" _
-    exact ⟨sp_sfx, ⟨hcorr_sfx.chars_from, hcorr_sfx.col_eq, hcorr_sfx.end_eq, hcorr_sfx.input_prefix, hcorr_sfx.indent_cols_nonneg⟩⟩
+    exact ⟨sp_sfx, ⟨hcorr_sfx.chars_from, hcorr_sfx.col_eq, hcorr_sfx.end_eq, hcorr_sfx.input_prefix, hcorr_sfx.indent_cols_nonneg, hcorr_sfx.line_col⟩⟩
   · -- foundBang = false: the primary suffix also runs collectTagSuffixLoop
     obtain ⟨sp_sfx, hcorr_sfx⟩ :=
       collectTagSuffixLoop_corr _ sp_hdl hcorr_hdl _ _
-    exact ⟨sp_sfx, ⟨hcorr_sfx.chars_from, hcorr_sfx.col_eq, hcorr_sfx.end_eq, hcorr_sfx.input_prefix, hcorr_sfx.indent_cols_nonneg⟩⟩
+    exact ⟨sp_sfx, ⟨hcorr_sfx.chars_from, hcorr_sfx.col_eq, hcorr_sfx.end_eq, hcorr_sfx.input_prefix, hcorr_sfx.indent_cols_nonneg, hcorr_sfx.line_col⟩⟩
 
 lemma scanTag_corr (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState)
@@ -303,13 +303,13 @@ lemma scanTag_corr (sc : ScannerState) (sp : SurfPos)
       dsimp only [] at hok
       have h := Except.ok.inj hok; subst h
       obtain ⟨sp', hcorr'⟩ := scanVerbatimTag_corr sc.advance sp_bang hcorr_bang _ s_verb hv
-      exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+      exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
   · have h := Except.ok.inj hok; subst h
     obtain ⟨sp', hcorr'⟩ := scanSecondaryTag_corr sc.advance sp_bang hcorr_bang _
-    exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+    exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
   · have h := Except.ok.inj hok; subst h
     obtain ⟨sp', hcorr'⟩ := scanNamedTag_corr sc.advance sp_bang hcorr_bang sc.currentPos sc.inputEnd
-    exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+    exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
 
 /-! ## §6 Block Structure -/
 
@@ -319,9 +319,9 @@ lemma scanValueClearKey_corr (sc : ScannerState) (sp : SurfPos)
   unfold scanValueClearKey
   split
   · split
-    · exact ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+    · exact ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
     · split
-      · exact ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+      · exact ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
       · exact hcorr
   · exact hcorr
 
@@ -341,14 +341,14 @@ lemma scanValuePrepare_corr (sc : ScannerState) (sp : SurfPos)
                  · rw [Array.getElem_push_lt h]; exact hcorr.indent_cols_nonneg i h h0
                  · have : i = sc.indents.size := by
                      simp [Array.size_push] at hi; omega
-                   subst this; rw [Array.getElem_push_eq]; exact Int.natCast_nonneg _⟩
+                   subst this; rw [Array.getElem_push_eq]; exact Int.natCast_nonneg _, hcorr.line_col⟩
       · -- col ≤ currentIndent
-        exact ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+        exact ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
     · -- inFlow
-      exact ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+      exact ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
   · -- !simpleKey.possible
     split
-    · exact ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+    · exact ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
     · split
       · exact pushMappingIndent_corr sc sp hcorr _ (Int.natCast_nonneg _)
       · exact hcorr
@@ -360,7 +360,7 @@ lemma saveSimpleKey_corr (sc : ScannerState) (sp : SurfPos)
   split
   · exact hcorr
   · split
-    · exact ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+    · exact ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
     · exact hcorr
 
 lemma scanBlockEntry_corr (sc : ScannerState) (sp : SurfPos)
@@ -383,13 +383,13 @@ lemma scanBlockEntry_corr (sc : ScannerState) (sp : SurfPos)
         have hcorr_ind := pushSequenceIndent_corr sc sp hcorr (sc.col : Int) (Int.natCast_nonneg _)
         obtain ⟨sp', hcorr'⟩ := advance_corr
           ((pushSequenceIndent sc (sc.col : Int)).emit .blockEntry) sp
-          ⟨hcorr_ind.chars_from, hcorr_ind.col_eq, hcorr_ind.end_eq, hcorr_ind.input_prefix, hcorr_ind.indent_cols_nonneg⟩
-        exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+          ⟨hcorr_ind.chars_from, hcorr_ind.col_eq, hcorr_ind.end_eq, hcorr_ind.input_prefix, hcorr_ind.indent_cols_nonneg, hcorr_ind.line_col⟩
+        exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
   · -- inFlow
     have h := Except.ok.inj hok; subst h
     obtain ⟨sp', hcorr'⟩ := advance_corr (sc.emit .blockEntry) sp
-      ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
-    exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+      ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
+    exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
 
 lemma scanKey_corr (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState)
@@ -406,25 +406,25 @@ lemma scanKey_corr (sc : ScannerState) (sp : SurfPos)
     have hcorr_ind := pushMappingIndent_corr sc sp hcorr (sc.col : Int) (Int.natCast_nonneg _)
     obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr
       ((pushMappingIndent sc (sc.col : Int)).emit .key) sp
-      ⟨hcorr_ind.chars_from, hcorr_ind.col_eq, hcorr_ind.end_eq, hcorr_ind.input_prefix, hcorr_ind.indent_cols_nonneg⟩
+      ⟨hcorr_ind.chars_from, hcorr_ind.col_eq, hcorr_ind.end_eq, hcorr_ind.input_prefix, hcorr_ind.indent_cols_nonneg, hcorr_ind.line_col⟩
     -- Tab check after advance (still in !inFlow branch)
     split at hok
     · split at hok
       · exact absurd hok (by simp)
       · have h := Except.ok.inj hok; subst h
-        exact ⟨sp_adv, ⟨hcorr_adv.chars_from, hcorr_adv.col_eq, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg⟩⟩
+        exact ⟨sp_adv, ⟨hcorr_adv.chars_from, hcorr_adv.col_eq, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg, hcorr_adv.line_col⟩⟩
     · have h := Except.ok.inj hok; subst h
-      exact ⟨sp_adv, ⟨hcorr_adv.chars_from, hcorr_adv.col_eq, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg⟩⟩
+      exact ⟨sp_adv, ⟨hcorr_adv.chars_from, hcorr_adv.col_eq, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg, hcorr_adv.line_col⟩⟩
   · -- inFlow
     obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr (sc.emit .key) sp
-      ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+      ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
     split at hok
     · split at hok
       · exact absurd hok (by simp)
       · have h := Except.ok.inj hok; subst h
-        exact ⟨sp_adv, ⟨hcorr_adv.chars_from, hcorr_adv.col_eq, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg⟩⟩
+        exact ⟨sp_adv, ⟨hcorr_adv.chars_from, hcorr_adv.col_eq, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg, hcorr_adv.line_col⟩⟩
     · have h := Except.ok.inj hok; subst h
-      exact ⟨sp_adv, ⟨hcorr_adv.chars_from, hcorr_adv.col_eq, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg⟩⟩
+      exact ⟨sp_adv, ⟨hcorr_adv.chars_from, hcorr_adv.col_eq, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg, hcorr_adv.line_col⟩⟩
 
 lemma scanValue_corr (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState)
@@ -446,8 +446,8 @@ lemma scanValue_corr (sc : ScannerState) (sp : SurfPos)
   have hcorr_prep := scanValuePrepare_corr (scanValueClearKey sc) sp hcorr_ck
   obtain ⟨sp', hcorr'⟩ := advance_corr
     ((scanValuePrepare (scanValueClearKey sc)).emit .value) sp
-    ⟨hcorr_prep.chars_from, hcorr_prep.col_eq, hcorr_prep.end_eq, hcorr_prep.input_prefix, hcorr_prep.indent_cols_nonneg⟩
-  exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+    ⟨hcorr_prep.chars_from, hcorr_prep.col_eq, hcorr_prep.end_eq, hcorr_prep.input_prefix, hcorr_prep.indent_cols_nonneg, hcorr_prep.line_col⟩
+  exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
 
 /-! ## §7 Document Boundaries -/
 
@@ -471,8 +471,8 @@ lemma scanDocumentStart_corr (sc : ScannerState) (sp : SurfPos)
   obtain ⟨sp_uw, hcorr_uw⟩ := unwindIndents_corr sc sp hcorr (-1)
   obtain ⟨sp_adv, hcorr_adv⟩ := advanceN_corr
     ({ (unwindIndents sc (-1)) with simpleKey := { possible := false } }.emit .documentStart)
-    sp_uw ⟨hcorr_uw.chars_from, hcorr_uw.col_eq, hcorr_uw.end_eq, hcorr_uw.input_prefix, hcorr_uw.indent_cols_nonneg⟩ 3
-  exact ⟨sp_adv, ⟨hcorr_adv.chars_from, hcorr_adv.col_eq, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg⟩⟩
+    sp_uw ⟨hcorr_uw.chars_from, hcorr_uw.col_eq, hcorr_uw.end_eq, hcorr_uw.input_prefix, hcorr_uw.indent_cols_nonneg, hcorr_uw.line_col⟩ 3
+  exact ⟨sp_adv, ⟨hcorr_adv.chars_from, hcorr_adv.col_eq, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg, hcorr_adv.line_col⟩⟩
 
 lemma scanDocumentEnd_corr (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState)
@@ -485,16 +485,16 @@ lemma scanDocumentEnd_corr (sc : ScannerState) (sp : SurfPos)
   · obtain ⟨sp_uw, hcorr_uw⟩ := unwindIndents_corr sc sp hcorr (-1)
     obtain ⟨sp_adv, hcorr_adv⟩ := advanceN_corr
       ({ (unwindIndents sc (-1)) with simpleKey := { possible := false } }.emit .documentEnd)
-      sp_uw ⟨hcorr_uw.chars_from, hcorr_uw.col_eq, hcorr_uw.end_eq, hcorr_uw.input_prefix, hcorr_uw.indent_cols_nonneg⟩ 3
+      sp_uw ⟨hcorr_uw.chars_from, hcorr_uw.col_eq, hcorr_uw.end_eq, hcorr_uw.input_prefix, hcorr_uw.indent_cols_nonneg, hcorr_uw.line_col⟩ 3
     -- The match s''.peek? only validates; result is returned unchanged
     split at hok
     · have h := Except.ok.inj hok; subst h
-      exact ⟨sp_adv, ⟨hcorr_adv.chars_from, hcorr_adv.col_eq, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg⟩⟩
+      exact ⟨sp_adv, ⟨hcorr_adv.chars_from, hcorr_adv.col_eq, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg, hcorr_adv.line_col⟩⟩
     · have h := Except.ok.inj hok; subst h
-      exact ⟨sp_adv, ⟨hcorr_adv.chars_from, hcorr_adv.col_eq, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg⟩⟩
+      exact ⟨sp_adv, ⟨hcorr_adv.chars_from, hcorr_adv.col_eq, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg, hcorr_adv.line_col⟩⟩
     · split at hok
       · have h := Except.ok.inj hok; subst h
-        exact ⟨sp_adv, ⟨hcorr_adv.chars_from, hcorr_adv.col_eq, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg⟩⟩
+        exact ⟨sp_adv, ⟨hcorr_adv.chars_from, hcorr_adv.col_eq, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg, hcorr_adv.line_col⟩⟩
       · exact absurd hok (by simp)
 
 /-! ## §8 Directive Collection Loops -/
@@ -594,19 +594,19 @@ lemma scanYamlDirective_corr (sc : ScannerState)
       · split at hok
         · exact absurd hok (by simp)
         · have h := Except.ok.inj hok; subst h
-          exact ⟨sp_ws2, ⟨hcorr_ws2.chars_from, hcorr_ws2.col_eq, hcorr_ws2.end_eq, hcorr_ws2.input_prefix, hcorr_ws2.indent_cols_nonneg⟩⟩
+          exact ⟨sp_ws2, ⟨hcorr_ws2.chars_from, hcorr_ws2.col_eq, hcorr_ws2.end_eq, hcorr_ws2.input_prefix, hcorr_ws2.indent_cols_nonneg, hcorr_ws2.line_col⟩⟩
     · -- some c
       split at hok
       · exact absurd hok (by simp)
       · split at hok
         · exact absurd hok (by simp)
         · have h := Except.ok.inj hok; subst h
-          exact ⟨sp_ws2, ⟨hcorr_ws2.chars_from, hcorr_ws2.col_eq, hcorr_ws2.end_eq, hcorr_ws2.input_prefix, hcorr_ws2.indent_cols_nonneg⟩⟩
+          exact ⟨sp_ws2, ⟨hcorr_ws2.chars_from, hcorr_ws2.col_eq, hcorr_ws2.end_eq, hcorr_ws2.input_prefix, hcorr_ws2.indent_cols_nonneg, hcorr_ws2.line_col⟩⟩
     · -- none
       split at hok
       · exact absurd hok (by simp)
       · have h := Except.ok.inj hok; subst h
-        exact ⟨sp_ws2, ⟨hcorr_ws2.chars_from, hcorr_ws2.col_eq, hcorr_ws2.end_eq, hcorr_ws2.input_prefix, hcorr_ws2.indent_cols_nonneg⟩⟩
+        exact ⟨sp_ws2, ⟨hcorr_ws2.chars_from, hcorr_ws2.col_eq, hcorr_ws2.end_eq, hcorr_ws2.input_prefix, hcorr_ws2.indent_cols_nonneg, hcorr_ws2.line_col⟩⟩
 
 lemma scanTagDirective_corr (sc : ScannerState) (sp : SurfPos)
     (_hcorr : ScannerSurfCorr sc sp) (s_after_ws : ScannerState) (sp_ws : SurfPos)
@@ -633,13 +633,13 @@ lemma scanTagDirective_corr (sc : ScannerState) (sp : SurfPos)
   · split at hok
     · exact absurd hok (by simp)
     · have h := Except.ok.inj hok; subst h
-      exact ⟨sp_val, ⟨hcorr_val.chars_from, hcorr_val.col_eq, hcorr_val.end_eq, hcorr_val.input_prefix, hcorr_val.indent_cols_nonneg⟩⟩
+      exact ⟨sp_val, ⟨hcorr_val.chars_from, hcorr_val.col_eq, hcorr_val.end_eq, hcorr_val.input_prefix, hcorr_val.indent_cols_nonneg, hcorr_val.line_col⟩⟩
   · split at hok
     · exact absurd hok (by simp)
     · have h := Except.ok.inj hok; subst h
-      exact ⟨sp_val, ⟨hcorr_val.chars_from, hcorr_val.col_eq, hcorr_val.end_eq, hcorr_val.input_prefix, hcorr_val.indent_cols_nonneg⟩⟩
+      exact ⟨sp_val, ⟨hcorr_val.chars_from, hcorr_val.col_eq, hcorr_val.end_eq, hcorr_val.input_prefix, hcorr_val.indent_cols_nonneg, hcorr_val.line_col⟩⟩
   · have h := Except.ok.inj hok; subst h
-    exact ⟨sp_val, ⟨hcorr_val.chars_from, hcorr_val.col_eq, hcorr_val.end_eq, hcorr_val.input_prefix, hcorr_val.indent_cols_nonneg⟩⟩
+    exact ⟨sp_val, ⟨hcorr_val.chars_from, hcorr_val.col_eq, hcorr_val.end_eq, hcorr_val.input_prefix, hcorr_val.indent_cols_nonneg, hcorr_val.line_col⟩⟩
 
 lemma scanDirective_corr (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState)
@@ -675,7 +675,7 @@ lemma scanDirective_corr (sc : ScannerState) (sp : SurfPos)
       · -- reserved directive: skipToEndOfLine + directivesPresent flag
         have h := Except.ok.inj hok; subst h
         obtain ⟨sp', _, hcorr'⟩ := skipToEndOfLine_corr _ sp_ws hcorr_ws
-        exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+        exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
 
 end L4YAML.Proofs.StructureCoupling
 

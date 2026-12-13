@@ -66,6 +66,19 @@ open Tests
 
 namespace Tests.AdversarialInstantiation
 
+/-- `ScannerSurfCorr.line_col` at a hand-built witness: the prefix is the one given, and either its
+last character is no line break or the column is 0 (item 641). -/
+lemma lineCol_of {inp : String} {chars : List Char} {col : Nat} (P : List Char)
+    (h : inp.toList = P ++ chars)
+    (hd : (P.getLast?.all (fun b => !(b == '\n' || b == '\r')) || col == 0) = true) :
+    ∀ (pre : List Char) (b : Char), inp.toList = pre ++ chars → pre.getLast? = some b →
+      L4YAML.CharPredicates.isLineBreakProp b → col = 0 := by
+  intro pre b hs hl hb
+  have : pre = P := List.append_cancel_right (hs.symm.trans h)
+  subst this; rw [hl] at hd
+  rcases hb with hb | hb <;>
+    simp_all [L4YAML.CharPredicates.isLineFeedProp, L4YAML.CharPredicates.isCarriageReturnProp]
+
 /-! ## Infrastructure -/
 
 /-- Compute flowBracketDelta for a token value. -/
@@ -27347,13 +27360,15 @@ example : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr (P182.afterSeedStep aInp)
   ⟨.at_end _ (by native_decide), by native_decide, by native_decide, ⟨['a'], by native_decide⟩,
     fun i hi h0 => by
       have h : (P182.afterSeedStep aInp).indents.size = 1 := by native_decide
-      omega⟩
+      omega,
+      lineCol_of (['a']) (by native_decide) (by native_decide)⟩
 example : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr (P185.secondStep startAInp).2 ⟨[], 1⟩ :=
   ⟨.at_end _ (by native_decide), by native_decide, by native_decide,
     ⟨['-', '-', '-', '\n', 'a'], by native_decide⟩,
     fun i hi h0 => by
       have h : (P185.secondStep startAInp).2.indents.size = 1 := by native_decide
-      omega⟩
+      omega,
+      lineCol_of (['-', '-', '-', '\n', 'a']) (by native_decide) (by native_decide)⟩
 example : TSLYamlStream ⟨aInp.toList, 0⟩ (P182.afterSeedStep aInp) ⟨aInp.toList, 0⟩ [] [] [] ∧
     TPendingNode ⟨aInp.toList, 0⟩ (P182.afterSeedStep aInp) false ⟨aInp.toList, 0⟩ ⟨[], 1⟩ [] [] [] := by
   refine ⟨⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
@@ -27684,7 +27699,8 @@ lemma dashA_frames : TFrames0 ⟨dashA.toList, 0⟩ (P182.afterSeedStep dashA) :
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
-      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide), by native_decide⟩
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
+      lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', ' ', 'a'], 0⟩) _ _ _
   simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', 'a'] 0)
@@ -27700,7 +27716,8 @@ example : TFrames0 ⟨dashDashA.toList, 0⟩ (P185.secondStep dashDashA).2 := by
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
-      by native_decide, by native_decide, ⟨['-', ' ', '-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide), by native_decide⟩
+      by native_decide, by native_decide, ⟨['-', ' ', '-'], by native_decide⟩, by native_decide,
+      lineCol_of (['-', ' ', '-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', ' ', '-', ' ', 'a'], 0⟩) _ _ _
   refine .level _ _ _ _ fun sp_end ev_t ht => ?_
@@ -27720,7 +27737,8 @@ example : TFrames0 ⟨dashNlDashA.toList, 0⟩ (P185.secondStep dashNlDashA).2 :
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
-      by native_decide, by native_decide, ⟨['-', '\n', '-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide), by native_decide⟩
+      by native_decide, by native_decide, ⟨['-', '\n', '-'], by native_decide⟩, by native_decide,
+      lineCol_of (['-', '\n', '-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', '\n', '-', ' ', 'a'], 0⟩) _ _ _
   have h1 : TResumeFrames (TLYamlStream ⟨['-', '\n', '-', ' ', 'a'], 0⟩) [FrameLevel.seq 0]
@@ -28171,7 +28189,8 @@ lemma dashA_seed : TFrames0 ⟨P191.dashA.toList, 0⟩ (scanSeed P191.dashA) := 
     .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -28192,7 +28211,8 @@ lemma qA_seed : TFrames0 ⟨qA.toList, 0⟩ (scanSeed qA) := by
     .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '?' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -28213,7 +28233,8 @@ lemma endDashA_frames : TFrames0 ⟨endDashA.toList, 0⟩ (P182.afterSeedStep en
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide)
         (.cons _ (by native_decide) ' ' _ (by native_decide)
           (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
-      by native_decide, by native_decide, ⟨['.', '.', '.'], by native_decide⟩, by native_decide⟩, by simp,
+      by native_decide, by native_decide, ⟨['.', '.', '.'], by native_decide⟩, by native_decide,
+      lineCol_of (['.', '.', '.']) (by native_decide) (by native_decide)⟩, by simp,
     fun _ => hl, P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
   · show L4YAML.Proofs.LineOpenGuard.TailSuffix '\n'; unfold L4YAML.Proofs.LineOpenGuard.TailSuffix; decide
   · have h : (P182.afterSeedStep endDashA).peek? = some '\n' := by native_decide
@@ -28241,7 +28262,8 @@ lemma startDashA_rootOpen {s_prep s' : ScannerState} {c : Char}
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide)
         (.cons _ (by native_decide) ' ' _ (by native_decide)
           (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
-      by native_decide, by native_decide, ⟨['-', '-', '-'], by native_decide⟩, by native_decide⟩
+      by native_decide, by native_decide, ⟨['-', '-', '-'], by native_decide⟩, by native_decide,
+      lineCol_of (['-', '-', '-']) (by native_decide) (by native_decide)⟩
     (by native_decide) (P191.sentinel_of (by native_decide))
     (fun i h => by
       have : (P182.afterSeedStep startDashA).indents.size ≤ 1 := by native_decide
@@ -28394,7 +28416,8 @@ lemma dashQA_frames : TFrames0 ⟨dashQA.toList, 0⟩ (P182.afterSeedStep dashQA
       (by have hp : (P182.afterSeedStep dashQA).peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '?' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
-      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
+      lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', ' ', '?', ' ', 'a'], 0⟩) _ _ _
@@ -28422,7 +28445,8 @@ lemma dashDashA_frames : TFrames0 ⟨dashDashA.toList, 0⟩ (P182.afterSeedStep 
       (by have hp : (P182.afterSeedStep dashDashA).peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
-      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
+      lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', ' ', '-', ' ', 'a'], 0⟩) _ _ _
@@ -28619,12 +28643,14 @@ lemma dashColonA_frames : TFrames0 ⟨dashColonA.toList, 0⟩ (postOf dashColonA
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
     (fun sp_mid ev_n h => ?_) rfl (by native_decide)
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
-      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
+      lineCol_of (['-']) (by native_decide) (by native_decide)⟩
     (by native_decide) (P191.sentinel_of (by native_decide)) (P191.mono_of (by native_decide))
     (akpi_of (by native_decide))
     (pre_eq (by native_decide)) (step_eq (by native_decide))
     ⟨.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
-      by native_decide, by native_decide, ⟨['-', ' '], by native_decide⟩, by native_decide⟩
+      by native_decide, by native_decide, ⟨['-', ' '], by native_decide⟩, by native_decide,
+      lineCol_of (['-', ' ']) (by native_decide) (by native_decide)⟩
     (.cons _ _ _ (.space _ _) (.nil _)) (by native_decide) (by native_decide)
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', ' ', ':', ' ', 'a'], 0⟩) _ _ _
@@ -28641,11 +28667,13 @@ lemma qDashA_frames : TFrames0 ⟨qDashA.toList, 0⟩ (postOf qDashA '-') := by
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
     (fun sp_mid ev_n h => ?_) rfl (by native_decide)
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
-      by native_decide, by native_decide, ⟨['?'], by native_decide⟩, by native_decide⟩
+      by native_decide, by native_decide, ⟨['?'], by native_decide⟩, by native_decide,
+      lineCol_of (['?']) (by native_decide) (by native_decide)⟩
     (by native_decide) (P191.sentinel_of (by native_decide)) (P191.mono_of (by native_decide))
     (pre_eq (by native_decide)) (step_eq (by native_decide)) (.inl rfl)
     ⟨.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
-      by native_decide, by native_decide, ⟨['?', ' '], by native_decide⟩, by native_decide⟩
+      by native_decide, by native_decide, ⟨['?', ' '], by native_decide⟩, by native_decide,
+      lineCol_of (['?', ' ']) (by native_decide) (by native_decide)⟩
     (.cons _ _ _ (.space _ _) (.nil _)) (by native_decide)
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['?', ' ', '-', ' ', 'a'], 0⟩) _ _ _
@@ -28825,7 +28853,8 @@ lemma colonA_seed : TFrames0 ⟨colonA.toList, 0⟩ (scanSeed colonA) := by
     .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -28856,7 +28885,8 @@ lemma endColonA_frames : TFrames0 ⟨endColonA.toList, 0⟩ (P182.afterSeedStep 
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide)
         (.cons _ (by native_decide) ' ' _ (by native_decide)
           (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
-      by native_decide, by native_decide, ⟨['.', '.', '.'], by native_decide⟩, by native_decide⟩, by simp,
+      by native_decide, by native_decide, ⟨['.', '.', '.'], by native_decide⟩, by native_decide,
+      lineCol_of (['.', '.', '.']) (by native_decide) (by native_decide)⟩, by simp,
     fun _ => hl, P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
   · show L4YAML.Proofs.LineOpenGuard.TailSuffix '\n'; unfold L4YAML.Proofs.LineOpenGuard.TailSuffix; decide
   · have h : (P182.afterSeedStep endColonA).peek? = some '\n' := by native_decide
@@ -29068,7 +29098,8 @@ lemma nlDashA_frames {s_prep s' : ScannerState}
     (ev_c := []) (ev := []) (m := 1)
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))))),
-      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
+      lineCol_of (['-']) (by native_decide) (by native_decide)⟩
     (by native_decide) (P191.sentinel_of (by native_decide)) (P191.mono_of (by native_decide))
     h_pre h_c (.inl rfl) (by subst he; native_decide)
     (.block 0 [] (fun sp_mid ev_n h => by
@@ -29096,7 +29127,8 @@ lemma nlQDashA_frames {s_prep s' : ScannerState}
     (ev_c := []) (ev := []) (m := 1)
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))))),
-      by native_decide, by native_decide, ⟨['?'], by native_decide⟩, by native_decide⟩
+      by native_decide, by native_decide, ⟨['?'], by native_decide⟩, by native_decide,
+      lineCol_of (['?']) (by native_decide) (by native_decide)⟩
     (by native_decide) (P191.sentinel_of (by native_decide)) (P191.mono_of (by native_decide))
     h_pre h_c (.inl rfl) (by subst he; native_decide)
     (.mapValue 0 [] (fun sp_mid ev_n h => by
@@ -29312,7 +29344,8 @@ lemma dashEnd_frames : TFrames0 ⟨dashEnd.toList, 0⟩ (P182.afterSeedStep dash
       (by have hp : (P182.afterSeedStep dashEnd).peek? = some '\n' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '.' _ (by native_decide) (.cons _ (by native_decide) '.' _ (by native_decide) (.cons _ (by native_decide) '.' _ (by native_decide) (.at_end _ (by native_decide))))),
-      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
+      lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', '\n', '.', '.', '.'], 0⟩) _ _ _
@@ -29339,7 +29372,8 @@ lemma dashStart_frames : TFrames0 ⟨dashStart.toList, 0⟩ (P182.afterSeedStep 
       (by have hp : (P182.afterSeedStep dashStart).peek? = some '\n' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.at_end _ (by native_decide))))),
-      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
+      lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', '\n', '-', '-', '-'], 0⟩) _ _ _
@@ -29445,7 +29479,8 @@ lemma dashADashB_frames : TFrames0 ⟨dashADashB.toList, 0⟩ (P182.afterSeedSte
       (by have hp : (P182.afterSeedStep dashADashB).peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))))),
-      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
+      by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
+      lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['-', ' ', 'a', '\n', '-', ' ', 'b'], 0⟩) _ _ _
@@ -29799,7 +29834,8 @@ lemma qAColonB_frames : TFrames0 ⟨qAColonB.toList, 0⟩ (P182.afterSeedStep qA
       (by have hp : (P182.afterSeedStep qAColonB).peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))))),
-      by native_decide, by native_decide, ⟨['?'], by native_decide⟩, by native_decide⟩, by simp, by native_decide,
+      by native_decide, by native_decide, ⟨['?'], by native_decide⟩, by native_decide,
+      lineCol_of (['?']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
   rw [hl]
   change TResumeFrames (TLYamlStream ⟨['?', ' ', 'a', '\n', ':', ' ', 'b'], 0⟩) _ _ _
@@ -29964,7 +30000,8 @@ lemma aB_seed : TFrames0 ⟨aB.toList, 0⟩ (scanSeed aB) := by
     ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide)
         (.cons _ (by native_decide) ' ' _ (by native_decide)
           (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -30104,7 +30141,8 @@ lemma dashNlAB_seed : TFrames0 ⟨dashNlAB.toList, 0⟩ (scanSeed dashNlAB) := b
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
     .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))))))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -30564,7 +30602,8 @@ lemma aBcD_seed : TFrames0 ⟨aBcD.toList, 0⟩ (scanSeed aBcD) := by
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
     .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) 'c' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'd' _ (by native_decide) (.at_end _ (by native_decide)))))))))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -30678,7 +30717,8 @@ lemma popStr_seed : TFrames0 ⟨popStr.toList, 0⟩ (scanSeed popStr) := by
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
     .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'c' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) 'd' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'e' _ (by native_decide) (.at_end _ (by native_decide))))))))))))))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 /-- The surface side a `:` lemma leaves: the cursor's indentation run from a line's start. -/
@@ -30897,7 +30937,8 @@ lemma openStr_seed : TFrames0 ⟨openStr.toList, 0⟩ (scanSeed openStr) := by
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
     .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'c' _ (by native_decide) (.at_end _ (by native_decide)))))))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -30999,7 +31040,8 @@ lemma dashStr_seed : TFrames0 ⟨dashStr.toList, 0⟩ (scanSeed dashStr) := by
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
     .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'c' _ (by native_decide) (.at_end _ (by native_decide)))))))))))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -31262,7 +31304,8 @@ lemma blkStr_seed : TFrames0 ⟨blkStr.toList, 0⟩ (scanSeed blkStr) := by
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
     .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '|' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'x' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'c' _ (by native_decide) (.at_end _ (by native_decide))))))))))))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -31454,7 +31497,8 @@ lemma dashAB_seed : TFrames0 ⟨dashABStr.toList, 0⟩ (scanSeed dashABStr) := b
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
     .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -31526,7 +31570,8 @@ lemma qAB_seed : TFrames0 ⟨qABStr.toList, 0⟩ (scanSeed qABStr) := by
     ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
     .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '?' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -31767,7 +31812,8 @@ lemma dq_seed : TFrames0 ⟨dqStr.toList, 0⟩ (scanSeed dqStr) := by
         (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'b' _ (by native_decide)
         (.at_end _ (by native_decide))))))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -31831,7 +31877,8 @@ lemma sq_seed : TFrames0 ⟨sqStr.toList, 0⟩ (scanSeed sqStr) := by
         (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'b' _ (by native_decide)
         (.at_end _ (by native_decide))))))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -32102,7 +32149,8 @@ lemma amp_seed : TFrames0 ⟨ampStr.toList, 0⟩ (scanSeed ampStr) := by
         (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'b' _ (by native_decide)
         (.at_end _ (by native_decide)))))))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -32194,7 +32242,8 @@ lemma tag_seed : TFrames0 ⟨tagStr.toList, 0⟩ (scanSeed tagStr) := by
         (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'b' _ (by native_decide)
         (.at_end _ (by native_decide)))))))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
@@ -32473,7 +32522,8 @@ lemma only_seed : TFrames0 ⟨onlyStr.toList, 0⟩ (scanSeed onlyStr) := by
         (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'b' _ (by native_decide)
         (.at_end _ (by native_decide))))))),
-      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
+      lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 /-- **`&x : b`: the anchor, then the `:` right behind the property run**, two steps off the hand-built
@@ -32688,6 +32738,55 @@ example : g4 = true := by native_decide
 example : g5 = true := by native_decide
 end P240
 
+namespace P241
+/-! **Priority 241 (item 641): `ScannerSurfCorr.line_col`.**  The field says a cursor just behind a
+line break is at column 0.  Read here off the input's characters at reached states, at states
+advanced by one or two characters and at preprocess landings; the control is the converse, which
+fails behind a byte-order mark. -/
+def behindBreak (i : String) (sc : ScannerState) : Bool :=
+  match P176.charIdx? i sc.offset with
+  | some k => k > 0 && (match i.toList[k - 1]? with
+    | some ch => ch == '\n' || ch == '\r'
+    | none => false)
+  | none => false
+/-- (states, behind a break, of those not at column 0; column 0, of those neither behind a break
+nor at offset 0; preprocess landings, behind a break, not at column 0). -/
+def walk (js : List Nat) (rows : List String) :
+    Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut ls := 0; let mut bad := 0; let mut z := 0; let mut conv := 0
+  let mut pn := 0; let mut pls := 0; let mut pbad := 0
+  for i in rows do
+    for sc0 in P166.statesOf i do
+      for j in js do
+        let sc := P176.advN j sc0
+        n := n + 1
+        if behindBreak i sc then
+          ls := ls + 1
+          if sc.col != 0 then bad := bad + 1
+        if sc.col == 0 then
+          z := z + 1
+          if !(behindBreak i sc || sc.offset == 0) then conv := conv + 1
+        match scanNextToken_preprocess sc with
+        | .ok (some (sp, _)) =>
+          pn := pn + 1
+          if behindBreak i sp then
+            pls := pls + 1
+            if sp.col != 0 then pbad := pbad + 1
+        | _ => pure ()
+  return (n, ls, bad, z, conv, pn, pls, pbad)
+/-- The fifth component is the control. -/
+def g1 : Bool := walk [0] P234.rows == (4152, 43, 0, 946, 15, 3412, 528, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (8304, 778, 0, 782, 0, 6039, 865, 0)
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+/-- The field read at the stream's start: an empty prefix has no last character. -/
+example (input : String) : ∀ pre b, input.toList = pre ++ input.toList → pre.getLast? = some b →
+    L4YAML.CharPredicates.isLineBreakProp b → (ScannerState.mk' input).col = 0 :=
+  (L4YAML.Proofs.CouplingBridge.initial_corr input input.toList
+    (L4YAML.Proofs.CouplingBridge.chars_from_zero_toList input)).line_col
+end P241
+
 namespace P238Test
 def testStepForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
   check state "P238 G1 3249 returned steps from reached states: each has a returned preprocess with a free span; 376 marker steps by the lemma's reading, 0 disagreeing with the tokens; 2873 others, 0 not free" P238.g1
@@ -32703,6 +32802,11 @@ def testDocumentBase (state : IO.Ref TestCollector) : IO Unit := do
   check state "P240 G4 states advanced by 1 / 2 characters: 782 states and 730 landings at a line start, all at column 0" P240.g4
   check state "P240 G5 738 end-of-input states are free from their base" P240.g5
 end P240Test
+namespace P241Test
+def testLineCol (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P241 G1 43 reached states and 528 preprocess landings just behind a line break are at column 0; control: 15 of 946 column-0 states are neither behind a break nor at offset 0" P241.g1
+  check state "P241 G2 states advanced by 1 / 2 characters: 778 states and 865 landings behind a break, all at column 0" P241.g2
+end P241Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -33243,6 +33347,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P237Test.testFlowKeyLift state
   P238Test.testStepForbiddenFree state
   P240Test.testDocumentBase state
+  P241Test.testLineCol state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

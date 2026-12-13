@@ -621,7 +621,7 @@ lemma GStar_SSWhite_chars {s s' : SurfPos} (h : GStar SSWhite s s') :
 
 lemma corr_of_comments {sc : ScannerState} {sp : SurfPos} (hcorr : ScannerSurfCorr sc sp)
     (cs : Array (YamlPos × String)) : ScannerSurfCorr { sc with comments := cs } sp :=
-  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
 
 /-- After `skipWhitespace` over a non-empty white run, the character behind the scanner is white. -/
 lemma peekBack_white_of_whites {sc sc₁ : ScannerState} {s s₁ : SurfPos}
@@ -975,7 +975,7 @@ lemma scanBlockScalar_accepts (sc : ScannerState) {sp sp₁ sp₂ sp₃ sp' : Su
       ScannerSurfCorr { (sc₃.emitAt sc.currentPos (.scalar content style)) with
           simpleKeyAllowed := true, simpleKey := { possible := false } } sp' := by
     intro content style
-    exact ⟨hc₃'.chars_from, hc₃'.col_eq, hc₃'.end_eq, hc₃'.input_prefix, hc₃'.indent_cols_nonneg⟩
+    exact ⟨hc₃'.chars_from, hc₃'.col_eq, hc₃'.end_eq, hc₃'.input_prefix, hc₃'.indent_cols_nonneg, hc₃'.line_col⟩
   unfold scanBlockScalar
   simp only [hhd, hnl]
   unfold scanBlockScalarBody

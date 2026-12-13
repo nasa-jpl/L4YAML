@@ -98,7 +98,7 @@ def scSeed (input : String) : ScannerState :=
 lemma corrSeed (input : String) :
     ScannerSurfCorr (scSeed input) ⟨input.toList, 0⟩ :=
   let h := initial_corr input input.toList (chars_from_zero_toList input)
-  ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩
+  ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩
 
 /-- **The producer's premise set does not entail the datum.**
 
@@ -340,7 +340,7 @@ def expectedCensus : String :=
 -- the five directive loops' and two directive bodies' `…_inline`, `skipToContentLoop_forbiddenFree`, `skipToContent_forbiddenFree`, `scanDirective_forbiddenFree`) hold a cursor tie and conclude a `[206]`-free span, not a stream.
 -- 2026-12-13 (item 638): corrHyp 704 → 731 — the whole-step walk of `ForbiddenFree.lean` (the leaf `…_inline` lemmas, the four `dispatch…_forbiddenFree`,
 -- `scanNextToken_preprocess_forbiddenFree`, `scanNextToken_forbiddenFree`) holds a cursor tie and concludes a `[206]`-free span, not a stream.
-  "corrHyp=732 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+  "corrHyp=733 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=

@@ -1242,7 +1242,7 @@ lemma scanNextToken_witness {s s' : ScannerState} {sp sp_start : SurfPos}
               have h_pcorr2 : ScannerSurfCorr sp2 sp_pos := by
                 rw [← h_sp2]
                 exact ⟨h_pcorr.chars_from, h_pcorr.col_eq, h_pcorr.end_eq, h_pcorr.input_prefix,
-                  h_pcorr.indent_cols_nonneg⟩
+                  h_pcorr.indent_cols_nonneg, h_pcorr.line_col⟩
               have h_pk2 : sp2.peek? = some c := by rw [← h_sp2]; exact h_pk
               have h_pl2 : c = '?' → sp2.inFlow = false → QuestionLanding sp_start sp2.col sp_pos := by
                 rw [← h_sp2]; exact h_pl

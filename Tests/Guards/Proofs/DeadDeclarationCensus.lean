@@ -232,7 +232,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `flowKey_of_closedNode`), reached from the adversarial file only until the flow key's close reads them; A-orphan 87 → 85
 -- (shrink-only, down): `tFlowContent_suffix` and `tCFlowJsonContent_suffix` (UniqueFlow) are now read outside their own block.
 def expectedDeadCensus : String :=
-  "population=14452 thm=10482 def=2578 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6254 thm=4486 A-campaign=1443 A-orphan=85 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14454 thm=10484 def=2578 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6254 thm=4486 A-campaign=1443 A-orphan=85 C-api=1248 D-test-only=482 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
