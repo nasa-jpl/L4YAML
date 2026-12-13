@@ -58102,3 +58102,55 @@ The 15 H1 exceptions all stand just behind a byte-order mark: the scanner's colu
 **Gates.**  `lake build` 2,671 jobs, exit 0, 12 warnings.  Pins moved: `DeadDeclarationCensus` population 14408 → 14423, unreached 6210 → 6225, A-campaign 1399 → 1414 (the fifteen lemmas), and `A-orphan` 87 → 85, shrink-only and down: `tFlowContent_suffix` and `tCFlowJsonContent_suffix` are now read outside their own `mutual` block (named from their references; the census gives the count).  Before the eight `arm_*` and the two named key instances were written the same census read `A-orphan` 95: a structurally recursive `mutual` lemma that only its siblings call is an orphan to it.  `SurfaceSpanCensus` `expectedDemand` leaves 6/0 → 6/11 (population): the eleven T twins are the S leaves' first users outside `FlowKeyLift`.  `adversarialinstantiation` 65,454 / 65,454.  `#print axioms` of the fifteen library lemmas: `propext` only.  Text gates (`check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`), `census-dashboard -- --check` and `dead-census -- --check` green.  `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `check-hygiene` clean (0 sorries, 0 unvalidated axioms).  `run-all-tests` not run.
 
 **NEXT — the implicit key on the frames, continued.**  (1) The flow key's close as a producer of `TKeyFramesOn false`: `flow_fold_step`'s close exports the closed content beside `Depth0` (`∃ sp_tok evs, TFlowContent m .flowOut sp_base sp_tok evs` with the cursor's correspondence), priced first by a flip of that conclusion; the flow side of the fold (`BF`) then freezes the entry's route at the open, as `keyContentOn_of_entry` does for a scalar, and `flowKey_of_closed` supplies the witness, its residue to be refuted from the scanner's line at the close.  (2) A second property as a step of the run's state; instances of a property key off a park and as a later entry.  (3) Item 633's NEXT (2) and (3) stand as written.  Language side: item 634's NEXT, on the owner's word.  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 638 (2026-12-13)
+
+**The `[206]` fact for a whole `scanNextToken` step PAID (`scanNextToken_forbiddenFree`, over 28 leaf, dispatcher and preprocess lemmas in `ForbiddenFree.lean`) and INSTANTIATED (`P238`: 0 exceptions on 8173 returned steps and 321466 preprocess spans); standard axioms and the scalar walks' existing `native_decide` sites only; no shared file edited.**  A returned step either is a document marker's own (the preprocess lands at column 0 on a document boundary and the structural dispatch returns the step) or consumes a `[206]`-free span; in both the preprocess span is free.
+
+**The mandate.**  Item 637 is the trace lane's, not written when this is (declared gap).  Item 636's NEXT, language side: "the document base as an index of `PendingNode`, alone and with no new obligation, coordinated with the trace lane; then the `[206]` premise on every continuation result".  **Departure, announced to the owner before any edit (2026-12-13); no objection was recorded, and no approval either.**  An index no field mentions is unconstrained: every lemma holds for any value of it, which is what Rule 8 forbids.  The base means something only with its field "the span from the base to the cursor is `[206]`-free", and that field's step case is the fact for a whole `scanNextToken` step, which the library held only for the sub-walks (items 629, 630, 632 and the plain and quoted walks).  So: this step lemma first; the index and its field together next.  Capstone: `parse_iff_grammar` (through `parse_iff_grammar_of_gap`); chain: this lemma → the `[206]` field of the accumulation invariant → the routes' `[206]` premise (item 634) → the `[206]` restatement of `SLBareDocument` → `IffGap.verdict`.
+
+**The statement** (`ScannerSurfCorr sc sp`, `scanNextToken sc = .ok (some s')`):
+
+```lean
+∃ s_pre c sp_m,
+  scanNextToken_preprocess sc = .ok (some (s_pre, c)) ∧
+    ScannerSurfCorr s_pre sp_m ∧ SForbiddenFree sp sp_m ∧
+    ((s_pre.col = 0 ∧ atDocumentBoundary s_pre = true ∧
+        scanNextToken_dispatchStructural s_pre c = .ok (some s')) ∨
+      ∃ sp', ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp')
+```
+
+No premise beside the surface correspondence.  The left disjunct is informative (it names the dispatcher that returned the step); there is no `∨ True`, no carrier and no index.
+
+**How it is paid.**  The preprocess is proved in prefix form (`skipToContentLoop_forbiddenFree_append`, `scanNextToken_preprocess_forbiddenFree`: a span free behind the landing is free from the start), from which item 632's lemma is now derived.  Each indicator, anchor, alias and tag leaf stays on its line (`…_inline`, 17 lemmas) and `free_of_inline` turns that into a free span given that the start is not a marker; the four `dispatch…_forbiddenFree` lemmas read the leaves and the scalar walks; `dispatchStructural_none_not_boundary` gives the later dispatchers "not a document boundary at column 0" once the structural dispatch has declined.  `ForbiddenFree.lean` now imports `ScanStrictCoupling` and `ScannerPlainScalarValid`.
+
+**Predictions.**  None were written before the proof built; five were written before `P238` ran (Q1–Q5, below).  The statement had been read once before the proof, as item 634's S (`P234` G1 / G2), in a different shape: by emitted token, not by the preprocess landing.
+
+**The reading** (`P238`, pinned by `native_decide`; rows: `P234.rows`).
+
+| Reading | Runs | Exceptions |
+|---|---:|---:|
+| Returned steps, reached states: a returned preprocess with a free span (G1) | 3249 | 0 |
+| — marker steps by the lemma's reading; disagreeing with "a marker token was emitted"; not returned by the structural dispatch | 376 | 0; 0 |
+| — other steps, span not free | 2873 | 0 |
+| Returned steps, states advanced 1 / 2 characters (G2): marker; other | 412; 4512 | 0; 0 |
+| Preprocess loop as a prefix, fuel 0 / 1 / 2 / own, landing to each of the next 7 positions with a free span (G3) | 321466 | 0 |
+| Control: the same one character past the landing (G4) | 335264 | 19857 not free |
+
+`P238.step_free` instantiates the lemma itself.
+
+**What the reading does not say.**  The tally reads spans by `P176.spanFree`, not `SForbiddenFree`; the lemma is what is proved.  The 29 new lemmas have no library reader: the reader is the `[206]` field, the next item, and the dead census moves away from its goal until then.  The lemma says nothing about a step that returns `none` (end of input) or is refused.  It does not say the marker's own span is free: a marker step's conclusion stops at the marker.
+
+**Predictions, scored.**
+
+| | Prediction | Result |
+|---|---|---|
+| Q1 | 3249 returned steps, each with a returned preprocess, 0 preprocess spans not free | HELD |
+| Q2 | the lemma's marker reading agrees with the emitted token: 376, 0 disagreements | HELD |
+| Q3 | 2873 other steps, 0 not free; advanced: 4512 + 412, 0 | HELD |
+| Q4 | prefix form: 0 exceptions on more than 100000 pairs | HELD: 321466 |
+| Q5 | the control one character past the landing fails at least once | HELD: 19857 |
+
+**Gates.**  Library: `ForbiddenFree.lean` only (+705 / −11 lines; 29 new lemmas, `skipToContentLoop_forbiddenFree` re-derived).  Pins moved, all population, none shrink-only, all caused by the new lemmas (which declaration moved which per-function reading was not read off the census): `ProducerDerivation` `corrHyp` 705 → 732; `DispatchPrice` `stepHolders` 2232 → 2247, `dispHolders` 456 → 461, `scanNextToken_dispatchContent` decls 206 → 207, `scanNextToken_preprocess` decls 315 → 316; `ParkGapWidth` the same two holders and `scanNextToken_dispatchBlockIndicators` holders 159 → 160; `GateVocabulary` names 117 → 119, mentions 542 → 546; `DeadDeclarationCensus` population 14408 → 14437, unreached 6210 → 6239, A-campaign 1399 → 1428.  `GhostIndexCensus` unmoved.  `Tests/AdversarialInstantiation.lean`: `P238`, `P238Test`.  `Scripts/Docs/ClosureLog.lean`: gap row for item 637; item 635's dropped.  Axioms (`#print axioms` on 17 of the declarations, the step lemma and the four dispatchers among them): `propext`, `Classical.choice`, `Quot.sound`; `dispatchContent_forbiddenFree` and `scanNextToken_forbiddenFree` also hold the two `native_decide` sites of `isPlainSafe_not_newline`, as `scanPlainScalar_forbiddenFree` already did; no `sorryAx`.  Full `lake build` exit 0 (2671 jobs, 12 warnings) on the tree merged with item 635; `lake run run-all-tests` green (adversarial 65457 / 65457); `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` green.  `suiterunner`, `eventscore` and `check-hygiene` not run.
+
+**NEXT —** language side: the document base as an index of `PendingNode` **together with** its field "the span from the base to the scanner's cursor is `[206]`-free" — priced by flip first, then built, its step case paid by `scanNextToken_forbiddenFree` and its marker case by moving the base; coordinated with the trace lane before the first edit of `StreamAccum.lean`.  Then the `[206]` premise on every continuation result (`TERMINAL-PREMISE-634`), with item 636's R in its H2 form proved where the route sites read it; then the `[206]` restatement of the grammar (`FLIP-206-ROUTES-634`).  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 635's.  Surface side: item 602's NEXT, which this entry does not replace.
