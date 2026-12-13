@@ -33062,7 +33062,7 @@ lemma root_colon (input : String) (n : Nat) (hcheck : rootChecks input n) :
       obtain ⟨⟨⟨⟨⟨po, pc⟩, poss⟩, kcol⟩, pl⟩, -⟩ := prep
       obtain ⟨sp, hp⟩ := ScanStrictCoupling.scanNextToken_preprocess_corr _ _ corr _ _ he
       have pin := (ScannerBound.preprocess_preserves_bound _ _ _
-        (.refl _ (StreamAccum.corr_offset_le corr) (StreamAccum.corr_isValid corr)) corr.end_eq he).input_eq
+        (.refl _ (CouplingBridge.corr_offset_le corr) (CouplingBridge.corr_isValid corr)) corr.end_eq he).input_eq
       obtain rfl := start hp po pc (pin.trans inp)
       have stream : TSLYamlStream key (s 0) key [] [] [] := by
         refine ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), ?_⟩
