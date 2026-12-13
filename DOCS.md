@@ -57585,7 +57585,7 @@ Two corrections the runs forced.  The branch "no key and no pending `?`" of `sca
 | X7 | 0 exceptions off X3 | 0, on all 285 | HELD |
 | X8 | slot in bounds; tokens behind it strictly right | in bounds 168 / 168; strict test fails 168 / 168, weak test 0 | HELD on the bound, REFUTED on the column |
 
-**Gates.**  `Tests/AdversarialInstantiation.lean`: namespace `P224` (two `#guard`s, 2 checks), adversarial tests 65411 → 65413.  No guard pin moved and no library file changed.  Full `lake build` (2671 jobs) exit 0; `lake run run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` pass.  Not run: suiterunner, eventscore, `check-hygiene`.  Item 622 stays a declared gap.
+**Gates.**  `Tests/AdversarialInstantiation.lean`: namespace `P224` (two `#guard`s, 2 checks), adversarial tests 65411 → 65413.  No guard pin moved and no library file changed.  Full `lake build` (2671 jobs) exit 0; `lake run run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` pass.  Not run: suiterunner, eventscore, `check-hygiene`.
 
 **NEXT —** the cover's `∨ True`, continued.  (1) Read who holds "no `.blockEntry` token behind the key's slot" at a `:` with a key (`EntryBoundaryLayout.lean`, `PendingKeySound.lean`, `ScalarWalkColFloor.LiveKeyTop`'s `KeyFollower`), and what gives the token array of `s'` below `StreamAccum.lean` (`scanValue_tokens` stands above it); instantiate the candidate before stating it.  (2) On the owner's word: prove S1–S3 in a file below `StreamAccum.lean`, each with its caller named, and the writer's fact per producer from them; then the guarded restatement of `pendingProps.h_closeFEV` and `pendingBlockContent.h_closeFV` in one trial, the `GhostIndexCensus` reading taken off the build.  (3) Item 623's (2): `IndentStackBase.SentinelBase sc` at the callers of `colon_fires_implicit_key`, `colon_fires_props_key` and `indicator_open_map`.  (4) Item 610's (2), item 608's (2)–(3) and item 604's (3)–(4), unchanged.  Trace side: the trace lane's latest NEXT, which this entry does not replace.
 
@@ -57654,3 +57654,49 @@ Two corrections the runs forced.  The branch "no key and no pending `?`" of `sca
 **Gates.**  `lake build` 2,671 jobs, exit 0, 12 warnings.  No pin moved: the library change is inside the proof of `keyStay_of_frames0`.  Text gates, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` green.  `adversarialinstantiation` 65,425 / 65,425 (65,426 with `g3` added on review, with the build — 2,671 jobs, 12 warnings, no pin moved — the text gates, dashboard and dead census repeated); `run-all-tests` exit 0; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358.  Axioms: `P226.tally`, `P226.g1`, `P226.g2`, `P226.g3`, `P226Test.testKeyBehindOpenPark` the standard three; `keyStay_of_frames0` the standard three plus the `native_decide` call sites of the content dispatch, as before; `P226.openStr_seed`, `P226.openStr_keep`, `P226.dashStr_seed`, `P226.dashStr_keep` the standard three plus their own and the lemmas' `native_decide` call sites.  No `sorryAx`.
 
 **NEXT —** the implicit key on the frames, continued.  (1) `h_key` at a line's start: carry `sc.col = 0 → sc.simpleKeyAllowed = true` on `TFrames0` (priced first by flip: the producers of `TFrames0` that must supply it; the block scalar's content step is the only one that reaches column 0), then discharge `h_key` in `keyStay_of_frames0` and `colonStay_of_frames0` from the preprocess's save.  (2) The 4 compact keys (`- a: b`, `? a: b`) off the `-` / `?` park's own line, by `compactMapOpen`'s route.  (3) The quoted, flow and property keys (16: `ImplicitKeyHead.json` and the property run), each a second producer of `TKeyFramesOn` beside `keyContentOn_of_landing`.  (4) An instance of `keyContent_of_frames0` behind `---`, and of `keyStay_of_frames0` behind an open `?`.  (5) Item 618's NEXT (1), (3) and (4) stand as written; of its (2), the indentless `-`, the `OpenFinished` residue and `finish` remain.  The under-run side of `flowOpen` stays held.  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 627 (2026-12-13)
+
+**The guarded value-line tail with a reader of `pendingMapValue.h_noSeq` STATED and PRICED (`TAIL-GUARD-READER-627`: 13 errors / 3 declarations, the reader itself 0); the writer fact's proof (PR #476) RECORDED; no `∨ True` removed; no library edit.**  The reader's left-side write of `pendingProps.h_closeFEV` elaborates, but it asks for the guard *after* the content step and the field holds it *before*, and its cover cannot be relayed (the source floors at `n + 1`, the field at `n`), so one `Or.inr trivial` leaves and one enters the same term.  No build of the library changes; item 626 (the trace lane's, not landed) is a declared gap.
+
+**The mandate.**  Item 624's NEXT is the fallback lane's: "read who can hold `no - token behind the key's slot`".  It is answered by PR #476, recorded here, not by this item's own work.  This item is the step after it: the guarded restatement of item 617 with a reader of the fact PR #476 proves.  Item 625's NEXT (the trace lane's) stands as written and is not answered here.
+
+**PR #476, recorded** (commit `8d2456ce`, merged between items 624 and 625 without an entry; its description calls itself "item 620", which is another item).  It adds the scanner invariant `SavedKey.Inv` (past the two token slots of a live saved key no `-` token has been emitted), proved at the start state and across every scanner step and threaded through `scanLoop_grammar_prod`, and the field `pendingMapValue.h_noSeq`: `ValueTail.openAt sc n = false`, item 617's guard false on the park's column, spelled out.  All six producers of the park prove the field (item 620's corrected price: 6 sites); none takes it as a premise.  The field and the invariant read the scanner state only: `GhostIndexCensus` stays `ghost=74 or=140`, the `∨ True` positions stay 258.  `inrTrivial` 444 → 440 on that merge is the elaborated term of `accum_block_pending` (45 → 41), with no position or supply class changed: not a payment.  Read on the merged tree: full build, `run-all-tests` and the gates below pass; the nine new lemmas printed use the standard three axioms, and `colon_open_map_implicit`, `colon_open_map_props`, `compact_open_map`, `scanLoop_grammar_prod` add `native_decide` axioms only.  Until this item the field had no reader.
+
+**The statement.**  The two fields as item 617 guards them (with `G c := openAt sc c`):
+
+- `pendingProps.h_closeFEV`: `∀ sp_m, SBlockNode n .blockIn sp_node sp_m → KeyFrames … ks sp_m ∧ (G ne = true → ∀ sp_end, SCompactSeqTail ne sp_m sp_end → KeyFrames … ks sp_end)`;
+- `pendingBlockContent.h_closeFV`: the same over `SSLComments sp_gram sp_mid` and `G n`;
+- `accum_flow_open_depth0` paid from the first conjunct (item 620);
+- the reader: `accum_content_on_pendingMapValue_indented` takes `(h_noSeq' : openAt s' n = false)` (spelled out) and writes `pendingProps.h_closeFEV` as `Or.inl` from `h_closeFV108`: `ne := n`, the frames at the node's end are `closeFV`, the guarded part is refuted by `h_noSeq'`, and the cover is `Or.inr trivial`.  Where `h_closeFV108` is `PackAlt` the write stays `PackAlt` (`PackAlt.step_content`).
+
+**Predictions** (written before the flip ran).  R1: item 620's three patches still anchor on this tree.  R2: 13 errors / 4 declarations (item 620's 12 / 3 plus the reader's one caller).  R3: the reader has 0 errors.  R4: the cover cannot be relayed (floor `n + 1` against `n`), so the reader's `Or.inr trivial` count does not change.  R5: no lemma of the library carries the guard across a content step.
+
+**The reading** (`scripts/flips/item627_tail_guard_reader_627.json`, five patches, one build round, so a floor; the source restored identically and the restored tree rebuilt).
+
+| Declaration | Sites | What |
+|---|---:|---|
+| `accum_content_on_pendingMapValue_indented` | 0 | the `Or.inl` write elaborates |
+| `accum_content_pending` | 8 | 7 relays of the old shape; 1 call of the reader, which must supply `h_noSeq'` |
+| `accum_content_on_pendingBlock_indented` | 4 | relays of the old shape |
+| `accum_block_pending` | 1 | relay of the old shape |
+
+Against item 620's `TAIL-GUARD-FLOWOPEN-620` (12 / 3) the reader costs one site, at its one caller.  That caller holds `h_noSeq` at `sc`; the premise is at `s'`, after the preprocess and the dispatch of a property run.  The library has no lemma that carries `openAt … = false` across a step: the only lemma named for it, `ValueTail.noSeq`, reads one state.  That relay (a property run emits no `-` token and pushes no sequence level, and the preprocess before it only pops) is the proof this line still needs.
+
+**Test.**  No new test.  The relay's statement was tallied by `P220` (item 620): behind a `:` the guard is false and stays false across a property step, 0 exceptions on 30 steps, on the `:` token's column and the nearest key's.  That is not the park's own index, and it is a tally, not a proof.  A departure from "test before pricing", said here.
+
+**What it buys.**  The reader's write of `pendingProps.h_closeFEV` (`Or.inr trivial`, item 199's punt) becomes `Or.inl` wherever the park's `h_closeFV108` is, and one `Or.inr trivial` (the cover) enters the same term: net zero on `inrTrivial` at this step.  The 12 other sites are relays of the restated shape.  The statement is payable; by itself it removes no fallback.
+
+**Predictions, scored.**
+
+| | Prediction | Verdict |
+|---|---|---|
+| R1 | the three patches anchor | HELD (`--dry`: 5 anchors) |
+| R2 | 13 errors / 4 declarations | HALF: 13 errors, 3 declarations — the reader's caller, `accum_content_pending`, was already among item 620's three |
+| R3 | the reader has 0 errors | HELD |
+| R4 | the cover is not relayable | HELD by reading (`Floor lo (n + 1) ks` does not give `Floor lo n ks`); not built |
+| R5 | no step lemma for the guard | HELD by reading; a search, so not a proof of absence (§1) |
+
+**Gates.**  No guard pin moved and no library file changed; `Tests/AdversarialInstantiation.lean` unchanged.  `Scripts/Docs/ClosureLog.lean`: gap row `(626, "item-627-2026-12-13")`.  Item 624's stale sentence about item 622 as a gap is removed where it stood (§5).  Full `lake build` exit 0; `lake run run-all-tests` green; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` pass.  Not run: suiterunner, eventscore, `check-hygiene`.
+
+**NEXT —** the fallback lane is parked here, priced: the guarded restatement costs 13 sites and one new step lemma (`openAt` false across a property run's content step) and removes no `∨ True` until the cover's floor at the reader is also carried.  Whoever resumes it states and tests that step lemma on the park's own index first.  The trace lane's NEXT is item 625's (and item 626's when it lands).  Surface side: item 602's NEXT, which this entry does not replace.
