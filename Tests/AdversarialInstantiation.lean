@@ -31591,6 +31591,201 @@ def testCompactKey (state : IO.Ref TestCollector) : IO Unit := do
   check state "P231 G1 the 4 compact keys: 3 behind `-`, 1 behind `?`, each one space right of a park that allows a simple key, one column right of the top level, the `:` pushing" P231.g1
   check state "P231 G2 a tab between the `-` / `?` and the key is refused; `- a: b⏎  c: d` is accepted and `- a: b⏎ c: d` refused" P231.g2
 end P231Test
+
+namespace P233
+/-! **Priority 233 (item 633): the quoted key.**
+`P219`'s implicit-key `:` whose key's step dispatched a quoted scalar: the quote, the token behind the
+key, its landing against the top level, whether directives are allowed, whether the key's step is the
+step right before the `:` and stays on its line, the characters between the scalar's end and the `:`,
+and the levels across the `:`.  Predictions Q1–Q5: item 633 (committed before this instrument). -/
+open L4YAML L4YAML.Scanner
+
+def tally (rows : List String) : List (String × Nat) := Id.run do
+  let mut t : List (String × Nat) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      let arr := sts.toArray
+      for i in [1:arr.size] do
+        let ((pre : ScannerState), (post : ScannerState)) := arr[i]!
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some ((prep : ScannerState), c)) =>
+            if c == ':' && prep.simpleKey.possible && prep.simpleKey.pos.offset < prep.offset then
+              let mut key := "notFound"
+              let mut quoted := false
+              for j in [0:i] do
+                let ((pk : ScannerState), (tk : ScannerState)) := arr[j]!
+                match scanNextToken_preprocess pk with
+                | .ok (some ((qk : ScannerState), ck)) =>
+                  if qk.offset == prep.simpleKey.pos.offset then
+                    let (kj, _) := P160.kindOf (pk.tokens.toList.map (·.val))
+                    let wh := match (P191.lv qk).head? with
+                      | some (w, _) => if w == qk.col then "at" else if w < qk.col then "right" else "left"
+                      | none => "none"
+                    quoted := P219.clsOf ck == "quoted"
+                    key := s!"{ck}|{kj}|{wh}|dir={pk.allowDirectives}|prev={j + 1 == i}|oneLine={tk.line == qk.line}|gap={prep.offset - tk.offset}"
+                | _ => pure ()
+              if quoted then
+                let lvl := if (P191.lv post).length == (P191.lv pre).length + 1 then "push"
+                  else if (P191.lv post).length == (P191.lv pre).length then "keep" else "other"
+                t := P111.bumpS t s!"{lvl}|{key}"
+          | _ => pure ()
+    | none => pure ()
+  return t
+
+def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+/-- G1 (Q1): the 6 (3 double-quoted, 3 single-quoted): all at the root where directives are allowed,
+the key's step right before the `:` and on its line, the `:` right behind the closing quote, a push. -/
+def expected : List (String × Nat) :=
+  [("push|\"|streamStart|none|dir=true|prev=true|oneLine=true|gap=0", 3),
+   ("push|'|streamStart|none|dir=true|prev=true|oneLine=true|gap=0", 3)]
+def g1 : Bool := corpus == expected
+#guard g1
+
+def dqStr : String := "\"a\": b"
+/-- `dqStr` behind its quoted key. -/
+def dq1 : ScannerState := P214.contS (P205.prepS (scanSeed dqStr)) '"'
+-- Refutable: accepted; `dq1` is the scanner's own first step, on the key's line, the key saved and
+-- possible at column 0, no level; the `:` opens the mapping level at the key's column.
+#guard (scan dqStr).toOption.isSome && reprStr dq1 == reprStr (P182.afterSeedStep dqStr) &&
+  dq1.simpleKey.possible && dq1.simpleKey.pos.col == 0 && dq1.line == 0 && dq1.col == 3 &&
+  P191.lv dq1 == [] &&
+  (match scanNextToken dq1 with | .ok (some s2) => P191.lv s2 == [(0, false)] | _ => false)
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- The frames' state at the seed of `"a": b`, built by hand: no level, the `noPending` park. -/
+lemma dq_seed : TFrames0 ⟨dqStr.toList, 0⟩ (scanSeed dqStr) := by
+  have hl : levelsOf (scanSeed dqStr) = [] := by native_decide
+  refine ⟨false, ⟨dqStr.toList, 0⟩, ⟨dqStr.toList, 0⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
+    ⟨.cons _ (by native_decide) '"' _ (by native_decide)
+        (.cons _ (by native_decide) 'a' _ (by native_decide)
+        (.cons _ (by native_decide) '"' _ (by native_decide)
+        (.cons _ (by native_decide) ':' _ (by native_decide)
+        (.cons _ (by native_decide) ' ' _ (by native_decide)
+        (.cons _ (by native_decide) 'b' _ (by native_decide)
+        (.at_end _ (by native_decide))))))),
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- **`"a": b`: the quoted key, then its `:`**, two steps off the hand-built seed: `keyContent_of_frames0`
+(the quoted scalar is the key's state, `[193]`'s JSON key) and `keyColon_of_keyFrames0` (the `:` opens the
+level); the scanner premises are decided on the named states, the residue sides kept. -/
+lemma dq_open {p1 t1 p2 s2 : ScannerState}
+    (h_pre1 : scanNextToken_preprocess (scanSeed dqStr) = .ok (some (p1, '"')))
+    (h_c1 : ContentStep p1 t1 '"')
+    (h_pre2 : scanNextToken_preprocess t1 = .ok (some (p2, ':')))
+    (h_c2 : IndicatorStep p2 s2 ':') :
+    TFrames0 ⟨dqStr.toList, 0⟩ s2 ∨
+      (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p2 sp_prep ∧ sp_prep.col = p2.col ∧
+        ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
+      ContentResidue ⟨dqStr.toList, 0⟩ (scanSeed dqStr) p1 '"' ∨
+      KeyResidue ⟨dqStr.toList, 0⟩ (scanSeed dqStr) p1 := by
+  have he1 := P205.prepS_eq h_pre1
+  have ht1 : t1 = dq1 := by
+    have h := h_c1.2.2
+    subst he1
+    unfold dq1 P214.contS P146.ad
+    rw [h]
+  have he2 := P205.prepS_eq h_pre2
+  rcases keyContent_of_frames0 dq_seed (by native_decide) h_pre1 h_c1 (by decide)
+    (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
+  · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
+      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2
+      (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
+      (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
+      (fun l h => by
+        subst he2; subst ht1
+        have : (P205.prepS dq1).explicitKeyLine = none := by native_decide
+        rw [this] at h; cases h) with h | h
+    · exact .inl h
+    · exact .inr (.inl h)
+  · exact .inr (.inr (.inl hr))
+  · exact .inr (.inr (.inr hr))
+  · exact absurd hl (by subst he1; native_decide)
+
+def sqStr : String := "'a': b"
+/-- `sqStr` behind its quoted key. -/
+def sq1 : ScannerState := P214.contS (P205.prepS (scanSeed sqStr)) '\''
+-- Refutable: accepted; `sq1` is the scanner's own first step, on the key's line, the key saved and
+-- possible at column 0, no level; the `:` opens the mapping level at the key's column.
+#guard (scan sqStr).toOption.isSome && reprStr sq1 == reprStr (P182.afterSeedStep sqStr) &&
+  sq1.simpleKey.possible && sq1.simpleKey.pos.col == 0 && sq1.line == 0 && sq1.col == 3 &&
+  P191.lv sq1 == [] &&
+  (match scanNextToken sq1 with | .ok (some s2) => P191.lv s2 == [(0, false)] | _ => false)
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- The frames' state at the seed of `'a': b`, built by hand: no level, the `noPending` park. -/
+lemma sq_seed : TFrames0 ⟨sqStr.toList, 0⟩ (scanSeed sqStr) := by
+  have hl : levelsOf (scanSeed sqStr) = [] := by native_decide
+  refine ⟨false, ⟨sqStr.toList, 0⟩, ⟨sqStr.toList, 0⟩, [], [], [],
+    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide),
+    ⟨.cons _ (by native_decide) '\'' _ (by native_decide)
+        (.cons _ (by native_decide) 'a' _ (by native_decide)
+        (.cons _ (by native_decide) '\'' _ (by native_decide)
+        (.cons _ (by native_decide) ':' _ (by native_decide)
+        (.cons _ (by native_decide) ' ' _ (by native_decide)
+        (.cons _ (by native_decide) 'b' _ (by native_decide)
+        (.at_end _ (by native_decide))))))),
+      by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide⟩, by simp, fun _ => hl,
+    P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
+
+open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
+/-- **`'a': b`: the quoted key, then its `:`**, two steps off the hand-built seed: `keyContent_of_frames0`
+(the quoted scalar is the key's state, `[193]`'s JSON key) and `keyColon_of_keyFrames0` (the `:` opens the
+level); the scanner premises are decided on the named states, the residue sides kept. -/
+lemma sq_open {p1 t1 p2 s2 : ScannerState}
+    (h_pre1 : scanNextToken_preprocess (scanSeed sqStr) = .ok (some (p1, '\'')))
+    (h_c1 : ContentStep p1 t1 '\'')
+    (h_pre2 : scanNextToken_preprocess t1 = .ok (some (p2, ':')))
+    (h_c2 : IndicatorStep p2 s2 ':') :
+    TFrames0 ⟨sqStr.toList, 0⟩ s2 ∨
+      (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p2 sp_prep ∧ sp_prep.col = p2.col ∧
+        ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
+      ContentResidue ⟨sqStr.toList, 0⟩ (scanSeed sqStr) p1 '\'' ∨
+      KeyResidue ⟨sqStr.toList, 0⟩ (scanSeed sqStr) p1 := by
+  have he1 := P205.prepS_eq h_pre1
+  have ht1 : t1 = sq1 := by
+    have h := h_c1.2.2
+    subst he1
+    unfold sq1 P214.contS P146.ad
+    rw [h]
+  have he2 := P205.prepS_eq h_pre2
+  rcases keyContent_of_frames0 sq_seed (by native_decide) h_pre1 h_c1 (by decide)
+    (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
+  · rcases keyColon_of_keyFrames0 hK (by subst ht1; native_decide)
+      (P203.akpi_of (by subst ht1; native_decide)) h_pre2 h_c2
+      (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
+      (by subst he2; subst ht1; native_decide) (by subst he2; subst ht1; native_decide)
+      (fun l h => by
+        subst he2; subst ht1
+        have : (P205.prepS sq1).explicitKeyLine = none := by native_decide
+        rw [this] at h; cases h) with h | h
+    · exact .inl h
+    · exact .inr (.inl h)
+  · exact .inr (.inr (.inl hr))
+  · exact .inr (.inr (.inr hr))
+  · exact absurd hl (by subst he1; native_decide)
+
+/-- G2: a quoted key over two lines is refused; white (a space, a tab) between the closing quote and
+the `:` is accepted; a quoted key behind an open mapping's entry is accepted at the level's column and
+refused one column right of it. -/
+def g2 : Bool := !(scan "\"a\n b\": c").toOption.isSome && !(scan "'a\n b': c").toOption.isSome &&
+  (scan "\"a\" : b").toOption.isSome && (scan "\"a\"\t: b").toOption.isSome &&
+  (scan "a: b\n\"c\": d").toOption.isSome && !(scan "a: b\n \"c\": d").toOption.isSome
+#guard g2
+
+end P233
+
+namespace P233Test
+def testQuotedKey (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P233 G1 the 6 quoted keys: 3 double, 3 single, all at the root, the key's step right before the `:` on its line, the `:` right behind the quote, a push" P233.g1
+  check state "P233 G2 a quoted key over two lines is refused; white before the `:` is accepted; a later quoted key is accepted at the level's column and refused right of it" P233.g2
+end P233Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -32123,6 +32318,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P229Test.testLineStartKey state
   P230Test.testBlockScalarWalkProved state
   P231Test.testCompactKey state
+  P233Test.testQuotedKey state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
