@@ -21917,34 +21917,6 @@ moves neither the string nor the saved key's position) and the consumer's
 (`scanValue` throws on it, whichever branch the clear leaves).
 -/
 
-/-- The byte size of a string built from a character list is the list's own. -/
-lemma ofList_utf8ByteSize (l : List Char) :
-    (String.ofList l).utf8ByteSize = listByteSize l := by
-  induction l with
-  | nil => simp [listByteSize]
-  | cons c cs ih => simp [listByteSize, ih]
-
-/-- A correspondence's own prefix decomposition IS the UTF-8 validity of the
-    cursor: `isValid_iff_exists_take_toList` asks for a prefix whose encoding
-    ends at the offset, and `input_prefix` names one. -/
-lemma corr_isValid {sc : ScannerState} {sp : SurfPos} (h : ScannerSurfCorr sc sp) :
-    String.Pos.Raw.IsValid sc.input ⟨sc.offset⟩ := by
-  obtain ⟨pre, hpre, hlen⟩ := h.input_prefix
-  refine String.Pos.Raw.isValid_iff_exists_take_toList.2 ⟨pre.length, ?_⟩
-  rw [hpre]
-  simp [ofList_utf8ByteSize, hlen]
-
-/-- …and the same decomposition bounds the cursor by the input's end. -/
-lemma corr_offset_le {sc : ScannerState} {sp : SurfPos} (h : ScannerSurfCorr sc sp) :
-    sc.offset ≤ sc.inputEnd := by
-  obtain ⟨pre, hpre, hlen⟩ := h.input_prefix
-  have h1 : listByteSize sc.input.toList = listByteSize pre + listByteSize sp.chars := by
-    rw [hpre, listByteSize_append]
-  have h2 : sc.input.utf8ByteSize = listByteSize sc.input.toList := by
-    rw [← ofList_utf8ByteSize]; simp
-  rw [h.end_eq, h2, h1, ← hlen]
-  omega
-
 /-- **The string survives a content dispatch.**  `ScannerBound` proved it for
     every scan the dispatcher composes, bundled with the UTF-8 validity it has
     to carry; a correspondence supplies that validity, so the bound's own

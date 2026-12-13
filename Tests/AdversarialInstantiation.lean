@@ -32914,6 +32914,71 @@ example (sc : ScannerState) (rest : List Char)
   L4YAML.Proofs.ScalarCoupling.consumeBOM_corr sc rest hcorr hmore h0
 end P243
 
+namespace P245
+/-! **Priority 245 (item 645): the document base along the scan loop.**  A returned step that is no
+marker's keeps the base read off the input (`P243.offBase`); a marker's step lands the cursor on the
+new base; behind a leading byte-order mark every reached state is past the mark and at column 0 just
+behind it.  Controls: "base unchanged" at marker steps, and the state before `scan` consumes the mark. -/
+/-- (returned steps, marker steps, non-marker with base moved, marker not landing on its base,
+marker with base unchanged). -/
+def walk (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut mk := 0; let mut moved := 0; let mut off := 0; let mut same := 0
+  for i in rows do
+    let l := i.toList
+    for sc0 in P166.statesOf i do
+      for j in js do
+        let sc := P176.advN j sc0
+        match scanNextToken sc, P176.charIdx? i sc.offset with
+        | .ok (some s'), some k =>
+          match P176.charIdx? i s'.offset with
+          | none => moved := moved + 1000000
+          | some k' =>
+            n := n + 1
+            let b := P243.offBase true l k
+            let b' := P243.offBase true l k'
+            let isMk := match scanNextToken_preprocess sc with
+              | .ok (some (sp, _)) => sp.col == 0 && atDocumentBoundary sp
+              | _ => false
+            if isMk then
+              mk := mk + 1
+              if b' != some k' then off := off + 1
+              if b' == b then same := same + 1
+            else if b' != b then moved := moved + 1
+        | _, _ => pure ()
+  return (n, mk, moved, off, same)
+/-- (rows led by a mark, reached states on them, at the stream's start, just behind the mark,
+of those off column 0, raw start states failing). -/
+def bom (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut r := 0; let mut n := 0; let mut at0 := 0; let mut b1 := 0; let mut bad := 0; let mut raw := 0
+  for i in rows do
+    if i.toList.head? == some '\uFEFF' then
+      r := r + 1
+      if (ScannerState.mk' i).offset == 0 then raw := raw + 1
+      for sc in P166.statesOf i do
+        n := n + 1
+        match P176.charIdx? i sc.offset with
+        | some 0 => at0 := at0 + 1
+        | some 1 => b1 := b1 + 1; if sc.col != 0 then bad := bad + 1
+        | _ => pure ()
+  return (r, n, at0, b1, bad, raw)
+/-- The last component is the control: no marker step keeps its base. -/
+def g1 : Bool := walk [0] P234.rows == (3249, 376, 0, 0, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (4924, 412, 0, 0, 0)
+/-- The last component is the control: `ScannerState.mk'` stands at the mark on all 15 rows. -/
+def g3 : Bool := bom P234.rows == (15, 47, 0, 15, 0, 15)
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+/-- The invariant of `scan`, as the library states it. -/
+example {input : String} {tokens : Array (Positioned YamlToken)} (h : scan input = .ok tokens) :
+    ∃ s sp b, s.input = input ∧ L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s sp ∧
+      L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.ScanBase s sp b ∧
+      L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.SForbiddenFree b sp ∧
+      scanNextToken s = .ok none :=
+  L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.scan_scanBase h
+end P245
+
 namespace P238Test
 def testStepForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
   check state "P238 G1 3249 returned steps from reached states: each has a returned preprocess with a free span; 376 marker steps by the lemma's reading, 0 disagreeing with the tokens; 2873 others, 0 not free" P238.g1
@@ -33483,6 +33548,12 @@ def testColumnZero (state : IO.Ref TestCollector) : IO Unit := do
   check state "P243 G1 946 reached column-0 states are at a line start (control without the byte-order mark: 15); the input base equals the token base on 4152 states (control: 10); 376 marker steps start at a line start" P243.g1
   check state "P243 G2 states advanced by 1 / 2 characters: 782 column-0 states, all at a line start" P243.g2
 end P243Test
+namespace P245Test
+def testScanBase (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P245 G1 3249 returned steps: the 2873 that are no marker's keep the input base, the 376 markers' land on the new one (control: none keeps its base)" P245.g1
+  check state "P245 G2 states advanced by 1 / 2 characters: 4924 steps, 412 markers', the same" P245.g2
+  check state "P245 G3 15 rows led by a byte-order mark: 47 reached states, none at the mark, 15 just behind it at column 0 (control: the raw start state stands at the mark on all 15)" P245.g3
+end P245Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -34027,6 +34098,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P241Test.testLineCol state
   P242Test.testFlowKeyOpen state
   P243Test.testColumnZero state
+  P245Test.testScanBase state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
