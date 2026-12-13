@@ -32386,6 +32386,33 @@ open L4YAML.Proofs.FlowKeyLift in
 lemma empty_keyNode : (∀ sp_ind, GStar SSWhite k2 sp_ind → TImplicitKey k0 sp_ind []) ∨ SepResidue k0 k2 :=
   flowKey_of_closedNode (.content _ _ _ _ _ empty_out)
 
+/-- `[[]]` read as ordinary flow content: the outer `[161]` at `.flowOut`, its entry `[]` at `.flowIn`. -/
+lemma nested_out : TFlowContent 3 .flowOut ⟨"[[]]: b".toList, 0⟩ ⟨": b".toList, 4⟩ [] :=
+  .flowSeq _ _ _ _ _ (.nonempty _ _ _ ⟨"[]]: b".toList, 1⟩ ⟨"[]]: b".toList, 1⟩ ⟨"]: b".toList, 3⟩ _ _
+    (.mk _ _) (.none _)
+    (.single _ _ _ ⟨"]: b".toList, 3⟩ _ _
+      (.node _ _ _ _ _ (.content _ _ _ _ _ (.flowSeq _ _ _ _ _
+        (.empty _ _ _ ⟨"]]: b".toList, 2⟩ ⟨"]]: b".toList, 2⟩ _ (.mk _ _) (.none _) (.mk _ _)))))
+      (.none _))
+    (.mk _ _))
+
+open L4YAML.Proofs.FlowKeyLift in
+/-- `[[]]: b`: the outer collection is read at `.blockKey`, its entry `[]` at `.flowKey` (`KeyPair.inFlow`),
+both through the `nonempty` arm; the right side is the residue, not refuted here. -/
+lemma nested_key : TFlowContent 0 .blockKey ⟨"[[]]: b".toList, 0⟩ ⟨": b".toList, 4⟩ [] ∨
+    SepResidue ⟨"[[]]: b".toList, 0⟩ ⟨": b".toList, 4⟩ :=
+  tFlowContent_toBlockKey nested_out
+
+/-- The target of `nested_key` is inhabited as stated: the inner `[]` stands at `.flowKey` under the outer `.blockKey`. -/
+lemma nested_target : TFlowContent 0 .blockKey ⟨"[[]]: b".toList, 0⟩ ⟨": b".toList, 4⟩ [] :=
+  .flowSeq _ _ _ _ _ (.nonempty _ _ _ ⟨"[]]: b".toList, 1⟩ ⟨"[]]: b".toList, 1⟩ ⟨"]: b".toList, 3⟩ _ _
+    (.mk _ _) (.none _)
+    (.single 0 .flowKey _ ⟨"]: b".toList, 3⟩ _ _
+      (.node _ _ _ _ _ (.content _ _ _ _ _ (.flowSeq _ _ _ _ _
+        (.empty 0 .flowKey _ ⟨"]]: b".toList, 2⟩ ⟨"]]: b".toList, 2⟩ _ (.mk _ _) (.none _) (.mk _ _)))))
+      (.none _))
+    (.mk _ _))
+
 section Arms
 open L4YAML.Proofs.FlowKeyLift
 
