@@ -58344,3 +58344,64 @@ The converse is false (the control below): behind a byte-order mark the column i
 **Gates.**  Shrink-only pins that ROSE, awaiting the owner's approval: `DropDependents` T 41 → 44 and `ParkBill` Tp 51 → 54 (T 41 → 44, shared 34 → 37) — `flowKeyOpen_of_keyEntry`, `flowKeyOpen_of_frames0` and `flowKeyStay_of_frames0` reach `flow_open_step` through `flowKeyOpen_of_entry`, which `dropClose` reaches; the same three move `DropFalsity` other 7 → 10 (total 44), `RepairChoice` thread / total / threadInT 28 → 31, `ParkGapCensus` T 42 → 45 and `ProducerDerivation` union 37 → 40 (corrHyp 734 unmoved).  Population: dead census 14462 → 14471 (thm +8, def +1), unreached 6262 → 6271, A-campaign 1451 → 1460, A-orphan 85 unmoved; `DispatchPrice` stepHolders 2249 → 2255, `scanNextToken_preprocess` decls 318 → 323, TYPED edge 45 → 43 and SURF edge 32 → 30 (two key producers take the entry instead of the preprocess step with both ties); `ParkGapWidth` preprocess holders 318 → 323, edge 29 → 27; `CarrierArmPrice` mentions 58 → 59; `GateVocabulary` mentions 547 → 548 (a pin comment).  Which declaration each population count gained was read off the build's totals, not traced one by one.  `lake build` 2,671 jobs, exit 0, 21 warning lines; adversarialinstantiation 65,469 / 65,469; suiterunner 869 passed, 0 failed, 151 skipped; eventscore 347 / 358; `check-hygiene` 0 sorries, 0 unvalidated axioms; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, census dashboard and dead census green.  Axiom census of the 20 library declarations added or restated (`KeyEntry`, `FlowKeyRoute`, the eight `keyEntry…` lemmas, `keyContentOn_of_keyEntry`, `flowKeyOpen_of_keyEntry`, `flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0`, `levelsOf_flow_step`, `keyFrames_of_flowClosed`, `flowKeyOpen_of_entry`, `keyContent_of_root`, `keyContent_of_frames0`, `keyStay_of_frames0`): the standard three and `native_decide` call-site axioms only, no `sorryAx`.
 
 **NEXT — the implicit key on the frames, continued.**  (1) The line: on the owner's word, the scanner's line tied to the surface (a field of `ScannerSurfCorr`, or a scanner-state invariant), then `keyFrames_of_flowClosed`'s residue refuted from the saved key's line and its two scanner premises derived from the fold (the close restores the open's saved key).  (2) Flow-key instances off a park on a later line and behind `?`.  (3) Item 639's NEXT (2) and (3) stand as written.  Language side: item 641's NEXT.  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 643 (2026-12-13)
+
+**`ScannerSurfCorr.line_col` STATES both directions — behind a line break the column is 0, and column 0 is a line start (the stream's start, just behind its byte-order mark, or behind a line break) — PAID at every producer and INSTANTIATED (`P243`: 0 exceptions on 946 + 782 column-0 states; the control without the byte-order mark fails 15 times); the document base read off the input INSTANTIATED against item 640's token reading (0 mismatches on 4152 states); `consumeBOM_corr` and `skip_byte_corr` are restated; standard axioms only.**  The structure keeps its six fields; no index is added.
+
+**The mandate.**  Item 641's NEXT, language side: "the scan-loop invariant PAID in `ForbiddenFree.lean`, reading `line_col` as the joint premise of `SForbiddenFree.append` — the base as a definition on `ScannerState` (the token reading of item 640, or the end of the last `---` / `...` line start before the cursor read off the input, tested first behind a byte-order mark)".  This item is the test the mandate asks for and the one statement the input reading needs; the invariant itself is the next item.  **On the owner's word (2026-12-13, "Option 1: input-defined base, with the converse added to line_col on ScannerSurfCorr"):** two bases were put to him — (1) read off the input, which needs the converse of `line_col` on the shared structure; (2) read off the tokens (his choice at item 640), which needs a walk of every scanner path over token positions.  He chose 1, then asked for the lane to go straight on to the continuation premise and the narrowing.  Capstone: `parse_iff_grammar`, through `IffGap.verdict` and the `[206]` narrowing.  The trace lane was told before the edit.
+
+**The statement.**
+
+```lean
+def AtLineStart (pre : List Char) : Prop :=
+  pre = [] ∨ pre = ['\uFEFF'] ∨ ∃ b, pre.getLast? = some b ∧ isLineBreakProp b
+
+line_col : ∀ (pre : List Char), sc.input.toList = pre ++ sp.chars →
+  (pre = [] → sc.col = 0) ∧ (∀ b, pre.getLast? = some b → isLineBreakProp b → sc.col = 0) ∧
+    (sc.col = 0 → AtLineStart pre)
+```
+
+The first conjunct is new beside item 641's: the forward direction also covers the stream's start (`pre = []`), which the input-defined base needs to read a marker at offset 0; it is paid by `initial_corr` and refuted by every advance (the prefix is then non-empty).  Behind the byte-order mark the column is 0 too, but no reader asks for it, so it is not stated.
+
+The first conjunct is item 641's field, widened by the stream's start.  The byte-order mark's disjunct names the whole prefix, not its last character: a mark elsewhere in the stream is content and spends a column.
+
+**Predictions** (C1–C5, written before the test; E1–E3 are what the owner was told before the edit; scored below).
+
+**The reading** (`P243`, pinned by `native_decide`; rows: `P234.rows`; "line start" is read off the input's characters).
+
+| Reading | Runs | Exceptions |
+|---|---:|---:|
+| Column 0 is a line start, reached states | 946 | 0 |
+| The same, states advanced 1 / 2 characters | 782 | 0 |
+| Control: the same without the byte-order mark, reached | 946 | 15 |
+| Input base equals token base (`P234.lastMarkerEnd`), reached states | 4152 | 0 |
+| Control: input base without the byte-order mark | 4152 | 10 |
+| Marker steps whose preprocess landing is a line start | 376 | 0 |
+
+**The edit.**  9 library files, 2 test and guard files.
+- **Where the field is proved (8 sites).**  `initial_corr` (the prefix is empty); `advance_non_newline_corr` (the column is not 0 after the step); `advance_newline_corr`, `advance_cr_corr`, `skip_byte_corr` (the prefix ends with the break passed); `consumeBOM_corr` and the byte-order-mark arm of the stream's prefix in `StreamAccum.lean` (the prefix is the mark alone); the `:` step of `ScanChainGrowth.lean` (relayed from `advance_non_newline_corr`, the column fact moved before the `refine`).
+- **Two statements restated.**  `consumeBOM_corr` took any correspondence; it now takes the mark at the cursor and `sc.input.toList = '\uFEFF' :: rest`, paid at its one caller (`ScanStrictCoupling.lean`) from the initial correspondence.  `skip_byte_corr`'s premise `isLineBreakProp c → sc.col = 0` becomes the two facts `isLineBreakProp c` and `sc.col = 0`: a raw skip of a character that is no break would keep column 0 with no break behind.  Its five callers all skip the `\n` of a CR LF.
+- **`getLast_of_split` is replaced by `snoc_of_split`** (the prefix one character on is the old prefix and that character), which both directions read.
+- **`consumeNewline_unconditional_corr`** read the character behind a `\r` through `peek_corr`, which forgets it is `\n`; it now reads `peek_some_chars`.  Its statement is unchanged.
+- **Relays untouched.**  Every construction that passes `.line_col` on is as item 641 left it.
+- **Test file.**  `lineCol_of` proves both directions for the 37 hand-built witnesses; its new hypothesis (column not 0, or the prefix empty, the mark alone, or ending in a break) is discharged by `native_decide` at each.  Item 641's stream-start example reads the first conjunct.
+
+**What the reading does not say.**  The tally reads line starts off character indices, not through the field's `pre`.  The input base is tested, not defined in the library: `offBase` lives in the test file.  The ghost-index census reads `or=0` for `ScannerSurfCorr` although `AtLineStart` is a three-way disjunction, because the census does not unfold the definition; no disjunct is `True`.
+
+**Predictions, scored.**
+
+| | Prediction | Result |
+|---|---|---|
+| C1 | converse: 0 exceptions on 946 reached column-0 states and on states advanced 1 / 2 | HELD |
+| C2 | the control without the byte-order mark fails exactly 15 times | HELD |
+| C3 | input base equals token base on 4152 reached states | HELD |
+| C4 | the base's control without the byte-order mark: at least 1 mismatch | HELD (10) |
+| C5 | 376 marker steps land on a line start | HELD |
+| E1 | about 15 proving sites change | REFUTED low: 8 (item 641's 15 counted the five callers of `skip_byte_corr` and the two transports, which relay) |
+| E2 | the relays are untouched | HELD |
+| E3 | `consumeBOM_corr` gains a premise | HELD; not predicted: `skip_byte_corr`'s premise also changes shape |
+
+**Gates.**  Full build green (2671 jobs, 21 warning lines in the log); `run-all-tests` green, adversarial 65471 / 65471 (two new checks); suite runner 869 passed / 0 failed / 151 skipped; event score 347 / 358.  Pins moved, both populations: `GhostIndexCensus` `ScannerSurfCorr` row `prop` 11 → 13 (the stream-start and converse conjuncts); dead census population 14471 → 14472, definitions 2583 → 2584 (`AtLineStart`; theorems unchanged, `snoc_of_split` for `getLast_of_split`).  Axioms of `snoc_of_split`: `propext`, `Quot.sound`; of `initial_corr`, the three `advance_*_corr`, `skip_byte_corr`, `consumeBOM_corr` and `consumeNewline_unconditional_corr`: `propext`, `Classical.choice`, `Quot.sound`.  `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check` and `census-dashboard -- --check` pass.  `check-hygiene` not run.
+
+**NEXT —** language side: the scan-loop invariant PAID in `ForbiddenFree.lean` — the base as a definition on the input and the cursor's offset (the end of the last `[206]` line start strictly before the cursor), "free from the base" over one step from `scanNextToken_forbiddenFree` and `line_col`'s two directions, then over `scanLoop`; then the `[206]` premise on every continuation result in the projection's shape (`TERMINAL-PREMISE-PROJ-640`), the directive route's restatement priced first; then the `[206]` restatement of the grammar (`FLIP-206-ROUTES-634`).  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 642's.  Surface side: item 602's NEXT.

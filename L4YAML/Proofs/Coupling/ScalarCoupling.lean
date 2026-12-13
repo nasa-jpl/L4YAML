@@ -86,14 +86,20 @@ lemma advance_corr (sc : ScannerState) (sp : SurfPos)
 
 /-- The BOM's own step, at the surface (§5.2, item 35).  `consumeBOM` is
     `advance` with the column put back to 0, so the surface position that
-    corresponds is `advance`'s, read at column 0; `line_col` holds at
-    column 0 whatever precedes. -/
-lemma consumeBOM_corr (sc : ScannerState) (sp : SurfPos)
-    (hcorr : ScannerSurfCorr sc sp) :
+    corresponds is `advance`'s, read at column 0.  The mark is the stream's
+    first character, which is what `line_col` reads at column 0. -/
+lemma consumeBOM_corr (sc : ScannerState) (rest : List Char)
+    (hcorr : ScannerSurfCorr sc ⟨'\uFEFF' :: rest, sc.col⟩) (hmore : sc.offset < sc.inputEnd)
+    (h0 : sc.input.toList = '\uFEFF' :: rest) :
     ∃ sp', ScannerSurfCorr sc.consumeBOM sp' ∧ sp'.col = 0 := by
-  obtain ⟨sp', h'⟩ := advance_corr sc sp hcorr
-  exact ⟨⟨sp'.chars, 0⟩,
-    ⟨h'.chars_from, rfl, h'.end_eq, h'.input_prefix, h'.indent_cols_nonneg, fun _ _ _ _ _ => rfl⟩, rfl⟩
+  have h' := advance_non_newline_corr sc '\uFEFF' rest hcorr hmore (by decide) (by decide)
+  refine ⟨⟨rest, 0⟩,
+    ⟨h'.chars_from, rfl, h'.end_eq, h'.input_prefix, h'.indent_cols_nonneg, fun pre hs => ?_⟩, rfl⟩
+  have hs' : sc.input.toList = pre ++ rest := by rw [← advance_input sc]; exact hs
+  have hpre : pre = ['\uFEFF'] :=
+    List.append_cancel_right (hs'.symm.trans (h0.trans (by simp)))
+  subst hpre
+  exact ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ => Or.inr (Or.inl rfl)⟩
 
 /-- `consumeNewline` preserves correspondence unconditionally. -/
 lemma consumeNewline_unconditional_corr (sc : ScannerState) (sp : SurfPos)
@@ -122,13 +128,14 @@ lemma consumeNewline_unconditional_corr (sc : ScannerState) (sp : SurfPos)
       rename_i hpeek2
       have hmore2 : sc.advance.offset < sc.advance.inputEnd :=
         peek_some_hasMore sc.advance '\n' hpeek2
-      obtain ⟨c2, rest2, hchars2, _⟩ := peek_corr sc.advance sp1 hcorr1 hmore2
+      obtain ⟨rest2, hchars2⟩ := peek_some_chars sc.advance sp1 '\n' hcorr1 hpeek2
       have hcol1 := hcorr1.col_eq
-      have hsp1_eq : sp1 = ⟨c2 :: rest2, sc.advance.col⟩ := by
+      have hsp1_eq : sp1 = ⟨'\n' :: rest2, sc.advance.col⟩ := by
         cases sp1 with | mk cs cl =>
         simp only [] at hchars2 hcol1; subst hchars2; subst hcol1; rfl
       subst hsp1_eq
-      have hskip := skip_byte_corr sc.advance c2 rest2 sc.advance.col hcorr1 hmore2 (fun _ => hcol0)
+      have hskip := skip_byte_corr sc.advance '\n' rest2 sc.advance.col hcorr1 hmore2
+        (Or.inl (by simp [isLineFeedProp])) hcol0
       exact ⟨⟨rest2, sc.advance.col⟩, corr_of_needIndentCheck_update true hskip⟩
     · -- lone CR
       exact ⟨sp1, corr_of_needIndentCheck_update true hcorr1⟩

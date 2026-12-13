@@ -239,7 +239,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `levelsOf_flow_step`), net of the scalar wrappers they replace; on no capstone's path until the gap is closed; A-orphan 85 unmoved.
 -- The guarded value-line reader reaches OpenSeqEntry and five block-entry lemmas.
 def expectedDeadCensus : String :=
-  "population=14477 thm=10502 def=2583 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6265 thm=4493 A-campaign=1460 A-orphan=85 C-api=1248 D-test-only=482 B-roster=3075 thm=2816 cluster-roots=1451"
+  "population=14478 thm=10502 def=2584 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6265 thm=4493 A-campaign=1460 A-orphan=85 C-api=1248 D-test-only=482 B-roster=3075 thm=2816 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

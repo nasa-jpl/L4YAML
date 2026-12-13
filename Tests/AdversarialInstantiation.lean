@@ -70,14 +70,32 @@ namespace Tests.AdversarialInstantiation
 last character is no line break or the column is 0 (item 641). -/
 lemma lineCol_of {inp : String} {chars : List Char} {col : Nat} (P : List Char)
     (h : inp.toList = P ++ chars)
-    (hd : (P.getLast?.all (fun b => !(b == '\n' || b == '\r')) || col == 0) = true) :
-    ∀ (pre : List Char) (b : Char), inp.toList = pre ++ chars → pre.getLast? = some b →
-      L4YAML.CharPredicates.isLineBreakProp b → col = 0 := by
-  intro pre b hs hl hb
+    (hd : ((P != [] && P.getLast?.all (fun b => !(b == '\n' || b == '\r'))) || col == 0) = true)
+    (hz : (col != 0 || P == [] || P == ['\uFEFF'] ||
+      P.getLast?.any (fun b => b == '\n' || b == '\r')) = true := by native_decide) :
+    ∀ (pre : List Char), inp.toList = pre ++ chars →
+      (pre = [] → col = 0) ∧
+      (∀ b, pre.getLast? = some b → L4YAML.CharPredicates.isLineBreakProp b → col = 0) ∧
+      (col = 0 → L4YAML.Proofs.CouplingBridge.AtLineStart pre) := by
+  intro pre hs
   have : pre = P := List.append_cancel_right (hs.symm.trans h)
-  subst this; rw [hl] at hd
-  rcases hb with hb | hb <;>
-    simp_all [L4YAML.CharPredicates.isLineFeedProp, L4YAML.CharPredicates.isCarriageReturnProp]
+  subst this
+  refine ⟨fun hl => ?_, fun b hl hb => ?_, fun h0 => ?_⟩
+  · subst hl; simpa using hd
+  · rw [hl] at hd
+    rcases hb with hb | hb <;>
+      simp_all [L4YAML.CharPredicates.isLineFeedProp, L4YAML.CharPredicates.isCarriageReturnProp]
+  · subst h0
+    simp only [bne_self_eq_false, Bool.false_or, Bool.or_eq_true, beq_iff_eq] at hz
+    rcases hz with (hz | hz) | hz
+    · exact Or.inl hz
+    · exact Or.inr (Or.inl hz)
+    · obtain ⟨b, hb, hbr⟩ := (Option.any_eq_true _ _).1 hz
+      refine Or.inr (Or.inr ⟨b, hb, ?_⟩)
+      simp only [Bool.or_eq_true, beq_iff_eq] at hbr
+      rcases hbr with h | h
+      · exact Or.inl (by simp [L4YAML.CharPredicates.isLineFeedProp, h])
+      · exact Or.inr (by simp [L4YAML.CharPredicates.isCarriageReturnProp, h])
 
 /-! ## Infrastructure -/
 
@@ -32823,9 +32841,78 @@ example : g2 = true := by native_decide
 /-- The field read at the stream's start: an empty prefix has no last character. -/
 example (input : String) : ∀ pre b, input.toList = pre ++ input.toList → pre.getLast? = some b →
     L4YAML.CharPredicates.isLineBreakProp b → (ScannerState.mk' input).col = 0 :=
-  (L4YAML.Proofs.CouplingBridge.initial_corr input input.toList
-    (L4YAML.Proofs.CouplingBridge.chars_from_zero_toList input)).line_col
+  fun pre b hs => ((L4YAML.Proofs.CouplingBridge.initial_corr input input.toList
+    (L4YAML.Proofs.CouplingBridge.chars_from_zero_toList input)).line_col pre hs).2.1 b
 end P241
+
+namespace P243
+/-! **Priority 243 (item 643): the converse of `ScannerSurfCorr.line_col`, and the document base
+read off the input.**  Column 0 means the stream's start, just behind its byte-order mark, or just
+behind a line break; the control drops the byte-order mark.  The base read off the input (the end
+of the last `[206]` line start strictly before the cursor) is compared with the token reading of
+item 640. -/
+def isBrk (c : Char) : Bool := c == '\n' || c == '\r'
+def lineStart (bom : Bool) (l : List Char) (k : Nat) : Bool :=
+  k == 0 || (bom && k == 1 && l[0]? == some '\uFEFF') ||
+    (match l[k - 1]? with | some c => isBrk c | none => false)
+def byteOff (l : List Char) (k : Nat) : Nat := (l.take k).foldl (fun a c => a + c.utf8Size) 0
+/-- End (character index) of the last `[206]` line start strictly before `k`. -/
+def offBase (bom : Bool) (l : List Char) (k : Nat) : Option Nat := Id.run do
+  let mut r := none
+  for j in [0:k] do
+    if lineStart bom l j && Grammar.isCForbiddenPrefix (l.drop j) then r := some (j + 3)
+  return r
+/-- (states, at column 0, of those not at a line start, the same without the byte-order mark;
+input base ≠ token base, the same without the byte-order mark; marker steps, of those not starting
+at a line start). -/
+def walk (js : List Nat) (rows : List String) :
+    Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut z := 0; let mut conv := 0; let mut convC := 0
+  let mut mis := 0; let mut misC := 0; let mut mk := 0; let mut mkBad := 0
+  for i in rows do
+    let l := i.toList
+    for sc0 in P166.statesOf i do
+      for j in js do
+        let sc := P176.advN j sc0
+        n := n + 1
+        match P176.charIdx? i sc.offset with
+        | none => conv := conv + 1000000
+        | some k =>
+          if sc.col == 0 then
+            z := z + 1
+            if !lineStart true l k then conv := conv + 1
+            if !lineStart false l k then convC := convC + 1
+          if j == 0 then
+            let tb := (P234.lastMarkerEnd sc).1
+            let ob := match offBase true l k with | some e => byteOff l e | none => 0
+            let obC := match offBase false l k with | some e => byteOff l e | none => 0
+            if tb != ob then mis := mis + 1
+            if tb != obC then misC := misC + 1
+            match scanNextToken_preprocess sc with
+            | .ok (some (sp, c)) =>
+              if sp.col == 0 && atDocumentBoundary sp then
+                match scanNextToken_dispatchStructural sp c with
+                | .ok (some _) =>
+                  mk := mk + 1
+                  match P176.charIdx? i sp.offset with
+                  | some kp => if !lineStart true l kp then mkBad := mkBad + 1
+                  | none => mkBad := mkBad + 1
+                | _ => pure ()
+            | _ => pure ()
+  return (n, z, conv, convC, mis, misC, mk, mkBad)
+/-- The fourth and sixth components are the controls. -/
+def g1 : Bool := walk [0] P234.rows == (4152, 946, 0, 15, 0, 10, 376, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (8304, 782, 0, 0, 0, 0, 0, 0)
+
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+/-- The converse read behind the stream's byte-order mark: the prefix is the mark alone. -/
+example (sc : ScannerState) (rest : List Char)
+    (hcorr : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc ⟨'\uFEFF' :: rest, sc.col⟩)
+    (hmore : sc.offset < sc.inputEnd) (h0 : sc.input.toList = '\uFEFF' :: rest) :
+    ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc.consumeBOM sp' ∧ sp'.col = 0 :=
+  L4YAML.Proofs.ScalarCoupling.consumeBOM_corr sc rest hcorr hmore h0
+end P243
 
 namespace P238Test
 def testStepForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
@@ -33391,6 +33478,11 @@ def testFlowKeyOpen (state : IO.Ref TestCollector) : IO Unit := do
   check state "P242 G1 11 flow keys: one base open each, at the root, compact, off a park, as a later entry; the close restores the open's saved key on its line" P242.g1
   check state "P242 G2 a collection crossing a line restores the same saved key; only the line differs" P242.g2
 end P242Test
+namespace P243Test
+def testColumnZero (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P243 G1 946 reached column-0 states are at a line start (control without the byte-order mark: 15); the input base equals the token base on 4152 states (control: 10); 376 marker steps start at a line start" P243.g1
+  check state "P243 G2 states advanced by 1 / 2 characters: 782 column-0 states, all at a line start" P243.g2
+end P243Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -33934,6 +34026,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P240Test.testDocumentBase state
   P241Test.testLineCol state
   P242Test.testFlowKeyOpen state
+  P243Test.testColumnZero state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
