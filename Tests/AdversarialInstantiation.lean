@@ -33753,6 +33753,28 @@ def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat :
 -- The crossed collections restore the open's key and are not confirmed at a `:`.
 #guard (P244.crossed.flatMap bases).all fun b => b.1 == 0 && b.2.1 && !b.2.2.2.2.1 && !b.2.2.2.2.2
 #guard (P244.crossed.flatMap bases).length == P244.crossed.length
+/-- Base closes: (closes, stack not of size 1 before, stack not empty after, preprocess landings behind
+them, landings on an earlier line than the close; control: landings on a later line). -/
+def closes (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut b1 := 0; let mut b0 := 0; let mut l := 0; let mut back := 0; let mut fwd := 0
+  for i in rows do
+    for sc in P166.statesOf i do
+      if sc.flowLevel ≥ 1 then
+        match scanNextToken sc with
+        | .ok (some s') =>
+          if s'.flowLevel == 0 then
+            n := n + 1
+            if sc.simpleKeyStack.size != 1 then b1 := b1 + 1
+            if s'.simpleKeyStack.size != 0 then b0 := b0 + 1
+            match scanNextToken_preprocess s' with
+            | .ok (some (p, _)) =>
+              l := l + 1
+              if p.line < s'.line then back := back + 1
+              if p.line > s'.line then fwd := fwd + 1
+            | _ => pure ()
+        | _ => pure ()
+  return (n, b1, b0, l, back, fwd)
+#guard closes (P244.rows ++ P244.crossed) == (270, 0, 0, 36, 0, 22)
 end P248
 
 namespace P244Test
