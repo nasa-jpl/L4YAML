@@ -58744,4 +58744,42 @@ The readings above were taken before item 649 was merged in; over it the two ite
 
 **The key behind the cursor is the restored one (review of the PR).**  `P249.inherits`: of the 36 preprocess landings behind a base close, 14 hold a key that is not at the cursor, and on all 14 it is the key the close left (0 exceptions); the other 22 hold a key saved at the cursor, the control.  This is what `h_behind` buys in `keyFrames_of_flowClosed_colon`; the guard reads the scanner, it does not call the lemma.  Limit: the landings are counted over every dispatch character, not `:` alone.
 
-**NEXT — the implicit key on the frames, continued.**  (1) The two facts at the `:` off the scanner's confirmation, so that the instances decide nothing between the open and the key's `:`; a scan-loop consumer of `FlowKeyInv` (the fold's arm for a flow key), so that `flowKey_fold_step` is spent by the library; the close at the end of the input.  (2) The same line fact against the scalar keys' residues, priced first.  (3) Flow-key instances off a park on a later line and behind `?`.  (4) Item 639's NEXT (2) and (3) stand as written.  Language side: item 647's NEXT.  Surface side: item 602's NEXT, which this entry does not replace.
+**NEXT — the implicit key on the frames, continued.**  (1) The two facts at the `:` off the scanner's confirmation, so that the instances decide nothing between the open and the key's `:`; a scan-loop consumer of `FlowKeyInv` (the fold's arm for a flow key), so that `flowKey_fold_step` is spent by the library; the close at the end of the input.  (2) The same line fact against the scalar keys' residues, priced first.  (3) Flow-key instances off a park on a later line and behind `?`.  (4) Item 639's NEXT (2) and (3) stand as written.  Language side: item 646's NEXT (item 647 in progress).  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 650 (2026-12-14)
+
+**The key's line at its `:` PAID off the scanner's own confirmation (`colon_key_line`); the key behind the cursor PRICED and found not derivable: `flowKey_fold_step` concludes three sides and takes neither fact; `keyColon_of_keyFrames0`, `keyColon_of_keyStay0` and `keyFrames_of_flowClosed_colon` take the `:`'s step in place of the line; INSTANTIATED (`P249.colons`, `P249.colonsOff`, `P249.closeColons`).**  No scanner change, no field, no index.
+
+**The mandate.**  Item 649's NEXT (1): "The two facts at the `:` off the scanner's confirmation, so that the instances decide nothing between the open and the key's `:`; a scan-loop consumer of `FlowKeyInv` (the fold's arm for a flow key), so that `flowKey_fold_step` is spent by the library; the close at the end of the input."  This item is the first clause.  Departures: the scan-loop consumer and the close at the end of the input are not treated (see *Not done*); (2), (3) and (4) are untouched.  Capstone: `parse_iff_grammar`; chain: `colon_key_line` → `keyColon_of_keyFrames0` / `keyColon_of_keyStay0` / `keyFrames_of_flowClosed_colon` → `flowKey_fold_step` → the block step of `scan_trace`.
+
+**Predictions** (written after the first build of `colon_key_line` and before the measurements; not before any edit).
+
+| # | Prediction |
+|---|---|
+| P1 | Of the accepted block `:` steps with a possible key and no `?` pending on another line, 0 have the key off the cursor's line |
+| P2 | A block `:` landing whose possible key is off the cursor's line is never accepted |
+| P3 | Behind a base close, a `:` landing with the key at the cursor is never accepted, so the second fact is derivable too |
+| P4 | No pin moves |
+| P5 | The instances stop deciding both facts |
+
+**The reading.**  *The line* (`P249.colons`, `P249.colonsOff`, over `P244`'s rows and crossed controls).  202 accepted block `:` steps hold a possible preprocessed key; 184 have no `?` pending on another line, and 0 of them have the key off the cursor's line; the other 18 have a `?` pending on another line (0 off the line as well, which the lemma does not claim).  The control: 10 block `:` landings hold a possible key off the cursor's line, 0 accepted.  `colon_key_line`: outside flow, with every pending `?` on the cursor's line, `scanValueClearKey` leaves the saved key and §7.4's check in `scanValueValidate` refuses a key on another line (`scanValueValidate_ok_keyLine`).
+
+*The key behind the cursor* (`P249.closeColons`).  Of 27 `:` landings behind a base close, 14 hold a key behind the cursor (8 accepted) and 13 a key saved at the `:` itself (4 accepted): `? [a]⏎: b` and `x: [a]⏎: b` are accepted with the fresh key, `[a]⏎: b` is refused.  So the scanner's confirmation does not give the second fact; a key at the `:` is another arm (the empty key behind a finished collection), not a refuted one.
+
+*The statements* (`StreamBridge.lean`).  `keyColon_of_keyFrames0` and `keyColon_of_keyStay0` lose `h_kline` (they held `h_nek` already).  `keyFrames_of_flowClosed_colon` takes the `:`'s `IndicatorStep` and `h_nek` in place of `h_kline`.  `flowKey_fold_step`'s close side takes the preprocess landing and the `:`'s step only and concludes `TKeyFramesOn false ks sp_start s'`, or the key saved at the `:` itself, or a `?` pending on another line.  The four `P242` instances and the scalar-key instances drop 25 decisions of the line; the four flow-key instances refute the two residue sides by decision, which is the same two decisions moved from premise to residue.
+
+**Predictions, scored.**
+
+| # | Verdict | What the reading said |
+|---|---|---|
+| P1 | HELD | 0 of 184 |
+| P2 | HELD | 0 of 10 |
+| P3 | REFUTED | 4 of 13 accepted: the fresh key at a later line's `:` is the empty key behind `?` or behind a value; the fact is a case, not a consequence |
+| P4 | REFUTED | one population pin moved: the dead census counts `colon_key_line` (+1); no directed pin moved |
+| P5 | HELD in part | the line is no longer decided anywhere; the instances still decide the residue sides (key at the `:`, `?` on another line) |
+
+**Not done.**  No scan-loop consumer: `scanLoop_trace_of_gap` rides `Depth0 ∧ B` and `FlowInv ∧ BF` with `B` and `BF` parameters of `ScanTraceGap`; an arm for `FlowKeyInv` needs the frames' state as the concrete `B` (and the flow state as `FlowInv ∨ FlowKeyInv`), which is the next item, not a lemma beside this one.  `flowKey_fold_step` keeps test callers only.  The close at the end of the input, the two residue sides as producers, and the scalar keys' residues are untouched.  That a key saved at the `:` behind a base close lies on a later line than the close is measured by item 648's guard only, not proved.  No flip spec and no standalone pricing command were written.
+
+**Gates.**  `lake build` exit 0, 2671 jobs, 21 warning lines; 0 directed pins moved.  Population: dead census population 14521 → 14522 (thm +1), unreached and A-campaign +1 (`colon_key_line`: called by the three `:` consumers, which no capstone reaches yet), A-orphan unmoved.  `adversarialinstantiation` 65480 / 65480; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-hygiene` 0 sorries; the text gates, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean` and the census dashboard green.  Axioms, probed: `colon_key_line` — the standard three; `flowKey_fold_step`, `keyColon_of_keyFrames0`, `keyColon_of_keyStay0` — the standard three and inherited per-call-site `native_decide` axioms only.
+
+**NEXT — the fold's block state made concrete.**  (1) `B` of `ScanTraceGap` as the frames' state (`TFrames0`, `TKeyFramesOn`, the parks) and the flow state as `FlowInv ∨ FlowKeyInv`, priced first by the fields of `ScanTraceGap` each producer already pays, so that `flowKey_fold_step` and the frames' producers are spent by `scanLoop_trace_of_gap`; the close at the end of the input.  (2) The two residue sides of `flowKey_fold_step` as arms: the empty key at a later line's `:` behind a finished collection, and the `:` under a `?` pending on another line.  (3) The same line fact against the scalar keys' residues, priced first.  (4) Flow-key instances off a park on a later line and behind `?`.  (5) Item 639's NEXT (2) and (3) stand as written.  Language side: item 646's NEXT (item 647 in progress).  Surface side: item 602's NEXT, which this entry does not replace.
