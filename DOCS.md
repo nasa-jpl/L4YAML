@@ -59049,3 +59049,95 @@ The readings above were taken before item 649 was merged in; over it the two ite
 **Gates.**  `lake build` exit 0, 2671 jobs.  Directed (shrink-only, awaiting the owner's approval): dead census A-orphan 91 → 92 — `FramesColonGap.framesKeyGap` has no library caller.  No other directed pin moved: the new lemmas call the key producers, not the flow thread.  Population: dead census population 14590 → 14604, thm 10592 → 10601, def 2600 → 2603, unreached 6241 → 6255, A-campaign 1441 → 1455 (the fourteen new declarations); `DispatchPrice` stepHolders 2298 → 2305, preprocess decls 339 → 341; `ParkGapWidth` preprocess holders 339 → 341; `ParkBill` gate holders elsewhere dn/eof 18 → 19, fv/eof 19 → 20 (`FramesColonGap.finish`).  `scripts-repin` did not pick these up; they were set by hand from the build's readings.  Full build 2671 jobs, 34 lines of the log mention a warning; adversarialinstantiation 65495/65495; suiterunner 869 passed, 0 failed, 151 skipped; eventscore 347/358; `run-all-tests` exit 0; `check-hygiene` 0 sorries, 733/733 raw nonstandard axioms replay-validated; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean` and `census-dashboard -- --check` green.  Axioms: `scanSeed_colonKey` depends on `propext`, `Classical.choice`, `Quot.sound`; `keyColon_of_colonKey`, `colonKey_of_content` and `FramesColonGap.framesKeyGap` on those plus inherited `native_decide` sites; no `sorryAx`.  The test declarations were not probed.
 
 **NEXT — the `:` that saves its own key, and `ColonKey` behind the other steps.**  (1) The 49 `:` with the key saved at the `:` itself paid off `TFrames0` by `colonStay_of_frames0` and the root `:` producers, so `ColonOwed` loses that side.  (2) `ColonKey` behind an indicator, marker, key or `%` step: the landing's key is fresh, unpossible or pending there (0 of 171 otherwise), as a lemma.  (3) `KR` and `KS` chosen.  (4) Item 651's NEXT (3)–(4) stand as written.
+
+### Item 660 (2026-12-14)
+
+**`IffGap.scans` stated per refusal constructor (`P260.ScansAt`) and tested before any proof — PRICED: 47,315 scanner refusals over four rosters reach 39 of the 47 `ScanError` constructors; at five of them a refused member of the surface language is BUILT whose built trace passes the state check (`⇥a`, `U+FEFF U+FEFF a`, `%YAML 1.2⏎%YAML 1.2⏎---`, `&a⏎&b`, `%TAG⏎---`).  No library file is edited.**
+
+**The mandate.**  Item 658's NEXT: "**NEXT — the `:` that saves its own key, and `ColonKey` behind the other steps.**  (1) The 49 `:` with the key saved at the `:` itself paid off `TFrames0` by `colonStay_of_frames0` and the root `:` producers, so `ColonOwed` loses that side. …"  This item departs from it on the owner's instruction: "scans, then shape: stated and tested per refusal constructor first", in a session separate from the two lanes (`trace` in `StreamBridge.lean`, `verdict`'s prerequisites in `StreamAccum.lean`; neither file is touched).  Item 658's NEXT stands for the trace lane.  Items 657 and 659 are the other lanes'.  Only `scans` is done here; `shape` is the NEXT.  Capstone: `parse_iff_grammar`; chain: `IffGap.scans` → `IffGap.converse` → `parse_iff_grammar_of_gap`.
+
+**The statement.**  `ScansAt k`: for every input the scanner refuses with the `k`-th constructor of `ScanError` (`ScanError.ctorIdx`), it is not the case that `ExactSurfaceLanguage input ∧ TraceWellFormed input`.  `scans_iff_scansAt`: the `scans` field at every input is `∀ k, ScansAt k`.  A *case* is a row of a roster that `scan` refuses with constructor `k`.  An *exception* is a case for which a trace was built by hand (so the input is a member) and the built trace's events pass `checkFrom`.  Two limits: the grammar has no decision procedure, so "0 exceptions" means none was built, not that none exists; and `TraceWellFormed` quantifies over every trace of the input, which is not proved for any of the five — each refutation lemma takes it as a hypothesis (`tab_refutes (hw : TraceWellFormed "\ta") : ¬ ScansAt 0`).  What is proved outright: the five inputs are members (`member_*`), the scanner refuses them, and therefore `IffGap` at each forces an ill-formed trace (`gap_forces`, `gap_tab`).
+
+**Predictions** (written after the probe run and the five hand-built traces, before any tally over the corpus, the words or the grid).
+
+| # | Prediction |
+|---|---|
+| P1 | The rosters together reach 38 of the 47 constructors; unreached: the 6 raised only by the parser, `fuelExhausted`, `directiveAfterContent` and one more |
+| P2 | The corpus by `scan` reads as item 564's by `scanFiltered`: 165 refusals, 29 constructors |
+| P3 | The words: 34,767 refusals, 18 constructors |
+| P4 | No pin moves (test file only) |
+| P5 | Exceptions are confined to the five constructors already built; none sits in a corpus row other than through `invalidBareDocument` / `tabInIndentation` |
+
+**The reading.**  *The rosters* (`P260`).  264 probes written per raising site (directives, tabs, anchors and aliases, tags, flow brackets, quoted and block scalars, markers, `?`/`:` forms, byte order marks; empty, one-character and nested inputs; first, middle and last line; after `---`, after `...`, inside flow, after a dedent); the 792 corpus rows of `P113`, `P118`, `P135`; the 41,370 words of `P164` (lengths 1–4 over 14 lexemes); 18,279 grid words (lengths 0–3 over 26 characters).  Refusals: 142 on 39 constructors, 165 on 29, 34,767 on 18, 12,241 on 22; 47,315 in all on 39 constructors.
+
+*Per constructor.*  "Not refuted" is not "held": no proof of any `ScansAt k` is attempted.
+
+| k | Constructor | probes | corpus | words | grid | cases | exceptions | `ScansAt k` |
+|---|---|---|---|---|---|---|---|---|
+| 0 | `tabInIndentation` | 8 | 0 | 0 | 453 | 461 | 1 | REFUTED if the input's traces are well formed: `⇥a` |
+| 1 | `unexpectedChar` | 7 | 1 | 5393 | 2463 | 7864 | 1 | REFUTED if the input's traces are well formed: `U+FEFF U+FEFF a` |
+| 2 | `unterminatedScalar` | 2 | 4 | 0 | 1649 | 1655 | 0 | not refuted |
+| 3 | `unterminatedEscape` | 1 | 0 | 0 | 31 | 32 | 0 | not refuted |
+| 4 | `unknownEscape` | 1 | 1 | 0 | 20 | 22 | 0 | not refuted |
+| 5 | `invalidHexEscape` | 1 | 0 | 0 | 0 | 1 | 0 | not refuted |
+| 6 | `unicodeOutOfRange` | 1 | 0 | 0 | 0 | 1 | 0 | not refuted |
+| 7 | `expectedNewline` | 4 | 0 | 0 | 1454 | 1458 | 0 | not refuted |
+| 8 | `fuelExhausted` | 0 | 0 | 0 | 0 | 0 | 0 | no case: `scan` returned it on no row |
+| 9 | `directiveTrailingContent` | 7 | 3 | 0 | 0 | 10 | 0 | not refuted |
+| 10 | `duplicateYamlDirective` | 4 | 1 | 0 | 0 | 5 | 1 | REFUTED if the input's traces are well formed: `%YAML 1.2⏎%YAML 1.2⏎---` |
+| 11 | `duplicateTagDirective` | 0 | 0 | 0 | 0 | 0 | 0 | no case: `scan` returned it on no row |
+| 12 | `directiveAfterContent` | 4 | 4 | 414 | 6 | 428 | 0 | not refuted |
+| 13 | `directiveWithoutDocument` | 2 | 8 | 5828 | 762 | 6600 | 0 | not refuted |
+| 14 | `documentMarkerInScalar` | 4 | 2 | 0 | 0 | 6 | 0 | not refuted |
+| 15 | `trailingContentAfterDocEnd` | 2 | 1 | 0 | 0 | 3 | 0 | not refuted |
+| 16 | `flowEndOutsideFlow` | 4 | 17 | 10536 | 2650 | 13207 | 0 | not refuted |
+| 17 | `mismatchedFlowClose` | 2 | 2 | 0 | 82 | 86 | 0 | not refuted |
+| 18 | `blockScalarInFlow` | 2 | 0 | 0 | 144 | 146 | 0 | not refuted |
+| 19 | `invalidNodeProperties` | 3 | 22 | 1176 | 665 | 1866 | 0 | not refuted |
+| 20 | `underIndentedScalar` | 2 | 3 | 6 | 0 | 11 | 0 | not refuted |
+| 21 | `documentMarkerInFlow` | 2 | 8 | 31 | 0 | 41 | 0 | not refuted |
+| 22 | `underIndentedFlowContent` | 4 | 1 | 41 | 0 | 46 | 0 | not refuted |
+| 23 | `invalidControlChar` | 2 | 0 | 0 | 0 | 2 | 0 | not refuted |
+| 24 | `unseparatedValue` | 3 | 0 | 0 | 10 | 13 | 0 | not refuted |
+| 25 | `sameLineBlockCollection` | 3 | 6 | 2030 | 4 | 2043 | 0 | not refuted |
+| 26 | `nestedMappingOnLine` | 5 | 2 | 589 | 2 | 598 | 0 | not refuted |
+| 27 | `expectedToken` | 0 | 0 | 0 | 0 | 0 | 0 | no case: `scan` returned it on no row |
+| 28 | `nestingDepthExceeded` | 0 | 0 | 0 | 0 | 0 | 0 | no case: `scan` returned it on no row |
+| 29 | `multipleDocuments` | 0 | 0 | 0 | 0 | 0 | 0 | no case: `scan` returned it on no row |
+| 30 | `trailingContent` | 3 | 8 | 478 | 85 | 574 | 0 | not refuted |
+| 31 | `duplicateAnchor` | 0 | 0 | 0 | 0 | 0 | 0 | no case: `scan` returned it on no row |
+| 32 | `contentOnDocumentStartLine` | 1 | 4 | 494 | 0 | 499 | 0 | not refuted |
+| 33 | `unterminatedFlowCollection` | 2 | 4 | 1865 | 598 | 2469 | 0 | not refuted |
+| 34 | `invalidFlowEntry` | 4 | 5 | 557 | 90 | 656 | 0 | not refuted |
+| 35 | `invalidImplicitKey` | 1 | 5 | 100 | 0 | 106 | 0 | not refuted |
+| 36 | `invalidBareDocument` | 23 | 15 | 282 | 27 | 347 | 1 | REFUTED if the input's traces are well formed: `&a⏎&b` |
+| 37 | `invalidTagHandle` | 4 | 11 | 0 | 0 | 15 | 1 | REFUTED if the input's traces are well formed: `%TAG⏎---` |
+| 38 | `malformedUriEscape` | 3 | 2 | 0 | 44 | 49 | 0 | not refuted |
+| 39 | `undeclaredTagHandle` | 0 | 0 | 0 | 0 | 0 | 0 | no case: `scan` returned it on no row |
+| 40 | `blockScalarIndentMismatch` | 1 | 0 | 0 | 0 | 1 | 0 | not refuted |
+| 41 | `undefinedAlias` | 14 | 20 | 4945 | 755 | 5734 | 0 | not refuted |
+| 42 | `misindentedExplicitValue` | 2 | 0 | 2 | 0 | 4 | 0 | not refuted |
+| 43 | `sameLineExplicitValue` | 0 | 0 | 0 | 0 | 0 | 0 | no case: `scan` returned it on no row |
+| 44 | `emptyAnchorName` | 2 | 2 | 0 | 247 | 251 | 0 | not refuted |
+| 45 | `emptyVerbatimTagURI` | 1 | 2 | 0 | 0 | 3 | 0 | not refuted |
+| 46 | `unterminatedVerbatimTag` | 1 | 1 | 0 | 0 | 2 | 0 | not refuted |
+
+*The eight with no case.*  Six have no raising site under `L4YAML/Scanner/` (`duplicateTagDirective`, `expectedToken`, `nestingDepthExceeded`, `multipleDocuments`, `duplicateAnchor`, `undeclaredTagHandle`): `ScansAt k` is vacuous for them unless a scanner site is added, and they belong to `shape`.  `fuelExhausted` has four scanner sites; `scan` runs the loop on `4 × (bytes + 1)` fuel and no row exhausts it, the empty input included.  `sameLineExplicitValue` has a site in `IndexedDispatch.lean` (`:` on the line of a pending `?` with no possible key, outside flow); none of the `?`/`:` probes written for it reached it.
+
+*The five exceptions, by cause.*  (1) `tabInIndentation` at `⇥a`: `s-separate-in-line` before a top-level plain scalar admits a tab, the scanner refuses a tab in the indentation of a line.  (2) `unexpectedChar` at two byte order marks: `[211]` is `l-document-prefix*` and each prefix may carry a mark; the scanner consumes one.  (3) `duplicateYamlDirective`: `[209]` is `l-directive+` and the "at most one `%YAML`" sentence of §6.8.1 is prose; it is not in `SerializationWellFormed`.  (4) `invalidBareDocument` at `&a⏎&b`: `TLYamlStream.implicitContinue` reads two bare documents, each an anchored empty node.  (5) `invalidTagHandle` at `%TAG` with nothing after it: `SLDirective.tag` takes `GStar` of the handle's characters where `[89]` requires `!`.  The first four are the scanner narrower than the grammar as transcribed; the fifth is the transcription wider than YAML 1.2.2.  The control: `undefinedAlias` at `*a` is not an exception — its one-event trace fails the state check (`alias_excluded`), as item 564 found.
+
+**Predictions, scored.**
+
+| # | Verdict | What the reading said |
+|---|---|---|
+| P1 | REFUTED | 39 reached, 8 not.  `directiveAfterContent` is reached (6 in the grid, shortest `!⏎%`); the two parser-also constructors `trailingContent` and `contentOnDocumentStartLine` are returned by `scan`; the unreached scanner constructors are `fuelExhausted` and `sameLineExplicitValue` |
+| P2 | HELD | 165 on 29 |
+| P3 | HELD | 34,767 on 18 |
+| P4 | HELD | no pin under `Tests/Guards/` moved; `census-dashboard -- --diff` reads 0 directed, 0 population |
+| P5 | NOT MEASURED | no further exception was built, and none was searched for: membership is not decidable by an instrument here |
+
+**Not done.**  `shape` is not stated.  `TraceWellFormed` is not proved for any of the five inputs, so no `ScansAt k` is refuted outright and `IffGap.scans` is not refuted at any input.  No `ScansAt k` is proved.  The 34 "not refuted" constructors were not each given a hand-built member; only the five above and the `*a` control were.  No instrument enumerates members, so the exception counts are floors.  Whether each of the five is to be closed by narrowing the language side, by widening the scanner, or by a clause of `SerializationWellFormed` is the owner's decision and is not taken here.
+
+**Gates.**  `lake build` exit 0, 2671 jobs, 34 lines of the log mention a warning (unchanged).  No pin moved.  `Scripts/Docs/ClosureLog.lean`: 659 declared as a gap (the trace lane's number).  adversarialinstantiation 65500/65500 (the five `P260` checks); suiterunner 869 passed, 0 failed, 151 skipped; eventscore 347/358; `run-all-tests` exit 0 (after `lake build tests demo limittests`: the three executables were absent from `.lake/build/bin` on the first run); `dead-census --check`, `check-closure-log`, `check-gate-vocab`, `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-serialization-proofs`, `check-scripts-lean`, `check-pack-births` and `census-dashboard -- --check` green.  `check-hygiene` was not run.  Axioms: `scans_iff_scansAt`, `not_scansAt`, `gap_forces`, the five `member_*` and `alias_excluded` depend on `propext`, `Classical.choice`, `Quot.sound`; the five `*_refutes` and `gap_tab` on those plus one `native_decide` site each (the scanner's refusal); no `sorryAx`.
+
+**NEXT — `shape` per refusal, and the five exceptions decided.**  (1) `IffGap.shape` stated per refusal of the token parser (`parseStream`'s `ScanError` sites, the six parser-only constructors first) as `ScansAt` is here, and tested on the same four rosters before any proof.  (2) For each of the five exceptions, `TraceWellFormed` of the input proved or refuted, so that each `ScansAt k` is refuted outright or the exception withdrawn.  (3) The owner's choice per exception: language side, scanner side, or state check.  (4) A case built for `sameLineExplicitValue`, or its site shown unreachable.
