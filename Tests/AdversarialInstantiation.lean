@@ -34324,10 +34324,11 @@ example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR 
   scan_trace_of_gap input tokens g.framesKeyGap.framesFlowGap.framesGap.gap h
 
 /-- The `:` step through the adapter: the frames behind it are the adapter's off `ColonOwed`. -/
-example {sp : SurfPos} {sc s_prep s' : ScannerState} (hK : ColonKey sp sc) (h0 : sc.flowLevel = 0)
+example {sp : SurfPos} {sc s_prep s' : ScannerState} (hT : TFrames0 sp sc) (hK : ColonKey sp sc)
+    (h0 : sc.flowLevel = 0)
     (hD : Depth0 sp sc) (hp : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
     (hi : IndicatorStep s_prep s' ':') (hn : ¬ ColonOwed sp sc s_prep) : TFrames0 sp s' :=
-  (keyColon_of_colonKey hK h0 hD.2.2.akpi hp hi).resolve_right hn
+  (keyColon_of_colonKey hT hK h0 hD.2.2.akpi hp hi).resolve_right hn
 
 /-- The key's state behind a content step: the adapter's off `KeyOwed`. -/
 example {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char} (hT : TFrames0 sp sc)
@@ -34390,6 +34391,90 @@ def g1 : Bool := corpus.1 == 171 && corpus.2.1 + corpus.2.2.2.2.1 + corpus.2.2.2
 def g2 : Bool := corpus == (171, 49, 0, 0, 103, 13, 0, 6, 0, 0, 0) &&
   colons ["&x a: b\n*x : c"] == (2, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0)
 end P258
+namespace P259
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+/-! **Priority 259 (item 659): the `:` that saves its own key, and `ColonKey` where a key may be
+saved.**  `keyColon_of_colonKey` pays the self-saved `:` off the frames' state; `colonKey_of_allowed`
+is `ColonKey` behind every step that leaves `simpleKeyAllowed` up. -/
+
+/-- `ColonKey` off the flag alone, at the seed of any input. -/
+example : ColonKey ⟨("- : b" : String).toList, 0⟩ (StreamBridge.scanSeed "- : b") :=
+  colonKey_of_allowed rfl rfl
+example : ColonKey ⟨("" : String).toList, 0⟩ (StreamBridge.scanSeed "") := colonKey_of_allowed rfl rfl
+
+/-- Behind a `-`, a `?` and a `:`, the flag is up, so `ColonKey` holds at depth 0. -/
+example {sp : SurfPos} {s s' : ScannerState} (h : scanBlockEntry s = .ok s') (h0 : s'.flowLevel = 0) :
+    ColonKey sp s' :=
+  colonKey_of_allowed h0 (L4YAML.Proofs.PreprocessIndentStable.scanBlockEntry_simpleKeyAllowed h)
+example {sp : SurfPos} {s s' : ScannerState} (h : scanKey s = .ok s') (h0 : s'.flowLevel = 0) :
+    ColonKey sp s' :=
+  colonKey_of_allowed h0 (L4YAML.Proofs.PreprocessIndentStable.scanKey_simpleKeyAllowed h)
+example {sp : SurfPos} {s s' : ScannerState} (h : scanValue s = .ok s') (h0 : s'.flowLevel = 0) :
+    ColonKey sp s' :=
+  colonKey_of_allowed h0 (L4YAML.Proofs.PreprocessIndentStable.scanValue_simpleKeyAllowed h)
+
+/-- The self-saved `:` through the lemma: off `ColonOwed`, the frames' state, with no fact about the key. -/
+example {sp : SurfPos} {sc s_prep s' : ScannerState} (hT : TFrames0 sp sc) (h0 : sc.flowLevel = 0)
+    (ha : sc.simpleKeyAllowed = true) (hD : Depth0 sp sc)
+    (hp : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
+    (hi : IndicatorStep s_prep s' ':') (hn : ¬ ColonOwed sp sc s_prep) : TFrames0 sp s' :=
+  (keyColon_of_colonKey hT (colonKey_of_allowed h0 ha) h0 hD.2.2.akpi hp hi).resolve_right hn
+
+/-- (`:` steps with the key saved at the `:` itself; of those: at a mapping level's column; right of
+the top level with no `?` pending on another line; right with one pending; at or left of the top level
+off a mapping column.  Then over all `:` steps: pre-state flag down; of those, behind a content step;
+behind a base flow close; behind anything else.  Last: content-derived keys with the flag up.) -/
+def selfs (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut fr := 0; let mut st := 0; let mut rt := 0; let mut rp := 0; let mut lf := 0
+  let mut dn := 0; let mut dc := 0; let mut df := 0; let mut dox := 0; let mut cu := 0
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      let mut prev : Option (ScannerState × ScannerState) := none
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+          let prevArm := match prev with
+            | some (p, q) => if p.flowLevel ≥ 1 then "close" else P180.armOf p q
+            | none => "none"
+          if !pre.simpleKeyAllowed then
+            dn := dn + 1
+            if prevArm == "content" then dc := dc + 1
+            else if prevArm == "close" then df := df + 1
+            else dox := dox + 1
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, _)) =>
+            if prep.simpleKey.pos.offset == prep.offset then
+              fr := fr + 1
+              if decide (prep.currentIndent < (prep.col : Int)) then
+                if (match prep.explicitKeyLine with | some l => l != prep.line | none => false) then rp := rp + 1
+                else rt := rt + 1
+              else match levelsOf prep with
+                | ⟨k, false⟩ :: _ => if k == prep.col then st := st + 1 else lf := lf + 1
+                | _ => lf := lf + 1
+            else if prevArm == "content" && pre.simpleKeyAllowed then cu := cu + 1
+          | _ => pure ()
+        prev := some (pre, post)
+    | none => pure ()
+  return (fr, st, rt, rp, lf, dn, dc, df, dox, cu)
+
+def corpus := selfs (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- the 49 self-saved `:`: 24 at a mapping level's column (`colonStay_of_frames0`), 25 right of the top
+-- level with no `?` pending elsewhere (`colonOpen_of_frames0`); 143 `:` behind a state with the flag
+-- down, 135 behind a content step, 8 behind a base flow close, 0 behind any other step
+#guard corpus == (49, 24, 25, 0, 0, 143, 135, 8, 0, 0)
+#guard selfs ["a: b", "? a\n: b", "- : b", "? a\n  : b", ": b", "[a]: b", "a:\n  b: c\n: e"] ==
+  (4, 2, 2, 0, 0, 6, 5, 1, 0, 0)
+def g1 : Bool := corpus.1 == 49 && corpus.2.1 + corpus.2.2.1 == 49 && corpus.2.2.2.1 == 0 &&
+  corpus.2.2.2.2.1 == 0
+def g2 : Bool := corpus.2.2.2.2.2.1 == 143 && corpus.2.2.2.2.2.2.2.2.1 == 0 &&
+  corpus.2.2.2.2.2.2.2.2.2 == 0
+end P259
+namespace P259Test
+def testColonSelf (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P259 G1 the 49 `:` that save their own key: 24 at a mapping level's column, 25 right of the top level, 0 with a `?` pending elsewhere, 0 at or left of the top level off a mapping column" P259.g1
+  check state "P259 G2 of the 171 `:`, 143 stand behind a state with `simpleKeyAllowed` down, all behind a content step or a base flow close; 0 content keys with the flag up" P259.g2
+end P259Test
 namespace P258Test
 def testColonKey (state : IO.Ref TestCollector) : IO Unit := do
   check state "P258 G1 the corpus' 171 block `:` steps: 49 with the key saved at the `:` itself, 103 + 13 with a content step's key, 6 with a base flow close's" P258.g1
@@ -35383,6 +35468,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P255Test.testOpenAtStep state
   P256Test.testFramesKeyGap state
   P258Test.testColonKey state
+  P259Test.testColonSelf state
   P260Test.testScansPerRefusal state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
