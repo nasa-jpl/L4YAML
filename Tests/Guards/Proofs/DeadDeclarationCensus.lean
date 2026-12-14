@@ -274,8 +274,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `FlowKeyOn`, `flowKeyOn_open`, `flowKeyOn_fold_step`, `FramesKeyGap`, its constructor and six projections, and
 -- `FramesKeyGap.framesFlowGap` (the orphan: it yields a `FramesFlowGap`, which no library caller spends yet).
 -- Awaits the owner's approval.
+-- 2026-12-14 (item 658): population +14, unreached +14, A-campaign 1441 → 1455, A-orphan 91 → 92 — `ColonKey`, `ColonOwed`,
+-- `KeyOwed`, `keyColon_of_colonKey`, `colonKey_of_content`, `scanSeed_colonKey`, `FramesColonGap`, its constructor and five
+-- projections, and `FramesColonGap.framesKeyGap` (the orphan: no library caller builds a `FramesColonGap` yet).
+-- Awaits the owner's approval.
 def expectedDeadCensus : String :=
-  "population=14590 thm=10592 def=2600 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6241 thm=4462 A-campaign=1441 A-orphan=91 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
+  "population=14604 thm=10601 def=2603 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6255 thm=4471 A-campaign=1455 A-orphan=92 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

@@ -6912,6 +6912,195 @@ lemma FramesKeyGap.framesFlowGap {K KR KS : ScannerState → Prop} {input : Stri
     g.flowClose sc s' h_ok h1 h0' hD hR (hK.symm.imp_right fun h => (flowKeyOn_fold_step h_ok h1 h).2 h0')
   finish := g.finish
 
+/-- **What the key's `:` reads at depth 0** (item 658): before an implicit key's `:`, the key's state
+over the scanner's levels (`TKeyFrames0`, `TKeyStay0`), or the `:` is no inherited key's: its key is
+saved at the `:` itself, none is possible, or a `?` is pending on another line.  A proposition of the
+scanner state and its next landing; no index. -/
+@[expose] def ColonKey (sp_start : SurfPos) (sc : ScannerState) : Prop :=
+  ∀ s_prep s'' : ScannerState, scanNextToken_preprocess sc = .ok (some (s_prep, ':')) →
+    IndicatorStep s_prep s'' ':' →
+    (∃ pr, TKeyFrames0 pr sp_start sc) ∨ (∃ pr, TKeyStay0 pr sp_start sc) ∨
+      s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
+      ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line
+
+/-- The sides on which the frames behind an implicit key's `:` stay owed: the `:` is no inherited
+key's, it lands at or left of the top level, the key's state does not match the key's column, or
+`keyColon_of_keyFramesOn`'s residue (the `:` on its line's indentation). -/
+@[expose] def ColonOwed (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
+  s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
+    (∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) ∨
+    (s_prep.col : Int) ≤ s_prep.currentIndent ∨
+    ((∃ pr, TKeyFrames0 pr sp_start sc) ∧ ¬ s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)) ∨
+    ((∃ pr, TKeyStay0 pr sp_start sc) ∧ ¬ (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent) ∨
+    ∃ sp_prep, ScannerSurfCorr s_prep sp_prep ∧ sp_prep.col = s_prep.col ∧
+      ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep
+
+/-- **The implicit key's `:` off `ColonKey`** (item 658): the frames' state behind the `:`, or
+`ColonOwed`. -/
+lemma keyColon_of_colonKey {sp_start : SurfPos} {sc s_prep s' : ScannerState}
+    (hK : ColonKey sp_start sc) (h0 : sc.flowLevel = 0)
+    (h_akpi : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv sc)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
+    (h_c : IndicatorStep s_prep s' ':') :
+    TFrames0 sp_start s' ∨ ColonOwed sp_start sc s_prep := by
+  by_cases h_behind : s_prep.simpleKey.pos.offset = s_prep.offset
+  · exact .inr (.inl h_behind)
+  by_cases h_nek : ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line
+  · exact .inr (.inr (.inr (.inl h_nek)))
+  have h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line := fun l hl =>
+    Classical.byContradiction fun hne => h_nek ⟨l, hl, hne⟩
+  by_cases h_rightc : (s_prep.col : Int) ≤ s_prep.currentIndent
+  · exact .inr (.inr (.inr (.inr (.inl h_rightc))))
+  have h_rightc : s_prep.currentIndent < (s_prep.col : Int) := by omega
+  rcases hK s_prep s' h_pre h_c with ⟨pr, hF⟩ | ⟨pr, hS⟩ | h | h | ⟨l, hl, hne⟩
+  · by_cases h_right : s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)
+    · exact (keyColon_of_keyFrames0 hF h0 h_akpi h_pre h_c h_behind h_rightc h_right h_nek).imp_right
+        fun h => .inr (.inr (.inr (.inr (.inr (.inr h)))))
+    · exact .inr (.inr (.inr (.inr (.inr (.inl ⟨⟨pr, hF⟩, h_right⟩)))))
+  · by_cases h_at : (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent
+    · exact (keyColon_of_keyStay0 hS h0 h_akpi h_pre h_c h_behind h_rightc h_at h_nek).imp_right
+        fun h => .inr (.inr (.inr (.inr (.inr (.inr h)))))
+    · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨⟨pr, hS⟩, h_at⟩))))))
+  · exact absurd h h_behind
+  · exact .inr (.inr (.inl h))
+  · exact absurd (h_nek l hl) hne
+
+/-- The sides on which `ColonKey` stays owed behind a content step: a node that is no one-line key
+(`*`, `|`, `>`, a scalar over a line break), or a residue of the key's producers
+(`keyContent_of_frames0`, `keyStay_of_frames0`). -/
+@[expose] def KeyOwed (sp_start : SurfPos) (sc s_prep s' : ScannerState) (c : Char) : Prop :=
+  c = '*' ∨ c = '|' ∨ c = '>' ∨ s'.line ≠ s_prep.line ∨ ContentResidue sp_start sc s_prep c ∨
+    KeyResidue sp_start sc s_prep ∨ IndicatorResidue sp_start sc c ∨
+    ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
+      ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks)
+
+/-- **`ColonKey` behind a content step** (item 658): a one-line node right of the top level or at a
+mapping level's column leaves the key's state, or `KeyOwed`. -/
+lemma colonKey_of_content {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : ContentStep s_prep s' c) :
+    ColonKey sp_start s' ∨ KeyOwed sp_start sc s_prep s' c := by
+  by_cases h1 : c = '*'
+  · exact .inr (.inl h1)
+  by_cases h2 : c = '|'
+  · exact .inr (.inr (.inl h2))
+  by_cases h3 : c = '>'
+  · exact .inr (.inr (.inr (.inl h3)))
+  by_cases h_line : s'.line ≠ s_prep.line
+  · exact .inr (.inr (.inr (.inr (.inl h_line))))
+  have h_line : s'.line = s_prep.line := Classical.not_not.mp h_line
+  rcases keyContent_of_frames0 hT h0 h_pre h_c ⟨h1, h2, h3⟩ h_line with ⟨-, hK⟩ | hr | hr | hl
+  · exact .inl fun _ _ _ _ => .inl ⟨_, hK⟩
+  · exact .inr (.inr (.inr (.inr (.inr (.inl hr)))))
+  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl hr))))))
+  · by_cases h_top : ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks
+    · obtain ⟨ks, h_top⟩ := h_top
+      rcases keyStay_of_frames0 hT h0 h_pre h_c ⟨h1, h2, h3⟩ h_line h_top with hK | hr | hr
+      · exact .inl fun _ _ _ _ => .inr (.inl ⟨_, hK⟩)
+      · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl hr)))))))
+      · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl hr))))))
+    · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr ⟨hl, h_top⟩)))))))
+
+/-- The seed holds no key: a `:` first has its key saved at the `:` or none. -/
+lemma scanSeed_colonKey (input : String) : ColonKey ⟨input.toList, 0⟩ (scanSeed input) := by
+  intro s_prep s'' h_pre _
+  have h_key : (scanSeed input).simpleKey.possible = false := by
+    unfold scanSeed
+    split
+    · simp only [ScannerState.consumeBOM, ScannerState.advance]
+      repeat' split
+      all_goals rfl
+    · rfl
+  rcases L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape h_pre with h | h
+  · exact .inr (.inr (.inl (by rw [h.2]; rfl)))
+  · exact .inr (.inr (.inr (.inl (by rw [h]; exact h_key))))
+
+/-- **What the fold owes once `K` is `ColonKey`** (item 658): `FramesKeyGap` at `K := ColonKey`.  The
+frames behind a `:` are owed only on `ColonOwed`; `ColonKey` is owed behind a content step only on
+`KeyOwed`, behind a base close only off `KS`, and behind every other block step. -/
+structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop where
+  block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
+    Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → ColonKey ⟨input.toList, 0⟩ sc →
+    ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
+        sc.directivesPresent = true) →
+      (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
+        ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+      (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
+        c = '-' ∨ c = '?' →
+        IndicatorResidue ⟨input.toList, 0⟩ sc c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+      (∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → IndicatorStep s_prep s' ':' →
+        ColonOwed ⟨input.toList, 0⟩ sc s_prep) →
+      TFrames0 ⟨input.toList, 0⟩ s') ∧
+    ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
+        KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c) →
+      ColonKey ⟨input.toList, 0⟩ s')
+  flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
+    Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → ColonKey ⟨input.toList, 0⟩ sc →
+    (OpenFinished ⟨input.toList, 0⟩ sc ∨
+        (∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧ OpenUnderRun ⟨input.toList, 0⟩ sc s_prep c) →
+      FlowInv ⟨input.toList, 0⟩ s') ∧
+    (OpenResidue sc ∨ OpenFinished ⟨input.toList, 0⟩ sc ∨
+        (∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧ OpenUnderRun ⟨input.toList, 0⟩ sc s_prep c) →
+      FlowFramesInv ⟨input.toList, 0⟩ s') ∧ KR s' ∧
+    (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+      sc.directivesPresent = true ∨ KeyResidue ⟨input.toList, 0⟩ sc s_prep ∨
+        IndicatorResidue ⟨input.toList, 0⟩ sc c ∨
+        ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
+          ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) →
+      KS s')
+  flowStep : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → 1 ≤ s'.flowLevel →
+    KR sc → KR s' ∧ (KS sc → KS s')
+  /-- The base `]` / `}`: `ColonKey` is owed only off `KS` (a key's open on a side). -/
+  flowClose : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 →
+    Depth0 ⟨input.toList, 0⟩ s' → KR sc →
+    (s'.col = 0 ∧ s'.simpleKeyAllowed = false → TFrames0 ⟨input.toList, 0⟩ s') ∧
+    (KS sc → ColonKey ⟨input.toList, 0⟩ s')
+  finish : ∀ sc, scanNextToken sc = .ok none → sc.flowLevel = 0 → sc.directivesPresent = false →
+    scanLoop_checkDanglingNode sc = .ok () → scanLoop_checkFlowValueIndent sc = .ok () →
+    Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → ColonKey ⟨input.toList, 0⟩ sc →
+    ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩
+      (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens)
+
+/-- **The key gap at `K := ColonKey`** (item 658): the implicit key's `:` is `keyColon_of_colonKey`'s,
+the key's state behind a content step `colonKey_of_content`'s, behind a base close the flow key's. -/
+lemma FramesColonGap.framesKeyGap {KR KS : ScannerState → Prop} {input : String}
+    (g : FramesColonGap KR KS input) :
+    FramesKeyGap (ColonKey ⟨input.toList, 0⟩) KR KS input where
+  seed := scanSeed_colonKey input
+  block := fun sc s' h_ok h0 h0' hD hT hK => by
+    obtain ⟨h_t, h_k⟩ := g.block sc s' h_ok h0 h0' hD hT hK
+    refine ⟨fun hm hc hi => ?_, ?_⟩
+    · by_cases hk : ∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, ':')) →
+          IndicatorStep s_prep s' ':' → ColonOwed ⟨input.toList, 0⟩ sc s_prep
+      · exact h_t hm hc hi hk
+      · obtain ⟨s_prep, hk⟩ := Classical.not_forall.mp hk
+        obtain ⟨hp, hk⟩ := Classical.not_imp.mp hk
+        obtain ⟨his, hk⟩ := Classical.not_imp.mp hk
+        exact (keyColon_of_colonKey hK h0 hD.2.2.akpi hp his).resolve_right hk
+    · by_cases hc : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+          ContentStep s_prep s' c → KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c
+      · exact h_k hc
+      · obtain ⟨s_prep, hc⟩ := Classical.not_forall.mp hc
+        obtain ⟨c, hc⟩ := Classical.not_forall.mp hc
+        obtain ⟨hp, hc⟩ := Classical.not_imp.mp hc
+        obtain ⟨hcs, hc⟩ := Classical.not_imp.mp hc
+        exact (colonKey_of_content hT h0 hp hcs).resolve_right hc
+  flowOpen := g.flowOpen
+  flowStep := g.flowStep
+  flowClose := fun sc s' h_ok h1 h0' hD hR hS => by
+    obtain ⟨h_t, h_k⟩ := g.flowClose sc s' h_ok h1 h0' hD hR
+    refine ⟨h_t, ?_⟩
+    rcases hS with hS | hS
+    · exact h_k hS
+    · intro s_prep s'' hp his
+      rcases hS s_prep s'' hp his with h | h | h | h
+      · exact .inl ⟨_, h⟩
+      · exact .inr (.inl ⟨_, h⟩)
+      · exact .inr (.inr (.inl h))
+      · exact .inr (.inr (.inr (.inr h)))
+  finish := g.finish
+
 /-- The seed's keys are valid and its directive run is closed (`scan_inv`'s seed, named). -/
 lemma scanSeed_dirInv (input : String) :
     L4YAML.Proofs.ScannerCorrectness.AllKeysValid (scanSeed input) ∧ L4YAML.Proofs.DirectiveRuns.DirInv (scanSeed input) := by
