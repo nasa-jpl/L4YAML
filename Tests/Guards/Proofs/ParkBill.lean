@@ -193,10 +193,11 @@ def expectedBill : String :=
 -- 2026-12-13 (item 649): Tp 54 → 55, T 44 → 45, shared 37 → 38 — `flowKey_fold_step` calls `flow_fold_step`.
 -- 2026-12-14 (item 652): Tp 56 → 58, T 45 → 47, shared 38 → 40 — `flowOpen_of_frames0` calls `flow_open_step`,
 -- `flowFrames_fold_step` calls `flow_fold_step`: the flow node off the frames' state.  Awaits the owner's approval.
+-- 2026-12-14 (item 654): Tp 58 → 59, T 47 → 48, shared 40 → 41 — `FramesFlowGap.framesGap` calls both.
 -- Awaits the owner's approval.
 -- Item 647: Dp 11 → 12, Tp +1, extra 17 → 18 — `PendingNodeF.mono` (the `[206]` premise's
 -- transport across a step) rebuilds every park, `pendingFlow` among them.  Awaits the owner's approval.
-  "Dp=12 Sp=0 Tp=58 T=47 shared=40 extra=18 capstonesInTp=2"
+  "Dp=12 Sp=0 Tp=59 T=48 shared=41 extra=18 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and
@@ -407,9 +408,10 @@ def accumNs : Name := `L4YAML.Proofs.StreamAccum
 -- end-of-input field, holds both end-of-input gates' `.ok` as hypotheses.
 -- 2026-12-14 (item 651): elsewhere dn/eof 15 → 16, fv/eof 16 → 17 — `FramesGap.finish` (StreamBridge), the same
 -- end-of-input field over the frames' state.
+-- 2026-12-14 (item 654): elsewhere dn/eof 16 → 17, fv/eof 17 → 18 — `FramesFlowGap.finish`, the same field again.
 def expectedGateHolders : String :=
   "dn/mid=23 dn/eof=5 fv/mid=17 fv/eof=4 | \
-elsewhere dn/mid=13 dn/eof=16 fv/mid=15 fv/eof=17"
+elsewhere dn/mid=13 dn/eof=17 fv/mid=15 fv/eof=18"
 
 set_option maxHeartbeats 4000000 in
 run_cmd Lean.Elab.Command.liftCoreM do

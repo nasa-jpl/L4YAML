@@ -58901,3 +58901,39 @@ The readings above were taken before item 649 was merged in; over it the two ite
 **NEXT —** language side: the narrowing is not a step that can be taken alone; its 25 sites are the fallback arms.  (1) Re-price step 12.3.4.2 on this tree with a spec that applies (the resume carrier's declines, item 494's question), and split the sites by the fact each lacks.  (2) Pay them class by class; at 0 the surface and trace flips are applied together (item 579's NEXT (2) stands).  (3) `SForbiddenFree` on `TLBareDocument.mk` once items 651 and 652 have landed.  (4) Issue #509's cleanups, at any time.  The trace lane's NEXT is item 651's.  Surface side: item 602's NEXT.
 
 **Merge with the base (2026-12-14).**  Item 651 landed (PR #510): its entry now precedes this one and its row leaves `declaredGaps` (3 gaps).  The merge touched no file either flip patches (`StreamBridge.lean`, the test file and three pins), so the two readings stand as taken; they were not rerun.  On the merged tree: `lake build` 2671 jobs, exit 0, 19 lines starting `warning:`; `run-all-tests` green; suite runner 869 / 0 / 151; event score 347 / 358; the eight gates pass.  `check-hygiene` not run.
+
+### Item 654 (2026-12-14)
+
+**The frames' flow state in the fold's adapter BUILT without touching the loop or `FramesGap` (`FramesFlowGap`, `FramesFlowGap.framesGap`): `FramesGap` is instantiated at `BF := FlowFramesInv ∧ KF`, its open paid off `flowOpen_of_frames0`, its step and base close off `flowFrames_fold_step`; the corpus' 247 base opens PRICED by the token they stand behind (`P254`): 45 behind a park's token, 196 at the stream's start, 6 behind `...`, 0 on a pending run, 0 under-runs, 0 behind another token.**  No scanner change, no field, no index; no existing statement changed.
+
+**The mandate.**  Item 652's NEXT: "**the frames' flow state in the adapter.**  (1) `FramesGap` at `BF := FlowFramesInv`: `flowOpen` off `flowOpen_of_frames0`, `flowStep` and `flowClose` off `flowFrames_fold_step`, priced first by the open's three sides and the close's column-0 side on the 247 collections.  (2) The key route over the frames: `FlowKeyInv` with its route into the levels, so that `flowKey_fold_step`'s close lands in `K`.  (3) Item 651's NEXT (2)–(4) stand as written."  This item is (1).  Departures: `BF` is `FlowFramesInv ∧ KF` with `KF` a parameter, not `FlowFramesInv` alone, because `K` has to cross the collection and is not chosen; the price reads the token before the bracket, a proxy for the open's sides, not the sides' own propositions; (2) and (3) are not started.  Item 653 is the other lane's.  Capstone: `parse_iff_grammar`; chain: `FramesFlowGap.framesGap` → `FramesGap.gap` → `scanLoop_trace_of_gap` → `scan_trace_of_gap` → `IffGap.trace`.
+
+**Predictions** (written after the library build of the adapter and before the measurement and the full build; not before any edit).
+
+| # | Prediction |
+|---|---|
+| P1 | No base open of the corpus has a directive run or handles pending |
+| P2 | Some base open stands behind a finished node or under-runs its park (a side of the open is reached) |
+| P3 | Most base opens stand behind a park's token |
+| P4 | `DropDependents` T and `ParkBill` Tp go up by one each; no other directed pin moves |
+
+**The reading.**  *The library* (`StreamBridge.lean`).  `FramesFlowGap K KF input` is what the fold owes once its flow state is the frames': `seed`, `block` and `finish` are `FramesGap`'s; `flowOpen` owes `FlowInv` on `OpenFinished` / `OpenUnderRun` (as before) and `FlowFramesInv` on `OpenResidue` / `OpenFinished` / `OpenUnderRun` only; `flowStep` owes `KF` alone; `flowClose` owes `TFrames0` only at `s'.col = 0 ∧ s'.simpleKeyAllowed = false`.  `FramesFlowGap.framesGap` is a `FramesGap K (FlowFramesInv ∧ KF)`: the open is `flowOpen_of_frames0` at `open_step_bracket`'s character, the step and the close are `flowFrames_fold_step`'s two halves.  The loop still carries its own `FlowInv` beside `BF`, so the frameless and the frames-aware invariants run in parallel inside a collection.
+
+*The corpus* (`P254.corpus`, over `P113.allRows`, `P118.extraRows` and `P135.extraRows`).  Of 247 base opens: 0 with `OpenResidue` (decided by `P166.residueB`); 45 behind `---`, `-`, `?`, `:`, an anchor or a tag and right of the top level; 0 behind one of those at or left of it (the under-run's landing); 196 behind the stream's start; 6 behind `...`; 0 behind any other token (the finished node).  The control row tells the three apart: `k: v⏎[a]: b` is counted as finished, `k:⏎[a]: b` as an under-run, `a⏎...⏎[b]` as behind `...`.  The close's column-0 side stays at item 652's 0 of 247.
+
+*The instances* (`P254`).  `framesFlowGapEmpty` inhabits the structure on the empty input and `scan_trace_of_gap` is spent through both adapters; the step and the base close are read off `framesGap` at a generic gap, with `FlowFramesInv` and `TFrames0` in their conclusions.
+
+**Predictions, scored.**
+
+| # | Verdict | What the reading said |
+|---|---|---|
+| P1 | HELD | 0 of 247 |
+| P2 | REFUTED | 0 finished, 0 under-runs: on the corpus the frames-aware open is owed nothing by the gap; the two sides are reached by the control row only |
+| P3 | REFUTED | 45 of 247; 196 are a flow collection at the stream's start |
+| P4 | REFUTED | both moved as said, and dead-census A-orphan went 89 → 90 (`FramesFlowGap.framesGap` has test callers only) |
+
+**Not done.**  `K` and `KF` are not chosen: the `:`, key and `%` steps and what crosses a collection are still the gap's.  The key route is not joined (`FlowKeyInv`, `flowKey_fold_step` have test callers only).  The open's sides are priced by the token before the bracket, not by their propositions, and are not narrowed; the close's column-0 side is not refuted.  No instance spends a producer through the adapter on a non-empty input.  No flip spec and no standalone pricing command were written.
+
+**Gates.**  `lake build` exit 0, 2671 jobs.  Directed (shrink-only, awaiting the owner's approval): `DropDependents` T 47 → 48; `ParkBill` Tp 58 → 59, T 47 → 48, shared 40 → 41; dead census A-orphan 89 → 90 — `FramesFlowGap.framesGap` calls `flowOpen_of_frames0` and `flowFrames_fold_step` and has no library caller.  Population, same cause: `DropFalsity` other 13 → 14, total 47 → 48; `RepairChoice` thread 34 → 35, prodThread 32 → 33, shared 23 → 24, discriminator total 34 → 35, threadInT 34 → 35; `ProducerDerivation` prodThread 32 → 33, prodInT 23 → 24, union 43 → 44; `ParkGapCensus` T 48 → 49.  `ParkBill` gate holders elsewhere dn/eof 16 → 17, fv/eof 17 → 18 (`FramesFlowGap.finish`); `DispatchPrice` stepHolders 2281 → 2286 (the five projections that hold the step).  Dead census population 14562 → 14571, unreached 6226 → 6235, A-campaign 1420 → 1429.  `adversarialinstantiation` 65488 / 65488; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-hygiene` 0 sorries, 733 / 733 raw nonstandard axioms replay-validated; the text gates, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, the dead census and the census dashboard green.  Axioms, probed: `FramesFlowGap.framesGap` — `propext`, `Classical.choice`, `Quot.sound` and the inherited per-site `native_decide` axioms; the `P254` test declarations were not probed.
+
+**NEXT — the key route over the frames.**  (1) `FlowKeyInv` with its route into the levels (`FlowFramesRoute`'s conclusion for the key), so that `flowKey_fold_step`'s close lands in `K`, and `KF` chosen as what the key's state freezes at the open.  (2) `K` for the `:` and key steps of `FramesGap.block` (item 651's NEXT (2)).  (3) Item 651's NEXT (3)–(4) stand as written.
