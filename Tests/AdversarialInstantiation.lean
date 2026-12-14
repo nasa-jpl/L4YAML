@@ -34000,9 +34000,6 @@ lemma framesGapEmpty : FramesGap (· = StreamBridge.scanSeed "") (fun _ => False
   flowOpen := fun sc s' h _ _ _ _ hk => by rw [hk, P148.seedEmpty_none] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
-  finish := fun sc _ _ _ _ _ _ _ hk => by
-    rw [hk, P148.seedEmpty_events]
-    exact ⟨0, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)⟩
 
 /-- The adapter spent on the empty input: the scan's events are its trace, through `FramesGap.gap`. -/
 example (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
@@ -34150,9 +34147,6 @@ lemma framesFlowGapEmpty : FramesFlowGap (· = StreamBridge.scanSeed "") (fun _ 
   flowOpen := fun sc s' h _ _ _ _ hk => by rw [hk, P148.seedEmpty_none] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
-  finish := fun sc _ _ _ _ _ _ _ hk => by
-    rw [hk, P148.seedEmpty_events]
-    exact ⟨0, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)⟩
 
 /-- Both adapters spent on the empty input: the scan's events are its trace. -/
 example (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
@@ -34220,9 +34214,6 @@ lemma framesKeyGapEmpty : FramesKeyGap (· = StreamBridge.scanSeed "") (fun _ =>
   flowOpen := fun sc s' h _ _ _ _ hk => by rw [hk, P148.seedEmpty_none] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
-  finish := fun sc _ _ _ _ _ _ _ hk => by
-    rw [hk, P148.seedEmpty_events]
-    exact ⟨0, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)⟩
 
 /-- The three adapters spent on the empty input: the scan's events are its trace. -/
 example (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
@@ -34470,6 +34461,73 @@ def g1 : Bool := corpus.1 == 49 && corpus.2.1 + corpus.2.2.1 == 49 && corpus.2.2
 def g2 : Bool := corpus.2.2.2.2.2.1 == 143 && corpus.2.2.2.2.2.2.2.2.1 == 0 &&
   corpus.2.2.2.2.2.2.2.2.2 == 0
 end P259
+namespace P261
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+/-! **Priority 261 (item 661): the end of the input off the frames' state.**  `finish_of_frames0`
+closes the park over the landing's comments and every open level on its empty tail; the gaps over the
+frames' state no longer take `finish`. -/
+
+/-- The empty input through the lemma: the seed's frames close into the stream. -/
+example : ∃ col, TLYamlStream ⟨("" : String).toList, 0⟩ ⟨[], col⟩
+    (tokenEvents ((unwindIndents (StreamBridge.scanSeed "") (-1)).emit .streamEnd).tokens) :=
+  finish_of_frames0 (scanSeed_frames0 "") P148.seedEmpty_none rfl
+
+/-- Any state at the end of its input, levels open or not: no premise on the park's kind. -/
+example {sp : SurfPos} {sc : ScannerState} (hT : TFrames0 sp sc) (h : scanNextToken sc = .ok none)
+    (hd : sc.directivesPresent = false) :
+    ∃ col, TLYamlStream sp ⟨[], col⟩ (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens) :=
+  finish_of_frames0 hT h hd
+
+/-- The end of the input is preprocessing's, read off the scanner on concrete seeds. -/
+example : scanNextToken_preprocess (StreamBridge.scanSeed "") = .ok none :=
+  preprocess_none_of_scan_none P148.seedEmpty_none
+
+/-- The state the scan ends on (the seed if no step). -/
+def finalOf (s : String) : Option ScannerState :=
+  if (scan s).toOption.isSome then
+    (P107.stepsOf s).map fun sts => (sts.getLast?.map (·.2)).getD (StreamBridge.scanSeed s)
+  else none
+
+/-- (accepted inputs; of those: `scanNextToken` is `none` at the final state; `directivesPresent` up;
+the unwind and `streamEnd` change the events; the events' pending handles differ; at least one level
+open; the final state inside a flow collection). -/
+def ends (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut eof := 0; let mut dp := 0; let mut ev := 0; let mut pd := 0
+  let mut lv := 0; let mut fl := 0
+  for s in rows do
+    match finalOf s with
+    | some sc =>
+      n := n + 1
+      if (match scanNextToken sc with | .ok none => true | _ => false) then eof := eof + 1
+      if sc.directivesPresent then dp := dp + 1
+      let fin := ((unwindIndents sc (-1)).emit .streamEnd).tokens
+      if (goOut fin.toList []).1 != (goOut sc.tokens.toList []).1 then ev := ev + 1
+      if (goOut fin.toList []).2 != (goOut sc.tokens.toList []).2 then pd := pd + 1
+      if !(levelsOf sc).isEmpty then lv := lv + 1
+      if sc.flowLevel != 0 then fl := fl + 1
+    | none => pure ()
+  return (n, eof, dp, ev, pd, lv, fl)
+
+/-- Refutable control: a token that is not silent changes the events, so the comparison can fail. -/
+def silentControl : Bool :=
+  let sc := StreamBridge.scanSeed ""
+  (goOut (sc.emit .documentStart).tokens.toList []).1 != (goOut sc.tokens.toList []).1
+#guard silentControl
+def corpus := ends (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- 627 accepted inputs: all end on `scanNextToken = none` with `directivesPresent` down and outside flow;
+-- the unwind and `streamEnd` change neither the events nor the pending handles; 190 end with a level open
+#guard corpus == (627, 627, 0, 0, 0, 190, 0)
+#guard ends ["", "a", "a: b", "- a", "a:\n  - b", "[a]", "%YAML 1.2\n---\na", "a: b\n...", "# c"] ==
+  (9, 9, 0, 0, 0, 3, 0)
+def g1 : Bool := corpus.1 == 627 && corpus.2.1 == 627 && corpus.2.2.1 == 0 && corpus.2.2.2.2.2.2 == 0
+def g2 : Bool := corpus.2.2.2.1 == 0 && corpus.2.2.2.2.1 == 0 && corpus.2.2.2.2.2.1 == 190 && silentControl
+end P261
+namespace P261Test
+def testFinish (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P261 G1 the 627 accepted inputs end on `scanNextToken = none` with `directivesPresent` down, 0 inside a flow collection" P261.g1
+  check state "P261 G2 the unwind and `streamEnd` add no event and no pending handle on any of the 627; 190 end with a level open; the control token changes the events" P261.g2
+end P261Test
 namespace P259Test
 def testColonSelf (state : IO.Ref TestCollector) : IO Unit := do
   check state "P259 G1 the 49 `:` that save their own key: 24 at a mapping level's column, 25 right of the top level, 0 with a `?` pending elsewhere, 0 at or left of the top level off a mapping column" P259.g1
@@ -35469,6 +35527,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P256Test.testFramesKeyGap state
   P258Test.testColonKey state
   P259Test.testColonSelf state
+  P261Test.testFinish state
   P260Test.testScansPerRefusal state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
