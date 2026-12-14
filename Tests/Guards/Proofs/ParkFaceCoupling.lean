@@ -7,6 +7,8 @@ public meta import L4YAML.Output.Events
 public import L4YAML.Output.EventsIx
 
 public meta import L4YAML.Output.EventsIx
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -86,7 +88,7 @@ example {sc : ScannerState} {sp_start sp_block sp_scan : SurfPos}
   | pendingMapValue _ _ _ n _ _ _ _ _ h_ivl =>
     have : sc.implicitValueLine = some sc.line ∨
         (sp_scan.col = n + 1 ∧ ∀ sp_v : SurfPos,
-          SBlockIndented n .blockOut sp_scan sp_v → SLYamlStream sp_start sp_v) := h_ivl
+          SBlockIndented n .blockOut sp_scan sp_v → L4YAML.Proofs.StreamAccum.DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start sp_v) := h_ivl
     trivial
   | _ => trivial
 

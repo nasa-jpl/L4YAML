@@ -255,11 +255,15 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-13 (item 649): population 14517 → 14521 (thm +3: `preprocess_saved_key_line_post`, `preprocess_saved_key_line`,
 -- `flowKey_fold_step`; def +1: `FlowKeyInv`), unreached 6304 → 6308, A-campaign 1492 → 1496 — the same four.
 -- 2026-12-14 (item 650): population 14521 → 14522 (thm +1: `colon_key_line`), unreached 6308 → 6309, A-campaign 1496 → 1497.
+-- 2026-12-13 (item 647, over items 649 and 650): population +23 (thm +18, def +5), unreached −100, A-campaign −94 — the
+-- accumulation invariant now reads the scanner-side `[206]` lemmas of `ForbiddenFree.lean` (items 629–646), which puts them on a
+-- capstone's path; C-api 1248 → 1244, D-test-only 483 → 481 (not identified by name); A-orphan unmoved at 88: `scan_scanBase`,
+-- `BaseFree.back` and `BaseFree.restrict` stay read by tests only (the premise landed as `DocFree`, without a base).
 -- 2026-12-14 (item 651): population 14522 → 14532 (thm +8), unreached 6309 → 6319, A-campaign 1497 → 1507,
 -- A-orphan 88 → 89 — `FramesGap`, its constructor and six projections, `scanSeed_frames0` and `FramesGap.gap`
 -- (the orphan: no library caller until a capstone instantiates the gap).
 def expectedDeadCensus : String :=
-  "population=14532 thm=10546 def=2592 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6319 thm=4538 A-campaign=1507 A-orphan=89 C-api=1248 D-test-only=483 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14555 thm=10564 def=2597 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6219 thm=4446 A-campaign=1413 A-orphan=89 C-api=1244 D-test-only=481 B-roster=3081 thm=2820 cluster-roots=1453"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

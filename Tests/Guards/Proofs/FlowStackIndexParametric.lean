@@ -2,6 +2,8 @@ module
 
 public import L4YAML.Proofs.Production.StreamAccum
 
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -39,7 +41,7 @@ open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.StreamAccum
     value-only frame an enclosing construct with no entry to offer hands it.) -/
 example {s0 : ScannerState} {sp_start sp_before sp_br sp_open : SurfPos}
     (resume : ∀ sp_ne sp_m, SFlowContent 2 .flowOut sp_br sp_ne →
-              SSLComments sp_ne sp_m → SLYamlStream sp_start sp_m)
+              SSLComments sp_ne sp_m → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s0) sp_start sp_m)
     (h_open : GLit '[' sp_br sp_open) :
     FlowStackB sp_start 2 3 none s0 1 #[true] #[false] .sep sp_before sp_open :=
   FlowStackB.openSeqBase false (.ofValue (fun _ => resume)) h_open (GOpt.none sp_open)
@@ -47,7 +49,7 @@ example {s0 : ScannerState} {sp_start sp_before sp_br sp_open : SurfPos}
 /-- ... and the mapping twin at `n = 2`. -/
 example {s0 : ScannerState} {sp_start sp_before sp_br sp_open : SurfPos}
     (resume : ∀ sp_ne sp_m, SFlowContent 2 .flowOut sp_br sp_ne →
-              SSLComments sp_ne sp_m → SLYamlStream sp_start sp_m)
+              SSLComments sp_ne sp_m → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s0) sp_start sp_m)
     (h_open : GLit '{' sp_br sp_open) :
     FlowStackB sp_start 2 3 none s0 1 #[false] #[false] .sep sp_before sp_open :=
   FlowStackB.openMapBase false (.ofValue (fun _ => resume)) h_open (GOpt.none sp_open)
@@ -143,8 +145,8 @@ and what the close still decides per input is the MASK's promise (`h_kc`). -/
 /-- A base frame whose entry route is measured AT the stacked key's column. -/
 example {s0 : ScannerState} {sp_start sp_before sp_br sp_open sp_key : SurfPos}
     (value : ∀ sp_ne sp_m, SFlowContent 2 .flowOut sp_br sp_ne →
-              SSLComments sp_ne sp_m → SLYamlStream sp_start sp_m)
-    (route : ∀ sp_v, SBlockMapEntry 3 sp_key sp_v → SLYamlStream sp_start sp_v)
+              SSLComments sp_ne sp_m → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s0) sp_start sp_m)
+    (route : ∀ sp_v, SBlockMapEntry 3 sp_key sp_v → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s0) sp_start sp_v)
     (h_open : GLit '[' sp_br sp_open) :
     FlowStackB sp_start 2 3 none s0 1 #[true] #[false] .sep sp_before sp_open :=
   FlowStackB.openSeqBase false
@@ -161,7 +163,7 @@ example {s0 : ScannerState} {sp_start sp_before sp_br sp_open sp_key : SurfPos}
     is a fact about the INPUT rather than a measurement of the mask. -/
 -- Item 311: the flow frame's alternative is the gate's (`PackAltG g`); these probes name an ungated frame.
 example {sc : ScannerState} {sp_start sp_br sp_tok sp_key : SurfPos}
-    (route : ∀ sp_v, SBlockMapEntry 3 sp_key sp_v → SLYamlStream sp_start sp_v)
+    (route : ∀ sp_v, SBlockMapEntry 3 sp_key sp_v → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start sp_v)
     (head : ∀ sp_end, SFlowContent 2 .flowOut sp_br sp_end →
       ImplicitKeyHead sp_key sp_end ∨ True)
     (h_kc : sc.simpleKey.pos.col = 3)
@@ -169,7 +171,7 @@ example {sc : ScannerState} {sp_start sp_br sp_tok sp_key : SurfPos}
     (h_content : SFlowContent 2 .flowOut sp_br sp_tok) :
     sc.simpleKey.possible = true → sc.simpleKey.pos.line = sc.line →
       ImplicitKeyPack sc sp_start sp_tok ∨ KeyPackPunt sc :=
-  flowKeyPack_of_close (g := none) (kc := 3)
+  flowKeyPack_of_close (fun _ h => h) (g := none) (kc := 3)
     (Or.inl ⟨3, sp_key, route, head, rfl, Or.inr trivial, Or.inr trivial,
       Or.inr trivial⟩)
     h_kc h_park h_content

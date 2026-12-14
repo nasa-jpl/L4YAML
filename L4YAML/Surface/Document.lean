@@ -68,6 +68,17 @@ inductive SCDocumentEnd : SurfPos → SurfPos → Prop where
 
 /-! ## §2 Document Types -/
 
+/-- A line start of the span from `s`: its first position when `s` sits at column 0, or the
+    position after a line break. -/
+def SLineStart (s : SurfPos) (pre : List Char) : Prop :=
+  (pre = [] ∧ s.col = 0) ∨ ∃ b, pre.getLast? = some b ∧ isLineBreakProp b
+
+/-- `[207]`'s "excluding `c-forbidden` content": no line start strictly inside the span from
+    `s` to `s'` begins `[206]`. -/
+def SForbiddenFree (s s' : SurfPos) : Prop :=
+  ∀ pre post, s.chars = pre ++ post → pre.length < s.chars.length - s'.chars.length →
+    SLineStart s pre → ¬ SCForbidden ⟨post, 0⟩
+
 /-- [207] l-bare-document: document without explicit markers.
     Content is a block node at indent -1 (top level).
     We use indent = 0 since Nat can't represent -1; hence n_lean = n_spec + 1
@@ -77,6 +88,7 @@ inductive SCDocumentEnd : SurfPos → SurfPos → Prop where
 inductive SLBareDocument : SurfPos → SurfPos → Prop where
   | mk (s s' : SurfPos) :
       SBlockNode 0 .blockIn s s' →
+      SForbiddenFree s s' →
       SLBareDocument s s'
 
 /-- [208] l-explicit-document: '---' + content or empty.
