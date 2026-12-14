@@ -59259,6 +59259,48 @@ The readings above were taken before item 649 was merged in; over it the two ite
 
 **NEXT — `KR` and `KS` chosen, and a `FramesColonGap` for a concrete input.**  Item 659's NEXT (1)–(3) stand as written, with `finish` no longer in the way.  For (2), the gap's state parameters must pin the scan's own states on the instance (as `framesGapEmpty` does with `· = scanSeed ""`), or the gap must be restated over reachable states; price which before building.
 
+### Item 662 (2026-12-14)
+
+**`[206]` on the trace grammar PRICED in three layers, no library edit: the premise on `TLBareDocument.mk` alone (`T-NARROW-206-662` 9 errors / 8 declarations), with the two stream-level routes restated (`T-ROUTES-206-662` 19 / 13), and with the continuation carrying the premise (`T-PREMISE-206-662` 97 / 23); all in `StreamBridge.lean`.**
+
+**The mandate.**  Item 657's NEXT (1): "`SForbiddenFree` on `TLBareDocument.mk` — stated, instantiated on the corpus's bare documents and priced at its construction sites in `StreamBridge.lean` before any edit, the premise shape agreed with the trace lane, which owns that file".  This item is the statement and the price.  Departure: no new instantiation is written — the fact each site owes is the one `P172` (the span as a `Bool`), `P234` and `P247` (`DocFree` along the scan) instantiated for the surface twin, on the same spans; the trace statement itself is not instantiated.  The trace lane's mandate is item 659's NEXT, untouched.
+
+**Predictions** (each written before its flip ran).
+
+| # | Prediction |
+|---|---|
+| P1 | `T-NARROW-206-662`: 9 errors in 8 declarations, all at a `TLBareDocument.mk` in `StreamBridge.lean` |
+| P2 | no error outside `StreamBridge.lean` in round 1 |
+| P3 | at most 2 of the 9 sites (the stream-level routes) can take the span's fact as a premise of the route itself; the other 7 sit under a `docStart` continuation whose end is universally quantified |
+| P4 | `T-ROUTES-206-662`: 19 errors (the 7 inner sites and the 12 applications of the two routes) in 12–14 declarations |
+| P5 | `T-PREMISE-206-662`: 60–100 errors in 40–60 declarations (the surface twin `TERMINAL-PREMISE-NODIR-646` read 78 / 36) |
+
+**The statement.**  `TLBareDocument.mk s s' ev : TBlockNode 0 .blockIn s s' ev → SForbiddenFree s s' → TLBareDocument s s' ev` — the surface constructor's premise (item 647), on the annotated twin.  Without it `TraceOf` reads a column-0 `...` / `---` line both as a plain scalar's continuation and as a marker (`Tests/Guards/Proofs/TraceOfForbiddenAmbiguity.lean`), so `verdict` cannot hold of every trace.
+
+**The reading** (each flip one build of `L4YAML`, a floor; every patched file restored `identical=true`, `L4YAML` rebuilt exit 0).
+
+*`T-NARROW-206-662`* (`scripts/flips/item662_tnarrow206.json`): 9 / 8 — `TLYamlStream.suffixRoute` 1, `TLYamlStream.bareRoute` 1, `content_step_docStart` 1, `flow_route_park` 1, `TPendingNode.ContentPark.entriesRoute` 2, `rootOpen_of_docStart` 1, `colonOpen_of_frames0` 1, `flow_route_parkF` 1.
+
+*`T-ROUTES-206-662`* (`item662_troutes206.json`: the same, and `bareRoute` / `suffixRoute` conclude `… → SForbiddenFree sp sp_m → TLYamlStream …`): 19 / 13 — `content_step_docStart` 1, `content_step_docEnd` 1, `flow_route_park` 1, `open_facts_of_depth0` 1, `openFactsR_of_openFacts` 1, `content_of_park` 1, `ContentPark.entriesRoute` 2, `rootOpen_of_frames0` 2, `rootOpen_of_docStart` 1, `colonOpen_of_frames0` 3, `keyEntry_of_root` 2, `flow_route_parkF` 1, `flowOpen_of_frames0` 2.  Each owes `SForbiddenFree a e` from the document's start `a` to a continuation's end `e` that is universally quantified: no hypothesis at the site holds it.
+
+*`T-PREMISE-206-662`* (`item662_tpremise206.json`: `TLYamlStream sp_start` replaced by `fun e ev => ForbiddenFree.DocFree sc e → TLYamlStream sp_start e ev` in `TPendingNode` and `TFrames0`, the constructor not narrowed): 97 / 23 — `close_with_ssl` 7, `docStart_step_noPending` 1, `docStart_step_run` 1, `depth0_of_flowClosed` 1, `TPendingNode.contentPark` 7, `TPendingNode.close_landing` 2, `content_of_depth0` 3, `content_of_frames0` 3, `open_of_landing` 2, `compactOpen_of_block` 2, `compactColon_of_block` 1, `indicatorOpen_of_frames0` 11, `stay_of_landing` 2, `resumeStay_of_frames0` 7, `colonStay_of_landing` 1, `colonStay_of_frames0` 7, `rootColon_of_landing` 1, `colonOpen_of_frames0` 9, `keyColon_of_keyFramesOn` 1, `keyEntryStay_of_frames0` 11, `keyEntry_of_frames0` 9, `flowOpen_of_frames0` 7, `frames0_of_flowClosed` 1.  The premise is the surface side's (`DocStream`, `DocFree`): a proposition of the scanner state and the continuation's end, no index and no field; `DocFree.back_step`, already applied in this file for the surface park, is the transport from a step's later state to its earlier one.
+
+**Predictions, scored.**
+
+| # | Verdict | Reading |
+|---|---|---|
+| P1 | HELD | 9 / 8 |
+| P2 | HELD | all in `StreamBridge.lean` |
+| P3 | HELD | 2 stream-level, 7 under a `docStart` continuation |
+| P4 | HELD | 19 / 13 |
+| P5 | HELD on errors, REFUTED low on declarations | 97 / 23 |
+
+**Limits.**  (1) One round each: declarations behind the first failing ones are unmeasured, and the three layers are not composed in one flip.  (2) The premise's shape follows the surface side's choice and is not re-priced here: a premise indexed by the document's start needs a base no index holds (item 634) or a projection of the scanner state (item 640, 84 / 38 against item 646's 78 / 36 without one), so `DocFree sc` is taken; the cost it brings — the transport at every step that restates a park — is inside the 97 only as far as one round reaches.  (3) Whether the end of the input (`finish_of_frames0`, item 661) can pay `DocFree` at its state is not read.  (4) The readings were taken on the base at item 659 and repeated on the base with item 661 (which changes `StreamBridge.lean`): the same three counts and the same rosters; item 663 of the trace lane, merged since, changes that file again and the readings are not repeated on it (§10).  (5) No instantiation of the trace statement.
+
+**Gates.**  No library or guard file changed; three flip specs added under `scripts/flips/`; `declaredGaps` loses its `662` row (item 664 landed first and declared it).  Local, on the base with items 661, 663 and 664: `lake build` exit 0 (2671 jobs); `run-all-tests` exit 0; suite runner 869 / 0 / 151; `check-closure-log` (652 entries, 2 gaps), `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, the dead census and the dashboard checks agree; no pin moved.  `check-hygiene` not run.
+
+**NEXT —** this lane, in the window the trace lane opens now that its item 663 has landed: (1) the three flips repeated on that base; (2) the trace continuation under `DocFree sc` instantiated on the corpus before the edit; (3) the `[206]` premise on `TLBareDocument.mk` built in `StreamBridge.lean` as one item; (4) then the explicit-only narrowing of `TLYamlStream.implicitContinue`, priced alone; (5) `verdict` re-asked by statement.  Parked: item 655's NEXT (1)–(2).  The trace lane's NEXT is item 659's.
+
 ### Item 663 (2026-12-14)
 
 **The `:`'s line-start side anchored to the input BUILT (`LineStartLanding`, `LineStartLanding.offset_le`, `whites_chars_col`): the side items 619, 625, 658 and 659 left the frames owed on was true at every cursor (`P263.old_side_vacuous`), so those items' `:` steps were not paid; the 171 block `:` steps PRICED against the anchored side (`P263`): 125 off it, all 122 inherited-key `:` among them.**
