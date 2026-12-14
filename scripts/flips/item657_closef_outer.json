@@ -1,0 +1,37 @@
+{
+ "item": 657,
+ "tag": "CLOSEF-OUTER-657",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/657-closef-outer.log",
+ "msgWidth": 110,
+ "rounds": 8,
+ "report": "bodies",
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "pendingBlockContent.h_closeF.outer",
+     "line": 2882,
+     "old": [
+      "          ResumeFrames (DocStream (dF) sp_start) ks sp_fin) ∨ True)) ∨ True)"
+     ],
+     "new": [
+      "          ResumeFrames (DocStream (dF) sp_start) ks sp_fin) ∨ True)) ∨ False)"
+     ]
+    },
+    {
+     "name": "pendingBlock.h_closeF.outer",
+     "line": 3103,
+     "old": [
+      "          ResumeFrames (DocStream (dF) sp_start) ks sp_fin) ∨ True)) ∨ True)"
+     ],
+     "new": [
+      "          ResumeFrames (DocStream (dF) sp_start) ks sp_fin) ∨ True)) ∨ False)"
+     ]
+    }
+   ]
+  }
+ ]
+}

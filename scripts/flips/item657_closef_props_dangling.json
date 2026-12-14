@@ -1,0 +1,27 @@
+{
+ "item": 657,
+ "tag": "CLOSEF-PROPS-DANGLING-657",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/657-props-dangling.log",
+ "msgWidth": 110,
+ "rounds": 1,
+ "report": "bodies",
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "pendingProps.h_closeF.outer",
+     "line": 2538,
+     "old": [
+      "        ResumeFrames (DocStream (dF) sp_start) ks sp_m) ∨ True)"
+     ],
+     "new": [
+      "        ResumeFrames (DocStream (dF) sp_start) ks sp_m) ∨ danglingNodePos? sc ≠ none)"
+     ]
+    }
+   ]
+  }
+ ]
+}
