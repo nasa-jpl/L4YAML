@@ -1,0 +1,115 @@
+{
+ "item": 627,
+ "tag": "TAIL-GUARD-READER-627",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/627-TAIL-GUARD-READER-627.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "pendingProps_h_closeFEV_guard",
+     "old": [
+      "        ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →",
+      "        ∀ sp_end : SurfPos, SCompactSeqTail ne sp_m sp_end →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc)"
+     ],
+     "new": [
+      "        ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_m ∧",
+      "        ((sameIndentSequenceOpen sc.tokens (ne : Int) || sc.indents.any (fun l => l.isSequence && l.column == (ne : Int))) = true →",
+      "        ∀ sp_end : SurfPos, SCompactSeqTail ne sp_m sp_end →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_end)) ∨ PackAlt sc)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "pendingBlockContent_h_closeFV_guard",
+     "old": [
+      "        ∀ sp_mid : SurfPos, SSLComments sp_gram sp_mid →",
+      "        ∀ sp_end : SurfPos, SCompactSeqTail n sp_mid sp_end →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc)"
+     ],
+     "new": [
+      "        ∀ sp_mid : SurfPos, SSLComments sp_gram sp_mid →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_mid ∧",
+      "        ((sameIndentSequenceOpen sc.tokens (n : Int) || sc.indents.any (fun l => l.isSequence && l.column == (n : Int))) = true →",
+      "        ∀ sp_end : SurfPos, SCompactSeqTail n sp_mid sp_end →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_end)) ∨ PackAlt sc)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "flow_open_first_conjunct",
+     "old": [
+      "      (h_cFV201.imp (fun hall nv hm => let ⟨ks, h_ltk, _, closeFV⟩ := hall nv hm;",
+      "        ⟨FrameLevel.seq n176 :: ks, fun sp_m h_ssl =>",
+      "          KeyFrames.seqLevel n176 ks sp_m h_ltk (fun sp_end h_tail =>",
+      "            closeFV sp_m h_ssl sp_end h_tail)⟩) id)"
+     ],
+     "new": [
+      "      (h_cFV201.imp (fun hall nv hm => let ⟨ks, _, _, closeFV⟩ := hall nv hm;",
+      "        ⟨ks, fun sp_m h_ssl => (closeFV sp_m h_ssl).1⟩) id)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "writer_premise",
+     "old": [
+      "      ResumeFrames (SeqEntryTail sp_start ke) ks sp_e) ∨ True)",
+      "    -- Item 284: what the token behind this landing pays a property run's",
+      "    -- slot face with (`SlotGateAt`).",
+      "    (h_next : NextIsSep sc)",
+      "    (h_src : SlotGateAt s_prep) :",
+      "    ∃ sp_gram' sp_block' sp_flow' sp_scan',",
+      "      SLYamlStream sp_start sp_gram' ∧",
+      "      BlockStack sp_gram' sp_block' ∧",
+      "      FlowStackB sp_start 0 0 none s' 0 #[] #[] .sep sp_block' sp_flow' ∧",
+      "      PendingNode s' false sp_start sp_flow' sp_scan' ∧",
+      "      ScannerSurfCorr s' sp_scan' := by",
+      "  -- Item 365: the park chain's K7 fact at the content step is a projection of the PARK's"
+     ],
+     "new": [
+      "      ResumeFrames (SeqEntryTail sp_start ke) ks sp_e) ∨ True)",
+      "    -- Item 284: what the token behind this landing pays a property run's",
+      "    -- slot face with (`SlotGateAt`).",
+      "    (h_next : NextIsSep sc)",
+      "    (h_src : SlotGateAt s_prep)",
+      "    (h_noSeq' : (sameIndentSequenceOpen s'.tokens (n : Int) || s'.indents.any (fun l => l.isSequence && l.column == (n : Int))) = false) :",
+      "    ∃ sp_gram' sp_block' sp_flow' sp_scan',",
+      "      SLYamlStream sp_start sp_gram' ∧",
+      "      BlockStack sp_gram' sp_block' ∧",
+      "      FlowStackB sp_start 0 0 none s' 0 #[] #[] .sep sp_block' sp_flow' ∧",
+      "      PendingNode s' false sp_start sp_flow' sp_scan' ∧",
+      "      ScannerSurfCorr s' sp_scan' := by",
+      "  -- Item 365: the park chain's K7 fact at the content step is a projection of the PARK's"
+     ],
+     "count": 1
+    },
+    {
+     "name": "writer_inl",
+     "old": [
+      "             -- Item 199: a sentinel-level props park stands under no entry, so it has",
+      "             -- no ENTRY face to bottom — `h_closeFE` is punted here for the same",
+      "             -- reason and by the same producer.",
+      "             (Or.inr trivial),",
+      "           hcorr_result⟩",
+      "  · -- Item 26: `  a: |`, `  : |`, `  ? |` — the mapping twin of the sequence"
+     ],
+     "new": [
+      "             (match h_closeFV108 with",
+      "              | Or.inl hall => Or.inl (fun nv hm => let ⟨ks, h_lt, _, closeFV⟩ := hall nv (marks_step_content h_preprocess h_dispatch nv hm);",
+      "                  ⟨n, ks, rfl, h_lt, Or.inr trivial, fun sp_m h_node => ⟨closeFV sp_m h_node, fun hg => absurd hg (by rw [h_noSeq']; decide)⟩⟩)",
+      "              | Or.inr h => Or.inr (PackAlt.step_content h_preprocess h_dispatch h)),",
+      "           hcorr_result⟩",
+      "  · -- Item 26: `  a: |`, `  : |`, `  ? |` — the mapping twin of the sequence"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

@@ -25,6 +25,7 @@ import L4YAML.Proofs.Serialization.TraceOf.UniqueFlow
 import L4YAML.Proofs.Serialization.TraceOf.ContentBridge
 import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 import L4YAML.Proofs.Serialization.TraceOf.Converse
+import L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
 import L4YAML.Proofs.Serialization.TraceOf.LeafBridge
 
 @[expose] public section Blanket

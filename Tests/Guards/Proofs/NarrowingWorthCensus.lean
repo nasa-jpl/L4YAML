@@ -300,8 +300,7 @@ def isSurfFace (env : Environment) (lhs : Expr) : MetaM Bool := do
 -- one strict head shape fewer; binders/faces unchanged.
 -- 2026-11-17 (item 520, review round 2): `flowOpen_stamp` / `flowOpen_marker` and the stamp / marker readers deleted with
 -- `KmSound`'s base-slot `∨ True` conjuncts.
--- 2026-11-26 (actual marked-column correspondence):
--- Two free-chain faces now carry MarkedColsIn (6 → 4); the retired library helpers leave the authored theorem population.
+-- Item 604: faces 63 → 62 — `h_resV_land`'s first conjunct is its cover in all three openers (one face shape fewer).
 def expectedFaceTally : String := "binders=158 faces=62 heads=18"
 
 /-- The conclusion head of every left disjunct.  `FVAR 2` is `frameChainUnion`,
@@ -326,30 +325,25 @@ def expectedHeadCensus : List String :=
   -- three restating premises, `≤` on `closeThenBlock`'s `h_valFV`) is that conjunct at six sites.
   -- Item 350: `GLit 4` left — the four `GLit '?'` faces were `h_expl`/`h_explUp`'s optional reading;
   -- the field is required now (its alternative is `NotQuestionPark sc`, paid by the `:` producers).
-  -- Item 409 (2026-10-30): the pack faces carry a `MarkedColsIn` head (+2); `explFrameValueLine`'s
-  -- three `ResumeFrames` heads are gone (18 → 15).
-  -- 2026-10-27 (item 371): ResumeFrames 3 → 18, SLYamlStream 20 → 5 — every value-line pack's
-  -- conclusion is a singleton `ResumeFrames` over the stream.
-  -- 2026-11-10 (item 473, option (A)): `lt 26` + `le 15` → `le 41`: no strict width head remains — the level
-  -- constructors, the park faces and the in-proof ascriptions all read `≤`.
   ["BareLandingFacts 7",
    "CompletedTail 4",
    "Covered 3",
    "Eq 14",
    "FVAR 2",
-   "Floor 16",
+   -- Item 602: `Floor` 16 → 17, `KeyFrames` 2 → 1 — `h_mapFV108`'s first conjunct is its cover now, not its frames.
+   "Floor 17",
    "GStar 4",
    "IndentFloor 1",
-   "KeyFrames 2",
+   "KeyFrames 1",
    -- Item 409 (2026-10-30): the pack faces carry a `MarkedColsIn` head (+2); `explFrameValueLine`'s
    -- three `ResumeFrames` heads are gone (18 → 15).
-   "MarkedColsIn 20",
+   "MarkedColsIn 18",
    "MarkerNodeRoute 5",
    "Mono 4",
    "PropsNodeRoute 4",
    -- 2026-10-27 (item 371): ResumeFrames 3 → 18, SLYamlStream 20 → 5 — every value-line pack's
    -- conclusion is a singleton `ResumeFrames` over the stream.
-   "ResumeFrames 13",
+   "ResumeFrames 15",
    "SLYamlStream 5",
    "SeqEntryTail 1",
    "SuffixRun 6",
@@ -382,9 +376,12 @@ def expectedChainFaces : List String :=
   -- Item 357: the marked-column domain reaches the `:`/`?` producers (`h_kslotD`, `h_explUp_chainD`) and the
   -- block-step `h_kslotUp` twins; the rung-1 faces read off the build.
 -- Item 519: `FlowBaseRoutes.mk#9 (vslot)` left the rung-1 chain faces — its free `∃ ns` is gone (`∀ nv ∈ markedCols s0`).
-  -- Item 409 (2026-10-30): the two `h_nodeV` faces left rung 1 (they carry `MarkedColsIn` now);
-  -- `explFrameValueLine` deleted (11 → 8).
-  ["frameChainUnion#2 (h₁)",
+  [
+   "accum_block_on_closeThenBlock#10 (h_vpack)",
+   "accum_block_on_pendingContent#16 (h_vpack)",
+   -- Item 409 (2026-10-30): the two `h_nodeV` faces left rung 1 (they carry `MarkedColsIn` now);
+   -- `explFrameValueLine` deleted (11 → 8).
+   "frameChainUnion#2 (h₁)",
    "frameChainUnion#3 (h₂)",
    "indicator_open_map#29 (h_explUp_chain)",
    "question_open_map#26 (h_explUp_chain)"]
@@ -553,9 +550,11 @@ def chainKeySet : Std.HashSet String :=
 -- 2026-10-26 (item 370): splits 104 → 105, innerSplits 56 → 57 — the sibling `-` arm's split of `h_closeF_old`.
 -- 2026-10-28 (item 380, PR #146 review): splits 105 → 108 — `h_kslotUp`'s `Or.elim` decisions (see the ledger); pairs/sup unchanged.
 -- 2026-11-02 (item 422): the two re-counted `h_kslotUp` rows (see `expectedWorthLedger`).
+-- Item 604: innerPairs 14 → 16, innerSplits 57 → 62 — `h_resV_land` at `colon_open_map` (2) and `question_open_map` (3) reads `inner`.
 def expectedWorthTally : String :=
-  "pairs=37 splits=109 sup=100 chainPairs=0 chainSplits=0 innerPairs=13 \
-innerSplits=56"
+  -- Item 608: innerPairs 16 → 17, innerSplits 62 → 63 — `accum_block_on_closeThenBlock.h_valFV` (see `expectedWorthLedger`).
+  "pairs=37 splits=109 sup=100 chainPairs=0 chainSplits=0 innerPairs=17 \
+innerSplits=63"
 
 /-- The ledger, worth-first.  `chain` is §3's verdict — a narrowing here lands
     on another unconditional inhabitant; `inner` means the face carries a
@@ -592,22 +591,23 @@ def expectedWorthLedger : List String :=
   ["splits=11 sup=1 inner h_closeFV_old :: accum_content_on_pendingBlock_indented#33",
    "splits=11 sup=1 inner h_closeF_old :: accum_content_on_pendingBlock_indented#14",
    "splits=8 sup=1 - h_kslot_old :: accum_content_on_pendingBlock_indented#13",
-   "splits=7 sup=1 inner h_closeF99 :: accum_content_on_pendingMapValue_indented#18",
+   "splits=7 sup=1 inner h_closeF99 :: accum_content_on_pendingMapValue_indented#19",
    "splits=6 sup=1 inner h_closeFV_old :: accum_block_on_pendingBlock#31",
-   "splits=5 sup=1 - h_seqF168 :: accum_content_on_pendingMapValue_indented#38",
+   "splits=5 sup=1 - h_seqF168 :: accum_content_on_pendingMapValue_indented#39",
    "splits=4 sup=1 - h_kslotUp :: accum_block_on_pendingBlock#30",
-   "splits=4 sup=1 inner h_closeFV108 :: accum_content_on_pendingMapValue_indented#20",
-   "splits=4 sup=1 inner h_closeFV_old :: accum_block_on_pendingBlockContent#37",
+   "splits=4 sup=1 inner h_closeFV108 :: accum_content_on_pendingMapValue_indented#21",
+   "splits=4 sup=1 inner h_closeFV_old :: accum_block_on_pendingBlockContent#38",
    "splits=3 sup=4 - h_cov :: indicator_open_map#27",
    "splits=3 sup=1 - h_kslot :: accum_block_on_pendingBlock#13",
-   "splits=3 sup=1 - h_kslot :: accum_content_on_pendingMapValue_indented#17",
+   "splits=3 sup=1 - h_kslot :: accum_content_on_pendingMapValue_indented#18",
    "splits=3 sup=1 - h_kslotUp_old :: accum_content_on_pendingBlock_indented#32",
-   "splits=3 sup=1 - h_resV_land :: question_open_map#27",
    "splits=3 sup=1 - h_seqF_old :: accum_content_on_pendingBlock_indented#15",
-   "splits=3 sup=1 - h_vslot :: accum_content_on_pendingMapValue_indented#16",
-   "splits=2 sup=1 - h_resV_land :: colon_open_map#26",
+   "splits=3 sup=1 - h_vslot :: accum_content_on_pendingMapValue_indented#17",
+   -- Item 604: `-` → `inner` (here and at `colon_open_map`), the cover conjunct sits inside the marks' quantifier.
+   "splits=3 sup=1 inner h_resV_land :: question_open_map#27",
    "splits=2 sup=1 inner h_closeF_old :: accum_block_on_pendingBlock#32",
-   "splits=2 sup=1 inner h_closeF_old :: accum_block_on_pendingBlockContent#36",
+   "splits=2 sup=1 inner h_closeF_old :: accum_block_on_pendingBlockContent#37",
+   "splits=2 sup=1 inner h_resV_land :: colon_open_map#26",
    "splits=2 sup=1 inner h_routeF :: colon_open_map_implicit#12",
    "splits=2 sup=1 inner h_routeF :: colon_open_map_props#11",
    "splits=2 sup=1 inner h_routeFV :: colon_open_map_implicit#13",
@@ -616,16 +616,18 @@ def expectedWorthLedger : List String :=
    "splits=1 sup=11 - h_mk :: accum_block_on_closeThenBlock#20",
    "splits=1 sup=11 - h_pr :: accum_block_on_closeThenBlock#30",
    "splits=1 sup=11 - h_sfx :: accum_block_on_closeThenBlock#19",
-   "splits=1 sup=11 - h_valFV :: accum_block_on_closeThenBlock#32",
    "splits=1 sup=11 inner h_mapFV :: accum_block_on_closeThenBlock#31",
+   -- Item 608: `-` → `inner` — `h_valFV` now states the nested cover `∨ True`.
+   "splits=1 sup=11 inner h_valFV :: accum_block_on_closeThenBlock#32",
    "splits=1 sup=1 - h_explUp_chainD :: colon_open_map#28",
    "splits=1 sup=1 - h_explUp_chainD :: question_open_map#29",
-   "splits=1 sup=1 - h_kslot :: accum_block_on_pendingBlockContent#15",
+   "splits=1 sup=1 - h_kslot :: accum_block_on_pendingBlockContent#16",
    "splits=1 sup=1 - h_kslotD :: colon_open_map_implicit#29",
    "splits=1 sup=1 - h_kslotD :: colon_open_map_props#29",
-   "splits=1 sup=1 - h_kslotUp :: accum_block_on_pendingBlockContent#35",
-   "splits=1 sup=1 - h_mapFV108 :: accum_block_on_pendingContent#35",
-   "splits=1 sup=1 - h_routeS :: colon_open_map_implicit#27"]
+   "splits=1 sup=1 - h_kslotUp :: accum_block_on_pendingBlockContent#36",
+   "splits=1 sup=1 - h_routeS :: colon_open_map_implicit#27",
+   -- Item 602: `-` → `inner`, the cover conjunct sits inside the marks' quantifier.
+   "splits=1 sup=1 inner h_mapFV108 :: accum_block_on_pendingContent#35"]
 
 /-- **What the mandate's instrument could have answered.**  Of the 36 pairs a
     narrowing would target, this many have a face a scanner-state census can
@@ -928,7 +930,9 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- and v4.36.0 does not: 26 `eq_def` unfold lemmas (the `YamlValue.resolveAliases*` / `adaptForFlowContext` / `stripAnchors` and
 -- `Grammar.toYamlValue` / `stripAnnotations` families, `Emit.emit`, three scanner loops, …) and `ValidNode.plainScalar{Block,Flow}.congr_simp`.
 -- 2026-12-04 (item 561): theorems +2 (6437 with #361) — two of `seed_accum`, `seed_flow_inv`, `SDepth0.step` are counted (which two not read).
-def expectedNoopTally : String := "theorems=6436 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+-- Item 604: theorems +5 — the four `…_cover_at` lemmas and `resume_cover_of_indicator`.
+-- 2026-12-13 (item 644): theorems 6735 → 6750 — the line-count lemmas, the `advance` helpers and the two flow-key lemmas of this item; the fifteen were not listed.
+def expectedNoopTally : String := "theorems=6750 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries

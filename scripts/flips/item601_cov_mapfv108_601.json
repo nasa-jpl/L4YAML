@@ -1,0 +1,29 @@
+{
+ "item": 601,
+ "tag": "COV-MAPFV108-601",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/601-COV-MAPFV108-601.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "p_29173",
+     "old": [
+      "    (h_mapFV108 : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel),",
+      "      ∀ sp_m : SurfPos, SSLComments sp_gram sp_m →"
+     ],
+     "new": [
+      "    (h_mapFV108 : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel),",
+      "      ((∃ lo n, IndentStackCover.Floor lo n ks ∧ IndentStackCover.Covered lo ks sc)) ∧",
+      "      ∀ sp_m : SurfPos, SSLComments sp_gram sp_m →"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

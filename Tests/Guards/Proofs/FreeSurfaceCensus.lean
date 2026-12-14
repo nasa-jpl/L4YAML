@@ -79,19 +79,19 @@ conclusion.  Three come from item 236 — `inYamlLanguage_everything`,
 `stream_refl` to one `SSLComments` hypothesis.  A theorem is free when any of
 them typechecks, and it survives β.5 when `stream_refl` alone does it. -/
 
-/-- The four modules the census does not read.  They are reported rather than
+/-- The three modules the census does not read.  They are reported rather than
     assumed: a census names what it could not see. -/
--- 2026-11-26 (actual marked-column correspondence):
--- Recount the authored surface after adding the consumed actual-column lemma and retiring the two unused library helpers.
 def expectedUnread : List Name :=
   [`L4YAML.Output.Events, `L4YAML.Output.EventsIx,
-   `L4YAML.Output.Json, `L4YAML.Output.JsonIx]
+   `L4YAML.Output.JsonIx]
 
 -- 2026-11-12 (item 486, S3 slice (4) PR 1): 280 → 281, `Proofs.Serialization.TraceOf.ContentBridge`.
 -- 2026-11-08 (item 466, S3 slice (3) PR 2a): 279 → 280, `Proofs.Serialization.TraceOf.FlowWalk`.
 -- 2026-11-08 (item 464, S3 slice (3) first PR): 278 → 279, `Proofs.Serialization.TraceOf.FlowBridge`.
 -- 2026-11-18 (item 527, S3 slice (4) PR 17): 280 → 281, `Proofs.Serialization.TraceOf.StreamBridge` (S3 slice (4) PR 17, item 527, the depth-0 pending node's T twin).
-def expectedClosure : String := "modulesSeen=282"
+-- 2026-12-07: 283 → 285, the consumer root `L4YAML.Api`, and `Output.Json`, which it publicly imports
+-- and which the umbrella reached through no import before (it left `expectedUnread`).
+def expectedClosure : String := "modulesSeen=285"
 -- 268 → 271 on 2026-11-05: `Proofs.Scanner.ScannerDirectivesPresent`, `Proofs.Scanner.DirectiveRuns`,
 -- `Proofs.Serialization.ScannerShape` (S3 obligation (b), `scanFiltered_DirectivesClosed`).
 -- 265 → 266 on 2026-10-28: `Proofs.Serialization.ParseCheckFrom` (S5 slice 1, `parse_ok_checkFrom`)
@@ -120,7 +120,7 @@ def expectedClosure : String := "modulesSeen=282"
 -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
 -- 2026-12-03 (item 561): theorems and nestedConcl +1 — `seed_accum` joins the walk.
 def expectedCensus : String :=
-  "theorems=111 headYaml=5 headStream=35 nestedConcl=63 hypOnly=8 free=17 \
+  "theorems=112 headYaml=5 headStream=35 nestedConcl=64 hypOnly=8 free=17 \
 survivesBeta5=2 yamlInHypothesis=0"
 
 /-- Every free theorem, with the route that closes it.  A count alone would not

@@ -1,0 +1,109 @@
+{
+  "item": 588,
+  "tag": "FRAMES-INSIDE-588",
+  "rev": "d1465a15",
+  "target": "L4YAML",
+  "log": "scratch/price588_frames-inside-588.log",
+  "msgWidth": 100,
+  "rounds": 1,
+  "files": [
+    {
+      "file": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+      "patches": [
+        {
+          "name": "L173.inside",
+          "line": 173,
+          "old": [
+            "        TLYamlStream sp_start sp_end (ev_c ++ .beginDocument :: ed ++ eb))"
+          ],
+          "new": [
+            "        TResumeFrames' (TLYamlStream sp_start) (levelsOf sc) sp_end (ev_c ++ .beginDocument :: ed ++ eb))"
+          ]
+        },
+        {
+          "name": "L182.inside",
+          "line": 182,
+          "old": [
+            "        TLYamlStream sp_start sp_mid (ev_c ++ ev_o))"
+          ],
+          "new": [
+            "        TResumeFrames' (TLYamlStream sp_start) (levelsOf sc) sp_mid (ev_c ++ ev_o))"
+          ]
+        },
+        {
+          "name": "L195.inside",
+          "line": 195,
+          "old": [
+            "        TLYamlStream sp_start sp_m (ev_c ++ ev_o ++ ev_n))"
+          ],
+          "new": [
+            "        TResumeFrames' (TLYamlStream sp_start) (levelsOf sc) sp_m (ev_c ++ ev_o ++ ev_n))"
+          ]
+        },
+        {
+          "name": "L203.inside",
+          "line": 203,
+          "old": [
+            "        TLYamlStream sp_start sp_mid (ev_c ++ ev_o ++ ev_n))"
+          ],
+          "new": [
+            "        TResumeFrames' (TLYamlStream sp_start) (levelsOf sc) sp_mid (ev_c ++ ev_o ++ ev_n))"
+          ]
+        },
+        {
+          "name": "L211.inside",
+          "line": 211,
+          "old": [
+            "        TLYamlStream sp_start sp_mid (ev_c ++ ev_o ++ ev_n))"
+          ],
+          "new": [
+            "        TResumeFrames' (TLYamlStream sp_start) (levelsOf sc) sp_mid (ev_c ++ ev_o ++ ev_n))"
+          ]
+        },
+        {
+          "name": "L219.inside",
+          "line": 219,
+          "old": [
+            "        TLYamlStream sp_start sp_mid (ev_c ++ ev_o))"
+          ],
+          "new": [
+            "        TResumeFrames' (TLYamlStream sp_start) (levelsOf sc) sp_mid (ev_c ++ ev_o))"
+          ]
+        },
+        {
+          "name": "L222.inside",
+          "line": 222,
+          "old": [
+            "          TLYamlStream sp_start sp_end (ev_c ++ ev_o ++ ev_n))"
+          ],
+          "new": [
+            "          TResumeFrames' (TLYamlStream sp_start) (levelsOf sc) sp_end (ev_c ++ ev_o ++ ev_n))"
+          ]
+        },
+        {
+          "name": "L145.defs",
+          "line": 145,
+          "old": [
+            "/-- The twin of `PendingNode` at the four stream-level parks.  Indices: the directive flag (S's"
+          ],
+          "new": [
+            "def frameTail' (e : L4YAML.Proofs.IndentStackCover.FrameLevel) (sp sp_end : SurfPos) (ev : List Event) : Prop :=",
+            "  if e.isSeq then TCompactSeqTail e.width sp sp_end ev else TCompactMapTail e.width sp sp_end ev",
+            "",
+            "inductive TResumeFrames' (P : SurfPos → List Event → Prop) :",
+            "    List L4YAML.Proofs.IndentStackCover.FrameLevel → SurfPos → List Event → Prop where",
+            "  | bottom (sp : SurfPos) (ev : List Event) (h_bot : P sp ev) : TResumeFrames' P [] sp ev",
+            "  | level (e : L4YAML.Proofs.IndentStackCover.FrameLevel) (ks : List L4YAML.Proofs.IndentStackCover.FrameLevel) (sp : SurfPos) (ev : List Event)",
+            "      (h_cont : ∀ sp_end ev_t, frameTail' e sp sp_end ev_t → TResumeFrames' P ks sp_end (ev ++ ev_t)) :",
+            "      TResumeFrames' P (e :: ks) sp ev",
+            "",
+            "def levelsOf (sc : ScannerState) : List L4YAML.Proofs.IndentStackCover.FrameLevel :=",
+            "  (sc.indents.toList.drop 1).reverse.map L4YAML.Proofs.IndentStackCover.FrameLevel.ofEntry",
+            "",
+            "/-- The twin of `PendingNode` at the four stream-level parks.  Indices: the directive flag (S's"
+          ]
+        }
+      ]
+    }
+  ]
+}

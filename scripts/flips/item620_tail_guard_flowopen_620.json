@@ -1,0 +1,62 @@
+{
+ "item": 620,
+ "tag": "TAIL-GUARD-FLOWOPEN-620",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/620-TAIL-GUARD-FLOWOPEN-620.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "pendingProps_h_closeFEV_guard",
+     "old": [
+      "        ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →",
+      "        ∀ sp_end : SurfPos, SCompactSeqTail ne sp_m sp_end →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc)"
+     ],
+     "new": [
+      "        ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_m ∧",
+      "        ((sameIndentSequenceOpen sc.tokens (ne : Int) || sc.indents.any (fun l => l.isSequence && l.column == (ne : Int))) = true →",
+      "        ∀ sp_end : SurfPos, SCompactSeqTail ne sp_m sp_end →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_end)) ∨ PackAlt sc)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "pendingBlockContent_h_closeFV_guard",
+     "old": [
+      "        ∀ sp_mid : SurfPos, SSLComments sp_gram sp_mid →",
+      "        ∀ sp_end : SurfPos, SCompactSeqTail n sp_mid sp_end →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_end) ∨ PackAlt sc)"
+     ],
+     "new": [
+      "        ∀ sp_mid : SurfPos, SSLComments sp_gram sp_mid →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_mid ∧",
+      "        ((sameIndentSequenceOpen sc.tokens (n : Int) || sc.indents.any (fun l => l.isSequence && l.column == (n : Int))) = true →",
+      "        ∀ sp_end : SurfPos, SCompactSeqTail n sp_mid sp_end →",
+      "        KeyFrames (ExplValueLine sp_start nv) ks sp_end)) ∨ PackAlt sc)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "flow_open_first_conjunct",
+     "old": [
+      "      (h_cFV201.imp (fun hall nv hm => let ⟨ks, h_ltk, _, closeFV⟩ := hall nv hm;",
+      "        ⟨FrameLevel.seq n176 :: ks, fun sp_m h_ssl =>",
+      "          KeyFrames.seqLevel n176 ks sp_m h_ltk (fun sp_end h_tail =>",
+      "            closeFV sp_m h_ssl sp_end h_tail)⟩) id)"
+     ],
+     "new": [
+      "      (h_cFV201.imp (fun hall nv hm => let ⟨ks, _, _, closeFV⟩ := hall nv hm;",
+      "        ⟨ks, fun sp_m h_ssl => (closeFV sp_m h_ssl).1⟩) id)"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

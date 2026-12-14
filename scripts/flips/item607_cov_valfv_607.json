@@ -1,0 +1,26 @@
+{
+ "item": 607,
+ "tag": "COV-VALFV-607",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/607-COV-VALFV-607.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "line_27576",
+     "old": [
+      "    (h_valFV : (∃ nn : Nat, ∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ nn) ∧"
+     ],
+     "new": [
+      "    (h_valFV : (∃ nn : Nat, ∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ nn) ∧ ((∃ lo m : Nat, IndentStackCover.Floor lo m ks ∧ IndentStackCover.Covered lo ks sc) ∨ True) ∧"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

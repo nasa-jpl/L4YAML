@@ -148,7 +148,7 @@ capstonesInTp={b.capstonesInTrans.size}"
     260 on 2026-10-23 (after `Serialization.EventsOf` and `RefLex`), when `Proofs.Production.Acceptance.Quoted` joined the
     library — the one-line quoted-scalar scanner converses. -/
 -- +1 on 2026-11-18: `Proofs.Serialization.TraceOf.StreamBridge` (S3 slice (4) PR 17, item 527, the depth-0 pending node's T twin).
-def expectedClosure : Nat := 289  -- +1 on 2026-12-03: `Proofs.Serialization.TraceOf.Converse` (item 563); 288 was -1 on 2026-11-14: `Proofs.Scanner.StructDepth` deleted (items 446–452's unreached scanner facts; the owner's ruling)
+def expectedClosure : Nat := 291  -- +1 on 2026-12-07: the consumer root `L4YAML.Api`; 290 was +1 on 2026-12-06: `Proofs.Serialization.TraceOf.ForbiddenFree` (item 574); 289 was +1 on 2026-12-03: `Proofs.Serialization.TraceOf.Converse` (item 563); 288 was -1 on 2026-11-14: `Proofs.Scanner.StructDepth` deleted (items 446–452's unreached scanner facts; the owner's ruling)
 --  -- +1 on 2026-11-12: `Proofs.Serialization.TraceOf.ContentBridge` (S3 slice (4) PR 1, item 486); 287 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.FlowWalk` (S3 slice (3) PR 2a, item 466); 286 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.DocBridge` (S3 slice (2)); 284 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.LeafBridge` (S3 slice (1)); 283 was +1 on 2026-11-08: `Proofs.Scanner.StructDepth` ((γ1)); 282 was +1 on 2026-11-08: `Proofs.Scanner.TagShape` (S3 (a)); 281 was +1 on 2026-11-07: `Proofs.Scanner.DocStartLiveInv` (S3 (β2b)); 280 was +1 on 2026-11-07: `Proofs.Scanner.FlowSync` (S3 (β2a)); 279 was +1 `Proofs.Scanner.DocStartLive` (S3 (β1)); 278 was +3 on 2026-11-05: `Proofs.Scanner.ScannerDirectivesPresent`, `Proofs.Scanner.DirectiveRuns`,
   -- +1 on 2026-11-08: `Proofs.Serialization.TraceOf.FlowBridge` (S3 slice (3) first PR, item 464)
   -- `Proofs.Serialization.ScannerShape` (S3 (b)); 275 was +1 `Proofs.Serialization.ParseCheckFrom` (S5 slice 1)
@@ -175,7 +175,22 @@ def expectedBill : String :=
 -- `accum_step_flow_pairK` at the base open and joins both walks.
 -- 2026-12-04 (item 561): Tp 45 → 46, T 37 → 38, shared 30 → 31 — `SDepth0.step` calls `scanNextToken_accum_step`.
 -- Increase approved by the owner (Nicolas, 2026-12-05, PR #413).
-  "Dp=11 Sp=0 Tp=45 T=38 shared=31 extra=14 capstonesInTp=2"
+-- 2026-12-05 (item 566): Tp 46 → 47, T 38 → 39, shared 31 → 32 — `flow_open_of_depth0` calls `flow_open_step`.
+-- Owner approval given 2026-12-06 (recorded in item 566).
+-- 2026-12-06 (item 569): Tp 47 → 48, T 39 → 40, shared 32 → 33 — `parse_iff_grammar_of_gap` calls `scan_trace_of_gap`
+-- in its forward direction, as `parseYaml_of_gap` does in the converse.  No new construction of the park or the arm.
+-- Awaits the owner's approval (PR #418).
+-- 2026-12-07 (item 582): Tp 48 → 49, extra 15 → 16 — `directive_of_depth0` splits on the park to build the
+-- `DirectivePark` of a `%` step (three parks admitted, six refused by `h_nodir`).
+-- Increase approved by the owner (Nicolas, 2026-12-07, PR #434).
+-- 2026-12-07 (item 585): Tp 49 → 50, extra 16 → 17 — `marker_of_depth0` splits on the park at a `---` / `...` step
+-- (a directive run flushes or refuses; the others close).
+-- Increase approved by the owner (Nicolas, 2026-12-07, PR #437).
+-- 2026-12-13 (item 639): Tp 50 → 51, T 40 → 41, shared 33 → 34 — `flowKeyOpen_of_entry` calls `flow_open_step`
+-- at a flow key's base open.  Awaits the owner's approval.
+-- 2026-12-13 (item 642): Tp 51 → 54, T 41 → 44, shared 34 → 37 — `flowKeyOpen_of_keyEntry`,
+-- `flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0` reach `flow_open_step` through `flowKeyOpen_of_entry`.
+  "Dp=11 Sp=0 Tp=54 T=44 shared=37 extra=17 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and
