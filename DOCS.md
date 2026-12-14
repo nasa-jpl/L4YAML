@@ -59220,6 +59220,46 @@ The readings above were taken before item 649 was merged in; over it the two ite
 
 **NEXT — `shape` per refusal, and the five exceptions decided.**  (1) `IffGap.shape` stated per refusal of the token parser (`parseStream`'s `ScanError` sites, the six parser-only constructors first) as `ScansAt` is here, and tested on the same four rosters before any proof.  (2) For each of the five exceptions, `TraceWellFormed` of the input proved or refuted, so that each `ScansAt k` is refuted outright or the exception withdrawn.  (3) The owner's choice per exception: language side, scanner side, or state check.  (4) A case built for `sameLineExplicitValue`, or its site shown unreachable.
 
+
+### Item 661 (2026-12-14)
+
+**The end of the input PAID off the frames' state (`finish_of_frames0`, `goOut_finish`, `preprocess_none_of_scan_none`); the `finish` field is gone from `FramesGap`, `FramesFlowGap`, `FramesKeyGap` and `FramesColonGap`; the accepted inputs' final states PRICED (`P261`): 627, 190 with a level open, 0 where the unwind adds an event.**
+
+**The mandate.**  Item 659's NEXT: "**`KR` and `KS` chosen, and a `FramesColonGap` for a concrete input.**  (1) `KR` (the flow key's route at its open) and `KS` (the key's state behind a base close) chosen so that `flowOpen` and `flowClose` are paid by `flowKeyOn_open` / `flowKeyOn_fold_step`, priced first on the 247 base opens and the 8 closes before a `:`.  (2) `FramesColonGap` instantiated on one input (`a: b`) with every residue refuted there, so the adapters have a caller that is not generic.  (3) Item 651's NEXT (3)–(4) stand as written."  Departure: neither (1) nor (2) is done.  Pricing (2) showed a prerequisite: `finish` was owed outright at every adapter level, and no lemma closed the frames' state at the end of the input, so every non-empty instance was blocked on it.  This item is that prerequisite.  Item 660 is the third lane's (step 4, `scans` / `shape` per refusal constructor); it landed before this item, so no gap is declared for it.
+
+**Predictions** (written after the library build of `finish_of_frames0`, before the corpus measurement and the full build).
+
+| # | Prediction |
+|---|---|
+| P1 | 0 accepted corpus inputs end with `directivesPresent` up |
+| P2 | 0 accepted inputs where the unwind's tokens and `streamEnd` change the events |
+| P3 | About 250 of about 700 accepted inputs end with a level open |
+| P4 | No directed pin moves; dead census population +3, A-orphan stays 92 |
+| P5 | Removing `finish` from the four gaps breaks only the three test instances that supply it |
+
+**The reading.**  *The library* (`StreamBridge.lean`).  `preprocess_none_of_scan_none`: `scanNextToken sc = .ok none` is preprocessing's `none`; every later arm returns a token or an error.  `goOut_finish`: `goOut` over the tokens of `(unwindIndents sc (-1)).emit .streamEnd` equals `goOut` over `sc`'s tokens (`unwindIndents_tokens_append`, `goOut_blockEnds`, `goOut_silent`).  `finish_of_frames0`: from `TFrames0`, `scanNextToken sc = .ok none` and `directivesPresent = false`, the landing's comments (`preprocess_none_ssl_comments`, `SSLCommentsFrom_at_park`) close the park through `TResumeFrames.close` and `TPendingNode.close_with_ssl`, and the scan's events are a `TLYamlStream` to the end of the input.  It takes neither end-of-input gate (`scanLoop_checkDanglingNode`, `scanLoop_checkFlowValueIndent`), `Depth0`, nor `K`.  `FramesGap.gap` pays `ScanTraceGap.finish` by it; the `finish` field and its pass-through are deleted from `FramesGap`, `FramesFlowGap`, `FramesKeyGap`, `FramesColonGap` and their three adapters.  No scanner change, no new field or index.
+
+*The corpus* (`P261.corpus`, the rows of `P113`, `P118`, `P135`).  627 accepted inputs; on all 627 the final state has `scanNextToken = .ok none`; 0 with `directivesPresent` up; 0 where the unwind and `streamEnd` change the events, 0 where they change the pending handles; 190 end with a level open; 0 end inside a flow collection.  The control rows give (9, 9, 0, 0, 0, 3, 0); `P261.silentControl` shows the event comparison can fail (a `documentStart` token changes the events).  The categories are read off the scanner, not off the lemma: no row with `directivesPresent` up at the end exists among accepted inputs, so that premise is not exercised on its false side.
+
+*The instances* (`P261`).  `finish_of_frames0` on the empty input off `scanSeed_frames0`; at a generic state; `preprocess_none_of_scan_none` at the seed of `""`.  No non-empty input is carried through `finish_of_frames0`: a `TFrames0` at a non-seed state needs the producers' residues refuted there, which is NEXT (2).
+
+**Predictions, scored.**
+
+| # | Verdict | What the reading said |
+|---|---|---|
+| P1 | HELD | 0 of 627 |
+| P2 | HELD | 0 of 627, events and pending handles |
+| P3 | REFUTED | 190 of 627, not 250 of 700; the guess had no source |
+| P4 | REFUTED | No directed pin moved and A-orphan stays 92, but population is −1, not +3: three lemmas in, four `finish` projections out.  Two population pins moved that P4 did not name (below) |
+| P5 | HELD | Three test instances (`framesGapEmpty` and its two twins) lost their `finish`; nothing else broke |
+
+**Not done.**  `KR` and `KS` are not chosen; no `FramesColonGap` is built for a non-empty input, so `FramesColonGap.framesKeyGap` keeps test callers only and `finish_of_frames0` is reached only through `FramesGap.gap`.  `finish_of_frames0` is not instantiated on a non-empty input.  `ScanTraceGap.finish` itself is unchanged (the loop still asks it of a general `B`).  The gap's fields still range over every state, not the scan's own.  No flip spec and no standalone pricing command were written.
+
+**Gates.**  `lake build` exit 0, 2671 jobs; 34 lines of the log mention a warning (a grep count, not a warning count).  Directed: none (`census-dashboard -- --diff` against item 659's head).  Population: `ParkBill.expectedGateHolders` elsewhere dn/eof 19 → 15, fv/eof 20 → 16 (the four `finish` fields held both gates' `.ok`); `DispatchPrice.expectedSteps` stepHolders 2305 → 2303 (four projections out, `finish_of_frames0` and `preprocess_none_of_scan_none` in); dead census population 14605 → 14604, thm 10602 → 10601, unreached 6256 → 6255, A-campaign 1456 → 1455.  Axioms: `preprocess_none_of_scan_none`, `goOut_finish` and `finish_of_frames0` the standard three; `FramesGap.gap`, `FramesFlowGap.framesGap`, `FramesKeyGap.framesFlowGap` and `FramesColonGap.framesKeyGap` the standard three plus inherited `native_decide` sites; the `P261` declarations were not probed.  adversarialinstantiation 65499/65499; suiterunner 869 passed, 0 failed, 151 skipped; eventscore 347/358; `run-all-tests` exit 0; `check-hygiene` 0 sorries, 733/733 raw nonstandard axioms replay-validated; theorem keyword, import closure, reflection index, doc graphs, serialization proofs, pack births, scripts ledger, closure log, gate vocabulary, census dashboard and dead census green.
+
+**NEXT — `KR` and `KS` chosen, and a `FramesColonGap` for a concrete input.**  Item 659's NEXT (1)–(3) stand as written, with `finish` no longer in the way.  For (2), the gap's state parameters must pin the scan's own states on the instance (as `framesGapEmpty` does with `· = scanSeed ""`), or the gap must be restated over reachable states; price which before building.
+
+
 ### Item 662 (2026-12-14)
 
 **`[206]` on the trace grammar PRICED in three layers, no library edit: the premise on `TLBareDocument.mk` alone (`T-NARROW-206-662` 9 errors / 8 declarations), with the two stream-level routes restated (`T-ROUTES-206-662` 19 / 13), and with the continuation carrying the premise (`T-PREMISE-206-662` 97 / 23); all in `StreamBridge.lean`.**
@@ -59256,8 +59296,9 @@ The readings above were taken before item 649 was merged in; over it the two ite
 | P4 | HELD | 19 / 13 |
 | P5 | HELD on errors, REFUTED low on declarations | 97 / 23 |
 
-**Limits.**  (1) One round each: declarations behind the first failing ones are unmeasured, and the three layers are not composed in one flip.  (2) The premise's shape follows the surface side's choice and is not re-priced here: a premise indexed by the document's start needs a base no index holds (item 634) or a projection of the scanner state (item 640, 84 / 38 against item 646's 78 / 36 without one), so `DocFree sc` is taken; the cost it brings — the transport at every step that restates a park — is inside the 97 only as far as one round reaches.  (3) Whether the end of the input (`finish_of_frames0`, item 661) can pay `DocFree` at its state is not read.  (4) The readings are on the base at item 659 (items 657 and 660, merged since, change no library file); items 661 and 663 of the trace lane change `StreamBridge.lean` and the readings must be repeated on them (§10).  (5) No instantiation of the trace statement.
+**Limits.**  (1) One round each: declarations behind the first failing ones are unmeasured, and the three layers are not composed in one flip.  (2) The premise's shape follows the surface side's choice and is not re-priced here: a premise indexed by the document's start needs a base no index holds (item 634) or a projection of the scanner state (item 640, 84 / 38 against item 646's 78 / 36 without one), so `DocFree sc` is taken; the cost it brings — the transport at every step that restates a park — is inside the 97 only as far as one round reaches.  (3) Whether the end of the input (`finish_of_frames0`, item 661) can pay `DocFree` at its state is not read.  (4) The readings were taken on the base at item 659 and repeated on the base with item 661 (which changes `StreamBridge.lean`): the same three counts and the same rosters; item 663 of the trace lane changes that file again and the readings must be repeated on it (§10).  (5) No instantiation of the trace statement.
 
-**Gates.**  No library or guard file changed; three flip specs added under `scripts/flips/`; `declaredGaps` gains `661` (the trace lane's item, in flight).  Local, on the base through item 660: `lake build` exit 0 (2671 jobs); `run-all-tests` exit 0; suite runner 869 / 0 / 151; `check-closure-log` (649 entries, 3 gaps), `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, the dead census and the dashboard checks agree; no pin moved.  `check-hygiene` not run.
+**Gates.**  No library or guard file changed; three flip specs added under `scripts/flips/`; `declaredGaps` unchanged (item 661 landed first).  Local, on the base through item 661: `lake build` exit 0 (2671 jobs); `run-all-tests` exit 0; suite runner 869 / 0 / 151; `check-closure-log` (650 entries, 2 gaps), `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, the dead census and the dashboard checks agree; no pin moved.  `check-hygiene` not run.
 
-**NEXT —** this lane, in the window the trace lane opens once its items 661 and 663 have landed: (1) the three flips repeated on that base; (2) the trace continuation under `DocFree sc` instantiated on the corpus before the edit; (3) the `[206]` premise on `TLBareDocument.mk` built in `StreamBridge.lean` as one item; (4) then the explicit-only narrowing of `TLYamlStream.implicitContinue`, priced alone; (5) `verdict` re-asked by statement.  Parked: item 655's NEXT (1)–(2).  The trace lane's NEXT is item 659's.
+**NEXT —** this lane, in the window the trace lane opens once its item 663 has landed: (1) the three flips repeated on that base; (2) the trace continuation under `DocFree sc` instantiated on the corpus before the edit; (3) the `[206]` premise on `TLBareDocument.mk` built in `StreamBridge.lean` as one item; (4) then the explicit-only narrowing of `TLYamlStream.implicitContinue`, priced alone; (5) `verdict` re-asked by statement.  Parked: item 655's NEXT (1)–(2).  The trace lane's NEXT is item 659's.
+||||||| 082d099d
