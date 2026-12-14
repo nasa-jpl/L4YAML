@@ -34480,6 +34480,323 @@ def testColonKey (state : IO.Ref TestCollector) : IO Unit := do
   check state "P258 G1 the corpus' 171 block `:` steps: 49 with the key saved at the `:` itself, 103 + 13 with a content step's key, 6 with a base flow close's" P258.g1
   check state "P258 G2 none of the 116 content keys is `*` / `|` / `>`, crosses a line or changes its column side (control: the alias key of `*x : c` is owed)" P258.g2
 end P258Test
+namespace P260
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+/-! **Priority 260 (item 660): the `scans` field of `IffGap`, stated per refusal constructor and
+tested before any proof.**  `ScansAt k`: an input the scanner refuses with the `k`-th constructor of
+`ScanError` is not a member whose traces are all well formed.  The field for every input is the
+conjunction over `k` (`scans_iff_scansAt`).  A case is a refused input; an exception is a case with
+a built trace whose events pass the state check.  The grammar has no decision procedure, so
+"no exception" means none was built, not that none exists. -/
+
+/-- The `scans` field at the refusals of one constructor (by `ScanError.ctorIdx`). -/
+def ScansAt (k : Nat) : Prop :=
+  ∀ input e, scan input = .error e → e.ctorIdx = k →
+    ¬ (ExactSurfaceLanguage input ∧ TraceWellFormed input)
+
+/-- The field at every input is the per-constructor statement at every constructor. -/
+lemma scans_iff_scansAt :
+    (∀ input, ExactSurfaceLanguage input → TraceWellFormed input → ∃ tokens, scan input = .ok tokens) ↔
+      ∀ k, ScansAt k := by
+  constructor
+  · intro h k input e he _ hm
+    obtain ⟨t, ht⟩ := h input hm.1 hm.2
+    rw [he] at ht
+    cases ht
+  · intro h input hm hw
+    cases hs : scan input with
+    | ok t => exact ⟨t, rfl⟩
+    | error e => exact absurd ⟨hm, hw⟩ (h _ input e hs rfl)
+
+/-- The scanner refuses `input` with the `k`-th constructor. -/
+def refusedAs (input : String) (k : Nat) : Bool :=
+  match scan input with
+  | .error e => e.ctorIdx == k
+  | .ok _ => false
+
+/-- A refused member with well-formed traces refutes the statement at its constructor. -/
+lemma not_scansAt (input : String) (k : Nat) (h : refusedAs input k = true)
+    (hm : ExactSurfaceLanguage input) (hw : TraceWellFormed input) : ¬ ScansAt k := fun hk => by
+  unfold refusedAs at h
+  cases hs : scan input with
+  | ok t => simp [hs] at h
+  | error e =>
+    rw [hs] at h
+    exact hk input e hs (by simpa using h) ⟨hm, hw⟩
+
+/-- At a refused member the gap forces an ill-formed trace. -/
+lemma gap_forces (input : String) (k : Nat) (h : refusedAs input k = true)
+    (hm : ExactSurfaceLanguage input) (g : IffGap input) : ¬ TraceWellFormed input := fun hw => by
+  obtain ⟨t, ht⟩ := g.scans hm hw
+  simp [refusedAs, ht] at h
+
+private lemma ns (c : Char) (h : isNsChar c := by unfold isNsChar; decide) : isNsChar c := h
+private lemma nsa (c : Char) (h : isNsAnchorChar c := by unfold isNsAnchorChar isNsChar; decide) :
+    isNsAnchorChar c := h
+
+abbrev v0 : SurfPos := ⟨['&', 'a', '\n', '&', 'b'], 0⟩
+abbrev v2 : SurfPos := ⟨['\n', '&', 'b'], 2⟩
+abbrev v3 : SurfPos := ⟨['&', 'b'], 0⟩
+abbrev v5 : SurfPos := ⟨[], 2⟩
+
+lemma readTwoAnchors : TLYamlStream v0 v5 [Event.defineAnchor "a", Event.defineAnchor "b"] :=
+  .implicitContinue v0 v3 v3 v5 v5 [Event.defineAnchor "a"] [Event.defineAnchor "b"] []
+    (.single v0 v0 v3 v3 [Event.defineAnchor "a"] [] (.nil _)
+      (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+        (.flowInBlock 0 .blockIn v0 v0 v2 v3 [Event.defineAnchor "a"]
+          (.inline 0 _ _ (.startOfLine _))
+          (.propsEmpty 0 .flowOut v0 v2 _
+            (TCNsProperties.anchorFirst v0 v2 v2 [Event.defineAnchor "a"] []
+              (And.intro
+                (SCNsAnchorProperty.mk _ 0 v2
+                  (GPlus.mk _ _ _ (GChar.mk 'a' _ 1 (nsa 'a')) (.nil _))
+                  (fun _ hg => by
+                    cases hg with
+                    | mk _ _ _ hp => exact absurd hp (by unfold isNsAnchorChar isNsChar; decide)))
+                (by decide))
+              (.none _)))
+          (.withComment v2 v3 v3 (.noSep _ _ (.break _ _ (SBBreak.lf _ 2))) (.nil _))))))
+      (.nil _))
+    (.nil _)
+    (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+      (.flowInBlock 0 .blockIn v3 v3 v5 v5 [Event.defineAnchor "b"]
+        (.inline 0 _ _ (.startOfLine _))
+        (.propsEmpty 0 .flowOut v3 v5 _
+          (TCNsProperties.anchorFirst v3 v5 v5 [Event.defineAnchor "b"] []
+            (And.intro
+              (SCNsAnchorProperty.mk _ 0 v5
+                (GPlus.mk _ _ _ (GChar.mk 'b' _ 1 (nsa 'b')) (.nil _))
+                (fun _ hg => by cases hg))
+              (by decide))
+            (.none _)))
+        (.withComment _ _ _ (.noSep _ _ (.eof 2)) (.nil _))))))
+    (.nil _)
+
+/-- `⇥a`: a tab before a plain scalar at the top level (`s-separate-in-line`). -/
+lemma tabDoc : TBlockNode 0 .blockIn ⟨['\t','a'],0⟩ ⟨[],2⟩ [] :=
+  .flowInBlock 0 .blockIn _ ⟨['a'],1⟩ ⟨[],2⟩ _ []
+    (.inline 0 _ _ (.whites _ _ (GPlus.mk _ _ _ (SSWhite.tab _ 0) (.nil _))))
+    (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
+      (SNsPlainMultiLine.mk 0 .flowOut _ ⟨[],2⟩ _
+        (SNsPlainOneLine.mk .flowOut _ _ _ (SNsPlainFirst.nonIndicator .flowOut 'a' _ 1 (ns 'a') (by unfold isIndicatorProp; decide)) (.nil _))
+        (.nil _))))
+    (.withComment _ _ _ (.noSep _ _ (.eof 2)) (.nil _))
+
+def dY : List Char := ['%', 'Y', 'A', 'M', 'L', ' ', '1', '.', '2', '\n']
+def end3 : List Char := ['-', '-', '-']
+
+lemma yamlDirective (rest : List Char) :
+    TLDirective ⟨dY ++ rest, 0⟩ ⟨rest, 0⟩ [] := by
+  refine ⟨SLDirective.yaml _ 0 ⟨'1' :: '.' :: '2' :: '\n' :: rest, 6⟩ ⟨'.' :: '2' :: '\n' :: rest, 7⟩
+      ⟨'2' :: '\n' :: rest, 8⟩ ⟨'\n' :: rest, 9⟩ _
+      (fun _ hg => by cases hg with | mk _ _ _ hp => exact absurd hp (by unfold isNsChar; decide))
+      (.cons _ _ _ (SSWhite.space _ 5) (.nil _))
+      (GPlus.mk _ _ _ (GChar.mk '1' _ 6 (by unfold isNsDecDigit; decide)) (.nil _))
+      (GLit.mk _ 7)
+      (GPlus.mk _ _ _ (GChar.mk '2' _ 8 (by unfold isNsDecDigit; decide)) (.nil _))
+      (.withComment _ ⟨rest, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 9))) (.nil _)), ?_⟩
+  have e : span ⟨dY ++ rest, 0⟩ ⟨rest, 0⟩ = dY := by
+    have h : (dY ++ rest).length - rest.length = dY.length := by simp
+    simp only [span, h, List.take_left']
+  rw [e]; decide
+
+lemma readTwoYaml : TLYamlStream ⟨dY ++ (dY ++ end3), 0⟩ ⟨[], 3⟩ [Event.beginDocument] := by
+  have h := TLYamlStream.single ⟨dY ++ (dY ++ end3), 0⟩ _ ⟨[], 3⟩ ⟨[], 3⟩ _ [] (.nil _)
+    (.some _ _ _ (.directive _ _ _
+      (TLDirectiveDocument.mk _ ⟨end3, 0⟩ ⟨[], 3⟩ ⟨[], 3⟩ _ _
+        (TPlus.mk _ _ _ _ _ (yamlDirective (dY ++ end3))
+          (.cons _ _ _ _ _ (yamlDirective end3) (.nil _)))
+        (SCDirectivesEnd.mk [])
+        (TAlt.right _ _ _ (TSeq.mk _ ⟨[], 3⟩ _ [] []
+          ⟨GEps.mk _, rfl⟩ ⟨.withComment _ _ _ (.noSep _ _ (.eof 3)) (.nil _), rfl⟩)))))
+    (.nil _)
+  simpa using h
+
+def tg : List Char := ['\n', '-', '-', '-']
+lemma readEmptyTag : TLYamlStream ⟨'%' :: 'T' :: 'A' :: 'G' :: tg, 0⟩ ⟨[], 3⟩ [Event.beginDocument] := by
+  have hd : TLDirective ⟨'%' :: 'T' :: 'A' :: 'G' :: tg, 0⟩ ⟨end3, 0⟩ [] :=
+    ⟨SLDirective.tag tg 0 ⟨tg, 4⟩ ⟨tg, 4⟩ ⟨tg, 4⟩ ⟨tg, 4⟩ _
+      (fun _ hg => by cases hg with | mk _ _ _ hp => exact absurd hp (by unfold isNsChar; decide))
+      (.nil _) (.nil _)
+      (fun _ hg => by cases hg with | mk _ _ _ hp => exact absurd hp (by unfold isWordCharProp; decide))
+      (.nil _) (.nil _)
+      (.withComment _ ⟨end3, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 4))) (.nil _))
+      ⟨[], rfl, by decide⟩, by decide⟩
+  have h := TLYamlStream.single ⟨'%' :: 'T' :: 'A' :: 'G' :: tg, 0⟩ _ ⟨[], 3⟩ ⟨[], 3⟩ _ [] (.nil _)
+    (.some _ _ _ (.directive _ _ _
+      (TLDirectiveDocument.mk _ ⟨end3, 0⟩ ⟨[], 3⟩ ⟨[], 3⟩ _ _
+        (TPlus.mk _ _ _ _ _ hd (.nil _))
+        (SCDirectivesEnd.mk [])
+        (TAlt.right _ _ _ (TSeq.mk _ ⟨[], 3⟩ _ [] []
+          ⟨GEps.mk _, rfl⟩ ⟨.withComment _ _ _ (.noSep _ _ (.eof 3)) (.nil _), rfl⟩)))))
+    (.nil _)
+  simpa using h
+
+lemma bomDoc : TLYamlStream ⟨['\uFEFF', '\uFEFF', 'a'], 0⟩ ⟨[], 1⟩ [] := by
+  have h := TLYamlStream.single ⟨['\uFEFF', '\uFEFF', 'a'], 0⟩ ⟨['a'], 0⟩ ⟨[], 1⟩ ⟨[], 1⟩ [] []
+    (.cons _ ⟨['\uFEFF', 'a'], 0⟩ _ (SLDocumentPrefix.bom _ 0 _ (.nil _))
+      (.cons _ _ _ (SLDocumentPrefix.bom _ 0 _ (.nil _)) (.nil _)))
+    (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+      (.flowInBlock 0 .blockIn _ ⟨['a'], 0⟩ ⟨[], 1⟩ _ []
+        (.inline 0 _ _ (.startOfLine _))
+        (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
+          (SNsPlainMultiLine.mk 0 .flowOut _ ⟨[], 1⟩ _
+            (SNsPlainOneLine.mk .flowOut _ _ _ (SNsPlainFirst.nonIndicator .flowOut 'a' _ 0 (ns 'a') (by unfold isIndicatorProp; decide)) (.nil _))
+            (.nil _))))
+        (.withComment _ _ _ (.noSep _ _ (.eof 1)) (.nil _))))))
+    (.nil _)
+  simpa using h
+
+/-! The five exceptions: members the scanner refuses, each with a trace that passes the state
+check.  None of the five inputs contains `*` or `!`. -/
+
+lemma member_twoAnchors : ExactSurfaceLanguage "&a\n&b" := ⟨_, 2, readTwoAnchors⟩
+lemma member_tab : ExactSurfaceLanguage "\ta" := ⟨_, 2, .single _ _ _ _ [] [] (.nil _)
+  (.some _ _ _ (.bare _ _ _ (.mk _ _ _ tabDoc))) (.nil _)⟩
+lemma member_twoYaml : ExactSurfaceLanguage "%YAML 1.2\n%YAML 1.2\n---" := ⟨_, 3, readTwoYaml⟩
+lemma member_emptyTag : ExactSurfaceLanguage "%TAG\n---" := ⟨_, 3, readEmptyTag⟩
+lemma member_twoBoms : ExactSurfaceLanguage "\uFEFF\uFEFFa" := ⟨_, 1, bomDoc⟩
+
+/-- `invalidBareDocument` at `&a⏎&b` (two bare documents by `implicitContinue`). -/
+lemma twoAnchors_refutes (hw : TraceWellFormed "&a\n&b") :
+    ¬ ScansAt (ScanError.invalidBareDocument 0 0).ctorIdx :=
+  not_scansAt _ _ (by native_decide) member_twoAnchors hw
+/-- `tabInIndentation` at `⇥a`. -/
+lemma tab_refutes (hw : TraceWellFormed "\ta") : ¬ ScansAt (ScanError.tabInIndentation 0 0).ctorIdx :=
+  not_scansAt _ _ (by native_decide) member_tab hw
+/-- `duplicateYamlDirective` at two `%YAML` lines: `[209]` is `l-directive+`. -/
+lemma twoYaml_refutes (hw : TraceWellFormed "%YAML 1.2\n%YAML 1.2\n---") :
+    ¬ ScansAt (ScanError.duplicateYamlDirective 0).ctorIdx :=
+  not_scansAt _ _ (by native_decide) member_twoYaml hw
+/-- `invalidTagHandle` at `%TAG` with no handle: `SLDirective.tag` has no `[89]`. -/
+lemma emptyTag_refutes (hw : TraceWellFormed "%TAG\n---") :
+    ¬ ScansAt (ScanError.invalidTagHandle "" 0 0).ctorIdx :=
+  not_scansAt _ _ (by native_decide) member_emptyTag hw
+/-- `unexpectedChar` at a second byte order mark: `[211]` is `l-document-prefix*`. -/
+lemma twoBoms_refutes (hw : TraceWellFormed "\uFEFF\uFEFFa") :
+    ¬ ScansAt (ScanError.unexpectedChar 'a' 0 0).ctorIdx :=
+  not_scansAt _ _ (by native_decide) member_twoBoms hw
+
+/-- The same five against the gap itself. -/
+lemma gap_tab (g : IffGap "\ta") : ¬ TraceWellFormed "\ta" :=
+  gap_forces _ (ScanError.tabInIndentation 0 0).ctorIdx (by native_decide) member_tab g
+
+/-- The one-event trace of `*a`. -/
+lemma traceOf_alias : TraceOf "*a" [Event.useAlias "a"] :=
+  ⟨2, .single P164.w3 P164.w3 P164.w5 P164.w5 [Event.useAlias "a"] [] (.nil _)
+      (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+        (.flowInBlock 0 .blockIn P164.w3 P164.w3 P164.w5 P164.w5 [Event.useAlias "a"]
+          (.inline 0 _ _ (.startOfLine _))
+          (.alias 0 .flowOut P164.w3 P164.w5 _
+            (And.intro
+              (SCNsAliasNode.mk _ 0 P164.w5
+                (GPlus.mk _ _ _ (GChar.mk 'a' _ 1 (nsa 'a')) (.nil _))
+                (fun _ hg => by cases hg))
+              (by decide)))
+          (.withComment _ _ _ (.noSep _ _ (.eof 2)) (.nil _))))))
+      (.nil _)⟩
+
+/-- `undefinedAlias` at `*a`: the statement holds there, by the one-event trace. -/
+lemma alias_excluded : ¬ (ExactSurfaceLanguage "*a" ∧ TraceWellFormed "*a") := fun h =>
+  by
+    have := (checkFrom_correct _ _).2 (h.2 _ traceOf_alias)
+    revert this; decide
+
+def probes : List String := ([
+ "%YAML 1.2\n%YAML 1.2\n---\n", "%TAG !e! a\n%TAG !e! b\n---\n", "%YAML 1.3\n---\n", "%YAML 1.2 x\n---\n", "%YAML 1.2# c\n---\n",
+ "%TAG e! p\n---\n", "%TAG !e p\n---\n", "%TAG ! p\n---\n", "%TAG !! p\n---\n", "%TAG !e!\n---\n", "%TAG !e! a b\n---\n",
+ "a\n%YAML 1.2\n---\nb", "a\n%x\n", "a\n...\n%YAML 1.2\n---\nb", "%YAML 1.2\n", "%FOO\n", "%\n---\n", "%YAML 1.2\n---\n...\n%YAML 1.2\n---\n",
+ "... a", "a\n... b", "\t# c\na", "a:\t\n  b", "-\ta", "- \ta", "a:\tb", "\ta", " \ta", "a: b\n\t\nc: d", "- a\n\t- b", "k:\n\t- a", "?\ta\n:\tb", "[\n\ta]", "a\t: b", "a:\n \tb",
+ "\"a\"\nb", "[a]\nb", "'a'\nb", "a\nb", "- a\nb", "a: b\nc", "*a", "&a a\n*a", "&a\n*a", "!e!x a", "!x a", "!!x a", "! a", "!<x> a", "!<> a", "!<x a", "& a", "* a", "&", "*",
+ "--- - a", "--- a: b", "k: - a", "&a - b", "k: v: w", "k: v : w", "? a : b", "? a\n : b", "? a\n: b: c", "\"a\":b", "\"a\" :b", "[a]:b", "*x :b",
+ "\"a\n---\nb\"", "'a\n...\nb'", "k: \"a\nb\"", "k:\n \"a\n b\"", "- 'a\nb'", "k: a\nb", "\"a\\qb\"", "\"\\", "\"\\x4\"", "\"\\UFFFFFFFF\"", "\"a", "'a", "\"a\u0001b\"", "'a\u0001b'", "a\u0001b", "# \u0001",
+ "| a\n", "|  # c\n a\n", "|x\n", "|10\n a", "|0\n a", "|\n  a\n   \n b", "|\n a\n  b\n c", "|\n \n  a", ">\n  \n a",
+ "]", "}", ",", "[a}", "{a]", "[a", "{a", "[a,,b]", "[,a]", "[|\n a]", "{k: >\n a}", "[&a &b c]", "[&a *x]", "[\n---\n]", "[a\n...\n]", "k:\n  [a,\nb]", "- [a,\n b]", "- [\na]", "k: [\n]", "k: {\n}",
+ "@a", "`a", "a @b", "-", "?", ":", ": a", "a:\n- b\n c", "a:\n  b\n c", "- a\n -b", " a\nb", "  a: 1\n b: 2", "a: 1\n  b: 2", "-a\n- b", "- - a\n - b",
+ "\uFEFFa", "a\uFEFF", "\uFEFF\uFEFFa", "--- \uFEFFa", "a\n...\n\uFEFFb", "a\r\nb", "a\rb", "a\u0085b", "\u0085", "a\u2028b", "#\n", "\n\n", " ", "\t", " # c", "a # c\n",
+ "---a", "--- a\n--- b", "---\n---", "...\n...", "...", "--- |\n a", "--- >\na", "--- \"a\"\nb", "--- a\n...\nb", "a: !e!x b", "%TAG !e! t:\n--- !e!x a\n--- !e!x b", "%TAG !e! t:\n--- !e!x a\n...\n--- !e!x b",
+ "&a a: *a", "- &a x\n- *a", "[&a x, *a]", "{&a k: *a}", "&a x\n--- *a", "&a x\n...\n*a", "*a: b", "&a [*a]", "? &a x\n: *a", "- *a\n- &a x",
+ "a: b: c", "a: [b]: c", "a:\n  b: c: d", "[a: b: c]", "{a: b: c}", "[a: b, c: d]", "[? a : b]", "{? a}", "[a:]", "[:a]", "{:a}", "[::]", "a::", "a:b", "::a", "- :a", "?a", "-a", "- ?a: b",
+ "!", "!!", "!a!b", "!a!", "!!a!b x", "!e!", "- !", "[!]", "[!a]", "{!a b: !c d}", "!a%zz b", "!a%41 b", "!<%zz> a", "%TAG !e! %zz\n---\n", "&a&b c", "&a*b", "*a*b", "*a&b", "&a,b", "[&a,b]", "[*a,b]", "*a,b",
+ "&a\n&b", "&a\n&a", "&a\n- *a", "&a\n*a\n*a", "&a\n*a\nb", "-\nb", "- a\nb", "&a\n- b", "&a\n-", "-\n-", "- \n&a",
+ "&x\n- *x\nb", "&a\n b", "&a\n &b", "\t&a", "\ta", "\t", "\t-", "- \tb", "\t*a", "&a\n\t*a", "&a \t", "\t\ta", " \t a",
+ "[\"a\":b]", "{\"a\":b}", "-\n*a", "&a\n*a\n&b", "a\n&b", "&a\n*a\n- *a", "&a\n\n*a", "&a\n- *a\n*a","&a\n- *a\n&b",
+ "%YAML 1.2\n%YAML 1.2\n---", "%YAML 1.2\n%YAML 1.2\n--- a", "%YAML 1.2 x\n---", "%TAG e! p\n---", "%YAML 1.2\n%YAML 1.1\n---",
+ "%YAML 1\n---", "%YAML x\n---", "%YAML 1.2.3\n---", "%YAMLL 1.2\n---", "%TAG\n---", "%TAG !\n---","%FOO a b\n---",
+ "--- \"a\n---\nb\"", "--- 'a\n...\nb'",
+ "? - a : b", "? \n : b", "?\n  : b", "? a\n  : b", "? [a] : b", "? \"a\" : b", "?  : b", "- ? a\n : b", "? a\n:b",
+ "a\n---\n%YAML 1.2\n---", "---\n%YAML 1.2\n---", "--- a\n%YAML 1.2\n---", "- a\n%YAML 1.2\n---", "[a]\n%YAML 1.2\n---", "%TAG\n---"]).eraseDups
+
+def alphabet : List String :=
+  ["a", "&", "*", "!", "%", "-", "?", ":", ",", "[", "]", "{", "}", "#", "|", ">", "'", "\"", "@", "`", " ", "\t",
+   "\n", ".", "\uFEFF", "\\"]
+
+def grid : Nat → List String
+  | 0 => [""]
+  | n + 1 => (grid n).flatMap fun w => alphabet.map (w ++ ·)
+
+def gridRows : List String := grid 0 ++ grid 1 ++ grid 2 ++ grid 3
+
+def kind (e : ScanError) : String :=
+  (((reprStr e).splitOn " ").headD "").replace "L4YAML.ScanError." ""
+
+/-- Per constructor index: (cases, a shortest case). -/
+def tally (rows : List String) : Array (Nat × String) := Id.run do
+  let mut t : Array (Nat × String) := Array.replicate 47 (0, "")
+  for s in rows do
+    match scan s with
+    | .ok _ => pure ()
+    | .error e =>
+      let k := e.ctorIdx
+      let (n, w) := t[k]!
+      t := t.set! k (n + 1, if n == 0 || s.length < w.length then s else w)
+  return t
+def corpus : List String := P113.allRows ++ P118.extraRows ++ P135.extraRows
+
+def counts (rows : List String) : List Nat := (tally rows).toList.map (·.1)
+def probeCounts : List Nat := [8, 7, 2, 1, 1, 1, 1, 4, 0, 7, 4, 0, 4, 2, 4, 2, 4, 2, 2, 3, 2, 2, 4, 2, 3, 3, 5, 0, 0, 0, 3, 0, 1, 2, 4, 1, 23, 4, 3, 0, 1, 14, 2, 0, 2, 1, 1]
+def corpusCounts : List Nat := [0, 1, 4, 0, 1, 0, 0, 0, 0, 3, 1, 0, 4, 8, 2, 1, 17, 2, 0, 22, 3, 8, 1, 0, 0, 6, 2, 0, 0, 0, 8, 0, 4, 4, 5, 5, 15, 11, 2, 0, 0, 20, 0, 0, 2, 2, 1]
+def wordCounts : List Nat := [0, 5393, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 414, 5828, 0, 0, 10536, 0, 0, 1176, 6, 31, 41, 0, 0, 2030, 589, 0, 0, 0, 478, 0, 494, 1865, 557, 100, 282, 0, 0, 0, 0, 4945, 2, 0, 0, 0, 0]
+def gridCounts : List Nat := [453, 2463, 1649, 31, 20, 0, 0, 1454, 0, 0, 0, 0, 6, 762, 0, 0, 2650, 82, 144, 665, 0, 0, 0, 0, 10, 4, 2, 0, 0, 0, 85, 0, 0, 598, 90, 0, 27, 0, 44, 0, 0, 755, 0, 0, 247, 0, 0]
+/-- Cases per constructor over the four rosters. -/
+def caseCounts : List Nat :=
+  (List.range 47).map fun k => probeCounts.getD k 0 + corpusCounts.getD k 0 + wordCounts.getD k 0 +
+    gridCounts.getD k 0
+/-- The constructors with a built exception, by index. -/
+def exceptionIdx : List Nat :=
+  [(ScanError.tabInIndentation 0 0).ctorIdx, (ScanError.unexpectedChar 'a' 0 0).ctorIdx,
+   (ScanError.duplicateYamlDirective 0).ctorIdx, (ScanError.invalidBareDocument 0 0).ctorIdx,
+   (ScanError.invalidTagHandle "" 0 0).ctorIdx]
+/-- The constructors `scan` returns on no row of any roster, by index. -/
+def unreachedIdx : List Nat := (List.range 47).filter fun k => caseCounts.getD k 0 == 0
+
+-- the built traces' events pass the state check
+#guard checkFrom {} [Event.defineAnchor "a", Event.defineAnchor "b"]
+#guard checkFrom {} ([] : List Event)
+#guard checkFrom {} [Event.beginDocument]
+-- fuel 0/1/2 and the empty input: the scanner accepts `""` and the loop refuses at fuel 0 only
+#guard (scan "").isOk
+#guard !refusedAs "" (ScanError.fuelExhausted 0 0).ctorIdx
+def g1 : Bool := probes.length == 264 && corpus.length == 792 && P164.allWords.length == 41370 &&
+  gridRows.length == 18279
+def g2 : Bool := counts probes == probeCounts && counts corpus == corpusCounts
+def g3 : Bool := counts P164.allWords == wordCounts
+def g4 : Bool := counts gridRows == gridCounts
+def g5 : Bool := exceptionIdx == [0, 1, 10, 36, 37] && unreachedIdx == [8, 11, 27, 28, 29, 31, 39, 43] &&
+  exceptionIdx.all fun k => caseCounts.getD k 0 > 0
+end P260
+namespace P260Test
+def testScansPerRefusal (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P260 G1 the four rosters: 264 probes, 792 corpus rows, 41370 words, 18279 grid words" P260.g1
+  check state "P260 G2 scanner refusals per constructor on the probes and the corpus" P260.g2
+  check state "P260 G3 scanner refusals per constructor on the words" P260.g3
+  check state "P260 G4 scanner refusals per constructor on every word of length ≤ 3 over 26 characters" P260.g4
+  check state "P260 G5 five constructors carry a built exception; eight are returned by `scan` on no row" P260.g5
+end P260Test
 namespace P256Test
 def testFramesKeyGap (state : IO.Ref TestCollector) : IO Unit := do
   check state "P256 G1 the corpus' 247 base opens all land right of the top level: none on a mapping level's column, none elsewhere at or left of it" P256.g1
@@ -35152,6 +35469,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P256Test.testFramesKeyGap state
   P258Test.testColonKey state
   P259Test.testColonSelf state
+  P260Test.testScansPerRefusal state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
