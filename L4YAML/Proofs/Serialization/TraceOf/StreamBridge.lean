@@ -6467,7 +6467,7 @@ lemma flowKeyClose_of_step {start : SurfPos} {sc next : ScannerState}
   have first := line_le_of_suffix route.1 last full.input_eq (tFlowContent_suffix cnt)
   exact flowKeyResult_of_close zero corr saved col prior (rest.trans slot) (nz zero)
     bundle last gate first (fun peek same => keyFrames_of_flowClosed_line closed
-      (by rw [rest, slot, saved]) (by rw [rest, slot, col]) full.input_eq same.symm.le peek)
+      (by rw [rest, slot, saved]) (by rw [rest, slot, col]) full.input_eq (by omega) peek)
 
 /-- From any key entry through an arbitrary number of interior steps, the
 matching delimiter restores the key and levels and supplies the JSON key. -/
