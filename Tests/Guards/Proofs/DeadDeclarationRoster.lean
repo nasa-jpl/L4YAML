@@ -153,7 +153,6 @@ L4YAML.Proofs.EmitterScannability.keyshape_first_token_key thm
 L4YAML.Proofs.Acceptance.parseBlockHeaderLoop_strip thm
 L4YAML.Proofs.EmitterScannability.scanValueClearKey_preserves_flowLevel thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanBlockEntryIx_preserves_flowStack thm
-L4YAML.Proofs.Acceptance.GStar_SSWhite_length thm
 L4YAML.Proofs.Acceptance.ChompOk.toSCChompingIndicator thm
 L4YAML.Proofs.EmitterScannability.scanFiltered_of_chain thm
 L4YAML.Proofs.ScannerPlainContent.hash_not_blank thm
@@ -1073,6 +1072,7 @@ L4YAML.Scanner.Indexed.scanNextTokenIx_dispatchBlockIndicators_tokens_size_le th
 L4YAML.Proofs.EmitterScannability.saveSimpleKey_simpleKey_pointwise_inv_flow thm
 L4YAML.Proofs.ScannerIndentStack.unwindBody_offset thm
 L4YAML.Scanner.Indexed.scanDirectiveIx_offset_monotonic thm
+L4YAML.Proofs.StreamAccum.PendingNodeF.nic0 thm
 L4YAML.Proofs.NodeProduction.PendingFlowMapEntry.toColon thm
 L4YAML.Proofs.EmitterScannability.mapGrammarFacts_false_window thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.advanceN_explicitKeyLine thm
@@ -1902,6 +1902,7 @@ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanValuePrepareIx_prese
 L4YAML.Proofs.ScannerDocument.with_simpleKey_preserves_wellFormed thm
 L4YAML.Proofs.Indexed.EmitterScannability.ScanChain.scanLoopIx_eof thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.skipSpacesS_directivesPresent thm
+L4YAML.Proofs.StreamAccum.tacticDfm__ def
 L4YAML.Proofs.BlockScalarContracts.satisfiesG1_spec thm
 _private.L4YAML.Proofs.Production.FlowIndexLift.0.L4YAML.Proofs.FlowIndexLift.singleText_cases thm
 L4YAML.Proofs.FoldNewlines.not_cForbidden_dot_letter thm
@@ -2518,7 +2519,6 @@ L4YAML.Proofs.EmitterScannability.seqPathAllSeq_into_child thm
 L4YAML.Proofs.Acceptance.scanAnchorOrAlias_accepts thm
 L4YAML.Proofs.ScannerProofs.isLineBreak_cr thm
 L4YAML.Proofs.Acceptance.blank_toSLEmpty thm
-L4YAML.Proofs.StreamAccum.PendingNode.nic0 thm
 L4YAML.Proofs.EscapeResolution.isNamedEscapeChar_backspace thm
 L4YAML.Proofs.TagResolution.resolveTag_named_example thm
 L4YAML.Proofs.EmitterScannability.seqPathAllSeq_descend thm

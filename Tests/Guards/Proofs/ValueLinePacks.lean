@@ -82,8 +82,10 @@ def isValueClosure (t : Expr) : Bool :=
   | .forallE _ _ (.forallE _ prem concl _) _ =>
     let prem := prem.consumeMData
     let concl := concl.consumeMData
-    let streamConcl := concl.isAppOfArity streamN 2 ||
-      (concl.isAppOfArity resumeN 3 && (concl.getArg! 0).consumeMData.isAppOfArity streamN 1)
+    -- Item 647: the closure under the `[206]` premise is `DocStream dF s`.
+    let streamConcl := concl.isAppOfArity streamN 2 || concl.isAppOfArity ``L4YAML.Proofs.StreamAccum.DocStream 3 ||
+      (concl.isAppOfArity resumeN 3 && ((concl.getArg! 0).consumeMData.isAppOfArity streamN 1 ||
+        (concl.getArg! 0).consumeMData.isAppOfArity ``L4YAML.Proofs.StreamAccum.DocStream 2))
     prem.isAppOfArity sbiN 4 && streamConcl &&
       (match (prem.getArg! 1).consumeMData with | .const c _ => short c == "blockOut" | _ => false)
   | _ => false
@@ -183,7 +185,7 @@ partial def premisesOf (env : Environment) (st : Stack) (t : Expr) (acc : Array 
     | _ => premisesOf env st' body acc seenV tail
   | _ =>
     let concl := match t.getAppFn with
-      | .const h _ => if h == evlN && t.getAppNumArgs ≥ 2 then s!"ExplValueLine({ppc st (t.getArg! 1)})" else short h
+      | .const h _ => if h == evlN && t.getAppNumArgs ≥ 3 then s!"ExplValueLine({ppc st (t.getArg! 2)})" else short h
       | _ => "?"
     (acc, concl, tail)
 
@@ -204,7 +206,7 @@ partial def holdShape (env : Environment) (st : Stack) (t : Expr) (prev : Option
   | .app .. =>
     if (t.isAppOfArity resumeN 3 || t.isAppOfArity keyN 3) then
       let p := (t.getArg! 0).consumeMData
-      let tag := if p.isAppOf evlN && p.getAppNumArgs ≥ 2 then s!"@ExplValueLine({ppc st (p.getArg! 1)})" else ""
+      let tag := if p.isAppOf evlN && p.getAppNumArgs ≥ 3 then s!"@ExplValueLine({ppc st (p.getArg! 2)})" else ""
       some s!"frames({ppc st (t.getArg! 1)}){tag}←{prev.getD "landing"}"
     else if t.isAppOfArity tailN 3 then some s!"tailFact({ppc st (t.getArg! 0)})"
     else t.getAppArgs.findSome? fun a => holdShape env st a prev
@@ -420,9 +422,9 @@ partial def walkP (w : IO.Ref W) (cd : PCand) (cx : PCx) (e : Expr) : MetaM Unit
           walkP w cd cx0 g
         for a in args.extract 4 args.size do walkP w cd cx0 a
         return
-      if n == ``PendingNode.casesOn then
+      if n == ``PendingNodeF.casesOn then
         let env ← getEnv
-        let some (.inductInfo iv) := env.find? ``PendingNode | throwError "PendingNode"
+        let some (.inductInfo iv) := env.find? ``PendingNodeF | throwError "PendingNode"
         let majorPos := iv.numParams + 1 + iv.numIndices
         for i in [0:args.size] do
           if i > majorPos && i ≤ majorPos + iv.ctors.length then
@@ -505,7 +507,7 @@ def bindKind (b : Option Bind) : String :=
     if vcOutside b.ty then "chain"
     else if (hasHead b.ty resumeN || hasHead b.ty keyN) then "frames"
     else if hasHead b.ty tailN then "tail"
-    else if (piConcl b.ty).isAppOf streamN then "route"
+    else if (piConcl b.ty).isAppOf streamN || (piConcl b.ty).isAppOf ``L4YAML.Proofs.StreamAccum.DocStream then "route"
     else "other"
 
 /-- The closure a pack body spends for the value's end, read to its innermost
@@ -736,9 +738,9 @@ def expectedPacks : List String := [
   "pendingBlockContent.h_kslotUp arm=l lvl=∃ns(MarkedColsIn)∀nv∈ns premises=[SSLComments,SCompactSeqTail(n),SIndent(nv),GLit(':'),SBlockIndented(nv)] ⊢ ResumeFrames tail=no",
   "pendingBlock.h_kslot arm=l lvl=∀nv∈markedCols(…) premises=[SBlockIndented(n),SCompactSeqTail(n),SIndent(nv),GLit(':'),SBlockIndented(nv)] ⊢ ResumeFrames tail=no",
   "pendingBlock.h_kslotUp arm=l lvl=∃ns(MarkedColsIn)∀nv∈ns premises=[SBlockIndented(n),SCompactSeqTail(n),SIndent(nv),GLit(':'),SBlockIndented(nv)] ⊢ ResumeFrames tail=no",
-  "pendingMapValue.h_ivl arm=r/stamp lvl=(sp_scan.col=n + 1) premises=[SBlockIndented(n)] ⊢ SLYamlStream tail=no",
+  "pendingMapValue.h_ivl arm=r/stamp lvl=(sp_scan.col=n + 1) premises=[SBlockIndented(n)] ⊢ DocStream tail=no",
   -- Item 288: the field's other disjunct is the stamp, not `True`.
-  "pendingMapValue.h_vslot arm=l/stamp lvl=(sc.currentIndent≤n)(sp_scan.col=n + 1) premises=[SBlockIndented(n)] ⊢ SLYamlStream tail=no",
+  "pendingMapValue.h_vslot arm=l/stamp lvl=(sc.currentIndent≤n)(sp_scan.col=n + 1) premises=[SBlockIndented(n)] ⊢ DocStream tail=no",
   "pendingMapValue.h_kslot arm=l lvl=∃ns(MarkedColsIn)∀nv∈ns premises=[SBlockNode(n + 1),SIndent(nv),GLit(':'),SBlockIndented(nv)] ⊢ ResumeFrames tail=no",
   -- 2026-10-24 (item 350): `arm=l` → `arm=l/stamp` — the alternative is the scanner fact
   -- `NotQuestionPark sc` now, which the census reads as a stamp, not a `PackAlt` escape.
@@ -767,8 +769,8 @@ def expectedFramesOn : List String := [
 -- `flowKeyRoute_of_open.h_compact_pair` lvl `∃nv0∃ns∀nv∈nv0 :: ns` → `∀nv∈markedCols(…)`: the pair rides the
 -- scanner-state projection, not a proof-side list (Rule 8).
 def expectedParams : List String :=
-  ["accum_content_on_pendingMapValue_indented.h_ivl_mv arm=r/stamp lvl=(sp_scan.col=n + 1) premises=[SBlockIndented(n)] ⊢ SLYamlStream tail=no",
-    "accum_content_on_pendingMapValue_indented.h_vslot arm=l lvl=(sp_scan.col=n + 1) premises=[SBlockIndented(n)] ⊢ SLYamlStream tail=no",
+  ["accum_content_on_pendingMapValue_indented.h_ivl_mv arm=r/stamp lvl=(sp_scan.col=n + 1) premises=[SBlockIndented(n)] ⊢ DocStream tail=no",
+    "accum_content_on_pendingMapValue_indented.h_vslot arm=l lvl=(sp_scan.col=n + 1) premises=[SBlockIndented(n)] ⊢ DocStream tail=no",
     "entryChainMap.up arm=l lvl=∀nvX∈ns premises=[SBlockIndented(n),SCompactSeqTail(n)] ⊢ ExplValueLine(nvX) tail=no",
     "explEntryChain_of_keyContent.up arm=l lvl=∀nv∈markedCols(…) premises=[Ne,SBlockMapEntry(n),SIndent(nv),GLit(':'),SBlockIndented(nv)] ⊢ ResumeFrames tail=no",
     "slotChainMap.up arm=l lvl=∀nvX∈ns premises=[SBlockIndented(nv)] ⊢ ExplValueLine(nvX) tail=no",
@@ -804,7 +806,9 @@ def expectedParams : List String :=
   "accum_content_on_pendingMapValue_indented.h_expl arm=l/stamp lvl=∃sp_q(GLit('?'))(?)∀nv∈markedCols(…) premises=[Ne,SBlockMapEntry(n),SIndent(nv),GLit(':'),SBlockIndented(nv)] ⊢ ResumeFrames tail=no",
    -- Item 413: the opener's relay parameter — the `-` / slot park's chain over the entry's CONTENT, on the projection.
    "compact_open_map.h_chainUp arm=l lvl=∀nv∈markedCols(…) premises=[SBlockIndented(n),SIndent(nv),GLit(':'),SBlockIndented(nv)] ⊢ ResumeFrames tail=no",
-   "colon_open_map.h_explUp_chainD arm=l lvl=∃ns(MarkedColsIn)∀nv∈ns premises=[SBlockMapEntry(k),SIndent(nv),GLit(':'),SBlockIndented(nv)] ⊢ ResumeFrames tail=no"]
+   "colon_open_map.h_explUp_chainD arm=l lvl=∃ns(MarkedColsIn)∀nv∈ns premises=[SBlockMapEntry(k),SIndent(nv),GLit(':'),SBlockIndented(nv)] ⊢ ResumeFrames tail=no",
+    -- Item 647: the value line under a weaker `[206]` premise (`mono`), a relay.
+    "mono.h arm=l lvl= premises=[] ⊢ ExplValueLine(nv) tail=no"]
 -- The nine rows carrying a `(h_vslot)`-style binder list after `<param:…` read
 -- the list through `letLabel`'s `privateToUserName`.  Without it the module
 -- system's name for a generated matcher (`_private.<module>.0.<name>`) fails a
@@ -962,9 +966,9 @@ def expectedWriters : List String :=
    "accum_content_pending #1 param:accum_content_on_pendingMapValue_indented.h_kslot idx=— := relay:chain(door:pendingMapValue.h_kslot) ns=— spend=— holds=[h_defer_split:frames(ks)←landing; h_expl51:tail(n_old)←SBlockMapEntry(n_old); h_kslot93:frames(map(…) :: [])←SBlockIndented(nv); h_closeF99:frames(map(…) :: ks)←SBlockNode(n_old + 1); h_frames99:frames(ks)←landing; h_closeFV108:frames(ks)@ExplValueLine(nv)←SBlockNode(n_old + 1); h_framesV108:frames(ks)@ExplValueLine(nv)←landing; h_seqF168:tail(n_old)←SBlockNode(n_old + 1); h_explUp✝:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ —",
    "accum_content_pending #1 param:accum_content_on_pendingMapValue_indented.h_ivl_mv idx=— := relay:chain(door:pendingMapValue.h_ivl) ns=— spend=— holds=[h_defer_split:frames(ks)←landing; h_expl51:tail(n_old)←SBlockMapEntry(n_old); h_kslot93:frames(map(…) :: [])←SBlockIndented(nv); h_closeF99:frames(map(…) :: ks)←SBlockNode(n_old + 1); h_frames99:frames(ks)←landing; h_closeFV108:frames(ks)@ExplValueLine(nv)←SBlockNode(n_old + 1); h_framesV108:frames(ks)@ExplValueLine(nv)←landing; h_seqF168:tail(n_old)←SBlockNode(n_old + 1); h_explUp✝:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ —",
    "accum_flow_open_depth0 #1 param:flowKeyRoute_of_open.h_compact_pair idx=— := punt ns=— spend=— holds=[main:frames(ks)←landing] ⊢ —",
-   "accum_flow_open_depth0 #2 param:flowKeyRoute_of_open.h_compact_pair idx=— := paid:chain ns=— spend=kslot←door:pendingBlock.h_kslot holds=[main:frames(ks)←landing; h_kslot_old:frames(map(…) :: [])←SBlockIndented(nv); h_closeF✝:frames(ks)←SCompactSeqTail(n_old); h_seqF✝:frames(ks)←SCompactSeqTail(ke); h_kslotUp_old:frames(map(…) :: [])←SBlockIndented(nv); h_closeFV✝:frames(ks)@ExplValueLine(nv)←SCompactSeqTail(n_old)] ⊢ level-var",
-   "accum_flow_open_depth0 #3 param:flowKeyRoute_of_open.h_compact_pair idx=— := paid:tail ns=— spend=explEntryChain_of_keyContent(route←door:pendingMapValue.h_expl)⊣tail holds=[main:frames(ks)←landing; h_expl:tail(n_old)←SBlockMapEntry(n_old); h_kslot_mv:frames(map(…) :: [])←SBlockIndented(nv); h_closeF_mv:frames(map(…) :: ks)←SBlockNode(n_old + 1); h_frames✝:frames(ks)←landing; h_closeFV✝:frames(ks)@ExplValueLine(nv)←SBlockNode(n_old + 1); h_framesV✝:frames(ks)@ExplValueLine(nv)←landing; h_seqF✝:tail(n_old)←SBlockNode(n_old + 1); h_explUp_mv:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ level-var",
-   "accum_flow_open_depth0 #1 param:explEntryChain_of_keyContent.up idx=— := relay:chain(door:pendingMapValue.h_expl) ns=— spend=— holds=[main:frames(ks)←landing; h_expl:tail(n_old)←SBlockMapEntry(n_old); h_kslot_mv:frames(map(…) :: [])←SBlockIndented(nv); h_closeF_mv:frames(map(…) :: ks)←SBlockNode(n_old + 1); h_frames✝:frames(ks)←landing; h_closeFV✝:frames(ks)@ExplValueLine(nv)←SBlockNode(n_old + 1); h_framesV✝:frames(ks)@ExplValueLine(nv)←landing; h_seqF✝:tail(n_old)←SBlockNode(n_old + 1); h_explUp_mv:frames(map(…) :: [])←SBlockIndented(nv); route:tail(n_old)←SBlockMapEntry(n_old); h_chainUp:frames(map(…) :: [])←SBlockIndented(nv); up:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ —",
+   "accum_flow_open_depth0 #2 param:flowKeyRoute_of_open.h_compact_pair idx=— := paid:chain ns=— spend=mono(kslot←door:pendingBlock.h_kslot) holds=[main:frames(ks)←landing; h_kslot_old:frames(map(…) :: [])←SBlockIndented(nv); h_closeF✝:frames(ks)←SCompactSeqTail(n_old); h_seqF✝:frames(ks)←SCompactSeqTail(ke); h_kslotUp_old:frames(map(…) :: [])←SBlockIndented(nv); h_closeFV✝:frames(ks)@ExplValueLine(nv)←SCompactSeqTail(n_old)] ⊢ level-var",
+   "accum_flow_open_depth0 #3 param:flowKeyRoute_of_open.h_compact_pair idx=— := paid:tail ns=— spend=explEntryChain_of_keyContent(mono(route←door:pendingMapValue.h_expl))⊣tail holds=[main:frames(ks)←landing; h_expl:tail(n_old)←SBlockMapEntry(n_old); h_kslot_mv:frames(map(…) :: [])←SBlockIndented(nv); h_closeF_mv:frames(map(…) :: ks)←SBlockNode(n_old + 1); h_frames✝:frames(ks)←landing; h_closeFV✝:frames(ks)@ExplValueLine(nv)←SBlockNode(n_old + 1); h_framesV✝:frames(ks)@ExplValueLine(nv)←landing; h_seqF✝:tail(n_old)←SBlockNode(n_old + 1); h_explUp_mv:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ level-var",
+   "accum_flow_open_depth0 #1 param:explEntryChain_of_keyContent.up idx=— := paid:chain ns=— spend=mono(up←door:pendingMapValue.h_expl) holds=[main:frames(ks)←landing; h_expl:tail(n_old)←SBlockMapEntry(n_old); h_kslot_mv:frames(map(…) :: [])←SBlockIndented(nv); h_closeF_mv:frames(map(…) :: ks)←SBlockNode(n_old + 1); h_frames✝:frames(ks)←landing; h_closeFV✝:frames(ks)@ExplValueLine(nv)←SBlockNode(n_old + 1); h_framesV✝:frames(ks)@ExplValueLine(nv)←landing; h_seqF✝:tail(n_old)←SBlockNode(n_old + 1); h_explUp_mv:frames(map(…) :: [])←SBlockIndented(nv); route:tail(n_old)←SBlockMapEntry(n_old); h_chainUp:frames(map(…) :: [])←SBlockIndented(nv); up:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ level-var",
    "accum_step_flow #1 ctor:pendingContent.h_vpack idx=— := paid:chain ns=markedCols(…) spend=vs←ret:vslot holds=[] ⊢ level-var",
    "accum_step_flow #1 param:flowKeyPack_of_close.h_key idx=— := relay:other(let:h_tuple<let:h_gap(tl,h_gap)) ns=— spend=— holds=[] ⊢ —",
    "accum_step_flow #2 ctor:pendingContent.h_vpack idx=— := paid:chain ns=markedCols(…) spend=vs←ret:vslot holds=[] ⊢ level-var",
@@ -1009,7 +1013,35 @@ def expectedWriters : List String :=
    "question_open_map #1 ctor:pendingMapValue.h_expl idx=k := paid:chain ns=— spend=up←param:question_open_map.h_explUp_chainD holds=[h_res_land:tail(k)←landing; h_explUp_chain:frames(map(…) :: [])←SBlockIndented(nv); h_resV_land:tail(k)←landing; h_explUp_chainD:frames(map(…) :: [])←SBlockIndented(nv); h✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_routeF:tail(k)←SBlockMapEntry(k); h_route51F:tail(k)←SBlockMapEntry(k); h_upAll:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ held(h_res_land,h_resV_land,h✝,right✝,h_routeF,h_route51F)",
    "question_open_map #1 ctor:pendingMapValue.h_vslot idx=k := paid:route ns=— spend=h_route51←let:h_route51<param:question_open_map.h_res_land(h_res_land,h_sfx_land,h_nodoc_land,h_mk_land,h_pr_land) holds=[h_res_land:tail(k)←landing; h_explUp_chain:frames(map(…) :: [])←SBlockIndented(nv); h_resV_land:tail(k)←landing; h_explUp_chainD:frames(map(…) :: [])←SBlockIndented(nv); h✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_routeF:tail(k)←SBlockMapEntry(k); h_route51F:tail(k)←SBlockMapEntry(k); h_upAll:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ held(h_res_land,h_resV_land,h✝,right✝,h_routeF,h_route51F)",
    "question_open_map #1 ctor:pendingMapValue.h_kslot idx=k := paid:tail ns=k :: nsU spend=alt[one(h_route51F←let:h_route51F)|up←param:question_open_map.h_explUp_chainD]⊣tail holds=[h_res_land:tail(k)←landing; h_explUp_chain:frames(map(…) :: [])←SBlockIndented(nv); h_resV_land:tail(k)←landing; h_explUp_chainD:frames(map(…) :: [])←SBlockIndented(nv); h✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_routeF:tail(k)←SBlockMapEntry(k); h_route51F:tail(k)←SBlockMapEntry(k); h_upAll:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ held(h_res_land,h_resV_land,h✝,right✝,h_routeF,h_route51F)",
-   "question_open_map #1 ctor:pendingMapValue.h_explUp idx=k := alt[paid:frames|paid:chain|stamp] ns=hAppend(…)|nsD|— spend=alt[resumeFrameRouteK(contV←param:question_open_map.h_explUp_chainD)|upD←param:question_open_map.h_explUp_chainD]|upD←param:question_open_map.h_explUp_chainD|—⊣tail holds=[h_res_land:tail(k)←landing; h_explUp_chain:frames(map(…) :: [])←SBlockIndented(nv); h_resV_land:tail(k)←landing; h_explUp_chainD:frames(map(…) :: [])←SBlockIndented(nv); h✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_routeF:tail(k)←SBlockMapEntry(k); h_route51F:tail(k)←SBlockMapEntry(k); h_upAll:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ level-var"]
+   "question_open_map #1 ctor:pendingMapValue.h_explUp idx=k := alt[paid:frames|paid:chain|stamp] ns=hAppend(…)|nsD|— spend=alt[resumeFrameRouteK(contV←param:question_open_map.h_explUp_chainD)|upD←param:question_open_map.h_explUp_chainD]|upD←param:question_open_map.h_explUp_chainD|—⊣tail holds=[h_res_land:tail(k)←landing; h_explUp_chain:frames(map(…) :: [])←SBlockIndented(nv); h_resV_land:tail(k)←landing; h_explUp_chainD:frames(map(…) :: [])←SBlockIndented(nv); h✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_routeF:tail(k)←SBlockMapEntry(k); h_route51F:tail(k)←SBlockMapEntry(k); h_upAll:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ level-var",
+   -- Item 647: the park under a weaker `[206]` premise.  `PendingNodeF.mono` rebuilds every pack field through the
+   -- `.mono` of its carrier, which this census reads as `paid:chain` with `spend=mono(…←door)`: a relay, not a payment.
+   "mono #1 ctor:pendingContent.h_vpack idx=— := paid:chain ns=h1✝ spend=mono(h2✝←door:pendingContent.h_vpack) holds=[h_vpack:frames(map(…) :: [])←SBlockIndented(nv); h_framesS:frames(ks)←landing; h_framesV:frames(ks)@ExplValueLine(nv)←landing; h_seqF:tail(kk)←landing] ⊢ level-var",
+   "mono #1 ctor:pendingProps.h_kslot idx=n := paid:chain ns=h1✝ spend=mono(h2✝←door:pendingProps.h_kslot) holds=[h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_kslotE:frames(map(…) :: [])←SBlockIndented(nv); h_closeFE:frames(ks)←SCompactSeqTail(ne); h_closeF:frames(ks)←SBlockNode(n); h_closeFV:frames(ks)@ExplValueLine(nv)←SBlockNode(n); h_closeFEV:frames(ks)@ExplValueLine(nv)←SBlockNode(n)] ⊢ level-var",
+   "mono #1 ctor:pendingProps.h_kslotE idx=n := paid:chain ns=h1✝ spend=mono(h2✝←door:pendingProps.h_kslotE) holds=[h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_kslotE:frames(map(…) :: [])←SBlockIndented(nv); h_closeFE:frames(ks)←SCompactSeqTail(ne); h_closeF:frames(ks)←SBlockNode(n); h_closeFV:frames(ks)@ExplValueLine(nv)←SBlockNode(n); h_closeFEV:frames(ks)@ExplValueLine(nv)←SBlockNode(n)] ⊢ none",
+   "mono #2 param:mono.h idx=— := relay:chain(door:pendingProps.h_kslot) ns=— spend=— holds=[h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_kslotE:frames(map(…) :: [])←SBlockIndented(nv); h_closeFE:frames(ks)←SCompactSeqTail(ne); h_closeF:frames(ks)←SBlockNode(n); h_closeFV:frames(ks)@ExplValueLine(nv)←SBlockNode(n); h_closeFEV:frames(ks)@ExplValueLine(nv)←SBlockNode(n); h1✝:frames(map(…) :: [])←SBlockIndented(nv); h2✝:frames(map(…) :: [])←SBlockIndented(nv); h2✝:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ —",
+   "mono #3 param:mono.h idx=— := relay:chain(door:pendingProps.h_kslotE) ns=— spend=— holds=[h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_kslotE:frames(map(…) :: [])←SBlockIndented(nv); h_closeFE:frames(ks)←SCompactSeqTail(ne); h_closeF:frames(ks)←SBlockNode(n); h_closeFV:frames(ks)@ExplValueLine(nv)←SBlockNode(n); h_closeFEV:frames(ks)@ExplValueLine(nv)←SBlockNode(n); h1✝:frames(map(…) :: [])←SBlockIndented(nv); h2✝:frames(map(…) :: [])←SBlockIndented(nv); h2✝:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ —",
+   "mono #1 ctor:pendingBlockContent.h_kslot idx=n := paid:chain ns=— spend=mono(h1✝←door:pendingBlockContent.h_kslot) holds=[h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_closeF:frames(ks)←SCompactSeqTail(n); h_seqF:frames(ks)←SCompactSeqTail(ke); h_kslotUp:frames(map(…) :: [])←SBlockIndented(nv); h_closeFV:frames(ks)@ExplValueLine(nv)←landing] ⊢ none",
+   "mono #1 ctor:pendingBlockContent.h_kslotUp idx=n := paid:chain ns=h1✝ spend=mono(h2✝←door:pendingBlockContent.h_kslotUp) holds=[h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_closeF:frames(ks)←SCompactSeqTail(n); h_seqF:frames(ks)←SCompactSeqTail(ke); h_kslotUp:frames(map(…) :: [])←SBlockIndented(nv); h_closeFV:frames(ks)@ExplValueLine(nv)←landing] ⊢ level-var",
+   "mono #7 param:mono.h idx=— := relay:chain(door:pendingBlockContent.h_kslot) ns=— spend=— holds=[h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_closeF:frames(ks)←SCompactSeqTail(n); h_seqF:frames(ks)←SCompactSeqTail(ke); h_kslotUp:frames(map(…) :: [])←SBlockIndented(nv); h_closeFV:frames(ks)@ExplValueLine(nv)←landing; h1✝:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ —",
+   "mono #8 param:mono.h idx=— := relay:chain(door:pendingBlockContent.h_kslotUp) ns=— spend=— holds=[h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_closeF:frames(ks)←SCompactSeqTail(n); h_seqF:frames(ks)←SCompactSeqTail(ke); h_kslotUp:frames(map(…) :: [])←SBlockIndented(nv); h_closeFV:frames(ks)@ExplValueLine(nv)←landing; h1✝:frames(map(…) :: [])←SBlockIndented(nv); h2✝:frames(map(…) :: [])←SBlockIndented(nv); h2✝:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ —",
+   "mono #1 ctor:pendingBlock.h_kslot idx=n := paid:chain ns=— spend=mono(h1✝←door:pendingBlock.h_kslot) holds=[h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_closeF:frames(ks)←SCompactSeqTail(n); h_seqF:frames(ks)←SCompactSeqTail(ke); h_kslotUp:frames(map(…) :: [])←SBlockIndented(nv); h_closeFV:frames(ks)@ExplValueLine(nv)←SCompactSeqTail(n)] ⊢ none",
+   "mono #1 ctor:pendingBlock.h_kslotUp idx=n := paid:chain ns=h1✝ spend=mono(h2✝←door:pendingBlock.h_kslotUp) holds=[h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_closeF:frames(ks)←SCompactSeqTail(n); h_seqF:frames(ks)←SCompactSeqTail(ke); h_kslotUp:frames(map(…) :: [])←SBlockIndented(nv); h_closeFV:frames(ks)@ExplValueLine(nv)←SCompactSeqTail(n)] ⊢ level-var",
+   "mono #11 param:mono.h idx=— := relay:chain(door:pendingBlock.h_kslot) ns=— spend=— holds=[h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_closeF:frames(ks)←SCompactSeqTail(n); h_seqF:frames(ks)←SCompactSeqTail(ke); h_kslotUp:frames(map(…) :: [])←SBlockIndented(nv); h_closeFV:frames(ks)@ExplValueLine(nv)←SCompactSeqTail(n); h1✝:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ —",
+   "mono #12 param:mono.h idx=— := relay:chain(door:pendingBlock.h_kslotUp) ns=— spend=— holds=[h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_closeF:frames(ks)←SCompactSeqTail(n); h_seqF:frames(ks)←SCompactSeqTail(ke); h_kslotUp:frames(map(…) :: [])←SBlockIndented(nv); h_closeFV:frames(ks)@ExplValueLine(nv)←SCompactSeqTail(n); h1✝:frames(map(…) :: [])←SBlockIndented(nv); h2✝:frames(map(…) :: [])←SBlockIndented(nv); h2✝:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ —",
+   "mono #1 ctor:pendingMapValue.h_ivl idx=n := alt[stamp|paid:chain] ns=—|— spend=—|mono(h2✝←door:pendingMapValue.h_ivl) holds=[h_expl:tail(n)←SBlockMapEntry(n); h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_closeF:frames(map(…) :: ks)←SBlockNode(n + 1); h_frames:frames(ks)←landing; h_closeFV:frames(ks)@ExplValueLine(nv)←SBlockNode(n + 1); h_framesV:frames(ks)@ExplValueLine(nv)←landing; h_seqF:tail(n)←SBlockNode(n + 1); h_explUp:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ held(h_expl,h_seqF)",
+   "mono #1 ctor:pendingMapValue.h_expl idx=n := alt[paid:chain|stamp] ns=—|— spend=alt[mono(h1✝←door:pendingMapValue.h_expl)|h2✝←door:pendingMapValue.h_expl]|— holds=[h_expl:tail(n)←SBlockMapEntry(n); h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_closeF:frames(map(…) :: ks)←SBlockNode(n + 1); h_frames:frames(ks)←landing; h_closeFV:frames(ks)@ExplValueLine(nv)←SBlockNode(n + 1); h_framesV:frames(ks)@ExplValueLine(nv)←landing; h_seqF:tail(n)←SBlockNode(n + 1); h_explUp:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ held(h_expl,h_seqF)",
+   "mono #1 ctor:pendingMapValue.h_vslot idx=n := alt[paid:chain|stamp] ns=—|— spend=mono(h2✝←door:pendingMapValue.h_vslot)|— holds=[h_expl:tail(n)←SBlockMapEntry(n); h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_closeF:frames(map(…) :: ks)←SBlockNode(n + 1); h_frames:frames(ks)←landing; h_closeFV:frames(ks)@ExplValueLine(nv)←SBlockNode(n + 1); h_framesV:frames(ks)@ExplValueLine(nv)←landing; h_seqF:tail(n)←SBlockNode(n + 1); h_explUp:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ held(h_expl,h_seqF)",
+   "mono #1 ctor:pendingMapValue.h_kslot idx=n := paid:chain ns=h1✝ spend=mono(h2✝←door:pendingMapValue.h_kslot) holds=[h_expl:tail(n)←SBlockMapEntry(n); h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_closeF:frames(map(…) :: ks)←SBlockNode(n + 1); h_frames:frames(ks)←landing; h_closeFV:frames(ks)@ExplValueLine(nv)←SBlockNode(n + 1); h_framesV:frames(ks)@ExplValueLine(nv)←landing; h_seqF:tail(n)←SBlockNode(n + 1); h_explUp:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ level-var",
+   "mono #1 ctor:pendingMapValue.h_explUp idx=n := alt[paid:chain|stamp] ns=—|— spend=mono(h2✝←door:pendingMapValue.h_explUp)|— holds=[h_expl:tail(n)←SBlockMapEntry(n); h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_closeF:frames(map(…) :: ks)←SBlockNode(n + 1); h_frames:frames(ks)←landing; h_closeFV:frames(ks)@ExplValueLine(nv)←SBlockNode(n + 1); h_framesV:frames(ks)@ExplValueLine(nv)←landing; h_seqF:tail(n)←SBlockNode(n + 1); h_explUp:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ held(h_expl,h_seqF)",
+   "mono #14 param:mono.h idx=— := relay:chain(door:pendingMapValue.h_expl) ns=— spend=— holds=[h_expl:tail(n)←SBlockMapEntry(n); h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_closeF:frames(map(…) :: ks)←SBlockNode(n + 1); h_frames:frames(ks)←landing; h_closeFV:frames(ks)@ExplValueLine(nv)←SBlockNode(n + 1); h_framesV:frames(ks)@ExplValueLine(nv)←landing; h_seqF:tail(n)←SBlockNode(n + 1); h_explUp:frames(map(…) :: [])←SBlockIndented(nv); h1✝:tail(n)←SBlockMapEntry(n); h2✝:tail(n)←SBlockMapEntry(n); h2✝:tail(n)←SBlockMapEntry(n); h1✝:tail(n)←SBlockMapEntry(n); h2✝:frames(map(…) :: [])←SBlockIndented(nv); h1✝:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ —",
+   "mono #15 param:mono.h idx=— := relay:chain(door:pendingMapValue.h_kslot) ns=— spend=— holds=[h_expl:tail(n)←SBlockMapEntry(n); h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_closeF:frames(map(…) :: ks)←SBlockNode(n + 1); h_frames:frames(ks)←landing; h_closeFV:frames(ks)@ExplValueLine(nv)←SBlockNode(n + 1); h_framesV:frames(ks)@ExplValueLine(nv)←landing; h_seqF:tail(n)←SBlockNode(n + 1); h_explUp:frames(map(…) :: [])←SBlockIndented(nv); h1✝:frames(map(…) :: [])←SBlockIndented(nv); h2✝:frames(map(…) :: [])←SBlockIndented(nv); h2✝:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ —",
+   "mono #18 param:mono.h idx=— := relay:chain(door:pendingMapValue.h_explUp) ns=— spend=— holds=[h_expl:tail(n)←SBlockMapEntry(n); h_kslot:frames(map(…) :: [])←SBlockIndented(nv); h_closeF:frames(map(…) :: ks)←SBlockNode(n + 1); h_frames:frames(ks)←landing; h_closeFV:frames(ks)@ExplValueLine(nv)←SBlockNode(n + 1); h_framesV:frames(ks)@ExplValueLine(nv)←landing; h_seqF:tail(n)←SBlockNode(n + 1); h_explUp:frames(map(…) :: [])←SBlockIndented(nv); h1✝:frames(map(…) :: [])←SBlockIndented(nv); h2✝:frames(map(…) :: [])←SBlockIndented(nv); h2✝:frames(map(…) :: [])←SBlockIndented(nv); h2✝:frames(map(…) :: [])←SBlockIndented(nv); h2✝:frames(map(…) :: [])←SBlockIndented(nv)] ⊢ —",
+   "accum_content_pending #1 param:mono.h idx=— := relay:chain(λ:x✝) ns=— spend=— holds=[h_defer_split:frames(ks)←landing; h_kslot_p:frames(map(…) :: [])←SBlockIndented(nv); h_kslotE_p:frames(map(…) :: [])←SBlockIndented(nv); h_closeFE_p:frames(ks)←SCompactSeqTail(ne); h_closeFS_p:frames(ks)←SBlockNode(n); h_closeFVS_p:frames(ks)@ExplValueLine(nv)←SBlockNode(n); h_closeFEV_p:frames(ks)@ExplValueLine(nv)←SBlockNode(n); left✝:tail(k)←SBlockMapEntry(k); h✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_kslot_pk:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_resF_pk:tail(k)←SBlockMapEntry(k); h_resFV_pk:tail(k)←SBlockMapEntry(k); x✝:tail(k)←SBlockMapEntry(k); routes:tail(k)←SBlockMapEntry(k); x✝:tailFact(k)] ⊢ —",
+   "accum_content_pending #3 param:mono.h idx=— := relay:chain(λ:x✝) ns=— spend=— holds=[h_defer_split:frames(ks)←landing; h_kslot_p:frames(map(…) :: [])←SBlockIndented(nv); h_kslotE_p:frames(map(…) :: [])←SBlockIndented(nv); h_closeFE_p:frames(ks)←SCompactSeqTail(ne); h_closeFS_p:frames(ks)←SBlockNode(n); h_closeFVS_p:frames(ks)@ExplValueLine(nv)←SBlockNode(n); h_closeFEV_p:frames(ks)@ExplValueLine(nv)←SBlockNode(n); left✝:tail(k)←SBlockMapEntry(k); h✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_kslot_pk:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_resF_pk:tail(k)←SBlockMapEntry(k); h_resFV_pk:tail(k)←SBlockMapEntry(k); x✝:tail(k)←SBlockMapEntry(k); routes:tail(k)←SBlockMapEntry(k); x✝:tailFact(k)] ⊢ —",
+   "accum_content_pending #5 param:mono.h idx=— := relay:chain(λ:x✝) ns=— spend=— holds=[h_defer_split:frames(ks)←landing; h_kslot_p:frames(map(…) :: [])←SBlockIndented(nv); h_kslotE_p:frames(map(…) :: [])←SBlockIndented(nv); h_closeFE_p:frames(ks)←SCompactSeqTail(ne); h_closeFS_p:frames(ks)←SBlockNode(n); h_closeFVS_p:frames(ks)@ExplValueLine(nv)←SBlockNode(n); h_closeFEV_p:frames(ks)@ExplValueLine(nv)←SBlockNode(n); left✝:tail(k)←SBlockMapEntry(k); h✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_kslot_pk:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_resF_pk:tail(k)←SBlockMapEntry(k); h_resFV_pk:tail(k)←SBlockMapEntry(k); x✝:tail(k)←SBlockMapEntry(k); routes:tail(k)←SBlockMapEntry(k); x✝:tailFact(k)] ⊢ —",
+   "accum_content_pending #7 param:mono.h idx=— := relay:chain(λ:x✝) ns=— spend=— holds=[h_defer_split:frames(ks)←landing; h_kslot_p:frames(map(…) :: [])←SBlockIndented(nv); h_kslotE_p:frames(map(…) :: [])←SBlockIndented(nv); h_closeFE_p:frames(ks)←SCompactSeqTail(ne); h_closeFS_p:frames(ks)←SBlockNode(n); h_closeFVS_p:frames(ks)@ExplValueLine(nv)←SBlockNode(n); h_closeFEV_p:frames(ks)@ExplValueLine(nv)←SBlockNode(n); left✝:tail(k)←SBlockMapEntry(k); h✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_kslot_pk:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_resF_pk:tail(k)←SBlockMapEntry(k); h_resFV_pk:tail(k)←SBlockMapEntry(k); x✝:tail(k)←SBlockMapEntry(k); routes:tail(k)←SBlockMapEntry(k); x✝:tailFact(k)] ⊢ —",
+   "accum_content_pending #9 param:mono.h idx=— := relay:chain(λ:x✝) ns=— spend=— holds=[h_defer_split:frames(ks)←landing; h_kslot_p:frames(map(…) :: [])←SBlockIndented(nv); h_kslotE_p:frames(map(…) :: [])←SBlockIndented(nv); h_closeFE_p:frames(ks)←SCompactSeqTail(ne); h_closeFS_p:frames(ks)←SBlockNode(n); h_closeFVS_p:frames(ks)@ExplValueLine(nv)←SBlockNode(n); h_closeFEV_p:frames(ks)@ExplValueLine(nv)←SBlockNode(n); left✝:tail(k)←SBlockMapEntry(k); h✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_kslot_pk:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_resF_pk:tail(k)←SBlockMapEntry(k); h_resFV_pk:tail(k)←SBlockMapEntry(k); x✝:tail(k)←SBlockMapEntry(k); routes:tail(k)←SBlockMapEntry(k); x✝:tailFact(k)] ⊢ —"]
 -- 2026-10-20 (item 307): re-read — the three γ roots' `h_vpack` are paid and `closeThenBlock`'s landed arm
 -- resumes the closed park's stack; the rows citing them re-read.
 -- 2026-10-21 (item 313): `pendingProps.h_kslot` and `h_kslotE` read `step` where they read `relay` (and one `via`): the
@@ -1021,18 +1053,18 @@ def expectedWriters : List String :=
 -- 2026-10-30 (item 405): per-position writer classes follow `expectedWriters` (head-form chain; declines of ruling "405 a").
 -- 2026-10-30 (item 405, Rule 8 fix): the `h_kslot` positions' writers are classed `other`/`held` (the projection `markedCols sc` is no level variable) and the `h_nodeV`/`h_explUp_chain` relays read `levelVar` for the `markedCols sc` argument.
 def expectedPerPos : List String :=
-  ["ctor:pendingContent.h_vpack writers=12 punt=2 stamp=0 empty=0 relay=0 step=0 via=3 chain=7 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=10 none=0 touched=10",
-   "ctor:pendingProps.h_kslot writers=6 punt=2 stamp=0 empty=0 relay=0 step=3 via=0 chain=1 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=1 none=0 touched=4",
-   "ctor:pendingProps.h_kslotE writers=6 punt=3 stamp=0 empty=0 relay=0 step=2 via=0 chain=1 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=0 none=1 touched=3",
-   "ctor:pendingBlockContent.h_kslot writers=6 punt=0 stamp=0 empty=0 relay=0 step=0 via=0 chain=6 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=0 none=6 touched=6",
-   "ctor:pendingBlockContent.h_kslotUp writers=6 punt=0 stamp=0 empty=0 relay=0 step=0 via=0 chain=6 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=6 none=0 touched=6",
-   "ctor:pendingBlock.h_kslot writers=7 punt=0 stamp=0 empty=0 relay=0 step=0 via=0 chain=0 route=0 frames=0 tail=0 other=6 alt=1 held=1 levelVar=0 none=6 touched=7",
-   "ctor:pendingBlock.h_kslotUp writers=7 punt=0 stamp=0 empty=1 relay=0 step=0 via=0 chain=5 route=0 frames=0 tail=0 other=0 alt=1 held=0 levelVar=6 none=0 touched=7",
-   "ctor:pendingMapValue.h_ivl writers=6 punt=0 stamp=3 empty=0 relay=1 step=0 via=0 chain=1 route=1 frames=0 tail=0 other=0 alt=0 held=1 levelVar=0 none=1 touched=6",
-   "ctor:pendingMapValue.h_expl writers=6 punt=0 stamp=4 empty=0 relay=1 step=0 via=0 chain=1 route=0 frames=0 tail=0 other=0 alt=0 held=1 levelVar=0 none=0 touched=6",
-   "ctor:pendingMapValue.h_vslot writers=6 punt=0 stamp=3 empty=0 relay=1 step=0 via=0 chain=1 route=1 frames=0 tail=0 other=0 alt=0 held=1 levelVar=0 none=1 touched=6",
-   "ctor:pendingMapValue.h_kslot writers=6 punt=2 stamp=0 empty=0 relay=0 step=0 via=0 chain=3 route=0 frames=0 tail=1 other=0 alt=0 held=1 levelVar=3 none=0 touched=4",
-   "ctor:pendingMapValue.h_explUp writers=6 punt=0 stamp=4 empty=0 relay=0 step=0 via=0 chain=0 route=0 frames=0 tail=0 other=0 alt=2 held=0 levelVar=2 none=0 touched=6",
+  ["ctor:pendingContent.h_vpack writers=13 punt=2 stamp=0 empty=0 relay=0 step=0 via=3 chain=8 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=11 none=0 touched=11",
+   "ctor:pendingProps.h_kslot writers=7 punt=2 stamp=0 empty=0 relay=0 step=3 via=0 chain=2 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=2 none=0 touched=5",
+   "ctor:pendingProps.h_kslotE writers=7 punt=3 stamp=0 empty=0 relay=0 step=2 via=0 chain=2 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=0 none=2 touched=4",
+   "ctor:pendingBlockContent.h_kslot writers=7 punt=0 stamp=0 empty=0 relay=0 step=0 via=0 chain=7 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=0 none=7 touched=7",
+   "ctor:pendingBlockContent.h_kslotUp writers=7 punt=0 stamp=0 empty=0 relay=0 step=0 via=0 chain=7 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=7 none=0 touched=7",
+   "ctor:pendingBlock.h_kslot writers=8 punt=0 stamp=0 empty=0 relay=0 step=0 via=0 chain=1 route=0 frames=0 tail=0 other=6 alt=1 held=1 levelVar=0 none=7 touched=8",
+   "ctor:pendingBlock.h_kslotUp writers=8 punt=0 stamp=0 empty=1 relay=0 step=0 via=0 chain=6 route=0 frames=0 tail=0 other=0 alt=1 held=0 levelVar=7 none=0 touched=8",
+   "ctor:pendingMapValue.h_ivl writers=7 punt=0 stamp=3 empty=0 relay=1 step=0 via=0 chain=1 route=1 frames=0 tail=0 other=0 alt=1 held=2 levelVar=0 none=1 touched=7",
+   "ctor:pendingMapValue.h_expl writers=7 punt=0 stamp=4 empty=0 relay=1 step=0 via=0 chain=1 route=0 frames=0 tail=0 other=0 alt=1 held=2 levelVar=0 none=0 touched=7",
+   "ctor:pendingMapValue.h_vslot writers=7 punt=0 stamp=3 empty=0 relay=1 step=0 via=0 chain=1 route=1 frames=0 tail=0 other=0 alt=1 held=2 levelVar=0 none=1 touched=7",
+   "ctor:pendingMapValue.h_kslot writers=7 punt=2 stamp=0 empty=0 relay=0 step=0 via=0 chain=4 route=0 frames=0 tail=1 other=0 alt=0 held=1 levelVar=4 none=0 touched=5",
+   "ctor:pendingMapValue.h_explUp writers=7 punt=0 stamp=4 empty=0 relay=0 step=0 via=0 chain=0 route=0 frames=0 tail=0 other=0 alt=3 held=1 levelVar=2 none=0 touched=7",
    "param:accum_block_on_closeThenBlock.h_vpack writers=11 punt=3 stamp=0 empty=0 relay=1 step=0 via=1 chain=3 route=0 frames=2 tail=0 other=1 alt=0 held=1 levelVar=6 none=0 touched=8",
    "param:accum_block_on_closeThenBlock.h_vslot writers=11 punt=0 stamp=10 empty=0 relay=0 step=0 via=0 chain=0 route=0 frames=0 tail=0 other=0 alt=1 held=1 levelVar=0 none=0 touched=11",
    "param:accum_block_on_pendingBlock.h_kslot writers=1 punt=0 stamp=0 empty=0 relay=1 step=0 via=0 chain=0 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=0 none=0 touched=1",
@@ -1058,14 +1090,16 @@ def expectedPerPos : List String :=
    "param:entryPropsKeyPack_of_dispatch.h_compact writers=2 punt=0 stamp=0 empty=0 relay=1 step=0 via=0 chain=1 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=1 none=0 touched=2",
    "param:entryPropsKeyPack_of_dispatch.h_ivl writers=2 punt=0 stamp=0 empty=0 relay=1 step=0 via=0 chain=1 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=1 none=0 touched=2",
    "param:entryPropsKeyPack_of_dispatch.h_nodeV writers=2 punt=0 stamp=0 empty=0 relay=1 step=0 via=0 chain=1 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=1 none=0 touched=2",
-   "param:explEntryChain_of_keyContent.up writers=4 punt=0 stamp=0 empty=0 relay=4 step=0 via=0 chain=0 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=0 none=0 touched=4",
+   "param:explEntryChain_of_keyContent.up writers=4 punt=0 stamp=0 empty=0 relay=3 step=0 via=0 chain=1 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=1 none=0 touched=4",
    "param:flowKeyPack_of_close.h_key writers=2 punt=0 stamp=0 empty=0 relay=2 step=0 via=0 chain=0 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=0 none=0 touched=2",
    "param:flowKeyRoute_of_open.h_compact_pair writers=3 punt=1 stamp=0 empty=0 relay=0 step=0 via=0 chain=1 route=0 frames=0 tail=1 other=0 alt=0 held=0 levelVar=2 none=0 touched=2",
    "param:indicator_open_map.h_explUp_chain writers=4 punt=2 stamp=0 empty=0 relay=0 step=0 via=0 chain=1 route=0 frames=0 tail=0 other=0 alt=1 held=0 levelVar=2 none=0 touched=2",
    "param:indicator_open_map.h_explUp_chainD writers=4 punt=2 stamp=0 empty=0 relay=0 step=0 via=0 chain=0 route=0 frames=0 tail=0 other=0 alt=2 held=0 levelVar=2 none=0 touched=2",
    "param:question_open_map.h_explUp_chain writers=1 punt=0 stamp=0 empty=0 relay=1 step=0 via=0 chain=0 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=0 none=0 touched=1",
    "param:question_open_map.h_explUp_chainD writers=1 punt=0 stamp=0 empty=0 relay=0 step=1 via=0 chain=0 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=0 none=0 touched=1",
-   "param:slotChainMap.up writers=2 punt=0 stamp=0 empty=0 relay=1 step=0 via=0 chain=1 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=1 none=0 touched=2"]
+   "param:slotChainMap.up writers=2 punt=0 stamp=0 empty=0 relay=1 step=0 via=0 chain=1 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=1 none=0 touched=2",
+   -- Item 647: `ExplValueLine.mono`'s parameter, and `+1 writer` / `+1 chain` on each pack field `PendingNodeF.mono` rebuilds (relays).
+   "param:mono.h writers=14 punt=0 stamp=0 empty=0 relay=14 step=0 via=0 chain=0 route=0 frames=0 tail=0 other=0 alt=0 held=0 levelVar=0 none=0 touched=14"]
 -- 2026-10-18 (item 284): `nodes` 12296 → 12374 and nothing else.  The walk
 -- counts nodes only while it follows a value-line pack, so this is item 284's
 -- additions inside pack-carrying terms; the old `pendingFlow` arm restored alone
@@ -1147,13 +1181,14 @@ def expectedLine : String :=
 -- punts are PAID chains from `FlowBaseRoutes.vslot` (every mark of the open state, read at the close).
   -- 2026-12-03 (item 561): nodes 14406 → 14402 — as `CloseStackCover` (`scan_content_gives_stream_v2`'s proof term; cause inferred).
   -- Item 608: nodes 14504 → 14506 — the cover conjunct of `pendingProps.h_closeFEV`.
-  "packs=12 framesOn=7 params=33 paramLemmas=20 apps=51 rows=166 ctorRows=80 paramRows=86 punt=17 stamp=24 empty=1 relay=35 step=11 via=4 chain=53 route=2 frames=2 tail=2 other=7 alt=8 held=7 levelVar=56 none=15 spendTail=10 lemmas=21 helpers=[frameChainUnion,frameChainUnionD] touched=149 nodes=14572"
+  -- 2026-12-13 (item 647): `PendingNodeF.mono` and `ExplValueLine.mono` — rows 166 → 192 (12 constructor, 14 parameter), relay 35 → 48, chain 53 → 62, alt 8 → 12; every new row is a relay through a `.mono`; no punt, stamp or empty moves.
+  "packs=12 framesOn=7 params=34 paramLemmas=21 apps=57 rows=192 ctorRows=92 paramRows=100 punt=17 stamp=24 empty=1 relay=48 step=11 via=4 chain=62 route=2 frames=2 tail=2 other=7 alt=12 held=11 levelVar=62 none=18 spendTail=10 lemmas=22 helpers=[frameChainUnion,frameChainUnionD] touched=175 nodes=18722"
 
 /-! ## §4 The reading -/
 
 run_cmd Lean.Elab.Command.liftTermElabM do
   let env ← getEnv
-  let some (.inductInfo iv) := env.find? ``PendingNode | throwError "PendingNode: not an inductive"
+  let some (.inductInfo iv) := env.find? ``PendingNodeF | throwError "PendingNode: not an inductive"
   let mut cd : PCand := {}
   let mut packLines : Array String := #[]
   let mut framesLines : Array String := #[]
@@ -1183,7 +1218,7 @@ run_cmd Lean.Elab.Command.liftTermElabM do
         ty := b; i := i + 1
       | _ => break
     cd := { cd with ctors := cd.ctors.insert c, fieldNames := cd.fieldNames.insert c names, packs := cd.packs.insert c packs, consts := cd.consts.insert c }
-  cd := { cd with consts := cd.consts.insert ``PendingNode.casesOn }
+  cd := { cd with consts := cd.consts.insert ``PendingNodeF.casesOn }
   -- the pack parameters: every theorem binder of the shape
   let mut thms : Array Name := #[]
   let mut paramLines : Array String := #[]

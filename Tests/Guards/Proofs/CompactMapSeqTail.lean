@@ -4,6 +4,8 @@ public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Output.Events
 
 public meta import L4YAML.Output.Events
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -32,7 +34,7 @@ than a refinement of it.
 **One width, not a stack** — item 167's choice, made again and measured again.
 The face names the innermost open mapping level and fuses everything below it, so
 it serves the **68** landings that stand on exactly one open level and punts the
-**8** that stand on two.  A stack here is `ResumeFrames (SeqEntryTail sp_start ke)`
+**8** that stand on two.  A stack here is `ResumeFrames (SeqEntryTail dF sp_start ke)`
 — item 108's parameter on a third bottom — and those eight are what it would buy.
 (Item 169 built that stack, and reading the entry HEAD showed it buys more than
 the eight — see `SeqTailResumeFrames.lean`; this file's fused readings survive as
@@ -159,16 +161,16 @@ Hop by hop, at the types the proof composes them at, and then the whole of
 -- costs no new producer where it starts.
 example {sp_start sp_scan : SurfPos} {n : Nat}
     (h : ∀ sp_mid, SBlockIndented n .blockIn sp_scan sp_mid →
-      ∀ sp_end, SCompactSeqTail n sp_mid sp_end → SLYamlStream sp_start sp_end) :
-    ∀ sp_mid, SBlockIndented n .blockIn sp_scan sp_mid → SeqEntryTail sp_start n sp_mid := h
+      ∀ sp_end, SCompactSeqTail n sp_mid sp_end → DocStream dF sp_start sp_end) :
+    ∀ sp_mid, SBlockIndented n .blockIn sp_scan sp_mid → SeqEntryTail dF sp_start n sp_mid := h
 
 -- ② **The compact `:` wraps into `[195]`** — `entryKeyPack_of_dispatch`'s
 -- compact branch, one application short of where `compactMapRoute` stops.
 example {sp_start sp_scan sp_key : SurfPos} {n w ke : Nat}
-    (h_nodeS : ∀ sp, SBlockIndented n .blockIn sp_scan sp → SeqEntryTail sp_start ke sp)
+    (h_nodeS : ∀ sp, SBlockIndented n .blockIn sp_scan sp → SeqEntryTail dF sp_start ke sp)
     (h_ind : SIndent w sp_scan sp_key) :
     ∀ sp_v, SBlockMapEntry (n + 1 + w) sp_key sp_v →
-      ∀ sp_e, SCompactMapTail (n + 1 + w) sp_v sp_e → SeqEntryTail sp_start ke sp_e :=
+      ∀ sp_e, SCompactMapTail (n + 1 + w) sp_v sp_e → SeqEntryTail dF sp_start ke sp_e :=
   fun sp_v h_entry sp_e h_tail =>
     h_nodeS sp_e
       (SBlockIndented.compactMap n .blockIn w sp_scan sp_key sp_e h_ind
@@ -178,11 +180,11 @@ example {sp_start sp_scan sp_key : SurfPos} {n w ke : Nat}
 -- face becomes `pendingMapValue.h_seqF`.
 example {sp_start sp_key sp_ws sp_scan' : SurfPos} {k ke : Nat}
     (h_routeS : ∀ sp_v, SBlockMapEntry k sp_key sp_v →
-      ∀ sp_e, SCompactMapTail k sp_v sp_e → SeqEntryTail sp_start ke sp_e)
+      ∀ sp_e, SCompactMapTail k sp_v sp_e → SeqEntryTail dF sp_start ke sp_e)
     (h_ik : SImplicitKey sp_key sp_ws) (h_lit : GLit ':' sp_ws sp_scan') :
     -- Item 179: the entry's value reads at the SHIFTED index.
     ∀ sp_mid, SBlockNode (k + 1) .blockIn sp_scan' sp_mid →
-      ∀ sp_e, SCompactMapTail k sp_mid sp_e → SeqEntryTail sp_start ke sp_e :=
+      ∀ sp_e, SCompactMapTail k sp_mid sp_e → SeqEntryTail dF sp_start ke sp_e :=
   fun sp_v h_node sp_e h_tail =>
     h_routeS sp_v
       (SBlockMapEntry.implicitKeyNode k sp_key sp_ws sp_scan' sp_v h_ik h_lit
@@ -195,9 +197,9 @@ example {sp_start sp_key sp_ws sp_scan' : SurfPos} {k ke : Nat}
 -- the fused reading here is its `ks = []` instance, closed on the spot.
 example {sp_start sp_land sp_key : SurfPos} {k ke : Nat}
     (h_ind : SIndent k sp_land sp_key)
-    (h_seq : ∀ sp_end, SCompactMapTail k sp_land sp_end → SeqEntryTail sp_start ke sp_end) :
+    (h_seq : ∀ sp_end, SCompactMapTail k sp_land sp_end → SeqEntryTail dF sp_start ke sp_end) :
     ∀ sp_v, SBlockMapEntry k sp_key sp_v →
-    ∀ sp_e, SCompactMapTail k sp_v sp_e → SeqEntryTail sp_start ke sp_e :=
+    ∀ sp_e, SCompactMapTail k sp_v sp_e → SeqEntryTail dF sp_start ke sp_e :=
   fun sp_v h_entry sp_e h_tail =>
     (resumeMapRouteF h_ind
       (fun sp_end h_t => ResumeFrames.bottom sp_end (h_seq sp_end h_t))
@@ -208,12 +210,12 @@ example {sp_start sp_land sp_key : SurfPos} {k ke : Nat}
 -- 167's `seqEntryTail_cons`, reached at last by the family the corpus has.
 example {sp_start sp_scan sp_mid sp_sc sp_scan' : SurfPos} {ke kk : Nat}
     (h_park : ∀ sp_m, SSLComments sp_scan sp_m →
-      ∀ sp_e, SCompactMapTail kk sp_m sp_e → SeqEntryTail sp_start ke sp_e)
+      ∀ sp_e, SCompactMapTail kk sp_m sp_e → SeqEntryTail dF sp_start ke sp_e)
     (h_ssl : SSLComments sp_scan sp_mid)
     (h_ind : SIndent ke sp_mid sp_sc) (h_dash : GLit '-' sp_sc sp_scan')
     (h_gnot : GNot SNsChar sp_scan') :
     ∀ sp_final, SBlockIndented ke .blockIn sp_scan' sp_final →
-      ∀ sp_end, SCompactSeqTail ke sp_final sp_end → SLYamlStream sp_start sp_end :=
+      ∀ sp_end, SCompactSeqTail ke sp_final sp_end → DocStream dF sp_start sp_end :=
   seqEntryTail_cons
     (h_park sp_mid h_ssl sp_mid (SCompactMapTail.nil kk sp_mid)) h_ind h_dash h_gnot
 
@@ -226,7 +228,7 @@ example {sp_start sp_scan sp_key sp_ws sp_val sp_park sp_land sp_key2 sp_ws2 sp_
          sp_park2 sp_mid sp_sc sp_scan' : SurfPos} {n w : Nat}
     -- the park the first `-` opened — `pendingBlock n`'s own entry closure
     (h_close_entry : ∀ sp, SBlockIndented n .blockIn sp_scan sp →
-      ∀ sp_end, SCompactSeqTail n sp sp_end → SLYamlStream sp_start sp_end)
+      ∀ sp_end, SCompactSeqTail n sp sp_end → DocStream dF sp_start sp_end)
     -- `a: X` on the indicator's own line
     (h_ind : SIndent w sp_scan sp_key)
     (h_ik : SImplicitKey sp_key sp_ws) (h_lit : GLit ':' sp_ws sp_val)
@@ -241,30 +243,30 @@ example {sp_start sp_scan sp_key sp_ws sp_val sp_park sp_land sp_key2 sp_ws2 sp_
     (h_ind3 : SIndent n sp_mid sp_sc) (h_dash : GLit '-' sp_sc sp_scan')
     (h_gnot : GNot SNsChar sp_scan') :
     ∀ sp_final, SBlockIndented n .blockIn sp_scan' sp_final →
-      ∀ sp_end, SCompactSeqTail n sp_final sp_end → SLYamlStream sp_start sp_end := by
-  have f1 : ∀ sp, SBlockIndented n .blockIn sp_scan sp → SeqEntryTail sp_start n sp :=
+      ∀ sp_end, SCompactSeqTail n sp_final sp_end → DocStream dF sp_start sp_end := by
+  have f1 : ∀ sp, SBlockIndented n .blockIn sp_scan sp → SeqEntryTail dF sp_start n sp :=
     h_close_entry
   have f2 : ∀ sp_v, SBlockMapEntry (n+1+w) sp_key sp_v →
-      ∀ sp_e, SCompactMapTail (n+1+w) sp_v sp_e → SeqEntryTail sp_start n sp_e :=
+      ∀ sp_e, SCompactMapTail (n+1+w) sp_v sp_e → SeqEntryTail dF sp_start n sp_e :=
     fun sp_v h_entry sp_e h_tail =>
       f1 sp_e (SBlockIndented.compactMap n .blockIn w sp_scan sp_key sp_e h_ind
         (SCompactMap.mk (n+1+w) sp_key sp_v sp_e h_entry h_tail))
   have f3 : ∀ sp_m, SBlockNode (n+1+w+1) .blockIn sp_val sp_m →
-      ∀ sp_e, SCompactMapTail (n+1+w) sp_m sp_e → SeqEntryTail sp_start n sp_e :=
+      ∀ sp_e, SCompactMapTail (n+1+w) sp_m sp_e → SeqEntryTail dF sp_start n sp_e :=
     fun sp_m h_nd sp_e h_tail =>
       f2 sp_m (SBlockMapEntry.implicitKeyNode (n+1+w) sp_key sp_ws sp_val sp_m h_ik h_lit
         (SBlockNode_blockIn_to_blockOut h_nd)) sp_e h_tail
   have f4 : ∀ sp_m, SSLComments sp_park sp_m →
-      ∀ sp_e, SCompactMapTail (n+1+w) sp_m sp_e → SeqEntryTail sp_start n sp_e :=
+      ∀ sp_e, SCompactMapTail (n+1+w) sp_m sp_e → SeqEntryTail dF sp_start n sp_e :=
     fun sp_m h_c sp_e h_tail => f3 sp_m (h_node sp_m h_c) sp_e h_tail
   have f5 : ∀ sp_v, SBlockMapEntry (n+1+w) sp_key2 sp_v →
-      ∀ sp_e, SCompactMapTail (n+1+w) sp_v sp_e → SeqEntryTail sp_start n sp_e :=
+      ∀ sp_e, SCompactMapTail (n+1+w) sp_v sp_e → SeqEntryTail dF sp_start n sp_e :=
     fun sp_v h_entry sp_e h_tail =>
       (resumeMapRouteF h_ind2
         (fun sp_end h_t => ResumeFrames.bottom sp_end (f4 sp_land h_ssl sp_end h_t))
         sp_v h_entry sp_e h_tail).close
   have f6 : ∀ sp_m, SSLComments sp_park2 sp_m →
-      ∀ sp_e, SCompactMapTail (n+1+w) sp_m sp_e → SeqEntryTail sp_start n sp_e :=
+      ∀ sp_e, SCompactMapTail (n+1+w) sp_m sp_e → SeqEntryTail dF sp_start n sp_e :=
     fun sp_m h_c sp_e h_tail =>
       f5 sp_m (SBlockMapEntry.implicitKeyNode (n+1+w) sp_key2 sp_ws2 sp_val2 sp_m h_ik2 h_lit2
         (SBlockNode_blockIn_to_blockOut (h_node2 sp_m h_c))) sp_e h_tail
@@ -289,7 +291,7 @@ three of its content parks; the ROOT arm has no such parameter at all — a
 
 What is punted, in the corpus's own numbers: the **8** landings that stand on two
 open mapping levels (§1's fourth shape), which want
-`ResumeFrames (SeqEntryTail sp_start ke)` in place of one width (item 169 built
+`ResumeFrames (SeqEntryTail dF sp_start ke)` in place of one width (item 169 built
 it — `SeqTailResumeFrames.lean` carries them, plus the alone-headed entry this
 file's compact hop ② never reached); and — from item 167 — the
 sequence-crossing dedent the corpus does not contain at all.

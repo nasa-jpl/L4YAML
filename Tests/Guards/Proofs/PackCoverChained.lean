@@ -3,6 +3,8 @@ module
 public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Output.Events
 
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -169,7 +171,7 @@ example {sc : ScannerState} {sp_start sp_scan : SurfPos}
         ((∃ lo : Nat, Floor lo k (FrameLevel.map k :: ks) ∧ Covered lo (FrameLevel.map k :: ks) sc) ∨ True) ∧
         ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v →
         ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
-        ResumeFrames (SLYamlStream sp_start) ks sp_e) ∨ True) := by
+        ResumeFrames (DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start) ks sp_e) ∨ True) := by
   obtain ⟨k, sp_key, _, _, _, _, _, _, h_resF, _⟩ := h
   exact ⟨k, sp_key, h_resF⟩
 
@@ -182,7 +184,7 @@ example {sc : ScannerState} {sp_start sp_p sp_scan : SurfPos}
         ((∃ lo : Nat, Floor lo k (FrameLevel.map k :: ks) ∧ Covered lo (FrameLevel.map k :: ks) sc) ∨ True) ∧
         ∀ sp_v : SurfPos, SBlockMapEntry k sp_p sp_v →
         ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
-        ResumeFrames (SLYamlStream sp_start) ks sp_e) ∨ True) := by
+        ResumeFrames (DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start) ks sp_e) ∨ True) := by
   obtain ⟨⟨k, _, _, _, h_resF, _⟩, _⟩ := h
   exact ⟨k, h_resF⟩
 

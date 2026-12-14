@@ -127,8 +127,8 @@ def declReached (shown : Std.HashSet String) (decl : String) : Bool :=
 def dropSet : List Name :=
   [`L4YAML.Surface.SLYamlStream.scannerDrop,
    `L4YAML.Proofs.StreamAccum.dropClose,
-   `L4YAML.Proofs.StreamAccum.PendingNode.pendingFlow,
-   `L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.pendingFlow,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl,
    `L4YAML.Proofs.StreamAccum.block_dispatch_deferred,
    `L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol,
    `L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack,

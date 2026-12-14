@@ -6,6 +6,8 @@ public meta import L4YAML.Output.Events
 public import L4YAML.Output.EventsIx
 
 public meta import L4YAML.Output.EventsIx
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -111,10 +113,10 @@ example {sp_start sp_scan sp_park : SurfPos} {n : Nat} {ks : List FrameLevel}
     (build : ∀ sp_mid, SSLComments sp_park sp_mid → SBlockNode (n + 1) .blockIn sp_scan sp_mid)
     (closeF : ∀ sp_mid, SBlockIndented n .blockIn sp_scan sp_mid →
       ∀ sp_end, SCompactSeqTail n sp_mid sp_end →
-      ResumeFrames (SLYamlStream sp_start) ks sp_end) :
+      ResumeFrames (DocStream dF sp_start) ks sp_end) :
     ∀ sp_mid, SSLComments sp_park sp_mid →
     ∀ sp_end, SCompactSeqTail n sp_mid sp_end →
-    ResumeFrames (SLYamlStream sp_start) ks sp_end :=
+    ResumeFrames (DocStream dF sp_start) ks sp_end :=
   fun sp_mid h_ssl =>
     closeF sp_mid (SBlockIndented.node n .blockIn sp_scan sp_mid (build sp_mid h_ssl))
 
@@ -128,8 +130,8 @@ re-sized: an entry-level face is a landing-level face at the empty tail. -/
 example {sp_start sp_park : SurfPos} {n : Nat} {ks : List FrameLevel}
     (closeF : ∀ sp_mid, SSLComments sp_park sp_mid →
       ∀ sp_end, SCompactSeqTail n sp_mid sp_end →
-      ResumeFrames (SLYamlStream sp_start) ks sp_end) :
-    ∀ sp_m, SSLComments sp_park sp_m → ResumeFrames (SLYamlStream sp_start) ks sp_m :=
+      ResumeFrames (DocStream dF sp_start) ks sp_end) :
+    ∀ sp_m, SSLComments sp_park sp_m → ResumeFrames (DocStream dF sp_start) ks sp_m :=
   fun sp_m h_ssl => closeF sp_m h_ssl sp_m (SCompactSeqTail.nil n sp_m)
 
 /-! ## §4 Nothing the park already said gets weaker
@@ -142,9 +144,9 @@ nothing. -/
 example {sp_start sp_park : SurfPos} {n : Nat} {ks : List FrameLevel}
     (closeF : ∀ sp_mid, SSLComments sp_park sp_mid →
       ∀ sp_end, SCompactSeqTail n sp_mid sp_end →
-      ResumeFrames (SLYamlStream sp_start) ks sp_end) :
+      ResumeFrames (DocStream dF sp_start) ks sp_end) :
     ∀ sp_mid, SSLComments sp_park sp_mid →
-    ∀ sp_end, SCompactSeqTail n sp_mid sp_end → SLYamlStream sp_start sp_end :=
+    ∀ sp_end, SCompactSeqTail n sp_mid sp_end → DocStream dF sp_start sp_end :=
   fun sp_mid h_ssl sp_end h_tail => (closeF sp_mid h_ssl sp_end h_tail).close
 
 /-! ## §5 …and it reaches item 109's context lemma unchanged
@@ -164,11 +166,11 @@ example {sc s_prep : ScannerState} {c : Char}
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
     (closeF : ∀ sp_m, SSLComments sp_park sp_m →
       ∀ sp_end, SCompactSeqTail n sp_m sp_end →
-      ResumeFrames (SLYamlStream sp_start) ks sp_end) 
+      ResumeFrames (DocStream dF sp_start) ks sp_end) 
     (h_alt : PackAlt sc)
     -- Item 374: the sentinel base, for the sequence-top face the declined resume now carries.
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc) :
-    ResumeKeyCtx s_prep sp_start sp_prep :=
+    ResumeKeyCtx dF s_prep sp_start sp_prep :=
   -- Item 151: the entry-parked face carries no cover (`pendingBlock.h_closeF`
   -- is the widths alone), so the slot and the payer both take the punt — which
   -- is the argument this park actually passes at the relay.

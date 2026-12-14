@@ -2,6 +2,8 @@ module
 
 public import L4YAML.Proofs.Production.StreamAccum
 
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -48,7 +50,7 @@ example {sc : ScannerState} {sp_start sp_block sp_scan sp_node sp_p : SurfPos}
       YamlToken.isAnchorProperty = true)
     -- Item 165: the run's route takes §9.2's verdict now.
     (h_route : danglingNodePos? sc = none →
-      ∀ sp_m, SBlockNode n .blockIn sp_node sp_m → SLYamlStream sp_start sp_m)
+      ∀ sp_m, SBlockNode n .blockIn sp_node sp_m → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start sp_m)
     (h_floor : IndentFloor sc n)
     (h_col0 : 0 < sp_scan.col)
     (h_ska : sc.simpleKeyAllowed = false)
@@ -64,7 +66,7 @@ example {sc : ScannerState} {sp_start sp_block sp_scan sp_node sp_p : SurfPos}
     -- Item 592: and a nested park's top, left of its level.
     (h_ptop : 0 < n → sc.currentIndent < (n : Int)) :
     PendingNode sc false sp_start sp_block sp_scan :=
-  PendingNode.pendingProps (h_ptop := h_ptop) (h_next := h_next) (h_poss := h_poss) (h_slot := h_slot) sp_start sp_block sp_scan true false sp_node sp_p n
+  PendingNodeF.pendingProps (h_ptop := h_ptop) (h_next := h_next) (h_poss := h_poss) (h_slot := h_slot) sp_start sp_block sp_scan true false sp_node sp_p n
     h_sep h_run h_nic h_real (fun _ => h_anchor) (fun h => nomatch h) h_route
     -- Item 102: the key field's `True` became `KeyPackPunt`, so a pin that
     -- offers no pack has to NAME why — here, a caller with no key context.

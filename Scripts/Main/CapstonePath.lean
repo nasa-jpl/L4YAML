@@ -99,11 +99,11 @@ unsafe def run (args : List String) : IO UInt32 := do
       w' := w''
       if b then touched := touched + 1
     IO.println s!"probe: walked={decls.size} closure-touches-drop={touched} arms by class: drop={(w.arms.filter (·.cls == "drop")).size} via={(w.arms.filter (·.cls == "via")).size} relay={(w.arms.filter (·.cls == "relay")).size} honest={(w.arms.filter (·.cls == "honest")).size}"
-    for ctor in [`L4YAML.Proofs.StreamAccum.PendingNode.pendingContent, `L4YAML.Proofs.StreamAccum.PendingNode.pendingBlock] do
+    for ctor in [`L4YAML.Proofs.StreamAccum.PendingNodeF.pendingContent, `L4YAML.Proofs.StreamAccum.PendingNodeF.pendingBlock] do
       match ctorFields env ctor with
       | some (np, fs) => IO.println s!"probe: ctor {ctor} params={np} fields={fs.map (·.1)}"
       | none => IO.println s!"probe: ctor {ctor} not a constructor"
-    IO.println s!"probe: keys sample: {(keys.toList.filter (·.startsWith "L4YAML.Proofs.StreamAccum.PendingNode.pendingContent")).take 6}"
+    IO.println s!"probe: keys sample: {(keys.toList.filter (·.startsWith "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingContent")).take 6}"
     IO.println s!"probe: labelled minors={w.labelled} matchers inlined={w.matchersInlined} opaque={w.matchersOpaque} labelled={w.matchersLabelled}"
     let cs := w.casings.toArray.qsort (fun a b => a.2 > b.2)
     for (n, k) in cs.extract 0 25 do IO.println s!"probe: casing {n} ×{k}"

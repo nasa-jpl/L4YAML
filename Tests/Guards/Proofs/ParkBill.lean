@@ -11,7 +11,7 @@ Row 12 names β.5 *"retire `pendingFlow`, delete `scannerDrop`"* — **two**
 deletions.  Every instrument in this row measured the second one.  Item 238
 walked `SLYamlStream.scannerDrop`'s dependents and read `D=4 S=0 R=0 T=26`, and
 twenty-six less the two restatements is the "twenty-four reproofs" the plan has
-carried since.  `PendingNode.pendingFlow`'s own dependents have never been
+carried since.  `PendingNodeF.pendingFlow`'s own dependents have never been
 walked, so the bill names one of β.5's two halves.
 
 This file walks the other one, over the same environment pass and with the same
@@ -58,7 +58,7 @@ namespace Tests.Guards.ParkBill
 open Tests.Guards.DropDependents (uses usesAll sorted)
 
 /-- The park β.5 retires. -/
-def park : Name := `L4YAML.Proofs.StreamAccum.PendingNode.pendingFlow
+def park : Name := `L4YAML.Proofs.StreamAccum.PendingNodeF.pendingFlow
 
 /-- The arm β.5 deletes — item 238's target.  Both halves of β.5 are read from
     ONE environment pass here so the two cannot drift apart, and §2 pins that
@@ -190,7 +190,11 @@ def expectedBill : String :=
 -- at a flow key's base open.  Awaits the owner's approval.
 -- 2026-12-13 (item 642): Tp 51 → 54, T 41 → 44, shared 34 → 37 — `flowKeyOpen_of_keyEntry`,
 -- `flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0` reach `flow_open_step` through `flowKeyOpen_of_entry`.
-  "Dp=11 Sp=0 Tp=54 T=44 shared=37 extra=17 capstonesInTp=2"
+-- 2026-12-13 (item 649): Tp 54 → 55, T 44 → 45, shared 37 → 38 — `flowKey_fold_step` calls `flow_fold_step`.
+-- Awaits the owner's approval.
+-- Item 647: Dp 11 → 12, Tp +1, extra 17 → 18 — `PendingNodeF.mono` (the `[206]` premise's
+-- transport across a step) rebuilds every park, `pendingFlow` among them.  Awaits the owner's approval.
+  "Dp=12 Sp=0 Tp=56 T=45 shared=38 extra=18 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and
@@ -199,16 +203,17 @@ def expectedBill : String :=
     WITH the constructor, and `accum_structural_pending` splits on the
     `true`-indexed park where `pendingFlow` cannot occur.  So the bracket
     `walk 9 ⊇ truth 7` is not a margin of error — it is two declarations, named. -/
--- 2026-10-24 (B3 [66] col-0 threading): Dp 9 → 11, Tp 34 → 36 — `PendingNode.close_with_sslFrom`
--- (the `SSLCommentsFrom` twin of `close_with_ssl`) and `PendingNode.nil_gate_of_allowDirectives`
+-- 2026-10-24 (B3 [66] col-0 threading): Dp 9 → 11, Tp 34 → 36 — `PendingNodeF.close_with_sslFrom`
+-- (the `SSLCommentsFrom` twin of `close_with_ssl`) and `PendingNodeF.nil_gate_of_allowDirectives`
 -- (reads `pendingFlow`'s gate) name the park in their proof terms.
 def expectedDirect : List Name :=
-  [`L4YAML.Proofs.StreamAccum.PendingNode.arm_tight_or_col,
-   `L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl,
-   `L4YAML.Proofs.StreamAccum.PendingNode.close_with_sslFrom,
-   `L4YAML.Proofs.StreamAccum.PendingNode.dirRoute,
-   `L4YAML.Proofs.StreamAccum.PendingNode.nic0,
-   `L4YAML.Proofs.StreamAccum.PendingNode.nil_gate_of_allowDirectives,
+  [`L4YAML.Proofs.StreamAccum.PendingNodeF.arm_tight_or_col,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_sslFrom,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.dirRoute,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.mono,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.nic0,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.nil_gate_of_allowDirectives,
    `L4YAML.Proofs.StreamAccum.accum_block_pending,
    `L4YAML.Proofs.StreamAccum.accum_content_pending,
    `L4YAML.Proofs.StreamAccum.accum_flow_open_depth0,
@@ -225,7 +230,7 @@ def expectedStmt : List Name := []
 /-! ## §2 The bracket, and the three numbers it separates
 
 ~~`Tp=31`~~ `Tp=33` against `T=26`: ~~**twelve**~~ **fourteen declarations β.5
-reaches that the arm's closure never counted** — `PendingNode.arm_or_col` and
+reaches that the arm's closure never counted** — `PendingNodeF.arm_or_col` and
 the three park lemmas above, the four `accum_block_on_*`, the four
 `block_dispatch_deferred*`, and (DOCS item 287) `colon_fires_implicit_key` and
 `colon_fires_props_key`, which apply the inline wrapper themselves.
@@ -331,7 +336,7 @@ with its statement intact is a proof question, and `Tp` has nothing to say about
 it — that is the same boundary item 238 drew around its twenty-six and item 237
 around its fifteen.  The fixpoint does not decide it either: a declaration whose
 proof was replaced by `sorry` may be FALSE in the post-β.5 model, which item 239
-proved for `PendingNode.close_with_ssl` after item 238's graph had called it
+proved for `PendingNodeF.close_with_ssl` after item 238's graph had called it
 reprovable.  Both instruments price the BUILD. -/
 
 
