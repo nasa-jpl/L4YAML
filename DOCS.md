@@ -59258,6 +59258,7 @@ The readings above were taken before item 649 was merged in; over it the two ite
 **Gates.**  `lake build` exit 0, 2671 jobs; 34 lines of the log mention a warning (a grep count, not a warning count).  Directed: none (`census-dashboard -- --diff` against item 659's head).  Population: `ParkBill.expectedGateHolders` elsewhere dn/eof 19 → 15, fv/eof 20 → 16 (the four `finish` fields held both gates' `.ok`); `DispatchPrice.expectedSteps` stepHolders 2305 → 2303 (four projections out, `finish_of_frames0` and `preprocess_none_of_scan_none` in); dead census population 14605 → 14604, thm 10602 → 10601, unreached 6256 → 6255, A-campaign 1456 → 1455.  Axioms: `preprocess_none_of_scan_none`, `goOut_finish` and `finish_of_frames0` the standard three; `FramesGap.gap`, `FramesFlowGap.framesGap`, `FramesKeyGap.framesFlowGap` and `FramesColonGap.framesKeyGap` the standard three plus inherited `native_decide` sites; the `P261` declarations were not probed.  adversarialinstantiation 65499/65499; suiterunner 869 passed, 0 failed, 151 skipped; eventscore 347/358; `run-all-tests` exit 0; `check-hygiene` 0 sorries, 733/733 raw nonstandard axioms replay-validated; theorem keyword, import closure, reflection index, doc graphs, serialization proofs, pack births, scripts ledger, closure log, gate vocabulary, census dashboard and dead census green.
 
 **NEXT — `KR` and `KS` chosen, and a `FramesColonGap` for a concrete input.**  Item 659's NEXT (1)–(3) stand as written, with `finish` no longer in the way.  For (2), the gap's state parameters must pin the scan's own states on the instance (as `framesGapEmpty` does with `· = scanSeed ""`), or the gap must be restated over reachable states; price which before building.
+
 ### Item 662 (2026-12-14)
 
 **`[206]` on the trace grammar PRICED in three layers, no library edit: the premise on `TLBareDocument.mk` alone (`T-NARROW-206-662` 9 errors / 8 declarations), with the two stream-level routes restated (`T-ROUTES-206-662` 19 / 13), and with the continuation carrying the premise (`T-PREMISE-206-662` 97 / 23); all in `StreamBridge.lean`.**
@@ -59299,8 +59300,6 @@ The readings above were taken before item 649 was merged in; over it the two ite
 **Gates.**  No library or guard file changed; three flip specs added under `scripts/flips/`; `declaredGaps` loses its `662` row (item 664 landed first and declared it).  Local, on the base with items 661 and 664: `lake build` exit 0 (2671 jobs); `run-all-tests` exit 0; suite runner 869 / 0 / 151; `check-closure-log` (651 entries, 3 gaps), `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, the dead census and the dashboard checks agree; no pin moved.  `check-hygiene` not run.
 
 **NEXT —** this lane, in the window the trace lane opens once its item 663 has landed: (1) the three flips repeated on that base; (2) the trace continuation under `DocFree sc` instantiated on the corpus before the edit; (3) the `[206]` premise on `TLBareDocument.mk` built in `StreamBridge.lean` as one item; (4) then the explicit-only narrowing of `TLYamlStream.implicitContinue`, priced alone; (5) `verdict` re-asked by statement.  Parked: item 655's NEXT (1)–(2).  The trace lane's NEXT is item 659's.
-||||||| 082d099d
-||||||| d54d6b69
 
 ### Item 664 (2026-12-14)
 
