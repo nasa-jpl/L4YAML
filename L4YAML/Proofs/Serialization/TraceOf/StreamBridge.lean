@@ -6638,6 +6638,105 @@ lemma scanSeed_depth0 (input : String) :
       exact h_toks _ (by simp [ScannerState.mk'])
     · exact h_toks _ (by simp [ScannerState.mk'])
 
+/-- The end of input is preprocessing's: every later arm returns a token or an error. -/
+lemma preprocess_none_of_scan_none {sc : ScannerState} (h_ok : scanNextToken sc = .ok none) :
+    scanNextToken_preprocess sc = .ok none := by
+  unfold scanNextToken at h_ok
+  simp only [bind, Except.bind, pure, Except.pure] at h_ok
+  split at h_ok
+  · simp at h_ok
+  · split at h_ok
+    · assumption
+    · split at h_ok
+      · simp at h_ok
+      split at h_ok
+      · simp at h_ok
+      split at h_ok
+      · simp at h_ok
+      · split at h_ok
+        · exact absurd (Except.ok.inj h_ok) nofun
+        · split at h_ok
+          · simp at h_ok
+          split at h_ok
+          · simp at h_ok
+          · split at h_ok
+            · simp at h_ok
+            · split at h_ok
+              · exact absurd (Except.ok.inj h_ok) nofun
+              · split at h_ok
+                · simp at h_ok
+                · split at h_ok
+                  · exact absurd (Except.ok.inj h_ok) nofun
+                  · split at h_ok
+                    · simp at h_ok
+                    · split at h_ok
+                      · simp at h_ok
+                      · exact absurd (Except.ok.inj h_ok) nofun
+
+/-- The end of the input adds no event: the unwind's `blockEnd`s and `streamEnd` are silent. -/
+lemma goOut_finish (sc : ScannerState) :
+    goOut ((unwindIndents sc (-1)).emit .streamEnd).tokens.toList [] = goOut sc.tokens.toList [] := by
+  obtain ⟨ends, he, hall⟩ := unwindIndents_tokens_append sc (-1)
+  obtain ⟨t, h_emit, ht⟩ : ∃ t : Positioned YamlToken, ((unwindIndents sc (-1)).emit .streamEnd).tokens.toList =
+      (unwindIndents sc (-1)).tokens.toList ++ [t] ∧ t.val = .streamEnd := by
+    unfold ScannerState.emit
+    exact ⟨_, Array.toList_push, rfl⟩
+  rw [h_emit, he, List.append_assoc, goOut_append,
+    goOut_blockEnds ends hall _ _, goOut_silent t (by rw [ht]; rfl) (by rw [ht]; simp) (by intro h pfx; rw [ht]; simp)]
+  simp [goOut]
+
+/-- **The end of the input off the frames' state** (item 661, the T twin of `eof_pending`): the
+landing's comments close the park into its frames, every open level closes on its empty tail, and
+the scan's tokens read the stream's events. -/
+lemma finish_of_frames0 {sp_start : SurfPos} {sc : ScannerState}
+    (hT : TFrames0 sp_start sc) (h_ok : scanNextToken sc = .ok none)
+    (h_dp : sc.directivesPresent = false) :
+    ∃ col, TLYamlStream sp_start ⟨[], col⟩
+      (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens) := by
+  obtain ⟨b, sp_block, sp_scan, ev_c, ev_o, p, hS, hP, hcorr, hb, -⟩ := hT
+  have hbf : b = false := by
+    cases b
+    · rfl
+    · rw [hb rfl] at h_dp; cases h_dp
+  subst hbf
+  obtain ⟨sp_f, h_from, h_e, h_okc⟩ := L4YAML.Proofs.StreamAccum.preprocess_none_ssl_comments sc sp_scan hcorr
+    (preprocess_none_of_scan_none h_ok)
+  have h_sep : L4YAML.Proofs.StreamAccum.NextIsSep sc → SSLComments sp_scan sp_f := fun h_next =>
+    L4YAML.Proofs.PreprocessProduction.SSLCommentsFrom_at_park hcorr (GStar.nil _) (fun _ _ => h_next.gate) h_from h_okc
+  have hP' := hP.imp (fun _ _ h => h.close)
+  have h_str : p = [] ∧ TLYamlStream sp_start sp_f (ev_c ++ ev_o) := by
+    cases hP' with
+    | noPending _ _ h_col =>
+      refine ⟨rfl, TPendingNode.close_with_ssl hS (.noPending _ _ h_col ‹_› ‹_› ‹_› ‹_›) ?_⟩
+      rcases h_from with h | ⟨h, -⟩
+      · exact h
+      · omega
+    | pendingDocEnd _ _ _ h1 h2 h_next h4 h5 =>
+      exact ⟨rfl, TPendingNode.close_with_ssl hS (.pendingDocEnd _ _ _ h1 h2 h_next h4 h5) (h_sep h_next)⟩
+    | pendingDocStart _ _ _ ed h1 h2 h_next h4 h5 =>
+      exact ⟨rfl, TPendingNode.close_with_ssl hS (.pendingDocStart _ _ _ ed h1 h2 h_next h4 h5) (h_sep h_next)⟩
+    | pendingContent _ _ sg _ _ h_closable h_run h_gate =>
+      exact ⟨rfl, h_closable sp_f
+        (L4YAML.Proofs.PreprocessProduction.SSLCommentsFrom_at_park hcorr h_run h_gate h_from h_okc)⟩
+    | pendingProps _ _ sn sq n _ eo ep h1 h2 h3 h4 h_next h6 =>
+      exact ⟨rfl, TPendingNode.close_with_ssl hS (.pendingProps _ _ sn sq n _ eo ep h1 h2 h3 h4 h_next h6) (h_sep h_next)⟩
+    | pendingBlock _ _ n _ _ h1 h2 h_next h4 h5 h6 =>
+      exact ⟨rfl, TPendingNode.close_with_ssl hS (.pendingBlock _ _ n _ _ h1 h2 h_next h4 h5 h6) (h_sep h_next)⟩
+    | pendingMapValue _ _ n _ _ h1 h2 h_next h4 =>
+      exact ⟨rfl, TPendingNode.close_with_ssl hS (.pendingMapValue _ _ n _ _ h1 h2 h_next h4) (h_sep h_next)⟩
+    | pendingKey _ _ n _ _ h1 h2 h_next h4 h5 h6 =>
+      exact ⟨rfl, TPendingNode.close_with_ssl hS (.pendingKey _ _ n _ _ h1 h2 h_next h4 h5 h6) (h_sep h_next)⟩
+    | pendingBlockContent _ _ sg n _ _ h_closable _ h_run h_gate =>
+      exact ⟨rfl, h_closable sp_f
+        (L4YAML.Proofs.PreprocessProduction.SSLCommentsFrom_at_park hcorr h_run h_gate h_from h_okc)⟩
+  obtain ⟨rfl, h_str⟩ := h_str
+  obtain ⟨chars, col⟩ := sp_f
+  simp only at h_e
+  subst h_e
+  refine ⟨col, ?_⟩
+  rw [tokenEvents_eq_goOut, goOut_finish, hS.events]
+  simpa using h_str
+
 /-- **What the fold owes once its block state is the frames' state** (item 651): `ScanTraceGap` at
 `B := TFrames0 ∧ K`, a block step owed only where no frames' producer concludes; `K` is what the
 key's `:` reads beside the frames (not chosen here). -/
@@ -6664,11 +6763,6 @@ structure FramesGap (K BF : ScannerState → Prop) (input : String) : Prop where
     BF sc → BF s'
   flowClose : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ s' → BF sc → TFrames0 ⟨input.toList, 0⟩ s' ∧ K s'
-  finish : ∀ sc, scanNextToken sc = .ok none → sc.flowLevel = 0 → sc.directivesPresent = false →
-    scanLoop_checkDanglingNode sc = .ok () → scanLoop_checkFlowValueIndent sc = .ok () →
-    Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → K sc →
-    ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩
-      (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens)
 
 /-- The seed has no open level and may save a key. -/
 lemma scanSeed_frames0 (input : String) : TFrames0 ⟨input.toList, 0⟩ (scanSeed input) := by
@@ -6725,7 +6819,7 @@ lemma FramesGap.gap {K BF : ScannerState → Prop} {input : String} (g : FramesG
   flowOpen := fun sc s' h_ok h0 h1 ⟨hD, hT, hK⟩ => g.flowOpen sc s' h_ok h0 h1 hD hT hK
   flowStep := g.flowStep
   flowClose := g.flowClose
-  finish := fun sc h_none h0 h_dir h_dn h_fv ⟨hD, hT, hK⟩ => g.finish sc h_none h0 h_dir h_dn h_fv hD hT hK
+  finish := fun sc h_none _ h_dir _ _ ⟨_, hT, _⟩ => finish_of_frames0 hT h_none h_dir
 
 /-- **What the fold owes once its flow state is the frames' flow state** (item 654): `FramesGap` at
 `BF := FlowFramesInv ∧ KF`.  The frames are owed at an open only on one of `flowOpen_of_frames0`'s
@@ -6758,11 +6852,6 @@ structure FramesFlowGap (K KF : ScannerState → Prop) (input : String) : Prop w
   flowClose : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ s' → KF sc →
     (s'.col = 0 ∧ s'.simpleKeyAllowed = false → TFrames0 ⟨input.toList, 0⟩ s') ∧ K s'
-  finish : ∀ sc, scanNextToken sc = .ok none → sc.flowLevel = 0 → sc.directivesPresent = false →
-    scanLoop_checkDanglingNode sc = .ok () → scanLoop_checkFlowValueIndent sc = .ok () →
-    Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → K sc →
-    ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩
-      (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens)
 
 /-- **The frames' gap at the frames' flow state** (item 654): the open is `flowOpen_of_frames0`'s,
 the step and the base close `flowFrames_fold_step`'s; what stays owed is `FramesFlowGap`. -/
@@ -6779,7 +6868,6 @@ lemma FramesFlowGap.framesGap {K KF : ScannerState → Prop} {input : String} (g
   flowClose := fun sc s' h_ok h1 h0' hD ⟨hF, hK⟩ => by
     obtain ⟨h_ls, h_k⟩ := g.flowClose sc s' h_ok h1 h0' hD hK
     exact ⟨((flowFrames_fold_step h_ok h1 hF).2 h0').elim id h_ls, h_k⟩
-  finish := g.finish
 
 /-- The flow key between its base brackets, over the scanner's levels (item 656): `FlowKeyInv` at the
 key's column, its levels being the scanner's (the key opens a mapping level) or the ones below the
@@ -6887,11 +6975,6 @@ structure FramesKeyGap (K KR KS : ScannerState → Prop) (input : String) : Prop
         s_prep.simpleKey.pos.offset = s_prep.offset ∨
         ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) →
     (s'.col = 0 ∧ s'.simpleKeyAllowed = false → TFrames0 ⟨input.toList, 0⟩ s') ∧ K s'
-  finish : ∀ sc, scanNextToken sc = .ok none → sc.flowLevel = 0 → sc.directivesPresent = false →
-    scanLoop_checkDanglingNode sc = .ok () → scanLoop_checkFlowValueIndent sc = .ok () →
-    Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → K sc →
-    ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩
-      (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens)
 
 /-- **The frames' flow gap with the key route joined** (item 656): the key's open is
 `flowKeyOn_open`'s, its step and base close `flowKeyOn_fold_step`'s. -/
@@ -6910,7 +6993,6 @@ lemma FramesKeyGap.framesFlowGap {K KR KS : ScannerState → Prop} {input : Stri
       hK.imp (fun h => (flowKeyOn_fold_step h_ok h1 h).1 h1') (g.flowStep sc s' h_ok h1 h1' hR).2⟩
   flowClose := fun sc s' h_ok h1 h0' hD ⟨hR, hK⟩ =>
     g.flowClose sc s' h_ok h1 h0' hD hR (hK.symm.imp_right fun h => (flowKeyOn_fold_step h_ok h1 h).2 h0')
-  finish := g.finish
 
 /-- **What the key's `:` reads at depth 0** (item 658): before an implicit key's `:`, the key's state
 over the scanner's levels (`TKeyFrames0`, `TKeyStay0`), or the `:` is no inherited key's: its key is
@@ -7081,11 +7163,6 @@ structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop
     Depth0 ⟨input.toList, 0⟩ s' → KR sc →
     (s'.col = 0 ∧ s'.simpleKeyAllowed = false → TFrames0 ⟨input.toList, 0⟩ s') ∧
     (KS sc → ColonKey ⟨input.toList, 0⟩ s')
-  finish : ∀ sc, scanNextToken sc = .ok none → sc.flowLevel = 0 → sc.directivesPresent = false →
-    scanLoop_checkDanglingNode sc = .ok () → scanLoop_checkFlowValueIndent sc = .ok () →
-    Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → ColonKey ⟨input.toList, 0⟩ sc →
-    ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩
-      (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens)
 
 /-- **The key gap at `K := ColonKey`** (item 658): the implicit key's `:` is `keyColon_of_colonKey`'s,
 the key's state behind a content step `colonKey_of_content`'s, behind a base close the flow key's. -/
@@ -7127,7 +7204,6 @@ lemma FramesColonGap.framesKeyGap {KR KS : ScannerState → Prop} {input : Strin
       · exact .inr (.inl ⟨_, h⟩)
       · exact .inr (.inr (.inl h))
       · exact .inr (.inr (.inr (.inr h)))
-  finish := g.finish
 
 /-- The seed's keys are valid and its directive run is closed (`scan_inv`'s seed, named). -/
 lemma scanSeed_dirInv (input : String) :
