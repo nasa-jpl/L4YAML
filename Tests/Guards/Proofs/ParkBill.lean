@@ -191,10 +191,12 @@ def expectedBill : String :=
 -- 2026-12-13 (item 642): Tp 51 → 54, T 41 → 44, shared 34 → 37 — `flowKeyOpen_of_keyEntry`,
 -- `flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0` reach `flow_open_step` through `flowKeyOpen_of_entry`.
 -- 2026-12-13 (item 649): Tp 54 → 55, T 44 → 45, shared 37 → 38 — `flowKey_fold_step` calls `flow_fold_step`.
+-- 2026-12-14 (item 652): Tp 56 → 58, T 45 → 47, shared 38 → 40 — `flowOpen_of_frames0` calls `flow_open_step`,
+-- `flowFrames_fold_step` calls `flow_fold_step`: the flow node off the frames' state.  Awaits the owner's approval.
 -- Awaits the owner's approval.
 -- Item 647: Dp 11 → 12, Tp +1, extra 17 → 18 — `PendingNodeF.mono` (the `[206]` premise's
 -- transport across a step) rebuilds every park, `pendingFlow` among them.  Awaits the owner's approval.
-  "Dp=12 Sp=0 Tp=56 T=45 shared=38 extra=18 capstonesInTp=2"
+  "Dp=12 Sp=0 Tp=58 T=47 shared=40 extra=18 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and

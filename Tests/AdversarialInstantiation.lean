@@ -34054,6 +34054,93 @@ def g1 : Bool := corpus.1 == 1260 && corpus.2.1 + corpus.2.2.2.1 + corpus.2.2.2.
 def g2 : Bool := (212 - 58) + (666 - 13) + (147 - 26) == 928 && 58 + 13 + 26 + 171 + 64 == 332 &&
   corpus == (1260, 212, 58, 666, 13, 147, 26, 171, 64)
 end P251
+namespace P252
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+/-! **Priority 252 (item 652): the frames through a flow node.**  `flowOpen_of_frames0` freezes the
+park's route into the levels the bracket leaves; `flowFrames_fold_step` hands the frames' state back
+behind the base close. -/
+
+/-- (base opens, of those over an open level, of those whose preprocess popped a level; base closes, of
+those at column 0 with no key allowed, of those whose stack is not the one the open left). -/
+def flows (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut o := 0; let mut ol := 0; let mut op := 0; let mut c := 0; let mut c0 := 0; let mut cd := 0
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      let mut at_open : Array IndentEntry := #[]
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel ≥ 1 then
+          o := o + 1
+          if post.indents.size > 1 then ol := ol + 1
+          if post.indents.size < pre.indents.size then op := op + 1
+          at_open := post.indents
+        if pre.flowLevel ≥ 1 && post.flowLevel == 0 then
+          c := c + 1
+          if post.col == 0 && !post.simpleKeyAllowed then c0 := c0 + 1
+          if post.indents != at_open then cd := cd + 1
+    | none => pure ()
+  return (o, ol, op, c, c0, cd)
+
+def corpus := flows (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- 247 base opens, 37 over an open level, none behind a pop; 247 base closes, none at column 0 with no
+-- key allowed, none on another stack than its open left
+#guard corpus == (247, 37, 0, 247, 0, 0)
+def g1 : Bool := corpus.1 == 247 && corpus.2.2.2.1 == 247 && corpus.2.1 == 37
+def g2 : Bool := corpus.2.2.1 == 0 && corpus.2.2.2.2 == (0, 0)
+
+/-- **`- [a]`: the frames behind the base close** (the `- [a]` of `- [a]: b`): `rootOpen_of_frames0` (the
+`-`), `flowOpen_of_frames0`, `flowFrames_fold_step` twice; the sequence level is still open behind `]`.
+The sides kept: the open's finished node and under-run. -/
+lemma fd_close {p0 p1 s1 s2 s3 s4 : ScannerState}
+    (h_pre0 : scanNextToken_preprocess (scanSeed P242.fdStr) = .ok (some (p0, '-')))
+    (h_c0 : IndicatorStep p0 s1 '-')
+    (h_ok1 : scanNextToken (scanSeed P242.fdStr) = .ok (some s1))
+    (h_pre1 : scanNextToken_preprocess s1 = .ok (some (p1, '[')))
+    (h_ok2 : scanNextToken s1 = .ok (some s2))
+    (h_ok3 : scanNextToken s2 = .ok (some s3))
+    (h_ok4 : scanNextToken s3 = .ok (some s4)) :
+    (TFrames0 P242.fd0 s4 ∧ levelsOf s4 = levelsOf s1) ∨ OpenFinished P242.fd0 s1 ∨
+      ∃ s_prep c, scanNextToken_preprocess s1 = .ok (some (s_prep, c)) ∧ OpenUnderRun P242.fd0 s1 s_prep c := by
+  have hs1 := P239.stepS_eq h_ok1
+  have hs2 := P239.stepS_eq h_ok2
+  have hs3 := P239.stepS_eq h_ok3
+  have hs4 := P239.stepS_eq h_ok4
+  have hD := (scanSeed_depth0 P242.fdStr).2
+  have hT1 := rootOpen_of_frames0 P242.fd_seed (by native_decide) (by native_decide) h_pre0 h_c0 (.inl rfl)
+  have hSD1 := SDepth0.step h_ok1 (by native_decide) (by subst hs1; native_decide) hD.2.2 hD.2.1
+  have hB1 := ScanBundle.step h_ok1 hD.2.2
+  rcases flowOpen_of_frames0 hT1 hSD1 hB1 h_ok2 (by subst hs1; native_decide)
+    (by subst hs2; subst hs1; native_decide)
+    (fun s_prep c h => by rw [h_pre1] at h; cases h; exact .inl rfl) with hF2 | hr | hr
+  · have hF3 := (flowFrames_fold_step h_ok3 (by subst hs2; subst hs1; native_decide) hF2).1
+      (by subst hs3; subst hs2; subst hs1; native_decide)
+    rcases (flowFrames_fold_step h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide) hF3).2
+      (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) with h | h
+    · exact .inl ⟨h, by subst hs4; subst hs3; subst hs2; subst hs1; native_decide⟩
+    · exact absurd h.1 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
+  · exact absurd hr (P166.residue_false (by subst hs1; native_decide))
+  · exact .inr hr
+
+/-- The level the close hands back is the sequence's: one level, open behind `]`. -/
+example : (P239.stepS (P239.stepS (P239.stepS (P239.stepS (scanSeed P242.fdStr))))).indents.size = 2 := by
+  native_decide
+
+/-- The close's own statement refutes on a stack the open did not leave: `h_lv` is a premise. -/
+example {sp : SurfPos} {s' : ScannerState} {ks : List L4YAML.Proofs.IndentStackCover.FrameLevel}
+    (hC : FlowClosedR (FlowFramesRoute sp ks) sp s') (h_lv : levelsOf s' = ks)
+    (h_ls : s'.col = 0 → s'.simpleKeyAllowed = true) : TFrames0 sp s' := frames0_of_flowClosed hC h_lv h_ls
+
+/-- A step that opens a flow node writes no level. -/
+example {sc p s' : ScannerState} {c : Char} (h : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
+    (h1 : 1 ≤ s'.flowLevel) (hp : scanNextToken_preprocess sc = .ok (some (p, c))) :
+    levelsOf s' = levelsOf p := levelsOf_flow_open h h0 h1 hp
+end P252
+namespace P252Test
+def testFlowFrames (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P252 G1 247 base flow opens, 37 over an open level, and 247 base closes" P252.g1
+  check state "P252 G2 no open behind a pop; no close at column 0 with no key allowed, none on another stack than its open left" P252.g2
+end P252Test
 namespace P251Test
 def testFramesGap (state : IO.Ref TestCollector) : IO Unit := do
   check state "P251 G1 the corpus' 1,260 block steps fall in the five classes of the adapter's block field" P251.g1
@@ -34632,6 +34719,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P246Test.testBaseParts state
   P251Test.testFramesGap state
   P247Test.testPremiseStep state
+  P252Test.testFlowFrames state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
