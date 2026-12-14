@@ -25829,7 +25829,7 @@ column-0 `---` the structural dispatch is the marker's own step
 (`dispatchStructural_of_boundary`). -/
 section Algebra
 open L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates
-open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree L4YAML.Surface
 
 def sA : SurfPos := ⟨"a\nb".toList, 0⟩
 def sB : SurfPos := ⟨"b".toList, 0⟩
@@ -25899,7 +25899,7 @@ def testScannerForbidden (state : IO.Ref TestCollector) : IO Unit := do
 end P174Test
 
 namespace P176
-open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree L4YAML.Surface
 /-! **Priority 176 (item 576): the plain walk's half of the scanner-side `[206]` fact, by statement
 first.**  `collectPlainScalarLoop_forbiddenFree` is stated over every state, fuel and context, so
 it is read over every state `scan` reaches on the corpus and `P174`'s fixtures, each advanced by
@@ -26040,7 +26040,7 @@ def testPlainWalkForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
 end P176Test
 
 namespace P177
-open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree L4YAML.Surface
 /-! **Priority 177 (item 577): the quoted walks' half of the scanner-side `[206]` fact, by statement
 first.**  Unlike the plain walk, the quoted loops read no boundary before their first character, so
 the loops' lemmas carry a premise (the start is not `[206]`) and the steps' the opening quote.  Both
@@ -31428,7 +31428,7 @@ def testLineStartKey (state : IO.Ref TestCollector) : IO Unit := do
 end P229Test
 
 namespace P230
-open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree L4YAML.Surface
 /-! **Priority 229 (item 630): `P228`'s two statements, proved.**  The loop's lemma is `P228`'s L as
 stated; the step's carries the premise that the cursor stands on `|` or `>`, which `P228` G2 read
 on 66 steps (the 4547 steps off an indicator are not covered by the lemma). -/
@@ -31732,7 +31732,7 @@ def g4 : Bool :=
 
 example : g4 = true := by native_decide
 
-open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree in
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree L4YAML.Surface in
 /-- P, proved: the statement `g1` tallies, at every fuel. -/
 lemma preprocess_free (sc s' : ScannerState) (sp : L4YAML.Surface.SurfPos) (fuel : Nat)
     (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp)
@@ -31740,7 +31740,7 @@ lemma preprocess_free (sc s' : ScannerState) (sp : L4YAML.Surface.SurfPos) (fuel
     ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' :=
   skipToContentLoop_forbiddenFree sc sp fuel s' hc h
 
-open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree in
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree L4YAML.Surface in
 /-- P, proved at the scanner's own fuel. -/
 lemma preprocess_free_own (sc s' : ScannerState) (sp : L4YAML.Surface.SurfPos)
     (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp)
@@ -31748,7 +31748,7 @@ lemma preprocess_free_own (sc s' : ScannerState) (sp : L4YAML.Surface.SurfPos)
     ∃ sp', L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp' ∧ SForbiddenFree sp sp' :=
   skipToContent_forbiddenFree hc h
 
-open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree in
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree L4YAML.Surface in
 /-- D, proved at its `%`: the statement `g2`'s first three counts tally. -/
 lemma directive_free (sc s' : ScannerState) (sp : L4YAML.Surface.SurfPos)
     (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp) (hp : sc.peek? = some '%')
@@ -32606,7 +32606,7 @@ def testFlowKeyLift (state : IO.Ref TestCollector) : IO Unit := do
 end P237Test
 
 namespace P238
-open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
+open L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree L4YAML.Surface
 /-! **Priority 238 (item 638): the `[206]` fact for a whole `scanNextToken` step, proved.**
 `P234`'s S in the shape the lemma has: a returned step has a returned preprocess whose span is
 free; then either the preprocess lands at column 0 on a document boundary and the structural
@@ -32989,7 +32989,7 @@ example : g3 = true := by native_decide
 example {input : String} {tokens : Array (Positioned YamlToken)} (h : scan input = .ok tokens) :
     ∃ s sp b, s.input = input ∧ L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s sp ∧
       L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.ScanBase s sp b ∧
-      L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.SForbiddenFree b sp ∧
+      L4YAML.Surface.SForbiddenFree b sp ∧
       scanNextToken s = .ok none :=
   L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.scan_scanBase h
 end P245
@@ -33053,7 +33053,7 @@ example {sc s' : ScannerState} {sp sp' e : L4YAML.Surface.SurfPos} {m : List Cha
     (hcorr : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp)
     (hc' : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp') (hin : s'.input = sc.input)
     (hm : sp.chars = m ++ sp'.chars) (hm0 : m = [] → sp'.col = sp.col)
-    (hf : L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.SForbiddenFree sp sp')
+    (hf : L4YAML.Surface.SForbiddenFree sp sp')
     (h : L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.BaseFree s' sp' e) :
     L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.BaseFree sc sp e :=
   h.back hcorr hc' hin hm hm0 hf
@@ -33063,9 +33063,49 @@ example {sc : ScannerState} {sp b m e : L4YAML.Surface.SurfPos} {p : List Char}
     (hb : L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.ScanBase sc sp b)
     (hm : sp.chars = p ++ m.chars)
     (h2 : m.col = 0 → ¬ L4YAML.Surface.SCForbidden ⟨m.chars, 0⟩) :
-    L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.SForbiddenFree m e :=
+    L4YAML.Surface.SForbiddenFree m e :=
   h.restrict hb hm h2
 end P246
+
+namespace P247
+/-! **Priority 247 (item 647): the continuation premise across one step.**  The premise is "the text
+from the cursor to `e` holds no `[206]` line start".  A returned step that is no marker's carries it
+back from the returned state to the start, and the start's premise reads at the preprocess landing.
+Control: a marker's step does not carry it back. -/
+/-- (non-marker steps, pairs (step, end), not carried back, not read at the landing;
+marker steps, of those with an end not carried back). -/
+def walk (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut pairs := 0; let mut bad := 0; let mut land := 0; let mut mk := 0; let mut mkBad := 0
+  for i in rows do
+    let l := i.toList
+    for sc0 in P166.statesOf i do
+      for j in js do
+        let sc := P176.advN j sc0
+        match scanNextToken sc, scanNextToken_preprocess sc with
+        | .ok (some s'), .ok (some (sp, _)) =>
+          match P176.charIdx? i s'.offset with
+          | none => bad := bad + 1000000
+          | some k' =>
+            let marker := sp.col == 0 && atDocumentBoundary sp
+            let mut fails := false
+            for ke in [k':l.length + 1] do
+              let e := P243.byteOff l ke
+              if P176.spanFree i s'.offset e s'.col then
+                if marker then
+                  if !P176.spanFree i sc.offset e sc.col then fails := true
+                else
+                  pairs := pairs + 1
+                  if !P176.spanFree i sc.offset e sc.col then bad := bad + 1
+                  else if !P176.spanFree i sp.offset e sp.col then land := land + 1
+            if marker then
+              mk := mk + 1
+              if fails then mkBad := mkBad + 1
+            else n := n + 1
+        | _, _ => pure ()
+  return (n, pairs, bad, land, mk, mkBad)
+#eval walk [0] P234.rows
+#eval walk [1, 2] P234.rows
+end P247
 
 namespace P238Test
 def testStepForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
