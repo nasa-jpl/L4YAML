@@ -672,7 +672,7 @@ def expectedModuleTally : String :=
   -- 2026-12-13 (item 644): RELAY 3024 → 3028 — four more relayed hypotheses in this module, from the route-A premises (`hncr`, `hpk`) threaded to `advance_corr`; not identified by name.
   -- 2026-12-13 (item 647): constants +22, decls +18, FIELD +2, READ +45, RELAY +76, RETURN +5 — the `[206]` premise in this module: `DocStream`,
   -- `PendingNode` beside `PendingNodeF`, `PendingNodeF.mono`, `FlowStackK.withArm` and the transport binders (`h_dfb`, `h_fs'`) relayed down the routes; not itemized.
-  "constants=1815 decls=1446 eta=616 FIELD=180 READ=1491 RELAY=3104 RETURN=68 \
+  "constants=1821 decls=1452 eta=619 FIELD=180 READ=1491 RELAY=3124 RETURN=68 \
 UNUSED=27"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.

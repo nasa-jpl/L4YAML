@@ -241,6 +241,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- base of `ForbiddenFree.lean` (`InputFree`, `DocBaseOf`, `ScanBase` and their lemmas up to `scan_scanBase`), on no capstone's path
 -- until the continuation premise reads it; A-orphan 85 → 86 — `scan_scanBase`, the loop's closing statement, read by `P245` only.
 -- 2026-12-13 (item 644, over item 646): population +15 (thm +13, def +2: `lineBreaksRev`, `lineBreaks`), unreached +3, A-campaign
+-- The guarded value-line reader reaches OpenSeqEntry and five block-entry lemmas.
 -- +2, D-test-only 482 → 483 — read off the census output in item 648: five additions are unreached (`not_breakBetween_of_line`,
 -- `keyFrames_of_flowClosed_line`, `lineBreaks_lt_of_break`, `lineBreaks_le_append`, `chars_snoc_induction`), net of two older
 -- test-only declarations that left the count (not identified); the other additions are reached through `ScannerSurfCorr`'s
@@ -260,7 +261,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- capstone's path; C-api 1248 → 1244, D-test-only 483 → 481 (not identified by name); A-orphan unmoved at 88: `scan_scanBase`,
 -- `BaseFree.back` and `BaseFree.restrict` stay read by tests only (the premise landed as `DocFree`, without a base).
 def expectedDeadCensus : String :=
-  "population=14545 thm=10556 def=2597 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6209 thm=4438 A-campaign=1403 A-orphan=88 C-api=1244 D-test-only=481 B-roster=3081 thm=2820 cluster-roots=1453"
+  "population=14551 thm=10562 def=2597 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6203 thm=4433 A-campaign=1403 A-orphan=88 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

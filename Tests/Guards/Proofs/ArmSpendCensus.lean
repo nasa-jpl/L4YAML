@@ -286,7 +286,7 @@ def expectedBinders : List String :=
 -- 2026-12-13 (item 647): edges 123 → 129, FIELD 7 → 13, skipped 41 → 42 — `PendingNodeF.mono` rebuilds each park from the
 -- fields of the park it is handed, under a weaker `[206]` premise; no arm is paid or declined there.
 def expectedTally : String :=
-  "edges=129 skipped=42 DECLINE=22 FIELD=13 PAY=19 RELAY=43 VIA=32"
+  "edges=125 skipped=45 DECLINE=22 FIELD=13 PAY=17 RELAY=43 VIA=30"
 
 run_cmd do
   let env ← getEnv

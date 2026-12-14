@@ -971,7 +971,7 @@ def expectedTally : String :=
   -- 2026-10-26 (item 369): edges 664 → 665, DECLINE 256 → 255, FIELD 55 → 56, SPLIT 160 → 161 —
   -- `pendingBlock.h_closeF` threaded into `accum_block_on_pendingBlock` (one FIELD edge) and the
   -- `:`/`?` landing's `h_res_land` there read off those frames instead of `Or.inr trivial`.
-  "edges=669 skipped=42 [DECLINE=233, FIELD=62, LOCAL=26, PAY=54, RELAY=64, \
+  "edges=669 skipped=45 [DECLINE=232, FIELD=62, LOCAL=26, PAY=54, RELAY=65, \
 SPLIT=202, VIA=28]"
 
 /-- **The row item 211 read off the compiler's error text and got wrong.**  All
@@ -1065,8 +1065,8 @@ def expectedProducers : List String :=
 -- 2026-11-02 (item 422): piped 78 → 73, `Or.elim⇒SPLIT` 5 → 0 — the five `h_park.elim`/`h_kslotUp.elim` pipes at the `h_outer` writes
 -- are `Classical.em (MarkedColsIn s_prep [k])` decisions now (see `expectedTally`).
 def expectedPipeLanding : String :=
-  "piped=104 producers=10 [Eq.rec⇒VIA=8, Or.elim⇒SPLIT=20, Or.imp_left⇒FIELD=1, \
-Or.imp⇒FIELD=38, Or.imp⇒LOCAL=5, Or.imp⇒PAY=1, Or.imp⇒RELAY=18, \
+  "piped=105 producers=10 [Eq.rec⇒VIA=8, Or.elim⇒SPLIT=20, Or.imp_left⇒FIELD=1, \
+Or.imp⇒FIELD=38, Or.imp⇒LOCAL=5, Or.imp⇒PAY=1, Or.imp⇒RELAY=19, \
 Or.imp⇒SPLIT=4, Or.imp⇒VIA=2, dite⇒SPLIT=7]"
 
 /-- What the SPLITs decide (DOCS item 216), and the row that matters is
@@ -1294,22 +1294,22 @@ def expectedSiteDecided : List String :=
    "1 accum_block_on_pendingBlock :: dite on VIA LE.le ⇒ DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY",
    "1 accum_block_on_pendingBlockContent :: dite on VIA Eq ⇒ DECLINE|PAY",
    "1 accum_content_pending :: Or.casesOn on VIA Nat.eq_zero_or_pos ⇒ DECLINE|DECLINE|DECLINE|PAY",
-   "1 accum_content_pending :: accum_content_pending.match_1_11 on FIELD of PendingNodeF.casesOn#24 on VIA PendingNodeF.mono ⇒ DECLINE|PAY|PAY",
-   "1 accum_flow_open_depth0 :: accum_flow_open_depth0.match_1_24 on SPLIT Or.casesOn on VIA preprocess_some_savedKey_shape ⇒ PAY|VIA",
+   "1 accum_content_pending :: accum_content_pending.match_1_13 on FIELD of PendingNodeF.casesOn#24 on VIA PendingNodeF.mono ⇒ DECLINE|PAY|PAY",
+   "1 accum_flow_open_depth0 :: accum_flow_open_depth0.match_1_22 on SPLIT Or.casesOn on VIA preprocess_some_savedKey_shape ⇒ PAY|VIA",
    "1 accum_flow_open_depth0 :: accum_flow_open_depth0.match_1_4 on LOCAL h_mapFV201:opt ⇒ DECLINE|PAY",
    "2 accum_block_pending :: Or.casesOn on VIA Nat.eq_zero_or_pos ⇒ DECLINE|PAY",
    "2 accum_block_pending :: accum_block_pending.match_1_11 on FIELD of PendingNodeF.casesOn#15 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
    "2 accum_block_pending :: accum_block_pending.match_1_7 on FIELD of PendingNodeF.casesOn#20 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
-   "2 accum_content_pending :: accum_content_pending.match_1_49 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#4 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
-   "2 accum_content_pending :: accum_content_pending.match_1_53 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#8 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
-   "2 accum_content_pending :: accum_content_pending.match_1_57 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#9 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
-   "3 accum_content_pending :: accum_content_pending.match_1_63 on SPLIT Or.casesOn on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#8 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
-   "3 accum_content_pending :: accum_content_pending.match_1_67 on SPLIT Or.casesOn on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#13 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
-   "3 accum_content_pending :: accum_content_pending.match_1_70 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#5 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
-   "3 accum_content_pending :: accum_content_pending.match_1_74 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#9 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
-   "3 accum_content_pending :: accum_content_pending.match_1_78 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#10 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "2 accum_content_pending :: accum_content_pending.match_1_51 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#4 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "2 accum_content_pending :: accum_content_pending.match_1_55 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#8 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "2 accum_content_pending :: accum_content_pending.match_1_59 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#9 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "3 accum_content_pending :: accum_content_pending.match_1_65 on SPLIT Or.casesOn on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#8 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "3 accum_content_pending :: accum_content_pending.match_1_69 on SPLIT Or.casesOn on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#13 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "3 accum_content_pending :: accum_content_pending.match_1_72 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#5 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "3 accum_content_pending :: accum_content_pending.match_1_76 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#9 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "3 accum_content_pending :: accum_content_pending.match_1_80 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#10 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
    "4 accum_step_flow :: accum_step_flow.match_1_30 on VIA FlowBaseRoutes.vslot ⇒ DECLINE|PAY",
-   "6 accum_content_pending :: accum_content_pending.match_1_61 on SPLIT Or.casesOn on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#7 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY"]
+   "6 accum_content_pending :: accum_content_pending.match_1_63 on SPLIT Or.casesOn on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_48#7 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY"]
 
 /-- **The premises the branch is taken on**, by binder NAME, for the 99 splits
     whose discriminant roots at an optional premise of the enclosing lemma.

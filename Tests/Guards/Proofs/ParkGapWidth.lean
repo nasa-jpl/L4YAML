@@ -436,7 +436,7 @@ via={String.intercalate "," (s.via.map (·.getString!)).toList}"
     `colon_fires_implicit_key`, `colon_fires_props_key` and
     `accum_block_pending` join the population (7 → 10) and the sites move by
     their one each, less the two `accum_block_on_*` lost (12 → 13). -/
-def expectedPop : String := "pop=10 sites=13"
+def expectedPop : String := "pop=10 sites=11"
 
 /-- **The answer, in one line.**  Six sites one step wide, ~~one~~ two two,
     five with no scanner chain reaching the scan position at all — and
@@ -445,7 +445,7 @@ def expectedPop : String := "pop=10 sites=13"
     unreached, for three: `accum_block_pending`'s, two steps wide, and the two
     `:` consumers', unreached. -/
 def expectedWidth : String :=
-  "w0=0 w1=6 w2=2 unreached=5 corrBlock=0 corrScan=13"
+  "w0=0 w1=4 w2=2 unreached=5 corrBlock=0 corrScan=11"
 
 /-- Every site, with the step functions its width is spent on. -/
 def expectedSites : List String :=
@@ -458,14 +458,8 @@ corrBlock=0 corrScan=1 via=scanNextToken_dispatchBlockIndicators",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock <- \
 L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack width=1 \
 corrBlock=0 corrScan=1 via=scanNextToken_dispatchBlockIndicators",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock <- \
-L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol width=1 \
-corrBlock=0 corrScan=1 via=scanNextToken_dispatchBlockIndicators",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent <- \
 L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack width=1 \
-corrBlock=0 corrScan=1 via=scanNextToken_dispatchBlockIndicators",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent <- \
-L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol width=1 \
 corrBlock=0 corrScan=1 via=scanNextToken_dispatchBlockIndicators",
    "L4YAML.Proofs.StreamAccum.accum_block_pending <- \
 L4YAML.Proofs.StreamAccum.block_dispatch_deferred_inline width=2 \
@@ -584,7 +578,7 @@ def expectedLadder : List String :=
    -- 2026-12-02 (item 552): dispatchBlockIndicators holders 151 → 152 — `key_step_coupled` (StreamBridge) holds `h_dispatch`.
    -- Item 597 (2026-12-09): `seqTop_refuted_at_colon_cleared` holds the `:` dispatch (+1 holder).
    -- Item 604: +2 holders — `IndentStackCover.dispatchBlockIndicators_cover_at` and `resume_cover_of_indicator`.
-   "scanNextToken_dispatchBlockIndicators holders=160 edge=1 chain=0",  -- item 638: +1, in the whole-step walk of `ForbiddenFree.lean`;
+   "scanNextToken_dispatchBlockIndicators holders=161 edge=1 chain=0",  -- item 638: +1, in the whole-step walk of `ForbiddenFree.lean`;
    -- 2026-11-08 (item 459, review): dispatchContent holders 170 → 173 — `ScannerShape.dispatchContent_{anchor,alias,tag}_trace`.
    -- 2026-11-08 (item 464, S3 slice (3) first PR): dispatchContent holders 173 → 175 — `ScannerShape.dispatchContent_{doubleQuoted,singleQuoted}_trace`.
    -- 2026-11-12 (item 486, S3 slice (4) PR 1): dispatchContent holders 175 → 180 — `TraceOf/ContentBridge`'s three twins
@@ -599,7 +593,7 @@ def expectedLadder : List String :=
    -- 2026-12-06 (item 566, review): 199 → 200 — `TPendingNode.content_offset_pos` (StreamBridge) holds the content dispatch.
    -- 2026-12-07 (item 586): dispatchContent holders 201 → 203; preprocess holders 268 → 271, edge 19 → 20, chain 5 → 6 —
    -- `docEnd_landing_content`, `content_step_floor`, `content_of_depth0` (StreamBridge).
-   "scanNextToken_dispatchContent holders=207 edge=3 chain=1",  -- item 638: +1, in the whole-step walk of `ForbiddenFree.lean`;  -- item 635: +1, `keyScalar_of_dispatch`;  -- item 633: +1, `dispatchContent_quoted_possible`
+   "scanNextToken_dispatchContent holders=208 edge=3 chain=1",  -- item 638: +1, in the whole-step walk of `ForbiddenFree.lean`;  -- item 635: +1, `keyScalar_of_dispatch`;  -- item 633: +1, `dispatchContent_quoted_possible`
    -- 2026-11-12 (item 487, S3 slice (4) PR 2): preprocess holders 251 → 254 — `tailOf_preprocess_eq`, `contentLead_of_interior`, `accum_step_content_traceK`.
    -- 2026-11-13 (item 489): 254 → 255 — `accum_step_content_pairB` holds `h_preprocess`.
    -- 2026-11-14 (item 490): 255 → 256 — `accum_step_content_pairK` holds `h_preprocess`.
@@ -608,7 +602,7 @@ def expectedLadder : List String :=
    -- 2026-12-02 (item 551): preprocess holders 261 → 262 — `goOut_preprocess_inFlow` (ContentBridge §10b).
    -- 2026-12-02 (item 552): preprocess holders 262 → 263 — `key_step_coupled` (StreamBridge).
    -- 2026-12-06 (item 568): preprocess holders 265 → 266, edge 18 → 19, chain 4 → 5 — `docEnd_landing` (StreamBridge).
-   "scanNextToken_preprocess holders=333 edge=28 chain=8"]  -- item 649: holders +2;  -- item 647: holders +6, edge +1, lemmas of the `[206]` premise that hold the preprocess step (the same six as `DispatchPrice`); which were not read off the census;  -- item 648: holders +2, among the flow-key stack lemmas;   -- item 642: holders +5 (the key-entry lemmas and the flow-key producers), edge 29 → 27 (two key producers take `KeyEntry`);  -- item 638: +1, in the whole-step walk of `ForbiddenFree.lean`;  -- item 635: +1, `keyContentOn_of_props`;  -- item 631: +2, `keyContentOn_of_entry`, `keyContent_of_compact`;  -- item 629: +2, `lineStart_of_indicator`, `lineStart_of_content`;  -- item 625: +6 (304 → 310 on the tree with the sequence-guard lemmas), edge 28 → 29 (one of the six), `levelsOf_keep_keyColon`, `keyColon_of_keyFramesOn`, `keyColon_of_keyStay0`, `keyContentOn_of_landing`, `keyStay_of_finished`, `keyStay_of_frames0`;  -- item 622: 300 → 302, `keyContent_of_park`, `keyContent_of_frames0` (the root lemma renamed `keyContent_of_root`);  -- item 619: 296 → 300, edge 27 → 28 (one of the four), `levelsOf_open_keyColon`, `keyColon_of_keyFrames0`, `keyContent_of_landing`, `keyContent_of_frames0`;  -- item 618: 293 → 296, edge 26 → 27, `colonStay_of_landing` (edge +1), `colonStay_of_finished`, `colonStay_of_frames0`;  -- item 614: 289 → 293, `levelsOf_preprocess_suffix`, `stay_of_landing` (edge +1), `resumeStay_of_finished`, `resumeStay_of_frames0`;  -- item 612: 287 → 289, `marker_of_park`, `marker_of_frames0`;  -- item 609: 285 → 287, `open_of_landing` (edge +1), `nestedOpen_of_park`;  -- item 605: 282 → 285, `slots_of_akpi`, `rootColon_of_landing` (edge +1), `colonOpen_of_frames0`;  -- item 603: 280 → 282, `compactColon_of_block` (edge and chain +1), `levelsOf_open_colon_of_right`; item 600: 278 → 280, `compactOpen_of_block` (edge and chain +1), `indicatorOpen_of_frames0`; item 598: 274 → 278, `levelsOf_open_of_right`, `rootOpen_of_landing`, `rootOpen_of_frames0`, `rootOpen_of_docStart`
+   "scanNextToken_preprocess holders=337 edge=28 chain=8"]  -- item 649: holders +2;  -- item 647: holders +6, edge +1, lemmas of the `[206]` premise that hold the preprocess step (the same six as `DispatchPrice`); which were not read off the census;  -- item 648: holders +2, among the flow-key stack lemmas;   -- item 642: holders +5 (the key-entry lemmas and the flow-key producers), edge 29 → 27 (two key producers take `KeyEntry`);  -- item 638: +1, in the whole-step walk of `ForbiddenFree.lean`;  -- item 635: +1, `keyContentOn_of_props`;  -- item 631: +2, `keyContentOn_of_entry`, `keyContent_of_compact`;  -- item 629: +2, `lineStart_of_indicator`, `lineStart_of_content`;  -- item 625: +6 (304 → 310 on the tree with the sequence-guard lemmas), edge 28 → 29 (one of the six), `levelsOf_keep_keyColon`, `keyColon_of_keyFramesOn`, `keyColon_of_keyStay0`, `keyContentOn_of_landing`, `keyStay_of_finished`, `keyStay_of_frames0`;  -- item 622: 300 → 302, `keyContent_of_park`, `keyContent_of_frames0` (the root lemma renamed `keyContent_of_root`);  -- item 619: 296 → 300, edge 27 → 28 (one of the four), `levelsOf_open_keyColon`, `keyColon_of_keyFrames0`, `keyContent_of_landing`, `keyContent_of_frames0`;  -- item 618: 293 → 296, edge 26 → 27, `colonStay_of_landing` (edge +1), `colonStay_of_finished`, `colonStay_of_frames0`;  -- item 614: 289 → 293, `levelsOf_preprocess_suffix`, `stay_of_landing` (edge +1), `resumeStay_of_finished`, `resumeStay_of_frames0`;  -- item 612: 287 → 289, `marker_of_park`, `marker_of_frames0`;  -- item 609: 285 → 287, `open_of_landing` (edge +1), `nestedOpen_of_park`;  -- item 605: 282 → 285, `slots_of_akpi`, `rootColon_of_landing` (edge +1), `colonOpen_of_frames0`;  -- item 603: 280 → 282, `compactColon_of_block` (edge and chain +1), `levelsOf_open_colon_of_right`; item 600: 278 → 280, `compactOpen_of_block` (edge and chain +1), `indicatorOpen_of_frames0`; item 598: 274 → 278, `levelsOf_open_of_right`, `rootOpen_of_landing`, `rootOpen_of_frames0`, `rootOpen_of_docStart`
 
 /-- **What §1's proofs spend.**  `drop=false` is the non-circularity check
     items 242 and 243 also carry: a measurement of what the escape costs may
