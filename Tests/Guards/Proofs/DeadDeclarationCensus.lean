@@ -254,8 +254,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- capstone's path until the gap is closed; A-orphan unmoved.
 -- 2026-12-13 (item 649): population 14517 → 14521 (thm +3: `preprocess_saved_key_line_post`, `preprocess_saved_key_line`,
 -- `flowKey_fold_step`; def +1: `FlowKeyInv`), unreached 6304 → 6308, A-campaign 1492 → 1496 — the same four.
+-- 2026-12-14 (item 650): population 14521 → 14522 (thm +1: `colon_key_line`), unreached 6308 → 6309, A-campaign 1496 → 1497.
 def expectedDeadCensus : String :=
-  "population=14521 thm=10537 def=2592 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6308 thm=4529 A-campaign=1496 A-orphan=88 C-api=1248 D-test-only=483 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14522 thm=10538 def=2592 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6309 thm=4530 A-campaign=1497 A-orphan=88 C-api=1248 D-test-only=483 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
