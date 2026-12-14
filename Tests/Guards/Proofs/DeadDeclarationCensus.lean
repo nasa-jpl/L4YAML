@@ -253,7 +253,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `scanNextToken_keyStack`, `scanNextToken_input`, `flowKeyBase_open`, `flowKeyBase_step`, `keyFrames_of_flowClosed_colon`), on no
 -- capstone's path until the gap is closed; A-orphan unmoved.
 def expectedDeadCensus : String :=
-  "population=14517 thm=10534 def=2591 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6304 thm=4526 A-campaign=1492 A-orphan=88 C-api=1248 D-test-only=483 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14597 thm=10581 def=2618 roots=capstone:28+export:37+blueprint:224(unresolved=5) unreached=6313 thm=4527 A-campaign=1492 A-orphan=88 C-api=1257 D-test-only=483 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
