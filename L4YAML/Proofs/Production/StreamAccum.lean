@@ -35507,10 +35507,10 @@ lemma entryKeyPack_of_dispatch
     (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true)) :
     s'.simpleKey.possible = true → s'.simpleKey.pos.line = s'.line →
       ImplicitKeyPack s' sp_start sp_scan' ∨ KeyPackPunt s' := by
+  intro h_poss h_kline
   have hRF : RouteFree (DocFree s') sp_prep :=
     RouteFree.of_back h_corr h_preprocess hcorr_prep h_nb h_dfb
   have hfree : ∀ a : SurfPos, sp_prep.chars.length ≤ a.chars.length → DocFree s' a := h_fs'
-  intro h_poss h_kline
   by_cases hbs : c = '|' ∨ c = '>'
   · -- Item 65: not a punt.  §8.1's body clears the saved key, so the guard the
     -- consumer passes is already false at a block-scalar park.

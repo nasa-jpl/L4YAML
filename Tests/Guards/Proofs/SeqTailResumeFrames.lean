@@ -4,6 +4,8 @@ public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Output.Events
 
 public meta import L4YAML.Output.Events
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -25,7 +27,7 @@ on its line, so its key LANDS (`[185]` reaches the mapping through
 runs.
 
 Framing the lane pays the landed head and the two-level family with one move:
-the face becomes `ResumeFrames (SeqEntryTail sp_start ke)` — item 108's bottom
+the face becomes `ResumeFrames (SeqEntryTail dF sp_start ke)` — item 108's bottom
 parameter on a THIRD lane, beside the stream and the explicit value line — and
 `ks` lists the still-open mapping levels between the innermost one and the
 collection.  No cover rides here, unlike item 148's: the only consumer of this
@@ -140,10 +142,10 @@ then the two-level family whole. -/
 -- entry's own level is the first mapping level there is.
 example {sp_start sp_scan : SurfPos} {n : Nat}
     (h : ∀ sp_mid, SBlockIndented n .blockIn sp_scan sp_mid →
-      SeqEntryTail sp_start n sp_mid) :
+      SeqEntryTail dF sp_start n sp_mid) :
     -- Item 179: the entry's node reads at the SHIFTED index.
     ∀ sp_m, SBlockNode (n + 1) .blockIn sp_scan sp_m →
-      ResumeFrames (SeqEntryTail sp_start n) [] sp_m :=
+      ResumeFrames (SeqEntryTail dF sp_start n) [] sp_m :=
   fun sp_m h_bn =>
     ResumeFrames.bottom sp_m (h sp_m (SBlockIndented.node n .blockIn sp_scan sp_m h_bn))
 
@@ -158,9 +160,9 @@ example {sp_start sp_scan : SurfPos} {n ke : Nat} {ks : List FrameLevel}
     (h_lt : ∀ fr ∈ ks, fr.width ≤ n)
     (seqF : ∀ sp_mid, SBlockNode n .blockIn sp_scan sp_mid →
       ∀ sp_e, SCompactMapTail n sp_mid sp_e →
-      ResumeFrames (SeqEntryTail sp_start ke) ks sp_e) :
+      ResumeFrames (SeqEntryTail dF sp_start ke) ks sp_e) :
     ∀ sp_m, SBlockNode n .blockIn sp_scan sp_m →
-      ResumeFrames (SeqEntryTail sp_start ke) (FrameLevel.map n :: ks) sp_m :=
+      ResumeFrames (SeqEntryTail dF sp_start ke) (FrameLevel.map n :: ks) sp_m :=
   fun sp_m h_bn =>
     ResumeFrames.level n ks sp_m h_lt (fun sp_end h_tail => seqF sp_m h_bn sp_end h_tail)
 
@@ -172,10 +174,10 @@ example {sp_start sp_scan sp_land sp_key : SurfPos} {n w ke : Nat} {ks : List Fr
     (h_ssl : SSLComments sp_scan sp_land)
     (h_ind' : SIndent w sp_land sp_key)
     (nodeSF : ∀ sp_m, SBlockNode n .blockIn sp_scan sp_m →
-      ResumeFrames (SeqEntryTail sp_start ke) ks sp_m) :
+      ResumeFrames (SeqEntryTail dF sp_start ke) ks sp_m) :
     ∀ sp_v, SBlockMapEntry w sp_key sp_v →
     ∀ sp_e, SCompactMapTail w sp_v sp_e →
-      ResumeFrames (SeqEntryTail sp_start ke) ks sp_e :=
+      ResumeFrames (SeqEntryTail dF sp_start ke) ks sp_e :=
   fun _sp_v h_entry sp_e h_tail =>
     nodeSF sp_e (nestedBlockMap hnw h_ssl
       (SBlockMapEntries_of_compactTail h_ind' h_entry h_tail))
@@ -187,10 +189,10 @@ example {sp_start sp_scan sp_land sp_key : SurfPos} {n w ke : Nat} {ks : List Fr
 example {sp_start sp_land sp_key : SurfPos} {k ke : Nat} {ks : List FrameLevel}
     (h_ind : SIndent k sp_land sp_key)
     (h_seq : ∀ sp_end, SCompactMapTail k sp_land sp_end →
-      ResumeFrames (SeqEntryTail sp_start ke) ks sp_end) :
+      ResumeFrames (SeqEntryTail dF sp_start ke) ks sp_end) :
     ∀ sp_v, SBlockMapEntry k sp_key sp_v →
     ∀ sp_e, SCompactMapTail k sp_v sp_e →
-      ResumeFrames (SeqEntryTail sp_start ke) ks sp_e :=
+      ResumeFrames (SeqEntryTail dF sp_start ke) ks sp_e :=
   resumeMapRouteF h_ind h_seq
 
 -- Ⓔ **The dedenting `-` closes every frame and conses** — the landing reads
@@ -201,12 +203,12 @@ example {sp_start sp_land sp_key : SurfPos} {k ke : Nat} {ks : List FrameLevel}
 example {sp_start sp_scan sp_mid sp_sc sp_scan' : SurfPos} {ke kk : Nat} {ks : List FrameLevel}
     (seqF : ∀ sp_m, SSLComments sp_scan sp_m →
       ∀ sp_e, SCompactMapTail kk sp_m sp_e →
-      ResumeFrames (SeqEntryTail sp_start ke) ks sp_e)
+      ResumeFrames (SeqEntryTail dF sp_start ke) ks sp_e)
     (h_ssl : SSLComments sp_scan sp_mid)
     (h_ind : SIndent ke sp_mid sp_sc) (h_dash : GLit '-' sp_sc sp_scan')
     (h_gnot : GNot SNsChar sp_scan') :
     ∀ sp_final, SBlockIndented ke .blockIn sp_scan' sp_final →
-      ∀ sp_end, SCompactSeqTail ke sp_final sp_end → SLYamlStream sp_start sp_end :=
+      ∀ sp_end, SCompactSeqTail ke sp_final sp_end → DocStream dF sp_start sp_end :=
   seqEntryTail_cons
     ((seqF sp_mid h_ssl sp_mid (SCompactMapTail.nil kk sp_mid)).close)
     h_ind h_dash h_gnot
@@ -221,7 +223,7 @@ example {sp_start sp_scan sp_key sp_ws sp_val sp_land sp_key2 sp_ws2 sp_val2
          sp_park2 sp_mid sp_sc sp_scan' : SurfPos} {n w w2 : Nat}
     -- the park the first `-` opened — `pendingBlock n`'s own entry closure
     (h_close_entry : ∀ sp, SBlockIndented n .blockIn sp_scan sp →
-      ∀ sp_end, SCompactSeqTail n sp sp_end → SLYamlStream sp_start sp_end)
+      ∀ sp_end, SCompactSeqTail n sp sp_end → DocStream dF sp_start sp_end)
     -- `a:` on the indicator's own line, its value awaited
     (h_ind : SIndent w sp_scan sp_key)
     (h_ik : SImplicitKey sp_key sp_ws) (h_lit : GLit ':' sp_ws sp_val)
@@ -237,14 +239,14 @@ example {sp_start sp_scan sp_key sp_ws sp_val sp_land sp_key2 sp_ws2 sp_val2
     (h_ind3 : SIndent n sp_mid sp_sc) (h_dash : GLit '-' sp_sc sp_scan')
     (h_gnot : GNot SNsChar sp_scan') :
     ∀ sp_final, SBlockIndented n .blockIn sp_scan' sp_final →
-      ∀ sp_end, SCompactSeqTail n sp_final sp_end → SLYamlStream sp_start sp_end := by
+      ∀ sp_end, SCompactSeqTail n sp_final sp_end → DocStream dF sp_start sp_end := by
   -- ① the head is free: the entry closure IS the tail at the park's width
-  have f1 : ∀ sp, SBlockIndented n .blockIn sp_scan sp → SeqEntryTail sp_start n sp :=
+  have f1 : ∀ sp, SBlockIndented n .blockIn sp_scan sp → SeqEntryTail dF sp_start n sp :=
     h_close_entry
   -- ② the compact `:` wraps into `[195]`, frames empty
   have f2 : ∀ sp_v, SBlockMapEntry (n+1+w) sp_key sp_v →
       ∀ sp_e, SCompactMapTail (n+1+w) sp_v sp_e →
-      ResumeFrames (SeqEntryTail sp_start n) [] sp_e :=
+      ResumeFrames (SeqEntryTail dF sp_start n) [] sp_e :=
     fun sp_v h_entry sp_e h_tail =>
       ResumeFrames.bottom sp_e
         (f1 sp_e (SBlockIndented.compactMap n .blockIn w sp_scan sp_key sp_e h_ind
@@ -252,34 +254,34 @@ example {sp_start sp_scan sp_key sp_ws sp_val sp_land sp_key2 sp_ws2 sp_val2
   -- ③ the `:` parks the value — `pendingMapValue (n+1+w)`'s `h_seqF`
   have f3 : ∀ sp_m, SBlockNode (n+1+w+1) .blockIn sp_val sp_m →
       ∀ sp_e, SCompactMapTail (n+1+w) sp_m sp_e →
-      ResumeFrames (SeqEntryTail sp_start n) [] sp_e :=
+      ResumeFrames (SeqEntryTail dF sp_start n) [] sp_e :=
     fun sp_m h_nd sp_e h_tail =>
       f2 sp_m (SBlockMapEntry.implicitKeyNode (n+1+w) sp_key sp_ws sp_val sp_m h_ik h_lit
         (SBlockNode_blockIn_to_blockOut h_nd)) sp_e h_tail
   -- ④ hop Ⓑ: the park conses its own level onto the frames
   have f4 : ∀ sp_m, SBlockNode (n+1+w+1) .blockIn sp_val sp_m →
-      ResumeFrames (SeqEntryTail sp_start n) [FrameLevel.map (n+1+w)] sp_m :=
+      ResumeFrames (SeqEntryTail dF sp_start n) [FrameLevel.map (n+1+w)] sp_m :=
     fun sp_m h_bn =>
       ResumeFrames.level (n+1+w) [] sp_m (by simp)
         (fun sp_end h_tail => f3 sp_m h_bn sp_end h_tail)
   -- ⑤ hop Ⓒ: `b` lands one level deeper and closes the awaited node
   have f5 : ∀ sp_v, SBlockMapEntry w2 sp_key2 sp_v →
       ∀ sp_e, SCompactMapTail w2 sp_v sp_e →
-      ResumeFrames (SeqEntryTail sp_start n) [FrameLevel.map (n+1+w)] sp_e :=
+      ResumeFrames (SeqEntryTail dF sp_start n) [FrameLevel.map (n+1+w)] sp_e :=
     fun sp_v h_entry sp_e h_tail =>
       f4 sp_e (nestedBlockMap hn1w2 h_ssl
         (SBlockMapEntries_of_compactTail h_ind2 h_entry h_tail))
   -- ⑥ `b:` parks ITS value in turn — the inner `pendingMapValue`'s `h_seqF`
   have f6 : ∀ sp_m, SBlockNode (w2 + 1) .blockIn sp_val2 sp_m →
       ∀ sp_e, SCompactMapTail w2 sp_m sp_e →
-      ResumeFrames (SeqEntryTail sp_start n) [FrameLevel.map (n+1+w)] sp_e :=
+      ResumeFrames (SeqEntryTail dF sp_start n) [FrameLevel.map (n+1+w)] sp_e :=
     fun sp_m h_nd sp_e h_tail =>
       f5 sp_m (SBlockMapEntry.implicitKeyNode w2 sp_key2 sp_ws2 sp_val2 sp_m h_ik2 h_lit2
         (SBlockNode_blockIn_to_blockOut h_nd)) sp_e h_tail
   -- ⑦ `1` completes the value — `pendingContent.h_seqF`'s reading
   have f7 : ∀ sp_m, SSLComments sp_park2 sp_m →
       ∀ sp_e, SCompactMapTail w2 sp_m sp_e →
-      ResumeFrames (SeqEntryTail sp_start n) [FrameLevel.map (n+1+w)] sp_e :=
+      ResumeFrames (SeqEntryTail dF sp_start n) [FrameLevel.map (n+1+w)] sp_e :=
     fun sp_m h_c sp_e h_tail => f6 sp_m (h_node2 sp_m h_c) sp_e h_tail
   -- ⑧ hop Ⓔ: the `-` closes the inner level, the listed one, and conses
   exact seqEntryTail_cons

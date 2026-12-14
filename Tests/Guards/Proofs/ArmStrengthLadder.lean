@@ -33,14 +33,14 @@ NAMED where it fails.  Counting carriers (item 198), sites (200), conclusions
 | `pendingDocStart` | `scanDocumentStart_simpleKey_false` | no | no | **yes** |
 
 **Item 223 closed the last three rows and the family is uniform**, so the
-reading lives in the library as `PendingNode.arm_tight_or_col` with no
-hypothesis at all, and item 78's nine-arm `PendingNode.arm_or_col` is one
+reading lives in the library as `PendingNodeF.arm_tight_or_col` with no
+hypothesis at all, and item 78's nine-arm `PendingNodeF.arm_or_col` is one
 `And.left` off it.
 
 **A family's uniform reading is as strong as its weakest carrier, and which
 carrier is weakest is a measurement, not a design choice.**  Two of the five
 rows that already paid (`pendingBlock`, `pendingMapValue`) pay by a COLUMN field
-that `PendingNode.arm_or_col` does not read — it takes `Or.inl` off their
+that `PendingNodeF.arm_or_col` does not read — it takes `Or.inl` off their
 `h_sk` instead.  Free strength, discarded at the uniform reading, for want of
 anyone asking which disjunct was cheaper.
 
@@ -138,14 +138,14 @@ projection of the tight one, this module fails. -/
 example (h_noflow : sc.inFlow = false)
     (h : PendingNode sc false sp_start sp_block sp_scan) :
     (sc.simpleKeyAllowed = true ∧ sc.simpleKey.possible = false) ∨ 0 < sp_scan.col :=
-  PendingNode.arm_tight_or_col h_noflow h
+  PendingNodeF.arm_tight_or_col h_noflow h
 
 /-- …and item 78's reading is one `And.left` off it, at every one of the nine
     arms rather than at the four that used to need a projection. -/
 example (h_noflow : sc.inFlow = false)
     (h : PendingNode sc false sp_start sp_block sp_scan) :
     sc.simpleKeyAllowed = true ∨ 0 < sp_scan.col :=
-  (PendingNode.arm_tight_or_col h_noflow h).imp_left And.left
+  (PendingNodeF.arm_tight_or_col h_noflow h).imp_left And.left
 
 /-- The strengthening is not vacuous at the PARK level either: a park carrying
     the loose arm admits a live saved key, and the tight one refuses it.  This is

@@ -20,7 +20,7 @@ numbers that comparison is made of are in hand.
 **§1** re-derives the closes from item 249's trace rather than typing them:
 every site whose spine is `SSLComments ⇒ Stream`, or the value-slot fact, with
 its compositions, and whether the closure the producer hands goes through
-`PendingNode.close_with_ssl`.  **§2** follows each site's callee parameter
+`PendingNodeF.close_with_ssl`.  **§2** follows each site's callee parameter
 through the callee's proof term to every point where it is APPLIED through
 its `SSLComments` or `SBlockIndented` argument — a spend — or passed on to
 another lemma — a hand-off, followed — and at each, with the real local
@@ -55,7 +55,8 @@ namespace Tests.Guards.CloseLandingWidth
 /-- A close on comments: the comments closure, or the value slot handed as a
     fact (item 249's `(fact)` composition at the block landing). -/
 def isClosePair (spine comp : String) : Bool :=
-  spine == "SSLComments ⇒ Stream" ||
+  -- Item 647: a comments closure under the `[206]` premise reads `DocStream`.
+  spine == "SSLComments ⇒ Stream" || spine == "SSLComments ⇒ DocStream" ||
   (spine.startsWith "[col(_)=_+1] SBlockIndented(_,blockOut)" && comp == "(fact)")
 
 def hasDrop (s : String) : Bool := (s.splitOn "scannerDrop").length > 1
@@ -480,10 +481,10 @@ def emptiesOf (c : Name) : MetaM (Array Empty) := do
 def expectedCloses : List String :=
   ["accum_block_pending→accum_block_on_closeThenBlock.h_close_pending [SSLComments ⇒ Stream] comps=SLYamlStream.implicitContinue[S,GStar.cons(SLDocumentPrefix.comments,GStar.nil),GOpt.none,GStar.nil],SLYamlStream.suffixContinue[S,GPlus.mk(SLDocumentSuffix.mk,GStar.nil),GStar.nil,GOpt.none,GStar.nil],SLYamlStream.scannerDrop[S,prem:SSLComments] viaClose=true param=accum_block_on_closeThenBlock.h_close_pending",
    "accum_block_pending→accum_block_on_pendingBlock.h_close_pending [SSLComments ⇒ Stream] comps=SLYamlStream.implicitContinue[S,GStar.cons(SLDocumentPrefix.comments,GStar.nil),GOpt.none,GStar.nil],SLYamlStream.suffixContinue[S,GPlus.mk(SLDocumentSuffix.mk,GStar.nil),GStar.nil,GOpt.none,GStar.nil],SLYamlStream.scannerDrop[S,prem:SSLComments] viaClose=true param=accum_block_on_pendingBlock.h_close_pending",
-   "accum_content_on_noPending→keyctx_of_preprocess.h_close [SSLComments ⇒ Stream] comps=SLYamlStream.implicitContinue[S,GStar.cons(SLDocumentPrefix.comments,GStar.nil),GOpt.none,GStar.nil] viaClose=false param=keyctx_of_preprocess.h_close",
+   "accum_content_on_noPending→keyctx_of_preprocess.h_close [SSLComments ⇒ DocStream] comps=SLYamlStream.implicitContinue[S,GStar.cons(SLDocumentPrefix.comments,GStar.nil),GOpt.none,GStar.nil] viaClose=false param=keyctx_of_preprocess.h_close",
    "accum_flow_open_depth0→flowKeyRoute_of_root.h_close [SSLComments ⇒ Stream] comps=absorb:absorb_stacksB ▹ SLYamlStream.implicitContinue[S,GStar.cons(SLDocumentPrefix.comments,GStar.nil),GOpt.none,GStar.nil],absorb:absorb_stacksB ▹ SLYamlStream.suffixContinue[S,GPlus.mk(SLDocumentSuffix.mk,GStar.nil),GStar.nil,GOpt.none,GStar.nil],absorb:absorb_stacksB ▹ SLYamlStream.scannerDrop[S,prem:SSLComments] viaClose=true param=flowKeyRoute_of_root.h_close",
    -- Item 371: the restated value-line pack (`⇒ Resume(map(_)::[])▹Stream`, `ResumeFrames.one`'s level)
-   "accum_block_pending→accum_block_on_closeThenBlock.h_vslot [[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ Stream | [col(_)=_+1] SBlockIndented(_,blockOut) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream] comps=(fact) viaClose=false param=accum_block_on_closeThenBlock.h_vslot"]
+   "accum_block_pending→accum_block_on_closeThenBlock.h_vslot [[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ DocStream | [col(_)=_+1] SBlockIndented(_,blockOut) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream] comps=(fact) viaClose=false param=accum_block_on_closeThenBlock.h_vslot"]
 -- Item 305: `closeThenBlock`'s `h_vslot` is spent at two more nodes — the first entry's
 -- value-line stack at the landed-`-` arm (`h_slotV`) and at the compact arm, both the slot's
 -- inner pack under `KeyFrames.bottom`: `spends` 8 → 10.
@@ -596,7 +597,9 @@ def expectedLine : String :=
 -- Item 371 (empties=25 → 27, emptyLemmas=6 → 8): the value-line packs end in the one-level
 -- `ResumeFrames`; `question_open_map`'s `h_expl`/`h_closeFV`/`h_framesV` come from the bound tail route `h_route51F`.
   -- 2026-12-03 (item 561): reach 38 → 39, as `StreamCompositions` (`seed_accum`, cause inferred).
-  "closeSites=5 closePairs=6 closePairsD=8 viaClose=3 params=5 spends=20 spendsC=6 spendsE=0 spendsN=14 handoffs=4 carries=0 untyped=1 edges=3 paramsWalked=7 widthInd=5 widthWs=1 widthNone=0 idxDirect=4 idxPacked=1 idxNone=1 cmp=0 cmpSame=0 both=4 bothCmp=0 handInd=3 handDirect=4 handCmp=3 sitesBoth=1 sitesWidth=2 sitesNeither=2 sitesBothAll=0 empties=30 emptyLemmas=9 emptyInd=14 emptyCmp=6 emptySame=2 emptyClose=2 sites=21 pairs=21 pairs21=21 pairs18=19 nonANoDrop=9 reach=39"
+  -- 2026-12-13 (item 647): closePairs 6 → 7, closePairsD 8 → 9, pairs21 21 → 22, pairs18 19 → 20, nonANoDrop 9 → 10 —
+  -- the comments closure is two spines (premised at `keyctx_of_preprocess.h_close`); closeSites and every spend are unmoved.
+  "closeSites=5 closePairs=7 closePairsD=9 viaClose=3 params=5 spends=20 spendsC=6 spendsE=0 spendsN=14 handoffs=4 carries=0 untyped=1 edges=3 paramsWalked=7 widthInd=5 widthWs=1 widthNone=0 idxDirect=4 idxPacked=1 idxNone=1 cmp=0 cmpSame=0 both=4 bothCmp=0 handInd=3 handDirect=4 handCmp=3 sitesBoth=1 sitesWidth=2 sitesNeither=2 sitesBothAll=0 empties=30 emptyLemmas=9 emptyInd=14 emptyCmp=6 emptySame=2 emptyClose=2 sites=21 pairs=21 pairs21=22 pairs18=20 nonANoDrop=10 reach=39"
 
 /-! ## §5 The reading -/
 
@@ -743,7 +746,7 @@ run_cmd Lean.Elab.Command.liftTermElabM do
   -- §3 the empty closes
   let mut emptyLines : Array String := #[]
   let mut empties : Array Empty := #[]
-  let lems := sorted ((reach.push ``PendingNode.close_with_ssl).filter fun n => true)
+  let lems := sorted ((reach.push ``PendingNodeF.close_with_ssl).filter fun n => true)
   let lems := distinctS (lems.map toString) |>.map (·.toName)
   for c in lems do
     let es ← emptiesOf c
@@ -754,7 +757,7 @@ run_cmd Lean.Elab.Command.liftTermElabM do
   let emptyInd := (empties.filter fun e => e.width.startsWith "ind[").size
   let emptyCmp := (empties.filter fun e => e.cmp.startsWith "yes[").size
   let emptySame := (empties.filter fun e => (e.cmp.splitOn "≡").length > 1).size
-  let emptyClose := (empties.filter fun e => e.lem == ``PendingNode.close_with_ssl).size
+  let emptyClose := (empties.filter fun e => e.lem == ``PendingNodeF.close_with_ssl).size
   let got := s!"closeSites={closeSites.size} closePairs={closePairs.size} closePairsD={closePairsD.size} viaClose={viaClose} params={params.size} \
 spends={spends.size} spendsC={spendsC.size} spendsE={spendsE.size} spendsN={spendsN.size} handoffs={handoffs.size} carries={carries.size} untyped={untyped.size} edges={(distinctS w.edges).size} paramsWalked={w.perParam.size} \
 widthInd={widthInd} widthWs={widthWs} widthNone={widthNone} idxDirect={idxDirect} idxPacked={idxPacked} idxNone={idxNone} \
@@ -773,10 +776,12 @@ sites={sites.size} pairs={pairs.size} pairs21={shapeComps.size} pairs18={noDrop.
   -- (2026-10-31, item 412: shapeComps 19 → 20, noDrop 17 → 18 — question_open_map's h_expl gains the chain one frame up,
   --  one new composition shape, as StreamCompositions pins)
   -- (2026-12-07, item 579: 20/20/20/18 → 21/21/21/19 — the virgin park pays `h_res_land`, one new site and shape, as StreamCompositions pins)
-  unless sites.size == 21 && pairs.size == 21 && shapeComps.size == 21 && noDrop.size == 19 do
+  -- Item 647: shapeComps 21 → 22, noDrop 19 → 20 — item 249's `SSLComments` spine is two (premised and unpremised).
+  unless sites.size == 21 && pairs.size == 21 && shapeComps.size == 22 && noDrop.size == 20 do
     throwError "item 249's frame moved under this pass: sites={sites.size} pairs={pairs.size} shapeComps={shapeComps.size} noDrop={noDrop.size}"
   -- (2026-10-31, item 412: aPairs 9 → 10 — the chain one frame up is a new A-pair, as OpenEntryRoute pins)
-  unless aPairs.size == 10 && nonANoDrop.size == 9 do
+  -- Item 647: nonANoDrop 9 → 10 — the same second `SSLComments` spine; it is not an A pair.
+  unless aPairs.size == 10 && nonANoDrop.size == 10 do
     throwError "item 250's frame moved under this pass: aPairs={aPairs.size} nonANoDrop={nonANoDrop.size}"
   let check (name : String) (gotL : Array String) (exp : List String) : MetaM Unit := do
     let gotL := gotL.map (·.trimAscii.toString)

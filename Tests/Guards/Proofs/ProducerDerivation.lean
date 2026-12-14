@@ -9,7 +9,7 @@ import Tests.Guards.Proofs.RepairChoice
 
 Item 240 measured the repair lattice and found the `field` repair breaking
 exactly one definition: `block_dispatch_deferred`, the producer that builds
-the park `PendingNode.pendingFlow`.  That producer is not like the park's
+the park `PendingNodeF.pendingFlow`.  That producer is not like the park's
 consumers.  It holds `ScannerSurfCorr s' sp_scan'`, a correspondence at the
 park's own scan position, so it is the first place in the chain where the datum
 the repair needs — `SLYamlStream sp_start sp_scan'` — might be DERIVED instead
@@ -149,6 +149,9 @@ partial def positionsAux (e : Expr) :
   if (← get).1.contains e then return
   modify fun (s, a, b) => (s.insert e, a, b)
   if e.isAppOfArity ``SLYamlStream 2 then
+    modify fun (s, a, b) => (s, a.push e.appArg!, b)
+  -- Item 647: `DocStream F s e` is `F e → SLYamlStream s e`, read as the stream it guards.
+  if e.isAppOfArity ``L4YAML.Proofs.StreamAccum.DocStream 3 then
     modify fun (s, a, b) => (s, a.push e.appArg!, b)
   if e.isAppOfArity ``ScannerSurfCorr 2 then
     modify fun (s, a, b) => (s, a, b.push e.appArg!)
@@ -325,7 +328,7 @@ def expectedCensus : String :=
 -- 2026-11-25 (item 538, β PR 7): corrHyp 635 → 636 — `TPendingNode.question_step` (StreamBridge) holds `hcorr`: the `?` step,
 -- the twin of `question_open_map`; unreached until the depth-0 fold.
 -- 2026-11-28 (item 546, Row 19): corrHyp 639 → 641 — `TPendingNode.directive_step_docEnd` and `directive_step_park` (StreamBridge) hold `hcorr`: the `%` step
--- behind a `...`, the twin of `PendingNode.dirRoute`'s `pendingDocEnd` arm; unreached until the depth-0 fold.
+-- behind a `...`, the twin of `PendingNodeF.dirRoute`'s `pendingDocEnd` arm; unreached until the depth-0 fold.
 -- 2026-12-02 (item 551): corrHyp 641 → 642 — `HeldTrace.prop_step` (ContentBridge §10b) holds the pre-state's `h_corr`: it pins
 -- the held run's end (`ContentLead.props.h_end`) to the cursor; it concludes the held trace, not a stream.
 -- 2026-12-04 (item 561): streamConcl 92 → 93, pairConcl 1 → 2, pairAny 8 → 9 — `seed_accum` concludes the stream and the cursor tie at the seed, as `initial_stream_and_prefix`.
@@ -348,7 +351,7 @@ def expectedCensus : String :=
 -- 2026-12-13 (item 645): corrHyp 734 → 736 — `scanNextToken_scanBase` and `scanLoop_scanBase` (`ForbiddenFree.lean`) hold a cursor tie and conclude a document base, not a stream.
 -- 2026-12-13 (item 644, over item 646): corrHyp 738 → 742 — four more declarations hold a correspondence hypothesis and conclude no stream; read off the diff in item 648: five new holders, `not_breakBetween_of_line` and `advance_crlf_corr` among them, less the deleted `skip_byte_corr`.
 -- 2026-12-13 (item 646): corrHyp 736 → 738 — `ScanBase.extend` and `BaseFree.back` (`ForbiddenFree.lean`) hold a cursor tie and conclude a document base and the `[206]` premise, not a stream.
-  "corrHyp=744 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+  "corrHyp=755 streamConcl=94 both=45 free=0 pairConcl=2 held=3 pairAny=9"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=
@@ -394,7 +397,7 @@ def expectedProdRing1 : List Name :=
 /-- **The producer's thread leaves β.5's bill and the supplier's does not.**
     Item 240 measured `thread \ T = []`; this is the other side. -/
 -- 2026-10-24 (B3 [66] col-0 threading): union 29 → 24 — the supplier's thread lost `eof_pending` and
--- `accum_structural_pending` (they close through `PendingNode.close_with_sslFrom` now, see RepairChoice); the
+-- `accum_structural_pending` (they close through `PendingNodeF.close_with_sslFrom` now, see RepairChoice); the
 -- producer's own rows are unchanged.
 -- 2026-11-11 (item 484): `accum_step_content_core` joins both the producer's thread and T (prodInT=11 prodOutsideT=9 union=23 unionOutsideT=9 → prodInT=12 prodOutsideT=9 union=24 unionOutsideT=9).
 -- 2026-11-15 (item 520): union 26 → 27 — `accum_step_flow_pairK` joins the thread ∪ producers set inside T.

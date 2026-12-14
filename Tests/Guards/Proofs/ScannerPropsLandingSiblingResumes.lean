@@ -6,6 +6,8 @@ public meta import L4YAML.Output.Events
 public import L4YAML.Output.EventsIx
 
 public meta import L4YAML.Output.EventsIx
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -106,11 +108,11 @@ example {sc : ScannerState} {sp_start sp_p sp_scan : SurfPos}
       ((∃ ks : List FrameLevel, (∀ fr ∈ ks, fr.width ≤ k) ∧
         ∀ sp_v : SurfPos, SBlockMapEntry k sp_p sp_v →
         ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
-        ResumeFrames (SLYamlStream sp_start) ks sp_e) ∨ True) ∧
+        ResumeFrames (DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start) ks sp_e) ∨ True) ∧
       ((∀ nv ∈ L4YAML.Proofs.RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧
         ∀ sp_v : SurfPos, SBlockMapEntry k sp_p sp_v →
         ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
-        KeyFrames (ExplValueLine sp_start nv) ks sp_e) ∨ PackAlt sc) := by
+        KeyFrames (ExplValueLine (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start nv) ks sp_e) ∨ PackAlt sc) := by
   obtain ⟨⟨k, _, _, _, h_resF, h_resFV⟩, _⟩ := h
   -- Item 148: the twin carries the scanner's own stack beside the widths;
   -- a reader that wants only the widths projects past it.
@@ -128,11 +130,11 @@ both — which is why `h_props_key`'s resume branch costs no new lemma. -/
 example {sp_start sp_land sp_prep : SurfPos} {k : Nat} {ks : List FrameLevel}
     (h_ind : SIndent k sp_land sp_prep)
     (cont : ∀ sp_end, SCompactMapTail k sp_land sp_end →
-      ResumeFrames (SLYamlStream sp_start) ks sp_end) :
-    (∀ sp_v, SBlockMapEntry k sp_prep sp_v → SLYamlStream sp_start sp_v) ∧
+      ResumeFrames (DocStream dF sp_start) ks sp_end) :
+    (∀ sp_v, SBlockMapEntry k sp_prep sp_v → DocStream dF sp_start sp_v) ∧
     (∀ sp_v : SurfPos, SBlockMapEntry k sp_prep sp_v →
      ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
-     ResumeFrames (SLYamlStream sp_start) ks sp_e) :=
+     ResumeFrames (DocStream dF sp_start) ks sp_e) :=
   ⟨resumeMapRoute h_ind cont, resumeMapRouteF h_ind cont⟩
 
 /-! ## §4 The handoff: the pack's payload IS `ImplicitKeyPack`'s
@@ -164,12 +166,12 @@ example {sp_start sp_p sp_prep sp_scan' : SurfPos} {k : Nat} {ks : List FrameLev
     (h_lt : ∀ fr ∈ ks, fr.width ≤ k)
     (routeF : ∀ sp_v : SurfPos, SBlockMapEntry k sp_p sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
-      ResumeFrames (SLYamlStream sp_start) ks sp_e)
+      ResumeFrames (DocStream dF sp_start) ks sp_e)
     (h_ik : SImplicitKey sp_p sp_prep)
     (h_lit : GLit ':' sp_prep sp_scan') :
     -- Item 179: the entry's value reads at the SHIFTED index.
     ∀ sp_mid : SurfPos, SBlockNode (k + 1) .blockIn sp_scan' sp_mid →
-    ResumeFrames (SLYamlStream sp_start) (FrameLevel.map k :: ks) sp_mid :=
+    ResumeFrames (DocStream dF sp_start) (FrameLevel.map k :: ks) sp_mid :=
   fun sp_mid h_node =>
     ResumeFrames.level k ks sp_mid h_lt
       (fun sp_end h_tail =>

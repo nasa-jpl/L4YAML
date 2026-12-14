@@ -20,7 +20,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Item 23 gave the indented entry's inline value a reading at the entry's own
 index, and named four ways for that reading to be unavailable.  The first was
 not about the reading at all: `&`/`!` do not complete a value, they open a
-`[96] c-ns-properties` run that item 12 PARKS, and `PendingNode.pendingProps`
+`[96] c-ns-properties` run that item 12 PARKS, and `PendingNodeF.pendingProps`
 routed the eventually-decorated node through a closure typed at
 `SBlockNode 0 .blockIn`.  So the obstruction was in the pending, one step
 before the content — `  - &a v` deferred even though `  - v` composed.
@@ -102,7 +102,7 @@ the run costs the `SFlowContent` reading and nothing else. -/
 /-! ## §4  The run with no value, siblings, and the mapping twin
 
 `[161]`'s `( c-ns-properties e-scalar )` arm closes a run that never gets a
-value (`PendingNode.propsClose`, now at every index).  A sibling `-` re-opens
+value (`PendingNodeF.propsClose`, now at every index).  A sibling `-` re-opens
 rather than snocs — the props route carries the stream closure only — and the
 mapping indicators reach the same run through `pendingMapValue`. -/
 

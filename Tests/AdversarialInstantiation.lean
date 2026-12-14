@@ -3215,6 +3215,13 @@ lemma entryQC : SBlockMapEntry 0 ⟨['?', '\n', ':', '\n'], 0⟩ ⟨[], 0⟩ :=
     (SIndent.zero _) (GLit.mk ['\n'] 0)
     (SBlockIndented.empty 0 .blockOut _ _ (sslBreak1 []))
 
+/-- A span whose text holds neither `-` nor `.` holds no `[206]` line start. -/
+lemma free_of_noMarkerChar {s s' : SurfPos} (h1 : s.chars.count '-' = 0) (h2 : s.chars.count '.' = 0) :
+    SForbiddenFree s s' := by
+  intro pre post h _ _ hf
+  rw [h] at h1 h2
+  cases hf <;> simp [List.count_append, List.count_cons] at h1 h2
+
 /-- The whole stream `?⏎`: one bare document, a block mapping at indent 0 with `entryQ` —
     the route's conclusion at `entryQ`'s endpoint, established from the characters. -/
 lemma streamQ : SLYamlStream ⟨['?', '\n'], 0⟩ ⟨[], 0⟩ :=
@@ -3222,7 +3229,8 @@ lemma streamQ : SLYamlStream ⟨['?', '\n'], 0⟩ ⟨[], 0⟩ :=
     (GOpt.some _ _ (SLAnyDocument.bare _ _ (SLBareDocument.mk _ _
       (SBlockNode.blockMap 0 .blockIn 0 _ _ _ _ (GOpt.none _)
         (SSLComments.startOfLine _ _ (GStar.nil _))
-        (SBlockMapEntries.single 0 _ _ _ (SIndent.zero _) entryQ)))))
+        (SBlockMapEntries.single 0 _ _ _ (SIndent.zero _) entryQ))
+      (free_of_noMarkerChar (by decide) (by decide)))))
     (GStar.nil _)
 
 /-- …and the whole stream `?⏎:⏎`, the same way over `entryQC`. -/
@@ -3231,7 +3239,8 @@ lemma streamQC : SLYamlStream ⟨['?', '\n', ':', '\n'], 0⟩ ⟨[], 0⟩ :=
     (GOpt.some _ _ (SLAnyDocument.bare _ _ (SLBareDocument.mk _ _
       (SBlockNode.blockMap 0 .blockIn 0 _ _ _ _ (GOpt.none _)
         (SSLComments.startOfLine _ _ (GStar.nil _))
-        (SBlockMapEntries.single 0 _ _ _ (SIndent.zero _) entryQC)))))
+        (SBlockMapEntries.single 0 _ _ _ (SIndent.zero _) entryQC))
+      (free_of_noMarkerChar (by decide) (by decide)))))
     (GStar.nil _)
 
 /-- The stream-closing half item 342 had put in the witness is the CONSUMER's: from the
@@ -10021,19 +10030,19 @@ example (n nv : Nat) (sc : L4YAML.Scanner.ScannerState) (sp_start sp_q sp_scan s
   up nv hmem hne sp_m (SBlockMapEntry.explicitEmpty n sp_q sp_scan sp_m h_qlit h_key)
     sp_i sp_c h_ind h_lit sp_v h_val
 
-example (n nv : Nat) (sc : L4YAML.Scanner.ScannerState) (sp_start sp_q sp_scan sp_m sp_i sp_c sp_v : SurfPos)
+example (F : SurfPos → Prop) (n nv : Nat) (sc : L4YAML.Scanner.ScannerState) (sp_start sp_q sp_scan sp_m sp_i sp_c sp_v : SurfPos)
     (hmem : nv ∈ markedCols sc)
     (h_qlit : GLit '?' sp_q sp_scan) (h_key : SBlockIndented n .blockOut sp_scan sp_m)
     (h_ind : SIndent nv sp_m sp_i) (h_lit : GLit ':' sp_i sp_c)
     (h_val : SBlockIndented nv .blockOut sp_c sp_v)
     (route : ∀ sp_v : SurfPos, SBlockMapEntry n sp_q sp_v →
-      ∀ sp_e : SurfPos, SCompactMapTail n sp_v sp_e → SLYamlStream sp_start sp_e)
+      ∀ sp_e : SurfPos, SCompactMapTail n sp_v sp_e → DocStream F sp_start sp_e)
     (up : ∀ nv ∈ markedCols sc, nv ≠ n →
       ∀ sp_v : SurfPos, SBlockMapEntry n sp_q sp_v →
       ∀ sp_i sp_c : SurfPos, SIndent nv sp_v sp_i → GLit ':' sp_i sp_c →
       ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) :
-    ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v :=
+      ResumeFrames (DocStream F sp_start) [FrameLevel.map nv] sp_w) :
+    ResumeFrames (DocStream F sp_start) [FrameLevel.map nv] sp_v :=
   explEntryChain_of_keyContent h_qlit route up nv hmem sp_m h_key sp_i sp_c h_ind h_lit sp_v h_val
 
 example (n : Nat) (sp_start sp_q sp_scan sp_m : SurfPos)
@@ -10309,11 +10318,11 @@ example (sc s' : L4YAML.Scanner.ScannerState) (ns : List Nat) (hdom : MarkedCols
 
 -- (iv) the `?`/`:` landing: the chain over the landed `[188]` entry from the chain over the slot's
 -- content (`slotChainMap`, the term the undomained twin already spent), for the consed list.
-example (nv k : Nat) (hnk : nv + 1 ≤ k) (nsU : List Nat) (sp_start sp_scan sp_mid sp_ind : SurfPos)
+example (F : SurfPos → Prop) (nv k : Nat) (hnk : nv + 1 ≤ k) (nsU : List Nat) (sp_start sp_scan sp_mid sp_ind : SurfPos)
     (h_ssl : SSLComments sp_scan sp_mid) (h_ind : SIndent k sp_mid sp_ind)
-    (kv : ∀ sp_m : SurfPos, SBlockIndented nv .blockOut sp_scan sp_m → ExplValueLine sp_start nv sp_m)
-    (kvU : ∀ x ∈ nsU, ∀ sp_m : SurfPos, SBlockIndented nv .blockOut sp_scan sp_m → ExplValueLine sp_start x sp_m) :
-    ∀ x ∈ nv :: nsU, ∀ sp_v : SurfPos, SBlockMapEntry k sp_ind sp_v → ExplValueLine sp_start x sp_v :=
+    (kv : ∀ sp_m : SurfPos, SBlockIndented nv .blockOut sp_scan sp_m → ExplValueLine F sp_start nv sp_m)
+    (kvU : ∀ x ∈ nsU, ∀ sp_m : SurfPos, SBlockIndented nv .blockOut sp_scan sp_m → ExplValueLine F sp_start x sp_m) :
+    ∀ x ∈ nv :: nsU, ∀ sp_v : SurfPos, SBlockMapEntry k sp_ind sp_v → ExplValueLine F sp_start x sp_v :=
   slotChainMap hnk h_ssl h_ind (by
     rintro x hx
     rcases List.mem_cons.mp hx with rfl | hx'
@@ -16411,7 +16420,8 @@ example {sp_base : SurfPos} {ev : List Event} (sc : ScannerState)
         (if s_prep.allowDirectives then
           { s_prep with allowDirectives := false, documentEverStarted := true }
         else s_prep) c = .ok (some s'))
-    (h_close : s'.flowLevel = 0) (h_ev : ev ≠ []) :
+    (h_close : s'.flowLevel = 0) (h_ev : ev ≠ [])
+    (h_dfb : ∀ e, L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s' e → L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc e) :
     ∃ ev_g sp_tok, TFlowContent 0 .flowOut sp_base sp_tok (ev ++ ev_g) := by
   have nil0 : ∀ {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
       TFlowStackB 0 0 ks km tl a b c e → e = [] := by
@@ -16420,7 +16430,7 @@ example {sp_base : SurfPos} {ev : List Event} (sc : ScannerState)
     | nil => rfl
     | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
   obtain ⟨_, _, _, _, ev_g, _, _, _, h, _⟩ :=
-    accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
+    accum_step_flow_pairK (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
       h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
       h_str_none h_dispatch
   rcases h with ⟨_, _, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, _, h⟩
@@ -16684,8 +16694,8 @@ example {sp_start : L4YAML.Surface.SurfPos} {sc s' : ScannerState} {c : Char}
     (arm : FlowArm sc s' c sp_block sp_flow sp_scan sp_block' sp_flow') :
     FlowStackK sp_start s' fl ks tl sp_block' sp_flow' ∧
       FlowArm sc s' c sp_block sp_flow sp_scan sp_block' sp_flow' := by
-  obtain ⟨n, kc, km, g, s0, hb⟩ := hK
-  exact FlowStackK.withArm n kc km g s0 arm hb
+  obtain ⟨n, kc, km, g, s0, hdf, hb⟩ := hK
+  exact FlowStackK.withArm n kc km g s0 hdf arm hb
 -- `head?_dropWhile_not`'s three shapes: nothing, the first non-satisfying element, a one-element list
 example : (([] : List Nat).dropWhile (· == 0)).head? = none := rfl
 example : (([0, 0, 1, 0] : List Nat).dropWhile (· == 0)).head? = some 1 := rfl
@@ -22329,7 +22339,8 @@ example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : Sca
           { s_prep with allowDirectives := false, documentEverStarted := true }
         else s_prep) c = .ok (some s'))
     (h_in : 0 < sc.flowLevel) (h_close : s'.flowLevel = 0) (h_ev : ev ≠ [])
-    (hC : FlowCoupled sc sp_flow sp_scan ev_pre ev p) :
+    (hC : FlowCoupled sc sp_flow sp_scan ev_pre ev p)
+    (h_dfb : ∀ e, L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s' e → L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc e) :
     ∃ ev_g sp_tok, TFlowContent 0 .flowOut sp_base sp_tok (ev ++ ev_g) ∧
       goOut s'.tokens.toList [] = (ev_pre ++ (ev ++ ev_g), p) := by
   have nil0 : ∀ {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
@@ -22339,7 +22350,7 @@ example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : Sca
     | nil => rfl
     | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
   obtain ⟨_, _, _, _, ev_g, _, _, _, h, _, _, _, hc⟩ :=
-    accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
+    accum_step_flow_pairK (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
       h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
       h_str_none h_dispatch
   have hgo := ((hc ev_pre p).1 h_in hC).2 h_close
@@ -22372,7 +22383,8 @@ example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : Sca
           { s_prep with allowDirectives := false, documentEverStarted := true }
         else s_prep) c = .ok (some s'))
     (h_in : 0 < sc.flowLevel) (h_close : s'.flowLevel = 0) (h_ev : ev ≠ [])
-    (hC : FlowCoupled sc sp_flow sp_scan ev_pre ev p) :
+    (hC : FlowCoupled sc sp_flow sp_scan ev_pre ev p)
+    (h_dfb : ∀ e, L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s' e → L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc e) :
     ∃ ev_g, ∀ sp_x, ScannerSurfCorr s' sp_x → TFlowContent 0 .flowOut sp_base sp_x (ev ++ ev_g) ∧
       goOut s'.tokens.toList [] = (ev_pre ++ (ev ++ ev_g), p) := by
   have nil0 : ∀ {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
@@ -22382,7 +22394,7 @@ example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : Sca
     | nil => rfl
     | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
   obtain ⟨_, _, _, _, ev_g, _, _, _, h, _, _, _, hc⟩ :=
-    accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
+    accum_step_flow_pairK (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
       h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
       h_str_none h_dispatch
   have hgo := ((hc ev_pre p).1 h_in hC).2 h_close
@@ -22431,12 +22443,13 @@ example {sp_base : SurfPos} {d : Nat} {ev ev_pre : List Event} {p : List String}
           { s_prep with allowDirectives := false, documentEverStarted := true }
         else s_prep) = false)
     (hd : sc.flowLevel = d + 1)
-    (hC : FlowCoupled sc sp_flow sp_scan ev_pre ev p) :
+    (hC : FlowCoupled sc sp_flow sp_scan ev_pre ev p)
+    (h_dfb : ∀ e, L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s' e → L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc e) :
     ∃ sp_flow' sp_scan' ev_n,
       TFlowStackK sp_start s' s'.flowLevel s'.flowStack (tailOf s'.tokens) sp_block sp_base sp_flow' (ev ++ ev_n) ∧
       FlowCoupled s' sp_flow' sp_scan' ev_pre (ev ++ ev_n) p := by
   obtain ⟨_, _, f, sn, ev_n, _, _, _, _, _, _, hK, hc⟩ :=
-    accum_step_content_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
+    accum_step_content_pairK (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
       h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_flow_none h_blk_none h_adj
       h_bare h_base h_mono h_dispatch h_str_none h_not_doc hd
   exact ⟨f, sn, ev_n, hK, hc ev_pre p hC⟩
@@ -22590,13 +22603,14 @@ lemma key_step_pair {sp_base : SurfPos} {ev ev_pre : List Event} {p : List Strin
     (h_cf : L4YAML.Proofs.ColFloor.ColFloor sc) (h_lkt : L4YAML.Proofs.ScalarWalkColFloor.LiveKeyTop sc)
     (h_pos : 0 < sc.flowLevel)
     (h_akpi : AllKeysPlaceholderInv sc)
-    (h_coupled : FlowCoupled sc sp_flow sp_scan ev_pre ev p) :
+    (h_coupled : FlowCoupled sc sp_flow sp_scan ev_pre ev p)
+    (h_dfb : ∀ e, L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s' e → L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc e) :
     ∃ sp_block' sp_flow' sp_scan' ev_g,
       TFlowStackK sp_start s' s'.flowLevel s'.flowStack (tailOf s'.tokens) sp_block' sp_base sp_flow'
         (ev ++ ev_g) ∧
       FlowCoupled s' sp_flow' sp_scan' ev_pre (ev ++ ev_g) p := by
   obtain ⟨_, b, f, sn, ev_g, _, _, _, hK, _, _, _, hHg⟩ :=
-    accum_step_key_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_kbc h_scf
+    accum_step_key_pairK (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_kbc h_scf
       h_stack h_flowK h_pending h_corr h_interior h_preprocess h_dn h_fv h_str_none h_dispatch h_bare
       h_base h_mono h_sound h_cf h_lkt h_pos
   exact ⟨b, f, sn, ev_g, hK, key_step_coupled h_pos h_akpi h_preprocess h_dispatch hHg h_coupled f sn⟩
@@ -22724,6 +22738,7 @@ lemma flowStep_F0 (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNextTo
   have h_interior : sc.flowLevel ≥ 1 → InteriorGap sc (tailOf sc.tokens) sp_flow sp_scan ∧
       LastTokenReal sc.tokens ∧ sc.allowDirectives = false := fun _ => h_int
   obtain ⟨d, hd⟩ : ∃ d, sc.flowLevel = d + 1 := ⟨sc.flowLevel - 1, by omega⟩
+  have h_ok₀ := h_ok
   unfold scanNextToken at h_ok
   simp only [bind, Except.bind, pure, Except.pure] at h_ok
   split at h_ok
@@ -22760,7 +22775,7 @@ lemma flowStep_F0 (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNextTo
               · rename_i s_flow_out h_flow_disp
                 have h := Except.ok.inj h_ok; injection h with h; subst h
                 obtain ⟨g', bl', fl', sn', ev_g, q1, q2, _, q4, _, q6, q7, q8⟩ :=
-                  accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_flow_out c_pre
+                  accum_step_flow_pairK (h_dfb := fun e => L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree.back_step h_corr h_ok₀ h_pre (fun ⟨h0, hb⟩ => by have := L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.dispatchStructural_none_not_boundary h_str_eq; simp [h0, hb] at this)) sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_flow_out c_pre
                     h_stream h_stack h_flowK h_pending h_corr h_interior h_pre b.sound h_dn h_fv h_bare
                     b.base b.mono h_str_eq h_flow_disp
                 rcases q4 with ⟨_, sb, hsb, hK⟩ | ⟨h0, _⟩
@@ -22776,7 +22791,7 @@ lemma flowStep_F0 (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNextTo
                   · rename_i s_blk h_blk
                     have h := Except.ok.inj h_ok; injection h with h; subst h
                     obtain ⟨g', bl', fl', sn', ev_g, q1, q2, _, hK, _, q6, q7, hHg⟩ :=
-                      accum_step_key_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_blk c_pre
+                      accum_step_key_pairK (h_dfb := fun e => L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree.back_step h_corr h_ok₀ h_pre (fun ⟨h0, hb⟩ => by have := L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.dispatchStructural_none_not_boundary h_str_eq; simp [h0, hb] at this)) sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_blk c_pre
                         h_stream b.kbc b.scf h_stack h_flowK h_pending h_corr h_interior h_pre h_dn h_fv
                         h_str_eq h_blk h_bare b.base b.mono b.sound b.cf b.lkt (by omega)
                     exact ⟨g', bl', sp_base, fl', sn', ev_pre, ev ++ ev_g, p, q1, q2, hK, q6, q7 (by omega),
@@ -22807,7 +22822,7 @@ lemma flowStep_F0 (sp_start : SurfPos) (sc s' : ScannerState) (h_ok : scanNextTo
                             exact dispatchStructural_none_not_doc_boundary h_str_eq hcol
                           · exact dispatchStructural_none_not_doc_boundary h_str_eq
                         obtain ⟨g', bl', fl', sn', ev_n, q1, q2, _, q4, q5, hbl, hK, q8⟩ :=
-                          accum_step_content_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_cnt c_pre
+                          accum_step_content_pairK (h_dfb := fun e => L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree.back_step h_corr h_ok₀ h_pre (fun ⟨h0, hb⟩ => by have := L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.dispatchStructural_none_not_boundary h_str_eq; simp [h0, hb] at this)) sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_cnt c_pre
                             h_stream h_stack h_flowK h_pending h_corr h_interior h_pre b.sound h_dn h_fv
                             h_flow_none h_blk_none h_adj h_bare b.base b.mono h_cnt h_str_eq h_not_doc hd
                         subst hbl
@@ -22980,10 +22995,11 @@ example {sp_start sp_gram sp_block sp_base sp_flow sp_scan sp_blockT : SurfPos} 
     (h_closed : TLYamlStream sp_start sp_blockT ev_c)
     (h_go : goOut s_pre.tokens.toList [] = (ev_c ++ ev_o, []))
     (h_route : ∀ sp_prep, ScannerSurfCorr s_pre sp_prep → FlowRoute sp_start sp_prep m (ev_c ++ ev_o))
-    (h_m : m ≤ minContentIndentOf s') :
+    (h_m : m ≤ minContentIndentOf s')
+    (h_dfb : ∀ e, L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s' e → L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc e) :
     FlowInv sp_start s' := by
   obtain ⟨g', bl', fl', sn', ev_g, q1, q2, _, q4, _, q6, q7, q8⟩ :=
-    accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s' c
+    accum_step_flow_pairK (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s' c
       h_stream h_stack h_flowK (fun _ => h_pending) h_corr (fun h => by omega) h_pre b.sound h_dn h_fv h_bare
       b.base b.mono h_str h_disp
   rcases q4 with ⟨_, sb, hsb, hK⟩ | ⟨h0', _⟩
@@ -23123,7 +23139,7 @@ lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_
   subst hb'
   have h_flowT : TFlowStackK ⟨"--- [a]".toList, 0⟩ s1 s1.flowLevel s1.flowStack (tailOf s1.tokens) bl' bl' fl' [] := by
     refine ⟨a3, ?_⟩
-    obtain ⟨n, kc, km, g, s0, hB, hsz, _⟩ := a3
+    obtain ⟨n, kc, km, g, s0, _, hB, hsz, _⟩ := a3
     have hks : s1.flowStack = #[] := Array.eq_empty_of_size_eq_zero (by omega)
     rw [hfl0, hks] at hB ⊢
     generalize tailOf s1.tokens = tl at hB ⊢
@@ -23336,7 +23352,7 @@ lemma seed_openFacts (input : String) (s_prep : ScannerState) (c : Char)
   have h_flowT : TFlowStackK ⟨input.toList, 0⟩ (StreamBridge.scanSeed input) (StreamBridge.scanSeed input).flowLevel
       (StreamBridge.scanSeed input).flowStack (tailOf (StreamBridge.scanSeed input).tokens) sp sp sp [] := by
     refine ⟨s_fl, ?_⟩
-    obtain ⟨n, kc, km, g, s0, hB, hsz, _⟩ := s_fl
+    obtain ⟨n, kc, km, g, s0, _, hB, hsz, _⟩ := s_fl
     have hks : (StreamBridge.scanSeed input).flowStack = #[] := Array.eq_empty_of_size_eq_zero (by omega)
     rw [h0, hks] at hB ⊢
     generalize tailOf (StreamBridge.scanSeed input).tokens = tl at hB ⊢
@@ -23637,7 +23653,7 @@ example {sp_start sp_block sp_flow : SurfPos} {sc : ScannerState} (h0 : sc.flowL
     (h : FlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_flow) :
     TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_block sp_flow [] := by
   refine ⟨h, ?_⟩
-  obtain ⟨n, kc, km, g, s0, hB, hsz, _⟩ := h
+  obtain ⟨n, kc, km, g, s0, _, hB, hsz, _⟩ := h
   have hks : sc.flowStack = #[] := Array.eq_empty_of_size_eq_zero (by omega)
   rw [h0, hks] at hB ⊢
   generalize tailOf sc.tokens = tl at hB ⊢
@@ -29205,9 +29221,9 @@ def EVL (S : SurfPos → SurfPos → Prop) (sp_start : SurfPos) (nv : Nat) (sp_e
   ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
   ResumeFrames (S sp_start) [FrameLevel.map nv] sp_w
 
-/-- At the ambient stream it IS the library's predicate. -/
-example (sp_start : SurfPos) (nv : Nat) (sp_e : SurfPos) :
-    EVL SLYamlStream sp_start nv sp_e = ExplValueLine sp_start nv sp_e := rfl
+/-- At the document stream it IS the library's predicate. -/
+example (F : SurfPos → Prop) (sp_start : SurfPos) (nv : Nat) (sp_e : SurfPos) :
+    EVL (DocStream F) sp_start nv sp_e = ExplValueLine F sp_start nv sp_e := rfl
 
 /-- The candidate, item 610's NEXT verbatim, over `S`. -/
 def TailRide (S : SurfPos → SurfPos → Prop) : Prop :=
@@ -33103,8 +33119,24 @@ def walk (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat 
             else n := n + 1
         | _, _ => pure ()
   return (n, pairs, bad, land, mk, mkBad)
-#eval walk [0] P234.rows
-#eval walk [1, 2] P234.rows
+/-- The last component is the control: every marker's step has an end it does not carry back. -/
+def g1 : Bool := walk [0] P234.rows == (2873, 16303, 0, 0, 376, 376)
+def g2 : Bool := walk [1, 2] P234.rows == (4512, 19794, 0, 0, 412, 412)
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+/-- The transport, as the library states it. -/
+example {sc s' s_pre : ScannerState} {sp e : L4YAML.Surface.SurfPos} {c : Char}
+    (hcorr : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp)
+    (hok : scanNextToken sc = .ok (some s'))
+    (hpre : scanNextToken_preprocess sc = .ok (some (s_pre, c)))
+    (hnb : ¬ (s_pre.col = 0 ∧ atDocumentBoundary s_pre = true))
+    (h : L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s' e) :
+    L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc e :=
+  L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree.back_step hcorr hok hpre hnb h
+/-- `[207]` as the grammar now states it: a bare document's span holds no `[206]` line start. -/
+example {s s' : L4YAML.Surface.SurfPos} (h : L4YAML.Surface.SLBareDocument s s') :
+    L4YAML.Surface.SForbiddenFree s s' := by
+  cases h with | mk _ hf => exact hf
 end P247
 
 namespace P238Test
@@ -33835,6 +33867,11 @@ def testBaseParts (state : IO.Ref TestCollector) : IO Unit := do
   check state "P246 G2 states advanced by 1 / 2 characters: 4924 steps, 4512 dispatches that are no marker's, 412 markers', the same" P246.g2
   check state "P246 G3 4152 reached states: the input base is at or before the cursor" P246.g3
 end P246Test
+namespace P247Test
+def testPremiseStep (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P247 G1 2873 returned steps that are no marker's: the premise at the returned state carries back to the start and reads at the landing on 16303 (step, end) pairs; control: none of the 376 markers' carries back" P247.g1
+  check state "P247 G2 states advanced by 1 / 2 characters: 4512 steps, 19794 pairs, 412 markers', the same" P247.g2
+end P247Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -34382,6 +34419,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P244Test.testLineCount state
   P245Test.testScanBase state
   P246Test.testBaseParts state
+  P247Test.testPremiseStep state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

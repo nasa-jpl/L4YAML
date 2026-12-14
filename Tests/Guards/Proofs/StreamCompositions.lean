@@ -270,7 +270,8 @@ partial def concludesStream (t : Expr) : MetaM Bool := do
     let b := b.consumeMData
     match b.getAppFn with
     | .const n _ =>
-      if n == ``SLYamlStream || n == ``ResumeFrames || n == ``KeyFrames || n == ``ExplValueLine || n == ``SeqEntryTail then
+      -- Item 647: `DocStream` is the stream under the `[206]` premise.
+      if n == ``SLYamlStream || n == ``DocStream || n == ``ResumeFrames || n == ``KeyFrames || n == ``ExplValueLine || n == ``SeqEntryTail then
         return true
       if (n == ``And || n == ``Or) && b.getAppNumArgs == 2 then
         return (← concludesStream (b.getArg! 0)) || (← concludesStream (b.getArg! 1))
@@ -589,7 +590,7 @@ def traceProducer (table : Std.HashMap Name (Array Closure)) (walked : Array Nam
     let skip (n : Name) : Bool :=
       n == ``And.intro || n == ``Or.inl || n == ``Or.inr || n == ``Exists.intro ||
       (n.toString.splitOn ".match_").length > 1 || n.isInternal ||
-      (`L4YAML.Proofs.StreamAccum.PendingNode).isPrefixOf n || n == ``FlowBaseRoutes.mk
+      (`L4YAML.Proofs.StreamAccum.PendingNodeF).isPrefixOf n || n == ``FlowBaseRoutes.mk
     forEachExpr' body fun e => do
       if let .const n _ := e.getAppFn then
         if e.isApp then
@@ -629,28 +630,30 @@ perturbed by `perturb.sh`, and each perturbation must throw. -/
 -- `SCompactMapTail` tail and its `h_closeFV`/`h_framesV` are built from the bound tail route.
 -- 2026-10-29 (item 388): the mapping park's `h_close` / `h_closeF` sites read `SBlockNode(_+1,blockOut)` — the
 -- grammar's `[187]` context; segments and compositions unchanged.
+-- 2026-12-13 (item 647): bare-document routes read `DocStream`; the `---` park's route takes the block node.  Segments and
+-- compositions unchanged.
 def expectedSites : List String :=
-  [ "question_open_map:pendingMapValue.h_close [SBlockNode(_+1,blockOut) ⇒ Stream] segments=2 comps=1",
-    "question_open_map:pendingMapValue.h_ivl [[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ Stream] segments=2 comps=1",
-    "question_open_map:pendingMapValue.h_expl [SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Stream | SBlockMapEntry(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream] segments=2 comps=1 NEW",
-    "question_open_map:pendingMapValue.h_vslot [[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ Stream] segments=2 comps=1",
-    "question_open_map:pendingMapValue.h_closeF [SBlockNode(_+1,blockOut) ⇒ Resume(map(_)::_)▹Stream] segments=2 comps=1 NEW",
-    "question_open_map:pendingMapValue.h_frames [SSLComments ⇒ Resume(_)▹Stream] segments=2 comps=1 NEW",
+  [ "question_open_map:pendingMapValue.h_close [SBlockNode(_+1,blockOut) ⇒ DocStream] segments=2 comps=1",
+    "question_open_map:pendingMapValue.h_ivl [[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ DocStream] segments=2 comps=1",
+    "question_open_map:pendingMapValue.h_expl [SBlockMapEntry(_) > SCompactMapTail(_) ⇒ DocStream | SBlockMapEntry(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream] segments=2 comps=1 NEW",
+    "question_open_map:pendingMapValue.h_vslot [[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ DocStream] segments=2 comps=1",
+    "question_open_map:pendingMapValue.h_closeF [SBlockNode(_+1,blockOut) ⇒ Resume(map(_)::_)▹DocStream] segments=2 comps=1 NEW",
+    "question_open_map:pendingMapValue.h_frames [SSLComments ⇒ Resume(_)▹DocStream] segments=2 comps=1 NEW",
     "question_open_map:pendingMapValue.h_closeFV [SBlockNode(_+1,blockIn) ⇒ Key(_)▹ExplValueLine(_)] segments=2 comps=1",
     "question_open_map:pendingMapValue.h_framesV [SSLComments ⇒ Key(_)▹ExplValueLine(_)] segments=2 comps=1",
-    "colon_open_map:pendingMapValue.h_close [SBlockNode(_+1,blockOut) ⇒ Stream] segments=2 comps=1",
-    "colon_open_map:pendingMapValue.h_closeF [SBlockNode(_+1,blockOut) ⇒ Resume(map(_)::_)▹Stream] segments=2 comps=1 NEW",
-    "colon_open_map:pendingMapValue.h_frames [SSLComments ⇒ Resume(_)▹Stream] segments=2 comps=1 NEW",
-    "content_dispatch_after_close→content_dispatch_routed.h_route [SBlockNode(0,blockIn) ⇒ Stream] segments=1 comps=1",
-    "accum_content_on_noPending→keyctx_of_preprocess.h_close [SSLComments ⇒ Stream] segments=1 comps=1",
+    "colon_open_map:pendingMapValue.h_close [SBlockNode(_+1,blockOut) ⇒ DocStream] segments=2 comps=1",
+    "colon_open_map:pendingMapValue.h_closeF [SBlockNode(_+1,blockOut) ⇒ Resume(map(_)::_)▹DocStream] segments=2 comps=1 NEW",
+    "colon_open_map:pendingMapValue.h_frames [SSLComments ⇒ Resume(_)▹DocStream] segments=2 comps=1 NEW",
+    "content_dispatch_after_close→content_dispatch_routed.h_route [SBlockNode(0,blockIn) ⇒ DocStream] segments=1 comps=1",
+    "accum_content_on_noPending→keyctx_of_preprocess.h_close [SSLComments ⇒ DocStream] segments=1 comps=1",
     "accum_flow_open_depth0→flowKeyRoute_of_root.h_close [SSLComments ⇒ Stream] segments=3 comps=3",
     "accum_block_pending→accum_block_on_closeThenBlock.h_close_pending [SSLComments ⇒ Stream] segments=4 comps=3",
     "accum_block_pending→accum_block_on_pendingBlock.h_close_pending [SSLComments ⇒ Stream] segments=3 comps=3",
-    "accum_block_pending→accum_block_on_closeThenBlock.h_vslot [[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ Stream | [col(_)=_+1] SBlockIndented(_,blockOut) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream] segments=2 comps=2",
+    "accum_block_pending→accum_block_on_closeThenBlock.h_vslot [[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ DocStream | [col(_)=_+1] SBlockIndented(_,blockOut) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream] segments=2 comps=2",
     "accum_structural_pending→dispatch_new_pending.h_dir_route [SLDirectiveDocument ⇒ Stream] segments=1 comps=1",
-    "accum_block_on_noPending→indicator_open_map.h_res_land [SCompactMapTail(_) ⇒ Resume(_)▹Stream] segments=1 comps=1",
-    "structural_dispatch_to_pending:pendingDocStart.h_doc_route [GAlt(SLBareDocument,GSeq(SENode,SSLComments)) ⇒ Stream] segments=1 comps=1",
-    "question_open_map:pendingMapValue.h_kslot [SBlockNode(_+1,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream] segments=2 comps=1"]
+    "accum_block_on_noPending→indicator_open_map.h_res_land [SCompactMapTail(_) ⇒ Resume(_)▹DocStream] segments=1 comps=1",
+    "structural_dispatch_to_pending:pendingDocStart.h_doc_route [GAlt(SBlockNode(0,blockIn),GSeq(SENode,SSLComments)) ⇒ DocStream] segments=1 comps=1",
+    "question_open_map:pendingMapValue.h_kslot [SBlockNode(_+1,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream] segments=2 comps=1"]
 
 -- 2026-10-24 (B3 [66] col-0 threading): the compositions behind the five sites dropped above go with them.
 -- Item 371: the value-line compositions end in the one-level `ResumeFrames` (the restated pack);
@@ -712,28 +715,30 @@ def expectedComps : List String :=
 -- 2026-10-24 (B3 [66] col-0 threading): follows the dropped content-park sites above.
 -- 2026-10-29 (item 388): the two mapping-park compositions open on `SBlockNode(_+1,blockOut)` (see expectedSites).
 def expectedShapeComps : List String :=
-  [ "GAlt(SLBareDocument,GSeq(SENode,SSLComments)) ⇒ Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.explicit(SLExplicitDocument.withContent)),GStar.nil]",
-    "SBlockNode(0,blockIn) ⇒ Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil]",
-    "SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S]",
-    "SBlockNode(_+1,blockOut) ⇒ Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil]",
+  [ "GAlt(SBlockNode(0,blockIn),GSeq(SENode,SSLComments)) ⇒ DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.explicit(SLExplicitDocument.withContent)),GStar.nil]",
+    "SBlockNode(0,blockIn) ⇒ DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil]",
+    "SBlockMapEntry(_) > SCompactMapTail(_) ⇒ DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S]",
+    "SBlockNode(_+1,blockOut) ⇒ DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil]",
     "SLDirectiveDocument ⇒ Stream ⟶ SLYamlStream.suffixContinue[S,GPlus.mk(SLDocumentSuffix.mk,GStar.nil),GStar.nil,GOpt.some(SLAnyDocument.directive(prem:SLDirectiveDocument)),GStar.nil]",
-    "SBlockMapEntry(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S]",
+    "SBlockMapEntry(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S]",
     "SSLComments ⇒ Stream ⟶ SLYamlStream.implicitContinue[S,GStar.cons(SLDocumentPrefix.comments,GStar.nil),GOpt.none,GStar.nil]",
     "SSLComments ⇒ Stream ⟶ SLYamlStream.scannerDrop[S,prem:SSLComments]",
     "SSLComments ⇒ Stream ⟶ SLYamlStream.suffixContinue[S,GPlus.mk(SLDocumentSuffix.mk,GStar.nil),GStar.nil,GOpt.none,GStar.nil]",
     "SSLComments ⇒ Stream ⟶ absorb:absorb_stacksB ▹ SLYamlStream.implicitContinue[S,GStar.cons(SLDocumentPrefix.comments,GStar.nil),GOpt.none,GStar.nil]",
     "SSLComments ⇒ Stream ⟶ absorb:absorb_stacksB ▹ SLYamlStream.scannerDrop[S,prem:SSLComments]",
     "SSLComments ⇒ Stream ⟶ absorb:absorb_stacksB ▹ SLYamlStream.suffixContinue[S,GPlus.mk(SLDocumentSuffix.mk,GStar.nil),GStar.nil,GOpt.none,GStar.nil]",
-    "[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ Stream ⟶ (fact)",
-    "[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil]",
+    "[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ DocStream ⟶ (fact)",
+    "[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil]",
    -- Item 371: the restated value-line pack (`⇒ Resume(map(_)::[])▹Stream`, `ResumeFrames.one`'s level)
-   "SBlockNode(_+1,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S]",
+   "SBlockNode(_+1,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S]",
    "SBlockNode(_+1,blockIn) ⇒ Key(_)▹ExplValueLine(_) ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ KeyFrames.bottom[S]",
-   "SBlockNode(_+1,blockOut) ⇒ Resume(map(_)::_)▹Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.level[var:∀→le,S]",
+   "SBlockNode(_+1,blockOut) ⇒ Resume(map(_)::_)▹DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.level[var:∀→le,S]",
    "SSLComments ⇒ Key(_)▹ExplValueLine(_) ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ KeyFrames.bottom[S]",
-   "[col(_)=_+1] SBlockIndented(_,blockOut) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream ⟶ (fact)",
-   "SSLComments ⇒ Resume(_)▹Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.level[var:∀→le,S]",
-   "SCompactMapTail(_) ⇒ Resume(_)▹Stream ⟶ SLYamlStream.implicitContinue[S,GStar.cons(SLDocumentPrefix.comments,GStar.nil),GOpt.none,GStar.nil] ▹ ResumeFrames.bottom[S]"]
+   "[col(_)=_+1] SBlockIndented(_,blockOut) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream ⟶ (fact)",
+   "SSLComments ⇒ Resume(_)▹DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.level[var:∀→le,S]",
+   "SCompactMapTail(_) ⇒ Resume(_)▹DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.cons(SLDocumentPrefix.comments,GStar.nil),GOpt.none,GStar.nil] ▹ ResumeFrames.bottom[S]",
+    -- Item 647: the `SSLComments` spine under the premise (`keyctx_of_preprocess.h_close`); the unpremised one stays above.
+    "SSLComments ⇒ DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.cons(SLDocumentPrefix.comments,GStar.nil),GOpt.none,GStar.nil]"]
 /-- 2026-10-18 (item 284): `unmarked` 218 -> 206 and nothing else.  The twelve are
     `accum_content_pending`'s `pendingFlow` arm, whose landings ran through the
     shared builder's four routes and now defer to the escape at every landing:
@@ -803,14 +808,16 @@ def expectedLine : String :=
   -- `accum_step_content_pairK` composes `accum_step_content`, but `dead` counts `absurd`/`False.elim` ends on the
   -- walked segments, and the fold's refutations sit inside the `_in`/`_in_props` twins it calls, not on its own walk.
   -- 2026-12-03 (item 561): reach 38 → 39 — `seed_accum` (cause inferred from the one new StreamAccum lemma, not listed by the reader).
-  "sites=21 genuine=21 pairs=21 viaSites=0 segments=41 genuineSegs=40 facts=1 stacked=0 comps=15 byCtor=12 byFull=40 shapes=15 shapeComps=21 shapeCompsNoDrop=19 obtainedSites=8 approxSites=0 prev=17 new=5 missing=1 prevStyle=17 prevStyleOff=0 newVsStyle=5 styleOnly=1 segHops=11 segAbsorb=3 single=0 dropClose=1 directive=1 hops=13 hopMax=4 approx=37 dead=8 opaque=0 unmarked=157 reach=39"
+  -- 2026-12-13 (item 647): shapes 15 → 16, shapeComps 21 → 22, shapeCompsNoDrop 19 → 20 — the `SSLComments` spine is two,
+  -- premised (`DocStream`) at `keyctx_of_preprocess.h_close` and unpremised at the close parameters; no composition is new.
+  "sites=21 genuine=21 pairs=21 viaSites=0 segments=41 genuineSegs=40 facts=1 stacked=0 comps=15 byCtor=12 byFull=40 shapes=16 shapeComps=22 shapeCompsNoDrop=20 obtainedSites=8 approxSites=0 prev=17 new=5 missing=1 prevStyle=17 prevStyleOff=0 newVsStyle=5 styleOnly=1 segHops=11 segAbsorb=3 single=0 dropClose=1 directive=1 hops=13 hopMax=4 approx=37 dead=8 opaque=0 unmarked=157 reach=39"
 
 /-! ## §5 The reading -/
 
 set_option maxHeartbeats 4000000 in
 run_cmd Lean.Elab.Command.liftTermElabM do
   let env ← getEnv
-  let some (.inductInfo pi) := env.find? ``PendingNode | throwError "PendingNode missing"
+  let some (.inductInfo pi) := env.find? ``PendingNodeF | throwError "PendingNode missing"
   let mut table : Std.HashMap Name (Array Closure) := {}
   for ctor in pi.ctors ++ [``FlowBaseRoutes.mk] do
     let f ← ctorClosures ctor
@@ -1032,7 +1039,7 @@ def expectedResLandTailAlts : List (List (List String)) :=
 /-- `nodocMapRouteF` bottoms the frames at a stream built by `single` over a bare document —
 the stream's first document. -/
 def expectedNodocSpine : String :=
-  "ResumeFrames.bottom(SLYamlStream.single(_,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk(lemma:rootBlockMap))),GStar.nil))"
+  "ResumeFrames.bottom(SLYamlStream.single(_,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk(lemma:rootBlockMap,_))),GStar.nil))"
 
 /-- What `scanKey_inFlow_eq` reaches ONLY through the body of the private `emitKey_advance_inFlow`
 (lost when that lemma is recorded without being opened). -/
