@@ -715,30 +715,6 @@ lemma handleBlockLineBreak_refuses (sc : ScannerState) {n m : Nat}
   unfold collectPlainScalar_handleBlockLineBreak
   simp only [hloop, Nat.zero_add, hlt, ite_true]
 
-lemma peekAtLoop_chars {input : String} {inputEnd : Nat} (hend : inputEnd = input.utf8ByteSize) :
-    ∀ (n p : Nat) (cs : List Char), CharsFromOffset input p cs →
-      ScannerState.peekAt?Loop input inputEnd ⟨p⟩ n = cs[n]? := by
-  intro n
-  induction n with
-  | zero =>
-    intro p cs hcf
-    unfold ScannerState.peekAt?Loop
-    cases hcf with
-    | at_end _ hp => simp [show ¬ p < inputEnd by omega]
-    | cons _ hp c rest hc _ => simp [show p < inputEnd by omega, hc]
-  | succ n ih =>
-    intro p cs hcf
-    unfold ScannerState.peekAt?Loop
-    cases hcf with
-    | at_end _ hp => simp [show ¬ p < inputEnd by omega]
-    | cons _ hp c rest _ hrest => simp [show p < inputEnd by omega, ih _ rest hrest]
-
-/-- `peekAt? n` reads the `n`-th surface character. -/
-lemma peekAt_of_corr {sc : ScannerState} {sp : SurfPos} (hcorr : ScannerSurfCorr sc sp) (n : Nat) :
-    sc.peekAt? n = sp.chars[n]? := by
-  unfold ScannerState.peekAt?
-  exact peekAtLoop_chars hcorr.end_eq n sc.offset sp.chars hcorr.chars_from
-
 /-- A document marker as the scanner reads it: `---`/`...` then EOF or a blank. -/
 def DocMarkerAt (sp : SurfPos) : Prop :=
   ∃ m r, (m = '-' ∨ m = '.') ∧ sp.chars = m :: m :: m :: r ∧

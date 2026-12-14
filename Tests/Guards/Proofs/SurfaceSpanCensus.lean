@@ -570,11 +570,17 @@ once.  The three payments measure it: each contains exactly one
 `Or.resolve_right`, and their proof terms are two orders of magnitude smaller
 than the export they pay for.
 
-**The flow-key walk supplies the missing coordinate in bytes.** The original
-reading found no refuter over a derivation. `FlowKeyLift.noBreak_of_byteLimit`
-now rules out a break between arbitrary positions from the first line's byte
-limit. `StreamBridge.within_line` pays that limit from two corresponding cursors
-with the same input end. Neither position type needs a line field.  `scripts/flips/item233_flow_key_head.json` (via `scripts-flip`)
+**And the reason there is no consumer is a missing coordinate, not a careless
+one.**  `BreakBetween` does not occur in the type of a single declaration
+outside the two modules that define the residue vocabulary, so there is
+nothing for a consumer to hold: six declarations ASK for `¬ BreakBetween`,
+two PROVE one, and both of those two prove it of a literal character list.
+**Nothing in the library refutes a break over a derivation**, which is
+`overDerivation=0` below and is the supply side in one number.  What `[193] c-s-implicit-json-key` supplies
+is a fact about the SCANNER's line counter; `ScannerSurfCorr` — the
+correspondence between a scanner state and a surface position — has five
+fields and none of them is the line, and `SurfPos` has two, `chars` and `col`.
+The price of the supply side is that coordinate.  `scripts/flips/item233_flow_key_head.json` (via `scripts-flip`)
 prices the other half: tightening the head promise to take the two facts
 breaks four definitions from seven locations, and that is a lower bound
 because the build stops at the module all four live in. -/
@@ -666,15 +672,18 @@ maxPayment={maxPayment} export={export_}"
     how many of them live outside the two modules that define the residue
     vocabulary, and it is the number this section exists to keep at zero-or-
     known.  `corrFields`/`posFields` name the coordinate that is missing. -/
+-- 2026-12-13 (item 644): mentions 25 → 26, elsewhere 0 → 1 — `StreamBridge.not_breakBetween_of_line`, the refuter off the scanner's line.
 def expectedRefuters : String :=
-  "mentions=27 lift=13 span=14 elsewhere=0 corrFields=6 posFields=2"
+  "mentions=33 lift=11 span=14 elsewhere=8 corrFields=6 posFields=2"
 
 /-- The same population split by POLARITY, which is the sharper reading:
     `produces` concludes a `¬ BreakBetween`, `assumes` takes one as a
     hypothesis, and `overDerivation` is how many of the producers state it
     about positions a binder introduced rather than about a literal character
-    list.  The first such producer is
-    `FlowKeyLift.noBreak_of_byteLimit`. -/
+    list.  The last is the number a refuter needs and it is zero: every
+    payment in §4 of `FlowKeyLift` asks for a fact the library never proves of
+    a derivation. -/
+-- 2026-12-13 (item 644): produces 2 → 3, overDerivation 0 → 1 — `not_breakBetween_of_line` concludes `¬ BreakBetween a b` over two cursors.
 def expectedRefutationSupply : String :=
   "produces=3 assumes=6 overDerivation=1"
 

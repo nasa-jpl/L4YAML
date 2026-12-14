@@ -4447,7 +4447,7 @@ lemma tprops_toKey {n : Nat} {c tc : L4YAML.YamlContext} (hp : KeyPair c tc)
 /-- A closing delimiter remains after any interior separation. Its EOF alternative is impossible. -/
 lemma break_before_close {s a b u t : SurfPos} {ch : Char}
     (hl : a.chars <:+ s.chars) (hr : u.chars <:+ b.chars)
-    (close : GLit ch u t) (h : SepResidue a b) : PastLine s t := by
+    (close : GLit ch u t) (h : SepResidue a b) : BreakBetween s t := by
   have hb : ¬ atEnd b := by
     intro e
     have le := hr.length_le
@@ -4455,7 +4455,6 @@ lemma break_before_close {s a b u t : SurfPos} {ch : Char}
     rw [e] at le
     cases close
     simp at le
-  apply pastLine_of_break
   exact breakBetween_extend_right ((glit_suffix close).trans hr)
     (breakBetween_extend_left hl (h.resolve_right hb))
 
@@ -4472,7 +4471,7 @@ lemma tFlowNode_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext} {s
   | .content _ _ _ _ _ hc =>
     rcases tFlowContent_toKey hc hp with hc2 | hres
     · exact Or.inl (TFlowNode.content 0 tc _ _ _ hc2)
-    · exact Or.inr (hres.residue (tFlowContent_suffix hc))
+    · exact Or.inr (Or.inl hres)
   | .propsContent _ _ _ _ _ _ _ _ hprops hsep hc =>
     have qprops := tprops_suffix hprops
     have qsep := sSeparate_suffix hsep
@@ -4481,7 +4480,7 @@ lemma tFlowNode_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext} {s
     · rcases sep_toKey hp hsep with hsep2 | hres
       · rcases tFlowContent_toKey hc hp with hc2 | hres
         · exact Or.inl (TFlowNode.propsContent 0 tc _ _ _ _ _ _ hprops2 hsep2 hc2)
-        · exact Or.inr (sepResidue_widen (qsep.trans qprops) (List.suffix_refl _) (hres.residue qc))
+        · exact Or.inr (sepResidue_widen (qsep.trans qprops) (List.suffix_refl _) (Or.inl hres))
       · exact Or.inr (sepResidue_widen qprops qc hres)
     · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qc.trans qsep) hres)
   | .propsEmpty _ _ _ _ _ hprops =>
@@ -4492,12 +4491,12 @@ termination_by structural h
 
 lemma tFlowContent_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos}
     (h : TFlowContent n c s s' ev) (hp : KeyPair c tc) :
-    TFlowContent 0 tc s s' ev ∨ PastLine s s' := by
+    TFlowContent 0 tc s s' ev ∨ BreakBetween s s' := by
   match h with
   | .plain _ _ _ _ hpl =>
     rcases plain_toKey hp hpl with hpl2 | hres
     · exact Or.inl (TFlowContent.plain 0 tc _ _ hpl2)
-    · exact Or.inr (pastLine_of_break (plainResidue_break hres))
+    · exact Or.inr (plainResidue_break hres)
   | .flowSeq _ _ _ _ _ hfs =>
     rcases tFlowSequence_toKey hfs hp with hfs2 | hres
     · exact Or.inl (TFlowContent.flowSeq 0 tc _ _ _ hfs2)
@@ -4509,11 +4508,11 @@ lemma tFlowContent_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext}
   | .singleQ _ _ _ _ hsq =>
     rcases singleQuoted_toKey hp hsq with hsq2 | hres
     · exact Or.inl (TFlowContent.singleQ 0 tc _ _ hsq2)
-    · exact Or.inr (pastLine_of_break (singleResidue_break hres))
+    · exact Or.inr (singleResidue_break hres)
   | .doubleQ _ _ _ _ hdq =>
     rcases doubleQuoted_toKey hp hdq with hdq2 | hres
     · exact Or.inl (TFlowContent.doubleQ 0 tc _ _ hdq2)
-    · exact Or.inr (pastLine_of_break (doubleResidue_break hres))
+    · exact Or.inr (doubleResidue_break hres)
 termination_by structural h
 
 lemma tCFlowJsonContent_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos}
@@ -4523,11 +4522,11 @@ lemma tCFlowJsonContent_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlCon
   | .flowSeq _ _ _ _ _ hfs =>
     rcases tFlowSequence_toKey hfs hp with hfs2 | hres
     · exact Or.inl (TCFlowJsonContent.flowSeq 0 tc _ _ _ hfs2)
-    · exact Or.inr (hres.residue (tFlowSequence_suffix hfs))
+    · exact Or.inr (Or.inl hres)
   | .flowMap _ _ _ _ _ hfm =>
     rcases tFlowMapping_toKey hfm hp with hfm2 | hres
     · exact Or.inl (TCFlowJsonContent.flowMap 0 tc _ _ _ hfm2)
-    · exact Or.inr (hres.residue (tFlowMapping_suffix hfm))
+    · exact Or.inr (Or.inl hres)
   | .singleQ _ _ _ _ hsq =>
     rcases singleQuoted_toKey hp hsq with hsq2 | hres
     · exact Or.inl (TCFlowJsonContent.singleQ 0 tc _ _ hsq2)
@@ -4561,7 +4560,7 @@ termination_by structural h
 
 lemma tFlowSequence_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos}
     (h : TFlowSequence n c s s' ev) (hp : KeyPair c tc) :
-    TFlowSequence 0 tc s s' ev ∨ PastLine s s' := by
+    TFlowSequence 0 tc s s' ev ∨ BreakBetween s s' := by
   match h with
   | .empty _ _ _ _ _ _ hl1 hsep hl2 =>
     have ql1 := glit_suffix hl1
@@ -4766,7 +4765,7 @@ termination_by structural h
 
 lemma tFlowMapping_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos}
     (h : TFlowMapping n c s s' ev) (hp : KeyPair c tc) :
-    TFlowMapping 0 tc s s' ev ∨ PastLine s s' := by
+    TFlowMapping 0 tc s s' ev ∨ BreakBetween s s' := by
   match h with
   | .empty _ _ _ _ _ _ hl1 hsep hl2 =>
     have ql1 := glit_suffix hl1
@@ -4981,7 +4980,7 @@ lemma tFlowNode_toBlockKey {n : Nat} {s s' : SurfPos} {ev : List Event}
 /-- The same for `[158]`'s content, what the flow walk's close holds (item 637). -/
 lemma tFlowContent_toBlockKey {n : Nat} {s s' : SurfPos} {ev : List Event}
     (h : TFlowContent n .flowOut s s' ev) :
-    TFlowContent 0 .blockKey s s' ev ∨ PastLine s s' :=
+    TFlowContent 0 .blockKey s s' ev ∨ BreakBetween s s' :=
   tFlowContent_toKey h (Or.inl ⟨rfl, rfl⟩)
 
 /-- **A closed flow collection is an implicit key** (item 637): what the flow walk's close holds
@@ -4989,7 +4988,7 @@ lemma tFlowContent_toBlockKey {n : Nat} {s s' : SurfPos} {ev : List Event}
 lemma flowKey_of_closed {m : Nat} {sp_key sp_gram : SurfPos} {evs : List Event}
     (h : TFlowContent m .flowOut sp_key sp_gram evs) :
     (∀ sp_ind, GStar SSWhite sp_gram sp_ind → TImplicitKey sp_key sp_ind evs) ∨
-      PastLine sp_key sp_gram := by
+      BreakBetween sp_key sp_gram := by
   rcases tFlowContent_toBlockKey h with hk | hres
   · exact .inl fun sp_ind hw => .jsonKey _ _ _ _ (.content _ _ _ _ _ hk)
       (L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep hw)
@@ -5210,38 +5209,6 @@ lemma restored_blockKey {opener : ScannerState} {c : Char}
 
 end
 
-open L4YAML.CharPredicates in
-lemma inline_limit {input : String} {i j : Nat} (span : ScannerBound.Inline input i j)
-    {cs : List Char} (chars : CharsFromOffset input i cs) :
-    j ≤ i + (String.ofList (cs.takeWhile fun c => !isLineBreakBool c)).utf8ByteSize := by
-  induction span generalizing cs with
-  | refl => omega
-  | @step i j lt lf cr tail ih =>
-    cases chars with
-    | at_end _ ge => omega
-    | cons _ _ c rest hc hrest =>
-      have h := ih hrest
-      have nb : isLineBreakBool c = false := by
-        rw [← hc]
-        simp [isLineBreakBool, isLineFeedBool, isCarriageReturnBool, lf, cr]
-      rw [next_byteIdx, hc] at h
-      simp [nb]
-      omega
-
-/-- A byte limit on the scanner rules out crossing the opening line. -/
-lemma within_line {a b : SurfPos} {s t : ScannerState}
-    (ha : ScannerSurfCorr s a) (hb : ScannerSurfCorr t b) (he : t.inputEnd = s.inputEnd)
-    (hle : t.offset ≤ s.offset + lineBytes a) : ¬ PastLine a b := by
-  have size : ∀ {s : ScannerState} {a : SurfPos}, ScannerSurfCorr s a →
-      s.inputEnd = s.offset + listByteSize a.chars := by
-    intro sc sp hsc
-    obtain ⟨p, hp, hoff⟩ := hsc.input_prefix
-    rw [hsc.end_eq, utf8ByteSize_eq_listByteSize, hp, listByteSize_append, hoff]
-  rw [size hb, size ha] at he
-  unfold PastLine
-  rw [ofList_utf8ByteSize, ofList_utf8ByteSize]
-  omega
-
 /-- What a flow key freezes at its base `[` / `{` (item 639): the route of the entry the key opens
 into the mapping level at column `k` over `ks`, as `TKeyFramesOn` holds it. -/
 @[expose] def FlowKeyRoute (sp_start : SurfPos) (s_key : ScannerState) (k : Nat) (ks : List FrameLevel)
@@ -5251,18 +5218,49 @@ into the mapping level at column `k` over `ks`, as `TKeyFramesOn` holds it. -/
 
 /-- **The flow key's close is the key's state** (item 639): behind the base `]` / `}` of a collection
 whose open froze its entry's route, with the saved key restored at column `k`, the closed collection
-is `[193]`'s JSON key with its events, unless it crossed a line (`PastLine` on its span). -/
+is `[193]`'s JSON key with its events, unless it crossed a line (`BreakBetween` on its span). -/
 lemma keyFrames_of_flowClosed {sp_start : SurfPos} {s_key s' : ScannerState} {k : Nat} {ks : List FrameLevel}
     (hC : FlowClosedR (FlowKeyRoute sp_start s_key k ks) sp_start s')
     (h_poss : s'.simpleKey.possible = true) (h_col : s'.simpleKey.pos.col = k) :
     TKeyFramesOn false ks sp_start s' ∨
       ∃ sp_base sp_tok, ScannerSurfCorr s_key sp_base ∧ ScannerSurfCorr s' sp_tok ∧
-        PastLine sp_base sp_tok := by
+        BreakBetween sp_base sp_tok := by
   obtain ⟨sp_base, sp_tok, sp_blockT, ev_c, ev_o, evs, m, hS, h_route, h_cnt, hct, h_gate, -, h_nodir, -, hb⟩ := hC
   rcases flowKey_of_closed h_cnt with h_key | h_res
   · exact .inl ⟨sp_blockT, sp_tok, sp_base, sp_tok, k, ev_c, ev_o, evs, hS, hct, h_key, .nil _,
       fun _ => h_gate, h_route.2, h_poss, h_col, h_nodir, hb.base, hb.mono, nofun⟩
   · exact .inr ⟨sp_base, sp_tok, h_route.1, hct, h_res⟩
+
+/-- Two cursors of one input on the same scanner line have no line break between them (item 644). -/
+lemma not_breakBetween_of_line {s₁ s₂ : ScannerState} {a b : SurfPos}
+    (h₁ : ScannerSurfCorr s₁ a) (h₂ : ScannerSurfCorr s₂ b)
+    (h_in : s₂.input = s₁.input) (h_line : s₂.line = s₁.line) :
+    ¬ L4YAML.Proofs.SurfaceSpan.BreakBetween a b := by
+  rintro ⟨mid, hspan, hb⟩
+  obtain ⟨pre, hpre, -⟩ := h₁.input_prefix
+  have hsp : a.chars = mid ++ b.chars := hspan
+  have hl₁ := h₁.line_col pre hpre
+  have hl₂ := h₂.line_col (pre ++ mid) (by rw [h_in, hpre, hsp, List.append_assoc])
+  have hlt := lineBreaks_lt_of_break pre mid hb (fun h => hl₁.2.2.2.2 ⟨h.1, by
+    rw [hsp]
+    cases mid with
+    | nil => obtain ⟨_, hm, _⟩ := hb; cases hm
+    | cons x xs => simpa using h.2⟩)
+  have e₁ := hl₁.2.2.2.1
+  have e₂ := hl₂.2.2.2.1
+  omega
+
+/-- **The flow key's close on its open's line is the key's state** (item 644): the scanner's line at
+the base `[` / `{` and behind its `]` / `}` agree even at EOF. -/
+lemma keyFrames_of_flowClosed_line {sp_start : SurfPos} {s_key s' : ScannerState} {k : Nat}
+    {ks : List FrameLevel}
+    (hC : FlowClosedR (FlowKeyRoute sp_start s_key k ks) sp_start s')
+    (h_poss : s'.simpleKey.possible = true) (h_col : s'.simpleKey.pos.col = k)
+    (h_in : s'.input = s_key.input) (h_line : s'.line = s_key.line) :
+    TKeyFramesOn false ks sp_start s' := by
+  rcases keyFrames_of_flowClosed hC h_poss h_col with h | ⟨sp_base, sp_tok, h₁, h₂, hbr⟩
+  · exact h
+  · exact absurd hbr (not_breakBetween_of_line h₁ h₂ h_in h_line)
 
 end FlowKeyT
 
@@ -6226,6 +6224,17 @@ it needs, so the caller does not have to establish it separately. -/
        (levelsOf sc = FrameLevel.map p.col :: ks ∧ (p.col : Int) = q.currentIndent)) →
       TKeyFramesOn false ks start sc ∧ TFrames0 start next
 
+/-- The scanner line cannot go backwards over a grammar span. -/
+lemma line_le_of_suffix {s t : ScannerState} {a b : SurfPos}
+    (ha : ScannerSurfCorr s a) (hb : ScannerSurfCorr t b)
+    (hi : t.input = s.input) (hs : b.chars <:+ a.chars) : s.line ≤ t.line := by
+  obtain ⟨pre, hp, -⟩ := ha.input_prefix
+  obtain ⟨mid, hm⟩ := hs
+  have e₁ := (ha.line_col pre hp).2.2.2.1
+  have e₂ := (hb.line_col (pre ++ mid) (by rw [hi, hp, ← hm, List.append_assoc])).2.2.2.1
+  have := lineBreaks_le_append pre mid
+  omega
+
 /-- The validator excludes a line break anywhere from the opener to the colon,
 even when the opener was reached after skipping earlier lines. -/
 lemma flowKeyResult_of_close {start key : SurfPos} {sc p : ScannerState} {ks : List FrameLevel}
@@ -6233,7 +6242,8 @@ lemma flowKeyResult_of_close {start key : SurfPos} {sc p : ScannerState} {ks : L
     (saved : p.simpleKey.possible = true) (col : p.simpleKey.pos.col = p.col)
     (prior : ColFloor.Behind p.simpleKey.pos p)
     (slot : sc.simpleKey = p.simpleKey) (nz : sc.col ≠ 0)
-    (bundle : ScanBundle sc) (bound : ScannerBound.BoundInv p sc)
+    (bundle : ScanBundle sc) {tok : SurfPos} (last : ScannerSurfCorr sc tok)
+    (gate : sc.col ≠ 0 → ¬ (CommentOk sc ∧ sc.peek? = some '#')) (first : p.line ≤ sc.line)
     (frames : p.line = sc.line → TKeyFramesOn false ks start sc) :
     FlowKeyResult start p sc ks := by
   refine ⟨frames, ?_⟩
@@ -6246,11 +6256,13 @@ lemma flowKeyResult_of_close {start key : SurfPos} {sc p : ScannerState} {ks : L
     rfl
   have line := colon_saved_line hc nf (by rw [inherited, slot, saved]) explicit
   rw [inherited, slot] at line
-  have later := (ScannerBound.preprocess_preserves_bound _ _ _
-    (.refl _ bound.offset_le bound.isValid) (by rw [bound.inputEnd_eq, bound.input_eq, corr.end_eq])
-    colon).lineStep
-  have first := bound.lineStep
-  unfold ScannerBound.LineStep at first later
+  obtain ⟨mid, ws, pos, -, white, -, cq, peek, suffix⟩ :=
+    preprocess_some_ssl_comments_landing sc _ q ':' last colon (.nil _) (fun _ => gate)
+  obtain rfl : pos = ws := peek.resolve_right (by rw [preprocess_some_peek colon]; simp)
+  have input := (ScannerBound.preprocess_preserves_bound _ _ _
+    (.refl _ (corr_offset_le last) (corr_isValid last)) last.end_eq colon).input_eq
+  have later := line_le_of_suffix last cq input
+    ((SurfaceSpan.gstar_suffix (fun _ _ => SurfaceSpan.sswhite_suffix) white).trans suffix)
   unfold ColFloor.Behind at prior
   have key := frames (by omega)
   rcases place with ⟨push, gt⟩ | ⟨keep, eq⟩
@@ -6262,7 +6274,7 @@ lemma flowKeyResult_of_close {start key : SurfPos} {sc p : ScannerState} {ks : L
       .inr ⟨stay, by rw [inherited, slot, col]; exact eq⟩⟩ close bundle⟩
 
 /-- At the base close, read the key from the oldest slot. The route fixes
-the opening surface and the entry. The line limit counts UTF-8 bytes. -/
+the opening surface and the entry. The scanner line counts breaks. -/
 @[expose] def FlowKeyClose (start : SurfPos) (sc next : ScannerState) : Prop :=
   next.simpleKey = blockKeyOf sc ∧ levelsOf next = levelsOf sc ∧ next.col ≠ 0 ∧
     ∀ {p : ScannerState} {ks : List FrameLevel} {key : SurfPos},
@@ -6291,15 +6303,11 @@ lemma flowKeyClose_of_step {start : SurfPos} {sc next : ScannerState}
   have closed := fold inv
   have full := bound.trans (ScannerBound.scanNextToken_preserves_bound_full _ _ step
     (.refl _ bound.offset_le bound.isValid) (by rw [bound.inputEnd_eq, bound.input_eq, corr.end_eq]))
-  obtain ⟨_, _, _, _, _, _, _, -, -, -, -, -, -, -, -, bundle⟩ := id closed
-  refine flowKeyResult_of_close zero corr saved col prior (rest.trans slot) (nz zero) bundle full ?_
-  intro same
-  have span := (full.lineStep.resolve_left (by omega)).2
-  rcases keyFrames_of_flowClosed closed (by rw [rest, slot, saved]) (by rw [rest, slot, col])
-    with frames | ⟨_, _, base, last, past⟩
-  · exact frames
-  · obtain rfl := ScannerSurfCorr_unique corr base
-    exact absurd past (within_line corr last full.inputEnd_eq (inline_limit span corr.chars_from))
+  obtain ⟨_, _, _, _, _, _, _, -, route, cnt, last, gate, -, -, -, bundle⟩ := id closed
+  have first := line_le_of_suffix route.1 last full.input_eq (tFlowContent_suffix cnt)
+  exact flowKeyResult_of_close zero corr saved col prior (rest.trans slot) (nz zero)
+    bundle last gate first (fun same => keyFrames_of_flowClosed_line closed
+      (by rw [rest, slot, saved]) (by rw [rest, slot, col]) full.input_eq same.symm)
 
 /-- From any key entry through an arbitrary number of interior steps, the
 matching delimiter restores the key and levels and supplies the JSON key. -/
@@ -6341,8 +6349,13 @@ lemma flowKey_of_steps {ks : List FrameLevel} {start key : SurfPos}
     intro i
     induction i with
     | zero =>
-      exact fun _ => ScannerBound.scanNextToken_from_pre _ _ (steps 0 (by omega)) pre
-        (.refl _ (corr_offset_le corr) (corr_isValid corr)) corr.end_eq
+      intro _
+      obtain ⟨_, _, _, _, _, -, -, -, -, scorr, -⟩ := sd
+      have base := ScannerBound.BoundInv.refl _ (corr_offset_le scorr) (corr_isValid scorr)
+      have prep := ScannerBound.preprocess_preserves_bound _ _ _ base scorr.end_eq pre
+      have step := ScannerBound.scanNextToken_preserves_bound_full _ _ (steps 0 (by omega)) base scorr.end_eq
+      exact ⟨step.offset_le, step.inputEnd_eq.trans prep.inputEnd_eq.symm,
+        step.input_eq.trans prep.input_eq.symm, step.isValid⟩
     | succ i ih => exact fun hi => extend _ (by omega) (ih (by omega))
   have bound := bounds n (Nat.le_refl _)
   exact ⟨frames inv corr saved col ((ColFloor.preprocess_colfloor pre b.cf b.base).key saved)
