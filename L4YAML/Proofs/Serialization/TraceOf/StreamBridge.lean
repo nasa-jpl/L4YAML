@@ -6781,6 +6781,137 @@ lemma FramesFlowGap.framesGap {K KF : ScannerState → Prop} {input : String} (g
     exact ⟨((flowFrames_fold_step h_ok h1 hF).2 h0').elim id h_ls, h_k⟩
   finish := g.finish
 
+/-- The flow key between its base brackets, over the scanner's levels (item 656): `FlowKeyInv` at the
+key's column, its levels being the scanner's (the key opens a mapping level) or the ones below the
+top mapping level at the key's column (the key is a later entry). -/
+@[expose] def FlowKeyOn (sp_start : SurfPos) (sc : ScannerState) : Prop :=
+  ∃ s_key ks, FlowKeyInv sp_start s_key s_key.col ks sc ∧
+    (levelsOf sc = ks ∨ levelsOf sc = FrameLevel.map s_key.col :: ks)
+
+/-- **The flow key's open off the frames' state, into the scanner's levels** (item 656):
+`flowKeyOpen_of_frames0` right of the top level, `flowKeyStay_of_frames0` at a mapping level's
+column; the last side is a landing at or left of the top level that is not a mapping's column. -/
+lemma flowKeyOn_open {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (hT : TFrames0 sp_start sc) (hSD : SDepth0 sp_start sc) (hB : ScanBundle sc)
+    (h_ok : scanNextToken sc = .ok (some s'))
+    (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) :
+    FlowKeyOn sp_start s' ∨ sc.directivesPresent = true ∨ KeyResidue sp_start sc s_prep ∨
+      IndicatorResidue sp_start sc c ∨
+      ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
+        ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) := by
+  have h_lv := levelsOf_flow_open h_ok h0 h1 h_pre
+  by_cases h_top : ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks
+  · obtain ⟨ks, h_top⟩ := h_top
+    rcases flowKeyStay_of_frames0 hT hSD hB h_ok h0 h1 h_pre h_top with h | h | h | h
+    · exact .inl ⟨s_prep, ks, h, .inr (h_lv.trans h_top)⟩
+    · exact .inr (.inl h)
+    · exact .inr (.inr (.inr (.inl h)))
+    · exact .inr (.inr (.inl h))
+  by_cases h_left : (s_prep.col : Int) ≤ s_prep.currentIndent
+  · exact .inr (.inr (.inr (.inr ⟨h_left, h_top⟩)))
+  rcases flowKeyOpen_of_frames0 hT hSD hB h_ok h0 h1 h_pre with h | h | h | h
+  · have h_ind : s_prep.indents = sc.indents := by
+      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+      · exact h
+      · omega
+    exact .inl ⟨s_prep, levelsOf sc, h, .inl (by rw [h_lv]; unfold levelsOf; rw [h_ind])⟩
+  · exact .inr (.inl h)
+  · exact .inr (.inr (.inl h))
+  · exact absurd h h_left
+
+/-- **One step of the flow key's fold over the scanner's levels** (item 656): the levels ride it;
+behind the base close a confirmed `:` stands on the key's state over the scanner's levels
+(`TKeyFrames0`, `TKeyStay0`), or on one of `flowKey_fold_step`'s two sides. -/
+lemma flowKeyOn_fold_step {sp_start : SurfPos} {sc s' : ScannerState}
+    (h_ok : scanNextToken sc = .ok (some s')) (h1 : 1 ≤ sc.flowLevel)
+    (hF : FlowKeyOn sp_start sc) :
+    (1 ≤ s'.flowLevel → FlowKeyOn sp_start s') ∧
+      (s'.flowLevel = 0 → ∀ s_prep s'' : ScannerState,
+        scanNextToken_preprocess s' = .ok (some (s_prep, ':')) → IndicatorStep s_prep s'' ':' →
+        TKeyFrames0 false sp_start s' ∨ TKeyStay0 false sp_start s' ∨
+          s_prep.simpleKey.pos.offset = s_prep.offset ∨
+          ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) := by
+  obtain ⟨s_key, ks, hF, hl⟩ := hF
+  have hS := flowKey_fold_step h_ok h1 hF
+  have hlv := levelsOf_flow_step h_ok h1
+  refine ⟨fun h => ⟨s_key, ks, hS.1 h, by rw [hlv]; exact hl⟩, fun h s_prep s'' h_pre h_c => ?_⟩
+  rcases hS.2 h s_prep s'' h_pre h_c with hk | hr | hr
+  · rcases hl with hl | hl
+    · exact .inl (by unfold TKeyFrames0; rw [hlv, hl]; exact hk)
+    · obtain ⟨_, _, _, _, _, _, _, _, ⟨-, -, h_col, -⟩, -⟩ := (flow_fold_step sp_start sc s' h_ok h1 hF.1).2 h
+      have h_key := ((flowKeyBase_step h_ok h1 hF.1 hF.2).2 h).2
+      exact .inr (.inl ⟨ks, hk, by rw [hlv, hl, h_key, h_col]⟩)
+  · exact .inr (.inr (.inl hr))
+  · exact .inr (.inr (.inr hr))
+
+/-- **What the fold owes once a base `[` / `{` is also read as a key** (item 656): `FramesFlowGap` at
+`KF := KR ∧ (FlowKeyOn ∨ KS)`.  `KR` is what `K` freezes across the collection; `KS` stands for the
+key's state where the open left none, owed only on one of `flowKeyOn_open`'s sides; the base close
+hands `K` what a confirmed `:` behind it stands on. -/
+structure FramesKeyGap (K KR KS : ScannerState → Prop) (input : String) : Prop where
+  seed : K (scanSeed input)
+  block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
+    Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → K sc →
+    ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
+        sc.directivesPresent = true) →
+      (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
+        ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+      (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
+        c = '-' ∨ c = '?' →
+        IndicatorResidue ⟨input.toList, 0⟩ sc c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+      TFrames0 ⟨input.toList, 0⟩ s') ∧ K s'
+  /-- `[` / `{` at depth 0: `KS` is owed only on a side of the key's open. -/
+  flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
+    Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → K sc →
+    (OpenFinished ⟨input.toList, 0⟩ sc ∨
+        (∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧ OpenUnderRun ⟨input.toList, 0⟩ sc s_prep c) →
+      FlowInv ⟨input.toList, 0⟩ s') ∧
+    (OpenResidue sc ∨ OpenFinished ⟨input.toList, 0⟩ sc ∨
+        (∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧ OpenUnderRun ⟨input.toList, 0⟩ sc s_prep c) →
+      FlowFramesInv ⟨input.toList, 0⟩ s') ∧ KR s' ∧
+    (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+      sc.directivesPresent = true ∨ KeyResidue ⟨input.toList, 0⟩ sc s_prep ∨
+        IndicatorResidue ⟨input.toList, 0⟩ sc c ∨
+        ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
+          ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) →
+      KS s')
+  flowStep : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → 1 ≤ s'.flowLevel →
+    KR sc → KR s' ∧ (KS sc → KS s')
+  /-- The base `]` / `}`: `K` off `KR` and `KS`, or what a confirmed `:` behind the close stands on. -/
+  flowClose : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 →
+    Depth0 ⟨input.toList, 0⟩ s' → KR sc →
+    (KS sc ∨ ∀ s_prep s'' : ScannerState,
+      scanNextToken_preprocess s' = .ok (some (s_prep, ':')) → IndicatorStep s_prep s'' ':' →
+      TKeyFrames0 false ⟨input.toList, 0⟩ s' ∨ TKeyStay0 false ⟨input.toList, 0⟩ s' ∨
+        s_prep.simpleKey.pos.offset = s_prep.offset ∨
+        ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) →
+    (s'.col = 0 ∧ s'.simpleKeyAllowed = false → TFrames0 ⟨input.toList, 0⟩ s') ∧ K s'
+  finish : ∀ sc, scanNextToken sc = .ok none → sc.flowLevel = 0 → sc.directivesPresent = false →
+    scanLoop_checkDanglingNode sc = .ok () → scanLoop_checkFlowValueIndent sc = .ok () →
+    Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → K sc →
+    ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩
+      (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens)
+
+/-- **The frames' flow gap with the key route joined** (item 656): the key's open is
+`flowKeyOn_open`'s, its step and base close `flowKeyOn_fold_step`'s. -/
+lemma FramesKeyGap.framesFlowGap {K KR KS : ScannerState → Prop} {input : String}
+    (g : FramesKeyGap K KR KS input) :
+    FramesFlowGap K (fun sc => KR sc ∧ (FlowKeyOn ⟨input.toList, 0⟩ sc ∨ KS sc)) input where
+  seed := g.seed
+  block := g.block
+  flowOpen := fun sc s' h_ok h0 h1 hD hT hK => by
+    obtain ⟨h_fin, h_fr, h_kr, h_ks⟩ := g.flowOpen sc s' h_ok h0 h1 hD hT hK
+    obtain ⟨s_prep, c, h_pre, -⟩ := scanNextToken_keyStack h_ok
+    exact ⟨h_fin, h_fr, h_kr,
+      (flowKeyOn_open hT hD.2.1 hD.2.2 h_ok h0 h1 h_pre).imp_right (h_ks s_prep c h_pre)⟩
+  flowStep := fun sc s' h_ok h1 h1' ⟨hR, hK⟩ =>
+    ⟨(g.flowStep sc s' h_ok h1 h1' hR).1,
+      hK.imp (fun h => (flowKeyOn_fold_step h_ok h1 h).1 h1') (g.flowStep sc s' h_ok h1 h1' hR).2⟩
+  flowClose := fun sc s' h_ok h1 h0' hD ⟨hR, hK⟩ =>
+    g.flowClose sc s' h_ok h1 h0' hD hR (hK.symm.imp_right fun h => (flowKeyOn_fold_step h_ok h1 h).2 h0')
+  finish := g.finish
+
 /-- The seed's keys are valid and its directive run is closed (`scan_inv`'s seed, named). -/
 lemma scanSeed_dirInv (input : String) :
     L4YAML.Proofs.ScannerCorrectness.AllKeysValid (scanSeed input) ∧ L4YAML.Proofs.DirectiveRuns.DirInv (scanSeed input) := by

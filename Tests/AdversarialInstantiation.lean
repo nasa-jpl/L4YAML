@@ -34206,11 +34206,98 @@ def corpus := opens (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 def g1 : Bool := corpus.1 == 247 && corpus.2.2.1 + corpus.2.2.2.2.1 + corpus.2.2.2.2.2.1 == 247
 def g2 : Bool := corpus.2.1 == 0 && corpus.2.2.2.1 == 0 && corpus.2.2.2.2.2.2 == 0 && P252.corpus.2.2.2.2.1 == 0
 end P254
+namespace P256
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+/-! **Priority 256 (item 656): the key route joined to the frames' flow state.**
+`FramesKeyGap.framesFlowGap` pays `FramesFlowGap`'s `KF` off `flowKeyOn_open` and
+`flowKeyOn_fold_step`; the corpus' base opens by where they land, its base closes by what follows. -/
+
+/-- `FramesKeyGap` inhabited on the empty input: no step exists; `K` pins the one reachable state. -/
+lemma framesKeyGapEmpty : FramesKeyGap (· = StreamBridge.scanSeed "") (fun _ => False) (fun _ => False) "" where
+  seed := rfl
+  block := fun sc s' h _ _ _ _ hk => by rw [hk, P148.seedEmpty_none] at h; cases h
+  flowOpen := fun sc s' h _ _ _ _ hk => by rw [hk, P148.seedEmpty_none] at h; cases h
+  flowStep := fun _ _ _ _ _ h => h.elim
+  flowClose := fun _ _ _ _ _ _ h => h.elim
+  finish := fun sc _ _ _ _ _ _ _ hk => by
+    rw [hk, P148.seedEmpty_events]
+    exact ⟨0, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)⟩
+
+/-- The three adapters spent on the empty input: the scan's events are its trace. -/
+example (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
+    TraceOf "" (tokenEvents tokens) :=
+  scan_trace_of_gap "" tokens framesKeyGapEmpty.framesFlowGap.framesGap.gap h
+
+/-- A step inside the collection: the key's state over the levels is the adapter's. -/
+example {K KR KS : ScannerState → Prop} {input : String} (g : FramesKeyGap K KR KS input)
+    {sc s' : ScannerState} (h : scanNextToken sc = .ok (some s')) (h1 : 1 ≤ sc.flowLevel)
+    (h1' : 1 ≤ s'.flowLevel) (hR : KR sc) (hF : FlowKeyOn ⟨input.toList, 0⟩ sc) :
+    KR s' ∧ (FlowKeyOn ⟨input.toList, 0⟩ s' ∨ KS s') :=
+  ⟨(g.framesFlowGap.flowStep sc s' h h1 h1' ⟨hR, .inl hF⟩).1,
+    .inl ((flowKeyOn_fold_step h h1 hF).1 h1')⟩
+
+/-- The levels of `FlowKeyOn` are the scanner's or the ones below its top mapping level: the two
+readings are not interchangeable (a key's level list is one of them, by its column). -/
+example {sp : SurfPos} {sc : ScannerState} (h : FlowKeyOn sp sc) :
+    ∃ (s_key : ScannerState) (ks : List _), levelsOf sc = ks ∨ levelsOf sc = ⟨s_key.col, false⟩ :: ks := by
+  obtain ⟨s_key, ks, -, hl⟩ := h; exact ⟨s_key, ks, hl⟩
+
+/-- (base opens; landing right of the top level; at or left of it on a mapping level's column; at or
+left of it elsewhere; base closes; of those followed by a `:` landing; of those with the key saved
+at the `:` itself; of those with a `?` pending on another line). -/
+def keys (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut o := 0; let mut rt := 0; let mut stay := 0; let mut other := 0
+  let mut cl := 0; let mut col := 0; let mut fresh := 0; let mut ek := 0
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel ≥ 1 then
+          o := o + 1
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, _)) =>
+            if decide (prep.currentIndent < (prep.col : Int)) then rt := rt + 1
+            else match levelsOf prep with
+              | ⟨k, false⟩ :: _ => if k == prep.col then stay := stay + 1 else other := other + 1
+              | _ => other := other + 1
+          | _ => other := other + 1
+        if pre.flowLevel ≥ 1 && post.flowLevel == 0 then
+          cl := cl + 1
+          match scanNextToken_preprocess post with
+          | .ok (some (prep, ':')) =>
+            col := col + 1
+            if prep.simpleKey.pos.offset == prep.offset then fresh := fresh + 1
+            match prep.explicitKeyLine with
+            | some l => if l != prep.line then ek := ek + 1
+            | none => pure ()
+          | _ => pure ()
+    | none => pure ()
+  return (o, rt, stay, other, cl, col, fresh, ek)
+
+def corpus := keys (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- 247 base opens, all landing right of the top level (none on a mapping level's column, none
+-- elsewhere); 247 base closes, 8 before a `:` landing: 2 with the key saved at the `:`, 2 with a `?`
+-- pending on another line
+#guard corpus == (247, 247, 0, 0, 247, 8, 2, 2)
+-- control: the later entry (`k: v⏎[a]: b`) lands on its mapping's column; `? [a]⏎: b` and `x: [a]⏎: b`
+-- save the key at the `:`, the first with its `?` on another line; `- [a]⏎- b` has no `:` landing
+#guard keys ["[a]: b", "k: v\n[a]: b", "- k: v\n- [a]: b", "? [a]\n: b", "x: [a]\n: b", "- [a]\n- b"] ==
+  (6, 5, 1, 0, 6, 5, 2, 1)
+def g1 : Bool := corpus.1 == 247 && corpus.2.1 == 247 && corpus.2.2.1 + corpus.2.2.2.1 == 0
+def g2 : Bool := corpus.2.2.2.2.1 == 247 && corpus.2.2.2.2.2.1 == 8 &&
+  corpus.2.2.2.2.2.2.1 == 2 && corpus.2.2.2.2.2.2.2 == 2
+end P256
 namespace P252Test
 def testFlowFrames (state : IO.Ref TestCollector) : IO Unit := do
   check state "P252 G1 247 base flow opens, 37 over an open level, and 247 base closes" P252.g1
   check state "P252 G2 no open behind a pop; no close at column 0 with no key allowed, none on another stack than its open left" P252.g2
 end P252Test
+namespace P256Test
+def testFramesKeyGap (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P256 G1 the corpus' 247 base opens all land right of the top level: none on a mapping level's column, none elsewhere at or left of it" P256.g1
+  check state "P256 G2 of the 247 base closes, 8 stand before a `:` landing: 2 with the key saved at the `:` itself, 2 with a `?` pending on another line" P256.g2
+end P256Test
 namespace P254Test
 def testFramesFlowGap (state : IO.Ref TestCollector) : IO Unit := do
   check state "P254 G1 the corpus' 247 base opens stand behind a park's token right of the top level (45), the stream's start (196) or `...` (6)" P254.g1
@@ -34875,6 +34962,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P252Test.testFlowFrames state
   P254Test.testFramesFlowGap state
   P255Test.testOpenAtStep state
+  P256Test.testFramesKeyGap state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

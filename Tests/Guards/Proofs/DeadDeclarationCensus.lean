@@ -270,8 +270,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- until a capstone instantiates the gap).  Awaits the owner's approval.
 -- 2026-12-14 (item 655, over items 652 and 654): population +7 (thm +7: the `ValueTail` step lemmas, all reached), unreached −6,
 -- B-roster 3081 → 3075 — `dash_open` reads `blockEntry_landing_openSeq`, which puts it and five declarations beneath it on a capstone's path.
+-- 2026-12-14 (item 656): population +12, unreached +12, A-campaign 1429 → 1441, A-orphan 90 → 91 —
+-- `FlowKeyOn`, `flowKeyOn_open`, `flowKeyOn_fold_step`, `FramesKeyGap`, its constructor and six projections, and
+-- `FramesKeyGap.framesFlowGap` (the orphan: it yields a `FramesFlowGap`, which no library caller spends yet).
+-- Awaits the owner's approval.
 def expectedDeadCensus : String :=
-  "population=14578 thm=10583 def=2599 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6229 thm=4453 A-campaign=1429 A-orphan=90 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
+  "population=14590 thm=10592 def=2600 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6241 thm=4462 A-campaign=1441 A-orphan=91 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
