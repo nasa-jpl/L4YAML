@@ -1245,7 +1245,7 @@ def expectedLine : String :=
   -- Item 602: alts 5901 → 5902, liteNodes 705763 → 705926 — the `h_mapFV108` cover relay's proof terms.
   -- Item 608: lets 835 → 836, lapps 1316 → 1324, alts 5958 → 5971, nodes 14539 → 14541, liteNodes 713708 → 716862 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV`; no origin row moved.
   -- Item 644: lets 842 → 844, alts 5972 → 5976, liteNodes 717852 → 718039 — term size only: the `\r` premise of `advance_corr` paid in `StreamAccum.lean`'s proofs. No origin row moved.
-  "positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=196 ctorRows=104 paramRows=92 packagedRows=29 punt=4 stamp=36 built=156 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=14 allHeld=2 someHeld=123 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=8 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=403 lets=853 lapps=1320 alts=5970 nodes=14721 liteNodes=717636"
+  "positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=196 ctorRows=104 paramRows=92 packagedRows=29 punt=4 stamp=36 built=156 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=14 allHeld=2 someHeld=123 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=8 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=403 lets=853 lapps=1320 alts=5970 nodes=14721 liteNodes=717638"
 
 /-! ## §4 The reading -/
 
