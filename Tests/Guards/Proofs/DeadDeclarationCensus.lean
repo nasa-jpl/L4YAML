@@ -262,8 +262,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-14 (item 651): population 14522 → 14532 (thm +8), unreached 6309 → 6319, A-campaign 1497 → 1507,
 -- A-orphan 88 → 89 — `FramesGap`, its constructor and six projections, `scanSeed_frames0` and `FramesGap.gap`
 -- (the orphan: no library caller until a capstone instantiates the gap).
+-- 2026-12-14 (item 652): population 14555 → 14562 (thm +5, def +2), unreached 6219 → 6226, A-campaign 1413 → 1420,
+-- A-orphan unmoved — `FlowFramesRoute`, `FlowFramesInv`, `flow_route_parkF`, `levelsOf_flow_open`, `flowOpen_of_frames0`,
+-- `frames0_of_flowClosed`, `flowFrames_fold_step` (StreamBridge): the flow node off the frames' state, test callers only.
 def expectedDeadCensus : String :=
-  "population=14555 thm=10564 def=2597 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6219 thm=4446 A-campaign=1413 A-orphan=89 C-api=1244 D-test-only=481 B-roster=3081 thm=2820 cluster-roots=1453"
+  "population=14562 thm=10569 def=2599 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6226 thm=4451 A-campaign=1420 A-orphan=89 C-api=1244 D-test-only=481 B-roster=3081 thm=2820 cluster-roots=1453"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
