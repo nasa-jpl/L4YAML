@@ -34293,6 +34293,108 @@ def testFlowFrames (state : IO.Ref TestCollector) : IO Unit := do
   check state "P252 G1 247 base flow opens, 37 over an open level, and 247 base closes" P252.g1
   check state "P252 G2 no open behind a pop; no close at column 0 with no key allowed, none on another stack than its open left" P252.g2
 end P252Test
+namespace P258
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+/-! **Priority 258 (item 658): `K` for the key's `:`.**  `FramesColonGap.framesKeyGap` is
+`FramesKeyGap` at `K := ColonKey`; the corpus' block `:` steps by what their key stands on. -/
+
+/-- The seed's `ColonKey`, off the library, whatever the input. -/
+example : ColonKey ⟨("a: b" : String).toList, 0⟩ (StreamBridge.scanSeed "a: b") := scanSeed_colonKey _
+example : ColonKey ⟨("" : String).toList, 0⟩ (StreamBridge.scanSeed "") := scanSeed_colonKey _
+
+/-- `ColonKey` is not `True`: where a `:` is confirmed with a possible key behind the cursor and no
+`?` pending, it yields a key's state. -/
+example {sp : SurfPos} {sc s_prep s'' : ScannerState} (h : ColonKey sp sc)
+    (hp : scanNextToken_preprocess sc = .ok (some (s_prep, ':'))) (hi : IndicatorStep s_prep s'' ':')
+    (h1 : s_prep.simpleKey.pos.offset ≠ s_prep.offset) (h2 : s_prep.simpleKey.possible = true)
+    (h3 : s_prep.explicitKeyLine = none) :
+    (∃ pr, TKeyFrames0 pr sp sc) ∨ ∃ pr, TKeyStay0 pr sp sc := by
+  rcases h s_prep s'' hp hi with h | h | h | h | ⟨l, hl, -⟩
+  · exact .inl h
+  · exact .inr h
+  · exact absurd h h1
+  · rw [h2] at h; cases h
+  · rw [h3] at hl; cases hl
+
+/-- The four adapters composed: a `FramesColonGap` is a `ScanTraceGap`, so a scan's events are a trace. -/
+example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR KS input)
+    (tokens : Array (Positioned YamlToken)) (h : scan input = .ok tokens) :
+    TraceOf input (tokenEvents tokens) :=
+  scan_trace_of_gap input tokens g.framesKeyGap.framesFlowGap.framesGap.gap h
+
+/-- The `:` step through the adapter: the frames behind it are the adapter's off `ColonOwed`. -/
+example {sp : SurfPos} {sc s_prep s' : ScannerState} (hK : ColonKey sp sc) (h0 : sc.flowLevel = 0)
+    (hD : Depth0 sp sc) (hp : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
+    (hi : IndicatorStep s_prep s' ':') (hn : ¬ ColonOwed sp sc s_prep) : TFrames0 sp s' :=
+  (keyColon_of_colonKey hK h0 hD.2.2.akpi hp hi).resolve_right hn
+
+/-- The key's state behind a content step: the adapter's off `KeyOwed`. -/
+example {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char} (hT : TFrames0 sp sc)
+    (h0 : sc.flowLevel = 0) (hp : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (hc : ContentStep s_prep s' c) (hn : ¬ KeyOwed sp sc s_prep s' c) : ColonKey sp s' :=
+  (colonKey_of_content hT h0 hp hc).resolve_right hn
+
+/-- (`:` steps; key saved at the `:` itself; no key possible; a `?` pending on another line; the
+inherited key behind a content step: right of the top level, at it, neither; behind a base flow
+close; behind any other step; of the content ones, the node is `*` / `|` / `>` or ends on another
+line; of the content ones, the key's column side at the `:` differs from the node's landing side). -/
+def colons (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut fr := 0; let mut np := 0; let mut pd := 0; let mut cr := 0; let mut ca := 0
+  let mut co := 0; let mut fc := 0; let mut ot := 0; let mut nk := 0; let mut mm := 0
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      let mut prev : Option (ScannerState × ScannerState) := none
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+          n := n + 1
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, _)) =>
+            if prep.simpleKey.pos.offset == prep.offset then fr := fr + 1
+            else if !prep.simpleKey.possible then np := np + 1
+            else if (match prep.explicitKeyLine with | some l => l != prep.line | none => false) then pd := pd + 1
+            else
+              let prevArm := match prev with
+                | some (p, q) => if p.flowLevel ≥ 1 then "close" else P180.armOf p q
+                | none => "none"
+              if prevArm == "content" then
+                let right := decide (prep.currentIndent < (prep.simpleKey.pos.col : Int))
+                if right then cr := cr + 1
+                else if decide ((prep.simpleKey.pos.col : Int) = prep.currentIndent) then ca := ca + 1
+                else co := co + 1
+                match prev with
+                | some (p, q) =>
+                  match scanNextToken_preprocess p with
+                  | .ok (some (pp, c)) =>
+                    if c == '*' || c == '|' || c == '>' || q.line != pp.line then nk := nk + 1
+                    if decide (pp.currentIndent < (pp.col : Int)) != right then mm := mm + 1
+                  | _ => nk := nk + 1
+                | none => pure ()
+              else if prevArm == "close" then fc := fc + 1
+              else ot := ot + 1
+          | _ => ot := ot + 1
+        prev := some (pre, post)
+    | none => pure ()
+  return (n, fr, np, pd, cr, ca, co, fc, ot, nk, mm)
+
+def corpus := colons (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- 171 `:` steps: 49 with the key saved at the `:` itself, 103 + 13 with a content step's key (right of
+-- the top level / at it), 6 with a base flow close's; none unpossible, pending, or behind another step
+#guard corpus == (171, 49, 0, 0, 103, 13, 0, 6, 0, 0, 0)
+-- control: an alias as the key (`*x : c`) is a content step `colonKey_of_content` owes
+#guard colons ["a: b", "a: b\nc: d", "[a]: b", "? a\n: b", "- : b", "a:\n  b: c\nd: e", "&x a: b\n*x : c"] ==
+  (11, 2, 0, 0, 5, 3, 0, 1, 0, 1, 0)
+def g1 : Bool := corpus.1 == 171 && corpus.2.1 + corpus.2.2.2.2.1 + corpus.2.2.2.2.2.1 +
+  corpus.2.2.2.2.2.2.2.1 == 171
+def g2 : Bool := corpus == (171, 49, 0, 0, 103, 13, 0, 6, 0, 0, 0) &&
+  colons ["&x a: b\n*x : c"] == (2, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0)
+end P258
+namespace P258Test
+def testColonKey (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P258 G1 the corpus' 171 block `:` steps: 49 with the key saved at the `:` itself, 103 + 13 with a content step's key, 6 with a base flow close's" P258.g1
+  check state "P258 G2 none of the 116 content keys is `*` / `|` / `>`, crosses a line or changes its column side (control: the alias key of `*x : c` is owed)" P258.g2
+end P258Test
 namespace P256Test
 def testFramesKeyGap (state : IO.Ref TestCollector) : IO Unit := do
   check state "P256 G1 the corpus' 247 base opens all land right of the top level: none on a mapping level's column, none elsewhere at or left of it" P256.g1
@@ -34963,6 +35065,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P254Test.testFramesFlowGap state
   P255Test.testOpenAtStep state
   P256Test.testFramesKeyGap state
+  P258Test.testColonKey state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
