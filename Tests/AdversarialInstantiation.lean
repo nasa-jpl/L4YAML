@@ -32444,7 +32444,7 @@ lemma empty_out : TFlowContent 3 .flowOut k0 k2 [] :=
 
 /-- `[]: b`: the closed `[]` is the implicit key, no events; the residue side is refuted on the span. -/
 lemma empty_key : TImplicitKey k0 k2 [] := by
-  rcases flowKey_of_closed empty_out with h | h
+  rcases flowKey_of_closed empty_out with h | h | h
   · exact h _ (.nil _)
   · obtain ⟨pre, hsp, ch, hmem, hbr⟩ := h
     have : pre = ['[', ']'] := by
@@ -32456,6 +32456,7 @@ lemma empty_key : TImplicitKey k0 k2 [] := by
     subst this
     simp at hmem
     rcases hmem with rfl | rfl <;> exact absurd hbr (by decide)
+  · exact absurd h (by unfold atEnd k2; simp)
 
 open L4YAML.Proofs.FlowKeyLift in
 /-- The node form of the same: `[]` as a `[161]` node. -/
@@ -32476,7 +32477,7 @@ open L4YAML.Proofs.FlowKeyLift in
 /-- `[[]]: b`: the outer collection is read at `.blockKey`, its entry `[]` at `.flowKey` (`KeyPair.inFlow`),
 both through the `nonempty` arm; the right side is the residue, not refuted here. -/
 lemma nested_key : TFlowContent 0 .blockKey ⟨"[[]]: b".toList, 0⟩ ⟨": b".toList, 4⟩ [] ∨
-    L4YAML.Proofs.SurfaceSpan.BreakBetween ⟨"[[]]: b".toList, 0⟩ ⟨": b".toList, 4⟩ :=
+    SepResidue ⟨"[[]]: b".toList, 0⟩ ⟨": b".toList, 4⟩ :=
   tFlowContent_toBlockKey nested_out
 
 /-- The target of `nested_key` is inhabited as stated: the inner `[]` stands at `.flowKey` under the outer `.blockKey`. -/
@@ -32502,9 +32503,9 @@ lemma map_out : TFlowMapping 3 .flowIn (at_ "{}" 1) (at_ "" 3) [] :=
 
 /-- Each of the eight collection lemmas on a literal-only derivation, at the entries' pairing
 (`.flowIn` to `.flowKey`): the floor 3 becomes 0, the events stay. -/
-lemma arm_sequence : TFlowSequence 0 .flowKey (at_ "[]" 1) (at_ "" 3) [] ∨ L4YAML.Proofs.SurfaceSpan.BreakBetween (at_ "[]" 1) (at_ "" 3) :=
+lemma arm_sequence : TFlowSequence 0 .flowKey (at_ "[]" 1) (at_ "" 3) [] ∨ SepResidue (at_ "[]" 1) (at_ "" 3) :=
   tFlowSequence_toKey seq_out (.inr ⟨rfl, rfl⟩)
-lemma arm_mapping : TFlowMapping 0 .flowKey (at_ "{}" 1) (at_ "" 3) [] ∨ L4YAML.Proofs.SurfaceSpan.BreakBetween (at_ "{}" 1) (at_ "" 3) :=
+lemma arm_mapping : TFlowMapping 0 .flowKey (at_ "{}" 1) (at_ "" 3) [] ∨ SepResidue (at_ "{}" 1) (at_ "" 3) :=
   tFlowMapping_toKey map_out (.inr ⟨rfl, rfl⟩)
 lemma arm_jsonContent :
     TCFlowJsonContent 0 .flowKey (at_ "[]" 1) (at_ "" 3) [] ∨ SepResidue (at_ "[]" 1) (at_ "" 3) :=
@@ -33401,9 +33402,9 @@ lemma fa_open {p1 s1 s2 s3 pc sc' : ScannerState}
       (by subst hs2; subst hs1; native_decide)
     have hC := (flow_fold_step fa0 s2 s3 h_ok3 (by subst hs2; subst hs1; native_decide) hF2).2
       (by subst hs3; subst hs2; subst hs1; native_decide)
-    have hK := keyFrames_of_flowClosed_line hC (by subst hs3; subst hs2; subst hs1; native_decide)
+    have hK := keyFrames_of_flowClosed_line (c := ':') hC (by subst hs3; subst hs2; subst hs1; native_decide)
       (by subst hs3; subst hs2; subst hs1; subst he1; native_decide)
-      (by subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs3; subst hs2; subst hs1; subst he1; native_decide)
+      (by subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs3; subst hs2; subst hs1; subst he1; native_decide)
     · have hlv : levelsOf s3 = levelsOf (scanSeed faStr) :=
         ((levelsOf_flow_step h_ok3 (by subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok2 (by subst hs1; native_decide)).trans
@@ -33457,9 +33458,9 @@ lemma fm_open {p1 s1 s2 s3 s4 s5 pc sc' : ScannerState}
       (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
     have hC := (flow_fold_step fm0 s4 s5 h_ok5 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF4).2
       (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-    have hK := keyFrames_of_flowClosed_line hC (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
+    have hK := keyFrames_of_flowClosed_line (c := ':') hC (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
       (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
-      (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
+      (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
     · have hlv : levelsOf s5 = levelsOf (scanSeed fmStr) :=
         ((levelsOf_flow_step h_ok5 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide)).trans
@@ -33536,9 +33537,9 @@ lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
       (by subst hs3; subst hs2; subst hs1; native_decide)
     have hC := (flow_fold_step fd0 s3 s4 h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide) hF3).2
       (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-    have hK := keyFrames_of_flowClosed_line hC (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
+    have hK := keyFrames_of_flowClosed_line (c := ':') hC (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
       (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
-      (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
+      (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
     · have hlv : levelsOf s4 = levelsOf s1 :=
         ((levelsOf_flow_step h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok3 (by subst hs2; subst hs1; native_decide)).trans
@@ -33649,9 +33650,9 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
             (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
           have hC := (flow_fold_step fs0 s5 s6 h_ok6 (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF5).2
             (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-          have hK6 := keyFrames_of_flowClosed_line hC (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
+          have hK6 := keyFrames_of_flowClosed_line (c := ':') hC (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
             (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide)
-            (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide) (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide)
+            (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide) (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide) (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide)
           · have hK0 : TKeyStay0 false fs0 s6 := ⟨[], hK6, by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide⟩
             rcases keyColon_of_keyStay0 hK0 (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
               (P203.akpi_of (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc

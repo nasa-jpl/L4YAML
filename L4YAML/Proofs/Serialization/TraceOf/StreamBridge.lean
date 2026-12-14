@@ -4444,20 +4444,6 @@ lemma tprops_toKey {n : Nat} {c tc : L4YAML.YamlContext} (hp : KeyPair c tc)
         · exact .inr (breakOrEnd_extend_right (scNsTagProperty_suffix ht.1)
             (breakOrEnd_extend_left (scNsAnchorProperty_suffix ha.1) hres))
 
-/-- A closing delimiter remains after any interior separation. Its EOF alternative is impossible. -/
-lemma break_before_close {s a b u t : SurfPos} {ch : Char}
-    (hl : a.chars <:+ s.chars) (hr : u.chars <:+ b.chars)
-    (close : GLit ch u t) (h : SepResidue a b) : BreakBetween s t := by
-  have hb : ¬ atEnd b := by
-    intro e
-    have le := hr.length_le
-    unfold atEnd at e
-    rw [e] at le
-    cases close
-    simp at le
-  exact breakBetween_extend_right ((glit_suffix close).trans hr)
-    (breakBetween_extend_left hl (h.resolve_right hb))
-
 /-! The T twin of `FlowKeyLift` §3 (item 637): the same arms, the events carried unchanged. -/
 
 mutual
@@ -4471,7 +4457,7 @@ lemma tFlowNode_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext} {s
   | .content _ _ _ _ _ hc =>
     rcases tFlowContent_toKey hc hp with hc2 | hres
     · exact Or.inl (TFlowNode.content 0 tc _ _ _ hc2)
-    · exact Or.inr (Or.inl hres)
+    · exact Or.inr hres
   | .propsContent _ _ _ _ _ _ _ _ hprops hsep hc =>
     have qprops := tprops_suffix hprops
     have qsep := sSeparate_suffix hsep
@@ -4480,7 +4466,7 @@ lemma tFlowNode_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext} {s
     · rcases sep_toKey hp hsep with hsep2 | hres
       · rcases tFlowContent_toKey hc hp with hc2 | hres
         · exact Or.inl (TFlowNode.propsContent 0 tc _ _ _ _ _ _ hprops2 hsep2 hc2)
-        · exact Or.inr (sepResidue_widen (qsep.trans qprops) (List.suffix_refl _) (Or.inl hres))
+        · exact Or.inr (sepResidue_widen (qsep.trans qprops) (List.suffix_refl _) hres)
       · exact Or.inr (sepResidue_widen qprops qc hres)
     · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qc.trans qsep) hres)
   | .propsEmpty _ _ _ _ _ hprops =>
@@ -4491,12 +4477,12 @@ termination_by structural h
 
 lemma tFlowContent_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos}
     (h : TFlowContent n c s s' ev) (hp : KeyPair c tc) :
-    TFlowContent 0 tc s s' ev ∨ BreakBetween s s' := by
+    TFlowContent 0 tc s s' ev ∨ SepResidue s s' := by
   match h with
   | .plain _ _ _ _ hpl =>
     rcases plain_toKey hp hpl with hpl2 | hres
     · exact Or.inl (TFlowContent.plain 0 tc _ _ hpl2)
-    · exact Or.inr (plainResidue_break hres)
+    · exact Or.inr (Or.inl (plainResidue_break hres))
   | .flowSeq _ _ _ _ _ hfs =>
     rcases tFlowSequence_toKey hfs hp with hfs2 | hres
     · exact Or.inl (TFlowContent.flowSeq 0 tc _ _ _ hfs2)
@@ -4508,11 +4494,11 @@ lemma tFlowContent_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext}
   | .singleQ _ _ _ _ hsq =>
     rcases singleQuoted_toKey hp hsq with hsq2 | hres
     · exact Or.inl (TFlowContent.singleQ 0 tc _ _ hsq2)
-    · exact Or.inr (singleResidue_break hres)
+    · exact Or.inr (Or.inl (singleResidue_break hres))
   | .doubleQ _ _ _ _ hdq =>
     rcases doubleQuoted_toKey hp hdq with hdq2 | hres
     · exact Or.inl (TFlowContent.doubleQ 0 tc _ _ hdq2)
-    · exact Or.inr (doubleResidue_break hres)
+    · exact Or.inr (Or.inl (doubleResidue_break hres))
 termination_by structural h
 
 lemma tCFlowJsonContent_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos}
@@ -4522,11 +4508,11 @@ lemma tCFlowJsonContent_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlCon
   | .flowSeq _ _ _ _ _ hfs =>
     rcases tFlowSequence_toKey hfs hp with hfs2 | hres
     · exact Or.inl (TCFlowJsonContent.flowSeq 0 tc _ _ _ hfs2)
-    · exact Or.inr (Or.inl hres)
+    · exact Or.inr hres
   | .flowMap _ _ _ _ _ hfm =>
     rcases tFlowMapping_toKey hfm hp with hfm2 | hres
     · exact Or.inl (TCFlowJsonContent.flowMap 0 tc _ _ _ hfm2)
-    · exact Or.inr (Or.inl hres)
+    · exact Or.inr hres
   | .singleQ _ _ _ _ hsq =>
     rcases singleQuoted_toKey hp hsq with hsq2 | hres
     · exact Or.inl (TCFlowJsonContent.singleQ 0 tc _ _ hsq2)
@@ -4560,22 +4546,24 @@ termination_by structural h
 
 lemma tFlowSequence_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos}
     (h : TFlowSequence n c s s' ev) (hp : KeyPair c tc) :
-    TFlowSequence 0 tc s s' ev ∨ BreakBetween s s' := by
+    TFlowSequence 0 tc s s' ev ∨ SepResidue s s' := by
   match h with
   | .empty _ _ _ _ _ _ hl1 hsep hl2 =>
     have ql1 := glit_suffix hl1
+    have ql2 := glit_suffix hl2
     rcases sepOpt_toKey hp hsep with hsep2 | hres
     · exact Or.inl (TFlowSequence.empty 0 tc _ _ _ _ hl1 hsep2 hl2)
-    · exact Or.inr (break_before_close ql1 (List.suffix_refl _) hl2 hres)
+    · exact Or.inr (sepResidue_widen ql1 ql2 hres)
   | .nonempty _ _ _ _ _ _ _ _ hl1 hsep hent hl2 =>
     have ql1 := glit_suffix hl1
     have qsep := gopt_suffix (fun _ _ => sSeparate_suffix) hsep
     have qent := tFlowSeqEntries_suffix hent
+    have ql2 := glit_suffix hl2
     rcases sepOpt_toKey hp hsep with hsep2 | hres
     · rcases tFlowSeqEntries_toKey hent hp.inFlow with hent2 | hres
       · exact Or.inl (TFlowSequence.nonempty 0 tc _ _ _ _ _ _ hl1 hsep2 hent2 hl2)
-      · exact Or.inr (break_before_close (qsep.trans ql1) (List.suffix_refl _) hl2 hres)
-    · exact Or.inr (break_before_close ql1 qent hl2 hres)
+      · exact Or.inr (sepResidue_widen (qsep.trans ql1) ql2 hres)
+    · exact Or.inr (sepResidue_widen ql1 (ql2.trans qent) hres)
 termination_by structural h
 
 lemma tFlowSeqEntries_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos}
@@ -4765,22 +4753,24 @@ termination_by structural h
 
 lemma tFlowMapping_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos}
     (h : TFlowMapping n c s s' ev) (hp : KeyPair c tc) :
-    TFlowMapping 0 tc s s' ev ∨ BreakBetween s s' := by
+    TFlowMapping 0 tc s s' ev ∨ SepResidue s s' := by
   match h with
   | .empty _ _ _ _ _ _ hl1 hsep hl2 =>
     have ql1 := glit_suffix hl1
+    have ql2 := glit_suffix hl2
     rcases sepOpt_toKey hp hsep with hsep2 | hres
     · exact Or.inl (TFlowMapping.empty 0 tc _ _ _ _ hl1 hsep2 hl2)
-    · exact Or.inr (break_before_close ql1 (List.suffix_refl _) hl2 hres)
+    · exact Or.inr (sepResidue_widen ql1 ql2 hres)
   | .nonempty _ _ _ _ _ _ _ _ hl1 hsep hent hl2 =>
     have ql1 := glit_suffix hl1
     have qsep := gopt_suffix (fun _ _ => sSeparate_suffix) hsep
     have qent := tFlowMapEntries_suffix hent
+    have ql2 := glit_suffix hl2
     rcases sepOpt_toKey hp hsep with hsep2 | hres
     · rcases tFlowMapEntries_toKey hent hp.inFlow with hent2 | hres
       · exact Or.inl (TFlowMapping.nonempty 0 tc _ _ _ _ _ _ hl1 hsep2 hent2 hl2)
-      · exact Or.inr (break_before_close (qsep.trans ql1) (List.suffix_refl _) hl2 hres)
-    · exact Or.inr (break_before_close ql1 qent hl2 hres)
+      · exact Or.inr (sepResidue_widen (qsep.trans ql1) ql2 hres)
+    · exact Or.inr (sepResidue_widen ql1 (ql2.trans qent) hres)
 termination_by structural h
 
 lemma tFlowMapEntries_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext} {s s' : SurfPos}
@@ -4980,7 +4970,7 @@ lemma tFlowNode_toBlockKey {n : Nat} {s s' : SurfPos} {ev : List Event}
 /-- The same for `[158]`'s content, what the flow walk's close holds (item 637). -/
 lemma tFlowContent_toBlockKey {n : Nat} {s s' : SurfPos} {ev : List Event}
     (h : TFlowContent n .flowOut s s' ev) :
-    TFlowContent 0 .blockKey s s' ev ∨ BreakBetween s s' :=
+    TFlowContent 0 .blockKey s s' ev ∨ SepResidue s s' :=
   tFlowContent_toKey h (Or.inl ⟨rfl, rfl⟩)
 
 /-- **A closed flow collection is an implicit key** (item 637): what the flow walk's close holds
@@ -4988,7 +4978,7 @@ lemma tFlowContent_toBlockKey {n : Nat} {s s' : SurfPos} {ev : List Event}
 lemma flowKey_of_closed {m : Nat} {sp_key sp_gram : SurfPos} {evs : List Event}
     (h : TFlowContent m .flowOut sp_key sp_gram evs) :
     (∀ sp_ind, GStar SSWhite sp_gram sp_ind → TImplicitKey sp_key sp_ind evs) ∨
-      BreakBetween sp_key sp_gram := by
+      SepResidue sp_key sp_gram := by
   rcases tFlowContent_toBlockKey h with hk | hres
   · exact .inl fun sp_ind hw => .jsonKey _ _ _ _ (.content _ _ _ _ _ hk)
       (L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep hw)
@@ -5218,13 +5208,13 @@ into the mapping level at column `k` over `ks`, as `TKeyFramesOn` holds it. -/
 
 /-- **The flow key's close is the key's state** (item 639): behind the base `]` / `}` of a collection
 whose open froze its entry's route, with the saved key restored at column `k`, the closed collection
-is `[193]`'s JSON key with its events, unless it crossed a line (`BreakBetween` on its span). -/
+is `[193]`'s JSON key with its events, unless it crossed a line (`SepResidue` on its span). -/
 lemma keyFrames_of_flowClosed {sp_start : SurfPos} {s_key s' : ScannerState} {k : Nat} {ks : List FrameLevel}
     (hC : FlowClosedR (FlowKeyRoute sp_start s_key k ks) sp_start s')
     (h_poss : s'.simpleKey.possible = true) (h_col : s'.simpleKey.pos.col = k) :
     TKeyFramesOn false ks sp_start s' ∨
       ∃ sp_base sp_tok, ScannerSurfCorr s_key sp_base ∧ ScannerSurfCorr s' sp_tok ∧
-        BreakBetween sp_base sp_tok := by
+        SepResidue sp_base sp_tok := by
   obtain ⟨sp_base, sp_tok, sp_blockT, ev_c, ev_o, evs, m, hS, h_route, h_cnt, hct, h_gate, -, h_nodir, -, hb⟩ := hC
   rcases flowKey_of_closed h_cnt with h_key | h_res
   · exact .inl ⟨sp_blockT, sp_tok, sp_base, sp_tok, k, ev_c, ev_o, evs, hS, hct, h_key, .nil _,
@@ -5251,16 +5241,18 @@ lemma not_breakBetween_of_line {s₁ s₂ : ScannerState} {a b : SurfPos}
   omega
 
 /-- **The flow key's close on its open's line is the key's state** (item 644): the scanner's line at
-the base `[` / `{` and behind its `]` / `}` agree even at EOF. -/
+the base `[` / `{` and behind its `]` / `}` agree and a character follows, so no residue is left. -/
 lemma keyFrames_of_flowClosed_line {sp_start : SurfPos} {s_key s' : ScannerState} {k : Nat}
-    {ks : List FrameLevel}
+    {ks : List FrameLevel} {c : Char}
     (hC : FlowClosedR (FlowKeyRoute sp_start s_key k ks) sp_start s')
     (h_poss : s'.simpleKey.possible = true) (h_col : s'.simpleKey.pos.col = k)
-    (h_in : s'.input = s_key.input) (h_line : s'.line = s_key.line) :
+    (h_in : s'.input = s_key.input) (h_line : s'.line = s_key.line) (h_peek : s'.peek? = some c) :
     TKeyFramesOn false ks sp_start s' := by
-  rcases keyFrames_of_flowClosed hC h_poss h_col with h | ⟨sp_base, sp_tok, h₁, h₂, hbr⟩
+  rcases keyFrames_of_flowClosed hC h_poss h_col with h | ⟨sp_base, sp_tok, h₁, h₂, hbr | hend⟩
   · exact h
   · exact absurd hbr (not_breakBetween_of_line h₁ h₂ h_in h_line)
+  · obtain ⟨rest, rfl⟩ := peek_some_sp h₂ h_peek
+    cases hend
 
 end FlowKeyT
 
@@ -6216,7 +6208,7 @@ lemma FramedColon.frames {start : SurfPos} {sc next : ScannerState}
 /-- What the close supplies. A live implicit colon proves the line equality
 it needs, so the caller does not have to establish it separately. -/
 @[expose] def FlowKeyResult (start : SurfPos) (p sc : ScannerState) (ks : List FrameLevel) : Prop :=
-  (p.line = sc.line → TKeyFramesOn false ks start sc) ∧
+  (∀ {c}, sc.peek? = some c → p.line = sc.line → TKeyFramesOn false ks start sc) ∧
     ∀ {q next : ScannerState}, scanNextToken_preprocess sc = .ok (some (q, ':')) →
       IndicatorStep q next ':' → q.simpleKey.pos.offset ≠ q.offset →
       q.currentIndent < (q.col : Int) → (∀ l, q.explicitKeyLine = some l → l = q.line) →
@@ -6244,7 +6236,7 @@ lemma flowKeyResult_of_close {start key : SurfPos} {sc p : ScannerState} {ks : L
     (slot : sc.simpleKey = p.simpleKey) (nz : sc.col ≠ 0)
     (bundle : ScanBundle sc) {tok : SurfPos} (last : ScannerSurfCorr sc tok)
     (gate : sc.col ≠ 0 → ¬ (CommentOk sc ∧ sc.peek? = some '#')) (first : p.line ≤ sc.line)
-    (frames : p.line = sc.line → TKeyFramesOn false ks start sc) :
+    (frames : ∀ {c}, sc.peek? = some c → p.line = sc.line → TKeyFramesOn false ks start sc) :
     FlowKeyResult start p sc ks := by
   refine ⟨frames, ?_⟩
   intro q next colon hc behind right explicit place
@@ -6264,7 +6256,15 @@ lemma flowKeyResult_of_close {start key : SurfPos} {sc p : ScannerState} {ks : L
   have later := line_le_of_suffix last cq input
     ((SurfaceSpan.gstar_suffix (fun _ _ => SurfaceSpan.sswhite_suffix) white).trans suffix)
   unfold ColFloor.Behind at prior
-  have key := frames (by omega)
+  -- A later colon rules out EOF immediately after the closing delimiter.
+  have key : TKeyFramesOn false ks start sc := by
+    cases e : sc.peek? with
+    | some c => exact frames e (by omega)
+    | none =>
+      have le := ((SurfaceSpan.gstar_suffix (fun _ _ => SurfaceSpan.sswhite_suffix) white).trans suffix).length_le
+      obtain ⟨rest, hrest⟩ := L4YAML.Proofs.ScalarProduction.peek_some_sp cq (preprocess_some_peek colon)
+      rw [hrest, L4YAML.Proofs.ScalarProduction.peek_none_chars_nil last e] at le
+      simp at le
   rcases place with ⟨push, gt⟩ | ⟨keep, eq⟩
   · have fresh : TKeyFrames0 false start sc := by unfold TKeyFrames0; rw [push]; exact key
     exact ⟨key, FramedColon.frames ⟨q, colon, hc, nz, behind, right, explicit,
@@ -6306,8 +6306,8 @@ lemma flowKeyClose_of_step {start : SurfPos} {sc next : ScannerState}
   obtain ⟨_, _, _, _, _, _, _, -, route, cnt, last, gate, -, -, -, bundle⟩ := id closed
   have first := line_le_of_suffix route.1 last full.input_eq (tFlowContent_suffix cnt)
   exact flowKeyResult_of_close zero corr saved col prior (rest.trans slot) (nz zero)
-    bundle last gate first (fun same => keyFrames_of_flowClosed_line closed
-      (by rw [rest, slot, saved]) (by rw [rest, slot, col]) full.input_eq same.symm)
+    bundle last gate first (fun peek same => keyFrames_of_flowClosed_line closed
+      (by rw [rest, slot, saved]) (by rw [rest, slot, col]) full.input_eq same.symm peek)
 
 /-- From any key entry through an arbitrary number of interior steps, the
 matching delimiter restores the key and levels and supplies the JSON key. -/
