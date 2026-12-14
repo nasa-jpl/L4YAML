@@ -244,13 +244,19 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- base of `ForbiddenFree.lean` (`InputFree`, `DocBaseOf`, `ScanBase` and their lemmas up to `scan_scanBase`), on no capstone's path
 -- until the continuation premise reads it; A-orphan 85 → 86 — `scan_scanBase`, the loop's closing statement, read by `P245` only.
 -- 2026-12-13 (item 644, over item 646): population +15 (thm +13, def +2: `lineBreaksRev`, `lineBreaks`), unreached +3, A-campaign
--- +2, D-test-only 482 → 483 — the three unreached are on the chain to `keyFrames_of_flowClosed_line`, which `P242` / `P244`
--- alone read (which three was not read off); the other additions are reached through `ScannerSurfCorr`'s producers; A-orphan unmoved; with item 646 the pin reads 14509.
+-- +2, D-test-only 482 → 483 — read off the census output in item 648: five additions are unreached (`not_breakBetween_of_line`,
+-- `keyFrames_of_flowClosed_line`, `lineBreaks_lt_of_break`, `lineBreaks_le_append`, `chars_snoc_induction`), net of two older
+-- test-only declarations that left the count (not identified); the other additions are reached through `ScannerSurfCorr`'s
+-- producers; A-orphan unmoved; with item 646 the pin reads 14509.
 -- 2026-12-13 (item 646): population 14488 → 14494 (thm +5, def +1), unreached 6287 → 6293, A-campaign 1476 → 1482 — `BaseFree` and the
 -- lemmas of the continuation premise (`SForbiddenFree.restrict`, `ScanBase.suffix`, `ScanBase.extend`, `BaseFree.back`,
 -- `BaseFree.restrict`); A-orphan 86 → 88 — `BaseFree.back` and `BaseFree.restrict`, read by `P246` only until the premise lands.
+-- 2026-12-13 (item 648): population 14509 → 14517 (thm +7, def +1: `FlowKeyBase`), unreached 6296 → 6304, A-campaign 1484 → 1492 —
+-- the flow key's stack lemmas of `StreamBridge.lean` (`corr_suffix_of_offset_le`, `dispatchFlowIndicators_keyStack`,
+-- `scanNextToken_keyStack`, `scanNextToken_input`, `flowKeyBase_open`, `flowKeyBase_step`, `keyFrames_of_flowClosed_colon`), on no
+-- capstone's path until the gap is closed; A-orphan unmoved.
 def expectedDeadCensus : String :=
-  "population=14508 thm=10526 def=2590 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6296 thm=4519 A-campaign=1484 A-orphan=88 C-api=1248 D-test-only=483 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14516 thm=10533 def=2591 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6304 thm=4526 A-campaign=1492 A-orphan=88 C-api=1248 D-test-only=483 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
