@@ -33914,6 +33914,80 @@ def closeColons (rows : List String) : Nat × Nat × Nat × Nat × Nat := Id.run
 #guard colonsOff (P244.rows ++ P244.crossed ++ ["a\n: b", "[a]\n: b", "? a\nb: c", "? [a]\n: b", "a\n  : b"]) == (10, 0)
 end P249
 
+namespace P251
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+/-! **Priority 251 (item 651): the fold's block state as the frames' state.**  `FramesGap.gap` pays
+`ScanTraceGap.block`'s frames on the marker, content and `-` / `?` steps; the corpus' block steps by
+the side of `FramesGap.block` that owes them. -/
+
+/-- `FramesGap` inhabited on the empty input: no step exists; `K` pins the one reachable state. -/
+lemma framesGapEmpty : FramesGap (· = StreamBridge.scanSeed "") (fun _ => False) "" where
+  seed := rfl
+  block := fun sc s' h _ _ _ _ hk => by rw [hk, P148.seedEmpty_none] at h; cases h
+  flowOpen := fun sc s' h _ _ _ _ hk => by rw [hk, P148.seedEmpty_none] at h; cases h
+  flowStep := fun _ _ _ _ _ h => h.elim
+  flowClose := fun _ _ _ _ _ _ h => h.elim
+  finish := fun sc _ _ _ _ _ _ _ hk => by
+    rw [hk, P148.seedEmpty_events]
+    exact ⟨0, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)⟩
+
+/-- The adapter spent on the empty input: the scan's events are its trace, through `FramesGap.gap`. -/
+example (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
+    TraceOf "" (tokenEvents tokens) := scan_trace_of_gap "" tokens framesGapEmpty.gap h
+
+/-- The adapter's block field hands the frames on from a content step right of the top level off no
+residue: `FramesGap.block`'s own answer is not consulted (`K` alone is). -/
+example {K BF : ScannerState → Prop} {input : String} (g : FramesGap K BF input) {sc s' : ScannerState}
+    (h : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0) (h0' : s'.flowLevel = 0)
+    (hD : Depth0 ⟨input.toList, 0⟩ sc) (hT : TFrames0 ⟨input.toList, 0⟩ sc) (hK : K sc) :
+    TFrames0 ⟨input.toList, 0⟩ s' ∧ K s' := (g.gap.block sc s' h h0 h0' ⟨hD, hT, hK⟩).2
+
+/-- The seed's frames, off the library (`scanSeed_frames0`): no level, whatever the input. -/
+example : TFrames0 ⟨("- a" : String).toList, 0⟩ (StreamBridge.scanSeed "- a") := scanSeed_frames0 _
+
+/-- (block steps; marker steps, of those behind a pending run; content steps, of those at or left of
+the top level; `-` / `?` steps, of those at or left of the top level; `:` steps; directive steps). -/
+def sides (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut m := 0; let mut mr := 0; let mut c := 0; let mut cl := 0
+  let mut i := 0; let mut il := 0; let mut k := 0; let mut d := 0
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          n := n + 1
+          let arm := P180.armOf pre post
+          let left := match scanNextToken_preprocess pre with
+            | .ok (some (prep, _)) => decide ((prep.col : Int) ≤ prep.currentIndent)
+            | _ => false
+          if arm == "docStart" || arm == "docEnd" then
+            m := m + 1; if pre.directivesPresent then mr := mr + 1
+          else if arm == "content" then
+            c := c + 1; if left then cl := cl + 1
+          else if arm == "dash" || arm == "question" then
+            i := i + 1; if left then il := il + 1
+          else if arm == "colon" then k := k + 1
+          else d := d + 1
+    | none => pure ()
+  return (n, m, mr, c, cl, i, il, k, d)
+
+def corpus := sides (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- 1,260 block steps: 212 markers (58 behind a pending run), 666 content (13 at or left of the top
+-- level), 147 `-` / `?` (26 at or left), 171 `:`, 64 directives
+#guard corpus == (1260, 212, 58, 666, 13, 147, 26, 171, 64)
+def g1 : Bool := corpus.1 == 1260 && corpus.2.1 + corpus.2.2.2.1 + corpus.2.2.2.2.2.1 +
+  corpus.2.2.2.2.2.2.2.1 + corpus.2.2.2.2.2.2.2.2 == 1260
+/-- The producers the adapter calls stand before 928 steps; 332 are on a side `FramesGap.block` owes. -/
+def g2 : Bool := (212 - 58) + (666 - 13) + (147 - 26) == 928 && 58 + 13 + 26 + 171 + 64 == 332 &&
+  corpus == (1260, 212, 58, 666, 13, 147, 26, 171, 64)
+end P251
+namespace P251Test
+def testFramesGap (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P251 G1 the corpus' 1,260 block steps fall in the five classes of the adapter's block field" P251.g1
+  check state "P251 G2 observed: 928 steps before a producer the adapter calls (154 markers, 653 content, 121 `-` / `?`), 332 on an owed side (58 + 13 + 26 + 171 `:` + 64 directives)" P251.g2
+end P251Test
+
 namespace P244Test
 def testLineCount (state : IO.Ref TestCollector) : IO Unit := do
   check state "P244 G1 4228 reached states and 3472 preprocess landings: the scanner's line is the line breaks before the cursor, none between a CR and its LF" P244.g1
@@ -34479,6 +34553,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P244Test.testLineCount state
   P245Test.testScanBase state
   P246Test.testBaseParts state
+  P251Test.testFramesGap state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
