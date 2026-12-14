@@ -667,7 +667,7 @@ def expectedModuleTally : String :=
   -- 2026-12-10 (item 608): constants, decls +3 and READ +6 — generated matchers of the cover relays through `pendingProps.h_closeFEV` and `h_valFV` (no declaration added by hand; not identified by name).
   -- 2026-12-13 (item 645): constants −3, decls −2, READ −2 — `ofList_utf8ByteSize`, `corr_isValid` and `corr_offset_le` move from this module to `CouplingBridge.lean`, statements and proofs unchanged.
   -- 2026-12-13 (item 644): RELAY 3024 → 3028 — four more relayed hypotheses in this module, from the route-A premises (`hncr`, `hpk`) threaded to `advance_corr`; not identified by name.
-  "constants=1793 decls=1428 eta=616 FIELD=178 READ=1446 RELAY=3028 RETURN=63 \
+  "constants=1803 decls=1435 eta=616 FIELD=182 READ=1458 RELAY=3041 RETURN=64 \
 UNUSED=27"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.

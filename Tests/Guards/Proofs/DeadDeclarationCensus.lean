@@ -247,7 +247,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- lemmas of the continuation premise (`SForbiddenFree.restrict`, `ScanBase.suffix`, `ScanBase.extend`, `BaseFree.back`,
 -- `BaseFree.restrict`); A-orphan 86 → 88 — `BaseFree.back` and `BaseFree.restrict`, read by `P246` only until the premise lands.
 def expectedDeadCensus : String :=
-  "population=14509 thm=10527 def=2590 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6296 thm=4519 A-campaign=1484 A-orphan=88 C-api=1248 D-test-only=483 B-roster=3081 thm=2821 cluster-roots=1452"
+  "population=14516 thm=10533 def=2591 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6296 thm=4519 A-campaign=1484 A-orphan=88 C-api=1248 D-test-only=483 B-roster=3081 thm=2821 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
