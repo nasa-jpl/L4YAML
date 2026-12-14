@@ -5001,10 +5001,11 @@ lemma keyFrames_of_flowClosed {sp_start : SurfPos} {s_key s' : ScannerState} {k 
       fun _ => h_gate, h_route.2, h_poss, h_col, h_nodir, hb.base, hb.mono, nofun⟩
   · exact .inr ⟨sp_base, sp_tok, h_route.1, hct, h_res⟩
 
-/-- Two cursors of one input on the same scanner line have no line break between them (item 644). -/
+/-- Two cursors of one input, the later on no later scanner line, have no line break between them
+(item 644). -/
 lemma not_breakBetween_of_line {s₁ s₂ : ScannerState} {a b : SurfPos}
     (h₁ : ScannerSurfCorr s₁ a) (h₂ : ScannerSurfCorr s₂ b)
-    (h_in : s₂.input = s₁.input) (h_line : s₂.line = s₁.line) :
+    (h_in : s₂.input = s₁.input) (h_line : s₂.line ≤ s₁.line) :
     ¬ L4YAML.Proofs.SurfaceSpan.BreakBetween a b := by
   rintro ⟨mid, hspan, hb⟩
   obtain ⟨pre, hpre, -⟩ := h₁.input_prefix
@@ -5026,13 +5027,215 @@ lemma keyFrames_of_flowClosed_line {sp_start : SurfPos} {s_key s' : ScannerState
     {ks : List FrameLevel} {c : Char}
     (hC : FlowClosedR (FlowKeyRoute sp_start s_key k ks) sp_start s')
     (h_poss : s'.simpleKey.possible = true) (h_col : s'.simpleKey.pos.col = k)
-    (h_in : s'.input = s_key.input) (h_line : s'.line = s_key.line) (h_peek : s'.peek? = some c) :
+    (h_in : s'.input = s_key.input) (h_line : s'.line ≤ s_key.line) (h_peek : s'.peek? = some c) :
     TKeyFramesOn false ks sp_start s' := by
   rcases keyFrames_of_flowClosed hC h_poss h_col with h | ⟨sp_base, sp_tok, h₁, h₂, hbr | hend⟩
   · exact h
   · exact absurd hbr (not_breakBetween_of_line h₁ h₂ h_in h_line)
   · obtain ⟨rest, rfl⟩ := peek_some_sp h₂ h_peek
     cases hend
+
+/-- Of two cursors of one input, the later one's rest is a suffix of the earlier one's (item 648). -/
+lemma corr_suffix_of_offset_le {s₁ s₂ : ScannerState} {a b : SurfPos}
+    (h₁ : ScannerSurfCorr s₁ a) (h₂ : ScannerSurfCorr s₂ b)
+    (h_in : s₂.input = s₁.input) (h_off : s₁.offset ≤ s₂.offset) :
+    ∃ mid, a.chars = mid ++ b.chars := by
+  obtain ⟨p₁, e₁, z₁⟩ := h₁.input_prefix
+  obtain ⟨p₂, e₂, z₂⟩ := h₂.input_prefix
+  rw [h_in, e₁] at e₂
+  rcases List.append_eq_append_iff.mp e₂ with ⟨t, rfl, ht⟩ | ⟨t, rfl, ht⟩
+  · exact ⟨t, ht⟩
+  · have ht0 : t = [] := by
+      cases t with
+      | nil => rfl
+      | cons x xs =>
+        have := listByteSize_pos_of_ne_nil (l := x :: xs) (by simp)
+        rw [listByteSize_append] at z₁
+        omega
+    subst ht0
+    exact ⟨[], by simpa using ht.symm⟩
+
+/-- A flow indicator pushes the live key, pops the stack into the live key, or keeps the stack. -/
+lemma dispatchFlowIndicators_keyStack {sp s' : ScannerState} {c : Char} (hpk : sp.peek? = some c)
+    (hok : scanNextToken_dispatchFlowIndicators sp c = .ok (some s')) :
+    s'.simpleKeyStack = sp.simpleKeyStack.push sp.simpleKey ∨
+      (s'.simpleKeyStack = sp.simpleKeyStack.pop ∧ s'.simpleKey = sp.simpleKeyStack.back?.getD {}) ∨
+      s'.simpleKeyStack = sp.simpleKeyStack := by
+  unfold scanNextToken_dispatchFlowIndicators at hok
+  simp only [bind, Except.bind, pure, Except.pure] at hok
+  repeat (any_goals (split at hok))
+  all_goals (try contradiction)
+  all_goals (try (simp only [Except.ok.injEq, Option.some.injEq] at hok; subst hok))
+  all_goals first
+    | (have hc : (c == '[') = true := by assumption
+       have hc' : c = '[' := by simpa using hc
+       subst hc'
+       exact .inl (L4YAML.Proofs.ColFloor.scanFlowSequenceStart_fields hpk).1)
+    | (have hc : (c == '{') = true := by assumption
+       have hc' : c = '{' := by simpa using hc
+       subst hc'
+       exact .inl (L4YAML.Proofs.ColFloor.scanFlowMappingStart_fields hpk).1)
+    | (have hc : (c == ']') = true := by assumption
+       exact .inr (.inl ⟨(L4YAML.Proofs.ColFloor.scanFlowSequenceEnd_fields sp).1,
+         L4YAML.Proofs.ScannerCorrectness.scanFlowSequenceEnd_simpleKey_restored sp⟩))
+    | (have hc : (c == '}') = true := by assumption
+       exact .inr (.inl ⟨(L4YAML.Proofs.ColFloor.scanFlowMappingEnd_fields sp).1,
+         L4YAML.Proofs.ScannerCorrectness.scanFlowMappingEnd_simpleKey_restored sp⟩))
+    | (have hc : (c == ',') = true := by assumption
+       exact .inr (.inr (L4YAML.Proofs.ScannerCorrectness.scanFlowEntry_preserves_simpleKeyStack _ _
+         (by assumption))))
+    | simp_all
+
+/-- One scanner step pushes the preprocessed live key, pops the stack into the live key, or keeps
+the stack (item 648). -/
+lemma scanNextToken_keyStack {sc s' : ScannerState} (h : scanNextToken sc = .ok (some s')) :
+    ∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧
+      (s'.simpleKeyStack = sc.simpleKeyStack.push s_prep.simpleKey ∨
+        (s'.simpleKeyStack = sc.simpleKeyStack.pop ∧ s'.simpleKey = sc.simpleKeyStack.back?.getD {}) ∨
+        s'.simpleKeyStack = sc.simpleKeyStack) := by
+  unfold scanNextToken at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h <;> (try (simp at h; done))
+  split at h <;> (try (simp at h; done))
+  rename_i s2 c h_pre
+  have hst := L4YAML.Proofs.ScannerCorrectness.preprocess_preserves_simpleKeyStack sc s2 c h_pre
+  refine ⟨s2, c, h_pre, ?_⟩
+  split at h <;> (try (simp at h; done))
+  split at h <;> (try (simp at h; done))
+  split at h <;> (try (simp at h; done))
+  split at h
+  · simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
+    exact .inr (.inr ((L4YAML.Proofs.ScannerCorrectness.dispatchStructural_preserves_simpleKeyStack s2 c _
+      (by assumption)).trans hst))
+  · split at h <;> (try (simp at h; done))
+    split at h <;> (try (simp at h; done))
+    have hk3 : (if s2.allowDirectives = true then
+        { s2 with allowDirectives := false, documentEverStarted := true } else s2).simpleKeyStack
+          = sc.simpleKeyStack := by
+      split <;> exact hst
+    have hs3 : (if s2.allowDirectives = true then
+        { s2 with allowDirectives := false, documentEverStarted := true } else s2).simpleKey
+          = s2.simpleKey := by
+      split <;> rfl
+    have hp3 : (if s2.allowDirectives = true then
+        { s2 with allowDirectives := false, documentEverStarted := true } else s2).peek? = some c := by
+      have hpk := preprocess_some_peek h_pre
+      split <;> exact hpk
+    split at h <;> (try (simp at h; done))
+    split at h
+    · simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
+      rcases dispatchFlowIndicators_keyStack hp3 (by assumption) with e | ⟨e, e'⟩ | e
+      · exact .inl (by rw [e, hk3, hs3])
+      · exact .inr (.inl ⟨by rw [e, hk3], by rw [e', hk3]⟩)
+      · exact .inr (.inr (e.trans hk3))
+    · split at h <;> (try (simp at h; done))
+      split at h
+      · simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
+        exact .inr (.inr ((L4YAML.Proofs.ScannerCorrectness.dispatchBlockIndicators_preserves_simpleKeyStack
+          _ c _ (by assumption)).trans hk3))
+      · split at h <;> (try (simp at h; done))
+        split at h <;> (try (simp at h; done))
+        simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
+        exact .inr (.inr ((L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_simpleKeyStack
+          _ c _ (by assumption)).trans hk3))
+
+/-- A scanner step keeps the input string (the bound's seed is the correspondence's). -/
+lemma scanNextToken_input {sc s' : ScannerState} {sp : SurfPos} (hcorr : ScannerSurfCorr sc sp)
+    (h : scanNextToken sc = .ok (some s')) : s'.input = sc.input :=
+  (L4YAML.Proofs.ScannerBound.scanNextToken_preserves_bound sc s' h (corr_offset_le hcorr) hcorr.end_eq
+    (corr_isValid hcorr)).2.2.1
+
+/-- The flow key's saved key: the bottom of the simple-key stack, on the open's input (item 648). -/
+@[expose] def FlowKeyBase (s_key sc : ScannerState) : Prop :=
+  sc.input = s_key.input ∧ sc.simpleKeyStack[0]? = some s_key.simpleKey
+
+/-- **The base `[` / `{` stacks the key it was dispatched on** (item 648). -/
+lemma flowKeyBase_open {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (hSD : SDepth0 sp_start sc) (hB : ScanBundle sc)
+    (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) :
+    FlowKeyBase s_prep s' := by
+  obtain ⟨_, _, _, _, sp_scan, -, -, -, -, h_corr, -⟩ := hSD
+  have hz : sc.simpleKeyStack.size = 0 := hB.lkt.2.2.trans h0
+  have hz' : s'.simpleKeyStack.size = s'.flowLevel := (hB.step h_ok).lkt.2.2
+  refine ⟨(scanNextToken_input h_corr h_ok).trans (L4YAML.Proofs.TabIndentBridge.preprocess_input h_pre).symm, ?_⟩
+  obtain ⟨s_prep', c', h_pre', hk⟩ := scanNextToken_keyStack h_ok
+  obtain ⟨rfl, rfl⟩ : s_prep' = s_prep ∧ c' = c := by
+    have h := h_pre'.symm.trans h_pre
+    simpa using h
+  have he : sc.simpleKeyStack = #[] := Array.eq_empty_of_size_eq_zero hz
+  rcases hk with e | ⟨e, -⟩ | e
+  · rw [e, he]; rfl
+  · rw [e, he] at hz'; simp at hz'; omega
+  · rw [e, he] at hz'; simp at hz'; omega
+
+/-- **The stack's bottom rides the fold inside the collection; the base close restores it**
+(item 648): behind the base `]` / `}` the live key is the one the base open stacked. -/
+lemma flowKeyBase_step {R : SurfPos → Nat → List Event → Prop} {sp_start : SurfPos}
+    {s_key sc s' : ScannerState}
+    (h_ok : scanNextToken sc = .ok (some s')) (h1 : 1 ≤ sc.flowLevel)
+    (hF : FlowInvR R sp_start sc) (hK : FlowKeyBase s_key sc) :
+    (1 ≤ s'.flowLevel → FlowKeyBase s_key s') ∧
+      (s'.flowLevel = 0 → s'.input = s_key.input ∧ s'.simpleKey = s_key.simpleKey) := by
+  obtain ⟨_, _, _, _, sp_scan, _, _, _, _, _, -, -, -, h_corr, -, -, b, -⟩ := hF
+  have hz : sc.simpleKeyStack.size = sc.flowLevel := b.lkt.2.2
+  have hz' : s'.simpleKeyStack.size = s'.flowLevel := (b.step h_ok).lkt.2.2
+  have h_in : s'.input = s_key.input := (scanNextToken_input h_corr h_ok).trans hK.1
+  have h_bot := hK.2
+  obtain ⟨s_prep, c, -, hk⟩ := scanNextToken_keyStack h_ok
+  rcases hk with e | ⟨e, e'⟩ | e
+  · refine ⟨fun _ => ⟨h_in, ?_⟩, fun h => ?_⟩
+    · rw [e, Array.getElem?_push_lt (by omega)]
+      rw [← h_bot]; exact (Array.getElem?_eq_getElem (by omega)).symm
+    · rw [e] at hz'; simp at hz'; omega
+  · refine ⟨fun h => ⟨h_in, ?_⟩, fun h => ⟨h_in, ?_⟩⟩
+    · rw [e] at hz' ⊢
+      simp only [Array.size_pop] at hz'
+      rw [Array.getElem?_pop]; split
+      · exact h_bot
+      · omega
+    · rw [e] at hz'
+      simp only [Array.size_pop] at hz'
+      have h1' : sc.simpleKeyStack.size = 1 := by omega
+      rw [e', Array.back?_eq_getElem?, h1', h_bot]; rfl
+  · refine ⟨fun _ => ⟨h_in, by rw [e]; exact h_bot⟩, fun h => ?_⟩
+    rw [e] at hz'; omega
+
+/-- **The flow key's close, read at its `:`** (item 648): the scanner confirms a saved key only on the
+cursor's line, the line count stands between the base bracket and the `:`, and the restored key is
+the one the base open stacked — so the close is the key's state, with no crossed-line side. -/
+lemma keyFrames_of_flowClosed_colon {sp_start : SurfPos} {s_key s' s_prep : ScannerState} {k : Nat}
+    {ks : List FrameLevel}
+    (hC : FlowClosedR (FlowKeyRoute sp_start s_key k ks) sp_start s')
+    (h_in : s'.input = s_key.input) (h_key : s'.simpleKey = s_key.simpleKey)
+    (h_poss : s_key.simpleKey.possible = true) (h_col : s_key.simpleKey.pos.col = k)
+    (h_sline : s_key.simpleKey.pos.line = s_key.line)
+    (h_pre : scanNextToken_preprocess s' = .ok (some (s_prep, ':')))
+    (h_kline : s_prep.simpleKey.pos.line = s_prep.line)
+    (h_behind : s_prep.simpleKey.pos.offset ≠ s_prep.offset) :
+    TKeyFramesOn false ks sp_start s' := by
+  have hC' := hC
+  obtain ⟨sp_base, sp_tok, -, -, -, -, -, -, -, -, hct, -⟩ := hC'
+  obtain ⟨sp_prep, hcp⟩ :=
+    L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr s' sp_tok hct s_prep ':' h_pre
+  have h_inp : s_prep.input = s'.input := L4YAML.Proofs.TabIndentBridge.preprocess_input h_pre
+  obtain ⟨mid, hmid⟩ := corr_suffix_of_offset_le hct hcp h_inp
+    (L4YAML.Proofs.ScannerCorrectness.preprocess_offset_ge _ _ _ h_pre)
+  have h_inh : s_prep.simpleKey = s'.simpleKey :=
+    (L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape h_pre).resolve_left
+      (fun h => h_behind (by rw [h.2]; rfl))
+  have h_le : s'.line ≤ s_prep.line := by
+    obtain ⟨pre, hpre, -⟩ := hct.input_prefix
+    have e₁ := (hct.line_col pre hpre).2.2.2.1
+    have e₂ := (hcp.line_col (pre ++ mid) (by rw [h_inp, hpre, hmid, List.append_assoc])).2.2.2.1
+    have := lineBreaks_le_append pre mid
+    omega
+  obtain ⟨rest, hrest⟩ := peek_some_sp hcp (preprocess_some_peek h_pre)
+  obtain ⟨c, hc⟩ : ∃ c, s'.peek? = some c := by
+    rw [peek_eq_head_of_corr hct, hmid, hrest]
+    cases mid <;> simp
+  exact keyFrames_of_flowClosed_line hC (by rw [h_key]; exact h_poss) (by rw [h_key]; exact h_col) h_in
+    (by rw [← h_sline, ← h_key, ← h_inh, h_kline]; exact h_le) hc
 
 /-- **A base `[` / `{` at a key's position freezes its entry's route** (item 639, the flow twin of
 `keyContentOn_of_entry`): the open leaves `FlowInvR` over `FlowKeyRoute`, off the S side and the
