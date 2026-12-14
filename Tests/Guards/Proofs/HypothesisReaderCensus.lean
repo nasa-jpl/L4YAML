@@ -660,7 +660,14 @@ def expectedModuleTally : String :=
   -- `propertyScanFollowerOk.match_1.eq_1..2`, `SNbDoubleText.match_1.eq_1..6`, `propsBlockLineCrossLoop.eq_def`.
 -- 2026-12-03 (item 557): eta 612 → 613 — the new Prop binder `h_br` of the constructor `FlowArm.openBase`: a constructor has no body, so `binderUsesWith` puts its binders in the ETA lane.
 -- 2026-12-04 (item 561): constants, decls and RELAY +1 each — `seed_accum`, the seed of `scan_content_gives_stream_v2` as its own lemma.
-  "constants=1743 decls=1387 eta=613 FIELD=175 READ=1400 RELAY=2916 RETURN=57 \
+-- 2026-12-07 (item 584): constants, decls +1 and READ +2 — the content park's no-pop arm (`accum_block_on_pendingBlockContent`); the one new generated constant was not identified by name.
+-- 2026-12-09 (item 590): eta +1 and READ +1 — the constructor field `pendingBlockContent.h_lvl` and the binder `h_lvl_old` that reads it.
+-- 2026-12-09 (item 597): READ −2, RELAY +1; constants and decls level (+1 `seqTop_refuted_at_colon_cleared`, −1 a `Classical.em` destructuring auxiliary) — `h_surv` leaves the three `seqTop_refuted_at_indicator*` lemmas.
+-- Item 604: constants, decls and RETURN +6, READ +16, RELAY +10 — `resume_cover_of_indicator` and the three producers' cover terms (anonymous functions of the relay); the six were not identified by name.
+  -- 2026-12-10 (item 608): constants, decls +3 and READ +6 — generated matchers of the cover relays through `pendingProps.h_closeFEV` and `h_valFV` (no declaration added by hand; not identified by name).
+  -- 2026-12-13 (item 645): constants −3, decls −2, READ −2 — `ofList_utf8ByteSize`, `corr_isValid` and `corr_offset_le` move from this module to `CouplingBridge.lean`, statements and proofs unchanged.
+  -- 2026-12-13 (item 644): RELAY 3024 → 3028 — four more relayed hypotheses in this module, from the route-A premises (`hncr`, `hpk`) threaded to `advance_corr`; not identified by name.
+  "constants=1793 decls=1428 eta=616 FIELD=178 READ=1446 RELAY=3028 RETURN=63 \
 UNUSED=27"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.
@@ -854,9 +861,9 @@ def expectedCoreTerminal : List String :=
   -- Item 287: the three `accum_block_on_*` rows read two binders earlier, past
   -- the retired `sp_block_ctx` and `h_stream_fallback`.
   [ "accum_block_on_pendingBlock#29 (h_seqF_old)",
-    "accum_block_on_pendingBlockContent#34 (h_seqF_old)",
+    "accum_block_on_pendingBlockContent#35 (h_seqF_old)",
     "accum_block_on_pendingContent#33 (h_seqF168)",
-    "accum_content_on_pendingMapValue_indented#14 (h_ncol_old)",
+    "accum_content_on_pendingMapValue_indented#15 (h_ncol_old)",
     "colon_open_map#24 (h_cov_in)",
       "flowKeyRoute_of_root#24 (h_tail143)",  -- item 311: `{g}` precedes it
     "indicator_open_map#26 (h_ref_land)",

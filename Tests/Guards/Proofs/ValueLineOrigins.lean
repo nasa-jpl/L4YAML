@@ -1201,6 +1201,8 @@ def expectedUnborn : List String := []
 -- twin's root arms split on `hw : w = 0` (`PackAlt.ofRefused (h_dead …).1` at the root, the pre-state relay
 -- elsewhere); positions / origins / rows unchanged.
 -- 2026-11-17 (item 520, rebased over item 521; review rounds 1–2): lets 762 → 756, alts 5704 → 5676, nodes 14543 → 14527, liteNodes 696590 → 693828 — `accum_step_flow_pairK`'s term joins the walk; `KmSound`'s stamp / marker conjuncts, `flowOpen_stamp` / `flowOpen_marker` and their readers deleted (round 2); re-read off this build.
+-- Item 604: lets 817 → 835, lapps 1247 → 1316, alts 5902 → 5958, liteNodes 705926 → 713708 — term size only: the three
+-- producers and two consumers of `h_resV_land` carry its cover conjunct; no row, origin or position moves.
 def expectedLine : String :=
   -- 2026-10-25 (item 359): punt 12 → 11, stamp 39 → 40 — the `noPending` value-park face pays `PackAlt.ofRefused (h_noek …)`;
   -- lapps 806 → 807, liteNodes 607398 → 607407 — that one application and its term.
@@ -1226,10 +1228,14 @@ def expectedLine : String :=
 -- Item 519 (review round): term size only — lets 753 → 756, lapps 1204 → 1209, alts 5620 → 5625, liteNodes 688005 → 688691 (the `vslot` writers' fallback funders: `have hnode`, `by_cases`); no row, origin or hold moved.
   -- 2026-11-22 (Lean v4.36.0): liteNodes 693828 → 693938 and nothing else — the walk crosses the same lets, applications,
   -- alternatives and nodes; v4.36.0 elaborates the same proof text to slightly larger terms. No origin row moved.
+  -- Item 599: term size only — lets 815 → 817, alts 5863 → 5901, liteNodes 701992 → 705763 (ten cover relays). No origin row moved.
   -- 2026-12-03 (item 557): term size only — alts 5690 → 5692, liteNodes 694978 → 695438 (the two base-open producers
   -- fill `FlowArm.openBase.h_br`). No origin row moved.
   -- 2026-12-03 (item 561): alts 5692 → 5844, nodes 14441 → 14437, liteNodes 695438 → 699321 — the walk now passes `seed_accum` on the way from `scan_content_gives_stream_v2` (walk sizes only; cause inferred, no row moved).
-  "positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=399 lets=760 lapps=1235 alts=5844 nodes=14437 liteNodes=699321"
+  -- Item 602: alts 5901 → 5902, liteNodes 705763 → 705926 — the `h_mapFV108` cover relay's proof terms.
+  -- Item 608: lets 835 → 836, lapps 1316 → 1324, alts 5958 → 5971, nodes 14539 → 14541, liteNodes 713708 → 716862 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV`; no origin row moved.
+  -- Item 644: lets 842 → 844, alts 5972 → 5976, liteNodes 717852 → 718039 — term size only: the `\r` premise of `advance_corr` paid in `StreamAccum.lean`'s proofs. No origin row moved.
+  "positions=52 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=195 ctorRows=104 paramRows=91 packagedRows=29 punt=4 stamp=38 built=153 origins=70 originRows=35 route=12 frames=29 tail=15 other=0 concl=8 invariant=6 heldOrigins=15 allHeld=2 someHeld=122 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=0 unbornPos=0 rounds=4 follows=399 lets=844 lapps=1324 alts=5976 nodes=14604 liteNodes=718039"
 
 /-! ## §4 The reading -/
 

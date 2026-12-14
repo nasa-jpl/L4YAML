@@ -1,0 +1,29 @@
+{
+ "item": 601,
+ "tag": "COV-SEQFRAMESV-601",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/601-COV-SEQFRAMESV-601.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "have_28244",
+     "old": [
+      "    have h_seqFramesV : (∀ nv ∈ RegisterWitness.markedCols s', ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧",
+      "        ∀ sp_mid : SurfPos, SBlockIndented k .blockIn sp_scan' sp_mid →"
+     ],
+     "new": [
+      "    have h_seqFramesV : (∀ nv ∈ RegisterWitness.markedCols s', ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧",
+      "        ((∃ lo n, IndentStackCover.Floor lo n ks ∧ IndentStackCover.Covered lo ks s')) ∧",
+      "        ∀ sp_mid : SurfPos, SBlockIndented k .blockIn sp_scan' sp_mid →"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

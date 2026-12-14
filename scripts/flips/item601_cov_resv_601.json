@@ -1,0 +1,85 @@
+{
+ "item": 601,
+ "tag": "COV-RESV-601",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/601-COV-RESV-601.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "have_12778",
+     "old": [
+      "      have h_resV_land : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks' : List FrameLevel),",
+      "          (∀ fr ∈ ks', fr.width ≤ w) ∧",
+      "          ∀ sp_end : SurfPos, SCompactMapTail w sp_mid sp_end →"
+     ],
+     "new": [
+      "      have h_resV_land : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks' : List FrameLevel),",
+      "          (∀ fr ∈ ks', fr.width ≤ w) ∧",
+      "          ((∃ lo n, IndentStackCover.Floor lo n ks' ∧ IndentStackCover.Covered lo ks' sc)) ∧",
+      "          ∀ sp_end : SurfPos, SCompactMapTail w sp_mid sp_end →"
+     ],
+     "count": 1
+    },
+    {
+     "name": "p_24354",
+     "old": [
+      "    (h_resV_land : (∀ nv ∈ RegisterWitness.markedCols s', ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧",
+      "      ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →"
+     ],
+     "new": [
+      "    (h_resV_land : (∀ nv ∈ RegisterWitness.markedCols s', ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧",
+      "      ((∃ lo n, IndentStackCover.Floor lo n ks ∧ IndentStackCover.Covered lo ks s')) ∧",
+      "      ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →"
+     ],
+     "count": 1
+    },
+    {
+     "name": "p_24663",
+     "old": [
+      "    (h_resV_land : (∀ nv ∈ RegisterWitness.markedCols s', nv ≠ k → ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧",
+      "      ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →"
+     ],
+     "new": [
+      "    (h_resV_land : (∀ nv ∈ RegisterWitness.markedCols s', nv ≠ k → ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧",
+      "      ((∃ lo n, IndentStackCover.Floor lo n ks ∧ IndentStackCover.Covered lo ks s')) ∧",
+      "      ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →"
+     ],
+     "count": 1
+    },
+    {
+     "name": "p_25623",
+     "old": [
+      "    (h_resV_land : (∀ nv ∈ RegisterWitness.markedCols s', (c = '?' → nv ≠ k) → ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧",
+      "      ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →"
+     ],
+     "new": [
+      "    (h_resV_land : (∀ nv ∈ RegisterWitness.markedCols s', (c = '?' → nv ≠ k) → ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧",
+      "      ((∃ lo n, IndentStackCover.Floor lo n ks ∧ IndentStackCover.Covered lo ks s')) ∧",
+      "      ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →"
+     ],
+     "count": 1
+    },
+    {
+     "name": "have_27971",
+     "old": [
+      "  have h_resV_land : (∀ nv ∈ RegisterWitness.markedCols s', (c = '?' → nv ≠ k) →",
+      "      ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧",
+      "      ∀ sp_end : SurfPos, SCompactMapTail k sp_mid sp_end →"
+     ],
+     "new": [
+      "  have h_resV_land : (∀ nv ∈ RegisterWitness.markedCols s', (c = '?' → nv ≠ k) →",
+      "      ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧",
+      "      ((∃ lo n, IndentStackCover.Floor lo n ks ∧ IndentStackCover.Covered lo ks s')) ∧",
+      "      ∀ sp_end : SurfPos, SCompactMapTail k sp_mid sp_end →"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

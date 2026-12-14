@@ -560,6 +560,8 @@ lemma content_leaf_at (n : Nat) {s_ad s' : ScannerState} {c : Char} {sp_prep : S
     (h_dispatch : scanNextToken_dispatchContent s_ad c = .ok s')
     (hn : n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s_ad) :
     ∃ sp_gram sp', TFlowContent n .flowOut sp_prep sp_gram [] ∧ GStar SSWhite sp_gram sp' ∧
+      (sp_gram = sp' → s'.col ≠ 0 →
+        ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk s' ∧ s'.peek? = some '#')) ∧
       ScannerSurfCorr s' sp' := by
   obtain ⟨rest, hsp_prep⟩ := peek_some_sp hcorr hpeek
   have hglue := L4YAML.Proofs.StreamAccum.content_not_glue h_dispatch
@@ -572,23 +574,25 @@ lemma content_leaf_at (n : Nat) {s_ad s' : ScannerState} {c : Char} {sp_prep : S
     omega
   by_cases hdq : c = '"'
   · subst hdq
-    obtain ⟨sp', hg, -, hcorr'⟩ :=
+    obtain ⟨sp', hg, hb, hcorr'⟩ :=
       L4YAML.Proofs.StreamAccum.dispatchContent_doubleQuoted_prod_at n s_ad sp_prep hcorr hpeek
         h_dispatch hn_max
     exact ⟨sp', sp', .doubleQ _ _ _ _
-      (L4YAML.Proofs.ScalarFoldAt.SCDoubleQuoted_multiCtx .flowOut (Or.inl rfl) hg), GStar.nil _, hcorr'⟩
+      (L4YAML.Proofs.ScalarFoldAt.SCDoubleQuoted_multiCtx .flowOut (Or.inl rfl) hg), GStar.nil _,
+      fun _ => L4YAML.Proofs.StreamAccum.park_gate_of_peekBack hb (by decide), hcorr'⟩
   · by_cases hsq : c = '\''
     · subst hsq
-      obtain ⟨sp', hg, -, hcorr'⟩ :=
+      obtain ⟨sp', hg, hb, hcorr'⟩ :=
         L4YAML.Proofs.StreamAccum.dispatchContent_singleQuoted_prod_at n s_ad sp_prep hcorr hpeek
           h_dispatch hn_max
       exact ⟨sp', sp', .singleQ _ _ _ _
-        (L4YAML.Proofs.ScalarFoldAt.SCSingleQuoted_multiCtx .flowOut (Or.inl rfl) hg), GStar.nil _, hcorr'⟩
-    · obtain ⟨sp_g, sp', hcont, hws, -, hcorr'⟩ :=
+        (L4YAML.Proofs.ScalarFoldAt.SCSingleQuoted_multiCtx .flowOut (Or.inl rfl) hg), GStar.nil _,
+        fun _ => L4YAML.Proofs.StreamAccum.park_gate_of_peekBack hb (by decide), hcorr'⟩
+    · obtain ⟨sp_g, sp', hcont, hws, hh, hcorr'⟩ :=
         L4YAML.Proofs.StreamAccum.dispatchContent_plainScalar_content_prod_at n s_ad sp_prep hcorr hpeek
           h_amp h_star h_bang h_pipe h_gt hdq hsq h_not_doc h_dispatch h_flow hn
       subst hsp_prep
-      exact ⟨sp_g, sp', TFlowContent.of_scalar hcont hlb hlc, hws, hcorr'⟩
+      exact ⟨sp_g, sp', TFlowContent.of_scalar hcont hlb hlc, hws, fun h _ hh' => hh h hh'.2, hcorr'⟩
 
 /-! ## §5 The receive's premises, replayed from the core's inputs (item 487)
 
@@ -2846,7 +2850,7 @@ lemma accum_step_key_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerSt
   obtain ⟨g, b, f, sn, q1, q2, q3, q4, q5, q6, q7⟩ :=
     accum_step_block sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
       h_stream h_kbc h_scf h_stack hS h_pending h_corr h_interior h_preprocess h_dn h_fv
-      h_str_none h_dispatch h_bare h_base h_mono h_sound h_cf h_lkt
+      h_str_none h_dispatch h_bare h_base h_mono h_sound h_cf h_lkt (fun h0 => absurd h0 (by omega))
   have arm := q7 h_pos
   obtain ⟨d, hd⟩ : ∃ d, sc.flowLevel = d + 1 := ⟨sc.flowLevel - 1, by omega⟩
   have hmin : minContentIndentOf s' = minContentIndentOf sc :=

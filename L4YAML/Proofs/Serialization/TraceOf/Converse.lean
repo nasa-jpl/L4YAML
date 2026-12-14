@@ -6,6 +6,7 @@ module
 public import L4YAML.Parser.Composition
 public import L4YAML.Proofs.Parser.StreamCompleteness
 public import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+public import L4YAML.Proofs.Serialization.ScannerShape
 
 /-!
 # The converse of 7.7, as a skeleton (item 563)
@@ -22,6 +23,9 @@ namespace L4YAML.Proofs.Serialization.TraceOf.Converse
 open L4YAML L4YAML.Scanner L4YAML.TokenParser
 open L4YAML.Proofs.TokenGrammar
 open L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf
+open L4YAML.Proofs.Serialization.ScannerShape
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
 /-- Placeholders carry no event and are neither a directive nor a `---`. -/
@@ -61,5 +65,54 @@ lemma parseYaml_of_gap (input : String) (g : ConverseGap input) (h_wf : TraceWel
     exact h_wf _ (scan_trace_of_gap input tokens gt h_scan)
   obtain ⟨docs, h_docs⟩ := parseStream_accepts _ (g.shape _ h_filt) h_state
   exact ⟨docs.map YamlDocument.compose, by simp [parseYaml, parseYamlRaw, h_filt, h_docs]⟩
+
+
+/-- **The exact surface language** (7.7, step 5a(ii)): the inputs the annotated grammar derives.
+`TLYamlStream` is the surface grammar without `scannerDrop`, so, unlike `InYamlLanguage`, this
+excludes inputs.  Narrowing the grammar (`[211]` explicit-only, `[206]` on `[207]`) narrows it. -/
+def ExactSurfaceLanguage (input : String) : Prop := ∃ ev, TraceOf input ev
+
+/-- What the biconditional of 7.7 still owes at `input`, one field per leg: three for the
+converse, `trace` for both directions, `verdict` for the forward one. -/
+structure IffGap (input : String) : Prop where
+  /-- A member whose traces are well formed is accepted by the scanner. -/
+  scans : ExactSurfaceLanguage input → TraceWellFormed input → ∃ tokens, scan input = .ok tokens
+  /-- The scan's token events are a trace of the input (`ScanTraceGap`, item 548). -/
+  trace : ∀ tokens, scan input = .ok tokens → ∃ B BF, ScanTraceGap B BF input
+  /-- On such a member the scanner's tokens have the parser's shape. -/
+  shape : ExactSurfaceLanguage input → TraceWellFormed input →
+    ∀ tokens, scanFiltered input = .ok tokens → TokenGrammar tokens
+  /-- Every trace of an accepted input is well formed, given that the scanner's is: what trace
+  uniqueness would give, without asking for it. -/
+  verdict : ∀ tokens ev, scan input = .ok tokens → (∃ docs, parseYaml input = .ok docs) →
+    SerializationWellFormed (tokenEvents tokens) → TraceOf input ev → SerializationWellFormed ev
+
+/-- The converse's gap, from the biconditional's, at a member with well-formed traces. -/
+lemma IffGap.converse {input : String} (g : IffGap input) (h_lang : ExactSurfaceLanguage input)
+    (h_wf : TraceWellFormed input) : ConverseGap input := by
+  obtain ⟨tokens, h_scan⟩ := g.scans h_lang h_wf
+  exact ⟨⟨tokens, h_scan⟩, g.trace tokens h_scan, g.shape h_lang h_wf⟩
+
+/-- **7.7 `parse_iff_grammar`, conditionally**: the biconditional, given `IffGap input`. -/
+lemma parse_iff_grammar_of_gap (input : String) (g : IffGap input) :
+    (∃ docs, parseYaml input = .ok docs) ↔ ExactSurfaceLanguage input ∧ TraceWellFormed input := by
+  constructor
+  · rintro ⟨docs, h⟩
+    cases h_scan : scan input with
+    | error e => simp [parseYaml, parseYamlRaw, scanFiltered, h_scan] at h
+    | ok tokens =>
+      have h_filt : scanFiltered input = .ok (tokens.filter fun t => t.val != .placeholder) := by
+        simp [scanFiltered, h_scan]
+      cases h_ps : parseStream (tokens.filter fun t => t.val != .placeholder) with
+      | error e => simp [parseYaml, parseYamlRaw, h_filt, h_ps] at h
+      | ok raw =>
+        obtain ⟨B, BF, gt⟩ := g.trace tokens h_scan
+        have h_tr := scan_trace_of_gap input tokens gt h_scan
+        have h_state : SerializationWellFormed (tokenEvents tokens) := by
+          rw [← tokenEvents_filter_placeholder, serializationWellFormed_iff_check]
+          exact scanFiltered_parseStream_ok_checkFrom_full input _ raw h_filt h_ps
+        exact ⟨⟨_, h_tr⟩, fun ev h_ev => g.verdict tokens ev h_scan ⟨docs, h⟩ h_state h_ev⟩
+  · rintro ⟨h_lang, h_wf⟩
+    exact parseYaml_of_gap input (g.converse h_lang h_wf) h_wf
 
 end L4YAML.Proofs.Serialization.TraceOf.Converse

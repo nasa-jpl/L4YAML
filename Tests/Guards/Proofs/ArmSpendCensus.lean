@@ -206,14 +206,14 @@ def expectedBinders : List String :=
     "loose preprocess_flow_thread#10 (h_park)",
     "loose preprocess_possible_of_live0#3 (h_live0)",
     "tight accum_block_on_closeThenBlock#16 (h_park)",
-    "tight accum_block_on_pendingBlockContent#24 (h_park)",
+    "tight accum_block_on_pendingBlockContent#25 (h_park)",
     "tight accum_block_on_pendingContent#24 (h_park)",
     "tight block_dispatch_deferred#5 (h_arm)",
     "tight block_dispatch_deferred_stamp_nopack#7 (h_arm)",
     "tight block_dispatch_deferred_stamp_offcol#8 (h_arm)",
     "tight colon_fires_implicit_key#11 (h_arm)",
     "tight noPending#4 (h_arm)",
-    "tight pendingBlockContent#11 (h_arm)",
+    "tight pendingBlockContent#12 (h_arm)",
     "tight pendingContent#10 (h_arm)",
     "tight pendingDocEnd#6 (h_arm)",
     "tight pendingFlow#5 (h_arm)" ]
@@ -282,7 +282,7 @@ def expectedBinders : List String :=
 -- arm's shape (`simpleKeyAllowed = true ∧ … ∨ KeyAfterValueLayout sc`); `accum_step_flow` forwards the gap tuple's
 -- `h_klay` into it at the two nested-open sites, which the census reads as a DECLINE (no `Or.inl` written).
 def expectedTally : String :=
-  "edges=110 skipped=41 DECLINE=22 FIELD=7 PAY=17 RELAY=32 VIA=32"
+  "edges=123 skipped=41 DECLINE=22 FIELD=7 PAY=19 RELAY=43 VIA=32"
 
 run_cmd do
   let env ← getEnv
@@ -314,8 +314,9 @@ run_cmd do
     row needs the resolver and not a grep. -/
 -- 2026-11-02 (item 422): closeThenBlock 4 → 5, pendingBlockContent 8 → 9 — one more `MarkedColsIn s_prep [k]` projection read at
 -- each (the `h_outer` decision moved from the park's cover to the prepared register).
+-- Item 604: 10 → 12 and 6 → 8 — each landing reads the save twice more, as the fresh-key premise of the cover it relays.
 def expectedProjections : List String :=
-  [ "6 accum_block_on_closeThenBlock", "9 accum_block_on_pendingBlockContent" ]
+  [ "11 accum_block_on_closeThenBlock", "15 accum_block_on_pendingBlockContent" ]
 
 run_cmd do
   let (es, _) ← armEdges ``L4YAML.Proofs.StreamAccum.landing_or_park_ska

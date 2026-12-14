@@ -140,8 +140,18 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- (not spelled here: it would move the count).
 -- 2026-12-03: mentions 529 → 530 — item 558's text names one more gate (not spelled here: it would move the count).
 -- 2026-12-04 (item 561): mentions 530 → 536 — the pin comments and item text of the fold's depth-0 state (not spelled here).
+-- 2026-12-06 (item 568): mentions 536 → 537 — one of the item's pin comments in `DispatchPrice.lean` (found by restoring each changed file in turn; not spelled here).
+-- 2026-12-09 (item 592): mentions 537 → 538 — one gate named in the item's code text (not spelled here; not traced to a line).
+-- 2026-12-09 (item 596): mentions 538 → 539 — the item's pin comment in `DispatchPrice.lean` (found by restoring that file; not spelled here).
+-- 2026-12-10 (item 598): mentions 539 → 540 — the item's pin comment in `DispatchPrice.lean`.
+-- 2026-12-10 (item 609): mentions 540 → 541 — the item's pin comment in `DispatchPrice.lean`.
+-- 2026-12-10 (item 611): names 116 → 117, mentions 541 → 542, refuted 7 → 8 — the `P211` docstring in `Tests/AdversarialInstantiation.lean` names its refutation once (not spelled here); `DOCS.md` is not scanned.
+-- 2026-12-13 (item 638): names 117 → 119, mentions 542 → 546 — the item's two step lemmas, each named once in its pin comments in
+-- `DispatchPrice.lean` and `ProducerDerivation.lean` (read off the comments, not traced by restoring each file; not spelled here).
+-- 2026-12-13 (item 642): mentions 547 → 548 — the item's pin comment in `DispatchPrice.lean` (as for items 596–609; not traced by restoring the file).
+-- 2026-12-13 (item 645): names 119 → 121, mentions 548 → 552 — the item's pin comments in the guard files and its test (not traced by restoring each file; the two names not spelled here).
 def expectedGateVocab : String :=
-  "names=116 mentions=536 families=14 refuted=7 wrapped=4 self=2 unresolved=0"
+  "names=121 mentions=552 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 

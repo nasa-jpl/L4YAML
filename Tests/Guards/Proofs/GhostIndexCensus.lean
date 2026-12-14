@@ -291,7 +291,9 @@ it may only shrink. -/
 -- 2026-11-17 (item 520, review round 2): or 142 → 140 — `KmSound`'s two `P ∨ True` stamp / marker conjuncts deleted.
 -- 2026-11-17 (item 522): `accum_step_key_pairK` / `accum_step_key_trace` / `dispatchBlock_*` (ContentBridge §12) and
 -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
-def expectedSummary : String := "carriers=64 snapshot=9 ghost=74 or=139"
+-- 2026-12-10 (item 608): or 139 → 140, on the owner's word (2026-12-10) — the cover conjunct of `pendingProps.h_closeFEV` is the park's own
+-- `∨ True` shape (its source `pendingBlock.h_closeFV` holds no more); PendingNode scalar 66 → 67 is its `lo`. ghost unmoved (74).
+def expectedSummary : String := "carriers=68 snapshot=9 ghost=74 or=140"
 
 -- 2026-10-24 (B3 [66] col-0 threading): carriers 61 → 62 — `SSLCommentsFrom` (the separator-less comment product).
 -- 2026-10-25 (#99 landed): the `FlowLead`/`leadFree`/`closeFree` tally rows go with the deleted carrier and
@@ -348,7 +350,7 @@ def expectedTally : List String :=
    "ParkCore: surface=0 state=2 prop=5 scalar=6 snapshot=0 ghost=1 or=0",
    "ParkFloor: surface=0 state=2 prop=4 scalar=4 snapshot=0 ghost=0 or=0",
    "ParkSlot: surface=0 state=2 prop=3 scalar=7 snapshot=0 ghost=0 or=1",
-   "PendingNode: surface=141 state=1 prop=298 scalar=66 snapshot=0 ghost=24 or=66",
+   "PendingNode: surface=141 state=1 prop=302 scalar=68 snapshot=0 ghost=24 or=67",
    "PropsKeyPack: surface=13 state=1 prop=14 scalar=7 snapshot=0 ghost=3 or=5",
    "PropsNodeRoute: surface=6 state=0 prop=1 scalar=0 snapshot=0 ghost=0 or=0",
    "PropsRideRoute: surface=7 state=0 prop=1 scalar=0 snapshot=0 ghost=0 or=0",
@@ -359,6 +361,10 @@ def expectedTally : List String :=
    "ResumeWidths: surface=0 state=0 prop=2 scalar=4 snapshot=0 ghost=3 or=0",
    "ResvOk: surface=0 state=1 prop=2 scalar=5 snapshot=0 ghost=0 or=0",
    "ResvOkLe: surface=0 state=1 prop=2 scalar=5 snapshot=0 ghost=0 or=0",
+   "Clear: surface=0 state=0 prop=0 scalar=2 snapshot=0 ghost=0 or=0",
+   "Inv: surface=0 state=1 prop=2 scalar=0 snapshot=0 ghost=0 or=0",
+   "Ready: surface=0 state=1 prop=1 scalar=0 snapshot=0 ghost=0 or=0",
+   "Stacked: surface=0 state=0 prop=2 scalar=3 snapshot=0 ghost=0 or=0",
    "SeqEntryTail: surface=3 state=0 prop=1 scalar=1 snapshot=0 ghost=0 or=0",
    "SeqFrame: surface=40 state=0 prop=38 scalar=7 snapshot=0 ghost=1 or=0",
    "SeqTopKey: surface=0 state=1 prop=0 scalar=1 snapshot=0 ghost=0 or=0",
@@ -368,7 +374,7 @@ def expectedTally : List String :=
    "StaleNodeTail: surface=0 state=1 prop=0 scalar=1 snapshot=0 ghost=0 or=0",
    "StalePark: surface=0 state=1 prop=0 scalar=0 snapshot=0 ghost=0 or=0",
    "SuffixRun: surface=4 state=0 prop=0 scalar=0 snapshot=0 ghost=0 or=0",
-   "ScannerSurfCorr: surface=1 state=1 prop=7 scalar=4 snapshot=0 ghost=0 or=0"]
+   "ScannerSurfCorr: surface=1 state=1 prop=13 scalar=6 snapshot=0 ghost=0 or=0"]
 
 /-- The list to shrink.  Read with the header's caveat: `FlowOpenHeld`'s `S` (and
     `ParkCore`'s, which holds it) is a list of TOKEN INDICES, a projection of
@@ -435,10 +441,10 @@ def expectedGhost : List String :=
    "PendingNode.pendingProps[25].h_closeF ks : List IndentStackCover.FrameLevel",
    "PendingNode.pendingProps[26].h_closeFV ks : List IndentStackCover.FrameLevel",
    "PendingNode.pendingProps[28].h_closeFEV ks : List IndentStackCover.FrameLevel",
-   "PendingNode.pendingBlockContent[13].h_closeF ks : List IndentStackCover.FrameLevel",
-   "PendingNode.pendingBlockContent[16].h_seqF ks : List IndentStackCover.FrameLevel",
-   "PendingNode.pendingBlockContent[17].h_kslotUp ns : List Nat",
-   "PendingNode.pendingBlockContent[18].h_closeFV ks : List IndentStackCover.FrameLevel",
+   "PendingNode.pendingBlockContent[14].h_closeF ks : List IndentStackCover.FrameLevel",
+   "PendingNode.pendingBlockContent[17].h_seqF ks : List IndentStackCover.FrameLevel",
+   "PendingNode.pendingBlockContent[18].h_kslotUp ns : List Nat",
+   "PendingNode.pendingBlockContent[19].h_closeFV ks : List IndentStackCover.FrameLevel",
    "PendingNode.pendingBlock[11].h_closeF ks : List IndentStackCover.FrameLevel",
    "PendingNode.pendingBlock[13].h_seqF ks : List IndentStackCover.FrameLevel",
    "PendingNode.pendingBlock[14].h_kslotUp ns : List Nat",
@@ -558,22 +564,23 @@ def expectedDisjuncts : List String :=
    "PendingNode.pendingProps[26].h_closeFV ∨ PackAlt sc",
    "PendingNode.pendingProps[26].h_closeFV ∨ True",
    "PendingNode.pendingProps[28].h_closeFEV ∨ PackAlt sc",
+   "PendingNode.pendingProps[28].h_closeFEV ∨ True",
    "PendingNode.pendingProps[29].h_slot ∨ SlotFace sc.tokens",
    "PendingNode.pendingDocEnd[4].h_line ∨ LineOpenGuard.LineTailSuffix sp_scan.chars",
    "PendingNode.pendingDocEnd[6].h_arm ∨ 0 < sp_scan.col",
    "PendingNode.pendingFlow[5].h_arm ∨ 0 < sp_scan.col",
    "PendingNode.pendingFlow[8].h_live0 ∨ sc.simpleKey.possible = true",
    "PendingNode.pendingBlockContent[6].h_line ∨ LineOpenGuard.LineNodeStop sp_scan.chars",
-   "PendingNode.pendingBlockContent[9].h_key ∨ KeyPackPunt sc",
-   "PendingNode.pendingBlockContent[11].h_arm ∨ 0 < sp_scan.col",
-   "PendingNode.pendingBlockContent[12].h_kslot ∨ PackAlt sc",
-   "PendingNode.pendingBlockContent[13].h_closeF ∨ True",
-   "PendingNode.pendingBlockContent[13].h_closeF ∨ True",
-   "PendingNode.pendingBlockContent[13].h_closeF ∨ True",
-   "PendingNode.pendingBlockContent[16].h_seqF ∨ True",
-   "PendingNode.pendingBlockContent[17].h_kslotUp ∨ PackAlt sc",
-   "PendingNode.pendingBlockContent[18].h_closeFV ∨ PackAlt sc",
-   "PendingNode.pendingBlockContent[18].h_closeFV ∨ True",
+   "PendingNode.pendingBlockContent[10].h_key ∨ KeyPackPunt sc",
+   "PendingNode.pendingBlockContent[12].h_arm ∨ 0 < sp_scan.col",
+   "PendingNode.pendingBlockContent[13].h_kslot ∨ PackAlt sc",
+   "PendingNode.pendingBlockContent[14].h_closeF ∨ True",
+   "PendingNode.pendingBlockContent[14].h_closeF ∨ True",
+   "PendingNode.pendingBlockContent[14].h_closeF ∨ True",
+   "PendingNode.pendingBlockContent[17].h_seqF ∨ True",
+   "PendingNode.pendingBlockContent[18].h_kslotUp ∨ PackAlt sc",
+   "PendingNode.pendingBlockContent[19].h_closeFV ∨ PackAlt sc",
+   "PendingNode.pendingBlockContent[19].h_closeFV ∨ True",
    "PendingNode.pendingBlock[10].h_kslot ∨ PackAlt sc",
    "PendingNode.pendingBlock[11].h_closeF ∨ True",
    "PendingNode.pendingBlock[11].h_closeF ∨ True",

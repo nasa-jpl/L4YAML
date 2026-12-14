@@ -1,0 +1,56 @@
+{
+  "item": 583,
+  "tag": "COVER2-583",
+  "rev": "d1ed5118",
+  "target": "L4YAML",
+  "log": "scratch/price583_cover2.log",
+  "msgWidth": 100,
+  "rounds": 1,
+  "files": [
+    {
+      "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+      "patches": [
+        {
+          "name": "L2768.ctor.pendingBlockContent.cover",
+          "line": 2768,
+          "old": [
+            "Covered lo ks sc) ∨ True) ∧"
+          ],
+          "new": [
+            "Covered lo ks sc) ∨ False) ∧"
+          ]
+        },
+        {
+          "name": "L2987.ctor.pendingBlock.cover",
+          "line": 2987,
+          "old": [
+            "Covered lo ks sc) ∨ True) ∧"
+          ],
+          "new": [
+            "Covered lo ks sc) ∨ False) ∧"
+          ]
+        },
+        {
+          "name": "L29344.pendingBlockContent.cover",
+          "line": 29344,
+          "old": [
+            "Covered lo ks sc) ∨ True) ∧"
+          ],
+          "new": [
+            "Covered lo ks sc) ∨ False) ∧"
+          ]
+        },
+        {
+          "name": "L29960.pendingBlock.cover",
+          "line": 29960,
+          "old": [
+            "Covered lo ks sc) ∨ True) ∧"
+          ],
+          "new": [
+            "Covered lo ks sc) ∨ False) ∧"
+          ]
+        }
+      ]
+    }
+  ]
+}

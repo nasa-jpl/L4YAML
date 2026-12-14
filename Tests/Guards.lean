@@ -1,3 +1,4 @@
+import Tests.Guards.ApiRoot
 import Tests.Guards.Dump
 import Tests.Guards.Parity.IndexedScanAndParse
 import Tests.Guards.Parity.ScalarTrimImpl
@@ -280,6 +281,7 @@ import Tests.Guards.Proofs.DeadDeclarationCensus
 import Tests.Guards.Proofs.RefLexCensus
 import Tests.Guards.Proofs.RefLexShape
 import Tests.Guards.Proofs.TokenEventsCensus
+import Tests.Guards.Proofs.IffGapCensus
 import Tests.Guards.Proofs.TraceOfFlowAmbiguity
 import Tests.Guards.Proofs.TraceOfBlockAmbiguity
 import Tests.Guards.Proofs.TraceOfForbiddenAmbiguity

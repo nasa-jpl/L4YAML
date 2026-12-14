@@ -98,7 +98,7 @@ def scSeed (input : String) : ScannerState :=
 lemma corrSeed (input : String) :
     ScannerSurfCorr (scSeed input) ⟨input.toList, 0⟩ :=
   let h := initial_corr input input.toList (chars_from_zero_toList input)
-  ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩
+  ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩
 
 /-- **The producer's premise set does not entail the datum.**
 
@@ -266,6 +266,16 @@ def readDecl (n : Name) : MetaM Readings := do
 -- (`collectTagSuffixLoop_run`, `collectVerbatimTagLoop_run`, `collectTagHandleLoop_run`, `collectTagPrefixLoop_run`)
 -- read a `ScannerSurfCorr` hypothesis; the stream-conclusion counts are unchanged.
 def expectedCensus : String :=
+-- item 635: corrHyp 704 → 705 — `keyScalar_of_dispatch` takes the dispatch state's `ScannerSurfCorr`;
+-- the stream-conclusion counts are unchanged.
+-- item 622: corrHyp 679 → 680 — `keyContent_of_park` takes the park's `ScannerSurfCorr`; the
+-- stream-conclusion counts are unchanged.
+-- item 625: corrHyp 680 → 682 — `keyContentOn_of_landing` and `keyStay_of_finished` each take a
+-- `ScannerSurfCorr`; no producer row moves.
+-- item 619: corrHyp 678 → 679 — `keyContent_of_landing` takes the cursor's `ScannerSurfCorr`; the
+-- stream-conclusion counts are unchanged.
+-- item 618: corrHyp 676 → 678 — `colonStay_of_landing` and `colonStay_of_finished` take the cursor's
+-- `ScannerSurfCorr`; the stream-conclusion counts are unchanged.
 -- 2026-10-23 ([147] glued value): corrHyp 545 → 546 — `flowGluedCollectionValue_false_of_corr_colon_blank` reads
 -- the `": "` surface through a `ScannerSurfCorr` hypothesis; the thread, held and pair rows are unchanged.
 -- 2026-10-24 (B3 [66] col-0 threading): corrHyp 546 → 583, streamConcl 90 → 91, both 40 → 41 — the
@@ -317,7 +327,26 @@ def expectedCensus : String :=
 -- 2026-12-02 (item 551): corrHyp 641 → 642 — `HeldTrace.prop_step` (ContentBridge §10b) holds the pre-state's `h_corr`: it pins
 -- the held run's end (`ContentLead.props.h_end`) to the cursor; it concludes the held trace, not a stream.
 -- 2026-12-04 (item 561): streamConcl 92 → 93, pairConcl 1 → 2, pairAny 8 → 9 — `seed_accum` concludes the stream and the cursor tie at the seed, as `initial_stream_and_prefix`.
-  "corrHyp=646 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+-- 2026-12-06 (item 568): corrHyp 646 → 647 — `docEnd_landing` (StreamBridge) holds the marker state's `h_corr` and concludes the landing, not a stream.
+-- 2026-12-07 (item 585): corrHyp 659 → 662 — `content_end_gate`, `flow_dispatch_gate`, `TPendingNode.close_landing` (StreamBridge) hold a cursor tie.
+-- 2026-12-07 (item 586): corrHyp 662 → 664 — `docEnd_landing_content` and `content_step_floor` (StreamBridge) hold a cursor tie.
+-- 2026-12-09 (item 594): corrHyp 664 → 665 — `content_of_park` (StreamBridge) holds a cursor tie.
+-- 2026-12-10 (item 612): corrHyp 673 → 674 — `marker_of_park` (StreamBridge) holds a cursor tie and concludes `TDepth0`, not a stream.
+-- 2026-12-10 (item 609): corrHyp 671 → 673 — `open_of_landing` and `nestedOpen_of_park` (StreamBridge) hold a cursor tie and conclude `TFrames0`, not a stream.
+-- 2026-12-10 (item 614): corrHyp 674 → 676 — `stay_of_landing` and `resumeStay_of_finished` (StreamBridge) hold a cursor tie and conclude `TFrames0`, not a stream.
+-- 2026-12-13 (item 630): corrHyp 682 → 690 — the block-scalar walk of `ForbiddenFree.lean` (`SInline.of_advance`, four `…_inline` loops and steps,
+-- `collectBlockScalarLoop_forbiddenFree`, `scanBlockScalar_forbiddenFree`, `collectCommentTextLoop_inline`) holds a cursor tie and concludes a `[206]`-free span, not a stream.
+-- 2026-12-13 (item 632): corrHyp 692 → 704 — the preprocess and directive walks of `ForbiddenFree.lean` (`skipToContentComment_inline`, `skipToEndOfLineLoop_inline`,
+-- the five directive loops' and two directive bodies' `…_inline`, `skipToContentLoop_forbiddenFree`, `skipToContent_forbiddenFree`, `scanDirective_forbiddenFree`) hold a cursor tie and conclude a `[206]`-free span, not a stream.
+-- 2026-12-13 (item 638): corrHyp 704 → 731 — the whole-step walk of `ForbiddenFree.lean` (the leaf `…_inline` lemmas, the four `dispatch…_forbiddenFree`,
+-- `scanNextToken_preprocess_forbiddenFree`, `scanNextToken_forbiddenFree`) holds a cursor tie and concludes a `[206]`-free span, not a stream.
+-- 2026-12-13 (item 639): corrHyp 732 → 733 — `flowKeyOpen_of_entry` (StreamBridge) holds the preprocess cursor tie and concludes `FlowInvR`, not a stream.
+-- 2026-12-13 (item 641): corrHyp 733 → 734 — one more declaration holds a correspondence hypothesis beside item 639's; which was not read off.
+-- 2026-12-13 (item 642): corrHyp 734 unmoved; union 37 → 40 — the three callers of `flowKeyOpen_of_entry` off the frames.
+-- 2026-12-13 (item 645): corrHyp 734 → 736 — `scanNextToken_scanBase` and `scanLoop_scanBase` (`ForbiddenFree.lean`) hold a cursor tie and conclude a document base, not a stream.
+-- 2026-12-13 (item 644, over item 646): corrHyp 738 → 742 — four more declarations hold a correspondence hypothesis and conclude no stream; `not_breakBetween_of_line` and `advance_crlf_corr` are among them, the full four were not read off.
+-- 2026-12-13 (item 646): corrHyp 736 → 738 — `ScanBase.extend` and `BaseFree.back` (`ForbiddenFree.lean`) hold a cursor tie and conclude a document base and the `[206]` premise, not a stream.
+  "corrHyp=742 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=
@@ -344,7 +373,7 @@ def expectedHeldOnThreads : String := "onProdThread=0 onThread=0"
 def expectedProdThread : String :=
 -- 2026-12-03 (item 555): prodThread 24 → 27 — `flow_fold_step`, `scanLoop_trace_of_gap`, `scan_trace_of_gap` join it.
 -- 2026-12-03 (item 555, on the base with item 563): +1 — `parseYaml_of_gap` (Converse) calls `scan_trace_of_gap`, which this item makes a dependent through `flow_fold_step`.
-  "prodThread=29 rings=9 withCorr=19 covered=0"  -- item 561: +1 with the thread (`SDepth0.step`); 2026-11-13 (item 489): +1 with the thread, `accum_step_content_pairB` holds `h_corr`; 2026-11-14 (item 490): +1, `accum_step_content_pairK` holds `h_corr`
+  "prodThread=30 rings=9 withCorr=19 covered=0"  -- item 569: +1 with the thread (`parse_iff_grammar_of_gap` calls `scan_trace_of_gap`); item 561: +1 with the thread (`SDepth0.step`); 2026-11-13 (item 489): +1 with the thread, `accum_step_content_pairB` holds `h_corr`; 2026-11-14 (item 490): +1, `accum_step_content_pairK` holds `h_corr`
 
 /-- The first ring — the four definitions `--end producer` breaks, which is
     the same four this walk reads.
@@ -368,7 +397,7 @@ def expectedProdRing1 : List Name :=
 -- 2026-11-11 (item 484): `accum_step_content_core` joins both the producer's thread and T (prodInT=11 prodOutsideT=9 union=23 unionOutsideT=9 → prodInT=12 prodOutsideT=9 union=24 unionOutsideT=9).
 -- 2026-11-15 (item 520): union 26 → 27 — `accum_step_flow_pairK` joins the thread ∪ producers set inside T.
 -- 2026-12-03 (item 558): union 32 → 33 — `flow_open_step` joins the thread ∪ producers set inside T; prodInT unmoved.
-def expectedProdInT : String := "prodInT=20 prodOutsideT=9 union=34 unionOutsideT=9"  -- item 561: prodInT 19 → 20, union 33 → 34 (`SDepth0.step`); 2026-11-13 (item 489): +1 in T with the thread; 2026-11-14 (item 490): +1 (`accum_step_content_pairK`)
+def expectedProdInT : String := "prodInT=21 prodOutsideT=9 union=40 unionOutsideT=9"  -- item 569: +1, `parse_iff_grammar_of_gap` calls `scan_trace_of_gap`  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`  -- item 561: prodInT 19 → 20, union 33 → 34 (`SDepth0.step`); 2026-11-13 (item 489): +1 in T with the thread; 2026-11-14 (item 490): +1 (`accum_step_content_pairK`)
 
 /-- **The ~~seven~~ nine, named.**  Three wrappers that partition the escape's
     own applications, four `accum_block_on_*` arms, and (DOCS item 287) the two

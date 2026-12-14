@@ -1,0 +1,41 @@
+{
+ "item": 620,
+ "tag": "WRITER-PREMISE-620",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/620-WRITER-PREMISE-620.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "writer_premise",
+     "old": [
+      "    (h_seqF168 : (∃ (ke : Nat) (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ n) ∧",
+      "      ∀ sp_mid : SurfPos, SBlockNode (n + 1) .blockIn sp_scan sp_mid →",
+      "      ∀ sp_e : SurfPos, SCompactMapTail n sp_mid sp_e →",
+      "      ResumeFrames (SeqEntryTail sp_start ke) ks sp_e) ∨ True)",
+      "    -- Item 284: what the token behind this landing pays a property run's",
+      "    -- slot face with (`SlotGateAt`).",
+      "    (h_next : NextIsSep sc)",
+      "    (h_src : SlotGateAt s_prep) :"
+     ],
+     "new": [
+      "    (h_seqF168 : (∃ (ke : Nat) (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ n) ∧",
+      "      ∀ sp_mid : SurfPos, SBlockNode (n + 1) .blockIn sp_scan sp_mid →",
+      "      ∀ sp_e : SurfPos, SCompactMapTail n sp_mid sp_e →",
+      "      ResumeFrames (SeqEntryTail sp_start ke) ks sp_e) ∨ True)",
+      "    -- Item 284: what the token behind this landing pays a property run's",
+      "    -- slot face with (`SlotGateAt`).",
+      "    (h_next : NextIsSep sc)",
+      "    (h_src : SlotGateAt s_prep)",
+      "    (h_noseq : (sameIndentSequenceOpen sc.tokens (n : Int) || sc.indents.any (fun l => l.isSequence && l.column == (n : Int))) = false) :"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

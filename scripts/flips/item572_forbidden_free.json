@@ -1,0 +1,70 @@
+{
+ "item": 572,
+ "tag": "FLIP-206",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/572-flip206-build.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Surface/Document.lean",
+   "patches": [
+    {
+     "name": "DEF_FORBIDDEN_FREE",
+     "old": [
+      "/-! ## §2 Document Types -/",
+      ""
+     ],
+     "new": [
+      "/-! ## §2 Document Types -/",
+      "",
+      "/-- A line start of the span from `s`: its first position when `s` sits at column 0, or the",
+      "    position after a line break. -/",
+      "def SLineStart (s : SurfPos) (pre : List Char) : Prop :=",
+      "  (pre = [] ∧ s.col = 0) ∨ ∃ b, pre.getLast? = some b ∧ isLineBreakProp b",
+      "",
+      "/-- `[207]`'s \"excluding `c-forbidden` content\": no line start strictly inside the span from",
+      "    `s` to `s'` begins `[206]`. -/",
+      "def SForbiddenFree (s s' : SurfPos) : Prop :=",
+      "  ∀ pre post, s.chars = pre ++ post → pre.length < s.chars.length - s'.chars.length →",
+      "    SLineStart s pre → ¬ SCForbidden ⟨post, 0⟩",
+      ""
+     ],
+     "count": 1
+    },
+    {
+     "name": "S_NARROW",
+     "old": [
+      "      SBlockNode 0 .blockIn s s' →",
+      "      SLBareDocument s s'"
+     ],
+     "new": [
+      "      SBlockNode 0 .blockIn s s' →",
+      "      SForbiddenFree s s' →",
+      "      SLBareDocument s s'"
+     ],
+     "count": 1
+    }
+   ]
+  },
+  {
+   "file": "L4YAML/Proofs/Serialization/TraceOf/Document.lean",
+   "patches": [
+    {
+     "name": "T_NARROW",
+     "old": [
+      "      TBlockNode 0 .blockIn s s' ev →",
+      "      TLBareDocument s s' ev"
+     ],
+     "new": [
+      "      TBlockNode 0 .blockIn s s' ev →",
+      "      SForbiddenFree s s' →",
+      "      TLBareDocument s s' ev"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

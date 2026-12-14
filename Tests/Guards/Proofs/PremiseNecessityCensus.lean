@@ -416,7 +416,12 @@ def expectedModuleTallyP : String :=
   -- `HypothesisReaderCensus.expectedModuleTally` names, seen through this peel.
 -- 2026-12-03 (item 557): eta 612 → 613, as `HypothesisReaderCensus` (the constructor `FlowArm.openBase`'s new binder `h_br`).
 -- 2026-12-04 (item 561): constants, decls and RELAY +1 each, as `HypothesisReaderCensus` (`seed_accum`).
-  "constants=1743 decls=1387 eta=613 FIELD=201 READ=1463 RELAY=2708 RETURN=176 UNUSED=27"
+-- 2026-12-09 (item 590): eta +1 and READ +1, as `HypothesisReaderCensus` (the field `pendingBlockContent.h_lvl` and its reader `h_lvl_old`).
+  -- Item 604: constants, decls +6, READ +16, RELAY +9, RETURN +7 — `resume_cover_of_indicator` and the cover relays of `h_resV_land` (see `HypothesisReaderCensus`).
+  -- Item 608: constants, decls +3 and READ +6, as `HypothesisReaderCensus` (the cover relays through `pendingProps.h_closeFEV` and `h_valFV`).
+  -- Item 645: constants −3, decls −2, READ −2, as `HypothesisReaderCensus` (three lemmas move to `CouplingBridge.lean`).
+  -- Item 644: RELAY +4, as `HypothesisReaderCensus` (the `\r` premise relayed to `advance_corr`).
+  "constants=1793 decls=1428 eta=616 FIELD=205 READ=1509 RELAY=2819 RETURN=182 UNUSED=27"
 
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
 -- `_ ∨ True` population — its sibling's move, under this peel.  Item 288: and
@@ -536,13 +541,13 @@ also counted passes vacuously. -/
 -- (`RelaySupplyCensus.isTwoArm`), the site's own decision, not a relay into a library elimination.
 def expectedNineResolved : List String :=
   [ "accum_block_on_pendingBlock#29 (h_seqF_old) => ELIM@L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock#28>Or.casesOn#3",
-    "accum_block_on_pendingBlockContent#34 (h_seqF_old) => ELIM@L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock#28>Or.casesOn#3",
+    "accum_block_on_pendingBlockContent#35 (h_seqF_old) => ELIM@L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock#28>Or.casesOn#3",
     "accum_block_on_pendingContent#33 (h_seqF168) => RETURN@L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent#33",
-    "accum_content_on_pendingMapValue_indented#14 (h_ncol_old) => FIELD@L4YAML.Proofs.StreamAccum.PendingNode.pendingProps#19",
+    "accum_content_on_pendingMapValue_indented#15 (h_ncol_old) => FIELD@L4YAML.Proofs.StreamAccum.PendingNode.pendingProps#19",
     "colon_open_map#24 (h_cov_in) => FIELD@And.intro#2",
     "flowKeyRoute_of_root#24 (h_tail143) => RETURN@L4YAML.Proofs.StreamAccum.flowKeyRoute_of_root#24",
     "indicator_open_map#26 (h_ref_land) => ELIM@L4YAML.Proofs.StreamAccum.rootMapRouteF_or_refused#7>L4YAML.Proofs.StreamAccum.rootMapRouteF_or_refused.match_1_1#4, ELIM@L4YAML.Proofs.StreamAccum.rootMapRoute_or_refused#7>L4YAML.Proofs.StreamAccum.rootMapRoute_or_refused.match_1_1#4",
-    "indicator_open_map#30 (h_resV_land) => ELIM@L4YAML.Proofs.StreamAccum.colon_open_map#26>L4YAML.Proofs.StreamAccum.colon_open_map.match_1_9#6, ELIM@L4YAML.Proofs.StreamAccum.question_open_map#27>L4YAML.Proofs.StreamAccum.question_open_map.match_1_10#8, ELIM@L4YAML.Proofs.StreamAccum.question_open_map#27>L4YAML.Proofs.StreamAccum.question_open_map.match_1_6#6",
+    "indicator_open_map#30 (h_resV_land) => ELIM@L4YAML.Proofs.StreamAccum.colon_open_map#26>L4YAML.Proofs.StreamAccum.colon_open_map.match_1_11#6, ELIM@L4YAML.Proofs.StreamAccum.question_open_map#27>L4YAML.Proofs.StreamAccum.question_open_map.match_1_10#8, ELIM@L4YAML.Proofs.StreamAccum.question_open_map#27>L4YAML.Proofs.StreamAccum.question_open_map.match_1_6#6",
     "indicator_open_map#32 (h_explUp_chainD) => ELIM@L4YAML.Proofs.StreamAccum.colon_open_map#28>L4YAML.Proofs.StreamAccum.colon_open_map.match_1_5#6, ELIM@L4YAML.Proofs.StreamAccum.question_open_map#29>L4YAML.Proofs.StreamAccum.question_open_map.match_1_8#6, ELIM@L4YAML.Proofs.StreamAccum.question_open_map.match_1_10#7>Or.casesOn#3",
     "question_open_map#23 (h_cov_in) => FIELD@And.intro#2",
     "question_open_map#24 (h_cov_nil) => FIELD@And.intro#2" ]
@@ -556,8 +561,8 @@ def expectedRefTerminalsP : List String :=
 run_cmd do
   let env ← getEnv
   let nine : List (Name × Nat) :=
-    [ (``accum_block_on_pendingBlock, 29), (``accum_block_on_pendingBlockContent, 34),
-      (``accum_block_on_pendingContent, 33), (``accum_content_on_pendingMapValue_indented, 14),
+    [ (``accum_block_on_pendingBlock, 29), (``accum_block_on_pendingBlockContent, 35),
+      (``accum_block_on_pendingContent, 33), (``accum_content_on_pendingMapValue_indented, 15),
       (``colon_open_map, 24), (``flowKeyRoute_of_root, 24), (``indicator_open_map, 26), (``indicator_open_map, 30), (``indicator_open_map, 32),
       (``question_open_map, 23), (``question_open_map, 24) ]
   if nine.length != expectedCoreTerminal.length then
