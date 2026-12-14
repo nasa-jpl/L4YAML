@@ -6424,6 +6424,95 @@ lemma scanSeed_depth0 (input : String) :
       exact h_toks _ (by simp [ScannerState.mk'])
     · exact h_toks _ (by simp [ScannerState.mk'])
 
+/-- **What the fold owes once its block state is the frames' state** (item 651): `ScanTraceGap` at
+`B := TFrames0 ∧ K`, a block step owed only where no frames' producer concludes; `K` is what the
+key's `:` reads beside the frames (not chosen here). -/
+structure FramesGap (K BF : ScannerState → Prop) (input : String) : Prop where
+  seed : K (scanSeed input)
+  /-- A block step: the frames are owed on a marker behind a directive run, a content step on its
+  residue or at or left of the top level, a `-` / `?` on its residue or there, and every other step. -/
+  block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
+    Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → K sc →
+    ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
+        sc.directivesPresent = true) →
+      (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
+        ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+      (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
+        c = '-' ∨ c = '?' →
+        IndicatorResidue ⟨input.toList, 0⟩ sc c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+      TFrames0 ⟨input.toList, 0⟩ s') ∧ K s'
+  flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
+    Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → K sc →
+    (OpenFinished ⟨input.toList, 0⟩ sc ∨
+        (∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧ OpenUnderRun ⟨input.toList, 0⟩ sc s_prep c) →
+      FlowInv ⟨input.toList, 0⟩ s') ∧ BF s'
+  flowStep : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → 1 ≤ s'.flowLevel →
+    BF sc → BF s'
+  flowClose : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 →
+    Depth0 ⟨input.toList, 0⟩ s' → BF sc → TFrames0 ⟨input.toList, 0⟩ s' ∧ K s'
+  finish : ∀ sc, scanNextToken sc = .ok none → sc.flowLevel = 0 → sc.directivesPresent = false →
+    scanLoop_checkDanglingNode sc = .ok () → scanLoop_checkFlowValueIndent sc = .ok () →
+    Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → K sc →
+    ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩
+      (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens)
+
+/-- The seed has no open level and may save a key. -/
+lemma scanSeed_frames0 (input : String) : TFrames0 ⟨input.toList, 0⟩ (scanSeed input) := by
+  obtain ⟨-, h_d, -, h_b⟩ := scanSeed_depth0 input
+  have h_lv : levelsOf (scanSeed input) = [] := by
+    unfold levelsOf scanSeed
+    split
+    · simp only [ScannerState.consumeBOM, ScannerState.advance]
+      repeat' split
+      all_goals rfl
+    · rfl
+  have h_key : (scanSeed input).simpleKeyAllowed = true := by
+    unfold scanSeed
+    split
+    · simp only [ScannerState.consumeBOM, ScannerState.advance]
+      repeat' split
+      all_goals rfl
+    · rfl
+  exact TFrames0.of_depth0 h_d h_lv h_b.base h_b.mono fun _ => h_key
+
+/-- **The fold's gap at the frames' state** (item 651): the marker, content and `-` / `?` steps are
+the frames' producers'; what stays owed is `FramesGap`. -/
+lemma FramesGap.gap {K BF : ScannerState → Prop} {input : String} (g : FramesGap K BF input) :
+    ScanTraceGap (fun sc => TFrames0 ⟨input.toList, 0⟩ sc ∧ K sc) BF input where
+  seed := ⟨scanSeed_frames0 input, g.seed⟩
+  block := fun sc s' h_ok h0 h0' ⟨hD, hT, hK⟩ => by
+    obtain ⟨h_t, h_k⟩ := g.block sc s' h_ok h0 h0' hD hT hK
+    have h_t' : TFrames0 ⟨input.toList, 0⟩ s' := by
+      by_cases hm : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
+          sc.directivesPresent = true
+      · by_cases hc : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
+            ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent
+        · by_cases hi : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+              IndicatorStep s_prep s' c → c = '-' ∨ c = '?' →
+              IndicatorResidue ⟨input.toList, 0⟩ sc c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent
+          · exact h_t hm hc hi
+          · obtain ⟨s_prep, hi⟩ := Classical.not_forall.mp hi
+            obtain ⟨c, hi⟩ := Classical.not_forall.mp hi
+            obtain ⟨hp, hi⟩ := Classical.not_imp.mp hi
+            obtain ⟨his, hi⟩ := Classical.not_imp.mp hi
+            obtain ⟨hcc, hi⟩ := Classical.not_imp.mp hi
+            exact (indicatorOpen_of_frames0 hT h0 hp his hcc).resolve_right hi
+        · obtain ⟨s_prep, hc⟩ := Classical.not_forall.mp hc
+          obtain ⟨c, hc⟩ := Classical.not_forall.mp hc
+          obtain ⟨hp, hc⟩ := Classical.not_imp.mp hc
+          obtain ⟨hcs, hc⟩ := Classical.not_imp.mp hc
+          exact (content_of_frames0 hT h0 hp hcs).resolve_right hc
+      · obtain ⟨s_prep, hm⟩ := Classical.not_forall.mp hm
+        obtain ⟨c, hm⟩ := Classical.not_forall.mp hm
+        obtain ⟨hp, hm⟩ := Classical.not_imp.mp hm
+        obtain ⟨hms, hm⟩ := Classical.not_imp.mp hm
+        exact (marker_of_frames0 hT h0 hp hms).resolve_right hm
+    exact ⟨fun _ _ _ => h_t'.depth0, h_t', h_k⟩
+  flowOpen := fun sc s' h_ok h0 h1 ⟨hD, hT, hK⟩ => g.flowOpen sc s' h_ok h0 h1 hD hT hK
+  flowStep := g.flowStep
+  flowClose := g.flowClose
+  finish := fun sc h_none h0 h_dir h_dn h_fv ⟨hD, hT, hK⟩ => g.finish sc h_none h0 h_dir h_dn h_fv hD hT hK
+
 /-- The seed's keys are valid and its directive run is closed (`scan_inv`'s seed, named). -/
 lemma scanSeed_dirInv (input : String) :
     L4YAML.Proofs.ScannerCorrectness.AllKeysValid (scanSeed input) ∧ L4YAML.Proofs.DirectiveRuns.DirInv (scanSeed input) := by
