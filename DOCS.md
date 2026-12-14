@@ -58822,7 +58822,7 @@ The readings above were taken before item 649 was merged in; over it the two ite
 | P7 | HELD | 22 type mismatches at callers of the guards, 3 `Unknown identifier bareNodeRoute` |
 | P8 | HELD | `identical=true`; rebuilt exit 0 |
 
-**Limits.**  (1) Both flips are one round of `L4YAML`: a floor, the guard modules behind unmeasured.  (2) The prerequisite's own price is not re-read: `item494_res_land_price.json` no longer applies (`RES_LAND_NO_DECLINE` finds 0 of its 3 anchors), so item 579's 12 sites / 3 declarations is that tree's reading, not this one's.  (3) The trace side's flip (`T-FLIP-211`, 1 / 1 at item 578) is not rerun.  (4) Nothing is instantiated: no statement is new.
+**Limits.**  (1) Both flips are one round of `L4YAML`: a floor, the guard modules behind unmeasured.  (2) The prerequisite's own price is not re-read: `item494_res_land_price.json` no longer applies (`RES_LAND_NO_DECLINE` finds 0 of its 3 anchors), so the last recorded reading, 9 sites / 3 declarations (items 597, 599 and 602), is that tree's, not this one's.  (3) The trace side's flip (`T-FLIP-211`, 1 / 1 at item 578) is not rerun.  (4) Nothing is instantiated: no statement is new.
 
 **Gates.**  No pin moves.  The two specs are new files under `scripts/flips/`.  Full build 2671 jobs, 19 lines starting `warning:` (unchanged); `run-all-tests` green; suite runner 869 passed / 0 failed / 151 skipped; event score 347 / 358; `check-closure-log` (639 entries, items 11..653, 4 gaps declared), `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` pass.  `check-hygiene` not run.  No declaration is new, so no axiom census.
 
