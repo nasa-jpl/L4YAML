@@ -252,7 +252,8 @@ def readDecl (prods : Std.HashSet Name) (n : Name) : MetaM R := do
 -- 2026-12-06 (item 574): prodTyped 175 → 176 — `SForbiddenFree` (`Proofs/Serialization/TraceOf/ForbiddenFree.lean`), a relation over two surface positions.
 -- 2026-12-13 (item 630): prodTyped 177 → 178 — `SInline` (`Proofs/Serialization/TraceOf/ForbiddenFree.lean`), a relation over two surface positions: no line break between them.
 -- 2026-12-13 (item 645): prodTyped 178 → 179 — `ScanBase` (`Proofs/Serialization/TraceOf/ForbiddenFree.lean`): its last two arguments are surface positions (the cursor's and the document base's); it is a relation on a scanner state, not a production.
-def expectedAlphabet : String := "prodTyped=180 prodSurf=96 prodSpec=58"
+-- 2026-12-13 (item 646): prodTyped 179 → 180 — `BaseFree` (same file): its last two arguments are surface positions (the cursor's and the end); it is a premise on a scanner state, not a production.
+def expectedAlphabet : String := "prodTyped=181 prodSurf=96 prodSpec=58"
 -- 133 → 137 on 2026-10-23: the four narrowed relations of `Proofs.Production.Acceptance.Quoted`
 -- (`DQCharOk`, `SQCharOk`, `SCDoubleQuotedOk`, `SCSingleQuotedOk`); not under `Surface`, no rule tag.
 
