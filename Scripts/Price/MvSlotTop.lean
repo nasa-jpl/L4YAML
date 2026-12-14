@@ -35,7 +35,7 @@ def applyProbe (lines : Array String) : Except String (Array String) := do
 def anchors (patched : Array String) : Array Anchor :=
   (Array.range patched.size).filterMap fun i =>
     let l := patched[i]!
-    if (l.splitOn "PendingNode.pendingMapValue").length > 1 && !isComment l then some (i + 1, "") else none
+    if (l.splitOn "PendingNodeF.pendingMapValue").length > 1 && !isComment l then some (i + 1, "") else none
 
 /-- `prior[-1]` counts only when it sits in the error's own declaration. -/
 def attributeSameDecl (patched : Array String) (as : Array Anchor) (census : Array Nat) :
@@ -82,10 +82,10 @@ def report (patched : Array String) (log : String) : Array String := Id.run do
 
 private def sample : Array String := #[
   "lemma colon_open_map : True := by",
-  "  exact PendingNode.pendingMapValue a b",
+  "  exact PendingNodeF.pendingMapValue a b",
   "    (by trivial)",
   "lemma reader : True := by",
-  "  cases h with | PendingNode.pendingMapValue => ?_",
+  "  cases h with | PendingNodeF.pendingMapValue => ?_",
   "  exact x"]
 
 #guard anchors sample == #[(2, ""), (5, "")]

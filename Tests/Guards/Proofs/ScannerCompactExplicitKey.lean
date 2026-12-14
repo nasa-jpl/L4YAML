@@ -6,6 +6,8 @@ public meta import L4YAML.Output.Events
 public import L4YAML.Output.EventsIx
 
 public meta import L4YAML.Output.EventsIx
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -139,14 +141,14 @@ holds — which is why the two producers differ in nothing but the route. -/
 
 example {sp_start sp_entry sp_ind sp_scan' : SurfPos} {n m : Nat}
     {ctx : YamlContext}
-    (h_close_old : ∀ sp, SBlockIndented n ctx sp_entry sp → SLYamlStream sp_start sp)
+    (h_close_old : ∀ sp, SBlockIndented n ctx sp_entry sp → DocStream dF sp_start sp)
     (h_ind : SIndent m sp_entry sp_ind)
     (h_qlit : GLit '?' sp_ind sp_scan') :
     (∃ sp_q : SurfPos, GLit '?' sp_q sp_scan' ∧
       ∀ sp_v : SurfPos, SBlockMapEntry (n + 1 + m) sp_q sp_v →
-        SLYamlStream sp_start sp_v) ∧
+        DocStream dF sp_start sp_v) ∧
     (∀ sp_v : SurfPos, SBlockIndented (n + 1 + m) .blockOut sp_scan' sp_v →
-      SLYamlStream sp_start sp_v) :=
+      DocStream dF sp_start sp_v) :=
   compactExplicitKeyFrame h_close_old h_ind h_qlit
 
 end L4YAML.Tests.Guards.ScannerCompactExplicitKey

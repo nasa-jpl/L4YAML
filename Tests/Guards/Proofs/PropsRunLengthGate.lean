@@ -111,6 +111,8 @@ length still decides at the scanner. -/
 #guard both "[&a !t x]\n" == ("SCAN-OK", "PARSE-OK")
 #guard both "k: &a !t v\n" == ("SCAN-OK", "PARSE-OK")
 
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 /-- The check, read back off a dispatch that succeeded — which is the form the
     accumulation spends: a park that took a third property had at most ONE
     trailing property, so the walk-back's cap is not reached. -/
@@ -274,10 +276,11 @@ example {sc s_prep s' : ScannerState} {c : Char} {sp_start sp_anchor : SurfPos}
           { s_prep with allowDirectives := false, documentEverStarted := true }
         else s_prep) c = .ok s')
     (h_flow' : s'.inFlow = false)
-    (h_nd : danglingNodePos? s' = none) :
-    ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → SLYamlStream sp_start sp_m :=
+    (h_nd : danglingNodePos? s' = none)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_anchor e) :
+    ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → DocStream dF sp_start sp_m :=
   bareNodeRoute_or_refused_content h_stream h_bare h_pre h_noflow h_ska h_base h_tail
-    h_dispatch h_flow' h_nd
+    h_dispatch h_flow' h_nd h_free
 
 -- The character family the right disjunct used to carry, refused at the RUN's
 -- start in every shape item 158 listed — the measurement that says the

@@ -257,7 +257,7 @@ third cannot:
 
 | consumer | what it has |
 |---|---|
-| `PendingNode.close_with_ssl` | `h_nd`, item 157's own parameter — free |
+| `PendingNodeF.close_with_ssl` | `h_nd`, item 157's own parameter — free |
 | `accum_content_pending` (the run's extension and its ride into content) | the NEXT park's premise, one push later — relayed since item 165 |
 | `accum_flow_open_depth0` (the ride into a flow collection) | ~~nothing: §3's park is live there~~ — item 159 took that input out of the domain |
 

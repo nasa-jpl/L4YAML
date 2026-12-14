@@ -11,8 +11,8 @@ Item 238 measured what a deleted CONSTRUCTOR propagates and found `S=0`: no
 consumer's STATEMENT names `SLYamlStream.scannerDrop`, so nothing above it
 breaks on the deletion alone.  A consumer depends on its supplier's TYPE, and
 proof irrelevance makes that exact.  β.5's repair, though, does not travel that
-edge.  Item 239 proved `PendingNode.close_with_ssl` FALSE in the environment
-that deletes the arm and keeps `PendingNode.pendingFlow`, so β.5 must change a
+edge.  Item 239 proved `PendingNodeF.close_with_ssl` FALSE in the environment
+that deletes the arm and keeps `PendingNodeF.pendingFlow`, so β.5 must change a
 SUPPLIER'S STATEMENT — and what a changed statement propagates is a different
 question, asked here.
 
@@ -154,13 +154,13 @@ lemma park_gives_no_scan :
 /-! ## §2 The thread: the supplier's reverse closure -/
 
 /-- The supplier whose statement β.5 changes. -/
-def supplier : Name := `L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl
+def supplier : Name := `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl
 
 /-- The park's sole producer — where the `field` repair's obligation lands. -/
 def producer : Name := `L4YAML.Proofs.StreamAccum.block_dispatch_deferred
 
 /-- The park itself. -/
-def park : Name := `L4YAML.Proofs.StreamAccum.PendingNode.pendingFlow
+def park : Name := `L4YAML.Proofs.StreamAccum.PendingNodeF.pendingFlow
 
 /-- One-step reverse edges over the authored, in-scope population — item 238's
     forward walk with its arrows turned around.  It takes that walk's own map
@@ -218,7 +218,7 @@ def holdsScanStream (n : Name) : MetaM (Nat × Nat × Bool) := do
     let mut streams : Array Expr := #[]
     for x in xs do
       let t ← inferType x
-      if t.isAppOfArity ``PendingNode 5 then scans := scans.push t.appArg!
+      if t.isAppOfArity ``PendingNode 5 || t.isAppOfArity ``PendingNodeF 6 then scans := scans.push t.appArg!
       if t.isAppOfArity ``SLYamlStream 2 then streams := streams.push t.appArg!
     return (scans.size, streams.size,
       scans.any fun a => streams.any fun b => a == b)
@@ -228,7 +228,7 @@ def holdsScanStream (n : Name) : MetaM (Nat × Nat × Bool) := do
 /-- The thread, and the producer's own.  `shared` is the eleven declarations
     both repairs reach however the repair is spelled. -/
 -- 2026-10-24 (B3 [66] col-0 threading): thread 20 → 15 — `eof_pending`, `accum_structural_pending`
--- and the step lemmas behind them now close parks through `PendingNode.close_with_sslFrom`
+-- and the step lemmas behind them now close parks through `PendingNodeF.close_with_sslFrom`
 -- (the `SSLCommentsFrom` twin), so they leave the supplier's reverse closure.
 -- 2026-11-11 (item 484, ContentArm): thread 14 → 15, prodThread 20 → 21, shared 11 → 12 —
 -- `accum_step_content_core` (the renamed body) joins both closures beside its `accum_step_content` wrapper.
@@ -280,12 +280,14 @@ def expectedInT : String := "threadInT=32 outsideT=0"  -- item 566: +1, `flow_op
     `retire` repair breaks. -/
 -- 2026-10-24 (B3 [66] col-0 threading): + `close_with_sslFrom`, `nil_gate_of_allowDirectives` (as in ParkBill).
 def expectedParkUsers : List Name :=
-  [`L4YAML.Proofs.StreamAccum.PendingNode.arm_tight_or_col,
-   `L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl,
-   `L4YAML.Proofs.StreamAccum.PendingNode.close_with_sslFrom,
-   `L4YAML.Proofs.StreamAccum.PendingNode.dirRoute,
-   `L4YAML.Proofs.StreamAccum.PendingNode.nic0,
-   `L4YAML.Proofs.StreamAccum.PendingNode.nil_gate_of_allowDirectives,
+  [`L4YAML.Proofs.StreamAccum.PendingNodeF.arm_tight_or_col,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_sslFrom,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.dirRoute,
+   -- Item 647: the `[206]` premise's transport rebuilds every park.
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.mono,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.nic0,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.nil_gate_of_allowDirectives,
    `L4YAML.Proofs.StreamAccum.accum_block_pending,
    `L4YAML.Proofs.StreamAccum.accum_content_pending,
    `L4YAML.Proofs.StreamAccum.accum_flow_open_depth0,
@@ -312,12 +314,13 @@ def expectedEmptyClass : String := "empty=10 onThread=6"
 -- 2026-10-24 (B3 [66] col-0 threading): users 10 → 12 (`close_with_sslFrom`, `nil_gate_of_allowDirectives`);
 -- the three readings now separate: one of the twelve reaches the park only through a generated
 -- auxiliary (rawRefs 11), and one does not apply it at full arity (fullApps 11).
-def expectedParkReadings : String := "users=12 rawRefs=11 fullApps=11"
+def expectedParkReadings : String := "users=13 rawRefs=12 fullApps=12"
 
 /-- The park's arity, pinned: a change to it re-aims `fullApps`.  Item 293
     re-aims it: the park reads `flag ∨ live` (`pendingFlow.h_live0`). -/
 -- 2026-10-24 (B3 [66] col-0 threading): 9 → 10, `pendingFlow.h_gate` (the park's comment gate).
-def parkArity : Nat := 10
+-- Item 647: 10 → 11, the `[206]` premise `dF` is the family's first parameter.
+def parkArity : Nat := 11
 
 /-- The largest application of `park` anywhere inside an expression.  A `cases`
     arm builds the constructor it eliminates, so this does NOT separate a
