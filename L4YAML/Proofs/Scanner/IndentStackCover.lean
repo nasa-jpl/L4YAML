@@ -769,6 +769,74 @@ lemma scanValue_top_le {s s' : ScannerState}
         = (scanValuePrepare (scanValueClearKey s)).indents)]
   exact key
 
+/-- `[193]`/`[196]`'s push, on the cover: under a fresh save the level the `:`
+    opens is the line's own column, so the frames gain exactly that one. -/
+lemma scanValuePrepare_cover_at {lo : Nat} {ks : List FrameLevel} {s : ScannerState}
+    (h_fresh : s.simpleKey.possible = true → s.simpleKey.pos.col = s.col)
+    (h : Covered lo ks s) :
+    Covered lo (FrameLevel.map s.col :: ks) (scanValuePrepare s) := by
+  unfold scanValuePrepare
+  split
+  · rename_i h_poss
+    split
+    · split
+      · intro e he hseq hnn
+        rcases Array.mem_push.mp (by simpa using he) with hmem | rfl
+        · exact List.mem_cons_of_mem _ (h e (by simpa using hmem) hseq hnn)
+        · simp [h_fresh h_poss]
+      · exact h.cons _
+    · exact h.cons _
+  · split
+    · exact h.cons _
+    · split
+      · exact pushMappingIndent_cover s.col h
+      · exact h.cons _
+
+/-- The `:`'s whole step on the cover, at the line's own column. -/
+lemma scanValue_cover_at {lo : Nat} {ks : List FrameLevel} {s s' : ScannerState}
+    (hok : scanValue s = .ok s')
+    (h_fresh : s.simpleKey.possible = true → s.simpleKey.pos.col = s.col)
+    (h : Covered lo ks s) : Covered lo (FrameLevel.map s.col :: ks) s' := by
+  unfold scanValue at hok
+  simp only [bind, Except.bind] at hok
+  split at hok <;> try contradiction
+  split at hok <;> try contradiction
+  split at hok <;> try contradiction
+  simp only [Except.ok.injEq] at hok; subst hok
+  have key : Covered lo (FrameLevel.map s.col :: ks) (scanValuePrepare (scanValueClearKey s)) := by
+    rcases scanValueClearKey_id_or_clear s with h' | h'
+    · rw [h']; exact scanValuePrepare_cover_at h_fresh h
+    · rw [h']
+      exact scanValuePrepare_cover_at (s := { s with simpleKey := { possible := false } })
+        (fun hp => absurd hp (by simp)) h
+  exact key.of_indents_eq (by simp [ScannerLoopInvariant.advance_indents, emit_indents])
+
+/-- The `?`'s step on the cover, at the indicator's own column. -/
+lemma scanKey_cover_at {lo : Nat} {ks : List FrameLevel} {s s' : ScannerState}
+    (h_noflow : s.inFlow = false) (hok : scanKey s = .ok s') (h : Covered lo ks s) :
+    Covered lo (FrameLevel.map s.col :: ks) s' :=
+  (pushMappingIndent_cover s.col h).of_indents_eq (scanKey_indents h_noflow hok)
+
+/-- A block indicator's step on the cover: the one mapping level it can open is
+    the line's own column (`CoverStep` with its column named). -/
+lemma dispatchBlockIndicators_cover_at {lo : Nat} {ks : List FrameLevel} {s s' : ScannerState}
+    {c : Char}
+    (hok : scanNextToken_dispatchBlockIndicators s c = .ok (some s'))
+    (h_noflow : s.inFlow = false)
+    (h_fresh : s.simpleKey.possible = true → s.simpleKey.pos.col = s.col)
+    (h : Covered lo ks s) : Covered lo (FrameLevel.map s.col :: ks) s' := by
+  unfold scanNextToken_dispatchBlockIndicators at hok
+  simp only [bind, pure, Pure.pure, Except.pure, Except.bind] at hok
+  repeat (any_goals (split at hok))
+  any_goals contradiction
+  all_goals (try simp only [Except.ok.injEq, Option.some.injEq] at *)
+  any_goals contradiction
+  all_goals (try subst_vars)
+  all_goals first
+    | exact (scanBlockEntry_cover h_noflow (by assumption) h).cons _
+    | exact scanKey_cover_at h_noflow (by assumption) h
+    | exact scanValue_cover_at (by assumption) h_fresh h
+
 /-- **What the key clear leaves the `:` to read** (item 148).  Either the saved
     key survives at its own column, or it is gone AND an explicit `?` line is
     what took it — which is the branch `scanValuePrepare` answers without

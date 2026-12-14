@@ -704,20 +704,20 @@ lemma consumeNewline_accepts (sc : ScannerState) {sp sp' : SurfPos}
   | crLf rest col =>
     obtain ⟨hpeek, hmore⟩ := peek_of_corr hcorr
     have hcol := hcorr.col_eq; simp only at hcol; subst hcol
-    have hadv := advance_cr_corr sc ('\n' :: rest) hcorr hmore
-    obtain ⟨hpeek2, hmore2⟩ := peek_of_corr hadv
-    have hskip := skip_byte_corr sc.advance '\n' rest 0 hadv hmore2
+    have hpeek2 : sc.advance.peek? = some '\n' := advance_peek_of_corr sc '\r' _ sc.col hcorr hmore
+    have hskip := advance_crlf_corr sc rest hcorr hmore
     unfold consumeNewline; simp only [hpeek, hpeek2]
     exact ⟨corr_of_needIndentCheck_update true hskip, (keeps_advance sc).1, (keeps_advance sc).2.1, (keeps_advance sc).2.2⟩
   | cr rest col hq =>
     obtain ⟨hpeek, hmore⟩ := peek_of_corr hcorr
     have hcol := hcorr.col_eq; simp only at hcol; subst hcol
-    have hadv := advance_cr_corr sc rest hcorr hmore
-    have hpeek2 : sc.advance.peek? ≠ some '\n' := by
-      intro h
-      obtain ⟨rest', hsp⟩ := peek_some_sp hadv h
-      simp only [SurfPos.mk.injEq] at hsp
-      exact hq (by rw [hsp.1]; rfl)
+    have hpk := advance_peek_of_corr sc '\r' rest sc.col hcorr hmore
+    have hlf : rest.head? ≠ some '\n' := fun h => hq (by
+      cases rest with
+      | nil => simp at h
+      | cons d r => simp at h; rw [h]; rfl)
+    have hadv := advance_cr_corr sc rest hcorr hmore hlf
+    have hpeek2 : sc.advance.peek? ≠ some '\n' := by rw [hpk]; exact hlf
     unfold consumeNewline; simp only [hpeek]
     first
       | exact ⟨corr_of_needIndentCheck_update true hadv, (keeps_advance sc).trans (keeps_needIndentCheck _ _)⟩

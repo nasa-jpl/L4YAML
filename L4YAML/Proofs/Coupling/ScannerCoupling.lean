@@ -140,6 +140,7 @@ lemma consumeNewline_lf_corr (sc : ScannerState) (rest : List Char)
     · exact hadv.input_prefix
     · intro i hi h0; simp only [advance_indents] at hi ⊢
       exact hcorr.indent_cols_nonneg i hi h0
+    · exact hadv.line_col
 
 /-- `consumeNewline` when peeking `\r` followed by `\n` (CRLF). -/
 lemma consumeNewline_crlf_corr (sc : ScannerState) (rest : List Char)
@@ -180,16 +181,20 @@ lemma consumeNewline_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
       (advance_newline_corr sc rest hcorr hmore)⟩
   · -- c = '\r': dispatch on next character
     simp only [hpeek]
-    have hadv := advance_cr_corr sc rest hcorr hmore
+    have hpk := advance_peek_of_corr sc '\r' rest sc.col hcorr hmore
     split
     · -- sc.advance.peek? = some '\n' (CRLF): raw offset skip
       rename_i hpeek2
-      have hmore2 := peek_some_hasMore sc.advance '\n' hpeek2
-      obtain ⟨rest2, hchars2⟩ := peek_some_chars sc.advance ⟨rest, 0⟩ '\n' hadv hpeek2
-      subst hchars2
-      have hskip := skip_byte_corr sc.advance '\n' rest2 0 hadv hmore2
+      rw [hpeek2] at hpk
+      obtain ⟨rest2, rfl⟩ : ∃ rest2, rest = '\n' :: rest2 := by
+        cases rest with
+        | nil => simp at hpk
+        | cons d r => exact ⟨r, by simp at hpk; rw [hpk]⟩
+      have hskip := advance_crlf_corr sc rest2 hcorr hmore
       exact ⟨⟨rest2, 0⟩, corr_of_needIndentCheck_update true hskip⟩
     · -- lone '\r' (or end of input): returns { sc.advance with needIndentCheck := true }
+      rename_i hpeek2
+      have hadv := advance_cr_corr sc rest hcorr hmore (by rw [← hpk]; exact hpeek2)
       exact ⟨⟨rest, 0⟩, corr_of_needIndentCheck_update true hadv⟩
 
 /-! ## §4 skipWhitespaceLoop Coupling -/

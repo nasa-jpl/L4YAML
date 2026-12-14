@@ -1,0 +1,29 @@
+{
+ "item": 601,
+ "tag": "COV-CLOSEFEVK-601",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/601-COV-CLOSEFEVK-601.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "have_40414",
+     "old": [
+      "              have h_closeFEV_k : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧",
+      "                  ∀ sp_m : SurfPos, SBlockNode (k + 1) .blockIn sp_node sp_m →"
+     ],
+     "new": [
+      "              have h_closeFEV_k : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧",
+      "                  ((∃ lo n, IndentStackCover.Floor lo n ks ∧ IndentStackCover.Covered lo ks sc)) ∧",
+      "                  ∀ sp_m : SurfPos, SBlockNode (k + 1) .blockIn sp_node sp_m →"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}
