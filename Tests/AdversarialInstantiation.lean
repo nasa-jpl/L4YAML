@@ -33804,6 +33804,27 @@ def opens (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
         | _, _ => pure ()
   return (n, po, nc, nl)
 #guard opens (P244.rows ++ P244.crossed) == (306, 306, 6, 0)
+/-- Preprocess landings behind a base close (review of item 649): (landings, key behind the cursor, of
+those: key not the one the close restored; control: landings with a fresh key at the cursor). -/
+def inherits (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut behind := 0; let mut bad := 0; let mut fresh := 0
+  for i in rows do
+    for sc in P166.statesOf i do
+      if sc.flowLevel ≥ 1 then
+        match scanNextToken sc with
+        | .ok (some s') =>
+          if s'.flowLevel == 0 then
+            match scanNextToken_preprocess s' with
+            | .ok (some (p, _)) =>
+              n := n + 1
+              if p.simpleKey.pos.offset != p.offset then
+                behind := behind + 1
+                if !P248.keyEq p.simpleKey s'.simpleKey then bad := bad + 1
+              else fresh := fresh + 1
+            | _ => pure ()
+        | _ => pure ()
+  return (n, behind, bad, fresh)
+#guard inherits (P244.rows ++ P244.crossed) == (36, 14, 0, 22)
 end P249
 
 namespace P244Test
