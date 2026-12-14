@@ -32991,6 +32991,79 @@ example {input : String} {tokens : Array (Positioned YamlToken)} (h : scan input
   L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.scan_scanBase h
 end P245
 
+namespace P246
+/-! **Priority 246 (item 646): the document base between the parts of one step.**  The continuation
+premise is transported between a state, its preprocess landing and the returned state.  The base read
+off the input (`P243.offBase`) is the same at the landing as at the start, and the same behind a
+dispatch that is no marker's.  Control: a marker's dispatch moves it. -/
+/-- (returned steps, landing's base ≠ start's, non-marker dispatches, of those base moved,
+marker dispatches, of those base kept). -/
+def walk (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut pre := 0; let mut nm := 0; let mut moved := 0; let mut mk := 0; let mut kept := 0
+  for i in rows do
+    let l := i.toList
+    for sc0 in P166.statesOf i do
+      for j in js do
+        let sc := P176.advN j sc0
+        match scanNextToken sc, scanNextToken_preprocess sc with
+        | .ok (some s'), .ok (some (sp, _)) =>
+          match P176.charIdx? i sc.offset, P176.charIdx? i sp.offset, P176.charIdx? i s'.offset with
+          | some k, some km, some k' =>
+            n := n + 1
+            let b := P243.offBase true l k
+            let bm := P243.offBase true l km
+            let b' := P243.offBase true l k'
+            if bm != b then pre := pre + 1
+            if sp.col == 0 && atDocumentBoundary sp then
+              mk := mk + 1
+              if b' == bm then kept := kept + 1
+            else
+              nm := nm + 1
+              if b' != bm then moved := moved + 1
+          | _, _, _ => pre := pre + 1000000
+        | _, _ => pure ()
+  return (n, pre, nm, moved, mk, kept)
+/-- (reached states, base behind the cursor). -/
+def behind (rows : List String) : Nat × Nat := Id.run do
+  let mut n := 0; let mut bad := 0
+  for i in rows do
+    let l := i.toList
+    for sc in P166.statesOf i do
+      match P176.charIdx? i sc.offset with
+      | some k =>
+        n := n + 1
+        match P243.offBase true l k with
+        | some b => if b > k then bad := bad + 1
+        | none => pure ()
+      | none => bad := bad + 1000000
+  return (n, bad)
+/-- The last component is the control: no marker's dispatch keeps the base. -/
+def g1 : Bool := walk [0] P234.rows == (3249, 0, 2873, 0, 376, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (4924, 0, 4512, 0, 412, 0)
+def g3 : Bool := behind P234.rows == (4152, 0)
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+/-- The transport of the premise, as the library states it: the premise at a later cursor of the
+same input, reached over a `[206]`-free span, pays it at the earlier one. -/
+example {sc s' : ScannerState} {sp sp' e : L4YAML.Surface.SurfPos} {m : List Char}
+    (hcorr : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp)
+    (hc' : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp') (hin : s'.input = sc.input)
+    (hm : sp.chars = m ++ sp'.chars) (hm0 : m = [] → sp'.col = sp.col)
+    (hf : L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.SForbiddenFree sp sp')
+    (h : L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.BaseFree s' sp' e) :
+    L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.BaseFree sc sp e :=
+  h.back hcorr hc' hin hm hm0 hf
+/-- The premise read at a document's own start behind the cursor (item 636's R under H2). -/
+example {sc : ScannerState} {sp b m e : L4YAML.Surface.SurfPos} {p : List Char}
+    (h : L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.BaseFree sc sp e)
+    (hb : L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.ScanBase sc sp b)
+    (hm : sp.chars = p ++ m.chars)
+    (h2 : m.col = 0 → ¬ L4YAML.Surface.SCForbidden ⟨m.chars, 0⟩) :
+    L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.SForbiddenFree m e :=
+  h.restrict hb hm h2
+end P246
+
 namespace P238Test
 def testStepForbiddenFree (state : IO.Ref TestCollector) : IO Unit := do
   check state "P238 G1 3249 returned steps from reached states: each has a returned preprocess with a free span; 376 marker steps by the lemma's reading, 0 disagreeing with the tokens; 2873 others, 0 not free" P238.g1
@@ -33566,6 +33639,12 @@ def testScanBase (state : IO.Ref TestCollector) : IO Unit := do
   check state "P245 G2 states advanced by 1 / 2 characters: 4924 steps, 412 markers', the same" P245.g2
   check state "P245 G3 15 rows led by a byte-order mark: 47 reached states, none at the mark, 15 just behind it at column 0 (control: the raw start state stands at the mark on all 15)" P245.g3
 end P245Test
+namespace P246Test
+def testBaseParts (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P246 G1 3249 returned steps: the preprocess landing has the start's input base; the 2873 dispatches that are no marker's keep it (control: none of the 376 markers' does)" P246.g1
+  check state "P246 G2 states advanced by 1 / 2 characters: 4924 steps, 4512 dispatches that are no marker's, 412 markers', the same" P246.g2
+  check state "P246 G3 4152 reached states: the input base is at or before the cursor" P246.g3
+end P246Test
 namespace P193Test
 def testCompact (state : IO.Ref TestCollector) : IO Unit := do
   check state "P193 G1 observed: of the 46 pushes onto a non-empty level list 23 are compact (18 off an indicator route, 5 off the implicit key) and 23 stand at their line's indentation" P193.g1
@@ -34115,6 +34194,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P242Test.testFlowKeyOpen state
   P243Test.testColumnZero state
   P245Test.testScanBase state
+  P246Test.testBaseParts state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
