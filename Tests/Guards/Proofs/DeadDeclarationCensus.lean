@@ -280,8 +280,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Awaits the owner's approval.
 -- 2026-12-14 (item 659): population +1, unreached +1, A-campaign 1455 → 1456 — `colonKey_of_allowed` (called by
 -- `FramesColonGap.framesKeyGap`, itself unreached).  No directed move.
+-- ScanPrefix and its constructors seed and step add three campaign declarations.
+-- The orphan count and the class B roster are unchanged.
 def expectedDeadCensus : String :=
-  "population=14605 thm=10602 def=2603 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6256 thm=4472 A-campaign=1456 A-orphan=92 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
+  "population=14608 thm=10602 def=2603 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6259 thm=4472 A-campaign=1459 A-orphan=92 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
