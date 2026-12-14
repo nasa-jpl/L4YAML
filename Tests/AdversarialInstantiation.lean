@@ -33369,9 +33369,11 @@ lemma fa_open {p1 s1 s2 s3 pc sc' : ScannerState}
       (by subst hs2; subst hs1; native_decide)
     have hC := (flow_fold_step fa0 s2 s3 h_ok3 (by subst hs2; subst hs1; native_decide) hF2).2
       (by subst hs3; subst hs2; subst hs1; native_decide)
-    have hK := keyFrames_of_flowClosed_line (c := ':') hC (by subst hs3; subst hs2; subst hs1; native_decide)
-      (by subst hs3; subst hs2; subst hs1; subst he1; native_decide)
-      (by subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs3; subst hs2; subst hs1; subst he1; native_decide)
+    have hKB1 := flowKeyBase_open hD.2.1 hD.2.2 h_ok1 (by native_decide) (by subst hs1; native_decide) h_pre1
+    have hKB2 := (flowKeyBase_step h_ok2 (by subst hs1; native_decide) hF1 hKB1).1 (by subst hs2; subst hs1; native_decide)
+    have hKC := (flowKeyBase_step h_ok3 (by subst hs2; subst hs1; native_decide) hF2 hKB2).2 (by subst hs3; subst hs2; subst hs1; native_decide)
+    have hK := keyFrames_of_flowClosed_colon hC hKC.1 hKC.2 (by subst he1; native_decide) (by subst he1; native_decide)
+      (by subst he1; native_decide) h_prec (by subst hec; subst hs3; subst hs2; subst hs1; native_decide) (by subst hec; subst hs3; subst hs2; subst hs1; native_decide)
     · have hlv : levelsOf s3 = levelsOf (scanSeed faStr) :=
         ((levelsOf_flow_step h_ok3 (by subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok2 (by subst hs1; native_decide)).trans
@@ -33425,9 +33427,13 @@ lemma fm_open {p1 s1 s2 s3 s4 s5 pc sc' : ScannerState}
       (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
     have hC := (flow_fold_step fm0 s4 s5 h_ok5 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF4).2
       (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-    have hK := keyFrames_of_flowClosed_line (c := ':') hC (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-      (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
-      (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
+    have hKB1 := flowKeyBase_open hD.2.1 hD.2.2 h_ok1 (by native_decide) (by subst hs1; native_decide) h_pre1
+    have hKB2 := (flowKeyBase_step h_ok2 (by subst hs1; native_decide) hF1 hKB1).1 (by subst hs2; subst hs1; native_decide)
+    have hKB3 := (flowKeyBase_step h_ok3 (by subst hs2; subst hs1; native_decide) hF2 hKB2).1 (by subst hs3; subst hs2; subst hs1; native_decide)
+    have hKB4 := (flowKeyBase_step h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide) hF3 hKB3).1 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
+    have hKC := (flowKeyBase_step h_ok5 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF4 hKB4).2 (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
+    have hK := keyFrames_of_flowClosed_colon hC hKC.1 hKC.2 (by subst he1; native_decide) (by subst he1; native_decide)
+      (by subst he1; native_decide) h_prec (by subst hec; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide) (by subst hec; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
     · have hlv : levelsOf s5 = levelsOf (scanSeed fmStr) :=
         ((levelsOf_flow_step h_ok5 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide)).trans
@@ -33504,9 +33510,11 @@ lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
       (by subst hs3; subst hs2; subst hs1; native_decide)
     have hC := (flow_fold_step fd0 s3 s4 h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide) hF3).2
       (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-    have hK := keyFrames_of_flowClosed_line (c := ':') hC (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-      (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
-      (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
+    have hKB2 := flowKeyBase_open hSD1 hB1 h_ok2 (by subst hs1; native_decide) (by subst hs2; subst hs1; native_decide) h_pre1
+    have hKB3 := (flowKeyBase_step h_ok3 (by subst hs2; subst hs1; native_decide) hF2 hKB2).1 (by subst hs3; subst hs2; subst hs1; native_decide)
+    have hKC := (flowKeyBase_step h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide) hF3 hKB3).2 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
+    have hK := keyFrames_of_flowClosed_colon hC hKC.1 hKC.2 (by subst hs1; subst he1; native_decide) (by subst hs1; subst he1; native_decide)
+      (by subst hs1; subst he1; native_decide) h_prec (by subst hec; subst hs4; subst hs3; subst hs2; subst hs1; native_decide) (by subst hec; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
     · have hlv : levelsOf s4 = levelsOf s1 :=
         ((levelsOf_flow_step h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok3 (by subst hs2; subst hs1; native_decide)).trans
@@ -33617,9 +33625,11 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
             (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
           have hC := (flow_fold_step fs0 s5 s6 h_ok6 (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF5).2
             (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-          have hK6 := keyFrames_of_flowClosed_line (c := ':') hC (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-            (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide)
-            (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide) (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide) (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide)
+          have hKB4 := flowKeyBase_open hSD3 hB3 h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide) (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) h_pre4
+          have hKB5 := (flowKeyBase_step h_ok5 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF4 hKB4).1 (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
+          have hKC := (flowKeyBase_step h_ok6 (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF5 hKB5).2 (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
+          have hK6 := keyFrames_of_flowClosed_colon hC hKC.1 hKC.2 (by subst hs3; subst hs2; subst hs1; subst he4; native_decide) (by subst hs3; subst hs2; subst hs1; subst he4; native_decide)
+            (by subst hs3; subst hs2; subst hs1; subst he4; native_decide) h_prec (by subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide) (by subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
           · have hK0 : TKeyStay0 false fs0 s6 := ⟨[], hK6, by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide⟩
             rcases keyColon_of_keyStay0 hK0 (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
               (P203.akpi_of (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc
@@ -33698,7 +33708,7 @@ example {s₁ s₂ : ScannerState} {a b : SurfPos}
   by_cases he : b.chars = []
   · exact .inr he
   · exact .inl fun h => h.elim
-      (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.not_breakBetween_of_line h₁ h₂ h_in h_line) he
+      (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.not_breakBetween_of_line h₁ h₂ h_in (Nat.le_of_eq h_line)) he
 -- Refutable: the `\n` behind a `\r` adds no break, so a span that is that `\n` alone holds a break and raises nothing;
 -- any other break raises the count, the pair once.
 #guard brk "a\r\nb".toList 2 == 1 && brk "a\r\nb".toList 3 == 1 && between "a\r\nb".toList 2
@@ -33716,6 +33726,99 @@ def landPeek (i : String) : List Bool := (P239.states i).filterMap fun s =>
 #guard rows.all fun i => (landPeek i).all id
 #guard (rows.map fun i => (landPeek i).length).sum == 3472
 end P244
+
+namespace P248
+open L4YAML L4YAML.Scanner L4YAML.Surface
+/-! **Priority 248 (item 648): the flow key's saved key rides the stack's bottom.**  Every scanner
+step pushes the preprocessed live key, pops the stack into the live key, or keeps the stack; the base
+close restores the key the base open stacked, on the open's input; a `:` that confirms that key stands
+on the open's scanner line. -/
+def keyEq (a b : SimpleKeyState) : Bool :=
+  a.possible == b.possible && a.tokenIndex == b.tokenIndex && a.pos.offset == b.pos.offset &&
+    a.pos.line == b.pos.line && a.pos.col == b.pos.col
+def stackEq (a b : Array SimpleKeyState) : Bool :=
+  a.size == b.size && (List.range a.size).all fun i => keyEq (a[i]?.getD {}) (b[i]?.getD {})
+/-- (steps, pushes, pops, stack kept, off the three cases; control: pushes of the key before preprocessing
+that differ from the stacked one). -/
+def steps (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut pu := 0; let mut po := 0; let mut same := 0; let mut bad := 0; let mut ctl := 0
+  for i in rows do
+    for sc in P166.statesOf i do
+      match scanNextToken sc with
+      | .ok (some s') =>
+        n := n + 1
+        let p := P205.prepS sc
+        if stackEq s'.simpleKeyStack (sc.simpleKeyStack.push p.simpleKey) then
+          pu := pu + 1
+          if !keyEq sc.simpleKey p.simpleKey then ctl := ctl + 1
+        else if stackEq s'.simpleKeyStack sc.simpleKeyStack then same := same + 1
+        else if stackEq s'.simpleKeyStack sc.simpleKeyStack.pop &&
+            keyEq s'.simpleKey (sc.simpleKeyStack.back?.getD {}) then po := po + 1
+        else bad := bad + 1
+      | _ => pure ()
+  return (n, pu, po, same, bad, ctl)
+/-- Per base flow collection: (states inside whose stack bottom is not the open's key, the close restores
+the open's key, the close restores the key before the open's preprocessing, the input kept, the close on
+the open's line, a `:` follows whose preprocessed key is confirmed on its line). -/
+def bases (i : String) : List (Nat × Bool × Bool × Bool × Bool × Bool) :=
+  let rec go (open? : Option (ScannerState × ScannerState × Nat)) :
+      List ScannerState → List (Nat × Bool × Bool × Bool × Bool × Bool)
+    | a :: b :: rest =>
+      if a.flowLevel == 0 && b.flowLevel ≥ 1 then
+        let p := P205.prepS a
+        go (some (a, p, if (b.simpleKeyStack[0]?.map (keyEq p.simpleKey)) == some true then 0 else 1)) (b :: rest)
+      else if a.flowLevel ≥ 1 && b.flowLevel == 0 then
+        (match open? with
+          | some (a0, p, off) =>
+            let conf := match scanNextToken_preprocess b with
+              | .ok (some (pc, ':')) => pc.simpleKey.possible && pc.simpleKey.pos.line == pc.line &&
+                  pc.simpleKey.pos.offset != pc.offset
+              | _ => false
+            [(off, keyEq b.simpleKey p.simpleKey, keyEq b.simpleKey a0.simpleKey, b.input == p.input,
+              b.line == p.line, conf)]
+          | none => []) ++ go none (b :: rest)
+      else match open? with
+        | some (a0, p, off) =>
+          go (some (a0, p, if (b.simpleKeyStack[0]?.map (keyEq p.simpleKey)) == some true then off else off + 1))
+            (b :: rest)
+        | none => go none (b :: rest)
+    | _ => []
+  go none (scanSeed i :: P239.states i)
+/-- (base collections, a state inside off the bottom, restored ≠ the open's key, restored = the key before
+the open's preprocessing, input moved, confirmed `:`, confirmed `:` off the open's line). -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat :=
+  let bs := rows.flatMap bases
+  (bs.length, (bs.filter fun b => b.1 != 0).length, (bs.filter fun b => !b.2.1).length,
+    (bs.filter fun b => b.2.2.1).length, (bs.filter fun b => !b.2.2.2.1).length,
+    (bs.filter fun b => b.2.2.2.2.2).length, (bs.filter fun b => b.2.2.2.2.2 && !b.2.2.2.2.1).length)
+#guard steps P244.rows == (3307, 357, 321, 2629, 0, 337)
+#guard tally (P244.rows ++ P244.crossed) == (270, 0, 0, 6, 0, 8, 0)
+-- The crossed collections restore the open's key and are not confirmed at a `:`.
+#guard (P244.crossed.flatMap bases).all fun b => b.1 == 0 && b.2.1 && !b.2.2.2.2.1 && !b.2.2.2.2.2
+#guard (P244.crossed.flatMap bases).length == P244.crossed.length
+/-- Base closes: (closes, stack not of size 1 before, stack not empty after, preprocess landings behind
+them, landings on an earlier line than the close; control: landings on a later line). -/
+def closes (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut b1 := 0; let mut b0 := 0; let mut l := 0; let mut back := 0; let mut fwd := 0
+  for i in rows do
+    for sc in P166.statesOf i do
+      if sc.flowLevel ≥ 1 then
+        match scanNextToken sc with
+        | .ok (some s') =>
+          if s'.flowLevel == 0 then
+            n := n + 1
+            if sc.simpleKeyStack.size != 1 then b1 := b1 + 1
+            if s'.simpleKeyStack.size != 0 then b0 := b0 + 1
+            match scanNextToken_preprocess s' with
+            | .ok (some (p, _)) =>
+              l := l + 1
+              if p.line < s'.line then back := back + 1
+              if p.line > s'.line then fwd := fwd + 1
+            | _ => pure ()
+        | _ => pure ()
+  return (n, b1, b0, l, back, fwd)
+#guard closes (P244.rows ++ P244.crossed) == (270, 0, 0, 36, 0, 22)
+end P248
 
 namespace P244Test
 def testLineCount (state : IO.Ref TestCollector) : IO Unit := do
