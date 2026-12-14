@@ -387,7 +387,9 @@ def expectedCensus : String :=
 -- key's base open, so `dropClose`'s drop reaches it; D / S / R unmoved.  Awaits the owner's approval.
 -- 2026-12-13 (item 642): T 41 → 44 — `flowKeyOpen_of_keyEntry`, `flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0`
 -- (StreamBridge) reach `flow_open_step` through `flowKeyOpen_of_entry`: the flow key's open off the frames' state.
-  "D=4 S=0 R=0 T=44 capstonesInT=2 rawElim=11"
+-- 2026-12-13 (item 649): T 44 → 45 — `flowKey_fold_step` (StreamBridge) calls `flow_fold_step`: the flow key's
+-- fold from its open to its `:`.  Awaits the owner's approval.
+  "D=4 S=0 R=0 T=45 capstonesInT=2 rawElim=11"
 
 /-- The first ring: two in the library, two in the instruments that exhibit the
     defect.  `stream_anything` is item 236's free-maker and item 235 restates it;
@@ -442,6 +444,7 @@ def expectedTrans : List Name :=
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_frames0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_keyEntry,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyStay_of_frames0,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKey_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_of_depth0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_step,

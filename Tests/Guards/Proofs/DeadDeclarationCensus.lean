@@ -252,12 +252,14 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- the flow key's stack lemmas of `StreamBridge.lean` (`corr_suffix_of_offset_le`, `dispatchFlowIndicators_keyStack`,
 -- `scanNextToken_keyStack`, `scanNextToken_input`, `flowKeyBase_open`, `flowKeyBase_step`, `keyFrames_of_flowClosed_colon`), on no
 -- capstone's path until the gap is closed; A-orphan unmoved.
--- 2026-12-13 (item 647): population 14517 → 14540 (thm +18, def +5), unreached 6304 → 6204, A-campaign 1492 → 1398 — the
+-- 2026-12-13 (item 649): population 14517 → 14521 (thm +3: `preprocess_saved_key_line_post`, `preprocess_saved_key_line`,
+-- `flowKey_fold_step`; def +1: `FlowKeyInv`), unreached 6304 → 6308, A-campaign 1492 → 1496 — the same four.
+-- 2026-12-13 (item 647, over item 649): population +23 (thm +18, def +5), unreached −100, A-campaign −94 — the
 -- accumulation invariant now reads the scanner-side `[206]` lemmas of `ForbiddenFree.lean` (items 629–646), which puts them on a
 -- capstone's path; C-api 1248 → 1244, D-test-only 483 → 481 (not identified by name); A-orphan unmoved at 88: `scan_scanBase`,
 -- `BaseFree.back` and `BaseFree.restrict` stay read by tests only (the premise landed as `DocFree`, without a base).
 def expectedDeadCensus : String :=
-  "population=14540 thm=10552 def=2596 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6204 thm=4434 A-campaign=1398 A-orphan=88 C-api=1244 D-test-only=481 B-roster=3081 thm=2820 cluster-roots=1453"
+  "population=14544 thm=10555 def=2597 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6208 thm=4437 A-campaign=1402 A-orphan=88 C-api=1244 D-test-only=481 B-roster=3081 thm=2820 cluster-roots=1453"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
