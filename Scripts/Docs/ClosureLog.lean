@@ -39,9 +39,6 @@ def declaredGaps : List (Nat × String) :=
    (442, "item-445-2026-11-06"),
    -- 657: the other lane's item, in flight; remove this row when it lands.
    (657, "item-658-2026-12-14"),
-   -- 660: the third lane's item (step 4, `scans` / `shape` per refusal constructor), in flight;
-   -- remove this row when it lands.
-   (660, "item-661-2026-12-14"),
    -- 662: the verdict lane's item (`[206]` priced on the trace grammar), in flight; remove this row
    -- when it lands.
    (662, "item-663-2026-12-14")]
