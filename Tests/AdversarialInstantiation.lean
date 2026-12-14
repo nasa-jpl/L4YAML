@@ -34054,6 +34054,78 @@ def g1 : Bool := corpus.1 == 1260 && corpus.2.1 + corpus.2.2.2.1 + corpus.2.2.2.
 def g2 : Bool := (212 - 58) + (666 - 13) + (147 - 26) == 928 && 58 + 13 + 26 + 171 + 64 == 332 &&
   corpus == (1260, 212, 58, 666, 13, 147, 26, 171, 64)
 end P251
+namespace P255
+/-! **Priority 255 (item 655): a sequence open on a column, across a step.**  `ValueTail.openAt sc k`
+reads the two places a block sequence at column `k` is visible (the token walk, the indent stack).
+A content step opens none; a `-` landed on the state's own level behind a filled slot continues one
+that is open.  Controls: a `-` step does open one, and behind an awaited slot the second claim fails. -/
+def upd (p : ScannerState) : ScannerState :=
+  if p.allowDirectives then { p with allowDirectives := false, documentEverStarted := true } else p
+/-- (content steps, column checks with the guard false before, of those true after;
+`-` steps, column checks, of those true after). -/
+def walkContent (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut k := 0; let mut x := 0; let mut dn := 0; let mut dk := 0; let mut dx := 0
+  for i in rows do
+    for sc in P166.statesOf i do
+      match scanNextToken_preprocess sc with
+      | .ok (some (sp, c)) =>
+        match scanNextToken_dispatchContent (upd sp) c with
+        | .ok s' =>
+          n := n + 1
+          for col in List.range 13 do
+            if !L4YAML.Proofs.StreamAccum.ValueTail.openAt sc (col : Int) then
+              k := k + 1
+              if L4YAML.Proofs.StreamAccum.ValueTail.openAt s' (col : Int) then x := x + 1
+        | _ => pure ()
+        match scanNextToken_dispatchBlockIndicators (upd sp) c with
+        | .ok (some s') =>
+          if c == '-' then
+            dn := dn + 1
+            for col in List.range 13 do
+              if !L4YAML.Proofs.StreamAccum.ValueTail.openAt sc (col : Int) then
+                dk := dk + 1
+                if L4YAML.Proofs.StreamAccum.ValueTail.openAt s' (col : Int) then dx := dx + 1
+        | _ => pure ()
+      | _ => pure ()
+  return (n, k, x, dn, dk, dx)
+/-- (`-` steps landed on the state's own level outside flow with no slot awaited, of those with no
+sequence open there before; the same with a slot awaited, of those with none open). -/
+def walkDash (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut x := 0; let mut cn := 0; let mut cx := 0
+  for i in rows do
+    for sc in P166.statesOf i do
+      match scanNextToken_preprocess sc with
+      | .ok (some (sp, c)) =>
+        if c == '-' && !sp.inFlow && (sp.col : Int) == sc.currentIndent then
+          match scanNextToken_dispatchBlockIndicators (upd sp) c with
+          | .ok (some _) =>
+            let open_ := L4YAML.Proofs.StreamAccum.ValueTail.openAt sc (sp.col : Int)
+            if !nodeSlotAwaited sp.tokens then
+              n := n + 1
+              if !open_ then x := x + 1
+            else
+              cn := cn + 1
+              if !open_ then cx := cx + 1
+          | _ => pure ()
+      | _ => pure ()
+  return (n, x, cn, cx)
+/-- The third and sixth components: no content step opens one; 110 / 166 column checks of a `-` step do. -/
+def g1 : Bool := walkContent P234.rows == (1840, 23734, 0, 143, 1804, 110)
+def g2 : Bool := walkContent P220.rows == (1810, 23195, 0, 239, 2994, 166)
+/-- The second and fourth components: none open on 0 of 21 / 45 steps; behind an awaited slot, on 4 of 7 / 36 of 43. -/
+def g3 : Bool := walkDash P234.rows == (21, 0, 7, 4) && walkDash P220.rows == (45, 0, 43, 36)
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+/-- The content step, as the library states it. -/
+example {sc s_prep s' : ScannerState} {c : Char} {k : Int}
+    (hp : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (hd : scanNextToken_dispatchContent (if s_prep.allowDirectives then
+      { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) c = .ok s')
+    (h : L4YAML.Proofs.StreamAccum.ValueTail.openAt sc k = false) :
+    L4YAML.Proofs.StreamAccum.ValueTail.openAt s' k = false :=
+  L4YAML.Proofs.StreamAccum.ValueTail.content_step hp hd h
+end P255
 namespace P251Test
 def testFramesGap (state : IO.Ref TestCollector) : IO Unit := do
   check state "P251 G1 the corpus' 1,260 block steps fall in the five classes of the adapter's block field" P251.g1
@@ -34078,6 +34150,12 @@ def testBaseParts (state : IO.Ref TestCollector) : IO Unit := do
   check state "P246 G2 states advanced by 1 / 2 characters: 4924 steps, 4512 dispatches that are no marker's, 412 markers', the same" P246.g2
   check state "P246 G3 4152 reached states: the input base is at or before the cursor" P246.g3
 end P246Test
+namespace P255Test
+def testOpenAtStep (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P255 G1 1840 content steps, 23734 column checks with no sequence open before: none open after (control: 110 of 1804 checks of 143 `-` steps open one)" P255.g1
+  check state "P255 G2 the map-value corpus: 1810 content steps, 23195 checks, none (control: 166 of 2994)" P255.g2
+  check state "P255 G3 a `-` landed on the state's own level with no slot awaited: a sequence is open there on 21 / 21 and 45 / 45 (control: with a slot awaited, none on 4 of 7 and 36 of 43)" P255.g3
+end P255Test
 namespace P247Test
 def testPremiseStep (state : IO.Ref TestCollector) : IO Unit := do
   check state "P247 G1 2873 returned steps that are no marker's: the premise at the returned state carries back to the start and reads at the landing on 16303 (step, end) pairs; control: none of the 376 markers' carries back" P247.g1
@@ -34632,6 +34710,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P246Test.testBaseParts state
   P251Test.testFramesGap state
   P247Test.testPremiseStep state
+  P255Test.testOpenAtStep state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

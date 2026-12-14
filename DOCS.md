@@ -58865,3 +58865,47 @@ The readings above were taken before item 649 was merged in; over it the two ite
 **NEXT —** language side: the narrowing is not a step that can be taken alone; its 25 sites are the fallback arms.  (1) Re-price step 12.3.4.2 on this tree with a spec that applies (the resume carrier's declines, item 494's question), and split the sites by the fact each lacks.  (2) Pay them class by class; at 0 the surface and trace flips are applied together (item 579's NEXT (2) stands).  (3) `SForbiddenFree` on `TLBareDocument.mk` once items 651 and 652 have landed.  (4) Issue #509's cleanups, at any time.  The trace lane's NEXT is item 651's.  Surface side: item 602's NEXT.
 
 **Merge with the base (2026-12-14).**  Item 651 landed (PR #510): its entry now precedes this one and its row leaves `declaredGaps` (3 gaps).  The merge touched no file either flip patches (`StreamBridge.lean`, the test file and three pins), so the two readings stand as taken; they were not rerun.  On the merged tree: `lake build` 2671 jobs, exit 0, 19 lines starting `warning:`; `run-all-tests` green; suite runner 869 / 0 / 151; event score 347 / 358; the eight gates pass.  `check-hygiene` not run.
+
+### Item 655 (2026-12-14)
+
+**The guarded value-line tail BUILT: `pendingProps.h_closeFEV` and `pendingBlockContent.h_closeFV` state their frames at the landing and their `SCompactSeqTail` continuation only where a sequence is open on the column (`ValueTail.openAt`); two scanner facts PAID (`ValueTail.content_step`, `ValueTail.dash_open`) and INSTANTIATED (`P255`: 0 exceptions on 1840 + 1810 content steps and 21 + 45 `-` steps); the map-value park's content step writes the property park's value-line stack instead of declining it.  No `∨ True` position is removed; `RES-LAND-655` reads 9 sites / 3 declarations, unchanged.**  Items 652 and 654 (the trace lane's, not on the base) are declared gaps until they land.
+
+**The mandate.**  Item 653's NEXT, language side (1) and (2): re-price step 12.3.4.2 on this tree with a spec that applies, split the sites by the fact each lacks, and pay class by class.  (1) is answered by `scripts/flips/item655_res_land_price.json`.  Of (2) this item pays none of the nine: it pays what item 627's NEXT asked first, the guarded tail with a reader of `pendingMapValue.h_noSeq`, because the nine sites all read `∨ True` conjuncts of the park field `h_closeF`, and the value-line stack beside it could not be written without the guard.  Capstone: `parse_iff_grammar` (`IffGap.verdict`); chain: `ValueTail.content_step` / `dash_open` ← `accum_content_pending`, `accum_block_on_pendingBlockContent` ← `accum_step`.
+
+**Predictions** (`scratch`-side file; written after the library compiled and before the test, the full build and the gates ran — the order of items 645–647, a departure from Rule 2).
+
+| # | Prediction |
+|---|---|
+| P1 | `RES-LAND-655` reads 12 sites / 3 declarations (written first, before the flip) |
+| Q1 | The 13 sites of `TAIL-GUARD-READER-627` are all there is; no error outside `StreamAccum.lean` |
+| Q2 | `P255`: no content step turns `openAt` from false to true on a column 0..12; a `-` step does (control) |
+| Q3 | `P255`: a `-` landed on the state's own level with no slot awaited finds a sequence open there; with a slot awaited it fails (control) |
+| Q4 | `OrTrueAudit` positions stay 258, `inrTrivial` stays 440 |
+| Q5 | `RES-LAND-655` stays 9 / 3 after the edit |
+| Q6 | The new lemmas use the standard three axioms only |
+
+**The statement.**  `ValueTail.openAt sc k := sameIndentSequenceOpen sc.tokens k || sc.indents.any (fun l => l.isSequence && l.column == k)`: a `Bool` read off the scanner state, no index and no field.  The two park fields change from "for every `SCompactSeqTail` behind the landing, the frames" to "the frames at the landing, and, if `ValueTail.openAt sc n = true`, the frames behind every `SCompactSeqTail`".  `accum_content_on_pendingMapValue_indented` gains the premise `h_noSeq' : ValueTail.openAt s' n = false`, paid at its one caller from `pendingMapValue.h_noSeq` by `content_step`.
+
+**What is proved.**  (a) `ValueTail.content_step`: across a preprocess and a content dispatch, `openAt · k = false` is kept, for every `k` (with `walk_ext`, `preprocess_walk`, `content_walk`, `any_subset` beneath it); `content_step_back` is its contrapositive, read at five sites of `accum_content_pending`.  (b) `ValueTail.dash_open`: a `-` dispatched outside flow at a column equal to the state's own level, behind a completed tail, finds `openAt sc k = true`; read once, in `accum_block_on_pendingBlockContent`.
+
+**`P255`.**  Content steps: 1840 (23734 column checks with the guard false before) on item 634's rows and 1810 (23195) on item 620's; 0 true after.  Control: 110 of 1804 and 166 of 2994 checks of a `-` step turn true.  `-` steps on the state's own level with no slot awaited: 21 and 45, a sequence open on all.  Control: with a slot awaited, none open on 4 of 7 and 36 of 43.  The test's "no slot awaited" is `nodeSlotAwaited` on the preprocess landing's tokens; the lemma's premise is `CompletedTail sc`; the test does not instantiate the lemma's statement itself for `dash_open` (it does for `content_step`).
+
+**`RES-LAND-655`** (one round of `L4YAML`, a floor): 9 errors / 3 declarations — `accum_block_on_closeThenBlock` 1, `accum_block_on_pendingBlockContent` 4, `accum_block_on_pendingBlock` 4; `identical=true`, rebuilt exit 0.  Read after the edit; before it, the same 9 / 3.
+
+**Predictions, scored.**
+
+| # | Verdict | Reading |
+|---|---|---|
+| P1 | REFUTED | 9 / 3, the reading of items 597, 599 and 602; 12 was item 579's, quoted from memory (§9) |
+| Q1 | HELD | every library error was in `StreamAccum.lean` |
+| Q2 | HELD | 0 of 23734 and 0 of 23195; control 110 and 166 |
+| Q3 | HELD | 0 of 21 and 0 of 45; control 4 of 7 and 36 of 43 |
+| Q4 | HELD | 258 and 440 |
+| Q5 | HELD | 9 / 3 |
+| Q6 | HELD | `propext`, `Classical.choice`, `Quot.sound` on the seven; `any_subset` without `Classical.choice` |
+
+**Limits.**  (1) No `∨ True` position is removed and none of the nine sites is paid.  (2) The guard is a `Bool` of the scanner state at the park's own state; a consumer at a later state needs `content_step_back` per step, and only content steps are covered: no transport is stated across a block-indicator or flow step.  (3) `dash_open` is not instantiated in its library statement.  (4) The flip is one round.
+
+**Gates.**  Pins moved, with the cause in each guard's comment.  Directed, toward the goal: `OrTrueAudit` `pendingProps.h_closeFEV` DECLINE 3 → 2 (SPLIT 2 → 3); `CapstonePathAudit` pack-declines off 39 → 38 and the field's two rows DECLINE 3 → 2; `RouteShapes` punt 67 → 66, carry 192 → 193; `RelaySupplyCensus` edges DECLINE 233 → 232.  Directed, away from the goal: `RelaySupplyCensus` leaves DECLINE 232 → 233 and DECLINE-free 140 → 141 (the new case split has one declining leaf: the cover beside the written stack); `ValueLinePacks` frames 3 → 2, other 6 → 7 (one `h_vpack` write whose frames come from the first conjunct, a projection the classifier does not read as a frames spend); `GhostIndexCensus` `PendingNodeF` prop 302 → 304 (the two guards).  Population: `IndexCensus`, `DispatchPrice`, `ParkGapWidth`, `HypothesisReaderCensus`, `PremiseNecessityCensus`, `NarrowingWorthCensus`, `CloseStackCover`, `PaidLeafDelta`, `PuntCoverInputs`, `ValueLineOrigins`, and the writer rows of `ValueLinePacks` (46 restated, none added or dropped; five of `PendingNodeF.mono`'s rows renumber, cause not read).  Dead census: population 14555 → 14562 (the seven lemmas, all reached), unreached 6219 → 6213, B-roster 3081 → 3075 (`blockEntry_landing_openSeq`, `scanBlockEntry_error_of_bad`, `dispatchBlockEntry_sameIndentSeq`, `OpenSeqEntry`, `nodeSlotAwaited_false_of_landing`, `nodeSlotAwaited_false_of_danglingPred`: `dash_open` reads them).  Full build 2671 jobs, 19 lines starting `warning:` (unchanged); `run-all-tests` green (adversarial 65487 / 65487); suite runner 869 passed / 0 failed / 151 skipped; event score 347 / 358; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` pass.  `check-hygiene` not run.  Axioms: the standard three on the seven new lemmas; `accum_content_on_pendingMapValue_indented` and `accum_block_on_pendingBlockContent` add no `native_decide` site to those they already had.
+
+**NEXT —** language side: (1) the nine sites of `RES-LAND-655` read `∨ True` conjuncts of `h_closeF` in two park lemmas, in four classes (the park's close route declined; an uncovered park; a cover above the landing; a sibling `:` at the park's column) plus one relay; pay them class by class, the cover beside the value-line stack this item wrote first (it is the declining leaf this item added).  (2) At 0 the surface and trace `[211]` flips are applied together (item 579's NEXT (2) stands).  (3) `SForbiddenFree` on `TLBareDocument.mk` once items 652 and 654 have landed.  (4) Issue #509's cleanups, at any time.  The trace lane's NEXT is item 654's.  Surface side: item 602's NEXT.
