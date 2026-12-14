@@ -59020,6 +59020,46 @@ The readings above were taken before item 649 was merged in; over it the two ite
 
 **NEXT — `K` chosen for the key's `:`.**  (1) `K` at depth 0 as the proposition `FramesKeyGap.flowClose` receives (the key's state at a confirmed `:` behind a base close) beside the block steps' own key states (`TKeyFrames0`, `TKeyStay0` behind `keyContent_of_frames0` / `keyStay_of_frames0`), so that the `:` step of `FramesGap.block` is paid by `keyColon_of_keyFrames0` / `keyColon_of_keyStay0`; priced first on the 171 `:` steps item 651 left owed.  (2) `KR` and `KS` chosen with it.  (3) Item 651's NEXT (3)–(4) stand as written.
 
+### Item 657 (2026-12-14)
+
+**The nine reservation sites before `[211]` PRICED by their field (`CLOSEF-OUTER-657` 13 errors / 7 declarations, 0 direct writers; `CLOSEF-PROPS-DANGLING-657` 6 / 4; `RES-LAND-657` 9 / 3, unchanged); the language-side fallback lane PARKED: `ExactSurfaceLanguage` is `∃ ev, TraceOf input ev`, over `TLYamlStream`, and on `parse_iff_grammar_of_gap`'s closure no declaration outside `StreamAccum.lean` opens the surface park.  No library edit.**
+
+**The mandate.**  Item 655's NEXT: "language side: (1) the nine sites of `RES-LAND-655` read `∨ True` conjuncts of `h_closeF` in two park lemmas, in four classes (the park's close route declined; an uncovered park; a cover above the landing; a sibling `:` at the park's column) plus one relay; pay them class by class, the cover beside the value-line stack this item wrote first (it is the declining leaf this item added).  (2) At 0 the surface and trace `[211]` flips are applied together (item 579's NEXT (2) stands).  (3) `SForbiddenFree` on `TLBareDocument.mk` (items 652 and 654 have landed).  (4) Issue #509's cleanups, at any time."  This item answers (1) by a price and departs from it: no site is paid, because the price found no direct writer to pay and the closure reading below says the lane is not on `parse_iff_grammar`'s path.  The owner chose to park it and to record this item as priced only.
+
+**Predictions** (written before each flip; `P5` was not).
+
+| # | Prediction |
+|---|---|
+| P1 | `CLOSEF-OUTER-657` (the outer `∨ True` of `h_closeF` deleted on `pendingBlockContent` and `pendingBlock`): round 1 reads 11 errors / 6 declarations (item 583's reading); fixpoint in ≤ 4 rounds |
+| P2 | Between 4 and 8 of the errors are direct writers (an `Or.inr trivial` for the whole field at a park construction); the rest relay another `… ∨ True` |
+| P3 | `RES-LAND-655`'s nine sites still read 9 / 3 on the merged base (read before the predictions were written: recorded, not predicted) |
+| P4 | `CLOSEF-PROPS-DANGLING-657` (`pendingProps.h_closeF`'s outer `∨ True` restated as `∨ danglingNodePos? sc ≠ none`): round 1 reads 10–20 errors, the two root births of `content_dispatch_routed` among them |
+| P5 | none stated before `RES-LAND-657` was read on the tree carrying the experimental edit |
+
+**The reading.**  *The field* (`CLOSEF-OUTER-657`, `scripts/flips/item657_closef_outer.json`).  Round 1: 13 errors / 7 declarations; round 2: 2 more in 1 new declaration; 15 / 8 after two rounds, restored `identical=true`.  None of the errors is a direct writer: the two `Or.inr trivial` sites re-decline the field's own right arm and every other site relays the fallback of a kin field (`h_closeF_old`, `h_closeF99`, `h_closeFV`).  The nine sites therefore cannot be paid class by class at the two park lemmas: their declines are born at other fields.
+
+*The property park* (`CLOSEF-PROPS-DANGLING-657`, `scripts/flips/item657_closef_props_dangling.json`).  6 errors / 4 declarations, the two root births among them, restored `identical=true`.  `danglingNodePos? sc ≠ none` is a `Bool` of the scanner state and the guard `h_route` already reads at those births.
+
+*The experiment, not landed.*  The restatement was written at the two root births of `content_dispatch_routed` and at `accum_content_on_pendingBlock_indented` (`Floor.mono_index` for the `n + 1` floor); `lake build L4YAML` passed.  Read off the guards the edit moved: `RouteShapes` punt 66 → 63 and `RelaySupplyCensus` DECLINE 232 → 229 (three declines of `pendingProps.h_closeF` paid), and `OrTrueAudit` `inrTrivial` 440 → 442 (the two new arms hold no frames and decline the cover beside them).  `RES-LAND-657` on that tree: 9 / 3 — `accum_block_on_closeThenBlock` 1, `accum_block_on_pendingBlockContent` 4, `accum_block_on_pendingBlock` 4 — unchanged.  The full build with every pin was not completed on that tree, so these three readings are of the modules that built, not of a green tree.  The edit is dropped: it pays none of the nine sites and moves a shrink-only count away from its goal.
+
+*The path* (a closure probe over `import L4YAML.Capstones`, constants used by type and value, 20641 constants reached from `parse_iff_grammar_of_gap`; the probe is a scratch file and is not committed).  2194 of them are in `StreamAccum.lean`.  The fold enters it at `accum_step_block`, `accum_step_flow`, `accum_step_content` (through `ContentBridge.accum_step_key_pairK`, `accum_step_flow_pairK`, `accum_step_content_pairK`) and `scanNextToken_accum_step` (`SDepth0.step`).  Outside that file, the declarations that use any constant of `PendingNodeF` other than the type itself number 2 — `marker_of_depth0` and `directive_of_depth0` — and both use `PendingNodeF.nil_gate_of_allowDirectives` only; no constructor, recursor or `casesOn` of `PendingNodeF` is used outside `StreamAccum.lean`.  `IffGap`'s four fields are stated over `TraceOf` (`TLYamlStream`), `scan` and `parseYaml`; `SLYamlStream` occurs in none.  So the surface park is carried by the fold and stepped, and its optional fields are not read by anything that builds the trace.  The trace lane's own account (its items 651–658): a landing on an open collection is paid by `TPendingNodeF (TResumeFrames … (levelsOf sc))` with the residues owed in `FramesGap` / `FramesColonGap`, not by a field of `PendingNodeF`.
+
+**Predictions, scored.**
+
+| # | Verdict | Reading |
+|---|---|---|
+| P1 | REFUTED | 13 / 7 at round 1; fixpoint not reached in 2 rounds (15 / 8) |
+| P2 | REFUTED | 0 direct writers |
+| P3 | — | 9 / 3, recorded before; re-read on the base that holds items 656 and 658 with no edit: 9 / 3, `identical=true`, rebuilt exit 0 |
+| P4 | REFUTED, low | 6 / 4; the two root births among them |
+| P5 | — | not predicted; 9 / 3 |
+
+**Limits.**  (1) The probe reads which constants a declaration uses, not which side of a disjunction a proof term takes (§7): "not read" here means "no declaration outside `StreamAccum.lean` destructures the park".  The surface invariant's own proofs stay on the closure and must keep compiling under any restatement.  (2) `verdict`, `scans` and `shape` are unproved; nothing here shows their proofs will not want a surface fact.  (3) The trace side's residues are owed, not refuted, and no `FramesColonGap` is built for an input: that the trace side suffices is its design, not a lemma.  (4) Every flip is one build of `L4YAML` per round, a floor.  (5) What the parked lane still decides: `scannerDrop` and the vacuity of 7.1, 7.2 and 7.6 (Row 12 step 12.4), with `OrTrueAudit`'s 258 positions and 440 writes as its distance.
+
+**Gates.**  No library or guard file changed; three flip specs added under `scripts/flips/`.  `declaredGaps` loses its `657` row.  On the base through item 659: `lake build` exit 0, 2671 jobs; no pin moved; `run-all-tests`, `check-closure-log` (2 gaps declared), `check-gate-vocab` (unresolved=0), `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, the dead census and the dashboard checks pass; suite runner 869 / 0 / 151; event score 347 / 358.  `check-hygiene` not run.  The closure probe's counts were read on the base at item 658.
+
+**NEXT —** this lane: (1) `SForbiddenFree` on `TLBareDocument.mk` — stated, instantiated on the corpus's bare documents and priced at its construction sites in `StreamBridge.lean` before any edit, the premise shape agreed with the trace lane, which owns that file; (2) the explicit-only narrowing of `TLYamlStream.implicitContinue`, priced alone (item 653's `NARROW-211-653` read the surface twin); (3) `verdict` re-asked by statement over the narrowed trace grammar.  Parked: item 655's NEXT (1)–(2), until step 12.4.  Issue #509's cleanups, at any time.  The trace lane's NEXT is item 658's.
+
 ### Item 658 (2026-12-14)
 
 **`K` chosen for the key's `:` — `ColonKey` BUILT (`keyColon_of_colonKey`, `colonKey_of_content`, `scanSeed_colonKey`, `FramesColonGap`, `FramesColonGap.framesKeyGap`); the 171 block `:` steps PRICED by what their key stands on (`P258`): 49 saved at the `:` itself, 116 behind a content step, 6 behind a base flow close.**
