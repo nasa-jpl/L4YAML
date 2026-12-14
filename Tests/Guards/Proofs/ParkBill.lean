@@ -413,9 +413,11 @@ def accumNs : Name := `L4YAML.Proofs.StreamAccum
 -- 2026-12-14 (item 654): elsewhere dn/eof 16 → 17, fv/eof 17 → 18 — `FramesFlowGap.finish`, the same field again.
 -- 2026-12-14 (item 656): elsewhere dn/eof 17 → 18, fv/eof 18 → 19 — `FramesKeyGap.finish`, the same field again.
 -- 2026-12-14 (item 658): elsewhere dn/eof 18 → 19, fv/eof 19 → 20 — `FramesColonGap.finish`, the same field again.
+-- 2026-12-14 (item 661): elsewhere dn/eof 19 → 15, fv/eof 20 → 16 — the four `finish` fields over the frames' state
+-- are gone: `FramesGap.gap` pays the end of the input by `finish_of_frames0`, which takes neither gate.
 def expectedGateHolders : String :=
   "dn/mid=23 dn/eof=5 fv/mid=17 fv/eof=4 | \
-elsewhere dn/mid=13 dn/eof=19 fv/mid=15 fv/eof=20"
+elsewhere dn/mid=13 dn/eof=15 fv/mid=15 fv/eof=16"
 
 set_option maxHeartbeats 4000000 in
 run_cmd Lean.Elab.Command.liftCoreM do

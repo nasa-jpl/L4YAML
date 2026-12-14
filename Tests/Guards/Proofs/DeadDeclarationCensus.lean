@@ -280,10 +280,15 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Awaits the owner's approval.
 -- 2026-12-14 (item 659): population +1, unreached +1, A-campaign 1455 → 1456 — `colonKey_of_allowed` (called by
 -- `FramesColonGap.framesKeyGap`, itself unreached).  No directed move.
--- ScanPrefix and its constructors seed and step add three campaign declarations.
--- The orphan count and the class B roster are unchanged.
+-- 2026-12-14 (item 661): population −1, unreached −1, A-campaign 1456 → 1455 — the four `finish` projections of
+-- `FramesGap`, `FramesFlowGap`, `FramesKeyGap` and `FramesColonGap` gone; `preprocess_none_of_scan_none`, `goOut_finish`
+-- and `finish_of_frames0` in (called by `FramesGap.gap`, itself unreached).  A-orphan stays 92.
+-- 2026-12-14 (item 663): population +3, unreached +3, A-campaign 1455 → 1458 — `LineStartLanding`,
+-- `whites_chars_col`, `LineStartLanding.offset_le`.  A-orphan 92 → 93: `offset_le` has test callers only
+-- (`P263`); it leaves the orphans when a library lemma refutes the side.  Awaits the owner's approval.
+-- ScanPrefix, seed and step add three campaign declarations. No orphan or roster change.
 def expectedDeadCensus : String :=
-  "population=14608 thm=10602 def=2603 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6259 thm=4472 A-campaign=1459 A-orphan=92 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
+  "population=14610 thm=10603 def=2604 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6261 thm=4473 A-campaign=1461 A-orphan=93 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
