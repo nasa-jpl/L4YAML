@@ -4282,6 +4282,39 @@ lemma levelsOf_open_keyColon {sc s_prep s' : ScannerState}
   rw [levelsOf_push h_base (hk.trans (by rw [h_ind])), h_sk]
   simp [FrameLevel.ofEntry]
 
+/-- **The `:` on its line's indentation, past the park** (item 663): a line start at or behind the
+park's cursor with only white space up to the landing.  Both cursors are the scanner's, and the line
+start is a suffix of the park's input, so the side is false wherever a non-white character stands
+between the two on the landing's line (`a: b`'s `:`). -/
+@[expose] def LineStartLanding (sc s_prep : ScannerState) : Prop :=
+  ∃ sp_scan sp_prep sp_l, ScannerSurfCorr sc sp_scan ∧ ScannerSurfCorr s_prep sp_prep ∧ sp_l.col = 0 ∧
+    sp_l.chars <:+ sp_scan.chars ∧ GStar SSWhite sp_l sp_prep
+
+lemma whites_chars_col {a b : SurfPos} (h : GStar SSWhite a b) :
+    ∃ ws : List Char, a.chars = ws ++ b.chars ∧ b.col = a.col + ws.length := by
+  induction h with
+  | nil => exact ⟨[], rfl, rfl⟩
+  | cons s₁ s₂ s₃ h1 _ ih =>
+    obtain ⟨ws, hw, hc⟩ := ih
+    cases h1 with
+    | space rest col => exact ⟨' ' :: ws, by simp only at hw; simp [hw], by simp only at hc; simp [hc]; omega⟩
+    | tab rest col => exact ⟨'\t' :: ws, by simp only at hw; simp [hw], by simp only at hc; simp [hc]; omega⟩
+
+/-- **`LineStartLanding` is the scanner's to refute** (item 663): on it, the landing stands at least its
+own column past the park's cursor.  A `:` on its key's line, the key behind the cursor, is off it. -/
+lemma LineStartLanding.offset_le {sc s_prep : ScannerState} (h : LineStartLanding sc s_prep)
+    (h_in : s_prep.input = sc.input) : sc.offset + s_prep.col ≤ s_prep.offset := by
+  obtain ⟨sp_scan, sp_prep, sp_l, h₁, h₂, h0, ⟨t, ht⟩, hw⟩ := h
+  obtain ⟨ws, hws, hcol⟩ := whites_chars_col hw
+  obtain ⟨pre, hpre, hb⟩ := h₁.input_prefix
+  obtain ⟨pre', hpre', hb'⟩ := h₂.input_prefix
+  have : pre' = pre ++ t ++ ws := by
+    apply List.append_cancel_right (bs := sp_prep.chars)
+    rw [← hpre', h_in, hpre, ← ht, hws]; simp
+  have hlen := L4YAML.Proofs.TabIndentBridge.listByteSize_length_le ws
+  rw [← hb, ← hb', this, listByteSize_append, listByteSize_append, ← h₂.col_eq, hcol, h0]
+  omega
+
 /-- The implicit key's `:` off the key's state over `ks`, the levels after it given (item 625): the
 level at the key's column stands on `[193]`'s entry (`TResumeFrames.mapOpen` over the key's route). -/
 lemma keyColon_of_keyFramesOn {sp_start : SurfPos} {sc s_prep s' : ScannerState} {ks : List FrameLevel}
@@ -4293,8 +4326,7 @@ lemma keyColon_of_keyFramesOn {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     (h_kline : s_prep.simpleKey.pos.line = s_prep.line)
     (h_behind : s_prep.simpleKey.pos.offset ≠ s_prep.offset)
     (h_lv : levelsOf s' = FrameLevel.map s_prep.simpleKey.pos.col :: ks) :
-    TFrames0 sp_start s' ∨ ∃ sp_prep, ScannerSurfCorr s_prep sp_prep ∧ sp_prep.col = s_prep.col ∧
-      ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep := by
+    TFrames0 sp_start s' ∨ LineStartLanding sc s_prep := by
   have h_inh : s_prep.simpleKey = sc.simpleKey :=
     (L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape h_pre).resolve_left
       (fun h => h_behind (by rw [h.2]; rfl))
@@ -4305,11 +4337,11 @@ lemma keyColon_of_keyFramesOn {sp_start : SurfPos} {sc s_prep s' : ScannerState}
   have h_pk := preprocess_some_peek h_pre
   have h_dispatch := h_c.2
   have h_next' := dispatchBlock_next_of_some h_noflow h_pk h_dispatch
-  obtain ⟨sp_mid, sp_ws, sp_prep, h_disj, h_ws, -, hcorr_prep, h_pk', -⟩ :=
+  obtain ⟨sp_mid, sp_ws, sp_prep, h_disj, h_ws, -, hcorr_prep, h_pk', h_suf⟩ :=
     L4YAML.Proofs.StreamAccum.preprocess_some_ssl_comments_landing sc _ s_prep ':' h_corr h_pre h_run h_gate
   obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [h_pk]; simp)
   rcases h_disj with ⟨-, h_col', -⟩ | ⟨rfl, -⟩
-  · exact .inr ⟨_, hcorr_prep, hcorr_prep.col_eq, sp_mid, h_col', h_ws⟩
+  · exact .inr ⟨_, _, sp_mid, h_corr, hcorr_prep, h_col', h_suf, h_ws⟩
   refine .inl ?_
   have h_poss' : s_prep.simpleKey.possible = true := by rw [h_inh]; exact h_poss
   rw [h_inh, h_kcol] at h_lv
@@ -4393,8 +4425,7 @@ lemma keyColon_of_keyFrames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     (h_rightc : s_prep.currentIndent < (s_prep.col : Int))
     (h_right : s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int))
     (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line) :
-    TFrames0 sp_start s' ∨ ∃ sp_prep, ScannerSurfCorr s_prep sp_prep ∧ sp_prep.col = s_prep.col ∧
-      ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep := by
+    TFrames0 sp_start s' ∨ LineStartLanding sc s_prep := by
   have h_inh : s_prep.simpleKey = sc.simpleKey :=
     (L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape h_pre).resolve_left
       (fun h => h_behind (by rw [h.2]; rfl))
@@ -4420,8 +4451,7 @@ lemma keyColon_of_keyStay0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     (h_rightc : s_prep.currentIndent < (s_prep.col : Int))
     (h_at : (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent)
     (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line) :
-    TFrames0 sp_start s' ∨ ∃ sp_prep, ScannerSurfCorr s_prep sp_prep ∧ sp_prep.col = s_prep.col ∧
-      ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep := by
+    TFrames0 sp_start s' ∨ LineStartLanding sc s_prep := by
   obtain ⟨ks, hK, h_top⟩ := hK
   have h_inh : s_prep.simpleKey = sc.simpleKey :=
     (L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape h_pre).resolve_left
@@ -7016,8 +7046,7 @@ level, the key's state on the wrong side of the key's column, or `keyColon_of_ke
     (s_prep.currentIndent < (s_prep.col : Int) ∧ ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) ∨
     ((∃ pr, TKeyFrames0 pr sp_start sc) ∧ ¬ s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)) ∨
     ((∃ pr, TKeyStay0 pr sp_start sc) ∧ ¬ (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent) ∨
-    ∃ sp_prep, ScannerSurfCorr s_prep sp_prep ∧ sp_prep.col = s_prep.col ∧
-      ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep
+    LineStartLanding sc s_prep
 
 /-- **The `:` off `ColonKey` and the frames' state** (items 658, 659): the frames' state behind the
 `:` — the implicit key's by its key's state, the `:` that saves its own key or has none by
