@@ -2250,7 +2250,7 @@ lemma scanNextToken_preprocess_init_state (input : String) (c : Char)
   have h_corr₀ := initial_corr input _ h_chars
   have h_corr_s₀ : ScannerSurfCorr
       ((ScannerState.mk' input).emit .streamStart) ⟨c :: rest, 0⟩ :=
-    ScannerSurfCorr_transfer h_corr₀ rfl rfl rfl rfl rfl
+    ScannerSurfCorr_transfer h_corr₀ rfl rfl rfl rfl rfl rfl
   have ⟨h_pk₀, _⟩ := peek_of_chars_cons _ c _ 0 h_corr_s₀
   have h_size : input.utf8ByteSize ≥ 1 := by
     rw [utf8ByteSize_eq_listByteSize, h_toList, listByteSize]
@@ -2326,7 +2326,7 @@ lemma scanNextToken_emitScalar_init (content : String) :
       = .ok (some (s_pp, '"'))
     ∧ s_pp.input = emitScalar content ∧ s_pp.offset = 0
     ∧ s_pp.inputEnd = (emitScalar content).utf8ByteSize
-    ∧ s_pp.col = 0
+    ∧ s_pp.col = 0 ∧ s_pp.line = 0
     ∧ s_pp.indents = #[{column := -1, isSequence := false}]
     ∧ s_pp.flowLevel = 0 ∧ s_pp.directivesPresent = false
     ∧ s_pp.allowDirectives = true ∧ s_pp.currentIndent = -1
@@ -2336,7 +2336,7 @@ lemma scanNextToken_emitScalar_init (content : String) :
     have h_corr_s₀ : ScannerSurfCorr
         ((ScannerState.mk' (emitScalar content)).emit .streamStart)
         ⟨['"'] ++ (escapeString content).toList ++ ['"'], 0⟩ :=
-      ScannerSurfCorr_transfer h_corr₀ rfl rfl rfl rfl rfl
+      ScannerSurfCorr_transfer h_corr₀ rfl rfl rfl rfl rfl rfl
     have ⟨h_pk₀, _⟩ := peek_of_chars_cons _ '"' _ 0 h_corr_s₀
     have h_size := emitScalar_utf8ByteSize_ge content
     -- skipToContent is identity ('"' is not whitespace/linebreak/comment)
@@ -2347,7 +2347,7 @@ lemma scanNextToken_emitScalar_init (content : String) :
     -- (default needIndentCheck is true; the if-branch sets it to false after unwindIndents)
     refine ⟨saveSimpleKey { (ScannerState.mk' (emitScalar content)).emit .streamStart
               with needIndentCheck := false },
-      ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
+      ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
     · -- Prove: scanNextToken_preprocess = .ok (some (saveSimpleKey {...}, '"'))
       unfold scanNextToken_preprocess
       -- Step 1: resolve skipToContent bind
@@ -2399,13 +2399,13 @@ lemma scanNextToken_emitScalar_init (content : String) :
         · dsimp only []
           simp [ScannerState.emit, ScannerState.mk']
         · simp [ScannerState.emit, ScannerState.mk']
-  obtain ⟨s_pp, h_pp_eq, h_inp, h_off, h_ie, h_col_pp, h_ids,
+  obtain ⟨s_pp, h_pp_eq, h_inp, h_off, h_ie, h_col_pp, h_line_pp, h_ids,
           h_fl_pp, h_dp_pp, h_ad_pp, h_ci_pp, h_bd_pp, h_filt_pp⟩ := h_pp
   -- ═══ Step 2: build ScannerSurfCorr for s_pp from field equalities ═══
   have h_corr_pp : ScannerSurfCorr s_pp
       ⟨['"'] ++ (escapeString content).toList ++ ['"'], s_pp.col⟩ := by
     rw [h_col_pp]
-    exact ScannerSurfCorr_transfer h_corr₀ h_inp h_off h_ie h_col_pp h_ids
+    exact ScannerSurfCorr_transfer h_corr₀ h_inp h_off h_ie h_col_pp h_ids (by rw [h_line_pp]; rfl)
   have ⟨h_pk_pp, _⟩ := peek_of_chars_cons s_pp '"'
     ((escapeString content).toList ++ ['"']) _ h_corr_pp
   -- peekAt? 0 = peek? (definitional)
@@ -2430,7 +2430,7 @@ lemma scanNextToken_emitScalar_init (content : String) :
   -- ═══ Step 4: ScannerSurfCorr for s_ad and scanDoubleQuoted setup ═══
   have h_corr_ad : ScannerSurfCorr s_ad
       ⟨['"'] ++ (escapeString content).toList ++ ['"'], s_ad.col⟩ :=
-    ScannerSurfCorr_transfer h_corr_pp rfl rfl rfl rfl rfl
+    ScannerSurfCorr_transfer h_corr_pp rfl rfl rfl rfl rfl rfl
   have h_fl_ad : s_ad.flowLevel = 0 := h_fl_pp
   have h_inFlow : s_ad.inFlow = false := by
     unfold ScannerState.inFlow; rw [h_fl_ad]; decide
@@ -3003,7 +3003,7 @@ lemma scanNextToken_flow_scanDoubleQuoted (s : ScannerState)
     have h_ad_indents : s_ad.indents = s.indents := by
       simp only [s_ad]; split <;> exact saveSimpleKey_preserves_indents s
     rw [h_ad_col]
-    exact ScannerSurfCorr_transfer hcorr h_ad_input h_ad_offset h_ad_inputEnd h_ad_col h_ad_indents
+    exact ScannerSurfCorr_transfer hcorr h_ad_input h_ad_offset h_ad_inputEnd h_ad_col h_ad_indents (by simp only [s_ad]; split <;> first | rfl | exact saveSimpleKey_preserves_line _)
   have h_ad_flow_bool : s_ad.inFlow = true := h_ad_flow ▸ h_flow
   -- s_ad.flowLevel = s.flowLevel (through saveSimpleKey + allowDirectives branch)
   have h_ad_fl : s_ad.flowLevel = s.flowLevel := by
@@ -3190,10 +3190,10 @@ lemma scanNextToken_flow_open_init (input : String) (rest : List Char)
   rw [h_toList] at h_chars
   have h_corr₀ := initial_corr input _ h_chars
   have h_corr_s₀ : ScannerSurfCorr s₀ ⟨'[' :: rest, 0⟩ :=
-    ScannerSurfCorr_transfer h_corr₀ rfl rfl rfl rfl rfl
+    ScannerSurfCorr_transfer h_corr₀ rfl rfl rfl rfl rfl rfl
   have h_corr_pp : ScannerSurfCorr s_pp ⟨'[' :: rest, s_pp.col⟩ := by
     rw [h_col_pp]
-    exact ScannerSurfCorr_transfer h_corr_s₀ h_inp h_off h_ie h_col_pp h_ids
+    exact ScannerSurfCorr_transfer h_corr_s₀ h_inp h_off h_ie h_col_pp h_ids (by rw [h_line_pp]; rfl)
   have ⟨h_pk_pp, _⟩ := peek_of_chars_cons s_pp '[' rest _ h_corr_pp
   -- Step 3: atDocumentStart/End false for '['
   have h_pat0 : s_pp.peekAt? 0 = s_pp.peek? := by
@@ -3238,6 +3238,7 @@ lemma scanNextToken_flow_open_init (input : String) (rest : List Char)
       (by simp only [s_ad]; split <;> rfl)
       h_ad_col_eq
       (by simp only [s_ad]; split <;> rfl)
+      (by simp only [s_ad]; split <;> first | rfl | exact saveSimpleKey_preserves_line _)
   obtain ⟨h_corr_f, h_fl_f, h_dp_f, h_ids_f, h_col_f⟩ :=
     scanFlowSequenceStart_detail s_ad rest h_corr_ad
   -- Compute final field values
@@ -3417,6 +3418,7 @@ lemma scanNextToken_flow_open_nested (s : ScannerState) (rest : List Char)
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_inputEnd s)
       h_ad_col
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_indents s)
+      (by simp only [s_ad]; split <;> first | rfl | exact saveSimpleKey_preserves_line _)
   obtain ⟨h_corr_f, h_fl_f, h_dp_f, h_ids_f, h_col_f⟩ :=
     scanFlowSequenceStart_detail s_ad rest h_ad_corr
   have h_ek_f := scanFlowSequenceStart_preserves_ek s_ad
@@ -3707,6 +3709,7 @@ lemma scanNextToken_flow_comma (s : ScannerState)
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_inputEnd s)
       h_ad_col_eq
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_indents s)
+      (by simp only [s_ad]; split <;> first | rfl | exact saveSimpleKey_preserves_line _)
   have h_ad_last : ∀ t, lastRealTokenVal? s_ad.tokens = some t →
       t ≠ .flowSequenceStart ∧ t ≠ .flowMappingStart ∧ t ≠ .flowEntry := by
     intro t ht
@@ -3999,6 +4002,7 @@ lemma scanNextToken_flow_close_seq_nested (s : ScannerState)
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_inputEnd s)
       h_ad_col
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_indents s)
+      (by simp only [s_ad]; split <;> first | rfl | exact saveSimpleKey_preserves_line _)
   -- Flow dispatch: nested close, flowLevel ≥ 2 so validateFlowClose is no-op
   have h_ad_fl_ge2 : s_ad.flowLevel ≥ 2 := by rw [h_ad_fl]; exact h_fl_ge2
   have h_ad_kind : s_ad.flowStack.back? = some true := by
@@ -4177,6 +4181,7 @@ lemma scanNextToken_flow_close_seq_outermost (s : ScannerState)
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_inputEnd s)
       h_ad_col
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_indents s)
+      (by simp only [s_ad]; split <;> first | rfl | exact saveSimpleKey_preserves_line _)
   have h_ad_kind : s_ad.flowStack.back? = some true := by
     have h_ad_fs : s_ad.flowStack = s.flowStack := by
       simp only [s_ad]; split <;> exact saveSimpleKey_preserves_flowStack s
@@ -4414,6 +4419,7 @@ lemma scanNextToken_flow_close_mapping_nested (s : ScannerState)
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_inputEnd s)
       h_ad_col
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_indents s)
+      (by simp only [s_ad]; split <;> first | rfl | exact saveSimpleKey_preserves_line _)
   have h_ad_fl_ge2 : s_ad.flowLevel ≥ 2 := by rw [h_ad_fl]; exact h_fl_ge2
   have h_ad_kind : s_ad.flowStack.back? = some false := by
     have h_ad_fs : s_ad.flowStack = s.flowStack := by
@@ -4573,6 +4579,7 @@ lemma scanNextToken_flow_close_mapping_outermost (s : ScannerState)
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_inputEnd s)
       h_ad_col
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_indents s)
+      (by simp only [s_ad]; split <;> first | rfl | exact saveSimpleKey_preserves_line _)
   have h_ad_kind : s_ad.flowStack.back? = some false := by
     have h_ad_fs : s_ad.flowStack = s.flowStack := by
       simp only [s_ad]; split <;> exact saveSimpleKey_preserves_flowStack s
@@ -4702,6 +4709,7 @@ lemma scanNextToken_flow_open_mapping_nested (s : ScannerState) (rest : List Cha
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_inputEnd s)
       h_ad_col
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_indents s)
+      (by simp only [s_ad]; split <;> first | rfl | exact saveSimpleKey_preserves_line _)
   obtain ⟨h_corr_f, h_fl_f, h_dp_f, h_ids_f, h_col_f⟩ :=
     scanFlowMappingStart_detail s_ad rest h_ad_corr
   have h_ek_f := scanFlowMappingStart_preserves_ek s_ad
@@ -4832,10 +4840,10 @@ lemma scanNextToken_flow_open_mapping_init (input : String) (rest : List Char)
   rw [h_toList] at h_chars
   have h_corr₀ := initial_corr input _ h_chars
   have h_corr_s₀ : ScannerSurfCorr s₀ ⟨'{' :: rest, 0⟩ :=
-    ScannerSurfCorr_transfer h_corr₀ rfl rfl rfl rfl rfl
+    ScannerSurfCorr_transfer h_corr₀ rfl rfl rfl rfl rfl rfl
   have h_corr_pp : ScannerSurfCorr s_pp ⟨'{' :: rest, s_pp.col⟩ := by
     rw [h_col_pp]
-    exact ScannerSurfCorr_transfer h_corr_s₀ h_inp h_off h_ie h_col_pp h_ids
+    exact ScannerSurfCorr_transfer h_corr_s₀ h_inp h_off h_ie h_col_pp h_ids (by rw [h_line_pp]; rfl)
   have ⟨h_pk_pp, _⟩ := peek_of_chars_cons s_pp '{' rest _ h_corr_pp
   -- Step 3: atDocumentStart/End false for '{'
   have h_pat0 : s_pp.peekAt? 0 = s_pp.peek? := by
@@ -4879,6 +4887,7 @@ lemma scanNextToken_flow_open_mapping_init (input : String) (rest : List Char)
       (by simp only [s_ad]; split <;> rfl)
       h_ad_col_eq
       (by simp only [s_ad]; split <;> rfl)
+      (by simp only [s_ad]; split <;> first | rfl | exact saveSimpleKey_preserves_line _)
   obtain ⟨h_corr_f, h_fl_f, h_dp_f, h_ids_f, h_col_f⟩ :=
     scanFlowMappingStart_detail s_ad rest h_corr_ad
   -- Compute final field values
