@@ -68,19 +68,29 @@ namespace Tests.AdversarialInstantiation
 
 /-- `ScannerSurfCorr.line_col` at a hand-built witness: the prefix is the one given, and either its
 last character is no line break or the column is 0 (item 641). -/
-lemma lineCol_of {inp : String} {chars : List Char} {col : Nat} (P : List Char)
+lemma lineCol_of {inp : String} {chars : List Char} {col line : Nat} (P : List Char)
     (h : inp.toList = P ++ chars)
     (hd : ((P != [] && P.getLast?.all (fun b => !(b == '\n' || b == '\r'))) || col == 0) = true)
     (hz : (col != 0 || P == [] || P == ['\uFEFF'] ||
-      P.getLast?.any (fun b => b == '\n' || b == '\r')) = true := by native_decide) :
+      P.getLast?.any (fun b => b == '\n' || b == '\r')) = true := by native_decide)
+    (hl : (line == L4YAML.Proofs.CouplingBridge.lineBreaks P &&
+      !(P.getLast? == some '\r' && chars.head? == some '\n')) = true := by native_decide) :
     ∀ (pre : List Char), inp.toList = pre ++ chars →
       (pre = [] → col = 0) ∧
       (∀ b, pre.getLast? = some b → L4YAML.CharPredicates.isLineBreakProp b → col = 0) ∧
-      (col = 0 → L4YAML.Proofs.CouplingBridge.AtLineStart pre) := by
+      (col = 0 → L4YAML.Proofs.CouplingBridge.AtLineStart pre) ∧
+      line = L4YAML.Proofs.CouplingBridge.lineBreaks pre ∧
+      ¬ (pre.getLast? = some '\r' ∧ chars.head? = some '\n') := by
   intro pre hs
   have : pre = P := List.append_cancel_right (hs.symm.trans h)
   subst this
-  refine ⟨fun hl => ?_, fun b hl hb => ?_, fun h0 => ?_⟩
+  simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true', Bool.and_eq_false_iff,
+    beq_eq_false_iff_ne, ne_eq] at hl
+  refine ⟨fun hl => ?_, fun b hl hb => ?_, fun h0 => ?_, hl.1, fun hc => ?_⟩
+  rotate_right
+  · rcases hl.2 with h | h
+    · exact h hc.1
+    · exact h hc.2
   · subst hl; simpa using hd
   · rw [hl] at hd
     rcases hb with hb | hb <;>
@@ -32926,6 +32936,51 @@ example (sc : ScannerState) (rest : List Char)
   L4YAML.Proofs.ScalarCoupling.consumeBOM_corr sc rest hcorr hmore h0
 end P243
 
+namespace P244
+/-! **Priority 244 (item 644): the scanner's line is the number of line breaks before the cursor.**
+`ScannerSurfCorr.line_col` gains the equality (`\r\n` counted once) and that no cursor stands between
+a `\r` and its `\n`; a flow key closed on its open's line then leaves no crossed-line residue. -/
+def extra : List String := ["a\r\nb", "a\rb", "a: b\r\nc: d\r\n", "- a\r\n- b", "\uFEFFa\r\nb", "# c\r\na",
+  "a: |\r\n  b\r\n  c\r\nd: e", "[a,\r\n b]", "\"a\r\n b\"", "'a\r\n\r\n b'", "a\r\n\r\nb", "a\r\r\nb", "a\n\rb",
+  "--- a\r\n...\r\n--- b", "[a]: b\r\n[c]: d", "{a: b,\r\n c: d}: e", "a: >\r\n  b\r\n\r\n  c\r\n", "a # c\r\nb # d\r\n"]
+def rows : List String := P234.rows ++ extra
+/-- The count the field states, read off the input's first `k` characters. -/
+def brk (l : List Char) (k : Nat) : Nat := L4YAML.Proofs.CouplingBridge.lineBreaks (l.take k)
+def between (l : List Char) (k : Nat) : Bool := k ≥ 1 && l[k - 1]? == some '\r' && l[k]? == some '\n'
+/-- (states, line ≠ breaks, between `\r` and `\n`; preprocess landings, line ≠ breaks, between). -/
+def walk (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut bad := 0; let mut btw := 0; let mut pn := 0; let mut pbad := 0; let mut pbtw := 0
+  for i in rows do
+    let l := i.toList
+    for sc0 in P166.statesOf i do
+      for j in js do
+        let sc := P176.advN j sc0
+        n := n + 1
+        match P176.charIdx? i sc.offset with
+        | none => bad := bad + 1000000
+        | some k =>
+          if sc.line != brk l k then bad := bad + 1
+          if between l k then btw := btw + 1
+        if j == 0 then
+          match scanNextToken_preprocess sc with
+          | .ok (some (sp, _)) =>
+            pn := pn + 1
+            match P176.charIdx? i sp.offset with
+            | none => pbad := pbad + 1000000
+            | some k =>
+              if sp.line != brk l k then pbad := pbad + 1
+              if between l k then pbtw := pbtw + 1
+          | _ => pure ()
+  return (n, bad, btw, pn, pbad, pbtw)
+/-- The first control is the 1 / 2 character advance: a plain `advance` over the `\n` of a `\r\n` counts twice. -/
+def g1 : Bool := walk [0] rows == (4228, 0, 0, 3472, 0, 0)
+def g2 : Bool := walk [1, 2] rows == (8456, 14, 21, 0, 0, 0)
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+/-- The count on a `\r\n`: the pair is one break, a lone `\r` or `\n` one each. -/
+example : L4YAML.Proofs.CouplingBridge.lineBreaks "a\r\nb\rc\nd\n\re".toList = 5 := by decide
+end P244
+
 namespace P245
 /-! **Priority 245 (item 645): the document base along the scan loop.**  A returned step that is no
 marker's keeps the base read off the input (`P243.offBase`); a marker's step lands the cursor on the
@@ -33298,9 +33353,8 @@ lemma fm_seed : TFrames0 fm0 (scanSeed fmStr) := by
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
 
 /-- **`[a]: b`: the flow key off the frames' state, then its `:`**: `flowKeyOpen_of_frames0` (the open
-freezes the entry's route), `flow_fold_step` to the base close, `keyFrames_of_flowClosed`,
-`levelsOf_flow_step`, `keyColon_of_keyFrames0`.  The sides kept: the collection crossing a line between
-the open's state and the close's, the `:` at a line's start, `KeyResidue` at the open. -/
+freezes the entry's route), `flow_fold_step` to the base close, `keyFrames_of_flowClosed_line`,
+`levelsOf_flow_step`, `keyColon_of_keyFrames0`.  The collection's line is the scanner's (item 644), so no crossed-line side.  The sides kept: the `:` at a line's start, `KeyResidue` at the open. -/
 lemma fa_open {p1 s1 s2 s3 pc sc' : ScannerState}
     (h_pre1 : scanNextToken_preprocess (scanSeed faStr) = .ok (some (p1, '[')))
     (h_ok1 : scanNextToken (scanSeed faStr) = .ok (some s1))
@@ -33310,9 +33364,6 @@ lemma fa_open {p1 s1 s2 s3 pc sc' : ScannerState}
     (h_cc : IndicatorStep pc sc' ':') :
     TFrames0 fa0 sc' ∨ (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr pc sp_prep ∧ sp_prep.col = pc.col ∧
         ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
-      (∃ sp_base sp_tok, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p1 sp_base ∧
-        L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s3 sp_tok ∧
-        L4YAML.Proofs.FlowKeyLift.SepResidue sp_base sp_tok) ∨
       KeyResidue fa0 (scanSeed faStr) p1 := by
   have he1 := P205.prepS_eq h_pre1
   have hs1 := P239.stepS_eq h_ok1
@@ -33327,8 +33378,9 @@ lemma fa_open {p1 s1 s2 s3 pc sc' : ScannerState}
       (by subst hs2; subst hs1; native_decide)
     have hC := (flow_fold_step fa0 s2 s3 h_ok3 (by subst hs2; subst hs1; native_decide) hF2).2
       (by subst hs3; subst hs2; subst hs1; native_decide)
-    rcases keyFrames_of_flowClosed hC (by subst hs3; subst hs2; subst hs1; native_decide)
-      (by subst hs3; subst hs2; subst hs1; subst he1; native_decide) with hK | hres
+    have hK := keyFrames_of_flowClosed_line (c := ':') hC (by subst hs3; subst hs2; subst hs1; native_decide)
+      (by subst hs3; subst hs2; subst hs1; subst he1; native_decide)
+      (by subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs3; subst hs2; subst hs1; subst he1; native_decide)
     · have hlv : levelsOf s3 = levelsOf (scanSeed faStr) :=
         ((levelsOf_flow_step h_ok3 (by subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok2 (by subst hs1; native_decide)).trans
@@ -33344,15 +33396,13 @@ lemma fa_open {p1 s1 s2 s3 pc sc' : ScannerState}
           rw [this] at h; cases h) with h | h
       · exact .inl h
       · exact .inr (.inl h)
-    · exact .inr (.inr (.inl hres))
   · exact absurd hd (by native_decide)
-  · exact .inr (.inr (.inr hr))
+  · exact .inr (.inr hr)
   · exact absurd hl (by subst he1; native_decide)
 
 /-- **`{a: b}: c`: the flow key off the frames' state, then its `:`**: `flowKeyOpen_of_frames0` (the open
-freezes the entry's route), `flow_fold_step` to the base close, `keyFrames_of_flowClosed`,
-`levelsOf_flow_step`, `keyColon_of_keyFrames0`.  The sides kept: the collection crossing a line between
-the open's state and the close's, the `:` at a line's start, `KeyResidue` at the open. -/
+freezes the entry's route), `flow_fold_step` to the base close, `keyFrames_of_flowClosed_line`,
+`levelsOf_flow_step`, `keyColon_of_keyFrames0`.  The collection's line is the scanner's (item 644), so no crossed-line side.  The sides kept: the `:` at a line's start, `KeyResidue` at the open. -/
 lemma fm_open {p1 s1 s2 s3 s4 s5 pc sc' : ScannerState}
     (h_pre1 : scanNextToken_preprocess (scanSeed fmStr) = .ok (some (p1, '{')))
     (h_ok1 : scanNextToken (scanSeed fmStr) = .ok (some s1))
@@ -33364,9 +33414,6 @@ lemma fm_open {p1 s1 s2 s3 s4 s5 pc sc' : ScannerState}
     (h_cc : IndicatorStep pc sc' ':') :
     TFrames0 fm0 sc' ∨ (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr pc sp_prep ∧ sp_prep.col = pc.col ∧
         ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
-      (∃ sp_base sp_tok, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p1 sp_base ∧
-        L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s5 sp_tok ∧
-        L4YAML.Proofs.FlowKeyLift.SepResidue sp_base sp_tok) ∨
       KeyResidue fm0 (scanSeed fmStr) p1 := by
   have he1 := P205.prepS_eq h_pre1
   have hs1 := P239.stepS_eq h_ok1
@@ -33387,8 +33434,9 @@ lemma fm_open {p1 s1 s2 s3 s4 s5 pc sc' : ScannerState}
       (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
     have hC := (flow_fold_step fm0 s4 s5 h_ok5 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF4).2
       (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-    rcases keyFrames_of_flowClosed hC (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-      (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) with hK | hres
+    have hK := keyFrames_of_flowClosed_line (c := ':') hC (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
+      (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
+      (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
     · have hlv : levelsOf s5 = levelsOf (scanSeed fmStr) :=
         ((levelsOf_flow_step h_ok5 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide)).trans
@@ -33406,9 +33454,8 @@ lemma fm_open {p1 s1 s2 s3 s4 s5 pc sc' : ScannerState}
           rw [this] at h; cases h) with h | h
       · exact .inl h
       · exact .inr (.inl h)
-    · exact .inr (.inr (.inl hres))
   · exact absurd hd (by native_decide)
-  · exact .inr (.inr (.inr hr))
+  · exact .inr (.inr hr)
   · exact absurd hl (by subst he1; native_decide)
 
 
@@ -33435,7 +33482,7 @@ lemma fd_seed : TFrames0 fd0 (scanSeed fdStr) := by
 
 /-- **`- [a]: b`: the flow key behind a `-` on its line, then its `:`**: `rootOpen_of_frames0` (the `-`),
 `SDepth0.step` / `ScanBundle.step` across it, `flowKeyOpen_of_frames0` (the compact entry),
-`flow_fold_step` to the base close, `keyFrames_of_flowClosed`, `keyColon_of_keyFrames0`. -/
+`flow_fold_step` to the base close, `keyFrames_of_flowClosed_line`, `keyColon_of_keyFrames0`. -/
 lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
     (h_pre0 : scanNextToken_preprocess (scanSeed fdStr) = .ok (some (p0, '-')))
     (h_c0 : IndicatorStep p0 s1 '-')
@@ -33449,9 +33496,6 @@ lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
     TFrames0 fd0 sc' ∨
       (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr pc sp_prep ∧ sp_prep.col = pc.col ∧
         ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
-      (∃ sp_base sp_tok, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p1 sp_base ∧
-        L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s4 sp_tok ∧
-        L4YAML.Proofs.FlowKeyLift.SepResidue sp_base sp_tok) ∨
       KeyResidue fd0 s1 p1 := by
   have hs1 := P239.stepS_eq h_ok1
   have hs2 := P239.stepS_eq h_ok2
@@ -33469,8 +33513,9 @@ lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
       (by subst hs3; subst hs2; subst hs1; native_decide)
     have hC := (flow_fold_step fd0 s3 s4 h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide) hF3).2
       (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-    rcases keyFrames_of_flowClosed hC (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-      (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) with hK | hres
+    have hK := keyFrames_of_flowClosed_line (c := ':') hC (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
+      (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
+      (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide) (by subst hs4; subst hs3; subst hs2; subst hs1; subst he1; native_decide)
     · have hlv : levelsOf s4 = levelsOf s1 :=
         ((levelsOf_flow_step h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok3 (by subst hs2; subst hs1; native_decide)).trans
@@ -33491,9 +33536,8 @@ lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
           · rw [h'] at h; cases h) with h | h
       · exact .inl h
       · exact .inr (.inl h)
-    · exact .inr (.inr (.inl hres))
   · exact absurd hd (by subst hs1; native_decide)
-  · exact .inr (.inr (.inr hr))
+  · exact .inr (.inr hr)
   · exact absurd hl (by subst he1; subst hs1; native_decide)
 
 def fsStr : String := "a: b\n[c]: d"
@@ -33523,7 +33567,7 @@ lemma fs_seed : TFrames0 fs0 (scanSeed fsStr) := by
 /-- **`a: b⏎[c]: d`: the flow key of a later entry, then the `:` that keeps the level**:
 `keyContent_of_frames0`, `keyColon_of_keyFrames0`, `content_of_frames0` (the first entry),
 `flowKeyStay_of_frames0` (the open at the level's column), `flow_fold_step` to the base close,
-`keyFrames_of_flowClosed`, `keyColon_of_keyStay0`. -/
+`keyFrames_of_flowClosed_line`, `keyColon_of_keyStay0`. -/
 lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
     (h_pre1 : scanNextToken_preprocess (scanSeed fsStr) = .ok (some (p1, 'a')))
     (h_c1 : ContentStep p1 s1 'a')
@@ -33542,9 +33586,6 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
     (h_cc : IndicatorStep pc sc' ':') :
     TFrames0 fs0 sc' ∨ (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr pc sp_prep ∧ sp_prep.col = pc.col ∧
         ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
-      (∃ sp_base sp_tok, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p4 sp_base ∧
-        L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s6 sp_tok ∧
-        L4YAML.Proofs.FlowKeyLift.SepResidue sp_base sp_tok) ∨
       IndicatorResidue fs0 s3 '[' ∨ KeyResidue fs0 s3 p4 ∨ ContentResidue fs0 s2 p3 'b' ∨
       (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p2 sp_prep ∧ sp_prep.col = p2.col ∧
         ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
@@ -33585,8 +33626,9 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
             (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
           have hC := (flow_fold_step fs0 s5 s6 h_ok6 (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF5).2
             (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-          rcases keyFrames_of_flowClosed hC (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-            (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide) with hK6 | hres
+          have hK6 := keyFrames_of_flowClosed_line (c := ':') hC (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
+            (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide)
+            (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide) (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide) (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; subst he4; native_decide)
           · have hK0 : TKeyStay0 false fs0 s6 := ⟨[], hK6, by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide⟩
             rcases keyColon_of_keyStay0 hK0 (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
               (P203.akpi_of (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc
@@ -33598,15 +33640,14 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
                 rw [this] at h; cases h) with h | h
             · exact .inl h
             · exact .inr (.inl h)
-          · exact .inr (.inr (.inl hres))
         · exact absurd hd (by subst hs3; subst hs2; subst hs1; native_decide)
+        · exact .inr (.inr (.inl hr))
         · exact .inr (.inr (.inr (.inl hr)))
-        · exact .inr (.inr (.inr (.inr (.inl hr))))
-      · exact .inr (.inr (.inr (.inr (.inr (.inl hr)))))
+      · exact .inr (.inr (.inr (.inr (.inl hr))))
       · exfalso; subst he3; subst hs2; subst hs1; revert hl; native_decide
-    · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl h))))))
-  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl hr)))))))
-  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr hr)))))))
+    · exact .inr (.inr (.inr (.inr (.inr (.inl h)))))
+  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl hr))))))
+  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr hr))))))
   · exfalso; subst he1; revert hl; native_decide
 /-- **The event order across the flow fold** (review of item 642): `flowKeyOpen_of_keyEntry` holds two
 splits of the scanner's events, its own and the entry's; the entry's route reads their concatenation
@@ -33633,6 +33674,64 @@ def testColumnZero (state : IO.Ref TestCollector) : IO Unit := do
   check state "P243 G1 946 reached column-0 states are at a line start (control without the byte-order mark: 15); the input base equals the token base on 4152 states (control: 10); 376 marker steps start at a line start" P243.g1
   check state "P243 G2 states advanced by 1 / 2 characters: 782 column-0 states, all at a line start" P243.g2
 end P243Test
+namespace P244
+open L4YAML L4YAML.Scanner L4YAML.Surface
+/-- Per base flow collection: (the close on the open's scanner line, a line break in its span). -/
+def spans (i : String) : List (Bool × Bool) :=
+  let l := i.toList
+  let rec go (open? : Option ScannerState) : List ScannerState → List (Bool × Bool)
+    | a :: b :: rest =>
+      if a.flowLevel == 0 && b.flowLevel ≥ 1 then go (some (P205.prepS a)) (b :: rest)
+      else if a.flowLevel ≥ 1 && b.flowLevel == 0 then
+        (match open? with
+          | some p => (match P176.charIdx? i p.offset, P176.charIdx? i b.offset with
+            | some k, some k' => [(b.line == p.line, ((l.take k').drop k).any P243.isBrk)]
+            | _, _ => [(true, true)])
+          | none => []) ++ go none (b :: rest)
+      else go open? (b :: rest)
+    | _ => []
+  go none (P239.states i)
+def crossed : List String := ["[a,\n b]: c", "[a,\r\n b]: c", "{a: b,\n c: d}: e", "[\n]: a", "[a,\r b]: c",
+  "- [a,\n  b]"]
+-- Refutable: the scanner's line agrees across a base collection exactly when its span has no break.
+def g3 : Bool := (P242.rows.map (·.1)).all (fun i => spans i == [(true, false)]) &&
+  crossed.all (fun i => spans i == [(false, true)]) &&
+  rows.all (fun i => (spans i).all fun (s, b) => s != b)
+#guard g3
+/-- The field read at two cursors of one input: equal lines leave no break between them. -/
+example {s₁ s₂ : ScannerState} {a b : SurfPos}
+    (h₁ : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s₁ a)
+    (h₂ : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s₂ b)
+    (h_in : s₂.input = s₁.input) (h_line : s₂.line = s₁.line) :
+    ¬ L4YAML.Proofs.FlowKeyLift.SepResidue a b ∨ b.chars = [] := by
+  by_cases he : b.chars = []
+  · exact .inr he
+  · exact .inl fun h => h.elim
+      (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.not_breakBetween_of_line h₁ h₂ h_in h_line) he
+-- Refutable: the `\n` behind a `\r` adds no break, so a span that is that `\n` alone holds a break and raises nothing;
+-- any other break raises the count, the pair once.
+#guard brk "a\r\nb".toList 2 == 1 && brk "a\r\nb".toList 3 == 1 && between "a\r\nb".toList 2
+#guard brk "a\nb".toList 1 < brk "a\nb".toList 2 && brk "a\r\nb".toList 1 + 1 == brk "a\r\nb".toList 3
+#guard brk "a\r\rb".toList 3 == 2 && brk "a\n\rb".toList 3 == 2 && !between "a\n\rb".toList 2
+/-- The dispatch's directive-flag update leaves the peek where preprocessing put it. -/
+example (s : ScannerState) :
+    ({ s with allowDirectives := false, documentEverStarted := true }).peek? = s.peek? := rfl
+/-- The character preprocessing returns is the one at its landing's cursor. -/
+def landPeek (i : String) : List Bool := (P239.states i).filterMap fun s =>
+  match scanNextToken_preprocess s with
+  | .ok (some (s', c)) => some (s'.peek? == some c)
+  | _ => none
+-- Refutable: on every preprocess landing of the corpus the returned character is the peek.
+#guard rows.all fun i => (landPeek i).all id
+#guard (rows.map fun i => (landPeek i).length).sum == 3472
+end P244
+
+namespace P244Test
+def testLineCount (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P244 G1 4228 reached states and 3472 preprocess landings: the scanner's line is the line breaks before the cursor, none between a CR and its LF" P244.g1
+  check state "P244 G2 control, states advanced by 1 / 2 characters: 14 of 8456 off the count, 21 between a CR and its LF" P244.g2
+  check state "P244 G3 a base flow collection closes on its open's scanner line exactly when its span has no line break (11 keys, 6 crossed)" P244.g3
+end P244Test
 namespace P245Test
 def testScanBase (state : IO.Ref TestCollector) : IO Unit := do
   check state "P245 G1 3249 returned steps: the 2873 that are no marker's keep the input base, the 376 markers' land on the new one (control: none keeps its base)" P245.g1
@@ -34193,6 +34292,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P241Test.testLineCol state
   P242Test.testFlowKeyOpen state
   P243Test.testColumnZero state
+  P244Test.testLineCount state
   P245Test.testScanBase state
   P246Test.testBaseParts state
   P143Test.testRootEmptyDomain state

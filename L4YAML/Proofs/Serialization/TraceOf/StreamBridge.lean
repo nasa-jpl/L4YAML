@@ -5001,6 +5001,39 @@ lemma keyFrames_of_flowClosed {sp_start : SurfPos} {s_key s' : ScannerState} {k 
       fun _ => h_gate, h_route.2, h_poss, h_col, h_nodir, hb.base, hb.mono, nofun⟩
   · exact .inr ⟨sp_base, sp_tok, h_route.1, hct, h_res⟩
 
+/-- Two cursors of one input on the same scanner line have no line break between them (item 644). -/
+lemma not_breakBetween_of_line {s₁ s₂ : ScannerState} {a b : SurfPos}
+    (h₁ : ScannerSurfCorr s₁ a) (h₂ : ScannerSurfCorr s₂ b)
+    (h_in : s₂.input = s₁.input) (h_line : s₂.line = s₁.line) :
+    ¬ L4YAML.Proofs.SurfaceSpan.BreakBetween a b := by
+  rintro ⟨mid, hspan, hb⟩
+  obtain ⟨pre, hpre, -⟩ := h₁.input_prefix
+  have hsp : a.chars = mid ++ b.chars := hspan
+  have hl₁ := h₁.line_col pre hpre
+  have hl₂ := h₂.line_col (pre ++ mid) (by rw [h_in, hpre, hsp, List.append_assoc])
+  have hlt := lineBreaks_lt_of_break pre mid hb (fun h => hl₁.2.2.2.2 ⟨h.1, by
+    rw [hsp]
+    cases mid with
+    | nil => obtain ⟨_, hm, _⟩ := hb; cases hm
+    | cons x xs => simpa using h.2⟩)
+  have e₁ := hl₁.2.2.2.1
+  have e₂ := hl₂.2.2.2.1
+  omega
+
+/-- **The flow key's close on its open's line is the key's state** (item 644): the scanner's line at
+the base `[` / `{` and behind its `]` / `}` agree and a character follows, so no residue is left. -/
+lemma keyFrames_of_flowClosed_line {sp_start : SurfPos} {s_key s' : ScannerState} {k : Nat}
+    {ks : List FrameLevel} {c : Char}
+    (hC : FlowClosedR (FlowKeyRoute sp_start s_key k ks) sp_start s')
+    (h_poss : s'.simpleKey.possible = true) (h_col : s'.simpleKey.pos.col = k)
+    (h_in : s'.input = s_key.input) (h_line : s'.line = s_key.line) (h_peek : s'.peek? = some c) :
+    TKeyFramesOn false ks sp_start s' := by
+  rcases keyFrames_of_flowClosed hC h_poss h_col with h | ⟨sp_base, sp_tok, h₁, h₂, hbr | hend⟩
+  · exact h
+  · exact absurd hbr (not_breakBetween_of_line h₁ h₂ h_in h_line)
+  · obtain ⟨rest, rfl⟩ := peek_some_sp h₂ h_peek
+    cases hend
+
 /-- **A base `[` / `{` at a key's position freezes its entry's route** (item 639, the flow twin of
 `keyContentOn_of_entry`): the open leaves `FlowInvR` over `FlowKeyRoute`, off the S side and the
 bundle at depth 0; the other side is the directive flag held. -/

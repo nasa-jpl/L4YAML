@@ -122,10 +122,10 @@ lemma scanFlowMappingEnd_prod (sc : ScannerState) (sp : SurfPos)
 
 -- `scanFlowEntry` preserves correspondence on success.
 lemma scanFlowEntry_prod (sc : ScannerState) (sp : SurfPos)
-    (hcorr : ScannerSurfCorr sc sp)
+    (hcorr : ScannerSurfCorr sc sp) (hncr : sc.peek? ≠ some '\r')
     (s' : ScannerState) (hok : scanFlowEntry sc = .ok s') :
     ∃ sp', ScannerSurfCorr s' sp' :=
-  scanFlowEntry_corr sc sp hcorr s' hok
+  scanFlowEntry_corr sc sp hcorr hncr s' hok
 
 -- `scanFlowEntry` produces `GLit ','` when the head character is `,`.
 -- Strengthens `scanFlowEntry_prod`: the entry separator carries the
@@ -1086,10 +1086,10 @@ lemma propertyScanEscapesOk_of_dispatch {s s' : ScannerState}
       · rename_i h_neq; exact absurd rfl h_neq
 
 lemma scanTag_prod (sc : ScannerState) (sp : SurfPos)
-    (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState)
+    (hcorr : ScannerSurfCorr sc sp) (hncr : sc.peek? ≠ some '\r') (s' : ScannerState)
     (hok : scanTag sc = .ok s') :
     ∃ sp', ScannerSurfCorr s' sp' :=
-  scanTag_corr sc sp hcorr s' hok
+  scanTag_corr sc sp hcorr hncr s' hok
 
 /-! ## §4 Document Marker Productions
 
@@ -1098,33 +1098,8 @@ lemma scanTag_prod (sc : ScannerState) (sp : SurfPos)
 and the chars are the expected marker sequence, these produce
 `SCDirectivesEnd` / `SCDocumentEnd` witnesses.
 
-Helper: `unwindIndents_corr_exact` shows `unwindIndents` preserves the
-exact surface position (not just existential). -/
-
--- `unwindIndentsLoop` preserves the exact surface position.
-lemma unwindIndentsLoop_corr_exact (sc : ScannerState) (sp : SurfPos)
-    (hcorr : ScannerSurfCorr sc sp) (col : Int) (fuel : Nat) :
-    ScannerSurfCorr (unwindIndentsLoop sc col fuel) sp := by
-  induction fuel generalizing sc with
-  | zero => simp [unwindIndentsLoop]; exact hcorr
-  | succ fuel' ih =>
-    unfold unwindIndentsLoop; split
-    · exact ih { (sc.emit .blockEnd) with indents := _, pendingKeys := _ }
-        ⟨(corr_of_emit .blockEnd hcorr).chars_from,
-         (corr_of_emit .blockEnd hcorr).col_eq,
-         (corr_of_emit .blockEnd hcorr).end_eq, (corr_of_emit .blockEnd hcorr).input_prefix,
-         fun i hi h0 => by
-           simp only [ScannerState.emit] at hi ⊢
-           rw [Array.getElem_pop]
-           exact hcorr.indent_cols_nonneg i (by simp [Array.size_pop] at hi; omega) h0, (corr_of_emit .blockEnd hcorr).line_col⟩
-    · exact hcorr
-
--- `unwindIndents` preserves the exact surface position.
-lemma unwindIndents_corr_exact (sc : ScannerState) (sp : SurfPos)
-    (hcorr : ScannerSurfCorr sc sp) (col : Int) :
-    ScannerSurfCorr (unwindIndents sc col) sp := by
-  unfold unwindIndents
-  exact unwindIndentsLoop_corr_exact sc sp hcorr col _
+Helper: `unwindIndents_corr_exact` (in `StructureCoupling`) shows `unwindIndents`
+preserves the exact surface position (not just existential). -/
 
 -- `scanDocumentStart` produces `SCDirectivesEnd` when chars = `---rest` at col 0.
 lemma scanDocumentStart_prod (sc : ScannerState) (sp : SurfPos)

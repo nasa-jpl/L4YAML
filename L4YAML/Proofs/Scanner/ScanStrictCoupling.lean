@@ -6,6 +6,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import L4YAML.Proofs.Coupling.StructureCoupling
+public import L4YAML.Proofs.Scanner.ScannerCorrectness
 public import L4YAML.Proofs.Scanner.FlowAdjacency
 public import L4YAML.Proofs.Scanner.BlockScalarFlowGuard
 public import L4YAML.Proofs.Scanner.AliasTrailingContent
@@ -130,7 +131,7 @@ and ScalarCoupling. -/
 
 -- Structural dispatch: document markers and directives.
 lemma scanNextToken_dispatchStructural_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
-    (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState)
+    (hcorr : ScannerSurfCorr sc sp) (hpk : sc.peek? = some c) (s' : ScannerState)
     (hok : scanNextToken_dispatchStructural sc c = .ok (some s')) :
     ∃ sp', ScannerSurfCorr s' sp' := by
   unfold scanNextToken_dispatchStructural at hok
@@ -142,22 +143,28 @@ lemma scanNextToken_dispatchStructural_corr (sc : ScannerState) (sp : SurfPos) (
     · simp at hok
     · split at hok
       · have h := Except.ok.inj hok; injection h with h; subst h
-        exact scanDocumentStart_corr sc sp hcorr
+        exact scanDocumentStart_corr sc sp hcorr (by
+          obtain ⟨-, h0, h1, h2⟩ := atDocumentStart_decompose (sc := sc) (by simp_all)
+          rw [peekAt_of_corr hcorr] at h0 h1 h2
+          exact not_cr_take3 h0 h1 h2 (by decide))
       · split at hok
         · split at hok
           · simp at hok
           · have h := Except.ok.inj hok; injection h with h; subst h
-            exact scanDocumentEnd_corr sc sp hcorr _ ‹_›
+            exact scanDocumentEnd_corr sc sp hcorr (by
+              obtain ⟨-, h0, h1, h2⟩ := atDocumentEnd_decompose (sc := sc) (by simp_all)
+              rw [peekAt_of_corr hcorr] at h0 h1 h2
+              exact not_cr_take3 h0 h1 h2 (by decide)) _ ‹_›
         · split at hok
           · split at hok
             · simp at hok
             · have h := Except.ok.inj hok; injection h with h; subst h
-              exact scanDirective_corr sc sp hcorr _ ‹_›
+              exact scanDirective_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) _ ‹_›
           · simp at hok
 
 -- Flow indicator dispatch: [ ] { } ,
 lemma scanNextToken_dispatchFlowIndicators_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
-    (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState)
+    (hcorr : ScannerSurfCorr sc sp) (hpk : sc.peek? = some c) (s' : ScannerState)
     (hok : scanNextToken_dispatchFlowIndicators sc c = .ok (some s')) :
     ∃ sp', ScannerSurfCorr s' sp' := by
   unfold scanNextToken_dispatchFlowIndicators at hok
@@ -165,7 +172,7 @@ lemma scanNextToken_dispatchFlowIndicators_corr (sc : ScannerState) (sp : SurfPo
   simp only [bind, Except.bind, pure, Except.pure] at hok
   split at hok
   · have h := Except.ok.inj hok; injection h with h; subst h
-    exact scanFlowSequenceStart_corr sc sp hcorr
+    exact scanFlowSequenceStart_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true }))
   · split at hok
     · split at hok
       · simp at hok
@@ -174,10 +181,10 @@ lemma scanNextToken_dispatchFlowIndicators_corr (sc : ScannerState) (sp : SurfPo
         · split at hok
           · simp at hok
           · have h := Except.ok.inj hok; injection h with h; subst h
-            exact scanFlowSequenceEnd_corr sc sp hcorr
+            exact scanFlowSequenceEnd_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true }))
     · split at hok
       · have h := Except.ok.inj hok; injection h with h; subst h
-        exact scanFlowMappingStart_corr sc sp hcorr
+        exact scanFlowMappingStart_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true }))
       · split at hok
         · split at hok
           · simp at hok
@@ -186,19 +193,19 @@ lemma scanNextToken_dispatchFlowIndicators_corr (sc : ScannerState) (sp : SurfPo
             · split at hok
               · simp at hok
               · have h := Except.ok.inj hok; injection h with h; subst h
-                exact scanFlowMappingEnd_corr sc sp hcorr
+                exact scanFlowMappingEnd_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true }))
         · split at hok
           · split at hok
             · simp at hok
             · split at hok
               · simp at hok
               · have h := Except.ok.inj hok; injection h with h; subst h
-                exact scanFlowEntry_corr sc sp hcorr _ ‹_›
+                exact scanFlowEntry_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) _ ‹_›
           · simp at hok
 
 -- Block indicator dispatch: - ? :
 lemma scanNextToken_dispatchBlockIndicators_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
-    (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState)
+    (hcorr : ScannerSurfCorr sc sp) (hpk : sc.peek? = some c) (s' : ScannerState)
     (hok : scanNextToken_dispatchBlockIndicators sc c = .ok (some s')) :
     ∃ sp', ScannerSurfCorr s' sp' := by
   unfold scanNextToken_dispatchBlockIndicators at hok
@@ -207,22 +214,22 @@ lemma scanNextToken_dispatchBlockIndicators_corr (sc : ScannerState) (sp : SurfP
   · split at hok
     · simp at hok
     · have h := Except.ok.inj hok; injection h with h; subst h
-      exact scanBlockEntry_corr sc sp hcorr _ ‹_›
+      exact scanBlockEntry_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) _ ‹_›
   · split at hok
     · split at hok
       · simp at hok
       · have h := Except.ok.inj hok; injection h with h; subst h
-        exact scanKey_corr sc sp hcorr _ ‹_›
+        exact scanKey_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) _ ‹_›
     · split at hok
       · split at hok
         · simp at hok
         · have h := Except.ok.inj hok; injection h with h; subst h
-          exact scanValue_corr sc sp hcorr _ ‹_›
+          exact scanValue_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) _ ‹_›
       · simp at hok
 
 -- Content dispatch: & * ! | > " ' plain scalars.
 lemma scanNextToken_dispatchContent_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
-    (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState)
+    (hcorr : ScannerSurfCorr sc sp) (hpk : sc.peek? = some c) (s' : ScannerState)
     (hok : scanNextToken_dispatchContent sc c = .ok s') :
     ∃ sp', ScannerSurfCorr s' sp' := by
   unfold scanNextToken_dispatchContent at hok
@@ -236,7 +243,7 @@ lemma scanNextToken_dispatchContent_corr (sc : ScannerState) (sp : SurfPos) (c :
     | error e => simp at hok
     | ok s_a =>
       have h := Except.ok.inj hok; subst h
-      obtain ⟨sp', hcorr'⟩ := scanAnchorOrAlias_corr sc sp hcorr true s_a h_anch
+      obtain ⟨sp', hcorr'⟩ := scanAnchorOrAlias_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) true s_a h_anch
       exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
   · split at hok
     · split at hok   -- item 9e: the property-run guard
@@ -244,7 +251,7 @@ lemma scanNextToken_dispatchContent_corr (sc : ScannerState) (sp : SurfPos) (c :
       split at hok
       · simp at hok
       · -- '*': item 9h peels `validateAliasClose`, then the alias bind.
-        exact scanAnchorOrAlias_corr sc sp hcorr false _ (aliasArm_scan_ok hok)
+        exact scanAnchorOrAlias_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) false _ (aliasArm_scan_ok hok)
     · split at hok
       · -- '!': item-9e property-run guard, then the scanTag bind
         split at hok
@@ -254,16 +261,18 @@ lemma scanNextToken_dispatchContent_corr (sc : ScannerState) (sp : SurfPos) (c :
         | error e => simp at hok
         | ok s_t =>
           have h := Except.ok.inj hok; subst h
-          exact scanTag_corr sc sp hcorr s_t h_tag
+          exact scanTag_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) s_t h_tag
       · split at hok
         · -- '|' or '>': scanBlockScalar returns directly, under the item-9c
           -- `!inFlow` guard (peeled: `.error` cannot equal `.ok`)
-          exact scanBlockScalar_corr sc sp hcorr (peel_blockScalarGuard hok)
+          exact scanBlockScalar_corr sc sp hcorr (by
+            rw [hpk]; rename_i hbs; intro hc
+            simp only [Option.some.injEq] at hc; subst hc; exact absurd hbs (by decide)) (peel_blockScalarGuard hok)
         · split at hok
           · split at hok
             · simp at hok
             · have h := Except.ok.inj hok; subst h
-              obtain ⟨sp', hcorr'⟩ := scanDoubleQuoted_corr sc sp hcorr ‹_›
+              obtain ⟨sp', hcorr'⟩ := scanDoubleQuoted_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) ‹_›
               split
               · exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
               · exact ⟨sp', hcorr'⟩
@@ -271,7 +280,7 @@ lemma scanNextToken_dispatchContent_corr (sc : ScannerState) (sp : SurfPos) (c :
             · split at hok
               · simp at hok
               · have h := Except.ok.inj hok; subst h
-                obtain ⟨sp', hcorr'⟩ := scanSingleQuoted_corr sc sp hcorr ‹_›
+                obtain ⟨sp', hcorr'⟩ := scanSingleQuoted_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) ‹_›
                 split
                 · exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
                 · exact ⟨sp', hcorr'⟩
@@ -383,6 +392,13 @@ lemma scanNextToken_corr (sc : ScannerState) (sp : SurfPos)
     · exact absurd (Except.ok.inj hok) nofun
     · rename_i s_pre c_pre h_pre
       obtain ⟨sp_pre, hcorr_pre⟩ := scanNextToken_preprocess_corr sc sp hcorr s_pre c_pre h_pre
+      have hpk := L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq sc s_pre c_pre h_pre
+      have hpk_ad : (if s_pre.allowDirectives then
+            { s_pre with allowDirectives := false, documentEverStarted := true }
+          else s_pre).peek? = some c_pre := by
+        split
+        · exact hpk
+        · exact hpk
       -- §9.2 dangling-node check (item 133)
       split at hok
       · simp at hok
@@ -394,7 +410,7 @@ lemma scanNextToken_corr (sc : ScannerState) (sp : SurfPos)
       · split at hok
         · rename_i s_str h_str
           have h := Except.ok.inj hok; injection h with h; subst h
-          exact scanNextToken_dispatchStructural_corr s_pre sp_pre c_pre hcorr_pre s_str h_str
+          exact scanNextToken_dispatchStructural_corr s_pre sp_pre c_pre hcorr_pre hpk s_str h_str
         · split at hok
           · simp at hok
           · -- pending-directives check (Fix B)
@@ -413,13 +429,13 @@ lemma scanNextToken_corr (sc : ScannerState) (sp : SurfPos)
               split at hok
               · rename_i s_flow h_flow
                 have h := Except.ok.inj hok; injection h with h; subst h
-                exact scanNextToken_dispatchFlowIndicators_corr _ sp_pre c_pre hcorr_ad s_flow h_flow
+                exact scanNextToken_dispatchFlowIndicators_corr _ sp_pre c_pre hcorr_ad hpk_ad s_flow h_flow
               · split at hok
                 · simp at hok
                 · split at hok
                   · rename_i s_blk h_blk
                     have h := Except.ok.inj hok; injection h with h; subst h
-                    exact scanNextToken_dispatchBlockIndicators_corr _ sp_pre c_pre hcorr_ad s_blk h_blk
+                    exact scanNextToken_dispatchBlockIndicators_corr _ sp_pre c_pre hcorr_ad hpk_ad s_blk h_blk
                   · -- adjacent-value check (item 47)
                     split at hok
                     · simp at hok
@@ -427,7 +443,7 @@ lemma scanNextToken_corr (sc : ScannerState) (sp : SurfPos)
                       · simp at hok
                       · rename_i s_cnt h_cnt
                         have h := Except.ok.inj hok; injection h with h; subst h
-                        exact scanNextToken_dispatchContent_corr _ sp_pre c_pre hcorr_ad s_cnt h_cnt
+                        exact scanNextToken_dispatchContent_corr _ sp_pre c_pre hcorr_ad hpk_ad s_cnt h_cnt
 
 -- When scanNextToken returns .ok none, all input characters are consumed.
 lemma scanNextToken_none_consumed (sc : ScannerState) (sp : SurfPos)
