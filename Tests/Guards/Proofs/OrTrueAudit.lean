@@ -555,7 +555,7 @@ def expectedSupply : List String :=
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingProps[25].h_closeFE relayed [DECLINE=3 FIELD=2 SPLIT=2]",
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingProps[26].h_closeF relayed [DECLINE=3 FIELD=2 SPLIT=2]",
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingProps[27].h_closeFV relayed [DECLINE=3 FIELD=2 SPLIT=2]",
-   "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingProps[29].h_closeFEV relayed [DECLINE=3 FIELD=2 SPLIT=2]",
+   "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingProps[29].h_closeFEV relayed [DECLINE=2 FIELD=2 SPLIT=3]",  -- item 655: one decline is now a case on `ValueTail.openAt` whose arms write the fact (the map-value park's content step)
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingBlockContent[14].h_kslot relayed [SPLIT=7]",
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingBlockContent[15].h_closeF relayed [SPLIT=7]",
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingBlockContent[18].h_seqF relayed [DECLINE=3 SPLIT=4]",
@@ -806,7 +806,7 @@ def expectedConsumers : List String :=
    "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[18].h_kslot spent [cased=6 passed=3]",
    "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[19].h_closeF99 spent [cased=9 passed=0]",
    "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[20].h_frames99 spent [cased=3 passed=3]",
-   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[21].h_closeFV108 spent [cased=6 passed=3]",
+   "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[21].h_closeFV108 spent [cased=7 passed=3]",  -- item 655: +1, the read that feeds `pendingProps.h_closeFEV`
    "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[22].h_framesV108 spent [cased=3 passed=3]",
    "L4YAML.Proofs.StreamAccum.accum_content_on_pendingMapValue_indented[39].h_seqF168 spent [cased=7 passed=0]",
    "L4YAML.Proofs.StreamAccum.bareNodeRoute_or_refused[12].h_tail unreadable [cased=0 passed=0]",
