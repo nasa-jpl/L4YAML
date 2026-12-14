@@ -217,6 +217,8 @@ partial def scanFloors (st : IO.Ref FS) (lem : Name) (stk : Stack) (e : Expr) : 
 -- arm's `pendingBlock.h_closeF` relay of `h_closeF_old`.
 -- 2026-10-29 (item 388): cover-punt 3 → 4 (none) and 5 → 6 (R4) on both trees — the `nv ≤ k` arm's `Or.inr trivial`
 -- cover (frames `[]`); the deltas are unchanged.
+-- 2026-11-26 (actual marked-column correspondence):
+-- The off-column wrapper is retired and its stream funnel leaves the inventory; the remaining proof trees are remeasured.
 def expectedTrees255 : List String :=
     ["none merged=true",
    "R4 merged=true",
@@ -429,7 +431,7 @@ def expectedLine : String :=
   -- 2026-12-03 (item 561): nodes 125599 → 125595 — `scan_content_gives_stream_v2`'s proof term, its seed now `seed_accum` (cause inferred: the only walked proof that changed).
   -- Item 602: nodes 126759 → 126840, floorNodes 35308 → 35417 — the `h_mapFV108` cover relay's proof terms; no row moved.
   -- Item 608: floorLits 116 → 124, var 98 → 106, monoIndex 11 → 13, monoIndexLemmas 7 → 8, nodes 127133 → 128931, floorNodes 37332 → 38722 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV` (see `expectedFloorLits`, `expectedTransports`).
-  "rows=128 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=124 own=12 lit=6 var=106 ownLemmas=2 scanned=38 monoIndex=13 monoIndexLemmas=8 floorCons=4 floorConsLemmas=2 floorPopTo=2 floorPopToLemmas=2 leOfMem=0 coveredPopTo=2 coveredPopToLemmas=2 raiseFloor=0 dedupHead=3 dedupHeadLemmas=3 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=128993 floorNodes=38761"
+  "rows=128 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=124 own=12 lit=6 var=106 ownLemmas=2 scanned=38 monoIndex=13 monoIndexLemmas=8 floorCons=4 floorConsLemmas=2 floorPopTo=2 floorPopToLemmas=2 leOfMem=0 coveredPopTo=2 coveredPopToLemmas=2 raiseFloor=0 dedupHead=3 dedupHeadLemmas=3 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=129851 floorNodes=38763"
 
 /-! ## §4 The reading -/
 
@@ -494,7 +496,7 @@ run_cmd Lean.Elab.Command.liftTermElabM do
         cd := { cd with lemParams := cd.lemParams.insert n ps, consts := cd.consts.insert n }
     | _ => pure ()
   for (l, p) in [(``indicator_open_map, `h_stream_land), (``colon_open_map_explicit, `h_stream_mid),
-      (``block_dispatch_deferred_stamp_offcol, `h_stream), (``block_dispatch_deferred_stamp_nopack, `h_stream)] do
+      (``block_dispatch_deferred_stamp_nopack, `h_stream)] do
     let some ci := env.find? l | throwError "{l}: missing"
     let some idx := ci.type.getForallBinderNames.toArray.findIdx? (· == p) | throwError "{l}.{p}: missing"
     cd := { cd with funnels := cd.funnels.insert l (idx, p), consts := cd.consts.insert l }
@@ -650,5 +652,3 @@ rootMonoCaller={if rootMonoCaller then 1 else 0} rootMonoSite={if rootMonoSite t
     throwError "PaidLeafDelta moved:\n  got      {got}\n  expected {expectedLine}"
 
 end Tests.Guards.PaidLeafDelta
-
--- 2026-11-26: snapshots remeasured after the root key-slot payment from actual scanner columns.

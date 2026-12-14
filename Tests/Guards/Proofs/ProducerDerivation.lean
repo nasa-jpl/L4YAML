@@ -346,7 +346,7 @@ def expectedCensus : String :=
 -- 2026-12-13 (item 645): corrHyp 734 → 736 — `scanNextToken_scanBase` and `scanLoop_scanBase` (`ForbiddenFree.lean`) hold a cursor tie and conclude a document base, not a stream.
 -- 2026-12-13 (item 644, over item 646): corrHyp 738 → 742 — four more declarations hold a correspondence hypothesis and conclude no stream; `not_breakBetween_of_line` and `advance_crlf_corr` are among them, the full four were not read off.
 -- 2026-12-13 (item 646): corrHyp 736 → 738 — `ScanBase.extend` and `BaseFree.back` (`ForbiddenFree.lean`) hold a cursor tie and conclude a document base and the `[206]` premise, not a stream.
-  "corrHyp=742 streamConcl=93 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+  "corrHyp=741 streamConcl=92 both=44 free=0 pairConcl=2 held=3 pairAny=9"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=
@@ -373,7 +373,7 @@ def expectedHeldOnThreads : String := "onProdThread=0 onThread=0"
 def expectedProdThread : String :=
 -- 2026-12-03 (item 555): prodThread 24 → 27 — `flow_fold_step`, `scanLoop_trace_of_gap`, `scan_trace_of_gap` join it.
 -- 2026-12-03 (item 555, on the base with item 563): +1 — `parseYaml_of_gap` (Converse) calls `scan_trace_of_gap`, which this item makes a dependent through `flow_fold_step`.
-  "prodThread=30 rings=9 withCorr=19 covered=0"  -- item 569: +1 with the thread (`parse_iff_grammar_of_gap` calls `scan_trace_of_gap`); item 561: +1 with the thread (`SDepth0.step`); 2026-11-13 (item 489): +1 with the thread, `accum_step_content_pairB` holds `h_corr`; 2026-11-14 (item 490): +1, `accum_step_content_pairK` holds `h_corr`
+  "prodThread=29 rings=9 withCorr=18 covered=0"  -- item 569: +1 with the thread (`parse_iff_grammar_of_gap` calls `scan_trace_of_gap`); item 561: +1 with the thread (`SDepth0.step`); 2026-11-13 (item 489): +1 with the thread, `accum_step_content_pairB` holds `h_corr`; 2026-11-14 (item 490): +1, `accum_step_content_pairK` holds `h_corr`
 
 /-- The first ring — the four definitions `--end producer` breaks, which is
     the same four this walk reads.
@@ -386,8 +386,7 @@ def expectedProdThread : String :=
 def expectedProdRing1 : List Name :=
   [`L4YAML.Proofs.StreamAccum.accum_content_pending,
    `L4YAML.Proofs.StreamAccum.block_dispatch_deferred_inline,
-   `L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack,
-   `L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol]
+   `L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack]
 
 /-- **The producer's thread leaves β.5's bill and the supplier's does not.**
     Item 240 measured `thread \ T = []`; this is the other side. -/
@@ -397,7 +396,7 @@ def expectedProdRing1 : List Name :=
 -- 2026-11-11 (item 484): `accum_step_content_core` joins both the producer's thread and T (prodInT=11 prodOutsideT=9 union=23 unionOutsideT=9 → prodInT=12 prodOutsideT=9 union=24 unionOutsideT=9).
 -- 2026-11-15 (item 520): union 26 → 27 — `accum_step_flow_pairK` joins the thread ∪ producers set inside T.
 -- 2026-12-03 (item 558): union 32 → 33 — `flow_open_step` joins the thread ∪ producers set inside T; prodInT unmoved.
-def expectedProdInT : String := "prodInT=21 prodOutsideT=9 union=40 unionOutsideT=9"  -- item 569: +1, `parse_iff_grammar_of_gap` calls `scan_trace_of_gap`  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`  -- item 561: prodInT 19 → 20, union 33 → 34 (`SDepth0.step`); 2026-11-13 (item 489): +1 in T with the thread; 2026-11-14 (item 490): +1 (`accum_step_content_pairK`)
+def expectedProdInT : String := "prodInT=21 prodOutsideT=8 union=39 unionOutsideT=8"  -- item 569: +1, `parse_iff_grammar_of_gap` calls `scan_trace_of_gap`  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`  -- item 561: prodInT 19 → 20, union 33 → 34 (`SDepth0.step`); 2026-11-13 (item 489): +1 in T with the thread; 2026-11-14 (item 490): +1 (`accum_step_content_pairK`)
 
 /-- **The ~~seven~~ nine, named.**  Three wrappers that partition the escape's
     own applications, four `accum_block_on_*` arms, and (DOCS item 287) the two
@@ -414,7 +413,6 @@ def expectedProdOutsideT : List Name :=
    `L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent,
    `L4YAML.Proofs.StreamAccum.block_dispatch_deferred_inline,
    `L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack,
-   `L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol,
    `L4YAML.Proofs.StreamAccum.colon_fires_implicit_key,
    `L4YAML.Proofs.StreamAccum.colon_fires_props_key]
 

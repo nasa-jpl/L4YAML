@@ -41,6 +41,8 @@ open Scripts.Path.CapstonePath
 -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
 -- 2026-11-17 (item 524, the deletion): the StreamAccum-reached totals shrink by the three `StreamAccum` preservation lemmas
 -- (`allowDirectives_update_implicitValueLine`, `ad_implicitValueLine`, `ad_docStartLine`) deleted on the owner's ruling; positions / on / off unmoved.
+-- 2026-11-26 (actual marked-column correspondence):
+-- The two marker h_vpack supplies cover the actual empty domain: direct pack declines 6 → 4. All seven ON positions remain.
 def expectedSummary : String :=
 -- Item 519: off-honest 92 → 91, off-unread 55 → 56, on 8 → 6, off 43 → 41, unrooted-arms 89 → 93, arms 238 → 237 —
 -- the four flow-close `Classical.em` splits are gone (PAID from `vslot`), the open's three ladders with them; shrink-only.
@@ -50,14 +52,14 @@ def expectedSummary : String :=
   -- Item 604: positions 253 → 256, unresolved 68 → 71, on the owner's word (2026-12-10) — the nested cover `∨ True` of `h_resV_land` at the three openers (see `OrTrueAudit`); reached +1 / +1 (`resume_cover_of_indicator`).
   -- Item 608: positions 256 → 258, unresolved 71 → 73, on the owner's word (2026-12-10) — the nested cover `∨ True` of `pendingProps.h_closeFEV` and of `accum_block_on_closeThenBlock.h_valFV` (see `OrTrueAudit`).
   -- Item 645: streamAccum-reached 1193/1304 → 1190/1301 — `ofList_utf8ByteSize`, `corr_isValid` and `corr_offset_le` move to `CouplingBridge.lean`.
-  "positions=258 on=7 off=178 unresolved=73 on-drop=3 on-via=0 on-relay=4 on-conclusion=0 off-honest=90 off-unread=55 off-conclusion=19 off-unreached=0 on-drop-nested=0 on-via-nested=0 on-relay-nested=0 off-honest-nested=14 nested-unresolved=73 on-by-alt: True=0 PackAlt=7 PackAltG=0 off-by-alt: True=122 PackAlt=49 PackAltG=7 pack-declines: on=5 off=39 consumed=scan_content_gives_stream_v2 streamAccum-reached=1190/1301 unrooted-arms=94 arms=228 relays=138 drop-set=8/8"
+  "positions=258 on=7 off=178 unresolved=73 on-drop=3 on-via=0 on-relay=4 on-conclusion=0 off-honest=90 off-unread=55 off-conclusion=19 off-unreached=0 on-drop-nested=0 on-via-nested=0 on-relay-nested=0 off-honest-nested=14 nested-unresolved=73 on-by-alt: True=0 PackAlt=7 PackAltG=0 off-by-alt: True=122 PackAlt=49 PackAltG=7 pack-declines: on=3 off=39 consumed=scan_content_gives_stream_v2 streamAccum-reached=1189/1300 unrooted-arms=94 arms=230 relays=138 drop-set=7/8"
 
 def expectedOn : List String :=
   -- Item 519: the four flow-close splits are PAID from `vslot` (shrink: `pendingContent.h_vpack` on-relay DECLINE 4 → 2).
   ["L4YAML.Proofs.StreamAccum.PendingNode.pendingContent[9].h_vpack top ∨ PackAlt on-relay DECLINE=2",
    "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent[13].h_kslot top ∨ PackAlt on-relay",
    "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlock[10].h_kslot top ∨ PackAlt on-relay",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock[10].h_vpack top ∨ PackAlt on-drop DECLINE=3",
+   "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock[10].h_vpack top ∨ PackAlt on-drop DECLINE=1",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock[13].h_kslot top ∨ PackAlt on-drop",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[16].h_kslot top ∨ PackAlt on-drop",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent[16].h_vpack top ∨ PackAlt on-relay"]
