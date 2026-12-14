@@ -39,7 +39,10 @@ def declaredGaps : List (Nat × String) :=
    (442, "item-445-2026-11-06"),
    -- 662: the verdict lane's item (`[206]` priced on the trace grammar), in review; remove this row
    -- when it lands.
-   (662, "item-664-2026-12-14")]
+   (662, "item-664-2026-12-14"),
+   -- 665, 666: the step-4 lane's and the verdict lane's items, in flight; remove each when it lands.
+   (665, "item-667-2026-12-14"),
+   (666, "item-667-2026-12-14")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where

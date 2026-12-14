@@ -35101,6 +35101,155 @@ def testShapePerRefusal (state : IO.Ref TestCollector) : IO Unit := do
   check state "P264 G3 the words: 26 + 9 owed rows, 6568 accepted, all paid" P264.g3
   check state "P264 G4 the grid: 2 refusals, both paid; 6036 accepted, all paid" P264.g4
 end P264Test
+
+namespace P267
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.CouplingBridge
+/-! **Priority 267 (item 667): `OpenFinished` priced.**  It asks for the stream "once `[79]` closes
+the events" from a position a white run before the cursor.  Where no `[79]` starts at the cursor
+(right of column 0, before a white run and a character that is neither a break nor `#`) the stream is
+never owed and the side holds (`openFinished_vacuous`).  The block steps are counted by that premise
+on the state before them. -/
+
+def W (c : Char) : Prop := c = ' ' ∨ c = '\t'
+
+/-- A white run inside `ws ++ c :: rest` (`c` not white) stops inside `ws`. -/
+lemma star_white {c : Char} {rest : List Char} (hc : ¬ W c) :
+    ∀ (ws : List Char) (col : Nat) (s' : SurfPos), (∀ w ∈ ws, W w) →
+      GStar SSWhite ⟨ws ++ c :: rest, col⟩ s' → ∃ ws', (∀ w ∈ ws', W w) ∧ s'.chars = ws' ++ c :: rest
+  | [], col, s', _, h => by
+    cases h with
+    | nil => exact ⟨[], by simp, rfl⟩
+    | cons _ _ _ h1 _ => cases h1 <;> simp_all [W]
+  | w :: ws, col, s', hw, h => by
+    cases h with
+    | nil => exact ⟨w :: ws, hw, rfl⟩
+    | cons _ _ _ h1 h2 =>
+      have hws : ∀ x ∈ ws, W x := fun x hx => hw x (List.mem_cons_of_mem _ hx)
+      cases h1 with
+      | space => exact star_white hc ws _ _ hws h2
+      | tab => exact star_white hc ws _ _ hws h2
+
+/-- No break and no end of input at a position whose rest is whites then a non-break. -/
+lemma no_bcomment {c : Char} {rest : List Char} {p s' : SurfPos} (hn : c ≠ '\n') (hr : c ≠ '\r')
+    (h : SBComment p s') : ∀ ws : List Char, p.chars = ws ++ c :: rest → (∀ w ∈ ws, W w) → False := by
+  cases h with
+  | «break» _ _ hb =>
+    cases hb <;>
+    · intro ws he hw
+      cases ws with
+      | nil => simp at he; obtain ⟨rfl, _⟩ := he; first | exact hn rfl | exact hr rfl
+      | cons w ws => simp at he; obtain ⟨rfl, _⟩ := he; have := hw _ (List.mem_cons_self ..); simp [W] at this
+  | eof => intro ws he; simp at he
+
+/-- No comment text there either, the character not being `#`. -/
+lemma no_text {c : Char} {rest : List Char} {p s' : SurfPos} (hh : c ≠ '#')
+    (h : SCNbCommentText p s') : ∀ ws : List Char, p.chars = ws ++ c :: rest → (∀ w ∈ ws, W w) → False := by
+  cases h with
+  | mk =>
+    intro ws he hw
+    cases ws with
+    | nil => simp at he; exact hh he.1.symm
+    | cons w ws => simp at he; obtain ⟨rfl, _⟩ := he; have := hw _ (List.mem_cons_self ..); simp [W] at this
+
+/-- No `[79]` starts right of column 0 before a white run and a character that is neither white, a
+break nor `#`. -/
+lemma no_comments {c : Char} {rest ws : List Char} {col : Nat} {s' : SurfPos}
+    (hw : ∀ w ∈ ws, W w) (h0 : col ≠ 0) (hc : ¬ W c) (hn : c ≠ '\n') (hr : c ≠ '\r') (hh : c ≠ '#') :
+    ¬ SSLComments ⟨ws ++ c :: rest, col⟩ s' := by
+  intro h
+  generalize hp : (⟨ws ++ c :: rest, col⟩ : SurfPos) = p at h
+  cases h with
+  | withComment _ s₁ _ hb _ =>
+    subst hp
+    cases hb with
+    | withSep a b _ hsep hopt hbc =>
+      have key : ∃ ws', (∀ w ∈ ws', W w) ∧ a.chars = ws' ++ c :: rest := by
+        cases hsep with
+        | whites =>
+          rename_i hpl
+          cases hpl with
+          | mk => rename_i h1 h2; exact star_white hc ws col a hw (.cons _ _ _ h1 h2)
+        | startOfLine => exact (h0 rfl).elim
+      obtain ⟨ws', hw', ha⟩ := key
+      cases hopt with
+      | none => exact no_bcomment hn hr hbc ws' ha hw'
+      | some => rename_i ht; exact no_text hh ht ws' ha hw'
+    | noSep _ hb => exact no_bcomment hn hr hb ws rfl hw
+  | startOfLine chars _ _ => simp only [SurfPos.mk.injEq] at hp; exact h0 hp.2
+
+/-- `OpenFinished` holds at every cursor past the input's start and right of column 0 whose rest is
+a white run and a character that is neither white, a break nor `#`: no `[79]` starts there, so the
+stream it asks for is never owed. -/
+lemma openFinished_vacuous {sp_start : SurfPos} {sc : ScannerState} {c : Char} {rest ws : List Char} {col : Nat}
+    (h : ScannerSurfCorr sc ⟨ws ++ c :: rest, col⟩) (hoff : 0 < sc.offset)
+    (hw : ∀ w ∈ ws, W w) (h0 : col ≠ 0) (hc : ¬ W c) (hn : c ≠ '\n') (hr : c ≠ '\r') (hh : c ≠ '#') :
+    OpenFinished sp_start sc :=
+  ⟨_, _, h, fun _ hx => (no_comments hw h0 hc hn hr hh hx).elim, .nil _, hoff⟩
+
+/-- The first character behind the white run at the cursor, with the run's length. -/
+def behindWhites (sc : ScannerState) : Nat → Nat → Option (Nat × Char)
+  | 0, _ => none
+  | f+1, k => match sc.peekAt? k with
+    | some c => if c == ' ' || c == '\t' then behindWhites sc f (k+1) else some (k, c)
+    | none => none
+
+/-- `openFinished_vacuous`'s premises, read off the state. -/
+def vac (sc : ScannerState) : Bool :=
+  0 < sc.offset && sc.col != 0 &&
+    match behindWhites sc 4096 0 with
+    | some (_, c) => c != '\n' && c != '\r' && c != '#'
+    | none => false
+
+/-- Per arm of the block steps: (steps; park state where `openFinished_vacuous` applies; of those, on a
+non-empty white run; landing off column 0, where `keyResidue_vacuous` applies). -/
+def tally (rows : List String) : List (String × Nat × Nat × Nat × Nat) := Id.run do
+  let mut m : List (String × Nat × Nat × Nat × Nat) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          let arm := P180.armOf pre post
+          let v := if vac pre then 1 else 0
+          let w := if vac pre && (pre.peek? == some ' ' || pre.peek? == some '\t') then 1 else 0
+          let k := match scanNextToken_preprocess pre with
+            | .ok (some (prep, _)) => if prep.col != 0 then 1 else 0
+            | _ => 0
+          m := match m.find? (·.1 == arm) with
+            | some _ => m.map fun (a, n, x, y, z) => if a == arm then (a, n+1, x+v, y+w, z+k) else (a, n, x, y, z)
+            | none => m ++ [(arm, 1, v, w, k)]
+    | none => pure ()
+  return m
+def corpus := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- the 1260 block steps: `OpenFinished` holds outright before 477 (337 content, 125 `:`, 13 `-`, 2 `?`),
+-- 355 of them across a white run; 529 landings are off column 0 (`P263.keyResidue_vacuous`)
+#guard corpus == [("content", 666, 337, 337, 368), ("colon", 171, 125, 3, 127), ("docStart", 115, 0, 0, 0),
+  ("docEnd", 97, 0, 0, 0), ("dash", 118, 13, 13, 31), ("question", 29, 2, 2, 3), ("directive", 64, 0, 0, 0)]
+#guard tally ["a: b", "a: # c\n  b", "a:\tb", "- a\n- b", "a:  b"] ==
+  [("content", 10, 5, 5, 6), ("colon", 4, 4, 0, 4), ("dash", 2, 0, 0, 0)]
+def total (f : String × Nat × Nat × Nat × Nat → Nat) : Nat := (corpus.map f).foldl (· + ·) 0
+def g1 : Bool := total (·.2.1) == 1260 && total (·.2.2.1) == 477 && total (·.2.2.2.1) == 355 &&
+  total (·.2.2.2.2) == 529
+-- controls: behind a finished node at a line's end (`c` of `a: b⏎c: d`: 2 of the 4 content steps),
+-- and before a comment, the premise fails
+def g2 : Bool := tally ["a: b\nc: d"] == [("content", 4, 2, 2, 2), ("colon", 2, 2, 0, 2)] &&
+  tally ["a: # c\n  b"] == [("content", 2, 0, 0, 1), ("colon", 1, 1, 0, 1)]
+#guard g1 && g2
+
+/-- The premise on a concrete rest: no `[79]` between a `:` and its value on the same line. -/
+example {s' : SurfPos} : ¬ SSLComments ⟨[' ', 'b'], 2⟩ s' :=
+  no_comments (ws := [' ']) (by simp [W]) (by decide) (by simp [W]) (by decide) (by decide) (by decide)
+/-- Control: at a line's end `[79]` starts, so the lemma's premise is needed. -/
+example : SSLComments ⟨['\n', 'b'], 2⟩ ⟨['b'], 0⟩ :=
+  .withComment _ _ _ (.noSep _ _ (.break _ _ (.lf _ _))) (.nil _)
+end P267
+namespace P267Test
+def testOpenFinished (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P267 G1 the 1260 block steps: `OpenFinished` holds outright before 477, 529 landings off column 0" P267.g1
+  check state "P267 G2 controls: the premise fails behind a line's end and before a comment" P267.g2
+end P267Test
 namespace P256Test
 def testFramesKeyGap (state : IO.Ref TestCollector) : IO Unit := do
   check state "P256 G1 the corpus' 247 base opens all land right of the top level: none on a mapping level's column, none elsewhere at or left of it" P256.g1
@@ -35777,6 +35926,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P263Test.testColonSide state
   P260Test.testScansPerRefusal state
   P264Test.testShapePerRefusal state
+  P267Test.testOpenFinished state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
