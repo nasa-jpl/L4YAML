@@ -98,16 +98,21 @@ lemma consumeNewline_break_prod (sc : ScannerState) (sp : SurfPos) (c : Char)
       corr_of_needIndentCheck_update true (advance_newline_corr sc rest hcorr hmore)⟩
   · -- '\r'
     simp only [hpeek]
-    have hadv := advance_cr_corr sc rest hcorr hmore
+    have hpk := advance_peek_of_corr sc '\r' rest sc.col hcorr hmore
     split
     · -- CRLF
       rename_i hpeek2
-      have hmore2 := peek_some_hasMore sc.advance '\n' hpeek2
-      obtain ⟨rest2, hchars2⟩ := peek_some_chars sc.advance ⟨rest, 0⟩ '\n' hadv hpeek2
-      subst hchars2
+      rw [hpeek2] at hpk
+      obtain ⟨rest2, rfl⟩ : ∃ rest2, rest = '\n' :: rest2 := by
+        cases rest with
+        | nil => simp at hpk
+        | cons d r => exact ⟨r, by simp at hpk; rw [hpk]⟩
+      have hskip := advance_crlf_corr sc rest2 hcorr hmore
       exact ⟨⟨rest2, 0⟩, SBBreak.crLf rest2 sc.col, rfl,
-        corr_of_needIndentCheck_update true (skip_byte_corr sc.advance '\n' rest2 0 hadv hmore2 (Or.inl (by simp [isLineFeedProp])) hadv.col_eq.symm)⟩
+        corr_of_needIndentCheck_update true hskip⟩
     · -- lone CR
+      rename_i hpeek2
+      have hadv := advance_cr_corr sc rest hcorr hmore (by rw [← hpk]; exact hpeek2)
       exact ⟨⟨rest, 0⟩, SBBreak.cr rest sc.col, rfl,
         corr_of_needIndentCheck_update true hadv⟩
 
@@ -1621,7 +1626,7 @@ lemma collectAnchorNameLoop_peekBack (fuel : Nat) :
         have hpb := advance_peekBack_eq_peek hcorr_c hmore hnl hcr
         have hflag : (isWhiteSpaceBool c || isLineBreakBool c || c == '\uFEFF') = false := by
           simp [hws, hbr, hbom]
-        obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr
+        obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
         rcases ih sc.advance sp' (name.push c) hcorr' with heq | ⟨c2, hpb2, hflag2⟩
         · exact Or.inr ⟨c, by rw [heq]; exact hpb, hflag⟩
         · exact Or.inr ⟨c2, hpb2, hflag2⟩
@@ -1656,7 +1661,7 @@ lemma scanAnchorOrAlias_peekBack {sc : ScannerState} {sp : SurfPos} {marker : Ch
   subst hsp_eq
   have hmore := L4YAML.Proofs.ScalarProduction.peek_some_has_more hpeek
   have hpb0 := advance_peekBack_eq_peek hcorr hmore hnl hcr
-  obtain ⟨sp_adv, hcorr_adv⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc _ hcorr
+  obtain ⟨sp_adv, hcorr_adv⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc _ hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
   have hloop := collectAnchorNameLoop_peekBack (sc.inputEnd - sc.advance.offset)
     sc.advance sp_adv "" hcorr_adv
   unfold scanAnchorOrAlias at hok; dsimp only [] at hok
@@ -1723,7 +1728,7 @@ lemma collectVerbatimTagLoop_peekBack (fuel : Nat) :
         have hpb := advance_peekBack_of_peek hcorr hpk
           (fun h => by subst h; exact absurd hflag (by decide))
           (fun h => by subst h; exact absurd hflag (by decide))
-        obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr
+        obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
         rcases ih sc.advance sp' (uri.push c) hcorr' with heq | ⟨c2, hpb2, hflag2⟩
         · exact Or.inr ⟨c, by rw [heq]; exact hpb, hflag⟩
         · exact Or.inr ⟨c2, hpb2, hflag2⟩
@@ -1749,7 +1754,7 @@ lemma collectTagSuffixLoop_peekBack (fuel : Nat) :
         have hpb := advance_peekBack_of_peek hcorr hpk
           (fun h => by subst h; exact absurd hflag (by decide))
           (fun h => by subst h; exact absurd hflag (by decide))
-        obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr
+        obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
         rcases ih sc.advance sp' (suffix.push c) hcorr' with heq | ⟨c2, hpb2, hflag2⟩
         · exact Or.inr ⟨c, by rw [heq]; exact hpb, hflag⟩
         · exact Or.inr ⟨c2, hpb2, hflag2⟩
@@ -1769,7 +1774,7 @@ lemma collectTagHandleLoop_peekBack (fuel : Nat) :
     unfold collectTagHandleLoop
     split
     · have hpk : sc.peek? = some '!' := by assumption
-      obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr
+      obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
       exact ⟨⟨sp', hcorr'⟩,
         Or.inr ⟨'!', advance_peekBack_of_peek hcorr hpk (by decide) (by decide), by decide⟩⟩
     · rename_i c _ _
@@ -1780,7 +1785,7 @@ lemma collectTagHandleLoop_peekBack (fuel : Nat) :
         have hpb := advance_peekBack_of_peek hcorr hpk
           (fun h => by subst h; exact absurd hflag (by decide))
           (fun h => by subst h; exact absurd hflag (by decide))
-        obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr
+        obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
         obtain ⟨hc, hrest⟩ := ih sc.advance sp' (chars.push c) hcorr'
         refine ⟨hc, ?_⟩
         rcases hrest with heq | ⟨c2, hpb2, hflag2⟩
@@ -1798,13 +1803,13 @@ lemma scanTag_peekBack {sc : ScannerState} {sp : SurfPos}
     ∃ c, s'.peekBack? = some c ∧
       (isWhiteSpaceBool c || isLineBreakBool c || c == '\uFEFF') = false := by
   have hpb_bang := advance_peekBack_of_peek hcorr hpeek (by decide) (by decide)
-  obtain ⟨sp1, hcorr1⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr
+  obtain ⟨sp1, hcorr1⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
   unfold scanTag at hok; dsimp only [] at hok
   split at hok
   · -- `!<uri>`
     have hpk : sc.advance.peek? = some '<' := by assumption
     have hpb_lt := advance_peekBack_of_peek hcorr1 hpk (by decide) (by decide)
-    obtain ⟨sp2, hcorr2⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr _ _ hcorr1
+    obtain ⟨sp2, hcorr2⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr _ _ hcorr1 (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
     have hloop := collectVerbatimTagLoop_peekBack
       (sc.currentPos.offset + sc.advance.inputEnd - sc.advance.advance.offset)
       sc.advance.advance sp2 "" hcorr2
@@ -1823,7 +1828,7 @@ lemma scanTag_peekBack {sc : ScannerState} {sp : SurfPos}
   · -- `!!suffix`
     have hpk : sc.advance.peek? = some '!' := by assumption
     have hpb_bang2 := advance_peekBack_of_peek hcorr1 hpk (by decide) (by decide)
-    obtain ⟨sp2, hcorr2⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr _ _ hcorr1
+    obtain ⟨sp2, hcorr2⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr _ _ hcorr1 (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
     have hloop := collectTagSuffixLoop_peekBack
       (sc.currentPos.offset + sc.advance.inputEnd - sc.advance.advance.offset)
       sc.advance.advance sp2 "" hcorr2

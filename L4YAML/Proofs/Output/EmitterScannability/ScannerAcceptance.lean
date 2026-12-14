@@ -255,7 +255,8 @@ lemma ScannerSurfCorr_transfer {sc sc' : ScannerState}
     (h_offset : sc'.offset = sc.offset)
     (h_inputEnd : sc'.inputEnd = sc.inputEnd)
     (h_col : sc'.col = sc.col)
-    (h_indents : sc'.indents = sc.indents) :
+    (h_indents : sc'.indents = sc.indents)
+    (h_line : sc'.line = sc.line) :
     ScannerSurfCorr sc' sp := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [h_input, h_offset]; exact hcorr.chars_from
@@ -266,7 +267,7 @@ lemma ScannerSurfCorr_transfer {sc sc' : ScannerState}
     have hi' : i < sc.indents.size := h_indents ▸ hi
     have heq : sc'.indents[i]'hi = sc.indents[i]'hi' := by congr 1
     rw [heq]; exact hcorr.indent_cols_nonneg i hi' h0
-  · rw [h_input, h_col]; exact hcorr.line_col
+  · rw [h_input, h_col, h_line]; exact hcorr.line_col
 
 -- emitScalar decomposes as ['"'] ++ escaped ++ ['"']
 lemma emitScalar_toList (content : String) :

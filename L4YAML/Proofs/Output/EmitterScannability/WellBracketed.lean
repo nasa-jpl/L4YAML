@@ -3124,6 +3124,7 @@ lemma scanNextToken_flow_scalar_filtered_push_content (s : ScannerState)
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_inputEnd s)
       h_ad_col
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_indents s)
+      (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_line s)
   have h_tokens_push : s'.tokens
       = s_ad.tokens.push ⟨s_ad.currentPos, .scalar content .doubleQuoted, s_ad.currentPos⟩ := by
     cases h_dq_eq : scanDoubleQuoted s_ad with
