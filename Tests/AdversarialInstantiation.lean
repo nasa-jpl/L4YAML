@@ -35727,6 +35727,21 @@ def g3 : Bool := seven.all refused
 other five each hold one, so the narrowing's lemma says nothing of them. -/
 def g4 : Bool := seven.map (fun i => !i.toList.contains '-' && !i.toList.contains '.') ==
   [true, true, false, true, false, false, true]
+/-- G5: the tab cause is the plain scalar after it — a tab before a flow collection, a quoted scalar or
+a property at the start of the stream is accepted (suite 6CA3, Q5MG are the first two shapes). -/
+def g5 : Bool := ["\t[]", "\t{}", "\t\"a\"", "\t'a'", "\t&x a", "\t!!str a", "\ta"].map refused ==
+  [false, false, false, false, false, false, true]
+/-- G6: the byte order mark cause is any mark but the stream's first — one mark is accepted, a second
+is refused before a document, alone, before a comment's successor, and after a `...`. -/
+def g6 : Bool := ["\uFEFFa", "\uFEFF\uFEFF", "\uFEFF#c\n\uFEFFa", "a\n...\n\uFEFFb"].map refused ==
+  [false, true, true, true]
+/-- G7: the directive causes' neighbours — a named handle declared twice is refused as the primary one
+is; one `%TAG !`, one `%YAML`, a reserved name and `%TAG !` with no prefix are accepted. -/
+def g7 : Bool := ["%TAG !e! a\n%TAG !e! a\n---", "%TAG ! a\n---", "%YAML 1.2\n---", "%FOO\n---", "%TAG !\n---"].map
+  refused == [true, false, false, false, false]
+/-- G8: with the separation `[211]` asks for, the anchor pair is accepted; the alias is refused, the
+marker resetting the anchors. -/
+def g8 : Bool := ["&a\n--- &b", "&a\n...\n&b", "&a\n--- *a"].map refused == [false, false, true]
 end P265
 namespace P265Test
 def testExceptionsByCause (state : IO.Ref TestCollector) : IO Unit := do
@@ -35734,6 +35749,10 @@ def testExceptionsByCause (state : IO.Ref TestCollector) : IO Unit := do
   check state "P265 G2 the quiet premise fails at an alias and at a named handle, holds at built-in handles" P265.g2
   check state "P265 G3 the parser refuses all seven" P265.g3
   check state "P265 G4 no `-` and no `.`: the two bare-document inputs, ⇥a and the doubled byte order mark" P265.g4
+  check state "P265 G5 a tab at the stream's start is refused before a plain scalar only" P265.g5
+  check state "P265 G6 a byte order mark is accepted only as the stream's first character" P265.g6
+  check state "P265 G7 a repeated named %TAG is refused; single and reserved directives are accepted" P265.g7
+  check state "P265 G8 the anchor pair is accepted once a marker separates it; the alias across the marker is refused" P265.g8
 end P265Test
 namespace P256Test
 def testFramesKeyGap (state : IO.Ref TestCollector) : IO Unit := do
