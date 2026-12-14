@@ -700,6 +700,24 @@ lemma scanNextToken_flow_value (s : ScannerState)
       (by rw [h_tok_char]; decide)
       (by rw [h_tok_char]; decide)]
     rw [h_tok_col]
+  have h_final_line : s_final.line = s.advance.line := by
+    have h_s_char : String.Pos.Raw.get s.input ⟨s.offset⟩ = ':' := by
+      have h_pk := h_pk_colon; unfold ScannerState.peek? at h_pk
+      simp only [show s.offset < s.inputEnd from h_lt_colon, ite_true] at h_pk
+      exact Option.some.inj h_pk
+    have h_tok_input : s_tok.input = s.input := by
+      show s_prep.input = s.input; rw [h_prep_input, h_ad_input]
+    have h_tok_offset : s_tok.offset = s.offset := by
+      show s_prep.offset = s.offset; rw [h_prep_offset, h_ad_offset]
+    have h_tok_inputEnd : s_tok.inputEnd = s.inputEnd := by
+      show s_prep.inputEnd = s.inputEnd; rw [h_prep_inputEnd, h_ad_inputEnd]
+    show s_tok.advance.line = s.advance.line
+    rw [advance_line_non_newline s_tok (by rw [h_tok_offset, h_tok_inputEnd]; exact h_lt_colon)
+        (by rw [h_tok_input, h_tok_offset, h_s_char]; decide)
+        (by rw [h_tok_input, h_tok_offset, h_s_char]; decide),
+      advance_line_non_newline s h_lt_colon (by rw [h_s_char]; decide) (by rw [h_s_char]; decide)]
+    show s_prep.line = s.line
+    rw [h_prep_line, h_ad_line]
   refine ⟨s_final, h_snt, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · -- ScannerSurfCorr s_final ⟨' ' :: rest', s_final.col⟩
     exact {
@@ -719,7 +737,7 @@ lemma scanNextToken_flow_value (s : ScannerState)
         rw [h_final_input] at hs
         have h := h_adv_corr.line_col pre' hs
         rw [← h_adv_corr.col_eq] at h
-        rw [h_final_col]; exact h
+        rw [h_final_col, h_final_line]; exact h
     }
   · -- s_final.flowLevel = s.flowLevel
     show s_adv.flowLevel = s.flowLevel
@@ -1668,6 +1686,7 @@ lemma scanNextToken_flow_scalar_savedKey (s : ScannerState)
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_inputEnd s)
       h_ad_col
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_indents s)
+      (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_line s)
   obtain ⟨s_dq, h_dq_eq, _, _, _, _, _, _, _, _, _⟩ :=
     scanDoubleQuoted_flow_ok s_ad content rest h_ad_corr h_ad_flow_true
   have h_sdq_sk : s_dq.simpleKey = s_ad.simpleKey :=

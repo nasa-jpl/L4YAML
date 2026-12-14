@@ -10156,34 +10156,10 @@ lemma dispatchStructural_docStart_noflow {s s' : ScannerState} {c : Char}
 -- Helper: structural dispatch preserves `ScannerSurfCorr` on `some` paths.
 lemma dispatchStructural_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
     {s' : ScannerState}
-    (hcorr : ScannerSurfCorr sc sp)
+    (hcorr : ScannerSurfCorr sc sp) (hpk : sc.peek? = some c)
     (hok : scanNextToken_dispatchStructural sc c = .ok (some s')) :
-    ∃ sp', ScannerSurfCorr s' sp' := by
-  unfold scanNextToken_dispatchStructural at hok
-  simp only [bind, Except.bind, pure, Except.pure] at hok
-  -- Flow indent guard
-  split at hok
-  · -- item 50: the floor refuses outright (the `]`/`}` exemption is gone)
-    simp at hok
-  · -- not inFlow or indent ok; same dispatch
-    split at hok
-    · simp at hok
-    · split at hok
-      · have h := Except.ok.inj hok; injection h with h; subst h
-        exact scanDocumentStart_corr sc sp hcorr
-      · split at hok
-        · split at hok
-          · simp at hok
-          · rename_i s_de hde
-            have h := Except.ok.inj hok; injection h with h; subst h
-            exact scanDocumentEnd_corr sc sp hcorr s_de hde
-        · split at hok
-          · split at hok
-            · simp at hok
-            · rename_i s_dir hdir
-              have h := Except.ok.inj hok; injection h with h; subst h
-              exact scanDirective_corr sc sp hcorr s_dir hdir
-          · simp at hok  -- none
+    ∃ sp', ScannerSurfCorr s' sp' :=
+  ScanStrictCoupling.scanNextToken_dispatchStructural_corr sc sp c hcorr hpk s' hok
 
 -- Helper (4f.2): structural dispatch at a position produces marker evidence.
 -- Every `.ok (some _)` branch of `scanNextToken_dispatchStructural` requires
@@ -10679,7 +10655,7 @@ lemma accum_structural_pending (sc : ScannerState)
   obtain ⟨sp_prep, hcorr_prep⟩ :=
     scanNextToken_preprocess_corr sc sp_scan h_corr s_prep c h_preprocess
   obtain ⟨sp_scan', hcorr_result⟩ :=
-    dispatchStructural_corr s_prep sp_prep c hcorr_prep h_dispatch
+    dispatchStructural_corr s_prep sp_prep c hcorr_prep (preprocess_some_peek h_preprocess) h_dispatch
   have hpeek : s_prep.peek? = some c := preprocess_some_peek h_preprocess
   -- Item 48: the `---` park's flag fact, from the dispatch's own flow-marker
   -- refusal plus preprocessing's block-context clear.
@@ -20739,7 +20715,7 @@ read off that pipeline. -/
 lemma corr_congr {a b : ScannerState} {sp : SurfPos}
     (h_off : b.offset = a.offset) (h_col : b.col = a.col)
     (h_end : b.inputEnd = a.inputEnd) (h_inp : b.input = a.input)
-    (h_ind : b.indents = a.indents)
+    (h_ind : b.indents = a.indents) (h_line : b.line = a.line)
     (h : ScannerSurfCorr a sp) : ScannerSurfCorr b sp := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [h_inp, h_off]; exact h.chars_from
@@ -20747,7 +20723,7 @@ lemma corr_congr {a b : ScannerState} {sp : SurfPos}
   · rw [h_end, h_inp]; exact h.end_eq
   · rw [h_inp, h_off]; exact h.input_prefix
   · rw [h_ind]; exact h.indent_cols_nonneg
-  · rw [h_inp, h_col]; exact h.line_col
+  · rw [h_inp, h_col, h_line]; exact h.line_col
 
 /-- In flow, `scanValuePrepare` moves none of the correspondence fields. -/
 lemma scanValuePrepare_fields {s : ScannerState} (h_flow : s.inFlow = true) :
@@ -21515,7 +21491,7 @@ lemma scanValue_prod (sc : ScannerState) (sp : SurfPos)
       ⟨':' :: rest, sc.col⟩ :=
     corr_congr (by rw [h_prep.1, h_ck.1]) (by rw [h_prep.2.1, h_ck.2.1])
       (by rw [h_prep.2.2.1, h_ck.2.2.1]) (by rw [h_prep.2.2.2.1, h_ck.2.2.2.1])
-      (by rw [h_prep.2.2.2.2.1, h_ck.2.2.2.2.1]) hcorr
+      (by rw [h_prep.2.2.2.2.1, h_ck.2.2.2.2.1]) (by rw [h_prep.2.2.2.2.2.2.2.2.1, h_ck.2.2.2.2.2.2.2.2.1]) hcorr
   have hcorr_at : ScannerSurfCorr (scanValuePrepare (scanValueClearKey sc))
       ⟨':' :: rest, (scanValuePrepare (scanValueClearKey sc)).col⟩ :=
     ⟨hcorr_prep.chars_from, rfl, hcorr_prep.end_eq, hcorr_prep.input_prefix,
@@ -21584,34 +21560,10 @@ lemma scanValue_prod (sc : ScannerState) (sp : SurfPos)
 -- Helper: block indicator dispatch preserves `ScannerSurfCorr` on `some` paths.
 lemma dispatchBlockIndicators_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
     {s' : ScannerState}
-    (hcorr : ScannerSurfCorr sc sp)
+    (hcorr : ScannerSurfCorr sc sp) (hpk : sc.peek? = some c)
     (hok : scanNextToken_dispatchBlockIndicators sc c = .ok (some s')) :
-    ∃ sp', ScannerSurfCorr s' sp' := by
-  unfold scanNextToken_dispatchBlockIndicators at hok
-  simp only [bind, Except.bind, pure, Except.pure] at hok
-  -- c == '-' && !inFlow && isBlockEntryCandidate
-  split at hok
-  · split at hok
-    · simp at hok
-    · rename_i s_be hbe
-      have h := Except.ok.inj hok; injection h with h; subst h
-      exact scanBlockEntry_corr sc sp hcorr s_be hbe
-  -- c == '?' && isKeyCandidate
-  · split at hok
-    · split at hok
-      · simp at hok
-      · rename_i s_k hk
-        have h := Except.ok.inj hok; injection h with h; subst h
-        exact scanKey_corr sc sp hcorr s_k hk
-    -- c == ':' && isValueCandidate
-    · split at hok
-      · split at hok
-        · simp at hok
-        · rename_i s_v hv
-          have h := Except.ok.inj hok; injection h with h; subst h
-          exact scanValue_corr sc sp hcorr s_v hv
-      -- none (fallthrough)
-      · simp at hok
+    ∃ sp', ScannerSurfCorr s' sp' :=
+  ScanStrictCoupling.scanNextToken_dispatchBlockIndicators_corr sc sp c hcorr hpk s' hok
 
 -- Block entry dispatch full production: GLit '-' + GNot SNsChar + ScannerSurfCorr.
 -- Unfolds dispatchBlockIndicators for the '-' case. The result includes:
@@ -21662,7 +21614,7 @@ lemma scanValue_block_prod (sc : ScannerState) (sp : SurfPos)
   refine ⟨⟨rest, sc.col + 1⟩, GLit.mk rest sc.col, ?_⟩
   have h_ck := scanValueClearKey_fields sc
   have hcorr_ck : ScannerSurfCorr (scanValueClearKey sc) ⟨':' :: rest, sc.col⟩ :=
-    corr_congr h_ck.1 h_ck.2.1 h_ck.2.2.1 h_ck.2.2.2.1 h_ck.2.2.2.2.1 hcorr
+    corr_congr h_ck.1 h_ck.2.1 h_ck.2.2.1 h_ck.2.2.2.1 h_ck.2.2.2.2.1 h_ck.2.2.2.2.2.2.2.2.1 hcorr
   have hcorr_prep : ScannerSurfCorr (scanValuePrepare (scanValueClearKey sc))
       ⟨':' :: rest, sc.col⟩ := scanValuePrepare_corr hcorr_ck
   have hcorr_at : ScannerSurfCorr (scanValuePrepare (scanValueClearKey sc))
@@ -31578,7 +31530,8 @@ lemma accum_block_pending (sc : ScannerState)
   obtain ⟨sp_prep, hcorr_prep⟩ :=
     scanNextToken_preprocess_corr sc sp_scan h_corr s_prep c h_preprocess
   obtain ⟨sp_scan', hcorr_result⟩ :=
-    dispatchBlockIndicators_corr _ sp_prep c (corr_of_allowDirectives_update hcorr_prep) h_dispatch
+    dispatchBlockIndicators_corr _ sp_prep c (corr_of_allowDirectives_update hcorr_prep)
+      (by have h := preprocess_some_peek h_preprocess; split <;> exact h) h_dispatch
   -- ═══ **Item 357: the block step's marked-column transport.**  `-` pushes an
   -- empty slot, `:` keeps or closes a slot, `?` marks its own column: every
   -- face domained on `sc` lands in `s_prep.col :: ns` on `s'`.  Lockstep
@@ -32714,82 +32667,10 @@ lemma accum_step_block (sc : ScannerState)
 -- and delegates to per-scanner `_corr` theorems.
 lemma dispatchContent_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
     {s' : ScannerState}
-    (hcorr : ScannerSurfCorr sc sp)
+    (hcorr : ScannerSurfCorr sc sp) (hpk : sc.peek? = some c)
     (hok : scanNextToken_dispatchContent sc c = .ok s') :
-    ∃ sp', ScannerSurfCorr s' sp' := by
-  unfold scanNextToken_dispatchContent at hok
-  simp only [bind, Except.bind, pure, Except.pure] at hok
-  -- c == '&' (anchor)
-  split at hok
-  · split at hok   -- item 9e: the property-run guard
-    · simp at hok
-    generalize h_anch : scanAnchorOrAlias sc true = anch_result at hok
-    cases anch_result with
-    | error => simp at hok
-    | ok s_anch =>
-      change Except.ok _ = Except.ok s' at hok
-      have h := Except.ok.inj hok; subst h
-      obtain ⟨sp', hcorr'⟩ := scanAnchorOrAlias_corr sc sp hcorr true s_anch h_anch
-      exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
-  -- c == '*' (alias)
-  · split at hok
-    · split at hok   -- item 9e: the property-run guard
-      · simp at hok
-      split at hok
-      · simp at hok  -- undefinedAlias error
-      · -- item 9h: peel `validateAliasClose`, then the alias bind.
-        replace hok := aliasArm_scan_ok hok
-        generalize h_alias : scanAnchorOrAlias sc false = alias_result at hok
-        cases alias_result with
-        | error => simp at hok
-        | ok s_val =>
-          try dsimp only [] at hok
-          have h := Except.ok.inj hok; subst h
-          exact scanAnchorOrAlias_corr sc sp hcorr false s_val h_alias
-    -- c == '!' (tag)
-    · split at hok
-      · split at hok   -- item 9e: the property-run guard
-        · simp at hok
-        generalize h_tag : scanTag sc = tag_result at hok
-        cases tag_result with
-        | error => simp at hok
-        | ok s_val =>
-          try dsimp only [] at hok
-          have h := Except.ok.inj hok; subst h
-          exact scanTag_corr sc sp hcorr s_val h_tag
-      -- c == '|' || c == '>' (block scalar)
-      · split at hok
-        · -- scanBlockScalar returns directly, under the item-9c `!inFlow` guard
-          exact scanBlockScalar_corr sc sp hcorr (peel_blockScalarGuard hok)
-        -- c == '"' (double-quoted)
-        · split at hok
-          · split at hok
-            · simp at hok
-            · rename_i s_dq hdq
-              have h := Except.ok.inj hok; subst h
-              obtain ⟨sp', hcorr'⟩ := scanDoubleQuoted_corr sc sp hcorr hdq
-              -- simpleKey endLine update preserves corr
-              split
-              · exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq,
-                              hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
-              · exact ⟨sp', hcorr'⟩
-          -- c == '\'' (single-quoted)
-          · split at hok
-            · split at hok
-              · simp at hok
-              · rename_i s_sq hsq
-                have h := Except.ok.inj hok; subst h
-                obtain ⟨sp', hcorr'⟩ := scanSingleQuoted_corr sc sp hcorr hsq
-                split
-                · exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq,
-                                hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
-                · exact ⟨sp', hcorr'⟩
-            -- canStartPlainScalarBool (plain scalar)
-            · split at hok
-              · -- scanPlainScalar returns directly
-                exact scanPlainScalar_corr sc sp hcorr hok
-              -- error: unexpectedChar
-              · simp at hok
+    ∃ sp', ScannerSurfCorr s' sp' :=
+  ScanStrictCoupling.scanNextToken_dispatchContent_corr sc sp c hcorr hpk s' hok
 
 -- Content dispatch for double-quoted: returns `SCDoubleQuoted 0 .blockIn` grammar evidence.
 -- Needed for Layer 4i h_closable composition (quoted scalar → SBlockNode → stream).
@@ -39446,7 +39327,8 @@ lemma accum_content_pending (sc : ScannerState)
   obtain ⟨sp_prep, hcorr_prep⟩ :=
     scanNextToken_preprocess_corr sc sp_scan h_corr s_prep c h_preprocess
   obtain ⟨sp_scan', hcorr_result⟩ :=
-    dispatchContent_corr _ sp_prep c (corr_of_allowDirectives_update hcorr_prep) h_dispatch
+    dispatchContent_corr _ sp_prep c (corr_of_allowDirectives_update hcorr_prep)
+      (by have h := preprocess_some_peek h_preprocess; split <;> exact h) h_dispatch
   -- Item 148: the incoming stack, stepped to the park — preprocessing pops
   -- and a content dispatch writes no level, so a carried cover survives both.
   have h_cov_step : ∀ (lo : Nat) (ks : List FrameLevel),
@@ -43135,7 +43017,8 @@ lemma bom_advance_gives_prefix (input : String) (sp : SurfPos)
               exact h
             have hpre : pre = ['\uFEFF'] := List.append_cancel_right (hs'.symm.trans hin)
             subst hpre
-            exact ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ => Or.inr (Or.inl rfl)⟩⟩,
+            exact ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ => Or.inr (Or.inl rfl),
+              (h_adv.line_col _ (by rw [advance_input]; exact hin)).2.2.2⟩⟩,
          rfl⟩
 
 /-- Initial stream: at position 0, the empty stream is valid.  The last

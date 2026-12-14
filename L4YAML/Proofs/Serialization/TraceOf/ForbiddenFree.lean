@@ -2334,7 +2334,7 @@ lemma scanNextToken_scanBase {sc s' : ScannerState} {sp b : SurfPos}
   · obtain ⟨pm, hlm, hsm⟩ := hcm.input_prefix
     have hlm' : sc.input.toList = pm ++ sp_m.chars := hin_m ▸ hlm
     have hforb := sCForbidden_of_boundary hcm hbd
-    have hls : AtLineStart pm := (hcm.line_col pm hlm).2.2 h0
+    have hls : AtLineStart pm := (hcm.line_col pm hlm).2.2.1 h0
     have hdb' := DocBaseOf.marker hlm' hls hforb
     have key : ∀ sp', ScannerSurfCorr s' sp' → sp' = ⟨sp_m.chars.drop 3, 3⟩ →
         ∃ sp', ScannerSurfCorr s' sp' ∧
