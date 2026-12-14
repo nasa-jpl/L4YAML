@@ -58783,3 +58783,47 @@ The readings above were taken before item 649 was merged in; over it the two ite
 **Gates.**  `lake build` exit 0, 2671 jobs, 21 warning lines; 0 directed pins moved.  Population: dead census population 14521 → 14522 (thm +1), unreached and A-campaign +1 (`colon_key_line`: called by the three `:` consumers, which no capstone reaches yet), A-orphan unmoved.  `adversarialinstantiation` 65480 / 65480; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-hygiene` 0 sorries; the text gates, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean` and the census dashboard green.  Axioms, probed: `colon_key_line` — the standard three; `flowKey_fold_step`, `keyColon_of_keyFrames0`, `keyColon_of_keyStay0` — the standard three and inherited per-call-site `native_decide` axioms only.
 
 **NEXT — the fold's block state made concrete.**  (1) `B` of `ScanTraceGap` as the frames' state (`TFrames0`, `TKeyFramesOn`, the parks) and the flow state as `FlowInv ∨ FlowKeyInv`, priced first by the fields of `ScanTraceGap` each producer already pays, so that `flowKey_fold_step` and the frames' producers are spent by `scanLoop_trace_of_gap`; the close at the end of the input.  (2) The two residue sides of `flowKey_fold_step` as arms: the empty key at a later line's `:` behind a finished collection, and the `:` under a `?` pending on another line.  (3) The same line fact against the scalar keys' residues, priced first.  (4) Flow-key instances off a park on a later line and behind `?`.  (5) Item 639's NEXT (2) and (3) stand as written.  Language side: item 646's NEXT (item 647 in progress).  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 653 (2026-12-14)
+
+**The explicit-only narrowing of `[211]`'s `implicitContinue` RE-PRICED on the tree that holds the `[206]` narrowing: 4 errors / 4 declarations where the constructor is handed a bare document (`NARROW-211-653`), 25 sites / 10 declarations at the callers of the four routes (`FLIP-211-653`), item 375's roster unchanged.  No library statement changed; "no build" beyond the instruments' own.**  Items 651 (open PR #510) and 652 (the trace lane's, not pushed) are declared gaps until they land.
+
+**The mandate.**  Item 647's NEXT, language side (3): "the `[211]` narrowing, priced first".  Its (1) has the owner's word (issue #509 records the cleanups; the pins moved by `PendingNodeF.mono` and the `dfm` macro are accepted), its (2) waits on the trace lane's items 651 and 652, which edit `StreamBridge.lean` near the route constructors, and its (4) falls with the owner's word.  Capstone: `parse_iff_grammar` (`IffGap.verdict`); chain: `SLYamlStream.implicitContinue` (narrowed) ← the four routes ← their `_or_refused` guards ← the ten declarations below ← `accum_step`.
+
+**Predictions** (`scratch`-side file written before flip A ran; P6–P8 written after flip A read and before flip B ran).
+
+| # | Prediction |
+|---|---|
+| P1 | Flip A's errors sit in exactly four declarations: `topLevelFlowResumeSep`, `rootMapRoute`, `rootMapRouteF`, `bareNodeRoute` |
+| P2 | One error per declaration: 4 |
+| P3 | No error outside `StreamAccum.lean`; `stream_implicit_continue` of `DocumentProduction.lean` already takes an explicit document and is restated by the spec |
+| P4 | The files restore byte-identically and the library rebuilds exit 0 |
+| P6 | Flip B: 25 sites / 10 declarations, item 375's roster — the `[206]` premise added an argument to each route, not a caller |
+| P7 | Every site is a caller of one of the four guards or of a deleted route, in `StreamAccum.lean` |
+| P8 | The files restore byte-identically and the library rebuilds exit 0 |
+
+(P5 was an observation, not a prediction: item 375's spec no longer applies, its `--dry` stops at `RESTATE_EXPLICIT`, whose text the `[206]` premise changed.)
+
+**The reading.**  *Flip A* (`lake exe scripts-flip scripts/flips/item653_narrow211.json`, 3 patches, one round, a floor): `implicitContinue` takes `GOpt SLExplicitDocument`; the `---` park's route and `stream_implicit_continue` are restated to hand it the explicit document they already hold.  `NARROW-211-653 exit=1 errors=4 decls=4`: `topLevelFlowResumeSep` (7034), `rootMapRoute` (8830), `rootMapRouteF` (8854), `bareNodeRoute` (9030), each `Application type mismatch` at its `SLAnyDocument.bare`.  These four are the only places the library appends a bare document to a finished stream without a suffix.
+
+*Flip B* (`scripts/flips/item653_flip211.json`, 15 patches: flip A, the four routes deleted, the four `_or_refused` guards concluding `… ∨ True` — an instrument's weakening, never a library statement).  `FLIP-211-653 exit=1 errors=25 decls=10`: `flowKeyRoute_of_root` 2, `accum_flow_open_depth0` 1, `bareNodeRoute_or_refused_content` 2, `colon_open_map` 2, `question_open_map` 2, `accum_block_on_closeThenBlock` 1, `entryKeyPack_of_dispatch` 6, `entryPropsKeyPack_of_dispatch` 4, `content_dispatch_routed` 4, `content_dispatch_after_close` 1 — the roster of items 375, 390, 439, 494, 543 and 578, name for name and count for count.
+
+*What the 25 are.*  Each of the four guards has three arms: the landing refused by the scanner (`Or.inl`, an `elim`), the fact declined (`Or.inr _`), and the landing resting on an open level (`true`).  The last two fall back to the route, and under the narrowing neither has one: the declined arm needs its fact (`BareLandingFacts`, `CompletedTail`) as a real premise, and the open-level arm needs the open collection's continuation — the frames — instead of a second document.  That is step 12.3.4.2 and the fallback lane, parked at item 627.  The distance the censuses hold for it on this tree: `OrTrueAudit` `positions` 258 and `inrTrivial` 440 (goal 0, shrink-only), `OpenerFallbackReach` `open` 18.
+
+**Predictions, scored.**
+
+| # | Verdict | What the reading said |
+|---|---|---|
+| P1 | HELD | the four named |
+| P2 | HELD | 4 |
+| P3 | HELD | no other module |
+| P4 | HELD | `identical=true` on the three files; rebuilt exit 0 |
+| P6 | HELD | 25 / 10, the same ten |
+| P7 | HELD | 22 type mismatches at callers of the guards, 3 `Unknown identifier bareNodeRoute` |
+| P8 | HELD | `identical=true`; rebuilt exit 0 |
+
+**Limits.**  (1) Both flips are one round of `L4YAML`: a floor, the guard modules behind unmeasured.  (2) The prerequisite's own price is not re-read: `item494_res_land_price.json` no longer applies (`RES_LAND_NO_DECLINE` finds 0 of its 3 anchors), so item 579's 12 sites / 3 declarations is that tree's reading, not this one's.  (3) The trace side's flip (`T-FLIP-211`, 1 / 1 at item 578) is not rerun.  (4) Nothing is instantiated: no statement is new.
+
+**Gates.**  No pin moves.  The two specs are new files under `scripts/flips/`.  Full build 2671 jobs, 19 lines starting `warning:` (unchanged); `run-all-tests` green; suite runner 869 passed / 0 failed / 151 skipped; event score 347 / 358; `check-closure-log` (639 entries, items 11..653, 4 gaps declared), `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` pass.  `check-hygiene` not run.  No declaration is new, so no axiom census.
+
+**NEXT —** language side: the narrowing is not a step that can be taken alone; its 25 sites are the fallback arms.  (1) Re-price step 12.3.4.2 on this tree with a spec that applies (the resume carrier's declines, item 494's question), and split the sites by the fact each lacks.  (2) Pay them class by class; at 0 the surface and trace flips are applied together (item 579's NEXT (2) stands).  (3) `SForbiddenFree` on `TLBareDocument.mk` once items 651 and 652 have landed.  (4) Issue #509's cleanups, at any time.  The trace lane's NEXT is item 650's.  Surface side: item 602's NEXT.
