@@ -1,0 +1,40 @@
+{
+ "item": 662,
+ "tag": "T-PREMISE-206-662",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/662-tpremise-build.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+   "patches": [
+    {
+     "name": "TPENDINGNODE_P",
+     "old": [
+      "abbrev TPendingNode (sp_start : SurfPos) (sc : ScannerState) :=",
+      "  TPendingNodeF (TLYamlStream sp_start) sp_start sc"
+     ],
+     "new": [
+      "abbrev TPendingNode (sp_start : SurfPos) (sc : ScannerState) :=",
+      "  TPendingNodeF (fun e ev => ForbiddenFree.DocFree sc e → TLYamlStream sp_start e ev) sp_start sc"
+     ],
+     "count": 1
+    },
+    {
+     "name": "TFRAMES0_P",
+     "old": [
+      "    TPendingNodeF (TResumeFrames (TLYamlStream sp_start) (levelsOf sc)) sp_start sc b sp_block sp_scan",
+      "      ev_c ev_o p ∧ ScannerSurfCorr sc sp_scan ∧ (b = true → sc.directivesPresent = true) ∧"
+     ],
+     "new": [
+      "    TPendingNodeF (TResumeFrames (fun e ev => ForbiddenFree.DocFree sc e → TLYamlStream sp_start e ev) (levelsOf sc)) sp_start sc b sp_block sp_scan",
+      "      ev_c ev_o p ∧ ScannerSurfCorr sc sp_scan ∧ (b = true → sc.directivesPresent = true) ∧"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}
