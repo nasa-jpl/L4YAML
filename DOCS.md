@@ -58662,7 +58662,7 @@ Q4 did not foresee that `DocStream` and the abbreviation `PendingNode` are count
 
 All of these await the owner's word.  Dead census: unreached 6304 → 6204, `A-campaign` 1492 → 1398: the scanner-side `[206]` lemmas of items 629–646 are now on a capstone's path.  The guards that classify stream conclusions (`StreamCompositions`, `CloseSplitFrames`, `CloseLandingWidth`, `PuntCoverInputs`, `ValueLinePacks`, `ValueLineOrigins`) now read `DocStream` beside `SLYamlStream`; `ValueLineOrigins` gains four origins, all `concl:mono`.
 
-The readings above were taken before item 649 was merged in; over it the two items add (dead population 14544, `ParkBill` `Tp` 56, `Dp` 12), which the build confirms.
+The readings above were taken before item 649 was merged in; over it the two items add (dead population 14544, `ParkBill` `Tp` 56, `Dp` 12), which the build confirms.  Over item 650 as well the dead population is 14545 (its one lemma, `colon_key_line`); no other pin of this item moves.  The price instruments `park-top`, `park-nic0` and `mv-slot-top` anchored on the spelling `PendingNode`; they now read `PendingNodeF` (`park-top` rerun: 8 error sites, 5 declarations, the file's digest equal on both sides).
 
 **NEXT —** language side: (1) the owner's word on the pins above, and on `ScanBase` / `BaseFree` (delete, or keep for a reader that is named); (2) `SForbiddenFree` on `TLBareDocument.mk` with the premise on the routes of `StreamBridge.lean`, coordinated with the trace lane; (3) the `[211]` narrowing, priced first; (4) `PendingNodeF.mono` without the `dfm` macro if the roster row is not accepted.  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 648's.  Surface side: item 602's NEXT.
 
