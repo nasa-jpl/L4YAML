@@ -34136,11 +34136,86 @@ example {sc p s' : ScannerState} {c : Char} (h : scanNextToken sc = .ok (some s'
     (h1 : 1 ≤ s'.flowLevel) (hp : scanNextToken_preprocess sc = .ok (some (p, c))) :
     levelsOf s' = levelsOf p := levelsOf_flow_open h h0 h1 hp
 end P252
+namespace P254
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TokenEvents
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+/-! **Priority 254 (item 654): the frames' flow state in the adapter.**  `FramesFlowGap.framesGap`
+pays `FramesGap`'s three flow fields off `flowOpen_of_frames0` and `flowFrames_fold_step`; the corpus'
+base opens by the token they stand behind. -/
+
+/-- `FramesFlowGap` inhabited on the empty input: no step exists; `K` pins the one reachable state. -/
+lemma framesFlowGapEmpty : FramesFlowGap (· = StreamBridge.scanSeed "") (fun _ => False) "" where
+  seed := rfl
+  block := fun sc s' h _ _ _ _ hk => by rw [hk, P148.seedEmpty_none] at h; cases h
+  flowOpen := fun sc s' h _ _ _ _ hk => by rw [hk, P148.seedEmpty_none] at h; cases h
+  flowStep := fun _ _ _ _ _ h => h.elim
+  flowClose := fun _ _ _ _ _ _ h => h.elim
+  finish := fun sc _ _ _ _ _ _ _ hk => by
+    rw [hk, P148.seedEmpty_events]
+    exact ⟨0, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)⟩
+
+/-- Both adapters spent on the empty input: the scan's events are its trace. -/
+example (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
+    TraceOf "" (tokenEvents tokens) := scan_trace_of_gap "" tokens framesFlowGapEmpty.framesGap.gap h
+
+/-- A step inside the collection: the frames' flow state is the adapter's, `KF` alone is asked. -/
+example {K KF : ScannerState → Prop} {input : String} (g : FramesFlowGap K KF input) {sc s' : ScannerState}
+    (h : scanNextToken sc = .ok (some s')) (h1 : 1 ≤ sc.flowLevel) (h1' : 1 ≤ s'.flowLevel)
+    (hF : FlowFramesInv ⟨input.toList, 0⟩ sc) (hK : KF sc) :
+    FlowFramesInv ⟨input.toList, 0⟩ s' ∧ KF s' := g.framesGap.flowStep sc s' h h1 h1' ⟨hF, hK⟩
+
+/-- The base close off a line's start: the frames are the adapter's, whatever `flowClose` answers
+there. -/
+example {K KF : ScannerState → Prop} {input : String} (g : FramesFlowGap K KF input) {sc s' : ScannerState}
+    (h : scanNextToken sc = .ok (some s')) (h1 : 1 ≤ sc.flowLevel) (h0' : s'.flowLevel = 0)
+    (hD : Depth0 ⟨input.toList, 0⟩ s') (hF : FlowFramesInv ⟨input.toList, 0⟩ sc) (hK : KF sc) :
+    TFrames0 ⟨input.toList, 0⟩ s' ∧ K s' := g.framesGap.flowClose sc s' h h1 h0' hD ⟨hF, hK⟩
+
+/-- (base opens; of those with a directive run or handles pending, `OpenResidue`; behind a park's
+token — `---`, `-`, `?`, `:`, an anchor, a tag — right of the top level; behind one at or left of it;
+behind the stream's start; behind `...`; behind any other token). -/
+def opens (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut o := 0; let mut r := 0; let mut pk := 0; let mut ur := 0; let mut st := 0; let mut de := 0
+  let mut fin := 0
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel ≥ 1 then
+          o := o + 1
+          if P166.residueB pre then r := r + 1
+          let right := match scanNextToken_preprocess pre with
+            | .ok (some (prep, _)) => decide (pre.currentIndent < (prep.col : Int))
+            | _ => false
+          match (pre.tokens.back?.map (·.val) : Option YamlToken) with
+          | some .documentStart | some .blockEntry | some .key | some .value | some (.anchor _) | some (.tag _ _) =>
+            if right then pk := pk + 1 else ur := ur + 1
+          | some .streamStart => st := st + 1
+          | some .documentEnd => de := de + 1
+          | _ => fin := fin + 1
+    | none => pure ()
+  return (o, r, pk, ur, st, de, fin)
+
+def corpus := opens (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- 247 base opens: none with a run or handles pending, 45 behind a park's token right of the top
+-- level, none at or left of it, 196 at the stream's start, 6 behind `...`, none behind another token
+#guard corpus == (247, 0, 45, 0, 196, 6, 0)
+-- control: the under-run (`k:⏎[a]: b`), the `...` landing and the finished node (`k: v⏎[a]: b`) are told apart
+#guard opens ["k: v\n[a]: b", "k:\n[a]: b", "%YAML 1.2\n--- [a]", "a\n...\n[b]", "- [a]\n- b", "--- [a]"] ==
+  (6, 0, 3, 1, 0, 1, 1)
+def g1 : Bool := corpus.1 == 247 && corpus.2.2.1 + corpus.2.2.2.2.1 + corpus.2.2.2.2.2.1 == 247
+def g2 : Bool := corpus.2.1 == 0 && corpus.2.2.2.1 == 0 && corpus.2.2.2.2.2.2 == 0 && P252.corpus.2.2.2.2.1 == 0
+end P254
 namespace P252Test
 def testFlowFrames (state : IO.Ref TestCollector) : IO Unit := do
   check state "P252 G1 247 base flow opens, 37 over an open level, and 247 base closes" P252.g1
   check state "P252 G2 no open behind a pop; no close at column 0 with no key allowed, none on another stack than its open left" P252.g2
 end P252Test
+namespace P254Test
+def testFramesFlowGap (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P254 G1 the corpus' 247 base opens stand behind a park's token right of the top level (45), the stream's start (196) or `...` (6)" P254.g1
+  check state "P254 G2 observed: no base open with a run or handles pending, none at or left of the top level, none behind another token; no base close at column 0 with no key allowed" P254.g2
+end P254Test
 namespace P255
 /-! **Priority 255 (item 655): a sequence open on a column, across a step.**  `ValueTail.openAt sc k`
 reads the two places a block sequence at column `k` is visible (the token walk, the indent stack).
@@ -34798,6 +34873,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P251Test.testFramesGap state
   P247Test.testPremiseStep state
   P252Test.testFlowFrames state
+  P254Test.testFramesFlowGap state
   P255Test.testOpenAtStep state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state

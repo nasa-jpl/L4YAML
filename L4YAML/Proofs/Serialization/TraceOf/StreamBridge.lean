@@ -6727,6 +6727,60 @@ lemma FramesGap.gap {K BF : ScannerState → Prop} {input : String} (g : FramesG
   flowClose := g.flowClose
   finish := fun sc h_none h0 h_dir h_dn h_fv ⟨hD, hT, hK⟩ => g.finish sc h_none h0 h_dir h_dn h_fv hD hT hK
 
+/-- **What the fold owes once its flow state is the frames' flow state** (item 654): `FramesGap` at
+`BF := FlowFramesInv ∧ KF`.  The frames are owed at an open only on one of `flowOpen_of_frames0`'s
+sides, at the base close only at a line's start with no key allowed; `KF` is what `K` freezes across
+the collection (not chosen here). -/
+structure FramesFlowGap (K KF : ScannerState → Prop) (input : String) : Prop where
+  seed : K (scanSeed input)
+  block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
+    Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → K sc →
+    ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
+        sc.directivesPresent = true) →
+      (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
+        ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+      (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
+        c = '-' ∨ c = '?' →
+        IndicatorResidue ⟨input.toList, 0⟩ sc c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+      TFrames0 ⟨input.toList, 0⟩ s') ∧ K s'
+  /-- `[` / `{` at depth 0: both flow states are owed only on a side of the open. -/
+  flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
+    Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → K sc →
+    (OpenFinished ⟨input.toList, 0⟩ sc ∨
+        (∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧ OpenUnderRun ⟨input.toList, 0⟩ sc s_prep c) →
+      FlowInv ⟨input.toList, 0⟩ s') ∧
+    (OpenResidue sc ∨ OpenFinished ⟨input.toList, 0⟩ sc ∨
+        (∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧ OpenUnderRun ⟨input.toList, 0⟩ sc s_prep c) →
+      FlowFramesInv ⟨input.toList, 0⟩ s') ∧ KF s'
+  flowStep : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → 1 ≤ s'.flowLevel →
+    KF sc → KF s'
+  /-- The base `]` / `}`: the frames are owed only at a line's start with no key allowed. -/
+  flowClose : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 →
+    Depth0 ⟨input.toList, 0⟩ s' → KF sc →
+    (s'.col = 0 ∧ s'.simpleKeyAllowed = false → TFrames0 ⟨input.toList, 0⟩ s') ∧ K s'
+  finish : ∀ sc, scanNextToken sc = .ok none → sc.flowLevel = 0 → sc.directivesPresent = false →
+    scanLoop_checkDanglingNode sc = .ok () → scanLoop_checkFlowValueIndent sc = .ok () →
+    Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → K sc →
+    ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩
+      (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens)
+
+/-- **The frames' gap at the frames' flow state** (item 654): the open is `flowOpen_of_frames0`'s,
+the step and the base close `flowFrames_fold_step`'s; what stays owed is `FramesFlowGap`. -/
+lemma FramesFlowGap.framesGap {K KF : ScannerState → Prop} {input : String} (g : FramesFlowGap K KF input) :
+    FramesGap K (fun sc => FlowFramesInv ⟨input.toList, 0⟩ sc ∧ KF sc) input where
+  seed := g.seed
+  block := g.block
+  flowOpen := fun sc s' h_ok h0 h1 hD hT hK => by
+    obtain ⟨h_fin, h_fr, h_kf⟩ := g.flowOpen sc s' h_ok h0 h1 hD hT hK
+    exact ⟨h_fin, (flowOpen_of_frames0 hT hD.2.1 hD.2.2 h_ok h0 h1 (open_step_bracket h_ok h0 h1).2).elim id h_fr,
+      h_kf⟩
+  flowStep := fun sc s' h_ok h1 h1' ⟨hF, hK⟩ =>
+    ⟨(flowFrames_fold_step h_ok h1 hF).1 h1', g.flowStep sc s' h_ok h1 h1' hK⟩
+  flowClose := fun sc s' h_ok h1 h0' hD ⟨hF, hK⟩ => by
+    obtain ⟨h_ls, h_k⟩ := g.flowClose sc s' h_ok h1 h0' hD hK
+    exact ⟨((flowFrames_fold_step h_ok h1 hF).2 h0').elim id h_ls, h_k⟩
+  finish := g.finish
+
 /-- The seed's keys are valid and its directive run is closed (`scan_inv`'s seed, named). -/
 lemma scanSeed_dirInv (input : String) :
     L4YAML.Proofs.ScannerCorrectness.AllKeysValid (scanSeed input) ∧ L4YAML.Proofs.DirectiveRuns.DirInv (scanSeed input) := by
