@@ -269,7 +269,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `FramesFlowGap`, its constructor and six projections, and `FramesFlowGap.framesGap` (the orphan: no library caller
 -- until a capstone instantiates the gap).  Awaits the owner's approval.
 def expectedDeadCensus : String :=
-  "population=14571 thm=10576 def=2599 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6235 thm=4458 A-campaign=1429 A-orphan=90 C-api=1244 D-test-only=481 B-roster=3081 thm=2820 cluster-roots=1453"
+-- 2026-12-14 (item 655): population 14571 → 14583, unreached 6235 → 6247, A-campaign 1429 → 1441, A-orphan 90 → 91 —
+-- `FlowKeyOn`, `flowKeyOn_open`, `flowKeyOn_fold_step`, `FramesKeyGap`, its constructor and six projections, and
+-- `FramesKeyGap.framesFlowGap` (the orphan: it yields a `FramesFlowGap`, which no library caller spends yet).
+-- Awaits the owner's approval.
+  "population=14583 thm=10585 def=2600 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6247 thm=4467 A-campaign=1441 A-orphan=91 C-api=1244 D-test-only=481 B-roster=3081 thm=2820 cluster-roots=1453"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
