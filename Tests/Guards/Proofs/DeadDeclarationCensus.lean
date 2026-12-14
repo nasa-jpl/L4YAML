@@ -269,7 +269,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `FramesFlowGap`, its constructor and six projections, and `FramesFlowGap.framesGap` (the orphan: no library caller
 -- until a capstone instantiates the gap).  Awaits the owner's approval.
 def expectedDeadCensus : String :=
--- 2026-12-14 (item 655): population 14571 → 14583, unreached 6235 → 6247, A-campaign 1429 → 1441, A-orphan 90 → 91 —
+-- 2026-12-14 (item 656): population 14571 → 14583, unreached 6235 → 6247, A-campaign 1429 → 1441, A-orphan 90 → 91 —
 -- `FlowKeyOn`, `flowKeyOn_open`, `flowKeyOn_fold_step`, `FramesKeyGap`, its constructor and six projections, and
 -- `FramesKeyGap.framesFlowGap` (the orphan: it yields a `FramesFlowGap`, which no library caller spends yet).
 -- Awaits the owner's approval.

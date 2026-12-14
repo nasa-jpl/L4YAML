@@ -34206,10 +34206,10 @@ def corpus := opens (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 def g1 : Bool := corpus.1 == 247 && corpus.2.2.1 + corpus.2.2.2.2.1 + corpus.2.2.2.2.2.1 == 247
 def g2 : Bool := corpus.2.1 == 0 && corpus.2.2.2.1 == 0 && corpus.2.2.2.2.2.2 == 0 && P252.corpus.2.2.2.2.1 == 0
 end P254
-namespace P255
+namespace P256
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TokenEvents
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-/-! **Priority 255 (item 655): the key route joined to the frames' flow state.**
+/-! **Priority 256 (item 656): the key route joined to the frames' flow state.**
 `FramesKeyGap.framesFlowGap` pays `FramesFlowGap`'s `KF` off `flowKeyOn_open` and
 `flowKeyOn_fold_step`; the corpus' base opens by where they land, its base closes by what follows. -/
 
@@ -34287,17 +34287,17 @@ def corpus := keys (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 def g1 : Bool := corpus.1 == 247 && corpus.2.1 == 247 && corpus.2.2.1 + corpus.2.2.2.1 == 0
 def g2 : Bool := corpus.2.2.2.2.1 == 247 && corpus.2.2.2.2.2.1 == 8 &&
   corpus.2.2.2.2.2.2.1 == 2 && corpus.2.2.2.2.2.2.2 == 2
-end P255
+end P256
 namespace P252Test
 def testFlowFrames (state : IO.Ref TestCollector) : IO Unit := do
   check state "P252 G1 247 base flow opens, 37 over an open level, and 247 base closes" P252.g1
   check state "P252 G2 no open behind a pop; no close at column 0 with no key allowed, none on another stack than its open left" P252.g2
 end P252Test
-namespace P255Test
+namespace P256Test
 def testFramesKeyGap (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P255 G1 the corpus' 247 base opens all land right of the top level: none on a mapping level's column, none elsewhere at or left of it" P255.g1
-  check state "P255 G2 of the 247 base closes, 8 stand before a `:` landing: 2 with the key saved at the `:` itself, 2 with a `?` pending on another line" P255.g2
-end P255Test
+  check state "P256 G1 the corpus' 247 base opens all land right of the top level: none on a mapping level's column, none elsewhere at or left of it" P256.g1
+  check state "P256 G2 of the 247 base closes, 8 stand before a `:` landing: 2 with the key saved at the `:` itself, 2 with a `?` pending on another line" P256.g2
+end P256Test
 namespace P254Test
 def testFramesFlowGap (state : IO.Ref TestCollector) : IO Unit := do
   check state "P254 G1 the corpus' 247 base opens stand behind a park's token right of the top level (45), the stream's start (196) or `...` (6)" P254.g1
@@ -34883,7 +34883,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P247Test.testPremiseStep state
   P252Test.testFlowFrames state
   P254Test.testFramesFlowGap state
-  P255Test.testFramesKeyGap state
+  P256Test.testFramesKeyGap state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

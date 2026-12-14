@@ -6781,14 +6781,14 @@ lemma FramesFlowGap.framesGap {K KF : ScannerState → Prop} {input : String} (g
     exact ⟨((flowFrames_fold_step h_ok h1 hF).2 h0').elim id h_ls, h_k⟩
   finish := g.finish
 
-/-- The flow key between its base brackets, over the scanner's levels (item 655): `FlowKeyInv` at the
+/-- The flow key between its base brackets, over the scanner's levels (item 656): `FlowKeyInv` at the
 key's column, its levels being the scanner's (the key opens a mapping level) or the ones below the
 top mapping level at the key's column (the key is a later entry). -/
 @[expose] def FlowKeyOn (sp_start : SurfPos) (sc : ScannerState) : Prop :=
   ∃ s_key ks, FlowKeyInv sp_start s_key s_key.col ks sc ∧
     (levelsOf sc = ks ∨ levelsOf sc = FrameLevel.map s_key.col :: ks)
 
-/-- **The flow key's open off the frames' state, into the scanner's levels** (item 655):
+/-- **The flow key's open off the frames' state, into the scanner's levels** (item 656):
 `flowKeyOpen_of_frames0` right of the top level, `flowKeyStay_of_frames0` at a mapping level's
 column; the last side is a landing at or left of the top level that is not a mapping's column. -/
 lemma flowKeyOn_open {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
@@ -6820,7 +6820,7 @@ lemma flowKeyOn_open {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Cha
   · exact .inr (.inr (.inl h))
   · exact absurd h h_left
 
-/-- **One step of the flow key's fold over the scanner's levels** (item 655): the levels ride it;
+/-- **One step of the flow key's fold over the scanner's levels** (item 656): the levels ride it;
 behind the base close a confirmed `:` stands on the key's state over the scanner's levels
 (`TKeyFrames0`, `TKeyStay0`), or on one of `flowKey_fold_step`'s two sides. -/
 lemma flowKeyOn_fold_step {sp_start : SurfPos} {sc s' : ScannerState}
@@ -6845,7 +6845,7 @@ lemma flowKeyOn_fold_step {sp_start : SurfPos} {sc s' : ScannerState}
   · exact .inr (.inr (.inl hr))
   · exact .inr (.inr (.inr hr))
 
-/-- **What the fold owes once a base `[` / `{` is also read as a key** (item 655): `FramesFlowGap` at
+/-- **What the fold owes once a base `[` / `{` is also read as a key** (item 656): `FramesFlowGap` at
 `KF := KR ∧ (FlowKeyOn ∨ KS)`.  `KR` is what `K` freezes across the collection; `KS` stands for the
 key's state where the open left none, owed only on one of `flowKeyOn_open`'s sides; the base close
 hands `K` what a confirmed `:` behind it stands on. -/
@@ -6893,7 +6893,7 @@ structure FramesKeyGap (K KR KS : ScannerState → Prop) (input : String) : Prop
     ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩
       (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens)
 
-/-- **The frames' flow gap with the key route joined** (item 655): the key's open is
+/-- **The frames' flow gap with the key route joined** (item 656): the key's open is
 `flowKeyOn_open`'s, its step and base close `flowKeyOn_fold_step`'s. -/
 lemma FramesKeyGap.framesFlowGap {K KR KS : ScannerState → Prop} {input : String}
     (g : FramesKeyGap K KR KS input) :

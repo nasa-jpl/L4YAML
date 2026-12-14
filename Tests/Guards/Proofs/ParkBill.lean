@@ -197,7 +197,7 @@ def expectedBill : String :=
 -- Awaits the owner's approval.
 -- Item 647: Dp 11 → 12, Tp +1, extra 17 → 18 — `PendingNodeF.mono` (the `[206]` premise's
 -- transport across a step) rebuilds every park, `pendingFlow` among them.  Awaits the owner's approval.
--- 2026-12-14 (item 655): Tp 59 → 62, T 48 → 51, shared 41 → 44 — `flowKeyOn_open`, `flowKeyOn_fold_step` and
+-- 2026-12-14 (item 656): Tp 59 → 62, T 48 → 51, shared 41 → 44 — `flowKeyOn_open`, `flowKeyOn_fold_step` and
 -- `FramesKeyGap.framesFlowGap`: the key route joined to the frames' flow state.  Awaits the owner's approval.
   "Dp=12 Sp=0 Tp=62 T=51 shared=44 extra=18 capstonesInTp=2"
 
@@ -411,7 +411,7 @@ def accumNs : Name := `L4YAML.Proofs.StreamAccum
 -- 2026-12-14 (item 651): elsewhere dn/eof 15 → 16, fv/eof 16 → 17 — `FramesGap.finish` (StreamBridge), the same
 -- end-of-input field over the frames' state.
 -- 2026-12-14 (item 654): elsewhere dn/eof 16 → 17, fv/eof 17 → 18 — `FramesFlowGap.finish`, the same field again.
--- 2026-12-14 (item 655): elsewhere dn/eof 17 → 18, fv/eof 18 → 19 — `FramesKeyGap.finish`, the same field again.
+-- 2026-12-14 (item 656): elsewhere dn/eof 17 → 18, fv/eof 18 → 19 — `FramesKeyGap.finish`, the same field again.
 def expectedGateHolders : String :=
   "dn/mid=23 dn/eof=5 fv/mid=17 fv/eof=4 | \
 elsewhere dn/mid=13 dn/eof=18 fv/mid=15 fv/eof=19"

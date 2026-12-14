@@ -36,7 +36,9 @@ def declaredGaps : List (Nat × String) :=
   [(18, "surrogate-hex-escapes-decoded-to-nul"),
    -- 442: the slot two concurrent lanes both took on 2026-11-06 — Row 19's entry became 443 and
    -- Row 12's (the (ω-negative) item) became 444; nothing was written as 442.
-   (442, "item-445-2026-11-06")]
+   (442, "item-445-2026-11-06"),
+   -- 655: held by the language lane (item 627's guarded value-line tail), not landed yet.
+   (655, "item-656-2026-12-14")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where
