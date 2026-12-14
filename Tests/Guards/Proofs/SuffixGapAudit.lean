@@ -187,9 +187,13 @@ without a statement of their own.  This checks the split rather than asserting
 it: every name the supply census still reports is either an `abbrev` whose
 value is another production, or the one production whose law is false. -/
 
-def expectedSplit : String := "missing=8 aliases=7 refuted=1"
+def expectedSplit : String := "missing=9 aliases=7 refuted=1"
 
 def refutedProduction : Name := (`L4YAML.Surface).str "SLYamlStream"
+
+/-- Item 647: `SForbiddenFree` has the type of a production but is none — it is `[207]`'s
+    side condition on a span, and it does not make its end a suffix of its start. -/
+def spanCondition : Name := (`L4YAML.Surface).str "SForbiddenFree"
 
 run_cmd Command.liftTermElabM do
   let env ← getEnv
@@ -224,7 +228,8 @@ run_cmd Command.liftTermElabM do
       got:      {got}\n  missing: {missing.map (·.getString!)}\n  \
       aliases: {aliases.toList.map (·.getString!)}"
   -- and nothing else is left over
-  let unexplained := missing.filter fun n => n != refutedProduction && !aliases.contains n
+  let unexplained := missing.filter fun n => n != refutedProduction && n != spanCondition &&
+    !aliases.contains n
   unless unexplained.isEmpty do
     throwError "a missing production is neither an alias nor the refuted one: \
       {unexplained.map (·.getString!)}"
@@ -295,7 +300,7 @@ example : SLNbFoldedLines 0 ⟨['a'], 0⟩ ⟨[], 1⟩ :=
 example : SCDirectivesEnd ⟨['-', '-', '-'], 0⟩ ⟨[], 3⟩ := SCDirectivesEnd.mk []
 example : SCDocumentEnd ⟨['.', '.', '.'], 0⟩ ⟨[], 3⟩ := SCDocumentEnd.mk []
 example : SLBareDocument ⟨['a'], 0⟩ ⟨['a'], 0⟩ :=
-  SLBareDocument.mk _ _ (SBlockNode.emptyNode 0 .blockIn _ _ (comments_refl ['a']))
+  SLBareDocument.mk _ _ (SBlockNode.emptyNode 0 .blockIn _ _ (comments_refl ['a'])) (fun _ _ _ h => by simp at h)
 example : SLDocumentPrefix ⟨['a'], 0⟩ ⟨['a'], 0⟩ :=
   SLDocumentPrefix.comments _ _ (GStar.nil _)
 example : SLDocumentSuffix ⟨['.', '.', '.'], 0⟩ ⟨[], 3⟩ :=
@@ -303,10 +308,10 @@ example : SLDocumentSuffix ⟨['.', '.', '.'], 0⟩ ⟨[], 3⟩ :=
 example : SLExplicitDocument ⟨['-', '-', '-'], 0⟩ ⟨[], 3⟩ :=
   SLExplicitDocument.withContent _ ⟨[], 3⟩ _ (SCDirectivesEnd.mk [])
     (GAlt.left _ _ (SLBareDocument.mk _ _
-      (SBlockNode.emptyNode 0 .blockIn ⟨[], 3⟩ ⟨[], 3⟩ (comments_eof 3))))
+      (SBlockNode.emptyNode 0 .blockIn ⟨[], 3⟩ ⟨[], 3⟩ (comments_eof 3)) (fun _ _ _ h => by simp at h)))
 example : SLAnyDocument ⟨['a'], 0⟩ ⟨['a'], 0⟩ :=
   SLAnyDocument.bare _ _ (SLBareDocument.mk _ _
-    (SBlockNode.emptyNode 0 .blockIn _ _ (comments_refl ['a'])))
+    (SBlockNode.emptyNode 0 .blockIn _ _ (comments_refl ['a'])) (fun _ _ _ h => by simp at h))
 
 /-- `%⏎---` — a directive, its break, and an empty explicit document. -/
 example : SLDirectiveDocument ⟨['%', '\n', '-', '-', '-'], 0⟩ ⟨[], 3⟩ :=
@@ -322,7 +327,7 @@ example : SLDirectiveDocument ⟨['%', '\n', '-', '-', '-'], 0⟩ ⟨[], 3⟩ :=
       (GStar.nil _))
     (SLExplicitDocument.withContent _ ⟨[], 3⟩ _ (SCDirectivesEnd.mk [])
       (GAlt.left _ _ (SLBareDocument.mk _ _
-        (SBlockNode.emptyNode 0 .blockIn ⟨[], 3⟩ ⟨[], 3⟩ (comments_eof 3)))))
+        (SBlockNode.emptyNode 0 .blockIn ⟨[], 3⟩ ⟨[], 3⟩ (comments_eof 3)) (fun _ _ _ h => by simp at h))))
 
 /-! ## §5 What the one broken arm costs at the top
 

@@ -674,7 +674,7 @@ maxPayment={maxPayment} export={export_}"
     known.  `corrFields`/`posFields` name the coordinate that is missing. -/
 -- 2026-12-13 (item 644): mentions 25 → 26, elsewhere 0 → 1 — `StreamBridge.not_breakBetween_of_line`, the refuter off the scanner's line.
 def expectedRefuters : String :=
-  "mentions=26 lift=11 span=14 elsewhere=1 corrFields=6 posFields=2"
+  "mentions=27 lift=12 span=14 elsewhere=1 corrFields=6 posFields=2"
 
 /-- The same population split by POLARITY, which is the sharper reading:
     `produces` concludes a `¬ BreakBetween`, `assumes` takes one as a

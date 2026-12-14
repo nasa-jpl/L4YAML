@@ -210,6 +210,22 @@ lemma singleResidue_break {n : Nat} {s s' : SurfPos} (h : SingleResidue n s s') 
   · exact (glit_suffix hq2).trans ((snbSingleMultiLine_suffix hrest).trans
       ((sFlowLinePrefix_suffix hpre).trans (gstar_suffix (fun _ _ => sLEmpty_suffix) hempty)))
   · exact (snbSingleOneLine_suffix hone).trans (glit_suffix hq1)
+
+/-- A failed content lift identifies a multiline scalar or a separator before the
+collection's closing delimiter. In the latter case the delimiter rules out EOF. -/
+def FlowContentResidue (n : Nat) (c : L4YAML.YamlContext) (s t : SurfPos) : Prop :=
+  PlainResidue n c s t ∨ SingleResidue n s t ∨ DoubleResidue n s t ∨
+    ∃ u ch, GLit ch u t ∧ SepResidue s u
+
+lemma FlowContentResidue.breakBetween {n : Nat} {c : L4YAML.YamlContext} {s t : SurfPos}
+    (h : FlowContentResidue n c s t) : BreakBetween s t := by
+  rcases h with h | h | h | ⟨u, ch, close, sep⟩
+  · exact plainResidue_break h
+  · exact singleResidue_break h
+  · exact doubleResidue_break h
+  · exact breakBetween_extend_right (glit_suffix close)
+      (sep.resolve_right (by cases close; simp [atEnd]))
+
 /-! ## §1 Scalar leaves -/
 
 lemma plainFirst_toKey {c tc : L4YAML.YamlContext} (hp : KeyPair c tc)

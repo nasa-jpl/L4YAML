@@ -172,7 +172,7 @@ partial def deepHead (e : Expr) : String :=
   else headName concl
 
 /-- A declaration name with the prefixes every row shares removed, so
-    `FlowBaseRoutes.mk` and `PendingNode.pendingBlock` stay distinguishable
+    `FlowBaseRoutes.mk` and `PendingNodeF.pendingBlock` stay distinguishable
     where a bare last component prints `mk` for both. -/
 def shortName (n : Name) : String :=
   let s := n.toString
@@ -277,7 +277,7 @@ def isSurfFace (env : Environment) (lhs : Expr) : MetaM Bool := do
     binders spell 62 distinct shapes, so the population is not 163 copies of
     one idiom and not 163 unrelated facts. -/
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a face, left the
--- `_ ∨ True` population.  Item 288: and `PendingNode.pendingMapValue.h_vslot`.
+-- `_ ∨ True` population.  Item 288: and `PendingNodeF.pendingMapValue.h_vslot`.
 -- Item 300: two binders join — `content_dispatch_routed.h_markerline`, a new
 -- face (a conjunction of two line facts under the `∨ True`), and
 -- `km_push_at_open.h_marker_new`, the stamp pair's shape.
@@ -308,7 +308,7 @@ def expectedFaceTally : String := "binders=158 faces=62 heads=18"
     evaluate, because there is nothing there to evaluate. -/
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot` was one of the faces
 -- headed `SLYamlStream`; it left the population.  Item 288:
--- `PendingNode.pendingMapValue.h_vslot`'s face, headed by its `≤`, left too.
+-- `PendingNodeF.pendingMapValue.h_vslot`'s face, headed by its `≤`, left too.
 -- 2026-10-26 (item 369): head census re-read — `accum_block_on_pendingBlock.h_closeF_old` (the `-` park's frames, read at the `:`/`?` landing for `h_res_land`).
 -- 2026-10-30 (item 405, Rule 8 fix): the `?`-park chain is re-indexed by the projection `markedCols sc` (`∀ nv ∈ markedCols sc, …`), so the five value-line binders that had briefly headed on `MarkedColsIn` (the head-form chain's first conjunct) head on `ResumeFrames` again — MarkedColsIn 15 / ResumeFrames 18, item 404's reading.
 -- 2026-11-02 (item 422): `Sound 2` retired — the two `h_outer` `∨ True` binders headed by `PendingKeySound.Sound s_prep ∧ …`
@@ -328,6 +328,8 @@ def expectedHeadCensus : List String :=
   ["BareLandingFacts 7",
    "CompletedTail 4",
    "Covered 3",
+   -- Item 647: `DocStream 5` is item 371's `SLYamlStream 5` under the `[206]` premise.
+   "DocStream 5",
    "Eq 14",
    "FVAR 2",
    -- Item 602: `Floor` 16 → 17, `KeyFrames` 2 → 1 — `h_mapFV108`'s first conjunct is its cover now, not its frames.
@@ -344,7 +346,6 @@ def expectedHeadCensus : List String :=
    -- 2026-10-27 (item 371): ResumeFrames 3 → 18, SLYamlStream 20 → 5 — every value-line pack's
    -- conclusion is a singleton `ResumeFrames` over the stream.
    "ResumeFrames 15",
-   "SLYamlStream 5",
    "SeqEntryTail 1",
    "SuffixRun 6",
    -- 2026-11-10 (item 473, option (A)): `lt 26` + `le 15` → `le 41`: no strict width head remains — the level
@@ -383,8 +384,8 @@ def expectedChainFaces : List String :=
    -- `explFrameValueLine` deleted (11 → 8).
    "frameChainUnion#2 (h₁)",
    "frameChainUnion#3 (h₂)",
-   "indicator_open_map#29 (h_explUp_chain)",
-   "question_open_map#26 (h_explUp_chain)"]
+   "indicator_open_map#30 (h_explUp_chain)",
+   "question_open_map#27 (h_explUp_chain)"]
 
 /-! ## §4  What a scanner-state census could evaluate
 
@@ -414,32 +415,33 @@ def expectedFidelity : String := "binders=158 surf=133 state=25"
 -- entryPropsKeyPack 16→17, flowKeyRoute_of_root 21→24).
 -- 2026-11-02 (item 422): 29 → 27 — `colon_open_map_explicit#21`; `compact_open_map#29` retired: the two `h_outer` `∨ True` binders are bodies now ((γ′)).
 -- 2026-11-17 (item 520, review round 2): `flowOpen_stamp` / `flowOpen_marker` deleted with `KmSound`'s `∨ True` conjuncts.
+-- 2026-12-13 (item 647): ten declarations renumber behind their `[206]` binders (`flowKeyRoute_of_root` by two); same faces.
 def expectedStateFaces : List String :=
   ["PreprocessIndentStable.IndentFloor.transport#3",
    "accum_block_on_closeThenBlock#26",
-   "bareNodeRoute_or_refused#11",
-   "bareNodeRoute_or_refused_content#12",
-   "colon_open_map#23",
+   "bareNodeRoute_or_refused#12",
+   "bareNodeRoute_or_refused_content#13",
    "colon_open_map#24",
-   "content_dispatch_routed#24",
-   "content_dispatch_routed#26",
+   "colon_open_map#25",
+   "content_dispatch_routed#25",
+   "content_dispatch_routed#27",
    "dedent_cover_of_landing#8",
    "dedent_cover_of_landing#9",
    "entryKeyPack_of_dispatch#18",
    "entryPropsKeyPack_of_dispatch#17",
-   "flowKeyRoute_of_root#24",  -- item 311: `{g}` precedes it
+   "flowKeyRoute_of_root#26",  -- item 311: `{g}` precedes it
    "frameChainUnion#2",
    "frameChainUnion#3",
    "frameChainUnionD#3",
    "frameChainUnionD#4",
-   "indicator_open_map#26",
    "indicator_open_map#27",
-   "question_open_map#22",
+   "indicator_open_map#28",
    "question_open_map#23",
    "question_open_map#24",
-   "rootMapRouteF_or_refused#7",
-   "rootMapRoute_or_refused#7",
-   "topLevelFlowResumeSep_or_refused#6"]
+   "question_open_map#25",
+   "rootMapRouteF_or_refused#8",
+   "rootMapRoute_or_refused#8",
+   "topLevelFlowResumeSep_or_refused#7"]
 
 /-! §2, §3 and §4 are gated in ONE walk, because all three read the same 163
 faces and a second walk would be a second chance to disagree with the first. -/
@@ -597,17 +599,17 @@ def expectedWorthLedger : List String :=
    "splits=4 sup=1 - h_kslotUp :: accum_block_on_pendingBlock#30",
    "splits=4 sup=1 inner h_closeFV108 :: accum_content_on_pendingMapValue_indented#21",
    "splits=4 sup=1 inner h_closeFV_old :: accum_block_on_pendingBlockContent#38",
-   "splits=3 sup=4 - h_cov :: indicator_open_map#27",
+   "splits=3 sup=4 - h_cov :: indicator_open_map#28",
    "splits=3 sup=1 - h_kslot :: accum_block_on_pendingBlock#13",
    "splits=3 sup=1 - h_kslot :: accum_content_on_pendingMapValue_indented#18",
    "splits=3 sup=1 - h_kslotUp_old :: accum_content_on_pendingBlock_indented#32",
    "splits=3 sup=1 - h_seqF_old :: accum_content_on_pendingBlock_indented#15",
    "splits=3 sup=1 - h_vslot :: accum_content_on_pendingMapValue_indented#17",
    -- Item 604: `-` → `inner` (here and at `colon_open_map`), the cover conjunct sits inside the marks' quantifier.
-   "splits=3 sup=1 inner h_resV_land :: question_open_map#27",
+   "splits=3 sup=1 inner h_resV_land :: question_open_map#28",
    "splits=2 sup=1 inner h_closeF_old :: accum_block_on_pendingBlock#32",
    "splits=2 sup=1 inner h_closeF_old :: accum_block_on_pendingBlockContent#37",
-   "splits=2 sup=1 inner h_resV_land :: colon_open_map#26",
+   "splits=2 sup=1 inner h_resV_land :: colon_open_map#27",
    "splits=2 sup=1 inner h_routeF :: colon_open_map_implicit#12",
    "splits=2 sup=1 inner h_routeF :: colon_open_map_props#11",
    "splits=2 sup=1 inner h_routeFV :: colon_open_map_implicit#13",
@@ -619,8 +621,8 @@ def expectedWorthLedger : List String :=
    "splits=1 sup=11 inner h_mapFV :: accum_block_on_closeThenBlock#31",
    -- Item 608: `-` → `inner` — `h_valFV` now states the nested cover `∨ True`.
    "splits=1 sup=11 inner h_valFV :: accum_block_on_closeThenBlock#32",
-   "splits=1 sup=1 - h_explUp_chainD :: colon_open_map#28",
-   "splits=1 sup=1 - h_explUp_chainD :: question_open_map#29",
+   "splits=1 sup=1 - h_explUp_chainD :: colon_open_map#29",
+   "splits=1 sup=1 - h_explUp_chainD :: question_open_map#30",
    "splits=1 sup=1 - h_kslot :: accum_block_on_pendingBlockContent#16",
    "splits=1 sup=1 - h_kslotD :: colon_open_map_implicit#29",
    "splits=1 sup=1 - h_kslotD :: colon_open_map_props#29",
@@ -932,7 +934,9 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- 2026-12-04 (item 561): theorems +2 (6437 with #361) — two of `seed_accum`, `seed_flow_inv`, `SDepth0.step` are counted (which two not read).
 -- Item 604: theorems +5 — the four `…_cover_at` lemmas and `resume_cover_of_indicator`.
 -- 2026-12-13 (item 644): theorems 6735 → 6750 — the line-count lemmas, the `advance` helpers and the two flow-key lemmas of this item; the fifteen were not listed.
-def expectedNoopTally : String := "theorems=6750 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+-- 2026-12-13 (item 647): theorems 6750 → 7010 — not itemized; the item's own lemmas are a few dozen, so most of the 260 are
+-- generated (the matchers and equation lemmas of the proofs restated under the `[206]` premise) or came with the merged base.
+def expectedNoopTally : String := "theorems=7011 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries

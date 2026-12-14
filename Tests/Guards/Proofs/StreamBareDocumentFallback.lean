@@ -139,6 +139,8 @@ landing already holds; the fourth is the stack, and it is the whole
 discrimination.  Item 145 reads it at the landing's own COLUMN rather than at
 the stack's size. -/
 
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 /-- Resting ON an open level the check stands aside — this is the dangling
     family's exemption, stated as the check's own reading rather than as
     prose. -/
@@ -252,9 +254,10 @@ surface was three applications of `implicitContinue` where it is now one
 lemma to refute. -/
 
 /-- The route itself — the reading row 19's 1c deletes. -/
-example {sp_start sp_anchor : SurfPos} (h : SLYamlStream sp_start sp_anchor) :
-    ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → SLYamlStream sp_start sp_m :=
-  bareNodeRoute h
+example {sp_start sp_anchor : SurfPos} (h : SLYamlStream sp_start sp_anchor)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_anchor e) :
+    ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → DocStream dF sp_start sp_m :=
+  (bareNodeRoute h h_free)
 
 /-- …and the same route with §9.2's landing refusal taken out of its domain.
     The park's arm is `Or.inl` for the two content parks and `Or.inr` for the
@@ -266,9 +269,10 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_anchor : SurfPos}
     (h_noflow : s_prep.inFlow = false)
     (h_ska : s_prep.simpleKeyAllowed = true)
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
-    (h_tail : CompletedTail sc ∨ True) :
-    ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → SLYamlStream sp_start sp_m :=
-  bareNodeRoute_or_refused h_stream h_bare h_pre h_noflow h_ska h_base h_tail
+    (h_tail : CompletedTail sc ∨ True)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_anchor e) :
+    ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → DocStream dF sp_start sp_m :=
+  (bareNodeRoute_or_refused h_stream h_bare h_pre h_noflow h_ska h_base h_tail h_free)
 
 /-- A park with no `CompletedTail` still gets the route: the guard is a NARROWING,
     not a deletion. -/
@@ -278,9 +282,10 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_anchor : SurfPos}
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_noflow : s_prep.inFlow = false)
     (h_ska : s_prep.simpleKeyAllowed = true)
-    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc) :
-    ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → SLYamlStream sp_start sp_m :=
-  bareNodeRoute_or_refused h_stream h_bare h_pre h_noflow h_ska h_base (Or.inr trivial)
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_anchor e) :
+    ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → DocStream dF sp_start sp_m :=
+  (bareNodeRoute_or_refused h_stream h_bare h_pre h_noflow h_ska h_base (Or.inr trivial) h_free)
 
 /-! ## §6  What remains
 

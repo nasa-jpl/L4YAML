@@ -187,7 +187,7 @@ def ns : Name := `L4YAML.Proofs.StreamAccum
 
 def lane (body : Expr) : String :=
   if hasBottom ``ExplValueLine body then "valueline"
-  else if hasBottom `L4YAML.Surface.SLYamlStream body then "stream"
+  else if hasBottom `L4YAML.Surface.SLYamlStream body || hasBottom ``DocStream body then "stream"
   else if hasBottom ``SeqEntryTail body then "seq"
   else if hasResume body then "UNCLASSIFIED"
   else ""
