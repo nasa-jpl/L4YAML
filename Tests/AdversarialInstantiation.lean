@@ -34855,6 +34855,726 @@ def testScansPerRefusal (state : IO.Ref TestCollector) : IO Unit := do
   check state "P260 G4 scanner refusals per constructor on every word of length ≤ 3 over 26 characters" P260.g4
   check state "P260 G5 five constructors carry a built exception; eight are returned by `scan` on no row" P260.g5
 end P260Test
+namespace P265
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.Serialization.EventsOf (handleOf declaredHandle)
+/-! **Priority 265 (item 665): the seven exceptions of items 660 and 664, by cause — the hypothesis
+settled, nothing chosen.**  `TraceWellFormed` quantifies over every trace of the input, so it is paid
+by an invariant of the annotated grammar and not by a built trace: every event of every trace has a
+source in the text (`Src`: an alias use at a `*`, a tag use at a prefix of a suffix, a document start
+at a `-`, a document end at a `.`).  An input with no `*` whose every such prefix reads a built-in
+handle has only well-formed traces (`traceWellFormed_of_quiet`): six of the seven.  The seventh
+(`&a⏎*a`) is reduced to the order of its two events (`wf_anchorAlias_of_order`).  The explicit-only
+narrowing of `[211]` is stated here as a test-side relation (`StreamX`), not in the library. -/
+
+
+/-- The name a `&`/`*` lexeme reads. -/
+def nm (l : List Char) : String := String.ofList ((l.drop 1).takeWhile L4YAML.Proofs.Serialization.SourceEvents.isAnchorCharBool)
+
+/-- Where an event of a trace can come from, read off the text alone. -/
+def Src (cs : List Char) : Event → Prop
+  | .useAlias n => ∃ suf k, suf <:+ cs ∧ 2 ≤ k ∧ suf.head? = some '*' ∧ n = nm (suf.take k)
+  | .useTag t => ∃ suf k, suf <:+ cs ∧ t = handleOf (suf.take k)
+  | .beginDocument => '-' ∈ cs
+  | .endDocument => '.' ∈ cs
+  | _ => True
+
+lemma Src.mono {cs ds : List Char} {e : Event} (h : Src cs e) (hs : cs <:+ ds) : Src ds e := by
+  cases e with
+  | useAlias n => obtain ⟨suf, k, h1, h2⟩ := h; exact ⟨suf, k, h1.trans hs, h2⟩
+  | useTag t => obtain ⟨suf, k, h1, h2⟩ := h; exact ⟨suf, k, h1.trans hs, h2⟩
+  | beginDocument => exact hs.subset h
+  | endDocument => exact hs.subset h
+  | defineAnchor => trivial
+  | declareTag => trivial
+
+def Use (cs : List Char) (ev : List Event) : Prop := ∀ e ∈ ev, Src cs e
+
+lemma Use.nil (cs : List Char) : Use cs [] := by simp [Use]
+lemma Use.mono {cs ds : List Char} {ev : List Event} (h : Use cs ev) (hs : cs <:+ ds) : Use ds ev :=
+  fun e he => (h e he).mono hs
+lemma Use.append {cs : List Char} {e₁ e₂ : List Event} (h₁ : Use cs e₁) (h₂ : Use cs e₂) : Use cs (e₁ ++ e₂) :=
+  fun e he => (List.mem_append.1 he).elim (h₁ e) (h₂ e)
+
+/-- A run of at least one character is shorter at its end. -/
+lemma gplus_len {p : Char → Prop} {a b : SurfPos} (h : GPlus (GChar p) a b) :
+    b.chars.length + 1 ≤ a.chars.length := by
+  cases h with
+  | mk =>
+    rename_i hc hs
+    have := gchar_run_len hs
+    cases hc; simp at this ⊢; omega
+
+/-- The invariant carried through the annotated grammar. -/
+def Inv (a b : SurfPos) (ev : List Event) : Prop := b.chars <:+ a.chars ∧ Use a.chars ev
+
+lemma Inv.refl (a : SurfPos) : Inv a a [] := ⟨List.suffix_refl _, Use.nil _⟩
+lemma Inv.ofS {a b : SurfPos} (h : b.chars <:+ a.chars) : Inv a b [] := ⟨h, Use.nil _⟩
+lemma Inv.seq {a m b : SurfPos} {e₁ e₂ : List Event} (h₁ : Inv a m e₁) (h₂ : Inv m b e₂) : Inv a b (e₁ ++ e₂) :=
+  ⟨h₂.1.trans h₁.1, h₁.2.append (h₂.2.mono h₁.1)⟩
+lemma Inv.cast {a b : SurfPos} {e e' : List Event} (hi : Inv a b e') (h : e = e') : Inv a b e := h ▸ hi
+
+lemma Inv.lift {P : SurfPos → SurfPos → Prop} (hP : ∀ a b, P a b → b.chars <:+ a.chars) {a b : SurfPos}
+    {ev : List Event} (h : Lift P a b ev) : Inv a b ev := h.2 ▸ Inv.ofS (hP _ _ h.1)
+lemma Inv.tseq {P Q : TRel} (hP : ∀ a b e, P a b e → Inv a b e) (hQ : ∀ a b e, Q a b e → Inv a b e)
+    {a b : SurfPos} {ev : List Event} (h : TSeq P Q a b ev) : Inv a b ev := by
+  cases h with | mk _ _ _ _ _ h1 h2 => exact (hP _ _ _ h1).seq (hQ _ _ _ h2)
+lemma Inv.talt {P Q : TRel} (hP : ∀ a b e, P a b e → Inv a b e) (hQ : ∀ a b e, Q a b e → Inv a b e)
+    {a b : SurfPos} {ev : List Event} (h : TAlt P Q a b ev) : Inv a b ev := by
+  cases h with
+  | left _ _ _ h => exact hP _ _ _ h
+  | right _ _ _ h => exact hQ _ _ _ h
+lemma Inv.topt {P : TRel} (hP : ∀ a b e, P a b e → Inv a b e)
+    {a b : SurfPos} {ev : List Event} (h : TOpt P a b ev) : Inv a b ev := by
+  cases h with
+  | none => exact Inv.refl _
+  | some _ _ _ h => exact hP _ _ _ h
+lemma Inv.tstar {P : TRel} (hP : ∀ a b e, P a b e → Inv a b e)
+    {a b : SurfPos} {ev : List Event} (h : TStar P a b ev) : Inv a b ev := by
+  induction h with
+  | nil => exact Inv.refl _
+  | cons _ _ _ _ _ h _ ih => exact (hP _ _ _ h).seq ih
+lemma Inv.tplus {P : TRel} (hP : ∀ a b e, P a b e → Inv a b e)
+    {a b : SurfPos} {ev : List Event} (h : TPlus P a b ev) : Inv a b ev := by
+  cases h with | mk _ _ _ _ _ h hs => exact (hP _ _ _ h).seq (Inv.tstar hP hs)
+
+lemma invTag {a b : SurfPos} {ev : List Event} (h : TCNsTagProperty a b ev) : Inv a b ev := by
+  refine ⟨scNsTagProperty_suffix h.1, fun e he => ?_⟩
+  rw [h.2] at he
+  unfold tagEvents at he
+  split at he
+  · simp at he
+  · simp at he
+    subst he
+    exact ⟨a.chars, _, List.suffix_refl _, rfl⟩
+
+lemma invAnchor {a b : SurfPos} {ev : List Event} (h : TCNsAnchorProperty a b ev) : Inv a b ev := by
+  refine ⟨scNsAnchorProperty_suffix h.1, fun e he => ?_⟩
+  rw [h.2] at he
+  unfold anchorEvents at he
+  split at he <;> simp at he
+  subst he; trivial
+
+lemma invAlias {a b : SurfPos} {ev : List Event} (h : TCNsAliasNode a b ev) : Inv a b ev := by
+  refine ⟨scNsAliasNode_suffix h.1, fun e he => ?_⟩
+  obtain ⟨h1, h2⟩ := h
+  cases h1 with
+  | mk rest col _ hp _ =>
+    have hl := gplus_len hp
+    simp only at hl
+    rw [h2] at he
+    refine Src.mono (cs := '*' :: rest) ?_ (List.suffix_refl _)
+    obtain ⟨j, hj⟩ : ∃ j, ('*' :: rest).length - b.chars.length = j + 2 := ⟨rest.length - b.chars.length - 1, by simp; omega⟩
+    simp only [span, hj, List.take_succ_cons, aliasEvents, List.mem_singleton] at he
+    subst he
+    exact ⟨'*' :: rest, j + 2, List.suffix_refl _, by omega, rfl, by simp [nm, List.take_succ_cons]⟩
+
+lemma invProps {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event}
+    (h : TCNsProperties n c a b ev) : Inv a b ev := by
+  cases h with
+  | tagFirst _ _ _ _ _ ht ho =>
+    exact (invTag ht).seq (Inv.topt (fun _ _ _ h => Inv.tseq (fun _ _ _ h => Inv.lift (fun _ _ => sSeparate_suffix) h)
+      (fun _ _ _ h => invAnchor h) h) ho)
+  | anchorFirst _ _ _ _ _ ha ho =>
+    exact (invAnchor ha).seq (Inv.topt (fun _ _ _ h => Inv.tseq (fun _ _ _ h => Inv.lift (fun _ _ => sSeparate_suffix) h)
+      (fun _ _ _ h => invTag h) h) ho)
+
+lemma invPropsSep {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event}
+    (h : TOpt (TSeq (TCNsProperties n c) (Lift (SSeparate n c))) a b ev) : Inv a b ev :=
+  Inv.topt (fun _ _ _ h => Inv.tseq (fun _ _ _ h => invProps h)
+    (fun _ _ _ h => Inv.lift (fun _ _ => sSeparate_suffix) h) h) h
+
+lemma invSepProps {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event}
+    (h : TOpt (TSeq (Lift (SSeparate n c)) (TCNsProperties n c)) a b ev) : Inv a b ev :=
+  Inv.topt (fun _ _ _ h => Inv.tseq (fun _ _ _ h => Inv.lift (fun _ _ => sSeparate_suffix) h)
+    (fun _ _ _ h => invProps h) h) h
+
+set_option hygiene false in
+macro "I% " h:ident : term => `(by first
+  | exact invTBlockNode $h | exact invTBlockIndented $h | exact invTBlockSeqEntries $h
+  | exact invTBlockMapEntry $h | exact invTBlockMapEntries $h | exact invTCompactSeq $h
+  | exact invTCompactSeqTail $h | exact invTCompactMap $h | exact invTCompactMapTail $h
+  | exact invTImplicitKey $h | exact invTFlowNode $h | exact invTFlowContent $h
+  | exact invTCFlowJsonContent $h | exact invTCFlowJsonNode $h | exact invTFlowSequence $h
+  | exact invTFlowSeqEntries $h | exact invTFlowSeqEntry $h | exact invTFlowMapping $h
+  | exact invTFlowMapEntries $h | exact invTFlowMapEntry $h
+  | exact invProps $h | exact invPropsSep $h | exact invSepProps $h | exact invAlias $h
+  | exact Inv.ofS (glit_suffix $h) | exact Inv.ofS (sSeparate_suffix $h)
+  | exact Inv.ofS (gopt_suffix (fun _ _ => sSeparate_suffix) $h)
+  | exact Inv.ofS (gopt_suffix (fun _ _ => sSeparateInLine_suffix) $h)
+  | exact Inv.ofS (sIndent_suffix $h) | exact Inv.ofS (sslComments_suffix $h)
+  | exact Inv.ofS (snsPlain_suffix $h) | exact Inv.ofS (scSingleQuoted_suffix $h)
+  | exact Inv.ofS (scDoubleQuoted_suffix $h) | exact Inv.ofS (sclLiteral_suffix $h)
+  | exact Inv.ofS (sclFolded_suffix $h))
+
+mutual
+
+lemma invTBlockNode {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event}
+    (h : TBlockNode n c a b ev) : Inv a b ev := by
+  match h with
+  | .blockLiteral _ _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .blockFolded _ _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .blockSeq _ _ _ _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .blockMap _ _ _ _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .flowInBlock _ _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .emptyNode _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+
+lemma invTBlockIndented {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event}
+    (h : TBlockIndented n c a b ev) : Inv a b ev := by
+  match h with
+  | .compactSeq _ _ _ _ _ _ _ h0 h1 =>
+    exact Inv.cast (Inv.seq (I% h0) (I% h1)) (by first | rfl | simp)
+  | .compactMap _ _ _ _ _ _ _ h0 h1 =>
+    exact Inv.cast (Inv.seq (I% h0) (I% h1)) (by first | rfl | simp)
+  | .node _ _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+  | .empty _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+
+lemma invTBlockSeqEntries {n : Nat} {a b : SurfPos} {ev : List Event}
+    (h : TBlockSeqEntries n a b ev) : Inv a b ev := by
+  match h with
+  | .single _ _ _ _ _ _ _ h0 h1 _ h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .cons _ _ _ _ _ _ _ _ h0 h1 _ h2 h3 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (I% h3)))) (by first | rfl | simp)
+
+lemma invTBlockMapEntry {n : Nat} {a b : SurfPos} {ev : List Event}
+    (h : TBlockMapEntry n a b ev) : Inv a b ev := by
+  match h with
+  | .explicit _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (I% h4))))) (by first | rfl | simp)
+  | .explicitEmpty _ _ _ _ _ h0 h1 =>
+    exact Inv.cast (Inv.seq (I% h0) (I% h1)) (by first | rfl | simp)
+  | .implicitKeyNode _ _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .implicitKeyEmpty _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .emptyKeyNode _ _ _ _ _ h0 h1 =>
+    exact Inv.cast (Inv.seq (I% h0) (I% h1)) (by first | rfl | simp)
+  | .emptyKeyEmpty _ _ _ _ h0 h1 =>
+    exact Inv.cast (Inv.seq (I% h0) (I% h1)) (by first | rfl | simp)
+
+lemma invTBlockMapEntries {n : Nat} {a b : SurfPos} {ev : List Event}
+    (h : TBlockMapEntries n a b ev) : Inv a b ev := by
+  match h with
+  | .single _ _ _ _ _ h0 h1 =>
+    exact Inv.cast (Inv.seq (I% h0) (I% h1)) (by first | rfl | simp)
+  | .cons _ _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+
+lemma invTCompactSeq {n : Nat} {a b : SurfPos} {ev : List Event}
+    (h : TCompactSeq n a b ev) : Inv a b ev := by
+  match h with
+  | .mk _ _ _ _ _ _ _ h0 _ h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+
+lemma invTCompactSeqTail {n : Nat} {a b : SurfPos} {ev : List Event}
+    (h : TCompactSeqTail n a b ev) : Inv a b ev := by
+  match h with
+  | .nil _ _ =>
+    exact Inv.refl _
+  | .cons _ _ _ _ _ _ _ _ h0 h1 _ h2 h3 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (I% h3)))) (by first | rfl | simp)
+
+lemma invTCompactMap {n : Nat} {a b : SurfPos} {ev : List Event}
+    (h : TCompactMap n a b ev) : Inv a b ev := by
+  match h with
+  | .mk _ _ _ _ _ _ h0 h1 =>
+    exact Inv.cast (Inv.seq (I% h0) (I% h1)) (by first | rfl | simp)
+
+lemma invTCompactMapTail {n : Nat} {a b : SurfPos} {ev : List Event}
+    (h : TCompactMapTail n a b ev) : Inv a b ev := by
+  match h with
+  | .nil _ _ =>
+    exact Inv.refl _
+  | .cons _ _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+
+lemma invTImplicitKey {a b : SurfPos} {ev : List Event}
+    (h : TImplicitKey a b ev) : Inv a b ev := by
+  match h with
+  | .jsonKey _ _ _ _ h0 h1 =>
+    exact Inv.cast (Inv.seq (I% h0) (I% h1)) (by first | rfl | simp)
+  | .yamlKey _ _ _ h0 h1 =>
+    exact Inv.cast (Inv.seq (I% h0) (I% h1)) (by first | rfl | simp)
+
+lemma invTFlowNode {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event}
+    (h : TFlowNode n c a b ev) : Inv a b ev := by
+  match h with
+  | .alias _ _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+  | .content _ _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+  | .propsContent _ _ _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .propsEmpty _ _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+
+lemma invTFlowContent {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event}
+    (h : TFlowContent n c a b ev) : Inv a b ev := by
+  match h with
+  | .plain _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+  | .flowSeq _ _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+  | .flowMap _ _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+  | .singleQ _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+  | .doubleQ _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+
+lemma invTCFlowJsonContent {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event}
+    (h : TCFlowJsonContent n c a b ev) : Inv a b ev := by
+  match h with
+  | .flowSeq _ _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+  | .flowMap _ _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+  | .singleQ _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+  | .doubleQ _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+
+lemma invTCFlowJsonNode {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event}
+    (h : TCFlowJsonNode n c a b ev) : Inv a b ev := by
+  match h with
+  | .content _ _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+  | .propsContent _ _ _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+
+lemma invTFlowSequence {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event}
+    (h : TFlowSequence n c a b ev) : Inv a b ev := by
+  match h with
+  | .empty _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .nonempty _ _ _ _ _ _ _ _ h0 h1 h2 h3 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (I% h3)))) (by first | rfl | simp)
+
+lemma invTFlowSeqEntries {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event}
+    (h : TFlowSeqEntries n c a b ev) : Inv a b ev := by
+  match h with
+  | .single _ _ _ _ _ _ h0 h1 =>
+    exact Inv.cast (Inv.seq (I% h0) (I% h1)) (by first | rfl | simp)
+  | .consMore _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (I% h4))))) (by first | rfl | simp)
+  | .consEnd _ _ _ _ _ _ _ _ h0 h1 h2 h3 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (I% h3)))) (by first | rfl | simp)
+
+lemma invTFlowSeqEntry {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event}
+    (h : TFlowSeqEntry n c a b ev) : Inv a b ev := by
+  match h with
+  | .node _ _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (I% h4))))) (by first | rfl | simp)
+  | .pairEmpty _ _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (I% h4))))) (by first | rfl | simp)
+  | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (Inv.seq (I% h4) (Inv.seq (I% h5) (I% h6))))))) (by first | rfl | simp)
+  | .explicitPairValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (Inv.seq (I% h4) (Inv.seq (I% h5) (I% h6))))))) (by first | rfl | simp)
+  | .explicitPairEmpty _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (I% h4))))) (by first | rfl | simp)
+  | .explicitPairKeyOnly _ _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .explicitPairEmptyNodes _ _ _ _ _ h0 h1 =>
+    exact Inv.cast (Inv.seq (I% h0) (I% h1)) (by first | rfl | simp)
+  | .emptyKeyValue _ _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .emptyKeyEmpty _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+  | .explicitEmptyKeyValue _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (I% h4))))) (by first | rfl | simp)
+  | .explicitEmptyKeyEmpty _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+
+lemma invTFlowMapping {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event}
+    (h : TFlowMapping n c a b ev) : Inv a b ev := by
+  match h with
+  | .empty _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .nonempty _ _ _ _ _ _ _ _ h0 h1 h2 h3 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (I% h3)))) (by first | rfl | simp)
+
+lemma invTFlowMapEntries {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event}
+    (h : TFlowMapEntries n c a b ev) : Inv a b ev := by
+  match h with
+  | .single _ _ _ _ _ _ h0 h1 =>
+    exact Inv.cast (Inv.seq (I% h0) (I% h1)) (by first | rfl | simp)
+  | .consMore _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (I% h4))))) (by first | rfl | simp)
+  | .consEnd _ _ _ _ _ _ _ _ h0 h1 h2 h3 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (I% h3)))) (by first | rfl | simp)
+
+lemma invTFlowMapEntry {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Event}
+    (h : TFlowMapEntry n c a b ev) : Inv a b ev := by
+  match h with
+  | .explicitValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (Inv.seq (I% h4) (Inv.seq (I% h5) (I% h6))))))) (by first | rfl | simp)
+  | .explicitEmpty _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (I% h4))))) (by first | rfl | simp)
+  | .explicitKeyOnly _ _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .implicitValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (I% h4))))) (by first | rfl | simp)
+  | .implicitEmpty _ _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .jsonKeyAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (I% h4))))) (by first | rfl | simp)
+  | .explicitJsonKeyAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (Inv.seq (I% h4) (Inv.seq (I% h5) (I% h6))))))) (by first | rfl | simp)
+  | .bareKey _ _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+  | .emptyKeyValue _ _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+  | .emptyKeyEmpty _ _ _ _ h0 =>
+    exact Inv.cast (I% h0) (by first | rfl | simp)
+  | .explicitEmptyNodes _ _ _ _ _ h0 h1 =>
+    exact Inv.cast (Inv.seq (I% h0) (I% h1)) (by first | rfl | simp)
+  | .explicitEmptyKeyValue _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (I% h4))))) (by first | rfl | simp)
+  | .explicitEmptyKeyEmpty _ _ _ _ _ _ h0 h1 h2 =>
+    exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
+
+end
+
+lemma Inv.cons {a b : SurfPos} {e : Event} {ev : List Event} (h : Inv a b ev) (he : Src a.chars e) :
+    Inv a b (e :: ev) :=
+  ⟨h.1, fun x hx => by
+    rcases List.mem_cons.1 hx with hx | hx
+    · exact hx ▸ he
+    · exact h.2 x hx⟩
+
+lemma invDirective {a b : SurfPos} {ev : List Event} (h : TLDirective a b ev) : Inv a b ev := by
+  refine ⟨slDirective_suffix h.1, fun e he => ?_⟩
+  rw [h.2] at he
+  cases hd : declaredHandle (span a b) <;> simp [hd] at he
+  subst he; trivial
+
+lemma invBare {a b : SurfPos} {ev : List Event} (h : TLBareDocument a b ev) : Inv a b ev := by
+  cases h with | mk _ _ _ h => exact invTBlockNode h
+
+lemma invBody {a b : SurfPos} {ev : List Event} (h : TLExplicitBody a b ev) : Inv a b ev :=
+  Inv.talt (fun _ _ _ h => invBare h)
+    (fun _ _ _ h => Inv.tseq (fun _ _ _ h => Inv.lift (fun _ _ h => by cases h; exact List.suffix_refl _) h)
+      (fun _ _ _ h => Inv.lift (fun _ _ => sslComments_suffix) h) h) h
+
+lemma dirEnd_dash {a b : SurfPos} (h : SCDirectivesEnd a b) : '-' ∈ a.chars := by cases h; simp
+lemma docEnd_dot {a b : SurfPos} (h : SCDocumentEnd a b) : '.' ∈ a.chars := by cases h; simp
+
+lemma invAny {a b : SurfPos} {ev : List Event} (h : TLAnyDocument a b ev) : Inv a b ev := by
+  cases h with
+  | directive _ _ _ h =>
+    cases h with
+    | mk _ _ _ _ _ _ hd he hb =>
+      have h1 := Inv.tplus (fun _ _ _ h => invDirective h) hd
+      exact Inv.cons (Inv.seq h1
+        (Inv.cast (Inv.seq (Inv.ofS (scDirectivesEnd_suffix he)) (invBody hb)) rfl)) (h1.1.subset (dirEnd_dash he))
+  | explicit _ _ _ h =>
+    cases h with
+    | withContent _ _ _ _ he hb =>
+      exact Inv.cons (Inv.cast (Inv.seq (Inv.ofS (scDirectivesEnd_suffix he)) (invBody hb)) rfl) (dirEnd_dash he)
+  | bare _ _ _ h => exact invBare h
+
+lemma invSuffix {a b : SurfPos} {ev : List Event} (h : TLDocumentSuffix a b ev) : Inv a b ev := by
+  cases h with
+  | mk _ _ _ h1 h2 =>
+    exact Inv.cons (Inv.ofS ((sslComments_suffix h2).trans (scDocumentEnd_suffix h1))) (docEnd_dot h1)
+
+lemma invPrefix {a b : SurfPos} (h : GStar SLDocumentPrefix a b) : Inv a b [] :=
+  Inv.ofS (gstar_suffix (fun _ _ => slDocumentPrefix_suffix) h)
+
+/-- Every trace of a stream satisfies the invariant. -/
+lemma invStream {a b : SurfPos} {ev : List Event} (h : TLYamlStream a b ev) : Inv a b ev := by
+  induction h with
+  | single _ _ _ _ _ _ hp hd hs =>
+    exact Inv.cast (Inv.seq (invPrefix hp) (Inv.seq (Inv.topt (fun _ _ _ h => invAny h) hd)
+      (Inv.tstar (fun _ _ _ h => invSuffix h) hs))) (by simp)
+  | suffixContinue _ _ _ _ _ _ _ _ _ _ _ hs1 hp hd hs2 ih =>
+    exact Inv.cast (Inv.seq ih (Inv.seq (Inv.tplus (fun _ _ _ h => invSuffix h) hs1) (Inv.seq (invPrefix hp)
+      (Inv.seq (Inv.topt (fun _ _ _ h => invAny h) hd) (Inv.tstar (fun _ _ _ h => invSuffix h) hs2))))) (by simp)
+  | implicitContinue _ _ _ _ _ _ _ _ _ hp hd hs ih =>
+    exact Inv.cast (Inv.seq ih (Inv.seq (invPrefix hp)
+      (Inv.seq (Inv.topt (fun _ _ _ h => invAny h) hd) (Inv.tstar (fun _ _ _ h => invSuffix h) hs)))) (by simp)
+
+/-- Events with no alias use and only built-in tag handles are well formed from every environment. -/
+lemma wf_of_quiet (ev : List Event) (h1 : ∀ n, Event.useAlias n ∉ ev)
+    (h2 : ∀ t, Event.useTag t ∈ ev → BuiltinTagHandle t) : ∀ env, WellFormedFrom env ev := by
+  induction ev with
+  | nil => intro env; simp [WellFormedFrom]
+  | cons e ev ih =>
+    intro env
+    have ih' := ih (fun n hn => h1 n (List.mem_cons_of_mem _ hn)) (fun t ht => h2 t (List.mem_cons_of_mem _ ht))
+    cases e with
+    | beginDocument => exact ih' _
+    | endDocument => exact ih' _
+    | defineAnchor => exact ih' _
+    | declareTag => exact ih' _
+    | useAlias n => exact absurd List.mem_cons_self (h1 n)
+    | useTag t => exact ⟨Or.inl (h2 t List.mem_cons_self), ih' _⟩
+
+/-- Every prefix of every suffix reads a built-in tag handle. -/
+def tagsBuiltin (cs : List Char) : Bool :=
+  (List.range (cs.length + 1)).all fun i =>
+    (List.range (cs.length + 1)).all fun k => decide (BuiltinTagHandle (handleOf ((cs.drop i).take k)))
+
+lemma builtin_of_src {cs : List Char} (h : tagsBuiltin cs = true) {t : String} (hs : Src cs (.useTag t)) :
+    BuiltinTagHandle t := by
+  obtain ⟨suf, k, ⟨pre, hs'⟩, rfl⟩ := hs
+  simp only [tagsBuiltin, List.all_eq_true, decide_eq_true_eq, List.mem_range] at h
+  have hlen := congrArg List.length hs'
+  simp only [List.length_append] at hlen
+  have hd : suf = cs.drop pre.length := by rw [← hs']; simp
+  have := h pre.length (by omega) (min k suf.length) (by omega)
+  rw [← hd] at this
+  rwa [List.take_eq_take_min]
+
+/-- The executable premise: no `*`, and only built-in handles. -/
+def quiet (cs : List Char) : Bool := !cs.contains '*' && tagsBuiltin cs
+
+/-- `TraceWellFormed` of a quiet input: every trace, not one built trace. -/
+lemma traceWellFormed_of_quiet (input : String) (h : quiet input.toList = true) : TraceWellFormed input := by
+  rintro ev ⟨col, ht⟩
+  have hi := (invStream ht).2
+  simp only [quiet, Bool.and_eq_true, Bool.not_eq_true'] at h
+  refine wf_of_quiet ev (fun n hn => ?_) (fun t ht' => builtin_of_src h.2 (hi _ ht')) _
+  obtain ⟨suf, k, hs, -, hh, -⟩ := hi _ hn
+  have : '*' ∈ suf := by cases suf <;> simp_all
+  have := hs.subset this
+  simp_all
+
+lemma wf_tab : TraceWellFormed "\ta" := traceWellFormed_of_quiet _ (by native_decide)
+lemma wf_twoBoms : TraceWellFormed "\uFEFF\uFEFFa" := traceWellFormed_of_quiet _ (by native_decide)
+lemma wf_twoYaml : TraceWellFormed "%YAML 1.2\n%YAML 1.2\n---" := traceWellFormed_of_quiet _ (by native_decide)
+lemma wf_twoAnchors : TraceWellFormed "&a\n&b" := traceWellFormed_of_quiet _ (by native_decide)
+lemma wf_emptyTag : TraceWellFormed "%TAG\n---" := traceWellFormed_of_quiet _ (by native_decide)
+lemma wf_twoTags : TraceWellFormed "%TAG ! a\n%TAG ! a\n---" := traceWellFormed_of_quiet _ (by native_decide)
+
+/-! ### The hypothesis settled: counterexamples to the biconditional itself -/
+
+/-- The biconditional `parse_iff_grammar` asks, at one input. -/
+def IffAt (input : String) : Prop :=
+  (∃ docs, parseYaml input = .ok docs) ↔ ExactSurfaceLanguage input ∧ TraceWellFormed input
+
+def refused (input : String) : Bool :=
+  match parseYaml input with
+  | .ok _ => false
+  | .error _ => true
+
+/-- A refused member with well-formed traces refutes the biconditional at that input. -/
+lemma not_iffAt (input : String) (h : refused input = true) (hm : ExactSurfaceLanguage input)
+    (hw : TraceWellFormed input) : ¬ IffAt input := fun hi => by
+  obtain ⟨docs, hd⟩ := hi.2 ⟨hm, hw⟩
+  simp [refused, hd] at h
+
+/-- So no `IffGap` exists there. -/
+lemma not_iffGap (input : String) (h : refused input = true) (hm : ExactSurfaceLanguage input)
+    (hw : TraceWellFormed input) : ¬ IffGap input :=
+  fun g => not_iffAt input h hm hw (parse_iff_grammar_of_gap input g)
+
+lemma tab_not_scansAt : ¬ P260.ScansAt (ScanError.tabInIndentation 0 0).ctorIdx := P260.tab_refutes wf_tab
+lemma twoBoms_not_scansAt : ¬ P260.ScansAt (ScanError.unexpectedChar 'a' 0 0).ctorIdx :=
+  P260.twoBoms_refutes wf_twoBoms
+lemma twoYaml_not_scansAt : ¬ P260.ScansAt (ScanError.duplicateYamlDirective 0).ctorIdx :=
+  P260.twoYaml_refutes wf_twoYaml
+lemma twoAnchors_not_scansAt : ¬ P260.ScansAt (ScanError.invalidBareDocument 0 0).ctorIdx :=
+  P260.twoAnchors_refutes wf_twoAnchors
+lemma emptyTag_not_scansAt : ¬ P260.ScansAt (ScanError.invalidTagHandle "" 0 0).ctorIdx :=
+  P260.emptyTag_refutes wf_emptyTag
+
+lemma tab_not_iff : ¬ IffAt "\ta" := not_iffAt _ (by native_decide) P260.member_tab wf_tab
+lemma twoBoms_not_iff : ¬ IffAt "\uFEFF\uFEFFa" := not_iffAt _ (by native_decide) P260.member_twoBoms wf_twoBoms
+lemma twoYaml_not_iff : ¬ IffAt "%YAML 1.2\n%YAML 1.2\n---" :=
+  not_iffAt _ (by native_decide) P260.member_twoYaml wf_twoYaml
+lemma twoAnchors_not_iff : ¬ IffAt "&a\n&b" := not_iffAt _ (by native_decide) P260.member_twoAnchors wf_twoAnchors
+lemma emptyTag_not_iff : ¬ IffAt "%TAG\n---" := not_iffAt _ (by native_decide) P260.member_emptyTag wf_emptyTag
+lemma tab_not_iffGap : ¬ IffGap "\ta" := not_iffGap _ (by native_decide) P260.member_tab wf_tab
+
+/-! ### The explicit-only `[211]` narrowing, stated test-side -/
+
+/-- A document that opens with `---` (after directives or not): what the narrowed continuation admits. -/
+def MarkedDoc : TRel := fun s s' ev => TLDirectiveDocument s s' ev ∨ TLExplicitDocument s s' ev
+
+/-- `TLYamlStream` with `implicitContinue` narrowed to a marked document; the other two arms verbatim. -/
+inductive StreamX : TRel where
+  | single (s s₁ s₂ s' : SurfPos) (e₁ e₂ : List Event) :
+      GStar SLDocumentPrefix s s₁ → TOpt TLAnyDocument s₁ s₂ e₁ → TStar TLDocumentSuffix s₂ s' e₂ →
+      StreamX s s' (e₁ ++ e₂)
+  | suffixContinue (s s₁ s₂ s₃ s₄ s' : SurfPos) (e₀ e₁ e₂ e₃ : List Event) :
+      StreamX s s₁ e₀ → TPlus TLDocumentSuffix s₁ s₂ e₁ → GStar SLDocumentPrefix s₂ s₃ →
+      TOpt TLAnyDocument s₃ s₄ e₂ → TStar TLDocumentSuffix s₄ s' e₃ →
+      StreamX s s' (e₀ ++ e₁ ++ e₂ ++ e₃)
+  | implicitContinue (s s₁ s₂ s₃ s' : SurfPos) (e₀ e₁ e₂ : List Event) :
+      StreamX s s₁ e₀ → GStar SLDocumentPrefix s₁ s₂ → TOpt MarkedDoc s₂ s₃ e₁ →
+      TStar TLDocumentSuffix s₃ s' e₂ →
+      StreamX s s' (e₀ ++ e₁ ++ e₂)
+
+/-- The narrowed stream is a sub-relation of the library's. -/
+lemma StreamX.toStream {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) : TLYamlStream a b ev := by
+  induction h with
+  | single _ _ _ _ _ _ hp hd hs => exact .single _ _ _ _ _ _ hp hd hs
+  | suffixContinue _ _ _ _ _ _ _ _ _ _ _ hs1 hp hd hs2 ih => exact .suffixContinue _ _ _ _ _ _ _ _ _ _ ih hs1 hp hd hs2
+  | implicitContinue _ _ _ _ _ _ _ _ _ hp hd hs ih =>
+    refine .implicitContinue _ _ _ _ _ _ _ _ ih hp ?_ hs
+    cases hd with
+    | none => exact .none _
+    | some _ _ _ h => exact .some _ _ _ (h.elim (.directive _ _ _) (.explicit _ _ _))
+
+/-- Runs of document prefixes, one after the other. -/
+inductive Pre : SurfPos → SurfPos → Prop where
+  | nil (s : SurfPos) : Pre s s
+  | snoc (s m b : SurfPos) : Pre s m → GStar SLDocumentPrefix m b → Pre s b
+
+/-- At most one document: prefixes, an optional document, then prefixes only. -/
+def OneDoc (a b : SurfPos) (ev : List Event) : Prop :=
+  ∃ s₁ s₂, GStar SLDocumentPrefix a s₁ ∧ TOpt TLAnyDocument s₁ s₂ ev ∧ Pre s₂ b
+
+lemma marked_dash {a b : SurfPos} {ev : List Event} (h : MarkedDoc a b ev) : '-' ∈ a.chars := by
+  rcases h with h | h
+  · cases h with
+    | mk _ _ _ _ _ _ hd he _ =>
+      exact (Inv.tplus (fun _ _ _ h => invDirective h) hd).1.subset (dirEnd_dash he)
+  · cases h with
+    | withContent _ _ _ _ he _ => exact dirEnd_dash he
+
+lemma suffix_dot {a b : SurfPos} {ev : List Event} (h : TLDocumentSuffix a b ev) : '.' ∈ a.chars := by
+  cases h with | mk _ _ _ h1 _ => exact docEnd_dot h1
+
+lemma tstar_suffix_nil {a b : SurfPos} {ev : List Event} (h : TStar TLDocumentSuffix a b ev)
+    (hd : '.' ∉ a.chars) : a = b ∧ ev = [] := by
+  cases h with
+  | nil => exact ⟨rfl, rfl⟩
+  | cons _ _ _ _ _ h1 _ => exact absurd (suffix_dot h1) hd
+
+/-- **The narrowing, tested.**  With no `-` and no `.` in the text, every derivation of the narrowed
+stream holds at most one document: the two-bare-documents reading is gone, for every derivation. -/
+lemma streamX_oneDoc {a b : SurfPos} {ev : List Event} (h : StreamX a b ev)
+    (hm : '-' ∉ a.chars) (hd : '.' ∉ a.chars) : OneDoc a b ev := by
+  induction h with
+  | single s s₁ s₂ s' e₁ e₂ hp hdoc hs =>
+    have h1 := (invPrefix hp).1
+    have h2 := (Inv.topt (fun _ _ _ h => invAny h) hdoc).1
+    obtain ⟨rfl, rfl⟩ := tstar_suffix_nil hs (fun h => hd (h1.subset (h2.subset h)))
+    exact ⟨s₁, s₂, hp, by simpa using hdoc, .nil _⟩
+  | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ _ =>
+    cases hs1 with
+    | mk _ _ _ _ _ h1 _ => exact absurd ((invStream h0.toStream).1.subset (suffix_dot h1)) (hd)
+  | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp hdoc hs ih =>
+    have h1 := (invStream h0.toStream).1
+    have h2 := (invPrefix hp).1
+    obtain ⟨t₁, t₂, q1, q2, q3⟩ := ih hm hd
+    cases hdoc with
+    | some _ _ _ h => exact absurd (h1.subset (h2.subset (marked_dash h))) hm
+    | none =>
+      obtain ⟨rfl, rfl⟩ := tstar_suffix_nil hs (fun h => hd (h1.subset (h2.subset h)))
+      exact ⟨t₁, t₂, q1, by simpa using q2, .snoc _ _ _ q3 hp⟩
+
+/-- With no document boundary and built-in handles only, the state check is the order of anchors and aliases. -/
+lemma wf_of_order (ev : List Event) (hb : Event.beginDocument ∉ ev) (he : Event.endDocument ∉ ev)
+    (ht : ∀ t, Event.useTag t ∈ ev → BuiltinTagHandle t) :
+    ∀ env : Env, (∀ pre n post, ev = pre ++ Event.useAlias n :: post →
+      Event.defineAnchor n ∈ pre ∨ n ∈ env.anchors) → WellFormedFrom env ev := by
+  induction ev with
+  | nil => intro env _; simp [WellFormedFrom]
+  | cons e ev ih =>
+    intro env ho
+    have ih' := ih (fun h => hb (List.mem_cons_of_mem _ h)) (fun h => he (List.mem_cons_of_mem _ h))
+      (fun t h => ht t (List.mem_cons_of_mem _ h))
+    cases e with
+    | beginDocument => exact absurd List.mem_cons_self hb
+    | endDocument => exact absurd List.mem_cons_self he
+    | defineAnchor x =>
+      refine ih' _ (fun pre n post hev => ?_)
+      rcases ho (Event.defineAnchor x :: pre) n post (by simp [hev]) with h | h
+      · rcases List.mem_cons.1 h with h | h
+        · cases h; exact Or.inr List.mem_cons_self
+        · exact Or.inl h
+      · exact Or.inr (List.mem_cons_of_mem _ h)
+    | declareTag x =>
+      refine ih' _ (fun pre n post hev => ?_)
+      rcases ho (Event.declareTag x :: pre) n post (by simp [hev]) with h | h
+      · rcases List.mem_cons.1 h with h | h
+        · cases h
+        · exact Or.inl h
+      · exact Or.inr h
+    | useAlias x =>
+      refine ⟨?_, ih' _ (fun pre n post hev => ?_)⟩
+      · rcases ho [] x ev rfl with h | h
+        · simp at h
+        · exact h
+      · rcases ho (Event.useAlias x :: pre) n post (by simp [hev]) with h | h
+        · rcases List.mem_cons.1 h with h | h
+          · cases h
+          · exact Or.inl h
+        · exact Or.inr h
+    | useTag x =>
+      refine ⟨Or.inl (ht x List.mem_cons_self), ih' _ (fun pre n post hev => ?_)⟩
+      rcases ho (Event.useTag x :: pre) n post (by simp [hev]) with h | h
+      · rcases List.mem_cons.1 h with h | h
+        · cases h
+        · exact Or.inl h
+      · exact Or.inr h
+
+/-- **What `TraceWellFormed "&a⏎*a"` is missing, exactly**: in every trace, each alias use stands behind
+a definition of its name.  The rest (no document boundary, no declared handle in use) is paid here. -/
+lemma wf_anchorAlias_of_order
+    (h : ∀ ev, TraceOf "&a\n*a" ev → ∀ pre n post, ev = pre ++ Event.useAlias n :: post →
+      Event.defineAnchor n ∈ pre) : TraceWellFormed "&a\n*a" := by
+  intro ev htr
+  obtain ⟨col, ht⟩ := htr
+  have hi := (invStream ht).2
+  refine wf_of_order ev (fun hb => ?_) (fun he => ?_)
+    (fun t ht' => builtin_of_src (cs := "&a\n*a".toList) (by native_decide) (hi _ ht')) _
+    (fun pre n post hev => Or.inl (h ev ⟨col, ht⟩ pre n post hev))
+  · have : '-' ∈ "&a\n*a".toList := hi _ hb
+    revert this; decide
+  · have : '.' ∈ "&a\n*a".toList := hi _ he
+    revert this; decide
+
+/-- The narrowed stream at the two inputs: one document at most, in every derivation. -/
+lemma twoAnchors_narrowed {b : SurfPos} {ev : List Event} (h : StreamX ⟨"&a\n&b".toList, 0⟩ b ev) :
+    OneDoc ⟨"&a\n&b".toList, 0⟩ b ev := streamX_oneDoc h (by decide) (by decide)
+lemma anchorAlias_narrowed {b : SurfPos} {ev : List Event} (h : StreamX ⟨"&a\n*a".toList, 0⟩ b ev) :
+    OneDoc ⟨"&a\n*a".toList, 0⟩ b ev := streamX_oneDoc h (by decide) (by decide)
+
+/-- The seven inputs, in the order of the entry's table. -/
+def seven : List String :=
+  ["\ta", "\uFEFF\uFEFFa", "%YAML 1.2\n%YAML 1.2\n---", "&a\n&b", "%TAG\n---", "%TAG ! a\n%TAG ! a\n---", "&a\n*a"]
+
+/-- G1: the premise of `traceWellFormed_of_quiet` holds at six of the seven, fails at `&a⏎*a`. -/
+def g1 : Bool := seven.map (fun i => quiet i.toList) == [true, true, true, true, true, true, false]
+/-- G2: the premise is not vacuous — it fails at an alias, at a named handle, at a declared named
+handle (it does not read declarations), and holds at the built-in handles. -/
+def g2 : Bool := ["*a", "!e!x", "%TAG !e! p\n--- !e!x", "!x !!y", "", "a: b"].map (fun i => quiet i.toList) ==
+  [false, false, false, true, true, true]
+/-- G3: the parser refuses all seven. -/
+def g3 : Bool := seven.all refused
+/-- G4: the two bare-document inputs hold no `-` and no `.` (the premises of `streamX_oneDoc`); the
+other five each hold one, so the narrowing's lemma says nothing of them. -/
+def g4 : Bool := seven.map (fun i => !i.toList.contains '-' && !i.toList.contains '.') ==
+  [true, true, false, true, false, false, true]
+end P265
+namespace P265Test
+def testExceptionsByCause (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P265 G1 the quiet premise holds at six of the seven exception inputs, not at &a⏎*a" P265.g1
+  check state "P265 G2 the quiet premise fails at an alias and at a named handle, holds at built-in handles" P265.g2
+  check state "P265 G3 the parser refuses all seven" P265.g3
+  check state "P265 G4 no `-` and no `.`: the two bare-document inputs, ⇥a and the doubled byte order mark" P265.g4
+end P265Test
 namespace P256Test
 def testFramesKeyGap (state : IO.Ref TestCollector) : IO Unit := do
   check state "P256 G1 the corpus' 247 base opens all land right of the top level: none on a mapping level's column, none elsewhere at or left of it" P256.g1
@@ -35529,6 +36249,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P259Test.testColonSelf state
   P261Test.testFinish state
   P260Test.testScansPerRefusal state
+  P265Test.testExceptionsByCause state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
