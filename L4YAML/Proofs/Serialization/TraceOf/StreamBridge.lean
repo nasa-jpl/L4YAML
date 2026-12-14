@@ -1706,6 +1706,7 @@ lemma flow_fold_step {R : SurfPos → Nat → List Event → Prop} (sp_start : S
   have h_interior : sc.flowLevel ≥ 1 → InteriorGap sc (tailOf sc.tokens) sp_flow sp_scan ∧
       LastTokenReal sc.tokens ∧ sc.allowDirectives = false := fun _ => h_int
   obtain ⟨d, hd⟩ : ∃ d, sc.flowLevel = d + 1 := ⟨sc.flowLevel - 1, by omega⟩
+  have h_ok₀ := h_ok
   unfold scanNextToken at h_ok
   simp only [bind, Except.bind, pure, Except.pure] at h_ok
   split at h_ok
@@ -1742,7 +1743,9 @@ lemma flow_fold_step {R : SurfPos → Nat → List Event → Prop} (sp_start : S
               · rename_i s_flow_out h_flow_disp
                 have h := Except.ok.inj h_ok; injection h with h; subst h
                 obtain ⟨g', bl', fl', sn', ev_g, q1, q2, _, q4, q5, q6, q7, q8⟩ :=
-                  accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_flow_out c_pre
+                  accum_step_flow_pairK (h_dfb := fun e => ForbiddenFree.DocFree.back_step h_corr h_ok₀ h_pre (fun ⟨h0, hb⟩ => by
+                      have := ForbiddenFree.dispatchStructural_none_not_boundary h_str_eq
+                      simp [h0, hb] at this)) sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_flow_out c_pre
                     h_stream h_stack h_flowK h_pending h_corr h_interior h_pre b.sound h_dn h_fv h_bare
                     b.base b.mono h_str_eq h_flow_disp
                 rcases q4 with ⟨hpos', sb, hsb, hK⟩ | ⟨h0, hin, hK0, sp_tok, hct, hclose⟩
@@ -1769,7 +1772,9 @@ lemma flow_fold_step {R : SurfPos → Nat → List Event → Prop} (sp_start : S
                   · rename_i s_blk h_blk
                     have h := Except.ok.inj h_ok; injection h with h; subst h
                     obtain ⟨g', bl', fl', sn', ev_g, q1, q2, _, hK, _, q6, q7, hHg⟩ :=
-                      accum_step_key_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_blk c_pre
+                      accum_step_key_pairK (h_dfb := fun e => ForbiddenFree.DocFree.back_step h_corr h_ok₀ h_pre (fun ⟨h0, hb⟩ => by
+                      have := ForbiddenFree.dispatchStructural_none_not_boundary h_str_eq
+                      simp [h0, hb] at this)) sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_blk c_pre
                         h_stream b.kbc b.scf h_stack h_flowK h_pending h_corr h_interior h_pre h_dn h_fv
                         h_str_eq h_blk h_bare b.base b.mono b.sound b.cf b.lkt (by omega)
                     have hfl' : s_blk.flowLevel = sc.flowLevel :=
@@ -1804,7 +1809,9 @@ lemma flow_fold_step {R : SurfPos → Nat → List Event → Prop} (sp_start : S
                             exact dispatchStructural_none_not_doc_boundary h_str_eq hcol
                           · exact dispatchStructural_none_not_doc_boundary h_str_eq
                         obtain ⟨g', bl', fl', sn', ev_n, q1, q2, _, q4, q5, hbl, hK, q8⟩ :=
-                          accum_step_content_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_cnt c_pre
+                          accum_step_content_pairK (h_dfb := fun e => ForbiddenFree.DocFree.back_step h_corr h_ok₀ h_pre (fun ⟨h0, hb⟩ => by
+                      have := ForbiddenFree.dispatchStructural_none_not_boundary h_str_eq
+                      simp [h0, hb] at this)) sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_cnt c_pre
                             h_stream h_stack h_flowK h_pending h_corr h_interior h_pre b.sound h_dn h_fv
                             h_flow_none h_blk_none h_adj h_bare b.base b.mono h_cnt h_str_eq h_not_doc hd
                         subst hbl
@@ -1947,7 +1954,7 @@ lemma tflowStackK_of_depth0 {sp_start sp_block sp_flow : SurfPos} {sc : ScannerS
     (h : FlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_flow) :
     TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_block sp_flow [] := by
   refine ⟨h, ?_⟩
-  obtain ⟨n, kc, km, g, s0, hB, hsz, _⟩ := h
+  obtain ⟨n, kc, km, g, s0, _, hB, hsz, _⟩ := h
   have hks : sc.flowStack = #[] := Array.eq_empty_of_size_eq_zero (by omega)
   rw [h0, hks] at hB ⊢
   generalize tailOf sc.tokens = tl at hB ⊢
@@ -2100,7 +2107,9 @@ lemma flow_open_step {R : SurfPos → Nat → List Event → Prop} (sp_start : S
                 obtain ⟨sp_gram, sp_block, sp_base, sp_flow, sp_scan, sp_blockT, ev_c, ev_o, m, h_stream, h_stack,
                   h_flowK, h_pending, h_corr, b, h_closed, h_go, h_side⟩ := hO _ _ h_pre
                 obtain ⟨g', bl', fl', sn', ev_g, q1, q2, arm, q4, _, q6, q7, q8⟩ :=
-                  accum_step_flow_pairK sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_flow_out c_pre
+                  accum_step_flow_pairK (h_dfb := fun e => ForbiddenFree.DocFree.back_step h_corr h_ok₀ h_pre (fun ⟨h0, hb⟩ => by
+                      have := ForbiddenFree.dispatchStructural_none_not_boundary h_str_eq
+                      simp [h0, hb] at this)) sc sp_start sp_gram sp_block sp_flow sp_scan s_pre s_flow_out c_pre
                     h_stream h_stack h_flowK (fun _ => h_pending) h_corr (fun h => by omega) h_pre b.sound h_dn h_fv
                     h_bare b.base b.mono h_str_eq h_flow_disp
                 have h_c : c_pre = '[' ∨ c_pre = '{' := by
