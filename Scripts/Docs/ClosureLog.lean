@@ -37,8 +37,6 @@ def declaredGaps : List (Nat × String) :=
    -- 442: the slot two concurrent lanes both took on 2026-11-06 — Row 19's entry became 443 and
    -- Row 12's (the (ω-negative) item) became 444; nothing was written as 442.
    (442, "item-445-2026-11-06"),
-   -- 657: the other lane's item, in flight; remove this row when it lands.
-   (657, "item-658-2026-12-14"),
    -- 661: the trace lane's item, in review; remove this row when it lands.
    (661, "item-662-2026-12-14")]
 
