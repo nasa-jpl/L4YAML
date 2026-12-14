@@ -62,7 +62,7 @@ lands on is decided by two statements, not by the graph:
 - `dropClose` concludes `SLYamlStream sp_start sp_m` for a `sp_m` its premises
   never reach, so it is the arm restated and cannot survive the deletion.  Its
   one consumer is `accum_flow_open_depth0`.
-- `PendingNode.close_with_ssl` is restrictive in its `PendingNode` premise.  Its
+- `PendingNodeF.close_with_ssl` is restrictive in its `PendingNode` premise.  Its
   five consumers are `accum_block_pending`, `accum_content_pending`,
   `accum_flow_open_depth0`, `accum_structural_pending` and `eof_pending`.
 
@@ -351,7 +351,7 @@ excludedDecls=603 excludedDropRefs=0"
     item 244 reads the PARK's producer the same way, one ring outside `D`; and
     item 245 leaves proof terms altogether and censuses the grammar's own
     constructors.  `Tests/Guards/Proofs/ParkBill.lean` (DOCS item 263) joins on
-    the same terms: it walks β.5's OTHER deletion, `PendingNode.pendingFlow`,
+    the same terms: it walks β.5's OTHER deletion, `PendingNodeF.pendingFlow`,
     and reads `Dp=9 Sp=0 Tp=31` beside this file's `T=26` — twelve declarations
     outside it, and the same `S=0` answer for the park as for the arm. -/
 def expectedWideCensus : String :=
@@ -359,7 +359,7 @@ def expectedWideCensus : String :=
 
 /-! ## §2 The four counts -/
 
--- 2026-10-24 (B3 [66] col-0 threading): T 27 → 28 — `PendingNode.close_with_sslFrom`, the
+-- 2026-10-24 (B3 [66] col-0 threading): T 27 → 28 — `PendingNodeF.close_with_sslFrom`, the
 -- `SSLCommentsFrom` twin of `close_with_ssl`, rides the drop through `dropClose` in its
 -- `pendingFlow` arm only (the arm β.5 retires with the constructor).  D unchanged.
 -- 2026-11-11 (item 484, ContentArm): T 27 → 28 — `accum_step_content_core` (the renamed body;
@@ -387,14 +387,16 @@ def expectedCensus : String :=
 -- key's base open, so `dropClose`'s drop reaches it; D / S / R unmoved.  Awaits the owner's approval.
 -- 2026-12-13 (item 642): T 41 → 44 — `flowKeyOpen_of_keyEntry`, `flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0`
 -- (StreamBridge) reach `flow_open_step` through `flowKeyOpen_of_entry`: the flow key's open off the frames' state.
-  "D=4 S=0 R=0 T=44 capstonesInT=2 rawElim=11"
+-- 2026-12-13 (item 649): T 44 → 45 — `flowKey_fold_step` (StreamBridge) calls `flow_fold_step`: the flow key's
+-- fold from its open to its `:`.  Awaits the owner's approval.
+  "D=4 S=0 R=0 T=45 capstonesInT=2 rawElim=11"
 
 /-- The first ring: two in the library, two in the instruments that exhibit the
     defect.  `stream_anything` is item 236's free-maker and item 235 restates it;
     both are `Tests` declarations that exist to show the arm is broken, so β.5
     deletes them rather than repairing them. -/
 def expectedDirect : List Name :=
-  [`L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl,
+  [`L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl,
    `L4YAML.Proofs.StreamAccum.dropClose,
    `Tests.Guards.ColumnWalkPrice.stream_anything,
    `Tests.Guards.SuffixGapAudit.stream_anything]
@@ -442,13 +444,14 @@ def expectedTrans : List Name :=
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_frames0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_keyEntry,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyStay_of_frames0,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKey_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_of_depth0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanLoop_trace_of_gap,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scan_trace_of_gap,
-   `L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl,
-   `L4YAML.Proofs.StreamAccum.PendingNode.close_with_sslFrom,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_sslFrom,
    `L4YAML.Proofs.StreamAccum.accum_block_pending,
    `L4YAML.Proofs.StreamAccum.accum_content_pending,
    `L4YAML.Proofs.StreamAccum.accum_flow_open_depth0,
@@ -530,7 +533,7 @@ by the pins rather than by a statement it could get wrong twice.
 It does not establish that the 24 behind the first ring must be edited.  They
 must be edited exactly when a statement below them changes, and only two
 statements are candidates — `dropClose`, which goes, and
-`PendingNode.close_with_ssl`, which may not.  Deciding the second is β.5's
+`PendingNodeF.close_with_ssl`, which may not.  Deciding the second is β.5's
 work, not a census's; what this file fixes is that the question is about two
 declarations rather than about twenty-six. -/
 

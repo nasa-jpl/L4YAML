@@ -1366,7 +1366,8 @@ lemma accum_step_content_pairB {sp_base : SurfPos} {n d : Nat} {km : Array Bool}
         else s_prep) = false)
     (hd : sc.flowLevel = d + 1)
     (hT : TFlowStackB n sc.flowLevel sc.flowStack km (tailOf sc.tokens) sp_block sp_base sp_flow ev)
-    (hn : n ≤ minContentIndentOf sc) :
+    (hn : n ≤ minContentIndentOf sc)
+    (h_dfb : ∀ e, ForbiddenFree.DocFree s' e → ForbiddenFree.DocFree sc e) :
     ∃ sp_gram' sp_block' sp_flow' sp_scan',
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
@@ -1379,7 +1380,7 @@ lemma accum_step_content_pairB {sp_base : SurfPos} {n d : Nat} {km : Array Bool}
       sp_block' = sp_block ∧
       ∃ ev_n, TFlowStackB n s'.flowLevel s'.flowStack km (tailOf s'.tokens) sp_block sp_base sp_flow' (ev ++ ev_n) := by
   obtain ⟨g, b, f, sn, q1, q2, q3, q4, q5, q6, sp_prepW, sp_aW, hcW, armW, q7⟩ :=
-    accum_step_content (h_sound := h_sound) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
+    accum_step_content (h_sound := h_sound) (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
       h_stream h_stack h_flowK h_pending h_corr h_interior h_preprocess h_dn h_fv h_flow_none
       h_blk_none h_adj h_bare h_base h_mono h_dispatch h_str_none h_not_doc
   obtain ⟨hblk, hprop, hval⟩ := q7 (by omega)
@@ -1690,7 +1691,8 @@ lemma accum_step_content_pairK {sp_base : SurfPos} {d : Nat} {ev : List Event} (
       atDocumentBoundary (if s_prep.allowDirectives then
           { s_prep with allowDirectives := false, documentEverStarted := true }
         else s_prep) = false)
-    (hd : sc.flowLevel = d + 1) :
+    (hd : sc.flowLevel = d + 1)
+    (h_dfb : ∀ e, ForbiddenFree.DocFree s' e → ForbiddenFree.DocFree sc e) :
     ∃ sp_gram' sp_block' sp_flow' sp_scan' ev_n,
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
@@ -1706,7 +1708,7 @@ lemma accum_step_content_pairK {sp_base : SurfPos} {d : Nat} {ev : List Event} (
         FlowCoupled s' sp_flow' sp_scan' ev_pre (ev ++ ev_n) p) := by
   obtain ⟨h_flowS, km, kc, hKm, hTall⟩ := h_flowK
   obtain ⟨g, b, f, sn, q1, q2, q3, q4, q5, q6, sp_prep, sp_a, hcorr_ad, arm, q7⟩ :=
-    accum_step_content (h_sound := h_sound) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
+    accum_step_content (h_sound := h_sound) (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
       h_stream h_stack h_flowS h_pending h_corr h_interior h_preprocess h_dn h_fv h_flow_none
       h_blk_none h_adj h_bare h_base h_mono h_dispatch h_str_none h_not_doc
   obtain ⟨hblk, hkeep, hval⟩ := q7 (by omega)
@@ -2456,7 +2458,8 @@ lemma accum_step_flow_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerS
     (h_dispatch : scanNextToken_dispatchFlowIndicators
         (if s_prep.allowDirectives then
           { s_prep with allowDirectives := false, documentEverStarted := true }
-        else s_prep) c = .ok (some s')) :
+        else s_prep) c = .ok (some s'))
+    (h_dfb : ∀ e, ForbiddenFree.DocFree s' e → ForbiddenFree.DocFree sc e) :
     ∃ sp_gram' sp_block' sp_flow' sp_scan' ev_g,
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
@@ -2486,7 +2489,7 @@ lemma accum_step_flow_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerS
           FlowCoupled s' sp_flow' sp_scan' ev_pre (ev ++ ev_g) p)) := by
   obtain ⟨hS, km, kc, hKm, hTall⟩ := h_flowK
   obtain ⟨g, b, f, sn, q1, q2, ⟨q3, arm⟩, q4, q5, q6⟩ :=
-    accum_step_flow sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
+    accum_step_flow (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
       h_stream h_stack hS h_pending h_corr h_sound h_mono h_interior h_preprocess h_dn h_fv h_str_none
       h_dispatch h_bare h_base
   have h_ksz : km.size = sc.flowLevel := TFlowStackB.km_size (hTall 0 (Nat.zero_le _)).1
@@ -2832,7 +2835,8 @@ lemma accum_step_key_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerSt
     (h_mono : IndentStackMono.Mono sc)
     (h_sound : PendingKeySound.Sound sc)
     (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc)
-    (h_pos : 0 < sc.flowLevel) :
+    (h_pos : 0 < sc.flowLevel)
+    (h_dfb : ∀ e, ForbiddenFree.DocFree s' e → ForbiddenFree.DocFree sc e) :
     ∃ sp_gram' sp_block' sp_flow' sp_scan' ev_g,
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
@@ -2848,7 +2852,7 @@ lemma accum_step_key_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerSt
       (∀ ev_h, HeldTrace sc sp_flow sp_scan ev_h → ev_g = ev_h) := by
   obtain ⟨hS, km, kc, hKm, hTall⟩ := h_flowK
   obtain ⟨g, b, f, sn, q1, q2, q3, q4, q5, q6, q7⟩ :=
-    accum_step_block sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
+    accum_step_block (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
       h_stream h_kbc h_scf h_stack hS h_pending h_corr h_interior h_preprocess h_dn h_fv
       h_str_none h_dispatch h_bare h_base h_mono h_sound h_cf h_lkt (fun h0 => absurd h0 (by omega))
   have arm := q7 h_pos

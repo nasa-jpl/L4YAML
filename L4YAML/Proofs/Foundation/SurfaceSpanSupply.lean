@@ -147,7 +147,7 @@ lemma scDocumentEnd_suffix {a b : SurfPos} (h : SCDocumentEnd a b) :
 lemma slBareDocument_suffix {a b : SurfPos} (h : SLBareDocument a b) :
     b.chars <:+ a.chars := by
   match h with
-  | .mk _ _ hb => exact sBlockNode_suffix hb
+  | .mk _ _ hb _ => exact sBlockNode_suffix hb
 
 /-- **`[208] l-explicit-document` consumes a prefix.** -/
 lemma slExplicitDocument_suffix {a b : SurfPos} (h : SLExplicitDocument a b) :

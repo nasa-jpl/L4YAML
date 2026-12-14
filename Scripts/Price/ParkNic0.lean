@@ -27,7 +27,7 @@ def escapeProbe : String :=
   "    -- NIC0 PROBE (scripts/park_nic0_price.py)\n    (h_nic0_probe : sp_scan'.col = 0 → s'.needIndentCheck = true)\n"
 def wrapAnchor : String := "    (h_nic0 : sp_scan'.col = 0 → s'.needIndentCheck = true)"
 def wrapProbe : String := "    (h_nic0_probe : sp_scan'.col = 0 → s'.needIndentCheck = true)"
-def parkCall : String := "   PendingNode.pendingFlow sp_start sp_X sp_scan' h_stream h_arm h_nodir h_nic0,"
+def parkCall : String := "   PendingNodeF.pendingFlow sp_start sp_X sp_scan' h_stream h_arm h_nodir h_nic0,"
 def escapeCall : String := "  block_dispatch_deferred sp_start sp_X sp_scan' s' h_stream h_arm hcorr h_nodir h_nic0"
 
 def modes : List String := parks ++ ["all", "escape", "sites", "payers"]
@@ -94,7 +94,7 @@ def anchors (patched : Array String) (which : String) (names : Array String) : A
         out := out.push (i + 1, "block_dispatch_deferred")
     else
       for n in names do
-        if (line.splitOn s!"PendingNode.{n}").length > 1 then out := out.push (i + 1, s!"PendingNode.{n}")
+        if (line.splitOn s!"PendingNodeF.{n}").length > 1 then out := out.push (i + 1, s!"PendingNodeF.{n}")
   return out
 
 def report (patched : Array String) (which : String) (names : Array String) (log : String) : Array String := Id.run do
@@ -170,12 +170,12 @@ private def sample : Array String := #[
   "lemma accum_block_on_noPending : True := by",
   "  exact (content_park_nic_any h)",
   "lemma other : True := by",
-  "  exact (nic0_of_col_pos h) (PendingNode.pendingFlow a b c)"]
+  "  exact (nic0_of_col_pos h) (PendingNodeF.pendingFlow a b c)"]
 
 #guard (applyProbe sample "pendingFlow").toOption.map (·.2) == some #["pendingFlow"]
 #guard (applyProbe sample "pendingFlow").toOption.map (fun p => p.1[4]!) == some field
 #guard (applyProbe sample "escape").toOption == none
-#guard anchors sample "pendingFlow" #["pendingFlow"] == #[(8, "PendingNode.pendingFlow")]
+#guard anchors sample "pendingFlow" #["pendingFlow"] == #[(8, "PendingNodeF.pendingFlow")]
 #guard payersReport sample == #["paid sites: 2", "", "    1  content_park_nic_any", "           1  accum_block_on_noPending",
   "    0  content_park_nic", "    1  nic0_of_col_pos", "           1  other", "",
   "ring 2, the park PRODUCERS (total minus the landing's payments and the escape's own site): 0",

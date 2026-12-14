@@ -58607,6 +58607,65 @@ The lemmas compiled before the test ran, so the test is a check of the instrumen
 
 **NEXT —** language side: the `[206]` restatement of the grammar (`SForbiddenFree s s'` on `SLBareDocument.mk` and `TLBareDocument.mk`, `FLIP-206-ROUTES-634`) together with `BaseFree` on every continuation result that builds a bare document (`TERMINAL-PREMISE-NODIR-646`'s sites: the twelve routes read `BaseFree.restrict`, the closers pay from `ScanBase.free`, the transport sites read `BaseFree.back`), the existence of a base (`∃ b, ScanBase sc sp_scan b`) carried beside `ScannerSurfCorr` in the accumulation's statement; coordinated with the trace lane before the first edit of `StreamAccum.lean` and of `TraceOf/Document.lean`.  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 642's (item 644 in progress).  Surface side: item 602's NEXT.
 
+### Item 647 (2026-12-13)
+
+**The `[206]` restatement of the surface grammar BUILT: `SLBareDocument.mk` requires `SForbiddenFree s s'`, and the continuation premise is carried through the accumulation invariant as `DocFree` (no document base, no index); every bare-document route concludes `DocStream`, the directive routes stay on `SLYamlStream`; INSTANTIATED (`P247`: 0 exceptions on 2873 + 4512 steps, the control fails on every marker's step); `TLBareDocument.mk` is NOT narrowed; standard axioms and existing `native_decide` sites only.**  Recorded behind item 648, which landed first; the number was held as a declared gap and the gap row is dropped here.
+
+**The mandate.**  Item 646's NEXT, language side: "the `[206]` restatement of the grammar (`SForbiddenFree s s'` on `SLBareDocument.mk` and `TLBareDocument.mk`, `FLIP-206-ROUTES-634`) together with `BaseFree` on every continuation result that builds a bare document […], the existence of a base (`∃ b, ScanBase sc sp_scan b`) carried beside `ScannerSurfCorr` in the accumulation's statement".  **Three departures.**  (1) The premise is `DocFree`, not `BaseFree`: it speaks of the span from the scanner state's cursor to the end, so no base is named and none is carried beside `ScannerSurfCorr`.  (2) `TLBareDocument.mk` is left as it was: the obligation there breaks eight construction sites of `StreamBridge.lean`, whose routes need the same premise; nothing in the library converts a trace document to a surface document, so the split compiles.  (3) `FlowStackK` gains one `Prop` conjunct (below).
+
+**The statements.**
+
+```lean
+-- L4YAML/Surface/Document.lean
+inductive SLBareDocument : SurfPos → SurfPos → Prop where
+  | mk (s s' : SurfPos) : SBlockNode 0 .blockIn s s' → SForbiddenFree s s' → SLBareDocument s s'
+
+-- L4YAML/Proofs/Production/StreamAccum.lean
+def DocFree (sc : ScannerState) (e : SurfPos) : Prop :=
+  ∀ sp, ScannerSurfCorr sc sp → SForbiddenFree sp e
+def DocStream (F : SurfPos → Prop) (s e : SurfPos) : Prop := F e → SLYamlStream s e
+abbrev PendingNode (sc : ScannerState) := PendingNodeF (DocFree sc) sc
+```
+
+`PendingNodeF` is the pending carrier with the premise as a parameter `dF`; its routes that build a bare document conclude `DocStream dF …`, and `ExplValueLine` / `SeqEntryTail` take the same parameter.  `PendingNodeF.mono` weakens the premise (`∀ e, F' e → F e`), and is how a park crosses a step: `DocFree.back_step` carries `DocFree` from the returned state back to the start of any `scanNextToken` step that is not a marker's, from item 638's `scanNextToken_forbiddenFree`.  A route reads the premise at its own document start (`RouteFree.of_back`, `DocFree.at_landing`).  `FlowStackK` gains `0 < fl → ∀ e, DocFree sc e → DocFree s0 e`: the flow frames hold routes stated at the state that opened the collection and the close reads them at the closing state.  It relates two scanner states the carrier already names.
+
+**No fallback.**  No `∨ True` and no new disjunct: `DocStream` is an implication whose premise every closer pays from the scanner (`DocFree.of_span`, `docContent_of_free`).  The `∨ True` audit briefly read nine consumers as unreadable; the cause was the proof layout of one new lemma, which was changed, not the pin.
+
+**Limits.**  `scannerDrop` and `dropClose` are untouched.  `ScanBase`, `BaseFree` and their lemmas (items 645, 646) are not read by this item; `scan_scanBase`, `BaseFree.back` and `BaseFree.restrict` stay read by tests only.  The trace grammar does not carry the obligation.  A recursive tactic macro `dfm` (37 uses, the premise weakened field by field) is new syntax in `StreamAccum.lean`; the dead roster lists its declaration `tacticDfm__`, which no term can reach.
+
+**Predictions, written before the test ran** (the library already compiled, as in items 645 and 646; a departure from Rule 2's order).
+
+| | Prediction | Reading | |
+|---|---|---|---|
+| Q1 | a step that is no marker's carries the premise back: 0 exceptions on 2873 and 4512 steps | 0 on 16303 and 19794 (step, end) pairs | HELD |
+| Q2 | the premise at the start reads at the preprocess landing: 0 exceptions | 0 | HELD |
+| Q3 | control: every marker's step (376 / 412) has an end where it does not carry back | 376 / 412 | HELD |
+| Q4 | the dead population grows; `DocFree` / `RouteFree` are not counted as productions; `A-orphan` does not grow | population 14517 → 14540; neither is counted; `A-orphan` 88 → 88 | HELD |
+| Q5 | axioms of the new lemmas are the standard three | see below | HELD |
+| Q6 | the full build stays at 2671 jobs | 2671 | HELD |
+
+Q4 did not foresee that `DocStream` and the abbreviation `PendingNode` are counted as productions (`prodTyped` 180 → 182), nor that `SForbiddenFree`, moved into `L4YAML/Surface/Document.lean`, is (`prodSurf` 96 → 97).
+
+**Gates.**  Full build 2671 jobs, 19 lines starting `warning:` (seven are this item's: one unused name in `StreamAccum.lean`, six in four guard files).  `run-all-tests` green; suite runner 869 passed / 0 failed / 151 skipped; event score 347 / 358; `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `check-pack-births`, `check-theorem-keyword`, `check-import-closure`, `dead-census -- --check`, `census-dashboard -- --check` green.  `check-hygiene` not run.  Axioms, over the 1729 declarations of `StreamAccum`, `ForbiddenFree`, `StreamBridge` and `SForbiddenFree.*`: `propext`, `Classical.choice`, `Quot.sound` and `native_decide` sites that existed before; the item adds no `native_decide`.
+
+**Pins.**  91 guard files move; `lake run census-dashboard -- --diff` reads 12 directed and 142 population pins.  The directed ones, by cause:
+
+| Census | Field | Move | Cause |
+|---|---|---|---|
+| `CapstonePathAudit` | `unresolved` | 73 → 67 | toward |
+| `CapstonePathAudit` | `off-unread` | 55 → 38 | toward |
+| `CapstonePathAudit` | `off` / `off-honest` | 178 → 184 / 90 → 107 | AWAY: `PendingNodeF.mono` reads every optional field of a park to rebuild it; the read hands the field on unchanged |
+| `ParkBill` | `Tp` / `Dp` | 54 → 55 / 11 → 12 | AWAY: `PendingNodeF.mono` rebuilds every park, `pendingFlow` among them |
+| `RelaySupplyCensus` | `DECLINE` / `DECLINE-free` | 205 → 232 / 113 → 140 | AWAY: the pending steps case on the park after `PendingNodeF.mono`, so field matches root at the transport |
+| `RelaySupplyCensus` | `dead` | 0 → 1 | BROKEN hold: `pendingMapValue.h_vslot` written by `PendingNodeF.mono` from the same field; item 288's orphan under another label (orphan 4 → 3) |
+| `ColumnWalkPrice` | `missing` / `documentLayerMissing` | 8 → 9 / 1 → 2 | AWAY / BROKEN hold: `SForbiddenFree` read as a document-layer production without a suffix lemma; it is not a production |
+
+All of these await the owner's word.  Dead census: unreached 6304 → 6204, `A-campaign` 1492 → 1398: the scanner-side `[206]` lemmas of items 629–646 are now on a capstone's path.  The guards that classify stream conclusions (`StreamCompositions`, `CloseSplitFrames`, `CloseLandingWidth`, `PuntCoverInputs`, `ValueLinePacks`, `ValueLineOrigins`) now read `DocStream` beside `SLYamlStream`; `ValueLineOrigins` gains four origins, all `concl:mono`.
+
+The readings above were taken before item 649 was merged in; over it the two items add (dead population 14544, `ParkBill` `Tp` 56, `Dp` 12), which the build confirms.  Over item 650 as well the dead population is 14545 (its one lemma, `colon_key_line`); no other pin of this item moves.  The price instruments `park-top`, `park-nic0` and `mv-slot-top` anchored on the spelling `PendingNode`; they now read `PendingNodeF` (`park-top` rerun: 8 error sites, 5 declarations, the file's digest equal on both sides).
+
+**NEXT —** language side: (1) the owner's word on the pins above, and on `ScanBase` / `BaseFree` (delete, or keep for a reader that is named); (2) `SForbiddenFree` on `TLBareDocument.mk` with the premise on the routes of `StreamBridge.lean`, coordinated with the trace lane; (3) the `[211]` narrowing, priced first; (4) `PendingNodeF.mono` without the `dfm` macro if the roster row is not accepted.  The fallback lane stays parked at item 627.  The trace lane's NEXT is item 648's.  Surface side: item 602's NEXT.
+
 ### Item 648 (2026-12-13)
 
 **The flow key's close read at its `:` BUILT (`keyFrames_of_flowClosed_colon` spends `keyFrames_of_flowClosed_line`): the base close restores the key the base open stacked, on the open's input (`FlowKeyBase`, `flowKeyBase_open`, `flowKeyBase_step`, over `scanNextToken_keyStack`); a `:` that confirms that key puts the close on no later scanner line than the open and a character at the close's cursor; `[a]: b`, `{a: b}: c`, `- [a]: b` and `a: b⏎[c]: d` no longer decide the close's input, key, line or peek (`P242`); INSTANTIATED (`P248`: 0 exceptions on 3307 steps and 270 base collections).**  No scanner change, no field, no index: `FlowKeyBase` relates the scanner's own `simpleKeyStack` and `input` to the open's preprocessed state.
@@ -58643,4 +58702,84 @@ The lemmas compiled before the test ran, so the test is a check of the instrumen
 
 **Gates.**  `lake build` exit 0, 2671 jobs, 21 warning lines.  Pins moved, all population: `ProducerDerivation` `corrHyp` 742 → 744 (`corr_suffix_of_offset_le`, `scanNextToken_input`); `DispatchPrice` `stepHolders` 2258 → 2264, `dispHolders` 461 → 462, `scanNextToken_preprocess` 323 → 325; `ParkGapWidth` `scanNextToken_preprocess` holders 323 → 325; `CarrierArmPrice` `mentions` 59 → 61; dead census population 14509 → 14517 (thm +7, def +1), unreached and A-campaign +8, A-orphan unmoved; `GateVocabulary` names 121 → 123, mentions 552 → 555 (two step lemmas named in the pin comments).  The comments of item 644's dead-census and `corrHyp` pins are corrected where they live (five unreached additions, not three; five new holders less `skip_byte_corr`).  `census-dashboard -- --diff`: 0 directed, 4 population.  Axioms, probed: `corr_suffix_of_offset_le`, `dispatchFlowIndicators_keyStack`, `scanNextToken_keyStack`, `scanNextToken_input`, `keyFrames_of_flowClosed_colon`, `keyFrames_of_flowClosed_line`, `not_breakBetween_of_line` — `propext`, `Classical.choice`, `Quot.sound`; `flowKeyBase_open`, `flowKeyBase_step` — those and the existing `native_decide` sites of the scanner library under `ScanBundle.step`; `FlowKeyBase` — none.  `lake exe adversarialinstantiation` 65480 / 65480 (no runtime check added; `P248` is four compile-time guards).  `lake exe suiterunner` 869 passed, 0 failed, 151 skipped; `lake exe eventscore` 347 / 358; `lake run run-all-tests` exit 0; `lake run check-hygiene -- docs/reports/stats.json` 0 sorries, 0 unvalidated axioms.  Green: `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (the `(647, …)` gap declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`.  CI did not run (the runner is down); every figure here is local.
 
-**NEXT — the implicit key on the frames, continued.**  (1) The five facts still decided per instance: the open's key (possible, column, line) carried by `FlowKeyRoute` or beside `FlowKeyBase` from `KeyEntry`, so that one library producer runs from `flowKeyOpen_of_keyEntry` to the key's state at the close; the close at the end of the input.  (2) The same line fact against the scalar keys' residues, priced first.  (3) Flow-key instances off a park on a later line and behind `?`.  (4) Item 639's NEXT (2) and (3) stand as written.  Language side: item 646's NEXT (item 647 in progress).  Surface side: item 602's NEXT, which this entry does not replace.
+**NEXT — the implicit key on the frames, continued.**  (1) The five facts still decided per instance: the open's key (possible, column, line) carried by `FlowKeyRoute` or beside `FlowKeyBase` from `KeyEntry`, so that one library producer runs from `flowKeyOpen_of_keyEntry` to the key's state at the close; the close at the end of the input.  (2) The same line fact against the scalar keys' residues, priced first.  (3) Flow-key instances off a park on a later line and behind `?`.  (4) Item 639's NEXT (2) and (3) stand as written.  Language side: item 647's NEXT.  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 649 (2026-12-13)
+
+**The flow key's open carries its key to the close BUILT (`FlowKeyInv`, `flowKey_fold_step`): `KeyEntry` holds the saved key's line (`preprocess_saved_key_line_post`, `preprocess_saved_key_line`), `FlowKeyRoute` holds the key possible, at its column, on its line; `flowKeyOpen_of_keyEntry` and the two openers off the frames' state conclude `FlowKeyInv`; one step lemma runs the collection and, behind the base close, gives the key's state at a confirming `:`; `keyFrames_of_flowClosed_colon` takes none of the open's three facts; `[a]: b`, `{a: b}: c`, `- [a]: b` and `a: b⏎[c]: d` no longer decide them (`P242`); INSTANTIATED (`P249`: 0 exceptions on 1874 landings and 306 base opens).**  No scanner change, no field, no index: the three facts are projections of the open's preprocessed scanner state.
+
+**The mandate.**  Item 648's NEXT (1): "The five facts still decided per instance: the open's key (possible, column, line) carried by `FlowKeyRoute` or beside `FlowKeyBase` from `KeyEntry`, so that one library producer runs from `flowKeyOpen_of_keyEntry` to the key's state at the close; the close at the end of the input."  This item is the first half of (1).  Departures: the two facts at the `:` are still decided per instance; the close at the end of the input is not treated; (2), (3) and (4) are untouched.  Capstone: `parse_iff_grammar`; chain: `KeyEntry` → `flowKeyOpen_of_keyEntry` → `flowKey_fold_step` → `keyFrames_of_flowClosed_colon` → `keyColon_of_keyFramesOn` → the block step of `scan_trace`.
+
+**Predictions** (written before any edit or measurement).
+
+| # | Prediction |
+|---|---|
+| P1 | At every preprocess landing outside flow with `simpleKeyAllowed`, the saved key's line is the cursor's: 0 exceptions |
+| P2 | Every producer of `KeyEntry` pays the line conjunct from what it holds; none fails |
+| P3 | `FlowKeyRoute` gaining the three facts breaks at most 6 library sites and the four instances |
+| P4 | No directed pin moves; population pins move by fewer than 10 declarations |
+| P5 | The four instances lose 3 `native_decide` each (12), keeping the two at the `:` |
+| P6 | Item 648's fold lemmas get library callers (open and step); no existing statement is weakened |
+
+**The reading.**  *The measurement* (`P249`, over `P244`'s rows and crossed controls).  Of 1874 preprocess landings outside flow with the flag up, 0 have a key that is not possible, 0 a key off the cursor's column, 0 a key off the cursor's line; the control: 10 landings with the flag down hold a key on another line.  Of 306 base opens, all 306 hold a possible key at the preprocessed state, 0 off the cursor's line; 6 hold it off the cursor's column (a key saved before the cursor), which is why the column stays a conjunct of `KeyEntry` and is not read off the open.
+
+*The lemmas* (`StreamBridge.lean`).  `preprocess_saved_key_line_post`: a landing outside flow whose preprocessed state keeps the flag saved its key on the cursor's line; `preprocess_saved_key_line` is the same off the flag before preprocessing.  `FlowKeyInv sp_start s_key k ks sc`: `FlowInvR (FlowKeyRoute …) sp_start sc ∧ FlowKeyBase s_key sc`.  `flowKey_fold_step`: a step inside the collection keeps `FlowKeyInv`; the step back to flow level 0 gives, for every preprocess landing on `:` whose key is on the cursor's line and behind the cursor, `TKeyFramesOn false ks sp_start s'` (`flow_fold_step`, `flowKeyBase_step`, `keyFrames_of_flowClosed_colon`).
+
+*What changed in existing statements.*  `KeyEntry` gains `s_prep.simpleKey.pos.line = s_prep.line`; `keyEntry_of_entry` and `keyEntry_of_landing` take it; `keyEntry_of_finished`'s `h_key` gains it.  `FlowKeyRoute` gains the key possible, at column `k`, on `s_key`'s line; `flowKeyOpen_of_entry` takes the three as premises.  `flowKeyOpen_of_keyEntry`, `flowKeyOpen_of_frames0` and `flowKeyStay_of_frames0` conclude `FlowKeyInv` in place of `FlowInvR` over the route (stronger).  `keyFrames_of_flowClosed_colon` loses `h_poss`, `h_col`, `h_sline` (read off the route).  The four `P242` instances call `flowKey_fold_step` at each step and decide only the two facts at the `:`; their statements are unchanged.  `[]: b` (`P239`) decides the three facts at its hand-built open.
+
+**Predictions, scored.**
+
+| # | Verdict | What the reading said |
+|---|---|---|
+| P1 | HELD | 0 of 1874 |
+| P2 | HELD | every paying site has the flag or the park's save in hand |
+| P3 | HELD | 2 library sites broke (`keyFrames_of_flowClosed`, `flowKeyOpen_of_entry`) |
+| P4 | REFUTED | two shrink-only pins moved up: `flowKey_fold_step` calls `flow_fold_step`, which `dropClose`'s drop reaches |
+| P5 | HELD | 12 removed; `[]: b` gained 3 at its hand-built entry |
+| P6 | HELD in part | `flowKeyBase_open` is called by `flowKeyOpen_of_keyEntry`, `flowKeyBase_step` and `keyFrames_of_flowClosed_colon` by `flowKey_fold_step`; `flowKey_fold_step` itself has test callers only |
+
+**Not done.**  Two facts are still decided on each instance: the `:`'s preprocessed key on the cursor's line and behind the cursor (the scanner's own confirmation, which `keyColon_of_keyFramesOn` already takes).  `flowKey_fold_step` and the two openers off the frames' state are called by the test instances only: no scan-loop fold consumes `FlowKeyInv` yet.  A close at the end of the input keeps the residue.  The scalar keys' residues are untouched.  No flip spec and no standalone pricing command were written.
+
+**Gates.**  `lake build` exit 0, 2671 jobs, 21 warning lines.  Directed, shrink-only, up, awaiting the owner's word: `DropDependents` T 44 → 45, `ParkBill` Tp 54 → 55 (T 44 → 45, shared 37 → 38) — `flowKey_fold_step` calls `flow_fold_step`.  Population: `DropFalsity` other 10 → 11, total 44 → 45; `RepairChoice` thread 31 → 32, prodThread 30 → 31, shared 21 → 22, discriminator total 31 → 32, threadInT 31 → 32; `ProducerDerivation` prodThread 30 → 31, prodInT 21 → 22, union 40 → 41; `ParkGapCensus` T 45 → 46 (all the same lemma); `DispatchPrice` `stepHolders` 2264 → 2267, `scanNextToken_preprocess` 325 → 327; `ParkGapWidth` `scanNextToken_preprocess` holders 325 → 327 (the two line lemmas); dead census population 14517 → 14521 (thm +3, def +1), unreached and A-campaign +4, A-orphan unmoved.  Axioms, probed: `flowKey_fold_step`, `keyFrames_of_flowClosed_colon`, `flowKeyOpen_of_entry`, `keyFrames_of_flowClosed` — the standard three and inherited per-call-site `native_decide` axioms only.
+
+**The key behind the cursor is the restored one (review of the PR).**  `P249.inherits`: of the 36 preprocess landings behind a base close, 14 hold a key that is not at the cursor, and on all 14 it is the key the close left (0 exceptions); the other 22 hold a key saved at the cursor, the control.  This is what `h_behind` buys in `keyFrames_of_flowClosed_colon`; the guard reads the scanner, it does not call the lemma.  Limit: the landings are counted over every dispatch character, not `:` alone.
+
+**NEXT — the implicit key on the frames, continued.**  (1) The two facts at the `:` off the scanner's confirmation, so that the instances decide nothing between the open and the key's `:`; a scan-loop consumer of `FlowKeyInv` (the fold's arm for a flow key), so that `flowKey_fold_step` is spent by the library; the close at the end of the input.  (2) The same line fact against the scalar keys' residues, priced first.  (3) Flow-key instances off a park on a later line and behind `?`.  (4) Item 639's NEXT (2) and (3) stand as written.  Language side: item 646's NEXT (item 647 in progress).  Surface side: item 602's NEXT, which this entry does not replace.
+
+### Item 650 (2026-12-14)
+
+**The key's line at its `:` PAID off the scanner's own confirmation (`colon_key_line`); the key behind the cursor PRICED and found not derivable: `flowKey_fold_step` concludes three sides and takes neither fact; `keyColon_of_keyFrames0`, `keyColon_of_keyStay0` and `keyFrames_of_flowClosed_colon` take the `:`'s step in place of the line; INSTANTIATED (`P249.colons`, `P249.colonsOff`, `P249.closeColons`).**  No scanner change, no field, no index.
+
+**The mandate.**  Item 649's NEXT (1): "The two facts at the `:` off the scanner's confirmation, so that the instances decide nothing between the open and the key's `:`; a scan-loop consumer of `FlowKeyInv` (the fold's arm for a flow key), so that `flowKey_fold_step` is spent by the library; the close at the end of the input."  This item is the first clause.  Departures: the scan-loop consumer and the close at the end of the input are not treated (see *Not done*); (2), (3) and (4) are untouched.  Capstone: `parse_iff_grammar`; chain: `colon_key_line` → `keyColon_of_keyFrames0` / `keyColon_of_keyStay0` / `keyFrames_of_flowClosed_colon` → `flowKey_fold_step` → the block step of `scan_trace`.
+
+**Predictions** (written after the first build of `colon_key_line` and before the measurements; not before any edit).
+
+| # | Prediction |
+|---|---|
+| P1 | Of the accepted block `:` steps with a possible key and no `?` pending on another line, 0 have the key off the cursor's line |
+| P2 | A block `:` landing whose possible key is off the cursor's line is never accepted |
+| P3 | Behind a base close, a `:` landing with the key at the cursor is never accepted, so the second fact is derivable too |
+| P4 | No pin moves |
+| P5 | The instances stop deciding both facts |
+
+**The reading.**  *The line* (`P249.colons`, `P249.colonsOff`, over `P244`'s rows and crossed controls).  202 accepted block `:` steps hold a possible preprocessed key; 184 have no `?` pending on another line, and 0 of them have the key off the cursor's line; the other 18 have a `?` pending on another line (0 off the line as well, which the lemma does not claim).  The control: 10 block `:` landings hold a possible key off the cursor's line, 0 accepted.  `colon_key_line`: outside flow, with every pending `?` on the cursor's line, `scanValueClearKey` leaves the saved key and §7.4's check in `scanValueValidate` refuses a key on another line (`scanValueValidate_ok_keyLine`).
+
+*The key behind the cursor* (`P249.closeColons`).  Of 27 `:` landings behind a base close, 14 hold a key behind the cursor (8 accepted) and 13 a key saved at the `:` itself (4 accepted): `? [a]⏎: b` and `x: [a]⏎: b` are accepted with the fresh key, `[a]⏎: b` is refused.  So the scanner's confirmation does not give the second fact; a key at the `:` is another arm (the empty key behind a finished collection), not a refuted one.
+
+*The statements* (`StreamBridge.lean`).  `keyColon_of_keyFrames0` and `keyColon_of_keyStay0` lose `h_kline` (they held `h_nek` already).  `keyFrames_of_flowClosed_colon` takes the `:`'s `IndicatorStep` and `h_nek` in place of `h_kline`.  `flowKey_fold_step`'s close side takes the preprocess landing and the `:`'s step only and concludes `TKeyFramesOn false ks sp_start s'`, or the key saved at the `:` itself, or a `?` pending on another line.  The four `P242` instances and the scalar-key instances drop 25 decisions of the line; the four flow-key instances refute the two residue sides by decision, which is the same two decisions moved from premise to residue.
+
+**Predictions, scored.**
+
+| # | Verdict | What the reading said |
+|---|---|---|
+| P1 | HELD | 0 of 184 |
+| P2 | HELD | 0 of 10 |
+| P3 | REFUTED | 4 of 13 accepted: the fresh key at a later line's `:` is the empty key behind `?` or behind a value; the fact is a case, not a consequence |
+| P4 | REFUTED | one population pin moved: the dead census counts `colon_key_line` (+1); no directed pin moved |
+| P5 | HELD in part | the line is no longer decided anywhere; the instances still decide the residue sides (key at the `:`, `?` on another line) |
+
+**Not done.**  No scan-loop consumer: `scanLoop_trace_of_gap` rides `Depth0 ∧ B` and `FlowInv ∧ BF` with `B` and `BF` parameters of `ScanTraceGap`; an arm for `FlowKeyInv` needs the frames' state as the concrete `B` (and the flow state as `FlowInv ∨ FlowKeyInv`), which is the next item, not a lemma beside this one.  `flowKey_fold_step` keeps test callers only.  The close at the end of the input, the two residue sides as producers, and the scalar keys' residues are untouched.  That a key saved at the `:` behind a base close lies on a later line than the close is measured by item 648's guard only, not proved.  No flip spec and no standalone pricing command were written.
+
+**Gates.**  `lake build` exit 0, 2671 jobs, 21 warning lines; 0 directed pins moved.  Population: dead census population 14521 → 14522 (thm +1), unreached and A-campaign +1 (`colon_key_line`: called by the three `:` consumers, which no capstone reaches yet), A-orphan unmoved.  `adversarialinstantiation` 65480 / 65480; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-hygiene` 0 sorries; the text gates, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean` and the census dashboard green.  Axioms, probed: `colon_key_line` — the standard three; `flowKey_fold_step`, `keyColon_of_keyFrames0`, `keyColon_of_keyStay0` — the standard three and inherited per-call-site `native_decide` axioms only.
+
+**NEXT — the fold's block state made concrete.**  (1) `B` of `ScanTraceGap` as the frames' state (`TFrames0`, `TKeyFramesOn`, the parks) and the flow state as `FlowInv ∨ FlowKeyInv`, priced first by the fields of `ScanTraceGap` each producer already pays, so that `flowKey_fold_step` and the frames' producers are spent by `scanLoop_trace_of_gap`; the close at the end of the input.  (2) The two residue sides of `flowKey_fold_step` as arms: the empty key at a later line's `:` behind a finished collection, and the `:` under a `?` pending on another line.  (3) The same line fact against the scalar keys' residues, priced first.  (4) Flow-key instances off a park on a later line and behind `?`.  (5) Item 639's NEXT (2) and (3) stand as written.  Language side: item 646's NEXT (item 647 in progress).  Surface side: item 602's NEXT, which this entry does not replace.

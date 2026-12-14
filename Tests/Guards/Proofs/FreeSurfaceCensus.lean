@@ -120,7 +120,7 @@ def expectedClosure : String := "modulesSeen=285"
 -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
 -- 2026-12-03 (item 561): theorems and nestedConcl +1 — `seed_accum` joins the walk.
 def expectedCensus : String :=
-  "theorems=112 headYaml=5 headStream=35 nestedConcl=64 hypOnly=8 free=17 \
+  "theorems=112 headYaml=5 headStream=37 nestedConcl=62 hypOnly=8 free=17 \
 survivesBeta5=2 yamlInHypothesis=0"
 
 /-- Every free theorem, with the route that closes it.  A count alone would not
@@ -132,8 +132,8 @@ def expectedFree : List String :=
    "L4YAML.Proofs.DocumentProduction.parse_strict_proof=everything",
    "L4YAML.Proofs.DocumentProduction.scan_strict_proof=everything",
    "L4YAML.Proofs.StreamAccum.FlowBaseRoutes.value=drop",
-   "L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl=drop",
-   "L4YAML.Proofs.StreamAccum.PendingNode.propsClose=drop",
+   "L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl=drop",
+   "L4YAML.Proofs.StreamAccum.PendingNodeF.propsClose=drop",
    "L4YAML.Proofs.StreamAccum.dropClose=drop",
    "L4YAML.Proofs.StreamAccum.nodocFlowResumeSep=drop",
    "L4YAML.Proofs.StreamAccum.scan_content_gives_stream_v2=unfolded",
@@ -175,6 +175,11 @@ private def modOf (env : Environment) (n : Name) : Name :=
   | some i => env.header.moduleNames[i.toNat]!
   | none => Name.anonymous
 
+/-- Item 647: a route's conclusion is `DocStream F s e`, i.e. `F e → SLYamlStream s e`; the
+    census reads it unfolded, so the `[206]` premise is a hypothesis, not a hiding place. -/
+private def seeThrough (t : Expr) : MetaM Expr := do
+  Core.betaReduce (← deltaExpand t (· == ``L4YAML.Proofs.StreamAccum.DocStream))
+
 private def slotOf (t : Expr) : MetaM Slot :=
   forallTelescopeReducing t fun xs body => do
     let b ← whnfR body
@@ -189,9 +194,9 @@ private def slotOf (t : Expr) : MetaM Slot :=
     is not usable for the question: it reports kernel failures through the
     message log rather than by throwing, so a `catch` around it reads every
     candidate as accepted. -/
-private def accepts (ci : ConstantInfo)
+private def accepts (ty : Expr)
     (mk : Array Expr → Expr → MetaM (Option Expr)) : MetaM Bool :=
-  forallTelescope ci.type fun xs body => do
+  forallTelescope ty fun xs body => do
     let b ← whnfR body
     let some pf ← (try mk xs b catch _ => pure none) | return false
     if pf.hasSorry || pf.hasExprMVar then return false
@@ -261,20 +266,21 @@ run_cmd Command.liftTermElabM do
     if n.isInternal || n.hasMacroScopes then continue
     unless (`L4YAML).isPrefixOf (modOf env n) do continue
     unless isAuthored env n && Lean.wasOriginallyTheorem env n do continue
-    let s ← slotOf ci.type
+    let ty ← seeThrough ci.type
+    let s ← slotOf ty
     if s == .out then continue
-    let hypYaml ← forallTelescopeReducing ci.type fun xs _ => do
+    let hypYaml ← forallTelescopeReducing ty fun xs _ => do
       for x in xs do
         if ((← whnfR (← inferType x)).find? (·.isConstOf ``InYamlLanguage)).isSome then
           return true
       return false
     if hypYaml then yamlHyp := yamlHyp.push n
     let mut how := ""
-    if ← accepts ci viaEverything then how := how ++ "everything "
-    if ← accepts ci viaUnfolded then how := how ++ "unfolded "
-    if ← accepts ci viaAnything then how := how ++ "anything "
-    if ← accepts ci viaRefl then how := how ++ "refl "
-    if ← accepts ci viaDrop then how := how ++ "drop "
+    if ← accepts ty viaEverything then how := how ++ "everything "
+    if ← accepts ty viaUnfolded then how := how ++ "unfolded "
+    if ← accepts ty viaAnything then how := how ++ "anything "
+    if ← accepts ty viaRefl then how := how ++ "refl "
+    if ← accepts ty viaDrop then how := how ++ "drop "
     rows := rows.push (n, s, how.trimAscii.toString)
   let count (s : Slot) := (rows.filter (fun r => r.2.1 == s)).size
   let free := rows.filter (fun r => r.2.2 != "")

@@ -168,7 +168,7 @@ receives are all still legal. -/
 
 /-! ## §7  The compositions the accumulation now DERIVES (DOCS item 12)
 
-Item 9t parked a depth-0 `[96]` run as `PendingNode.pendingProps` but let its
+Item 9t parked a depth-0 `[96]` run as `PendingNodeF.pendingProps` but let its
 same-line CONTENT dispatch escape into the `pendingFlow` deferral.  Item 12
 composes it instead — `[161]`'s `( c-ns-properties s-separate ns-flow-content )`
 for scalars and collections, `[198] s-l+block-scalar`'s own props slot for
