@@ -29914,6 +29914,17 @@ lemma qAColonB_stay {p1 t2 p2 s3 : ScannerState}
   · exact .inr (.inr hr)
   · exfalso; subst he1; revert hl; native_decide
 end P218
+namespace P263Old
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+/-- The anchored side gives the side items 619–659 stated (item 663); the older instances keep their
+statements through it.  That older side is vacuous (`P263.old_side_vacuous`). -/
+lemma old_of {sc s_prep : ScannerState} (h : LineStartLanding sc s_prep) :
+    ∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s_prep sp_prep ∧ sp_prep.col = s_prep.col ∧
+      ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep := by
+  obtain ⟨_, sp_prep, sp_l, -, h₂, h0, -, hw⟩ := h
+  exact ⟨sp_prep, h₂, h₂.col_eq, sp_l, h0, hw⟩
+end P263Old
+
 namespace P219
 /-! **Priority 219 (item 619): the implicit key's `:`, by the key's own step.**
 Every depth-0 `:` at which, after the preprocess, a simple key is possible and saved LEFT of the
@@ -30081,7 +30092,7 @@ lemma aB_open {p1 t1 p2 s2 : ScannerState}
         have : (P205.prepS s1).explicitKeyLine = none := by native_decide
         rw [this] at h; cases h) with h | h
     · exact .inl h
-    · exact .inr (.inl h)
+    · exact .inr (.inl (P263Old.old_of h))
   · exact .inr (.inr hr)
 end P219
 namespace P219Test
@@ -30230,7 +30241,7 @@ lemma dashNlAB_open {p1 t1 p2 t2 p3 s3 : ScannerState}
         have : (P205.prepS s2).explicitKeyLine = none := by native_decide
         rw [this] at h; cases h) with h | h
     · exact .inl h
-    · exact .inr (.inl h)
+    · exact .inr (.inl (P263Old.old_of h))
   · exact .inr (.inr (.inl hr))
   · exact .inr (.inr (.inr hr))
   · exfalso; subst he2; subst ht1; revert hl; native_decide
@@ -30724,12 +30735,12 @@ lemma aBcD_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
               have : (P205.prepS s4).explicitKeyLine = none := by native_decide
               rw [this] at h; cases h) with h | h
           · exact .inl h
-          · exact .inr (.inl h)
+          · exact .inr (.inl (P263Old.old_of h))
         · exact .inr (.inr (.inl hr))
         · exact .inr (.inr (.inr (.inl hr)))
       · exact .inr (.inr (.inr (.inr (.inl hr))))
       · exfalso; subst he3; subst ht2; revert hl; native_decide
-    · exact .inr (.inr (.inr (.inr (.inr (.inl h)))))
+    · exact .inr (.inr (.inr (.inr (.inr (.inl (P263Old.old_of h))))))
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl hr))))))
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr hr))))))
   · exfalso; subst he1; revert hl; native_decide
@@ -30867,16 +30878,16 @@ lemma popStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 t5 p6 t6 p7 t7 : ScannerState}
                       have : (P205.prepS u6).explicitKeyLine = none := by native_decide
                       rw [this] at h; cases h) with h | h
               · exact .inl h
-              · exact .inr (.inl h)
+              · exact .inr (.inl (P263Old.old_of h))
             · exact .inr (.inr (.inl hr))
             · exact .inr (.inr (.inr (.inl hr)))
           · exact .inr (.inr (.inr (.inr (.inl hr))))
           · exfalso; subst he5; subst ht4; revert hl; native_decide
-        · exact .inr (.inr (.inr (.inr (.inr (.inl h)))))
+        · exact .inr (.inr (.inr (.inr (.inr (.inl (P263Old.old_of h))))))
       · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl hr))))))
       · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl hr)))))))
       · exfalso; subst he3; subst ht2; revert hl; native_decide
-    · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl h))))))))
+    · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl (P263Old.old_of h)))))))))
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl hr)))))))))
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr hr)))))))))
   · exfalso; subst he1; revert hl; native_decide
@@ -31049,10 +31060,10 @@ lemma openStr_keep {p1 t1 p2 t2 p3 t3 p4 s4 : ScannerState}
             have : (P205.prepS o3).explicitKeyLine = none := by native_decide
             rw [this] at h; cases h) with h | h
         · exact .inl h
-        · exact .inr (.inl h)
+        · exact .inr (.inl (P263Old.old_of h))
       · exact .inr (.inr (.inl hr))
       · exact .inr (.inr (.inr (.inl hr)))
-    · exact .inr (.inr (.inr (.inr (.inl h))))
+    · exact .inr (.inr (.inr (.inr (.inl (P263Old.old_of h)))))
   · exact .inr (.inr (.inr (.inr (.inr (.inl hr)))))
   · exact .inr (.inr (.inr (.inr (.inr (.inr hr)))))
   · exfalso; subst he1; revert hl; native_decide
@@ -31163,12 +31174,12 @@ lemma dashStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
               have : (P205.prepS d4).explicitKeyLine = none := by native_decide
               rw [this] at h; cases h) with h | h
           · exact .inl h
-          · exact .inr (.inl h)
+          · exact .inr (.inl (P263Old.old_of h))
         · exact .inr (.inr (.inl hr))
         · exact .inr (.inr (.inr (.inl hr)))
       · exact .inr (.inr (.inr (.inr (.inl hr))))
       · exfalso; subst he3; subst ht2; revert hl; native_decide
-    · exact .inr (.inr (.inr (.inr (.inr (.inl h)))))
+    · exact .inr (.inr (.inr (.inr (.inr (.inl (P263Old.old_of h))))))
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl hr))))))
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr hr))))))
   · exfalso; subst he1; revert hl; native_decide
@@ -31425,12 +31436,12 @@ lemma blkStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
               have : (P205.prepS s4).explicitKeyLine = none := by native_decide
               rw [this] at h; cases h) with h | h
           · exact .inl h
-          · exact .inr (.inl h)
+          · exact .inr (.inl (P263Old.old_of h))
         · exact .inr (.inr (.inl hr))
         · exact .inr (.inr (.inr (.inl hr)))
       · exact .inr (.inr (.inr (.inr (.inl hr))))
       · exfalso; subst he3; subst ht2; revert hl; native_decide
-    · exact .inr (.inr (.inr (.inr (.inr (.inl h)))))
+    · exact .inr (.inr (.inr (.inr (.inr (.inl (P263Old.old_of h))))))
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl hr))))))
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr hr))))))
   · exfalso; subst he1; revert hl; native_decide
@@ -31589,7 +31600,7 @@ lemma dashAB_open {p1 t1 p2 t2 p3 s3 : ScannerState}
         · rw [h'] at h; exact (Option.some.inj h).symm
         · rw [h'] at h; cases h) with h | h
     · exact .inl h
-    · exact .inr (.inl h)
+    · exact .inr (.inl (P263Old.old_of h))
   · exact .inr (.inr (.inl hr))
   · exact .inr (.inr (.inr hr))
   · exfalso; subst he2; subst ht1; revert hl; native_decide
@@ -31662,7 +31673,7 @@ lemma qAB_open {p1 t1 p2 t2 p3 s3 : ScannerState}
         · rw [h'] at h; exact (Option.some.inj h).symm
         · rw [h'] at h; cases h) with h | h
     · exact .inl h
-    · exact .inr (.inl h)
+    · exact .inr (.inl (P263Old.old_of h))
   · exact .inr (.inr (.inl hr))
   · exact .inr (.inr (.inr hr))
   · exfalso; subst he2; subst ht1; revert hl; native_decide
@@ -31892,7 +31903,7 @@ lemma dq_open {p1 t1 p2 s2 : ScannerState}
         have : (P205.prepS dq1).explicitKeyLine = none := by native_decide
         rw [this] at h; cases h) with h | h
     · exact .inl h
-    · exact .inr (.inl h)
+    · exact .inr (.inl (P263Old.old_of h))
   · exact .inr (.inr (.inl hr))
   · exact .inr (.inr (.inr hr))
   · exact absurd hl (by subst he1; native_decide)
@@ -31957,7 +31968,7 @@ lemma sq_open {p1 t1 p2 s2 : ScannerState}
         have : (P205.prepS sq1).explicitKeyLine = none := by native_decide
         rw [this] at h; cases h) with h | h
     · exact .inl h
-    · exact .inr (.inl h)
+    · exact .inr (.inl (P263Old.old_of h))
   · exact .inr (.inr (.inl hr))
   · exact .inr (.inr (.inr hr))
   · exact absurd hl (by subst he1; native_decide)
@@ -32249,7 +32260,7 @@ lemma amp_open {p1 t1 p2 t2 p3 s3 : ScannerState}
           have : (P205.prepS amp2).explicitKeyLine = none := by native_decide
           rw [this] at h; cases h) with h | h
       · exact .inl h
-      · exact .inr (.inl h)
+      · exact .inr (.inl (P263Old.old_of h))
     · exact .inr (.inr (.inl hr))
     · exact .inr (.inr (.inr (.inl hr)))
   · exact .inr (.inr (.inr (.inr (.inl hr))))
@@ -32342,7 +32353,7 @@ lemma tag_open {p1 t1 p2 t2 p3 s3 : ScannerState}
           have : (P205.prepS tag2).explicitKeyLine = none := by native_decide
           rw [this] at h; cases h) with h | h
       · exact .inl h
-      · exact .inr (.inl h)
+      · exact .inr (.inl (P263Old.old_of h))
     · exact .inr (.inr (.inl hr))
     · exact .inr (.inr (.inr (.inl hr)))
   · exact .inr (.inr (.inr (.inr (.inl hr))))
@@ -32602,7 +32613,7 @@ lemma only_open {p1 t1 p2 s2 : ScannerState}
         have : (P205.prepS only1).explicitKeyLine = none := by native_decide
         rw [this] at h; cases h) with h | h
     · exact .inl h
-    · exact .inr (.inl h)
+    · exact .inr (.inl (P263Old.old_of h))
   · exact .inr (.inr (.inl hr))
   · exact .inr (.inr (.inr hr))
   · exact absurd hl (by subst he1; native_decide)
@@ -33418,7 +33429,7 @@ lemma fa_open {p1 s1 s2 s3 pc sc' : ScannerState}
           have : (P205.prepS (P239.stepS (P239.stepS (P239.stepS (scanSeed faStr))))).explicitKeyLine = none := by native_decide
           rw [this] at h; cases h) with h | h
       · exact .inl h
-      · exact .inr (.inl h)
+      · exact .inr (.inl (P263Old.old_of h))
   · exact absurd hd (by native_decide)
   · exact .inr (.inr hr)
   · exact absurd hl (by subst he1; native_decide)
@@ -33478,7 +33489,7 @@ lemma fm_open {p1 s1 s2 s3 s4 s5 pc sc' : ScannerState}
           have : (P205.prepS (P239.stepS (P239.stepS (P239.stepS (P239.stepS (P239.stepS (scanSeed fmStr))))))).explicitKeyLine = none := by native_decide
           rw [this] at h; cases h) with h | h
       · exact .inl h
-      · exact .inr (.inl h)
+      · exact .inr (.inl (P263Old.old_of h))
   · exact absurd hd (by native_decide)
   · exact .inr (.inr hr)
   · exact absurd hl (by subst he1; native_decide)
@@ -33567,7 +33578,7 @@ lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
           · rw [h'] at h; exact (Option.some.inj h).symm
           · rw [h'] at h; cases h) with h | h
       · exact .inl h
-      · exact .inr (.inl h)
+      · exact .inr (.inl (P263Old.old_of h))
   · exact absurd hd (by subst hs1; native_decide)
   · exact .inr (.inr hr)
   · exact absurd hl (by subst he1; subst hs1; native_decide)
@@ -33673,13 +33684,13 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
                 have : (P205.prepS (P239.stepS (P239.stepS (P239.stepS (P239.stepS (P239.stepS (P239.stepS (scanSeed fsStr)))))))).explicitKeyLine = none := by native_decide
                 rw [this] at h; cases h) with h | h
             · exact .inl h
-            · exact .inr (.inl h)
+            · exact .inr (.inl (P263Old.old_of h))
         · exact absurd hd (by subst hs3; subst hs2; subst hs1; native_decide)
         · exact .inr (.inr (.inl hr))
         · exact .inr (.inr (.inr (.inl hr)))
       · exact .inr (.inr (.inr (.inr (.inl hr))))
       · exfalso; subst he3; subst hs2; subst hs1; revert hl; native_decide
-    · exact .inr (.inr (.inr (.inr (.inr (.inl h)))))
+    · exact .inr (.inr (.inr (.inr (.inr (.inl (P263Old.old_of h))))))
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl hr))))))
   · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr hr))))))
   · exfalso; subst he1; revert hl; native_decide
@@ -34528,6 +34539,86 @@ def testFinish (state : IO.Ref TestCollector) : IO Unit := do
   check state "P261 G1 the 627 accepted inputs end on `scanNextToken = none` with `directivesPresent` down, 0 inside a flow collection" P261.g1
   check state "P261 G2 the unwind and `streamEnd` add no event and no pending handle on any of the 627; 190 end with a level open; the control token changes the events" P261.g2
 end P261Test
+
+namespace P263
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.CouplingBridge
+/-! **Priority 263 (item 663): the `:`'s line-start side anchored to the input.**  Items 619, 625, 658
+and 659 left the frames behind a `:` owed on "some position at column 0 with white space up to the
+landing".  That position was not tied to the input, so the side held at every cursor
+(`old_side_vacuous`).  `LineStartLanding` asks for a suffix of the park's input; it is false wherever
+the landing is less than its column past the park (`LineStartLanding.offset_le`). -/
+
+lemma white_from_zero (chars : List Char) : ∀ (n c : Nat),
+    GStar SSWhite ⟨List.replicate n ' ' ++ chars, c⟩ ⟨chars, c + n⟩
+  | 0, c => .nil _
+  | n+1, c => by
+    have := white_from_zero chars n (c+1)
+    rw [show c + (n+1) = c + 1 + n by omega]
+    exact .cons _ _ _ (.space _ _) this
+
+/-- The refutation of the old side: it holds at every state with a cursor, on a run of spaces that is
+not in the input. -/
+lemma old_side_vacuous {s_prep : ScannerState} {sp : SurfPos} (h : ScannerSurfCorr s_prep sp) :
+    ∃ sp_prep, ScannerSurfCorr s_prep sp_prep ∧ sp_prep.col = s_prep.col ∧
+      ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep := by
+  refine ⟨sp, h, h.col_eq, ⟨List.replicate sp.col ' ' ++ sp.chars, 0⟩, rfl, ?_⟩
+  simpa using white_from_zero sp.chars sp.col 0
+
+/-- The anchored side is false at a landing less than its column past the park. -/
+example {sc s_prep : ScannerState} (h_in : s_prep.input = sc.input)
+    (h : s_prep.offset < sc.offset + s_prep.col) : ¬ LineStartLanding sc s_prep :=
+  fun hl => by have := hl.offset_le h_in; omega
+
+/-- Off preprocessing, the input is the park's. -/
+example {sc s_prep : ScannerState} {c : Char} (hp : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h : s_prep.offset < sc.offset + s_prep.col) : ¬ LineStartLanding sc s_prep :=
+  fun hl => by have := hl.offset_le (L4YAML.Proofs.TabIndentBridge.preprocess_input hp); omega
+
+/-- (block `:` steps; of those, the landing less than its column past the park, where
+`LineStartLanding` is false; the rest, where it is not refuted by offsets; of the rest, landing at
+column 0; key saved at the `:` itself.) -/
+def sides (rows : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut off := 0; let mut on := 0; let mut c0 := 0; let mut self := 0
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, _)) =>
+            n := n + 1
+            if prep.offset < pre.offset + prep.col then off := off + 1
+            else
+              on := on + 1
+              if prep.col == 0 then c0 := c0 + 1
+              if prep.simpleKey.pos.offset == prep.offset then self := self + 1
+          | _ => pure ()
+    | none => pure ()
+  return (n, off, on, c0, self)
+
+def corpus := sides (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- the 171 block `:`: 125 less than their column past the park (the anchored side is false), 46 not,
+-- 44 of them at column 0 and all 46 with the key saved at the `:` itself: no inherited-key `:` is on it
+#guard corpus == (171, 125, 46, 44, 46)
+#guard sides ["a: b", "? a\n: b", "- : b", "? a\n  : b", ": b", "[a]: b", "a:\n  b: c\n: e", "a : b"] ==
+  (9, 6, 3, 3, 3)
+def g1 : Bool := corpus.1 == 171 && corpus.2.1 + corpus.2.2.1 == 171 && corpus.2.2.1 == corpus.2.2.2.2
+-- control: a `:` at a line's start is not refuted by offsets, one on its key's line is
+def g2 : Bool := sides ["? a\n: b"] == (1, 0, 1, 1, 1) && sides ["a: b"] == (1, 1, 0, 0, 0)
+
+/-- Not fixed here: `KeyResidue`'s white-run side holds at every landing off column 0, on the empty
+run from the landing itself. -/
+lemma keyResidue_vacuous {sp : SurfPos} {sc s_prep : ScannerState} {sp_prep : SurfPos}
+    (h : ScannerSurfCorr s_prep sp_prep) (hc : s_prep.col ≠ 0) : KeyResidue sp sc s_prep :=
+  .inr (.inr (.inl ⟨sp_prep, sp_prep, h, .nil _, .inl (by rw [h.col_eq]; exact hc)⟩))
+end P263
+namespace P263Test
+def testColonSide (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P263 G1 the 171 block `:`: the anchored side is off every inherited-key `:`" P263.g1
+  check state "P263 G2 control: line-start `:` on the side, same-line `:` off it" P263.g2
+end P263Test
 namespace P259Test
 def testColonSelf (state : IO.Ref TestCollector) : IO Unit := do
   check state "P259 G1 the 49 `:` that save their own key: 24 at a mapping level's column, 25 right of the top level, 0 with a `?` pending elsewhere, 0 at or left of the top level off a mapping column" P259.g1
@@ -35683,6 +35774,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P258Test.testColonKey state
   P259Test.testColonSelf state
   P261Test.testFinish state
+  P263Test.testColonSide state
   P260Test.testScansPerRefusal state
   P264Test.testShapePerRefusal state
   P143Test.testRootEmptyDomain state
