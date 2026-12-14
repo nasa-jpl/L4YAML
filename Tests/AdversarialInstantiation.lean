@@ -34797,7 +34797,7 @@ def testScansPerRefusal (state : IO.Ref TestCollector) : IO Unit := do
   check state "P260 G4 scanner refusals per constructor on every word of length ≤ 3 over 26 characters" P260.g4
   check state "P260 G5 five constructors carry a built exception; eight are returned by `scan` on no row" P260.g5
 end P260Test
-namespace P262
+namespace P264
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
 open L4YAML.Proofs.TokenGrammar
 open L4YAML.Proofs.Serialization.TokenEvents
@@ -34805,7 +34805,7 @@ open L4YAML.Proofs.Serialization.SerializationWellFormed
 open L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Proofs.Serialization.TraceOf.Converse
 open P260 (end3)
-/-! **Priority 262 (item 662): the `shape` field of `IffGap`, stated per refusal constructor of the
+/-! **Priority 264 (item 664): the `shape` field of `IffGap`, stated per refusal constructor of the
 token parser and tested before any proof.**  `ShapeAt k`: on a member whose traces are all well
 formed, filtered tokens that `parseStream` refuses with the `k`-th constructor of `ScanError` satisfy
 `TokenGrammar`.  `ShapeAccepted` is the same on tokens the parser accepts.  The field for every input
@@ -34944,14 +34944,14 @@ def g2 : Bool :=
   cells P260.corpus == [(11, 1, 0, 1, 0), (36, 1, 0, 1, 0), (39, 26, 26, 0, 0), (47, 599, 599, 0, 0)]
 def g3 : Bool := cells P164.allWords == [(11, 26, 0, 26, 0), (36, 9, 0, 9, 0), (47, 6568, 6568, 0, 0)]
 def g4 : Bool := cells P260.gridRows == [(39, 2, 2, 0, 0), (47, 6036, 6036, 0, 0)]
-end P262
-namespace P262Test
+end P264
+namespace P264Test
 def testShapePerRefusal (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P262 G1 the 63 parser-site probes: 25 scanned; refused as `duplicateTagDirective` 1, `invalidBareDocument` 1 (both owed), `undeclaredTagHandle` 6 (paid); 17 accepted, all paid" P262.g1
-  check state "P262 G2 the probes and the corpus: the parser refuses scanned rows with three constructors; every accepted row is paid" P262.g2
-  check state "P262 G3 the words: 26 + 9 owed rows, 6568 accepted, all paid" P262.g3
-  check state "P262 G4 the grid: 2 refusals, both paid; 6036 accepted, all paid" P262.g4
-end P262Test
+  check state "P264 G1 the 63 parser-site probes: 25 scanned; refused as `duplicateTagDirective` 1, `invalidBareDocument` 1 (both owed), `undeclaredTagHandle` 6 (paid); 17 accepted, all paid" P264.g1
+  check state "P264 G2 the probes and the corpus: the parser refuses scanned rows with three constructors; every accepted row is paid" P264.g2
+  check state "P264 G3 the words: 26 + 9 owed rows, 6568 accepted, all paid" P264.g3
+  check state "P264 G4 the grid: 2 refusals, both paid; 6036 accepted, all paid" P264.g4
+end P264Test
 namespace P256Test
 def testFramesKeyGap (state : IO.Ref TestCollector) : IO Unit := do
   check state "P256 G1 the corpus' 247 base opens all land right of the top level: none on a mapping level's column, none elsewhere at or left of it" P256.g1
@@ -35625,7 +35625,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P258Test.testColonKey state
   P259Test.testColonSelf state
   P260Test.testScansPerRefusal state
-  P262Test.testShapePerRefusal state
+  P264Test.testShapePerRefusal state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
