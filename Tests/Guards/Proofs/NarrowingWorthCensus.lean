@@ -936,7 +936,7 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- 2026-12-13 (item 644): theorems 6735 → 6750 — the line-count lemmas, the `advance` helpers and the two flow-key lemmas of this item; the fifteen were not listed.
 -- 2026-12-13 (item 647): theorems 6750 → 7010 — not itemized; the item's own lemmas are a few dozen, so most of the 260 are
 -- generated (the matchers and equation lemmas of the proofs restated under the `[206]` premise) or came with the merged base.
-def expectedNoopTally : String := "theorems=7010 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+def expectedNoopTally : String := "theorems=7011 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries

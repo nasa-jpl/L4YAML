@@ -260,7 +260,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- capstone's path; C-api 1248 → 1244, D-test-only 483 → 481 (not identified by name); A-orphan unmoved at 88: `scan_scanBase`,
 -- `BaseFree.back` and `BaseFree.restrict` stay read by tests only (the premise landed as `DocFree`, without a base).
 def expectedDeadCensus : String :=
-  "population=14545 thm=10556 def=2597 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6209 thm=4438 A-campaign=1403 A-orphan=88 C-api=1244 D-test-only=481 B-roster=3081 thm=2820 cluster-roots=1453"
+  "population=14558 thm=10565 def=2601 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6222 thm=4447 A-campaign=1414 A-orphan=88 C-api=1244 D-test-only=483 B-roster=3081 thm=2820 cluster-roots=1453"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
