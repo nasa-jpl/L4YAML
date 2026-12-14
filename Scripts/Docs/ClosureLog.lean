@@ -37,9 +37,9 @@ def declaredGaps : List (Nat × String) :=
    -- 442: the slot two concurrent lanes both took on 2026-11-06 — Row 19's entry became 443 and
    -- Row 12's (the (ω-negative) item) became 444; nothing was written as 442.
    (442, "item-445-2026-11-06"),
-   -- 662: the verdict lane's item (`[206]` priced on the trace grammar), in flight; remove this row
+   -- 662: the verdict lane's item (`[206]` priced on the trace grammar), in review; remove this row
    -- when it lands.
-   (662, "item-663-2026-12-14")]
+   (662, "item-664-2026-12-14")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where
