@@ -36013,6 +36013,40 @@ def testExceptionsByCause (state : IO.Ref TestCollector) : IO Unit := do
   check state "P265 G8 the anchor pair is accepted once a marker separates it; the alias across the marker is refused" P265.g8
 end P265Test
 
+namespace P270
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open P265 (IffAt refused)
+/-! **Priority 270 (item 670): the biconditional at the two bare-after-bare inputs.**  Both are
+refused and both are outside the language on the trace grammar with `[211]` explicit-only
+(`P265.anchorAlias_not_member`, `P265.twoAnchors_not_member`, over the shared `P265.BarePair`
+inversion), so the biconditional holds at each (`iffAt`) and well-formedness is vacuous. -/
+
+/-- A refused input outside the language satisfies the biconditional. -/
+lemma iffAt_of_refused (input : String) (h : refused input = true) (hm : ¬ ExactSurfaceLanguage input) :
+    IffAt input :=
+  ⟨fun ⟨docs, hd⟩ => by simp [refused, hd] at h, fun hh => absurd hh.1 hm⟩
+
+namespace AnchorAlias
+lemma wellFormed : TraceWellFormed "&a\n*a" :=
+  fun ev h => absurd ⟨ev, h⟩ P265.anchorAlias_not_member
+lemma iffAt : IffAt "&a\n*a" :=
+  iffAt_of_refused _ (by native_decide) P265.anchorAlias_not_member
+end AnchorAlias
+
+namespace TwoAnchors
+lemma iffAt : IffAt "&a\n&b" :=
+  iffAt_of_refused _ (by native_decide) P265.twoAnchors_not_member
+end TwoAnchors
+
+/-- G1: the controls — each line alone and the pair behind a marker are accepted; the two inputs are refused. -/
+def g1 : Bool := ["&a", "&b", "*a", "&a\n--- &b", "&a\n&b", "&a\n*a"].map refused ==
+  [false, false, true, false, true, true]
+#guard g1
+end P270
+
 namespace P267
 open L4YAML L4YAML.Scanner L4YAML.Surface
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
