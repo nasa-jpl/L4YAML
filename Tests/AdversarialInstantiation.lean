@@ -35985,10 +35985,10 @@ def g2 : Bool := tally ["a: b"] == [("content", 2, 0, 0, 0), ("colon", 1, 1, 0, 
   tally ["? a\n: b"] == [("question", 1, 0, 0, 0), ("content", 2, 0, 0, 0), ("colon", 1, 0, 0, 0)]
 #guard g1 && g2
 end P269
-namespace P270
+namespace P271
 open L4YAML L4YAML.Scanner L4YAML.Surface
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-/-! **Priority 270 (item 670): `ColonOwed`'s `IndicatorResidue` side is owed only where the `:` reads
+/-! **Priority 271 (item 671): `ColonOwed`'s `IndicatorResidue` side is owed only where the `:` reads
 the frames themselves.**  The side is guarded by the route that leaves it (the key saved at the `:`,
 none possible, or a landing at or left of the top level); at an inherited key's `:` right of the top
 level it is refuted, whatever `OpenFinished` says. -/
@@ -36056,12 +36056,12 @@ def g1 : Bool := corpus == (171, 49, 0, 24, 49, 0, 122)
 def g2 : Bool := tally ["a: b"] == (1, 0, 0, 0, 0, 0, 1) && tally ["? a\n: b"] == (1, 1, 0, 1, 1, 0, 0) &&
   tally ["[a]: b"] == (1, 0, 0, 0, 0, 0, 1)
 #guard g1 && g2
-end P270
-namespace P270Test
+end P271
+namespace P271Test
 def testColonGuard (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P270 G1 the 171 block `:` steps: the `IndicatorResidue` side's guard is up before 49, `OpenFinished` free under it before 0" P270.g1
-  check state "P270 G2 controls: `a: b` and `[a]: b` have the guard down, `? a⏎: b` up" P270.g2
-end P270Test
+  check state "P271 G1 the 171 block `:` steps: the `IndicatorResidue` side's guard is up before 49, `OpenFinished` free under it before 0" P271.g1
+  check state "P271 G2 controls: `a: b` and `[a]: b` have the guard down, `? a⏎: b` up" P271.g2
+end P271Test
 namespace P269Test
 def testNodeLast (state : IO.Ref TestCollector) : IO Unit := do
   check state "P269 G1 the 1260 block steps: with `NodeLast` the side is free before 122, all inherited-key `:`, 6 behind a flow close" P269.g1
@@ -36751,7 +36751,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P265Test.testExceptionsByCause state
   P267Test.testOpenFinished state
   P269Test.testNodeLast state
-  P270Test.testColonGuard state
+  P271Test.testColonGuard state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

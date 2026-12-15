@@ -7361,9 +7361,9 @@ scanner state and its next landing; no index. -/
       s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
       ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line
 
-/-- The sides on which the frames behind a `:` stay owed (items 659, 670): `IndicatorResidue` where the
+/-- The sides on which the frames behind a `:` stay owed (items 659, 671): `IndicatorResidue` where the
 `:` reads the frames themselves (its key saved at the `:`, none possible, or a landing at or left of
-the top level; item 670), a landing at
+the top level; item 671), a landing at
 or left of the top level off a mapping level's column, a `?` pending on another line right of the top
 level, the key's state on the wrong side of the key's column, or `keyColon_of_keyFramesOn`'s residue
 (the `:` on its line's indentation). -/
