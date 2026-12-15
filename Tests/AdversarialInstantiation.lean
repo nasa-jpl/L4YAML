@@ -24321,43 +24321,6 @@ abbrev w2 : SurfPos := ⟨['\n', '*', 'a'], 2⟩
 abbrev w3 : SurfPos := ⟨['*', 'a'], 0⟩
 abbrev w5 : SurfPos := ⟨[], 2⟩
 
-/-- `&a⏎*a` read as two bare documents through `implicitContinue`: `&a` on an empty node, then `*a`. -/
-lemma readAnchorAlias : TLYamlStream w0 w5 [Event.defineAnchor "a", Event.useAlias "a"] :=
-  .implicitContinue w0 w3 w3 w5 w5 [Event.defineAnchor "a"] [Event.useAlias "a"] []
-    (.single w0 w0 w3 w3 [Event.defineAnchor "a"] [] (.nil _)
-      (.some _ _ _ (.bare _ _ _ (.mk _ _ _
-        (.flowInBlock 0 .blockIn w0 w0 w2 w3 [Event.defineAnchor "a"]
-          (.inline 0 _ _ (.startOfLine _))
-          (.propsEmpty 0 .flowOut w0 w2 _
-            (TCNsProperties.anchorFirst w0 w2 w2 [Event.defineAnchor "a"] []
-              (And.intro
-                (SCNsAnchorProperty.mk _ 0 w2
-                  (GPlus.mk _ _ _ (GChar.mk 'a' _ 1 ns_a) (.nil _))
-                  (fun _ hg => by
-                    cases hg with
-                    | mk _ _ _ hp => exact absurd hp (by unfold isNsAnchorChar isNsChar; decide)))
-                (by decide))
-              (.none _)))
-          (.withComment w2 w3 w3 (.noSep _ _ (.break _ _ (SBBreak.lf _ 2))) (.nil _)))
-        (free_of_noTriple (by decide)))))
-      (.nil _))
-    (.nil _)
-    (.some _ _ _ (.bare _ _ _ (.mk _ _ _
-      (.flowInBlock 0 .blockIn w3 w3 w5 w5 [Event.useAlias "a"]
-        (.inline 0 _ _ (.startOfLine _))
-        (.alias 0 .flowOut w3 w5 _
-          (And.intro
-            (SCNsAliasNode.mk _ 0 w5
-              (GPlus.mk _ _ _ (GChar.mk 'a' _ 1 ns_a) (.nil _))
-              (fun _ hg => by cases hg))
-            (by decide)))
-        (.withComment _ _ _ (.noSep _ _ (.eof 2)) (.nil _)))
-      (free_of_noTriple (by decide)))))
-    (.nil _)
-
-/-- `&a⏎*a` is in `Lang0`. -/
-lemma lang0_anchorAlias : Lang0 "&a\n*a" := ⟨_, 2, readAnchorAlias⟩
-
 def tsA : Array (Positioned YamlToken) :=
   match scanFiltered "&a\n*a" with | .ok ts => ts | .error _ => #[]
 
@@ -24367,19 +24330,6 @@ lemma not_shape_anchorAlias : ¬ TokenGrammar tsA := fun hG => by
   have hp : (parseStream tsA).toOption.isSome = false := by native_decide
   obtain ⟨docs, hd⟩ := parseStream_accepts tsA hG ((checkFrom_correct _ _).1 hs)
   simp [hd, Except.toOption] at hp
-
-/-- **A trace does not give the token shape**: the `shape` leg without the `TraceWellFormed`
-premise is false on `Lang0`. -/
-lemma shape_of_trace_refuted :
-    ¬ (∀ input tokens, Lang0 input → scanFiltered input = .ok tokens → TokenGrammar tokens) :=
-  fun h => by
-    have hs : (match scanFiltered "&a\n*a" with | .ok _ => true | .error _ => false) = true := by
-      native_decide
-    have ht : ∀ ts, scanFiltered "&a\n*a" = .ok ts → ts = tsA := fun ts e => by simp [tsA, e]
-    revert hs ht
-    cases hsc : scanFiltered "&a\n*a" with
-    | error e => simp
-    | ok ts => exact fun _ ht => not_shape_anchorAlias (ht ts rfl ▸ h _ ts lang0_anchorAlias hsc)
 
 /-- `*a` alone has a trace. -/
 lemma lang0_alias : Lang0 "*a" :=
@@ -25361,27 +25311,12 @@ lemma iff_empty (h_wf : TraceWellFormed "") :
   have hp := (parse_iff_grammar_of_gap "" g).2 ⟨⟨[], traceOf_empty⟩, h_wf⟩
   ⟨((parse_iff_grammar_of_gap "" g).1 hp).1, hp⟩
 
-/-- **The `shape` field at `&a⏎*a`**: the input is a member and its tokens have no shape, so the
-gap is inhabited there only if some trace of it is ill formed. -/
-lemma gap_anchorAlias (g : IffGap "&a\n*a") : ¬ TraceWellFormed "&a\n*a" := fun h_wf => by
-  have hs : (match scanFiltered "&a\n*a" with | .ok _ => true | .error _ => false) = true := by
-    native_decide
-  cases hsc : scanFiltered "&a\n*a" with
-  | error e => simp [hsc] at hs
-  | ok ts =>
-    have e : ts = P164.tsA := by simp [P164.tsA, hsc]
-    exact P164.not_shape_anchorAlias (e ▸ g.shape P164.lang0_anchorAlias h_wf ts hsc)
-
 /-- **The `scans` field at `*a`**: a member the scanner refuses; here the one-event trace is
 ill formed, so the field holds and the biconditional excludes the input by its second conjunct. -/
 lemma gap_alias (g : IffGap "*a") : ¬ TraceWellFormed "*a" := fun h_wf => by
   obtain ⟨ts, e⟩ := g.scans P164.lang0_alias h_wf
   have hn : (scan "*a").toOption.isSome = false := by native_decide
   simp [e, Except.toOption] at hn
-
-/-- Under the gap neither input is accepted. -/
-lemma not_parse_anchorAlias (g : IffGap "&a\n*a") : ¬ ∃ docs, parseYaml "&a\n*a" = .ok docs :=
-  fun h => gap_anchorAlias g ((parse_iff_grammar_of_gap _ g).1 h).2
 
 /-- `(documents parsed, the scanner's events pass the state check)`. -/
 def reading (s : String) : Option Nat × Option Bool :=
@@ -25597,59 +25532,11 @@ example (m : Nat) (ev_pre : List Event)
           (.nonIndicator .flowIn 'a' [']'] 1 (by unfold isNsPlainSafe isNsChar; decide) (by decide)) (.nil _)) (.nil _))))) (.none _))
       (.mk _ _))) ⟨[], 3⟩ (P159.G.eofComments 3) (free_of_noTriple (by decide))⟩
 
-/-- The grammar ACCEPTS `k:⏎[a]`, as two documents: `k:⏎` is a bare document (a mapping whose value
-is empty), and `FlowRoute` at the bracket holds at floor 0 by `[211]`'s `implicitContinue`. -/
-example : FlowRoute ⟨"k:\n[a]".toList, 0⟩ ⟨"[a]".toList, 0⟩ 0 [] := by
-  have h₁ : TLYamlStream ⟨"k:\n[a]".toList, 0⟩ ⟨"[a]".toList, 0⟩ [] := by
-    simpa using TLYamlStream.bareRoute (GStar.nil _) _ _
-      (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] [] (.none _) (.startOfLine _ _ (.nil _))
-        (.single 0 _ _ _ _ (.zero _)
-          (.implicitKeyEmpty 0 _ ⟨[':', '\n', '[', 'a', ']'], 1⟩ ⟨['\n', '[', 'a', ']'], 2⟩ _ _
-            (.yamlKey _ _ _ (.mk .blockKey _ _ _
-                (.nonIndicator .blockKey 'k' _ 0 (by unfold isNsPlainSafe isNsChar; decide) (by decide)) (.nil _))
-              (.none _))
-            (GLit.mk _ 1)
-            (.withComment _ _ _ (.noSep _ _ (.break _ _ (.lf _ _))) (.nil _))))) (free_of_noTriple (by decide))
-  exact fun sp_tok evs h sp_mid h_ssl hf => by
-    simpa using TLYamlStream.implicitContinue _ _ _ sp_mid sp_mid [] evs [] h₁ (GStar.nil _)
-      (TOpt.some _ _ _ (TLAnyDocument.bare _ _ _ (TLBareDocument.mk _ _ _
-        (TBlockNode.flowInBlock 0 .blockIn _ _ sp_tok _ evs
-          (SSeparateLines.inline 0 _ _ (.startOfLine _))
-          (TFlowNode.content 0 .flowOut _ _ evs h) h_ssl) hf))) (TStar.nil _)
-/-- The same route at EVERY under-run, over the park's own events, off `OpenUnderRun` itself: each
-`ContentPark` closes the stream at the line start under the bracket (an empty node), and the
-finished flow node is a bare document behind it at floor 0.  Since item 666 the park closes under
-the `[206]` premise of its end, a premise here (`h_df`). -/
-example {sp_start : SurfPos} {sc s_prep : ScannerState} {c : Char} (h : OpenUnderRun sp_start sc s_prep c)
-    (h_df : ∀ e, L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc e) :
-    ∃ sp_prep ev_pre, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s_prep sp_prep ∧
-      FlowRoute sp_start sp_prep 0 ev_pre := by
-  obtain ⟨m, sp_scan, sp_prep, sp_mid, ev_c, ev, park, _, _, _, h_corr, h_ssl, h_col, h_under⟩ := h
-  refine ⟨sp_prep, ev_c ++ ev, h_corr, ?_⟩
-  have h_closed : TLYamlStream sp_start sp_mid (ev_c ++ ev) := by
-    cases park with
-    | block n _ h_close => simpa using h_close sp_mid [] (.empty n .blockIn _ _ h_ssl) (h_df _)
-    | mapValue n _ h_close => simpa using h_close sp_mid [] (.emptyNode (n + 1) .blockOut _ _ h_ssl) (h_df _)
-    | props _ sp_node sp_p ev_o ev_p h_sepP h_props h_route h_value =>
-      simpa [List.append_assoc] using h_route sp_mid ev_p
-        (.flowInBlock m .blockIn _ _ _ _ ev_p h_sepP (.propsEmpty m .flowOut _ _ ev_p h_props) h_ssl) (h_df _)
-    | docStart ed h_doc_route =>
-      obtain ⟨j, _, hj, _⟩ := h_under
-      exact absurd hj (Nat.not_lt_zero j)
-  obtain ⟨j, sx, _, h_ind, h_ws, _⟩ := h_under
-  have h_run : GStar SSWhite sp_mid sp_prep :=
-    L4YAML.Proofs.ScalarProduction.gstar_sswhite_append
-      (L4YAML.Proofs.ScalarProduction.sindent_to_gstar_sswhite h_ind) h_ws
-  have h_sep : SSeparateInLine sp_mid sp_prep :=
-    L4YAML.Proofs.PreprocessProduction.GStar_SSWhite_to_SSeparateInLine _ _ h_run (fun _ => h_col)
-  intro sp_tok evs hT sp_end h_ssl' hf
-  have hf' : SForbiddenFree sp_mid sp_end :=
-    L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.SBlankRun.append_free (.of_separateInLine h_sep) hf
-  simpa using TLYamlStream.implicitContinue _ _ _ sp_end sp_end (ev_c ++ ev) evs [] h_closed (GStar.nil _)
-    (TOpt.some _ _ _ (TLAnyDocument.bare _ _ _ (TLBareDocument.mk _ _ _
-      (TBlockNode.flowInBlock 0 .blockIn _ _ sp_tok _ evs
-        (SSeparateLines.inline 0 _ _ h_sep)
-        (TFlowNode.content 0 .flowOut _ _ evs hT) h_ssl') hf'))) (TStar.nil _)
+-- Until item 668 the grammar accepted `k:⏎[a]` as two bare documents joined by `[211]`'s
+-- `implicitContinue`, which made `FlowRoute` hold at floor 0 at every under-run (two examples here).
+-- `implicitContinue` takes an explicit document since item 668, so both are deleted: the route at an
+-- under-run is no longer paid by a second bare document, and `parseYaml` refuses `k:⏎[a]`.
+#guard (L4YAML.TokenParser.parseYaml "k:\n[a]").toOption.isSome == false
 end P175
 
 namespace P171
@@ -27264,8 +27151,8 @@ example : TSLYamlStream ⟨aStartInp.toList, 0⟩ (secondStep aStartInp).2 ⟨['
   · intro _
     change TLYamlStream ⟨'a' :: '\n' :: m, 0⟩ _ _
     simpa using TLYamlStream.implicitContinue _ _ _ sp_end sp_end [] _ [] streamA
-      (.nil _) (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨[], 3⟩ _ eb (.mk _)
-        (hb.body (free_of_noTriple (by decide)))))) (.nil _)
+      (.nil _) (.some _ _ _ (.withContent _ ⟨[], 3⟩ _ eb (.mk _)
+        (hb.body (free_of_noTriple (by decide))))) (.nil _)
   · have h : (secondStep aStartInp).2.peek? = none := by native_decide
     unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; trivial
 example : TSLYamlStream ⟨aEndInp.toList, 0⟩ (secondStep aEndInp).2 ⟨['.', '.', '.'], 0⟩ [] [.endDocument] [] ∧
@@ -34766,39 +34653,6 @@ abbrev v2 : SurfPos := ⟨['\n', '&', 'b'], 2⟩
 abbrev v3 : SurfPos := ⟨['&', 'b'], 0⟩
 abbrev v5 : SurfPos := ⟨[], 2⟩
 
-lemma readTwoAnchors : TLYamlStream v0 v5 [Event.defineAnchor "a", Event.defineAnchor "b"] :=
-  .implicitContinue v0 v3 v3 v5 v5 [Event.defineAnchor "a"] [Event.defineAnchor "b"] []
-    (.single v0 v0 v3 v3 [Event.defineAnchor "a"] [] (.nil _)
-      (.some _ _ _ (.bare _ _ _ (.mk _ _ _
-        (.flowInBlock 0 .blockIn v0 v0 v2 v3 [Event.defineAnchor "a"]
-          (.inline 0 _ _ (.startOfLine _))
-          (.propsEmpty 0 .flowOut v0 v2 _
-            (TCNsProperties.anchorFirst v0 v2 v2 [Event.defineAnchor "a"] []
-              (And.intro
-                (SCNsAnchorProperty.mk _ 0 v2
-                  (GPlus.mk _ _ _ (GChar.mk 'a' _ 1 (nsa 'a')) (.nil _))
-                  (fun _ hg => by
-                    cases hg with
-                    | mk _ _ _ hp => exact absurd hp (by unfold isNsAnchorChar isNsChar; decide)))
-                (by decide))
-              (.none _)))
-          (.withComment v2 v3 v3 (.noSep _ _ (.break _ _ (SBBreak.lf _ 2))) (.nil _))) (free_of_noTriple (by decide)))))
-      (.nil _))
-    (.nil _)
-    (.some _ _ _ (.bare _ _ _ (.mk _ _ _
-      (.flowInBlock 0 .blockIn v3 v3 v5 v5 [Event.defineAnchor "b"]
-        (.inline 0 _ _ (.startOfLine _))
-        (.propsEmpty 0 .flowOut v3 v5 _
-          (TCNsProperties.anchorFirst v3 v5 v5 [Event.defineAnchor "b"] []
-            (And.intro
-              (SCNsAnchorProperty.mk _ 0 v5
-                (GPlus.mk _ _ _ (GChar.mk 'b' _ 1 (nsa 'b')) (.nil _))
-                (fun _ hg => by cases hg))
-              (by decide))
-            (.none _)))
-        (.withComment _ _ _ (.noSep _ _ (.eof 2)) (.nil _))) (free_of_noTriple (by decide)))))
-    (.nil _)
-
 /-- `⇥a`: a tab before a plain scalar at the top level (`s-separate-in-line`). -/
 lemma tabDoc : TBlockNode 0 .blockIn ⟨['\t','a'],0⟩ ⟨[],2⟩ [] :=
   .flowInBlock 0 .blockIn _ ⟨['a'],1⟩ ⟨[],2⟩ _ []
@@ -34877,17 +34731,12 @@ lemma bomDoc : TLYamlStream ⟨['\uFEFF', '\uFEFF', 'a'], 0⟩ ⟨[], 1⟩ [] :=
 /-! The five exceptions: members the scanner refuses, each with a trace that passes the state
 check.  None of the five inputs contains `*` or `!`. -/
 
-lemma member_twoAnchors : ExactSurfaceLanguage "&a\n&b" := ⟨_, 2, readTwoAnchors⟩
 lemma member_tab : ExactSurfaceLanguage "\ta" := ⟨_, 2, .single _ _ _ _ [] [] (.nil _)
   (.some _ _ _ (.bare _ _ _ (.mk _ _ _ tabDoc (free_of_noTriple (by decide))))) (.nil _)⟩
 lemma member_twoYaml : ExactSurfaceLanguage "%YAML 1.2\n%YAML 1.2\n---" := ⟨_, 3, readTwoYaml⟩
 lemma member_emptyTag : ExactSurfaceLanguage "%TAG\n---" := ⟨_, 3, readEmptyTag⟩
 lemma member_twoBoms : ExactSurfaceLanguage "\uFEFF\uFEFFa" := ⟨_, 1, bomDoc⟩
 
-/-- `invalidBareDocument` at `&a⏎&b` (two bare documents by `implicitContinue`). -/
-lemma twoAnchors_refutes (hw : TraceWellFormed "&a\n&b") :
-    ¬ ScansAt (ScanError.invalidBareDocument 0 0).ctorIdx :=
-  not_scansAt _ _ (by native_decide) member_twoAnchors hw
 /-- `tabInIndentation` at `⇥a`. -/
 lemma tab_refutes (hw : TraceWellFormed "\ta") : ¬ ScansAt (ScanError.tabInIndentation 0 0).ctorIdx :=
   not_scansAt _ _ (by native_decide) member_tab hw
@@ -35123,10 +34972,6 @@ handle declares no event. -/
 lemma twoTags_refutes (hw : TraceWellFormed "%TAG ! a\n%TAG ! a\n---") :
     ¬ ShapeAt ScanError.duplicateTagDirective.ctorIdx :=
   not_shapeAt _ _ (by native_decide) member_twoTags hw
-/-- `invalidBareDocument` at `&a⏎*a` (item 564's input, two bare documents by `implicitContinue`). -/
-lemma anchorAlias_refutes (hw : TraceWellFormed "&a\n*a") :
-    ¬ ShapeAt (ScanError.invalidBareDocument 0 0).ctorIdx :=
-  not_shapeAt _ _ (by native_decide) P164.lang0_anchorAlias hw
 
 /-- Per constructor index (47 = the parser accepts): cases, paid, owed with the tokens' state
 check passing, owed with it failing. -/
@@ -35629,7 +35474,7 @@ lemma invStream {a b : SurfPos} {ev : List Event} (h : TLYamlStream a b ev) : In
       (Inv.seq (Inv.topt (fun _ _ _ h => invAny h) hd) (Inv.tstar (fun _ _ _ h => invSuffix h) hs2))))) (by simp)
   | implicitContinue _ _ _ _ _ _ _ _ _ hp hd hs ih =>
     exact Inv.cast (Inv.seq ih (Inv.seq (invPrefix hp)
-      (Inv.seq (Inv.topt (fun _ _ _ h => invAny h) hd) (Inv.tstar (fun _ _ _ h => invSuffix h) hs)))) (by simp)
+      (Inv.seq (Inv.topt (fun _ _ _ h => invAny (.explicit _ _ _ h)) hd) (Inv.tstar (fun _ _ _ h => invSuffix h) hs)))) (by simp)
 
 /-- Events with no alias use and only built-in tag handles are well formed from every environment. -/
 lemma wf_of_quiet (ev : List Event) (h1 : ∀ n, Event.useAlias n ∉ ev)
@@ -35711,8 +35556,6 @@ lemma twoBoms_not_scansAt : ¬ P260.ScansAt (ScanError.unexpectedChar 'a' 0 0).c
   P260.twoBoms_refutes wf_twoBoms
 lemma twoYaml_not_scansAt : ¬ P260.ScansAt (ScanError.duplicateYamlDirective 0).ctorIdx :=
   P260.twoYaml_refutes wf_twoYaml
-lemma twoAnchors_not_scansAt : ¬ P260.ScansAt (ScanError.invalidBareDocument 0 0).ctorIdx :=
-  P260.twoAnchors_refutes wf_twoAnchors
 lemma emptyTag_not_scansAt : ¬ P260.ScansAt (ScanError.invalidTagHandle "" 0 0).ctorIdx :=
   P260.emptyTag_refutes wf_emptyTag
 
@@ -35720,7 +35563,6 @@ lemma tab_not_iff : ¬ IffAt "\ta" := not_iffAt _ (by native_decide) P260.member
 lemma twoBoms_not_iff : ¬ IffAt "\uFEFF\uFEFFa" := not_iffAt _ (by native_decide) P260.member_twoBoms wf_twoBoms
 lemma twoYaml_not_iff : ¬ IffAt "%YAML 1.2\n%YAML 1.2\n---" :=
   not_iffAt _ (by native_decide) P260.member_twoYaml wf_twoYaml
-lemma twoAnchors_not_iff : ¬ IffAt "&a\n&b" := not_iffAt _ (by native_decide) P260.member_twoAnchors wf_twoAnchors
 lemma emptyTag_not_iff : ¬ IffAt "%TAG\n---" := not_iffAt _ (by native_decide) P260.member_emptyTag wf_emptyTag
 lemma tab_not_iffGap : ¬ IffGap "\ta" := not_iffGap _ (by native_decide) P260.member_tab wf_tab
 
@@ -35731,8 +35573,10 @@ lemma twoTags_not_iff : ¬ IffAt "%TAG ! a\n%TAG ! a\n---" :=
 
 /-! ### The explicit-only `[211]` narrowing, stated test-side -/
 
-/-- A document that opens with `---` (after directives or not): what the narrowed continuation admits. -/
-def MarkedDoc : TRel := fun s s' ev => TLDirectiveDocument s s' ev ∨ TLExplicitDocument s s' ev
+/-- What the narrowed continuation admits.  Until item 668 this was "a directive document or an
+explicit document", wider than the library's constructor; since item 668 the library's
+`implicitContinue` takes `TLExplicitDocument` and this is that relation. -/
+def MarkedDoc : TRel := TLExplicitDocument
 
 /-- `TLYamlStream` with `implicitContinue` narrowed to a marked document; the other two arms verbatim. -/
 inductive StreamX : TRel where
@@ -35754,10 +35598,14 @@ lemma StreamX.toStream {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) : 
   | single _ _ _ _ _ _ hp hd hs => exact .single _ _ _ _ _ _ hp hd hs
   | suffixContinue _ _ _ _ _ _ _ _ _ _ _ hs1 hp hd hs2 ih => exact .suffixContinue _ _ _ _ _ _ _ _ _ _ ih hs1 hp hd hs2
   | implicitContinue _ _ _ _ _ _ _ _ _ hp hd hs ih =>
-    refine .implicitContinue _ _ _ _ _ _ _ _ ih hp ?_ hs
-    cases hd with
-    | none => exact .none _
-    | some _ _ _ h => exact .some _ _ _ (h.elim (.directive _ _ _) (.explicit _ _ _))
+    exact .implicitContinue _ _ _ _ _ _ _ _ ih hp hd hs
+
+/-- Since item 668 the library's stream is the narrowed one: the converse inclusion. -/
+lemma StreamX.ofStream {a b : SurfPos} {ev : List Event} (h : TLYamlStream a b ev) : StreamX a b ev := by
+  induction h with
+  | single _ _ _ _ _ _ hp hd hs => exact .single _ _ _ _ _ _ hp hd hs
+  | suffixContinue _ _ _ _ _ _ _ _ _ _ _ hs1 hp hd hs2 ih => exact .suffixContinue _ _ _ _ _ _ _ _ _ _ ih hs1 hp hd hs2
+  | implicitContinue _ _ _ _ _ _ _ _ _ hp hd hs ih => exact .implicitContinue _ _ _ _ _ _ _ _ ih hp hd hs
 
 /-- Runs of document prefixes, one after the other. -/
 inductive Pre : SurfPos → SurfPos → Prop where
@@ -35769,12 +35617,8 @@ def OneDoc (a b : SurfPos) (ev : List Event) : Prop :=
   ∃ s₁ s₂, GStar SLDocumentPrefix a s₁ ∧ TOpt TLAnyDocument s₁ s₂ ev ∧ Pre s₂ b
 
 lemma marked_dash {a b : SurfPos} {ev : List Event} (h : MarkedDoc a b ev) : '-' ∈ a.chars := by
-  rcases h with h | h
-  · cases h with
-    | mk _ _ _ _ _ _ hd he _ =>
-      exact (Inv.tplus (fun _ _ _ h => invDirective h) hd).1.subset (dirEnd_dash he)
-  · cases h with
-    | withContent _ _ _ _ he _ => exact dirEnd_dash he
+  cases h with
+  | withContent _ _ _ _ he _ => exact dirEnd_dash he
 
 lemma suffix_dot {a b : SurfPos} {ev : List Event} (h : TLDocumentSuffix a b ev) : '.' ∈ a.chars := by
   cases h with | mk _ _ _ h1 _ => exact docEnd_dot h1
@@ -35875,6 +35719,13 @@ lemma twoAnchors_narrowed {b : SurfPos} {ev : List Event} (h : StreamX ⟨"&a\n&
     OneDoc ⟨"&a\n&b".toList, 0⟩ b ev := streamX_oneDoc h (by decide) (by decide)
 lemma anchorAlias_narrowed {b : SurfPos} {ev : List Event} (h : StreamX ⟨"&a\n*a".toList, 0⟩ b ev) :
     OneDoc ⟨"&a\n*a".toList, 0⟩ b ev := streamX_oneDoc h (by decide) (by decide)
+
+/-- Item 668: the same of the library's stream, now that it is the narrowed one — every trace of
+`&a⏎&b` and of `&a⏎*a` reads one document at most. -/
+lemma twoAnchors_oneDoc {b : SurfPos} {ev : List Event} (h : TLYamlStream ⟨"&a\n&b".toList, 0⟩ b ev) :
+    OneDoc ⟨"&a\n&b".toList, 0⟩ b ev := twoAnchors_narrowed (.ofStream h)
+lemma anchorAlias_oneDoc {b : SurfPos} {ev : List Event} (h : TLYamlStream ⟨"&a\n*a".toList, 0⟩ b ev) :
+    OneDoc ⟨"&a\n*a".toList, 0⟩ b ev := anchorAlias_narrowed (.ofStream h)
 
 /-- The seven inputs, in the order of the entry's table. -/
 def seven : List String :=
