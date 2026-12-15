@@ -599,7 +599,7 @@ def expectedLadder : List String :=
    -- 2026-12-06 (item 566, review): 199 → 200 — `TPendingNode.content_offset_pos` (StreamBridge) holds the content dispatch.
    -- 2026-12-07 (item 586): dispatchContent holders 201 → 203; preprocess holders 268 → 271, edge 19 → 20, chain 5 → 6 —
    -- `docEnd_landing_content`, `content_step_floor`, `content_of_depth0` (StreamBridge).
-   "scanNextToken_dispatchContent holders=210 edge=3 chain=1",  -- item 655: +3, `ValueTail.content_walk`, `content_step`, `content_step_back`;   -- item 638: +1, in the whole-step walk of `ForbiddenFree.lean`;  -- item 635: +1, `keyScalar_of_dispatch`;  -- item 633: +1, `dispatchContent_quoted_possible`
+   "scanNextToken_dispatchContent holders=211 edge=3 chain=1",  -- item 669: +1, `nodeLast_of_content`; item 655: +3, `ValueTail.content_walk`, `content_step`, `content_step_back`;   -- item 638: +1, in the whole-step walk of `ForbiddenFree.lean`;  -- item 635: +1, `keyScalar_of_dispatch`;  -- item 633: +1, `dispatchContent_quoted_possible`
    -- 2026-11-12 (item 487, S3 slice (4) PR 2): preprocess holders 251 → 254 — `tailOf_preprocess_eq`, `contentLead_of_interior`, `accum_step_content_traceK`.
    -- 2026-11-13 (item 489): 254 → 255 — `accum_step_content_pairB` holds `h_preprocess`.
    -- 2026-11-14 (item 490): 255 → 256 — `accum_step_content_pairK` holds `h_preprocess`.
