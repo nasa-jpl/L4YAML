@@ -36058,10 +36058,10 @@ def g2 : Bool := tally ["a: b"] == (1, 0, 0, 0, 0, 0, 1) && tally ["? a\n: b"] =
   tally ["[a]: b"] == (1, 0, 0, 0, 0, 0, 1)
 #guard g1 && g2
 end P271
-namespace P273
+namespace P272
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.CouplingBridge
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
-/-! **Priority 273 (item 673): `KeyResidue`'s white-run side anchored to the park's input
+/-! **Priority 272 (item 672): `KeyResidue`'s white-run side anchored to the park's input
 (`KeyWhiteRun`).**  The side names the park's cursor or a line start of the park's input, so offsets
 refute it: it holds only where the landing is the park's column plus the bytes walked (the park's own
 line, white space only), or at least its own column past the park (a line start between). -/
@@ -36209,12 +36209,12 @@ def g2 : Bool := tally ["a: b"] == [("content", 2, 1, 1, 1, 0), ("colon", 1, 1, 
   tally ["a:\n \tb"] == [("content", 2, 1, 1, 0, 1), ("colon", 1, 1, 0, 1, 0)] &&
   tally ["x\n\ty"] == [("content", 1, 0, 1, 0, 0)]
 #guard g1 && g2
-end P273
-namespace P273Test
+end P272
+namespace P272Test
 def testKeyWhiteRun (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P273 G1 the 1260 block steps: the anchored white-run side on the park's line before 477, behind a tab before 0, off both before 783" P273.g1
-  check state "P273 G2 controls: `a: b` on the park's line; `-⏎ ⇥b`, `a:⏎ ⇥b` behind a tab" P273.g2
-end P273Test
+  check state "P272 G1 the 1260 block steps: the anchored white-run side on the park's line before 477, behind a tab before 0, off both before 783" P272.g1
+  check state "P272 G2 controls: `a: b` on the park's line; `-⏎ ⇥b`, `a:⏎ ⇥b` behind a tab" P272.g2
+end P272Test
 namespace P271Test
 def testColonGuard (state : IO.Ref TestCollector) : IO Unit := do
   check state "P271 G1 the 171 block `:` steps: the `IndicatorResidue` side's guard is up before 49, `OpenFinished` free under it before 0" P271.g1
@@ -36910,7 +36910,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P267Test.testOpenFinished state
   P269Test.testNodeLast state
   P271Test.testColonGuard state
-  P273Test.testKeyWhiteRun state
+  P272Test.testKeyWhiteRun state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
