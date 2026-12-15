@@ -321,12 +321,13 @@ inductive TPendingNodeF (P : SurfPos → List Event → Prop) (sp_start : SurfPo
       (h_dir : sc.allowDirectives = true) (h_key : sc.simpleKeyAllowed = true) :
       TPendingNodeF P sp_start sc false sp_block sp_scan ev_c [.endDocument] []
   /-- A directive run since `sp_block`: no event yet; closed by `[79]` it is `[82]+` with the
-  pending handles' declarations in textual order (`p` is newest first); `h_ready` is where the run
-  was allowed to start (the seed, or behind a `...`). -/
+  pending handles' declarations in textual order (`p` is newest first), at most one of them `%YAML`
+  and none while the scanner's `seenYamlDirective` is down (`TDirAcc`, item 675); `h_ready` is where
+  the run was allowed to start (the seed, or behind a `...`). -/
   | pendingDirective (sp_block sp_scan : SurfPos) (ev_c : List Event) (p : List String)
       (h_ready : TDirReady sp_start sp_block ev_c)
       (h_dir_acc : ∀ sp_mid, SSLComments sp_scan sp_mid →
-        TPlus TLDirective sp_block sp_mid (p.reverse.map .declareTag)) :
+        TDirAcc sc.seenYamlDirective sp_block sp_mid (p.reverse.map .declareTag)) :
       TPendingNodeF P sp_start sc true sp_block sp_scan ev_c [] p
   /-- `---` scanned: `beginDocument` and the declarations are open; the body closes the
   document into the stream (the twin of `h_doc_route`, a route not a document). -/
@@ -515,8 +516,9 @@ lemma directive_step_noPending {sp_start sp sp_prep : SurfPos} {s_prep s' : Scan
   refine TPendingNodeF.pendingDirective _ _ _ _
     (.seed _ (GStar_trans h_nodoc (SSLComments_to_GStar_prefix h_col h_pre))) fun sp_mid hssl => ?_
   have := hstable sp_mid (List.IsSuffix.length_le (sslComments_suffix hssl))
-  simpa [option_toList_reverse] using TPlus.mk _ _ _ _ [] (⟨scannedDirective_toSL hsd hbrk hssl, by rw [this]⟩ :
-    TLDirective sp_prep sp_mid ((declaredHandle (span sp_prep sp')).toList.map .declareTag)) (TStar.nil _)
+  simpa [option_toList_reverse] using TDirAcc.one (⟨scannedDirective_toSL hsd hbrk hssl, by rw [this]⟩ :
+    TLDirective sp_prep sp_mid ((declaredHandle (span sp_prep sp')).toList.map .declareTag))
+    (fun h => ((scanDirective_yamlFlag s_prep sp_prep hcorr hpeek s' hok).1 h).2)
 
 /-- **`%`** behind a `...` (the twin of `PendingNode.dirRoute`'s `pendingDocEnd` arm): the `[205]`
 closes into the stream over the landing, the run opens there and is ready by that suffix. -/
@@ -543,8 +545,9 @@ lemma directive_step_docEnd {sp_start sp_block sp_scan sp_prep : SurfPos} {s_pre
       (TPlus.mk _ _ _ _ [] (TLDocumentSuffix.mk sp_block sp_scan sp_prep h_marker h_pre) (TStar.nil _))
       (GStar.nil _)) fun sp_mid hssl => ?_
   have := hstable sp_mid (List.IsSuffix.length_le (sslComments_suffix hssl))
-  simpa [option_toList_reverse] using TPlus.mk _ _ _ _ [] (⟨scannedDirective_toSL hsd hbrk hssl, by rw [this]⟩ :
-    TLDirective sp_prep sp_mid ((declaredHandle (span sp_prep sp')).toList.map .declareTag)) (TStar.nil _)
+  simpa [option_toList_reverse] using TDirAcc.one (⟨scannedDirective_toSL hsd hbrk hssl, by rw [this]⟩ :
+    TLDirective sp_prep sp_mid ((declaredHandle (span sp_prep sp')).toList.map .declareTag))
+    (fun h => ((scanDirective_yamlFlag s_prep sp_prep hcorr hpeek s' hok).1 h).2)
 
 /-- **`%`** inside a run: the run grows at its end, the handle (if named) joins the pending list. -/
 lemma directive_step_run {sp_start sp_block sp_scan sp_prep : SurfPos} {s_prep s' : ScannerState}
@@ -552,7 +555,7 @@ lemma directive_step_run {sp_start sp_block sp_scan sp_prep : SurfPos} {s_prep s
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c [] p)
     (h_ready : TDirReady sp_start sp_block ev_c)
     (h_acc : ∀ sp_mid, SSLComments sp_scan sp_mid →
-      TPlus TLDirective sp_block sp_mid (p.reverse.map .declareTag))
+      TDirAcc s_prep.seenYamlDirective sp_block sp_mid (p.reverse.map .declareTag))
     (h_pre : SSLComments sp_scan sp_prep)
     (hcorr : ScannerSurfCorr s_prep sp_prep) (hpeek : s_prep.peek? = some '%')
     (hok : scanDirective s_prep = .ok s') :
@@ -565,8 +568,10 @@ lemma directive_step_run {sp_start sp_block sp_scan sp_prep : SurfPos} {s_prep s
   refine TPendingNodeF.pendingDirective _ _ _ _ h_ready fun sp_mid hssl => ?_
   have := hstable sp_mid (List.IsSuffix.length_le (sslComments_suffix hssl))
   simpa [option_toList_reverse, List.reverse_append] using
-    TPlus_TLDirective_snoc (h_acc sp_prep h_pre) (⟨scannedDirective_toSL hsd hbrk hssl, by rw [this]⟩ :
+    (h_acc sp_prep h_pre).snoc (⟨scannedDirective_toSL hsd hbrk hssl, by rw [this]⟩ :
       TLDirective sp_prep sp_mid ((declaredHandle (span sp_prep sp')).toList.map .declareTag))
+      (scanDirective_yamlFlag s_prep sp_prep hcorr hpeek s' hok).1
+      (scanDirective_yamlFlag s_prep sp_prep hcorr hpeek s' hok).2
 
 /-- Where a `%` may be taken, by the park it lands behind: the seed, a `...`, or a run already open.
 The indices are the run's start, the closed trace before it and the handles pending in it. -/
@@ -583,7 +588,7 @@ inductive DirectivePark (sp_start : SurfPos) (s_prep : ScannerState) (sp_prep : 
       (hS : TSLYamlStream sp_start s_prep sp_block ev_c [] p)
       (h_ready : TDirReady sp_start sp_block ev_c)
       (h_acc : ∀ sp_mid, SSLComments sp_scan sp_mid →
-        TPlus TLDirective sp_block sp_mid (p.reverse.map .declareTag))
+        TDirAcc s_prep.seenYamlDirective sp_block sp_mid (p.reverse.map .declareTag))
       (h_pre : SSLComments sp_scan sp_prep) :
       DirectivePark sp_start s_prep sp_prep sp_block ev_c p
 
@@ -630,7 +635,7 @@ lemma docStart_step_run {sp_start sp_block sp_scan sp_prep : SurfPos} {s_prep : 
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c [] p)
     (h_ready : TDirReady sp_start sp_block ev_c)
     (h_acc : ∀ sp_mid, SSLComments sp_scan sp_mid →
-      TPlus TLDirective sp_block sp_mid (p.reverse.map .declareTag))
+      TLDirectiveRun sp_block sp_mid (p.reverse.map .declareTag))
     (h_pre : SSLComments sp_scan sp_prep)
     (hcorr : ScannerSurfCorr s_prep sp_prep)
     (rest : List Char) (hchars : sp_prep.chars = '-' :: '-' :: '-' :: rest) (hcol : sp_prep.col = 0)
@@ -2580,7 +2585,9 @@ lemma directive_of_depth0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     cases hP with
     | noPending _ _ h_c0 h_nodoc h_nil => subst h_nil; exact ⟨_, _, _, .seed _ hS' h_c0 h_nodoc h_ssl⟩
     | pendingDocEnd _ _ _ h_marker => exact ⟨_, _, _, .docEnd _ _ _ hS' h_marker h_ssl⟩
-    | pendingDirective _ _ _ _ h_ready h_acc => exact ⟨_, _, _, .run _ _ _ _ hS' h_ready h_acc h_ssl⟩
+    | pendingDirective _ _ _ _ h_ready h_acc =>
+      exact ⟨_, _, _, .run _ _ _ _ hS' h_ready
+        (by rw [L4YAML.Proofs.ScanStrictCoupling.preprocess_some_seenYamlDirective h_pre]; exact h_acc) h_ssl⟩
     | pendingDocStart _ _ _ _ _ _ _ hd _ => rw [hd] at hA; cases hA
     | pendingContent _ _ _ _ _ _ _ _ _ hd => rw [hd] at hA; cases hA
     | pendingProps _ _ _ _ _ _ _ _ _ _ _ _ _ hd => rw [hd] at hA; cases hA
@@ -2722,7 +2729,7 @@ lemma marker_of_depth0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : C
       · obtain ⟨rest, hchars, -⟩ := atDocumentStart_chars s_prep sp_p h_corr_p h_at
         have hS0 : TSLYamlStream sp_start s_prep sp_blockT ev_c [] p := ⟨hS.stream, h_ev⟩
         obtain ⟨sp1, hde, hcorr1, -⟩ := hS0.docStart sp_p h_corr_p rest hchars hcol
-        obtain ⟨sp', hc', hS', hP'⟩ := TPendingNode.docStart_step_run hS0 h_ready h_acc h_ssl h_corr_p rest hchars hcol
+        obtain ⟨sp', hc', hS', hP'⟩ := TPendingNode.docStart_step_run hS0 h_ready (fun m hm => (h_acc m hm).run) h_ssl h_corr_p rest hchars hcol
           (L4YAML.Proofs.PreprocessIndentStable.IndentFloor.zero
             (L4YAML.Proofs.StreamAccum.scanDocumentStart_park_facts s_prep sp_p h_corr_p rest hchars hcol h_nic).1)
           (L4YAML.Proofs.StreamAccum.nextIsSep_after_marker3 h_corr_p hchars hcorr1

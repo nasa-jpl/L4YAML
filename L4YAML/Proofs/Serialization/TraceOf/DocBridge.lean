@@ -794,7 +794,7 @@ inductive TDirReady (s : SurfPos) : SurfPos → List Event → Prop where
 `h_dir_route`), in `single`'s or `suffixContinue`'s slot — never `implicitContinue`'s. -/
 lemma TLYamlStream.directiveRoute {s s₂ s₃ s₄ s' : SurfPos} {e ed eb : List Event}
     (h : TDirReady s s₂ e)
-    (hd : TPlus TLDirective s₂ s₃ ed) (hde : SCDirectivesEnd s₃ s₄) (hb : TLExplicitBody s₄ s' eb) :
+    (hd : TLDirectiveRun s₂ s₃ ed) (hde : SCDirectivesEnd s₃ s₄) (hb : TLExplicitBody s₄ s' eb) :
     TLYamlStream s s' (e ++ .beginDocument :: ed ++ eb) := by
   have hdoc := TOpt.some _ _ _ (TLAnyDocument.directive _ _ _
     (TLDirectiveDocument.mk s₂ s₃ s₄ s' ed eb hd hde hb))
@@ -811,12 +811,117 @@ lemma TStar_snoc {P : TRel} {s₁ s₂ s₃ : SurfPos} {ed e : List Event}
   | cons _ _ _ e₁ e₂ h₁ _ ih =>
     simpa [List.append_assoc] using TStar.cons _ _ _ e₁ (e₂ ++ e) h₁ (ih hd)
 
-/-- The run grows at its end (the twin of `GPlus_snoc`). -/
-lemma TPlus_TLDirective_snoc {s₁ s₂ s₃ : SurfPos} {ed e : List Event}
-    (h : TPlus TLDirective s₁ s₂ ed) (hd : TLDirective s₂ s₃ e) :
-    TPlus TLDirective s₁ s₃ (ed ++ e) := by
+/-- A plus is a star. -/
+lemma TPlus_toStar {P : TRel} {s₁ s₂ : SurfPos} {e : List Event} (h : TPlus P s₁ s₂ e) :
+    TStar P s₁ s₂ e := by
+  obtain ⟨_, _, _, _, _, h₁, hs⟩ := h
+  exact .cons _ _ _ _ _ h₁ hs
+
+/-- A plus grows at its end. -/
+lemma TPlus_snoc {P : TRel} {s₁ s₂ s₃ : SurfPos} {ed e : List Event}
+    (h : TPlus P s₁ s₂ ed) (hd : P s₂ s₃ e) : TPlus P s₁ s₃ (ed ++ e) := by
   obtain ⟨_, sm, _, e₁, e₂, h₁, hs⟩ := h
   exact (List.append_assoc e₁ e₂ e) ▸ TPlus.mk _ sm _ e₁ (e₂ ++ e) h₁ (TStar_snoc hs hd)
+
+/-- The directive run a scan has accumulated, read against the scanner's `%YAML` flag `y`
+(`ScannerState.seenYamlDirective`): the run holds at most one `%YAML`, and none while the flag is
+down. -/
+@[expose] def TDirAcc (y : Bool) (s s' : SurfPos) (ev : List Event) : Prop :=
+  TLDirectiveRun s s' ev ∧ (y = false → TPlus TLOtherDirective s s' ev)
+
+/-- The accumulated run is `[82]+` with at most one `%YAML`. -/
+lemma TDirAcc.run {y : Bool} {s s' : SurfPos} {ev : List Event} (h : TDirAcc y s s' ev) :
+    TLDirectiveRun s s' ev := h.1
+
+/-- The first directive of a run: a `%YAML` raises the flag. -/
+lemma TDirAcc.one {y : Bool} {s s' : SurfPos} {e : List Event} (hd : TLDirective s s' e)
+    (hy : YamlHead s → y = true) : TDirAcc y s s' e := by
+  by_cases h : YamlHead s
+  · refine ⟨?_, fun hf => by rw [hy h] at hf; cases hf⟩
+    simpa using TLDirectiveRun.yaml s s s' s' [] e [] (.nil _) ⟨hd, h⟩ (.nil _)
+  · have hp : TPlus TLOtherDirective s s' e := by
+      simpa using TPlus.mk _ _ _ _ [] (⟨hd, h⟩ : TLOtherDirective s s' e) (.nil _)
+    exact ⟨.plain _ _ _ hp, fun _ => hp⟩
+
+/-- The run grows at its end: a `%YAML` needs the flag down before and raises it; any other
+directive keeps it. -/
+lemma TDirAcc.snoc {y y' : Bool} {s s₁ s₂ : SurfPos} {ed e : List Event}
+    (h : TDirAcc y s s₁ ed) (hd : TLDirective s₁ s₂ e)
+    (hy : YamlHead s₁ → y = false ∧ y' = true) (hn : ¬ YamlHead s₁ → y' = y) :
+    TDirAcc y' s s₂ (ed ++ e) := by
+  by_cases hh : YamlHead s₁
+  · obtain ⟨hf, ht⟩ := hy hh
+    refine ⟨?_, fun hf' => by rw [ht] at hf'; cases hf'⟩
+    simpa using TLDirectiveRun.yaml s s₁ s₂ s₂ ed e [] (TPlus_toStar (h.2 hf)) ⟨hd, hh⟩ (.nil _)
+  · have ho : TLOtherDirective s₁ s₂ e := ⟨hd, hh⟩
+    refine ⟨?_, fun hf => TPlus_snoc (h.2 (by rw [← hn hh]; exact hf)) ho⟩
+    cases h.1 with
+    | plain _ _ _ hp => exact .plain _ _ _ (TPlus_snoc hp ho)
+    | yaml _ a b _ e₁ e₂ e₃ h₁ h₂ h₃ =>
+      simpa [List.append_assoc] using TLDirectiveRun.yaml s a b s₂ e₁ e₂ (e₃ ++ e) h₁ h₂ (TStar_snoc h₃ ho)
+
+/-- Two maximal runs of one predicate from one text are the same run. -/
+lemma maxRun_unique {P : Char → Prop} : ∀ {a b ta tb : List Char}, a ++ ta = b ++ tb →
+    (∀ c ∈ a, P c) → (∀ c ∈ b, P c) → (∀ c ∈ ta.head?, ¬ P c) → (∀ c ∈ tb.head?, ¬ P c) → a = b
+  | [], [], _, _, _, _, _, _, _ => rfl
+  | [], y :: b, ta, tb, h, _, hb, hta, _ => by
+    simp only [List.nil_append, List.cons_append] at h
+    subst h
+    exact absurd (hb y (by simp)) (hta y (by simp))
+  | x :: a, [], ta, tb, h, ha, _, _, htb => by
+    simp only [List.nil_append, List.cons_append] at h
+    subst h
+    exact absurd (ha x (by simp)) (htb x (by simp))
+  | x :: a, y :: b, ta, tb, h, ha, hb, hta, htb => by
+    simp only [List.cons_append, List.cons.injEq] at h
+    obtain ⟨rfl, h⟩ := h
+    rw [maxRun_unique h (fun c hc => ha c (by simp [hc])) (fun c hc => hb c (by simp [hc])) hta htb]
+
+/-- **The `%YAML` flag across one directive step, read on the surface**: at a `%YAML` (`YamlHead`) the
+step left from the flag down and raises it; at any other directive it keeps it. -/
+lemma scanDirective_yamlFlag (sc : ScannerState) (sp : SurfPos)
+    (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some '%')
+    (s' : ScannerState) (hok : scanDirective sc = .ok s') :
+    (YamlHead sp → sc.seenYamlDirective = false ∧ s'.seenYamlDirective = true) ∧
+      (¬ YamlHead sp → s'.seenYamlDirective = sc.seenYamlDirective) := by
+  obtain ⟨rest, rfl⟩ := peek_some_sp hcorr hpeek
+  have hmore := corr_nonempty_has_more hcorr
+  have hcorr_pct := advance_non_newline_corr sc '%' rest
+    ⟨hcorr.chars_from, rfl, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
+    hmore (by decide) (by decide)
+  obtain ⟨nm, sp_name, hchars, _, hall, hname, hnot, _⟩ :=
+    collectDirectiveNameLoop_prod sc.advance ⟨rest, sc.col + 1⟩ hcorr_pct ""
+      (sc.inputEnd - sc.advance.offset) (Nat.le_of_eq (by rw [advance_inputEnd]))
+  simp only [String.toList_empty, List.nil_append] at hname hchars
+  have htail : ∀ c ∈ sp_name.chars.head?, ¬ isNsChar c := by
+    intro c hc
+    obtain ⟨tl, tc⟩ := sp_name
+    cases tl with
+    | nil => simp at hc
+    | cons d tl' =>
+      simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hc
+      subst hc
+      exact gnot_gchar_head_not hnot
+  have hiff : (collectDirectiveNameLoop sc.advance "" (sc.inputEnd - sc.advance.offset)).1 = "YAML" ↔
+      YamlHead ⟨'%' :: rest, sc.col⟩ := by
+    constructor
+    · intro he
+      have : nm = ['Y', 'A', 'M', 'L'] := by rw [← hname, he]; rfl
+      subst this
+      exact ⟨sp_name.chars, by rw [hchars]; rfl, htail⟩
+    · rintro ⟨r, hr, hr'⟩
+      have h1 : nm ++ sp_name.chars = ['Y', 'A', 'M', 'L'] ++ r := by
+        rw [← hchars]; simpa using hr
+      have hY : ∀ c ∈ ['Y', 'A', 'M', 'L'], isNsChar c := by
+        intro c hc
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
+        rcases hc with rfl | rfl | rfl | rfl
+        all_goals exact isNsChar_of_bool _ (by decide)
+      have : nm = ['Y', 'A', 'M', 'L'] := maxRun_unique h1 hall hY htail hr'
+      apply String.ext
+      rw [hname, this]; rfl
+  obtain ⟨h1, h2⟩ := L4YAML.Proofs.ScanStrictCoupling.scanDirective_seenYamlDirective hok
+  exact ⟨fun h => h1 (hiff.mpr h), fun h => h2 (fun he => h (hiff.mp he))⟩
 
 end
 
