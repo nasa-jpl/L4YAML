@@ -34713,26 +34713,6 @@ lemma readTwoYaml : TLYamlStream ⟨dY ++ (dY ++ end3), 0⟩ ⟨[], 3⟩ [Event.
     (.nil _)
   simpa using h
 
-def tg : List Char := ['\n', '-', '-', '-']
-lemma readEmptyTag : TLYamlStream ⟨'%' :: 'T' :: 'A' :: 'G' :: tg, 0⟩ ⟨[], 3⟩ [Event.beginDocument] := by
-  have hd : TLDirective ⟨'%' :: 'T' :: 'A' :: 'G' :: tg, 0⟩ ⟨end3, 0⟩ [] :=
-    ⟨SLDirective.tag tg 0 ⟨tg, 4⟩ ⟨tg, 4⟩ ⟨tg, 4⟩ ⟨tg, 4⟩ _
-      (fun _ hg => by cases hg with | mk _ _ _ hp => exact absurd hp (by unfold isNsChar; decide))
-      (.nil _) (.nil _)
-      (fun _ hg => by cases hg with | mk _ _ _ hp => exact absurd hp (by unfold isWordCharProp; decide))
-      (.nil _) (.nil _)
-      (.withComment _ ⟨end3, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 4))) (.nil _))
-      ⟨[], rfl, by decide⟩, by decide⟩
-  have h := TLYamlStream.single ⟨'%' :: 'T' :: 'A' :: 'G' :: tg, 0⟩ _ ⟨[], 3⟩ ⟨[], 3⟩ _ [] (.nil _)
-    (.some _ _ _ (.directive _ _ _
-      (TLDirectiveDocument.mk _ ⟨end3, 0⟩ ⟨[], 3⟩ ⟨[], 3⟩ _ _
-        (TPlus.mk _ _ _ _ _ hd (.nil _))
-        (SCDirectivesEnd.mk [])
-        (TAlt.right _ _ _ (TSeq.mk _ ⟨[], 3⟩ _ [] []
-          ⟨GEps.mk _, rfl⟩ ⟨.withComment _ _ _ (.noSep _ _ (.eof 3)) (.nil _), rfl⟩)))))
-    (.nil _)
-  simpa using h
-
 lemma bomDoc : TLYamlStream ⟨['\uFEFF', '\uFEFF', 'a'], 0⟩ ⟨[], 1⟩ [] := by
   have h := TLYamlStream.single ⟨['\uFEFF', '\uFEFF', 'a'], 0⟩ ⟨['a'], 0⟩ ⟨[], 1⟩ ⟨[], 1⟩ [] []
     (.cons _ ⟨['\uFEFF', 'a'], 0⟩ _ (SLDocumentPrefix.bom _ 0 _ (.nil _))
@@ -34754,7 +34734,6 @@ check.  None of the five inputs contains `*` or `!`. -/
 lemma member_tab : ExactSurfaceLanguage "\ta" := ⟨_, 2, .single _ _ _ _ [] [] (.nil _)
   (.some _ _ _ (.bare _ _ _ (.mk _ _ _ tabDoc (free_of_noTriple (by decide))))) (.nil _)⟩
 lemma member_twoYaml : ExactSurfaceLanguage "%YAML 1.2\n%YAML 1.2\n---" := ⟨_, 3, readTwoYaml⟩
-lemma member_emptyTag : ExactSurfaceLanguage "%TAG\n---" := ⟨_, 3, readEmptyTag⟩
 lemma member_twoBoms : ExactSurfaceLanguage "\uFEFF\uFEFFa" := ⟨_, 1, bomDoc⟩
 
 /-- `tabInIndentation` at `⇥a`. -/
@@ -34764,10 +34743,6 @@ lemma tab_refutes (hw : TraceWellFormed "\ta") : ¬ ScansAt (ScanError.tabInInde
 lemma twoYaml_refutes (hw : TraceWellFormed "%YAML 1.2\n%YAML 1.2\n---") :
     ¬ ScansAt (ScanError.duplicateYamlDirective 0).ctorIdx :=
   not_scansAt _ _ (by native_decide) member_twoYaml hw
-/-- `invalidTagHandle` at `%TAG` with no handle: `SLDirective.tag` has no `[89]`. -/
-lemma emptyTag_refutes (hw : TraceWellFormed "%TAG\n---") :
-    ¬ ScansAt (ScanError.invalidTagHandle "" 0 0).ctorIdx :=
-  not_scansAt _ _ (by native_decide) member_emptyTag hw
 /-- `unexpectedChar` at a second byte order mark: `[211]` is `l-document-prefix*`. -/
 lemma twoBoms_refutes (hw : TraceWellFormed "\uFEFF\uFEFFa") :
     ¬ ScansAt (ScanError.unexpectedChar 'a' 0 0).ctorIdx :=
@@ -34965,6 +34940,7 @@ lemma tagDirective (rest : List Char) : TLDirective ⟨dT ++ rest, 0⟩ ⟨rest,
       (.cons _ _ _ (SSWhite.space _ 4) (.nil _))
       (.cons _ _ _ (GChar.mk '!' _ 5 (Or.inr rfl)) (.nil _))
       (fun _ hg => by cases hg with | mk _ _ _ hp => exact absurd hp (by unfold isWordCharProp; decide))
+      ⟨['!'], rfl, Or.inl rfl⟩
       (.cons _ _ _ (SSWhite.space _ 6) (.nil _))
       (.cons _ _ _ (GChar.mk 'a' _ 7 (by unfold isUriCharProp isWordCharProp; decide)) (.nil _))
       (.withComment _ ⟨rest, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 8))) (.nil _))
@@ -35576,14 +35552,11 @@ lemma twoBoms_not_scansAt : ¬ P260.ScansAt (ScanError.unexpectedChar 'a' 0 0).c
   P260.twoBoms_refutes wf_twoBoms
 lemma twoYaml_not_scansAt : ¬ P260.ScansAt (ScanError.duplicateYamlDirective 0).ctorIdx :=
   P260.twoYaml_refutes wf_twoYaml
-lemma emptyTag_not_scansAt : ¬ P260.ScansAt (ScanError.invalidTagHandle "" 0 0).ctorIdx :=
-  P260.emptyTag_refutes wf_emptyTag
 
 lemma tab_not_iff : ¬ IffAt "\ta" := not_iffAt _ (by native_decide) P260.member_tab wf_tab
 lemma twoBoms_not_iff : ¬ IffAt "\uFEFF\uFEFFa" := not_iffAt _ (by native_decide) P260.member_twoBoms wf_twoBoms
 lemma twoYaml_not_iff : ¬ IffAt "%YAML 1.2\n%YAML 1.2\n---" :=
   not_iffAt _ (by native_decide) P260.member_twoYaml wf_twoYaml
-lemma emptyTag_not_iff : ¬ IffAt "%TAG\n---" := not_iffAt _ (by native_decide) P260.member_emptyTag wf_emptyTag
 lemma tab_not_iffGap : ¬ IffGap "\ta" := not_iffGap _ (by native_decide) P260.member_tab wf_tab
 
 /-- `duplicateTagDirective` at two `%TAG !` lines, with the hypothesis paid. -/
@@ -35756,6 +35729,7 @@ document prefix. The first line is always `&a`. -/
 inductive Boundary : SurfPos → Prop where
   | anchor (cs) : Boundary ⟨'&' :: cs, 0⟩
   | alias (cs) : Boundary ⟨'*' :: cs, 0⟩
+  | percent (cs) : Boundary ⟨'%' :: cs, 0⟩
 
 abbrev start (cs : List Char) : SurfPos := ⟨'&' :: 'a' :: '\n' :: cs, 0⟩
 abbrev afterName (cs : List Char) : SurfPos := ⟨'\n' :: cs, 2⟩
@@ -36047,6 +36021,140 @@ def g1 : Bool := ["&a", "&b", "*a", "&a\n--- &b", "&a\n&b", "&a\n*a"].map refuse
   [false, false, true, false, true, true]
 #guard g1
 end P270
+
+/-! Item 673: `SLDirective.tag` requires `[89]` (`TagHandleRun`), so `%TAG⏎---` — item 665's refuting
+input for `invalidTagHandle` — is outside the language, and 7.7 holds there. -/
+namespace P273
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open P265 P265.BarePair
+
+abbrev pct (cs : List Char) : SurfPos := ⟨'%' :: cs, 0⟩
+variable {cs : List Char}
+
+lemma props {c : YamlContext} {t : SurfPos} {ev : List Event}
+    (h : TCNsProperties 0 c (pct cs) t ev) : False := by
+  cases h with
+  | tagFirst => obtain ⟨ht, _⟩ := ‹TCNsTagProperty _ _ _›; cases ht
+  | anchorFirst => obtain ⟨ha, _⟩ := ‹TCNsAnchorProperty _ _ _›; cases ha
+
+lemma flow {t : SurfPos} {ev : List Event} (h : TFlowNode 0 .flowOut (pct cs) t ev) : False := by
+  cases h with
+  | alias => obtain ⟨ha, _⟩ := ‹TCNsAliasNode _ _ _›; cases ha
+  | content => exact no_content (.percent _) ‹TFlowContent _ _ _ _ _›
+  | propsEmpty => exact props ‹TCNsProperties _ _ _ _ _›
+  | propsContent => exact props ‹TCNsProperties _ _ _ _ _›
+
+lemma entries {u t : SurfPos} {ev : List Event}
+    (hp : TOpt (TSeq (Lift (SSeparate 0 .blockIn)) (TCNsProperties 0 .blockIn)) (pct cs) u ev)
+    (hc : SSLComments u t) : t = pct cs := by
+  cases hp with
+  | none => exact ssl_eq (.percent _) hc
+  | some =>
+    cases ‹TSeq _ _ _ _ _›
+    obtain ⟨hi, _⟩ := ‹Lift _ _ _ _›
+    cases sep_eq (.percent _) hi
+    exact (props ‹TCNsProperties _ _ _ _ _›).elim
+
+/-- A block node at a `%` in column 0 consumes nothing. -/
+lemma block (hc : ':' ∉ cs) {t : SurfPos} {ev : List Event}
+    (h : TBlockNode 0 .blockIn (pct cs) t ev) : t = pct cs := by
+  cases h with
+  | emptyNode => exact ssl_eq (.percent _) ‹SSLComments _ _›
+  | flowInBlock =>
+    cases sep_eq (.percent _) ‹SSeparate 0 .flowOut _ _›
+    exact (flow ‹TFlowNode _ _ _ _ _›).elim
+  | blockMap =>
+    cases entries ‹TOpt _ _ _ _› ‹SSLComments _ _›
+    exact (no_map (s := pct cs) (.percent _) (by simp [hc]) ‹TBlockMapEntries _ _ _ _›).elim
+  | blockSeq =>
+    cases entries ‹TOpt _ _ _ _› ‹SSLComments _ _›
+    generalize seqSpaces 0 .blockIn + _ = n at *
+    cases ‹TBlockSeqEntries _ _ _ _› <;> cases ‹SIndent _ _ _› <;> cases ‹GLit '-' _ _›
+  | blockLiteral | blockFolded =>
+    cases sep_eq (.percent _) ‹SSeparate 0 .blockIn _ _›
+    cases ‹TOpt _ _ _ _› with
+    | none => first | cases ‹SCLLiteral _ _ _› | cases ‹SCLFolded _ _ _›
+    | some => cases ‹TSeq _ _ _ _ _›; exact (props ‹TCNsProperties _ _ _ _ _›).elim
+
+def tg : List Char := ['T', 'A', 'G', '\n', '-', '-', '-']
+
+/-- No directive reads `%TAG⏎---`: `tag` has no `[89]` handle at the break, `reserved` excludes the name. -/
+lemma no_directive {t : SurfPos} (h : SLDirective (pct tg) t) : False := by
+  cases h with
+  | tag _ _ s₁ s₂ _ _ _ _ hw _ _ h89 =>
+    cases hw with
+    | cons _ _ _ hwh _ => cases hwh
+    | nil =>
+      obtain ⟨run, hr, h⟩ := h89
+      rcases h with rfl | rfl | ⟨w, _, _, rfl⟩ <;> simp at hr
+  | reserved _ _ s₀ _ _ hg hn _ hT =>
+    cases hg with
+    | nil => exact hn _ (GChar.mk 'T' _ _ (by unfold isNsChar; decide))
+    | cons _ _ _ h1 hg =>
+      cases h1; cases hg with
+      | nil => exact hn _ (GChar.mk 'A' _ _ (by unfold isNsChar; decide))
+      | cons _ _ _ h1 hg =>
+        cases h1; cases hg with
+        | nil => exact hn _ (GChar.mk 'G' _ _ (by unfold isNsChar; decide))
+        | cons _ _ _ h1 hg =>
+          cases h1; cases hg with
+          | nil => exact hT rfl
+          | cons _ _ _ h1 _ =>
+            cases h1; exact absurd ‹isNsChar '\n'› (by unfold isNsChar; decide)
+
+lemma no_doc {t : SurfPos} {ev : List Event} (h : TOpt TLAnyDocument (pct tg) t ev) : t = pct tg := by
+  cases h with
+  | none => rfl
+  | some =>
+    cases ‹TLAnyDocument _ _ _› with
+    | bare => cases ‹TLBareDocument _ _ _›; exact block (by decide) ‹TBlockNode _ _ _ _ _›
+    | explicit => cases ‹TLExplicitDocument _ _ _›; cases ‹SCDirectivesEnd _ _›
+    | directive =>
+      cases ‹TLDirectiveDocument _ _ _›
+      cases ‹TPlus _ _ _ _›
+      obtain ⟨hd, _⟩ := ‹TLDirective _ _ _›
+      exact (no_directive hd).elim
+
+/-- Every stream derivation from `%TAG⏎---` ends where it starts. -/
+lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = pct tg) : b = pct tg := by
+  induction h with
+  | single s s₁ s₂ s' e₁ e₂ hp hdoc hs =>
+    subst ha
+    cases prefix_eq (.percent _) hp
+    cases no_doc hdoc
+    exact ((tstar_suffix_nil hs (by decide)).1).symm
+  | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ ih =>
+    cases ih ha
+    cases hs1 with
+    | mk _ _ _ _ _ h1 _ => exact absurd (suffix_dot h1) (by decide)
+  | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp hdoc hs ih =>
+    cases ih ha
+    cases prefix_eq (.percent _) hp
+    cases hdoc with
+    | some _ _ _ h => cases h; cases ‹SCDirectivesEnd _ _›
+    | none => exact ((tstar_suffix_nil hs (by decide)).1).symm
+
+lemma emptyTag_not_member : ¬ ExactSurfaceLanguage "%TAG\n---" := by
+  rintro ⟨_, _, h⟩
+  cases stuck (.ofStream h) rfl
+
+/-- 7.7 at `%TAG⏎---`: refused, and not a member. -/
+lemma iffAt : IffAt "%TAG\n---" := P270.iffAt_of_refused _ (by native_decide) emptyTag_not_member
+
+/-- G1: the handle shapes `[89]` admits are accepted, the others refused. -/
+def g1 : Bool := ["%TAG ! a\n---", "%TAG !! a\n---", "%TAG !e! a\n---", "%TAG\n---", "%TAG !e a\n---",
+    "%TAG !e_! a\n---", "%TAG !!! a\n---", "%TAG e! a\n---"].map refused ==
+  [false, false, false, true, true, true, true, true]
+#guard g1
+
+/-- G2: `[93] ns-tag-prefix` is NOT narrowed — the scanner accepts an empty prefix (`%TAG !e!⏎---`), and
+`SLDirective.tag` keeps `GStar` there, so both sides agree and both are wider than YAML 1.2.2. -/
+def g2 : Bool := ["%TAG !e!\n---", "%TAG !\n---", "%TAG !!\n---"].map refused == [false, false, false]
+#guard g2
+end P273
 
 namespace P267
 open L4YAML L4YAML.Scanner L4YAML.Surface
