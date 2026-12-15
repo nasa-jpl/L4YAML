@@ -19105,7 +19105,7 @@ def tally (rows : List String) : Tally := Id.run do
 
 /-! **The routes' face (review round 1).**  `closeSuffix` / `explicitRoute` / `directiveRoute` and the two
 snocs are constructor assemblies; Rule 2 asks for their STATEMENTS at the boundary.  (i) Prop-level: each at the
-empty stream (`traceOf_empty`'s seed) and `TPlus_TLDirective_snoc` on a singleton run — the event list the
+empty stream (`traceOf_empty`'s seed) and `TPlus_snoc` on a singleton run — the event list the
 statement promises is what the constructors produce, with `beginDocument` BEFORE the declarations and the body
 (the order `TLDirectiveDocument` fixes).  (ii) Executable, on every accepted corpus row: the trace splits into
 documents, each `beginDocument` is followed at once by its `declareTag`s in directive order (the handles named
@@ -19125,19 +19125,19 @@ example (s s₂ s' : SurfPos) (hm : SCDocumentEnd s s₂) (hc : SSLComments s₂
 example (s s₃ s' : SurfPos) (eb : List Event) (hde : SCDirectivesEnd s s₃) (hb : TLExplicitBody s₃ s' eb) :
     TLYamlStream s s' (.beginDocument :: eb) :=
   by simpa using TLYamlStream.explicitRoute (emptyStream s) (GStar.nil _) hde hb
-example (s s₃ s₄ s' : SurfPos) (ed eb : List Event) (hd : TPlus TLDirective s s₃ ed)
+example (s s₃ s₄ s' : SurfPos) (ed eb : List Event) (hd : TLDirectiveRun s s₃ ed)
     (hde : SCDirectivesEnd s₃ s₄) (hb : TLExplicitBody s₄ s' eb) :
     TLYamlStream s s' (.beginDocument :: ed ++ eb) :=
   by simpa using TLYamlStream.directiveRoute (TDirReady.seed _ (GStar.nil _)) hd hde hb
 /-- Item 543: the run starts behind `[202]*` (comments first) or behind a stream and `...` — `endDocument`, then
 `beginDocument`, then the declarations; the route is `single` / `suffixContinue`, never `implicitContinue`. -/
-example (s s₂ s₃ s₄ s' : SurfPos) (ed eb : List Event) (hp : GStar SLDocumentPrefix s s₂) (hd : TPlus TLDirective s₂ s₃ ed)
+example (s s₂ s₃ s₄ s' : SurfPos) (ed eb : List Event) (hp : GStar SLDocumentPrefix s s₂) (hd : TLDirectiveRun s₂ s₃ ed)
     (hde : SCDirectivesEnd s₃ s₄) (hb : TLExplicitBody s₄ s' eb) :
     TLYamlStream s s' (.beginDocument :: ed ++ eb) :=
   by simpa using TLYamlStream.directiveRoute (TDirReady.seed _ hp) hd hde hb
 example (s s₀ s₁ s₂ s₃ s₄ s₅ s' : SurfPos) (e₀ ed eb : List Event) (h : TLYamlStream s s₀ e₀)
     (hm : SCDocumentEnd s₀ s₁) (hc : SSLComments s₁ s₂) (hp : GStar SLDocumentPrefix s₂ s₃)
-    (hd : TPlus TLDirective s₃ s₄ ed) (hde : SCDirectivesEnd s₄ s₅) (hb : TLExplicitBody s₅ s' eb) :
+    (hd : TLDirectiveRun s₃ s₄ ed) (hde : SCDirectivesEnd s₄ s₅) (hb : TLExplicitBody s₅ s' eb) :
     TLYamlStream s s' (e₀ ++ .endDocument :: .beginDocument :: ed ++ eb) :=
   by simpa using TLYamlStream.directiveRoute (TDirReady.suffix _ _ _ e₀ _ h
     (TPlus.mk _ _ _ _ [] (TLDocumentSuffix.mk s₀ s₁ s₂ hm hc) (TStar.nil _)) hp) hd hde hb
@@ -19150,7 +19150,7 @@ example (s s₂ s₃ s₄ s₅ s' : SurfPos) (eb eb' : List Event) (hde : SCDire
 /-- A singleton run grows to two: the new directive's declaration comes LAST. -/
 example (s₁ s₂ s₃ : SurfPos) (e₁ e : List Event) (h₁ : TLDirective s₁ s₂ e₁) (hd : TLDirective s₂ s₃ e) :
     TPlus TLDirective s₁ s₃ (e₁ ++ e) :=
-  by simpa using TPlus_TLDirective_snoc (TPlus.mk _ _ _ e₁ [] h₁ (TStar.nil _)) hd
+  by simpa using TPlus_snoc (TPlus.mk _ _ _ e₁ [] h₁ (TStar.nil _)) hd
 example (s₁ s₂ : SurfPos) (e : List Event) (hd : TLDirective s₁ s₂ e) : TStar TLDirective s₁ s₂ e :=
   by simpa using TStar_snoc (TStar.nil s₁) hd
 end Routes
@@ -19359,7 +19359,7 @@ example (sp_start sp_block sp_scan sp_mid : SurfPos) (sc : ScannerState) (ev_c e
 example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep : ScannerState) (ev_c : List Event)
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c [] ["!b!", "!a!"])
     (h_acc : ∀ sp_mid, SSLComments sp_scan sp_mid →
-      TPlus TLDirective sp_block sp_mid [.declareTag "!a!", .declareTag "!b!"])
+      TLDirectiveRun sp_block sp_mid [.declareTag "!a!", .declareTag "!b!"])
     (h_pre : SSLComments sp_scan sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
     (h_ready : TDirReady sp_start sp_block ev_c)
     (rest : List Char) (hchars : sp_prep.chars = '-' :: '-' :: '-' :: rest) (hcol : sp_prep.col = 0)
@@ -19416,7 +19416,8 @@ example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState)
 example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState) (ev_c : List Event)
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c [] ["!a!"])
     (h_ready : TDirReady sp_start sp_block ev_c)
-    (h_acc : ∀ sp_mid, SSLComments sp_scan sp_mid → TPlus TLDirective sp_block sp_mid [.declareTag "!a!"])
+    (h_acc : ∀ sp_mid, SSLComments sp_scan sp_mid →
+      TDirAcc s_prep.seenYamlDirective sp_block sp_mid [.declareTag "!a!"])
     (h_pre : SSLComments sp_scan sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
     (hpeek : s_prep.peek? = some '%') (hok : scanDirective s_prep = .ok s') :
     ∃ sp', ScannerSurfCorr s' sp' ∧
@@ -19438,7 +19439,8 @@ example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep : ScannerState) (e
       TPendingNode sp_start (scanDocumentStart s_prep) false sp_block sp' ev_c (.beginDocument :: p.reverse.map .declareTag) [] := by
   cases hP with
   | pendingDirective _ _ _ _ h_ready h_acc =>
-    exact TPendingNode.docStart_step_run hS h_ready h_acc h_pre hcorr rest hchars hcol h_fl h_nx h_nicP
+    exact TPendingNode.docStart_step_run hS h_ready (fun m hm => (h_acc m hm).run) h_pre hcorr rest hchars hcol
+      h_fl h_nx h_nicP
 /-- The same for a further `%` (item 546): the park feeds `directive_step_run`. -/
 example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState) (ev_c : List Event) (p : List String)
     (hS : TSLYamlStream sp_start s_prep sp_block ev_c [] p)
@@ -26877,7 +26879,7 @@ example : TPendingNode ⟨fooInp.toList, 0⟩ (afterSeedStep fooInp) true ⟨foo
     · exact .cons _ _ _ (.mk _ _ _ (ct _ (.inl rfl))) (.cons _ _ _ (.mk _ _ _ (ct _ (.inr (.inl rfl))))
         (.cons _ _ _ (.mk _ _ _ (ct _ (.inr (.inr (.inl rfl))))) (.cons _ _ _ (.mk _ _ _ (ct _ (.inr (.inr (.inr rfl))))) (.nil _))))
   have hT : TLDirective ⟨fooInp.toList, 0⟩ sp_mid [] := ⟨hd, by rw [hev]; rfl⟩
-  simpa using TPlus.mk (P := TLDirective) _ _ _ _ [] hT (TStar.nil _)
+  exact TDirAcc.one hT (fun ⟨_, hr, _⟩ => by simp [fooInp] at hr)
 
 -- The seed's `%` step: the fold's own state, no premise but the scanner's three readings.
 example (inp : String) (s_prep s' : ScannerState)
@@ -34701,18 +34703,6 @@ lemma yamlDirective (rest : List Char) :
     simp only [span, h, List.take_left']
   rw [e]; decide
 
-lemma readTwoYaml : TLYamlStream ⟨dY ++ (dY ++ end3), 0⟩ ⟨[], 3⟩ [Event.beginDocument] := by
-  have h := TLYamlStream.single ⟨dY ++ (dY ++ end3), 0⟩ _ ⟨[], 3⟩ ⟨[], 3⟩ _ [] (.nil _)
-    (.some _ _ _ (.directive _ _ _
-      (TLDirectiveDocument.mk _ ⟨end3, 0⟩ ⟨[], 3⟩ ⟨[], 3⟩ _ _
-        (TPlus.mk _ _ _ _ _ (yamlDirective (dY ++ end3))
-          (.cons _ _ _ _ _ (yamlDirective end3) (.nil _)))
-        (SCDirectivesEnd.mk [])
-        (TAlt.right _ _ _ (TSeq.mk _ ⟨[], 3⟩ _ [] []
-          ⟨GEps.mk _, rfl⟩ ⟨.withComment _ _ _ (.noSep _ _ (.eof 3)) (.nil _), rfl⟩)))))
-    (.nil _)
-  simpa using h
-
 def tg : List Char := ['\n', '-', '-', '-']
 lemma readEmptyTag : TLYamlStream ⟨'%' :: 'T' :: 'A' :: 'G' :: tg, 0⟩ ⟨[], 3⟩ [Event.beginDocument] := by
   have hd : TLDirective ⟨'%' :: 'T' :: 'A' :: 'G' :: tg, 0⟩ ⟨end3, 0⟩ [] :=
@@ -34726,7 +34716,7 @@ lemma readEmptyTag : TLYamlStream ⟨'%' :: 'T' :: 'A' :: 'G' :: tg, 0⟩ ⟨[],
   have h := TLYamlStream.single ⟨'%' :: 'T' :: 'A' :: 'G' :: tg, 0⟩ _ ⟨[], 3⟩ ⟨[], 3⟩ _ [] (.nil _)
     (.some _ _ _ (.directive _ _ _
       (TLDirectiveDocument.mk _ ⟨end3, 0⟩ ⟨[], 3⟩ ⟨[], 3⟩ _ _
-        (TPlus.mk _ _ _ _ _ hd (.nil _))
+        (.plain _ _ _ (TPlus.mk _ _ _ _ _ ⟨hd, fun ⟨_, hr, _⟩ => by simp at hr⟩ (.nil _)))
         (SCDirectivesEnd.mk [])
         (TAlt.right _ _ _ (TSeq.mk _ ⟨[], 3⟩ _ [] []
           ⟨GEps.mk _, rfl⟩ ⟨.withComment _ _ _ (.noSep _ _ (.eof 3)) (.nil _), rfl⟩)))))
@@ -34753,17 +34743,12 @@ check.  None of the five inputs contains `*` or `!`. -/
 
 lemma member_tab : ExactSurfaceLanguage "\ta" := ⟨_, 2, .single _ _ _ _ [] [] (.nil _)
   (.some _ _ _ (.bare _ _ _ (.mk _ _ _ tabDoc (free_of_noTriple (by decide))))) (.nil _)⟩
-lemma member_twoYaml : ExactSurfaceLanguage "%YAML 1.2\n%YAML 1.2\n---" := ⟨_, 3, readTwoYaml⟩
 lemma member_emptyTag : ExactSurfaceLanguage "%TAG\n---" := ⟨_, 3, readEmptyTag⟩
 lemma member_twoBoms : ExactSurfaceLanguage "\uFEFF\uFEFFa" := ⟨_, 1, bomDoc⟩
 
 /-- `tabInIndentation` at `⇥a`. -/
 lemma tab_refutes (hw : TraceWellFormed "\ta") : ¬ ScansAt (ScanError.tabInIndentation 0 0).ctorIdx :=
   not_scansAt _ _ (by native_decide) member_tab hw
-/-- `duplicateYamlDirective` at two `%YAML` lines: `[209]` is `l-directive+`. -/
-lemma twoYaml_refutes (hw : TraceWellFormed "%YAML 1.2\n%YAML 1.2\n---") :
-    ¬ ScansAt (ScanError.duplicateYamlDirective 0).ctorIdx :=
-  not_scansAt _ _ (by native_decide) member_twoYaml hw
 /-- `invalidTagHandle` at `%TAG` with no handle: `SLDirective.tag` has no `[89]`. -/
 lemma emptyTag_refutes (hw : TraceWellFormed "%TAG\n---") :
     ¬ ScansAt (ScanError.invalidTagHandle "" 0 0).ctorIdx :=
@@ -34978,8 +34963,8 @@ lemma readTwoTags : TLYamlStream ⟨dT ++ (dT ++ end3), 0⟩ ⟨[], 3⟩ [Event.
   have h := TLYamlStream.single ⟨dT ++ (dT ++ end3), 0⟩ _ ⟨[], 3⟩ ⟨[], 3⟩ _ [] (.nil _)
     (.some _ _ _ (.directive _ _ _
       (TLDirectiveDocument.mk _ ⟨end3, 0⟩ ⟨[], 3⟩ ⟨[], 3⟩ _ _
-        (TPlus.mk _ _ _ _ _ (tagDirective (dT ++ end3))
-          (.cons _ _ _ _ _ (tagDirective end3) (.nil _)))
+        (.plain _ _ _ (TPlus.mk _ _ _ _ _ ⟨tagDirective (dT ++ end3), fun ⟨_, hr, _⟩ => by simp [dT] at hr⟩
+          (.cons _ _ _ _ _ ⟨tagDirective end3, fun ⟨_, hr, _⟩ => by simp [dT] at hr⟩ (.nil _))))
         (SCDirectivesEnd.mk [])
         (TAlt.right _ _ _ (TSeq.mk _ ⟨[], 3⟩ _ [] []
           ⟨GEps.mk _, rfl⟩ ⟨.withComment _ _ _ (.noSep _ _ (.eof 3)) (.nil _), rfl⟩)))))
@@ -35466,7 +35451,13 @@ lemma invAny {a b : SurfPos} {ev : List Event} (h : TLAnyDocument a b ev) : Inv 
   | directive _ _ _ h =>
     cases h with
     | mk _ _ _ _ _ _ hd he hb =>
-      have h1 := Inv.tplus (fun _ _ _ h => invDirective h) hd
+      rename_i s₁ _ evDirs _
+      have h1 : Inv a s₁ evDirs := by
+        cases hd with
+        | plain _ _ _ hp => exact Inv.tplus (fun _ _ _ h => invDirective h.1) hp
+        | yaml _ _ _ _ _ _ _ h₁ h₂ h₃ =>
+          exact (Inv.seq (Inv.tstar (fun _ _ _ h => invDirective h.1) h₁) (invDirective h₂.1)).seq
+            (Inv.tstar (fun _ _ _ h => invDirective h.1) h₃)
       exact Inv.cons (Inv.seq h1
         (Inv.cast (Inv.seq (Inv.ofS (scDirectivesEnd_suffix he)) (invBody hb)) rfl)) (h1.1.subset (dirEnd_dash he))
   | explicit _ _ _ h =>
@@ -35574,15 +35565,11 @@ lemma not_iffGap (input : String) (h : refused input = true) (hm : ExactSurfaceL
 lemma tab_not_scansAt : ¬ P260.ScansAt (ScanError.tabInIndentation 0 0).ctorIdx := P260.tab_refutes wf_tab
 lemma twoBoms_not_scansAt : ¬ P260.ScansAt (ScanError.unexpectedChar 'a' 0 0).ctorIdx :=
   P260.twoBoms_refutes wf_twoBoms
-lemma twoYaml_not_scansAt : ¬ P260.ScansAt (ScanError.duplicateYamlDirective 0).ctorIdx :=
-  P260.twoYaml_refutes wf_twoYaml
 lemma emptyTag_not_scansAt : ¬ P260.ScansAt (ScanError.invalidTagHandle "" 0 0).ctorIdx :=
   P260.emptyTag_refutes wf_emptyTag
 
 lemma tab_not_iff : ¬ IffAt "\ta" := not_iffAt _ (by native_decide) P260.member_tab wf_tab
 lemma twoBoms_not_iff : ¬ IffAt "\uFEFF\uFEFFa" := not_iffAt _ (by native_decide) P260.member_twoBoms wf_twoBoms
-lemma twoYaml_not_iff : ¬ IffAt "%YAML 1.2\n%YAML 1.2\n---" :=
-  not_iffAt _ (by native_decide) P260.member_twoYaml wf_twoYaml
 lemma emptyTag_not_iff : ¬ IffAt "%TAG\n---" := not_iffAt _ (by native_decide) P260.member_emptyTag wf_emptyTag
 lemma tab_not_iffGap : ¬ IffGap "\ta" := not_iffGap _ (by native_decide) P260.member_tab wf_tab
 
@@ -35956,9 +35943,15 @@ lemma excluded (hs : Boundary ⟨cs, 0⟩) (hc : ':' ∉ cs) {col : Nat} {ev : L
     | explicit => cases ‹TLExplicitDocument _ _ _›; cases ‹SCDirectivesEnd _ _›
     | directive =>
       cases ‹TLDirectiveDocument _ _ _›
-      cases ‹TPlus _ _ _ _›
-      obtain ⟨hd, _⟩ := ‹TLDirective _ _ _›
-      cases hd
+      have key : ∀ {x : SurfPos} {e : List Event}, TLDirective (start cs) x e → False := fun h => by
+        obtain ⟨hd, _⟩ := h
+        cases hd
+      cases ‹TLDirectiveRun _ _ _› with
+      | plain _ _ _ hp => cases hp with | mk _ _ _ _ _ h _ => exact key h.1
+      | yaml _ _ _ _ _ _ _ h₁ h₂ _ =>
+        cases h₁ with
+        | nil => exact key h₂.1
+        | cons _ _ _ _ _ h _ => exact key h.1
 
 end BarePair
 
@@ -36467,6 +36460,114 @@ def g2 : Bool := tally ["a: b"] == [("content", 2, 1, 1, 1, 0), ("colon", 1, 1, 
   tally ["x\n\ty"] == [("content", 1, 0, 1, 0, 0)]
 #guard g1 && g2
 end P272
+namespace P275
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.DocBridge
+
+/-! Item 675: `TLDirectiveDocument` takes `[82]+` with at most one `%YAML` (`TLDirectiveRun`), read
+against the scanner's `seenYamlDirective` (`TDirAcc`). -/
+
+/-- Fuel 0 of the run: no directive is no run. -/
+example (s : SurfPos) (hn : ∀ x e, ¬ TLDirective s x e) (s' : SurfPos) (ev : List Event) :
+    ¬ TLDirectiveRun s s' ev := fun h => by
+  cases h with
+  | plain _ _ _ hp => cases hp with | mk _ _ _ _ _ h _ => exact hn _ _ h.1
+  | yaml _ _ _ _ _ _ _ h₁ h₂ _ =>
+    cases h₁ with
+    | nil => exact hn _ _ h₂.1
+    | cons _ _ _ _ _ h _ => exact hn _ _ h.1
+
+/-- **A run that starts at a `%YAML` holds no other `%YAML`**: behind its first directive, `[82]*` of
+non-`%YAML` directives. -/
+lemma run_yaml_first {s s' : SurfPos} {ev : List Event} (h : TLDirectiveRun s s' ev) (hy : YamlHead s) :
+    ∃ b e₂ e₃, TLYamlDirective s b e₂ ∧ TStar TLOtherDirective b s' e₃ := by
+  cases h with
+  | plain _ _ _ hp => cases hp with | mk _ _ _ _ _ h _ => exact absurd hy h.2
+  | yaml _ _ _ _ _ _ _ h₁ h₂ h₃ =>
+    cases h₁ with
+    | nil => exact ⟨_, _, _, h₂, h₃⟩
+    | cons _ _ _ _ _ h _ => exact absurd hy h.2
+
+/-- So two `%YAML` directives in a row are no run, wherever the first one ends. -/
+lemma two_yaml_no_run {s m s' : SurfPos} {ev : List Event} (hy : YamlHead s)
+    (hm : ∀ b e, TLDirective s b e → b = m) (hy' : YamlHead m) (hne : s' ≠ m) : ¬ TLDirectiveRun s s' ev := fun h => by
+  obtain ⟨b, _, _, h₂, h₃⟩ := run_yaml_first h hy
+  cases hm _ _ h₂.1
+  cases h₃ with
+  | nil => exact hne rfl
+  | cons _ _ _ _ _ h _ => exact h.2 hy'
+
+lemma yamlHead_dY (rest : List Char) : YamlHead ⟨P260.dY ++ rest, 0⟩ :=
+  ⟨' ' :: '1' :: '.' :: '2' :: '\n' :: rest, rfl, fun c hc => by
+    simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hc
+    subst hc; unfold isNsChar; decide⟩
+
+/-- Singleton: one `%YAML` is a run; first / last positions around a `%TAG`. -/
+example : TLDirectiveRun ⟨P260.dY ++ P260.end3, 0⟩ ⟨P260.end3, 0⟩ [] := by
+  simpa using TLDirectiveRun.yaml _ _ _ _ [] [] [] (.nil _)
+    ⟨P260.yamlDirective P260.end3, yamlHead_dY _⟩ (.nil _)
+/-- The accumulator, flag down: a first `%YAML` cannot be paid with the flag still down. -/
+example (s s' : SurfPos) (ev : List Event) (hy : YamlHead s) : ¬ TDirAcc false s s' ev := fun h => by
+  have hp := h.2 rfl
+  cases hp with | mk _ _ _ _ _ hd _ => exact hd.2 hy
+def refused (input : String) : Bool :=
+  match parseYaml input with
+  | .ok _ => false
+  | .error _ => true
+
+/-- The parser at the run's shapes: one `%YAML` first / last / alone accepted; a second refused at
+first, middle and last position; one per document accepted. -/
+def g1 : Bool := [
+    "%YAML 1.2\n---", "%YAML 1.2\n%TAG ! a\n---", "%TAG ! a\n%YAML 1.2\n---",
+    "%TAG ! a\n%YAML 1.2\n%TAG !! b\n---", "%YAML 1.2\n---\n...\n%YAML 1.2\n---",
+    "%YAML 1.2\n%YAML 1.2\n---", "%YAML 1.2\n%TAG ! a\n%YAML 1.2\n---", "%TAG ! a\n%YAML 1.2\n%YAML 1.2\n---",
+    "%YAML 1.2\n%YAML 1.2\n%TAG ! a\n---", "%YAMLX 1\n%YAML 1.2\n---"].map refused ==
+  [false, false, false, false, false, true, true, true, true, false]
+
+def stepsPrefix (s : String) : List (ScannerState × ScannerState) := Id.run do
+  let mut sc := (ScannerState.mk' s).emit .streamStart
+  let mut acc : List (ScannerState × ScannerState) := []
+  for _ in [0:(s.utf8ByteSize + 1) * 4] do
+    match scanNextToken sc with
+    | .ok (some s') => acc := (sc, s') :: acc; sc := s'
+    | _ => return acc.reverse
+  return acc.reverse
+
+def own : List String := ["%YAML 1.2\n---\na", "%YAML 1.2\n%TAG ! a\n---\na", "%TAG ! a\n%YAML 1.2\n---",
+  "%FOO\n%YAML 1.2\n# c\n---\na\n...\n%YAML 1.2\n---\nb", "%YAML 1.2\n%YAML 1.2\n---", "%YAML 1.2\n---\n%YAML 1.2\n---",
+  "%YAML 1.2\n---\na\n%YAML 1.2\n---", "%YAML 1.2\n", "a\n...\n%YAML 1.2\n---\n...\n%YAML 1.1\n---",
+  "%YAML 1.2\n%FOO\n%YAML 1.2\n---", "%YAMLX 1\n%YAML 1.2\n---", "%YAML 1.2\n...\n", "", "%",
+  "%YAML 1.2\n--- [a,\n%YAML 1.2\n]"]
+
+/-- (steps, steps ending with the flag up, flag up without `directivesPresent`, raised by a step that
+is not `%YAML`, lowered by a step that is not `---`). -/
+def tally (rs : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut seen := 0; let mut jx := 0; let mut kx := 0; let mut lx := 0
+  for r in rs do
+    for (pre, post) in stepsPrefix r do
+      n := n + 1
+      if post.seenYamlDirective then seen := seen + 1
+      if post.seenYamlDirective && !post.directivesPresent then jx := jx + 1
+      if pre.seenYamlDirective && !pre.directivesPresent then jx := jx + 1
+      if !pre.seenYamlDirective && post.seenYamlDirective &&
+          post.tokens.back?.map (fun t => match t.val with | .versionDirective .. => true | _ => false) != some true then
+        kx := kx + 1
+      if pre.seenYamlDirective && !post.seenYamlDirective &&
+          post.tokens.back?.map (fun t => match t.val with | .documentStart => true | _ => false) != some true then
+        lx := lx + 1
+  return (n, seen, jx, kx, lx)
+
+def g2 : Bool :=
+  tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (2912, 11, 0, 0, 0) &&
+  tally own == (45, 17, 0, 0, 0)
+#guard g1 && g2
+end P275
+namespace P275Test
+def testYamlOnce (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P275 G1 the parser at the run's shapes: one `%YAML` first / last / alone accepted, a second refused at every position" P275.g1
+  check state "P275 G2 2957 scan steps: `seenYamlDirective` raised by a `%YAML` step only, lowered by `---` only, never up without `directivesPresent`" P275.g2
+end P275Test
 namespace P272Test
 def testKeyWhiteRun (state : IO.Ref TestCollector) : IO Unit := do
   check state "P272 G1 the 1260 block steps: the anchored white-run side on the park's line before 477, behind a tab before 0, off both before 783" P272.g1
@@ -37168,6 +37269,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P269Test.testNodeLast state
   P271Test.testColonGuard state
   P272Test.testKeyWhiteRun state
+  P275Test.testYamlOnce state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

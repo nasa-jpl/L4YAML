@@ -296,7 +296,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 93 → 92 (shrink-only, down): `LineStartLanding.offset_le` left the orphan list, `P272.keyWhiteRun_offsets`
 -- being its first named caller.
 def expectedDeadCensus : String :=
-  "population=14631 thm=10620 def=2611 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6282 thm=4490 A-campaign=1482 A-orphan=92 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
+  "population=14666 thm=10648 def=2615 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6317 thm=4518 A-campaign=1495 A-orphan=92 C-api=1244 D-test-only=504 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

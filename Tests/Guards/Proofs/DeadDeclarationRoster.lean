@@ -2122,7 +2122,6 @@ L4YAML.Proofs.DocStartLive.LiveF def
 L4YAML.Proofs.ScannerDoubleQuoted.escapeChar_identity_implies_safe thm
 L4YAML.Proofs.EmitterScannability.flowBodyContentDeepSeq_opener_reaches_map_interior thm
 L4YAML.Proofs.Acceptance.PlainCharOk ind
-L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_seenYamlDirective thm
 L4YAML.Proofs.BlockScalarContracts.satisfiesNonConsuming_refl thm
 L4YAML.Proofs.Acceptance.DQBreakOk.flowFold ctor
 L4YAML.Proofs.RegisterWitness.dispatchContent_witness thm
