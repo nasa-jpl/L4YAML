@@ -35049,10 +35049,313 @@ handle declares no event. -/
 lemma twoTags_refutes (hw : TraceWellFormed "%TAG ! a\n%TAG ! a\n---") :
     ¬ ShapeAt ScanError.duplicateTagDirective.ctorIdx :=
   not_shapeAt _ _ (by native_decide) member_twoTags hw
+lemma anchorAliasOwed : owedAs "&a\n*a" (ScanError.invalidBareDocument 0 0).ctorIdx = true := by
+  native_decide
+
 /-- `invalidBareDocument` at `&a⏎*a` (item 564's input, two bare documents by `implicitContinue`). -/
 lemma anchorAlias_refutes (hw : TraceWellFormed "&a\n*a") :
     ¬ ShapeAt (ScanError.invalidBareDocument 0 0).ctorIdx :=
-  not_shapeAt _ _ (by native_decide) P164.lang0_anchorAlias hw
+  not_shapeAt _ _ anchorAliasOwed P164.lang0_anchorAlias hw
+
+namespace AnchorAlias
+open P164 (w0 w2 w3 w5)
+
+/- Group 7.7, IffGap.shape. Invert each document at the three possible
+stream boundaries. The only consuming steps are w0 → w3 (the anchor
+on an empty node) and w3 → w5 (the alias). Empty documents can repeat,
+so induct on the derivation rather than bounding its length. -/
+example : TraceOf "&a\n*a" [.defineAnchor "a", .useAlias "a"] := ⟨2, P164.readAnchorAlias⟩
+example : ¬ SerializationWellFormed [.useAlias "a", .defineAnchor "a"] := by
+  simp [SerializationWellFormed, WellFormedFrom, AliasAllowed]
+
+inductive Boundary : SurfPos → Prop where
+  | start : Boundary w0
+  | alias : Boundary w3
+  | done : Boundary w5
+
+lemma inline_eq {s t : SurfPos} (hs : Boundary s) (h : SSeparateInLine s t) : t = s := by
+  cases hs <;> cases h <;> first | rfl | (rename_i hw; cases hw; cases ‹SSWhite _ _›)
+
+lemma comments_eq {s t : SurfPos} (hs : Boundary s) (h : GStar SLComment s t) : t = s := by
+  cases h with
+  | nil => rfl
+  | cons _ _ _ hc _ =>
+    cases hc with
+    | mk _ _ _ hi ht hb =>
+      cases inline_eq hs hi
+      cases hs <;> cases ht <;> first | cases ‹SCNbCommentText _ _› | (cases hb; cases ‹SBBreak _ _›)
+      cases hi; cases ‹GPlus _ _ _›; cases ‹SSWhite _ _›
+
+lemma prefix_eq {s t : SurfPos} (hs : Boundary s) (h : GStar SLDocumentPrefix s t) : t = s := by
+  induction h with
+  | nil => rfl
+  | cons _ _ _ hp _ ih =>
+    cases hp with
+    | comments _ _ hc => cases comments_eq hs hc; exact ih hs
+    | bom => cases hs
+
+lemma ssl_eq {s t : SurfPos} (hs : Boundary s) (h : SSLComments s t) : t = s := by
+  cases h with
+  | startOfLine _ _ hc => exact comments_eq hs hc
+  | withComment _ _ _ hb hc =>
+    cases hb with
+    | withSep _ _ _ hi ht he =>
+      cases inline_eq hs hi
+      cases hs <;> cases ht <;> first | cases ‹SCNbCommentText _ _› | (cases he; cases ‹SBBreak _ _›)
+      cases hi; cases ‹GPlus _ _ _›; cases ‹SSWhite _ _›
+    | noSep _ he =>
+      cases he with
+      | «break» _ _ hbr => cases hs <;> cases hbr
+      | eof => exact comments_eq hs hc
+
+lemma newline {t : SurfPos} (h : SSLComments w2 t) : t = w3 := by
+  cases h with
+  | withComment _ _ _ hb hc =>
+    cases hb with
+    | withSep _ _ _ hi _ _ => cases hi; cases ‹GPlus _ _ _›; cases ‹SSWhite _ _›
+    | noSep _ he => cases he; cases ‹SBBreak _ _›; exact comments_eq .alias hc
+
+lemma line_eq {s t : SurfPos} (hs : Boundary s) (h : SFlowLinePrefix 0 s t) : t = s := by
+  cases h with
+  | mk _ _ hi ho =>
+    cases hi
+    cases ho with
+    | none => rfl
+    | some _ h => exact inline_eq hs h
+
+lemma sep_eq {s t : SurfPos} (hs : Boundary s) (h : SSeparateLines 0 s t) : t = s := by
+  cases h with
+  | inline _ hi => exact inline_eq hs hi
+  | commented _ _ hc hp => cases ssl_eq hs hc; exact line_eq hs hp
+
+lemma sep_after_anchor {c : YamlContext} {t : SurfPos} (h : SSeparate 0 c w2 t) : t = w3 := by
+  have aux : SSeparateLines 0 w2 t := by
+    cases c <;> first | exact h | exact .inline _ _ _ h
+  cases aux with
+  | inline _ hi => cases hi; cases ‹GPlus _ _ _›; cases ‹SSWhite _ _›
+  | commented _ _ hc hp => cases newline hc; exact line_eq .alias hp
+
+lemma no_plain {c : YamlContext} {s t : SurfPos} (hs : Boundary s)
+    (h : SNsPlain 0 c s t) : False := by
+  suffices ∀ u, SNsPlainOneLine c s u → False by
+    cases c <;> first | exact this _ h | (cases h; exact this _ ‹SNsPlainOneLine _ _ _›)
+  intro u hp
+  cases hp
+  cases hs <;> cases ‹SNsPlainFirst _ _ _› <;> exact ‹¬ isIndicatorProp _› (by decide)
+
+lemma no_content {c : YamlContext} {s t : SurfPos} {ev : List Event} (hs : Boundary s)
+    (h : TFlowContent 0 c s t ev) : False := by
+  cases h with
+  | plain => exact no_plain hs ‹SNsPlain _ _ _ _›
+  | singleQ => cases hs <;> cases ‹SCSingleQuoted _ _ _ _› <;> rename_i hq _ _ <;> cases hq
+  | doubleQ => cases hs <;> cases ‹SCDoubleQuoted _ _ _ _› <;> rename_i hq _ _ <;> cases hq
+  | flowSeq => cases hs <;> cases ‹TFlowSequence _ _ _ _ _› <;> cases ‹GLit '[' _ _›
+  | flowMap => cases hs <;> cases ‹TFlowMapping _ _ _ _ _› <;> cases ‹GLit '{' _ _›
+
+lemma props {c : YamlContext} {s t : SurfPos} {ev : List Event} (hs : Boundary s)
+    (h : TCNsProperties 0 c s t ev) :
+    s = w0 ∧ t = w2 ∧ ev = [.defineAnchor "a"] := by
+  cases h with
+  | tagFirst =>
+    obtain ⟨ht, _⟩ := ‹TCNsTagProperty _ _ _›
+    cases hs <;> cases ht
+  | anchorFirst =>
+    obtain ⟨ha, rfl⟩ := ‹TCNsAnchorProperty _ _ _›
+    cases hs <;> cases ha
+    cases ‹GPlus _ _ _›
+    cases ‹GChar _ _ _›
+    cases ‹GStar _ _ _› with
+    | cons =>
+      cases ‹GChar _ _ _›
+      exact absurd ‹isNsAnchorChar '\n'› (by unfold isNsAnchorChar isNsChar; decide)
+    | nil =>
+      cases ‹TOpt _ _ _ _› with
+      | none => exact ⟨rfl, rfl, rfl⟩
+      | some =>
+        cases ‹TSeq _ _ _ _ _›
+        obtain ⟨hsep, _⟩ := ‹Lift _ _ _ _›
+        cases sep_after_anchor hsep
+        obtain ⟨ht, _⟩ := ‹TCNsTagProperty _ _ _›
+        cases ht
+
+/-- An alias can be a node, but cannot be the content of the anchored node. -/
+lemma flow {c : YamlContext} {s t : SurfPos} {ev : List Event} (hs : Boundary s)
+    (h : TFlowNode 0 c s t ev) :
+    (s = w0 ∧ t = w2 ∧ ev = [.defineAnchor "a"]) ∨
+    (s = w3 ∧ t = w5 ∧ ev = [.useAlias "a"]) := by
+  cases h with
+  | alias =>
+    obtain ⟨ha, rfl⟩ := ‹TCNsAliasNode _ _ _›
+    cases hs <;> cases ha
+    cases ‹GPlus _ _ _›
+    cases ‹GChar _ _ _›
+    cases ‹GStar _ _ _›
+    · exact .inr ⟨rfl, rfl, rfl⟩
+    · cases ‹GChar _ _ _›
+  | content => exact (no_content hs ‹TFlowContent _ _ _ _ _›).elim
+  | propsEmpty => exact .inl (props hs ‹TCNsProperties _ _ _ _ _›)
+  | propsContent =>
+    obtain ⟨rfl, rfl, _⟩ := props hs ‹TCNsProperties _ _ _ _ _›
+    cases sep_after_anchor ‹SSeparate _ _ _ _›
+    exact (no_content .alias ‹TFlowContent _ _ _ _ _›).elim
+
+lemma no_key {s t u : SurfPos} {ev : List Event} (hs : Boundary s)
+    (hk : TImplicitKey s t ev) (hc : GLit ':' t u) : False := by
+  cases hk with
+  | yamlKey => exact no_plain hs ‹SNsPlain _ _ _ _›
+  | jsonKey =>
+    rcases flow hs ‹TFlowNode _ _ _ _ _› with ⟨_, rfl, _⟩ | ⟨_, rfl, _⟩ <;>
+      cases ‹GOpt _ _ _› <;> first | (cases ‹SSeparateInLine _ _›; cases ‹GPlus _ _ _›; cases ‹SSWhite _ _›) | cases hc
+
+lemma no_map {n : Nat} {s t : SurfPos} {ev : List Event} (hs : Boundary s)
+    (h : TBlockMapEntries n s t ev) : False := by
+  suffices ∀ u e, TBlockMapEntry 0 s u e → False by
+    cases h <;> cases hs <;> cases ‹SIndent _ _ _› <;> exact this _ _ ‹TBlockMapEntry _ _ _ _›
+  intro u e he
+  cases he <;> first
+    | exact no_key hs ‹TImplicitKey _ _ _› ‹GLit ':' _ _›
+    | cases hs <;> cases ‹GLit _ _ _›
+
+lemma entries {s u t : SurfPos} {ev : List Event} (hs : Boundary s)
+    (hp : TOpt (TSeq (Lift (SSeparate 0 .blockIn)) (TCNsProperties 0 .blockIn)) s u ev)
+    (hc : SSLComments u t) : Boundary t := by
+  cases hp with
+  | none => exact (ssl_eq hs hc).symm ▸ hs
+  | some =>
+    cases ‹TSeq _ _ _ _ _›
+    obtain ⟨hi, _⟩ := ‹Lift _ _ _ _›
+    cases sep_eq hs hi
+    obtain ⟨_, rfl, _⟩ := props hs ‹TCNsProperties _ _ _ _ _›
+    rw [newline hc]
+    exact .alias
+
+inductive Step : TRel where
+  | skip (s) : Step s s []
+  | anchor : Step w0 w3 [.defineAnchor "a"]
+  | alias : Step w3 w5 [.useAlias "a"]
+
+lemma block {s t : SurfPos} {ev : List Event} (hs : Boundary s)
+    (h : TBlockNode 0 .blockIn s t ev) : Step s t ev := by
+  cases h with
+  | emptyNode =>
+    cases ssl_eq hs ‹SSLComments _ _›
+    exact .skip _
+  | flowInBlock =>
+    cases sep_eq hs ‹SSeparate 0 .flowOut _ _›
+    rcases flow hs ‹TFlowNode _ _ _ _ _› with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
+    · rw [newline ‹SSLComments w2 t›]
+      exact .anchor
+    · rw [ssl_eq .done ‹SSLComments w5 t›]
+      exact .alias
+  | blockMap =>
+    exact (no_map (entries hs ‹TOpt _ _ _ _› ‹SSLComments _ _›) ‹TBlockMapEntries _ _ _ _›).elim
+  | blockSeq =>
+    have hb := entries hs ‹TOpt _ _ _ _› ‹SSLComments _ _›
+    generalize seqSpaces 0 .blockIn + _ = n at *
+    cases ‹TBlockSeqEntries _ _ _ _› <;> cases hb <;> cases ‹SIndent _ _ _› <;> cases ‹GLit '-' _ _›
+  | blockLiteral | blockFolded =>
+    cases sep_eq hs ‹SSeparate 0 .blockIn _ _›
+    cases ‹TOpt _ _ _ _› with
+    | none => cases hs <;> first | cases ‹SCLLiteral _ _ _› | cases ‹SCLFolded _ _ _›
+    | some =>
+      cases ‹TSeq _ _ _ _ _›
+      obtain ⟨_, rfl, _⟩ := props hs ‹TCNsProperties _ _ _ _ _›
+      obtain ⟨hi, _⟩ := ‹Lift _ _ _ _›
+      cases sep_after_anchor hi
+      first | cases ‹SCLLiteral _ _ _› | cases ‹SCLFolded _ _ _›
+
+lemma doc {s t : SurfPos} {ev : List Event} (hs : Boundary s)
+    (h : TOpt TLAnyDocument s t ev) : Step s t ev := by
+  cases h with
+  | none => exact .skip _
+  | some =>
+    cases ‹TLAnyDocument _ _ _› with
+    | bare => cases ‹TLBareDocument _ _ _›; exact block hs ‹TBlockNode _ _ _ _ _›
+    | explicit => cases ‹TLExplicitDocument _ _ _›; cases hs <;> cases ‹SCDirectivesEnd _ _›
+    | directive =>
+      cases ‹TLDirectiveDocument _ _ _›
+      cases ‹TPlus _ _ _ _›
+      obtain ⟨hd, _⟩ := ‹TLDirective _ _ _›
+      cases hs <;> cases hd
+
+lemma no_suffix {s t : SurfPos} {ev : List Event} (hs : Boundary s)
+    (h : TLDocumentSuffix s t ev) : False := by
+  cases h
+  cases hs <;> cases ‹SCDocumentEnd _ _›
+
+/-- The events already emitted at each possible end of a stream prefix. -/
+inductive Prefix : SurfPos → List Event → Prop where
+  | start : Prefix w0 []
+  | anchor : Prefix w3 [.defineAnchor "a"]
+  | both : Prefix w5 [.defineAnchor "a", .useAlias "a"]
+
+lemma Prefix.boundary {s : SurfPos} {ev : List Event} (h : Prefix s ev) : Boundary s := by
+  cases h <;> constructor
+
+lemma advance {s a b t : SurfPos} {pre e f : List Event} (hs : Prefix s pre)
+    (hp : GStar SLDocumentPrefix s a) (hd : TOpt TLAnyDocument a b e)
+    (hf : TStar TLDocumentSuffix b t f) : Prefix t (pre ++ e ++ f) := by
+  cases prefix_eq hs.boundary hp
+  have hb : Prefix b (pre ++ e) := by
+    cases doc hs.boundary hd with
+    | skip => simpa using hs
+    | anchor => cases hs; exact .anchor
+    | alias => cases hs; exact .both
+  cases hf with
+  | nil => simpa using hb
+  | cons => exact (no_suffix hb.boundary ‹TLDocumentSuffix _ _ _›).elim
+
+lemma stream {s t : SurfPos} {ev : List Event} (h : TLYamlStream s t ev) (hs : s = w0) :
+    Prefix t ev := by
+  induction h with
+  | single _ _ _ _ _ _ hp hd hf =>
+    subst hs
+    exact advance .start hp hd hf
+  | implicitContinue _ _ _ _ _ _ _ _ _ hp hd hf ih => exact advance (ih hs) hp hd hf
+  | suffixContinue =>
+    rename_i ih
+    cases ‹TPlus _ _ _ _›
+    exact (no_suffix (ih hs).boundary ‹TLDocumentSuffix _ _ _›).elim
+
+/-- Every complete reading has exactly the events of P164.readAnchorAlias. -/
+lemma unique {ev : List Event} (h : TraceOf "&a\n*a" ev) :
+    ev = [.defineAnchor "a", .useAlias "a"] := by
+  obtain ⟨_, ht⟩ := h
+  cases stream ht rfl
+  rfl
+
+lemma wellFormed : TraceWellFormed "&a\n*a" := by
+  intro ev h
+  rw [unique h]
+  simp [SerializationWellFormed, WellFormedFrom, AliasAllowed]
+
+/-- A single optional document cannot consume both lines. The trailing
+prefixes in an explicit-only reading cannot change either endpoint. -/
+lemma first_end {a b : SurfPos} {ev : List Event}
+    (hp : GStar SLDocumentPrefix w0 a) (hd : TOpt TLAnyDocument a b ev) :
+    b = w0 ∨ b = w3 := by
+  cases prefix_eq .start hp
+  cases doc .start hd <;> simp
+
+lemma not_shape : ¬ ShapeAt (ScanError.invalidBareDocument 0 0).ctorIdx :=
+  anchorAlias_refutes wellFormed
+
+lemma not_gap : ¬ IffGap "&a\n*a" :=
+  fun g => P169.gap_anchorAlias g wellFormed
+
+lemma not_iff : ¬ ((∃ docs, parseYaml "&a\n*a" = .ok docs) ↔
+    ExactSurfaceLanguage "&a\n*a" ∧ TraceWellFormed "&a\n*a") := by
+  intro h
+  obtain ⟨docs, hp⟩ := h.mpr ⟨P164.lang0_anchorAlias, wellFormed⟩
+  have ho := anchorAliasOwed
+  unfold owedAs at ho
+  cases hs : scanFiltered "&a\n*a" with
+  | error => simp [parseYaml, parseYamlRaw, hs] at hp
+  | ok ts =>
+    cases ht : parseStream ts with
+    | error => simp [parseYaml, parseYamlRaw, hs, ht] at hp
+    | ok => simp [hs, ht] at ho
+end AnchorAlias
 
 /-- Per constructor index (47 = the parser accepts): cases, paid, owed with the tokens' state
 check passing, owed with it failing. -/
