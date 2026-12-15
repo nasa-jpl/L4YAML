@@ -113,9 +113,9 @@ lemma traceOf_dashesMarker : TraceOf "a\n---" [Event.beginDocument] := by
     (by simpa using (TLYamlStream.single _ _ _ _ [] [] (.nil _)
       (.some _ _ _ (.bare _ _ _ (.mk _ _ _ (docA _) (freeA _)))) (.nil _)))
     (.nil _)
-    (.some _ _ _ (.explicit _ _ _ (TLExplicitDocument.withContent _ ⟨[], 3⟩ _ []
+    (.some _ _ _ (TLExplicitDocument.withContent _ ⟨[], 3⟩ _ []
       (SCDirectivesEnd.mk [])
-      (TAlt.right _ _ _ (TSeq.mk _ ⟨[], 3⟩ _ [] [] ⟨GEps.mk _, rfl⟩ ⟨eofComments 3, rfl⟩)))))
+      (TAlt.right _ _ _ (TSeq.mk _ ⟨[], 3⟩ _ [] [] ⟨GEps.mk _, rfl⟩ ⟨eofComments 3, rfl⟩))))
     (.nil _)
   exact ⟨3, by simpa using this⟩
 

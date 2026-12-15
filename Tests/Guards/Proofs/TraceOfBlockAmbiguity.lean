@@ -3,7 +3,10 @@ module
 public import L4YAML.Proofs.Serialization.TraceOf.Document
 public meta import L4YAML.Proofs.Serialization.TraceOf.Document
 
-/-! # `traceOf_unique` on the block/document fragment (Rule 2): refutations -/
+/-! # `traceOf_unique` on the block/document fragment (Rule 2): the two refutations of items
+C4 #119, both CLOSED at the stream layer by `[211]` explicit-only (item 668).  What stays is each
+input's one-document reading and the second bare document as a node, so the pieces of the old
+second reading still exist and only `TLYamlStream.implicitContinue` refuses to join them. -/
 
 namespace L4YAML.Tests.Guards.TraceOfBlockAmbiguity
 
@@ -27,7 +30,7 @@ private lemma freeOf {s s' : SurfPos} (h1 : s.chars.count '-' = 0 := by decide)
   rw [h] at h1 h2
   cases hf <;> simp [List.count_append, List.count_cons] at h1 h2
 
-/-! ## Refutation 1 (OPEN — row 19 `implicitContinue`): `a⏎&x` -/
+/-! ## Refutation 1 (CLOSED by `[211]` explicit-only, item 668): `a⏎&x` -/
 section ImplicitContinue
 
 abbrev u0 : SurfPos := ⟨['a', '\n', '&', 'x'], 0⟩
@@ -59,48 +62,27 @@ lemma readPlain : TLYamlStream u0 u4 [] :=
         (eofComments 2)) freeOf)))
     (.nil _)
 
-/-- Reading B: bare document `a`, then `implicitContinue` with a second BARE document `&x`. -/
-lemma readAnchor : TLYamlStream u0 u4 [Event.defineAnchor "x"] :=
-  .implicitContinue u0 u2 u2 u4 u4 [] [Event.defineAnchor "x"] []
-    (.single u0 u0 u2 u2 [] [] (.nil _)
-      (.some _ _ _ (.bare _ _ _ (.mk _ _ _
-        (.flowInBlock 0 .blockIn u0 u0 u1 u2 []
-          (.inline 0 _ _ (.startOfLine _))
-          (.content 0 .flowOut u0 u1 [] (.plain 0 .flowOut u0 u1
-            (SNsPlainMultiLine.mk 0 .flowOut u0 u1 u1
-              (SNsPlainOneLine.mk .flowOut u0 u1 u1
-                (SNsPlainFirst.nonIndicator .flowOut 'a' _ 0 nsc_a notInd_a) (.nil _))
-              (.nil _))))
-          (.withComment u1 u2 u2 (.noSep _ _ (.break _ _ (SBBreak.lf _ 1))) (.nil _))) freeOf)))
-      (.nil _))
-    (.nil _)
-    (.some _ _ _ (.bare _ _ _ (.mk _ _ _
-      (.flowInBlock 0 .blockIn u2 u2 u4 u4 [Event.defineAnchor "x"]
-        (.inline 0 _ _ (.startOfLine _))
-        (.propsEmpty 0 .flowOut u2 u4 _
-          (TCNsProperties.anchorFirst u2 u4 u4 [Event.defineAnchor "x"] []
-            (And.intro
-              (SCNsAnchorProperty.mk _ 0 u4
-                (GPlus.mk _ _ _ (GChar.mk 'x' _ 1 ns_x) (.nil _))
-                (fun _ hg => by cases hg))
-              (by decide))
-            (.none _)))
-        (eofComments 2)) freeOf)))
-    (.nil _)
+/-- The second bare document `&x` of the old reading B, as a node.  `implicitContinue` takes a
+`TLExplicitDocument` since item 668, so it no longer follows `a` without a marker. -/
+lemma anchorNode : TBlockNode 0 .blockIn u2 u4 [Event.defineAnchor "x"] :=
+  .flowInBlock 0 .blockIn u2 u2 u4 u4 [Event.defineAnchor "x"]
+    (.inline 0 _ _ (.startOfLine _))
+    (.propsEmpty 0 .flowOut u2 u4 _
+      (TCNsProperties.anchorFirst u2 u4 u4 [Event.defineAnchor "x"] []
+        (And.intro
+          (SCNsAnchorProperty.mk _ 0 u4
+            (GPlus.mk _ _ _ (GChar.mk 'x' _ 1 ns_x) (.nil _))
+            (fun _ hg => by cases hg))
+          (by decide))
+        (.none _)))
+    (eofComments 2)
 
 lemma traceOf_plain : TraceOf "a\n&x" [] := ⟨2, readPlain⟩
-lemma traceOf_anchor : TraceOf "a\n&x" [Event.defineAnchor "x"] := ⟨2, readAnchor⟩
-
-/-- `traceOf_unique` is FALSE as stated while `implicitContinue` admits a bare document. -/
-lemma traceOf_unique_refuted :
-    ¬ (∀ (input : String) (ev₁ ev₂ : List Event),
-        TraceOf input ev₁ → TraceOf input ev₂ → ev₁ = ev₂) :=
-  fun h => by cases h _ _ _ traceOf_plain traceOf_anchor
 
 end ImplicitContinue
 
-/-! ## Refutation 2 (OPEN at the stream layer — row 19 `implicitContinue` + autodetected `m`;
-    the `[173]` tail half is CLOSED, see `literalB`): `a: |⏎   x⏎  &x b: *x` -/
+/-! ## Refutation 2 (CLOSED at the stream layer by `[211]` explicit-only, item 668; the `[173]`
+    tail half was CLOSED before, see `literalB`): `a: |⏎   x⏎  &x b: *x` -/
 section LiteralTail
 
 private instance : DecidablePred isNbChar := fun c => by unfold isNbChar; infer_instance
@@ -193,9 +175,9 @@ third is not indented enough, so the content ENDS after the break (at `v10`).
 `[173]`'s partial-indent tail is now confined to end of input, so the two spaces of line 3
 are NOT the scalar's: the enclosing mapping at indent 0 cannot resume at indent 2 either, and
 the `TBlockNode`-level half of this refutation (two entries in ONE mapping, formerly its own
-refutation lemma) is CLOSED.  What survives is the stream layer: `TLYamlStream.implicitContinue`
-(row 19, `[211]`) admits `  &x b: *x` as a second BARE document — a block mapping at indent 2
-— without a `...` suffix.  The traces still differ, so `traceOf_unique` stays refuted. -/
+refutation lemma) is CLOSED.  The stream-layer half (`  &x b: *x` as a second BARE document
+through `TLYamlStream.implicitContinue`, with no `...` suffix) is CLOSED by item 668: that
+constructor takes an explicit document.  This lemma and `secondDoc` keep the pieces. -/
 lemma literalB : SCLLiteral 1 v3 v10 :=
   .mk 1 2 _ 3 v5 v10 header
     (SLLiteralContent.mk 3 v5 v9 v10 v10 v10 v10
@@ -242,23 +224,13 @@ private lemma aliasValue (n : Nat) : TBlockNode n .blockOut v17 vEnd [Event.useA
         (by decide)))
     (eofComments 10)
 
-/-- Second document of reading B: the bare document `  &x b: *x`, a block mapping at indent 2. -/
+/-- Second document of the old reading B: the bare document `  &x b: *x`, a block mapping at
+indent 2.  Since item 668 `implicitContinue` does not join it to `readOneEntryB`. -/
 lemma secondDoc : TBlockNode 0 .blockIn v10 vEnd [Event.defineAnchor "x", Event.useAlias "x"] :=
   .blockMap 0 .blockIn 2 v10 v10 v10 vEnd [] _ (.none _) (.startOfLine _ _ (.nil _))
     (.single 2 v10 v12 vEnd _ (.succ 1 _ 0 v12 (.succ 0 _ 1 v12 (.zero _)))
       (.implicitKeyNode 2 v12 v16 v17 vEnd [Event.defineAnchor "x"] [Event.useAlias "x"]
         keyAnchoredB (GLit.mk _ 6) (aliasValue 3)))
-
-/-- Reading B at the stream layer: two bare documents joined by `implicitContinue`. -/
-lemma readTwoDocs : TLYamlStream v0 vEnd [Event.defineAnchor "x", Event.useAlias "x"] := by
-  have := TLYamlStream.implicitContinue v0 v10 v10 vEnd vEnd
-    [] [Event.defineAnchor "x", Event.useAlias "x"] []
-    (.single v0 v0 v10 v10 [] [] (.nil _)
-      (.some _ _ _ (.bare _ _ _ (.mk _ _ _ readOneEntryB freeOf))) (.nil _))
-    (.nil _)
-    (.some _ _ _ (.bare _ _ _ (.mk _ _ _ secondDoc freeOf)))
-    (.nil _)
-  simpa using this
 
 private lemma streamOf {s' : SurfPos} {ev : List Event} (h : TBlockNode 0 .blockIn v0 s' ev) :
     TLYamlStream v0 s' ev := by
@@ -267,9 +239,6 @@ private lemma streamOf {s' : SurfPos} {ev : List Event} (h : TBlockNode 0 .block
   simpa using this
 
 lemma traceOf_literalA : TraceOf "a: |\n   x\n  &x b: *x" [] := ⟨10, streamOf readOneEntry⟩
-lemma traceOf_literalB :
-    TraceOf "a: |\n   x\n  &x b: *x" [Event.defineAnchor "x", Event.useAlias "x"] :=
-  ⟨10, readTwoDocs⟩
 
 end LiteralTail
 
