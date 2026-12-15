@@ -12,14 +12,15 @@ import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
 The trace route to `scan_trace_of_gap` needs a `FramesColonGap` for the input.
 Without the source premise, each frame producer implies False independently
-of the other fields. After the dash of `- ""` or `- []`, the pending content's
-comment premise cannot fire. It can therefore promise closure from any
-stream start. After the node, a newline makes that promise observable.
+of the other fields. Use the tokens and saved key of a scalar with the
+cursor of a dash on the next line. The saved key is stale, so the
+same-line follower constraint cannot fire. The last token is a node
+as required by item 669. The park cannot close before the next node,
+but after the scalar or flow close a newline makes closure observable.
 
-Choose two different final characters for the next line. The suffix lemma
-forces both of them to be the last character of the claimed input.
-The four concrete scanner paths are checked with `decide +kernel`. The contradiction depends on
-the missing link between the claimed input and the scanner state.
+These are deliberately mismatched states. Only the transitions out of
+them are scanner steps. Two different final characters force incompatible
+suffixes of the claimed input.
 -/
 
 namespace L4YAML.Tests.Guards.FrameSource
@@ -387,7 +388,7 @@ lemma plusSpan {P : TRel} {a b : SurfPos} {ev : List Event}
 lemma bodySpan {a b : SurfPos} {ev : List Event} (h : TLExplicitBody a b ev) :
     b.chars <:+ a.chars := by
   cases h with
-  | left _ _ _ hb => cases hb with | mk _ _ _ n => exact tBlockNode_suffix n
+  | left _ _ _ hb => cases hb with | mk _ _ _ n _ => exact tBlockNode_suffix n
   | right _ _ _ hs =>
     cases hs with
     | mk _ _ _ _ _ hn hc =>
@@ -401,7 +402,7 @@ lemma docSpan {a b : SurfPos} {ev : List Event} (h : TOpt TLAnyDocument a b ev) 
   | none => exact List.suffix_refl _
   | some _ _ _ hd =>
     cases hd with
-    | bare _ _ _ hb => cases hb with | mk _ _ _ n => exact tBlockNode_suffix n
+    | bare _ _ _ hb => cases hb with | mk _ _ _ n _ => exact tBlockNode_suffix n
     | explicit _ _ _ he =>
       cases he with
       | withContent _ _ _ _ m hb => exact (bodySpan hb).trans (scDirectivesEnd_suffix m)
@@ -422,17 +423,53 @@ lemma streamSpan {a b : SurfPos} {ev : List Event} (h : TLYamlStream a b ev) :
   | single _ _ _ _ _ _ p d s =>
     exact (starSpan endSpan s).trans ((docSpan d).trans (gstar_suffix (fun _ _ => slDocumentPrefix_suffix) p))
   | implicitContinue _ _ _ _ _ _ _ _ _ p d s ih =>
-    exact (starSpan endSpan s).trans ((docSpan d).trans ((gstar_suffix (fun _ _ => slDocumentPrefix_suffix) p).trans ih))
+    have hd : ∀ {x y ev}, TOpt TLExplicitDocument x y ev → TOpt TLAnyDocument x y ev := by
+      intro x y ev h
+      cases h with
+      | none => exact .none _
+      | some _ _ _ he => exact .some _ _ _ (.explicit _ _ _ he)
+    exact (starSpan endSpan s).trans ((docSpan (hd d)).trans ((gstar_suffix (fun _ _ => slDocumentPrefix_suffix) p).trans ih))
   | suffixContinue _ _ _ _ _ _ _ _ _ _ _ e p d s ih =>
     exact (starSpan endSpan s).trans ((docSpan d).trans ((gstar_suffix (fun _ _ => slDocumentPrefix_suffix) p).trans
       ((plusSpan endSpan e).trans ih)))
-/-! ## Four successful scanner prefixes -/
+/-! ## Two mismatched parks and their successful steps -/
+
+def firstState (src : String) := (scanNextToken (scanSeed src)).toOption.join.getD (scanSeed src)
+
+lemma firstStep (src : String)
+    (h : (scanNextToken (scanSeed src)).toOption.join.isSome = true) :
+    scanNextToken (scanSeed src) = .ok (some (firstState src)) := by
+  unfold firstState
+  cases he : scanNextToken (scanSeed src) with
+  | error => rw [he] at h; cases h
+  | ok opt => cases opt with
+    | none => rw [he] at h; cases h
+    | some => rfl
+
+def scalar := firstState "x"
+
+def park (src : String) : ScannerState :=
+  { scalar with input := src, inputEnd := src.utf8ByteSize, line := 1, offset := 4 }
+
+lemma bundle (src : String) : ScanBundle (park src) := by
+  have h : ScanBundle scalar := ScanBundle.step (firstStep "x" (by decide +kernel)) (scanSeed_depth0 "x").2.2.2
+  have e : (park src).simpleKeyStack = #[] := Array.eq_empty_of_size_eq_zero (by decide +kernel : scalar.simpleKeyStack.size = 0)
+  have sz : (park src).simpleKeyStack.size = 0 := by rw [e]; rfl
+  refine ⟨⟨fun _ => ?_, by intro j hj; omega⟩, fun _ _ _ => ?_, h.base, h.mono,
+    h.sound.of_eq rfl rfl rfl rfl rfl rfl, ⟨h.cf.floor, fun _ => .inl ?_, ?_⟩,
+    ⟨fun _ he => ?_, by intro k hk; simp [e] at hk, h.lkt.2.2⟩, h.akpi, h.fpsv, h.fni, h.saved⟩
+  · exact (by decide +kernel : scalar.simpleKey.pos.offset < 4)
+  · exact (by decide +kernel : scalar.currentIndent < (scalar.col : Int))
+  · exact (by decide +kernel : scalar.simpleKey.pos.line < 1)
+  · intro j hj
+    omega
+  · exact absurd he (by decide +kernel : scalar.simpleKey.pos.line ≠ 1)
 
 def run (src : String) : Nat → ScannerState
-  | 0 => scanSeed src
+  | 0 => park src
   | n+1 => let sc := run src n; (scanNextToken sc).toOption.join.getD sc
-def blockSrc (b : Bool) := if b then "- \"\"\nz" else "- \"\"\nw"
-def flowSrc (b : Bool) := if b then "- []\nz" else "- []\nw"
+def blockSrc (b : Bool) := if b then "  \n- \"\"\nz" else "  \n- \"\"\nw"
+def flowSrc (b : Bool) := if b then "  \n- []\nz" else "  \n- []\nw"
 def last (b : Bool) : Char := if b then 'z' else 'w'
 lemma moved (src : String) (n : Nat)
     (h : (scanNextToken (run src n)).toOption.join.isSome = true) :
@@ -481,17 +518,48 @@ lemma blockedFlow {cs : List Char} {mid : SurfPos}
       | none => rcases hb with ⟨_, _, b⟩; cases b
 
 /-- The pre-step obligations can all be filled for an arbitrary stream start. -/
-lemma badStart (sp : SurfPos) {src : String} {sc : ScannerState}
-    (step : scanNextToken (scanSeed src) = .ok (some sc))
-    (zero : sc.flowLevel = 0) (stack : sc.flowStack = #[])
-    (col : sc.col = 1) (pos : 0 < sc.offset)
-    (armed : sc.simpleKeyAllowed = true) (nd : sc.allowDirectives = false)
-    (ev : goOut sc.tokens.toList [] = ([],[]))
-    (peek : sc.peek? = some ' ') (next : sc.peekAt? 1 = some '"' ∨ sc.peekAt? 1 = some '[') :
-    Depth0 sp sc ∧ TFrames0 sp sc ∧ ColonKey sp sc ∧ OpenFinished sp sc := by
+lemma badStart (sp : SurfPos) {src : String} {dash : ScannerState}
+    (step : scanNextToken (scanSeed src) = .ok (some dash))
+    (dz : dash.flowLevel = 0) (di : dash.input = src)
+    (doff : dash.offset = 4) (dl : dash.line = 1) (dc : dash.col = 1)
+    (peek : (park src).peek? = some ' ')
+    (next : (park src).peekAt? 1 = some '"' ∨ (park src).peekAt? 1 = some '[')
+    (noColon : ∀ p, scanNextToken_preprocess (park src) ≠ .ok (some (p, ':'))) :
+    Depth0 sp (park src) ∧ TFrames0 sp (park src) ∧ ColonKey sp (park src) ∧ OpenFinished sp (park src) := by
+  let sc := park src
+  have zero : sc.flowLevel = 0 := by exact (by decide +kernel : scalar.flowLevel = 0)
+  have stack : sc.flowStack = #[] := by exact (by decide +kernel : scalar.flowStack = #[])
+  have col : sc.col = 1 := by exact (by decide +kernel : scalar.col = 1)
+  have pos : 0 < sc.offset := by exact Nat.zero_lt_succ _
+  have live : sc.simpleKey.possible = true := by exact (by decide +kernel : scalar.simpleKey.possible = true)
+  have nd : sc.allowDirectives = false := by exact (by decide +kernel : scalar.allowDirectives = false)
+  have ev : goOut sc.tokens.toList [] = ([],[]) := by
+    have e : (goOut scalar.tokens.toList []).1.length = 0 ∧ (goOut scalar.tokens.toList []).2.length = 0 :=
+      by decide +kernel
+    exact Prod.ext (List.eq_nil_of_length_eq_zero e.1) (List.eq_nil_of_length_eq_zero e.2)
+  have nl : NodeLast sc := by
+    have e : (scalar.tokens.back?.map (·.val.isNodeBody)) = some true := by decide +kernel
+    change NodeLast scalar
+    cases he : scalar.tokens.back? with
+    | none => rw [he] at e; cases e
+    | some t => rw [he] at e; exact ⟨t, he, .inl (Option.some.inj e)⟩
   obtain ⟨z,d⟩ := scanSeed_depth0 src
-  have b := ScanBundle.step step d.2.2
-  obtain ⟨_,_,_,_,sn,_,_,_,_,corr,_⟩ := SDepth0.step step z zero d.2.2 d.2.1
+  have b := bundle src
+  obtain ⟨_,_,_,_,sn,_,_,_,_,hd,_⟩ := SDepth0.step step z dz d.2.2 d.2.1
+  have corr : ScannerSurfCorr sc sn := by
+    have ei : sc.input = dash.input := di.symm
+    have eo : sc.offset = dash.offset := doff.symm
+    have ec : sc.col = dash.col := col.trans dc.symm
+    have el : sc.line = dash.line := dl.symm
+    refine ⟨?_, hd.col_eq.trans ec.symm, rfl, ?_, ?_, ?_⟩
+    · rw [ei, eo]; exact hd.chars_from
+    · rw [ei, eo]; exact hd.input_prefix
+    · intro i hi
+      have he : sc.indents.size = 1 := by exact (by decide +kernel : scalar.indents.size = 1)
+      omega
+    · rw [ei, ec, el]; exact hd.line_col
+  change sc.peek? = _ at peek
+  change sc.peekAt? 1 = _ ∨ sc.peekAt? 1 = _ at next
   have gate : sn = sn → sc.col ≠ 0 → ¬ (ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#') := by
     rintro _ _ ⟨_, hp⟩
     rw [peek] at hp
@@ -513,17 +581,17 @@ lemma badStart (sp : SurfPos) {src : String} {sc : ScannerState}
       · exact fun _ => blockedFlow
   have t : TFrames0 sp sc :=
     ⟨false, sp, sn, [], [], [], ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _),ev⟩,
-     .pendingContent _ _ _ _ _ (fun m h => (impossible m h).elim) (.nil _) gate pos nd,
-     corr, nofun, (fun h => by rw [nd] at h; cases h), b.base,b.mono,fun _ => armed⟩
+     .pendingContent _ _ _ _ _ (fun m h => (impossible m h).elim) (.nil _) gate pos nd nl,
+     corr, nofun, (fun h => by rw [nd] at h; cases h), b.base,b.mono,by intro h; omega⟩
   have s : SLYamlStream sp sp := .single _ _ _ _ (.nil _) (.none _) (.nil _)
   have fl : FlowStackK sp sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp sp := by
     rw [zero,stack]
     exact ⟨0,0,#[],none,sc,by intro h; omega,.nil _ _,rfl,by intro h; omega,
       by intro h; omega,Nat.zero_le _,by intro h; omega⟩
   exact ⟨⟨t.depth0,⟨false,sp,sp,sp,sn,s,fl,
-    .pendingFlow _ _ _ s (.inr (by omega)) nd (by intro h; omega) (.inl armed) ⟨sn,.nil _,gate⟩,
-    nofun,corr,.nil _⟩,b⟩,t,colonKey_of_allowed zero armed,
-    sn,sn,corr,fun m h => (impossible m h).elim,.nil _,pos⟩
+    .pendingFlow _ _ _ s (.inr (by omega)) nd (by intro h; omega) (.inr live) ⟨sn,.nil _,gate⟩,
+    nofun,corr,.nil _⟩,b⟩,t,(fun p _ hp => (noColon p hp).elim),
+    sn,sn,corr,fun m h => (impossible m h).elim,.nil _,pos,nl⟩
 
 /-- A landing with a single character left identifies the last character of the stream. -/
 lemma landing {sp : SurfPos} {sc p : ScannerState} {c : Char}
@@ -552,7 +620,8 @@ lemma landing {sp : SurfPos} {sc p : ScannerState} {c : Char}
       rcases h_disj with ⟨h_ssl, -, -⟩ | ⟨rfl, hne, -⟩
       · exact h_ssl
       · exact absurd hcol hne
-    have h := streamSpan (TPendingNode.close_landing hs hp corr h_land).2
+    have h := streamSpan ((TPendingNode.close_landing hs hp corr h_land).2
+      (ForbiddenFree.DocFree.of_preprocess corr h_pre h_corr_p (Nat.le_refl _)))
     rw [peek_eq_head_of_corr h_corr_p] at hpeek
     rw [peekAt_of_corr h_corr_p] at single
     obtain ⟨xs, hx⟩ := h
@@ -579,29 +648,37 @@ lemma prepared (sc : ScannerState)
 def Starts (sp : SurfPos) (sc : ScannerState) :=
   Depth0 sp sc ∧ TFrames0 sp sc ∧ ColonKey sp sc ∧ OpenFinished sp sc
 
-lemma startB (sp : SurfPos) (b : Bool) : Starts sp (run (blockSrc b) 1) := by
-  apply badStart sp (moved (blockSrc b) 0 (by cases b <;> decide +kernel))
-  all_goals cases b <;> first | decide +kernel | rfl
+lemma startB (sp : SurfPos) (b : Bool) : Starts sp (park (blockSrc b)) := by
+  apply badStart sp (firstStep (blockSrc b) (by cases b <;> decide +kernel))
+  all_goals try (solve | cases b <;> first | decide +kernel | rfl)
+  intro p hp
+  have hc := prepared (park (blockSrc b)) (by cases b <;> decide +kernel)
+  have he := (Prod.mk.inj (Option.some.inj (Except.ok.inj (hp.symm.trans hc)))).2
+  exact absurd he (by cases b <;> decide +kernel)
 
-lemma startF (sp : SurfPos) (b : Bool) : Starts sp (run (flowSrc b) 1) := by
-  apply badStart sp (moved (flowSrc b) 0 (by cases b <;> decide +kernel))
-  all_goals cases b <;> first | decide +kernel | rfl
+lemma startF (sp : SurfPos) (b : Bool) : Starts sp (park (flowSrc b)) := by
+  apply badStart sp (firstStep (flowSrc b) (by cases b <;> decide +kernel))
+  all_goals try (solve | cases b <;> first | decide +kernel | rfl)
+  intro p hp
+  have hc := prepared (park (flowSrc b)) (by cases b <;> decide +kernel)
+  have he := (Prod.mk.inj (Option.some.inj (Except.ok.inj (hp.symm.trans hc)))).2
+  exact absurd he (by cases b <;> decide +kernel)
 
-lemma endB {sp : SurfPos} (b : Bool) (ht : TFrames0 sp (run (blockSrc b) 2)) :
+lemma endB {sp : SurfPos} (b : Bool) (ht : TFrames0 sp (run (blockSrc b) 1)) :
     sp.chars.getLast? = some (last b) := by
-  have hp := prepared (run (blockSrc b) 2) (by cases b <;> decide +kernel)
-  have ch : (prep (run (blockSrc b) 2)).2 = last b := by cases b <;> decide +kernel
+  have hp := prepared (run (blockSrc b) 1) (by cases b <;> decide +kernel)
+  have ch : (prep (run (blockSrc b) 1)).2 = last b := by cases b <;> decide +kernel
   rw [← ch]
   exact landing (by cases b <;> decide +kernel) hp (by cases b <;> decide +kernel)
     (by cases b <;> decide +kernel) ht
 
-lemma endF {sp : SurfPos} (b : Bool) (h : FlowFramesInv sp (run (flowSrc b) 2)) :
+lemma endF {sp : SurfPos} (b : Bool) (h : FlowFramesInv sp (run (flowSrc b) 1)) :
     sp.chars.getLast? = some (last b) := by
-  have ht := (flowFrames_fold_step (moved (flowSrc b) 2 (by cases b <;> decide +kernel))
+  have ht := (flowFrames_fold_step (moved (flowSrc b) 1 (by cases b <;> decide +kernel))
     (by cases b <;> decide +kernel) h).2 (by cases b <;> decide +kernel)
-  have ht := ht.resolve_right (fun h => (by cases b <;> decide +kernel : (run (flowSrc b) 3).col ≠ 0) h.1)
-  have hp := prepared (run (flowSrc b) 3) (by cases b <;> decide +kernel)
-  have ch : (prep (run (flowSrc b) 3)).2 = last b := by cases b <;> decide +kernel
+  have ht := ht.resolve_right (fun h => (by cases b <;> decide +kernel : (run (flowSrc b) 2).col ≠ 0) h.1)
+  have hp := prepared (run (flowSrc b) 2) (by cases b <;> decide +kernel)
+  have ch : (prep (run (flowSrc b) 2)).2 = last b := by cases b <;> decide +kernel
   rw [← ch]
   exact landing (by cases b <;> decide +kernel) hp (by cases b <;> decide +kernel)
     (by cases b <;> decide +kernel) ht
@@ -629,7 +706,7 @@ lemma refuteFlow (input : String) : ¬ FlowProducer input (fun _ => True) := by
   apply incompatible input
   intro b
   obtain ⟨d,t,k,f⟩ := startF ⟨input.toList,0⟩ b
-  exact endF b (claim _ _ (moved (flowSrc b) 1 (by cases b <;> decide +kernel))
+  exact endF b (claim _ _ (moved (flowSrc b) 0 (by cases b <;> decide +kernel))
     (by cases b <;> decide +kernel) (by cases b <;> decide +kernel) d t k trivial f)
 
 def BlockProducer (input : String) (R : ScannerState → Prop) : Prop :=
@@ -656,12 +733,12 @@ lemma refuteBlock (input : String) : ¬ BlockProducer input (fun _ => True) := b
   apply incompatible input
   intro b
   obtain ⟨d,t,k,f⟩ := startB ⟨input.toList,0⟩ b
-  have hp := prepared (run (blockSrc b) 1) (by cases b <;> decide +kernel)
-  have ch : (prep (run (blockSrc b) 1)).2 = '"' := by cases b <;> decide +kernel
-  have notMark : atDocumentStart (prep (run (blockSrc b) 1)).1 = false ∧
-      atDocumentEnd (prep (run (blockSrc b) 1)).1 = false := by cases b <;> decide +kernel
+  have hp := prepared (run (blockSrc b) 0) (by cases b <;> decide +kernel)
+  have ch : (prep (run (blockSrc b) 0)).2 = '"' := by cases b <;> decide +kernel
+  have notMark : atDocumentStart (prep (run (blockSrc b) 0)).1 = false ∧
+      atDocumentEnd (prep (run (blockSrc b) 0)).1 = false := by cases b <;> decide +kernel
   apply endB (sp := ⟨input.toList,0⟩) b
-  refine claim _ _ (moved (blockSrc b) 1 (by cases b <;> decide +kernel)) (by cases b <;> decide +kernel)
+  refine claim _ _ (moved (blockSrc b) 0 (by cases b <;> decide +kernel)) (by cases b <;> decide +kernel)
     (by cases b <;> decide +kernel) d t k trivial f ?_ ?_
   · intro p c he hm
     have eq := (Prod.mk.inj (Option.some.inj (Except.ok.inj (he.symm.trans hp)))).1
