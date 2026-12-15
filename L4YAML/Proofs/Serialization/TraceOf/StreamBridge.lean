@@ -7361,12 +7361,16 @@ scanner state and its next landing; no index. -/
       s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
       ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line
 
-/-- The sides on which the frames behind a `:` stay owed (item 659): `IndicatorResidue`, a landing at
+/-- The sides on which the frames behind a `:` stay owed (items 659, 671): `IndicatorResidue` where the
+`:` reads the frames themselves (its key saved at the `:`, none possible, or a landing at or left of
+the top level; item 671), a landing at
 or left of the top level off a mapping level's column, a `?` pending on another line right of the top
 level, the key's state on the wrong side of the key's column, or `keyColon_of_keyFramesOn`'s residue
 (the `:` on its line's indentation). -/
 @[expose] def ColonOwed (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
-  IndicatorResidue sp_start sc ':' ∨
+  (IndicatorResidue sp_start sc ':' ∧
+      (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
+        (s_prep.col : Int) ≤ s_prep.currentIndent)) ∨
     ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
       ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∨
     (s_prep.currentIndent < (s_prep.col : Int) ∧ ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) ∨
@@ -7389,21 +7393,23 @@ lemma keyColon_of_colonKey {sp_start : SurfPos} {sc s_prep s' : ScannerState}
   by_cases h_left : (s_prep.col : Int) ≤ s_prep.currentIndent
   · by_cases h_top : ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks
     · obtain ⟨ks, h_top⟩ := h_top
-      exact (colonStay_of_frames0 hT h0 h_akpi h_pre h_c h_left h_top).imp hb .inl
+      exact (colonStay_of_frames0 hT h0 h_akpi h_pre h_c h_left h_top).imp hb
+        fun h => .inl ⟨h, .inr (.inr h_left)⟩
     · exact .inr (.inr (.inl ⟨h_left, h_top⟩))
   have h_rightc : s_prep.currentIndent < (s_prep.col : Int) := by omega
   by_cases h_ek : ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line
   · exact .inr (.inr (.inr (.inl ⟨h_rightc, h_ek⟩)))
   have h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line := fun l hl =>
     Classical.byContradiction fun hne => h_ek ⟨l, hl, hne⟩
-  have h_open : TFrames0 sp_start s' ∨ ColonOwed sp_start sc s_prep := by
+  have h_open : s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false →
+      TFrames0 sp_start s' ∨ ColonOwed sp_start sc s_prep := fun hg => by
     rcases colonOpen_of_frames0 hT h0 h_akpi h_pre h_c with h | h | h | h
     · exact .inl (hb h)
-    · exact .inr (.inl h)
+    · exact .inr (.inl ⟨h, hg.imp_right .inl⟩)
     · exact absurd h_left (fun _ => h_left h)
     · exact absurd h h_ek
   by_cases h_behind : s_prep.simpleKey.pos.offset = s_prep.offset
-  · exact h_open
+  · exact h_open (.inl h_behind)
   rcases hK s_prep s' h_pre h_c with ⟨pr, hF⟩ | ⟨pr, hS⟩ | h | h | h
   · by_cases h_right : s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)
     · exact (keyColon_of_keyFrames0 hF h0 h_akpi h_pre h_c h_behind h_rightc h_right h_nek).imp hb
@@ -7414,7 +7420,7 @@ lemma keyColon_of_colonKey {sp_start : SurfPos} {sc s_prep s' : ScannerState}
         fun h => .inr (.inr (.inr (.inr (.inr h))))
     · exact .inr (.inr (.inr (.inr (.inr (.inl ⟨⟨pr, hS⟩, h_at⟩)))))
   · exact absurd h h_behind
-  · exact h_open
+  · exact h_open (.inr h)
   · exact absurd h h_ek
 
 /-- **`ColonKey` where a key may be saved** (item 659): at depth 0 with `simpleKeyAllowed`, the next

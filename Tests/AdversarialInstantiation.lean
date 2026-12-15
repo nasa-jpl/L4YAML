@@ -36242,6 +36242,83 @@ def g2 : Bool := tally ["a: b"] == [("content", 2, 0, 0, 0), ("colon", 1, 1, 0, 
   tally ["? a\n: b"] == [("question", 1, 0, 0, 0), ("content", 2, 0, 0, 0), ("colon", 1, 0, 0, 0)]
 #guard g1 && g2
 end P269
+namespace P271
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+/-! **Priority 271 (item 671): `ColonOwed`'s `IndicatorResidue` side is owed only where the `:` reads
+the frames themselves.**  The side is guarded by the route that leaves it (the key saved at the `:`,
+none possible, or a landing at or left of the top level); at an inherited key's `:` right of the top
+level it is refuted, whatever `OpenFinished` says. -/
+/-- The guarded side refuted at an inherited key's `:` right of the top level. -/
+example {sp_start : SurfPos} {sc s_prep : ScannerState}
+    (h1 : s_prep.simpleKey.pos.offset ≠ s_prep.offset) (h2 : s_prep.simpleKey.possible = true)
+    (h3 : s_prep.currentIndent < (s_prep.col : Int)) :
+    ¬ (IndicatorResidue sp_start sc ':' ∧
+      (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
+        (s_prep.col : Int) ≤ s_prep.currentIndent)) := by
+  rintro ⟨-, h | h | h⟩
+  · exact h1 h
+  · rw [h2] at h; cases h
+  · omega
+/-- `ColonOwed` there is one of its four key sides: no `IndicatorResidue`, no landing left. -/
+example {sp_start : SurfPos} {sc s_prep : ScannerState}
+    (h1 : s_prep.simpleKey.pos.offset ≠ s_prep.offset) (h2 : s_prep.simpleKey.possible = true)
+    (h3 : s_prep.currentIndent < (s_prep.col : Int)) (h : ColonOwed sp_start sc s_prep) :
+    (∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) ∨
+      (∃ pr, TKeyFrames0 pr sp_start sc) ∨ (∃ pr, TKeyStay0 pr sp_start sc) ∨
+      LineStartLanding sc s_prep := by
+  rcases h with ⟨-, h | h | h⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩ | h
+  · exact absurd h h1
+  · rw [h2] at h; cases h
+  · omega
+  · omega
+  · exact .inl h
+  · exact .inr (.inl h)
+  · exact .inr (.inr (.inl h))
+  · exact .inr (.inr (.inr h))
+/-- The side's guard, read at the landing. -/
+def guardB (prep : ScannerState) : Bool :=
+  prep.simpleKey.pos.offset == prep.offset || !prep.simpleKey.possible ||
+    decide ((prep.col : Int) ≤ prep.currentIndent)
+/-- Over the block `:` steps: (steps; key saved at the `:`; no key possible; landing at or left of the
+top level; guard up; guard up and `OpenFinished` free (`P269.free`); guard down and `OpenFinished`
+free). -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut r : Nat × Nat × Nat × Nat × Nat × Nat × Nat := (0, 0, 0, 0, 0, 0, 0)
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, _)) =>
+            let b (x : Bool) : Nat := if x then 1 else 0
+            let self := prep.simpleKey.pos.offset == prep.offset
+            let g := guardB prep
+            let fr := P269.free pre
+            let (n, a, p, l, u, uf, df) := r
+            r := (n + 1, a + b self, p + b (!prep.simpleKey.possible),
+              l + b (decide ((prep.col : Int) ≤ prep.currentIndent)), u + b g, uf + b (g && fr),
+              df + b (!g && fr))
+          | _ => pure ()
+    | none => pure ()
+  return r
+def corpus := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- the 171 block `:` steps: the guard is up before the 49 self-saved (24 of them at or left of the top
+-- level), never by a missing key alone; where it is up `OpenFinished` is not free; the 122 where it is
+-- free all have the guard down
+def g1 : Bool := corpus == (171, 49, 0, 24, 49, 0, 122)
+-- controls: `a: b` (inherited, guard down, side was free), `? a⏎: b` (self-saved, guard up),
+-- `[a]: b` (inherited behind a flow close)
+def g2 : Bool := tally ["a: b"] == (1, 0, 0, 0, 0, 0, 1) && tally ["? a\n: b"] == (1, 1, 0, 1, 1, 0, 0) &&
+  tally ["[a]: b"] == (1, 0, 0, 0, 0, 0, 1)
+#guard g1 && g2
+end P271
+namespace P271Test
+def testColonGuard (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P271 G1 the 171 block `:` steps: the `IndicatorResidue` side's guard is up before 49, `OpenFinished` free under it before 0" P271.g1
+  check state "P271 G2 controls: `a: b` and `[a]: b` have the guard down, `? a⏎: b` up" P271.g2
+end P271Test
 namespace P269Test
 def testNodeLast (state : IO.Ref TestCollector) : IO Unit := do
   check state "P269 G1 the 1260 block steps: with `NodeLast` the side is free before 122, all inherited-key `:`, 6 behind a flow close" P269.g1
@@ -36931,6 +37008,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P265Test.testExceptionsByCause state
   P267Test.testOpenFinished state
   P269Test.testNodeLast state
+  P271Test.testColonGuard state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
