@@ -22968,14 +22968,14 @@ example {sp_start sp_block sp_base sp_tok : SurfPos} {s' : ScannerState} {m : Na
     (h_corr : ScannerSurfCorr s' sp_tok)
     (h_go : goOut s'.tokens.toList [] = (ev_c ++ ev_o ++ evs, []))
     (h_gate : s'.col ≠ 0 → ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk s' ∧ s'.peek? = some '#'))
-    (h_off : 0 < s'.offset) (h_nd : s'.allowDirectives = false)
+    (h_off : 0 < s'.offset) (h_nd : s'.allowDirectives = false) (h_last : NodeLast s')
     (h_back : ∀ e, ForbiddenFree.DocFree s' e → SForbiddenFree sp_base e) :
     TDepth0 sp_start s' :=
   ⟨false, sp_block, sp_tok, ev_c, ev_o ++ evs, [], ⟨h_stream, by simpa [List.append_assoc] using h_go⟩,
     .pendingContent sp_block sp_tok sp_tok ev_c (ev_o ++ evs)
       (fun sp_mid h_ssl h_df => by
         simpa [List.append_assoc] using h_route sp_tok evs hT sp_mid h_ssl (h_back _ h_df))
-      (GStar.nil _) (fun _ => h_gate) h_off h_nd, h_corr, nofun⟩
+      (GStar.nil _) (fun _ => h_gate) h_off h_nd h_last, h_corr, nofun⟩
 
 -- The fold's step, both faces read: staying inside keeps the state; the base close is `TDepth0`.
 example {sp : SurfPos} {sc s' : ScannerState} (h : scanNextToken sc = .ok (some s'))
@@ -24538,7 +24538,7 @@ example (hP : TPendingNode sp_start sc false sp_block sp_scan ev_c ev p) :
       (ev = [.endDocument] ∧ SCDocumentEnd sp_block sp_scan ∧
         L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TDocStream sp_start sc sp_mid (ev_c ++ ev)) ∧
-        GStar SSWhite sp_gram sp_scan ∧ 0 < sc.offset) :=
+        GStar SSWhite sp_gram sp_scan ∧ 0 < sc.offset ∧ NodeLast sc) :=
   TPendingNode.contentPark (c := '[') hP (by decide)
 
 example (hP : TPendingNode sp_start sc false sp_block sp_scan ev_c ev p) :=
@@ -24614,7 +24614,7 @@ lemma park_side {sp_start sp_block sp_scan : SurfPos} {sc : ScannerState} {ev_c 
     (∃ j, j ≤ m ∧ TPendingNode.ContentPark (TDocStream sp_start sc) sp_scan '[' ev_c j ev ∧
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc j ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TDocStream sp_start sc sp_mid (ev_c ++ ev)) ∧
-        GStar SSWhite sp_gram sp_scan ∧ 0 < sc.offset) := by
+        GStar SSWhite sp_gram sp_scan ∧ 0 < sc.offset ∧ NodeLast sc) := by
   rcases TPendingNode.contentPark (c := '[') hP (by decide) with ⟨j, hp, hf, hn, _⟩ | ⟨_, h0, _⟩ | ⟨he, _⟩ | h
   · exact .inl ⟨j, h_max j hf, hp, hf, hn⟩
   · exact absurd h0 h_col
@@ -24638,7 +24638,7 @@ example (s : ScannerState) (h : P158.stateAt "- [a]" 1 = some s) (ev_o : List Ev
     (∃ j, j ≤ 1 ∧ TPendingNode.ContentPark (TDocStream ⟨"- [a]".toList, 0⟩ s) ⟨[' ', '[', 'a', ']'], 1⟩ '[' [] j ev_o ∧
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor s j ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TDocStream ⟨"- [a]".toList, 0⟩ s sp_mid ([] ++ ev_o)) ∧
-        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 1⟩ ∧ 0 < s.offset) := by
+        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 1⟩ ∧ 0 < s.offset ∧ NodeLast s) := by
   obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "- [a]" 1 1 = true)
   exact park_side (.pendingBlock ⟨"- [a]".toList, 0⟩ _ 0 [] ev_o h_close hf hn
     (nodir_of_at h (by native_decide : nodirAt "- [a]" 1 = true)) rfl
@@ -24652,7 +24652,7 @@ example (s : ScannerState) (h : P158.stateAt "k: [a]" 2 = some s) (ev_o : List E
     (∃ j, j ≤ 1 ∧ TPendingNode.ContentPark (TDocStream ⟨"k: [a]".toList, 0⟩ s) ⟨[' ', '[', 'a', ']'], 2⟩ '[' [] j ev_o ∧
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor s j ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TDocStream ⟨"k: [a]".toList, 0⟩ s sp_mid ([] ++ ev_o)) ∧
-        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 2⟩ ∧ 0 < s.offset) := by
+        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 2⟩ ∧ 0 < s.offset ∧ NodeLast s) := by
   obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "k: [a]" 2 1 = true)
   exact park_side (.pendingMapValue ⟨"k: [a]".toList, 0⟩ _ 0 [] ev_o h_close hf hn
     (nodir_of_at h (by native_decide : nodirAt "k: [a]" 2 = true))) (by decide) h_ev hmax
@@ -24668,7 +24668,7 @@ example (s : ScannerState) (h : P158.stateAt "&x [a]" 1 = some s) (sp_node sp_p 
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor s j ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid →
           TDocStream ⟨"&x [a]".toList, 0⟩ s sp_mid ([] ++ ([.beginDocument] ++ ev_p))) ∧
-        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 2⟩ ∧ 0 < s.offset) := by
+        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 2⟩ ∧ 0 < s.offset ∧ NodeLast s) := by
   obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "&x [a]" 1 0 = true)
   exact park_side (.pendingProps ⟨"&x [a]".toList, 0⟩ _ sp_node sp_p 0 [] [.beginDocument] ev_p h_sep h_props
     h_route hf hn (nodir_of_at h (by native_decide : nodirAt "&x [a]" 1 = true))) (by decide) (by simp) hmax
@@ -24680,7 +24680,7 @@ example (s : ScannerState) (h : P158.stateAt "--- [a]" 1 = some s) :
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor s j ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid →
           TDocStream ⟨"--- [a]".toList, 0⟩ s sp_mid ([] ++ [.beginDocument])) ∧
-        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 3⟩ ∧ 0 < s.offset) := by
+        GStar SSWhite sp_gram ⟨[' ', '[', 'a', ']'], 3⟩ ∧ 0 < s.offset ∧ NodeLast s) := by
   obtain ⟨hf, hn, hmax⟩ := floor_of_at h (by native_decide : floorAt "--- [a]" 1 0 = true)
   have hl : "--- [a]".toList = ['-', '-', '-', ' ', '[', 'a', ']'] := by decide
   refine park_side (.pendingDocStart ⟨"--- [a]".toList, 0⟩ _ [] [] (fun sp_end eb hb _ => ?_) hf hn
@@ -24697,7 +24697,7 @@ example (s : ScannerState) (h : P158.stateAt "[a]" 0 = some s)
     (h_key : s.simpleKeyAllowed = true) :
     ((⟨"[a]".toList, 0⟩ : SurfPos).col = 0 ∧ ([] : List Event) = []) ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TDocStream ⟨"[a]".toList, 0⟩ s sp_mid ([] ++ [])) ∧
-        GStar SSWhite sp_gram ⟨"[a]".toList, 0⟩ ∧ 0 < s.offset) := by
+        GStar SSWhite sp_gram ⟨"[a]".toList, 0⟩ ∧ 0 < s.offset ∧ NodeLast s) := by
   have hnic : (match P158.stateAt "[a]" 0 with | some s => s.needIndentCheck | none => false) = true := by
     native_decide
   rw [h] at hnic
@@ -24718,7 +24718,7 @@ example (s : ScannerState) (sp_start sp_block sp_scan : SurfPos) (ev_c : List Ev
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor s m ∧ L4YAML.Proofs.StreamAccum.NextIsSep s) ∨
       SCDocumentEnd sp_block sp_scan ∨
       (∃ sp_gram, (∀ sp_mid, SSLComments sp_gram sp_mid → TDocStream sp_start s sp_mid (ev_c ++ [.endDocument])) ∧
-        GStar SSWhite sp_gram sp_scan ∧ 0 < s.offset) := by
+        GStar SSWhite sp_gram sp_scan ∧ 0 < s.offset ∧ NodeLast s) := by
   rcases TPendingNode.contentPark (c := '[') (TPendingNodeF.pendingDocEnd (sp_start := sp_start) (sc := s)
     sp_block sp_scan ev_c h_marker h_line h_next h_dir h_key) (by decide) with ⟨m, hp, hf, hn, _⟩ | ⟨_, _, he, _⟩ | ⟨_, hm, _⟩ | h
   · exact .inl ⟨m, hp, hf, hn⟩
@@ -27183,6 +27183,24 @@ def testMarkerArm (state : IO.Ref TestCollector) : IO Unit := do
     s!"{repr P185.corpus.2}"
   check state "P185 G5 fixtures: acceptance, marker steps by side, the events reading" P185.g5
 end P185Test
+namespace P269
+/-- `NodeLast`, decided on a state. -/
+def nodeLastB (sc : ScannerState) : Bool :=
+  match sc.tokens.back? with
+  | some t => (match t.val with
+    | .flowSequenceEnd | .flowMappingEnd => true
+    | v => v.isNodeBody)
+  | none => false
+lemma nodeLast_of {sc : ScannerState} (h : nodeLastB sc = true) :
+    L4YAML.Proofs.Serialization.TraceOf.StreamBridge.NodeLast sc := by
+  unfold nodeLastB at h
+  cases hb : sc.tokens.back? with
+  | none => simp [hb] at h
+  | some t =>
+    refine ⟨t, hb, ?_⟩
+    rw [hb] at h
+    cases hv : t.val <;> simp_all
+end P269
 namespace P186
 /-! **Priority 186 (item 586): the content arm of `ScanTraceGap.block`.**  `content_of_depth0`'s premise
 (`ContentStep`) and its residue (`ContentResidue`), read off the scanner on the accepted corpus. -/
@@ -27362,7 +27380,8 @@ example : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr (P185.secondStep startAIn
 example : TSLYamlStream ⟨aInp.toList, 0⟩ (P182.afterSeedStep aInp) ⟨aInp.toList, 0⟩ [] [] [] ∧
     TPendingNode ⟨aInp.toList, 0⟩ (P182.afterSeedStep aInp) false ⟨aInp.toList, 0⟩ ⟨[], 1⟩ [] [] [] := by
   refine ⟨⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .pendingContent _ _ ⟨[], 1⟩ [] [] (fun sp_mid h_ssl => ?_) (.nil _) ?_ (by native_decide) (by native_decide)⟩
+    .pendingContent _ _ ⟨[], 1⟩ [] [] (fun sp_mid h_ssl => ?_) (.nil _) ?_ (by native_decide) (by native_decide)
+      (P269.nodeLast_of (sc := P182.afterSeedStep aInp) (by native_decide))⟩
   · intro _
     change TLYamlStream ⟨['a'], 0⟩ _ _
     exact .single _ _ _ _ [] [] (.nil _) (.some _ _ _ (.bare _ _ _ (.mk _ _ _
@@ -27383,7 +27402,7 @@ example : TSLYamlStream ⟨startAInp.toList, 0⟩ (P185.secondStep startAInp).2 
       [] [.beginDocument] [] := by
   refine ⟨⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
     .pendingContent _ _ ⟨[], 1⟩ [] [.beginDocument] (fun sp_mid h_ssl => ?_) (.nil _) ?_ (by native_decide)
-      (by native_decide)⟩
+      (by native_decide) (P269.nodeLast_of (sc := (P185.secondStep startAInp).2) (by native_decide))⟩
   · intro _
     change TLYamlStream ⟨['-', '-', '-', '\n', 'a'], 0⟩ _ _
     exact .single _ _ _ _ [.beginDocument] [] (.nil _) (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨['\n', 'a'], 3⟩ _ []
@@ -36076,9 +36095,9 @@ a white run and a character that is neither white, a break nor `#`: no `[79]` st
 stream it asks for is never owed. -/
 lemma openFinished_vacuous {sp_start : SurfPos} {sc : ScannerState} {c : Char} {rest ws : List Char} {col : Nat}
     (h : ScannerSurfCorr sc ⟨ws ++ c :: rest, col⟩) (hoff : 0 < sc.offset)
-    (hw : ∀ w ∈ ws, W w) (h0 : col ≠ 0) (hc : ¬ W c) (hn : c ≠ '\n') (hr : c ≠ '\r') (hh : c ≠ '#') :
-    OpenFinished sp_start sc :=
-  ⟨_, _, h, fun _ hx => (no_comments hw h0 hc hn hr hh hx).elim, .nil _, hoff⟩
+    (hw : ∀ w ∈ ws, W w) (h0 : col ≠ 0) (hc : ¬ W c) (hn : c ≠ '\n') (hr : c ≠ '\r') (hh : c ≠ '#')
+    (hl : NodeLast sc) : OpenFinished sp_start sc :=
+  ⟨_, _, h, fun _ hx => (no_comments hw h0 hc hn hr hh hx).elim, .nil _, hoff, hl⟩
 
 /-- The first character behind the white run at the cursor, with the run's length. -/
 def behindWhites (sc : ScannerState) : Nat → Nat → Option (Nat × Char)
@@ -36087,7 +36106,7 @@ def behindWhites (sc : ScannerState) : Nat → Nat → Option (Nat × Char)
     | some c => if c == ' ' || c == '\t' then behindWhites sc f (k+1) else some (k, c)
     | none => none
 
-/-- `openFinished_vacuous`'s premises, read off the state. -/
+/-- `openFinished_vacuous`'s premises but `NodeLast` (item 669 adds it; `P269.free` reads both). -/
 def vac (sc : ScannerState) : Bool :=
   0 < sc.offset && sc.col != 0 &&
     match behindWhites sc 4096 0 with
@@ -36137,6 +36156,63 @@ example {s' : SurfPos} : ¬ SSLComments ⟨[' ', 'b'], 2⟩ s' :=
 example : SSLComments ⟨['\n', 'b'], 2⟩ ⟨['b'], 0⟩ :=
   .withComment _ _ _ (.noSep _ _ (.break _ _ (.lf _ _))) (.nil _)
 end P267
+namespace P269
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+/-! **Priority 269 (item 669): `OpenFinished` and the finished-content parks ask for a node's last
+token.**  `NodeLast` refutes the side behind an indicator, a property or a marker; what it leaves free
+is counted per arm, by the token behind the cursor and by whether the `:` inherits its key. -/
+/-- The side is refuted where the last token is not a node's last. -/
+example {sp_start : SurfPos} {sc : ScannerState} (h : ¬ NodeLast sc) : ¬ OpenFinished sp_start sc :=
+  fun ⟨_, _, _, _, _, _, hl⟩ => h hl
+/-- Control: `NodeLast` is false on the empty token list, and on the state behind `a:`. -/
+example {sc : ScannerState} (h : sc.tokens = #[]) : ¬ NodeLast sc := fun ⟨_, hb, _⟩ => by simp [h] at hb
+/-- `openFinished_vacuous`'s premises, all of them, read off the state. -/
+def free (sc : ScannerState) : Bool := P267.vac sc && nodeLastB sc
+/-- Per arm of the block steps: (steps; park state where the side is still free; of those, behind a
+flow close; of those, a `:` whose key is not saved at the `:` itself). -/
+def tally (rows : List String) : List (String × Nat × Nat × Nat × Nat) := Id.run do
+  let mut m : List (String × Nat × Nat × Nat × Nat) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          let arm := P180.armOf pre post
+          let v := if free pre then 1 else 0
+          let w := if free pre && (match pre.tokens.back? with
+            | some t => !t.val.isNodeBody
+            | none => false) then 1 else 0
+          let k := match scanNextToken_preprocess pre with
+            | .ok (some (prep, _)) =>
+              if free pre && arm == "colon" && prep.simpleKey.pos.offset != prep.offset then 1 else 0
+            | _ => 0
+          m := match m.find? (·.1 == arm) with
+            | some _ => m.map fun (a, n, x, y, z) => if a == arm then (a, n+1, x+v, y+w, z+k) else (a, n, x, y, z)
+            | none => m ++ [(arm, 1, v, w, k)]
+    | none => pure ()
+  return m
+def corpus := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- the 1260 block steps: the side is free before 122, all `:` whose key is inherited (item 663's 122),
+-- 6 of them behind a flow close; no content, `-` or `?` step is left on it (`P267`: 337, 13, 2)
+#guard corpus == [("content", 666, 0, 0, 0), ("colon", 171, 122, 6, 122), ("docStart", 115, 0, 0, 0),
+  ("docEnd", 97, 0, 0, 0), ("dash", 118, 0, 0, 0), ("question", 29, 0, 0, 0), ("directive", 64, 0, 0, 0)]
+def total (f : String × Nat × Nat × Nat × Nat → Nat) : Nat := (corpus.map f).foldl (· + ·) 0
+def g1 : Bool := total (·.2.1) == 1260 && total (·.2.2.1) == 122 && total (·.2.2.2.1) == 6 &&
+  total (·.2.2.2.2) == 122
+-- controls: before `b` of `a: b` the side was free (`P267`) and is not; before the `:` it stays free;
+-- a self-saved `:` is not on it
+def g2 : Bool := tally ["a: b"] == [("content", 2, 0, 0, 0), ("colon", 1, 1, 0, 1)] &&
+  P267.tally ["a: b"] == [("content", 2, 1, 1, 1), ("colon", 1, 1, 0, 1)] &&
+  tally ["[a]: b"] == [("colon", 1, 1, 1, 1), ("content", 1, 0, 0, 0)] &&
+  tally ["? a\n: b"] == [("question", 1, 0, 0, 0), ("content", 2, 0, 0, 0), ("colon", 1, 0, 0, 0)]
+#guard g1 && g2
+end P269
+namespace P269Test
+def testNodeLast (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P269 G1 the 1260 block steps: with `NodeLast` the side is free before 122, all inherited-key `:`, 6 behind a flow close" P269.g1
+  check state "P269 G2 controls: `b` of `a: b` leaves the side, its `:` stays; a self-saved `:` is off it" P269.g2
+end P269Test
 namespace P267Test
 def testOpenFinished (state : IO.Ref TestCollector) : IO Unit := do
   check state "P267 G1 the 1260 block steps: `OpenFinished` holds outright before 477, 529 landings off column 0" P267.g1
@@ -36820,6 +36896,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P264Test.testShapePerRefusal state
   P265Test.testExceptionsByCause state
   P267Test.testOpenFinished state
+  P269Test.testNodeLast state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
