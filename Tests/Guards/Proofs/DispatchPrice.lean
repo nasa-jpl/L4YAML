@@ -256,7 +256,8 @@ def readDecl (prods : Std.HashSet Name) (n : Name) : MetaM R := do
 -- 2026-12-13 (item 647): prodTyped 180 → 182 — `DocStream` (a stream under its `[206]` premise) and the abbreviation `PendingNode` beside the
 -- now-parameterized `PendingNodeF` (StreamAccum); neither is a production.  prodSurf 96 → 97 — `SForbiddenFree` moved into
 -- `L4YAML/Surface/Document.lean`, where `SLBareDocument.mk` reads it.
-def expectedAlphabet : String := "prodTyped=182 prodSurf=97 prodSpec=58"
+-- Item 673: prodTyped 182 → 183, prodSurf 97 → 98 — `TagHandleRun` (`[89]` on `SLDirective.tag`).
+def expectedAlphabet : String := "prodTyped=183 prodSurf=98 prodSpec=58"
 -- 133 → 137 on 2026-10-23: the four narrowed relations of `Proofs.Production.Acceptance.Quoted`
 -- (`DQCharOk`, `SQCharOk`, `SCDoubleQuotedOk`, `SCSingleQuotedOk`); not under `Surface`, no rule tag.
 

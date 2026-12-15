@@ -36149,6 +36149,11 @@ def g1 : Bool := ["%TAG ! a\n---", "%TAG !! a\n---", "%TAG !e! a\n---", "%TAG\n-
     "%TAG !e_! a\n---", "%TAG !!! a\n---", "%TAG e! a\n---"].map refused ==
   [false, false, false, true, true, true, true, true]
 #guard g1
+
+/-- G2: `[93] ns-tag-prefix` is NOT narrowed — the scanner accepts an empty prefix (`%TAG !e!⏎---`), and
+`SLDirective.tag` keeps `GStar` there, so both sides agree and both are wider than YAML 1.2.2. -/
+def g2 : Bool := ["%TAG !e!\n---", "%TAG !\n---", "%TAG !!\n---"].map refused == [false, false, false]
+#guard g2
 end P273
 
 namespace P267

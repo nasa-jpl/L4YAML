@@ -328,7 +328,8 @@ says which side a production falls on. -/
 def expectedSupply : String :=
 -- 2026-10-24 ([148]/[149] JSON-key adjacent value): `productions` 94 → 96, `withSuffixLemma` 86 → 88; `missing` unchanged.
 -- Item 647: `SForbiddenFree` (`[207]`'s span condition, typed like a production, not one) is read as a missing document-layer production.
-  "productions=97 withSuffixLemma=88 missing=9 documentLayerMissing=2"
+-- Item 673: `TagHandleRun` (`[89]` on `SLDirective.tag`), with its suffix lemma `tagHandleRun_suffix`.
+  "productions=98 withSuffixLemma=89 missing=9 documentLayerMissing=2"
 
 run_cmd Command.liftTermElabM do
   let env ← getEnv
