@@ -3032,9 +3032,6 @@ lemma TFrames0At.back_step {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c
   obtain ⟨_, _, _, _, _, _, _, _, h_corr, _⟩ := id hT
   exact h.back (docFree_back h_corr h_ok h_pre hnb)
 
-lemma TFrames0.at {sp_start : SurfPos} {sc : ScannerState} (h : TFrames0 sp_start sc) :
-    TFrames0At sp_start sc sc := h
-
 /-- A block-context content step that ends at a line's start (a block scalar) re-arms the simple key. -/
 lemma lineStart_of_content {sc s_prep s' : ScannerState} {c : Char} (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))

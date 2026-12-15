@@ -287,12 +287,13 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `whites_chars_col`, `LineStartLanding.offset_le`.  A-orphan 92 → 93: `offset_le` has test callers only
 -- (`P263`); it leaves the orphans when a library lemma refutes the side.  Awaits the owner's approval.
 -- 2026-12-14 (item 669): two moves in one re-pin.  (a) Item 666 left the pin where item 663 put it: read on its
--- tree, population +21, unreached +21, A-campaign 1458 → 1479, A-orphan 93 → 94 (the `[206]` transports; which
--- declaration is the new orphan was not read).  (b) Item 669: population +3, unreached +3, A-campaign 1479 → 1482 —
--- `NodeLast`, `nodeLast_of_content`, `nodeLast_of_flowClose` (called by the content steps and `flow_fold_step`,
--- themselves unreached).  A-orphan stays 94.  The 93 → 94 of (a) awaits the owner's approval.
+-- tree, population +21, unreached +21, A-campaign 1458 → 1479, A-orphan 93 → 94 (the `[206]` transports; the
+-- orphan was `TFrames0.at`, referenced by nothing).  (b) Item 669: `TFrames0.at` deleted (population −1,
+-- A-campaign −1, A-orphan back to 93); `NodeLast`, `nodeLast_of_content`, `nodeLast_of_flowClose` in (population
+-- +3, unreached +3, A-campaign +3; called by the content steps and `flow_fold_step`, themselves unreached).
+-- No directed move against item 663's pin.
 def expectedDeadCensus : String :=
-  "population=14631 thm=10621 def=2610 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6282 thm=4491 A-campaign=1482 A-orphan=94 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
+  "population=14630 thm=10620 def=2610 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6281 thm=4490 A-campaign=1481 A-orphan=93 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
