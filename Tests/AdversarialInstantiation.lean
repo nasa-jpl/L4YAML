@@ -30047,9 +30047,7 @@ lemma aB_open {p1 t1 p2 s2 : ScannerState}
     TFrames0 ⟨aB.toList, 0⟩ s2 ∨
       (∃ sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p2 sp_prep ∧ sp_prep.col = p2.col ∧
         ∃ sp_l, sp_l.col = 0 ∧ GStar SSWhite sp_l sp_prep) ∨
-      ∃ sp_prep sp_l, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p1 sp_prep ∧ GStar SSWhite sp_l sp_prep ∧
-        (sp_l.col ≠ 0 ∨ ∃ sa sb, GStar SSWhite sp_l sa ∧ SSWhite sa sb ∧ sa.chars.head? = some '\t' ∧
-          GStar SSWhite sb sp_prep) := by
+      KeyWhiteRun (scanSeed aB) p1 := by
   have he1 := P205.prepS_eq h_pre1
   have ht1 : t1 = s1 := by
     have h := h_c1.2.2
@@ -34588,11 +34586,14 @@ def g1 : Bool := corpus.1 == 171 && corpus.2.1 + corpus.2.2.1 == 171 && corpus.2
 -- control: a `:` at a line's start is not refuted by offsets, one on its key's line is
 def g2 : Bool := sides ["? a\n: b"] == (1, 0, 1, 1, 1) && sides ["a: b"] == (1, 1, 0, 0, 0)
 
-/-- Not fixed here: `KeyResidue`'s white-run side holds at every landing off column 0, on the empty
-run from the landing itself. -/
-lemma keyResidue_vacuous {sp : SurfPos} {sc s_prep : ScannerState} {sp_prep : SurfPos}
-    (h : ScannerSurfCorr s_prep sp_prep) (hc : s_prep.col ≠ 0) : KeyResidue sp sc s_prep :=
-  .inr (.inr (.inl ⟨sp_prep, sp_prep, h, .nil _, .inl (by rw [h.col_eq]; exact hc)⟩))
+/-- `KeyResidue`'s white-run side as it stood before item 673 holds at every landing off column 0, on
+the empty run from the landing itself (the side is `KeyWhiteRun` since). -/
+lemma keyResidue_vacuous {s_prep : ScannerState} {sp_prep : SurfPos}
+    (h : ScannerSurfCorr s_prep sp_prep) (hc : s_prep.col ≠ 0) :
+    ∃ sp_prep sp_l, ScannerSurfCorr s_prep sp_prep ∧ GStar SSWhite sp_l sp_prep ∧
+      (sp_l.col ≠ 0 ∨ ∃ sa sb, GStar SSWhite sp_l sa ∧ SSWhite sa sb ∧ sa.chars.head? = some '\t' ∧
+        GStar SSWhite sb sp_prep) :=
+  ⟨sp_prep, sp_prep, h, .nil _, .inl (by rw [h.col_eq]; exact hc)⟩
 end P263
 namespace P263Test
 def testColonSide (state : IO.Ref TestCollector) : IO Unit := do
@@ -36314,6 +36315,163 @@ def g2 : Bool := tally ["a: b"] == (1, 0, 0, 0, 0, 0, 1) && tally ["? a\n: b"] =
   tally ["[a]: b"] == (1, 0, 0, 0, 0, 0, 1)
 #guard g1 && g2
 end P271
+namespace P272
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.CouplingBridge
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+/-! **Priority 272 (item 672): `KeyResidue`'s white-run side anchored to the park's input
+(`KeyWhiteRun`).**  The side names the park's cursor or a line start of the park's input, so offsets
+refute it: it holds only where the landing is the park's column plus the bytes walked (the park's own
+line, white space only), or at least its own column past the park (a line start between). -/
+lemma whites_bytes {a b : SurfPos} (h : GStar SSWhite a b) :
+    ∃ ws : List Char, a.chars = ws ++ b.chars ∧ b.col = a.col + ws.length ∧ listByteSize ws = ws.length := by
+  induction h with
+  | nil => exact ⟨[], rfl, rfl, rfl⟩
+  | cons s₁ s₂ s₃ h1 _ ih =>
+    obtain ⟨ws, hw, hc, hb⟩ := ih
+    cases h1 with
+    | space rest col =>
+      exact ⟨' ' :: ws, by simp only at hw; simp [hw], by simp only at hc; simp [hc]; omega,
+        by simp only [listByteSize, hb, List.length_cons]; have : (' ' : Char).utf8Size = 1 := by decide
+           have : ('\t' : Char).utf8Size = 1 := by decide
+           omega⟩
+    | tab rest col =>
+      exact ⟨'\t' :: ws, by simp only at hw; simp [hw], by simp only at hc; simp [hc]; omega,
+        by simp only [listByteSize, hb, List.length_cons]; have : (' ' : Char).utf8Size = 1 := by decide
+           have : ('\t' : Char).utf8Size = 1 := by decide
+           omega⟩
+/-- **`KeyWhiteRun` is the scanner's to refute**: on it the landing is on the park's line across white
+space (column and offset move together, the park off column 0), or a line start of the park's input
+stands between (the landing at least its column past the park). -/
+lemma keyWhiteRun_offsets {sc s_prep : ScannerState} (h : KeyWhiteRun sc s_prep)
+    (h_in : s_prep.input = sc.input) :
+    (sc.col ≠ 0 ∧ s_prep.col + sc.offset = sc.col + s_prep.offset) ∨
+      sc.offset + s_prep.col ≤ s_prep.offset := by
+  obtain ⟨sp_scan, sp_prep, sp_l, h₁, h₂, hw, ⟨rfl, hc⟩ | ⟨h0, ⟨t, ht⟩, -⟩⟩ := h
+  · obtain ⟨ws, hws, hcol, hbs⟩ := whites_bytes hw
+    obtain ⟨pre, hpre, hb⟩ := h₁.input_prefix
+    obtain ⟨pre', hpre', hb'⟩ := h₂.input_prefix
+    have : pre' = pre ++ ws := by
+      apply List.append_cancel_right (bs := sp_prep.chars)
+      rw [← hpre', h_in, hpre, hws]; simp
+    refine .inl ⟨by rw [← h₁.col_eq]; exact hc, ?_⟩
+    rw [← hb, ← hb', this, listByteSize_append, ← h₂.col_eq, ← h₁.col_eq, hcol, hbs]
+    omega
+  · exact .inr (LineStartLanding.offset_le ⟨sp_scan, sp_prep, sp_l, h₁, h₂, h0, ⟨t, ht⟩, hw⟩ h_in)
+/-- **The line-start side names a tab of the input**: on `KeyWhiteRun` off the park's own line, the
+landing's column of characters before it are the input's and hold a tab. -/
+lemma keyWhiteRun_tab {sc s_prep : ScannerState} (h : KeyWhiteRun sc s_prep)
+    (h_off : sc.col = 0 ∨ s_prep.col + sc.offset ≠ sc.col + s_prep.offset)
+    (h_in : s_prep.input = sc.input) :
+    ∃ pre ws rest, s_prep.input.toList = pre ++ ws ++ rest ∧ listByteSize (pre ++ ws) = s_prep.offset ∧
+      ws.length = s_prep.col ∧ '\t' ∈ ws := by
+  rcases keyWhiteRun_offsets h h_in with ⟨h1, h2⟩ | -
+  · rcases h_off with h3 | h3
+    · exact absurd h3 h1
+    · exact absurd h2 h3
+  obtain ⟨sp_scan, sp_prep, sp_l, h₁, h₂, hw, ⟨rfl, hc⟩ | ⟨h0, ⟨t, ht⟩, sa, sb, hw1, hs, hh, hw2⟩⟩ := h
+  · obtain ⟨ws, hws, hcol, hbs⟩ := whites_bytes hw
+    obtain ⟨pre, hpre, hb⟩ := h₁.input_prefix
+    obtain ⟨pre', hpre', hb'⟩ := h₂.input_prefix
+    have : pre' = pre ++ ws := by
+      apply List.append_cancel_right (bs := sp_prep.chars)
+      rw [← hpre', h_in, hpre, hws]; simp
+    have hne : sc.col ≠ 0 := by rw [← h₁.col_eq]; exact hc
+    have heq : s_prep.col + sc.offset = sc.col + s_prep.offset := by
+      rw [← hb, ← hb', this, listByteSize_append, ← h₂.col_eq, ← h₁.col_eq, hcol, hbs]; omega
+    rcases h_off with h3 | h3
+    · exact absurd h3 hne
+    · exact absurd heq h3
+  · obtain ⟨w1, hw1c, -, -⟩ := whites_bytes hw1
+    obtain ⟨w2, hw2c, -, -⟩ := whites_bytes hw2
+    obtain ⟨pre, hpre, -⟩ := h₁.input_prefix
+    obtain ⟨pre', hpre', hb'⟩ := h₂.input_prefix
+    have hsa : sa.chars = '\t' :: sb.chars := by
+      cases hs with
+      | space rest col => simp at hh
+      | tab rest col => rfl
+    obtain ⟨wl, hwl, hcl, -⟩ := whites_bytes hw
+    have hwl' : wl = w1 ++ '\t' :: w2 := by
+      apply List.append_cancel_right (bs := sp_prep.chars)
+      rw [← hwl, hw1c, hsa, hw2c]; simp
+    have hp : pre' = (pre ++ t) ++ wl := by
+      apply List.append_cancel_right (bs := sp_prep.chars)
+      rw [← hpre', h_in, hpre, ← ht, hwl]; simp
+    exact ⟨pre ++ t, wl, sp_prep.chars, by rw [← hp]; exact hpre', by rw [← hp]; exact hb',
+      by rw [← h₂.col_eq, hcl, h0]; omega, by rw [hwl']; simp⟩
+/-- The side is refuted by two offset comparisons. -/
+def refuted (pre prep : ScannerState) : Bool :=
+  !(pre.col != 0 && prep.col + pre.offset == pre.col + prep.offset) &&
+    !(decide (pre.offset + prep.col ≤ prep.offset))
+example {sc s_prep : ScannerState} (h_in : s_prep.input = sc.input) (h : refuted sc s_prep = true) :
+    ¬ KeyWhiteRun sc s_prep := fun hk => by
+  simp only [refuted, Bool.and_eq_true, Bool.not_eq_true', Bool.and_eq_false_iff, bne_eq_false_iff_eq,
+    beq_eq_false_iff_ne, decide_eq_false_iff_not] at h
+  rcases keyWhiteRun_offsets hk h_in with ⟨h1, h2⟩ | h1
+  · rcases h.1 with h3 | h3
+    · exact h1 h3
+    · exact h3 h2
+  · exact h.2 h1
+/-- The characters before a byte offset. -/
+def before (cs : List Char) (off : Nat) : List Char := Id.run do
+  let mut acc : List Char := []
+  let mut n := 0
+  for c in cs do
+    if n < off then
+      acc := acc ++ [c]
+      n := n + c.utf8Size
+  return acc
+/-- `keyWhiteRun_tab`'s conclusion read on a state: a tab among the landing's column of characters
+before it.  Computed beside the lemma, not derived from it. -/
+def tabB (prep : ScannerState) : Bool :=
+  let pre := before prep.input.toList prep.offset
+  (pre.drop (pre.length - prep.col)).contains '\t'
+/-- Per arm of the block steps: (steps; landings off column 0, where the old side was free
+(`P263.keyResidue_vacuous`); the anchored side off both readings; on the park's line across the
+bytes walked; behind a line start with a tab in the landing's column of characters). -/
+def tally (rows : List String) : List (String × Nat × Nat × Nat × Nat × Nat) := Id.run do
+  let mut m : List (String × Nat × Nat × Nat × Nat × Nat) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, _)) =>
+            let arm := P180.armOf pre post
+            let b (x : Bool) : Nat := if x then 1 else 0
+            let same := pre.col != 0 && prep.col + pre.offset == pre.col + prep.offset
+            let ls := decide (pre.offset + prep.col ≤ prep.offset)
+            let tb := !same && ls && tabB prep
+            let v := (b (prep.col != 0), b (!same && !tb), b same, b tb)
+            m := match m.find? (·.1 == arm) with
+              | some _ => m.map fun (a, n, x, y, z, w) =>
+                  if a == arm then (a, n+1, x+v.1, y+v.2.1, z+v.2.2.1, w+v.2.2.2) else (a, n, x, y, z, w)
+              | none => m ++ [(arm, 1, v.1, v.2.1, v.2.2.1, v.2.2.2)]
+          | _ => pure ()
+    | none => pure ()
+  return m
+def corpus := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- the 1260 block steps: the old side was free at 529 landings; the anchored side reads the park's own
+-- line before 477 and a tab behind a line start before 0; it is off both readings before 783
+#guard corpus == [("content", 666, 368, 329, 337, 0), ("colon", 171, 127, 46, 125, 0),
+  ("docStart", 115, 0, 115, 0, 0), ("docEnd", 97, 0, 97, 0, 0), ("dash", 118, 31, 105, 13, 0),
+  ("question", 29, 3, 27, 2, 0), ("directive", 64, 0, 64, 0, 0)]
+def total (f : String × Nat × Nat × Nat × Nat × Nat → Nat) : Nat := (corpus.map f).foldl (· + ·) 0
+def g1 : Bool := total (·.2.1) == 1260 && total (·.2.2.1) == 529 && total (·.2.2.2.1) == 783 &&
+  total (·.2.2.2.2.1) == 477 && total (·.2.2.2.2.2) == 0
+-- controls: `b` of `a: b` is on the park's line; `b` of `-⏎ ⇥b` and of `a:⏎ ⇥b` stands behind a tab of
+-- its line; `y` of `x⏎⇥y` is the same scalar's (no step lands there)
+def g2 : Bool := tally ["a: b"] == [("content", 2, 1, 1, 1, 0), ("colon", 1, 1, 0, 1, 0)] &&
+  tally ["-\n \tb"] == [("dash", 1, 0, 1, 0, 0), ("content", 1, 1, 0, 0, 1)] &&
+  tally ["a:\n \tb"] == [("content", 2, 1, 1, 0, 1), ("colon", 1, 1, 0, 1, 0)] &&
+  tally ["x\n\ty"] == [("content", 1, 0, 1, 0, 0)]
+#guard g1 && g2
+end P272
+namespace P272Test
+def testKeyWhiteRun (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P272 G1 the 1260 block steps: the anchored white-run side on the park's line before 477, behind a tab before 0, off both before 783" P272.g1
+  check state "P272 G2 controls: `a: b` on the park's line; `-⏎ ⇥b`, `a:⏎ ⇥b` behind a tab" P272.g2
+end P272Test
 namespace P271Test
 def testColonGuard (state : IO.Ref TestCollector) : IO Unit := do
   check state "P271 G1 the 171 block `:` steps: the `IndicatorResidue` side's guard is up before 49, `OpenFinished` free under it before 0" P271.g1
@@ -37009,6 +37167,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P267Test.testOpenFinished state
   P269Test.testNodeLast state
   P271Test.testColonGuard state
+  P272Test.testKeyWhiteRun state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
