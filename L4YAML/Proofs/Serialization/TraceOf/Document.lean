@@ -34,6 +34,7 @@ def TLDirective : TRel :=
 inductive TLBareDocument : TRel where
   | mk (s s' : SurfPos) (ev : List Event) :
       TBlockNode 0 .blockIn s s' ev →
+      SForbiddenFree s s' →
       TLBareDocument s s' ev
 
 /-- The part of `[208] l-explicit-document` after `---`. -/
