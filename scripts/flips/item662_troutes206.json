@@ -1,0 +1,80 @@
+{
+ "item": 662,
+ "tag": "T-ROUTES-206-662",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/662-troutes-build.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Serialization/TraceOf/Document.lean",
+   "patches": [
+    {
+     "name": "T_NARROW",
+     "old": [
+      "      TBlockNode 0 .blockIn s s' ev →",
+      "      TLBareDocument s s' ev"
+     ],
+     "new": [
+      "      TBlockNode 0 .blockIn s s' ev →",
+      "      SForbiddenFree s s' →",
+      "      TLBareDocument s s' ev"
+     ],
+     "count": 1
+    }
+   ]
+  },
+  {
+   "file": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+   "patches": [
+    {
+     "name": "SUFFIX_ROUTE_STMT",
+     "old": [
+      "    ∀ sp_m ev_n, TBlockNode 0 .blockIn s₃ sp_m ev_n →",
+      "      TLYamlStream s sp_m (e ++ .endDocument :: ev_n) :=",
+      "  fun sp_m ev_n hb => by"
+     ],
+     "new": [
+      "    ∀ sp_m ev_n, TBlockNode 0 .blockIn s₃ sp_m ev_n → SForbiddenFree s₃ sp_m →",
+      "      TLYamlStream s sp_m (e ++ .endDocument :: ev_n) :=",
+      "  fun sp_m ev_n hb hff => by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "SUFFIX_ROUTE_MK",
+     "old": [
+      "      (TOpt.some _ _ _ (TLAnyDocument.bare _ _ _ (TLBareDocument.mk _ _ _ hb))) (TStar.nil _)"
+     ],
+     "new": [
+      "      (TOpt.some _ _ _ (TLAnyDocument.bare _ _ _ (TLBareDocument.mk _ _ _ hb hff))) (TStar.nil _)"
+     ],
+     "count": 1
+    },
+    {
+     "name": "BARE_ROUTE_STMT",
+     "old": [
+      "    ∀ sp_m ev_n, TBlockNode 0 .blockIn sp sp_m ev_n → TLYamlStream sp_start sp_m ev_n :=",
+      "  fun sp_m ev_n h_bn => by"
+     ],
+     "new": [
+      "    ∀ sp_m ev_n, TBlockNode 0 .blockIn sp sp_m ev_n → SForbiddenFree sp sp_m → TLYamlStream sp_start sp_m ev_n :=",
+      "  fun sp_m ev_n h_bn hff => by"
+     ],
+     "count": 1
+    },
+    {
+     "name": "BARE_ROUTE_MK",
+     "old": [
+      "      (TOpt.some _ _ _ (TLAnyDocument.bare _ _ _ (TLBareDocument.mk _ _ _ h_bn))) (TStar.nil _)"
+     ],
+     "new": [
+      "      (TOpt.some _ _ _ (TLAnyDocument.bare _ _ _ (TLBareDocument.mk _ _ _ h_bn hff))) (TStar.nil _)"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}
