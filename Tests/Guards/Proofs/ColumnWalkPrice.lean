@@ -293,7 +293,7 @@ composition node is a link that is not the first of its arm. -/
 -- `explicitPairJsonAdjacentValue`) add two flow arms.
 -- 2026-10-26 (item 367, `[82]`): `SLDirective` 1 → 3 arms (`yaml`/`tag`/`reserved`), each with its own literal-prefix and digit/handle/uri links: arms 182 → 184, links 356 → 367, twoWalks 886 → 917.
 def expectedPrice : String :=
-  "arms=184 links=368 oneWalk=368 twoWalks=920 defProds=10 defCitations=43"
+  "arms=184 links=369 oneWalk=369 twoWalks=923 defProds=11 defCitations=44"
 -- 2026-10-24 ([148]/[149] JSON-key adjacent value): `arms` 172 → 180, `links`/`oneWalk` 324 → 342, `twoWalks` 800 → 846, `defCitations` 39 → 40.
 
 /-- The two cycles, priced the same way.  `flow` is the one the compiled
