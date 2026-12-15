@@ -36527,7 +36527,8 @@ def corpus := keys (P113.allRows ++ P118.extraRows ++ P135.extraRows)
   ("content/off/docEnd", 2), ("content/same/dash", 3), ("content/off/content", 11),
   ("content/same/content/keyElsewhere", 4), ("content/off/docStart", 4), ("content/same/question", 1)]
 /-- Per inherited-key `:` behind a content step whose landing is off `KeyWhiteRun`: which other sides
-of `KeyResidue` the key's step can still be left on (`fin` = `OpenFinished` free, `ls` = the park at a
+of `KeyResidue` the key's step can still be left on (`fin` = `OpenFinished`'s two state conjuncts, the
+park past the input's start behind a node's last token, `ls` = the park at a
 line start with directives closed, `prop` = the landing on `&` / `!`), or `none`. -/
 def others (rows : List String) : List (String × Nat) := Id.run do
   let mut m : List (String × Nat) := []
@@ -36546,7 +36547,7 @@ def others (rows : List String) : List (String × Nat) := Id.run do
               | .ok (some (pp, _)) =>
                 let same := p.col != 0 && pp.col + p.offset == p.col + pp.offset
                 if !same && !(decide (p.offset + pp.col ≤ pp.offset) && P272.tabB pp) then
-                  let k := (if P269.free p then "fin " else "") ++
+                  let k := (if decide (0 < p.offset) && P269.nodeLastB p then "fin " else "") ++
                     (if p.col == 0 && !p.allowDirectives then "ls " else "") ++
                     (if pp.peek? == some '&' || pp.peek? == some '!' then "prop " else "")
                   m := bump m (if k == "" then "none" else k)
@@ -36556,11 +36557,12 @@ def others (rows : List String) : List (String × Nat) := Id.run do
     | none => pure ()
   return m
 def corpusOthers := others (P113.allRows ++ P118.extraRows ++ P135.extraRows)
--- the 108 off `KeyWhiteRun`: no other side of `KeyResidue` can hold before 107; the park at a line
--- start with directives closed before 1
-#guard corpusOthers == [("none", 107), ("ls ", 1)]
-def g3 : Bool := corpusOthers == [("none", 107), ("ls ", 1)] &&
-  others ["a: b"] == [("none", 1)] && others ["a: b\nc: d"] == [("none", 2)] &&
+-- the 108 off `KeyWhiteRun`: no other side of `KeyResidue` can hold before 97; `OpenFinished`'s state
+-- conjuncts hold before 11, one of them at a line start with directives closed
+#guard corpusOthers == [("none", 97), ("fin ", 10), ("fin ls ", 1)]
+def g3 : Bool := corpusOthers == [("none", 97), ("fin ", 10), ("fin ls ", 1)] &&
+  others ["a: b"] == [("none", 1)] && others ["a: b\nc: d"] == [("none", 1), ("fin ", 1)] &&
+  others ["a:\n  b: c"] == [("none", 2)] &&
   others ["- a: b"] == []
 def count (f : String → Bool) : Nat := ((corpus.filter (f ·.1)).map (·.2)).foldl (· + ·) 0
 def g1 : Bool := count (fun _ => true) == 122 && count (·.startsWith "content/") == 116 &&
@@ -36579,7 +36581,7 @@ namespace P274Test
 def testKeyLanding (state : IO.Ref TestCollector) : IO Unit := do
   check state "P274 G1 the 122 inherited-key `:`: 116 behind a content step, the key's landing off `KeyWhiteRun`'s readings before 108, on the park's line before 8, behind a tab before 0" P274.g1
   check state "P274 G2 controls: `a: b`, `a: b⏎c: d`, `a:⏎  b: c` off the side; `- a: b`, `&x a: b` on the park's line" P274.g2
-  check state "P274 G3 of the 108 keys off `KeyWhiteRun`, no other side of `KeyResidue` can hold before 107 (`a: b`, both keys of `a: b⏎c: d`); the park at a line start with directives closed before 1" P274.g3
+  check state "P274 G3 of the 108 keys off `KeyWhiteRun`, no other side of `KeyResidue` can hold before 97 (`a: b`, the first key of `a: b⏎c: d`); `OpenFinished`'s state conjuncts hold before 11 (the second key of `a: b⏎c: d`)" P274.g3
 end P274Test
 namespace P271Test
 def testColonGuard (state : IO.Ref TestCollector) : IO Unit := do
