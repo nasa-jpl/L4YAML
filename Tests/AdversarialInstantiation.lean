@@ -36681,6 +36681,122 @@ def testYamlOnce (state : IO.Ref TestCollector) : IO Unit := do
   check state "P275 G1 the parser at the run's shapes: one `%YAML` first / last / alone accepted, a second refused at every position" P275.g1
   check state "P275 G2 2957 scan steps: `seenYamlDirective` raised by a `%YAML` step only, lowered by `---` only, never up without `directivesPresent`" P275.g2
 end P275Test
+namespace P272Test
+def testKeyWhiteRun (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P272 G1 the 1260 block steps: the anchored white-run side on the park's line before 477, behind a tab before 0, off both before 783" P272.g1
+  check state "P272 G2 controls: `a: b` on the park's line; `-⏎ ⇥b`, `a:⏎ ⇥b` behind a tab" P272.g2
+end P272Test
+namespace P274
+open L4YAML L4YAML.Scanner
+/-! **Priority 274 (item 674): `KeyWhiteRun` at the key of an inherited key's `:`.**  The 122 block `:`
+with an inherited key, by the step that left the key and, behind a content step, by that step's
+landing against `KeyWhiteRun`'s two readings (`P272.keyWhiteRun_offsets`, `keyWhiteRun_tab`). -/
+def bump (m : List (String × Nat)) (k : String) : List (String × Nat) :=
+  match m.find? (·.1 == k) with
+  | some _ => m.map fun (a, n) => if a == k then (a, n+1) else (a, n)
+  | none => m ++ [(k, 1)]
+/-- Per inherited-key `:`: `flowclose` / `other` by the step before it; behind a content step,
+`content/<same | tab | off>/<the step before the content>`, with `/keyElsewhere` where the saved key is
+not the content's own landing (a property before it). -/
+def keys (rows : List String) : List (String × Nat) := Id.run do
+  let mut m : List (String × Nat) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      let mut prev : Option (ScannerState × ScannerState) := none
+      let mut prev2 : Option (ScannerState × ScannerState) := none
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, _)) =>
+            let inh := prep.simpleKey.pos.offset != prep.offset && prep.simpleKey.possible &&
+              !(match prep.explicitKeyLine with | some l => l != prep.line | none => false)
+            if inh then
+              match prev with
+              | some (p, q) =>
+                if p.flowLevel == 0 && q.flowLevel == 0 && P180.armOf p q == "content" then
+                  match scanNextToken_preprocess p with
+                  | .ok (some (pp, _)) =>
+                    let same := p.col != 0 && pp.col + p.offset == p.col + pp.offset
+                    let ls := decide (p.offset + pp.col ≤ pp.offset)
+                    let tb := !same && ls && P272.tabB pp
+                    let before := match prev2 with
+                      | some (a, b) => if a.flowLevel ≥ 1 then "flow" else P180.armOf a b
+                      | none => "none"
+                    let keyHere := pp.offset == prep.simpleKey.pos.offset
+                    m := bump m ("content/" ++ (if same then "same" else if tb then "tab" else "off") ++
+                      "/" ++ before ++ (if keyHere then "" else "/keyElsewhere"))
+                  | _ => m := bump m "content/nopre"
+                else m := bump m (if p.flowLevel ≥ 1 then "flowclose" else "other")
+              | none => m := bump m "none"
+          | _ => pure ()
+        prev2 := prev
+        prev := some (pre, post)
+    | none => pure ()
+  return m
+def corpus := keys (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- the 122: 6 behind a flow close; 116 behind a content step, 108 off both readings, 8 on the park's line
+-- (3 behind `-`, 1 behind `?`, 4 behind a property that saved the key), 0 behind a tab
+#guard corpus == [("content/off/none", 77), ("flowclose", 6), ("content/off/colon", 12), ("content/off/flow", 2),
+  ("content/off/docEnd", 2), ("content/same/dash", 3), ("content/off/content", 11),
+  ("content/same/content/keyElsewhere", 4), ("content/off/docStart", 4), ("content/same/question", 1)]
+/-- Per inherited-key `:` behind a content step whose landing is off `KeyWhiteRun`: which other sides
+of `KeyResidue` the key's step can still be left on (`fin` = `OpenFinished`'s two state conjuncts, the
+park past the input's start behind a node's last token, `ls` = the park at a
+line start with directives closed, `prop` = the landing on `&` / `!`), or `none`. -/
+def others (rows : List String) : List (String × Nat) := Id.run do
+  let mut m : List (String × Nat) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      let mut prev : Option (ScannerState × ScannerState) := none
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+          match scanNextToken_preprocess pre, prev with
+          | .ok (some (prep, _)), some (p, q) =>
+            let inh := prep.simpleKey.pos.offset != prep.offset && prep.simpleKey.possible &&
+              !(match prep.explicitKeyLine with | some l => l != prep.line | none => false)
+            if inh && p.flowLevel == 0 && q.flowLevel == 0 && P180.armOf p q == "content" then
+              match scanNextToken_preprocess p with
+              | .ok (some (pp, _)) =>
+                let same := p.col != 0 && pp.col + p.offset == p.col + pp.offset
+                if !same && !(decide (p.offset + pp.col ≤ pp.offset) && P272.tabB pp) then
+                  let k := (if decide (0 < p.offset) && P269.nodeLastB p then "fin " else "") ++
+                    (if p.col == 0 && !p.allowDirectives then "ls " else "") ++
+                    (if pp.peek? == some '&' || pp.peek? == some '!' then "prop " else "")
+                  m := bump m (if k == "" then "none" else k)
+              | _ => pure ()
+          | _, _ => pure ()
+        prev := some (pre, post)
+    | none => pure ()
+  return m
+def corpusOthers := others (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- the 108 off `KeyWhiteRun`: no other side of `KeyResidue` can hold before 97; `OpenFinished`'s state
+-- conjuncts hold before 11, one of them at a line start with directives closed
+#guard corpusOthers == [("none", 97), ("fin ", 10), ("fin ls ", 1)]
+def g3 : Bool := corpusOthers == [("none", 97), ("fin ", 10), ("fin ls ", 1)] &&
+  others ["a: b"] == [("none", 1)] && others ["a: b\nc: d"] == [("none", 1), ("fin ", 1)] &&
+  others ["a:\n  b: c"] == [("none", 2)] &&
+  others ["- a: b"] == []
+def count (f : String → Bool) : Nat := ((corpus.filter (f ·.1)).map (·.2)).foldl (· + ·) 0
+def g1 : Bool := count (fun _ => true) == 122 && count (·.startsWith "content/") == 116 &&
+  count (·.startsWith "content/off/") == 108 && count (·.startsWith "content/same/") == 8 &&
+  count (·.startsWith "content/tab/") == 0
+-- controls: the key of `a: b` and of each line of `a: b⏎c: d` is off the side; the compact key of
+-- `- a: b` and the key behind `&x` are on the park's line
+def g2 : Bool := keys ["a: b"] == [("content/off/none", 1)] &&
+  keys ["a: b\nc: d"] == [("content/off/none", 1), ("content/off/content", 1)] &&
+  keys ["- a: b"] == [("content/same/dash", 1)] &&
+  keys ["&x a: b"] == [("content/same/content/keyElsewhere", 1)] &&
+  keys ["a:\n  b: c"] == [("content/off/none", 1), ("content/off/colon", 1)]
+#guard g1 && g2 && g3
+end P274
+namespace P274Test
+def testKeyLanding (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P274 G1 the 122 inherited-key `:`: 116 behind a content step, the key's landing off `KeyWhiteRun`'s readings before 108, on the park's line before 8, behind a tab before 0" P274.g1
+  check state "P274 G2 controls: `a: b`, `a: b⏎c: d`, `a:⏎  b: c` off the side; `- a: b`, `&x a: b` on the park's line" P274.g2
+  check state "P274 G3 of the 108 keys off `KeyWhiteRun`, no other side of `KeyResidue` can hold before 97 (`a: b`, the first key of `a: b⏎c: d`); `OpenFinished`'s state conjuncts hold before 11 (the second key of `a: b⏎c: d`)" P274.g3
+end P274Test
 
 namespace P677
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
@@ -36805,11 +36921,6 @@ lemma iffAt : IffAt "%YAML 1.2\n%YAML 1.2\n---" :=
   P270.iffAt_of_refused _ (by native_decide) twoYaml_not_member
 
 end P677
-namespace P272Test
-def testKeyWhiteRun (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P272 G1 the 1260 block steps: the anchored white-run side on the park's line before 477, behind a tab before 0, off both before 783" P272.g1
-  check state "P272 G2 controls: `a: b` on the park's line; `-⏎ ⇥b`, `a:⏎ ⇥b` behind a tab" P272.g2
-end P272Test
 namespace P271Test
 def testColonGuard (state : IO.Ref TestCollector) : IO Unit := do
   check state "P271 G1 the 171 block `:` steps: the `IndicatorResidue` side's guard is up before 49, `OpenFinished` free under it before 0" P271.g1
@@ -37506,6 +37617,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P269Test.testNodeLast state
   P271Test.testColonGuard state
   P272Test.testKeyWhiteRun state
+  P274Test.testKeyLanding state
   P275Test.testYamlOnce state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
