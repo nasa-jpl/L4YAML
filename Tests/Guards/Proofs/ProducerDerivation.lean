@@ -269,6 +269,8 @@ def readDecl (n : Name) : MetaM Readings := do
 -- (`collectTagSuffixLoop_run`, `collectVerbatimTagLoop_run`, `collectTagHandleLoop_run`, `collectTagPrefixLoop_run`)
 -- read a `ScannerSurfCorr` hypothesis; the stream-conclusion counts are unchanged.
 def expectedCensus : String :=
+-- item 666: corrHyp 755 → 760 — `docFree_of_landing`, `docFree_read`, `free_of_landing`, `docFree_back`
+-- (new) and `flow_route_park` (restated) each take a `ScannerSurfCorr`; the stream-conclusion counts are unchanged.
 -- item 648: corrHyp 742 → 744 — `corr_suffix_of_offset_le` and `scanNextToken_input` each take a
 -- `ScannerSurfCorr`; the stream-conclusion counts are unchanged.
 -- item 635: corrHyp 704 → 705 — `keyScalar_of_dispatch` takes the dispatch state's `ScannerSurfCorr`;
@@ -351,7 +353,7 @@ def expectedCensus : String :=
 -- 2026-12-13 (item 645): corrHyp 734 → 736 — `scanNextToken_scanBase` and `scanLoop_scanBase` (`ForbiddenFree.lean`) hold a cursor tie and conclude a document base, not a stream.
 -- 2026-12-13 (item 644, over item 646): corrHyp 738 → 742 — four more declarations hold a correspondence hypothesis and conclude no stream; read off the diff in item 648: five new holders, `not_breakBetween_of_line` and `advance_crlf_corr` among them, less the deleted `skip_byte_corr`.
 -- 2026-12-13 (item 646): corrHyp 736 → 738 — `ScanBase.extend` and `BaseFree.back` (`ForbiddenFree.lean`) hold a cursor tie and conclude a document base and the `[206]` premise, not a stream.
-  "corrHyp=755 streamConcl=94 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+  "corrHyp=760 streamConcl=94 both=45 free=0 pairConcl=2 held=3 pairAny=9"
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=
