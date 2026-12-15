@@ -295,8 +295,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Re-pinned at item 672: `KeyWhiteRun` in (population +1, def +1, unreached +1, A-campaign +1); A-orphan
 -- 93 → 92 (shrink-only, down): `LineStartLanding.offset_le` left the orphan list, `P272.keyWhiteRun_offsets`
 -- being its first named caller.
+-- Re-pinned at item 673: `TagHandleRun`, `tagHandleRun_of_shaped`, `tagHandleRun_suffix` in (population +3,
+-- thm +2, def +1), all reached; unreached −1, A-campaign −2, D-test-only +1 (`shaped_cases` and
+-- `collectTagHandleDirectiveLoop_chars` moved from `DocBridge.lean` to `StructureProduction.lean`, where
+-- `scanTagDirective_prod` now calls them; which declarations make the −1 / −2 / +1 was not read off the list).
 def expectedDeadCensus : String :=
-  "population=14666 thm=10648 def=2615 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6317 thm=4518 A-campaign=1495 A-orphan=92 C-api=1244 D-test-only=504 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14669 thm=10650 def=2616 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6316 thm=4517 A-campaign=1493 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

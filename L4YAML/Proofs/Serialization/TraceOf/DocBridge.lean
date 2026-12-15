@@ -168,32 +168,6 @@ lemma isAlphanum_or_dash_eq_isWordCharBool (c : Char) :
     have := L4YAML.Proofs.TagShape.wordChar_alnum c h
     simpa using this
 
-/-- The three shapes `isTagHandleShaped` accepts. -/
-lemma shaped_cases (hd : String) (h : isTagHandleShaped hd = true) :
-    hd.toList = ['!'] ∨ hd.toList = ['!', '!'] ∨
-      ∃ w : List Char, w ≠ [] ∧ w.all isWordCharBool = true ∧ hd.toList = '!' :: (w ++ ['!']) := by
-  unfold isTagHandleShaped at h
-  simp only [Bool.or_eq_true, beq_iff_eq] at h
-  rcases h with (rfl | rfl) | h
-  · exact Or.inl rfl
-  · exact Or.inr (Or.inl rfl)
-  · right; right
-    split at h
-    · rename_i rest heq
-      simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-      obtain ⟨⟨hlen, hlast⟩, hall⟩ := h
-      have hne : rest ≠ [] := by intro h0; subst h0; simp at hlen
-      have hsplit := List.dropLast_concat_getLast hne
-      have hlast' : rest.getLast hne = '!' := by
-        have := List.getLast?_eq_some_getLast (l := rest) hne
-        rw [this] at hlast; exact Option.some.inj hlast
-      refine ⟨rest.dropLast, ?_, hall, ?_⟩
-      · intro h0
-        have := List.length_dropLast (xs := rest)
-        rw [h0] at this; simp at this; omega
-      · rw [heq, ← hsplit, hlast']; simp
-    · exact absurd h (by simp)
-
 lemma isNamedHandle_of_named (hd : String) (w : List Char) (hw : w ≠ [])
     (hall : w.all isWordCharBool = true) (hh : hd.toList = '!' :: (w ++ ['!'])) :
     isNamedHandle hd = true := by
@@ -330,72 +304,6 @@ lemma declaredHandle_TAG_line (c : Char) (hc : c = ' ' ∨ c = '\t')
         unfold namedTagDeclarationAfterSep; rw [hdrop]; rfl
       rw [hL, h1]; unfold namedTagDeclarationTail; rw [hspan]
       simp [hd_eq]
-
-/-- `collectTagHandleDirectiveLoop` stores exactly the span it consumes: a run of word chars
-and `!`s, maximal — the next char, if any, is neither. -/
-lemma collectTagHandleDirectiveLoop_chars (fuel : Nat) :
-    ∀ (sc : ScannerState) (sp : SurfPos) (acc : String),
-    ScannerSurfCorr sc sp → sc.inputEnd - sc.offset ≤ fuel →
-    ∃ (run : List Char) (sp' : SurfPos),
-      sp.chars = run ++ sp'.chars ∧
-      (collectTagHandleDirectiveLoop sc acc fuel).1.toList = acc.toList ++ run ∧
-      run.all (fun c => isWordCharBool c || c == '!') = true ∧
-      (∀ c, sp'.chars.head? = some c → (isWordCharBool c || c == '!') = false) ∧
-      GStar (GChar (fun c => isWordCharProp c ∨ c = '!')) sp sp' ∧
-      GNot (GChar (fun c => isWordCharProp c ∨ c = '!')) sp' ∧
-      ScannerSurfCorr (collectTagHandleDirectiveLoop sc acc fuel).2 sp' := by
-  induction fuel with
-  | zero =>
-    intro sc sp acc hcorr hfuel
-    have hpeek := peek_none_of_fuel_zero hfuel
-    have hnil := peek_none_chars_nil hcorr hpeek
-    refine ⟨[], sp, by simp, by simp [collectTagHandleDirectiveLoop], rfl, ?_, GStar.nil _,
-      gnot_gchar_of_peek_none hcorr hpeek,
-      by simpa [collectTagHandleDirectiveLoop] using hcorr⟩
-    intro c hc; rw [hnil] at hc; simp at hc
-  | succ fuel' ih =>
-    intro sc sp acc hcorr hfuel
-    unfold collectTagHandleDirectiveLoop; split
-    · rename_i c hpeek; split
-      · rename_i hcond
-        obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
-        subst hsp_eq
-        have hmore := peek_some_has_more hpeek
-        have hnlb := isWordCharOrBang_not_isLineBreak c hcond
-        have hne_nl : c ≠ '\n' := by intro heq; subst heq; exact hnlb (by decide)
-        have hne_cr : c ≠ '\r' := by intro heq; subst heq; exact hnlb (by decide)
-        have hcorr_adv := advance_non_newline_corr sc c rest hcorr hmore hne_nl hne_cr
-        have hfuel' : sc.advance.inputEnd - sc.advance.offset ≤ fuel' := by
-          have h1 := ScannerProgress.advance_offset_lt sc hmore
-          have h2 : sc.advance.inputEnd = sc.inputEnd := advance_inputEnd sc
-          omega
-        obtain ⟨run, sp', hchars, hacc, hall, hstop, hg, hn, hcorr'⟩ :=
-          ih sc.advance ⟨rest, sc.col + 1⟩ (acc.push c) hcorr_adv hfuel'
-        have hcP : isWordCharProp c ∨ c = '!' := by
-          simp only [Bool.or_eq_true, beq_iff_eq] at hcond
-          rcases hcond with h | h
-          · exact Or.inl ((isWordChar_iff c).mp h)
-          · exact Or.inr h
-        refine ⟨c :: run, sp', ?_, ?_, ?_, hstop, ?_, hn, hcorr'⟩
-        · simp only at hchars; simp [hchars]
-        · rw [hacc, String.toList_push]; simp
-        · simp [hcond, hall]
-        · exact GStar.cons _ _ _ (GChar.mk c rest sc.col hcP) hg
-      · rename_i hcond
-        obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
-        subst hsp_eq
-        have hcF : (isWordCharBool c || c == '!') = false := Bool.not_eq_true _ |>.mp hcond
-        refine ⟨[], _, by simp, by simp, rfl, ?_, GStar.nil _, gnot_gchar_head ?_, hcorr⟩
-        · intro c' hc'; simp only [List.head?_cons, Option.some.injEq] at hc'; subst hc'; exact hcF
-        · intro hP
-          simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hcF
-          rcases hP with h | h
-          · exact absurd ((isWordChar_iff c).mpr h) (by simp [hcF.1])
-          · exact hcF.2 h
-    · rename_i hpeek
-      have hnil := peek_none_chars_nil hcorr hpeek
-      refine ⟨[], sp, by simp, by simp, rfl, ?_, GStar.nil _, gnot_gchar_of_peek_none hcorr hpeek, hcorr⟩
-      intro c hc; rw [hnil] at hc; simp at hc
 
 /-! ## The directive arm -/
 
@@ -692,7 +600,7 @@ lemma scanDirective_trace (sc : ScannerState) (sp : SurfPos)
                   (if isNamedHandle handle then some handle else none) :=
               fun sp'' hl => declaredHandle_span_TAG _ sp'' c hc ws' run s₂.chars hsp hws' hrun hstop2
                 handle hhd hshaped hl
-            refine ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot h_ws2 h_pfx ⟨sp_v, h_wsv, hstop, h_skip⟩ h_esc,
+            refine ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot (tagHandleRun_of_shaped handle hchars_ws hhd hshaped) h_ws2 h_pfx ⟨sp_v, h_wsv, hstop, h_skip⟩ h_esc,
               hcorr', skipToEndOfLine_at_break_or_eof_chars _ sp' hcorr',
               [{ pos := sc.currentPos, val := .tagDirective handle pfx }], ?_, ?_, ?_⟩
             · rw [skipToEndOfLine_preserves_tokens, htok, hws_toks]; simp
