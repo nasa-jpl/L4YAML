@@ -20,6 +20,13 @@ private lemma notInd_a : ¬ isIndicatorProp 'a' := by unfold isIndicatorProp; de
 private lemma eofComments (col : Nat) : SSLComments ⟨[], col⟩ ⟨[], col⟩ :=
   .withComment _ _ _ (.noSep _ _ (.eof col)) (.nil _)
 
+/-- A span whose text holds neither `-` nor `.` holds no `[206]` line start. -/
+private lemma freeOf {s s' : SurfPos} (h1 : s.chars.count '-' = 0 := by decide)
+    (h2 : s.chars.count '.' = 0 := by decide) : SForbiddenFree s s' := by
+  intro pre post h _ _ hf
+  rw [h] at h1 h2
+  cases hf <;> simp [List.count_append, List.count_cons] at h1 h2
+
 /-! ## Refutation 1 (OPEN — row 19 `implicitContinue`): `a⏎&x` -/
 section ImplicitContinue
 
@@ -49,7 +56,7 @@ lemma readPlain : TLYamlStream u0 u4 [] :=
                     (SNsPlainChar.safe .flowOut 'x' _ 1 nsc_x (by decide) (by decide)))
                   (.nil _)))
               (.nil _)))))
-        (eofComments 2)))))
+        (eofComments 2)) freeOf)))
     (.nil _)
 
 /-- Reading B: bare document `a`, then `implicitContinue` with a second BARE document `&x`. -/
@@ -64,7 +71,7 @@ lemma readAnchor : TLYamlStream u0 u4 [Event.defineAnchor "x"] :=
               (SNsPlainOneLine.mk .flowOut u0 u1 u1
                 (SNsPlainFirst.nonIndicator .flowOut 'a' _ 0 nsc_a notInd_a) (.nil _))
               (.nil _))))
-          (.withComment u1 u2 u2 (.noSep _ _ (.break _ _ (SBBreak.lf _ 1))) (.nil _))))))
+          (.withComment u1 u2 u2 (.noSep _ _ (.break _ _ (SBBreak.lf _ 1))) (.nil _))) freeOf)))
       (.nil _))
     (.nil _)
     (.some _ _ _ (.bare _ _ _ (.mk _ _ _
@@ -78,7 +85,7 @@ lemma readAnchor : TLYamlStream u0 u4 [Event.defineAnchor "x"] :=
                 (fun _ hg => by cases hg))
               (by decide))
             (.none _)))
-        (eofComments 2)))))
+        (eofComments 2)) freeOf)))
     (.nil _)
 
 lemma traceOf_plain : TraceOf "a\n&x" [] := ⟨2, readPlain⟩
@@ -247,16 +254,16 @@ lemma readTwoDocs : TLYamlStream v0 vEnd [Event.defineAnchor "x", Event.useAlias
   have := TLYamlStream.implicitContinue v0 v10 v10 vEnd vEnd
     [] [Event.defineAnchor "x", Event.useAlias "x"] []
     (.single v0 v0 v10 v10 [] [] (.nil _)
-      (.some _ _ _ (.bare _ _ _ (.mk _ _ _ readOneEntryB))) (.nil _))
+      (.some _ _ _ (.bare _ _ _ (.mk _ _ _ readOneEntryB freeOf))) (.nil _))
     (.nil _)
-    (.some _ _ _ (.bare _ _ _ (.mk _ _ _ secondDoc)))
+    (.some _ _ _ (.bare _ _ _ (.mk _ _ _ secondDoc freeOf)))
     (.nil _)
   simpa using this
 
 private lemma streamOf {s' : SurfPos} {ev : List Event} (h : TBlockNode 0 .blockIn v0 s' ev) :
     TLYamlStream v0 s' ev := by
   have := TLYamlStream.single v0 v0 s' s' ev [] (.nil _)
-    (.some _ _ _ (.bare _ _ _ (.mk _ _ _ h))) (.nil _)
+    (.some _ _ _ (.bare _ _ _ (.mk _ _ _ h freeOf))) (.nil _)
   simpa using this
 
 lemma traceOf_literalA : TraceOf "a: |\n   x\n  &x b: *x" [] := ⟨10, streamOf readOneEntry⟩

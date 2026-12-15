@@ -551,3 +551,10 @@ The scanner and parser take the marker reading on both.  So `[211]`
 explicit-only is necessary for `traceOf_unique` and not sufficient: the
 exclusion of `[207]` has to enter the Surface grammar as well, and the
 block/document proof (`UniqueBlock.lean`) can start only on a grammar with both.
+
+*Since items 647 and 666 both are narrowed*: `SLBareDocument.mk` and
+`TLBareDocument.mk` take `SForbiddenFree` over the document's span.  The two
+plain derivations above no longer type-check: their span holds the marker's
+line start (`plainOverMarker_not_free`), and `traceOf_unique_refuted_forbidden`
+is deleted with them.  That refuses those two derivations; it is not a proof
+that no other derivation gives the trace `[]` on these inputs.
