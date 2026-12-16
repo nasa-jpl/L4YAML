@@ -7387,12 +7387,98 @@ scanner state and its next landing; no index. -/
       s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
       ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line
 
-/-- The sides on which the frames behind a `:` stay owed (items 659, 671): `IndicatorResidue` where the
-`:` reads the frames themselves (its key saved at the `:`, none possible, or a landing at or left of
-the top level; item 671), a landing at
-or left of the top level off a mapping level's column, a `?` pending on another line right of the top
-level, the key's state on the wrong side of the key's column, or `keyColon_of_keyFramesOn`'s residue
-(the `:` on its line's indentation). -/
+open L4YAML.Proofs.EntryBoundaryLayout L4YAML.Proofs.CloseStaleExplicitKey in
+/-- A block landing that kept the save flag saved its key at the cursor. -/
+lemma saved_offset_of_allowed {sc p : ScannerState} {c : Char}
+    (hp : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (hn : p.inFlow = false) (ha : p.simpleKeyAllowed = true) :
+    p.simpleKey.pos.offset = p.offset := by
+    obtain ⟨s, _, _, hs, _⟩ := preprocess_save_elim hp
+    have nf : s.inFlow = false := by
+      rw [← saveSimpleKey_inFlow s, ← closeStaleExplicitKey_inFlow, ← hs]
+      exact hn
+    have a : s.simpleKeyAllowed = true := by
+      cases h : s.simpleKeyAllowed with
+      | true => rfl
+      | false =>
+        rw [hs, closeStaleExplicitKey_simpleKeyAllowed, saveSimpleKey_id_of_not_allowed h, h] at ha
+        contradiction
+    obtain ⟨-, ho, he⟩ := saveSimpleKey_fresh_block a nf
+    rw [hs, closeStaleExplicitKey_simpleKey, closeStaleExplicitKey_offset, ho, he]
+
+/-- A line start at the park is armed. Crossing a break re-arms the save.
+Otherwise the landing has the park's positive column in addition to the
+white run, so that run cannot reach back to column zero inside the suffix. -/
+lemma LineStartLanding.saved {sc p : ScannerState} {c : Char} (h : LineStartLanding sc p)
+    (hp : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (hn : p.inFlow = false) (ha : sc.col = 0 → sc.simpleKeyAllowed = true) :
+    p.simpleKey.pos.offset = p.offset := by
+  obtain ⟨s, t, l, hs, ht, h0, hsub, hw⟩ := h
+  by_cases hz : s.col = 0
+  · exact (L4YAML.Proofs.EntryBoundaryLayout.preprocess_saved_key_at_cursor
+      (ha (hs.col_eq.symm.trans hz)) hn hp).2
+  obtain ⟨m, w, u, hd, hr, -, hu, hk, -⟩ :=
+    L4YAML.Proofs.StreamAccum.preprocess_some_ssl_comments_anyCol sc s p c hs hp
+  rcases hd with ⟨-, -, -, hsave⟩ | ⟨rfl, -⟩
+  · exact saved_offset_of_allowed hp hn (hsave hz hn).2.2.1
+  obtain rfl := ScannerSurfCorr_unique hu ht
+  obtain rfl := hk.resolve_right (by rw [L4YAML.Proofs.StreamAccum.preprocess_some_peek hp]; simp)
+  obtain ⟨xs, hx, cx⟩ := whites_chars_col hw
+  obtain ⟨ys, hy, cy⟩ := whites_chars_col hr
+  have hlen := hsub.length_le
+  rw [hx, hy, List.length_append, List.length_append] at hlen
+  omega
+
+/-- If the mapping level is already present, the route over all the
+levels also gives the route over the tail. Close the extra copy of the
+mapping frame with its empty tail. -/
+lemma TKeyFrames0.stay {sp : SurfPos} {sc : ScannerState} {pr : Bool}
+    (h : TKeyFrames0 pr sp sc)
+    (ht : ∃ ks, levelsOf sc = FrameLevel.map sc.simpleKey.pos.col :: ks) :
+    TKeyStay0 pr sp sc := by
+  obtain ⟨ks, ht⟩ := ht
+  obtain ⟨a, b, d, g, k, ec, eb, ek, hs, hc, hh, hr, hg, he, hl, hp, hk, rest⟩ := h
+  refine ⟨ks, ⟨a, b, d, g, k, ec, eb, ek, hs, hc, hh, hr, hg, ?_, hl, hp, hk, rest⟩, ht⟩
+  intro e ev entry
+  have r := he e ev entry
+  rw [ht, hk] at r
+  exact TResumeFrames.pop [FrameLevel.map k] r
+
+/-- A stay witness locates the saved key at the top mapping column.
+The landing is right of the top, so preprocessing has popped nothing. -/
+lemma TKeyStay0.at_top {sp : SurfPos} {sc p : ScannerState} {pr : Bool}
+    (h : TKeyStay0 pr sp sc) (hp : scanNextToken_preprocess sc = .ok (some (p, ':')))
+    (hb : p.simpleKey.pos.offset ≠ p.offset) (hr : p.currentIndent < (p.col : Int)) :
+    (p.simpleKey.pos.col : Int) = p.currentIndent := by
+  have hi : p.indents = sc.indents := by
+    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent hp with h | h
+    · exact h
+    · omega
+  have hk := (L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape hp).resolve_left (fun h => hb (by rw [h.2]; rfl))
+  obtain ⟨ks, hf, ht⟩ := h
+  obtain ⟨_, _, _, _, _, _, _, _, -, hc, -⟩ := hf
+  rw [hk, L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq hi]
+  have sz : 1 < sc.indents.size := by
+    have n := congrArg List.length ht
+    simp [levelsOf] at n
+    omega
+  have hn := hc.currentIndent_nonneg sz
+  unfold ScannerState.currentIndent at hn ⊢
+  cases hb : sc.indents.back? with
+  | none => rw [hb] at hn; simp at hn
+  | some e =>
+    rw [hb] at hn
+    obtain ⟨xs, hx⟩ := Array.back?_eq_some_iff.mp hb
+    rw [hx, Array.size_push] at sz
+    unfold levelsOf at ht
+    rw [hx, Array.toList_push, List.drop_append_of_le_length (by simp; omega)] at ht
+    simp [FrameLevel.ofEntry, FrameLevel.map] at ht
+    simp only at hn ⊢
+    omega
+
+/-- The block colon can still require the indicator route, an unmatched
+landing at or left of the top, an explicit key from another line, or an
+inherited key that can neither open nor continue a mapping level. -/
 @[expose] def ColonOwed (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
   (IndicatorResidue sp_start sc ':' ∧
       (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
@@ -7400,9 +7486,8 @@ level, the key's state on the wrong side of the key's column, or `keyColon_of_ke
     ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
       ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∨
     (s_prep.currentIndent < (s_prep.col : Int) ∧ ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) ∨
-    ((∃ pr, TKeyFrames0 pr sp_start sc) ∧ ¬ s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)) ∨
-    ((∃ pr, TKeyStay0 pr sp_start sc) ∧ ¬ (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent) ∨
-    LineStartLanding sc s_prep
+    ((∃ pr, TKeyFrames0 pr sp_start sc) ∧ ¬ s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int) ∧
+      ¬ ∃ ks, levelsOf sc = FrameLevel.map sc.simpleKey.pos.col :: ks)
 
 /-- **The `:` off `ColonKey` and the frames' state** (items 658, 659): the frames' state behind the
 `:` — the implicit key's by its key's state, the `:` that saves its own key or has none by
@@ -7436,15 +7521,23 @@ lemma keyColon_of_colonKey {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     · exact absurd h h_ek
   by_cases h_behind : s_prep.simpleKey.pos.offset = s_prep.offset
   · exact h_open (.inl h_behind)
+  have finish : TFrames0At sp_start sc s' ∨ LineStartLanding sc s_prep → TFrames0 sp_start s' := by
+    rintro (h | h)
+    · exact hb h
+    · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, ha⟩ := hT
+      have hn : s_prep.inFlow = false := by
+        simp [ScannerState.inFlow, L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ h_pre, h0]
+      exact absurd (h.saved h_pre hn ha) h_behind
+  have stay : ∀ {pr}, TKeyStay0 pr sp_start sc → TFrames0 sp_start s' :=
+    fun h => finish (keyColon_of_keyStay0 h h0 h_akpi h_pre h_c h_behind h_rightc
+      (h.at_top h_pre h_behind h_rightc) h_nek)
   rcases hK s_prep s' h_pre h_c with ⟨pr, hF⟩ | ⟨pr, hS⟩ | h | h | h
   · by_cases h_right : s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)
-    · exact (keyColon_of_keyFrames0 hF h0 h_akpi h_pre h_c h_behind h_rightc h_right h_nek).imp hb
-        fun h => .inr (.inr (.inr (.inr (.inr h))))
-    · exact .inr (.inr (.inr (.inr (.inl ⟨⟨pr, hF⟩, h_right⟩))))
-  · by_cases h_at : (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent
-    · exact (keyColon_of_keyStay0 hS h0 h_akpi h_pre h_c h_behind h_rightc h_at h_nek).imp hb
-        fun h => .inr (.inr (.inr (.inr (.inr h))))
-    · exact .inr (.inr (.inr (.inr (.inr (.inl ⟨⟨pr, hS⟩, h_at⟩)))))
+    · exact .inl (finish (keyColon_of_keyFrames0 hF h0 h_akpi h_pre h_c h_behind h_rightc h_right h_nek))
+    by_cases ht : ∃ ks, levelsOf sc = FrameLevel.map sc.simpleKey.pos.col :: ks
+    · exact .inl (stay (hF.stay ht))
+    · exact .inr (.inr (.inr (.inr ⟨⟨pr, hF⟩, h_right, ht⟩)))
+  · exact .inl (stay hS)
   · exact absurd h h_behind
   · exact h_open (.inr h)
   · exact absurd h h_ek
