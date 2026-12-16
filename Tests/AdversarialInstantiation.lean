@@ -27202,6 +27202,12 @@ lemma nodeLast_of {sc : ScannerState} (h : nodeLastB sc = true) :
     refine ⟨t, hb, ?_⟩
     rw [hb] at h
     cases hv : t.val <;> simp_all
+lemma not_nodeLast_of {sc : ScannerState} (h : nodeLastB sc = false) :
+    ¬ L4YAML.Proofs.Serialization.TraceOf.StreamBridge.NodeLast sc := by
+  rintro ⟨t, hb, ht⟩
+  unfold nodeLastB at h
+  rw [hb] at h
+  cases hv : t.val <;> simp_all
 end P269
 namespace P186
 /-! **Priority 186 (item 586): the content arm of `ScanTraceGap.block`.**  `content_of_depth0`'s premise
@@ -36428,82 +36434,6 @@ open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Str
 (`KeyWhiteRun`).**  The side names the park's cursor or a line start of the park's input, so offsets
 refute it: it holds only where the landing is the park's column plus the bytes walked (the park's own
 line, white space only), or at least its own column past the park (a line start between). -/
-lemma whites_bytes {a b : SurfPos} (h : GStar SSWhite a b) :
-    ∃ ws : List Char, a.chars = ws ++ b.chars ∧ b.col = a.col + ws.length ∧ listByteSize ws = ws.length := by
-  induction h with
-  | nil => exact ⟨[], rfl, rfl, rfl⟩
-  | cons s₁ s₂ s₃ h1 _ ih =>
-    obtain ⟨ws, hw, hc, hb⟩ := ih
-    cases h1 with
-    | space rest col =>
-      exact ⟨' ' :: ws, by simp only at hw; simp [hw], by simp only at hc; simp [hc]; omega,
-        by simp only [listByteSize, hb, List.length_cons]; have : (' ' : Char).utf8Size = 1 := by decide
-           have : ('\t' : Char).utf8Size = 1 := by decide
-           omega⟩
-    | tab rest col =>
-      exact ⟨'\t' :: ws, by simp only at hw; simp [hw], by simp only at hc; simp [hc]; omega,
-        by simp only [listByteSize, hb, List.length_cons]; have : (' ' : Char).utf8Size = 1 := by decide
-           have : ('\t' : Char).utf8Size = 1 := by decide
-           omega⟩
-/-- **`KeyWhiteRun` is the scanner's to refute**: on it the landing is on the park's line across white
-space (column and offset move together, the park off column 0), or a line start of the park's input
-stands between (the landing at least its column past the park). -/
-lemma keyWhiteRun_offsets {sc s_prep : ScannerState} (h : KeyWhiteRun sc s_prep)
-    (h_in : s_prep.input = sc.input) :
-    (sc.col ≠ 0 ∧ s_prep.col + sc.offset = sc.col + s_prep.offset) ∨
-      sc.offset + s_prep.col ≤ s_prep.offset := by
-  obtain ⟨sp_scan, sp_prep, sp_l, h₁, h₂, hw, ⟨rfl, hc⟩ | ⟨h0, ⟨t, ht⟩, -⟩⟩ := h
-  · obtain ⟨ws, hws, hcol, hbs⟩ := whites_bytes hw
-    obtain ⟨pre, hpre, hb⟩ := h₁.input_prefix
-    obtain ⟨pre', hpre', hb'⟩ := h₂.input_prefix
-    have : pre' = pre ++ ws := by
-      apply List.append_cancel_right (bs := sp_prep.chars)
-      rw [← hpre', h_in, hpre, hws]; simp
-    refine .inl ⟨by rw [← h₁.col_eq]; exact hc, ?_⟩
-    rw [← hb, ← hb', this, listByteSize_append, ← h₂.col_eq, ← h₁.col_eq, hcol, hbs]
-    omega
-  · exact .inr (LineStartLanding.offset_le ⟨sp_scan, sp_prep, sp_l, h₁, h₂, h0, ⟨t, ht⟩, hw⟩ h_in)
-/-- **The line-start side names a tab of the input**: on `KeyWhiteRun` off the park's own line, the
-landing's column of characters before it are the input's and hold a tab. -/
-lemma keyWhiteRun_tab {sc s_prep : ScannerState} (h : KeyWhiteRun sc s_prep)
-    (h_off : sc.col = 0 ∨ s_prep.col + sc.offset ≠ sc.col + s_prep.offset)
-    (h_in : s_prep.input = sc.input) :
-    ∃ pre ws rest, s_prep.input.toList = pre ++ ws ++ rest ∧ listByteSize (pre ++ ws) = s_prep.offset ∧
-      ws.length = s_prep.col ∧ '\t' ∈ ws := by
-  rcases keyWhiteRun_offsets h h_in with ⟨h1, h2⟩ | -
-  · rcases h_off with h3 | h3
-    · exact absurd h3 h1
-    · exact absurd h2 h3
-  obtain ⟨sp_scan, sp_prep, sp_l, h₁, h₂, hw, ⟨rfl, hc⟩ | ⟨h0, ⟨t, ht⟩, sa, sb, hw1, hs, hh, hw2⟩⟩ := h
-  · obtain ⟨ws, hws, hcol, hbs⟩ := whites_bytes hw
-    obtain ⟨pre, hpre, hb⟩ := h₁.input_prefix
-    obtain ⟨pre', hpre', hb'⟩ := h₂.input_prefix
-    have : pre' = pre ++ ws := by
-      apply List.append_cancel_right (bs := sp_prep.chars)
-      rw [← hpre', h_in, hpre, hws]; simp
-    have hne : sc.col ≠ 0 := by rw [← h₁.col_eq]; exact hc
-    have heq : s_prep.col + sc.offset = sc.col + s_prep.offset := by
-      rw [← hb, ← hb', this, listByteSize_append, ← h₂.col_eq, ← h₁.col_eq, hcol, hbs]; omega
-    rcases h_off with h3 | h3
-    · exact absurd h3 hne
-    · exact absurd heq h3
-  · obtain ⟨w1, hw1c, -, -⟩ := whites_bytes hw1
-    obtain ⟨w2, hw2c, -, -⟩ := whites_bytes hw2
-    obtain ⟨pre, hpre, -⟩ := h₁.input_prefix
-    obtain ⟨pre', hpre', hb'⟩ := h₂.input_prefix
-    have hsa : sa.chars = '\t' :: sb.chars := by
-      cases hs with
-      | space rest col => simp at hh
-      | tab rest col => rfl
-    obtain ⟨wl, hwl, hcl, -⟩ := whites_bytes hw
-    have hwl' : wl = w1 ++ '\t' :: w2 := by
-      apply List.append_cancel_right (bs := sp_prep.chars)
-      rw [← hwl, hw1c, hsa, hw2c]; simp
-    have hp : pre' = (pre ++ t) ++ wl := by
-      apply List.append_cancel_right (bs := sp_prep.chars)
-      rw [← hpre', h_in, hpre, ← ht, hwl]; simp
-    exact ⟨pre ++ t, wl, sp_prep.chars, by rw [← hp]; exact hpre', by rw [← hp]; exact hb',
-      by rw [← h₂.col_eq, hcl, h0]; omega, by rw [hwl']; simp⟩
 /-- The side is refuted by two offset comparisons. -/
 def refuted (pre prep : ScannerState) : Bool :=
   !(pre.col != 0 && prep.col + pre.offset == pre.col + prep.offset) &&
@@ -36512,7 +36442,7 @@ example {sc s_prep : ScannerState} (h_in : s_prep.input = sc.input) (h : refuted
     ¬ KeyWhiteRun sc s_prep := fun hk => by
   simp only [refuted, Bool.and_eq_true, Bool.not_eq_true', Bool.and_eq_false_iff, bne_eq_false_iff_eq,
     beq_eq_false_iff_ne, decide_eq_false_iff_not] at h
-  rcases keyWhiteRun_offsets hk h_in with ⟨h1, h2⟩ | h1
+  rcases hk.offsets h_in with ⟨h1, h2⟩ | h1
   · rcases h.1 with h3 | h3
     · exact h1 h3
     · exact h3 h2
@@ -36526,7 +36456,7 @@ def before (cs : List Char) (off : Nat) : List Char := Id.run do
       acc := acc ++ [c]
       n := n + c.utf8Size
   return acc
-/-- `keyWhiteRun_tab`'s conclusion read on a state: a tab among the landing's column of characters
+/-- `KeyWhiteRun.tab`'s conclusion read on a state: a tab among the landing's column of characters
 before it.  Computed beside the lemma, not derived from it. -/
 def tabB (prep : ScannerState) : Bool :=
   let pre := before prep.input.toList prep.offset
@@ -36690,7 +36620,7 @@ namespace P274
 open L4YAML L4YAML.Scanner
 /-! **Priority 274 (item 674): `KeyWhiteRun` at the key of an inherited key's `:`.**  The 122 block `:`
 with an inherited key, by the step that left the key and, behind a content step, by that step's
-landing against `KeyWhiteRun`'s two readings (`P272.keyWhiteRun_offsets`, `keyWhiteRun_tab`). -/
+landing against `KeyWhiteRun`'s two readings (`KeyWhiteRun.offsets`, `KeyWhiteRun.tab`). -/
 def bump (m : List (String × Nat)) (k : String) : List (String × Nat) :=
   match m.find? (·.1 == k) with
   | some _ => m.map fun (a, n) => if a == k then (a, n+1) else (a, n)
@@ -36791,6 +36721,136 @@ def g2 : Bool := keys ["a: b"] == [("content/off/none", 1)] &&
   keys ["a:\n  b: c"] == [("content/off/none", 1), ("content/off/colon", 1)]
 #guard g1 && g2 && g3
 end P274
+namespace P278
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+/-! **Priority 278 (item 678): `KeyOwed` at the key of an inherited key's `:`.**  The 116 keys behind a
+content step, by the sides of `KeyOwed` whose necessary condition on the states holds. -/
+/-- Per key: `node` (`*`, `|`, `>`), `line` (the scalar crosses a line), `fin` (`OpenFinished`'s state
+conjuncts), `under` (a level open and the landing at or left of it, or behind a tab), `prop` (`&`, `!`),
+`ls` (line start, directives closed), `white` (`KeyWhiteRun`'s readings), `stay` (the landing at or left
+of the top level, a mapping at its column: the guard on the `IndicatorResidue` side), `left` (at or left
+of the top level, no mapping at its column), or `none`. -/
+def owed (rows : List String) : List (String × Nat) := Id.run do
+  let mut m : List (String × Nat) := []
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      let mut prev : Option (ScannerState × ScannerState) := none
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+          match scanNextToken_preprocess pre, prev with
+          | .ok (some (prep, _)), some (p, q) =>
+            let inh := prep.simpleKey.pos.offset != prep.offset && prep.simpleKey.possible &&
+              !(match prep.explicitKeyLine with | some l => l != prep.line | none => false)
+            if inh && p.flowLevel == 0 && q.flowLevel == 0 && P180.armOf p q == "content" then
+              match scanNextToken_preprocess p with
+              | .ok (some (pp, c)) =>
+                let same := p.col != 0 && pp.col + p.offset == p.col + pp.offset
+                let white := same || (decide (p.offset + pp.col ≤ pp.offset) && P272.tabB pp)
+                let atLeft := decide ((pp.col : Int) ≤ pp.currentIndent)
+                let top := match P191.lv pp with | (w, sq) :: _ => !sq && w == pp.col | [] => false
+                let k := (if c == '*' || c == '|' || c == '>' then "node " else "") ++
+                  (if q.line != pp.line then "line " else "") ++
+                  (if decide (0 < p.offset) && P269.nodeLastB p then "fin " else "") ++
+                  (if decide (0 ≤ p.currentIndent) && (atLeft || P272.tabB pp) then "under " else "") ++
+                  (if c == '&' || c == '!' then "prop " else "") ++
+                  (if p.col == 0 && !p.allowDirectives then "ls " else "") ++
+                  (if white then "white " else "") ++
+                  (if atLeft && top then "stay " else "") ++
+                  (if atLeft && !top then "left " else "")
+                m := P274.bump m (if k == "" then "none" else k)
+              | _ => pure ()
+          | _, _ => pure ()
+        prev := some (pre, post)
+    | none => pure ()
+  return m
+def corpus := owed (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- the 116: no side of `KeyOwed` possible before 95; `KeyWhiteRun` possible before 8; the guard on the
+-- `IndicatorResidue` side up before 13, 11 of them behind a finished node
+#guard corpus == [("none", 95), ("fin under stay ", 10), ("white ", 8), ("fin under ls stay ", 1), ("under stay ", 2)]
+/-- `¬ LandingBehindTab`, decided: no prefix of the input ending at the landing's offset has a tab among
+its last `col` characters. -/
+def noTabB (s : ScannerState) : Bool :=
+  (List.range (s.input.toList.length + 1)).all fun k =>
+    L4YAML.Proofs.CouplingBridge.listByteSize (s.input.toList.take k) != s.offset ||
+      !((s.input.toList.take k).drop (k - s.col)).contains '\t'
+lemma noTab_sound {s : ScannerState} (h : noTabB s = true) : ¬ LandingBehindTab s := by
+  rintro ⟨pre, ws, rest, hi, hb, hl, ht⟩
+  have hk := List.all_eq_true.mp h (pre ++ ws).length
+    (List.mem_range.mpr (by rw [hi]; simp only [List.length_append]; omega))
+  have htk : s.input.toList.take (pre ++ ws).length = pre ++ ws := by
+    rw [hi]; exact List.take_left' rfl
+  have hd : (pre ++ ws).drop ((pre ++ ws).length - s.col) = ws := by
+    rw [← hl]; simp
+  rw [htk, hd, hb] at hk
+  simp at hk
+  exact hk ht
+/-- `not_keyOwed`'s premises, decided on the three states of a content step. -/
+def clearB (sc s_prep s' : ScannerState) (c : Char) : Bool :=
+  c != '*' && c != '|' && c != '>' && c != '&' && c != '!' && s'.line == s_prep.line &&
+    (sc.offset == 0 || !P269.nodeLastB sc) && (sc.col != 0 || sc.allowDirectives) &&
+    (sc.col == 0 || s_prep.col + sc.offset != sc.col + s_prep.offset) && noTabB s_prep &&
+    decide (s_prep.currentIndent < (s_prep.col : Int)) &&
+    decide (L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ s_prep.col)
+/-- **`KeyOwed` refuted off the states**: on `clearB`, the key's step owes nothing. -/
+lemma clear_sound {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h : clearB sc s_prep s' c = true) : ¬ KeyOwed sp sc s_prep s' c := by
+  simp only [clearB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
+    Bool.not_eq_true', decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, hl⟩, hf⟩, hs⟩, hw⟩, ht⟩, hr⟩, hm⟩ := h
+  exact not_keyOwed h_pre ⟨h1, h2, h3, h4, h5⟩ hl (hf.imp id P269.not_nodeLast_of) hs hw (noTab_sound ht) hr hm
+/-- The key's state behind a clear content step, through the adapter: no residue premise. -/
+lemma colonKey_of_clear {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char} (hT : TFrames0 sp sc)
+    (h0 : sc.flowLevel = 0) (hp : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (hc : ContentStep s_prep s' c) (h_ok : scanNextToken sc = .ok (some s'))
+    (h : clearB sc s_prep s' c = true) : ColonKey sp s' :=
+  (colonKey_of_content hT h0 hp hc h_ok).resolve_right (clear_sound hp h)
+/-- The first content step of an input: `ColonKey` behind it off the seed, on `clearB`. -/
+example (input : String) {s_prep s' : ScannerState} {c : Char}
+    (h0 : (scanSeed input).flowLevel = 0)
+    (hp : scanNextToken_preprocess (scanSeed input) = .ok (some (s_prep, c)))
+    (hc : ContentStep s_prep s' c) (h_ok : scanNextToken (scanSeed input) = .ok (some s'))
+    (h : clearB (scanSeed input) s_prep s' c = true) : ColonKey ⟨input.toList, 0⟩ s' :=
+  colonKey_of_clear (scanSeed_frames0 input) h0 hp hc h_ok h
+/-- Per key of an inherited key's `:` behind a content step: `clearB` at the key's step. -/
+def clear (rows : List String) : Nat × Nat := Id.run do
+  let mut n := 0
+  let mut k := 0
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      let mut prev : Option (ScannerState × ScannerState) := none
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+          match scanNextToken_preprocess pre, prev with
+          | .ok (some (prep, _)), some (p, q) =>
+            let inh := prep.simpleKey.pos.offset != prep.offset && prep.simpleKey.possible &&
+              !(match prep.explicitKeyLine with | some l => l != prep.line | none => false)
+            if inh && p.flowLevel == 0 && q.flowLevel == 0 && P180.armOf p q == "content" then
+              match scanNextToken_preprocess p with
+              | .ok (some (pp, c)) =>
+                n := n + 1
+                if clearB p pp q c then k := k + 1
+              | _ => pure ()
+          | _, _ => pure ()
+        prev := some (pre, post)
+    | none => pure ()
+  return (n, k)
+-- controls: `a: b`, the first key of `a: b⏎c: d` and both keys of `a:⏎  b: c` are clear; the second key
+-- of `a: b⏎c: d` (behind a finished node, at the level's column) and the compact key of `- a: b` are not
+def g1 : Bool := corpus == [("none", 95), ("fin under stay ", 10), ("white ", 8), ("fin under ls stay ", 1),
+  ("under stay ", 2)] && clear (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (116, 95)
+def g2 : Bool := clear ["a: b"] == (1, 1) && clear ["a: b\nc: d"] == (2, 1) && clear ["a:\n  b: c"] == (2, 2) &&
+  clear ["- a: b"] == (1, 0) && owed ["a: b\nc: d"] == [("none", 1), ("fin under stay ", 1)] &&
+  owed ["- a: b"] == [("white ", 1)]
+#guard g1 && g2
+end P278
+namespace P278Test
+def testKeyOwed (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P278 G1 the 116 keys behind a content step: `not_keyOwed`'s premises hold on the states before 95 (`clear_sound`); `KeyWhiteRun` possible before 8; the `IndicatorResidue` guard up before 13" P278.g1
+  check state "P278 G2 controls: `a: b`, the first key of `a: b⏎c: d`, both keys of `a:⏎  b: c` clear; the second key of `a: b⏎c: d` and the key of `- a: b` not" P278.g2
+end P278Test
 namespace P274Test
 def testKeyLanding (state : IO.Ref TestCollector) : IO Unit := do
   check state "P274 G1 the 122 inherited-key `:`: 116 behind a content step, the key's landing off `KeyWhiteRun`'s readings before 108, on the park's line before 8, behind a tab before 0" P274.g1
@@ -37495,6 +37555,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P272Test.testKeyWhiteRun state
   P274Test.testKeyLanding state
   P275Test.testYamlOnce state
+  P278Test.testKeyOwed state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
