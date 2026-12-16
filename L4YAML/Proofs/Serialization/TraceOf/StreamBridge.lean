@@ -7438,14 +7438,175 @@ lemma colonKey_of_allowed {sp_start : SurfPos} {sc : ScannerState}
   exact .inr (.inr (.inl (by
     rw [(L4YAML.Proofs.EntryBoundaryLayout.preprocess_saved_key_fresh h_a h_fl h_pre).2]; rfl)))
 
+/-- A white run's characters, column and bytes: one byte a character. -/
+lemma whites_bytes {a b : SurfPos} (h : GStar SSWhite a b) :
+    ∃ ws : List Char, a.chars = ws ++ b.chars ∧ b.col = a.col + ws.length ∧ listByteSize ws = ws.length := by
+  induction h with
+  | nil => exact ⟨[], rfl, rfl, rfl⟩
+  | cons s₁ s₂ s₃ h1 _ ih =>
+    obtain ⟨ws, hw, hc, hb⟩ := ih
+    cases h1 with
+    | space rest col =>
+      exact ⟨' ' :: ws, by simp only at hw; simp [hw], by simp only at hc; simp [hc]; omega,
+        by simp only [listByteSize, hb, List.length_cons]; have : (' ' : Char).utf8Size = 1 := by decide
+           omega⟩
+    | tab rest col =>
+      exact ⟨'\t' :: ws, by simp only at hw; simp [hw], by simp only at hc; simp [hc]; omega,
+        by simp only [listByteSize, hb, List.length_cons]; have : ('\t' : Char).utf8Size = 1 := by decide
+           omega⟩
+
+/-- **A landing behind a tab** (item 678): a tab among the landing's column of characters before it in
+the scanner's input.  What a line start's white run with a tab in it leaves on the state. -/
+@[expose] def LandingBehindTab (s : ScannerState) : Prop :=
+  ∃ pre ws rest, s.input.toList = pre ++ ws ++ rest ∧ listByteSize (pre ++ ws) = s.offset ∧
+    ws.length = s.col ∧ '\t' ∈ ws
+
+/-- **`KeyWhiteRun` is the scanner's to refute** (item 672, in the library at item 678): on it the
+landing is on the park's line across white space (column and offset move together, the park off
+column 0), or a line start of the park's input stands between. -/
+lemma KeyWhiteRun.offsets {sc s_prep : ScannerState} (h : KeyWhiteRun sc s_prep)
+    (h_in : s_prep.input = sc.input) :
+    (sc.col ≠ 0 ∧ s_prep.col + sc.offset = sc.col + s_prep.offset) ∨
+      sc.offset + s_prep.col ≤ s_prep.offset := by
+  obtain ⟨sp_scan, sp_prep, sp_l, h₁, h₂, hw, ⟨rfl, hc⟩ | ⟨h0, ⟨t, ht⟩, -⟩⟩ := h
+  · obtain ⟨ws, hws, hcol, hbs⟩ := whites_bytes hw
+    obtain ⟨pre, hpre, hb⟩ := h₁.input_prefix
+    obtain ⟨pre', hpre', hb'⟩ := h₂.input_prefix
+    have : pre' = pre ++ ws := by
+      apply List.append_cancel_right (bs := sp_prep.chars)
+      rw [← hpre', h_in, hpre, hws]; simp
+    refine .inl ⟨by rw [← h₁.col_eq]; exact hc, ?_⟩
+    rw [← hb, ← hb', this, listByteSize_append, ← h₂.col_eq, ← h₁.col_eq, hcol, hbs]
+    omega
+  · exact .inr (LineStartLanding.offset_le ⟨sp_scan, sp_prep, sp_l, h₁, h₂, h0, ⟨t, ht⟩, hw⟩ h_in)
+
+/-- Off the park's line, `KeyWhiteRun` leaves a tab in the landing's column of characters. -/
+lemma KeyWhiteRun.tab {sc s_prep : ScannerState} (h : KeyWhiteRun sc s_prep)
+    (h_off : sc.col = 0 ∨ s_prep.col + sc.offset ≠ sc.col + s_prep.offset)
+    (h_in : s_prep.input = sc.input) : LandingBehindTab s_prep := by
+  obtain ⟨sp_scan, sp_prep, sp_l, h₁, h₂, hw, ⟨rfl, hc⟩ | ⟨h0, ⟨t, ht⟩, sa, sb, hw1, hs, hh, hw2⟩⟩ := id h
+  · rcases h.offsets h_in with ⟨h1, h2⟩ | h1
+    · rcases h_off with h3 | h3
+      · exact absurd h3 h1
+      · exact absurd h2 h3
+    · rcases h_off with h3 | h3
+      · exact absurd (by rw [h₁.col_eq]; exact h3) hc
+      · obtain ⟨ws, hws, hcol, hbs⟩ := whites_bytes hw
+        obtain ⟨pre, hpre, hb⟩ := h₁.input_prefix
+        obtain ⟨pre', hpre', hb'⟩ := h₂.input_prefix
+        have : pre' = pre ++ ws := by
+          apply List.append_cancel_right (bs := sp_prep.chars)
+          rw [← hpre', h_in, hpre, hws]; simp
+        refine absurd ?_ h3
+        rw [← hb, ← hb', this, listByteSize_append, ← h₂.col_eq, ← h₁.col_eq, hcol, hbs]; omega
+  · obtain ⟨w1, hw1c, -, -⟩ := whites_bytes hw1
+    obtain ⟨w2, hw2c, -, -⟩ := whites_bytes hw2
+    obtain ⟨pre, hpre, -⟩ := h₁.input_prefix
+    obtain ⟨pre', hpre', hb'⟩ := h₂.input_prefix
+    have hsa : sa.chars = '\t' :: sb.chars := by
+      cases hs with
+      | space rest col => simp at hh
+      | tab rest col => rfl
+    obtain ⟨wl, hwl, hcl, -⟩ := whites_bytes hw
+    have hwl' : wl = w1 ++ '\t' :: w2 := by
+      apply List.append_cancel_right (bs := sp_prep.chars)
+      rw [← hwl, hw1c, hsa, hw2c]; simp
+    have hp : pre' = (pre ++ t) ++ wl := by
+      apply List.append_cancel_right (bs := sp_prep.chars)
+      rw [← hpre', h_in, hpre, ← ht, hwl]; simp
+    exact ⟨pre ++ t, wl, sp_prep.chars, by rw [← hp]; exact hpre', by rw [← hp]; exact hb',
+      by rw [← h₂.col_eq, hcl, h0]; omega, by rw [hwl']; simp⟩
+
+/-- An indentation run's characters: its width in spaces. -/
+lemma sindent_chars {j : Nat} {a b : SurfPos} (h : SIndent j a b) :
+    a.chars = List.replicate j ' ' ++ b.chars := by
+  induction h with
+  | zero => rfl
+  | succ n rest col s' _ ih => simp only at ih; simp [List.replicate_succ, ih]
+
+/-- **`OpenUnderRun` is the scanner's to refute** (item 678): on it a level is open and the landing
+stands left of the park's floor, or behind a tab. -/
+lemma OpenUnderRun.landing {sp_start : SurfPos} {sc s_prep : ScannerState} {c : Char}
+    (h : OpenUnderRun sp_start sc s_prep c) (h_in : s_prep.input = sc.input) :
+    s_prep.col < L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ∨ LandingBehindTab s_prep := by
+  obtain ⟨m, sp_scan, sp_prep, sp_mid, -, -, -, hfl, -, h₁, h₂, hssl, h0, j, sx, hj, hi, hw, hd⟩ := h
+  have hcx : sx.col = j := by rw [L4YAML.Proofs.LandingTab.SIndent_col' hi, h0]; omega
+  obtain ⟨ws, hws, hcol, -⟩ := whites_bytes hw
+  cases ws with
+  | nil =>
+    refine .inl ?_
+    have := hfl.2
+    rw [← h₂.col_eq, hcol, hcx]; simp only [List.length_nil]; omega
+  | cons w ws =>
+    rcases hd with rfl | hd
+    · simp at hcol
+    have hwt : w = '\t' := by rw [hws] at hd; simpa using hd
+    obtain ⟨t, ht⟩ := sslComments_suffix hssl
+    obtain ⟨pre, hpre, -⟩ := h₁.input_prefix
+    obtain ⟨pre', hpre', hb'⟩ := h₂.input_prefix
+    have hp : pre' = (pre ++ t) ++ (List.replicate j ' ' ++ w :: ws) := by
+      apply List.append_cancel_right (bs := sp_prep.chars)
+      rw [← hpre', h_in, hpre, ← ht, sindent_chars hi, hws]; simp
+    exact .inr ⟨pre ++ t, List.replicate j ' ' ++ w :: ws, sp_prep.chars, by rw [← hp]; exact hpre',
+      by rw [← hp]; exact hb', by rw [← h₂.col_eq, hcol, hcx]; simp, by rw [hwt]; simp⟩
+
 /-- The sides on which `ColonKey` stays owed behind a content step: a node that is no one-line key
 (`*`, `|`, `>`, a scalar over a line break), or a residue of the key's producers
-(`keyContent_of_frames0`, `keyStay_of_frames0`). -/
+(`keyContent_of_frames0`, `keyStay_of_frames0`); `IndicatorResidue` only on the route that leaves it,
+a landing at or left of the top level with a mapping at its column (item 678). -/
 @[expose] def KeyOwed (sp_start : SurfPos) (sc s_prep s' : ScannerState) (c : Char) : Prop :=
   c = '*' ∨ c = '|' ∨ c = '>' ∨ s'.line ≠ s_prep.line ∨ ContentResidue sp_start sc s_prep c ∨
-    KeyResidue sp_start sc s_prep ∨ IndicatorResidue sp_start sc c ∨
+    KeyResidue sp_start sc s_prep ∨
     ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
-      ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks)
+      ((∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) → IndicatorResidue sp_start sc c))
+
+/-- **`KeyOwed` is the scanner's to refute** (item 678): a one-line node that is no alias, block scalar
+or property, its park behind no finished node and off a closed line start, its landing off the park's
+line, behind no tab, right of the top level and at or right of the park's floor, owes nothing. -/
+lemma not_keyOwed {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : c ≠ '*' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '&' ∧ c ≠ '!')
+    (h_line : s'.line = s_prep.line)
+    (h_fin : sc.offset = 0 ∨ ¬ NodeLast sc)
+    (h_ls : sc.col ≠ 0 ∨ sc.allowDirectives = true)
+    (h_same : sc.col = 0 ∨ s_prep.col + sc.offset ≠ sc.col + s_prep.offset)
+    (h_tab : ¬ LandingBehindTab s_prep)
+    (h_right : s_prep.currentIndent < (s_prep.col : Int))
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ s_prep.col) :
+    ¬ KeyOwed sp_start sc s_prep s' c := by
+  have h_in := L4YAML.Proofs.TabIndentBridge.preprocess_input h_pre
+  have h_of : ¬ OpenFinished sp_start sc := fun ⟨_, _, _, _, _, h_off, h_last⟩ => by
+    rcases h_fin with h | h
+    · omega
+    · exact h h_last
+  rintro (h | h | h | h | h | h | ⟨h, -⟩)
+  · exact h_c.1 h
+  · exact h_c.2.1 h
+  · exact h_c.2.2.1 h
+  · exact h h_line
+  · rcases h with h | h | ⟨h | h | h, -⟩
+    · exact h_of h
+    · rcases h.landing h_in with h | h
+      · omega
+      · exact h_tab h
+    · exact h_c.2.2.2.1 h
+    · exact h_c.2.2.2.2 h
+    · exact h_c.1 h
+  · rcases h with h | ⟨_, h_corr, hz, h_nd⟩ | h | ⟨h, -⟩
+    · exact h_of h
+    · rcases h_ls with h | h
+      · exact h (by rw [← h_corr.col_eq]; exact hz)
+      · rw [h] at h_nd; cases h_nd
+    · rcases h.offsets h_in with ⟨h1, h2⟩ | -
+      · rcases h_same with h3 | h3
+        · exact h1 h3
+        · exact h3 h2
+      · exact h_tab (h.tab h_same h_in)
+    · rw [L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre] at h
+      rcases h with h | h
+      · exact h_c.2.2.2.1 (by simpa using h)
+      · exact h_c.2.2.2.2 (by simpa using h)
+  · omega
 
 /-- **`ColonKey` behind a content step** (item 658): a one-line node right of the top level or at a
 mapping level's column leaves the key's state, or `KeyOwed`. -/
@@ -7474,9 +7635,9 @@ lemma colonKey_of_content {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c 
     · obtain ⟨ks, h_top⟩ := h_top
       rcases keyStay_of_frames0 hT h0 h_pre h_back h_c ⟨h1, h2, h3⟩ h_line h_top with hK | hr | hr
       · exact .inl fun _ _ _ _ => .inr (.inl ⟨_, hK⟩)
-      · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl hr)))))))
+      · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr ⟨hl, fun _ => hr⟩))))))
       · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl hr))))))
-    · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr ⟨hl, h_top⟩)))))))
+    · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr ⟨hl, fun h => absurd h h_top⟩))))))
 
 /-- The seed holds no key: a `:` first has its key saved at the `:` or none. -/
 lemma scanSeed_colonKey (input : String) : ColonKey ⟨input.toList, 0⟩ (scanSeed input) := by
