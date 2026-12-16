@@ -96,16 +96,17 @@ def namedTagUseAt : List Char → Option (Event × List Char)
   | '!' :: cs => namedTagUseTail cs
   | _ => none
 
-/-- Tail parser after the first `!` of a custom %TAG handle. -/
+/-- Tail parser after the first `!` of a %TAG handle: `!!`, `!word!`, else the primary `!`. -/
 def namedTagDeclarationTail (afterBang : List Char) : Option (Event × List Char) :=
   let (body, rest) := spanWhile isWordCharBool afterBang
   match body, rest with
-  | [], _ => none
+  | [], '!' :: tail => some (.declareTag "!!", tail)
+  | [], tail => some (.declareTag "!", tail)
   | _, '!' :: tail =>
       some (.declareTag ("!" ++ String.ofList body ++ "!"), tail)
   | _, _ => none
 
-/-- Parse a custom named handle declaration from a `%TAG` directive at the
+/-- Parse a handle declaration from a `%TAG` directive at the
 current source position.  Prefix contents are irrelevant to the declaration
 accept/reject state, so this projection deliberately stops after the handle. -/
 def namedTagDeclarationAfterSep (cs : List Char) : Option (Event × List Char) :=

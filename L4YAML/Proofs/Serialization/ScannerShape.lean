@@ -189,7 +189,7 @@ lemma go_append_streamEnd (l : List (Positioned YamlToken)) (p : Positioned Yaml
     intro pending
     simp only [List.cons_append, go]
     split
-    · split <;> simp [ih]
+    · simp [ih]
     · simp [ih]
     · split <;> simp [ih]
 

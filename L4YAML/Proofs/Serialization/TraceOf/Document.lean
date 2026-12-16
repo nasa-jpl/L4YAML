@@ -26,7 +26,7 @@ open L4YAML L4YAML.Surface
 open L4YAML.Proofs.Serialization.SerializationWellFormed
 open L4YAML.Proofs.Serialization.EventsOf (declaredHandle)
 
-/-- Annotated `[82] l-directive`: a `%TAG` with a named handle declares it. -/
+/-- Annotated `[82] l-directive`: a `%TAG` declares its handle. -/
 def TLDirective : TRel :=
   fun s s' ev => SLDirective s s' ∧ ev = (declaredHandle (span s s')).toList.map .declareTag
 
