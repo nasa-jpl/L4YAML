@@ -36934,6 +36934,130 @@ def testKeyLanding (state : IO.Ref TestCollector) : IO Unit := do
   check state "P274 G2 controls: `a: b`, `a: b⏎c: d`, `a:⏎  b: c` off the side; `- a: b`, `&x a: b` on the park's line" P274.g2
   check state "P274 G3 of the 108 keys off `KeyWhiteRun`, no other side of `KeyResidue` can hold before 97 (`a: b`, the first key of `a: b⏎c: d`); `OpenFinished`'s state conjuncts hold before 11 (the second key of `a: b⏎c: d`)" P274.g3
 end P274Test
+
+namespace P677
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open P265 P265.BarePair
+
+/-! Item 677: `%YAML 1.2⏎%YAML 1.2⏎---` is outside `ExactSurfaceLanguage` on the trace grammar of
+item 675 (`TLDirectiveRun`), and 7.7 holds there. -/
+
+/-- The text behind a first `%YAML 1.2` line that starts a second one. -/
+def two : List Char := P260.dY ++ P260.end3
+
+/-- `s-l-comments` from the break that ends `%YAML 1.2` stops at the next line's `%`. -/
+lemma line_end {cs : List Char} {t : SurfPos} (h : SSLComments ⟨'\n' :: '%' :: cs, 9⟩ t) :
+    t = ⟨'%' :: cs, 0⟩ := by
+  cases h with
+  | withComment _ _ _ hb hc =>
+    cases hb with
+    | withSep _ _ _ hi _ _ => cases hi; cases ‹GPlus _ _ _›; cases ‹SSWhite _ _›
+    | noSep _ he => cases he; cases ‹SBBreak _ _›; exact comments_eq (.percent _) hc
+
+/-- **Where the first `%YAML 1.2` ends**: every directive read at `%YAML 1.2⏎%…` ends at that `%`. -/
+lemma yaml_end {cs : List Char} {b : SurfPos}
+    (h : SLDirective ⟨P260.dY ++ '%' :: cs, 0⟩ b) : b = ⟨'%' :: cs, 0⟩ := by
+  cases h with
+  | yaml _ _ s₁ s₂ s₃ s₄ _ _ hw hd₁ hdot hd₂ hc =>
+    have h1 : s₁ = ⟨'1' :: '.' :: '2' :: '\n' :: '%' :: cs, 6⟩ := by
+      cases hw with
+      | nil => obtain ⟨_, _, hg, _⟩ := hd₁; cases hg; exact absurd ‹isNsDecDigit ' '› (by unfold isNsDecDigit; decide)
+      | cons _ _ _ h1 hw =>
+        cases h1
+        cases hw with
+        | nil => rfl
+        | cons _ _ _ h1 _ => cases h1
+    subst h1
+    obtain ⟨_, _, hg, hs⟩ := hd₁
+    cases hg
+    cases hs with
+    | cons _ _ _ h1 _ => cases h1; exact absurd ‹isNsDecDigit '.'› (by unfold isNsDecDigit; decide)
+    | nil =>
+      cases hdot
+      obtain ⟨_, _, hg, hs⟩ := hd₂
+      cases hg
+      cases hs with
+      | cons _ _ _ h1 _ => cases h1; exact absurd ‹isNsDecDigit '\n'› (by unfold isNsDecDigit; decide)
+      | nil => exact line_end hc
+  | reserved _ _ s₀ _ _ hg hn hY _ =>
+    cases hg with
+    | nil => exact (hn _ (GChar.mk 'Y' _ _ (by unfold isNsChar; decide))).elim
+    | cons _ _ _ h1 hg =>
+      cases h1; cases hg with
+      | nil => exact (hn _ (GChar.mk 'A' _ _ (by unfold isNsChar; decide))).elim
+      | cons _ _ _ h1 hg =>
+        cases h1; cases hg with
+        | nil => exact (hn _ (GChar.mk 'M' _ _ (by unfold isNsChar; decide))).elim
+        | cons _ _ _ h1 hg =>
+          cases h1; cases hg with
+          | nil => exact (hn _ (GChar.mk 'L' _ _ (by unfold isNsChar; decide))).elim
+          | cons _ _ _ h1 hg =>
+            cases h1; cases hg with
+            | nil => exact (hY rfl).elim
+            | cons _ _ _ h1 _ =>
+              cases h1; exact absurd ‹isNsChar ' '› (by unfold isNsChar; decide)
+
+/-- No directive document reads the two `%YAML` lines: the run would hold both. -/
+lemma no_run {s' : SurfPos} {ev : List Event}
+    (h : TLDirectiveRun ⟨P260.dY ++ two, 0⟩ s' ev) : s' = ⟨two, 0⟩ := by
+  obtain ⟨b, _, _, h₂, h₃⟩ := P275.run_yaml_first h (P275.yamlHead_dY _)
+  have hb : b = ⟨two, 0⟩ := yaml_end (cs := 'Y' :: 'A' :: 'M' :: 'L' :: ' ' :: '1' :: '.' :: '2' :: '\n' :: P260.end3) h₂.1.1
+  subst hb
+  cases h₃ with
+  | nil => rfl
+  | cons _ _ _ _ _ h _ => exact absurd (P275.yamlHead_dY P260.end3) h.2
+
+lemma no_doc {t : SurfPos} {ev : List Event} (h : TOpt TLAnyDocument ⟨P260.dY ++ two, 0⟩ t ev) :
+    t = ⟨P260.dY ++ two, 0⟩ := by
+  cases h with
+  | none => rfl
+  | some =>
+    cases ‹TLAnyDocument _ _ _› with
+    | bare => cases ‹TLBareDocument _ _ _›; exact P273.block (by decide) ‹TBlockNode _ _ _ _ _›
+    | explicit => cases ‹TLExplicitDocument _ _ _›; cases ‹SCDirectivesEnd _ _›
+    | directive =>
+      cases ‹TLDirectiveDocument _ _ _›
+      cases no_run ‹TLDirectiveRun _ _ _›
+      cases ‹SCDirectivesEnd _ _›
+
+lemma no_suffix {cs : List Char} {b : SurfPos} {ev : List Event}
+    (h : TStar TLDocumentSuffix (P273.pct cs) b ev) : b = P273.pct cs := by
+  cases h with
+  | nil => rfl
+  | cons _ _ _ _ _ h1 _ => cases h1; cases ‹SCDocumentEnd _ _›
+
+/-- Every stream derivation from the two `%YAML` lines ends where it starts. -/
+lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = ⟨P260.dY ++ two, 0⟩) :
+    b = ⟨P260.dY ++ two, 0⟩ := by
+  induction h with
+  | single s s₁ s₂ s' e₁ e₂ hp hdoc hs =>
+    subst ha
+    cases prefix_eq (.percent _) hp
+    cases no_doc hdoc
+    exact no_suffix hs
+  | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ ih =>
+    cases ih ha
+    cases hs1 with
+    | mk _ _ _ _ _ h1 _ => cases h1; cases ‹SCDocumentEnd _ _›
+  | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp hdoc hs ih =>
+    cases ih ha
+    cases prefix_eq (.percent _) hp
+    cases hdoc with
+    | some _ _ _ h => cases h; cases ‹SCDirectivesEnd _ _›
+    | none => exact no_suffix hs
+
+lemma twoYaml_not_member : ¬ ExactSurfaceLanguage "%YAML 1.2\n%YAML 1.2\n---" := by
+  rintro ⟨_, _, h⟩
+  cases stuck (.ofStream h) rfl
+
+/-- 7.7 at `%YAML 1.2⏎%YAML 1.2⏎---`: refused, and not a member. -/
+lemma iffAt : IffAt "%YAML 1.2\n%YAML 1.2\n---" :=
+  P270.iffAt_of_refused _ (by native_decide) twoYaml_not_member
+
+end P677
 namespace P271Test
 def testColonGuard (state : IO.Ref TestCollector) : IO Unit := do
   check state "P271 G1 the 171 block `:` steps: the `IndicatorResidue` side's guard is up before 49, `OpenFinished` free under it before 0" P271.g1
