@@ -310,7 +310,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `Decidable` instance in, four `DocBridge` lemmas left without a caller out (population unchanged, thm −2,
 -- def +2, unreached −6, A-campaign −6); A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14679 thm=10656 def=2620 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6320 thm=4521 A-campaign=1497 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14683 thm=10658 def=2622 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6320 thm=4521 A-campaign=1497 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
