@@ -30707,7 +30707,7 @@ lemma aBcD_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
       · rcases keyStay_of_frames0 (ks := []) (hF3.back (by docfree_nd)) (by subst ht3; native_decide)
           h_pre4 (by docfree_nd) h_c4 (by decide)
           (by subst ht4; subst he4; subst ht3; native_decide)
-          (by subst he4; subst ht3; native_decide) with hK4 | hr | hr
+          (by subst he4; subst ht3; native_decide) with hK4 | hr
         · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
             (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5
             (by subst he5; subst ht4; native_decide)
@@ -30718,8 +30718,7 @@ lemma aBcD_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
               rw [this] at h; cases h) with h | h
           · exact .inl (h.back (by docfree_nd))
           · exact .inr (.inl (P263Old.old_of h))
-        · exact .inr (.inr (.inl hr))
-        · exact .inr (.inr (.inr (.inl hr)))
+        · exact .inr (.inr (.inr (.inl hr.keyResidue)))
       · exact .inr (.inr (.inr (.inr (.inl hr))))
       · exfalso; subst he3; subst ht2; revert hl; native_decide
     · exact .inr (.inr (.inr (.inr (.inr (.inl (P263Old.old_of h))))))
@@ -30850,7 +30849,7 @@ lemma popStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 t5 p6 t6 p7 t7 : ScannerState}
           · rcases keyStay_of_frames0 (ks := []) (hF5.back (by docfree_nd)) (by subst ht5; native_decide)
               h_pre6 (by docfree_nd) h_c6 (by decide)
               (by subst ht6; subst he6; subst ht5; native_decide)
-              (by subst he6; subst ht5; native_decide) with hK6 | hr | hr
+              (by subst he6; subst ht5; native_decide) with hK6 | hr
             · rcases keyColon_of_keyStay0 hK6 (by subst ht6; native_decide)
                     (P203.akpi_of (by subst ht6; native_decide)) h_pre7 h_c7
                     (by subst he7; subst ht6; native_decide)
@@ -30861,8 +30860,7 @@ lemma popStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 t5 p6 t6 p7 t7 : ScannerState}
                       rw [this] at h; cases h) with h | h
               · exact .inl (h.back (by docfree_nd))
               · exact .inr (.inl (P263Old.old_of h))
-            · exact .inr (.inr (.inl hr))
-            · exact .inr (.inr (.inr (.inl hr)))
+            · exact .inr (.inr (.inr (.inl hr.keyResidue)))
           · exact .inr (.inr (.inr (.inr (.inl hr))))
           · exfalso; subst he5; subst ht4; revert hl; native_decide
         · exact .inr (.inr (.inr (.inr (.inr (.inl (P263Old.old_of h))))))
@@ -31032,7 +31030,7 @@ lemma openStr_keep {p1 t1 p2 t2 p3 t3 p4 s4 : ScannerState}
     · rcases keyStay_of_frames0 (ks := []) (hF2.back (by docfree_nd)) (by subst ht2; native_decide)
         h_pre3 (by docfree_nd) h_c3 (by decide)
         (by subst ht3; subst he3; subst ht2; native_decide)
-        (by subst he3; subst ht2; native_decide) with hK3 | hr | hr
+        (by subst he3; subst ht2; native_decide) with hK3 | hr
       · rcases keyColon_of_keyStay0 hK3 (by subst ht3; native_decide)
           (P203.akpi_of (by subst ht3; native_decide)) h_pre4 h_c4
           (by subst he4; subst ht3; native_decide)
@@ -31043,8 +31041,7 @@ lemma openStr_keep {p1 t1 p2 t2 p3 t3 p4 s4 : ScannerState}
             rw [this] at h; cases h) with h | h
         · exact .inl (h.back (by docfree_nd))
         · exact .inr (.inl (P263Old.old_of h))
-      · exact .inr (.inr (.inl hr))
-      · exact .inr (.inr (.inr (.inl hr)))
+      · exact .inr (.inr (.inr (.inl hr.keyResidue)))
     · exact .inr (.inr (.inr (.inr (.inl (P263Old.old_of h)))))
   · exact .inr (.inr (.inr (.inr (.inr (.inl hr)))))
   · exact .inr (.inr (.inr (.inr (.inr (.inr hr)))))
@@ -31146,7 +31143,7 @@ lemma dashStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
       · rcases keyStay_of_frames0 (ks := []) (hF3.back (by docfree_nd)) (by subst ht3; native_decide)
           h_pre4 (by docfree_nd) h_c4 (by decide)
           (by subst ht4; subst he4; subst ht3; native_decide)
-          (by subst he4; subst ht3; native_decide) with hK4 | hr | hr
+          (by subst he4; subst ht3; native_decide) with hK4 | hr
         · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
             (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5
             (by subst he5; subst ht4; native_decide)
@@ -31157,8 +31154,7 @@ lemma dashStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
               rw [this] at h; cases h) with h | h
           · exact .inl (h.back (by docfree_nd))
           · exact .inr (.inl (P263Old.old_of h))
-        · exact .inr (.inr (.inl hr))
-        · exact .inr (.inr (.inr (.inl hr)))
+        · exact .inr (.inr (.inr (.inl hr.keyResidue)))
       · exact .inr (.inr (.inr (.inr (.inl hr))))
       · exfalso; subst he3; subst ht2; revert hl; native_decide
     · exact .inr (.inr (.inr (.inr (.inr (.inl (P263Old.old_of h))))))
@@ -31408,7 +31404,7 @@ lemma blkStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
       · rcases keyStay_of_frames0 (ks := []) (hF3.back (by docfree_nd)) (by subst ht3; native_decide)
           h_pre4 (by docfree_nd) h_c4 (by decide)
           (by subst ht4; subst he4; subst ht3; native_decide)
-          (by subst he4; subst ht3; native_decide) with hK4 | hr | hr
+          (by subst he4; subst ht3; native_decide) with hK4 | hr
         · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
             (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5
             (by subst he5; subst ht4; native_decide)
@@ -31419,8 +31415,7 @@ lemma blkStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
               rw [this] at h; cases h) with h | h
           · exact .inl (h.back (by docfree_nd))
           · exact .inr (.inl (P263Old.old_of h))
-        · exact .inr (.inr (.inl hr))
-        · exact .inr (.inr (.inr (.inl hr)))
+        · exact .inr (.inr (.inr (.inl hr.keyResidue)))
       · exact .inr (.inr (.inr (.inr (.inl hr))))
       · exfalso; subst he3; subst ht2; revert hl; native_decide
     · exact .inr (.inr (.inr (.inr (.inr (.inl (P263Old.old_of h))))))
@@ -33647,7 +33642,7 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
     · rcases content_of_frames0 (hF2.back (by docfree_nd)) (by subst hs2; subst hs1; native_decide) h_pre3 h_c3 with hF3 | hr | hl
       · rcases flowKeyStay_of_frames0 (ks := []) (hF3.back (by docfree_nd)) hSD3 hB3 h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide)
           (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) h_pre4
-          (by subst he4; subst hs3; subst hs2; subst hs1; native_decide) with hF4 | hd | hr | hr
+          (by subst he4; subst hs3; subst hs2; subst hs1; native_decide) with hF4 | hd | hr
         · have hF5 := (flowKey_fold_step h_ok5 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF4).1
             (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
           have hC := (flowKey_fold_step h_ok6 (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF5).2
@@ -33669,8 +33664,7 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
             · exact .inl (h.back (by docfree_nd))
             · exact .inr (.inl (P263Old.old_of h))
         · exact absurd hd (by subst hs3; subst hs2; subst hs1; native_decide)
-        · exact .inr (.inr (.inl hr))
-        · exact .inr (.inr (.inr (.inl hr)))
+        · exact .inr (.inr (.inr (.inl hr.keyResidue)))
       · exact .inr (.inr (.inr (.inr (.inl hr))))
       · exfalso; subst he3; subst hs2; subst hs1; revert hl; native_decide
     · exact .inr (.inr (.inr (.inr (.inr (.inl (P263Old.old_of h))))))
@@ -36722,7 +36716,7 @@ def g2 : Bool := keys ["a: b"] == [("content/off/none", 1)] &&
 #guard g1 && g2 && g3
 end P274
 namespace P278
-open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.IndentStackCover
 /-! **Priority 278 (item 678): `KeyOwed` at the key of an inherited key's `:`.**  The 116 keys behind a
 content step, by the sides of `KeyOwed` whose necessary condition on the states holds. -/
 /-- Per key: `node` (`*`, `|`, `>`), `line` (the scalar crosses a line), `fin` (`OpenFinished`'s state
@@ -36785,21 +36779,38 @@ lemma noTab_sound {s : ScannerState} (h : noTabB s = true) : ¬ LandingBehindTab
   rw [htk, hd, hb] at hk
   simp at hk
   exact hk ht
+/-- A mapping level at the landing's column, decided. -/
+def topB (s : ScannerState) : Bool :=
+  match levelsOf s with
+  | l :: _ => !l.isSeq && l.width == s.col
+  | [] => false
+lemma top_of {s : ScannerState} (h : topB s = true) :
+    ∃ ks, levelsOf s = FrameLevel.map s.col :: ks := by
+  unfold topB at h
+  cases hl : levelsOf s with
+  | nil => simp [hl] at h
+  | cons l ks =>
+    rw [hl] at h
+    obtain ⟨w, q⟩ := l
+    simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h
+    exact ⟨ks, by rw [← h.2, h.1]⟩
 /-- `not_keyOwed`'s premises, decided on the three states of a content step. -/
 def clearB (sc s_prep s' : ScannerState) (c : Char) : Bool :=
   c != '*' && c != '|' && c != '>' && c != '&' && c != '!' && s'.line == s_prep.line &&
-    (sc.offset == 0 || !P269.nodeLastB sc) && (sc.col != 0 || sc.allowDirectives) &&
     (sc.col == 0 || s_prep.col + sc.offset != sc.col + s_prep.offset) && noTabB s_prep &&
-    decide (s_prep.currentIndent < (s_prep.col : Int)) &&
-    decide (L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ s_prep.col)
+    (topB s_prep ||
+      ((sc.offset == 0 || !P269.nodeLastB sc) && (sc.col != 0 || sc.allowDirectives) &&
+        decide (s_prep.currentIndent < (s_prep.col : Int)) &&
+        decide (L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ s_prep.col)))
 /-- **`KeyOwed` refuted off the states**: on `clearB`, the key's step owes nothing. -/
 lemma clear_sound {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h : clearB sc s_prep s' c = true) : ¬ KeyOwed sp sc s_prep s' c := by
   simp only [clearB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
     Bool.not_eq_true', decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, hl⟩, hf⟩, hs⟩, hw⟩, ht⟩, hr⟩, hm⟩ := h
-  exact not_keyOwed h_pre ⟨h1, h2, h3, h4, h5⟩ hl (hf.imp id P269.not_nodeLast_of) hs hw (noTab_sound ht) hr hm
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, hl⟩, hw⟩, ht⟩, hr⟩ := h
+  exact not_keyOwed h_pre ⟨h1, h2, h3, h4, h5⟩ hl hw (noTab_sound ht)
+    (hr.imp top_of fun ⟨⟨⟨hf, hs⟩, hr⟩, hm⟩ => ⟨hf.imp id P269.not_nodeLast_of, hs, hr, hm⟩)
 /-- The key's state behind a clear content step, through the adapter: no residue premise. -/
 lemma colonKey_of_clear {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char} (hT : TFrames0 sp sc)
     (h0 : sc.flowLevel = 0) (hp : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
@@ -36837,19 +36848,85 @@ def clear (rows : List String) : Nat × Nat := Id.run do
         prev := some (pre, post)
     | none => pure ()
   return (n, k)
--- controls: `a: b`, the first key of `a: b⏎c: d` and both keys of `a:⏎  b: c` are clear; the second key
--- of `a: b⏎c: d` (behind a finished node, at the level's column) and the compact key of `- a: b` are not
+-- controls: `a: b`, both keys of `a: b⏎c: d` (the second at the level's column, clear since item 679) and
+-- of `a:⏎  b: c` are clear; the compact key of `- a: b` is not
 def g1 : Bool := corpus == [("none", 95), ("fin under stay ", 10), ("white ", 8), ("fin under ls stay ", 1),
-  ("under stay ", 2)] && clear (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (116, 95)
-def g2 : Bool := clear ["a: b"] == (1, 1) && clear ["a: b\nc: d"] == (2, 1) && clear ["a:\n  b: c"] == (2, 2) &&
+  ("under stay ", 2)] && clear (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (116, 108)
+def g2 : Bool := clear ["a: b"] == (1, 1) && clear ["a: b\nc: d"] == (2, 2) && clear ["a:\n  b: c"] == (2, 2) &&
   clear ["- a: b"] == (1, 0) && owed ["a: b\nc: d"] == [("none", 1), ("fin under stay ", 1)] &&
   owed ["- a: b"] == [("white ", 1)]
 #guard g1 && g2
 end P278
+namespace P279
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.Serialization.TraceOf
+/-! **Priority 279 (item 679): the later entry's key.**  `keyStay_of_frames0` leaves `KeyStayResidue`
+only; at a mapping level's column `KeyOwed` is that residue. -/
+/-- The later entry's key through `keyStay_of_frames0`: off the park's line and behind no tab, at a
+plain character, the key's state. -/
+example {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char} {ks : List L4YAML.Proofs.IndentStackCover.FrameLevel}
+    (hT : TFrames0 sp sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_back : ∀ e, ForbiddenFree.DocFree s' e → ForbiddenFree.DocFree sc e)
+    (h_c : ContentStep s_prep s' c) (h_plain : c ≠ '*' ∧ c ≠ '|' ∧ c ≠ '>') (h_pr : c ≠ '&' ∧ c ≠ '!')
+    (h_line : s'.line = s_prep.line)
+    (h_top : levelsOf s_prep = .map s_prep.col :: ks)
+    (h_same : sc.col = 0 ∨ s_prep.col + sc.offset ≠ sc.col + s_prep.offset)
+    (h_tab : ¬ LandingBehindTab s_prep) : TKeyStay0 false sp s' := by
+  have h_in := L4YAML.Proofs.TabIndentBridge.preprocess_input h_pre
+  have hb : (c == '&' || c == '!') = false := by simp [h_pr.1, h_pr.2]
+  rcases keyStay_of_frames0 hT h0 h_pre h_back h_c h_plain h_line h_top with h | h | ⟨h, -⟩
+  · rw [hb] at h; exact h
+  · rcases h.offsets h_in with ⟨h1, h2⟩ | -
+    · exact (h_same.elim h1 (fun h3 => h3 h2)).elim
+    · exact (h_tab (h.tab h_same h_in)).elim
+  · rw [L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre] at h
+    rcases h with h | h
+    · exact (h_pr.1 (by simpa using h)).elim
+    · exact (h_pr.2 (by simpa using h)).elim
+/-- Per key of an inherited key's `:` behind a content step: (at a mapping level's column; of those,
+`P278.clearB`; off a mapping level's column and off `clearB`). -/
+def stay (rows : List String) : Nat × Nat × Nat := Id.run do
+  let mut t := 0
+  let mut k := 0
+  let mut o := 0
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      let mut prev : Option (ScannerState × ScannerState) := none
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+          match scanNextToken_preprocess pre, prev with
+          | .ok (some (prep, _)), some (p, q) =>
+            let inh := prep.simpleKey.pos.offset != prep.offset && prep.simpleKey.possible &&
+              !(match prep.explicitKeyLine with | some l => l != prep.line | none => false)
+            if inh && p.flowLevel == 0 && q.flowLevel == 0 && P180.armOf p q == "content" then
+              match scanNextToken_preprocess p with
+              | .ok (some (pp, c)) =>
+                if P278.topB pp then
+                  t := t + 1
+                  if P278.clearB p pp q c then k := k + 1
+                else if !P278.clearB p pp q c then o := o + 1
+              | _ => pure ()
+          | _, _ => pure ()
+        prev := some (pre, post)
+    | none => pure ()
+  return (t, k, o)
+-- the 116: 13 at a mapping level's column, all 13 clear; 8 off it and not clear (the park's line)
+def g1 : Bool := stay (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (13, 13, 8) &&
+  P278.clear (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (116, 108)
+def g2 : Bool := stay ["a: b\nc: d"] == (1, 1, 0) && stay ["a: b"] == (0, 0, 0) && stay ["- a: b"] == (0, 0, 1) &&
+  stay ["a:\n  b: c\nd: e"] == (1, 1, 0)
+#guard g1 && g2
+end P279
+namespace P279Test
+def testKeyStay (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P279 G1 the 116 keys behind a content step: 13 at a mapping level's column, `KeyOwed` refuted off the states before all 13; 108 of the 116 clear; the 8 left on the park's line" P279.g1
+  check state "P279 G2 controls: the second key of `a: b⏎c: d` and the dedented key of `a:⏎  b: c⏎d: e` at a level's column and clear; the key of `- a: b` off it and not clear" P279.g2
+end P279Test
 namespace P278Test
 def testKeyOwed (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P278 G1 the 116 keys behind a content step: `not_keyOwed`'s premises hold on the states before 95 (`clear_sound`); `KeyWhiteRun` possible before 8; the `IndicatorResidue` guard up before 13" P278.g1
-  check state "P278 G2 controls: `a: b`, the first key of `a: b⏎c: d`, both keys of `a:⏎  b: c` clear; the second key of `a: b⏎c: d` and the key of `- a: b` not" P278.g2
+  check state "P278 G1 the 116 keys behind a content step: `not_keyOwed`'s premises hold on the states before 108 (`clear_sound`; 95 at item 678, the 13 at a mapping level's column since item 679); `KeyWhiteRun` possible before 8" P278.g1
+  check state "P278 G2 controls: `a: b`, both keys of `a: b⏎c: d` and of `a:⏎  b: c` clear; the key of `- a: b` not" P278.g2
 end P278Test
 namespace P274Test
 def testKeyLanding (state : IO.Ref TestCollector) : IO Unit := do
@@ -37556,6 +37633,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P274Test.testKeyLanding state
   P275Test.testYamlOnce state
   P278Test.testKeyOwed state
+  P279Test.testKeyStay state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state

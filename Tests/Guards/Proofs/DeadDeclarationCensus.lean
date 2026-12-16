@@ -303,8 +303,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `OpenUnderRun.landing`, `not_keyOwed` and the definition `LandingBehindTab` in (population +7, thm +6, def +1,
 -- unreached +7, A-campaign +7); the first three moved from the test file's `P272`.  Their callers are
 -- `not_keyOwed` and `P278.clear_sound`; A-orphan unchanged.
+-- Re-pinned at item 679: `levelsOf_nil_of_top`, `KeyStayResidue.keyResidue` and the definition `KeyStayResidue` in
+-- (population +3, thm +2, def +1, unreached +3, A-campaign +3), called by `keyEntryStay_of_frames0` and
+-- `flowKeyOn_open`; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14676 thm=10656 def=2617 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6323 thm=4523 A-campaign=1500 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14679 thm=10658 def=2618 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6326 thm=4525 A-campaign=1503 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
