@@ -9,6 +9,8 @@ import Tests.Guards.Proofs.ContentParkNoNode
 import Tests.Guards.Proofs.DocStartLiveAxioms
 import Tests.Guards.Proofs.DocStartLiveInvAxioms
 import Tests.Guards.Proofs.FlowSyncAxioms
+import Tests.Guards.Proofs.FrameSource
+import Tests.Guards.Proofs.FrameCoverage
 import Tests.Guards.Proofs.MarkedSlotsEnclosing
 import Tests.Guards.Proofs.MarkedColsDomain
 import Tests.Guards.Proofs.ScannerShapeAxioms
@@ -283,7 +285,6 @@ import Tests.Guards.Proofs.RefLexShape
 import Tests.Guards.Proofs.TokenEventsCensus
 import Tests.Guards.Proofs.IffGapCensus
 import Tests.Guards.Proofs.TraceOfFlowAmbiguity
-import Tests.Guards.Proofs.FrameSource
 import Tests.Guards.Proofs.TraceOfBlockAmbiguity
 import Tests.Guards.Proofs.TraceOfForbiddenAmbiguity
 import Tests.Guards.Proofs.TokenEventExtractors
