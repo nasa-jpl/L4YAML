@@ -304,7 +304,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- unreached +7, A-campaign +7); the first three moved from the test file's `P272`.  Their callers are
 -- `not_keyOwed` and `P278.clear_sound`; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14676 thm=10656 def=2617 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6323 thm=4523 A-campaign=1500 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14676 thm=10654 def=2619 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6317 thm=4519 A-campaign=1494 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

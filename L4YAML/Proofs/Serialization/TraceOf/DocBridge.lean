@@ -149,49 +149,6 @@ open L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.SourceEvents
 open L4YAML.Proofs.Serialization.EventsOf (declaredHandle)
 
-/-- `isNamedHandle`'s character test is `[38] ns-word-char`. -/
-lemma isAlphanum_or_dash_eq_isWordCharBool (c : Char) :
-    (c.isAlphanum || c = '-') = isWordCharBool c := by
-  rw [Bool.eq_iff_iff]
-  constructor
-  · intro h
-    rw [isWordCharBool, decide_eq_true_eq]
-    unfold isWordCharProp isAsciiLetterProp
-    simp only [Char.isAlphanum, Char.isAlpha, Char.isDigit, Char.isUpper, Char.isLower,
-      Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
-    rcases h with ((⟨h1, h2⟩ | ⟨h1, h2⟩) | ⟨h1, h2⟩) | h
-    · exact Or.inr (Or.inl (Or.inl ⟨h1, h2⟩))
-    · exact Or.inr (Or.inl (Or.inr ⟨h1, h2⟩))
-    · exact Or.inl ⟨h1, h2⟩
-    · exact Or.inr (Or.inr h)
-  · intro h
-    have := L4YAML.Proofs.TagShape.wordChar_alnum c h
-    simpa using this
-
-lemma isNamedHandle_of_named (hd : String) (w : List Char) (hw : w ≠ [])
-    (hall : w.all isWordCharBool = true) (hh : hd.toList = '!' :: (w ++ ['!'])) :
-    isNamedHandle hd = true := by
-  simp only [isNamedHandle, hh]
-  rw [List.getLast?_concat, List.dropLast_concat]
-  cases w with
-  | nil => exact absurd rfl hw
-  | cons c cs =>
-    simp only [List.length_append, List.length_cons, beq_self_eq_true,
-      Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
-    refine ⟨by omega, ?_⟩
-    rw [List.all_eq_true]
-    intro x hx
-    rw [isAlphanum_or_dash_eq_isWordCharBool]
-    exact List.all_eq_true.mp hall x hx
-
-lemma isNamedHandle_of_toList_bang (hd : String) (hh : hd.toList = ['!']) :
-    isNamedHandle hd = false := by
-  simp [isNamedHandle, hh]
-
-lemma isNamedHandle_of_toList_bangbang (hd : String) (hh : hd.toList = ['!', '!']) :
-    isNamedHandle hd = false := by
-  simp [isNamedHandle, hh]
-
 lemma white_cases (c : Char) (hc : isWhiteSpaceBool c = true) : c = ' ' ∨ c = '\t' := by
   by_cases h1 : c = ' '
   · exact Or.inl h1
@@ -245,7 +202,7 @@ lemma declaredHandle_TAG_line (c : Char) (hc : c = ' ' ∨ c = '\t')
     (htail : ∀ x, tail.head? = some x → (isWordCharBool x || x == '!') = false)
     (hd : String) (hhd : hd.toList = run) (hshaped : isTagHandleShaped hd = true) :
     declaredHandle ('%' :: 'T' :: 'A' :: 'G' :: c :: (ws ++ run ++ tail)) =
-      (if isNamedHandle hd then some hd else none) := by
+      some hd := by
   have hbang : isWordCharBool '!' = false := by decide
   have hstep : namedTagDeclarationAt ('%' :: 'T' :: 'A' :: 'G' :: c :: (ws ++ run ++ tail)) =
       namedTagDeclarationAfterSep (ws ++ run ++ tail) := by
@@ -255,7 +212,7 @@ lemma declaredHandle_TAG_line (c : Char) (hc : c = ' ' ∨ c = '\t')
   rcases shaped_cases hd hshaped with h1 | h2 | ⟨w, hwne, hwall, hw⟩
   · -- `!`
     rw [h1] at hhd; subst hhd
-    rw [isNamedHandle_of_toList_bang hd h1]
+    have hd_eq : hd = "!" := String.ext (by simp [h1])
     have hdrop : dropHSpace (ws ++ '!' :: tail) = '!' :: tail :=
       dropHSpace_append ws ('!' :: tail) hws (fun x hx => by
         simp only [List.head?_cons, Option.some.injEq] at hx; subst hx; decide)
@@ -269,10 +226,18 @@ lemma declaredHandle_TAG_line (c : Char) (hc : c = ' ' ∨ c = '\t')
     have hL : ws ++ ['!'] ++ tail = ws ++ '!' :: tail := by simp
     have h1 : namedTagDeclarationAfterSep (ws ++ '!' :: tail) = namedTagDeclarationTail tail := by
       unfold namedTagDeclarationAfterSep; rw [hdrop]; rfl
-    rw [hL, h1]; unfold namedTagDeclarationTail; rw [hspan]; simp
+    rw [hL, h1]; unfold namedTagDeclarationTail; rw [hspan]
+    cases tail with
+    | nil => simp [hd_eq]
+    | cons t ts =>
+      have := htail t rfl
+      simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at this
+      by_cases ht : t = '!'
+      · exact absurd ht this.2
+      · simp [hd_eq, ht]
   · -- `!!`
     rw [h2] at hhd; subst hhd
-    rw [isNamedHandle_of_toList_bangbang hd h2]
+    have hd_eq : hd = "!!" := String.ext (by simp [h2])
     have hdrop : dropHSpace (ws ++ '!' :: '!' :: tail) = '!' :: '!' :: tail :=
       dropHSpace_append ws ('!' :: '!' :: tail) hws (fun x hx => by
         simp only [List.head?_cons, Option.some.injEq] at hx; subst hx; decide)
@@ -282,10 +247,9 @@ lemma declaredHandle_TAG_line (c : Char) (hc : c = ' ' ∨ c = '\t')
     have h1 : namedTagDeclarationAfterSep (ws ++ '!' :: '!' :: tail) =
         namedTagDeclarationTail ('!' :: tail) := by
       unfold namedTagDeclarationAfterSep; rw [hdrop]; rfl
-    rw [hL, h1]; unfold namedTagDeclarationTail; rw [hspan]; simp
+    rw [hL, h1]; unfold namedTagDeclarationTail; rw [hspan]; simp [hd_eq]
   · -- `!w!`
     rw [hw] at hhd; subst hhd
-    rw [isNamedHandle_of_named hd w hwne hwall hw]
     have hdrop : dropHSpace (ws ++ '!' :: (w ++ '!' :: tail)) = '!' :: (w ++ '!' :: tail) :=
       dropHSpace_append ws ('!' :: (w ++ '!' :: tail)) hws (fun x hx => by
         simp only [List.head?_cons, Option.some.injEq] at hx; subst hx; decide)
@@ -387,7 +351,7 @@ lemma declaredHandle_span_TAG (sp sp'' : SurfPos) (c : Char) (hc : c = ' ' ∨ c
     (hrest : ∀ x, rest.head? = some x → (isWordCharBool x || x == '!') = false)
     (hd : String) (hhd : hd.toList = run) (hshaped : isTagHandleShaped hd = true)
     (hlen : sp''.chars.length ≤ rest.length) :
-    declaredHandle (span sp sp'') = (if isNamedHandle hd then some hd else none) := by
+    declaredHandle (span sp sp'') = some hd := by
   have hsp' : sp.chars = ('%' :: 'T' :: 'A' :: 'G' :: c :: (ws ++ run)) ++ rest := by
     rw [hsp]; simp
   have hlen5 : sp.chars.length = ws.length + run.length + 5 + rest.length := by
@@ -596,8 +560,7 @@ lemma scanDirective_trace (sc : ScannerState) (sp : SurfPos)
               simp [htail, hchars_ws]
             have hws' : ∀ x ∈ ws', isWhiteSpaceBool x = true := fun x hx => hws x (by simp [hx])
             have hdecl : ∀ sp'' : SurfPos, sp''.chars.length ≤ s₂.chars.length →
-                declaredHandle (span ⟨'%' :: (['T', 'A', 'G'] ++ tail), sc.col⟩ sp'') =
-                  (if isNamedHandle handle then some handle else none) :=
+                declaredHandle (span ⟨'%' :: (['T', 'A', 'G'] ++ tail), sc.col⟩ sp'') = some handle :=
               fun sp'' hl => declaredHandle_span_TAG _ sp'' c hc ws' run s₂.chars hsp hws' hrun hstop2
                 handle hhd hshaped hl
             refine ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot (tagHandleRun_of_shaped handle hchars_ws hhd hshaped) h_ws2 h_pfx ⟨sp_v, h_wsv, hstop, h_skip⟩ h_esc,
@@ -606,7 +569,7 @@ lemma scanDirective_trace (sc : ScannerState) (sp : SurfPos)
             · rw [skipToEndOfLine_preserves_tokens, htok, hws_toks]; simp
             · intro p
               rw [goOut_tagDirective _ handle pfx rfl, goOut_nil, hdecl sp' hlen]
-              split <;> simp
+              simp
             · intro sp'' hl
               rw [hdecl sp'' (Nat.le_trans hl hlen), hdecl sp' hlen]
         · simp at hok
