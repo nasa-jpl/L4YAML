@@ -32241,7 +32241,7 @@ lemma amp_open {p1 t1 p2 t2 p3 s3 : ScannerState}
           rw [this] at h; cases h) with h | h
       · exact .inl (h.back (by docfree_nd))
       · exact .inr (.inl (P263Old.old_of h))
-    · exact .inr (.inr (.inl hr))
+    · exact .inr (.inr (.inl (by obtain ⟨a, b, _, h1, h2, h3, -⟩ := hr; exact ⟨a, b, h1, h2, h3⟩)))
     · exact .inr (.inr (.inr (.inl hr)))
   · exact .inr (.inr (.inr (.inr (.inl hr))))
   · exact .inr (.inr (.inr (.inr (.inr hr))))
@@ -32334,7 +32334,7 @@ lemma tag_open {p1 t1 p2 t2 p3 s3 : ScannerState}
           rw [this] at h; cases h) with h | h
       · exact .inl (h.back (by docfree_nd))
       · exact .inr (.inl (P263Old.old_of h))
-    · exact .inr (.inr (.inl hr))
+    · exact .inr (.inr (.inl (by obtain ⟨a, b, _, h1, h2, h3, -⟩ := hr; exact ⟨a, b, h1, h2, h3⟩)))
     · exact .inr (.inr (.inr (.inl hr)))
   · exact .inr (.inr (.inr (.inr (.inl hr))))
   · exact .inr (.inr (.inr (.inr (.inr hr))))
@@ -36925,6 +36925,89 @@ def testKeyStay (state : IO.Ref TestCollector) : IO Unit := do
   check state "P279 G1 the 116 keys behind a content step: 13 at a mapping level's column, `KeyOwed` refuted off the states before all 13; 108 of the 116 clear; the 8 left on the park's line" P279.g1
   check state "P279 G2 controls: the second key of `a: b⏎c: d` and the dedented key of `a:⏎  b: c⏎d: e` at a level's column and clear; the key of `- a: b` off it and not clear" P279.g2
 end P279Test
+namespace P281
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+/-! **Priority 281 (item 681): the key behind a property run.**  `K` is `PropColonKey`: the property's
+step leaves `PropKey`, the scalar's step turns it into `ColonKey` off `PropOwed`, sides of the states. -/
+/-- `PropOwed`'s sides, decided on the three states of a content step. -/
+def propClearB (sc s_prep s' : ScannerState) (c : Char) : Bool :=
+  c != '&' && c != '*' && c != '!' && c != '|' && c != '>' && s'.line == s_prep.line &&
+    decide (s_prep.line ≤ sc.line) && sc.col != 0 && s_prep.offset != sc.offset
+/-- **`PropOwed` refuted off the states.** -/
+lemma propClear_sound {sc s_prep s' : ScannerState} {c : Char}
+    (h : propClearB sc s_prep s' c = true) : ¬ PropOwed sc s_prep s' c := by
+  simp only [propClearB, Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, hl⟩, hc⟩, hz⟩, ho⟩ := h
+  rintro (h | h | h | h | h | h | h | h | h)
+  · exact h1 h
+  · exact h2 h
+  · exact h3 h
+  · exact h4 h
+  · exact h5 h
+  · exact h hl
+  · omega
+  · exact hz h
+  · exact ho h
+/-- The scalar behind a property run, through the adapter: `PropColonKey` with no residue premise. -/
+lemma propColonKey_of_clear {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (hT : TFrames0 sp sc) (hK : PropKey sp sc) (h0 : sc.flowLevel = 0)
+    (hp : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (hc : ContentStep s_prep s' c)
+    (h_ok : scanNextToken sc = .ok (some s')) (h : propClearB sc s_prep s' c = true) :
+    PropColonKey sp s' :=
+  (propColonKey_of_content hT h0 hp hc h_ok).elim id fun h' =>
+    h'.elim (fun h' => absurd h'.2 (propClear_sound h)) (fun h' => absurd hK h'.1)
+/-- The property's own step leaves `PropKey` where `KeyOwed` is off. -/
+example {sp : SurfPos} {sc s_prep s' : ScannerState}
+    (hT : TFrames0 sp sc) (h0 : sc.flowLevel = 0)
+    (hp : scanNextToken_preprocess sc = .ok (some (s_prep, '&'))) (hc : ContentStep s_prep s' '&')
+    (h_ok : scanNextToken sc = .ok (some s')) (hn : ¬ KeyOwed sp sc s_prep s' '&') : PropKey sp s' :=
+  (keyAt_of_content hT h0 hp hc h_ok).resolve_right hn
+/-- `PropColonKey` is read at the `:` as `ColonKey`. -/
+example {sp : SurfPos} {sc : ScannerState} (h : PropColonKey sp sc) : ColonKey sp sc := h.colonKey
+def propLastB (sc : ScannerState) : Bool :=
+  match sc.tokens.back? with
+  | some t => (match t.val with | .anchor _ | .tag _ _ => true | _ => false)
+  | none => false
+/-- Per key of an inherited key's `:` behind a content step that is off `P278.clearB`: (behind a
+property token; of those, `propClearB`; behind another token). -/
+def props (rows : List String) : Nat × Nat × Nat := Id.run do
+  let mut t := 0
+  let mut k := 0
+  let mut o := 0
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      let mut prev : Option (ScannerState × ScannerState) := none
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+          match scanNextToken_preprocess pre, prev with
+          | .ok (some (prep, _)), some (p, q) =>
+            let inh := prep.simpleKey.pos.offset != prep.offset && prep.simpleKey.possible &&
+              !(match prep.explicitKeyLine with | some l => l != prep.line | none => false)
+            if inh && p.flowLevel == 0 && q.flowLevel == 0 && P180.armOf p q == "content" then
+              match scanNextToken_preprocess p with
+              | .ok (some (pp, c)) =>
+                if !P278.clearB p pp q c then
+                  if propLastB p then
+                    t := t + 1
+                    if propClearB p pp q c then k := k + 1
+                  else o := o + 1
+              | _ => pure ()
+          | _, _ => pure ()
+        prev := some (pre, post)
+    | none => pure ()
+  return (t, k, o)
+-- the 8 keys off `clearB`: 4 behind a property token, `PropOwed` off before all 4; 4 behind `-` / `?`
+def g1 : Bool := props (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (4, 4, 4)
+def g2 : Bool := props ["&x a: b"] == (1, 1, 0) && props ["!t a: b"] == (1, 1, 0) &&
+  props ["- a: b"] == (0, 0, 1) && props ["a: b"] == (0, 0, 0) && props ["a:\n  &x b: *x"] == (1, 1, 0)
+#guard g1 && g2
+end P281
+namespace P281Test
+def testPropKey (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P281 G1 the 8 keys off `clearB`: 4 behind a property token, `PropOwed` refuted off the states before all 4 (`propClear_sound`); 4 behind `-` / `?`" P281.g1
+  check state "P281 G2 controls: `&x a: b`, `!t a: b`, `a:⏎  &x b: *x` behind a property and clear; `- a: b` behind `-`" P281.g2
+end P281Test
 namespace P278Test
 def testKeyOwed (state : IO.Ref TestCollector) : IO Unit := do
   check state "P278 G1 the 116 keys behind a content step: `not_keyOwed`'s premises hold on the states before 108 (`clear_sound`; 95 at item 678, the 13 at a mapping level's column since item 679); `KeyWhiteRun` possible before 8" P278.g1
@@ -37834,6 +37917,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P278Test.testKeyOwed state
   P279Test.testKeyStay state
   P680Test.testTagOnce state
+  P281Test.testPropKey state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
