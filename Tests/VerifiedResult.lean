@@ -173,6 +173,11 @@ def printSuiteResult (r : VerifiedSuiteResult) : IO Unit := do
   if !r.allPass then
     IO.println s!"    {r.failed} FAILED"
 
+/-- `printSuiteResult`, then exit 1 on any failed check, so `run-all-tests` and CI see it. -/
+def reportSuite (r : VerifiedSuiteResult) : IO Unit := do
+  printSuiteResult r
+  if !r.allPass then IO.Process.exit 1
+
 end Tests
 
 end Blanket
