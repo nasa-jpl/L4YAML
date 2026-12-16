@@ -34301,6 +34301,23 @@ example {sp : SurfPos} {sc s_prep s'' : ScannerState} (h : ColonKey sp sc)
   · rw [h2] at h; cases h
   · rw [h3] at hl; cases hl
 
+/-- The empty scanner has a single reachable state. The frames and
+key alone admit steps from an unrelated input (see FrameSource). -/
+lemma emptyPrefix {sc : ScannerState} (path : ScanPrefix "" sc) : sc = StreamBridge.scanSeed "" := by
+  induction path with
+  | seed => rfl
+  | step _ h ih => rw [ih, P148.seedEmpty_none] at h; cases h
+
+lemma framesColonGapEmpty : FramesColonGap (fun _ => False) (fun _ => False) "" where
+  block := fun _ _ h _ _ _ _ _ path => by rw [emptyPrefix path, P148.seedEmpty_none] at h; cases h
+  flowOpen := fun _ _ h _ _ _ _ _ path => by rw [emptyPrefix path, P148.seedEmpty_none] at h; cases h
+  flowStep := fun _ _ _ _ _ h => h.elim
+  flowClose := fun _ _ _ _ _ _ h => h.elim
+
+example (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
+    TraceOf "" (tokenEvents tokens) :=
+  scan_trace_of_gap "" tokens framesColonGapEmpty.framesKeyGap.framesFlowGap.framesGap.gap h
+
 /-- The four adapters composed: a `FramesColonGap` is a `ScanTraceGap`, so a scan's events are a trace. -/
 example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR KS input)
     (tokens : Array (Positioned YamlToken)) (h : scan input = .ok tokens) :
