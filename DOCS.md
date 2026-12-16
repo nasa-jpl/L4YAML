@@ -59786,3 +59786,27 @@ One build round each (floors); the flip restored its file identically before the
 **Gates.**  `lake build` exit 0, 2671 jobs.  Pins, each a population count moved by the new declarations: `expectedNoopTally` (`NarrowingWorthCensus.lean`) theorems 7021 → 7043; `ProducerDerivation.lean` corrHyp 760 → 761 (`scanDirective_yamlFlag` takes a `ScannerSurfCorr`); `DispatchPrice.lean` stepHolders 2313 → 2321 and `scanNextToken_preprocess` decls 349 → 350, `ParkGapWidth.lean` its holders 349 → 350 (`preprocess_some_seenYamlDirective`).  `expectedDeadCensus`: population 14634 → 14669, thm 10622 → 10650, def 2612 → 2616, unreached 6281 → 6316, A-campaign 1480 → 1493, D-test-only 482 → 505 (read on item 673's base after the merge), B-roster 3075 → 3074 (`closeStaleExplicitKey_seenYamlDirective` reached), A-orphan 92 → 92 (it read 93 with `TPlus_TLDirective_snoc` still present; deleted).  Axioms: the standard three at most on the 15 declarations read (`scanDirective_seenYamlDirective`, `preprocess_some_seenYamlDirective`, `TDirAcc.one` / `.snoc` / `.run`, `maxRun_unique`, `scanDirective_yamlFlag`, `TLYamlStream.directiveRoute`, the four restated steps, three `P275` lemmas).
 
 **NEXT — the second `%YAML` outside the language, then cause 3.**  (1) Once item 673 is on the base: `%YAML 1.2⏎%YAML 1.2⏎---` proved outside `ExactSurfaceLanguage` over `P273`'s `%` inversions and `P275.two_yaml_no_run`, and `IffAt` there.  (2) Cause 3 of the owner's five: at most one `%TAG` per handle on the trace grammar, read against the scanner's declared-handle set as this item reads `seenYamlDirective`.  (3) Causes 4 and 5 (tab, second byte order mark) as declared deviations.  (4) Item 672's NEXT stands as written for the frames lane.
+
+### Item 677 (2026-12-15)
+
+**`%YAML 1.2⏎%YAML 1.2⏎---` PROVED outside `ExactSurfaceLanguage` on the trace grammar of item 675 (`P677.twoYaml_not_member`), and 7.7 holds there (`P677.iffAt`): refused, and not a member.  Test file only; no library edit, no pin on a library count moved.**
+
+**The mandate.**  Item 675's NEXT (1): "Once item 673 is on the base: `%YAML 1.2⏎%YAML 1.2⏎---` proved outside `ExactSurfaceLanguage` over `P273`'s `%` inversions and `P275.two_yaml_no_run`, and `IffAt` there."  Answered as written, except that `P275.run_yaml_first` is used directly in place of `two_yaml_no_run` (the endpoint is needed as an equation, not as a refutation).  Item 676 is reserved for an open PR on another branch and declared as a gap.
+
+**Predictions** (`P1`–`P3`, written before the proof).  P1: no trace exists; the proof is an inversion of at most 150 lines over `P273`.  P2: the one new fact needed is where the first `%YAML 1.2` line ends (one lemma over `SLDirective`'s `yaml` and `reserved` constructors).  P3: standard axioms on the non-membership, one test-side `native_decide` in `iffAt`.
+
+**The reading.**  *Where the first line ends.*  `yaml_end`: every `SLDirective` read at `%YAML 1.2⏎%…` ends at that `%`, column 0.  The `yaml` constructor is walked through its white run, two digit runs and `s-l-comments` (`line_end`); the `reserved` constructor is refuted at its name, which would have to be `YAML` exactly.  *The run.*  `no_run`: a `TLDirectiveRun` from the two lines is a `%YAML` directive then non-`%YAML` directives (`P275.run_yaml_first`); the first ends at the second line, which is a `YamlHead`, so the tail is empty and the run ends before the second `%YAML`.  *The document.*  `no_doc`: no bare document (a `%` at column 0, `P273.block`), no explicit one (no `---`), no directive one (`---` is not at the second `%YAML`).  *The stream.*  `stuck`: every derivation of `P273.StreamX` from the input ends where it starts, by induction on its three constructors; `twoYaml_not_member` follows, the stream being required to reach the end of input.  `iffAt` is `P270.iffAt_of_refused` on the parser's refusal.
+
+*Limit.*  One input, not a lemma over every text holding two `%YAML` lines in one directive run; `P275.g1` keeps the parser's refusal at first, middle and last position.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | inversion, ≤ 150 lines | HELD — 122 lines, 8 lemmas |
+| P2 | one new fact: the first line's end | HELD — `yaml_end` (with `line_end`) |
+| P3 | standard axioms; one `native_decide` in `iffAt` | HELD |
+
+**Gates.**  See the PR body for the build and gate readings on this tree.  Axioms: `twoYaml_not_member` the standard three; `iffAt` those and its own `native_decide`.
+
+**NEXT — cause 3.**  (1) At most one `%TAG` per handle on the trace grammar, read against the scanner's declared-handle set as item 675 reads `seenYamlDirective`, priced and tested before the edit.  (2) Causes 4 and 5 (tab, second byte order mark) as declared deviations, with the empty `[93]` prefix of item 673 beside them.  (3) Item 672's NEXT stands as written for the frames lane.
