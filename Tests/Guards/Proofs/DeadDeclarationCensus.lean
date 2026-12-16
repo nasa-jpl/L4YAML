@@ -312,11 +312,13 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Re-pinned at item 681: `PropKey`, `PropColonKey`, `PropOwed` (def +3) and `PropColonKey.colonKey`,
 -- `colonKey_of_propKey`, `keyAt_of_content`, `propColonKey_of_content` (thm +4) in (population +7, unreached +7,
 -- A-campaign +7), called by `FramesColonGap.framesKeyGap`; A-orphan unchanged.
+-- Re-pinned at item 682: `skipSpaces_inFlow`, `skipToContentWs_tab_stream_level` (thm +2), `streamTabNext`,
+-- `StreamTabAt` (def +2) in, all reached (population +4); unreached and A-orphan unchanged.
 -- Re-pinned at item 685: `EntryLast`, `RunTab`, `CompactGuard` (def +3) and `not_entryLast_docStart`,
 -- `not_entryLast_of_content`, `not_entryLast_scanValue`, `runTab_of_tab`, `line_lt_of_crossed` (thm +5) in
 -- (population +8, unreached +8, A-campaign +8), called by the park producers and `keyEntry_of_compact`; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14694 thm=10665 def=2626 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6335 thm=4530 A-campaign=1512 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14698 thm=10667 def=2628 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6335 thm=4530 A-campaign=1512 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
