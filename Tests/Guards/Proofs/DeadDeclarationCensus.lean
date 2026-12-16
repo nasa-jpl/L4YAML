@@ -316,8 +316,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `StreamTabAt` (def +2) in, all reached (population +4); unreached and A-orphan unchanged.
 -- ScanPrefix and its two constructors are used on the campaign path.
 -- P270.AnchorAlias.no_frames uses all four frame adapters by name.
+-- Item 676 adds four campaign lemmas and consumes currentIndent_nonneg.
 def expectedDeadCensus : String :=
-  "population=14693 thm=10662 def=2625 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6330 thm=4525 A-campaign=1507 A-orphan=88 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14697 thm=10666 def=2625 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6334 thm=4529 A-campaign=1511 A-orphan=88 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1450"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
