@@ -59941,6 +59941,33 @@ One build round each (floors); the flip restored its file identically before the
 
 **NEXT — the gap's instance, then the compact key.**  (1) `FramesColonGap` at `a: b`: `KR` / `KS` chosen and the block field proved for the input's steps over `clear_sound`; what the `:` step still owes there names the lemmas pull request #534 holds.  (2) The 4 compact keys: the park's last token on `pendingMapValue`, `pendingDocStart`, `pendingProps`, and `KeyResidue`'s white-run side guarded by it.  (3) The 6 keys behind a flow close read against `FlowKeyOn`.  (4) Item 663's NEXT (3) and (4) stand as written.
 
+### Item 682 (2026-12-16)
+
+**§6.1's gate at the stream level, PAID on the scanner side and INSTANTIATED: with no block open and outside flow, a landing line whose spaces are followed by a tab goes on to the end of input, a comment, or one of `{ [ } ] " ' ! & *` (`skipToContentWs_tab_stream_level`, `StreamTabAt`); `LandingTabFacts` carries it beside item 64's `NoLandingTabAt` out of the preprocessing loop.  `P682`: 0 exceptions on 28 such landings.  No grammar, scanner or `StreamBridge.lean` edit; 7.7 is still false as stated at `⇥a`; standard axioms only.**
+
+**The mandate.**  Item 680's NEXT (1): "Tab before a top-level scalar … as declared deviations on the language side, … priced and tested before the edit."  **Answered in part, and split.**  The pricing by flip (not retained) put a premise "a tab-led separation at the document's top node is followed by one of the nine characters" on `TBlockNode.flowInBlock`: 39 sites in 10 declarations of `StreamBridge.lean`, and at least 19 more in 5 declarations of `FlowWalk.lean` / `UniqueFlow.lean` for the sibling constructors.  Paying that premise needs three things, taken as three items: this scanner fact; an invariant of the trace bridge that a document-level route has no block open and the indent check armed at column 0; the premise on the trace grammar's constructors (with a generator option, `TraceOf/Node.lean` being generated).  This item is the first.  The tab is not one site: the scanner also refuses a tab right after `?` and after an explicit `:`, which are separate items; `⇥- a`, `⇥a: b`, `k:⏎⇥v`, `-⇥- a` are refused and are not YAML.
+
+**Predictions** (written before the proof).  P1: 0 exceptions to the statement on the tab-headed stream-level landings.  P2: the statement must stay stream-level — tab-headed landings elsewhere break it.  P3: no edit to `StreamBridge.lean` or to either grammar.  P4 (for the next item, read here): no stream-level entry outside flow at column 0 has the indent check down.  Not predicted: the pins.
+
+**The reading.**  *The statement.*  `skipToContentWs`' tab branch runs when `needIndentCheck` is up and the column is at most `currentIndent`, or `currentIndent < 0` outside flow.  Item 64 read the first disjunct (`skipToContentWs_tab_under_indent`); this item reads the second: after `skipWhitespace` the scanner is at the end of input, a `#`, a break, or a character passing the branch's own test, which is `streamTabNext`.  `StreamTabAt ci fl pk sp_mid` says it of the landing line (`ci < 0`, `fl = false`, an `SIndent` run then a tab); a break is excluded as before, the loop not stopping on one.  *The carrier.*  `LandingTabFacts` takes the scanner's `inFlow` and concludes `NoLandingTabAt ∧ StreamTabAt` under its one premise (the check armed, or a break crossed); `.transport` takes the flow level's preservation, which the loop's steps have (`consumeNewline`, `skipToContentComment`, `skipToContentWs` do not write `flowLevel`).  No new index: `inFlow` is a projection of the scanner state, as `currentIndent` and `needIndentCheck` are.  *The sites.*  The two loop lemmas of `PreprocessProduction.lean` (final iteration and end of input, both conjuncts), seven statements of `StreamAccum.lean` (the argument), its three spenders read `.1`.  Nothing spends `.2` yet.
+
+*The tests.*  `P682`: `streamTabNext` on its nine characters and fourteen others; `walk` over every `skipToContent` run of the scan states.  Corpus (792 inputs): 3733 runs, 1113 at the stream level outside flow with the premise, **0 tab-headed** — the corpus does not exercise the statement.  Tab rows (70): 155 runs, 81 at the stream level, 28 tab-headed, 0 exceptions.  Control: of the tab-headed landings elsewhere, 2 of 3 (corpus) and 8 of 10 (rows) go on to another character.  P4's reading: 798 and 70 stream-level entries at column 0, 0 with the check down.
+
+*Limits.*  The 28 landings are my rows, not corpus inputs.  P4 is a reading over scan states, not a lemma.  The statement is about the scanner; no trace of `⇥a` is refused by it yet.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 0 exceptions | HELD — 0 of 28 (and 0 of 0 on the corpus) |
+| P2 | stream-level only | HELD — 2 of 3 and 8 of 10 elsewhere break it |
+| P3 | no `StreamBridge.lean` or grammar edit | HELD |
+| P4 | 0 entries with the check down | HELD on the reading — 0 of 798 and 0 of 70 |
+
+**Gates.**  See the PR body for the build and gate readings on this tree.  Pins, all population: `DispatchPrice` stepHolders 2325 → 2326 over item 681 (`skipToContentWs_tab_stream_level` holds a `skipToContentWs` `.ok`); `HypothesisReaderCensus` RELAY 3122 → 3124, RETURN 68 → 66 and `PremiseNecessityCensus` RELAY 2900 → 2902, RETURN 197 → 195 (`StreamAccum.lean`'s module tallies; two binders among the spenders of `LandingTabFacts`, which now project `.1`; which two was not read off the census); `CloseStackCover`, `PuntCoverInputs` and `PaidLeafDelta` nodes 150082 → 150152 and `ValueLineOrigins` liteNodes 751469 → 751699 (the walked terms carry the wider `LandingTabFacts`); `NarrowingWorthCensus` theorems 7043 → 7045 (`skipSpaces_inFlow`, `skipToContentWs_tab_stream_level`); `DeadDeclarationCensus` population 14686 → 14690 over item 681 (thm 10660 → 10662, def 2623 → 2625: the two lemmas, `streamTabNext`, `StreamTabAt`; unreached 6327 and A-orphan 92 unchanged).  Axioms: the standard three on the touched library lemmas; the `example` on `P682.g1` its own `native_decide`.
+
+**NEXT — the stream-level route.**  (1) State on the trace bridge's accumulation invariant, as a projection of the scanner state, that a document-level route has `currentIndent < 0`, is outside flow, and has the indent check armed at column 0 (P4), instantiated before the proof; then the premise on `TBlockNode.flowInBlock` and its three siblings, paid from `StreamTabAt`.  (2) The tab after `?` and after an explicit `:`, each traced before it counts as a refutation.  (3) The second byte order mark.  (4) Item 678's NEXT stands as written for the key lane.
+
 ### Item 683 (2026-12-16)
 
 **Item 680's runtime fallout REPAIRED: 24 failed checks of `lake exe adversarialinstantiation` re-read (all stale expectations, no disagreement between parser and checker), and every suite runner now exits 1 on a failed check.  No library edit.**
@@ -59962,7 +59989,7 @@ One build round each (floors); the flip restored its file identically before the
 | `P264` G1–G3 | `duplicateTagDirective` rows owed with the state check passing (1, 1, 1, 26) | owed with it failing | same |
 | `P265` G1 | `quiet` at six of the seven | at three (`⇥a`, the two byte order marks, `&a⏎&b`) | item 680 made `quiet` refuse every `%`; the three directive inputs leave it |
 
-No row has the parser accept and the checker refuse.  The run is 65534 / 65534: two checks fewer than the base because `P55`'s "parser follows the retired reading" fires only where the old and new verdicts differ, and rows A and E no longer differ.
+No row has the parser accept and the checker refuse.  The run is 65534 / 65534 on item 680's tree (65537 / 65537 over items 681 and 682, which add three checks): two checks fewer than the base because `P55`'s "parser follows the retired reading" fires only where the old and new verdicts differ, and rows A and E no longer differ.
 
 *The exit code.*  `Tests.reportSuite` prints the suite and exits 1 on any failed check; the sixteen runners that printed and returned 0 use it (`productioncoverage` exits after writing its report).  The other fifteen suites have 0 `✗` on this tree, read off their output.
 
@@ -59975,6 +60002,6 @@ No row has the parser accept and the checker refuse.  The run is 65534 / 65534: 
 | P1 | 24 stale expectations, 0 parser-ok / checker-false rows | HELD |
 | P2 | no other suite hides a `✗` | HELD — 0 in each of the other fifteen |
 
-**Gates.**  See the PR body for the build and gate readings on this tree.  No pin moved; no proof changed.  Item 682 is declared as a gap until its PR lands.
+**Gates.**  See the PR body for the build and gate readings on this tree.  No pin moved; no proof changed.
 
 **NEXT — item 682's NEXT stands** (the bridge invariant for the stream-level tab, then the grammar premise), with causes 4 and 5 of item 680's NEXT behind it.  From here an item's test line quotes the count of `✗`, not the exit code.
