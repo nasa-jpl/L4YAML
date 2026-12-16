@@ -37216,6 +37216,80 @@ namespace P680Test
 def testTagOnce (state : IO.Ref TestCollector) : IO Unit := do
   check state "P680 G1 the checker refuses no parsed input and every refused input with a handle declared twice in one document (corpus and 25 directive rows)" P680.g1
 end P680Test
+namespace P682
+open L4YAML L4YAML.Scanner L4YAML.Proofs.LandingTab
+
+/-! Item 682: §6.1's gate at the stream level.  A landing line of `skipToContent` whose spaces are
+followed by a tab, with no block open, outside flow and the indent check armed (or a break
+crossed), goes on to the end of input, a comment, or one of `streamTabNext`'s characters
+(`StreamTabAt`, carried by `LandingTabFacts`). -/
+
+-- the statement's character class on its boundary cases
+example : ['{', '[', '}', ']', '"', '\'', '!', '&', '*'].all streamTabNext = true := by decide
+example : ['a', '-', '?', ':', '|', '>', '#', '%', '@', '`', ',', ' ', '\t', '\n'].any streamTabNext = false := by decide
+
+/-- Tab rows: a tab opening a line before each kind of content, at the stream level, behind
+properties, markers, comments, a byte order mark, and inside blocks and flow. -/
+def rows : List String := ["\ta", "\t\"a\"", "\t[a]", "\t- a", "\t&x a", "\t!t a", "\t'a'", "\t{a: b}", " \ta", "a\n\tb",
+  "k:\n \tv", "k: \tv", "- \ta", "---\ta", "---\n\ta", "---\n\t\"a\"", "--- \ta", "\t# c\na", "\t\na", "\t", "[\n\ta]",
+  "&x\n\ta", "&x\n\t\"a\"", "&x \ta", "# c\n\ta", "\n\ta", "&x\n\t[a]", "a\n...\n\t\"b\"", "\ufeff\t\"a\"", "k: v\n\t# c",
+  "- a\n\t\n- b", "\t&x\n", "\t!t\n", "[a,\n\tb]", "\"a\n\tb\"", "k:\n  - a\n \t# c", "\t\t \"a\"", " \t 'a'", "!t\n \t\"a\"",
+  "a\n...\n\tb", "\ufeff\ta", "a\n---\n\tb", "%YAML 1.2\n---\n\ta", "a\n...\n\t\"b\"\n...\n\tc", "\"a\"\n\t\"b\"", "[a]\n\t\"b\"",
+  "*a\n\t\"b\"", "|\n a\n\t\"b\"", "--- |\n a\n\t\"b\"", "a\n... \n\tb", "a\n...\t\n\t'b'", "---\n...\n\t'b'", "--- a\n\t'b'",
+  "- a\n\t'b'", "k: v\n\t'b'", "!t\n\t'b'", "&x\n\t'b'", "\t*a", "\t}", "\t]", "\t|\n a", "\t>\n a", "\t? a", "\t%a", "k:\n\t\"v\"",
+  "-\n\t[a]", "\t\n", "  \t  # c", "\t...", "\t---"]
+
+/-- The landing line of a consumed run is its spaces followed by a tab. -/
+def tabHeaded (w : List Char) : Bool :=
+  (((w.reverse.takeWhile (· != '\n')).reverse.dropWhile (· == ' ')).head? == some '\t')
+
+def nextOk (pk : Option Char) : Bool :=
+  match pk with
+  | none => true
+  | some c => c == '#' || streamTabNext c
+
+/-- Over the `skipToContent` runs of `rs`'s scan states: (runs, at the stream level outside flow
+with the check armed or a break crossed, of those tab-headed, of those not `nextOk`; the other
+tab-headed runs, of those not `nextOk`; stream-level entries outside flow at column 0, of those
+with the check down). -/
+def walk (rs : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut top := 0; let mut led := 0; let mut bad := 0; let mut oled := 0; let mut obad := 0
+  let mut c0 := 0; let mut down := 0
+  for i in rs do
+    let l := i.toList
+    for sc in P166.statesOf i do
+      if sc.currentIndent < 0 && !sc.inFlow && sc.col == 0 then
+        c0 := c0 + 1
+        if !sc.needIndentCheck then down := down + 1
+      match skipToContent sc, P176.charIdx? i sc.offset with
+      | .ok s', some k =>
+        match P176.charIdx? i s'.offset with
+        | none => bad := bad + 1000000
+        | some k' =>
+          n := n + 1
+          let w := (l.drop k).take (k' - k)
+          if sc.currentIndent < 0 && !sc.inFlow && (sc.needIndentCheck || w.contains '\n') then
+            top := top + 1
+            if tabHeaded w then
+              led := led + 1
+              if !nextOk s'.peek? then bad := bad + 1
+          else if tabHeaded w then
+            oled := oled + 1
+            if !nextOk s'.peek? then obad := obad + 1
+      | _, _ => pure ()
+  return (n, top, led, bad, oled, obad, c0, down)
+
+def corpusWalk : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := walk (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def rowsWalk : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := walk rows
+/-- G1: no tab-headed stream-level landing outside flow goes on to anything but the end of input,
+a comment or a `streamTabNext` character; the tab-headed landings elsewhere do (the control). -/
+def g1 : Bool := corpusWalk == (3733, 1113, 0, 0, 3, 2, 798, 0) && rowsWalk == (155, 81, 28, 0, 10, 8, 70, 0)
+example : g1 = true := by native_decide
+end P682
+namespace P682Test
+def testStreamTab (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P682 G1 the tab-headed stream-level landings outside flow (0 corpus, 28 of 70 tab rows) go on to end of input, a comment or a flow / quote / property character before 0; elsewhere 2 of 3 and 8 of 10 do not" P682.g1
+end P682Test
 namespace P271Test
 def testColonGuard (state : IO.Ref TestCollector) : IO Unit := do
   check state "P271 G1 the 171 block `:` steps: the `IndicatorResidue` side's guard is up before 49, `OpenFinished` free under it before 0" P271.g1
@@ -37918,6 +37992,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P279Test.testKeyStay state
   P680Test.testTagOnce state
   P281Test.testPropKey state
+  P682Test.testStreamTab state
   P143Test.testRootEmptyDomain state
   P144Test.testExplicitValueSlot state
   P145Test.testDashLandingMarks state
