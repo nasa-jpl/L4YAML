@@ -7807,6 +7807,13 @@ lemma scanSeed_colonKey (input : String) : ColonKey ⟨input.toList, 0⟩ (scanS
   · exact .inr (.inr (.inl (by rw [h.2]; rfl)))
   · exact .inr (.inr (.inr (.inl (by rw [h]; exact h_key))))
 
+/-- Successful scanner prefixes from this input. A pending content park
+can promise closure from any stream start when its comment premise is
+impossible. Carry the source through both block and flow transitions. -/
+inductive ScanPrefix (input : String) : ScannerState → Prop where
+  | seed : ScanPrefix input (scanSeed input)
+  | step {s t} : ScanPrefix input s → scanNextToken s = .ok (some t) → ScanPrefix input t
+
 /-- The key's state behind a property run (`&x`, `!t`), over the scanner's levels or below a mapping
 level at the key's column. -/
 @[expose] def PropKey (sp_start : SurfPos) (sc : ScannerState) : Prop :=
@@ -7910,6 +7917,7 @@ close only off `KS`, and behind every other block step. -/
 structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop where
   block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → PropColonKey ⟨input.toList, 0⟩ sc →
+    ScanPrefix input sc →
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
         sc.directivesPresent = true) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
@@ -7926,6 +7934,7 @@ structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop
       s'.simpleKeyAllowed = false → PropColonKey ⟨input.toList, 0⟩ s')
   flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
     Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → PropColonKey ⟨input.toList, 0⟩ sc →
+    ScanPrefix input sc →
     (OpenFinished ⟨input.toList, 0⟩ sc ∨
         (∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧ OpenUnderRun ⟨input.toList, 0⟩ sc s_prep c) →
       FlowInv ⟨input.toList, 0⟩ s') ∧
@@ -7950,11 +7959,12 @@ structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop
 base close the flow key's. -/
 lemma FramesColonGap.framesKeyGap {KR KS : ScannerState → Prop} {input : String}
     (g : FramesColonGap KR KS input) :
-    FramesKeyGap (PropColonKey ⟨input.toList, 0⟩) KR KS input where
-  seed := .inr (scanSeed_colonKey input)
-  block := fun sc s' h_ok h0 h0' hD hT hK => by
-    obtain ⟨h_t, h_k⟩ := g.block sc s' h_ok h0 h0' hD hT hK
-    refine ⟨fun hm hc hi => ?_, ?_⟩
+    FramesKeyGap (fun sc => PropColonKey ⟨input.toList, 0⟩ sc ∧ ScanPrefix input sc)
+      (fun sc => KR sc ∧ ScanPrefix input sc) KS input where
+  seed := ⟨.inr (scanSeed_colonKey input), .seed⟩
+  block := fun sc s' h_ok h0 h0' hD hT ⟨hK, path⟩ => by
+    obtain ⟨h_t, h_k⟩ := g.block sc s' h_ok h0 h0' hD hT hK path
+    refine ⟨fun hm hc hi => ?_, ?_, path.step h_ok⟩
     · by_cases hk : ∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, ':')) →
           IndicatorStep s_prep s' ':' → ColonOwed ⟨input.toList, 0⟩ sc s_prep
       · exact h_t hm hc hi hk
@@ -7975,11 +7985,15 @@ lemma FramesColonGap.framesKeyGap {KR KS : ScannerState → Prop} {input : Strin
         obtain ⟨hp, hc⟩ := Classical.not_imp.mp hc
         obtain ⟨hcs, hc⟩ := Classical.not_imp.mp hc
         exact (propColonKey_of_content hT h0 hp hcs h_ok).resolve_right hc
-  flowOpen := g.flowOpen
-  flowStep := g.flowStep
-  flowClose := fun sc s' h_ok h1 h0' hD hR hS => by
+  flowOpen := fun sc s' h h0 h1 hD hT ⟨hK, path⟩ => by
+    obtain ⟨inv, frames, key, slot⟩ := g.flowOpen sc s' h h0 h1 hD hT hK path
+    exact ⟨inv, frames, ⟨key, path.step h⟩, slot⟩
+  flowStep := fun sc s' h h1 h1' ⟨hR, path⟩ => by
+    obtain ⟨key, slot⟩ := g.flowStep sc s' h h1 h1' hR
+    exact ⟨⟨key, path.step h⟩, slot⟩
+  flowClose := fun sc s' h_ok h1 h0' hD ⟨hR, path⟩ hS => by
     obtain ⟨h_t, h_k⟩ := g.flowClose sc s' h_ok h1 h0' hD hR
-    refine ⟨h_t, ?_⟩
+    refine ⟨h_t, ?_, path.step h_ok⟩
     rcases hS with hS | hS
     · exact h_k hS
     · refine .inr fun s_prep s'' hp his => ?_
