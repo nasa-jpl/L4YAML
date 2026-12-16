@@ -40,8 +40,7 @@ starts are handled by `tokenEvents` because their order is not local. -/
 
 /-- `[89] c-named-tag-handle`: `!` word-chars `!`.  The scanner copies a `%TAG`
 handle without checking its closing `!`, so `%TAG !h …` scans; a handle of that
-shape can never be used (every shorthand use is `!`, `!!` or `!…!`), and the
-skeleton's `declaredHandle` declares nothing for it — nor does this. -/
+shape can never be used (every shorthand use is `!`, `!!` or `!…!`). -/
 @[expose] def isNamedHandle (h : String) : Bool :=
   match h.toList with
   | '!' :: rest => rest.length ≥ 2 && rest.getLast? == some '!' &&
@@ -66,16 +65,15 @@ skeleton's `declaredHandle` declares nothing for it — nor does this. -/
 @[simp] lemma tokenEvent_tag (handle suffix : String) :
     tokenEvent (.tag handle suffix) = if handle.isEmpty then none else some (.useTag handle) := rfl
 
-/-- Fold over the stream with the named `%TAG` handles pending until the next
-`documentStart`; handles still pending at the end are emitted there.  `!` and
-`!!` are builtin (`TagHandleAllowed`) and malformed handles are unusable, so
-neither is an event — the same reading as the skeleton's `declaredHandle`. -/
+/-- Fold over the stream with the `%TAG` handles pending until the next
+`documentStart`; handles still pending at the end are emitted there.  Every
+handle is an event (`!` and `!!` too): a document declares a handle once. -/
 def go : List (Positioned YamlToken) → List String → List Event
   | [], pending => pending.reverse.map .declareTag
   | t :: ts, pending =>
     match t.val with
     | .tagDirective handle _ =>
-      if isNamedHandle handle then go ts (handle :: pending) else go ts pending
+      go ts (handle :: pending)
     | .documentStart => .beginDocument :: (pending.reverse.map .declareTag ++ go ts [])
     | v => match tokenEvent v with
       | some e => e :: go ts pending
@@ -91,12 +89,13 @@ def tok (v : YamlToken) : Positioned YamlToken := ⟨default, v, default⟩
 #guard tokenEvents #[tok (.anchor "x"), tok (.alias "x")] =
   [.defineAnchor "x", .useAlias "x"]
 #guard tokenEvents #[tok (.tagDirective "!" "!x"), tok (.documentStart), tok (.tag "!" "a")] =
-  [.beginDocument, .useTag "!"]
+  [.beginDocument, .declareTag "!", .useTag "!"]
 #guard tokenEvents #[tok (.tag "" "tag:x")] = []
 #guard tokenEvents #[tok (.documentEnd), tok (.documentStart)] = [.endDocument, .beginDocument]
 #guard tokenEvents #[tok (.tagDirective "!h!" "p")] = [.declareTag "!h!"]
-#guard tokenEvents #[tok (.tagDirective "!" "p"), tok (.tagDirective "!!" "q"), tok .documentStart] = [.beginDocument]
-#guard tokenEvents #[tok (.tagDirective "!h" "p"), tok .documentStart] = [.beginDocument]
+#guard tokenEvents #[tok (.tagDirective "!" "p"), tok (.tagDirective "!!" "q"), tok .documentStart] =
+  [.beginDocument, .declareTag "!", .declareTag "!!"]
+#guard tokenEvents #[tok (.tagDirective "!h" "p"), tok .documentStart] = [.beginDocument, .declareTag "!h"]
 
 /-! ## The algebra of `go` (S3 slice (2), item 463)
 
@@ -113,7 +112,7 @@ pending after `l`. -/
   | t :: ts, pending =>
     match t.val with
     | .tagDirective handle _ =>
-      goOut ts (if isNamedHandle handle then handle :: pending else pending)
+      goOut ts (handle :: pending)
     | .documentStart =>
       let r := goOut ts []
       (.beginDocument :: (pending.reverse.map .declareTag ++ r.1), r.2)
@@ -170,7 +169,7 @@ lemma goOut_documentEnd (t : Positioned YamlToken) (ht : t.val = .documentEnd)
 lemma goOut_tagDirective (t : Positioned YamlToken) (handle pfx : String)
     (ht : t.val = .tagDirective handle pfx)
     (ts : List (Positioned YamlToken)) (p : List String) :
-    goOut (t :: ts) p = goOut ts (if isNamedHandle handle then handle :: p else p) := by
+    goOut (t :: ts) p = goOut ts (handle :: p) := by
   obtain ⟨_, v, _⟩ := t; simp only at ht; subst ht; rfl
 
 /-- A token without an event, other than the two above, is invisible to `goOut`. -/
@@ -193,7 +192,7 @@ lemma goOut_blockEnds (ends : List (Positioned YamlToken))
     exact ih (fun u hu => hends u (by simp [hu]))
 
 #guard goOut [tok .documentStart] ["!e!"] = ([.beginDocument, .declareTag "!e!"], [])
-#guard goOut [tok (.tagDirective "!e!" "p"), tok (.tagDirective "!" "q")] [] = ([], ["!e!"])
+#guard goOut [tok (.tagDirective "!e!" "p"), tok (.tagDirective "!" "q")] [] = ([], ["!", "!e!"])
 #guard goOut [tok .documentEnd] ["!e!"] = ([.endDocument], ["!e!"])
 #guard goOut [tok .blockEnd, tok .blockEnd, tok .documentStart] ["!b!", "!a!"] =
   ([.beginDocument, .declareTag "!a!", .declareTag "!b!"], [])

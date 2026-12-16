@@ -409,8 +409,14 @@ lemma docSpan {a b : SurfPos} {ev : List Event} (h : TOpt TLAnyDocument a b ev) 
     | directive _ _ _ hd =>
       cases hd with
       | mk _ _ _ _ _ _ ds m hb =>
-        exact (bodySpan hb).trans ((scDirectivesEnd_suffix m).trans
-          (plusSpan (fun h => slDirective_suffix h.1) ds))
+        apply (bodySpan hb).trans
+        apply (scDirectivesEnd_suffix m).trans
+        have other : ∀ {x y e}, TLOtherDirective x y e → y.chars <:+ x.chars :=
+          fun h => slDirective_suffix h.1.1
+        cases ds with
+        | plain _ _ _ h => exact plusSpan other h
+        | yaml _ _ _ _ _ _ _ pre hy post =>
+          exact (starSpan other post).trans ((slDirective_suffix hy.1.1).trans (starSpan other pre))
 
 lemma endSpan {a b : SurfPos} {ev : List Event} (h : TLDocumentSuffix a b ev) :
     b.chars <:+ a.chars := by
@@ -699,7 +705,7 @@ def FlowProducer (input : String) (R : ScannerState → Prop) : Prop :=
 
 example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR KS input) :
     FlowProducer input (ScanPrefix input) :=
-  fun sc next h z pos d t k path f => (g.flowOpen sc next h z pos d t k path).2.1 (.inr (.inl f))
+  fun sc next h z pos d t k path f => (g.flowOpen sc next h z pos d t (.inr k) path).2.1 (.inr (.inl f))
 
 lemma refuteFlow (input : String) : ¬ FlowProducer input (fun _ => True) := by
   intro claim
@@ -720,7 +726,7 @@ def BlockProducer (input : String) (R : ScannerState → Prop) : Prop :=
 example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR KS input) :
     BlockProducer input (ScanPrefix input) := by
   intro sc next h z z' d t k path f nm quote
-  refine (g.block sc next h z z' d t k path).1
+  refine (g.block sc next h z z' d t (.inr k) path).1
     (fun p c hp hm => (nm p c hp hm).elim) (fun _ _ _ _ => .inl (.inl f)) ?_ ?_
   · intro p c hp _ hc
     rw [quote p c hp] at hc

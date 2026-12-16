@@ -292,9 +292,31 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- A-campaign −1, A-orphan back to 93); `NodeLast`, `nodeLast_of_content`, `nodeLast_of_flowClose` in (population
 -- +3, unreached +3, A-campaign +3; called by the content steps and `flow_fold_step`, themselves unreached).
 -- No directed move against item 663's pin.
--- ScanPrefix, seed and step add three campaign declarations. No orphan or roster change.
+-- Re-pinned at item 672: `KeyWhiteRun` in (population +1, def +1, unreached +1, A-campaign +1); A-orphan
+-- 93 → 92 (shrink-only, down): `LineStartLanding.offset_le` left the orphan list, `P272.keyWhiteRun_offsets`
+-- being its first named caller.
+-- Re-pinned at item 673: `TagHandleRun`, `tagHandleRun_of_shaped`, `tagHandleRun_suffix` in (population +3,
+-- thm +2, def +1), all reached; unreached −1, A-campaign −2, D-test-only +1 (`shaped_cases` and
+-- `collectTagHandleDirectiveLoop_chars` moved from `DocBridge.lean` to `StructureProduction.lean`, where
+-- `scanTagDirective_prod` now calls them; which declarations make the −1 / −2 / +1 was not read off the list).
+-- Re-pinned at item 678: `whites_bytes`, `KeyWhiteRun.offsets`, `KeyWhiteRun.tab`, `sindent_chars`,
+-- `OpenUnderRun.landing`, `not_keyOwed` and the definition `LandingBehindTab` in (population +7, thm +6, def +1,
+-- unreached +7, A-campaign +7); the first three moved from the test file's `P272`.  Their callers are
+-- `not_keyOwed` and `P278.clear_sound`; A-orphan unchanged.
+-- Re-pinned at item 679: `levelsOf_nil_of_top`, `KeyStayResidue.keyResidue` and the definition `KeyStayResidue` in
+-- (population +3, thm +2, def +1, unreached +3, A-campaign +3), called by `keyEntryStay_of_frames0` and
+-- `flowKeyOn_open`; A-orphan unchanged.
+-- Re-pinned at item 680: `checkFrom_declare_nodup`, `dirLoop_pending`, the definition `TagHandleDeclared` and its
+-- `Decidable` instance in, four `DocBridge` lemmas left without a caller out (population unchanged, thm −2,
+-- def +2, unreached −6, A-campaign −6); A-orphan unchanged.
+-- Re-pinned at item 681: `PropKey`, `PropColonKey`, `PropOwed` (def +3) and `PropColonKey.colonKey`,
+-- `colonKey_of_propKey`, `keyAt_of_content`, `propColonKey_of_content` (thm +4) in (population +7, unreached +7,
+-- A-campaign +7), called by `FramesColonGap.framesKeyGap`; A-orphan unchanged.
+-- Re-pinned at item 682: `skipSpaces_inFlow`, `skipToContentWs_tab_stream_level` (thm +2), `streamTabNext`,
+-- `StreamTabAt` (def +2) in, all reached (population +4); unreached and A-orphan unchanged.
+-- ScanPrefix and its two constructors are used on the campaign path.
 def expectedDeadCensus : String :=
-  "population=14633 thm=10620 def=2610 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6284 thm=4490 A-campaign=1484 A-orphan=93 C-api=1244 D-test-only=481 B-roster=3075 thm=2815 cluster-roots=1452"
+  "population=14693 thm=10662 def=2625 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6330 thm=4525 A-campaign=1507 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

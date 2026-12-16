@@ -12,5 +12,6 @@ def main (args : List String) : IO Unit := do
   printSuiteResult result
   let outDir := args.head? |>.getD "docs/reports"
   Tests.ProdCoverage.writeProductionCoverageHtml outDir
+  if !result.allPass then IO.Process.exit 1
 
 end Blanket

@@ -225,6 +225,62 @@ lemma skipToContentWs_tab_under_indent {s s' : ScannerState}
   · rename_i hne
     exact absurd rfl hne
 
+/-- What the scanner takes behind a tab that opens a line at the stream level (no block open,
+    outside flow): a flow indicator, a quote, or a node property or alias. -/
+def streamTabNext (c : Char) : Bool :=
+  c == '{' || c == '[' || c == '}' || c == ']' || c == '"' || c == '\'' || c == '!' || c == '&' || c == '*'
+
+lemma skipSpaces_inFlow (s : ScannerState) : (skipSpaces s).inFlow = s.inFlow := by
+  unfold ScannerState.inFlow
+  rw [L4YAML.Proofs.ScannerCorrectness.skipSpaces_preserves_flowLevel]
+
+/-- **§6.1 at a landing line of the stream level** (item 682).  With no block open and outside
+    flow, a tab behind the line's spaces survives `skipToContentWs` only before a comment, a
+    break, the end of input, or one of `streamTabNext`'s characters. -/
+lemma skipToContentWs_tab_stream_level {s s' : ScannerState}
+    (hok : skipToContentWs s = .ok s')
+    (hnic : s.needIndentCheck = true)
+    (hci : s.currentIndent < 0)
+    (hfl : s.inFlow = false)
+    (htab : (skipSpaces s).peek? = some '\t') :
+    s'.peek? = none ∨
+      ∃ ch, s'.peek? = some ch ∧
+        (ch = '#' ∨ isLineBreakBool ch = true ∨ streamTabNext ch = true) := by
+  unfold skipToContentWs at hok
+  rw [ite_eq_left hnic] at hok
+  rw [ite_eq_left (by rw [skipSpaces_currentIndent, skipSpaces_inFlow, hfl]; simp [hci]), htab] at hok
+  split at hok
+  · simp only [] at hok
+    split at hok
+    · rename_i hpk
+      have := Except.ok.inj hok; subst this
+      exact Or.inr ⟨'#', hpk, Or.inl rfl⟩
+    · rename_i c hne hpk
+      split at hok
+      · rename_i hlb
+        have := Except.ok.inj hok; subst this
+        exact Or.inr ⟨c, hpk, Or.inr (Or.inl hlb)⟩
+      · split at hok
+        · rename_i hflow
+          have := Except.ok.inj hok; subst this
+          exact Or.inr ⟨c, hpk, Or.inr (Or.inr (by
+            simp only [Bool.and_eq_true] at hflow
+            exact hflow.2))⟩
+        · exact absurd hok (by simp)
+    · rename_i hpk
+      have := Except.ok.inj hok; subst this
+      exact Or.inl hpk
+  · rename_i hne
+    exact absurd rfl hne
+
+/-- **What a tab leaves of a stream-level line** (item 682): the twin of `NoLandingTabAt` where no
+    block is open.  Outside flow, a landing line whose `[63] s-indent` run is followed by a TAB
+    goes on to the end of input, a comment, or one of `streamTabNext`'s characters. -/
+def StreamTabAt (ci : Int) (fl : Bool) (pk : Option Char) (sp_mid : SurfPos) : Prop :=
+  ci < 0 → fl = false → ∀ j sx, SIndent j sp_mid sx →
+    sx.chars.head? = some '\t' →
+      pk = none ∨ pk = some '#' ∨ ∃ c, pk = some c ∧ streamTabNext c = true
+
 /-- **What a tab under the indent leaves of the line** (item 64).  A landing
     whose `[63] s-indent` run under-runs the pending's index and then carries a
     TAB cannot be followed by content: §6.1 refuses the tab unless the line
@@ -243,18 +299,19 @@ def NoLandingTabAt (ci : Int) (pk : Option Char) (sp_mid : SurfPos) : Prop :=
     Writing the two as one premise is what lets the fact compose through the
     recursion: an iteration discharges it with the break it just consumed and
     never has to know which of the two its own caller had. -/
-def LandingTabFacts (ci : Int) (nic : Bool) (pk : Option Char)
+def LandingTabFacts (ci : Int) (fl nic : Bool) (pk : Option Char)
     (sp sp_mid : SurfPos) : Prop :=
-  (nic = true ∨ sp_mid ≠ sp) → NoLandingTabAt ci pk sp_mid
+  (nic = true ∨ sp_mid ≠ sp) → NoLandingTabAt ci pk sp_mid ∧ StreamTabAt ci fl pk sp_mid
 
 /-- Move the fact across an iteration: the indent stack is what §6.1 reads,
     and every break re-arms the check. -/
-lemma LandingTabFacts.transport {ci ci' : Int} {nic nic' : Bool}
+lemma LandingTabFacts.transport {ci ci' : Int} {fl fl' nic nic' : Bool}
     {pk : Option Char} {sp sp' sp_mid : SurfPos}
-    (hci : ci' = ci) (hnic : nic' = true) (h : LandingTabFacts ci' nic' pk sp' sp_mid) :
-    LandingTabFacts ci nic pk sp sp_mid := by
-  intro _ h0 j sx hind hj htab
-  exact h (Or.inl hnic) (by rw [hci]; exact h0) j sx hind (by rw [hci]; exact hj) htab
+    (hci : ci' = ci) (hfl : fl' = fl) (hnic : nic' = true)
+    (h : LandingTabFacts ci' fl' nic' pk sp' sp_mid) :
+    LandingTabFacts ci fl nic pk sp sp_mid := by
+  subst hci hfl
+  exact fun _ => h (Or.inl hnic)
 
 end L4YAML.Proofs.LandingTab
 

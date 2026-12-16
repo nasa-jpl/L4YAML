@@ -4390,8 +4390,8 @@ lemma scannedDirective_toSL {sp sp_dir sp_mid : SurfPos}
   case yaml rest col s₁ s₂ s₃ s₄ hnot h_ws hd1 hdot hd2 h_tail =>
     exact .yaml rest col s₁ s₂ s₃ s₄ sp_mid hnot h_ws hd1 hdot hd2
       (directiveTail_prepend_SSLComments h_tail hstop hssl)
-  case tag rest col s₁ s₂ s₃ s₄ hnot h_ws h_hdl h_hnot h_ws2 h_pfx h_esc h_tail =>
-    exact .tag rest col s₁ s₂ s₃ s₄ sp_mid hnot h_ws h_hdl h_hnot h_ws2 h_pfx
+  case tag rest col s₁ s₂ s₃ s₄ hnot h_ws h_hdl h_hnot h_89 h_ws2 h_pfx h_esc h_tail =>
+    exact .tag rest col s₁ s₂ s₃ s₄ sp_mid hnot h_ws h_hdl h_hnot h_89 h_ws2 h_pfx
       (directiveTail_prepend_SSLComments h_tail hstop hssl) h_esc
   case reserved rest col s₀ hg hnot hY hT hsk =>
     exact .reserved rest col s₀ sp_dir sp_mid hg hnot hY hT hsk hssl
@@ -8610,7 +8610,7 @@ lemma preprocess_some_ssl_comments_anyCol (sc : ScannerState) (sp : SurfPos)
       GStar SSWhite sp_mid sp_ws ∧ GOpt SCNbCommentText sp_ws sp_prep ∧
       ScannerSurfCorr s_prep sp_prep ∧
       (sp_prep = sp_ws ∨ s_prep.peek? = none) ∧
-      LandingTabFacts sc.currentIndent sc.needIndentCheck s_prep.peek? sp sp_mid := by
+      LandingTabFacts sc.currentIndent sc.inFlow sc.needIndentCheck s_prep.peek? sp sp_mid := by
   have hok0 := hok
   unfold scanNextToken_preprocess at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
@@ -9793,7 +9793,7 @@ lemma preprocess_some_separate_at_anyCol (n : Nat) (sc : ScannerState) (sp : Sur
       ((SSeparateLines n sp_gram sp_prep ∨ (sp_prep = sp ∧ sp_gram = sp ∧ 0 < sp.col)) ∨
         ∃ sp_mid, SSLComments sp_gram sp_mid ∧ sp_mid.col = 0 ∧
           WhiteRunUnderRun n sp_mid sp_prep ∧
-          LandingTabFacts sc.currentIndent sc.needIndentCheck s_prep.peek? sp sp_mid) := by
+          LandingTabFacts sc.currentIndent sc.inFlow sc.needIndentCheck s_prep.peek? sp sp_mid) := by
   obtain ⟨sp_mid, sp_ws, sp_prep, h_disj, h_ws, h_cmt, hcorr_out, h_pk, h_ltsl⟩ :=
     preprocess_some_ssl_comments_anyCol sc sp s_prep c hcorr hok
   have h_eq : sp_prep = sp_ws := by
@@ -9844,7 +9844,7 @@ lemma preprocess_some_separate_at_floor (n : Nat) (sc : ScannerState) (sp : Surf
           n ≤ minContentIndentOf s_prep) ∨
         ∃ sp_mid, SSLComments sp_gram sp_mid ∧ sp_mid.col = 0 ∧
           WhiteRunUnderRun n sp_mid sp_prep ∧
-          LandingTabFacts sc.currentIndent sc.needIndentCheck s_prep.peek? sp sp_mid ∧
+          LandingTabFacts sc.currentIndent sc.inFlow sc.needIndentCheck s_prep.peek? sp sp_mid ∧
           (sp.col ≠ 0 → s_prep.inFlow = false →
             (s_prep.currentIndent ≤ (s_prep.col : Int) ∨
               s_prep.indents.size ≤ 1)) ∧
@@ -13085,7 +13085,7 @@ lemma flowKeyRoute_of_root {m : Nat} {g : Option ScannerState} {sp_start sp_scan
 lemma flowOpen_underRunTab_refuted {sc s_prep : ScannerState} {c : Char} {n j : Nat}
     {sp_scan sp_mid sx : SurfPos}
     (h_floor : IndentFloor sc n)
-    (h_ltsl : LandingTabFacts sc.currentIndent sc.needIndentCheck s_prep.peek? sp_scan sp_mid)
+    (h_ltsl : LandingTabFacts sc.currentIndent sc.inFlow sc.needIndentCheck s_prep.peek? sp_scan sp_mid)
     (h_break : sp_mid ≠ sp_scan)
     (h_col0 : sp_mid.col = 0)
     (hj : j < n) (h_ind : SIndent j sp_mid sx) (h_tab : sx.chars.head? = some '\t')
@@ -13096,7 +13096,7 @@ lemma flowOpen_underRunTab_refuted {sc s_prep : ScannerState} {c : Char} {n j : 
   have hci : (0 : Int) ≤ sc.currentIndent := by omega
   have hsx : (sx.col : Int) ≤ sc.currentIndent := by
     have := SIndent_col' h_ind; rw [h_col0] at this; omega
-  rcases h_ltsl (Or.inr h_break) hci j sx h_ind hsx h_tab with h | h
+  rcases (h_ltsl (Or.inr h_break)).1 hci j sx h_ind hsx h_tab with h | h
   · rw [preprocess_some_peek h_preprocess] at h; cases h
   · rw [preprocess_some_peek h_preprocess] at h
     injection h with h
@@ -13280,7 +13280,7 @@ lemma lead_of_white_gap {n : Nat} {tl : FrameTail} {sc : ScannerState}
 lemma flowInterior_underRunTab_refuted {sc s_prep : ScannerState} {c : Char} {n j : Nat}
     {sp_scan sp_mid sx : SurfPos}
     (h_floor : n ≤ minContentIndentOf sc)
-    (h_ltsl : LandingTabFacts sc.currentIndent sc.needIndentCheck s_prep.peek? sp_scan sp_mid)
+    (h_ltsl : LandingTabFacts sc.currentIndent sc.inFlow sc.needIndentCheck s_prep.peek? sp_scan sp_mid)
     (h_break : sp_mid ≠ sp_scan)
     (h_col0 : sp_mid.col = 0)
     (hj : j < n) (h_ind : SIndent j sp_mid sx) (h_tab : sx.chars.head? = some '\t')
@@ -13290,7 +13290,7 @@ lemma flowInterior_underRunTab_refuted {sc s_prep : ScannerState} {c : Char} {n 
   have hci : (0 : Int) ≤ sc.currentIndent := by omega
   have hsx : (sx.col : Int) ≤ sc.currentIndent := by
     have := SIndent_col' h_ind; rw [h_col0] at this; omega
-  rcases h_ltsl (Or.inr h_break) hci j sx h_ind hsx h_tab with h | h
+  rcases (h_ltsl (Or.inr h_break)).1 hci j sx h_ind hsx h_tab with h | h
   · rw [preprocess_some_peek h_preprocess] at h; cases h
   · rw [preprocess_some_peek h_preprocess] at h
     injection h with h
@@ -37889,7 +37889,7 @@ lemma indentedValue_reads_at_any_indent
               have := (dispatchContent_ok_charFacts h_dispatch).2
                 (hc ▸ (Or.inl (Or.inl (Or.inr rfl)) : NodeStop '#'))
               rw [hc] at this; cases this
-            rcases h_ltsl (Or.inr hmid) hci j sx h_ind hsx htab with h | h
+            rcases (h_ltsl (Or.inr hmid)).1 hci j sx h_ind hsx htab with h | h
             · rw [hpeek] at h; simp at h
             · rw [hpeek] at h; exact hc_hash (Option.some.inj h)
   rcases pre with ⟨h_sep_n, h_indents_or, h_floor_at⟩ | h_dedent
