@@ -25295,7 +25295,7 @@ lemma gapOf (inp : String)
     (hc : (match scanFiltered inp with | .ok ts => checkTokenGrammar ts | .error _ => true) = true)
     (ht : ∃ B BF, ScanTraceGap B BF inp) (h_wf : TraceWellFormed inp) : IffGap inp where
   scans := fun _ _ => (P163.gapOf inp hs hc ht).scans
-  trace := fun _ _ => ht
+  trace := fun _ _ _ => ht
   shape := fun _ _ => (P163.gapOf inp hs hc ht).shape
   verdict := fun _ ev _ _ _ h_ev => h_wf ev h_ev
 
@@ -25312,7 +25312,7 @@ lemma iff_dash (h_wf : TraceWellFormed "-") :
 lemma iff_empty (h_wf : TraceWellFormed "") :
     ExactSurfaceLanguage "" ∧ ∃ docs, parseYaml "" = .ok docs :=
   have g : IffGap "" :=
-    { scans := fun _ _ => P163.gapEmpty.scans, trace := fun _ _ => P163.gapEmpty.trace,
+    { scans := fun _ _ => P163.gapEmpty.scans, trace := fun _ _ _ => P163.gapEmpty.trace,
       shape := fun _ _ => P163.gapEmpty.shape, verdict := fun _ ev _ _ _ h_ev => h_wf ev h_ev }
   have hp := (parse_iff_grammar_of_gap "" g).2 ⟨⟨[], traceOf_empty⟩, h_wf⟩
   ⟨((parse_iff_grammar_of_gap "" g).1 hp).1, hp⟩
@@ -36026,6 +36026,40 @@ lemma wellFormed : TraceWellFormed "&a\n*a" :=
   fun ev h => absurd ⟨ev, h⟩ P265.anchorAlias_not_member
 lemma iffAt : IffAt "&a\n*a" :=
   iffAt_of_refused _ (by native_decide) P265.anchorAlias_not_member
+
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+
+/-- The raw scanner succeeds even though neither side of the biconditional holds. -/
+lemma scans : ∃ ts, scan "&a\n*a" = .ok ts := by
+  have h : (scan "&a\n*a").toOption.isSome = true := by decide +kernel
+  cases hs : scan "&a\n*a" with
+  | ok ts => exact ⟨ts, rfl⟩
+  | error e => simp [hs, Except.toOption] at h
+
+/-- No choice of block and flow invariant can produce the missing trace. -/
+lemma no_gap {B BF : ScannerState → Prop} : ¬ ScanTraceGap B BF "&a\n*a" := by
+  intro g
+  obtain ⟨ts, hs⟩ := scans
+  exact P265.anchorAlias_not_member ⟨_, scan_trace_of_gap _ ts g hs⟩
+
+lemma no_frames {KR KS : ScannerState → Prop} : ¬ FramesColonGap KR KS "&a\n*a" :=
+  fun g => no_gap g.framesKeyGap.framesFlowGap.framesGap.gap
+
+/-- Item 564's unrestricted trace leg is too strong, even where 7.7 holds. -/
+lemma no_legs : ¬ P164.Legs := by
+  intro l
+  obtain ⟨ts, hs⟩ := scans
+  obtain ⟨_, _, g⟩ := l.trace _ ts hs
+  exact no_gap g
+
+/-- Both directions are vacuous here, so the scoped trace obligation is sufficient. -/
+lemma gap : IffGap "&a\n*a" where
+  scans := fun hm => (P265.anchorAlias_not_member hm).elim
+  trace := by
+    intro _ _ h
+    exact (P265.anchorAlias_not_member (h.elim iffAt.mp id).1).elim
+  shape := fun hm => (P265.anchorAlias_not_member hm).elim
+  verdict := fun _ _ _ hp => (P265.anchorAlias_not_member (iffAt.mp hp).1).elim
 end AnchorAlias
 
 namespace TwoAnchors
