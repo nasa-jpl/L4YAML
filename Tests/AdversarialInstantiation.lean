@@ -7463,7 +7463,7 @@ def testParseOkCheckFrom (state : IO.Ref TestCollector) : IO Unit := do
         (s5TagUsesShaped ts && s5DirectivesClosed ts && s5StreamEndLast ts)
         s!"tokens = {repr (ts.map (·.val)).toList}"
   let gap : List (String × Array (Positioned YamlToken)) :=
-    [ ("A: `%TAG !h` handle without its closing `!` (parser registers it, tokenEvents declares only named handles)",
+    [ ("A: `%TAG !h` handle without its closing `!` (parser registers it; since item 680 tokenEvents declares every handle)",
         #[s5Tok .streamStart, s5Tok (.tagDirective "!h" "p"), s5Tok .documentStart, s5Tok (.tag "!h" "x"), s5Tok .streamEnd]),
       ("B1: no-progress exit at a bare `key` before a tag use", #[s5Tok .streamStart, s5Tok .key, s5Tok (.tag "!t!" "x"), s5Tok .streamEnd]),
       ("B2: no-progress exit at a bare `key` before an undeclared alias",
@@ -7473,7 +7473,7 @@ def testParseOkCheckFrom (state : IO.Ref TestCollector) : IO Unit := do
   for (label, ts) in gap do
     let got := s5TokVerdict ts
     -- the B rows (no-progress exit) are refused since (γ2α): the parser no longer accepts them
-    let exp := if label.startsWith "B" then (false, false) else (true, false)
+    let exp := if label.startsWith "B" then (false, false) else if label.startsWith "A" then (true, true) else (true, false)
     checkM state s!"S5 token-level gap pinned {label}" (got == exp)
       s!"(parser ok, checkFrom) = {repr got}; expected {repr exp} — the premises of parseStream_ok_checkFrom exist for this gap"
     checkM state s!"S5 token-level gap is outside the premises {label}"
@@ -7537,7 +7537,7 @@ def testTokenEventExtractorsSeam (state : IO.Ref TestCollector) : IO Unit := do
       ("--- a\n...\n--- b\n", true, true, true), ("a\n---\nb", true, true, true),
       ("%TAG !t! tag:x,2000:\n--- !t!a b", true, true, true),
       ("%TAG !t! tag:x,2000:\n%TAG !u! tag:y,2000:\n--- !u!a b", true, true, true),
-      ("%TAG !t! tag:x,2000:\n%TAG !t! tag:y,2000:\n--- !t!a b", false, true, true),
+      ("%TAG !t! tag:x,2000:\n%TAG !t! tag:y,2000:\n--- !t!a b", false, false, true),
       ("%YAML 1.2\n%TAG !t! tag:x,2000:\n--- !t!a b", true, true, true),
       ("%TAG !t! tag:x,2000:\n%YAML 1.2\n--- !t!a b", true, true, true),
       ("%TAG !t! tag:x,2000:\n--- !t!a b\n...\n%TAG !t! tag:y,2000:\n--- !t!c d", true, true, true),
@@ -7571,13 +7571,13 @@ def testTokenEventExtractorsSeam (state : IO.Ref TestCollector) : IO Unit := do
   let mk (t : YamlToken) : Positioned YamlToken := { val := t, pos := { offset := 0, line := 0, col := 0 } }
   -- token rows: (label, tokens, parser ok, TG (narrowed, spec [209]), retired-extractor verdict as a literal, new verdict)
   let trows : List (String × Array (Positioned YamlToken) × Bool × Bool × Bool × Bool) :=
-    [ ("A %TAG !h + use", #[mk .streamStart, mk (.tagDirective "!h" "p"), mk .documentStart, mk (.tag "!h" "x"), mk .streamEnd], true, true, true, false),
+    [ ("A %TAG !h + use", #[mk .streamStart, mk (.tagDirective "!h" "p"), mk .documentStart, mk (.tag "!h" "x"), mk .streamEnd], true, true, true, true),
       ("B1 key at doc start", #[mk .streamStart, mk .key, mk (.tag "!t!" "x"), mk .streamEnd], false, false, false, false),
       ("B2 scalar key alias", #[mk .streamStart, mk (.scalar "a" .plain), mk .key, mk (.alias "x"), mk .streamEnd], false, false, false, false),
       ("C after streamEnd", #[mk .streamStart, mk .streamEnd, mk (.tag "!t!" "x")], true, false, false, false),
       ("D directives, no ---, use", #[mk .streamStart, mk (.tagDirective "!t!" "p"), mk (.tag "!t!" "x"), mk .streamEnd], true, false, true, false),
       ("D' directive then streamEnd", #[mk .streamStart, mk (.tagDirective "!t!" "p"), mk .streamEnd], true, false, true, true),
-      ("E %TAG !a_b!", #[mk .streamStart, mk (.tagDirective "!a_b!" "p"), mk .documentStart, mk (.tag "!a_b!" "x"), mk .streamEnd], true, true, true, false),
+      ("E %TAG !a_b!", #[mk .streamStart, mk (.tagDirective "!a_b!" "p"), mk .documentStart, mk (.tag "!a_b!" "x"), mk .streamEnd], true, true, true, true),
       ("R1 --- &x a %TAG *x", #[mk .streamStart, mk .documentStart, mk (.anchor "x"), mk (.scalar "a" .plain), mk (.tagDirective "!t!" "p"), mk (.alias "x"), mk .streamEnd], false, false, false, true),
       ("R2 --- &x a ... %TAG *x", #[mk .streamStart, mk .documentStart, mk (.anchor "x"), mk (.scalar "a" .plain), mk .documentEnd, mk (.tagDirective "!t!" "p"), mk (.alias "x"), mk .streamEnd], false, false, false, false),
       ("R3 --- &x a %YAML *x", #[mk .streamStart, mk .documentStart, mk (.anchor "x"), mk (.scalar "a" .plain), mk (.versionDirective 1 2), mk (.alias "x"), mk .streamEnd], false, false, false, true),
@@ -7710,7 +7710,7 @@ def testTokenStateOkRestatement (state : IO.Ref TestCollector) : IO Unit := do
     [ ("", true, true), ("a", true, true), ("--- a\n", true, true), ("--- a\n...\n--- b\n", true, true), ("a\n---\nb", true, true),
       ("%TAG !t! tag:x,2000:\n--- !t!a b", true, true),
       ("%TAG !t! tag:x,2000:\n%TAG !u! tag:y,2000:\n--- !u!a b", true, true),
-      ("%TAG !t! tag:x,2000:\n%TAG !t! tag:y,2000:\n--- !t!a b", false, true),
+      ("%TAG !t! tag:x,2000:\n%TAG !t! tag:y,2000:\n--- !t!a b", false, false),
       ("%YAML 1.2\n%TAG !t! tag:x,2000:\n--- !t!a b", true, true),
       ("%TAG !t! tag:x,2000:\n%YAML 1.2\n--- !t!a b", true, true),
       ("%TAG !t! tag:x,2000:\n--- !t!a b\n...\n%TAG !t! tag:y,2000:\n--- !t!c d", true, true),
@@ -7746,13 +7746,13 @@ def testTokenStateOkRestatement (state : IO.Ref TestCollector) : IO Unit := do
   let mk (t : YamlToken) : Positioned YamlToken := { val := t, pos := { offset := 0, line := 0, col := 0 } }
   -- token rows: (label, tokens, parser ok, TG after narrowing, old verdict, new verdict)
   let trows : List (String × Array (Positioned YamlToken) × Bool × Bool × Bool × Bool) :=
-    [ ("A %TAG !h + use", #[mk .streamStart, mk (.tagDirective "!h" "p"), mk .documentStart, mk (.tag "!h" "x"), mk .streamEnd], true, true, true, false),
+    [ ("A %TAG !h + use", #[mk .streamStart, mk (.tagDirective "!h" "p"), mk .documentStart, mk (.tag "!h" "x"), mk .streamEnd], true, true, true, true),
       ("B1 key at doc start", #[mk .streamStart, mk .key, mk (.tag "!t!" "x"), mk .streamEnd], false, false, false, false),
       ("B2 scalar key alias", #[mk .streamStart, mk (.scalar "a" .plain), mk .key, mk (.alias "x"), mk .streamEnd], false, false, false, false),
       ("C after streamEnd", #[mk .streamStart, mk .streamEnd, mk (.tag "!t!" "x")], true, false, false, false),
       ("D directives, no ---, use", #[mk .streamStart, mk (.tagDirective "!t!" "p"), mk (.tag "!t!" "x"), mk .streamEnd], true, false, true, false),
       ("D' directive then streamEnd", #[mk .streamStart, mk (.tagDirective "!t!" "p"), mk .streamEnd], true, false, true, true),
-      ("E %TAG !a_b!", #[mk .streamStart, mk (.tagDirective "!a_b!" "p"), mk .documentStart, mk (.tag "!a_b!" "x"), mk .streamEnd], true, true, true, false),
+      ("E %TAG !a_b!", #[mk .streamStart, mk (.tagDirective "!a_b!" "p"), mk .documentStart, mk (.tag "!a_b!" "x"), mk .streamEnd], true, true, true, true),
       ("R1 --- &x a %TAG *x", #[mk .streamStart, mk .documentStart, mk (.anchor "x"), mk (.scalar "a" .plain), mk (.tagDirective "!t!" "p"), mk (.alias "x"), mk .streamEnd], false, false, false, true),
       ("R2 --- &x a ... %TAG *x", #[mk .streamStart, mk .documentStart, mk (.anchor "x"), mk (.scalar "a" .plain), mk .documentEnd, mk (.tagDirective "!t!" "p"), mk (.alias "x"), mk .streamEnd], false, false, false, false),
       ("R3 --- &x a %YAML *x", #[mk .streamStart, mk .documentStart, mk (.anchor "x"), mk (.scalar "a" .plain), mk (.versionDirective 1 2), mk (.alias "x"), mk .streamEnd], false, false, false, true),
@@ -15002,9 +15002,10 @@ def allRows : List String := (P100.allRows ++ own).eraseDups
 /-- Pending-handle states every split starts from: none, one, two (most recent first). -/
 def startPendings : List (List String) := [[], ["!a!"], ["!b!", "!a!"]]
 
+/-- Every `%TAG` handle of the tokens (since item 680 each declares; the name is historical). -/
 def namedHandles (l : List (Positioned YamlToken)) : List String :=
   l.filterMap fun t => match t.val with
-    | .tagDirective h _ => if isNamedHandle h then some h else none
+    | .tagDirective h _ => some h
     | _ => none
 
 /-- The lexer's named handles of a row: `declaredHandle` on every column-0 `%` line. -/
@@ -15083,7 +15084,7 @@ def tally (rows : List String) : Tally := Id.run do
           if isNamedHandle h then t := { t with namedDirs := t.namedDirs + 1 }
           -- the TLDirective payload: the lexer's declaredHandle on the directive line = the named handle
           let dh := L4YAML.Proofs.Serialization.EventsOf.declaredHandle (lineAt s tk.pos.offset)
-          if dh != (if isNamedHandle h then some h else none) then
+          if dh != some h then
             t := { t with dirBad := s!"{repr s}@{tk.pos.offset}: {repr dh} vs {repr h}" :: t.dirBad }
         | _ => pure ()
         i := i + 1
@@ -15142,7 +15143,7 @@ def directRuns (rows : List String) : Direct × Direct × Direct := Id.run do
             let dh := L4YAML.Proofs.Serialization.EventsOf.declaredHandle (lineAt s st.offset)
             if s'.tokens == st.tokens.push { pos := st.currentPos, val := .tagDirective h pfx } &&
                sp.head? == some '%' && s'.input == st.input && s'.directivesPresent &&
-               dh == (if isNamedHandle h then some h else none)
+               dh == some h
             then dd := { dd with ok := dd.ok + 1 }
             else dd := { dd with bad := s!"{repr s}@{st.offset}: span {repr (String.ofList sp)} dh {repr dh}" :: dd.bad }
           match scanDirective { st with allowDirectives := false } with
@@ -15193,8 +15194,8 @@ def testDocBridge (state : IO.Ref TestCollector) : IO Unit := do
   -- (ix) term-level instances of the algebra
   checkM state "P101(ix) goOut [documentStart] [\"!e!\"] = ([beginDocument, declareTag !e!], [])"
     (L4YAML.Proofs.Serialization.TokenEvents.goOut [tok .documentStart] ["!e!"] == ([.beginDocument, .declareTag "!e!"], [])) ""
-  checkM state "P101(ix) goOut [%TAG !e!, %TAG !, %YAML-shaped reserved] [] leaves pending [!e!]"
-    ((L4YAML.Proofs.Serialization.TokenEvents.goOut [tok (.tagDirective "!e!" "x"), tok (.tagDirective "!" "y"), tok (.tagDirective "!!" "z")] []) == ([], ["!e!"])) ""
+  checkM state "P101(ix) goOut [%TAG !e!, %TAG !, %TAG !!] [] leaves pending [!!, !, !e!] (item 680: every handle, it read [!e!])"
+    ((L4YAML.Proofs.Serialization.TokenEvents.goOut [tok (.tagDirective "!e!" "x"), tok (.tagDirective "!" "y"), tok (.tagDirective "!!" "z")] []) == ([], ["!!", "!", "!e!"])) ""
   checkM state "P101(ix) go [documentEnd] p = [endDocument] ++ flush p"
     (go [tok .documentEnd] ["!a!"] == [.endDocument, .declareTag "!a!"]) ""
 
@@ -19044,7 +19045,7 @@ structure Tally where
 def pendingOf (toks : List (L4YAML.Positioned L4YAML.YamlToken)) : List String :=
   toks.foldl (fun p tk => match tk.val with
     | .documentStart => []
-    | .tagDirective h _ => if isNamedHandle h then h :: p else p
+    | .tagDirective h _ => h :: p
     | _ => p) []
 
 def isDirective : L4YAML.YamlToken → Bool
@@ -19093,7 +19094,7 @@ def tally (rows : List String) : Tally := Id.run do
           t := { t with docEnd := t.docEnd + 1, docEndShaped := t.docEndShaped + (if shaped then 1 else 0) }
         else if hasTok pushed isDirective then
           let named := pushed.filterMap fun tk => match tk.val with
-            | .tagDirective h _ => if isNamedHandle h then some h else none
+            | .tagDirective h _ => some h
             | _ => none
           let shaped := pushed.all (fun tk => isDirective tk.val || P119.isPlaceholder tk.val) && stepEv.isEmpty && pPost == named.reverse ++ pPre
           t := { t with directive := t.directive + 1, directiveShaped := t.directiveShaped + (if shaped then 1 else 0),
@@ -19186,7 +19187,7 @@ def routeShapes (rows : List String) : RouteTally := Id.run do
       let mut cur : List String := []
       for tk in toks.toList do
         match tk.val with
-        | .tagDirective h _ => if isNamedHandle h then cur := cur ++ [h]
+        | .tagDirective h _ => cur := cur ++ [h]
         | .documentStart => decls := decls ++ [cur]; cur := []
         | _ => pure ()
       let docs := (splitDocs ev).filter fun d => d.head? == some .beginDocument
@@ -19510,7 +19511,7 @@ def walk (rows : List String) : Walk := Id.run do
           evC := evC ++ evO; evO := [.endDocument]
         else if P135.hasTok pushed P135.isDirective then
           let named := pushed.filterMap fun tk => match tk.val with
-            | .tagDirective h _ => if L4YAML.Proofs.Serialization.TokenEvents.isNamedHandle h then some h else none
+            | .tagDirective h _ => some h
             | _ => none
           p := named.reverse ++ p
         else
@@ -24262,8 +24263,9 @@ def testConverseSkeleton (state : IO.Ref TestCollector) : IO Unit := do
   IO.println s!"P163 filter {repr (P163.filterAgrees rows)}"
   let duplicateTag := "%TAG !! tag:x\n%TAG !! tag:y\n--- a"
   check state "P163 corpus retains the exact parser, grammar and state verdicts after duplicate TAG rejection"
-    (t == (165, [599, 0, 0, 0, 0, 26, 2, 0]) &&
-      P163.verdict duplicateTag == some (false, false, true))
+    -- item 680: the state check refuses the duplicate too (the last two cells read 2, 0)
+    (t == (165, [599, 0, 0, 0, 0, 26, 1, 1]) &&
+      P163.verdict duplicateTag == some (false, false, false))
   check state "P163 the placeholder filter moves no token event on any of the 627 scanned rows"
     (P163.filterAgrees rows == (627, 627))
   check state "P163 the token grammar refuses the duplicate TAG and the property-prefixed alias"
@@ -35015,12 +35017,13 @@ def parserProbes : List String := [
 #guard checkFrom {} [Event.defineAnchor "a", Event.useAlias "a"]
 -- the empty input and the one-token inputs are paid
 #guard cells ["", "a", "[", "---"] == [(47, 3, 3, 0, 0)]
+-- since item 680 the state check refuses the `duplicateTagDirective` rows (index 11: last cell)
 def g1 : Bool := parserProbes.length == 63 &&
-  cells parserProbes == [(11, 1, 0, 1, 0), (36, 1, 0, 1, 0), (39, 6, 6, 0, 0), (47, 17, 17, 0, 0)]
+  cells parserProbes == [(11, 1, 0, 0, 1), (36, 1, 0, 1, 0), (39, 6, 6, 0, 0), (47, 17, 17, 0, 0)]
 def g2 : Bool :=
-  cells P260.probes == [(11, 1, 0, 1, 0), (36, 3, 0, 3, 0), (39, 7, 7, 0, 0), (47, 111, 111, 0, 0)] &&
-  cells P260.corpus == [(11, 1, 0, 1, 0), (36, 1, 0, 1, 0), (39, 26, 26, 0, 0), (47, 599, 599, 0, 0)]
-def g3 : Bool := cells P164.allWords == [(11, 26, 0, 26, 0), (36, 9, 0, 9, 0), (47, 6568, 6568, 0, 0)]
+  cells P260.probes == [(11, 1, 0, 0, 1), (36, 3, 0, 3, 0), (39, 7, 7, 0, 0), (47, 111, 111, 0, 0)] &&
+  cells P260.corpus == [(11, 1, 0, 0, 1), (36, 1, 0, 1, 0), (39, 26, 26, 0, 0), (47, 599, 599, 0, 0)]
+def g3 : Bool := cells P164.allWords == [(11, 26, 0, 0, 26), (36, 9, 0, 9, 0), (47, 6568, 6568, 0, 0)]
 def g4 : Bool := cells P260.gridRows == [(39, 2, 2, 0, 0), (47, 6036, 6036, 0, 0)]
 end P264
 namespace P264Test
@@ -35041,7 +35044,8 @@ settled, nothing chosen.**  `TraceWellFormed` quantifies over every trace of the
 by an invariant of the annotated grammar and not by a built trace: every event of every trace has a
 source in the text (`Src`: an alias use at a `*`, a tag use at a prefix of a suffix, a document start
 at a `-`, a document end at a `.`).  An input with no `*` whose every such prefix reads a built-in
-handle has only well-formed traces (`traceWellFormed_of_quiet`): six of the seven.  The seventh
+handle has only well-formed traces (`traceWellFormed_of_quiet`): six of the seven at item 665; three since item 680, when every
+`%TAG` came to declare an event and the premise had to refuse every `%`.  The seventh
 (`&a⏎*a`) is reduced to the order of its two events (`wf_anchorAlias_of_order`).  The explicit-only
 narrowing of `[211]` is stated here as a test-side relation (`StreamX`), not in the library. -/
 
@@ -35973,8 +35977,9 @@ lemma twoAnchors_not_member : ¬ ExactSurfaceLanguage "&a\n&b" := by
 def seven : List String :=
   ["\ta", "\uFEFF\uFEFFa", "%YAML 1.2\n%YAML 1.2\n---", "&a\n&b", "%TAG\n---", "%TAG ! a\n%TAG ! a\n---", "&a\n*a"]
 
-/-- G1: the premise of `traceWellFormed_of_quiet` holds at six of the seven, fails at `&a⏎*a`. -/
-def g1 : Bool := seven.map (fun i => quiet i.toList) == [true, true, true, true, true, true, false]
+/-- G1: the premise of `traceWellFormed_of_quiet` holds at three of the seven; since item 680 it
+refuses every `%` (a `%TAG` declares), so the three directive inputs leave it, with `&a⏎*a`. -/
+def g1 : Bool := seven.map (fun i => quiet i.toList) == [true, true, false, true, false, false, false]
 /-- G2: the premise is not vacuous — it fails at an alias, at a named handle, at a declared named
 handle (it does not read declarations), and holds at the built-in handles. -/
 def g2 : Bool := ["*a", "!e!x", "%TAG !e! p\n--- !e!x", "!x !!y", "", "a: b"].map (fun i => quiet i.toList) ==
@@ -36003,7 +36008,7 @@ def g8 : Bool := ["&a\n--- &b", "&a\n...\n&b", "&a\n--- *a"].map refused == [fal
 end P265
 namespace P265Test
 def testExceptionsByCause (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P265 G1 the quiet premise holds at six of the seven exception inputs, not at &a⏎*a" P265.g1
+  check state "P265 G1 the quiet premise holds at three of the seven exception inputs (no `%`, no `*`)" P265.g1
   check state "P265 G2 the quiet premise fails at an alias and at a named handle, holds at built-in handles" P265.g2
   check state "P265 G3 the parser refuses all seven" P265.g3
   check state "P265 G4 no `-` and no `.`: the two bare-document inputs, ⇥a and the doubled byte order mark" P265.g4
@@ -37762,17 +37767,18 @@ def testStreamPrefix (state : IO.Ref TestCollector) : IO Unit := do
   -- 38 not ≈ 15 REFUTED; P4 `...` 97 not ≈ 40 REFUTED; P5 `%` 60 not ≈ 30 REFUTED, 40 named not ≈ 15
   -- REFUTED; P6 / P7 HELD (the three rows refused).  P8, unpredicted: every step pushes two silent
   -- `.placeholder` slots before its dispatch, so a step's shape is read after them (not `blockEnd*` alone).
-  check state "P135 rows 627 / prefixes 2,688 / live handles 42" (t.rows == 627 && t.prefixes == 2688 && t.pendingLive == 42)
-  check state "P135 --- 115 (38 flush a declaration), ... 97, % 60 (40 named)"
-    (t.docStart == 115 && t.docStartDecls == 38 && t.docEnd == 97 && t.directive == 60 && t.directiveNamed == 40)
+  -- Item 680: every `%TAG` handle is pending (`!` and `!!` too), so 42 → 52 live, 38 → 47 flushing, 40 → 50 handles.
+  check state "P135 rows 627 / prefixes 2,688 / live handles 52" (t.rows == 627 && t.prefixes == 2688 && t.pendingLive == 52)
+  check state "P135 --- 115 (47 flush a declaration), ... 97, % 60 (50 %TAG handles)"
+    (t.docStart == 115 && t.docStartDecls == 47 && t.docEnd == 97 && t.directive == 60 && t.directiveNamed == 50)
   let r := P135.routeShapes (P113.allRows ++ P118.extraRows ++ P135.extraRows)
   IO.println s!"P135 routes {repr r}"
   check state "P135 routes: every document's declarations follow its beginDocument in directive order"
     (r.docsShaped == r.docs)
   -- Scored: P9 REFUTED on the document count — 115, not ≈ 700 (the guess was the row count; the shape is read on
   -- the `---`-opened documents, P3's 115) — HELD on the rest: 38 with declarations, 97 `endDocument`s, 115 / 115 shaped.
-  check state "P135 routes: 115 documents, 38 carry declarations, 97 endDocuments"
-    (r.docs == 115 && r.withDecls == 38 && r.endDocs == 97)
+  check state "P135 routes: 115 documents, 47 carry declarations (38 before item 680), 97 endDocuments"
+    (r.docs == 115 && r.withDecls == 47 && r.endDocs == 97)
   let d := P135.dirReady (P113.allRows ++ P118.extraRows ++ P135.extraRows ++ P135.readyRows ++ P135.unreadyRows)
   IO.println s!"P135 ready {repr d}"
   IO.println s!"P135 ready rows {repr (P135.readyRows.map fun s => let r := P135.dirReady [s]; (r.seed, r.suffix, r.other.length))}"

@@ -59968,9 +59968,47 @@ One build round each (floors); the flip restored its file identically before the
 
 **NEXT — the stream-level route.**  (1) State on the trace bridge's accumulation invariant, as a projection of the scanner state, that a document-level route has `currentIndent < 0`, is outside flow, and has the indent check armed at column 0 (P4), instantiated before the proof; then the premise on `TBlockNode.flowInBlock` and its three siblings, paid from `StreamTabAt`.  (2) The tab after `?` and after an explicit `:`, each traced before it counts as a refutation.  (3) The second byte order mark.  (4) Item 678's NEXT stands as written for the key lane.
 
+### Item 683 (2026-12-16)
+
+**Item 680's runtime fallout REPAIRED: 24 failed checks of `lake exe adversarialinstantiation` re-read (all stale expectations, no disagreement between parser and checker), and every suite runner now exits 1 on a failed check.  No library edit.**
+
+**The mandate.**  Item 680's NEXT asks for causes 4 and 5.  This item departs from it: the base after item 680 ran `adversarialinstantiation` at 65512 / 65536 with 24 `✗`, and the executable exited 0, so `run-all-tests` and CI were green and item 680's "tests pass" was read off the exit code, not the output.  Found by the key lane.  The repair goes first.
+
+**Predictions.**  P1: every one of the 24 is an expectation written for "only a named handle `!x!` declares", none a row where the parser accepts and the checker refuses.  P2: no other suite has a `✗` hidden behind exit 0.
+
+**The reading.**  Item 680 made every `%TAG` handle declare an event (`!` and `!!` too) and made the checker refuse a second declaration in one document.  The 24, by cause:
+
+| Checks | Was | Is | Cause |
+|---|---|---|---|
+| `S5` gap A; `P55` / `P53` rows A (`%TAG !h`) and E (`%TAG !a_b!`) on hand-built tokens | checker false | checker true, with the parser | the handle is now declared (item 680's *Limits* said so; the rows were not moved) |
+| `P55` / `P53` scanned row, `!t!` declared twice | checker true, parser false | both false | the checker refuses the second declaration |
+| `P101` (iii) (v) (viii) (x), `P135` pending / `%` steps / routes, `P136` pair state and total | compared against the *named* handles | compared against every `%TAG` handle | the tests' own model (`namedHandles`, `pendingOf`, the route and pair folds) filtered by `isNamedHandle` |
+| `P101` (ix) | pending `[!e!]` | pending `[!!, !, !e!]` | same |
+| `P135` counts | 42 live prefixes, 38 flushing `---`, 40 handles, 38 documents with declarations | 52, 47, 50, 47 | the 10 `%TAG !` / `%TAG !!` directives of the rows |
+| `P163` | cells `… 2, 0`, duplicate verdict `(false, false, true)` | `… 1, 1`, `(false, false, false)` | the duplicate `%TAG !!` row fails the state check too |
+| `P264` G1–G3 | `duplicateTagDirective` rows owed with the state check passing (1, 1, 1, 26) | owed with it failing | same |
+| `P265` G1 | `quiet` at six of the seven | at three (`⇥a`, the two byte order marks, `&a⏎&b`) | item 680 made `quiet` refuse every `%`; the three directive inputs leave it |
+
+No row has the parser accept and the checker refuse.  The run is 65534 / 65534 on item 680's tree (65537 / 65537 over items 681 and 682, which add three checks): two checks fewer than the base because `P55`'s "parser follows the retired reading" fires only where the old and new verdicts differ, and rows A and E no longer differ.
+
+*The exit code.*  `Tests.reportSuite` prints the suite and exits 1 on any failed check; the sixteen runners that printed and returned 0 use it (`productioncoverage` exits after writing its report).  The other fifteen suites have 0 `✗` on this tree, read off their output.
+
+*Limits.*  `P265`'s docstring recorded "six of the seven"; it now says three since item 680.  `TraceWellFormed` at the three directive inputs is not claimed by `quiet` any more: two are outside the language (items 673, 677) and the third is not well formed (item 680).
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 24 stale expectations, 0 parser-ok / checker-false rows | HELD |
+| P2 | no other suite hides a `✗` | HELD — 0 in each of the other fifteen |
+
+**Gates.**  See the PR body for the build and gate readings on this tree.  No pin moved; no proof changed.
+
+**NEXT — item 682's NEXT stands** (the bridge invariant for the stream-level tab, then the grammar premise), with causes 4 and 5 of item 680's NEXT behind it.  From here an item's test line quotes the count of `✗`, not the exit code.
+
 ### Item 685 (2026-12-16)
 
-**The compact key off `KeyResidue`'s white-run side BUILT (`EntryLast`, `CompactGuard`, `RunTab`, `runTab_of_tab`, `line_lt_of_crossed`); three parks carry `¬ EntryLast`; `not_keyOwed` takes the park's own line behind a `-` / `?`; the 116 keys behind a content step PRICED (`P285`): `KeyOwed` refuted off the states before all 116.**  Full build green, 2671 jobs.  Items 683 and 684 are the directive lane's (declared gaps).
+**The compact key off `KeyResidue`'s white-run side BUILT (`EntryLast`, `CompactGuard`, `RunTab`, `runTab_of_tab`, `line_lt_of_crossed`); three parks carry `¬ EntryLast`; `not_keyOwed` takes the park's own line behind a `-` / `?`; the 116 keys behind a content step PRICED (`P285`): `KeyOwed` refuted off the states before all 116.**  Full build green, 2671 jobs.  Item 684 is the directive lane's (a declared gap).
 
 **The mandate.**  Item 681's NEXT: "**NEXT — the gap's instance, then the compact key.**  (1) `FramesColonGap` at `a: b`: `KR` / `KS` chosen and the block field proved for the input's steps over `clear_sound`; what the `:` step still owes there names the lemmas pull request #534 holds.  (2) The 4 compact keys: the park's last token on `pendingMapValue`, `pendingDocStart`, `pendingProps`, and `KeyResidue`'s white-run side guarded by it.  (3) The 6 keys behind a flow close read against `FlowKeyOn`.  (4) Item 663's NEXT (3) and (4) stand as written."  This item answers (2).  **Departure:** (1) is not taken first.  `FramesColonGap.block` quantifies over every state with the fold's three facts and has no slot for a block-side invariant, so `clear_sound`, a fact of computed states, cannot discharge it as stated; the shape of that slot is a design choice put to the owner and not answered.
 
@@ -59995,6 +60033,6 @@ One build round each (floors); the flip restored its file identically before the
 
 **Not done.**  The 6 keys behind a flow close.  The 4 property keys are counted where the park's last token is a property, not where the park holds `PropKey`.  No instance of `FramesColonGap`; its block-side slot is undecided.  `KeyStayResidue`'s white-run side (a later entry on the park's line) is unguarded.  `ColonOwed` untouched (pull request #534).
 
-**Gates.**  `lake build` exit 0, 2671 jobs; 36 lines of the log mention a warning (a grep count).  Pins, all population: `DeadDeclarationCensus.expectedDeadCensus` population 14690 → 14698, thm +5, def +3, unreached +8, A-campaign +8, A-orphan 92 (the three definitions and five lemmas above); `ProducerDerivation` corrHyp 761 → 763 (`runTab_of_tab`, `line_lt_of_crossed` take two cursors); `DispatchPrice.expectedSteps` stepHolders 2326 → 2328, dispHolders 468 → 469, `scanNextToken_dispatchContent` decls 211 → 212; `ParkGapWidth` content holders 211 → 212 (`not_entryLast_of_content`, `TPendingNode.not_entryLast_scanValue`).  Axioms: `EntryLast`, `RunTab`, `CompactGuard`, `KeyResidue`, `TPendingNodeF`, `whites_bytes`, `not_entryLast_docStart`, `not_entryLast_of_content`, `TPendingNode.not_entryLast_scanValue`, `runTab_of_tab`, `line_lt_of_crossed`, `keyEntry_of_compact`, `KeyStayResidue.keyResidue`, `keyEntry_of_frames0`, `not_keyOwed` the standard three or fewer; `flowKeyOn_open`, `P285.colonKey_of_compactClear` the standard three and inherited `native_decide` sites; `P165.entryLastB`, `entryLast_iff_B`, `not_entryLast_of_B`, `noEntryAt`, `noEntry_of_at`, `P278.clear_sound`, `P285.noRunTabB`, `noRunTab_sound`, `compactClearB`, `not_top_of`, `compactClear_sound`, `keys`, `g1`, `g2`, `P285Test.testCompactKey` the standard three or fewer.  `adversarialinstantiation` 65517/65541: the 24 failed checks are the base's `%TAG` readings (`S5`, `P53`, `P55`, `P101`, `P135`, `P136`, `P163`, `P264`, `P265`; item 681's gates), none of this item's; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0; `check-hygiene` 0 sorries, 0 unvalidated axioms; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census green, over item 682 and on the final tree but for this paragraph.
+**Gates.**  `lake build` exit 0, 2671 jobs; 36 lines of the log mention a warning (a grep count).  Pins, all population: `DeadDeclarationCensus.expectedDeadCensus` population 14690 → 14698, thm +5, def +3, unreached +8, A-campaign +8, A-orphan 92 (the three definitions and five lemmas above); `ProducerDerivation` corrHyp 761 → 763 (`runTab_of_tab`, `line_lt_of_crossed` take two cursors); `DispatchPrice.expectedSteps` stepHolders 2326 → 2328, dispHolders 468 → 469, `scanNextToken_dispatchContent` decls 211 → 212; `ParkGapWidth` content holders 211 → 212 (`not_entryLast_of_content`, `TPendingNode.not_entryLast_scanValue`).  Axioms: `EntryLast`, `RunTab`, `CompactGuard`, `KeyResidue`, `TPendingNodeF`, `whites_bytes`, `not_entryLast_docStart`, `not_entryLast_of_content`, `TPendingNode.not_entryLast_scanValue`, `runTab_of_tab`, `line_lt_of_crossed`, `keyEntry_of_compact`, `KeyStayResidue.keyResidue`, `keyEntry_of_frames0`, `not_keyOwed` the standard three or fewer; `flowKeyOn_open`, `P285.colonKey_of_compactClear` the standard three and inherited `native_decide` sites; `P165.entryLastB`, `entryLast_iff_B`, `not_entryLast_of_B`, `noEntryAt`, `noEntry_of_at`, `P278.clear_sound`, `P285.noRunTabB`, `noRunTab_sound`, `compactClearB`, `not_top_of`, `compactClear_sound`, `keys`, `g1`, `g2`, `P285Test.testCompactKey` the standard three or fewer.  `adversarialinstantiation` 65517/65541: the 24 failed checks are the base's `%TAG` readings (`S5`, `P53`, `P55`, `P101`, `P135`, `P136`, `P163`, `P264`, `P265`; item 681's gates), none of this item's; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `run-all-tests` exit 0; `check-hygiene` 0 sorries, 0 unvalidated axioms; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census green, over item 682 and on the final tree but for this paragraph.  Over item 683 (merged in afterwards, the 24 repaired): `lake build` exit 0, 2671 jobs; `adversarialinstantiation` 65539/65539; `run-all-tests` exit 0; closure log, gate vocabulary, theorem keyword, scripts ledger, dashboard, dead census and pack births green; suiterunner, eventscore and `check-hygiene` not repeated.
 
 **NEXT — the gap's block side, then the flow close.**  (1) `FramesColonGap`'s block field against a block-side invariant: the slot's shape decided with the owner, then the `a: b` instance over `clear_sound`.  (2) The 6 keys behind a flow close read against `FlowKeyOn`.  (3) `KeyStayResidue`'s white-run side priced on the later entries.  (4) Item 663's NEXT (3) and (4) stand as written.
