@@ -306,11 +306,14 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Re-pinned at item 679: `levelsOf_nil_of_top`, `KeyStayResidue.keyResidue` and the definition `KeyStayResidue` in
 -- (population +3, thm +2, def +1, unreached +3, A-campaign +3), called by `keyEntryStay_of_frames0` and
 -- `flowKeyOn_open`; A-orphan unchanged.
+-- Re-pinned at item 680: `checkFrom_declare_nodup`, `dirLoop_pending`, the definition `TagHandleDeclared` and its
+-- `Decidable` instance in, four `DocBridge` lemmas left without a caller out (population unchanged, thm −2,
+-- def +2, unreached −6, A-campaign −6); A-orphan unchanged.
 -- Re-pinned at item 681: `PropKey`, `PropColonKey`, `PropOwed` (def +3) and `PropColonKey.colonKey`,
 -- `colonKey_of_propKey`, `keyAt_of_content`, `propColonKey_of_content` (thm +4) in (population +7, unreached +7,
 -- A-campaign +7), called by `FramesColonGap.framesKeyGap`; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14686 thm=10662 def=2621 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6333 thm=4529 A-campaign=1510 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14686 thm=10660 def=2623 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6327 thm=4525 A-campaign=1504 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
