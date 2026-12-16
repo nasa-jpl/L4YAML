@@ -1798,7 +1798,6 @@ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.advanceN_directivesPrese
 L4YAML.Proofs.Indexed.EmitterScannability.FilteredGrowth.scanDocumentStart_filtered_growsIx thm
 L4YAML.Proofs.CommentProperties.commentTexts_stripPositions_eq thm
 L4YAML.Proofs.CommentProperties.commentTexts_compose_eq thm
-L4YAML.Proofs.CouplingBridge.ScannerSurfCorr.currentIndent_nonneg thm
 L4YAML.Proofs.Indexed.NodeProofs.pairs_push_aad thm
 L4YAML.Proofs.StructureProduction.isUriChar_ascii thm
 L4YAML.Proofs.Indexed.WfaScannable.applyNodeFinalization_wfaS thm

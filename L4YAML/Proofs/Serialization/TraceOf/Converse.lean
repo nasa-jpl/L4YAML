@@ -77,8 +77,11 @@ converse, `trace` for both directions, `verdict` for the forward one. -/
 structure IffGap (input : String) : Prop where
   /-- A member whose traces are well formed is accepted by the scanner. -/
   scans : ExactSurfaceLanguage input → TraceWellFormed input → ∃ tokens, scan input = .ok tokens
-  /-- The scan's token events are a trace of the input (`ScanTraceGap`, item 548). -/
-  trace : ∀ tokens, scan input = .ok tokens → ∃ B BF, ScanTraceGap B BF input
+  /-- Ask for the scan's trace only under the premise of the direction being proved.
+  A successful scan alone need not have a trace (`P270.AnchorAlias.no_gap`). -/
+  trace : ∀ tokens, scan input = .ok tokens →
+    ((∃ docs, parseYaml input = .ok docs) ∨ (ExactSurfaceLanguage input ∧ TraceWellFormed input)) →
+    ∃ B BF, ScanTraceGap B BF input
   /-- On such a member the scanner's tokens have the parser's shape. -/
   shape : ExactSurfaceLanguage input → TraceWellFormed input →
     ∀ tokens, scanFiltered input = .ok tokens → TokenGrammar tokens
@@ -91,7 +94,7 @@ structure IffGap (input : String) : Prop where
 lemma IffGap.converse {input : String} (g : IffGap input) (h_lang : ExactSurfaceLanguage input)
     (h_wf : TraceWellFormed input) : ConverseGap input := by
   obtain ⟨tokens, h_scan⟩ := g.scans h_lang h_wf
-  exact ⟨⟨tokens, h_scan⟩, g.trace tokens h_scan, g.shape h_lang h_wf⟩
+  exact ⟨⟨tokens, h_scan⟩, g.trace tokens h_scan (.inr ⟨h_lang, h_wf⟩), g.shape h_lang h_wf⟩
 
 /-- **7.7 `parse_iff_grammar`, conditionally**: the biconditional, given `IffGap input`. -/
 lemma parse_iff_grammar_of_gap (input : String) (g : IffGap input) :
@@ -106,7 +109,7 @@ lemma parse_iff_grammar_of_gap (input : String) (g : IffGap input) :
       cases h_ps : parseStream (tokens.filter fun t => t.val != .placeholder) with
       | error e => simp [parseYaml, parseYamlRaw, h_filt, h_ps] at h
       | ok raw =>
-        obtain ⟨B, BF, gt⟩ := g.trace tokens h_scan
+        obtain ⟨B, BF, gt⟩ := g.trace tokens h_scan (.inl ⟨docs, h⟩)
         have h_tr := scan_trace_of_gap input tokens gt h_scan
         have h_state : SerializationWellFormed (tokenEvents tokens) := by
           rw [← tokenEvents_filter_placeholder, serializationWellFormed_iff_check]

@@ -314,9 +314,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- A-campaign +7), called by `FramesColonGap.framesKeyGap`; A-orphan unchanged.
 -- Re-pinned at item 682: `skipSpaces_inFlow`, `skipToContentWs_tab_stream_level` (thm +2), `streamTabNext`,
 -- `StreamTabAt` (def +2) in, all reached (population +4); unreached and A-orphan unchanged.
--- ScanPrefix and its two constructors are used on the campaign path.
+-- Re-pinned at item 685: `EntryLast`, `RunTab`, `CompactGuard` (def +3) and `not_entryLast_docStart`,
+-- `not_entryLast_of_content`, `not_entryLast_scanValue`, `runTab_of_tab`, `line_lt_of_crossed` (thm +5) in
+-- (population +8, unreached +8, A-campaign +8), called by the park producers and `keyEntry_of_compact`; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14693 thm=10662 def=2625 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6330 thm=4525 A-campaign=1507 A-orphan=92 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14706 thm=10671 def=2629 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6343 thm=4534 A-campaign=1520 A-orphan=88 C-api=1244 D-test-only=506 B-roster=3073 thm=2813 cluster-roots=1450"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
