@@ -4053,15 +4053,27 @@ later line) — with the park's route into the frames, its floor and its separat
       L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc ∧
       ¬ NodeLast sc
 
+/-- What `indicatorOpen_of_frames0` leaves right of the top level (item 693): `OpenFinished`, or a `:`
+park or a property run with the indicator on the park's own line — the park's last token no `-` / `?`,
+the white run from the park to the indicator.  Every position is the scanner's. -/
+@[expose] def IndicatorOpenResidue (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
+  OpenFinished sp_start sc ∨
+    ((∃ sp_block sp_scan ev_c m ev, TSLYamlStream sp_start sc sp_block ev_c ev [] ∧ ScannerSurfCorr sc sp_scan ∧
+      TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan c ev_c m ev ∧
+      L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc ∧
+      ¬ NodeLast sc) ∧ ¬ EntryLast sc ∧
+    ∃ sp_scan sp_prep, ScannerSurfCorr sc sp_scan ∧ ScannerSurfCorr s_prep sp_prep ∧
+      GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0)
+
 /-- **The `-` / `?` that opens a level, off the frames' depth-0 state**: the root push where
 directives are allowed and behind `---`, the compact push behind a `-` / `?` on its own line, the
-nested push on a later line of a `-`, `?`, `:` park or a property run; the rest is `IndicatorResidue`,
+nested push on a later line of a `-`, `?`, `:` park or a property run; the rest is `IndicatorOpenResidue`,
 or the indicator landed at or left of the top level. -/
 lemma indicatorOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?') :
-    TFrames0At sp_start sc s' ∨ IndicatorResidue sp_start sc c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent := by
+    TFrames0At sp_start sc s' ∨ IndicatorOpenResidue sp_start sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent := by
   by_cases h_dir : sc.allowDirectives = true
   · exact .inl (rootOpen_of_frames0 hT h0 h_dir h_pre h_c hc)
   by_cases h_left : (s_prep.col : Int) ≤ s_prep.currentIndent
@@ -4082,23 +4094,26 @@ lemma indicatorOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState
   | pendingContent _ _ sp_gram _ _ h_closable h_run _ h_off _ h_last =>
     exact .inr (.inl (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun sp h => (h_closable sp h).close,
       h_run, h_off, h_last⟩))
-  | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next _ _ _ h_tab h_nl =>
+  | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next _ _ h_ent h_tab h_nl =>
     rcases nestedOpen_of_park hS h_corr h0 h_base h_mono h_pre h_c hc h_right
-      (.props n sp_node sp_p ev_o ev_p h_sep h_props h_route h_value h_tab) h_floor h_next with h | -
+      (.props n sp_node sp_p ev_o ev_p h_sep h_props h_route h_value h_tab) h_floor h_next with
+      h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
-    · exact .inr (.inl (.inr ⟨_, _, _, n, _, hS, h_corr,
-        .props n sp_node sp_p ev_o ev_p h_sep h_props h_route h_value h_tab, h_floor, h_next, h_nl⟩))
+    · exact .inr (.inl (.inr ⟨⟨_, _, _, n, _, hS, h_corr,
+        .props n sp_node sp_p ev_o ev_p h_sep h_props h_route h_value h_tab, h_floor, h_next, h_nl⟩, h_ent,
+        _, _, h_corr, hcp, hw, hcol⟩))
   | pendingBlock _ _ n _ _ h_close h_floor h_next _ h_col h_sk =>
     rcases nestedOpen_of_park hS h_corr h0 h_base h_mono h_pre h_c hc h_right
       (.block n _ h_close) h_floor h_next with h | ⟨sp_prep, hcorr_prep, h_ws, -⟩
     · exact .inl h
     · exact .inl (compactOpen_of_block hS h_close h_col h_sk h_corr h0 h_base h_mono h_pre h_c hc hcorr_prep
         h_ws h_right)
-  | pendingMapValue _ _ n _ _ h_close h_floor h_next _ _ h_nl =>
+  | pendingMapValue _ _ n _ _ h_close h_floor h_next _ h_ent h_nl =>
     rcases nestedOpen_of_park hS h_corr h0 h_base h_mono h_pre h_c hc h_right
-      (.mapValue n _ h_close) h_floor h_next with h | -
+      (.mapValue n _ h_close) h_floor h_next with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
-    · exact .inr (.inl (.inr ⟨_, _, _, n + 1, _, hS, h_corr, .mapValue n _ h_close, h_floor, h_next, h_nl⟩))
+    · exact .inr (.inl (.inr ⟨⟨_, _, _, n + 1, _, hS, h_corr, .mapValue n _ h_close, h_floor, h_next, h_nl⟩,
+        h_ent, _, _, h_corr, hcp, hw, hcol⟩))
   | pendingKey _ _ n _ _ h_close h_floor h_next _ h_col h_sk =>
     rcases nestedOpen_of_park hS h_corr h0 h_base h_mono h_pre h_c hc h_right
       (.mapValue n _ (fun _ _ h => h_close _ _ (.node _ _ _ _ _ h))) h_floor h_next with
@@ -7467,11 +7482,11 @@ lemma finish_of_frames0 {sp_start : SurfPos} {sc : ScannerState}
   rw [tokenEvents_eq_goOut, goOut_finish, hS.events]
   simpa using h_str (L4YAML.Proofs.StreamAccum.preprocess_none_docFree hcorr (preprocess_none_of_scan_none h_ok))
 
-/-- **What the frames stay owed at a `-` / `?`** (item 689), by the route that leaves it: right of the
-top level, `IndicatorResidue`; at or left of it, no level of the indicator's kind at its column, or
+/-- **What the frames stay owed at a `-` / `?`** (items 689, 693), by the route that leaves it: right of the
+top level, `IndicatorOpenResidue`; at or left of it, no level of the indicator's kind at its column, or
 `StayResidue`. -/
 @[expose] def IndicatorOwed (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
-  (s_prep.currentIndent < (s_prep.col : Int) ∧ IndicatorResidue sp_start sc c) ∨
+  (s_prep.currentIndent < (s_prep.col : Int) ∧ IndicatorOpenResidue sp_start sc s_prep c) ∨
     ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
       ((¬ ∃ ks, levelsOf s_prep = ⟨s_prep.col, c == '-'⟩ :: ks) ∨ StayResidue sp_start sc s_prep c))
 
