@@ -60119,9 +60119,53 @@ No row has the parser accept and the checker refuse.  The run is 65534 / 65534 o
 
 **NEXT — `⇥a` outside the language, then the other tab sites.**  (1) `⇥a` proved outside `ExactSurfaceLanguage` on this trace grammar (every trace, as item 670 did for `[211]`), so 7.7 holds there.  (2) The tab after `?` and after an explicit `:`, each traced before it counts as a refutation.  (3) The second byte order mark.  (4) Item 685's NEXT stands as written for the key lane.
 
+### Item 687 (2026-12-17)
+
+**`FramesColonGap` inhabited off the scanner's states BUILT in the test file (`P287.walk`, `step_sound`, `gap_of_walk`, `trace_of_walk`, `gapAB`, `traceAB`): `a: b`'s scan is a trace of the input with no premise; the 627 accepted inputs PRICED by the first step that is not clear (`P287.tally`): 79 clear to the end, 211 stop at a flow step, 145 at a marker or directive, 91 at a property or alias, 84 at a `-` / `?`.**  No library edit; full build green, 2673 jobs.  Item 686 is the tab lane's (a declared gap).
+
+**The mandate.**  Item 685's NEXT: "**NEXT — the gap's block side, then the flow close.**  (1) `FramesColonGap`'s block field against a block-side invariant: the slot's shape decided with the owner, then the `a: b` instance over `clear_sound`.  (2) The 6 keys behind a flow close read against `FlowKeyOn`.  (3) `KeyStayResidue`'s white-run side priced on the later entries.  (4) Item 663's NEXT (3) and (4) stand as written."  This item answers (1).  The owner chose: the slot and the `a: b` instance first, the general invariant after.  **The slot is not added:** pull request #523 put `ScanPrefix input sc` (the state is reached by scanning this input) on `FramesColonGap.block` and `flowOpen`, which is that slot; the instance reads it.
+
+**Predictions** (written before any edit).  P1: the scan of `a: b` reaches 4 states; the last returns `.ok none`.  P2: on the frames' side one residue hypothesis is refuted off the states at each of the 3 steps (`ContentResidue` at `a` and `b`, `ColonOwed` at `:`); no library edit.  P3: on the key's side: behind `a`, `KeyOwed` by `clear_sound` and `PropKey` by `allowDirectives`; behind `:`, a key is allowed; behind `b`, `KeyOwed` is not refutable and `ColonKey` holds outright, no `:` following.  P4: `flowOpen` vacuous, `flowStep` / `flowClose` by `KR := False`.  P5: library declarations touched 0, pins moved 0.  P6: `scan_trace_of_gap` gives `TraceOf "a: b" (tokenEvents tokens)` with no premise but the scan.
+
+**The instrument** (`P287`, test file).  `contentStep_of` / `indicatorStep_of`: off a successful `scanNextToken` whose checks and earlier dispatchers are decided (`contentArmB`, `indicatorArmB`), the step is a `ContentStep` / `IndicatorStep` and its result is the dispatcher's; the scanner's state has no decidable equality, so the result is read through the dispatcher's own equation.  Refutations off the states: `contentClear_sound` (`ContentResidue` or a landing at or left of the top level: no finished node, no property or alias, no tab, at or right of the floor), `colonClear_sound` (`ColonOwed`: the key inherited and possible, the `:` right of the top level and of the key, no `?` pending on another line, no mapping level at the key's column, the `:` less than its column past the park), `not_propKey` (`PropKey` needs a saved key and directives closed), `colonKey_of_noColon` (`ColonKey` where no `:` is handed next), with items 678 and 685's `clear_sound` / `compactClear_sound`.  `stepOkB s`: the successor of a content step or a `:` whose residues are all refuted; `step_sound`: it is the scanner's step, at flow level 0, and `FramesColonGap.block`'s conclusion holds at it.  `walk n s`: clear steps to the end of the input; `walk_reach`: every `ScanPrefix` state is on the walk; `gap_of_walk : FramesColonGap (fun _ => False) (fun _ => False) input`; `trace_of_walk : TraceOf input (tokenEvents tokens)` through the four adapters.
+
+**The reading** (`P287.tally`, the 627 accepted inputs of the corpus, by the first step the walk does not take).
+
+| first stop | inputs |
+|---|---:|
+| clear to the end (`gap_of_walk`) | 79 |
+| a flow step | 211 |
+| a marker or directive step | 145 |
+| content: a property or alias | 91 |
+| `-` | 62 |
+| `?` | 22 |
+| `:` owed (`colonClearB` false) | 9 |
+| content: behind a finished node | 5 |
+| content: the key's side | 2 |
+| content: at or left of the top level | 1 |
+
+The walk takes two arms only; the flow, marker, directive and `-` / `?` rows are arms it does not have, not residues found true.  The 5 + 9 + 2 + 1 are steps of the two arms it has where a residue is not refuted: sides to consume (`a: b⏎c: d` stops behind the finished `b`).  Controls: the empty input, `a`, `a: b`, `a:⏎  # c⏎  b: c` clear; `walk 0` false, `walk 3` false and `walk 4` true at `a: b`; `- a: b`, `? a: b⏎: c`, `[a]`, `a: [b]`, `&x a: b`, `--- a`, `%YAML 1.2⏎---⏎a` stop where named.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 4 states, then `.ok none` | HELD — `walk 4` true, `walk 3` false |
+| P2 | one residue refuted per step, no library edit | HELD |
+| P3 | the key's side as listed | HELD — the hand-built instance took those three routes before the walk replaced it; `keyOkB` holds all three |
+| P4 | flow fields vacuous | HELD |
+| P5 | 0 library declarations, 0 pins | HELD |
+| P6 | the trace with no premise | HELD — `traceAB` |
+
+**Not done.**  The instance is a decision on computed states (`native_decide`), per input: no statement over all inputs.  The walk has no marker, directive, `-` / `?` or flow arm.  The 17 inputs where a residue of the two arms is true are not consumed.  `FramesColonGap` is not restated.  The 6 keys behind a flow close and `KeyStayResidue`'s white-run side stand.
+
+**Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  No pin moved.  Axioms: `P287.okU`, `okU_eq`, `okN`, `okN_eq`, `preB`, `pre_of`, `gatesB`, `indicator_of_ok`, `content_of_ok`, `contentArmB`, `contentStep_of`, `indicatorArmB`, `indicatorStep_of`, `contentClearB`, `contentClear_sound`, `not_propKey`, `colonClearB`, `colonClear_sound`, `colonKey_of_noColon`, `BlockObl`, `keyOkB`, `stepOkB`, `step_sound`, `walk`, `walk_step`, `walk_reach`, `gap_of_walk`, `stopOf`, `firstStop`, `tally`, `corpus`, `g1`, `clearB`, `stop`, `g2`, `P287Test.testGapWalk` the standard three or fewer; `trace_of_walk` the standard three and the library's inherited `native_decide` sites; `gapAB`, `traceAB` those and their own `native_decide`.  adversarialinstantiation 65542 / 65542; suiterunner 869 / 0 / 151; eventscore 347 / 358; `run-all-tests` 21 passed; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log (673 entries, 4 gaps), serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — the walk's arms, then the invariant.**  (1) The marker, directive and `-` / `?` arms of `P287.walk` (`MarkerStep` off `directivesPresent`, `IndicatorResidue` refuted off the states), and the tally re-read.  (2) The general statement: the facts `contentClearB`, `colonClearB`, `keyOkB` decide, as an invariant of `ScanPrefix`, or the sides they leave true consumed (the 17).  (3) The flow arm against `FlowKeyOn`, with the 6 keys behind a flow close.  (4) Item 663's NEXT (3) and (4) stand as written.
+
 ### Item 690 (2026-12-17)
 
-**`⇥a` PROVED outside `ExactSurfaceLanguage` on the trace grammar of item 686, for every trace (`P690.tab_not_member`); 7.7 holds there (`P690.iffAt`, `P690.gap`).**  Test file only; no library edit, no pin moved.  Full build green, 2673 jobs.  Items 687–689 are the key lane's, on their own branches (declared gaps).
+**`⇥a` PROVED outside `ExactSurfaceLanguage` on the trace grammar of item 686, for every trace (`P690.tab_not_member`); 7.7 holds there (`P690.iffAt`, `P690.gap`).**  Test file only; no library edit, no pin moved.  Full build green, 2673 jobs.  Items 688 and 689 are the key lane's, on their own branches (declared gaps).
 
 **The mandate.**  Item 686's NEXT: "**NEXT — `⇥a` outside the language, then the other tab sites.**  (1) `⇥a` proved outside `ExactSurfaceLanguage` on this trace grammar (every trace, as item 670 did for `[211]`), so 7.7 holds there.  (2) The tab after `?` and after an explicit `:`, each traced before it counts as a refutation.  (3) The second byte order mark.  (4) Item 685's NEXT stands as written for the key lane."  This item answers (1).
 
@@ -60139,6 +60183,6 @@ No row has the parser accept and the checker refuse.  The run is 65534 / 65534 o
 
 **Not done.**  One input.  The general statement (every tab-led plain scalar at the stream level is outside the language) is not proved; the surface grammar does not carry the premise.  The tab after `?` and after an explicit `:`, and the second byte order mark, stand.
 
-**Gates.**  `lake build` exit 0, 2673 jobs, 21 warning lines in the log (a grep count), none in `P690`; the ten gates, hygiene and `dead-census -- --check` agree; no pin moved; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65541 / 65541; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  `Scripts/Docs/ClosureLog.lean` declares 687, 688 and 689.  Axioms: `P690.tab_not_member` on `propext`, `Classical.choice`, `Quot.sound`; `P690.iffAt` adds one `native_decide` (the parser's refusal).
+**Gates.**  `lake build` exit 0, 2673 jobs, 21 warning lines in the log (a grep count), none in `P690`; the ten gates, hygiene and `dead-census -- --check` agree; no pin moved; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65543 / 65543; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  `Scripts/Docs/ClosureLog.lean` declares 688 and 689.  Axioms: `P690.tab_not_member` on `propext`, `Classical.choice`, `Quot.sound`; `P690.iffAt` adds one `native_decide` (the parser's refusal).
 
-**NEXT — the other tab sites.**  (1) The tab after `?` and after an explicit `:` (`?⇥a`, `? a⏎:⇥b`): each traced by hand first; a trace that type-checks is a refutation of 7.7 and gets its premise priced, one that does not gets its non-membership proof.  (2) The second byte order mark.  (3) Item 685's NEXT stands as written for the key lane.
+**NEXT — the other tab sites.**  (1) The tab after `?` and after an explicit `:` (`?⇥a`, `? a⏎:⇥b`): each traced by hand first; a trace that type-checks is a refutation of 7.7 and gets its premise priced, one that does not gets its non-membership proof.  (2) The second byte order mark.  (3) Item 687's NEXT stands as written for the key lane.
