@@ -60598,6 +60598,45 @@ Of the 11: 10 clear to the end, 1 walks on to a later content step and stops on 
 
 **NEXT — what the block arms still owe, then the arms the walk does not take.**  (1) `?⏎: `: the `:` behind a `?` park across a line start (the empty explicit key), which neither `colonOpen_of_frames0` nor `colonStay_of_frames0` takes — the route `[191]`'s empty key node gives it.  (2) The 6 `-`: `-⏎- a` against `resumeStay_of_frames0`'s park side; the `-` at a key's column (`a:⏎- b`), which has no level of its kind to resume.  (3) The 12 content stops, by side.  (4) The property side (109), the directive arm (53), the flow arm (232); item 663's NEXT (3) and (4) stand as written.
 
+### Item 699 (2026-12-17)
+
+**The `:` at a mapping level's column behind an open `?` / `-` park PAID off the frames' state (`colonStay_of_frames0`: the park closes on `TBlockIndented.empty` over the comments run, then `colonStay_of_finished`); what the lemma leaves restated with `¬ EntryLast` or the white run (`colonStay_of_frames0`, `ColonOwed`); `?⏎: ` PAID off the scanner's states (it inhabits `FramesColonGap`); the 627 accepted inputs PRICED again (`P287.g1`): 215 clear.**  Full build green, 2673 jobs.
+
+**The mandate.**  Item 698's NEXT (1): "`?⏎: `: the `:` behind a `?` park across a line start (the empty explicit key), which neither `colonOpen_of_frames0` nor `colonStay_of_frames0` takes — the route `[191]`'s empty key node gives it."  Answered.
+
+**What the read found.**  `colonStay_of_frames0`'s `pendingKey` and `pendingBlock` arms handed the park to `StayResidue`.  Both parks close on `TBlockIndented n c sp_scan sp_mid []` (`.empty`, an `SSLComments` run), which is what `colonStay_of_finished` asks of a finished node with `sp_gram = sp_scan`; `NextIsSep.gate` is its comment gate.  So the two arms conclude across a line start and leave only the white run on the park's line.  `StayResidue`'s park side is true behind any `?` / `-`, so the statement had to say the remaining parks are not those: `¬ EntryLast sc`, which `pendingDocStart`, `pendingProps` and `pendingMapValue` already hold.
+
+**Predictions** (written before any edit).  P1: 1 library declaration touched, no new declaration, no statement change.  P2: 0 test sites broken; 2 or fewer checker sites edited.  P3: "`:` self-saved behind a separator" 2 to 0; clear 213 to between 213 and 215.  P4: no other row loses inputs; other rows gain at most 2 between them.  P5: no pin moves.  P6: `NextIsSep` gives the comment gate with no new scanner lemma.
+
+**What is built.**  `colonStay_of_frames0` concludes `TFrames0At ∨ (StayResidue … ':' ∧ (¬ EntryLast sc ∨ the white run off the park's column))`; `ColonOwed`'s at-or-left side carries the same conjunct.  `P287.colonClearB` refutes the park side by `P165.entryLastB` too.  No new declaration; no scanner change; no index.
+
+**The reading** (`P287.g1`).
+
+| first stop | item 698 | item 699 |
+|---|---:|---:|
+| clear to the end | 213 | 215 |
+| `:` self-saved behind a separator | 2 | 0 |
+| every other row | unchanged | |
+
+`?⏎: ` and `a:⏎  -⏎: b` are controls of `P287.g2`.  `?⏎:⏎: a` still stops at its second `:` (a `:` behind a `:` park across a line start: `pendingMapValue` closes on a block node, not on `TBlockIndented`); it is the control for the stop, which no corpus input takes.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 1 declaration, no statement change | REFUTED — 2 declarations (`colonStay_of_frames0`, `ColonOwed`), both restated: the lemma concluded, but `StayResidue`'s park side stayed true behind `?`, so the walk still stopped until the statement excluded it |
+| P2 | 0 broken, 2 or fewer checker sites | REFUTED in part — 1 broken (`qAColonB_stay`), 2 edited (`colonClearB`, `colonClear_sound`) |
+| P3 | separator 2 to 0; clear 213 to 215 | HELD — 215 |
+| P4 | no other row loses | HELD — no other row moved |
+| P5 | no pin moves | HELD |
+| P6 | no new scanner lemma | HELD — `NextIsSep.gate` |
+
+**Not done.**  The `:` behind a `:` park across a line start (`?⏎:⏎: a`, no corpus input).  The 6 `-` stops, the 12 content stops, the property side, the directive and flow arms stand.  No statement over all inputs.
+
+**Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  No pin moved.  Axioms: the 11 declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation 65546/65546 (on the tree over items 697 and 698); suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — the `-` stops, then the arms the walk does not take.**  (1) The 6 `-`: `-⏎- a` against `resumeStay_of_frames0`'s park side (the same close on `TBlockIndented.empty` this item used for the `:`); the `-` at a key's column (`a:⏎- b`), which has no level of its kind to resume.  (2) The 12 content stops, by side.  (3) The property side (109), the directive arm (53), the flow arm (232); item 663's NEXT (3) and (4) stand as written.
+
 ### Item 701 (2026-12-17)
 
 **The tab behind a later entry's keyless `:` on the trace grammar (`LaterColonAt n s₂` on `TBlockMapEntries.cons`, `LaterColonOk s₁` on `TCompactMapTail.cons`), PAID from the scanner at every bridge site that builds a later entry (`scanValue_peek_ne_tab`, `dispatchContent_colon_peekAt`) and INSTANTIATED (`P701`: 0 exceptions); item 697's refutation at `: b⏎:⇥c` deleted with its trace.**  No scanner or surface-grammar edit.  Items 699 and 700 are the key lane's, each on its own branch (declared gaps).
