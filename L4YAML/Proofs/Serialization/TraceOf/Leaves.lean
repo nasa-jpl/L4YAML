@@ -98,6 +98,13 @@ lemma TopTabOk.of_same {n : Nat} {s : SurfPos} : TopTabOk n s s := fun _ h => by
 lemma TopTabOk.of_succ {n : Nat} {s s' : SurfPos} : TopTabOk (n + 1) s s' :=
   fun h => absurd h (Nat.succ_ne_zero n)
 
+/-- **Declared deviation (§6.1 behind the block `?`).**  The scanner refuses a tab directly behind
+    the explicit-key indicator outside flow; YAML 1.2.2 allows it as separation.  The trace
+    grammar's explicit block entries carry the scanner's reading at the position behind the `?`. -/
+def NoTabAt (s : SurfPos) : Prop := s.chars.head? ≠ some '\t'
+
+instance (s : SurfPos) : Decidable (NoTabAt s) := by unfold NoTabAt; infer_instance
+
 /-- Events of a tag lexeme: a verbatim `!<…>` names no handle (§6 Q4); a
 shorthand or non-specific tag uses its handle. Applied to the exact span of one
 `SCNsTagProperty`, never to a wider text. -/

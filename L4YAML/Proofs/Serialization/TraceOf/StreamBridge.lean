@@ -1399,6 +1399,16 @@ lemma content_step_park {P : SurfPos → List Event → Prop} {m : Nat} {sp_star
         h_not_doc h_nd (h_top rfl) (h_tabs _ (.inl rfl))
   · exact Or.inr h_ded
 
+/-- §6.1 behind the block `?`: the position `scanKey` leaves outside flow is not a tab. -/
+lemma noTabAt_of_scanKey {s s' : ScannerState} {sp' : SurfPos} (h_nf : s.inFlow = false)
+    (hk : scanKey s = .ok s') (hcorr' : ScannerSurfCorr s' sp') : NoTabAt sp' := fun h =>
+  match sp', hcorr', h with
+  | ⟨c :: r, _⟩, hc, h => by
+    simp only [List.head?_cons, Option.some.injEq] at h
+    subst h
+    exact L4YAML.Proofs.PreprocessIndentStable.scanKey_peek_ne_tab h_nf hk
+      (L4YAML.Proofs.ScalarProduction.corr_peek_head hc)
+
 /-- **`?`**, the first block-indicator step on this side.  The S side has no park of its own for the
 explicit key: `question_open_map` parks it in `pendingMapValue k`, closed through `[191]`'s key slot
 (`explicitEmpty` over `TBlockIndented.node`).  `scanKey` pushes `blockMappingStart` (when it opens the
@@ -1408,7 +1418,7 @@ lemma question_step {P : SurfPos → List Event → Prop} {k : Nat} {sp_start sp
     (hS : TSLYamlStream sp_start s_ad sp_block ev_c ev_o [])
     (hcorr : ScannerSurfCorr s_ad sp_ind) (hpeek : s_ad.peek? = some '?')
     (h_dispatch : scanNextToken_dispatchBlockIndicators s_ad '?' = .ok (some s'))
-    (h_nd : s_ad.allowDirectives = false)
+    (h_nd : s_ad.allowDirectives = false) (h_nf : s_ad.inFlow = false)
     (h_route : ∀ sp_k ev, TBlockMapEntry k sp_ind sp_k ev →
       P sp_k (ev_c ++ ev_o ++ ev))
     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (k + 1)) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s')
@@ -1419,6 +1429,7 @@ lemma question_step {P : SurfPos → List Event → Prop} {k : Nat} {sp_start sp
   obtain ⟨sp', h_lit, hcorr'⟩ :=
     L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod _ sp_ind hcorr hpeek h_dispatch
   have hk := L4YAML.Proofs.StreamAccum.dispatchBlock_question_scanKey h_dispatch
+  have h_tab := noTabAt_of_scanKey h_nf hk hcorr'
   have key : ∀ (t : ScannerState) (v : YamlToken), tokenEvent v = none → v ≠ .documentStart →
       (∀ h pfx, v ≠ .tagDirective h pfx) → ∀ e, goOut t.tokens.toList [] = (e, []) →
       goOut (t.emit v).tokens.toList [] = (e, []) := by
@@ -1438,7 +1449,7 @@ lemma question_step {P : SurfPos → List Event → Prop} {k : Nat} {sp_start sp
     · exact key _ .key rfl (by simp) (by simp) _ hS.events
   exact ⟨sp', h_lit, hcorr', ⟨hS.stream, hev⟩,
     .pendingKey _ _ k _ _ (fun sp_mid ev_n h =>
-      h_route _ _ (.explicitEmpty k _ _ _ _ h_lit h)) h_floor h_next ((L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives h_dispatch).trans h_nd)
+      h_route _ _ (.explicitEmpty k _ _ _ _ h_lit h_tab h)) h_floor h_next ((L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives h_dispatch).trans h_nd)
       (by have := L4YAML.Proofs.StreamAccum.glit_col h_lit; omega)
       (L4YAML.Proofs.PreprocessIndentStable.scanKey_simpleKeyAllowed hk) (not_nodeLast_scanKey hk)⟩
 
@@ -1629,7 +1640,7 @@ lemma indicator_step_park {P : SurfPos → List Event → Prop} {c : Char} {sp_s
     (hS : TSLYamlStream sp_start s_ad sp_block ev_c ev_o [])
     (hcorr : ScannerSurfCorr s_ad sp_ind) (hpeek : s_ad.peek? = some c)
     (h_dispatch : scanNextToken_dispatchBlockIndicators s_ad c = .ok (some s'))
-    (h_nd : s_ad.allowDirectives = false)
+    (h_nd : s_ad.allowDirectives = false) (h_nf : s_ad.inFlow = false)
     (h_slots : s_ad.simpleKey.possible = true → ∀ i t,
       i = s_ad.simpleKey.tokenIndex ∨ i = s_ad.simpleKey.tokenIndex + 1 →
       s_ad.tokens.toList[i]? = some t → t.val = .placeholder)
@@ -1641,7 +1652,7 @@ lemma indicator_step_park {P : SurfPos → List Event → Prop} {c : Char} {sp_s
   | dash n hf h hc =>
     obtain ⟨sp', h1, _, h2, h3, h4⟩ := dash_step (n := n) hS hcorr hpeek h_dispatch h_nd h hf h_next hc
     exact ⟨sp', h1, h2, h3, h4⟩
-  | question k hf h hc => exact question_step (k := k) hS hcorr hpeek h_dispatch h_nd h hf h_next hc
+  | question k hf h hc => exact question_step (k := k) hS hcorr hpeek h_dispatch h_nd h_nf h hf h_next hc
   | colon n hf h => exact colon_step (n := n) hS hcorr hpeek h_dispatch h_nd h_slots h hf h_next
 
 end TPendingNode
@@ -3586,7 +3597,7 @@ lemma open_of_landing {sp_start sp_block sp_scan sp_mid sp_prep : SurfPos}
       (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono', lineStart_of_indicator h_pre h_c⟩
   · obtain ⟨sp', -, hcorr', hS', hP'⟩ := question_step
       (P := TResumeFrames (TDocStream sp_start sc) (FrameLevel.map k :: levelsOf sc)) (k := k) hS_ad hcorr_ad hpeek_ad
-      h_dispatch h_nd
+      h_dispatch h_nd (by split <;> exact h_noflow)
       (fun _ _ he => TResumeFrames.mapOpen (fun sp_end ev' h => h_map _ _ h) h_ind he)
       (L4YAML.Proofs.StreamAccum.indicator_floor_question_at_col hk hcorr_prep
         (by split <;> exact h_noflow) h_pre h_dispatch) h_next' hk
@@ -3891,7 +3902,7 @@ lemma compactOpen_of_block {sp_start sp_block sp_scan sp_prep : SurfPos} {sc s_p
       (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono', lineStart_of_indicator h_pre h_c⟩
   · obtain ⟨sp', -, hcorr', hS', hP'⟩ := question_step
       (P := TResumeFrames (TDocStream sp_start sc) (FrameLevel.map (n + 1 + m) :: levelsOf sc)) (k := n + 1 + m)
-      hS_ad hcorr_ad hpeek_ad h_dispatch h_nd
+      hS_ad hcorr_ad hpeek_ad h_dispatch h_nd (by split <;> exact h_noflow)
       (fun _ _ he => TResumeFrames.compactMapOpen h_close h_ind he)
       (L4YAML.Proofs.StreamAccum.indicator_floor_question_at_col hk hcorr_prep
         (by split <;> exact h_noflow) h_pre h_dispatch) h_next' hk
@@ -4035,7 +4046,8 @@ lemma compactColon_of_block {sp_start sp_block sp_scan sp_prep : SurfPos} {sc s_
     L4YAML.Proofs.IndentStackMono.dispatchBlockIndicators_mono h_dispatch
       ((L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono).of_indents_eq (by split <;> rfl))
       ((L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base).of_indents_eq (by split <;> rfl))
-  obtain ⟨sp', -, hcorr', hS', hP'⟩ := indicator_step_park hS_ad hcorr_ad hpeek_ad h_dispatch h_nd h_slots
+  obtain ⟨sp', -, hcorr', hS', hP'⟩ := indicator_step_park hS_ad hcorr_ad hpeek_ad h_dispatch h_nd
+    (by split <;> exact h_noflow) h_slots
     (TResumeFrames.compactColonEmptyRoute h_close h_ind
       (L4YAML.Proofs.StreamAccum.indicator_floor_colon_at_col hk hcorr_prep
         (by split <;> exact h_noflow) h_sk h_pre h_dispatch)) h_next'
@@ -4272,7 +4284,7 @@ lemma stay_of_landing {sp_start sp_block sp_scan sp_mid sp_prep : SurfPos}
       (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono', lineStart_of_indicator h_pre h_c⟩
   · obtain ⟨sp', -, hcorr', hS', hP'⟩ := question_step
       (P := TResumeFrames (TDocStream sp_start sc) (FrameLevel.map k :: ks)) (k := k) hS_ad hcorr_ad hpeek_ad
-      h_dispatch h_nd
+      h_dispatch h_nd (by split <;> exact h_noflow)
       (fun _ _ he => TResumeFrames.mapNext h_frames h_ind he)
       (L4YAML.Proofs.StreamAccum.indicator_floor_question_at_col hk hcorr_prep
         (by split <;> exact h_noflow) h_pre h_dispatch) h_next' hk

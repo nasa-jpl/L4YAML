@@ -207,7 +207,9 @@ def traceOnly : List (String × String × Nat × String) :=
   [("SBlockNode", "blockLiteral", 2, "TopTabOk n s s₂"),
    ("SBlockNode", "blockFolded", 2, "TopTabOk n s s₂"),
    ("SBlockNode", "flowInBlock", 1, "TopTabOk n s s₁"),
-   ("SFlowNode", "propsContent", 2, "(c = .flowOut → TopTabOk n s₁ s₂)")]
+   ("SFlowNode", "propsContent", 2, "(c = .flowOut → TopTabOk n s₁ s₂)"),
+   ("SBlockMapEntry", "explicit", 1, "NoTabAt s₁"),
+   ("SBlockMapEntry", "explicitEmpty", 1, "NoTabAt s₁")]
 
 /-- `emit`: the twin inductives, one line per entry, a blank line after each; `extra` is
     `traceOnly`'s table. -/
