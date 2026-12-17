@@ -322,8 +322,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Re-pinned at item 689: `StayResidue`, `IndicatorOwed` (def +2) and `indicator_of_frames0`,
 -- `stayRun_offsets` (thm +2) in (population +4, unreached +4, A-campaign +4), called by `FramesGap.gap`
 -- and the adversarial file; A-orphan unchanged.
+-- Re-pinned at item 691: `not_nodeLast_docStart`, `not_nodeLast_of_prop`, `not_nodeLast_scanBlockEntry`,
+-- `not_nodeLast_scanKey`, `not_nodeLast_scanValue` (thm +5) in (population +5, unreached +5, A-campaign +5),
+-- called by the park producers; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14722 thm=10682 def=2634 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6359 thm=4545 A-campaign=1536 A-orphan=88 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14727 thm=10687 def=2634 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6364 thm=4550 A-campaign=1541 A-orphan=88 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
