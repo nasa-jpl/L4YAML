@@ -21,11 +21,13 @@ mutual
     | blockLiteral (n : Nat) (c : YamlContext) (s s₁ s₂ s' : SurfPos) (ev1 : List Event) :
         SSeparate n c s s₁ →
         (TOpt (TSeq (TCNsProperties n c) (Lift (SSeparate n c)))) s₁ s₂ ev1 →
+        TopTabOk n s s₂ →
         SCLLiteral n s₂ s' →
         TBlockNode n c s s' (ev1)
     | blockFolded (n : Nat) (c : YamlContext) (s s₁ s₂ s' : SurfPos) (ev1 : List Event) :
         SSeparate n c s s₁ →
         (TOpt (TSeq (TCNsProperties n c) (Lift (SSeparate n c)))) s₁ s₂ ev1 →
+        TopTabOk n s s₂ →
         SCLFolded n s₂ s' →
         TBlockNode n c s s' (ev1)
     | blockSeq (n : Nat) (c : YamlContext) (m : Nat) (s s₁ s₂ s' : SurfPos) (ev1 ev2 : List Event) :
@@ -40,6 +42,7 @@ mutual
         TBlockNode n c s s' (ev1 ++ ev2)
     | flowInBlock (n : Nat) (c : YamlContext) (s s₁ s₂ s' : SurfPos) (ev1 : List Event) :
         SSeparate n .flowOut s s₁ →
+        TopTabOk n s s₁ →
         TFlowNode n .flowOut s₁ s₂ ev1 →
         SSLComments s₂ s' →
         TBlockNode n c s s' (ev1)
@@ -184,6 +187,7 @@ mutual
     | propsContent (n : Nat) (c : YamlContext) (s s₁ s₂ s' : SurfPos) (ev1 ev2 : List Event) :
         TCNsProperties n c s s₁ ev1 →
         SSeparate n c s₁ s₂ →
+        (c = .flowOut → TopTabOk n s₁ s₂) →
         TFlowContent n c s₂ s' ev2 →
         TFlowNode n c s s' (ev1 ++ ev2)
     | propsEmpty (n : Nat) (c : YamlContext) (s s' : SurfPos) (ev1 : List Event) :

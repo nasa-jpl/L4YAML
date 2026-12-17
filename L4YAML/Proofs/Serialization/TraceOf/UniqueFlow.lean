@@ -1300,7 +1300,7 @@ lemma tFlowNode_suffix {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Ev
     exact (scNsAliasNode_suffix h0.1)
   | .content _ _ _ _ _ h0 =>
     exact (tFlowContent_suffix h0)
-  | .propsContent _ _ _ _ _ _ _ _ h0 h1 h2 =>
+  | .propsContent _ _ _ _ _ _ _ _ h0 h1 _ h2 =>
     exact (((tFlowContent_suffix h2).trans (sSeparate_suffix h1)).trans (tprops_suffix h0))
   | .propsEmpty _ _ _ _ _ h0 =>
     exact (tprops_suffix h0)
@@ -3198,11 +3198,11 @@ lemma node_det {n : Nat} {c : YamlContext} {s : SurfPos} (HC0 : ContentDet n c s
     | content _ _ _ _ _ hc₂ => exact HC0 hc₁ hc₂ hf
     | propsContent _ _ _ _ _ _ _ _ hp₂ _ _ => exact (contentHead_props hp₂ (content_head hc₁)).elim
     | propsEmpty _ _ _ _ _ hp₂ => exact (contentHead_props hp₂ (content_head hc₁)).elim
-  | propsContent _ _ _ _ _ _ _ _ hp₁ hs₁ hc₁ =>
+  | propsContent _ _ _ _ _ _ _ _ hp₁ hs₁ _ hc₁ =>
     cases h₂ with
     | alias _ _ _ _ _ ha₂ => exact (alias_props ha₂.1 hp₁).elim
     | content _ _ _ _ _ hc₂ => exact (contentHead_props hp₁ (content_head hc₂)).elim
-    | propsContent _ _ _ _ _ _ _ _ hp₂ hs₂ hc₂ =>
+    | propsContent _ _ _ _ _ _ _ _ hp₂ hs₂ _ hc₂ =>
       obtain ⟨rfl, rfl⟩ := props_det hp₁ hp₂ (props_pstop_content hp₁ hs₁ (content_head hc₁))
         (props_pstop_content hp₂ hs₂ (content_head hc₂))
       have e := sep_det hs₁ (contentHead_sepStop (content_head hc₁))
@@ -3225,7 +3225,7 @@ lemma node_det {n : Nat} {c : YamlContext} {s : SurfPos} (HC0 : ContentDet n c s
     cases h₂ with
     | alias _ _ _ _ _ ha₂ => exact (alias_props ha₂.1 hp₁).elim
     | content _ _ _ _ _ hc₂ => exact (contentHead_props hp₁ (content_head hc₂)).elim
-    | propsContent _ _ _ _ _ _ _ _ hp₂ hs₂ hc₂ =>
+    | propsContent _ _ _ _ _ _ _ _ hp₂ hs₂ _ hc₂ =>
       exfalso
       rcases hf with rfl | ⟨hc, f₁, f₂⟩
       · exact props_ext hp₂ hs₂ (contentHead_sepStop (content_head hc₂))
@@ -3276,7 +3276,7 @@ lemma cross_det {n : Nat} {c : YamlContext} {s : SurfPos} (HS : SeqDet n c s) (H
     cases h₂ with
     | content _ _ _ _ _ hc₂ => exact content_json_det HS HM hc₁ hc₂ f₁ f₂
     | propsContent _ _ _ _ _ _ _ _ hp₂ _ _ => exact (contentHead_props hp₂ (content_head hc₁)).elim
-  | propsContent _ _ _ _ _ _ _ _ hp₁ hs₁ hc₁ =>
+  | propsContent _ _ _ _ _ _ _ _ hp₁ hs₁ _ hc₁ =>
     cases h₂ with
     | content _ _ _ _ _ hc₂ => exact (contentHead_props hp₁ (jsonContent_head hc₂)).elim
     | propsContent _ _ _ _ _ _ _ _ hp₂ hs₂ hc₂ =>

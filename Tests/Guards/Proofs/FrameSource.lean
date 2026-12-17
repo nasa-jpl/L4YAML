@@ -82,10 +82,10 @@ lemma tBlockNode_suffix {n : Nat} {c : YamlContext} {a b : SurfPos}
     {ev : List Event} (h : TBlockNode n c a b ev) :
     b.chars <:+ a.chars := by
   match h with
-  | .blockLiteral _ _ _ _ _ _ _ hsep hopt hlit =>
+  | .blockLiteral _ _ _ _ _ _ _ hsep hopt _ hlit =>
     exact (sclLiteral_suffix hlit).trans ((optPropsSep_suffix hopt).trans
       (sSeparate_suffix hsep))
-  | .blockFolded _ _ _ _ _ _ _ hsep hopt hfold =>
+  | .blockFolded _ _ _ _ _ _ _ hsep hopt _ hfold =>
     exact (sclFolded_suffix hfold).trans ((optPropsSep_suffix hopt).trans
       (sSeparate_suffix hsep))
   | .blockSeq _ _ _ _ _ _ _ _ _ hopt hcm hent =>
@@ -94,7 +94,7 @@ lemma tBlockNode_suffix {n : Nat} {c : YamlContext} {a b : SurfPos}
   | .blockMap _ _ _ _ _ _ _ _ _ hopt hcm hent =>
     exact (tBlockMapEntries_suffix hent).trans ((sslComments_suffix hcm).trans
       (optSepProps_suffix hopt))
-  | .flowInBlock _ _ _ _ _ _ _ hsep hn hcm =>
+  | .flowInBlock _ _ _ _ _ _ _ hsep _ hn hcm =>
     exact (sslComments_suffix hcm).trans ((tFlowNode_suffix hn).trans (sSeparate_suffix
       hsep))
   | .emptyNode _ _ _ _ hcm =>
@@ -204,7 +204,7 @@ lemma tFlowNode_suffix {n : Nat} {c : YamlContext} {a b : SurfPos}
     exact (scNsAliasNode_suffix ha.1)
   | .content _ _ _ _ _ hc =>
     exact (tFlowContent_suffix hc)
-  | .propsContent _ _ _ _ _ _ _ _ hp hs hc =>
+  | .propsContent _ _ _ _ _ _ _ _ hp hs _ hc =>
     exact (tFlowContent_suffix hc).trans ((sSeparate_suffix hs).trans
       (propSpan hp))
   | .propsEmpty _ _ _ _ _ hp =>
