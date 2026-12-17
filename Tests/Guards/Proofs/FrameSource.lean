@@ -127,7 +127,7 @@ lemma tBlockMapEntry_suffix {n : Nat} {a b : SurfPos}
     {ev : List Event} (h : TBlockMapEntry n a b ev) :
     b.chars <:+ a.chars := by
   match h with
-  | .explicit _ _ _ _ _ _ _ _ _ hq _ hk hi hc hv =>
+  | .explicit _ _ _ _ _ _ _ _ _ hq _ hk hi hc _ hv =>
     exact (tBlockIndented_suffix hv).trans ((glit_suffix hc).trans ((sIndent_suffix
       hi).trans ((tBlockIndented_suffix hk).trans (glit_suffix hq))))
   | .explicitEmpty _ _ _ _ _ hq _ hk =>
