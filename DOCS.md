@@ -60118,3 +60118,27 @@ No row has the parser accept and the checker refuse.  The run is 65534 / 65534 o
 **Gates.**  `lake build` exit 0, 2673 jobs, 21 warning lines in the log (a grep count); the ten gates, hygiene and `dead-census -- --check` agree; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65541 / 65541; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Pins, all population: `DeadDeclarationCensus.expectedDeadCensus` population 14701 → 14718, thm +13, def +4, unreached +17, A-campaign +17, A-orphan 88 (the three definitions, the `Decidable` instance and thirteen lemmas above); `ProducerDerivation` corrHyp 763 → 765 (`tabNextOk_of_streamTab`, `topTab_of_preprocess` take two cursors); `DispatchPrice` prodTyped 183 → 184 (`TopTabOk` is typed over two surface positions), stepHolders 2328 → 2329, TYPED edge 46 → 47, preprocess decls 354 → 355 (`topTab_of_preprocess`); `ParkGapWidth` preprocess holders 354 → 355; `ParkGapProduction` and `CarrierArmPrice` prods 183 → 184.  Axioms, over the 1983 constants of the six touched modules of `TraceOf/`: `propext`, `Classical.choice`, `Quot.sound` and existing `native_decide` sites; no `sorryAx`.
 
 **NEXT — `⇥a` outside the language, then the other tab sites.**  (1) `⇥a` proved outside `ExactSurfaceLanguage` on this trace grammar (every trace, as item 670 did for `[211]`), so 7.7 holds there.  (2) The tab after `?` and after an explicit `:`, each traced before it counts as a refutation.  (3) The second byte order mark.  (4) Item 685's NEXT stands as written for the key lane.
+
+### Item 690 (2026-12-17)
+
+**`⇥a` PROVED outside `ExactSurfaceLanguage` on the trace grammar of item 686, for every trace (`P690.tab_not_member`); 7.7 holds there (`P690.iffAt`, `P690.gap`).**  Test file only; no library edit, no pin moved.  Full build green, 2673 jobs.  Items 687–689 are the key lane's, on their own branches (declared gaps).
+
+**The mandate.**  Item 686's NEXT: "**NEXT — `⇥a` outside the language, then the other tab sites.**  (1) `⇥a` proved outside `ExactSurfaceLanguage` on this trace grammar (every trace, as item 670 did for `[211]`), so 7.7 holds there.  (2) The tab after `?` and after an explicit `:`, each traced before it counts as a refutation.  (3) The second byte order mark.  (4) Item 685's NEXT stands as written for the key lane."  This item answers (1).
+
+**Predictions** (read off the grammar before the proof).  P1: from `⟨⇥a, 0⟩` a separation reaches the start or `⟨a, 1⟩` only, and exactly one reading of the block node leaves the start: `flowInBlock` behind the tab.  P2: that reading owes `TopTabOk 0 ⟨⇥a, 0⟩ ⟨a, 1⟩`, refuted by `decide`; `blockLiteral` / `blockFolded` fail on their indicator without the premise.  P3: no library edit and no pin moved.
+
+**The proof** (`P690`, `Tests/AdversarialInstantiation.lean`).  `At s`: `s` is before the tab or behind it.  `inline`, `sep`: a separation keeps `At`; `comments_eq`, `ssl`, `prefix_eq`: comments and document prefixes consume nothing at either position (`a` is neither `#`, a break nor the end).  `props`, `flow`: no property and no flow node starts at the tab (a tab is not `ns-char`).  `no_map`, `entries`: no mapping entry (no `:` in the text, no `?`).  `block`: a `TBlockNode 0 .blockIn` at the tab ends at the tab — `emptyNode` consumes nothing, `blockMap` / `blockSeq` find no entry, `blockLiteral` / `blockFolded` find no `|` / `>` at either position, and `flowInBlock` splits on its separation: at the start `flow` refuses, behind the tab the constructor's `TopTabOk 0 ⟨⇥a, 0⟩ ⟨a, 1⟩` is false.  `no_doc`, `stuck`: every stream derivation from the tab ends at the tab (over `P265.StreamX`, as `P273.stuck`), so none reaches the end of input.  `iffAt` over `P270.iffAt_of_refused`; `gap : IffGap "⇥a"`, every field vacuous.  `g1`: the neighbours `⇥"a"`, `⇥[a]`, `⇥&x a`, `⇥# c`, `a`, `␠a` are accepted, `⇥a` refused.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | one reading leaves the start | HELD — `block`'s `flowInBlock` arm is the only one closed by the premise |
+| P2 | `decide` on the premise; the block scalars fail without it | HELD |
+| P3 | no library edit, no pin | HELD |
+
+**Not done.**  One input.  The general statement (every tab-led plain scalar at the stream level is outside the language) is not proved; the surface grammar does not carry the premise.  The tab after `?` and after an explicit `:`, and the second byte order mark, stand.
+
+**Gates.**  `lake build` exit 0, 2673 jobs, 21 warning lines in the log (a grep count), none in `P690`; the ten gates, hygiene and `dead-census -- --check` agree; no pin moved; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65541 / 65541; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  `Scripts/Docs/ClosureLog.lean` declares 687, 688 and 689.  Axioms: `P690.tab_not_member` on `propext`, `Classical.choice`, `Quot.sound`; `P690.iffAt` adds one `native_decide` (the parser's refusal).
+
+**NEXT — the other tab sites.**  (1) The tab after `?` and after an explicit `:` (`?⇥a`, `? a⏎:⇥b`): each traced by hand first; a trace that type-checks is a refutation of 7.7 and gets its premise priced, one that does not gets its non-membership proof.  (2) The second byte order mark.  (3) Item 685's NEXT stands as written for the key lane.
