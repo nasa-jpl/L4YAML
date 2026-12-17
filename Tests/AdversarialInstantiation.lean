@@ -38168,6 +38168,205 @@ namespace P686Test
 def testTabPremise (state : IO.Ref TestCollector) : IO Unit := do
   check state "P686 G1 the stream-level tab premise holds at every document-level preprocessing step the scanner takes (1088 corpus, 157 of my rows; 0 exceptions); 32 are refused in preprocessing; 9 of 99 steps elsewhere break it at level 0" P686.g1
 end P686Test
+namespace P690
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open P265 (IffAt refused StreamX tstar_suffix_nil suffix_dot invTImplicitKey)
+
+/-! Item 690: `⇥a` is outside `ExactSurfaceLanguage` on the trace grammar of item 686 (`TopTabOk`),
+for every trace, and 7.7 holds there. -/
+
+abbrev tb : SurfPos := ⟨['\t', 'a'], 0⟩
+abbrev ta : SurfPos := ⟨['a'], 1⟩
+
+/-- Where a position of `⇥a` stands: before the tab or behind it. -/
+def At (s : SurfPos) : Prop := s = tb ∨ s = ta
+
+lemma inline {s t : SurfPos} (hs : At s) (h : SSeparateInLine s t) : At t := by
+  rcases hs with rfl | rfl <;> cases h
+  · rename_i hw
+    cases hw with
+    | mk _ _ h1 hr =>
+      cases h1
+      cases hr with
+      | nil => exact .inr rfl
+      | cons _ _ _ h2 _ => cases h2
+  · exact .inl rfl
+  · rename_i hw; cases hw; cases ‹SSWhite _ _›
+
+lemma comments_eq {s t : SurfPos} (hs : At s) (h : GStar SLComment s t) : t = s := by
+  cases h with
+  | nil => rfl
+  | cons _ _ _ hc _ =>
+    cases hc with
+    | mk _ _ _ hi ht hb =>
+      rcases hs with rfl | rfl <;> rcases inline (by simp [At]) hi with rfl | rfl <;>
+        cases ht <;> first | cases ‹SCNbCommentText _ _› | (cases hb; cases ‹SBBreak _ _›)
+
+lemma prefix_eq {t : SurfPos} (h : GStar SLDocumentPrefix tb t) : t = tb := by
+  generalize hs : tb = s at h
+  induction h with
+  | nil => rfl
+  | cons _ _ _ hp _ ih =>
+    subst hs
+    cases hp with
+    | comments _ _ hc => cases comments_eq (.inl rfl) hc; exact ih rfl
+
+lemma ssl {s t : SurfPos} (hs : At s) (h : SSLComments s t) : t = s := by
+  cases h with
+  | startOfLine _ _ hc => exact comments_eq hs hc
+  | withComment _ _ _ hb hc =>
+    cases hb with
+    | withSep _ _ _ hi ht he =>
+      rcases hs with rfl | rfl <;> rcases inline (by simp [At]) hi with rfl | rfl <;>
+        cases ht <;> first | cases ‹SCNbCommentText _ _› | (cases he; cases ‹SBBreak _ _›)
+    | noSep _ he =>
+      cases he with
+      | «break» _ _ hbr => rcases hs with rfl | rfl <;> cases hbr
+      | eof => rcases hs with h | h <;> cases h
+
+lemma sep {s t : SurfPos} {c : YamlContext} (hs : At s) (h : SSeparate 0 c s t) : At t := by
+  have aux : SSeparateLines 0 s t := by
+    cases c <;> first | exact h | exact .inline _ _ _ h
+  cases aux with
+  | inline _ hi => exact inline hs hi
+  | commented _ _ hc hp =>
+    cases ssl hs hc
+    cases hp with
+    | mk _ _ hi ho =>
+      cases hi
+      cases ho with
+      | none => exact hs
+      | some _ h => exact inline hs h
+
+lemma props {s t : SurfPos} {c : YamlContext} {ev : List Event} (hs : At s)
+    (h : TCNsProperties 0 c s t ev) : False := by
+  rcases hs with rfl | rfl <;> cases h with
+  | tagFirst => obtain ⟨ht, _⟩ := ‹TCNsTagProperty _ _ _›; cases ht
+  | anchorFirst => obtain ⟨ha, _⟩ := ‹TCNsAnchorProperty _ _ _›; cases ha
+
+/-- No flow node starts at the tab. -/
+lemma flow {t : SurfPos} {ev : List Event} (h : TFlowNode 0 .flowOut tb t ev) : False := by
+  cases h with
+  | alias => obtain ⟨ha, _⟩ := ‹TCNsAliasNode _ _ _›; cases ha
+  | content =>
+    cases ‹TFlowContent _ _ _ _ _› with
+    | plain =>
+      cases ‹SNsPlain _ _ _ _›
+      cases ‹SNsPlainOneLine _ _ _›
+      cases ‹SNsPlainFirst _ _ _› <;> exact absurd ‹isNsChar _› (by unfold isNsChar; decide)
+    | singleQ => cases ‹SCSingleQuoted _ _ _ _›; rename_i hq _ _; cases hq
+    | doubleQ => cases ‹SCDoubleQuoted _ _ _ _›; rename_i hq _ _; cases hq
+    | flowSeq => cases ‹TFlowSequence _ _ _ _ _› <;> cases ‹GLit '[' _ _›
+    | flowMap => cases ‹TFlowMapping _ _ _ _ _› <;> cases ‹GLit '{' _ _›
+  | propsEmpty => exact props (.inl rfl) ‹TCNsProperties _ _ _ _ _›
+  | propsContent => exact props (.inl rfl) ‹TCNsProperties _ _ _ _ _›
+
+lemma entries {u t : SurfPos} {ev : List Event}
+    (hp : TOpt (TSeq (Lift (SSeparate 0 .blockIn)) (TCNsProperties 0 .blockIn)) tb u ev)
+    (hc : SSLComments u t) : t = tb := by
+  cases hp with
+  | none => exact ssl (.inl rfl) hc
+  | some =>
+    cases ‹TSeq _ _ _ _ _›
+    obtain ⟨hi, _⟩ := ‹Lift _ _ _ _›
+    exact (props (sep (.inl rfl) hi) ‹TCNsProperties _ _ _ _ _›).elim
+
+lemma no_map {n : Nat} {t : SurfPos} {ev : List Event} (h : TBlockMapEntries n tb t ev) : False := by
+  suffices ∀ u e, TBlockMapEntry 0 tb u e → False by
+    cases h <;> cases ‹SIndent _ _ _› <;> exact this _ _ ‹TBlockMapEntry _ _ _ _›
+  intro u e he
+  cases he with
+  | implicitKeyNode | implicitKeyEmpty =>
+    have hk := (invTImplicitKey ‹TImplicitKey _ _ _›).1
+    cases ‹GLit ':' _ _›
+    exact absurd (hk.subset (a := ':') (by simp)) (by decide)
+  | _ => cases ‹GLit _ _ _›
+
+/-- **The premise at work**: a block node at the tab consumes nothing — the one reading that would
+(`flowInBlock` behind the tab) owes `TopTabOk 0 tb ta`, which is false. -/
+lemma block {t : SurfPos} {ev : List Event} (h : TBlockNode 0 .blockIn tb t ev) : t = tb := by
+  cases h with
+  | emptyNode => exact ssl (.inl rfl) ‹SSLComments _ _›
+  | flowInBlock =>
+    rcases sep (.inl rfl) ‹SSeparate 0 .flowOut _ _› with rfl | rfl
+    · exact (flow ‹TFlowNode _ _ _ _ _›).elim
+    · exact absurd ‹TopTabOk _ _ _› (by decide)
+  | blockMap =>
+    cases entries ‹TOpt _ _ _ _› ‹SSLComments _ _›
+    exact (no_map ‹TBlockMapEntries _ _ _ _›).elim
+  | blockSeq =>
+    cases entries ‹TOpt _ _ _ _› ‹SSLComments _ _›
+    generalize seqSpaces 0 .blockIn + _ = n at *
+    cases ‹TBlockSeqEntries _ _ _ _› <;> cases ‹SIndent _ _ _› <;> cases ‹GLit '-' _ _›
+  | blockLiteral | blockFolded =>
+    have hs := sep (.inl rfl) ‹SSeparate 0 .blockIn _ _›
+    cases ‹TOpt _ _ _ _› with
+    | none => rcases hs with rfl | rfl <;> first | cases ‹SCLLiteral _ _ _› | cases ‹SCLFolded _ _ _›
+    | some => cases ‹TSeq _ _ _ _ _›; exact (props hs ‹TCNsProperties _ _ _ _ _›).elim
+
+lemma no_doc {t : SurfPos} {ev : List Event} (h : TOpt TLAnyDocument tb t ev) : t = tb := by
+  cases h with
+  | none => rfl
+  | some =>
+    cases ‹TLAnyDocument _ _ _› with
+    | bare => cases ‹TLBareDocument _ _ _›; exact block ‹TBlockNode _ _ _ _ _›
+    | explicit => cases ‹TLExplicitDocument _ _ _›; cases ‹SCDirectivesEnd _ _›
+    | directive =>
+      cases ‹TLDirectiveDocument _ _ _›
+      have key : ∀ {x : SurfPos} {e : List Event}, TLDirective tb x e → False := fun h => by
+        obtain ⟨hd, _⟩ := h
+        cases hd
+      cases ‹TLDirectiveRun _ _ _› with
+      | plain _ _ _ hp => cases hp with | mk _ _ _ _ _ h _ => exact (key h.1).elim
+      | yaml _ _ _ _ _ _ _ h₁ h₂ _ =>
+        cases h₁ with
+        | nil => exact (key h₂.1).elim
+        | cons _ _ _ _ _ h _ => exact (key h.1).elim
+
+/-- Every stream derivation from `⇥a` ends where it starts. -/
+lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = tb) : b = tb := by
+  induction h with
+  | single s s₁ s₂ s' e₁ e₂ hp hdoc hs =>
+    subst ha
+    cases prefix_eq hp
+    cases no_doc hdoc
+    exact ((tstar_suffix_nil hs (by decide)).1).symm
+  | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ ih =>
+    cases ih ha
+    cases hs1 with
+    | mk _ _ _ _ _ h1 _ => exact absurd (suffix_dot h1) (by decide)
+  | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp hdoc hs ih =>
+    cases ih ha
+    cases prefix_eq hp
+    cases hdoc with
+    | some _ _ _ h => cases h; cases ‹SCDirectivesEnd _ _›
+    | none => exact ((tstar_suffix_nil hs (by decide)).1).symm
+
+lemma tab_not_member : ¬ ExactSurfaceLanguage "\ta" := by
+  rintro ⟨_, _, h⟩
+  cases stuck (.ofStream h) rfl
+
+/-- 7.7 at `⇥a`: refused, and not a member. -/
+lemma iffAt : IffAt "\ta" := P270.iffAt_of_refused _ (by native_decide) tab_not_member
+
+/-- Both directions are vacuous here, so the scoped trace obligation holds. -/
+lemma gap : IffGap "\ta" where
+  scans := fun hm => (tab_not_member hm).elim
+  trace := by
+    intro _ _ h
+    exact (tab_not_member (h.elim iffAt.mp id).1).elim
+  shape := fun hm => (tab_not_member hm).elim
+  verdict := fun _ _ _ hp => (tab_not_member (iffAt.mp hp).1).elim
+
+/-- G1: the neighbours — the tab before a quoted scalar, a flow collection, a property or a comment,
+and the scalar without the tab, are accepted; `⇥a` is refused. -/
+def g1 : Bool := ["\ta", "\t\"a\"", "\t[a]", "\t&x a", "\t# c", "a", " a"].map refused ==
+  [true, false, false, false, false, false, false]
+#guard g1
+end P690
 namespace P271Test
 def testColonGuard (state : IO.Ref TestCollector) : IO Unit := do
   check state "P271 G1 the 171 block `:` steps: the `IndicatorResidue` side's guard is up before 49, `OpenFinished` free under it before 0" P271.g1
