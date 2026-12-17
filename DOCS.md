@@ -60210,3 +60210,52 @@ What the refutations taught: refuting residues off these state facts clears the 
 **Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  No pin moved.  Axioms: `P287.markS`, `markerArmB`, `markerStep_of`, `nextIsSepB`, `nextIsSep_of`, `noPropKeyB`, `not_propKey`, `indClearB`, `indClear_sound`, `colonClearB`, `colonClear_sound`, `keyOkB`, `stepOkB`, `step_sound`, `walk`, `walk_step`, `walk_reach`, `gap_of_walk`, `stopOf`, `firstStop`, `tally`, `corpus`, `g1`, `clearB`, `stop`, `g2`, `P287Test.testGapWalk` the standard three or fewer; `trace_of_walk` the standard three and the library's inherited `native_decide` sites; `gapAB`, `traceAB` those and their own `native_decide`.  adversarialinstantiation 65543 / 65543 (over item 686); suiterunner 869 / 0 / 151; eventscore 347 / 358; `run-all-tests` 21 passed; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **NEXT — the sides not refuted: narrowed or consumed.**  (1) The park behind a separator at a `-` / `?` and at a self-saved `:` (61 inputs): whether `IndicatorResidue`'s park side holds there, read against the producers that take the step (`compactOpen_of_block`, `nestedOpen_of_park`); a narrower side if they do, what `FramesColonGap.block` must hand a consumer if not.  (2) `OpenFinished` at a later entry (18 inputs) read against `keyEntry_of_finished` and the sequence's twin.  (3) The property side decided (`ContentResidue`'s third side off the last token), the directive arm, then the flow arm against `FlowKeyOn`.  (4) Item 663's NEXT (3) and (4) stand as written.
+
+### Item 689 (2026-12-17)
+
+**The `-` / `?` at its level's column wired into the four gaps BUILT (`IndicatorOwed`, `indicator_of_frames0`, `StayResidue`, `stayRun_offsets`); `resumeStay_of_finished` keeps the white run it had dropped; `FramesGap`, `FramesFlowGap`, `FramesKeyGap`, `FramesColonGap` restated on `IndicatorOwed`; the 627 accepted inputs PRICED again (`P287.g1`): 148 clear, the later entry stops on the stay's park side.**  Full build green, 2673 jobs.
+
+**The mandate.**  Item 688's NEXT: "**NEXT — the sides not refuted: narrowed or consumed.**  (1) The park behind a separator at a `-` / `?` and at a self-saved `:` (61 inputs): whether `IndicatorResidue`'s park side holds there, read against the producers that take the step (`compactOpen_of_block`, `nestedOpen_of_park`); a narrower side if they do, what `FramesColonGap.block` must hand a consumer if not.  (2) `OpenFinished` at a later entry (18 inputs) read against `keyEntry_of_finished` and the sequence's twin.  (3) The property side decided (`ContentResidue`'s third side off the last token), the directive arm, then the flow arm against `FlowKeyOn`.  (4) Item 663's NEXT (3) and (4) stand as written."  This item answers (2) for the `-` / `?`, first, because the reading of (1) found it: `FramesGap.gap` called `indicatorOpen_of_frames0` alone, so a `-` / `?` at or left of the top level was owed outright (`… ∨ col ≤ currentIndent`) although `resumeStay_of_frames0` takes that step; it was reached from the adversarial file only.
+
+**Predictions** (written before any edit).  P1: library declarations touched 12 or fewer.  P2: test-file sites broken 6 or fewer.  P3: the 6 inputs stopping at a `-` behind a finished node fall to 0; clear rises from 147 to 160 or more.  P4: dead census population +2; at most 2 other pins move.  P5: the white-run side is refuted off the states by `KeyWhiteRun.offsets` with no new library lemma.
+
+**What is built.**  `resumeStay_of_finished` concluded `TFrames0At ∨ sp_scan.col ≠ 0`; it now keeps the landing it had: `∃ sp_prep, ScannerSurfCorr s_prep sp_prep ∧ GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0`.  `StayResidue sp_start sc s_prep c`: that white run from the finished node's cursor, or an open park (the park side of `IndicatorResidue`, unchanged); `resumeStay_of_frames0` concludes it, no longer `IndicatorResidue` with `OpenFinished`.  `IndicatorOwed sp_start sc s_prep c`: right of the top level `IndicatorResidue`; at or left of it, no level of the indicator's kind at its column, or `StayResidue`.  `indicator_of_frames0 : TFrames0At sp_start sc s' ∨ IndicatorOwed sp_start sc s_prep c` by the two routes.  The four gaps' `-` / `?` hypothesis reads `IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c`; `FramesGap.gap` calls `indicator_of_frames0`; the three adapters above it are unchanged in text.  `stayRun_offsets`: on the white run the node's end is off column 0 and column and offset move together.  No index added: every position is the scanner's.
+
+**The reading** (`P287.g1`; `owedClearB` decides `IndicatorOwed` refuted).
+
+| first stop | inputs |
+|---|---:|
+| clear to the end | 148 |
+| a flow step | 227 |
+| content: a property or alias | 108 |
+| a directive | 53 |
+| `-`: right of the top level behind a separator | 30 |
+| `:` self-saved behind a separator | 18 |
+| `?`: right of the top level behind a separator | 8 |
+| `:` at a line start behind the park | 8 |
+| `-`: at its level behind a separator | 6 |
+| `:` self-saved behind a finished node | 6 |
+| content: behind a finished node | 6 |
+| `-`: no level of its kind at its column | 4 |
+| content: the key's side | 4 |
+| content: at or left of the top level | 1 |
+
+`- a⏎- b` no longer stops on `OpenFinished`: the white run is refuted (the `-` is on a later line).  It stops on `StayResidue`'s park side, which asks only for some park with its floor and a separator next; behind the finished `a` a line break is next and the floor's check is down, so these facts do not refute it.  The park side does not say the last token is a park's.  `a:⏎- b` stops with no sequence level at the `-`'s column: the sequence at the key's column has no producer wired.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 12 or fewer library declarations | HELD — 11: 4 new, `resumeStay_of_finished`, `resumeStay_of_frames0`, `FramesGap.gap`, the 4 structures |
+| P2 | 6 or fewer test sites | HELD — 2 (`P214.dashADashB_stay`, `P287.BlockObl`) |
+| P3 | the 6 fall to 0, clear 160 or more | REFUTED — the 6 moved to the stay's park side; clear 148 |
+| P4 | dead census +2, 2 other pins | REFUTED on the count — population +4; `DispatchPrice` two fields, `ParkGapWidth` one |
+| P5 | no new library lemma | REFUTED — `KeyWhiteRun.offsets` has a second side (a line start with a tab) that the later line satisfies; `stayRun_offsets` states the first alone |
+
+What P3 taught: a park side that carries no fact of the park's last token cannot be told from a finished node; items 669 and 685 gave the finished side and three parks such a fact, the park sides of `StayResidue` and `IndicatorResidue` do not ask for it.
+
+**Not done.**  The stay's park side is not narrowed (the 6).  The sequence at a key's column (the 4) has no producer in the gap.  `IndicatorResidue` right of the top level (38), the `:` sides (32), the property side, the directive and flow arms stand as in item 688.  No statement over all inputs.
+
+**Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  Pins, all population: `DeadDeclarationCensus` population 14718 → 14722, thm +2, def +2, unreached +4, A-campaign +4, A-orphan 88 unchanged (the four new declarations); `DispatchPrice` stepHolders 2329 → 2330 and `scanNextToken_preprocess` decls 355 → 356, `ParkGapWidth` `scanNextToken_preprocess` holders 355 → 356 (`indicator_of_frames0` takes the preprocess step).  Axioms: `StayResidue`, `IndicatorOwed`, `stayRun_offsets`, the four structures, `P287.owedClearB`, `owedClear_sound`, `BlockObl`, `stepOkB`, `step_sound`, `walk`, `walk_step`, `walk_reach`, `gap_of_walk`, `stopOf`, `firstStop`, `tally`, `corpus`, `g1`, `g2`, `P287Test.testGapWalk` the standard three or fewer; `resumeStay_of_finished`, `resumeStay_of_frames0`, `indicator_of_frames0`, `FramesGap.gap`, the three adapters, `P214.dashADashB_stay`, `P287.trace_of_walk`, `gapAB`, `traceAB` the standard three and `native_decide` sites, inherited or their own.  adversarialinstantiation 65543 / 65543; suiterunner 869 / 0 / 151; eventscore 347 / 358; `run-all-tests` 21 passed; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — the park's last token on the park sides.**  (1) A positive last-token fact on `pendingMapValue`, `pendingDocStart`, `pendingProps` (in place of `¬ EntryLast`) and on `pendingBlock`, `pendingKey`, carried into the park sides of `StayResidue` and `IndicatorResidue`, so a finished node refutes them (the 6, and the self-saved `:` behind a finished node).  (2) The `-` at a key's column (`a:⏎- b`, the 4): the producer and its place in `IndicatorOwed`.  (3) `IndicatorResidue` right of the top level behind a separator (38) and the self-saved `:` (18) read against `nestedOpen_of_park`'s own-line side.  (4) The property side, the directive arm, the flow arm; item 663's NEXT (3) and (4) stand as written.

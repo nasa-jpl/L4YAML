@@ -29595,7 +29595,7 @@ lemma dashADashB_stay {p1 t2 p2 s3 : ScannerState}
     (h_c1 : ContentStep p1 t2 'a')
     (h_pre2 : scanNextToken_preprocess t2 = .ok (some (p2, '-')))
     (h_c2 : IndicatorStep p2 s3 '-') :
-    TFrames0 ⟨dashADashB.toList, 0⟩ s3 ∨ IndicatorResidue ⟨dashADashB.toList, 0⟩ t2 '-' ∨
+    TFrames0 ⟨dashADashB.toList, 0⟩ s3 ∨ StayResidue ⟨dashADashB.toList, 0⟩ t2 p2 '-' ∨
       ContentResidue ⟨dashADashB.toList, 0⟩ (P182.afterSeedStep dashADashB) p1 'a' := by
   have he1 := P205.prepS_eq h_pre1
   have ht2 : t2 = s2 := by
@@ -37205,7 +37205,8 @@ open L4YAML.Proofs.IndentStackCover L4YAML.Proofs.Serialization.TraceOf
 /-! **Priority 287 (item 687): `FramesColonGap` inhabited off the scanner's states.**  A scan whose every
 step is a content step, a `:`, a `-` / `?` or a marker with its residues refuted off the states (`walk`) inhabits the gap at
 `KR := KS := False` (`gap_of_walk`), so its events are a trace of the input with no premise
-(`trace_of_walk`); `a: b` is one.  Item 688 adds the marker and `-` / `?` arms.  The accepted corpus by
+(`trace_of_walk`); `a: b` is one.  Item 688 adds the marker and `-` / `?` arms, item 689 reads
+`IndicatorOwed`.  The accepted corpus by
 the first step that is not clear. -/
 
 def okU (x : Except ScanError Unit) : Bool := match x with | .ok _ => true | _ => false
@@ -37463,6 +37464,41 @@ lemma not_propKey {sp : SurfPos} {sc : ScannerState} (h : noPropKeyB sc = true) 
   · exact key _ h
   · exact key _ h
 
+/-- `IndicatorOwed`, refuted off the states (item 689): right of the top level `indClearB`; at or left
+of it a level of the indicator's kind at its column, the indicator off the finished node's line, and
+no park. -/
+def owedClearB (sc p : ScannerState) (c : Char) : Bool :=
+  if decide (p.currentIndent < (p.col : Int)) then indClearB sc p else
+    (match levelsOf p with | l :: _ => l == (⟨p.col, c == '-'⟩ : FrameLevel) | [] => false) &&
+      (sc.col == 0 || p.col + sc.offset != sc.col + p.offset) && (sc.needIndentCheck || !nextIsSepB sc)
+lemma owedClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
+    (hp : scanNextToken_preprocess sc = .ok (some (p, c))) (h : owedClearB sc p c = true) :
+    ¬ IndicatorOwed sp sc p c := by
+  unfold owedClearB at h
+  split at h
+  · rename_i hr
+    simp only [decide_eq_true_eq] at hr
+    rintro (⟨-, hres⟩ | ⟨hl, -⟩)
+    · exact indClear_sound h (.inl hres)
+    · omega
+  · rename_i hr
+    simp only [decide_eq_true_eq] at hr
+    simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, Bool.not_eq_true'] at h
+    obtain ⟨⟨ht, hw⟩, hs⟩ := h
+    rintro (⟨hlt, -⟩ | ⟨-, hno | hrun | ⟨_, _, _, _, _, -, -, -, h_floor, h_sep⟩⟩)
+    · exact hr hlt
+    · apply hno
+      split at ht
+      · rename_i l ks hlv; exact ⟨ks, by rw [hlv, eq_of_beq ht]⟩
+      · cases ht
+    · obtain ⟨h1, h2⟩ := stayRun_offsets hrun (L4YAML.Proofs.TabIndentBridge.preprocess_input hp)
+      rcases hw with hw | hw
+      · exact h1 hw
+      · exact hw h2
+    · rcases hs with hs | hs
+      · rw [h_floor.1] at hs; cases hs
+      · rw [nextIsSep_of h_sep] at hs; cases hs
+
 /-- What `FramesColonGap.block` concludes at a step. -/
 def BlockObl (input : String) (sc s' : ScannerState) : Prop :=
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
@@ -37471,7 +37507,7 @@ def BlockObl (input : String) (sc s' : ScannerState) : Prop :=
         ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
         c = '-' ∨ c = '?' →
-        IndicatorResidue ⟨input.toList, 0⟩ sc c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+        IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c) →
       (∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → IndicatorStep s_prep s' ':' →
         ColonOwed ⟨input.toList, 0⟩ sc s_prep) →
       TFrames0 ⟨input.toList, 0⟩ s') ∧
@@ -37499,7 +37535,7 @@ def stepOkB (s : ScannerState) : Option ScannerState :=
       if colonClearB s p && (t.simpleKeyAllowed || !preB t ':') && t.flowLevel == 0 then some t else none
     else if (c == '-' || c == '?') && indicatorArmB s c then
       let t := P222.indS p c
-      if indClearB s p && (t.simpleKeyAllowed || !preB t ':') && t.flowLevel == 0 then some t else none
+      if owedClearB s p c && (t.simpleKeyAllowed || !preB t ':') && t.flowLevel == 0 then some t else none
     else if markerArmB s c then
       let t := markS p
       if !s.directivesPresent && (t.simpleKeyAllowed || !preB t ':') && t.flowLevel == 0 then some t else none
@@ -37558,7 +37594,7 @@ lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some 
           · rename_i hok
             simp only [Bool.and_eq_true, beq_iff_eq] at hok
             obtain ⟨⟨hcl, hk⟩, hfl⟩ := hok
-            exact ⟨Option.some.inj h, hfl, fun _ _ hir _ => absurd (hir _ _ hp hi hc) (indClear_sound hcl),
+            exact ⟨Option.some.inj h, hfl, fun _ _ hir _ => absurd (hir _ _ hp hi hc) (owedClear_sound hp hcl),
               fun _ ha => key hk ha⟩
           · cases h
         · split at h
@@ -37649,9 +37685,13 @@ def stopOf (s : ScannerState) : String :=
             else if !decide (p.offset < s.offset + p.col) then "colon: a line start behind the park"
             else "colon: other")
           else "colon: the key's side")
-        else if !(s.offset == 0 || !P269.nodeLastB s) then s!"indicator {c}: behind a finished node"
-        else if !(s.needIndentCheck || !nextIsSepB s) then s!"indicator {c}: behind a separator"
-        else s!"indicator {c}: other")
+        else if decide (p.currentIndent < (p.col : Int)) then
+          (if !(s.offset == 0 || !P269.nodeLastB s) then s!"indicator {c}: right of the top level behind a finished node"
+            else s!"indicator {c}: right of the top level behind a separator")
+        else if !(match levelsOf p with | l :: _ => l == (⟨p.col, c == '-'⟩ : FrameLevel) | [] => false) then
+          s!"indicator {c}: no level of its kind at its column"
+        else if !(s.needIndentCheck || !nextIsSepB s) then s!"indicator {c}: at its level behind a separator"
+        else s!"indicator {c}: at its level on the node's line")
     else if markerArmB s c then (if s.directivesPresent then "marker: behind a directive run" else "marker: other")
     else if c == '%' then "directive"
     else "flow"
@@ -37667,13 +37707,13 @@ def tally (rows : List String) : List (String × Nat) := Id.run do
       m := P274.bump m (firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r))
   return m
 def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
--- the 627 accepted inputs (item 688, the marker and `-` / `?` arms added): 147 clear to the end
-def g1 : Bool := corpus == [("clear", 147), ("indicator -: behind a separator", 35),
-  ("colon: a line start behind the park", 8), ("colon: self-saved behind a finished node", 6),
-  ("content: property or alias", 108), ("directive", 53), ("colon: self-saved behind a separator", 18),
-  ("indicator ?: behind a separator", 8), ("content: the key's side", 4), ("flow", 227),
-  ("indicator -: behind a finished node", 6), ("content: behind a finished node", 6),
-  ("content: at or left of the top level", 1)]
+-- the 627 accepted inputs (items 688, 689): 148 clear to the end
+def g1 : Bool := corpus == [("clear", 148), ("indicator -: right of the top level behind a separator", 30),
+  ("indicator -: at its level behind a separator", 6), ("colon: a line start behind the park", 8),
+  ("colon: self-saved behind a finished node", 6), ("content: property or alias", 108), ("directive", 53),
+  ("colon: self-saved behind a separator", 18), ("indicator ?: right of the top level behind a separator", 8),
+  ("content: the key's side", 4), ("indicator -: no level of its kind at its column", 4), ("flow", 227),
+  ("content: behind a finished node", 6), ("content: at or left of the top level", 1)]
 def clearB (r : String) : Bool := walk ((r.utf8ByteSize + 1) * 4) (scanSeed r)
 def stop (r : String) : String := firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r)
 -- controls: clear inputs across the four arms; no fuel, no walk; each stop by an input that takes it
@@ -37682,8 +37722,10 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "---\na: b\n..." && clearB "a:\n  b: c" &&
   !walk 0 (scanSeed "") && !walk 3 (scanSeed "a: b") && walk 4 (scanSeed "a: b") &&
   stop "a: b\nc: d" == "content: behind a finished node" &&
-  stop "- a\n- b" == "indicator -: behind a finished node" &&
-  stop "- - a" == "indicator -: behind a separator" && stop "a:\n- b" == "indicator -: behind a separator" &&
+  stop "- a\n- b" == "indicator -: at its level behind a separator" &&
+  stop "? a\n? b" == "indicator ?: at its level behind a separator" &&
+  stop "- - a" == "indicator -: right of the top level behind a separator" &&
+  stop "a:\n- b" == "indicator -: no level of its kind at its column" &&
   stop "? a: b\n: c" == "content: the key's side" &&
   stop "? a\n: b" == "colon: self-saved behind a finished node" &&
   stop ": a" == "colon: a line start behind the park" && stop "[a]" == "flow" && stop "a: [b]" == "flow" &&
@@ -37693,8 +37735,8 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
 end P287
 namespace P287Test
 def testGapWalk (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687, 688): 147 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 227 stop at a flow step, 108 at a property or alias, 53 at a directive, 49 at a `-` / `?` behind a separator or a finished node, 32 at a `:` owed, 11 at a content step" P287.g1
-  check state "P287 G2 controls: 11 inputs clear across the content, `:`, `-` / `?` and marker arms; no fuel, no walk; 12 inputs stop where named" P287.g2
+  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 689): 148 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 227 stop at a flow step, 108 at a property or alias, 53 at a directive, 48 at a `-` / `?` (38 right of the top level, 6 at its level, 4 with no level of its kind), 32 at a `:` owed, 11 at a content step" P287.g1
+  check state "P287 G2 controls: 11 inputs clear across the content, `:`, `-` / `?` and marker arms; no fuel, no walk; 14 inputs stop where named" P287.g2
 end P287Test
 namespace P281Test
 def testPropKey (state : IO.Ref TestCollector) : IO Unit := do
