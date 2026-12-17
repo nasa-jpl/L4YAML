@@ -60407,3 +60407,51 @@ Of the 38: 27 clear to the end, 11 walk on to a later stop.  `- - a`, `- ? a`, `
 **Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  Pin: `DeadDeclarationCensus` population 14727 → 14728, def +1, unreached +1, A-campaign +1, A-orphan 88 unchanged (`IndicatorOpenResidue`); no other pin moved.  Axioms: `IndicatorOpenResidue`, `IndicatorOwed`, `P287.owedClearB`, `owedClear_sound`, `step_sound`, `gap_of_walk`, `firstStop`, `g1`, `g2`, `P287Test.testGapWalk` the standard three or fewer; `indicatorOpen_of_frames0`, `indicator_of_frames0` the standard three and 4 inherited `native_decide` sites; `P200.dashQA_open`, `dashDashA_open` and `P226.dashStr_keep` the standard three and `native_decide` sites on their concrete states.  adversarialinstantiation 65543 / 65543; suiterunner 869 / 0 / 151; eventscore 347 / 358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  `Scripts/Docs/ClosureLog.lean` declares 692.
 
 **NEXT — the `:` owed, by its route.**  (1) The self-saved `:` (19 behind a separator, 11 behind a finished node): `colonOpen_of_frames0` read the way this item read `indicatorOpen_of_frames0` — which parks leave its park side, on which side of the landing, and what they have that `IndicatorResidue` drops (`pendingBlock` / `pendingKey` leave it only on a later line; `pendingMapValue` / `pendingProps` always).  (2) `-⏎- a` and the stay's park side the same way against `resumeStay_of_frames0`.  (3) The `-` at a key's column (`a:⏎- b`, the 4).  (4) The property side, the directive arm, the flow arm; item 663's NEXT (3) and (4) stand as written.
+
+### Item 694 (2026-12-17)
+
+**The self-saved `:` right of the top level owed by what its route leaves BUILT (`ColonOpenResidue`; `colonOpen_of_frames0`, `ColonOwed` restated on it); `ColonOwed`'s line-start side guarded by the route that leaves it (the key not at the `:`); the `:` on an empty key PAID off the scanner's states (`: a`, `- : a`, `...⏎: a` inhabit `FramesColonGap`); the 627 accepted inputs PRICED again (`P287.g1`): 201 clear.**  Full build green, 2673 jobs.
+
+**The mandate.**  Item 693's NEXT (1): "The self-saved `:` (19 behind a separator, 11 behind a finished node): `colonOpen_of_frames0` read the way this item read `indicatorOpen_of_frames0` — which parks leave its park side, on which side of the landing, and what they have that `IndicatorResidue` drops."  Answered for the park side; the 11 behind a finished node are `OpenFinished`'s and stand.  Item 692 is the tab lane's, landed.
+
+**What the read found.**  (A) `colonOpen_of_frames0` leaves its park side from four parks, each with `allowDirectives = false`: `pendingProps` and `pendingMapValue`, which carry `¬ EntryLast` (item 685), and `pendingBlock` / `pendingKey` only on the first side of their landing, a line start between the park and the `:`.  The same line behind a `-` / `?` goes to `compactColon_of_block`; no park and `---` go to the root route.  The lemma dropped all three facts.  (B) `ColonOwed`'s last side, `LineStartLanding`, is left only by `keyColon_of_keyFrames0` / `keyColon_of_keyStay0`, both behind `h_behind` (the key not saved at the `:`); the side did not say so, so it stood before every `:` at a line's indentation, self-saved or not (the 8).  (C) `ColonOwed`'s first side asked `IndicatorResidue` under three guards; the third (at or left of the top level) is `colonStay_of_frames0`'s, the first two are `colonOpen_of_frames0`'s, right of the top level.
+
+**Predictions** (written before any edit).  P1: library declarations touched 6 or fewer.  P2: test-file sites broken 8 or fewer.  P3: "a line start behind the park" 8 to 1 or fewer; "self-saved behind a separator" 19 to 6 or fewer; clear from 178 to between 195 and 205.  P4: "self-saved behind a finished node" (11) moves by at most 2.  P5: dead census population +1; at most 2 other pin fields move.  P6: no new lemma over the scanner.
+
+**What is built.**  `ColonOpenResidue sp_start sc s_prep`: `OpenFinished`, or the park side with `sc.allowDirectives = false` and either `¬ EntryLast sc` or `LineStartLanding sc s_prep`.  `colonOpen_of_frames0` concludes it.  `ColonOwed`'s first side is split by the route: `IndicatorResidue` at or left of the top level, `ColonOpenResidue` right of it under the key's guard; its last side is `simpleKey.pos.offset ≠ offset ∧ LineStartLanding`.  `LineStartLanding` moves up unchanged.  The walk (`P287.colonClearB`) refutes the park side by `allowDirectives`, or by a `-` / `?` last with the `:` less than its column past the park (`LineStartLanding.offset_le`).  No scanner change; no index.
+
+**The reading** (`P287.g1`).
+
+| first stop | item 693 | item 694 |
+|---|---:|---:|
+| clear to the end | 178 | 201 |
+| a flow step | 232 | 232 |
+| content: a property or alias | 109 | 109 |
+| a directive | 53 | 53 |
+| `:` self-saved behind a separator | 19 | 4 |
+| `:` self-saved behind a finished node | 11 | 11 |
+| `:` at a line start behind the park | 8 | 0 |
+| content: behind a finished node | 6 | 6 |
+| `-`: no level of its kind at its column | 4 | 4 |
+| content: the key's side | 4 | 4 |
+| `-`: at its level behind a separator | 2 | 2 |
+| content: at or left of the top level | 1 | 1 |
+
+All 23 that left the two `:` rows clear to the end.  The 4 left behind a separator: `---⏎: a`, `--- a⏎---⏎: b`, `?⏎: `, `? ⏎: `.  Behind `---` the lemma concludes, but the walk reads the residue and nothing in it is false there (item 693's `--- - a`, the same cause).  Behind `?` on an earlier line the residue is `pendingKey`'s first side and is true as stated: a line start does stand between.  `: a`, `...⏎: a`, `- : a`, `a⏎...⏎: b⏎...⏎c` are controls of `P287.g2`.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 6 or fewer library declarations | HELD — 5: `ColonOpenResidue` new; `LineStartLanding` moved; `colonOpen_of_frames0`, `ColonOwed`, `keyColon_of_colonKey` restated or re-proved |
+| P2 | 8 or fewer test sites | HELD — 6: `P205.colonA_open`, `endColonA_open`, the `ColonOwed` case example, `P287.colonClearB`, `colonClear_sound`, `nextIsSep_of` moved up |
+| P3 | line start 8 to 1 or fewer; separator 19 to 6 or fewer; clear 195 to 205 | HELD — 0; 4; 201 |
+| P4 | the 11 move by at most 2 | HELD — 11 |
+| P5 | dead census +1; 2 other fields | HELD — the census only |
+| P6 | no scanner lemma | HELD |
+
+**Not done.**  The residue behind `---` is not what the lemma leaves there (the walk cannot tell `---` from a `:` park by `allowDirectives` and the last token alone).  `?⏎: ` stands on `pendingKey`'s line-start side, which no lemma takes.  The 11 behind a finished node (`OpenFinished`, e.g. `? a⏎: b`), `-⏎- a` (2), the sequence at a key's column (4), the property side, the directive and flow arms stand.  No statement over all inputs.
+
+**Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  Pin: `DeadDeclarationCensus` population 14732 → 14733 over item 692, def +1, unreached +1, A-campaign +1, A-orphan 88 unchanged (`ColonOpenResidue`); no other pin moved.  Axioms: `LineStartLanding`, `ColonOpenResidue`, `ColonOwed`, `P287.colonClearB`, `colonClear_sound`, `nextIsSep_of`, `step_sound`, `gap_of_walk`, `g1`, `g2`, `P287Test.testGapWalk` the standard three or fewer; `colonOpen_of_frames0` the standard three and 6 inherited `native_decide` sites, `keyColon_of_colonKey` the standard three and 8; `P205.colonA_open` and `endColonA_open` not re-read (their `native_decide` sites on concrete states are unchanged).  adversarialinstantiation 65543 / 65543; suiterunner 869 / 0 / 151; eventscore 347 / 358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — the explicit key's `:` and the residue behind `---`.**  (1) The 11 behind a finished node: the `:` of `? a⏎: b` lands at or left of the top level behind `OpenFinished`; `colonStay_of_frames0` read against it — what the finished explicit key leaves that `IndicatorResidue` drops.  (2) `?⏎: `: the route for a `:` behind a `?` park across a line start (the empty explicit key), which `colonOpen_of_frames0` does not take.  (3) The park side behind `---` in `ColonOpenResidue` and `IndicatorOpenResidue`: a fact of the `---` park the two residues can exclude (`--- - a`, `---⏎: a`).  (4) `-⏎- a` against `resumeStay_of_frames0`; the `-` at a key's column; the property side, the directive arm, the flow arm; item 663's NEXT (3) and (4) stand as written.
