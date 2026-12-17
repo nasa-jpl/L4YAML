@@ -4230,24 +4230,35 @@ lemma resumeStay_of_finished {sp_start sp_block sp_scan sp_gram : SurfPos}
     (h_run : GStar SSWhite sp_gram sp_scan)
     (h_gate : sp_gram = sp_scan → sc.col ≠ 0 →
       ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#')) :
-    TFrames0At sp_start sc s' ∨ sp_scan.col ≠ 0 := by
+    TFrames0At sp_start sc s' ∨
+      ∃ sp_prep, ScannerSurfCorr s_prep sp_prep ∧ GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0 := by
   obtain ⟨sp_prep, hcorr_prep⟩ :=
     L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc sp_scan h_corr s_prep c h_pre
   obtain ⟨sp_mid, sp_ws, sp_p, h_disj, h_ws, -, h_corr_p, h_pk', h_suf⟩ :=
     preprocess_some_ssl_comments_landing sc _ s_prep c h_corr h_pre h_run h_gate
   obtain rfl := ScannerSurfCorr_unique hcorr_prep h_corr_p
   obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [preprocess_some_peek h_pre]; simp)
-  rcases h_disj with ⟨h_ssl, h_col', -⟩ | ⟨-, h_col, -⟩
+  rcases h_disj with ⟨h_ssl, h_col', -⟩ | ⟨rfl, h_col, -⟩
   · obtain ⟨ks₁, h_sfx⟩ := levelsOf_preprocess_suffix h_pre
     have h_fr := h_closable _ h_ssl
     rw [h_sfx] at h_fr
     exact .inl (stay_of_landing hS h_corr h0 h_base h_mono h_pre h_c hc hcorr_prep h_col' h_ws h_suf h_at
       h_top (TResumeFrames.pop ks₁ h_fr))
-  · exact .inr h_col
+  · exact .inr ⟨_, hcorr_prep, h_ws, h_col⟩
+
+/-- **What the frames' state does not give a `-` / `?` at its level's column** (item 689): the
+indicator across white space from a finished node, on the node's line, or an open park.  Every position
+is the scanner's. -/
+@[expose] def StayResidue (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
+  (∃ sp_scan sp_prep, ScannerSurfCorr sc sp_scan ∧ ScannerSurfCorr s_prep sp_prep ∧
+      GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0) ∨
+    ∃ sp_block sp_scan ev_c m ev, TSLYamlStream sp_start sc sp_block ev_c ev [] ∧ ScannerSurfCorr sc sp_scan ∧
+      TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan c ev_c m ev ∧
+      L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc
 
 /-- **The `-` / `?` that resumes a level, off the frames' depth-0 state**: at the top level's column
 (a sequence level for `-`, a mapping level for `?`) behind a finished node the level goes on with the
-indicator's entry; the rest is `IndicatorResidue` (the park is open, or the indicator stands on the
+indicator's entry; the rest is `StayResidue` (the park is open, or the indicator stands on the
 node's line). -/
 lemma resumeStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     {ks : List FrameLevel}
@@ -4256,7 +4267,7 @@ lemma resumeStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {
     (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?')
     (h_at : (s_prep.col : Int) ≤ s_prep.currentIndent)
     (h_top : levelsOf s_prep = ⟨s_prep.col, c == '-'⟩ :: ks) :
-    TFrames0At sp_start sc s' ∨ IndicatorResidue sp_start sc c := by
+    TFrames0At sp_start sc s' ∨ StayResidue sp_start sc s_prep c := by
   obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp, h_e, h_base, h_mono, h_ls⟩ := hT
   have h_dpsc : sc.directivesPresent = false := by
     rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ h_pre]; exact h_c.1
@@ -4278,10 +4289,9 @@ lemma resumeStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {
     exact .inr (.inr ⟨_, _, _, 0, _, hS, h_corr, .docStart ed h_doc, h_floor, h_next⟩)
   | pendingContent _ _ sp_gram _ _ h_closable h_run h_gate h_off _ h_last =>
     rcases resumeStay_of_finished hS h_corr h0 h_base h_mono h_pre h_c hc h_at h_top h_closable h_run
-      h_gate with h | -
+      h_gate with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
-    · exact .inr (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun sp h => (h_closable sp h).close,
-        h_run, h_off, h_last⟩)
+    · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
   | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next _ _ _ h_tab =>
     exact .inr (.inr ⟨_, _, _, n, _, hS, h_corr,
       .props n sp_node sp_p ev_o ev_p h_sep h_props h_route h_value h_tab, h_floor, h_next⟩)
@@ -4294,10 +4304,9 @@ lemma resumeStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {
       .mapValue n _ (fun _ _ h => h_close _ _ (.node _ _ _ _ _ h)), h_floor, h_next⟩)
   | pendingBlockContent _ _ sp_gram _ _ _ h_closable _ h_run h_gate h_off _ h_last =>
     rcases resumeStay_of_finished hS h_corr h0 h_base h_mono h_pre h_c hc h_at h_top h_closable h_run
-      h_gate with h | -
+      h_gate with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
-    · exact .inr (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun sp h => (h_closable sp h).close,
-        h_run, h_off, h_last⟩)
+    · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
 
 /-- A `:` at or left of the top level, its saved key (if any) at the cursor, pushes no level:
 `scanValuePrepare` pushes only right of the top (item 618). -/
@@ -7404,6 +7413,31 @@ lemma finish_of_frames0 {sp_start : SurfPos} {sc : ScannerState}
   rw [tokenEvents_eq_goOut, goOut_finish, hS.events]
   simpa using h_str (L4YAML.Proofs.StreamAccum.preprocess_none_docFree hcorr (preprocess_none_of_scan_none h_ok))
 
+/-- **What the frames stay owed at a `-` / `?`** (item 689), by the route that leaves it: right of the
+top level, `IndicatorResidue`; at or left of it, no level of the indicator's kind at its column, or
+`StayResidue`. -/
+@[expose] def IndicatorOwed (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
+  (s_prep.currentIndent < (s_prep.col : Int) ∧ IndicatorResidue sp_start sc c) ∨
+    ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
+      ((¬ ∃ ks, levelsOf s_prep = ⟨s_prep.col, c == '-'⟩ :: ks) ∨ StayResidue sp_start sc s_prep c))
+
+/-- **The `-` / `?` off the frames' depth-0 state, by its route** (item 689): `indicatorOpen_of_frames0`
+right of the top level, `resumeStay_of_frames0` at a level of its kind; the rest is `IndicatorOwed`. -/
+lemma indicator_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?') :
+    TFrames0At sp_start sc s' ∨ IndicatorOwed sp_start sc s_prep c := by
+  by_cases h_left : (s_prep.col : Int) ≤ s_prep.currentIndent
+  · by_cases h_top : ∃ ks, levelsOf s_prep = ⟨s_prep.col, c == '-'⟩ :: ks
+    · obtain ⟨ks, h_top⟩ := h_top
+      exact (resumeStay_of_frames0 hT h0 h_pre h_c hc h_left h_top).imp id fun h => .inr ⟨h_left, .inr h⟩
+    · exact .inr (.inr ⟨h_left, .inl h_top⟩)
+  · rcases indicatorOpen_of_frames0 hT h0 h_pre h_c hc with h | h | h
+    · exact .inl h
+    · exact .inr (.inl ⟨by omega, h⟩)
+    · exact absurd h h_left
+
 /-- **What the fold owes once its block state is the frames' state** (item 651): `ScanTraceGap` at
 `B := TFrames0 ∧ K`, a block step owed only where no frames' producer concludes; `K` is what the
 key's `:` reads beside the frames (not chosen here). -/
@@ -7419,7 +7453,7 @@ structure FramesGap (K BF : ScannerState → Prop) (input : String) : Prop where
         ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
         c = '-' ∨ c = '?' →
-        IndicatorResidue ⟨input.toList, 0⟩ sc c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+        IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c) →
       TFrames0 ⟨input.toList, 0⟩ s') ∧ K s'
   flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
     Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → K sc →
@@ -7464,14 +7498,14 @@ lemma FramesGap.gap {K BF : ScannerState → Prop} {input : String} (g : FramesG
             ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent
         · by_cases hi : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
               IndicatorStep s_prep s' c → c = '-' ∨ c = '?' →
-              IndicatorResidue ⟨input.toList, 0⟩ sc c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent
+              IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c
           · exact h_t hm hc hi
           · obtain ⟨s_prep, hi⟩ := Classical.not_forall.mp hi
             obtain ⟨c, hi⟩ := Classical.not_forall.mp hi
             obtain ⟨hp, hi⟩ := Classical.not_imp.mp hi
             obtain ⟨his, hi⟩ := Classical.not_imp.mp hi
             obtain ⟨hcc, hi⟩ := Classical.not_imp.mp hi
-            exact ((indicatorOpen_of_frames0 hT h0 hp his hcc).resolve_right hi).back_step hT h_ok hp (his.not_boundary hp)
+            exact ((indicator_of_frames0 hT h0 hp his hcc).resolve_right hi).back_step hT h_ok hp (his.not_boundary hp)
         · obtain ⟨s_prep, hc⟩ := Classical.not_forall.mp hc
           obtain ⟨c, hc⟩ := Classical.not_forall.mp hc
           obtain ⟨hp, hc⟩ := Classical.not_imp.mp hc
@@ -7502,7 +7536,7 @@ structure FramesFlowGap (K KF : ScannerState → Prop) (input : String) : Prop w
         ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
         c = '-' ∨ c = '?' →
-        IndicatorResidue ⟨input.toList, 0⟩ sc c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+        IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c) →
       TFrames0 ⟨input.toList, 0⟩ s') ∧ K s'
   /-- `[` / `{` at depth 0: both flow states are owed only on a side of the open. -/
   flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
@@ -7612,7 +7646,7 @@ structure FramesKeyGap (K KR KS : ScannerState → Prop) (input : String) : Prop
         ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
         c = '-' ∨ c = '?' →
-        IndicatorResidue ⟨input.toList, 0⟩ sc c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+        IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c) →
       TFrames0 ⟨input.toList, 0⟩ s') ∧ K s'
   /-- `[` / `{` at depth 0: `KS` is owed only on a side of the key's open. -/
   flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
@@ -7767,6 +7801,24 @@ lemma KeyWhiteRun.offsets {sc s_prep : ScannerState} (h : KeyWhiteRun sc s_prep)
     rw [← hb, ← hb', this, listByteSize_append, ← h₂.col_eq, ← h₁.col_eq, hcol, hbs]
     omega
   · exact .inr (LineStartLanding.offset_le ⟨sp_scan, sp_prep, sp_l, h₁, h₂, h0, ⟨t, ht⟩, hw⟩ h_in)
+
+/-- **`StayResidue`'s white-run side is the scanner's to refute** (item 689): on it the indicator is on
+the finished node's line (column and offset move together, the node's end off column 0). -/
+lemma stayRun_offsets {sc s_prep : ScannerState}
+    (h : ∃ sp_scan sp_prep, ScannerSurfCorr sc sp_scan ∧ ScannerSurfCorr s_prep sp_prep ∧
+      GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0)
+    (h_in : s_prep.input = sc.input) :
+    sc.col ≠ 0 ∧ s_prep.col + sc.offset = sc.col + s_prep.offset := by
+  obtain ⟨sp_scan, sp_prep, h₁, h₂, hw, hc⟩ := h
+  obtain ⟨ws, hws, hcol, hbs⟩ := whites_bytes hw
+  obtain ⟨pre, hpre, hb⟩ := h₁.input_prefix
+  obtain ⟨pre', hpre', hb'⟩ := h₂.input_prefix
+  have : pre' = pre ++ ws := by
+    apply List.append_cancel_right (bs := sp_prep.chars)
+    rw [← hpre', h_in, hpre, hws]; simp
+  refine ⟨by rw [← h₁.col_eq]; exact hc, ?_⟩
+  rw [← hb, ← hb', this, listByteSize_append, ← h₂.col_eq, ← h₁.col_eq, hcol, hbs]
+  omega
 
 /-- Off the park's line, `KeyWhiteRun` leaves a tab in the landing's column of characters. -/
 lemma KeyWhiteRun.tab {sc s_prep : ScannerState} (h : KeyWhiteRun sc s_prep)
@@ -8090,7 +8142,7 @@ structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop
         ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
         c = '-' ∨ c = '?' →
-        IndicatorResidue ⟨input.toList, 0⟩ sc c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+        IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c) →
       (∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → IndicatorStep s_prep s' ':' →
         ColonOwed ⟨input.toList, 0⟩ sc s_prep) →
       TFrames0 ⟨input.toList, 0⟩ s') ∧
