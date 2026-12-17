@@ -60407,3 +60407,27 @@ Of the 38: 27 clear to the end, 11 walk on to a later stop.  `- - a`, `- ? a`, `
 **Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  Pin: `DeadDeclarationCensus` population 14727 → 14728, def +1, unreached +1, A-campaign +1, A-orphan 88 unchanged (`IndicatorOpenResidue`); no other pin moved.  Axioms: `IndicatorOpenResidue`, `IndicatorOwed`, `P287.owedClearB`, `owedClear_sound`, `step_sound`, `gap_of_walk`, `firstStop`, `g1`, `g2`, `P287Test.testGapWalk` the standard three or fewer; `indicatorOpen_of_frames0`, `indicator_of_frames0` the standard three and 4 inherited `native_decide` sites; `P200.dashQA_open`, `dashDashA_open` and `P226.dashStr_keep` the standard three and `native_decide` sites on their concrete states.  adversarialinstantiation 65543 / 65543; suiterunner 869 / 0 / 151; eventscore 347 / 358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  `Scripts/Docs/ClosureLog.lean` declares 692.
 
 **NEXT — the `:` owed, by its route.**  (1) The self-saved `:` (19 behind a separator, 11 behind a finished node): `colonOpen_of_frames0` read the way this item read `indicatorOpen_of_frames0` — which parks leave its park side, on which side of the landing, and what they have that `IndicatorResidue` drops (`pendingBlock` / `pendingKey` leave it only on a later line; `pendingMapValue` / `pendingProps` always).  (2) `-⏎- a` and the stay's park side the same way against `resumeStay_of_frames0`.  (3) The `-` at a key's column (`a:⏎- b`, the 4).  (4) The property side, the directive arm, the flow arm; item 663's NEXT (3) and (4) stand as written.
+
+### Item 695 (2026-12-17)
+
+**`?⇥a` PROVED outside `ExactSurfaceLanguage` on the trace grammar of item 692, for every trace (`P695.keyTab_not_member`); 7.7 holds there (`P695.iffAt`, `P695.gap`).**  Test file only; no library edit, no pin moved.  Item 694 is the key lane's, on its own branch (a declared gap).
+
+**The mandate.**  Item 692's NEXT (1): "`?⇥a` proved outside `ExactSurfaceLanguage` on this trace grammar (every trace, as item 690 did for `⇥a`)."
+
+**Predictions** (read off the grammar before the proof).  P1: from `⟨?⇥a, 0⟩` every separation, comment run and document prefix ends at the start (the `?` is no white, break or `#`), so one position suffices where item 690 needed two.  P2: exactly one reading is closed by item 692's premise, the explicit entries of `TBlockMapEntry` (`NoTabAt ⟨⇥a, 1⟩` false by `decide`); the plain scalar opening with `?` fails on the grammar alone (`questionSafe` wants `ns-plain-safe` behind the `?`, the tab is none).  P3: no library edit and no pin moved.
+
+**The proof** (`P695`, `Tests/AdversarialInstantiation.lean`).  `inline`, `comments_eq`, `prefix_eq`, `ssl`, `sep`: nothing separates or comments at the `?`.  `props`, `flow`: no property and no flow node starts there; the plain scalar's `nonIndicator` arm fails on the indicator, `questionSafe` on the tab.  `no_map`: the implicit entries find no `:` in the text, the empty-key entries no `:` at the start, and `explicit` / `explicitEmpty` open at the `?` and owe `NoTabAt ⟨⇥a, 1⟩`, which is false.  `block`: a `TBlockNode 0 .blockIn` at the start ends at the start.  `no_doc`, `stuck`: every stream derivation from the start ends at the start (over `P265.StreamX`), so none reaches the end of input.  `g1`: `?⇥a`, `?⇥"a"`, `?⇥[a]`, `?⇥# c`, `?⇥`, `- ?⇥a` are refused; `? ⇥a`, `? a`, `[?⇥a]`, `{?⇥a: b}` are accepted.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | one position | HELD |
+| P2 | the premise closes the explicit entries only | HELD — `no_map`'s `explicit` / `explicitEmpty` arm is the only use of `NoTabAt` |
+| P3 | no library edit, no pin | HELD |
+
+**Not done.**  One input.  The general statement (every tab behind a block `?` is outside the language) is not proved; the surface grammar does not carry the premise.  `? a⏎:⇥b` stands as a refutation of 7.7 (`P692.colonTab_not_iff`); the second byte order mark stands.
+
+**Gates.**  `lake build` exit 0, 2673 jobs, 21 warning lines in the log (a grep count), none in `P695`; the ten gates, hygiene and `dead-census -- --check` agree; no pin moved; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65544 / 65544; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  `Scripts/Docs/ClosureLog.lean` declares 694.  Axioms: `P695.keyTab_not_member` on `propext`, `Classical.choice`, `Quot.sound`; `P695.iffAt` and `P695.gap` add one `native_decide` (the parser's refusal).
+
+**NEXT — the tab behind the explicit `:`, then the byte order mark.**  (1) The tab behind an explicit block `:` (`? a⏎:⇥b`): the scanner's reading stated and tested first (`a:⇥b`, `:⇥b`, `- :⇥b` are accepted, `? a⏎:⇥b` and `- ? a⏎  :⇥b` refused, so the premise is not "no tab behind `:`"), then priced.  (2) The second byte order mark.  (3) Item 693's NEXT stands as written for the key lane.
