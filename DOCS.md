@@ -60283,3 +60283,53 @@ What P3 taught: a park side that carries no fact of the park's last token cannot
 **Gates.**  `lake build` exit 0, 2673 jobs, 21 warning lines in the log (a grep count), none in `P690`; the ten gates, hygiene and `dead-census -- --check` agree; no pin moved; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65543 / 65543; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  `Scripts/Docs/ClosureLog.lean` declares 689.  Axioms: `P690.tab_not_member` on `propext`, `Classical.choice`, `Quot.sound`; `P690.iffAt` adds one `native_decide` (the parser's refusal).
 
 **NEXT — the other tab sites.**  (1) The tab after `?` and after an explicit `:` (`?⇥a`, `? a⏎:⇥b`): each traced by hand first; a trace that type-checks is a refutation of 7.7 and gets its premise priced, one that does not gets its non-membership proof.  (2) The second byte order mark.  (3) Item 688's NEXT stands as written for the key lane.
+
+### Item 691 (2026-12-17)
+
+**The five parks carry `¬ NodeLast` BUILT (`TPendingNodeF.pendingBlock`, `pendingKey`, `pendingMapValue`, `pendingDocStart`, `pendingProps`; `not_nodeLast_docStart`, `not_nodeLast_of_prop`, `not_nodeLast_scanBlockEntry`, `not_nodeLast_scanKey`, `not_nodeLast_scanValue`); the park sides of `IndicatorResidue` and `StayResidue` carry it; the later entry PAID off the scanner's states (`- a⏎- b`, `? a⏎? b` inhabit `FramesColonGap`); the 627 accepted inputs PRICED again (`P287.g1`): 151 clear.**  Full build green, 2673 jobs.
+
+**The mandate.**  Item 689's NEXT (1): "A positive last-token fact on `pendingMapValue`, `pendingDocStart`, `pendingProps` (in place of `¬ EntryLast`) and on `pendingBlock`, `pendingKey`, carried into the park sides of `StayResidue` and `IndicatorResidue`, so a finished node refutes them (the 6, and the self-saved `:` behind a finished node)."  Answered with one departure: the fact is the negative `¬ NodeLast sc`, beside `¬ EntryLast` and not in its place.  It is what the finished side's `NodeLast` is refuted against, each producer has it from its own token, and `¬ EntryLast` still separates the three parks from the two entry parks (item 685's use).  Item 690 is the tab lane's.
+
+**Predictions** (written before any edit).  P1: library declarations touched 25 or fewer.  P2: test-file sites broken 25 or fewer.  P3: the 6 inputs at "`-` at its level behind a separator" fall to 0; the 38 right of the top level do not move; clear rises from 148 to between 152 and 156.  P4: the 18 "`:` self-saved behind a separator" do not move.  P5: dead census population +5; at most 3 other pins move.  P6: no scanner invariant is needed, every producer has the step's own token.
+
+**What is built.**  A last field `(h_nl : ¬ NodeLast sc)` on the five parks.  Five lemmas give it at the producers, each off the step's own token: `not_nodeLast_docStart` (`---`), `not_nodeLast_of_prop` (the content dispatch at `&` / `!` pushes a property token), `not_nodeLast_scanBlockEntry` (`-`), `not_nodeLast_scanKey` (`?`), `not_nodeLast_scanValue` (`:`).  The park sides of `IndicatorResidue` and `StayResidue` end `… ∧ NextIsSep sc ∧ ¬ NodeLast sc`; `indicatorOpen_of_frames0`, `resumeStay_of_frames0`, `colonStay_of_frames0`, `colonOpen_of_frames0` hand the field over.  No scanner change; no index.
+
+**The reading** (`P287.g1`).
+
+| first stop | item 689 | item 691 |
+|---|---:|---:|
+| clear to the end | 148 | 151 |
+| a flow step | 227 | 228 |
+| content: a property or alias | 108 | 108 |
+| a directive | 53 | 53 |
+| `-`: right of the top level behind a separator | 30 | 30 |
+| `:` self-saved behind a separator | 18 | 19 |
+| `?`: right of the top level behind a separator | 8 | 8 |
+| `:` at a line start behind the park | 8 | 8 |
+| `-`: at its level behind a separator | 6 | 1 |
+| `:` self-saved behind a finished node | 6 | 6 |
+| content: behind a finished node | 6 | 6 |
+| `-`: no level of its kind at its column | 4 | 4 |
+| content: the key's side | 4 | 4 |
+| content: at or left of the top level | 1 | 1 |
+
+Of the 6: 3 clear to the end, 2 walk on to a later stop (a flow step, a self-saved `:`), 1 stays (`-⏎- a`: the first `-` is a park, its last token no node's, so the side is not refuted by this fact).  `- a⏎- b`, `? a⏎? b`, `- a⏎- b⏎- c`, `- a: b⏎- c: d` are controls of `P287.g2`.  Right of the top level nothing moves: `indClearB` asks the finished side refuted (no node last) and the park side refuted (a node last, or no separator), and behind a separator with no node last neither fact decides the park.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 25 or fewer library declarations | HELD — 21: 5 new; `TPendingNodeF`, `TPendingNodeF.imp`, `docStart_step_noPending`, `docStart_step_run`, `content_step_routed`, `content_step_at`, `question_step`, `dash_step`, `colon_step`, `IndicatorResidue`, `StayResidue`, the four producers of the sides, `finish_of_frames0` |
+| P2 | 25 or fewer test sites | HELD — 19, and `P269.nodeLastB` with its two lemmas moved up the file |
+| P3 | the 6 to 0; the 38 still; clear 152 to 156 | REFUTED in two of three — the 6 to 1 (`-⏎- a` is a real park); clear 151; the 38 did not move |
+| P4 | the 18 do not move | REFUTED by one — 19, an input that passed its later entry and stopped at a self-saved `:` |
+| P5 | dead census +5, 3 other pins | HELD on the census; four fields moved in two guard files |
+| P6 | no scanner invariant | HELD |
+
+What P3 taught: the side that stays behind a separator is a park that is really there; refuting it needs the route that takes the park (`compactOpen_of_block`, `nestedOpen_of_park`), not another fact of the state.
+
+**Not done.**  `-⏎- a` (1) and the 38 right of the top level: the park is open and the producers that take it are not in the gap's `-` / `?` route.  The 19 + 6 self-saved `:`, the 8 at a line start, the sequence at a key's column (4), the property side, the directive and flow arms stand.  No statement over all inputs.  `¬ EntryLast` is kept beside the new field, not replaced.
+
+**Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  Pins, all population: `DeadDeclarationCensus` population 14722 → 14727, thm +5, unreached +5, A-campaign +5, A-orphan 88 unchanged (the five lemmas); `DispatchPrice` stepHolders 2330 → 2334, dispHolders 469 → 470, `scanNextToken_dispatchContent` decls 212 → 213; `ParkGapWidth` `scanNextToken_dispatchContent` holders 212 → 213 (`not_nodeLast_of_prop` holds the content dispatch, the three scan lemmas a scan).  Axioms: the five new lemmas, `TPendingNodeF`, `TPendingNodeF.imp`, `IndicatorResidue`, `StayResidue`, `P269.nodeLastB`, `nodeLast_of`, `not_nodeLast_of`, `P287.indClearB`, `indClear_sound`, `colonClearB`, `colonClear_sound`, `owedClearB`, `owedClear_sound`, `step_sound`, `gap_of_walk`, `firstStop`, `g1`, `g2`, `P287Test.testGapWalk` the standard three or fewer; `question_step`, `dash_step`, `colon_step`, `indicatorOpen_of_frames0`, `resumeStay_of_frames0`, `colonStay_of_frames0`, `colonOpen_of_frames0`, `P287.trace_of_walk`, `gapAB`, `traceAB` the standard three and `native_decide` sites, inherited or their own.  adversarialinstantiation 65543 / 65543; suiterunner 869 / 0 / 151; eventscore 347 / 358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — the open park's route in the gap.**  (1) The `-` / `?` behind an open park (the 38 right of the top level, `-⏎- a`): `compactOpen_of_block` and `nestedOpen_of_park` read against `indicatorOpen_of_frames0`'s park side, and what of the park the walk must decide for them (the park's own line or a later one).  (2) The self-saved `:` behind a separator (19) the same way against `colonOpen_of_frames0`.  (3) The `-` at a key's column (`a:⏎- b`, the 4).  (4) The property side, the directive arm, the flow arm; item 663's NEXT (3) and (4) stand as written.
