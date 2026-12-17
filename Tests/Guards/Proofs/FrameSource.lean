@@ -148,7 +148,7 @@ lemma tBlockMapEntries_suffix {n : Nat} {a b : SurfPos}
   match h with
   | .single _ _ _ _ _ hi he =>
     exact (tBlockMapEntry_suffix he).trans (sIndent_suffix hi)
-  | .cons _ _ _ _ _ _ _ hi he hr =>
+  | .cons _ _ _ _ _ _ _ hi he _ hr =>
     exact (tBlockMapEntries_suffix hr).trans ((tBlockMapEntry_suffix he).trans
       (sIndent_suffix hi))
 
@@ -183,7 +183,7 @@ lemma tCompactMapTail_suffix {n : Nat} {a b : SurfPos}
   match h with
   | .nil _ _ =>
     exact List.suffix_refl _
-  | .cons _ _ _ _ _ _ _ hi he ht =>
+  | .cons _ _ _ _ _ _ _ hi _ he ht =>
     exact (tCompactMapTail_suffix ht).trans ((tBlockMapEntry_suffix he).trans
       (sIndent_suffix hi))
 

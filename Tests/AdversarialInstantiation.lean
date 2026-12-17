@@ -21585,7 +21585,7 @@ lemma secondQuestion_closes : ∃ s₀ s₁ s_ad s' : ScannerState,
       (by simpa using TResumeFrames.mapOpen (rootMapBottom _) (.zero _)
             (.explicitEmpty 0 _ _ _ [] (GLit.mk ['\n', '?'] 0) (by decide)
               (TBlockIndented.empty 0 .blockOut _ _ (twoIn_ssl '?'))))
-      (.zero _) hf rfl)
+      (.zero _) (by decide) hf rfl)
 
 /-- `:⏎:`: the second `:` is the open mapping's next empty-key entry. -/
 lemma secondColon_closes : ∃ s₀ s₁ s_ad s' : ScannerState,
@@ -21600,18 +21600,18 @@ lemma secondColon_closes : ∃ s₀ s₁ s_ad s' : ScannerState,
     (fun _ hf => TResumeFrames.colonEmptyRoute [] (ks := [])
       (by simpa using TResumeFrames.mapOpen (rootMapBottom _) (.zero _)
             (.emptyKeyEmpty 0 _ _ _ (GLit.mk ['\n', ':'] 0) (twoIn_ssl ':')))
-      (.zero _) hf)
+      (.zero _) (by decide) hf)
 
 /-- The `:` behind an implicit key at a level `ks₁` closes onto (a dedent landing: the levels above
 close with empty tails): the derived route takes the empty value, and the key's events stay. -/
 lemma colonKey_closes (ks₁ ks : List FrameLevel) (n : Nat) (sp_start sp sp_key sp_ind sp' sp_k : SurfPos)
     (ev₀ ev_k : List Event)
     (h : TResumeFrames (TLYamlStream sp_start) (ks₁ ++ FrameLevel.map n :: ks) sp ev₀)
-    (h_ind : SIndent n sp sp_key) (h_key : TImplicitKey sp_key sp_ind ev_k)
+    (h_ind : SIndent n sp sp_key) (h_later : LaterColonOk sp_key) (h_key : TImplicitKey sp_key sp_ind ev_k)
     (h_lit : GLit ':' sp_ind sp') (h_ssl : SSLComments sp' sp_k)
     (s' : ScannerState) (h_fl : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1)) :
     TLYamlStream sp_start sp_k (ev₀ ++ ev_k) := by
-  cases TResumeFrames.colonRoute ks₁ h h_ind h_key h_fl with
+  cases TResumeFrames.colonRoute ks₁ h h_ind h_later h_key h_fl with
   | colon m _ hr => simpa using hr sp' sp_k [] h_lit (TBlockNode.emptyNode (m + 1) .blockOut _ _ h_ssl)
 
 /-- A scanner state with the floor 1 (item 565: the frames' routes take the floor of the state behind
@@ -21676,7 +21676,7 @@ open trace), then `c` (the key), then `d` (the value).  Nothing here is assumed.
 lemma resumedOrder : TLYamlStream ⟨ordIn, 0⟩ ⟨[], 7⟩
     [.useAlias "a", .useAlias "b", .useAlias "c", .useAlias "d"] := by
   have h_frame := TResumeFrames.mapOpen (rootMapBottom ordIn) (.zero _) ordEntry1
-  cases TResumeFrames.colonRoute [] (ks := []) h_frame (.zero _) ordKeyC floor1 with
+  cases TResumeFrames.colonRoute [] (ks := []) h_frame (.zero _) (by decide) ordKeyC floor1 with
   | colon m _ hr => simpa using hr _ _ _ (GLit.mk _ 3) (ordValue2 m) (free_of_noTriple (by decide))
 
 /-- The same order through the frame alone, over the mapping's own entries (no stream): the
@@ -21685,7 +21685,7 @@ lemma resumedOrder_entries : TBlockMapEntries 0 ⟨ordIn, 0⟩ ⟨[], 7⟩
     [.useAlias "a", .useAlias "b", .useAlias "c", .useAlias "d"] := by
   have h_frame := TResumeFrames.mapOpen (P := fun sp ev => TBlockMapEntries 0 ⟨ordIn, 0⟩ sp ev)
     (ks := []) (ev₀ := []) (fun _ _ h => .bottom _ _ (by simpa using h)) (.zero _) ordEntry1
-  simpa using (TResumeFrames.mapNext h_frame (.zero _)
+  simpa using (TResumeFrames.mapNext h_frame (.zero _) (by decide)
     (.implicitKeyNode 0 _ _ _ _ _ _ ordKeyC (GLit.mk _ 3) (ordValue2 0))).close
 
 /-- A sequence nested in a mapping's value, the `-` landing back on the OUTER sequence (one level
@@ -30801,7 +30801,8 @@ lemma aBcD_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
       · rcases keyStay_of_frames0 (ks := []) (hF3.back (by docfree_nd)) (by subst ht3; native_decide)
           h_pre4 (by docfree_nd) h_c4 (by decide)
           (by subst ht4; subst he4; subst ht3; native_decide)
-          (by subst he4; subst ht3; native_decide) with hK4 | hr
+          (by subst he4; subst ht3; native_decide)
+                    (fun _ hc => h_c4.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre4)) with hK4 | hr
         · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
             (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5
             (by subst he5; subst ht4; native_decide)
@@ -30943,7 +30944,8 @@ lemma popStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 t5 p6 t6 p7 t7 : ScannerState}
           · rcases keyStay_of_frames0 (ks := []) (hF5.back (by docfree_nd)) (by subst ht5; native_decide)
               h_pre6 (by docfree_nd) h_c6 (by decide)
               (by subst ht6; subst he6; subst ht5; native_decide)
-              (by subst he6; subst ht5; native_decide) with hK6 | hr
+              (by subst he6; subst ht5; native_decide)
+                    (fun _ hc => h_c6.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre6)) with hK6 | hr
             · rcases keyColon_of_keyStay0 hK6 (by subst ht6; native_decide)
                     (P203.akpi_of (by subst ht6; native_decide)) h_pre7 h_c7
                     (by subst he7; subst ht6; native_decide)
@@ -31124,7 +31126,8 @@ lemma openStr_keep {p1 t1 p2 t2 p3 t3 p4 s4 : ScannerState}
     · rcases keyStay_of_frames0 (ks := []) (hF2.back (by docfree_nd)) (by subst ht2; native_decide)
         h_pre3 (by docfree_nd) h_c3 (by decide)
         (by subst ht3; subst he3; subst ht2; native_decide)
-        (by subst he3; subst ht2; native_decide) with hK3 | hr
+        (by subst he3; subst ht2; native_decide)
+                    (fun _ hc => h_c3.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre3)) with hK3 | hr
       · rcases keyColon_of_keyStay0 hK3 (by subst ht3; native_decide)
           (P203.akpi_of (by subst ht3; native_decide)) h_pre4 h_c4
           (by subst he4; subst ht3; native_decide)
@@ -31237,7 +31240,8 @@ lemma dashStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
       · rcases keyStay_of_frames0 (ks := []) (hF3.back (by docfree_nd)) (by subst ht3; native_decide)
           h_pre4 (by docfree_nd) h_c4 (by decide)
           (by subst ht4; subst he4; subst ht3; native_decide)
-          (by subst he4; subst ht3; native_decide) with hK4 | hr
+          (by subst he4; subst ht3; native_decide)
+                    (fun _ hc => h_c4.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre4)) with hK4 | hr
         · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
             (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5
             (by subst he5; subst ht4; native_decide)
@@ -31498,7 +31502,8 @@ lemma blkStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
       · rcases keyStay_of_frames0 (ks := []) (hF3.back (by docfree_nd)) (by subst ht3; native_decide)
           h_pre4 (by docfree_nd) h_c4 (by decide)
           (by subst ht4; subst he4; subst ht3; native_decide)
-          (by subst he4; subst ht3; native_decide) with hK4 | hr
+          (by subst he4; subst ht3; native_decide)
+                    (fun _ hc => h_c4.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre4)) with hK4 | hr
         · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
             (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5
             (by subst he5; subst ht4; native_decide)
@@ -35306,7 +35311,7 @@ lemma invTBlockMapEntries {n : Nat} {a b : SurfPos} {ev : List Event}
   match h with
   | .single _ _ _ _ _ h0 h1 =>
     exact Inv.cast (Inv.seq (I% h0) (I% h1)) (by first | rfl | simp)
-  | .cons _ _ _ _ _ _ _ h0 h1 h2 =>
+  | .cons _ _ _ _ _ _ _ h0 h1 _ h2 =>
     exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
 
 lemma invTCompactSeq {n : Nat} {a b : SurfPos} {ev : List Event}
@@ -35334,7 +35339,7 @@ lemma invTCompactMapTail {n : Nat} {a b : SurfPos} {ev : List Event}
   match h with
   | .nil _ _ =>
     exact Inv.refl _
-  | .cons _ _ _ _ _ _ _ h0 h1 h2 =>
+  | .cons _ _ _ _ _ _ _ h0 _ h1 h2 =>
     exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
 
 lemma invTImplicitKey {a b : SurfPos} {ev : List Event}
@@ -36997,7 +37002,8 @@ example {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char} {ks : List L4YAM
     (h_tab : ¬ LandingBehindTab s_prep) : TKeyStay0 false sp s' := by
   have h_in := L4YAML.Proofs.TabIndentBridge.preprocess_input h_pre
   have hb : (c == '&' || c == '!') = false := by simp [h_pr.1, h_pr.2]
-  rcases keyStay_of_frames0 hT h0 h_pre h_back h_c h_plain h_line h_top with h | h | ⟨h, -⟩
+  rcases keyStay_of_frames0 hT h0 h_pre h_back h_c h_plain h_line h_top
+      (fun _ hc => h_c.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre)) with h | h | ⟨h, -⟩
   · rw [hb] at h; exact h
   · rcases h.offsets h_in with ⟨h1, h2⟩ | -
     · exact (h_same.elim h1 (fun h3 => h3 h2)).elim
@@ -38755,38 +38761,6 @@ def g2 : Bool := ["? a\n:\tb", "?\n:\tb", "? a\n:\t", "? a\n:\t\"b\"", "- ? a\n 
   [true, true, true, true, true, true, true, false, false, false, false, false, false, false]
 #guard g2
 
-/-- The scanner's side of the premise, proved here until a bridge site builds the entry and reads it: outside flow,
-at a column no deeper than the open block, `scanValue` does not end in front of a tab. -/
-lemma scanValue_peek_ne_tab {s s' : ScannerState} (h_noflow : s.inFlow = false)
-    (h_lvl : (s.col : Int) ≤ s.currentIndent) (hok : scanValue s = .ok s') :
-    s'.peek? ≠ some '\t' := by
-  have hf : ((scanValuePrepare (scanValueClearKey s)).emit YamlToken.value).advance.inFlow
-      = false := by
-    rw [← h_noflow, ← (L4YAML.Proofs.PreprocessIndentStable.scanValueClearKey_scan_fields s).1]
-    unfold ScannerState.inFlow
-    rw [L4YAML.Proofs.ScannerLoopInvariant.advance_flowLevel]
-    unfold scanValuePrepare ScannerState.emit
-    split <;> (try split) <;> (try split) <;>
-      first | rfl | (unfold pushMappingIndent; split <;> rfl)
-  unfold scanValue at hok
-  simp only [bind, Except.bind] at hok
-  split at hok
-  · cases hok
-  · split at hok
-    · cases hok
-    · unfold scanValueTabCheck at hok
-      simp only [hf, h_lvl, decide_true, Bool.not_false, Bool.and_self, ite_true] at hok
-      split at hok
-      · cases hok
-      · rename_i heq
-        simp only [Except.ok.injEq] at hok
-        subst hok
-        intro h
-        have ht : ((scanValuePrepare (scanValueClearKey s)).emit YamlToken.value).advance.peek?
-            = some '\t' := by simpa [ScannerState.peek?] using h
-        rw [ht] at heq
-        cases heq
-
 /-! The control: with a space behind the `:` the same trace is built, premise and all. -/
 abbrev I : List Char := ['?', ' ', 'a', '\n', ':', ' ', 'b']
 lemma vDoc : TLYamlStream ⟨I, 0⟩ ⟨[], 3⟩ [] := by
@@ -38826,9 +38800,57 @@ lemma vDoc : TLYamlStream ⟨I, 0⟩ ⟨[], 3⟩ [] := by
     (.nil _)
   simpa using h
 lemma member : ExactSurfaceLanguage "? a\n: b" := ⟨_, 3, vDoc⟩
-/-! NOT covered: the keyless `:` of a LATER entry sits at the open mapping's column too, and `: b⏎:⇥c` is a
-member the scanner refuses. -/
-abbrev J : List Char := [':', ' ', 'b', '\n', ':', '\t', 'c']
+end P697
+namespace P701
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open P265 (IffAt refused not_iffAt traceWellFormed_of_quiet)
+/-! Item 701: the tab behind a later entry's keyless `:` (`LaterColonAt` on `TBlockMapEntries.cons`,
+`LaterColonOk` on `TCompactMapTail.cons`). -/
+
+def rows : List String := [": b\n:\tc", "a: b\n:\tc", ":\tb\n:\tc", "a: b\n:\t", "a: b\n:\t\"c\"", "a: b\n:\t[c]", "- a: b\n  :\tc", "k:\n  a: b\n  :\tc", "a: b\nc: d\n:\te", "? a\n: b\n:\tc", ": b\n: c", "a: b\n: \tc", ":\tb", "k:\n  :\tb", "- :\tb", "a: b\n:c: d", ":a: b\n:c: d", "a: b\n:c", "[a, :\tb]", "{a: b, :\tc}"]
+
+/-- Over the landings of `rs`'s scan states outside flow that stand at `:⇥`, split by `col ≤ currentIndent`
+("at the level"): (at the level taken, at the level refused, deeper taken, deeper refused); then the `:` the block
+dispatch leaves to the content dispatch outside flow: (taken, of which a tab stands behind). -/
+def walk (rs : List String) : (Nat × Nat × Nat × Nat) × (Nat × Nat) := Id.run do
+  let mut lt := 0; let mut lr := 0; let mut dt := 0; let mut dr := 0; let mut ct := 0; let mut cb := 0
+  for i in rs do
+    for sc in P166.statesOf i do
+      match scanNextToken_preprocess sc with
+      | .ok (some (sp, _)) =>
+        if sp.peek? == some ':' && !sp.inFlow then
+          let ok := match scanNextToken sc with | .ok _ => true | .error _ => false
+          if sp.peekAt? 1 == some '\t' then
+            if decide ((sp.col : Int) ≤ sp.currentIndent) then
+              if ok then lt := lt + 1 else lr := lr + 1
+            else if ok then dt := dt + 1 else dr := dr + 1
+          let st := if sp.allowDirectives then { sp with allowDirectives := false, documentEverStarted := true } else sp
+          match scanNextToken_dispatchBlockIndicators st ':', scanNextToken_dispatchContent st ':' with
+          | .ok none, .ok _ => ct := ct + 1; if sp.peekAt? 1 == some '\t' then cb := cb + 1
+          | _, _ => pure ()
+      | _ => pure ()
+  return ((lt, lr, dt, dr), (ct, cb))
+def corpusWalk := walk (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def rowsWalk := walk (rows ++ P697.rows ++ P692.rows ++ P682.rows ++ P684.extraRows ++ P686.extraRows)
+/-- G1: no `:⇥` landing at the level of an open block is taken (35 refused in my rows); deeper ones are (the
+control); no `:` the content dispatch takes has a tab behind it. -/
+def g1 : Bool := corpusWalk == ((0, 0, 0, 0), (1, 0)) && rowsWalk == ((0, 35, 14, 0), (4, 0))
+example : g1 = true := by native_decide
+
+/-- G2: the neighbours.  Refused: the tab behind a later entry's keyless `:`, whatever precedes or follows.
+Accepted: no tab, a space first, the first entry's keyless `:` (at the top, nested, behind `-`), a plain
+scalar on `:` that is a key, the flow `:`.  `a: b⏎:c` is refused for another cause (a line at the mapping's
+column that is no entry). -/
+def g2 : Bool := rows.map refused ==
+  [true, true, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false, true,
+    false, false]
+#guard g2
+
+/-- The positive control: `: b⏎: c` is a member, its later entry paying `LaterColonAt` by its own characters. -/
+abbrev J : List Char := [':', ' ', 'b', '\n', ':', ' ', 'c']
 lemma wDoc : TLYamlStream ⟨J, 0⟩ ⟨[], 3⟩ [] := by
   have h := TLYamlStream.single ⟨J, 0⟩ ⟨J, 0⟩ ⟨[], 3⟩ ⟨[], 3⟩ [] []
     (.nil _)
@@ -38848,12 +38870,13 @@ lemma wDoc : TLYamlStream ⟨J, 0⟩ ⟨[], 3⟩ [] := by
                   (SNsPlainOneLine.mk .flowOut _ _ _ (SNsPlainFirst.nonIndicator .flowOut 'b' _ 2 (show isNsChar 'b' by unfold isNsChar; decide) (by unfold isIndicatorProp; decide)) (.nil _))
                   (.nil _))))
               (.withComment _ ⟨J.drop 4, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 3))) (.nil _))))
+          (fun _ hi => by cases hi; decide)
           (.single 0 _ ⟨J.drop 4, 0⟩ _ []
             (.zero _)
             (.emptyKeyNode 0 _ ⟨J.drop 5, 1⟩ _ []
               (GLit.mk _ 0)
               (.flowInBlock 1 .blockOut _ ⟨['c'], 2⟩ ⟨[], 3⟩ _ []
-                (.inline 1 _ _ (.whites _ _ (GPlus.mk _ _ _ (SSWhite.tab _ 1) (.nil _))))
+                (.inline 1 _ _ (.whites _ _ (GPlus.mk _ _ _ (SSWhite.space _ 1) (.nil _))))
                 .of_succ
                 (.content 1 .flowOut _ _ [] (.plain 1 .flowOut _ _
                   (SNsPlainMultiLine.mk 1 .flowOut _ ⟨[], 3⟩ _
@@ -38863,14 +38886,17 @@ lemma wDoc : TLYamlStream ⟨J, 0⟩ ⟨[], 3⟩ [] := by
       (free_of_noTriple (by decide)))))
     (.nil _)
   simpa using h
-lemma laterMember : ExactSurfaceLanguage ": b\n:\tc" := ⟨_, 3, wDoc⟩
-lemma laterColonTab_not_iff : ¬ IffAt ": b\n:\tc" :=
-  not_iffAt _ (by native_decide) laterMember (traceWellFormed_of_quiet _ (by native_decide))
-end P697
+lemma member : ExactSurfaceLanguage ": b\n: c" := ⟨_, 3, wDoc⟩
+end P701
 namespace P692Test
 def testKeyTabPremise (state : IO.Ref TestCollector) : IO Unit := do
   check state "P692 G1 no block `?` the scanner takes lands on a tab (31 corpus, 21 of my rows; 0 exceptions); all 15 refused block `?` of my rows have a tab behind them; 6 of 9 flow `?` land on one" P692.g1
 end P692Test
+namespace P701Test
+def testLaterColonPremise (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P701 G1 no `:⇥` landing at an open block's level is taken (0 corpus, 0 of my rows; 35 refused); 14 deeper ones are; none of the 5 `:` the content dispatch takes has a tab behind it" P701.g1
+  check state "P701 G2 the tab behind a later entry's keyless `:` is refused; no tab, a space first, the first entry's keyless `:`, a plain scalar on `:` and the flow `:` are accepted" P701.g2
+end P701Test
 namespace P697Test
 def testColonTabPremise (state : IO.Ref TestCollector) : IO Unit := do
   check state "P697 G1 no block `:` the scanner takes at an open block's level lands on a tab (17 + 8 explicit values, 7 + 1 others; 0 exceptions); all 25 refused ones of my rows have a tab behind them; 10 of 40 deeper `:` and 5 of 10 flow `:` land on one" P697.g1
@@ -39584,6 +39610,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P686Test.testTabPremise state
   P692Test.testKeyTabPremise state
   P697Test.testColonTabPremise state
+  P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
   P143Test.testRootEmptyDomain state
