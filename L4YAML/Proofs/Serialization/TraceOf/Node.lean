@@ -127,6 +127,7 @@ mutual
     | cons (n : Nat) (s s₁ s₂ s' : SurfPos) (ev1 ev2 : List Event) :
         SIndent n s s₁ →
         TBlockMapEntry n s₁ s₂ ev1 →
+        LaterColonAt n s₂ →
         TBlockMapEntries n s₂ s' ev2 →
         TBlockMapEntries n s s' (ev1 ++ ev2)
 
@@ -164,6 +165,7 @@ mutual
         TCompactMapTail n s s ([])
     | cons (n : Nat) (s s₁ s₂ s' : SurfPos) (ev1 ev2 : List Event) :
         SIndent n s s₁ →
+        LaterColonOk s₁ →
         TBlockMapEntry n s₁ s₂ ev1 →
         TCompactMapTail n s₂ s' ev2 →
         TCompactMapTail n s s' (ev1 ++ ev2)
