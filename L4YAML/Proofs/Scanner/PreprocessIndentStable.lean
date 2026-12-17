@@ -1262,6 +1262,28 @@ lemma scanKey_tab_ne {s s' : ScannerState}
   simp only [bind, Except.bind, h_noflow, Bool.not_false, ite_true, htab] at hok
   simp at hok
 
+/-- §6.1 behind the block `?`: `scanKey` outside flow does not end in front of a tab. -/
+lemma scanKey_peek_ne_tab {s s' : ScannerState}
+    (h_noflow : s.inFlow = false) (hok : scanKey s = .ok s') : s'.peek? ≠ some '\t' := by
+  unfold scanKey at hok
+  simp only [bind, Except.bind, h_noflow, Bool.not_false, ite_true] at hok
+  split at hok
+  · cases hok
+  · have hf : ((pushMappingIndent s s.col).emit YamlToken.key).advance.inFlow = false := by
+      rw [← h_noflow]
+      unfold ScannerState.inFlow
+      rw [L4YAML.Proofs.ScannerLoopInvariant.advance_flowLevel]
+      unfold pushMappingIndent ScannerState.emit
+      split <;> rfl
+    simp only [hf, Bool.not_false, ite_true] at hok
+    split at hok
+    · simp at hok
+    · rename_i hne
+      simp only [Except.ok.injEq] at hok
+      subst hok
+      intro h
+      exact hne (by simpa [ScannerState.peek?] using h)
+
 /-- `scanValueClearKey` writes `simpleKey` and nothing else, so the two scans
     read the same string, offset and column on either side of it. -/
 lemma scanValueClearKey_scan_fields (s : ScannerState) :
