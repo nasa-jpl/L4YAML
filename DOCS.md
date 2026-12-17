@@ -60603,3 +60603,42 @@ Of the 11: 10 clear to the end, 1 walks on to a later content step and stops on 
 **Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  No pin moved.  Axioms: the 11 declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation 65544/65544; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  697 stays declared as a gap for the tab lane.
 
 **NEXT — the `-` stops, then the arms the walk does not take.**  (1) The 6 `-`: `-⏎- a` against `resumeStay_of_frames0`'s park side (the same close on `TBlockIndented.empty` this item used for the `:`); the `-` at a key's column (`a:⏎- b`), which has no level of its kind to resume.  (2) The 12 content stops, by side.  (3) The property side (109), the directive arm (53), the flow arm (232); item 663's NEXT (3) and (4) stand as written.
+
+### Item 700 (2026-12-17)
+
+**The `-` / `?` at its level's column behind an open `-` / `?` park PAID off the frames' state (`resumeStay_of_frames0`: the park closes on `TBlockIndented.empty`, then `resumeStay_of_finished`); `StayResidue`'s park side carries `¬ EntryLast`; `-⏎- a` PAID off the scanner's states (it inhabits `FramesColonGap`); the 627 accepted inputs PRICED again (`P287.g1`): 217 clear.**  Full build green, 2673 jobs.
+
+**The mandate.**  Item 699's NEXT (1), first half: "The 6 `-`: `-⏎- a` against `resumeStay_of_frames0`'s park side (the same close on `TBlockIndented.empty` this item used for the `:`)".  Answered.  The second half (the `-` at a key's column) stands.
+
+**What the read found.**  As item 699 for the `:`: `resumeStay_of_frames0`'s `pendingBlock` and `pendingKey` arms handed the park to `StayResidue`, although both close on `.empty` over the comments run and `resumeStay_of_finished` takes the rest.  The parks left (`pendingDocStart`, `pendingProps`, `pendingMapValue`) all hold `¬ EntryLast sc`, so `StayResidue` can say it for every indicator.
+
+**Predictions** (written before any edit).  P1: 4 library declarations touched (`StayResidue`, `resumeStay_of_frames0`, `colonStay_of_frames0`, `ColonOwed`); no new declaration.  P2: 4 or fewer test sites broken.  P3: "`-` at its level behind a separator" 2 to 0; clear 215 to between 215 and 217.  P4: "`-` with no level of its kind at its column" 4 does not move; no other row loses.  P5: no pin moves.  P6: `?⏎? a` clears as well.
+
+**What is built.**  `StayResidue`'s park side gains `¬ EntryLast sc`.  `resumeStay_of_frames0` closes the `-` / `?` park on the empty node.  Item 699's conjunct on `colonStay_of_frames0` and `ColonOwed` (`¬ EntryLast sc ∨ the white run`) is subsumed and removed: both state plain `StayResidue` again.  `P287.owedClearB` refutes the park side by `P165.entryLastB` too.  No new declaration; no scanner change; no index.
+
+**The reading** (`P287.g1`).
+
+| first stop | item 699 | item 700 |
+|---|---:|---:|
+| clear to the end | 215 | 217 |
+| `-` at its level behind a separator | 2 | 0 |
+| every other row | unchanged | |
+
+`-⏎- a`, `?⏎? a`, `- a⏎-⏎- b` are controls of `P287.g2`.  `a:⏎? b` is the control for the stop: a `?` behind a `:` park across a line start, which no corpus input takes (`pendingMapValue` closes on a block node, not on `TBlockIndented`).
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 4 declarations, none new | HELD |
+| P2 | 4 or fewer broken | HELD — 3: `qAColonB_stay`, `colonClear_sound`, `owedClear_sound` |
+| P3 | 2 to 0; clear 215 to 217 | HELD — 217 |
+| P4 | the 4 do not move; no other row loses | HELD |
+| P5 | no pin moves | HELD |
+| P6 | `?⏎? a` clears | HELD |
+
+**Not done.**  An indicator behind a `:` park across a line start (`a:⏎? b`, `?⏎:⏎: a`; no corpus input).  The 4 `-` at a key's column, the 12 content stops, the property side, the directive and flow arms stand.  No statement over all inputs.
+
+**Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  No pin moved.  Axioms: the 15 declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation 65544/65544; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  697 stays declared as a gap for the tab lane.
+
+**NEXT — the last block stops, then the arms the walk does not take.**  (1) The 4 `-` at a key's column (`a:⏎- b`): no level of its kind to resume; the sequence opens under the key at the key's column (`[201]`'s `seq-spaces` at `block-out`).  (2) The 12 content stops, by side.  (3) The property side (109), the directive arm (53), the flow arm (232); item 663's NEXT (3) and (4) stand as written.
