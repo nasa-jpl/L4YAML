@@ -60559,9 +60559,48 @@ Of the 11: 10 clear to the end, 1 walks on to a later content step and stops on 
 
 **NEXT — the later entry's keyless `:`, then `? a⏎:⇥b` outside the language.**  (1) The keyless `:` of a later entry (`: b⏎:⇥c`, `a: b⏎:⇥c`): the premise is positional — `TBlockMapEntries.cons`'s tail, not `emptyKeyNode` itself, since the first entry's `:⇥b` is accepted — stated, tested and priced before the edit; here the bridge does build the entries, so `scanValue_peek_ne_tab` moves to the library with its reader, `col ≤ currentIndent` coming from the open mapping.  (2) `? a⏎:⇥b` proved outside `ExactSurfaceLanguage` for every trace, as items 690 and 695 did.  (3) The second byte order mark.  (4) Item 694's NEXT stands as written for the key lane.
 
+### Item 698 (2026-12-17)
+
+**The park behind `---` told from a `:` park and a property run BUILT (`PropLast`, `propLast_of_prop`; `pendingProps` carries it; `ColonOpenResidue` and `IndicatorOpenResidue` ask for a floor of 1 or a property's token last); the `:` on an empty key behind `---` PAID off the scanner's states (`---⏎: a` inhabits `FramesColonGap`); the 627 accepted inputs PRICED again (`P287.g1`): 213 clear.**  Full build green, 2673 jobs.
+
+**The mandate.**  Item 696's NEXT (1), first half: "The 4 `:` behind a separator: the park side behind `---` in `ColonOpenResidue` / `IndicatorOpenResidue` (a fact of the `---` park the two can exclude)".  Answered.  The second half (`?⏎: `) stands.  Item 697 is the tab lane's.
+
+**What the read found.**  `colonOpen_of_frames0` and `indicatorOpen_of_frames0` conclude behind `---` (`rootColon_of_landing`, `rootOpen_of_docStart`); their park side comes only from `pendingProps`, `pendingMapValue`, `pendingBlock`, `pendingKey`.  The last three hold `IndentFloor sc (n + 1)`, so a level is open; `pendingProps` at `n = 0` holds nothing the `---` park lacks: `¬ EntryLast`, `¬ NodeLast`, `NextIsSep`, `allowDirectives = false` are all true behind `---`.  What tells them apart is the last token, and the property's step pushes its own (`dispatchContent_tokens_push_prop`).
+
+**Predictions** (written before any edit).  P1: 2 new declarations, one new field on `pendingProps`, library sites touched 14 or fewer.  P2: test-file sites broken 8 or fewer.  P3: "`:` self-saved behind a separator" 4 to 2; clear 211 to 213.  P4: the `--- - a` control leaves "on a `:` park's or a property's line".  P5: dead census population +2; at most 3 other population fields move; no directed pin.  P6: no other row moves.
+
+**What is built.**  `PropLast sc` (the last token an anchor or a tag) and `propLast_of_prop`; `TPendingNodeF.pendingProps` gains `h_pl : PropLast sc`, paid at its four producers from the step.  `ColonOpenResidue` and `IndicatorOpenResidue` gain `1 ≤ minContentIndentOf sc ∨ PropLast sc` on the park side, from `h_floor` (three parks) or `h_pl`.  The walk refutes it by `P287.baseB` (no level open, no property's token last).  No scanner change; no index.
+
+**The reading** (`P287.g1`).
+
+| first stop | item 696 | item 698 |
+|---|---:|---:|
+| clear to the end | 211 | 213 |
+| `:` self-saved behind a separator | 4 | 2 |
+| every other row | unchanged | |
+
+`---⏎: a` and `--- a⏎---⏎: b` are controls of `P287.g2`.  `--- - a` (refused by the scanner) no longer stops at its `-`; the control for that stop is `a: - b`.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 2 declarations, 1 field, 14 or fewer sites | HELD — 2 declarations, 1 field; 13 hunks of the library diff (a count of hunks, not of sites) |
+| P2 | 8 or fewer test sites | HELD — 5: the `&x [a]` park, `colonClearB`, `colonClear_sound`, `owedClearB`, `owedClear_sound` |
+| P3 | separator 4 to 2; clear 213 | HELD |
+| P4 | `--- - a` leaves the stop | HELD |
+| P5 | dead census +2, at most 3 other fields | REFUTED in part — dead census +2 and no directed pin as predicted, but 4 other population fields moved, not 3: `DispatchPrice` +1 in three fields, `ParkGapWidth` +1.  `propLast_of_prop` holds the content dispatch, which three censuses count; the prediction counted two |
+| P6 | no other row | HELD |
+
+**Not done.**  `?⏎: ` (2 inputs): the `:` behind a `?` park across a line start, which no lemma takes.  The 6 `-` stops, the 12 content stops, the property side, the directive and flow arms stand.  No statement over all inputs.
+
+**Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  Pins, all population counts: `DeadDeclarationCensus` population 14733 → 14735 (thm +1, def +1, unreached +2, A-campaign +2; A-orphan 88 unchanged); `DispatchPrice` stepHolders 2336 → 2337, dispHolders 470 → 471, content-dispatch decls 213 → 214; `ParkGapWidth` content-dispatch holders 213 → 214 — `propLast_of_prop` holds the content dispatch.  Axioms: the 18 declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation 65544/65544; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — what the block arms still owe, then the arms the walk does not take.**  (1) `?⏎: `: the `:` behind a `?` park across a line start (the empty explicit key), which neither `colonOpen_of_frames0` nor `colonStay_of_frames0` takes — the route `[191]`'s empty key node gives it.  (2) The 6 `-`: `-⏎- a` against `resumeStay_of_frames0`'s park side; the `-` at a key's column (`a:⏎- b`), which has no level of its kind to resume.  (3) The 12 content stops, by side.  (4) The property side (109), the directive arm (53), the flow arm (232); item 663's NEXT (3) and (4) stand as written.
+
 ### Item 701 (2026-12-17)
 
-**The tab behind a later entry's keyless `:` on the trace grammar (`LaterColonAt n s₂` on `TBlockMapEntries.cons`, `LaterColonOk s₁` on `TCompactMapTail.cons`), PAID from the scanner at every bridge site that builds a later entry (`scanValue_peek_ne_tab`, `dispatchContent_colon_peekAt`) and INSTANTIATED (`P701`: 0 exceptions); item 697's refutation at `: b⏎:⇥c` deleted with its trace.**  No scanner or surface-grammar edit.  Items 698–700 are the key lane's, each on its own branch (declared gaps).
+**The tab behind a later entry's keyless `:` on the trace grammar (`LaterColonAt n s₂` on `TBlockMapEntries.cons`, `LaterColonOk s₁` on `TCompactMapTail.cons`), PAID from the scanner at every bridge site that builds a later entry (`scanValue_peek_ne_tab`, `dispatchContent_colon_peekAt`) and INSTANTIATED (`P701`: 0 exceptions); item 697's refutation at `: b⏎:⇥c` deleted with its trace.**  No scanner or surface-grammar edit.  Items 699 and 700 are the key lane's, each on its own branch (declared gaps).
 
 **The mandate.**  Item 697's NEXT (1): "The keyless `:` of a later entry (`: b⏎:⇥c`, `a: b⏎:⇥c`): the premise is positional — `TBlockMapEntries.cons`'s tail, not `emptyKeyNode` itself, since the first entry's `:⇥b` is accepted — stated, tested and priced before the edit; here the bridge does build the entries, so `scanValue_peek_ne_tab` moves to the library with its reader, `col ≤ currentIndent` coming from the open mapping."
 
@@ -60579,6 +60618,6 @@ Of the 11: 10 clear to the end, 1 walks on to a later content step and stops on 
 
 **The tests.**  `P701.walk`, over the landings outside flow that stand at `:⇥`: at the level, 0 taken (corpus and rows), 35 refused (rows); deeper, 14 taken, 0 refused (the control); the `:` the content dispatch takes: 1 (corpus) + 4 (rows), none with a tab behind.  `g2`: `: b⏎:⇥c`, `a: b⏎:⇥c`, `:⇥b⏎:⇥c`, `a: b⏎:⇥`, `a: b⏎:⇥"c"`, `a: b⏎:⇥[c]`, `- a: b⏎  :⇥c`, `k:⏎  a: b⏎  :⇥c`, `a: b⏎c: d⏎:⇥e`, `? a⏎: b⏎:⇥c` refused; `: b⏎: c`, `a: b⏎: ⇥c`, `:⇥b`, `k:⏎  :⇥b`, `- :⇥b`, `a: b⏎:c: d`, `:a: b⏎:c: d`, `[a, :⇥b]`, `{a: b, :⇥c}` accepted; `a: b⏎:c` refused for another cause.  `member`: `: b⏎: c` is built, the later entry paying `LaterColonAt` by its own characters.  Matches on the two `cons` constructors gain one binder (`FrameSource.lean`, the test file); test-side callers of `mapNext`, the routes and `keyStay_of_frames0` pay the premise.
 
-**Gates.**  Population pins moved, no directed one.  `DeadDeclarationCensus`: population 14733 → 14742 (thm +6, def +3), unreached +9, A-campaign +7, D-test-only +2; A-orphan 88 and B-roster 3074 unchanged — every new name is read by the bridge.  `DispatchPrice`: stepHolders 2336 → 2339, dispHolders 470 → 472, content-dispatch decls 213 → 214.  `ParkGapWidth`: block-indicator holders 161 → 162 (`laterColonOk_of_scanValue`), content-dispatch holders 213 → 214 (`dispatchContent_colon_peekAt`).  `ProducerDerivation`: corrHyp 766 → 769 (the three `ScannerSurfCorr` readers).  `NarrowingWorthCensus`: theorems 7046 → 7048.  Full build 2673 jobs; the ten gates, `check-hygiene` and `dead-census -- --check` pass; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65548 / 65548; suite runner 869 / 0 / 151; event score 347 / 358; `gen-traceof -- --check` agrees.  Axioms: `scanValue_peek_ne_tab`, `dispatchContent_colon_peekAt`, `LaterColonOk.of_peek`, `ContentStep.laterColonOk`, `keyEntryStay_of_frames0`, `P701.member` the standard three; `SIndent_unique`, `mapTail_of_entries`, `TResumeFrames.mapNext` `propext` only; `laterColonOk_of_scanValue`, `colonStay_of_landing`, `keyStay_of_frames0` add the `native_decide` sites they already stood on; `P701.g1` its own.
+**Gates.**  Population pins moved, no directed one.  Over item 698's readings: `DeadDeclarationCensus`: population 14735 → 14744 (thm +6, def +3), unreached +9, A-campaign +7, D-test-only +2; A-orphan 88 and B-roster 3074 unchanged — every new name is read by the bridge.  `DispatchPrice`: stepHolders 2337 → 2340, dispHolders 471 → 473, content-dispatch decls 214 → 215.  `ParkGapWidth`: block-indicator holders 161 → 162 (`laterColonOk_of_scanValue`), content-dispatch holders 214 → 215 (`dispatchContent_colon_peekAt`).  `ProducerDerivation`: corrHyp 766 → 769 (the three `ScannerSurfCorr` readers).  `NarrowingWorthCensus`: theorems 7046 → 7048.  Full build 2673 jobs; the ten gates, `check-hygiene` and `dead-census -- --check` pass; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65548 / 65548; suite runner 869 / 0 / 151; event score 347 / 358; `gen-traceof -- --check` agrees.  Axioms: `scanValue_peek_ne_tab`, `dispatchContent_colon_peekAt`, `LaterColonOk.of_peek`, `ContentStep.laterColonOk`, `keyEntryStay_of_frames0`, `P701.member` the standard three; `SIndent_unique`, `mapTail_of_entries`, `TResumeFrames.mapNext` `propext` only; `laterColonOk_of_scanValue`, `colonStay_of_landing`, `keyStay_of_frames0` add the `native_decide` sites they already stood on; `P701.g1` its own.
 
-**NEXT — `: b⏎:⇥c` and `? a⏎:⇥b` outside the language, then the second byte order mark.**  (1) `: b⏎:⇥c` proved outside `ExactSurfaceLanguage` for every trace on this grammar, as items 690 and 695 did; the arm this item's premise closes is the `cons` of the two entries.  (2) `? a⏎:⇥b` the same way on item 697's premise.  (3) The second byte order mark.  (4) Item 694's NEXT stands as written for the key lane.
+**NEXT — `: b⏎:⇥c` and `? a⏎:⇥b` outside the language, then the second byte order mark.**  (1) `: b⏎:⇥c` proved outside `ExactSurfaceLanguage` for every trace on this grammar, as items 690 and 695 did; the arm this item's premise closes is the `cons` of the two entries.  (2) `? a⏎:⇥b` the same way on item 697's premise.  (3) The second byte order mark.  (4) Item 698's NEXT stands as written for the key lane.
