@@ -30,7 +30,7 @@ indent 0 at `n = 0`, and `m` is an `ns-plain-safe` character. -/
 private lemma plainOverMarker (m : Char) (hns : isNsChar m) (hc : m ≠ ':') (hh : m ≠ '#') :
     TBlockNode 0 .blockIn ⟨['a', '\n', m, m, m], 0⟩ ⟨[], 3⟩ [] :=
   .flowInBlock 0 .blockIn _ _ ⟨[], 3⟩ _ []
-    (.inline 0 _ _ (.startOfLine _))
+    (.inline 0 _ _ (.startOfLine _)) (by first | exact .of_same | exact .of_succ | decide)
     (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
       (SNsPlainMultiLine.mk 0 .flowOut _ ⟨['\n', m, m, m], 1⟩ _
         (SNsPlainOneLine.mk .flowOut _ _ _
@@ -55,7 +55,7 @@ private lemma plainOverMarker (m : Char) (hns : isNsChar m) (hc : m ≠ ':') (hh
 private lemma docA (rest : List Char) :
     TBlockNode 0 .blockIn ⟨'a' :: '\n' :: rest, 0⟩ ⟨rest, 0⟩ [] :=
   .flowInBlock 0 .blockIn _ _ ⟨'\n' :: rest, 1⟩ _ []
-    (.inline 0 _ _ (.startOfLine _))
+    (.inline 0 _ _ (.startOfLine _)) (by first | exact .of_same | exact .of_succ | decide)
     (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
       (SNsPlainMultiLine.mk 0 .flowOut _ ⟨'\n' :: rest, 1⟩ _
         (SNsPlainOneLine.mk .flowOut _ _ _
