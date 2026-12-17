@@ -98,9 +98,10 @@ lemma TopTabOk.of_same {n : Nat} {s : SurfPos} : TopTabOk n s s := fun _ h => by
 lemma TopTabOk.of_succ {n : Nat} {s s' : SurfPos} : TopTabOk (n + 1) s s' :=
   fun h => absurd h (Nat.succ_ne_zero n)
 
-/-- **Declared deviation (§6.1 behind the block `?`).**  The scanner refuses a tab directly behind
-    the explicit-key indicator outside flow; YAML 1.2.2 allows it as separation.  The trace
-    grammar's explicit block entries carry the scanner's reading at the position behind the `?`. -/
+/-- **Declared deviation (§6.1 behind the block `?` and its `:`).**  The scanner refuses a tab
+    directly behind the explicit-key indicator outside flow, and behind the explicit value
+    indicator at the mapping's column; YAML 1.2.2 allows both as separation.  The trace grammar's
+    explicit block entries carry the scanner's reading at the position behind each indicator. -/
 def NoTabAt (s : SurfPos) : Prop := s.chars.head? ≠ some '\t'
 
 instance (s : SurfPos) : Decidable (NoTabAt s) := by unfold NoTabAt; infer_instance
