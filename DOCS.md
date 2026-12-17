@@ -60552,11 +60552,11 @@ Of the 11: 10 clear to the end, 1 walks on to a later content step and stops on 
 
 | P | said | result |
 |---|---|---|
-| P1 | 2 declarations, 1 field, 14 or fewer sites | HELD — 2 declarations, 1 field; 12 sites: the field, `imp`, four producers, the stream close, the two residues, three arms of the two lemmas |
+| P1 | 2 declarations, 1 field, 14 or fewer sites | HELD — 2 declarations, 1 field; 13 hunks of the library diff (a count of hunks, not of sites) |
 | P2 | 8 or fewer test sites | HELD — 5: the `&x [a]` park, `colonClearB`, `colonClear_sound`, `owedClearB`, `owedClear_sound` |
 | P3 | separator 4 to 2; clear 213 | HELD |
 | P4 | `--- - a` leaves the stop | HELD |
-| P5 | dead census +2, at most 3 other fields | HELD — dead census +2; `DispatchPrice` +1 in three fields, `ParkGapWidth` +1 |
+| P5 | dead census +2, at most 3 other fields | REFUTED in part — dead census +2 and no directed pin as predicted, but 4 other population fields moved, not 3: `DispatchPrice` +1 in three fields, `ParkGapWidth` +1.  `propLast_of_prop` holds the content dispatch, which three censuses count; the prediction counted two |
 | P6 | no other row | HELD |
 
 **Not done.**  `?⏎: ` (2 inputs): the `:` behind a `?` park across a line start, which no lemma takes.  The 6 `-` stops, the 12 content stops, the property side, the directive and flow arms stand.  No statement over all inputs.
