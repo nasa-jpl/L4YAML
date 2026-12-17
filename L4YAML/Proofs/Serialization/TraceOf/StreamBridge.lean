@@ -4542,7 +4542,8 @@ lemma colonStay_of_finished {sp_start sp_block sp_scan sp_gram : SurfPos}
 /-- **The `:` that resumes a mapping level, off the frames' depth-0 state** (item 618): at the top
 mapping level's column behind a finished node the level goes on with an entry on an empty key, an
 explicit value included (`? a⏎: b` read as `explicitEmpty` then `emptyKeyNode`); the rest is
-`StayResidue` (the park is open, or the `:` stands on the node's line; item 696). -/
+`StayResidue` (the `:` stands on the node's line; item 696) off a `?` / `-` park, which closes on an
+empty node across a line start (item 699). -/
 lemma colonStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {ks : List FrameLevel}
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_akpi : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv sc)
@@ -4550,7 +4551,10 @@ lemma colonStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {k
     (h_c : IndicatorStep s_prep s' ':')
     (h_at : (s_prep.col : Int) ≤ s_prep.currentIndent)
     (h_top : levelsOf s_prep = FrameLevel.map s_prep.col :: ks) :
-    TFrames0At sp_start sc s' ∨ StayResidue sp_start sc s_prep ':' := by
+    TFrames0At sp_start sc s' ∨
+      (StayResidue sp_start sc s_prep ':' ∧
+        (¬ EntryLast sc ∨ ∃ sp_scan sp_prep, ScannerSurfCorr sc sp_scan ∧ ScannerSurfCorr s_prep sp_prep ∧
+          GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0)) := by
   obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp, h_e, h_base, h_mono, h_ls⟩ := hT
   have h_noflow' : s_prep.inFlow = false := by
     unfold ScannerState.inFlow; rw [preprocess_preserves_flowLevel _ _ _ h_pre, h0]; rfl
@@ -4571,28 +4575,35 @@ lemma colonStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {k
   cases hP with
   | noPending _ _ _ _ _ hd => rw [h_dir] at hd; cases hd
   | pendingDocEnd _ _ _ _ _ _ hd => rw [h_dir] at hd; cases hd
-  | pendingDocStart _ _ _ ed h_doc h_floor h_next _ h_mark _ _ h_nl =>
-    exact .inr (.inr ⟨_, _, _, 0, _, hS, h_corr, .docStart ed h_doc, h_floor, h_next, h_nl⟩)
+  | pendingDocStart _ _ _ ed h_doc h_floor h_next _ h_mark _ h_ent h_nl =>
+    exact .inr ⟨.inr ⟨_, _, _, 0, _, hS, h_corr, .docStart ed h_doc, h_floor, h_next, h_nl⟩, .inl h_ent⟩
   | pendingContent _ _ sp_gram _ _ h_closable h_run h_gate h_off _ h_last =>
     rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_at h_top h_closable
       h_run h_gate with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
-    · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
-  | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next _ _ _ h_tab h_nl =>
-    exact .inr (.inr ⟨_, _, _, n, _, hS, h_corr,
-      .props n sp_node sp_p ev_o ev_p h_sep h_props h_route (by decide) h_tab, h_floor, h_next, h_nl⟩)
+    · exact .inr ⟨.inl ⟨_, _, h_corr, hcp, hw, hcol⟩, .inr ⟨_, _, h_corr, hcp, hw, hcol⟩⟩
+  | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next _ _ h_ent h_tab h_nl =>
+    exact .inr ⟨.inr ⟨_, _, _, n, _, hS, h_corr,
+      .props n sp_node sp_p ev_o ev_p h_sep h_props h_route (by decide) h_tab, h_floor, h_next, h_nl⟩, .inl h_ent⟩
   | pendingBlock _ _ n _ _ h_close h_floor h_next _ _ _ h_nl =>
-    exact .inr (.inr ⟨_, _, _, n + 1, _, hS, h_corr, .block n _ h_close, h_floor, h_next, h_nl⟩)
-  | pendingMapValue _ _ n _ _ h_close h_floor h_next _ _ h_nl =>
-    exact .inr (.inr ⟨_, _, _, n + 1, _, hS, h_corr, .mapValue n _ h_close, h_floor, h_next, h_nl⟩)
+    rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_at h_top
+      (fun sp_mid h => by simpa using h_close sp_mid [] (.empty _ _ _ _ h))
+      (GStar.nil _) (fun _ _ => h_next.gate) with h | ⟨sp_prep, hcp, hw, hcol⟩
+    · exact .inl h
+    · exact .inr ⟨.inl ⟨_, _, h_corr, hcp, hw, hcol⟩, .inr ⟨_, _, h_corr, hcp, hw, hcol⟩⟩
+  | pendingMapValue _ _ n _ _ h_close h_floor h_next _ h_ent h_nl =>
+    exact .inr ⟨.inr ⟨_, _, _, n + 1, _, hS, h_corr, .mapValue n _ h_close, h_floor, h_next, h_nl⟩, .inl h_ent⟩
   | pendingKey _ _ n _ _ h_close h_floor h_next _ _ _ h_nl =>
-    exact .inr (.inr ⟨_, _, _, n + 1, _, hS, h_corr,
-      .mapValue n _ (fun _ _ h => h_close _ _ (.node _ _ _ _ _ h)), h_floor, h_next, h_nl⟩)
+    rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_at h_top
+      (fun sp_mid h => by simpa using h_close sp_mid [] (.empty _ _ _ _ h))
+      (GStar.nil _) (fun _ _ => h_next.gate) with h | ⟨sp_prep, hcp, hw, hcol⟩
+    · exact .inl h
+    · exact .inr ⟨.inl ⟨_, _, h_corr, hcp, hw, hcol⟩, .inr ⟨_, _, h_corr, hcp, hw, hcol⟩⟩
   | pendingBlockContent _ _ sp_gram _ _ _ h_closable _ h_run h_gate h_off _ h_last =>
     rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_at h_top h_closable
       h_run h_gate with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
-    · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
+    · exact .inr ⟨.inl ⟨_, _, h_corr, hcp, hw, hcol⟩, .inr ⟨_, _, h_corr, hcp, hw, hcol⟩⟩
 
 /-- **The root `:` at a landing**: a `:` on a fresh key at a line's indentation, right of the top
 level and with no `?` pending on another line, opens a mapping level at its column `k` on an empty key
@@ -7818,7 +7829,10 @@ column, or `keyColon_of_keyFramesOn`'s residue (the `:` on its line's indentatio
 the `:`). -/
 @[expose] def ColonOwed (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
   ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
-      (StayResidue sp_start sc s_prep ':' ∨ ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks)) ∨
+      ((StayResidue sp_start sc s_prep ':' ∧
+          (¬ EntryLast sc ∨ ∃ sp_scan sp_prep, ScannerSurfCorr sc sp_scan ∧ ScannerSurfCorr s_prep sp_prep ∧
+            GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0)) ∨
+        ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks)) ∨
     (s_prep.currentIndent < (s_prep.col : Int) ∧
       ((ColonOpenResidue sp_start sc s_prep ∧
           (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false)) ∨
