@@ -28974,7 +28974,7 @@ preprocess result. -/
 lemma colonA_open {s_prep s' : ScannerState}
     (h_pre : scanNextToken_preprocess (scanSeed colonA) = .ok (some (s_prep, ':')))
     (h_c : IndicatorStep s_prep s' ':') :
-    TFrames0At ⟨colonA.toList, 0⟩ (scanSeed colonA) s' ∨ IndicatorResidue ⟨colonA.toList, 0⟩ (scanSeed colonA) ':' := by
+    TFrames0At ⟨colonA.toList, 0⟩ (scanSeed colonA) s' ∨ ColonOpenResidue ⟨colonA.toList, 0⟩ (scanSeed colonA) s_prep := by
   have he := prepS_eq h_pre
   rcases colonOpen_of_frames0 colonA_seed (by native_decide)
     (L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv colonA _ rfl).2.2 h_pre h_c with h | h | h | ⟨l, h, hne⟩
@@ -29007,7 +29007,7 @@ lemma endColonA_open {s_prep s' : ScannerState}
     (h_pre : scanNextToken_preprocess (P182.afterSeedStep endColonA) = .ok (some (s_prep, ':')))
     (h_c : IndicatorStep s_prep s' ':') :
     TFrames0At ⟨endColonA.toList, 0⟩ (P182.afterSeedStep endColonA) s' ∨
-      IndicatorResidue ⟨endColonA.toList, 0⟩ (P182.afterSeedStep endColonA) ':' := by
+      ColonOpenResidue ⟨endColonA.toList, 0⟩ (P182.afterSeedStep endColonA) s_prep := by
   have he := prepS_eq h_pre
   rcases colonOpen_of_frames0 endColonA_frames (by native_decide) (P203.akpi_of (by native_decide))
     h_pre h_c with h | h | h | ⟨l, h, hne⟩
@@ -36498,10 +36498,10 @@ example {sp_start : SurfPos} {sc s_prep : ScannerState}
     (∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) ∨
       (∃ pr, TKeyFrames0 pr sp_start sc) ∨ (∃ pr, TKeyStay0 pr sp_start sc) ∨
       LineStartLanding sc s_prep := by
-  rcases h with ⟨-, h | h | h⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩ | h
+  rcases h with (⟨-, h⟩ | ⟨-, -, h | h⟩) | ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩
+  · omega
   · exact absurd h h1
   · rw [h2] at h; cases h
-  · omega
   · omega
   · exact .inl h
   · exact .inr (.inl h)
@@ -37229,7 +37229,7 @@ open L4YAML.Proofs.IndentStackCover L4YAML.Proofs.Serialization.TraceOf
 step is a content step, a `:`, a `-` / `?` or a marker with its residues refuted off the states (`walk`) inhabits the gap at
 `KR := KS := False` (`gap_of_walk`), so its events are a trace of the input with no premise
 (`trace_of_walk`); `a: b` is one.  Item 688 adds the marker and `-` / `?` arms, item 689 reads
-`IndicatorOwed`, item 691 the park's last token, item 693 `IndicatorOpenResidue`.  The accepted corpus by
+`IndicatorOwed`, item 691 the park's last token, item 693 `IndicatorOpenResidue`, item 694 `ColonOpenResidue`.  The accepted corpus by
 the first step that is not clear. -/
 
 def okU (x : Except ScanError Unit) : Bool := match x with | .ok _ => true | _ => false
@@ -37409,6 +37409,12 @@ def nextIsSepB (s : ScannerState) : Bool :=
   match s.peek? with
   | none => true
   | some ch => L4YAML.CharPredicates.isBlankBool ch || ch == ',' || ch == ']' || ch == '}'
+lemma nextIsSep_of {sc : ScannerState} (h : L4YAML.Proofs.StreamAccum.NextIsSep sc) : nextIsSepB sc = true := by
+  unfold L4YAML.Proofs.StreamAccum.NextIsSep at h
+  unfold nextIsSepB
+  split
+  · rfl
+  · rename_i ch hpk; rw [hpk] at h; exact h
 /-- `IndicatorResidue` and the landing at or left of the top level, refuted off the states: no finished
 node, and the indentation check pending or no separator next. -/
 def indClearB (sc p : ScannerState) : Bool :=
@@ -37433,46 +37439,56 @@ lemma indClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char} (h : indCle
     · exact h_nl (P269.nodeLast_of hs)
   · omega
 
-/-- `ColonOwed`, refuted off the states: the key inherited or `IndicatorResidue` refuted, the `:` right
+/-- `ColonOwed`, refuted off the states: the key inherited or `ColonOpenResidue` refuted (item 694), the `:` right
 of the top level and of the key, no `?` pending on another line, no mapping level at the key's column,
 the `:` less than its column past the park. -/
 def colonClearB (sc p : ScannerState) : Bool :=
   ((p.simpleKey.pos.offset != p.offset && p.simpleKey.possible) ||
-      ((sc.offset == 0 || !P269.nodeLastB sc) && (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc))) &&
+      ((sc.offset == 0 || !P269.nodeLastB sc) &&
+        (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || sc.allowDirectives ||
+          (P165.entryLastB sc && decide (p.offset < sc.offset + p.col))))) &&
     decide (p.currentIndent < (p.col : Int)) &&
     (match p.explicitKeyLine with | some l => l == p.line | none => true) &&
     decide (p.currentIndent < (p.simpleKey.pos.col : Int)) &&
     (match levelsOf sc with | l :: _ => l != FrameLevel.map sc.simpleKey.pos.col | [] => true) &&
-    decide (p.offset < sc.offset + p.col)
+    (p.simpleKey.pos.offset == p.offset || decide (p.offset < sc.offset + p.col))
 lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
     (hp : scanNextToken_preprocess sc = .ok (some (p, ':'))) (h : colonClearB sc p = true) :
     ¬ ColonOwed sp sc p := by
-  simp only [colonClearB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq] at h
+  simp only [colonClearB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq,
+    beq_iff_eq, Bool.not_eq_true'] at h
   obtain ⟨⟨⟨⟨⟨h1, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := h
-  rintro (⟨hr, hg⟩ | ⟨h, -⟩ | ⟨-, l, hl, hne⟩ | ⟨-, h⟩ | ⟨⟨_, ks, -, hlv⟩, -⟩ | h)
-  · rcases h1 with ⟨h1, h2⟩ | h1
-    · rcases hg with h | h | h
+  have h_in := L4YAML.Proofs.TabIndentBridge.preprocess_input hp
+  rintro ((⟨-, h⟩ | ⟨hr, -, hg⟩) | ⟨h, -⟩ | ⟨-, l, hl, hne⟩ | ⟨-, h⟩ | ⟨⟨_, ks, -, hlv⟩, -⟩ | ⟨hne, h⟩)
+  · omega
+  · rcases h1 with ⟨h1, h2⟩ | ⟨hf, hs⟩
+    · rcases hg with h | h
       · exact h1 h
       · rw [h] at h2; cases h2
-      · omega
-    · exact indClear_sound (p := p) (by simp only [indClearB, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]; exact ⟨h1, h3⟩)
-        (.inl hr)
+    · rcases hr with ⟨_, _, _, _, _, h_off, h_last⟩ | ⟨⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl⟩, h_nd, h_e⟩
+      · rcases hf with hf | hf
+        · omega
+        · exact P269.not_nodeLast_of hf h_last
+      · rcases hs with (((hs | hs) | hs) | hs) | ⟨hs, hlt⟩
+        · rw [h_floor.1] at hs; cases hs
+        · rw [nextIsSep_of h_sep] at hs; cases hs
+        · exact h_nl (P269.nodeLast_of hs)
+        · rw [h_nd] at hs; cases hs
+        · rcases h_e with h_e | h_e
+          · exact h_e (P165.entryLast_iff_B.mpr hs)
+          · have := h_e.offset_le h_in; omega
   · omega
   · rw [hl] at h4; exact hne (by simpa using h4)
   · exact h h5
   · rw [hlv] at h6; simp at h6
-  · have := h.offset_le (L4YAML.Proofs.TabIndentBridge.preprocess_input hp); omega
+  · rcases h7 with h7 | h7
+    · exact hne h7
+    · have := h.offset_le h_in; omega
 
 /-- No key's state behind a property run, decided: directives allowed, no key saved, a key allowed,
 the indentation check pending, or no separator next. -/
 def noPropKeyB (sc : ScannerState) : Bool :=
   sc.allowDirectives || !sc.simpleKey.possible || sc.simpleKeyAllowed || sc.needIndentCheck || !nextIsSepB sc
-lemma nextIsSep_of {sc : ScannerState} (h : L4YAML.Proofs.StreamAccum.NextIsSep sc) : nextIsSepB sc = true := by
-  unfold L4YAML.Proofs.StreamAccum.NextIsSep at h
-  unfold nextIsSepB
-  split
-  · rfl
-  · rename_i ch hpk; rw [hpk] at h; exact h
 lemma not_propKey {sp : SurfPos} {sc : ScannerState} (h : noPropKeyB sc = true) : ¬ PropKey sp sc := by
   simp only [noPropKeyB, Bool.or_eq_true, Bool.not_eq_true'] at h
   have key : ∀ ks, ¬ TKeyFramesOn true ks sp sc := by
@@ -37749,12 +37765,12 @@ def tally (rows : List String) : List (String × Nat) := Id.run do
       m := P274.bump m (firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r))
   return m
 def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
--- the 627 accepted inputs (items 688 to 693): 178 clear to the end
-def g1 : Bool := corpus == [("clear", 178), ("indicator -: at its level behind a separator", 2),
-  ("colon: a line start behind the park", 8), ("colon: self-saved behind a finished node", 11),
-  ("content: property or alias", 109), ("directive", 53), ("colon: self-saved behind a separator", 19),
-  ("content: the key's side", 4), ("indicator -: no level of its kind at its column", 4), ("flow", 232),
-  ("content: behind a finished node", 6), ("content: at or left of the top level", 1)]
+-- the 627 accepted inputs (items 688 to 694): 201 clear to the end
+def g1 : Bool := corpus == [("clear", 201), ("indicator -: at its level behind a separator", 2),
+  ("colon: self-saved behind a finished node", 11), ("content: property or alias", 109), ("directive", 53),
+  ("colon: self-saved behind a separator", 4), ("content: the key's side", 4),
+  ("indicator -: no level of its kind at its column", 4), ("flow", 232), ("content: behind a finished node", 6),
+  ("content: at or left of the top level", 1)]
 def clearB (r : String) : Bool := walk ((r.utf8ByteSize + 1) * 4) (scanSeed r)
 def stop (r : String) : String := firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r)
 -- controls: clear inputs across the four arms; no fuel, no walk; each stop by an input that takes it
@@ -37770,15 +37786,18 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   stop "a:\n- b" == "indicator -: no level of its kind at its column" &&
   stop "? a: b\n: c" == "content: the key's side" &&
   stop "? a\n: b" == "colon: self-saved behind a finished node" &&
-  stop ": a" == "colon: a line start behind the park" && stop "[a]" == "flow" && stop "a: [b]" == "flow" &&
+  clearB ": a" && clearB "...\n: a" && clearB "- : a" && clearB "a\n...\n: b\n...\nc" &&
+  stop "---\n: a" == "colon: self-saved behind a separator" &&
+  stop "?\n: " == "colon: self-saved behind a separator" &&
+  stop "[a]" == "flow" && stop "a: [b]" == "flow" &&
   stop "&x a: b" == "content: property or alias" && stop "*a" == "content: property or alias" &&
   stop "%YAML 1.2\n---\na" == "directive"
 #guard g1 && g2
 end P287
 namespace P287Test
 def testGapWalk (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 693): 178 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 38 at a `:` owed, 11 at a content step, 6 at a `-` (2 at its level, 4 with no level of its kind), none at a `-` / `?` right of the top level" P287.g1
-  check state "P287 G2 controls: 20 inputs clear across the content, `:`, `-` / `?` and marker arms, the later entry and the nested and compact sequences among them; no fuel, no walk; 13 inputs stop where named" P287.g2
+  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 694): 201 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 15 at a `:` owed (11 behind a finished node, 4 behind a separator), 11 at a content step, 6 at a `-` (2 at its level, 4 with no level of its kind)" P287.g1
+  check state "P287 G2 controls: 24 inputs clear across the content, `:`, `-` / `?` and marker arms, the `:` on an empty key at the stream's start, behind `...` and behind `-` among them; no fuel, no walk; 13 inputs stop where named" P287.g2
 end P287Test
 namespace P281Test
 def testPropKey (state : IO.Ref TestCollector) : IO Unit := do
