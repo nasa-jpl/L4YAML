@@ -60210,3 +60210,27 @@ What the refutations taught: refuting residues off these state facts clears the 
 **Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  No pin moved.  Axioms: `P287.markS`, `markerArmB`, `markerStep_of`, `nextIsSepB`, `nextIsSep_of`, `noPropKeyB`, `not_propKey`, `indClearB`, `indClear_sound`, `colonClearB`, `colonClear_sound`, `keyOkB`, `stepOkB`, `step_sound`, `walk`, `walk_step`, `walk_reach`, `gap_of_walk`, `stopOf`, `firstStop`, `tally`, `corpus`, `g1`, `clearB`, `stop`, `g2`, `P287Test.testGapWalk` the standard three or fewer; `trace_of_walk` the standard three and the library's inherited `native_decide` sites; `gapAB`, `traceAB` those and their own `native_decide`.  adversarialinstantiation 65543 / 65543 (over item 686); suiterunner 869 / 0 / 151; eventscore 347 / 358; `run-all-tests` 21 passed; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **NEXT — the sides not refuted: narrowed or consumed.**  (1) The park behind a separator at a `-` / `?` and at a self-saved `:` (61 inputs): whether `IndicatorResidue`'s park side holds there, read against the producers that take the step (`compactOpen_of_block`, `nestedOpen_of_park`); a narrower side if they do, what `FramesColonGap.block` must hand a consumer if not.  (2) `OpenFinished` at a later entry (18 inputs) read against `keyEntry_of_finished` and the sequence's twin.  (3) The property side decided (`ContentResidue`'s third side off the last token), the directive arm, then the flow arm against `FlowKeyOn`.  (4) Item 663's NEXT (3) and (4) stand as written.
+
+### Item 690 (2026-12-17)
+
+**`⇥a` PROVED outside `ExactSurfaceLanguage` on the trace grammar of item 686, for every trace (`P690.tab_not_member`); 7.7 holds there (`P690.iffAt`, `P690.gap`).**  Test file only; no library edit, no pin moved.  Full build green, 2673 jobs.  Item 689 is the key lane's, on its own branch (a declared gap).
+
+**The mandate.**  Item 686's NEXT: "**NEXT — `⇥a` outside the language, then the other tab sites.**  (1) `⇥a` proved outside `ExactSurfaceLanguage` on this trace grammar (every trace, as item 670 did for `[211]`), so 7.7 holds there.  (2) The tab after `?` and after an explicit `:`, each traced before it counts as a refutation.  (3) The second byte order mark.  (4) Item 685's NEXT stands as written for the key lane."  This item answers (1).
+
+**Predictions** (read off the grammar before the proof).  P1: from `⟨⇥a, 0⟩` a separation reaches the start or `⟨a, 1⟩` only, and exactly one reading of the block node leaves the start: `flowInBlock` behind the tab.  P2: that reading owes `TopTabOk 0 ⟨⇥a, 0⟩ ⟨a, 1⟩`, refuted by `decide`; `blockLiteral` / `blockFolded` fail on their indicator without the premise.  P3: no library edit and no pin moved.
+
+**The proof** (`P690`, `Tests/AdversarialInstantiation.lean`).  `At s`: `s` is before the tab or behind it.  `inline`, `sep`: a separation keeps `At`; `comments_eq`, `ssl`, `prefix_eq`: comments and document prefixes consume nothing at either position (`a` is neither `#`, a break nor the end).  `props`, `flow`: no property and no flow node starts at the tab (a tab is not `ns-char`).  `no_map`, `entries`: no mapping entry (no `:` in the text, no `?`).  `block`: a `TBlockNode 0 .blockIn` at the tab ends at the tab — `emptyNode` consumes nothing, `blockMap` / `blockSeq` find no entry, `blockLiteral` / `blockFolded` find no `|` / `>` at either position, and `flowInBlock` splits on its separation: at the start `flow` refuses, behind the tab the constructor's `TopTabOk 0 ⟨⇥a, 0⟩ ⟨a, 1⟩` is false.  `no_doc`, `stuck`: every stream derivation from the tab ends at the tab (over `P265.StreamX`, as `P273.stuck`), so none reaches the end of input.  `iffAt` over `P270.iffAt_of_refused`; `gap : IffGap "⇥a"`, every field vacuous.  `g1`: the neighbours `⇥"a"`, `⇥[a]`, `⇥&x a`, `⇥# c`, `a`, `␠a` are accepted, `⇥a` refused.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | one reading leaves the start | HELD — `block`'s `flowInBlock` arm is the only one closed by the premise |
+| P2 | `decide` on the premise; the block scalars fail without it | HELD |
+| P3 | no library edit, no pin | HELD |
+
+**Not done.**  One input.  The general statement (every tab-led plain scalar at the stream level is outside the language) is not proved; the surface grammar does not carry the premise.  The tab after `?` and after an explicit `:`, and the second byte order mark, stand.
+
+**Gates.**  `lake build` exit 0, 2673 jobs, 21 warning lines in the log (a grep count), none in `P690`; the ten gates, hygiene and `dead-census -- --check` agree; no pin moved; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65543 / 65543; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  `Scripts/Docs/ClosureLog.lean` declares 689.  Axioms: `P690.tab_not_member` on `propext`, `Classical.choice`, `Quot.sound`; `P690.iffAt` adds one `native_decide` (the parser's refusal).
+
+**NEXT — the other tab sites.**  (1) The tab after `?` and after an explicit `:` (`?⇥a`, `? a⏎:⇥b`): each traced by hand first; a trace that type-checks is a refutation of 7.7 and gets its premise priced, one that does not gets its non-membership proof.  (2) The second byte order mark.  (3) Item 688's NEXT stands as written for the key lane.
