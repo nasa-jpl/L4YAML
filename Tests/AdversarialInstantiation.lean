@@ -35294,7 +35294,7 @@ lemma invTBlockSeqEntries {n : Nat} {a b : SurfPos} {ev : List Event}
 lemma invTBlockMapEntry {n : Nat} {a b : SurfPos} {ev : List Event}
     (h : TBlockMapEntry n a b ev) : Inv a b ev := by
   match h with
-  | .explicit _ _ _ _ _ _ _ _ _ h0 _ h1 h2 h3 h4 =>
+  | .explicit _ _ _ _ _ _ _ _ _ h0 _ h1 h2 h3 _ h4 =>
     exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (I% h4))))) (by first | rfl | simp)
   | .explicitEmpty _ _ _ _ _ h0 _ h1 =>
     exact Inv.cast (Inv.seq (I% h0) (I% h1)) (by first | rfl | simp)
@@ -38495,8 +38495,9 @@ example {n : Nat} {s s₁ s' : SurfPos} {ev : List Event}
     TBlockMapEntry n s s' ev := .explicitEmpty _ _ _ _ _ h1 ht h2
 example {n : Nat} {s s₁ s₂ s₃ s₄ s' : SurfPos} {e1 e2 : List Event}
     (h1 : GLit '?' s s₁) (ht : NoTabAt s₁) (h2 : TBlockIndented n .blockOut s₁ s₂ e1)
-    (h3 : SIndent n s₂ s₃) (h4 : GLit ':' s₃ s₄) (h5 : TBlockIndented n .blockOut s₄ s' e2) :
-    TBlockMapEntry n s s' (e1 ++ e2) := .explicit _ _ _ _ _ _ _ _ _ h1 ht h2 h3 h4 h5
+    (h3 : SIndent n s₂ s₃) (h4 : GLit ':' s₃ s₄) (ht' : NoTabAt s₄)
+    (h5 : TBlockIndented n .blockOut s₄ s' e2) :
+    TBlockMapEntry n s s' (e1 ++ e2) := .explicit _ _ _ _ _ _ _ _ _ h1 ht h2 h3 h4 ht' h5
 
 def rows : List String := ["?\ta", "?\t\"a\"", "?\t", "?\t\n", "?\t# c", "? \ta", "- ?\ta", "[?\ta]", "{?\ta: b}", "?\t- a", "?\ta: b", "k:\n  ?\ta",
   "? a\n:\tb", ":\tb", ": \tb", "? a\n: \tb", "? a\n:\t", "- :\tb", "- ? a\n  :\tb", "a:\n  :\tb", "k:\n  ? a\n  :\tb", "[? a :\tb]", "? -\ta", "? a", "?", "?\n", "? a\n: b", "? ? a", "- ? a\n  : b", "[? a]", "{? a: b}", "[?\t]", "{?\t}", "[a, ?\tb]", "? [?\ta]", "?\n\ta", "? a\n?\tb", "a: b\n?\tc", "---\n?\ta", "--- ?\ta", "&x ?\ta", "? \t", "?  \ta", "? a\n: b\n?\tc"]
@@ -38532,46 +38533,6 @@ behind it; the flow `?` does land on tabs (the control: the premise is for block
 def g1 : Bool := corpusWalk == (31, 0, 27, 0, 1, 0) && rowsWalk == (21, 0, 9, 6, 15, 15)
 example : g1 = true := by native_decide
 
-/-! The tab behind the explicit `:` is NOT covered: `? a⏎:⇥b` is still a member the scanner refuses. -/
-abbrev I : List Char := ['?', ' ', 'a', '\n', ':', '\t', 'b']
-lemma vDoc : TLYamlStream ⟨I, 0⟩ ⟨[], 3⟩ [] := by
-  have h := TLYamlStream.single ⟨I, 0⟩ ⟨I, 0⟩ ⟨[], 3⟩ ⟨[], 3⟩ [] []
-    (.nil _)
-    (.some _ _ _ (.bare _ _ _ (.mk _ _ _
-      (.blockMap 0 .blockIn 0 _ ⟨I, 0⟩ ⟨I, 0⟩ ⟨[], 3⟩ [] []
-        (.none _)
-        (.startOfLine _ _ (.nil _))
-        (.single 0 _ ⟨I, 0⟩ _ []
-          (.zero _)
-          (.explicit 0 _ ⟨I.drop 1, 1⟩ ⟨I.drop 4, 0⟩ ⟨I.drop 4, 0⟩ ⟨I.drop 5, 1⟩ _ [] []
-            (GLit.mk _ 0)
-            (by decide)
-            (.node 0 .blockOut _ _ []
-              (.flowInBlock 1 .blockOut _ ⟨I.drop 2, 2⟩ ⟨I.drop 3, 3⟩ _ []
-                (.inline 1 _ _ (.whites _ _ (GPlus.mk _ _ _ (SSWhite.space _ 1) (.nil _))))
-                .of_succ
-                (.content 1 .flowOut _ _ [] (.plain 1 .flowOut _ _
-                  (SNsPlainMultiLine.mk 1 .flowOut _ ⟨I.drop 3, 3⟩ _
-                    (SNsPlainOneLine.mk .flowOut _ _ _ (SNsPlainFirst.nonIndicator .flowOut 'a' _ 2 (show isNsChar 'a' by unfold isNsChar; decide) (by unfold isIndicatorProp; decide)) (.nil _))
-                    (.nil _))))
-                (.withComment _ ⟨I.drop 4, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 3))) (.nil _))))
-            (.zero _)
-            (GLit.mk _ 0)
-            (.node 0 .blockOut _ _ []
-              (.flowInBlock 1 .blockOut _ ⟨['b'], 2⟩ ⟨[], 3⟩ _ []
-                (.inline 1 _ _ (.whites _ _ (GPlus.mk _ _ _ (SSWhite.tab _ 1) (.nil _))))
-                .of_succ
-                (.content 1 .flowOut _ _ [] (.plain 1 .flowOut _ _
-                  (SNsPlainMultiLine.mk 1 .flowOut _ ⟨[], 3⟩ _
-                    (SNsPlainOneLine.mk .flowOut _ _ _ (SNsPlainFirst.nonIndicator .flowOut 'b' _ 2 (show isNsChar 'b' by unfold isNsChar; decide) (by unfold isIndicatorProp; decide)) (.nil _))
-                    (.nil _))))
-                (.withComment _ _ _ (.noSep _ _ (.eof 3)) (.nil _)))))))
-      (free_of_noTriple (by decide)))))
-    (.nil _)
-  simpa using h
-lemma member : ExactSurfaceLanguage "? a\n:\tb" := ⟨_, 3, vDoc⟩
-lemma colonTab_not_iff : ¬ IffAt "? a\n:\tb" :=
-  not_iffAt _ (by native_decide) member (traceWellFormed_of_quiet _ (by native_decide))
 end P692
 namespace P695
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
@@ -38767,10 +38728,175 @@ def g1 : Bool := ["?\ta", "?\t\"a\"", "?\t[a]", "?\t# c", "?\t", "- ?\ta", "? \t
   [true, true, true, true, true, true, false, false, false, false]
 #guard g1
 end P695
+namespace P697
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open P265 (IffAt refused not_iffAt traceWellFormed_of_quiet)
+/-! Item 697: the tab behind the explicit block `:` (`NoTabAt` on `TBlockMapEntry.explicit`'s value side). -/
+
+def rows : List String := ["? a\n:\tb", "?\n:\tb", "? a\n:\t", "? a\n: \tb", "- ? a\n  :\tb", "a: b\n:\tc", ":\tb", ":\tb\n:\tc", ": b\n:\tc", "a:\tb", "- :\tb", "- : a\n  :\tb", "k:\n  :\tb", "k:\n  : a\n  :\tb", "? a\n:\t\"b\"", "? a\n:\t[b]", "? a\n:\t# c", "? a\n:\t\n", "a: b\n? c\n:\td", "[? a\n:\tb]", "{? a\n:\tb}", "a:\n:\tb", "? a\n: b\n:\tc", "&x\n:\tb", "--- \n:\tb", "a: b\n:\t", "a: b\n:\t\"c\"", "? a\n: b", "? a\n:", "a: b\n: c", "{a:\tb}", "[a:\tb]", "? a: b\n:\tc", "? - a\n:\tb", "k:\n  ? a\n  :\tb"]
+
+/-- Over the `:` steps of `rs`'s scan states outside flow, split by `col ≤ currentIndent` ("at the level") and by
+whether the `:` is the pending `?`'s value: (explicit at the level taken, on a tab; other at the level taken, on a tab;
+deeper taken, on a tab; at the level refused, with a tab behind; flow taken, on a tab). -/
+def walk (rs : List String) : (Nat × Nat) × (Nat × Nat) × (Nat × Nat) × (Nat × Nat) × (Nat × Nat) := Id.run do
+  let mut e := (0, 0); let mut o := (0, 0); let mut d := (0, 0); let mut r := (0, 0); let mut f := (0, 0)
+  let bump (p : Nat × Nat) (t : Bool) : Nat × Nat := (p.1 + 1, if t then p.2 + 1 else p.2)
+  for i in rs do
+    for sc in P166.statesOf i do
+      match scanNextToken_preprocess sc with
+      | .ok (some (sp, _)) =>
+        if sp.peek? == some ':' then
+          let lvl := decide ((sp.col : Int) ≤ sp.currentIndent)
+          match scanValue sp with
+          | .ok s' =>
+            let t := s'.peek? == some '\t'
+            if sp.inFlow then f := bump f t
+            else if !lvl then d := bump d t
+            else if (scanValueClearKey sp).explicitKeyLine.isSome && !(scanValueClearKey sp).simpleKey.possible then e := bump e t
+            else o := bump o t
+          | .error _ =>
+            if !sp.inFlow && lvl then r := bump r (sp.advance.peek? == some '\t')
+      | _ => pure ()
+  return (e, o, d, r, f)
+def corpusWalk := walk (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def rowsWalk := walk (rows ++ P692.rows ++ P682.rows ++ P684.extraRows ++ P686.extraRows)
+/-- G1: no `:` the scanner takes at the level of an open block lands on a tab, the pending `?`'s value or not;
+every refused one of the rows has a tab behind it; a deeper `:` and the flow `:` do land on tabs (the controls). -/
+def g1 : Bool := corpusWalk == ((17, 0), (7, 0), (162, 0), (2, 0), (151, 0))
+  && rowsWalk == ((8, 0), (1, 0), (40, 10), (25, 25), (10, 5))
+example : g1 = true := by native_decide
+
+/-- G2: the neighbours.  Refused: the tab behind the explicit `:`, whatever follows, and behind a later entry's
+keyless `:`.  Accepted: a space first, the first entry's keyless `:`, the implicit `:`, the flow `:`. -/
+def g2 : Bool := ["? a\n:\tb", "?\n:\tb", "? a\n:\t", "? a\n:\t\"b\"", "- ? a\n  :\tb", "a: b\n:\tc", ": b\n:\tc",
+    "? a\n: \tb", ":\tb", "a:\tb", "- :\tb", "k:\n  :\tb", "[? a\n:\tb]", "? a\n: b"].map refused ==
+  [true, true, true, true, true, true, true, false, false, false, false, false, false, false]
+#guard g2
+
+/-- The scanner's side of the premise, proved here until a bridge site builds the entry and reads it: outside flow,
+at a column no deeper than the open block, `scanValue` does not end in front of a tab. -/
+lemma scanValue_peek_ne_tab {s s' : ScannerState} (h_noflow : s.inFlow = false)
+    (h_lvl : (s.col : Int) ≤ s.currentIndent) (hok : scanValue s = .ok s') :
+    s'.peek? ≠ some '\t' := by
+  have hf : ((scanValuePrepare (scanValueClearKey s)).emit YamlToken.value).advance.inFlow
+      = false := by
+    rw [← h_noflow, ← (L4YAML.Proofs.PreprocessIndentStable.scanValueClearKey_scan_fields s).1]
+    unfold ScannerState.inFlow
+    rw [L4YAML.Proofs.ScannerLoopInvariant.advance_flowLevel]
+    unfold scanValuePrepare ScannerState.emit
+    split <;> (try split) <;> (try split) <;>
+      first | rfl | (unfold pushMappingIndent; split <;> rfl)
+  unfold scanValue at hok
+  simp only [bind, Except.bind] at hok
+  split at hok
+  · cases hok
+  · split at hok
+    · cases hok
+    · unfold scanValueTabCheck at hok
+      simp only [hf, h_lvl, decide_true, Bool.not_false, Bool.and_self, ite_true] at hok
+      split at hok
+      · cases hok
+      · rename_i heq
+        simp only [Except.ok.injEq] at hok
+        subst hok
+        intro h
+        have ht : ((scanValuePrepare (scanValueClearKey s)).emit YamlToken.value).advance.peek?
+            = some '\t' := by simpa [ScannerState.peek?] using h
+        rw [ht] at heq
+        cases heq
+
+/-! The control: with a space behind the `:` the same trace is built, premise and all. -/
+abbrev I : List Char := ['?', ' ', 'a', '\n', ':', ' ', 'b']
+lemma vDoc : TLYamlStream ⟨I, 0⟩ ⟨[], 3⟩ [] := by
+  have h := TLYamlStream.single ⟨I, 0⟩ ⟨I, 0⟩ ⟨[], 3⟩ ⟨[], 3⟩ [] []
+    (.nil _)
+    (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+      (.blockMap 0 .blockIn 0 _ ⟨I, 0⟩ ⟨I, 0⟩ ⟨[], 3⟩ [] []
+        (.none _)
+        (.startOfLine _ _ (.nil _))
+        (.single 0 _ ⟨I, 0⟩ _ []
+          (.zero _)
+          (.explicit 0 _ ⟨I.drop 1, 1⟩ ⟨I.drop 4, 0⟩ ⟨I.drop 4, 0⟩ ⟨I.drop 5, 1⟩ _ [] []
+            (GLit.mk _ 0)
+            (by decide)
+            (.node 0 .blockOut _ _ []
+              (.flowInBlock 1 .blockOut _ ⟨I.drop 2, 2⟩ ⟨I.drop 3, 3⟩ _ []
+                (.inline 1 _ _ (.whites _ _ (GPlus.mk _ _ _ (SSWhite.space _ 1) (.nil _))))
+                .of_succ
+                (.content 1 .flowOut _ _ [] (.plain 1 .flowOut _ _
+                  (SNsPlainMultiLine.mk 1 .flowOut _ ⟨I.drop 3, 3⟩ _
+                    (SNsPlainOneLine.mk .flowOut _ _ _ (SNsPlainFirst.nonIndicator .flowOut 'a' _ 2 (show isNsChar 'a' by unfold isNsChar; decide) (by unfold isIndicatorProp; decide)) (.nil _))
+                    (.nil _))))
+                (.withComment _ ⟨I.drop 4, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 3))) (.nil _))))
+            (.zero _)
+            (GLit.mk _ 0)
+            (by decide)
+            (.node 0 .blockOut _ _ []
+              (.flowInBlock 1 .blockOut _ ⟨['b'], 2⟩ ⟨[], 3⟩ _ []
+                (.inline 1 _ _ (.whites _ _ (GPlus.mk _ _ _ (SSWhite.space _ 1) (.nil _))))
+                .of_succ
+                (.content 1 .flowOut _ _ [] (.plain 1 .flowOut _ _
+                  (SNsPlainMultiLine.mk 1 .flowOut _ ⟨[], 3⟩ _
+                    (SNsPlainOneLine.mk .flowOut _ _ _ (SNsPlainFirst.nonIndicator .flowOut 'b' _ 2 (show isNsChar 'b' by unfold isNsChar; decide) (by unfold isIndicatorProp; decide)) (.nil _))
+                    (.nil _))))
+                (.withComment _ _ _ (.noSep _ _ (.eof 3)) (.nil _)))))))
+      (free_of_noTriple (by decide)))))
+    (.nil _)
+  simpa using h
+lemma member : ExactSurfaceLanguage "? a\n: b" := ⟨_, 3, vDoc⟩
+/-! NOT covered: the keyless `:` of a LATER entry sits at the open mapping's column too, and `: b⏎:⇥c` is a
+member the scanner refuses. -/
+abbrev J : List Char := [':', ' ', 'b', '\n', ':', '\t', 'c']
+lemma wDoc : TLYamlStream ⟨J, 0⟩ ⟨[], 3⟩ [] := by
+  have h := TLYamlStream.single ⟨J, 0⟩ ⟨J, 0⟩ ⟨[], 3⟩ ⟨[], 3⟩ [] []
+    (.nil _)
+    (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+      (.blockMap 0 .blockIn 0 _ ⟨J, 0⟩ ⟨J, 0⟩ ⟨[], 3⟩ [] []
+        (.none _)
+        (.startOfLine _ _ (.nil _))
+        (.cons 0 _ ⟨J, 0⟩ ⟨J.drop 4, 0⟩ _ [] []
+          (.zero _)
+          (.emptyKeyNode 0 _ ⟨J.drop 1, 1⟩ _ []
+            (GLit.mk _ 0)
+            (.flowInBlock 1 .blockOut _ ⟨J.drop 2, 2⟩ ⟨J.drop 3, 3⟩ _ []
+              (.inline 1 _ _ (.whites _ _ (GPlus.mk _ _ _ (SSWhite.space _ 1) (.nil _))))
+              .of_succ
+              (.content 1 .flowOut _ _ [] (.plain 1 .flowOut _ _
+                (SNsPlainMultiLine.mk 1 .flowOut _ ⟨J.drop 3, 3⟩ _
+                  (SNsPlainOneLine.mk .flowOut _ _ _ (SNsPlainFirst.nonIndicator .flowOut 'b' _ 2 (show isNsChar 'b' by unfold isNsChar; decide) (by unfold isIndicatorProp; decide)) (.nil _))
+                  (.nil _))))
+              (.withComment _ ⟨J.drop 4, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 3))) (.nil _))))
+          (.single 0 _ ⟨J.drop 4, 0⟩ _ []
+            (.zero _)
+            (.emptyKeyNode 0 _ ⟨J.drop 5, 1⟩ _ []
+              (GLit.mk _ 0)
+              (.flowInBlock 1 .blockOut _ ⟨['c'], 2⟩ ⟨[], 3⟩ _ []
+                (.inline 1 _ _ (.whites _ _ (GPlus.mk _ _ _ (SSWhite.tab _ 1) (.nil _))))
+                .of_succ
+                (.content 1 .flowOut _ _ [] (.plain 1 .flowOut _ _
+                  (SNsPlainMultiLine.mk 1 .flowOut _ ⟨[], 3⟩ _
+                    (SNsPlainOneLine.mk .flowOut _ _ _ (SNsPlainFirst.nonIndicator .flowOut 'c' _ 2 (show isNsChar 'c' by unfold isNsChar; decide) (by unfold isIndicatorProp; decide)) (.nil _))
+                    (.nil _))))
+                (.withComment _ _ _ (.noSep _ _ (.eof 3)) (.nil _)))))))
+      (free_of_noTriple (by decide)))))
+    (.nil _)
+  simpa using h
+lemma laterMember : ExactSurfaceLanguage ": b\n:\tc" := ⟨_, 3, wDoc⟩
+lemma laterColonTab_not_iff : ¬ IffAt ": b\n:\tc" :=
+  not_iffAt _ (by native_decide) laterMember (traceWellFormed_of_quiet _ (by native_decide))
+end P697
 namespace P692Test
 def testKeyTabPremise (state : IO.Ref TestCollector) : IO Unit := do
   check state "P692 G1 no block `?` the scanner takes lands on a tab (31 corpus, 21 of my rows; 0 exceptions); all 15 refused block `?` of my rows have a tab behind them; 6 of 9 flow `?` land on one" P692.g1
 end P692Test
+namespace P697Test
+def testColonTabPremise (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P697 G1 no block `:` the scanner takes at an open block's level lands on a tab (17 + 8 explicit values, 7 + 1 others; 0 exceptions); all 25 refused ones of my rows have a tab behind them; 10 of 40 deeper `:` and 5 of 10 flow `:` land on one" P697.g1
+  check state "P697 G2 the tab behind the explicit `:` and behind a later entry's keyless `:` is refused; a space first, the first entry's keyless `:`, the implicit and the flow `:` are accepted" P697.g2
+end P697Test
 namespace P271Test
 def testColonGuard (state : IO.Ref TestCollector) : IO Unit := do
   check state "P271 G1 the 171 block `:` steps: the `IndicatorResidue` side's guard is up before 49, `OpenFinished` free under it before 0" P271.g1
@@ -39478,6 +39604,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P684Test.testStreamRoute state
   P686Test.testTabPremise state
   P692Test.testKeyTabPremise state
+  P697Test.testColonTabPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
   P143Test.testRootEmptyDomain state

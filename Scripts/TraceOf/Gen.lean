@@ -202,13 +202,14 @@ private def b0 : List String := ["SCNsProperties", "SCNsAliasNode", "SBlockSeqEn
 #guard premise b0 "SFlowNode n .flowOut s₁ s₂" 0 == ("TFlowNode n .flowOut s₁ s₂ ev1", true)
 
 /-- Premises the trace grammar states and the surface grammar does not: (inductive, constructor,
-    the number of surface premises it follows, the premise).  A declared deviation narrows here. -/
+    the number of premises it follows, earlier rows of this table included, the premise).  A declared deviation narrows here. -/
 def traceOnly : List (String × String × Nat × String) :=
   [("SBlockNode", "blockLiteral", 2, "TopTabOk n s s₂"),
    ("SBlockNode", "blockFolded", 2, "TopTabOk n s s₂"),
    ("SBlockNode", "flowInBlock", 1, "TopTabOk n s s₁"),
    ("SFlowNode", "propsContent", 2, "(c = .flowOut → TopTabOk n s₁ s₂)"),
    ("SBlockMapEntry", "explicit", 1, "NoTabAt s₁"),
+   ("SBlockMapEntry", "explicit", 5, "NoTabAt s₄"),
    ("SBlockMapEntry", "explicitEmpty", 1, "NoTabAt s₁")]
 
 /-- `emit`: the twin inductives, one line per entry, a blank line after each; `extra` is
