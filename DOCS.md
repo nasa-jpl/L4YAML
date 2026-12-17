@@ -60162,3 +60162,51 @@ The walk takes two arms only; the flow, marker, directive and `-` / `?` rows are
 **Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  No pin moved.  Axioms: `P287.okU`, `okU_eq`, `okN`, `okN_eq`, `preB`, `pre_of`, `gatesB`, `indicator_of_ok`, `content_of_ok`, `contentArmB`, `contentStep_of`, `indicatorArmB`, `indicatorStep_of`, `contentClearB`, `contentClear_sound`, `not_propKey`, `colonClearB`, `colonClear_sound`, `colonKey_of_noColon`, `BlockObl`, `keyOkB`, `stepOkB`, `step_sound`, `walk`, `walk_step`, `walk_reach`, `gap_of_walk`, `stopOf`, `firstStop`, `tally`, `corpus`, `g1`, `clearB`, `stop`, `g2`, `P287Test.testGapWalk` the standard three or fewer; `trace_of_walk` the standard three and the library's inherited `native_decide` sites; `gapAB`, `traceAB` those and their own `native_decide`.  adversarialinstantiation 65542 / 65542; suiterunner 869 / 0 / 151; eventscore 347 / 358; `run-all-tests` 21 passed; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log (673 entries, 4 gaps), serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **NEXT — the walk's arms, then the invariant.**  (1) The marker, directive and `-` / `?` arms of `P287.walk` (`MarkerStep` off `directivesPresent`, `IndicatorResidue` refuted off the states), and the tally re-read.  (2) The general statement: the facts `contentClearB`, `colonClearB`, `keyOkB` decide, as an invariant of `ScanPrefix`, or the sides they leave true consumed (the 17).  (3) The flow arm against `FlowKeyOn`, with the 6 keys behind a flow close.  (4) Item 663's NEXT (3) and (4) stand as written.
+
+### Item 688 (2026-12-17)
+
+**The walk's marker and `-` / `?` arms BUILT in the test file (`P287.markerStep_of`, `indClear_sound`, `not_propKey` over `noPropKeyB`, `colonClear_sound` over the refuted `IndicatorResidue`); the 627 accepted inputs PRICED again (`P287.g1`): 147 clear to the end, up from 79; the stops named by the side that stays true.**  No library edit; full build green, 2673 jobs.
+
+**The mandate.**  Item 687's NEXT: "**NEXT — the walk's arms, then the invariant.**  (1) The marker, directive and `-` / `?` arms of `P287.walk` (`MarkerStep` off `directivesPresent`, `IndicatorResidue` refuted off the states), and the tally re-read.  (2) The general statement: the facts `contentClearB`, `colonClearB`, `keyOkB` decide, as an invariant of `ScanPrefix`, or the sides they leave true consumed (the 17).  (3) The flow arm against `FlowKeyOn`, with the 6 keys behind a flow close.  (4) Item 663's NEXT (3) and (4) stand as written."  This item answers (1), without the directive arm: a directive step has no hypothesis of `FramesColonGap.block` to refute, so its arm needs the frames' state proved outright.
+
+**Predictions** (written before any edit).  P1: the marker arm needs no library edit; the block field's first hypothesis gives `sc.directivesPresent = true`, refuted off the state.  P2: `IndicatorResidue` is refuted off the states at 60 or more of the 84 inputs that stop at a `-` / `?`.  P3: clear inputs rise from 79 to between 180 and 260.  P4: the "marker or directive" row falls from 145 to 40 or fewer.  P5: library declarations touched 0, pins moved 0.
+
+**The instrument** (`P287`, extended).  `markerStep_of`: off a successful step at column 0 outside flow whose landing is at a marker, the step is a `MarkerStep` and its result is `markS`; the arm is clear where `sc.directivesPresent = false`.  `indClear_sound`: `IndicatorResidue` and the landing at or left of the top level are refuted where no node is finished (`OpenFinished`) and the park's side cannot hold: the indentation check is pending (`IndentFloor`) or no separator is next (`NextIsSep`).  `colonClear_sound` takes the same refutation for `ColonOwed`'s guarded `IndicatorResidue` side, so a `:` that saves its own key is clear where no park stands.  `not_propKey` reads the property run's own facts (`NextIsSep`, `needIndentCheck = false`, `simpleKeyAllowed = false`): a key allowed refutes `PropKey`, which clears the compact key `- a: b`.
+
+**The reading** (`P287.g1`).
+
+| first stop | inputs |
+|---|---:|
+| clear to the end (`gap_of_walk`) | 147 |
+| a flow step | 227 |
+| content: a property or alias | 108 |
+| a directive | 53 |
+| `-`: behind a separator | 35 |
+| `:` self-saved behind a separator | 18 |
+| `?`: behind a separator | 8 |
+| `:` at a line start behind the park | 8 |
+| `:` self-saved behind a finished node | 6 |
+| `-`: behind a finished node | 6 |
+| content: behind a finished node | 6 |
+| content: the key's side | 4 |
+| content: at or left of the top level | 1 |
+
+Three kinds of stop.  **No arm** (flow 227, directive 53): the walk has no decision there.  **A side not decided** (property or alias 108): `ContentResidue`'s third side asks for a property run ending at the cursor, which no decision reads yet.  **A side these facts do not refute** (the other 92; whether it holds there is not read): a park stands behind a separator (`- - a`, `a:⏎- b`: 61), a node is finished (`- a⏎- b`, `a: b⏎c: d`, `? a⏎: b`: 18), the `:` is at a line start behind the park (`: a`: 8), the key's side (`? a: b⏎: c`: 4), the dedent (1).  Where such a side holds, the gap's hypothesis gives nothing and the frames' state is owed outright; where it does not, a narrower side would refute it.  Controls: `- a`, `- a: b`, `--- a`, `a⏎...`, `--- a⏎...⏎--- b`, `---⏎a: b⏎...`, `a:⏎  b: c` clear.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | marker arm, no library edit | HELD |
+| P2 | 60 or more of the 84 pass their `-` / `?` | REFUTED — 49 still stop at a `-` / `?`; behind a separator the park's side is not refuted by these facts (`NextIsSep` holds) |
+| P3 | 180 to 260 clear | REFUTED — 147; the same cause, and the self-saved `:` behind a separator (18) |
+| P4 | marker or directive 40 or fewer | REFUTED — 53 stop at a directive; the marker stops are 0 |
+| P5 | 0 library declarations, 0 pins | HELD |
+
+What the refutations taught: refuting residues off these state facts clears the inputs with no collection behind a separator and no later entry; a nested collection (`- - a`, `a:⏎- b`) or a later entry (`- a⏎- b`) stops on a side they do not refute.  The general statement therefore needs, per such side, one of two things not yet read: a narrower side that is refuted there, or a producer that consumes it.
+
+**Not done.**  No directive arm, no flow arm.  The property side is not decided.  The 92 inputs on a side not refuted are neither narrowed nor consumed, and which of the two each needs is not read.  No statement over all inputs.
+
+**Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  No pin moved.  Axioms: `P287.markS`, `markerArmB`, `markerStep_of`, `nextIsSepB`, `nextIsSep_of`, `noPropKeyB`, `not_propKey`, `indClearB`, `indClear_sound`, `colonClearB`, `colonClear_sound`, `keyOkB`, `stepOkB`, `step_sound`, `walk`, `walk_step`, `walk_reach`, `gap_of_walk`, `stopOf`, `firstStop`, `tally`, `corpus`, `g1`, `clearB`, `stop`, `g2`, `P287Test.testGapWalk` the standard three or fewer; `trace_of_walk` the standard three and the library's inherited `native_decide` sites; `gapAB`, `traceAB` those and their own `native_decide`.  adversarialinstantiation 65542 / 65542; suiterunner 869 / 0 / 151; eventscore 347 / 358; `run-all-tests` 21 passed; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — the sides not refuted: narrowed or consumed.**  (1) The park behind a separator at a `-` / `?` and at a self-saved `:` (61 inputs): whether `IndicatorResidue`'s park side holds there, read against the producers that take the step (`compactOpen_of_block`, `nestedOpen_of_park`); a narrower side if they do, what `FramesColonGap.block` must hand a consumer if not.  (2) `OpenFinished` at a later entry (18 inputs) read against `keyEntry_of_finished` and the sequence's twin.  (3) The property side decided (`ContentResidue`'s third side off the last token), the directive arm, then the flow arm against `FlowKeyOn`.  (4) Item 663's NEXT (3) and (4) stand as written.
