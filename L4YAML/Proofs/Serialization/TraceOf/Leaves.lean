@@ -106,6 +106,18 @@ def NoTabAt (s : SurfPos) : Prop := s.chars.head? ≠ some '\t'
 
 instance (s : SurfPos) : Decidable (NoTabAt s) := by unfold NoTabAt; infer_instance
 
+/-- **Declared deviation (§6.1 behind the `:` of a later entry on an empty key).**  The scanner refuses
+    a tab directly behind a block `:` standing at the open mapping's column; YAML 1.2.2 allows it as
+    separation.  A mapping's entries behind its first carry the scanner's reading at their start. -/
+def LaterColonOk (s : SurfPos) : Prop := s.chars.take 2 ≠ [':', '\t']
+
+instance (s : SurfPos) : Decidable (LaterColonOk s) := by
+  unfold LaterColonOk
+  infer_instance
+
+/-- `LaterColonOk` at the entry `n` spaces behind `s` (the start of `[187]`'s remaining entries). -/
+def LaterColonAt (n : Nat) (s : SurfPos) : Prop := ∀ s₁, SIndent n s s₁ → LaterColonOk s₁
+
 /-- Events of a tag lexeme: a verbatim `!<…>` names no handle (§6 Q4); a
 shorthand or non-specific tag uses its handle. Applied to the exact span of one
 `SCNsTagProperty`, never to a wider text. -/
