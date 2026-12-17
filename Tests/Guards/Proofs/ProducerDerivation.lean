@@ -353,7 +353,7 @@ def expectedCensus : String :=
 -- 2026-12-13 (item 645): corrHyp 734 → 736 — `scanNextToken_scanBase` and `scanLoop_scanBase` (`ForbiddenFree.lean`) hold a cursor tie and conclude a document base, not a stream.
 -- 2026-12-13 (item 644, over item 646): corrHyp 738 → 742 — four more declarations hold a correspondence hypothesis and conclude no stream; read off the diff in item 648: five new holders, `not_breakBetween_of_line` and `advance_crlf_corr` among them, less the deleted `skip_byte_corr`.
 -- 2026-12-13 (item 646): corrHyp 736 → 738 — `ScanBase.extend` and `BaseFree.back` (`ForbiddenFree.lean`) hold a cursor tie and conclude a document base and the `[206]` premise, not a stream.
-  "corrHyp=761 streamConcl=94 both=45 free=0 pairConcl=2 held=3 pairAny=9"
+  "corrHyp=763 streamConcl=94 both=45 free=0 pairConcl=2 held=3 pairAny=9"  -- item 685: corrHyp +2, `runTab_of_tab` and `line_lt_of_crossed` take two cursors.
 
 /-- The one conclusion that pairs them, and it is the stream's origin. -/
 def expectedSeedConcl : List Name :=
