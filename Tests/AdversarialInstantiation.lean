@@ -24776,7 +24776,13 @@ example (s : ScannerState) (h : P158.stateAt "&x [a]" 1 = some s) (sp_node sp_p 
   exact park_side (.pendingProps ⟨"&x [a]".toList, 0⟩ _ sp_node sp_p 0 [] [.beginDocument] ev_p h_sep h_props
     h_route hf hn (nodir_of_at h (by native_decide : nodirAt "&x [a]" 1 = true)) (fun _ => h_top)
     (noEntry_of_at h (by native_decide : noEntryAt "&x [a]" 1 = true)) h_tab
-    (P269.not_nodeLast_of (by have hb : (P158.stateAt "&x [a]" 1).map P269.nodeLastB = some false := (by native_decide); rw [h] at hb; simpa using hb))) (by decide) (by simp) hmax
+    (P269.not_nodeLast_of (by have hb : (P158.stateAt "&x [a]" 1).map P269.nodeLastB = some false := (by native_decide); rw [h] at hb; simpa using hb))
+    (by
+      have hb : (P158.stateAt "&x [a]" 1).map (fun s => s.tokens.back?.map (·.val.isNodeProperty)) = some (some true) := (by native_decide)
+      rw [h] at hb
+      simp only [Option.map_some, Option.some.injEq] at hb
+      obtain ⟨t, h1, h2⟩ := Option.map_eq_some_iff.mp hb
+      exact ⟨t, h1, h2⟩)) (by decide) (by simp) hmax
 
 /-- `--- [a]`, the state behind `---`, with the route built (no premise but the state): level 0. -/
 example (s : ScannerState) (h : P158.stateAt "--- [a]" 1 = some s)
@@ -37228,7 +37234,7 @@ open L4YAML.Proofs.IndentStackCover L4YAML.Proofs.Serialization.TraceOf
 step is a content step, a `:`, a `-` / `?` or a marker with its residues refuted off the states (`walk`) inhabits the gap at
 `KR := KS := False` (`gap_of_walk`), so its events are a trace of the input with no premise
 (`trace_of_walk`); `a: b` is one.  Item 688 adds the marker and `-` / `?` arms, item 689 reads
-`IndicatorOwed`, item 691 the park's last token, item 693 `IndicatorOpenResidue`, item 694 `ColonOpenResidue`, item 696 the `:` at or left of the top level.  The accepted corpus by
+`IndicatorOwed`, item 691 the park's last token, item 693 `IndicatorOpenResidue`, item 694 `ColonOpenResidue`, item 696 the `:` at or left of the top level, item 698 the park behind `---`.  The accepted corpus by
 the first step that is not clear. -/
 
 def okU (x : Except ScanError Unit) : Bool := match x with | .ok _ => true | _ => false
@@ -37414,6 +37420,18 @@ lemma nextIsSep_of {sc : ScannerState} (h : L4YAML.Proofs.StreamAccum.NextIsSep 
   split
   · rfl
   · rename_i ch hpk; rw [hpk] at h; exact h
+/-- No level open and no property's token last: neither a `:` / `-` / `?` park nor a property run (item 698). -/
+def baseB (sc : ScannerState) : Bool := decide (sc.currentIndent < 0) && !P281.propLastB sc
+lemma base_of {sc : ScannerState} (h : baseB sc = true) :
+    ¬ (1 ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ∨ PropLast sc) := by
+  unfold baseB at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at h
+  rintro (hm | ⟨t, ht, hp⟩)
+  · unfold L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf at hm; omega
+  · have h2 := h.2
+    unfold P281.propLastB at h2
+    rw [ht] at h2
+    cases hv : t.val <;> simp_all [YamlToken.isNodeProperty]
 /-- `IndicatorResidue` and the landing at or left of the top level, refuted off the states: no finished
 node, and the indentation check pending or no separator next. -/
 def indClearB (sc p : ScannerState) : Bool :=
@@ -37446,7 +37464,7 @@ def colonClearB (sc p : ScannerState) : Bool :=
   if decide (p.currentIndent < (p.col : Int)) then
     ((p.simpleKey.pos.offset != p.offset && p.simpleKey.possible) ||
         ((sc.offset == 0 || !P269.nodeLastB sc) &&
-          (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || sc.allowDirectives ||
+          (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || sc.allowDirectives || baseB sc ||
             (P165.entryLastB sc && decide (p.offset < sc.offset + p.col))))) &&
       (match p.explicitKeyLine with | some l => l == p.line | none => true) &&
       decide (p.currentIndent < (p.simpleKey.pos.col : Int)) &&
@@ -37472,15 +37490,16 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
       · rcases hg with h | h
         · exact h1 h
         · rw [h] at h2; cases h2
-      · rcases hr' with ⟨_, _, _, _, _, h_off, h_last⟩ | ⟨⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl⟩, h_nd, h_e⟩
+      · rcases hr' with ⟨_, _, _, _, _, h_off, h_last⟩ | ⟨⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl⟩, h_nd, h_m, h_e⟩
         · rcases hf with hf | hf
           · omega
           · exact P269.not_nodeLast_of hf h_last
-        · rcases hs with (((hs | hs) | hs) | hs) | ⟨hs, hlt⟩
+        · rcases hs with ((((hs | hs) | hs) | hs) | hs) | ⟨hs, hlt⟩
           · rw [h_floor.1] at hs; cases hs
           · rw [nextIsSep_of h_sep] at hs; cases hs
           · exact h_nl (P269.nodeLast_of hs)
           · rw [h_nd] at hs; cases hs
+          · exact base_of hs h_m
           · rcases h_e with h_e | h_e
             · exact h_e (P165.entryLast_iff_B.mpr hs)
             · have := h_e.offset_le h_in; omega
@@ -37535,7 +37554,7 @@ no park. -/
 def owedClearB (sc p : ScannerState) (c : Char) : Bool :=
   if decide (p.currentIndent < (p.col : Int)) then
     (sc.offset == 0 || !P269.nodeLastB sc) &&
-      (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || P165.entryLastB sc ||
+      (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || P165.entryLastB sc || baseB sc ||
         sc.col == 0 || p.col + sc.offset != sc.col + p.offset) else
     (match levelsOf p with | l :: _ => l == (⟨p.col, c == '-'⟩ : FrameLevel) | [] => false) &&
       (sc.col == 0 || p.col + sc.offset != sc.col + p.offset) && (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc)
@@ -37548,16 +37567,17 @@ lemma owedClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     simp only [decide_eq_true_eq] at hr
     simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, Bool.not_eq_true'] at h
     obtain ⟨hf, hs⟩ := h
-    rintro (⟨-, ⟨_, _, _, _, _, h_off, h_last⟩ | ⟨⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl⟩, h_ent, hrun⟩⟩ | ⟨hl, -⟩)
+    rintro (⟨-, ⟨_, _, _, _, _, h_off, h_last⟩ | ⟨⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl⟩, h_ent, h_m, hrun⟩⟩ | ⟨hl, -⟩)
     · rcases hf with hf | hf
       · omega
       · exact P269.not_nodeLast_of hf h_last
     · obtain ⟨h1, h2⟩ := stayRun_offsets hrun (L4YAML.Proofs.TabIndentBridge.preprocess_input hp)
-      rcases hs with ((((hs | hs) | hs) | hs) | hs) | hs
+      rcases hs with (((((hs | hs) | hs) | hs) | hs) | hs) | hs
       · rw [h_floor.1] at hs; cases hs
       · rw [nextIsSep_of h_sep] at hs; cases hs
       · exact h_nl (P269.nodeLast_of hs)
       · exact h_ent (P165.entryLast_iff_B.mpr hs)
+      · exact base_of hs h_m
       · exact h1 hs
       · exact hs h2
     · omega
@@ -37789,11 +37809,12 @@ def tally (rows : List String) : List (String × Nat) := Id.run do
       m := P274.bump m (firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r))
   return m
 def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
--- the 627 accepted inputs (items 688 to 696): 211 clear to the end
-def g1 : Bool := corpus == [("clear", 211), ("indicator -: at its level behind a separator", 2),
-  ("content: property or alias", 109), ("directive", 53), ("colon: self-saved behind a separator", 4),
-  ("content: the key's side", 5), ("indicator -: no level of its kind at its column", 4), ("flow", 232),
-  ("content: behind a finished node", 6), ("content: at or left of the top level", 1)]
+-- the 627 accepted inputs (items 688 to 698): 213 clear to the end
+def g1 : Bool := corpus == [("clear", 213), ("indicator -: at its level behind a separator", 2),
+  ("content: property or alias", 109), ("directive", 53), ("content: the key's side", 5),
+  ("indicator -: no level of its kind at its column", 4), ("flow", 232),
+  ("colon: self-saved behind a separator", 2), ("content: behind a finished node", 6),
+  ("content: at or left of the top level", 1)]
 def clearB (r : String) : Bool := walk ((r.utf8ByteSize + 1) * 4) (scanSeed r)
 def stop (r : String) : String := firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r)
 -- controls: clear inputs across the four arms; no fuel, no walk; each stop by an input that takes it
@@ -37805,12 +37826,12 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "- a\n- b" && clearB "? a\n? b" && clearB "- a\n- b\n- c" && clearB "- a: b\n- c: d" &&
   stop "-\n- a" == "indicator -: at its level behind a separator" &&
   clearB "- - a" && clearB "- ? a" && clearB "a:\n  - b" && clearB "- - a\n  - b" && clearB "- a:\n    - b" &&
-  stop "--- - a" == "indicator -: right of the top level on a `:` park's or a property's line" &&
+  stop "a: - b" == "indicator -: right of the top level on a `:` park's or a property's line" &&
   stop "a:\n- b" == "indicator -: no level of its kind at its column" &&
   stop "? a: b\n: c" == "content: the key's side" &&
   clearB "? a\n: b" && clearB "a:\n  b\n: c" && clearB "? - a\n: b" &&
   clearB ": a" && clearB "...\n: a" && clearB "- : a" && clearB "a\n...\n: b\n...\nc" &&
-  stop "---\n: a" == "colon: self-saved behind a separator" &&
+  clearB "---\n: a" && clearB "--- a\n---\n: b" &&
   stop "?\n: " == "colon: self-saved behind a separator" &&
   stop "[a]" == "flow" && stop "a: [b]" == "flow" &&
   stop "&x a: b" == "content: property or alias" && stop "*a" == "content: property or alias" &&
@@ -37819,8 +37840,8 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
 end P287
 namespace P287Test
 def testGapWalk (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 696): 211 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 4 at a `:` owed behind a separator, 12 at a content step, 6 at a `-` (2 at its level, 4 with no level of its kind)" P287.g1
-  check state "P287 G2 controls: 27 inputs clear across the content, `:`, `-` / `?` and marker arms, the `:` that resumes a mapping level behind a finished node among them; no fuel, no walk; 12 inputs stop where named" P287.g2
+  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 698): 213 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 2 at a `:` owed behind a `?` on an earlier line, 12 at a content step, 6 at a `-` (2 at its level, 4 with no level of its kind)" P287.g1
+  check state "P287 G2 controls: 29 inputs clear across the content, `:`, `-` / `?` and marker arms, the `:` that resumes a mapping level behind a finished node and the `:` behind `---` among them; no fuel, no walk; 11 inputs stop where named" P287.g2
 end P287Test
 namespace P281Test
 def testPropKey (state : IO.Ref TestCollector) : IO Unit := do

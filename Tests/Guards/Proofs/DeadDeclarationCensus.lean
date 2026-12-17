@@ -331,8 +331,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- instance (def +2) in (population +4, unreached +4, A-campaign +3, D-test-only +1); A-orphan unchanged.
 -- Re-pinned at item 694: `ColonOpenResidue` (def +1) in (population +1, unreached +1, A-campaign +1),
 -- read by `colonOpen_of_frames0` and `ColonOwed`; A-orphan unchanged.
+-- Re-pinned at item 698: `PropLast` (def +1), `propLast_of_prop` (thm +1) in (population +2, unreached +2,
+-- A-campaign +2), read by `pendingProps` and the two open residues; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14733 thm=10689 def=2638 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6370 thm=4552 A-campaign=1546 A-orphan=88 C-api=1244 D-test-only=506 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14735 thm=10690 def=2639 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6372 thm=4553 A-campaign=1548 A-orphan=88 C-api=1244 D-test-only=506 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
