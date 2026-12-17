@@ -60479,6 +60479,54 @@ All 23 that left the two `:` rows clear to the end.  The 4 left behind a separat
 
 **NEXT — the tab behind the explicit `:`, then the byte order mark.**  (1) The tab behind an explicit block `:` (`? a⏎:⇥b`): the scanner's reading stated and tested first (`a:⇥b`, `:⇥b`, `- :⇥b` are accepted, `? a⏎:⇥b` and `- ? a⏎  :⇥b` refused, so the premise is not "no tab behind `:`"), then priced.  (2) The second byte order mark.  (3) Item 694's NEXT stands as written for the key lane.
 
+### Item 696 (2026-12-17)
+
+**The `:` at or left of the top level owed by what its route leaves BUILT (`colonStay_of_finished`, `colonStay_of_frames0` restated on `StayResidue`; `ColonOwed` restated by the route, two sides); the `:` that resumes a mapping level behind a finished node PAID off the scanner's states (`? a⏎: b`, `a:⏎  b⏎: c` inhabit `FramesColonGap`); the 627 accepted inputs PRICED again (`P287.g1`): 211 clear, none stops at a `:` behind a finished node.**  Full build green, 2673 jobs.
+
+**The mandate.**  Item 694's NEXT (1): "The 11 behind a finished node: the `:` of `? a⏎: b` lands at or left of the top level behind `OpenFinished`; `colonStay_of_frames0` read against it — what the finished explicit key leaves that `IndicatorResidue` drops."  Answered.  Item 695 is the tab lane's.
+
+**What the read found.**  `colonStay_of_finished` concludes behind a finished node whenever a line start stands between the node and the `:`; its other side is the `:` on the node's own line, and it kept only `sp_scan.col ≠ 0` of it.  `colonStay_of_frames0` then dropped even that and handed `IndicatorResidue`, whose `OpenFinished` side holds behind every finished node.  `resumeStay_of_finished` (the `-` / `?` twin) keeps the white run from the node to the indicator, and `StayResidue` (item 689) states it; the `:` had no reason to differ.  Second, `ColonOwed`'s four key sides were stated with no guard on the `:`'s column, although `keyColon_of_colonKey` leaves them only right of the top level: at a `:` at or left of it they stood unrefuted wherever a key's state could not be excluded.
+
+**Predictions** (written before any edit).  P1: library declarations touched 5 or fewer; no new declaration.  P2: test-file sites broken 6 or fewer.  P3: "self-saved behind a finished node" 11 to 2 or fewer; clear from 201 to between 207 and 212.  P4: "self-saved behind a separator" (4) does not move.  P5: no pin moves (at most 2 fields).  P6: no new lemma over the scanner.
+
+**What is built.**  `colonStay_of_finished` concludes the white run (`∃ sp_prep, ScannerSurfCorr s_prep sp_prep ∧ GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0`), the statement of `resumeStay_of_finished`; `colonStay_of_frames0` concludes `StayResidue sp_start sc s_prep ':'`.  `ColonOwed` is two sides by the `:`'s column: at or left of the top level, `StayResidue` or no mapping level at the column; right of it, `ColonOpenResidue` under the key's guard, the `?` on another line, the two key sides, the line-start side.  The walk (`P287.colonClearB`) takes the first side by a mapping level at the `:`'s column, `stayRun_offsets`, and the last token.  No new declaration; no scanner change; no index.
+
+**The reading** (`P287.g1`).
+
+| first stop | item 694 | item 696 |
+|---|---:|---:|
+| clear to the end | 201 | 211 |
+| a flow step | 232 | 232 |
+| content: a property or alias | 109 | 109 |
+| a directive | 53 | 53 |
+| `:` self-saved behind a finished node | 11 | 0 |
+| content: behind a finished node | 6 | 6 |
+| content: the key's side | 4 | 5 |
+| `:` self-saved behind a separator | 4 | 4 |
+| `-`: no level of its kind at its column | 4 | 4 |
+| `-`: at its level behind a separator | 2 | 2 |
+| content: at or left of the top level | 1 | 1 |
+
+Of the 11: 10 clear to the end, 1 walks on to a later content step and stops on the key's side.  `? a⏎: b`, `a:⏎  b⏎: c`, `? - a⏎: b` are controls of `P287.g2`.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 5 or fewer library declarations, none new | HELD — 4: `colonStay_of_finished`, `colonStay_of_frames0`, `ColonOwed`, `keyColon_of_colonKey` |
+| P2 | 6 or fewer test sites | HELD — 4: `P218.qAColonB_stay`, the `ColonOwed` case example, `P287.colonClearB`, `colonClear_sound` |
+| P3 | the 11 to 2 or fewer; clear 207 to 212 | HELD — 0; 211 |
+| P4 | the 4 behind a separator still | HELD — 4 |
+| P5 | no pin moves | HELD — none |
+| P6 | no scanner lemma | HELD |
+
+**Not done.**  The 4 `:` behind a separator (`---⏎: a`, `?⏎: `) stand as item 694 left them.  The 6 `-` stops, the 12 content stops, the property side, the directive and flow arms stand.  No statement over all inputs.
+
+**Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  No pin moved.  Axioms: the 13 declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation 65544/65544; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — what the block arms still owe, then the arms the walk does not take.**  (1) The 4 `:` behind a separator: the park side behind `---` in `ColonOpenResidue` / `IndicatorOpenResidue` (a fact of the `---` park the two can exclude), and the `:` behind a `?` park across a line start (`?⏎: `, the empty explicit key), which neither `colonOpen_of_frames0` nor `colonStay_of_frames0` takes.  (2) The 6 `-`: `-⏎- a` against `resumeStay_of_frames0`'s park side; the `-` at a key's column (`a:⏎- b`), which has no level of its kind to resume.  (3) The 12 content stops, by side.  (4) The property side (109), the directive arm (53), the flow arm (232); item 663's NEXT (3) and (4) stand as written.
+
+
 ### Item 697 (2026-12-17)
 
 **The tab behind the explicit block `:` on the trace grammar (`NoTabAt s₄` on `TBlockMapEntry.explicit`), the scanner's side PROVED test-side (`P697.scanValue_peek_ne_tab`) and INSTANTIATED (`P697`: 0 exceptions); item 692's refutation at `? a⏎:⇥b` deleted with its trace; a new refutation RECORDED at `: b⏎:⇥c` (`P697.laterColonTab_not_iff`).**  No scanner or surface-grammar edit.  Item 696 is the key lane's, on its own branch (a declared gap).
@@ -60507,6 +60555,7 @@ All 23 that left the two `:` rows clear to the end.  The 4 left behind a separat
 | P4 | `: b⏎:⇥c` is a member the scanner refuses | HELD — 7.7 is false as stated there |
 | P5 | the lemma lands in the library, three pins move | REFUTED — an unread library lemma is a roster entry and its helper an orphan; kept test-side, no pin moved |
 
-**Gates.**  No pin moved.  Full build 2673 jobs; the ten gates, `check-hygiene` and `dead-census -- --check` pass (A-orphan 88, B-roster 3074, both unchanged); `run-all-tests` 0 `✗`; `adversarialinstantiation` 65546 / 65546; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms: `P697.scanValue_peek_ne_tab`, `P697.member`, `P697.laterMember` the standard three; `P697.laterColonTab_not_iff` adds its two `native_decide` sites.  `gen-traceof -- --check` agrees.  Declared gap: 696 (key lane).
+**Gates.**  No pin moved.  Full build 2673 jobs; the ten gates, `check-hygiene` and `dead-census -- --check` pass (A-orphan 88, B-roster 3074, both unchanged); `run-all-tests` 0 `✗`; `adversarialinstantiation` 65546 / 65546; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms: `P697.scanValue_peek_ne_tab`, `P697.member`, `P697.laterMember` the standard three; `P697.laterColonTab_not_iff` adds its two `native_decide` sites.  `gen-traceof -- --check` agrees.
 
 **NEXT — the later entry's keyless `:`, then `? a⏎:⇥b` outside the language.**  (1) The keyless `:` of a later entry (`: b⏎:⇥c`, `a: b⏎:⇥c`): the premise is positional — `TBlockMapEntries.cons`'s tail, not `emptyKeyNode` itself, since the first entry's `:⇥b` is accepted — stated, tested and priced before the edit; here the bridge does build the entries, so `scanValue_peek_ne_tab` moves to the library with its reader, `col ≤ currentIndent` coming from the open mapping.  (2) `? a⏎:⇥b` proved outside `ExactSurfaceLanguage` for every trace, as items 690 and 695 did.  (3) The second byte order mark.  (4) Item 694's NEXT stands as written for the key lane.
+||||||| d8c5e728
