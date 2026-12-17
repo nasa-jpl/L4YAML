@@ -333,8 +333,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- read by `colonOpen_of_frames0` and `ColonOwed`; A-orphan unchanged.
 -- Re-pinned at item 698: `PropLast` (def +1), `propLast_of_prop` (thm +1) in (population +2, unreached +2,
 -- A-campaign +2), read by `pendingProps` and the two open residues; A-orphan unchanged.
+-- Re-pinned at item 701: `scanValue_peek_ne_tab`, `dispatchContent_colon_peekAt`, `SIndent_unique`,
+-- `LaterColonOk.of_peek`, `laterColonOk_of_scanValue`, `ContentStep.laterColonOk` (thm +6), `LaterColonOk`, its
+-- `Decidable` instance and `LaterColonAt` (def +3) in (population +9, unreached +9, A-campaign +7,
+-- D-test-only +2); each is read by the bridge; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14735 thm=10690 def=2639 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6372 thm=4553 A-campaign=1548 A-orphan=88 C-api=1244 D-test-only=506 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14744 thm=10696 def=2642 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6381 thm=4559 A-campaign=1555 A-orphan=88 C-api=1244 D-test-only=508 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
