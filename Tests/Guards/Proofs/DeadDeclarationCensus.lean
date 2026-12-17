@@ -320,7 +320,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `not_entryLast_of_content`, `not_entryLast_scanValue`, `runTab_of_tab`, `line_lt_of_crossed` (thm +5) in
 -- (population +8, unreached +8, A-campaign +8), called by the park producers and `keyEntry_of_compact`; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14701 thm=10667 def=2628 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6338 thm=4530 A-campaign=1515 A-orphan=88 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14718 thm=10680 def=2632 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6355 thm=4543 A-campaign=1532 A-orphan=88 C-api=1244 D-test-only=505 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

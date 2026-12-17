@@ -67,6 +67,37 @@ inductive TOpt (P : TRel) : TRel where
 /-- The characters a derivation from `s` to `s'` consumed. -/
 def span (s s' : SurfPos) : List Char := s.chars.take (s.chars.length - s'.chars.length)
 
+/-- The span ends in a whole line prefix (the `s'.col` characters before `s'`) that is white and
+    holds a TAB. -/
+def lineTabLed (s s' : SurfPos) : Bool :=
+  let last := (span s s').drop ((span s s').length - s'.col)
+  decide (s'.col ≤ (span s s').length) && last.all (fun c => c == ' ' || c == '\t') &&
+    last.contains '\t'
+
+/-- What may follow a tab-led line at the stream level: the end of input, a `#`, or one of the
+    scanner's `streamTabNext` characters. -/
+def tabNextOk : List Char → Bool
+  | c :: _ => c == '#' || (c == '{' || c == '[' || c == '}' || c == ']' || c == '"' || c == '\'' ||
+      c == '!' || c == '&' || c == '*')
+  | [] => true
+
+/-- **Declared deviation (§6.1 at the stream level).**  The scanner refuses a tab-led line before a
+    plain or block scalar where no block is open; YAML 1.2.2 allows it.  The trace grammar's
+    document-level nodes (`n = 0`) carry the scanner's reading. -/
+def TopTabOk (n : Nat) (s s' : SurfPos) : Prop :=
+  n = 0 → lineTabLed s s' = true → tabNextOk s'.chars = true
+
+lemma TopTabOk.of_next {n : Nat} {s s' : SurfPos} (h : tabNextOk s'.chars = true) : TopTabOk n s s' :=
+  fun _ _ => h
+
+instance (n : Nat) (s s' : SurfPos) : Decidable (TopTabOk n s s') := by unfold TopTabOk; infer_instance
+
+lemma TopTabOk.of_same {n : Nat} {s : SurfPos} : TopTabOk n s s := fun _ h => by
+  simp [lineTabLed, span] at h
+
+lemma TopTabOk.of_succ {n : Nat} {s s' : SurfPos} : TopTabOk (n + 1) s s' :=
+  fun h => absurd h (Nat.succ_ne_zero n)
+
 /-- Events of a tag lexeme: a verbatim `!<…>` names no handle (§6 Q4); a
 shorthand or non-specific tag uses its handle. Applied to the exact span of one
 `SCNsTagProperty`, never to a wider text. -/

@@ -208,7 +208,7 @@ lemma readTagAnchor : TFlowNode 0 .flowIn u0 u7 [Event.useTag "!", Event.defineA
             (gnot_anchor_of_head (by unfold isNsAnchorChar isNsChar; decide)))
           (by decide)))))
     (SSeparateLines.inline 0 u5 u6
-      (SSeparateInLine.whites u5 u6 (GPlus.mk _ _ _ (SSWhite.space _ 6) (GStar.nil _))))
+      (SSeparateInLine.whites u5 u6 (GPlus.mk _ _ _ (SSWhite.space _ 6) (GStar.nil _)))) (by first | exact nofun | exact fun _ => .of_same | exact fun _ => .of_succ | decide)
     (.plain 0 .flowIn u6 u7
       (SNsPlainMultiLine.mk 0 .flowIn u6 u7 u7
         (SNsPlainOneLine.mk .flowIn u6 u7 u7
