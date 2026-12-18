@@ -60933,6 +60933,44 @@ All 6 clear to the end; none stops again.  `P287.g2` holds `a: b⏎c: d`, `a:⏎
 
 **NEXT — the 5 on the key's side read, then the `:` park at a level's column.**  (1) `? a: b⏎: c` and its four: read which side of `KeyOwed` / `PropOwed` holds, one by one, before a count is predicted.  (2) `a:⏎b: c`: the content step at a level's column behind a `:` park (the park closes on an empty node, as items 699 and 700 did for `:` and `-`).  (3) The 4 `-` at a key's column: the design decision.  (4) The property side (109).
 
+### Item 710 (2026-12-17)
+
+**The walk reads `ColonKey`'s own sides at a `:` whose key is not inherited (`P287.keyColonB`, `colonKey_of_noColon` restated); the 5 stops on the key's side were the checker's, not a lemma's; the 627 accepted inputs PRICED again (`P287.g1`): 228 clear.**  Test file only; full build green, 2673 jobs.
+
+**The mandate.**  Item 709's NEXT (1): "`? a: b⏎: c` and its four: read which side of `KeyOwed` / `PropOwed` holds, one by one, before a count is predicted."  Read first, then predicted.
+
+**The reading before the edit.**  The 5 (`a: b⏎: c`, `? a⏎: b⏎: c`, `a:⏎  b: c⏎: d`, `? a: b⏎: c`, `? a⏎ b⏎: c`) stop at a scalar that is no key, whose next step is a `:` on a later line.  At each: no side of `KeyOwed` or `PropOwed` is in play (`noPropKeyB` up, the scalar's step clear on its content side); the step leaves `simpleKeyAllowed` down and the next preprocess hands a `:`, so the walk's `keyOkB` asked for the key's state.  But at that `:` the preprocess saves the key at the `:` itself (a line start) — `ColonKey`'s third side holds outright.  The walk's test was "no `:` next", coarser than `ColonKey`.
+
+**Predictions** (written after that reading, before any edit).  P1: no library edit; no pin moves.  P2: "content: the key's side" 5 to 0.  P3: clear 223 to between 224 and 228; those that stop again stop at a "colon: …" row.  P4: 6 or fewer test sites.  P5: no other row shrinks.
+
+**What is built.**  `P287.keyColonB sc`: the preprocess hands a `:` whose key is saved before it and possible, with no `?` pending on another line.  `colonKey_of_noColon` takes `keyColonB sc = false` and pays `ColonKey` by the side that fails (no `:`; self-saved; no key possible; `?` on another line).  `stepOkB` and `keyOkB` read `!keyColonB` where they read `!preB · ':'` (5 sites).  `P710` pins `keyColonB` at three states.  No library declaration changes.
+
+**The reading** (`P287.g1`).
+
+| first stop | item 709 | item 710 |
+|---|---:|---:|
+| clear to the end | 223 | 228 |
+| content: the key's side | 5 | 0 |
+| every other row | unchanged | |
+
+All 5 clear to the end.  The control `stop "? a: b⏎: c" == "content: the key's side"` is removed from `g2`: no input I hold takes that row now; the row's code stays.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | no library edit; no pin moves | HELD |
+| P2 | 5 to 0 | HELD |
+| P3 | 224 to 228; the rest stop at a `:` | HELD at the bound — 228, none stops again |
+| P4 | 6 or fewer test sites | HELD — 5 sites and the lemma |
+| P5 | no other row shrinks | HELD |
+
+**Not done.**  `a:⏎b: c` (1), the 4 `-` at a key's column, the property side (109), the directive (53) and flow (232) arms.  No statement over all inputs.  "content: the key's side" has no control input.
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  Axioms: `P287.colonKey_of_noColon`, `P287.step_sound`, `P287.gap_of_walk` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — the `:` park at a level's column, then the `-` at a key's column.**  (1) `a:⏎b: c`: the content step at a level's column behind a `:` park; the park closes on an empty node, as items 699 and 700 did for `:` and `-`.  (2) The 4 `-` at a key's column (`a:⏎- b`): the scanner opens no level for the sequence; the design decision goes to the owner first.  (3) The property side (109).  (4) The directive (53) and flow (232) arms.
+
 ### Item 711 (2026-12-17)
 
 **`IffGap.scans` at `tabInIndentation` STATED per raising site of the scanner and TESTED (`P711`): `ScansAtTab σ` for eight sites, and the reduction `scansAt_tab_of_sites : (∀ σ, ScansAtTab σ) → ScansAt 0` PROVED.  No site is proved; the 461 tab refusals of item 660's four rosters are read by site.**  Test file only; full build green, 2673 jobs.
@@ -60970,6 +61008,6 @@ Of the 423 `land` cases, 421 are refused on the seed (the first step, no block o
 
 **Not done.**  No `ScansAtTab σ` is proved, so `ScansAt 0` is not.  The other 38 reached constructors are not stated per site.  The byte order mark has no constructor of its own (it is refused as `unexpectedChar`, with every other unexpected character); its statement is a site of that constructor and is not written.
 
-**Gates.**  `lake build` exit 0, 2673 jobs, 22 warnings.  No pin moved.  Axioms: `P711.scansAt_tab_of_sites` depends on `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65553/65553; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes with no `✗`; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  710 is declared as a gap for the key lane.
+**Gates.**  `lake build` exit 0, 2673 jobs, 22 warnings.  No pin moved.  Axioms: `P711.scansAt_tab_of_sites` depends on `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65553/65553; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes with no `✗`; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **NEXT — `ScansAtTab .land` on the seed.**  421 of 461.  (1) State the scanner's side over all inputs: a seed refused at the landing has a tab-led first content line whose next character fails `tabNextOk` (from `skipToContentWs_tab_stream_level`).  (2) State the grammar's side: no member has one (item 690 generalized from `⇥a`), and instantiate it on the 421 before proving.  (3) Then `keyPost` (31), on item 692's premise.
