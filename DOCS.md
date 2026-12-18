@@ -61288,3 +61288,52 @@ So the stream derivation ends `In` (`stuck`), and no `In` position is the end of
 **Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  Axioms: `P287.gap_of_walk`, `P287.ksClear_sound`, `P717.traceFlowKey` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  718 is declared as a gap for the tab lane.
 
 **NEXT — the property side.**  (1) The property side (110): the first stops by cause (anchor, tag, alias; at a line's start, on a park's line, as a key), read before a count is predicted.  (2) The directive arm (53).  (3) The compact flow key (`- [a]: b`).  (4) The `-` at a key's column (item 715's option 1).
+
+### Item 720 (2026-12-18)
+
+**`ContentResidue`'s property side carries `PropLast` (one statement, its one producer); the first property of a run PAID off the scanner's states; the 627 accepted inputs PRICED again (`P287.g1`): 547 clear.**
+
+**The mandate.**  Item 719's NEXT (1): "The property side (110): the first stops by cause (anchor, tag, alias; at a line's start, on a park's line, as a key), read before a count is predicted."
+
+**Predictions** (written before the reading).  P1: right of the top level ≥ 70 of 110.  P2: a `&` / `!` behind the scanner's position with no white between at ≤ 15.  P3: with the side lifted there, ≥ 60 of the 110 clear.  P4: aliases ≤ 20.  After the reading — P5: one library statement, one producer site, no new declaration, no pin.  P6: clear 545 ± 3.  P7: test sites to restate ≤ 6.
+
+**The reading.**  The 110: `&` 47, `!` 61, `*` 0; all right of the top level (`ContentResidue`'s side, none on `ContentStayResidue`'s); at 108 nothing of a property stands behind the scanner's position, at 2 a `&` / `!` is inside a plain scalar's text.  A priced walk with the side lifted: 545 clear.
+
+**The finding.**  The side read `(c = '&' ∨ c = '!' ∨ c = '*') ∧ ∃ n sp_p sp_scan ev_p, ScannerSurfCorr sc sp_scan ∧ TCNsProperties n .flowOut sp_p sp_scan ev_p` with `sp_p` free: a surface position whose text is a property followed by the scanner's rest witnesses it at every state, so the side held before every `&` / `!` / `*` and nothing a state decides refuted it.  Its one producer is `content_of_park`'s `pendingProps` arm, and that park holds `PropLast sc` since item 698.
+
+**What is built.**  `ContentResidue`'s third side gains the conjunct `PropLast sc` — a projection of the scanner's tokens; `content_of_park` pays it from the park.  No new declaration.  In the walk, `contentClearB` right of the top level asks `c` is no `&` / `!` / `*` or `!P281.propLastB sc`; `contentClear_sound` refutes the side off it.  `P720`: 24 rows of mine; `P720.traceProp`: the events of `a: &x b` are a trace, no premise.
+
+**The reading after** (`P287.g1`).
+
+| first stop | item 719 | item 720 |
+|---|---:|---:|
+| clear to the end | 459 | 547 |
+| content: property or alias | 110 | 11 |
+| content: the key's side | 0 | 5 |
+| directive | 53 | 54 |
+| content: under the floor or behind a tab | 0 | 2 |
+| content: at or left of the top level | 0 | 1 |
+| indicator -: at its level behind a separator | 0 | 1 |
+| colon: self-saved behind a separator | 0 | 1 |
+| flow: the base close | 1 | 1 |
+| indicator -: no level of its kind at its column | 4 | 4 |
+
+The 11 left are a second property behind a run (`&a !t x`'s `!t`), where the side holds and is to be consumed.  The 5 on the key's side are a key behind a property (`&a a: b`, `a: !t⏎  b: c`).  `P720`: the first property clears at a line's start, on a `:` / `-` / `---` park's line, on a later line, before a flow collection, with no node (16 rows).
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | right ≥ 70 | HELD — 110 |
+| P2 | behind a property ≤ 15 | HELD — 2, and those inside a plain scalar |
+| P3 | ≥ 60 clear | HELD — 86 priced, 88 built |
+| P4 | aliases ≤ 20 | HELD — 0: an alias is never a first stop in the corpus |
+| P5 | one statement, one site, no pin | HELD |
+| P6 | 545 ± 3 | HELD — 547 (the 2 inside a plain scalar clear as well: the scanner's last token is no property there) |
+| P7 | test sites ≤ 6 | HELD — 0 beside the walk's own two |
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved (no declaration added; one statement narrowed).  Axioms: `content_of_park`, `P287.gap_of_walk`, `P287.contentClear_sound`, `P720.traceProp` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation 65560/65560, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  718 stays declared as a gap for the tab lane.
+
+**Not done.**  The second property behind a run (11).  The key behind a property (5).  `ContentStayResidue` still bans `&` / `!` outright at or left of the top level (no corpus first stop is there).  The directive arm (54), the compact flow key (1), the 4 `-` at a key's column, the 5 single stops.  No statement over all inputs.
+
+**NEXT — the property run's second property and the key behind a property.**  (1) The 11: the content step of a second property off the property park (`ContentPark.props` with a property character), read before stated.  (2) The 5 on the key's side behind a property.  (3) The directive arm (54).  (4) The compact flow key.  (5) The `-` at a key's column (item 715's option 1).

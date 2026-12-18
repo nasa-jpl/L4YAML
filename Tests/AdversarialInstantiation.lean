@@ -37360,7 +37360,8 @@ lemma realLast_of {sc : ScannerState} (h : realLastB sc = true) : RealLast sc :=
 /-- `ContentOwed` refuted off the states, by its side. -/
 def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
   if decide (p.currentIndent < (p.col : Int)) then
-    (sc.offset == 0 || !P269.nodeLastB sc) && c != '&' && c != '!' && c != '*' && P278.noTabB p &&
+    (sc.offset == 0 || !P269.nodeLastB sc) && ((c != '&' && c != '!' && c != '*') || !P281.propLastB sc) &&
+      P278.noTabB p &&
       decide (L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ p.col)
   else
     !sc.allowDirectives && realLastB sc && c != '&' && c != '!' &&
@@ -37373,18 +37374,22 @@ lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
   · rename_i hr
     simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
       Bool.not_eq_true', decide_eq_true_eq] at h hr
-    obtain ⟨⟨⟨⟨⟨hf, h1⟩, h2⟩, h3⟩, ht⟩, hm⟩ := h
-    rintro (⟨-, ⟨_, _, _, _, _, h_off, h_last⟩ | hu | ⟨hc, -⟩⟩ | ⟨hl, -⟩)
+    obtain ⟨⟨⟨hf, h1⟩, ht⟩, hm⟩ := h
+    rintro (⟨-, ⟨_, _, _, _, _, h_off, h_last⟩ | hu | ⟨hc, ⟨t, ht', hv⟩, -⟩⟩ | ⟨hl, -⟩)
     · rcases hf with hf | hf
       · omega
       · exact P269.not_nodeLast_of hf h_last
     · rcases hu.landing (L4YAML.Proofs.TabIndentBridge.preprocess_input hp) with hu | hu
       · omega
       · exact P278.noTab_sound ht hu
-    · rcases hc with hc | hc | hc
-      · exact h1 hc
-      · exact h2 hc
-      · exact h3 hc
+    · rcases h1 with ⟨⟨h1, h2⟩, h3⟩ | h1
+      · rcases hc with hc | hc | hc
+        · exact h1 hc
+        · exact h2 hc
+        · exact h3 hc
+      · unfold P281.propLastB at h1
+        rw [ht'] at h1
+        cases hv' : t.val <;> simp_all [YamlToken.isNodeProperty]
     · omega
   · rename_i hr
     simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, Bool.not_eq_true', decide_eq_true_eq] at h hr
@@ -38079,9 +38084,14 @@ def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P1
 -- item 717: the walk takes the flow arm (`stepB`); 206 of the 232 that stopped at their first `[` / `{`
 -- clear; item 719: the open on its park's line owes `KS`, paid at the base close (`a: [b]`, `- [a]`):
 -- 24 of the 26 left clear, 1 stops at a later property, 1 at the close of a compact key (`- [a]: b`)
-def g1 : Bool := corpus == [("clear", 459),
-  ("content: property or alias", 110), ("directive", 53),
-  ("indicator -: no level of its kind at its column", 4), ("flow: the base close", 1)]
+-- item 720: `ContentResidue`'s property side carries `PropLast`; the first property of a run PAID off
+-- `!propLastB`: 88 of the 110 clear, 11 stop at a second property behind a run (`&a !t x`'s `!t`), 5 on
+-- the key's side behind a property, 6 further on
+def g1 : Bool := corpus == [("clear", 547), ("directive", 54),
+  ("indicator -: no level of its kind at its column", 4), ("flow: the base close", 1),
+  ("content: the key's side", 5), ("content: under the floor or behind a tab", 2),
+  ("content: property or alias", 11), ("content: at or left of the top level", 1),
+  ("indicator -: at its level behind a separator", 1), ("colon: self-saved behind a separator", 1)]
 def clearB (r : String) : Bool := walk ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
 def stop (r : String) : String := firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
 -- controls: clear inputs across the four arms; no fuel, no walk; each stop by an input that takes it
@@ -38103,7 +38113,7 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "?\n: " && clearB "a:\n  -\n: b" &&
   stop "?\n:\n: a" == "colon: self-saved behind a separator" &&
   clearB "[a]" && clearB "a: [b]" && stop "- [a]: b" == "flow: the base close" &&
-  stop "&x a: b" == "content: property or alias" && stop "*a" == "content: property or alias" &&
+  clearB "&x a" && stop "&x !t a" == "content: property or alias" &&
   stop "%YAML 1.2\n---\na" == "directive"
 #guard g1 && g2
 end P287
@@ -38258,6 +38268,28 @@ lemma traceFlowKey (tokens : Array (Positioned YamlToken)) (h : scan "[a]: b" = 
   P287.trace_of_walk (n := 28) (by native_decide) tokens h
 end P717
 
+/-! **Priority 720 (item 720): the first property of a run.**  `ContentResidue`'s property side asked a
+property run ending at the scanner's position from ANY surface position; it now carries `PropLast`
+(its one producer, `TPendingNodeF.pendingProps`, holds it), and the walk refutes it off the last
+token.  Read on rows of mine: a property at a line's start, on a park's line, before a key, a second
+property, a property with no node. -/
+namespace P720
+def rows : List String := [
+  "&a b", "!t b", "a: &x b", "- &a b", "--- &a b", "a:\n  &x b", "- !t\n  a", "&a\nb", "! a", "!!str a",
+  "&a [b]", "a: !t [b]", "&a: b", "a!b: c", "&a\n...", "&a",
+  "&a !t x", "!t &a x", "a: &x !t b", "&a a: b", "!!str a: b", "a: !t\n  b: c", "&a\n- b", "&a *b"]
+-- the first 16 clear (the first property of a run, wherever it stands); a second property behind a
+-- run stops on the side (it holds there); a key behind a property stops on the key's side
+#guard (rows.take 23).all (fun r => (scan r).toOption.isSome) && !(scan "&a *b").toOption.isSome &&
+  rows.map P287.stop == List.replicate 16 "clear" ++ List.replicate 3 "content: property or alias" ++
+    List.replicate 3 "content: the key's side" ++ ["clear", "content: property or alias"]
+/-- **`a: &x b`**: its events are a trace, no premise (the walk through a property). -/
+lemma traceProp (tokens : Array (Positioned YamlToken)) (h : scan "a: &x b" = .ok tokens) :
+    L4YAML.Proofs.Serialization.TraceOf.TraceOf "a: &x b"
+      (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents tokens) :=
+  P287.trace_of_walk (n := 32) (by native_decide) tokens h
+end P720
+
 namespace P702
 /-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
 def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (danglingNodePos? sc).isSome
@@ -38271,7 +38303,7 @@ def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (d
 end P702
 namespace P287Test
 def testGapWalk (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 719): 459 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 1 stops at the base close of a compact flow key, 110 at a property or alias, 53 at a directive, 4 at a `-` with no level of its kind at its column" P287.g1
+  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 720): 547 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 1 stops at the base close of a compact flow key, 11 at a second property behind a run, 5 on the key's side behind a property, 53 at a directive, 4 at a `-` with no level of its kind at its column" P287.g1
   check state "P287 G2 controls: 34 inputs clear across the content, `:`, `-` / `?` and marker arms, the `:` that resumes a mapping level behind a finished node, the `:` behind `---` and the `:` / `-` / `?` behind a `?` / `-` on an earlier line among them; no fuel, no walk; 11 inputs stop where named" P287.g2
 end P287Test
 namespace P281Test
