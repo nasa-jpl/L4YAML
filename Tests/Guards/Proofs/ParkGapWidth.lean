@@ -584,7 +584,7 @@ def expectedLadder : List String :=
    -- 2026-12-02 (item 552): dispatchBlockIndicators holders 151 → 152 — `key_step_coupled` (StreamBridge) holds `h_dispatch`.
    -- Item 597 (2026-12-09): `seqTop_refuted_at_colon_cleared` holds the `:` dispatch (+1 holder).
    -- Item 604: +2 holders — `IndentStackCover.dispatchBlockIndicators_cover_at` and `resume_cover_of_indicator`.
-   "scanNextToken_dispatchBlockIndicators holders=161 edge=1 chain=0",  -- item 655: +1, `ValueTail.dash_open`;   -- item 638: +1, in the whole-step walk of `ForbiddenFree.lean`;
+   "scanNextToken_dispatchBlockIndicators holders=162 edge=1 chain=0",  -- item 701: +1, `laterColonOk_of_scanValue`; item 655: +1, `ValueTail.dash_open`;   -- item 638: +1, in the whole-step walk of `ForbiddenFree.lean`;
    -- 2026-11-08 (item 459, review): dispatchContent holders 170 → 173 — `ScannerShape.dispatchContent_{anchor,alias,tag}_trace`.
    -- 2026-11-08 (item 464, S3 slice (3) first PR): dispatchContent holders 173 → 175 — `ScannerShape.dispatchContent_{doubleQuoted,singleQuoted}_trace`.
    -- 2026-11-12 (item 486, S3 slice (4) PR 1): dispatchContent holders 175 → 180 — `TraceOf/ContentBridge`'s three twins
@@ -599,7 +599,7 @@ def expectedLadder : List String :=
    -- 2026-12-06 (item 566, review): 199 → 200 — `TPendingNode.content_offset_pos` (StreamBridge) holds the content dispatch.
    -- 2026-12-07 (item 586): dispatchContent holders 201 → 203; preprocess holders 268 → 271, edge 19 → 20, chain 5 → 6 —
    -- `docEnd_landing_content`, `content_step_floor`, `content_of_depth0` (StreamBridge).
-   "scanNextToken_dispatchContent holders=214 edge=3 chain=1",  -- item 698: +1, `propLast_of_prop`; item 691: +1, `not_nodeLast_of_prop`; item 685: +1, `not_entryLast_of_content`; item 669: +1, `nodeLast_of_content`; item 655: +3, `ValueTail.content_walk`, `content_step`, `content_step_back`;   -- item 638: +1, in the whole-step walk of `ForbiddenFree.lean`;  -- item 635: +1, `keyScalar_of_dispatch`;  -- item 633: +1, `dispatchContent_quoted_possible`
+   "scanNextToken_dispatchContent holders=215 edge=3 chain=1",  -- item 701: +1, `dispatchContent_colon_peekAt`; item 698: +1, `propLast_of_prop`; item 691: +1, `not_nodeLast_of_prop`; item 685: +1, `not_entryLast_of_content`; item 669: +1, `nodeLast_of_content`; item 655: +3, `ValueTail.content_walk`, `content_step`, `content_step_back`;   -- item 638: +1, in the whole-step walk of `ForbiddenFree.lean`;  -- item 635: +1, `keyScalar_of_dispatch`;  -- item 633: +1, `dispatchContent_quoted_possible`
    -- 2026-11-12 (item 487, S3 slice (4) PR 2): preprocess holders 251 → 254 — `tailOf_preprocess_eq`, `contentLead_of_interior`, `accum_step_content_traceK`.
    -- 2026-11-13 (item 489): 254 → 255 — `accum_step_content_pairB` holds `h_preprocess`.
    -- 2026-11-14 (item 490): 255 → 256 — `accum_step_content_pairK` holds `h_preprocess`.
