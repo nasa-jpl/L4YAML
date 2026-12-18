@@ -37573,15 +37573,20 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
     · exact hr hlt
 
 /-- No key's state behind a property run, decided: directives allowed, no key saved, a key allowed,
-the indentation check pending, or no separator next. -/
+the indentation check pending, no separator next, or no property's token last (item 706). -/
 def noPropKeyB (sc : ScannerState) : Bool :=
-  sc.allowDirectives || !sc.simpleKey.possible || sc.simpleKeyAllowed || sc.needIndentCheck || !nextIsSepB sc
+  sc.allowDirectives || !sc.simpleKey.possible || sc.simpleKeyAllowed || sc.needIndentCheck || !nextIsSepB sc ||
+    !P281.propLastB sc
 lemma not_propKey {sp : SurfPos} {sc : ScannerState} (h : noPropKeyB sc = true) : ¬ PropKey sp sc := by
   simp only [noPropKeyB, Bool.or_eq_true, Bool.not_eq_true'] at h
   have key : ∀ ks, ¬ TKeyFramesOn true ks sp sc := by
     rintro ks ⟨_, _, _, _, _, _, _, _, -, -, -, -, -, -, -, hpos, -, hnd, -, -, hpr⟩
-    obtain ⟨-, -, hsep, hni, hska⟩ := hpr rfl
-    rcases h with (((h | h) | h) | h) | h
+    obtain ⟨-, -, hsep, hni, hska, t, ht, hp⟩ := hpr rfl
+    rcases h with ((((h | h) | h) | h) | h) | h
+    rotate_left 5
+    · unfold P281.propLastB at h
+      rw [ht] at h
+      cases hv : t.val <;> simp_all [YamlToken.isNodeProperty]
     · rw [h] at hnd; cases hnd
     · rw [h] at hpos; cases hpos
     · rw [h] at hska; cases hska
@@ -37855,12 +37860,12 @@ def tally (rows : List String) : List (String × Nat) := Id.run do
       m := P274.bump m (firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r))
   return m
 def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
--- the 627 accepted inputs (items 688 to 705): 217 clear to the end; item 705 passes the content
--- side of the 6 behind a finished node, which stop on the key's side (5) and at the next `:` (1)
+-- the 627 accepted inputs (items 688 to 706): 217 clear to the end; item 705 passes the content
+-- side of the 6 behind a finished node, item 706 their key's side: they stop at the next `:`
 def g1 : Bool := corpus == [("clear", 217),
-  ("content: property or alias", 109), ("directive", 53), ("content: the key's side", 10),
+  ("content: property or alias", 109), ("directive", 53), ("content: the key's side", 5),
   ("indicator -: no level of its kind at its column", 4), ("flow", 232),
-  ("colon: key at the top level", 1),
+  ("colon: key at the top level", 6),
   ("content: at or left of the top level", 1)]
 def clearB (r : String) : Bool := walk ((r.utf8ByteSize + 1) * 4) (scanSeed r)
 def stop (r : String) : String := firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r)
@@ -37869,7 +37874,7 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "- a" && clearB "- a: b" && clearB "--- a" && clearB "a\n..." && clearB "--- a\n...\n--- b" &&
   clearB "---\na: b\n..." && clearB "a:\n  b: c" &&
   !walk 0 (scanSeed "") && !walk 3 (scanSeed "a: b") && walk 4 (scanSeed "a: b") &&
-  stop "a: b\nc: d" == "content: the key's side" && stop "a:\nb: c" == "content: at or left of the top level" &&
+  stop "a: b\nc: d" == "colon: key at the top level" && stop "a:\nb: c" == "content: at or left of the top level" &&
   clearB "- a\n- b" && clearB "? a\n? b" && clearB "- a\n- b\n- c" && clearB "- a: b\n- c: d" &&
   clearB "-\n- a" && clearB "?\n? a" && clearB "- a\n-\n- b" &&
   stop "a:\n? b" == "indicator ?: at its level behind a separator" &&
@@ -37902,6 +37907,14 @@ def side (s : String) (n : Nat) : Option Bool :=
   side "a: b\nc" 3 == some true && side "a:\nb: c" 2 == some false && side "a" 0 == some true
 end P705
 
+namespace P706
+/-- `P287.noPropKeyB` at the state behind step `n` of `s`. -/
+def np (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map P287.noPropKeyB
+-- Refutable (item 706): behind the `b` of `a: b` (a key still saved, no property last) the key's state
+-- behind a property run is refuted; behind the `&x` of `&x a: b` it is not.
+#guard np "a: b\nc: d" 2 == some true && np "&x a: b" 0 == some false && np "a: &x b\nc: d" 2 == some false
+end P706
+
 namespace P702
 /-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
 def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (danglingNodePos? sc).isSome
@@ -37915,7 +37928,7 @@ def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (d
 end P702
 namespace P287Test
 def testGapWalk (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 705): 217 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 11 at a content step, 1 at a `:`, 4 at a `-` with no level of its kind at its column" P287.g1
+  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 706): 217 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 6 at a content step, 6 at a `:`, 4 at a `-` with no level of its kind at its column" P287.g1
   check state "P287 G2 controls: 34 inputs clear across the content, `:`, `-` / `?` and marker arms, the `:` that resumes a mapping level behind a finished node, the `:` behind `---` and the `:` / `-` / `?` behind a `?` / `-` on an earlier line among them; no fuel, no walk; 11 inputs stop where named" P287.g2
 end P287Test
 namespace P281Test
