@@ -40561,7 +40561,7 @@ lemma seedTab_of_refused {input : String} {e : ScanError}
   | comments _ _ h₁ => exact .comments _ _ (GStar_trans h₁ h1)
   | bom _ _ _ h₁ => exact .bom _ _ _ (GStar_trans h₁ h1)
 
-/-- The grammar's side, stated: no member reads `SeedTab`.  Not proved. -/
+/-- The grammar's side, stated: no member reads `SeedTab`.  Proved as `P716.seedTabOutside`. -/
 def SeedTabOutside : Prop := ∀ input, SeedTab input → ¬ ExactSurfaceLanguage input
 
 /-- `P711.ScansAtTab .land` at the seed, from the grammar's side. -/
@@ -40675,6 +40675,515 @@ namespace P714Test
 def testWhiteStop (state : IO.Ref TestCollector) : IO Unit := do
   check state "P714 G1 a tab line of white space or a comment is accepted and is not the twin" P714.g1
 end P714Test
+namespace P716
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.LandingTab
+open P265 (StreamX)
+open P713 (SeedTab TabStop SeedTabOutside)
+
+/-! Item 716: item 713's grammar side proved — no member reads `SeedTab` — so `P711.ScansAtTab .land`
+holds on the seed.  Every position is held at a line start before one stop (`In`), read off the
+library's `skipSep`; `TopTabOk` closes the flow node and the two block scalars, the grammar the rest. -/
+
+/-- A run of white space. -/
+abbrev White (W : List Char) : Prop := ∀ x ∈ W, x = ' ' ∨ x = '\t'
+
+lemma white_nil : White [] := fun _ hx => nomatch hx
+
+/-- What `skip` passed before a stop: some text, then the white run that leads the stop's line. -/
+lemma skip_lead : ∀ (cs : List Char) (b : Bool) (col : Nat) (q : List Char) (k : Nat),
+    skip b cs col = ⟨q, k⟩ → q ≠ [] →
+    ∃ L W, cs = L ++ W ++ q ∧ White W ∧ ((b = false ∧ L = [] ∧ k = col + W.length) ∨ W.length = k) := by
+  intro cs
+  induction cs with
+  | nil =>
+    intro b col q k h hq
+    have : skip b [] col = ⟨[], col⟩ := by cases b <;> rfl
+    rw [this] at h
+    injection h with h1 _
+    exact absurd h1.symm hq
+  | cons c cs ih =>
+    intro b col q k h hq
+    have push : ∀ b' col', skip b' cs col' = ⟨q, k⟩ → (b' = false → col' = 0) →
+        ∃ L W, c :: cs = L ++ W ++ q ∧ White W ∧
+          ((b = false ∧ L = [] ∧ k = col + W.length) ∨ W.length = k) := by
+      intro b' col' h' h0
+      obtain ⟨L, W, e, hw, hk⟩ := ih b' col' q k h' hq
+      refine ⟨c :: L, W, by simp [e], hw, .inr ?_⟩
+      rcases hk with ⟨hb, -, hk⟩ | hk
+      · rw [hk, h0 hb]; simp
+      · exact hk
+    cases b with
+    | false =>
+      simp only [skip] at h
+      by_cases h1 : c = ' ' ∨ c = '\t'
+      · simp only [h1, ↓reduceIte] at h
+        obtain ⟨L, W, e, hw, hk⟩ := ih false (col + 1) q k h hq
+        rcases hk with ⟨-, hL, hk⟩ | hk
+        · subst hL
+          refine ⟨[], c :: W, by simp [e], ?_, .inl ⟨rfl, rfl, by simp [hk]; omega⟩⟩
+          intro x hx
+          rcases List.mem_cons.1 hx with rfl | hx
+          · exact h1
+          · exact hw x hx
+        · exact ⟨c :: L, W, by simp [e], hw, .inr hk⟩
+      · simp only [h1, ↓reduceIte] at h
+        by_cases h2 : c = '\n' ∨ c = '\r'
+        · simp only [h2, ↓reduceIte] at h
+          exact push false 0 h (fun _ => rfl)
+        · simp only [h2, ↓reduceIte] at h
+          by_cases h3 : c = '#'
+          · simp only [h3, ↓reduceIte] at h
+            exact push true (col + 1) h (by simp)
+          · simp only [h3, ↓reduceIte] at h
+            injection h with h1 h2
+            subst h1; subst h2
+            exact ⟨[], [], by simp, white_nil, .inl ⟨rfl, rfl, rfl⟩⟩
+    | true =>
+      simp only [skip] at h
+      by_cases h2 : c = '\n' ∨ c = '\r'
+      · simp only [h2, ↓reduceIte] at h
+        exact push false 0 h (fun _ => rfl)
+      · simp only [h2, ↓reduceIte] at h
+        exact push true (col + 1) h (by simp)
+
+lemma indent_chars {n : Nat} {a b : SurfPos} (h : SIndent n a b) :
+    a.chars = List.replicate n ' ' ++ b.chars ∧ b.col = a.col + n := by
+  induction h with
+  | zero => simp
+  | succ n rest col s' _ ih =>
+    obtain ⟨e, hc⟩ := ih
+    simp only at e hc ⊢
+    exact ⟨by rw [e, List.replicate_succ]; simp, by omega⟩
+
+lemma whites_chars {a b : SurfPos} (h : GStar SSWhite a b) :
+    ∃ W, a.chars = W ++ b.chars ∧ White W ∧ b.col = a.col + W.length := by
+  induction h with
+  | nil => exact ⟨[], by simp, white_nil, rfl⟩
+  | cons _ _ _ h1 _ ih =>
+    obtain ⟨W, e, hw, hc⟩ := ih
+    cases h1 with
+    | space rest col =>
+      refine ⟨' ' :: W, by simpa using e, ?_, by simp only at hc ⊢; simp; omega⟩
+      intro x hx
+      rcases List.mem_cons.1 hx with rfl | hx
+      · exact .inl rfl
+      · exact hw x hx
+    | tab rest col =>
+      refine ⟨'\t' :: W, by simpa using e, ?_, by simp only at hc ⊢; simp; omega⟩
+      intro x hx
+      rcases List.mem_cons.1 hx with rfl | hx
+      · exact .inr rfl
+      · exact hw x hx
+
+/-- A stop behind a tab-led white run of its line, before a character the stream level does not
+take behind a tab. -/
+def TabKind (input : String) (q : SurfPos) : Prop :=
+  ∃ B W, input.toList = B ++ W ++ q.chars ∧ W.length = q.col ∧ '\t' ∈ W ∧ White W ∧
+    tabNextOk q.chars = false
+
+/-- The stop every reading of the input is held before: a mark, or a `TabKind` stop. -/
+def Dead (input : String) (q : SurfPos) : Prop :=
+  SepStop q ∧ q.chars ≠ [] ∧ (q.chars.head? = some '\uFEFF' ∨ TabKind input q)
+
+/-- A line start of the input with only white space, comments and breaks before the stop `q`. -/
+structure In (input : String) (q s : SurfPos) : Prop where
+  col : s.col = 0
+  skip : skipSep s = q
+  suf : s.chars <:+ input.toList
+
+variable {input : String} {q s t x : SurfPos}
+
+lemma lead (hq : q.chars ≠ []) (hI : In input q s) (ht : TabKind input q) :
+    ∃ L W, s.chars = L ++ W ++ q.chars ∧ W.length = q.col ∧ '\t' ∈ W ∧ White W := by
+  obtain ⟨B, W, hin, hl, htab, hw, -⟩ := ht
+  obtain ⟨L, W', e, hw', hk⟩ := skip_lead s.chars false s.col q.chars q.col hI.skip hq
+  have hk' : W'.length = q.col := by
+    rcases hk with ⟨-, -, hk⟩ | hk
+    · rw [hk, hI.col]; simp
+    · exact hk
+  obtain ⟨A, hA⟩ := hI.suf
+  have h1 : (A ++ L) ++ W' = B ++ W := by
+    apply List.append_cancel_right (bs := q.chars)
+    rw [← hin, ← hA, e]; simp
+  obtain ⟨-, h2⟩ := List.append_inj' h1 (hk'.trans hl.symm)
+  subst h2
+  exact ⟨L, W', e, hl, htab, hw⟩
+
+/-- The indentation of a line start does not reach a tab-led stop. -/
+lemma tab_no_ind {k : Nat} (hq : q.chars ≠ []) (hI : In input q s) (ht : TabKind input q)
+    (hi : SIndent k s q) : False := by
+  obtain ⟨L, W, e, -, htab, -⟩ := lead hq hI ht
+  obtain ⟨e2, -⟩ := indent_chars hi
+  have h : L ++ W = List.replicate k ' ' := List.append_cancel_right (e.symm.trans e2)
+  have hm : '\t' ∈ List.replicate k ' ' := by rw [← h]; exact List.mem_append_right _ htab
+  simp [List.mem_replicate] at hm
+
+lemma stop_of_skip (hI : In input q s) (hs : skipSep s = skipSep x) (hx : SepStop x) : x = q := by
+  rw [← skipSep_stop hx, ← hs]; exact hI.skip
+
+/-- An indicator or a node behind the indentation of a line start stands on a mark. -/
+lemma ind_stop {k : Nat} (hd : Dead input q) (hI : In input q s) (hi : SIndent k s x)
+    (hx : SepStop x) : x.chars.head? = some '\uFEFF' := by
+  have hxq := stop_of_skip hI (sindent_skip hi) hx
+  subst hxq
+  rcases hd.2.2 with h | ht
+  · exact h
+  · exact (tab_no_ind hd.2.1 hI ht hi).elim
+
+/-- **`TopTabOk` at work**: it is false from a line start to a tab-led stop. -/
+lemma not_topTab (hq : q.chars ≠ []) (hI : In input q s) (ht : TabKind input q) :
+    ¬ TopTabOk 0 s q := by
+  intro h
+  obtain ⟨L, W, e, hl, htab, hw⟩ := lead hq hI ht
+  obtain ⟨_, _, _, _, _, _, hno⟩ := ht
+  have hsp : span s q = L ++ W := LeafBridge.span_of_eq _ _ _ e
+  have hdrop : (L ++ W).drop ((L ++ W).length - q.col) = W := by rw [← hl]; simp
+  have hled : lineTabLed s q = true := by
+    simp only [lineTabLed, hsp, hdrop]
+    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true, beq_iff_eq]
+    exact ⟨⟨by rw [← hl]; simp, hw⟩, by simpa using htab⟩
+  rw [h rfl hled] at hno
+  cases hno
+
+lemma no_props {n : Nat} {c : YamlContext} {ev : List Event} (hd : Dead input q)
+    (h : TCNsProperties n c q t ev) : False := by
+  rcases hd.2.2 with hb | ⟨_, _, _, _, _, _, hno⟩ <;>
+    rcases props_head h with ⟨r, cl, rfl⟩ | ⟨r, cl, rfl⟩ <;>
+    first | simp at hb | simp [tabNextOk] at hno
+
+lemma props_stop {n : Nat} {c : YamlContext} {ev : List Event}
+    (h : TCNsProperties n c x t ev) : SepStop x := by
+  rcases props_head h with ⟨r, cl, rfl⟩ | ⟨r, cl, rfl⟩ <;> simp [SepStop]
+
+lemma bom_content {c : YamlContext} {a : SurfPos} (hb : a.chars.head? = some '\uFEFF')
+    (h : ContentHead c a) : False := by
+  obtain ⟨chars, col⟩ := a
+  cases chars with
+  | nil => simp at hb
+  | cons ch rest =>
+    simp only [List.head?_cons, Option.some.injEq] at hb
+    subst hb
+    simp only [ContentHead] at h
+    rcases h with ⟨hs, -⟩ | ⟨h3, -⟩ | h | h | h | h
+    · exact (plainSafe_nsChar hs).2.2.2 rfl
+    · rcases h3 with h | h | h <;> simp at h
+    all_goals simp at h
+
+lemma bom_node {n : Nat} {c : YamlContext} {a : SurfPos} {ev : List Event}
+    (hb : a.chars.head? = some '\uFEFF') (h : TFlowNode n c a t ev) : False := by
+  rcases node_head h with ⟨r, cl, rfl⟩ | ⟨r, cl, rfl⟩ | ⟨r, cl, rfl⟩ | hc
+  · simp at hb
+  · simp at hb
+  · simp at hb
+  · exact bom_content hb hc
+
+lemma bcomment_col {a b : SurfPos} (h : SBComment a b) : b.col = 0 ∨ b.chars = [] := by
+  cases h with
+  | «break» _ _ hb => cases hb <;> exact .inl rfl
+  | eof => exact .inr rfl
+
+lemma comments_col {s t : SurfPos} (h : GStar SLComment s t) (hs : s.col = 0 ∨ s.chars = []) :
+    t.col = 0 ∨ t.chars = [] := by
+  induction h with
+  | nil => exact hs
+  | cons _ _ _ h1 _ ih =>
+    apply ih
+    cases h1 with
+    | mk _ _ _ _ _ hb => exact bcomment_col hb
+
+lemma comments_suffix {s t : SurfPos} (h : GStar SLComment s t) : t.chars <:+ s.chars := by
+  induction h with
+  | nil => exact List.suffix_refl _
+  | cons _ _ _ h1 _ ih => exact ih.trans (slComment_suffix h1)
+
+lemma nonempty_of_skip (hq : q.chars ≠ []) (h : skipSep s = q) : s.chars ≠ [] := by
+  intro he
+  apply hq
+  rw [← h]
+  simp [skipSep, he, skip]
+
+lemma In.comments (hq : q.chars ≠ []) (hI : In input q s) (h : GStar SLComment s t) :
+    In input q t :=
+  have hk : skipSep t = q := (gstar_slComment_skip h).symm.trans hI.skip
+  ⟨(comments_col h (.inl hI.col)).resolve_right (nonempty_of_skip hq hk), hk,
+    (comments_suffix h).trans hI.suf⟩
+
+lemma In.ssl (hq : q.chars ≠ []) (hI : In input q s) (h : SSLComments s t) : In input q t := by
+  have hk : skipSep t = q := (sslComments_skip h).symm.trans hI.skip
+  refine ⟨?_, hk, (sslComments_suffix h).trans hI.suf⟩
+  have hcol := hI.col
+  cases h with
+  | startOfLine _ _ hc => exact (comments_col hc (.inl hcol)).resolve_right (nonempty_of_skip hq hk)
+  | withComment _ _ _ hb hc =>
+    refine (comments_col hc ?_).resolve_right (nonempty_of_skip hq hk)
+    cases hb with
+    | withSep _ _ _ _ _ he => exact bcomment_col he
+    | noSep _ he => exact bcomment_col he
+
+lemma no_seq {n : Nat} {ev : List Event} (hd : Dead input q) (hI : In input q s)
+    (h : TBlockSeqEntries n s t ev) : False := by
+  have key : ∀ {x y : SurfPos}, SIndent n s x → GLit '-' x y → False := by
+    intro x y hi hl
+    have hb := ind_stop hd hI hi (by cases hl; simp [SepStop])
+    cases hl
+    simp at hb
+  cases h <;> exact key ‹SIndent _ _ _› ‹GLit '-' _ _›
+
+lemma no_map {n : Nat} {ev : List Event} (hd : Dead input q) (hI : In input q s)
+    (h : TBlockMapEntries n s t ev) : False := by
+  have key : ∀ {x u : SurfPos} {e : List Event}, SIndent n s x → TBlockMapEntry n x u e → False := by
+    intro x u e hi he
+    have stop : SepStop x → x.chars.head? = some '\uFEFF' := ind_stop hd hI hi
+    cases he with
+    | explicit | explicitEmpty =>
+      have hl := ‹GLit '?' x _›
+      have hb := stop (by cases hl; simp [SepStop])
+      cases hl
+      simp at hb
+    | emptyKeyNode | emptyKeyEmpty =>
+      have hl := ‹GLit ':' x _›
+      have hb := stop (by cases hl; simp [SepStop])
+      cases hl
+      simp at hb
+    | implicitKeyNode | implicitKeyEmpty =>
+      cases ‹TImplicitKey _ _ _› with
+      | jsonKey _ _ _ _ hf _ => exact bom_node (stop (node_sepStop hf)) hf
+      | yamlKey _ _ _ hp _ =>
+        have hc := plain_contentHead hp
+        exact bom_content (stop (contentHead_sepStop hc)) hc
+  cases h <;> exact key ‹SIndent _ _ _› ‹TBlockMapEntry _ _ _ _›
+
+/-- A block scalar's indicator behind a separation from a line start. -/
+lemma no_lit (hd : Dead input q) (hI : In input q s) (hs : skipSep s = skipSep x)
+    (ht : TopTabOk 0 s x) (hh : SepStop x)
+    (hc : x.chars.head? = some '|' ∨ x.chars.head? = some '>') : False := by
+  have := stop_of_skip hI hs hh
+  subst this
+  rcases hd.2.2 with hb | hk
+  · rcases hc with h | h <;> rw [hb] at h <;> simp at h
+  · exact not_topTab hd.2.1 hI hk ht
+
+/-- A block node at a line start before the stop consumes comment lines only. -/
+lemma block {ev : List Event} (hd : Dead input q) (hI : In input q s)
+    (h : TBlockNode 0 .blockIn s t ev) : In input q t := by
+  have hq := hd.2.1
+  have opt1 : ∀ {u : SurfPos} {e : List Event},
+      TOpt (TSeq (Lift (SSeparate 0 .blockIn)) (TCNsProperties 0 .blockIn)) s u e → u = s := by
+    intro u e hp
+    cases hp with
+    | none => rfl
+    | some =>
+      cases ‹TSeq _ _ _ _ _›
+      obtain ⟨hi, _⟩ := ‹Lift _ _ _ _›
+      have hp := ‹TCNsProperties _ _ _ _ _›
+      have := stop_of_skip hI (sep_skip hi) (props_stop hp)
+      subst this
+      exact (no_props hd hp).elim
+  cases h with
+  | emptyNode => exact hI.ssl hq ‹SSLComments _ _›
+  | flowInBlock =>
+    have hf := ‹TFlowNode _ _ _ _ _›
+    have ht := ‹TopTabOk _ _ _›
+    have := stop_of_skip hI (sep_skip ‹SSeparate 0 .flowOut _ _›) (node_sepStop hf)
+    subst this
+    rcases hd.2.2 with hb | hk
+    · exact (bom_node hb hf).elim
+    · exact absurd ht (not_topTab hq hI hk)
+  | blockMap =>
+    cases opt1 ‹TOpt _ _ _ _›
+    exact (no_map hd (hI.ssl hq ‹SSLComments _ _›) ‹TBlockMapEntries _ _ _ _›).elim
+  | blockSeq =>
+    cases opt1 ‹TOpt _ _ _ _›
+    exact (no_seq hd (hI.ssl hq ‹SSLComments _ _›) ‹TBlockSeqEntries _ _ _ _›).elim
+  | blockLiteral | blockFolded =>
+    have hs := sep_skip ‹SSeparate 0 .blockIn _ _›
+    have ht := ‹TopTabOk _ _ _›
+    cases ‹TOpt _ _ _ _› with
+    | some =>
+      cases ‹TSeq _ _ _ _ _›
+      have hp := ‹TCNsProperties _ _ _ _ _›
+      have := stop_of_skip hI hs (props_stop hp)
+      subst this
+      exact (no_props hd hp).elim
+    | none =>
+      first
+        | (cases ‹SCLLiteral _ _ _›; exact (no_lit hd hI hs ht (by simp [SepStop]) (.inl rfl)).elim)
+        | (cases ‹SCLFolded _ _ _›; exact (no_lit hd hI hs ht (by simp [SepStop]) (.inr rfl)).elim)
+
+/-- No marker (`---`, `...`, `%`) stands at a line start before the stop. -/
+lemma no_marker (hd : Dead input q) (hI : In input q s) (hx : SepStop s)
+    (hne : s.chars.head? ≠ some '\uFEFF') : False :=
+  hne (ind_stop hd hI (.zero s) hx)
+
+lemma no_dirEnd (hd : Dead input q) (hI : In input q s) (h : SCDirectivesEnd s t) : False := by
+  apply no_marker hd hI <;> cases h <;> simp [SepStop]
+
+lemma no_docEnd (hd : Dead input q) (hI : In input q s) (h : SCDocumentEnd s t) : False := by
+  apply no_marker hd hI <;> cases h <;> simp [SepStop]
+
+lemma no_dir (hd : Dead input q) (hI : In input q s) (h : SLDirective s t) : False := by
+  apply no_marker hd hI <;> cases h <;> simp [SepStop]
+
+lemma any {ev : List Event} (hd : Dead input q) (hI : In input q s)
+    (h : TOpt TLAnyDocument s t ev) : In input q t := by
+  cases h with
+  | none => exact hI
+  | some =>
+    cases ‹TLAnyDocument _ _ _› with
+    | bare => cases ‹TLBareDocument _ _ _›; exact block hd hI ‹TBlockNode _ _ _ _ _›
+    | explicit => cases ‹TLExplicitDocument _ _ _›; exact (no_dirEnd hd hI ‹SCDirectivesEnd _ _›).elim
+    | directive =>
+      cases ‹TLDirectiveDocument _ _ _›
+      have key : ∀ {x : SurfPos} {e : List Event}, TLDirective s x e → False :=
+        fun h => no_dir hd hI h.1
+      cases ‹TLDirectiveRun _ _ _› with
+      | plain _ _ _ hp => cases hp with | mk _ _ _ _ _ h _ => exact (key h.1).elim
+      | yaml _ _ _ _ _ _ _ h₁ h₂ _ =>
+        cases h₁ with
+        | nil => exact (key h₂.1).elim
+        | cons _ _ _ _ _ h _ => exact (key h.1).elim
+
+lemma suffixes {ev : List Event} (hd : Dead input q) (hI : In input q s)
+    (h : TStar TLDocumentSuffix s t ev) : t = s := by
+  cases h with
+  | nil => rfl
+  | cons _ _ _ _ _ h1 _ => cases h1 with | mk _ _ _ h _ => exact (no_docEnd hd hI h).elim
+
+/-- Every document prefix of a `SeedTab` input ends at a line start before a stop. -/
+lemma seed (h : SeedTab input) {s₁ : SurfPos} (hp : SLDocumentPrefix ⟨input.toList, 0⟩ s₁) :
+    ∃ q, Dead input q ∧ In input q s₁ := by
+  obtain ⟨sp, hpre, hcol, j, sx, sw, c, hind, hx, hws, hc, hne, hlb, htop, hnw⟩ := h
+  obtain ⟨r, hr⟩ : ∃ r, sw.chars = c :: r := by
+    cases hsw : sw.chars with
+    | nil => rw [hsw] at hc; simp at hc
+    | cons d r => rw [hsw] at hc; simp at hc; exact ⟨r, by rw [hc]⟩
+  have hstop : SepStop sw := by
+    simp only [SepStop, hr]
+    refine ⟨?_, ?_, hne⟩
+    · rintro (rfl | rfl) <;> simp [isWhiteSpaceBool, isSpaceBool, isTabBool] at hnw
+    · rintro (rfl | rfl) <;> simp [isLineBreakBool, isLineFeedBool, isCarriageReturnBool] at hlb
+  have hne' : sw.chars ≠ [] := by rw [hr]; simp
+  have hno : tabNextOk sw.chars = false := by
+    have := htop rfl
+    rw [hr]
+    simp [tabNextOk, streamTabNext] at this ⊢
+    exact ⟨hne, this⟩
+  obtain ⟨e1, c1⟩ := indent_chars hind
+  obtain ⟨W1, e2, hw1, c2⟩ := whites_chars hws
+  have htab : '\t' ∈ W1 := by
+    cases W1 with
+    | nil =>
+      simp only [List.nil_append] at e2
+      rw [e2, hr] at hx
+      simp only [List.head?_cons, Option.some.injEq] at hx
+      subst hx
+      simp [isWhiteSpaceBool, isSpaceBool, isTabBool] at hnw
+    | cons d W =>
+      rw [e2] at hx
+      simp only [List.cons_append, List.head?_cons, Option.some.injEq] at hx
+      subst hx
+      simp
+  have hsk : skipSep sp = sw :=
+    (sindent_skip hind).trans ((gstar_sswhite_skip hws).trans (skipSep_stop hstop))
+  have kind : sp.chars <:+ input.toList → TabKind input sw := by
+    rintro ⟨B, hB⟩
+    refine ⟨B, List.replicate j ' ' ++ W1, ?_, by simp; omega, List.mem_append_right _ htab, ?_, hno⟩
+    · rw [← hB, e1, e2]; simp
+    · intro y hy
+      rcases List.mem_append.1 hy with hy | hy
+      · exact .inl (List.eq_of_mem_replicate hy)
+      · exact hw1 y hy
+  generalize hs0 : (⟨input.toList, 0⟩ : SurfPos) = s0 at hpre hp
+  have hs0c : s0.chars = input.toList := by rw [← hs0]
+  have hs0col : s0.col = 0 := by rw [← hs0]
+  cases hpre with
+  | comments _ _ hc0 =>
+    have hk := kind (hs0c ▸ comments_suffix hc0)
+    have hd : Dead input sw := ⟨hstop, hne', .inr hk⟩
+    have hI : In input sw s0 := ⟨hs0col, (gstar_slComment_skip hc0).trans hsk, hs0c ▸ List.suffix_refl _⟩
+    cases hp with
+    | comments _ _ h => exact ⟨sw, hd, hI.comments hne' h⟩
+    | bom rest col _ h =>
+      have := stop_of_skip hI rfl (by simp [SepStop])
+      subst this
+      exact (tab_no_ind hne' hI hk (.zero _)).elim
+  | bom rest col _ hc0 =>
+    simp only at hs0c hs0col
+    subst hs0col
+    have hsuf : rest <:+ input.toList := hs0c ▸ List.suffix_cons _ _
+    have hk := kind ((comments_suffix hc0).trans hsuf)
+    have hd : Dead input sw := ⟨hstop, hne', .inr hk⟩
+    have hI : In input sw ⟨rest, 0⟩ := ⟨rfl, (gstar_slComment_skip hc0).trans hsk, hsuf⟩
+    cases hp with
+    | bom _ _ _ h => exact ⟨sw, hd, hI.comments hne' h⟩
+    | comments _ _ h =>
+      have hd0 : Dead input ⟨'\uFEFF' :: rest, 0⟩ := ⟨by simp [SepStop], by simp, .inl rfl⟩
+      have hI0 : In input ⟨'\uFEFF' :: rest, 0⟩ ⟨'\uFEFF' :: rest, 0⟩ :=
+        ⟨rfl, skipSep_stop hd0.1, hs0c ▸ List.suffix_refl _⟩
+      exact ⟨_, hd0, hI0.comments hd0.2.1 h⟩
+
+/-- Every stream derivation from a `SeedTab` input ends at a line start before a stop. -/
+lemma stuck (hseed : SeedTab input) {a b : SurfPos} {ev : List Event} (h : StreamX a b ev)
+    (ha : a = ⟨input.toList, 0⟩) : ∃ q, Dead input q ∧ In input q b := by
+  induction h with
+  | single s s₁ s₂ s' e₁ e₂ hp hdoc hs =>
+    subst ha
+    obtain ⟨q, hd, hI⟩ := seed hseed hp
+    have hI2 := any hd hI hdoc
+    cases suffixes hd hI2 hs
+    exact ⟨q, hd, hI2⟩
+  | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ ih =>
+    obtain ⟨q, hd, hI⟩ := ih ha
+    cases hs1 with
+    | mk _ _ _ _ _ h1 _ => cases h1 with | mk _ _ _ h _ => exact (no_docEnd hd hI h).elim
+  | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp hdoc hs ih =>
+    obtain ⟨q, hd, hI⟩ := ih ha
+    have hI2 := hI.comments hd.2.1 hp
+    cases hdoc with
+    | some _ _ _ h => cases h; exact (no_dirEnd hd hI2 ‹SCDirectivesEnd _ _›).elim
+    | none => cases suffixes hd hI2 hs; exact ⟨q, hd, hI2⟩
+
+/-- **Item 713's grammar side**: no member reads `SeedTab`. -/
+lemma seedTabOutside : SeedTabOutside := by
+  rintro input hs ⟨ev, col, h⟩
+  obtain ⟨q, hd, hI⟩ := stuck hs (.ofStream h) rfl
+  exact nonempty_of_skip hd.2.1 hI.skip rfl
+
+
+/-- **`P711.ScansAtTab .land` on the seed**, with no premise left. -/
+lemma scansAt_seed {input : String} {e : ScanError}
+    (he : scanNextToken (P711.seed input) = .error e) (hk : e.ctorIdx = 0)
+    (hs : P711.siteOf (P711.seed input) = .land) :
+    ¬ (ExactSurfaceLanguage input ∧ TraceWellFormed input) :=
+  P713.scansAt_seed_of_outside seedTabOutside he hk hs
+
+/-- The stop `skipSep` reaches from the start (behind one mark) is off column 0 and not one the
+stream level takes behind a tab: what `Dead`'s tab side needs, less the tab. -/
+def stopB (cs : List Char) : Bool :=
+  let cs := match cs with | '\uFEFF' :: r => r | _ => cs
+  let q := skipSep ⟨cs, 0⟩
+  !tabNextOk q.chars && q.col != 0
+
+def miss (rows : List String) : Nat :=
+  (rows.filter fun i => P713.seedTabB i.toList && !stopB i.toList).length
+
+/-- G1: at every roster row the twin of `SeedTab` holds (item 713's 421), `skipSep` reaches such a stop. -/
+def g1 : Bool := miss P260.probes == 0 && miss P260.gridRows == 0 && miss P260.corpus == 0 &&
+  miss P164.allWords == 0
+/-- G2: item 713's neighbours: such a stop at the eleven refused, and of the seven others only behind
+a space-led line (`⇥⏎␠a`): the tab is what `stopB` leaves out. -/
+def g2 : Bool := P713.rows.map (fun i => stopB i.toList) ==
+  List.replicate 11 true ++ [false, true, false, false, false, false, false]
+end P716
+namespace P716Test
+def testStop (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P716 G1 skipSep reaches a stop off column 0 the stream level does not take, at every row of the twin" P716.g1
+  check state "P716 G2 the neighbours of item 713 by that stop" P716.g2
+end P716Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -41409,6 +41918,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P711Test.testTabSites state
   P713Test.testSeedTab state
   P714Test.testWhiteStop state
+  P716Test.testStop state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
