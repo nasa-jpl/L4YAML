@@ -60748,3 +60748,44 @@ What the refutations taught: the close of a content park is taken on every arm o
 **Gates.**  `lake build` exit 0, 2673 jobs, 21 warning lines in the log (a grep count), none in `P703`; the ten gates, hygiene and `dead-census -- --check` agree; no pin moved; `check-closure-log` declares 702 (the key lane's) beside 700; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65548 / 65548; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms: `P703.laterColonTab_not_member` on `propext`, `Classical.choice`, `Quot.sound`; `P703.iffAt` and `P703.gap` add one `native_decide` (the parser's refusal).
 
 **NEXT — `? a⏎:⇥b` outside the language, then the second byte order mark.**  (1) `? a⏎:⇥b` proved outside `ExactSurfaceLanguage` for every trace on item 697's premise, the same way.  (2) The second byte order mark.  (3) Item 698's NEXT stands as written for the key lane.
+
+### Item 705 (2026-12-17)
+
+**The content step at an open level's column behind a finished node PAID off the frames' state (`contentStay_of_frames0`: the scanner holds a dangling node behind it, so item 702's guard is up and the content park owes no close); `ContentOwed` (by side: `ContentResidue` right of the top level, `ContentStayResidue` at or left of it) replaces `ContentResidue ∨ left` in the four gaps; the 627 accepted inputs PRICED again (`P287.g1`): 217 clear, the 6 behind a finished node pass their content side and stop on the key's.**  Full build green, 2673 jobs.
+
+**The mandate.**  Item 702's NEXT (1): "`a: b⏎c: d`: the content step behind a finished node at a mapping level's column produces `pendingContent` under the guard (the close is owed only when `danglingNodePos?` is `none`, which the saved key refutes)".  Answered for the frames' side; what refutes the guard is the scanner's own reading (`danglingPark_of_dispatch`), not the saved key.
+
+**Predictions** (written before any edit).  P1: 2 new definitions, 4 or fewer new lemmas, the four gaps' content clause and `FramesGap.gap` restated, no other statement.  P2: "content: behind a finished node" 6 to 0; clear 217 to between 219 and 223.  P3: "content: at or left of the top level" 1 and "content: the key's side" 5 do not shrink; no other row loses.  P4: 12 or fewer test sites broken.  P5: population pins only; dead census +6 or fewer.  P6: no scanner change, no index.
+
+**What is built.**  `danglingPred_of_nodeLast`: a node's last token is a predecessor that offers no slot (`StreamAccum.DanglingPred`).  `contentStay_of_frames0`: with directives off, `NodeLast sc`, `c` no `&` / `!`, and an open level at the landing's column, `danglingPark_of_dispatch` (over `preprocess_danglingPred`) gives `danglingNodePos? s' = some _`; the step's park is `pendingContent` with its close vacuous under item 702's guard, the stream by `accum_step_content_trace_out`, the white run and gate by `content_leaf_at` at index 0 or `content_end_gate`.  The rest is `ContentStayResidue sc s_prep c`: `sc.allowDirectives = true ∨ ¬ NodeLast sc ∨ c = '&' ∨ c = '!' ∨` no level at the column.  `contentOwed_of_frames0` splits by side over `content_of_frames0`; `ContentOwed` is its residue.  `FramesGap`, `FramesFlowGap`, `FramesKeyGap`, `FramesColonGap` state `ContentOwed` where they stated `ContentResidue ∨ (s_prep.col : Int) ≤ s_prep.currentIndent`; `FramesGap.gap` pays by `contentOwed_of_frames0`.  No scanner change; no index.
+
+**The reading** (`P287.g1`).
+
+| first stop | item 702 | item 705 |
+|---|---:|---:|
+| clear to the end | 217 | 217 |
+| content: behind a finished node | 6 | 0 |
+| content: the key's side | 5 | 10 |
+| colon: key at the top level | 0 | 1 |
+| every other row | unchanged | |
+
+The 6 pass the frames' side of their content step.  Five stop at the same step on the key's side; read on two of them (`a: b⏎c: d`, `a:⏎  b: c⏎d: e`): behind `a: b` the scanner still holds `b`'s saved key (`simpleKey.possible`), so `P287.noPropKeyB` cannot refute `PropKey` there, and `PropOwed` holds (the landing is on a later line).  `PropKey` is false there (no property run ends at a scalar) but states nothing a state decides.  One passes both sides and stops at its next `:`.  `P705` pins the content side on the scanner's states: clear at the `c` of `a: b⏎c: d` and at the `d` of `a:⏎  b: c⏎d: e`; owed at the `b` of `a:⏎b: c` (a `:` park, `¬ NodeLast`).
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 2 definitions, 4 or fewer lemmas, the gaps restated | HELD — 2 and 3 |
+| P2 | 6 to 0; clear 219 to 223 | HELD on the row; REFUTED on clear — 217: the key's side stops all but one, the `:` the last |
+| P3 | the two rows do not shrink; no other row loses | HELD |
+| P4 | 12 or fewer test sites | HELD — 4 in the test file, 1 example in `FrameSource` |
+| P5 | population only; dead census +6 or fewer | HELD — +5 |
+| P6 | no scanner change, no index | HELD |
+
+What the refutation taught: a step is clear only when both of its states are; the walk prices the first side that fails, so a row emptied on one side refills on the other.
+
+**Not done.**  No input clears.  `PropKey` behind a scalar is not refuted off the states (5 inputs, and the 5 before).  The `:` with its key at the top level (1).  The content step at a level's column behind a `:` park (`a:⏎b: c`, 1).  The 4 `-` at a key's column.  The property side, the directive and flow arms.  No statement over all inputs.
+
+**Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  Pins, all population counts: `DeadDeclarationCensus` population 14751 → 14756 (thm +3, def +2), unreached 6388 → 6393, A-campaign 1562 → 1567, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2344 → 2346, `scanNextToken_preprocess` decls 359 → 361; `ParkGapWidth` preprocess holders 359 → 361 (the two new step lemmas).  `FrameSource`: `BlockProducer` takes the landing right of the top level, which its example now needs to hand `ContentOwed`; its refutation stands (`decide`).  Axioms: the declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation 65548/65548; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  704 is declared as a gap for the tab lane.
+
+**NEXT — `PropKey` refuted off the states, then the `:` at the top level.**  (1) The key's state behind a property run carries `PropLast sc` (as `pendingProps` does since item 698), so `¬ PropLast` refutes `PropKey` behind a scalar: the 10 on the key's side.  (2) "colon: key at the top level" (1).  (3) The content step behind a `:` park at a level's column (`a:⏎b: c`).  (4) Item 702's NEXT (2) and (3) stand as written.

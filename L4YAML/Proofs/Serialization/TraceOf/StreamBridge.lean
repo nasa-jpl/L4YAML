@@ -3521,6 +3521,148 @@ lemma content_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c :
     rw [this] at hd; cases hd
   · exact .inr (.inl h)
 
+/-- A node's last token offers the run behind it no slot (item 705). -/
+lemma danglingPred_of_nodeLast {sc : ScannerState} (h : NodeLast sc) :
+    L4YAML.Proofs.StreamAccum.DanglingPred sc.tokens := by
+  obtain ⟨t, hb, ht⟩ := h
+  obtain ⟨ts, p, hts⟩ := Array.eq_push_of_size_ne_zero (xs := sc.tokens) (by
+    intro h; rw [Array.eq_empty_of_size_eq_zero h] at hb; cases hb)
+  rw [hts, Array.back?_push] at hb
+  obtain rfl := Option.some.inj hb
+  rw [hts]
+  apply L4YAML.Proofs.StreamAccum.danglingPred_push_real
+  · rcases ht with ht | ht | ht
+    · intro h; rw [h] at ht; cases ht
+    · rw [ht]; nofun
+    · rw [ht]; nofun
+  · rcases ht with ht | ht | ht
+    · cases hv : p.val <;> simp_all [YamlToken.isNodeBody, YamlToken.isNodeProperty]
+    · rw [ht]; rfl
+    · rw [ht]; rfl
+  · rcases ht with ht | ht | ht
+    · cases hv : p.val <;> simp_all [YamlToken.isNodeBody, YamlToken.offersNodeSlot]
+    · rw [ht]; rfl
+    · rw [ht]; rfl
+
+/-- **What the frames' state does not give a content step at or left of the top level** (item 705):
+directives still allowed (the seed, behind `...`), no finished node behind it, a property, or no open
+level at the landing's column. -/
+@[expose] def ContentStayResidue (sc s_prep : ScannerState) (c : Char) : Prop :=
+  sc.allowDirectives = true ∨ ¬ NodeLast sc ∨ c = '&' ∨ c = '!' ∨
+    (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = false
+
+/-- **What a content step is owed on** (item 705): right of the top level `ContentResidue`, at or
+left of it `ContentStayResidue`. -/
+@[expose] def ContentOwed (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
+  (s_prep.currentIndent < (s_prep.col : Int) ∧ ContentResidue sp_start sc s_prep c) ∨
+    ((s_prep.col : Int) ≤ s_prep.currentIndent ∧ ContentStayResidue sc s_prep c)
+
+/-- **The content step at an open level's column behind a finished node** (item 705; `a: b⏎c: d`'s
+`c`): the scanner holds a dangling node behind it (`danglingPark_of_dispatch`), so the content park
+owes no close; the rest is `ContentStayResidue`. -/
+lemma contentStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : ContentStep s_prep s' c) :
+    TFrames0At sp_start sc s' ∨ ContentStayResidue sc s_prep c := by
+  by_cases h_dir : sc.allowDirectives = true
+  · exact .inr (.inl h_dir)
+  by_cases h_last : ¬ NodeLast sc
+  · exact .inr (.inr (.inl h_last))
+  replace h_last := Classical.not_not.mp h_last
+  by_cases h_amp : c = '&'
+  · exact .inr (.inr (.inr (.inl h_amp)))
+  by_cases h_bang : c = '!'
+  · exact .inr (.inr (.inr (.inr (.inl h_bang))))
+  by_cases h_op : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = false
+  · exact .inr (.inr (.inr (.inr (.inr h_op))))
+  replace h_op := Bool.not_eq_false _ ▸ h_op
+  refine .inl ?_
+  obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp, h_e, h_base, h_mono, h_ls⟩ := hT
+  have hnb := h_c.not_boundary
+  have h_lsc := lineStart_of_content h0 h_pre h_c
+  obtain ⟨h_dp, h_not_doc, h_dispatch⟩ := h_c
+  have hp : p = [] := by
+    cases hP with
+    | noPending _ _ _ _ _ hd => exact absurd hd h_dir
+    | pendingDocEnd _ _ _ _ _ _ hd => exact absurd hd h_dir
+    | pendingDirective =>
+      have : sc.directivesPresent = false := by
+        rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ h_pre]; exact h_dp
+      rw [h_bdp rfl] at this; cases this
+    | _ => rfl
+  subst hp
+  generalize h_ad : (if s_prep.allowDirectives then
+    { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) = s_ad
+      at h_not_doc h_dispatch
+  replace h_ad := h_ad.symm
+  obtain ⟨sp_prep, hcorr_prep⟩ :=
+    L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc sp_scan h_corr s_prep c h_pre
+  have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
+  have h_depth : s_ad.flowLevel = 0 := by rw [h_ad]; split <;> exact h_fl
+  have hcorr_ad : ScannerSurfCorr s_ad sp_prep := by
+    rw [h_ad]; exact corr_of_allowDirectives_update hcorr_prep
+  have hpeek : s_ad.peek? = some c := by
+    rw [h_ad]
+    have := preprocess_some_peek h_pre
+    split <;> exact this
+  have h_nd : s_ad.allowDirectives = false := by
+    rw [h_ad]; exact allowDirectives_update_false _
+  have h_tok : s_ad.tokens = s_prep.tokens := by rw [h_ad]; split <;> rfl
+  have h_ind : s_ad.indents = s_prep.indents := by rw [h_ad]; split <;> rfl
+  have h_col : s_ad.col = s_prep.col := by rw [h_ad]; split <;> rfl
+  obtain ⟨sp_a, arm⟩ := contentArm_of_dispatch s_ad sp_prep c hcorr_ad hpeek h_not_doc (fun h => by omega) h_dispatch
+  have hcorr' := ContentArm_corr arm
+  have hS_ad : TSLYamlStream sp_start s_ad sp_blockT ev_c ev [] :=
+    ⟨hS.stream, by rw [h_tok]; exact (preprocess_goOut h_pre).trans hS.events⟩
+  have h_fl' : s'.inFlow = false := by
+    unfold ScannerState.inFlow
+    rw [L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ h_dispatch, h_depth]; rfl
+  have h_dn : danglingNodePos? s' ≠ none := by
+    rw [L4YAML.Proofs.StreamAccum.danglingPark_of_dispatch h_dispatch h_fl'
+      (by rw [h_tok]; exact L4YAML.Proofs.StreamAccum.preprocess_danglingPred (danglingPred_of_nodeLast h_last) h_pre)
+      (by rw [h_ind, h_col]; exact h_op)]
+    nofun
+  obtain ⟨ev_n, hpt, hdisj⟩ := accum_step_content_trace_out arm hcorr_ad hpeek h_depth h_dispatch
+  have h_nodir' : s'.allowDirectives = false :=
+    (L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd
+  have h_park : ∃ sp_gram, GStar SSWhite sp_gram sp_a ∧ (sp_gram = sp_a → s'.col ≠ 0 →
+      ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk s' ∧ s'.peek? = some '#')) := by
+    by_cases hq : c = '"' ∨ c = '\'' ∨ c = '|' ∨ c = '>' ∨ c = '*'
+    · exact ⟨sp_a, GStar.nil _, fun _ => content_end_gate hcorr_ad hpeek hq h_dispatch⟩
+    · obtain ⟨sp_gram, sp_res, -, hws, hg, hcorr_res⟩ :=
+        L4YAML.Proofs.Serialization.TraceOf.ContentBridge.content_leaf_at 0 hcorr_ad hpeek
+          (by unfold ScannerState.inFlow; rw [h_depth]; rfl) h_not_doc
+          h_amp (fun h => hq (.inr (.inr (.inr (.inr h))))) h_bang
+          (fun h => hq (.inr (.inr (.inl h)))) (fun h => hq (.inr (.inr (.inr (.inl h)))))
+          h_dispatch (Nat.zero_le _)
+      obtain rfl : sp_res = sp_a := ScannerSurfCorr_unique hcorr_res hcorr'
+      exact ⟨sp_gram, hws, hg⟩
+  obtain ⟨sp_gram, hws, hg⟩ := h_park
+  exact ⟨false, _, sp_a, _, _, _, ⟨hS.stream, by rw [hpt.goOut_at [], hS_ad.events]; simp⟩,
+    .pendingContent _ _ sp_gram _ (ev ++ ev_n) (fun h => absurd h h_dn) hws hg
+      (content_offset_pos hpeek h_not_doc h_dispatch) h_nodir' (nodeLast_of_content h_dispatch h_amp h_bang),
+    hcorr', nofun, (fun hd => by rw [h_nodir'] at hd; cases hd),
+    L4YAML.Proofs.IndentStackBase.dispatchContent_base h_dispatch
+      ((L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base).of_indents_eq h_ind),
+    L4YAML.Proofs.IndentStackMono.dispatchContent_mono h_dispatch
+      ((L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono).of_indents_eq h_ind),
+    h_lsc⟩
+
+/-- **The content step off the frames' depth-0 state, by its side** (item 705): right of the top
+level `content_of_frames0`, at or left of it `contentStay_of_frames0`. -/
+lemma contentOwed_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : ContentStep s_prep s' c) :
+    TFrames0At sp_start sc s' ∨ ContentOwed sp_start sc s_prep c := by
+  by_cases h_left : (s_prep.col : Int) ≤ s_prep.currentIndent
+  · exact (contentStay_of_frames0 hT h0 h_pre h_c).imp id fun h => .inr ⟨h_left, h⟩
+  · rcases content_of_frames0 hT h0 h_pre h_c with h | h | h
+    · exact .inl h
+    · exact .inr (.inl ⟨by omega, h⟩)
+    · exact absurd h h_left
+
 /-- The frames' state gives the fold's back: every level closed (`TResumeFrames.close`). -/
 lemma TFrames0.depth0 {sp_start : SurfPos} {sc : ScannerState} (h : TFrames0 sp_start sc) :
     TDepth0 sp_start sc := by
@@ -7777,7 +7919,7 @@ structure FramesGap (K BF : ScannerState → Prop) (input : String) : Prop where
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
         sc.directivesPresent = true) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
-        ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+        ContentOwed ⟨input.toList, 0⟩ sc s_prep c) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
         c = '-' ∨ c = '?' →
         IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c) →
@@ -7822,7 +7964,7 @@ lemma FramesGap.gap {K BF : ScannerState → Prop} {input : String} (g : FramesG
       by_cases hm : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
           sc.directivesPresent = true
       · by_cases hc : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
-            ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent
+            ContentOwed ⟨input.toList, 0⟩ sc s_prep c
         · by_cases hi : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
               IndicatorStep s_prep s' c → c = '-' ∨ c = '?' →
               IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c
@@ -7837,7 +7979,7 @@ lemma FramesGap.gap {K BF : ScannerState → Prop} {input : String} (g : FramesG
           obtain ⟨c, hc⟩ := Classical.not_forall.mp hc
           obtain ⟨hp, hc⟩ := Classical.not_imp.mp hc
           obtain ⟨hcs, hc⟩ := Classical.not_imp.mp hc
-          exact ((content_of_frames0 hT h0 hp hcs).resolve_right hc).back_step hT h_ok hp hcs.not_boundary
+          exact ((contentOwed_of_frames0 hT h0 hp hcs).resolve_right hc).back_step hT h_ok hp hcs.not_boundary
       · obtain ⟨s_prep, hm⟩ := Classical.not_forall.mp hm
         obtain ⟨c, hm⟩ := Classical.not_forall.mp hm
         obtain ⟨hp, hm⟩ := Classical.not_imp.mp hm
@@ -7860,7 +8002,7 @@ structure FramesFlowGap (K KF : ScannerState → Prop) (input : String) : Prop w
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
         sc.directivesPresent = true) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
-        ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+        ContentOwed ⟨input.toList, 0⟩ sc s_prep c) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
         c = '-' ∨ c = '?' →
         IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c) →
@@ -7970,7 +8112,7 @@ structure FramesKeyGap (K KR KS : ScannerState → Prop) (input : String) : Prop
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
         sc.directivesPresent = true) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
-        ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+        ContentOwed ⟨input.toList, 0⟩ sc s_prep c) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
         c = '-' ∨ c = '?' →
         IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c) →
@@ -8468,7 +8610,7 @@ structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
         sc.directivesPresent = true) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
-        ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+        ContentOwed ⟨input.toList, 0⟩ sc s_prep c) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
         c = '-' ∨ c = '?' →
         IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c) →
