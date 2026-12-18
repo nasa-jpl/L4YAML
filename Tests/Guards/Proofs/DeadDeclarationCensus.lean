@@ -344,8 +344,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-17 (item 705): the content step at an open level's column brings `danglingPred_of_nodeLast`,
 -- `contentStay_of_frames0`, `contentOwed_of_frames0` (thm +3) and `ContentStayResidue`, `ContentOwed`
 -- (def +2) in (unreached +5, A-campaign +5); each is read by the bridge; A-orphan unchanged.
+-- 2026-12-17 (item 709): the key's state right of the top level brings `levelsOf_head_width`,
+-- `keyFrames0_of_right` in (thm +2, unreached +2, A-campaign +2); each is read by the bridge.
 def expectedDeadCensus : String :=
-  "population=14756 thm=10706 def=2644 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6393 thm=4569 A-campaign=1567 A-orphan=88 C-api=1244 D-test-only=508 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14758 thm=10708 def=2644 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6395 thm=4571 A-campaign=1569 A-orphan=88 C-api=1244 D-test-only=508 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
