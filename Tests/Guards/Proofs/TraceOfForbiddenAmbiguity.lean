@@ -95,7 +95,7 @@ lemma dotsPlain_node : TBlockNode 0 .blockIn ⟨['a', '\n', '.', '.', '.'], 0⟩
 /-- `a⏎`, then the `[205] l-document-suffix` `...` — the scanner's reading. -/
 lemma traceOf_dotsMarker : TraceOf "a\n..." [Event.endDocument] := by
   have := TLYamlStream.single ⟨['a', '\n', '.', '.', '.'], 0⟩ _ ⟨['.', '.', '.'], 0⟩ ⟨[], 3⟩
-    [] [Event.endDocument] (.nil _)
+    [] [Event.endDocument] (.comments _ _ (.nil _))
     (.some _ _ _ (.bare _ _ _ (TLBareDocument.mk _ _ _ (docA _) (freeA _))))
     (.cons _ ⟨[], 3⟩ _ _ [] (TLDocumentSuffix.mk _ _ _ (SCDocumentEnd.mk []) (eofComments 3)) (.nil _))
   exact ⟨3, by simpa using this⟩
@@ -110,7 +110,7 @@ continuation `[211]` explicit-only keeps. -/
 lemma traceOf_dashesMarker : TraceOf "a\n---" [Event.beginDocument] := by
   have := TLYamlStream.implicitContinue ⟨['a', '\n', '-', '-', '-'], 0⟩ ⟨['-', '-', '-'], 0⟩ _
     ⟨[], 3⟩ ⟨[], 3⟩ [] [Event.beginDocument] []
-    (by simpa using (TLYamlStream.single _ _ _ _ [] [] (.nil _)
+    (by simpa using (TLYamlStream.single _ _ _ _ [] [] (.comments _ _ (.nil _))
       (.some _ _ _ (.bare _ _ _ (.mk _ _ _ (docA _) (freeA _)))) (.nil _)))
     (.nil _)
     (.some _ _ _ (TLExplicitDocument.withContent _ ⟨[], 3⟩ _ []
