@@ -3843,6 +3843,84 @@ lemma marker_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : 
       · exact fun _ => L4YAML.Proofs.LineOpenGuard.scanDocumentStart_simpleKeyAllowed _
       · exact fun _ => L4YAML.Proofs.LineOpenGuard.scanDocumentEnd_simpleKeyAllowed hok
 
+/-- **The `---` / `...` step off the frames' depth-0 state, behind a directive run as well** (item
+722): the fold's own marker step (`marker_of_depth0`, which reads the directive-run invariant) lifted
+by `TFrames0.of_depth0`: the marker leaves no level. -/
+lemma marker_of_frames0_run {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (hD : Depth0 sp_start sc) (hI : L4YAML.Proofs.DirectiveRuns.DirInv sc)
+    (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_m : MarkerStep s_prep s')
+    (h_nd : s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none) : TFrames0 sp_start s' := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, h_base, h_mono, -⟩ := hT
+  have h_base' := L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base
+  have h_mono' := L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono
+  refine TFrames0.of_depth0 (marker_of_depth0 hD hI h0 h_pre h_m h_nd)
+    (levelsOf_marker h_m h_base' h_mono') ?_ ?_ ?_
+  · rcases h_m with ⟨-, rfl⟩ | ⟨-, hok⟩
+    · exact L4YAML.Proofs.IndentStackBase.scanDocumentStart_base _ h_base'
+    · exact L4YAML.Proofs.IndentStackBase.scanDocumentEnd_base hok h_base'
+  · rcases h_m with ⟨-, rfl⟩ | ⟨-, hok⟩
+    · exact L4YAML.Proofs.IndentStackMono.scanDocumentStart_mono _ h_mono'
+    · exact L4YAML.Proofs.IndentStackMono.scanDocumentEnd_mono hok h_mono'
+  · rcases h_m with ⟨-, rfl⟩ | ⟨-, hok⟩
+    · exact fun _ => L4YAML.Proofs.LineOpenGuard.scanDocumentStart_simpleKeyAllowed _
+    · exact fun _ => L4YAML.Proofs.LineOpenGuard.scanDocumentEnd_simpleKeyAllowed hok
+
+/-- **The `%` step off the frames' depth-0 state** (item 722): `scanDirective` runs only where
+directives are allowed, where no level is open, and it keeps the stack; the fold's own step
+(`directive_of_depth0`) lifted by `TFrames0.of_depth0`.  What stays is the state behind it at a
+line's start with no key allowed. -/
+lemma directive_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
+    (hD : Depth0 sp_start sc) (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, '%'))) (h_col : s_prep.col = 0)
+    (hok : scanDirective s_prep = .ok s') :
+    TFrames0 sp_start s' ∨ (s'.col = 0 ∧ s'.simpleKeyAllowed = false) := by
+  by_cases h_ls : s'.col = 0 → s'.simpleKeyAllowed = true
+  · obtain ⟨-, -, -, -, -, -, -, -, -, -, h_lv, h_base, h_mono, -⟩ := hT
+    have hA : sc.allowDirectives = true :=
+      (L4YAML.Proofs.ScannerAllowDirectives.preprocess_preserves_allowDirectives sc s_prep _ h_pre).symm.trans
+        (L4YAML.Proofs.ScannerAllowDirectives.scanDirective_allowDirectives hok)
+    have h_base' := L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base
+    have h_mono' := L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono
+    have h_ind := L4YAML.Proofs.IndentStackBase.scanDirective_preserves_indents hok
+    have h_lvp : levelsOf s_prep = [] := by
+      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+      · have := h_lv hA
+        unfold levelsOf at this ⊢
+        rw [h]; exact this
+      · refine levelsOf_nil_of_top h_base' h_mono' (.inr ?_)
+        rcases Nat.lt_or_ge 1 s_prep.indents.size with hgt | hle
+        · exfalso
+          have hsz : sc.indents.size ≤ 1 := by
+            have := h_lv hA
+            unfold levelsOf at this
+            have hl := congrArg List.length this
+            simp at hl
+            omega
+          have h_le := L4YAML.Proofs.StreamAccum.preprocess_currentIndent_le h_pre h_mono h_base
+          have h1 : sc.currentIndent = -1 := by
+            have hp := h_base.size_pos
+            have h3 : sc.indents[0]'hp = { column := -1, isSequence := false } := by
+              have := h_base
+              rw [L4YAML.Proofs.IndentStackBase.SentinelBase, Array.getElem?_eq_getElem hp] at this
+              exact Option.some.inj this
+            have hb : sc.indents.back? = some (sc.indents[0]'hp) := by
+              rw [Array.back?_eq_getElem?, Array.getElem?_eq_getElem (by omega)]
+              congr 1; congr 1; omega
+            unfold ScannerState.currentIndent
+            rw [hb, h3]
+          omega
+        · exact hle
+    refine .inl (TFrames0.of_depth0 (directive_of_depth0 hD h0 h_pre h_col hok) ?_ ?_ ?_ h_ls)
+    · unfold levelsOf at h_lvp ⊢
+      rw [h_ind]; exact h_lvp
+    · unfold L4YAML.Proofs.IndentStackBase.SentinelBase at h_base' ⊢
+      rw [h_ind]; exact h_base'
+    · exact L4YAML.Proofs.IndentStackMono.Mono.of_indents_eq h_mono' h_ind
+  · obtain ⟨hc, hk⟩ := Classical.not_imp.mp h_ls
+    exact .inr ⟨hc, by simpa using hk⟩
+
 /-- The step dispatched a block indicator at the preprocessed cursor: no directive run is pending
 (`[209]`'s check stands before the dispatch) and the block-indicator dispatcher took the character. -/
 @[expose] def IndicatorStep (s_prep s' : ScannerState) (c : Char) : Prop :=
@@ -8041,7 +8119,9 @@ structure FramesGap (K BF : ScannerState → Prop) (input : String) : Prop where
   residue or at or left of the top level, a `-` / `?` on its residue or there, and every other step. -/
   block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → K sc →
-    ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
+    ((∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, '%')) → s_prep.col = 0 →
+        scanDirective s_prep = .ok s' → s'.col = 0 ∧ s'.simpleKeyAllowed = false) →
+      (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
         sc.directivesPresent = true) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
         ContentOwed ⟨input.toList, 0⟩ sc s_prep c) →
@@ -8086,6 +8166,14 @@ lemma FramesGap.gap {K BF : ScannerState → Prop} {input : String} (g : FramesG
   block := fun sc s' h_ok h0 h0' ⟨hD, hT, hK⟩ => by
     obtain ⟨h_t, h_k⟩ := g.block sc s' h_ok h0 h0' hD hT hK
     have h_t' : TFrames0 ⟨input.toList, 0⟩ s' := by
+      by_cases hdir : ¬ ∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, '%')) → s_prep.col = 0 →
+          scanDirective s_prep = .ok s' → s'.col = 0 ∧ s'.simpleKeyAllowed = false
+      · obtain ⟨s_prep, hdir⟩ := Classical.not_forall.mp hdir
+        obtain ⟨hp, hdir⟩ := Classical.not_imp.mp hdir
+        obtain ⟨hcol, hdir⟩ := Classical.not_imp.mp hdir
+        obtain ⟨hs, hdir⟩ := Classical.not_imp.mp hdir
+        exact (directive_of_frames0 hD hT h0 hp hcol hs).resolve_right hdir
+      replace h_t := h_t (Classical.not_not.mp hdir)
       by_cases hm : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
           sc.directivesPresent = true
       · by_cases hc : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
@@ -8124,7 +8212,9 @@ structure FramesFlowGap (K KF : ScannerState → Prop) (input : String) : Prop w
   seed : K (scanSeed input)
   block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → K sc →
-    ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
+    ((∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, '%')) → s_prep.col = 0 →
+        scanDirective s_prep = .ok s' → s'.col = 0 ∧ s'.simpleKeyAllowed = false) →
+      (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
         sc.directivesPresent = true) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
         ContentOwed ⟨input.toList, 0⟩ sc s_prep c) →
@@ -8240,7 +8330,9 @@ structure FramesKeyGap (K KR KS : ScannerState → Prop) (input : String) : Prop
   seed : K (scanSeed input)
   block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → K sc →
-    ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
+    ((∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, '%')) → s_prep.col = 0 →
+        scanDirective s_prep = .ok s' → s'.col = 0 ∧ s'.simpleKeyAllowed = false) →
+      (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
         sc.directivesPresent = true) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
         ContentOwed ⟨input.toList, 0⟩ sc s_prep c) →
@@ -8627,12 +8719,34 @@ lemma scanSeed_colonKey (input : String) : ColonKey ⟨input.toList, 0⟩ (scanS
   · exact .inr (.inr (.inl (by rw [h.2]; rfl)))
   · exact .inr (.inr (.inr (.inl (by rw [h]; exact h_key))))
 
+/-- The seed's keys are valid and its directive run is closed (`scan_inv`'s seed, named). -/
+lemma scanSeed_dirInv (input : String) :
+    L4YAML.Proofs.ScannerCorrectness.AllKeysValid (scanSeed input) ∧ L4YAML.Proofs.DirectiveRuns.DirInv (scanSeed input) := by
+  have hA0 := L4YAML.Proofs.DirectiveRuns.AllKeysValid_init input
+  have hI0 := L4YAML.Proofs.DirectiveRuns.DirInv_init input
+  unfold scanSeed
+  split
+  · have h_tok := L4YAML.Proofs.ScannerCorrectness.consumeBOM_preserves_tokens ((ScannerState.mk' input).emit .streamStart)
+    exact ⟨L4YAML.Proofs.ScannerCorrectness.AllKeysValid_mono _ _ hA0 (L4YAML.Proofs.ScannerCorrectness.consumeBOM_preserves_simpleKey _) (L4YAML.Proofs.ScannerCorrectness.consumeBOM_preserves_simpleKeyStack _)
+      (by simp [h_tok]) (fun i hi => by simp [h_tok]), L4YAML.Proofs.DirectiveRuns.DirInv_consumeBOM _ hA0 hI0⟩
+  · exact ⟨hA0, hI0⟩
+
 /-- Successful scanner prefixes from this input. A pending content park
 can promise closure from any stream start when its comment premise is
 impossible. Carry the source through both block and flow transitions. -/
 inductive ScanPrefix (input : String) : ScannerState → Prop where
   | seed : ScanPrefix input (scanSeed input)
   | step {s t} : ScanPrefix input s → scanNextToken s = .ok (some t) → ScanPrefix input t
+
+/-- A scan prefix's keys are valid and its directive runs are closed (item 722): the seed's, kept by
+every step. -/
+lemma dirInv_of_prefix {input : String} {sc : ScannerState} (path : ScanPrefix input sc) :
+    L4YAML.Proofs.ScannerCorrectness.AllKeysValid sc ∧ L4YAML.Proofs.DirectiveRuns.DirInv sc := by
+  induction path with
+  | seed => exact scanSeed_dirInv input
+  | step _ h_ok ih =>
+    exact ⟨L4YAML.Proofs.ScannerCorrectness.scanNextToken_preserves_AllKeysValid _ _ ih.1 h_ok,
+      L4YAML.Proofs.DirectiveRuns.DirInv_scanNextToken _ _ ih.1 ih.2 h_ok⟩
 
 /-- The key's state behind a property run (`&x`, `!t`), over the scanner's levels or below a mapping
 level at the key's column. -/
@@ -8739,8 +8853,9 @@ structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop
   block : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → PropColonKey ⟨input.toList, 0⟩ sc →
     ScanPrefix input sc →
-    ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
-        sc.directivesPresent = true) →
+    ((∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, '%')) → s_prep.col = 0 →
+        scanDirective s_prep = .ok s' → s'.col = 0 ∧ s'.simpleKeyAllowed = false) →
+      (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ MarkerStep s_prep s') →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
         ContentOwed ⟨input.toList, 0⟩ sc s_prep c) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
@@ -8785,10 +8900,17 @@ lemma FramesColonGap.framesKeyGap {KR KS : ScannerState → Prop} {input : Strin
   seed := ⟨.inr (scanSeed_colonKey input), .seed⟩
   block := fun sc s' h_ok h0 h0' hD hT ⟨hK, path⟩ => by
     obtain ⟨h_t, h_k⟩ := g.block sc s' h_ok h0 h0' hD hT hK path
-    refine ⟨fun hm hc hi => ?_, ?_, path.step h_ok⟩
-    · by_cases hk : ∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, ':')) →
+    refine ⟨fun hdir _ hc hi => ?_, ?_, path.step h_ok⟩
+    · by_cases hm : ¬ ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ MarkerStep s_prep s'
+      · obtain ⟨s_prep, hm⟩ := Classical.not_forall.mp hm
+        obtain ⟨c, hm⟩ := Classical.not_forall.mp hm
+        obtain ⟨hp, hm⟩ := Classical.not_imp.mp hm
+        exact marker_of_frames0_run hD (dirInv_of_prefix path).2 hT h0 hp (Classical.not_not.mp hm)
+          (dangling_none_of_step h_ok hp)
+      replace h_t := h_t hdir (Classical.not_not.mp hm)
+      by_cases hk : ∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, ':')) →
           IndicatorStep s_prep s' ':' → ColonOwed ⟨input.toList, 0⟩ sc s_prep
-      · exact h_t hm hc hi hk
+      · exact h_t hc hi hk
       · obtain ⟨s_prep, hk⟩ := Classical.not_forall.mp hk
         obtain ⟨hp, hk⟩ := Classical.not_imp.mp hk
         obtain ⟨his, hk⟩ := Classical.not_imp.mp hk
@@ -8823,18 +8945,6 @@ lemma FramesColonGap.framesKeyGap {KR KS : ScannerState → Prop} {input : Strin
       · exact .inr (.inl ⟨_, h⟩)
       · exact .inr (.inr (.inl h))
       · exact .inr (.inr (.inr (.inr h)))
-
-/-- The seed's keys are valid and its directive run is closed (`scan_inv`'s seed, named). -/
-lemma scanSeed_dirInv (input : String) :
-    L4YAML.Proofs.ScannerCorrectness.AllKeysValid (scanSeed input) ∧ L4YAML.Proofs.DirectiveRuns.DirInv (scanSeed input) := by
-  have hA0 := L4YAML.Proofs.DirectiveRuns.AllKeysValid_init input
-  have hI0 := L4YAML.Proofs.DirectiveRuns.DirInv_init input
-  unfold scanSeed
-  split
-  · have h_tok := L4YAML.Proofs.ScannerCorrectness.consumeBOM_preserves_tokens ((ScannerState.mk' input).emit .streamStart)
-    exact ⟨L4YAML.Proofs.ScannerCorrectness.AllKeysValid_mono _ _ hA0 (L4YAML.Proofs.ScannerCorrectness.consumeBOM_preserves_simpleKey _) (L4YAML.Proofs.ScannerCorrectness.consumeBOM_preserves_simpleKeyStack _)
-      (by simp [h_tok]) (fun i hi => by simp [h_tok]), L4YAML.Proofs.DirectiveRuns.DirInv_consumeBOM _ hA0 hI0⟩
-  · exact ⟨hA0, hI0⟩
 
 /-- **`scan_trace`, conditionally**: a successful scan's token events are a trace of the input,
 given the gap.  On `scan`'s tokens; `scanFiltered` drops placeholders, which carry no event. -/
