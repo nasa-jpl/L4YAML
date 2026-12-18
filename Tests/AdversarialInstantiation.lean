@@ -37971,6 +37971,79 @@ def rl (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map P287.realLas
   rl "a: &x\nb: c" 2 == some false && rl "a: b" 0 == some true
 end P712
 
+namespace P715
+open L4YAML L4YAML.Scanner
+/-! Item 715: the sequence at its key's column (`a:⏎- b`), PRICED.  The scanner opens no level for it;
+`scanBlockEntryValidate` reads "a sequence is open at this mapping's column" off the token array
+(`sameIndentSequenceOpen`).  The walk reads that test at every mapping level of every block state and
+classes each change by the step's character. -/
+/-- The scanner's own reading at a mapping level. -/
+def openAt (sc : ScannerState) (e : IndentEntry) : Bool :=
+  !e.isSequence && sameIndentSequenceOpen sc.tokens e.column
+structure R where
+  inputsOn : Nat := 0
+  onDash : Nat := 0
+  onOther : Nat := 0
+  offColon : Nat := 0
+  offOther : Nat := 0
+  dashAwNo : Nat := 0
+  dashNoOp : Nat := 0
+  dashAwOp : Nat := 0
+  dashNoNo : Nat := 0
+  statesOn : Nat := 0
+  states : Nat := 0
+  deriving Repr
+def walk (rows : List String) : R := Id.run do
+  let mut r : R := {}
+  for s in rows do
+    if (scan s).toOption.isNone then continue
+    let sts := P166.statesOf s
+    let mut ever := false
+    for (sc, s') in sts.zip (sts.drop 1) do
+      if sc.flowLevel != 0 then continue
+      r := { r with states := r.states + 1 }
+      if sc.indents.toList.any (openAt sc) then
+        ever := true; r := { r with statesOn := r.statesOn + 1 }
+      match scanNextToken_preprocess sc with
+      | .ok (some (p, c)) =>
+        if c == '-' && atMappingIndent p && s'.tokens.back?.map (·.val) == some .blockEntry then
+          let aw := nodeSlotAwaited p.tokens
+          let op := sameIndentSequenceOpen p.tokens (p.col : Int)
+          r := match aw, op with
+            | true, false => { r with dashAwNo := r.dashAwNo + 1 }
+            | false, true => { r with dashNoOp := r.dashNoOp + 1 }
+            | true, true => { r with dashAwOp := r.dashAwOp + 1 }
+            | false, false => { r with dashNoNo := r.dashNoNo + 1 }
+        for (e, e') in sc.indents.toList.zip s'.indents.toList do
+          if e == e' then
+            let a := openAt sc e; let b := openAt s' e
+            if !a && b then
+              if c == '-' then r := { r with onDash := r.onDash + 1 }
+              else r := { r with onOther := r.onOther + 1 }
+            if a && !b then
+              if c == ':' then r := { r with offColon := r.offColon + 1 }
+              else r := { r with offOther := r.offOther + 1 }
+      | _ => pure ()
+    if ever then r := { r with inputsOn := r.inputsOn + 1 }
+  return r
+def rowsAll := P113.allRows ++ P118.extraRows ++ P135.extraRows
+/-- Rows of mine: later entries, an empty entry, a later key, nesting on both sides, a dedent past the
+mapping, two keys each with a sequence, the sequence under `?`. -/
+def rows : List String := ["a:\n- b\n- c", "a:\n-\n- b", "a:\n- b\nc: d", "a:\n- b: c\n- d", "a:\n- b\nc:\n- d",
+  "a:\n  b:\n  - c\n  - d\ne: f", "- a:\n  - b\n  - c", "a:\n- - b\n- c", "? a\n:\n- b\n- c", "a:\n- b\n...\nc:\n- d",
+  "a:\n- b:\n  - c\n- d"]
+def proj (r : R) := (r.inputsOn, r.onDash, r.onOther, r.offColon, r.offOther, r.dashAwNo, r.dashNoOp, r.dashAwOp, r.dashNoNo)
+-- the 627 accepted inputs: 4 hold such a sequence (the 4 that stop at its `-`), on 7 of 1507 block states;
+-- the reading turns on at a `-` (4) and nowhere else, and never turns off while its level stays
+def g1 : Bool := proj (walk rowsAll) == (4, 4, 0, 0, 0, 4, 1, 0, 0) &&
+  ((walk rowsAll).statesOn, (walk rowsAll).states) == (7, 1507)
+-- my rows: on at a `-` (14) and nowhere else; off at a later key's `:` (2) and nowhere else; the `-` at a
+-- mapping's column stands behind an awaited slot (14), in an open sequence (7) or both (1), never neither
+def g2 : Bool := proj (walk rows) == (11, 14, 0, 2, 0, 14, 7, 1, 0) &&
+  ((walk rows).statesOn, (walk rows).states) == (40, 84)
+#guard g1 && g2
+end P715
+
 namespace P702
 /-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
 def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (danglingNodePos? sc).isSome
