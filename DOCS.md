@@ -61047,3 +61047,50 @@ Of the 423 `land` cases, 421 are refused on the seed (the first step, no block o
 **Gates.**  `lake build` exit 0, 2673 jobs.  Pins, all population counts: `DeadDeclarationCensus` population 14758 → 14763 (thm +4, def +1), unreached 6395 → 6400, A-campaign 1569 → 1574, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2347 → 2349, dispHolders 474 → 475, `scanNextToken_dispatchContent` decls 215 → 216, `scanNextToken_preprocess` decls 362 → 363; `ParkGapWidth` the same two holders (`danglingPark_of_dispatch_body` holds the dispatch, `preprocess_realPrev` the preprocess).  Axioms: the declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **NEXT — the `-` at a key's column, then the property side.**  (1) The 4 `-` at a key's column (`a:⏎- b`): the scanner opens no level for the sequence, so the frames have no level to hang its later entries on; options go to the owner before a statement is written.  (2) The property side (109): read the first stops by cause before a count is predicted.  (3) The directive (53) and flow (232) arms.
+
+### Item 713 (2026-12-17)
+
+**`P711.ScansAtTab .land` on the seed: the scanner's side PROVED (`P713.seedTab_of_refused`: a seed refused at the landing with the tab constructor reads `SeedTab` on the surface), the grammar's side STATED (`P713.SeedTabOutside`) and tested, not proved; the site is not closed; test file only, no library edit.**
+
+**The mandate.**  Item 711's NEXT: "`ScansAtTab .land` on the seed. 421 of 461. (1) State the scanner's side over all inputs … (2) State the grammar's side: no member has one (item 690 generalized from `⇥a`), and instantiate it on the 421 before proving. (3) Then `keyPost` (31), on item 692's premise."  This item does (1) with its proof and (2) without one; (3) is not started.  The scanner's side is stated on the surface grammar (`SIndent`, `GStar SSWhite`), not on `lineTabLed` / `tabNextOk` as the mandate worded it: those read a trace's span, and the scanner's side has no trace.
+
+**Predictions first** (written before the instrument ran; `seedTabB` is the executable twin).
+
+- P1 — over the four rosters the twin agrees with "refused as `tabInIndentation` at the landing on the seed" at every row.
+- P2 — the twin holds at exactly 421 rows of probes and grid, 0 of corpus and words.
+- P3 — `\uFEFF⇥a` and `⇥# c⏎⇥a` are refused the same and the twin holds; `\uFEFF⇥# c` and `⇥⏎␠a` are not and it does not.
+- P4 — no row the scanner accepts has the twin, so no recorded member has it.
+- P5 — the scanner's side is provable test-side in under 150 lines; the grammar's side is not attempted.
+
+**The statement.**  `TabStop top sp`: from `sp`, `[63]` spaces, a tab, white space, then a character that is not `#`, not a break and (when `top`) not one of `streamTabNext`'s.  `SeedTab input`: a `[202]` prefix from the start of the input (comments and blank lines, or one mark then those) to a position at column 0 where `TabStop true` holds.  Every index is a surface position.  `SeedTabOutside`: `∀ input, SeedTab input → ¬ ExactSurfaceLanguage input`.
+
+**The reading.**
+
+*Scanner's side, proved.*  `ws_error`: `skipToContentWs` errs only at its one raising site, and there the coupled surface position reads `TabStop (currentIndent < 0)`.  `loop_error`: `skipToContentLoop` from a line start errs only behind `GStar SLComment`, at a line start, on `TabStop`.  `pre_error`: a tab error of the preprocess is `skipToContent`'s.  `seedTab_of_refused` joins them on `initial_stream_and_prefix`, with `seed_indent` (the seed has no block open).  `scansAt_seed_of_outside`: `SeedTabOutside` gives item 711's obligation at the seed.  `seedTab_tabA`: `SeedTab "⇥a"`, so the premise is not vacuous.
+
+*Grammar's side, tested only.*  The twin `seedTabB` is not proved equal to `SeedTab`; the checks below are on the twin.
+
+| check | reading |
+|---|---|
+| G1 | 0 disagreements with the seed's refusal at the landing over probes, grid, corpus, words |
+| G2 | the twin holds at 5 probes and 416 grid rows (item 711's 421), 0 corpus rows, 0 words |
+| G3 | 11 neighbours refused on the seed with the twin (behind a mark, a comment, a blank line, a tab-only line; before `---`, a directive, `-`), 7 not (a tab before a comment, a break, a flow opener, a quote, the end; a later line; `---⏎⇥a`, refused but not on the seed) |
+| G4 | the twin holds at none of the 4 inputs the test file proves members |
+
+G1 says no accepted roster row reads the twin; an accepted row is not thereby a member, and a member need not be on a roster.  G4 is 4 inputs.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 0 disagreements | HELD |
+| P2 | 421, 0, 0 | HELD — 5 + 416, 0, 0 |
+| P3 | the four controls follow the twin | HELD |
+| P4 | no accepted row, no recorded member | HELD — over 4 recorded members |
+| P5 | under 150 lines; grammar's side not attempted | HELD in kind — 138 lines; what is proved is refusal ⇒ `SeedTab` (the proposition), not ⇒ the twin |
+
+**Not done.**  `SeedTabOutside` is not proved, so `ScansAtTab .land` is not, at the seed or with a block open (2 rows).  What it owes is item 690's refutation over every input: `TopTabOk` closes `flowInBlock`, `blockLiteral`, `blockFolded` and `propsContent` at the top level; the other readings of the first content line (a marker, a directive, a block sequence or mapping, `tabNextOk`'s own characters reached by another node kind) are unpriced.  `\uFEFF⇥"a"`, `⇥"a"` and `⇥[a]` are accepted by the scanner and are not `SeedTab`; whether each is a member is not read here.
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  Axioms: `P713.ws_error`, `loop_error`, `seedTab_of_refused`, `scansAt_seed_of_outside`, `seedTab_tabA` depend on `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65557/65557; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes with no `✗`; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — `SeedTabOutside`, priced before proved.**  (1) List the trace grammar's readings of a top-level first content line (the arms item 690's `P690` inversion met at `⇥a`) and, per arm, say which premise closes it for an arbitrary `SeedTab` input: `TopTabOk`, the grammar alone, or none.  (2) An arm with none is a new cause: state its premise and test it on the 421 before any edit.  (3) Only then prove `SeedTabOutside`; then `keyPost` (31).
