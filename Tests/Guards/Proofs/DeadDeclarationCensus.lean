@@ -346,8 +346,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- (def +2) in (unreached +5, A-campaign +5); each is read by the bridge; A-orphan unchanged.
 -- 2026-12-17 (item 709): the key's state right of the top level brings `levelsOf_head_width`,
 -- `keyFrames0_of_right` in (thm +2, unreached +2, A-campaign +2); each is read by the bridge.
+-- 2026-12-17 (item 712): the body behind any real last token brings `realPrev_push_real`,
+-- `realPrev_push_placeholder`, `preprocess_realPrev`, `danglingPark_of_dispatch_body`, `RealLast.prev`
+-- and `RealLast` in; `danglingPred_of_nodeLast` goes (thm +4, def +1, unreached +5, A-campaign +5).
 def expectedDeadCensus : String :=
-  "population=14758 thm=10708 def=2644 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6395 thm=4571 A-campaign=1569 A-orphan=88 C-api=1244 D-test-only=508 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14763 thm=10712 def=2645 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6400 thm=4575 A-campaign=1574 A-orphan=88 C-api=1244 D-test-only=508 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
