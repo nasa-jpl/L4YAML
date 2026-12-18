@@ -427,16 +427,16 @@ lemma streamSpan {a b : SurfPos} {ev : List Event} (h : TLYamlStream a b ev) :
     b.chars <:+ a.chars := by
   induction h with
   | single _ _ _ _ _ _ p d s =>
-    exact (starSpan endSpan s).trans ((docSpan d).trans (gstar_suffix (fun _ _ => slDocumentPrefix_suffix) p))
+    exact (starSpan endSpan s).trans ((docSpan d).trans (slDocumentPrefix_suffix p))
   | implicitContinue _ _ _ _ _ _ _ _ _ p d s ih =>
     have hd : ∀ {x y ev}, TOpt TLExplicitDocument x y ev → TOpt TLAnyDocument x y ev := by
       intro x y ev h
       cases h with
       | none => exact .none _
       | some _ _ _ he => exact .some _ _ _ (.explicit _ _ _ he)
-    exact (starSpan endSpan s).trans ((docSpan (hd d)).trans ((gstar_suffix (fun _ _ => slDocumentPrefix_suffix) p).trans ih))
+    exact (starSpan endSpan s).trans ((docSpan (hd d)).trans ((gstar_suffix (fun _ _ => slComment_suffix) p).trans ih))
   | suffixContinue _ _ _ _ _ _ _ _ _ _ _ e p d s ih =>
-    exact (starSpan endSpan s).trans ((docSpan d).trans ((gstar_suffix (fun _ _ => slDocumentPrefix_suffix) p).trans
+    exact (starSpan endSpan s).trans ((docSpan d).trans ((gstar_suffix (fun _ _ => slComment_suffix) p).trans
       ((plusSpan endSpan e).trans ih)))
 /-! ## Two mismatched parks and their successful steps -/
 
@@ -586,7 +586,7 @@ lemma badStart (sp : SurfPos) {src : String} {dash : ScannerState}
       · exact fun _ => blocked
       · exact fun _ => blockedFlow
   have t : TFrames0 sp sc :=
-    ⟨false, sp, sn, [], [], [], ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _),ev⟩,
+    ⟨false, sp, sn, [], [], [], ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _),ev⟩,
      .pendingContent _ _ _ _ _ (fun m h => (impossible m h).elim) (.nil _) gate pos nd nl,
      corr, nofun, (fun h => by rw [nd] at h; cases h), b.base,b.mono,by intro h; omega⟩
   have s : SLYamlStream sp sp := .single _ _ _ _ (.nil _) (.none _) (.nil _)

@@ -183,7 +183,7 @@ example (input : String) :
     ∃ sp, GStar SLDocumentPrefix ⟨input.toList, 0⟩ sp ∧
           SLYamlStream ⟨input.toList, 0⟩ sp := by
   obtain ⟨sp, h_stream, -, -, h_prefix⟩ := initial_stream_and_prefix input
-  exact ⟨sp, h_prefix, h_stream⟩
+  exact ⟨sp, .cons _ _ _ h_prefix (.nil _), h_stream⟩
 
 /-! ## §4 The landing extension
 
