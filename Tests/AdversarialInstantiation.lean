@@ -37385,10 +37385,25 @@ lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     · exact h2 hc
     · rw [ha] at ha'; cases ha'
 
-/-- `ColonKey` where no `:` is handed next. -/
-lemma colonKey_of_noColon {sp : SurfPos} {sc : ScannerState} (h : preB sc ':' = false) : ColonKey sp sc :=
+/-- An inherited key's `:` is next, decided (item 710): the preprocess hands a `:` whose key is saved
+before it and possible, with no `?` pending on another line. -/
+def keyColonB (sc : ScannerState) : Bool :=
+  preB sc ':' && (let p := P205.prepS sc
+    p.simpleKey.pos.offset != p.offset && p.simpleKey.possible &&
+      (match p.explicitKeyLine with | some l => l == p.line | none => true))
+/-- `ColonKey` where no inherited key's `:` is handed next. -/
+lemma colonKey_of_noColon {sp : SurfPos} {sc : ScannerState} (h : keyColonB sc = false) : ColonKey sp sc :=
   fun s_prep _ hp _ => by
-    unfold preB at h; rw [hp] at h; simp at h
+    have he := P205.prepS_eq hp
+    have hpre : preB sc ':' = true := by unfold preB; rw [hp]; simp
+    simp only [keyColonB, hpre, Bool.true_and, ← he, Bool.and_eq_false_iff, bne_eq_false_iff_eq] at h
+    rcases h with (h | h) | h
+    · exact .inr (.inr (.inl h))
+    · exact .inr (.inr (.inr (.inl h)))
+    · refine .inr (.inr (.inr (.inr ?_)))
+      cases hl : s_prep.explicitKeyLine with
+      | none => rw [hl] at h; cases h
+      | some l => rw [hl] at h; exact ⟨l, rfl, by simpa using h⟩
 
 /-- The state a marker's dispatch gives at `p`, NAMED. -/
 def markS (p : ScannerState) : ScannerState :=
@@ -37671,7 +37686,7 @@ def BlockObl (input : String) (sc s' : ScannerState) : Prop :=
 /-- The key's side of a content step, decided: a key allowed behind it, no `:` handed next, or
 `KeyOwed` refuted (`clearB`, `compactClearB`) with no property run's state before it. -/
 def keyOkB (s p t : ScannerState) (c : Char) : Bool :=
-  t.simpleKeyAllowed || !preB t ':' ||
+  t.simpleKeyAllowed || !keyColonB t ||
     ((P278.clearB s p t c || P285.compactClearB s p t c) && noPropKeyB s)
 
 /-- One block step whose every residue is refuted off the states: its successor. -/
@@ -37684,19 +37699,19 @@ def stepOkB (s : ScannerState) : Option ScannerState :=
       if contentClearB s p c && keyOkB s p t c && t.flowLevel == 0 then some t else none
     else if c == ':' && indicatorArmB s ':' then
       let t := P222.indS p ':'
-      if colonClearB s p && (t.simpleKeyAllowed || !preB t ':') && t.flowLevel == 0 then some t else none
+      if colonClearB s p && (t.simpleKeyAllowed || !keyColonB t) && t.flowLevel == 0 then some t else none
     else if (c == '-' || c == '?') && indicatorArmB s c then
       let t := P222.indS p c
-      if owedClearB s p c && (t.simpleKeyAllowed || !preB t ':') && t.flowLevel == 0 then some t else none
+      if owedClearB s p c && (t.simpleKeyAllowed || !keyColonB t) && t.flowLevel == 0 then some t else none
     else if markerArmB s c then
       let t := markS p
-      if !s.directivesPresent && (t.simpleKeyAllowed || !preB t ':') && t.flowLevel == 0 then some t else none
+      if !s.directivesPresent && (t.simpleKeyAllowed || !keyColonB t) && t.flowLevel == 0 then some t else none
     else none
   | _ => none
 
 lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some t)
     (h_ok : scanNextToken s = .ok (some s')) : s' = t ∧ s'.flowLevel = 0 ∧ BlockObl input s s' := by
-  have key : ∀ {u : ScannerState}, (u.simpleKeyAllowed || !preB u ':') = true →
+  have key : ∀ {u : ScannerState}, (u.simpleKeyAllowed || !keyColonB u) = true →
       u.simpleKeyAllowed = false → PropColonKey ⟨input.toList, 0⟩ u := fun {u} hk ha => by
     simp only [Bool.or_eq_true, Bool.not_eq_true'] at hk
     rcases hk with hk | hk
@@ -37860,10 +37875,11 @@ def tally (rows : List String) : List (String × Nat) := Id.run do
       m := P274.bump m (firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r))
   return m
 def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
--- the 627 accepted inputs (items 688 to 709): 223 clear to the end; items 705, 706 and 709 pass the
--- later key at a mapping level's column (its content side, its key's side, its `:`)
-def g1 : Bool := corpus == [("clear", 223),
-  ("content: property or alias", 109), ("directive", 53), ("content: the key's side", 5),
+-- the 627 accepted inputs (items 688 to 710): 228 clear to the end; items 705, 706 and 709 pass the
+-- later key at a mapping level's column (its content side, its key's side, its `:`); item 710 reads
+-- `ColonKey`'s own sides at a `:` whose key is not inherited
+def g1 : Bool := corpus == [("clear", 228),
+  ("content: property or alias", 109), ("directive", 53),
   ("indicator -: no level of its kind at its column", 4), ("flow", 232),
   ("content: at or left of the top level", 1)]
 def clearB (r : String) : Bool := walk ((r.utf8ByteSize + 1) * 4) (scanSeed r)
@@ -37873,6 +37889,7 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "- a" && clearB "- a: b" && clearB "--- a" && clearB "a\n..." && clearB "--- a\n...\n--- b" &&
   clearB "---\na: b\n..." && clearB "a:\n  b: c" &&
   !walk 0 (scanSeed "") && !walk 3 (scanSeed "a: b") && walk 4 (scanSeed "a: b") &&
+  clearB "a: b\n: c" && clearB "? a: b\n: c" && clearB "? a\n b\n: c" &&
   clearB "a: b\nc: d" && clearB "a:\n  b: c\nd: e" && clearB "a: b\nc: d\ne: f" && clearB "- a: b\n  c: d" && stop "a:\nb: c" == "content: at or left of the top level" &&
   clearB "- a\n- b" && clearB "? a\n? b" && clearB "- a\n- b\n- c" && clearB "- a: b\n- c: d" &&
   clearB "-\n- a" && clearB "?\n? a" && clearB "- a\n-\n- b" &&
@@ -37880,7 +37897,6 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "- - a" && clearB "- ? a" && clearB "a:\n  - b" && clearB "- - a\n  - b" && clearB "- a:\n    - b" &&
   stop "a: - b" == "indicator -: right of the top level on a `:` park's or a property's line" &&
   stop "a:\n- b" == "indicator -: no level of its kind at its column" &&
-  stop "? a: b\n: c" == "content: the key's side" &&
   clearB "? a\n: b" && clearB "a:\n  b\n: c" && clearB "? - a\n: b" &&
   clearB ": a" && clearB "...\n: a" && clearB "- : a" && clearB "a\n...\n: b\n...\nc" &&
   clearB "---\n: a" && clearB "--- a\n---\n: b" &&
@@ -37923,6 +37939,15 @@ def kl (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map P287.keyAtLe
 #guard kl "a: b\nc: d" 3 == some true && kl "a: b" 0 == some false && kl "a:\n  b: c" 2 == some false
 end P709
 
+namespace P710
+/-- `P287.keyColonB` at the state behind step `n` of `s`. -/
+def kc (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map P287.keyColonB
+-- Refutable (item 710): behind the `a` of `a: b` an inherited key's `:` is next; behind the `b` of
+-- `a: b⏎: c` the next `:` saves itself (a line start), so `ColonKey` holds by its own third side;
+-- behind the `b` of `a: b` no `:` is next.
+#guard kc "a: b" 0 == some true && kc "a: b\n: c" 2 == some false && kc "a: b" 2 == some false
+end P710
+
 namespace P702
 /-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
 def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (danglingNodePos? sc).isSome
@@ -37936,7 +37961,7 @@ def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (d
 end P702
 namespace P287Test
 def testGapWalk (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 709): 223 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 6 at a content step, 4 at a `-` with no level of its kind at its column" P287.g1
+  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 710): 228 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 1 at a content step, 4 at a `-` with no level of its kind at its column" P287.g1
   check state "P287 G2 controls: 34 inputs clear across the content, `:`, `-` / `?` and marker arms, the `:` that resumes a mapping level behind a finished node, the `:` behind `---` and the `:` / `-` / `?` behind a `?` / `-` on an earlier line among them; no fuel, no walk; 11 inputs stop where named" P287.g2
 end P287Test
 namespace P281Test
