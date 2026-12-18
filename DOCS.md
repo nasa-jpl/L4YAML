@@ -60700,6 +60700,39 @@ Of the 11: 10 clear to the end, 1 walks on to a later content step and stops on 
 
 **NEXT — `: b⏎:⇥c` and `? a⏎:⇥b` outside the language, then the second byte order mark.**  (1) `: b⏎:⇥c` proved outside `ExactSurfaceLanguage` for every trace on this grammar, as items 690 and 695 did; the arm this item's premise closes is the `cons` of the two entries.  (2) `? a⏎:⇥b` the same way on item 697's premise.  (3) The second byte order mark.  (4) Item 698's NEXT stands as written for the key lane.
 
+### Item 702 (2026-12-17)
+
+**The trace side's content parks close under the scanner's dangling check BUILT (`TPendingNodeF.pendingContent`, `pendingBlockContent`: the close asks `danglingNodePos? sc = none` first, as the scanner side's park does); the guard PAID at every step off the step's own check (`dangling_check_of_step`, `dangling_none_of_step`) and at the end of the input off the finish's (`finish_of_frames0`); no gap statement gains a premise; the 627 accepted inputs PRICED again (`P287.g1`): 217 clear, unchanged.**  Full build green, 2673 jobs.
+
+**The mandate.**  Item 700's NEXT: "(1) The 4 `-` at a key's column (`a:⏎- b`) … (2) The 12 content stops, by side."  Departed from in order: (2) first.  Reading the 12 found that every one of them behind a later key sits on a clause no trace gives, below; (1) needs a level the scanner does not open, a design question left to the owner.
+
+**What the read found.**  Behind the `c` of `a: b⏎c: d` the frames' state holds `pendingContent`, whose `h_closable` asks that the stream closes behind `c` over any comments run.  It does not when a break follows: `a: b⏎c` is not YAML, and the scanner refuses it by its dangling-node check (`P702`: `danglingNodePos?` is `some` behind that `c` in both inputs).  The scanner side's park (`PendingNodeF.pendingContent`, `StreamAccum.lean`) asks the close under `danglingNodePos? sc = none`; the trace twin had dropped the guard, so no step lemma could produce the park behind a later key.
+
+**Predictions** (written before any edit).  P1: the library breaks at 15 to 40 sites in `StreamBridge.lean`, none elsewhere.  P2: every consumer pays the guard off the step it already holds; at most 6 lemmas gain a hypothesis.  P3: the test file breaks at 10 or fewer sites.  P4: `P287.g1` does not move (217 clear).  P5: pins move by population only, 0 to 3 new declarations.  P6: no scanner change, no index.
+
+**What is built.**  `TPendingNodeF.pendingContent`'s `h_closable` and `pendingBlockContent`'s two close clauses take `danglingNodePos? sc = none` first.  `TPendingNode.closeF_guard` closes a park under the guard; `closeF_open` closes the parks that hold `¬ NodeLast` with no guard; `close_with_ssl`, `close_landing`, `total` take the guard.  The step lemmas that close a content park (`marker_of_park`, `marker_of_depth0`, `marker_of_frames0`, `indicator_of_frames0`, `resumeStay_of_finished`, `resumeStay_of_frames0`, `colonStay_of_finished`, `colonStay_of_frames0`, `keyEntry_of_finished`, `keyEntryStay_of_frames0`, `keyStay_of_frames0`) take `s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none`; `finish_of_frames0` takes `scanLoop_checkDanglingNode sc = .ok ()`.  Their callers pay it: `dangling_check_of_step` reads `scanNextToken_checkDanglingNode sc s_prep = .ok ()` off `scanNextToken sc = .ok (some s')`, `dangling_none_of_step` hands it to `StreamAccum.dangling_none_of_check`; `landing_ska_col0` and `TPendingNodeF.ska_of_allowDirectives` give the landing's `simpleKeyAllowed`; `not_nodeLast_dispatchBlock` the indicator's token.  `FramesGap.gap`, `scanLoop_trace_of_gap` and the four gap structures keep their statements: the fold holds the step and `ScanTraceGap.finish` already hands the finish's check.  The guard is a projection of the scanner state: no index, no scanner change.
+
+**The reading** (`P287.g1`).  Unchanged, row by row: 217 clear; 12 content stops; 4 `-` at a key's column.  The guard pays no stop by itself: it makes the park behind a later key statable.  `stop "a: b\nc: d"` is still "content: behind a finished node".
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 15 to 40 sites, `StreamBridge.lean` only | REFUTED on the count — 97 hunks; HELD on the file |
+| P2 | paid off the step held; 6 or fewer lemmas gain a hypothesis | REFUTED on the count — 17 lemmas; HELD at the gaps, which gain none |
+| P3 | 10 or fewer test sites | REFUTED — 64 hunks in the test file, 20 examples gain the hypothesis; 5 sites in `Tests/Guards/Proofs/FrameSource.lean` |
+| P4 | `g1` does not move | HELD |
+| P5 | population only, 0 to 3 new declarations | REFUTED on the count — 7 new lemmas; population only HELD |
+| P6 | no scanner change, no index | HELD |
+
+What the refutations taught: the close of a content park is taken on every arm of every step lemma, not at the 5 parks' producers; the price of a field on `TPendingNodeF` is its consumers, about 100 sites.
+
+**Not done.**  No stop is paid.  The lemma that takes the later key behind a content park under the guard (`a: b⏎c: d`).  The 4 `-` at a key's column.  The property side, the directive and flow arms.  No statement over all inputs.  20 test examples state the guard as a hypothesis rather than pay it.
+
+**Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  Pins, all population counts: `DeadDeclarationCensus` population 14744 → 14751 (thm +7), unreached 6381 → 6388, A-campaign 1555 → 1562, A-orphan 88 unchanged: the seven new lemmas.  `DispatchPrice` stepHolders 2340 → 2344, dispHolders 473 → 474, `scanNextToken_preprocess` decls 356 → 359.  `ParkGapWidth` block-indicator holders 162 → 163, preprocess holders 356 → 359.  `ProducerDerivation` corrHyp 769 → 770 (`landing_ska_col0`).  `ParkBill` gate holders elsewhere dn/mid 13 → 14, dn/eof 15 → 16 (`dangling_check_of_step`, `finish_of_frames0`).  `FrameSource` restated at 5 sites (its `landing` takes the guard, paid by `decide`).  Axioms: the declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation 65548/65548; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — the later key behind a content park, then the level the scanner does not open.**  (1) `a: b⏎c: d`: the content step behind a finished node at a mapping level's column produces `pendingContent` under the guard (the close is owed only when `danglingNodePos?` is `none`, which the saved key refutes); then the 12 content stops by side.  (2) The 4 `-` at a key's column (`a:⏎- b`): the owner's call on how the frames carry a sequence the scanner opens no level for.  (3) Item 700's NEXT (3) stands as written.
+
 ### Item 703 (2026-12-17)
 
 **`: b⏎:⇥c` PROVED outside `ExactSurfaceLanguage` on the trace grammar of item 701, for every trace (`P703.laterColonTab_not_member`); 7.7 holds there (`P703.iffAt`, `P703.gap`).**  Test file only; no library edit, no pin moved.
@@ -60731,3 +60764,35 @@ Of the 11: 10 clear to the end, 1 walks on to a later content step and stops on 
 **Gates.**  `lake build` exit 0, 2673 jobs, 21 warning lines in the log (a grep count), none in `P704`; the ten gates, hygiene and `dead-census -- --check` agree; no pin moved; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65548 / 65548; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms: `P704.explicitColonTab_not_member` on `propext`, `Classical.choice`, `Quot.sound`; `P704.iffAt` and `P704.gap` add one `native_decide` (the parser's refusal).
 
 **NEXT — the second byte order mark.**  (1) The second byte order mark: its trace, then its premise priced before any edit.  (2) Item 698's NEXT stands as written for the key lane.
+
+### Item 707 (2026-12-17)
+
+**One byte order mark per stream on the trace grammar BUILT: `TLYamlStream.single` takes one `[202]` (`SLDocumentPrefix`), `suffixContinue` and `implicitContinue` take comments only (`GStar SLComment`); PAID with no new scanner lemma — the bridge builds a mark only at the seed (`initial_stream_and_prefix`); INSTANTIATED (`P707`: 0 exceptions); item 665's refutation at the doubled mark deleted with its trace.**  Scanner and surface grammar untouched.  `\uFEFF\uFEFFa` is not yet proved outside the language for every trace.
+
+**The mandate.**  Item 704's NEXT (1): "The second byte order mark: its trace, then its premise priced before any edit."
+
+**The trace and the scanner's reading.**  The trace was `P260.bomDoc`: `single` with two `SLDocumentPrefix.bom` in its `GStar SLDocumentPrefix`.  The scanner reads a mark as a prefix in one place, before its loop (`scan`, `scanWithComments`: `consumeBOM` at offset 0); a mark the loop lands on outside a comment or a quoted scalar is `unexpectedChar`.  Probed before the edit: `\uFEFFa`, `\uFEFF`, `\uFEFF%YAML 1.2⏎---⏎a` accepted; `\uFEFF\uFEFFa`, `\uFEFF\uFEFF`, `\uFEFF#c⏎\uFEFFa`, `a⏎...⏎\uFEFFb`, `a⏎---⏎\uFEFFb`, `---⏎\uFEFFa`, `# c⏎\uFEFFa` refused.
+
+**The premise.**  No new proposition: the constructors' types are narrowed.  `single`'s prefix is one `SLDocumentPrefix` (comments, or one mark then comments); the prefixes of `suffixContinue` and `implicitContinue` are `GStar SLComment`.  This departs from `[202]`, `[211]` of YAML 1.2.2, which admit a mark at the start of every document; the departure is recorded on `TLYamlStream`.  No index is added.  `SLDocumentPrefix` and `SLYamlStream` (the surface grammar) are as they were.
+
+**Predictions** (written before the library edit).  P1 the library edit is confined to `TraceOf/Document.lean`, `DocBridge.lean`, `StreamBridge.lean` (and `Converse.lean` if it reads the prefix), at most 12 sites besides the three constructor lines.  P2 no new scanner lemma.  P3 tests: `bomDoc`, `member_twoBoms`, `twoBoms_refutes`, `twoBoms_not_iff` go; hand-built `single` terms with `.nil _` as prefix break mechanically, at most 104 sites.  P4 pins: population only (1–3 lemmas added or removed), none directed, orphans stay 88.  P5 the scanner takes U+FEFF as a prefix only at offset 0: 0 exceptions over the rows.
+
+**The edit.**  `Document.lean`: the three constructor lines and `traceOf_empty`.  `DocBridge.lean`: `TLYamlStream.explicitRoute` takes `GStar SLComment`; `TDirReady.seed` takes `SLDocumentPrefix`, `TDirReady.suffix` takes `GStar SLComment`; `TSLYamlStream.seed`.  `StreamBridge.lean`: `prefix_extend` (the seed's `[202]` grows by a park's `[79]` landing) replaces `SSLComments_to_GStar_prefix`; the `h_nodoc` premises of the seed-side lemmas are `SLDocumentPrefix`.  `StreamAccum.lean`: `initial_stream_and_prefix` concludes one `SLDocumentPrefix`, and `seed_accum` wraps it for the accumulation's own prefix run.  The later prefixes were already built from `SSLComments` only, so nothing was owed to the scanner there.
+
+**Tests** (`P707`, `Tests/AdversarialInstantiation.lean`).  G1: over the corpus and 19 rows, a landing on a mark at the start of a line outside flow is taken 0 times (corpus 0 / 0, rows 0 taken / 10 refused).  G2: the ten rows with a second mark where a later prefix would stand are refused; one mark at the start (before a document, alone, before a comment, `---`, a directive), a mark in a comment or a quoted scalar, and the same streams with no mark are accepted.  `member_oneBom`: `\uFEFFa` is a member.  An `example`: a `GStar SLComment` that starts on a mark is empty.  Deleted: `P260.bomDoc`, `member_twoBoms`, `twoBoms_refutes`, `P265.wf_twoBoms`, `twoBoms_not_scansAt`, `twoBoms_not_iff`.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | three or four library files, ≤ 12 sites | REFUTED on the files: `StreamAccum.lean` is a fourth (`initial_stream_and_prefix` is where the seed's prefix is born), `Converse.lean` is not touched.  Sites: 18 changed lines besides the three constructor lines, against 12 |
+| P2 | 0 new scanner lemmas | HELD |
+| P3 | four declarations go; ≤ 104 mechanical sites | HELD on the count (101 `.nil _` prefixes); not predicted: six declarations go, not four, and 12 proof sites that invert a stream (`invPrefix`, `StreamX`, four `prefix_eq` pairs, `FrameSource.lean`) were restated |
+| P4 | population pins only, orphans 88 | HELD in kind, REFUTED in number: no population moved (`prefix_extend` replaces `SSLComments_to_GStar_prefix`; dead census unchanged, orphans 88); one term-size pin moved |
+| P5 | 0 exceptions | HELD: 0 taken, 10 refused |
+
+**Not done.**  `\uFEFF\uFEFFa` is not proved outside `ExactSurfaceLanguage` for every trace; only its hand-built trace is gone.  The surface grammar still admits a mark at every prefix.
+
+**Gates.**  `lake build` exit 0, 2673 jobs, 21 warning lines in the log (a grep count); the ten gates, hygiene and `dead-census -- --check` agree; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65550 / 65550; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Pin moved: `Tests/Guards/Proofs/ValueLineOrigins.lean` liteNodes 751699 → 751710 (term size of `initial_stream_and_prefix` and `seed_accum`; no origin row moved).  Axioms: `initial_stream_and_prefix`, `traceOf_empty`, `P707.member_oneBom` on `propext`, `Classical.choice`, `Quot.sound`; `parse_iff_grammar_of_gap` unchanged (those three and the library's existing `native_decide` sites); `P707.g1` adds one test-side `native_decide`.
+
+**NEXT — `\uFEFF\uFEFFa` outside the language.**  (1) `\uFEFF\uFEFFa` proved outside `ExactSurfaceLanguage` for every trace on this item's grammar, as items 690, 695, 703 and 704 did for the tab causes.  (2) Item 698's NEXT stands as written for the key lane.

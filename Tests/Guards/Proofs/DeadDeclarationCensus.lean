@@ -337,8 +337,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `LaterColonOk.of_peek`, `laterColonOk_of_scanValue`, `ContentStep.laterColonOk` (thm +6), `LaterColonOk`, its
 -- `Decidable` instance and `LaterColonAt` (def +3) in (population +9, unreached +9, A-campaign +7,
 -- D-test-only +2); each is read by the bridge; A-orphan unchanged.
+-- 2026-12-17 (item 702): the content parks' close guarded by the scanner's dangling check brings
+-- `TPendingNode.closeF_guard`, `closeF_open`, `TPendingNodeF.ska_of_allowDirectives`,
+-- `not_nodeLast_dispatchBlock`, `dangling_check_of_step`, `dangling_none_of_step`, `landing_ska_col0`
+-- in (thm +7, unreached +7, A-campaign +7); each is read by the bridge; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14744 thm=10696 def=2642 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6381 thm=4559 A-campaign=1555 A-orphan=88 C-api=1244 D-test-only=508 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14751 thm=10703 def=2642 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6388 thm=4566 A-campaign=1562 A-orphan=88 C-api=1244 D-test-only=508 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
