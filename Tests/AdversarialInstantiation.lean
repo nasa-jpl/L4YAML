@@ -37237,7 +37237,7 @@ open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf.St
 open L4YAML.Proofs.IndentStackCover L4YAML.Proofs.Serialization.TraceOf
 /-! **Priority 287 (item 687): `FramesColonGap` inhabited off the scanner's states.**  A scan whose every
 step is a content step, a `:`, a `-` / `?` or a marker with its residues refuted off the states (`walk`) inhabits the gap at
-`KR := KS := False` (`gap_of_walk`), so its events are a trace of the input with no premise
+`KR := ScanPrefix`, `KS := False` (`gap_of_walk`; item 717 added the flow arm), so its events are a trace of the input with no premise
 (`trace_of_walk`); `a: b` is one.  Item 688 adds the marker and `-` / `?` arms, item 689 reads
 `IndicatorOwed`, item 691 the park's last token, item 693 `IndicatorOpenResidue`, item 694 `ColonOpenResidue`, item 696 the `:` at or left of the top level, item 698 the park behind `---`.  The accepted corpus by
 the first step that is not clear. -/
@@ -37789,26 +37789,138 @@ lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some 
           · cases h
   · cases h
 
+/-- The base `[` / `{`'s sides, decided (item 716): no residue, no finished node before it, the landing
+behind no tab, at or right of the park's floor, off the park's line, right of the top level; the park
+off a closed line start. -/
+def flowOpenClearB (s p : ScannerState) : Bool :=
+  !P166.residueB s && (s.offset == 0 || !P269.nodeLastB s) && P278.noTabB p &&
+    decide (L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s ≤ p.col) &&
+    (s.col != 0 || s.allowDirectives) && (s.col == 0 || p.col + s.offset != s.col + p.offset) &&
+    decide (p.currentIndent < (p.col : Int))
+
+/-- What `FramesColonGap.flowOpen` asks to be refuted at a base open. -/
+def OpenObl (input : String) (sc : ScannerState) : Prop :=
+  ¬ OpenResidue sc ∧ ¬ OpenFinished ⟨input.toList, 0⟩ sc ∧
+    (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+      ¬ OpenUnderRun ⟨input.toList, 0⟩ sc s_prep c ∧
+      ¬ (sc.directivesPresent = true ∨ KeyResidue ⟨input.toList, 0⟩ sc s_prep ∨
+        ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
+          ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks)))
+
+lemma flowOpenClear_sound {input : String} {s p : ScannerState} {c : Char}
+    (hp : scanNextToken_preprocess s = .ok (some (p, c))) (hc : c = '[' ∨ c = '{')
+    (h : flowOpenClearB s p = true) : OpenObl input s := by
+  simp only [flowOpenClearB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
+    Bool.not_eq_true', decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨hr, hf⟩, ht⟩, hm⟩, hl⟩, hs⟩, hright⟩ := h
+  have h_in := L4YAML.Proofs.TabIndentBridge.preprocess_input hp
+  have h_pk := L4YAML.Proofs.StreamAccum.preprocess_some_peek hp
+  have h_of : ¬ OpenFinished ⟨input.toList, 0⟩ s := fun ⟨_, _, _, _, _, h_off, h_last⟩ => by
+    rcases hf with hf | hf
+    · omega
+    · exact P269.not_nodeLast_of hf h_last
+  have h_res := P166.residue_false hr
+  refine ⟨h_res, h_of, fun p' c' hp' => ?_⟩
+  rw [hp] at hp'
+  obtain ⟨rfl, rfl⟩ : p = p' ∧ c = c' := by simpa using hp'
+  refine ⟨fun hu => ?_, ?_⟩
+  · rcases hu.landing h_in with hu | hu
+    · omega
+    · exact P278.noTab_sound ht hu
+  · rintro (hd | (hk | ⟨_, h_corr, hz, h_nd⟩ | ⟨hw, -⟩ | ⟨hpr, -⟩) | ⟨hle, -⟩)
+    · exact h_res (.inl hd)
+    · exact h_of hk
+    · rcases hl with hl | hl
+      · exact hl (by rw [← h_corr.col_eq]; exact hz)
+      · rw [hl] at h_nd; cases h_nd
+    · rcases hw.offsets h_in with ⟨h1, h2⟩ | -
+      · rcases hs with h3 | h3
+        · exact h1 h3
+        · exact h3 h2
+      · exact P278.noTab_sound ht (hw.tab hs h_in)
+    · rw [h_pk] at hpr
+      rcases hc with rfl | rfl <;> simp at hpr
+    · omega
+
+/-- One step of the walk (item 716): a block step refuted-clear (`stepOkB`), a base open whose sides
+are refuted, a step inside a flow collection, or a base close that is not at column 0 with no key
+allowed. -/
+def stepB (s : ScannerState) : Option ScannerState :=
+  if s.flowLevel == 0 then
+    match stepOkB s with
+    | some t => some t
+    | none =>
+      match scanNextToken_preprocess s, scanNextToken s with
+      | .ok (some (p, c)), .ok (some t) =>
+        if decide (1 ≤ t.flowLevel) && (c == '[' || c == '{') && flowOpenClearB s p then some t else none
+      | _, _ => none
+  else
+    match scanNextToken s with
+    | .ok (some t) => if t.flowLevel == 0 && t.col == 0 && !t.simpleKeyAllowed then none else some t
+    | _ => none
+
+/-- What the three flow fields and the block field of `FramesColonGap` ask at a step. -/
+def StepObl (input : String) (s s' : ScannerState) : Prop :=
+  (s.flowLevel = 0 → s'.flowLevel = 0 → BlockObl input s s') ∧
+  (s.flowLevel = 0 → 1 ≤ s'.flowLevel → OpenObl input s) ∧
+  (1 ≤ s.flowLevel → s'.flowLevel = 0 → ¬ (s'.col = 0 ∧ s'.simpleKeyAllowed = false))
+
+lemma stepB_sound {input : String} {s t s' : ScannerState} (h : stepB s = some t)
+    (h_ok : scanNextToken s = .ok (some s')) : s' = t ∧ StepObl input s s' := by
+  unfold stepB at h
+  split at h
+  · rename_i h0
+    have h0 : s.flowLevel = 0 := by simpa using h0
+    split at h
+    · rename_i t' hs
+      obtain rfl := Option.some.inj h
+      obtain ⟨rfl, hfl, hb⟩ := step_sound (input := input) hs h_ok
+      exact ⟨rfl, fun _ _ => hb, fun _ h1 => by omega, fun h1 _ => by omega⟩
+    · split at h
+      · rename_i p c t' hp ht
+        rw [h_ok] at ht
+        obtain rfl : s' = t' := by simpa using ht
+        split at h
+        · rename_i hok
+          simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq] at hok
+          obtain ⟨⟨h1, hc⟩, hcl⟩ := hok
+          exact ⟨Option.some.inj h, fun _ h0' => by omega,
+            fun _ _ => flowOpenClear_sound hp hc hcl, fun h1' _ => by omega⟩
+        · cases h
+      · cases h
+  · rename_i h0
+    have h0 : s.flowLevel ≠ 0 := by simpa using h0
+    split at h
+    · rename_i t' ht
+      rw [h_ok] at ht
+      obtain rfl : s' = t' := by simpa using ht
+      split at h
+      · cases h
+      · rename_i hcl
+        refine ⟨Option.some.inj h, fun h => absurd h h0, fun h => absurd h h0, fun _ hz ⟨hcol, hka⟩ => hcl ?_⟩
+        simp [hz, hcol, hka]
+    · cases h
+
 /-- The scan from `s`, every step refuted-clear, to the end of the input. -/
 def walk : Nat → ScannerState → Bool
   | 0, _ => false
-  | n + 1, s => okN (scanNextToken s) || (match stepOkB s with | some t => walk n t | none => false)
+  | n + 1, s => okN (scanNextToken s) || (match stepB s with | some t => walk n t | none => false)
 
 lemma walk_step {input : String} {n : Nat} {s s' : ScannerState} (h : walk n s = true)
     (h_ok : scanNextToken s = .ok (some s')) :
-    (∃ m, walk m s' = true) ∧ s'.flowLevel = 0 ∧ BlockObl input s s' := by
+    (∃ m, walk m s' = true) ∧ StepObl input s s' := by
   cases n with
   | zero => simp [walk] at h
   | succ n =>
     simp only [walk, Bool.or_eq_true] at h
     rcases h with h | h
     · rw [okN_eq h] at h_ok; cases h_ok
-    · cases hs : stepOkB s with
+    · cases hs : stepB s with
       | none => rw [hs] at h; cases h
       | some t =>
         rw [hs] at h
-        obtain ⟨rfl, hfl, hb⟩ := step_sound (input := input) hs h_ok
-        exact ⟨⟨n, h⟩, hfl, hb⟩
+        obtain ⟨rfl, hb⟩ := stepB_sound (input := input) hs h_ok
+        exact ⟨⟨n, h⟩, hb⟩
 
 lemma walk_reach {input : String} {n : Nat} (h : walk n (scanSeed input) = true) {sc : ScannerState}
     (path : ScanPrefix input sc) : ∃ m, walk m sc = true := by
@@ -37816,18 +37928,28 @@ lemma walk_reach {input : String} {n : Nat} (h : walk n (scanSeed input) = true)
   | seed => exact ⟨n, h⟩
   | step _ h_ok ih => obtain ⟨m, hm⟩ := ih; exact (walk_step (input := input) hm h_ok).1
 
-/-- **`FramesColonGap` off a clear walk**: every field off the scanner's states; no premise. -/
+/-- **`FramesColonGap` off a clear walk**, at `KR := ScanPrefix input`, `KS := False`: every field off
+the scanner's states; no premise. -/
 lemma gap_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) = true) :
-    FramesColonGap (fun _ => False) (fun _ => False) input where
-  block := fun sc s' h_ok _ _ _ _ _ path => by
+    FramesColonGap (ScanPrefix input) (fun _ => False) input where
+  block := fun sc s' h_ok h0 h0' _ _ _ path => by
     obtain ⟨m, hm⟩ := walk_reach h path
-    exact (walk_step hm h_ok).2.2
-  flowOpen := fun sc s' h_ok _ h1 _ _ _ path => by
+    exact (walk_step hm h_ok).2.1 h0 h0'
+  flowOpen := fun sc s' h_ok h0 h1 _ _ _ path => by
     obtain ⟨m, hm⟩ := walk_reach h path
-    have := (walk_step (input := input) hm h_ok).2.1
-    omega
-  flowStep := fun _ _ _ _ _ h => h.elim
-  flowClose := fun _ _ _ _ _ _ h => h.elim
+    obtain ⟨hr, hf, hu⟩ := (walk_step (input := input) hm h_ok).2.2.1 h0 h1
+    refine ⟨?_, ?_, path.step h_ok, fun s_prep c hp hres => ((hu s_prep c hp).2 hres).elim⟩
+    · rintro (h | ⟨s_prep, c, hp, h⟩)
+      · exact (hf h).elim
+      · exact ((hu s_prep c hp).1 h).elim
+    · rintro (h | h | ⟨s_prep, c, hp, h⟩)
+      · exact (hr h).elim
+      · exact (hf h).elim
+      · exact ((hu s_prep c hp).1 h).elim
+  flowStep := fun _ _ h_ok _ _ path => ⟨path.step h_ok, fun h => h⟩
+  flowClose := fun sc s' h_ok h1 h0' _ path => by
+    obtain ⟨m, hm⟩ := walk_reach h path
+    exact ⟨fun hc => ((walk_step (input := input) hm h_ok).2.2.2 h1 h0' hc).elim, fun h => h.elim⟩
 
 /-- **A clear walk's scan is a trace of its input**, through the four adapters; no premise. -/
 lemma trace_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) = true)
@@ -37836,7 +37958,7 @@ lemma trace_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) = tr
   scan_trace_of_gap input tokens (gap_of_walk h).framesKeyGap.framesFlowGap.framesGap.gap hs
 
 /-- **`a: b`**: the gap inhabited, and the scan's events a trace. -/
-lemma gapAB : FramesColonGap (fun _ => False) (fun _ => False) "a: b" :=
+lemma gapAB : FramesColonGap (ScanPrefix "a: b") (fun _ => False) "a: b" :=
   gap_of_walk (n := 8) (by native_decide)
 lemma traceAB (tokens : Array (Positioned YamlToken)) (h : scan "a: b" = .ok tokens) :
     TraceOf "a: b" (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents tokens) :=
@@ -37874,12 +37996,19 @@ def stopOf (s : ScannerState) : String :=
         else s!"indicator {c}: at its level on the node's line")
     else if markerArmB s c then (if s.directivesPresent then "marker: behind a directive run" else "marker: other")
     else if c == '%' then "directive"
-    else "flow"
+    else if s.flowLevel != 0 then "flow: the base close at column 0"
+    else if !(c == '[' || c == '{') then "flow: other"
+    else if P166.residueB s then "flow open: residue"
+    else if !(s.offset == 0 || !P269.nodeLastB s) then "flow open: behind a finished node"
+    else if !(s.col != 0 || s.allowDirectives) then "flow open: a closed line start"
+    else if !(s.col == 0 || p.col + s.offset != s.col + p.offset) then "flow open: on the park's line"
+    else if !decide (p.currentIndent < (p.col : Int)) then "flow open: at or left of the top level"
+    else "flow open: under the floor or behind a tab"
   | _ => "refused"
 def firstStop : Nat → ScannerState → String
   | 0, _ => "fuel"
   | n + 1, s => if okN (scanNextToken s) then "clear" else
-      match stepOkB s with | some t => firstStop n t | none => stopOf s
+      match stepB s with | some t => firstStop n t | none => stopOf s
 def tally (rows : List String) : List (String × Nat) := Id.run do
   let mut m : List (String × Nat) := []
   for r in rows do
@@ -37891,9 +38020,12 @@ def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P1
 -- later key at a mapping level's column (its content side, its key's side, its `:`); item 710 reads
 -- `ColonKey`'s own sides at a `:` whose key is not inherited; item 712 passes the key behind a `:` park
 -- at its level's column
-def g1 : Bool := corpus == [("clear", 229),
+#eval corpus
+-- item 717: the walk takes the flow arm (`stepB`); 206 of the 232 that stopped at their first `[` / `{`
+-- clear, the 26 left stop at a base open on its park's line (`a: [b]`, `- [a]`)
+def g1 : Bool := corpus == [("clear", 435),
   ("content: property or alias", 109), ("directive", 53),
-  ("indicator -: no level of its kind at its column", 4), ("flow", 232)]
+  ("indicator -: no level of its kind at its column", 4), ("flow open: on the park's line", 26)]
 def clearB (r : String) : Bool := walk ((r.utf8ByteSize + 1) * 4) (scanSeed r)
 def stop (r : String) : String := firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r)
 -- controls: clear inputs across the four arms; no fuel, no walk; each stop by an input that takes it
@@ -37914,7 +38046,7 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "---\n: a" && clearB "--- a\n---\n: b" &&
   clearB "?\n: " && clearB "a:\n  -\n: b" &&
   stop "?\n:\n: a" == "colon: self-saved behind a separator" &&
-  stop "[a]" == "flow" && stop "a: [b]" == "flow" &&
+  clearB "[a]" && stop "a: [b]" == "flow open: on the park's line" &&
   stop "&x a: b" == "content: property or alias" && stop "*a" == "content: property or alias" &&
   stop "%YAML 1.2\n---\na" == "directive"
 #guard g1 && g2
@@ -38044,6 +38176,30 @@ def g2 : Bool := proj (walk rows) == (11, 14, 0, 2, 0, 14, 7, 1, 0) &&
 #guard g1 && g2
 end P715
 
+namespace P717
+open L4YAML L4YAML.Scanner
+/-! Item 717: the walk's flow arm (`P287.stepB`).  A base `[` / `{` whose sides are refuted off the
+states (`flowOpenClearB`), any step inside the collection, a base close off column 0: `FramesColonGap`
+at `KR := ScanPrefix input`, `KS := False`. -/
+def rows : List String := ["[a]", "{a: b}", "[a, [b, {c: d}]]", "[\n a,\n b\n]", "[a]: b", "{a: b}: c", "- [a]",
+  "a: [b]", "a:\n  [b]", "-\n  [a]", "a:\n  [b]\nc: d", "[a]\n...\n[b]", "--- [a]", "---\n[a]", "[a\n]", "[\n]",
+  "a:\n  - [b]", "? [a]\n: b", "[a] # c", "[a, b]: c\nd: e", "[ a: b ]", "{ ? a }", "[a]:\n  b: c"]
+/-- The rows that go end to end, in order (all 23 scan). -/
+def clear : List Bool := rows.map P287.clearB
+-- 18 of 23 clear: a base collection at a line's start or on a later line of its park, nested, across
+-- lines, as a key, behind `...` and `---⏎`; the 5 on their park's line (`- [a]`, `a: [b]`, `--- [a]`,
+-- `a:⏎  - [b]`, `? [a]⏎: b`) stop at the open
+#guard rows.all (fun r => (scan r).toOption.isSome) &&
+  clear == [true, true, true, true, true, true, false, false, true, true, true, true, false, true, true, true,
+    false, false, true, true, true, true, true] &&
+  (rows.filter fun r => !P287.clearB r).all (fun r => P287.stop r == "flow open: on the park's line")
+/-- **`[a]: b`**: the gap inhabited through a base collection read as a key, and the scan's events a trace. -/
+lemma traceFlowKey (tokens : Array (Positioned YamlToken)) (h : scan "[a]: b" = .ok tokens) :
+    L4YAML.Proofs.Serialization.TraceOf.TraceOf "[a]: b"
+      (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents tokens) :=
+  P287.trace_of_walk (n := 28) (by native_decide) tokens h
+end P717
+
 namespace P702
 /-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
 def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (danglingNodePos? sc).isSome
@@ -38057,7 +38213,7 @@ def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (d
 end P702
 namespace P287Test
 def testGapWalk (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 712): 229 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 4 at a `-` with no level of its kind at its column" P287.g1
+  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 717): 435 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 26 stop at a base flow open on its park's line, 109 at a property or alias, 53 at a directive, 4 at a `-` with no level of its kind at its column" P287.g1
   check state "P287 G2 controls: 34 inputs clear across the content, `:`, `-` / `?` and marker arms, the `:` that resumes a mapping level behind a finished node, the `:` behind `---` and the `:` / `-` / `?` behind a `?` / `-` on an earlier line among them; no fuel, no walk; 11 inputs stop where named" P287.g2
 end P287Test
 namespace P281Test
