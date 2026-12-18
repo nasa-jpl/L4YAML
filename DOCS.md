@@ -61199,3 +61199,48 @@ So the stream derivation ends `In` (`stuck`), and no `In` position is the end of
 **Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  Axioms: `P716.seedTabOutside`, `P716.scansAt_seed` depend on `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65560/65560; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes with no `✗`; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **NEXT — `P711.ScansAtTab .keyPost` (31), priced before proved.**  (1) State the scanner's side as item 713 did for the landing: what a refusal behind the block `?` reads on the surface (item 692's `NoTabAt` site), over all inputs, proved from the scanner.  (2) State the grammar's side and test both on the 31 before any proof; search `UniqueFlow.lean` and the `P695` inversion for what already carries it.  (3) An arm neither `NoTabAt` nor the grammar closes is a new cause.  Then the landing with a block open (2).
+
+### Item 717 (2026-12-18)
+
+**The walk takes the flow arm (`P287.stepB`, `flowOpenClearB`, `flowOpenClear_sound`; `walk`, `gap_of_walk` restated at `KR := ScanPrefix input`, `KS := False`); the base `[` / `{` off its park's line PAID off the scanner's states; the 627 accepted inputs PRICED again (`P287.g1`): 435 clear.**  Test file only; no library edit.
+
+**The mandate.**  Item 715's NEXT (1) to (3) is the sequence at its key's column, (4) "Otherwise the property side (109)".  Departed from, on the owner's word: the sequence at a key's column is deferred (4 inputs), and the three large arms come first, largest first — flow (232), property (109), directive (53) — so that the statement over all inputs can be sized.
+
+**The reading before the item** (scratch, the 232 first flow opens): `OpenResidue` false at all 232 (no directive, `goOut` leaves nothing open), no finished node before any; 222 land on their park's line or at the seed, 10 across a line; 197 under no open level, 35 under one or two.
+
+**Predictions** (written after that reading, before the arm was built).  P1: of the 232, 120 to 200 clear to the end.  P2: of the rest the largest row is the open's own check on the park's line (`a: [b]`), at least 20; a second row is a block step behind the base close.  P3: no input stops at a flow step or at the base close's check.  P4: no library edit; no pin moves.  P5: the open's check needs no new library lemma.
+
+**What is built** (all in `P287`).  `FramesColonGap`'s three flow fields were inhabited at `KR := KS := False`, so the walk stopped at any `[` / `{`.  Now:
+- `flowOpen`: `flowOpenClearB` decides the sides the field owes on — no `OpenResidue`, no finished node (`OpenFinished`), the landing behind no tab and at or right of the park's floor (`OpenUnderRun.landing`), the park off a closed line start, the landing off the park's line (`KeyWhiteRun.offsets`, `.tab`), right of the top level.  `flowOpenClear_sound` refutes `OpenResidue`, `OpenFinished`, `OpenUnderRun` and the three sides of `KS`'s premise off it.
+- `flowStep`: owes nothing at `KS := False`; `KR := ScanPrefix input` rides the step.
+- `flowClose`: owes `TFrames0` only at column 0 with no key allowed, which the walk reads off the state behind the close; the key's side is the adapter's (`FlowKeyOn`), not this gap's.
+`stepB` is `stepOkB` at depth 0, else the base open, else the scanner's own step; `StepObl` is what the four fields ask at a step; `stepB_sound`, `walk_step`, `gap_of_walk` are restated on it.
+
+**The reading** (`P287.g1`).
+
+| first stop | item 712 | item 717 |
+|---|---:|---:|
+| clear to the end | 229 | 435 |
+| flow | 232 | 0 |
+| flow open: on the park's line | — | 26 |
+| content: property or alias | 109 | 109 |
+| directive | 53 | 53 |
+| indicator -: no level of its kind at its column | 4 | 4 |
+
+`P717` (23 rows of mine, all accepted): 18 clear — a base collection at a line's start or on a later line of its park, nested, across lines, as a key (`[a]: b`, `{a: b}: c`, `[a, b]: c⏎d: e`), behind `...` and `---⏎`; the 5 on their park's line stop at the open (`- [a]`, `a: [b]`, `--- [a]`, `a:⏎  - [b]`, `? [a]⏎: b`).  `P717.traceFlowKey`: `[a]: b`'s events are a trace, no premise.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 120 to 200 of 232 clear | REFUTED, low — 206 |
+| P2 | the park's line the largest row, ≥ 20; a second row behind the close | HELD in part — 26, and it is the only row: no block step behind a base close stops |
+| P3 | no stop at a flow step or the close's check | HELD |
+| P4 | no library edit; no pin | HELD |
+| P5 | no new library lemma | HELD |
+
+**Not done.**  The 26 on their park's line: there `KeyWhiteRun` holds, so `KS` is owed and `False` will not do; the gap needs a `KS` that the open pays on that side (what `flowKeyOn_open` leaves), or the side refuted where the park is a `-` / `?` (`CompactGuard`).  Every one of the 206 has its FIRST flow open cleared and no later stop; nothing here says a base open cannot stop behind a property or a directive, which the walk does not reach.  The property side (109), the directive arm (53), the 4 `-` at a key's column.  No statement over all inputs.
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  Axioms: `P287.gap_of_walk`, `P287.flowOpenClear_sound`, `P717.traceFlowKey` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  716 is declared as a gap for the tab lane.
+
+**NEXT — the base open on its park's line, then the property side.**  (1) The 26: read which of `KeyResidue`'s sides holds at each (`KeyWhiteRun` with `CompactGuard` behind `-` / `?`; behind `:` and `---`), and what `flowKeyOn_open` gives there, before choosing `KS`.  (2) The property side (109): the first stops by cause.  (3) The directive arm (53).  (4) The `-` at a key's column (item 715's option 1).
