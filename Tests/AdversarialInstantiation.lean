@@ -37870,6 +37870,18 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   stop "%YAML 1.2\n---\na" == "directive"
 #guard g1 && g2
 end P287
+
+namespace P702
+/-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
+def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (danglingNodePos? sc).isSome
+-- Refutable (item 702): behind the `c` of `a: b⏎c: d` the scanner holds a dangling node, as behind the
+-- `c` of `a: b⏎c`, which it refuses; so the content park's close is not owed there, and the guard is
+-- up.  Behind a first node (`a`, `a: b`'s `b`) it is down and the close is owed as before.
+#guard dn "a: b\nc: d" 3 == some true && dn "a: b\nc" 3 == some true &&
+  (scan "a: b\nc: d").toOption.isSome && !(scan "a: b\nc").toOption.isSome &&
+  dn "a" 0 == some false && dn "a: b" 2 == some false && dn "a: b\nc: d" 2 == some false &&
+  dn "a: b\nc: d" 4 == some false
+end P702
 namespace P287Test
 def testGapWalk (state : IO.Ref TestCollector) : IO Unit := do
   check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 700): 217 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 12 at a content step, 4 at a `-` with no level of its kind at its column" P287.g1

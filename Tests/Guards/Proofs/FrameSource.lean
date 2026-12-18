@@ -587,7 +587,7 @@ lemma badStart (sp : SurfPos) {src : String} {dash : ScannerState}
       · exact fun _ => blockedFlow
   have t : TFrames0 sp sc :=
     ⟨false, sp, sn, [], [], [], ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _),ev⟩,
-     .pendingContent _ _ _ _ _ (fun m h => (impossible m h).elim) (.nil _) gate pos nd nl,
+     .pendingContent _ _ _ _ _ (fun _ m h => (impossible m h).elim) (.nil _) gate pos nd nl,
      corr, nofun, (fun h => by rw [nd] at h; cases h), b.base,b.mono,by intro h; omega⟩
   have s : SLYamlStream sp sp := .single _ _ _ _ (.nil _) (.none _) (.nil _)
   have fl : FlowStackK sp sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp sp := by
@@ -597,13 +597,13 @@ lemma badStart (sp : SurfPos) {src : String} {dash : ScannerState}
   exact ⟨⟨t.depth0,⟨false,sp,sp,sp,sn,s,fl,
     .pendingFlow _ _ _ s (.inr (by omega)) nd (by intro h; omega) (.inr live) ⟨sn,.nil _,gate⟩,
     nofun,corr,.nil _⟩,b⟩,t,(fun p _ hp => (noColon p hp).elim),
-    sn,sn,corr,fun m h => (impossible m h).elim,.nil _,pos,nl⟩
+    sn,sn,corr,fun _ m h => (impossible m h).elim,.nil _,pos,nl⟩
 
 /-- A landing with a single character left identifies the last character of the stream. -/
 lemma landing {sp : SurfPos} {sc p : ScannerState} {c : Char}
     (nd : sc.directivesPresent = false)
     (h_pre : scanNextToken_preprocess sc = .ok (some (p,c))) (hz : p.col = 0)
-    (single : p.peekAt? 1 = none)
+    (single : p.peekAt? 1 = none) (h_dn : danglingNodePos? sc = none)
     (frames : TFrames0 sp sc) : sp.chars.getLast? = some c := by
   obtain ⟨b, bl, sn, ec, eo, handles, hs, hp, corr, hb⟩ := frames.depth0
   cases b with
@@ -626,7 +626,7 @@ lemma landing {sp : SurfPos} {sc p : ScannerState} {c : Char}
       rcases h_disj with ⟨h_ssl, -, -⟩ | ⟨rfl, hne, -⟩
       · exact h_ssl
       · exact absurd hcol hne
-    have h := streamSpan ((TPendingNode.close_landing hs hp corr h_land).2
+    have h := streamSpan ((TPendingNode.close_landing hs hp corr h_dn h_land).2
       (ForbiddenFree.DocFree.of_preprocess corr h_pre h_corr_p (Nat.le_refl _)))
     rw [peek_eq_head_of_corr h_corr_p] at hpeek
     rw [peekAt_of_corr h_corr_p] at single
@@ -676,7 +676,7 @@ lemma endB {sp : SurfPos} (b : Bool) (ht : TFrames0 sp (run (blockSrc b) 1)) :
   have ch : (prep (run (blockSrc b) 1)).2 = last b := by cases b <;> decide +kernel
   rw [← ch]
   exact landing (by cases b <;> decide +kernel) hp (by cases b <;> decide +kernel)
-    (by cases b <;> decide +kernel) ht
+    (by cases b <;> decide +kernel) (by cases b <;> decide +kernel) ht
 
 lemma endF {sp : SurfPos} (b : Bool) (h : FlowFramesInv sp (run (flowSrc b) 1)) :
     sp.chars.getLast? = some (last b) := by
@@ -687,7 +687,7 @@ lemma endF {sp : SurfPos} (b : Bool) (h : FlowFramesInv sp (run (flowSrc b) 1)) 
   have ch : (prep (run (flowSrc b) 2)).2 = last b := by cases b <;> decide +kernel
   rw [← ch]
   exact landing (by cases b <;> decide +kernel) hp (by cases b <;> decide +kernel)
-    (by cases b <;> decide +kernel) ht
+    (by cases b <;> decide +kernel) (by cases b <;> decide +kernel) ht
 
 lemma incompatible (input : String) (h : ∀ b, input.toList.getLast? = some (last b)) : False :=
   (by decide : some (last true) ≠ some (last false)) ((h true).symm.trans (h false))
