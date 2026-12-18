@@ -721,13 +721,14 @@ def BlockProducer (input : String) (R : ScannerState → Prop) : Prop :=
     R sc → OpenFinished ⟨input.toList, 0⟩ sc →
     (∀ p c, scanNextToken_preprocess sc = .ok (some (p, c)) → ¬ MarkerStep p next) →
     (∀ p c, scanNextToken_preprocess sc = .ok (some (p, c)) → c = '"') →
+    (∀ p c, scanNextToken_preprocess sc = .ok (some (p, c)) → p.currentIndent < (p.col : Int)) →
     TFrames0 ⟨input.toList, 0⟩ next
 
 example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR KS input) :
     BlockProducer input (ScanPrefix input) := by
-  intro sc next h z z' d t k path f nm quote
+  intro sc next h z z' d t k path f nm quote right
   refine (g.block sc next h z z' d t (.inr k) path).1
-    (fun p c hp hm => (nm p c hp hm).elim) (fun _ _ _ _ => .inl (.inl f)) ?_ ?_
+    (fun p c hp hm => (nm p c hp hm).elim) (fun p c hp _ => .inl ⟨right p c hp, .inl f⟩) ?_ ?_
   · intro p c hp _ hc
     rw [quote p c hp] at hc
     rcases hc with h|h <;> cases h
@@ -745,7 +746,7 @@ lemma refuteBlock (input : String) : ¬ BlockProducer input (fun _ => True) := b
       atDocumentEnd (prep (run (blockSrc b) 0)).1 = false := by cases b <;> decide +kernel
   apply endB (sp := ⟨input.toList,0⟩) b
   refine claim _ _ (moved (blockSrc b) 0 (by cases b <;> decide +kernel)) (by cases b <;> decide +kernel)
-    (by cases b <;> decide +kernel) d t k trivial f ?_ ?_
+    (by cases b <;> decide +kernel) d t k trivial f ?_ ?_ ?_
   · intro p c he hm
     have eq := (Prod.mk.inj (Option.some.inj (Except.ok.inj (he.symm.trans hp)))).1
     rw [eq] at hm
@@ -754,5 +755,8 @@ lemma refuteBlock (input : String) : ¬ BlockProducer input (fun _ => True) := b
     · exact Bool.noConfusion (notMark.2.symm.trans h)
   · intro p c he
     exact (Prod.mk.inj (Option.some.inj (Except.ok.inj (he.symm.trans hp)))).2.trans ch
+  · intro p c he
+    rw [(Prod.mk.inj (Option.some.inj (Except.ok.inj (he.symm.trans hp)))).1]
+    cases b <;> decide +kernel
 
 end L4YAML.Tests.Guards.FrameSource
