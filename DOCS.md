@@ -61094,3 +61094,49 @@ G1 says no accepted roster row reads the twin; an accepted row is not thereby a 
 **Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  Axioms: `P713.ws_error`, `loop_error`, `seedTab_of_refused`, `scansAt_seed_of_outside`, `seedTab_tabA` depend on `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65557/65557; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes with no `✗`; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **NEXT — `SeedTabOutside`, priced before proved.**  (1) List the trace grammar's readings of a top-level first content line (the arms item 690's `P690` inversion met at `⇥a`) and, per arm, say which premise closes it for an arbitrary `SeedTab` input: `TopTabOk`, the grammar alone, or none.  (2) An arm with none is a new cause: state its premise and test it on the 421 before any edit.  (3) Only then prove `SeedTabOutside`; then `keyPost` (31).
+
+### Item 715 (2026-12-17)
+
+**The sequence at its key's column PRICED off the scanner's own test (`P715`): `sameIndentSequenceOpen` at a mapping level turns on at a `-` at that level's column and nowhere else, and off at a later key's `:` and nowhere else; 4 of the 627 accepted inputs hold such a sequence.**  Test file only; no library edit.
+
+**The mandate.**  Item 712's NEXT (1): "The 4 `-` at a key's column (`a:⏎- b`): the scanner opens no level for the sequence, so the frames have no level to hang its later entries on; options go to the owner before a statement is written."  The options went to the owner (1: the frames read the scanner's own test; 2: the scanner pushes a level; 3: defer).  This item prices option 1 and changes no statement.
+
+**What the scanner already holds.**  `scanBlockEntryValidate` refuses a `-` at a mapping's own column unless a node slot is awaited or `sameIndentSequenceOpen s.tokens col` holds: a backward walk of the token array for a `blockEntry` at the column before any `key` / `value` at or left of it.  So "a sequence is open at this mapping's column" is a projection of the scanner state.
+
+**Predictions** (written before the instrument ran).  P1: the reading turns on only at a `-` at the level's column.  P2: it turns off only at a `:`, a popped level not counted.  P3: accepted inputs where it is ever on: 8 to 40.  P4: `-` steps at a mapping's column: (awaited, not open) and (not awaited, open) both > 0; (neither) = 0.  P5: (awaited, open) > 0.  P6: test file only; no pin moves.
+
+**The reading** (`P715.walk`: every block state of every accepted input, every mapping level present before and behind the step).
+
+| | corpus (627 accepted) | my 11 rows |
+|---|---:|---:|
+| inputs where the reading is ever on | 4 | 11 |
+| block states with it on / all | 7 / 1507 | 40 / 84 |
+| turns on at a `-` | 4 | 14 |
+| turns on elsewhere | 0 | 0 |
+| turns off at a `:` | 0 | 2 |
+| turns off elsewhere, level kept | 0 | 0 |
+| `-` at a mapping's column: slot awaited, not open | 4 | 14 |
+| … not awaited, open | 1 | 7 |
+| … awaited and open (`a:⏎-⏎- b`) | 0 | 1 |
+| … neither (refused by the scanner) | 0 | 0 |
+
+The rows: later entries, an empty entry, a later key, nesting on both sides, a dedent past the mapping, two keys each with a sequence, the sequence under `?`, behind `...`.
+
+**What it says for option 1.**  A frames' level list that inserts `FrameLevel.seq n` above a mapping level `n` exactly where the scanner's test holds moves only at steps the frames already have lemmas for: it gains the level at a `-` (as `indicatorOpen_of_frames0` does for a pushed sequence) and loses it at a later key's `:` (as a pop does).  One wrinkle the reading shows: between a later key's content step and its `:` (`a:⏎- b⏎c: d`, behind the `c`) the test still holds, because the `key` token is inserted at the `:`.  The key's state already stands on levels that differ from the scanner's by one head (`TKeyStay0`), so that step needs the same treatment, not a new index.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | on only at a `-` | HELD — 4 / 0 and 14 / 0 |
+| P2 | off only at a `:` | HELD — 0 / 0 and 2 / 0 |
+| P3 | 8 to 40 inputs | REFUTED — 4: the corpus holds no such sequence beyond the 4 that stop; the price rests on my rows |
+| P4 | both > 0; neither = 0 | HELD |
+| P5 | (awaited, open) > 0 | HELD on my rows (1); 0 on the corpus |
+| P6 | test file only; no pin | HELD |
+
+**Not done.**  No statement changed; the 4 still stop.  The corpus is thin here (7 states), so the reading is mostly over 11 rows of mine.  The property side (109), the directive (53) and flow (232) arms.
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  714 is declared as a gap for the tab lane.
+
+**NEXT — the frames' levels with the scanner's sequence reading, if the owner takes option 1.**  (1) `frameLevelsOf sc`: `levelsOf sc` with `FrameLevel.seq n` above the top mapping level `n` where `sameIndentSequenceOpen sc.tokens n`; adversarially instantiated on `P715.rows` first.  (2) The `-` at a mapping's column behind an awaited slot opens that level (the 4).  (3) The later `-` resumes it; the later key closes it.  (4) Otherwise the property side (109).
