@@ -61283,3 +61283,47 @@ No arm is stuck: no new cause.
 **Gates.**  `lake build` exit 0, 2673 jobs.  One pin moved, the dead census: D-test-only 508 → 511, B-roster 3074 → 3071 (thm 2814 → 2811), cluster-roots 1451 → 1450 — `skipToContent_col0_prod`, `unwindIndents_input_eq` and `unwindIndentsLoop_input_eq` left the roster because the test file now calls them (`keySeed_of_refused`, `pre_ok`); population and unreached unchanged.  Axioms: `P718.keySeed_of_refused`, `keySeedOutside`, `scansAt_seed`, `scansAt_seed_site`, and `P716.seedTabOutside`, `P716.scansAt_seed` after the edit, depend on `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65563/65563; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes with no `✗`; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **NEXT — the tab constructor past the seed, stated before proved.**  (1) Lift item 716's `In` / `Dead` from the stream's first line start to any line start a reached state stands at: state what `Reach (seed input) sc` gives on the surface (a prefix the grammar must read the same way) and test it on the 2 landings with a block open and on `a⏎?⇥b`, `--- ?⇥a`, `- ?⇥a`.  (2) Read whether a `?` that is not a key candidate can raise the tab constructor from the content scanner; if not, drop `hc`.  (3) Then the three sites before an indicator (7 rows).
+
+### Item 719 (2026-12-18)
+
+**The base `[` / `{` on its park's line PAID off the scanner's states (`P287.FlagPath`, `nextFlag`, `ksClearB`, `ksClear_sound`; `gap_of_walk` at `KS := FlagPath input · true`); the 627 accepted inputs PRICED again (`P287.g1`): 459 clear.**  Test file only; no library edit.
+
+**The mandate.**  Item 717's NEXT (1): "The 26: read which of `KeyResidue`'s sides holds at each (`KeyWhiteRun` with `CompactGuard` behind `-` / `?`; behind `:` and `---`), and what `flowKeyOn_open` gives there, before choosing `KS`."
+
+**The reading.**  At the 26 the open's own sides (`OpenResidue`, `OpenFinished`, `OpenUnderRun`) are refuted as at the 206; what item 717 could not refute is `KS`'s premise, and it should not be refuted: the bracket stands on its park's line (`KeyWhiteRun`), so `KS` is owed.  `FramesColonGap` asks of `KS` only two things: it rides a flow step, and behind the base close it gives `PropColonKey`.  Behind a collection that is a `:` park's or a `---`'s value no inherited key's `:` follows (`a: [b]: c` is refused), so `ColonKey` holds there off the state (`colonKey_of_allowed`, `colonKey_of_noColon`).
+
+**Predictions** (written before any edit).  P1: all 26 clear: 461.  P2: no other row moves.  P3: no library edit; no pin.  P4: `P717`'s 5 stopped rows clear; `- [a]: b` stops at the base close.
+
+**What is built** (all in `P287`).  `KS` cannot be a constant: it is owed at an open on its park's line and must not be asked at a close whose `:` is the collection's own key (`[a]: b`).  So the walk carries one bit: `nextFlag s b s'` is `!ksClearB s` at a base open, `b` inside the collection, `false` at depth 0.  `FlagPath input sc b` is the scan prefix with that bit — a function of the path, as `ScanPrefix` is; no index.  `KR := ∃ b, FlagPath input · b`, `KS := FlagPath input · true`.
+- `flowOpen`: `ksClear_sound` refutes `KS`'s premise where `ksClearB` holds; elsewhere the bit is set, which is `KS`.
+- `flowStep`: the bit rides.
+- `flowClose`: with the bit set, `stepB` asks that behind the close a key is allowed or no inherited key's `:` is handed next; `stepB_sound` turns that into `PropColonKey`.
+`flowOpenClearB` keeps the open's own sides only.
+
+**The reading** (`P287.g1`).
+
+| first stop | item 717 | item 719 |
+|---|---:|---:|
+| clear to the end | 435 | 459 |
+| flow open: on the park's line | 26 | 0 |
+| flow: the base close | 0 | 1 |
+| content: property or alias | 109 | 110 |
+| directive | 53 | 53 |
+| indicator -: no level of its kind at its column | 4 | 4 |
+
+`P717`: all 23 rows clear (the 5 on their park's line with them).  `rows719`: `a: [b]⏎c: d`, `- [a]⏎- {b: c}`, `a:⏎  [b]: c` clear; `- [a]: b` and `? [a]: b` stop at the base close.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 461 | REFUTED — 459: one input goes on to a property, one is a compact flow key |
+| P2 | no other row moves | REFUTED — property 109 to 110 (that input's later stop), base close 0 to 1 |
+| P3 | no library edit; no pin | HELD |
+| P4 | the 5 clear; `- [a]: b` stops at the close | HELD |
+
+**Not done.**  The compact flow key (`- [a]: b`, `? [a]: b`; 1 corpus input): the bracket is on a `-` / `?` park's line and the `:` behind the close is its inherited key's; `KS` there has to be the key's state over the park (what `flowKeyOn_open` gives off a line start), not `ColonKey` by default.  The property side (110), the directive arm (53), the 4 `-` at a key's column.  No statement over all inputs.
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  Axioms: `P287.gap_of_walk`, `P287.ksClear_sound`, `P717.traceFlowKey` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  718 is declared as a gap for the tab lane.
+
+**NEXT — the property side.**  (1) The property side (110): the first stops by cause (anchor, tag, alias; at a line's start, on a park's line, as a key), read before a count is predicted.  (2) The directive arm (53).  (3) The compact flow key (`- [a]: b`).  (4) The `-` at a key's column (item 715's option 1).
