@@ -60971,6 +60971,47 @@ All 5 clear to the end.  The control `stop "? a: b⏎: c" == "content: the key's
 
 **NEXT — the `:` park at a level's column, then the `-` at a key's column.**  (1) `a:⏎b: c`: the content step at a level's column behind a `:` park; the park closes on an empty node, as items 699 and 700 did for `:` and `-`.  (2) The 4 `-` at a key's column (`a:⏎- b`): the scanner opens no level for the sequence; the design decision goes to the owner first.  (3) The property side (109).  (4) The directive (53) and flow (232) arms.
 
+### Item 711 (2026-12-17)
+
+**`IffGap.scans` at `tabInIndentation` STATED per raising site of the scanner and TESTED (`P711`): `ScansAtTab σ` for eight sites, and the reduction `scansAt_tab_of_sites : (∀ σ, ScansAtTab σ) → ScansAt 0` PROVED.  No site is proved; the 461 tab refusals of item 660's four rosters are read by site.**  Test file only; full build green, 2673 jobs.
+
+**The mandate.**  Item 708's NEXT asked for a search over the refused inputs for a member not yet recorded.  Departed from, with the owner's decision: the grammar has no decision procedure, so the search cannot be run as stated; the `scans` field is proved per refusal constructor instead (item 660's `ScansAt k`), the tab constructor first.  A site whose proof sticks is a new cause.
+
+**Predictions** (written before the classifier ran).  P1: the landing's own refusal holds at least 300 of the 461 cases.  P2: the block-scalar site and the site behind a `:` hold 0 on the four rosters.  P3: the content site holds 0.  P4: the sites before a `-`, before a `?`, behind a `?` and before a `:` each hold at least one.  P5: the reduction is proved on the standard axioms; no pin moves; test file only.
+
+**What is built** (`P711`, before `P707Test`).  `seed` is the state `scan` starts its loop from; `Reach s` its loop's states.  `Site` names where the constructor is raised, read off the refusing step's start state by `siteOf`: `land` (`skipToContent`), `dash` (`scanBlockEntry`), `keyPre` (`scanKeyValidate`), `keyPost` (`scanKey` behind the `?`), `colonPre` (`scanValueIndentTabCheck`), `colonPost` (`scanValueTabCheck`), `blockScalar`, `content`.  `ScansAtTab σ` is `ScansAt 0` restricted to a reached state refusing at `σ`.  `loop_tab`: a `scanLoop` error with the tab constructor is a `scanNextToken` error at a reached state (the loop's own errors are other constructors).  `scansAt_tab_of_sites` follows.  No index: `Reach` is the scanner's own states.
+
+**The reading** (`g1`, `g2`, `g3`).
+
+| site | probes | grid | corpus | words |
+|---|---:|---:|---:|---:|
+| `land` | 7 | 416 | 0 | 0 |
+| `dash` | 0 | 3 | 0 | 0 |
+| `keyPre` | 0 | 3 | 0 | 0 |
+| `keyPost` | 1 | 30 | 0 | 0 |
+| `colonPre` | 0 | 1 | 0 | 0 |
+| `colonPost`, `blockScalar`, `content` | 0 | 0 | 0 | 0 |
+
+Of the 423 `land` cases, 421 are refused on the seed (the first step, no block open) and 2 with a block open (`- a⏎⇥- b`, `k:⏎⇥- a`).  `colonPost` is reached by items 703 and 704's inputs (`: b⏎:⇥c`, `? a⏎:⇥b`).  No row of mine reached `blockScalar` or `content`: REACHED is not shown for them, and unreachability is not proved.
+
+**The price, by site** (a reading of the trace grammar's premises, not an instrument).  `land` on the seed: the premise is `TopTabOk` (item 686) and the scanner fact `StreamTabAt` (item 682); what is owed is item 690's refutation over every input whose first content line is tab-led, not at `⇥a` only.  `land` with a block open: no premise on the trace grammar yet.  `keyPost`: `NoTabAt` (item 692), proved at `?⇥a` only.  `colonPost`: items 697 and 701's premises, proved at two inputs.  `dash`, `keyPre`, `colonPre`: no premise yet.  `blockScalar`, `content`: unread.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | `land` at least 300 of 461 | HELD — 423 |
+| P2 | `blockScalar` 0, `colonPost` 0 | HELD — 0, 0 |
+| P3 | `content` 0 | HELD — 0 |
+| P4 | `dash`, `keyPre`, `keyPost`, `colonPre` at least 1 each | HELD — 3, 3, 31, 1 |
+| P5 | reduction on the standard axioms; no pin; test file only | HELD |
+
+**Not done.**  No `ScansAtTab σ` is proved, so `ScansAt 0` is not.  The other 38 reached constructors are not stated per site.  The byte order mark has no constructor of its own (it is refused as `unexpectedChar`, with every other unexpected character); its statement is a site of that constructor and is not written.
+
+**Gates.**  `lake build` exit 0, 2673 jobs, 22 warnings.  No pin moved.  Axioms: `P711.scansAt_tab_of_sites` depends on `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65553/65553; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes with no `✗`; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — `ScansAtTab .land` on the seed.**  421 of 461.  (1) State the scanner's side over all inputs: a seed refused at the landing has a tab-led first content line whose next character fails `tabNextOk` (from `skipToContentWs_tab_stream_level`).  (2) State the grammar's side: no member has one (item 690 generalized from `⇥a`), and instantiate it on the 421 before proving.  (3) Then `keyPost` (31), on item 692's premise.
+
 ### Item 712 (2026-12-17)
 
 **The content step at an open level's column behind any real token that is no property PAID off the frames' state (`contentStay_of_frames0` on `RealLast`; `danglingPark_of_dispatch_body`, `preprocess_realPrev`; `ContentStayResidue` restated); the key behind a `:` park at its level's column PAID off the scanner's states (`a:⏎b: c`); the 627 accepted inputs PRICED again (`P287.g1`): 229 clear.**  Full build green, 2673 jobs.
@@ -61003,6 +61044,6 @@ All 5 clear to the end.  The control `stop "? a: b⏎: c" == "content: the key's
 
 **Not done.**  The 4 `-` at a key's column (`a:⏎- b`): the design decision.  The property side (109), the directive (53) and flow (232) arms.  No statement over all inputs.  "content: at or left of the top level" has no control input left.  Behind a property (`a: &x⏎b: c`, refused by the scanner) `ContentStayResidue` still holds by `¬ RealLast`.
 
-**Gates.**  `lake build` exit 0, 2673 jobs.  Pins, all population counts: `DeadDeclarationCensus` population 14758 → 14763 (thm +4, def +1), unreached 6395 → 6400, A-campaign 1569 → 1574, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2347 → 2349, dispHolders 474 → 475, `scanNextToken_dispatchContent` decls 215 → 216, `scanNextToken_preprocess` decls 362 → 363; `ParkGapWidth` the same two holders (`danglingPark_of_dispatch_body` holds the dispatch, `preprocess_realPrev` the preprocess).  Axioms: the declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  711 is declared as a gap for the tab lane.
+**Gates.**  `lake build` exit 0, 2673 jobs.  Pins, all population counts: `DeadDeclarationCensus` population 14758 → 14763 (thm +4, def +1), unreached 6395 → 6400, A-campaign 1569 → 1574, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2347 → 2349, dispHolders 474 → 475, `scanNextToken_dispatchContent` decls 215 → 216, `scanNextToken_preprocess` decls 362 → 363; `ParkGapWidth` the same two holders (`danglingPark_of_dispatch_body` holds the dispatch, `preprocess_realPrev` the preprocess).  Axioms: the declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **NEXT — the `-` at a key's column, then the property side.**  (1) The 4 `-` at a key's column (`a:⏎- b`): the scanner opens no level for the sequence, so the frames have no level to hang its later entries on; options go to the owner before a statement is written.  (2) The property side (109): read the first stops by cause before a count is predicted.  (3) The directive (53) and flow (232) arms.
