@@ -60700,6 +60700,39 @@ Of the 11: 10 clear to the end, 1 walks on to a later content step and stops on 
 
 **NEXT — `: b⏎:⇥c` and `? a⏎:⇥b` outside the language, then the second byte order mark.**  (1) `: b⏎:⇥c` proved outside `ExactSurfaceLanguage` for every trace on this grammar, as items 690 and 695 did; the arm this item's premise closes is the `cons` of the two entries.  (2) `? a⏎:⇥b` the same way on item 697's premise.  (3) The second byte order mark.  (4) Item 698's NEXT stands as written for the key lane.
 
+### Item 702 (2026-12-17)
+
+**The trace side's content parks close under the scanner's dangling check BUILT (`TPendingNodeF.pendingContent`, `pendingBlockContent`: the close asks `danglingNodePos? sc = none` first, as the scanner side's park does); the guard PAID at every step off the step's own check (`dangling_check_of_step`, `dangling_none_of_step`) and at the end of the input off the finish's (`finish_of_frames0`); no gap statement gains a premise; the 627 accepted inputs PRICED again (`P287.g1`): 217 clear, unchanged.**  Full build green, 2673 jobs.
+
+**The mandate.**  Item 700's NEXT: "(1) The 4 `-` at a key's column (`a:⏎- b`) … (2) The 12 content stops, by side."  Departed from in order: (2) first.  Reading the 12 found that every one of them behind a later key sits on a clause no trace gives, below; (1) needs a level the scanner does not open, a design question left to the owner.
+
+**What the read found.**  Behind the `c` of `a: b⏎c: d` the frames' state holds `pendingContent`, whose `h_closable` asks that the stream closes behind `c` over any comments run.  It does not when a break follows: `a: b⏎c` is not YAML, and the scanner refuses it by its dangling-node check (`P702`: `danglingNodePos?` is `some` behind that `c` in both inputs).  The scanner side's park (`PendingNodeF.pendingContent`, `StreamAccum.lean`) asks the close under `danglingNodePos? sc = none`; the trace twin had dropped the guard, so no step lemma could produce the park behind a later key.
+
+**Predictions** (written before any edit).  P1: the library breaks at 15 to 40 sites in `StreamBridge.lean`, none elsewhere.  P2: every consumer pays the guard off the step it already holds; at most 6 lemmas gain a hypothesis.  P3: the test file breaks at 10 or fewer sites.  P4: `P287.g1` does not move (217 clear).  P5: pins move by population only, 0 to 3 new declarations.  P6: no scanner change, no index.
+
+**What is built.**  `TPendingNodeF.pendingContent`'s `h_closable` and `pendingBlockContent`'s two close clauses take `danglingNodePos? sc = none` first.  `TPendingNode.closeF_guard` closes a park under the guard; `closeF_open` closes the parks that hold `¬ NodeLast` with no guard; `close_with_ssl`, `close_landing`, `total` take the guard.  The step lemmas that close a content park (`marker_of_park`, `marker_of_depth0`, `marker_of_frames0`, `indicator_of_frames0`, `resumeStay_of_finished`, `resumeStay_of_frames0`, `colonStay_of_finished`, `colonStay_of_frames0`, `keyEntry_of_finished`, `keyEntryStay_of_frames0`, `keyStay_of_frames0`) take `s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none`; `finish_of_frames0` takes `scanLoop_checkDanglingNode sc = .ok ()`.  Their callers pay it: `dangling_check_of_step` reads `scanNextToken_checkDanglingNode sc s_prep = .ok ()` off `scanNextToken sc = .ok (some s')`, `dangling_none_of_step` hands it to `StreamAccum.dangling_none_of_check`; `landing_ska_col0` and `TPendingNodeF.ska_of_allowDirectives` give the landing's `simpleKeyAllowed`; `not_nodeLast_dispatchBlock` the indicator's token.  `FramesGap.gap`, `scanLoop_trace_of_gap` and the four gap structures keep their statements: the fold holds the step and `ScanTraceGap.finish` already hands the finish's check.  The guard is a projection of the scanner state: no index, no scanner change.
+
+**The reading** (`P287.g1`).  Unchanged, row by row: 217 clear; 12 content stops; 4 `-` at a key's column.  The guard pays no stop by itself: it makes the park behind a later key statable.  `stop "a: b\nc: d"` is still "content: behind a finished node".
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 15 to 40 sites, `StreamBridge.lean` only | REFUTED on the count — 97 hunks; HELD on the file |
+| P2 | paid off the step held; 6 or fewer lemmas gain a hypothesis | REFUTED on the count — 17 lemmas; HELD at the gaps, which gain none |
+| P3 | 10 or fewer test sites | REFUTED — 64 hunks in the test file, 20 examples gain the hypothesis; 5 sites in `Tests/Guards/Proofs/FrameSource.lean` |
+| P4 | `g1` does not move | HELD |
+| P5 | population only, 0 to 3 new declarations | REFUTED on the count — 7 new lemmas; population only HELD |
+| P6 | no scanner change, no index | HELD |
+
+What the refutations taught: the close of a content park is taken on every arm of every step lemma, not at the 5 parks' producers; the price of a field on `TPendingNodeF` is its consumers, about 100 sites.
+
+**Not done.**  No stop is paid.  The lemma that takes the later key behind a content park under the guard (`a: b⏎c: d`).  The 4 `-` at a key's column.  The property side, the directive and flow arms.  No statement over all inputs.  20 test examples state the guard as a hypothesis rather than pay it.
+
+**Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  Pins, all population counts: `DeadDeclarationCensus` population 14744 → 14751 (thm +7), unreached 6381 → 6388, A-campaign 1555 → 1562, A-orphan 88 unchanged: the seven new lemmas.  `DispatchPrice` stepHolders 2340 → 2344, dispHolders 473 → 474, `scanNextToken_preprocess` decls 356 → 359.  `ParkGapWidth` block-indicator holders 162 → 163, preprocess holders 356 → 359.  `ProducerDerivation` corrHyp 769 → 770 (`landing_ska_col0`).  `ParkBill` gate holders elsewhere dn/mid 13 → 14, dn/eof 15 → 16 (`dangling_check_of_step`, `finish_of_frames0`).  `FrameSource` restated at 5 sites (its `landing` takes the guard, paid by `decide`).  Axioms: the declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation 65548/65548; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — the later key behind a content park, then the level the scanner does not open.**  (1) `a: b⏎c: d`: the content step behind a finished node at a mapping level's column produces `pendingContent` under the guard (the close is owed only when `danglingNodePos?` is `none`, which the saved key refutes); then the 12 content stops by side.  (2) The 4 `-` at a key's column (`a:⏎- b`): the owner's call on how the frames carry a sequence the scanner opens no level for.  (3) Item 700's NEXT (3) stands as written.
+
 ### Item 703 (2026-12-17)
 
 **`: b⏎:⇥c` PROVED outside `ExactSurfaceLanguage` on the trace grammar of item 701, for every trace (`P703.laterColonTab_not_member`); 7.7 holds there (`P703.iffAt`, `P703.gap`).**  Test file only; no library edit, no pin moved.
