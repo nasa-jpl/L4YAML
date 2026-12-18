@@ -341,8 +341,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `TPendingNode.closeF_guard`, `closeF_open`, `TPendingNodeF.ska_of_allowDirectives`,
 -- `not_nodeLast_dispatchBlock`, `dangling_check_of_step`, `dangling_none_of_step`, `landing_ska_col0`
 -- in (thm +7, unreached +7, A-campaign +7); each is read by the bridge; A-orphan unchanged.
+-- 2026-12-17 (item 705): the content step at an open level's column brings `danglingPred_of_nodeLast`,
+-- `contentStay_of_frames0`, `contentOwed_of_frames0` (thm +3) and `ContentStayResidue`, `ContentOwed`
+-- (def +2) in (unreached +5, A-campaign +5); each is read by the bridge; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14751 thm=10703 def=2642 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6388 thm=4566 A-campaign=1562 A-orphan=88 C-api=1244 D-test-only=508 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14756 thm=10706 def=2644 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6393 thm=4569 A-campaign=1567 A-orphan=88 C-api=1244 D-test-only=508 B-roster=3074 thm=2814 cluster-roots=1451"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

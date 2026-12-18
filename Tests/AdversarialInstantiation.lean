@@ -37363,29 +37363,45 @@ lemma indicatorStep_of {sc s' : ScannerState} {c : Char} (h : indicatorArmB sc c
   refine ⟨pre_of hp, ⟨hd, hc⟩, ?_⟩
   unfold P222.indS; rw [hc]
 
-/-- `ContentResidue` and the landing at or left of the top level, refuted off the states. -/
+/-- `ContentOwed` refuted off the states, by its side. -/
 def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
-  (sc.offset == 0 || !P269.nodeLastB sc) && c != '&' && c != '!' && c != '*' && P278.noTabB p &&
-    decide (L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ p.col) &&
-    decide (p.currentIndent < (p.col : Int))
+  if decide (p.currentIndent < (p.col : Int)) then
+    (sc.offset == 0 || !P269.nodeLastB sc) && c != '&' && c != '!' && c != '*' && P278.noTabB p &&
+      decide (L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ p.col)
+  else
+    !sc.allowDirectives && P269.nodeLastB sc && c != '&' && c != '!' &&
+      p.indents.any fun e => e.column == (p.col : Int)
 lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     (hp : scanNextToken_preprocess sc = .ok (some (p, c))) (h : contentClearB sc p c = true) :
-    ¬ (ContentResidue sp sc p c ∨ (p.col : Int) ≤ p.currentIndent) := by
-  simp only [contentClearB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
-    Bool.not_eq_true', decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨hf, h1⟩, h2⟩, h3⟩, ht⟩, hm⟩, hr⟩ := h
-  rintro ((⟨_, _, _, _, _, h_off, h_last⟩ | hu | ⟨hc, -⟩) | hl)
-  · rcases hf with hf | hf
+    ¬ ContentOwed sp sc p c := by
+  unfold contentClearB at h
+  split at h
+  · rename_i hr
+    simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
+      Bool.not_eq_true', decide_eq_true_eq] at h hr
+    obtain ⟨⟨⟨⟨⟨hf, h1⟩, h2⟩, h3⟩, ht⟩, hm⟩ := h
+    rintro (⟨-, ⟨_, _, _, _, _, h_off, h_last⟩ | hu | ⟨hc, -⟩⟩ | ⟨hl, -⟩)
+    · rcases hf with hf | hf
+      · omega
+      · exact P269.not_nodeLast_of hf h_last
+    · rcases hu.landing (L4YAML.Proofs.TabIndentBridge.preprocess_input hp) with hu | hu
+      · omega
+      · exact P278.noTab_sound ht hu
+    · rcases hc with hc | hc | hc
+      · exact h1 hc
+      · exact h2 hc
+      · exact h3 hc
     · omega
-    · exact P269.not_nodeLast_of hf h_last
-  · rcases hu.landing (L4YAML.Proofs.TabIndentBridge.preprocess_input hp) with hu | hu
-    · omega
-    · exact P278.noTab_sound ht hu
-  · rcases hc with hc | hc | hc
+  · rename_i hr
+    simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, Bool.not_eq_true', decide_eq_true_eq] at h hr
+    obtain ⟨⟨⟨⟨hd, hn⟩, h1⟩, h2⟩, ha⟩ := h
+    rintro (⟨hl, -⟩ | ⟨-, hd' | hn' | hc | hc | ha'⟩)
+    · exact hr hl
+    · rw [hd] at hd'; cases hd'
+    · exact hn' (P269.nodeLast_of hn)
     · exact h1 hc
     · exact h2 hc
-    · exact h3 hc
-  · omega
+    · rw [ha] at ha'; cases ha'
 
 /-- `ColonKey` where no `:` is handed next. -/
 lemma colonKey_of_noColon {sp : SurfPos} {sc : ScannerState} (h : preB sc ':' = false) : ColonKey sp sc :=
@@ -37635,7 +37651,7 @@ def BlockObl (input : String) (sc s' : ScannerState) : Prop :=
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
         sc.directivesPresent = true) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
-        ContentResidue ⟨input.toList, 0⟩ sc s_prep c ∨ (s_prep.col : Int) ≤ s_prep.currentIndent) →
+        ContentOwed ⟨input.toList, 0⟩ sc s_prep c) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
         c = '-' ∨ c = '?' →
         IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c) →
@@ -37839,11 +37855,12 @@ def tally (rows : List String) : List (String × Nat) := Id.run do
       m := P274.bump m (firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r))
   return m
 def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
--- the 627 accepted inputs (items 688 to 700): 217 clear to the end
+-- the 627 accepted inputs (items 688 to 705): 217 clear to the end; item 705 passes the content
+-- side of the 6 behind a finished node, which stop on the key's side (5) and at the next `:` (1)
 def g1 : Bool := corpus == [("clear", 217),
-  ("content: property or alias", 109), ("directive", 53), ("content: the key's side", 5),
+  ("content: property or alias", 109), ("directive", 53), ("content: the key's side", 10),
   ("indicator -: no level of its kind at its column", 4), ("flow", 232),
-  ("content: behind a finished node", 6),
+  ("colon: key at the top level", 1),
   ("content: at or left of the top level", 1)]
 def clearB (r : String) : Bool := walk ((r.utf8ByteSize + 1) * 4) (scanSeed r)
 def stop (r : String) : String := firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r)
@@ -37852,7 +37869,7 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "- a" && clearB "- a: b" && clearB "--- a" && clearB "a\n..." && clearB "--- a\n...\n--- b" &&
   clearB "---\na: b\n..." && clearB "a:\n  b: c" &&
   !walk 0 (scanSeed "") && !walk 3 (scanSeed "a: b") && walk 4 (scanSeed "a: b") &&
-  stop "a: b\nc: d" == "content: behind a finished node" &&
+  stop "a: b\nc: d" == "content: the key's side" && stop "a:\nb: c" == "content: at or left of the top level" &&
   clearB "- a\n- b" && clearB "? a\n? b" && clearB "- a\n- b\n- c" && clearB "- a: b\n- c: d" &&
   clearB "-\n- a" && clearB "?\n? a" && clearB "- a\n-\n- b" &&
   stop "a:\n? b" == "indicator ?: at its level behind a separator" &&
@@ -37871,6 +37888,20 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
 #guard g1 && g2
 end P287
 
+namespace P705
+/-- The content side of step `n` of `s`, decided: `P287.contentClearB` on the scanner's own states. -/
+def side (s : String) (n : Nat) : Option Bool :=
+  ((if n = 0 then some (scanSeed s) else P225.stepN s (n - 1))).map fun sc =>
+    match scanNextToken_preprocess sc with
+    | .ok (some (p, c)) => P287.contentClearB sc p c
+    | _ => false
+-- Refutable (item 705): the `c` of `a: b⏎c: d` (step 3) lands at the open level's column behind a
+-- finished node and owes nothing on the content side; so does the `d` of `a:⏎  b: c⏎d: e` (step 5),
+-- left of a popped level.  The `b` of `a:⏎b: c` (step 2) stands behind a `:` park and stays owed.
+#guard side "a: b\nc: d" 3 == some true && side "a:\n  b: c\nd: e" 5 == some true &&
+  side "a: b\nc" 3 == some true && side "a:\nb: c" 2 == some false && side "a" 0 == some true
+end P705
+
 namespace P702
 /-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
 def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (danglingNodePos? sc).isSome
@@ -37884,7 +37915,7 @@ def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (d
 end P702
 namespace P287Test
 def testGapWalk (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 700): 217 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 12 at a content step, 4 at a `-` with no level of its kind at its column" P287.g1
+  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 705): 217 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 11 at a content step, 1 at a `:`, 4 at a `-` with no level of its kind at its column" P287.g1
   check state "P287 G2 controls: 34 inputs clear across the content, `:`, `-` / `?` and marker arms, the `:` that resumes a mapping level behind a finished node, the `:` behind `---` and the `:` / `-` / `?` behind a `?` / `-` on an earlier line among them; no fuel, no walk; 11 inputs stop where named" P287.g2
 end P287Test
 namespace P281Test
