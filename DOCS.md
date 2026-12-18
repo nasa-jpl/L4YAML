@@ -60878,6 +60878,24 @@ What the refutation taught: item 705's entry counted the 10 as one cause after r
 
 **NEXT — `\uFEFF\uFEFFa` outside the language.**  (1) `\uFEFF\uFEFFa` proved outside `ExactSurfaceLanguage` for every trace on this item's grammar, as items 690, 695, 703 and 704 did for the tab causes.  (2) Item 706's NEXT stands as written for the key lane.
 
+### Item 708 (2026-12-17)
+
+**`\uFEFF\uFEFFa` PROVED outside `ExactSurfaceLanguage` on the trace grammar of item 707, for every trace (`P708.twoBoms_not_member`); 7.7 holds there (`P708.iffAt`, `P708.gap`).**  Test file only; no library edit, no pin moved.
+
+**The mandate.**  Item 707's NEXT (1): "`\uFEFF\uFEFFa` proved outside `ExactSurfaceLanguage` for every trace on this item's grammar, as items 690, 695, 703 and 704 did for the tab causes."
+
+**Predictions.**  None were written before the proof; the scoring table is omitted rather than filled in afterwards.  What the proof found: no premise is spent.  Item 707 narrowed constructor types, so no arm is closed by a false proposition, as `TopTabOk`, `NoTabAt` and `LaterColonAt` closed theirs; the one `[202]` of `TLYamlStream.single` ends on the first mark or on the second, and from either every reading fails on the grammar alone.  A surface position is `chars` and `col`, and a mark does not advance the column: the second mark stands at column zero.
+
+**The proof** (`P708`, `Tests/AdversarialInstantiation.lean`).  `At`: on the first mark or on the second.  `inline`, `comments_eq`, `ssl`, `sep`: nothing separates or comments on a mark.  `prefix_at`: `SLDocumentPrefix` from the start ends on a mark — `comments` on the first, `bom` on the second.  `props`, `flow`: no property and no flow node starts on a mark (a mark is not an `ns-char`, so no plain scalar).  `entries`, `no_map`, `block`: a `TBlockNode 0 .blockIn` on a mark consumes nothing.  `no_doc`: neither does a document — no `---`, no directive.  `stuck`: by induction on the stream, every `TLYamlStream` from the start ends on a mark; `suffixContinue` owes a `...`, `implicitContinue` a `GStar SLComment` and a `---`.  `twoBoms_not_member`: the end of input is neither.  `g1`: `\uFEFF\uFEFFa`, `\uFEFF\uFEFF`, `\uFEFF\uFEFF"a"`, `\uFEFF\uFEFF# c`, `\uFEFF\uFEFF---` are refused; `\uFEFFa`, `\uFEFF`, `a`, `#\uFEFF`, `"\uFEFF"` are accepted.
+
+**Not done.**  One input.  The four other refused rows of `g1`, and a second mark behind a comment or a document marker (item 707's `P707.rows`), are refused by the parser and not proved outside the language here.
+
+**Where the refutations stand.**  `P265.not_iffAt` and `P265.not_iffGap` have no caller left in the tests: no test states a member the parser refuses any more (the last was item 665's doubled mark, deleted by item 707).  That is a reading of the recorded witnesses, each one input; it is not a proof that no other refused member exists.
+
+**Gates.**  `lake build` exit 0, 2673 jobs, 21 warning lines in the log (a grep count), none in `P708`; the ten gates, hygiene and `dead-census -- --check` agree; no pin moved; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65550 / 65550; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms: `P708.twoBoms_not_member` on `propext`, `Classical.choice`, `Quot.sound`; `P708.iffAt` and `P708.gap` add one `native_decide` (the parser's refusal).
+
+**NEXT — the refused members not yet recorded.**  (1) A search before any proof: the refused inputs of the corpus and of the grids of items 682–707, each tested for a hand-buildable trace, so that a sixth cause is found by an instrument and not by a reader.  (2) The key lane's NEXT stands as written.
+
 ### Item 709 (2026-12-17)
 
 **The key's state right of the top level says so BUILT (`TKeyFrames0` carries that every open level is left of its key's column; `FlowKeyOn`'s first side the same on its frozen levels; `levelsOf_head_width`, `keyFrames0_of_right`); the `:` of a later key at a mapping level's column PAID off the scanner's states (`a: b⏎c: d`); the 627 accepted inputs PRICED again (`P287.g1`): 223 clear.**  Full build green, 2673 jobs.
@@ -60914,3 +60932,41 @@ All 6 clear to the end; none stops again.  `P287.g2` holds `a: b⏎c: d`, `a:⏎
 **Gates.**  `lake build` exit 0, 2673 jobs.  Pins, all population counts: `DeadDeclarationCensus` population 14756 → 14758 (thm +2), unreached 6393 → 6395, A-campaign 1567 → 1569, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2346 → 2347, `scanNextToken_preprocess` decls 361 → 362; `ParkGapWidth` preprocess holders 361 → 362 (`keyFrames0_of_right` holds the preprocess step).  Axioms: the declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation 65548/65548; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  708 is declared as a gap for the tab lane.
 
 **NEXT — the 5 on the key's side read, then the `:` park at a level's column.**  (1) `? a: b⏎: c` and its four: read which side of `KeyOwed` / `PropOwed` holds, one by one, before a count is predicted.  (2) `a:⏎b: c`: the content step at a level's column behind a `:` park (the park closes on an empty node, as items 699 and 700 did for `:` and `-`).  (3) The 4 `-` at a key's column: the design decision.  (4) The property side (109).
+
+### Item 710 (2026-12-17)
+
+**The walk reads `ColonKey`'s own sides at a `:` whose key is not inherited (`P287.keyColonB`, `colonKey_of_noColon` restated); the 5 stops on the key's side were the checker's, not a lemma's; the 627 accepted inputs PRICED again (`P287.g1`): 228 clear.**  Test file only; full build green, 2673 jobs.
+
+**The mandate.**  Item 709's NEXT (1): "`? a: b⏎: c` and its four: read which side of `KeyOwed` / `PropOwed` holds, one by one, before a count is predicted."  Read first, then predicted.
+
+**The reading before the edit.**  The 5 (`a: b⏎: c`, `? a⏎: b⏎: c`, `a:⏎  b: c⏎: d`, `? a: b⏎: c`, `? a⏎ b⏎: c`) stop at a scalar that is no key, whose next step is a `:` on a later line.  At each: no side of `KeyOwed` or `PropOwed` is in play (`noPropKeyB` up, the scalar's step clear on its content side); the step leaves `simpleKeyAllowed` down and the next preprocess hands a `:`, so the walk's `keyOkB` asked for the key's state.  But at that `:` the preprocess saves the key at the `:` itself (a line start) — `ColonKey`'s third side holds outright.  The walk's test was "no `:` next", coarser than `ColonKey`.
+
+**Predictions** (written after that reading, before any edit).  P1: no library edit; no pin moves.  P2: "content: the key's side" 5 to 0.  P3: clear 223 to between 224 and 228; those that stop again stop at a "colon: …" row.  P4: 6 or fewer test sites.  P5: no other row shrinks.
+
+**What is built.**  `P287.keyColonB sc`: the preprocess hands a `:` whose key is saved before it and possible, with no `?` pending on another line.  `colonKey_of_noColon` takes `keyColonB sc = false` and pays `ColonKey` by the side that fails (no `:`; self-saved; no key possible; `?` on another line).  `stepOkB` and `keyOkB` read `!keyColonB` where they read `!preB · ':'` (5 sites).  `P710` pins `keyColonB` at three states.  No library declaration changes.
+
+**The reading** (`P287.g1`).
+
+| first stop | item 709 | item 710 |
+|---|---:|---:|
+| clear to the end | 223 | 228 |
+| content: the key's side | 5 | 0 |
+| every other row | unchanged | |
+
+All 5 clear to the end.  The control `stop "? a: b⏎: c" == "content: the key's side"` is removed from `g2`: no input I hold takes that row now; the row's code stays.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | no library edit; no pin moves | HELD |
+| P2 | 5 to 0 | HELD |
+| P3 | 224 to 228; the rest stop at a `:` | HELD at the bound — 228, none stops again |
+| P4 | 6 or fewer test sites | HELD — 5 sites and the lemma |
+| P5 | no other row shrinks | HELD |
+
+**Not done.**  `a:⏎b: c` (1), the 4 `-` at a key's column, the property side (109), the directive (53) and flow (232) arms.  No statement over all inputs.  "content: the key's side" has no control input.
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  Axioms: `P287.colonKey_of_noColon`, `P287.step_sound`, `P287.gap_of_walk` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — the `:` park at a level's column, then the `-` at a key's column.**  (1) `a:⏎b: c`: the content step at a level's column behind a `:` park; the park closes on an empty node, as items 699 and 700 did for `:` and `-`.  (2) The 4 `-` at a key's column (`a:⏎- b`): the scanner opens no level for the sequence; the design decision goes to the owner first.  (3) The property side (109).  (4) The directive (53) and flow (232) arms.
