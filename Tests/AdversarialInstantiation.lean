@@ -40211,12 +40211,12 @@ open L4YAML.Proofs.PreprocessProduction L4YAML.Proofs.PreprocessIndentStable
 /-! Item 713: the scanner's side of `P711.ScansAtTab .land` on the seed — a seed refused at the
 landing reads `SeedTab` on the surface — proved; the grammar's side stated and tested. -/
 
-/-- A line refused for its tab: spaces, a tab, white space, then a character that is neither a
-`#` nor a break (nor, with no block open, one of `streamTabNext`'s). -/
+/-- A line refused for its tab: spaces, a tab, white space, then a character that is neither
+white, a `#` nor a break (nor, with no block open, one of `streamTabNext`'s). -/
 def TabStop (top : Bool) (sp : SurfPos) : Prop :=
   ∃ j sx sw c, SIndent j sp sx ∧ sx.chars.head? = some '\t' ∧ GStar SSWhite sx sw ∧
     sw.chars.head? = some c ∧ c ≠ '#' ∧ isLineBreakBool c = false ∧
-    (top = true → streamTabNext c = false)
+    (top = true → streamTabNext c = false) ∧ isWhiteSpaceBool c = false
 
 lemma ws_error {sc : ScannerState} {sp : SurfPos} {e : ScanError}
     (hcorr : ScannerSurfCorr sc sp) (h : skipToContentWs sc = .error e) :
@@ -40228,7 +40228,8 @@ lemma ws_error {sc : ScannerState} {sp : SurfPos} {e : ScanError}
   repeat' split at h
   all_goals first | cases h | skip
   rename_i _ htab _ c hne hpk hlb hnx
-  refine ⟨j, sx, sw, c, hind, ?_, hws, ?_, fun hc => hne hc, by simpa using hlb, ?_⟩
+  refine ⟨j, sx, sw, c, hind, ?_, hws, ?_, fun hc => hne hc, by simpa using hlb, ?_,
+    skipWhitespace_peek_not_ws _ c hpk⟩
   · rw [← peek_eq_head_of_corr hcx]; exact htab
   · rw [← peek_eq_head_of_corr hcw]; exact hpk
   · intro htop
@@ -40344,7 +40345,7 @@ lemma scansAt_seed_of_outside (h : SeedTabOutside) {input : String} {e : ScanErr
 /-- `SeedTab` is inhabited: `⇥a`. -/
 lemma seedTab_tabA : SeedTab "\ta" :=
   ⟨⟨['\t', 'a'], 0⟩, .comments _ _ (.nil _), rfl, 0, ⟨['\t', 'a'], 0⟩, ⟨['a'], 1⟩, 'a', .zero _, rfl,
-    .cons _ _ _ (.tab _ _) (.nil _), rfl, by decide, by decide, fun _ => by decide⟩
+    .cons _ _ _ (.tab _ _) (.nil _), rfl, by decide, by decide, fun _ => by decide, by decide⟩
 
 /-! The executable twin of `SeedTab` (not proved equal to it). -/
 
@@ -40399,6 +40400,52 @@ def g3 : Bool := rows.map (fun i => (seedTabB i.toList, seedLand i)) ==
 /-- G4: the grammar's side at the recorded members: the twin holds at none. -/
 def g4 : Bool := members.all fun i => !seedTabB i.toList
 end P713
+namespace P714
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.LandingTab
+open P265 (refused)
+
+/-! Item 714: item 713's `SeedTabOutside` was false as stated — its stop character could be white,
+so `⇥␠` read `SeedTab` and is a member.  `P713.TabStop` now takes a stop that is not white. -/
+
+/-- Item 713's `TabStop`, as it was stated. -/
+def TabStop713 (top : Bool) (sp : SurfPos) : Prop :=
+  ∃ j sx sw c, SIndent j sp sx ∧ sx.chars.head? = some '\t' ∧ GStar SSWhite sx sw ∧
+    sw.chars.head? = some c ∧ c ≠ '#' ∧ isLineBreakBool c = false ∧
+    (top = true → streamTabNext c = false)
+
+/-- Item 713's `SeedTab`, as it was stated. -/
+def SeedTab713 (input : String) : Prop :=
+  ∃ sp, SLDocumentPrefix ⟨input.toList, 0⟩ sp ∧ sp.col = 0 ∧ TabStop713 true sp
+
+/-- `⇥␠` read item 713's `SeedTab`: the stop is the space behind the tab. -/
+lemma seedTab713_white : SeedTab713 "\t " :=
+  ⟨⟨['\t', ' '], 0⟩, .comments _ _ (.nil _), rfl, 0, ⟨['\t', ' '], 0⟩, ⟨[' '], 1⟩, ' ', .zero _, rfl,
+    .cons _ _ _ (.tab _ _) (.nil _), rfl, by decide, by decide, fun _ => by decide⟩
+
+/-- `⇥␠` is a member: one comment line. -/
+lemma member_white : ExactSurfaceLanguage "\t " := by
+  have h := TLYamlStream.single ⟨['\t', ' '], 0⟩ ⟨[], 2⟩ ⟨[], 2⟩ ⟨[], 2⟩ [] []
+    (SLDocumentPrefix.comments _ _ (.cons _ _ _
+      (.mk _ ⟨[], 2⟩ _ _ (.whites _ _ (.mk _ _ _ (.tab _ _) (.cons _ _ _ (.space _ _) (.nil _))))
+        (.none _) (.eof 2)) (.nil _)))
+    (.none _) (.nil _)
+  exact ⟨_, 2, by simpa using h⟩
+
+/-- **The refutation**: item 713's grammar side, as it was stated, is false. -/
+lemma not_outside713 : ¬ ∀ input, SeedTab713 input → ¬ ExactSurfaceLanguage input :=
+  fun h => h _ seedTab713_white member_white
+
+/-- G1: the scanner accepts a tab line whose content is white space or a comment; the twin is false there. -/
+def g1 : Bool := ["\t ", "\t \t", "\t # c", " \t ", "\t \n"].all fun i => !refused i && !P713.seedTabB i.toList
+end P714
+namespace P714Test
+def testWhiteStop (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P714 G1 a tab line of white space or a comment is accepted and is not the twin" P714.g1
+end P714Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -41132,6 +41179,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P707Test.testOneBom state
   P711Test.testTabSites state
   P713Test.testSeedTab state
+  P714Test.testWhiteStop state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
