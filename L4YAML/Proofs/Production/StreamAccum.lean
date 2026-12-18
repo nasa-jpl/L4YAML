@@ -17437,6 +17437,94 @@ lemma danglingPark_of_dispatch {s s' : ScannerState} {c : Char}
   rw [h_op]
   rfl
 
+/-- A real predecessor that is no property (item 712): `DanglingPred` without the slot. -/
+def RealPrev (ts : Array (Positioned YamlToken)) : Prop :=
+  ∃ i, prevRealIdx? ts ts.size = some i ∧ ts[i]!.val.isNodeProperty = false
+
+lemma realPrev_push_real {ts : Array (Positioned YamlToken)} {p : Positioned YamlToken}
+    (h_ph : p.val ≠ .placeholder) (h_prop : p.val.isNodeProperty = false) :
+    RealPrev (ts.push p) := by
+  refine ⟨ts.size, ?_, ?_⟩
+  · rw [Array.size_push]
+    unfold prevRealIdx?
+    rw [ite_eq_right (by
+      rw [getElem!_pos _ ts.size (by simp [Array.size_push])]
+      simp [Array.getElem_push, h_ph])]
+  · rw [getElem!_pos _ ts.size (by simp [Array.size_push])]
+    simpa [Array.getElem_push] using h_prop
+
+lemma realPrev_push_placeholder {ts : Array (Positioned YamlToken)}
+    {p : Positioned YamlToken} (h_ph : p.val = .placeholder)
+    (h : RealPrev ts) : RealPrev (ts.push p) := by
+  obtain ⟨i, h_i, h_prop⟩ := h
+  have hi : i < ts.size := prevRealIdx?_lt h_i
+  refine ⟨i, ?_, ?_⟩
+  · rw [Array.size_push]
+    unfold prevRealIdx?
+    rw [ite_eq_left (by
+      rw [getElem!_pos _ ts.size (by simp [Array.size_push])]
+      simp [Array.getElem_push, h_ph])]
+    rw [prevRealIdx?_push ts.size (Nat.le_refl _)]
+    exact h_i
+  · rw [getElem!_pos _ i (by simp [Array.size_push]; omega), Array.getElem_push_lt hi,
+      ← getElem!_pos ts i hi]
+    exact h_prop
+
+/-- `RealPrev` across preprocessing, as `preprocess_danglingPred`. -/
+lemma preprocess_realPrev {sc s_prep : ScannerState} {c : Char}
+    (h_pred : RealPrev sc.tokens)
+    (h : scanNextToken_preprocess sc = .ok (some (s_prep, c))) :
+    RealPrev s_prep.tokens := by
+  obtain ⟨s_u, s_skip, hsk, h_save, h_cases⟩ := preprocess_save_elim h
+  have h_tok_skip : s_skip.tokens = sc.tokens :=
+    ScannerCorrectness.skipToContent_preserves_tokens sc s_skip hsk
+  have h_u : RealPrev s_u.tokens := by
+    rcases h_cases with rfl | rfl
+    · rw [h_tok_skip]; exact h_pred
+    · show RealPrev (unwindIndents s_skip (s_skip.col : Int)).tokens
+      rcases unwindIndents_tokens_shape s_skip (s_skip.col : Int) with hq | ⟨ts, p, hp, hv⟩
+      · rw [hq, h_tok_skip]; exact h_pred
+      · rw [hp]
+        exact realPrev_push_real (by rw [hv]; nofun) (by rw [hv]; rfl)
+  rw [h_save, closeStaleExplicitKey_tokens]
+  rcases saveSimpleKey_tokens_shape s_u with hq | ⟨p, hph, hq⟩
+  · rw [hq]; exact h_u
+  · rw [hq]
+    exact realPrev_push_placeholder hph (realPrev_push_placeholder hph h_u)
+
+/-- **The dangling reading of a body, whatever its predecessor offers** (item 712).  A scalar or
+    collection start pushed at an open level's column is §9.2-dangling behind any real token that is
+    no property: the predecessor's slot is read only for a run that is neither body nor property
+    (`a:⏎b`, the `b`). -/
+lemma danglingPark_of_dispatch_body {s s' : ScannerState} {c : Char}
+    (hok : scanNextToken_dispatchContent s c = .ok s')
+    (h_amp : c ≠ '&') (h_bang : c ≠ '!')
+    (h_noflow : s'.inFlow = false)
+    (h_prev : RealPrev s.tokens)
+    (h_op : (s.indents.any fun e => e.column == (s.col : Int)) = true) :
+    danglingNodePos? s' = some s.currentPos := by
+  obtain ⟨i, h_i, h_iprop⟩ := h_prev
+  obtain ⟨t, h_body, h_tok⟩ := dispatchContent_tokens_push hok h_amp h_bang
+  have h_run : trailingNodeRun? s'.tokens = some (s.tokens.size, some i) := by
+    rw [h_tok]; exact trailingNodeRun?_push_node (.inl h_body) h_i h_iprop
+  have h_at : s'.tokens[s.tokens.size]! = { pos := s.currentPos, val := t } := by
+    rw [h_tok, getElem!_pos _ (s.tokens.size) (by simp only [Array.size_push]; omega)]
+    simp [Array.getElem_push]
+  have h_ind : s'.indents = s.indents :=
+    IndentStackBase.dispatchContent_preserves_indents hok
+  unfold danglingNodePos?
+  rw [h_noflow]
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  rw [h_run]
+  simp only [h_at, h_body, Bool.not_true, Bool.and_false, Bool.false_and, Bool.false_eq_true,
+    ↓reduceIte, h_ind]
+  show (if (s.indents.any fun e => e.column == (s.col : Int)) then some s.currentPos
+        else match crossedPropsExcessPos? s'.tokens with
+          | some q => some q
+          | none => runLineCrossDanglingPos? s'.tokens s.indents) = some s.currentPos
+  rw [h_op]
+  rfl
+
 /-- **The producer's reading spent as §9.2's mid-stream refusal.**  A content
     park made behind a slot-less predecessor, at a landing whose column names an
     open level, cannot survive a landing that crossed a break — the check is
