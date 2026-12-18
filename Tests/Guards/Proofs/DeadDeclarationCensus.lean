@@ -350,7 +350,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `realPrev_push_placeholder`, `preprocess_realPrev`, `danglingPark_of_dispatch_body`, `RealLast.prev`
 -- and `RealLast` in; `danglingPred_of_nodeLast` goes (thm +4, def +1, unreached +5, A-campaign +5).
 def expectedDeadCensus : String :=
-  "population=14763 thm=10712 def=2645 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6400 thm=4575 A-campaign=1574 A-orphan=88 C-api=1244 D-test-only=508 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14763 thm=10712 def=2645 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6400 thm=4575 A-campaign=1574 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

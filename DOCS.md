@@ -61244,3 +61244,42 @@ So the stream derivation ends `In` (`stuck`), and no `In` position is the end of
 **Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  Axioms: `P287.gap_of_walk`, `P287.flowOpenClear_sound`, `P717.traceFlowKey` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  716 is declared as a gap for the tab lane.
 
 **NEXT — the base open on its park's line, then the property side.**  (1) The 26: read which of `KeyResidue`'s sides holds at each (`KeyWhiteRun` with `CompactGuard` behind `-` / `?`; behind `:` and `---`), and what `flowKeyOn_open` gives there, before choosing `KS`.  (2) The property side (109): the first stops by cause.  (3) The directive arm (53).  (4) The `-` at a key's column (item 715's option 1).
+
+### Item 718 (2026-12-18)
+
+**The tab behind the block `?` on the seed PROVED outside the language (`P718.scansAt_seed`, `scansAt_seed_site`): a seed whose `?` the dispatcher takes as the key indicator, refused with the tab constructor, reads `KeySeed` (`P718.keySeed_of_refused`), and no member reads `KeySeed` (`P718.keySeedOutside`) — the 31 refusals behind `?` of the four rosters; `P711.ScansAtTab .keyPost` is not closed; test file only, no library edit, one dead-census pin moved, standard axioms.**
+
+**The mandate.**  Item 716's NEXT: "(1) State the scanner's side as item 713 did for the landing: what a refusal behind the block `?` reads on the surface (item 692's `NoTabAt` site), over all inputs, proved from the scanner.  (2) State the grammar's side and test both on the 31 before any proof; search `UniqueFlow.lean` and the `P695` inversion for what already carries it.  (3) An arm neither `NoTabAt` nor the grammar closes is a new cause.  Then the landing with a block open (2)."  Departed from at (1): the 31 are all refused on the seed (`P711.lastOf` returns the seed at each), so the scanner's side is stated on the seed, not over every reached state.  The landing with a block open is not started.
+
+**Predictions first.**  Written after reading the 31 rows and before any proof ran (`scratch/p718_predictions.txt`).
+
+| | Prediction | Score |
+|---|---|---|
+| P1 | the scanner's side on the seed is provable test-side from item 713's chain and library lemmas; no library edit; under 200 lines | HELD in kind: no library edit, about 235 lines.  Item 713's chain is not what carries it: the refusal is past preprocessing, so the proof walks `scanNextToken`'s checks (`nt_*`: none raises the tab constructor) down to `scanKey` |
+| P2 | the indentation before the `?` is spaces only, by `skipToContentWs_tab_stream_level` | REFUTED: not proved and not needed.  `KeySeed` says `skipSep` from the line start stops at `?⇥`, and `skipSep` crosses tabs; `⇥?⇥` reads the twin and is refused at the landing (item 716), not behind the `?` |
+| P3 | the grammar's side closes with no new premise by one more kind of stop in item 716's `Dead`; `NoTabAt` is spent at exactly the two explicit entry arms; `TopTabOk` is not spent | HELD |
+| P4 | the twin agrees with the refusal behind `?` on the seed at every roster row: 31, 0 disagreements | HELD in kind: the 31 all read the twin and meet the lemma's hypotheses (0 misses); the twin holds at a 32nd row, `⇥?⇥` |
+| P5 | `P716` changes by under 80 lines; the item is under 400 lines; standard axioms, no `native_decide` in the proof | `P716`: HELD (66 added, 33 removed).  Size: REFUTED (436 added).  Axioms: HELD |
+| P6 | `P711.ScansAtTab .keyPost` is not closed: states past the seed remain | HELD, and one more case stays open on the seed (below) |
+
+**The reading.**  Scanner: `scanNextToken` on the seed preprocesses to a `?` (`pre_ok`: the state `skipToContent` returned, up to fields the cursor does not read), every check before the dispatch raises another constructor, and the dispatch reaches `scanKey` (`key_error`), whose only tab refusal is the character behind the `?` (`key_tab`).  `skipToContent_col0_prod` gives the surface position, so the input reads `KeySeed`: the stream's prefix, then at a line start `skipSep` stops at `?⇥`.  Every index is a surface position or a scanner state.
+
+Grammar: item 716's `Dead` takes a third stop, `KeyTab` (`?` with a tab behind it), beside the mark (`Shut`) and the tab-led stop.  `P716.stuck` and the new `P716.outside` take the seed's invariant as a hypothesis; `P718.seed` pays it for `KeySeed`.
+
+| Reading from a line start, stop `?⇥` | Closed by |
+|---|---|
+| `flowInBlock`, a plain scalar from `?` | the grammar: `?` is an indicator and the tab is not plain-safe (`bom_content`, `bom_node`) |
+| `blockLiteral`, `blockFolded`, properties | the grammar (`no_lit`, `no_props`: the stop is not `\|`, `>`, `&`, `!`) |
+| `blockSeq`, implicit and keyless map entries | the grammar (`no_seq`, `no_map`: the stop is not `-`, `:`; a key's content does not start at `?⇥`) |
+| `TBlockMapEntry.explicit`, `explicitEmpty` | `NoTabAt` (item 692) |
+| `---`, `...`, a directive | the grammar (`no_marker`: the stop is neither a mark nor these) |
+
+No arm is stuck: no new cause.
+
+**Tests.**  `P718.g1`: of the four rosters, the 31 seeds refused at item 711's site behind `?` (1 probe, 30 grid rows) all meet `scansAt_seed`'s hypotheses and the twin `keySeedB`; the twin holds at 32 rows, each a tab refusal.  `P718.g2`: 17 neighbours — six refused behind the `?` (after a mark, a comment, blank lines, spaces; before `#`), `⇥?⇥` at the landing, ten that are not (`?␠⇥a`, `?`, `?⏎⇥a`, `?a⇥b`, `--- ?⇥a`, `a⏎?⇥b`, `?⏎?⇥a`, `?[⇥a`, …).  `P718.g3`: no input proved a member reads the twin.  The twin is not proved equal to `KeySeed`.
+
+**What this does not say.**  (a) States past the seed: a `?⇥` behind a first document's content, behind `---`, or inside a block (`a⏎?⇥b`, `--- ?⇥a`, `- ?⇥a`); no roster row is refused there.  (b) On the seed, a `?` the dispatcher does not take as the key indicator (`scansAt_seed_site`'s `hc`): item 711's site counts it behind `?`, the refusal would come from the content scanner; no roster row.  (c) `ScansAt 0` is not proved: the landing with a block open (2), before `-` (3), before `?` (3), before `:` (1).
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  One pin moved, the dead census: D-test-only 508 → 511, B-roster 3074 → 3071 (thm 2814 → 2811), cluster-roots 1451 → 1450 — `skipToContent_col0_prod`, `unwindIndents_input_eq` and `unwindIndentsLoop_input_eq` left the roster because the test file now calls them (`keySeed_of_refused`, `pre_ok`); population and unreached unchanged.  Axioms: `P718.keySeed_of_refused`, `keySeedOutside`, `scansAt_seed`, `scansAt_seed_site`, and `P716.seedTabOutside`, `P716.scansAt_seed` after the edit, depend on `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65563/65563; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes with no `✗`; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — the tab constructor past the seed, stated before proved.**  (1) Lift item 716's `In` / `Dead` from the stream's first line start to any line start a reached state stands at: state what `Reach (seed input) sc` gives on the surface (a prefix the grammar must read the same way) and test it on the 2 landings with a block open and on `a⏎?⇥b`, `--- ?⇥a`, `- ?⇥a`.  (2) Read whether a `?` that is not a key candidate can raise the tab constructor from the content scanner; if not, drop `hc`.  (3) Then the three sites before an indicator (7 rows).
