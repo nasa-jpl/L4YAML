@@ -38935,6 +38935,331 @@ lemma wDoc : TLYamlStream ⟨J, 0⟩ ⟨[], 3⟩ [] := by
   simpa using h
 lemma member : ExactSurfaceLanguage ": b\n: c" := ⟨_, 3, wDoc⟩
 end P701
+namespace P703
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open P265 (IffAt refused StreamX Pre OneDoc streamX_oneDoc)
+
+/-! Item 703: `: b⏎:⇥c` is outside `ExactSurfaceLanguage` on the trace grammar of item 701
+(`LaterColonAt`), for every trace, and 7.7 holds there. -/
+
+abbrev p0 : SurfPos := ⟨[':', ' ', 'b', '\n', ':', '\t', 'c'], 0⟩
+abbrev p1 : SurfPos := ⟨[' ', 'b', '\n', ':', '\t', 'c'], 1⟩
+abbrev p2 : SurfPos := ⟨['b', '\n', ':', '\t', 'c'], 2⟩
+abbrev p3 : SurfPos := ⟨['\n', ':', '\t', 'c'], 3⟩
+abbrev p4 : SurfPos := ⟨[':', '\t', 'c'], 0⟩
+
+/-- The two `:` at column zero: the first entry's and the later one's. -/
+inductive K : SurfPos → Prop where
+  | first : K p0
+  | later : K p4
+
+lemma inline {s t : SurfPos} (hs : K s) (h : SSeparateInLine s t) : t = s := by
+  cases hs <;> cases h <;> first | rfl | (rename_i hw; cases hw; cases ‹SSWhite _ _›)
+
+lemma comments_eq {s t : SurfPos} (hs : K s) (h : GStar SLComment s t) : t = s := by
+  cases h with
+  | nil => rfl
+  | cons _ _ _ hc _ =>
+    cases hc with
+    | mk _ _ _ hi ht hb =>
+      cases inline hs hi
+      cases hs <;> cases ht <;> first | cases ‹SCNbCommentText _ _› | (cases hb; cases ‹SBBreak _ _›)
+
+lemma prefix_eq {s t : SurfPos} (hs : K s) (h : GStar SLDocumentPrefix s t) : t = s := by
+  induction h with
+  | nil => rfl
+  | cons _ _ _ hp _ ih =>
+    cases hp with
+    | comments _ _ hc => cases comments_eq hs hc; exact ih hs
+    | bom => cases hs
+
+lemma pre_eq {s t : SurfPos} (h : Pre s t) (hs : K s) : t = s := by
+  induction h with
+  | nil => rfl
+  | snoc _ _ _ hp ih => cases ih; exact prefix_eq hs hp
+
+lemma ssl {s t : SurfPos} (hs : K s) (h : SSLComments s t) : t = s := by
+  cases h with
+  | startOfLine _ _ hc => exact comments_eq hs hc
+  | withComment _ _ _ hb hc =>
+    cases hb with
+    | withSep _ _ _ hi ht he =>
+      cases inline hs hi
+      cases hs <;> cases ht <;> first | cases ‹SCNbCommentText _ _› | (cases he; cases ‹SBBreak _ _›)
+    | noSep _ he =>
+      cases he with
+      | «break» _ _ hbr => cases hs <;> cases hbr
+      | eof => cases hs
+
+lemma sep {t : SurfPos} {c : YamlContext} (h : SSeparate 0 c p0 t) : t = p0 := by
+  have aux : SSeparateLines 0 p0 t := by
+    cases c <;> first | exact h | exact .inline _ _ _ h
+  cases aux with
+  | inline _ hi => exact inline .first hi
+  | commented _ _ hc hp =>
+    cases ssl .first hc
+    cases hp with
+    | mk _ _ hi ho =>
+      cases hi
+      cases ho with
+      | none => rfl
+      | some _ h => exact inline .first h
+
+lemma props {n : Nat} {t : SurfPos} {c : YamlContext} {ev : List Event}
+    (h : TCNsProperties n c p0 t ev) : False := by
+  cases h with
+  | tagFirst => obtain ⟨ht, _⟩ := ‹TCNsTagProperty _ _ _›; cases ht
+  | anchorFirst => obtain ⟨ha, _⟩ := ‹TCNsAnchorProperty _ _ _›; cases ha
+
+/-- No plain scalar starts at the first `:`: the space behind it is not `ns-plain-safe`. -/
+lemma no_plain {c : YamlContext} {t : SurfPos} (h : SNsPlain 0 c p0 t) : False := by
+  suffices ∀ u, SNsPlainOneLine c p0 u → False by
+    cases c <;> first | exact this _ h | (cases h; exact this _ ‹SNsPlainOneLine _ _ _›)
+  intro u hp
+  cases hp
+  cases ‹SNsPlainFirst _ _ _›
+  · exact absurd ‹¬ isIndicatorProp _› (by unfold isIndicatorProp; decide)
+  · exact absurd ‹isNsPlainSafe _ _› (by cases c <;> (unfold isNsPlainSafe isNsChar; decide))
+
+lemma flow {c : YamlContext} {t : SurfPos} {ev : List Event} (h : TFlowNode 0 c p0 t ev) : False := by
+  cases h with
+  | alias => obtain ⟨ha, _⟩ := ‹TCNsAliasNode _ _ _›; cases ha
+  | content =>
+    cases ‹TFlowContent _ _ _ _ _› with
+    | plain => exact no_plain ‹SNsPlain _ _ _ _›
+    | singleQ => cases ‹SCSingleQuoted _ _ _ _›; rename_i hq _ _; cases hq
+    | doubleQ => cases ‹SCDoubleQuoted _ _ _ _›; rename_i hq _ _; cases hq
+    | flowSeq => cases ‹TFlowSequence _ _ _ _ _› <;> cases ‹GLit '[' _ _›
+    | flowMap => cases ‹TFlowMapping _ _ _ _ _› <;> cases ‹GLit '{' _ _›
+  | propsEmpty => exact props ‹TCNsProperties _ _ _ _ _›
+  | propsContent => exact props ‹TCNsProperties _ _ _ _ _›
+
+lemma entries {u t : SurfPos} {ev : List Event}
+    (hp : TOpt (TSeq (Lift (SSeparate 0 .blockIn)) (TCNsProperties 0 .blockIn)) p0 u ev)
+    (hc : SSLComments u t) : t = p0 := by
+  cases hp with
+  | none => exact ssl .first hc
+  | some =>
+    cases ‹TSeq _ _ _ _ _›
+    obtain ⟨hi, _⟩ := ‹Lift _ _ _ _›
+    cases sep hi
+    exact (props ‹TCNsProperties _ _ _ _ _›).elim
+
+/-! ### The first entry's value: `␠b⏎`, and nothing else -/
+
+lemma ssl1 {t : SurfPos} (h : SSLComments p1 t) : False := by
+  cases h with
+  | withComment _ _ _ hb hc =>
+    cases hb with
+    | withSep _ _ _ hi ht he =>
+      cases hi
+      rename_i hw; cases hw; cases ‹SSWhite _ _›
+      cases ‹GStar SSWhite _ _› with
+      | nil => cases ht <;> first | cases ‹SCNbCommentText _ _› | (cases he; cases ‹SBBreak _ _›)
+      | cons => cases ‹SSWhite _ _›
+    | noSep _ he => cases he; cases ‹SBBreak _ _›
+
+lemma sep1 {t : SurfPos} {c : YamlContext} (h : SSeparate 1 c p1 t) : t = p2 := by
+  have aux : SSeparateLines 1 p1 t := by
+    cases c <;> first | exact h | exact .inline _ _ _ h
+  cases aux with
+  | inline _ hi =>
+    cases hi
+    rename_i hw; cases hw; cases ‹SSWhite _ _›
+    cases ‹GStar SSWhite _ _› with
+    | nil => rfl
+    | cons => cases ‹SSWhite _ _›
+  | commented _ _ hc hp => exact (ssl1 hc).elim
+
+lemma props1 {t : SurfPos} {c : YamlContext} {ev : List Event}
+    (h : TCNsProperties 1 c p1 t ev) : False := by
+  cases h with
+  | tagFirst => obtain ⟨ht, _⟩ := ‹TCNsTagProperty _ _ _›; cases ht
+  | anchorFirst => obtain ⟨ha, _⟩ := ‹TCNsAnchorProperty _ _ _›; cases ha
+
+lemma props2 {t : SurfPos} {c : YamlContext} {ev : List Event}
+    (h : TCNsProperties 1 c p2 t ev) : False := by
+  cases h with
+  | tagFirst => obtain ⟨ht, _⟩ := ‹TCNsTagProperty _ _ _›; cases ht
+  | anchorFirst => obtain ⟨ha, _⟩ := ‹TCNsAnchorProperty _ _ _›; cases ha
+
+lemma line3 {t : SurfPos} (h : GStar (SNbNsPlainInLineEntry .flowOut) p3 t) : t = p3 := by
+  cases h with
+  | nil => rfl
+  | cons =>
+    cases ‹SNbNsPlainInLineEntry _ _ _› with
+    | mk =>
+      cases ‹GStar SSWhite _ _› with
+      | nil =>
+        cases ‹SNsPlainChar _ _ _›
+        exact absurd ‹isNsPlainSafe _ _› (by unfold isNsPlainSafe isNsChar; decide)
+      | cons => cases ‹SSWhite _ _›
+    | hash => cases ‹GLit '#' _ _›
+
+lemma empties4 {t : SurfPos} (h : GStar (SLEmpty 1 .flowIn) p4 t) : t = p4 := by
+  cases h with
+  | nil => rfl
+  | cons =>
+    cases ‹SLEmpty _ _ _ _› with
+    | block _ _ _ _ hc => rcases hc with hc | hc <;> cases hc
+    | flow =>
+      cases ‹GOpt _ _ _› with
+      | none => cases ‹SBBreak _ _›
+      | some => cases ‹SFlowLinePrefix _ _ _›; cases ‹SIndent _ _ _›
+    | flowLt =>
+      obtain ⟨m, hm, hi⟩ := ‹SIndentLt _ _ _›
+      cases hi with
+      | zero => cases ‹SBBreak _ _›
+
+lemma next3 {t : SurfPos} (h : GStar (SSNsPlainNextLine 1 .flowOut) p3 t) : t = p3 := by
+  cases h with
+  | nil => rfl
+  | cons =>
+    cases ‹SSNsPlainNextLine _ _ _ _›
+    cases ‹GStar SSWhite _ _› with
+    | cons => cases ‹SSWhite _ _›
+    | nil =>
+      cases ‹SBBreak _ _›
+      cases empties4 ‹GStar (SLEmpty _ _) _ _›
+      cases ‹SFlowLinePrefix _ _ _›; cases ‹SIndent _ _ _›
+
+/-- The flow node behind the first `:` is the plain scalar `b`: its next line would owe one space. -/
+lemma flow2 {t : SurfPos} {ev : List Event} (h : TFlowNode 1 .flowOut p2 t ev) : t = p3 := by
+  cases h with
+  | alias => obtain ⟨ha, _⟩ := ‹TCNsAliasNode _ _ _›; cases ha
+  | content =>
+    cases ‹TFlowContent _ _ _ _ _› with
+    | plain =>
+      cases ‹SNsPlain _ _ _ _›
+      cases ‹SNsPlainOneLine _ _ _›
+      cases ‹SNsPlainFirst _ _ _›
+      cases line3 ‹GStar (SNbNsPlainInLineEntry _) _ _›
+      exact next3 ‹GStar (SSNsPlainNextLine _ _) _ _›
+    | singleQ => cases ‹SCSingleQuoted _ _ _ _›; rename_i hq _ _; cases hq
+    | doubleQ => cases ‹SCDoubleQuoted _ _ _ _›; rename_i hq _ _; cases hq
+    | flowSeq => cases ‹TFlowSequence _ _ _ _ _› <;> cases ‹GLit '[' _ _›
+    | flowMap => cases ‹TFlowMapping _ _ _ _ _› <;> cases ‹GLit '{' _ _›
+  | propsEmpty => exact (props2 ‹TCNsProperties _ _ _ _ _›).elim
+  | propsContent => exact (props2 ‹TCNsProperties _ _ _ _ _›).elim
+
+lemma ssl3 {t : SurfPos} (h : SSLComments p3 t) : t = p4 := by
+  cases h with
+  | withComment _ _ _ hb hc =>
+    cases hb with
+    | withSep _ _ _ hi ht he => cases hi; rename_i hw; cases hw; cases ‹SSWhite _ _›
+    | noSep _ he => cases he; cases ‹SBBreak _ _›; exact comments_eq .later hc
+
+/-- The first entry's value ends at the later `:`. -/
+lemma value {t : SurfPos} {ev : List Event} (h : TBlockNode 1 .blockOut p1 t ev) : t = p4 := by
+  cases h with
+  | emptyNode => exact (ssl1 ‹SSLComments _ _›).elim
+  | flowInBlock =>
+    cases sep1 ‹SSeparate 1 .flowOut _ _›
+    cases flow2 ‹TFlowNode _ _ _ _ _›
+    exact ssl3 ‹SSLComments _ _›
+  | blockMap | blockSeq =>
+    cases ‹TOpt _ _ _ _› with
+    | none => exact (ssl1 ‹SSLComments _ _›).elim
+    | some =>
+      cases ‹TSeq _ _ _ _ _›
+      obtain ⟨hi, _⟩ := ‹Lift _ _ _ _›
+      cases sep1 hi
+      exact (props2 ‹TCNsProperties _ _ _ _ _›).elim
+  | blockLiteral | blockFolded =>
+    cases sep1 ‹SSeparate 1 .blockOut _ _›
+    cases ‹TOpt _ _ _ _› with
+    | none => first | cases ‹SCLLiteral _ _ _› | cases ‹SCLFolded _ _ _›
+    | some => cases ‹TSeq _ _ _ _ _›; exact (props2 ‹TCNsProperties _ _ _ _ _›).elim
+
+lemma entry {t : SurfPos} {ev : List Event} (h : TBlockMapEntry 0 p0 t ev) : t = p4 := by
+  cases h with
+  | implicitKeyNode | implicitKeyEmpty =>
+    cases ‹TImplicitKey _ _ _› with
+    | jsonKey => exact (flow ‹TFlowNode _ _ _ _ _›).elim
+    | yamlKey => exact (no_plain ‹SNsPlain _ _ _ _›).elim
+  | explicit | explicitEmpty => cases ‹GLit '?' _ _›
+  | emptyKeyNode => cases ‹GLit ':' _ _›; exact value ‹TBlockNode _ _ _ _ _›
+  | emptyKeyEmpty => cases ‹GLit ':' _ _›; exact (ssl1 ‹SSLComments _ _›).elim
+
+/-- **The premise at work**: the mapping at the first `:` holds one entry; a second would start at
+`:⇥`, which `LaterColonAt` refuses. -/
+lemma map {n : Nat} {t : SurfPos} {ev : List Event} (h : TBlockMapEntries n p0 t ev) : t = p4 := by
+  cases h with
+  | single => cases ‹SIndent _ _ _›; exact entry ‹TBlockMapEntry _ _ _ _›
+  | cons =>
+    cases ‹SIndent _ _ _›
+    cases entry ‹TBlockMapEntry _ _ _ _›
+    exact absurd (‹LaterColonAt _ _› _ (.zero _)) (by decide)
+
+/-- A block node at the first `:` consumes nothing or the first line. -/
+lemma block {t : SurfPos} {ev : List Event} (h : TBlockNode 0 .blockIn p0 t ev) : K t := by
+  cases h with
+  | emptyNode => cases ssl .first ‹SSLComments _ _›; exact .first
+  | flowInBlock =>
+    cases sep ‹SSeparate 0 .flowOut _ _›
+    exact (flow ‹TFlowNode _ _ _ _ _›).elim
+  | blockMap =>
+    cases entries ‹TOpt _ _ _ _› ‹SSLComments _ _›
+    generalize 0 + _ = n at *
+    cases map ‹TBlockMapEntries _ _ _ _›; exact .later
+  | blockSeq =>
+    cases entries ‹TOpt _ _ _ _› ‹SSLComments _ _›
+    generalize seqSpaces 0 .blockIn + _ = n at *
+    cases ‹TBlockSeqEntries _ _ _ _› <;> cases ‹SIndent _ _ _› <;> cases ‹GLit '-' _ _›
+  | blockLiteral | blockFolded =>
+    have hs := sep ‹SSeparate 0 .blockIn _ _›
+    cases ‹TOpt _ _ _ _› with
+    | none => cases hs; first | cases ‹SCLLiteral _ _ _› | cases ‹SCLFolded _ _ _›
+    | some => cases ‹TSeq _ _ _ _ _›; cases hs; exact (props ‹TCNsProperties _ _ _ _ _›).elim
+
+lemma doc {t : SurfPos} {ev : List Event} (h : TOpt TLAnyDocument p0 t ev) : K t := by
+  cases h with
+  | none => exact .first
+  | some =>
+    cases ‹TLAnyDocument _ _ _› with
+    | bare => cases ‹TLBareDocument _ _ _›; exact block ‹TBlockNode _ _ _ _ _›
+    | explicit => cases ‹TLExplicitDocument _ _ _›; cases ‹SCDirectivesEnd _ _›
+    | directive =>
+      cases ‹TLDirectiveDocument _ _ _›
+      have key : ∀ {x : SurfPos} {e : List Event}, TLDirective p0 x e → False := fun h => by
+        obtain ⟨hd, _⟩ := h
+        cases hd
+      cases ‹TLDirectiveRun _ _ _› with
+      | plain _ _ _ hp => cases hp with | mk _ _ _ _ _ h _ => exact (key h.1).elim
+      | yaml _ _ _ _ _ _ _ h₁ h₂ _ =>
+        cases h₁ with
+        | nil => exact (key h₂.1).elim
+        | cons _ _ _ _ _ h _ => exact (key h.1).elim
+
+lemma laterColonTab_not_member : ¬ ExactSurfaceLanguage ": b\n:\tc" := by
+  rintro ⟨_, _, h⟩
+  obtain ⟨a, b, hp, hd, hr⟩ := streamX_oneDoc (.ofStream h) (by decide) (by decide)
+  cases prefix_eq .first hp
+  have hk := doc hd
+  cases pre_eq hr hk
+  cases hk
+
+/-- 7.7 at `: b⏎:⇥c`: refused, and not a member. -/
+lemma iffAt : IffAt ": b\n:\tc" := P270.iffAt_of_refused _ (by native_decide) laterColonTab_not_member
+
+/-- Both directions are vacuous here, so the scoped trace obligation holds. -/
+lemma gap : IffGap ": b\n:\tc" where
+  scans := fun hm => (laterColonTab_not_member hm).elim
+  trace := by
+    intro _ _ h
+    exact (laterColonTab_not_member (h.elim iffAt.mp id).1).elim
+  shape := fun hm => (laterColonTab_not_member hm).elim
+  verdict := fun _ _ _ hp => (laterColonTab_not_member (iffAt.mp hp).1).elim
+
+/-- G1: the neighbours — the tab behind the later `:` is refused whatever follows; a space instead of
+the tab, a space before it, the first entry's `:⇥` and the flow `:⇥` are accepted. -/
+def g1 : Bool := [": b\n:\tc", ": b\n:\t\"c\"", ": b\n:\t", "a: b\n:\tc", ": b\n: c", ": b\n: \tc", ":\tb", "{: b, :\tc}"].map refused ==
+  [true, true, true, true, false, false, false, false]
+#guard g1
+end P703
 namespace P692Test
 def testKeyTabPremise (state : IO.Ref TestCollector) : IO Unit := do
   check state "P692 G1 no block `?` the scanner takes lands on a tab (31 corpus, 21 of my rows; 0 exceptions); all 15 refused block `?` of my rows have a tab behind them; 6 of 9 flow `?` land on one" P692.g1
