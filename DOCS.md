@@ -60845,3 +60845,40 @@ What the refutation taught: item 705's entry counted the 10 as one cause after r
 **Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved (no declaration added in the library; the test file's are not in the census population).  Axioms: the declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation 65548/65548; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **NEXT — `TKeyFrames0` told from `TKeyStay0` off the states, then the 5 on the key's side.**  (1) `TKeyFrames0` carries that its key stands right of the top level (`sc.currentIndent < sc.simpleKey.pos.col`, a fact of its producers), so the `:` of a later key refutes it: the 6.  (2) The 5 on the key's side read one by one.  (3) Item 705's NEXT (3) and (4) stand as written.
+
+### Item 709 (2026-12-17)
+
+**The key's state right of the top level says so BUILT (`TKeyFrames0` carries that every open level is left of its key's column; `FlowKeyOn`'s first side the same on its frozen levels; `levelsOf_head_width`, `keyFrames0_of_right`); the `:` of a later key at a mapping level's column PAID off the scanner's states (`a: b⏎c: d`); the 627 accepted inputs PRICED again (`P287.g1`): 223 clear.**  Full build green, 2673 jobs.
+
+**The mandate.**  Item 706's NEXT (1): "`TKeyFrames0` carries that its key stands right of the top level (`sc.currentIndent < sc.simpleKey.pos.col`, a fact of its producers), so the `:` of a later key refutes it: the 6."  Answered with the fact stated on the levels (`∀ l ks, levelsOf sc = l :: ks → l.width < sc.simpleKey.pos.col`) rather than on `currentIndent`: the levels ride the flow fold and the property step by equalities already proved; `currentIndent` does not.
+
+**Predictions** (written before any edit).  P1: 2 definitions restated (`TKeyFrames0`, `FlowKeyOn`), 1 new lemma, 8 or fewer proof sites.  P2: "colon: key at the top level" 6 to 0 or 1; clear 217 to between 219 and 223.  P3: the released inputs that stop again stop at a content step behind a `:` park or at a later key; no new row name.  P4: 12 or fewer test sites.  P5: dead census +1, population only; at most 2 other population fields.  P6: no scanner change, no index.
+
+**What is built.**  `TKeyFrames0 pr sp_start sc := TKeyFramesOn pr (levelsOf sc) sp_start sc ∧ ∀ l ks, levelsOf sc = l :: ks → l.width < sc.simpleKey.pos.col`.  `levelsOf_head_width`: on a sentinel-based monotone stack the innermost level's width is `currentIndent`.  `keyFrames0_of_right`: the key's content step right of the top level leaves `TKeyFrames0` (the two producers `keyContent_of_root`'s and `keyContent_of_frames0`'s sites).  `FlowKeyOn`'s first side is `levelsOf sc = ks ∧ ∀ l ks', ks = l :: ks' → l.width < s_key.col`, paid at `flowKeyOn_open` and spent at the base close (`flowKeyOn_fold_step`).  `colonKey_of_propKey` carries it across the scalar behind a property run.  `keyColon_of_keyFrames0` projects.  No gap statement changes; `ColonOwed` is as it was.  Test side: `P287.keyAtLevelB` / `not_keyFrames0` refute `TKeyFrames0` where an open level stands at or right of the saved key; `colonClearB` uses it on `ColonOwed`'s `TKeyFrames0` side, and reads the `TKeyStay0` side's own guard (the key at the top level's column) instead of refuting `TKeyStay0`.  The levels are a projection of the scanner state; no index.
+
+**The reading** (`P287.g1`).
+
+| first stop | item 706 | item 709 |
+|---|---:|---:|
+| clear to the end | 217 | 223 |
+| colon: key at the top level | 6 | 0 |
+| every other row | unchanged | |
+
+All 6 clear to the end; none stops again.  `P287.g2` holds `a: b⏎c: d`, `a:⏎  b: c⏎d: e`, `a: b⏎c: d⏎e: f`, `- a: b⏎  c: d` clear; `P709` pins `keyAtLevelB` at three states.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 2 definitions restated, 1 lemma, 8 or fewer sites | REFUTED in part — 2 lemmas (the producers' two sites share `keyFrames0_of_right`); 6 sites |
+| P2 | 6 to 0 or 1; clear 219 to 223 | HELD — 0; 223 |
+| P3 | those that stop again: a content step or a later key | HELD vacuously — none stops again |
+| P4 | 12 or fewer test sites | HELD — 11 |
+| P5 | dead census +1; at most 2 other fields | REFUTED in part — +2; 3 other fields (stepHolders, the preprocess count in two files) |
+| P6 | no scanner change, no index | HELD |
+
+**Not done.**  The 5 on the key's side (`? a: b⏎: c`), unread.  `a:⏎b: c` (1), the 4 `-` at a key's column, the property side (109), the directive (53) and flow (232) arms.  No statement over all inputs.  `keyColon_of_keyFrames0` still takes `h_right`, which `TKeyFrames0` now implies; not removed (20 test sites pass it).
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  Pins, all population counts: `DeadDeclarationCensus` population 14756 → 14758 (thm +2), unreached 6393 → 6395, A-campaign 1567 → 1569, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2346 → 2347, `scanNextToken_preprocess` decls 361 → 362; `ParkGapWidth` preprocess holders 361 → 362 (`keyFrames0_of_right` holds the preprocess step).  Axioms: the declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation 65548/65548; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  707 and 708 are declared as gaps for the tab lane.
+
+**NEXT — the 5 on the key's side read, then the `:` park at a level's column.**  (1) `? a: b⏎: c` and its four: read which side of `KeyOwed` / `PropOwed` holds, one by one, before a count is predicted.  (2) `a:⏎b: c`: the content step at a level's column behind a `:` park (the park closes on an empty node, as items 699 and 700 did for `:` and `-`).  (3) The 4 `-` at a key's column: the design decision.  (4) The property side (109).
