@@ -40044,6 +40044,137 @@ namespace P692Test
 def testKeyTabPremise (state : IO.Ref TestCollector) : IO Unit := do
   check state "P692 G1 no block `?` the scanner takes lands on a tab (31 corpus, 21 of my rows; 0 exceptions); all 15 refused block `?` of my rows have a tab behind them; 6 of 9 flow `?` land on one" P692.g1
 end P692Test
+namespace P711
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open P260 (ScansAt refusedAs)
+
+/-! Item 711: `ScansAt` at `tabInIndentation`, stated per raising site of the scanner and tested
+before any proof. -/
+
+/-- The state `scan` starts its loop from. -/
+def seed (input : String) : ScannerState :=
+  let s := (ScannerState.mk' input).emit .streamStart
+  match s.peek? with
+  | some '\uFEFF' => s.consumeBOM
+  | _ => s
+
+/-- The states the scanner's loop passes through from `s`. -/
+inductive Reach (s : ScannerState) : ScannerState → Prop where
+  | refl : Reach s s
+  | step {a b : ScannerState} : Reach s a → scanNextToken a = .ok (some b) → Reach s b
+
+/-- Where a `tabInIndentation` is raised, read off the state the step starts from. -/
+inductive Site where
+  | land | dash | keyPre | keyPost | colonPre | colonPost | blockScalar | content
+  deriving DecidableEq, Repr
+
+def Site.all : List Site :=
+  [.land, .dash, .keyPre, .keyPost, .colonPre, .colonPost, .blockScalar, .content]
+
+def siteOf (sc : ScannerState) : Site :=
+  match scanNextToken_preprocess sc with
+  | .ok (some (sp, c)) =>
+    if c == '-' then .dash
+    else if c == '?' then (match scanKeyValidate sp with | .error _ => .keyPre | .ok _ => .keyPost)
+    else if c == ':' then
+      (match scanValueIndentTabCheck (scanValueClearKey sp) with
+        | .error _ => .colonPre | .ok _ => .colonPost)
+    else if c == '|' || c == '>' then .blockScalar
+    else .content
+  | _ => .land
+
+/-- `ScansAt 0` at one site. -/
+def ScansAtTab (σ : Site) : Prop :=
+  ∀ input sc e, Reach (seed input) sc → scanNextToken sc = .error e → e.ctorIdx = 0 → siteOf sc = σ →
+    ¬ (ExactSurfaceLanguage input ∧ TraceWellFormed input)
+
+private lemma dang {s : ScannerState} {e : ScanError}
+    (h : scanLoop_checkDanglingNode s = .error e) : e.ctorIdx ≠ 0 := by
+  unfold scanLoop_checkDanglingNode at h
+  split at h <;> cases h
+  intro hk; first | cases hk | simp at hk
+
+private lemma flw {s : ScannerState} {e : ScanError}
+    (h : scanLoop_checkFlowValueIndent s = .error e) : e.ctorIdx ≠ 0 := by
+  unfold scanLoop_checkFlowValueIndent at h
+  split at h <;> cases h
+  intro hk; first | cases hk | simp at hk
+
+lemma loop_tab {s : ScannerState} {fuel : Nat} {e : ScanError}
+    (h : scanLoop s fuel = .error e) (hk : e.ctorIdx = 0) :
+    ∃ sc, Reach s sc ∧ scanNextToken sc = .error e := by
+  induction fuel generalizing s with
+  | zero => unfold scanLoop at h; cases h; cases hk
+  | succ n ih =>
+    unfold scanLoop at h
+    split at h
+    · cases h; exact ⟨s, .refl, ‹_›⟩
+    · exfalso
+      repeat' split at h
+      all_goals first
+        | (cases h; first | cases hk | simp at hk)
+        | (cases h; exact dang ‹_› hk)
+        | (cases h; exact flw ‹_› hk)
+        | cases h
+    · obtain ⟨sc, hr, he⟩ := ih h
+      refine ⟨sc, ?_, he⟩
+      clear he
+      induction hr with
+      | refl => exact .step .refl ‹_›
+      | step _ h2 ih2 => exact .step ih2 h2
+
+/-- The statement at the constructor is the statement at every site. -/
+lemma scansAt_tab_of_sites (h : ∀ σ, ScansAtTab σ) : ScansAt 0 := by
+  intro input e he hk
+  obtain ⟨sc, hr, hs⟩ := loop_tab (s := seed input) (by exact he) hk
+  exact h _ input sc e hr hs hk rfl
+
+/-- The refusing state of a row refused with `tabInIndentation`, if any. -/
+def lastOf (i : String) : Option ScannerState :=
+  if refusedAs i 0 then (P166.statesOf i).getLast? else none
+
+/-- Cases per site, in the order of `Site.all`. -/
+def tally (rows : List String) : List Nat := Id.run do
+  let mut t : Array Nat := Array.replicate 8 0
+  for i in rows do
+    if let some sc := lastOf i then
+      let k := (Site.all.idxOf (siteOf sc))
+      t := t.modify k (· + 1)
+  return t.toList
+/-- Rows that reach the sites the four rosters do not (`colonPost`), and one per reached site. -/
+def siteRows : List String := ["\ta", "-\t- a", "-\t?", "?\ta", "-\t:", ": b\n:\tc", "? a\n:\tb", "- a\n\t- b"]
+def siteRowsExpected : List Site := [.land, .dash, .keyPre, .keyPost, .colonPre, .colonPost, .colonPost, .land]
+
+/-- Of the `land` cases of `rows`: (refused on the seed, refused later at the stream level, refused
+with a block open). -/
+def landSplit (rows : List String) : Nat × Nat × Nat := Id.run do
+  let mut a := 0; let mut b := 0; let mut c := 0
+  for i in rows do
+    if let some sc := lastOf i then
+      if siteOf sc == .land then
+        if (P166.statesOf i).length == 1 then a := a + 1
+        else if sc.currentIndent < 0 then b := b + 1 else c := c + 1
+  return (a, b, c)
+
+/-- G1: the 461 `tabInIndentation` cases of item 660's four rosters, by site: 423 at the landing,
+3 before a `-`, 3 before a `?`, 31 behind a `?`, 1 before a `:`; none behind a `:`, at a block scalar
+or in other content. -/
+def g1 : Bool := tally P260.probes == [7, 0, 0, 1, 0, 0, 0, 0] && tally P260.corpus == [0, 0, 0, 0, 0, 0, 0, 0] &&
+  tally P164.allWords == [0, 0, 0, 0, 0, 0, 0, 0] && tally P260.gridRows == [416, 3, 3, 30, 1, 0, 0, 0]
+/-- G2: of the 423 landing cases, 421 are refused on the seed (the first step); 2 with a block open. -/
+def g2 : Bool := landSplit (P260.probes ++ P260.gridRows) == (421, 0, 2)
+/-- G3: `colonPost` is reached (items 703 and 704's inputs), and each reached site by a named row. -/
+def g3 : Bool := siteRows.map (fun i => (lastOf i).map siteOf) == siteRowsExpected.map some
+end P711
+namespace P711Test
+def testTabSites (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P711 G1 the 461 tabInIndentation cases by raising site: 423 / 3 / 3 / 31 / 1 / 0 / 0 / 0" P711.g1
+  check state "P711 G2 421 of the 423 landing cases are refused on the seed, 2 with a block open" P711.g2
+  check state "P711 G3 the site behind a `:` is reached by items 703 and 704's inputs" P711.g3
+end P711Test
 namespace P707Test
 def testOneBom (state : IO.Ref TestCollector) : IO Unit := do
   check state "P707 G1 no landing on a byte order mark at the start of a line outside flow is taken; the only mark read as a prefix is the one `scan` consumes before its loop" P707.g1
@@ -40768,6 +40899,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P692Test.testKeyTabPremise state
   P697Test.testColonTabPremise state
   P707Test.testOneBom state
+  P711Test.testTabSites state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
