@@ -3521,34 +3521,111 @@ lemma content_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c :
     rw [this] at hd; cases hd
   · exact .inr (.inl h)
 
-/-- A node's last token offers the run behind it no slot (item 705). -/
-lemma danglingPred_of_nodeLast {sc : ScannerState} (h : NodeLast sc) :
-    L4YAML.Proofs.StreamAccum.DanglingPred sc.tokens := by
-  obtain ⟨t, hb, ht⟩ := h
+lemma realPrev_push_real {ts : Array (Positioned YamlToken)} {p : Positioned YamlToken}
+    (h_ph : p.val ≠ .placeholder) (h_prop : p.val.isNodeProperty = false) :
+    (∃ i, prevRealIdx? (ts.push p) (ts.push p).size = some i ∧ (ts.push p)[i]!.val.isNodeProperty = false) := by
+  refine ⟨ts.size, ?_, ?_⟩
+  · rw [Array.size_push]
+    unfold prevRealIdx?
+    rw [ite_eq_right (by
+      rw [getElem!_pos _ ts.size (by simp [Array.size_push])]
+      simp [Array.getElem_push, h_ph])]
+  · rw [getElem!_pos _ ts.size (by simp [Array.size_push])]
+    simpa [Array.getElem_push] using h_prop
+
+lemma realPrev_push_placeholder {ts : Array (Positioned YamlToken)}
+    {p : Positioned YamlToken} (h_ph : p.val = .placeholder)
+    (h : (∃ i, prevRealIdx? ts ts.size = some i ∧ ts[i]!.val.isNodeProperty = false)) : (∃ i, prevRealIdx? (ts.push p) (ts.push p).size = some i ∧ (ts.push p)[i]!.val.isNodeProperty = false) := by
+  obtain ⟨i, h_i, h_prop⟩ := h
+  have hi : i < ts.size := L4YAML.Proofs.StreamAccum.prevRealIdx?_lt h_i
+  refine ⟨i, ?_, ?_⟩
+  · rw [Array.size_push]
+    unfold prevRealIdx?
+    rw [ite_eq_left (by
+      rw [getElem!_pos _ ts.size (by simp [Array.size_push])]
+      simp [Array.getElem_push, h_ph])]
+    rw [L4YAML.Proofs.StreamAccum.prevRealIdx?_push ts.size (Nat.le_refl _)]
+    exact h_i
+  · rw [getElem!_pos _ i (by simp [Array.size_push]; omega), Array.getElem_push_lt hi,
+      ← getElem!_pos ts i hi]
+    exact h_prop
+
+/-- `RealPrev` across preprocessing, as `preprocess_danglingPred`. -/
+lemma preprocess_realPrev {sc s_prep : ScannerState} {c : Char}
+    (h_pred : (∃ i, prevRealIdx? sc.tokens sc.tokens.size = some i ∧ sc.tokens[i]!.val.isNodeProperty = false))
+    (h : scanNextToken_preprocess sc = .ok (some (s_prep, c))) :
+    (∃ i, prevRealIdx? s_prep.tokens s_prep.tokens.size = some i ∧ s_prep.tokens[i]!.val.isNodeProperty = false) := by
+  obtain ⟨s_u, s_skip, hsk, h_save, h_cases⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim h
+  have h_tok_skip : s_skip.tokens = sc.tokens :=
+    L4YAML.Proofs.ScannerCorrectness.skipToContent_preserves_tokens sc s_skip hsk
+  have h_u : (∃ i, prevRealIdx? s_u.tokens s_u.tokens.size = some i ∧ s_u.tokens[i]!.val.isNodeProperty = false) := by
+    rcases h_cases with rfl | rfl
+    · rw [h_tok_skip]; exact h_pred
+    · show (∃ i, prevRealIdx? (unwindIndents s_skip (s_skip.col : Int)).tokens (unwindIndents s_skip (s_skip.col : Int)).tokens.size = some i ∧ (unwindIndents s_skip (s_skip.col : Int)).tokens[i]!.val.isNodeProperty = false)
+      rcases L4YAML.Proofs.StreamAccum.unwindIndents_tokens_shape s_skip (s_skip.col : Int) with hq | ⟨ts, p, hp, hv⟩
+      · rw [hq, h_tok_skip]; exact h_pred
+      · rw [hp]
+        exact realPrev_push_real (by rw [hv]; nofun) (by rw [hv]; rfl)
+  rw [h_save, L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_tokens]
+  rcases L4YAML.Proofs.StreamAccum.saveSimpleKey_tokens_shape s_u with hq | ⟨p, hph, hq⟩
+  · rw [hq]; exact h_u
+  · rw [hq]
+    exact realPrev_push_placeholder hph (realPrev_push_placeholder hph h_u)
+
+/-- **The dangling reading of a body, whatever its predecessor offers** (item 712).  A scalar or
+    collection start pushed at an open level's column is §9.2-dangling behind any real token that is
+    no property: the predecessor's slot is read only for a run that is neither body nor property
+    (`a:⏎b`, the `b`). -/
+lemma danglingPark_of_dispatch_body {s s' : ScannerState} {c : Char}
+    (hok : scanNextToken_dispatchContent s c = .ok s')
+    (h_amp : c ≠ '&') (h_bang : c ≠ '!')
+    (h_noflow : s'.inFlow = false)
+    (h_prev : (∃ i, prevRealIdx? s.tokens s.tokens.size = some i ∧ s.tokens[i]!.val.isNodeProperty = false))
+    (h_op : (s.indents.any fun e => e.column == (s.col : Int)) = true) :
+    danglingNodePos? s' = some s.currentPos := by
+  obtain ⟨i, h_i, h_iprop⟩ := h_prev
+  obtain ⟨t, h_body, h_tok⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push hok h_amp h_bang
+  have h_run : trailingNodeRun? s'.tokens = some (s.tokens.size, some i) := by
+    rw [h_tok]; exact L4YAML.Proofs.StreamAccum.trailingNodeRun?_push_node (.inl h_body) h_i h_iprop
+  have h_at : s'.tokens[s.tokens.size]! = { pos := s.currentPos, val := t } := by
+    rw [h_tok, getElem!_pos _ (s.tokens.size) (by simp only [Array.size_push]; omega)]
+    simp [Array.getElem_push]
+  have h_ind : s'.indents = s.indents :=
+    L4YAML.Proofs.IndentStackBase.dispatchContent_preserves_indents hok
+  unfold danglingNodePos?
+  rw [h_noflow]
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  rw [h_run]
+  simp only [h_at, h_body, Bool.not_true, Bool.and_false, Bool.false_and, Bool.false_eq_true,
+    ↓reduceIte, h_ind]
+  show (if (s.indents.any fun e => e.column == (s.col : Int)) then some s.currentPos
+        else match crossedPropsExcessPos? s'.tokens with
+          | some q => some q
+          | none => runLineCrossDanglingPos? s'.tokens s.indents) = some s.currentPos
+  rw [h_op]
+  rfl
+
+/-- The last token is a real token that is no property (item 712): what a body behind it needs to
+be the scanner's dangling node at an open level's column. -/
+@[expose] def RealLast (sc : ScannerState) : Prop :=
+  ∃ t, sc.tokens.back? = some t ∧ t.val ≠ .placeholder ∧ t.val.isNodeProperty = false
+
+/-- A real last token is the predecessor of the run behind it. -/
+lemma RealLast.prev {sc : ScannerState} (h : RealLast sc) :
+    ∃ i, prevRealIdx? sc.tokens sc.tokens.size = some i ∧ sc.tokens[i]!.val.isNodeProperty = false := by
+  obtain ⟨t, hb, hph, hprop⟩ := h
   obtain ⟨ts, p, hts⟩ := Array.eq_push_of_size_ne_zero (xs := sc.tokens) (by
     intro h; rw [Array.eq_empty_of_size_eq_zero h] at hb; cases hb)
   rw [hts, Array.back?_push] at hb
   obtain rfl := Option.some.inj hb
   rw [hts]
-  apply L4YAML.Proofs.StreamAccum.danglingPred_push_real
-  · rcases ht with ht | ht | ht
-    · intro h; rw [h] at ht; cases ht
-    · rw [ht]; nofun
-    · rw [ht]; nofun
-  · rcases ht with ht | ht | ht
-    · cases hv : p.val <;> simp_all [YamlToken.isNodeBody, YamlToken.isNodeProperty]
-    · rw [ht]; rfl
-    · rw [ht]; rfl
-  · rcases ht with ht | ht | ht
-    · cases hv : p.val <;> simp_all [YamlToken.isNodeBody, YamlToken.offersNodeSlot]
-    · rw [ht]; rfl
-    · rw [ht]; rfl
+  exact realPrev_push_real hph hprop
 
 /-- **What the frames' state does not give a content step at or left of the top level** (item 705):
 directives still allowed (the seed, behind `...`), no finished node behind it, a property, or no open
 level at the landing's column. -/
 @[expose] def ContentStayResidue (sc s_prep : ScannerState) (c : Char) : Prop :=
-  sc.allowDirectives = true ∨ ¬ NodeLast sc ∨ c = '&' ∨ c = '!' ∨
+  sc.allowDirectives = true ∨ ¬ RealLast sc ∨ c = '&' ∨ c = '!' ∨
     (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = false
 
 /-- **What a content step is owed on** (item 705): right of the top level `ContentResidue`, at or
@@ -3567,7 +3644,7 @@ lemma contentStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} 
     TFrames0At sp_start sc s' ∨ ContentStayResidue sc s_prep c := by
   by_cases h_dir : sc.allowDirectives = true
   · exact .inr (.inl h_dir)
-  by_cases h_last : ¬ NodeLast sc
+  by_cases h_last : ¬ RealLast sc
   · exact .inr (.inr (.inl h_last))
   replace h_last := Classical.not_not.mp h_last
   by_cases h_amp : c = '&'
@@ -3619,8 +3696,8 @@ lemma contentStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} 
     unfold ScannerState.inFlow
     rw [L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ h_dispatch, h_depth]; rfl
   have h_dn : danglingNodePos? s' ≠ none := by
-    rw [L4YAML.Proofs.StreamAccum.danglingPark_of_dispatch h_dispatch h_fl'
-      (by rw [h_tok]; exact L4YAML.Proofs.StreamAccum.preprocess_danglingPred (danglingPred_of_nodeLast h_last) h_pre)
+    rw [danglingPark_of_dispatch_body h_dispatch h_amp h_bang h_fl'
+      (by rw [h_tok]; exact preprocess_realPrev h_last.prev h_pre)
       (by rw [h_ind, h_col]; exact h_op)]
     nofun
   obtain ⟨ev_n, hpt, hdisj⟩ := accum_step_content_trace_out arm hcorr_ad hpeek h_depth h_dispatch
