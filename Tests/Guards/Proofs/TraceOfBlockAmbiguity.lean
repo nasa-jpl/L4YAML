@@ -41,7 +41,7 @@ abbrev u4 : SurfPos := ⟨[], 2⟩
 
 /-- Reading A (the parser's): one bare document, plain scalar `a &x` folded over the break. -/
 lemma readPlain : TLYamlStream u0 u4 [] :=
-  .single u0 u0 u4 u4 [] [] (.nil _)
+  .single u0 u0 u4 u4 [] [] (.comments _ _ (.nil _))
     (.some _ _ _ (.bare _ _ _ (.mk _ _ _
       (.flowInBlock 0 .blockIn u0 u0 u4 u4 []
         (.inline 0 _ _ (.startOfLine _)) (by first | exact .of_same | exact .of_succ | decide)
@@ -234,7 +234,7 @@ lemma secondDoc : TBlockNode 0 .blockIn v10 vEnd [Event.defineAnchor "x", Event.
 
 private lemma streamOf {s' : SurfPos} {ev : List Event} (h : TBlockNode 0 .blockIn v0 s' ev) :
     TLYamlStream v0 s' ev := by
-  have := TLYamlStream.single v0 v0 s' s' ev [] (.nil _)
+  have := TLYamlStream.single v0 v0 s' s' ev [] (.comments _ _ (.nil _))
     (.some _ _ _ (.bare _ _ _ (.mk _ _ _ h freeOf))) (.nil _)
   simpa using this
 

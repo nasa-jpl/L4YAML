@@ -51,9 +51,7 @@ lemma TLYamlStream.extendComments {s s₁ s' : SurfPos} {e : List Event}
     (h : TLYamlStream s s₁ e) (hcol : s₁.col = 0) (hc : SSLComments s₁ s') :
     TLYamlStream s s' e := by
   simpa using TLYamlStream.implicitContinue s s₁ s' s' s' e [] [] h
-    (GStar.cons s₁ s' s' (SLDocumentPrefix.comments s₁ s' (SSLComments_to_GStar s₁ s' hc hcol))
-      (GStar.nil _))
-    (TOpt.none _) (TStar.nil _)
+    (SSLComments_to_GStar s₁ s' hc hcol) (TOpt.none _) (TStar.nil _)
 
 /-- `[96]` read at `.flowOut` re-reads at `.blockIn` (the twin of `props_linesLift`): the embedded
 `s-separate` is `s-separate-lines` in both. -/
@@ -385,7 +383,7 @@ inductive TPendingNodeF (P : SurfPos → List Event → Prop) (sp_start : SurfPo
   /-- Nothing open, at a block-context line start: no event, no handle.  The park is the stream's
   seed (the twin of `noPending.h_nodoc`): `[202]*` alone behind it, the closed trace empty. -/
   | noPending (sp : SurfPos) (ev_c : List Event) (h_col : sp.col = 0)
-      (h_nodoc : GStar SLDocumentPrefix sp_start sp) (h_nil : ev_c = [])
+      (h_nodoc : SLDocumentPrefix sp_start sp) (h_nil : ev_c = [])
       (h_dir : sc.allowDirectives = true) (h_key : sc.simpleKeyAllowed = true)
       (h_top : sc.currentIndent < 0) (h_nic : sc.needIndentCheck = true) :
       TPendingNodeF P sp_start sc false sp sp ev_c [] []
@@ -602,11 +600,13 @@ lemma total {sp_start sp_block sp_scan sp_mid : SurfPos} {sc : ScannerState}
 lemma option_toList_reverse {α : Type} (o : Option α) : o.toList.reverse = o.toList := by
   cases o <;> rfl
 
-/-- The park's `[79]` landing as `[202]` prefixes. -/
-lemma SSLComments_to_GStar_prefix {sp sp' : SurfPos} (h_col : sp.col = 0) (h : SSLComments sp sp') :
-    GStar SLDocumentPrefix sp sp' :=
-  GStar.cons sp sp' sp' (SLDocumentPrefix.comments sp sp' (SSLComments_to_GStar sp sp' h h_col))
-    (GStar.nil _)
+/-- The seed's `[202]` grows by the park's `[79]` landing. -/
+lemma prefix_extend {s sp sp' : SurfPos} (hp : SLDocumentPrefix s sp)
+    (h_col : sp.col = 0) (h : SSLComments sp sp') : SLDocumentPrefix s sp' := by
+  have hc := SSLComments_to_GStar sp sp' h h_col
+  cases hp with
+  | comments _ _ h₁ => exact .comments _ _ (GStar_trans h₁ hc)
+  | bom _ _ _ h₁ => exact .bom _ _ _ (GStar_trans h₁ hc)
 
 /-- **`%`** at the seed's park (the twin of `accum_structural_pending`'s directive arm from
 `noPending`): the run opens at the landing `sp_prep`, the stream is extended over the landing, the
@@ -614,7 +614,7 @@ handle (if named) is pending, no event; the run is ready by `[202]*` alone (`h_n
 the preprocessed state `s_prep`. -/
 lemma directive_step_noPending {sp_start sp sp_prep : SurfPos} {s_prep s' : ScannerState}
     (hS : TSLYamlStream sp_start s_prep sp [] [] []) (h_col : sp.col = 0)
-    (h_nodoc : GStar SLDocumentPrefix sp_start sp)
+    (h_nodoc : SLDocumentPrefix sp_start sp)
     (h_pre : SSLComments sp sp_prep)
     (hcorr : ScannerSurfCorr s_prep sp_prep) (hpeek : s_prep.peek? = some '%')
     (hok : scanDirective s_prep = .ok s') (h_top : s_prep.currentIndent < 0) :
@@ -630,7 +630,7 @@ lemma directive_step_noPending {sp_start sp sp_prep : SurfPos} {s_prep s' : Scan
     rw [L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq
       (L4YAML.Proofs.StaleCursorFloor.scanDirective_line_ind hpeek hok).2]; exact h_top
   refine TPendingNodeF.pendingDirective _ _ _ _
-    (.seed _ (GStar_trans h_nodoc (SSLComments_to_GStar_prefix h_col h_pre))) (fun sp_mid hssl => ?_) h_top'
+    (.seed _ (prefix_extend h_nodoc h_col h_pre)) (fun sp_mid hssl => ?_) h_top'
   have := hstable sp_mid (List.IsSuffix.length_le (sslComments_suffix hssl))
   simpa [option_toList_reverse] using TDirAcc.one (⟨scannedDirective_toSL hsd hbrk hssl, by rw [this]⟩ :
     TLDirective sp_prep sp_mid ((declaredHandle (span sp_prep sp')).toList.map .declareTag))
@@ -700,7 +700,7 @@ The indices are the run's start, the closed trace before it and the handles pend
 inductive DirectivePark (sp_start : SurfPos) (s_prep : ScannerState) (sp_prep : SurfPos) :
     SurfPos → List Event → List String → Prop where
   | seed (sp : SurfPos) (hS : TSLYamlStream sp_start s_prep sp [] [] []) (h_col : sp.col = 0)
-      (h_nodoc : GStar SLDocumentPrefix sp_start sp) (h_pre : SSLComments sp sp_prep) :
+      (h_nodoc : SLDocumentPrefix sp_start sp) (h_pre : SSLComments sp sp_prep) :
       DirectivePark sp_start s_prep sp_prep sp_prep [] []
   | docEnd (sp_block sp_scan : SurfPos) (ev_c : List Event)
       (hS : TSLYamlStream sp_start s_prep sp_block ev_c [.endDocument] [])
@@ -746,7 +746,7 @@ lemma docStart_step_noPending {sp_start sp sp_prep : SurfPos} {s_prep : ScannerS
   obtain ⟨sp', hde, hcorr', hS'⟩ := hS.docStart sp_prep hcorr rest hchars hcol
   refine ⟨sp', hcorr', by simpa using hS', ?_⟩
   exact TPendingNodeF.pendingDocStart _ _ _ [] (fun sp_end eb hb hdf => by
-    simpa using TLYamlStream.explicitRoute hS.stream (SSLComments_to_GStar_prefix h_col h_pre) hde
+    simpa using TLYamlStream.explicitRoute hS.stream (SSLComments_to_GStar _ _ h_pre h_col) hde
       (hb.body (hdf sp' hcorr'))) h_floor h_next
     (L4YAML.Proofs.DirectiveRuns.scanDocumentStart_fields _).2.2.1 (MarkerLine.of_docStart hcorr hchars hcol h_nic)
     (ColFloor.scanDocumentStart_currentIndent_neg h_base)
@@ -1789,7 +1789,7 @@ lemma key_step_coupled {sc s_prep s' : ScannerState} {c : Char} {sp_flow sp_scan
 /-- The bare-document route at the first document's line start: a completed `TBlockNode` at the park is
 the stream's `[210]` body (the twin of `nodocNodeRoute`). -/
 lemma TLYamlStream.bareRoute {sp_start sp : SurfPos}
-    (h_nodoc : GStar SLDocumentPrefix sp_start sp) :
+    (h_nodoc : SLDocumentPrefix sp_start sp) :
     ∀ sp_m ev_n, TBlockNode 0 .blockIn sp sp_m ev_n → SForbiddenFree sp sp_m → TLYamlStream sp_start sp_m ev_n :=
   fun sp_m ev_n h_bn hff => by
     simpa using TLYamlStream.single sp_start sp sp_m sp_m ev_n [] h_nodoc
@@ -2373,7 +2373,7 @@ lemma TPendingNode.contentPark {sp_start sp_block sp_scan : SurfPos} {sc : Scann
     (∃ m, ContentPark (TDocStream sp_start sc) sp_scan c ev_c m ev ∧
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m ∧
         L4YAML.Proofs.StreamAccum.NextIsSep sc ∧ p = []) ∨
-      (sp_scan = sp_block ∧ sp_scan.col = 0 ∧ ev = [] ∧ ev_c = [] ∧ GStar SLDocumentPrefix sp_start sp_scan ∧
+      (sp_scan = sp_block ∧ sp_scan.col = 0 ∧ ev = [] ∧ ev_c = [] ∧ SLDocumentPrefix sp_start sp_scan ∧
         p = []) ∨
       (ev = [.endDocument] ∧ SCDocumentEnd sp_block sp_scan ∧
         L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc) ∨
