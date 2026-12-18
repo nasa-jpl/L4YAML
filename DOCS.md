@@ -60748,6 +60748,7 @@ What the refutations taught: the close of a content park is taken on every arm o
 **Gates.**  `lake build` exit 0, 2673 jobs, 21 warning lines in the log (a grep count), none in `P703`; the ten gates, hygiene and `dead-census -- --check` agree; no pin moved; `check-closure-log` declares 702 (the key lane's) beside 700; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65548 / 65548; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms: `P703.laterColonTab_not_member` on `propext`, `Classical.choice`, `Quot.sound`; `P703.iffAt` and `P703.gap` add one `native_decide` (the parser's refusal).
 
 **NEXT — `? a⏎:⇥b` outside the language, then the second byte order mark.**  (1) `? a⏎:⇥b` proved outside `ExactSurfaceLanguage` for every trace on item 697's premise, the same way.  (2) The second byte order mark.  (3) Item 698's NEXT stands as written for the key lane.
+<<<<<<< HEAD
 
 ### Item 705 (2026-12-17)
 
@@ -60789,3 +60790,22 @@ What the refutation taught: a step is clear only when both of its states are; th
 **Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  Pins, all population counts: `DeadDeclarationCensus` population 14751 → 14756 (thm +3, def +2), unreached 6388 → 6393, A-campaign 1562 → 1567, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2344 → 2346, `scanNextToken_preprocess` decls 359 → 361; `ParkGapWidth` preprocess holders 359 → 361 (the two new step lemmas).  `FrameSource`: `BlockProducer` takes the landing right of the top level, which its example now needs to hand `ContentOwed`; its refutation stands (`decide`).  Axioms: the declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation 65548/65548; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  704 is declared as a gap for the tab lane.
 
 **NEXT — `PropKey` refuted off the states, then the `:` at the top level.**  (1) The key's state behind a property run carries `PropLast sc` (as `pendingProps` does since item 698), so `¬ PropLast` refutes `PropKey` behind a scalar: the 10 on the key's side.  (2) "colon: key at the top level" (1).  (3) The content step behind a `:` park at a level's column (`a:⏎b: c`).  (4) Item 702's NEXT (2) and (3) stand as written.
+||||||| 2a2fecef
+=======
+
+### Item 704 (2026-12-17)
+
+**`? a⏎:⇥b` PROVED outside `ExactSurfaceLanguage` on the trace grammar of items 697 and 701, for every trace (`P704.explicitColonTab_not_member`); 7.7 holds there (`P704.iffAt`, `P704.gap`).**  Test file only; no library edit, no pin moved.
+
+**The mandate.**  Item 703's NEXT (1): "`? a⏎:⇥b` proved outside `ExactSurfaceLanguage` for every trace on item 697's premise, the same way."
+
+**Predictions.**  None were written before the proof; the scoring table is omitted rather than filled in afterwards.  What the proof found that the mandate did not say: item 697's premise alone does not close the input.  It closes the `? key : value` entry (`TBlockMapEntry.explicit`, `NoTabAt` behind the `:`); the other reading, the `? key` entry followed by a second entry `:⇥b` on an empty key, is closed by item 701's premise (`LaterColonAt` on `TBlockMapEntries.cons`).  Two arms, two premises.
+
+**The proof** (`P704`, `Tests/AdversarialInstantiation.lean`).  `K`: the `?` and the `:` at column zero.  `inline`, `comments_eq`, `prefix_eq`, `pre_eq`, `ssl`: nothing separates or comments at either.  `sep`, `props`, `no_plain`, `flow`: at the `?` no property, no plain scalar (the space behind it is not `ns-plain-safe`) and no flow node, so no implicit key.  `value`: a `TBlockNode 1 .blockOut` behind the `?` is `␠a⏎` exactly.  `key1`, `key2`, `centry`, `indent1`: no compact mapping or sequence stands behind the `?` — an implicit key at `a` ends at the break, where no `:` stands.  `indented`: the key, a `TBlockIndented 0 .blockOut` behind the `?`, ends at the `:` of the second line.  `entry`: `explicit` owes `NoTabAt ⟨⇥b, 1⟩`, false; `explicitEmpty` ends at the `:`.  `map`: `single` ends there; `cons` owes `LaterColonAt 0 ⟨:⇥b, 0⟩`, false.  `block`, `doc`: a `TBlockNode 0 .blockIn` at the start ends at the `?` or the `:`.  `explicitColonTab_not_member`: over `P265.streamX_oneDoc` the stream holds one document at most, and no prefix run leaves either position.  `g1`: `? a⏎:⇥b`, `? a⏎:⇥"b"`, `? a⏎:⇥`, `?⏎:⇥b`, `? a⏎␠:⇥b`, `- ? a⏎␠␠:⇥b` are refused; `? a⏎: b`, `? a⏎: ⇥b`, `? a⏎`, `{? a⏎:⇥b}` are accepted.
+
+**Not done.**  One input.  `? a⏎␠:⇥b` and `- ? a⏎␠␠:⇥b` are refused by the parser and not proved outside the language here.  The second byte order mark stands.
+
+**Gates.**  `lake build` exit 0, 2673 jobs, 21 warning lines in the log (a grep count), none in `P704`; the ten gates, hygiene and `dead-census -- --check` agree; no pin moved; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65548 / 65548; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms: `P704.explicitColonTab_not_member` on `propext`, `Classical.choice`, `Quot.sound`; `P704.iffAt` and `P704.gap` add one `native_decide` (the parser's refusal).
+
+**NEXT — the second byte order mark.**  (1) The second byte order mark: its trace, then its premise priced before any edit.  (2) Item 698's NEXT stands as written for the key lane.
+>>>>>>> origin/fix-a-grammar-completeness
