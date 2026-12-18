@@ -40175,6 +40175,214 @@ def testTabSites (state : IO.Ref TestCollector) : IO Unit := do
   check state "P711 G2 421 of the 423 landing cases are refused on the seed, 2 with a block open" P711.g2
   check state "P711 G3 the site behind a `:` is reached by items 703 and 704's inputs" P711.g3
 end P711Test
+namespace P713
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling L4YAML.Proofs.LandingTab
+open P260 (ScansAt refusedAs)
+open P711 (lastOf)
+open L4YAML.Proofs.PreprocessProduction L4YAML.Proofs.PreprocessIndentStable
+
+/-! Item 713: the scanner's side of `P711.ScansAtTab .land` on the seed — a seed refused at the
+landing reads `SeedTab` on the surface — proved; the grammar's side stated and tested. -/
+
+/-- A line refused for its tab: spaces, a tab, white space, then a character that is neither a
+`#` nor a break (nor, with no block open, one of `streamTabNext`'s). -/
+def TabStop (top : Bool) (sp : SurfPos) : Prop :=
+  ∃ j sx sw c, SIndent j sp sx ∧ sx.chars.head? = some '\t' ∧ GStar SSWhite sx sw ∧
+    sw.chars.head? = some c ∧ c ≠ '#' ∧ isLineBreakBool c = false ∧
+    (top = true → streamTabNext c = false)
+
+lemma ws_error {sc : ScannerState} {sp : SurfPos} {e : ScanError}
+    (hcorr : ScannerSurfCorr sc sp) (h : skipToContentWs sc = .error e) :
+    TabStop (decide (sc.currentIndent < 0)) sp := by
+  obtain ⟨j, sx, hind, hcx⟩ := skipSpaces_corr sc sp hcorr
+  obtain ⟨sw, hws, hcw⟩ := skipWhitespace_corr _ sx hcx
+  unfold skipToContentWs at h
+  dsimp only [] at h
+  repeat' split at h
+  all_goals first | cases h | skip
+  rename_i _ htab _ c hne hpk hlb hnx
+  refine ⟨j, sx, sw, c, hind, ?_, hws, ?_, fun hc => hne hc, by simpa using hlb, ?_⟩
+  · rw [← peek_eq_head_of_corr hcx]; exact htab
+  · rw [← peek_eq_head_of_corr hcw]; exact hpk
+  · intro htop
+    rw [skipSpaces_currentIndent] at hnx
+    simp only [decide_eq_true_eq] at htop
+    simpa [streamTabNext, htop] using hnx
+
+/-- Every refusal of the landing: comment lines, then a line refused for its tab. -/
+lemma loop_error {sc : ScannerState} {sp : SurfPos} {e : ScanError} {fuel : Nat}
+    (hcorr : ScannerSurfCorr sc sp) (hcol : sp.col = 0)
+    (h : Scanner.skipToContentLoop sc fuel = .error e) :
+    ∃ sp_mid, GStar SLComment sp sp_mid ∧ sp_mid.col = 0 ∧
+      TabStop (decide (sc.currentIndent < 0)) sp_mid := by
+  induction fuel generalizing sc sp with
+  | zero => unfold Scanner.skipToContentLoop at h; cases h
+  | succ fuel' ih =>
+    unfold Scanner.skipToContentLoop at h
+    dsimp only [] at h
+    split at h
+    · rename_i e' hws
+      exact ⟨sp, .nil _, hcol, ws_error hcorr hws⟩
+    · rename_i s1 hok_ws
+      obtain ⟨sp_ws, hstar_ws, hcorr_ws⟩ := skipToContentWs_ok_corr sc sp s1 hcorr hok_ws
+      obtain ⟨sp_cmt, hopt_cmt, hcorr_cmt, _⟩ := skipToContentComment_corr s1 sp_ws hcorr_ws
+      split at h
+      · rename_i c hpeek
+        split at h
+        · rename_i hlb
+          obtain ⟨sp_brk, h_break, hcol_brk, hcorr_brk⟩ :=
+            consumeNewline_break_prod (skipToContentComment s1) sp_cmt c hcorr_cmt hpeek hlb
+          have h_lc : SLComment sp sp_brk :=
+            SLComment.mk sp sp_ws sp_cmt sp_brk
+              (GStar_SSWhite_to_SSeparateInLine sp sp_ws hstar_ws (fun _ => hcol)) hopt_cmt
+              (SBComment.break _ _ h_break)
+          have h_ind : (consumeNewline (skipToContentComment s1)).indents = sc.indents := by
+            rw [consumeNewline_indents, skipToContentComment_preserves_indents,
+              skipToContentWs_preserves_indents sc s1 hok_ws]
+          have h_ci := currentIndent_of_indents_eq h_ind
+          split at h
+          · obtain ⟨m, h1, h2, h3⟩ := ih (corr_of_simpleKeyAllowed_update true hcorr_brk) hcol_brk h
+            have h_ci' : ({ consumeNewline (skipToContentComment s1) with simpleKeyAllowed := true } :
+                ScannerState).currentIndent = sc.currentIndent := h_ci
+            exact ⟨m, .cons _ _ _ h_lc h1, h2, by rw [h_ci'] at h3; exact h3⟩
+          · obtain ⟨m, h1, h2, h3⟩ := ih hcorr_brk hcol_brk h
+            exact ⟨m, .cons _ _ _ h_lc h1, h2, by rw [h_ci] at h3; exact h3⟩
+        · cases h
+      · cases h
+
+/-- The surface reading of a seed refused at the landing: the stream's prefix, then a line refused
+for its tab. -/
+def SeedTab (input : String) : Prop :=
+  ∃ sp, SLDocumentPrefix ⟨input.toList, 0⟩ sp ∧ sp.col = 0 ∧ TabStop true sp
+
+lemma seed_indent (input : String) : (P711.seed input).currentIndent < 0 := by
+  have h : (P711.seed input).indents = #[{ column := -1, isSequence := false }] := by
+    unfold P711.seed
+    dsimp only []
+    split
+    · show (((ScannerState.mk' input).emit .streamStart).advance).indents = _
+      rw [advance_indents]; simp [ScannerState.emit, ScannerState.mk']
+    · simp [ScannerState.emit, ScannerState.mk']
+  simp [ScannerState.currentIndent, h]
+
+lemma pre_error {sc : ScannerState} {e : ScanError}
+    (h : scanNextToken_preprocess sc = .error e) (hk : e.ctorIdx = 0) :
+    skipToContent sc = .error e := by
+  unfold scanNextToken_preprocess at h
+  cases hs : skipToContent sc with
+  | error e' => rw [hs] at h; simpa [bind, Except.bind] using h
+  | ok s =>
+    exfalso
+    rw [hs] at h
+    simp only [bind, Except.bind, pure, Except.pure] at h
+    repeat' split at h
+    all_goals first | (cases h; done) | (cases h; first | cases hk | simp at hk)
+
+/-- The scanner's side: a seed refused at the landing with the tab constructor reads `SeedTab`. -/
+lemma seedTab_of_refused {input : String} {e : ScanError}
+    (h : scanNextToken (P711.seed input) = .error e) (hk : e.ctorIdx = 0)
+    (hs : P711.siteOf (P711.seed input) = .land) : SeedTab input := by
+  obtain ⟨sp, _, hcorr, hcol, hpre⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
+  have hp : scanNextToken_preprocess (P711.seed input) = .error e := by
+    unfold P711.siteOf at hs
+    unfold scanNextToken at h
+    cases hq : scanNextToken_preprocess (P711.seed input) with
+    | error e' => rw [hq] at h; rw [show e' = e by simpa [bind, Except.bind] using h]
+    | ok o =>
+      rw [hq] at h hs
+      cases o with
+      | none => cases h
+      | some p =>
+        obtain ⟨sp', c⟩ := p
+        dsimp only [] at hs
+        repeat' split at hs
+        all_goals cases hs
+  obtain ⟨m, h1, h2, h3⟩ := loop_error (sc := P711.seed input) hcorr hcol (pre_error hp hk)
+  refine ⟨m, ?_, h2, by simpa [seed_indent input] using h3⟩
+  generalize (⟨input.toList, 0⟩ : SurfPos) = s0 at hpre ⊢
+  cases hpre with
+  | comments _ _ h₁ => exact .comments _ _ (GStar_trans h₁ h1)
+  | bom _ _ _ h₁ => exact .bom _ _ _ (GStar_trans h₁ h1)
+
+/-- The grammar's side, stated: no member reads `SeedTab`.  Not proved. -/
+def SeedTabOutside : Prop := ∀ input, SeedTab input → ¬ ExactSurfaceLanguage input
+
+/-- `P711.ScansAtTab .land` at the seed, from the grammar's side. -/
+lemma scansAt_seed_of_outside (h : SeedTabOutside) {input : String} {e : ScanError}
+    (he : scanNextToken (P711.seed input) = .error e) (hk : e.ctorIdx = 0)
+    (hs : P711.siteOf (P711.seed input) = .land) :
+    ¬ (ExactSurfaceLanguage input ∧ TraceWellFormed input) :=
+  fun hm => h input (seedTab_of_refused he hk hs) hm.1
+
+/-- `SeedTab` is inhabited: `⇥a`. -/
+lemma seedTab_tabA : SeedTab "\ta" :=
+  ⟨⟨['\t', 'a'], 0⟩, .comments _ _ (.nil _), rfl, 0, ⟨['\t', 'a'], 0⟩, ⟨['a'], 1⟩, 'a', .zero _, rfl,
+    .cons _ _ _ (.tab _ _) (.nil _), rfl, by decide, by decide, fun _ => by decide⟩
+
+/-! The executable twin of `SeedTab` (not proved equal to it). -/
+
+def isBrk (c : Char) : Bool := c == '\n' || c == '\r'
+def white (c : Char) : Bool := c == ' ' || c == '\t'
+
+/-- The lines before the first content: is one of them tab-led before a character the scanner
+does not take at the stream level?  `fuel` bounds the lines. -/
+def tabLineB : Nat → List Char → Bool
+  | 0, _ => false
+  | fuel + 1, cs =>
+    let l := cs.dropWhile (· == ' ')
+    let tab := l.head? == some '\t'
+    let r := l.dropWhile white
+    match r with
+    | [] => false
+    | c :: _ =>
+      if c == '#' || isBrk c then
+        match (r.dropWhile (fun c => !isBrk c)) with
+        | [] => false
+        | '\r' :: '\n' :: rest => tabLineB fuel rest
+        | _ :: rest => tabLineB fuel rest
+      else tab && !tabNextOk r
+
+def seedTabB (cs : List Char) : Bool :=
+  let cs := match cs with | '\uFEFF' :: r => r | _ => cs
+  tabLineB (cs.length + 1) cs
+
+/-- The scanner refuses `i` on the seed, at the landing, with the tab constructor. -/
+def seedLand (i : String) : Bool :=
+  match lastOf i with
+  | some sc => P711.siteOf sc == .land && (P166.statesOf i).length == 1
+  | none => false
+
+def disagree (rows : List String) : Nat := (rows.filter fun i => seedTabB i.toList != seedLand i).length
+def count (rows : List String) : Nat := (rows.filter fun i => seedTabB i.toList).length
+
+def rows : List String := ["\uFEFF\ta", "\t# c\n\ta", " \ta", "# c\n\ta", "\n\ta", "\t\r\n\ta", " \t a", "\t---",
+  "\t%YAML 1.2\n---", "\t- a", "  # c\n \t\tx", "\uFEFF\t# c", "\t\n a", "\t[a]", "\t\"a\"", "\t", "a\n\tb", "---\n\ta"]
+def members : List String := ["%TAG ! a\n%TAG ! a\n---", ": b\n: c", "? a\n: b", "\uFEFFa"]
+
+/-- G1: over the four rosters the twin agrees with the scanner's refusal on the seed at every row. -/
+def g1 : Bool := disagree P260.probes == 0 && disagree P260.gridRows == 0 && disagree P260.corpus == 0 &&
+  disagree P164.allWords == 0
+/-- G2: it holds at 5 probes and 416 grid rows (item 711's 421), at no corpus row and no word. -/
+def g2 : Bool := (count P260.probes, count P260.gridRows, count P260.corpus, count P164.allWords) == (5, 416, 0, 0)
+/-- G3: the neighbours.  The first eleven are refused on the seed and the twin holds (behind a mark, a
+comment, a blank line, a tab-only line; before `---`, a directive, `-`); the last seven are not
+(a tab before a comment, a break, a flow opener, a quote, the end; a later line; a later document). -/
+def g3 : Bool := rows.map (fun i => (seedTabB i.toList, seedLand i)) ==
+  List.replicate 11 (true, true) ++ List.replicate 7 (false, false)
+/-- G4: the grammar's side at the recorded members: the twin holds at none. -/
+def g4 : Bool := members.all fun i => !seedTabB i.toList
+end P713
+namespace P713Test
+def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
+  check state "P713 G2 it holds at 5 probes and 416 grid rows, no corpus row, no word" P713.g2
+  check state "P713 G3 the neighbours: 11 refused on the seed, 7 not" P713.g3
+  check state "P713 G4 no recorded member reads the twin" P713.g4
+end P713Test
 namespace P707Test
 def testOneBom (state : IO.Ref TestCollector) : IO Unit := do
   check state "P707 G1 no landing on a byte order mark at the start of a line outside flow is taken; the only mark read as a prefix is the one `scan` consumes before its loop" P707.g1
@@ -40900,6 +41108,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P697Test.testColonTabPremise state
   P707Test.testOneBom state
   P711Test.testTabSites state
+  P713Test.testSeedTab state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
