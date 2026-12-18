@@ -37875,10 +37875,11 @@ def tally (rows : List String) : List (String × Nat) := Id.run do
       m := P274.bump m (firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r))
   return m
 def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
--- the 627 accepted inputs (items 688 to 709): 223 clear to the end; items 705, 706 and 709 pass the
--- later key at a mapping level's column (its content side, its key's side, its `:`)
-def g1 : Bool := corpus == [("clear", 223),
-  ("content: property or alias", 109), ("directive", 53), ("content: the key's side", 5),
+-- the 627 accepted inputs (items 688 to 710): 228 clear to the end; items 705, 706 and 709 pass the
+-- later key at a mapping level's column (its content side, its key's side, its `:`); item 710 reads
+-- `ColonKey`'s own sides at a `:` whose key is not inherited
+def g1 : Bool := corpus == [("clear", 228),
+  ("content: property or alias", 109), ("directive", 53),
   ("indicator -: no level of its kind at its column", 4), ("flow", 232),
   ("content: at or left of the top level", 1)]
 def clearB (r : String) : Bool := walk ((r.utf8ByteSize + 1) * 4) (scanSeed r)
@@ -37888,6 +37889,7 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "- a" && clearB "- a: b" && clearB "--- a" && clearB "a\n..." && clearB "--- a\n...\n--- b" &&
   clearB "---\na: b\n..." && clearB "a:\n  b: c" &&
   !walk 0 (scanSeed "") && !walk 3 (scanSeed "a: b") && walk 4 (scanSeed "a: b") &&
+  clearB "a: b\n: c" && clearB "? a: b\n: c" && clearB "? a\n b\n: c" &&
   clearB "a: b\nc: d" && clearB "a:\n  b: c\nd: e" && clearB "a: b\nc: d\ne: f" && clearB "- a: b\n  c: d" && stop "a:\nb: c" == "content: at or left of the top level" &&
   clearB "- a\n- b" && clearB "? a\n? b" && clearB "- a\n- b\n- c" && clearB "- a: b\n- c: d" &&
   clearB "-\n- a" && clearB "?\n? a" && clearB "- a\n-\n- b" &&
@@ -37895,7 +37897,6 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "- - a" && clearB "- ? a" && clearB "a:\n  - b" && clearB "- - a\n  - b" && clearB "- a:\n    - b" &&
   stop "a: - b" == "indicator -: right of the top level on a `:` park's or a property's line" &&
   stop "a:\n- b" == "indicator -: no level of its kind at its column" &&
-  stop "? a: b\n: c" == "content: the key's side" &&
   clearB "? a\n: b" && clearB "a:\n  b\n: c" && clearB "? - a\n: b" &&
   clearB ": a" && clearB "...\n: a" && clearB "- : a" && clearB "a\n...\n: b\n...\nc" &&
   clearB "---\n: a" && clearB "--- a\n---\n: b" &&
@@ -37904,8 +37905,6 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   stop "[a]" == "flow" && stop "a: [b]" == "flow" &&
   stop "&x a: b" == "content: property or alias" && stop "*a" == "content: property or alias" &&
   stop "%YAML 1.2\n---\na" == "directive"
-#eval corpus
-#eval (stop "a: b\n: c", stop "? a: b\n: c", stop "? a\n b\n: c")
 #guard g1 && g2
 end P287
 
@@ -37940,6 +37939,15 @@ def kl (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map P287.keyAtLe
 #guard kl "a: b\nc: d" 3 == some true && kl "a: b" 0 == some false && kl "a:\n  b: c" 2 == some false
 end P709
 
+namespace P710
+/-- `P287.keyColonB` at the state behind step `n` of `s`. -/
+def kc (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map P287.keyColonB
+-- Refutable (item 710): behind the `a` of `a: b` an inherited key's `:` is next; behind the `b` of
+-- `a: b⏎: c` the next `:` saves itself (a line start), so `ColonKey` holds by its own third side;
+-- behind the `b` of `a: b` no `:` is next.
+#guard kc "a: b" 0 == some true && kc "a: b\n: c" 2 == some false && kc "a: b" 2 == some false
+end P710
+
 namespace P702
 /-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
 def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (danglingNodePos? sc).isSome
@@ -37953,7 +37961,7 @@ def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (d
 end P702
 namespace P287Test
 def testGapWalk (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 709): 223 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 6 at a content step, 4 at a `-` with no level of its kind at its column" P287.g1
+  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 710): 228 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 1 at a content step, 4 at a `-` with no level of its kind at its column" P287.g1
   check state "P287 G2 controls: 34 inputs clear across the content, `:`, `-` / `?` and marker arms, the `:` that resumes a mapping level behind a finished node, the `:` behind `---` and the `:` / `-` / `?` behind a `?` / `-` on an earlier line among them; no fuel, no walk; 11 inputs stop where named" P287.g2
 end P287Test
 namespace P281Test
