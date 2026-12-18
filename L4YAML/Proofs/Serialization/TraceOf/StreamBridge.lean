@@ -5169,7 +5169,7 @@ stands at the run's end, no simple key allowed. -/
     sc.simpleKey.possible = true ∧ sc.simpleKey.pos.col = k ∧ sc.allowDirectives = false ∧
     L4YAML.Proofs.IndentStackBase.SentinelBase sc ∧ L4YAML.Proofs.IndentStackMono.Mono sc ∧
     (pr = true → TCNsProperties 0 .blockKey sp_key sp_gram ev_k ∧ sp_gram = sp_scan ∧
-      L4YAML.Proofs.StreamAccum.NextIsSep sc ∧ sc.needIndentCheck = false ∧ sc.simpleKeyAllowed = false)
+      L4YAML.Proofs.StreamAccum.NextIsSep sc ∧ sc.needIndentCheck = false ∧ sc.simpleKeyAllowed = false ∧ PropLast sc)
 
 /-- The frames' state behind an implicit key right of the top level: the key's state over the
 scanner's levels (its `:` opens the mapping level). -/
@@ -6519,7 +6519,7 @@ lemma keyContentOn_of_entry {sp_start sp_block sp_prep : SurfPos}
         ((L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base).of_indents_eq h_sk_ad.2.2.2.2),
       L4YAML.Proofs.IndentStackMono.dispatchContent_mono h_dispatch
         ((L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono).of_indents_eq h_sk_ad.2.2.2.2),
-      fun _ => ⟨h_props, rfl, h_next, h_nic', h_ska'⟩⟩,
+      fun _ => ⟨h_props, rfl, h_next, h_nic', h_ska', propLast_of_prop h_dispatch h_pr⟩⟩,
       by rw [h_sk', h_sk_ad.1, h_pcol, ← hcorr_prep.col_eq]; exact hk⟩
     rw [hpt.goOut_at [], show s_ad.tokens = s_prep.tokens from h_sk_ad.2.2.2.1, preprocess_goOut h_pre, hS.events]
     simp
@@ -6590,7 +6590,7 @@ lemma keyContentOn_of_props {sp_start : SurfPos} {sc s_prep s' : ScannerState} {
   · subst h_eq; exact .inr (.inr ⟨_, h_corr, hcorr_prep⟩)
   have h_sep : SSeparate 0 .blockKey sp_mid sp_prep :=
     L4YAML.Proofs.PreprocessProduction.GStar_SSWhite_to_SSeparateInLine _ _ h_ws (fun h => absurd h h_eq)
-  obtain ⟨h_sk_p, h_tk_p, -, -⟩ := h_keep h_nic h_ska
+  obtain ⟨h_sk_p, h_tk_p, -, -⟩ := h_keep h_nic h_ska.1
   refine .inl ?_
   obtain ⟨h_dp, h_not_doc, h_dispatch⟩ := h_c
   generalize h_ad : (if s_prep.allowDirectives then

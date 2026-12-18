@@ -60805,3 +60805,43 @@ What the refutation taught: a step is clear only when both of its states are; th
 **Gates.**  `lake build` exit 0, 2673 jobs; 36 lines of the log mention a warning (a grep count).  Pins, all population counts: `DeadDeclarationCensus` population 14751 → 14756 (thm +3, def +2), unreached 6388 → 6393, A-campaign 1562 → 1567, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2344 → 2346, `scanNextToken_preprocess` decls 359 → 361; `ParkGapWidth` preprocess holders 359 → 361 (the two new step lemmas).  `FrameSource`: `BlockProducer` takes the landing right of the top level, which its example now needs to hand `ContentOwed`; its refutation stands (`decide`).  Axioms: the declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation 65548/65548; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **NEXT — `PropKey` refuted off the states, then the `:` at the top level.**  (1) The key's state behind a property run carries `PropLast sc` (as `pendingProps` does since item 698), so `¬ PropLast` refutes `PropKey` behind a scalar: the 10 on the key's side.  (2) "colon: key at the top level" (1).  (3) The content step behind a `:` park at a level's column (`a:⏎b: c`).  (4) Item 702's NEXT (2) and (3) stand as written.
+
+### Item 706 (2026-12-17)
+
+**The key's state behind a property run carries `PropLast` BUILT (`TKeyFramesOn`'s `pr = true` clause; paid by `propLast_of_prop` at its one producer); `PropKey` refuted off the states behind a scalar (`P287.noPropKeyB`, `not_propKey`); the 627 accepted inputs PRICED again (`P287.g1`): 217 clear, the 5 later keys pass their key's side and stop at their `:`.**  Full build green, 2673 jobs.
+
+**The mandate.**  Item 705's NEXT (1): "The key's state behind a property run carries `PropLast sc` (as `pendingProps` does since item 698), so `¬ PropLast` refutes `PropKey` behind a scalar: the 10 on the key's side."
+
+**Predictions** (written before any edit).  P1: 1 statement changes (`TKeyFramesOn`), 6 or fewer proof sites, no new library declaration.  P2: "content: the key's side" 10 to between 0 and 3; clear 217 to between 222 and 227.  P3: the inputs released stop next, if at all, at a `:` or at a content step; "flow", "directive", "property or alias" do not shrink.  P4: 8 or fewer test sites.  P5: dead census +2 or fewer; no other pin.  P6: no scanner change, no index.
+
+**What is built.**  `TKeyFramesOn pr ks sp_start sc`'s last clause reads `pr = true → TCNsProperties … ∧ sp_gram = sp_scan ∧ NextIsSep sc ∧ sc.needIndentCheck = false ∧ sc.simpleKeyAllowed = false ∧ PropLast sc`.  Its producer (`keyContentOn_of_entry`, the `&` / `!` side) pays `propLast_of_prop h_dispatch h_pr`; its consumer (`keyContentOn_of_props`) projects.  `PropLast` is a fact of the token array; no index.  Test side: `P287.noPropKeyB` gains `|| !P281.propLastB sc` and `not_propKey` its case; `P706` pins the reading at three states.
+
+**The reading** (`P287.g1`).
+
+| first stop | item 705 | item 706 |
+|---|---:|---:|
+| clear to the end | 217 | 217 |
+| content: the key's side | 10 | 5 |
+| colon: key at the top level | 1 | 6 |
+| every other row | unchanged | |
+
+The 5 later keys (`a: b⏎c: d`) pass both sides of their content step and stop one step on, at the `:`.  There the saved key stands at the top level's column, which is the mapping level's: `ColonOwed` asks `(∃ pr, TKeyFrames0 pr …) ∧ ¬ s_prep.currentIndent < s_prep.simpleKey.pos.col`, and nothing a state decides refutes `TKeyFrames0` (the true state is `TKeyStay0`; `K` is their disjunction).  The 5 left on the key's side are the 5 from before item 705 (`? a: b⏎: c`); not read here.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 1 statement, 6 or fewer sites, no declaration | HELD — 1 and 2 |
+| P2 | key's side 10 to 0..3; clear 222 to 227 | REFUTED — 5, and 217 clear: the other 5 are another cause, and the 5 released stop at their `:` |
+| P3 | they stop next at a `:` or a content step; three rows do not shrink | HELD |
+| P4 | 8 or fewer test sites | HELD — 3 |
+| P5 | dead census +2 or fewer; no other pin | HELD — no pin moved |
+| P6 | no scanner change, no index | HELD |
+
+What the refutation taught: item 705's entry counted the 10 as one cause after reading two of them; the 5 older ones were never read.  A row is read input by input before a count is predicted off it.
+
+**Not done.**  No input clears.  The `:` of a later key (6).  The 5 older stops on the key's side, unread.  `a:⏎b: c`, the 4 `-` at a key's column, the property side, the directive and flow arms.  No statement over all inputs.
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved (no declaration added in the library; the test file's are not in the census population).  Axioms: the declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation 65548/65548; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — `TKeyFrames0` told from `TKeyStay0` off the states, then the 5 on the key's side.**  (1) `TKeyFrames0` carries that its key stands right of the top level (`sc.currentIndent < sc.simpleKey.pos.col`, a fact of its producers), so the `:` of a later key refutes it: the 6.  (2) The 5 on the key's side read one by one.  (3) Item 705's NEXT (3) and (4) stand as written.
