@@ -37929,7 +37929,7 @@ def side (s : String) (n : Nat) : Option Bool :=
     | _ => false
 -- Refutable (item 705): the `c` of `a: b⏎c: d` (step 3) lands at the open level's column behind a
 -- finished node and owes nothing on the content side; so does the `d` of `a:⏎  b: c⏎d: e` (step 5),
--- left of a popped level.  The `b` of `a:⏎b: c` (step 2) stands behind a `:` park and stays owed.
+-- left of a popped level.  The `b` of `a:⏎b: c` (step 2) stands behind a `:` park: owed until item 712.
 #guard side "a: b\nc: d" 3 == some true && side "a:\n  b: c\nd: e" 5 == some true &&
   side "a: b\nc" 3 == some true && side "a:\nb: c" 2 == some true && side "a" 0 == some true
 end P705
