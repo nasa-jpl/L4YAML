@@ -3280,11 +3280,11 @@ lemma ContentStep.not_boundary {s_prep s' : ScannerState} {c : Char} (h : Conten
 
 /-- **What the fold's depth-0 state does not give a content step**: a finished node behind the
 content (`k: v⏎j: w`'s `j`: the frames), a landing that under-runs the park's floor (`a:⏎b: c`'s `b`:
-the frames again), or a property or an alias behind a property run (`&a !t x`'s `!t`).  Sides to
-consume, not to refute. -/
+the frames again), or a property or an alias behind a property run (`&a !t x`'s `!t`; item 720: the
+scanner's last token is that run's, `PropLast`).  Sides to consume, not to refute. -/
 @[expose] def ContentResidue (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
   OpenFinished sp_start sc ∨ OpenUnderRun sp_start sc s_prep c ∨
-    ((c = '&' ∨ c = '!' ∨ c = '*') ∧ ∃ n sp_p sp_scan ev_p, ScannerSurfCorr sc sp_scan ∧
+    ((c = '&' ∨ c = '!' ∨ c = '*') ∧ PropLast sc ∧ ∃ n sp_p sp_scan ev_p, ScannerSurfCorr sc sp_scan ∧
       TCNsProperties n .flowOut sp_p sp_scan ev_p)
 
 /-- A content park's routes follow its bottom. -/
@@ -3401,7 +3401,7 @@ lemma content_of_park {P : SurfPos → List Event → Prop} {sp_start sp_blockT 
         · exact .inr (.inl h2)
         by_cases h3 : c = '*'
         · exact .inr (.inr h3)
-        exact absurd ⟨h1, h2, h3⟩ h_value, n, sp_p, _, ev_p, h_corr, h_props⟩))
+        exact absurd ⟨h1, h2, h3⟩ h_value, ‹PropLast sc›, n, sp_p, _, ev_p, h_corr, h_props⟩))
   | pendingBlock _ _ n _ _ h_close h_floor h_next => exact park_side (n + 1) (.block n _ h_close) h_floor h_next rfl (fun h => absurd h (Nat.succ_ne_zero n)) (fun h => absurd h (Nat.succ_ne_zero n))
   | pendingMapValue _ _ n _ _ h_close h_floor h_next =>
     exact park_side (n + 1) (.mapValue n _ h_close) h_floor h_next rfl (fun h => absurd h (Nat.succ_ne_zero n)) (fun h => absurd h (Nat.succ_ne_zero n))
