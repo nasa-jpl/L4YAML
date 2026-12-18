@@ -60878,6 +60878,24 @@ What the refutation taught: item 705's entry counted the 10 as one cause after r
 
 **NEXT — `\uFEFF\uFEFFa` outside the language.**  (1) `\uFEFF\uFEFFa` proved outside `ExactSurfaceLanguage` for every trace on this item's grammar, as items 690, 695, 703 and 704 did for the tab causes.  (2) Item 706's NEXT stands as written for the key lane.
 
+### Item 708 (2026-12-17)
+
+**`\uFEFF\uFEFFa` PROVED outside `ExactSurfaceLanguage` on the trace grammar of item 707, for every trace (`P708.twoBoms_not_member`); 7.7 holds there (`P708.iffAt`, `P708.gap`).**  Test file only; no library edit, no pin moved.
+
+**The mandate.**  Item 707's NEXT (1): "`\uFEFF\uFEFFa` proved outside `ExactSurfaceLanguage` for every trace on this item's grammar, as items 690, 695, 703 and 704 did for the tab causes."
+
+**Predictions.**  None were written before the proof; the scoring table is omitted rather than filled in afterwards.  What the proof found: no premise is spent.  Item 707 narrowed constructor types, so no arm is closed by a false proposition, as `TopTabOk`, `NoTabAt` and `LaterColonAt` closed theirs; the one `[202]` of `TLYamlStream.single` ends on the first mark or on the second, and from either every reading fails on the grammar alone.  A surface position is `chars` and `col`, and a mark does not advance the column: the second mark stands at column zero.
+
+**The proof** (`P708`, `Tests/AdversarialInstantiation.lean`).  `At`: on the first mark or on the second.  `inline`, `comments_eq`, `ssl`, `sep`: nothing separates or comments on a mark.  `prefix_at`: `SLDocumentPrefix` from the start ends on a mark — `comments` on the first, `bom` on the second.  `props`, `flow`: no property and no flow node starts on a mark (a mark is not an `ns-char`, so no plain scalar).  `entries`, `no_map`, `block`: a `TBlockNode 0 .blockIn` on a mark consumes nothing.  `no_doc`: neither does a document — no `---`, no directive.  `stuck`: by induction on the stream, every `TLYamlStream` from the start ends on a mark; `suffixContinue` owes a `...`, `implicitContinue` a `GStar SLComment` and a `---`.  `twoBoms_not_member`: the end of input is neither.  `g1`: `\uFEFF\uFEFFa`, `\uFEFF\uFEFF`, `\uFEFF\uFEFF"a"`, `\uFEFF\uFEFF# c`, `\uFEFF\uFEFF---` are refused; `\uFEFFa`, `\uFEFF`, `a`, `#\uFEFF`, `"\uFEFF"` are accepted.
+
+**Not done.**  One input.  The four other refused rows of `g1`, and a second mark behind a comment or a document marker (item 707's `P707.rows`), are refused by the parser and not proved outside the language here.
+
+**Where the refutations stand.**  `P265.not_iffAt` and `P265.not_iffGap` have no caller left in the tests: no test states a member the parser refuses any more (the last was item 665's doubled mark, deleted by item 707).  That is a reading of the recorded witnesses, each one input; it is not a proof that no other refused member exists.
+
+**Gates.**  `lake build` exit 0, 2673 jobs, 21 warning lines in the log (a grep count), none in `P708`; the ten gates, hygiene and `dead-census -- --check` agree; no pin moved; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65550 / 65550; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms: `P708.twoBoms_not_member` on `propext`, `Classical.choice`, `Quot.sound`; `P708.iffAt` and `P708.gap` add one `native_decide` (the parser's refusal).
+
+**NEXT — the refused members not yet recorded.**  (1) A search before any proof: the refused inputs of the corpus and of the grids of items 682–707, each tested for a hand-buildable trace, so that a sixth cause is found by an instrument and not by a reader.  (2) The key lane's NEXT stands as written.
+
 ### Item 709 (2026-12-17)
 
 **The key's state right of the top level says so BUILT (`TKeyFrames0` carries that every open level is left of its key's column; `FlowKeyOn`'s first side the same on its frozen levels; `levelsOf_head_width`, `keyFrames0_of_right`); the `:` of a later key at a mapping level's column PAID off the scanner's states (`a: b⏎c: d`); the 627 accepted inputs PRICED again (`P287.g1`): 223 clear.**  Full build green, 2673 jobs.
