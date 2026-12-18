@@ -61160,3 +61160,42 @@ The rows: later entries, an empty entry, a later key, nesting on both sides, a d
 **Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  714 is declared as a gap for the tab lane.
 
 **NEXT — the frames' levels with the scanner's sequence reading, if the owner takes option 1.**  (1) `frameLevelsOf sc`: `levelsOf sc` with `FrameLevel.seq n` above the top mapping level `n` where `sameIndentSequenceOpen sc.tokens n`; adversarially instantiated on `P715.rows` first.  (2) The `-` at a mapping's column behind an awaited slot opens that level (the 4).  (3) The later `-` resumes it; the later key closes it.  (4) Otherwise the property side (109).
+
+### Item 716 (2026-12-18)
+
+**Item 713's `SeedTabOutside` PROVED (`P716.seedTabOutside`): no member reads `SeedTab`, so `P711.ScansAtTab .land` holds on the seed with no premise left (`P716.scansAt_seed`) — 421 of the 461 tab refusals of the four rosters; test file only, no library edit, standard axioms.**
+
+**The mandate.**  Item 714's NEXT: "(1) Prove the twin's direction that the tests lean on, `SeedTab input → seedTabB input.toList = true`, or drop the twin for a decidable form of `SeedTab` itself.  (2) Carry one invariant on the remaining characters of a position … and read each arm … record per arm whether `TopTabOk` or the grammar alone closes it.  (3) An arm with neither is a new cause."  Departed from at (1): not done.  With `SeedTabOutside` a lemma the twin no longer stands in for a statement that could be false; it stays a count of the rows the lemma covers (`P713.g2`), still not proved equal to `SeedTab`.
+
+**Predictions first.**  P1 to P5 are item 714's, carried unscored; P6, P7 were added before the proof ran.
+
+| | Prediction | Score |
+|---|---|---|
+| P1 | no arm is stuck: every reading closes with no new premise | HELD |
+| P2 | `TopTabOk` is spent at `flowInBlock`, `blockLiteral`, `blockFolded` only | HELD |
+| P3 | every other arm fails on the grammar alone, by the head character | HELD in kind: the entries, the markers and the directive fail because the indentation of a line start holds no tab (`tab_no_ind`), not by the head character, which may be `-`, `?`, `:`, `%` or `.` |
+| P4 | under 500 lines, standard axioms, no `native_decide` | HELD (about 400 lines) |
+| P5 | a mark the trace does not consume needs its own region and closes on the grammar alone | HELD (`Dead`'s first side) |
+| P6 | the proof needs "a comment line is read one way", which no library lemma states | REFUTED: `UniqueFlow.lean`'s `skipSep` is preserved by every separator (`sep_skip`, `sslComments_skip`, `gstar_slComment_skip`, `sindent_skip`), so two readings of the comment lines end before the same stop without comparing them.  I had not searched before predicting (§3) |
+| P7 | the non-white stop of item 714 is spent | HELD (twice in `seed`: the stop is a `SepStop`; the white run holds the tab) |
+
+**The reading.**  The invariant is `In input q s`: `s` is at column 0, is a suffix of the input, and `skipSep s = q`.  `q` is `Dead`: a `SepStop` that is a byte order mark, or `TabKind` — behind a white run of its line that holds a tab and is as long as its column, before a character `tabNextOk` refuses.  `skip_lead` reads that run off `skip`; `lead` identifies it at any `In` position.  Every index is a surface position or a list of the input's characters.
+
+| Reading from a line start `s` | Closed by |
+|---|---|
+| `SLDocumentPrefix`, `GStar SLComment`, `SSLComments`, `emptyNode` | stays `In` (`In.comments`, `In.ssl`) |
+| `flowInBlock` | `TopTabOk` (`not_topTab`); at a mark, the grammar (`bom_node`) |
+| `blockLiteral`, `blockFolded` | `TopTabOk` (`no_lit`); properties first: the grammar (`no_props`) |
+| `blockSeq`, `blockMap` (every entry form) | the grammar: `tab_no_ind` (`no_seq`, `no_map`) |
+| `---`, `...`, a directive | the grammar: `tab_no_ind` at indentation 0 (`no_marker`) |
+| a second document | never reached: the first ends `In` and the end of input is not `In` |
+
+So the stream derivation ends `In` (`stuck`), and no `In` position is the end of input.  The leading mark gives two stops: the mark itself when the trace's prefix does not consume it, the tab-led stop when it does (`seed`).
+
+**Tests.**  `P716.g1`: at every roster row where the twin holds (the 421), `skipSep` from the start reaches a stop off column 0 that `tabNextOk` refuses (0 misses).  `P716.g2`: item 713's 18 neighbours by that stop — the 11 refused have it; of the 7 others only `⇥⏎␠a`, whose stop is space-led: the tab is what the executable check leaves out and `TabKind` keeps.
+
+**What this does not say.**  The seed only: the 2 landings with a block open, and the other sites (31 behind `?`, 3 before `-`, 3 before `?`, 1 before `:`) are open.  `ScansAt 0` is not proved.
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  Axioms: `P716.seedTabOutside`, `P716.scansAt_seed` depend on `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65560/65560; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes with no `✗`; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — `P711.ScansAtTab .keyPost` (31), priced before proved.**  (1) State the scanner's side as item 713 did for the landing: what a refusal behind the block `?` reads on the surface (item 692's `NoTabAt` site), over all inputs, proved from the scanner.  (2) State the grammar's side and test both on the 31 before any proof; search `UniqueFlow.lean` and the `P695` inversion for what already carries it.  (3) An arm neither `NoTabAt` nor the grammar closes is a new cause.  Then the landing with a block open (2).
