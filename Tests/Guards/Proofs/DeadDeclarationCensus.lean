@@ -351,8 +351,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- and `RealLast` in; `danglingPred_of_nodeLast` goes (thm +4, def +1, unreached +5, A-campaign +5).
 -- 2026-12-18 (item 722): the directive arm brings `directive_of_frames0`, `marker_of_frames0_run`,
 -- `dirInv_of_prefix` in (thm +3, unreached +3, A-campaign +3); each is read by the bridge; A-orphan unchanged.
+-- 2026-12-18 (item 723): the second property of a run brings `AnchorLast`, `TagLast`, `PropFull`,
+-- `PropsShape`, `PropUnderRun` (def +5) and `anchorLast_of_anchor`, `tagLast_of_tag`, `propFull_of_prop`,
+-- `props_step_props`, `underRun_landing`, `PropUnderRun.landing` (thm +6) in (unreached +11, A-campaign +11).
 def expectedDeadCensus : String :=
-  "population=14766 thm=10715 def=2645 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6403 thm=4578 A-campaign=1577 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
+  "population=14777 thm=10721 def=2650 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6414 thm=4584 A-campaign=1588 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
