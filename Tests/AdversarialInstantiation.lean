@@ -14609,14 +14609,14 @@ private lemma eofComments (col : Nat) : SSLComments ⟨[], col⟩ ⟨[], col⟩ 
 
 /-- `---` alone: one explicit document with an empty node — trace `[beginDocument]`. -/
 lemma traceOf_docStart : TLYamlStream ⟨['-', '-', '-'], 0⟩ ⟨[], 3⟩ [.beginDocument] :=
-  .single _ _ _ _ [.beginDocument] [] (.nil _)
+  .single _ _ _ _ [.beginDocument] [] (.comments _ _ (.nil _))
     (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨[], 3⟩ _ [] (.mk [])
       (.right _ _ _ (.mk _ ⟨[], 3⟩ _ [] [] ⟨.mk _, rfl⟩ ⟨eofComments 3, rfl⟩)))))
     (.nil _)
 
 /-- `...` alone: no document, one suffix — trace `[endDocument]`. -/
 lemma traceOf_docEnd : TLYamlStream ⟨['.', '.', '.'], 0⟩ ⟨[], 3⟩ [.endDocument] :=
-  .single _ _ _ _ [] [.endDocument] (.nil _) (.none _)
+  .single _ _ _ _ [] [.endDocument] (.comments _ _ (.nil _)) (.none _)
     (.cons _ ⟨[], 3⟩ _ [.endDocument] [] (.mk _ ⟨[], 3⟩ _ (.mk []) (eofComments 3)) (.nil _))
 
 end P99
@@ -19118,7 +19118,7 @@ open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 open L4YAML.Surface
 
 /-- The empty stream, `[211]`'s `single` with nothing. -/
-lemma emptyStream (s : SurfPos) : TLYamlStream s s [] := .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)
+lemma emptyStream (s : SurfPos) : TLYamlStream s s [] := .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _)
 
 example (s s₂ s' : SurfPos) (hm : SCDocumentEnd s s₂) (hc : SSLComments s₂ s') :
     TLYamlStream s s' [.endDocument] :=
@@ -19129,15 +19129,15 @@ example (s s₃ s' : SurfPos) (eb : List Event) (hde : SCDirectivesEnd s s₃) (
 example (s s₃ s₄ s' : SurfPos) (ed eb : List Event) (hd : TLDirectiveRun s s₃ ed)
     (hde : SCDirectivesEnd s₃ s₄) (hb : TLExplicitBody s₄ s' eb) :
     TLYamlStream s s' (.beginDocument :: ed ++ eb) :=
-  by simpa using TLYamlStream.directiveRoute (TDirReady.seed _ (GStar.nil _)) hd hde hb
+  by simpa using TLYamlStream.directiveRoute (TDirReady.seed _ (.comments _ _ (.nil _))) hd hde hb
 /-- Item 543: the run starts behind `[202]*` (comments first) or behind a stream and `...` — `endDocument`, then
 `beginDocument`, then the declarations; the route is `single` / `suffixContinue`, never `implicitContinue`. -/
-example (s s₂ s₃ s₄ s' : SurfPos) (ed eb : List Event) (hp : GStar SLDocumentPrefix s s₂) (hd : TLDirectiveRun s₂ s₃ ed)
+example (s s₂ s₃ s₄ s' : SurfPos) (ed eb : List Event) (hp : SLDocumentPrefix s s₂) (hd : TLDirectiveRun s₂ s₃ ed)
     (hde : SCDirectivesEnd s₃ s₄) (hb : TLExplicitBody s₄ s' eb) :
     TLYamlStream s s' (.beginDocument :: ed ++ eb) :=
   by simpa using TLYamlStream.directiveRoute (TDirReady.seed _ hp) hd hde hb
 example (s s₀ s₁ s₂ s₃ s₄ s₅ s' : SurfPos) (e₀ ed eb : List Event) (h : TLYamlStream s s₀ e₀)
-    (hm : SCDocumentEnd s₀ s₁) (hc : SSLComments s₁ s₂) (hp : GStar SLDocumentPrefix s₂ s₃)
+    (hm : SCDocumentEnd s₀ s₁) (hc : SSLComments s₁ s₂) (hp : GStar SLComment s₂ s₃)
     (hd : TLDirectiveRun s₃ s₄ ed) (hde : SCDirectivesEnd s₄ s₅) (hb : TLExplicitBody s₅ s' eb) :
     TLYamlStream s s' (e₀ ++ .endDocument :: .beginDocument :: ed ++ eb) :=
   by simpa using TLYamlStream.directiveRoute (TDirReady.suffix _ _ _ e₀ _ h
@@ -19348,7 +19348,7 @@ open L4YAML.Surface
 /-- `noPending` closes to the closed trace alone. -/
 example (sp_start sp sp_mid : SurfPos) (sc : ScannerState)
     (hS : TSLYamlStream sp_start sc sp [] [] []) (h_col : sp.col = 0)
-    (h_nodoc : GStar SLDocumentPrefix sp_start sp) (h_dn : danglingNodePos? sc = none) (h_ssl : SSLComments sp sp_mid)
+    (h_nodoc : SLDocumentPrefix sp_start sp) (h_dn : danglingNodePos? sc = none) (h_ssl : SSLComments sp sp_mid)
     (h_dir : sc.allowDirectives = true) (h_key : sc.simpleKeyAllowed = true)
     (h_top : sc.currentIndent < 0) (h_nic : sc.needIndentCheck = true) :
     TDocStream sp_start sc sp_mid [] := by
@@ -19427,7 +19427,7 @@ example (sp_start sp sp_prep : SurfPos) (s_prep s' : ScannerState) (ev_c : List 
 (if named) is the one pending, the run opens at the landing. -/
 example (sp_start sp sp_prep : SurfPos) (s_prep s' : ScannerState)
     (hS : TSLYamlStream sp_start s_prep sp [] [] []) (h_col : sp.col = 0)
-    (h_nodoc : GStar SLDocumentPrefix sp_start sp)
+    (h_nodoc : SLDocumentPrefix sp_start sp)
     (h_pre : SSLComments sp sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
     (hpeek : s_prep.peek? = some '%') (hok : scanDirective s_prep = .ok s')
     (h_top : s_prep.currentIndent < 0) :
@@ -19493,7 +19493,7 @@ example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep s' : ScannerState)
 /-- A seed park's `%` yields a READY run: the produced park holds `TDirReady` at `[]` (item 546). -/
 example (sp_start sp sp_prep : SurfPos) (s_prep s' : ScannerState)
     (hS : TSLYamlStream sp_start s_prep sp [] [] []) (h_col : sp.col = 0)
-    (h_nodoc : GStar SLDocumentPrefix sp_start sp)
+    (h_nodoc : SLDocumentPrefix sp_start sp)
     (h_pre : SSLComments sp sp_prep) (hcorr : ScannerSurfCorr s_prep sp_prep)
     (hpeek : s_prep.peek? = some '%') (hok : scanDirective s_prep = .ok s')
     (h_top : s_prep.currentIndent < 0) :
@@ -19800,19 +19800,19 @@ open L4YAML.Proofs.StreamAccum (ContentArm)
 open L4YAML.Surface
 
 /-- The bare route at the first document: a node at the park is the stream's body, its events the stream's. -/
-example (sp_start sp sp_m : SurfPos) (ev : List Event) (h_nodoc : GStar SLDocumentPrefix sp_start sp)
+example (sp_start sp sp_m : SurfPos) (ev : List Event) (h_nodoc : SLDocumentPrefix sp_start sp)
     (h : TBlockNode 0 .blockIn sp sp_m ev) (hf : SForbiddenFree sp sp_m) : TLYamlStream sp_start sp_m ev :=
   TLYamlStream.bareRoute h_nodoc sp_m ev h hf
 
 /-- The empty stream at its own start is a bare route (`[202]*` empty). -/
 example (sp sp_m : SurfPos) (ev : List Event) (h : TBlockNode 0 .blockIn sp sp_m ev)
     (hf : SForbiddenFree sp sp_m) : TLYamlStream sp sp_m ev :=
-  TLYamlStream.bareRoute (GStar.nil sp) sp_m ev h hf
+  TLYamlStream.bareRoute (.comments _ _ (.nil sp)) sp_m ev h hf
 
 /-- The content step from the first document's line start, closed over the step's landing: the stream's
 events are exactly the step's (`ev_c = []`, as P138 read at 216 / 217 steps). -/
 example (sp_start sp sp_prep sp_a sp_mid : SurfPos) (s_prep s' : ScannerState) (c : Char)
-    (hS : TSLYamlStream sp_start s_prep sp [] [] []) (h_nodoc : GStar SLDocumentPrefix sp_start sp)
+    (hS : TSLYamlStream sp_start s_prep sp [] [] []) (h_nodoc : SLDocumentPrefix sp_start sp)
     (h_sep : SSeparateLines 0 sp sp_prep) (arm : ContentArm s_prep s' c sp_prep sp_a)
     (hcorr : ScannerSurfCorr s_prep sp_prep) (hcorr' : ScannerSurfCorr s' sp_a)
     (hpeek : s_prep.peek? = some c) (h_depth : s_prep.flowLevel = 0)
@@ -20069,7 +20069,7 @@ example (sp_start sp sp_pre sp_scan sp_prep sp_a sp_mid : SurfPos) (s_prep s' : 
   obtain ⟨ev_n, hS', h_park⟩ := TPendingNode.content_step_docStart (ed := [])
     (P := fun sp_end ev => SForbiddenFree sp_scan sp_end → TLYamlStream sp_start sp_end ev) hS
     (fun sp_end eb hb hf => by
-      simpa using TLYamlStream.explicitRoute h_stream (TPendingNode.SSLComments_to_GStar_prefix h_col h_pre) hde
+      simpa using TLYamlStream.explicitRoute h_stream (L4YAML.Proofs.PreprocessProduction.SSLComments_to_GStar _ _ h_pre h_col) hde
         (hb.body hf))
     h_sep arm hcorr hcorr' hpeek h_depth h_dispatch h_nicP h_nd h_adF h_top h_tab
   exact ⟨ev_n, fun h_lk =>
@@ -20100,7 +20100,7 @@ example (sp_start sp_block sp_scan sp_land sp_prep sp_a sp_mid : SurfPos) (s_pre
 /-- A value behind the run `content_step_noPending` parked at the first document (`ev_o = []`, the route
 `bareRoute`): the stream's events are the run's alone — the scalar adds none. -/
 example (sp_start sp sp_p sp_scan sp_prep sp_a sp_mid : SurfPos) (s_prep s' : ScannerState) (c : Char)
-    (ev_p : List Event) (h_nodoc : GStar SLDocumentPrefix sp_start sp)
+    (ev_p : List Event) (h_nodoc : SLDocumentPrefix sp_start sp)
     (hS : TSLYamlStream sp_start s_prep sp [] ([] ++ ev_p) [])
     (h_sepP : SSeparate 0 .flowOut sp sp_p) (h_props : TCNsProperties 0 .flowOut sp_p sp_scan ev_p)
     (h_sep : SSeparate 0 .flowOut sp_scan sp_prep) (arm : ContentArm s_prep s' c sp_prep sp_a)
@@ -21158,7 +21158,7 @@ example : ∃ s_ad s' : ScannerState,
     scanNextToken_dispatchBlockIndicators (ad s_ad) '-' = .ok (some s') ∧
     TLYamlStream ⟨['-'], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] :=
   rootStep_closes '-' (by native_decide) (by native_decide) <| fun _ hf => .dash 0 hf (fun sp' sp_k ev hl hn hi => by
-    simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
+    simpa using TLYamlStream.bareRoute (.comments _ _ (.nil _)) sp_k ev
       (TBlockNode.blockSeq 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
         (.single 0 _ _ sp' sp' _ ev (.zero _) hl hn hi))) rfl
 
@@ -21168,7 +21168,7 @@ example : ∃ s_ad s' : ScannerState,
     scanNextToken_dispatchBlockIndicators (ad s_ad) '?' = .ok (some s') ∧
     TLYamlStream ⟨['?'], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] :=
   rootStep_closes '?' (by native_decide) (by native_decide) <| fun _ hf => .question 0 hf (fun sp_k ev h => by
-    simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
+    simpa using TLYamlStream.bareRoute (.comments _ _ (.nil _)) sp_k ev
       (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
         (.single 0 _ _ _ ev (.zero _) h))) rfl
 
@@ -21178,7 +21178,7 @@ example : ∃ s_ad s' : ScannerState,
     scanNextToken_dispatchBlockIndicators (ad s_ad) ':' = .ok (some s') ∧
     TLYamlStream ⟨[':'], 0⟩ ⟨[], 1⟩ [] ∧ (goOut s'.tokens.toList []).1 = [] :=
   rootStep_closes ':' (by native_decide) (by native_decide) <| fun _ hf => .colon 0 hf fun sp' sp_k ev hl h => by
-    simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
+    simpa using TLYamlStream.bareRoute (.comments _ _ (.nil _)) sp_k ev
       (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
         (.single 0 _ _ _ ev (.zero _) (.emptyKeyNode 0 _ _ _ ev hl h)))
 
@@ -21547,14 +21547,14 @@ lemma secondStep_closes (c : Char) (hb : secondStepB c = true) (hpark : secondPa
 lemma rootSeqBottom (cs : List Char) : ∀ sp_end ev, TBlockSeqEntries 0 ⟨cs, 0⟩ sp_end ev →
     TResumeFrames (TFreeStream ⟨cs, 0⟩ ⟨cs, 0⟩) [] sp_end ([] ++ ev) :=
   fun sp_end ev h => .bottom _ _ (by
-    simpa using TLYamlStream.bareRoute (GStar.nil _) sp_end ev
+    simpa using TLYamlStream.bareRoute (.comments _ _ (.nil _)) sp_end ev
       (TBlockNode.blockSeq 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _)) h))
 
 /-- The root mapping's entries close the stream. -/
 lemma rootMapBottom (cs : List Char) : ∀ sp_end ev, TBlockMapEntries 0 ⟨cs, 0⟩ sp_end ev →
     TResumeFrames (TFreeStream ⟨cs, 0⟩ ⟨cs, 0⟩) [] sp_end ([] ++ ev) :=
   fun sp_end ev h => .bottom _ _ (by
-    simpa using TLYamlStream.bareRoute (GStar.nil _) sp_end ev
+    simpa using TLYamlStream.bareRoute (.comments _ _ (.nil _)) sp_end ev
       (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _)) h))
 
 /-- `-⏎-`: the second `-` is the open sequence's `cons`; its route comes from the frame `seqOpen`
@@ -21869,7 +21869,7 @@ lemma gapEmpty : ScanTraceGap (· = StreamBridge.scanSeed "") (fun _ => False) "
   flowClose := fun _ _ _ _ _ _ h => h.elim
   finish := fun sc _ _ _ _ _ hb => by
     rw [hb.2, seedEmpty_events]
-    exact ⟨0, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)⟩
+    exact ⟨0, .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _)⟩
 
 /-- The skeleton, spent unconditionally on the empty input: its scan's events are its trace. -/
 lemma scanTrace_empty (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
@@ -22042,21 +22042,21 @@ lemma gapInd {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList
 lemma dashRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1) :
     TPendingNode.IndicatorRoute (TFreeStream ⟨("-" : String).toList, 0⟩ ⟨("-" : String).toList, 0⟩) s' ⟨("-" : String).toList, 0⟩ ([] ++ []) '-' :=
   .dash 0 hf (fun sp' sp_k ev hl hn hi => by
-    simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
+    simpa using TLYamlStream.bareRoute (.comments _ _ (.nil _)) sp_k ev
       (TBlockNode.blockSeq 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
         (.single 0 _ _ sp' sp' _ ev (.zero _) hl hn hi))) rfl
 
 lemma questionRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1) :
     TPendingNode.IndicatorRoute (TFreeStream ⟨("?" : String).toList, 0⟩ ⟨("?" : String).toList, 0⟩) s' ⟨("?" : String).toList, 0⟩ ([] ++ []) '?' :=
   .question 0 hf (fun sp_k ev h => by
-    simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
+    simpa using TLYamlStream.bareRoute (.comments _ _ (.nil _)) sp_k ev
       (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
         (.single 0 _ _ _ ev (.zero _) h))) rfl
 
 lemma colonRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1) :
     TPendingNode.IndicatorRoute (TFreeStream ⟨(":" : String).toList, 0⟩ ⟨(":" : String).toList, 0⟩) s' ⟨(":" : String).toList, 0⟩ ([] ++ []) ':' :=
   .colon 0 hf fun sp' sp_k ev hl h => by
-    simpa using TLYamlStream.bareRoute (GStar.nil _) sp_k ev
+    simpa using TLYamlStream.bareRoute (.comments _ _ (.nil _)) sp_k ev
       (TBlockNode.blockMap 0 .blockIn 0 _ _ _ _ [] ev (.none _) (.startOfLine _ _ (.nil _))
         (.single 0 _ _ _ ev (.zero _) (.emptyKeyNode 0 _ _ _ ev hl h)))
 
@@ -23319,9 +23319,9 @@ lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_
     rw [h] at hg; simp only [h_pre] at hg
     simpa using hg
   refine ⟨g', bl', bl', fl', _, ⟨"--- [a]".toList, 0⟩, [], [.beginDocument], 0, a1, a2, h_flowT, a4 hfl0, a6, hb1,
-    .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by simpa using h_go, .inl ⟨?_, IndentFloor.zero hnic, ?_, ?_⟩⟩
+    .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by simpa using h_go, .inl ⟨?_, IndentFloor.zero hnic, ?_, ?_⟩⟩
   · refine .docStart [] fun sp_end eb hb hd => ?_
-    have := TLYamlStream.explicitRoute (s := ⟨"--- [a]".toList, 0⟩) (.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _))
+    have := TLYamlStream.explicitRoute (s := ⟨"--- [a]".toList, 0⟩) (.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _))
       (.nil _) (hl ▸ SCDirectivesEnd.mk [' ', '[', 'a', ']']) (hb.body (free_of_noTriple (by decide)))
     simpa using this
   · unfold NextIsSep; rw [hpk]; decide
@@ -23443,7 +23443,7 @@ open L4YAML.Proofs.CouplingBridge
 -- `[a]`: nothing pending at the first document's line start.  The side is `noPending`'s fields: the
 -- park's column, floor 0, and `bareRoute`; no `ContentPark`, no `IndentFloor`, no `NextIsSep`.
 example {sp_start sp sp_gram sp_block sp_base sp_blockT : SurfPos} {sc s_prep : ScannerState} {c : Char}
-    (h_col : sp.col = 0) (h_nodoc : GStar SLDocumentPrefix sp_start sp)
+    (h_col : sp.col = 0) (h_nodoc : SLDocumentPrefix sp_start sp)
     (h_stream : SLYamlStream sp_start sp_gram) (h_stack : BlockStack sp_gram sp_block)
     (h_flowK : TFlowStackK sp_start sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp_block sp_base sp [])
     (h_pending : PendingNode sc false sp_start sp sp) (h_corr : ScannerSurfCorr sc sp) (b : ScanBundle sc)
@@ -23599,7 +23599,7 @@ shape (`startOfLine`, `flowInBlock 0 .blockIn`, a bare document), spelled out by
 lemma stream_of_flow {cs : List Char} {k : Nat} {ev : List Event}
     (h : TFlowNode 0 .flowOut ⟨cs, 0⟩ ⟨[], k⟩ ev) (hcs : noTriple cs = true := by decide) :
     TLYamlStream ⟨cs, 0⟩ ⟨[], k⟩ ev := by
-  simpa using TLYamlStream.single ⟨cs, 0⟩ ⟨cs, 0⟩ ⟨[], k⟩ ⟨[], k⟩ ev [] (.nil _)
+  simpa using TLYamlStream.single ⟨cs, 0⟩ ⟨cs, 0⟩ ⟨[], k⟩ ⟨[], k⟩ ev [] (.comments _ _ (.nil _))
     (.some _ _ _ (.bare _ _ _ (.mk _ _ _
       (.flowInBlock 0 .blockIn _ ⟨cs, 0⟩ _ _ ev (.inline _ _ _ (.startOfLine cs)) (by first | exact .of_same | exact .of_succ | decide) h (eofComments k))
       (free_of_noTriple hcs))))
@@ -23835,7 +23835,7 @@ example {sp_start sp_gram sp_block sp_flow sp sp_blockT : SurfPos} {sc s_prep : 
     (h_pending : PendingNode sc false sp_start sp_flow sp) (h_corr : ScannerSurfCorr sc sp)
     (b : ScanBundle sc)
     (hS : TSLYamlStream sp_start sc sp_blockT ev_c [] [])
-    (h_np : sp_blockT = sp ∧ sp.col = 0 ∧ GStar SLDocumentPrefix sp_start sp ∧ ev_c = [])
+    (h_np : sp_blockT = sp ∧ sp.col = 0 ∧ SLDocumentPrefix sp_start sp ∧ ev_c = [])
     (h_tr : goOut s_prep.tokens.toList [] = goOut sc.tokens.toList []) :
     OpenFacts sp_start sc s_prep c := by
   obtain ⟨rfl, h_col, h_nodoc, rfl⟩ := h_np
@@ -24407,7 +24407,7 @@ lemma not_shape_anchorAlias : ¬ TokenGrammar tsA := fun hG => by
 /-- `*a` alone has a trace. -/
 lemma lang0_alias : Lang0 "*a" :=
   ⟨[Event.useAlias "a"], 2,
-    .single w3 w3 w5 w5 [Event.useAlias "a"] [] (.nil _)
+    .single w3 w3 w5 w5 [Event.useAlias "a"] [] (.comments _ _ (.nil _))
       (.some _ _ _ (.bare _ _ _ (.mk _ _ _
         (.flowInBlock 0 .blockIn w3 w3 w5 w5 [Event.useAlias "a"]
           (.inline 0 _ _ (.startOfLine _)) (by first | exact .of_same | exact .of_succ | decide)
@@ -24608,7 +24608,7 @@ variable {sp_start sp_block sp_scan : SurfPos} {sc : ScannerState} {ev_c ev : Li
 example (hP : TPendingNode sp_start sc false sp_block sp_scan ev_c ev p) :
     (∃ m, TPendingNode.ContentPark (TDocStream sp_start sc) sp_scan '[' ev_c m ev ∧
         L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc ∧ p = []) ∨
-      (sp_scan = sp_block ∧ sp_scan.col = 0 ∧ ev = [] ∧ ev_c = [] ∧ GStar SLDocumentPrefix sp_start sp_scan ∧
+      (sp_scan = sp_block ∧ sp_scan.col = 0 ∧ ev = [] ∧ ev_c = [] ∧ SLDocumentPrefix sp_start sp_scan ∧
         p = []) ∨
       (ev = [.endDocument] ∧ SCDocumentEnd sp_block sp_scan ∧
         L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc) ∨
@@ -24804,14 +24804,14 @@ example (s : ScannerState) (h : P158.stateAt "--- [a]" 1 = some s)
     (marker_of_at h (by native_decide : markerAt "--- [a]" 1 = true)) h_top
     (noEntry_of_at h (by native_decide : noEntryAt "--- [a]" 1 = true))
     (P269.not_nodeLast_of (by have hb : (P158.stateAt "--- [a]" 1).map P269.nodeLastB = some false := (by native_decide); rw [h] at hb; simpa using hb))) (by decide) (by decide) hmax
-  have := L4YAML.Proofs.Serialization.TraceOf.DocBridge.TLYamlStream.explicitRoute (s := ⟨"--- [a]".toList, 0⟩) (.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _))
+  have := L4YAML.Proofs.Serialization.TraceOf.DocBridge.TLYamlStream.explicitRoute (s := ⟨"--- [a]".toList, 0⟩) (.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _))
     (.nil _) (hl ▸ SCDirectivesEnd.mk [' ', '[', 'a', ']']) (hb.body (free_of_noTriple (by decide)))
   simpa using this
 
 /-- The seed of `[a]`, on the scan's own first state: `needIndentCheck` is up there, so no floor holds
 and the classifier's park side is refuted by the state; the `...` side by the events. -/
 example (s : ScannerState) (h : P158.stateAt "[a]" 0 = some s)
-    (h_nodoc : GStar SLDocumentPrefix ⟨"[a]".toList, 0⟩ ⟨"[a]".toList, 0⟩) (h_dir : s.allowDirectives = true)
+    (h_nodoc : SLDocumentPrefix ⟨"[a]".toList, 0⟩ ⟨"[a]".toList, 0⟩) (h_dir : s.allowDirectives = true)
     (h_key : s.simpleKeyAllowed = true)
     (h_top : s.currentIndent < 0) :
     ((⟨"[a]".toList, 0⟩ : SurfPos).col = 0 ∧ ([] : List Event) = []) ∨
@@ -26961,10 +26961,10 @@ def afterSeedStep (inp : String) : ScannerState :=
 -- carries `seedDirB`: the state read IS the directive step's, not `afterSeedStep`'s fallback seed.
 example : seedDirB "%TAG !e! tag:x\n---\na" = true ∧ TSLYamlStream ⟨"%TAG !e! tag:x\n---\na".toList, 0⟩ (afterSeedStep "%TAG !e! tag:x\n---\na")
     ⟨"%TAG !e! tag:x\n---\na".toList, 0⟩ [] [] ["!e!"] :=
-  ⟨by native_decide, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+  ⟨by native_decide, .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩
 example : seedDirB "%FOO bar\n---\na" = true ∧ TSLYamlStream ⟨"%FOO bar\n---\na".toList, 0⟩ (afterSeedStep "%FOO bar\n---\na")
     ⟨"%FOO bar\n---\na".toList, 0⟩ [] [] [] :=
-  ⟨by native_decide, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+  ⟨by native_decide, .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩
 
 -- The conclusion's PARK half BUILT on the reserved directive, no step lemma: `[82]`'s reserved arm
 -- derived by hand on `%FOO bar`, up to any `s-l-comments` behind the scanner's cursor (offset 8).
@@ -26981,7 +26981,7 @@ example : TPendingNode ⟨fooInp.toList, 0⟩ (afterSeedStep fooInp) true ⟨foo
     intro c h; rcases h with rfl | rfl <;> (unfold isNsChar; decide)
   have ct : ∀ c, c = ' ' ∨ c = 'b' ∨ c = 'a' ∨ c = 'r' → isCommentTextChar c := by
     intro c h; rcases h with rfl | rfl | rfl | rfl <;> (unfold isCommentTextChar; decide)
-  refine .pendingDirective _ _ _ _ (.seed _ (.nil _)) (fun sp_mid hssl => ?_) (by native_decide)
+  refine .pendingDirective _ _ _ _ (.seed _ (.comments _ _ (.nil _))) (fun sp_mid hssl => ?_) (by native_decide)
   have hsuf := sslComments_suffix hssl
   have hlen : sp_mid.chars.length ≤ 6 := hsuf.length_le
   have hev : declaredHandle (span ⟨fooInp.toList, 0⟩ sp_mid) = none := by
@@ -27200,19 +27200,19 @@ def endInp : String := "...\na"
   (P182.afterSeedStep endInp).col == 3 && endInp.toList.drop 3 == ['\n', 'a']
 
 example : TSLYamlStream ⟨startInp.toList, 0⟩ (P182.afterSeedStep startInp) ⟨startInp.toList, 0⟩ [] [.beginDocument] [] :=
-  ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+  ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩
 example : TPendingNode ⟨startInp.toList, 0⟩ (P182.afterSeedStep startInp) false ⟨startInp.toList, 0⟩
     ⟨['\n', 'a'], 3⟩ [] [.beginDocument] [] := by
   refine .pendingDocStart _ _ _ [] (fun sp_end eb hb => ?_) ⟨by native_decide, Nat.zero_le _⟩ ?_ (by native_decide)
     (P165.markerLine_of_B (by native_decide)) (by native_decide) (P165.not_entryLast_of_B (by native_decide)) (P269.not_nodeLast_of (by native_decide))
   · intro _
     simpa using TLYamlStream.single ⟨startInp.toList, 0⟩ ⟨startInp.toList, 0⟩ sp_end sp_end _ []
-      (.nil _) (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨['\n', 'a'], 3⟩ _ eb (.mk _)
+      (.comments _ _ (.nil _)) (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨['\n', 'a'], 3⟩ _ eb (.mk _)
         (hb.body (free_of_noTriple (by decide)))))) (.nil _)
   · have h : (P182.afterSeedStep startInp).peek? = some '\n' := by native_decide
     unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; decide
 example : TSLYamlStream ⟨endInp.toList, 0⟩ (P182.afterSeedStep endInp) ⟨endInp.toList, 0⟩ [] [.endDocument] [] :=
-  ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+  ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩
 example : TPendingNode ⟨endInp.toList, 0⟩ (P182.afterSeedStep endInp) false ⟨endInp.toList, 0⟩
     ⟨['\n', 'a'], 3⟩ [] [.endDocument] [] := by
   refine .pendingDocEnd _ _ _ (.mk _) (.stop _ (by decide) ?_) ?_ (by native_decide) (by native_decide) (by native_decide)
@@ -27259,7 +27259,7 @@ example : TSLYamlStream ⟨aStartInp.toList, 0⟩ (secondStep aStartInp).2 ⟨['
       [] [.beginDocument] [] := by
   let m : List Char := ['-', '-', '-']
   have streamA : TLYamlStream ⟨'a' :: '\n' :: m, 0⟩ ⟨m, 0⟩ [] :=
-    .single _ _ _ _ [] [] (.nil _) (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+    .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.some _ _ _ (.bare _ _ _ (.mk _ _ _
       (.flowInBlock 0 .blockIn _ _ ⟨'\n' :: m, 1⟩ _ []
         (.inline 0 _ _ (.startOfLine _)) (by first | exact .of_same | exact .of_succ | decide)
         (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
@@ -27284,7 +27284,7 @@ example : TSLYamlStream ⟨aEndInp.toList, 0⟩ (secondStep aEndInp).2 ⟨['.', 
       [] [.endDocument] [] := by
   let m : List Char := ['.', '.', '.']
   have streamA : TLYamlStream ⟨'a' :: '\n' :: m, 0⟩ ⟨m, 0⟩ [] :=
-    .single _ _ _ _ [] [] (.nil _) (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+    .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.some _ _ _ (.bare _ _ _ (.mk _ _ _
       (.flowInBlock 0 .blockIn _ _ ⟨'\n' :: m, 1⟩ _ []
         (.inline 0 _ _ (.startOfLine _)) (by first | exact .of_same | exact .of_succ | decide)
         (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
@@ -27485,12 +27485,12 @@ example : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr (P185.secondStep startAIn
       lineCol_of (['-', '-', '-', '\n', 'a']) (by native_decide) (by native_decide)⟩
 example : TSLYamlStream ⟨aInp.toList, 0⟩ (P182.afterSeedStep aInp) ⟨aInp.toList, 0⟩ [] [] [] ∧
     TPendingNode ⟨aInp.toList, 0⟩ (P182.afterSeedStep aInp) false ⟨aInp.toList, 0⟩ ⟨[], 1⟩ [] [] [] := by
-  refine ⟨⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+  refine ⟨⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
     .pendingContent _ _ ⟨[], 1⟩ [] [] (fun _ sp_mid h_ssl => ?_) (.nil _) ?_ (by native_decide) (by native_decide)
       (P269.nodeLast_of (sc := P182.afterSeedStep aInp) (by native_decide))⟩
   · intro _
     change TLYamlStream ⟨['a'], 0⟩ _ _
-    exact .single _ _ _ _ [] [] (.nil _) (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+    exact .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.some _ _ _ (.bare _ _ _ (.mk _ _ _
       (.flowInBlock 0 .blockIn _ _ ⟨[], 1⟩ _ []
         (.inline 0 _ _ (.startOfLine _)) (by first | exact .of_same | exact .of_succ | decide)
         (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
@@ -27506,12 +27506,12 @@ example : TSLYamlStream ⟨startAInp.toList, 0⟩ (P185.secondStep startAInp).2 
       [.beginDocument] [] ∧
     TPendingNode ⟨startAInp.toList, 0⟩ (P185.secondStep startAInp).2 false ⟨startAInp.toList, 0⟩ ⟨[], 1⟩
       [] [.beginDocument] [] := by
-  refine ⟨⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+  refine ⟨⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
     .pendingContent _ _ ⟨[], 1⟩ [] [.beginDocument] (fun _ sp_mid h_ssl => ?_) (.nil _) ?_ (by native_decide)
       (by native_decide) (P269.nodeLast_of (sc := (P185.secondStep startAInp).2) (by native_decide))⟩
   · intro _
     change TLYamlStream ⟨['-', '-', '-', '\n', 'a'], 0⟩ _ _
-    exact .single _ _ _ _ [.beginDocument] [] (.nil _) (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨['\n', 'a'], 3⟩ _ []
+    exact .single _ _ _ _ [.beginDocument] [] (.comments _ _ (.nil _)) (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨['\n', 'a'], 3⟩ _ []
       (.mk _) (.left _ _ _ (.mk _ _ _
       (.flowInBlock 0 .blockIn _ ⟨['a'], 0⟩ ⟨[], 1⟩ _ []
         (.commented 0 _ ⟨['a'], 0⟩ _
@@ -27810,7 +27810,7 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma dashA_frames : TFrames0 ⟨dashA.toList, 0⟩ (P182.afterSeedStep dashA) := by
   have hl : levelsOf (P182.afterSeedStep dashA) = [FrameLevel.seq 0] := by native_decide
   refine ⟨false, ⟨dashA.toList, 0⟩, ⟨[' ', 'a'], 1⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
     .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P182.afterSeedStep dashA).peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
@@ -27828,7 +27828,7 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 example : TFrames0 ⟨dashDashA.toList, 0⟩ (P185.secondStep dashDashA).2 := by
   have hl : levelsOf (P185.secondStep dashDashA).2 = [FrameLevel.seq 2, FrameLevel.seq 0] := by native_decide
   refine ⟨false, ⟨dashDashA.toList, 0⟩, ⟨[' ', 'a'], 3⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
     .pendingBlock _ _ 2 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P185.secondStep dashDashA).2.peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
@@ -27850,7 +27850,7 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 example : TFrames0 ⟨dashNlDashA.toList, 0⟩ (P185.secondStep dashNlDashA).2 := by
   have hl : levelsOf (P185.secondStep dashNlDashA).2 = [FrameLevel.seq 0] := by native_decide
   refine ⟨false, ⟨dashNlDashA.toList, 0⟩, ⟨[' ', 'a'], 1⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
     .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P185.secondStep dashNlDashA).2.peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
@@ -28305,8 +28305,8 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma dashA_seed : TFrames0 ⟨P191.dashA.toList, 0⟩ (scanSeed P191.dashA) := by
   have hl : levelsOf (scanSeed P191.dashA) = [] := by native_decide
   refine ⟨false, ⟨P191.dashA.toList, 0⟩, ⟨P191.dashA.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
@@ -28327,8 +28327,8 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma qA_seed : TFrames0 ⟨qA.toList, 0⟩ (scanSeed qA) := by
   have hl : levelsOf (scanSeed qA) = [] := by native_decide
   refine ⟨false, ⟨qA.toList, 0⟩, ⟨qA.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '?' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
@@ -28348,7 +28348,7 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma endDashA_frames : TFrames0 ⟨endDashA.toList, 0⟩ (P182.afterSeedStep endDashA) := by
   have hl : levelsOf (P182.afterSeedStep endDashA) = [] := by native_decide
   refine ⟨false, ⟨endDashA.toList, 0⟩, ⟨['\n', '-', ' ', 'a'], 3⟩, [], [.endDocument], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
     .pendingDocEnd _ _ _ (.mk _) (.stop _ (by decide) ?_) ?_ (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide)
         (.cons _ (by native_decide) ' ' _ (by native_decide)
@@ -28377,7 +28377,7 @@ lemma startDashA_rootOpen {s_prep s' : ScannerState} {c : Char}
   have hl : levelsOf (P182.afterSeedStep startDashA) = [] := by native_decide
   refine rootOpen_of_docStart (sp_block := ⟨startDashA.toList, 0⟩) (sp_scan := ⟨['\n', '-', ' ', 'a'], 3⟩)
     (ev_c := []) (ed := [])
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩
     (fun sp_end eb hb => ?_) ⟨by native_decide, Nat.zero_le _⟩ ?_ (P165.markerLine_of_B (by native_decide))
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide)
         (.cons _ (by native_decide) ' ' _ (by native_decide)
@@ -28392,7 +28392,7 @@ lemma startDashA_rootOpen {s_prep s' : ScannerState} {c : Char}
   · rw [hl]
     refine .bottom _ _ fun _ => ?_
     simpa using TLYamlStream.single ⟨startDashA.toList, 0⟩ ⟨startDashA.toList, 0⟩ sp_end sp_end _ []
-      (.nil _) (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨['\n', '-', ' ', 'a'], 3⟩ _ eb (.mk _)
+      (.comments _ _ (.nil _)) (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨['\n', '-', ' ', 'a'], 3⟩ _ eb (.mk _)
         (hb.body (free_of_noTriple (by decide)))))) (.nil _)
   · have h : (P182.afterSeedStep startDashA).peek? = some '\n' := by native_decide
     unfold L4YAML.Proofs.StreamAccum.NextIsSep; rw [h]; decide
@@ -28532,7 +28532,7 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma dashQA_frames : TFrames0 ⟨dashQA.toList, 0⟩ (P182.afterSeedStep dashQA) := by
   have hl : levelsOf (P182.afterSeedStep dashQA) = [FrameLevel.seq 0] := by native_decide
   refine ⟨false, ⟨dashQA.toList, 0⟩, ⟨[' ', '?', ' ', 'a'], 1⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
     .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P182.afterSeedStep dashQA).peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
@@ -28562,7 +28562,7 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma dashDashA_frames : TFrames0 ⟨dashDashA.toList, 0⟩ (P182.afterSeedStep dashDashA) := by
   have hl : levelsOf (P182.afterSeedStep dashDashA) = [FrameLevel.seq 0] := by native_decide
   refine ⟨false, ⟨dashDashA.toList, 0⟩, ⟨[' ', '-', ' ', 'a'], 1⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
     .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P182.afterSeedStep dashDashA).peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
@@ -28763,7 +28763,7 @@ lemma dashColonA_frames : TFrames0 ⟨dashColonA.toList, 0⟩ (postOf dashColonA
   have hl : levelsOf (P182.afterSeedStep dashColonA) = [FrameLevel.seq 0] := by native_decide
   refine TFrames0At.back (s₀ := P182.afterSeedStep dashColonA) (fun e _ => docFree_of_noTriple (by native_decide) e) <| compactColon_of_block (sp_block := ⟨dashColonA.toList, 0⟩) (sp_scan := ⟨[' ', ':', ' ', 'a'], 1⟩)
     (sp_prep := ⟨[':', ' ', 'a'], 2⟩) (n := 0) (ctx := .blockIn) (ev_c := []) (ev := [])
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩
     (fun sp_mid ev_n h => ?_) rfl (by native_decide)
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
@@ -28787,7 +28787,7 @@ lemma qDashA_frames : TFrames0 ⟨qDashA.toList, 0⟩ (postOf qDashA '-') := by
   have hl : levelsOf (P182.afterSeedStep qDashA) = [FrameLevel.map 0] := by native_decide
   refine TFrames0At.back (s₀ := P182.afterSeedStep qDashA) (fun e _ => docFree_of_noTriple (by native_decide) e) <| compactOpen_of_block (sp_block := ⟨qDashA.toList, 0⟩) (sp_scan := ⟨[' ', '-', ' ', 'a'], 1⟩)
     (sp_prep := ⟨['-', ' ', 'a'], 2⟩) (n := 0) (ctx := .blockOut) (ev_c := []) (ev := [])
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩
     (fun sp_mid ev_n h => ?_) rfl (by native_decide)
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
       by native_decide, by native_decide, ⟨['?'], by native_decide⟩, by native_decide,
@@ -28972,8 +28972,8 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma colonA_seed : TFrames0 ⟨colonA.toList, 0⟩ (scanSeed colonA) := by
   have hl : levelsOf (scanSeed colonA) = [] := by native_decide
   refine ⟨false, ⟨colonA.toList, 0⟩, ⟨colonA.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide)))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
@@ -29003,7 +29003,7 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma endColonA_frames : TFrames0 ⟨endColonA.toList, 0⟩ (P182.afterSeedStep endColonA) := by
   have hl : levelsOf (P182.afterSeedStep endColonA) = [] := by native_decide
   refine ⟨false, ⟨endColonA.toList, 0⟩, ⟨['\n', ':', ' ', 'a'], 3⟩, [], [.endDocument], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
     .pendingDocEnd _ _ _ (.mk _) (.stop _ (by decide) ?_) ?_ (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide)
         (.cons _ (by native_decide) ' ' _ (by native_decide)
@@ -29219,7 +29219,7 @@ lemma nlDashA_frames {s_prep s' : ScannerState}
   have he := P205.prepS_eq h_pre
   rcases nestedOpen_of_park (sp_block := ⟨nlDashA.toList, 0⟩) (sp_scan := ⟨['\n', ' ', ' ', '-', ' ', 'a'], 1⟩)
     (ev_c := []) (ev := []) (m := 1)
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))))),
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
       lineCol_of (['-']) (by native_decide) (by native_decide)⟩
@@ -29248,7 +29248,7 @@ lemma nlQDashA_frames {s_prep s' : ScannerState}
   have he := P205.prepS_eq h_pre
   rcases nestedOpen_of_park (sp_block := ⟨nlQDashA.toList, 0⟩) (sp_scan := ⟨['\n', ' ', ' ', '-', ' ', 'a'], 1⟩)
     (ev_c := []) (ev := []) (m := 1)
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))))),
       by native_decide, by native_decide, ⟨['?'], by native_decide⟩, by native_decide,
       lineCol_of (['?']) (by native_decide) (by native_decide)⟩
@@ -29462,7 +29462,7 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma dashEnd_frames : TFrames0 ⟨dashEnd.toList, 0⟩ (P182.afterSeedStep dashEnd) := by
   have hl : levelsOf (P182.afterSeedStep dashEnd) = [FrameLevel.seq 0] := by native_decide
   refine ⟨false, ⟨dashEnd.toList, 0⟩, ⟨['\n', '.', '.', '.'], 1⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
     .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P182.afterSeedStep dashEnd).peek? = some '\n' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
@@ -29495,7 +29495,7 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma dashStart_frames : TFrames0 ⟨dashStart.toList, 0⟩ (P182.afterSeedStep dashStart) := by
   have hl : levelsOf (P182.afterSeedStep dashStart) = [FrameLevel.seq 0] := by native_decide
   refine ⟨false, ⟨dashStart.toList, 0⟩, ⟨['\n', '-', '-', '-'], 1⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
     .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P182.afterSeedStep dashStart).peek? = some '\n' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
@@ -29607,7 +29607,7 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma dashADashB_frames : TFrames0 ⟨dashADashB.toList, 0⟩ (P182.afterSeedStep dashADashB) := by
   have hl : levelsOf (P182.afterSeedStep dashADashB) = [FrameLevel.seq 0] := by native_decide
   refine ⟨false, ⟨dashADashB.toList, 0⟩, ⟨[' ', 'a', '\n', '-', ' ', 'b'], 1⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
     .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P182.afterSeedStep dashADashB).peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
@@ -29964,7 +29964,7 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma qAColonB_frames : TFrames0 ⟨qAColonB.toList, 0⟩ (P182.afterSeedStep qAColonB) := by
   have hl : levelsOf (P182.afterSeedStep qAColonB) = [FrameLevel.map 0] := by native_decide
   refine ⟨false, ⟨qAColonB.toList, 0⟩, ⟨[' ', 'a', '\n', ':', ' ', 'b'], 1⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
     .pendingKey _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P182.afterSeedStep qAColonB).peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
@@ -30143,8 +30143,8 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma aB_seed : TFrames0 ⟨aB.toList, 0⟩ (scanSeed aB) := by
   have hl : levelsOf (scanSeed aB) = [] := by native_decide
   refine ⟨false, ⟨aB.toList, 0⟩, ⟨aB.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide)
         (.cons _ (by native_decide) ' ' _ (by native_decide)
           (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))),
@@ -30284,8 +30284,8 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma dashNlAB_seed : TFrames0 ⟨dashNlAB.toList, 0⟩ (scanSeed dashNlAB) := by
   have hl : levelsOf (scanSeed dashNlAB) = [] := by native_decide
   refine ⟨false, ⟨dashNlAB.toList, 0⟩, ⟨dashNlAB.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))))))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
       lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
@@ -30745,8 +30745,8 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma aBcD_seed : TFrames0 ⟨aBcD.toList, 0⟩ (scanSeed aBcD) := by
   have hl : levelsOf (scanSeed aBcD) = [] := by native_decide
   refine ⟨false, ⟨aBcD.toList, 0⟩, ⟨aBcD.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) 'c' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'd' _ (by native_decide) (.at_end _ (by native_decide)))))))))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
       lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
@@ -30861,8 +30861,8 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma popStr_seed : TFrames0 ⟨popStr.toList, 0⟩ (scanSeed popStr) := by
   have hl : levelsOf (scanSeed popStr) = [] := by native_decide
   refine ⟨false, ⟨popStr.toList, 0⟩, ⟨popStr.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'c' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) 'd' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'e' _ (by native_decide) (.at_end _ (by native_decide))))))))))))))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
       lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
@@ -31082,8 +31082,8 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma openStr_seed : TFrames0 ⟨openStr.toList, 0⟩ (scanSeed openStr) := by
   have hl : levelsOf (scanSeed openStr) = [] := by native_decide
   refine ⟨false, ⟨openStr.toList, 0⟩, ⟨openStr.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'c' _ (by native_decide) (.at_end _ (by native_decide)))))))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
       lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
@@ -31186,8 +31186,8 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma dashStr_seed : TFrames0 ⟨dashStr.toList, 0⟩ (scanSeed dashStr) := by
   have hl : levelsOf (scanSeed dashStr) = [] := by native_decide
   refine ⟨false, ⟨dashStr.toList, 0⟩, ⟨dashStr.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'c' _ (by native_decide) (.at_end _ (by native_decide)))))))))))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
       lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
@@ -31451,8 +31451,8 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma blkStr_seed : TFrames0 ⟨blkStr.toList, 0⟩ (scanSeed blkStr) := by
   have hl : levelsOf (scanSeed blkStr) = [] := by native_decide
   refine ⟨false, ⟨blkStr.toList, 0⟩, ⟨blkStr.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '|' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'x' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'c' _ (by native_decide) (.at_end _ (by native_decide))))))))))))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
       lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
@@ -31645,8 +31645,8 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma dashAB_seed : TFrames0 ⟨dashABStr.toList, 0⟩ (scanSeed dashABStr) := by
   have hl : levelsOf (scanSeed dashABStr) = [] := by native_decide
   refine ⟨false, ⟨dashABStr.toList, 0⟩, ⟨dashABStr.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
       lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
@@ -31718,8 +31718,8 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma qAB_seed : TFrames0 ⟨qABStr.toList, 0⟩ (scanSeed qABStr) := by
   have hl : levelsOf (scanSeed qABStr) = [] := by native_decide
   refine ⟨false, ⟨qABStr.toList, 0⟩, ⟨qABStr.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '?' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) ':' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))))),
       by native_decide, by native_decide, ⟨[], by native_decide⟩, by native_decide,
       lineCol_of ([]) (by native_decide) (by native_decide)⟩, by simp, fun _ => hl,
@@ -31954,8 +31954,8 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma dq_seed : TFrames0 ⟨dqStr.toList, 0⟩ (scanSeed dqStr) := by
   have hl : levelsOf (scanSeed dqStr) = [] := by native_decide
   refine ⟨false, ⟨dqStr.toList, 0⟩, ⟨dqStr.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '"' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide)
         (.cons _ (by native_decide) '"' _ (by native_decide)
@@ -32019,8 +32019,8 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma sq_seed : TFrames0 ⟨sqStr.toList, 0⟩ (scanSeed sqStr) := by
   have hl : levelsOf (scanSeed sqStr) = [] := by native_decide
   refine ⟨false, ⟨sqStr.toList, 0⟩, ⟨sqStr.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '\'' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide)
         (.cons _ (by native_decide) '\'' _ (by native_decide)
@@ -32290,8 +32290,8 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma amp_seed : TFrames0 ⟨ampStr.toList, 0⟩ (scanSeed ampStr) := by
   have hl : levelsOf (scanSeed ampStr) = [] := by native_decide
   refine ⟨false, ⟨ampStr.toList, 0⟩, ⟨ampStr.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '&' _ (by native_decide)
         (.cons _ (by native_decide) 'x' _ (by native_decide)
         (.cons _ (by native_decide) ' ' _ (by native_decide)
@@ -32383,8 +32383,8 @@ open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serializat
 lemma tag_seed : TFrames0 ⟨tagStr.toList, 0⟩ (scanSeed tagStr) := by
   have hl : levelsOf (scanSeed tagStr) = [] := by native_decide
   refine ⟨false, ⟨tagStr.toList, 0⟩, ⟨tagStr.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '!' _ (by native_decide)
         (.cons _ (by native_decide) 't' _ (by native_decide)
         (.cons _ (by native_decide) ' ' _ (by native_decide)
@@ -32664,8 +32664,8 @@ def only1 : ScannerState := P214.contS (P205.prepS (scanSeed onlyStr)) '&'
 lemma only_seed : TFrames0 ⟨onlyStr.toList, 0⟩ (scanSeed onlyStr) := by
   have hl : levelsOf (scanSeed onlyStr) = [] := by native_decide
   refine ⟨false, ⟨onlyStr.toList, 0⟩, ⟨onlyStr.toList, 0⟩, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨.cons _ (by native_decide) '&' _ (by native_decide)
         (.cons _ (by native_decide) 'x' _ (by native_decide)
         (.cons _ (by native_decide) ' ' _ (by native_decide)
@@ -33313,7 +33313,7 @@ def e0 : SurfPos := ⟨emptyStr.toList, 0⟩
 
 /-- The stream at the seed of `[]: b`: nothing closed, nothing open. -/
 lemma empty_stream : TSLYamlStream e0 (scanSeed emptyStr) e0 [] [] [] :=
-  ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩
+  ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩
 
 /-- The entry's route at the root of `[]: b`: the entry opens `[187]` at column 0, a bare document. -/
 lemma empty_route : ∀ sp_e ev_e, TBlockMapEntry 0 e0 sp_e ev_e →
@@ -33323,7 +33323,7 @@ lemma empty_route : ∀ sp_e ev_e, TBlockMapEntry 0 e0 sp_e ev_e →
   have h_map : ∀ sp_m ev_n, TBlockMapEntries 0 e0 sp_m ev_n →
       TResumeFrames (TFreeStream e0 e0) [] sp_m ([] ++ [] ++ ev_n) := fun sp_m ev_n h =>
     .bottom _ _ (fun hf => by
-      simpa using TLYamlStream.bareRoute (sp_start := e0) (.nil _) sp_m ev_n
+      simpa using TLYamlStream.bareRoute (sp_start := e0) (.comments _ _ (.nil _)) sp_m ev_n
         (by simpa using (TBlockNode.blockMap 0 .blockIn 0 e0 e0 e0 sp_m [] ev_n (.none _)
           (L4YAML.Proofs.StreamAccum.sslComments_refl_of_col0 rfl) (by simpa using h))) hf)
   exact TResumeFrames.mapOpen (fun sp_end ev' h => h_map _ _ h) (.zero _) he
@@ -33448,8 +33448,8 @@ def fm0 : SurfPos := ⟨fmStr.toList, 0⟩
 lemma fa_seed : TFrames0 fa0 (scanSeed faStr) := by
   have hl : levelsOf (scanSeed faStr) = [] := by native_decide
   exact ⟨false, fa0, fa0, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨(.cons _ (by native_decide) '[' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide)
         (.cons _ (by native_decide) ']' _ (by native_decide)
@@ -33465,8 +33465,8 @@ lemma fa_seed : TFrames0 fa0 (scanSeed faStr) := by
 lemma fm_seed : TFrames0 fm0 (scanSeed fmStr) := by
   have hl : levelsOf (scanSeed fmStr) = [] := by native_decide
   exact ⟨false, fm0, fm0, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨(.cons _ (by native_decide) '{' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide)
         (.cons _ (by native_decide) ':' _ (by native_decide)
@@ -33598,8 +33598,8 @@ def fd0 : SurfPos := ⟨fdStr.toList, 0⟩
 lemma fd_seed : TFrames0 fd0 (scanSeed fdStr) := by
   have hl : levelsOf (scanSeed fdStr) = [] := by native_decide
   exact ⟨false, fd0, fd0, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨(.cons _ (by native_decide) '-' _ (by native_decide)
         (.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) '[' _ (by native_decide)
@@ -33686,8 +33686,8 @@ def fs0 : SurfPos := ⟨fsStr.toList, 0⟩
 lemma fs_seed : TFrames0 fs0 (scanSeed fsStr) := by
   have hl : levelsOf (scanSeed fsStr) = [] := by native_decide
   exact ⟨false, fs0, fs0, [], [], [],
-    ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _), by native_decide⟩,
-    .noPending _ _ rfl (.nil _) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
+    ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _), by native_decide⟩,
+    .noPending _ _ rfl (.comments _ _ (.nil _)) rfl (by native_decide) (by native_decide) (by native_decide) (by native_decide),
     ⟨(.cons _ (by native_decide) 'a' _ (by native_decide)
         (.cons _ (by native_decide) ':' _ (by native_decide)
         (.cons _ (by native_decide) ' ' _ (by native_decide)
@@ -34831,34 +34831,12 @@ lemma yamlDirective (rest : List Char) :
     simp only [span, h, List.take_left']
   rw [e]; decide
 
-lemma bomDoc : TLYamlStream ⟨['\uFEFF', '\uFEFF', 'a'], 0⟩ ⟨[], 1⟩ [] := by
-  have h := TLYamlStream.single ⟨['\uFEFF', '\uFEFF', 'a'], 0⟩ ⟨['a'], 0⟩ ⟨[], 1⟩ ⟨[], 1⟩ [] []
-    (.cons _ ⟨['\uFEFF', 'a'], 0⟩ _ (SLDocumentPrefix.bom _ 0 _ (.nil _))
-      (.cons _ _ _ (SLDocumentPrefix.bom _ 0 _ (.nil _)) (.nil _)))
-    (.some _ _ _ (.bare _ _ _ (.mk _ _ _
-      (.flowInBlock 0 .blockIn _ ⟨['a'], 0⟩ ⟨[], 1⟩ _ []
-        (.inline 0 _ _ (.startOfLine _)) (by first | exact .of_same | exact .of_succ | decide)
-        (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
-          (SNsPlainMultiLine.mk 0 .flowOut _ ⟨[], 1⟩ _
-            (SNsPlainOneLine.mk .flowOut _ _ _ (SNsPlainFirst.nonIndicator .flowOut 'a' _ 0 (ns 'a') (by unfold isIndicatorProp; decide)) (.nil _))
-            (.nil _))))
-        (.withComment _ _ _ (.noSep _ _ (.eof 1)) (.nil _))) (free_of_noTriple (by decide)))))
-    (.nil _)
-  simpa using h
-
-/-! The exceptions left: members the scanner refuses, each with a trace that passes the state
-check (`⇥a` left the language with the stream-level tab premise).  No input contains `*` or `!`. -/
-
-lemma member_twoBoms : ExactSurfaceLanguage "\uFEFF\uFEFFa" := ⟨_, 1, bomDoc⟩
-
-/-- `unexpectedChar` at a second byte order mark: `[211]` is `l-document-prefix*`. -/
-lemma twoBoms_refutes (hw : TraceWellFormed "\uFEFF\uFEFFa") :
-    ¬ ScansAt (ScanError.unexpectedChar 'a' 0 0).ctorIdx :=
-  not_scansAt _ _ (by native_decide) member_twoBoms hw
+/-! No exception is left here: `⇥a` left the language with the stream-level tab premise, the doubled
+byte order mark with `single`'s one `[202]`. -/
 
 /-- The one-event trace of `*a`. -/
 lemma traceOf_alias : TraceOf "*a" [Event.useAlias "a"] :=
-  ⟨2, .single P164.w3 P164.w3 P164.w5 P164.w5 [Event.useAlias "a"] [] (.nil _)
+  ⟨2, .single P164.w3 P164.w3 P164.w5 P164.w5 [Event.useAlias "a"] [] (.comments _ _ (.nil _))
       (.some _ _ _ (.bare _ _ _ (.mk _ _ _
         (.flowInBlock 0 .blockIn P164.w3 P164.w3 P164.w5 P164.w5 [Event.useAlias "a"]
           (.inline 0 _ _ (.startOfLine _)) (by first | exact .of_same | exact .of_succ | decide)
@@ -35056,7 +35034,7 @@ lemma tagDirective (rest : List Char) : TLDirective ⟨dT ++ rest, 0⟩ ⟨rest,
 
 lemma readTwoTags : TLYamlStream ⟨dT ++ (dT ++ end3), 0⟩ ⟨[], 3⟩
     [Event.beginDocument, .declareTag "!", .declareTag "!"] := by
-  have h := TLYamlStream.single ⟨dT ++ (dT ++ end3), 0⟩ _ ⟨[], 3⟩ ⟨[], 3⟩ _ [] (.nil _)
+  have h := TLYamlStream.single ⟨dT ++ (dT ++ end3), 0⟩ _ ⟨[], 3⟩ ⟨[], 3⟩ _ [] (.comments _ _ (.nil _))
     (.some _ _ _ (.directive _ _ _
       (TLDirectiveDocument.mk _ ⟨end3, 0⟩ ⟨[], 3⟩ ⟨[], 3⟩ _ _
         (.plain _ _ _ (TPlus.mk _ _ _ _ _ ⟨tagDirective (dT ++ end3), fun ⟨_, hr, _⟩ => by simp [dT] at hr⟩
@@ -35572,8 +35550,11 @@ lemma invSuffix {a b : SurfPos} {ev : List Event} (h : TLDocumentSuffix a b ev) 
   | mk _ _ _ h1 h2 =>
     exact Inv.cons (Inv.ofS ((sslComments_suffix h2).trans (scDocumentEnd_suffix h1))) (docEnd_dot h1)
 
-lemma invPrefix {a b : SurfPos} (h : GStar SLDocumentPrefix a b) : Inv a b [] :=
-  Inv.ofS (gstar_suffix (fun _ _ => slDocumentPrefix_suffix) h)
+lemma invPrefix {a b : SurfPos} (h : SLDocumentPrefix a b) : Inv a b [] :=
+  Inv.ofS (slDocumentPrefix_suffix h)
+
+lemma invComments {a b : SurfPos} (h : GStar SLComment a b) : Inv a b [] :=
+  Inv.ofS (gstar_suffix (fun _ _ => slComment_suffix) h)
 
 /-- Every trace of a stream satisfies the invariant. -/
 lemma invStream {a b : SurfPos} {ev : List Event} (h : TLYamlStream a b ev) : Inv a b ev := by
@@ -35582,10 +35563,10 @@ lemma invStream {a b : SurfPos} {ev : List Event} (h : TLYamlStream a b ev) : In
     exact Inv.cast (Inv.seq (invPrefix hp) (Inv.seq (Inv.topt (fun _ _ _ h => invAny h) hd)
       (Inv.tstar (fun _ _ _ h => invSuffix h) hs))) (by simp)
   | suffixContinue _ _ _ _ _ _ _ _ _ _ _ hs1 hp hd hs2 ih =>
-    exact Inv.cast (Inv.seq ih (Inv.seq (Inv.tplus (fun _ _ _ h => invSuffix h) hs1) (Inv.seq (invPrefix hp)
+    exact Inv.cast (Inv.seq ih (Inv.seq (Inv.tplus (fun _ _ _ h => invSuffix h) hs1) (Inv.seq (invComments hp)
       (Inv.seq (Inv.topt (fun _ _ _ h => invAny h) hd) (Inv.tstar (fun _ _ _ h => invSuffix h) hs2))))) (by simp)
   | implicitContinue _ _ _ _ _ _ _ _ _ hp hd hs ih =>
-    exact Inv.cast (Inv.seq ih (Inv.seq (invPrefix hp)
+    exact Inv.cast (Inv.seq ih (Inv.seq (invComments hp)
       (Inv.seq (Inv.topt (fun _ _ _ h => invAny (.explicit _ _ _ h)) hd) (Inv.tstar (fun _ _ _ h => invSuffix h) hs)))) (by simp)
 
 /-- Events with no alias use, no handle declaration and only built-in tag handles are well formed
@@ -35640,7 +35621,6 @@ lemma traceWellFormed_of_quiet (input : String) (h : quiet input.toList = true) 
   · have : '%' ∈ input.toList := hi _ hx
     simp_all
 
-lemma wf_twoBoms : TraceWellFormed "\uFEFF\uFEFFa" := traceWellFormed_of_quiet _ (by native_decide)
 lemma wf_twoAnchors : TraceWellFormed "&a\n&b" := traceWellFormed_of_quiet _ (by native_decide)
 
 /-! ### The hypothesis settled: counterexamples to the biconditional itself -/
@@ -35665,11 +35645,6 @@ lemma not_iffGap (input : String) (h : refused input = true) (hm : ExactSurfaceL
     (hw : TraceWellFormed input) : ¬ IffGap input :=
   fun g => not_iffAt input h hm hw (parse_iff_grammar_of_gap input g)
 
-lemma twoBoms_not_scansAt : ¬ P260.ScansAt (ScanError.unexpectedChar 'a' 0 0).ctorIdx :=
-  P260.twoBoms_refutes wf_twoBoms
-
-lemma twoBoms_not_iff : ¬ IffAt "\uFEFF\uFEFFa" := not_iffAt _ (by native_decide) P260.member_twoBoms wf_twoBoms
-
 
 /-! ### The explicit-only `[211]` narrowing, stated test-side -/
 
@@ -35681,14 +35656,14 @@ def MarkedDoc : TRel := TLExplicitDocument
 /-- `TLYamlStream` with `implicitContinue` narrowed to a marked document; the other two arms verbatim. -/
 inductive StreamX : TRel where
   | single (s s₁ s₂ s' : SurfPos) (e₁ e₂ : List Event) :
-      GStar SLDocumentPrefix s s₁ → TOpt TLAnyDocument s₁ s₂ e₁ → TStar TLDocumentSuffix s₂ s' e₂ →
+      SLDocumentPrefix s s₁ → TOpt TLAnyDocument s₁ s₂ e₁ → TStar TLDocumentSuffix s₂ s' e₂ →
       StreamX s s' (e₁ ++ e₂)
   | suffixContinue (s s₁ s₂ s₃ s₄ s' : SurfPos) (e₀ e₁ e₂ e₃ : List Event) :
-      StreamX s s₁ e₀ → TPlus TLDocumentSuffix s₁ s₂ e₁ → GStar SLDocumentPrefix s₂ s₃ →
+      StreamX s s₁ e₀ → TPlus TLDocumentSuffix s₁ s₂ e₁ → GStar SLComment s₂ s₃ →
       TOpt TLAnyDocument s₃ s₄ e₂ → TStar TLDocumentSuffix s₄ s' e₃ →
       StreamX s s' (e₀ ++ e₁ ++ e₂ ++ e₃)
   | implicitContinue (s s₁ s₂ s₃ s' : SurfPos) (e₀ e₁ e₂ : List Event) :
-      StreamX s s₁ e₀ → GStar SLDocumentPrefix s₁ s₂ → TOpt MarkedDoc s₂ s₃ e₁ →
+      StreamX s s₁ e₀ → GStar SLComment s₁ s₂ → TOpt MarkedDoc s₂ s₃ e₁ →
       TStar TLDocumentSuffix s₃ s' e₂ →
       StreamX s s' (e₀ ++ e₁ ++ e₂)
 
@@ -35738,19 +35713,19 @@ lemma streamX_oneDoc {a b : SurfPos} {ev : List Event} (h : StreamX a b ev)
     have h1 := (invPrefix hp).1
     have h2 := (Inv.topt (fun _ _ _ h => invAny h) hdoc).1
     obtain ⟨rfl, rfl⟩ := tstar_suffix_nil hs (fun h => hd (h1.subset (h2.subset h)))
-    exact ⟨s₁, s₂, hp, by simpa using hdoc, .nil _⟩
+    exact ⟨s₁, s₂, .cons _ _ _ hp (.nil _), by simpa using hdoc, .nil _⟩
   | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ _ =>
     cases hs1 with
     | mk _ _ _ _ _ h1 _ => exact absurd ((invStream h0.toStream).1.subset (suffix_dot h1)) (hd)
   | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp hdoc hs ih =>
     have h1 := (invStream h0.toStream).1
-    have h2 := (invPrefix hp).1
+    have h2 := (invComments hp).1
     obtain ⟨t₁, t₂, q1, q2, q3⟩ := ih hm hd
     cases hdoc with
     | some _ _ _ h => exact absurd (h1.subset (h2.subset (marked_dash h))) hm
     | none =>
       obtain ⟨rfl, rfl⟩ := tstar_suffix_nil hs (fun h => hd (h1.subset (h2.subset h)))
-      exact ⟨t₁, t₂, q1, by simpa using q2, .snoc _ _ _ q3 hp⟩
+      exact ⟨t₁, t₂, q1, by simpa using q2, .snoc _ _ _ q3 (.cons _ _ _ (.comments _ _ hp) (.nil _))⟩
 
 /-- With no document boundary and built-in handles only, the state check is the order of anchors and aliases. -/
 lemma wf_of_order (ev : List Event) (hb : Event.beginDocument ∉ ev) (he : Event.endDocument ∉ ev)
@@ -36272,7 +36247,7 @@ lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = pct
   induction h with
   | single s s₁ s₂ s' e₁ e₂ hp hdoc hs =>
     subst ha
-    cases prefix_eq (.percent _) hp
+    cases prefix_eq (.percent _) (.cons _ _ _ hp (.nil _))
     cases no_doc hdoc
     exact ((tstar_suffix_nil hs (by decide)).1).symm
   | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ ih =>
@@ -36281,7 +36256,7 @@ lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = pct
     | mk _ _ _ _ _ h1 _ => exact absurd (suffix_dot h1) (by decide)
   | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp hdoc hs ih =>
     cases ih ha
-    cases prefix_eq (.percent _) hp
+    cases prefix_eq (.percent _) (.cons _ _ _ (.comments _ _ hp) (.nil _))
     cases hdoc with
     | some _ _ _ h => cases h; cases ‹SCDirectivesEnd _ _›
     | none => exact ((tstar_suffix_nil hs (by decide)).1).symm
@@ -38048,7 +38023,7 @@ lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = ⟨
   induction h with
   | single s s₁ s₂ s' e₁ e₂ hp hdoc hs =>
     subst ha
-    cases prefix_eq (.percent _) hp
+    cases prefix_eq (.percent _) (.cons _ _ _ hp (.nil _))
     cases no_doc hdoc
     exact no_suffix hs
   | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ ih =>
@@ -38057,7 +38032,7 @@ lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = ⟨
     | mk _ _ _ _ _ h1 _ => cases h1; cases ‹SCDocumentEnd _ _›
   | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp hdoc hs ih =>
     cases ih ha
-    cases prefix_eq (.percent _) hp
+    cases prefix_eq (.percent _) (.cons _ _ _ (.comments _ _ hp) (.nil _))
     cases hdoc with
     | some _ _ _ h => cases h; cases ‹SCDirectivesEnd _ _›
     | none => exact no_suffix hs
@@ -38524,7 +38499,7 @@ lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = tb)
   induction h with
   | single s s₁ s₂ s' e₁ e₂ hp hdoc hs =>
     subst ha
-    cases prefix_eq hp
+    cases prefix_eq (.cons _ _ _ hp (.nil _))
     cases no_doc hdoc
     exact ((tstar_suffix_nil hs (by decide)).1).symm
   | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ ih =>
@@ -38533,7 +38508,7 @@ lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = tb)
     | mk _ _ _ _ _ h1 _ => exact absurd (suffix_dot h1) (by decide)
   | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp hdoc hs ih =>
     cases ih ha
-    cases prefix_eq hp
+    cases prefix_eq (.cons _ _ _ (.comments _ _ hp) (.nil _))
     cases hdoc with
     | some _ _ _ h => cases h; cases ‹SCDirectivesEnd _ _›
     | none => exact ((tstar_suffix_nil hs (by decide)).1).symm
@@ -38780,7 +38755,7 @@ lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = q0)
   induction h with
   | single s s₁ s₂ s' e₁ e₂ hp hdoc hs =>
     subst ha
-    cases prefix_eq hp
+    cases prefix_eq (.cons _ _ _ hp (.nil _))
     cases no_doc hdoc
     exact ((tstar_suffix_nil hs (by decide)).1).symm
   | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ ih =>
@@ -38789,7 +38764,7 @@ lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = q0)
     | mk _ _ _ _ _ h1 _ => exact absurd (suffix_dot h1) (by decide)
   | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp hdoc hs ih =>
     cases ih ha
-    cases prefix_eq hp
+    cases prefix_eq (.cons _ _ _ (.comments _ _ hp) (.nil _))
     cases hdoc with
     | some _ _ _ h => cases h; cases ‹SCDirectivesEnd _ _›
     | none => exact ((tstar_suffix_nil hs (by decide)).1).symm
@@ -38868,7 +38843,7 @@ def g2 : Bool := ["? a\n:\tb", "?\n:\tb", "? a\n:\t", "? a\n:\t\"b\"", "- ? a\n 
 abbrev I : List Char := ['?', ' ', 'a', '\n', ':', ' ', 'b']
 lemma vDoc : TLYamlStream ⟨I, 0⟩ ⟨[], 3⟩ [] := by
   have h := TLYamlStream.single ⟨I, 0⟩ ⟨I, 0⟩ ⟨[], 3⟩ ⟨[], 3⟩ [] []
-    (.nil _)
+    (.comments _ _ (.nil _))
     (.some _ _ _ (.bare _ _ _ (.mk _ _ _
       (.blockMap 0 .blockIn 0 _ ⟨I, 0⟩ ⟨I, 0⟩ ⟨[], 3⟩ [] []
         (.none _)
@@ -38956,7 +38931,7 @@ def g2 : Bool := rows.map refused ==
 abbrev J : List Char := [':', ' ', 'b', '\n', ':', ' ', 'c']
 lemma wDoc : TLYamlStream ⟨J, 0⟩ ⟨[], 3⟩ [] := by
   have h := TLYamlStream.single ⟨J, 0⟩ ⟨J, 0⟩ ⟨[], 3⟩ ⟨[], 3⟩ [] []
-    (.nil _)
+    (.comments _ _ (.nil _))
     (.some _ _ _ (.bare _ _ _ (.mk _ _ _
       (.blockMap 0 .blockIn 0 _ ⟨J, 0⟩ ⟨J, 0⟩ ⟨[], 3⟩ [] []
         (.none _)
@@ -39731,10 +39706,87 @@ def g1 : Bool := ["? a\n:\tb", "? a\n:\t\"b\"", "? a\n:\t", "?\n:\tb", "? a\n :\
   [true, true, true, true, true, true, false, false, false, false]
 #guard g1
 end P704
+namespace P707
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open P265 (refused)
+open P260 (ns)
+/-! Item 707: one byte order mark per stream on the trace grammar (`TLYamlStream.single` takes one `[202]`,
+the later prefixes are comments). -/
+
+def rows : List String := ["\uFEFF\uFEFFa", "\uFEFF\uFEFF", "\uFEFF#c\n\uFEFFa", "a\n...\n\uFEFFb", "a\n---\n\uFEFFb",
+  "---\n\uFEFFa", "# c\n\uFEFFa", "a\n...\n\uFEFF", "\uFEFFa\n...\n\uFEFFb", "a\n...\n# c\n\uFEFFb", "\uFEFFa", "\uFEFF",
+  "\uFEFF# c\na", "\uFEFF---\na", "\uFEFF%YAML 1.2\n---\na", "# \uFEFF\na", "\"\uFEFF\"", "a\n...\nb", "a\n...\n# c\nb"]
+
+/-- Over the landings of `rs`'s scan states on a byte order mark outside flow at column 0: (taken, refused);
+(taken, refused). -/
+def walk (rs : List String) : Nat × Nat := Id.run do
+  let mut t := 0; let mut r := 0
+  for i in rs do
+    for sc in P166.statesOf i do
+      match scanNextToken_preprocess sc with
+      | .ok (some (sp, _)) =>
+        if sp.peek? == some '\uFEFF' && !sp.inFlow && sp.col == 0 then
+          match scanNextToken sc with
+          | .ok _ => t := t + 1
+          | .error _ => r := r + 1
+      | _ => pure ()
+  return (t, r)
+def corpusWalk := walk (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+def rowsWalk := walk rows
+/-- G1: no landing on a byte order mark at the start of a line outside flow is taken (the corpus has none; my rows have
+`rowsWalk.2` refused): the only mark the scanner reads as a prefix is the one `scan` consumes before its loop. -/
+def g1 : Bool := corpusWalk == (0, 0) && rowsWalk.1 == 0 && 0 < rowsWalk.2
+example : g1 = true := by native_decide
+
+/-- G2: the neighbours.  Refused: a second mark, wherever a later `[202]` would stand (behind the first, behind
+a comment, behind `...`, behind `---`).  Accepted: one mark at the start (before a document, alone, before a
+comment, `---`, a directive), a mark inside a comment or a quoted scalar, and the same streams with no mark. -/
+def g2 : Bool := rows.map refused ==
+  [true, true, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false,
+    false, false]
+#guard g2
+
+/-- The positive control: `\uFEFFa` is a member, its one mark in `single`'s `[202]`. -/
+lemma member_oneBom : ExactSurfaceLanguage "\uFEFFa" := by
+  have h := TLYamlStream.single ⟨['\uFEFF', 'a'], 0⟩ ⟨['a'], 0⟩ ⟨[], 1⟩ ⟨[], 1⟩ [] []
+    (SLDocumentPrefix.bom _ 0 _ (.nil _))
+    (.some _ _ _ (.bare _ _ _ (.mk _ _ _
+      (.flowInBlock 0 .blockIn _ ⟨['a'], 0⟩ ⟨[], 1⟩ _ []
+        (.inline 0 _ _ (.startOfLine _)) (by first | exact .of_same | exact .of_succ | decide)
+        (.content 0 .flowOut _ _ [] (.plain 0 .flowOut _ _
+          (SNsPlainMultiLine.mk 0 .flowOut _ ⟨[], 1⟩ _
+            (SNsPlainOneLine.mk .flowOut _ _ _ (SNsPlainFirst.nonIndicator .flowOut 'a' _ 0 (ns 'a') (by unfold isIndicatorProp; decide)) (.nil _))
+            (.nil _))))
+        (.withComment _ _ _ (.noSep _ _ (.eof 1)) (.nil _))) (free_of_noTriple (by decide)))))
+    (.nil _)
+  exact ⟨_, 1, by simpa using h⟩
+
+/-- A later prefix holds no mark: a run of comments does not start on one. -/
+example (rest : List Char) (c : Nat) (s' : SurfPos) (h : GStar SLComment ⟨'\uFEFF' :: rest, c⟩ s') :
+    s' = ⟨'\uFEFF' :: rest, c⟩ := by
+  cases h with
+  | nil => rfl
+  | cons _ _ _ h1 _ =>
+    cases h1 with
+    | mk _ _ _ hs ht hb =>
+      cases hs with
+      | whites _ _ hw => cases hw with | mk _ _ hw _ => cases hw
+      | startOfLine => cases ht with
+        | none => cases hb with | «break» _ _ hb => cases hb
+        | some _ ht => cases ht
+end P707
 namespace P692Test
 def testKeyTabPremise (state : IO.Ref TestCollector) : IO Unit := do
   check state "P692 G1 no block `?` the scanner takes lands on a tab (31 corpus, 21 of my rows; 0 exceptions); all 15 refused block `?` of my rows have a tab behind them; 6 of 9 flow `?` land on one" P692.g1
 end P692Test
+namespace P707Test
+def testOneBom (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P707 G1 no landing on a byte order mark at the start of a line outside flow is taken; the only mark read as a prefix is the one `scan` consumes before its loop" P707.g1
+  check state "P707 G2 a second byte order mark is refused wherever a later prefix would stand; one mark at the start, a mark inside a comment or a quoted scalar are accepted" P707.g2
+end P707Test
 namespace P701Test
 def testLaterColonPremise (state : IO.Ref TestCollector) : IO Unit := do
   check state "P701 G1 no `:⇥` landing at an open block's level is taken (0 corpus, 0 of my rows; 35 refused); 14 deeper ones are; none of the 5 `:` the content dispatch takes has a tab behind it" P701.g1
@@ -40453,6 +40505,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P686Test.testTabPremise state
   P692Test.testKeyTabPremise state
   P697Test.testColonTabPremise state
+  P707Test.testOneBom state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
