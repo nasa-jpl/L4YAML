@@ -37964,9 +37964,10 @@ namespace P712
 /-- `P287.realLastB` at the state behind step `n` of `s`. -/
 def rl (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map P287.realLastB
 -- Refutable (item 712): behind the `:` of `a:⏎b: c` the last token is real and no property, and the
--- scanner holds a dangling node behind the `b` (`P702.dn`); behind `&x` the last token is a property;
+-- scanner holds a dangling node behind the `b`; behind `&x` the last token is a property;
 -- the body behind it at the level's column is no dangling node by this reading.
-#guard rl "a:\nb: c" 1 == some true && P702.dn "a:\nb: c" 2 == some true &&
+#guard rl "a:\nb: c" 1 == some true &&
+  (P225.stepN "a:\nb: c" 2).map (fun sc => (danglingNodePos? sc).isSome) == some true &&
   rl "a: &x\nb: c" 2 == some false && rl "a: b" 0 == some true
 end P712
 

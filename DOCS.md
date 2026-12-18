@@ -60970,3 +60970,39 @@ All 5 clear to the end.  The control `stop "? a: b⏎: c" == "content: the key's
 **Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  Axioms: `P287.colonKey_of_noColon`, `P287.step_sound`, `P287.gap_of_walk` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **NEXT — the `:` park at a level's column, then the `-` at a key's column.**  (1) `a:⏎b: c`: the content step at a level's column behind a `:` park; the park closes on an empty node, as items 699 and 700 did for `:` and `-`.  (2) The 4 `-` at a key's column (`a:⏎- b`): the scanner opens no level for the sequence; the design decision goes to the owner first.  (3) The property side (109).  (4) The directive (53) and flow (232) arms.
+
+### Item 712 (2026-12-17)
+
+**The content step at an open level's column behind any real token that is no property PAID off the frames' state (`contentStay_of_frames0` on `RealLast`; `danglingPark_of_dispatch_body`, `preprocess_realPrev`; `ContentStayResidue` restated); the key behind a `:` park at its level's column PAID off the scanner's states (`a:⏎b: c`); the 627 accepted inputs PRICED again (`P287.g1`): 229 clear.**  Full build green, 2673 jobs.
+
+**The mandate.**  Item 710's NEXT (1): "`a:⏎b: c`: the content step at a level's column behind a `:` park; the park closes on an empty node, as items 699 and 700 did for `:` and `-`."  Departed from on the mechanism: on the frames' side the park does not need to close at this step.  The scanner holds a dangling node behind the `b` (read before any edit: `danglingNodePos?` is `some` at step 2 of `a:⏎b: c`), so item 702's guard makes the new content park's close vacuous, exactly as behind a finished node (item 705).  The empty value is the key's side's business (`keyStay_of_frames0`, which already reads an open park).
+
+**Predictions** (written after that reading, before any edit).  P1: 1 lemma in `StreamAccum`, 1 definition and 2 lemmas in `StreamBridge`, `ContentStayResidue` restated, 1 proof body edited.  P2: "content: at or left of the top level" 1 to 0; clear 228 to 229, or 228 with the input stopping at its `:`.  P3: 6 or fewer test sites; `FrameSource` 1 or 0.  P4: dead census +3 or +4 population; at most 3 other population fields.  P5: no scanner change, no index.
+
+**What is built.**  `RealLast sc`: the last token is real (no placeholder) and no property.  `danglingPark_of_dispatch_body`: a body dispatched at an open level's column behind a real predecessor that is no property is the scanner's dangling node — `danglingNodePos?` reads the predecessor's slot only for a run that is neither body nor property, so `danglingPark_of_dispatch`'s slot premise is not needed for a body.  `realPrev_push_real`, `realPrev_push_placeholder`, `preprocess_realPrev` carry that predecessor across preprocessing (the twins of the `DanglingPred` three, without the slot).  `contentStay_of_frames0` splits on `RealLast` where it split on `NodeLast`; `ContentStayResidue`'s second side is `¬ RealLast sc`.  `danglingPred_of_nodeLast` (item 705) has no reader left and is removed.  The predecessor index is `prevRealIdx?` of the scanner's own token array, a projection of the state.  All five new lemmas are stated in `StreamBridge.lean`: placed in `StreamAccum.lean` they moved four more censuses (`GhostIndexCensus` carriers, `CapstonePathAudit`, `HypothesisReaderCensus`), read on a first build and undone.
+
+**The reading** (`P287.g1`).
+
+| first stop | item 710 | item 712 |
+|---|---:|---:|
+| clear to the end | 228 | 229 |
+| content: at or left of the top level | 1 | 0 |
+| every other row | unchanged | |
+
+`a:⏎b: c`, `a:⏎b:⏎c: d`, `- a:⏎  b: c`, `? a⏎b: c` clear (`P287.g2`).  `P712` pins `realLastB` at three states and the scanner's dangling reading behind the `b`.  `P705`'s guard on that step turns (`side "a:⏎b: c" 2`: false to true).
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 1 + 1 + 2, one restated, one body | REFUTED in part — 5 lemmas (the transport across preprocessing needs its own three), all in `StreamBridge`; one lemma removed |
+| P2 | 1 to 0; 229 or 228 | HELD — 229 |
+| P3 | 6 or fewer test sites; `FrameSource` 1 or 0 | HELD — 3 sites; 0 |
+| P4 | dead census +3 or +4; at most 3 other fields | REFUTED in part — +5; 6 other fields |
+| P5 | no scanner change, no index | HELD |
+
+**Not done.**  The 4 `-` at a key's column (`a:⏎- b`): the design decision.  The property side (109), the directive (53) and flow (232) arms.  No statement over all inputs.  "content: at or left of the top level" has no control input left.  Behind a property (`a: &x⏎b: c`, refused by the scanner) `ContentStayResidue` still holds by `¬ RealLast`.
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  Pins, all population counts: `DeadDeclarationCensus` population 14758 → 14763 (thm +4, def +1), unreached 6395 → 6400, A-campaign 1569 → 1574, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2347 → 2349, dispHolders 474 → 475, `scanNextToken_dispatchContent` decls 215 → 216, `scanNextToken_preprocess` decls 362 → 363; `ParkGapWidth` the same two holders (`danglingPark_of_dispatch_body` holds the dispatch, `preprocess_realPrev` the preprocess).  Axioms: the declarations touched depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  711 is declared as a gap for the tab lane.
+
+**NEXT — the `-` at a key's column, then the property side.**  (1) The 4 `-` at a key's column (`a:⏎- b`): the scanner opens no level for the sequence, so the frames have no level to hang its later entries on; options go to the owner before a statement is written.  (2) The property side (109): read the first stops by cause before a count is predicted.  (3) The directive (53) and flow (232) arms.
