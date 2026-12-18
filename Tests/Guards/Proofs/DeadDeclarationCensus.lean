@@ -352,7 +352,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-18 (item 722): the directive arm brings `directive_of_frames0`, `marker_of_frames0_run`,
 -- `dirInv_of_prefix` in (thm +3, unreached +3, A-campaign +3); each is read by the bridge; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14766 thm=10715 def=2645 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6403 thm=4578 A-campaign=1577 A-orphan=88 C-api=1244 D-test-only=508 B-roster=3074 thm=2814 cluster-roots=1451"
+  "population=14766 thm=10715 def=2645 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6403 thm=4578 A-campaign=1577 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
