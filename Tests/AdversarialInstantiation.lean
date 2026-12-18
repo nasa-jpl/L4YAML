@@ -32154,6 +32154,15 @@ def testForbiddenFreeField (state : IO.Ref TestCollector) : IO Unit := do
   check state "P234 G2 S on states advanced by 1 / 2 characters: 4512 steps, 0 not free; 412 marker steps, 0 exceptions" P234.g2
   check state "P234 G3 F on 4152 reached states (688 behind a marker): 0 not free from the last marker's end, 678 not free from the stream's start" P234.g3
 end P234Test
+/-- Every open level left of the saved key's column, decided (item 709): `TKeyFrames0`'s second half. -/
+def keyLeftB (s : ScannerState) : Bool :=
+  match L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf s with
+  | l :: _ => decide (l.width < s.simpleKey.pos.col) | [] => true
+lemma keyLeft_of {s : ScannerState} (h : keyLeftB s = true) :
+    ∀ l ks, L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf s = l :: ks →
+      l.width < s.simpleKey.pos.col := fun l ks hl => by
+  unfold keyLeftB at h; rw [hl] at h; simpa using h
+
 namespace P235
 /-! **Priority 235 (item 635): the flow and property keys.**
 `P219`'s implicit-key `:` whose key's first step dispatched a flow open or a property: the character,
@@ -32340,13 +32349,12 @@ lemma amp_open {p1 t1 p2 t2 p3 s3 : ScannerState}
   have he3 := P205.prepS_eq h_pre3
   rcases keyContent_of_frames0 amp_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
-  · have hK1 : TKeyFramesOn true (levelsOf t1) ⟨ampStr.toList, 0⟩ t1 := hK
+  · have hK1 : TKeyFramesOn true (levelsOf t1) ⟨ampStr.toList, 0⟩ t1 := hK.1
     rcases keyContentOn_of_props hK1 (by subst ht1; native_decide) h_pre2 h_c2 (by decide)
       (by subst ht2; subst he2; subst ht1; native_decide) (by docfree_nd) with ⟨hK2, -⟩ | hr | hr
-    · have hK3 : TKeyFrames0 false ⟨ampStr.toList, 0⟩ t2 := by
-        unfold TKeyFrames0
-        rw [show levelsOf t2 = levelsOf t1 from by subst ht2; subst ht1; native_decide]
-        exact hK2
+    · have hK3 : TKeyFrames0 false ⟨ampStr.toList, 0⟩ t2 :=
+        ⟨by rw [show levelsOf t2 = levelsOf t1 from by subst ht2; subst ht1; native_decide]; exact hK2,
+          keyLeft_of (by subst ht2; native_decide)⟩
       rcases keyColon_of_keyFrames0 hK3 (by subst ht2; native_decide)
         (P203.akpi_of (by subst ht2; native_decide)) h_pre3 h_c3
         (by subst he3; subst ht2; native_decide)
@@ -32433,13 +32441,12 @@ lemma tag_open {p1 t1 p2 t2 p3 s3 : ScannerState}
   have he3 := P205.prepS_eq h_pre3
   rcases keyContent_of_frames0 tag_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
-  · have hK1 : TKeyFramesOn true (levelsOf t1) ⟨tagStr.toList, 0⟩ t1 := hK
+  · have hK1 : TKeyFramesOn true (levelsOf t1) ⟨tagStr.toList, 0⟩ t1 := hK.1
     rcases keyContentOn_of_props hK1 (by subst ht1; native_decide) h_pre2 h_c2 (by decide)
       (by subst ht2; subst he2; subst ht1; native_decide) (by docfree_nd) with ⟨hK2, -⟩ | hr | hr
-    · have hK3 : TKeyFrames0 false ⟨tagStr.toList, 0⟩ t2 := by
-        unfold TKeyFrames0
-        rw [show levelsOf t2 = levelsOf t1 from by subst ht2; subst ht1; native_decide]
-        exact hK2
+    · have hK3 : TKeyFrames0 false ⟨tagStr.toList, 0⟩ t2 :=
+        ⟨by rw [show levelsOf t2 = levelsOf t1 from by subst ht2; subst ht1; native_decide]; exact hK2,
+          keyLeft_of (by subst ht2; native_decide)⟩
       rcases keyColon_of_keyFrames0 hK3 (by subst ht2; native_decide)
         (P203.akpi_of (by subst ht2; native_decide)) h_pre3 h_c3
         (by subst he3; subst ht2; native_decide)
@@ -33516,7 +33523,7 @@ lemma fa_open {p1 s1 s2 s3 pc sc' : ScannerState}
         ((levelsOf_flow_step h_ok3 (by subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok2 (by subst hs1; native_decide)).trans
         (by subst hs1; native_decide)))
-      have hK0 : TKeyFrames0 false fa0 s3 := by unfold TKeyFrames0; rw [hlv]; exact hK
+      have hK0 : TKeyFrames0 false fa0 s3 := ⟨by rw [hlv]; exact hK, keyLeft_of (by subst hs3; subst hs2; subst hs1; native_decide)⟩
       rcases keyColon_of_keyFrames0 hK0 (by subst hs3; subst hs2; subst hs1; native_decide)
         (P203.akpi_of (by subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc
         (by subst hec; subst hs3; subst hs2; subst hs1; native_decide)
@@ -33576,7 +33583,7 @@ lemma fm_open {p1 s1 s2 s3 s4 s5 pc sc' : ScannerState}
         ((levelsOf_flow_step h_ok3 (by subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok2 (by subst hs1; native_decide)).trans
         (by subst hs1; native_decide)))))
-      have hK0 : TKeyFrames0 false fm0 s5 := by unfold TKeyFrames0; rw [hlv]; exact hK
+      have hK0 : TKeyFrames0 false fm0 s5 := ⟨by rw [hlv]; exact hK, keyLeft_of (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)⟩
       rcases keyColon_of_keyFrames0 hK0 (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
         (P203.akpi_of (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc
         (by subst hec; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
@@ -33660,7 +33667,7 @@ lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
         ((levelsOf_flow_step h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok3 (by subst hs2; subst hs1; native_decide)).trans
         (by subst hs2; subst hs1; native_decide)))
-      have hK0 : TKeyFrames0 false fd0 s4 := by unfold TKeyFrames0; rw [hlv]; exact hK
+      have hK0 : TKeyFrames0 false fd0 s4 := ⟨by rw [hlv]; exact hK, keyLeft_of (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)⟩
       rcases keyColon_of_keyFrames0 hK0 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
         (P203.akpi_of (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc
         (by subst hec; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
@@ -34339,7 +34346,7 @@ example {K KR KS : ScannerState → Prop} {input : String} (g : FramesKeyGap K K
 readings are not interchangeable (a key's level list is one of them, by its column). -/
 example {sp : SurfPos} {sc : ScannerState} (h : FlowKeyOn sp sc) :
     ∃ (s_key : ScannerState) (ks : List _), levelsOf sc = ks ∨ levelsOf sc = ⟨s_key.col, false⟩ :: ks := by
-  obtain ⟨s_key, ks, -, hl⟩ := h; exact ⟨s_key, ks, hl⟩
+  obtain ⟨s_key, ks, -, hl⟩ := h; exact ⟨s_key, ks, hl.imp_left And.left⟩
 
 /-- (base opens; landing right of the top level; at or left of it on a mapping level's column; at or
 left of it elsewhere; base closes; of those followed by a `:` landing; of those with the key saved
@@ -37470,6 +37477,19 @@ lemma indClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char} (h : indCle
     · exact h_nl (P269.nodeLast_of hs)
   · omega
 
+/-- An open level at or right of the saved key's column: no `TKeyFrames0` (item 709). -/
+def keyAtLevelB (sc : ScannerState) : Bool :=
+  match levelsOf sc with | l :: _ => decide (sc.simpleKey.pos.col ≤ l.width) | [] => false
+lemma not_keyFrames0 {sp : SurfPos} {sc : ScannerState} {pr : Bool} (h : keyAtLevelB sc = true) :
+    ¬ TKeyFrames0 pr sp sc := by
+  rintro ⟨-, hw⟩
+  unfold keyAtLevelB at h
+  split at h
+  · rename_i l ks hlv
+    have := hw l ks hlv
+    simp only [decide_eq_true_eq] at h
+    omega
+  · cases h
 /-- `ColonOwed`, refuted off the states.  Right of the top level (item 694): the key inherited or
 `ColonOpenResidue` refuted, the `:` right of the key, no `?` pending on another line, no mapping level at
 the key's column, the `:` less than its column past the park.  At or left of it (item 696): a mapping level
@@ -37481,8 +37501,9 @@ def colonClearB (sc p : ScannerState) : Bool :=
           (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || sc.allowDirectives || baseB sc ||
             (P165.entryLastB sc && decide (p.offset < sc.offset + p.col))))) &&
       (match p.explicitKeyLine with | some l => l == p.line | none => true) &&
-      decide (p.currentIndent < (p.simpleKey.pos.col : Int)) &&
-      (match levelsOf sc with | l :: _ => l != FrameLevel.map sc.simpleKey.pos.col | [] => true) &&
+      (decide (p.currentIndent < (p.simpleKey.pos.col : Int)) || keyAtLevelB sc) &&
+      ((match levelsOf sc with | l :: _ => l != FrameLevel.map sc.simpleKey.pos.col | [] => true) ||
+        decide ((p.simpleKey.pos.col : Int) = p.currentIndent)) &&
       (p.simpleKey.pos.offset == p.offset || decide (p.offset < sc.offset + p.col)) else
     (match levelsOf p with | l :: _ => l == FrameLevel.map p.col | [] => false) &&
       (sc.col == 0 || p.col + sc.offset != sc.col + p.offset) &&
@@ -37498,7 +37519,7 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
     simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq,
       beq_iff_eq, Bool.not_eq_true'] at h
     obtain ⟨⟨⟨⟨h1, h4⟩, h5⟩, h6⟩, h7⟩ := h
-    rintro (⟨hl, -⟩ | ⟨-, ⟨hr', hg⟩ | ⟨l, hl, hne⟩ | ⟨-, h⟩ | ⟨⟨_, ks, -, hlv⟩, -⟩ | ⟨hne, h⟩⟩)
+    rintro (⟨hl, -⟩ | ⟨-, ⟨hr', hg⟩ | ⟨l, hl, hne⟩ | ⟨⟨_, hKF⟩, h⟩ | ⟨⟨_, ks, -, hlv⟩, hst⟩ | ⟨hne, h⟩⟩)
     · omega
     · rcases h1 with ⟨h1, h2⟩ | ⟨hf, hs⟩
       · rcases hg with h | h
@@ -37518,8 +37539,12 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
             · exact h_e (P165.entryLast_iff_B.mpr hs)
             · have := h_e.offset_le h_in; omega
     · rw [hl] at h4; exact hne (by simpa using h4)
-    · exact h h5
-    · rw [hlv] at h6; simp at h6
+    · rcases h5 with h5 | h5
+      · exact h h5
+      · exact not_keyFrames0 h5 hKF
+    · rcases h6 with h6 | h6
+      · rw [hlv] at h6; simp at h6
+      · exact hst h6
     · rcases h7 with h7 | h7
       · exact hne h7
       · have := h.offset_le h_in; omega
@@ -37568,7 +37593,7 @@ lemma not_propKey {sp : SurfPos} {sc : ScannerState} (h : noPropKeyB sc = true) 
     · rw [h] at hni; cases hni
     · rw [nextIsSep_of hsep] at h; cases h
   rintro (h | ⟨ks, h, -⟩)
-  · exact key _ h
+  · exact key _ h.1
   · exact key _ h
 
 /-- `IndicatorOwed`, refuted off the states (items 689, 693): right of the top level no finished node and
@@ -37835,12 +37860,11 @@ def tally (rows : List String) : List (String × Nat) := Id.run do
       m := P274.bump m (firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r))
   return m
 def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
--- the 627 accepted inputs (items 688 to 706): 217 clear to the end; item 705 passes the content
--- side of the 6 behind a finished node, item 706 their key's side: they stop at the next `:`
-def g1 : Bool := corpus == [("clear", 217),
+-- the 627 accepted inputs (items 688 to 709): 223 clear to the end; items 705, 706 and 709 pass the
+-- later key at a mapping level's column (its content side, its key's side, its `:`)
+def g1 : Bool := corpus == [("clear", 223),
   ("content: property or alias", 109), ("directive", 53), ("content: the key's side", 5),
   ("indicator -: no level of its kind at its column", 4), ("flow", 232),
-  ("colon: key at the top level", 6),
   ("content: at or left of the top level", 1)]
 def clearB (r : String) : Bool := walk ((r.utf8ByteSize + 1) * 4) (scanSeed r)
 def stop (r : String) : String := firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r)
@@ -37849,7 +37873,7 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "- a" && clearB "- a: b" && clearB "--- a" && clearB "a\n..." && clearB "--- a\n...\n--- b" &&
   clearB "---\na: b\n..." && clearB "a:\n  b: c" &&
   !walk 0 (scanSeed "") && !walk 3 (scanSeed "a: b") && walk 4 (scanSeed "a: b") &&
-  stop "a: b\nc: d" == "colon: key at the top level" && stop "a:\nb: c" == "content: at or left of the top level" &&
+  clearB "a: b\nc: d" && clearB "a:\n  b: c\nd: e" && clearB "a: b\nc: d\ne: f" && clearB "- a: b\n  c: d" && stop "a:\nb: c" == "content: at or left of the top level" &&
   clearB "- a\n- b" && clearB "? a\n? b" && clearB "- a\n- b\n- c" && clearB "- a: b\n- c: d" &&
   clearB "-\n- a" && clearB "?\n? a" && clearB "- a\n-\n- b" &&
   stop "a:\n? b" == "indicator ?: at its level behind a separator" &&
@@ -37890,6 +37914,15 @@ def np (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map P287.noPropK
 #guard np "a: b\nc: d" 2 == some true && np "&x a: b" 0 == some false && np "a: &x b\nc: d" 2 == some false
 end P706
 
+namespace P709
+/-- `P287.keyAtLevelB` at the state behind step `n` of `s`. -/
+def kl (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map P287.keyAtLevelB
+-- Refutable (item 709): behind the `c` of `a: b⏎c: d` the mapping level stands at the key's column,
+-- so the key's state is not the one right of the top level; behind the `a` of `a: b` and behind the
+-- `b` of `a:⏎  b: c` no level is at or right of the key.
+#guard kl "a: b\nc: d" 3 == some true && kl "a: b" 0 == some false && kl "a:\n  b: c" 2 == some false
+end P709
+
 namespace P702
 /-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
 def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (danglingNodePos? sc).isSome
@@ -37903,7 +37936,7 @@ def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (d
 end P702
 namespace P287Test
 def testGapWalk (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 706): 217 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 6 at a content step, 6 at a `:`, 4 at a `-` with no level of its kind at its column" P287.g1
+  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 709): 223 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 6 at a content step, 4 at a `-` with no level of its kind at its column" P287.g1
   check state "P287 G2 controls: 34 inputs clear across the content, `:`, `-` / `?` and marker arms, the `:` that resumes a mapping level behind a finished node, the `:` behind `---` and the `:` / `-` / `?` behind a `?` / `-` on an earlier line among them; no fuel, no walk; 11 inputs stop where named" P287.g2
 end P287Test
 namespace P281Test
