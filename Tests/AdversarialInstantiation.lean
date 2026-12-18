@@ -29994,7 +29994,7 @@ lemma qAColonB_stay {p1 t2 p2 s3 : ScannerState}
       h_pre2 h_c2
       (by subst he2; subst ht2; native_decide) (by subst he2; subst ht2; native_decide) with h | h
     · exact .inl (h.back (by docfree_nd))
-    · exact .inr (.inl h.1)
+    · exact .inr (.inl h)
   · exact .inr (.inr hr)
   · exfalso; subst he1; revert hl; native_decide
 end P218
@@ -37526,15 +37526,13 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
       rcases hw with hw | hw
       · exact h1 hw
       · exact hw h2
-    rintro (⟨-, ⟨hrun | ⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl⟩, h_e⟩ | hno⟩ | ⟨hlt, -⟩)
+    rintro (⟨-, (hrun | ⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl, h_e⟩) | hno⟩ | ⟨hlt, -⟩)
     · exact h_run hrun
     · rcases hs with ((hs | hs) | hs) | hs
       · rw [h_floor.1] at hs; cases hs
       · rw [nextIsSep_of h_sep] at hs; cases hs
       · exact h_nl (P269.nodeLast_of hs)
-      · rcases h_e with h_e | h_e
-        · exact h_e (P165.entryLast_iff_B.mpr hs)
-        · exact h_run h_e
+      · exact h_e (P165.entryLast_iff_B.mpr hs)
     · apply hno
       split at ht
       · rename_i l ks hlv; exact ⟨ks, by rw [hlv, eq_of_beq ht]⟩
@@ -37570,7 +37568,8 @@ def owedClearB (sc p : ScannerState) (c : Char) : Bool :=
       (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || P165.entryLastB sc || baseB sc ||
         sc.col == 0 || p.col + sc.offset != sc.col + p.offset) else
     (match levelsOf p with | l :: _ => l == (⟨p.col, c == '-'⟩ : FrameLevel) | [] => false) &&
-      (sc.col == 0 || p.col + sc.offset != sc.col + p.offset) && (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc)
+      (sc.col == 0 || p.col + sc.offset != sc.col + p.offset) &&
+      (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || P165.entryLastB sc)
 lemma owedClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     (hp : scanNextToken_preprocess sc = .ok (some (p, c))) (h : owedClearB sc p c = true) :
     ¬ IndicatorOwed sp sc p c := by
@@ -37598,7 +37597,7 @@ lemma owedClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     simp only [decide_eq_true_eq] at hr
     simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, Bool.not_eq_true'] at h
     obtain ⟨⟨ht, hw⟩, hs⟩ := h
-    rintro (⟨hlt, -⟩ | ⟨-, hno | hrun | ⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl⟩⟩)
+    rintro (⟨hlt, -⟩ | ⟨-, hno | hrun | ⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl, h_e⟩⟩)
     · exact hr hlt
     · apply hno
       split at ht
@@ -37608,10 +37607,11 @@ lemma owedClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
       rcases hw with hw | hw
       · exact h1 hw
       · exact hw h2
-    · rcases hs with (hs | hs) | hs
+    · rcases hs with ((hs | hs) | hs) | hs
       · rw [h_floor.1] at hs; cases hs
       · rw [nextIsSep_of h_sep] at hs; cases hs
       · exact h_nl (P269.nodeLast_of hs)
+      · exact h_e (P165.entryLast_iff_B.mpr hs)
 
 /-- What `FramesColonGap.block` concludes at a step. -/
 def BlockObl (input : String) (sc s' : ScannerState) : Prop :=
@@ -37822,8 +37822,8 @@ def tally (rows : List String) : List (String × Nat) := Id.run do
       m := P274.bump m (firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r))
   return m
 def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
--- the 627 accepted inputs (items 688 to 699): 215 clear to the end
-def g1 : Bool := corpus == [("clear", 215), ("indicator -: at its level behind a separator", 2),
+-- the 627 accepted inputs (items 688 to 700): 217 clear to the end
+def g1 : Bool := corpus == [("clear", 217),
   ("content: property or alias", 109), ("directive", 53), ("content: the key's side", 5),
   ("indicator -: no level of its kind at its column", 4), ("flow", 232),
   ("content: behind a finished node", 6),
@@ -37837,7 +37837,8 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   !walk 0 (scanSeed "") && !walk 3 (scanSeed "a: b") && walk 4 (scanSeed "a: b") &&
   stop "a: b\nc: d" == "content: behind a finished node" &&
   clearB "- a\n- b" && clearB "? a\n? b" && clearB "- a\n- b\n- c" && clearB "- a: b\n- c: d" &&
-  stop "-\n- a" == "indicator -: at its level behind a separator" &&
+  clearB "-\n- a" && clearB "?\n? a" && clearB "- a\n-\n- b" &&
+  stop "a:\n? b" == "indicator ?: at its level behind a separator" &&
   clearB "- - a" && clearB "- ? a" && clearB "a:\n  - b" && clearB "- - a\n  - b" && clearB "- a:\n    - b" &&
   stop "a: - b" == "indicator -: right of the top level on a `:` park's or a property's line" &&
   stop "a:\n- b" == "indicator -: no level of its kind at its column" &&
@@ -37854,8 +37855,8 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
 end P287
 namespace P287Test
 def testGapWalk (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 699): 215 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 12 at a content step, 6 at a `-` (2 at its level, 4 with no level of its kind)" P287.g1
-  check state "P287 G2 controls: 31 inputs clear across the content, `:`, `-` / `?` and marker arms, the `:` that resumes a mapping level behind a finished node, the `:` behind `---` and the `:` behind a `?` / `-` on an earlier line among them; no fuel, no walk; 11 inputs stop where named" P287.g2
+  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 700): 217 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 232 stop at a flow step, 109 at a property or alias, 53 at a directive, 12 at a content step, 4 at a `-` with no level of its kind at its column" P287.g1
+  check state "P287 G2 controls: 34 inputs clear across the content, `:`, `-` / `?` and marker arms, the `:` that resumes a mapping level behind a finished node, the `:` behind `---` and the `:` / `-` / `?` behind a `?` / `-` on an earlier line among them; no fuel, no walk; 11 inputs stop where named" P287.g2
 end P287Test
 namespace P281Test
 def testPropKey (state : IO.Ref TestCollector) : IO Unit := do
