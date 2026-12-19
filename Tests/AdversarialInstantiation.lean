@@ -20673,7 +20673,7 @@ example (k : Nat) (sp_start sp_block sp_ind : SurfPos) (s_ad s' : ScannerState) 
   obtain ⟨sp', h_lit, hcorr', _, _⟩ := TPendingNode.question_step hS hcorr hpeek h_dispatch h_adF h_nf h_route h_fl h_nx h_col
   exact ⟨sp', hcorr', .mapValue (k + 1) ev_o fun sp_mid ev_n h =>
     h_route _ _ (.explicitEmpty (k + 1) _ _ _ _ h_lit
-      (TPendingNode.noTabAt_of_scanKey h_nf (L4YAML.Proofs.StreamAccum.dispatchBlock_question_scanKey h_dispatch) hcorr') (.node (k + 1) .blockOut _ _ _ h))⟩
+      (TPendingNode.blockQuestionAt_of_dispatch h_nf h_dispatch hcorr h_lit hcorr') (.node (k + 1) .blockOut _ _ _ h))⟩
 
 end Statements
 end P142
@@ -39311,10 +39311,10 @@ example : NoTabAt ⟨[], 1⟩ := by decide
 
 -- the two constructors take the premise; stops compiling if one loses it
 example {n : Nat} {s s₁ s' : SurfPos} {ev : List Event}
-    (h1 : GLit '?' s s₁) (ht : NoTabAt s₁) (h2 : TBlockIndented n .blockOut s₁ s' ev) :
+    (h1 : GLit '?' s s₁) (ht : BlockQuestionAt s₁) (h2 : TBlockIndented n .blockOut s₁ s' ev) :
     TBlockMapEntry n s s' ev := .explicitEmpty _ _ _ _ _ h1 ht h2
 example {n : Nat} {s s₁ s₂ s₃ s₄ s' : SurfPos} {e1 e2 : List Event}
-    (h1 : GLit '?' s s₁) (ht : NoTabAt s₁) (h2 : TBlockIndented n .blockOut s₁ s₂ e1)
+    (h1 : GLit '?' s s₁) (ht : BlockQuestionAt s₁) (h2 : TBlockIndented n .blockOut s₁ s₂ e1)
     (h3 : SIndent n s₂ s₃) (h4 : GLit ':' s₃ s₄) (ht' : NoTabAt s₄)
     (h5 : TBlockIndented n .blockOut s₄ s' e2) :
     TBlockMapEntry n s s' (e1 ++ e2) := .explicit _ _ _ _ _ _ _ _ _ h1 ht h2 h3 h4 ht' h5
@@ -39465,7 +39465,7 @@ lemma no_map {n : Nat} {t : SurfPos} {ev : List Event} (h : TBlockMapEntries n q
     exact absurd (hk.subset (a := ':') (by simp)) (by decide)
   | explicit | explicitEmpty =>
     cases ‹GLit '?' _ _›
-    exact absurd ‹NoTabAt _› (by decide)
+    exact absurd ‹BlockQuestionAt _› (by decide)
   | emptyKeyNode | emptyKeyEmpty => cases ‹GLit ':' _ _›
 
 /-- A block node at the `?` consumes nothing. -/
@@ -41412,7 +41412,7 @@ lemma no_map {n : Nat} {ev : List Event} (hd : Dead input q) (hI : In input q s)
     cases he with
     | explicit | explicitEmpty =>
       refine qm ‹GLit '?' x _› ?_
-      assumption
+      exact (‹BlockQuestionAt _›).1
     | emptyKeyNode | emptyKeyEmpty =>
       have hl := ‹GLit ':' x _›
       have hb := stop (by cases hl; simp [SepStop])
@@ -44738,6 +44738,193 @@ def collectTests : IO VerifiedSuiteResult := do
            label := "Adversarial Instantiation Tests (sorry audit)",
            sourceFile := "Tests/AdversarialInstantiation.lean",
            tests := results }
+
+namespace BlockQuestionAliasRegression
+open L4YAML L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.SerializationWellFormed
+open P265 (Inv invAny invComments invStream invTImplicitKey suffix_dot tstar_suffix_nil)
+
+-- Capstone 7.7: "?- *x" is a plain scalar, not an explicit key using an alias.
+abbrev q0 : SurfPos := ⟨['?', '-', ' ', '*', 'x'], 0⟩
+
+lemma inline {t : SurfPos} (h : SSeparateInLine q0 t) : t = q0 := by
+  cases h
+  · rename_i hw; cases hw; cases ‹SSWhite _ _›
+  · rfl
+
+lemma comments_eq {t : SurfPos} (h : GStar SLComment q0 t) : t = q0 := by
+  cases h with
+  | nil => rfl
+  | cons _ _ _ hc _ =>
+    cases hc with
+    | mk _ _ _ hi ht hb =>
+      cases inline hi
+      cases ht <;> first | cases ‹SCNbCommentText _ _› | (cases hb; cases ‹SBBreak _ _›)
+
+lemma prefix_eq {t : SurfPos} (h : GStar SLDocumentPrefix q0 t) : t = q0 := by
+  generalize hs : q0 = s at h
+  induction h with
+  | nil => rfl
+  | cons _ _ _ hp _ ih =>
+    subst hs
+    cases hp with
+    | comments _ _ hc => cases comments_eq hc; exact ih rfl
+
+lemma ssl {t : SurfPos} (h : SSLComments q0 t) : t = q0 := by
+  cases h with
+  | startOfLine _ _ hc => exact comments_eq hc
+  | withComment _ _ _ hb hc =>
+    cases hb with
+    | withSep _ _ _ hi ht he =>
+      cases inline hi
+      cases ht <;> first | cases ‹SCNbCommentText _ _› | (cases he; cases ‹SBBreak _ _›)
+    | noSep _ he =>
+      cases he with
+      | «break» _ _ hbr => cases hbr
+
+lemma sep {t : SurfPos} {c : YamlContext} (h : SSeparate 0 c q0 t) : t = q0 := by
+  have aux : SSeparateLines 0 q0 t := by
+    cases c <;> first | exact h | exact .inline _ _ _ h
+  cases aux with
+  | inline _ hi => exact inline hi
+  | commented _ _ hc hp =>
+    cases ssl hc
+    cases hp with
+    | mk _ _ hi ho =>
+      cases hi
+      cases ho with
+      | none => rfl
+      | some _ h => exact inline h
+
+lemma props {t : SurfPos} {c : YamlContext} {ev : List Event}
+    (h : TCNsProperties 0 c q0 t ev) : False := by
+  cases h with
+  | tagFirst => obtain ⟨ht, _⟩ := ‹TCNsTagProperty _ _ _›; cases ht
+  | anchorFirst => obtain ⟨ha, _⟩ := ‹TCNsAnchorProperty _ _ _›; cases ha
+
+lemma flowQuiet {t : SurfPos} {ev : List Event} (h : TFlowNode 0 .flowOut q0 t ev) : ev = [] := by
+  cases h with
+  | alias => obtain ⟨ha, _⟩ := ‹TCNsAliasNode _ _ _›; cases ha
+  | content =>
+    cases ‹TFlowContent _ _ _ _ _› with
+    | plain => rfl
+    | singleQ => cases ‹SCSingleQuoted _ _ _ _›; rename_i hq _ _; cases hq
+    | doubleQ => cases ‹SCDoubleQuoted _ _ _ _›; rename_i hq _ _; cases hq
+    | flowSeq => cases ‹TFlowSequence _ _ _ _ _› <;> cases ‹GLit '[' _ _›
+    | flowMap => cases ‹TFlowMapping _ _ _ _ _› <;> cases ‹GLit '{' _ _›
+  | propsEmpty => exact (props ‹TCNsProperties _ _ _ _ _›).elim
+  | propsContent => exact (props ‹TCNsProperties _ _ _ _ _›).elim
+
+lemma entries {u t : SurfPos} {ev : List Event}
+    (hp : TOpt (TSeq (Lift (SSeparate 0 .blockIn)) (TCNsProperties 0 .blockIn)) q0 u ev)
+    (hc : SSLComments u t) : t = q0 := by
+  cases hp with
+  | none => exact ssl hc
+  | some =>
+    cases ‹TSeq _ _ _ _ _›
+    obtain ⟨hi, _⟩ := ‹Lift _ _ _ _›
+    cases sep hi
+    exact (props ‹TCNsProperties _ _ _ _ _›).elim
+
+/-- **The premise at work**: the explicit entries open at the `?` and owe `NoTabAt` behind it, which
+is false; the implicit ones find no `:`. -/
+lemma no_map {n : Nat} {t : SurfPos} {ev : List Event} (h : TBlockMapEntries n q0 t ev) : False := by
+  suffices ∀ u e, TBlockMapEntry 0 q0 u e → False by
+    cases h <;> cases ‹SIndent _ _ _› <;> exact this _ _ ‹TBlockMapEntry _ _ _ _›
+  intro u e he
+  cases he with
+  | implicitKeyNode | implicitKeyEmpty =>
+    have hk := (invTImplicitKey ‹TImplicitKey _ _ _›).1
+    cases ‹GLit ':' _ _›
+    exact absurd (hk.subset (a := ':') (by simp)) (by decide)
+  | explicit | explicitEmpty =>
+    cases ‹GLit '?' _ _›
+    exact absurd ‹BlockQuestionAt _› (by decide)
+  | emptyKeyNode | emptyKeyEmpty => cases ‹GLit ':' _ _›
+
+lemma blockQuiet {t : SurfPos} {ev : List Event} (h : TBlockNode 0 .blockIn q0 t ev) : ev = [] := by
+  cases h with
+  | emptyNode => rfl
+  | flowInBlock =>
+    cases sep ‹SSeparate 0 .flowOut _ _›
+    exact flowQuiet ‹TFlowNode _ _ _ _ _›
+  | blockMap =>
+    cases entries ‹TOpt _ _ _ _› ‹SSLComments _ _›
+    exact (no_map ‹TBlockMapEntries _ _ _ _›).elim
+  | blockSeq =>
+    cases entries ‹TOpt _ _ _ _› ‹SSLComments _ _›
+    generalize seqSpaces 0 .blockIn + _ = n at *
+    cases ‹TBlockSeqEntries _ _ _ _› <;> cases ‹SIndent _ _ _› <;> cases ‹GLit '-' _ _›
+  | blockLiteral | blockFolded =>
+    have hs := sep ‹SSeparate 0 .blockIn _ _›
+    cases ‹TOpt _ _ _ _› with
+    | none => cases hs; first | cases ‹SCLLiteral _ _ _› | cases ‹SCLFolded _ _ _›
+    | some => cases ‹TSeq _ _ _ _ _›; cases hs; exact (props ‹TCNsProperties _ _ _ _ _›).elim
+
+lemma no_doc {t : SurfPos} {ev : List Event} (h : TOpt TLAnyDocument q0 t ev) : ev = [] := by
+  cases h with
+  | none => rfl
+  | some =>
+    cases ‹TLAnyDocument _ _ _› with
+    | bare => cases ‹TLBareDocument _ _ _›; exact blockQuiet ‹TBlockNode _ _ _ _ _›
+    | explicit => cases ‹TLExplicitDocument _ _ _›; cases ‹SCDirectivesEnd _ _›
+    | directive =>
+      cases ‹TLDirectiveDocument _ _ _›
+      have key : ∀ {x : SurfPos} {e : List Event}, TLDirective q0 x e → False := fun h => by
+        obtain ⟨hd, _⟩ := h
+        cases hd
+      cases ‹TLDirectiveRun _ _ _› with
+      | plain _ _ _ hp => cases hp with | mk _ _ _ _ _ h _ => exact (key h.1).elim
+      | yaml _ _ _ _ _ _ _ h₁ h₂ _ =>
+        cases h₁ with
+        | nil => exact (key h₂.1).elim
+        | cons _ _ _ _ _ h _ => exact (key h.1).elim
+
+lemma noExplicitAtSuffix {a b : SurfPos} {ev : List Event}
+    (hs : a.chars <:+ q0.chars) (h : TLExplicitDocument a b ev) : False := by
+  cases h
+  cases ‹SCDirectivesEnd _ _›
+  rcases hs with ⟨pre, he⟩
+  have hc := congrArg (fun cs : List Char => cs.count '-') he
+  simp [q0, List.count_append, List.count_cons] at hc <;> omega
+
+lemma quietStream {a b : SurfPos} {ev : List Event}
+    (h : TLYamlStream a b ev) (ha : a = q0) : ev = [] := by
+  induction h with
+  | single s s₁ s₂ s' e₁ e₂ hp hd hs =>
+    subst s
+    cases prefix_eq (.cons _ _ _ hp (.nil _))
+    have h2 := (Inv.topt (fun _ _ _ h => invAny h) hd).1
+    have he := (tstar_suffix_nil hs (fun hh => (by decide : '.' ∉ q0.chars) (h2.subset hh))).2
+    simp [no_doc hd, he]
+  | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ ih =>
+    subst s
+    have h1 := (invStream h0).1
+    cases hs1 with
+    | mk _ _ _ _ _ h1s _ => exact ((by decide : '.' ∉ q0.chars) (h1.subset (suffix_dot h1s))).elim
+  | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp hd hs ih =>
+    subst s
+    have h2 := (invComments hp).1.trans (invStream h0).1
+    cases hd with
+    | some _ _ _ he => exact (noExplicitAtSuffix h2 he).elim
+    | none =>
+      have he := (tstar_suffix_nil hs (fun hh => (by decide : '.' ∉ q0.chars) (h2.subset hh))).2
+      simp [ih rfl, he]
+
+/-- Every grammar reading is well formed on the formerly ambiguous input. -/
+lemma regression : TraceWellFormed "?- *x" := by
+  rintro ev ⟨_, h⟩
+  rw [quietStream h rfl]
+  exact trivial
+
+example : BlockQuestionAt ⟨[], 1⟩ := by decide
+example : BlockQuestionAt ⟨[' ', '-', ' ', 'a'], 1⟩ := by decide
+example : BlockQuestionAt ⟨['\n', 'a'], 1⟩ := by decide
+example : BlockQuestionAt ⟨['\r', '\n', 'a'], 1⟩ := by decide
+example : ¬ BlockQuestionAt ⟨['\t', 'a'], 1⟩ := by decide
+example : ¬ BlockQuestionAt ⟨['-', ' ', '*', 'x'], 1⟩ := by decide
+
+end BlockQuestionAliasRegression
 
 end Tests.AdversarialInstantiation
 

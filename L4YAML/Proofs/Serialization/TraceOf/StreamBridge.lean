@@ -1492,6 +1492,43 @@ lemma noTabAt_of_scanKey {s s' : ScannerState} {sp' : SurfPos} (h_nf : s.inFlow 
     exact L4YAML.Proofs.PreprocessIndentStable.scanKey_peek_ne_tab h_nf hk
       (L4YAML.Proofs.ScalarProduction.corr_peek_head hc)
 
+/-- The block-key lookahead is paid by the dispatch that takes `?`. -/
+lemma blockQuestionAt_of_dispatch {s s' : ScannerState} {sp sp' : SurfPos}
+    (h_nf : s.inFlow = false) (h_dispatch : scanNextToken_dispatchBlockIndicators s '?' = .ok (some s'))
+    (hcorr : ScannerSurfCorr s sp) (h_lit : GLit '?' sp sp')
+    (hcorr' : ScannerSurfCorr s' sp') : BlockQuestionAt sp' := by
+  have hk := L4YAML.Proofs.StreamAccum.dispatchBlock_question_scanKey h_dispatch
+  refine ⟨noTabAt_of_scanKey h_nf hk hcorr', ?_⟩
+  have hcand : isKeyCandidate s = true := by
+    unfold scanNextToken_dispatchBlockIndicators at h_dispatch
+    simp only [Bind.bind, Except.bind, Pure.pure, Except.pure,
+      show (('?' : Char) == '-') = false from by decide, Bool.false_and,
+      show (('?' : Char) == '?') = true from by decide, Bool.true_and,
+      show (('?' : Char) == ':') = false from by decide,
+      Bool.false_eq_true, ite_false] at h_dispatch
+    split at h_dispatch
+    · rename_i h
+      simp only [Bool.and_eq_true] at h
+      first | exact h.1 | exact h.1.1
+    · cases h_dispatch
+  cases h_lit with
+  | mk rest col =>
+    cases rest with
+    | nil => rfl
+    | cons c tail =>
+      have hp : s.peekAt? 1 = some c := by
+        unfold ScannerState.peekAt?
+        have hlt : s.offset < s.inputEnd := by
+          rw [hcorr.end_eq]
+          exact match hcorr.chars_from with | .cons _ h _ _ _ _ => h
+        rw [peekAtLoop_step hlt]
+        have ht := chars_from_cons_tail hcorr.chars_from
+        have hlt' : (String.Pos.Raw.next s.input ⟨s.offset⟩).byteIdx < s.inputEnd := by
+          rw [hcorr.end_eq]
+          exact match ht with | .cons _ h _ _ _ _ => h
+        exact peekAtLoop_cons hlt' ht
+      simpa [isKeyCandidate, hp, h_nf, Option.all] using hcand
+
 /-- **`?`**, the first block-indicator step on this side.  The S side has no park of its own for the
 explicit key: `question_open_map` parks it in `pendingMapValue k`, closed through `[191]`'s key slot
 (`explicitEmpty` over `TBlockIndented.node`).  `scanKey` pushes `blockMappingStart` (when it opens the
@@ -1512,7 +1549,7 @@ lemma question_step {P : SurfPos → List Event → Prop} {k : Nat} {sp_start sp
   obtain ⟨sp', h_lit, hcorr'⟩ :=
     L4YAML.Proofs.StreamAccum.dispatchBlockKey_full_prod _ sp_ind hcorr hpeek h_dispatch
   have hk := L4YAML.Proofs.StreamAccum.dispatchBlock_question_scanKey h_dispatch
-  have h_tab := noTabAt_of_scanKey h_nf hk hcorr'
+  have h_q := blockQuestionAt_of_dispatch h_nf h_dispatch hcorr h_lit hcorr'
   have key : ∀ (t : ScannerState) (v : YamlToken), tokenEvent v = none → v ≠ .documentStart →
       (∀ h pfx, v ≠ .tagDirective h pfx) → ∀ e, goOut t.tokens.toList [] = (e, []) →
       goOut (t.emit v).tokens.toList [] = (e, []) := by
@@ -1532,7 +1569,7 @@ lemma question_step {P : SurfPos → List Event → Prop} {k : Nat} {sp_start sp
     · exact key _ .key rfl (by simp) (by simp) _ hS.events
   exact ⟨sp', h_lit, hcorr', ⟨hS.stream, hev⟩,
     .pendingKey _ _ k _ _ (fun sp_mid ev_n h =>
-      h_route _ _ (.explicitEmpty k _ _ _ _ h_lit h_tab h)) h_floor h_next ((L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives h_dispatch).trans h_nd)
+      h_route _ _ (.explicitEmpty k _ _ _ _ h_lit h_q h)) h_floor h_next ((L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives h_dispatch).trans h_nd)
       (by have := L4YAML.Proofs.StreamAccum.glit_col h_lit; omega)
       (L4YAML.Proofs.PreprocessIndentStable.scanKey_simpleKeyAllowed hk) (not_nodeLast_scanKey hk)⟩
 
