@@ -44063,6 +44063,558 @@ def testGap (state : IO.Ref TestCollector) : IO Unit := do
   check state "P732 G1 the twin of the widened DashTab holds at one roster row" P732.g1
   check state "P732 G2 gap lines before the barred line: six refused with the tab constructor, nine controls" P732.g2
 end P732Test
+namespace P734
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open P265 (StreamX)
+open P716 (Dead In White)
+open P732 (Tail Start Blank InCm)
+
+/-! Item 734: item 732's cut over the entry's own line.  Behind the `-`, a line of letters, digits
+and white space with an optional comment (`Line`), then item 732's `Tail`: the entry's body and the
+sequence still end at a line start of the `Tail` (`body_end`, `entries_end`), and no member reads
+the widened `DashTab` (`outside`).  No premise is spent. -/
+
+/-- The rest of the `-`'s line: letters, digits and white space up to the line feed and `G`, or up
+to a `#` behind a white character, whose comment runs to the line feed and `G`. -/
+inductive Line (G : List Char) : List Char → Prop where
+  | nl : Line G ('\n' :: G)
+  | al {c : Char} {r : List Char} : c.isAlphanum = true → Line G r → Line G (c :: r)
+  | wh {c : Char} {r : List Char} : (c = ' ' ∨ c = '\t') → Line G r → Line G (c :: r)
+  | cm {c : Char} (t : List Char) : (c = ' ' ∨ c = '\t') → (∀ d ∈ t, isLineBreakBool d = false) →
+      Line G (c :: '#' :: (t ++ '\n' :: G))
+
+/-- Inside the `-`'s line. -/
+def Mid (G : List Char) (x : SurfPos) : Prop := 0 < x.col ∧ Line G x.chars
+
+/-- A letter or digit is ahead behind white space. -/
+def Word (x : SurfPos) : Prop :=
+  ∃ W a r, x.chars = W ++ a :: r ∧ White W ∧ a.isAlphanum = true
+
+/-- Inside the `-`'s line, or in the white lead of a comment or gap line. -/
+abbrev MB (j : Nat) (G : List Char) (x : SurfPos) : Prop := Mid G x ∨ Blank j x
+
+variable {input : String} {G : List Char} {j n : Nat} {x y t : SurfPos}
+
+lemma mid_head {ch : Char} {rest : List Char} {col : Nat} (hG : Tail j G)
+    (h : Mid G ⟨ch :: rest, col⟩) :
+    ((ch = ' ' ∨ ch = '\t') ∧ MB j G ⟨rest, col + 1⟩) ∨
+      (ch.isAlphanum = true ∧ Mid G ⟨rest, col + 1⟩) ∨ (ch = '\n' ∧ rest = G) := by
+  obtain ⟨-, h⟩ := h
+  simp only at h
+  cases h with
+  | nl => exact .inr (.inr ⟨rfl, rfl⟩)
+  | al ha hr => exact .inr (.inl ⟨ha, by simp, hr⟩)
+  | wh hw hr => exact .inl ⟨hw, .inl ⟨by simp, hr⟩⟩
+  | cm t hw ht =>
+    refine .inl ⟨hw, .inr ⟨[], '#' :: t, G, by simp, P716.white_nil, .inr rfl, ?_, hG⟩⟩
+    intro d hd
+    rcases List.mem_cons.1 hd with rfl | hd
+    · decide
+    · exact ht d hd
+
+lemma mid_ne {ch : Char} {rest : List Char} {col : Nat} (h : Mid G ⟨ch :: rest, col⟩)
+    (h1 : ch.isAlphanum = false) (h2 : ch ≠ ' ') (h3 : ch ≠ '\t') (h4 : ch ≠ '\n') : False := by
+  obtain ⟨-, h⟩ := h
+  simp only at h
+  cases h with
+  | nl => exact h4 rfl
+  | al ha => rw [h1] at ha; cases ha
+  | wh hw => exact hw.elim h2 h3
+  | cm t hw => exact hw.elim h2 h3
+
+lemma mb_ne {ch : Char} {rest : List Char} {col : Nat} (h : MB j G ⟨ch :: rest, col⟩)
+    (h1 : ch.isAlphanum = false) (h2 : ch ≠ ' ') (h3 : ch ≠ '\t') (h4 : ch ≠ '\n')
+    (h5 : ch ≠ '#') : False :=
+  h.elim (fun h => mid_ne h h1 h2 h3 h4) (fun h => P732.blank_ne h h2 h3 h5 h4)
+
+lemma mid_white (hG : Tail j G) (h : SSWhite x y) (hm : Mid G x) : MB j G y := by
+  cases h with
+  | space rest col =>
+    rcases mid_head hG hm with ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩
+    · exact h
+    · exact absurd h (by decide)
+    · exact absurd h (by decide)
+  | tab rest col =>
+    rcases mid_head hG hm with ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩
+    · exact h
+    · exact absurd h (by decide)
+    · exact absurd h (by decide)
+
+lemma mb_white (hG : Tail j G) (h : SSWhite x y) (hm : MB j G x) : MB j G y :=
+  hm.elim (mid_white hG h) (fun hb => .inr (P732.blank_white h hb))
+
+lemma mb_whites (hG : Tail j G) (h : GStar SSWhite x y) (hm : MB j G x) : MB j G y := by
+  induction h with
+  | nil => exact hm
+  | cons _ _ _ h1 _ ih => exact ih (mb_white hG h1 hm)
+
+lemma mb_sil (hG : Tail j G) (h : SSeparateInLine x y) (hm : MB j G x) : MB j G y := by
+  cases h with
+  | whites _ _ hp =>
+    cases hp; exact mb_whites hG ‹GStar SSWhite _ _› (mb_white hG ‹SSWhite _ _› hm)
+  | startOfLine => exact hm
+
+lemma mb_indent (hG : Tail j G) (h : SIndent n x y) (hm : MB j G x) : MB j G y := by
+  induction h with
+  | zero => exact hm
+  | succ n rest col s' _ ih => exact ih (mb_white hG (.space rest col) hm)
+
+/-- A break inside the `-`'s line, or in a comment's lead, ends at a line start of the `Tail`. -/
+lemma mb_break (hG : Tail j G) (hm : MB j G x) (h : SBBreak x y) : Start j y := by
+  rcases hm with hm | hm
+  · cases h with
+    | crLf => exact (mid_ne hm (by decide) (by decide) (by decide) (by decide)).elim
+    | cr => exact (mid_ne hm (by decide) (by decide) (by decide) (by decide)).elim
+    | lf rest col =>
+      rcases mid_head hG hm with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩
+      · exact absurd h (by decide)
+      · exact absurd h (by decide)
+      · subst h; exact ⟨rfl, hG⟩
+  · exact P732.inCm_break h (P732.blank_inCm hm)
+
+lemma mb_bcomment (hG : Tail j G) (hm : MB j G x) (h : SBComment x y) : Start j y := by
+  cases h with
+  | «break» _ _ h => exact mb_break hG hm h
+  | eof =>
+    rcases hm with ⟨-, hm⟩ | ⟨W, t, G', e, -⟩
+    · cases hm
+    · simp at e
+
+lemma word_white (h : SSWhite x y) (hw : Word x) : Word y := by
+  obtain ⟨W, a, r, e, hW, ha⟩ := hw
+  cases W with
+  | nil => simp only [List.nil_append] at e; cases h <;> (cases e; exact absurd ha (by decide))
+  | cons b W =>
+    refine ⟨W, a, r, ?_, fun z hz => hW z (by simp [hz]), ha⟩
+    cases h <;> (simp at e; exact e.2)
+
+lemma word_whites (h : GStar SSWhite x y) (hw : Word x) : Word y := by
+  induction h with
+  | nil => exact hw
+  | cons _ _ _ h1 _ ih => exact ih (word_white h1 hw)
+
+lemma word_sil (h : SSeparateInLine x y) (hw : Word x) : Word y := by
+  cases h with
+  | whites _ _ hp => cases hp; exact word_whites ‹GStar SSWhite _ _› (word_white ‹SSWhite _ _› hw)
+  | startOfLine => exact hw
+
+lemma word_ne {ch : Char} {rest : List Char} {col : Nat} (h : Word ⟨ch :: rest, col⟩)
+    (h1 : ch.isAlphanum = false) (h2 : ch ≠ ' ') (h3 : ch ≠ '\t') : False := by
+  obtain ⟨W, a, r, e, hW, ha⟩ := h
+  cases W with
+  | nil => simp at e; obtain ⟨rfl, -⟩ := e; rw [h1] at ha; cases ha
+  | cons b W => simp at e; obtain ⟨rfl, -⟩ := e; exact (hW ch (by simp)).elim h2 h3
+
+lemma word_no_bcomment (hw : Word x) (h : SBComment x y) : False := by
+  cases h with
+  | «break» _ _ h => cases h <;> exact word_ne hw (by decide) (by decide) (by decide)
+  | eof => obtain ⟨W, a, r, e, -⟩ := hw; simp at e
+
+/-- Comment lines from inside the `-`'s line end at a line start of the `Tail`, and no letter or
+digit is ahead of them. -/
+lemma mid_ssl (hG : Tail j G) (hm : Mid G x) (h : SSLComments x t) : Start j t ∧ ¬ Word x := by
+  cases h with
+  | withComment _ s₁ _ hsb hst =>
+    have h1 : Start j s₁ ∧ ¬ Word x := by
+      cases hsb with
+      | noSep => exact ⟨mb_bcomment hG (.inl hm) ‹SBComment _ _›, fun hw =>
+          word_no_bcomment hw ‹SBComment _ _›⟩
+      | withSep =>
+        have hu := mb_sil hG ‹SSeparateInLine _ _› (.inl hm)
+        cases ‹GOpt SCNbCommentText _ _› with
+        | some _ ht =>
+          refine ⟨?_, fun hw => ?_⟩
+          · rcases hu with hu | hu
+            · cases ht; exact (mid_ne hu (by decide) (by decide) (by decide) (by decide)).elim
+            · exact P732.inCm_bcomment ‹SBComment _ _› (P732.blank_text (.some _ _ ht) hu)
+          · have := word_sil ‹SSeparateInLine _ _› hw
+            cases ht; exact word_ne this (by decide) (by decide) (by decide)
+        | none =>
+          exact ⟨mb_bcomment hG hu ‹SBComment _ _›, fun hw =>
+            word_no_bcomment (word_sil ‹SSeparateInLine _ _› hw) ‹SBComment _ _›⟩
+    exact ⟨P732.start_comments h1.1 hst, h1.2⟩
+  | startOfLine => exact absurd hm.1 (by simp)
+
+lemma mid_sep {c : YamlContext} (hG : Tail j G) (hn : j < n) (hm : Mid G x)
+    (h : SSeparate n c x y) : MB j G y := by
+  have lines : ∀ {y}, SSeparateLines n x y → MB j G y := by
+    intro y h
+    cases h with
+    | commented =>
+      exact .inr (P732.start_prefix (mid_ssl hG hm ‹SSLComments _ _›).1 hn ‹SFlowLinePrefix n _ _›)
+    | inline => exact mb_sil hG ‹SSeparateInLine _ _› (.inl hm)
+  cases c
+  all_goals first | exact lines h | exact mb_sil hG h (.inl hm)
+
+lemma mid_nsChar {ch : Char} {rest : List Char} {col : Nat} (hG : Tail j G)
+    (h : Mid G ⟨ch :: rest, col⟩) (hc : isNsChar ch) : Mid G ⟨rest, col + 1⟩ := by
+  obtain ⟨hw, hb⟩ := nsChar_facts hc
+  rcases mid_head hG h with ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩
+  · exact (hw h).elim
+  · exact h
+  · exact (hb (.inl h)).elim
+
+lemma mid_plainChar {c : YamlContext} (hG : Tail j G) (h : SNsPlainChar c x y) (hm : Mid G x) :
+    Mid G y := by
+  cases h with
+  | safe => exact mid_nsChar hG hm (plainSafe_nsChar ‹isNsPlainSafe _ _›)
+  | colonSafe => exact (mid_ne hm (by decide) (by decide) (by decide) (by decide)).elim
+
+/-- The in-line entries of a plain scalar stay inside the `-`'s line: a `#` is read only directly
+behind a plain character, and the line has none there. -/
+lemma mid_entries {c : YamlContext} (hG : Tail j G) (h : GStar (SNbNsPlainInLineEntry c) x y)
+    (hm : Mid G x) : Mid G y := by
+  induction h with
+  | nil => exact hm
+  | cons _ _ _ h1 _ ih =>
+    apply ih
+    cases h1 with
+    | mk =>
+      rcases mb_whites hG ‹GStar SSWhite _ _› (.inl hm) with h | h
+      · exact mid_plainChar hG ‹SNsPlainChar _ _ _› h
+      · exact (P732.blank_plainChar ‹SNsPlainChar _ _ _› h).elim
+    | hash =>
+      cases ‹GLit '#' _ _›
+      exact (mid_ne hm (by decide) (by decide) (by decide) (by decide)).elim
+
+lemma mid_oneLine {c : YamlContext} (hG : Tail j G) (h : SNsPlainOneLine c x y) (hm : Mid G x) :
+    Mid G y := by
+  cases h
+  apply mid_entries hG ‹GStar _ _ _›
+  cases ‹SNsPlainFirst _ _ _› with
+  | nonIndicator => exact mid_nsChar hG hm (plainSafe_nsChar ‹isNsPlainSafe _ _›)
+  | dashSafe => exact (mid_ne hm (by decide) (by decide) (by decide) (by decide)).elim
+  | colonSafe => exact (mid_ne hm (by decide) (by decide) (by decide) (by decide)).elim
+  | questionSafe => exact (mid_ne hm (by decide) (by decide) (by decide) (by decide)).elim
+
+lemma mid_plain {c : YamlContext} (hG : Tail j G) (hn : j < n ∨ c = .blockKey ∨ c = .flowKey)
+    (hm : Mid G x) (h : SNsPlain n c x y) : Mid G y := by
+  have multi : ∀ {y}, j < n → SNsPlainMultiLine n c x y → Mid G y := by
+    intro y hn h
+    cases h
+    have h1 := mid_oneLine hG ‹SNsPlainOneLine _ _ _› hm
+    cases ‹GStar (SSNsPlainNextLine n c) _ _› with
+    | nil => exact h1
+    | cons _ _ _ hl _ =>
+      cases hl
+      have h2 := P732.start_empties
+        (mb_break hG (mb_whites hG ‹GStar SSWhite _ _› (.inl h1)) ‹SBBreak _ _›)
+        ‹GStar (SLEmpty n .flowIn) _ _›
+      exact (P732.blank_plainChar ‹SNsPlainChar _ _ _›
+        (P732.start_prefix h2 hn ‹SFlowLinePrefix n _ _›)).elim
+  cases c
+  all_goals first
+    | exact mid_oneLine hG h hm
+    | (rcases hn with hn | hn | hn
+       · exact multi hn h
+       · cases hn
+       · cases hn)
+
+lemma mid_flow {c : YamlContext} {ev : List Event} (hG : Tail j G)
+    (hn : j < n ∨ c = .blockKey ∨ c = .flowKey) (hm : Mid G x) (h : TFlowNode n c x y ev) :
+    Mid G y := by
+  have ne : ∀ {ch : Char} {rest : List Char} {col : Nat}, x = ⟨ch :: rest, col⟩ →
+      ch.isAlphanum = false → ch ≠ ' ' → ch ≠ '\t' → ch ≠ '\n' → False := by
+    intro ch rest col e h1 h2 h3 h4; subst e; exact mid_ne hm h1 h2 h3 h4
+  have props : ∀ {m : Nat} {y : SurfPos} {e : List Event}, TCNsProperties m c x y e → False := by
+    intro m y e h
+    rcases props_head h with ⟨r, cl, rfl⟩ | ⟨r, cl, rfl⟩ <;>
+      exact ne rfl (by decide) (by decide) (by decide) (by decide)
+  cases h with
+  | alias =>
+    cases ‹TCNsAliasNode _ _ _›.1
+    exact (ne rfl (by decide) (by decide) (by decide) (by decide)).elim
+  | propsContent => exact (props ‹TCNsProperties _ _ _ _ _›).elim
+  | propsEmpty => exact (props ‹TCNsProperties _ _ _ _ _›).elim
+  | content =>
+    cases ‹TFlowContent _ _ _ _ _› with
+    | plain => exact mid_plain hG hn hm ‹SNsPlain _ _ _ _›
+    | flowSeq =>
+      cases ‹TFlowSequence _ _ _ _ _› <;> cases ‹GLit '[' x _› <;>
+        exact (ne rfl (by decide) (by decide) (by decide) (by decide)).elim
+    | flowMap =>
+      cases ‹TFlowMapping _ _ _ _ _› <;> cases ‹GLit '{' x _› <;>
+        exact (ne rfl (by decide) (by decide) (by decide) (by decide)).elim
+    | singleQ =>
+      cases ‹SCSingleQuoted _ _ _ _›; cases ‹GLit '\'' x _›
+      exact (ne rfl (by decide) (by decide) (by decide) (by decide)).elim
+    | doubleQ =>
+      cases ‹SCDoubleQuoted _ _ _ _›; cases ‹GLit '"' x _›
+      exact (ne rfl (by decide) (by decide) (by decide) (by decide)).elim
+
+/-- No block mapping entry starts inside the `-`'s line or in a comment's lead: the line holds no
+`?` and no `:`. -/
+lemma mb_no_entry {ev : List Event} (hG : Tail j G) (hm : MB j G x)
+    (h : TBlockMapEntry n x y ev) : False := by
+  have key : ∀ {u v : SurfPos} {e : List Event}, TImplicitKey x u e → GLit ':' u v → False := by
+    intro u v e hk hl
+    have hu : MB j G u := by
+      cases hk with
+      | jsonKey =>
+        rcases hm with hm | hm
+        · have h1 := mid_flow hG (.inr (.inl rfl)) hm ‹TFlowNode _ _ _ _ _›
+          cases ‹GOpt SSeparateInLine _ _› with
+          | none => exact .inl h1
+          | some _ hs => exact mb_sil hG hs (.inl h1)
+        · exact (P732.blank_no_flow hm ‹TFlowNode _ _ _ _ _›).elim
+      | yamlKey =>
+        rcases hm with hm | hm
+        · have h1 := mid_plain hG (.inr (.inl rfl)) hm ‹SNsPlain _ _ _ _›
+          cases ‹GOpt SSeparateInLine _ _› with
+          | none => exact .inl h1
+          | some _ hs => exact mb_sil hG hs (.inl h1)
+        · exact (P732.blank_no_plain hm ‹SNsPlain _ _ _ _›).elim
+    cases hl
+    exact mb_ne hu (by decide) (by decide) (by decide) (by decide) (by decide)
+  cases h with
+  | explicit | explicitEmpty =>
+    cases ‹GLit '?' x _›
+    exact mb_ne hm (by decide) (by decide) (by decide) (by decide) (by decide)
+  | emptyKeyNode | emptyKeyEmpty =>
+    cases ‹GLit ':' x _›
+    exact mb_ne hm (by decide) (by decide) (by decide) (by decide) (by decide)
+  | implicitKeyNode | implicitKeyEmpty => exact key ‹TImplicitKey x _ _› ‹GLit ':' _ _›
+
+/-- A block node behind the `-`, of indentation above `j`, with a letter or digit ahead, ends at a
+line start of the `Tail`. -/
+lemma node_end {c : YamlContext} {ev : List Event} (hG : Tail j G) (hn : j < n) (hm : Mid G x)
+    (hx : Word x) (h : TBlockNode n c x t ev) : Start j t := by
+  have nossl : ∀ {u : SurfPos}, SSLComments x u → False :=
+    fun h => (mid_ssl hG hm h).2 hx
+  have props : ∀ {u v : SurfPos} {e : List Event}, MB j G u → TCNsProperties n c u v e → False := by
+    intro u v e hu h
+    rcases hu with hu | hu
+    · rcases props_head h with ⟨r, cl, rfl⟩ | ⟨r, cl, rfl⟩ <;>
+        exact mid_ne hu (by decide) (by decide) (by decide) (by decide)
+    · exact P732.blank_no_props hu h
+  have opt1 : ∀ {u : SurfPos} {e : List Event},
+      TOpt (TSeq (Lift (SSeparate n c)) (TCNsProperties n c)) x u e → u = x := by
+    intro u e hp
+    cases hp with
+    | none => rfl
+    | some =>
+      cases ‹TSeq _ _ _ _ _›
+      obtain ⟨hi, _⟩ := ‹Lift _ _ _ _›
+      exact (props (mid_sep hG hn hm hi) ‹TCNsProperties _ _ _ _ _›).elim
+  cases h with
+  | emptyNode => exact (nossl ‹SSLComments _ _›).elim
+  | blockSeq => cases opt1 ‹TOpt _ _ _ _›; exact (nossl ‹SSLComments _ _›).elim
+  | blockMap => cases opt1 ‹TOpt _ _ _ _›; exact (nossl ‹SSLComments _ _›).elim
+  | flowInBlock =>
+    rcases mid_sep hG hn hm ‹SSeparate n .flowOut _ _› with h1 | h1
+    · exact (mid_ssl hG (mid_flow hG (.inl hn) h1 ‹TFlowNode _ _ _ _ _›) ‹SSLComments _ _›).1
+    · exact (P732.blank_no_flow h1 ‹TFlowNode _ _ _ _ _›).elim
+  | blockLiteral | blockFolded =>
+    have h1 := mid_sep hG hn hm ‹SSeparate n c _ _›
+    cases ‹TOpt _ _ _ _› with
+    | some =>
+      cases ‹TSeq _ _ _ _ _›
+      exact (props h1 ‹TCNsProperties _ _ _ _ _›).elim
+    | none =>
+      first
+        | (cases ‹SCLLiteral _ _ _›
+           exact (mb_ne h1 (by decide) (by decide) (by decide) (by decide) (by decide)).elim)
+        | (cases ‹SCLFolded _ _ _›
+           exact (mb_ne h1 (by decide) (by decide) (by decide) (by decide) (by decide)).elim)
+
+/-- **The second cut over the entry's line**: the body of an entry whose `-` stands at column
+`n ≥ j` ends at a line start of the `Tail`. -/
+lemma body_end {c : YamlContext} {ev : List Event} (hG : Tail j G) (hn : j ≤ n) (hm : Mid G x)
+    (hx : Word x) (h : TBlockIndented n c x t ev) : Start j t := by
+  cases h with
+  | compactSeq =>
+    have h1 := mb_indent hG ‹SIndent _ _ _› (.inl hm)
+    cases ‹TCompactSeq _ _ _ _›; cases ‹GLit '-' _ _›
+    exact (mb_ne h1 (by decide) (by decide) (by decide) (by decide) (by decide)).elim
+  | compactMap =>
+    cases ‹TCompactMap _ _ _ _›
+    exact (mb_no_entry hG (mb_indent hG ‹SIndent _ _ _› (.inl hm)) ‹TBlockMapEntry _ _ _ _›).elim
+  | node => exact node_end hG (Nat.lt_succ_of_le hn) hm hx ‹TBlockNode _ _ _ _ _›
+  | empty => exact ((mid_ssl hG hm ‹SSLComments _ _›).2 hx).elim
+
+/-- The stop `q` is a `-`, spaces, a letter or digit, the rest of a `Line`, then a `Tail` whose
+barred line's spaces do not pass the `-`'s column. -/
+def At (j : Nat) (q : SurfPos) (G : List Char) : Prop :=
+  ∃ a c r, q.chars = '-' :: (List.replicate (a + 1) ' ' ++ c :: r) ∧ c.isAlphanum = true ∧
+    Line G r ∧ j ≤ q.col ∧ Tail j G
+
+/-- The surface reading. -/
+def DashTab (input : String) : Prop :=
+  ∃ sp j G, SLDocumentPrefix ⟨input.toList, 0⟩ sp ∧ sp.col = 0 ∧ At j (skipSep sp) G
+
+lemma line_word : ∀ {w : List Char}, (∀ c ∈ w, c.isAlphanum = true) → Line G (w ++ '\n' :: G)
+  | [], _ => .nl
+  | c :: w, h => .al (h c (by simp)) (line_word fun d hd => h d (by simp [hd]))
+
+/-- Item 732's reading is the one whose line is one word. -/
+lemma of_732 (h : P732.DashTab input) : DashTab input := by
+  obtain ⟨sp, j, G, hp, hc, a, w, hq, hw, hal, hj, hG⟩ := h
+  cases w with
+  | nil => exact (hw rfl).elim
+  | cons c w =>
+    exact ⟨sp, j, G, hp, hc, a, c, w ++ '\n' :: G, by simpa using hq, hal c (by simp),
+      line_word fun d hd => hal d (by simp [hd]), hj, hG⟩
+
+lemma rep_word (i : Nat) {c : Char} {r : List Char} (hc : c.isAlphanum = true) :
+    Word ⟨List.replicate i ' ' ++ c :: r, n⟩ :=
+  ⟨List.replicate i ' ', c, r, rfl, fun _ hz => .inl (List.eq_of_mem_replicate hz), hc⟩
+
+lemma rep_line : ∀ (i : Nat) {r : List Char}, Line G r → Line G (List.replicate i ' ' ++ r)
+  | 0, _, h => by simpa using h
+  | i + 1, _, h => by
+    simp only [List.replicate_succ, List.cons_append]; exact .wh (.inl rfl) (rep_line i h)
+
+/-- **The resumption**: the sequence at the `-` has one entry and ends at a line start of the
+`Tail`. -/
+lemma entries_end {q s : SurfPos} {ev : List Event} (hA : At j q G) (hI : In input q s)
+    (h : TBlockSeqEntries q.col s t ev) : Start j t := by
+  obtain ⟨a, c, r, hq, hc, hl, hj, hG⟩ := hA
+  have key : ∀ {u v : SurfPos}, SIndent q.col s u → GLit '-' u v → Mid G v ∧ Word v := by
+    intro u v hi hl'
+    have := P716.stop_of_skip hI (sindent_skip hi) (by cases hl'; simp [SepStop])
+    subst this
+    cases hl'
+    simp only [List.cons.injEq, true_and] at hq
+    subst hq
+    exact ⟨⟨by simp, rep_line (a + 1) (.al hc hl)⟩, rep_word (a + 1) hc⟩
+  cases h with
+  | single =>
+    obtain ⟨hm, hx⟩ := key ‹SIndent _ _ _› ‹GLit '-' _ _›
+    exact body_end hG hj hm hx ‹TBlockIndented _ _ _ _ _›
+  | cons =>
+    obtain ⟨hm, hx⟩ := key ‹SIndent _ _ _› ‹GLit '-' _ _›
+    exact (P732.start_no_seq (body_end hG hj hm hx ‹TBlockIndented _ _ _ _ _›)
+      ‹TBlockSeqEntries _ _ _ _›).elim
+
+lemma at_dash {q : SurfPos} (hA : At j q G) : P724.Dash q := by
+  obtain ⟨a, c, r, hq, -⟩ := hA
+  exact ⟨_, hq, fun d hd => by simp [List.replicate_succ] at hd; subst hd; decide⟩
+
+/-- Item 732's invariant, from its two uses of the stop: a `-` there, and a sequence there ending
+at a line start of the `Tail`. -/
+lemma inv {q : SurfPos} (hd : P724.Dash q)
+    (hend : ∀ {s t : SurfPos} {ev : List Event}, In input q s → TBlockSeqEntries q.col s t ev →
+      Start j t)
+    (hseed : ∀ {s₁ : SurfPos}, SLDocumentPrefix ⟨input.toList, 0⟩ s₁ →
+      (∃ q', Dead input q' ∧ In input q' s₁) ∨ In input q s₁)
+    {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = ⟨input.toList, 0⟩) :
+    P732.Inv input q j b := by
+  have sfx : ∀ {v u : SurfPos} {e : List Event}, Start j v → TStar TLDocumentSuffix v u e →
+      u = v := by
+    intro v u e hv h
+    cases h with
+    | nil => rfl
+    | cons _ _ _ _ _ h1 _ =>
+      cases h1 with | mk _ _ _ h _ => exact (P732.start_no_marker hv (.inr h)).elim
+  induction h with
+  | single s s₁ s₂ s' e₁ e₂ hp hdoc hs =>
+    subst ha
+    rcases hseed hp with ⟨q', hd', hI⟩ | hI
+    · have hI2 := P716.any hd' hI hdoc
+      cases P716.suffixes hd' hI2 hs
+      exact .inl ⟨q', hd', hI2⟩
+    · rcases P724.docCut hd hI hdoc with hI2 | ⟨s₃, hI2, he⟩
+      · cases P724.suffixes hd hI2 hs
+        exact .inr (.inl hI2)
+      · have hst := hend hI2 he
+        cases sfx hst hs
+        exact .inr (.inr hst)
+  | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ ih =>
+    exfalso
+    cases hs1 with
+    | mk _ _ _ _ _ h1 _ =>
+      cases h1 with
+      | mk _ _ _ h _ =>
+        rcases ih ha with ⟨q', hd', hI⟩ | hI | hst
+        · exact P716.no_docEnd hd' hI h
+        · exact P724.no_docEnd hd hI h
+        · exact P732.start_no_marker hst (.inr h)
+  | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp hdoc hs ih =>
+    rcases ih ha with ⟨q', hd', hI⟩ | hI | hst
+    · have hI2 := hI.comments hd'.2.1 hp
+      cases hdoc with
+      | some _ _ _ h => cases h; exact (P716.no_dirEnd hd' hI2 ‹SCDirectivesEnd _ _›).elim
+      | none => cases P716.suffixes hd' hI2 hs; exact .inl ⟨q', hd', hI2⟩
+    · have hI2 := hI.comments (P724.dash_ne hd) hp
+      cases hdoc with
+      | some _ _ _ h => cases h; exact (P724.no_dirEnd hd hI2 ‹SCDirectivesEnd _ _›).elim
+      | none => cases P724.suffixes hd hI2 hs; exact .inr (.inl hI2)
+    · have hst2 := P732.start_comments hst hp
+      cases hdoc with
+      | some _ _ _ h => cases h; exact (P732.start_no_marker hst2 (.inl ‹SCDirectivesEnd _ _›)).elim
+      | none => cases sfx hst2 hs; exact .inr (.inr hst2)
+
+/-- **No member reads `DashTab`**, the entry's line being any run of letters, digits and white
+space with an optional comment. -/
+lemma outside (h : DashTab input) : ¬ ExactSurfaceLanguage input := by
+  obtain ⟨sp, j, G, hpre, -, hA⟩ := h
+  rintro ⟨ev, col, hs⟩
+  rcases inv (at_dash hA) (fun hI he => entries_end hA hI he) (P724.seed_at hpre (at_dash hA))
+    (.ofStream hs) rfl with ⟨q', hd, hI⟩ | hI | he
+  · exact P716.nonempty_of_skip hd.2.1 hI.skip rfl
+  · exact P716.nonempty_of_skip (P724.dash_ne (at_dash hA)) hI.skip rfl
+  · exact P732.tail_ne he.2 rfl
+
+/-- `DashTab` is inhabited past item 732's: `- a b # c⏎⏎⇥- d`. -/
+lemma dashTab_probe : DashTab "- a b # c\n\n\t- d" :=
+  ⟨⟨"- a b # c\n\n\t- d".toList, 0⟩, 0, "\n\t- d".toList, .comments _ _ (.nil _), rfl, 0, 'a', _,
+    rfl, by decide,
+    .wh (.inl rfl) (.al (by decide) (.cm [' ', 'c'] (.inl rfl) (by decide))), by decide,
+    .line [] [] _ P716.white_nil (.inl rfl) (by decide)
+      (.bar ⟨[], '-', [' ', 'd'], by decide, P716.white_nil, by decide, by decide, by decide⟩)⟩
+
+/-- `- a b # c⏎⏎⇥- d` is outside the language. -/
+lemma probe_outside : ¬ ExactSurfaceLanguage "- a b # c\n\n\t- d" := outside dashTab_probe
+
+/-! The executable twin of `DashTab` (not proved equal to it). -/
+
+/-- The rest of the entry's line: `some G` behind its line feed. -/
+def lineB : Bool → List Char → Option (List Char)
+  | _, [] => none
+  | w, c :: r =>
+    if c == '\n' then some r
+    else if c.isAlphanum then lineB false r
+    else if c == ' ' || c == '\t' then lineB true r
+    else if c == '#' && w then
+      (match r.dropWhile (fun c => !isLineBreakBool c) with
+       | '\n' :: t => some t
+       | _ => none)
+    else none
+/-- The twin of `DashTab`. -/
+def dashTabB (cs : List Char) : Bool :=
+  let cs := match cs with | '\uFEFF' :: r => r | _ => cs
+  let q := skipSep ⟨cs, 0⟩
+  match q.chars with
+  | '-' :: ' ' :: r =>
+    (match r.dropWhile (· == ' ') with
+     | c :: r => c.isAlphanum && (match lineB false r with
+        | some l => P732.tailB q.col (l.length + 1) l
+        | none => false)
+     | [] => false)
+  | _ => false
+
+/-- G1: the twin holds at one row of the four rosters, as items 726 and 732's. -/
+def g1 : Bool := ([P260.probes, P260.gridRows, P260.corpus, P164.allWords].map fun rows =>
+    (rows.filter fun i => dashTabB i.toList).map fun i => (i, P726.ctor i)) ==
+  [[("- a\n\t- b", 0)], [], [], []]
+
+/-- G2: seven inputs with spaces, tabs or a comment on the entry's line read the twin and are
+refused with the tab constructor; four refused with it do not (a `:`, a `#` behind a letter, a
+quote, a comma); neither do two accepted neighbours and one refused with another constructor. -/
+def g2 : Bool := (["- a # c\n\n\t- b", "- a b\n\tc", "- a \n\tb", "- a\tb\n\tc", "- a #c\n\tb",
+    "- a # c: d\n\tb", "- a b # c\n # d\n\te", "- a: b\n\tc", "- a#c\n\tb", "- 'a'\n\tb", "- a, b\n\tc",
+    "- a b\n \tc", "- a # c\n\n \tb", "- a # c\n\t# d"].map fun i =>
+      (dashTabB i.toList, P726.ctor i)) ==
+  List.replicate 7 (true, 0) ++ List.replicate 4 (false, 0) ++ [(false, 99), (false, 36), (false, 99)]
+end P734
+namespace P734Test
+def testLine (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P734 G1 the twin of the DashTab widened on the entry's line holds at one roster row" P734.g1
+  check state "P734 G2 the entry's line: seven refused with the tab constructor read the twin, seven controls do not" P734.g2
+end P734Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -44805,6 +45357,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P728Test.testLand state
   P730Test.testShape state
   P732Test.testGap state
+  P734Test.testLine state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
