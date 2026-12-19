@@ -45278,6 +45278,170 @@ def testWord (state : IO.Ref TestCollector) : IO Unit := do
   check state "P742 G2 the same on 19608 generated inputs: 0 exceptions" P742.g2
   check state "P742 G3 item 738's text inputs all meet the hypotheses" P742.g3
 end P742Test
+namespace P744
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.PreprocessProduction
+
+/-! Item 744: the seed's two steps composed (`two`): behind a block-entry `-`, spaces, a letter or
+digit and a text of letters, digits, spaces and tabs, up to the surface position of the state
+behind the plain scalar.  The text is a hypothesis on surface positions, not yet on the input. -/
+
+/-- The block entry's step keeps the state outside a flow collection. -/
+lemma step_entry_flow {sc s s1 : ScannerState}
+    (hq : scanNextToken_preprocess sc = .ok (some (s, '-')))
+    (hc : isBlockEntryCandidate s = true) (hf : s.inFlow = false)
+    (h : scanNextToken sc = .ok (some s1)) : s1.inFlow = false := by
+  have hpk : s.peek? = some '-' := L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
+  have hS : scanNextToken_dispatchStructural s '-' = .ok none := by
+    have h1 : atDocumentStart s = false := by
+      cases hd : atDocumentStart s
+      · rfl
+      · obtain ⟨-, -, h1, -⟩ := atDocumentStart_decompose hd
+        simp only [isBlockEntryCandidate, h1] at hc
+        exact absurd hc (by decide)
+    have h2 : atDocumentEnd s = false := by
+      cases hd : atDocumentEnd s
+      · rfl
+      · obtain ⟨-, h0, -, -⟩ := atDocumentEnd_decompose hd
+        rw [show s.peekAt? 0 = s.peek? from rfl, hpk] at h0; cases h0
+    simp [scanNextToken_dispatchStructural, hf, h1, h2, pure, Except.pure]
+  unfold scanNextToken at h
+  simp only [bind, Except.bind, pure, Except.pure, hq, hS] at h
+  generalize hs2 : (if s.allowDirectives = true then
+    { s with allowDirectives := false, documentEverStarted := true } else s) = s2 at h
+  have h2 : s2.inFlow = false ∧ isBlockEntryCandidate s2 = true := by
+    split at hs2 <;> subst hs2
+    · exact ⟨hf, hc⟩
+    · exact ⟨hf, hc⟩
+  obtain ⟨hf2, hc2⟩ := h2
+  have hF : ∀ x, scanNextToken_dispatchFlowIndicators s2 '-' = .ok (some x) → False := by
+    intro x hx
+    unfold scanNextToken_dispatchFlowIndicators at hx
+    simp only [bind, Except.bind, pure, Except.pure] at hx
+    split at hx
+    · cases hx
+    · simp only [show ('-' == '[') = false by decide, show ('-' == ']') = false by decide,
+        show ('-' == '{') = false by decide, show ('-' == '}') = false by decide,
+        show ('-' == ',') = false by decide, Bool.false_eq_true, ↓reduceIte] at hx
+      cases hx
+  have hB0 : scanNextToken_dispatchBlockIndicators s2 '-' = .ok none → False := by
+    intro hx
+    unfold scanNextToken_dispatchBlockIndicators at hx
+    simp only [bind, Except.bind, pure, Except.pure, hf2, hc2] at hx
+    simp only [show ('-' == '-' && !false && true) = true by decide, ↓reduceIte] at hx
+    split at hx <;> cases hx
+  have hB1 : ∀ x, scanNextToken_dispatchBlockIndicators s2 '-' = .ok (some x) →
+      x.inFlow = false := by
+    intro x hx
+    have := L4YAML.Proofs.ScannerCorrectness.dispatchBlockIndicators_preserves_flowLevel _ _ _ hx
+    simp only [ScannerState.inFlow, this] at hf2 ⊢
+    exact hf2
+  repeat' split at h
+  all_goals first
+    | (cases h; done)
+    | exact (hF _ ‹_›).elim
+    | exact (hB0 ‹_›).elim
+    | (cases h; exact hB1 _ ‹_›)
+
+/-- A line's text behind the scalar's first character: letters, digits, spaces and tabs. -/
+def Text (W : List Char) : Prop := ∀ d ∈ W, d.isAlphanum = true ∨ d = ' ' ∨ d = '\t'
+
+variable {input : String}
+
+/-- **The seed's two steps, composed, with the text.** -/
+lemma two {s s1 p s2 : ScannerState} {c : Char}
+    (hq : scanNextToken_preprocess (P711.seed input) = .ok (some (s, '-')))
+    (hc : isBlockEntryCandidate s = true)
+    (h : scanNextToken (P711.seed input) = .ok (some s1))
+    (hq1 : scanNextToken_preprocess s1 = .ok (some (p, c))) (hal : c.isAlphanum = true)
+    (h2 : scanNextToken s1 = .ok (some s2))
+    (hA : ∀ x y, ScannerSurfCorr s1 x → ScannerSurfCorr p y →
+      ∃ k, x.chars = List.replicate k ' ' ++ y.chars)
+    (hB : ∀ y z, ScannerSurfCorr p y → ScannerSurfCorr s2 z →
+      ∃ W, y.chars = c :: (W ++ z.chars) ∧ Text W) :
+    ∃ sp a W z, SLDocumentPrefix ⟨input.toList, 0⟩ sp ∧ sp.col = 0 ∧ P724.Dash (skipSep sp) ∧
+      (skipSep sp).chars = '-' :: (List.replicate (a + 1) ' ' ++ c :: (W ++ z.chars)) ∧
+      Text W ∧ ScannerSurfCorr s2 z := by
+  obtain ⟨sp, rest, hpre, hcol, hch, hd, hc1⟩ := P740.entry hq hc h
+  have hbl : ∀ d, rest.head? = some d → isBlankBool d = true := by
+    obtain ⟨r, hr, hb⟩ := hd
+    rw [hch] at hr; cases hr; exact hb
+  have hf1 : s1.inFlow = false := by
+    have hfl : s.inFlow = false := by
+      have h1 := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hq
+      have h2 : (P711.seed input).flowLevel = 0 := by
+        simp only [P711.seed]; split
+        · rw [consumeBOM_flowLevel]; rfl
+        · rfl
+      simp only [ScannerState.inFlow, h1]
+      exact decide_eq_false (by rw [h2]; omega)
+    exact step_entry_flow hq hc hfl h
+  have hh : (⟨rest, (skipSep sp).col + 1⟩ : SurfPos).chars.head? ≠ some '#' := by
+    intro h0
+    exact absurd (hbl _ h0) (by decide)
+  obtain ⟨y, g, z, hy, -, -, -, hz⟩ := P742.word hc1 hf1 hh hq1 hal h2
+  obtain ⟨k, hk⟩ := hA _ _ hc1 hy
+  obtain ⟨W, hW, hT⟩ := hB _ _ hy hz
+  simp only at hk
+  cases k with
+  | zero =>
+    simp only [List.replicate_zero, List.nil_append] at hk
+    have hb := hbl c (by rw [hk, hW]; rfl)
+    simp only [isBlankBool, isWhiteSpaceBool, isLineBreakBool, isSpaceBool, isTabBool,
+      Bool.or_eq_true] at hb
+    rcases hb with (hb | hb) | (hb | hb) <;> (have hb := beq_iff_eq.mp hb; subst hb; exact absurd hal (by decide))
+  | succ a => exact ⟨sp, a, W, z, hpre, hcol, hd, by rw [hch, hk, hW], hT, hz⟩
+
+def okC (c : Char) : Bool := c.isAlphanum || c == ' ' || c == '\t'
+/-- The two steps, with the stop at a letter or digit. -/
+def steps2 (i : String) : Option (ScannerState × ScannerState × ScannerState) :=
+  match scanNextToken (P711.seed i) with
+  | .ok (some s1) =>
+    if !P724.preB i then none else
+    match scanNextToken_preprocess s1, scanNextToken s1 with
+    | .ok (some (p, c)), .ok (some s2) => if c.isAlphanum then some (s1, p, s2) else none
+    | _, _ => none
+  | _ => none
+/-- The text hypotheses, by byte offsets. -/
+def textB (i : String) : Bool := match steps2 i with
+  | some (s1, p, s2) => (P738.between s1 s1.offset p.offset).all (· == ' ') &&
+      (P738.between s1 p.offset s2.offset).all okC
+  | none => false
+/-- The conclusion's shape, read off the input behind the `-`. -/
+def shapeB (i : String) : Bool := match steps2 i with
+  | some (s1, _, s2) =>
+    let r := P728.restOf s1
+    let w := r.dropWhile (· == ' ')
+    r.head? == some ' ' && (match w.head? with | some c => c.isAlphanum | none => false) &&
+      (w.takeWhile okC).length + (r.length - w.length) ≥ s2.offset - s1.offset && s1.offset < s2.offset
+  | none => false
+/-- [two steps, two steps & text, of those not the shape] -/
+def tally (rows : List String) : List Nat :=
+  [(rows.filter fun i => (steps2 i).isSome).length, (rows.filter textB).length,
+   (rows.filter fun i => textB i && !shapeB i).length]
+
+/-- G1: the rosters: wherever the two steps hold with the text, the input reads the shape. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map tally ==
+  [[8, 3, 0], [3, 1, 0], [17, 14, 0], [282, 63, 0]]
+
+/-- G2: the same on item 736's 19608 inputs. -/
+def g2 : Bool := tally P736.inputs == [6325, 1863, 0]
+
+/-- G3: a scalar over two lines meets the steps, not the text; three one-line inputs meet both. -/
+def g3 : Bool := (["- a\n b\n\tc", "- a\n\tb", "- a b\n\tc", "-  a\t\n\tc"].map fun i =>
+  ((steps2 i).isSome, textB i, shapeB i)) ==
+  [(true, false, false), (true, true, true), (true, true, true), (true, true, true)]
+end P744
+namespace P744Test
+def testTwo (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P744 G1 the seed's two steps with the text read the shape, on the four rosters: 0 exceptions" P744.g1
+  check state "P744 G2 the same on 19608 generated inputs: 0 exceptions" P744.g2
+  check state "P744 G3 a two-line scalar is outside the text; three one-line inputs are inside" P744.g3
+end P744Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -46025,6 +46189,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P738Test.testSteps state
   P740Test.testEntry state
   P742Test.testWord state
+  P744Test.testTwo state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
