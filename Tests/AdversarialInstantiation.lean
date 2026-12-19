@@ -44615,6 +44615,80 @@ def testLine (state : IO.Ref TestCollector) : IO Unit := do
   check state "P734 G1 the twin of the DashTab widened on the entry's line holds at one roster row" P734.g1
   check state "P734 G2 the entry's line: seven refused with the tab constructor read the twin, seven controls do not" P734.g2
 end P734Test
+namespace P736
+open L4YAML L4YAML.Scanner L4YAML.CharPredicates
+
+/-! Item 736: the scanner's side of item 734's `DashTab`, STATED and tested by run.  A state reached
+through block-level steps, refused at the landing with the tab constructor, with item 730's first
+entry shape, should read `P734.DashTab` (`Bridge`).  The run added two hypotheses.  Not proved. -/
+
+/-- Every string of up to `n` of seven characters. -/
+def gen : Nat → List (List Char)
+  | 0 => [[]]
+  | n + 1 => [] :: (gen n).flatMap fun s => ['a', ' ', '\n', '\t', '#', '-', '\r'].map (· :: s)
+/-- `- ` and up to 5 of `a`, space, line feed, tab, `#`, `-`, carriage return: 19608 inputs. -/
+def inputs : List String := ((gen 5).eraseDups).map fun s => String.ofList ('-' :: ' ' :: s)
+/-- The scalar's value is letters, digits, spaces and tabs. -/
+def wordB (sc : ScannerState) : Bool :=
+  match (P730.toks sc)[3]? with
+  | some w => (match w.val with
+     | .scalar v _ => v.toList.all fun c => c.isAlphanum || c == ' ' || c == '\t'
+     | _ => false)
+  | none => false
+/-- Only spaces stand between the `-` and the scalar. -/
+def sepB (sc : ScannerState) : Bool :=
+  match (P730.toks sc)[2]?, (P730.toks sc)[3]? with
+  | some e, some w =>
+    ((P728.restOf { sc with offset := e.pos.offset + 1 }).take (w.pos.col - e.pos.col - 1)).all (· == ' ')
+  | _, _ => false
+/-- The hypotheses of the first statement at the input's last state. -/
+def hypB (i : String) : Bool :=
+  match P711.lastOf i with
+  | some sc => P711.siteOf sc == .land && P730.firstB sc && wordB sc &&
+      (P166.statesOf i).all (·.flowLevel == 0)
+  | none => false
+/-- The two hypotheses the run added: no carriage return, spaces behind the `-`. -/
+def moreB (i : String) : Bool :=
+  !i.toList.contains '\r' && (match P711.lastOf i with | some sc => sepB sc | none => false)
+/-- Inputs with the first hypotheses; those without item 734's twin; of these, without a carriage
+return; with the added hypotheses too; inputs with the twin; without the hypotheses; accepted. -/
+def tally (rows : List String) : List Nat := Id.run do
+  let mut h := 0; let mut ex := 0; let mut exn := 0; let mut exm := 0
+  let mut tw := 0; let mut cv := 0; let mut acc := 0
+  for i in rows do
+    let hy := hypB i
+    let t := P734.dashTabB i.toList
+    if hy then h := h + 1
+    if t then tw := tw + 1
+    if hy && !t then
+      ex := ex + 1
+      if !i.toList.contains '\r' then exn := exn + 1
+      if moreB i then exm := exm + 1
+    if t && !hy then cv := cv + 1
+    if t && P726.ctor i == 99 then acc := acc + 1
+  return [h, ex, exn, exm, tw, cv, acc]
+
+/-- **The bridge, stated, not proved**: a refused landing behind the stream's first entry word
+reads item 734's `DashTab`. -/
+def Bridge (input : String) : Prop :=
+  ∀ sc e, P728.Reach0 input sc → scanNextToken sc = .error e → e.ctorIdx = 0 →
+    P711.siteOf sc = .land → P730.firstB sc = true → wordB sc = true → sepB sc = true →
+    '\r' ∉ input.toList → P734.DashTab input
+
+/-- G1: on the four rosters the hypotheses hold at one row, with no exception. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map tally ==
+  [[1, 0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]]
+
+/-- G2: on the 19608 generated inputs the first hypotheses hold at 68; item 734's twin fails at 38
+of them, 36 with a carriage return and 2 with a tab behind the `-`; at none under the added
+hypotheses.  The twin holds at 30, all with the first hypotheses, none accepted. -/
+def g2 : Bool := inputs.length == 19608 && tally inputs == [68, 38, 2, 0, 30, 0, 0]
+end P736
+namespace P736Test
+def testBridge (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P736 G1 the bridge's hypotheses on the four rosters: one row, no exception" P736.g1
+  check state "P736 G2 the bridge on 19608 generated inputs: 38 exceptions as first stated, 0 under the added hypotheses" P736.g2
+end P736Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -45358,6 +45432,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P730Test.testShape state
   P732Test.testGap state
   P734Test.testLine state
+  P736Test.testBridge state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
