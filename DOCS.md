@@ -61512,11 +61512,55 @@ The one left is `&a⏎*a`: the scanner takes the alias behind the property acros
 
 **NEXT — the 16 that still stop.**  (1) The key behind a property (5: `&x a: b`, `--- !!map⏎a: b`).  (2) The `-` at a key's column (4; item 715's option 1).  (3) The 6 single stops and the compact flow key, read one by one; `&a⏎*a` is outside the language and is to be recorded as such.  Then the statement over all inputs.
 
-### Item 725 (2026-12-18)
+### Item 724 (2026-12-19)
+
+**The first cut of route A PROVED at one production (`P724.cut`): at a seed standing at a `-` the scanner takes as a block entry, every derivation of a member reads the block sequence whose entries stand at that `-`'s column, from a line start before it.  It refutes no input and closes no site; test file only, no library edit, no pin moved, standard axioms.**
+
+**The mandate.**  Item 721's NEXT, route A as chosen: "(2) Under A: state the cut for one production first — a block sequence entry behind its `-` — as a lemma over every derivation, and test it on `- a⏎⇥- b` and on the accepted `- a⏎ ⇥b` before any proof; an input with two derivations that cut differently refutes the statement and is the first thing to search for."  (Item 723's NEXT is the key lane's.)  Departed from in one respect: the grammar has no recognizer, so the statement over every derivation cannot be tested by a run; the proof is its test.  What a run can test — the scanner's side, by an executable twin — was run on the four rosters and the two inputs.
+
+**Predictions first** (`scratch/p724_predictions.txt`, written before any Lean of the item ran).
+
+| | Prediction | Score |
+|---|---|---|
+| P1 | the grammar's side is proved with item 716's toolkit, spending neither `TopTabOk` nor `NoTabAt`; under 150 lines; no arm stuck | HELD in kind: no premise spent, no arm stuck; REFUTED on size (272 lines: the stream level repeats item 716's induction with a third alternative) |
+| P2 | the scanner's side gives `DashSeed` in under 60 lines on `P718.pre_ok`; no library edit | HELD (43 lines) |
+| P3 | the twin of `DashSeed` agrees with the scanner's first step on every roster row: 0 disagreements | REFUTED: 10 rows hold the twin and are not taken by the scanner, all tab-led (`⇥-`, `␠⇥-`, `⇥- `, …): the scanner refuses them at the landing before it reads the `-` (item 716's `SeedTab`, outside the language).  The other way round, 0: the scanner takes no `-` the twin does not hold at |
+| P4 | `- a⏎⇥- b` and `- a⏎ ⇥b` both read `DashSeed`; `-a`, `--- a`, `a` do not | HELD (`P724.g2`) |
+| P5 | no input with two derivations that cut differently is found: the statement is proved as written | HELD |
+| P6 | no pin moves; standard axioms; no `native_decide` in a proof | HELD |
+
+**The statement.**  `Dash q`: the stop `q` is a `-` at the end of the input or before a blank (the scanner's `isBlockEntryCandidate`).  `DashSeed input`: the stream's prefix, then from a line start the separator skipped up to such a `-`.  Every index is a surface position; `In` is item 716's.
+
+| Lemma | Says |
+|---|---|
+| `seqCut` | a block node from a line start before the `-` reads comment lines only, or is the block sequence with its entries at `q.col` from a line start before the `-`, with the node's events |
+| `docCut` | the same for a document: no `---`, `...` or directive stands there |
+| `cut` | a `DashSeed` member has that sequence in every derivation (`Cut`) |
+| `dashSeed_of_pre` | the scanner's side: a seed whose preprocessing stands at a `-` with `isBlockEntryCandidate` reads `DashSeed` |
+
+**The arms of `seqCut`.**  None spends a premise.
+
+| Reading of the node | Closed by |
+|---|---|
+| empty node | reads comment lines: still before the `-` |
+| flow node (plain, quoted, flow collection, alias) | no plain scalar starts at a `-` before a blank (`dash_content`); the others start at another character |
+| properties, `|`, `>` | start at another character |
+| block mapping | `?`, `:` start at another character; an implicit key is a flow node or a plain scalar |
+| block sequence | the cut: its indentation ends at the `-`, so its column is the `-`'s |
+
+**What it is not.**  (1) It is the top of the first document only: a line start with nothing but separators before the `-`.  A `-` behind another indicator (`- - a`, `a:⏎- b`) is not covered; there the entry's column is a fact about the enclosing production.  (2) `cut` says the sequence is in the derivation, not where the rest of the derivation goes from its end.  The tab refusals behind it (`- a⏎⇥- b`, `- a⏎⇥b`) need the next cut: the entry's body ends before the tab's line, and nothing resumes there.  (3) `dashSeed_of_pre` takes the preprocessing result and `isBlockEntryCandidate` as hypotheses; it is not tied to the step's success or to item 711's `Reach`.  (4) The twin is not proved equal to `DashSeed`; it misses the scanner at the 10 tab-led rows.
+
+**Tests.**  `P724.g1`: the twin holds at 3636 rows of the four rosters (23, 111, 57, 3445); the scanner stands at a block-entry `-` and leaves a block entry as last token at all but the 10 tab-led rows; 0 rows the other way.  `P724.g2`: 12 inputs — the three tab neighbours, `-`, `-⇥a`, a mark, a comment line, `- - a` read it; `-a`, `--- a`, `a` do not; `⇥- a` is the twin's miss.
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  Axioms of `P724.cut`, `docCut`, `seqCut`, `dashSeed_of_pre`: `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65567/65567; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes with no `✗`; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — the second cut: the entry's body.**  (1) State what an entry's body (`TBlockIndented q.col .blockIn` behind the `-`) reads when its first line holds a one-line plain scalar and the next line is tab-led at a column the body's indentation does not reach: the body ends at that line start, in every derivation.  Test on `- a⏎⇥- b`, `- a⏎⇥b` (refused) against `- a⏎ ⇥b`, `- a⏎  b` (accepted, the statement must not hold) before any proof.  (2) Then the resumption: from that line start no entry of the sequence and no document marker starts (item 716's `Dead`), which gives the 2 landings with a block open.  (3) `Cut` restated with the rest of the derivation, as (2) needs it.
+
+### Item 725 (2026-12-19)
 
 **The scalar key behind a property run PAID off the scanner's states (`PropAhead`, `PropAheadFree`, `propAhead_of_prop`; `propColonKey_of_content`, `FramesColonGap` restated; `KeyResidue`'s property side is `PropLast`); the 627 accepted inputs PRICED again (`P287.g1`): 616 clear.**
 
-**The mandate.**  Item 723's NEXT (1): "The key behind a property (5: `&x a: b`, `--- !!map⏎a: b`)."  Item 724 is the tab lane's (declared gap).
+**The mandate.**  Item 723's NEXT (1): "The key behind a property (5: `&x a: b`, `--- !!map⏎a: b`)."  Item 724 is the tab lane's.
 
 **The reading** (before the test side was built).  Two causes.  (a) `FramesColonGap.block` owed the key's state on `(PropKey ∧ PropOwed) ∨ (¬ PropKey ∧ KeyOwed)`: `PropKey` is a `Prop` no scanner state decides, so behind a property the walk could refute neither side; and where `KeyOwed` is refuted the split is not needed (`keyAt_of_content` asks no `¬ PropKey`).  (b) `KeyResidue` / `KeyStayResidue`'s property side asked a property run from any surface position (item 720's defect, here), so the property's own step never left `PropKey` on the walk.
 

@@ -41973,6 +41973,365 @@ def testSteps (state : IO.Ref TestCollector) : IO Unit := do
   check state "P721 G1 the refused rows by states passed: 20205 on the seed, 27110 past it" P721.g1
   check state "P721 G2 the 9 tab refusals past the seed, by site and step" P721.g2
 end P721Test
+namespace P724
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.PreprocessProduction
+open P265 (StreamX)
+open P716 (Dead In)
+
+/-! Item 724: the first cut of route A.  A seed standing at a `-` the scanner takes as a block entry
+(`DashSeed`): every derivation of a member reads the block sequence whose entries stand at that
+`-`'s column (`cut`).  Item 716's `In`; neither `TopTabOk` nor `NoTabAt` is spent. -/
+
+/-- A `-` the scanner takes as a block entry: at the end, or before a blank. -/
+def Dash (q : SurfPos) : Prop :=
+  ∃ r, q.chars = '-' :: r ∧ ∀ d, r.head? = some d → isBlankBool d = true
+
+/-- The surface reading of a seed standing at such a `-`. -/
+def DashSeed (input : String) : Prop :=
+  ∃ sp, SLDocumentPrefix ⟨input.toList, 0⟩ sp ∧ sp.col = 0 ∧ Dash (skipSep sp)
+
+variable {input : String} {q s t x : SurfPos}
+
+lemma dash_stop (hd : Dash q) : SepStop q := by
+  obtain ⟨r, hr, -⟩ := hd; simp [SepStop, hr]
+
+lemma dash_ne (hd : Dash q) : q.chars ≠ [] := by
+  obtain ⟨r, hr, -⟩ := hd; simp [hr]
+
+/-- A stop behind a line start held before a `-` is that `-`. -/
+lemma at_dash (hd : Dash q) (hI : In input q s) (hs : skipSep s = skipSep x) (hx : SepStop x) :
+    Dash x := by
+  rw [P716.stop_of_skip hI hs hx]; exact hd
+
+lemma dash_content {c : YamlContext} (hd : Dash q) (h : ContentHead c q) : False := by
+  obtain ⟨r, hr, hb⟩ := hd
+  obtain ⟨chars, col⟩ := q
+  simp only at hr
+  subst hr
+  simp only [ContentHead] at h
+  rcases h with ⟨-, hi⟩ | ⟨-, nx, r', e, hs⟩ | h | h | h | h
+  · exact hi (by simp [isIndicatorProp])
+  · subst e
+    have h1 := hb nx rfl
+    obtain ⟨hl, hw, -⟩ := plainSafe_nsChar hs
+    simp only [isBlankBool, isWhiteSpaceBool, isLineBreakBool, Bool.or_eq_true, isSpace_iff,
+      isTab_iff, isLineFeed_iff, isCarriageReturn_iff] at h1
+    rcases h1 with h1 | h1
+    · exact hw h1
+    · exact hl h1
+  all_goals simp at h
+
+lemma dash_node {n : Nat} {c : YamlContext} {ev : List Event} (hd : Dash q)
+    (h : TFlowNode n c q t ev) : False := by
+  rcases node_head h with ⟨r, cl, e⟩ | ⟨r, cl, e⟩ | ⟨r, cl, e⟩ | hc
+  · obtain ⟨_, hr, -⟩ := hd; rw [e] at hr; simp at hr
+  · obtain ⟨_, hr, -⟩ := hd; rw [e] at hr; simp at hr
+  · obtain ⟨_, hr, -⟩ := hd; rw [e] at hr; simp at hr
+  · exact dash_content hd hc
+
+lemma dash_props {n : Nat} {c : YamlContext} {ev : List Event} (hd : Dash q)
+    (h : TCNsProperties n c q t ev) : False := by
+  obtain ⟨_, hr, -⟩ := hd
+  rcases props_head h with ⟨r, cl, e⟩ | ⟨r, cl, e⟩ <;> rw [e] at hr <;> simp at hr
+
+/-- The entries of a block sequence at a line start before the `-` stand at its column. -/
+lemma seq_col {n : Nat} {ev : List Event} (hd : Dash q) (hI : In input q s)
+    (h : TBlockSeqEntries n s t ev) : n = q.col := by
+  have key : ∀ {x y : SurfPos}, SIndent n s x → GLit '-' x y → n = q.col := by
+    intro x y hi hl
+    have hx := P716.stop_of_skip hI (sindent_skip hi) (by cases hl; simp [SepStop])
+    subst hx
+    have := (P716.indent_chars hi).2
+    rw [hI.col] at this; omega
+  cases h <;> exact key ‹SIndent _ _ _› ‹GLit '-' _ _›
+
+lemma no_map {n : Nat} {ev : List Event} (hd : Dash q) (hI : In input q s)
+    (h : TBlockMapEntries n s t ev) : False := by
+  have key : ∀ {x u : SurfPos} {e : List Event}, SIndent n s x → TBlockMapEntry n x u e → False := by
+    intro x u e hi he
+    have stop : SepStop x → Dash x := at_dash hd hI (sindent_skip hi)
+    cases he with
+    | explicit | explicitEmpty =>
+      have hl := ‹GLit '?' x _›
+      obtain ⟨r, hr, -⟩ := stop (by cases hl; simp [SepStop])
+      cases hl; simp at hr
+    | emptyKeyNode | emptyKeyEmpty =>
+      have hl := ‹GLit ':' x _›
+      obtain ⟨r, hr, -⟩ := stop (by cases hl; simp [SepStop])
+      cases hl; simp at hr
+    | implicitKeyNode | implicitKeyEmpty =>
+      cases ‹TImplicitKey _ _ _› with
+      | jsonKey _ _ _ _ hf _ => exact dash_node (stop (node_sepStop hf)) hf
+      | yamlKey _ _ _ hp _ =>
+        have hc := plain_contentHead hp
+        exact dash_content (stop (contentHead_sepStop hc)) hc
+  cases h <;> exact key ‹SIndent _ _ _› ‹TBlockMapEntry _ _ _ _›
+
+/-- **The cut at a block node**: from a line start before the `-`, a block node reads nothing or the
+block sequence whose entries stand at the `-`'s column. -/
+lemma seqCut {ev : List Event} (hd : Dash q) (hI : In input q s)
+    (h : TBlockNode 0 .blockIn s t ev) :
+    In input q t ∨ ∃ s₂, In input q s₂ ∧ TBlockSeqEntries q.col s₂ t ev := by
+  have hq := dash_ne hd
+  have opt1 : ∀ {u : SurfPos} {e : List Event},
+      TOpt (TSeq (Lift (SSeparate 0 .blockIn)) (TCNsProperties 0 .blockIn)) s u e →
+        u = s ∧ e = [] := by
+    intro u e hp
+    cases hp with
+    | none => exact ⟨rfl, rfl⟩
+    | some =>
+      cases ‹TSeq _ _ _ _ _›
+      obtain ⟨hi, _⟩ := ‹Lift _ _ _ _›
+      have hp := ‹TCNsProperties _ _ _ _ _›
+      exact (dash_props (at_dash hd hI (sep_skip hi) (P716.props_stop hp)) hp).elim
+  cases h with
+  | emptyNode => exact .inl (hI.ssl hq ‹SSLComments _ _›)
+  | flowInBlock =>
+    have hf := ‹TFlowNode _ _ _ _ _›
+    exact (dash_node (at_dash hd hI (sep_skip ‹SSeparate 0 .flowOut _ _›) (node_sepStop hf)) hf).elim
+  | blockMap =>
+    obtain ⟨rfl, -⟩ := opt1 ‹TOpt _ _ _ _›
+    exact (no_map hd (hI.ssl hq ‹SSLComments _ _›) ‹TBlockMapEntries _ _ _ _›).elim
+  | blockSeq =>
+    obtain ⟨rfl, rfl⟩ := opt1 ‹TOpt _ _ _ _›
+    have hI2 := hI.ssl hq ‹SSLComments _ _›
+    have he := ‹TBlockSeqEntries _ _ _ _›
+    have hc := seq_col hd hI2 he
+    rw [hc] at he
+    exact .inr ⟨_, hI2, by simpa using he⟩
+  | blockLiteral | blockFolded =>
+    have hs := sep_skip ‹SSeparate 0 .blockIn _ _›
+    cases ‹TOpt _ _ _ _› with
+    | some =>
+      cases ‹TSeq _ _ _ _ _›
+      have hp := ‹TCNsProperties _ _ _ _ _›
+      exact (dash_props (at_dash hd hI hs (P716.props_stop hp)) hp).elim
+    | none =>
+      first
+        | (cases ‹SCLLiteral _ _ _›
+           obtain ⟨_, hr, -⟩ := at_dash hd hI hs (by simp [SepStop]); simp at hr)
+        | (cases ‹SCLFolded _ _ _›
+           obtain ⟨_, hr, -⟩ := at_dash hd hI hs (by simp [SepStop]); simp at hr)
+
+lemma no_marker (hd : Dash q) (hI : In input q s) (hx : SepStop s)
+    (hm : ∀ r, s.chars = '-' :: r → ∃ r', r = '-' :: r') : False := by
+  obtain ⟨r, hr, hb⟩ := at_dash hd hI rfl hx
+  obtain ⟨r', rfl⟩ := hm r hr
+  exact absurd (hb '-' rfl) (by decide)
+
+lemma no_dirEnd (hd : Dash q) (hI : In input q s) (h : SCDirectivesEnd s t) : False := by
+  apply no_marker hd hI <;> cases h <;> simp [SepStop]
+
+lemma no_docEnd (hd : Dash q) (hI : In input q s) (h : SCDocumentEnd s t) : False := by
+  apply no_marker hd hI <;> cases h <;> simp [SepStop]
+
+lemma no_dir (hd : Dash q) (hI : In input q s) (h : SLDirective s t) : False := by
+  apply no_marker hd hI <;> cases h <;> simp [SepStop]
+
+/-- **The cut at a document**: from a line start before the `-`, a document reads nothing or that
+block sequence, with the document's events. -/
+lemma docCut {ev : List Event} (hd : Dash q) (hI : In input q s)
+    (h : TOpt TLAnyDocument s t ev) :
+    In input q t ∨ ∃ s₂, In input q s₂ ∧ TBlockSeqEntries q.col s₂ t ev := by
+  cases h with
+  | none => exact .inl hI
+  | some =>
+    cases ‹TLAnyDocument _ _ _› with
+    | bare => cases ‹TLBareDocument _ _ _›; exact seqCut hd hI ‹TBlockNode _ _ _ _ _›
+    | explicit => cases ‹TLExplicitDocument _ _ _›; exact (no_dirEnd hd hI ‹SCDirectivesEnd _ _›).elim
+    | directive =>
+      cases ‹TLDirectiveDocument _ _ _›
+      have key : ∀ {x : SurfPos} {e : List Event}, TLDirective s x e → False :=
+        fun h => no_dir hd hI h.1
+      cases ‹TLDirectiveRun _ _ _› with
+      | plain _ _ _ hp => cases hp with | mk _ _ _ _ _ h _ => exact (key h.1).elim
+      | yaml _ _ _ _ _ _ _ h₁ h₂ _ =>
+        cases h₁ with
+        | nil => exact (key h₂.1).elim
+        | cons _ _ _ _ _ h _ => exact (key h.1).elim
+
+lemma suffixes {ev : List Event} (hd : Dash q) (hI : In input q s)
+    (h : TStar TLDocumentSuffix s t ev) : t = s := by
+  cases h with
+  | nil => rfl
+  | cons _ _ _ _ _ h1 _ => cases h1 with | mk _ _ _ h _ => exact (no_docEnd hd hI h).elim
+
+/-- A line start held before a stop nothing starts at, or before the `-`. -/
+def Held (input : String) (s : SurfPos) : Prop :=
+  ∃ q, (Dead input q ∨ Dash q) ∧ In input q s
+
+/-- The sequence the cut finds. -/
+def Cut (input : String) : Prop :=
+  ∃ q s₂ t ev, Dash q ∧ In input q s₂ ∧ TBlockSeqEntries q.col s₂ t ev
+
+/-- Every document prefix of a `DashSeed` input ends held. -/
+lemma seed (h : DashSeed input) {s₁ : SurfPos}
+    (hp : SLDocumentPrefix ⟨input.toList, 0⟩ s₁) : Held input s₁ := by
+  obtain ⟨sp, hpre, hcol, hd⟩ := h
+  have hne := dash_ne hd
+  generalize hs0 : (⟨input.toList, 0⟩ : SurfPos) = s0 at hpre hp
+  have hs0c : s0.chars = input.toList := by rw [← hs0]
+  have hs0col : s0.col = 0 := by rw [← hs0]
+  cases hpre with
+  | comments _ _ hc0 =>
+    have hI : In input (skipSep sp) s0 :=
+      ⟨hs0col, gstar_slComment_skip hc0, hs0c ▸ List.suffix_refl _⟩
+    cases hp with
+    | comments _ _ h => exact ⟨_, .inr hd, hI.comments hne h⟩
+    | bom rest col _ h =>
+      obtain ⟨r, hr, -⟩ := at_dash hd hI rfl (by simp [SepStop])
+      simp at hr
+  | bom rest col _ hc0 =>
+    simp only at hs0c hs0col
+    subst hs0col
+    have hsuf : rest <:+ input.toList := hs0c ▸ List.suffix_cons _ _
+    have hI : In input (skipSep sp) ⟨rest, 0⟩ := ⟨rfl, gstar_slComment_skip hc0, hsuf⟩
+    cases hp with
+    | bom _ _ _ h => exact ⟨_, .inr hd, hI.comments hne h⟩
+    | comments _ _ h =>
+      have hd0 : Dead input ⟨'\uFEFF' :: rest, 0⟩ := ⟨by simp [SepStop], by simp, .inl (.inl rfl)⟩
+      have hI0 : In input ⟨'\uFEFF' :: rest, 0⟩ ⟨'\uFEFF' :: rest, 0⟩ :=
+        ⟨rfl, skipSep_stop hd0.1, hs0c ▸ List.suffix_refl _⟩
+      exact ⟨_, .inl hd0, hI0.comments hd0.2.1 h⟩
+
+/-- A stream derivation of a `DashSeed` input ends held, or has read the sequence. -/
+lemma held_or_cut (hseed : DashSeed input) {a b : SurfPos} {ev : List Event} (h : StreamX a b ev)
+    (ha : a = ⟨input.toList, 0⟩) : Held input b ∨ Cut input := by
+  induction h with
+  | single s s₁ s₂ s' e₁ e₂ hp hdoc hs =>
+    subst ha
+    obtain ⟨q, hd | hd, hI⟩ := seed hseed hp
+    · have hI2 := P716.any hd hI hdoc
+      cases P716.suffixes hd hI2 hs
+      exact .inl ⟨q, .inl hd, hI2⟩
+    · rcases docCut hd hI hdoc with hI2 | ⟨s₂, hI2, he⟩
+      · cases suffixes hd hI2 hs
+        exact .inl ⟨q, .inr hd, hI2⟩
+      · exact .inr ⟨q, s₂, _, _, hd, hI2, he⟩
+  | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ ih =>
+    rcases ih ha with ⟨q, hd | hd, hI⟩ | hc
+    · cases hs1 with
+      | mk _ _ _ _ _ h1 _ => cases h1 with | mk _ _ _ h _ => exact (P716.no_docEnd hd hI h).elim
+    · cases hs1 with
+      | mk _ _ _ _ _ h1 _ => cases h1 with | mk _ _ _ h _ => exact (no_docEnd hd hI h).elim
+    · exact .inr hc
+  | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp hdoc hs ih =>
+    rcases ih ha with ⟨q, hd | hd, hI⟩ | hc
+    · have hI2 := hI.comments hd.2.1 hp
+      cases hdoc with
+      | some _ _ _ h => cases h; exact (P716.no_dirEnd hd hI2 ‹SCDirectivesEnd _ _›).elim
+      | none => cases P716.suffixes hd hI2 hs; exact .inl ⟨q, .inl hd, hI2⟩
+    · have hI2 := hI.comments (dash_ne hd) hp
+      cases hdoc with
+      | some _ _ _ h => cases h; exact (no_dirEnd hd hI2 ‹SCDirectivesEnd _ _›).elim
+      | none => cases suffixes hd hI2 hs; exact .inl ⟨q, .inr hd, hI2⟩
+    · exact .inr hc
+
+/-- **The cut**: every derivation of a `DashSeed` member reads the block sequence at the `-`. -/
+lemma cut (hseed : DashSeed input) (hm : ExactSurfaceLanguage input) : Cut input := by
+  obtain ⟨ev, col, h⟩ := hm
+  rcases held_or_cut hseed (.ofStream h) rfl with ⟨q, hd, hI⟩ | hc
+  · have hne : q.chars ≠ [] := by
+      rcases hd with hd | hd
+      · exact hd.2.1
+      · exact dash_ne hd
+    exact (P716.nonempty_of_skip hne hI.skip rfl).elim
+  · exact hc
+
+/-- The scanner's side: a seed whose first step stands at a `-` it takes as a block entry reads
+`DashSeed`. -/
+lemma dashSeed_of_pre {s : ScannerState}
+    (hq : scanNextToken_preprocess (P711.seed input) = .ok (some (s, '-')))
+    (hc : isBlockEntryCandidate s = true) : DashSeed input := by
+  obtain ⟨sp, _, hcorr, hcol, hpre⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
+  obtain ⟨s0, hs0, p0, p1⟩ := P718.pre_ok hq
+  obtain ⟨m, sw, sp', hstar, hcm, hws, _, hcorr', hpk⟩ :=
+    skipToContent_col0_prod (P711.seed input) sp s0 hcorr hcol hs0
+  have hq0 : s0.peek? = some '-' := by
+    rw [← p0]; exact L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
+  have hsw : sp' = sw := by
+    rcases hpk with h | h
+    · exact h
+    · rw [h] at hq0; cases hq0
+  subst hsw
+  have hhd := peek_eq_head_of_corr hcorr'
+  rw [hq0] at hhd
+  obtain ⟨cs, col⟩ := sp'
+  cases cs with
+  | nil => simp at hhd
+  | cons c rest =>
+    simp only [List.head?_cons, Option.some.injEq] at hhd
+    subst hhd
+    have hmore : s0.offset < s0.inputEnd := by
+      have hq1 := hq0
+      unfold ScannerState.peek? at hq1
+      split at hq1
+      · assumption
+      · cases hq1
+    have hr : rest.head? = s.peekAt? 1 := by
+      rw [← advance_peek_of_corr s0 '-' rest col hcorr' hmore,
+        L4YAML.Proofs.ScannerPlainContent.advance_peek_eq_peekAt_one _ _ hq0, p1]
+    refine ⟨m, ?_, hcm, rest, ?_, ?_⟩
+    · generalize (⟨input.toList, 0⟩ : SurfPos) = s0 at hpre ⊢
+      cases hpre with
+      | comments _ _ h₁ => exact .comments _ _ (GStar_trans h₁ hstar)
+      | bom _ _ _ h₁ => exact .bom _ _ _ (GStar_trans h₁ hstar)
+    · rw [gstar_sswhite_skip hws, skipSep_stop (by simp [SepStop])]
+    · intro d hd
+      rw [hr] at hd
+      simpa [isBlockEntryCandidate, hd] using hc
+
+/-- The twin of `DashSeed`: behind one mark, `skipSep` from the start reaches a `-` at the end or
+before a blank. -/
+def dashSeedB (cs : List Char) : Bool :=
+  let cs := match cs with | '\uFEFF' :: r => r | _ => cs
+  match (skipSep ⟨cs, 0⟩).chars with
+  | '-' :: r => r.head?.all isBlankBool
+  | _ => false
+
+/-- The scanner's first step stands at a `-` it takes as a block entry. -/
+def preB (i : String) : Bool :=
+  match scanNextToken_preprocess (P711.seed i) with
+  | .ok (some (s, c)) => c == '-' && isBlockEntryCandidate s
+  | _ => false
+
+/-- The first step leaves a block entry as its last token. -/
+def entryB (i : String) : Bool :=
+  match scanNextToken (P711.seed i) with
+  | .ok (some s) => s.tokens.back?.map (·.val == .blockEntry) == some true
+  | _ => false
+
+/-- Rows: twin, twin and not `preB`, `preB` and not twin, twin and not `entryB`, `entryB` and not twin. -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat :=
+  rows.foldl (fun (a, b, c, d, e) i =>
+    let w := dashSeedB i.toList; let p := preB i; let n := entryB i
+    (a + w.toNat, b + (w && !p).toNat, c + (p && !w).toNat, d + (w && !n).toNat,
+      e + (n && !w).toNat)) (0, 0, 0, 0, 0)
+
+/-- G1: the twin holds at 3636 rows; it misses the scanner at 10, all tab-led (item 716's `SeedTab`,
+refused at the landing); the scanner never takes a `-` the twin does not hold at. -/
+def g1 : Bool := [tally P260.probes, tally P260.gridRows, tally P260.corpus, tally P164.allWords] ==
+    [(23, 1, 0, 1, 0), (111, 9, 0, 9, 0), (57, 0, 0, 0, 0), (3445, 0, 0, 0, 0)] &&
+  (P260.probes ++ P260.gridRows).all fun i =>
+    !(dashSeedB i.toList && !preB i) || P713.seedTabB i.toList
+
+/-- G2: the cut is upstream of the tab (`- a⏎⇥- b`, `- a⏎ ⇥b`, `- a⏎⇥b` all read it); `-a`,
+`--- a`, `a` do not; `⇥- a` is the twin's miss. -/
+def g2 : Bool := (["- a\n\t- b", "- a\n \tb", "- a\n\tb", "-", "-\ta", "\uFEFF- a", "# c\n - a",
+    "-a", "--- a", "a", "\t- a", "- - a"].map fun i => (dashSeedB i.toList, preB i, entryB i)) ==
+  List.replicate 7 (true, true, true) ++ List.replicate 3 (false, false, false) ++
+    [(true, false, false), (true, true, true)]
+end P724
+namespace P724Test
+def testCut (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P724 G1 the twin of DashSeed against the scanner's first step: 3636 rows, 10 tab-led misses" P724.g1
+  check state "P724 G2 the cut on the tab neighbours and the controls" P724.g2
+end P724Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -42710,6 +43069,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P716Test.testStop state
   P718Test.testKey state
   P721Test.testSteps state
+  P724Test.testCut state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
