@@ -61377,6 +61377,47 @@ The 11 left are a second property behind a run (`&a !t x`'s `!t`), where the sid
 
 **NEXT — the property run's second property and the key behind a property.**  (1) The 11: the content step of a second property off the property park (`ContentPark.props` with a property character), read before stated.  (2) The 5 on the key's side behind a property.  (3) The directive arm (54).  (4) The compact flow key.  (5) The `-` at a key's column (item 715's option 1).
 
+### Item 721 (2026-12-18)
+
+**The refusals past the first scanner step PRICED: of the 47315 refused rows of item 660's four rosters, 20205 are refused with one state (the seed) and 27110 past it; of the 39 constructors reached, 17 never refuse on the seed (`P721.g1`).  No statement over `P711.Reach` is proved or stated; test file only, no library edit, no pin moved.**
+
+**The mandate.**  Item 718's NEXT: "(1) Lift item 716's `In` / `Dead` from the stream's first line start to any line start a reached state stands at: state what `Reach (seed input) sc` gives on the surface (a prefix the grammar must read the same way) and test it on the 2 landings with a block open and on `a⏎?⇥b`, `--- ?⇥a`, `- ?⇥a`.  (2) Read whether a `?` that is not a key candidate can raise the tab constructor from the content scanner; if not, drop `hc`.  (3) Then the three sites before an indicator (7 rows)."  Departed from: (1) is priced, not stated; (2) and (3) are not started.  Reading the rows first showed that (1) is not a lift of items 716 and 718.  Their invariant holds because every position before the first content is a separator, which `skipSep` crosses whatever the derivation; past the seed a line start may stand inside a scalar (`a⏎⇥b` is accepted: one plain scalar), so "the scanner stands at this line start between two tokens" has to be a fact about every derivation of the input.  That is the grammar reading the prefix as the scanner did, which no library lemma states in this direction (`UniqueFlow.lean` has span determinism for the flow fragment only; the bridge of `StreamBridge.lean` goes from the scanner's states to one derivation).  Two of the mandate's three controls are not tab refusals: `a⏎?⇥b` scans, and `--- ?⇥a` is refused with another constructor (index 25).
+
+**Predictions first.**  The census by constructor (first step against later) ran before any prediction was written; that is a departure from the protocol.  P1 to P4 were written after it and before the histogram by step (`scratch/p721_predictions.txt`).
+
+| | Prediction | Score |
+|---|---|---|
+| P1 | past the seed most refusals are shallow: at least half of the 27110 on the second or third step | HELD: 24587 (18520 with two states, 6067 with three); 1972 with four, 551 with five or more |
+| P2 | every refused row is refused by `scanNextToken` at its last state: 47315 of 47315 | REFUTED: 43631.  3684 rows are refused by the loop's own checks or at the end of the stream, which item 711's `Reach` reduction covers for the tab constructor only (`loop_tab`) |
+| P3 | the 9 tab refusals past the seed are 2 landings with a block open (third step) and 7 before an indicator (second step); nothing over `Reach` is proved | HELD (`P721.g2`) |
+| P4 | test file and `DOCS.md` only, under 60 lines of Lean, no pin moved, no `native_decide` in a proof | HELD (46 lines) |
+
+**The reading.**  Refused rows by the number of states `P166.statesOf` returns:
+
+| Roster | refused | 1 state | 2 | 3 | 4 | 5 or more | refused by `scanNextToken` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| probes | 142 | 56 | 30 | 28 | 18 | 10 | 126 |
+| grid | 12241 | 9271 | 2356 | 556 | 58 | 0 | 10883 |
+| corpus | 165 | 53 | 50 | 26 | 17 | 19 | 153 |
+| words | 34767 | 10825 | 16084 | 5457 | 1879 | 522 | 32469 |
+| all | 47315 | 20205 | 18520 | 6067 | 1972 | 551 | 43631 |
+
+By constructor (scratch reading, not pinned): 39 are reached; 10 refuse on the seed only (1515 rows), 17 never on the seed (14098 rows), 12 on both.  The tab constructor is the most seed-bound of the large ones (452 of 461); the largest three are not (constructor 16: 9337 of 13207; 1: 2286 of 7864; 13: 0 of 6600).
+
+So a proof of `scans` by lemmas on the seed reaches 43% of the recorded refusals at most and 32% of the corpus's (53 of 165).  The rest needs one of:
+
+| Route | What it proves | Cost |
+|---|---|---|
+| A. the grammar reads the prefix as the scanner did | for every derivation of the input and every reached state, the derivation has a cut at the state's surface position in the state's context; each refusal is then read at that cut, as items 716 and 718 read theirs at the first line start | the mirror of the trace bridge, for the block fragment; needs span determinism for block nodes (absent) or a simulation by induction on the derivation.  Not priced by an instrument: no flip measures a lemma that does not exist |
+| B. the first line only | the same for states reached on the stream's first line, by extending `P716.In` through the indicators (`-`, `?`, `:`, a property) read on it | bounded; covers the 7 tab rows before an indicator and some of the two-state rows; closes no constructor |
+| C. the seed only, constructor by constructor | what items 716 and 718 did, for the other 21 constructors that refuse on the seed | smallest per item; closes no constructor that refuses past the seed (29 of 39) |
+
+**What this does not say.**  Nothing about members: the census counts refusals, not refused members.  The per-constructor figures are a scratch reading over the four rosters; only the totals by step and the 9 tab rows are pinned.  Item 718's `hc` is not read.
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  No new lemma, so no axiom profile.  adversarialinstantiation 65565/65565; suiterunner 869 / 0 / 151; eventscore 347/358; `run-all-tests` passes with no `✗`; `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**NEXT — the route past the seed is a decision, then its first statement.**  (1) Choose between A, B and C above.  (2) Under A: state the cut for one production first — a block sequence entry behind its `-` — as a lemma over every derivation, and test it on `- a⏎⇥- b` and on the accepted `- a⏎ ⇥b` before any proof; an input with two derivations that cut differently refutes the statement and is the first thing to search for.  (3) Under B or C: the 7 rows before an indicator, on `P716.In` extended through one indicator.  (4) Item 718's `hc`, either way.
+
 ### Item 722 (2026-12-18)
 
 **The directive arm BUILT: the `%` step and the `---` behind a directive run are the frames' producers' (`directive_of_frames0`, `marker_of_frames0_run`, `dirInv_of_prefix`); the four gaps' `block` owes a `%` step only at a line's start with no key allowed, `FramesColonGap.block` owes no marker step; the 627 accepted inputs PRICED again (`P287.g1`): 601 clear.**  721 is the tab lane's.

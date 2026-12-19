@@ -41819,6 +41819,51 @@ def testKey (state : IO.Ref TestCollector) : IO Unit := do
   check state "P718 G2 the neighbours" P718.g2
   check state "P718 G3 no proved member reads the twin" P718.g3
 end P718Test
+namespace P721
+open L4YAML L4YAML.Scanner
+
+/-! Item 721: the refused rows of item 660's four rosters by the number of states the scanner passed
+before refusing.  A lemma on the seed (items 716, 718) speaks of the first column only. -/
+
+/-- Refused rows with 1, 2, 3, 4, 5 or more states, then those `scanNextToken` refuses at the last. -/
+def hist (rows : List String) : List Nat × Nat := Id.run do
+  let mut t : Array Nat := Array.replicate 5 0
+  let mut step := 0
+  for i in rows do
+    match scan i with
+    | .error e =>
+      let st := P166.statesOf i
+      t := t.modify (min (st.length - 1) 4) (· + 1)
+      match st.getLast?.map scanNextToken with
+      | some (.error e') => if e'.ctorIdx == e.ctorIdx then step := step + 1
+      | _ => pure ()
+    | .ok _ => pure ()
+  return (t.toList, step)
+
+/-- G1: 47315 refused rows; 20205 on the seed, 27110 past it; 43631 refused by `scanNextToken`. -/
+def g1 : Bool := [hist P260.probes, hist P260.gridRows, hist P260.corpus, hist P164.allWords] ==
+  [([56, 30, 28, 18, 10], 126), ([9271, 2356, 556, 58, 0], 10883), ([53, 50, 26, 17, 19], 153),
+    ([10825, 16084, 5457, 1879, 522], 32469)]
+
+/-- The tab refusals past the seed: the row, its site, the number of states. -/
+def tabPast (rows : List String) : List (String × P711.Site × Nat) :=
+  rows.filterMap fun i => match P711.lastOf i with
+    | some sc => let n := (P166.statesOf i).length
+      if n > 1 then some (i, P711.siteOf sc, n) else none
+    | none => none
+
+/-- G2: 9 of the 461, none in the corpus or the words: 2 landings with a block open on the third
+step, 7 before an indicator on the second. -/
+def g2 : Bool := tabPast P260.probes == [("- a\n\t- b", .land, 3), ("k:\n\t- a", .land, 3)] &&
+  tabPast P260.gridRows == [("!\t-", .dash, 2), ("!\t?", .keyPre, 2), ("-\t-", .dash, 2),
+    ("-\t?", .keyPre, 2), ("-\t:", .colonPre, 2), (":\t-", .dash, 2), (":\t?", .keyPre, 2)] &&
+  tabPast P260.corpus == [] && tabPast P164.allWords == []
+end P721
+namespace P721Test
+def testSteps (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P721 G1 the refused rows by states passed: 20205 on the seed, 27110 past it" P721.g1
+  check state "P721 G2 the 9 tab refusals past the seed, by site and step" P721.g2
+end P721Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -42555,6 +42600,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P714Test.testWhiteStop state
   P716Test.testStop state
   P718Test.testKey state
+  P721Test.testSteps state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
