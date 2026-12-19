@@ -61870,6 +61870,41 @@ Rows of mine: clear behind a `key:` park on a later line, nested (`a:⏎  b:⏎ 
 
 **NEXT — the entry's own line.**  (1) Widen `Mid` (the invariant of the `-`'s line) from "spaces, a word, the line feed" to "a one-line plain scalar, white space, an optional comment, the line feed": state it, write the twin, and test it on `- a # c⏎⏎⇥- b`, `- a b⏎⇥c`, `- a ⏎⇥b` (refused) against `- a #c⏎⇥b` (`#c` is not a comment: read what the scanner does) and `- a: b⏎⇥c` (a mapping, must stay outside), before any proof; the item reprices `mid_head`'s three-way split, which every `Mid` lemma rests on.  (2) Then the scanner's side: `P730.firstB sc` at a reached state gives the widened `At` up to the state's surface position, and with `P728.LandTab` the widened `DashTab`.
 
+### Item 733 (2026-12-19)
+
+**`ColonWalk` PAID at every block `:` off the scanner's bundle (`colonWalk_of_step`; `scanValue_walk`, `scanValue_frames`, `ColonShut`); `ColonWalk` restated on `ColonShut`; `FramesColonGap.block`'s `:` premise is `ColonOwed` alone; the 627 accepted inputs PRICED again (`P287.g1`): 620 clear, unchanged.**
+
+**The mandate.**  Item 731's NEXT (1): "`ColonWalk` at a `:` and `WalkKept` inside a flow collection PAID off `ScanBundle` (`SavedKey.Inv`, `ColFloor`; `ValueTail.saved`), so the three gaps' `flowKept` field and `FramesColonGap.block`'s `¬ ColonWalk` side go: item 733."  This item pays the `:` half; the flow half stays (below).
+
+**Predictions** (written before the library edit).  P1: the restated `ColonWalk` (`WalkShut` also where the `:` stands at or left of the top level) holds at every `:` step of the corpus and of generated strings behind a sequence at its key's column.  P2: 5 to 9 new lemmas.  P3: the corpus stays at 620 clear.  P4: pins: the dead census and at most 3 `DispatchPrice` fields.
+
+**A refutation that shaped the statement.**  Item 731's `ColonWalk` asked `WalkKept` wherever the key was not inherited at the top level's column.  That is false at a `:` standing at the top level's column over an open sequence there (`?⏎- a⏎: b`): its `.value` token answers the walk no.  No corpus input reaches such a step (they stop earlier), so the checker never saw it.  The side is now `WalkShut` there.
+
+**What is built.**
+- `scanValue_walk`: behind a block `:`, the walk at column `c` is `false` where the cursor's column is `≤ c`, `false` where `scanValueClearKey` leaves a key possible at a column `≤ c`, and the walk before elsewhere.  `prepare_walk` is `scanValuePrepare`'s half (the key written into its reserved slot; `walk_false_of_key`, `walkLoop_congr`); the `.value` token is `walk_push`.
+- `ColonShut s` (decidable): the `:` at or left of the top level, or the key `scanValueClearKey` leaves at the top level's column.  `ColonWalk` is `WalkShut` on it and `WalkKept` off it.
+- `scanValue_frames`: both sides of `ColonWalk` at `scanValue`, given the key's slots reserved with no `-` behind them (`SavedKey.Ready`, `SimpleKeyPlaceholderInv`), the stack ordered (`Mono`) with its top at or left of the cursor and of a possible key.  `scanValue_indents_shape` reads the stack it leaves.
+- `colonWalk_of_step`: `ColonWalk s_prep s'` at every block `:` step off `ScanBundle sc` — `SavedKey.Inv.preprocess`, `preprocess_preserves_AllKeysPlaceholderInv`, `preprocess_mono`, `preprocess_colfloor` with `preprocess_nic_false_of_noflow`, `preprocess_LiveKeyTop`; a key off the cursor's line is refused by `scanValueValidate`.
+- The `:` lemmas take `ColonWalk` and each reads its side (`ColonWalk.kept`, `shut_at`, `shut_key`): `levelsOf_open_colon_of_right`, `levelsOf_open_keyColon`, `levelsOf_shut_keyColon`, `levelsOf_stay_colon` (restated on `WalkShut`: the level at the `:`'s column is `map k :: ks` from either reading) and their eleven callers.  `StayColon` is gone.
+- `FramesColonGap.block`'s `:` premise loses `∨ ¬ ColonWalk s_prep s'`; `FramesColonGap.framesKeyGap` pays `ColonWalk` off `Depth0`'s bundle.  The walk (`P287.stepB`) no longer decides it.
+
+**The reading.**  `P733.tally`: the corpus rows, accepted or not, 183 block `:` steps, 37 on `ColonShut`, none off `ColonWalk`; the strings of length ≤ 4 over `a : - ? ␣ ⏎ [ ] ,` behind four heads holding a sequence at its key's column, 21601 steps, 1809 on `ColonShut`, none off.  `P287.g1`: 620 clear, the 7 stops unchanged.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | the restated `ColonWalk` holds at every instantiated `:` step | HELD — 0 of 21784 |
+| P2 | 5 to 9 new lemmas | REFUTED — 11 (the three side readers and `clearKey_possible` were not counted) |
+| P3 | 620 clear | HELD |
+| P4 | the dead census and at most 3 `DispatchPrice` fields | REFUTED in part — 2 `DispatchPrice` fields, and `ParkGapWidth`'s preprocess holders |
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  Pins: `DeadDeclarationCensus` population 14823 → 14834 (thm +11), unreached 6460 → 6471, A-campaign 1634 → 1645, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2364 → 2368, `scanNextToken_preprocess` decls 371 → 372; `ParkGapWidth` preprocess holders 371 → 372 (`colonWalk_of_step`).  Axioms: `scanValue_walk`, `scanValue_frames`, `colonWalk_of_step`, `keyColon_of_colonKey`, `FramesColonGap.framesKeyGap`, `P287.gap_of_walk` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  `WalkKept` inside a flow collection (the three gaps' `flowKept` field) is still decided per input: it needs the flow tokens' columns right of every open level, which `ColFloor` does not state for a key written back into its slot.  The row shapes of items 729 and 731.  The 7 corpus stops.  No statement over all inputs.
+
+**NEXT — the flow half, then the single stops.**  (1) `WalkKept` at every step inside a flow collection PRICED first (which token kinds a flow step writes, at which columns against the open levels; `P727.corpus` reads 0 failures), then PAID so `flowKept` goes: item 735.  (2) The 7 single corpus stops, by cause.  (3) The statement over all inputs.
+
 ### Item 734 (2026-12-19)
 
 **Item 732's cut PROVED over the entry's own line (`P734.body_end`, `entries_end`, `outside`): behind the `-`, any run of letters, digits, spaces and tabs with an optional comment (`Line`), then item 732's gap lines and barred line.  `- a # c⏎⏎⇥- b` and `- a b⏎⇥c` are covered.  No tab site closes: the scanner's side is not proved.  Test file, `DOCS.md` and one declared gap (733, another branch); no library edit; no pin moved.**

@@ -3779,19 +3779,336 @@ lemma levelsOf_kept_push {s t : ScannerState} {e : IndentEntry}
 
 instance (s t : ScannerState) : Decidable (WalkShut s t) := by unfold WalkShut; infer_instance
 
-/-- The `:` behind an inherited key at the top level's column. -/
-@[expose] def StayColon (s_prep : ScannerState) : Prop :=
-  s_prep.currentIndent < (s_prep.col : Int) ∧ s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧
-    s_prep.simpleKey.possible = true ∧ (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent
+/-- The walk reads two arrays alike where their tokens act alike at the column. -/
+lemma walkLoop_congr {ts us : Array (Positioned YamlToken)} {k : Int} :
+    ∀ n, (∀ j, j < n →
+        (us[j]!.val == .blockEntry && (us[j]!.pos.col : Int) == k) =
+          (ts[j]!.val == .blockEntry && (ts[j]!.pos.col : Int) == k) ∧
+        ((us[j]!.val == .key || us[j]!.val == .value) && (us[j]!.pos.col : Int) <= k) =
+          ((ts[j]!.val == .key || ts[j]!.val == .value) && (ts[j]!.pos.col : Int) <= k)) →
+      sameIndentSequenceOpenLoop us k n = sameIndentSequenceOpenLoop ts k n
+  | 0, _ => rfl
+  | n + 1, h => by
+    rw [sameIndentSequenceOpenLoop, sameIndentSequenceOpenLoop, (h n (by omega)).1, (h n (by omega)).2,
+      walkLoop_congr n fun j hj => h j (by omega)]
 
-instance (s : ScannerState) : Decidable (StayColon s) := by unfold StayColon; infer_instance
+/-- A key at or left of the column, with no `-` behind it, answers the walk no. -/
+lemma walk_false_of_key {us : Array (Positioned YamlToken)} {i : Nat} {k : Int}
+    (hi : i < us.size) (hk : us[i]!.val = .key) (hc : (us[i]!.pos.col : Int) ≤ k)
+    (ht : ∀ j, i < j → j < us.size → us[j]!.val ≠ .blockEntry) :
+    sameIndentSequenceOpen us k = false := by
+  have aux : ∀ n, i + 1 + n ≤ us.size → sameIndentSequenceOpenLoop us k (i + 1 + n) = false := by
+    intro n
+    induction n with
+    | zero => intro; simp [sameIndentSequenceOpenLoop, hk, hc]
+    | succ n ih =>
+      intro hn
+      have hne := ht (i + 1 + n) (by omega) (by omega)
+      rw [← Nat.add_assoc, sameIndentSequenceOpenLoop]
+      simp [hne, ih (by omega)]
+  unfold sameIndentSequenceOpen
+  have := aux (us.size - (i + 1)) (by omega)
+  rwa [show i + 1 + (us.size - (i + 1)) = us.size by omega] at this
 
-/-- What a `:` step owes the scanner's walk (items 727, 731): `WalkShut` behind an inherited key at
-the top level's column, `WalkKept` elsewhere. -/
+open L4YAML.Proofs.ScannerPlainScalarValid (SimpleKeyPlaceholderInv) in
+/-- The walk over the tokens `scanValuePrepare` leaves, in block context: the key it writes into
+its slot answers no at every column at or right of it; elsewhere the walk is the one before. -/
+lemma prepare_walk {u : ScannerState} (hf : u.inFlow = false)
+    (hcl : u.simpleKey.possible = true → L4YAML.Proofs.StreamAccum.SavedKey.Clear (L4YAML.Proofs.DirectiveRuns.toks u.tokens) u.simpleKey.tokenIndex)
+    (hph : SimpleKeyPlaceholderInv u) (c : Int) :
+    sameIndentSequenceOpen (scanValuePrepare u).tokens c =
+      if u.simpleKey.possible = true ∧ (u.simpleKey.pos.col : Int) ≤ c then false
+      else sameIndentSequenceOpen u.tokens c := by
+  by_cases hp : u.simpleKey.possible = true
+  · obtain ⟨h0, h1, hp0, hp1⟩ := hph hp
+    have hcl := hcl hp
+    have hne : ∀ j, u.simpleKey.tokenIndex + 1 < j → j < u.tokens.size → u.tokens[j]!.val ≠ .blockEntry := by
+      intro j hj hj' he
+      apply hcl.2
+      refine List.mem_iff_getElem.mpr ⟨j - (u.simpleKey.tokenIndex + 2), by simp; omega, ?_⟩
+      rw [List.getElem_drop]
+      rw [getElem!_pos u.tokens j hj'] at he
+      simpa [L4YAML.Proofs.DirectiveRuns.toks, show u.simpleKey.tokenIndex + 2 + (j - (u.simpleKey.tokenIndex + 2)) = j by omega] using he
+    have key : ∀ ts : Array (Positioned YamlToken), ts.size = u.tokens.size →
+        (∀ j, j ≠ u.simpleKey.tokenIndex → j ≠ u.simpleKey.tokenIndex + 1 → ts[j]! = u.tokens[j]!) →
+        (ts[u.simpleKey.tokenIndex]!.val == .blockEntry) = false →
+        (ts[u.simpleKey.tokenIndex]!.val == .key) = false →
+        (ts[u.simpleKey.tokenIndex]!.val == .value) = false →
+        ts[u.simpleKey.tokenIndex + 1]! = ⟨u.simpleKey.pos, .key, u.simpleKey.pos⟩ →
+        sameIndentSequenceOpen ts c =
+          if u.simpleKey.possible = true ∧ (u.simpleKey.pos.col : Int) ≤ c then false
+          else sameIndentSequenceOpen u.tokens c := by
+      intro ts hsz hoth hb hk hv hkey
+      by_cases hc : (u.simpleKey.pos.col : Int) ≤ c
+      · rw [if_pos ⟨hp, hc⟩]
+        refine walk_false_of_key (i := u.simpleKey.tokenIndex + 1) (by omega) (by rw [hkey]) (by rw [hkey]; exact hc) ?_
+        intro j hj hj'
+        rw [hoth j (by omega) (by omega)]
+        exact hne j hj (by omega)
+      · rw [if_neg (fun h => hc h.2)]
+        unfold sameIndentSequenceOpen
+        rw [hsz]
+        refine walkLoop_congr _ fun j _ => ?_
+        by_cases e0 : j = u.simpleKey.tokenIndex
+        · subst e0
+          rw [getElem!_pos u.tokens _ h0, hp0 h0]
+          rw [hb, hk, hv]
+          exact ⟨rfl, rfl⟩
+        by_cases e1 : j = u.simpleKey.tokenIndex + 1
+        · subst e1
+          rw [hkey, getElem!_pos u.tokens _ h1, hp1 h1]
+          have hd : decide ((u.simpleKey.pos.col : Int) ≤ c) = false := by simpa using hc
+          show ((YamlToken.key == YamlToken.blockEntry) && _) = _ ∧
+            (((YamlToken.key == YamlToken.key) || (YamlToken.key == YamlToken.value)) &&
+              decide ((u.simpleKey.pos.col : Int) ≤ c)) = _
+          rw [hd]
+          exact ⟨rfl, rfl⟩
+        rw [hoth j e0 e1]
+        exact ⟨rfl, rfl⟩
+    unfold scanValuePrepare
+    simp only [hp, hf, Bool.not_false, ↓reduceIte]
+    split
+    · refine (key ((u.tokens.setIfInBounds u.simpleKey.tokenIndex
+          ⟨u.simpleKey.pos, .blockMappingStart, u.simpleKey.pos⟩).setIfInBounds (u.simpleKey.tokenIndex + 1)
+          ⟨u.simpleKey.pos, .key, u.simpleKey.pos⟩) (by simp only [Array.size_setIfInBounds])
+        (fun j e0 e1 => ?_) ?_ ?_ ?_ ?_).trans (by simp [hp])
+      · rw [L4YAML.Proofs.StreamAccum.setIfInBounds_getElem!_ne (Ne.symm e1), L4YAML.Proofs.StreamAccum.setIfInBounds_getElem!_ne (Ne.symm e0)]
+      · rw [L4YAML.Proofs.StreamAccum.setIfInBounds_getElem!_ne (by omega), L4YAML.Proofs.StreamAccum.setIfInBounds_getElem!_self h0]; rfl
+      · rw [L4YAML.Proofs.StreamAccum.setIfInBounds_getElem!_ne (by omega), L4YAML.Proofs.StreamAccum.setIfInBounds_getElem!_self h0]; rfl
+      · rw [L4YAML.Proofs.StreamAccum.setIfInBounds_getElem!_ne (by omega), L4YAML.Proofs.StreamAccum.setIfInBounds_getElem!_self h0]; rfl
+      · rw [L4YAML.Proofs.StreamAccum.setIfInBounds_getElem!_self (by simpa using h1)]
+    · refine (key (u.tokens.setIfInBounds (u.simpleKey.tokenIndex + 1)
+          ⟨u.simpleKey.pos, .key, u.simpleKey.pos⟩) (by simp only [Array.size_setIfInBounds])
+        (fun j e0 e1 => ?_) ?_ ?_ ?_ ?_).trans (by simp [hp])
+      · rw [L4YAML.Proofs.StreamAccum.setIfInBounds_getElem!_ne (Ne.symm e1)]
+      · rw [L4YAML.Proofs.StreamAccum.setIfInBounds_getElem!_ne (by omega), getElem!_pos u.tokens _ h0, hp0 h0]; rfl
+      · rw [L4YAML.Proofs.StreamAccum.setIfInBounds_getElem!_ne (by omega), getElem!_pos u.tokens _ h0, hp0 h0]; rfl
+      · rw [L4YAML.Proofs.StreamAccum.setIfInBounds_getElem!_ne (by omega), getElem!_pos u.tokens _ h0, hp0 h0]; rfl
+      · rw [L4YAML.Proofs.StreamAccum.setIfInBounds_getElem!_self h1]
+  · have hp' : u.simpleKey.possible = false := by simpa using hp
+    rw [if_neg (fun h => hp h.1)]
+    unfold scanValuePrepare
+    simp only [hp', hf, Bool.not_false, Bool.false_eq_true, ↓reduceIte]
+    split
+    · rfl
+    · unfold pushMappingIndent
+      split
+      · simp only [ScannerState.emit]
+        rw [walk_push]; simp
+      · rfl
+
+open L4YAML.Proofs.ScannerPlainScalarValid (SimpleKeyPlaceholderInv) in
+/-- **The walk behind a block `:`** (item 733): the `.value` token answers no at every column at or
+right of the cursor's, the key written into its slot at every column at or right of the key's;
+elsewhere the walk is the one before. -/
+lemma scanValue_walk {s t : ScannerState} (hv : scanValue s = .ok t) (hf : s.inFlow = false)
+    (hr : L4YAML.Proofs.StreamAccum.SavedKey.Ready s) (hph : SimpleKeyPlaceholderInv s) (c : Int) :
+    sameIndentSequenceOpen t.tokens c =
+      if (s.col : Int) ≤ c then false
+      else if (scanValueClearKey s).simpleKey.possible = true ∧
+          ((scanValueClearKey s).simpleKey.pos.col : Int) ≤ c then false
+      else sameIndentSequenceOpen s.tokens c := by
+  obtain ⟨hcol, hind, hfl, hpos, -⟩ := L4YAML.Proofs.PreprocessIndentStable.scanValueClearKey_fields s
+  have htok : (scanValueClearKey s).tokens = s.tokens := (L4YAML.Proofs.StreamAccum.scanValueClearKey_sameLine_reads s).2.2.1
+  have hkey : (scanValueClearKey s).simpleKey.possible = true →
+      (scanValueClearKey s).simpleKey = s.simpleKey := by
+    intro hp
+    unfold scanValueClearKey at hp ⊢
+    repeat' split
+    all_goals first | rfl | simp_all
+  have hpw := prepare_walk (u := scanValueClearKey s) (by rw [hfl]; exact hf)
+    (fun hp => by
+      have := hkey hp
+      rw [htok, this]
+      exact hr.1 (by rw [← this]; exact hp))
+    (fun hp => by
+      have hk := hkey hp
+      rw [hk] at hp
+      have := hph hp
+      rw [htok, hk]
+      exact this) c
+  rw [L4YAML.Proofs.StreamAccum.ValueTail.scanValue_tokens _ _ hv]
+  simp only [ScannerState.emit]
+  rw [walk_push, hpw, htok]
+  have hpc : ((scanValuePrepare (scanValueClearKey s)).currentPos.col : Int) = s.col := by
+    have : (scanValuePrepare (scanValueClearKey s)).currentPos = (scanValueClearKey s).currentPos := by
+      unfold scanValuePrepare pushMappingIndent
+      repeat' split
+      all_goals rfl
+    rw [this, hpos]; rfl
+  simp only [hpc]
+  by_cases hc : (s.col : Int) ≤ c
+  · simp [hc]
+  · simp [hc]
+
+/-- Where a block `:` shuts the walk at the top level: the `:` at the top level's column, or its
+key there.  Decidable on the preprocessed state. -/
+@[expose] def ColonShut (s : ScannerState) : Prop :=
+  (s.col : Int) ≤ s.currentIndent ∨
+    ((scanValueClearKey s).simpleKey.possible = true ∧
+      ((scanValueClearKey s).simpleKey.pos.col : Int) = s.currentIndent)
+
+instance (s : ScannerState) : Decidable (ColonShut s) := by unfold ColonShut; infer_instance
+
+/-- The stack `scanValue` leaves: the one it had, or one more mapping entry, at the cursor's column
+or at the key's. -/
+lemma scanValue_indents_shape {s t : ScannerState} (hv : scanValue s = .ok t) :
+    t.indents = s.indents ∨ ∃ k : Nat, t.indents = s.indents.push { column := (k : Int), isSequence := false } ∧
+      (k = s.col ∨ ((scanValueClearKey s).simpleKey.possible = true ∧
+        k = (scanValueClearKey s).simpleKey.pos.col)) := by
+  obtain ⟨hcol, hind, -⟩ := L4YAML.Proofs.PreprocessIndentStable.scanValueClearKey_fields s
+  rw [L4YAML.Proofs.StreamAccum.ValueTail.scanValue_indents_eq hv]
+  unfold scanValuePrepare
+  split
+  · rename_i hp
+    split
+    · split
+      · exact .inr ⟨_, by rw [hind], .inr ⟨hp, rfl⟩⟩
+      · exact .inl hind
+    · exact .inl hind
+  · split
+    · exact .inl hind
+    · split
+      · unfold pushMappingIndent
+        split
+        · exact .inr ⟨_, by simp only [ScannerState.emit]; rw [hind, hcol], .inl rfl⟩
+        · exact .inl hind
+      · exact .inl hind
+
+open L4YAML.Proofs.ScannerPlainScalarValid (SimpleKeyPlaceholderInv) in
+/-- **What a block `:` does to the levels' walk** (item 733), off the scanner's own invariants: the
+entry it pushes stands bare; the top entry stands bare on `ColonShut` and reads as before off it; the
+entries below read as before. -/
+lemma scanValue_frames {s t : ScannerState} (hv : scanValue s = .ok t) (hf : s.inFlow = false)
+    (hr : L4YAML.Proofs.StreamAccum.SavedKey.Ready s) (hph : SimpleKeyPlaceholderInv s)
+    (hm : L4YAML.Proofs.IndentStackMono.Mono s) (hfl : s.currentIndent ≤ (s.col : Int))
+    (hkt : (scanValueClearKey s).simpleKey.possible = true →
+      s.currentIndent ≤ ((scanValueClearKey s).simpleKey.pos.col : Int)) :
+    (ColonShut s → WalkShut s t) ∧ (¬ ColonShut s → WalkKept s t) := by
+  have hw := scanValue_walk hv hf hr hph
+  have bare : ∀ (e : IndentEntry) (toks : Array (Positioned YamlToken)),
+      (e.isSequence = false → sameIndentSequenceOpen toks e.column = false) →
+      frameOf toks e = [FrameLevel.ofEntry e] := by
+    intro e toks h
+    unfold frameOf
+    cases hs : e.isSequence with
+    | true => simp
+    | false => simp [h hs]
+  have same : ∀ (e : IndentEntry),
+      (e.isSequence = false → sameIndentSequenceOpen t.tokens e.column = sameIndentSequenceOpen s.tokens e.column) →
+      frameOf t.tokens e = frameOf s.tokens e := by
+    intro e h
+    unfold frameOf
+    cases hs : e.isSequence with
+    | true => simp
+    | false => simp [h hs]
+  -- the entries of the stack it had
+  have old : ∀ i (h : i < s.indents.size) (h' : i < t.indents.size), t.indents[i] = s.indents[i] := by
+    intro i h h'
+    rcases scanValue_indents_shape hv with e | ⟨k, e, -⟩
+    · simp [e]
+    · simp only [e]; rw [Array.getElem_push_lt h]
+  have below : ∀ i (h : i + 1 < s.indents.size), (s.indents[i]'(by omega)).column < s.currentIndent := by
+    intro i h
+    have h1 := hm i h
+    have h2 := hm.le_currentIndent _ (Array.getElem_mem (i := i + 1) h)
+    omega
+  have top : ∀ i (h : i < s.indents.size), i + 1 = s.indents.size → (s.indents[i]).column = s.currentIndent := by
+    intro i h he
+    have hb : s.indents.back? = some s.indents[i] := by
+      rw [Array.back?_eq_getElem?, show s.indents.size - 1 = i by omega, Array.getElem?_eq_getElem h]
+    simp [ScannerState.currentIndent, hb]
+  have pushed : ∀ i (h : i < t.indents.size), ¬ i < s.indents.size →
+      frameOf t.tokens t.indents[i] = [FrameLevel.ofEntry t.indents[i]] := by
+    intro i h hn
+    rcases scanValue_indents_shape hv with e | ⟨k, e, hk⟩
+    · rw [e] at h; exact absurd h hn
+    · have hi : i = s.indents.size := by rw [e, Array.size_push] at h; omega
+      have he : t.indents[i] = { column := (k : Int), isSequence := false } := by
+        simp only [e]; subst hi; simp
+      rw [he]
+      refine bare _ _ fun _ => ?_
+      rw [hw]
+      rcases hk with rfl | ⟨hp, rfl⟩
+      · simp
+      · by_cases hc : (s.col : Int) ≤ ((scanValueClearKey s).simpleKey.pos.col : Int)
+        · simp [hc]
+        · simp [hc, hp]
+  have lower : ∀ i (h : i + 1 < s.indents.size) (h' : i < t.indents.size),
+      frameOf t.tokens t.indents[i] = frameOf s.tokens t.indents[i] := by
+    intro i h h'
+    rw [old i (by omega) h']
+    refine same _ fun _ => ?_
+    have hlt := below i h
+    rw [hw, if_neg (by omega), if_neg (fun hh => by have := hkt hh.1; omega)]
+  constructor
+  · intro hs i h
+    by_cases h1 : i + 1 < s.indents.size
+    · rw [if_pos h1]; exact lower i h1 h
+    · rw [if_neg h1]
+      by_cases h2 : i < s.indents.size
+      · rw [old i h2 h]
+        refine bare _ _ fun _ => ?_
+        have ht := top i h2 (by omega)
+        rw [hw, ht]
+        rcases hs with hs | ⟨hp, hk⟩
+        · simp [hs]
+        · by_cases hc : (s.col : Int) ≤ s.currentIndent
+          · simp [hc]
+          · simp [hc, hp, hk]
+      · exact pushed i h h2
+  · intro hs i h
+    by_cases h2 : i < s.indents.size
+    · rw [if_pos h2]
+      by_cases h1 : i + 1 < s.indents.size
+      · exact lower i h1 h
+      · rw [old i h2 h]
+        refine same _ fun _ => ?_
+        have ht := top i h2 (by omega)
+        have hc : ¬ (s.col : Int) ≤ s.currentIndent := fun hc => hs (.inl hc)
+        rw [hw, ht, if_neg hc, if_neg (fun hh => hs (.inr ⟨hh.1, by have := hkt hh.1; omega⟩))]
+    · rw [if_neg h2]; exact pushed i h h2
+
+/-- What a `:` step owes the scanner's walk (items 727, 731, 733): `WalkShut` on `ColonShut`,
+`WalkKept` off it.  PAID by `colonWalk_of_step`. -/
 @[expose] def ColonWalk (s_prep s' : ScannerState) : Prop :=
-  if StayColon s_prep then WalkShut s_prep s' else WalkKept s_prep s'
+  if ColonShut s_prep then WalkShut s_prep s' else WalkKept s_prep s'
 
 instance (s t : ScannerState) : Decidable (ColonWalk s t) := by unfold ColonWalk; infer_instance
+
+/-- `scanValueClearKey` keeps a key it leaves possible. -/
+lemma clearKey_possible {s : ScannerState} (hp : (scanValueClearKey s).simpleKey.possible = true) :
+    (scanValueClearKey s).simpleKey = s.simpleKey := by
+  unfold scanValueClearKey at hp ⊢
+  repeat' split
+  all_goals first | rfl | simp_all
+
+lemma ColonWalk.kept {s t : ScannerState} (h : ColonWalk s t) (hr : s.currentIndent < (s.col : Int))
+    (hk : s.simpleKey.possible = true → s.currentIndent < (s.simpleKey.pos.col : Int)) : WalkKept s t := by
+  unfold ColonWalk at h
+  rw [if_neg] at h
+  · exact h
+  · rintro (hc | ⟨hp, hc⟩)
+    · omega
+    · have he := clearKey_possible hp
+      rw [he] at hp hc
+      have := hk hp; omega
+
+lemma ColonWalk.shut_at {s t : ScannerState} (h : ColonWalk s t) (h_at : (s.col : Int) ≤ s.currentIndent) :
+    WalkShut s t := by
+  unfold ColonWalk at h
+  rwa [if_pos (.inl h_at)] at h
+
+lemma ColonWalk.shut_key {s t : ScannerState} (h : ColonWalk s t) (hp : s.simpleKey.possible = true)
+    (h_at : (s.simpleKey.pos.col : Int) = s.currentIndent)
+    (h_nek : ∀ l, s.explicitKeyLine = some l → l = s.line) : WalkShut s t := by
+  have h_id : scanValueClearKey s = s := by
+    unfold scanValueClearKey
+    cases h_e : s.explicitKeyLine with
+    | none => rfl
+    | some l => simp [h_nek l h_e]
+  unfold ColonWalk at h
+  rwa [if_pos (.inr (by rw [h_id]; exact ⟨hp, h_at⟩))] at h
 
 /-- A content dispatch leaves the levels: it writes one node token and no entry. -/
 lemma levelsOf_dispatchContent {s s' : ScannerState} {c : Char}
@@ -5038,7 +5355,7 @@ lemma levelsOf_open_colon_of_right {sc s_prep s' : ScannerState}
     (h_right : s_prep.currentIndent < (s_prep.col : Int))
     (h_poss : s_prep.simpleKey.possible = true) (h_pcol : s_prep.simpleKey.pos.col = s_prep.col)
     (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
-    (h_kept : WalkKept s_prep s') :
+    (h_walk : ColonWalk s_prep s') :
     levelsOf s' = FrameLevel.map s_prep.col :: levelsOf sc := by
   have h1 : s_prep.indents = sc.indents := by
     rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
@@ -5064,7 +5381,7 @@ lemma levelsOf_open_colon_of_right {sc s_prep s' : ScannerState}
   unfold scanValuePrepare at hk
   simp only [h_sk ▸ h_poss, h_nf, h_gt, ite_true, Bool.not_false] at hk
   rw [levelsOf_kept_push (L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base)
-    (hk.trans (by rw [h_ind, h1])) h_kept,
+    (hk.trans (by rw [h_ind, h1])) (h_walk.kept h_right fun _ => by rw [h_pcol]; exact h_right),
     levelsOf_congr h1 fun k => L4YAML.Proofs.StreamAccum.ValueTail.preprocess_walk h_pre, h_sk, h_pcol]
   simp [FrameLevel.ofEntry]
 
@@ -5114,7 +5431,7 @@ lemma compactColon_of_block {sp_start sp_block sp_scan sp_prep : SurfPos} {sc s_
     (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
     (h_akpi : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv sc)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
-    (h_c : IndicatorStep s_prep s' ':') (h_kept : WalkKept s_prep s')
+    (h_c : IndicatorStep s_prep s' ':') (h_walk : ColonWalk s_prep s')
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep) (h_ws : GStar SSWhite sp_scan sp_prep)
     (h_right : s_prep.currentIndent < (s_prep.col : Int))
     (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line) :
@@ -5132,7 +5449,7 @@ lemma compactColon_of_block {sp_start sp_block sp_scan sp_prep : SurfPos} {sc s_
     have := L4YAML.Proofs.StreamAccum.SIndent_col h_ind; omega
   have h_colk : s_prep.col = n + 1 + m := by rw [← hcorr_prep.col_eq]; exact hk
   obtain ⟨h_poss, h_pcol⟩ := L4YAML.Proofs.StreamAccum.preprocess_saved_key_col h_sk h_noflow h_pre
-  have h_lv := levelsOf_open_colon_of_right h_pre h_c h_noflow h_base h_right h_poss h_pcol h_nek h_kept
+  have h_lv := levelsOf_open_colon_of_right h_pre h_c h_noflow h_base h_right h_poss h_pcol h_nek h_walk
   rw [h_colk] at h_lv
   have hcorr_ad := corr_of_allowDirectives_update hcorr_prep
   have hpeek_ad : (if s_prep.allowDirectives then
@@ -5648,8 +5965,13 @@ lemma resumeStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {
 lemma levelsOf_stay_colon {s_prep s' : ScannerState}
     (h_c : IndicatorStep s_prep s' ':') (h_noflow : s_prep.inFlow = false)
     (h_at : (s_prep.col : Int) ≤ s_prep.currentIndent)
-    (h_pcol : s_prep.simpleKey.pos.col = s_prep.col) (h_kept : WalkKept s_prep s') :
-    levelsOf s' = levelsOf s_prep := by
+    (h_pcol : s_prep.simpleKey.pos.col = s_prep.col) (h_walk : ColonWalk s_prep s')
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase s_prep)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono s_prep) {k : Nat} {ks : List FrameLevel}
+    (h_top : levelsOf s_prep = FrameLevel.map k :: ks ∨
+      levelsOf s_prep = FrameLevel.seq k :: FrameLevel.map k :: ks) :
+    levelsOf s' = FrameLevel.map k :: ks := by
+  have h_shut := h_walk.shut_at h_at
   obtain ⟨-, h_dispatch⟩ := h_c
   generalize h_ad : (if s_prep.allowDirectives then
     { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) = s_ad at h_dispatch
@@ -5671,7 +5993,7 @@ lemma levelsOf_stay_colon {s_prep s' : ScannerState}
       simp only [h_fl, h_ci]
       repeat' split
       all_goals first | rfl | (exfalso; simp_all; done) | (exfalso; simp_all; omega)
-  exact levelsOf_kept (by rw [hk, h_keep, h_ind]) h_kept
+  exact levelsOf_shut h_base h_mono (by rw [hk, h_keep, h_ind]) h_shut h_top
 
 /-- **The `:` resume stay at a landing** (item 618): a `:` at the top mapping level's column behind a
 node closed at the line's start pushes no level and parks behind the indicator; the level goes on with
@@ -5685,7 +6007,7 @@ lemma colonStay_of_landing {sp_start sp_block sp_scan sp_mid sp_prep : SurfPos}
     (h_akpi : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv sc)
     (h_pcol : s_prep.simpleKey.pos.col = s_prep.col)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
-    (h_c : IndicatorStep s_prep s' ':') (h_kept : WalkKept s_prep s')
+    (h_c : IndicatorStep s_prep s' ':') (h_walk : ColonWalk s_prep s')
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
     (h_col : sp_mid.col = 0)
     (h_ws : GStar SSWhite sp_mid sp_prep) (h_suf : sp_mid.chars <:+ sp_scan.chars)
@@ -5705,7 +6027,9 @@ lemma colonStay_of_landing {sp_start sp_block sp_scan sp_mid sp_prep : SurfPos}
   have hk : sp_prep.col = k := by
     have := L4YAML.Proofs.StreamAccum.SIndent_col h_ind; rw [h_col] at this; omega
   have h_colk : s_prep.col = k := by rw [← hcorr_prep.col_eq]; exact hk
-  have h_lv := (levelsOf_stay_colon h_c h_noflow h_at h_pcol h_kept).trans h_top
+  have h_lv := levelsOf_stay_colon h_c h_noflow h_at h_pcol h_walk
+    (L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base)
+    (L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono) (.inl h_top)
   rw [h_top] at h_frames
   rw [h_colk] at h_lv h_frames
   have hcorr_ad := corr_of_allowDirectives_update hcorr_prep
@@ -5755,7 +6079,7 @@ lemma colonStay_of_finished {sp_start sp_block sp_scan sp_gram : SurfPos}
     (h_akpi : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv sc)
     (h_key : sc.col = 0 → s_prep.simpleKey.pos.col = s_prep.col)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
-    (h_c : IndicatorStep s_prep s' ':') (h_kept : WalkKept s_prep s')
+    (h_c : IndicatorStep s_prep s' ':') (h_walk : ColonWalk s_prep s')
     (h_at : (s_prep.col : Int) ≤ s_prep.currentIndent)
     (h_top : levelsOf s_prep = FrameLevel.map s_prep.col :: ks)
     (h_closable : danglingNodePos? sc = none → ∀ sp_mid, SSLComments sp_gram sp_mid →
@@ -5786,7 +6110,7 @@ lemma colonStay_of_finished {sp_start sp_block sp_scan sp_gram : SurfPos}
       by_cases hz : sp_scan.col = 0
       · exact h_key (by rw [← h_corr.col_eq]; exact hz)
       · exact (h_save hz h_noflow).2.1
-    exact .inl (colonStay_of_landing hS h_corr h0 h_base h_mono h_akpi h_pcol h_pre h_c h_kept hcorr_prep h_col'
+    exact .inl (colonStay_of_landing hS h_corr h0 h_base h_mono h_akpi h_pcol h_pre h_c h_walk hcorr_prep h_col'
       h_ws h_suf h_at h_top (TResumeFrames.pop ks₁ h_fr))
   · exact .inr ⟨_, hcorr_prep, h_ws, h_col⟩
 
@@ -5799,7 +6123,7 @@ lemma colonStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {k
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_akpi : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv sc)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
-    (h_c : IndicatorStep s_prep s' ':') (h_kept : WalkKept s_prep s')
+    (h_c : IndicatorStep s_prep s' ':') (h_walk : ColonWalk s_prep s')
     (h_at : (s_prep.col : Int) ≤ s_prep.currentIndent)
     (h_top : levelsOf s_prep = FrameLevel.map s_prep.col :: ks)
     (h_nd : s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none) :
@@ -5827,7 +6151,7 @@ lemma colonStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {k
   | pendingDocStart _ _ _ ed h_doc h_floor h_next _ h_mark _ h_ent h_nl =>
     exact .inr (.inr ⟨_, _, _, 0, _, hS, h_corr, .docStart ed h_doc, h_floor, h_next, h_nl, h_ent⟩)
   | pendingContent _ _ sp_gram _ _ h_closable h_run h_gate h_off _ h_last =>
-    rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_kept h_at h_top h_closable
+    rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_walk h_at h_top h_closable
       h_run h_gate h_ls h_nd with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
     · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
@@ -5835,7 +6159,7 @@ lemma colonStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {k
     exact .inr (.inr ⟨_, _, _, n, _, hS, h_corr,
       .props n sp_node sp_p ev_o ev_p h_sep h_props h_route (by decide) h_tab, h_floor, h_next, h_nl, h_ent⟩)
   | pendingBlock _ _ n _ _ h_close h_floor h_next _ _ _ h_nl =>
-    rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_kept h_at h_top
+    rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_walk h_at h_top
       (fun _ sp_mid h => by simpa using h_close sp_mid [] (.empty _ _ _ _ h))
       (GStar.nil _) (fun _ _ => h_next.gate) h_ls h_nd with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
@@ -5843,13 +6167,13 @@ lemma colonStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {k
   | pendingMapValue _ _ n _ _ h_close h_floor h_next _ h_ent h_nl =>
     exact .inr (.inr ⟨_, _, _, n + 1, _, hS, h_corr, .mapValue n _ h_close, h_floor, h_next, h_nl, h_ent⟩)
   | pendingKey _ _ n _ _ h_close h_floor h_next _ _ _ h_nl =>
-    rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_kept h_at h_top
+    rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_walk h_at h_top
       (fun _ sp_mid h => by simpa using h_close sp_mid [] (.empty _ _ _ _ h))
       (GStar.nil _) (fun _ _ => h_next.gate) h_ls h_nd with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
     · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
   | pendingBlockContent _ _ sp_gram _ _ _ h_closable _ h_run h_gate h_off _ h_last =>
-    rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_kept h_at h_top h_closable
+    rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_walk h_at h_top h_closable
       h_run h_gate h_ls h_nd with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
     · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
@@ -5867,7 +6191,7 @@ lemma rootColon_of_landing {sp_start sp_block sp_scan sp_node sp_mid sp_prep : S
     (h_akpi : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv sc)
     (h_poss : s_prep.simpleKey.possible = true) (h_pcol : s_prep.simpleKey.pos.col = s_prep.col)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
-    (h_c : IndicatorStep s_prep s' ':') (h_kept : WalkKept s_prep s')
+    (h_c : IndicatorStep s_prep s' ':') (h_walk : ColonWalk s_prep s')
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
     (h_ssl : SSLComments sp_node sp_mid) (h_col : sp_mid.col = 0)
     (h_ws : GStar SSWhite sp_mid sp_prep) (h_suf : sp_mid.chars <:+ sp_scan.chars)
@@ -5888,7 +6212,7 @@ lemma rootColon_of_landing {sp_start sp_block sp_scan sp_node sp_mid sp_prep : S
   have hk : sp_prep.col = k := by
     have := L4YAML.Proofs.StreamAccum.SIndent_col h_ind; rw [h_col] at this; omega
   have h_colk : s_prep.col = k := by rw [← hcorr_prep.col_eq]; exact hk
-  have h_lv := levelsOf_open_colon_of_right h_pre h_c h_noflow h_base h_right h_poss h_pcol h_nek h_kept
+  have h_lv := levelsOf_open_colon_of_right h_pre h_c h_noflow h_base h_right h_poss h_pcol h_nek h_walk
   rw [h_colk] at h_lv
   have hcorr_ad := corr_of_allowDirectives_update hcorr_prep
   have hpeek_ad : (if s_prep.allowDirectives then
@@ -5951,7 +6275,7 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_akpi : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv sc)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
-    (h_c : IndicatorStep s_prep s' ':') (h_kept : WalkKept s_prep s') :
+    (h_c : IndicatorStep s_prep s' ':') (h_walk : ColonWalk s_prep s') :
     TFrames0At sp_start sc s' ∨ ColonOpenResidue sp_start sc s_prep ∨ (s_prep.col : Int) ≤ s_prep.currentIndent ∨
       ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line := by
   have hnb := h_c.not_boundary h_pre
@@ -5984,7 +6308,7 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [h_pk]; simp)
     rcases h_disj with ⟨h_ssl, h_col', -⟩ | ⟨-, h, -⟩
     · exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).1
-        (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).2 h_pre h_c h_kept
+        (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).2 h_pre h_c h_walk
         hcorr_prep h_ssl h_col' h_ws h_suf h_right h_nek
         (fun sp_m ev_n h => by
           rw [h_lv0]; exact .bottom _ _ (fun hd => by
@@ -5999,7 +6323,7 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [h_pk]; simp)
     rcases h_disj with ⟨h_ssl, h_col', -⟩ | ⟨rfl, -⟩
     · exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).1
-        (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).2 h_pre h_c h_kept
+        (L4YAML.Proofs.StreamAccum.preprocess_saved_key_col hk h_noflow h_pre).2 h_pre h_c h_walk
         hcorr_prep (L4YAML.Proofs.StreamAccum.sslComments_refl_of_col0 h_col') h_col' h_ws
         (List.suffix_refl _ |>.trans h_suf) h_right h_nek
         (fun sp_m ev_n h => by
@@ -6017,7 +6341,7 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [h_pk]; simp)
     rcases h_disj with ⟨h_ssl, h_col', h_save⟩ | ⟨-, -, h_pay, -⟩
     · have h_sv := h_save (by rw [h_corr.col_eq]; exact h_mark.2.2.2) h_noflow
-      exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi h_sv.1 h_sv.2.1 h_pre h_c h_kept hcorr_prep
+      exact .inl (rootColon_of_landing hS h_corr h0 h_base h_mono h_akpi h_sv.1 h_sv.2.1 h_pre h_c h_walk hcorr_prep
         h_ssl h_col' h_ws h_suf h_right h_nek
         (fun sp_m ev_n h => by
           simpa using h_doc sp_m ev_n (TAlt.left _ _ _ h)))
@@ -6041,7 +6365,7 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     rcases h_disj with ⟨-, h_c0, -⟩ | ⟨rfl, -⟩
     · exact .inr (.inl (.inr ⟨⟨_, _, _, n + 1, _, hS, h_corr, .block n _ h_close, h_floor, h_next, h_nl⟩,
         h_nd, (.inl (by have := h_floor.2; omega)), .inr ⟨_, _, _, h_corr, hcorr_prep, h_c0, h_suf, h_ws⟩⟩))
-    · exact .inl (compactColon_of_block hS h_close h_col h_sk h_corr h0 h_base h_mono h_akpi h_pre h_c h_kept
+    · exact .inl (compactColon_of_block hS h_close h_col h_sk h_corr h0 h_base h_mono h_akpi h_pre h_c h_walk
         hcorr_prep h_ws h_right h_nek)
   | pendingMapValue _ _ n _ _ h_close h_floor h_next h_nd h_ent h_nl =>
     exact .inr (.inl (.inr ⟨⟨_, _, _, n + 1, _, hS, h_corr, .mapValue n _ h_close, h_floor, h_next, h_nl⟩,
@@ -6056,7 +6380,7 @@ lemma colonOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     · exact .inr (.inl (.inr ⟨⟨_, _, _, n + 1, _, hS, h_corr,
         .mapValue n _ (fun _ _ h => h_close _ _ (.node _ _ _ _ _ h)), h_floor, h_next, h_nl⟩,
         h_nd, (.inl (by have := h_floor.2; omega)), .inr ⟨_, _, _, h_corr, hcorr_prep, h_c0, h_suf, h_ws⟩⟩))
-    · exact .inl (compactColon_of_block hS h_close h_col h_sk h_corr h0 h_base h_mono h_akpi h_pre h_c h_kept
+    · exact .inl (compactColon_of_block hS h_close h_col h_sk h_corr h0 h_base h_mono h_akpi h_pre h_c h_walk
         hcorr_prep h_ws h_right h_nek)
   | pendingBlockContent _ _ sp_gram _ _ _ h_closable _ h_run _ h_off _ h_last =>
     exact .inr (.inl (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun hn sp h => (h_closable hn sp h).close,
@@ -6134,7 +6458,7 @@ lemma levelsOf_shut_keyColon {sc s_prep s' : ScannerState} {k : Nat} {ks : List 
     (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
     (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
-    (h_shut : WalkShut s_prep s')
+    (h_walk : ColonWalk s_prep s')
     (h_top : levelsOf sc = FrameLevel.map k :: ks ∨
       levelsOf sc = FrameLevel.seq k :: FrameLevel.map k :: ks) :
     levelsOf s' = FrameLevel.map k :: ks := by
@@ -6162,7 +6486,8 @@ lemma levelsOf_shut_keyColon {sc s_prep s' : ScannerState} {k : Nat} {ks : List 
     unfold scanValuePrepare
     simp [hp, h_nf, h_ngt]
   exact levelsOf_shut (L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base)
-    (L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono) (by rw [hk, h_keep, h_ind, h1]) h_shut
+    (L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono) (by rw [hk, h_keep, h_ind, h1])
+    (h_walk.shut_key h_poss h_at h_nek)
     (by rw [levelsOf_congr h1 fun _ => L4YAML.Proofs.StreamAccum.ValueTail.preprocess_walk h_pre]; exact h_top)
 
 /-- **A `:` behind a saved key right of the top level opens a mapping level at the key's column**:
@@ -6176,7 +6501,7 @@ lemma levelsOf_open_keyColon {sc s_prep s' : ScannerState}
     (h_right : s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int))
     (h_poss : s_prep.simpleKey.possible = true)
     (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
-    (h_kept : WalkKept s_prep s') :
+    (h_walk : ColonWalk s_prep s') :
     levelsOf s' = FrameLevel.map s_prep.simpleKey.pos.col :: levelsOf sc := by
   have h1 : s_prep.indents = sc.indents := by
     rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
@@ -6202,7 +6527,7 @@ lemma levelsOf_open_keyColon {sc s_prep s' : ScannerState}
   unfold scanValuePrepare at hk
   simp only [h_sk ▸ h_poss, h_nf, h_gt, ite_true, Bool.not_false] at hk
   rw [levelsOf_kept_push (L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base)
-    (hk.trans (by rw [h_ind, h1])) h_kept,
+    (hk.trans (by rw [h_ind, h1])) (h_walk.kept h_rightc fun _ => h_right),
     levelsOf_congr h1 fun k => L4YAML.Proofs.StreamAccum.ValueTail.preprocess_walk h_pre, h_sk]
   simp [FrameLevel.ofEntry]
 
@@ -6337,7 +6662,7 @@ lemma keyColon_of_keyFrames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     (hK' : TKeyFrames0 pr sp_start sc) (h0 : sc.flowLevel = 0)
     (h_akpi : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv sc)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
-    (h_c : IndicatorStep s_prep s' ':') (h_kept : WalkKept s_prep s')
+    (h_c : IndicatorStep s_prep s' ':') (h_walk : ColonWalk s_prep s')
     (h_behind : s_prep.simpleKey.pos.offset ≠ s_prep.offset)
     (h_rightc : s_prep.currentIndent < (s_prep.col : Int))
     (h_right : s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int))
@@ -6354,7 +6679,7 @@ lemma keyColon_of_keyFrames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
   have h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc := by
     obtain ⟨_, _, _, _, _, _, _, _, -, -, -, -, -, -, -, -, -, -, h_base, -⟩ := hK; exact h_base
   exact keyColon_of_keyFramesOn hK h0 h_akpi h_pre h_c (colon_key_line h_c h_noflow h_poss' h_nek) h_behind
-    (levelsOf_open_keyColon h_pre h_c h_noflow h_base h_rightc h_right h_poss' h_nek h_kept)
+    (levelsOf_open_keyColon h_pre h_c h_noflow h_base h_rightc h_right h_poss' h_nek h_walk)
 
 /-- **The `:` behind the key of a later entry** (item 625): the `:` on the key's line, the key at the
 top mapping level's column, keeps the levels; the level goes on with `[193]`'s entry
@@ -6364,7 +6689,7 @@ lemma keyColon_of_keyStay0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     (hK : TKeyStay0 pr sp_start sc) (h0 : sc.flowLevel = 0)
     (h_akpi : L4YAML.Proofs.ScannerPlainScalarValid.AllKeysPlaceholderInv sc)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
-    (h_c : IndicatorStep s_prep s' ':') (h_shut : WalkShut s_prep s')
+    (h_c : IndicatorStep s_prep s' ':') (h_walk : ColonWalk s_prep s')
     (h_behind : s_prep.simpleKey.pos.offset ≠ s_prep.offset)
     (h_rightc : s_prep.currentIndent < (s_prep.col : Int))
     (h_at : (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent)
@@ -6382,7 +6707,7 @@ lemma keyColon_of_keyStay0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     obtain ⟨_, _, _, _, _, _, _, _, -, -, -, -, -, -, -, -, -, -, h_base, h_mono, -⟩ := hK
     exact ⟨h_base, h_mono⟩
   exact keyColon_of_keyFramesOn hK h0 h_akpi h_pre h_c (colon_key_line h_c h_noflow h_poss' h_nek) h_behind
-    (levelsOf_shut_keyColon h_pre h_c h_noflow h_rightc h_poss' h_at h_nek h_bm.1 h_bm.2 h_shut
+    (levelsOf_shut_keyColon h_pre h_c h_noflow h_rightc h_poss' h_at h_nek h_bm.1 h_bm.2 h_walk
       (by rw [h_inh]; exact h_top))
 
 section FlowKeyT
@@ -9217,6 +9542,67 @@ the `:`). -/
         ((∃ pr, TKeyStay0 pr sp_start sc) ∧ ¬ (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent) ∨
         (s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧ LineStartLanding sc s_prep)))
 
+/-- **`ColonWalk` PAID at every block `:`** (item 733), off the scanner's bundle: the preprocess
+leaves the key's slots reserved with no `-` behind them (`SavedKey.Inv`, `AllKeysPlaceholderInv`), the
+stack ordered with its top at or left of the cursor (`Mono`, `ColFloor`) and at or left of a key on
+the cursor's line (`LiveKeyTop`); `scanValue` refuses a key off that line. -/
+lemma colonWalk_of_step {sc s_prep s' : ScannerState} (b : ScanBundle sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
+    (h_c : IndicatorStep s_prep s' ':') : ColonWalk s_prep s' := by
+  have h_fl : s_prep.flowLevel = 0 := by
+    rw [L4YAML.Proofs.EmitterScannability.preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
+  have h_noflow : s_prep.inFlow = false := by unfold ScannerState.inFlow; rw [h_fl]; rfl
+  have hr := b.saved.1.preprocess h_pre
+  have hph := (L4YAML.Proofs.ScannerPlainScalarValid.preprocess_preserves_AllKeysPlaceholderInv _ _ _ h_pre b.akpi).1
+  have hm := L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre b.mono
+  have hfloor : s_prep.currentIndent ≤ (s_prep.col : Int) :=
+    (L4YAML.Proofs.ColFloor.preprocess_colfloor h_pre b.cf b.base).floor
+      (L4YAML.Proofs.StreamAccum.preprocess_nic_false_of_noflow _ _ _ h_pre h_noflow)
+  have hlk := (L4YAML.Proofs.ColFloor.preprocess_LiveKeyTop h_pre b.lkt b.cf).1
+  have main : ∀ sd : ScannerState, sd.simpleKey = s_prep.simpleKey → sd.line = s_prep.line →
+      sd.col = s_prep.col → sd.indents = s_prep.indents → sd.tokens = s_prep.tokens →
+      sd.simpleKeyStack = s_prep.simpleKeyStack → sd.explicitKeyLine = s_prep.explicitKeyLine →
+      sd.offset = s_prep.offset → sd.inFlow = false →
+      scanNextToken_dispatchBlockIndicators sd ':' = .ok (some s') → ColonWalk s_prep s' := by
+    intro sd hsk hln hcl hin htk hst hek hof hfl hdd
+    have hv := L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue hdd
+    have hci : sd.currentIndent = s_prep.currentIndent := by simp [ScannerState.currentIndent, hin]
+    have hck : (scanValueClearKey sd).simpleKey = (scanValueClearKey s_prep).simpleKey := by
+      unfold scanValueClearKey
+      rw [hek, hsk, hln, hof, show sd.inFlow = s_prep.inFlow by rw [hfl, h_noflow]]
+      repeat' split
+      all_goals first | rfl | exact hsk
+    have hkt : (scanValueClearKey sd).simpleKey.possible = true →
+        sd.currentIndent ≤ ((scanValueClearKey sd).simpleKey.pos.col : Int) := by
+      intro hp
+      have he := clearKey_possible hp
+      have hline := L4YAML.Proofs.StreamAccum.scanValueValidate_ok_keyLine
+        (L4YAML.Proofs.EntryBoundaryLayout.scanValue_ok_validate_ok hv)
+        (by rw [(L4YAML.Proofs.PreprocessIndentStable.scanValueClearKey_fields sd).2.2.1]; exact hfl) hp
+      rw [(L4YAML.Proofs.PreprocessIndentStable.scanValueClearKey_fields sd).2.2.2.2.2.1, he, hsk, hln] at hline
+      rw [he, hsk] at hp ⊢
+      rw [hci]
+      rcases hlk hp hline with h | h
+      · rw [h]; exact hfloor
+      · exact h.1
+    have hfr := scanValue_frames hv hfl
+      ⟨fun hp => by rw [hsk] at hp ⊢; unfold L4YAML.Proofs.DirectiveRuns.vals; rw [htk]; exact hr.1 hp,
+        by unfold L4YAML.Proofs.DirectiveRuns.vals; rw [htk, hst]; exact hr.2⟩
+      (fun hp => by rw [hsk] at hp ⊢; rw [htk]; exact hph hp)
+      (by unfold L4YAML.Proofs.IndentStackMono.Mono; rw [hin]; exact hm)
+      (by rw [hci, hcl]; exact hfloor) hkt
+    have hshut : ColonShut sd ↔ ColonShut s_prep := by
+      unfold ColonShut; rw [hck, hci, hcl]
+    have hws : WalkShut sd s' ↔ WalkShut s_prep s' := by unfold WalkShut; rw [hin, htk]
+    have hwk : WalkKept sd s' ↔ WalkKept s_prep s' := by unfold WalkKept; rw [hin, htk]
+    unfold ColonWalk
+    split
+    · rename_i h; exact hws.mp (hfr.1 (hshut.mpr h))
+    · rename_i h; exact hwk.mp (hfr.2 fun h' => h (hshut.mp h'))
+  exact main _ (by split <;> rfl) (by split <;> rfl) (by split <;> rfl) (by split <;> rfl)
+    (by split <;> rfl) (by split <;> rfl) (by split <;> rfl) (by split <;> rfl)
+    (by unfold ScannerState.inFlow at h_noflow ⊢; split <;> exact h_noflow) h_c.2
+
 /-- **The `:` off `ColonKey` and the frames' state** (items 658, 659): the frames' state behind the
 `:` — the implicit key's by its key's state, the `:` that saves its own key or has none by
 `colonStay_of_frames0` at a mapping level's column and `colonOpen_of_frames0` right of the top level —
@@ -9229,12 +9615,10 @@ lemma keyColon_of_colonKey {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     TFrames0 sp_start s' ∨ ColonOwed sp_start sc s_prep := by
   have hb : TFrames0At sp_start sc s' → TFrames0 sp_start s' :=
     TFrames0At.back_step hT h_ok h_pre (h_c.not_boundary h_pre)
-  have h_kept : ¬ StayColon s_prep → WalkKept s_prep s' := fun hn => by
-    unfold ColonWalk at h_walk; rwa [if_neg hn] at h_walk
   by_cases h_left : (s_prep.col : Int) ≤ s_prep.currentIndent
   · by_cases h_top : ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks
     · obtain ⟨ks, h_top⟩ := h_top
-      exact (colonStay_of_frames0 hT h0 h_akpi h_pre h_c (h_kept fun h => by have := h.1; omega) h_left h_top (dangling_none_of_step h_ok h_pre)).imp hb
+      exact (colonStay_of_frames0 hT h0 h_akpi h_pre h_c h_walk h_left h_top (dangling_none_of_step h_ok h_pre)).imp hb
         fun h => .inl ⟨h_left, .inl h⟩
     · exact .inr (.inl ⟨h_left, .inr h_top⟩)
   have h_rightc : s_prep.currentIndent < (s_prep.col : Int) := by omega
@@ -9244,8 +9628,7 @@ lemma keyColon_of_colonKey {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     Classical.byContradiction fun hne => h_ek ⟨l, hl, hne⟩
   have h_open : s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false →
       TFrames0 sp_start s' ∨ ColonOwed sp_start sc s_prep := fun hg => by
-    rcases colonOpen_of_frames0 hT h0 h_akpi h_pre h_c
-      (h_kept fun h => hg.elim (fun e => h.2.1 e) (fun e => by rw [h.2.2.1] at e; cases e)) with h | h | h | h
+    rcases colonOpen_of_frames0 hT h0 h_akpi h_pre h_c h_walk with h | h | h | h
     · exact .inl (hb h)
     · exact .inr (.inr ⟨h_rightc, .inl ⟨h, hg⟩⟩)
     · exact absurd h_left (fun _ => h_left h)
@@ -9254,20 +9637,11 @@ lemma keyColon_of_colonKey {sp_start : SurfPos} {sc s_prep s' : ScannerState}
   · exact h_open (.inl h_behind)
   rcases hK s_prep s' h_pre h_c with ⟨pr, hF⟩ | ⟨pr, hS⟩ | h | h | h
   · by_cases h_right : s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)
-    · exact (keyColon_of_keyFrames0 hF h0 h_akpi h_pre h_c (h_kept fun h => by have := h.2.2.2; omega) h_behind h_rightc h_right h_nek).imp hb
+    · exact (keyColon_of_keyFrames0 hF h0 h_akpi h_pre h_c h_walk h_behind h_rightc h_right h_nek).imp hb
         fun h => .inr ⟨h_rightc, .inr (.inr (.inr (.inr ⟨h_behind, h⟩)))⟩
     · exact .inr (.inr ⟨h_rightc, .inr (.inr (.inl ⟨⟨pr, hF⟩, h_right⟩))⟩)
   · by_cases h_at : (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent
-    · have h_poss : s_prep.simpleKey.possible = true := by
-        have h_inh : s_prep.simpleKey = sc.simpleKey :=
-          (L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape h_pre).resolve_left
-            (fun h => h_behind (by rw [h.2]; rfl))
-        rw [h_inh]
-        obtain ⟨_, ⟨_, _, _, _, _, _, _, _, -, -, -, -, -, -, -, h_poss, -⟩, -⟩ := hS
-        exact h_poss
-      have h_shut : WalkShut s_prep s' := by
-        unfold ColonWalk at h_walk; rwa [if_pos ⟨h_rightc, h_behind, h_poss, h_at⟩] at h_walk
-      exact (keyColon_of_keyStay0 hS h0 h_akpi h_pre h_c h_shut h_behind h_rightc h_at h_nek).imp hb
+    · exact (keyColon_of_keyStay0 hS h0 h_akpi h_pre h_c h_walk h_behind h_rightc h_at h_nek).imp hb
         fun h => .inr ⟨h_rightc, .inr (.inr (.inr (.inr ⟨h_behind, h⟩)))⟩
     · exact .inr (.inr ⟨h_rightc, .inr (.inr (.inr (.inl ⟨⟨pr, hS⟩, h_at⟩)))⟩)
   · exact absurd h h_behind
@@ -9752,7 +10126,7 @@ structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop
         c = '-' ∨ c = '?' →
         IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c) →
       (∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → IndicatorStep s_prep s' ':' →
-        ColonOwed ⟨input.toList, 0⟩ sc s_prep ∨ ¬ ColonWalk s_prep s') →
+        ColonOwed ⟨input.toList, 0⟩ sc s_prep) →
       TFrames0 ⟨input.toList, 0⟩ s') ∧
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
         KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c ∧ (PropLast sc → PropOwed sc s_prep s' c)) →
@@ -9804,13 +10178,13 @@ lemma FramesColonGap.framesKeyGap {KR KS : ScannerState → Prop} {input : Strin
           (dangling_none_of_step h_ok hp)
       replace h_t := h_t hdir (Classical.not_not.mp hm)
       by_cases hk : ∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, ':')) →
-          IndicatorStep s_prep s' ':' → ColonOwed ⟨input.toList, 0⟩ sc s_prep ∨ ¬ ColonWalk s_prep s'
+          IndicatorStep s_prep s' ':' → ColonOwed ⟨input.toList, 0⟩ sc s_prep
       · exact h_t hc hi hk
       · obtain ⟨s_prep, hk⟩ := Classical.not_forall.mp hk
         obtain ⟨hp, hk⟩ := Classical.not_imp.mp hk
         obtain ⟨his, hk⟩ := Classical.not_imp.mp hk
         exact (keyColon_of_colonKey hT hK.colonKey h0 hD.2.2.akpi hp his
-          (Classical.not_not.mp fun h => hk (.inr h)) h_ok).resolve_right fun h => hk (.inl h)
+          (colonWalk_of_step hD.2.2 h0 hp his) h_ok).resolve_right hk
     · by_cases ha : s'.simpleKeyAllowed = true
       · exact .inr (colonKey_of_allowed h0' ha)
       have ha : s'.simpleKeyAllowed = false := by simpa using ha
