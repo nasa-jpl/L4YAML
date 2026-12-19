@@ -9615,6 +9615,8 @@ lemma keyColon_of_colonKey {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     TFrames0 sp_start s' ∨ ColonOwed sp_start sc s_prep := by
   have hb : TFrames0At sp_start sc s' → TFrames0 sp_start s' :=
     TFrames0At.back_step hT h_ok h_pre (h_c.not_boundary h_pre)
+  have h_kept : ¬ StayColon s_prep → WalkKept s_prep s' := fun hn => by
+    unfold ColonWalk at h_walk; rwa [if_neg hn] at h_walk
   by_cases h_left : (s_prep.col : Int) ≤ s_prep.currentIndent
   · by_cases h_top : ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks
     · obtain ⟨ks, h_top⟩ := h_top
