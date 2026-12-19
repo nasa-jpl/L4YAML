@@ -29705,7 +29705,7 @@ lemma dashADashB_stay {p1 t2 p2 s3 : ScannerState}
   have he2 := P205.prepS_eq h_pre2
   rcases content_of_frames0 dashADashB_frames (by native_decide) h_pre1 h_c1 with hT | hr | hl
   · rcases resumeStay_of_frames0 (ks := []) (hT.back (fun e _ => docFree_of_noTriple (by native_decide) e)) (by subst ht2; native_decide) h_pre2 h_c2 (.inl rfl)
-      (by subst he2; subst ht2; native_decide) (by subst he2; subst ht2; native_decide)
+      (by subst he2; subst ht2; native_decide) (.inl (by subst he2; subst ht2; native_decide))
       (fun _ => by subst ht2; native_decide) with h | h
     · exact .inl (h.back (by docfree_nd))
     · exact .inr (.inl h)
@@ -37679,15 +37679,20 @@ def colonClearB (sc p : ScannerState) : Bool :=
         ((sc.offset == 0 || !P269.nodeLastB sc) &&
           (P165.entryLastB sc || sc.col == 0 || p.col + sc.offset != sc.col + p.offset))) &&
       (match p.explicitKeyLine with | some l => l == p.line | none => true) &&
-      (decide (p.currentIndent < (p.simpleKey.pos.col : Int)) || keyAtLevelB sc) &&
+      (decide (p.currentIndent < (p.simpleKey.pos.col : Int)) || keyAtLevelB sc ||
+        p.simpleKey.pos.offset == p.offset) &&
       ((match levelsOf sc with
           | l :: ks => l != FrameLevel.map sc.simpleKey.pos.col &&
             !(l == FrameLevel.seq sc.simpleKey.pos.col &&
               (match ks with | m :: _ => m == FrameLevel.map sc.simpleKey.pos.col | [] => false))
           | [] => true) ||
-        decide ((p.simpleKey.pos.col : Int) = p.currentIndent) || !sc.simpleKey.possible) &&
+        decide ((p.simpleKey.pos.col : Int) = p.currentIndent) || !sc.simpleKey.possible ||
+        p.simpleKey.pos.offset == p.offset) &&
       (p.simpleKey.pos.offset == p.offset || decide (p.offset < sc.offset + p.col)) else
-    (match levelsOf p with | l :: _ => l == FrameLevel.map p.col | [] => false) &&
+    (match levelsOf p with
+      | l :: ks => l == FrameLevel.map p.col ||
+        (l == FrameLevel.seq p.col && (match ks with | m :: _ => m == FrameLevel.map p.col | [] => false))
+      | [] => false) &&
       (sc.col == 0 || p.col + sc.offset != sc.col + p.offset)
 lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
     (hp : scanNextToken_preprocess sc = .ok (some (p, ':'))) (h : colonClearB sc p = true) :
@@ -37700,8 +37705,8 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
     simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq,
       beq_iff_eq, Bool.not_eq_true'] at h
     obtain ⟨⟨⟨⟨h1, h4⟩, h5⟩, h6⟩, h7⟩ := h
-    rintro (⟨hl, -⟩ | ⟨-, ⟨hr', hg⟩ | ⟨l, hl, hne⟩ | ⟨⟨_, hKF⟩, h⟩ |
-      ⟨⟨_, ks, ⟨_, _, _, _, _, _, _, _, -, -, -, -, -, -, -, hpos, -⟩, hlv⟩, hst⟩ | ⟨hne, h⟩⟩)
+    rintro (⟨hl, -⟩ | ⟨-, ⟨hr', hg⟩ | ⟨l, hl, hne⟩ | ⟨⟨_, hKF⟩, hoff, h⟩ |
+      ⟨⟨_, ks, ⟨_, _, _, _, _, _, _, _, -, -, -, -, -, -, -, hpos, -⟩, hlv⟩, hoff, hst⟩ | ⟨hne, h⟩⟩)
     · omega
     · rcases h1 with ⟨h1, h2⟩ | ⟨hf, hs⟩
       · rcases hg with h | h
@@ -37717,13 +37722,15 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
           · exact hr1 hs
           · exact hs hr2
     · rw [hl] at h4; exact hne (by simpa using h4)
-    · rcases h5 with h5 | h5
+    · rcases h5 with (h5 | h5) | h5
       · exact h h5
       · exact not_keyFrames0 h5 hKF
-    · rcases h6 with (h6 | h6) | h6
+      · exact hoff h5
+    · rcases h6 with ((h6 | h6) | h6) | h6
       · rcases hlv with hlv | hlv <;> (rw [hlv] at h6; simp at h6)
       · exact hst h6
       · rw [hpos] at h6; cases h6
+      · exact hoff h6
     · rcases h7 with h7 | h7
       · exact hne h7
       · have := h.offset_le h_in; omega
@@ -37742,7 +37749,13 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
     · exact h_run hrun
     · apply hno
       split at ht
-      · rename_i l ks hlv; exact ⟨ks, by rw [hlv, eq_of_beq ht]⟩
+      · rename_i l ks hlv
+        simp only [Bool.or_eq_true, Bool.and_eq_true] at ht
+        rcases ht with ht | ⟨ht, hm⟩
+        · exact ⟨ks, .inl (by rw [hlv, eq_of_beq ht])⟩
+        · split at hm
+          · rename_i m ks'; exact ⟨ks', .inr (by rw [hlv, eq_of_beq ht, eq_of_beq hm])⟩
+          · cases hm
       · cases ht
     · exact hr hlt
 
@@ -37779,7 +37792,11 @@ def owedClearB (sc p : ScannerState) (c : Char) : Bool :=
     (sc.offset == 0 || !P269.nodeLastB sc) &&
       (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || P165.entryLastB sc || baseB sc ||
         sc.col == 0 || p.col + sc.offset != sc.col + p.offset) else
-    ((match levelsOf p with | l :: _ => l == (⟨p.col, c == '-'⟩ : FrameLevel) | [] => false) &&
+    ((match levelsOf p with
+        | l :: ks => l == (⟨p.col, c == '-'⟩ : FrameLevel) ||
+          (c == '?' && l == FrameLevel.seq p.col &&
+            (match ks with | m :: _ => m == FrameLevel.map p.col | [] => false))
+        | [] => false) &&
       (sc.col == 0 || p.col + sc.offset != sc.col + p.offset)) ||
     -- item 729: the sequence at its key's column, `SeqAtResidue` refuted
     (c == '-' && decide (sc.currentIndent ≤ p.currentIndent) &&
@@ -37813,15 +37830,22 @@ lemma owedClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     simp only [decide_eq_true_eq] at hr
     simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, Bool.not_eq_true'] at h
     rcases h with ⟨ht, hw⟩ | ⟨⟨⟨⟨⟨⟨hc, hkeep⟩, hm⟩, hnl⟩, hpl⟩, hcol⟩, hw⟩
-    · have htop : ∃ ks, levelsOf p = (⟨p.col, c == '-'⟩ : FrameLevel) :: ks := by
+    · have htop : ∃ ks, StayTop p c ks := by
         split at ht
-        · rename_i l ks hlv; exact ⟨ks, by rw [hlv, eq_of_beq ht]⟩
+        · rename_i l ks hlv
+          simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at ht
+          rcases ht with ht | ⟨⟨hc, ht⟩, hm⟩
+          · exact ⟨ks, .inl (by rw [hlv, ht])⟩
+          · split at hm
+            · rename_i m ks'; exact ⟨ks', .inr ⟨hc, by rw [hlv, ht, eq_of_beq hm]⟩⟩
+            · cases hm
         · cases ht
       have hns : ¬ SeqAt sc p c := by
         rintro ⟨rfl, -, ks', hk'⟩
-        obtain ⟨ks, hk⟩ := htop
-        rw [hk] at hk'
-        exact absurd (congrArg FrameLevel.isSeq (List.cons.inj hk').1) (by simp)
+        obtain ⟨ks, hk | ⟨hc, -⟩⟩ := htop
+        · rw [hk] at hk'
+          exact absurd (congrArg FrameLevel.isSeq (List.cons.inj hk').1) (by simp)
+        · cases hc
       rintro (⟨hlt, -⟩ | ⟨-, ⟨hno, -⟩ | ⟨-, hrun⟩ | ⟨hsa, -⟩⟩)
       · exact hr hlt
       · exact hno htop
@@ -37841,8 +37865,10 @@ lemma owedClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
       · exact hr hlt
       · exact hns hsa
       · obtain ⟨ks, hk⟩ := hmap
-        rw [hk] at hk'
-        exact absurd (congrArg FrameLevel.isSeq (List.cons.inj hk').1) (by simp)
+        rcases hk' with hk' | ⟨hc, -⟩
+        · rw [hk] at hk'
+          exact absurd (congrArg FrameLevel.isSeq (List.cons.inj hk').1) (by simp)
+        · cases hc
       · exact P269.not_nodeLast_of hnl h_last
       · rw [P278.prop_iff, hpl] at h_pl; cases h_pl
       · exact P269.not_dashLeft_of hcol h_col
@@ -38416,7 +38442,7 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
 #guard clearB "a:\n- b:\n  - c\n- d" && clearB "a:\n  b:\n  - c" && clearB "- a:\n  - b" &&
   clearB "a:\n- [b,\n  c]\n- d" && clearB "a:\n-\n- b" && clearB "a:\n# c\n- b" &&
   -- item 741: the `-` behind a `:` / `?` park at the mapping's column clears; the next stop is the `:`
-  stop "?\n- a\n: b" == "colon: self-saved behind a finished node" &&
+  clearB "?\n- a\n: b" &&
   clearB ":\n- a" && clearB "? a\n:\n- b" && clearB ":\n-" && clearB "?\n-" && clearB "- :\n-" &&
   stop "a: &x\n- b" == "indicator -: no level of its kind at its column"
 -- item 731, rows of mine: the key that ends the sequence at its key's column clears (its content
@@ -38426,8 +38452,8 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
 #guard clearB "a:\n- b\nc: d" && clearB "a:\n- b\n- c\nd:\n- e" && clearB "- a:\n  - b\n  c: d" &&
   clearB "a:\n- b\nc:\n- d\ne: f" && clearB "a:\n- - b\nc: d" && clearB "a:\n- b: c\nd: e" &&
   clearB "a:\n- b\n\nc: d" && clearB "a:\n- b\n# x\nc: d" &&
-  stop "a:\n- b\n: c" == "colon: self-saved behind a finished node" &&
-  stop "a:\n- b\n? c" == "indicator ?: no level of its kind at its column" &&
+  -- item 745: the `:` on an empty key and the `?` close the sequence too
+  clearB "a:\n- b\n: c" && clearB "a:\n- b\n? c" && clearB ":\n-\n:" && clearB ":\n-\n?" && clearB "?\n-\n?" &&
   stop "a:\n- b\n[c]: d" == "flow open: behind a finished node" &&
   stop "a:\n- b\n&x c: d" == "content: behind a finished node"
 end P287
@@ -38888,6 +38914,10 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == (4185, [])
 #guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == (6759, [])
 #guard [":\n:", ":\n?", "a:\n? b", "a:\n: b", "?\n:\n: a", "- a:\n  : b", "a:\n:\n:"].all P287.clearB
+-- item 745: the `:` on an empty key and the `?` behind the sequence at its key's column; the compact
+-- `:` behind that sequence's `-`.  Still stopping: the `:` on a `:` park's line, a key under a `?` above
+#guard [":\n- :", ":\n-\n:", "?\n-\n:", ":\n-\n?", "a:\n- b: c\n: d"].all P287.clearB
+#guard P287.stop "?\n: :" == "colon: self-saved behind a separator" && P287.stop "?\n a:" == "colon: other"
 -- item 743: the `:` on its own line right of a park, and behind a root property
 #guard [":\n :", "? :", "&a\n:", "-\n :", "!\n:", "a:\n  : b", "- :\n  :", "&a\n: b\n: c"].all P287.clearB
 end P739
