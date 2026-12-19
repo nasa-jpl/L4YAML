@@ -370,8 +370,13 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `prepare_walk`, `scanValue_walk`, `scanValue_indents_shape`, `scanValue_frames`, `clearKey_possible`,
 -- `colonWalk_of_step`, `ColonWalk.kept` / `shut_at` / `shut_key` come in (thm +11; unreached +11,
 -- A-campaign +11); `ColonShut` replaces `StayColon` (def unchanged).
+-- 2026-12-19 (item 735): `FlowKeyRight` (new module: `KeysFrom`, `FlowKeyRight`, the five `KeysFrom.of_*`,
+-- the four `dispatch*_keysFrom`, `step_elim`, `structural_flow_right`, `preprocess`, `step`) and the flow
+-- walk in StreamBridge (`walk_neg`, `scanFlowEntry_tokens`, `dispatchFlow_walk`, `prepare_walk_flow`,
+-- `scanValue_walk_flow`, `scanKey_walk_flow`, `structural_some_col`, `dispatchBlock_flow_elim`,
+-- `walkKept_of_flow_step`): population +22 (thm +20, def +2), unreached +22, A-campaign +7, D-test-only +15.
 def expectedDeadCensus : String :=
-  "population=14834 thm=10764 def=2664 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6471 thm=4627 A-campaign=1645 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
+  "population=14856 thm=10784 def=2666 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6493 thm=4647 A-campaign=1652 A-orphan=88 C-api=1244 D-test-only=526 B-roster=3071 thm=2811 cluster-roots=1450"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

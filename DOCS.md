@@ -61944,6 +61944,42 @@ Rows of mine: clear behind a `key:` park on a later line, nested (`a:⏎  b:⏎ 
 
 **NEXT — the scanner's side of `DashTab`.**  The grammar's side now covers the three line shapes item 730 named except an entry that is not the stream's first (`- - a⏎⇥b`) and scalar characters other than letters and digits.  (1) State, over every input, that a reached state with `P730.firstB` gives `P734.At` up to the state's surface position: the tokens are stream start, sequence start, entry, one plain scalar, so the input from the stream's prefix reads `-`, spaces, the scalar's text; state what the scalar's text may be (the scanner's plain scalar admits more than letters, digits and white space, so either the statement carries a hypothesis on the text or `Line` widens first), write the twin, and test it on the 557 `firstB` states of the rosters (84 one-word) before any proof.  (2) With `P728.LandTab` at that state (line ends, then the tab at a column not past the indentation) conclude `P734.DashTab`, hence `P711.ScansAtTab .land` at those states.  If (1) needs a lemma on what `scanPlainScalar` consumed that the library does not hold, price it and stop there.
 
+### Item 735 (2026-12-19)
+
+**`WalkKept` PAID at every step inside a flow collection off the scanner's bundle (`walkKept_of_flow_step`); `FlowKeyRight` BUILT and carried by `ScanBundle` (new module `Proofs/Production/FlowKeyRight`); the three gaps' `flowKept` field is gone; the 627 accepted inputs PRICED again (`P287.g1`): 620 clear, unchanged.**
+
+**The mandate.**  Item 733's NEXT (1): "`WalkKept` at every step inside a flow collection PRICED first (which token kinds a flow step writes, at which columns against the open levels; `P727.corpus` reads 0 failures), then PAID so `flowKept` goes: item 735."
+
+**The price.**  A flow step changes the walk at an open level's column `k` only by a `-` at `k` or a key / value token at or left of `k`.  Inside a flow collection the block `-` is not dispatched, and the structural dispatcher refuses a cursor at or left of the top level (`underIndentedFlowContent`), so every token written at the cursor is harmless.  One write is not at the cursor: a flow `:` writes its saved key back into its slot, at the key's own position.  `ColFloor` and `LiveKeyTop` put that key at or right of the top level (`≤`) and only on the cursor's line; the walk needs it strictly right, on any line.  `P735.tally` read the missing statement before it was proved: over 1256 flow steps of the corpus rows and 58611 of generated strings, the live key and every key stacked above the collection's base stand strictly right of the top level at every one; the base key does not (2 and 8816 states), so the statement leaves it out; the live key is on an earlier line at 36 and 89 states.
+
+**Predictions** (written after that reading, before the library edit).  P1: `FlowKeyRight` and `WalkKept` hold at every flow step instantiated.  P2: 20 to 30 new declarations, one new module.  P3: `flowKept` leaves all three gaps; no premise is added elsewhere.  P4: the corpus stays at 620 clear.  P5: pins: the dead census, `DispatchPrice`, `ParkGapWidth`, and the three closure censuses for the new module.
+
+**What is built.**
+- `FlowKeyRight.KeysFrom P m s`: `P` at the live key's position and at every stacked key from depth `m`, once the stack is that deep.  The four dispatchers carry it for any `P` (`dispatchStructural_keysFrom`, `dispatchFlowIndicators_keysFrom`, `dispatchBlockIndicators_keysFrom`, `dispatchContent_keysFrom`, on the pattern of `SimpleKeyAbove`): a dispatcher keeps, clears, stacks or restores a key and makes none.
+- `FlowKeyRight s := KeysFrom (s.currentIndent < ·.col) 1 s`: a projection of the scanner's state (Rule 8).  `FlowKeyRight.step`: in block context the stack is empty and it is vacuous; inside a flow collection the levels stand still, a fresh key is saved at a cursor the structural check let through (`structural_flow_right`), and the dispatchers do the rest.  `step_elim` reads one scanner step by its dispatcher.
+- `ScanBundle` gains the field `fkr`; `ScanBundle.step` and `scanSeed_depth0` pay it.
+- The flow walk: `dispatchFlow_walk` (`[ ] { } ,` write one token that is no `-`, key or value), `scanKey_walk_flow`, `scanValue_walk_flow` over `prepare_walk_flow` (the key written into its slot stands right of the column), `walk_neg` (a structural step stands at column 0, so every open column is negative), `ValueTail.content_walk`.
+- `walkKept_of_flow_step : ScanBundle sc → scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → WalkKept sc s'`.
+- `flowFrames_fold_step` and `flowKeyOn_fold_step` lose their `WalkKept` premise (they read the bundle `FlowInvR` holds); `FramesFlowGap`, `FramesKeyGap` and `FramesColonGap` lose `flowKept`.  The walk (`P287.stepB`, `StepObl`) no longer decides `WalkKept`.
+
+**The reading.**  `P735.tally` as above (0 off `FlowKeyRight`, 0 off `WalkKept`).  `P287.g1`: 620 clear, the 7 stops unchanged.  With item 733 the debt item 727 opened is paid: no `WalkKept` / `ColonWalk` premise is left on a gap statement.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | both hold at every flow step instantiated | HELD — 0 of 59867 |
+| P2 | 20 to 30 new declarations, one module | HELD — 22 (population), one module |
+| P3 | `flowKept` leaves all three gaps, no premise added | HELD |
+| P4 | 620 clear | HELD |
+| P5 | dead census, `DispatchPrice`, `ParkGapWidth`, three closure censuses | REFUTED in part — also `CarrierArmPrice` (mentions 62 → 64: the two fold steps now destructure `FlowInvR`), and `Tests/Guards/Proofs/FrameSource.lean` needed two edits (the bundle's new field, the fold step's arity) |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins: `DeadDeclarationCensus` population 14834 → 14856 (thm +20, def +2), unreached 6471 → 6493, A-campaign 1645 → 1652, D-test-only 511 → 526, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2368 → 2380, dispHolders 481 → 490, `scanNextToken_dispatchContent` decls 221 → 222, `scanNextToken_preprocess` decls 372 → 373.  `ParkGapWidth` block-indicator holders 163 → 165, content 221 → 222, preprocess 372 → 373.  `CarrierArmPrice` mentions 62 → 64.  Closure censuses for the new module: `FreeSurfaceCensus` modulesSeen 285 → 286, `DropDependents` closure 290 → 291, `ParkBill` closure 291 → 292.  Axioms: `FlowKeyRight.step`, `walkKept_of_flow_step`, `flowFrames_fold_step`, `flowKeyOn_fold_step`, `ScanBundle.step`, `scanSeed_depth0` depend on `propext`, `Classical.choice`, `Quot.sound` only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  The row shapes of items 729 and 731.  The 7 corpus stops.  No statement over all inputs: every other field of the gaps is still refuted per input by the walk.
+
+**NEXT — the single stops, then the statement over all inputs.**  (1) The 7 single corpus stops by cause (`P287.g1`'s labels: the base close at a line's start, content under the floor or behind a tab, content at or left of the top level, `&a⏎*a`, a `-` at its level behind a separator, a self-saved `:` behind a separator), each PAID or recorded as outside the language: item 737.  (2) The gaps' residues by which the walk refutes per input, sized against a statement over all inputs.
+
 ### Item 736 (2026-12-19)
 
 **The scanner's side of item 734's `DashTab` STATED (`P736.Bridge`) and tested by run on 19608 generated inputs; as first stated it is REFUTED by run (38 exceptions: a carriage return, or a tab behind the `-`); with two added hypotheses, 0 exceptions.  Nothing proved; no tab site closes.  The proof is PRICED: the library holds no lemma on what the plain scalar's scan consumed.  Test file, `DOCS.md` and one declared gap (735, another branch); no library edit; no pin moved.**
