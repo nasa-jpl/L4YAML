@@ -23284,7 +23284,7 @@ lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_
   obtain ⟨s_fpsv, s_fni, s_akpi⟩ := L4YAML.Proofs.ScannerPlainScalarValid.seed_flow_inv "--- [a]" (StreamBridge.scanSeed "--- [a]") rfl
   have h_saved := SavedKey.initial "--- [a]" (StreamBridge.scanSeed "--- [a]") rfl
   have hb1 : ScanBundle s1 := ScanBundle.step h_ok
-    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni, h_saved⟩
+    (StreamBridge.scanSeed_depth0 "--- [a]").2.2.2
   obtain ⟨g', bl', fl', sn', b', a1, a2, a3, a4, a5, a6, _⟩ :=
     scanNextToken_accum_step (StreamBridge.scanSeed "--- [a]") ⟨"--- [a]".toList, 0⟩ sp_s sp_s sp_s sp_s s1
       (b := false) q1 s_kbc s_scf (.nil sp_s) s_fl (fun _ => s_pn) nofun s_corr (fun h => absurd h s_n1)
@@ -23526,8 +23526,7 @@ lemma seed_openFacts (input : String) (s_prep : ScannerState) (c : Char)
     | nil sp tl => exact ⟨#[], 0, KmSound.empty _ 0, fun n _ => ⟨.nil _ _, by omega⟩⟩
     | «open» d ks km tl sp_block sp_cur h => cases h
   exact ⟨sp, sp, sp, sp, sp, sp, [], [], 0, s1, .nil sp, h_flowT, s_pn, s_corr,
-    ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni,
-      SavedKey.initial input _ rfl⟩,
+    (StreamBridge.scanSeed_depth0 input).2.2.2,
     .single _ sp sp sp [] [] h_prefix (.none _) (.nil _), by simpa using h_go,
     .inr (.inl ⟨rfl, h_col, fun sp_m ev_n h hd => by
       simpa using TLYamlStream.bareRoute h_prefix sp_m ev_n h (hd _ s_corr)⟩)⟩
@@ -34249,9 +34248,9 @@ lemma fd_close {p0 p1 s1 s2 s3 s4 : ScannerState}
   rcases flowOpen_of_frames0 (hT1.back (by docfree_nd)) hSD1 hB1 h_ok2 (by subst hs1; native_decide)
     (by subst hs2; subst hs1; native_decide)
     (fun s_prep c h => by rw [h_pre1] at h; cases h; exact .inl rfl) with hF2 | hr | hr
-  · have hF3 := (flowFrames_fold_step h_ok3 (by subst hs2; subst hs1; native_decide) (by subst hs3; subst hs2; subst hs1; native_decide) hF2).1
+  · have hF3 := (flowFrames_fold_step h_ok3 (by subst hs2; subst hs1; native_decide) hF2).1
       (by subst hs3; subst hs2; subst hs1; native_decide)
-    rcases (flowFrames_fold_step h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide) (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF3).2
+    rcases (flowFrames_fold_step h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide) hF3).2
       (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) with h | h
     · exact .inl ⟨h, by subst hs4; subst hs3; subst hs2; subst hs1; native_decide⟩
     · exact absurd h.1 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
@@ -34285,7 +34284,6 @@ lemma framesFlowGapEmpty : FramesFlowGap (· = StreamBridge.scanSeed "") (fun _ 
   block := fun sc s' h _ _ _ _ hk => by rw [hk, P148.seedEmpty_none] at h; cases h
   flowOpen := fun sc s' h _ _ _ _ hk => by rw [hk, P148.seedEmpty_none] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
-  flowKept := fun _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
 
 /-- Both adapters spent on the empty input: the scan's events are its trace. -/
@@ -34353,7 +34351,6 @@ lemma framesKeyGapEmpty : FramesKeyGap (· = StreamBridge.scanSeed "") (fun _ =>
   block := fun sc s' h _ _ _ _ hk => by rw [hk, P148.seedEmpty_none] at h; cases h
   flowOpen := fun sc s' h _ _ _ _ hk => by rw [hk, P148.seedEmpty_none] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
-  flowKept := fun _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
 
 /-- The three adapters spent on the empty input: the scan's events are its trace. -/
@@ -34367,7 +34364,7 @@ example {K KR KS : ScannerState → Prop} {input : String} (g : FramesKeyGap K K
     (h1' : 1 ≤ s'.flowLevel) (hR : KR sc) (hF : FlowKeyOn ⟨input.toList, 0⟩ sc) :
     KR s' ∧ (FlowKeyOn ⟨input.toList, 0⟩ s' ∨ KS s') :=
   ⟨(g.framesFlowGap.flowStep sc s' h h1 h1' ⟨hR, .inl hF⟩).1,
-    .inl ((flowKeyOn_fold_step h h1 (g.flowKept sc s' h h1 hR) hF).1 h1')⟩
+    .inl ((flowKeyOn_fold_step h h1 hF).1 h1')⟩
 
 /-- The levels of `FlowKeyOn` are the scanner's or the ones below its top mapping level: the two
 readings are not interchangeable (a key's level list is one of them, by its column). -/
@@ -34460,7 +34457,6 @@ lemma framesColonGapEmpty : FramesColonGap (fun _ => False) (fun _ => False) "" 
   block := fun _ _ h _ _ _ _ _ path => by rw [emptyPrefix path, P148.seedEmpty_none] at h; cases h
   flowOpen := fun _ _ h _ _ _ _ _ path => by rw [emptyPrefix path, P148.seedEmpty_none] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
-  flowKept := fun _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
 
 example (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
@@ -38117,7 +38113,7 @@ def stepB (s : ScannerState) (b : Bool) : Option ScannerState :=
     match scanNextToken s with
     | .ok (some t) =>
       if (t.flowLevel == 0 && ((t.col == 0 && !t.simpleKeyAllowed) || (b && !t.simpleKeyAllowed && keyColonB t) ||
-        !aheadB t)) || !decide (WalkKept s t)
+        !aheadB t))
       then none else some t
     | _ => none
 
@@ -38127,8 +38123,7 @@ def StepObl (input : String) (s : ScannerState) (b : Bool) (s' : ScannerState) :
   (s.flowLevel = 0 → 1 ≤ s'.flowLevel → OpenObl input s ∧
     ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → c = '[' ∨ c = '{') ∧
   (1 ≤ s.flowLevel → s'.flowLevel = 0 → ¬ (s'.col = 0 ∧ s'.simpleKeyAllowed = false) ∧
-    (b = true → PropColonKey ⟨input.toList, 0⟩ s') ∧ PropAheadFree ⟨input.toList, 0⟩ s') ∧
-  (1 ≤ s.flowLevel → WalkKept s s')
+    (b = true → PropColonKey ⟨input.toList, 0⟩ s') ∧ PropAheadFree ⟨input.toList, 0⟩ s')
 
 lemma stepB_sound {input : String} {s t s' : ScannerState} {b : Bool} (h : stepB s b = some t)
     (h_ok : scanNextToken s = .ok (some s')) : s' = t ∧ StepObl input s b s' := by
@@ -38142,7 +38137,7 @@ lemma stepB_sound {input : String} {s t s' : ScannerState} {b : Bool} (h : stepB
       split at h
       · rename_i hah
         obtain rfl := Option.some.inj h
-        refine ⟨rfl, fun _ _ => ⟨hb, fun hk => ?_⟩, fun _ h1 => by omega, fun h1 _ => by omega, fun h1 => by omega⟩
+        refine ⟨rfl, fun _ _ => ⟨hb, fun hk => ?_⟩, fun _ h1 => by omega, fun h1 _ => by omega⟩
         simp only [Bool.or_eq_true] at hah
         rcases hah with hah | hah
         · exact ahead_sound hah
@@ -38167,7 +38162,7 @@ lemma stepB_sound {input : String} {s t s' : ScannerState} {b : Bool} (h : stepB
           simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq] at hok
           obtain ⟨⟨h1, hc⟩, hcl⟩ := hok
           refine ⟨Option.some.inj h, fun _ h0' => by omega,
-            fun _ _ => ⟨flowOpenClear_sound hp hcl, fun p' c' hp' => ?_⟩, fun h1' _ => by omega, fun h1' => by omega⟩
+            fun _ _ => ⟨flowOpenClear_sound hp hcl, fun p' c' hp' => ?_⟩, fun h1' _ => by omega⟩
           rw [hp] at hp'
           obtain ⟨-, rfl⟩ : p = p' ∧ c = c' := by simpa using hp'
           exact hc
@@ -38182,12 +38177,8 @@ lemma stepB_sound {input : String} {s t s' : ScannerState} {b : Bool} (h : stepB
       split at h
       · cases h
       · rename_i hcl
-        have hwk : WalkKept s s' := Classical.byContradiction fun hx => hcl (by simp [hx])
-        have hcl : ¬ ((s'.flowLevel == 0 && ((s'.col == 0 && !s'.simpleKeyAllowed) ||
-            (b && !s'.simpleKeyAllowed && keyColonB s') || !aheadB s')) = true) :=
-          fun hx => hcl (by rw [hx]; rfl)
         refine ⟨Option.some.inj h, fun h => absurd h h0, fun h => absurd h h0,
-          fun _ hz => ⟨fun ⟨hcol, hka⟩ => hcl (by simp [hz, hcol, hka]), fun hb => ?_, ?_⟩, fun _ => hwk⟩
+          fun _ hz => ⟨fun ⟨hcol, hka⟩ => hcl (by simp [hz, hcol, hka]), fun hb => ?_, ?_⟩⟩
         rotate_left
         · apply ahead_sound
           cases hah : aheadB s' with
@@ -38273,15 +38264,12 @@ lemma gap_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) false 
       have : (sc.flowLevel == 0) = false := by simp; omega
       simp [nextFlag, this]
     simpa [hfl] using fp'.step h_ok
-  flowKept := fun sc s' h_ok h1 ⟨b, fp⟩ => by
-    obtain ⟨m, hm⟩ := walk_reach h fp
-    exact (walk_step (input := input) hm h_ok).2.2.2.2 h1
   flowClose := fun sc s' h_ok h1 h0' _ ⟨b, fp⟩ => by
     obtain ⟨m, hm⟩ := walk_reach h fp
-    refine ⟨fun hc => (((walk_step (input := input) hm h_ok).2.2.2.1 h1 h0').1 hc).elim, fun fp' => ?_,
-      ((walk_step (input := input) hm h_ok).2.2.2.1 h1 h0').2.2⟩
+    refine ⟨fun hc => (((walk_step (input := input) hm h_ok).2.2.2 h1 h0').1 hc).elim, fun fp' => ?_,
+      ((walk_step (input := input) hm h_ok).2.2.2 h1 h0').2.2⟩
     obtain ⟨m', hm'⟩ := walk_reach h fp'
-    exact ((walk_step (input := input) hm' h_ok).2.2.2.1 h1 h0').2.1 rfl
+    exact ((walk_step (input := input) hm' h_ok).2.2.2 h1 h0').2.1 rfl
 
 /-- **A clear walk's scan is a trace of its input**, through the four adapters; no premise. -/
 lemma trace_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) false = true)
@@ -38769,6 +38757,49 @@ example {sc s_prep s' : ScannerState} (b : ScanBundle sc) (h0 : sc.flowLevel = 0
     (hp : scanNextToken_preprocess sc = .ok (some (s_prep, ':'))) (hi : IndicatorStep s_prep s' ':') :
     ColonWalk s_prep s' := colonWalk_of_step b h0 hp hi
 end P733
+
+/-! **Priority 735 (item 735): a flow collection's keys stand right of the top level.**
+`FlowKeyRight` (the live key and every key stacked above the collection's base) and `WalkKept`, read at
+every step inside a flow collection before `walkKept_of_flow_step` was proved: the corpus rows, and
+every string of length ≤ 4 over `a : - ? ␣ ⏎ [ ] , {` behind seven heads. -/
+namespace P735
+open L4YAML L4YAML.Scanner
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (WalkKept ScanBundle walkKept_of_flow_step)
+/-- `FlowKeyRight`, decided: the live key and the stacked keys from depth 1. -/
+def fkrB (s : ScannerState) : Bool :=
+  s.simpleKeyStack.size == 0 ||
+    ((!s.simpleKey.possible || decide (s.currentIndent < (s.simpleKey.pos.col : Int))) &&
+      (List.range s.simpleKeyStack.size).all fun j => j == 0 || !s.simpleKeyStack[j]!.possible ||
+        decide (s.currentIndent < (s.simpleKeyStack[j]!.pos.col : Int)))
+/-- The same with the collection's base key: false in the corpus, so the base is left out. -/
+def baseB (s : ScannerState) : Bool :=
+  s.simpleKeyStack.all fun k => !k.possible || decide (s.currentIndent < (k.pos.col : Int))
+/-- (flow steps, off `FlowKeyRight`, off it with the base key, off `WalkKept`, live key on another line). -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut a := 0; let mut c := 0; let mut w := 0; let mut ml := 0
+  for s in rows do
+    for (pre, post) in P733.stepsAll s do
+      if pre.flowLevel ≥ 1 then
+        n := n + 1
+        if !fkrB pre then a := a + 1
+        if !baseB pre then c := c + 1
+        if !decide (WalkKept pre post) then w := w + 1
+        if pre.simpleKey.possible && pre.simpleKey.pos.line != pre.line then ml := ml + 1
+  return (n, a, c, w, ml)
+def alpha : List Char := ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '{']
+def gen : Nat → List String
+  | 0 => [""]
+  | n + 1 => (gen n).flatMap fun w => alpha.map fun c => w.push c
+def heads : List String := ["a:\n- [", "[", "a:\n  b: {", "a:\n- b\n[", "- - [a,\n", "a:\n- [a\n", "a: [\n"]
+-- the corpus rows: 1256 flow steps, none off `FlowKeyRight` or `WalkKept`; 2 with the base key at or
+-- left of the top level; 36 with the live key on an earlier line (`LiveKeyTop` is silent there)
+#guard tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (1256, 0, 2, 0, 36)
+-- the generated strings: 58611 flow steps, none off either; 8816 with the base key at or left; 89
+#guard tally ((gen 4).flatMap fun w => heads.map (· ++ w)) == (58611, 0, 8816, 0, 89)
+/-- The lemma at a named state: no side beside the scanner's own bundle. -/
+example {sc s' : ScannerState} (b : ScanBundle sc) (h : scanNextToken sc = .ok (some s'))
+    (h1 : 1 ≤ sc.flowLevel) : WalkKept sc s' := walkKept_of_flow_step b h h1
+end P735
 
 namespace P702
 /-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
