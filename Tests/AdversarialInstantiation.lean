@@ -19264,6 +19264,32 @@ lemma not_nodeLast_of {sc : ScannerState} (h : nodeLastB sc = false) :
   unfold nodeLastB at h
   rw [hb] at h
   cases hv : t.val <;> simp_all
+/-- The last token is a `-` at column `n`, decided (item 741). -/
+def dashLastB (sc : ScannerState) (n : Nat) : Bool :=
+  match sc.tokens.back? with
+  | some t => (match t.val with | .blockEntry => t.pos.col == n | _ => false)
+  | none => false
+lemma dashLast_of {sc : ScannerState} {n : Nat} (h : dashLastB sc n = true) :
+    ∃ t, sc.tokens.back? = some t ∧ t.val = .blockEntry ∧ t.pos.col = n := by
+  unfold dashLastB at h
+  split at h
+  · rename_i t ht
+    split at h
+    · rename_i hv; exact ⟨t, ht, hv, by simpa using h⟩
+    · cases h
+  · cases h
+/-- The last token is a `-` left of column `n`, decided (item 741). -/
+def dashLeftB (sc : ScannerState) (n : Nat) : Bool :=
+  match sc.tokens.back? with
+  | some t => (match t.val with | .blockEntry => decide (t.pos.col < n) | _ => false)
+  | none => false
+lemma not_dashLeft_of {sc : ScannerState} {n : Nat} (h : dashLeftB sc n = false) :
+    ¬ ∃ t, sc.tokens.back? = some t ∧ t.val = .blockEntry ∧ t.pos.col < n := by
+  rintro ⟨t, ht, hv, hc⟩
+  unfold dashLeftB at h
+  rw [ht] at h
+  simp [hv] at h
+  omega
 /-- The last token is a property's, decided (item 737). -/
 def propLastB (sc : ScannerState) : Bool :=
   match sc.tokens.back? with
@@ -24776,7 +24802,8 @@ example (s : ScannerState) (h : P158.stateAt "- [a]" 1 = some s) (ev_o : List Ev
     (nodir_of_at h (by native_decide : nodirAt "- [a]" 1 = true)) rfl
     (by have hb : (P158.stateAt "- [a]" 1).map (·.simpleKeyAllowed) = some true := by native_decide
         rw [h] at hb; simpa using hb)
-    (P269.not_nodeLast_of (by have hb : (P158.stateAt "- [a]" 1).map P269.nodeLastB = some false := (by native_decide); rw [h] at hb; simpa using hb))) (by decide) h_ev hmax
+    (P269.not_nodeLast_of (by have hb : (P158.stateAt "- [a]" 1).map P269.nodeLastB = some false := (by native_decide); rw [h] at hb; simpa using hb))
+    (P269.dashLast_of (by have hb : (P158.stateAt "- [a]" 1).map (P269.dashLastB · 0) = some true := (by native_decide); rw [h] at hb; simpa using hb))) (by decide) h_ev hmax
 
 /-- `k: [a]`, the state behind `:`: `pendingMapValue 0`, level 1. -/
 example (s : ScannerState) (h : P158.stateAt "k: [a]" 2 = some s) (ev_o : List Event) (h_ev : ev_o ≠ [.endDocument])
@@ -27851,7 +27878,7 @@ lemma dashA_frames : TFrames0 ⟨dashA.toList, 0⟩ (P182.afterSeedStep dashA) :
     .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P182.afterSeedStep dashA).peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
-      (P269.not_nodeLast_of (by native_decide)),
+      (P269.not_nodeLast_of (by native_decide)) (P269.dashLast_of (by native_decide)),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
@@ -27869,7 +27896,7 @@ example : TFrames0 ⟨dashDashA.toList, 0⟩ (P185.secondStep dashDashA).2 := by
     .pendingBlock _ _ 2 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P185.secondStep dashDashA).2.peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
-      (P269.not_nodeLast_of (by native_decide)),
+      (P269.not_nodeLast_of (by native_decide)) (P269.dashLast_of (by native_decide)),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
       by native_decide, by native_decide, ⟨['-', ' ', '-'], by native_decide⟩, by native_decide,
@@ -27891,7 +27918,7 @@ example : TFrames0 ⟨dashNlDashA.toList, 0⟩ (P185.secondStep dashNlDashA).2 :
     .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P185.secondStep dashNlDashA).2.peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
-      (P269.not_nodeLast_of (by native_decide)),
+      (P269.not_nodeLast_of (by native_decide)) (P269.dashLast_of (by native_decide)),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide)
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
       by native_decide, by native_decide, ⟨['-', '\n', '-'], by native_decide⟩, by native_decide,
@@ -28573,7 +28600,7 @@ lemma dashQA_frames : TFrames0 ⟨dashQA.toList, 0⟩ (P182.afterSeedStep dashQA
     .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P182.afterSeedStep dashQA).peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
-      (P269.not_nodeLast_of (by native_decide)),
+      (P269.not_nodeLast_of (by native_decide)) (P269.dashLast_of (by native_decide)),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '?' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
       lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
@@ -28603,7 +28630,7 @@ lemma dashDashA_frames : TFrames0 ⟨dashDashA.toList, 0⟩ (P182.afterSeedStep 
     .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P182.afterSeedStep dashDashA).peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
-      (P269.not_nodeLast_of (by native_decide)),
+      (P269.not_nodeLast_of (by native_decide)) (P269.dashLast_of (by native_decide)),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))))),
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
       lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
@@ -29503,7 +29530,7 @@ lemma dashEnd_frames : TFrames0 ⟨dashEnd.toList, 0⟩ (P182.afterSeedStep dash
     .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P182.afterSeedStep dashEnd).peek? = some '\n' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
-      (P269.not_nodeLast_of (by native_decide)),
+      (P269.not_nodeLast_of (by native_decide)) (P269.dashLast_of (by native_decide)),
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '.' _ (by native_decide) (.cons _ (by native_decide) '.' _ (by native_decide) (.cons _ (by native_decide) '.' _ (by native_decide) (.at_end _ (by native_decide))))),
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
       lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
@@ -29536,7 +29563,7 @@ lemma dashStart_frames : TFrames0 ⟨dashStart.toList, 0⟩ (P182.afterSeedStep 
     .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P182.afterSeedStep dashStart).peek? = some '\n' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
-      (P269.not_nodeLast_of (by native_decide)),
+      (P269.not_nodeLast_of (by native_decide)) (P269.dashLast_of (by native_decide)),
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.at_end _ (by native_decide))))),
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
       lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
@@ -29648,7 +29675,7 @@ lemma dashADashB_frames : TFrames0 ⟨dashADashB.toList, 0⟩ (P182.afterSeedSte
     .pendingBlock _ _ 0 [] [] (fun sp_mid ev_n h => ?_) ⟨by native_decide, by native_decide⟩
       (by have hp : (P182.afterSeedStep dashADashB).peek? = some ' ' := by native_decide
           simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) (by native_decide) rfl (by native_decide)
-      (P269.not_nodeLast_of (by native_decide)),
+      (P269.not_nodeLast_of (by native_decide)) (P269.dashLast_of (by native_decide)),
     ⟨.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'a' _ (by native_decide) (.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) ' ' _ (by native_decide) (.cons _ (by native_decide) 'b' _ (by native_decide) (.at_end _ (by native_decide))))))),
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
       lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
@@ -37760,7 +37787,7 @@ def owedClearB (sc p : ScannerState) (c : Char) : Bool :=
     -- item 729: the sequence at its key's column, `SeqAtResidue` refuted
     (c == '-' && decide (sc.currentIndent ≤ p.currentIndent) &&
       (match levelsOf p with | l :: _ => l == FrameLevel.map p.col | [] => false) &&
-      !P269.nodeLastB sc && !P278.propB sc && decide ((p.col : Int) + 1 < sc.col) &&
+      !P269.nodeLastB sc && !P278.propB sc && !P269.dashLeftB sc p.col &&
       (sc.col == 0 || p.col + sc.offset != sc.col + p.offset))
 lemma owedClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     (hp : scanNextToken_preprocess sc = .ok (some (p, c))) (h : owedClearB sc p c = true) :
@@ -37808,7 +37835,6 @@ lemma owedClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
       · exact hns hsa
     · subst hc
       have hkeep := of_decide_eq_true hkeep
-      have hcol := of_decide_eq_true hcol
       have hmap : ∃ ks, levelsOf p = FrameLevel.map p.col :: ks := by
         split at hm
         · rename_i l ks hlv; exact ⟨ks, by rw [hlv, eq_of_beq hm]⟩
@@ -37822,7 +37848,7 @@ lemma owedClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
         exact absurd (congrArg FrameLevel.isSeq (List.cons.inj hk').1) (by simp)
       · exact P269.not_nodeLast_of hnl h_last
       · rw [P278.prop_iff, hpl] at h_pl; cases h_pl
-      · omega
+      · exact P269.not_dashLeft_of hcol h_col
       · obtain ⟨h1, h2⟩ := stayRun_offsets hrun (L4YAML.Proofs.TabIndentBridge.preprocess_input hp)
         rcases hw with hw | hw
         · exact h1 hw
@@ -38392,9 +38418,9 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
 -- at the key that ends the sequence
 #guard clearB "a:\n- b:\n  - c\n- d" && clearB "a:\n  b:\n  - c" && clearB "- a:\n  - b" &&
   clearB "a:\n- [b,\n  c]\n- d" && clearB "a:\n-\n- b" && clearB "a:\n# c\n- b" &&
-  stop "?\n- a\n: b" == "indicator -: no level of its kind at its column" &&
-  stop ":\n- a" == "indicator -: no level of its kind at its column" &&
-  stop "? a\n:\n- b" == "indicator -: no level of its kind at its column" &&
+  -- item 741: the `-` behind a `:` / `?` park at the mapping's column clears; the next stop is the `:`
+  stop "?\n- a\n: b" == "colon: self-saved behind a finished node" &&
+  clearB ":\n- a" && clearB "? a\n:\n- b" && clearB ":\n-" && clearB "?\n-" && clearB "- :\n-" &&
   stop "a: &x\n- b" == "indicator -: no level of its kind at its column"
 -- item 731, rows of mine: the key that ends the sequence at its key's column clears (its content
 -- step leaves `TKeyStay0` over the levels below the sequence, its `:` shuts the walk), again and nested,
@@ -38856,16 +38882,17 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
       let l := P287.firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
       if l != "clear" then m := P274.bump m l
   return (acc, m)
--- before the item: 22 / 12 / 10 (`indicator ?: at its level behind a separator`) and 317 / 36 / 8 / 101
+-- before item 739: 22 / 12 / 10 (`indicator ?: at its level behind a separator`) and 317 / 36 / 8 / 101;
+-- item 741 clears the `indicator -: no level of its kind at its column` rows (12 and 8)
 #guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] ==
-  (5437, [("indicator -: no level of its kind at its column", 12), ("colon: self-saved behind a separator", 12)])
+  (5437, [("colon: self-saved behind a separator", 12)])
 #guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '\t'] ==
-  (7658, [("content: property or alias", 317), ("indicator -: no level of its kind at its column", 8),
-    ("content: under the floor or behind a tab", 101), ("colon: self-saved behind a separator", 26)])
+  (7658, [("content: property or alias", 317), ("content: under the floor or behind a tab", 101),
+    ("colon: self-saved behind a separator", 26)])
 #guard [":\n:", ":\n?", "a:\n? b", "a:\n: b", "?\n:\n: a", "- a:\n  : b", "a:\n:\n:"].all P287.clearB
--- still stopping: the `-` at a `:` / `?` park's column, the `:` right of a park, the `:` behind a root property
-#guard P287.stop ":\n-" == "indicator -: no level of its kind at its column" &&
-  P287.stop ":\n :" == "colon: self-saved behind a separator" &&
+-- still stopping: the `:` right of a park, the `:` behind a root property
+#guard P287.stop ":\n :" == "colon: self-saved behind a separator" &&
+  P287.stop "? :" == "colon: self-saved behind a separator" &&
   P287.stop "&a\n:" == "colon: self-saved behind a separator"
 end P739
 

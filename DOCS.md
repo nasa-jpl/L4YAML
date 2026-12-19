@@ -62152,6 +62152,33 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 
 **NEXT —** the second step of `P738.Bridge3`, by proving it (no price off a search): from `ScannerSurfCorr s1 ⟨rest, col + 1⟩` behind the `-`, the step `scanNextToken s1 = .ok (some s2)` whose token is the plain scalar gives the surface position of `s2` with `SNsPlain` then white space between (`scanPlainScalar_prod`), through the second step's preprocess (`preprocess_some_separate_at_anyCol` or what the proof finds it needs).  State it with the state `s1` and the two surface positions as its only indices, instantiate it on item 738's 28 inputs and the roster row before the proof.  Then the text tie (the scalar's characters under `textB` are item 734's `Line`) and the composition with item 728's `landTab_of_reach` into `Bridge3`.
 
+### Item 741 (2026-12-19)
+
+**The `-` at a mapping level's column behind a `-` park PAID off the scanner's own walk (`walk_of_dash_last`, `levelsOf_head_seq`; `TPendingNodeF.pendingBlock` carries its `-` token; `SeqAtResidue`'s column side is restated on that token); the `-` behind a `:` / `?` park at that column clears (`:⏎-`, `?⏎-`); the generated stops PRICED again (`P739.tally`); the 627 accepted inputs (`P287.g1`): 622 clear, unchanged.**
+
+**The mandate.**  Item 739's NEXT (1): "The generated stops split by cause, the checker's refusals apart from the lemmas'".  Answered for the stops that are not a tab's (the tab shapes are the tab lane's, by agreement with that session): `indicator -: no level of its kind at its column` was a lemma's, not the checker's.
+
+**Predictions.**  P1: `SeqAtResidue`'s side `(sc.col : Int) ≤ s_prep.col + 1` is what stops `:⏎-` (the `:` park at column 0 leaves the cursor at column 1); the side is there only for the `-` park.  P2: a `-` park whose `-` stands at the level's column is refutable (the walk reads a sequence there, so no mapping is on top); one constructor field, two lemmas.  P3: 12 and 8 generated stops clear; the corpus count stays 622.  P4: the dead census moves by 2; `DispatchPrice` may move.
+
+**What is built.**  `seqAt_of_frames0`'s `-` park arm returned the column side.  `TPendingNodeF.pendingBlock` gains `h_dash : ∃ t, sc.tokens.back? = some t ∧ t.val = .blockEntry ∧ t.pos.col = n`, paid by `dash_step` off `scanBlockEntry_tokens` — a projection of the scanner's token array (Rule 8).  With the `-` at the top level's column, `walk_of_dash_last` gives `sameIndentSequenceOpen sc.tokens c = true`, preprocessing keeps the walk (`ValueTail.preprocess_walk`), and `levelsOf_head_seq` makes the top level a sequence's, against `h_top`'s mapping.  What is left of the arm is the `-` strictly left of the level: `SeqAtResidue`'s third side is now `∃ t, sc.tokens.back? = some t ∧ t.val = .blockEntry ∧ t.pos.col < s_prep.col`, which the checker refutes off the last token (`P269.dashLeftB`).  I did not prove that side empty: it needs "a `-` last leaves the top level at or left of its column", which no invariant in `TFrames0` states.
+
+**The reading.**  `P739.tally` at length 4: `a : - ? ␠ ⏎ [ ] , &` 12 stops (was 24), all `colon: self-saved behind a separator`; `a : - ␠ ⏎ & ! * # ⇥` 444 (was 452): 317 + 101 behind a tab, 26 the same `:`.  `:⏎-`, `?⏎-`, `:⏎- a`, `? a⏎:⏎- b`, `- :⏎-` clear; `?⏎- a⏎: b` passes its `-` and stops at its `:` (`colon: self-saved behind a finished node`); `a: &x⏎- b` still stops (`SeqAtResidue`'s `PropLast` side).  `P287.g1` 622.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | the column side stops `:⏎-` | HELD |
+| P2 | refutable at the level's column; one field, two lemmas | HELD; the side left of the level stays, restated |
+| P3 | 12 and 8 clear, corpus 622 | HELD |
+| P4 | dead census by 2 | see Gates |
+
+**Gates.**  GATES_PLACEHOLDER
+
+**Not done.**  The `:` right of a park or behind a root property (`:⏎ :`, `? :`, `-⏎ :`, `&a⏎:`): 12 and 26 generated stops.  `SeqAtResidue`'s `-`-left side is refuted per input, not proved empty.  The tab stops (the tab lane's).  Item 737's three corpus inputs.  No statement over all inputs.
+
+**NEXT — the `:` right of a park.**  (1) `colon: self-saved behind a separator` (`:⏎ :`, `? :`, `&a⏎:`) PRICED by which side of `ColonOwed` holds, then PAID: item 743.  (2) `a: &x⏎b: *x`, `&a⇥b`, `- [a]: b`.  (3) The gaps' residues sized against a statement over all inputs.
+
 ### Item 742 (2026-12-19)
 
 **The plain scalar's step behind a surface position PROVED with both ends (`P742.word`): the second of the three scanner steps of `P738.Bridge3`.  No tab site closes; the two steps are not composed.  Test file, `DOCS.md` and one declared gap (741, another branch); no library edit; no pin moved.**
