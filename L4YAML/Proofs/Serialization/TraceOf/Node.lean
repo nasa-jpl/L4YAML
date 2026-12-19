@@ -91,7 +91,7 @@ mutual
         TBlockIndented n .blockOut s₁ s₂ ev1 →
         SIndent n s₂ s₃ →
         GLit ':' s₃ s₄ →
-        NoTabAt s₄ →
+        BlockExplicitValueAt s₄ →
         TBlockIndented n .blockOut s₄ s' ev2 →
         TBlockMapEntry n s s' (ev1 ++ ev2)
     | explicitEmpty (n : Nat) (s s₁ s' : SurfPos) (ev1 : List Event) :
