@@ -375,18 +375,6 @@ stacked above the collection's base.  A projection of the scanner's state. -/
 def FlowKeyRight (s : ScannerState) : Prop :=
   KeysFrom (fun p => s.currentIndent < (p.col : Int)) 1 s
 
-lemma FlowKeyRight.initial (input : String) : FlowKeyRight (ScannerState.mk' input) := by
-  intro hm
-  simp [ScannerState.mk'] at hm
-
-/-- The invariant reads `simpleKey`, `simpleKeyStack` and `indents` only. -/
-lemma FlowKeyRight.of_fields_eq {s s' : ScannerState} (h : FlowKeyRight s)
-    (hk : s'.simpleKey = s.simpleKey) (hst : s'.simpleKeyStack = s.simpleKeyStack)
-    (hi : s'.indents = s.indents) : FlowKeyRight s' := by
-  have hci : s'.currentIndent = s.currentIndent := by simp [ScannerState.currentIndent, hi]
-  unfold FlowKeyRight; rw [hci]
-  exact KeysFrom.of_preserved hk hst h
-
 /-- The preprocess inside a flow collection, once the structural check has passed. -/
 lemma FlowKeyRight.preprocess {s sp : ScannerState} {c : Char} {r : Option ScannerState}
     (h : FlowKeyRight s) (hin : s.inFlow = true)
