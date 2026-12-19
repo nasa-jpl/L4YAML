@@ -377,8 +377,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `walkKept_of_flow_step`): population +22 (thm +20, def +2), unreached +22, A-campaign +7, D-test-only +15.
 -- 2026-12-19 (item 737): `not_propLast_docStart`, `not_propLast_scanValue` (StreamBridge): population +2
 -- (thm +2), unreached +2, A-campaign +2.
+-- 2026-12-19 (item 741): `walk_of_dash_last`, `levelsOf_head_seq` (StreamBridge): population +2
+-- (thm +2), unreached +2, A-campaign +2.
 def expectedDeadCensus : String :=
-  "population=14858 thm=10786 def=2666 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6495 thm=4649 A-campaign=1654 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
+  "population=14860 thm=10788 def=2666 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6497 thm=4651 A-campaign=1656 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
