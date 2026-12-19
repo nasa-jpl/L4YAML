@@ -371,7 +371,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `colonWalk_of_step`, `ColonWalk.kept` / `shut_at` / `shut_key` come in (thm +11; unreached +11,
 -- A-campaign +11); `ColonShut` replaces `StayColon` (def unchanged).
 def expectedDeadCensus : String :=
-  "population=14834 thm=10764 def=2664 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6471 thm=4627 A-campaign=1645 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
+  "population=14834 thm=10764 def=2664 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6471 thm=4627 A-campaign=1645 A-orphan=88 C-api=1244 D-test-only=512 B-roster=3070 thm=2810 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
