@@ -61638,6 +61638,53 @@ The one left is `&a⏎*a`: the scanner takes the alias behind the property acros
 
 **NEXT — the scanner's side of `DashTab`.**  (1) State what a `P711.Reach` state refused with the tab constructor at the landing with a block sequence open gives on the surface, for the reach of three steps that `- a⏎⇥- b` takes (entry, scalar, landing), and test whether it is `DashTab` on the 2 roster landings with a block open and on item 726's six refused inputs, before any proof; `- a⏎⇥b` is refused inside the scalar's scan, not at the landing, and is read separately.  (2) Then widen `At`'s line from one word to what `mid_plain` already carries (any one-line plain scalar), stated and tested on `- a b⏎⇥c` first.
 
+### Item 727 (2026-12-19)
+
+**`levelsOf` reads the scanner's walk BUILT (`frameOf`, `WalkKept`; `levelsOf_stay`, `levelsOf_open_of_right`, `levelsOf_preprocess_suffix`, `levelsOf_flow_open` re-proved on it): above a mapping entry the levels hold the sequence `sameIndentSequenceOpen` reads open at its column; the `:` step and the steps inside a flow collection owe `WalkKept`, decided on their two states; the 627 accepted inputs PRICED again (`P287.g1`): 616 clear, unchanged.**
+
+**The mandate.**  Item 725's NEXT (1): "The `-` at a key's column (4; item 715's option 1)."  This item is option 1's first step: the reading.  The `-` that opens the level and the key that closes it are the next two.
+
+**The reading before the edit** (a flip, reverted).  `levelsOf` redefined in place and the library rebuilt: 19 proofs in 15 lemmas of `StreamBridge.lean` broke, none outside it.  The scanner refuses flow content at or left of the top level (`underIndentedFlowContent`: `a:⏎- [⏎b: c]` is refused), so a key written inside a flow collection stands right of every level.
+
+**Predictions** (written before the test side was built).  P1: 616 clear, unchanged.  P2: over the corpus `WalkKept` fails at 4 steps, each a `-`; at no `:`; at no step inside a flow collection.  P3: the two readings differ at 8 or more states of exactly 4 inputs.  P4: no lemma outside `StreamBridge.lean` changes.  P5: 8 to 14 new declarations.
+
+**What is built.**
+- `frameOf toks e`: `[seq e.column, e]` where `e` is a mapping entry and `sameIndentSequenceOpen toks e.column`, else `[e]`.  `levelsOf sc` is the entries above the sentinel, innermost first, through `frameOf sc.tokens`.  A projection of scanner state (Rule 8): the scanner's own test (`scanBlockEntryValidate`), on its own token array.
+- The walk under a push (`walk_push`) and `frameOf` under it (`frameOf_push_right`, `_plain`, `_key`, `_dash`); `levelsOf_head`, `levelsOf_eq_nil_iff`, `mono_lt_or_back`.
+- Proved on the new reading, with the statements they had: the content step (`levelsOf_content_of_right`, `levelsOf_dispatchContent`, off `ValueTail.content_walk`), the preprocess (`levelsOf_preprocess_suffix`, off `ValueTail.preprocess_walk`; `levelsOf_pop`, `levelsOf_unwindLoop_suffix` carry the walk), the `-` / `?` push (`levelsOf_open_of_right`, now with `Mono`), the marker and the directive, the base `[` / `{` (`levelsOf_flow_open`, `dispatchFlow_open_walk`).
+- `levelsOf_stay` (the `-` / `?` at its level's column) takes the level it resumes (`h_top`): a `-` at a mapping entry's column whose sequence is open keeps it; a `?` at a mapping entry with no sequence open keeps it bare.
+- `WalkKept s t`: every entry `t` keeps reads as in `s`, a new entry stands bare.  Decidable.  The four `:` levels lemmas (`levelsOf_open_colon_of_right`, `levelsOf_stay_colon`, `levelsOf_keep_keyColon`, `levelsOf_open_keyColon`) and `levelsOf_flow_step` take it; so do their nine and two callers (`h_kept`, behind `h_c` / `h1`).
+- The gaps: `FramesColonGap.block`'s `:` premise is `ColonOwed ∨ ¬ WalkKept s_prep s'`; `FramesFlowGap`, `FramesKeyGap`, `FramesColonGap` gain `flowKept` (`WalkKept sc s'` inside a flow collection, off `KF` / `KR`).
+- The walk: `stepOkB` decides `WalkKept` at a `:`, `stepB` at a step inside a flow collection; `StepObl` gains the flow side.  `P191.lv` keeps reading the stack's entries (the instruments of items 591 to 715 pin the stack); `P191.lvx` is `levelsOf`.  `P727h.kept_of` pays `h_kept` at the 30 named `:` sites; `P727`: the two readings over the corpus and 8 rows of mine.
+
+**The debt, stated.**  `WalkKept` at a `:` and inside a flow collection is checked per input, not proved.  Both are scanner facts with no grammar in them: at a `:` the saved key's slot holds no `-` behind it (`SavedKey.Inv`, in `ScanBundle`; `ValueTail.saved`, `ValueTail.indicator` already read the walk at the key's column); inside a flow collection every key and value stands right of the top level (`ColFloor`).  `WalkKept` does not hold at the first `-` of a sequence at its key's column nor at the `:` / `?` that ends one: those two are the next items' steps, not debts.
+
+**The reading after** (`P727`, `P287.g1`).
+
+| | corpus (627 accepted) | 8 rows of mine |
+|---|---:|---:|
+| states where the readings differ / inputs holding one | 11 / 4 | 30 / 7 |
+| steps off `WalkKept`: at a `-` / a `:` / a `?` | 4 / 0 / 0 | 8 / 3 / 1 |
+| steps inside a flow collection off `WalkKept` | 0 | 0 |
+
+The level stands from the first `-` at the key's column to the `:` (or `?`) of the mapping's next key, below the levels opened inside it (`a:⏎- b:⏎  - c⏎- d`) and across a flow collection (`a:⏎- [b,⏎  c]⏎- d`).  `P287.g1` is unchanged: 616 clear; the 4 still stop at their first `-` ("no level of its kind at its column").
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 616 clear, unchanged | HELD |
+| P2 | `WalkKept` fails at 4 `-`, no `:`, no flow step | HELD |
+| P3 | readings differ at ≥ 8 states of 4 inputs | HELD — 11 of 4 |
+| P4 | no lemma outside `StreamBridge.lean` | HELD in the library; REFUTED in the guards — `Tests/Guards/Proofs/FrameSource.lean` calls `flowFrames_fold_step` |
+| P5 | 8 to 14 new declarations | REFUTED — 24 (the walk and `frameOf` under a push took a lemma per token kind) |
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  Pins: `DeadDeclarationCensus` population 14781 → 14805 (def +3, thm +21), unreached 6418 → 6442, A-campaign 1592 → 1616, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2356 → 2361, dispHolders 479 → 481, `scanNextToken_dispatchContent` decls 220 → 221; `ParkGapWidth` dispatchContent holders 220 → 221 (the levels lemmas that now read the step's tokens).  Axioms: `levelsOf_stay`, `levelsOf_open_of_right`, `levelsOf_preprocess_suffix`, `levelsOf_kept_push`, `levelsOf_flow_open`, `keyColon_of_colonKey`, `flowFrames_fold_step`, `FramesColonGap.framesKeyGap`, `P287.gap_of_walk` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  The 4 `-` at a key's column still stop.  `WalkKept` at a `:` and inside a flow collection is not proved.  The 7 other stops.  No statement over all inputs.
+
+**NEXT — the level opened and closed.**  (1) The first `-` at a mapping level's column behind its key's `:` park opens the sequence level (`TResumeFrames.seqOpen` over the park's route at `seq-spaces`; the scanner pushes nothing, the walk turns on): item 729.  (2) The content at that column behind the sequence's last entry closes the level into the mapping's (`TKeyStay0` over the levels below the sequence), and its `:` turns the walk off.  (3) `WalkKept` paid at the `:` and inside a flow collection off `ScanBundle`.
+
 ### Item 728 (2026-12-19)
 
 **The scanner's side of the landing PROVED at every state with a surface position (`P728.land_of_refused`), and for every state reached through block-level steps (`P728.landTab_of_reach`): the refused state reads `LandTab`.  `LandTab` is not `DashTab`: what stands before the state is not read, so `P711.ScansAtTab .land` is not closed past the seed.  Item 726's claim that `- a⏎⇥b` is refused inside the scalar's scan is REFUTED by the run.  Test file, `DOCS.md` and one declared gap (727, an open PR); no library edit; no pin moved.**
