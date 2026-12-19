@@ -3012,7 +3012,6 @@ L4YAML.Proofs.Acceptance.SQBreakOk.mk ctor
 L4YAML.Scanner.Indexed.skipToContentErrIx_none_of_ws1 thm
 L4YAML.Proofs.Indexed.EmitterScannability.RoundTrip.resolveAliases_scalarIx thm
 L4YAML.Proofs.StringProperties.folded_payload thm
-L4YAML.Proofs.CouplingBridge.peekAt_zero_corr thm
 L4YAML.Proofs.SurfaceCoupling.GStar_nil thm
 L4YAML.Proofs.Indexed.NodeProofs.tacticUnfold_loop_at_ def
 L4YAML.Proofs.StructureProduction.isPrintableBool_of_ascii thm
