@@ -62395,6 +62395,33 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 
 **NEXT —** the second scanner debt of `P738.Bridge3`: (H3) where the plain scalar's scan stops.  State on the surface positions `y` of `p` and `z` of `s2`: `z.chars.head?` is a line feed, or `#` behind a space or tab, when the characters between are letters, digits, spaces and tabs and the input holds no carriage return; instantiate it on the 28 text inputs and on a scalar ending at the input's end (`- a`, no refusal) before the proof.  It also needs `s.col < p.col` from the text (spaces only between the `-` and the stop).  Then (3) item 744's (A) and (B) from the input's bytes, and (4) the composition into `Bridge3`.
 
+### Item 749 (2026-12-19)
+
+**The compact flow key on a `-` / `?` park's line: the stop was the walk's (`P287.ksClearB` reads `CompactGuard`); `- [a]: b` clears; the 627 accepted inputs PRICED again (`P287.g1`): 623 clear (was 622).  Test file only.**
+
+**The mandate.**  Item 747's NEXT (1): "`- [a]: b` / `- []:` (`flow: the base close`) and `:⏎[]:` (`flow open: under the floor or behind a tab`) PRICED, then PAID: item 749."  The first is paid; the second is priced.
+
+**Predictions.**  P1: `- [a]: b` stops at the base `]` because the walk's flag says the open owed the key's side (`KS`), set where `ksClearB` fails.  P2: `ksClearB` fails on "the landing is on the park's line", which refutes `KeyWhiteRun` alone; `KeyResidue`'s side is `KeyWhiteRun ∧ CompactGuard`, and `CompactGuard` is false behind a `-` / `?` on its line with no tab (item 685, as `compactClearB` reads it for the scalar key).  So no library lemma is missing.  P3: corpus 623; `? [a]: b`, `- []:` clear.  P4: no pin outside the test file.
+
+**What is built.**  `P287.ksClearB` takes a third way past the white-run side: no directive allowed, a `-` / `?` last, the landing not on a later line, no tab between the cursors (`P285.noRunTabB`), no mapping level at the landing's column.  `ksClear_sound` spends `CompactGuard` there.  No library edit: `flowKeyOn_open` already gives `FlowKeyOn` at such an open.
+
+**The reading.**  `- [a]: b`, `? [a]: b`, `- []:`, `- [a]: b⏎- c`, `- {a: b}: c⏎  d: e`, `- - [a]: b` clear.  `P287.g1`: 623 clear; the 4 left (`P737.stops`): `!a!⇥b` and `&a⏎*a` (the parser refuses both), `&a⇥b`, `a: &x⏎b: *x`.  `:⏎[]:` still stops: the bracket lands at column 0 under the `:` park's floor 1 (`OpenUnderRun`, a side the flow gap consumes for a key of an outer mapping; here the park's own level is that mapping) — a lemma's.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | the flag at the base close | HELD |
+| P2 | the walk's, not a lemma's | HELD |
+| P3 | corpus 623 | HELD |
+| P4 | no pin outside the test file | see Gates |
+
+**Gates.**  GATES_PLACEHOLDER
+
+**Not done.**  `:⏎[]:` (the flow key at a mapping level's column under a `:` park).  The indicator on a `:` park's line (item 747's pricing).  `: !⏎-`, `- ! :`.  The tab stops (the tab lane's).  `a: &x⏎b: *x`.  No statement over all inputs.
+
+**NEXT — the last corpus input that is not a tab's, then the residues.**  (1) `a: &x⏎b: *x` (`content: at or left of the top level`: a property park closed on an empty node by a later key) PRICED, then PAID: item 751.  (2) `:⏎[]:`.  (3) The `:` park of the explicit value's kind.  (4) The gaps' residues sized against a statement over all inputs.
+
 ### Item 750 (2026-12-19)
 
 **Where the plain scalar's scan stops before a tab landing PROVED (`P750.stop`): a line feed, or a `#` with a space or tab as the last character between the scalar's first character and the stop.  The plain walk stops at a `#` only behind a space or tab (`P750.hash`).  This is the second of the four scanner debts of `P738.Bridge3`; no tab site closes.  Test file, `DOCS.md` and one declared gap (749, another branch); no library edit; no pin moved.**
