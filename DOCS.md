@@ -61720,3 +61720,46 @@ The level stands from the first `-` at the key's column to the `:` (or `?`) of t
 **Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  `Scripts/Docs/ClosureLog.lean` declares 727 (an open PR); whichever lands second drops the row.  Gates green: theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, census dashboard, scripts ledger, hygiene (0 sorries), dead census; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65571/65571; suite runner 869 / 0 / 151; event score 347/358.
 
 **NEXT — the shape before the state.**  (1) State, as a predicate on a reached state and its surface position, what item 726's `body_end` needs before a landing: the state stands at the end of a one-line plain scalar that is the whole body so far of a block sequence entry whose `-` is at `currentIndent`.  Test it by run on item 726's six inputs (it must hold) and on `k:⏎⇥- a`, `- a # c⏎⏎⇥- b`, `- a⏎  b⏎⇥c`, `- - a⏎⇥b` (it must not, or item 726's `At` is widened first), before any proof.  (2) Then item 726's `At` restated from the state's position backwards instead of from the stream's prefix forwards, so that `LandTab` supplies its barred line; the one word widened to what `mid_plain` carries.
+
+### Item 730 (2026-12-19)
+
+**The shape before a landing STATED as two projections of the scanner state (`P730.entryWordB`, `firstB`) and tested by run; nothing is proved and no tab site closes.  The mandate's expectation that the shape fails at `- a # c⏎⏎⇥- b` and `- - a⏎⇥b` is REFUTED: it holds at both, so item 726's `At` is narrower than the shape in three directions.  Test file, `DOCS.md` and one declared gap (729, another branch); no library edit; no pin moved.**
+
+**The mandate.**  Item 728's NEXT: "(1) State, as a predicate on a reached state and its surface position, what item 726's `body_end` needs before a landing: the state stands at the end of a one-line plain scalar that is the whole body so far of a block sequence entry whose `-` is at `currentIndent`.  Test it by run on item 726's six inputs (it must hold) and on `k:⏎⇥- a`, `- a # c⏎⏎⇥- b`, `- a⏎  b⏎⇥c`, `- - a⏎⇥b` (it must not, or item 726's `At` is widened first), before any proof.  (2) Then item 726's `At` restated from the state's position backwards [...]".  Step (1) is done; step (2) is not started.
+
+**Predictions** (written before any Lean of the item ran).  P1 `entryWordB` holds at the refused state of item 726's six inputs.  P2 it does not hold at `k:⏎⇥- a` nor at `- a⏎  b⏎⇥c`.  P3 against the mandate, it holds at `- a # c⏎⏎⇥- b` and at `- - a⏎⇥b`.  P4 `firstB` holds at the six and at `- a # c⏎⏎⇥- b`, not at `- - a⏎⇥b`.  P5 of the 423 landing refusals of the rosters, each holds at exactly 1.  P6 at every roster state with `firstB`, the scalar's value is the input between the token and the state, trimmed; 0 exceptions.  P7 no proof; no pin moves; no library edit.
+
+**The statement.**  `toks sc`: the emitted tokens without the reserved key slots (`placeholder`).  `entryWordB sc`: flow level 0; the last two of `toks sc` are a block entry at (line `l`, column `k`) and a plain scalar starting on line `l`; `sc.line = l`; `sc.currentIndent = k`; the top indentation level is a sequence.  `firstB sc`: `entryWordB sc` and `toks sc` is exactly stream start, block sequence start, the entry, the scalar.  Every index is a projection of the scanner state.
+
+**The reading** (`g1`; `entryWordB`, `firstB`, item 726's twin `dashTabB`).
+
+| input | entry word | first | `DashTab` twin | |
+|---|---|---|---|---|
+| item 726's six | yes | yes | yes | |
+| `k:⏎⇥- a` | no | no | no | the last token is the value indicator |
+| `- a⏎  b⏎⇥c` | no | no | no | the state is on a later line than the entry |
+| `- a # c⏎⏎⇥- b` | yes | yes | no | the comment and the empty line are after the state |
+| `- - a⏎⇥b` | yes | no | no | the entry is the inner `-`, `k` = 2 |
+| `- a b⏎⇥c` | yes | yes | no | the scalar has a space |
+| `- a: b⏎⇥c` | no | no | no | a mapping |
+| `- 'a'⏎⇥b` | no | no | no | not a plain scalar |
+
+- The shape separates what the grammar separates (a mapping, a quoted scalar and a continued scalar are other productions), and does not separate what item 726's `At` leaves out for convenience only: line ends between the word and the tab line (they are in `LandTab`'s `GStar LineEnd`, behind the state), an entry that is not the stream's first, and a scalar with spaces.
+- On the rosters (`g2`): 1 of the 423 landing refusals has the shape (`- a⏎⇥- b`); the other 422 are refused with no block sequence entry behind them.
+- On the rosters (`g3`): 557 states have `firstB` (8, 6, 17, 526); at each the scalar's value is the input from the token to the state less trailing white space; 84 of them hold a word of letters and digits (6, 2, 14, 62), which is item 726's line.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | after one repair of the instrument: the first reading compared raw token indices and was false everywhere, the stream holds `placeholder` slots |
+| P2 | HELD | |
+| P3 | HELD | the mandate's "it must not" is refuted at both |
+| P4 | HELD | |
+| P5 | HELD | |
+| P6 | HELD | 557 of 557, the trim being trailing white space |
+| P7 | HELD | |
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  `Scripts/Docs/ClosureLog.lean` declares 729 (another branch); whichever lands second drops the row.  Gates green: theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, census dashboard, scripts ledger, hygiene (0 sorries), dead census; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65574/65574; suite runner 869 / 0 / 151; event score 347/358.  No declaration of the item is a lemma, so there is no axiom profile to report.
+
+**NEXT — item 726's cut restated behind the state.**  (1) Restate item 726's `At` with the three widenings the shape shows, each stated and tested before its proof and each its own item if it does not fit: (a) `GStar LineEnd` then the barred line, in place of one line feed (test `- a # c⏎⏎⇥- b`, and the accepted `- a⏎⏎ ⇥b`); (b) the line a one-line plain scalar as `mid_plain` carries it (test `- a b⏎⇥c`); (c) an entry that is not the stream's first is left out until (a) and (b) hold.  (2) Then the scanner's side: `firstB sc` at a reached state gives the widened `At` up to the state's surface position (the 557 roster states of `g3` are its test), and with `LandTab` the widened `DashTab`.
