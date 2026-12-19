@@ -62015,32 +62015,41 @@ Rows of mine: clear behind a `key:` park on a later line, nested (`a:⏎  b:⏎ 
 
 ### Item 737 (2026-12-19)
 
-**The 7 accepted corpus inputs that still stop PRICED by input (`P737.stops`): 2 are refused by the parser (outside the language), 3 stop behind a property run whose node is empty, 1 behind a tab after a property, 1 at the base close of a compact flow key.  Test file only; no library edit.**
+**The 7 accepted corpus inputs that still stopped PRICED by input (`P737.stops`); the property park closed on an empty node by a `-` / `?` / `:` at its level's column PAID off the frames' state (`resumeStay_of_frames0`, `colonStay_of_frames0` close it on `TFlowNode.propsEmpty`; `StayResidue`'s park side carries `¬ PropLast`; `pendingDocStart` and `pendingMapValue` carry `¬ PropLast`); the 627 accepted inputs PRICED again (`P287.g1`): 622 clear.**
 
-**The mandate.**  Item 735's NEXT (1): "The 7 single corpus stops by cause (`P287.g1`'s labels …), each PAID or recorded as outside the language: item 737."  This item prices them; none is paid here.
+**The mandate.**  Item 735's NEXT (1): "The 7 single corpus stops by cause (`P287.g1`'s labels …), each PAID or recorded as outside the language: item 737."
 
-**Predictions.**  None were written before the reading (a protocol slip; the reading is reported unscored).  Item 723 had already recorded `&a⏎*a` as refused by the parser.
+**Predictions.**  None were written before the first reading (a protocol slip; that reading is reported unscored).  After it, before the library edit: P1: the `-` and `:` rows clear, the key row does not (its content step needs the scanner's dangling reading behind a property run, which no lemma states).  P2: no new lemma beyond two `¬ PropLast` facts; two constructors gain a field.  P3: pins: the dead census by 2; no shrink-only pin.
 
-**The reading** (`P737.stops`, each with `P287.firstStop`'s label and `parseYaml`'s verdict).
+**The first reading** (each of the 7 with `P287.firstStop`'s label and `parseYaml`'s verdict).
 
 | input | first stop | parser | class |
 |---|---|---|---|
 | `&a⏎*a` | content: property or alias | refuses | outside the language |
 | `!a!⇥b` | content: under the floor or behind a tab | refuses | outside the language |
-| `a: &x⏎b: *x` | content: at or left of the top level | accepts | empty node behind a property run |
-| `- &a⏎- *a` | indicator `-`: at its level behind a separator | accepts | empty node behind a property run |
-| `? &a⏎: *a` | colon: self-saved behind a separator | accepts | empty node behind a property run |
+| `a: &x⏎b: *x` | content: at or left of the top level | accepts | empty node behind a property run, closed by a key |
+| `- &a⏎- *a` | indicator `-`: at its level behind a separator | accepts | the same, closed by a `-` |
+| `? &a⏎: *a` | colon: self-saved behind a separator | accepts | the same, closed by a `:` |
 | `&a⇥b` | content: under the floor or behind a tab | accepts | tab behind a property |
 | `- [a]: b` | flow: the base close | accepts | compact flow key |
 
-So 5 inputs are owed, in 3 causes.  The largest: a property run whose node is empty, closed by a step at or left of its park (a later key, a `-`, a `:`).  The property park has no closing route on `TBlockIndented.empty`-with-properties at those three steps; the `?` / `-` parks gained theirs in items 699 and 700.
+**What is built.**  `resumeStay_of_frames0` and `colonStay_of_frames0` handed a property park to `StayResidue`.  The park's own route takes the run with an empty node (`TBlockNode.flowInBlock` over `TFlowNode.propsEmpty`, the reading `closeF_guard` already uses at the stream's end), so both lemmas now close it through `resumeStay_of_finished` / `colonStay_of_finished`, as items 699 and 700 did for the `?` / `-` parks.  `StayResidue`'s park side is left with the `---` and `:` parks and says so: `¬ PropLast sc`.  For that, `TPendingNodeF.pendingDocStart` and `pendingMapValue` gain the field `h_npl : ¬ PropLast sc`, paid by their producers off the scanner's last token (`not_propLast_docStart`, `not_propLast_scanValue`).  A projection of the scanner's token array (Rule 8); no scanner change.
 
-**Gates.**  No pin moved; no library declaration added.  adversarialinstantiation, full build and the text gates as reported in the PR.
+**The reading.**  `P287.g1`: 622 clear (was 620); `- &a⏎- *a` and `? &a⏎: *a` clear.  Rows of mine clear too: `- &a⏎- b`, `- &a !t⏎- b`, `? &a⏎? b`, `- - &a⏎  - b`, `a:⏎- &x⏎- b`, `? &a⏎: b⏎? c`.  `a: &x⏎b: c` still stops at the key's content step.  `P737.stops` pins the 5 left, 3 of them in the parser's language.
 
-**Not done.**  Nothing is paid.  The two refused inputs are scanner-accepted: the capstone's premise must exclude them (they are not in `ExactSurfaceLanguage`), which is not stated anywhere yet.
+**Predictions, scored.**
 
-**NEXT — the empty node behind a property run.**  (1) The property park closed on an empty node by a later key, `-` or `:` at or left of it (`a: &x⏎b: *x`, `- &a⏎- *a`, `? &a⏎: *a`): PRICED on generated rows, then PAID on the pattern of items 699 / 700: item 739.  (2) `&a⇥b` and `- [a]: b`.  (3) The gaps' residues sized against a statement over all inputs.
+| P | said | result |
+|---|---|---|
+| P1 | the `-` and `:` rows clear, the key row does not | HELD |
+| P2 | two `¬ PropLast` lemmas, two constructor fields, nothing else | HELD |
+| P3 | dead census by 2, no shrink-only pin | HELD for both; `DispatchPrice` stepHolders +1 was not predicted |
 
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins: `DeadDeclarationCensus` population 14856 → 14858 (thm +2), unreached 6493 → 6495, A-campaign 1652 → 1654, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2380 → 2381.  No shrink-only pin moved (P3 HELD for the census; the `DispatchPrice` move was not predicted).  Axioms: `not_propLast_docStart`, `not_propLast_scanValue`: `propext`, `Classical.choice`, `Quot.sound`; `resumeStay_of_frames0`, `colonStay_of_frames0`: those three and the `native_decide` axioms of `dispatchBlockEntry_full_prod`, `dispatchBlockKey_full_prod`, `dispatchBlockValue_full_prod` they already carried.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  `a: &x⏎b: *x` (the content step at an open level's column behind a property run: `contentStay_of_frames0` asks `RealLast`, and the scanner's dangling reading there goes through `runLineCrossDanglingPos?`).  `&a⇥b`.  `- [a]: b`.  The two refused inputs are scanner-accepted: the capstone's premise must exclude them, which is not stated anywhere yet.  No statement over all inputs.
+
+**NEXT — the last three, then the statement over all inputs.**  (1) The content step at an open level's column behind a property run (`a: &x⏎b: *x`): the scanner's dangling reading there PRICED (`danglingNodePos?` behind a run that crossed a line), then PAID so `ContentStayResidue` drops `¬ RealLast` for a property: item 739.  (2) `&a⇥b` and `- [a]: b`.  (3) The gaps' residues sized against a statement over all inputs.
 
 ### Item 738 (2026-12-19)
 
