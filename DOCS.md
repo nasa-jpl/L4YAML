@@ -61426,3 +61426,47 @@ The 11 left are a second property behind a run (`&a !t x`'s `!t`), where the sid
 **Not done.**  `directive_of_frames0`'s second side (`scanDirective` keeps `simpleKeyAllowed`: unproved, refuted off the state per input).  The second property behind a run (11), the key behind a property (5), the 4 `-` at a key's column, the compact flow key (1), 5 single stops.  No statement over all inputs.
 
 **NEXT — the 26 that still stop, by count.**  (1) The second property behind a run (11).  (2) The key behind a property (5).  (3) The `-` at a key's column (4; item 715's option 1).  (4) The 6 single stops and the compact flow key, read one by one.  Then the statement over all inputs: what `walk` decides per input, stated for every input.
+
+### Item 723 (2026-12-18)
+
+**The second property of a run BUILT (`props_step_props`; `TPendingNodeF.pendingProps` carries `PropsShape`); `ContentResidue`'s property side restated on the scanner's tokens (`PropFull`, `AnchorLast`, `TagLast`, `PropUnderRun`); the 627 accepted inputs PRICED again (`P287.g1`): 611 clear.**
+
+**The mandate.**  Item 722's NEXT (1): "The second property behind a run (11)."
+
+**The reading** (before any edit).  The 11 are 10 second properties (6 on the run's line, 4 across a break) and `&a⏎*a`, which the scanner accepts and `[104]` has no derivation for.  The scanner refuses a repeated kind on one line at the step (`propertyRunHasAnchor`, `propertyRunHasTag`, `propertyRunFull`), across a break only later (the dangling check's `crossedPropsExcessIdx?`).  So at the step itself "the run already holds this kind" and "the run is full" stay sides; to be refutable they must be read off tokens, and the park must say what its run's tokens are.
+
+**Predictions** (written before any edit).  P1: of the 11, 10 clear: 611.  P2: 5 defs, ≤ 6 lemmas; dead census population +9..+12, A-orphan unchanged.  P3: no test-side `pendingProps` construction needs restating.  P4: the 5 key-side stops behind a property unmoved.
+
+**What is built.**
+- `AnchorLast`, `TagLast` (the last token's kind), `PropFull` (the last two real tokens are properties, only key reservations between them), `PropsShape` (a run of one property with its kind's token last, or `PropFull`).  `TPendingNodeF.pendingProps` gains `h_shape : PropsShape sc sp_p sp_scan ev_p`; its four producers pay it off the token the step pushed (`anchorLast_of_anchor`, `tagLast_of_tag`).
+- `props_step_props`: behind a run of one property, a property of the other kind lands at the run's `s-separate(n)` and the park is the run's again, its properties `[96]`'s two-property arm, its shape `PropFull` (`propFull_of_prop`, the stack kept).  The rest: the landing at or left of the top level, or `PropUnderRun` (the landing under the run's floor; `PropUnderRun.landing`, with `OpenUnderRun.landing` now over one `underRun_landing`).
+- `ContentResidue`'s property side: `PropLast sc ∧ (c = '*' ∨ PropFull sc ∨ (c = '&' ∧ AnchorLast sc) ∨ (c = '!' ∧ TagLast sc) ∨ col ≤ top ∨ PropUnderRun sc s_prep)`.  No surface position is quantified in it but `PropUnderRun`'s, each tied to a cursor.
+- The walk: `P287.fullB`, `anchorLastB`, `tagLastB`, `propMoreB`, `full_sound`; `contentClearB` / `contentClear_sound` right of the top level.  `P723`: 18 rows of mine; `P723.traceTwoProps`: the events of `&a⏎!t b` are a trace, no premise.
+
+**The reading after** (`P287.g1`).
+
+| first stop | item 722 | item 723 |
+|---|---:|---:|
+| clear to the end | 601 | 611 |
+| content: property or alias | 11 | 1 |
+| content: the key's side | 5 | 5 |
+| indicator -: no level of its kind at its column | 4 | 4 |
+| content: under the floor or behind a tab | 2 | 2 |
+| four rows, one each | 4 | 4 |
+
+The one left is `&a⏎*a`: the scanner takes the alias behind the property across the break; no `FramesColonGap` exists for it (`P286.no_frames`).  `P723`: a second property on the run's line, across a break, across two, behind a comment, in a sequence entry, a mapping value, before a flow collection, with no node: all 14 clear.  `&a⏎&b x`, `!t⏎!u x`, `&a !t⏎&b x` are taken by the scanner's step, stop on the side, and are refused by the scan later.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 611 clear | HELD |
+| P2 | 5 defs, ≤ 6 lemmas; population +9..+12; A-orphan unchanged | HELD — 5 and 6; +11; 88 |
+| P3 | no test-side `pendingProps` construction restated | REFUTED — one example (`&x [a]`, item 541's) builds the park and gains the hypothesis |
+| P4 | the 5 key-side stops unmoved | HELD |
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  Pins: `DeadDeclarationCensus` population 14766 → 14777 (thm +6, def +5), unreached 6403 → 6414, A-campaign 1577 → 1588, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2351 → 2355, dispHolders 475 → 479, dispTwoCorr 44 → 45, TYPED edge 47 → 48 (`props_step_props` holds the preprocess step with both cursor ties, as `content_step_floor`), `scanNextToken_dispatchContent` decls 216 → 220, `scanNextToken_preprocess` decls 365 → 367; `ParkGapWidth` the same two holders; `ProducerDerivation` corrHyp 770 → 772.  Axioms: `props_step_props`, `propFull_of_prop`, `content_of_park`, `PropUnderRun.landing`, `P287.gap_of_walk`, `P287.contentClear_sound`, `P287.full_sound`, `P723.traceTwoProps` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  The key behind a property (5), the 4 `-` at a key's column, the compact flow key (1), 5 single stops, `&a⏎*a` (no derivation; the scan's refusal is the parser's).  `ContentStayResidue` still bans `&` / `!` at or left of the top level.  No statement over all inputs.
+
+**NEXT — the 16 that still stop.**  (1) The key behind a property (5: `&x a: b`, `--- !!map⏎a: b`).  (2) The `-` at a key's column (4; item 715's option 1).  (3) The 6 single stops and the compact flow key, read one by one; `&a⏎*a` is outside the language and is to be recorded as such.  Then the statement over all inputs.
