@@ -39,8 +39,7 @@ def declaredGaps : List (Nat × String) :=
    (442, "item-445-2026-11-06"),
    -- 676 is reserved for an open PR on its own branch; it drops the row when it lands.
    (676, "item-677-2026-12-15"),
-   -- 721 is the tab lane's, on its own branch; it drops the row when it lands.
-   (721, "item-722-2026-12-18"),
+   -- 724 is the tab lane's, on its own branch; it drops the row when it lands.
    (724, "item-725-2026-12-18")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
