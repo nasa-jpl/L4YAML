@@ -362,8 +362,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-19 (item 729): the sequence level opened at its key's column: `SeqAt`, `SeqAtResidue` (def +2),
 -- `reverse_eq_getLast_cons`, `stack_split`, `levelsOf_dash_at_map`, `seqAtOpen_of_park`, `seqAt_of_frames0`
 -- (thm +5) come in (unreached +7, A-campaign +7).
+-- 2026-12-19 (item 731): the sequence level closed at the mapping's next key: `WalkShut`, `StayColon`,
+-- `ColonWalk` and their `Decidable` instances, `SeqTop` (def +7); `frameOf_cases`, `mono_gt_sentinel`,
+-- `levelsOf_shut`, `keyStayAt_of_frames0`, `P727h.shut_of` come in, `levelsOf_shut_keyColon` replaces
+-- `levelsOf_keep_keyColon` (thm +4; unreached +11, A-campaign +11).
 def expectedDeadCensus : String :=
-  "population=14812 thm=10749 def=2657 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6449 thm=4612 A-campaign=1623 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
+  "population=14823 thm=10753 def=2664 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6460 thm=4616 A-campaign=1634 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

@@ -6122,44 +6122,9 @@ lemma mapTail_of_entries {n : Nat} : ∀ {s b : SurfPos} {ev : List Event},
   | _, _, _, .cons _ s s₁ s₂ s' ev1 ev2 hi he hl' ht, hl =>
     .cons n s s₁ s₂ s' ev1 ev2 hi (hl _ hi) he (mapTail_of_entries ht hl')
 
-/-- A `:` behind a saved key at the top level's column pushes no level (item 625): the preprocess
-pops nothing, `scanValueClearKey` is the identity and `scanValuePrepare` pushes only right of the top. -/
-lemma levelsOf_keep_keyColon {sc s_prep s' : ScannerState}
-    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
-    (h_c : IndicatorStep s_prep s' ':') (h_noflow : s_prep.inFlow = false)
-    (h_rightc : s_prep.currentIndent < (s_prep.col : Int))
-    (h_poss : s_prep.simpleKey.possible = true)
-    (h_at : (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent)
-    (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
-    (h_kept : WalkKept s_prep s') :
-    levelsOf s' = levelsOf sc := by
-  have h1 : s_prep.indents = sc.indents := by
-    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
-    · exact h
-    · omega
-  obtain ⟨-, h_dispatch⟩ := h_c
-  generalize h_ad : (if s_prep.allowDirectives then
-    { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) = s_ad at h_dispatch
-  have h3 : s_ad.indents = sc.indents ∧ s_ad.inFlow = false ∧
-      (s_ad.simpleKey.pos.col : Int) = s_ad.currentIndent ∧ s_ad.simpleKey.possible = true ∧
-      (∀ l, s_ad.explicitKeyLine = some l → l = s_ad.line) := by
-    rw [← h_ad, ← h1]; split <;> exact ⟨rfl, h_noflow, h_at, h_poss, h_nek⟩
-  obtain ⟨h_ind, h_nf, h_ci, hp, h_ek⟩ := h3
-  have hk := scanValue_indents_eq (L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue h_dispatch)
-  have h_id : scanValueClearKey s_ad = s_ad := by
-    unfold scanValueClearKey
-    cases h_e : s_ad.explicitKeyLine with
-    | none => rfl
-    | some l => simp [h_ek l h_e]
-  rw [h_id] at hk
-  have h_keep : (scanValuePrepare s_ad).indents = s_ad.indents := by
-    have h_ngt : ¬ ((s_ad.simpleKey.pos.col : Int) > s_ad.currentIndent) := by omega
-    unfold scanValuePrepare
-    simp [hp, h_nf, h_ngt]
-  exact (levelsOf_kept (by rw [hk, h_keep, h_ind, h1]) h_kept).trans
-    (levelsOf_congr h1 fun k => L4YAML.Proofs.StreamAccum.ValueTail.preprocess_walk h_pre)
-
-/-- The same `:` under `WalkShut` (item 731): the sequence above the key's level is shut. -/
+/-- A `:` behind a saved key at the top level's column pushes no level (item 625) and shuts the
+sequence above it (item 731): the preprocess pops nothing, `scanValueClearKey` is the identity,
+`scanValuePrepare` pushes only right of the top, and the step is `WalkShut`. -/
 lemma levelsOf_shut_keyColon {sc s_prep s' : ScannerState} {k : Nat} {ks : List FrameLevel}
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
     (h_c : IndicatorStep s_prep s' ':') (h_noflow : s_prep.inFlow = false)

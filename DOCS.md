@@ -61805,6 +61805,32 @@ Rows of mine: clear behind a `key:` park on a later line, nested (`a:⏎  b:⏎ 
 
 **NEXT — item 726's cut restated behind the state.**  (1) Restate item 726's `At` with the three widenings the shape shows, each stated and tested before its proof and each its own item if it does not fit: (a) `GStar LineEnd` then the barred line, in place of one line feed (test `- a # c⏎⏎⇥- b`, and the accepted `- a⏎⏎ ⇥b`); (b) the line a one-line plain scalar as `mid_plain` carries it (test `- a b⏎⇥c`); (c) an entry that is not the stream's first is left out until (a) and (b) hold.  (2) Then the scanner's side: `firstB sc` at a reached state gives the widened `At` up to the state's surface position (the 557 roster states of `g3` are its test), and with `LandTab` the widened `DashTab`.
 
+### Item 731 (2026-12-19)
+
+**The sequence level at its key's column CLOSED off the frames' state (`keyStayAt_of_frames0`, `levelsOf_shut_keyColon`; `TKeyStay0`, `KeyOwed` restated; the `:` step owes `ColonWalk`): `a:⏎- b⏎c: d` PAID off the scanner's states; the 627 accepted inputs PRICED again (`P287.g1`): 620 clear, unchanged.**
+
+**The mandate.**  Item 729's NEXT (1): "The content at a mapping level's column behind the last entry of the sequence above it closes the sequence level into the mapping's (`TKeyStay0` over the levels below the sequence), and its `:` turns the walk off (`WalkKept` fails there by design: the `:` side takes the level's own reading): item 731."
+
+**Predictions.**  None was written before the build (a departure from the protocol; the corpus holds no such key, so its reading was known to stay at 620 from item 729's rows).  The rows below are reported unscored.
+
+**What is built.**
+- The key's side.  `keyEntry_of_finished` and `keyEntryStay_of_frames0` read the mapping level below any levels `kq` above it (`levelsOf s_prep = kq ++ map col :: ks`) and close `kq` with empty tails (`TResumeFrames.pop`).  `keyStayAt_of_frames0` asks `kq = []` or `kq = [seq col]`; `keyStay_of_frames0` is its `kq = []` side, statement unchanged.
+- `TKeyStay0`: the key's state over `ks`, the scanner's levels being `map k :: ks` or `seq k :: map k :: ks` (`k` the key's column).
+- `SeqTop s_prep` (decidable): `levelsOf s_prep = seq col :: map col :: ks`.  `KeyOwed` gains the side `SeqTop ∧ KeyStayResidue`, and its last side `¬ SeqTop`; `keyAt_of_content` routes on it; `not_keyOwed` reads a level through `map-top ∨ SeqTop` and takes the landing off the park's line on `SeqTop` (`h_sq`).
+- The `:`.  `WalkShut s t` (decidable): the top entry `s` had stands bare in `t`, the entries below read as in `s`.  `levelsOf_shut`: under it, with the stack kept, `map k :: ks` and `seq k :: map k :: ks` both become `map k :: ks` (`stack_split` now names each lower entry's index; `mono_gt_sentinel`).  `levelsOf_shut_keyColon` replaces `levelsOf_keep_keyColon`; `keyColon_of_keyStay0` takes `WalkShut`.
+- `StayColon s_prep` (decidable): the `:` right of the top level behind an inherited, possible key at the top level's column.  `ColonWalk s_prep s'` is `WalkShut` on `StayColon`, `WalkKept` off it.  `keyColon_of_colonKey` takes `ColonWalk` and hands each route its side (the four routes exclude each other on `StayColon`); `FramesColonGap.block`'s `:` premise is `ColonOwed ∨ ¬ ColonWalk s_prep s'`.
+- The walk: `stepOkB` decides `ColonWalk` at a `:`; `P278.clearB` reads `topB ∨ seqTopB`; `colonClearB` refutes `TKeyStay0` off both level shapes.
+
+**The debt, restated.**  `ColonWalk` at a `:` and `WalkKept` inside a flow collection are checked per input, not proved.  `ColonWalk`'s `WalkShut` side is `ValueTail.saved`'s fact at the key's column (the walk is off behind the key's token) and `WalkKept` below it.
+
+**The reading** (`P287.g1`, rows of mine).  The corpus: 620 clear, unchanged; no accepted corpus input holds a key behind a sequence at its key's column.  Rows of mine, clear: `a:⏎- b⏎c: d`, `a:⏎- b⏎- c⏎d:⏎- e`, `- a:⏎  - b⏎  c: d`, `a:⏎- b⏎c:⏎- d⏎e: f`, `a:⏎- - b⏎c: d`, `a:⏎- b: c⏎d: e`, across a blank line and across a comment.  Still stopped at that column: an empty key's `:` (`a:⏎- b⏎: c`), a `?` (`a:⏎- b⏎? c`), a flow key (`a:⏎- b⏎[c]: d`), a key behind a property (`a:⏎- b⏎&x c: d`).
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  Pins: `DeadDeclarationCensus` population 14812 → 14823 (def +7, thm +4), unreached 6449 → 6460, A-campaign 1623 → 1634, A-orphan 88 unchanged (`levelsOf_keep_keyColon` lost its one caller and is deleted).  `DispatchPrice` stepHolders 2363 → 2364, `scanNextToken_preprocess` decls 370 → 371; `ParkGapWidth` preprocess holders 370 → 371 (`keyStayAt_of_frames0`).  Axioms: `levelsOf_shut`, `levelsOf_shut_keyColon`, `keyStayAt_of_frames0`, `keyColon_of_keyStay0`, `keyColon_of_colonKey`, `not_keyOwed`, `keyAt_of_content`, `P287.gap_of_walk` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  The four row shapes above (the `:`, `?`, `[` and property at the column of a sequence at its key's column), and item 729's (`?⏎- a⏎: b`, `a: &x⏎- b`).  `ColonWalk` and the flow steps' `WalkKept` are not proved.  The 7 other corpus stops.  No statement over all inputs.
+
+**NEXT — the walk's debt, then the single stops.**  (1) `ColonWalk` at a `:` and `WalkKept` inside a flow collection PAID off `ScanBundle` (`SavedKey.Inv`, `ColFloor`; `ValueTail.saved`), so the three gaps' `flowKept` field and `FramesColonGap.block`'s `¬ ColonWalk` side go: item 733.  (2) The 7 single corpus stops, by cause.  (3) The statement over all inputs.
+
 ### Item 732 (2026-12-19)
 
 **Item 726's cut PROVED over gap lines (`P732.body_end`, `entries_end`, `outside`): between the word's line feed and the barred line, any run of empty, white and comment lines (`Tail`).  No tab site closes; a comment or white space on the entry's own line (`- a # c⏎⏎⇥- b`, the mandate's test) is NOT covered.  Test file, `DOCS.md` and one declared gap (731, another branch); no library edit; no pin moved.**
