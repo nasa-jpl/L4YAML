@@ -21185,11 +21185,11 @@ example : ∃ s_ad s' : ScannerState,
 end Statements
 end P146
 
-/-! **Priority 727 helper (item 727): `WalkKept` at a named indicator step**, decided on the state the
-dispatch gives. -/
+/-! **Priority 727 helper (items 727, 733): `ColonWalk` at a named `:` step**, decided on the state the
+dispatch gives (the rows of items 603 to 731 predate `colonWalk_of_step`). -/
 namespace P727h
 open L4YAML L4YAML.Scanner
-open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (WalkKept IndicatorStep)
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (IndicatorStep)
 /-- The state an indicator dispatch gives at `p`. -/
 def indS (p : ScannerState) (c : Char) : ScannerState :=
   match scanNextToken_dispatchBlockIndicators (P146.ad p) c with
@@ -21198,16 +21198,9 @@ def indS (p : ScannerState) (c : Char) : ScannerState :=
 lemma indS_eq {p s' : ScannerState} {c : Char} (h : IndicatorStep p s' c) : s' = indS p c := by
   have h2 := h.2
   unfold indS P146.ad; rw [h2]
-lemma kept_of {p s' : ScannerState} {c : Char} (h : IndicatorStep p s' c)
-    (hk : decide (WalkKept p (indS p c)) = true) : WalkKept p s' := by
-  rw [indS_eq h]; exact of_decide_eq_true hk
 lemma walk_of {p s' : ScannerState} {c : Char} (h : IndicatorStep p s' c)
     (hk : decide (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.ColonWalk p (indS p c)) = true) :
     L4YAML.Proofs.Serialization.TraceOf.StreamBridge.ColonWalk p s' := by
-  rw [indS_eq h]; exact of_decide_eq_true hk
-lemma shut_of {p s' : ScannerState} {c : Char} (h : IndicatorStep p s' c)
-    (hk : decide (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.WalkShut p (indS p c)) = true) :
-    L4YAML.Proofs.Serialization.TraceOf.StreamBridge.WalkShut p s' := by
   rw [indS_eq h]; exact of_decide_eq_true hk
 end P727h
 
