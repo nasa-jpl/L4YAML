@@ -45672,6 +45672,265 @@ def testClose (state : IO.Ref TestCollector) : IO Unit := do
   check state "P746 G2 the same on 19608 generated inputs: 0 exceptions with the text" P746.g2
   check state "P746 G3 seven named inputs meet both" P746.g3
 end P746Test
+namespace P748
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.PreprocessIndentStable
+
+/-! Item 748: the indentation behind the seed's two steps (`indent`): the `-`'s step pushes its
+column on the seed's stack, the next preprocess keeps the stack when it stops right of the `-`,
+and the plain scalar's step keeps it. -/
+
+lemma push_congr {a b : ScannerState} (hi : a.indents = b.indents) (hc : a.col = b.col) :
+    (pushSequenceIndent a (a.col : Int)).indents = (pushSequenceIndent b (b.col : Int)).indents := by
+  unfold pushSequenceIndent
+  rw [currentIndent_of_indents_eq hi, hc]; split
+  · show (a.emit _).indents.push _ = (b.emit _).indents.push _
+    rw [show (a.emit .blockSequenceStart).indents = a.indents from rfl,
+      show (b.emit .blockSequenceStart).indents = b.indents from rfl, hi]
+  · exact hi
+
+/-- The stack behind a step whose preprocess stops at a block-entry `-` is the `-`'s push. -/
+lemma step_entry_indents {sc s s1 : ScannerState} {q : SurfPos}
+    (hq : scanNextToken_preprocess sc = .ok (some (s, '-')))
+    (hc : isBlockEntryCandidate s = true) (hf : s.inFlow = false)
+    (hcorr : ScannerSurfCorr s q)
+    (h : scanNextToken sc = .ok (some s1)) :
+    s1.indents = (pushSequenceIndent s (s.col : Int)).indents := by
+  have hpk : s.peek? = some '-' := L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
+  have hp0 : s.peekAt? 0 = some '-' := by
+    obtain ⟨cs, col⟩ := q
+    cases cs with
+    | nil => have := peek_eq_head_of_corr hcorr; rw [hpk] at this; cases this
+    | cons a r =>
+      have := peek_eq_head_of_corr hcorr; rw [hpk] at this
+      simp only [List.head?_cons, Option.some.injEq] at this; subst this
+      exact peekAt_zero_corr s _ hcorr _ r rfl
+  have hS : scanNextToken_dispatchStructural s '-' = .ok none := by
+    have h1 : atDocumentStart s = false := by
+      cases hd : atDocumentStart s
+      · rfl
+      · obtain ⟨-, -, h1, -⟩ := atDocumentStart_decompose hd
+        simp only [isBlockEntryCandidate, h1] at hc
+        exact absurd hc (by decide)
+    have h2 : atDocumentEnd s = false := by
+      cases hd : atDocumentEnd s
+      · rfl
+      · obtain ⟨-, h0, -, -⟩ := atDocumentEnd_decompose hd
+        rw [hp0] at h0; cases h0
+    simp [scanNextToken_dispatchStructural, hf, h1, h2, pure, Except.pure]
+  unfold scanNextToken at h
+  simp only [bind, Except.bind, pure, Except.pure, hq, hS] at h
+  generalize hs2 : (if s.allowDirectives = true then
+    { s with allowDirectives := false, documentEverStarted := true } else s) = s2 at h
+  have h2 : s2.inFlow = false ∧ isBlockEntryCandidate s2 = true ∧
+      (pushSequenceIndent s2 (s2.col : Int)).indents = (pushSequenceIndent s (s.col : Int)).indents := by
+    split at hs2 <;> subst hs2
+    · exact ⟨hf, hc, push_congr rfl rfl⟩
+    · exact ⟨hf, hc, rfl⟩
+  obtain ⟨hf2, hc2, he2⟩ := h2
+  have hF : ∀ x, scanNextToken_dispatchFlowIndicators s2 '-' = .ok (some x) → False := by
+    intro x hx
+    unfold scanNextToken_dispatchFlowIndicators at hx
+    simp only [bind, Except.bind, pure, Except.pure] at hx
+    split at hx
+    · cases hx
+    · simp only [show ('-' == '[') = false by decide, show ('-' == ']') = false by decide,
+        show ('-' == '{') = false by decide, show ('-' == '}') = false by decide,
+        show ('-' == ',') = false by decide, Bool.false_eq_true, ↓reduceIte] at hx
+      cases hx
+  have hB0 : scanNextToken_dispatchBlockIndicators s2 '-' = .ok none → False := by
+    intro hx
+    unfold scanNextToken_dispatchBlockIndicators at hx
+    simp only [bind, Except.bind, pure, Except.pure, hf2, hc2] at hx
+    simp only [show ('-' == '-' && !false && true) = true by decide, ↓reduceIte] at hx
+    split at hx <;> cases hx
+  have hB1 : ∀ x, scanNextToken_dispatchBlockIndicators s2 '-' = .ok (some x) →
+      x.indents = (pushSequenceIndent s (s.col : Int)).indents := by
+    intro x hx
+    unfold scanNextToken_dispatchBlockIndicators at hx
+    simp only [bind, Except.bind, pure, Except.pure, hf2, hc2] at hx
+    simp only [show ('-' == '-' && !false && true) = true by decide, ↓reduceIte] at hx
+    split at hx
+    · cases hx
+    · rename_i y hy
+      cases hx
+      rw [scanBlockEntry_indents hf2 hy, he2]
+  repeat' split at h
+  all_goals first
+    | (cases h; done)
+    | exact (hF _ ‹_›).elim
+    | exact (hB0 ‹_›).elim
+    | (cases h; exact hB1 _ ‹_›)
+
+/-- The stack behind a step whose preprocess stops at a letter or digit is the stop's. -/
+lemma step_word_indents {sc s s2 : ScannerState} {c : Char} {sp : SurfPos}
+    (hq : scanNextToken_preprocess sc = .ok (some (s, c))) (hc : c.isAlphanum = true)
+    (hf : s.inFlow = false) (hcorr : ScannerSurfCorr s sp)
+    (h : scanNextToken sc = .ok (some s2)) : s2.indents = s.indents := by
+  have hpk : s.peek? = some c := L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
+  have hne : ∀ d : Char, d.isAlphanum = false → c ≠ d := by
+    rintro d hd rfl; rw [hc] at hd; cases hd
+  have hp0 : s.peekAt? 0 = some c := by
+    obtain ⟨cs, col⟩ := sp
+    cases cs with
+    | nil => have := peek_eq_head_of_corr hcorr; rw [hpk] at this; cases this
+    | cons a r =>
+      have := peek_eq_head_of_corr hcorr; rw [hpk] at this
+      simp only [List.head?_cons, Option.some.injEq] at this; subst this
+      exact peekAt_zero_corr s _ hcorr _ r rfl
+  have h1 : atDocumentStart s = false := by
+    cases hd : atDocumentStart s
+    · rfl
+    · obtain ⟨-, h0, -, -⟩ := atDocumentStart_decompose hd
+      rw [hp0] at h0; exact absurd (Option.some.inj h0) (hne _ (by decide))
+  have h2 : atDocumentEnd s = false := by
+    cases hd : atDocumentEnd s
+    · rfl
+    · obtain ⟨-, h0, -, -⟩ := atDocumentEnd_decompose hd
+      rw [hp0] at h0; exact absurd (Option.some.inj h0) (hne _ (by decide))
+  have hS : scanNextToken_dispatchStructural s c = .ok none := by
+    simp [scanNextToken_dispatchStructural, hf, h1, h2, pure, Except.pure, hne '%' (by decide)]
+  unfold scanNextToken at h
+  simp only [bind, Except.bind, pure, Except.pure, hq, hS] at h
+  generalize hs2 : (if s.allowDirectives = true then
+    { s with allowDirectives := false, documentEverStarted := true } else s) = s2' at h
+  have he : s2'.indents = s.indents := by split at hs2 <;> subst hs2 <;> rfl
+  have hF : ∀ x, scanNextToken_dispatchFlowIndicators s2' c = .ok (some x) → False := by
+    intro x hx
+    unfold scanNextToken_dispatchFlowIndicators at hx
+    simp only [bind, Except.bind, pure, Except.pure] at hx
+    split at hx
+    · cases hx
+    · simp only [beq_eq_false_iff_ne.mpr (hne '[' (by decide)),
+        beq_eq_false_iff_ne.mpr (hne ']' (by decide)), beq_eq_false_iff_ne.mpr (hne '{' (by decide)),
+        beq_eq_false_iff_ne.mpr (hne '}' (by decide)), beq_eq_false_iff_ne.mpr (hne ',' (by decide)),
+        Bool.false_eq_true, ↓reduceIte] at hx
+      cases hx
+  have hB : ∀ x, scanNextToken_dispatchBlockIndicators s2' c = .ok (some x) → False := by
+    intro x hx
+    unfold scanNextToken_dispatchBlockIndicators at hx
+    simp only [pure, Except.pure, beq_eq_false_iff_ne.mpr (hne '-' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '?' (by decide)), beq_eq_false_iff_ne.mpr (hne ':' (by decide)),
+      Bool.false_and, Bool.false_eq_true, ↓reduceIte] at hx
+    cases hx
+  repeat' split at h
+  all_goals first
+    | (cases h; done)
+    | exact (hF _ ‹_›).elim
+    | exact (hB _ ‹_›).elim
+    | (cases h; rw [L4YAML.Proofs.IndentStackBase.dispatchContent_preserves_indents ‹_›, he])
+
+/-- The preprocess of a state under a two-entry stack keeps it when it stops right of the top. -/
+lemma pre_keeps {s1 p : ScannerState} {c : Char} {k : Nat}
+    (hq : scanNextToken_preprocess s1 = .ok (some (p, c)))
+    (hi : ∀ e ∈ s1.indents, e.column ≤ (k : Int)) (hk : k < p.col) :
+    p.indents = s1.indents := by
+  rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent hq with h | h
+  · exact h
+  · exfalso
+    unfold ScannerState.currentIndent at h
+    cases hb : p.indents.back? with
+    | none => rw [hb] at h; simp only at h; omega
+    | some e =>
+      rw [hb] at h; simp only at h
+      have := hi e (L4YAML.Proofs.StreamAccum.preprocess_indents_subset hq e
+        (Array.mem_of_back? hb))
+      omega
+
+variable {input : String}
+
+/-- **The indentation behind the seed's two steps is the `-`'s column.** -/
+lemma indent {s s1 p s2 : ScannerState} {c : Char}
+    (hq : scanNextToken_preprocess (P711.seed input) = .ok (some (s, '-')))
+    (hc : isBlockEntryCandidate s = true)
+    (h : scanNextToken (P711.seed input) = .ok (some s1))
+    (hq1 : scanNextToken_preprocess s1 = .ok (some (p, c))) (hal : c.isAlphanum = true)
+    (h2 : scanNextToken s1 = .ok (some s2)) (hH : s.col < p.col) :
+    s2.currentIndent = (s.col : Int) := by
+  obtain ⟨sp, _, hcorr, -, -⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
+  have hseed : (P711.seed input).indents = #[{ column := -1, isSequence := false }] := by
+    simp only [P711.seed]; split
+    · rw [L4YAML.Proofs.DirectiveRuns.consumeBOM_indents]; rfl
+    · rfl
+  have hs : s.indents = #[{ column := -1, isSequence := false }] := by
+    rw [L4YAML.Proofs.StreamAccum.preprocess_indents_of_size_le_one (by rw [hseed]; simp) hq, hseed]
+  have hfs : s.inFlow = false := by
+    have h1 := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hq
+    have h2 : (P711.seed input).flowLevel = 0 := by
+      simp only [P711.seed]; split
+      · rw [consumeBOM_flowLevel]; rfl
+      · rfl
+    simp [ScannerState.inFlow, h1, h2]
+  obtain ⟨q, hq'⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr _ _ hcorr s _ hq
+  have h1i : s1.indents = #[{ column := -1, isSequence := false }, { column := (s.col : Int), isSequence := true }] := by
+    rw [step_entry_indents hq hc hfs hq' h]
+    unfold pushSequenceIndent
+    have : (s.col : Int) > s.currentIndent := by
+      unfold ScannerState.currentIndent; rw [hs]; simp; omega
+    simp only [this, ↓reduceIte]
+    show (s.emit .blockSequenceStart).indents.push _ = _
+    rw [show (s.emit .blockSequenceStart).indents = s.indents from rfl, hs]; rfl
+  have hp : p.indents = s1.indents := pre_keeps hq1 (k := s.col)
+    (by rw [h1i]; intro e he; simp at he; rcases he with rfl | rfl <;> simp <;> omega) hH
+  obtain ⟨sp1, rest, -, -, -, -, hc1⟩ := P740.entry hq hc h
+  have hf1 : s1.inFlow = false := P744.step_entry_flow hq hc hfs h
+  have hfp : p.inFlow = false := by
+    have h1 := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hq1
+    simp only [ScannerState.inFlow, h1] at hf1 ⊢; exact hf1
+  obtain ⟨y, hy⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr _ _ hc1 p _ hq1
+  have h2i := step_word_indents hq1 hal hfp hy h2
+  unfold ScannerState.currentIndent
+  rw [h2i, hp, h1i]; rfl
+
+/-- [hyp, !(a), !(b), !(c), H, H & !(b), !(final), H & !(final)] -/
+def tally (rows : List String) : List Nat := Id.run do
+  let mut r := [0,0,0,0,0,0,0,0].toArray
+  for i in rows do
+    let z := [false,false,false,false,false,false,false,false]
+    let f : List Bool := match scanNextToken_preprocess (P711.seed i), scanNextToken (P711.seed i) with
+      | .ok (some (s, _)), .ok (some s1) =>
+        if !P724.preB i then z else
+        match scanNextToken_preprocess s1, scanNextToken s1 with
+        | .ok (some (p, c)), .ok (some s2) =>
+          if !c.isAlphanum then z else
+          let a := s1.currentIndent == (s.col : Int)
+          let b := p.indents.size == s1.indents.size && p.currentIndent == s1.currentIndent
+          let cc := s2.indents.size == p.indents.size && s2.currentIndent == p.currentIndent
+          let H := decide (s.col < p.col)
+          let fin := s2.currentIndent == (s.col : Int)
+          [true, !a, !b, !cc, H, H && !b, !fin, H && !fin]
+        | _, _ => z
+      | _, _ => z
+    r := (r.zip f.toArray).map fun (n, b) => if b then n + 1 else n
+  return r.toList
+def hB (i : String) : Bool := match scanNextToken_preprocess (P711.seed i), P738.steps i with
+  | .ok (some (s, _)), some (_, p, _) => decide (s.col < p.col)
+  | _, _ => false
+
+/-- G1: the rosters: behind the first block entry with a letter or digit at the stop, the three
+legs and the indentation hold; 0 exceptions, with or without the stop right of the `-`. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map tally ==
+  [[8, 0, 0, 0, 7, 0, 0, 0], [3, 0, 0, 0, 2, 0, 0, 0], [17, 0, 0, 0, 17, 0, 0, 0],
+   [282, 0, 0, 0, 264, 0, 0, 0]]
+
+/-- G2: item 736's 19608 inputs: 6325 with the hypotheses, 4217 with the stop right of the `-`;
+0 exceptions. -/
+def g2 : Bool := tally P736.inputs == [6325, 0, 0, 0, 4217, 0, 0, 0]
+
+/-- G3: the stop is not right of the `-` at 8 of item 738's 96 step inputs (the scalar on a later
+line), at none of the 28 with the text. -/
+def g3 : Bool := ((P736.inputs.filter fun i => P738.stepB i && !hB i).length,
+  (P736.inputs.filter fun i => P738.stepB i && P738.textB i && !hB i).length,
+  [" - a\n\tb", "- \na\n\tb"].map hB) == (8, 0, [true, false])
+end P748
+namespace P748Test
+def testIndent (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P748 G1 the indentation behind the seed's two steps, on the four rosters: 0 exceptions" P748.g1
+  check state "P748 G2 the same on 19608 generated inputs: 0 exceptions" P748.g2
+  check state "P748 G3 the stop is right of the `-` at the 28 text inputs, not at 8 of the 96" P748.g3
+end P748Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -46421,6 +46680,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P742Test.testWord state
   P744Test.testTwo state
   P746Test.testClose state
+  P748Test.testIndent state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
