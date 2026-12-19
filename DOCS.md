@@ -61376,3 +61376,53 @@ The 11 left are a second property behind a run (`&a !t x`'s `!t`), where the sid
 **Not done.**  The second property behind a run (11).  The key behind a property (5).  `ContentStayResidue` still bans `&` / `!` outright at or left of the top level (no corpus first stop is there).  The directive arm (54), the compact flow key (1), the 4 `-` at a key's column, the 5 single stops.  No statement over all inputs.
 
 **NEXT — the property run's second property and the key behind a property.**  (1) The 11: the content step of a second property off the property park (`ContentPark.props` with a property character), read before stated.  (2) The 5 on the key's side behind a property.  (3) The directive arm (54).  (4) The compact flow key.  (5) The `-` at a key's column (item 715's option 1).
+
+### Item 722 (2026-12-18)
+
+**The directive arm BUILT: the `%` step and the `---` behind a directive run are the frames' producers' (`directive_of_frames0`, `marker_of_frames0_run`, `dirInv_of_prefix`); the four gaps' `block` owes a `%` step only at a line's start with no key allowed, `FramesColonGap.block` owes no marker step; the 627 accepted inputs PRICED again (`P287.g1`): 601 clear.**  721 is the tab lane's.
+
+**The mandate.**  Item 720's NEXT (3), taken before (1) and (2) by its count: "The directive arm (54)."
+
+**The reading** (before any edit).  The four gap structures' `block` field owed `TFrames0 s'` outright at a `%` step — none of its premises names that step, so an inhabitant had to produce the frames with nothing to refute — and at a `---` behind a directive run, where the premise `MarkerStep → sc.directivesPresent = true` holds.  The fold pays both at `TDepth0` (`directive_of_depth0`; `marker_of_depth0`, which reads `DirInv`).  A `%` step is taken only where directives are allowed, where the frames' state says no level is open, and `scanDirective` keeps the stack; a marker leaves no level.  So `TFrames0.of_depth0` lifts both.
+
+**Predictions** (written before any edit).  P1: of the 54, ≥ 45 clear: clear ≥ 592.  P2: 3 new library lemmas; dead census population +3, A-orphan unchanged; ≤ 4 other pin fields.  P3: test sites restated: the 5 `block :=` inhabitants and ≤ 6 others.  P4: the marker arm of the walk needs no `directivesPresent` check; the row `marker: behind a directive run` gone.
+
+**What is built.**
+- `directive_of_frames0`: off `Depth0` and `TFrames0`, a `%` step gives `TFrames0 s'`, or `s'` stands at a line's start with no key allowed (`scanDirective`'s `simpleKeyAllowed` is not read here; the side is refuted off the state).
+- `marker_of_frames0_run`: off `Depth0`, `DirInv` and `TFrames0`, a `---` / `...` step gives `TFrames0 s'`, behind a directive run as well.
+- `dirInv_of_prefix`: a scan prefix's keys are valid and its directive runs closed (`scanSeed_dirInv` moved above `ScanPrefix`).
+- `FramesGap`, `FramesFlowGap`, `FramesKeyGap`, `FramesColonGap`: `block` gains the premise "a `%` step leaves column 0 with no key allowed"; `FramesGap.gap` pays the step off `directive_of_frames0`.
+- `FramesColonGap.block`'s marker premise is `¬ MarkerStep`: `FramesColonGap.framesKeyGap` pays every marker step off `marker_of_frames0_run`, its `DirInv` from the scan prefix it already carries.
+- The walk: `P287.directiveArmB`, `directiveStep_of`; `stepOkB`'s marker arm drops `!s.directivesPresent`; `BlockObl`, `step_sound` restated.  `P722`: 14 rows of mine; `P722.traceDirective`: the events of `%YAML 1.2⏎---⏎a` are a trace, no premise.
+
+**The reading after** (`P287.g1`).
+
+| first stop | item 720 | item 722 |
+|---|---:|---:|
+| clear to the end | 547 | 601 |
+| directive | 54 | 0 |
+| content: property or alias | 11 | 11 |
+| content: the key's side | 5 | 5 |
+| indicator -: no level of its kind at its column | 4 | 4 |
+| content: under the floor or behind a tab | 2 | 2 |
+| content: at or left of the top level | 1 | 1 |
+| indicator -: at its level behind a separator | 1 | 1 |
+| colon: self-saved behind a separator | 1 | 1 |
+| flow: the base close | 1 | 1 |
+
+`P722`: one directive, a run, a reserved directive, behind `...`, behind and before a comment, before a scalar, a sequence, a flow collection, a tagged node, a block scalar: all 14 clear.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | ≥ 592 clear | HELD — 601: all 54 |
+| P2 | 3 lemmas; population +3, A-orphan unchanged; ≤ 4 other pin fields | REFUTED in part — 3 lemmas, +3, A-orphan 88; 5 other fields (below) |
+| P3 | 5 inhabitants and ≤ 6 others | HELD — the 4 empty inhabitants unchanged, the walk's 5 sites, one guard example (`FrameSource.lean`) |
+| P4 | no `directivesPresent` check in the marker arm | HELD |
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  Pins: `DeadDeclarationCensus` population 14763 → 14766 (thm +3), unreached 6400 → 6403, A-campaign 1574 → 1577, A-orphan 88 unchanged.  `ParkBill` Tp 62 → 66, extra 18 → 22 (the two producers and the two adapters that call them reach the fold's `%` and marker steps; shrink-only, awaits the owner's approval).  `DispatchPrice` stepHolders 2349 → 2351, `scanNextToken_preprocess` decls 363 → 365; `ParkGapWidth` its holders 363 → 365.  Axioms: `directive_of_frames0`, `marker_of_frames0_run`, `dirInv_of_prefix`, `FramesColonGap.framesKeyGap`, `P287.gap_of_walk`, `P287.step_sound`, `P722.traceDirective` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.  721 is declared as a gap for the tab lane.
+
+**Not done.**  `directive_of_frames0`'s second side (`scanDirective` keeps `simpleKeyAllowed`: unproved, refuted off the state per input).  The second property behind a run (11), the key behind a property (5), the 4 `-` at a key's column, the compact flow key (1), 5 single stops.  No statement over all inputs.
+
+**NEXT — the 26 that still stop, by count.**  (1) The second property behind a run (11).  (2) The key behind a property (5).  (3) The `-` at a key's column (4; item 715's option 1).  (4) The 6 single stops and the compact flow key, read one by one.  Then the statement over all inputs: what `walk` decides per input, stated for every input.
