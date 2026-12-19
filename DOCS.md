@@ -61721,6 +61721,47 @@ The level stands from the first `-` at the key's column to the `:` (or `?`) of t
 
 **NEXT — the shape before the state.**  (1) State, as a predicate on a reached state and its surface position, what item 726's `body_end` needs before a landing: the state stands at the end of a one-line plain scalar that is the whole body so far of a block sequence entry whose `-` is at `currentIndent`.  Test it by run on item 726's six inputs (it must hold) and on `k:⏎⇥- a`, `- a # c⏎⏎⇥- b`, `- a⏎  b⏎⇥c`, `- - a⏎⇥b` (it must not, or item 726's `At` is widened first), before any proof.  (2) Then item 726's `At` restated from the state's position backwards instead of from the stream's prefix forwards, so that `LandTab` supplies its barred line; the one word widened to what `mid_plain` carries.
 
+### Item 729 (2026-12-19)
+
+**The sequence level at its key's column OPENED off the frames' state (`seqAt_of_frames0`, `seqAtOpen_of_park`, `levelsOf_dash_at_map`; `IndicatorOwed` restated on `SeqAt` / `SeqAtResidue`); `a:⏎- b` PAID off the scanner's states; the 627 accepted inputs PRICED again (`P287.g1`): 620 clear.**
+
+**The mandate.**  Item 727's NEXT (1): "The first `-` at a mapping level's column behind its key's `:` park opens the sequence level (`TResumeFrames.seqOpen` over the park's route at `seq-spaces`; the scanner pushes nothing, the walk turns on): item 729."
+
+**Predictions** (written before the build).  P1: the 4 inputs clear or move to a later stop: 618 to 620 clear.  P2: no other input changes its stop.  P3: 4 to 7 new declarations.  P4: `P727.corpus` unchanged.
+
+**What is built.**
+- `levelsOf_dash_at_map`: a `-` at the top mapping level's column pushes no entry and its token turns the scanner's walk on at that column, so `levelsOf s' = seq col :: levelsOf s_prep` (`stack_split`: the stack's top and the entries left of it, off `Mono`).
+- `open_of_landing` takes the levels' equation instead of "right of the top level" (its two callers pay it off `levelsOf_open_of_right`); its mapping route is asked only at a `?`.
+- `seqAtOpen_of_park`: behind a park whose value reads at `TBlockNode (n + 1) .blockOut` (the `:` park, the `?` park), on a later line, the level opens over `TBlockNode.blockSeq (n + 1) .blockOut d` — `seq-spaces` puts the entries at `n + d`, the `-`'s column; the park's floor gives `n ≤` the column.  The preprocess popped nothing (`sc.currentIndent ≤ s_prep.currentIndent`, `preprocess_indents_eq_of_le`).
+- `SeqAt sc s_prep c` (decidable): `c = '-'`, the preprocess popped nothing, the top level is `map` at the cursor's column.  `seqAt_of_frames0`: on `SeqAt`, the frames' state behind the `-`, or `SeqAtResidue` — a finished node or a property run before the `-`, the park at most one column right of the `-` (the `-` park's side), or the `-` on the park's own line.  The seed, `...` and `---` parks are refuted (no level is open there).
+- `IndicatorOwed`'s side at or left of the top level: no level of the kind and no `SeqAt`; or a level of the kind and `StayResidue`; or `SeqAt` and `SeqAtResidue`.  `indicator_of_frames0` routes on it.
+- The walk: `P287.owedClearB` refutes `SeqAtResidue` off the states (`!nodeLastB`, `!propB`, the park two or more columns right of the `-`, the `-` off the park's line).
+
+**The reading** (`P287.g1`, rows of mine).
+
+| accepted corpus inputs (627) by first stop | after 727 | after 729 |
+|---|---:|---:|
+| clear | 616 | 620 |
+| `-`: no level of its kind at its column | 4 | 0 |
+| the 7 other stops | 7 | 7 |
+
+Rows of mine: clear behind a `key:` park on a later line, nested (`a:⏎  b:⏎  - c`, `- a:⏎  - b`, `a:⏎- b:⏎  - c⏎- d`), across a flow collection, behind an empty entry (`a:⏎-⏎- b`) and behind a comment.  Still stopped: behind a `?` or a `:` one column left of the park (`?⏎- a⏎: b`, `:⏎- a`, `? a⏎:⏎- b`: the lemma pays them, the checker cannot tell the park from a `-` park by its column), behind a property (`a: &x⏎- b`), and at the key that ends the sequence (`a:⏎- b⏎c: d`: "content: the key's side").
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 618 to 620 clear | HELD — 620 |
+| P2 | no other input changes its stop | HELD |
+| P3 | 4 to 7 new declarations | HELD — 7 |
+| P4 | `P727.corpus` unchanged | HELD |
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  Pins: `DeadDeclarationCensus` population 14805 → 14812 (def +2, thm +5), unreached 6442 → 6449, A-campaign 1616 → 1623, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2361 → 2363, `scanNextToken_preprocess` decls 368 → 370; `ParkGapWidth` preprocess holders 368 → 370; `ProducerDerivation` corrHyp 772 → 773 (`seqAtOpen_of_park`, `seqAt_of_frames0`).  Axioms: `levelsOf_dash_at_map`, `seqAtOpen_of_park`, `seqAt_of_frames0`, `indicator_of_frames0`, `P287.owedClear_sound`, `P287.gap_of_walk` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  The key that ends the sequence (`a:⏎- b⏎c: d`).  `SeqAtResidue`'s `-` park side is coarser than the lemma (the three rows above).  The sequence behind a property (`a: &x⏎- b`) and behind a popped level.  `WalkKept` at a `:` and inside a flow collection is not proved (item 727's debt).  The 7 other stops.  No statement over all inputs.
+
+**NEXT — the level closed.**  (1) The content at a mapping level's column behind the last entry of the sequence above it closes the sequence level into the mapping's (`TKeyStay0` over the levels below the sequence), and its `:` turns the walk off (`WalkKept` fails there by design: the `:` side takes the level's own reading): item 731.  (2) `WalkKept` paid at the `:` and inside a flow collection off `ScanBundle`.  (3) The 7 single stops, then the statement over all inputs.
+
 ### Item 730 (2026-12-19)
 
 **The shape before a landing STATED as two projections of the scanner state (`P730.entryWordB`, `firstB`) and tested by run; nothing is proved and no tab site closes.  The mandate's expectation that the shape fails at `- a # c⏎⏎⇥- b` and `- - a⏎⇥b` is REFUTED: it holds at both, so item 726's `At` is narrower than the shape in three directions.  Test file, `DOCS.md` and one declared gap (729, another branch); no library edit; no pin moved.**
