@@ -45438,6 +45438,210 @@ def testTwo (state : IO.Ref TestCollector) : IO Unit := do
   check state "P744 G2 the same on 19608 generated inputs: 0 exceptions" P744.g2
   check state "P744 G3 a two-line scalar is outside the text; three one-line inputs are inside" P744.g3
 end P744Test
+namespace P746
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+open P716 (White)
+open P728 (LineEnd TabStopAt)
+open P732 (Tail)
+open P734 (Line)
+open P744 (Text)
+
+/-! Item 746: the third step on the surface (`close`, `dashTab`): behind item 744's text, a line
+feed or a comment behind white space, then item 728's line ends and tab stop, give item 734's
+`DashTab`.  No scanner state; the two scanner facts it takes as hypotheses are tested by run. -/
+
+variable {G W : List Char} {z mid a b : SurfPos} {ci : Int}
+
+lemma text_line : ∀ {W R : List Char}, Text W → Line G R → Line G (W ++ R)
+  | [], _, _, h => h
+  | c :: W, _, hT, h => by
+    have ih := text_line (W := W) (fun d hd => hT d (by simp [hd])) h
+    rcases hT c (by simp) with hc | hc
+    · exact .al hc ih
+    · exact .wh hc ih
+
+lemma comment_chars {a b : SurfPos} (h : GStar SCommentChar a b) :
+    ∃ t, a.chars = t ++ b.chars ∧ ∀ d ∈ t, isLineBreakBool d = false := by
+  induction h with
+  | nil => exact ⟨[], by simp, by simp⟩
+  | cons _ _ _ h1 _ ih =>
+    obtain ⟨t, e, ht⟩ := ih
+    cases h1 with
+    | mk c rest col hc =>
+      refine ⟨c :: t, by simp only at e ⊢; rw [e]; rfl, ?_⟩
+      intro d hd
+      rcases List.mem_cons.mp hd with rfl | hd
+      · simp only [isCommentTextChar, isLineBreakProp, isLineFeedProp, isCarriageReturnProp] at hc
+        simp [isLineBreakBool, isLineFeedBool, isCarriageReturnBool]
+        exact ⟨fun e => hc (.inl (by simp [e])), fun e => hc (.inr (by simp [e]))⟩
+      · exact ht d hd
+
+/-- A line end without a carriage return is a gap line's text. -/
+lemma lineEnd_chars (h : LineEnd a b) (hr : '\r' ∉ a.chars) :
+    ∃ Wh t, a.chars = Wh ++ t ++ '\n' :: b.chars ∧ White Wh ∧ (t = [] ∨ t.head? = some '#') ∧
+      (∀ d ∈ t, isLineBreakBool d = false) ∧ b.col = 0 := by
+  obtain ⟨w, c, hw, hc, hb⟩ := h
+  obtain ⟨Wh, e1, hWh, -⟩ := P716.whites_chars hw
+  have key : ∃ t, w.chars = t ++ c.chars ∧ (t = [] ∨ t.head? = some '#') ∧
+      ∀ d ∈ t, isLineBreakBool d = false := by
+    cases hc with
+    | none => exact ⟨[], by simp, .inl rfl, by simp⟩
+    | some _ h1 =>
+      cases h1 with
+      | mk rest col s' hs =>
+        obtain ⟨t, e, ht⟩ := comment_chars hs
+        refine ⟨'#' :: t, by simp only at e ⊢; rw [e]; rfl, .inr rfl, ?_⟩
+        intro d hd
+        rcases List.mem_cons.mp hd with rfl | hd
+        · decide
+        · exact ht d hd
+  obtain ⟨t, e2, ht, hnb⟩ := key
+  have hr' : '\r' ∉ c.chars := by
+    intro hm; exact hr (by rw [e1, e2]; simp [hm])
+  cases hb with
+  | crLf rest col => exact absurd (by simp) hr'
+  | cr rest col => exact absurd (by simp) hr'
+  | lf rest col => exact ⟨Wh, t, by rw [e1, e2]; simp, hWh, ht, hnb, rfl⟩
+
+/-- Line ends from a line start, then a line refused for its tab: item 732's `Tail`. -/
+lemma tail_of (h : GStar LineEnd a mid) (h0 : a.col = 0) (hr : '\r' ∉ a.chars)
+    (ht : TabStopAt ci mid) (hci : 0 ≤ ci) : ∃ j : Nat, (j : Int) ≤ ci ∧ Tail j a.chars := by
+  induction h with
+  | nil s =>
+    obtain ⟨sx, sw, c, hind, hle, hx, hws, hc, h1, h2, h3, -⟩ := ht
+    obtain ⟨e, hcol⟩ := P716.indent_chars hind
+    obtain ⟨Wh, e2, hWh, -⟩ := P716.whites_chars hws
+    have hle : (sx.col : Int) ≤ ci := by
+      rcases hle with h | h
+      · omega
+      · exact h
+    refine ⟨sx.col, hle, .bar ?_⟩
+    have hn : sx.col - s.col = sx.col := by omega
+    rw [hn] at e
+    cases hsw : sw.chars with
+    | nil => rw [hsw] at hc; simp at hc
+    | cons c' r =>
+      rw [hsw] at hc e2
+      simp only [List.head?_cons, Option.some.injEq] at hc; subst hc
+      cases Wh with
+      | nil =>
+        rw [e2] at hx
+        simp only [List.nil_append, List.head?_cons, Option.some.injEq] at hx
+        subst hx; exact absurd h3 (by decide)
+      | cons x Wh =>
+        rw [e2] at hx
+        simp only [List.cons_append, List.head?_cons, Option.some.injEq] at hx
+        subst hx
+        exact ⟨Wh, c', r, by rw [e, e2]; rfl, fun y hy => hWh y (by simp [hy]), h1, h3, h2⟩
+  | cons s₁ s₂ s₃ h1 _ ih =>
+    obtain ⟨Wh, t, e, hWh, ht', hnb, hc0⟩ := lineEnd_chars h1 hr
+    obtain ⟨j, hj, hT⟩ := ih hc0 (fun hm => hr (by rw [e]; simp [hm])) ht
+    exact ⟨j, hj, by rw [e]; exact .line Wh t _ hWh ht' hnb hT⟩
+
+/-- **The third step on the surface**: behind the text, a line feed or a comment behind white
+space, line ends and a line refused for its tab give item 734's line and item 732's tail. -/
+lemma close (hT : Text W) (hr : '\r' ∉ z.chars)
+    (h3 : z.chars.head? = some '\n' ∨
+      (z.chars.head? = some '#' ∧ ∃ W' w, W = W' ++ [w] ∧ (w = ' ' ∨ w = '\t')))
+    (hl : GStar LineEnd z mid) (ht : TabStopAt ci mid) (hci : 0 ≤ ci) :
+    ∃ (j : Nat) (G : List Char), (j : Int) ≤ ci ∧ Line G (W ++ z.chars) ∧ Tail j G := by
+  cases hl with
+  | nil =>
+    obtain ⟨sx, sw, c, hind, -, hx, -⟩ := ht
+    obtain ⟨e, -⟩ := P716.indent_chars hind
+    generalize sx.col - z.col = n at e
+    cases n with
+    | zero =>
+      simp only [List.replicate_zero, List.nil_append] at e
+      rw [e, hx] at h3; simp at h3
+    | succ n => rw [e] at h3; simp [List.replicate_succ] at h3
+  | cons _ b _ h1 h2 =>
+    obtain ⟨Wh, t, e, hWh, ht', hnb, hc0⟩ := lineEnd_chars h1 hr
+    obtain ⟨j, hj, hTl⟩ := tail_of h2 hc0 (fun hm => hr (by rw [e]; simp [hm])) ht hci
+    refine ⟨j, b.chars, hj, ?_, hTl⟩
+    have hWh0 : Wh = [] := by
+      cases Wh with
+      | nil => rfl
+      | cons x Wh =>
+        rw [e] at h3
+        simp only [List.cons_append, List.head?_cons, Option.some.injEq] at h3
+        rcases hWh x (by simp) with hx | hx <;> rcases h3 with h3 | ⟨h3, -⟩ <;>
+          (rw [hx] at h3; exact absurd h3 (by decide))
+    subst hWh0
+    simp only [List.nil_append] at e
+    rw [e] at h3 ⊢
+    cases t with
+    | nil =>
+      rcases h3 with h3 | ⟨h3, -⟩
+      · exact text_line hT .nl
+      · simp at h3
+    | cons x t =>
+      simp only [List.cons_append, List.head?_cons, Option.some.injEq] at h3
+      rcases h3 with h3 | ⟨h3, W', w, hW, hw⟩
+      · have := hnb x (by simp); rw [h3] at this; exact absurd this (by decide)
+      · subst h3; subst hW
+        have hT' : Text W' := fun d hd => hT d (by simp [hd])
+        have := text_line (G := b.chars) hT' (.cm t hw (fun d hd => hnb d (by simp [hd])))
+        simpa using this
+
+variable {input : String}
+
+/-- **Item 734's reading from the surface side of the three steps.** -/
+lemma dashTab {sp : SurfPos} {k : Nat} {c : Char}
+    (hpre : SLDocumentPrefix ⟨input.toList, 0⟩ sp) (hcol : sp.col = 0)
+    (hch : (skipSep sp).chars = '-' :: (List.replicate (k + 1) ' ' ++ c :: (W ++ z.chars)))
+    (hal : c.isAlphanum = true) (hT : Text W) (hr : '\r' ∉ z.chars)
+    (h3 : z.chars.head? = some '\n' ∨
+      (z.chars.head? = some '#' ∧ ∃ W' w, W = W' ++ [w] ∧ (w = ' ' ∨ w = '\t')))
+    (hl : GStar LineEnd z mid) (ht : TabStopAt ((skipSep sp).col : Int) mid) :
+    P734.DashTab input := by
+  obtain ⟨j, G, hj, hL, hTl⟩ := close hT hr h3 hl ht (by omega)
+  exact ⟨sp, j, G, hpre, hcol, k, c, _, hch, hal, hL, by omega, hTl⟩
+
+def dashCol (i : String) : Nat :=
+  let cs := i.toList
+  let cs := match cs with | '\uFEFF' :: r => r | _ => cs
+  (skipSep ⟨cs, 0⟩).col
+def h2B (i : String) : Bool := match P738.steps i with
+  | some (_, _, s2) => s2.currentIndent == (dashCol i : Int)
+  | none => false
+def h3B (i : String) : Bool := match P738.steps i with
+  | some (_, p, s2) =>
+    (match P728.restOf s2 with
+     | '\n' :: _ => true
+     | '#' :: _ => (match (P738.between p p.offset s2.offset).getLast? with
+        | some c => c == ' ' || c == '\t' | none => false)
+     | _ => false)
+  | none => false
+/-- [steps&refusal, &text, &text&!H2, &text&!H3, steps&refusal&!H2, steps&refusal&!H3] -/
+def tally (rows : List String) : List Nat :=
+  let a := rows.filter P738.stepB
+  let b := a.filter P738.textB
+  [a.length, b.length, (b.filter (!h2B ·)).length, (b.filter (!h3B ·)).length,
+   (a.filter (!h2B ·)).length, (a.filter (!h3B ·)).length]
+
+/-- G1: the rosters: with item 738's steps, refusal and text, `s2`'s indentation is the `-`'s
+column and the input at `s2` starts with a line feed or a `#` behind white space. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map tally ==
+  [[1, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+
+/-- G2: item 736's 19608 inputs: 0 exceptions at the 28 with the text; without the text the
+indentation still holds at all 96, the start fails at 48 (a carriage return). -/
+def g2 : Bool := tally P736.inputs == [96, 28, 0, 0, 0, 48]
+
+/-- G3: seven named inputs (a comment, a space in the scalar, an indented `-`, a comment line
+before, a byte order mark) meet both. -/
+def g3 : Bool := (["- a # c\n\n\t- b", "- a b\n\tc", "- a \n\tb", "- a #c\n\tb", " - a\n \tb",
+    "# c\n- a\n\tb", "\uFEFF- a\n\tb"].map fun i =>
+  (P738.stepB i, P738.textB i, h2B i, h3B i)) == List.replicate 7 (true, true, true, true)
+end P746
+namespace P746Test
+def testClose (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P746 G1 the two scanner facts behind the scalar, on the four rosters: 0 exceptions" P746.g1
+  check state "P746 G2 the same on 19608 generated inputs: 0 exceptions with the text" P746.g2
+  check state "P746 G3 seven named inputs meet both" P746.g3
+end P746Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -46186,6 +46390,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P740Test.testEntry state
   P742Test.testWord state
   P744Test.testTwo state
+  P746Test.testClose state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
