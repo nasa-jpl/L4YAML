@@ -62084,6 +62084,43 @@ Rows of mine: clear behind a `key:` park on a later line, nested (`a:⏎  b:⏎ 
 
 **NEXT — the block entry's step, both ends.**  (1) State, for a block-level state at a `-` the dispatcher takes as a block entry: `ScannerSurfCorr sc sp` and `scanBlockEntry sc = .ok s'` give `sp.chars = '-' :: r` and `ScannerSurfCorr s' ⟨r, sp.col + 1⟩`; instantiate it at the 96 inputs of this item and on the rosters before any proof.  It is a library lemma beside `scanBlockEntry_corr` (`Coupling/StructureCoupling.lean`), its own item and PR.  (2) Then the unfolding of the two successful `scanNextToken` steps of `steps` to `scanBlockEntry` and `scanPlainScalar` behind their preprocess.  (3) Then `Bridge3`, with the two grammar-side readings (`SNsPlain 0 .blockIn` under the text hypothesis to `P734.Line`; `P728.LandTab` without a carriage return to `P732.Tail`), each instantiated first.
 
+### Item 739 (2026-12-19)
+
+**The `:` park closed on an empty node by a `-` / `?` / `:` at its level's column PAID off the frames' state (`resumeStay_of_frames0`, `colonStay_of_frames0` close it on `TBlockNode.emptyNode`); no level is open behind `---`, so `StayResidue` is its white-run side alone (the park side is gone); the stops over generated strings PRICED (`P739.tally`); the 627 accepted inputs PRICED again (`P287.g1`): 622 clear, unchanged.**
+
+**The mandate.**  Item 737's NEXT (1): the content step at an open level's column behind a property run (`a: &x⏎b: *x`).  Departed from, and why: before spending on a single corpus input I ran `P287.firstStop` over generated strings (below), and the most frequent stop that is not a tab's was `StayResidue`'s park side behind a `:` park, which two short proofs pay.  Item 737's NEXT (1) stands, as this entry's NEXT (2).
+
+**Predictions** (written after the generated reading, before the library edit).  P1: `:⏎:`, `:⏎?`, `a:⏎? b` clear; `:⏎-` does not (no sequence level at that column: `SeqAt`'s side).  P2: no new lemma; `StayResidue` loses a disjunct; the corpus count stays 622.  P3: no census pin moves except the test file's own.
+
+**The reading over generated strings** (every string of up to 5 characters over a 10-character alphabet that `scan` and `parseYaml` both accept, by `P287.firstStop`; before the library edit; taken once, in a scratch file — the length-4 readings are pinned by `P739.tally`).
+
+| alphabet | accepted | clear | stop |
+|---|---|---|---|
+| `a : - ? ␠ ⏎ [ ] , &` | 51224 | 50864 | 360 |
+| `a : - ␠ ⏎ & ! * # ⇥` | 72527 | 66854 | 5673 |
+| `a : - ␠ ⏎ { } , " \|` | 39705 | 39580 | 125 |
+| `a : ␠ ⏎ - . % ? > '` | 64999 | 64666 | 333 |
+
+The corpus's 627 undercount what is left.  By label at length 4, second alphabet: `content: property or alias` 317 (`⇥!`, `⇥&a`: a property behind a tab), `content: under the floor or behind a tab` 101 (`:⇥a`), `colon: self-saved behind a separator` 36 (`:⏎:`, `!⏎:`, `:⏎ :`), `indicator -: no level of its kind at its column` 8 (`:⏎-`).
+
+**What is built.**  `resumeStay_of_frames0` and `colonStay_of_frames0` handed the `:` park to `StayResidue`.  Its route takes an empty node (`TBlockNode.emptyNode (n + 1) .blockOut`, the reading the stream's end already uses), so both close it through `resumeStay_of_finished` / `colonStay_of_finished`.  The `---` park's arm is refuted outright: the park has `sc.currentIndent < 0`, so `levelsOf sc = []` (`levelsOf_nil_of_top`), and preprocessing only pops (`levelsOf_preprocess_suffix`), against the level the lemma's `h_top` names.  With the property park (item 737) and the `-` / `?` parks (items 699, 700) that is every park: `StayResidue`'s second disjunct is deleted.  No scanner change; no new carrier.  The fields `h_npl : ¬ PropLast sc` item 737 added to `pendingDocStart` / `pendingMapValue` are no longer read by `StayResidue`; they stay (true statements, paid by their producers), to be removed with the next restatement of the constructors.
+
+**The reading after.**  `P739.tally` at length 4: first alphabet 12 + 12 stops (was 22 + 12 + 10), second 317 + 8 + 101 + 26 (was 36).  `:⏎:`, `:⏎?`, `a:⏎? b`, `a:⏎: b`, `?⏎:⏎: a`, `- a:⏎  : b`, `a:⏎:⏎:` clear.  Still stopping: `:⏎-`, `:⏎ :`, `&a⏎:`.  `P287.g1` 622, unchanged (no corpus input has the shape).
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | the three clear, `:⏎-` does not | HELD |
+| P2 | no new lemma, one disjunct fewer, corpus 622 | HELD |
+| P3 | no census pin moves | HELD |
+
+**Gates.**  `lake build` exit 0, 2676 jobs, 62 warnings.  No pin moved in `Tests/Guards` (P3 HELD): the dead census, `DispatchPrice`, `ParkGapWidth` repeat item 737's readings.  Axioms: `resumeStay_of_frames0`, `colonStay_of_frames0`: `propext`, `Classical.choice`, `Quot.sound` and the `native_decide` axioms of the dispatchers' `_full_prod` lemmas they already carried.  adversarialinstantiation 65587/65587, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  The tab stops (418 of the 452 at length 4 in the second alphabet) are not split between the checker's coarseness and a missing proof.  `:⏎-` / `?⏎-` (the `-` at a `:` / `?` park's column), the `:` right of a park (`:⏎ :`, `? :`), the `:` behind a root property (`&a⏎:`).  The three corpus inputs of item 737.  No statement over all inputs.
+
+**NEXT — the stops by cause, then the corpus three.**  (1) The generated stops split by cause, the checker's refusals apart from the lemmas' (`P287.firstStop`'s labels are the checker's): item 741.  (2) `a: &x⏎b: *x`, `&a⇥b`, `- [a]: b`.  (3) The gaps' residues sized against a statement over all inputs.
+
 ### Item 740 (2026-12-19)
 
 **Item 738's price CORRECTED a second time (the library does relate both ends of the block entry's step: `scanBlockEntry_prod`, `dispatchBlockEntry_full_prod`); the block entry's step on the seed PROVED with both ends (`P740.entry`).  No tab site closes.  Test file, `DOCS.md` and one declared gap (739, another branch); no library edit; no pin moved.**
