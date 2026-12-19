@@ -37677,8 +37677,7 @@ def colonClearB (sc p : ScannerState) : Bool :=
   if decide (p.currentIndent < (p.col : Int)) then
     ((p.simpleKey.pos.offset != p.offset && p.simpleKey.possible) ||
         ((sc.offset == 0 || !P269.nodeLastB sc) &&
-          (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || sc.allowDirectives || baseB sc ||
-            (P165.entryLastB sc && decide (p.offset < sc.offset + p.col))))) &&
+          (P165.entryLastB sc || sc.col == 0 || p.col + sc.offset != sc.col + p.offset))) &&
       (match p.explicitKeyLine with | some l => l == p.line | none => true) &&
       (decide (p.currentIndent < (p.simpleKey.pos.col : Int)) || keyAtLevelB sc) &&
       ((match levelsOf sc with
@@ -37686,7 +37685,7 @@ def colonClearB (sc p : ScannerState) : Bool :=
             !(l == FrameLevel.seq sc.simpleKey.pos.col &&
               (match ks with | m :: _ => m == FrameLevel.map sc.simpleKey.pos.col | [] => false))
           | [] => true) ||
-        decide ((p.simpleKey.pos.col : Int) = p.currentIndent)) &&
+        decide ((p.simpleKey.pos.col : Int) = p.currentIndent) || !sc.simpleKey.possible) &&
       (p.simpleKey.pos.offset == p.offset || decide (p.offset < sc.offset + p.col)) else
     (match levelsOf p with | l :: _ => l == FrameLevel.map p.col | [] => false) &&
       (sc.col == 0 || p.col + sc.offset != sc.col + p.offset)
@@ -37701,32 +37700,30 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
     simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq,
       beq_iff_eq, Bool.not_eq_true'] at h
     obtain ⟨⟨⟨⟨h1, h4⟩, h5⟩, h6⟩, h7⟩ := h
-    rintro (⟨hl, -⟩ | ⟨-, ⟨hr', hg⟩ | ⟨l, hl, hne⟩ | ⟨⟨_, hKF⟩, h⟩ | ⟨⟨_, ks, -, hlv⟩, hst⟩ | ⟨hne, h⟩⟩)
+    rintro (⟨hl, -⟩ | ⟨-, ⟨hr', hg⟩ | ⟨l, hl, hne⟩ | ⟨⟨_, hKF⟩, h⟩ |
+      ⟨⟨_, ks, ⟨_, _, _, _, _, _, _, _, -, -, -, -, -, -, -, hpos, -⟩, hlv⟩, hst⟩ | ⟨hne, h⟩⟩)
     · omega
     · rcases h1 with ⟨h1, h2⟩ | ⟨hf, hs⟩
       · rcases hg with h | h
         · exact h1 h
         · rw [h] at h2; cases h2
-      · rcases hr' with ⟨_, _, _, _, _, h_off, h_last⟩ | ⟨⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl⟩, h_nd, h_m, h_e⟩
+      · rcases hr' with ⟨_, _, _, _, _, h_off, h_last⟩ | ⟨h_e, hrun⟩
         · rcases hf with hf | hf
           · omega
           · exact P269.not_nodeLast_of hf h_last
-        · rcases hs with ((((hs | hs) | hs) | hs) | hs) | ⟨hs, hlt⟩
-          · rw [h_floor.1] at hs; cases hs
-          · rw [nextIsSep_of h_sep] at hs; cases hs
-          · exact h_nl (P269.nodeLast_of hs)
-          · rw [h_nd] at hs; cases hs
-          · exact base_of hs h_m
-          · rcases h_e with h_e | h_e
-            · exact h_e (P165.entryLast_iff_B.mpr hs)
-            · have := h_e.offset_le h_in; omega
+        · obtain ⟨hr1, hr2⟩ := stayRun_offsets hrun h_in
+          rcases hs with (hs | hs) | hs
+          · exact h_e (P165.entryLast_iff_B.mpr hs)
+          · exact hr1 hs
+          · exact hs hr2
     · rw [hl] at h4; exact hne (by simpa using h4)
     · rcases h5 with h5 | h5
       · exact h h5
       · exact not_keyFrames0 h5 hKF
-    · rcases h6 with h6 | h6
+    · rcases h6 with (h6 | h6) | h6
       · rcases hlv with hlv | hlv <;> (rw [hlv] at h6; simp at h6)
       · exact hst h6
+      · rw [hpos] at h6; cases h6
     · rcases h7 with h7 | h7
       · exact hne h7
       · have := h.offset_le h_in; omega
@@ -38883,17 +38880,16 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
       if l != "clear" then m := P274.bump m l
   return (acc, m)
 -- before item 739: 22 / 12 / 10 (`indicator ?: at its level behind a separator`) and 317 / 36 / 8 / 101;
--- item 741 clears the `indicator -: no level of its kind at its column` rows (12 and 8)
-#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] ==
-  (5437, [("colon: self-saved behind a separator", 12)])
+-- item 741 clears the `indicator -: no level of its kind at its column` rows (12 and 8);
+-- item 743 clears `colon: self-saved behind a separator` (12, 26, 1, 6): what is left stands behind a tab
+#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == (5437, [])
 #guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '\t'] ==
-  (7658, [("content: property or alias", 317), ("content: under the floor or behind a tab", 101),
-    ("colon: self-saved behind a separator", 26)])
+  (7658, [("content: property or alias", 317), ("content: under the floor or behind a tab", 101)])
+#guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == (4185, [])
+#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == (6759, [])
 #guard [":\n:", ":\n?", "a:\n? b", "a:\n: b", "?\n:\n: a", "- a:\n  : b", "a:\n:\n:"].all P287.clearB
--- still stopping: the `:` right of a park, the `:` behind a root property
-#guard P287.stop ":\n :" == "colon: self-saved behind a separator" &&
-  P287.stop "? :" == "colon: self-saved behind a separator" &&
-  P287.stop "&a\n:" == "colon: self-saved behind a separator"
+-- item 743: the `:` on its own line right of a park, and behind a root property
+#guard [":\n :", "? :", "&a\n:", "-\n :", "!\n:", "a:\n  : b", "- :\n  :", "&a\n: b\n: c"].all P287.clearB
 end P739
 
 namespace P702

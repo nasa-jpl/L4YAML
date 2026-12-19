@@ -62210,6 +62210,36 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 
 **NEXT —** compose the two steps on the seed and tie the text, by proving: (1) `P740.entry` then `P742.word` (the state behind the `-` is outside a flow collection; `Dash` gives that the character behind the `-` is not `#`), giving the surface positions of `s1`, the stop and `s2` from the seed's hypotheses alone; (2) under `P738.textB`'s reading stated on those positions (only spaces from `sp1` to the stop; letters, digits, spaces and tabs from the stop to `sp'`), `SSeparateLines 0 sp1 sp` is a run of spaces and `SNsPlain 0 .blockIn sp g` with the white run is the start of item 734's `Line`.  State (2) on surface positions only, instantiate it on item 738's 28 inputs and on `- a⏎ b⏎⇥c` (two lines, must be outside) before the proof.  Then the third step: item 728's `landTab_of_reach` at `s2`, into `Bridge3`.
 
+### Item 743 (2026-12-19)
+
+**The `:` on its own line right of the top level behind any park PAID off the frames' state (`colon_of_landing`, `colonOpen_of_park`; `rootColon_of_landing` is its instance at the root); `ColonOpenResidue`'s park side is the `:` on the park's own line, off a `-` / `?` park; the generated stops PRICED again (`P739.tally`): none left at length 4 that is not a tab's; the 627 accepted inputs (`P287.g1`): 622 clear, unchanged.**
+
+**The mandate.**  Item 741's NEXT (1): "`colon: self-saved behind a separator` (`:⏎ :`, `? :`, `&a⏎:`) PRICED by which side of `ColonOwed` holds, then PAID: item 743."
+
+**Predictions.**  P1: `:⏎ :`, `-⏎ :`, `&a⏎:` stop on `ColonOpenResidue`'s park side: `colonOpen_of_frames0` opens the level only at the root (`rootColon_of_landing` asks a route over `TBlockNode 0 .blockIn`) and on a `-` / `?` park's own line.  P2: the root lemma generalizes by taking the route over the entries at the landing's column, which `ContentPark.entriesRoute` gives for every park; one new lemma beside the generalization.  P3: `? :` is not that side (a `?` park, same line: `compactColon_of_block`'s).  P4: the 12 / 26 / 1 / 6 length-4 stops clear; corpus 622.  P5: dead census +2.
+
+**The pricing.**  `:⏎ :` at its second `:`: a `:` park (`pendingMapValue 0`), the `:` at column 1 right of the level at 0, its key saved at the `:` itself — `ColonOpenResidue`'s park side (P1 HELD).  `? :`: `colonOpen_of_frames0` already returns `TFrames0At`; `P287.colonClearB` stopped on `ColonOwed`'s `TKeyStay0` side, which it refuted only off the levels although `TKeyFramesOn` gives `sc.simpleKey.possible = true` — the checker's, not a lemma's (P3 HELD).
+
+**What is built.**  `colon_of_landing` is `rootColon_of_landing`'s proof with the node route replaced by `h_map : ∀ sp_m ev_n, TBlockMapEntries s_prep.col sp_mid sp_m ev_n → TResumeFrames … (levelsOf sc) sp_m (ev_c ++ ev ++ ev_n)`; `rootColon_of_landing` keeps its statement and is now one application (`TBlockNode.blockMap 0 .blockIn`).  `colonOpen_of_park` (the twin of `nestedOpen_of_park`): behind a `ContentPark` at floor `m`, a `:` right of the top level across a line start has `m ≤ s_prep.col` (no pop: `preprocess_indents_or_underIndent`), its key saved at the landing (the landing's own save, or `preprocess_saved_key_col` off a line start), and opens the level over `park.entriesRoute`; on the park's line it returns the white run.  `colonOpen_of_frames0`'s property, `:`, `-` and `?` arms go through it; the `-` / `?` parks on their own line keep `compactColon_of_block`.  `ColonOpenResidue`'s park side shrinks from "a park, no directive allowed, a floor or a property last, no `-` / `?` last or a line start between" to `¬ EntryLast sc` and the white run from the park to the `:` off column 0.  No scanner change; no new carrier.  `P287.colonClearB` reads `P165.entryLastB` / the run's offsets for that side and `!sc.simpleKey.possible` for `TKeyStay0`.
+
+**The reading.**  `P739.tally`, length 4: `a : - ? ␠ ⏎ [ ] , &` 0 stops (was 12); `a : - ␠ ⏎ { } , " |` 0 (was 1); `a : ␠ ⏎ - . % ? > '` 0 (was 6); `a : - ␠ ⏎ & ! * # ⇥` 418 (was 444), all behind a tab.  Length 5, taken once in a scratch file (before item 739: 360 / 125 / 333 / 5673): 16 / 4 / 13 / 5197, of which 5192 behind a tab.  The 38 that are not: `:⏎- :` and `:⏎-⏎:` (a `:` behind the sequence at its key's column), `?⏎: :`, `:⏎-⏎?`, `:⏎[]:` and `- []:` (a flow collection as a key), `?⏎: -` / `?⏎: ?` (an indicator on a `:` park's line), `?⏎ a:` (a key one column right of a `?` on the line above), `: !⏎-`, `- ! :`.  `P287.g1` 622.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | the park side of `ColonOpenResidue` | HELD |
+| P2 | generalize over the entries' route; one new lemma | HELD (`colon_of_landing` replaces the root's proof, `colonOpen_of_park` is new) |
+| P3 | `? :` is not that side | HELD: the checker's |
+| P4 | 12 / 26 / 1 / 6 clear, corpus 622 | HELD |
+| P5 | dead census +2 | HELD; three other guards moved, not predicted |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins, all population counts: `DeadDeclarationCensus` population 14860 → 14862 (thm +2), unreached +2, A-campaign 1656 → 1658, A-orphan 88 unchanged (P5 HELD).  Not predicted: `ProducerDerivation` corrHyp 773 → 775; `DispatchPrice` stepHolders 2381 → 2383, TYPED edge 48 → 49, SURF edge 33 → 34, preprocess decls 373 → 375; `ParkGapWidth` preprocess holders 373 → 375, edge 30 → 31 — the two new lemmas hold the preprocess step, `colonOpen_of_park` with both correspondences.  Axioms: `colon_of_landing`, `colonOpen_of_park`, `rootColon_of_landing`, `colonOpen_of_frames0`: `propext`, `Classical.choice`, `Quot.sound` and the `native_decide` axioms of the dispatchers' `_full_prod` lemmas (`dispatchBlockValue_full_prod`; for `colonOpen_of_frames0` also the `-` and `?` ones), as before.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  The 38 length-5 stops above, by shape.  The tab stops (the tab lane's).  Item 737's three corpus inputs (`a: &x⏎b: *x`, `&a⇥b`, `- [a]: b`).  `SeqAtResidue`'s `-`-left side (item 741).  No statement over all inputs.
+
+**NEXT — the length-5 shapes, then the corpus three.**  (1) `:⏎- :` / `:⏎-⏎:` / `:⏎-⏎?` (the `:` / `?` behind the sequence at its key's column) and `?⏎ a:` PRICED, then PAID: item 745.  (2) The flow collection as a key (`- [a]: b`, `:⏎[]:`).  (3) `a: &x⏎b: *x`.  (4) The gaps' residues sized against a statement over all inputs.
+
 ### Item 744 (2026-12-19)
 
 **The seed's two steps COMPOSED with the text as a hypothesis on surface positions (`P744.two`): behind the first block-entry `-`, spaces, a letter or digit, then letters, digits, spaces and tabs up to the surface position of the state behind the plain scalar.  No tab site closes; the text hypothesis is not yet derived from the input, and the line's end and the third step are not read.  Test file, `DOCS.md` and one declared gap (743, another branch); no library edit; no pin moved.**
