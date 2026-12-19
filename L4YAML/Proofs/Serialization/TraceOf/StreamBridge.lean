@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 public import L4YAML.Proofs.Production.StreamAccum
+public import L4YAML.Proofs.Production.FlowKeyRight
 public import L4YAML.Proofs.Serialization.TraceOf.DocBridge
 public import L4YAML.Proofs.Serialization.TraceOf.ContentBridge
 public import L4YAML.Proofs.Serialization.TraceOf.FlowBridge
@@ -2155,6 +2156,7 @@ structure ScanBundle (s : ScannerState) : Prop where
   fpsv : FlowContextPSV s.tokens
   fni : FlowNestingInv s
   saved : StreamAccum.SavedKey.Inv s ∧ FlowSync.FlowSync s
+  fkr : FlowKeyRight.FlowKeyRight s
 
 /-- The bundle rides every scanner step. -/
 lemma ScanBundle.step {s s' : ScannerState} (hok : scanNextToken s = .ok (some s')) (b : ScanBundle s) :
@@ -2166,7 +2168,8 @@ lemma ScanBundle.step {s s' : ScannerState} (hok : scanNextToken s = .ok (some s
     IndentStackBase.scanNextToken_base hok b.base,
     IndentStackMono.scanNextToken_mono hok b.mono b.base, hs, hc,
     ColFloor.scanNextToken_preserves_LiveKeyTop s s' hok b.lkt b.cf b.base, h3, h1, h2,
-    ⟨b.saved.1.step b.saved.2 hok, FlowSync.FlowSync_scanNextToken _ _ b.saved.2 hok⟩⟩
+    ⟨b.saved.1.step b.saved.2 hok, FlowSync.FlowSync_scanNextToken _ _ b.saved.2 hok⟩,
+    b.fkr.step hok b.lkt.2.2⟩
 
 /-- The S side of the fold's state at depth 0: the tuple `scanNextToken_accum_step` rides, with its
 directive flag. -/
@@ -8901,6 +8904,211 @@ lemma frames0_of_flowClosed {sp_start : SurfPos} {s' : ScannerState} {ks : List 
   rw [h_nodir] at h
   cases h
 
+/-- No token stands at a negative column: the walk there answers no. -/
+lemma walk_neg (ts : Array (Positioned YamlToken)) {k : Int} (hk : k < 0) :
+    sameIndentSequenceOpen ts k = false := by
+  have : ∀ n, sameIndentSequenceOpenLoop ts k n = false := by
+    intro n
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      rw [sameIndentSequenceOpenLoop, ih]
+      have h1 : ((ts[n]!.pos.col : Int) == k) = false := by simp; omega
+      have h2 : decide ((ts[n]!.pos.col : Int) ≤ k) = false := by simp; omega
+      simp [h1, h2]
+  exact this _
+
+lemma scanFlowEntry_tokens {s s' : ScannerState} (h : scanFlowEntry s = .ok s') :
+    s'.tokens = (s.emit .flowEntry).tokens := by
+  unfold scanFlowEntry at h
+  simp only [bind, Except.bind] at h
+  repeat' (split at h)
+  all_goals (first
+    | contradiction
+    | (injection h with h_eq; subst h_eq
+       simp [L4YAML.Proofs.ScannerCorrectness.advance_preserves_tokens]))
+
+/-- A flow indicator writes one token that is no `-`, key or value. -/
+lemma dispatchFlow_walk {s s' : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchFlowIndicators s c = .ok (some s')) (k : Int) :
+    sameIndentSequenceOpen s'.tokens k = sameIndentSequenceOpen s.tokens k := by
+  unfold scanNextToken_dispatchFlowIndicators at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · cases h
+  · repeat' split at h
+    all_goals first
+      | cases h
+      | (simp only [Except.ok.injEq, Option.some.injEq] at h; subst h)
+      | skip
+    · simp [scanFlowSequenceStart, L4YAML.Proofs.ScannerCorrectness.advance_preserves_tokens,
+        ScannerState.emit, walk_push]
+    · simp [scanFlowSequenceEnd, L4YAML.Proofs.ScannerCorrectness.advance_preserves_tokens,
+        ScannerState.emit, walk_push]
+    · simp [scanFlowMappingStart, L4YAML.Proofs.ScannerCorrectness.advance_preserves_tokens,
+        ScannerState.emit, walk_push]
+    · simp [scanFlowMappingEnd, L4YAML.Proofs.ScannerCorrectness.advance_preserves_tokens,
+        ScannerState.emit, walk_push]
+    · rename_i hfe
+      rw [scanFlowEntry_tokens hfe]
+      simp [ScannerState.emit, walk_push]
+
+open L4YAML.Proofs.ScannerPlainScalarValid (SimpleKeyPlaceholderInv) in
+/-- `scanValuePrepare` inside a flow collection: the key it writes into its slot stands right of the
+column, so the walk there is the one before. -/
+lemma prepare_walk_flow {u : ScannerState} (hf : u.inFlow = true) (hph : SimpleKeyPlaceholderInv u)
+    {k : Int} (hk : u.simpleKey.possible = true → k < (u.simpleKey.pos.col : Int)) :
+    sameIndentSequenceOpen (scanValuePrepare u).tokens k = sameIndentSequenceOpen u.tokens k := by
+  by_cases hp : u.simpleKey.possible = true
+  · obtain ⟨h0, h1, hp0, hp1⟩ := hph hp
+    have hk := hk hp
+    unfold scanValuePrepare
+    simp only [hp, hf, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+    show sameIndentSequenceOpen (u.tokens.setIfInBounds (u.simpleKey.tokenIndex + 1)
+      ⟨u.simpleKey.pos, .key, u.simpleKey.pos⟩) k = _
+    unfold sameIndentSequenceOpen
+    rw [Array.size_setIfInBounds]
+    refine walkLoop_congr _ fun j _ => ?_
+    by_cases e1 : j = u.simpleKey.tokenIndex + 1
+    · subst e1
+      rw [L4YAML.Proofs.StreamAccum.setIfInBounds_getElem!_self h1, getElem!_pos u.tokens _ h1, hp1 h1]
+      have hd : decide ((u.simpleKey.pos.col : Int) ≤ k) = false := by simp; omega
+      show ((YamlToken.key == YamlToken.blockEntry) && _) = _ ∧
+        (((YamlToken.key == YamlToken.key) || (YamlToken.key == YamlToken.value)) &&
+          decide ((u.simpleKey.pos.col : Int) ≤ k)) = _
+      rw [hd]
+      exact ⟨rfl, rfl⟩
+    · rw [L4YAML.Proofs.StreamAccum.setIfInBounds_getElem!_ne (Ne.symm e1)]
+      exact ⟨rfl, rfl⟩
+  · have hp' : u.simpleKey.possible = false := by simpa using hp
+    unfold scanValuePrepare
+    simp only [hp', hf, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+    split <;> rfl
+
+open L4YAML.Proofs.ScannerPlainScalarValid (SimpleKeyPlaceholderInv) in
+/-- **The walk behind a flow `:`**: the key and the `.value` stand right of the column. -/
+lemma scanValue_walk_flow {s t : ScannerState} (hv : scanValue s = .ok t) (hf : s.inFlow = true)
+    (hph : SimpleKeyPlaceholderInv s) {k : Int} (hc : k < (s.col : Int))
+    (hk : s.simpleKey.possible = true → k < (s.simpleKey.pos.col : Int)) :
+    sameIndentSequenceOpen t.tokens k = sameIndentSequenceOpen s.tokens k := by
+  obtain ⟨hcol, hind, hfl, hpos, -⟩ := L4YAML.Proofs.PreprocessIndentStable.scanValueClearKey_fields s
+  have htok : (scanValueClearKey s).tokens = s.tokens :=
+    (L4YAML.Proofs.StreamAccum.scanValueClearKey_sameLine_reads s).2.2.1
+  have hpw := prepare_walk_flow (u := scanValueClearKey s) (k := k) (by rw [hfl]; exact hf)
+    (fun hp => by
+      have hke := clearKey_possible hp
+      rw [hke] at hp
+      have := hph hp
+      rw [htok, hke]
+      exact this)
+    (fun hp => by
+      have hke := clearKey_possible hp
+      rw [hke] at hp ⊢
+      exact hk hp)
+  rw [L4YAML.Proofs.StreamAccum.ValueTail.scanValue_tokens _ _ hv]
+  simp only [ScannerState.emit]
+  rw [walk_push, hpw, htok]
+  have hpc : ((scanValuePrepare (scanValueClearKey s)).currentPos.col : Int) = s.col := by
+    have : (scanValuePrepare (scanValueClearKey s)).currentPos = (scanValueClearKey s).currentPos := by
+      unfold scanValuePrepare pushMappingIndent
+      repeat' split
+      all_goals rfl
+    rw [this, hpos]; rfl
+  have hd : decide ((s.col : Int) ≤ k) = false := by simp; omega
+  simp [hpc, hd]
+
+/-- A `?` inside a flow collection writes one key token at the cursor. -/
+lemma scanKey_walk_flow {s t : ScannerState} (hv : scanKey s = .ok t) (hf : s.inFlow = true)
+    {k : Int} (hc : k < (s.col : Int)) :
+    sameIndentSequenceOpen t.tokens k = sameIndentSequenceOpen s.tokens k := by
+  rw [L4YAML.Proofs.DirectiveRuns.scanKey_tokens s t hv]
+  simp only [hf, Bool.not_true, Bool.false_eq_true, ↓reduceIte, ScannerState.emit]
+  rw [walk_push]
+  have hd : decide ((s.col : Int) ≤ k) = false := by simp; omega
+  have hpc : (s.currentPos.col : Int) = s.col := rfl
+  simp [hpc, hd]
+
+/-- A structural dispatch that produces a state stands at column 0. -/
+lemma structural_some_col {s s' : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchStructural s c = .ok (some s')) : s.col = 0 := by
+  unfold scanNextToken_dispatchStructural at h
+  simp only [bind, pure, Pure.pure, Except.pure, Except.bind] at h
+  repeat' split at h
+  all_goals (try cases h)
+  all_goals first
+    | contradiction
+    | (have hc := ‹(s.col == 0 && atDocumentStart s) = true›
+       simp only [Bool.and_eq_true, beq_iff_eq] at hc; exact hc.1)
+    | (have hc := ‹(s.col == 0 && atDocumentEnd s) = true›
+       simp only [Bool.and_eq_true, beq_iff_eq] at hc; exact hc.1)
+    | (have hc := ‹(c == '%' && s.col == 0) = true›
+       simp only [Bool.and_eq_true, beq_iff_eq] at hc; exact hc.2)
+
+/-- Inside a flow collection the block dispatcher takes `?` or `:`. -/
+lemma dispatchBlock_flow_elim {s s' : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchBlockIndicators s c = .ok (some s')) (hf : s.inFlow = true) :
+    scanKey s = .ok s' ∨ scanValue s = .ok s' := by
+  unfold scanNextToken_dispatchBlockIndicators at h
+  simp only [bind, pure, Pure.pure, Except.pure, Except.bind, hf, Bool.not_true, Bool.and_false,
+    Bool.false_and, Bool.false_eq_true, ↓reduceIte] at h
+  repeat' split at h
+  all_goals (try cases h)
+  all_goals first
+    | contradiction
+    | exact .inl ‹_›
+    | exact .inr ‹_›
+
+/-- **`WalkKept` PAID at every step inside a flow collection** (item 735), off the scanner's bundle:
+the levels stand still, the structural check puts the cursor right of the top level, and
+`FlowKeyRight` puts there the key a `:` writes back into its slot. -/
+lemma walkKept_of_flow_step {sc s' : ScannerState} (b : ScanBundle sc)
+    (h_ok : scanNextToken sc = .ok (some s')) (h1 : 1 ≤ sc.flowLevel) : WalkKept sc s' := by
+  have hin : sc.inFlow = true := inFlow_of_flowLevel_eq (by omega : sc.flowLevel = (sc.flowLevel - 1) + 1)
+  have hind : s'.indents = sc.indents := L4YAML.Proofs.FlowSync.scanNextToken_indents_of_inFlow sc s' hin h_ok
+  have core : ∀ k : Int, k ≤ sc.currentIndent →
+      sameIndentSequenceOpen s'.tokens k = sameIndentSequenceOpen sc.tokens k := by
+    intro k hk
+    obtain ⟨sp, c, h_pre, ⟨r, h_r⟩, h_d⟩ := L4YAML.Proofs.FlowKeyRight.step_elim h_ok
+    have hfl : sp.flowLevel = sc.flowLevel :=
+      L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel sc sp c h_pre
+    have hinp : sp.inFlow = true := by unfold ScannerState.inFlow at hin ⊢; rw [hfl]; exact hin
+    have hip : sp.currentIndent = sc.currentIndent := by
+      simp [ScannerState.currentIndent, L4YAML.Proofs.FlowIndentStable.preprocess_indents_of_inFlow hin h_pre]
+    have hright := L4YAML.Proofs.FlowKeyRight.structural_flow_right h_r hinp
+    have hst : sp.simpleKeyStack = sc.simpleKeyStack :=
+      L4YAML.Proofs.ScannerCorrectness.preprocess_preserves_simpleKeyStack sc sp c h_pre
+    have hkey : sp.simpleKey.possible = true → k < (sp.simpleKey.pos.col : Int) := fun hp => by
+      have := ((b.fkr.preprocess hin h_pre h_r) (by rw [hst, b.lkt.2.2]; exact h1)).1 hp
+      omega
+    have hph := (L4YAML.Proofs.ScannerPlainScalarValid.preprocess_preserves_AllKeysPlaceholderInv _ _ _ h_pre b.akpi).1
+    rw [← L4YAML.Proofs.StreamAccum.ValueTail.preprocess_walk (k := k) h_pre]
+    rcases h_d with h_d | ⟨sa, hsa, h_d⟩
+    · have h0 := structural_some_col h_d
+      rw [walk_neg _ (by omega), walk_neg _ (by omega)]
+    · have hsa' : sa.tokens = sp.tokens ∧ sa.inFlow = true ∧ sa.col = sp.col ∧
+          sa.simpleKey = sp.simpleKey := by
+        rcases hsa with rfl | rfl
+        · exact ⟨rfl, hinp, rfl, rfl⟩
+        · exact ⟨rfl, hinp, rfl, rfl⟩
+      obtain ⟨htk, hfa, hca, hka⟩ := hsa'
+      rw [← htk]
+      rcases h_d with h_d | h_d | h_d
+      · exact dispatchFlow_walk h_d k
+      · rcases dispatchBlock_flow_elim h_d hfa with hq | hv
+        · exact scanKey_walk_flow hq hfa (by rw [hca]; omega)
+        · exact scanValue_walk_flow hv hfa
+            (fun hp => by rw [hka] at hp ⊢; rw [htk]; exact hph hp)
+            (by rw [hca]; omega) (by rw [hka]; exact hkey)
+      · exact L4YAML.Proofs.StreamAccum.ValueTail.content_walk h_d
+  intro i h
+  have hi : i < sc.indents.size := by rw [← hind]; exact h
+  rw [if_pos hi]
+  have hle : (s'.indents[i]).column ≤ sc.currentIndent := by
+    have : s'.indents[i] ∈ sc.indents := by rw [← hind]; exact Array.getElem_mem h
+    exact b.mono.le_currentIndent _ this
+  unfold frameOf
+  rw [core _ hle]
+
 /-- A step inside a flow collection keeps the levels (`scanNextToken_indents_of_inFlow`). -/
 lemma levelsOf_flow_step {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
     (h1 : 1 ≤ sc.flowLevel) (h_kept : WalkKept sc s') : levelsOf s' = levelsOf sc :=
@@ -8915,11 +9123,13 @@ the open, into the scanner's levels. -/
 /-- **One fold step inside a flow node** (item 652): the levels ride it; behind the base close the
 frames' state is back, or the close stands at a line's start with no key allowed. -/
 lemma flowFrames_fold_step {sp_start : SurfPos} {sc s' : ScannerState}
-    (h_ok : scanNextToken sc = .ok (some s')) (h1 : 1 ≤ sc.flowLevel) (h_kept : WalkKept sc s')
+    (h_ok : scanNextToken sc = .ok (some s')) (h1 : 1 ≤ sc.flowLevel)
     (hF : FlowFramesInv sp_start sc) :
     (1 ≤ s'.flowLevel → FlowFramesInv sp_start s') ∧
       (s'.flowLevel = 0 → TFrames0 sp_start s' ∨ (s'.col = 0 ∧ s'.simpleKeyAllowed = false)) := by
-  have h_lv := levelsOf_flow_step h_ok h1 h_kept
+  have hB : ScanBundle sc := by
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, -, -, -, -, -, -, hB, -⟩ := hF; exact hB
+  have h_lv := levelsOf_flow_step h_ok h1 (walkKept_of_flow_step hB h_ok h1)
   have h := flow_fold_step sp_start sc s' h_ok h1 hF
   refine ⟨fun h1' => ?_, fun h0' => ?_⟩
   · unfold FlowFramesInv; rw [h_lv]; exact h.1 h1'
@@ -9081,7 +9291,15 @@ lemma scanSeed_depth0 (input : String) :
   refine ⟨?_, ⟨false, sp, sp, [], [], [], ⟨?_, ?_⟩, .noPending sp [] h_col h_prefix rfl h_dir h_key h_top0 h_nic0, h_corr, nofun⟩,
     ⟨false, sp_s, sp_s, sp_s, sp_s, s1, s_fl, s_pn, nofun, s_corr, .nil sp_s⟩,
     ⟨s_kbc, s_scf, s_base, s_mono, s_sound, s_cf, s_lkt, s_akpi, s_fpsv, s_fni,
-      StreamAccum.SavedKey.initial input _ rfl⟩⟩
+      StreamAccum.SavedKey.initial input _ rfl, fun hm => by
+        have h0 : (scanSeed input).flowLevel = 0 := by
+          have : ∀ sc : ScannerState, sc.flowLevel = 0 → (sc.emit .streamStart).flowLevel = 0 := by
+            intro sc hsc; simp [ScannerState.emit, hsc]
+          unfold scanSeed
+          split
+          · rw [CouplingBridge.consumeBOM_flowLevel]; exact this _ (by simp [ScannerState.mk'])
+          · exact this _ (by simp [ScannerState.mk'])
+        have := s_lkt.2.2; omega⟩⟩
   · have : ∀ sc : ScannerState, sc.flowLevel = 0 → (sc.emit .streamStart).flowLevel = 0 := by
       intro sc hsc; simp [ScannerState.emit, hsc]
     unfold scanSeed
@@ -9356,8 +9574,6 @@ structure FramesFlowGap (K KF : ScannerState → Prop) (input : String) : Prop w
       FlowFramesInv ⟨input.toList, 0⟩ s') ∧ KF s'
   flowStep : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → 1 ≤ s'.flowLevel →
     KF sc → KF s'
-  /-- A step inside a flow collection keeps the scanner's walk at every level (item 727). -/
-  flowKept : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → KF sc → WalkKept sc s'
   /-- The base `]` / `}`: the frames are owed only at a line's start with no key allowed. -/
   flowClose : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ s' → KF sc →
@@ -9374,10 +9590,10 @@ lemma FramesFlowGap.framesGap {K KF : ScannerState → Prop} {input : String} (g
     exact ⟨h_fin, (flowOpen_of_frames0 hT hD.2.1 hD.2.2 h_ok h0 h1 (open_step_bracket h_ok h0 h1).2).elim id h_fr,
       h_kf⟩
   flowStep := fun sc s' h_ok h1 h1' ⟨hF, hK⟩ =>
-    ⟨(flowFrames_fold_step h_ok h1 (g.flowKept sc s' h_ok h1 hK) hF).1 h1', g.flowStep sc s' h_ok h1 h1' hK⟩
+    ⟨(flowFrames_fold_step h_ok h1 hF).1 h1', g.flowStep sc s' h_ok h1 h1' hK⟩
   flowClose := fun sc s' h_ok h1 h0' hD ⟨hF, hK⟩ => by
     obtain ⟨h_ls, h_k⟩ := g.flowClose sc s' h_ok h1 h0' hD hK
-    exact ⟨((flowFrames_fold_step h_ok h1 (g.flowKept sc s' h_ok h1 hK) hF).2 h0').elim id h_ls, h_k⟩
+    exact ⟨((flowFrames_fold_step h_ok h1 hF).2 h0').elim id h_ls, h_k⟩
 
 /-- The flow key between its base brackets, over the scanner's levels (item 656): `FlowKeyInv` at the
 key's column, its levels being the scanner's (the key opens a mapping level) or the ones below the
@@ -9425,7 +9641,7 @@ lemma flowKeyOn_open {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Cha
 behind the base close a confirmed `:` stands on the key's state over the scanner's levels
 (`TKeyFrames0`, `TKeyStay0`), or on one of `flowKey_fold_step`'s two sides. -/
 lemma flowKeyOn_fold_step {sp_start : SurfPos} {sc s' : ScannerState}
-    (h_ok : scanNextToken sc = .ok (some s')) (h1 : 1 ≤ sc.flowLevel) (h_kept : WalkKept sc s')
+    (h_ok : scanNextToken sc = .ok (some s')) (h1 : 1 ≤ sc.flowLevel)
     (hF : FlowKeyOn sp_start sc) :
     (1 ≤ s'.flowLevel → FlowKeyOn sp_start s') ∧
       (s'.flowLevel = 0 → ∀ s_prep s'' : ScannerState,
@@ -9435,7 +9651,9 @@ lemma flowKeyOn_fold_step {sp_start : SurfPos} {sc s' : ScannerState}
           ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) := by
   obtain ⟨s_key, ks, hF, hl⟩ := hF
   have hS := flowKey_fold_step h_ok h1 hF
-  have hlv := levelsOf_flow_step h_ok h1 h_kept
+  have hB : ScanBundle sc := by
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, -, -, -, -, -, -, hB, -⟩ := hF.1; exact hB
+  have hlv := levelsOf_flow_step h_ok h1 (walkKept_of_flow_step hB h_ok h1)
   refine ⟨fun h => ⟨s_key, ks, hS.1 h, by rw [hlv]; exact hl⟩, fun h s_prep s'' h_pre h_c => ?_⟩
   rcases hS.2 h s_prep s'' h_pre h_c with hk | hr | hr
   · obtain ⟨_, _, _, _, _, _, _, _, ⟨-, -, h_col, -⟩, -⟩ := (flow_fold_step sp_start sc s' h_ok h1 hF.1).2 h
@@ -9481,8 +9699,6 @@ structure FramesKeyGap (K KR KS : ScannerState → Prop) (input : String) : Prop
       KS s')
   flowStep : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → 1 ≤ s'.flowLevel →
     KR sc → KR s' ∧ (KS sc → KS s')
-  /-- A step inside a flow collection keeps the scanner's walk at every level (item 727). -/
-  flowKept : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → KR sc → WalkKept sc s'
   /-- The base `]` / `}`: `K` off `KR` and `KS`, or what a confirmed `:` behind the close stands on. -/
   flowClose : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ s' → KR sc →
@@ -9507,12 +9723,11 @@ lemma FramesKeyGap.framesFlowGap {K KR KS : ScannerState → Prop} {input : Stri
       (flowKeyOn_open hT hD.2.1 hD.2.2 h_ok h0 h1 h_pre).imp_right (h_ks s_prep c h_pre)⟩
   flowStep := fun sc s' h_ok h1 h1' ⟨hR, hK⟩ =>
     ⟨(g.flowStep sc s' h_ok h1 h1' hR).1,
-      hK.imp (fun h => (flowKeyOn_fold_step h_ok h1 (g.flowKept sc s' h_ok h1 hR) h).1 h1')
+      hK.imp (fun h => (flowKeyOn_fold_step h_ok h1 h).1 h1')
         (g.flowStep sc s' h_ok h1 h1' hR).2⟩
-  flowKept := fun sc s' h_ok h1 ⟨hR, _⟩ => g.flowKept sc s' h_ok h1 hR
   flowClose := fun sc s' h_ok h1 h0' hD ⟨hR, hK⟩ =>
     g.flowClose sc s' h_ok h1 h0' hD hR (hK.symm.imp_right fun h =>
-      (flowKeyOn_fold_step h_ok h1 (g.flowKept sc s' h_ok h1 hR) h).2 h0')
+      (flowKeyOn_fold_step h_ok h1 h).2 h0')
 
 /-- **What the key's `:` reads at depth 0** (item 658): before an implicit key's `:`, the key's state
 over the scanner's levels (`TKeyFrames0`, `TKeyStay0`), or the `:` is no inherited key's: its key is
@@ -10150,8 +10365,6 @@ structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop
       KS s')
   flowStep : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → 1 ≤ s'.flowLevel →
     KR sc → KR s' ∧ (KS sc → KS s')
-  /-- A step inside a flow collection keeps the scanner's walk at every level (item 727). -/
-  flowKept : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → KR sc → WalkKept sc s'
   /-- The base `]` / `}`: `ColonKey` is owed only off `KS` (a key's open on a side). -/
   flowClose : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ s' → KR sc →
@@ -10212,7 +10425,6 @@ lemma FramesColonGap.framesKeyGap {KR KS : ScannerState → Prop} {input : Strin
   flowStep := fun sc s' h h1 h1' ⟨hR, path⟩ => by
     obtain ⟨key, slot⟩ := g.flowStep sc s' h h1 h1' hR
     exact ⟨⟨key, path.step h⟩, slot⟩
-  flowKept := fun sc s' h_ok h1 ⟨hR, _⟩ => g.flowKept sc s' h_ok h1 hR
   flowClose := fun sc s' h_ok h1 h0' hD ⟨hR, path⟩ hS => by
     obtain ⟨h_t, h_k, h_a⟩ := g.flowClose sc s' h_ok h1 h0' hD hR
     refine ⟨h_t, ?_, .inr h_a, path.step h_ok⟩
