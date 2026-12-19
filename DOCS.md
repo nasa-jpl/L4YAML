@@ -62274,3 +62274,33 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 **Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gaps 741, 743, 745), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65593 of 65593; suiterunner 869 / 0 / 151; eventscore 347 / 358.
 
 **NEXT —** the scanner's four debts of `P738.Bridge3`, one at a time, each by proving it: (1) H2, `s2.currentIndent` is the `-`'s column: the block entry's step sets it (`scanBlockEntry` pushes the indent) and the plain scalar's step keeps it; state it as `s2.currentIndent + 1 = s1.col` on the two states and instantiate it on the 96 step inputs first; (2) H3, the stop of the plain scalar's scan under the text hypothesis; (3) item 744's (A) and (B) and the carriage return from the input's bytes; then (4) compose `P744.two`, `P728.land_of_refused` and `P746.dashTab` into `Bridge3`.
+
+### Item 748 (2026-12-19)
+
+**The indentation behind the seed's two steps PROVED (`P748.indent`): when the plain scalar's stop is right of the `-`, the state behind the scalar has the `-`'s column as its indentation.  This is the first of the four scanner debts of `P738.Bridge3`; no tab site closes.  Test file, `DOCS.md` and one declared gap (747, another branch); no library edit; no pin moved.**
+
+**The mandate.**  Item 746's NEXT: "(1) H2, `s2.currentIndent` is the `-`'s column: the block entry's step sets it [...] and the plain scalar's step keeps it; state it as `s2.currentIndent + 1 = s1.col` on the two states and instantiate it on the 96 step inputs first".  Followed, with one departure: the statement names the `-`'s column by the seed's preprocess stop `s` (`s.col`), not by `s1.col - 1`, and takes "the stop is right of the `-`" (`s.col < p.col`) as a hypothesis.  (2) to (4) not started.
+
+**Predictions** (written before any Lean of the item ran).  P1 proved, test side, no library edit, at most 150 lines; no new cause.  P2 by run, the three legs ((a) `s1.currentIndent = s.col`, (b) `p.indents = s1.indents`, (c) `s2.indents = p.indents`) hold at every input of item 736's 19608 where the two steps succeed with a letter or digit at the stop (6325), 0 exceptions for (a) and (c).  P3 (b) fails somewhere among those 6325 without `s.col < p.col`, and at 0 with it.  P4 `s.col < p.col` holds at all 96 step inputs of item 738.  P5 leg (a) needs `s.currentIndent = -1` at the seed's stop; leg (b) needs `Mono s1`.  P6 standard axioms only in this item's proofs; inherited `native_decide` sites possible.
+
+**The statement.**  `P748.indent`: if the seed's preprocess stops at `-` in state `s`, a block-entry candidate, and the seed steps to `s1`; the preprocess of `s1` stops at a letter or digit in state `p`, and `s1` steps to `s2`; and `s.col < p.col`; then `s2.currentIndent = (s.col : Int)`.  Every index is a scanner state.
+
+**The reading.**
+- By run, before the proof: the three legs and the conclusion hold at all 310 roster rows and 6325 generated inputs with the hypotheses; 0 exceptions, with or without `s.col < p.col` (290 rows, 4217 inputs have it).  `s.col < p.col` fails at 8 of item 738's 96 step inputs (the scalar on a later line, `- ⏎a⏎⇥a`), at none of the 28 with the text.
+- The proof (about 170 lines): `push_congr`, `step_entry_indents` (the `-`'s step leaves `pushSequenceIndent`'s stack; `scanBlockEntry_indents`), `step_word_indents` (the plain scalar's step keeps the stack; `IndentStackBase.dispatchContent_preserves_indents`), `pre_keeps` (a preprocess that stops right of every column on the stack keeps it; `preprocess_indents_or_underIndent`, `preprocess_indents_subset`), `indent` (the seed's stack is the sentinel, kept by its preprocess: `preprocess_indents_of_size_le_one`).  `step_entry_indents` and `step_word_indents` repeat the dispatcher walk of items 740 and 742 with another conclusion.
+- No lemma needed `Mono`.  No arm stuck; no new cause.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD in part | proved, no library edit; about 170 lines against 150 |
+| P2 | HELD | 0 exceptions on the three legs |
+| P3 | REFUTED | (b) fails at 0 of the 6325 without the hypothesis too; the generated inputs hold no `-` right of a later stop.  The hypothesis is what the proof uses, not what the run needs |
+| P4 | REFUTED | 8 of 96 lack it (the scalar on a later line); 0 of the 28 with the text |
+| P5 | HELD in part | (a) as predicted; (b) by the stack's two columns, without `Mono` |
+| P6 | HELD | `indent`: the standard three plus two `native_decide` sites of `dispatchBlockEntry_full_prod`, through `P740.entry`; none in this item's proofs |
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gaps 741, 743, 745, 747), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65596 of 65596; suiterunner 869 / 0 / 151; eventscore 347 / 358.
+
+**NEXT —** the second scanner debt of `P738.Bridge3`: (H3) where the plain scalar's scan stops.  State on the surface positions `y` of `p` and `z` of `s2`: `z.chars.head?` is a line feed, or `#` behind a space or tab, when the characters between are letters, digits, spaces and tabs and the input holds no carriage return; instantiate it on the 28 text inputs and on a scalar ending at the input's end (`- a`, no refusal) before the proof.  It also needs `s.col < p.col` from the text (spaces only between the `-` and the stop).  Then (3) item 744's (A) and (B) from the input's bytes, and (4) the composition into `Bridge3`.
