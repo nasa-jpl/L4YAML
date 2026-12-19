@@ -46255,6 +46255,243 @@ def testStop (state : IO.Ref TestCollector) : IO Unit := do
   check state "P750 G2 the same on 19608 generated inputs: 376 stops at `#`, 0 exceptions" P750.g2
   check state "P750 G3 `- a#b` keeps the `#`, `- a #b` stops at it, `- a` stops at the end" P750.g3
 end P750Test
+namespace P752
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.ScalarWalkColFloor
+open P744 (Text)
+
+/-! Item 752: the text of `P738.Bridge3` read off the input's bytes.  `P738.textB` runs a `while`
+loop; `textB` here is its structural twin (`dropB`, `takeB`), equal by run, not proved equal.
+`text` ties two byte offsets to the surface positions; `tie` gives item 744's (A), (B) and "no
+carriage return". -/
+
+/-- Drop characters while the byte budget is positive. -/
+def dropB : Nat → List Char → List Char
+  | 0, l => l
+  | _, [] => []
+  | n + 1, c :: r => dropB (n + 1 - c.utf8Size) r
+/-- Take characters while the byte budget is positive. -/
+def takeB : Nat → List Char → List Char
+  | 0, _ => []
+  | _, [] => []
+  | n + 1, c :: r => c :: takeB (n + 1 - c.utf8Size) r
+/-- The input's characters from byte offset `a` up to `b`. -/
+def mid (i : String) (a b : Nat) : List Char := takeB (b - a) (dropB a i.toList)
+
+lemma dropB_pre : ∀ (pre l : List Char) (k : Nat), listByteSize pre = k → dropB k (pre ++ l) = l
+  | [], l, k, h => by simp only [listByteSize] at h; subst h; cases l <;> rfl
+  | c :: r, l, k, h => by
+    simp only [listByteSize] at h
+    have hp := Char.utf8Size_pos c
+    obtain ⟨n, rfl⟩ : ∃ n, k = n + 1 := ⟨k - 1, by omega⟩
+    show dropB (n + 1 - c.utf8Size) (r ++ l) = l
+    exact dropB_pre r l _ (by omega)
+
+lemma takeB_pre : ∀ (m l : List Char), takeB (listByteSize m) (m ++ l) = m
+  | [], l => by cases l <;> rfl
+  | c :: r, l => by
+    have hp := Char.utf8Size_pos c
+    obtain ⟨n, hn⟩ : ∃ n, listByteSize (c :: r) = n + 1 :=
+      ⟨c.utf8Size + listByteSize r - 1, by simp only [listByteSize]; omega⟩
+    rw [hn]
+    show c :: takeB (n + 1 - c.utf8Size) (r ++ l) = c :: r
+    have : n + 1 - c.utf8Size = listByteSize r := by simp only [listByteSize] at hn; omega
+    rw [this, takeB_pre r l]
+
+/-- **The tie from byte offsets to surface positions.** -/
+lemma text {a b : ScannerState} {x y : SurfPos} {input : String}
+    (hx : ScannerSurfCorr a x) (hy : ScannerSurfCorr b y)
+    (ha : a.input = input) (hb : b.input = input) (hle : a.offset ≤ b.offset) :
+    x.chars = mid input a.offset b.offset ++ y.chars ∧
+      listByteSize (mid input a.offset b.offset) = b.offset - a.offset := by
+  obtain ⟨p1, e1, n1⟩ := hx.input_prefix
+  obtain ⟨p2, e2, n2⟩ := hy.input_prefix
+  rw [ha] at e1; rw [hb] at e2
+  have hm : ∃ m, p2 = p1 ++ m ∧ x.chars = m ++ y.chars := by
+    rcases List.append_eq_append_iff.mp (e1.symm.trans e2) with ⟨m, h1, h2⟩ | ⟨m, h1, h2⟩
+    · exact ⟨m, h1, h2⟩
+    · cases m with
+      | nil => exact ⟨[], by simpa using h1.symm, by simpa using h2.symm⟩
+      | cons d r =>
+        exfalso
+        have := listByteSize_pos_of_ne_nil (List.cons_ne_nil d r)
+        rw [h1, listByteSize_append] at n1; omega
+  obtain ⟨m, rfl, hxm⟩ := hm
+  rw [listByteSize_append] at n2
+  have hmid : mid input a.offset b.offset = m := by
+    unfold mid
+    rw [e1, dropB_pre p1 _ _ n1, hxm, show b.offset - a.offset = listByteSize m by omega,
+      takeB_pre]
+  rw [hmid]; exact ⟨hxm, by omega⟩
+
+lemma alnum_printable {c : Char} (h : c.isAlphanum = true) : isPrintableBool c = true := by
+  simp only [Char.isAlphanum, Char.isAlpha, Char.isUpper, Char.isLower, Char.isDigit,
+    Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+  rw [isPrintable_iff]; right; left
+  simp only [ge_iff_le, UInt32.le_iff_toNat_le] at h ⊢
+  have e1 : (0x20 : UInt32).toNat = 32 := rfl
+  have e2 : (0x7E : UInt32).toNat = 126 := rfl
+  rw [e1, e2]
+  have a1 : 'A'.val.toNat = 65 := rfl
+  have a2 : 'Z'.val.toNat = 90 := rfl
+  have a3 : 'a'.val.toNat = 97 := rfl
+  have a4 : 'z'.val.toNat = 122 := rfl
+  have a5 : '0'.val.toNat = 48 := rfl
+  have a6 : '9'.val.toNat = 57 := rfl
+  rw [a1, a2, a3, a4, a5, a6] at h
+  omega
+
+/-- The plain scalar's scan keeps the input and does not move back. -/
+lemma scan_ge {t s' : ScannerState} {y : SurfPos} (hy : ScannerSurfCorr t y)
+    (h : scanPlainScalar t = .ok s') : s'.input = t.input ∧ t.offset ≤ s'.offset := by
+  refine ⟨(L4YAML.Proofs.ScannerBound.scanPlainScalar_BoundInv t s'
+    (.refl t (corr_offset_le hy) (corr_isValid hy)) hy.end_eq h).input_eq, ?_⟩
+  unfold scanPlainScalar at h
+  simp only [bind, Except.bind] at h
+  split at h
+  · cases h
+  · rename_i r hloop
+    have hs' := Except.ok.inj h; subst hs'
+    exact L4YAML.Proofs.ScannerCorrectness.collectPlainScalarLoop_offset_ge _ _ _ _ _ _ _ _ hloop
+
+/-- A plain scalar's follower is not a letter or digit. -/
+lemma not_alnum {s : ScannerState} {z : SurfPos} {d : Char} {r : List Char}
+    (hf : PlainFollower s) (hz : ScannerSurfCorr s z) (hch : z.chars = d :: r)
+    (hd : d.isAlphanum = true) : False := by
+  have hpk : s.peek? = some d := by rw [peek_eq_head_of_corr hz, hch]; rfl
+  have hne : ∀ e : Char, e.isAlphanum = false → d ≠ e := by
+    rintro e he rfl; rw [hd] at he; cases he
+  rcases hf with h | ⟨c, h, hc⟩ | ⟨-, h⟩
+  · rw [hpk] at h; cases h
+  · rw [hpk] at h; cases h
+    rcases hc with hc | hc | hc | hc | hc
+    · exact hne _ (by decide) hc
+    · exact hne _ (by decide) hc
+    · simp only [isLineBreakBool, isLineFeedBool, isCarriageReturnBool, Bool.or_eq_true,
+        beq_iff_eq] at hc
+      rcases hc with hc | hc <;> exact hne _ (by decide) hc
+    · rw [alnum_printable hd] at hc; cases hc
+    · exact hne _ (by decide) hc
+  · have h0 := peekAt_zero_corr s z hz _ r hch
+    simp only [atDocumentBoundary, Bool.or_eq_true] at h
+    rcases h with h | h
+    · obtain ⟨-, h1, -⟩ := atDocumentStart_decompose h
+      rw [h0] at h1; exact hne _ (by decide) (Option.some.inj h1)
+    · obtain ⟨-, h1, -⟩ := atDocumentEnd_decompose h
+      rw [h0] at h1; exact hne _ (by decide) (Option.some.inj h1)
+
+/-- **Item 744's text hypotheses and "no carriage return", off the input's bytes.** -/
+lemma tie {s1 p s2 : ScannerState} {c : Char} {x1 y z : SurfPos} {input : String}
+    (hc1 : ScannerSurfCorr s1 x1) (hi : s1.input = input)
+    (hq1 : scanNextToken_preprocess s1 = .ok (some (p, c))) (hal : c.isAlphanum = true)
+    (hfp : p.inFlow = false) (hy : ScannerSurfCorr p y)
+    (h2 : scanNextToken s1 = .ok (some s2)) (hz : ScannerSurfCorr s2 z)
+    (hA : (mid input s1.offset p.offset).all (· == ' ') = true)
+    (hB : (mid input p.offset s2.offset).all
+      (fun c => c.isAlphanum || c == ' ' || c == '\t') = true)
+    (hr : input.toList.contains '\r' = false) :
+    (∃ k, x1.chars = List.replicate k ' ' ++ y.chars) ∧
+      (∃ W, y.chars = c :: (W ++ z.chars) ∧ Text W) ∧ '\r' ∉ z.chars := by
+  have hip : p.input = input := (L4YAML.Proofs.TabIndentBridge.preprocess_input hq1).trans hi
+  have hi2 : s2.input = input := (StreamBridge.scanNextToken_input hc1 h2).trans hi
+  have hpk : p.peek? = some c := L4YAML.Proofs.StreamAccum.preprocess_some_peek hq1
+  obtain ⟨t, hscan, hft, hct⟩ := P750.step_plain hq1 hal hfp hy h2
+  have hfol := scanPlainScalar_follower hscan hft
+  have hle1 := L4YAML.Proofs.ScannerCorrectness.preprocess_offset_ge s1 p c hq1
+  have hle2 : p.offset ≤ s2.offset := by
+    obtain ⟨hti, hto⟩ := scan_ge hct hscan
+    obtain ⟨eM, -⟩ := text hct hz rfl hti hto
+    obtain ⟨pp, ep, np⟩ := hy.input_prefix
+    obtain ⟨pz, ez, nz⟩ := hz.input_prefix
+    rw [hip] at ep; rw [hi2] at ez
+    rw [eM, ← List.append_assoc] at ep
+    have := List.append_cancel_right (ep.symm.trans ez)
+    rw [← this, listByteSize_append] at nz; omega
+  obtain ⟨e1, -⟩ := text hc1 hy hi hip hle1
+  obtain ⟨e2, -⟩ := text hy hz hip hi2 hle2
+  refine ⟨⟨(mid input s1.offset p.offset).length, ?_⟩, ?_, ?_⟩
+  · rw [e1]; congr 1
+    exact List.eq_replicate_iff.mpr ⟨rfl, fun d hd => by simpa using List.all_eq_true.mp hA d hd⟩
+  · have hT : Text (mid input p.offset s2.offset) := fun d hd => by
+      simpa [or_assoc] using List.all_eq_true.mp hB d hd
+    have hh : y.chars.head? = some c := by rw [← peek_eq_head_of_corr hy]; exact hpk
+    cases hm : mid input p.offset s2.offset with
+    | nil =>
+      exfalso
+      rw [hm] at e2; simp only [List.nil_append] at e2
+      cases hzc : z.chars with
+      | nil => rw [e2, hzc] at hh; cases hh
+      | cons d r =>
+        rw [e2, hzc] at hh; simp only [List.head?_cons, Option.some.injEq] at hh
+        exact not_alnum hfol hz hzc (hh ▸ hal)
+    | cons d W =>
+      rw [hm] at e2 hT
+      rw [e2] at hh; simp only [List.cons_append, List.head?_cons, Option.some.injEq] at hh
+      subst hh
+      exact ⟨W, e2, fun e he => hT e (by simp [he])⟩
+  · intro hmem
+    obtain ⟨pz, ez, -⟩ := hz.input_prefix
+    rw [hi2] at ez
+    have : '\r' ∈ input.toList := by rw [ez]; simp [hmem]
+    simp [this] at hr
+
+def textB (i : String) : Bool := match P738.steps i with
+  | some (s1, p, s2) => (mid i s1.offset p.offset).all (· == ' ') &&
+      (mid i p.offset s2.offset).all (fun c => c.isAlphanum || c == ' ' || c == '\t') &&
+      !i.toList.contains '\r'
+  | none => false
+
+/-- The twin's three readings, as `tie` takes them. -/
+lemma text_of {input : String} {s1 p s2 : ScannerState}
+    (hs : P738.steps input = some (s1, p, s2)) (h : textB input = true) :
+    (mid input s1.offset p.offset).all (· == ' ') = true ∧
+      (mid input p.offset s2.offset).all (fun c => c.isAlphanum || c == ' ' || c == '\t') = true ∧
+      input.toList.contains '\r' = false := by
+  unfold textB at h
+  rw [hs] at h
+  simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+  exact ⟨h.1.1, h.1.2, h.2⟩
+
+/-- **Item 738's bridge over the twin, stated, not proved.** -/
+def Bridge3 (input : String) : Prop :=
+  ∀ s1 p s2 e, P738.steps input = some (s1, p, s2) → scanNextToken s2 = .error e →
+    e.ctorIdx = 0 → P711.siteOf s2 = .land → textB input = true → P734.DashTab input
+
+/-- [steps, twin, twin ≠ `P738.textB`, `mid` ≠ `P738.between` at either span] -/
+def tally (rows : List String) : List Nat := Id.run do
+  let mut r := [0,0,0,0].toArray
+  for i in rows do
+    let f : List Bool := match P738.steps i with
+      | some (s1, p, s2) => [true, textB i, textB i != P738.textB i,
+          mid i s1.offset p.offset != P738.between s1 s1.offset p.offset ||
+          mid i p.offset s2.offset != P738.between s1 p.offset s2.offset]
+      | none => [false, textB i, textB i != P738.textB i, false]
+    r := (r.zip f.toArray).map fun (n, b) => if b then n + 1 else n
+  return r.toList
+
+/-- G1: the rosters: the twin equals `P738.textB` at every row; 0 differences. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map tally ==
+  [[10, 3, 0, 0], [9, 1, 0, 0], [20, 14, 0, 0], [546, 63, 0, 0]]
+
+/-- G2: item 736's 19608 inputs: 8801 with the two steps, the twin at 881; 0 differences. -/
+def g2 : Bool := tally P736.inputs == [8801, 881, 0, 0]
+
+/-- G3: multi-byte inputs: the spans are cut at character boundaries; `é` is not text. -/
+def g3 : Bool := ["- é\n\tb", "- a é\n\tb", "\uFEFF- a\n\tb", "- aé b # c\n\tb", "-  é1\n\tb"].map (fun i =>
+    (tally [i], (P738.steps i).map fun (s1, p, s2) =>
+      (String.ofList (mid i s1.offset p.offset), String.ofList (mid i p.offset s2.offset)))) ==
+  [([1, 0, 0, 0], some (" ", "é")), ([1, 0, 0, 0], some (" ", "a é")),
+   ([1, 1, 0, 0], some (" ", "a")), ([1, 0, 0, 0], some (" ", "aé b ")),
+   ([1, 0, 0, 0], some ("  ", "é1"))]
+end P752
+namespace P752Test
+def testText (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P752 G1 the structural twin of the text reading equals item 738's on the four rosters" P752.g1
+  check state "P752 G2 the same on 19608 generated inputs: 0 differences" P752.g2
+  check state "P752 G3 multi-byte inputs: spans cut at character boundaries" P752.g3
+end P752Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -47006,6 +47243,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P746Test.testClose state
   P748Test.testIndent state
   P750Test.testStop state
+  P752Test.testText state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
