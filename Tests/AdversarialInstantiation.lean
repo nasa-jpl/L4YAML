@@ -45905,6 +45905,360 @@ def testIndent (state : IO.Ref TestCollector) : IO Unit := do
   check state "P748 G2 the same on 19608 generated inputs: 0 exceptions" P748.g2
   check state "P748 G3 the stop is right of the `-` at the 28 text inputs, not at 8 of the 96" P748.g3
 end P748Test
+namespace P750
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.ScalarWalkColFloor
+open P716 (White)
+open P728 (LineEnd TabStopAt)
+open P744 (Text)
+
+/-! Item 750: where the plain scalar's scan stops before a tab landing (`stop`): the walk stops
+at a `#` only behind a space or tab (`loop_hash`, `hash`), and its follower is not white. -/
+
+/-- A space or tab stands in the input just before the surface position. -/
+def Behind (inp : String) (z : SurfPos) : Prop :=
+  ∃ P w, (w = ' ' ∨ w = '\t') ∧ inp.toList = P ++ w :: z.chars
+
+lemma same {s : ScannerState} {z : SurfPos} {c : Char}
+    (hpk : s.peek? = some c) (hne : c ≠ '#') (hz : ScannerSurfCorr s z)
+    (hh : z.chars.head? = some '#') : False := by
+  rw [peek_eq_head_of_corr hz, hh] at hpk
+  exact hne (Option.some.inj hpk).symm
+
+/-- The plain walk stops at a `#` only behind a space or tab. -/
+lemma loop_hash (fuel : Nat) :
+    ∀ (s : ScannerState) (content spaces : String) (ci ie : Nat) (r : PlainScalarResult)
+      (x : SurfPos), ScannerSurfCorr s x →
+    collectPlainScalarLoop s content spaces fuel false ci ie = .ok r → r.terminated = true →
+    (spaces.length > 0 → Behind s.input x) →
+    ∀ z, ScannerSurfCorr r.state z → z.chars.head? = some '#' → Behind r.state.input z := by
+  induction fuel with
+  | zero =>
+    intro s content spaces ci ie r x hx hok hterm
+    unfold collectPlainScalarLoop at hok
+    injection hok with h_eq; subst h_eq
+    simp at hterm
+  | succ fuel' ih =>
+    intro s content spaces ci ie r x hx hok hterm hinv z hz hh
+    unfold collectPlainScalarLoop at hok
+    split at hok
+    · rename_i hpk
+      injection hok with h_eq; subst h_eq
+      rw [peek_eq_head_of_corr hz, hh] at hpk; cases hpk
+    · rename_i c hpk
+      split at hok
+      · rename_i hterm'
+        injection hok with h_eq; subst h_eq
+        have hst := terminates?_state hterm'
+        rw [hst] at hz ⊢
+        have hxz := ScannerSurfCorr_unique hx hz; subst hxz
+        have hc : c = '#' := by
+          rw [peek_eq_head_of_corr hx, hh] at hpk; exact (Option.some.inj hpk).symm
+        subst hc
+        unfold collectPlainScalar_terminates? at hterm'
+        split at hterm'
+        · rename_i hc
+          simp only [Bool.and_eq_true, decide_eq_true_eq] at hc
+          exact hinv hc.2
+        · split at hterm'
+          · rename_i _ hc; exact absurd hc (by decide)
+          · split at hterm'
+            · rename_i hfl; simp at hfl
+            · split at hterm'
+              · rename_i hb
+                simp only [Bool.and_eq_true] at hb
+                exfalso
+                obtain ⟨d, rest, hch⟩ : ∃ d rest, x.chars = d :: rest := by
+                  cases hcs : x.chars with
+                  | nil => rw [hcs] at hh; cases hh
+                  | cons d rest => exact ⟨d, rest, rfl⟩
+                have hd : d = '#' := by rw [hch] at hh; exact Option.some.inj hh
+                subst hd
+                have h0 := peekAt_zero_corr s x hx _ rest hch
+                have hb2 := hb.2
+                simp only [atDocumentBoundary, Bool.or_eq_true] at hb2
+                rcases hb2 with hb2 | hb2
+                · obtain ⟨-, h1, -⟩ := atDocumentStart_decompose hb2
+                  rw [h0] at h1; cases h1
+                · obtain ⟨-, h1, -⟩ := atDocumentEnd_decompose hb2
+                  rw [h0] at h1; cases h1
+              · cases hterm'
+      · split at hok
+        · rename_i hbr
+          have hne : c ≠ '#' := by rintro rfl; exact absurd hbr (by decide)
+          split at hok
+          · rename_i hflow; simp at hflow
+          · split at hok
+            · injection hok with h_eq; subst h_eq
+              exact (same hpk hne hz hh).elim
+            · rename_i content' s2 hblk
+              obtain ⟨x2, hx2⟩ := L4YAML.Proofs.ScalarCoupling.handleBlockLineBreak_corr s x content ci ie hx hblk
+              split at hok
+              · injection hok with h_eq; subst h_eq
+                exact (same hpk hne hz hh).elim
+              · dsimp only [] at hok
+                generalize h_loop :
+                  collectPlainScalarLoop s2 content' "" fuel' false ci ie = cont at hok
+                cases cont with
+                | ok inner =>
+                  dsimp only [] at hok
+                  split at hok
+                  · injection hok with h_eq; subst h_eq
+                    exact (same hpk hne hz hh).elim
+                  · have h_eq := Except.ok.inj hok; subst h_eq
+                    exact ih s2 content' "" ci ie _ x2 hx2 h_loop hterm
+                      (fun h => absurd h (by decide)) z hz hh
+                | error e => simp at hok
+        · rename_i hbr
+          have hnb : isLineBreakBool c = false := by simpa using hbr
+          have hncr : s.peek? ≠ some '\r' := by
+            rw [hpk]; rintro h; cases h; exact absurd hnb (by decide)
+          split at hok
+          · rename_i hws
+            obtain ⟨x', hx', htl⟩ := L4YAML.Proofs.StructureCoupling.advance_corr_tail s x hx
+              (by rw [← peek_eq_head_of_corr hx]; exact hncr)
+            refine ih s.advance content _ ci ie r x' hx' hok hterm (fun _ => ?_) z hz hh
+            obtain ⟨pre, hpre, -⟩ := hx.input_prefix
+            have hch : x.chars = c :: x'.chars := by
+              have := peek_eq_head_of_corr hx; rw [hpk] at this
+              cases hcs : x.chars with
+              | nil => rw [hcs] at this; cases this
+              | cons d rest =>
+                rw [hcs] at this htl; simp only [List.head?_cons, Option.some.injEq] at this
+                rw [this, htl]; rfl
+            refine ⟨pre, c, ?_, by rw [L4YAML.Proofs.CouplingBridge.advance_input, ← hch]; exact hpre⟩
+            simpa [isWhiteSpaceBool, isSpaceBool, isTabBool] using hws
+          · split at hok
+            · rename_i hsafe
+              injection hok with h_eq; subst h_eq
+              refine (same hpk ?_ hz hh).elim
+              rintro rfl; exact absurd hsafe (by decide)
+            · obtain ⟨x', hx'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr s x hx hncr
+              exact ih s.advance _ "" ci ie r x' hx' hok hterm
+                (fun h => absurd h (by decide)) z hz hh
+
+/-- A block-context plain scalar's scan stops at a `#` only behind a space or tab. -/
+lemma hash {sc s' : ScannerState} {x z : SurfPos} (hx : ScannerSurfCorr sc x)
+    (hflow : sc.inFlow = false) (h : scanPlainScalar sc = .ok s')
+    (hz : ScannerSurfCorr s' z) (hh : z.chars.head? = some '#') : Behind s'.input z := by
+  unfold scanPlainScalar at h
+  simp only [hflow, bind, Except.bind] at h
+  split at h
+  · cases h
+  · rename_i r hloop
+    have hs' := Except.ok.inj h; subst hs'
+    obtain ⟨zl, hzl⟩ := L4YAML.Proofs.ScalarCoupling.collectPlainScalarLoop_corr sc x "" "" _ _ _ _ hx hloop
+    have hzl' := corr_of_simpleKeyAllowed_needIndentCheck_update false false
+      (L4YAML.Proofs.ScalarCoupling.corr_of_emitAt sc.currentPos
+        (.scalar (trimTrailingWS r.content) .plain) hzl)
+    have he := ScannerSurfCorr_unique hzl' hz; subst he
+    cases hterm : r.terminated with
+    | true =>
+      exact loop_hash _ sc "" "" _ _ r x hx hloop hterm (fun h => absurd h (by decide)) zl hzl hh
+    | false =>
+      exfalso
+      have hb := collectPlainScalarLoop_fuel_le_of_not_terminated _ sc "" "" _ _ r hloop hterm
+      omega
+/-- A step whose preprocess stops at a letter or digit outside a flow collection scans a plain scalar. -/
+lemma step_plain {sc s s2 : ScannerState} {c : Char} {sp : SurfPos}
+    (hq : scanNextToken_preprocess sc = .ok (some (s, c))) (hc : c.isAlphanum = true)
+    (hf : s.inFlow = false) (hcorr : ScannerSurfCorr s sp)
+    (h : scanNextToken sc = .ok (some s2)) :
+    ∃ t, scanPlainScalar t = .ok s2 ∧ t.inFlow = false ∧ ScannerSurfCorr t sp := by
+  have hpk : s.peek? = some c := L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
+  have hne : ∀ d : Char, d.isAlphanum = false → c ≠ d := by
+    rintro d hd rfl; rw [hc] at hd; cases hd
+  have hp0 : s.peekAt? 0 = some c := by
+    obtain ⟨cs, col⟩ := sp
+    cases cs with
+    | nil => have := peek_eq_head_of_corr hcorr; rw [hpk] at this; cases this
+    | cons a r =>
+      have := peek_eq_head_of_corr hcorr; rw [hpk] at this
+      simp only [List.head?_cons, Option.some.injEq] at this; subst this
+      exact peekAt_zero_corr s _ hcorr _ r rfl
+  have h1 : atDocumentStart s = false := by
+    cases hd : atDocumentStart s
+    · rfl
+    · obtain ⟨-, h0, -, -⟩ := atDocumentStart_decompose hd
+      rw [hp0] at h0; exact absurd (Option.some.inj h0) (hne _ (by decide))
+  have h2 : atDocumentEnd s = false := by
+    cases hd : atDocumentEnd s
+    · rfl
+    · obtain ⟨-, h0, -, -⟩ := atDocumentEnd_decompose hd
+      rw [hp0] at h0; exact absurd (Option.some.inj h0) (hne _ (by decide))
+  have hS : scanNextToken_dispatchStructural s c = .ok none := by
+    simp [scanNextToken_dispatchStructural, hf, h1, h2, pure, Except.pure, hne '%' (by decide)]
+  unfold scanNextToken at h
+  simp only [bind, Except.bind, pure, Except.pure, hq, hS] at h
+  generalize hs2 : (if s.allowDirectives = true then
+    { s with allowDirectives := false, documentEverStarted := true } else s) = s2' at h
+  have hF : ∀ x, scanNextToken_dispatchFlowIndicators s2' c = .ok (some x) → False := by
+    intro x hx
+    unfold scanNextToken_dispatchFlowIndicators at hx
+    simp only [bind, Except.bind, pure, Except.pure] at hx
+    split at hx
+    · cases hx
+    · simp only [beq_eq_false_iff_ne.mpr (hne '[' (by decide)),
+        beq_eq_false_iff_ne.mpr (hne ']' (by decide)), beq_eq_false_iff_ne.mpr (hne '{' (by decide)),
+        beq_eq_false_iff_ne.mpr (hne '}' (by decide)), beq_eq_false_iff_ne.mpr (hne ',' (by decide)),
+        Bool.false_eq_true, ↓reduceIte] at hx
+      cases hx
+  have hB : ∀ x, scanNextToken_dispatchBlockIndicators s2' c = .ok (some x) → False := by
+    intro x hx
+    unfold scanNextToken_dispatchBlockIndicators at hx
+    simp only [pure, Except.pure, beq_eq_false_iff_ne.mpr (hne '-' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '?' (by decide)), beq_eq_false_iff_ne.mpr (hne ':' (by decide)),
+      Bool.false_and, Bool.false_eq_true, ↓reduceIte] at hx
+    cases hx
+  have h2' : s2'.inFlow = false ∧ s2'.peek? = some c ∧ atDocumentBoundary s2' = false ∧
+      ScannerSurfCorr s2' sp := by
+    have hb : atDocumentBoundary s = false := by simp [atDocumentBoundary, h1, h2]
+    split at hs2 <;> subst hs2
+    · exact ⟨hf, hpk, hb, ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix,
+        hcorr.indent_cols_nonneg, hcorr.line_col⟩⟩
+    · exact ⟨hf, hpk, hb, hcorr⟩
+  obtain ⟨hf2, hpk2, hb2, hcorr2⟩ := h2'
+  have hC : ∀ x, scanNextToken_dispatchContent s2' c = .ok x →
+      ∃ t, scanPlainScalar t = .ok x ∧ t.inFlow = false ∧ ScannerSurfCorr t sp := by
+    intro x hx
+    unfold scanNextToken_dispatchContent at hx
+    simp only [beq_eq_false_iff_ne.mpr (hne '&' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '*' (by decide)), beq_eq_false_iff_ne.mpr (hne '!' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '|' (by decide)), beq_eq_false_iff_ne.mpr (hne '>' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '"' (by decide)), beq_eq_false_iff_ne.mpr (hne '\'' (by decide)),
+      Bool.or_self, Bool.false_eq_true, ↓reduceIte, hf2] at hx
+    split at hx
+    · exact ⟨s2', hx, hf2, hcorr2⟩
+    · cases hx
+  repeat' split at h
+  all_goals first
+    | (cases h; done)
+    | exact (hF _ ‹_›).elim
+    | exact (hB _ ‹_›).elim
+    | (cases h; exact hC _ ‹_›)
+
+/-- A plain scalar's follower is not a space or tab. -/
+lemma not_white {s : ScannerState} {z : SurfPos} {d : Char} {r : List Char}
+    (hf : PlainFollower s) (hz : ScannerSurfCorr s z) (hch : z.chars = d :: r)
+    (hd : d = ' ' ∨ d = '\t') : False := by
+  have hpk : s.peek? = some d := by rw [peek_eq_head_of_corr hz, hch]; rfl
+  rcases hf with h | ⟨c, h, hc⟩ | ⟨-, h⟩
+  · rw [hpk] at h; cases h
+  · rw [hpk] at h; cases h
+    rcases hd with rfl | rfl <;> rcases hc with hc | hc | hc | hc | hc <;>
+      exact absurd hc (by decide)
+  · have h0 := peekAt_zero_corr s z hz _ r hch
+    simp only [atDocumentBoundary, Bool.or_eq_true] at h
+    rcases h with h | h
+    · obtain ⟨-, h1, -⟩ := atDocumentStart_decompose h
+      rw [h0] at h1; cases h1; rcases hd with hd | hd <;> exact absurd hd (by decide)
+    · obtain ⟨-, h1, -⟩ := atDocumentEnd_decompose h
+      rw [h0] at h1; cases h1; rcases hd with hd | hd <;> exact absurd hd (by decide)
+
+/-- **Where the plain scalar's scan stops before a tab landing.** -/
+lemma stop {s1 p s2 : ScannerState} {c : Char} {x1 y z mid : SurfPos} {W : List Char} {ci : Int}
+    (hc1 : ScannerSurfCorr s1 x1)
+    (hq1 : scanNextToken_preprocess s1 = .ok (some (p, c))) (hal : c.isAlphanum = true)
+    (hfp : p.inFlow = false) (hy : ScannerSurfCorr p y)
+    (h2 : scanNextToken s1 = .ok (some s2)) (hz : ScannerSurfCorr s2 z)
+    (hB : y.chars = c :: (W ++ z.chars)) (hr : '\r' ∉ z.chars)
+    (hl : GStar LineEnd z mid) (ht : TabStopAt ci mid) :
+    z.chars.head? = some '\n' ∨
+      (z.chars.head? = some '#' ∧ ∃ W' w, W = W' ++ [w] ∧ (w = ' ' ∨ w = '\t')) := by
+  obtain ⟨t, hscan, hft, hct⟩ := step_plain hq1 hal hfp hy h2
+  have hfol := scanPlainScalar_follower hscan hft
+  cases hl with
+  | nil =>
+    exfalso
+    obtain ⟨sx, sw, d, hind, -, hx, -⟩ := ht
+    obtain ⟨e, -⟩ := P716.indent_chars hind
+    generalize sx.col - z.col = n at e
+    cases n with
+    | zero =>
+      simp only [List.replicate_zero, List.nil_append] at e
+      cases hsx : sx.chars with
+      | nil => rw [hsx] at hx; cases hx
+      | cons a r =>
+        rw [hsx] at hx e; simp only [List.head?_cons, Option.some.injEq] at hx
+        exact not_white hfol hz e (.inr hx)
+    | succ n => exact not_white hfol hz (by rw [e]; rfl) (.inl rfl)
+  | cons _ b _ h1 _ =>
+    obtain ⟨Wh, t', e, hWh, ht', -, -⟩ := P746.lineEnd_chars h1 hr
+    cases Wh with
+    | cons a Wh => exact (not_white hfol hz (by rw [e]; rfl) (hWh a (by simp))).elim
+    | nil =>
+      simp only [List.nil_append] at e
+      rcases ht' with rfl | ht'
+      · left; rw [e]; rfl
+      · right
+        have hh : z.chars.head? = some '#' := by
+          cases t' with
+          | nil => cases ht'
+          | cons a r => rw [e]; simpa using ht'
+        refine ⟨hh, ?_⟩
+        obtain ⟨P, w, hw, hP⟩ := hash hct hft hscan hz hh
+        obtain ⟨Py, hPy, -⟩ := hy.input_prefix
+        rw [L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanNextToken_input hc1 h2,
+          ← L4YAML.Proofs.TabIndentBridge.preprocess_input hq1, hPy, hB] at hP
+        rcases List.eq_nil_or_concat W with rfl | ⟨W', l, rfl⟩
+        · exfalso
+          have h3 : Py ++ [c] ++ z.chars = P ++ [w] ++ z.chars := by simpa using hP
+          have h4 := (List.append_inj' (List.append_cancel_right h3) rfl).2
+          simp only [List.cons.injEq, and_true] at h4
+          rcases hw with rfl | rfl <;> (subst h4; exact absurd hal (by decide))
+        · refine ⟨W', l, by simp, ?_⟩
+          have h3 : (Py ++ c :: W') ++ [l] ++ z.chars = P ++ [w] ++ z.chars := by simpa using hP
+          have h4 := (List.append_inj' (List.append_cancel_right h3) rfl).2
+          simp only [List.cons.injEq, and_true] at h4
+          rw [h4]; exact hw
+
+/-- The two steps with a letter or digit at the stop: `(p, s2)`. -/
+def word2 (i : String) : Option (ScannerState × ScannerState) :=
+  match scanNextToken (P711.seed i) with
+  | .ok (some s1) =>
+    if !P724.preB i then none else
+    match scanNextToken_preprocess s1, scanNextToken s1 with
+    | .ok (some (p, c)), .ok (some s2) => if c.isAlphanum then some (p, s2) else none
+    | _, _ => none
+  | _ => none
+/-- [hyp, `s2` at `#`, at `#` not behind white, `s2` at white, at `#` right behind the stop] -/
+def tally (rows : List String) : List Nat := Id.run do
+  let mut r := [0,0,0,0,0].toArray
+  for i in rows do
+    let f : List Bool := match word2 i with
+      | some (p, s2) =>
+        let rest := P728.restOf s2
+        let h := rest.head? == some '#'
+        let w := match (P738.between p p.offset s2.offset).getLast? with
+          | some c => c == ' ' || c == '\t'
+          | none => false
+        [true, h, h && !w, rest.head? == some ' ' || rest.head? == some '\t',
+          h && s2.offset == p.offset + 1]
+      | none => [false, false, false, false, false]
+    r := (r.zip f.toArray).map fun (n, b) => if b then n + 1 else n
+  return r.toList
+
+/-- G1: the rosters: 1 of the 310 scans stops at a `#`, behind white; none stops at white. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map tally ==
+  [[8, 0, 0, 0, 0], [3, 0, 0, 0, 0], [17, 1, 0, 0, 0], [282, 0, 0, 0, 0]]
+
+/-- G2: item 736's 19608 inputs: 376 of the 6325 scans stop at a `#`; 0 exceptions. -/
+def g2 : Bool := tally P736.inputs == [6325, 376, 0, 0, 0]
+
+/-- G3: `- a#b`, `- a#` keep the `#` in the scalar; `- a #b` stops at it; `- a` at the end. -/
+def g3 : Bool := ["- a#b", "- a#", "- a #b", "- a\t#b\n", "- a", "- a \n"].map (fun i =>
+    (tally [i], (word2 i).map fun (_, s2) => String.ofList (P728.restOf s2))) ==
+  [([1, 0, 0, 0, 0], some ""), ([1, 0, 0, 0, 0], some ""), ([1, 1, 0, 0, 0], some "#b"),
+   ([1, 1, 0, 0, 0], some "#b\n"), ([1, 0, 0, 0, 0], some ""), ([1, 0, 0, 0, 0], some "\n")]
+end P750
+namespace P750Test
+def testStop (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P750 G1 the plain scalar's stop on the four rosters: a `#` only behind white" P750.g1
+  check state "P750 G2 the same on 19608 generated inputs: 376 stops at `#`, 0 exceptions" P750.g2
+  check state "P750 G3 `- a#b` keeps the `#`, `- a #b` stops at it, `- a` stops at the end" P750.g3
+end P750Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -46655,6 +47009,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P744Test.testTwo state
   P746Test.testClose state
   P748Test.testIndent state
+  P750Test.testStop state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
