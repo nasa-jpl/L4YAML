@@ -62335,6 +62335,36 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 
 **NEXT —** the scanner's four debts of `P738.Bridge3`, one at a time, each by proving it: (1) H2, `s2.currentIndent` is the `-`'s column: the block entry's step sets it (`scanBlockEntry` pushes the indent) and the plain scalar's step keeps it; state it as `s2.currentIndent + 1 = s1.col` on the two states and instantiate it on the 96 step inputs first; (2) H3, the stop of the plain scalar's scan under the text hypothesis; (3) item 744's (A) and (B) and the carriage return from the input's bytes; then (4) compose `P744.two`, `P728.land_of_refused` and `P746.dashTab` into `Bridge3`.
 
+### Item 747 (2026-12-19)
+
+**The implicit key's `:` under a `?` pending on another line PAID off the scanner's state (`KeyKept`, `KeyKept.clearKey`; the key's `:` lemmas take it for "no `?` pending on another line"); `ColonKey`'s and `ColonOwed`'s `?` sides are the key `scanValueClearKey` clears; `?⏎ a:` clears; the 627 accepted inputs (`P287.g1`): 622 clear, unchanged.**
+
+**The mandate.**  Item 745's NEXT (1) is the indicator on a `:` park's line; (2) is "`?⏎ a:` (`h_nek`)".  Departure: (2) is taken first.  (1) needs a route no park carries — `? ⏎: - a` reads a compact sequence as an explicit value (`[197]`'s `s-l+block-indented`), and the `:` park's route takes a `TBlockNode` at `.blockOut`, which `a: - b` must keep refusing — so it is a constructor's change, priced below and not built; (2) had 9 of the 24 generated stops against 6 and its cause was already read.
+
+**Predictions.**  P1: every use of `h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line` on the implicit key's path derives `scanValueClearKey s = s` and nothing else.  P2: that identity holds on the weaker "no `?` pending off the line, or the key saved neither at the `:` nor on the `?`'s line", read off `scanValueClearKey`'s two branches.  P3: `ColonKey`'s escape "a `?` pending on another line" is what leaves no key's state at `?⏎ a:`; narrowing it to the cleared key makes the walk ask the key's state there, which the content step already gives.  P4: the 9 generated stops clear; corpus 622.  P5: dead census +2; no other pin.
+
+**What is built.**  `KeyKept s := ∀ l, s.explicitKeyLine = some l → l = s.line ∨ (s.simpleKey.pos.offset ≠ s.offset ∧ s.simpleKey.pos.line ≠ l)` — fields of the scanner's state — and `KeyKept.clearKey : scanValueClearKey s = s`.  `ColonWalk.shut_key`, `levelsOf_shut_keyColon`, `levelsOf_open_keyColon`, `colon_key_line`, `keyColon_of_keyFrames0`, `keyColon_of_keyStay0`, `keyFrames_of_flowClosed_colon` take `KeyKept` (P1 HELD: seven statements, each proof one line shorter).  `ColonKey`'s last side, `flowKey_fold_step`'s, `flowKeyOn_fold_step`'s and the flow gap's `flowClose` read `∃ l, … ∧ l ≠ s_prep.line ∧ s_prep.simpleKey.pos.line = l`; `ColonOwed`'s `?` side reads `… ∧ (key at the `:` ∨ none possible ∨ key on the `?`'s line)`.  `keyColon_of_colonKey` splits on the key saved at the `:` first, then on the cleared key, and reads `KeyKept` off the two refusals.  The `:` that saves its own key (`colonOpen_of_frames0` and under it) keeps the strong premise: there the key is at the `:` and `KeyKept` is the strong premise.  No scanner change; no new carrier.
+
+**The reading.**  `?⏎ a:`, `?⏎ ::`, `?⏎ a: b⏎: c`, `- ?⏎   a: b⏎  : c`, `?⏎ a:⏎ b:`, `? a: b⏎  c: d` clear; `? a⏎: b` clears as before.  `? a⏎ b: c` and `? - a⏎  b: c` stop and the parser refuses both.  Generated strings and pins: see Gates.  `P287.g1` 622.
+
+**(1), priced.**  `?⏎: :`, `?⏎: -`, `?⏎: ?`: the `:` at the mapping level's column behind a `?` is read `explicitEmpty` then `emptyKeyNode` (item 618), and `colon_step` parks `pendingMapValue` with `h_close` over `TBlockNode (n + 1) .blockOut`.  A compact collection on the `:`'s line is no `TBlockNode`.  The `-` / `?` parks carry `TBlockIndented`, which has it.  The honest route is a `:` park of the explicit value's kind (`TBlockIndented n .blockOut`), taken only where the `:` stands at its level's column with no key saved — one more constructor of `TPendingNodeF`, or `pendingKey` reused.  Not built.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | `h_nek` only feeds `scanValueClearKey s = s` | HELD (seven statements) |
+| P2 | the weaker premise suffices | HELD (`KeyKept.clearKey`) |
+| P3 | `ColonKey`'s `?` escape is the cause | HELD |
+| P4 | the 9 clear; corpus 622 | HELD |
+| P5 | dead census +2, no other pin | HELD |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pin: `DeadDeclarationCensus` population 14865 → 14867 (thm +1, def +1), unreached +2, A-campaign 1661 → 1663, A-orphan 88 unchanged; no other pin moved (P5 HELD).  Generated strings, length 5, once, in a scratch file (item 745: 11 / 2 / 8 / 5195): 7 / 2 / 3 / 5195, of which 5192 behind a tab (P4 HELD: the 9 clear); the 15 that are not: the flow collection as a key (6), the indicator on a `:` park's line (6), `: !⏎-`, `- ! :`, `- !⇥:`.  Length 4 unchanged.  Axioms: `KeyKept.clearKey`: `propext`, `Quot.sound`; `colon_key_line`: the standard three; `keyColon_of_colonKey`, `keyColon_of_keyFrames0`, `keyColon_of_keyStay0`, `flowKeyOn_fold_step`: those and the `native_decide` axioms they carried.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  The indicator on a `:` park's line (priced above).  The flow collection as a key (`- [a]: b`, `:⏎[]:`).  `: !⏎-`, `- ! :`.  The tab stops (the tab lane's).  `a: &x⏎b: *x`, `&a⇥b`.  No statement over all inputs.
+
+**NEXT — the flow collection as a key, then the explicit value's park.**  (1) `- [a]: b` / `- []:` (`flow: the base close`) and `:⏎[]:` (`flow open: under the floor or behind a tab`) PRICED, then PAID: item 749.  (2) The `:` park of the explicit value's kind (`?⏎: - a`).  (3) `a: &x⏎b: *x`.  (4) The gaps' residues sized against a statement over all inputs.
+
 ### Item 748 (2026-12-19)
 
 **The indentation behind the seed's two steps PROVED (`P748.indent`): when the plain scalar's stop is right of the `-`, the state behind the scalar has the `-`'s column as its indentation.  This is the first of the four scanner debts of `P738.Bridge3`; no tab site closes.  Test file, `DOCS.md` and one declared gap (747, another branch); no library edit; no pin moved.**
