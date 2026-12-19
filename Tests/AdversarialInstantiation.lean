@@ -37724,9 +37724,14 @@ def owedClearB (sc p : ScannerState) (c : Char) : Bool :=
     (sc.offset == 0 || !P269.nodeLastB sc) &&
       (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || P165.entryLastB sc || baseB sc ||
         sc.col == 0 || p.col + sc.offset != sc.col + p.offset) else
-    (match levelsOf p with | l :: _ => l == (⟨p.col, c == '-'⟩ : FrameLevel) | [] => false) &&
+    ((match levelsOf p with | l :: _ => l == (⟨p.col, c == '-'⟩ : FrameLevel) | [] => false) &&
       (sc.col == 0 || p.col + sc.offset != sc.col + p.offset) &&
-      (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || P165.entryLastB sc)
+      (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || P165.entryLastB sc)) ||
+    -- item 729: the sequence at its key's column, `SeqAtResidue` refuted
+    (c == '-' && decide (sc.currentIndent ≤ p.currentIndent) &&
+      (match levelsOf p with | l :: _ => l == FrameLevel.map p.col | [] => false) &&
+      !P269.nodeLastB sc && !P278.propB sc && decide ((p.col : Int) + 1 < sc.col) &&
+      (sc.col == 0 || p.col + sc.offset != sc.col + p.offset))
 lemma owedClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     (hp : scanNextToken_preprocess sc = .ok (some (p, c))) (h : owedClearB sc p c = true) :
     ¬ IndicatorOwed sp sc p c := by
@@ -37753,22 +37758,50 @@ lemma owedClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
   · rename_i hr
     simp only [decide_eq_true_eq] at hr
     simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, Bool.not_eq_true'] at h
-    obtain ⟨⟨ht, hw⟩, hs⟩ := h
-    rintro (⟨hlt, -⟩ | ⟨-, hno | hrun | ⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl, h_e⟩⟩)
-    · exact hr hlt
-    · apply hno
-      split at ht
-      · rename_i l ks hlv; exact ⟨ks, by rw [hlv, eq_of_beq ht]⟩
-      · cases ht
-    · obtain ⟨h1, h2⟩ := stayRun_offsets hrun (L4YAML.Proofs.TabIndentBridge.preprocess_input hp)
-      rcases hw with hw | hw
-      · exact h1 hw
-      · exact hw h2
-    · rcases hs with ((hs | hs) | hs) | hs
-      · rw [h_floor.1] at hs; cases hs
-      · rw [nextIsSep_of h_sep] at hs; cases hs
-      · exact h_nl (P269.nodeLast_of hs)
-      · exact h_e (P165.entryLast_iff_B.mpr hs)
+    rcases h with ⟨⟨ht, hw⟩, hs⟩ | ⟨⟨⟨⟨⟨⟨hc, hkeep⟩, hm⟩, hnl⟩, hpl⟩, hcol⟩, hw⟩
+    · have htop : ∃ ks, levelsOf p = (⟨p.col, c == '-'⟩ : FrameLevel) :: ks := by
+        split at ht
+        · rename_i l ks hlv; exact ⟨ks, by rw [hlv, eq_of_beq ht]⟩
+        · cases ht
+      have hns : ¬ SeqAt sc p c := by
+        rintro ⟨rfl, -, ks', hk'⟩
+        obtain ⟨ks, hk⟩ := htop
+        rw [hk] at hk'
+        exact absurd (congrArg FrameLevel.isSeq (List.cons.inj hk').1) (by simp)
+      rintro (⟨hlt, -⟩ | ⟨-, ⟨hno, -⟩ | ⟨-, hrun | ⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl, h_e⟩⟩ | ⟨hsa, -⟩⟩)
+      · exact hr hlt
+      · exact hno htop
+      · obtain ⟨h1, h2⟩ := stayRun_offsets hrun (L4YAML.Proofs.TabIndentBridge.preprocess_input hp)
+        rcases hw with hw | hw
+        · exact h1 hw
+        · exact hw h2
+      · rcases hs with ((hs | hs) | hs) | hs
+        · rw [h_floor.1] at hs; cases hs
+        · rw [nextIsSep_of h_sep] at hs; cases hs
+        · exact h_nl (P269.nodeLast_of hs)
+        · exact h_e (P165.entryLast_iff_B.mpr hs)
+      · exact hns hsa
+    · subst hc
+      have hkeep := of_decide_eq_true hkeep
+      have hcol := of_decide_eq_true hcol
+      have hmap : ∃ ks, levelsOf p = FrameLevel.map p.col :: ks := by
+        split at hm
+        · rename_i l ks hlv; exact ⟨ks, by rw [hlv, eq_of_beq hm]⟩
+        · cases hm
+      have hsa : SeqAt sc p '-' := ⟨rfl, hkeep, hmap⟩
+      rintro (⟨hlt, -⟩ | ⟨-, ⟨-, hns⟩ | ⟨⟨ks', hk'⟩, -⟩ | ⟨-, h_last | h_pl | h_col | hrun⟩⟩)
+      · exact hr hlt
+      · exact hns hsa
+      · obtain ⟨ks, hk⟩ := hmap
+        rw [hk] at hk'
+        exact absurd (congrArg FrameLevel.isSeq (List.cons.inj hk').1) (by simp)
+      · exact P269.not_nodeLast_of hnl h_last
+      · rw [P278.prop_iff, hpl] at h_pl; cases h_pl
+      · omega
+      · obtain ⟨h1, h2⟩ := stayRun_offsets hrun (L4YAML.Proofs.TabIndentBridge.preprocess_input hp)
+        rcases hw with hw | hw
+        · exact h1 hw
+        · exact hw h2
 
 /-- The `%` step off a successful step, decided (item 722): the scanner's own structural dispatch at a
 line's start that is no document marker. -/
@@ -38308,8 +38341,8 @@ def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P1
 -- item 723: the second property of a run is the frames' producer's (`props_step_props`): 10 of the
 -- 11 clear; `&a⏎*a` (an alias behind a property: no derivation) stays
 -- item 725: the scalar key behind a property run is `propColonKey_of_content`'s off `PropAhead`: all 5 clear
-def g1 : Bool := corpus == [("clear", 616),
-  ("indicator -: no level of its kind at its column", 4), ("flow: the base close", 1),
+-- item 729: the first `-` at its key's column opens the sequence level (`seqAt_of_frames0`): all 4 clear
+def g1 : Bool := corpus == [("clear", 620), ("flow: the base close", 1),
   ("content: under the floor or behind a tab", 2),
   ("content: at or left of the top level", 1), ("content: property or alias", 1),
   ("indicator -: at its level behind a separator", 1), ("colon: self-saved behind a separator", 1)]
@@ -38327,7 +38360,7 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   stop "a:\n? b" == "indicator ?: at its level behind a separator" &&
   clearB "- - a" && clearB "- ? a" && clearB "a:\n  - b" && clearB "- - a\n  - b" && clearB "- a:\n    - b" &&
   stop "a: - b" == "indicator -: right of the top level on a `:` park's or a property's line" &&
-  stop "a:\n- b" == "indicator -: no level of its kind at its column" &&
+  clearB "a:\n- b" && clearB "a:\n- b\n- c" &&
   clearB "? a\n: b" && clearB "a:\n  b\n: c" && clearB "? - a\n: b" &&
   clearB ": a" && clearB "...\n: a" && clearB "- : a" && clearB "a\n...\n: b\n...\nc" &&
   clearB "---\n: a" && clearB "--- a\n---\n: b" &&
@@ -38337,6 +38370,17 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "&x a" && clearB "&x !t a" && stop "&a\n*a" == "content: property or alias" &&
   clearB "%YAML 1.2\n---\na" && clearB "%TAG !e! x\n--- !e!a b\n...\n%YAML 1.2\n---\nc"
 #guard g1 && g2
+-- item 729, rows of mine: the sequence at its key's column clears behind a `key:` park on a later line,
+-- nested, across a flow collection, behind an empty entry and behind a comment; it still stops behind
+-- a `?` or a `:` one column left of the park (`SeqAtResidue`'s `-` park side), behind a property, and
+-- at the key that ends the sequence
+#guard clearB "a:\n- b:\n  - c\n- d" && clearB "a:\n  b:\n  - c" && clearB "- a:\n  - b" &&
+  clearB "a:\n- [b,\n  c]\n- d" && clearB "a:\n-\n- b" && clearB "a:\n# c\n- b" &&
+  stop "?\n- a\n: b" == "indicator -: no level of its kind at its column" &&
+  stop ":\n- a" == "indicator -: no level of its kind at its column" &&
+  stop "? a\n:\n- b" == "indicator -: no level of its kind at its column" &&
+  stop "a: &x\n- b" == "indicator -: no level of its kind at its column" &&
+  stop "a:\n- b\nc: d" == "content: the key's side"
 end P287
 
 namespace P705

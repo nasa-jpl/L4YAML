@@ -359,8 +359,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-19 (item 727): `levelsOf` reads the scanner's walk: `frameOf`, `WalkKept` and its `Decidable`
 -- instance (def +3), the walk and frame lemmas under them and `P727h`'s two (thm +21) come in
 -- (unreached +24, A-campaign +24).
+-- 2026-12-19 (item 729): the sequence level opened at its key's column: `SeqAt`, `SeqAtResidue` (def +2),
+-- `reverse_eq_getLast_cons`, `stack_split`, `levelsOf_dash_at_map`, `seqAtOpen_of_park`, `seqAt_of_frames0`
+-- (thm +5) come in (unreached +7, A-campaign +7).
 def expectedDeadCensus : String :=
-  "population=14805 thm=10744 def=2655 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6442 thm=4607 A-campaign=1616 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
+  "population=14812 thm=10749 def=2657 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6449 thm=4612 A-campaign=1623 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
