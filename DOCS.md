@@ -62232,9 +62232,9 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 | P2 | generalize over the entries' route; one new lemma | HELD (`colon_of_landing` replaces the root's proof, `colonOpen_of_park` is new) |
 | P3 | `? :` is not that side | HELD: the checker's |
 | P4 | 12 / 26 / 1 / 6 clear, corpus 622 | HELD |
-| P5 | dead census +2 | see Gates |
+| P5 | dead census +2 | HELD; three other guards moved, not predicted |
 
-**Gates.**  GATES_PLACEHOLDER
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins, all population counts: `DeadDeclarationCensus` population 14860 → 14862 (thm +2), unreached +2, A-campaign 1656 → 1658, A-orphan 88 unchanged (P5 HELD).  Not predicted: `ProducerDerivation` corrHyp 773 → 775; `DispatchPrice` stepHolders 2381 → 2383, TYPED edge 48 → 49, SURF edge 33 → 34, preprocess decls 373 → 375; `ParkGapWidth` preprocess holders 373 → 375, edge 30 → 31 — the two new lemmas hold the preprocess step, `colonOpen_of_park` with both correspondences.  Axioms: `colon_of_landing`, `colonOpen_of_park`, `rootColon_of_landing`, `colonOpen_of_frames0`: `propext`, `Classical.choice`, `Quot.sound` and the `native_decide` axioms of the dispatchers' `_full_prod` lemmas (`dispatchBlockValue_full_prod`; for `colonOpen_of_frames0` also the `-` and `?` ones), as before.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **Not done.**  The 38 length-5 stops above, by shape.  The tab stops (the tab lane's).  Item 737's three corpus inputs (`a: &x⏎b: *x`, `&a⇥b`, `- [a]: b`).  `SeqAtResidue`'s `-`-left side (item 741).  No statement over all inputs.
 
