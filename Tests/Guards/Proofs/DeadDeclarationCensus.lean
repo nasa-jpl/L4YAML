@@ -356,8 +356,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `props_step_props`, `underRun_landing`, `PropUnderRun.landing` (thm +6) in (unreached +11, A-campaign +11).
 -- 2026-12-18 (item 725): the scalar key behind a property run brings `PropAheadFree`, `PropAhead` (def +2)
 -- and `scanSeed_propAhead`, `propAhead_of_prop` (thm +2) in (unreached +4, A-campaign +4).
+-- 2026-12-19 (item 727): `levelsOf` reads the scanner's walk: `frameOf`, `WalkKept` and its `Decidable`
+-- instance (def +3), the walk and frame lemmas under them and `P727h`'s two (thm +21) come in
+-- (unreached +24, A-campaign +24).
 def expectedDeadCensus : String :=
-  "population=14781 thm=10723 def=2652 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6418 thm=4586 A-campaign=1592 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
+  "population=14805 thm=10744 def=2655 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6442 thm=4607 A-campaign=1616 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
