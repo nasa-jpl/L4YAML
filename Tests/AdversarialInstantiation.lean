@@ -44850,6 +44850,185 @@ def testSteps (state : IO.Ref TestCollector) : IO Unit := do
   check state "P738 G1 the bridge by steps on the four rosters: one row, no exception" P738.g1
   check state "P738 G2 the bridge by steps on 19608 generated inputs: 28 with the text hypotheses, 0 exceptions" P738.g2
 end P738Test
+namespace P740
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.PreprocessProduction
+open P724 (Dash DashSeed)
+
+/-! Item 740: the block entry's step on the seed, both ends (`entry`): behind a `-` the dispatcher
+takes as a block entry, the next state stands at the surface position behind that `-`.  The
+library's `dispatchBlockEntry_full_prod` reads the step; item 738 priced it as missing. -/
+
+/-- The preprocess stop stands where `skipToContent` stopped. -/
+lemma pre_corr {sc s s0 : ScannerState} {c : Char} {q : SurfPos}
+    (h : scanNextToken_preprocess sc = .ok (some (s, c))) (hs : skipToContent sc = .ok s0)
+    (hq : ScannerSurfCorr s0 q) : ScannerSurfCorr s q := by
+  unfold scanNextToken_preprocess at h
+  simp only [bind, Except.bind, pure, Except.pure, hs] at h
+  repeat' split at h
+  all_goals first | (cases h; done) | skip
+  all_goals
+    have h := Except.ok.inj h; injection h with h
+    obtain ⟨h1, -⟩ := Prod.mk.inj h; subst h1
+    refine L4YAML.Proofs.ScanStrictCoupling.closeStaleExplicitKey_corr _ q
+      (L4YAML.Proofs.StructureCoupling.saveSimpleKey_corr _ q ?_)
+  · have h2 := L4YAML.Proofs.StructureCoupling.unwindIndents_corr_exact s0 q hq (↑s0.col)
+    exact ⟨h2.chars_from, h2.col_eq, h2.end_eq, h2.input_prefix, h2.indent_cols_nonneg, h2.line_col⟩
+  · exact hq
+
+/-- A step whose preprocess stops at a block-entry `-` outside a flow collection is the entry's. -/
+lemma step_entry {sc s s1 : ScannerState} {rest : List Char}
+    (hq : scanNextToken_preprocess sc = .ok (some (s, '-')))
+    (hc : isBlockEntryCandidate s = true) (hf : s.inFlow = false)
+    (hcorr : ScannerSurfCorr s ⟨'-' :: rest, s.col⟩)
+    (h : scanNextToken sc = .ok (some s1)) : ScannerSurfCorr s1 ⟨rest, s.col + 1⟩ := by
+  have hpk : s.peek? = some '-' := L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
+  have hS : scanNextToken_dispatchStructural s '-' = .ok none := by
+    have h1 : atDocumentStart s = false := by
+      cases hd : atDocumentStart s
+      · rfl
+      · obtain ⟨-, -, h1, -⟩ := atDocumentStart_decompose hd
+        simp only [isBlockEntryCandidate, h1] at hc
+        exact absurd hc (by decide)
+    have h2 : atDocumentEnd s = false := by
+      cases hd : atDocumentEnd s
+      · rfl
+      · obtain ⟨-, h0, -, -⟩ := atDocumentEnd_decompose hd
+        rw [peekAt_zero_corr s _ hcorr '-' rest rfl] at h0; cases h0
+    simp [scanNextToken_dispatchStructural, hf, h1, h2, pure, Except.pure]
+  unfold scanNextToken at h
+  simp only [bind, Except.bind, pure, Except.pure, hq, hS] at h
+  generalize hs2 : (if s.allowDirectives = true then
+    { s with allowDirectives := false, documentEverStarted := true } else s) = s2 at h
+  have h2 : s2.inFlow = false ∧ isBlockEntryCandidate s2 = true ∧ s2.peek? = some '-' ∧
+      ScannerSurfCorr s2 ⟨'-' :: rest, s.col⟩ := by
+    split at hs2 <;> subst hs2
+    · exact ⟨hf, hc, hpk, ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix,
+        hcorr.indent_cols_nonneg, hcorr.line_col⟩⟩
+    · exact ⟨hf, hc, hpk, hcorr⟩
+  obtain ⟨hf2, hc2, hpk2, hcorr2⟩ := h2
+  have hF : ∀ x, scanNextToken_dispatchFlowIndicators s2 '-' = .ok (some x) → False := by
+    intro x hx
+    unfold scanNextToken_dispatchFlowIndicators at hx
+    simp only [bind, Except.bind, pure, Except.pure] at hx
+    split at hx
+    · cases hx
+    · simp only [show ('-' == '[') = false by decide, show ('-' == ']') = false by decide,
+        show ('-' == '{') = false by decide, show ('-' == '}') = false by decide,
+        show ('-' == ',') = false by decide, Bool.false_eq_true, ↓reduceIte] at hx
+      cases hx
+  have hB0 : scanNextToken_dispatchBlockIndicators s2 '-' = .ok none → False := by
+    intro hx
+    unfold scanNextToken_dispatchBlockIndicators at hx
+    simp only [bind, Except.bind, pure, Except.pure, hf2, hc2] at hx
+    simp only [show ('-' == '-' && !false && true) = true by decide, ↓reduceIte] at hx
+    split at hx <;> cases hx
+  have hB1 : ∀ x, scanNextToken_dispatchBlockIndicators s2 '-' = .ok (some x) →
+      ScannerSurfCorr x ⟨rest, s.col + 1⟩ := by
+    intro x hx
+    obtain ⟨sp', hl, -, hx'⟩ :=
+      L4YAML.Proofs.StreamAccum.dispatchBlockEntry_full_prod s2 _ hcorr2 hpk2 hx
+    cases hl
+    exact hx'
+  repeat' split at h
+  all_goals first
+    | (cases h; done)
+    | exact (hF _ ‹_›).elim
+    | exact (hB0 ‹_›).elim
+    | (cases h; exact hB1 _ ‹_›)
+
+variable {input : String}
+
+/-- **The block entry's step on the seed, both ends.** -/
+lemma entry {s s1 : ScannerState}
+    (hq : scanNextToken_preprocess (P711.seed input) = .ok (some (s, '-')))
+    (hc : isBlockEntryCandidate s = true)
+    (h : scanNextToken (P711.seed input) = .ok (some s1)) :
+    ∃ sp rest, SLDocumentPrefix ⟨input.toList, 0⟩ sp ∧ sp.col = 0 ∧
+      (skipSep sp).chars = '-' :: rest ∧ Dash (skipSep sp) ∧
+      ScannerSurfCorr s1 ⟨rest, (skipSep sp).col + 1⟩ := by
+  obtain ⟨sp, _, hcorr, hcol, hpre⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
+  obtain ⟨s0, hs0, p0, p1⟩ := P718.pre_ok hq
+  obtain ⟨m, sw, sp', hstar, hcm, hws, _, hcorr', hpk⟩ :=
+    skipToContent_col0_prod (P711.seed input) sp s0 hcorr hcol hs0
+  have hq0 : s0.peek? = some '-' := by
+    rw [← p0]; exact L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
+  have hsw : sp' = sw := by
+    rcases hpk with h | h
+    · exact h
+    · rw [h] at hq0; cases hq0
+  subst hsw
+  have hhd := peek_eq_head_of_corr hcorr'
+  rw [hq0] at hhd
+  obtain ⟨cs, col⟩ := sp'
+  cases cs with
+  | nil => simp at hhd
+  | cons c rest =>
+    simp only [List.head?_cons, Option.some.injEq] at hhd
+    subst hhd
+    have hmore : s0.offset < s0.inputEnd := by
+      have hq1 := hq0
+      unfold ScannerState.peek? at hq1
+      split at hq1
+      · assumption
+      · cases hq1
+    have hr : rest.head? = s.peekAt? 1 := by
+      rw [← advance_peek_of_corr s0 '-' rest col hcorr' hmore,
+        L4YAML.Proofs.ScannerPlainContent.advance_peek_eq_peekAt_one _ _ hq0, p1]
+    have hsk : skipSep m = ⟨'-' :: rest, col⟩ := by
+      rw [gstar_sswhite_skip hws, skipSep_stop (by simp [SepStop])]
+    have hcs := pre_corr hq hs0 hcorr'
+    have hcol' : s.col = col := hcs.col_eq.symm
+    subst hcol'
+    have hfl : s.inFlow = false := by
+      have h1 := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hq
+      have h2 : (P711.seed input).flowLevel = 0 := by
+        simp only [P711.seed]; split
+        · rw [consumeBOM_flowLevel]; rfl
+        · rfl
+      simp only [ScannerState.inFlow, h1]
+      exact decide_eq_false (by rw [h2]; omega)
+    refine ⟨m, rest, ?_, hcm, by rw [hsk], ?_, by rw [hsk]; exact step_entry hq hc hfl hcs h⟩
+    · generalize (⟨input.toList, 0⟩ : SurfPos) = s0 at hpre ⊢
+      cases hpre with
+      | comments _ _ h₁ => exact .comments _ _ (GStar_trans h₁ hstar)
+      | bom _ _ _ h₁ => exact .bom _ _ _ (GStar_trans h₁ hstar)
+    · rw [hsk]
+      refine ⟨rest, rfl, ?_⟩
+      intro d hd
+      rw [hr] at hd
+      simpa [isBlockEntryCandidate, hd] using hc
+/-- [preB, preB & step ok, of those: one byte, one column, same line behind a `-`; preB & step not ok] -/
+def tally (rows : List String) : List Nat := Id.run do
+  let mut r := [0,0,0,0].toArray
+  for i in rows do
+    let f : List Bool := match scanNextToken_preprocess (P711.seed i), scanNextToken (P711.seed i) with
+      | .ok (some (s, c)), .ok (some s1) =>
+        let p := c == '-' && isBlockEntryCandidate s
+        [p, p, p && s1.offset == s.offset + 1 && s1.col == s.col + 1 && s1.line == s.line &&
+          (P728.restOf s).head? == some '-' && P728.restOf s1 == (P728.restOf s).tail, false]
+      | .ok (some (s, c)), _ => let p := c == '-' && isBlockEntryCandidate s; [p, false, false, p]
+      | _, _ => [false, false, false, false]
+    r := (r.zip f.toArray).map fun (n, b) => if b then n + 1 else n
+  return r.toList
+
+/-- G1: the rosters: wherever the seed stops at a block-entry `-`, the step succeeds and the next
+state stands one byte and one column behind it, on its line. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map tally ==
+  [[22, 22, 22, 0], [102, 102, 102, 0], [57, 57, 57, 0], [3445, 3445, 3445, 0]]
+
+/-- G2: the same on item 736's 19608 inputs. -/
+def g2 : Bool := tally P736.inputs == [19608, 19608, 19608, 0]
+end P740
+namespace P740Test
+def testEntry (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P740 G1 the block entry's step on the seed, both ends, on the four rosters: 0 exceptions" P740.g1
+  check state "P740 G2 the same on 19608 generated inputs: 0 exceptions" P740.g2
+end P740Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -45595,6 +45774,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P734Test.testLine state
   P736Test.testBridge state
   P738Test.testSteps state
+  P740Test.testEntry state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state

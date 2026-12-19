@@ -376,7 +376,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `scanValue_walk_flow`, `scanKey_walk_flow`, `structural_some_col`, `dispatchBlock_flow_elim`,
 -- `walkKept_of_flow_step`): population +22 (thm +20, def +2), unreached +22, A-campaign +7, D-test-only +15.
 def expectedDeadCensus : String :=
-  "population=14856 thm=10784 def=2666 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6493 thm=4647 A-campaign=1652 A-orphan=88 C-api=1244 D-test-only=526 B-roster=3071 thm=2811 cluster-roots=1450"
+  "population=14856 thm=10784 def=2666 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6493 thm=4647 A-campaign=1652 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
