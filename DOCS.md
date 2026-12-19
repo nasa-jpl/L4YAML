@@ -62012,3 +62012,32 @@ Rows of mine: clear behind a `key:` park on a later line, nested (`a:⏎  b:⏎ 
 **Gates.**  Full `lake build` green (2673 jobs, 9 standing warnings).  No pin moved.  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (one more declared gap, 735), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene`, `dead-census -- --check` pass; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65580 of 65580 (two new checks); suiterunner 869 / 0 / 151; eventscore 347 / 358.  No proof in the item, so no axiom profile to report; `Bridge` is a `def`.
 
 **NEXT — what the three steps before the state consumed.**  `Bridge` cannot be proved from `∃ sp', ScannerSurfCorr s' sp'`.  (1) State, for the plain scalar's step alone, a correspondence that relates both ends: from `ScannerSurfCorr sc sp` and the step's success, a position `sp'` with `ScannerSurfCorr s' sp'` and `sp.chars = text ++ sp'.chars`, where `text` is tied to the emitted scalar's value when the scalar is on one line; test it by run on the 557 `firstB` states (the twin reads the input between the token's offset and the state's) before any proof, and read `collectPlainScalarLoop_corr`'s proof to price whether its induction already carries the split.  (2) The same for the block entry's step (`-` consumed, column plus one) and for the seed's first step (the document prefix).  (3) Only then `Bridge`.  The three hypotheses this item added are each a grammar-side widening, to be taken after `Bridge`: the carriage return in `P734.Line` / `P732.Tail`, a tab between the `-` and the scalar in `P734.At`, other scalar characters in `Line`.
+
+### Item 737 (2026-12-19)
+
+**The 7 accepted corpus inputs that still stop PRICED by input (`P737.stops`): 2 are refused by the parser (outside the language), 3 stop behind a property run whose node is empty, 1 behind a tab after a property, 1 at the base close of a compact flow key.  Test file only; no library edit.**
+
+**The mandate.**  Item 735's NEXT (1): "The 7 single corpus stops by cause (`P287.g1`'s labels …), each PAID or recorded as outside the language: item 737."  This item prices them; none is paid here.
+
+**Predictions.**  None were written before the reading (a protocol slip; the reading is reported unscored).  Item 723 had already recorded `&a⏎*a` as refused by the parser.
+
+**The reading** (`P737.stops`, each with `P287.firstStop`'s label and `parseYaml`'s verdict).
+
+| input | first stop | parser | class |
+|---|---|---|---|
+| `&a⏎*a` | content: property or alias | refuses | outside the language |
+| `!a!⇥b` | content: under the floor or behind a tab | refuses | outside the language |
+| `a: &x⏎b: *x` | content: at or left of the top level | accepts | empty node behind a property run |
+| `- &a⏎- *a` | indicator `-`: at its level behind a separator | accepts | empty node behind a property run |
+| `? &a⏎: *a` | colon: self-saved behind a separator | accepts | empty node behind a property run |
+| `&a⇥b` | content: under the floor or behind a tab | accepts | tab behind a property |
+| `- [a]: b` | flow: the base close | accepts | compact flow key |
+
+So 5 inputs are owed, in 3 causes.  The largest: a property run whose node is empty, closed by a step at or left of its park (a later key, a `-`, a `:`).  The property park has no closing route on `TBlockIndented.empty`-with-properties at those three steps; the `?` / `-` parks gained theirs in items 699 and 700.
+
+**Gates.**  No pin moved; no library declaration added.  adversarialinstantiation, full build and the text gates as reported in the PR.
+
+**Not done.**  Nothing is paid.  The two refused inputs are scanner-accepted: the capstone's premise must exclude them (they are not in `ExactSurfaceLanguage`), which is not stated anywhere yet.
+
+**NEXT — the empty node behind a property run.**  (1) The property park closed on an empty node by a later key, `-` or `:` at or left of it (`a: &x⏎b: *x`, `- &a⏎- *a`, `? &a⏎: *a`): PRICED on generated rows, then PAID on the pattern of items 699 / 700: item 739.  (2) `&a⇥b` and `- [a]: b`.  (3) The gaps' residues sized against a statement over all inputs.
+

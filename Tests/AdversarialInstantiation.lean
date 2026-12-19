@@ -38801,6 +38801,32 @@ example {sc s' : ScannerState} (b : ScanBundle sc) (h : scanNextToken sc = .ok (
     (h1 : 1 ≤ sc.flowLevel) : WalkKept sc s' := walkKept_of_flow_step b h h1
 end P735
 
+/-! **Priority 737 (item 737): the 7 accepted corpus inputs that still stop, by input.**
+Each with `P287.firstStop`'s label and whether `parseYaml` accepts it.  Two are refused by the parser
+and so stand outside the capstone's language; three stop at a step behind a property run whose node is
+empty (a key, a `-`, a `:` at or left of the park); one behind a tab after a property; one at the base
+close of a compact flow key. -/
+namespace P737
+open L4YAML L4YAML.Scanner
+def parses (r : String) : Bool := match L4YAML.TokenParser.parseYaml r with | .ok _ => true | .error _ => false
+def stops : List (String × String × Bool) :=
+  (P113.allRows ++ P118.extraRows ++ P135.extraRows).filterMap fun r =>
+    if (scan r).toOption.isSome then
+      let l := P287.firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
+      if l == "clear" then none else some (r, l, parses r)
+    else none
+#guard stops ==
+  [("- [a]: b", "flow: the base close", true),
+   ("!a!\tb", "content: under the floor or behind a tab", false),
+   ("a: &x\nb: *x", "content: at or left of the top level", true),
+   ("&a\tb", "content: under the floor or behind a tab", true),
+   ("&a\n*a", "content: property or alias", false),
+   ("- &a\n- *a", "indicator -: at its level behind a separator", true),
+   ("? &a\n: *a", "colon: self-saved behind a separator", true)]
+-- 5 of the 7 are in the parser's language; 3 of those 5 stand behind a property run with an empty node
+#guard (stops.filter (·.2.2)).length == 5
+end P737
+
 namespace P702
 /-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
 def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (danglingNodePos? sc).isSome
