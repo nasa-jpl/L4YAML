@@ -42954,6 +42954,218 @@ def testBody (state : IO.Ref TestCollector) : IO Unit := do
   check state "P726 G1 the twin of DashTab on the four rosters: 1 row, refused with the tab constructor" P726.g1
   check state "P726 G2 the twin on six refused inputs and four accepted neighbours" P726.g2
 end P726Test
+namespace P728
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.PreprocessProduction L4YAML.Proofs.PreprocessIndentStable
+open L4YAML.Proofs.LandingTab L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+
+/-! Item 728: the scanner's side of the landing at every state.  A state standing at a surface
+position, refused at the landing with the tab constructor, reads `LandTab` there
+(`land_of_refused`); a state reached through block-level steps stands at one (`landTab_of_reach`).
+What stands before the state (item 726's `-` and word) is not read here. -/
+
+/-- The end of a line: white space, an optional comment, a break. -/
+def LineEnd (a b : SurfPos) : Prop :=
+  ∃ w c, GStar SSWhite a w ∧ GOpt SCNbCommentText w c ∧ SBBreak c b
+
+/-- A line refused for its tab under the indentation `ci`: spaces, a tab at a column not past `ci`
+(or no block open), white space, then a character that is not white, a `#` or a break. -/
+def TabStopAt (ci : Int) (sp : SurfPos) : Prop :=
+  ∃ sx sw c, SIndent (sx.col - sp.col) sp sx ∧ (ci < 0 ∨ (sx.col : Int) ≤ ci) ∧
+    sx.chars.head? = some '\t' ∧ GStar SSWhite sx sw ∧ sw.chars.head? = some c ∧ c ≠ '#' ∧
+    isLineBreakBool c = false ∧ isWhiteSpaceBool c = false ∧ (ci < 0 → streamTabNext c = false)
+
+/-- The surface reading of a state refused at the landing: line ends, then a line refused for its
+tab under the state's indentation. -/
+def LandTab (sc : ScannerState) (sp : SurfPos) : Prop :=
+  ∃ sp_mid, GStar LineEnd sp sp_mid ∧ TabStopAt sc.currentIndent sp_mid
+
+lemma ws_error {sc : ScannerState} {sp : SurfPos} {e : ScanError}
+    (hcorr : ScannerSurfCorr sc sp) (h : skipToContentWs sc = .error e) :
+    TabStopAt sc.currentIndent sp := by
+  obtain ⟨j, sx, hind, hcx⟩ := skipSpaces_corr sc sp hcorr
+  obtain ⟨sw, hws, hcw⟩ := skipWhitespace_corr _ sx hcx
+  unfold skipToContentWs at h
+  dsimp only [] at h
+  repeat' split at h
+  all_goals first | cases h | skip
+  rename_i _ hcond _ htab _ c hne hpk hlb hnx
+  rw [skipSpaces_currentIndent] at hcond hnx
+  have hj : sx.col - sp.col = j := by have := (P716.indent_chars hind).2; omega
+  refine ⟨sx, sw, c, hj ▸ hind, ?_, ?_, hws, ?_, fun hc => hne hc, by simpa using hlb,
+    skipWhitespace_peek_not_ws _ c hpk, ?_⟩
+  · rw [hcx.col_eq]
+    simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hcond
+    exact hcond.imp (·.2) id
+  · rw [← peek_eq_head_of_corr hcx]; exact htab
+  · rw [← peek_eq_head_of_corr hcw]; exact hpk
+  · intro htop
+    simpa [streamTabNext, htop] using hnx
+
+/-- Every refusal of the landing, from any state: line ends, then a line refused for its tab. -/
+lemma loop_error {sc : ScannerState} {sp : SurfPos} {e : ScanError} {fuel : Nat}
+    (hcorr : ScannerSurfCorr sc sp) (h : Scanner.skipToContentLoop sc fuel = .error e) :
+    LandTab sc sp := by
+  induction fuel generalizing sc sp with
+  | zero => unfold Scanner.skipToContentLoop at h; cases h
+  | succ fuel' ih =>
+    unfold Scanner.skipToContentLoop at h
+    dsimp only [] at h
+    split at h
+    · rename_i e' hws
+      exact ⟨sp, .nil _, ws_error hcorr hws⟩
+    · rename_i s1 hok_ws
+      obtain ⟨sp_ws, hstar_ws, hcorr_ws⟩ := skipToContentWs_ok_corr sc sp s1 hcorr hok_ws
+      obtain ⟨sp_cmt, hopt_cmt, hcorr_cmt, _⟩ := skipToContentComment_corr s1 sp_ws hcorr_ws
+      split at h
+      · rename_i c hpeek
+        split at h
+        · rename_i hlb
+          obtain ⟨sp_brk, h_break, -, hcorr_brk⟩ :=
+            consumeNewline_break_prod (skipToContentComment s1) sp_cmt c hcorr_cmt hpeek hlb
+          have h_le : LineEnd sp sp_brk := ⟨sp_ws, sp_cmt, hstar_ws, hopt_cmt, h_break⟩
+          have h_ind : (consumeNewline (skipToContentComment s1)).indents = sc.indents := by
+            rw [consumeNewline_indents, skipToContentComment_preserves_indents,
+              skipToContentWs_preserves_indents sc s1 hok_ws]
+          have h_ci := currentIndent_of_indents_eq h_ind
+          split at h
+          · obtain ⟨m, h1, h3⟩ := ih (corr_of_simpleKeyAllowed_update true hcorr_brk) h
+            have h_ci' : ({ consumeNewline (skipToContentComment s1) with simpleKeyAllowed := true } :
+                ScannerState).currentIndent = sc.currentIndent := h_ci
+            exact ⟨m, .cons _ _ _ h_le h1, by rw [h_ci'] at h3; exact h3⟩
+          · obtain ⟨m, h1, h3⟩ := ih hcorr_brk h
+            exact ⟨m, .cons _ _ _ h_le h1, by rw [h_ci] at h3; exact h3⟩
+        · cases h
+      · cases h
+
+/-- **The scanner's side at every state**: a state standing at `sp`, refused at the landing with
+the tab constructor, reads `LandTab` there. -/
+lemma land_of_refused {sc : ScannerState} {sp : SurfPos} {e : ScanError}
+    (hcorr : ScannerSurfCorr sc sp) (h : scanNextToken sc = .error e) (hk : e.ctorIdx = 0)
+    (hs : P711.siteOf sc = .land) : LandTab sc sp := by
+  have hp : scanNextToken_preprocess sc = .error e := by
+    unfold P711.siteOf at hs
+    unfold scanNextToken at h
+    cases hq : scanNextToken_preprocess sc with
+    | error e' => rw [hq] at h; rw [show e' = e by simpa [bind, Except.bind] using h]
+    | ok o =>
+      rw [hq] at h hs
+      cases o with
+      | none => cases h
+      | some p =>
+        obtain ⟨sp', c⟩ := p
+        dsimp only [] at hs
+        repeat' split at hs
+        all_goals cases hs
+  exact loop_error hcorr (P713.pre_error hp hk)
+
+/-- The states reached from the seed through block-level steps. -/
+inductive Reach0 (input : String) : ScannerState → Prop where
+  | seed : Reach0 input (StreamBridge.scanSeed input)
+  | step {a b : ScannerState} : Reach0 input a → scanNextToken a = .ok (some b) → b.flowLevel = 0 →
+      Reach0 input b
+
+/-- A state reached through block-level steps stands at a surface position of the input. -/
+lemma reach_corr {input : String} {sc : ScannerState} (h : Reach0 input sc) :
+    sc.flowLevel = 0 ∧ SDepth0 ⟨input.toList, 0⟩ sc ∧ ScanBundle sc := by
+  induction h with
+  | seed => exact ⟨(StreamBridge.scanSeed_depth0 input).1, (StreamBridge.scanSeed_depth0 input).2.2⟩
+  | step _ hok h0 ih => exact ⟨h0, SDepth0.step hok ih.1 h0 ih.2.2 ih.2.1, ih.2.2.step hok⟩
+
+lemma seed_eq (input : String) : P711.seed input = StreamBridge.scanSeed input := by
+  unfold P711.seed StreamBridge.scanSeed; rfl
+
+/-- **Item 711's landing site through block-level steps**: the refused state reads `LandTab` at a
+surface position where it stands. -/
+lemma landTab_of_reach {input : String} {sc : ScannerState} {e : ScanError}
+    (hr : Reach0 input sc) (h : scanNextToken sc = .error e) (hk : e.ctorIdx = 0)
+    (hs : P711.siteOf sc = .land) : ∃ sp, ScannerSurfCorr sc sp ∧ LandTab sc sp := by
+  obtain ⟨-, ⟨_, _, _, _, sp, -, -, -, -, hc, -⟩, -⟩ := reach_corr hr
+  exact ⟨sp, hc, land_of_refused hc h hk hs⟩
+
+lemma reach_of_reach0 {input : String} {sc : ScannerState} (h : Reach0 input sc) :
+    P711.Reach (P711.seed input) sc := by
+  induction h with
+  | seed => rw [seed_eq]; exact .refl
+  | step _ hok _ ih => exact .step ih hok
+
+/-! The executable twin of `LandTab` (not proved equal to it). -/
+
+/-- The characters from the state's byte offset. -/
+def restOf (sc : ScannerState) : List Char := Id.run do
+  let mut n := 0
+  let mut l := sc.input.toList
+  while n < sc.offset do
+    match l with
+    | c :: r => n := n + c.utf8Size; l := r
+    | [] => break
+  return l
+
+def stopB (ci : Int) (col : Nat) (l : List Char) : Bool :=
+  match l.dropWhile (· == ' ') with
+  | '\t' :: r =>
+    (ci < 0 || ((col + (l.takeWhile (· == ' ')).length : Nat) : Int) ≤ ci) &&
+      (match r.dropWhile isWhiteSpaceBool with
+        | c :: _ => c != '#' && !isLineBreakBool c
+        | [] => false)
+  | _ => false
+
+def landTabB (ci : Int) : Nat → Nat → List Char → Bool
+  | 0, _, _ => false
+  | f + 1, col, l =>
+    stopB ci col l ||
+    (let r := l.dropWhile isWhiteSpaceBool
+     let r := match r with | '#' :: t => t.dropWhile (fun c => !isLineBreakBool c) | _ => r
+     match r with
+     | '\r' :: '\n' :: t => landTabB ci f 0 t
+     | '\n' :: t => landTabB ci f 0 t
+     | '\r' :: t => landTabB ci f 0 t
+     | _ => false)
+
+def twinAt (i : String) (sc : ScannerState) : Bool :=
+  landTabB sc.currentIndent (i.length + 1) sc.col (restOf sc)
+
+/-- Landing refusals with the tab constructor; those the twin holds at; those whose states are all
+at flow level 0. -/
+def lands (rows : List String) : Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut ok := 0; let mut blk := 0
+  for i in rows do
+    if let some sc := P711.lastOf i then
+      if P711.siteOf sc == .land then
+        n := n + 1
+        if twinAt i sc then ok := ok + 1
+        if (P166.statesOf i).all (·.flowLevel == 0) then blk := blk + 1
+  return (n, ok, blk)
+
+/-- G1: the 423 landing refusals of the four rosters: the twin holds at each, each is reached
+through block-level steps. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map lands ==
+  [(7, 7, 7), (416, 416, 416), (0, 0, 0), (0, 0, 0)]
+
+/-- States, constructor, landing site, `currentIndent`, the twin, item 726's twin. -/
+def rd (i : String) : Nat × Nat × Bool × Int × Bool × Bool :=
+  let st := P166.statesOf i
+  match st.getLast? with
+  | some sc => (st.length, (match scanNextToken sc with | .error e => e.ctorIdx | .ok _ => 99),
+      P711.siteOf sc == .land, sc.currentIndent, twinAt i sc, P726.dashTabB i.toList)
+  | none => (0, 0, false, 0, false, false)
+
+/-- G2: item 726's six refused inputs are all refused at the landing on the third step, under the
+`-`'s column; `k:⏎⇥- a` and `- a # c⏎⏎⇥- b` read the twin and are not item 726's; `- a⏎ ⇥b` scans. -/
+def g2 : Bool := ["- a\n\t- b", "- a\n\tb", " - a\n \tb", "- ab\n\tc", "# c\n- a\n\tb", " - a\n\t b",
+    "k:\n\t- a", "- a # c\n\n\t- b", "- a\n \tb"].map rd ==
+  [(3, 0, true, 0, true, true), (3, 0, true, 0, true, true), (3, 0, true, 1, true, true),
+    (3, 0, true, 0, true, true), (3, 0, true, 0, true, true), (3, 0, true, 1, true, true),
+    (3, 0, true, 0, true, false), (3, 0, true, 0, true, false), (3, 99, true, 0, false, false)]
+end P728
+namespace P728Test
+def testLand (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P728 G1 the twin of LandTab at the 423 landing refusals of the four rosters, all block-level" P728.g1
+  check state "P728 G2 item 726's six refused inputs are landings on the third step under the dash's column" P728.g2
+end P728Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -43693,6 +43905,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P721Test.testSteps state
   P724Test.testCut state
   P726Test.testBody state
+  P728Test.testLand state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
