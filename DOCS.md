@@ -62182,3 +62182,34 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 **Gates.**  Full build 2676 jobs, 9 warnings (as before).  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (one declared gap, 741), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65587 of 65587; suiterunner 869 / 0 / 151; eventscore 347 / 358.
 
 **NEXT —** compose the two steps on the seed and tie the text, by proving: (1) `P740.entry` then `P742.word` (the state behind the `-` is outside a flow collection; `Dash` gives that the character behind the `-` is not `#`), giving the surface positions of `s1`, the stop and `s2` from the seed's hypotheses alone; (2) under `P738.textB`'s reading stated on those positions (only spaces from `sp1` to the stop; letters, digits, spaces and tabs from the stop to `sp'`), `SSeparateLines 0 sp1 sp` is a run of spaces and `SNsPlain 0 .blockIn sp g` with the white run is the start of item 734's `Line`.  State (2) on surface positions only, instantiate it on item 738's 28 inputs and on `- a⏎ b⏎⇥c` (two lines, must be outside) before the proof.  Then the third step: item 728's `landTab_of_reach` at `s2`, into `Bridge3`.
+
+### Item 744 (2026-12-19)
+
+**The seed's two steps COMPOSED with the text as a hypothesis on surface positions (`P744.two`): behind the first block-entry `-`, spaces, a letter or digit, then letters, digits, spaces and tabs up to the surface position of the state behind the plain scalar.  No tab site closes; the text hypothesis is not yet derived from the input, and the line's end and the third step are not read.  Test file, `DOCS.md` and one declared gap (743, another branch); no library edit; no pin moved.**
+
+**The mandate.**  Item 742's NEXT: "compose the two steps on the seed and tie the text, by proving: (1) `P740.entry` then `P742.word` [...] (2) under `P738.textB`'s reading stated on those positions [...] `SSeparateLines 0 sp1 sp` is a run of spaces and `SNsPlain 0 .blockIn sp g` with the white run is the start of item 734's `Line`.  State (2) on surface positions only, instantiate it on item 738's 28 inputs and on `- a⏎ b⏎⇥c` [...] before the proof."  (1) followed.  Departure on (2): the proof does not cut `SSeparateLines` and `SNsPlain` down; the text hypotheses, stated on the surface positions of the three states, give the characters directly, and uniqueness of a state's surface position does the rest.  `P742.word` is used only for the existence of the two positions.
+
+**Predictions** (written before any Lean of the item ran).  P1 `two` is proved, test side, no library edit, in at most 120 lines; no new cause.  P2 the proof uses neither `SNsPlain` nor `SSeparateLines` from `P742.word`.  P3 it needs one fact item 740 does not give: the state behind the `-` is outside a flow collection.  P4 by run, wherever the two steps hold with the text (by byte offsets), the input behind the `-` is one or more spaces, a letter or digit, then letters, digits, spaces and tabs up to the second state's offset: 0 exceptions; at least 28 inputs.  P5 `- a⏎ b⏎⇥c` meets the two steps and not the text.  P6 standard axioms plus inherited library `native_decide` sites; none in this item's proofs.
+
+**The statement.**  `P744.two`: if the seed's preprocess stops at `(s, '-')` with `isBlockEntryCandidate s`, the seed's step gives `s1`, the preprocess of `s1` stops at `(p, c)` with `c.isAlphanum`, the step of `s1` gives `s2`, and (A) wherever `s1` stands at `x` and `p` at `y`, `x.chars` is spaces then `y.chars`, (B) wherever `p` stands at `y` and `s2` at `z`, `y.chars = c :: (W ++ z.chars)` with `W` of letters, digits, spaces and tabs (`Text W`), then there are `sp`, `a`, `W`, `z` with `SLDocumentPrefix ⟨input.toList, 0⟩ sp`, `sp.col = 0`, `P724.Dash (skipSep sp)`, `(skipSep sp).chars = '-' :: (replicate (a + 1) ' ' ++ c :: (W ++ z.chars))`, `Text W` and `ScannerSurfCorr s2 z`.  Every index is a scanner state or a surface position.  It is item 734's `At` up to the state `s2`, without the line's end and without `Tail`.
+
+**The reading.**
+- By run, before the proof: the two steps hold at 8, 3, 17 and 282 rows of the four rosters and at 6325 generated inputs; with the text (by byte offsets) at 3, 1, 14, 63 rows and 1863 inputs; the input reads the shape at each; 0 exceptions.  `- a⏎ b⏎⇥c` meets the steps and not the text; `- a⏎⇥b`, `- a b⏎⇥c`, `-  a⇥⏎⇥c` meet both.
+- The proof (about 105 lines): `step_entry_flow` (the block entry's step keeps the flow level: `dispatchBlockIndicators_preserves_flowLevel`); `two` (`P740.entry`, then `P742.word` for the positions of the stop and of `s2`; `Dash` gives that the character behind the `-` is blank, so it is not `#` and the run of spaces is not empty).
+- What it does not say.  (i) Hypotheses (A) and (B) are on surface positions; the instrument's text is on byte offsets of the input.  Nothing proved ties the two: a lemma reading the characters between two states' surface positions off the input's bytes is missing.  (ii) The line's end behind `z` and item 734's `Tail`: they come from the third step.
+- No arm stuck; no new cause.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | about 105 lines |
+| P2 | HELD | only the two positions are taken from `word` |
+| P3 | HELD | `step_entry_flow` |
+| P4 | HELD | 0 exceptions; 1863 generated inputs |
+| P5 | HELD | |
+| P6 | HELD | `two`: the standard three, 13 sites under `scanPlainScalar_prod` and 2 under `dispatchBlockEntry_full_prod`; `step_entry_flow`: the standard three |
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gaps 741, 743), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65590 of 65590; suiterunner 869 / 0 / 151; eventscore 347 / 358.
+
+**NEXT —** the third step and the bridge, by proving: (1) at `s2` of `P744.two`, refused at the landing with the tab constructor, item 728's `land_of_refused` gives `LandTab` at `z`; state what `LandTab` at `z` plus `Text W` gives of item 734's `Line` and `Tail` (the line's end, the gap lines, the tab-led line not past the `-`'s column, which needs `s2.currentIndent` to be the `-`'s column), instantiate it on item 738's 28 inputs before the proof; (2) discharge (A) and (B) from `P738.textB`: a lemma that the characters between the surface positions of two states of one input are the input's characters between their byte offsets.  Then `P738.Bridge3`.
