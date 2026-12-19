@@ -61601,3 +61601,75 @@ The one left is `&a⏎*a`: the scanner takes the alias behind the property acros
 **Not done.**  The property before a key on a `-` / `?` park's line, behind another property, and behind a finished node.  The 4 `-` at a key's column, the compact flow key (1), 5 single stops, `&a⏎*a`.  No statement over all inputs.
 
 **NEXT — the 11 that still stop.**  (1) The `-` at a key's column (4; item 715's option 1).  (2) The 6 single stops and the compact flow key, read one by one; `&a⏎*a` is outside the language and is to be recorded as such.  Then the statement over all inputs: `FramesColonGap`'s fields proved, not walked.
+
+### Item 726 (2026-12-19)
+
+**The second cut of route A PROVED at one line shape (`P726.body_end`, `entries_end`), and with it `P726.outside`: no member reads `DashTab`.  No tab site of item 711 is closed: the scanner's side is not proved.  Test file, `DOCS.md` no library edit; no pin moved.**
+
+**The mandate.**  Item 724's NEXT: "(1) State what an entry's body (`TBlockIndented q.col .blockIn` behind the `-`) reads when its first line holds a one-line plain scalar and the next line is tab-led at a column the body's indentation does not reach: the body ends at that line start, in every derivation. Test on `- a⏎⇥- b`, `- a⏎⇥b` (refused) against `- a⏎ ⇥b`, `- a⏎  b` (accepted, the statement must not hold) before any proof. (2) Then the resumption [...] (3) `Cut` restated with the rest of the derivation, as (2) needs it."  Steps (1) and (2) are done here, in one item, because (1) alone gives no statement about membership; (3) was not needed (`entries_end` takes the sequence from item 724's `docCut`, not from `Cut`).
+
+**Predictions** (written before any Lean of the item ran).  P1 the body ends at the tab line's start in every derivation, on the grammar alone, no arm stuck.  P2 under 350 lines; one edit to item 724's `seed`; no library edit.  P3 the twin holds at 1 to 5 roster rows, `- a⏎⇥- b` among them, each refused with the tab constructor.  P4 twin and constructor 0 at `- a⏎⇥- b`, `- a⏎⇥b`, ` - a⏎ ⇥b`, `- ab⏎⇥c`; not twin and accepted at `- a⏎ ⇥b`, `- a⏎  b`, `- a⏎⇥# c`, `- a⏎⇥`.  P5 proved as written.  P6 the scanner's side not proved; no pin moves; standard axioms; no `native_decide` in a proof.
+
+**The statement.**  `Bar j L`: the line `L` is `j` spaces, a tab, white space, then a character that is not white, `#` or a break.  `At q L`: the stop `q` is a `-`, one or more spaces, a non-empty word of letters and digits, a line feed, then `L` with `Bar j L` for some `j ≤ q.col`.  `DashTab input`: a document prefix ends at column 0 at `sp` and `At (skipSep sp) L`.  Every index is a surface position or a count of characters of the input.
+
+**The reading.**
+- `body_end`: a `TBlockIndented n c` started in the `-`'s line (`Mid`) at a space, with `Bar j L` and `j ≤ n`, ends at `⟨L, 0⟩`.  Its arms: the compact sequence and compact mapping fail (the line holds no `-`, `?`, `:`), the empty body fails (the body starts at a space, not the line feed), the node is a plain scalar of the line: `mid_plain` shows no continuation line of indentation above `j` starts at `L` (`bar_no_prefix`), and no empty line does (`lead_no_empty`).  Axioms: `propext`, `Quot.sound`.
+- `entries_end`: the sequence at the `-`'s column has one entry and ends at `⟨L, 0⟩` (`bar_no_seq`: no entry starts at `L`, whose indentation is followed by a space or a tab).
+- `inv`, `outside`: a stream derivation stands before a dead stop (item 716), before the `-` (item 724), or at `⟨L, 0⟩`, where no document suffix or `---` starts; none of the three is the end of the input.
+- Premises: `body_end`, `entries_end` and the arm at `⟨L, 0⟩` spend none of `TopTabOk`, `NoTabAt`, `LaterColonAt`.  `outside` calls item 716's `any` on the dead-stop arm, which spends `TopTabOk` there as in item 716.
+- `- a⏎ ⇥b` is not `DashTab` (`j = 1 > 0`): its tab line is a continuation of the scalar, and it is accepted.
+
+**Limits.**  (a) The scanner's side is not proved: no lemma takes a refusal of a `P711.Reach` state to `DashTab`, so `ScansAtTab .land` and `.dash` are as open as before.  (b) The entry's line is one word of letters and digits; `- a b⏎⇥c`, `- 'a'⏎⇥b`, `- a: b⏎⇥c`, a comment behind the word, a second entry before the tab line are not covered.  (c) Only the first `-` of the first document, as in item 724.  (d) The twin `dashTabB` is not proved equal to `DashTab`.
+
+**Tests.**  `P726.g1`: the twin holds at 1 row of the four rosters, `- a⏎⇥- b`, refused with constructor 0.  `P726.g2`: twin and constructor 0 at `- a⏎⇥- b`, `- a⏎⇥b`, ` - a⏎ ⇥b`, `- ab⏎⇥c`, `# c⏎- a⏎⇥b`, ` - a⏎⇥ b`; not twin and scanned at `- a⏎ ⇥b`, `- a⏎  b`, `- a⏎⇥# c`, `- a⏎⇥`.  The twin was run on these before any proof.  `dashTab_probe`, `probe_outside`: `- a⏎⇥- b` reads `DashTab` and is outside the language, by proof.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | no arm stuck; `body_end` spends no premise |
+| P2 | REFUTED on size | 608 lines against 350: the grammar has no lemma that a plain scalar, a separator or a comment run stays in a line, so each is proved here (`mid_*`, `lead_*`); the one edit to item 724 (`seed_at`) and no library edit held |
+| P3 | HELD | 1 row |
+| P4 | HELD | |
+| P5 | HELD | |
+| P6 | HELD | |
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  Axioms of `P726.outside`, `probe_outside`, `entries_end`: `propext`, `Classical.choice`, `Quot.sound`; of `body_end`: `propext`, `Quot.sound`; no `native_decide` in a proof.  Item 724's `seed` is now a corollary of `seed_at` (same statement).  Gates green: theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, census dashboard, scripts ledger, hygiene (0 sorries), dead census; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65569/65569; suite runner 869 / 0 / 151; event score 347/358.
+
+**NEXT — the scanner's side of `DashTab`.**  (1) State what a `P711.Reach` state refused with the tab constructor at the landing with a block sequence open gives on the surface, for the reach of three steps that `- a⏎⇥- b` takes (entry, scalar, landing), and test whether it is `DashTab` on the 2 roster landings with a block open and on item 726's six refused inputs, before any proof; `- a⏎⇥b` is refused inside the scalar's scan, not at the landing, and is read separately.  (2) Then widen `At`'s line from one word to what `mid_plain` already carries (any one-line plain scalar), stated and tested on `- a b⏎⇥c` first.
+
+### Item 728 (2026-12-19)
+
+**The scanner's side of the landing PROVED at every state with a surface position (`P728.land_of_refused`), and for every state reached through block-level steps (`P728.landTab_of_reach`): the refused state reads `LandTab`.  `LandTab` is not `DashTab`: what stands before the state is not read, so `P711.ScansAtTab .land` is not closed past the seed.  Item 726's claim that `- a⏎⇥b` is refused inside the scalar's scan is REFUTED by the run.  Test file, `DOCS.md` and one declared gap (727, an open PR); no library edit; no pin moved.**
+
+**The mandate.**  Item 726's NEXT: "(1) State what a `P711.Reach` state refused with the tab constructor at the landing with a block sequence open gives on the surface, for the reach of three steps that `- a⏎⇥- b` takes (entry, scalar, landing), and test whether it is `DashTab` on the 2 roster landings with a block open and on item 726's six refused inputs, before any proof; `- a⏎⇥b` is refused inside the scalar's scan, not at the landing, and is read separately.  (2) Then widen `At`'s line [...]".  Step (1) is done, stated for every state rather than for three steps; its last clause was wrong (below).  Step (2) is not started.
+
+**Predictions** (written before any Lean of the item ran).  P1 `land_of_refused` for every state with a surface position, under 120 lines, on item 713's lemmas, no library edit.  P2 a state reached through block-level steps has a surface position, from `SDepth0.step` and `ScanBundle.step`, under 40 lines; flow collections not covered.  P3 the twin holds at each of the 423 landing refusals of the rosters.  P4 of item 726's six refused inputs, only those with an indicator on the tab line are landings on the third step; the 5 others are refused on the second step at the content site.  P5 `k:⏎⇥- a` reads `LandTab` under `currentIndent` 0 and is not `DashTab`.  P6 `LandTab` does not by itself give `DashTab`; the history is not proved; no pin moves; standard axioms; no `native_decide` in a proof.
+
+**The statement.**  `LineEnd a b`: white space, an optional comment, a break.  `TabStopAt ci sp`: from `sp` spaces up to `sx`, a tab there, with `ci < 0` or `sx.col ≤ ci`; white space; a character that is not white, `#` or a break (and, when `ci < 0`, not one of `streamTabNext`'s).  `LandTab sc sp`: zero or more `LineEnd`s from `sp`, then `TabStopAt sc.currentIndent`.  The indices are surface positions and one projection of the scanner state (`currentIndent`).  It is item 713's `TabStop` with two changes: the start need not be a line start (the state can stand behind a scalar), and the tab's column is bounded by the state's indentation, which `TabStop` dropped.
+
+**The reading.**
+- `land_of_refused`: `ScannerSurfCorr sc sp`, `scanNextToken sc = .error e`, constructor 0, `siteOf sc = .land` give `LandTab sc sp`.  Axioms: `propext`, `Classical.choice`, `Quot.sound`.
+- `Reach0 input sc`: reached from the seed by steps that end at flow level 0.  `reach_corr`: such a state has the library's `SDepth0` and `ScanBundle`, hence a surface position; `landTab_of_reach` combines the two.  Its axioms are the standard three plus the library's `native_decide` sites under `SDepth0.step` (73 lines of them in `#print axioms`; none is in this item's proofs).
+- A state reached through a flow collection has no surface position by these lemmas.  No roster landing refusal is of that kind (`g1`: 423 of 423 are block-level).
+- **Item 726's six refused inputs are all landings.**  `- a⏎⇥b`, ` - a⏎ ⇥b`, `- ab⏎⇥c`, `# c⏎- a⏎⇥b`, ` - a⏎⇥ b` are refused on the third step at the landing, like `- a⏎⇥- b`: the scalar's scan stops at the line's end and the tab is met by the next step under `currentIndent` = the `-`'s column.  Item 726's NEXT said otherwise from memory, without a run.
+- `k:⏎⇥- a` and `- a # c⏎⏎⇥- b` read the twin of `LandTab` and are not `DashTab` (a mapping; a comment and an empty line behind the word).
+
+**What is still missing for `.land`.**  `LandTab sc sp` says what follows the state.  Membership needs what the grammar reads up to `sp` in every derivation: that `sp` is not inside a production whose indentation the tab line continues.  Item 726 proves that for one shape before `sp` (`-`, one word).  No lemma takes a reached state to such a shape: the library's `SDepth0` gives one derivation of the prefix, not all.
+
+**Tests.**  `P728.g1`: 423 landing refusals with the tab constructor in the four rosters (7, 416, 0, 0); the twin `landTabB` holds at each; each is block-level.  `P728.g2`: the six inputs above, `k:⏎⇥- a`, `- a # c⏎⏎⇥- b` (3 states, constructor 0, landing, `currentIndent` 0 or 1, twin); `- a⏎ ⇥b` scans and is not the twin.  A first twin read the rest of the input by character count and missed 13 rows behind a byte order mark; it reads by byte offset now.  The twin is not proved equal to `LandTab`.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 79 lines |
+| P2 | HELD | 24 lines |
+| P3 | HELD | 423 of 423, after the twin's byte-offset repair |
+| P4 | REFUTED | all six are landings on the third step; none is refused inside the scalar's scan |
+| P5 | HELD | |
+| P6 | HELD in part | `landTab_of_reach` inherits the library's `native_decide` sites; `land_of_refused` is on the standard three |
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  `Scripts/Docs/ClosureLog.lean` declares 727 (an open PR); whichever lands second drops the row.  Gates green: theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, census dashboard, scripts ledger, hygiene (0 sorries), dead census; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65571/65571; suite runner 869 / 0 / 151; event score 347/358.
+
+**NEXT — the shape before the state.**  (1) State, as a predicate on a reached state and its surface position, what item 726's `body_end` needs before a landing: the state stands at the end of a one-line plain scalar that is the whole body so far of a block sequence entry whose `-` is at `currentIndent`.  Test it by run on item 726's six inputs (it must hold) and on `k:⏎⇥- a`, `- a # c⏎⏎⇥- b`, `- a⏎  b⏎⇥c`, `- - a⏎⇥b` (it must not, or item 726's `At` is widened first), before any proof.  (2) Then item 726's `At` restated from the state's position backwards instead of from the stream's prefix forwards, so that `LandTab` supplies its barred line; the one word widened to what `mid_plain` carries.
