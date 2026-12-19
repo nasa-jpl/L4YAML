@@ -38578,6 +38578,75 @@ lemma tracePropKey (tokens : Array (Positioned YamlToken)) (h : scan "&x a: b" =
   P287.trace_of_walk (n := 32) (by native_decide) tokens h
 end P725
 
+/-! **Priority 727 (item 727): `levelsOf` reads the scanner's walk.**  Above a mapping entry the levels
+hold the sequence `sameIndentSequenceOpen` reads open at its column (`frameOf`); `WalkKept` is what a
+step owes where the library does not prove it (the `:`, the steps inside a flow collection).  Read over
+the corpus: where the two readings differ, and where `WalkKept` fails. -/
+namespace P727
+open L4YAML L4YAML.Scanner
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (WalkKept)
+structure Tally where
+  /-- block states (before a step) whose levels are not the stack's entries; the inputs holding one -/
+  differ : Nat := 0
+  inputs : Nat := 0
+  /-- steps off `WalkKept` (preprocessed state against the state after), by the step's character -/
+  moved : List (String × Nat) := []
+  /-- steps inside a flow collection off `WalkKept` (state before against state after) -/
+  flowMoved : Nat := 0
+  steps : Nat := 0
+  deriving Repr, BEq
+def tally (rows : List String) : Tally := Id.run do
+  let mut t : Tally := {}
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      let mut any := false
+      for (pre, post) in sts do
+        t := { t with steps := t.steps + 1 }
+        if P191.lvx post != P191.lv post then
+          t := { t with differ := t.differ + 1 }
+          any := true
+        if pre.flowLevel == 0 then
+          match scanNextToken_preprocess pre with
+          | .ok (some (prep, c)) =>
+            if !decide (WalkKept prep post) then t := { t with moved := P111.bumpS t.moved s!"{c}" }
+          | _ => pure ()
+        else if !decide (WalkKept pre post) then t := { t with flowMoved := t.flowMoved + 1 }
+      if any then t := { t with inputs := t.inputs + 1 }
+    | none => pure ()
+  return t
+def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
+-- the corpus: the readings differ at 11 states of 4 inputs; `WalkKept` fails at 4 steps, each the
+-- first `-` at its key's column; at no `:` and at no step inside a flow collection
+#guard corpus == { differ := 11, inputs := 4, moved := [("-", 4)], flowMoved := 0, steps := 2688 }
+def rows : List String := [
+  "a:\n- b\n- c", "a:\n- b\nc: d", "a:\n- b:\n  - c\n- d", "a:\n- b\n? c", "a:\n  b:\n  - c\n  d: e",
+  "a:\n- [b,\n  c]\n- d", "- a:\n  - b\n  c: d", "a: b\n- c"]
+def levelsAlong (r : String) : List (List (Nat × Bool)) :=
+  match P107.stepsOf r with
+  | some sts => sts.map (fun (pq : ScannerState × ScannerState) => P191.lvx pq.2)
+  | none => []
+-- rows of mine: the sequence level stands from the first `-` at the key's column to the `:` (or `?`)
+-- of the mapping's next key, below the levels opened inside it and across a flow collection
+#guard levelsAlong "a:\n- b\n- c" == [[], [(0, false)]] ++ List.replicate 4 [(0, true), (0, false)]
+#guard levelsAlong "a:\n- b\nc: d" ==
+  [[], [(0, false)]] ++ List.replicate 3 [(0, true), (0, false)] ++ List.replicate 2 [(0, false)]
+#guard levelsAlong "a:\n- b:\n  - c\n- d" ==
+  [[], [(0, false)], [(0, true), (0, false)], [(0, true), (0, false)], [(2, false), (0, true), (0, false)],
+    [(2, true), (2, false), (0, true), (0, false)], [(2, true), (2, false), (0, true), (0, false)],
+    [(0, true), (0, false)], [(0, true), (0, false)]]
+#guard levelsAlong "a:\n- b\n? c" ==
+  [[], [(0, false)], [(0, true), (0, false)], [(0, true), (0, false)], [(0, false)], [(0, false)]]
+#guard levelsAlong "a:\n- [b,\n  c]\n- d" == [[], [(0, false)]] ++ List.replicate 8 [(0, true), (0, false)]
+#guard levelsAlong "- a:\n  - b\n  c: d" ==
+  [[(0, true)], [(0, true)], [(2, false), (0, true)]] ++ List.replicate 3 [(2, true), (2, false), (0, true)] ++
+    List.replicate 2 [(2, false), (0, true)]
+-- `a: b⏎- c` is refused by the scan; over the rows `WalkKept` fails at the first `-` of a sequence at a
+-- key's column, and at the `:` / `?` that ends one
+#guard !(scan "a: b\n- c").toOption.isSome &&
+  tally rows == { differ := 30, inputs := 7, moved := [("-", 8), (":", 3), ("?", 1)], flowMoved := 0, steps := 55 }
+end P727
+
 namespace P702
 /-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
 def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (danglingNodePos? sc).isSome
