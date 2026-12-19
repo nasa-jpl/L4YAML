@@ -38933,7 +38933,9 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
 #guard P287.stop "?\n: :" == "colon: self-saved behind a separator"
 -- item 747: a key on a later line under a pending `?` (`KeyKept`)
 #guard ["?\n a:", "?\n ::", "?\n a: b\n: c", "- ?\n   a: b\n  : c", "? a\n: b"].all P287.clearB
-#eval ["? a\n b: c", "? - a\n  b: c", "?\n a:\n b:", "? a: b\n  c: d"].map fun r => (r, P737.parses r, P287.stop r)
+#guard ["?\n a:\n b:", "? a: b\n  c: d"].all P287.clearB
+-- refused by the parser, so outside the walk's claim: `? a⏎ b: c`, `? - a⏎  b: c`
+#guard !P737.parses "? a\n b: c" && !P737.parses "? - a\n  b: c"
 -- item 743: the `:` on its own line right of a park, and behind a root property
 #guard [":\n :", "? :", "&a\n:", "-\n :", "!\n:", "a:\n  : b", "- :\n  :", "&a\n: b\n: c"].all P287.clearB
 end P739
