@@ -7479,15 +7479,13 @@ a line or a tab (`CompactGuard`, item 685).  Sides to consume. -/
 @[expose] def KeyResidue (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
   OpenFinished sp_start sc ∨ (∃ sp_scan, ScannerSurfCorr sc sp_scan ∧ sp_scan.col = 0 ∧ sc.allowDirectives = false) ∨
     (KeyWhiteRun sc s_prep ∧ CompactGuard sc s_prep) ∨
-    ((s_prep.peek? = some '&' ∨ s_prep.peek? = some '!') ∧ ∃ n sp_p sp_scan ev_p,
-      ScannerSurfCorr sc sp_scan ∧ TCNsProperties n .flowOut sp_p sp_scan ev_p)
+    ((s_prep.peek? = some '&' ∨ s_prep.peek? = some '!') ∧ PropLast sc)
 
 /-- **What the frames' state does not give a later entry's key** (item 679): the scalar on the park's
 own line or behind a tab, or a property before it. -/
 @[expose] def KeyStayResidue (sc s_prep : ScannerState) : Prop :=
   KeyWhiteRun sc s_prep ∨
-    ((s_prep.peek? = some '&' ∨ s_prep.peek? = some '!') ∧ ∃ n sp_p sp_scan ev_p,
-      ScannerSurfCorr sc sp_scan ∧ TCNsProperties n .flowOut sp_p sp_scan ev_p)
+    ((s_prep.peek? = some '&' ∨ s_prep.peek? = some '!') ∧ PropLast sc)
 
 lemma KeyStayResidue.keyResidue {sp_start : SurfPos} {sc s_prep : ScannerState}
     (h : KeyStayResidue sc s_prep) (h_top : ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) :
@@ -7551,10 +7549,10 @@ lemma keyEntryStay_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c
   | pendingDocStart _ _ _ ed h_doc h_floor h_next _ h_mark =>
     exact absurd (levelsOf_nil_of_top h_base h_mono h_mark.2.2.1) h_open
   | pendingContent _ _ sp_gram _ _ h_closable h_run h_gate h_off _ h_last => exact fin h_closable h_run h_gate hS
-  | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next _ _ _ h_tab =>
+  | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next _ _ _ h_tab _ h_pl =>
     by_cases h_pr : c = '&' ∨ c = '!'
     · exact .inr (.inr ⟨by
-        rw [preprocess_some_peek h_pre]; rcases h_pr with rfl | rfl <;> simp, n, sp_p, _, ev_p, h_corr, h_props⟩)
+        rw [preprocess_some_peek h_pre]; rcases h_pr with rfl | rfl <;> simp, h_pl⟩)
     exact opn h_floor h_next
       (fun sp_mid h_ssl => by
         simpa using h_route sp_mid ev_p (TBlockNode.flowInBlock n .blockIn _ _ _ _ ev_p h_sep h_tab
@@ -7655,10 +7653,10 @@ lemma keyEntry_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c : C
   | pendingContent _ _ sp_gram _ _ h_closable h_run _ h_off _ h_last =>
     exact .inr (.inl (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun hn sp h => (h_closable hn sp h).close,
       h_run, h_off, h_last⟩))
-  | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next _ _ h_ent h_tab =>
+  | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next _ _ h_ent h_tab _ h_pl =>
     by_cases h_pr : c = '&' ∨ c = '!'
     · exact .inr (.inl (.inr (.inr (.inr ⟨by
-      rw [preprocess_some_peek h_pre]; rcases h_pr with rfl | rfl <;> simp, n, sp_p, _, ev_p, h_corr, h_props⟩))))
+      rw [preprocess_some_peek h_pre]; rcases h_pr with rfl | rfl <;> simp, h_pl⟩))))
     exact fin (.props n sp_node sp_p ev_o ev_p h_sep h_props h_route
       ⟨fun h => h_pr (.inl h), fun h => h_pr (.inr h), h_star⟩ h_tab) h_floor h_next hS h_ent
   | pendingBlock _ _ n _ _ h_close h_floor h_next _ h_col h_sk =>
@@ -8781,7 +8779,8 @@ level's column; elsewhere, where its park is behind no finished node and off a c
 its landing is right of the top level and at or right of the park's floor. -/
 lemma not_keyOwed {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
-    (h_c : c ≠ '*' ∧ c ≠ '|' ∧ c ≠ '>' ∧ c ≠ '&' ∧ c ≠ '!')
+    (h_c : c ≠ '*' ∧ c ≠ '|' ∧ c ≠ '>')
+    (h_np : c = '&' ∨ c = '!' → ¬ PropLast sc)
     (h_line : s'.line = s_prep.line)
     (h_same : (sc.col = 0 ∨ s_prep.col + sc.offset ≠ sc.col + s_prep.offset) ∨
       (sc.allowDirectives = false ∧ EntryLast sc ∧ s_prep.line ≤ sc.line ∧ ¬ RunTab sc s_prep ∧
@@ -8807,15 +8806,13 @@ lemma not_keyOwed {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     · rcases hg h1 h2 h5 with h | h
       · omega
       · exact h4 h
-  have h_prop : ¬ (s_prep.peek? = some '&' ∨ s_prep.peek? = some '!') := fun h => by
+  have h_prop : ¬ ((s_prep.peek? = some '&' ∨ s_prep.peek? = some '!') ∧ PropLast sc) := fun ⟨h, hpl⟩ => by
     rw [h_pk] at h
-    rcases h with h | h
-    · exact h_c.2.2.2.1 (by simpa using h)
-    · exact h_c.2.2.2.2 (by simpa using h)
-  rintro (h | h | h | h | ⟨h_t, h | ⟨h, -⟩⟩ | ⟨h_nt, h⟩)
+    exact h_np (h.imp (by simp) (by simp)) hpl
+  rintro (h | h | h | h | ⟨h_t, h | h⟩ | ⟨h_nt, h⟩)
   · exact h_c.1 h
   · exact h_c.2.1 h
-  · exact h_c.2.2.1 h
+  · exact h_c.2.2 h
   · exact h h_line
   · rcases h_same with h_same | ⟨-, -, -, -, h5⟩
     · exact h_white h_same h
@@ -8828,15 +8825,15 @@ lemma not_keyOwed {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
       · omega
       · exact h h_last
     rcases h with h | h | h
-    · rcases h with h | h | ⟨h | h | h, -⟩
+    · rcases h with h | h | ⟨h | h | h, hpl, -⟩
       · exact h_of h
       · rcases h.landing h_in with h | h
         · omega
         · exact h_tab h
-      · exact h_c.2.2.2.1 h
-      · exact h_c.2.2.2.2 h
+      · exact h_np (.inl h) hpl
+      · exact h_np (.inr h) hpl
       · exact h_c.1 h
-    · rcases h with h | ⟨_, h_corr, hz, h_nd⟩ | h | ⟨h, -⟩
+    · rcases h with h | ⟨_, h_corr, hz, h_nd⟩ | h | h
       · exact h_of h
       · rcases h_ls with h | h
         · exact h (by rw [← h_corr.col_eq]; exact hz)
@@ -9011,22 +9008,63 @@ lemma colonKey_of_propKey {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c 
     · exact res (.inl hr)
     · exact res (.inr hr)
 
-/-- **`PropColonKey` behind a content step** (item 681): off a property run `colonKey_of_propKey`;
-elsewhere a property leaves the key's state behind its run and any other node `colonKey_of_content`'s. -/
+/-- **What a state promises the scalar behind a property run** (item 725): where its last token is
+a property and `PropOwed` fails at the next content step, that step leaves `ColonKey`. -/
+@[expose] def PropAheadFree (sp_start : SurfPos) (sc : ScannerState) : Prop :=
+  ∀ s_prep c s', scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
+    scanNextToken sc = .ok (some s') → s'.simpleKeyAllowed = false → PropLast sc →
+    ¬ PropOwed sc s_prep s' c → ColonKey sp_start s'
+
+/-- The key's state behind a property run, or `PropAheadFree` (item 725). -/
+@[expose] def PropAhead (sp_start : SurfPos) (sc : ScannerState) : Prop :=
+  PropKey sp_start sc ∨ PropAheadFree sp_start sc
+
+/-- The seed's last token is no property. -/
+lemma scanSeed_propAhead (input : String) : PropAhead ⟨input.toList, 0⟩ (scanSeed input) := by
+  refine .inr fun _ _ _ _ _ _ _ hpl _ => absurd hpl ?_
+  rintro ⟨t, ht, hv⟩
+  have h_tok : (scanSeed input).tokens = ((ScannerState.mk' input).emit .streamStart).tokens := by
+    unfold scanSeed
+    split
+    · exact L4YAML.Proofs.ScannerCorrectness.consumeBOM_preserves_tokens _
+    · rfl
+  rw [h_tok] at ht
+  simp only [ScannerState.emit, Array.back?_push, Option.some.injEq] at ht
+  subst ht
+  cases hv
+
+/-- **`PropColonKey` behind a content step** (items 681, 725): a one-line node leaves the key's state
+(`keyAt_of_content`) unless `KeyOwed`; on `KeyOwed`, the scalar behind a property run leaves it
+(`colonKey_of_propKey`, or the state's own promise) unless `PropOwed`. -/
 lemma propColonKey_of_content {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (hT : TFrames0 sp_start sc) (hA : PropAhead sp_start sc) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : ContentStep s_prep s' c) (h_ok : scanNextToken sc = .ok (some s'))
+    (h_ska : s'.simpleKeyAllowed = false) :
+    PropColonKey sp_start s' ∨
+      (KeyOwed sp_start sc s_prep s' c ∧ (PropLast sc → PropOwed sc s_prep s' c)) := by
+  rcases keyAt_of_content hT h0 h_pre h_c h_ok with h | h
+  · by_cases hp : (c == '&' || c == '!') = true
+    · rw [hp] at h; exact .inl (.inl h)
+    · exact .inl (.inr fun _ _ _ _ => h.elim (fun h => .inl ⟨_, h⟩) (fun h => .inr (.inl ⟨_, h⟩)))
+  · by_cases hpo : PropLast sc → PropOwed sc s_prep s' c
+    · exact .inr ⟨h, hpo⟩
+    · obtain ⟨hpl, hpo⟩ := Classical.not_imp.mp hpo
+      rcases hA with hK | hF
+      · exact .inl (.inr ((colonKey_of_propKey hT hK h0 h_pre h_c h_ok).resolve_right hpo))
+      · exact .inl (.inr (hF _ _ _ h_pre h_c h_ok h_ska hpl hpo))
+
+/-- **`PropAhead` behind a property's step** (item 725): the property leaves the key's state behind
+its run unless `KeyOwed`. -/
+lemma propAhead_of_prop {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
-    (h_c : ContentStep s_prep s' c) (h_ok : scanNextToken sc = .ok (some s')) :
-    PropColonKey sp_start s' ∨
-      (PropKey sp_start sc ∧ PropOwed sc s_prep s' c) ∨
-      (¬ PropKey sp_start sc ∧ KeyOwed sp_start sc s_prep s' c) := by
-  by_cases hK : PropKey sp_start sc
-  · exact (colonKey_of_propKey hT hK h0 h_pre h_c h_ok).imp .inr fun h => .inl ⟨hK, h⟩
-  · rcases keyAt_of_content hT h0 h_pre h_c h_ok with h | h
-    · by_cases hp : (c == '&' || c == '!') = true
-      · rw [hp] at h; exact .inl (.inl h)
-      · exact .inl (.inr fun _ _ _ _ => h.elim (fun h => .inl ⟨_, h⟩) (fun h => .inr (.inl ⟨_, h⟩)))
-    · exact .inr (.inr ⟨hK, h⟩)
+    (h_c : ContentStep s_prep s' c) (h_ok : scanNextToken sc = .ok (some s')) (hc : c = '&' ∨ c = '!') :
+    PropKey sp_start s' ∨ KeyOwed sp_start sc s_prep s' c := by
+  have hp : (c == '&' || c == '!') = true := by rcases hc with rfl | rfl <;> rfl
+  have := keyAt_of_content hT h0 h_pre h_c h_ok
+  rw [hp] at this
+  exact this
 
 /-- **What the fold owes once `K` is `PropColonKey`** (items 658, 681): `FramesKeyGap` at
 `K := PropColonKey`.  The frames behind a `:` are owed only on `ColonOwed`; the key's state is owed
@@ -9048,9 +9086,11 @@ structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop
         ColonOwed ⟨input.toList, 0⟩ sc s_prep) →
       TFrames0 ⟨input.toList, 0⟩ s') ∧
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
-        (PropKey ⟨input.toList, 0⟩ sc ∧ PropOwed sc s_prep s' c) ∨
-          (¬ PropKey ⟨input.toList, 0⟩ sc ∧ KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c)) →
-      s'.simpleKeyAllowed = false → PropColonKey ⟨input.toList, 0⟩ s')
+        KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c ∧ (PropLast sc → PropOwed sc s_prep s' c)) →
+      s'.simpleKeyAllowed = false → PropColonKey ⟨input.toList, 0⟩ s') ∧
+    ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
+        c = '&' ∨ c = '!' → KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c) →
+      PropAheadFree ⟨input.toList, 0⟩ s')
   flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
     Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → PropColonKey ⟨input.toList, 0⟩ sc →
     ScanPrefix input sc →
@@ -9071,19 +9111,20 @@ structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop
   flowClose : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ s' → KR sc →
     (s'.col = 0 ∧ s'.simpleKeyAllowed = false → TFrames0 ⟨input.toList, 0⟩ s') ∧
-    (KS sc → PropColonKey ⟨input.toList, 0⟩ s')
+    (KS sc → PropColonKey ⟨input.toList, 0⟩ s') ∧ PropAheadFree ⟨input.toList, 0⟩ s'
 
 /-- **The key gap at `K := PropColonKey`** (items 658, 681): the implicit key's `:` is
 `keyColon_of_colonKey`'s, the key's state behind a content step `propColonKey_of_content`'s, behind a
 base close the flow key's. -/
 lemma FramesColonGap.framesKeyGap {KR KS : ScannerState → Prop} {input : String}
     (g : FramesColonGap KR KS input) :
-    FramesKeyGap (fun sc => PropColonKey ⟨input.toList, 0⟩ sc ∧ ScanPrefix input sc)
+    FramesKeyGap (fun sc => PropColonKey ⟨input.toList, 0⟩ sc ∧ PropAhead ⟨input.toList, 0⟩ sc ∧
+        ScanPrefix input sc)
       (fun sc => KR sc ∧ ScanPrefix input sc) KS input where
-  seed := ⟨.inr (scanSeed_colonKey input), .seed⟩
-  block := fun sc s' h_ok h0 h0' hD hT ⟨hK, path⟩ => by
-    obtain ⟨h_t, h_k⟩ := g.block sc s' h_ok h0 h0' hD hT hK path
-    refine ⟨fun hdir _ hc hi => ?_, ?_, path.step h_ok⟩
+  seed := ⟨.inr (scanSeed_colonKey input), scanSeed_propAhead input, .seed⟩
+  block := fun sc s' h_ok h0 h0' hD hT ⟨hK, hA, path⟩ => by
+    obtain ⟨h_t, h_k, h_a⟩ := g.block sc s' h_ok h0 h0' hD hT hK path
+    refine ⟨fun hdir _ hc hi => ?_, ?_, ?_, path.step h_ok⟩
     · by_cases hm : ¬ ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ MarkerStep s_prep s'
       · obtain ⟨s_prep, hm⟩ := Classical.not_forall.mp hm
         obtain ⟨c, hm⟩ := Classical.not_forall.mp hm
@@ -9103,23 +9144,31 @@ lemma FramesColonGap.framesKeyGap {KR KS : ScannerState → Prop} {input : Strin
       have ha : s'.simpleKeyAllowed = false := by simpa using ha
       by_cases hc : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
           ContentStep s_prep s' c →
-          (PropKey ⟨input.toList, 0⟩ sc ∧ PropOwed sc s_prep s' c) ∨
-            (¬ PropKey ⟨input.toList, 0⟩ sc ∧ KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c)
+          KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c ∧ (PropLast sc → PropOwed sc s_prep s' c)
       · exact h_k hc ha
       · obtain ⟨s_prep, hc⟩ := Classical.not_forall.mp hc
         obtain ⟨c, hc⟩ := Classical.not_forall.mp hc
         obtain ⟨hp, hc⟩ := Classical.not_imp.mp hc
         obtain ⟨hcs, hc⟩ := Classical.not_imp.mp hc
-        exact (propColonKey_of_content hT h0 hp hcs h_ok).resolve_right hc
-  flowOpen := fun sc s' h h0 h1 hD hT ⟨hK, path⟩ => by
+        exact (propColonKey_of_content hT hA h0 hp hcs h_ok ha).resolve_right hc
+    · by_cases hc : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+          ContentStep s_prep s' c → c = '&' ∨ c = '!' → KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c
+      · exact .inr (h_a hc)
+      · obtain ⟨s_prep, hc⟩ := Classical.not_forall.mp hc
+        obtain ⟨c, hc⟩ := Classical.not_forall.mp hc
+        obtain ⟨hp, hc⟩ := Classical.not_imp.mp hc
+        obtain ⟨hcs, hc⟩ := Classical.not_imp.mp hc
+        obtain ⟨hcp, hc⟩ := Classical.not_imp.mp hc
+        exact .inl ((propAhead_of_prop hT h0 hp hcs h_ok hcp).resolve_right hc)
+  flowOpen := fun sc s' h h0 h1 hD hT ⟨hK, _, path⟩ => by
     obtain ⟨inv, frames, key, slot⟩ := g.flowOpen sc s' h h0 h1 hD hT hK path
     exact ⟨inv, frames, ⟨key, path.step h⟩, slot⟩
   flowStep := fun sc s' h h1 h1' ⟨hR, path⟩ => by
     obtain ⟨key, slot⟩ := g.flowStep sc s' h h1 h1' hR
     exact ⟨⟨key, path.step h⟩, slot⟩
   flowClose := fun sc s' h_ok h1 h0' hD ⟨hR, path⟩ hS => by
-    obtain ⟨h_t, h_k⟩ := g.flowClose sc s' h_ok h1 h0' hD hR
-    refine ⟨h_t, ?_, path.step h_ok⟩
+    obtain ⟨h_t, h_k, h_a⟩ := g.flowClose sc s' h_ok h1 h0' hD hR
+    refine ⟨h_t, ?_, .inr h_a, path.step h_ok⟩
     rcases hS with hS | hS
     · exact h_k hS
     · refine .inr fun s_prep s'' hp his => ?_

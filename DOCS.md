@@ -61556,9 +61556,55 @@ The one left is `&a⏎*a`: the scanner takes the alias behind the property acros
 
 **NEXT — the second cut: the entry's body.**  (1) State what an entry's body (`TBlockIndented q.col .blockIn` behind the `-`) reads when its first line holds a one-line plain scalar and the next line is tab-led at a column the body's indentation does not reach: the body ends at that line start, in every derivation.  Test on `- a⏎⇥- b`, `- a⏎⇥b` (refused) against `- a⏎ ⇥b`, `- a⏎  b` (accepted, the statement must not hold) before any proof.  (2) Then the resumption: from that line start no entry of the sequence and no document marker starts (item 716's `Dead`), which gives the 2 landings with a block open.  (3) `Cut` restated with the rest of the derivation, as (2) needs it.
 
+### Item 725 (2026-12-19)
+
+**The scalar key behind a property run PAID off the scanner's states (`PropAhead`, `PropAheadFree`, `propAhead_of_prop`; `propColonKey_of_content`, `FramesColonGap` restated; `KeyResidue`'s property side is `PropLast`); the 627 accepted inputs PRICED again (`P287.g1`): 616 clear.**
+
+**The mandate.**  Item 723's NEXT (1): "The key behind a property (5: `&x a: b`, `--- !!map⏎a: b`)."  Item 724 is the tab lane's.
+
+**The reading** (before the test side was built).  Two causes.  (a) `FramesColonGap.block` owed the key's state on `(PropKey ∧ PropOwed) ∨ (¬ PropKey ∧ KeyOwed)`: `PropKey` is a `Prop` no scanner state decides, so behind a property the walk could refute neither side; and where `KeyOwed` is refuted the split is not needed (`keyAt_of_content` asks no `¬ PropKey`).  (b) `KeyResidue` / `KeyStayResidue`'s property side asked a property run from any surface position (item 720's defect, here), so the property's own step never left `PropKey` on the walk.
+
+**Predictions** (written before the test side was built).  P1: all 5 clear: 616.  P2: no clear input stops.  P3: 2 defs, 3 lemmas new; dead census population +5.  P4: `- &x a: b` still stops, now at the property.
+
+**What is built.**
+- `KeyResidue` / `KeyStayResidue`'s property side is `(peek = '&' ∨ peek = '!') ∧ PropLast sc` (their producers, the `pendingProps` arms, hold it).  `not_keyOwed` takes a property where the last token is none (`h_np`).
+- `PropAheadFree sp sc`: where `sc`'s last token is a property and `PropOwed` fails at the next content step, that step leaves `ColonKey`.  `PropAhead := PropKey ∨ PropAheadFree`.  It is `K`'s second half in `FramesColonGap.framesKeyGap` (`K := PropColonKey ∧ PropAhead ∧ ScanPrefix`); the seed holds it (`scanSeed_propAhead`).
+- `propColonKey_of_content`: `PropColonKey s' ∨ (KeyOwed ∧ (PropLast sc → PropOwed))`, off `PropAhead sc`.  `propAhead_of_prop`: a property's step leaves `PropKey` or `KeyOwed`.
+- `FramesColonGap.block` owes the key's state on `KeyOwed ∧ (PropLast sc → PropOwed)`, and `PropAheadFree s'` unless the step is a property's with `KeyOwed` refuted; `flowClose` owes `PropAheadFree s'`.
+- The walk: `P278.propB`, `clearB` (a property where the last token is none), `keyOkB` (`PropOwed` refuted behind a property), `aheadB` / `ahead_sound`, `propOwed_of_B`, `propStepClearB`, `AheadObl`.  `P725`: 17 rows of mine; `P725.tracePropKey`: the events of `&x a: b` are a trace, no premise.
+
+**Rule 8.**  `PropAheadFree` is a statement about the scanner's next step (as `ColonKey` is), no index; `KeyResidue` loses its free surface position.
+
+**The reading after** (`P287.g1`).
+
+| first stop | item 723 | item 725 |
+|---|---:|---:|
+| clear to the end | 611 | 616 |
+| content: the key's side | 5 | 0 |
+| indicator -: no level of its kind at its column | 4 | 4 |
+| content: under the floor or behind a tab | 2 | 2 |
+| five rows, one each | 5 | 5 |
+
+`P725`: `&x a: b`, `!t a: b`, `--- !!map⏎a: b`, `&x a:⏎  b`, `a:⏎  &x b: *x`, `&x⏎a: b`, `&x 'a': b`, `&x "a": b`, `&x : b` clear.  Still stopping: a property behind a finished node (`a: b⏎&x c: d`: `ContentStayResidue`); a property on a `-` / `?` park's line or behind another property before a key (`- &x a: b`, `? &x a: b`, `&x !t a: b`: `KeyOwed` at the property is not refuted, so no key's state stands behind it).
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | 616 clear | HELD |
+| P2 | no clear input stops | HELD |
+| P3 | 2 defs, 3 lemmas; population +5 | REFUTED in part — 2 defs, 2 lemmas; +4 (the restated `propColonKey_of_content` took the third lemma's work) |
+| P4 | `- &x a: b` stops at the property | HELD |
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  Pins: `DeadDeclarationCensus` population 14777 → 14781 (thm +2, def +2), unreached 6414 → 6418, A-campaign 1588 → 1592, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2355 → 2356, `scanNextToken_preprocess` decls 367 → 368; `ParkGapWidth` preprocess holders 367 → 368 (`propAhead_of_prop`).  Axioms: `propColonKey_of_content`, `propAhead_of_prop`, `scanSeed_propAhead`, `not_keyOwed`, `FramesColonGap.framesKeyGap`, `P287.gap_of_walk`, `P287.ahead_sound`, `P725.tracePropKey` depend on `propext`, `Classical.choice`, `Quot.sound` and per-call-site `native_decide` axioms only.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  The property before a key on a `-` / `?` park's line, behind another property, and behind a finished node.  The 4 `-` at a key's column, the compact flow key (1), 5 single stops, `&a⏎*a`.  No statement over all inputs.
+
+**NEXT — the 11 that still stop.**  (1) The `-` at a key's column (4; item 715's option 1).  (2) The 6 single stops and the compact flow key, read one by one; `&a⏎*a` is outside the language and is to be recorded as such.  Then the statement over all inputs: `FramesColonGap`'s fields proved, not walked.
+
 ### Item 726 (2026-12-19)
 
-**The second cut of route A PROVED at one line shape (`P726.body_end`, `entries_end`), and with it `P726.outside`: no member reads `DashTab`.  No tab site of item 711 is closed: the scanner's side is not proved.  Test file, `DOCS.md` and one declared gap (725, an open PR); no library edit; no pin moved.**
+**The second cut of route A PROVED at one line shape (`P726.body_end`, `entries_end`), and with it `P726.outside`: no member reads `DashTab`.  No tab site of item 711 is closed: the scanner's side is not proved.  Test file, `DOCS.md` no library edit; no pin moved.**
 
 **The mandate.**  Item 724's NEXT: "(1) State what an entry's body (`TBlockIndented q.col .blockIn` behind the `-`) reads when its first line holds a one-line plain scalar and the next line is tab-led at a column the body's indentation does not reach: the body ends at that line start, in every derivation. Test on `- a⏎⇥- b`, `- a⏎⇥b` (refused) against `- a⏎ ⇥b`, `- a⏎  b` (accepted, the statement must not hold) before any proof. (2) Then the resumption [...] (3) `Cut` restated with the rest of the derivation, as (2) needs it."  Steps (1) and (2) are done here, in one item, because (1) alone gives no statement about membership; (3) was not needed (`entries_end` takes the sequence from item 724's `docCut`, not from `Cut`).
 
@@ -61588,6 +61634,6 @@ The one left is `&a⏎*a`: the scanner takes the alias behind the property acros
 | P5 | HELD | |
 | P6 | HELD | |
 
-**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  Axioms of `P726.outside`, `probe_outside`, `entries_end`: `propext`, `Classical.choice`, `Quot.sound`; of `body_end`: `propext`, `Quot.sound`; no `native_decide` in a proof.  Item 724's `seed` is now a corollary of `seed_at` (same statement).  `Scripts/Docs/ClosureLog.lean` declares 725 (an open PR); whichever lands second drops the row.  Gates green: theorem keyword, import closure, reflection index, doc graphs, closure log (712 entries, 4 gaps), serialization proofs, gate vocabulary, pack births, census dashboard, scripts ledger, hygiene (0 sorries), dead census; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65569/65569; suite runner 869 / 0 / 151; event score 347/358.
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  Axioms of `P726.outside`, `probe_outside`, `entries_end`: `propext`, `Classical.choice`, `Quot.sound`; of `body_end`: `propext`, `Quot.sound`; no `native_decide` in a proof.  Item 724's `seed` is now a corollary of `seed_at` (same statement).  Gates green: theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, census dashboard, scripts ledger, hygiene (0 sorries), dead census; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65569/65569; suite runner 869 / 0 / 151; event score 347/358.
 
 **NEXT — the scanner's side of `DashTab`.**  (1) State what a `P711.Reach` state refused with the tab constructor at the landing with a block sequence open gives on the surface, for the reach of three steps that `- a⏎⇥- b` takes (entry, scalar, landing), and test whether it is `DashTab` on the 2 roster landings with a block open and on item 726's six refused inputs, before any proof; `- a⏎⇥b` is refused inside the scalar's scan, not at the landing, and is read separately.  (2) Then widen `At`'s line from one word to what `mid_plain` already carries (any one-line plain scalar), stated and tested on `- a b⏎⇥c` first.
