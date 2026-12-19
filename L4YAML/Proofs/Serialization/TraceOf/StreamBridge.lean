@@ -5914,16 +5914,11 @@ lemma resumeStay_of_finished {sp_start sp_block sp_scan sp_gram : SurfPos}
   · exact .inr ⟨_, hcorr_prep, h_ws, h_col⟩
 
 /-- **What the frames' state does not give a `-` / `?` at its level's column** (item 689): the
-indicator across white space from a finished node, on the node's line, or an open park that is not a
-`-` / `?` park (item 700).  Every position
-is the scanner's. -/
+indicator across white space from a finished node or a park, on its line (item 739: every park
+closes on an empty node, and none is open at a level behind `---`).  Every position is the scanner's. -/
 @[expose] def StayResidue (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
   (∃ sp_scan sp_prep, ScannerSurfCorr sc sp_scan ∧ ScannerSurfCorr s_prep sp_prep ∧
-      GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0) ∨
-    ∃ sp_block sp_scan ev_c m ev, TSLYamlStream sp_start sc sp_block ev_c ev [] ∧ ScannerSurfCorr sc sp_scan ∧
-      TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan c ev_c m ev ∧
-      L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc ∧
-      ¬ NodeLast sc ∧ ¬ EntryLast sc ∧ ¬ PropLast sc
+      GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0)
 
 /-- **The `-` / `?` that resumes a level, off the frames' depth-0 state**: at the top level's column
 (a sequence level for `-`, a mapping level for `?`) behind a finished node the level goes on with the
@@ -5956,13 +5951,15 @@ lemma resumeStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {
   cases hP with
   | noPending _ _ _ _ _ hd => rw [h_dir] at hd; cases hd
   | pendingDocEnd _ _ _ _ _ _ hd => rw [h_dir] at hd; cases hd
-  | pendingDocStart _ _ _ ed h_doc h_floor h_next _ h_mark _ h_ent h_nl h_npl =>
-    exact .inr (.inr ⟨_, _, _, 0, _, hS, h_corr, .docStart ed h_doc, h_floor, h_next, h_nl, h_ent, h_npl⟩)
+  | pendingDocStart _ _ _ ed h_doc h_floor h_next _ h_mark h_neg =>
+    obtain ⟨ks₁, h_sfx⟩ := levelsOf_preprocess_suffix h_pre
+    rw [levelsOf_nil_of_top h_base h_mono (.inl (by omega)), h_top] at h_sfx
+    simp at h_sfx
   | pendingContent _ _ sp_gram _ _ h_closable h_run h_gate h_off _ h_last =>
     rcases resumeStay_of_finished hS h_corr h0 h_base h_mono h_pre h_c hc h_at h_top h_closable h_run
       h_gate h_ls h_nd with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
-    · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
+    · exact .inr ⟨_, _, h_corr, hcp, hw, hcol⟩
   | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next _ _ h_ent h_tab h_nl =>
     rcases resumeStay_of_finished hS h_corr h0 h_base h_mono h_pre h_c hc h_at h_top
       (fun _ sp_mid h => by
@@ -5970,26 +5967,30 @@ lemma resumeStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {
           (TFlowNode.propsEmpty n .flowOut _ _ ev_p h_props) h))
       (GStar.nil _) (fun _ _ => h_next.gate) h_ls h_nd with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
-    · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
+    · exact .inr ⟨_, _, h_corr, hcp, hw, hcol⟩
   | pendingBlock _ _ n _ _ h_close h_floor h_next _ _ _ h_nl =>
     rcases resumeStay_of_finished hS h_corr h0 h_base h_mono h_pre h_c hc h_at h_top
       (fun _ sp_mid h => by simpa using h_close sp_mid [] (.empty _ _ _ _ h))
       (GStar.nil _) (fun _ _ => h_next.gate) h_ls h_nd with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
-    · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
+    · exact .inr ⟨_, _, h_corr, hcp, hw, hcol⟩
   | pendingMapValue _ _ n _ _ h_close h_floor h_next _ h_ent h_nl h_npl =>
-    exact .inr (.inr ⟨_, _, _, n + 1, _, hS, h_corr, .mapValue n _ h_close, h_floor, h_next, h_nl, h_ent, h_npl⟩)
+    rcases resumeStay_of_finished hS h_corr h0 h_base h_mono h_pre h_c hc h_at h_top
+      (fun _ sp_mid h => by simpa using h_close sp_mid [] (TBlockNode.emptyNode (n + 1) .blockOut _ _ h))
+      (GStar.nil _) (fun _ _ => h_next.gate) h_ls h_nd with h | ⟨sp_prep, hcp, hw, hcol⟩
+    · exact .inl h
+    · exact .inr ⟨_, _, h_corr, hcp, hw, hcol⟩
   | pendingKey _ _ n _ _ h_close h_floor h_next _ _ _ h_nl =>
     rcases resumeStay_of_finished hS h_corr h0 h_base h_mono h_pre h_c hc h_at h_top
       (fun _ sp_mid h => by simpa using h_close sp_mid [] (.empty _ _ _ _ h))
       (GStar.nil _) (fun _ _ => h_next.gate) h_ls h_nd with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
-    · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
+    · exact .inr ⟨_, _, h_corr, hcp, hw, hcol⟩
   | pendingBlockContent _ _ sp_gram _ _ _ h_closable _ h_run h_gate h_off _ h_last =>
     rcases resumeStay_of_finished hS h_corr h0 h_base h_mono h_pre h_c hc h_at h_top h_closable h_run
       h_gate h_ls h_nd with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
-    · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
+    · exact .inr ⟨_, _, h_corr, hcp, hw, hcol⟩
 
 /-- A `:` at or left of the top level, its saved key (if any) at the cursor, pushes no level:
 `scanValuePrepare` pushes only right of the top (item 618). -/
@@ -6179,13 +6180,15 @@ lemma colonStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {k
   cases hP with
   | noPending _ _ _ _ _ hd => rw [h_dir] at hd; cases hd
   | pendingDocEnd _ _ _ _ _ _ hd => rw [h_dir] at hd; cases hd
-  | pendingDocStart _ _ _ ed h_doc h_floor h_next _ h_mark _ h_ent h_nl h_npl =>
-    exact .inr (.inr ⟨_, _, _, 0, _, hS, h_corr, .docStart ed h_doc, h_floor, h_next, h_nl, h_ent, h_npl⟩)
+  | pendingDocStart _ _ _ ed h_doc h_floor h_next _ h_mark h_neg =>
+    obtain ⟨ks₁, h_sfx⟩ := levelsOf_preprocess_suffix h_pre
+    rw [levelsOf_nil_of_top h_base h_mono (.inl (by omega)), h_top] at h_sfx
+    simp at h_sfx
   | pendingContent _ _ sp_gram _ _ h_closable h_run h_gate h_off _ h_last =>
     rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_walk h_at h_top h_closable
       h_run h_gate h_ls h_nd with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
-    · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
+    · exact .inr ⟨_, _, h_corr, hcp, hw, hcol⟩
   | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next _ _ h_ent h_tab h_nl =>
     rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_walk h_at h_top
       (fun _ sp_mid h => by
@@ -6193,26 +6196,30 @@ lemma colonStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {k
           (TFlowNode.propsEmpty n .flowOut _ _ ev_p h_props) h))
       (GStar.nil _) (fun _ _ => h_next.gate) h_ls h_nd with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
-    · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
+    · exact .inr ⟨_, _, h_corr, hcp, hw, hcol⟩
   | pendingBlock _ _ n _ _ h_close h_floor h_next _ _ _ h_nl =>
     rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_walk h_at h_top
       (fun _ sp_mid h => by simpa using h_close sp_mid [] (.empty _ _ _ _ h))
       (GStar.nil _) (fun _ _ => h_next.gate) h_ls h_nd with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
-    · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
+    · exact .inr ⟨_, _, h_corr, hcp, hw, hcol⟩
   | pendingMapValue _ _ n _ _ h_close h_floor h_next _ h_ent h_nl h_npl =>
-    exact .inr (.inr ⟨_, _, _, n + 1, _, hS, h_corr, .mapValue n _ h_close, h_floor, h_next, h_nl, h_ent, h_npl⟩)
+    rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_walk h_at h_top
+      (fun _ sp_mid h => by simpa using h_close sp_mid [] (TBlockNode.emptyNode (n + 1) .blockOut _ _ h))
+      (GStar.nil _) (fun _ _ => h_next.gate) h_ls h_nd with h | ⟨sp_prep, hcp, hw, hcol⟩
+    · exact .inl h
+    · exact .inr ⟨_, _, h_corr, hcp, hw, hcol⟩
   | pendingKey _ _ n _ _ h_close h_floor h_next _ _ _ h_nl =>
     rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_walk h_at h_top
       (fun _ sp_mid h => by simpa using h_close sp_mid [] (.empty _ _ _ _ h))
       (GStar.nil _) (fun _ _ => h_next.gate) h_ls h_nd with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
-    · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
+    · exact .inr ⟨_, _, h_corr, hcp, hw, hcol⟩
   | pendingBlockContent _ _ sp_gram _ _ _ h_closable _ h_run h_gate h_off _ h_last =>
     rcases colonStay_of_finished hS h_corr h0 h_base h_mono h_akpi h_key h_pre h_c h_walk h_at h_top h_closable
       h_run h_gate h_ls h_nd with h | ⟨sp_prep, hcp, hw, hcol⟩
     · exact .inl h
-    · exact .inr (.inl ⟨_, _, h_corr, hcp, hw, hcol⟩)
+    · exact .inr ⟨_, _, h_corr, hcp, hw, hcol⟩
 
 /-- **The root `:` at a landing**: a `:` on a fresh key at a line's indentation, right of the top
 level and with no `?` pending on another line, opens a mapping level at its column `k` on an empty key

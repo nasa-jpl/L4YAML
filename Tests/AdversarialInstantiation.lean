@@ -37662,8 +37662,7 @@ def colonClearB (sc p : ScannerState) : Bool :=
         decide ((p.simpleKey.pos.col : Int) = p.currentIndent)) &&
       (p.simpleKey.pos.offset == p.offset || decide (p.offset < sc.offset + p.col)) else
     (match levelsOf p with | l :: _ => l == FrameLevel.map p.col | [] => false) &&
-      (sc.col == 0 || p.col + sc.offset != sc.col + p.offset) &&
-      (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || P165.entryLastB sc || P281.propLastB sc)
+      (sc.col == 0 || p.col + sc.offset != sc.col + p.offset)
 lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
     (hp : scanNextToken_preprocess sc = .ok (some (p, ':'))) (h : colonClearB sc p = true) :
     ¬ ColonOwed sp sc p := by
@@ -37707,7 +37706,7 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
   · rename_i hr
     simp only [decide_eq_true_eq] at hr
     simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, Bool.not_eq_true'] at h
-    obtain ⟨⟨ht, hw⟩, hs⟩ := h
+    obtain ⟨ht, hw⟩ := h
     have h_run : ¬ ∃ sp_scan sp_prep, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp_scan ∧
         L4YAML.Proofs.CouplingBridge.ScannerSurfCorr p sp_prep ∧
         GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0 := fun hrun => by
@@ -37715,14 +37714,8 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
       rcases hw with hw | hw
       · exact h1 hw
       · exact hw h2
-    rintro (⟨-, (hrun | ⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl, h_e, h_pl⟩) | hno⟩ | ⟨hlt, -⟩)
+    rintro (⟨-, hrun | hno⟩ | ⟨hlt, -⟩)
     · exact h_run hrun
-    · rcases hs with (((hs | hs) | hs) | hs) | hs
-      · rw [h_floor.1] at hs; cases hs
-      · rw [nextIsSep_of h_sep] at hs; cases hs
-      · exact h_nl (P269.nodeLast_of hs)
-      · exact h_e (P165.entryLast_iff_B.mpr hs)
-      · exact h_pl (propLast_of_B hs)
     · apply hno
       split at ht
       · rename_i l ks hlv; exact ⟨ks, by rw [hlv, eq_of_beq ht]⟩
@@ -37763,8 +37756,7 @@ def owedClearB (sc p : ScannerState) (c : Char) : Bool :=
       (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || P165.entryLastB sc || baseB sc ||
         sc.col == 0 || p.col + sc.offset != sc.col + p.offset) else
     ((match levelsOf p with | l :: _ => l == (⟨p.col, c == '-'⟩ : FrameLevel) | [] => false) &&
-      (sc.col == 0 || p.col + sc.offset != sc.col + p.offset) &&
-      (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || P165.entryLastB sc || P281.propLastB sc)) ||
+      (sc.col == 0 || p.col + sc.offset != sc.col + p.offset)) ||
     -- item 729: the sequence at its key's column, `SeqAtResidue` refuted
     (c == '-' && decide (sc.currentIndent ≤ p.currentIndent) &&
       (match levelsOf p with | l :: _ => l == FrameLevel.map p.col | [] => false) &&
@@ -37796,7 +37788,7 @@ lemma owedClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
   · rename_i hr
     simp only [decide_eq_true_eq] at hr
     simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, Bool.not_eq_true'] at h
-    rcases h with ⟨⟨ht, hw⟩, hs⟩ | ⟨⟨⟨⟨⟨⟨hc, hkeep⟩, hm⟩, hnl⟩, hpl⟩, hcol⟩, hw⟩
+    rcases h with ⟨ht, hw⟩ | ⟨⟨⟨⟨⟨⟨hc, hkeep⟩, hm⟩, hnl⟩, hpl⟩, hcol⟩, hw⟩
     · have htop : ∃ ks, levelsOf p = (⟨p.col, c == '-'⟩ : FrameLevel) :: ks := by
         split at ht
         · rename_i l ks hlv; exact ⟨ks, by rw [hlv, eq_of_beq ht]⟩
@@ -37806,19 +37798,13 @@ lemma owedClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
         obtain ⟨ks, hk⟩ := htop
         rw [hk] at hk'
         exact absurd (congrArg FrameLevel.isSeq (List.cons.inj hk').1) (by simp)
-      rintro (⟨hlt, -⟩ | ⟨-, ⟨hno, -⟩ | ⟨-, hrun | ⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl, h_e, h_pl⟩⟩ | ⟨hsa, -⟩⟩)
+      rintro (⟨hlt, -⟩ | ⟨-, ⟨hno, -⟩ | ⟨-, hrun⟩ | ⟨hsa, -⟩⟩)
       · exact hr hlt
       · exact hno htop
       · obtain ⟨h1, h2⟩ := stayRun_offsets hrun (L4YAML.Proofs.TabIndentBridge.preprocess_input hp)
         rcases hw with hw | hw
         · exact h1 hw
         · exact hw h2
-      · rcases hs with (((hs | hs) | hs) | hs) | hs
-        · rw [h_floor.1] at hs; cases hs
-        · rw [nextIsSep_of h_sep] at hs; cases hs
-        · exact h_nl (P269.nodeLast_of hs)
-        · exact h_e (P165.entryLast_iff_B.mpr hs)
-        · exact h_pl (propLast_of_B hs)
       · exact hns hsa
     · subst hc
       have hkeep := of_decide_eq_true hkeep
@@ -38387,7 +38373,7 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "a: b\nc: d" && clearB "a:\n  b: c\nd: e" && clearB "a: b\nc: d\ne: f" && clearB "- a: b\n  c: d" && clearB "a:\nb: c" && clearB "a:\nb:\nc: d" && clearB "- a:\n  b: c" && clearB "? a\nb: c" &&
   clearB "- a\n- b" && clearB "? a\n? b" && clearB "- a\n- b\n- c" && clearB "- a: b\n- c: d" &&
   clearB "-\n- a" && clearB "?\n? a" && clearB "- a\n-\n- b" &&
-  stop "a:\n? b" == "indicator ?: at its level behind a separator" &&
+  clearB "a:\n? b" && clearB ":\n:" && clearB ":\n?" && -- item 739: the `:` park closes on an empty node
   clearB "- - a" && clearB "- ? a" && clearB "a:\n  - b" && clearB "- - a\n  - b" && clearB "- a:\n    - b" &&
   stop "a: - b" == "indicator -: right of the top level on a `:` park's or a property's line" &&
   clearB "a:\n- b" && clearB "a:\n- b\n- c" &&
@@ -38395,7 +38381,7 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB ": a" && clearB "...\n: a" && clearB "- : a" && clearB "a\n...\n: b\n...\nc" &&
   clearB "---\n: a" && clearB "--- a\n---\n: b" &&
   clearB "?\n: " && clearB "a:\n  -\n: b" &&
-  stop "?\n:\n: a" == "colon: self-saved behind a separator" &&
+  clearB "?\n:\n: a" &&
   clearB "[a]" && clearB "a: [b]" && stop "- [a]: b" == "flow: the base close" &&
   clearB "&x a" && clearB "&x !t a" && stop "&a\n*a" == "content: property or alias" &&
   clearB "%YAML 1.2\n---\na" && clearB "%TAG !e! x\n--- !e!a b\n...\n%YAML 1.2\n---\nc"
@@ -38851,6 +38837,37 @@ def stops : List (String × String × Bool) :=
 -- still stopping: the later key behind the run (the content step)
 #guard P287.stop "a: &x\nb: c" == "content: at or left of the top level"
 end P737
+
+/-! **Priority 739 (item 739): the `:` park closed on an empty node; the stops over generated strings.**
+`resumeStay_of_frames0` and `colonStay_of_frames0` close a `:` park at a `-` / `?` / `:` at its level's
+column (`:⏎:`, `a:⏎? b`), and no level is open behind `---`: `StayResidue` is its white-run side alone.
+`tally`: every string of up to 4 characters over an alphabet that `parseYaml` accepts, by first stop. -/
+namespace P739
+open L4YAML L4YAML.Scanner
+def gen (al : List Char) : Nat → List String
+  | 0 => [""]
+  | n + 1 => (gen al n).flatMap fun w => al.map fun c => w.push c
+def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
+  let mut m : List (String × Nat) := []
+  let mut acc := 0
+  for r in (List.range 5).flatMap (gen al) do
+    if (scan r).toOption.isSome && P737.parses r then
+      acc := acc + 1
+      let l := P287.firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
+      if l != "clear" then m := P274.bump m l
+  return (acc, m)
+-- before the item: 22 / 12 / 10 (`indicator ?: at its level behind a separator`) and 317 / 36 / 8 / 101
+#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] ==
+  (5437, [("indicator -: no level of its kind at its column", 12), ("colon: self-saved behind a separator", 12)])
+#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '\t'] ==
+  (7658, [("content: property or alias", 317), ("indicator -: no level of its kind at its column", 8),
+    ("content: under the floor or behind a tab", 101), ("colon: self-saved behind a separator", 26)])
+#guard [":\n:", ":\n?", "a:\n? b", "a:\n: b", "?\n:\n: a", "- a:\n  : b", "a:\n:\n:"].all P287.clearB
+-- still stopping: the `-` at a `:` / `?` park's column, the `:` right of a park, the `:` behind a root property
+#guard P287.stop ":\n-" == "indicator -: no level of its kind at its column" &&
+  P287.stop ":\n :" == "colon: self-saved behind a separator" &&
+  P287.stop "&a\n:" == "colon: self-saved behind a separator"
+end P739
 
 namespace P702
 /-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
