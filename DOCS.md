@@ -62416,7 +62416,7 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 | P3 | corpus 623 | HELD |
 | P4 | no pin outside the test file | HELD |
 
-**Gates.**  `lake build` exit 0, 2676 jobs.  No pin outside the test file moved (P4 HELD); in it `P287.g1` 622 → 623, `P737.stops` 5 rows → 4, `P713.rows719` all clear.  Axioms: `P287.ksClear_sound`: `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+**Gates.**  `lake build` exit 0, 2676 jobs.  No pin outside the test file moved (P4 HELD); in it `P287.g1` 622 → 623, `P737.stops` 5 rows → 4, `P717.rows719` all clear.  Axioms: `P287.ksClear_sound`: `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **Not done.**  `:⏎[]:` (the flow key at a mapping level's column under a `:` park).  The indicator on a `:` park's line (item 747's pricing).  `: !⏎-`, `- ! :`.  The tab stops (the tab lane's).  `a: &x⏎b: *x`.  No statement over all inputs.
 
