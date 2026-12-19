@@ -38370,7 +38370,17 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "&x a" && clearB "&x !t a" && stop "&a\n*a" == "content: property or alias" &&
   clearB "%YAML 1.2\n---\na" && clearB "%TAG !e! x\n--- !e!a b\n...\n%YAML 1.2\n---\nc"
 #guard g1 && g2
-#eval ["a:\n- b\nc: d", "a:\n- b:\n  - c\n- d", "?\n- a\n: b", "a: &x\n- b", "a:\n  b:\n  - c", "- a:\n  - b", "a:\n- [b,\n  c]\n- d", ":\n- a", "? a\n:\n- b", "a:\n-\n- b", "a:\n# c\n- b"].map fun r => (r, (scan r).toOption.isSome, stop r)
+-- item 729, rows of mine: the sequence at its key's column clears behind a `key:` park on a later line,
+-- nested, across a flow collection, behind an empty entry and behind a comment; it still stops behind
+-- a `?` or a `:` one column left of the park (`SeqAtResidue`'s `-` park side), behind a property, and
+-- at the key that ends the sequence
+#guard clearB "a:\n- b:\n  - c\n- d" && clearB "a:\n  b:\n  - c" && clearB "- a:\n  - b" &&
+  clearB "a:\n- [b,\n  c]\n- d" && clearB "a:\n-\n- b" && clearB "a:\n# c\n- b" &&
+  stop "?\n- a\n: b" == "indicator -: no level of its kind at its column" &&
+  stop ":\n- a" == "indicator -: no level of its kind at its column" &&
+  stop "? a\n:\n- b" == "indicator -: no level of its kind at its column" &&
+  stop "a: &x\n- b" == "indicator -: no level of its kind at its column" &&
+  stop "a:\n- b\nc: d" == "content: the key's side"
 end P287
 
 namespace P705
