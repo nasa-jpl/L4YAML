@@ -375,8 +375,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- walk in StreamBridge (`walk_neg`, `scanFlowEntry_tokens`, `dispatchFlow_walk`, `prepare_walk_flow`,
 -- `scanValue_walk_flow`, `scanKey_walk_flow`, `structural_some_col`, `dispatchBlock_flow_elim`,
 -- `walkKept_of_flow_step`): population +22 (thm +20, def +2), unreached +22, A-campaign +7, D-test-only +15.
+-- 2026-12-19 (item 737): `not_propLast_docStart`, `not_propLast_scanValue` (StreamBridge): population +2
+-- (thm +2), unreached +2, A-campaign +2.
 def expectedDeadCensus : String :=
-  "population=14856 thm=10784 def=2666 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6493 thm=4647 A-campaign=1652 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
+  "population=14858 thm=10786 def=2666 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6495 thm=4649 A-campaign=1654 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
