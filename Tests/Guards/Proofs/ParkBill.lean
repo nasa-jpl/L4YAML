@@ -199,7 +199,10 @@ def expectedBill : String :=
 -- transport across a step) rebuilds every park, `pendingFlow` among them.  Awaits the owner's approval.
 -- 2026-12-14 (item 656): Tp 59 → 62, T 48 → 51, shared 41 → 44 — `flowKeyOn_open`, `flowKeyOn_fold_step` and
 -- `FramesKeyGap.framesFlowGap`: the key route joined to the frames' flow state.  Awaits the owner's approval.
-  "Dp=12 Sp=0 Tp=62 T=51 shared=44 extra=18 capstonesInTp=2"
+-- 2026-12-18 (item 722): Tp 62 → 66, extra 18 → 22 — `directive_of_frames0` calls `directive_of_depth0`,
+-- `marker_of_frames0_run` calls `marker_of_depth0`; `FramesGap.gap` and `FramesColonGap.framesKeyGap` call
+-- them: the `%` step and the `---` behind a directive run off the frames' state.  Awaits the owner's approval.
+  "Dp=12 Sp=0 Tp=66 T=51 shared=44 extra=22 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and

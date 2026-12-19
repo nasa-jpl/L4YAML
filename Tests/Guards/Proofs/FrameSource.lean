@@ -728,7 +728,8 @@ example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR 
     BlockProducer input (ScanPrefix input) := by
   intro sc next h z z' d t k path f nm quote right
   refine (g.block sc next h z z' d t (.inr k) path).1
-    (fun p c hp hm => (nm p c hp hm).elim) (fun p c hp _ => .inl ⟨right p c hp, .inl f⟩) ?_ ?_
+    (fun p hp _ _ => by cases quote p '%' hp) (fun p c hp => nm p c hp)
+    (fun p c hp _ => .inl ⟨right p c hp, .inl f⟩) ?_ ?_
   · intro p c hp _ hc
     rw [quote p c hp] at hc
     rcases hc with h|h <;> cases h

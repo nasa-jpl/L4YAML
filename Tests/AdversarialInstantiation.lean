@@ -37683,10 +37683,36 @@ lemma owedClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
       · exact h_nl (P269.nodeLast_of hs)
       · exact h_e (P165.entryLast_iff_B.mpr hs)
 
+/-- The `%` step off a successful step, decided (item 722): the scanner's own structural dispatch at a
+line's start that is no document marker. -/
+def directiveArmB (sc : ScannerState) (c : Char) : Bool :=
+  let p := P205.prepS sc
+  preB sc c && c == '%' && okU (scanNextToken_checkDanglingNode sc p) &&
+    okU (scanNextToken_checkFlowValueIndent sc p) && !p.inFlow && p.col == 0 &&
+    !atDocumentStart p && !atDocumentEnd p
+lemma directiveStep_of {sc s' : ScannerState} {c : Char} (h : directiveArmB sc c = true)
+    (h_ok : scanNextToken sc = .ok (some s')) :
+    scanNextToken_preprocess sc = .ok (some (P205.prepS sc, '%')) ∧ (P205.prepS sc).col = 0 ∧
+      scanDirective (P205.prepS sc) = .ok s' := by
+  simp only [directiveArmB, Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨hp, rfl⟩, h1⟩, h2⟩, hf⟩, h0⟩, hs⟩, he⟩ := h
+  refine ⟨pre_of hp, h0, ?_⟩
+  unfold scanNextToken at h_ok
+  simp only [bind, Except.bind, pure, Except.pure, pre_of hp, okU_eq h1, okU_eq h2,
+    scanNextToken_dispatchStructural, hf, h0, hs, he, Bool.false_and, Bool.and_false, Bool.true_and,
+    beq_self_eq_true, Bool.false_eq_true, ite_false, ite_true] at h_ok
+  cases hx : scanDirective (P205.prepS sc) with
+  | error e => rw [hx] at h_ok; simp at h_ok
+  | ok t =>
+    rw [hx] at h_ok
+    have : s' = t := by simpa using h_ok.symm
+    rw [this]
+
 /-- What `FramesColonGap.block` concludes at a step. -/
 def BlockObl (input : String) (sc s' : ScannerState) : Prop :=
-    ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → MarkerStep s_prep s' →
-        sc.directivesPresent = true) →
+    ((∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, '%')) → s_prep.col = 0 →
+        scanDirective s_prep = .ok s' → s'.col = 0 ∧ s'.simpleKeyAllowed = false) →
+      (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ MarkerStep s_prep s') →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
         ContentOwed ⟨input.toList, 0⟩ sc s_prep c) →
       (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
@@ -37722,7 +37748,13 @@ def stepOkB (s : ScannerState) : Option ScannerState :=
       if owedClearB s p c && (t.simpleKeyAllowed || !keyColonB t) && t.flowLevel == 0 then some t else none
     else if markerArmB s c then
       let t := markS p
-      if !s.directivesPresent && (t.simpleKeyAllowed || !keyColonB t) && t.flowLevel == 0 then some t else none
+      if (t.simpleKeyAllowed || !keyColonB t) && t.flowLevel == 0 then some t else none
+    else if directiveArmB s c then
+      match scanDirective p with
+      | .ok t =>
+        if (t.col != 0 || t.simpleKeyAllowed) && (t.simpleKeyAllowed || !keyColonB t) && t.flowLevel == 0
+        then some t else none
+      | _ => none
     else none
   | _ => none
 
@@ -37745,7 +37777,7 @@ lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some 
       · rename_i hok
         simp only [Bool.and_eq_true, beq_iff_eq] at hok
         obtain ⟨⟨hcl, hk⟩, hfl⟩ := hok
-        refine ⟨Option.some.inj h, hfl, fun _ hcr _ _ => absurd (hcr _ _ hp hc) (contentClear_sound hp hcl),
+        refine ⟨Option.some.inj h, hfl, fun _ _ hcr _ _ => absurd (hcr _ _ hp hc) (contentClear_sound hp hcl),
           fun hkk ha => ?_⟩
         simp only [keyOkB, Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true'] at hk
         rcases hk with (hk | hk) | ⟨hk, hpk⟩
@@ -37766,7 +37798,7 @@ lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some 
         · rename_i hok
           simp only [Bool.and_eq_true, beq_iff_eq] at hok
           obtain ⟨⟨hcl, hk⟩, hfl⟩ := hok
-          exact ⟨Option.some.inj h, hfl, fun _ _ _ hkk => absurd (hkk _ hp hi) (colonClear_sound hp hcl),
+          exact ⟨Option.some.inj h, hfl, fun _ _ _ _ hkk => absurd (hkk _ hp hi) (colonClear_sound hp hcl),
             fun _ ha => key hk ha⟩
         · cases h
       · split at h
@@ -37778,7 +37810,7 @@ lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some 
           · rename_i hok
             simp only [Bool.and_eq_true, beq_iff_eq] at hok
             obtain ⟨⟨hcl, hk⟩, hfl⟩ := hok
-            exact ⟨Option.some.inj h, hfl, fun _ _ hir _ => absurd (hir _ _ hp hi hc) (owedClear_sound hp hcl),
+            exact ⟨Option.some.inj h, hfl, fun _ _ _ hir _ => absurd (hir _ _ hp hi hc) (owedClear_sound hp hcl),
               fun _ ha => key hk ha⟩
           · cases h
         · split at h
@@ -37786,12 +37818,28 @@ lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some 
             obtain ⟨hp, hm, rfl⟩ := markerStep_of harm h_ok
             split at h
             · rename_i hok
-              simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at hok
-              obtain ⟨⟨hd, hk⟩, hfl⟩ := hok
-              refine ⟨Option.some.inj h, hfl, fun hmk _ _ _ => ?_, fun _ ha => key hk ha⟩
-              rw [hmk _ _ hp hm] at hd; cases hd
+              simp only [Bool.and_eq_true, beq_iff_eq] at hok
+              obtain ⟨hk, hfl⟩ := hok
+              exact ⟨Option.some.inj h, hfl, fun _ hmk _ _ _ => absurd hm (hmk _ _ hp),
+                fun _ ha => key hk ha⟩
             · cases h
-          · cases h
+          · split at h
+            · rename_i harm
+              obtain ⟨hp, hcol, hd⟩ := directiveStep_of harm h_ok
+              rw [hd] at h
+              dsimp only at h
+              split at h
+              · rename_i hok
+                simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at hok
+                obtain ⟨⟨hls, hk⟩, hfl⟩ := hok
+                refine ⟨Option.some.inj h, hfl, fun hdir _ _ _ _ => ?_,
+                  fun _ ha => key ((Bool.or_eq_true _ _).mpr hk) ha⟩
+                obtain ⟨h1, h2⟩ := hdir _ hp hcol hd
+                rcases hls with hls | hls
+                · exact absurd h1 hls
+                · rw [hls] at h2; cases h2
+              · cases h
+            · cases h
   · cases h
 
 /-- The base `[` / `{`'s own sides, decided (item 717): no residue, no finished node before it, the
@@ -38057,7 +38105,7 @@ def stopOf (s : ScannerState) : String :=
           s!"indicator {c}: no level of its kind at its column"
         else if !(s.needIndentCheck || !nextIsSepB s || P269.nodeLastB s) then s!"indicator {c}: at its level behind a separator"
         else s!"indicator {c}: at its level on the node's line")
-    else if markerArmB s c then (if s.directivesPresent then "marker: behind a directive run" else "marker: other")
+    else if markerArmB s c then "marker: the key's side"
     else if c == '%' then "directive"
     else if s.flowLevel != 0 then "flow: the base close"
     else if !(c == '[' || c == '{') then "flow: other"
@@ -38087,7 +38135,9 @@ def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P1
 -- item 720: `ContentResidue`'s property side carries `PropLast`; the first property of a run PAID off
 -- `!propLastB`: 88 of the 110 clear, 11 stop at a second property behind a run (`&a !t x`'s `!t`), 5 on
 -- the key's side behind a property, 6 further on
-def g1 : Bool := corpus == [("clear", 547), ("directive", 54),
+-- item 722: the `%` step and the `---` behind a directive run are the frames' producers'
+-- (`directive_of_frames0`, `marker_of_frames0_run`): all 54 clear
+def g1 : Bool := corpus == [("clear", 601),
   ("indicator -: no level of its kind at its column", 4), ("flow: the base close", 1),
   ("content: the key's side", 5), ("content: under the floor or behind a tab", 2),
   ("content: property or alias", 11), ("content: at or left of the top level", 1),
@@ -38114,7 +38164,7 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   stop "?\n:\n: a" == "colon: self-saved behind a separator" &&
   clearB "[a]" && clearB "a: [b]" && stop "- [a]: b" == "flow: the base close" &&
   clearB "&x a" && stop "&x !t a" == "content: property or alias" &&
-  stop "%YAML 1.2\n---\na" == "directive"
+  clearB "%YAML 1.2\n---\na" && clearB "%TAG !e! x\n--- !e!a b\n...\n%YAML 1.2\n---\nc"
 #guard g1 && g2
 end P287
 
@@ -38290,6 +38340,27 @@ lemma traceProp (tokens : Array (Positioned YamlToken)) (h : scan "a: &x b" = .o
   P287.trace_of_walk (n := 32) (by native_decide) tokens h
 end P720
 
+/-! **Priority 722 (item 722): the directive arm.**  The `%` step and the `---` behind a directive run
+are paid by the frames' producers (`directive_of_frames0`, `marker_of_frames0_run`); the gaps owe a `%`
+step only at a line's start with no key allowed behind it.  Read on rows of mine: one directive, a
+run, a reserved directive, a directive behind `...`, behind a comment, before each kind of node. -/
+namespace P722
+def rows : List String := [
+  "%YAML 1.2\n---", "%YAML 1.2\n---\na", "%TAG !e! x\n---\na", "%YAML 1.2\n%TAG !e! x\n---\na: b",
+  "%FOO bar\n---\na", "a\n...\n%YAML 1.2\n---\nb", "# c\n%YAML 1.2\n---\na", "%YAML 1.2\n# c\n---\na",
+  "%YAML 1.2\n--- a", "%YAML 1.2\n---\n- a", "%YAML 1.2\n---\n[a]", "%TAG !e! x\n--- !e!a b",
+  "%YAML 1.2\n---\na\n...\n%YAML 1.2\n---\nb", "%YAML 1.2\n--- |\n a"]
+-- all 14 scan and clear; a directive with no `---`, a second `%YAML`, a directive behind content
+-- with no `...` are refused by the scanner
+#guard rows.all (fun r => (scan r).toOption.isSome) && rows.all P287.clearB &&
+  ["%YAML 1.2\na", "%YAML 1.2\n%YAML 1.2\n---", "%YAML 1.2"].all fun r => !(scan r).toOption.isSome
+/-- **`%YAML 1.2⏎---⏎a`**: its events are a trace, no premise (the walk through a directive run). -/
+lemma traceDirective (tokens : Array (Positioned YamlToken)) (h : scan "%YAML 1.2\n---\na" = .ok tokens) :
+    L4YAML.Proofs.Serialization.TraceOf.TraceOf "%YAML 1.2\n---\na"
+      (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents tokens) :=
+  P287.trace_of_walk (n := 64) (by native_decide) tokens h
+end P722
+
 namespace P702
 /-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
 def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (danglingNodePos? sc).isSome
@@ -38303,7 +38374,7 @@ def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (d
 end P702
 namespace P287Test
 def testGapWalk (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 720): 547 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 1 stops at the base close of a compact flow key, 11 at a second property behind a run, 5 on the key's side behind a property, 53 at a directive, 4 at a `-` with no level of its kind at its column" P287.g1
+  check state "P287 G1 the 627 accepted inputs by the first step that is not clear (items 687 to 722): 601 clear to the end (`gap_of_walk` inhabits `FramesColonGap`); 1 stops at the base close of a compact flow key, 11 at a second property behind a run, 5 on the key's side behind a property, 53 at a directive, 4 at a `-` with no level of its kind at its column" P287.g1
   check state "P287 G2 controls: 34 inputs clear across the content, `:`, `-` / `?` and marker arms, the `:` that resumes a mapping level behind a finished node, the `:` behind `---` and the `:` / `-` / `?` behind a `?` / `-` on an earlier line among them; no fuel, no walk; 11 inputs stop where named" P287.g2
 end P287Test
 namespace P281Test
