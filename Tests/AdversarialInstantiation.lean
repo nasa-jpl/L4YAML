@@ -39463,15 +39463,33 @@ example : NoTabAt ⟨['\n', '\t', 'a'], 1⟩ := by decide
 example : NoTabAt ⟨[' ', 'a'], 1⟩ := by decide
 example : NoTabAt ⟨[], 1⟩ := by decide
 
+-- Block explicit-value separator: the two adjacent readings that changed,
+-- plus the previously legal whitespace and end-of-input neighbours.
+example : ¬ BlockExplicitValueAt ⟨['-', ' ', 'b'], 1⟩ := by decide
+example : ¬ BlockExplicitValueAt ⟨['*', 'x', ' ', ':'], 1⟩ := by decide
+example : ¬ BlockExplicitValueAt ⟨['\t', 'b'], 1⟩ := by decide
+example : BlockExplicitValueAt ⟨[' ', '-', ' ', 'b'], 1⟩ := by decide
+example : BlockExplicitValueAt ⟨['\n', 'b'], 1⟩ := by decide
+example : BlockExplicitValueAt ⟨[], 1⟩ := by decide
+
 -- the two constructors take the premise; stops compiling if one loses it
 example {n : Nat} {s s₁ s' : SurfPos} {ev : List Event}
     (h1 : GLit '?' s s₁) (ht : NoTabAt s₁) (h2 : TBlockIndented n .blockOut s₁ s' ev) :
     TBlockMapEntry n s s' ev := .explicitEmpty _ _ _ _ _ h1 ht h2
-example {n : Nat} {s s₁ s₂ s₃ s₄ s' : SurfPos} {e1 e2 : List Event}
+-- The block-dispatch witness supplies the explicit value constructor's guard.
+private lemma explicitValue_of_blockDispatch {n : Nat} {s s₁ s₂ s₃ s₄ s' : SurfPos} {e1 e2 : List Event}
+    {sc sc' : ScannerState}
     (h1 : GLit '?' s s₁) (ht : NoTabAt s₁) (h2 : TBlockIndented n .blockOut s₁ s₂ e1)
-    (h3 : SIndent n s₂ s₃) (h4 : GLit ':' s₃ s₄) (ht' : NoTabAt s₄)
+    (h3 : SIndent n s₂ s₃) (h4 : GLit ':' s₃ s₄)
+    (hnf : sc.inFlow = false) (hlevel : (sc.col : Int) ≤ sc.currentIndent)
+    (hd : scanNextToken_dispatchBlockIndicators sc ':' = .ok (some sc'))
+    (hc : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc s₃)
+    (hc' : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc' s₄)
     (h5 : TBlockIndented n .blockOut s₄ s' e2) :
-    TBlockMapEntry n s s' (e1 ++ e2) := .explicit _ _ _ _ _ _ _ _ _ h1 ht h2 h3 h4 ht' h5
+    TBlockMapEntry n s s' (e1 ++ e2) :=
+  .explicit _ _ _ _ _ _ _ _ _ h1 ht h2 h3 h4
+    (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.blockExplicitValueAt_of_dispatch
+      hnf hlevel hd hc h4 hc') h5
 
 def rows : List String := ["?\ta", "?\t\"a\"", "?\t", "?\t\n", "?\t# c", "? \ta", "- ?\ta", "[?\ta]", "{?\ta: b}", "?\t- a", "?\ta: b", "k:\n  ?\ta",
   "? a\n:\tb", ":\tb", ": \tb", "? a\n: \tb", "? a\n:\t", "- :\tb", "- ? a\n  :\tb", "a:\n  :\tb", "k:\n  ? a\n  :\tb", "[? a :\tb]", "? -\ta", "? a", "?", "?\n", "? a\n: b", "? ? a", "- ? a\n  : b", "[? a]", "{? a: b}", "[?\t]", "{?\t}", "[a, ?\tb]", "? [?\ta]", "?\n\ta", "? a\n?\tb", "a: b\n?\tc", "---\n?\ta", "--- ?\ta", "&x ?\ta", "? \t", "?  \ta", "? a\n: b\n?\tc"]

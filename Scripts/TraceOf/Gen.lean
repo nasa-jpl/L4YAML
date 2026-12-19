@@ -209,7 +209,7 @@ def traceOnly : List (String × String × Nat × String) :=
    ("SBlockNode", "flowInBlock", 1, "TopTabOk n s s₁"),
    ("SFlowNode", "propsContent", 2, "(c = .flowOut → TopTabOk n s₁ s₂)"),
    ("SBlockMapEntry", "explicit", 1, "NoTabAt s₁"),
-   ("SBlockMapEntry", "explicit", 5, "NoTabAt s₄"),
+   ("SBlockMapEntry", "explicit", 5, "BlockExplicitValueAt s₄"),
    ("SBlockMapEntry", "explicitEmpty", 1, "NoTabAt s₁"),
    ("SBlockMapEntries", "cons", 2, "LaterColonAt n s₂"),
    ("SCompactMapTail", "cons", 1, "LaterColonOk s₁")]
