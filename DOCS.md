@@ -62113,9 +62113,9 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 |---|---|---|
 | P1 | the three clear, `:⏎-` does not | HELD |
 | P2 | no new lemma, one disjunct fewer, corpus 622 | HELD |
-| P3 | no census pin moves | see Gates |
+| P3 | no census pin moves | HELD |
 
-**Gates.**  GATES_PLACEHOLDER
+**Gates.**  `lake build` exit 0, 2676 jobs, 62 warnings.  No pin moved in `Tests/Guards` (P3 HELD): the dead census, `DispatchPrice`, `ParkGapWidth` repeat item 737's readings.  Axioms: `resumeStay_of_frames0`, `colonStay_of_frames0`: `propext`, `Classical.choice`, `Quot.sound` and the `native_decide` axioms of the dispatchers' `_full_prod` lemmas they already carried.  adversarialinstantiation 65587/65587, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **Not done.**  The tab stops (418 of the 452 at length 4 in the second alphabet) are not split between the checker's coarseness and a missing proof.  `:⏎-` / `?⏎-` (the `-` at a `:` / `?` park's column), the `:` right of a park (`:⏎ :`, `? :`), the `:` behind a root property (`&a⏎:`).  The three corpus inputs of item 737.  No statement over all inputs.
 
