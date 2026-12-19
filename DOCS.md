@@ -61716,3 +61716,42 @@ The one left is `&a⏎*a`: the scanner takes the alias behind the property acros
 **Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  `Scripts/Docs/ClosureLog.lean` declares 729 (another branch); whichever lands second drops the row.  Gates green: theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, census dashboard, scripts ledger, hygiene (0 sorries), dead census; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65574/65574; suite runner 869 / 0 / 151; event score 347/358.  No declaration of the item is a lemma, so there is no axiom profile to report.
 
 **NEXT — item 726's cut restated behind the state.**  (1) Restate item 726's `At` with the three widenings the shape shows, each stated and tested before its proof and each its own item if it does not fit: (a) `GStar LineEnd` then the barred line, in place of one line feed (test `- a # c⏎⏎⇥- b`, and the accepted `- a⏎⏎ ⇥b`); (b) the line a one-line plain scalar as `mid_plain` carries it (test `- a b⏎⇥c`); (c) an entry that is not the stream's first is left out until (a) and (b) hold.  (2) Then the scanner's side: `firstB sc` at a reached state gives the widened `At` up to the state's surface position (the 557 roster states of `g3` are its test), and with `LandTab` the widened `DashTab`.
+
+### Item 732 (2026-12-19)
+
+**Item 726's cut PROVED over gap lines (`P732.body_end`, `entries_end`, `outside`): between the word's line feed and the barred line, any run of empty, white and comment lines (`Tail`).  No tab site closes; a comment or white space on the entry's own line (`- a # c⏎⏎⇥- b`, the mandate's test) is NOT covered.  Test file, `DOCS.md` and one declared gap (731, another branch); no library edit; no pin moved.**
+
+**The mandate.**  Item 730's NEXT: "(1) Restate item 726's `At` with the three widenings the shape shows, each stated and tested before its proof and each its own item if it does not fit: (a) `GStar LineEnd` then the barred line, in place of one line feed (test `- a # c⏎⏎⇥- b`, and the accepted `- a⏎⏎ ⇥b`); (b) [...]; (c) [...].  (2) Then the scanner's side [...]".  This item is a part of (a): the lines after the word's line feed.  The first line end keeps item 726's form (the word, then the line feed), because white space or a comment behind the word changes `Mid`, the invariant of the entry's line; that part is the next item, and `- a # c⏎⏎⇥- b` stays outside the statement.
+
+**Predictions** (written before any Lean of the item ran).  P1 the twin holds at `- a⏎⏎⇥b`, `- a⏎# c⏎⇥- b`, `- a⏎ # c⏎⇥b`, `- a⏎⇥⏎⇥b`, `- a⏎   ⏎⇥b`, each refused with the tab constructor.  P2 the twin does not hold at the accepted `- a⏎⏎ ⇥b`, at item 726's four accepted neighbours, nor at `- a # c⏎⏎⇥- b`.  P3 on the four rosters the twin holds at exactly 1 row, `- a⏎⇥- b`.  P4 no row or named input where the twin holds is accepted.  P5 item 726's `Mid` lemmas that take no `Bar` are reused unchanged; the ones that take `Bar` (11) are restated on `Tail`; under 350 lines; no library edit.  P6 one new kind of position is needed (inside the white lead of a gap line), because a flow line prefix of any indentation can enter a deeply indented comment line; no arm is stuck.  P7 standard axioms; no `native_decide` in a proof; no pin moves.
+
+**The statement.**
+- `Tail j G`: `G` is a barred line `Bar j`, or a gap line (white space, then nothing or a `#` and characters that are not breaks, then a line feed) followed by a `Tail j`.
+- `At j q G`: item 726's `At` with `Tail j G` behind the word's line feed; `DashTab input`: the stream's prefix, then such a stop.  Item 726's `DashTab` is the case with no gap line (`of_726`).
+- `Start j z`: `z` is at column 0 and its rest is a `Tail j`.  `body_end`: a `TBlockIndented n c` body started inside the `-`'s line, `j ≤ n`, ends at a `Start j`.  `entries_end`: the sequence at the `-` has one entry and ends at a `Start j`.  `outside`: no member reads `DashTab`.
+- The indices are surface positions and character lists of the input; `j` is the barred line's count of spaces.
+
+**The reading.**
+- Two kinds of position inside a gap line carry the proof: `Blank` (inside its white lead: the next character is white, a `#` or the line feed) and `InCm` (inside the line: no break before its line feed).  From a `Start`, comment lines and empty lines lead to a `Start`; a flow line prefix of indentation above `j` fails at the barred line and enters a `Blank` at a gap line; nothing but white space, a comment and the break is read from a `Blank` (no plain character, no property, no flow node, no block scalar header, no `-`, no marker).
+- That closes the arm P6 named: a continuation line of the plain scalar, or a separation before a node, can pass a gap line's indentation (`- a⏎   # c⏎⇥b` has a comment line indented past the `-`), and then stands before a `#` or a break, where no content starts.
+- Item 726's lemmas on `Mid` that take no `Bar` are used as they are (`mid_break`, `mid_sil`, `mid_whites`, `mid_oneLine`, `mid_indent`, `mid_ne`); 13 that took `Bar` are restated on `Tail`.
+- Axioms of `outside`, `entries_end`, `probe_outside`: `propext`, `Classical.choice`, `Quot.sound`; of `body_end`: `propext`, `Quot.sound`.
+- `probe_outside`: `- a⏎ # c⏎⏎⇥b` is outside `ExactSurfaceLanguage`.
+
+**Tests** (run before the proof).  `P732.g1`: the twin holds at 1 row of the four rosters (`- a⏎⇥- b`, constructor 0), so the rosters do not exercise the widening.  `P732.g2`: six named inputs with gap lines read the twin and are refused with constructor 0; `- a⏎⏎ ⇥b`, item 726's four accepted neighbours and `- a⏎⏎⏎` are accepted and are not the twin; `- a # c⏎⏎⇥- b` is refused with constructor 0 and is not the twin (not covered); `- a⏎# c⏎ ⇥b` and `- a⏎   # c⏎  ⇥b` are refused with constructor 36 and are not the twin (the barred line's spaces pass the `-`).  The twin is not proved equal to `DashTab`.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | |
+| P2 | HELD | |
+| P3 | HELD | |
+| P4 | HELD | |
+| P5 | REFUTED on size | about 590 lines against 350; 13 lemmas restated, not 11; the `Mid` lemmas were reused unchanged and no library file was edited |
+| P6 | HELD in part | two kinds of position, not one: `InCm` is needed for the comment's text; no arm stuck |
+| P7 | HELD | |
+
+**Gates.**  `lake build` exit 0, 2673 jobs.  No pin moved.  `Scripts/Docs/ClosureLog.lean` declares 731 (another branch); whichever lands second drops the row.  Gates green: theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, census dashboard, scripts ledger, hygiene (0 sorries), dead census; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65576/65576; suite runner 869 / 0 / 151; event score 347/358.
+
+**NEXT — the entry's own line.**  (1) Widen `Mid` (the invariant of the `-`'s line) from "spaces, a word, the line feed" to "a one-line plain scalar, white space, an optional comment, the line feed": state it, write the twin, and test it on `- a # c⏎⏎⇥- b`, `- a b⏎⇥c`, `- a ⏎⇥b` (refused) against `- a #c⏎⇥b` (`#c` is not a comment: read what the scanner does) and `- a: b⏎⇥c` (a mapping, must stay outside), before any proof; the item reprices `mid_head`'s three-way split, which every `Mid` lemma rests on.  (2) Then the scanner's side: `P730.firstB sc` at a reached state gives the widened `At` up to the state's surface position, and with `P728.LandTab` the widened `DashTab`.
