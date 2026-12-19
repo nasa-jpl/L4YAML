@@ -62177,7 +62177,7 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 
 **Not done.**  The `:` right of a park or behind a root property (`:⏎ :`, `? :`, `-⏎ :`, `&a⏎:`): 12 and 26 generated stops.  `SeqAtResidue`'s `-`-left side is refuted per input, not proved empty.  The tab stops (the tab lane's).  Item 737's three corpus inputs.  No statement over all inputs.
 
-**NEXT — the `:` right of a park.**  (1) `colon: self-saved behind a separator` (`:⏎ :`, `? :`, `&a⏎:`) PRICED by which side of `ColonOwed` holds, then PAID: item 745 (743 is the tab lane's).  (2) `a: &x⏎b: *x`, `&a⇥b`, `- [a]: b`.  (3) The gaps' residues sized against a statement over all inputs.
+**NEXT — the `:` right of a park.**  (1) `colon: self-saved behind a separator` (`:⏎ :`, `? :`, `&a⏎:`) PRICED by which side of `ColonOwed` holds, then PAID: item 743.  (2) `a: &x⏎b: *x`, `&a⇥b`, `- [a]: b`.  (3) The gaps' residues sized against a statement over all inputs.
 
 ### Item 742 (2026-12-19)
 
