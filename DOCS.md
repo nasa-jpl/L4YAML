@@ -62271,6 +62271,36 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 
 **NEXT —** the third step and the bridge, by proving: (1) at `s2` of `P744.two`, refused at the landing with the tab constructor, item 728's `land_of_refused` gives `LandTab` at `z`; state what `LandTab` at `z` plus `Text W` gives of item 734's `Line` and `Tail` (the line's end, the gap lines, the tab-led line not past the `-`'s column, which needs `s2.currentIndent` to be the `-`'s column), instantiate it on item 738's 28 inputs before the proof; (2) discharge (A) and (B) from `P738.textB`: a lemma that the characters between the surface positions of two states of one input are the input's characters between their byte offsets.  Then `P738.Bridge3`.
 
+### Item 745 (2026-12-19)
+
+**The `:` on an empty key and the `?` behind the sequence at its key's column PAID off the frames' state (`StayTop`, `walkShut_question`, `levelsOf_stayTop`; `stay_of_landing`, `colonStay_of_landing` and their callers take the sequence level above the mapping's); `ColonOwed`'s two key's-state sides carry "the key is not saved at the `:`"; the generated stops PRICED again; the 627 accepted inputs (`P287.g1`): 622 clear, unchanged.**
+
+**The mandate.**  Item 743's NEXT (1): "`:⏎- :` / `:⏎-⏎:` / `:⏎-⏎?` (the `:` / `?` behind the sequence at its key's column) and `?⏎ a:` PRICED, then PAID: item 745."  `?⏎ a:` is priced and not paid.
+
+**Predictions.**  P1: `:⏎-⏎:` and `:⏎-⏎?` stop because `colonStay_of_frames0` / `resumeStay_of_frames0` ask the mapping level on top, and the levels read `seq 0 :: map 0` (item 727's reading); item 731 paid this for the scalar key alone.  P2: the `:` side needs no new lemma (`levelsOf_stay_colon` already takes both shapes; `TResumeFrames.pop` closes the sequence level); the `?` side needs the walk shut at a `?`, one or two lemmas.  P3: `:⏎- :` is another cause.  P4: corpus 622; my rows `a:⏎- b⏎: c`, `a:⏎- b⏎? c` (items 729, 731 left them stopping) clear.  P5: dead census +2 or +3.
+
+**The pricing.**  P1 HELD for `:⏎-⏎:`, `?⏎-⏎:`, `:⏎-⏎?`, `?⏎-⏎?`.  `:⏎- :` (P3 HELD): `colonOpen_of_frames0` already returns `TFrames0At` (the compact `:` behind a `-` park); the stop was `ColonOwed`'s `TKeyStay0` side, which `keyColon_of_colonKey` reaches only when the key is not saved at the `:` (`h_behind`) and did not say so — the checker could not refute a key's state behind the stale key of the line above.  `?⏎ a:`: `ColonOwed`'s `?`-pending-on-another-line side (`explicitKeyLine = some 0`, the `:` on line 1): `colonOpen_of_frames0` and `keyColon_of_keyFrames0` both ask `h_nek`.  A lemma's, not built here.
+
+**What is built.**  `StayTop s_prep c ks`: the level of the indicator's kind at its column on top, or for a `?` the mapping level under the sequence at its key's column.  `walkShut_question`: a `?` at the top level's column pushes no level and its key token shuts the scanner's walk there (`frameOf_push_key`), `WalkShut`; `levelsOf_stayTop` reads the levels behind the step off it and `levelsOf_shut`.  `stay_of_landing`, `resumeStay_of_finished`, `resumeStay_of_frames0` take `StayTop`; `colonStay_of_landing`, `colonStay_of_finished`, `colonStay_of_frames0` take the mapping level or the sequence above it; both close the sequence level with `TResumeFrames.pop` before the entry.  `IndicatorOwed` and `ColonOwed` are restated on the two shapes; `ColonOwed`'s `TKeyFrames0` and `TKeyStay0` sides gain `s_prep.simpleKey.pos.offset ≠ s_prep.offset`.  No scanner change; no new carrier (`StayTop` reads `levelsOf`).
+
+**The reading.**  `P739.tally` length 4: unchanged (0 / 418 tab / 0 / 0).  Length 5, once, in a scratch file: see Gates.  `a:⏎- b⏎: c`, `a:⏎- b⏎? c`, `?⏎- a⏎: b`, `:⏎-⏎:`, `:⏎-⏎?`, `?⏎-⏎?`, `:⏎- :`, `a:⏎- b: c⏎: d` clear.  `P287.g1` 622.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | the stay lemmas ask the mapping level on top | HELD |
+| P2 | no new lemma for `:`; one or two for `?` | HELD: `walkShut_question`, `levelsOf_stayTop`, and the definition `StayTop` |
+| P3 | `:⏎- :` is another cause | HELD: `ColonOwed` lost `h_behind` |
+| P4 | corpus 622; my rows clear | HELD |
+| P5 | dead census +2 or +3 | HELD: +3 |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pin: `DeadDeclarationCensus` population 14862 → 14865 (thm +2, def +1), unreached +3, A-campaign 1658 → 1661, A-orphan 88 unchanged (P5 HELD); no other pin moved.  Length 5 (item 743: 16 / 4 / 13 / 5197): 11 / 2 / 8 / 5195, of which 5192 behind a tab; the 24 that are not: `?⏎ a:` and its like (9), `?⏎: :` / `?⏎: -` / `?⏎: ?` (6), the flow collection as a key (6), `: !⏎-`, `- ! :`, `- !⇥:`.  Axioms: `walkShut_question`, `levelsOf_stayTop`: `propext`, `Classical.choice`, `Quot.sound`; `stay_of_landing`, `colonStay_of_landing`, `keyColon_of_colonKey`, `indicator_of_frames0`: those and the `native_decide` axioms they carried.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  `?⏎ a:` (a key on a later line under a pending `?`: `h_nek`).  `?⏎: :`, `?⏎: -`, `?⏎: ?` (an indicator on a `:` park's line).  The flow collection as a key (`- [a]: b`, `:⏎[]:`).  `: !⏎-`, `- ! :`.  The tab stops (the tab lane's).  `a: &x⏎b: *x`, `&a⇥b`.  No statement over all inputs.
+
+**NEXT — the indicator on a `:` park's line, then the pending `?`.**  (1) `?⏎: :` / `?⏎: -` / `?⏎: ?` (the compact entry behind a `:` on its line: `ColonOpenResidue`'s and `IndicatorOpenResidue`'s park side) PRICED, then PAID: item 747.  (2) `?⏎ a:` (`h_nek`).  (3) The flow collection as a key.  (4) `a: &x⏎b: *x`.  (5) The gaps' residues sized against a statement over all inputs.
+
 ### Item 746 (2026-12-19)
 
 **The third step PROVED on the surface (`P746.close`, `dashTab`): behind item 744's text, a line feed or a comment behind white space, then item 728's line ends and tab stop, give item 734's `DashTab`.  No scanner state in the statement: two scanner facts are hypotheses, tested by run, not proved.  No tab site closes.  Test file, `DOCS.md` and one declared gap (745, another branch); no library edit; no pin moved.**
