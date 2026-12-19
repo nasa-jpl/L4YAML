@@ -31757,7 +31757,7 @@ lemma dashAB_open {p1 t1 p2 t2 p3 s3 : ScannerState}
         have : (P205.prepS dashAB2).explicitKeyLine = some (P205.prepS dashAB2).line ∨
             (P205.prepS dashAB2).explicitKeyLine = none := by native_decide
         rcases this with h' | h'
-        · rw [h'] at h; exact (Option.some.inj h).symm
+        · rw [h'] at h; exact .inl (Option.some.inj h).symm
         · rw [h'] at h; cases h) with h | h
     · exact .inl (h.back (by docfree_nd))
     · exact .inr (.inl (P263Old.old_of h))
@@ -31830,7 +31830,7 @@ lemma qAB_open {p1 t1 p2 t2 p3 s3 : ScannerState}
         have : (P205.prepS qAB2).explicitKeyLine = some (P205.prepS qAB2).line ∨
             (P205.prepS qAB2).explicitKeyLine = none := by native_decide
         rcases this with h' | h'
-        · rw [h'] at h; exact (Option.some.inj h).symm
+        · rw [h'] at h; exact .inl (Option.some.inj h).symm
         · rw [h'] at h; cases h) with h | h
     · exact .inl (h.back (by docfree_nd))
     · exact .inr (.inl (P263Old.old_of h))
@@ -33579,7 +33579,7 @@ lemma fa_open {p1 s1 s2 s3 pc sc' : ScannerState}
     have hC := (flowKey_fold_step h_ok3 (by subst hs2; subst hs1; native_decide) hF2).2
       (by subst hs3; subst hs2; subst hs1; native_decide)
     have hK := (hC _ _ h_prec h_cc).resolve_right (fun hr => hr.elim (fun h => absurd h (by subst hec; subst hs3; subst hs2; subst hs1; native_decide))
-      (fun ⟨l, h, hne⟩ => hne (by
+      (fun ⟨l, h, hne, _⟩ => hne (by
         subst hec; subst hs3; subst hs2; subst hs1;
         have : (P205.prepS (P239.stepS (P239.stepS (P239.stepS (scanSeed faStr))))).explicitKeyLine = none := by native_decide
         rw [this] at h; cases h)))
@@ -33637,7 +33637,7 @@ lemma fm_open {p1 s1 s2 s3 s4 s5 pc sc' : ScannerState}
     have hC := (flowKey_fold_step h_ok5 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF4).2
       (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
     have hK := (hC _ _ h_prec h_cc).resolve_right (fun hr => hr.elim (fun h => absurd h (by subst hec; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide))
-      (fun ⟨l, h, hne⟩ => hne (by
+      (fun ⟨l, h, hne, _⟩ => hne (by
         subst hec; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1;
         have : (P205.prepS (P239.stepS (P239.stepS (P239.stepS (P239.stepS (P239.stepS (scanSeed fmStr))))))).explicitKeyLine = none := by native_decide
         rw [this] at h; cases h)))
@@ -33718,7 +33718,7 @@ lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
     have hC := (flowKey_fold_step h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide) hF3).2
       (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
     have hK := (hC _ _ h_prec h_cc).resolve_right (fun hr => hr.elim (fun h => absurd h (by subst hec; subst hs4; subst hs3; subst hs2; subst hs1; native_decide))
-      (fun ⟨l, h, hne⟩ => hne (by
+      (fun ⟨l, h, hne, _⟩ => hne (by
         subst hec; subst hs4; subst hs3; subst hs2; subst hs1;
         have : (P205.prepS (P239.stepS (P239.stepS (P239.stepS (P239.stepS (scanSeed fdStr)))))).explicitKeyLine =
             some (P205.prepS (P239.stepS (P239.stepS (P239.stepS (P239.stepS (scanSeed fdStr)))))).line ∨
@@ -33743,7 +33743,7 @@ lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
             (P205.prepS (P239.stepS (P239.stepS (P239.stepS (P239.stepS (scanSeed fdStr)))))).explicitKeyLine = none := by
             native_decide
           rcases this with h' | h'
-          · rw [h'] at h; exact (Option.some.inj h).symm
+          · rw [h'] at h; exact .inl (Option.some.inj h).symm
           · rw [h'] at h; cases h) with h | h
       · exact .inl (h.back (by docfree_nd))
       · exact .inr (.inl (P263Old.old_of h))
@@ -33838,7 +33838,7 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
           have hC := (flowKey_fold_step h_ok6 (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF5).2
             (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
           have hK6 := (hC _ _ h_prec h_cc).resolve_right (fun hr => hr.elim (fun h => absurd h (by subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide))
-            (fun ⟨l, h, hne⟩ => hne (by
+            (fun ⟨l, h, hne, _⟩ => hne (by
               subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1;
               have : (P205.prepS (P239.stepS (P239.stepS (P239.stepS (P239.stepS (P239.stepS (P239.stepS (scanSeed fsStr)))))))).explicitKeyLine = none := by native_decide
               rw [this] at h; cases h)))
@@ -36575,7 +36575,7 @@ example {sp_start : SurfPos} {sc s_prep : ScannerState}
   · omega
   · exact absurd h h1
   · rw [h2] at h; cases h
-  · exact .inl h
+  · obtain ⟨l, hl, hne, -⟩ := h; exact .inl ⟨l, hl, hne⟩
   · exact .inr (.inl h)
   · exact .inr (.inr (.inl h))
   · exact .inr (.inr (.inr h))
@@ -37548,7 +37548,7 @@ before it and possible, with no `?` pending on another line. -/
 def keyColonB (sc : ScannerState) : Bool :=
   preB sc ':' && (let p := P205.prepS sc
     p.simpleKey.pos.offset != p.offset && p.simpleKey.possible &&
-      (match p.explicitKeyLine with | some l => l == p.line | none => true))
+      (match p.explicitKeyLine with | some l => l == p.line || p.simpleKey.pos.line != l | none => true))
 /-- `ColonKey` where no inherited key's `:` is handed next. -/
 lemma colonKey_of_noColon {sp : SurfPos} {sc : ScannerState} (h : keyColonB sc = false) : ColonKey sp sc :=
   fun s_prep _ hp _ => by
@@ -37561,7 +37561,10 @@ lemma colonKey_of_noColon {sp : SurfPos} {sc : ScannerState} (h : keyColonB sc =
     · refine .inr (.inr (.inr (.inr ?_)))
       cases hl : s_prep.explicitKeyLine with
       | none => rw [hl] at h; cases h
-      | some l => rw [hl] at h; exact ⟨l, rfl, by simpa using h⟩
+      | some l =>
+        rw [hl] at h
+        simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq, bne_eq_false_iff_eq] at h
+        exact ⟨l, rfl, h.1, h.2⟩
 
 /-- The state a marker's dispatch gives at `p`, NAMED. -/
 def markS (p : ScannerState) : ScannerState :=
@@ -37678,7 +37681,10 @@ def colonClearB (sc p : ScannerState) : Bool :=
     ((p.simpleKey.pos.offset != p.offset && p.simpleKey.possible) ||
         ((sc.offset == 0 || !P269.nodeLastB sc) &&
           (P165.entryLastB sc || sc.col == 0 || p.col + sc.offset != sc.col + p.offset))) &&
-      (match p.explicitKeyLine with | some l => l == p.line | none => true) &&
+      (match p.explicitKeyLine with
+        | some l => l == p.line || (p.simpleKey.pos.offset != p.offset && p.simpleKey.possible &&
+            p.simpleKey.pos.line != l)
+        | none => true) &&
       (decide (p.currentIndent < (p.simpleKey.pos.col : Int)) || keyAtLevelB sc ||
         p.simpleKey.pos.offset == p.offset) &&
       ((match levelsOf sc with
@@ -37705,7 +37711,7 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
     simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq,
       beq_iff_eq, Bool.not_eq_true'] at h
     obtain ⟨⟨⟨⟨h1, h4⟩, h5⟩, h6⟩, h7⟩ := h
-    rintro (⟨hl, -⟩ | ⟨-, ⟨hr', hg⟩ | ⟨l, hl, hne⟩ | ⟨⟨_, hKF⟩, hoff, h⟩ |
+    rintro (⟨hl, -⟩ | ⟨-, ⟨hr', hg⟩ | ⟨l, hl, hne, hcl⟩ | ⟨⟨_, hKF⟩, hoff, h⟩ |
       ⟨⟨_, ks, ⟨_, _, _, _, _, _, _, _, -, -, -, -, -, -, -, hpos, -⟩, hlv⟩, hoff, hst⟩ | ⟨hne, h⟩⟩)
     · omega
     · rcases h1 with ⟨h1, h2⟩ | ⟨hf, hs⟩
@@ -37721,7 +37727,14 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
           · exact h_e (P165.entryLast_iff_B.mpr hs)
           · exact hr1 hs
           · exact hs hr2
-    · rw [hl] at h4; exact hne (by simpa using h4)
+    · rw [hl] at h4
+      simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at h4
+      rcases h4 with h4 | ⟨⟨h4a, h4b⟩, h4c⟩
+      · exact hne h4
+      · rcases hcl with hcl | hcl | hcl
+        · exact h4a hcl
+        · rw [hcl] at h4b; cases h4b
+        · exact h4c hcl
     · rcases h5 with (h5 | h5) | h5
       · exact h h5
       · exact not_keyFrames0 h5 hKF
@@ -38917,7 +38930,10 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
 -- item 745: the `:` on an empty key and the `?` behind the sequence at its key's column; the compact
 -- `:` behind that sequence's `-`.  Still stopping: the `:` on a `:` park's line, a key under a `?` above
 #guard [":\n- :", ":\n-\n:", "?\n-\n:", ":\n-\n?", "a:\n- b: c\n: d"].all P287.clearB
-#guard P287.stop "?\n: :" == "colon: self-saved behind a separator" && P287.stop "?\n a:" == "colon: other"
+#guard P287.stop "?\n: :" == "colon: self-saved behind a separator"
+-- item 747: a key on a later line under a pending `?` (`KeyKept`)
+#guard ["?\n a:", "?\n ::", "?\n a: b\n: c", "- ?\n   a: b\n  : c", "? a\n: b"].all P287.clearB
+#eval ["? a\n b: c", "? - a\n  b: c", "?\n a:\n b:", "? a: b\n  c: d"].map fun r => (r, P737.parses r, P287.stop r)
 -- item 743: the `:` on its own line right of a park, and behind a root property
 #guard [":\n :", "? :", "&a\n:", "-\n :", "!\n:", "a:\n  : b", "- :\n  :", "&a\n: b\n: c"].all P287.clearB
 end P739

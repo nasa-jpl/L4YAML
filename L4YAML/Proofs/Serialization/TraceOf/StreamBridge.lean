@@ -4134,14 +4134,25 @@ lemma ColonWalk.shut_at {s t : ScannerState} (h : ColonWalk s t) (h_at : (s.col 
   unfold ColonWalk at h
   rwa [if_pos (.inl h_at)] at h
 
+/-- No `?` pending on another line clears the `:`'s key (item 747): none pending off the cursor's line,
+or the key saved neither at the `:` nor on the `?`'s line.  Fields of the scanner's state. -/
+@[expose] def KeyKept (s : ScannerState) : Prop :=
+  ∀ l, s.explicitKeyLine = some l →
+    l = s.line ∨ (s.simpleKey.pos.offset ≠ s.offset ∧ s.simpleKey.pos.line ≠ l)
+
+lemma KeyKept.clearKey {s : ScannerState} (h : KeyKept s) : scanValueClearKey s = s := by
+  unfold scanValueClearKey
+  cases h_e : s.explicitKeyLine with
+  | none => rfl
+  | some l =>
+    rcases h l h_e with h | ⟨h1, h2⟩
+    · simp [h]
+    · simp [h1, h2]
+
 lemma ColonWalk.shut_key {s t : ScannerState} (h : ColonWalk s t) (hp : s.simpleKey.possible = true)
     (h_at : (s.simpleKey.pos.col : Int) = s.currentIndent)
-    (h_nek : ∀ l, s.explicitKeyLine = some l → l = s.line) : WalkShut s t := by
-  have h_id : scanValueClearKey s = s := by
-    unfold scanValueClearKey
-    cases h_e : s.explicitKeyLine with
-    | none => rfl
-    | some l => simp [h_nek l h_e]
+    (h_nek : KeyKept s) : WalkShut s t := by
+  have h_id : scanValueClearKey s = s := h_nek.clearKey
   unfold ColonWalk at h
   rwa [if_pos (.inr (by rw [h_id]; exact ⟨hp, h_at⟩))] at h
 
@@ -6690,7 +6701,7 @@ lemma levelsOf_shut_keyColon {sc s_prep s' : ScannerState} {k : Nat} {ks : List 
     (h_rightc : s_prep.currentIndent < (s_prep.col : Int))
     (h_poss : s_prep.simpleKey.possible = true)
     (h_at : (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent)
-    (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
+    (h_nek : KeyKept s_prep)
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
     (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
     (h_walk : ColonWalk s_prep s')
@@ -6706,15 +6717,11 @@ lemma levelsOf_shut_keyColon {sc s_prep s' : ScannerState} {k : Nat} {ks : List 
     { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) = s_ad at h_dispatch
   have h3 : s_ad.indents = sc.indents ∧ s_ad.inFlow = false ∧
       (s_ad.simpleKey.pos.col : Int) = s_ad.currentIndent ∧ s_ad.simpleKey.possible = true ∧
-      (∀ l, s_ad.explicitKeyLine = some l → l = s_ad.line) := by
+      KeyKept s_ad := by
     rw [← h_ad, ← h1]; split <;> exact ⟨rfl, h_noflow, h_at, h_poss, h_nek⟩
   obtain ⟨h_ind, h_nf, h_ci, hp, h_ek⟩ := h3
   have hk := scanValue_indents_eq (L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue h_dispatch)
-  have h_id : scanValueClearKey s_ad = s_ad := by
-    unfold scanValueClearKey
-    cases h_e : s_ad.explicitKeyLine with
-    | none => rfl
-    | some l => simp [h_ek l h_e]
+  have h_id : scanValueClearKey s_ad = s_ad := h_ek.clearKey
   rw [h_id] at hk
   have h_keep : (scanValuePrepare s_ad).indents = s_ad.indents := by
     have h_ngt : ¬ ((s_ad.simpleKey.pos.col : Int) > s_ad.currentIndent) := by omega
@@ -6735,7 +6742,7 @@ lemma levelsOf_open_keyColon {sc s_prep s' : ScannerState}
     (h_rightc : s_prep.currentIndent < (s_prep.col : Int))
     (h_right : s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int))
     (h_poss : s_prep.simpleKey.possible = true)
-    (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
+    (h_nek : KeyKept s_prep)
     (h_walk : ColonWalk s_prep s') :
     levelsOf s' = FrameLevel.map s_prep.simpleKey.pos.col :: levelsOf sc := by
   have h1 : s_prep.indents = sc.indents := by
@@ -6747,15 +6754,11 @@ lemma levelsOf_open_keyColon {sc s_prep s' : ScannerState}
     { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) = s_ad at h_dispatch
   have h3 : s_ad.indents = sc.indents ∧ s_ad.inFlow = false ∧
       s_ad.currentIndent = s_prep.currentIndent ∧ s_ad.simpleKey = s_prep.simpleKey ∧
-      (∀ l, s_ad.explicitKeyLine = some l → l = s_ad.line) := by
+      KeyKept s_ad := by
     rw [← h_ad, ← h1]; split <;> exact ⟨rfl, h_noflow, rfl, rfl, h_nek⟩
   obtain ⟨h_ind, h_nf, h_ci, h_sk, h_ek⟩ := h3
   have hk := scanValue_indents_eq (L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue h_dispatch)
-  have h_id : scanValueClearKey s_ad = s_ad := by
-    unfold scanValueClearKey
-    cases h_e : s_ad.explicitKeyLine with
-    | none => rfl
-    | some l => simp [h_ek l h_e]
+  have h_id : scanValueClearKey s_ad = s_ad := h_ek.clearKey
   have h_gt : (s_ad.simpleKey.pos.col : Int) > s_ad.currentIndent := by
     rw [h_sk, h_ci]; exact h_right
   rw [h_id] at hk
@@ -6862,21 +6865,16 @@ lemma keyColon_of_keyFramesOn {sp_start : SurfPos} {sc s_prep s' : ScannerState}
 lemma colon_key_line {s_prep s' : ScannerState}
     (h_c : IndicatorStep s_prep s' ':') (h_noflow : s_prep.inFlow = false)
     (h_poss : s_prep.simpleKey.possible = true)
-    (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line) :
+    (h_nek : KeyKept s_prep) :
     s_prep.simpleKey.pos.line = s_prep.line := by
   have hmain : ∀ sd : ScannerState, sd.simpleKey = s_prep.simpleKey → sd.line = s_prep.line →
-      sd.explicitKeyLine = s_prep.explicitKeyLine → sd.inFlow = false →
+      sd.explicitKeyLine = s_prep.explicitKeyLine → sd.inFlow = false → sd.offset = s_prep.offset →
       scanNextToken_dispatchBlockIndicators sd ':' = .ok (some s') →
       s_prep.simpleKey.pos.line = s_prep.line := by
-    intro sd hsk hln hek hfl hdd
+    intro sd hsk hln hek hfl hoff hdd
     have h := L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue hdd
-    have h_id : scanValueClearKey sd = sd := by
-      unfold scanValueClearKey
-      split
-      · rename_i ek hek'
-        have : ek = sd.line := by rw [hln]; exact h_nek ek (by rw [← hek]; exact hek')
-        simp [this]
-      · rfl
+    have h_id : scanValueClearKey sd = sd :=
+      KeyKept.clearKey (fun l hl => by rw [hsk, hln, hoff]; exact h_nek l (by rw [← hek]; exact hl))
     unfold scanValue at h
     simp only [bind, Except.bind] at h
     split at h
@@ -6887,7 +6885,7 @@ lemma colon_key_line {s_prep s' : ScannerState}
         (by rw [hsk]; exact h_poss)
       rw [← hsk, ← hln]; exact this
   exact hmain _ (by split <;> rfl) (by split <;> rfl) (by split <;> rfl)
-    (by unfold ScannerState.inFlow at h_noflow ⊢; split <;> exact h_noflow) h_c.2
+    (by unfold ScannerState.inFlow at h_noflow ⊢; split <;> exact h_noflow) (by split <;> rfl) h_c.2
 
 /-- **The implicit key's `:` off its key's state**: the `:` on the key's line, the key right of the
 top level and no `?` pending on another line, opens a mapping level at the key's column on `[193]`'s
@@ -6901,7 +6899,7 @@ lemma keyColon_of_keyFrames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     (h_behind : s_prep.simpleKey.pos.offset ≠ s_prep.offset)
     (h_rightc : s_prep.currentIndent < (s_prep.col : Int))
     (h_right : s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int))
-    (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line) :
+    (h_nek : KeyKept s_prep) :
     TFrames0At sp_start sc s' ∨ LineStartLanding sc s_prep := by
   have hK := hK'.1
   have h_inh : s_prep.simpleKey = sc.simpleKey :=
@@ -6928,7 +6926,7 @@ lemma keyColon_of_keyStay0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     (h_behind : s_prep.simpleKey.pos.offset ≠ s_prep.offset)
     (h_rightc : s_prep.currentIndent < (s_prep.col : Int))
     (h_at : (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent)
-    (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line) :
+    (h_nek : KeyKept s_prep) :
     TFrames0At sp_start sc s' ∨ LineStartLanding sc s_prep := by
   obtain ⟨ks, hK, h_top⟩ := hK
   have h_inh : s_prep.simpleKey = sc.simpleKey :=
@@ -7760,7 +7758,7 @@ lemma keyFrames_of_flowClosed_colon {sp_start : SurfPos} {s_key s' s_prep s'' : 
     (h_in : s'.input = s_key.input) (h_key : s'.simpleKey = s_key.simpleKey)
     (h_pre : scanNextToken_preprocess s' = .ok (some (s_prep, ':')))
     (h_c : IndicatorStep s_prep s'' ':')
-    (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
+    (h_nek : KeyKept s_prep)
     (h_behind : s_prep.simpleKey.pos.offset ≠ s_prep.offset) :
     TKeyFramesOn false ks sp_start s' := by
   have hC' := hC
@@ -7807,18 +7805,17 @@ lemma flowKey_fold_step {sp_start : SurfPos} {s_key sc s' : ScannerState} {k : N
       (s'.flowLevel = 0 → ∀ s_prep s'' : ScannerState,
         scanNextToken_preprocess s' = .ok (some (s_prep, ':')) → IndicatorStep s_prep s'' ':' →
         TKeyFramesOn false ks sp_start s' ∨ s_prep.simpleKey.pos.offset = s_prep.offset ∨
-          ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) := by
+          ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line ∧ s_prep.simpleKey.pos.line = l) := by
   have hA := flow_fold_step sp_start sc s' h_ok h1 hF.1
   have hB := flowKeyBase_step h_ok h1 hF.1 hF.2
   refine ⟨fun h => ⟨hA.1 h, hB.1 h⟩, fun h s_prep _ h_pre h_c => ?_⟩
   by_cases h_behind : s_prep.simpleKey.pos.offset = s_prep.offset
   · exact Or.inr (Or.inl h_behind)
-  by_cases h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line
-  · exact Or.inl (keyFrames_of_flowClosed_colon (hA.2 h) h (hB.2 h).1 (hB.2 h).2 h_pre h_c h_nek h_behind)
-  · refine Or.inr (Or.inr ?_)
-    apply Classical.byContradiction
-    intro hne
-    exact h_nek fun l hl => Classical.byContradiction fun h' => hne ⟨l, hl, h'⟩
+  by_cases h_ek : ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line ∧ s_prep.simpleKey.pos.line = l
+  · exact Or.inr (Or.inr h_ek)
+  · exact Or.inl (keyFrames_of_flowClosed_colon (hA.2 h) h (hB.2 h).1 (hB.2 h).2 h_pre h_c
+      (fun l hl => Classical.byContradiction fun hn => h_ek ⟨l, hl, fun h => hn (.inl h),
+        Classical.byContradiction fun h => hn (.inr ⟨h_behind, h⟩)⟩) h_behind)
 
 /-- **A base `[` / `{` at a key's position freezes its entry's route** (item 639, the flow twin of
 `keyContentOn_of_entry`): the open leaves `FlowInvR` over `FlowKeyRoute`, off the S side and the
@@ -9880,7 +9877,7 @@ lemma flowKeyOn_fold_step {sp_start : SurfPos} {sc s' : ScannerState}
         scanNextToken_preprocess s' = .ok (some (s_prep, ':')) → IndicatorStep s_prep s'' ':' →
         TKeyFrames0 false sp_start s' ∨ TKeyStay0 false sp_start s' ∨
           s_prep.simpleKey.pos.offset = s_prep.offset ∨
-          ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) := by
+          ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line ∧ s_prep.simpleKey.pos.line = l) := by
   obtain ⟨s_key, ks, hF, hl⟩ := hF
   have hS := flowKey_fold_step h_ok h1 hF
   have hB : ScanBundle sc := by
@@ -9938,7 +9935,7 @@ structure FramesKeyGap (K KR KS : ScannerState → Prop) (input : String) : Prop
       scanNextToken_preprocess s' = .ok (some (s_prep, ':')) → IndicatorStep s_prep s'' ':' →
       TKeyFrames0 false ⟨input.toList, 0⟩ s' ∨ TKeyStay0 false ⟨input.toList, 0⟩ s' ∨
         s_prep.simpleKey.pos.offset = s_prep.offset ∨
-        ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) →
+        ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line ∧ s_prep.simpleKey.pos.line = l) →
     (s'.col = 0 ∧ s'.simpleKeyAllowed = false → TFrames0 ⟨input.toList, 0⟩ s') ∧ K s'
 
 /-- **The frames' flow gap with the key route joined** (item 656): the key's open is
@@ -9963,14 +9960,15 @@ lemma FramesKeyGap.framesFlowGap {K KR KS : ScannerState → Prop} {input : Stri
 
 /-- **What the key's `:` reads at depth 0** (item 658): before an implicit key's `:`, the key's state
 over the scanner's levels (`TKeyFrames0`, `TKeyStay0`), or the `:` is no inherited key's: its key is
-saved at the `:` itself, none is possible, or a `?` is pending on another line.  A proposition of the
+saved at the `:` itself, none is possible, or it is saved on the line of a `?` pending on another line
+(item 747: `scanValueClearKey` clears it).  A proposition of the
 scanner state and its next landing; no index. -/
 @[expose] def ColonKey (sp_start : SurfPos) (sc : ScannerState) : Prop :=
   ∀ s_prep s'' : ScannerState, scanNextToken_preprocess sc = .ok (some (s_prep, ':')) →
     IndicatorStep s_prep s'' ':' →
     (∃ pr, TKeyFrames0 pr sp_start sc) ∨ (∃ pr, TKeyStay0 pr sp_start sc) ∨
       s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
-      ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line
+      ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line ∧ s_prep.simpleKey.pos.line = l
 
 /-- The sides on which the frames behind a `:` stay owed (items 659, 671, 694, 696), by the route that
 leaves each.  At or left of the top level: `StayResidue`, or no mapping level at the `:`'s column, the sequence at
@@ -9986,7 +9984,9 @@ the `:`). -/
     (s_prep.currentIndent < (s_prep.col : Int) ∧
       ((ColonOpenResidue sp_start sc s_prep ∧
           (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false)) ∨
-        (∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) ∨
+        (∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line ∧
+          (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
+            s_prep.simpleKey.pos.line = l)) ∨
         ((∃ pr, TKeyFrames0 pr sp_start sc) ∧ s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧
           ¬ s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)) ∨
         ((∃ pr, TKeyStay0 pr sp_start sc) ∧ s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧
@@ -10074,19 +10074,23 @@ lemma keyColon_of_colonKey {sp_start : SurfPos} {sc s_prep s' : ScannerState}
         fun h => .inl ⟨h_left, .inl h⟩
     · exact .inr (.inl ⟨h_left, .inr h_top⟩)
   have h_rightc : s_prep.currentIndent < (s_prep.col : Int) := by omega
-  by_cases h_ek : ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line
-  · exact .inr (.inr ⟨h_rightc, .inr (.inl h_ek)⟩)
-  have h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line := fun l hl =>
-    Classical.byContradiction fun hne => h_ek ⟨l, hl, hne⟩
   have h_open : s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false →
       TFrames0 sp_start s' ∨ ColonOwed sp_start sc s_prep := fun hg => by
-    rcases colonOpen_of_frames0 hT h0 h_akpi h_pre h_c h_walk with h | h | h | h
+    rcases colonOpen_of_frames0 hT h0 h_akpi h_pre h_c h_walk with h | h | h | ⟨l, hl, hne⟩
     · exact .inl (hb h)
     · exact .inr (.inr ⟨h_rightc, .inl ⟨h, hg⟩⟩)
     · exact absurd h_left (fun _ => h_left h)
-    · exact absurd h h_ek
+    · exact .inr (.inr ⟨h_rightc, .inr (.inl ⟨l, hl, hne,
+        hg.elim .inl (fun h => .inr (.inl h))⟩)⟩)
   by_cases h_behind : s_prep.simpleKey.pos.offset = s_prep.offset
   · exact h_open (.inl h_behind)
+  -- item 747: a `?` pending on another line leaves a key saved off its line and off the `:`
+  by_cases h_ek : ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line ∧ s_prep.simpleKey.pos.line = l
+  · obtain ⟨l, hl, hne, hkl⟩ := h_ek
+    exact .inr (.inr ⟨h_rightc, .inr (.inl ⟨l, hl, hne, .inr (.inr hkl)⟩)⟩)
+  have h_nek : KeyKept s_prep := fun l hl =>
+    Classical.byContradiction fun hn => h_ek ⟨l, hl, fun h => hn (.inl h),
+      Classical.byContradiction fun h => hn (.inr ⟨h_behind, h⟩)⟩
   rcases hK s_prep s' h_pre h_c with ⟨pr, hF⟩ | ⟨pr, hS⟩ | h | h | h
   · by_cases h_right : s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)
     · exact (keyColon_of_keyFrames0 hF h0 h_akpi h_pre h_c h_walk h_behind h_rightc h_right h_nek).imp hb
