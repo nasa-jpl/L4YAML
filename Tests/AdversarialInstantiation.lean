@@ -19264,6 +19264,17 @@ lemma not_nodeLast_of {sc : ScannerState} (h : nodeLastB sc = false) :
   unfold nodeLastB at h
   rw [hb] at h
   cases hv : t.val <;> simp_all
+/-- The last token is a property's, decided (item 737). -/
+def propLastB (sc : ScannerState) : Bool :=
+  match sc.tokens.back? with
+  | some t => t.val.isNodeProperty
+  | none => false
+lemma not_propLast_of {sc : ScannerState} (h : propLastB sc = false) :
+    ¬ L4YAML.Proofs.Serialization.TraceOf.StreamBridge.PropLast sc := by
+  rintro ⟨t, hb, ht⟩
+  unfold propLastB at h
+  rw [hb] at h
+  simp only [ht] at h; cases h
 end P269
 
 namespace P136
@@ -19369,9 +19380,9 @@ example (sp_start sp_block sp_scan sp_mid : SurfPos) (sc : ScannerState) (ev_c :
     (h_dn : danglingNodePos? sc = none) (h_ssl : SSLComments sp_scan sp_mid)
     (h_fl : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc 0) (h_nx : L4YAML.Proofs.StreamAccum.NextIsSep sc)
     (h_adF : sc.allowDirectives = false) (h_mk : MarkerLine sc)
-    (h_top : sc.currentIndent < 0) (h_en : ¬ EntryLast sc) (h_nl : ¬ NodeLast sc) :
+    (h_top : sc.currentIndent < 0) (h_en : ¬ EntryLast sc) (h_nl : ¬ NodeLast sc) (h_np : ¬ PropLast sc) :
     TDocStream sp_start sc sp_mid (ev_c ++ [.beginDocument, .declareTag "!a!", .declareTag "!b!"]) :=
-  TPendingNode.close_with_ssl hS (.pendingDocStart _ _ ev_c _ h_route h_fl h_nx h_adF h_mk h_top h_en h_nl) h_dn h_ssl
+  TPendingNode.close_with_ssl hS (.pendingDocStart _ _ ev_c _ h_route h_fl h_nx h_adF h_mk h_top h_en h_nl h_np) h_dn h_ssl
 /-- `total`: the tokens' events are the stream's trace. -/
 example (sp_start sp_block sp_scan sp_mid : SurfPos) (sc : ScannerState) (ev_c ed : List Event)
     (hS : TSLYamlStream sp_start sc sp_block ev_c (.beginDocument :: ed) [])
@@ -19380,9 +19391,9 @@ example (sp_start sp_block sp_scan sp_mid : SurfPos) (sc : ScannerState) (ev_c e
     (h_dn : danglingNodePos? sc = none) (h_ssl : SSLComments sp_scan sp_mid)
     (h_fl : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc 0) (h_nx : L4YAML.Proofs.StreamAccum.NextIsSep sc)
     (h_adF : sc.allowDirectives = false) (h_mk : MarkerLine sc)
-    (h_top : sc.currentIndent < 0) (h_en : ¬ EntryLast sc) (h_nl : ¬ NodeLast sc) :
+    (h_top : sc.currentIndent < 0) (h_en : ¬ EntryLast sc) (h_nl : ¬ NodeLast sc) (h_np : ¬ PropLast sc) :
     TDocStream sp_start sc sp_mid (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents sc.tokens) :=
-  TPendingNode.total hS (.pendingDocStart _ _ ev_c ed h_route h_fl h_nx h_adF h_mk h_top h_en h_nl) h_dn h_ssl
+  TPendingNode.total hS (.pendingDocStart _ _ ev_c ed h_route h_fl h_nx h_adF h_mk h_top h_en h_nl h_np) h_dn h_ssl
 /-- `---` after the run `%TAG !a!` then `%TAG !b!` (`p = ["!b!", "!a!"]`, newest first): the open events are
 `beginDocument, declareTag "!a!", declareTag "!b!"` — the order flips back to the directives'. -/
 example (sp_start sp_block sp_scan sp_prep : SurfPos) (s_prep : ScannerState) (ev_c : List Event)
@@ -24779,7 +24790,8 @@ example (s : ScannerState) (h : P158.stateAt "k: [a]" 2 = some s) (ev_o : List E
   exact park_side (.pendingMapValue ⟨"k: [a]".toList, 0⟩ _ 0 [] ev_o h_close hf hn
     (nodir_of_at h (by native_decide : nodirAt "k: [a]" 2 = true))
     (noEntry_of_at h (by native_decide : noEntryAt "k: [a]" 2 = true))
-    (P269.not_nodeLast_of (by have hb : (P158.stateAt "k: [a]" 2).map P269.nodeLastB = some false := (by native_decide); rw [h] at hb; simpa using hb))) (by decide) h_ev hmax
+    (P269.not_nodeLast_of (by have hb : (P158.stateAt "k: [a]" 2).map P269.nodeLastB = some false := (by native_decide); rw [h] at hb; simpa using hb))
+    (P269.not_propLast_of (by have hb : (P158.stateAt "k: [a]" 2).map P269.propLastB = some false := (by native_decide); rw [h] at hb; simpa using hb))) (by decide) h_ev hmax
 
 /-- `&x [a]`, the state behind the anchor: `pendingProps 0`, level 0. -/
 example (s : ScannerState) (h : P158.stateAt "&x [a]" 1 = some s) (sp_node sp_p : SurfPos) (ev_p : List Event)
@@ -24822,7 +24834,8 @@ example (s : ScannerState) (h : P158.stateAt "--- [a]" 1 = some s)
     (nodir_of_at h (by native_decide : nodirAt "--- [a]" 1 = true))
     (marker_of_at h (by native_decide : markerAt "--- [a]" 1 = true)) h_top
     (noEntry_of_at h (by native_decide : noEntryAt "--- [a]" 1 = true))
-    (P269.not_nodeLast_of (by have hb : (P158.stateAt "--- [a]" 1).map P269.nodeLastB = some false := (by native_decide); rw [h] at hb; simpa using hb))) (by decide) (by decide) hmax
+    (P269.not_nodeLast_of (by have hb : (P158.stateAt "--- [a]" 1).map P269.nodeLastB = some false := (by native_decide); rw [h] at hb; simpa using hb))
+    (P269.not_propLast_of (by have hb : (P158.stateAt "--- [a]" 1).map P269.propLastB = some false := (by native_decide); rw [h] at hb; simpa using hb))) (by decide) (by decide) hmax
   have := L4YAML.Proofs.Serialization.TraceOf.DocBridge.TLYamlStream.explicitRoute (s := ⟨"--- [a]".toList, 0⟩) (.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _))
     (.nil _) (hl ▸ SCDirectivesEnd.mk [' ', '[', 'a', ']']) (hb.body (free_of_noTriple (by decide)))
   simpa using this
@@ -27223,7 +27236,7 @@ example : TSLYamlStream ⟨startInp.toList, 0⟩ (P182.afterSeedStep startInp) �
 example : TPendingNode ⟨startInp.toList, 0⟩ (P182.afterSeedStep startInp) false ⟨startInp.toList, 0⟩
     ⟨['\n', 'a'], 3⟩ [] [.beginDocument] [] := by
   refine .pendingDocStart _ _ _ [] (fun sp_end eb hb => ?_) ⟨by native_decide, Nat.zero_le _⟩ ?_ (by native_decide)
-    (P165.markerLine_of_B (by native_decide)) (by native_decide) (P165.not_entryLast_of_B (by native_decide)) (P269.not_nodeLast_of (by native_decide))
+    (P165.markerLine_of_B (by native_decide)) (by native_decide) (P165.not_entryLast_of_B (by native_decide)) (P269.not_nodeLast_of (by native_decide)) (P269.not_propLast_of (by native_decide))
   · intro _
     simpa using TLYamlStream.single ⟨startInp.toList, 0⟩ ⟨startInp.toList, 0⟩ sp_end sp_end _ []
       (.comments _ _ (.nil _)) (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨['\n', 'a'], 3⟩ _ eb (.mk _)
@@ -27290,7 +27303,7 @@ example : TSLYamlStream ⟨aStartInp.toList, 0⟩ (secondStep aStartInp).2 ⟨['
         (.withComment _ ⟨m, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 1))) (.nil _))) (free_lineA _ _)))) (.nil _)
   refine ⟨⟨streamA, by native_decide⟩,
     .pendingDocStart _ _ _ [] (fun sp_end eb hb => ?_) ⟨by native_decide, Nat.zero_le _⟩ ?_ (by native_decide)
-    (P165.markerLine_of_B (by native_decide)) (by native_decide) (P165.not_entryLast_of_B (by native_decide)) (P269.not_nodeLast_of (by native_decide))⟩
+    (P165.markerLine_of_B (by native_decide)) (by native_decide) (P165.not_entryLast_of_B (by native_decide)) (P269.not_nodeLast_of (by native_decide)) (P269.not_propLast_of (by native_decide))⟩
   · intro _
     change TLYamlStream ⟨'a' :: '\n' :: m, 0⟩ _ _
     simpa using TLYamlStream.implicitContinue _ _ _ sp_end sp_end [] _ [] streamA
@@ -37586,6 +37599,12 @@ lemma base_of {sc : ScannerState} (h : baseB sc = true) :
     unfold P281.propLastB at h2
     rw [ht] at h2
     cases hv : t.val <;> simp_all [YamlToken.isNodeProperty]
+lemma propLast_of_B {sc : ScannerState} (h : P281.propLastB sc = true) : PropLast sc := by
+  unfold P281.propLastB at h
+  split at h
+  · rename_i t ht
+    exact ⟨t, ht, by cases hv : t.val <;> simp_all [YamlToken.isNodeProperty]⟩
+  · cases h
 /-- `IndicatorResidue` and the landing at or left of the top level, refuted off the states: no finished
 node, and the indentation check pending or no separator next. -/
 def indClearB (sc p : ScannerState) : Bool :=
@@ -37644,7 +37663,7 @@ def colonClearB (sc p : ScannerState) : Bool :=
       (p.simpleKey.pos.offset == p.offset || decide (p.offset < sc.offset + p.col)) else
     (match levelsOf p with | l :: _ => l == FrameLevel.map p.col | [] => false) &&
       (sc.col == 0 || p.col + sc.offset != sc.col + p.offset) &&
-      (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || P165.entryLastB sc)
+      (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || P165.entryLastB sc || P281.propLastB sc)
 lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
     (hp : scanNextToken_preprocess sc = .ok (some (p, ':'))) (h : colonClearB sc p = true) :
     ¬ ColonOwed sp sc p := by
@@ -37696,13 +37715,14 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
       rcases hw with hw | hw
       · exact h1 hw
       · exact hw h2
-    rintro (⟨-, (hrun | ⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl, h_e⟩) | hno⟩ | ⟨hlt, -⟩)
+    rintro (⟨-, (hrun | ⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl, h_e, h_pl⟩) | hno⟩ | ⟨hlt, -⟩)
     · exact h_run hrun
-    · rcases hs with ((hs | hs) | hs) | hs
+    · rcases hs with (((hs | hs) | hs) | hs) | hs
       · rw [h_floor.1] at hs; cases hs
       · rw [nextIsSep_of h_sep] at hs; cases hs
       · exact h_nl (P269.nodeLast_of hs)
       · exact h_e (P165.entryLast_iff_B.mpr hs)
+      · exact h_pl (propLast_of_B hs)
     · apply hno
       split at ht
       · rename_i l ks hlv; exact ⟨ks, by rw [hlv, eq_of_beq ht]⟩
@@ -37744,7 +37764,7 @@ def owedClearB (sc p : ScannerState) (c : Char) : Bool :=
         sc.col == 0 || p.col + sc.offset != sc.col + p.offset) else
     ((match levelsOf p with | l :: _ => l == (⟨p.col, c == '-'⟩ : FrameLevel) | [] => false) &&
       (sc.col == 0 || p.col + sc.offset != sc.col + p.offset) &&
-      (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || P165.entryLastB sc)) ||
+      (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || P165.entryLastB sc || P281.propLastB sc)) ||
     -- item 729: the sequence at its key's column, `SeqAtResidue` refuted
     (c == '-' && decide (sc.currentIndent ≤ p.currentIndent) &&
       (match levelsOf p with | l :: _ => l == FrameLevel.map p.col | [] => false) &&
@@ -37786,18 +37806,19 @@ lemma owedClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
         obtain ⟨ks, hk⟩ := htop
         rw [hk] at hk'
         exact absurd (congrArg FrameLevel.isSeq (List.cons.inj hk').1) (by simp)
-      rintro (⟨hlt, -⟩ | ⟨-, ⟨hno, -⟩ | ⟨-, hrun | ⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl, h_e⟩⟩ | ⟨hsa, -⟩⟩)
+      rintro (⟨hlt, -⟩ | ⟨-, ⟨hno, -⟩ | ⟨-, hrun | ⟨_, _, _, _, _, -, -, -, h_floor, h_sep, h_nl, h_e, h_pl⟩⟩ | ⟨hsa, -⟩⟩)
       · exact hr hlt
       · exact hno htop
       · obtain ⟨h1, h2⟩ := stayRun_offsets hrun (L4YAML.Proofs.TabIndentBridge.preprocess_input hp)
         rcases hw with hw | hw
         · exact h1 hw
         · exact hw h2
-      · rcases hs with ((hs | hs) | hs) | hs
+      · rcases hs with (((hs | hs) | hs) | hs) | hs
         · rw [h_floor.1] at hs; cases hs
         · rw [nextIsSep_of h_sep] at hs; cases hs
         · exact h_nl (P269.nodeLast_of hs)
         · exact h_e (P165.entryLast_iff_B.mpr hs)
+        · exact h_pl (propLast_of_B hs)
       · exact hns hsa
     · subst hc
       have hkeep := of_decide_eq_true hkeep
@@ -38351,10 +38372,10 @@ def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P1
 -- 11 clear; `&a⏎*a` (an alias behind a property: no derivation) stays
 -- item 725: the scalar key behind a property run is `propColonKey_of_content`'s off `PropAhead`: all 5 clear
 -- item 729: the first `-` at its key's column opens the sequence level (`seqAt_of_frames0`): all 4 clear
-def g1 : Bool := corpus == [("clear", 620), ("flow: the base close", 1),
+-- item 737: a property park closes on an empty node at a `-` / `:` at its level's column: 2 clear
+def g1 : Bool := corpus == [("clear", 622), ("flow: the base close", 1),
   ("content: under the floor or behind a tab", 2),
-  ("content: at or left of the top level", 1), ("content: property or alias", 1),
-  ("indicator -: at its level behind a separator", 1), ("colon: self-saved behind a separator", 1)]
+  ("content: at or left of the top level", 1), ("content: property or alias", 1)]
 def clearB (r : String) : Bool := walk ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
 def stop (r : String) : String := firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
 -- controls: clear inputs across the four arms; no fuel, no walk; each stop by an input that takes it
@@ -38800,6 +38821,36 @@ def heads : List String := ["a:\n- [", "[", "a:\n  b: {", "a:\n- b\n[", "- - [a,
 example {sc s' : ScannerState} (b : ScanBundle sc) (h : scanNextToken sc = .ok (some s'))
     (h1 : 1 ≤ sc.flowLevel) : WalkKept sc s' := walkKept_of_flow_step b h h1
 end P735
+
+/-! **Priority 737 (item 737): the accepted corpus inputs that still stop, by input.**
+Each with `P287.firstStop`'s label and whether `parseYaml` accepts it.  Before the item there were 7:
+these 5 and `- &a⏎- *a`, `? &a⏎: *a` (a `-` / `:` at its level's column behind a property run whose
+node is empty), which the item pays.  Of the 5, two are refused by the parser and so stand outside the
+capstone's language; one stops at a key behind such a run; one behind a tab after a property; one at
+the base close of a compact flow key. -/
+namespace P737
+open L4YAML L4YAML.Scanner
+def parses (r : String) : Bool := match L4YAML.TokenParser.parseYaml r with | .ok _ => true | .error _ => false
+def stops : List (String × String × Bool) :=
+  (P113.allRows ++ P118.extraRows ++ P135.extraRows).filterMap fun r =>
+    if (scan r).toOption.isSome then
+      let l := P287.firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
+      if l == "clear" then none else some (r, l, parses r)
+    else none
+#guard stops ==
+  [("- [a]: b", "flow: the base close", true),
+   ("!a!\tb", "content: under the floor or behind a tab", false),
+   ("a: &x\nb: *x", "content: at or left of the top level", true),
+   ("&a\tb", "content: under the floor or behind a tab", true),
+   ("&a\n*a", "content: property or alias", false)]
+-- 3 of the 5 are in the parser's language
+#guard (stops.filter (·.2.2)).length == 3
+-- the two the item pays, and rows of mine: the park closes at a `-`, a `?` and a `:` at its level
+#guard ["- &a\n- *a", "? &a\n: *a", "- &a\n- b", "- &a !t\n- b", "? &a\n? b", "- - &a\n  - b", "a:\n- &x\n- b",
+  "? &a\n: b\n? c"].all P287.clearB
+-- still stopping: the later key behind the run (the content step)
+#guard P287.stop "a: &x\nb: c" == "content: at or left of the top level"
+end P737
 
 namespace P702
 /-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
@@ -45047,6 +45098,160 @@ def testEntry (state : IO.Ref TestCollector) : IO Unit := do
   check state "P740 G1 the block entry's step on the seed, both ends, on the four rosters: 0 exceptions" P740.g1
   check state "P740 G2 the same on 19608 generated inputs: 0 exceptions" P740.g2
 end P740Test
+namespace P742
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.PreprocessProduction
+
+/-! Item 742: the plain scalar's step behind a surface position, both ends (`word`): from a
+block-level state whose preprocess stops at a letter or digit, the step reads the grammar's plain
+scalar, then white space, from the stop to the next state. -/
+
+/-- A step whose preprocess stops at a letter or digit outside a flow collection is a plain scalar's. -/
+lemma step_word {sc s s2 : ScannerState} {c : Char} {sp : SurfPos}
+    (hq : scanNextToken_preprocess sc = .ok (some (s, c))) (hc : c.isAlphanum = true)
+    (hf : s.inFlow = false) (hcorr : ScannerSurfCorr s sp)
+    (h : scanNextToken sc = .ok (some s2)) :
+    ∃ g sp', SNsPlain 0 .blockIn sp g ∧ GStar SSWhite g sp' ∧ ScannerSurfCorr s2 sp' := by
+  have hpk : s.peek? = some c := L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
+  have hne : ∀ d : Char, d.isAlphanum = false → c ≠ d := by
+    rintro d hd rfl; rw [hc] at hd; cases hd
+  have hp0 : s.peekAt? 0 = some c := by
+    obtain ⟨cs, col⟩ := sp
+    cases cs with
+    | nil => have := peek_eq_head_of_corr hcorr; rw [hpk] at this; cases this
+    | cons a r =>
+      have := peek_eq_head_of_corr hcorr; rw [hpk] at this
+      simp only [List.head?_cons, Option.some.injEq] at this; subst this
+      exact peekAt_zero_corr s _ hcorr _ r rfl
+  have h1 : atDocumentStart s = false := by
+    cases hd : atDocumentStart s
+    · rfl
+    · obtain ⟨-, h0, -, -⟩ := atDocumentStart_decompose hd
+      rw [hp0] at h0; exact absurd (Option.some.inj h0) (hne _ (by decide))
+  have h2 : atDocumentEnd s = false := by
+    cases hd : atDocumentEnd s
+    · rfl
+    · obtain ⟨-, h0, -, -⟩ := atDocumentEnd_decompose hd
+      rw [hp0] at h0; exact absurd (Option.some.inj h0) (hne _ (by decide))
+  have hS : scanNextToken_dispatchStructural s c = .ok none := by
+    simp [scanNextToken_dispatchStructural, hf, h1, h2, pure, Except.pure, hne '%' (by decide)]
+  unfold scanNextToken at h
+  simp only [bind, Except.bind, pure, Except.pure, hq, hS] at h
+  generalize hs2 : (if s.allowDirectives = true then
+    { s with allowDirectives := false, documentEverStarted := true } else s) = s2' at h
+  have hF : ∀ x, scanNextToken_dispatchFlowIndicators s2' c = .ok (some x) → False := by
+    intro x hx
+    unfold scanNextToken_dispatchFlowIndicators at hx
+    simp only [bind, Except.bind, pure, Except.pure] at hx
+    split at hx
+    · cases hx
+    · simp only [beq_eq_false_iff_ne.mpr (hne '[' (by decide)),
+        beq_eq_false_iff_ne.mpr (hne ']' (by decide)), beq_eq_false_iff_ne.mpr (hne '{' (by decide)),
+        beq_eq_false_iff_ne.mpr (hne '}' (by decide)), beq_eq_false_iff_ne.mpr (hne ',' (by decide)),
+        Bool.false_eq_true, ↓reduceIte] at hx
+      cases hx
+  have hB : ∀ x, scanNextToken_dispatchBlockIndicators s2' c = .ok (some x) → False := by
+    intro x hx
+    unfold scanNextToken_dispatchBlockIndicators at hx
+    simp only [pure, Except.pure, beq_eq_false_iff_ne.mpr (hne '-' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '?' (by decide)), beq_eq_false_iff_ne.mpr (hne ':' (by decide)),
+      Bool.false_and, Bool.false_eq_true, ↓reduceIte] at hx
+    cases hx
+  have h2' : s2'.inFlow = false ∧ s2'.peek? = some c ∧ atDocumentBoundary s2' = false ∧
+      ScannerSurfCorr s2' sp := by
+    have hb : atDocumentBoundary s = false := by simp [atDocumentBoundary, h1, h2]
+    split at hs2 <;> subst hs2
+    · exact ⟨hf, hpk, hb, ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix,
+        hcorr.indent_cols_nonneg, hcorr.line_col⟩⟩
+    · exact ⟨hf, hpk, hb, hcorr⟩
+  obtain ⟨hf2, hpk2, hb2, hcorr2⟩ := h2'
+  have hC : ∀ x, scanNextToken_dispatchContent s2' c = .ok x →
+      ∃ g sp', SNsPlain 0 .blockIn sp g ∧ GStar SSWhite g sp' ∧ ScannerSurfCorr x sp' := by
+    intro x hx
+    unfold scanNextToken_dispatchContent at hx
+    simp only [beq_eq_false_iff_ne.mpr (hne '&' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '*' (by decide)), beq_eq_false_iff_ne.mpr (hne '!' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '|' (by decide)), beq_eq_false_iff_ne.mpr (hne '>' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '"' (by decide)), beq_eq_false_iff_ne.mpr (hne '\'' (by decide)),
+      Bool.or_self, Bool.false_eq_true, ↓reduceIte, hf2] at hx
+    split at hx
+    · rename_i hst
+      obtain ⟨g, sp', a1, a2, -, a3⟩ :=
+        L4YAML.Proofs.ScalarProduction.scanPlainScalar_prod s2' sp hcorr2 hpk2 hst hf2
+          (fun _ => hb2) hx
+      exact ⟨g, sp', a1, a2, a3⟩
+    · cases hx
+  repeat' split at h
+  all_goals first
+    | (cases h; done)
+    | exact (hF _ ‹_›).elim
+    | exact (hB _ ‹_›).elim
+    | (cases h; exact hC _ ‹_›)
+
+/-- **The plain scalar's step behind a surface position, both ends.** -/
+lemma word {s1 s s2 : ScannerState} {c : Char} {sp1 : SurfPos}
+    (hcorr : ScannerSurfCorr s1 sp1) (hf : s1.inFlow = false) (hh : sp1.chars.head? ≠ some '#')
+    (hq : scanNextToken_preprocess s1 = .ok (some (s, c))) (hc : c.isAlphanum = true)
+    (h : scanNextToken s1 = .ok (some s2)) :
+    ∃ sp g sp', ScannerSurfCorr s sp ∧ (SSeparateLines 0 sp1 sp ∨ sp = sp1) ∧
+      SNsPlain 0 .blockIn sp g ∧ GStar SSWhite g sp' ∧ ScannerSurfCorr s2 sp' := by
+  obtain ⟨sp, hs, hsep⟩ := L4YAML.Proofs.StreamAccum.preprocess_some_separate_at_anyCol 0 s1 sp1 s c
+    hcorr hq (GStar.nil _) (fun _ _ hx => hh (by rw [← peek_eq_head_of_corr hcorr]; exact hx.2))
+  have hfs : s.inFlow = false := by
+    have h1 := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hq
+    simp only [ScannerState.inFlow, h1] at hf ⊢; exact hf
+  obtain ⟨g, sp', a1, a2, a3⟩ := step_word hq hc hfs hs h
+  refine ⟨sp, g, sp', hs, ?_, a1, a2, a3⟩
+  rcases hsep with (h1 | ⟨h1, -, -⟩) | ⟨m, -, -, ⟨j, _, hj, -⟩, -⟩
+  · exact .inl h1
+  · exact .inr h1
+  · omega
+/-- [hyp, hyp & step ok, of those: last token a plain scalar at the stop, s2 past the stop; hyp & step not ok] -/
+def tally (rows : List String) : List Nat := Id.run do
+  let mut r := [0,0,0,0].toArray
+  for i in rows do
+    let f : List Bool := match scanNextToken (P711.seed i) with
+      | .ok (some s1) =>
+        if !P724.preB i then [false, false, false, false] else
+        match scanNextToken_preprocess s1, scanNextToken s1 with
+        | .ok (some (s, c)), .ok (some s2) =>
+          let p := c.isAlphanum
+          [p, p, p && s.offset < s2.offset && (match s2.tokens.back? with
+            | some w => (match w.val with | .scalar _ .plain => w.pos.offset == s.offset | _ => false)
+            | none => false), false]
+        | .ok (some (_, c)), _ => let p := c.isAlphanum; [p, false, false, p]
+        | _, _ => [false, false, false, false]
+      | _ => [false, false, false, false]
+    r := (r.zip f.toArray).map fun (n, b) => if b then n + 1 else n
+  return r.toList
+/-- Item 738's text inputs outside the hypotheses. -/
+def miss (rows : List String) : Nat := (rows.filter fun i => P738.stepB i && P738.textB i &&
+  !(match scanNextToken (P711.seed i) with
+    | .ok (some s1) => (match scanNextToken_preprocess s1 with | .ok (some (_, c)) => c.isAlphanum | _ => false)
+    | _ => false)).length
+
+/-- G1: the rosters: behind the seed's block entry, wherever the preprocess stops at a letter or
+digit the step succeeds and its last token is a plain scalar starting at the stop. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map tally ==
+  [[8, 8, 8, 0], [3, 3, 3, 0], [17, 17, 17, 0], [282, 282, 282, 0]]
+
+/-- G2: the same on item 736's 19608 inputs. -/
+def g2 : Bool := tally P736.inputs == [6325, 6325, 6325, 0]
+
+/-- G3: every input with item 738's steps and text meets the hypotheses. -/
+def g3 : Bool := ([P260.probes, P260.gridRows, P260.corpus, P164.allWords].map miss, miss P736.inputs) ==
+  ([0, 0, 0, 0], 0)
+end P742
+namespace P742Test
+def testWord (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P742 G1 the plain scalar's step behind the first block entry, on the four rosters: 0 exceptions" P742.g1
+  check state "P742 G2 the same on 19608 generated inputs: 0 exceptions" P742.g2
+  check state "P742 G3 item 738's text inputs all meet the hypotheses" P742.g3
+end P742Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -45793,6 +45998,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P736Test.testBridge state
   P738Test.testSteps state
   P740Test.testEntry state
+  P742Test.testWord state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state

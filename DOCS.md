@@ -62013,6 +62013,44 @@ Rows of mine: clear behind a `key:` park on a later line, nested (`a:⏎  b:⏎ 
 
 **NEXT — what the three steps before the state consumed.**  `Bridge` cannot be proved from `∃ sp', ScannerSurfCorr s' sp'`.  (1) State, for the plain scalar's step alone, a correspondence that relates both ends: from `ScannerSurfCorr sc sp` and the step's success, a position `sp'` with `ScannerSurfCorr s' sp'` and `sp.chars = text ++ sp'.chars`, where `text` is tied to the emitted scalar's value when the scalar is on one line; test it by run on the 557 `firstB` states (the twin reads the input between the token's offset and the state's) before any proof, and read `collectPlainScalarLoop_corr`'s proof to price whether its induction already carries the split.  (2) The same for the block entry's step (`-` consumed, column plus one) and for the seed's first step (the document prefix).  (3) Only then `Bridge`.  The three hypotheses this item added are each a grammar-side widening, to be taken after `Bridge`: the carriage return in `P734.Line` / `P732.Tail`, a tab between the `-` and the scalar in `P734.At`, other scalar characters in `Line`.
 
+### Item 737 (2026-12-19)
+
+**The 7 accepted corpus inputs that still stopped PRICED by input (`P737.stops`); the property park closed on an empty node by a `-` / `?` / `:` at its level's column PAID off the frames' state (`resumeStay_of_frames0`, `colonStay_of_frames0` close it on `TFlowNode.propsEmpty`; `StayResidue`'s park side carries `¬ PropLast`; `pendingDocStart` and `pendingMapValue` carry `¬ PropLast`); the 627 accepted inputs PRICED again (`P287.g1`): 622 clear.**
+
+**The mandate.**  Item 735's NEXT (1): "The 7 single corpus stops by cause (`P287.g1`'s labels …), each PAID or recorded as outside the language: item 737."
+
+**Predictions.**  None were written before the first reading (a protocol slip; that reading is reported unscored).  After it, before the library edit: P1: the `-` and `:` rows clear, the key row does not (its content step needs the scanner's dangling reading behind a property run, which no lemma states).  P2: no new lemma beyond two `¬ PropLast` facts; two constructors gain a field.  P3: pins: the dead census by 2; no shrink-only pin.
+
+**The first reading** (each of the 7 with `P287.firstStop`'s label and `parseYaml`'s verdict).
+
+| input | first stop | parser | class |
+|---|---|---|---|
+| `&a⏎*a` | content: property or alias | refuses | outside the language |
+| `!a!⇥b` | content: under the floor or behind a tab | refuses | outside the language |
+| `a: &x⏎b: *x` | content: at or left of the top level | accepts | empty node behind a property run, closed by a key |
+| `- &a⏎- *a` | indicator `-`: at its level behind a separator | accepts | the same, closed by a `-` |
+| `? &a⏎: *a` | colon: self-saved behind a separator | accepts | the same, closed by a `:` |
+| `&a⇥b` | content: under the floor or behind a tab | accepts | tab behind a property |
+| `- [a]: b` | flow: the base close | accepts | compact flow key |
+
+**What is built.**  `resumeStay_of_frames0` and `colonStay_of_frames0` handed a property park to `StayResidue`.  The park's own route takes the run with an empty node (`TBlockNode.flowInBlock` over `TFlowNode.propsEmpty`, the reading `closeF_guard` already uses at the stream's end), so both lemmas now close it through `resumeStay_of_finished` / `colonStay_of_finished`, as items 699 and 700 did for the `?` / `-` parks.  `StayResidue`'s park side is left with the `---` and `:` parks and says so: `¬ PropLast sc`.  For that, `TPendingNodeF.pendingDocStart` and `pendingMapValue` gain the field `h_npl : ¬ PropLast sc`, paid by their producers off the scanner's last token (`not_propLast_docStart`, `not_propLast_scanValue`).  A projection of the scanner's token array (Rule 8); no scanner change.
+
+**The reading.**  `P287.g1`: 622 clear (was 620); `- &a⏎- *a` and `? &a⏎: *a` clear.  Rows of mine clear too: `- &a⏎- b`, `- &a !t⏎- b`, `? &a⏎? b`, `- - &a⏎  - b`, `a:⏎- &x⏎- b`, `? &a⏎: b⏎? c`.  `a: &x⏎b: c` still stops at the key's content step.  `P737.stops` pins the 5 left, 3 of them in the parser's language.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | the `-` and `:` rows clear, the key row does not | HELD |
+| P2 | two `¬ PropLast` lemmas, two constructor fields, nothing else | HELD |
+| P3 | dead census by 2, no shrink-only pin | HELD for both; `DispatchPrice` stepHolders +1 was not predicted |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins: `DeadDeclarationCensus` population 14856 → 14858 (thm +2), unreached 6493 → 6495, A-campaign 1652 → 1654, A-orphan 88 unchanged.  `DispatchPrice` stepHolders 2380 → 2381.  No shrink-only pin moved (P3 HELD for the census; the `DispatchPrice` move was not predicted).  Axioms: `not_propLast_docStart`, `not_propLast_scanValue`: `propext`, `Classical.choice`, `Quot.sound`; `resumeStay_of_frames0`, `colonStay_of_frames0`: those three and the `native_decide` axioms of `dispatchBlockEntry_full_prod`, `dispatchBlockKey_full_prod`, `dispatchBlockValue_full_prod` they already carried.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  `a: &x⏎b: *x` (the content step at an open level's column behind a property run: `contentStay_of_frames0` asks `RealLast`, and the scanner's dangling reading there goes through `runLineCrossDanglingPos?`).  `&a⇥b`.  `- [a]: b`.  The two refused inputs are scanner-accepted: the capstone's premise must exclude them, which is not stated anywhere yet.  No statement over all inputs.
+
+**NEXT — the last three, then the statement over all inputs.**  (1) The content step at an open level's column behind a property run (`a: &x⏎b: *x`): the scanner's dangling reading there PRICED (`danglingNodePos?` behind a run that crossed a line), then PAID so `ContentStayResidue` drops `¬ RealLast` for a property: item 739.  (2) `&a⇥b` and `- [a]: b`.  (3) The gaps' residues sized against a statement over all inputs.
+
 ### Item 738 (2026-12-19)
 
 **Item 736's price CORRECTED (the library does relate both ends of the plain scalar's scan: `scanPlainScalar_prod`); item 736's bridge RESTATED by the refused state's three steps (`P738.Bridge3`) and tested by run on the same 19608 inputs: 0 exceptions.  Nothing proved; no tab site closes.  Test file, `DOCS.md` and one declared gap (737, another branch); no library edit; no pin moved.**
@@ -62076,3 +62114,34 @@ Rows of mine: clear behind a `key:` park on a later line, nested (`a:⏎  b:⏎ 
 **Gates.**  Full build 2676 jobs, 9 warnings (as before).  One pin moved: `DeadDeclarationCensus` D-test-only 526 → 527 (over item 735), B-roster 3071 → 3070 (thm 2811 → 2810), cluster-roots 1450 → 1449, and `DeadDeclarationRoster` loses `L4YAML.Proofs.CouplingBridge.peekAt_zero_corr`: `P740.step_entry` is its first caller (it reads the character behind the `-` when the structural dispatcher declines), so it left the dead roster for the test-only class; no library declaration added or removed.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (one declared gap, 739), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65584 of 65584; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms: `pre_corr` standard three; `step_entry`, `entry` standard three plus `dispatchBlockEntry_full_prod`'s two `native_decide` sites.
 
 **NEXT —** the second step of `P738.Bridge3`, by proving it (no price off a search): from `ScannerSurfCorr s1 ⟨rest, col + 1⟩` behind the `-`, the step `scanNextToken s1 = .ok (some s2)` whose token is the plain scalar gives the surface position of `s2` with `SNsPlain` then white space between (`scanPlainScalar_prod`), through the second step's preprocess (`preprocess_some_separate_at_anyCol` or what the proof finds it needs).  State it with the state `s1` and the two surface positions as its only indices, instantiate it on item 738's 28 inputs and the roster row before the proof.  Then the text tie (the scalar's characters under `textB` are item 734's `Line`) and the composition with item 728's `landTab_of_reach` into `Bridge3`.
+
+### Item 742 (2026-12-19)
+
+**The plain scalar's step behind a surface position PROVED with both ends (`P742.word`): the second of the three scanner steps of `P738.Bridge3`.  No tab site closes; the two steps are not composed.  Test file, `DOCS.md` and one declared gap (741, another branch); no library edit; no pin moved.**
+
+**The mandate.**  Item 740's NEXT: "the second step of `P738.Bridge3`, by proving it (no price off a search): from `ScannerSurfCorr s1 ⟨rest, col + 1⟩` behind the `-`, the step `scanNextToken s1 = .ok (some s2)` whose token is the plain scalar gives the surface position of `s2` with `SNsPlain` then white space between (`scanPlainScalar_prod`), through the second step's preprocess [...] Then the text tie [...] and the composition".  Followed for the step.  Departure: the hypothesis is on the character at the preprocess stop (a letter or digit), not on the token; item 738's text hypothesis gives it (G3), and it makes every dispatcher before the content one decline by the character alone.
+
+**Predictions** (written before any Lean of the item ran).  P1 `word` is proved, test side, no library edit, in at most 150 lines; no new cause.  P2 by run, behind the seed's block entry, wherever the preprocess stops at a letter or digit and the step succeeds: the last token is a plain scalar starting at the stop and the state stands past the stop; 0 exceptions.  P3 the hypotheses hold and the step does not succeed at 0 rows.  P4 the hypotheses hold at all of item 738's 28 text inputs and its roster row.  P5 the proof needs, beyond `scanPlainScalar_prod` and the preprocess lemma: the structural, flow and block dispatchers decline a letter or digit; nothing about the token.  P6 standard axioms plus library `native_decide` sites inherited; none in this item's proofs.
+
+**The statement.**  `P742.word`: if `ScannerSurfCorr s1 sp1`, `s1.inFlow = false`, `sp1.chars.head? ≠ some '#'`, `scanNextToken_preprocess s1 = .ok (some (s, c))` with `c.isAlphanum` and `scanNextToken s1 = .ok (some s2)`, there are `sp`, `g`, `sp'` with `ScannerSurfCorr s sp`, `SSeparateLines 0 sp1 sp ∨ sp = sp1`, `SNsPlain 0 .blockIn sp g`, `GStar SSWhite g sp'` and `ScannerSurfCorr s2 sp'`.  Every index is a scanner state or a surface position.  It is not specific to the state behind a `-`: any block-level state with a surface position.
+
+**The reading.**
+- By run, before the proof: behind the seed's block entry the preprocess stops at a letter or digit at 8, 3, 17 and 282 rows of the four rosters and at 6325 of the 19608 generated inputs; the step succeeds at each with a plain scalar starting at the stop; 0 exceptions.  No input with item 738's steps and text is outside the hypotheses.
+- The proof (about 105 lines): `step_word` (the structural dispatcher declines since the character is none of `-`, `.`, `%`; the flow and block dispatchers decline it; the content dispatcher reaches `scanPlainScalar`, read by `scanPlainScalar_prod`); `word` (the preprocess read by `preprocess_some_separate_at_anyCol` at index 0, where its under-run side is empty).
+- What it does not say: the scalar's text.  `SNsPlain 0 .blockIn sp g` admits continuation lines; item 734's `Line` needs the one-line reading, which the text hypothesis must give.  And `SSeparateLines 0 sp1 sp` admits line breaks before the scalar, which `P738.textB` excludes (spaces only).
+- No arm stuck; no new cause.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | about 105 lines |
+| P2 | HELD | 0 exceptions |
+| P3 | HELD | 0 rows |
+| P4 | HELD | 0 outside |
+| P5 | HELD in part | it also needs that the preprocess keeps the flow level, and that the state is not at a document marker (given by the character) |
+| P6 | HELD | both lemmas: the standard three plus 13 `native_decide` sites of four `ScalarProduction` lemmas under `scanPlainScalar_prod` |
+
+**Gates.**  Full build 2676 jobs, 9 warnings (as before).  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (one declared gap, 741), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65587 of 65587; suiterunner 869 / 0 / 151; eventscore 347 / 358.
+
+**NEXT —** compose the two steps on the seed and tie the text, by proving: (1) `P740.entry` then `P742.word` (the state behind the `-` is outside a flow collection; `Dash` gives that the character behind the `-` is not `#`), giving the surface positions of `s1`, the stop and `s2` from the seed's hypotheses alone; (2) under `P738.textB`'s reading stated on those positions (only spaces from `sp1` to the stop; letters, digits, spaces and tabs from the stop to `sp'`), `SSeparateLines 0 sp1 sp` is a run of spaces and `SNsPlain 0 .blockIn sp g` with the white run is the start of item 734's `Line`.  State (2) on surface positions only, instantiate it on item 738's 28 inputs and on `- a⏎ b⏎⇥c` (two lines, must be outside) before the proof.  Then the third step: item 728's `landTab_of_reach` at `s2`, into `Bridge3`.
