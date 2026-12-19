@@ -44790,6 +44790,92 @@ def testBridge (state : IO.Ref TestCollector) : IO Unit := do
   check state "P736 G1 the bridge's hypotheses on the four rosters: one row, no exception" P736.g1
   check state "P736 G2 the bridge on 19608 generated inputs: 38 exceptions as first stated, 0 under the added hypotheses" P736.g2
 end P736Test
+namespace P738
+open L4YAML L4YAML.Scanner L4YAML.CharPredicates
+
+/-! Item 738: item 736's bridge with the refused state named by its three steps (`Bridge3`), STATED
+and tested by run.  Each step but the entry's has a library lemma that relates both of its ends
+(`P724.dashSeed_of_pre`, `preprocess_some_separate_at_anyCol`, `scanPlainScalar_prod`,
+`P728.land_of_refused`).  Not proved. -/
+
+/-- The input's characters from byte offset `a` up to `b`. -/
+def between (sc : ScannerState) (a b : Nat) : List Char := Id.run do
+  let mut n := a
+  let mut out : List Char := []
+  for c in P728.restOf { sc with offset := a } do
+    if n < b then out := c :: out; n := n + c.utf8Size
+  return out.reverse
+/-- The first two steps: the state behind the `-`, its preprocess stop, the state behind a plain
+scalar that starts at that stop. -/
+def steps (i : String) : Option (ScannerState × ScannerState × ScannerState) :=
+  match scanNextToken (P711.seed i) with
+  | .ok (some s1) =>
+    if !P724.preB i then none else
+    match scanNextToken_preprocess s1, scanNextToken s1 with
+    | .ok (some (p, _)), .ok (some s2) =>
+      match s2.tokens.back? with
+      | some w => (match w.val with
+        | .scalar _ .plain => if w.pos.offset == p.offset then some (s1, p, s2) else none
+        | _ => none)
+      | none => none
+    | _, _ => none
+  | _ => none
+def refB (s2 : ScannerState) : Bool :=
+  (match scanNextToken s2 with | .error e => e.ctorIdx == 0 | _ => false) && P711.siteOf s2 == .land
+def stepB (i : String) : Bool := match steps i with | some (_, _, s2) => refB s2 | none => false
+def textB (i : String) : Bool := match steps i with
+  | some (s1, p, s2) => (between s1 s1.offset p.offset).all (· == ' ') &&
+      (between s1 p.offset s2.offset).all (fun c => c.isAlphanum || c == ' ' || c == '\t') && !i.toList.contains '\r'
+  | none => false
+def midB (i : String) : Bool := match steps i with
+  | some (_, p, s2) => (between p p.offset s2.offset).all (fun c => c.isAlphanum || c == ' ' || c == '\t')
+  | none => false
+/-- Item 736's hypotheses without the ones on the text. -/
+def hyp0 (i : String) : Bool := match P711.lastOf i with
+  | some sc => P711.siteOf sc == .land && P730.firstB sc && (P166.statesOf i).all (·.flowLevel == 0) &&
+     (match scanNextToken sc with | .error e => e.ctorIdx == 0 | _ => false)
+  | none => false
+def w0 (i : String) : Bool := match P711.lastOf i with | some sc => P736.wordB sc | none => false
+/-- [stepB, hyp0, stepB&!hyp0, hyp0&!stepB, step&text, step&text&!twin, step&(mid≠word), twin, twin&!(step&text)] -/
+def tally (rows : List String) : List Nat := Id.run do
+  let mut r := [0,0,0,0,0,0,0,0,0].toArray
+  for i in rows do
+    let s := stepB i; let h := hyp0 i; let t := P734.dashTabB i.toList; let x := s && textB i
+    let f := [s, h, s && !h, h && !s, x, x && !t, s && (midB i != w0 i), t, t && !x]
+    r := (r.zip f.toArray).map fun (n, b) => if b then n + 1 else n
+  return r.toList
+
+/-- **The bridge by steps, stated, not proved.** -/
+def Bridge3 (input : String) : Prop :=
+  ∀ s1 p s2 e, steps input = some (s1, p, s2) → scanNextToken s2 = .error e → e.ctorIdx = 0 →
+    P711.siteOf s2 = .land → textB input = true → P734.DashTab input
+
+/-- The scalar's reading between both ends of its scan is in the library. -/
+example (sc : ScannerState) (sp : L4YAML.Surface.SurfPos) (s' : ScannerState) (c : Char)
+    (hcorr : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr sc sp) (hpeek : sc.peek? = some c)
+    (hstart : canStartPlainScalarBool c (sc.peekAt? 1) false = true) (hflow : sc.inFlow = false)
+    (hd : sc.col = 0 → atDocumentBoundary sc = false) (hok : scanPlainScalar sc = .ok s') :
+    ∃ g sp', L4YAML.Surface.SNsPlain 0 .blockIn sp g ∧ L4YAML.Surface.GStar L4YAML.Surface.SSWhite g sp' ∧
+      L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp' := by
+  obtain ⟨g, sp', h1, h2, -, h3⟩ :=
+    L4YAML.Proofs.ScalarProduction.scanPlainScalar_prod sc sp hcorr hpeek hstart hflow hd hok
+  exact ⟨g, sp', h1, h2, h3⟩
+
+/-- G1: the rosters: one row meets the steps, item 736's hypotheses, the text and the twin. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map tally ==
+  [[1, 1, 0, 0, 1, 0, 0, 1, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0],
+   [0, 0, 0, 0, 0, 0, 0, 0, 0]]
+
+/-- G2: item 736's 19608 inputs: the steps hold at 96, item 736's hypotheses at 88 of them (the 8
+others hold the scalar on a later line); with the text 28, the twin at each; the text read off
+the input agrees with the token's value; the twin holds at 30, 2 outside (a tab behind the `-`). -/
+def g2 : Bool := tally P736.inputs == [96, 88, 8, 0, 28, 0, 0, 30, 2]
+end P738
+namespace P738Test
+def testSteps (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P738 G1 the bridge by steps on the four rosters: one row, no exception" P738.g1
+  check state "P738 G2 the bridge by steps on 19608 generated inputs: 28 with the text hypotheses, 0 exceptions" P738.g2
+end P738Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -45534,6 +45620,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P732Test.testGap state
   P734Test.testLine state
   P736Test.testBridge state
+  P738Test.testSteps state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
