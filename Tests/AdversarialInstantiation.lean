@@ -43166,6 +43166,86 @@ def testLand (state : IO.Ref TestCollector) : IO Unit := do
   check state "P728 G1 the twin of LandTab at the 423 landing refusals of the four rosters, all block-level" P728.g1
   check state "P728 G2 item 726's six refused inputs are landings on the third step under the dash's column" P728.g2
 end P728Test
+namespace P730
+open L4YAML L4YAML.Scanner
+
+/-! Item 730: the shape before a landing, as projections of the scanner state.  `entryWordB`: the
+state stands on the line of a block entry, behind its one-line plain scalar, at the entry's
+indentation; `firstB`: nothing else was emitted.  Stated and tested by run; nothing is proved. -/
+
+/-- The emitted tokens without the reserved key slots. -/
+def toks (sc : ScannerState) : List (Positioned YamlToken) :=
+  sc.tokens.toList.filter (fun t => match t.val with | .placeholder => false | _ => true)
+def entryWordB (sc : ScannerState) : Bool :=
+  sc.flowLevel == 0 &&
+  (match (toks sc).reverse with
+   | w :: e :: _ =>
+     (match e.val, w.val with
+      | .blockEntry, .scalar _ .plain =>
+        e.pos.line == w.pos.line && sc.line == e.pos.line && sc.currentIndent == (e.pos.col : Int)
+      | _, _ => false)
+   | _ => false) &&
+  (match sc.indents.back? with | some t => t.isSequence | none => false)
+def firstB (sc : ScannerState) : Bool :=
+  entryWordB sc &&
+  (match toks sc with
+   | [a, b, _, _] => (match a.val, b.val with | .streamStart, .blockSequenceStart => true | _, _ => false)
+   | _ => false)
+def rd (i : String) : Bool × Bool × Bool :=
+  match (P166.statesOf i).getLast? with
+  | some sc => (entryWordB sc, firstB sc, P726.dashTabB i.toList)
+  | none => (false, false, false)
+def lands (rows : List String) : Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut a := 0; let mut b := 0
+  for i in rows do
+    if let some sc := P711.lastOf i then
+      if P711.siteOf sc == .land then
+        n := n + 1
+        if entryWordB sc then a := a + 1
+        if firstB sc then b := b + 1
+  return (n, a, b)
+/-- States with `First`; those whose scalar's value is the input between the token and the state. -/
+def firsts (rows : List String) : Nat × Nat × Nat × List String := Id.run do
+  let mut n := 0; let mut ok := 0; let mut wd := 0; let mut bad : List String := []
+  for i in rows do
+    for sc in P166.statesOf i do
+      if firstB sc then
+        n := n + 1
+        match (toks sc)[3]? with
+        | some w =>
+          let l := (P728.restOf { sc with offset := w.pos.offset }).take (sc.col - w.pos.col)
+          match w.val with
+          | .scalar v _ =>
+            if v.toList.all Char.isAlphanum then wd := wd + 1
+            if v.toList == (l.reverse.dropWhile L4YAML.CharPredicates.isWhiteSpaceBool).reverse then ok := ok + 1 else bad := i :: bad
+          | _ => bad := i :: bad
+        | none => bad := i :: bad
+  return (n, ok, wd, bad.take 12)
+
+/-- G1: item 726's six inputs; then `k:⏎⇥- a`, `- a # c⏎⏎⇥- b`, `- a⏎  b⏎⇥c`, `- - a⏎⇥b`,
+`- a b⏎⇥c`, `- a: b⏎⇥c`, `- 'a'⏎⇥b` (`entryWordB`, `firstB`, item 726's twin). -/
+def g1 : Bool := ["- a\n\t- b", "- a\n\tb", " - a\n \tb", "- ab\n\tc", "# c\n- a\n\tb", " - a\n\t b",
+    "k:\n\t- a", "- a # c\n\n\t- b", "- a\n  b\n\tc", "- - a\n\tb", "- a b\n\tc", "- a: b\n\tc",
+    "- 'a'\n\tb"].map rd ==
+  [(true, true, true), (true, true, true), (true, true, true), (true, true, true), (true, true, true),
+    (true, true, true), (false, false, false), (true, true, false), (false, false, false),
+    (true, false, false), (true, true, false), (false, false, false), (false, false, false)]
+
+/-- G2: of the 423 landing refusals of the rosters, one has `entryWordB` and `firstB`. -/
+def g2 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map lands ==
+  [(7, 1, 1), (416, 0, 0), (0, 0, 0), (0, 0, 0)]
+
+/-- G3: the roster states with `firstB`; the scalar's value is the input behind the entry up to
+the state, less trailing white space, at each; those whose value is letters and digits. -/
+def g3 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map firsts ==
+  [(8, 8, 6, []), (6, 6, 2, []), (17, 17, 14, []), (526, 526, 62, [])]
+end P730
+namespace P730Test
+def testShape (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P730 G1 the entry-word shape at item 726's six inputs and seven neighbours" P730.g1
+  check state "P730 G2 one of the 423 landing refusals stands behind an entry's word" P730.g2
+  check state "P730 G3 the scalar's value is the input behind the entry at every first-entry state" P730.g3
+end P730Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -43906,6 +43986,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P724Test.testCut state
   P726Test.testBody state
   P728Test.testLand state
+  P730Test.testShape state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
