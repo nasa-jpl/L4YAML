@@ -45097,6 +45097,160 @@ def testEntry (state : IO.Ref TestCollector) : IO Unit := do
   check state "P740 G1 the block entry's step on the seed, both ends, on the four rosters: 0 exceptions" P740.g1
   check state "P740 G2 the same on 19608 generated inputs: 0 exceptions" P740.g2
 end P740Test
+namespace P742
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.PreprocessProduction
+
+/-! Item 742: the plain scalar's step behind a surface position, both ends (`word`): from a
+block-level state whose preprocess stops at a letter or digit, the step reads the grammar's plain
+scalar, then white space, from the stop to the next state. -/
+
+/-- A step whose preprocess stops at a letter or digit outside a flow collection is a plain scalar's. -/
+lemma step_word {sc s s2 : ScannerState} {c : Char} {sp : SurfPos}
+    (hq : scanNextToken_preprocess sc = .ok (some (s, c))) (hc : c.isAlphanum = true)
+    (hf : s.inFlow = false) (hcorr : ScannerSurfCorr s sp)
+    (h : scanNextToken sc = .ok (some s2)) :
+    ∃ g sp', SNsPlain 0 .blockIn sp g ∧ GStar SSWhite g sp' ∧ ScannerSurfCorr s2 sp' := by
+  have hpk : s.peek? = some c := L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
+  have hne : ∀ d : Char, d.isAlphanum = false → c ≠ d := by
+    rintro d hd rfl; rw [hc] at hd; cases hd
+  have hp0 : s.peekAt? 0 = some c := by
+    obtain ⟨cs, col⟩ := sp
+    cases cs with
+    | nil => have := peek_eq_head_of_corr hcorr; rw [hpk] at this; cases this
+    | cons a r =>
+      have := peek_eq_head_of_corr hcorr; rw [hpk] at this
+      simp only [List.head?_cons, Option.some.injEq] at this; subst this
+      exact peekAt_zero_corr s _ hcorr _ r rfl
+  have h1 : atDocumentStart s = false := by
+    cases hd : atDocumentStart s
+    · rfl
+    · obtain ⟨-, h0, -, -⟩ := atDocumentStart_decompose hd
+      rw [hp0] at h0; exact absurd (Option.some.inj h0) (hne _ (by decide))
+  have h2 : atDocumentEnd s = false := by
+    cases hd : atDocumentEnd s
+    · rfl
+    · obtain ⟨-, h0, -, -⟩ := atDocumentEnd_decompose hd
+      rw [hp0] at h0; exact absurd (Option.some.inj h0) (hne _ (by decide))
+  have hS : scanNextToken_dispatchStructural s c = .ok none := by
+    simp [scanNextToken_dispatchStructural, hf, h1, h2, pure, Except.pure, hne '%' (by decide)]
+  unfold scanNextToken at h
+  simp only [bind, Except.bind, pure, Except.pure, hq, hS] at h
+  generalize hs2 : (if s.allowDirectives = true then
+    { s with allowDirectives := false, documentEverStarted := true } else s) = s2' at h
+  have hF : ∀ x, scanNextToken_dispatchFlowIndicators s2' c = .ok (some x) → False := by
+    intro x hx
+    unfold scanNextToken_dispatchFlowIndicators at hx
+    simp only [bind, Except.bind, pure, Except.pure] at hx
+    split at hx
+    · cases hx
+    · simp only [beq_eq_false_iff_ne.mpr (hne '[' (by decide)),
+        beq_eq_false_iff_ne.mpr (hne ']' (by decide)), beq_eq_false_iff_ne.mpr (hne '{' (by decide)),
+        beq_eq_false_iff_ne.mpr (hne '}' (by decide)), beq_eq_false_iff_ne.mpr (hne ',' (by decide)),
+        Bool.false_eq_true, ↓reduceIte] at hx
+      cases hx
+  have hB : ∀ x, scanNextToken_dispatchBlockIndicators s2' c = .ok (some x) → False := by
+    intro x hx
+    unfold scanNextToken_dispatchBlockIndicators at hx
+    simp only [pure, Except.pure, beq_eq_false_iff_ne.mpr (hne '-' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '?' (by decide)), beq_eq_false_iff_ne.mpr (hne ':' (by decide)),
+      Bool.false_and, Bool.false_eq_true, ↓reduceIte] at hx
+    cases hx
+  have h2' : s2'.inFlow = false ∧ s2'.peek? = some c ∧ atDocumentBoundary s2' = false ∧
+      ScannerSurfCorr s2' sp := by
+    have hb : atDocumentBoundary s = false := by simp [atDocumentBoundary, h1, h2]
+    split at hs2 <;> subst hs2
+    · exact ⟨hf, hpk, hb, ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix,
+        hcorr.indent_cols_nonneg, hcorr.line_col⟩⟩
+    · exact ⟨hf, hpk, hb, hcorr⟩
+  obtain ⟨hf2, hpk2, hb2, hcorr2⟩ := h2'
+  have hC : ∀ x, scanNextToken_dispatchContent s2' c = .ok x →
+      ∃ g sp', SNsPlain 0 .blockIn sp g ∧ GStar SSWhite g sp' ∧ ScannerSurfCorr x sp' := by
+    intro x hx
+    unfold scanNextToken_dispatchContent at hx
+    simp only [beq_eq_false_iff_ne.mpr (hne '&' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '*' (by decide)), beq_eq_false_iff_ne.mpr (hne '!' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '|' (by decide)), beq_eq_false_iff_ne.mpr (hne '>' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '"' (by decide)), beq_eq_false_iff_ne.mpr (hne '\'' (by decide)),
+      Bool.or_self, Bool.false_eq_true, ↓reduceIte, hf2] at hx
+    split at hx
+    · rename_i hst
+      obtain ⟨g, sp', a1, a2, -, a3⟩ :=
+        L4YAML.Proofs.ScalarProduction.scanPlainScalar_prod s2' sp hcorr2 hpk2 hst hf2
+          (fun _ => hb2) hx
+      exact ⟨g, sp', a1, a2, a3⟩
+    · cases hx
+  repeat' split at h
+  all_goals first
+    | (cases h; done)
+    | exact (hF _ ‹_›).elim
+    | exact (hB _ ‹_›).elim
+    | (cases h; exact hC _ ‹_›)
+
+/-- **The plain scalar's step behind a surface position, both ends.** -/
+lemma word {s1 s s2 : ScannerState} {c : Char} {sp1 : SurfPos}
+    (hcorr : ScannerSurfCorr s1 sp1) (hf : s1.inFlow = false) (hh : sp1.chars.head? ≠ some '#')
+    (hq : scanNextToken_preprocess s1 = .ok (some (s, c))) (hc : c.isAlphanum = true)
+    (h : scanNextToken s1 = .ok (some s2)) :
+    ∃ sp g sp', ScannerSurfCorr s sp ∧ (SSeparateLines 0 sp1 sp ∨ sp = sp1) ∧
+      SNsPlain 0 .blockIn sp g ∧ GStar SSWhite g sp' ∧ ScannerSurfCorr s2 sp' := by
+  obtain ⟨sp, hs, hsep⟩ := L4YAML.Proofs.StreamAccum.preprocess_some_separate_at_anyCol 0 s1 sp1 s c
+    hcorr hq (GStar.nil _) (fun _ _ hx => hh (by rw [← peek_eq_head_of_corr hcorr]; exact hx.2))
+  have hfs : s.inFlow = false := by
+    have h1 := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hq
+    simp only [ScannerState.inFlow, h1] at hf ⊢; exact hf
+  obtain ⟨g, sp', a1, a2, a3⟩ := step_word hq hc hfs hs h
+  refine ⟨sp, g, sp', hs, ?_, a1, a2, a3⟩
+  rcases hsep with (h1 | ⟨h1, -, -⟩) | ⟨m, -, -, ⟨j, _, hj, -⟩, -⟩
+  · exact .inl h1
+  · exact .inr h1
+  · omega
+/-- [hyp, hyp & step ok, of those: last token a plain scalar at the stop, s2 past the stop; hyp & step not ok] -/
+def tally (rows : List String) : List Nat := Id.run do
+  let mut r := [0,0,0,0].toArray
+  for i in rows do
+    let f : List Bool := match scanNextToken (P711.seed i) with
+      | .ok (some s1) =>
+        if !P724.preB i then [false, false, false, false] else
+        match scanNextToken_preprocess s1, scanNextToken s1 with
+        | .ok (some (s, c)), .ok (some s2) =>
+          let p := c.isAlphanum
+          [p, p, p && s.offset < s2.offset && (match s2.tokens.back? with
+            | some w => (match w.val with | .scalar _ .plain => w.pos.offset == s.offset | _ => false)
+            | none => false), false]
+        | .ok (some (_, c)), _ => let p := c.isAlphanum; [p, false, false, p]
+        | _, _ => [false, false, false, false]
+      | _ => [false, false, false, false]
+    r := (r.zip f.toArray).map fun (n, b) => if b then n + 1 else n
+  return r.toList
+/-- Item 738's text inputs outside the hypotheses. -/
+def miss (rows : List String) : Nat := (rows.filter fun i => P738.stepB i && P738.textB i &&
+  !(match scanNextToken (P711.seed i) with
+    | .ok (some s1) => (match scanNextToken_preprocess s1 with | .ok (some (_, c)) => c.isAlphanum | _ => false)
+    | _ => false)).length
+
+/-- G1: the rosters: behind the seed's block entry, wherever the preprocess stops at a letter or
+digit the step succeeds and its last token is a plain scalar starting at the stop. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map tally ==
+  [[8, 8, 8, 0], [3, 3, 3, 0], [17, 17, 17, 0], [282, 282, 282, 0]]
+
+/-- G2: the same on item 736's 19608 inputs. -/
+def g2 : Bool := tally P736.inputs == [6325, 6325, 6325, 0]
+
+/-- G3: every input with item 738's steps and text meets the hypotheses. -/
+def g3 : Bool := ([P260.probes, P260.gridRows, P260.corpus, P164.allWords].map miss, miss P736.inputs) ==
+  ([0, 0, 0, 0], 0)
+end P742
+namespace P742Test
+def testWord (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P742 G1 the plain scalar's step behind the first block entry, on the four rosters: 0 exceptions" P742.g1
+  check state "P742 G2 the same on 19608 generated inputs: 0 exceptions" P742.g2
+  check state "P742 G3 item 738's text inputs all meet the hypotheses" P742.g3
+end P742Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -45843,6 +45997,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P736Test.testBridge state
   P738Test.testSteps state
   P740Test.testEntry state
+  P742Test.testWord state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
