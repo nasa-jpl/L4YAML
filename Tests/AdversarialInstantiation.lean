@@ -50619,6 +50619,234 @@ def testMarkersAtColumnZero (state : IO.Ref TestCollector) : IO Unit := do
   check state "P782 G1 55987 inputs with `%` and `.`: the twin with the markers at column 0 only at 42, none accepted" P782.g1
   check state "P782 G2 named inputs: a marker's character at column 0 does not read the twin; behind a blank it does" P782.g2
 end P782Test
+
+namespace P784
+open L4YAML L4YAML.Scanner L4YAML.CharPredicates
+open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.ScalarWalkColFloor
+
+/-! Item 784: a block-context plain scalar's scan that ends on a line break has a cause not to continue, on
+scanner states (`loop_cause`, `scan_cause`).  The tie to `P780.cause` on characters is not made. -/
+
+/-- the cause at the line break at `z`: 0 none, 1 under-indented, 2 boundary, 3 end, 4 `#`, 5 terminates, 6 not plain-safe -/
+def cause (z : ScannerState) (ci ie : Nat) : Nat :=
+  match collectPlainScalar_handleBlockLineBreak z "" ci ie with
+  | none =>
+    let a := consumeNewline z
+    let b := skipSpaces (skipBlankLinesLoop a 0 (ie - a.offset + 1) ie).2
+    if b.col < ci then 1 else 2
+  | some (_, s') =>
+    match s'.peek? with
+    | none => 3
+    | some d =>
+      if d == '#' then 4
+      else if (collectPlainScalar_terminates? d s' "" "" false).isSome then 5
+      else if !isPlainSafeBool d false then 6 else 0
+def brk (z : ScannerState) : Bool := match z.peek? with | some c => isLineBreakBool c | none => false
+/-- the plain scans from a letter or digit at the first `k` scanner steps: (state, content indent) -/
+def scans (i : String) (k : Nat) : List (ScannerState × Nat) := Id.run do
+  let mut out := []
+  let mut s := P711.seed i
+  for _ in [0:k] do
+    match scanNextToken_preprocess s with
+    | .ok (some (p, c)) =>
+      if c.isAlphanum && !p.inFlow then out := (p, (max 0 (p.currentIndent + 1)).toNat) :: out
+    | _ => pure ()
+    match scanNextToken s with
+    | .ok (some s') => s := s'
+    | _ => break
+  return out.reverse
+/-- (scans ended on a line break, by cause 0..6, first of cause 0, scans under an open block) -/
+def t (rows : List String) : Nat × List Nat × List String × Nat := Id.run do
+  let mut n := 0; let mut k := [0,0,0,0,0,0,0]; let mut ex : List String := []; let mut ob := 0
+  for i in rows do
+    for (p, ci) in scans i 8 do
+      match collectPlainScalarLoop p "" "" ((p.inputEnd - p.offset + 1) * 2) false ci p.inputEnd with
+      | .ok r =>
+        if r.terminated && brk r.state then
+          n := n + 1
+          if ci > 0 then ob := ob + 1
+          let z := cause r.state ci p.inputEnd
+          k := k.set z (k[z]! + 1)
+          if z == 0 && ex.length < 8 then ex := i :: ex
+      | _ => pure ()
+  return (n, k, ex.reverse, ob)
+/-- from every state at a line break the full scan ends on, the loop at fuel f: (terminated on a break, without cause, first) -/
+def tf (f : Nat) (rows : List String) : Nat × Nat × List String := Id.run do
+  let mut n := 0; let mut x := 0; let mut ex : List String := []
+  for i in rows do
+    for (p, ci) in scans i 8 do
+      match collectPlainScalarLoop p "" "" ((p.inputEnd - p.offset + 1) * 2) false ci p.inputEnd with
+      | .ok _ =>
+        let mut z := p
+        for _ in [0:8] do
+          if brk z then
+            match collectPlainScalarLoop z "x" "" f false ci p.inputEnd with
+            | .ok q =>
+              if q.terminated && brk q.state then
+                n := n + 1
+                if cause q.state ci p.inputEnd == 0 then
+                  x := x + 1; if ex.length < 4 then ex := i :: ex
+            | _ => pure ()
+          z := z.advance
+      | _ => pure ()
+  return (n, x, ex.reverse)
+def roster := P260.probes ++ P260.gridRows ++ P260.corpus ++ P164.allWords
+
+/-- What stops a block-context plain scalar behind the character `d` at the state `s'` a line break lands on. -/
+def Halt (s' : ScannerState) : Prop :=
+  s'.peek? = none ∨ ∃ d, s'.peek? = some d ∧ (d = '#' ∨
+    (∃ c0 q, collectPlainScalar_terminates? d s' c0 "" false = some q) ∨ isPlainSafeBool d false = false)
+
+/-- A cause not to continue over the line break at `z`: the handler refuses, or lands on a `Halt`. -/
+def Cause (z : ScannerState) (ci ie : Nat) : Prop :=
+  (∃ c0, collectPlainScalar_handleBlockLineBreak z c0 ci ie = none) ∨
+  ∃ c0 c1 s', collectPlainScalar_handleBlockLineBreak z c0 ci ie = some (c1, s') ∧ Halt s'
+
+/-- A scan with fuel that adds nothing to the content stands on a `Halt`. -/
+lemma halt_of_stuck {s : ScannerState} {content : String} {fuel ci ie : Nat} {r : PlainScalarResult}
+    (h : collectPlainScalarLoop s content "" (fuel + 1) false ci ie = .ok r)
+    (hl : r.content.length ≤ content.length) : Halt s := by
+  unfold collectPlainScalarLoop at h
+  cases hp : s.peek? with
+  | none => exact .inl hp
+  | some c =>
+    refine .inr ⟨c, hp, ?_⟩
+    rw [hp] at h; dsimp only at h
+    cases ht : collectPlainScalar_terminates? c s content "" false with
+    | some q => exact .inr (.inl ⟨_, _, ht⟩)
+    | none =>
+      rw [ht] at h; dsimp only at h
+      by_cases hb : isLineBreakBool c = true
+      · exact .inr (.inr (by simp [isPlainSafeBool, hb]))
+      by_cases hw : isWhiteSpaceBool c = true
+      · exact .inr (.inr (by simp [isPlainSafeBool, hw]))
+      by_cases hs : isPlainSafeBool c false = true
+      · exfalso
+        simp only [hb, hw, hs, Bool.false_eq_true, ite_false, Bool.not_true] at h
+        have := (L4YAML.Proofs.ScannerPlainScalar.collectPlainScalarLoop_content_isPrefix _ _ _ _ _ _ _ _ h).length_le
+        simp [String.length] at this hl
+        omega
+      · exact .inr (.inr (by simpa using hs))
+
+lemma boundary_not_break {s : ScannerState} {c : Char} (hp : s.peek? = some c)
+    (hb : isLineBreakBool c = true) : atDocumentBoundary s = false := by
+  have e : s.peekAt? 0 = some c := by
+    rw [← hp]; simp [ScannerState.peekAt?, ScannerState.peekAt?Loop, ScannerState.peek?]
+  have h1 : c ≠ '-' := by rintro rfl; exact absurd hb (by decide)
+  have h2 : c ≠ '.' := by rintro rfl; exact absurd hb (by decide)
+  simp [atDocumentBoundary, atDocumentStart, atDocumentEnd, e, h1, h2]
+
+/-- The loop's lemma: with fuel past the input's end, a scan that terminated on a line break has a cause there. -/
+lemma loop_cause (fuel : Nat) :
+    ∀ (s : ScannerState) (content spaces : String) (ci ie : Nat) (r : PlainScalarResult),
+    collectPlainScalarLoop s content spaces fuel false ci ie = .ok r → r.terminated = true →
+    s.inputEnd - s.offset < fuel →
+    ∀ c, r.state.peek? = some c → isLineBreakBool c = true → Cause r.state ci ie := by
+  induction fuel with
+  | zero => intro s _ _ _ _ r _ _ hf; omega
+  | succ fuel' ih =>
+    intro s content spaces ci ie r hok hterm hf c hc hcb
+    unfold collectPlainScalarLoop at hok
+    split at hok
+    · rename_i hpk
+      injection hok with h_eq; subst h_eq
+      rw [hpk] at hc; cases hc
+    · rename_i c0 hpk
+      have hlt := peek_some_lt hpk
+      split at hok
+      · rename_i hterm'
+        injection hok with h_eq; subst h_eq
+        rw [terminates?_state hterm'] at hc
+        rw [hpk] at hc; cases hc
+        rcases terminates?_block_cases hterm' with h | h | h
+        · subst h; exact absurd hcb (by decide)
+        · subst h; exact absurd hcb (by decide)
+        · rw [boundary_not_break hpk hcb] at h; simp at h
+      · split at hok
+        · rename_i hbr
+          split at hok
+          · rename_i hflow; simp at hflow
+          · split at hok
+            · rename_i hblk
+              injection hok with h_eq; subst h_eq
+              exact .inl ⟨_, hblk⟩
+            · rename_i content' s2 hblk
+              obtain ⟨hoff, hie⟩ := handleBlockLineBreak_progress hblk hpk hbr
+              split at hok
+              · rename_i hh
+                injection hok with h_eq; subst h_eq
+                exact .inr ⟨_, _, _, hblk, .inr ⟨'#', hh, .inl rfl⟩⟩
+              · dsimp only [] at hok
+                generalize h_loop :
+                  collectPlainScalarLoop s2 content' "" fuel' false ci ie = cont at hok
+                cases cont with
+                | ok inner =>
+                  dsimp only [] at hok
+                  split at hok
+                  · rename_i hle
+                    injection hok with h_eq; subst h_eq
+                    obtain ⟨f, rfl⟩ : ∃ f, fuel' = f + 1 := ⟨fuel' - 1, by omega⟩
+                    exact .inr ⟨_, _, _, hblk, halt_of_stuck h_loop hle⟩
+                  · have h_eq := Except.ok.inj hok; subst h_eq
+                    exact ih s2 content' "" ci ie _ h_loop hterm (by omega) c hc hcb
+                | error e => simp at hok
+        · rename_i hbr
+          have hadv := advance_offset_gt_of_peek hpk
+          have hie := advance_inputEnd s
+          split at hok
+          · exact ih s.advance content _ ci ie r hok hterm (by omega) c hc hcb
+          · split at hok
+            · injection hok with h_eq; subst h_eq
+              rw [hpk] at hc; cases hc
+              simp [hcb] at hbr
+            · exact ih s.advance _ "" ci ie r hok hterm (by omega) c hc hcb
+
+/-- The scan's lemma: a block-context plain scalar's scan that ends on a line break has a cause at the loop's state. -/
+lemma scan_cause {s s1 : ScannerState} (h : scanPlainScalar s = .ok s1) (hflow : s.inFlow = false)
+    {c : Char} (hc : s1.peek? = some c) (hcb : isLineBreakBool c = true) :
+    ∃ r, collectPlainScalarLoop s "" "" ((s.inputEnd - s.offset + 1) * 2) false
+        (max 0 (s.currentIndent + 1)).toNat s.inputEnd = .ok r ∧
+      s1.input = r.state.input ∧ s1.offset = r.state.offset ∧ s1.inputEnd = r.state.inputEnd ∧
+      Cause r.state (max 0 (s.currentIndent + 1)).toNat s.inputEnd := by
+  unfold scanPlainScalar at h
+  simp only [hflow, bind, Except.bind] at h
+  split at h
+  · cases h
+  · rename_i r hloop
+    have hs' := Except.ok.inj h; subst hs'
+    simp only [Bool.false_eq_true, ite_false] at hloop
+    refine ⟨r, hloop, rfl, rfl, rfl, ?_⟩
+    have hc' : r.state.peek? = some c := by rw [← hc]; exact peek_congr rfl rfl rfl
+    cases hterm : r.terminated with
+    | true => exact loop_cause _ s "" "" _ _ r hloop hterm (by omega) c hc' hcb
+    | false =>
+      exfalso
+      have hb := collectPlainScalarLoop_fuel_le_of_not_terminated _ s "" "" _ _ r hloop hterm
+      omega
+/-- G1: every plain scan from a letter or digit in the first 8 steps, six sets: cause 0 at none. -/
+def g1 : Bool := t P780.dashInputs == (3832, [0, 614, 9, 1583, 1079, 547, 0], [], 614) &&
+  t P780.npInputs == (2869, [0, 267, 0, 464, 0, 566, 1572], [], 267) &&
+  t P758.inputs == (4527, [0, 1010, 11, 2572, 0, 934, 0], [], 1095) &&
+  t P776.hashInputs == (5117, [0, 529, 0, 2300, 1390, 898, 0], [], 576) &&
+  t P778.markInputs == (4392, [0, 290, 22, 2645, 1435, 0, 0], [], 314) &&
+  t roster == (571, [0, 170, 79, 281, 3, 37, 1], [], 175)
+/-- G2: named inputs, by cause: under an open block the under-indented line is read. -/
+def g2 : Bool := (["- a\nb", "k: a\nb", "- a\n b", "- a\n\tb", "a\n---", "a\n\n\t\nb", "- a\n \t\nb", "a\r\nb",
+    "a\n \n#"].map fun i => (t [i]).2.1) ==
+  [[0, 1, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 0, 0], [0, 0, 1, 0, 0, 0, 0],
+   [0, 0, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0]]
+/-- G3: without the fuel hypothesis the statement is false at fuel 1 and 3 (`a⏎a`, `a⏎a⏎a`), not at 0 and 2. -/
+def g3 : Bool := ([0, 1, 2, 3].map fun f => tf f P780.dashInputs) ==
+  [(0, 0, []), (9804, 3655, ["a\na", "a\n-", "a\naa", "aa\na"]), (6149, 0, []),
+   (6487, 80, ["a\na\na", "a\n-\na", "a\na\n-", "a\n-\n-"])]
+end P784
+
+namespace P784Test
+def testScanCause (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P784 G1 six sets, every plain scan ended on a line break: a cause at each, 0 without" P784.g1
+  check state "P784 G2 named inputs: under an open block the under-indented line is the cause" P784.g2
+  check state "P784 G3 fuel 0 to 3 from a line break: false at fuel 1 and 3 without the fuel hypothesis" P784.g3
+end P784Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -51386,6 +51614,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P778Test.testWide state
   P780Test.testScanStop state
   P782Test.testMarkersAtColumnZero state
+  P784Test.testScanCause state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
