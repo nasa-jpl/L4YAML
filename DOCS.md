@@ -63113,7 +63113,7 @@ What the refutations taught: the bare `:` is the larger half of the class, not t
 | P3 | nothing clears | HELD |
 | P4 | dead census +1 or +2 | HELD (+2) |
 
-**Gates.**  GATES_PLACEHOLDER
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins, population counts: `DeadDeclarationCensus` population 14901 → 14903 (def +2: `ParkClear`, its `Decidable` instance), unreached +2, A-campaign 1688 → 1690, A-orphan 88 unchanged; `ParkBill` gate holders, elsewhere fv/eof 16 → 17 (`finish_of_frames0` reads the finish's flow-value check).  `Tests/Guards/Proofs/FrameSource.lean`: one premise restated on `ParkClear`.  Axioms: `dangling_none_of_step`, `finish_of_frames0`: `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65641/65641, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **Not done.**  (b), (c); `:⏎[]:`, `k:⏎[a]: b`.  Everything item 769 left.
 
