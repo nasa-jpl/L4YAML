@@ -46690,6 +46690,265 @@ def testRight (state : IO.Ref TestCollector) : IO Unit := do
   check state "P754 G2 the same on 19608 generated inputs: 0 exceptions" P754.g2
   check state "P754 G3 the scalar on a later line or behind a tab: the span is not spaces" P754.g3
 end P754Test
+namespace P756
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.ScannerCorrectness
+
+/-! Item 756: item 738's bridge over item 752's twin, proved (`bridge`): items 740, 752, 754, 748,
+728, 750 and 746 composed.  `steps_inv` reads `P738.steps`; the stop is a letter or digit because
+the scalar's step advances from it (`step_gt`) and it is not white (`pre_not_white`). -/
+open P744 (Text)
+open P728 (LineEnd TabStopAt LandTab)
+
+/-- The successful step advances from the preprocess stop: the dispatch itself advances. -/
+lemma step_gt {s sp s' : ScannerState} {c : Char}
+    (h_pre : scanNextToken_preprocess s = .ok (some (sp, c)))
+    (h : scanNextToken s = .ok (some s')) : sp.offset < s'.offset := by
+  unfold scanNextToken at h
+  simp only [bind, Except.bind, pure, Except.pure, Bind.bind, Pure.pure, h_pre] at h
+  have h_hm := preprocess_hasMore s sp c h_pre
+  split at h
+  · cases h
+  split at h
+  · cases h
+  split at h
+  · cases h
+  · split at h
+    · simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
+      exact dispatchStructural_offset_gt sp _ c h_hm ‹_›
+    · rename_i h_struct
+      have hnoDoc := dispatchStructural_none_noDoc sp c h_struct
+      have h_peek := preprocess_peek_eq s sp c h_pre
+      split at h
+      · cases h
+      split at h
+      · cases h
+      · generalize h_sp2 : (if sp.allowDirectives = true then
+            ({ sp with allowDirectives := false, documentEverStarted := true } : ScannerState)
+          else sp) = sp2 at h
+        have h_off : sp2.offset = sp.offset := by rw [← h_sp2]; split <;> rfl
+        have h_hm2 : sp2.offset < sp2.inputEnd := by rw [← h_sp2]; split <;> exact h_hm
+        have h_peek2 : sp2.peek? = some c := by rw [← h_sp2]; split <;> exact h_peek
+        have hnoDoc2 : (sp2.col == 0 && atDocumentBoundary sp2) = false := by
+          rw [← h_sp2]; split <;> exact hnoDoc
+        generalize h_fi : scanNextToken_dispatchFlowIndicators sp2 c = fi at h
+        cases fi with
+        | error => cases h
+        | ok fi_opt =>
+          cases fi_opt with
+          | some s_fi =>
+            simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
+            have := dispatchFlowIndicators_offset_gt sp2 _ c h_hm2 h_fi; omega
+          | none =>
+            generalize h_bi : scanNextToken_dispatchBlockIndicators sp2 c = bi at h
+            cases bi with
+            | error => cases h
+            | ok bi_opt =>
+              cases bi_opt with
+              | some s_bi =>
+                simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
+                have := dispatchBlockIndicators_offset_gt sp2 _ c h_hm2 h_bi; omega
+              | none =>
+                generalize h_av : scanNextToken_checkAdjacentValue sp2 c = av at h
+                cases av with
+                | error => cases h
+                | ok _ =>
+                generalize h_dc : scanNextToken_dispatchContent sp2 c = dc at h
+                cases dc with
+                | error => cases h
+                | ok s_dc =>
+                  simp only [Except.ok.injEq, Option.some.injEq] at h; subst h
+                  have := dispatchContent_offset_gt sp2 _ c h_hm2 h_peek2 hnoDoc2 h_dc
+                  omega
+
+/-- A preprocess that stops behind spaces only does not stop at white space. -/
+lemma pre_not_white {a p : ScannerState} {c : Char} {x y : SurfPos} {k : Nat}
+    (hq : scanNextToken_preprocess a = .ok (some (p, c)))
+    (hx : ScannerSurfCorr a x) (hy : ScannerSurfCorr p y)
+    (hs : x.chars = List.replicate k ' ' ++ y.chars) : isWhiteSpaceBool c = false := by
+  obtain ⟨s0, hs0, hpk0, -⟩ := P718.pre_ok hq
+  obtain ⟨q, hq0⟩ := skipToContentLoop_ok_corr a x _ s0 hx (Nat.le_refl _) hs0
+  have hpq := P740.pre_corr hq hs0 hq0
+  have hi0 : s0.input = a.input := L4YAML.Proofs.TabIndentBridge.skipToContent_input _ _ hs0
+  have hip : p.input = a.input := L4YAML.Proofs.TabIndentBridge.preprocess_input hq
+  have hl : s0.line = p.line := by
+    obtain ⟨pre, e, -⟩ := hq0.input_prefix
+    rw [(hq0.line_col pre e).2.2.2.1, (hpq.line_col pre (by rw [hip, ← hi0, e])).2.2.2.1]
+  have hpk : s0.peek? = some c := by
+    rw [← hpk0]; exact L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
+  rcases L4YAML.Proofs.ColFloor.skipToContent_same_line_peek hs0
+    (by rw [hl]; exact P754.line_eq hx hy hip hs) with h | ⟨-, h⟩
+  · exact L4YAML.Proofs.ColFloor.skipWhitespace_peek_not_ws (by rw [← h]; exact hpk)
+  · rw [hpk] at h; cases h
+
+/-- What `P738.steps` names. -/
+lemma steps_inv {input : String} {s1 p s2 : ScannerState}
+    (h : P738.steps input = some (s1, p, s2)) :
+    scanNextToken (P711.seed input) = .ok (some s1) ∧
+      (∃ s, scanNextToken_preprocess (P711.seed input) = .ok (some (s, '-')) ∧
+        isBlockEntryCandidate s = true) ∧
+      (∃ c, scanNextToken_preprocess s1 = .ok (some (p, c))) ∧
+      scanNextToken s1 = .ok (some s2) := by
+  unfold P738.steps at h
+  repeat' split at h
+  all_goals first | (cases h; done) | skip
+  all_goals
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl, rfl⟩ := h
+  rename_i h0 hpb _ _ p c s2 hq1 h2 _ _ _ _ _ _ _
+  refine ⟨h0, ?_, ⟨c, hq1⟩, h2⟩
+  have hb : P724.preB input = true := by simpa using hpb
+  unfold P724.preB at hb
+  repeat' split at hb
+  all_goals first | (cases hb; done) | skip
+  rename_i s c' hq
+  simp only [Bool.and_eq_true, beq_iff_eq] at hb
+  obtain ⟨rfl, hc⟩ := hb
+  exact ⟨s, hq, hc⟩
+
+variable {input : String}
+
+lemma seed_flow : (P711.seed input).flowLevel = 0 := by
+  simp only [P711.seed]; split
+  · rw [consumeBOM_flowLevel]; rfl
+  · rfl
+
+/-- The state behind the block entry's step is one column right of the `-`. -/
+lemma col1 {s s1 : ScannerState}
+    (hq : scanNextToken_preprocess (P711.seed input) = .ok (some (s, '-')))
+    (hc : isBlockEntryCandidate s = true)
+    (h : scanNextToken (P711.seed input) = .ok (some s1)) : s1.col = s.col + 1 := by
+  obtain ⟨sp, _, hcorr, -, -⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
+  obtain ⟨q, hq'⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr _ _ hcorr s _ hq
+  have hfs : s.inFlow = false := by
+    have h1 := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hq
+    simp [ScannerState.inFlow, h1, seed_flow]
+  have hpk : s.peek? = some '-' := L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
+  have hh := peek_eq_head_of_corr hq'
+  rw [hpk] at hh
+  obtain ⟨cs, col⟩ := q
+  cases cs with
+  | nil => simp at hh
+  | cons d rest =>
+    simp only [List.head?_cons, Option.some.injEq] at hh
+    subst hh
+    have hcol : col = s.col := hq'.col_eq
+    subst hcol
+    exact ((P740.step_entry hq hc hfs hq' h).col_eq).symm
+
+/-- **Item 738's bridge over the twin.** -/
+lemma bridge (input : String) : P752.Bridge3 input := by
+  intro s1 p s2 e hst href hk hsite htx
+  obtain ⟨h, ⟨s, hq, hc⟩, ⟨c, hq1⟩, h2⟩ := steps_inv hst
+  obtain ⟨hA, hB, hr⟩ := P752.text_of hst htx
+  obtain ⟨sp, rest, hpre, hcol, hch, hd, hc1⟩ := P740.entry hq hc h
+  obtain ⟨sp0, _, hcorr0, -, -⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
+  have hi0 : (P711.seed input).input = input := by
+    simp only [P711.seed]; split
+    · exact L4YAML.Proofs.CouplingBridge.advance_input _
+    · rfl
+  have hi : s1.input = input := (StreamBridge.scanNextToken_input hcorr0 h).trans hi0
+  obtain ⟨y, hy⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr _ _ hc1 p _ hq1
+  obtain ⟨z, hz⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_corr _ _ hc1 _ h2
+  have hip : p.input = input := (L4YAML.Proofs.TabIndentBridge.preprocess_input hq1).trans hi
+  have hi2 : s2.input = input := (StreamBridge.scanNextToken_input hc1 h2).trans hi
+  have hle1 := preprocess_offset_ge s1 p c hq1
+  have hgt := step_gt hq1 h2
+  obtain ⟨e1, -⟩ := P752.text hc1 hy hi hip hle1
+  obtain ⟨e2, n2⟩ := P752.text hy hz hip hi2 (Nat.le_of_lt hgt)
+  have hs : (⟨rest, (skipSep sp).col + 1⟩ : SurfPos).chars =
+      List.replicate (P752.mid input s1.offset p.offset).length ' ' ++ y.chars := by
+    rw [e1]; congr 1
+    exact List.eq_replicate_iff.mpr ⟨rfl, fun d hd => by simpa using List.all_eq_true.mp hA d hd⟩
+  have hnw := pre_not_white hq1 hc1 hy hs
+  have hh : y.chars.head? = some c := by
+    rw [← peek_eq_head_of_corr hy]; exact L4YAML.Proofs.StreamAccum.preprocess_some_peek hq1
+  have hal : c.isAlphanum = true := by
+    cases hm : P752.mid input p.offset s2.offset with
+    | nil => rw [hm] at n2; simp only [listByteSize] at n2; omega
+    | cons d W =>
+      rw [hm] at e2 hB
+      rw [e2] at hh; simp only [List.cons_append, List.head?_cons, Option.some.injEq] at hh
+      subst hh
+      have := List.all_eq_true.mp hB d (by simp)
+      simp only [Bool.or_eq_true, beq_iff_eq] at this
+      rcases this with (h0 | h0) | h0
+      · exact h0
+      · subst h0; exact absurd hnw (by decide)
+      · subst h0; exact absurd hnw (by decide)
+  have hfs : s.inFlow = false := by
+    have h1 := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hq
+    simp [ScannerState.inFlow, h1, seed_flow]
+  have hfp : p.inFlow = false := by
+    have hf1 := P744.step_entry_flow hq hc hfs h
+    have h1 := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hq1
+    simp only [ScannerState.inFlow, h1] at hf1 ⊢; exact hf1
+  obtain ⟨⟨k, eA⟩, ⟨W, eB, hT⟩, hrz⟩ := P752.tie hc1 hi hq1 hal hfp hy h2 hz hA hB hr
+  have hind := P748.indent hq hc h hq1 hal h2 (P754.right hq hc h hq1 hc1 hy eA)
+  obtain ⟨mid, hl, ht⟩ := P728.land_of_refused hz href hk hsite
+  have h3 := P750.stop hc1 hq1 hal hfp hy h2 hz eB hrz hl ht
+  have hsc : s.col = (skipSep sp).col := by
+    have a := col1 hq hc h
+    have b := hc1.col_eq
+    simp only at b; omega
+  rw [hind, hsc] at ht
+  simp only at eA
+  cases k with
+  | zero =>
+    exfalso
+    simp only [List.replicate_zero, List.nil_append] at eA
+    obtain ⟨r, hr', hb⟩ := hd
+    rw [hch] at hr'; cases hr'
+    have hb := hb c (by rw [eA, hh])
+    simp only [isBlankBool, Bool.or_eq_true] at hb
+    rcases hb with hb | hb
+    · rw [hnw] at hb; cases hb
+    · simp only [isLineBreakBool, isLineFeedBool, isCarriageReturnBool, Bool.or_eq_true, beq_iff_eq] at hb
+      rcases hb with hb | hb <;> (subst hb; exact absurd hal (by decide))
+  | succ a => exact P746.dashTab hpre hcol (by rw [hch, eA, eB]) hal hT hrz h3 hl ht
+
+/-- **A tab landing behind the stream's first entry word is outside the language.** -/
+lemma outside {s1 p s2 : ScannerState} {e : ScanError}
+    (hst : P738.steps input = some (s1, p, s2)) (href : scanNextToken s2 = .error e)
+    (hk : e.ctorIdx = 0) (hsite : P711.siteOf s2 = .land) (htx : P752.textB input = true) :
+    ¬ ExactSurfaceLanguage input :=
+  P734.outside (bridge input s1 p s2 e hst href hk hsite htx)
+
+/-- [steps, the scalar's step advances from the stop, first span spaces, of those the stop not
+white, twin text, of those the stop a letter or digit, steps, refusal and twin, of those the stop
+a letter or digit outside a flow collection] -/
+def tally (rows : List String) : List Nat := Id.run do
+  let mut r := [0,0,0,0,0,0,0,0].toArray
+  for i in rows do
+    let f : List Bool := match P738.steps i with
+      | some (s1, p, s2) =>
+        match scanNextToken_preprocess s1 with
+        | .ok (some (_, c)) =>
+          let sp := (P752.mid i s1.offset p.offset).all (· == ' ')
+          let t := P752.textB i
+          let b := P738.stepB i && t
+          [true, p.offset < s2.offset, sp, sp && c != ' ' && c != '\t', t, t && c.isAlphanum, b, b && c.isAlphanum && !p.inFlow]
+        | _ => [true, false, false, false, false, false, false, false]
+      | none => [false, false, false, false, false, false, false, false]
+    r := (r.zip f.toArray).map fun (n, b) => if b then n + 1 else n
+  return r.toList
+
+/-- G1: the rosters: the step advances from the stop at every row with the steps; behind spaces
+the stop is not white; with the twin it is a letter or digit. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map tally ==
+  [[10, 10, 6, 6, 3, 3, 1, 1], [9, 9, 3, 3, 1, 1, 0, 0], [20, 20, 19, 19, 14, 14, 0, 0],
+   [546, 546, 526, 526, 63, 63, 0, 0]]
+
+/-- G2: the same on item 736's 19608 inputs; the bridge's hypotheses hold at 28. -/
+def g2 : Bool := tally P736.inputs == [8801, 8801, 4665, 4665, 881, 881, 28, 28]
+end P756
+namespace P756Test
+def testBridge (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P756 G1 the stop of the scalar's step: advanced from, not white, a letter or digit with the text, on the four rosters" P756.g1
+  check state "P756 G2 the same on 19608 generated inputs: 0 exceptions, 28 with the bridge's hypotheses" P756.g2
+end P756Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -47443,6 +47702,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P750Test.testStop state
   P752Test.testText state
   P754Test.testRight state
+  P756Test.testBridge state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
