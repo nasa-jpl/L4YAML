@@ -63415,3 +63415,58 @@ P1 HELD (0 of 83), P2 HELD.  Not predicted: the converse reads 0 as well, so at 
 **Gates.**  No pin moved; no library edit.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (766 entries, 8 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65651 of 65651; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms of `P784.halt_of_stuck`, `loop_cause` and `scan_cause`: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
 
 **NEXT —** the tie: `P784.Cause` at the state `scan_cause` gives, read on the input's characters, is `P780.cause G ≠ 0`, at the seed (content indent 0, so the under-indented line is out).  Before the proof: list which of `consumeNewline`, `skipBlankLinesLoop`, `skipSpaces`, `skipWhitespace`, `peekAt?` and `atDocumentBoundary` have a library lemma reading them on `P752.dropB`'s characters, and test the reading of each cause on the six sets (the twin `P784.cause` against `P780.cause`, by cause, 0 mismatches expected; carriage returns and `blankLineTabUnderFloor` are the adversarial cases).  A function with no such lemma is priced, not assumed.  Then `P780.Stop` is `scan_cause` and the tie.
+
+### Item 786 (2026-12-20)
+
+**`P780.Stop` PROVED (`P786.stop`), by the tie from the cause on scanner states to the cause on the input's characters (`P786.tie`) and one new reading, `skipBlankLinesLoop` on characters (`P786.blanks`): a plain scalar's scan from the seed's letter or digit that stops at a line feed has a cause not to continue on the characters behind it.  The bridge from a refused state to item 778's `Wide` is NOT made; no tab site closed.  Test file, `DOCS.md` and one declared gap (785, another branch); no library edit.**
+
+**The mandate.**  Item 784's NEXT: "the tie: `P784.Cause` at the state `scan_cause` gives, read on the input's characters, is `P780.cause G ≠ 0`, at the seed (content indent 0, so the under-indented line is out).  Before the proof: list which of `consumeNewline`, `skipBlankLinesLoop`, `skipSpaces`, `skipWhitespace`, `peekAt?` and `atDocumentBoundary` have a library lemma reading them on `P752.dropB`'s characters, and test the reading of each cause on the six sets (the twin `P784.cause` against `P780.cause`, by cause, 0 mismatches expected; carriage returns and `blankLineTabUnderFloor` are the adversarial cases).  A function with no such lemma is priced, not assumed.  Then `P780.Stop` is `scan_cause` and the tie."  Departure: the function with no lemma was priced under 100 lines and is proved here, so the tie and `Stop` are in this item.
+
+**Predictions** (written before any Lean of the item ran).  P1 the two twins by cause at the seed's scan on the six sets: boundary↔5, end↔1, `#`↔2, terminates↔3, not plain-safe↔4; 0 mismatches; under-indented at none.  P2 on a set with carriage returns the causes' names differ (the character twin stops at the carriage return and reads "not plain-safe" where the scanner skipped a blank line), and 0 inputs have a cause on states with none on characters.  P3 `blankLineTabUnderFloor` is false at every blank line of a seed's scan (indentation -1).  P4 the proof is not in this item unless `skipBlankLinesLoop` on characters is under 100 lines; priced at 150 to 250.  P5 the standard three axioms; no library edit; no pin moved; one gap row.
+
+**The library, by helper** (read over `ScannerSurfCorr`, from which `P752.dropB`'s characters follow by `P752.dropB_pre`).
+
+| Helper | Lemma reading it on characters |
+|---|---|
+| `consumeNewline` | `consumeNewline_lf_corr` (and `_crlf_`, `_cr_`) |
+| `skipSpaces` | `skipSpaces_corr`, with `LandingTab.sindent_chars` |
+| `skipWhitespace` | `skipWhitespace_corr`, `skipWhitespace_peek_not_ws` |
+| `peekAt?` | `peekAt_of_corr`, `peek_of_corr_cons` |
+| `atDocumentBoundary` | `atDocumentStart_chars`, `atDocumentEnd_chars` |
+| `skipBlankLinesLoop` | `skipBlankLinesLoop_corr` gives a surface position, not the characters skipped: **none** |
+| `blankLineTabUnderFloor` | **none** |
+
+**The statements.**  Every index is a scanner state, a projection of one, or a list of the input's characters.
+- `blanks`: at a state `s` over characters `L` with `s.currentIndent < 0` and `s.inputEnd - s.offset < fuel`, either `L` is spaces, tabs and line feeds and then a carriage return (the loop is not read there; the character twin stops at the carriage return with "not plain-safe"), or `skipBlankLinesLoop s cnt fuel ie` stops at a state over `L'` with `L = W ++ L'`, `W` of spaces, tabs and line feeds, empty (same column) or ending in a line feed (column 0), indentation still below 0, and the first character of `L'` behind its white space is not a line break.  `blankLineTabUnderFloor` is false under the indentation hypothesis.
+- `tie`: `ScannerSurfCorr z ⟨⏎ :: G, c⟩`, `z.currentIndent < 0`, `P784.Cause z 0 z.inputEnd` ⟹ `P780.cause G ≠ 0`.
+- `stop : P780.Stop`: `P784.scan_cause`, the indentation of the seed's scan (`P750.step_plain`, now also returning that the scan's state has the preprocessed state's indentation stack), the scan's end (`collectPlainScalarLoop_BoundInv`) and `tie`.
+
+**The reading** (by run, before the proofs of `tie` and `stop`; `P786.t`, pairs of `P784.cause` and `P780.cause` at the seed's scan ended on a line feed).
+
+| Set | scans | boundary, 5 | end, 1 | `#`, 2 | terminates, 3 | not plain-safe, 4 | cause on states, none on characters |
+|---|---|---|---|---|---|---|---|
+| `#`, `-` (item 780) | 3214 | 9 | 1579 | 1079 | 547 | 0 | 0 |
+| non-printable, byte-order mark | 2602 | 0 | 464 | 0 | 566 | 1572 | 0 |
+| item 758 | 3429 | 11 | 2490 | 0 | 928 | 0 | 0 |
+| item 776 | 4538 | 0 | 2256 | 1387 | 895 | 0 | 0 |
+| item 778 | 4071 | 22 | 2616 | 1433 | 0 | 0 | 0 |
+| rosters | 285 | 45 | 206 | 2 | 31 | 1 | 0 |
+
+- No pair off the five in the header on the six sets; under-indented at none.
+- Carriage returns (up to 6 of `a`, line feed, carriage return, tab, `:`, `#`; 4033 scans): 827 pairs where the names differ, each with "not plain-safe" on characters (end 512, `#` 183, terminates 132); 0 with a cause on states and none on characters.  So the tie is an implication to `≠ 0`, not an equality of causes, and it is not stated as one.
+- Named: `a⏎⇥⏎b`, `a⏎␍⏎b`, `a⏎⏎ ---`, `a␍⏎b` do not end on a line feed with a cause; `a⏎ ⇥⏎---` and `a⏎⏎...` the boundary; `a⏎␍` end on states, not plain-safe on characters.
+- `blanks` by run from the seed (`P786.tb`, 5461 inputs of `a`, line feed, tab, space; a twin of the conclusion without the column and the indentation).  This run was made after `blanks` was proved, not before.  With the fuel hypothesis: 0 failures at fuel 1, 2, 3, 7 (1, 5, 21, 5461 inputs; none has it at fuel 0).  Without: 2667 of 5461 at fuel 0, 1173 at 1, 411 at 2, 101 at 3.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | |
+| P2 | HELD | 827 of 4033 |
+| P3 | HELD | proved inside `blanks`, not counted by run |
+| P4 | REFUTED | `blanks` is about 85 lines, so the proof is in this item; `tie` about 115, `stop` about 40, the rest about 100 |
+| P5 | HELD | no `native_decide` |
+
+**Gates.**  No pin moved; no library edit.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (767 entries, 9 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65655 of 65655; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms of `P786.blanks`, `tie`, `stop` and of `P750.step_plain` as restated: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
+
+**NEXT —** the bridge for the plain scalar at stream level: a state behind the seed's plain scalar, refused for its tab at the landing, on a printable input without a byte-order mark or carriage return, reads item 782's `P778.Wide`; then `P778.outside` puts the input outside `ExactSurfaceLanguage`.  Before the proof: state it with `P780.cause` as the middle term and test on item 780's six sets that each of the five causes at a refused state gives `Wide` (cause 1, the end, cannot be followed by a tab landing; cause 5, the marker, is at column 0; cause 4 on a printable input is the adversarial case: name what character it is).  A cause that does not give `Wide` is counted and named, not assumed away.
