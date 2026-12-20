@@ -966,6 +966,19 @@ lemma embMapEntry {n n' : Nat} {c c' : YamlContext} (k : KRel c c') {s m : SurfP
     .explicitEmptyKeyEmpty _ _ _ _ _ _ h0 (sepK k h1) h2
 end
 
+/-- Every flow rule of a key context is the same rule of the context around it, at any indentation. -/
+lemma key_embedding {n n' : Nat} {c c' : YamlContext} (k : KRel c c') :
+    (∀ s m ev, TFlowContent n c s m ev → TFlowContent n' c' s m ev) ∧
+    (∀ s m ev, TCFlowJsonContent n c s m ev → TCFlowJsonContent n' c' s m ev) ∧
+    (∀ s m ev, TCFlowJsonNode n c s m ev → TCFlowJsonNode n' c' s m ev) ∧
+    (∀ s m ev, TFlowSequence n c s m ev → TFlowSequence n' c' s m ev) ∧
+    (∀ s m ev, TFlowSeqEntries n c s m ev → TFlowSeqEntries n' c' s m ev) ∧
+    (∀ s m ev, TFlowSeqEntry n c s m ev → TFlowSeqEntry n' c' s m ev) ∧
+    (∀ s m ev, TFlowMapping n c s m ev → TFlowMapping n' c' s m ev) ∧
+    (∀ s m ev, TFlowMapEntries n c s m ev → TFlowMapEntries n' c' s m ev) ∧
+    (∀ s m ev, TFlowMapEntry n c s m ev → TFlowMapEntry n' c' s m ev) :=
+  ⟨fun _ _ _ => embContent k, fun _ _ _ => embJsonContent k, fun _ _ _ => embJsonNode k, fun _ _ _ => embSequence k, fun _ _ _ => embSeqEntries k, fun _ _ _ => embSeqEntry k, fun _ _ _ => embMapping k, fun _ _ _ => embMapEntries k, fun _ _ _ => embMapEntry k⟩
+
 /-- An implicit key is a flow node of `flow-out` at any indentation, with the same trace. -/
 lemma key_flowNode {n : Nat} {s u : SurfPos} {ev : List Event} (h : TImplicitKey s u ev) :
     ∃ m, TFlowNode n .flowOut s m ev ∧ GOpt SSeparateInLine m u := by
