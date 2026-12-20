@@ -178,7 +178,8 @@ lemma readOneEntry : TBlockNode 0 .blockIn v0 vEnd [] :=
       (.implicitKeyNode 0 v0 v1 v2 vEnd [] [] keyA (GLit.mk _ 1)
         (.blockLiteral 1 .blockOut v2 v3 v3 vEnd []
           (.inline 1 _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _))))
-          (.none _) (by first | exact .of_same | exact .of_succ | decide) literalA)))
+          (.none _) (by first | exact .of_same | exact .of_succ | decide) literalA
+          ⟨_, literalA, .withComment _ _ _ (.noSep _ _ (.eof _)) (.nil _), by decide⟩)))
 
 /-- Reading B: autodetected indent `m = 2`, content indent 3 — the second line is text, the
 third is not indented enough, so the content ENDS after the break (at `v10`).
@@ -206,7 +207,8 @@ lemma readOneEntryB : TBlockNode 0 .blockIn v0 v10 [] :=
       (.implicitKeyNode 0 v0 v1 v2 v10 [] [] keyA (GLit.mk _ 1)
         (.blockLiteral 1 .blockOut v2 v3 v3 v10 []
           (.inline 1 _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _))))
-          (.none _) (by first | exact .of_same | exact .of_succ | decide) literalB)))
+          (.none _) (by first | exact .of_same | exact .of_succ | decide) literalB
+          ⟨_, literalB, .startOfLine _ _ (.nil _), by decide⟩)))
 
 private lemma keyAnchoredB : TImplicitKey v12 v16 [Event.defineAnchor "x"] :=
   .jsonKey v12 v16 v16 _
