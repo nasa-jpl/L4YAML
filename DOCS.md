@@ -63160,6 +63160,43 @@ What the refutations taught: the bare `:` is the larger half of the class, not t
 
 **NEXT —** the plain scalar at the stream level (`a⏎⇥:`, 191), the grammar's side first: state on surface positions what the input reads (at the stream's first stop a plain scalar that is not a key, its line, then item 732's gap lines and a tab-led line), and instantiate it on the 191 inputs and on the neighbours `a⏎⇥b` (accepted: a multi-line plain scalar) and `a⏎ :` (refused, not for a tab: constructor 36) before any proof.  The statement must say what the tab-led line holds: `a⏎⇥b` is accepted, so the tab alone does not put the input outside.  If the class is not outside the language at some input, that input is a deviation to declare, not a lemma to prove.
 
+### Item 773 (2026-12-20)
+
+**The slot carried through a flow collection, BUILT (`SlotHeld`, `SlotHeld.ofOpen`, `slotHeld_of_flow_step`, `SlotHeld.not_parkClear`): one scanner step inside a flow collection keeps `ParkSlot` with its reservation floor, and the base close of a held slot is not `ParkClear`.  Step (c) of item 767's (a); not wired into the fold, nothing paid: `:⏎[]:` still stops.**
+
+**The mandate.**  Item 771's NEXT: "(c) before (b): the carrier's step.  `ParkSlot sc0 s (s.flowLevel - 1)` rides one `scanNextToken` step inside a flow collection, and at the base close `underIndentedFlowValuePos? s' ≠ none` (`ParkSlot.underIndented_eq`); instantiated on `:⏎[]:`, `k:⏎[a, [b]]: c`, `k:⏎[a: b]: c`, `k:⏎{a: b}: c` first.  Then (b)."  Two departures in the statement.  The carrier is `ParkSlot ∧ ParkFloor`, not `ParkSlot` alone: the `:` inside the collection rewrites its key's slot, and `ParkSlot.rewriteKey` spends `ParkFloor.pending`.  The close's conclusion is `¬ ParkClear s'`, not `underIndentedFlowValuePos? s' ≠ none`: where no token offers the run a slot (`-⏎{}` has one, a first-line `{}` has none) it is §9.2's dangler that fires (`ParkSlot.dangling_fires`), and `ParkClear` is the guard item 771 put on the park either way.
+
+**Predictions.**  P1: per base open that reaches its base close, `SlotHeld.ofOpen`'s two premises at the open (the open's column on the stack, `SlotFace` on the array) imply `¬ ParkClear` at the close: no `(held, clear)` row on any string of up to 5 characters over three alphabets.  P2: some open is held and closes (the reading is not vacuous).  P3: the step lemma needs no case the S side's transports do not already have; one definition and under ten lemmas.  P4: dead census moves by that count and no other guard outside the test file.
+
+**The reading.**  A scratch file, every string of up to 5 characters, per base open that reaches its close, `(held at the open, ParkClear at the close)`:
+
+| alphabet | (held, not clear) | (not held, clear) | (held, clear) | (not held, not clear) |
+|---|---:|---:|---:|---:|
+| `a : - space ⏎ [ ] ? ,` | 34 | 890 | 0 | 0 |
+| `a : - space ⏎ { } & !` | 25 | 1086 | 0 | 0 |
+| `a : space ⏎ [ ] { } "` | 24 | 1363 | 0 | 0 |
+
+P1 HELD (0 of 83), P2 HELD.  Not predicted: the converse reads 0 as well, so at these lengths the two premises are exactly the opens whose close is not clear.  Pinned as `P757.slotCloses`: the mandate's four inputs and `-⏎{}`, `?⏎["a", b]:`, a collection over a line break, properties inside, read `[(true, false)]`; five controls right of the floor, at the root and on the park's line read `(false, true)`; the iff over every string of up to 4 characters of the first alphabet.
+
+**What is built.**  `SlotHeld sc0 s d := ParkSlot sc0 s d ∧ ParkFloor sc0 s d`.  `SlotHeld.ofOpen`: the genesis at a base open.  `SlotHeld.congr`, `.pushInert`, `.preprocess`: the three transports the step needs beyond `ParkSlot`'s and `ParkFloor`'s own.  `slotHeld_of_flow_step`: from `scanNextToken sc = .ok (some s')`, `1 ≤ sc.flowLevel`, `sc.allowDirectives = false` and `SlotHeld sc0 sc (sc.flowLevel - 1)`: `1 ≤ s'.flowLevel → SlotHeld sc0 s' (s'.flowLevel - 1)`, and `s'.flowLevel = 0 → ¬ ParkClear s'`.  Its cases are `FlowKeyRight.step_elim`'s: the structural dispatcher takes no step inside a flow collection (`dispatchStructural_inFlow_no_success`), the four brackets push or pop, `,` `?` and content push an inert token, `:` pushes or rewrites its key's slot.  `SlotHeld.not_parkClear` is `FlowBaseAnchor.gate`'s slot side, stated on its own.  P3 HELD: every case closed on an existing lemma.  No scanner change.
+
+**Rule 8.**  `SlotHeld`'s one index is `sc0`, the scanner's state at the open: a projection of the scanner state, as `ParkSlot`'s.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | no `(held, clear)` row | HELD (0 of 83) |
+| P2 | a held open closes | HELD (83) |
+| P3 | no new case; one definition, under ten lemmas | HELD (1 and 6) |
+| P4 | dead census by that count, no other guard | REFUTED: `DispatchPrice` and `ParkGapWidth` count the two lemmas that read `scanNextToken` and `scanNextToken_preprocess` |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins, population counts: `DeadDeclarationCensus` population 14903 → 14910 (thm +6, def +1), unreached +7, A-campaign 1690 → 1697, A-orphan 88 → 90 (`SlotHeld.ofOpen` and `slotHeld_of_flow_step` have no caller until (b) wires them into the fold); `DispatchPrice` stepHolders 2397 → 2399 (`SlotHeld.preprocess`, `slotHeld_of_flow_step`), `scanNextToken_preprocess` decls 383 → 384; `ParkGapWidth` `scanNextToken_preprocess` holders 383 → 384.  Axioms: the six lemmas on `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65646/65646, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  (b): `SlotHeld` is carried by no fold state, and the route frozen at an under-floor open is still unconditional.  `:⏎[]:`, `k:⏎[a]: b`.  Everything item 769 left.
+
+**NEXT — (b): the fold carries the slot.**  `flowOpen`'s `OpenUnderRun` side gives a flow state that is `SlotHeld s_prep s' 0` beside `FlowKeyOn` (the key-only state, no `FlowInvR` route); `flowStep` rides it by `slotHeld_of_flow_step`; `flowClose` hands `OpenFinished`'s shape with its close waived by `¬ ParkClear s'`.  First read which of `OpenFinished`'s other fields (`ScannerSurfCorr`, `GStar SSWhite`, `FinishedLast`) the key-only state can supply at the close, and instantiate on `:⏎[]:` and `k:⏎[a]: b` before stating it.
+
 ### Item 774 (2026-12-20)
 
 **The grammar's side of the plain scalar at the stream level PROVED (`P774.outside`): at the stream's first stop a line of letters, digits, spaces and tabs, then a `:` with no key as the next character that is not white space, a break or a comment, is outside `ExactSurfaceLanguage`.  The statement holds no tab.  The scanner's side is NOT proved.  Test file, `DOCS.md` and one declared gap (773, another branch); no library edit.**

@@ -39133,6 +39133,40 @@ def floorSteps (r : String) : List (Char × Bool) := Id.run do
   !(scan r).toOption.isSome && floorSteps r == []
 -- controls: the floor reads `none` where the collection stands right of the park's floor
 #guard ["k:\n [a]", "k: [a]", "[a]: b", "- [a]"].all fun r => (scan r).toOption.isSome && floorSteps r == []
+-- item 773: the slot rides the collection (`slotHeld_of_flow_step`).  Per base open that reaches its
+-- base close: `SlotHeld.ofOpen`'s two premises at the open, and `ParkClear` at the close
+def slotB (ts : Array (Positioned YamlToken)) : Bool :=
+  propsRunStart ts ts.size == ts.size ||
+    match prevRealIdx? ts (propsRunStart ts ts.size) with
+    | some j => ts[j]!.val.offersNodeSlot
+    | none => false
+def slotCloses (r : String) : List (Bool × Bool) := Id.run do
+  let mut s := scanSeed r
+  let mut out : List (Bool × Bool) := []
+  let mut held : Option Bool := none
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken_preprocess s, scanNextToken s with
+    | .ok (some (p, _)), .ok (some t) =>
+      if s.flowLevel == 0 && t.flowLevel == 1 then
+        held := some (slotB p.tokens &&
+          p.indents.any (fun e => e.column == (t.tokens[p.tokens.size]!.pos.col : Int)))
+      if s.flowLevel == 1 && t.flowLevel == 0 then
+        if let some h := held then out := out ++ [(h, decide (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.ParkClear t))]
+        held := none
+      s := t
+    | _, _ => fuel := 0
+  return out
+-- held at the open, not clear at the close: nested, a flow pair, a flow mapping, a `:` rewriting its key
+#guard [":\n[]:", "k:\n[a, [b]]: c", "k:\n[a: b]: c", "k:\n{a: b}: c", "-\n{}", "?\n[\"a\", b]:",
+  "k:\n[a,\n [b]]: c", "k:\n[&x a, !t b]: c"].all fun r => slotCloses r == [(true, false)]
+-- not held, clear: right of the floor, at the root, on the park's line
+#guard ["k:\n [a, [b]]", "[a]: b", "- [a: b]", "k: {a: b}", "[a]\n---\n[b]"].all fun r =>
+  (slotCloses r).all (· == (false, true)) && !(slotCloses r).isEmpty
+-- every string of up to 4 characters: held at the open iff not clear at the close
+#guard (((List.range 5).flatMap (P739.gen ['a', ':', '-', ' ', '\n', '[', ']', '?', ','])).all fun r =>
+  (slotCloses r).all fun (h, c) => h != c)
 -- item 759: a body over a line break keys no `:` (`colonKey_of_multiline`): the walk passes `a⏎a:`'s
 -- scalar, and the scanner refuses the `:`
 #guard (stopsAll "a\na:").isEmpty && !(scan "a\na:").toOption.isSome
