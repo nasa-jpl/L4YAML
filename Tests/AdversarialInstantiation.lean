@@ -51382,6 +51382,52 @@ def testScanRaised (state : IO.Ref TestCollector) : IO Unit := do
   check state "P788 G2 two sets around `?` and `:`, block and flow: 0 with those constructors" P788.g2
   check state "P788 G3 named inputs (two tag directives, two anchors, an undeclared handle, two documents, 40 open flows): 0" P788.g3
 end P788Test
+
+/-! Item 792: `scan` does not run out of fuel.  The proof is `ScanRaised.raised`; these are the steps
+it is tested against: each advances the offset, so a scan has at most as many as the input has bytes. -/
+namespace P792
+/-- from the seed: (steps, steps that do not advance the offset, the scan ended within `scan`'s fuel) -/
+def run (i : String) : Nat × Nat × Bool := Id.run do
+  let mut s := P711.seed i; let mut n := 0; let mut bad := 0
+  for _ in [0 : 4 * (i.utf8ByteSize + 1)] do
+    match scanNextToken s with
+    | .ok (some s') =>
+      n := n + 1
+      if s'.offset ≤ s.offset then bad := bad + 1
+      s := s'
+    | _ => return (n, bad, true)
+  return (n, bad, false)
+/-- over rows: (steps not advancing, scans with more steps than bytes, scans not ended) -/
+def tally (rows : List String) : Nat × Nat × Nat := Id.run do
+  let mut bad := 0; let mut over := 0; let mut left := 0
+  for i in rows do
+    let (n, b, e) := run i
+    bad := bad + b
+    if n > i.utf8ByteSize then over := over + 1
+    if !e then left := left + 1
+  return (bad, over, left)
+/-- the loop from the seed at fuel `k` is out of fuel -/
+def out (i : String) (k : Nat) : Bool := match scanLoop (P711.seed i) k with
+  | .error (.fuelExhausted ..) => true | _ => false
+def named := ["", "\uFEFF", "\uFEFFa", "a", "a\r\nb", "\r", "- a\n- b", "a:\n  b: c\nd", "[a, [b]]",
+  "%YAML 1.2\n---\na\n...\n", "- - - a", "\t", "? a\n: b", "--- |\n a\n", "&a\n&b", "%TAG\n---",
+  "\uFEFF\uFEFFa", "%YAML 1.2\n%YAML 1.2\n---"]
+def g1 : Bool := [P780.dashInputs, P780.npInputs, P758.inputs, P776.hashInputs, P778.markInputs, P786.crInputs,
+  P788.keyInputs, P788.flowInputs, named].all fun rows => tally rows == (0, 0, 0)
+/-- fuel 0: every input; the input's bytes + 1: none -/
+def g2 : Bool := named.all fun i => out i 0 && !out i (i.utf8ByteSize + 1)
+/-- the fuel hypothesis is needed: one step and two steps -/
+def g3 : Bool := named.map (fun i => (out i 1, out i 2)) ==
+  [(false, false), (false, false), (true, false), (true, false), (true, false), (false, false), (true, true),
+   (true, true), (true, true), (true, true), (true, true), (false, false), (true, true), (true, true),
+   (true, true), (false, false), (false, false), (true, false)]
+end P792
+namespace P792Test
+def testScanFuel (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P792 G1 eight generated sets and 18 named inputs: 0 steps without advance, 0 scans over the byte size, 0 not ended" P792.g1
+  check state "P792 G2 out of fuel at fuel 0 on each named input, at bytes + 1 on none" P792.g2
+  check state "P792 G3 out of fuel at fuel 1 and 2 by input" P792.g3
+end P792Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -52152,6 +52198,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P784Test.testScanCause state
   P786Test.testScanCauseOnCharacters state
   P788Test.testScanRaised state
+  P792Test.testScanFuel state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
