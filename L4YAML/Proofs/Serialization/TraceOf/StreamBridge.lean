@@ -1972,6 +1972,48 @@ lemma TLYamlStream.bareRoute {sp_start sp : SurfPos}
 
 open L4YAML.Proofs.IndentStackCover (FrameLevel)
 
+/-- At its mapping's column a block explicit value has both the separation
+    lookahead and the direct-tab restriction. -/
+lemma blockExplicitValueAt_of_dispatch {s s' : ScannerState} {sp sp' : SurfPos}
+    (h_nf : s.inFlow = false) (h_lvl : (s.col : Int) ≤ s.currentIndent)
+    (h_dispatch : scanNextToken_dispatchBlockIndicators s ':' = .ok (some s'))
+    (hcorr : ScannerSurfCorr s sp) (h_lit : GLit ':' sp sp')
+    (hcorr' : ScannerSurfCorr s' sp') : BlockExplicitValueAt sp' := by
+  have hv := L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue h_dispatch
+  have hcand : isValueCandidate s = true := by
+    unfold scanNextToken_dispatchBlockIndicators at h_dispatch
+    simp only [Bind.bind, Except.bind, Pure.pure, Except.pure,
+      show ((':' : Char) == '-') = false from by decide, Bool.false_and,
+      show ((':' : Char) == '?') = false from by decide,
+      show ((':' : Char) == ':') = true from by decide, Bool.true_and,
+      Bool.false_eq_true, ite_false] at h_dispatch
+    split at h_dispatch
+    · assumption
+    · cases h_dispatch
+  cases h_lit with
+  | mk rest col =>
+    cases rest with
+    | nil => exact ⟨by simp [NoTabAt], rfl⟩
+    | cons c tail =>
+      have hp : s.peekAt? 1 = some c := by
+        unfold ScannerState.peekAt?
+        have hlt : s.offset < s.inputEnd := by
+          rw [hcorr.end_eq]
+          exact match hcorr.chars_from with | .cons _ h _ _ _ _ => h
+        rw [peekAtLoop_step hlt]
+        have ht := chars_from_cons_tail hcorr.chars_from
+        have hlt' : (String.Pos.Raw.next s.input ⟨s.offset⟩).byteIdx < s.inputEnd := by
+          rw [hcorr.end_eq]
+          exact match ht with | .cons _ h _ _ _ _ => h
+        exact peekAtLoop_cons hlt' ht
+      refine ⟨?_, ?_⟩
+      · intro h
+        simp only [List.head?_cons, Option.some.injEq] at h
+        subst h
+        exact L4YAML.Proofs.PreprocessIndentStable.scanValue_peek_ne_tab h_nf h_lvl hv
+          (L4YAML.Proofs.ScalarProduction.corr_peek_head hcorr')
+      · simpa [isValueCandidate, hp, h_nf, Option.all] using hcand
+
 /-- An entry and the level's compact tail are `[183]`'s entries (`single` at the empty tail). -/
 lemma seqEntries_of_tail {n : Nat} : ∀ {s s₁ s₂ a b : SurfPos} {ev1 ev_t : List Event},
     SIndent n s s₁ → GLit '-' s₁ s₂ → GNot SNsChar s₂ → TBlockIndented n .blockIn s₂ a ev1 →
@@ -12051,6 +12093,63 @@ lemma framesColonGap_of_sides {input : String} (S : TraceSides input) :
 lemma scanTraceGap_of_sides {input : String} (S : TraceSides input) :
     ∃ B BF, ScanTraceGap B BF input :=
   ⟨_, _, (framesColonGap_of_sides S).framesKeyGap.framesFlowGap.framesGap.gap⟩
+
+/-! ### The sides paid at every input (items 793 on) -/
+
+lemma adOf_flowLevel (p : ScannerState) : (adOf p).flowLevel = p.flowLevel := by
+  unfold adOf; split <;> rfl
+
+lemma adOf_peek (p : ScannerState) : (adOf p).peek? = p.peek? := by
+  unfold adOf; split <;> rfl
+
+/-- **The base close's landing** (item 793): the step that leaves the last flow collection is the
+`]` / `}`'s own, one column right of it, with no key allowed. -/
+lemma close_step_col {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
+    (h1 : 1 ≤ sc.flowLevel) (h0 : s'.flowLevel = 0) : s'.col ≠ 0 := by
+  obtain ⟨p, c, hp, hk⟩ := step_kind h_ok
+  have hfl : p.flowLevel = sc.flowLevel :=
+    L4YAML.Proofs.EmitterScannability.preprocess_preserves_flowLevel _ _ _ hp
+  have hpk : (adOf p).peek? = some c := by
+    rw [adOf_peek]; exact L4YAML.Proofs.ScannerPlainScalarValid.preprocess_peek _ _ _ hp
+  have hfa : (adOf p).flowLevel = sc.flowLevel := by rw [adOf_flowLevel, hfl]
+  rcases hk with ⟨-, -, -, hd⟩ | hm | ⟨-, hf⟩ | ⟨-, hi⟩ | ⟨-, -, hc⟩
+  · have := ScannerCorrectness.scanDirective_preserves_flowLevel _ _ hd; omega
+  · rcases hm with ⟨-, rfl⟩ | ⟨-, hm⟩
+    · have := ScannerCorrectness.scanDocumentStart_preserves_flowLevel p; omega
+    · have := ScannerCorrectness.scanDocumentEnd_preserves_flowLevel _ _ hm; omega
+  · unfold scanNextToken_dispatchFlowIndicators at hf
+    simp only [bind, Except.bind, pure, Except.pure] at hf
+    split at hf
+    · cases hf
+    · repeat' split at hf
+      all_goals first
+        | cases hf
+        | (simp only [Except.ok.injEq, Option.some.injEq] at hf; subst hf)
+        | skip
+      · have := L4YAML.Proofs.ScannerContracts.scanFlowSequenceStart_flowLevel (adOf p); omega
+      · rename_i g1 g2 g3 g4 g5
+        have hc : c = ']' := by simp_all
+        subst hc
+        show ((adOf p).emit .flowSequenceEnd).advance.col ≠ 0
+        rw [L4YAML.Proofs.ScalarWalkColFloor.advance_col_succ_of_peek
+          (s := (adOf p).emit .flowSequenceEnd) hpk (by decide)]; omega
+      · have := L4YAML.Proofs.ScannerContracts.scanFlowMappingStart_flowLevel (adOf p); omega
+      · rename_i g1 g2 g3 g4 g5
+        have hc : c = '}' := by simp_all
+        subst hc
+        show ((adOf p).emit .flowMappingEnd).advance.col ≠ 0
+        rw [L4YAML.Proofs.ScalarWalkColFloor.advance_col_succ_of_peek
+          (s := (adOf p).emit .flowMappingEnd) hpk (by decide)]; omega
+      · rename_i hfe
+        have := ScannerCorrectness.scanFlowEntry_preserves_flowLevel _ _ hfe; omega
+  · have := ScannerCorrectness.dispatchBlockIndicators_preserves_flowLevel _ _ _ hi.2
+    unfold adOf at hfa; omega
+  · have := ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hc.2.2
+    unfold adOf at hfa; omega
+
+/-- **`SideCloseLine` PAID** (item 793), at every input. -/
+lemma sideCloseLine (input : String) : SideCloseLine input :=
+  fun _ _ C h => close_step_col C.1 C.2.1 C.2.2.1 h.1
 
 end
 
