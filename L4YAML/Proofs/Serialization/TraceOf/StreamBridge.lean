@@ -12324,6 +12324,78 @@ lemma close_step_col {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some
 lemma sideCloseLine (input : String) : SideCloseLine input :=
   fun _ _ C h => close_step_col C.1 C.2.1 C.2.2.1 h.1
 
+/-- **The column is positive behind a cursor on its line** (item 797): of two cursors of one input on
+one line, the later stands right of column 0 where the earlier's character is no byte-order mark. -/
+lemma col_pos_of_corr {s₁ s₂ : ScannerState} {a b : SurfPos}
+    (h₁ : ScannerSurfCorr s₁ a) (h₂ : ScannerSurfCorr s₂ b)
+    (h_in : s₂.input = s₁.input) (h_off : s₁.offset < s₂.offset) (h_line : s₂.line = s₁.line)
+    (h_bom : a.chars.head? ≠ some '\uFEFF') : 0 < s₂.col := by
+  obtain ⟨mid, hmid⟩ := corr_suffix_of_offset_le h₁ h₂ h_in (Nat.le_of_lt h_off)
+  obtain ⟨pre, hpre, hz⟩ := h₁.input_prefix
+  have hs₂ : s₂.input.toList = (pre ++ mid) ++ b.chars := by rw [h_in, hpre, hmid, List.append_assoc]
+  have l₁ := h₁.line_col pre hpre
+  have l₂ := h₂.line_col (pre ++ mid) hs₂
+  have hmne : 1 ≤ mid.length := by
+    cases mid with
+    | cons x xs => simp
+    | nil =>
+      exfalso
+      obtain ⟨p2, e2, z2⟩ := h₂.input_prefix
+      have : p2 = pre := List.append_cancel_right (by rw [← e2, hs₂]; simp)
+      subst this; omega
+  have hnb : ∀ ch ∈ mid, (ch == '\n' || ch == '\r') = false := fun ch hm => by
+    cases hx : (ch == '\n' || ch == '\r') with
+    | false => rfl
+    | true =>
+      exfalso
+      have hb : L4YAML.CharPredicates.isLineBreakProp ch := by
+        simp only [Bool.or_eq_true, beq_iff_eq] at hx
+        rcases hx with rfl | rfl
+        · exact .inl (by simp [L4YAML.CharPredicates.isLineFeedProp])
+        · exact .inr (by simp [L4YAML.CharPredicates.isCarriageReturnProp])
+      have := lineBreaks_lt_of_break pre mid ⟨ch, hm, hb⟩ (fun h => l₁.2.2.2.2.1 ⟨h.1, by
+        rw [hmid]
+        cases mid with
+        | nil => cases hm
+        | cons x xs => simpa using h.2⟩)
+      have e₁ := l₁.2.2.2.1
+      have e₂ := l₂.2.2.2.1
+      omega
+  have hcol := colOf_append pre mid hnb
+  rcases l₂.2.2.2.2.2 with c2 | ⟨hd, -, c2⟩
+  · omega
+  · cases pre with
+    | nil =>
+      exfalso; apply h_bom
+      rw [hmid]
+      cases mid with
+      | nil => simp at hmne
+      | cons x xs => simpa using hd
+    | cons x xs => simp only [List.length_append, List.length_cons] at c2; omega
+
+/-- **`SideDirective` PAID** (item 797): the `%` step stays on its line and moves the cursor, so it
+lands right of column 0. -/
+lemma sideDirective (input : String) : SideDirective input := by
+  intro sc s' p B _ hp _ _ hd ⟨hcol, _⟩
+  obtain ⟨-, -, -, -, sn, -, -, -, -, hcorr, -⟩ := B.2.2.2.1.2.1
+  obtain ⟨sp, hcp⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc sn hcorr p '%' hp
+  have hpk := L4YAML.Proofs.ScannerPlainScalarValid.preprocess_peek _ _ _ hp
+  obtain ⟨sp', hcs⟩ := L4YAML.Proofs.StructureCoupling.scanDirective_corr p sp hcp
+    (by rw [hpk]; decide) s' hd
+  have hin : s'.input = p.input := by
+    rw [scanNextToken_input hcorr B.1, L4YAML.Proofs.TabIndentBridge.preprocess_input hp]
+  have hlt : p.offset < p.inputEnd := by
+    unfold ScannerState.peek? at hpk
+    split at hpk
+    · assumption
+    · cases hpk
+  have hoff := L4YAML.Proofs.ScannerCorrectness.scanDirective_offset_lt p s' hlt hd
+  have hline := (L4YAML.Proofs.StaleCursorFloor.scanDirective_line_ind hpk hd).1
+  have hh : sp.chars.head? ≠ some '\uFEFF' := by
+    rw [← peek_eq_head_of_corr hcp, hpk]; decide
+  have := col_pos_of_corr hcp hcs hin hoff hline hh
+  omega
+
 end
 
 end L4YAML.Proofs.Serialization.TraceOf.StreamBridge

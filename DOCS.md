@@ -63734,3 +63734,26 @@ Then the proof.  `Raised` gains `fuelExhausted` (now `False` at seven constructo
 **Gates.**  Pins moved, one cause (`blockExplicitValueAt_of_dispatch` holds a scanner step and two correspondences): `DispatchPrice.expectedSteps` `stepHolders` 2408 → 2409, `dispHolders` 499 → 500, `dispTwoCorr` 46 → 47; its ladder TYPED `edge` 50 → 51 `chain` 21 → 22, SURF `edge` 35 → 36 `chain` 10 → 11; its chain-carrier list gains the lemma; per function `scanNextToken_dispatchBlockIndicators` `decls` 168 → 169 `chain` 1 → 2; `ParkGapWidth` the same row `holders` 168 → 169 `edge` 2 → 3 `chain` 1 → 2; `ProducerDerivation.expectedCensus` `corrHyp` 783 → 784; `expectedDeadCensus` population 15000 → 15003, unreached 6628 → 6631, A-campaign 1785 → 1788.  Axioms of `blockExplicitValueAt_of_dispatch`: `propext`, `Classical.choice`, `Quot.sound`.  Full build 2683 jobs, 9 warnings; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` (against the existing `stats.json`), `gen-traceof -- --check`, `run-all-tests` (adversarial instantiation 65661/65661) green; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Declared gap 794 (an open PR).
 
 **NEXT —** the trace enumerator as a test-only instrument (a `lean_exe`, no library edit), stating in its first line that it is a search and proves nothing; then item 791's NEXT, the block node induction, each statement run through the enumerator on generated inputs before proof.
+
+### Item 797 (2026-12-20)
+
+**`SideDirective` PAID for every input (`col_pos_of_corr`, `sideDirective`; `TraceSidesCensus.sidePayers`: `directive_all`): the `%` step stays on its line and moves the cursor, so it lands right of column 0.  `TraceSidesCensus.expectedSides` 1 → 2 of 11 paid.  A side of `trace` (`TraceAll`); nine sides remain.**
+
+**The mandate.**  Item 793's NEXT: "`SideDirective`: the `%` step's landing … by the column carrier of item 765, once `col_le_of_corr` is sharpened to a strict bound where the cursor's character is no byte-order mark."  Followed.  (Items 794 to 796 are other lanes'.)
+
+**Predictions.**  P1: the strict bound holds where the earlier cursor's character is no byte-order mark, and item 765's `ColAt` gives it with no new field on `ScannerSurfCorr`.  P2: the side needs of the scan's path only `ScannerSurfCorr` at the step's start, which `BaseStep`'s `Depth0` carries.  P3: only `TraceSidesCensus.expectedSides` and population counts move.
+
+**What is built (library, `StreamBridge.lean`).**
+
+- `col_pos_of_corr`: of two cursors of one input on one line, the later at a larger offset, `0 < s₂.col` where the earlier's character is no byte-order mark.  Item 765's `col_le_of_corr` gave `≤` only, because a stream's leading mark stands at column 0 and so does the character behind it; here the mark is excluded at the earlier cursor, so `ColAt`'s second side at the later cursor has a prefix of two characters or more.  P1 HELD.
+- `sideDirective input : SideDirective input`: `ScannerSurfCorr` at the step's start off `Depth0`, carried over the preprocess (`scanNextToken_preprocess_corr`) and the directive (`scanDirective_corr`); the directive keeps its line (`scanDirective_line_ind`) and moves the cursor (`scanDirective_offset_lt`); the cursor's character is `%` (`preprocess_peek`).  P2 HELD.
+
+**The instantiation.**  Not a new statement: `SideDirective` was instantiated by item 790 (`sides_of_walk`, off the walk's decided check at every `%` step of the clear corpus inputs).  `col_pos_of_corr`'s premise is the one item 765 named as the reason its bound was not strict: at `"\uFEFF"` the mark's own step goes from column 0 to column 0.
+
+**The guard.**  `TraceSidesCensus.directive_all : SideAll SideDirective`, named in `sidePayers`.  Pin: `sides=11 paid=2 open=9`.
+
+**Predictions, scored.**  P1 HELD.  P2 HELD.  P3 HELD.
+
+**Gates.**  `lake build` exit 0, 2683 jobs.  `TraceSidesCensus.expectedSides` `sides=11 paid=1 open=10` → `sides=11 paid=2 open=9`, by the `directive` row.  Population counts: `DeadDeclarationCensus` population 15003 → 15005 (thm +2), unreached +2, A-campaign 1788 → 1790, A-orphan 88 unchanged; `ProducerDerivation` corrHyp 784 → 785 (`col_pos_of_corr`); `CarrierArmPrice` mentions 66 → 67 (`sideDirective` destructures `Depth0`'s `SDepth0`).  No directed pin moved (`census-dashboard -- --diff`).  Axioms of `col_pos_of_corr`, `sideDirective`, `directive_all`: `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65661/65661, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census (`--check`) pass.
+
+**NEXT —** `SideOpen`: no base open is `OpenOwed`.  `OpenOwed` is a finished node or an under-run open in front of a base `[` / `{` that stands on no slot (items 771 to 775); read first which accepted inputs still satisfy it (item 775's "not done": the flow key behind an anchor or tag, and the one ending a sequence at its column), since a side false on an accepted input is restated before it is paid.
