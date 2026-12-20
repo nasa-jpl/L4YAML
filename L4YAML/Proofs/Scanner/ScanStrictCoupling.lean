@@ -837,6 +837,305 @@ lemma GPlus_snoc {P : SurfPos → SurfPos → Prop} {a b c : SurfPos}
     exact GPlus.mk a m c hfirst
       (GStar_trans hrest (GStar.cons _ _ _ hlast (GStar.nil _)))
 
+
+/-! ## §7 `seenYamlDirective` through a directive step (item 675)
+
+The `%YAML` guard of `scanYamlDirective` read as a fact about the flag: a `%YAML` step leaves from the
+flag down and raises it; any other directive step and the preprocess keep it.  Mirrors §6. -/
+
+lemma advance_sy (s : ScannerState) : s.advance.seenYamlDirective = s.seenYamlDirective := by
+  unfold ScannerState.advance; split
+  · dsimp only []; split
+    · rfl
+    · split <;> rfl
+  · rfl
+
+lemma emit_sy (s : ScannerState) (tok : YamlToken) :
+    (s.emit tok).seenYamlDirective = s.seenYamlDirective := by
+  unfold ScannerState.emit; rfl
+
+lemma consumeNewline_sy (s : ScannerState) :
+    (consumeNewline s).seenYamlDirective = s.seenYamlDirective := by
+  unfold consumeNewline
+  split
+  · exact advance_sy s
+  · dsimp only []
+    split
+    · exact advance_sy s
+    · exact advance_sy s
+  · rfl
+
+lemma skipSpaces_sy (s : ScannerState) :
+    (skipSpaces s).seenYamlDirective = s.seenYamlDirective := by
+  unfold skipSpaces
+  generalize s.inputEnd - s.offset = fuel
+  induction fuel generalizing s with
+  | zero => unfold skipSpacesLoop; rfl
+  | succ fuel' IH =>
+    unfold skipSpacesLoop; split
+    · rw [IH, advance_sy]
+    · rfl
+
+lemma skipWhitespace_sy (s : ScannerState) :
+    (skipWhitespace s).seenYamlDirective = s.seenYamlDirective := by
+  unfold skipWhitespace
+  generalize s.inputEnd - s.offset = fuel
+  induction fuel generalizing s with
+  | zero => unfold skipWhitespaceLoop; rfl
+  | succ fuel' IH =>
+    unfold skipWhitespaceLoop; split
+    · split
+      · rw [IH, advance_sy]
+      · rfl
+    · rfl
+
+lemma collectCommentTextLoop_sy (s : ScannerState) (text : String) (fuel : Nat) :
+    (collectCommentTextLoop s text fuel).2.seenYamlDirective = s.seenYamlDirective := by
+  induction fuel generalizing s text with
+  | zero => unfold collectCommentTextLoop; rfl
+  | succ fuel' IH =>
+    unfold collectCommentTextLoop; split
+    · split
+      · rfl
+      · rw [IH, advance_sy]
+    · rfl
+
+lemma skipToEndOfLineLoop_sy (s : ScannerState) (fuel : Nat) :
+    (skipToEndOfLineLoop s fuel).seenYamlDirective = s.seenYamlDirective := by
+  induction fuel generalizing s with
+  | zero => unfold skipToEndOfLineLoop; rfl
+  | succ fuel' IH =>
+    unfold skipToEndOfLineLoop; split
+    · split
+      · rfl
+      · rw [IH, advance_sy]
+    · rfl
+
+lemma skipToEndOfLine_sy (s : ScannerState) :
+    (skipToEndOfLine s).seenYamlDirective = s.seenYamlDirective := by
+  unfold skipToEndOfLine; exact skipToEndOfLineLoop_sy s _
+
+lemma unwindIndentsLoop_sy (s : ScannerState) (col : Int) (fuel : Nat) :
+    (unwindIndentsLoop s col fuel).seenYamlDirective = s.seenYamlDirective := by
+  induction fuel generalizing s with
+  | zero => unfold unwindIndentsLoop; rfl
+  | succ fuel' ih =>
+    unfold unwindIndentsLoop
+    split
+    · rw [ih]; exact emit_sy s .blockEnd
+    · rfl
+
+lemma unwindIndents_sy (s : ScannerState) (col : Int) :
+    (unwindIndents s col).seenYamlDirective = s.seenYamlDirective := by
+  unfold unwindIndents
+  exact unwindIndentsLoop_sy s col s.indents.size
+
+lemma saveSimpleKey_sy (s : ScannerState) :
+    (saveSimpleKey s).seenYamlDirective = s.seenYamlDirective := by
+  unfold saveSimpleKey
+  split <;> (try rfl)
+  split <;> rfl
+
+lemma skipToContentWs_sy (s : ScannerState) (s' : ScannerState)
+    (h : skipToContentWs s = .ok s') :
+    s'.seenYamlDirective = s.seenYamlDirective := by
+  unfold skipToContentWs at h
+  split at h
+  · simp only [] at h
+    split at h
+    · split at h
+      · split at h
+        · simp at h; rw [← h, skipWhitespace_sy, skipSpaces_sy]
+        · split at h
+          · simp at h; rw [← h, skipWhitespace_sy, skipSpaces_sy]
+          · split at h
+            · simp at h; rw [← h, skipWhitespace_sy, skipSpaces_sy]
+            · simp at h
+        · simp at h; rw [← h, skipWhitespace_sy, skipSpaces_sy]
+      · simp at h; rw [← h, skipSpaces_sy]
+    · simp at h; rw [← h, skipWhitespace_sy, skipSpaces_sy]
+  · simp at h; rw [← h, skipWhitespace_sy]
+
+lemma skipToContentComment_sy (s : ScannerState) :
+    (skipToContentComment s).seenYamlDirective = s.seenYamlDirective := by
+  unfold skipToContentComment
+  split
+  · simp only []
+    split
+    · split
+      · simp only []
+        rw [collectCommentTextLoop_sy, advance_sy]
+      · rfl
+    · split
+      · simp only []
+        rw [collectCommentTextLoop_sy, advance_sy]
+      · rfl
+  · rfl
+
+lemma skipToContentLoop_sy (s : ScannerState) (s' : ScannerState) (fuel : Nat)
+    (h : skipToContentLoop s fuel = .ok s') :
+    s'.seenYamlDirective = s.seenYamlDirective := by
+  induction fuel generalizing s with
+  | zero =>
+    unfold skipToContentLoop at h
+    simp at h; rw [← h]
+  | succ fuel' IH =>
+    unfold skipToContentLoop at h
+    split at h
+    · simp at h
+    · rename_i s1 hws
+      simp only [] at h
+      split at h
+      · rename_i c hpeek
+        split at h
+        · split at h
+          · have ih := IH _ h
+            rw [ih, consumeNewline_sy, skipToContentComment_sy]
+            exact skipToContentWs_sy s s1 hws
+          · have ih := IH _ h
+            rw [ih, consumeNewline_sy, skipToContentComment_sy]
+            exact skipToContentWs_sy s s1 hws
+        · simp at h; rw [← h, skipToContentComment_sy]
+          exact skipToContentWs_sy s s1 hws
+      · simp at h; rw [← h, skipToContentComment_sy]
+        exact skipToContentWs_sy s s1 hws
+
+lemma skipToContent_sy (s : ScannerState) (s' : ScannerState)
+    (h : skipToContent s = .ok s') :
+    s'.seenYamlDirective = s.seenYamlDirective := by
+  unfold skipToContent at h
+  exact skipToContentLoop_sy s s' _ h
+
+/-- Preprocessing preserves `seenYamlDirective`. -/
+lemma preprocess_some_seenYamlDirective {sc s_prep : ScannerState} {c : Char}
+    (h : scanNextToken_preprocess sc = .ok (some (s_prep, c))) :
+    s_prep.seenYamlDirective = sc.seenYamlDirective := by
+  unfold scanNextToken_preprocess at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · simp at h
+  · rename_i s1 hskip
+    split at h
+    · simp at h
+    · split at h
+      · split at h
+        · simp at h
+        · split at h
+          · simp at h
+          · simp only [Except.ok.injEq, Option.some.injEq, Prod.mk.injEq] at h
+            obtain ⟨h1, _⟩ := h
+            rw [← h1, closeStaleExplicitKey_seenYamlDirective, saveSimpleKey_sy, unwindIndents_sy]
+            exact skipToContent_sy sc s1 hskip
+      · split at h
+        · simp at h
+        · split at h
+          · simp at h
+          · simp only [Except.ok.injEq, Option.some.injEq, Prod.mk.injEq] at h
+            obtain ⟨h1, _⟩ := h
+            rw [← h1, closeStaleExplicitKey_seenYamlDirective, saveSimpleKey_sy]
+            exact skipToContent_sy sc s1 hskip
+
+lemma collectDirectiveNameLoop_sy (s : ScannerState) (name : String) (fuel : Nat) :
+    (collectDirectiveNameLoop s name fuel).2.seenYamlDirective = s.seenYamlDirective := by
+  induction fuel generalizing s name with
+  | zero => unfold collectDirectiveNameLoop; rfl
+  | succ fuel' IH =>
+    unfold collectDirectiveNameLoop; split
+    · split
+      · rw [IH, advance_sy]
+      · rfl
+    · rfl
+
+lemma collectTagHandleDirectiveLoop_sy (s : ScannerState) (h : String) (fuel : Nat) :
+    (collectTagHandleDirectiveLoop s h fuel).2.seenYamlDirective = s.seenYamlDirective := by
+  induction fuel generalizing s h with
+  | zero => unfold collectTagHandleDirectiveLoop; rfl
+  | succ fuel' IH =>
+    unfold collectTagHandleDirectiveLoop; split
+    · split
+      · rw [IH, advance_sy]
+      · rfl
+    · rfl
+
+lemma collectTagPrefixLoop_sy (s : ScannerState) (pfx : String) (fuel : Nat) :
+    (collectTagPrefixLoop s pfx fuel).2.seenYamlDirective = s.seenYamlDirective := by
+  induction fuel generalizing s pfx with
+  | zero => unfold collectTagPrefixLoop; rfl
+  | succ fuel' IH =>
+    unfold collectTagPrefixLoop; split
+    · split
+      · rw [IH, advance_sy]
+      · rfl
+    · rfl
+
+/-- A successful `scanYamlDirective` left from the flag down and raises it. -/
+lemma scanYamlDirective_seenYamlDirective {s s_ws s' : ScannerState} {sp : YamlPos}
+    (h : scanYamlDirective s s_ws sp = .ok s') :
+    s.seenYamlDirective = false ∧ s'.seenYamlDirective = true := by
+  cases hs : s.seenYamlDirective with
+  | true =>
+    exfalso
+    unfold scanYamlDirective at h
+    rw [hs] at h
+    simp [bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at h
+  | false =>
+    refine ⟨rfl, ?_⟩
+    unfold scanYamlDirective at h
+    simp only [bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at h
+    repeat' split at h
+    all_goals first
+      | (simp only [Except.ok.injEq] at h; subst h; rfl)
+      | simp at h
+
+/-- A successful `scanTagDirective` keeps the flag of the state its handle was read from. -/
+lemma scanTagDirective_seenYamlDirective {s s_ws s' : ScannerState} {sp : YamlPos}
+    (h : scanTagDirective s s_ws sp = .ok s') : s'.seenYamlDirective = s_ws.seenYamlDirective := by
+  unfold scanTagDirective at h
+  simp only [bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at h
+  repeat' split at h
+  all_goals first
+    | (simp only [Except.ok.injEq] at h; subst h
+       show (skipWhitespace _).seenYamlDirective = _
+       rw [skipWhitespace_sy, collectTagPrefixLoop_sy, skipWhitespace_sy, collectTagHandleDirectiveLoop_sy])
+    | simp at h
+
+/-- **The flag across one directive step**, by the directive's name as the scanner reads it: `YAML`
+leaves from the flag down and raises it; any other name keeps it. -/
+lemma scanDirective_seenYamlDirective {s s' : ScannerState} (h : scanDirective s = .ok s') :
+    ((collectDirectiveNameLoop s.advance "" (s.inputEnd - s.advance.offset)).1 = "YAML" →
+        s.seenYamlDirective = false ∧ s'.seenYamlDirective = true) ∧
+      ((collectDirectiveNameLoop s.advance "" (s.inputEnd - s.advance.offset)).1 ≠ "YAML" →
+        s'.seenYamlDirective = s.seenYamlDirective) := by
+  unfold scanDirective at h
+  split at h
+  · simp at h
+  · dsimp only [] at h
+    split at h
+    · rename_i hname
+      have hname' := eq_of_beq hname
+      refine ⟨fun _ => ?_, fun hne => absurd hname' hne⟩
+      split at h
+      · rename_i s_y h_y
+        simp only [Except.ok.injEq] at h; subst h
+        obtain ⟨h1, h2⟩ := scanYamlDirective_seenYamlDirective h_y
+        exact ⟨h1, by rw [skipToEndOfLine_sy]; exact h2⟩
+      · simp at h
+    · rename_i hname
+      have hname' : (collectDirectiveNameLoop s.advance "" (s.inputEnd - s.advance.offset)).1 ≠ "YAML" :=
+        fun he => hname (by rw [he]; rfl)
+      refine ⟨fun he => absurd he hname', fun _ => ?_⟩
+      split at h
+      · split at h
+        · rename_i s_t h_t
+          simp only [Except.ok.injEq] at h; subst h
+          rw [skipToEndOfLine_sy, scanTagDirective_seenYamlDirective h_t, skipWhitespace_sy,
+            collectDirectiveNameLoop_sy, advance_sy]
+        · simp at h
+      · simp only [Except.ok.injEq] at h; subst h
+        show (skipToEndOfLine _).seenYamlDirective = _
+        rw [skipToEndOfLine_sy, skipWhitespace_sy, collectDirectiveNameLoop_sy, advance_sy]
+
+
 end L4YAML.Proofs.ScanStrictCoupling
 
 end Blanket

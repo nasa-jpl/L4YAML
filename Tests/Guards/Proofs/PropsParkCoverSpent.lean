@@ -4,6 +4,8 @@ public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Output.Events
 
 public meta import L4YAML.Output.Events
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -60,33 +62,33 @@ slot, because what that slot states about the index is only that there IS one �
 example {sc : ScannerState} {sp_start sp_node : SurfPos} {n lo : Nat} {ks : List FrameLevel}
     (h_fl : Floor lo n (FrameLevel.map n :: ks)) (h_cv : Covered lo (FrameLevel.map n :: ks) sc)
     (closeF : ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →
-      ResumeFrames (SLYamlStream sp_start) (FrameLevel.map n :: ks) sp_m) :
+      ResumeFrames (DocStream dF sp_start) (FrameLevel.map n :: ks) sp_m) :
     (∃ ks : List FrameLevel,
       ((∃ lo m : Nat, Floor lo m ks ∧ Covered lo ks sc) ∨ True) ∧
       ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →
-      ResumeFrames (SLYamlStream sp_start) ks sp_m) ∨ True :=
+      ResumeFrames (DocStream dF sp_start) ks sp_m) ∨ True :=
   Or.inl ⟨FrameLevel.map n :: ks, Or.inl ⟨lo, n, h_fl, h_cv⟩, closeF⟩
 
 -- … and the value face, floored one column above the `?`, in the SAME shape.
 example {sc : ScannerState} {sp_start sp_node : SurfPos} {n nv lo : Nat} {ks : List FrameLevel}
     (h_fl : Floor lo (n + 1) ks) (h_cv : Covered lo ks sc)
     (closeFV : ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_m) :
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_m) :
     (∃ (nv : Nat) (ks : List FrameLevel),
       ((∃ lo m : Nat, Floor lo m ks ∧ Covered lo ks sc) ∨ True) ∧
       ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_m) ∨ True :=
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_m) ∨ True :=
   Or.inl ⟨nv, ks, Or.inl ⟨lo, n + 1, h_fl, h_cv⟩, closeFV⟩
 
 -- A producer with no cover fills the slot and keeps its frames, which is what
 -- the five punting producers do.
 example {sc : ScannerState} {sp_start sp_node : SurfPos} {n : Nat} {ks : List FrameLevel}
     (closeF : ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →
-      ResumeFrames (SLYamlStream sp_start) ks sp_m) :
+      ResumeFrames (DocStream dF sp_start) ks sp_m) :
     (∃ ks : List FrameLevel,
       ((∃ lo m : Nat, Floor lo m ks ∧ Covered lo ks sc) ∨ True) ∧
       ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →
-      ResumeFrames (SLYamlStream sp_start) ks sp_m) ∨ True :=
+      ResumeFrames (DocStream dF sp_start) ks sp_m) ∨ True :=
   Or.inl ⟨ks, Or.inr trivial, closeF⟩
 
 /-! ## §2  The producer census, and why the entry-face preference is free
@@ -109,11 +111,11 @@ example {sp_start sp_node : SurfPos} {n : Nat} {ks : List FrameLevel}
     (h_lt : ∀ fr ∈ ks, fr.width < n)
     (closeFE : ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →
       ∀ sp_end : SurfPos, SCompactSeqTail n sp_m sp_end →
-      ResumeFrames (SLYamlStream sp_start) ks sp_end) :
+      ResumeFrames (DocStream dF sp_start) ks sp_end) :
     (∃ ks : List FrameLevel, (∀ fr ∈ ks, fr.width < n) ∧
       ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →
       ∀ sp_end : SurfPos, SCompactSeqTail n sp_m sp_end →
-      ResumeFrames (SLYamlStream sp_start) ks sp_end) ∨ True :=
+      ResumeFrames (DocStream dF sp_start) ks sp_end) ∨ True :=
   Or.inl ⟨ks, h_lt, closeFE⟩
 
 /-! ## §3  The step
@@ -170,7 +172,7 @@ example {sc s_prep : ScannerState} {c : Char}
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
     (h_fl : Floor lo n ks) (h_cv : Covered lo ks sc)
     (fS : ∀ sp_m : SurfPos, SSLComments sp_scan sp_m →
-      ResumeFrames (SLYamlStream sp_start) ks sp_m)
+      ResumeFrames (DocStream dF sp_start) ks sp_m)
     (h_pay : ∀ (w : Nat) (ksw ksw' : List FrameLevel),
         ((∃ lo m : Nat, Floor lo m ksw ∧ Covered lo ksw sc) ∨ True) →
         FrameLevel.map w ∈ ksw → ResumeWidths ksw ksw' w → s_prep.col = w →
@@ -179,7 +181,7 @@ example {sc s_prep : ScannerState} {c : Char}
     (h_alt : PackAlt sc)
     -- Item 374: the sentinel base, for the sequence-top face the declined resume now carries.
     (h_base : SentinelBase sc) :
-    ResumeKeyCtx s_prep sp_start sp_prep :=
+    ResumeKeyCtx dF s_prep sp_start sp_prep :=
   resumectx_of_landing (h_base := h_base) hcol_mid h_ws h_ssl h_preprocess hcorr_prep
     (Or.inl ⟨ks, Or.inl ⟨lo, n, h_fl, h_cv⟩, fS⟩) (Or.inr h_alt) h_pay
     -- Item 168: the sequence face punts; this guard is about the COVER.

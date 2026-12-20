@@ -42,6 +42,8 @@ A rider on the accumulation needs three things: a seed, a step, and a binder on
 the loop.  Item 128 supplied the first two; this item supplies the third, and
 the binder is what makes them reachable from inside a dispatch. -/
 
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 /-- The seed: `ScannerState.mk'` builds the stack the conjunct describes. -/
 example (input : String) :
     L4YAML.Proofs.IndentStackBase.SentinelBase (ScannerState.mk' input) :=
@@ -134,10 +136,11 @@ example {sc s_prep : ScannerState} {c : Char}
 example {sp_start sp_land sp_key : SurfPos} {k : Nat}
     (hcol0 : sp_land.col = 0)
     (h_stream : SLYamlStream sp_start sp_land)
-    (h_ind : SIndent k sp_land sp_key) :
-    ∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v :=
+    (h_ind : SIndent k sp_land sp_key)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
+    ∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v :=
   rootMapRoute_or_refused (sc := ScannerState.mk' "") (s_prep := ScannerState.mk' "")
-    (c := 'x') (Or.inr trivial) hcol0 h_stream h_ind
+    (c := 'x') (Or.inr trivial) hcol0 h_stream h_ind h_free
 
 /-- `bareNodeRoute_or_refused` takes the readings loose rather than bundled, so
     the premise is a binder there. -/
@@ -147,9 +150,10 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_anchor : SurfPos}
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_noflow : s_prep.inFlow = false)
     (h_ska : s_prep.simpleKeyAllowed = true)
-    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc) :
-    ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → SLYamlStream sp_start sp_m :=
-  bareNodeRoute_or_refused h_stream h_bare h_pre h_noflow h_ska h_base (Or.inr trivial)
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_anchor e) :
+    ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → DocStream dF sp_start sp_m :=
+  (bareNodeRoute_or_refused h_stream h_bare h_pre h_noflow h_ska h_base (Or.inr trivial) h_free)
 
 /-! ## §4  The invariant, checked against the scanner
 

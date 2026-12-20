@@ -13,8 +13,8 @@ statement is the field; that is read at review.
 
 `trace` is ONE leg.  It asks for a single pair `B`, `BF` serving all six fields of `ScanTraceGap`,
 so six lemmas proved under different invariants do not pay it (review of PR #418); its payer
-gives `∃ B BF, ScanTraceGap B BF input` at every scanned input.  `traceFields` is the size of that
-structure, a reading without a target: a field added to it makes the one leg larger.
+gives `∃ B BF, ScanTraceGap B BF input` on a successful scan given either premise of 7.7.
+`traceFields` is the size of that structure, a reading without a target: a field added to it makes the one leg larger.
 -/
 
 namespace L4YAML.Tests.Guards.IffGapCensus

@@ -137,7 +137,7 @@ example {sp_start : SurfPos} {sc : ScannerState} {fl : Nat} {ks : Array Bool}
     {tl : FrameTail} {a b : SurfPos}
     (h : FlowStackK sp_start sc fl ks tl a b) (hfl : 0 < fl) :
     ∃ g, FlowBaseAnchor g sc (fl - 1) := by
-  obtain ⟨n, kc, km, g, _, -, -, -, -, -, h_prom⟩ := h
+  obtain ⟨n, kc, km, g, _, -, -, -, -, -, -, h_prom⟩ := h
   exact ⟨g, (h_prom hfl).2.1⟩
 
 /-! ## §4  The gate, now paid
@@ -150,7 +150,7 @@ anchor the invariant carries. -/
 example {s0 : ScannerState} {sp_start sp_br sp_ne sp_mid : SurfPos} {n kc : Nat}
     (r : FlowBaseRoutes sp_start n sp_br kc none s0)
     (h : SFlowContent n .flowOut sp_br sp_ne) (hs : SSLComments sp_ne sp_mid) :
-    SLYamlStream sp_start sp_mid :=
+    DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s0) sp_start sp_mid :=
   r.value trivial sp_ne sp_mid h hs
 
 /-- **The spend.**  The depth-0 close writes its bracket at the array's end, so

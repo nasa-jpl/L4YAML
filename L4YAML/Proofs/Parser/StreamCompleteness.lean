@@ -79,7 +79,7 @@ def perTokenEvents (ts : Toks) (p : Nat) : List Event :=
   let begin : List Event := if prevDir then [] else [.beginDocument]
   match tok ts p with
   | some (.versionDirective ..) => begin
-  | some (.tagDirective h _) => if isNamedHandle h then begin ++ [.declareTag h] else begin
+  | some (.tagDirective h _) => begin ++ [.declareTag h]
   | some .documentStart => begin
   | some .documentEnd => [.endDocument]
   | some (.anchor n) => [.defineAnchor n]
@@ -1532,7 +1532,7 @@ def DirEnvOk (ts : Toks) (lo i : Nat) : Prop :=
 
 /-- The `declareTag` event of a directive-like token. -/
 def decl : YamlToken → List Event
-  | .tagDirective h _ => if isNamedHandle h then [.declareTag h] else []
+  | .tagDirective h _ => [.declareTag h]
   | _ => []
 
 lemma envAt_succ_begin_reset {ts : Toks} {i : Nat} {t : YamlToken} (hi : 0 < i)
@@ -1549,7 +1549,7 @@ lemma envAt_succ_begin_reset {ts : Toks} {i : Nat} {t : YamlToken} (hi : 0 < i)
   · simp [hnd, envAfter, stepEnv, decl]
   · cases t with
     | tagDirective h _ =>
-      by_cases hb : isNamedHandle h = true <;> simp [hnd, hb, envAfter, stepEnv, decl]
+      simp [hnd, envAfter, stepEnv, decl]
     | _ => simp [isDirective] at hd <;> simp [hnd, envAfter, stepEnv, decl]
 
 lemma envAt_succ_begin_keep {ts : Toks} {i : Nat} {t : YamlToken} (hi : 0 < i)
@@ -1578,14 +1578,12 @@ lemma dirEnvOk_of_decl {ts : Toks} {lo i : Nat} {t : YamlToken} {env : Env}
     rintro h ⟨p, pre, h1, h2, h3⟩; exact ⟨p, pre, h1, by omega, h3⟩
   cases t with
   | tagDirective h pre =>
-    by_cases hb : isNamedHandle h = true
-    · refine ⟨by simp [envAfter, stepEnv, decl, hb, ha], ?_⟩
-      intro h' hm
-      simp only [envAfter, decl, hb, ↓reduceIte, List.foldl, stepEnv, List.mem_cons] at hm
-      rcases hm with rfl | hm
-      · exact ⟨i, pre, hlo, by omega, ho⟩
-      · exact mono _ (hg _ hm)
-    · exact ⟨by simp [envAfter, decl, hb, ha], fun h' hm => mono _ (hg _ (by simpa [envAfter, decl, hb] using hm))⟩
+    refine ⟨by simp [envAfter, stepEnv, decl, ha], ?_⟩
+    intro h' hm
+    simp only [envAfter, decl, List.foldl, stepEnv, List.mem_cons] at hm
+    rcases hm with rfl | hm
+    · exact ⟨i, pre, hlo, by omega, ho⟩
+    · exact mono _ (hg _ hm)
   | _ => exact ⟨by simp [envAfter, decl, ha], fun h hm => mono _ (hg _ (by simpa [envAfter, decl] using hm))⟩
 
 lemma dirEnvOk_reset {ts : Toks} {lo i : Nat} {t : YamlToken} (hi : 0 < i) (hlo : lo ≤ i)
@@ -2154,7 +2152,7 @@ lemma go_drop (ts : Toks) (hC : DirRunsClosed ts) :
         (let begin : List Event := if prevDirAt ts p then [] else [.beginDocument]
          match some ts[p].val with
          | some (.versionDirective ..) => begin
-         | some (.tagDirective h _) => if isNamedHandle h then begin ++ [.declareTag h] else begin
+         | some (.tagDirective h _) => begin ++ [.declareTag h]
          | some .documentStart => begin
          | some .documentEnd => [.endDocument]
          | some (.anchor n) => [.defineAnchor n]
@@ -2186,10 +2184,7 @@ lemma go_drop (ts : Toks) (hC : DirRunsClosed ts) :
         have h1 := (ih' (h :: pending)).1
         have h1' := (ih' pending).1
         simp only [prevDirAt, htok, isDirective, true_implies] at h1 h1'
-        by_cases hn : isNamedHandle h = true
-        · simp [hn, h1]
-        · simp only [Bool.not_eq_true] at hn
-          simp [hn, h1']
+        simp [h1]
     · subst hpend
       simp only [hpd, Bool.false_eq_true, ↓reduceIte]
       cases v <;> dsimp only <;> try simp only [tokenEvent]
@@ -2197,10 +2192,7 @@ lemma go_drop (ts : Toks) (hC : DirRunsClosed ts) :
         have h1 := (ih' [h]).1
         have h1' := (ih' []).1
         simp only [prevDirAt, htok, isDirective, true_implies] at h1 h1'
-        by_cases hn : isNamedHandle h = true
-        · simp [hn, h1]
-        · simp only [Bool.not_eq_true] at hn
-          simp [hn, h1']
+        simp [h1]
       case versionDirective =>
         have h1 := (ih' []).1
         simp only [prevDirAt, htok, isDirective, true_implies] at h1

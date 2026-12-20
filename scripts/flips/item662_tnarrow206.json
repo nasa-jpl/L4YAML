@@ -1,0 +1,29 @@
+{
+ "item": 662,
+ "tag": "T-NARROW-206-662",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/662-tnarrow-build.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Serialization/TraceOf/Document.lean",
+   "patches": [
+    {
+     "name": "T_NARROW",
+     "old": [
+      "      TBlockNode 0 .blockIn s s' ev →",
+      "      TLBareDocument s s' ev"
+     ],
+     "new": [
+      "      TBlockNode 0 .blockIn s s' ev →",
+      "      SForbiddenFree s s' →",
+      "      TLBareDocument s s' ev"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

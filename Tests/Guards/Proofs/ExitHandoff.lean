@@ -95,7 +95,7 @@ structure Exit where
   deriving Inhabited, Repr
 
 def shortPark (n : Name) : String :=
-  if (`L4YAML.Proofs.StreamAccum.PendingNode).isPrefixOf n then
+  if (`L4YAML.Proofs.StreamAccum.PendingNodeF).isPrefixOf n then
     n.components.getLast!.toString
   else n.toString
 
@@ -247,13 +247,15 @@ def tally (xs : Array String) : String := Id.run do
 def parkReading (c : Name) : MetaM String := do
   let some ci := (← getEnv).find? c | return "MISSING"
   forallTelescope ci.type fun xs concl => do
-    let blockPos := concl.getAppArgs[3]!
+    let blockPos := concl.getAppArgs[4]!  -- item 647: `PendingNodeF dF sc b sp_start sp_block sp_scan`
     let mut demand := false
     let mut promise := false
     for x in xs do
       let t := (← inferType x).consumeMData
       if t.isAppOfArity ``SLYamlStream 2 && t.getArg! 1 == blockPos then demand := true
-      else if (t.find? (·.isConstOf ``SLYamlStream)).isSome then promise := true
+      -- Item 647: `DocStream F s e` is `F e → SLYamlStream s e`, a promise under the `[206]` premise.
+      else if (t.find? (fun e => e.isConstOf ``SLYamlStream || e.isConstOf ``L4YAML.Proofs.StreamAccum.DocStream)).isSome then
+        promise := true
     return if demand then "demand" else if promise then "promise" else "none"
 
 /-! ## §4 The pins -/
@@ -427,7 +429,7 @@ at=[{at_}] stream=[{streams}] flow=[{flows}] parks=[{parks}]"
       exitLines := exitLines.push s!"  {short}: {x.slot} {x.posClass}({x.posName}) stream={x.stream} flow={x.flow} park={x.park}"
   let linesL := lines.toList
   -- §3 the parks
-  let some (.inductInfo pi) := env.find? ``PendingNode | throwError "PendingNode missing"
+  let some (.inductInfo pi) := env.find? ``PendingNodeF | throwError "PendingNode missing"
   let mut parks : Array String := #[]
   for c in pi.ctors do
     parks := parks.push s!"{shortPark c} {← parkReading c}"

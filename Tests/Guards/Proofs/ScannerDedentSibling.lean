@@ -7,6 +7,8 @@ public import L4YAML.Output.EventsIx
 public meta import L4YAML.Output.EventsIx
 public import L4YAML.Proofs.Production.StreamAccum
 
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -127,13 +129,13 @@ private def refuses (input : String) : Bool :=
 
 -- §4 The frames machinery at its types: a two-level stack closes to the
 -- fused stream, and the spend pops to the landing's own level.
-example {sp_start sp : SurfPos} (h : ResumeFrames (SLYamlStream sp_start) [FrameLevel.map 2, FrameLevel.map 0] sp) :
-    SLYamlStream sp_start sp := h.close
+example {sp_start sp : SurfPos} (h : ResumeFrames (DocStream dF sp_start) [FrameLevel.map 2, FrameLevel.map 0] sp) :
+    DocStream dF sp_start sp := h.close
 
-example {sp_start sp : SurfPos} (h : ResumeFrames (SLYamlStream sp_start) [FrameLevel.map 2, FrameLevel.map 0] sp) :
+example {sp_start sp : SurfPos} (h : ResumeFrames (DocStream dF sp_start) [FrameLevel.map 2, FrameLevel.map 0] sp) :
     ∃ ks', ResumeWidths [FrameLevel.map 2, FrameLevel.map 0] ks' 0 ∧
       (∀ sp_end, SCompactMapTail 0 sp sp_end →
-        ResumeFrames (SLYamlStream sp_start) ks' sp_end) :=
+        ResumeFrames (DocStream dF sp_start) ks' sp_end) :=
   h.resumeAt (by decide)
 
 /-- The level constructor demands the strict ordering, and this stack's bottom
@@ -144,19 +146,20 @@ example {sp_start sp : SurfPos} (h : ResumeFrames (SLYamlStream sp_start) [Frame
     `SLYamlStream sp_start` and is unchanged by it. -/
 example {sp_start sp : SurfPos}
     (h_cont : ∀ sp_end, SCompactMapTail 3 sp sp_end →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map 1] sp_end) :
-    ResumeFrames (SLYamlStream sp_start) [FrameLevel.map 3, FrameLevel.map 1] sp :=
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map 1] sp_end) :
+    ResumeFrames (DocStream dF sp_start) [FrameLevel.map 3, FrameLevel.map 1] sp :=
   ResumeFrames.level 3 [FrameLevel.map 1] sp (by decide) h_cont
 
 /-- `rootMapRouteF` seeds the stack: the entry plus its whole tail close the
     root mapping over the bottomed stream. -/
 example {sp_start sp_land sp_key : SurfPos} {k : Nat}
     (hcol0 : sp_land.col = 0) (h_stream : SLYamlStream sp_start sp_land)
-    (h_ind : SIndent k sp_land sp_key) :
+    (h_ind : SIndent k sp_land sp_key)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
     ∀ sp_v, SBlockMapEntry k sp_key sp_v →
     ∀ sp_e, SCompactMapTail k sp_v sp_e →
-    ResumeFrames (SLYamlStream sp_start) [] sp_e :=
-  rootMapRouteF hcol0 h_stream h_ind
+    ResumeFrames (DocStream dF sp_start) [] sp_e :=
+  (rootMapRouteF hcol0 h_stream h_ind h_free)
 
 end L4YAML.Tests.Guards.ScannerDedentSibling
 

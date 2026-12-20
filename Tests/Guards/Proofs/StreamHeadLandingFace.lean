@@ -6,6 +6,8 @@ public meta import L4YAML.Output.Events
 public import L4YAML.Output.EventsIx
 
 public meta import L4YAML.Output.EventsIx
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -154,16 +156,18 @@ takes a stream: that is the content of "the park has started no document". -/
 -- `nodocNodeRoute` — a completed top-level node.
 example {sp_start sp_anchor sp_m : SurfPos}
     (h_nodoc : GStar SLDocumentPrefix sp_start sp_anchor)
-    (h_bn : SBlockNode 0 .blockIn sp_anchor sp_m) :
-    SLYamlStream sp_start sp_m :=
-  nodocNodeRoute h_nodoc sp_m h_bn
+    (h_bn : SBlockNode 0 .blockIn sp_anchor sp_m)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_anchor e) :
+    DocStream dF sp_start sp_m :=
+  nodocNodeRoute h_nodoc h_free sp_m h_bn
 
 -- …beside the suffix twin it mirrors, at the same conclusion.
 example {sp_start sp_anchor sp_m : SurfPos}
     (h_sfx : SuffixRun sp_start sp_anchor)
-    (h_bn : SBlockNode 0 .blockIn sp_anchor sp_m) :
-    SLYamlStream sp_start sp_m :=
-  suffixNodeRoute h_sfx sp_m h_bn
+    (h_bn : SBlockNode 0 .blockIn sp_anchor sp_m)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_anchor e) :
+    DocStream dF sp_start sp_m :=
+  suffixNodeRoute h_sfx h_free sp_m h_bn
 
 -- `nodocFlowResumeSep` — a completed top-level flow collection, with the
 -- leading separation riding in the document's own `flowInBlock` slot.
@@ -171,17 +175,19 @@ example {sp_start sp_mid sp_br sp_ne sp_m : SurfPos}
     (h_nodoc : GStar SLDocumentPrefix sp_start sp_mid)
     (h_sep : SSeparateLines 0 sp_mid sp_br)
     (h_content : SFlowContent 0 .flowOut sp_br sp_ne)
-    (h_ssl : SSLComments sp_ne sp_m) :
-    SLYamlStream sp_start sp_m :=
-  nodocFlowResumeSep h_nodoc h_sep sp_ne sp_m h_content h_ssl
+    (h_ssl : SSLComments sp_ne sp_m)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_mid e) :
+    DocStream dF sp_start sp_m :=
+  nodocFlowResumeSep h_nodoc h_sep h_free sp_ne sp_m h_content h_ssl
 
 example {sp_start sp_mid sp_br sp_ne sp_m : SurfPos}
     (h_sfx : SuffixRun sp_start sp_mid)
     (h_sep : SSeparateLines 0 sp_mid sp_br)
     (h_content : SFlowContent 0 .flowOut sp_br sp_ne)
-    (h_ssl : SSLComments sp_ne sp_m) :
-    SLYamlStream sp_start sp_m :=
-  suffixFlowResumeSep h_sfx h_sep sp_ne sp_m h_content h_ssl
+    (h_ssl : SSLComments sp_ne sp_m)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_mid e) :
+    DocStream dF sp_start sp_m :=
+  suffixFlowResumeSep h_sfx h_sep h_free sp_ne sp_m h_content h_ssl
 
 /-! ## §3 The head key context, and the cascade arm that spends it
 
@@ -193,15 +199,16 @@ verbatim: the ctx in, item 116's twins out. -/
 example {sp_start sp_prep : SurfPos}
     (h : ∃ (k : Nat) (sp_land : SurfPos),
       sp_land.col = 0 ∧ GStar SLDocumentPrefix sp_start sp_land ∧
-      SIndent k sp_land sp_prep) :
+      SIndent k sp_land sp_prep ∧
+      ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
     ∃ k : Nat,
-      (∀ sp_v, SBlockMapEntry k sp_prep sp_v → SLYamlStream sp_start sp_v) ∧
+      (∀ sp_v, SBlockMapEntry k sp_prep sp_v → DocStream dF sp_start sp_v) ∧
       (∀ sp_v, SBlockMapEntry k sp_prep sp_v →
         ∀ sp_e, SCompactMapTail k sp_v sp_e →
-        ResumeFrames (SLYamlStream sp_start) [] sp_e) :=
+        ResumeFrames (DocStream dF sp_start) [] sp_e) :=
   match h with
-  | ⟨k, _, hcol0, h_nodoc, h_ind⟩ =>
-    ⟨k, nodocMapRoute hcol0 h_nodoc h_ind, nodocMapRouteF hcol0 h_nodoc h_ind⟩
+  | ⟨k, _, hcol0, h_nodoc, h_ind, hF⟩ =>
+    ⟨k, nodocMapRoute hcol0 h_nodoc h_ind hF, nodocMapRouteF hcol0 h_nodoc h_ind hF⟩
 
 -- The three contexts differ in the WITNESS and agree on everything else — the
 -- column-0 landing, the `[63] s-indent(k)` in front of the key, and the route
@@ -212,13 +219,16 @@ example {sp_start sp_land sp_key : SurfPos} {k : Nat}
     (h_ind : SIndent k sp_land sp_key)
     (h_nodoc : GStar SLDocumentPrefix sp_start sp_land)
     (h_sfx : SuffixRun sp_start sp_land)
-    (h_stream : SLYamlStream sp_start sp_land) :
-    (∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v) ∧
-    (∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v) ∧
-    (∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v) :=
-  ⟨nodocMapRoute hcol0 h_nodoc h_ind,
-   suffixMapRoute hcol0 h_sfx h_ind,
-   rootMapRoute hcol0 h_stream h_ind⟩
+    (h_stream : SLYamlStream sp_start sp_land)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
+    (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) ∧
+    (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) ∧
+    (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) :=
+  ⟨(nodocMapRoute hcol0 h_nodoc h_ind h_free),
+   (suffixMapRoute hcol0 h_sfx h_ind h_free),
+   (rootMapRoute hcol0 h_stream h_ind h_free)⟩
 
 /-! ## §4 The park's witness at each of the four landings
 
@@ -250,17 +260,19 @@ example {sc : ScannerState} {sp_start sp : SurfPos}
 example {sc : ScannerState} {sp_start sp sp_br : SurfPos}
     (h_nodoc : sc.inFlow = false → GStar SLDocumentPrefix sp_start sp)
     (h_block : sc.inFlow = false)
-    (h_sep : SSeparateLines 0 sp sp_br) :
+    (h_sep : SSeparateLines 0 sp sp_br)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp e) :
     ∀ sp_ne sp_m, SFlowContent 0 .flowOut sp_br sp_ne →
-      SSLComments sp_ne sp_m → SLYamlStream sp_start sp_m :=
-  nodocFlowResumeSep (h_nodoc h_block) h_sep
+      SSLComments sp_ne sp_m → DocStream dF sp_start sp_m :=
+  (nodocFlowResumeSep (h_nodoc h_block) h_sep h_free)
 
 -- The content dispatch's route, which anchors at the park itself.
 example {sc : ScannerState} {sp_start sp : SurfPos}
     (h_nodoc : sc.inFlow = false → GStar SLDocumentPrefix sp_start sp)
-    (h_block : sc.inFlow = false) :
-    ∀ sp_m, SBlockNode 0 .blockIn sp sp_m → SLYamlStream sp_start sp_m :=
-  nodocNodeRoute (h_nodoc h_block)
+    (h_block : sc.inFlow = false)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp e) :
+    ∀ sp_m, SBlockNode 0 .blockIn sp sp_m → DocStream dF sp_start sp_m :=
+  (nodocNodeRoute (h_nodoc h_block) h_free)
 
 /-! ## §5 What remains
 

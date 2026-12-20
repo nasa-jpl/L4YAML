@@ -20,7 +20,7 @@ Item 35 set out to empty one escape site: the inline residue at
 `accum_block_on_noPending`, a `-`/`?`/`:` dispatched from a park that crossed
 no break and sits off column 0.  The claim it wanted is an UNREACHABILITY —
 in block context a pending-free park is a line start — and the field that
-states it (`PendingNode.noPending`'s `h_col`) has exactly one producer outside
+states it (`PendingNodeF.noPending`'s `h_col`) has exactly one producer outside
 flow: the scan's own seed.
 
 The seed could not discharge it.  `scan` consumed a leading

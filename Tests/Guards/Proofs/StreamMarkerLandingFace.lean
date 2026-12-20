@@ -6,6 +6,8 @@ public meta import L4YAML.Output.Events
 public import L4YAML.Output.EventsIx
 
 public meta import L4YAML.Output.EventsIx
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -163,37 +165,37 @@ travel alone. -/
 -- `[79] s-l-comments` in front of the park's route.
 example {sp_start sp_scan sp_land : SurfPos}
     (h_doc_route : ∀ sp_end,
-      GAlt SLBareDocument (GSeq SENode SSLComments) sp_scan sp_end →
-      SLYamlStream sp_start sp_end)
+      GAlt (SBlockNode 0 .blockIn) (GSeq SENode SSLComments) sp_scan sp_end →
+      DocStream dF sp_start sp_end)
     (h_ssl : SSLComments sp_scan sp_land) :
-    MarkerNodeRoute sp_start sp_land :=
+    MarkerNodeRoute dF sp_start sp_land :=
   ⟨sp_scan, h_ssl, fun sp h_bn =>
-    h_doc_route sp (GAlt.left sp_scan sp (SLBareDocument.mk sp_scan sp h_bn))⟩
+    h_doc_route sp (GAlt.left sp_scan sp h_bn)⟩
 
 -- `markerSeqRoute` — the landed `-`'s entries, wrapped as `[183]` inside the
 -- marker's own `[207] l-bare-document`.
 example {sp_start sp_land sp_e : SurfPos} {k : Nat}
-    (h_mk : MarkerNodeRoute sp_start sp_land)
+    (h_mk : MarkerNodeRoute dF sp_start sp_land)
     (h_entries : SBlockSeqEntries k sp_land sp_e) :
-    SLYamlStream sp_start sp_e :=
+    DocStream dF sp_start sp_e :=
   markerSeqRoute h_mk sp_e h_entries
 
 -- `markerMapRoute` and its entries-level twin — the landed `:`/`?`/key's
 -- entry, wrapped as `[187]` in the same place.  Neither takes `sp_land.col = 0`:
 -- the landing's `SSLComments` already ends where `[63] s-indent(k)` begins.
 example {sp_start sp_land sp_key sp_v : SurfPos} {k : Nat}
-    (h_mk : MarkerNodeRoute sp_start sp_land)
+    (h_mk : MarkerNodeRoute dF sp_start sp_land)
     (h_ind : SIndent k sp_land sp_key)
     (h_entry : SBlockMapEntry k sp_key sp_v) :
-    SLYamlStream sp_start sp_v :=
+    DocStream dF sp_start sp_v :=
   markerMapRoute h_mk h_ind sp_v h_entry
 
 example {sp_start sp_land sp_key sp_v sp_e : SurfPos} {k : Nat}
-    (h_mk : MarkerNodeRoute sp_start sp_land)
+    (h_mk : MarkerNodeRoute dF sp_start sp_land)
     (h_ind : SIndent k sp_land sp_key)
     (h_entry : SBlockMapEntry k sp_key sp_v)
     (h_tail : SCompactMapTail k sp_v sp_e) :
-    ResumeFrames (SLYamlStream sp_start) [] sp_e :=
+    ResumeFrames (DocStream dF sp_start) [] sp_e :=
   markerMapRouteF h_mk h_ind sp_v h_entry sp_e h_tail
 
 -- The head twin beside it, at the same conclusion — the difference is the
@@ -202,9 +204,10 @@ example {sp_start sp_land sp_key sp_v : SurfPos} {k : Nat}
     (hcol0 : sp_land.col = 0)
     (h_nodoc : GStar SLDocumentPrefix sp_start sp_land)
     (h_ind : SIndent k sp_land sp_key)
-    (h_entry : SBlockMapEntry k sp_key sp_v) :
-    SLYamlStream sp_start sp_v :=
-  nodocMapRoute hcol0 h_nodoc h_ind sp_v h_entry
+    (h_entry : SBlockMapEntry k sp_key sp_v)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
+    DocStream dF sp_start sp_v :=
+  nodocMapRoute hcol0 h_nodoc h_ind h_free sp_v h_entry
 
 -- And the reason a marker NODE route in `suffixNodeRoute`'s shape does not
 -- exist: `[199]`'s comments slot is inside the node, so a node already built
@@ -212,9 +215,9 @@ example {sp_start sp_land sp_key sp_v : SurfPos} {k : Nat}
 -- node built at its own park — which is what the flow open (item 56) and the
 -- content dispatch's landed arm hand it, both by moving the ANCHOR.
 example {sp_start sp_land sp : SurfPos}
-    (h_mk : MarkerNodeRoute sp_start sp_land)
+    (h_mk : MarkerNodeRoute dF sp_start sp_land)
     (h_bn : SBlockNode 0 .blockIn h_mk.choose sp) :
-    SLYamlStream sp_start sp :=
+    DocStream dF sp_start sp :=
   h_mk.choose_spec.2 sp h_bn
 
 /-! ## §3 The marker key context, and the cascade arm that spends it
@@ -230,9 +233,9 @@ example {sc s_prep : ScannerState} {c : Char}
     (h_ssl : SSLComments sp_scan sp_mid)
     (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_mk : (∀ sp_m : SurfPos, SSLComments sp_scan sp_m →
-        MarkerNodeRoute sp_start sp_m) ∨ True) :
+        MarkerNodeRoute dF sp_start sp_m) ∨ True) :
     ((∃ (k : Nat) (sp_land : SurfPos),
-        sp_land.col = 0 ∧ MarkerNodeRoute sp_start sp_land ∧
+        sp_land.col = 0 ∧ MarkerNodeRoute dF sp_start sp_land ∧
         SIndent k sp_land sp_prep) ∧
       s_prep.simpleKey.possible = true ∧
       s_prep.simpleKey.pos = s_prep.currentPos) ∨ True :=
@@ -241,13 +244,13 @@ example {sc s_prep : ScannerState} {c : Char}
 -- The cascade's body at this arm, verbatim: the ctx in, the marker twins out.
 example {sp_start sp_prep : SurfPos}
     (h : ∃ (k : Nat) (sp_land : SurfPos),
-      sp_land.col = 0 ∧ MarkerNodeRoute sp_start sp_land ∧
+      sp_land.col = 0 ∧ MarkerNodeRoute dF sp_start sp_land ∧
       SIndent k sp_land sp_prep) :
     ∃ k : Nat,
-      (∀ sp_v, SBlockMapEntry k sp_prep sp_v → SLYamlStream sp_start sp_v) ∧
+      (∀ sp_v, SBlockMapEntry k sp_prep sp_v → DocStream dF sp_start sp_v) ∧
       (∀ sp_v, SBlockMapEntry k sp_prep sp_v →
         ∀ sp_e, SCompactMapTail k sp_v sp_e →
-        ResumeFrames (SLYamlStream sp_start) [] sp_e) :=
+        ResumeFrames (DocStream dF sp_start) [] sp_e) :=
   match h with
   | ⟨k, _, _, h_mk, h_ind⟩ =>
     ⟨k, markerMapRoute h_mk h_ind, markerMapRouteF h_mk h_ind⟩
@@ -259,18 +262,21 @@ example {sp_start sp_prep : SurfPos}
 example {sp_start sp_land sp_key : SurfPos} {k : Nat}
     (hcol0 : sp_land.col = 0)
     (h_ind : SIndent k sp_land sp_key)
-    (h_mk : MarkerNodeRoute sp_start sp_land)
+    (h_mk : MarkerNodeRoute dF sp_start sp_land)
     (h_nodoc : GStar SLDocumentPrefix sp_start sp_land)
     (h_sfx : SuffixRun sp_start sp_land)
-    (h_stream : SLYamlStream sp_start sp_land) :
-    (∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v) ∧
-    (∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v) ∧
-    (∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v) ∧
-    (∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v) :=
+    (h_stream : SLYamlStream sp_start sp_land)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
+    (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) ∧
+    (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) ∧
+    (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) ∧
+    (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) :=
   ⟨markerMapRoute h_mk h_ind,
-   nodocMapRoute hcol0 h_nodoc h_ind,
-   suffixMapRoute hcol0 h_sfx h_ind,
-   rootMapRoute hcol0 h_stream h_ind⟩
+   (nodocMapRoute hcol0 h_nodoc h_ind h_free),
+   (suffixMapRoute hcol0 h_sfx h_ind h_free),
+   (rootMapRoute hcol0 h_stream h_ind h_free)⟩
 
 /-! ## §4 The park's arm at each landing
 
@@ -280,22 +286,22 @@ may reach, exactly as the `...` park's suffix arm is (item 117/118). -/
 -- The block dispatch's arm (`accum_block_on_closeThenBlock`).
 example {sp_start sp_scan : SurfPos}
     (h_doc_route : ∀ sp_end,
-      GAlt SLBareDocument (GSeq SENode SSLComments) sp_scan sp_end →
-      SLYamlStream sp_start sp_end) :
-    (∀ sp_m, SSLComments sp_scan sp_m → MarkerNodeRoute sp_start sp_m) ∨ True :=
+      GAlt (SBlockNode 0 .blockIn) (GSeq SENode SSLComments) sp_scan sp_end →
+      DocStream dF sp_start sp_end) :
+    (∀ sp_m, SSLComments sp_scan sp_m → MarkerNodeRoute dF sp_start sp_m) ∨ True :=
   Or.inl (fun _sp_m h_ssl => ⟨sp_scan, h_ssl, fun sp h_bn =>
-    h_doc_route sp (GAlt.left sp_scan sp (SLBareDocument.mk sp_scan sp h_bn))⟩)
+    h_doc_route sp (GAlt.left sp_scan sp h_bn)⟩)
 
 -- The content skeleton's arm (`accum_content_pending`'s `h_defer_split`), at
 -- the identical type: the two landings share one payment.
 example {sp_start sp_scan : SurfPos}
     (h_doc_route : ∀ sp_end,
-      GAlt SLBareDocument (GSeq SENode SSLComments) sp_scan sp_end →
-      SLYamlStream sp_start sp_end) :
+      GAlt (SBlockNode 0 .blockIn) (GSeq SENode SSLComments) sp_scan sp_end →
+      DocStream dF sp_start sp_end) :
     (∀ sp_m : SurfPos, SSLComments sp_scan sp_m →
-      MarkerNodeRoute sp_start sp_m) ∨ True :=
+      MarkerNodeRoute dF sp_start sp_m) ∨ True :=
   Or.inl (fun _sp_m h_ssl => ⟨sp_scan, h_ssl, fun sp h_bn =>
-    h_doc_route sp (GAlt.left sp_scan sp (SLBareDocument.mk sp_scan sp h_bn))⟩)
+    h_doc_route sp (GAlt.left sp_scan sp h_bn)⟩)
 
 -- What the content skeleton then does with it: the anchor moves back to the
 -- park, so the landing's comments ride in `[80] s-separate-lines(0)` and the
@@ -320,9 +326,10 @@ example {sc : ScannerState} {sp_start sp_block sp_scan sp_mid : SurfPos}
     -- Item 275: §8.1's silence, carried beside it.
     (h_ui : underIndentedFlowValuePos? sc = none)
     (h_ssl : SSLComments sp_scan sp_mid)
-    (h_noflow : sc.inFlow = false) :
+    (h_noflow : sc.inFlow = false)
+    (h_free : L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc sp_mid) :
     SLYamlStream sp_start sp_mid :=
-  h_pending.close_with_ssl h_stream h_nd h_ui h_noflow h_ssl
+  h_pending.close_with_ssl h_stream h_nd h_ui h_noflow h_ssl h_free
 
 /-! ## §5 What remains
 

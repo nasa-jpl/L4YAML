@@ -6,6 +6,8 @@ public meta import L4YAML.Output.Events
 public import L4YAML.Output.EventsIx
 
 public meta import L4YAML.Output.EventsIx
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -115,8 +117,8 @@ entry is that tail's FIRST element and everything below the level closes with
 example {sp_start sp_land sp_key : SurfPos} {k : Nat} {ks : List FrameLevel}
     (h_ind : SIndent k sp_land sp_key)
     (h_frames : ∀ sp_end, SCompactMapTail k sp_land sp_end →
-      ResumeFrames (SLYamlStream sp_start) ks sp_end) :
-    ∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v :=
+      ResumeFrames (DocStream dF sp_start) ks sp_end) :
+    ∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v :=
   resumeMapRoute h_ind h_frames
 
 -- The ENTRIES-level twin is one lemma over item 108's parameterized bottom, so
@@ -124,10 +126,10 @@ example {sp_start sp_land sp_key : SurfPos} {k : Nat} {ks : List FrameLevel}
 example {sp_start sp_land sp_key : SurfPos} {k : Nat} {ks : List FrameLevel}
     (h_ind : SIndent k sp_land sp_key)
     (h_frames : ∀ sp_end, SCompactMapTail k sp_land sp_end →
-      ResumeFrames (SLYamlStream sp_start) ks sp_end) :
+      ResumeFrames (DocStream dF sp_start) ks sp_end) :
     ∀ sp_v, SBlockMapEntry k sp_key sp_v →
     ∀ sp_e, SCompactMapTail k sp_v sp_e →
-      ResumeFrames (SLYamlStream sp_start) ks sp_e :=
+      ResumeFrames (DocStream dF sp_start) ks sp_e :=
   resumeMapRouteF h_ind h_frames
 
 -- … and the `?` frame's value-line face, which is the one that keeps the
@@ -135,10 +137,10 @@ example {sp_start sp_land sp_key : SurfPos} {k : Nat} {ks : List FrameLevel}
 example {sp_start sp_land sp_key : SurfPos} {k nv : Nat} {ks : List FrameLevel}
     (h_ind : SIndent k sp_land sp_key)
     (h_frames : ∀ sp_end, SCompactMapTail k sp_land sp_end →
-      KeyFrames (ExplValueLine sp_start nv) ks sp_end) :
+      KeyFrames (ExplValueLine dF sp_start nv) ks sp_end) :
     ∀ sp_v, SBlockMapEntry k sp_key sp_v →
     ∀ sp_e, SCompactMapTail k sp_v sp_e →
-      KeyFrames (ExplValueLine sp_start nv) ks sp_e :=
+      KeyFrames (ExplValueLine dF sp_start nv) ks sp_e :=
   resumeMapRouteK h_ind h_frames
 
 /-! ## §3 The two new fields SUBSUME the two closes they ride beside
@@ -149,17 +151,17 @@ nothing new, and a park that punts loses nothing. -/
 
 example {sp_start sp_scan : SurfPos} {ks : List FrameLevel}
     (h : ∀ sp_mid : SurfPos, SSLComments sp_scan sp_mid →
-      ResumeFrames (SLYamlStream sp_start) ks sp_mid) :
-    ∀ sp_mid, SSLComments sp_scan sp_mid → SLYamlStream sp_start sp_mid :=
+      ResumeFrames (DocStream dF sp_start) ks sp_mid) :
+    ∀ sp_mid, SSLComments sp_scan sp_mid → DocStream dF sp_start sp_mid :=
   fun sp_mid h_ssl => (h sp_mid h_ssl).close
 
 example {sp_start sp_scan : SurfPos} {nv : Nat} {ks : List FrameLevel}
     (h : ∀ sp_mid : SurfPos, SSLComments sp_scan sp_mid →
-      KeyFrames (ExplValueLine sp_start nv) ks sp_mid) :
+      KeyFrames (ExplValueLine dF sp_start nv) ks sp_mid) :
     ∀ sp_mid sp_i sp_c : SurfPos, SSLComments sp_scan sp_mid →
       SIndent nv sp_mid sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v :=
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_v :=
   fun sp_mid sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
     (h sp_mid h_ssl).close sp_i sp_c h_ind h_lit sp_v h_sbi
 
@@ -176,11 +178,11 @@ value-completion sites and `Or.inr trivial` everywhere else. -/
 example {sc : ScannerState} {sp_start sp_scan : SurfPos} {n nv : Nat} {ks : List FrameLevel}
     (build : ∀ sp_mid, SSLComments sp_scan sp_mid → SBlockNode n .blockIn sp_scan sp_mid)
     (closeFV : ∀ sp_mid, SBlockNode n .blockIn sp_scan sp_mid →
-      KeyFrames (ExplValueLine sp_start nv) ks sp_mid) :
+      KeyFrames (ExplValueLine dF sp_start nv) ks sp_mid) :
     (∃ (nv : Nat) (ks : List FrameLevel),
       ((∃ lo n : Nat, Floor lo n ks ∧ Covered lo ks sc) ∨ True) ∧
       ∀ sp_mid : SurfPos, SSLComments sp_scan sp_mid →
-      KeyFrames (ExplValueLine sp_start nv) ks sp_mid) ∨ True :=
+      KeyFrames (ExplValueLine dF sp_start nv) ks sp_mid) ∨ True :=
   Or.inl ⟨nv, ks, Or.inr trivial, fun sp_mid h_ssl => closeFV sp_mid (build sp_mid h_ssl)⟩
 
 /-! ## §5 The landing's context, read at the entries level
@@ -200,13 +202,13 @@ example {sc s_prep : ScannerState} {c : Char}
         ((∃ lo n : Nat, Floor lo n ks ∧
           Covered lo ks sc) ∨ True) ∧
         ∀ sp_m : SurfPos, SSLComments sp_scan sp_m →
-        ResumeFrames (SLYamlStream sp_start) ks sp_m) ∨ True)
+        ResumeFrames (DocStream dF sp_start) ks sp_m) ∨ True)
     -- Item 512: the value-line lane is every-mark — the premise ranges over `markedCols sc`.
     (h_fV : (∀ nv ∈ L4YAML.Proofs.RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel),
         ((∃ lo n : Nat, Floor lo n ks ∧
           Covered lo ks sc) ∨ True) ∧
         ∀ sp_m : SurfPos, SSLComments sp_scan sp_m →
-        KeyFrames (ExplValueLine sp_start nv) ks sp_m) ∨ PackAlt sc)
+        KeyFrames (ExplValueLine dF sp_start nv) ks sp_m) ∨ PackAlt sc)
     (h_pay : ∀ (w : Nat) (ks ks' : List FrameLevel),
         ((∃ lo n : Nat, Floor lo n ks ∧
           Covered lo ks sc) ∨ True) →
@@ -215,7 +217,7 @@ example {sc s_prep : ScannerState} {c : Char}
           Covered lo (FrameLevel.map w :: ks') s_prep) ∨ True))
     -- Item 374: the sentinel base, for the sequence-top face the declined resume now carries.
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc) :
-    ResumeKeyCtx s_prep sp_start sp_prep :=
+    ResumeKeyCtx dF s_prep sp_start sp_prep :=
   resumectx_of_landing (h_base := h_base) hcol_mid h_ws h_ssl h_preprocess hcorr_prep h_fS h_fV h_pay
     -- Item 168: this guard is about the two FRAMED lanes; the sequence face punts.
     (Or.inr trivial)
@@ -232,11 +234,11 @@ example {sc s_prep : ScannerState} {c : Char}
 example {sp_start sp_land sp_prep : SurfPos} {k : Nat} {ks : List FrameLevel}
     {s_prep : ScannerState}
     (hcol0 : sp_land.col = 0) (h_ind : SIndent k sp_land sp_prep)
-    (h_fr : ResumeFrames (SLYamlStream sp_start) ks sp_land) (hmem : FrameLevel.map k ∈ ks)
+    (h_fr : ResumeFrames (DocStream dF sp_start) ks sp_land) (hmem : FrameLevel.map k ∈ ks)
     (h_poss : s_prep.simpleKey.possible = true)
     (h_pos : s_prep.simpleKey.pos = s_prep.currentPos) 
     (h_alt : PackAlt s_prep) :
-    ResumeKeyCtx s_prep sp_start sp_prep :=
+    ResumeKeyCtx dF s_prep sp_start sp_prep :=
   match h_fr.resumeAt hmem with
   | ⟨ks', h_w, cont⟩ =>
       -- Item 374: the framed lane is the context's first disjunct.
@@ -258,11 +260,11 @@ available at the landing at all. -/
 example {sp_start sp_land sp_key : SurfPos} {k : Nat} {ks : List FrameLevel}
     (h_ind : SIndent k sp_land sp_key)
     -- The ONLY thing known about `sp_land`: the levels open there.  No
-    -- `sp_land.col = 0`, no `SLYamlStream sp_start sp_land`.
+    -- `sp_land.col = 0`, no `DocStream dF sp_start sp_land`.
     (h_frames : ∀ sp_end, SCompactMapTail k sp_land sp_end →
-      ResumeFrames (SLYamlStream sp_start) ks sp_end)
+      ResumeFrames (DocStream dF sp_start) ks sp_end)
     {sp_v : SurfPos} (h_entry : SBlockMapEntry k sp_key sp_v) :
-    SLYamlStream sp_start sp_v :=
+    DocStream dF sp_start sp_v :=
   resumeMapRoute h_ind h_frames sp_v h_entry
 
 -- And the payoff, at its type: after the sibling the `?` entry is STILL owed
@@ -270,10 +272,10 @@ example {sp_start sp_land sp_key : SurfPos} {k : Nat} {ks : List FrameLevel}
 example {sp_start sp_land sp_key : SurfPos} {k nv : Nat}
     (h_ind : SIndent k sp_land sp_key)
     (h_frames : ∀ sp_end, SCompactMapTail k sp_land sp_end →
-      KeyFrames (ExplValueLine sp_start nv) [] sp_end)
+      KeyFrames (ExplValueLine dF sp_start nv) [] sp_end)
     {sp_v : SurfPos} (h_entry : SBlockMapEntry k sp_key sp_v)
     {sp_e : SurfPos} (h_tail : SCompactMapTail k sp_v sp_e) :
-    ExplValueLine sp_start nv sp_e :=
+    ExplValueLine dF sp_start nv sp_e :=
   (resumeMapRouteK h_ind h_frames sp_v h_entry sp_e h_tail).close
 
 /-! ## §7 What this item does NOT close

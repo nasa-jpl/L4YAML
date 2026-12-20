@@ -209,7 +209,7 @@ and at 96 % it is still the language rather than a corner of it. -/
 
 Stated as a PREMISE rather than as item 141's conclusion-disjunct —
 `h_closable : danglingNodePos? sc = none → ∀ sp_mid, …`, with
-`PendingNode.close_with_ssl` taking the same premise — the face is **32**
+`PendingNodeF.close_with_ssl` taking the same premise — the face is **32**
 distinct sites in **9** holders at the tree this item stands on:
 
 | holder | sites |

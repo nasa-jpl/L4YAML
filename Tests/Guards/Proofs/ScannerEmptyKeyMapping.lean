@@ -20,7 +20,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 `[189] c-l-block-map-implicit-value` admits an `e-node` key: a `:` at
 column 0 is a complete mapping entry whose key is null.  Item 13 built the
-accumulation's first BLOCK-MAPPING state for it — `PendingNode.pendingMapValue`,
+accumulation's first BLOCK-MAPPING state for it — `PendingNodeF.pendingMapValue`,
 the mapping twin of `pendingBlock` — so `: v`, `:`, `: [a]`, `: |` and
 `: &a v` stopped escaping through `block_dispatch_deferred`'s `pendingFlow`.
 

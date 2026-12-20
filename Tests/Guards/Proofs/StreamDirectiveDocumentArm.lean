@@ -6,6 +6,8 @@ public meta import L4YAML.Output.Events
 public import L4YAML.Output.EventsIx
 
 public meta import L4YAML.Output.EventsIx
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -37,7 +39,7 @@ the prefix run) and a `...` (`pendingDocEnd`, whose marker and stream are the
 suffix run).  Every other park is produced PAST the structural dispatch, where
 `scanNextToken` has already cleared the flag — so this item gives those seven
 constructors `h_nodir : sc.allowDirectives = false` and they refute the premise
-instead of answering it.  `PendingNode.dirRoute` is that case split; the `%`
+instead of answering it.  `PendingNodeF.dirRoute` is that case split; the `%`
 spends it once and hands the ROUTE down the run, and the `---` that finishes
 the run applies it.
 
@@ -132,7 +134,7 @@ nothing in front of it but `[202]` prefixes, or a `[205]` suffix run. -/
 Item 135's note named `directiveWithoutDocument` for this input.  That is the
 OTHER refusal — directives with no `---` after them — and both are pinned here
 so the two stay apart.  (Struck and corrected in place at
-`PendingNode.pendingDocStart`'s docstring.) -/
+`PendingNodeF.pendingDocStart`'s docstring.) -/
 
 private def pipeErr (input : String) : Option String :=
   match Events.streamToEvents input with
@@ -168,7 +170,7 @@ example {sc : ScannerState} {sp_start sp_block sp_scan : SurfPos}
       SLDirectiveDocument sp_block sp_end → SLYamlStream sp_start sp_end)
     (h_next : sc.inFlow = false → NextIsSep sc) :
     PendingNode sc true sp_start sp_block sp_scan :=
-  PendingNode.pendingDirective sp_start sp_block sp_scan h_dir_acc h_stream h_dir_route h_next
+  PendingNodeF.pendingDirective sp_start sp_block sp_scan h_dir_acc h_stream h_dir_route h_next
 
 /-- The HEAD arm: `[211]`'s `single`, whose document slot the 1c tightening
     leaves untouched. -/
@@ -206,7 +208,7 @@ example {sp_start sp_mid sp_end : SurfPos}
 
 /-! ## §4 The park face that decides between them -/
 
-/-- `PendingNode.dirRoute` at its type: given the flag, the park says which
+/-- `PendingNodeF.dirRoute` at its type: given the flag, the park says which
     arm — and the `%` branch is the only caller that can supply the flag. -/
 example {sc : ScannerState} {sp_start sp_block sp_scan : SurfPos}
     (h : PendingNode sc false sp_start sp_block sp_scan)

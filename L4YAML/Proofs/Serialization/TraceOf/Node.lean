@@ -21,11 +21,13 @@ mutual
     | blockLiteral (n : Nat) (c : YamlContext) (s s₁ s₂ s' : SurfPos) (ev1 : List Event) :
         SSeparate n c s s₁ →
         (TOpt (TSeq (TCNsProperties n c) (Lift (SSeparate n c)))) s₁ s₂ ev1 →
+        TopTabOk n s s₂ →
         SCLLiteral n s₂ s' →
         TBlockNode n c s s' (ev1)
     | blockFolded (n : Nat) (c : YamlContext) (s s₁ s₂ s' : SurfPos) (ev1 : List Event) :
         SSeparate n c s s₁ →
         (TOpt (TSeq (TCNsProperties n c) (Lift (SSeparate n c)))) s₁ s₂ ev1 →
+        TopTabOk n s s₂ →
         SCLFolded n s₂ s' →
         TBlockNode n c s s' (ev1)
     | blockSeq (n : Nat) (c : YamlContext) (m : Nat) (s s₁ s₂ s' : SurfPos) (ev1 ev2 : List Event) :
@@ -40,6 +42,7 @@ mutual
         TBlockNode n c s s' (ev1 ++ ev2)
     | flowInBlock (n : Nat) (c : YamlContext) (s s₁ s₂ s' : SurfPos) (ev1 : List Event) :
         SSeparate n .flowOut s s₁ →
+        TopTabOk n s s₁ →
         TFlowNode n .flowOut s₁ s₂ ev1 →
         SSLComments s₂ s' →
         TBlockNode n c s s' (ev1)
@@ -84,13 +87,16 @@ mutual
   inductive TBlockMapEntry : Nat → SurfPos → SurfPos → List Event → Prop where
     | explicit (n : Nat) (s s₁ s₂ s₃ s₄ s' : SurfPos) (ev1 ev2 : List Event) :
         GLit '?' s s₁ →
+        NoTabAt s₁ →
         TBlockIndented n .blockOut s₁ s₂ ev1 →
         SIndent n s₂ s₃ →
         GLit ':' s₃ s₄ →
+        NoTabAt s₄ →
         TBlockIndented n .blockOut s₄ s' ev2 →
         TBlockMapEntry n s s' (ev1 ++ ev2)
     | explicitEmpty (n : Nat) (s s₁ s' : SurfPos) (ev1 : List Event) :
         GLit '?' s s₁ →
+        NoTabAt s₁ →
         TBlockIndented n .blockOut s₁ s' ev1 →
         TBlockMapEntry n s s' (ev1)
     | implicitKeyNode (n : Nat) (s s₁ s₂ s' : SurfPos) (ev1 ev2 : List Event) :
@@ -121,6 +127,7 @@ mutual
     | cons (n : Nat) (s s₁ s₂ s' : SurfPos) (ev1 ev2 : List Event) :
         SIndent n s s₁ →
         TBlockMapEntry n s₁ s₂ ev1 →
+        LaterColonAt n s₂ →
         TBlockMapEntries n s₂ s' ev2 →
         TBlockMapEntries n s s' (ev1 ++ ev2)
 
@@ -158,6 +165,7 @@ mutual
         TCompactMapTail n s s ([])
     | cons (n : Nat) (s s₁ s₂ s' : SurfPos) (ev1 ev2 : List Event) :
         SIndent n s s₁ →
+        LaterColonOk s₁ →
         TBlockMapEntry n s₁ s₂ ev1 →
         TCompactMapTail n s₂ s' ev2 →
         TCompactMapTail n s s' (ev1 ++ ev2)
@@ -184,6 +192,7 @@ mutual
     | propsContent (n : Nat) (c : YamlContext) (s s₁ s₂ s' : SurfPos) (ev1 ev2 : List Event) :
         TCNsProperties n c s s₁ ev1 →
         SSeparate n c s₁ s₂ →
+        (c = .flowOut → TopTabOk n s₁ s₂) →
         TFlowContent n c s₂ s' ev2 →
         TFlowNode n c s s' (ev1 ++ ev2)
     | propsEmpty (n : Nat) (c : YamlContext) (s s' : SurfPos) (ev1 : List Event) :

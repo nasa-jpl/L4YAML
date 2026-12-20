@@ -55,7 +55,7 @@ def anchors (patched : Array String) (names : Array String) : Array Anchor := Id
   let mut out : Array Anchor := #[]
   for i in [0:patched.size] do
     let line := patched[i]!
-    if let some n := names.find? (fun n => uncommentedBefore line s!"PendingNode.{n}") then
+    if let some n := names.find? (fun n => uncommentedBefore line s!"PendingNodeF.{n}") then
       out := out.push (i + 1, n)
   return out
 
@@ -71,7 +71,7 @@ def report (patched : Array String) (names : Array String) (log : String) : Arra
   if !casc.isEmpty then
     out := out.push "" |>.push s!"collapsed cascades ({cascadeCount groups} errors were not producers):"
     for ((aline, name), hits) in casc do
-      out := out.push s!"  L{aline}  PendingNode.{name}  <- errors at {joinNats hits}"
+      out := out.push s!"  L{aline}  PendingNodeF.{name}  <- errors at {joinNats hits}"
   if !unanchored.isEmpty then
     out := out.push "" |>.push s!"UNANCHORED ({unanchored.size}): no constructor literal precedes these, so they are counted one-for-one and the total is a CEILING:"
     for raw in unanchored do out := out.push s!"  L{raw}  in {enclosingDecl patched raw}"
@@ -87,9 +87,9 @@ private def sample : Array String := #[
   "      (h : True) :",
   "      PendingNode sc [n]",
   "lemma a : True := by",
-  "  exact PendingNode.pendingBlock x 0 (by trivial)",
+  "  exact PendingNodeF.pendingBlock x 0 (by trivial)",
   "lemma b : True := by",
-  "  exact (PendingNode.noPending x (by trivial))"]
+  "  exact (PendingNodeF.noPending x (by trivial))"]
 
 #guard (applyProbe sample "ring1").toOption.map (·.2) == some #["pendingBlock"]
 #guard (applyProbe sample "ring1").toOption.map (·.1.size) == some 13

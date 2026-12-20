@@ -6,7 +6,7 @@ import Tests.Guards.Proofs.ArmStrengthLadder
 Item 222 built the STRENGTH LADDER — for one fact held by a family of carriers,
 the strongest form each carrier can state from its own fields — and read it at
 6 of 9.  Item 223 paid the last three rungs, so the supply is uniform and lives
-in the library as `PendingNode.arm_tight_or_col`, with no hypothesis but
+in the library as `PendingNodeF.arm_tight_or_col`, with no hypothesis but
 `inFlow = false`.
 
 A uniform supply changes nothing by itself.  This file is the other half of the
@@ -81,7 +81,7 @@ The ladder's nine rows, as one library lemma with no park class named. -/
 example (h_noflow : sc.inFlow = false)
     (h : PendingNode sc false sp_start sp_block sp_scan) :
     (sc.simpleKeyAllowed = true ∧ sc.simpleKey.possible = false) ∨ 0 < sp_scan.col :=
-  PendingNode.arm_tight_or_col h_noflow h
+  PendingNodeF.arm_tight_or_col h_noflow h
 
 /-! ## §2  The two rows item 222 measured and could not spend
 
@@ -176,7 +176,10 @@ lemma colon_fires_from_any_park
           { s_prep with allowDirectives := false, documentEverStarted := true }
         else s_prep) ':' = .ok (some s'))
     (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc)
-    (h_saved : SavedKey.Inv sc) :
+    (h_saved : SavedKey.Inv sc)
+    (h_dfb : ∀ e, L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s' e → L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc e)
+    (h_fs : ∀ a : SurfPos, sp_prep.chars.length ≤ a.chars.length → L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s' a)
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true)) :
     ∃ sp_gram' sp_block' sp_flow' sp_scan',
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
@@ -189,10 +192,10 @@ lemma colon_fires_from_any_park
     (fun _ _ => Or.inr .noKeyContext)
     h_stale
     -- **The arm, from ANY park** — the one blocker item 223 paid.
-    (PendingNode.arm_tight_or_col h_noflow_sc h_pending)
+    (PendingNodeF.arm_tight_or_col h_noflow_sc h_pending)
     -- Item 287: the consumer takes the punt as a builder, told what an inline
     -- residue at the park is; this route's punt is already the conclusion.
     h_kbc h_scf h_live (fun _ => h_punt) hcorr_prep hcorr_result h_corr h_sound h_mono h_noflow h_preprocess h_dispatch h_cf h_lkt
-    (h_saved.preprocess h_preprocess)
+    (h_saved.preprocess h_preprocess) h_dfb h_fs h_nb
 
 end Tests.Guards.ArmDemandLedger

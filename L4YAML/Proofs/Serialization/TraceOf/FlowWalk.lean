@@ -1171,7 +1171,7 @@ lemma TFlowOpenStack.receivePropsContent {sp_base : SurfPos} {n D : Nat} {ks km 
     (h_content : TFlowContent n .flowIn sp_prep sp_ne ev_c)
     (hjson : kj = true → TCFlowJsonContent n .flowIn sp_prep sp_ne ev_c) :
     TFlowOpenStack n D ks km (.value kj) sp_block sp_base sp_ne (ev ++ (ev_p ++ ev_c)) :=
-  h.receiveNode h_tail h_lead (.propsContent _ _ _ _ _ _ _ _ h_props h_sep h_content)
+  h.receiveNode h_tail h_lead (.propsContent _ _ _ _ _ _ _ _ h_props h_sep (fun h => nomatch h) h_content)
     (fun hk => .propsContent _ _ _ _ _ _ _ _ h_props h_sep (hjson hk))
 
 /-- `FlowOpenStack.receiveQuestion`: `?` on a `.sep` tail; the tail becomes `.question`, the
@@ -1290,7 +1290,7 @@ lemma TFlowOpenStack.receivePropsNodeColon {sp_base : SurfPos} {n D : Nat} {ks k
     (h_lead₂ : SSeparateLines n sp_ne sp_prep₂ ∨ sp_prep₂ = sp_ne)
     (hcolon : GLit ':' sp_prep₂ sp_tok) :
     TFlowOpenStack n D ks km (.colon kj) sp_block sp_base sp_tok (ev ++ (ev_p ++ ev_c)) :=
-  h.receiveNodeColon h_tail h_lead (.propsContent _ _ _ _ _ _ _ _ h_props h_sep h_content) hjson
+  h.receiveNodeColon h_tail h_lead (.propsContent _ _ _ _ _ _ _ _ h_props h_sep (fun h => nomatch h) h_content) hjson
     h_lead₂ hcolon
 
 /-! ### §6c The depth-0 opens (`FlowStackB.openSeqBase` / `openMapBase`), trace `[]` -/
