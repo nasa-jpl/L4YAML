@@ -63192,3 +63192,58 @@ What the refutations taught: the bare `:` is the larger half of the class, not t
 **Gates.**  No pin moved; no library edit.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (760 entries, 8 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65641 of 65641; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms of `P778.outside`, `gap_outside`, `line_outside`: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
 
 **NEXT —** the scanner's side of `Wide` for the tab landing: a state one step behind the seed's plain scalar, refused for its tab at the landing, on an input without a carriage return, reads `P778.Wide`.  First locate, in the library, the lemma on the plain scalar's scan that relates its stop to the next line (item 750's `stop` gives the stop's character; what is needed is "the scan did not continue: the first stop by white space and breaks is a `#`, or a `:` before a blank, or not a plain character"), and instantiate the statement on item 776's 111 and 118 inputs before the proof.  If the library holds no such lemma, the item states it over the scan's loop, tests it, and prices its proof; it does not assume it.
+
+### Item 780 (2026-12-20)
+
+**The scanner's side of item 778's `Wide`, as item 778's NEXT stated it, is REFUTED: a `-` behind the tab (`a⇥#⏎⇥-`, 2 of 55 refused states) and a non-printable or byte-order mark behind the tab (242 of 298) meet the hypotheses and do not read `Wide`'s twin.  The library holds no lemma that a plain scalar's scan stopped at a line feed did not continue; it is stated over the seed (`P780.Stop`) and holds by run at 0 of 18139 scans.  The reading is restated (`P780.wide2B`, a twin only) and PRICED.  Nothing proved.  Test file, `DOCS.md` and one declared gap (779, another branch); no library edit.**
+
+**The mandate.**  Item 778's NEXT: "the scanner's side of `Wide` for the tab landing [...] First locate, in the library, the lemma on the plain scalar's scan that relates its stop to the next line [...] and instantiate the statement on item 776's 111 and 118 inputs before the proof.  If the library holds no such lemma, the item states it over the scan's loop, tests it, and prices its proof; it does not assume it."
+
+**The library, read first.**  `scanPlainScalar_follower` (`PlainFollower`) and `scanPlainScalar_restNodeStop` give the character at the scan's stop, nothing behind it.  `handleBlockLineBreak_refuses` and `_refuses_marker` go from the surface to the scan.  `handleBlockLineBreak_corr` and `_prod` relate the two ends of a line break that continues.  No lemma says what stands behind a line feed the scan stopped at.  Read off `collectPlainScalarLoop`'s block arm: at the stream level the scan stops at a line feed when, behind blank lines, spaces and white space, there is the end, a `#`, a `:` before a blank, the end, a non-printable or a byte-order mark, a character that is not plain-safe, or a document boundary at a line start.
+
+**Predictions** (written before any Lean of the item ran).  P1 on a set with `#` and `-` (up to 6 of `a`, line feed, tab, `#`, `-`, `:`) the hypotheses hold at inputs without item 776's twin (>= 1; `a⇥#⏎⇥-`).  P2 each is refused; `Wide`'s "not `-`, `.`, `%`" is needed at column 0 only.  P3 on a set with U+0001 and U+FEFF the hypotheses hold at inputs without the twin (>= 1; `a⏎⇥:` before U+0001); 0 accepted.  P4 on item 758's inputs and item 776's `#` set: 111 and 118, the twin at each.  P5 with the markers excluded at column 0 only and the hypotheses restricted to printable inputs without a byte-order mark: 0 exceptions on the first set.  P6 nothing proved; test file, `DOCS.md`, one gap row; no library edit; no pin moved.
+
+**The reading.**
+- The hypotheses are item 776's `hyp`.  `P780.t` reads (hypotheses, without the twin, accepted, first exceptions, the twin, the twin accepted).
+
+| Set | Hypotheses | Without `wideB` | Accepted | First |
+|---|---|---|---|---|
+| `a`, line feed, tab, `#`, `-`, `:` (55987) | 55 | 2 | 0 | `a⏎#⏎⇥-`, `a⇥#⏎⇥-` |
+| `a`, line feed, tab, `:`, U+0001, U+FEFF (55987) | 298 | 242 | 0 | `a⏎⇥` U+0001 |
+| item 758's | 111 | 0 | 0 | |
+| item 776's `#` set | 118 | 0 | 0 | |
+
+- The first cause is `Wide`'s own: it excludes a stop that is `-`, `.` or `%` so that no marker stands there, and a marker stands at column 0 only.  The second is a third cause not to continue: the scan stops before a character that is not plain-safe, and at a `:` before a non-printable or a byte-order mark; `Wide` knows neither.
+- Restated twin `P780.wide2B`: item 776's `wideB` with the three characters excluded at column 0 only.  With the hypotheses restricted to inputs of printable characters, line feeds and tabs without a byte-order mark (`pr`): 55, 44, 111, 118 states and 0 exceptions on the four sets; no state on item 778's third set or the rosters.  The twin holds at 423, 386, 814, 967, 42, 24 inputs of the six sets, none accepted.  `a #⏎ -` and `a #⏎⇥%` read it and are refused.
+- The scan's fact, `P780.Stop` (a `Prop` over the seed, stated, not proved): the seed's preprocess stops at a letter or digit, its step gives a state whose remaining input is a line feed and `G`; then `cause G ≠ 0`, where `cause` reads the first stop of `G` by spaces, tabs and line feeds: 1 the end, 2 a `#`, 3 a `:` before a blank, the end, a non-printable or a byte-order mark, 4 not plain-safe, 5 a marker at a line start.  By run (`P780.ts`), scans that stop at a line feed and their causes 1 to 5:
+
+| Set | Scans | 1 | 2 | 3 | 4 | 5 | None |
+|---|---|---|---|---|---|---|---|
+| with `#`, `-` | 3214 | 1579 | 1079 | 547 | 0 | 9 | 0 |
+| with U+0001, U+FEFF | 2602 | 464 | 0 | 566 | 1572 | 0 | 0 |
+| item 758's | 3429 | 2490 | 0 | 928 | 0 | 11 | 0 |
+| item 776's | 4538 | 2256 | 1387 | 895 | 0 | 0 | 0 |
+| item 778's | 4071 | 2616 | 1433 | 0 | 0 | 22 | 0 |
+| rosters | 285 | 206 | 2 | 31 | 1 | 45 | 0 |
+
+- Not read: a seed whose stop is not a letter or digit; a scalar under an open block (the under-indented line is a sixth cause there); inputs with a carriage return (the rosters hold some, 0 exceptions, not counted apart).
+
+**The price.**
+- `Stop`: an induction on `collectPlainScalarLoop`'s fuel in the block arm with the content's length as the measure (a nested line break that adds no content returns the outer stop), then the tie from `skipBlankLinesLoop`, `skipSpaces` and `skipWhitespace` to the characters; the library has the tie for a break that continues (`handleBlockLineBreak_corr`), not for one that stops.  About 300 to 400 lines; its own item.
+- The grammar's side: `P778.Cut.mark` with "at column 0" added, and `Wide` restated so; about 40 lines over item 778.  A non-printable behind the scalar is a separate statement, not priced here.
+- The bridge: `Stop` with item 728's tab stop gives cause 2 or 3 at a tab landing on a printable input (the tab-led line is at no line start and its stop is no `#`: cause 2 is then a comment line before it); about 150 lines after the two above.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 2 of 55 |
+| P2 | HELD | 0 accepted |
+| P3 | HELD | 242 of 298; the first is a bare U+0001, not the `:` I named |
+| P4 | HELD | |
+| P5 | HELD | 0 on all six sets |
+| P6 | HELD | |
+
+**Gates.**  No pin moved; no library edit; no declaration proved.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (761 entries, 9 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65646 of 65646; suite runner 869 / 0 / 151; event score 347 / 358.
+
+**NEXT —** the grammar's side restated: `P778.Cut.mark` and `Wide` with the three markers' characters excluded at column 0 only, proved outside by item 778's lemmas, after instantiating the twin `P780.wide2B` on an added set with `%` and `.` behind a tab and on the accepted neighbours `a #⏎---`, `a #⏎...⏎b`, `a #⏎%YAML 1.2⏎---⏎b`.  If an accepted input reads it, it is refuted and narrowed, not proved.  Then `P780.Stop`, its own item.
