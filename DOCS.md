@@ -63228,6 +63228,53 @@ P1 HELD (0 of 83), P2 HELD.  Not predicted: the converse reads 0 as well, so at 
 
 **NEXT —** the scanner's side of `LateColon` for the tab landing: a state one step behind the seed's plain scalar, refused for its tab at the landing, on an input without a carriage return, reads `P774.LateColon`.  State it over the seed's stop and the refused state, and instantiate it on the 111 inputs before the proof.  What must be found first, by instrument: which projection of the refused state says the character behind the tab stop is a `:` before a blank (item 728's `TabStop` gives only "not white space"; `a⏎⇥b` is accepted and `a⏎⇥-` is not this class).  If no projection says it, the item prices that, and proves nothing.
 
+### Item 775 (2026-12-20)
+
+**The flow collection that is a key only, PAID in the fold (`FlowKeyOnly`, `SlotOpen`, `flowKeyOnly_open`, `flowKeyOnly_fold_step`, `depth0_of_flowClosed_held`, `frames0_of_flowClosed_held`; the five gaps' open side is `OpenOwed`; the key's open side is `FlowKeyResidue`): `:⏎[]:`, `k:⏎[a]: b`, `k:⏎{a: b}: c`, `a: b⏎[c]: d` clear.  Step (b) of item 767's (a), and its last: no third mode of the fold.**
+
+**The mandate.**  Item 773's NEXT: "(b): the fold carries the slot.  `flowOpen`'s `OpenUnderRun` side gives a flow state that is `SlotHeld s_prep s' 0` beside `FlowKeyOn` (the key-only state, no `FlowInvR` route); `flowStep` rides it by `slotHeld_of_flow_step`; `flowClose` hands `OpenFinished`'s shape with its close waived by `¬ ParkClear s'`.  First read which of `OpenFinished`'s other fields the key-only state can supply at the close."  The reading, and one departure.  `depth0_of_flowClosed` and `frames0_of_flowClosed` spend the frozen route only under the park's `ParkClear` guard (item 771), and every other field of the finished park comes off `FlowClosedR` whatever the route.  So the key-only state is `FlowInvR` at the route `fun _ _ _ => True` beside `SlotHeld`: the fold's own step lemma (`flow_fold_step`, generic in the route) carries it, and no new state shape is built.  Departure: the state is not owed by the gap; the fold builds it at the open and the gap's side narrows.
+
+**Predictions.**  P1: `OpenFactsR` at the trivial route holds at every base open off `Depth0` with no `OpenResidue` (the route is the only field `OpenFinished` and `OpenUnderRun` lack).  P2: on the mandate's inputs the open is `SlotOpen`, so their stop at the open goes.  P3: with the open paid, `:⏎[]:` clears.  P4: the corpus count stays 624.  P5: `DropDependents` T moves (the two new lemmas call `flow_open_step` and `flow_fold_step`).
+
+**What is built.**
+
+- `SlotOpen s_prep s'`: `SlotHeld.ofOpen`'s two premises on the step's two states (the open's column is one of the stack's; `SlotFace` on the array).  `slotHeld_of_open`: the base open on a slot holds it.
+- `FlowKeyOnly sp_start sc := FlowInvR (fun _ _ _ => True) sp_start sc ∧ ∃ sc0, SlotHeld sc0 sc (sc.flowLevel - 1)`.  `flowKeyOnly_open` off `Depth0`, `¬ OpenResidue` and `SlotOpen` (P1 HELD: `flow_open_step` at `OpenFactsR` with its route side `trivial`); `flowKeyOnly_fold_step`: the state rides a step, and the base close leaves `FlowClosedR` and `¬ ParkClear s'` (`slotHeld_of_flow_step`, item 773).
+- `depth0_of_flowClosed_held`, `frames0_of_flowClosed_held`: the base close that is not `ParkClear` lands on `Depth0` / `TFrames0` at any route: the finished park's close is waived.
+- `OpenOwed sp_start sc s' := (OpenFinished ∨ ∃ …, OpenUnderRun) ∧ ∀ s_prep c, … → ¬ SlotOpen s_prep s'`.  It replaces `OpenFinished ∨ ∃ …, OpenUnderRun` in the `flowOpen` field of `ScanTraceGap`, `FramesGap`, `FramesFlowGap`, `FramesKeyGap`, `FramesColonGap` (five sites for `FlowInv`, three for `FlowFramesInv`).  The fold's flow state is `(FlowInv ∨ FlowKeyOnly) ∧ BF` (`scanLoop_trace_of_gap`); the frames' is `(FlowFramesInv ∨ FlowKeyOnly) ∧ KF` (`FramesFlowGap.framesGap`).
+- P3 REFUTED on the first build: with the open paid `:⏎[]:` stopped at `flow: the base close`.  The key's open at a mapping level's column (`flowKeyStay_of_frames0`, item 642) leaves `KeyStayResidue`, but `flowKeyOn_open` handed it widened to `KeyResidue`, whose `OpenFinished` and line-start sides the open under a `:` park cannot refute.  `FlowKeyResidue` states the two cases apart: at a mapping level's column `KeyStayResidue`; off one, `KeyResidue` or a landing at or left of the top level.  `flowKeyOn_open` concludes it and the two key gaps' `KS` side reads it.  The walk's `ksClearB` reads the level's column first.  Then `:⏎[]:` clears.
+
+No scanner change.  **Rule 8.**  `SlotOpen`, `OpenOwed` and `FlowKeyResidue` read the step's scanner states; `FlowKeyOnly`'s index is `SlotHeld`'s `sc0`, the scanner's state at the open.
+
+**The reading.**  Pinned: `:⏎[]:`, `k:⏎[a]: b`, `k:⏎[a, [b]]: c`, `k:⏎[a: b]: c`, `k:⏎{a: b}: c`, `?⏎[] :`, `k:⏎[a]: b⏎c: d`, `a: b⏎[c]: d`, `[a]: b⏎[c]: d`, `k:⏎[a]:⏎- b` clear (P2 HELD).  Item 753's owed shapes are five (`:⏎[]:` paid).  `P757.tally` at length 4: `flow open: under the floor or behind a tab` 46 / 31 → none; `:⏎[` and `: a⏎[` walk through to the scanner's own refusal.  A scratch run, every string of up to 5 characters the scanner and the parser accept, stops by alphabet:
+
+| alphabet | item 747's reading (the last taken) | after 775 |
+|---|---:|---:|
+| `a : - ? space ⏎ [ ] , &` | 7 | 3 |
+| `a : - space ⏎ { } , " \|` | 2 | 0 |
+| `a : space ⏎ - . % ? > '` | 3 | 3 |
+| `a : - space ⏎ & ! * # ?` | not read | 8 |
+
+The stops left there: `?⏎: :`, `?⏎: -`, `?⏎: ?` (the indicator on a value `:`'s line, item 747's); `: !⏎-`, `? !⏎-`, `- ! :`, `? ! :`, `!⏎! :` (around a tag).  The corpus: 624 of 627, unchanged (P4 HELD).
+
+**Still stopping, flow keys.**  `a: b⏎&x [c]: d`: the open behind a property is not `SlotOpen` (`flow open: behind a finished node`).  `a:⏎- b⏎[c]: d`: the key that ends a sequence at its column opens on a slot and stops at `flow: the base close` (item 731's shape, for a flow key).
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | the trivial route's open facts off `Depth0` | HELD |
+| P2 | the mandate's opens are `SlotOpen` | HELD |
+| P3 | `:⏎[]:` clears on the open alone | REFUTED: the key's side was stated too wide (`FlowKeyResidue`) |
+| P4 | corpus 624 | HELD |
+| P5 | `DropDependents` T moves | HELD (+2) |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins.  **Shrink-only, awaiting the owner:** `DropDependents` T 51 → 53 and `ParkBill` Tp 66 → 68, T 51 → 53, shared 44 → 46 (`flowKeyOnly_open` calls `flow_open_step`, `flowKeyOnly_fold_step` calls `flow_fold_step`: the key-only collection is carried by the fold's own step, so `dropClose`'s drop reaches it).  Population counts: `DeadDeclarationCensus` population 14910 → 14919 (thm +5, def +4), unreached +9, A-campaign 1697 → 1706, A-orphan 90 → 88 (item 773's two orphans are called by the fold); `DropFalsity` other 17 → 19, total 51 → 53; `RepairChoice` thread 38 → 40, prodThread 35 → 36, shared 26 → 27, discriminator total and threadInT 38 → 40; `ParkGapCensus` T 52 → 54; `ProducerDerivation` prodThread 35 → 36, prodInT 26 → 27, union 47 → 49; `DispatchPrice` stepHolders 2399 → 2402, `scanNextToken_preprocess` decls 384 → 386; `ParkGapWidth` `scanNextToken_preprocess` holders 384 → 386; `CarrierArmPrice` mentions 64 → 66.  `Tests/Guards/Proofs/FrameSource.lean`: `FlowProducer` takes the open off a slot (`¬ SlotOpen`), decided on its two sources.  Axioms: `slotHeld_of_open` on `propext`, `Classical.choice`, `Quot.sound`; `flowKeyOnly_open`, `flowKeyOnly_fold_step`, `scanLoop_trace_of_gap`, `FramesFlowGap.framesGap`, `flowKeyOn_open` on those and the per-call-site `native_decide` axioms `flow_open_step` / `flow_fold_step` already carry.  adversarialinstantiation 65646/65646, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  The two flow-key shapes above.  The five owed shapes.  `OpenOwed` itself: the open behind a finished node or under the floor that is on no slot (a tab, a property run).  Everything item 769 left.
+
+**NEXT — the indicator on a value `:`'s line (`?⏎: :`, `?⏎: -`, `?⏎: ?`).**  Three of the five owed shapes and the only stops left in two of the four alphabets.  Item 747 priced it as a new kind of open node in the frames' state; read first whether, as here, an existing state at a weaker route already carries it, and instantiate on the three inputs before stating anything.
+
 ### Item 776 (2026-12-20)
 
 **The scanner's side of item 774's `LateColon` REFUTED as the mandate states it and RESTATED wider, PRICED: a comment before the tab-led line stops the plain scalar too (`a⏎#⏎⇥a`), so a state one step behind the seed's plain scalar, refused for its tab at the landing, reads `LateColon` at 113 of 118 inputs with `#`.  A wider reading holds at all 118 and at no accepted input.  Nothing proved.  Test file, `DOCS.md` and one declared gap (775, another branch); no library edit.**

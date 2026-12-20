@@ -396,7 +396,9 @@ def expectedCensus : String :=
 -- 2026-12-14 (item 656): T 48 → 51 — `flowKeyOn_open` calls `flowKeyOpen_of_frames0` and `flowKeyStay_of_frames0`, `flowKeyOn_fold_s
 -- tep` calls `flowKey_fold_step` and `flow_fold_step`, `FramesKeyGap.framesFlowGap` calls both (StreamBridge):
 -- the key route joined to the frames' flow state.  Awaits the owner's approval.
-  "D=4 S=0 R=0 T=51 capstonesInT=2 rawElim=11"
+-- 2026-12-20 (item 775): T 51 → 53 — `flowKeyOnly_open` calls `flow_open_step`, `flowKeyOnly_fold_step` calls
+-- `flow_fold_step` (StreamBridge): the key-only flow collection in the fold.  Awaits the owner's approval.
+  "D=4 S=0 R=0 T=53 capstonesInT=2 rawElim=11"
 
 /-- The first ring: two in the library, two in the instruments that exhibit the
     defect.  `stream_anything` is item 236's free-maker and item 235 restates it;
@@ -452,6 +454,8 @@ def expectedTrans : List Name :=
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowFrames_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOn_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOn_open,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOnly_fold_step,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOnly_open,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_entry,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_frames0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_keyEntry,

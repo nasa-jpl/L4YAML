@@ -202,7 +202,9 @@ def expectedBill : String :=
 -- 2026-12-18 (item 722): Tp 62 → 66, extra 18 → 22 — `directive_of_frames0` calls `directive_of_depth0`,
 -- `marker_of_frames0_run` calls `marker_of_depth0`; `FramesGap.gap` and `FramesColonGap.framesKeyGap` call
 -- them: the `%` step and the `---` behind a directive run off the frames' state.  Awaits the owner's approval.
-  "Dp=12 Sp=0 Tp=66 T=51 shared=44 extra=22 capstonesInTp=2"
+-- 2026-12-20 (item 775): Tp 66 → 68, T 51 → 53, shared 44 → 46 — `flowKeyOnly_open`, `flowKeyOnly_fold_step`
+-- (StreamBridge): the key-only flow collection in the fold.  Awaits the owner's approval.
+  "Dp=12 Sp=0 Tp=68 T=53 shared=46 extra=22 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and
