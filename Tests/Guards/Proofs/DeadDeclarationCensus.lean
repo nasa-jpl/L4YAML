@@ -377,10 +377,16 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `walkKept_of_flow_step`): population +22 (thm +20, def +2), unreached +22, A-campaign +7, D-test-only +15.
 -- 2026-12-19 (item 737): `not_propLast_docStart`, `not_propLast_scanValue` (StreamBridge): population +2
 -- (thm +2), unreached +2, A-campaign +2.
--- The explicit-value guard, its Decidable instance and the bridge are added.
--- The named constructor test spends the bridge; the orphan and roster pins stay fixed.
+-- 2026-12-19 (item 741): `walk_of_dash_last`, `levelsOf_head_seq` (StreamBridge): population +2
+-- (thm +2), unreached +2, A-campaign +2.
+-- 2026-12-19 (item 743): `colon_of_landing`, `colonOpen_of_park` (StreamBridge): population +2
+-- (thm +2), unreached +2, A-campaign +2.
+-- 2026-12-19 (item 745): `StayTop`, `walkShut_question`, `levelsOf_stayTop` (StreamBridge):
+-- population +3 (thm +2, def +1), unreached +3, A-campaign +3.
+-- 2026-12-19 (item 747): `KeyKept`, `KeyKept.clearKey` (StreamBridge): population +2 (thm +1,
+-- def +1), unreached +2, A-campaign +2.
 def expectedDeadCensus : String :=
-  "population=14861 thm=10787 def=2668 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6498 thm=4650 A-campaign=1657 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
+  "population=14870 thm=10794 def=2670 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6507 thm=4657 A-campaign=1666 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
