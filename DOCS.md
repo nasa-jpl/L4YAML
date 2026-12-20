@@ -62687,11 +62687,11 @@ The 18: `content:` at or left of the top level, a property no key's state is beh
 | P3 | accepted stops are item 753's shapes | HELD |
 | P4 | none accepted at length 4 | HELD (pinned) |
 
-**Gates.**  GATES_PLACEHOLDER
+**Gates.**  `lake build` exit 0, 2676 jobs.  No pin outside the test file moved; in it `P757`'s four `tally` rows (length 4) and one row guard are new.  No declaration in the library: no axiom census.  adversarialinstantiation 65610/65610, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **Not done.**  No lemma.  The 18 are not proved unreachable; the 6 are not proved refused.  The reading is by label: two conjuncts under one label are not told apart.
 
-**NEXT — the later refusal, once.**  (1) `a⏎a:`: the content step whose key's side the walk cannot clear and whose `:` the scanner refuses — the statement "a successful scan's content step on a line after a finished node, at or left of …, is followed by no `:` on its line" found, stated over `ScanPrefix` and one further successful step, and proved: item 759.  It is the most frequent stop (2,117 of 4,664 refused) and the shape of the other five.  (2) The 18, in the order their arms are read.  (3) The shapes.
+**NEXT — the later refusal, once.**  (1) `a⏎a:`: the content step whose key's side the walk cannot clear and whose `:` the scanner refuses — `KeyOwed`'s side `s'.line ≠ s_prep.line` (a node over a line break) PAID where it can be: `ColonKey` is asked only at a `:` whose own step succeeds, and `colon_key_line` puts that `:`'s key on its line, so the side may owe nothing at all: item 759.  It is the most frequent stop (2,117 of 4,664 refused) and the shape of the other five.  (2) The 18, in the order their arms are read.  (3) The shapes.
 
 ### Item 758 (2026-12-19)
 
