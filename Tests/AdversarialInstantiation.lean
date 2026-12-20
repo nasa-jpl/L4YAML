@@ -37184,7 +37184,7 @@ example {sp : SurfPos} {sc s_prep s' : ScannerState}
     (hT : TFrames0 sp sc) (h0 : sc.flowLevel = 0)
     (hp : scanNextToken_preprocess sc = .ok (some (s_prep, '&'))) (hc : ContentStep s_prep s' '&')
     (h_ok : scanNextToken sc = .ok (some s')) (hn : ¬ KeyOwed sp sc s_prep s' '&') : PropKey sp s' :=
-  (keyAt_of_content hT h0 hp hc h_ok).resolve_right hn
+  (keyAt_of_content hT h0 hp hc h_ok).resolve_right fun h => h.elim hn fun hm => hm.1 rfl
 /-- `PropColonKey` is read at the `:` as `ColonKey`. -/
 example {sp : SurfPos} {sc : ScannerState} (h : PropColonKey sp sc) : ColonKey sp sc := h.colonKey
 def propLastB (sc : ScannerState) : Bool :=
@@ -37950,7 +37950,10 @@ def BlockObl (input : String) (sc s' : ScannerState) : Prop :=
 `KeyOwed` refuted (`clearB`, `compactClearB`), or (item 725) `PropOwed` refuted behind a property. -/
 def keyOkB (s p t : ScannerState) (c : Char) : Bool :=
   t.simpleKeyAllowed || !keyColonB t ||
-    (P278.clearB s p t c || P285.compactClearB s p t c) || (P278.propB s && P281.propClearB s p t c)
+    (P278.clearB s p t c || P285.compactClearB s p t c ||
+      -- item 759: a body over a line break whose key was saved at its start
+      (c != '&' && c != '*' && c != '!' && c != '|' && c != '>' && p.simpleKeyAllowed && t.line != p.line)) ||
+    (P278.propB s && P281.propClearB s p t c)
 
 /-- `PropAheadFree`, decided (item 725): the last token no property, or the next step's key allowed,
 `PropOwed` at it, or no `:` handed behind it. -/
@@ -38051,9 +38054,12 @@ lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some 
         rcases hk with ((hk | hk) | hk) | ⟨hpl, hk⟩
         · rw [hk] at ha; cases ha
         · exact .inr (colonKey_of_noColon hk)
-        · rcases hk with hk | hk
+        · rcases hk with (hk | hk) | hk
           · exact absurd hO (P278.clear_sound hp hk)
           · exact absurd hO (P285.compactClear_sound hp hk)
+          · simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at hk
+            obtain ⟨⟨⟨⟨⟨⟨k1, k2⟩, k3⟩, k4⟩, k5⟩, k6⟩, k7⟩ := hk
+            exact absurd hO (MultiLineBody.not_keyOwed ⟨k1, k2, k3, k6, k7⟩ k4 k5)
         · exact absurd (hPO (P278.prop_iff.mpr hpl)) (P281.propClear_sound hk)
       · cases h
     · split at h
@@ -39016,20 +39022,24 @@ def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
           m := m.map fun e => if e.1 == l then (l, e.2.1 + (if acc then 1 else 0), e.2.2 + (if acc then 0 else 1)) else e
         | none => m := m ++ [(l, (if acc then 1 else 0), (if acc then 0 else 1))]
   return m
--- up to 4 characters: three labels fire, each only in scans refused later
+-- up to 4 characters: three labels fire, each only in scans refused later (item 757: `content: the
+-- key's side` 16 / 15 / 27 / 15; item 759 pays the body over a line break: 8 / 6 / 10 / 8)
 #guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] ==
-  [("flow open: under the floor or behind a tab", 0, 46), ("content: the key's side", 0, 16),
+  [("flow open: under the floor or behind a tab", 0, 46), ("content: the key's side", 0, 8),
    ("content: property or alias", 0, 15)]
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] ==
-  [("flow open: under the floor or behind a tab", 0, 31), ("content: the key's side", 0, 15)]
-#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == [("content: the key's side", 0, 27)]
+  [("flow open: under the floor or behind a tab", 0, 31), ("content: the key's side", 0, 6)]
+#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == [("content: the key's side", 0, 10)]
 #guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] ==
-  [("content: property or alias", 0, 94), ("content: the key's side", 0, 15)]
+  [("content: property or alias", 0, 94), ("content: the key's side", 0, 8)]
 -- one row per later-refusal label, with the step that refuses it: the walk stops before the scanner does
-#guard [(":\n[", "flow open: under the floor or behind a tab"), ("a\na:", "content: the key's side"),
+#guard [(":\n[", "flow open: under the floor or behind a tab"),
   (":\n&a", "content: property or alias"), (": a\n[", "flow open: behind a finished node"),
   (": a\n!", "content: behind a finished node")].all
     fun (r, l) => !(scan r).toOption.isSome && (stopsAll r).contains l
+-- item 759: a body over a line break keys no `:` (`colonKey_of_multiline`): the walk passes `a⏎a:`'s
+-- scalar, and the scanner refuses the `:`
+#guard (stopsAll "a\na:").isEmpty && !(scan "a\na:").toOption.isSome
 end P757
 
 namespace P702

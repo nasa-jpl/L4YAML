@@ -62725,3 +62725,34 @@ What the refutations taught: item 756's chain went through the plain scalar firs
 **Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 757 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65610 of 65610; suiterunner 869 / 0 / 151; eventscore 347 / 358.  No declaration proved, so no axiom profile.
 
 **NEXT —** the class behind a block entry (`-⏎⇥a`: 390 of 1148, 688 of 784), before the class behind a `:`, because items 724 and 740 already give both sides of the `-`'s step on the seed.  State, on surface positions, the reading of a state one step behind the seed's block-entry `-` that is refused at the landing (the `-`, line ends, a tab stop at the `-`'s indentation), and that no member reads it; instantiate on the 390 and 260 inputs and on accepted neighbours (`-⏎ ⇥a`, `- ⏎  a`) before any proof.  Then the class behind a `:` (546), which first needs the `:` step on the seed with both ends.  The carriage-return classes (482 on item 736's inputs) wait on a grammar-side widening of the line break.
+
+### Item 759 (2026-12-19)
+
+**The body over a line break PAID for every input (`colonKey_of_multiline`, `dispatchContent_key_pos`, `line_le_of_corr`; `MultiLineBody`; `KeyOwed` restated: its line side carries the key not saved at the body's start, its three residue sides the one-line node): `a⏎a:`'s scalar owes no key's state.  The first of the six later-refusal stops — and it needed no later refusal.**
+
+**The mandate.**  Item 757's NEXT (1): "`a⏎a:`: … `KeyOwed`'s side `s'.line ≠ s_prep.line` (a node over a line break) PAID where it can be: `ColonKey` is asked only at a `:` whose own step succeeds, and `colon_key_line` puts that `:`'s key on its line, so the side may owe nothing at all: item 759."
+
+**Predictions.**  P1: `ColonKey sp s'` holds behind every body over a line break whose key the preprocess saved at its start, with no premise on the rest of the scan: at a later `:` the key is the `:`'s own, impossible, cleared by a pending `?`, or — inherited — on an earlier line than the `:`, which `colon_key_line` forbids to a `:` whose step succeeds.  P2: it needs one new scanner fact, that a body's dispatch leaves a possible saved key's position.  P3: `KeyOwed` has to be restated, not only narrowed: a body over a line break may also stand on a residue side, and the gap asks the key's state wherever `KeyOwed` holds.  P4: `content: the key's side` drops by about half in `P757.tally` (the `a⏎a:` family), not to 0.  P5: dead census +5 or +6; `DispatchPrice` moves.
+
+**What is built.**  `dispatchContent_key_pos`: a dispatch of a body (`c ≠ '&'`, `'*'`, `'!'`) that leaves the saved key possible leaves its position (the three scalar scans keep `simpleKey`, the quoted ones up to `endLine`; a block scalar clears it).  `line_le_of_corr`: a later cursor of one input stands on no earlier line.  `colonKey_of_multiline`: off `ScannerSurfCorr sc`, the step, `s_prep.simpleKeyAllowed = true` and `s'.line ≠ s_prep.line`, `ColonKey sp_start s'` — for every input, with no frames.  `MultiLineBody s_prep s' c` names the case; `keyAt_of_content` hands it as a third side, and `colonKey_of_content` / `propColonKey_of_content` pay it.  `KeyOwed`: the side `s'.line ≠ s_prep.line` now carries `s_prep.simpleKeyAllowed = false ∨ c = '&' ∨ c = '!'`, and the three residue sides carry `s'.line = s_prep.line` (they were only ever produced there), so `MultiLineBody.not_keyOwed` refutes the whole of it off a `|` / `>`.  No scanner change; `MultiLineBody` reads two states.
+
+**The reading.**  `P757.tally`, length 4, `content: the key's side` in refused scans: 16 / 15 / 27 / 15 → 8 / 6 / 10 / 8 (P4 HELD).  What is left there: `: a:` (a key on a `:` park's line, refused at its `:`) and `-⏎a:` (a key at column 0 under a `-`, refused at its `:`).  `P757.stopsAll "a⏎a:"` is empty: the walk now goes as far as the scanner does.  `P287.g1` 624; `P739.tally` unchanged.
+
+**What it says about the six.**  This stop was classed "refuted by a later refusal" because the walk stopped a step before the scanner did.  It was not owed a refusal: the obligation is conditional on the `:`'s own step, and that step is where the scanner refuses.  The same may hold of `: a:` and `-⏎a:`; it does not hold of the two `flow open` stops or of `content: property or alias`, whose obligations (`TFrames0`, the frames) are asked unconditionally at the step itself.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | `ColonKey` with no premise on the rest of the scan | HELD |
+| P2 | one new scanner fact | HELD (`dispatchContent_key_pos`) |
+| P3 | `KeyOwed` restated | HELD |
+| P4 | about half, not 0 | HELD |
+| P5 | dead census +5 or +6; `DispatchPrice` moves | see Gates |
+
+**Gates.**  GATES_PLACEHOLDER
+
+**Not done.**  A body over a line break whose key was not saved at its start (`s_prep.simpleKeyAllowed = false`).  `: a:`, `-⏎a:`.  The other five later-refusal stops; the 18; the 7 shapes.  No statement over all inputs.
+
+**NEXT — the key's side, the rest.**  (1) `: a:` and `-⏎a:` read the same way (is the obligation conditional on the step that refuses?), and PAID if so: item 761.  (2) `flow open: under the floor` (`:⏎[`): the frames at a bracket at a mapping level's column, which is both a later refusal and the shape `:⏎[]:`.  (3) The 18.
+
