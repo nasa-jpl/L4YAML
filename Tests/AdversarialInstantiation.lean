@@ -51614,6 +51614,310 @@ def testScanFuel (state : IO.Ref TestCollector) : IO Unit := do
   check state "P792 G2 out of fuel at fuel 0 on each named input, at bytes + 1 on none" P792.g2
   check state "P792 G3 out of fuel at fuel 1 and 2 by input" P792.g3
 end P792Test
+
+/-! Item 794: the invariant along a member's scan STATED and tested, not proved.  If `P794.Inv` held it would
+pay the 34 `ScansAt k` with `k` not in `P794.refuted` and not paid by items 788 and 792; the six of `refuted`
+are refuted (`not_scansAt_*`: a refused member each, the refusal by one `native_decide`), so they need another
+statement. -/
+namespace P794
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.CouplingBridge
+lemma eofC (col : Nat) : SSLComments ⟨[], col⟩ ⟨[], col⟩ :=
+  .withComment _ _ _ (.noSep _ _ (.eof col)) (.nil _)
+def d3 : List Char := ['-', '-', '-']
+/-- ` -⏎`: a block sequence at one space with one empty entry. -/
+lemma seqNode (rest : List Char) : TBlockNode 0 .blockIn ⟨' ' :: '-' :: '\n' :: rest, 0⟩ ⟨rest, 0⟩ [] := by
+  have := TBlockNode.blockSeq 0 .blockIn 1 _ _ _ ⟨rest, 0⟩ [] [] (.none _) (.startOfLine _ _ (.nil _))
+    (.single 1 _ ⟨'-' :: '\n' :: rest, 1⟩ ⟨'\n' :: rest, 2⟩ ⟨rest, 0⟩ _ []
+      (.succ 0 _ 0 _ (.zero _)) (GLit.mk _ 1)
+      (fun _ hg => by cases hg with | mk _ _ _ hp => exact absurd hp (by unfold isNsChar; decide))
+      (.empty 1 .blockIn _ _ (.withComment _ ⟨rest, 0⟩ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 2))) (.nil _))))
+  simpa using this
+
+lemma freeSeq (rest : List Char) : SForbiddenFree ⟨' ' :: '-' :: '\n' :: rest, 0⟩ ⟨rest, 0⟩ := by
+  intro pre post hs hlt hl hf
+  simp only [List.length_cons] at hlt
+  match pre, hs, hlt, hl with
+  | [], hs, _, _ => simp at hs; subst hs; cases hf <;> simp_all
+  | [_], hs, _, hl =>
+    simp at hs
+    rcases hl with ⟨h, _⟩ | ⟨b, hb, hbr⟩
+    · cases h
+    · simp at hb; subst hb; rw [← hs.1] at hbr
+      exact absurd hbr (by unfold isLineBreakProp; decide)
+  | [_, _], hs, _, hl =>
+    simp at hs
+    rcases hl with ⟨h, _⟩ | ⟨b, hb, hbr⟩
+    · cases h
+    · simp at hb; subst hb; rw [← hs.2.1] at hbr
+      exact absurd hbr (by unfold isLineBreakProp; decide)
+  | _ :: _ :: _ :: _, _, hlt, _ => simp at hlt; omega
+
+/-- ` -⏎---`: a sequence at one space, then an explicit empty document. -/
+lemma traceOf_seqDashes : TraceOf " -\n---" [Event.beginDocument] := by
+  have := TLYamlStream.implicitContinue ⟨[' ', '-', '\n', '-', '-', '-'], 0⟩ ⟨['-', '-', '-'], 0⟩ _
+    ⟨[], 3⟩ ⟨[], 3⟩ [] [Event.beginDocument] []
+    (by simpa using (TLYamlStream.single _ _ _ _ [] [] (.comments _ _ (.nil _))
+      (.some _ _ _ (.bare _ _ _ (.mk _ _ _ (seqNode _) (freeSeq _)))) (.nil _)))
+    (.nil _)
+    (.some _ _ _ (TLExplicitDocument.withContent _ ⟨[], 3⟩ _ []
+      (SCDirectivesEnd.mk [])
+      (TAlt.right _ _ _ (TSeq.mk _ ⟨[], 3⟩ _ [] [] ⟨GEps.mk _, rfl⟩ ⟨eofC 3, rfl⟩))))
+    (.nil _)
+  exact ⟨RootBlockIndent.other (by decide), 3, by simpa using this⟩
+
+lemma member_seqDashes : ExactSurfaceLanguage " -\n---" ∧ TraceWellFormed " -\n---" :=
+  ⟨⟨_, traceOf_seqDashes⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+
+/-- `|⏎ ⏎x`: a literal at content indent 0 whose two text lines are ` ` and `x`. -/
+lemma litNode : TBlockNode 0 .blockIn ⟨['|', '\n', ' ', '\n', 'x'], 0⟩ ⟨[], 1⟩ [] :=
+  .blockLiteral 0 .blockIn _ _ _ _ [] (.inline 0 _ _ (.startOfLine _)) (.none _)
+    (by first | exact .of_same | exact .of_succ | decide)
+    (.mk 0 0 _ 0 ⟨[' ', '\n', 'x'], 0⟩ _
+      (.mk _ _ _ (.left _ _ (.mk _ _ _ (.empty _) (.empty _)))
+        (.noSep _ _ (.break _ _ (SBBreak.lf _ 1))))
+      (SLLiteralContent.mk 0 _ ⟨[], 1⟩ ⟨[], 1⟩ ⟨[], 1⟩ ⟨[], 1⟩ _
+        (.some _ _ (.mk _ ⟨['\n', 'x'], 1⟩ _
+          (SLNbLiteralText.mk 0 _ _ _ (.nil _)
+            (.mk _ _ _ (.zero _) (GPlus.mk _ _ _ (GChar.mk ' ' _ 0 (by unfold isNbChar; decide)) (.nil _)))
+            (fun _ hg => by cases hg with | mk _ _ _ hp => exact absurd hp (by unfold isNbChar; decide)))
+          (.cons _ ⟨[], 1⟩ _
+            (SBNbLiteralNext.mk 0 _ ⟨['x'], 0⟩ _ (SBBreak.lf _ 1)
+              (SLNbLiteralText.mk 0 _ _ _ (.nil _)
+                (.mk _ _ _ (.zero _) (GPlus.mk _ _ _ (GChar.mk 'x' _ 0 (by unfold isNbChar; decide)) (.nil _)))
+                (fun _ hg => by cases hg)))
+            (.nil _))))
+        (.none _) (.nil _) (.none _) (.none _)))
+
+/-- `?⏎ :`: a block `?` whose key is the mapping ` :` at one space. -/
+lemma qNode : TBlockNode 0 .blockIn ⟨['?', '\n', ' ', ':'], 0⟩ ⟨[], 2⟩ [] := by
+  have := TBlockNode.blockMap 0 .blockIn 0 _ _ _ ⟨[], 2⟩ [] [] (.none _) (.startOfLine _ _ (.nil _))
+    (.single 0 _ _ _ [] (.zero _)
+      (.explicitEmpty 0 _ ⟨['\n', ' ', ':'], 1⟩ _ [] (GLit.mk _ 0) (by decide)
+        (.node 0 .blockOut _ _ []
+          (by simpa using (TBlockNode.blockMap 1 .blockOut 0 _ _ ⟨[' ', ':'], 0⟩ ⟨[], 2⟩ [] [] (.none _)
+            (.withComment _ _ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 1))) (.nil _))
+            (.single 1 _ ⟨[':'], 1⟩ _ [] (.succ 0 _ 0 _ (.zero _))
+              (.emptyKeyEmpty 1 _ ⟨[], 2⟩ _ (GLit.mk _ 1) (eofC 2))))))))
+  simpa using this
+
+/-- `[a⏎:]`: a flow sequence whose one entry is the pair of `a` and nothing, the `:` on the next line. -/
+lemma fNode : TBlockNode 0 .blockIn ⟨['[', 'a', '\n', ':', ']'], 0⟩ ⟨[], 2⟩ [] :=
+  .flowInBlock 0 .blockIn _ _ ⟨[], 2⟩ _ [] (.inline 0 _ _ (.startOfLine _))
+    (by first | exact .of_same | exact .of_succ | decide)
+    (.content 0 .flowOut _ _ [] (.flowSeq 0 .flowOut _ _ []
+      (.nonempty 0 .flowOut _ ⟨['a', '\n', ':', ']'], 1⟩ _ ⟨[']'], 1⟩ _ [] (GLit.mk _ 0) (.none _)
+        (.single 0 .flowIn _ ⟨[']'], 1⟩ _ []
+          (by simpa using (TFlowSeqEntry.pairEmpty 0 .flowIn _ ⟨['\n', ':', ']'], 2⟩ ⟨[':', ']'], 0⟩ ⟨[']'], 1⟩ []
+            (.content 0 .flowIn _ _ [] (.plain 0 .flowIn _ _
+              (SNsPlainMultiLine.mk 0 .flowIn _ _ _
+                (SNsPlainOneLine.mk .flowIn _ _ _
+                  (SNsPlainFirst.nonIndicator .flowIn 'a' _ 1 (by unfold isNsPlainSafe isNsChar isFlowIndicatorProp; decide)
+                    (by unfold isIndicatorProp; decide)) (.nil _))
+                (.nil _))))
+            (.some _ _ (.commented 0 _ ⟨[':', ']'], 0⟩ _
+              (.withComment _ _ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 2))) (.nil _))
+              (SFlowLinePrefix.mk 0 _ _ _ (.zero _) (.none _))))
+            (GLit.mk _ 0)))
+          (.none _))
+        (GLit.mk _ 1))))
+    (eofC 2)
+
+lemma streamOf {cs : List Char} {col : Nat} (h : TBlockNode 0 .blockIn ⟨cs, 0⟩ ⟨[], col⟩ [])
+    (hf : noTriple cs = true) : TLYamlStream ⟨cs, 0⟩ ⟨[], col⟩ [] := by
+  have := TLYamlStream.single ⟨cs, 0⟩ ⟨cs, 0⟩ ⟨[], col⟩ ⟨[], col⟩ [] [] (.comments _ _ (.nil _))
+    (.some _ _ _ (.bare _ _ _ (.mk _ _ _ h (free_of_noTriple hf)))) (.nil _)
+  simpa using this
+
+private lemma autoHeader {input : String} {c : Char} {rest : List Char}
+    (h : input.toList = c :: '\n' :: rest) : RootBlockIndent input := by
+  intro a b body line tab chomp d k mark hi
+  rw [h] at mark
+  have noDigit : ∀ {s : SurfPos}, L4YAML.Proofs.Acceptance.IndentOk (some d)
+      ⟨'\n' :: rest, 1⟩ s → False := by
+    intro s hd
+    cases hd with
+    | digit _ _ _ lo _ => exact (by decide : ¬ ('1' ≤ '\n')) lo
+  have atBreak : a = ⟨'\n' :: rest, 1⟩ := by
+    rcases mark with hm | hm <;> cases hm <;> rfl
+  subst a
+  cases hi with
+  | indentFirst _ _ _ _ _ hd _ => exact (noDigit hd).elim
+  | chompFirst _ _ _ _ _ hc hd => cases hc; exact (noDigit hd).elim
+
+lemma member_lit : ExactSurfaceLanguage "|\n \nx" ∧ TraceWellFormed "|\n \nx" :=
+  ⟨⟨_, autoHeader (c := '|') (rest := [' ', '\n', 'x']) (by decide), 1, streamOf litNode (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+lemma member_q : ExactSurfaceLanguage "?\n :" ∧ TraceWellFormed "?\n :" :=
+  ⟨⟨_, RootBlockIndent.other (by decide), 2, streamOf qNode (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+lemma member_f : ExactSurfaceLanguage "[a\n:]" ∧ TraceWellFormed "[a\n:]" :=
+  ⟨⟨_, RootBlockIndent.other (by decide), 2, streamOf fNode (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+/-- `- |⏎` before a rest: a sequence entry holding an empty literal. -/
+lemma tabNode : TBlockNode 0 .blockIn ⟨['-', ' ', '|', '\n', '\t'], 0⟩ ⟨['\t'], 0⟩ [] := by
+  have := TBlockNode.blockSeq 0 .blockIn 0 _ _ _ ⟨['\t'], 0⟩ [] [] (.none _) (.startOfLine _ _ (.nil _))
+    (.single 0 _ _ ⟨[' ', '|', '\n', '\t'], 1⟩ ⟨['\t'], 0⟩ _ [] (.zero _) (GLit.mk _ 0)
+      (fun _ hg => by cases hg with | mk _ _ _ hp => exact absurd hp (by unfold isNsChar; decide))
+      (.node 0 .blockIn _ _ []
+        (.blockLiteral 1 .blockIn _ ⟨['|', '\n', '\t'], 2⟩ _ _ []
+          (.inline 1 _ _ (.whites _ _ (.mk _ _ _ (.space _ 1) (.nil _)))) (.none _) .of_succ
+          (.mk 1 0 _ 2 ⟨['\t'], 0⟩ _
+            (.mk _ _ _ (.left _ _ (.mk _ _ _ (.empty _) (.empty _)))
+              (.noSep _ _ (.break _ _ (SBBreak.lf _ 3))))
+            (SLLiteralContent.mk 1 _ _ _ _ _ _ (.none _) (.none _) (.nil _) (.none _) (.none _))))))
+  simpa using this
+
+lemma traceOf_tab : TraceOf "- |\n\t" [] := by
+  have := TLYamlStream.implicitContinue ⟨['-', ' ', '|', '\n', '\t'], 0⟩ ⟨['\t'], 0⟩ ⟨[], 1⟩ ⟨[], 1⟩ ⟨[], 1⟩ [] [] []
+    (by simpa using (TLYamlStream.single _ _ _ _ [] [] (.comments _ _ (.nil _))
+      (.some _ _ _ (.bare _ _ _ (.mk _ _ _ tabNode
+        (free_of_noTriple (by decide))))) (.nil _)))
+    (.cons _ ⟨[], 1⟩ _ (.mk _ ⟨[], 1⟩ _ _ (.whites _ _ (.mk _ _ _ (.tab _ 0) (.nil _))) (.none _) (.eof 1)) (.nil _))
+    (.none _) (.nil _)
+  exact ⟨RootBlockIndent.other (by decide), 1, by simpa using this⟩
+
+lemma member_tab : ExactSurfaceLanguage "- |\n\t" ∧ TraceWellFormed "- |\n\t" :=
+  ⟨⟨_, traceOf_tab⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+/-- `>⏎ #⏎-`: a folded scalar at content indent 0 whose two text lines are ` #` and `-`. -/
+lemma foldNode : TBlockNode 0 .blockIn ⟨['>', '\n', ' ', '#', '\n', '-'], 0⟩ ⟨[], 1⟩ [] :=
+  .blockFolded 0 .blockIn _ _ _ _ [] (.inline 0 _ _ (.startOfLine _)) (.none _)
+    (by first | exact .of_same | exact .of_succ | decide)
+    (.mk 0 0 _ 0 ⟨[' ', '#', '\n', '-'], 0⟩ _
+      (.mk _ _ _ (.left _ _ (.mk _ _ _ (.empty _) (.empty _)))
+        (.noSep _ _ (.break _ _ (SBBreak.lf _ 1))))
+      (SLLiteralContent.mk 0 _ ⟨[], 1⟩ ⟨[], 1⟩ ⟨[], 1⟩ ⟨[], 1⟩ _
+        (.some _ _ (.mk _ ⟨['\n', '-'], 2⟩ _
+          (SLNbLiteralText.mk 0 _ _ _ (.nil _)
+            (.mk _ _ _ (.zero _) (GPlus.mk _ ⟨['#', '\n', '-'], 1⟩ _ (GChar.mk ' ' _ 0 (by unfold isNbChar; decide))
+              (.cons _ ⟨['\n', '-'], 2⟩ _ (GChar.mk '#' _ 1 (by unfold isNbChar; decide)) (.nil _))))
+            (fun _ hg => by cases hg with | mk _ _ _ hp => exact absurd hp (by unfold isNbChar; decide)))
+          (.cons _ ⟨[], 1⟩ _
+            (SBNbLiteralNext.mk 0 _ ⟨['-'], 0⟩ _ (SBBreak.lf _ 2)
+              (SLNbLiteralText.mk 0 _ _ _ (.nil _)
+                (.mk _ _ _ (.zero _) (GPlus.mk _ _ _ (GChar.mk '-' _ 0 (by unfold isNbChar; decide)) (.nil _)))
+                (fun _ hg => by cases hg)))
+            (.nil _))))
+        (.none _) (.nil _) (.none _) (.none _)))
+lemma member_fold : ExactSurfaceLanguage ">\n #\n-" ∧ TraceWellFormed ">\n #\n-" :=
+  ⟨⟨_, autoHeader (c := '>') (rest := [' ', '#', '\n', '-']) (by decide), 1, streamOf foldNode (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+/-- the constructors with a member `scan` refuses -/
+def refuted : List Nat := [0, 30, 35, 36, 40, 42]
+/-- what `scanLoop` checks when the scan ends -/
+def finish (s : ScannerState) : Except ScanError Unit :=
+  if s.flowLevel > 0 then .error (.unterminatedFlowCollection '[' s.line)
+  else if s.directivesPresent then .error (.directiveWithoutDocument s.line)
+  else match scanLoop_checkDanglingNode s with
+    | .error e => .error e
+    | .ok _ => scanLoop_checkFlowValueIndent s
+/-- a refusal at a state: of its step, or of the end's checks -/
+def Refused (s : ScannerState) (e : ScanError) : Prop :=
+  scanNextToken s = .error e ∨ (scanNextToken s = .ok none ∧ finish s = .error e)
+/-- The invariant, not proved: each state of a member's scan is at a position of the library's tie, and a
+refusal there is one of `refuted`. -/
+def Inv : Prop := ∀ i, ExactSurfaceLanguage i ∧ TraceWellFormed i → ∀ s, P711.Reach (P711.seed i) s →
+  (∃ sp, ScannerSurfCorr s sp) ∧ (Depth0 ⟨i.toList, 0⟩ s ∨ FlowInv ⟨i.toList, 0⟩ s) ∧
+    ∀ e, Refused s e → e.ctorIdx ∈ refuted
+/-- what `Inv` is meant to pay, not proved -/
+def Pays : Prop := Inv → ∀ k, k ∉ refuted → P260.ScansAt k
+
+/-- the states from the seed, and the refusal's constructor (of a step or of the end) -/
+def walk (i : String) : List ScannerState × Option Nat × Bool := Id.run do
+  let mut s := P711.seed i; let mut acc := [s]
+  for _ in [0 : 4 * (i.utf8ByteSize + 1)] do
+    match scanNextToken s with
+    | .ok (some s') => s := s'; acc := s' :: acc
+    | .ok none => return (acc.reverse, match finish s with | .error e => (some e.ctorIdx, true) | .ok _ => (none, false))
+    | .error e => return (acc.reverse, some e.ctorIdx, false)
+  return (acc.reverse, none, false)
+/-- column and line of the prefix of `n` bytes; a leading byte-order mark is not counted when `bom` -/
+def colLine (bom : Bool) (i : String) (n : Nat) : Option (Nat × Nat) := Id.run do
+  let mut b := 0; let mut col := 0; let mut line := 0; let mut prev := ' '
+  for c in i.toList do
+    if b == n then return some (col, line)
+    b := b + c.utf8Size
+    if bom && b == 3 && c == '\uFEFF' then continue
+    if c == '\n' then
+      if prev != '\r' then line := line + 1
+      col := 0
+    else if c == '\r' then
+      line := line + 1
+      col := 0
+    else col := col + 1
+    prev := c
+  return if b == n then some (col, line) else none
+/-- the twin of `ScannerSurfCorr`'s offset, column and line -/
+def tiedB (bom : Bool) (i : String) (s : ScannerState) : Bool :=
+  match colLine bom i s.offset with
+  | some (c, l) => s.col == c && s.line == l && s.inputEnd == i.utf8ByteSize
+  | none => false
+def scanIdx (i : String) : Option Nat := match scan i with | .error e => some e.ctorIdx | .ok _ => none
+/-- over rows: states, states not tied, not tied counting the mark, scans whose refusal is not the walk's,
+refusals at the seed, at a later step, at the end; refusals by constructor -/
+def tally (rows : List String) : List Nat × List (Nat × Nat) := Id.run do
+  let mut n := 0; let mut bad := 0; let mut bad0 := 0; let mut mis := 0
+  let mut z := 0; let mut m := 0; let mut f := 0; let mut t : Array Nat := Array.replicate 47 0
+  for i in rows do
+    let (ss, e, fin) := walk i
+    n := n + ss.length
+    bad := bad + (ss.filter fun s => !tiedB true i s).length
+    bad0 := bad0 + (ss.filter fun s => !tiedB false i s).length
+    if e != scanIdx i then mis := mis + 1
+    match e with
+    | some k =>
+      t := t.modify k (· + 1)
+      if fin then f := f + 1 else if ss.length == 1 then z := z + 1 else m := m + 1
+    | none => pure ()
+  return ([n, bad, bad0, mis, z, m, f], (t.toList.zipIdx.filter (·.1 > 0)).map fun (c, k) => (k, c))
+/-- the six refused members, and item 660's four -/
+def members := ["- |\n\t", " -\n---", "[a\n:]", ">\n #\n-", "|\n \nx", "?\n :"]
+def old660 := ["\uFEFF\uFEFFa", "%YAML 1.2\n%YAML 1.2\n---", "&a\n&b", "%TAG\n---"]
+/-- empty, one token, nested, each token kind, carriage returns, tabs, the mark, directives -/
+def named := P792.named ++ ["- a", "? a\n: b", "{a: [b, {c: d}], e: f}", "&a b: *a", "!t 'q' : \"d\\n\"",
+  "%TAG !e! x\n--- !e!y z\n...\n--- >\n f\n", "a # c\n", "- - - a\n  - b\n- c", "\uFEFF- a\n\uFEFFb", "a\r\n\tb", "\ta",
+  "[", "%YAML 1.2\n"]
+/-! The six refutations: each `native_decide` proves only that `scan` refuses the input with that constructor. -/
+lemma not_scansAt_0 : ¬ P260.ScansAt 0 :=
+  P260.not_scansAt "- |\n\t" 0 (by native_decide) member_tab.1 member_tab.2
+lemma not_scansAt_30 : ¬ P260.ScansAt 30 :=
+  P260.not_scansAt " -\n---" 30 (by native_decide) member_seqDashes.1 member_seqDashes.2
+lemma not_scansAt_35 : ¬ P260.ScansAt 35 :=
+  P260.not_scansAt "[a\n:]" 35 (by native_decide) member_f.1 member_f.2
+lemma not_scansAt_36 : ¬ P260.ScansAt 36 :=
+  P260.not_scansAt ">\n #\n-" 36 (by native_decide) member_fold.1 member_fold.2
+lemma not_scansAt_40 : ¬ P260.ScansAt 40 :=
+  P260.not_scansAt "|\n \nx" 40 (by native_decide) member_lit.1 member_lit.2
+lemma not_scansAt_42 : ¬ P260.ScansAt 42 :=
+  P260.not_scansAt "?\n :" 42 (by native_decide) member_q.1 member_q.2
+def g1 : Bool := members.map scanIdx == [some 0, some 30, some 35, some 36, some 40, some 42]
+def g2 : Bool := old660.map scanIdx == [some 1, some 10, some 36, some 37]
+def sets := [P780.dashInputs, P780.npInputs, P758.inputs, P776.hashInputs, P778.markInputs, P786.crInputs,
+  P788.keyInputs, P788.flowInputs, named ++ members ++ old660]
+/-- states, and 0 not tied, 0 scans whose refusal is not the walk's -/
+def g3 : Bool := sets.map (fun r => let t := (tally r).1; (t[0]!, t[1]!, t[3]!)) ==
+  [(109301, 0, 0), (83690, 0, 0), (123174, 0, 0), (100940, 0, 0), (105639, 0, 0), (104789, 0, 0), (141275, 0, 0),
+   (128992, 0, 0), (139, 0, 0)]
+/-- the leading mark counted as a column: not tied on the set with it and on the named inputs -/
+def g4 : Bool := sets.map (fun r => (tally r).1[2]!) == [0, 12217, 0, 0, 0, 0, 0, 0, 8]
+/-- refusals at the seed, at a later step, at the end -/
+def g5 : Bool := sets.map (fun r => let t := (tally r).1; (t[4]!, t[5]!, t[6]!)) ==
+  [(7443, 4973, 2322), (33141, 18794, 396), (10653, 9593, 2241), (7546, 4147, 1077), (27, 674, 1366),
+   (6706, 4843, 2396), (0, 7488, 4161), (13965, 14713, 8568), (6, 8, 5)]
+/-- the constructors refused with on the nine sets -/
+def g6 : Bool := ((sets.flatMap fun r => (tally r).2.map (·.1)).eraseDups.mergeSort) ==
+  [0, 1, 10, 13, 15, 16, 20, 22, 24, 25, 26, 30, 32, 33, 34, 35, 36, 37, 40, 42]
+/-- the first three states of each named input are tied -/
+def g7 : Bool := (named ++ members ++ old660).all fun i => ((walk i).1.take 3).all (tiedB true i)
+end P794
+namespace P794Test
+def testScanInvariant (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P794 G1 the six members are refused with constructors 0, 30, 35, 36, 40, 42" P794.g1
+  check state "P794 G2 item 660's four inputs are refused with 1, 10, 36, 37" P794.g2
+  check state "P794 G3 nine sets: 0 states off the twin of the position, 0 scans whose refusal is not a step's or the end's" P794.g3
+  check state "P794 G4 the leading byte-order mark counted as a column: 12217 states off on its set, 8 on the named inputs" P794.g4
+  check state "P794 G5 refusals at the seed, at a later step and at the end, by set" P794.g5
+  check state "P794 G6 20 of the 47 constructors are refused with on the nine sets" P794.g6
+  check state "P794 G7 the first three states of each named input are on the twin" P794.g7
+end P794Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -52385,6 +52689,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P786Test.testScanCauseOnCharacters state
   P788Test.testScanRaised state
   P792Test.testScanFuel state
+  P794Test.testScanInvariant state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
