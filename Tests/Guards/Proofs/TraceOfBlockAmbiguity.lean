@@ -41,10 +41,10 @@ abbrev u4 : SurfPos := ⟨[], 2⟩
 
 /-- Reading A (the parser's): one bare document, plain scalar `a &x` folded over the break. -/
 lemma readPlain : TLYamlStream u0 u4 [] :=
-  .single u0 u0 u4 u4 [] [] (.nil _)
+  .single u0 u0 u4 u4 [] [] (.comments _ _ (.nil _))
     (.some _ _ _ (.bare _ _ _ (.mk _ _ _
       (.flowInBlock 0 .blockIn u0 u0 u4 u4 []
-        (.inline 0 _ _ (.startOfLine _))
+        (.inline 0 _ _ (.startOfLine _)) (by first | exact .of_same | exact .of_succ | decide)
         (.content 0 .flowOut u0 u4 [] (.plain 0 .flowOut u0 u4
           (SNsPlainMultiLine.mk 0 .flowOut u0 u1 u4
             (SNsPlainOneLine.mk .flowOut u0 u1 u1
@@ -66,7 +66,7 @@ lemma readPlain : TLYamlStream u0 u4 [] :=
 `TLExplicitDocument` since item 668, so it no longer follows `a` without a marker. -/
 lemma anchorNode : TBlockNode 0 .blockIn u2 u4 [Event.defineAnchor "x"] :=
   .flowInBlock 0 .blockIn u2 u2 u4 u4 [Event.defineAnchor "x"]
-    (.inline 0 _ _ (.startOfLine _))
+    (.inline 0 _ _ (.startOfLine _)) (by first | exact .of_same | exact .of_succ | decide)
     (.propsEmpty 0 .flowOut u2 u4 _
       (TCNsProperties.anchorFirst u2 u4 u4 [Event.defineAnchor "x"] []
         (And.intro
@@ -167,7 +167,7 @@ lemma readOneEntry : TBlockNode 0 .blockIn v0 vEnd [] :=
       (.implicitKeyNode 0 v0 v1 v2 vEnd [] [] keyA (GLit.mk _ 1)
         (.blockLiteral 1 .blockOut v2 v3 v3 vEnd []
           (.inline 1 _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _))))
-          (.none _) literalA)))
+          (.none _) (by first | exact .of_same | exact .of_succ | decide) literalA)))
 
 /-- Reading B: autodetected indent `m = 2`, content indent 3 — the second line is text, the
 third is not indented enough, so the content ENDS after the break (at `v10`).
@@ -195,7 +195,7 @@ lemma readOneEntryB : TBlockNode 0 .blockIn v0 v10 [] :=
       (.implicitKeyNode 0 v0 v1 v2 v10 [] [] keyA (GLit.mk _ 1)
         (.blockLiteral 1 .blockOut v2 v3 v3 v10 []
           (.inline 1 _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _))))
-          (.none _) literalB)))
+          (.none _) (by first | exact .of_same | exact .of_succ | decide) literalB)))
 
 private lemma keyAnchoredB : TImplicitKey v12 v16 [Event.defineAnchor "x"] :=
   .jsonKey v12 v16 v16 _
@@ -207,7 +207,7 @@ private lemma keyAnchoredB : TImplicitKey v12 v16 [Event.defineAnchor "x"] :=
             (gnot_anchor_of_head notAnchor_space))
           (by decide))
         (.none _))
-      (.whites _ _ (.mk _ _ _ (.space _ 4) (.nil _)))
+      (.whites _ _ (.mk _ _ _ (.space _ 4) (.nil _))) (by first | exact nofun | exact fun _ => .of_same | exact fun _ => .of_succ | decide)
       (.plain 0 .blockKey v15 v16
         (SNsPlainOneLine.mk .blockKey v15 v16 v16
           (SNsPlainFirst.nonIndicator .blockKey 'b' _ 5 nsc_b notInd_b) (.nil _))))
@@ -215,7 +215,7 @@ private lemma keyAnchoredB : TImplicitKey v12 v16 [Event.defineAnchor "x"] :=
 
 private lemma aliasValue (n : Nat) : TBlockNode n .blockOut v17 vEnd [Event.useAlias "x"] :=
   .flowInBlock n .blockOut v17 v18 vEnd vEnd _
-    (.inline n _ _ (.whites _ _ (.mk _ _ _ (.space _ 7) (.nil _))))
+    (.inline n _ _ (.whites _ _ (.mk _ _ _ (.space _ 7) (.nil _)))) (fun _ h => absurd h (by decide))
     (.alias n .flowOut v18 vEnd _
       (And.intro
         (SCNsAliasNode.mk _ 8 vEnd
@@ -234,7 +234,7 @@ lemma secondDoc : TBlockNode 0 .blockIn v10 vEnd [Event.defineAnchor "x", Event.
 
 private lemma streamOf {s' : SurfPos} {ev : List Event} (h : TBlockNode 0 .blockIn v0 s' ev) :
     TLYamlStream v0 s' ev := by
-  have := TLYamlStream.single v0 v0 s' s' ev [] (.nil _)
+  have := TLYamlStream.single v0 v0 s' s' ev [] (.comments _ _ (.nil _))
     (.some _ _ _ (.bare _ _ _ (.mk _ _ _ h freeOf))) (.nil _)
   simpa using this
 

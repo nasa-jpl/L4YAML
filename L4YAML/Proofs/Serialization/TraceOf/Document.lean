@@ -93,23 +93,25 @@ inductive TLDocumentSuffix : TRel where
 /-- Annotated `[211] l-yaml-stream` — the three grammar constructors of
 `SLYamlStream`, without `scannerDrop`.  `implicitContinue` (a document that follows one with no
 `...` between) takes an explicit document only, as `[211]` states; `SLYamlStream`'s twin still
-takes any document. -/
+takes any document.  A byte order mark is read at the stream's start only: `single` takes one
+`[202]`, the other two `l-comment*`.  This departs from YAML 1.2.2 `[202]`, `[211]` and §5.2 (a
+mark may start any document): a declared deviation, the scanner refusing a mark anywhere else. -/
 inductive TLYamlStream : TRel where
   | single (s s₁ s₂ s' : SurfPos) (e₁ e₂ : List Event) :
-      GStar SLDocumentPrefix s s₁ →
+      SLDocumentPrefix s s₁ →
       TOpt TLAnyDocument s₁ s₂ e₁ →
       TStar TLDocumentSuffix s₂ s' e₂ →
       TLYamlStream s s' (e₁ ++ e₂)
   | suffixContinue (s s₁ s₂ s₃ s₄ s' : SurfPos) (e₀ e₁ e₂ e₃ : List Event) :
       TLYamlStream s s₁ e₀ →
       TPlus TLDocumentSuffix s₁ s₂ e₁ →
-      GStar SLDocumentPrefix s₂ s₃ →
+      GStar SLComment s₂ s₃ →
       TOpt TLAnyDocument s₃ s₄ e₂ →
       TStar TLDocumentSuffix s₄ s' e₃ →
       TLYamlStream s s' (e₀ ++ e₁ ++ e₂ ++ e₃)
   | implicitContinue (s s₁ s₂ s₃ s' : SurfPos) (e₀ e₁ e₂ : List Event) :
       TLYamlStream s s₁ e₀ →
-      GStar SLDocumentPrefix s₁ s₂ →
+      GStar SLComment s₁ s₂ →
       TOpt TLExplicitDocument s₂ s₃ e₁ →
       TStar TLDocumentSuffix s₃ s' e₂ →
       TLYamlStream s s' (e₀ ++ e₁ ++ e₂)
@@ -125,7 +127,7 @@ def TraceWellFormed (input : String) : Prop :=
 
 /-- Rule 2, smallest instance: the empty stream has the empty trace. -/
 lemma traceOf_empty : TraceOf "" [] :=
-  ⟨0, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)⟩
+  ⟨0, .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _)⟩
 
 end
 
