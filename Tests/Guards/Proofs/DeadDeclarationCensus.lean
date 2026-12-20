@@ -403,8 +403,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `finishedLast_of_stayProp`, `contentPark_of_dangling`, `not_propLast_dispatchBlock`,
 -- `not_finishedLast_dispatchBlock` (StreamBridge): population +8 (thm +5, def +3), unreached +8,
 -- A-campaign +8.
+-- 2026-12-20 (item 771): `ParkClear` and its `Decidable` instance (StreamBridge): population +2 (def +2),
+-- unreached +2, A-campaign +2.
 def expectedDeadCensus : String :=
-  "population=14901 thm=10819 def=2676 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6531 thm=4678 A-campaign=1688 A-orphan=88 C-api=1244 D-test-only=529 B-roster=3070 thm=2810 cluster-roots=1449"
+  "population=14903 thm=10819 def=2678 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6533 thm=4678 A-campaign=1690 A-orphan=88 C-api=1244 D-test-only=529 B-roster=3070 thm=2810 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
