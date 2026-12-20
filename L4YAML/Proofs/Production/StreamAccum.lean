@@ -16779,69 +16779,6 @@ lemma runLineCrossPos?_push_body_onProp {ts : Array (Positioned YamlToken)}
     rw [hlast]
     simp only [hget, hp, hb, Bool.false_eq_true, ↓reduceIte, hloop, hq]
 
-/-- **A body pushed behind a property on an earlier line is the crossing** (item 751), where the
-    park's own block has none: `k: &x⏎a` reads the pushed body's position. -/
-lemma runLineCrossPos?_push_body_crossed {ts : Array (Positioned YamlToken)}
-    {p : Positioned YamlToken} {i : Nat}
-    (hb : p.val.isNodeBody = true)
-    (hprev : prevRealIdx? ts ts.size = some i)
-    (hiprop : ts[i]!.val.isNodeProperty = true)
-    (hline : ts[i]!.pos.line < p.pos.line)
-    (hpark : runLineCrossPos? ts = none) :
-    runLineCrossPos? (ts.push p) = some p.pos := by
-  have hph : (p.val == YamlToken.placeholder) = false := by
-    cases hv : p.val <;> simp_all [YamlToken.isNodeBody]
-  have hp : p.val.isNodeProperty = false := by
-    cases hv : p.val <;> simp_all [YamlToken.isNodeBody, YamlToken.isNodeProperty]
-  have hi : i < ts.size := prevRealIdx?_lt hprev
-  have hget : (ts.push p)[ts.size]! = p := by simp [Array.getElem_push]
-  have hlast : prevRealIdx? (ts.push p) (ts.push p).size = some ts.size := by
-    have hsz' : (ts.push p).size = ts.size + 1 := Array.size_push ..
-    rw [hsz']
-    show (if (ts.push p)[ts.size]!.val == .placeholder then
-            prevRealIdx? (ts.push p) ts.size else some ts.size) = some ts.size
-    rw [hget, hph]; rfl
-  have hpred : prevRealIdx? (ts.push p) ts.size = some i := by
-    rw [prevRealIdx?_push ts.size (by omega)]; exact hprev
-  have hloop : propsBlockLineCrossLoop (ts.push p) ts.size
-      = propsBlockLineCrossLoop ts (i + 1) := by
-    have hcongr : propsBlockLineCrossLoop (ts.push p) (i + 1)
-        = propsBlockLineCrossLoop ts (i + 1) :=
-      propsBlockLineCrossLoop_congr_below _ (fun j hj => push_getElem!_below j (by omega))
-    by_cases hii : i + 1 = ts.size
-    · rw [← hii]; exact hcongr
-    · have hgap : ∀ m, i < m → m < ts.size →
-          ((ts.push p)[m]!.val == YamlToken.placeholder) = true := by
-        intro m him hms
-        rw [push_getElem!_below m hms]
-        exact prevRealIdx?_gap hprev m him hms
-      rw [propsBlockLineCrossLoop_skip_gap ts.size (by omega) hgap]
-      exact hcongr
-  have hq : propsBlockLineCrossLoop ts (i + 1) = none := by
-    rw [← hpark]
-    unfold runLineCrossPos?
-    rw [hprev]
-    simp only [hiprop, ↓reduceIte]
-  unfold runLineCrossPos?
-  rw [hlast]
-  simp only [hget, hp, hb, Bool.false_eq_true, ↓reduceIte, hloop, hq, hpred,
-    push_getElem!_below i hi, hiprop, hline, Bool.true_and, decide_true]
-
-/-- Behind a property the trailing run starts at a property (item 751). -/
-lemma trailingNodeRun?_onProp_start {ts : Array (Positioned YamlToken)} {i : Nat}
-    (hprev : prevRealIdx? ts ts.size = some i)
-    (hiprop : ts[i]!.val.isNodeProperty = true) :
-    ∃ st pred, trailingNodeRun? ts = some (st, pred) ∧ ts[st]!.val.isNodeProperty = true := by
-  unfold trailingNodeRun?
-  rw [hprev]
-  simp only [hiprop, ↓reduceIte]
-  cases hj : prevRealIdx? ts i with
-  | none => exact ⟨i, _, rfl, hiprop⟩
-  | some j =>
-    by_cases hjp : ts[j]!.val.isNodeProperty = true
-    · exact ⟨j, prevRealIdx? ts j, by simp [hjp], hjp⟩
-    · exact ⟨i, prevRealIdx? ts i, by simp [hjp], hiprop⟩
-
 /-- **The property push can only ADD a crossing either** (item 182), and for
     the same reason: the block below the pushed property collapses across the
     reservation gap to the park's own, so the park's crossing is the pushed

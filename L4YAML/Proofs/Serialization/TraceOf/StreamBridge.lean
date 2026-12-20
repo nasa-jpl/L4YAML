@@ -4343,6 +4343,69 @@ lemma danglingPark_of_dispatch_body {s s' : ScannerState} {c : Char}
   rw [h_op]
   rfl
 
+/-- **A body pushed behind a property on an earlier line is the crossing** (item 751), where the
+    park's own block has none: `k: &x⏎a` reads the pushed body's position. -/
+lemma runLineCrossPos?_push_body_crossed {ts : Array (Positioned YamlToken)}
+    {p : Positioned YamlToken} {i : Nat}
+    (hb : p.val.isNodeBody = true)
+    (hprev : prevRealIdx? ts ts.size = some i)
+    (hiprop : ts[i]!.val.isNodeProperty = true)
+    (hline : ts[i]!.pos.line < p.pos.line)
+    (hpark : runLineCrossPos? ts = none) :
+    runLineCrossPos? (ts.push p) = some p.pos := by
+  have hph : (p.val == YamlToken.placeholder) = false := by
+    cases hv : p.val <;> simp_all [YamlToken.isNodeBody]
+  have hp : p.val.isNodeProperty = false := by
+    cases hv : p.val <;> simp_all [YamlToken.isNodeBody, YamlToken.isNodeProperty]
+  have hi : i < ts.size := L4YAML.Proofs.StreamAccum.prevRealIdx?_lt hprev
+  have hget : (ts.push p)[ts.size]! = p := by simp [Array.getElem_push]
+  have hlast : prevRealIdx? (ts.push p) (ts.push p).size = some ts.size := by
+    have hsz' : (ts.push p).size = ts.size + 1 := Array.size_push ..
+    rw [hsz']
+    show (if (ts.push p)[ts.size]!.val == .placeholder then
+            prevRealIdx? (ts.push p) ts.size else some ts.size) = some ts.size
+    rw [hget, hph]; rfl
+  have hpred : prevRealIdx? (ts.push p) ts.size = some i := by
+    rw [L4YAML.Proofs.StreamAccum.prevRealIdx?_push ts.size (by omega)]; exact hprev
+  have hloop : propsBlockLineCrossLoop (ts.push p) ts.size
+      = propsBlockLineCrossLoop ts (i + 1) := by
+    have hcongr : propsBlockLineCrossLoop (ts.push p) (i + 1)
+        = propsBlockLineCrossLoop ts (i + 1) :=
+      L4YAML.Proofs.StreamAccum.propsBlockLineCrossLoop_congr_below _ (fun j hj => L4YAML.Proofs.StreamAccum.push_getElem!_below j (by omega))
+    by_cases hii : i + 1 = ts.size
+    · rw [← hii]; exact hcongr
+    · have hgap : ∀ m, i < m → m < ts.size →
+          ((ts.push p)[m]!.val == YamlToken.placeholder) = true := by
+        intro m him hms
+        rw [L4YAML.Proofs.StreamAccum.push_getElem!_below m hms]
+        exact L4YAML.Proofs.StreamAccum.prevRealIdx?_gap hprev m him hms
+      rw [L4YAML.Proofs.StreamAccum.propsBlockLineCrossLoop_skip_gap ts.size (by omega) hgap]
+      exact hcongr
+  have hq : propsBlockLineCrossLoop ts (i + 1) = none := by
+    rw [← hpark]
+    unfold runLineCrossPos?
+    rw [hprev]
+    simp only [hiprop, ↓reduceIte]
+  unfold runLineCrossPos?
+  rw [hlast]
+  simp only [hget, hp, hb, Bool.false_eq_true, ↓reduceIte, hloop, hq, hpred,
+    L4YAML.Proofs.StreamAccum.push_getElem!_below i hi, hiprop, hline, Bool.true_and, decide_true]
+
+/-- Behind a property the trailing run starts at a property (item 751). -/
+lemma trailingNodeRun?_onProp_start {ts : Array (Positioned YamlToken)} {i : Nat}
+    (hprev : prevRealIdx? ts ts.size = some i)
+    (hiprop : ts[i]!.val.isNodeProperty = true) :
+    ∃ st pred, trailingNodeRun? ts = some (st, pred) ∧ ts[st]!.val.isNodeProperty = true := by
+  unfold trailingNodeRun?
+  rw [hprev]
+  simp only [hiprop, ↓reduceIte]
+  cases hj : prevRealIdx? ts i with
+  | none => exact ⟨i, _, rfl, hiprop⟩
+  | some j =>
+    by_cases hjp : ts[j]!.val.isNodeProperty = true
+    · exact ⟨j, prevRealIdx? ts j, by simp [hjp], hjp⟩
+    · exact ⟨i, prevRealIdx? ts i, by simp [hjp], hiprop⟩
+
 /-- **A body at an open level's column behind a property on an earlier line is the scanner's dangling
 node** (item 751; `a: &x⏎b`), where the park's own run crosses no line: the scanner's fifth dangler
 reads the body's position. -/
@@ -4357,7 +4420,7 @@ lemma danglingPark_of_dispatch_crossed {s s' : ScannerState} {c : Char}
     danglingNodePos? s' ≠ none := by
   obtain ⟨i, h_i, h_iprop, h_line⟩ := h_prev
   obtain ⟨t, h_body, h_tok⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push hok h_amp h_bang
-  obtain ⟨st, pred, h_run, h_st⟩ := L4YAML.Proofs.StreamAccum.trailingNodeRun?_onProp_start h_i h_iprop
+  obtain ⟨st, pred, h_run, h_st⟩ := trailingNodeRun?_onProp_start h_i h_iprop
   have h_run' : trailingNodeRun? s'.tokens = some (st, pred) := by
     rw [h_tok, L4YAML.Proofs.StreamAccum.trailingNodeRun?_push_body_onProp h_body h_i h_iprop]; exact h_run
   have h_st' : s'.tokens[st]!.val.isNodeProperty = true := by
@@ -4368,7 +4431,7 @@ lemma danglingPark_of_dispatch_crossed {s s' : ScannerState} {c : Char}
     rw [h_tok, L4YAML.Proofs.StreamAccum.push_getElem!_below st hlt]; exact h_st
   have h_x : runLineCrossPos? s'.tokens = some s.currentPos := by
     rw [h_tok]
-    exact L4YAML.Proofs.StreamAccum.runLineCrossPos?_push_body_crossed (p := { pos := s.currentPos, val := t })
+    exact runLineCrossPos?_push_body_crossed (p := { pos := s.currentPos, val := t })
       h_body h_i h_iprop h_line h_cross
   have h_ind : s'.indents = s.indents :=
     L4YAML.Proofs.IndentStackBase.dispatchContent_preserves_indents hok
