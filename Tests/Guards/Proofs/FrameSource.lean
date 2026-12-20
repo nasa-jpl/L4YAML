@@ -82,10 +82,10 @@ lemma tBlockNode_suffix {n : Nat} {c : YamlContext} {a b : SurfPos}
     {ev : List Event} (h : TBlockNode n c a b ev) :
     b.chars <:+ a.chars := by
   match h with
-  | .blockLiteral _ _ _ _ _ _ _ hsep hopt hlit =>
+  | .blockLiteral _ _ _ _ _ _ _ hsep hopt _ hlit =>
     exact (sclLiteral_suffix hlit).trans ((optPropsSep_suffix hopt).trans
       (sSeparate_suffix hsep))
-  | .blockFolded _ _ _ _ _ _ _ hsep hopt hfold =>
+  | .blockFolded _ _ _ _ _ _ _ hsep hopt _ hfold =>
     exact (sclFolded_suffix hfold).trans ((optPropsSep_suffix hopt).trans
       (sSeparate_suffix hsep))
   | .blockSeq _ _ _ _ _ _ _ _ _ hopt hcm hent =>
@@ -94,7 +94,7 @@ lemma tBlockNode_suffix {n : Nat} {c : YamlContext} {a b : SurfPos}
   | .blockMap _ _ _ _ _ _ _ _ _ hopt hcm hent =>
     exact (tBlockMapEntries_suffix hent).trans ((sslComments_suffix hcm).trans
       (optSepProps_suffix hopt))
-  | .flowInBlock _ _ _ _ _ _ _ hsep hn hcm =>
+  | .flowInBlock _ _ _ _ _ _ _ hsep _ hn hcm =>
     exact (sslComments_suffix hcm).trans ((tFlowNode_suffix hn).trans (sSeparate_suffix
       hsep))
   | .emptyNode _ _ _ _ hcm =>
@@ -127,10 +127,10 @@ lemma tBlockMapEntry_suffix {n : Nat} {a b : SurfPos}
     {ev : List Event} (h : TBlockMapEntry n a b ev) :
     b.chars <:+ a.chars := by
   match h with
-  | .explicit _ _ _ _ _ _ _ _ _ hq hk hi hc hv =>
+  | .explicit _ _ _ _ _ _ _ _ _ hq _ hk hi hc _ hv =>
     exact (tBlockIndented_suffix hv).trans ((glit_suffix hc).trans ((sIndent_suffix
       hi).trans ((tBlockIndented_suffix hk).trans (glit_suffix hq))))
-  | .explicitEmpty _ _ _ _ _ hq hk =>
+  | .explicitEmpty _ _ _ _ _ hq _ hk =>
     exact (tBlockIndented_suffix hk).trans (glit_suffix hq)
   | .implicitKeyNode _ _ _ _ _ _ _ hk hc hv =>
     exact (tBlockNode_suffix hv).trans ((glit_suffix hc).trans (tImplicitKey_suffix hk))
@@ -148,7 +148,7 @@ lemma tBlockMapEntries_suffix {n : Nat} {a b : SurfPos}
   match h with
   | .single _ _ _ _ _ hi he =>
     exact (tBlockMapEntry_suffix he).trans (sIndent_suffix hi)
-  | .cons _ _ _ _ _ _ _ hi he hr =>
+  | .cons _ _ _ _ _ _ _ hi he _ hr =>
     exact (tBlockMapEntries_suffix hr).trans ((tBlockMapEntry_suffix he).trans
       (sIndent_suffix hi))
 
@@ -183,7 +183,7 @@ lemma tCompactMapTail_suffix {n : Nat} {a b : SurfPos}
   match h with
   | .nil _ _ =>
     exact List.suffix_refl _
-  | .cons _ _ _ _ _ _ _ hi he ht =>
+  | .cons _ _ _ _ _ _ _ hi _ he ht =>
     exact (tCompactMapTail_suffix ht).trans ((tBlockMapEntry_suffix he).trans
       (sIndent_suffix hi))
 
@@ -204,7 +204,7 @@ lemma tFlowNode_suffix {n : Nat} {c : YamlContext} {a b : SurfPos}
     exact (scNsAliasNode_suffix ha.1)
   | .content _ _ _ _ _ hc =>
     exact (tFlowContent_suffix hc)
-  | .propsContent _ _ _ _ _ _ _ _ hp hs hc =>
+  | .propsContent _ _ _ _ _ _ _ _ hp hs _ hc =>
     exact (tFlowContent_suffix hc).trans ((sSeparate_suffix hs).trans
       (propSpan hp))
   | .propsEmpty _ _ _ _ _ hp =>
@@ -427,16 +427,16 @@ lemma streamSpan {a b : SurfPos} {ev : List Event} (h : TLYamlStream a b ev) :
     b.chars <:+ a.chars := by
   induction h with
   | single _ _ _ _ _ _ p d s =>
-    exact (starSpan endSpan s).trans ((docSpan d).trans (gstar_suffix (fun _ _ => slDocumentPrefix_suffix) p))
+    exact (starSpan endSpan s).trans ((docSpan d).trans (slDocumentPrefix_suffix p))
   | implicitContinue _ _ _ _ _ _ _ _ _ p d s ih =>
     have hd : ∀ {x y ev}, TOpt TLExplicitDocument x y ev → TOpt TLAnyDocument x y ev := by
       intro x y ev h
       cases h with
       | none => exact .none _
       | some _ _ _ he => exact .some _ _ _ (.explicit _ _ _ he)
-    exact (starSpan endSpan s).trans ((docSpan (hd d)).trans ((gstar_suffix (fun _ _ => slDocumentPrefix_suffix) p).trans ih))
+    exact (starSpan endSpan s).trans ((docSpan (hd d)).trans ((gstar_suffix (fun _ _ => slComment_suffix) p).trans ih))
   | suffixContinue _ _ _ _ _ _ _ _ _ _ _ e p d s ih =>
-    exact (starSpan endSpan s).trans ((docSpan d).trans ((gstar_suffix (fun _ _ => slDocumentPrefix_suffix) p).trans
+    exact (starSpan endSpan s).trans ((docSpan d).trans ((gstar_suffix (fun _ _ => slComment_suffix) p).trans
       ((plusSpan endSpan e).trans ih)))
 /-! ## Two mismatched parks and their successful steps -/
 
@@ -463,7 +463,8 @@ lemma bundle (src : String) : ScanBundle (park src) := by
   have sz : (park src).simpleKeyStack.size = 0 := by rw [e]; rfl
   refine ⟨⟨fun _ => ?_, by intro j hj; omega⟩, fun _ _ _ => ?_, h.base, h.mono,
     h.sound.of_eq rfl rfl rfl rfl rfl rfl, ⟨h.cf.floor, fun _ => .inl ?_, ?_⟩,
-    ⟨fun _ he => ?_, by intro k hk; simp [e] at hk, h.lkt.2.2⟩, h.akpi, h.fpsv, h.fni, h.saved⟩
+    ⟨fun _ he => ?_, by intro k hk; simp [e] at hk, h.lkt.2.2⟩, h.akpi, h.fpsv, h.fni, h.saved,
+    fun hm => absurd hm (by rw [sz]; decide)⟩
   · exact (by decide +kernel : scalar.simpleKey.pos.offset < 4)
   · exact (by decide +kernel : scalar.currentIndent < (scalar.col : Int))
   · exact (by decide +kernel : scalar.simpleKey.pos.line < 1)
@@ -586,8 +587,8 @@ lemma badStart (sp : SurfPos) {src : String} {dash : ScannerState}
       · exact fun _ => blocked
       · exact fun _ => blockedFlow
   have t : TFrames0 sp sc :=
-    ⟨false, sp, sn, [], [], [], ⟨.single _ _ _ _ [] [] (.nil _) (.none _) (.nil _),ev⟩,
-     .pendingContent _ _ _ _ _ (fun m h => (impossible m h).elim) (.nil _) gate pos nd nl,
+    ⟨false, sp, sn, [], [], [], ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _),ev⟩,
+     .pendingContent _ _ _ _ _ (fun _ m h => (impossible m h).elim) (.nil _) gate pos nd nl,
      corr, nofun, (fun h => by rw [nd] at h; cases h), b.base,b.mono,by intro h; omega⟩
   have s : SLYamlStream sp sp := .single _ _ _ _ (.nil _) (.none _) (.nil _)
   have fl : FlowStackK sp sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp sp := by
@@ -597,13 +598,13 @@ lemma badStart (sp : SurfPos) {src : String} {dash : ScannerState}
   exact ⟨⟨t.depth0,⟨false,sp,sp,sp,sn,s,fl,
     .pendingFlow _ _ _ s (.inr (by omega)) nd (by intro h; omega) (.inr live) ⟨sn,.nil _,gate⟩,
     nofun,corr,.nil _⟩,b⟩,t,(fun p _ hp => (noColon p hp).elim),
-    sn,sn,corr,fun m h => (impossible m h).elim,.nil _,pos,nl⟩
+    sn,sn,corr,fun _ m h => (impossible m h).elim,.nil _,pos,nl⟩
 
 /-- A landing with a single character left identifies the last character of the stream. -/
 lemma landing {sp : SurfPos} {sc p : ScannerState} {c : Char}
     (nd : sc.directivesPresent = false)
     (h_pre : scanNextToken_preprocess sc = .ok (some (p,c))) (hz : p.col = 0)
-    (single : p.peekAt? 1 = none)
+    (single : p.peekAt? 1 = none) (h_dn : danglingNodePos? sc = none)
     (frames : TFrames0 sp sc) : sp.chars.getLast? = some c := by
   obtain ⟨b, bl, sn, ec, eo, handles, hs, hp, corr, hb⟩ := frames.depth0
   cases b with
@@ -626,7 +627,7 @@ lemma landing {sp : SurfPos} {sc p : ScannerState} {c : Char}
       rcases h_disj with ⟨h_ssl, -, -⟩ | ⟨rfl, hne, -⟩
       · exact h_ssl
       · exact absurd hcol hne
-    have h := streamSpan ((TPendingNode.close_landing hs hp corr h_land).2
+    have h := streamSpan ((TPendingNode.close_landing hs hp corr h_dn h_land).2
       (ForbiddenFree.DocFree.of_preprocess corr h_pre h_corr_p (Nat.le_refl _)))
     rw [peek_eq_head_of_corr h_corr_p] at hpeek
     rw [peekAt_of_corr h_corr_p] at single
@@ -676,7 +677,7 @@ lemma endB {sp : SurfPos} (b : Bool) (ht : TFrames0 sp (run (blockSrc b) 1)) :
   have ch : (prep (run (blockSrc b) 1)).2 = last b := by cases b <;> decide +kernel
   rw [← ch]
   exact landing (by cases b <;> decide +kernel) hp (by cases b <;> decide +kernel)
-    (by cases b <;> decide +kernel) ht
+    (by cases b <;> decide +kernel) (by cases b <;> decide +kernel) ht
 
 lemma endF {sp : SurfPos} (b : Bool) (h : FlowFramesInv sp (run (flowSrc b) 1)) :
     sp.chars.getLast? = some (last b) := by
@@ -687,7 +688,7 @@ lemma endF {sp : SurfPos} (b : Bool) (h : FlowFramesInv sp (run (flowSrc b) 1)) 
   have ch : (prep (run (flowSrc b) 2)).2 = last b := by cases b <;> decide +kernel
   rw [← ch]
   exact landing (by cases b <;> decide +kernel) hp (by cases b <;> decide +kernel)
-    (by cases b <;> decide +kernel) ht
+    (by cases b <;> decide +kernel) (by cases b <;> decide +kernel) ht
 
 lemma incompatible (input : String) (h : ∀ b, input.toList.getLast? = some (last b)) : False :=
   (by decide : some (last true) ≠ some (last false)) ((h true).symm.trans (h false))
@@ -721,13 +722,15 @@ def BlockProducer (input : String) (R : ScannerState → Prop) : Prop :=
     R sc → OpenFinished ⟨input.toList, 0⟩ sc →
     (∀ p c, scanNextToken_preprocess sc = .ok (some (p, c)) → ¬ MarkerStep p next) →
     (∀ p c, scanNextToken_preprocess sc = .ok (some (p, c)) → c = '"') →
+    (∀ p c, scanNextToken_preprocess sc = .ok (some (p, c)) → p.currentIndent < (p.col : Int)) →
     TFrames0 ⟨input.toList, 0⟩ next
 
 example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR KS input) :
     BlockProducer input (ScanPrefix input) := by
-  intro sc next h z z' d t k path f nm quote
+  intro sc next h z z' d t k path f nm quote right
   refine (g.block sc next h z z' d t (.inr k) path).1
-    (fun p c hp hm => (nm p c hp hm).elim) (fun _ _ _ _ => .inl (.inl f)) ?_ ?_
+    (fun p hp _ _ => by cases quote p '%' hp) (fun p c hp => nm p c hp)
+    (fun p c hp _ => .inl ⟨right p c hp, .inl f⟩) ?_ ?_
   · intro p c hp _ hc
     rw [quote p c hp] at hc
     rcases hc with h|h <;> cases h
@@ -745,7 +748,7 @@ lemma refuteBlock (input : String) : ¬ BlockProducer input (fun _ => True) := b
       atDocumentEnd (prep (run (blockSrc b) 0)).1 = false := by cases b <;> decide +kernel
   apply endB (sp := ⟨input.toList,0⟩) b
   refine claim _ _ (moved (blockSrc b) 0 (by cases b <;> decide +kernel)) (by cases b <;> decide +kernel)
-    (by cases b <;> decide +kernel) d t k trivial f ?_ ?_
+    (by cases b <;> decide +kernel) d t k trivial f ?_ ?_ ?_
   · intro p c he hm
     have eq := (Prod.mk.inj (Option.some.inj (Except.ok.inj (he.symm.trans hp)))).1
     rw [eq] at hm
@@ -754,5 +757,8 @@ lemma refuteBlock (input : String) : ¬ BlockProducer input (fun _ => True) := b
     · exact Bool.noConfusion (notMark.2.symm.trans h)
   · intro p c he
     exact (Prod.mk.inj (Option.some.inj (Except.ok.inj (he.symm.trans hp)))).2.trans ch
+  · intro p c he
+    rw [(Prod.mk.inj (Option.some.inj (Except.ok.inj (he.symm.trans hp)))).1]
+    cases b <;> decide +kernel
 
 end L4YAML.Tests.Guards.FrameSource

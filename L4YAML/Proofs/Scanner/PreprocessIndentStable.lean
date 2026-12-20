@@ -1262,6 +1262,28 @@ lemma scanKey_tab_ne {s s' : ScannerState}
   simp only [bind, Except.bind, h_noflow, Bool.not_false, ite_true, htab] at hok
   simp at hok
 
+/-- §6.1 behind the block `?`: `scanKey` outside flow does not end in front of a tab. -/
+lemma scanKey_peek_ne_tab {s s' : ScannerState}
+    (h_noflow : s.inFlow = false) (hok : scanKey s = .ok s') : s'.peek? ≠ some '\t' := by
+  unfold scanKey at hok
+  simp only [bind, Except.bind, h_noflow, Bool.not_false, ite_true] at hok
+  split at hok
+  · cases hok
+  · have hf : ((pushMappingIndent s s.col).emit YamlToken.key).advance.inFlow = false := by
+      rw [← h_noflow]
+      unfold ScannerState.inFlow
+      rw [L4YAML.Proofs.ScannerLoopInvariant.advance_flowLevel]
+      unfold pushMappingIndent ScannerState.emit
+      split <;> rfl
+    simp only [hf, Bool.not_false, ite_true] at hok
+    split at hok
+    · simp at hok
+    · rename_i hne
+      simp only [Except.ok.injEq] at hok
+      subst hok
+      intro h
+      exact hne (by simpa [ScannerState.peek?] using h)
+
 /-- `scanValueClearKey` writes `simpleKey` and nothing else, so the two scans
     read the same string, offset and column on either side of it. -/
 lemma scanValueClearKey_scan_fields (s : ScannerState) :
@@ -1443,6 +1465,55 @@ lemma scanValue_tab_run_ne {s s' : ScannerState}
   · simp at hok
   · rw [h_check] at hok
     simp at hok
+
+/-- §6.1 behind the block `:` at the mapping's level: `scanValue` outside flow, at a column no
+    deeper than the open block, does not end in front of a tab. -/
+lemma scanValue_peek_ne_tab {s s' : ScannerState} (h_noflow : s.inFlow = false)
+    (h_lvl : (s.col : Int) ≤ s.currentIndent) (hok : scanValue s = .ok s') :
+    s'.peek? ≠ some '\t' := by
+  have hf : ((scanValuePrepare (scanValueClearKey s)).emit YamlToken.value).advance.inFlow
+      = false := by
+    rw [← h_noflow, ← (scanValueClearKey_scan_fields s).1]
+    unfold ScannerState.inFlow
+    rw [L4YAML.Proofs.ScannerLoopInvariant.advance_flowLevel]
+    unfold scanValuePrepare ScannerState.emit
+    split <;> (try split) <;> (try split) <;>
+      first | rfl | (unfold pushMappingIndent; split <;> rfl)
+  unfold scanValue at hok
+  simp only [bind, Except.bind] at hok
+  split at hok
+  · cases hok
+  · split at hok
+    · cases hok
+    · unfold scanValueTabCheck at hok
+      simp only [hf, h_lvl, decide_true, Bool.not_false, Bool.and_self, ite_true] at hok
+      split at hok
+      · cases hok
+      · rename_i heq
+        simp only [Except.ok.injEq] at hok
+        subst hok
+        intro h
+        have ht : ((scanValuePrepare (scanValueClearKey s)).emit YamlToken.value).advance.peek?
+            = some '\t' := by simpa [ScannerState.peek?] using h
+        rw [ht] at heq
+        cases heq
+
+/-- A `:` the content dispatch takes heads a plain scalar, so no tab stands behind it. -/
+lemma dispatchContent_colon_peekAt {s s' : ScannerState}
+    (h : scanNextToken_dispatchContent s ':' = .ok s') : s.peekAt? 1 ≠ some '\t' := by
+  intro ht
+  have hc : L4YAML.CharPredicates.canStartPlainScalarBool ':' (some '\t') s.inFlow = false := by
+    cases s.inFlow <;> decide
+  unfold scanNextToken_dispatchContent at h
+  simp only [show ((':' : Char) == '&') = false from by decide,
+    show ((':' : Char) == '*') = false from by decide,
+    show ((':' : Char) == '!') = false from by decide,
+    show ((':' : Char) == '|') = false from by decide,
+    show ((':' : Char) == '>') = false from by decide,
+    show ((':' : Char) == '"') = false from by decide,
+    show ((':' : Char) == '\'') = false from by decide,
+    Bool.false_eq_true, ite_false, Bool.or_self, ht, hc] at h
+  cases h
 
 end L4YAML.Proofs.PreprocessIndentStable
 

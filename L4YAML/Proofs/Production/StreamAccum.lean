@@ -43606,7 +43606,7 @@ lemma initial_stream_and_prefix (input : String) :
              | some '\uFEFF' => (ScannerState.mk' input |>.emit .streamStart).consumeBOM
              | _ => ScannerState.mk' input |>.emit .streamStart) sp ∧
           sp.col = 0 ∧
-          GStar SLDocumentPrefix ⟨input.toList, 0⟩ sp := by
+          SLDocumentPrefix ⟨input.toList, 0⟩ sp := by
   have h_chars := CouplingBridge.chars_from_zero_toList input
   have h_init := initial_corr input input.toList h_chars
   have h_emit : ScannerSurfCorr ((ScannerState.mk' input).emit .streamStart)
@@ -43621,11 +43621,11 @@ lemma initial_stream_and_prefix (input : String) :
       SLYamlStream.single ⟨input.toList, 0⟩ sp' sp' sp'
         (GStar.cons _ sp' _ h_prefix (GStar.nil _))
         (GOpt.none _) (GStar.nil _),
-      h_corr', h_col', GStar.cons _ sp' _ h_prefix (GStar.nil _)⟩
+      h_corr', h_col', h_prefix⟩
   · -- No BOM
     exact ⟨⟨input.toList, 0⟩,
       SLYamlStream.single _ _ _ _ (GStar.nil _) (GOpt.none _) (GStar.nil _),
-      h_emit, rfl, GStar.nil _⟩
+      h_emit, rfl, .comments _ _ (GStar.nil _)⟩
 
 /-! ## §5 Top-Level Composition: scan → SLYamlStream
 
@@ -43703,7 +43703,7 @@ lemma seed_accum (input : String) (st : ScannerState)
       -- Item 116: the seed's `h_nodoc` is the real payment — the witness is
       -- `initial_stream_and_prefix`'s own last conjunct, and the premise is
       -- ignored because the seed holds it unconditionally.
-      (fun _ => h_prefix)
+      (fun _ => GStar.cons _ _ _ h_prefix (GStar.nil _))
       -- Item 186: and the seed's `h_noek`, paid the way `h_arm` is —
       -- `ScannerState.mk'` writes the register `none`, the `streamStart`
       -- emission carries it, and §5.2's BOM advance carries it too.

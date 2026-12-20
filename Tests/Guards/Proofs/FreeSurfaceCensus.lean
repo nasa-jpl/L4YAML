@@ -91,7 +91,7 @@ def expectedUnread : List Name :=
 -- 2026-11-18 (item 527, S3 slice (4) PR 17): 280 → 281, `Proofs.Serialization.TraceOf.StreamBridge` (S3 slice (4) PR 17, item 527, the depth-0 pending node's T twin).
 -- 2026-12-07: 283 → 285, the consumer root `L4YAML.Api`, and `Output.Json`, which it publicly imports
 -- and which the umbrella reached through no import before (it left `expectedUnread`).
-def expectedClosure : String := "modulesSeen=285"
+def expectedClosure : String := "modulesSeen=286"  -- item 735: `Proofs/Production/FlowKeyRight`
 -- 268 → 271 on 2026-11-05: `Proofs.Scanner.ScannerDirectivesPresent`, `Proofs.Scanner.DirectiveRuns`,
 -- `Proofs.Serialization.ScannerShape` (S3 obligation (b), `scanFiltered_DirectivesClosed`).
 -- 265 → 266 on 2026-10-28: `Proofs.Serialization.ParseCheckFrom` (S5 slice 1, `parse_ok_checkFrom`)

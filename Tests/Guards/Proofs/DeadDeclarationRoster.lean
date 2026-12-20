@@ -1023,7 +1023,6 @@ L4YAML.Proofs.EmitterScannability.SeqLocated.entry thm
 L4YAML.Proofs.ScalarProduction.scanPlainScalar_to_flowNode_flowIn thm
 L4YAML.Proofs.Indexed.ScannerPlainScalarValid.scanTagIx_preserves_flowLevel thm
 L4YAML.Scanner.Indexed.roundtrip_flow_seq_empty thm
-L4YAML.Proofs.ScannerCorrectness.unwindIndentsLoop_input_eq thm
 L4YAML.Proofs.Acceptance.PlainBreakStopOk.docMarker ctor
 L4YAML.Proofs.SchemaResolution.scalarType_plain thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.skipToContentS_flowStack thm
@@ -1798,6 +1797,7 @@ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.advanceN_directivesPrese
 L4YAML.Proofs.Indexed.EmitterScannability.FilteredGrowth.scanDocumentStart_filtered_growsIx thm
 L4YAML.Proofs.CommentProperties.commentTexts_stripPositions_eq thm
 L4YAML.Proofs.CommentProperties.commentTexts_compose_eq thm
+L4YAML.Proofs.CouplingBridge.ScannerSurfCorr.currentIndent_nonneg thm
 L4YAML.Proofs.Indexed.NodeProofs.pairs_push_aad thm
 L4YAML.Proofs.StructureProduction.isUriChar_ascii thm
 L4YAML.Proofs.Indexed.WfaScannable.applyNodeFinalization_wfaS thm
@@ -2006,7 +2006,6 @@ L4YAML.Scanner.Indexed.skipToContent_progress thm
 L4YAML.Proofs.EmitterScannability.scanLoop_checkDanglingNode_ok_of_inFlow thm
 L4YAML.Proofs.Indexed.WellBehaved.flowBracketBalanceIx_compose_zero thm
 L4YAML.Proofs.DocumentContracts.isDocumentBoundary def
-L4YAML.Proofs.PreprocessProduction.skipToContent_col0_prod thm
 L4YAML.Proofs.EmitterScannability.escapeString_all_nbJson thm
 L4YAML.Proofs.Acceptance.SBBreakOk.col_zero thm
 L4YAML.Proofs.RoundTrip.contentEq_diff_content thm
@@ -2911,7 +2910,6 @@ L4YAML.Proofs.DumpRoundTrip.dump_flow_map_nonempty thm
 L4YAML.Proofs.CommentProperties.parse_value_independent_of_presentation thm
 L4YAML.Proofs.StreamAccum.FlowStack.nil ctor
 L4YAML.Scanner.Indexed.ScannerStateIx.emit_cursor thm
-L4YAML.Proofs.ScannerCorrectness.unwindIndents_input_eq thm
 L4YAML.Proofs.DumpRoundTrip.dump_scalar_anchor thm
 L4YAML.Proofs.SurfaceCoupling.SBBreak_crlf_col thm
 L4YAML.Proofs.BlockScalarContracts.isContentChar_complement thm
@@ -3014,7 +3012,6 @@ L4YAML.Proofs.Acceptance.SQBreakOk.mk ctor
 L4YAML.Scanner.Indexed.skipToContentErrIx_none_of_ws1 thm
 L4YAML.Proofs.Indexed.EmitterScannability.RoundTrip.resolveAliases_scalarIx thm
 L4YAML.Proofs.StringProperties.folded_payload thm
-L4YAML.Proofs.CouplingBridge.peekAt_zero_corr thm
 L4YAML.Proofs.SurfaceCoupling.GStar_nil thm
 L4YAML.Proofs.Indexed.NodeProofs.tacticUnfold_loop_at_ def
 L4YAML.Proofs.StructureProduction.isPrintableBool_of_ascii thm

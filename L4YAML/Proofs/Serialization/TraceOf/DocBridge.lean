@@ -660,7 +660,7 @@ namespace TSLYamlStream
 lemma seed (input : List Char) (sc : ScannerState)
     (h : ∀ t ∈ sc.tokens.toList, t.val = .streamStart) :
     TSLYamlStream ⟨input, 0⟩ sc ⟨input, 0⟩ [] [] [] where
-  stream := .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)
+  stream := .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _)
   events := by
     have key : ∀ l : List (Positioned YamlToken), (∀ t ∈ l, t.val = .streamStart) →
         goOut l [] = ([], []) := by
@@ -738,7 +738,7 @@ lemma TLYamlStream.closeSuffix {s s₁ s₂ s' : SurfPos} {e : List Event}
 
 /-- `---` body: an explicit document continues the stream (the twin of `h_doc_route`). -/
 lemma TLYamlStream.explicitRoute {s s₁ s₂ s₃ s' : SurfPos} {e eb : List Event}
-    (h : TLYamlStream s s₁ e) (hp : GStar SLDocumentPrefix s₁ s₂)
+    (h : TLYamlStream s s₁ e) (hp : GStar SLComment s₁ s₂)
     (hde : SCDirectivesEnd s₂ s₃) (hb : TLExplicitBody s₃ s' eb) :
     TLYamlStream s s' (e ++ .beginDocument :: eb) := by
   simpa using TLYamlStream.implicitContinue s s₁ s₂ s' s' e (.beginDocument :: eb) [] h hp
@@ -748,9 +748,9 @@ lemma TLYamlStream.explicitRoute {s s₁ s₂ s₃ s' : SurfPos} {e eb : List Ev
 /-- Where a `%` run may start (the twin of item 138's `PendingNode.dirRoute` domain): behind it is
 `[202]*` alone, or a stream, `[205]+` and `[202]*` — `[211]`'s two arms that take `l-any-document`. -/
 inductive TDirReady (s : SurfPos) : SurfPos → List Event → Prop where
-  | seed (s₂ : SurfPos) : GStar SLDocumentPrefix s s₂ → TDirReady s s₂ []
+  | seed (s₂ : SurfPos) : SLDocumentPrefix s s₂ → TDirReady s s₂ []
   | suffix (s₀ s₁ s₂ : SurfPos) (e₀ e₁ : List Event) :
-      TLYamlStream s s₀ e₀ → TPlus TLDocumentSuffix s₀ s₁ e₁ → GStar SLDocumentPrefix s₁ s₂ →
+      TLYamlStream s s₀ e₀ → TPlus TLDocumentSuffix s₀ s₁ e₁ → GStar SLComment s₁ s₂ →
       TDirReady s s₂ (e₀ ++ e₁)
 
 /-- Directives then `---` body: the declarations follow the `beginDocument` (the twin of
