@@ -12396,6 +12396,48 @@ lemma sideDirective (input : String) : SideDirective input := by
   have := col_pos_of_corr hcp hcs hin hoff hline hh
   omega
 
+/-- **The base close's token** (item 798): the step that leaves the last flow collection pushes a
+`]` or a `}`. -/
+lemma close_step_last {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
+    (h1 : 1 ≤ sc.flowLevel) (h0 : s'.flowLevel = 0) :
+    ∃ t, s'.tokens.back? = some t ∧ t.val.isFlowClose = true := by
+  obtain ⟨p, c, hp, hk⟩ := step_kind h_ok
+  have hfl : p.flowLevel = sc.flowLevel :=
+    L4YAML.Proofs.EmitterScannability.preprocess_preserves_flowLevel _ _ _ hp
+  have hfa : (adOf p).flowLevel = sc.flowLevel := by rw [adOf_flowLevel, hfl]
+  rcases hk with ⟨-, -, -, hd⟩ | hm | ⟨-, hf⟩ | ⟨-, hi⟩ | ⟨-, -, hc⟩
+  · have := ScannerCorrectness.scanDirective_preserves_flowLevel _ _ hd; omega
+  · rcases hm with ⟨-, rfl⟩ | ⟨-, hm⟩
+    · have := ScannerCorrectness.scanDocumentStart_preserves_flowLevel p; omega
+    · have := ScannerCorrectness.scanDocumentEnd_preserves_flowLevel _ _ hm; omega
+  · unfold scanNextToken_dispatchFlowIndicators at hf
+    simp only [bind, Except.bind, pure, Except.pure] at hf
+    split at hf
+    · cases hf
+    · repeat' split at hf
+      all_goals first
+        | cases hf
+        | (simp only [Except.ok.injEq, Option.some.injEq] at hf; subst hf)
+        | skip
+      · have := L4YAML.Proofs.ScannerContracts.scanFlowSequenceStart_flowLevel (adOf p); omega
+      · exact ⟨_, by rw [L4YAML.Proofs.StreamAccum.scanFlowSequenceEnd_tokens, Array.back?_push], rfl⟩
+      · have := L4YAML.Proofs.ScannerContracts.scanFlowMappingStart_flowLevel (adOf p); omega
+      · exact ⟨_, by rw [L4YAML.Proofs.StreamAccum.scanFlowMappingEnd_tokens, Array.back?_push], rfl⟩
+      · rename_i hfe
+        have := ScannerCorrectness.scanFlowEntry_preserves_flowLevel _ _ hfe; omega
+  · have := ScannerCorrectness.dispatchBlockIndicators_preserves_flowLevel _ _ _ hi.2
+    unfold adOf at hfa; omega
+  · have := ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hc.2.2
+    unfold adOf at hfa; omega
+
+/-- **`SideCloseAhead` PAID** (item 798): the base close's last token is no property. -/
+lemma sideCloseAhead (input : String) : SideCloseAhead input := by
+  intro sc s' C _ _ _ _ _ _ _ hpl _
+  obtain ⟨t, ht, hcl⟩ := close_step_last C.1 C.2.1 C.2.2.1
+  obtain ⟨u, hu, hv⟩ := hpl
+  rw [ht] at hu; cases hu
+  cases h : t.val <;> simp_all [YamlToken.isFlowClose, YamlToken.isNodeProperty]
+
 end
 
 end L4YAML.Proofs.Serialization.TraceOf.StreamBridge
