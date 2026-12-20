@@ -63393,3 +63393,72 @@ The stops left there: `?⏎: :`, `?⏎: -`, `?⏎: ?` (the indicator on a value 
 **Gates.**  No pin moved; no library edit; no declaration proved.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (762 entries, 8 gaps declared, on the tree merged with item 769), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65646 of 65646; suite runner 869 / 0 / 151; event score 347 / 358.
 
 **NEXT —** the grammar's side restated: `P778.Cut.mark` and `Wide` with the three markers' characters excluded at column 0 only, proved outside by item 778's lemmas, after instantiating the twin `P780.wide2B` on an added set with `%` and `.` behind a tab and on the accepted neighbours `a #⏎---`, `a #⏎...⏎b`, `a #⏎%YAML 1.2⏎---⏎b`.  If an accepted input reads it, it is refuted and narrowed, not proved.  Then `P780.Stop`, its own item.
+
+### Item 782 (2026-12-20)
+
+**Item 778's `Cut.mark` and `Wide` RESTATED where they live and PROVED: the next stop is asked not to be `-`, `.` or `%` at column 0 only (`P778.no_mark0`, `outside`).  `a⇥#⏎⇥-`, item 780's first counterexample, is now outside by `Wide` (`P782.dash_outside`).  The scanner's side is NOT proved; the non-printable class is not touched.  Test file, `DOCS.md` and one declared gap (781, another branch); no library edit.**
+
+**The mandate.**  Item 780's NEXT: "the grammar's side restated: `P778.Cut.mark` and `Wide` with the three markers' characters excluded at column 0 only, proved outside by item 778's lemmas, after instantiating the twin `P780.wide2B` on an added set with `%` and `.` behind a tab and on the accepted neighbours `a #⏎---`, `a #⏎...⏎b`, `a #⏎%YAML 1.2⏎---⏎b`.  If an accepted input reads it, it is refuted and narrowed, not proved."  One correction: `a #⏎%YAML 1.2⏎---⏎b` is not accepted (constructor 12); it does not read the twin.
+
+**Predictions** (written before any Lean of the item ran).  P1 on a new set (up to 6 of `a`, line feed, tab, `#`, `%`, `.`) the twin holds at more inputs than item 776's, at no accepted one.  P2 `a #⏎---`, `a #⏎...⏎b`, `a #⏎%YAML 1.2⏎---⏎b`, `a #⏎--- b` do not read the twin (the third refused); `a #⏎ -`, `a #⏎⇥%`, `a #⏎⇥---`, `a #⏎ ...` read it and are refused.  P3 one new lemma, four call sites, under 40 changed lines.  P4 nothing sticks in the line lemmas.  P5 axioms: the standard three; no library edit; no pin moved; one gap row.
+
+**The reading.**
+- By run, before the proof (`P782.t`; the twin `P780.wide2B` is not proved equal to `Wide`): of the 55987 inputs (35383 accepted), item 776's twin holds at 38 and item 780's at 42, none accepted.  The named inputs as P2 predicted; also `a⇥#⏎⇥.` reads it and is refused.
+- The statement.  `P778.Cut.mark` is now `p = ⟨ch :: rest, 0⟩ → ch = '-' ∨ ch = '.' ∨ ch = '%' → False`; `P778.Wide`'s last conjunct takes `(skipSep ⟨G, 0⟩).col = 0`.  The old statements imply the new ones, so `wide_of_lateColon`, `wide_gap` and `wide_line` stand; item 778's entry describes the statement as it was that day.
+- The proof.  `P778.no_mark0`: a marker or a directive read at a line start `s` with `In input p s` makes `s` a stop, so `s = p` (`P716.stop_of_skip`), and `s` is at column 0 (`In.col`; the two markers' constructors already say so).  `inv` uses it at the three sites of the second stop; the first stop's sites keep item 774's `no_mark`.  No line lemma changed.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 42 against 38, 0 accepted |
+| P2 | HELD | |
+| P3 | HELD | 11 lines for the lemma, 5 call sites, about 30 changed lines |
+| P4 | HELD | |
+| P5 | HELD | no `native_decide` |
+
+**Gates.**  No pin moved; no library edit.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (764 entries, 8 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65648 of 65648; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms of `P778.outside`, `no_mark0`, `wide_of_lateColon` and `P782.dash_outside`: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
+
+**NEXT —** `P780.Stop`: a plain scalar's scan from the seed's letter or digit that stops at a line feed has a cause not to continue.  Before the proof: state the loop's lemma it rests on (`collectPlainScalarLoop` in the block arm, from any state, with the content's length as the measure) and instantiate it at fuel 0, 1, 2 and on the six sets of item 780, with a state under an open block as the adversarial case (the under-indented line is a sixth cause; if the statement lacks it there, it is restated before the proof).  The tie from `skipBlankLinesLoop`, `skipSpaces` and `skipWhitespace` to the characters is priced separately if the library's lemmas do not give it.
+
+### Item 784 (2026-12-20)
+
+**The loop's lemma behind `P780.Stop` STATED on scanner states, tested and PROVED (`P784.loop_cause`, `scan_cause`): a block-context plain scalar's scan that ends on a line break has a cause not to continue there.  `P780.Stop` itself is NOT proved: the tie from the cause on states to `P780.cause` on characters is not made.  Test file, `DOCS.md` and one declared gap (783, another branch); no library edit.**
+
+**The mandate.**  Item 782's NEXT: "`P780.Stop` […] Before the proof: state the loop's lemma it rests on (`collectPlainScalarLoop` in the block arm, from any state, with the content's length as the measure) and instantiate it at fuel 0, 1, 2 and on the six sets of item 780, with a state under an open block as the adversarial case (the under-indented line is a sixth cause; if the statement lacks it there, it is restated before the proof).  The tie from `skipBlankLinesLoop`, `skipSpaces` and `skipWhitespace` to the characters is priced separately if the library's lemmas do not give it."  Departure: the induction is on the fuel, as the library's lemmas on this loop are; the content's length is used once, to say a scan that adds nothing stands on a stop.
+
+**Predictions** (written before any Lean of the item ran).  P1 on the six sets, over every plain scan from a letter or digit at any of the first scanner steps, 0 scans without a cause; under an open block the under-indented line is read, at the seed never.  P2 "not plain-safe" covers a landing on a line break or white space; read only on the non-printable set.  P3 without a fuel hypothesis the statement is false at fuel 1 from a state at a line feed before a letter; it holds vacuously at fuel 0 and 2.  P4 the proof under 150 lines on three library lemmas; the handler's independence of the content and the length comparison may stick.  P5 the tie to characters is not in this item.  P6 the standard three axioms; no library edit; no pin moved; one gap row.
+
+**The statement.**  `P784.Halt s'`: `s'` is at the end, or on a `#`, or on a character `collectPlainScalar_terminates?` stops at with no spaces before it, or on one that is not plain-safe.  `P784.Cause z ci ie`: `collectPlainScalar_handleBlockLineBreak` at `z` refuses (the under-indented line or the document boundary), or lands on a `Halt`.  Every index is a scanner state or a projection of one.
+- `loop_cause`: `collectPlainScalarLoop s content spaces fuel false ci ie = .ok r`, `r.terminated`, `s.inputEnd - s.offset < fuel`, `r.state` on a line break ⟹ `Cause r.state ci ie`.
+- `scan_cause`: `scanPlainScalar s = .ok s1` in block context with `s1` on a line break ⟹ the loop's result `r` has `s1`'s input, offset and end, and `Cause r.state` at the scan's own content indent.  The fuel hypothesis is discharged by `collectPlainScalarLoop_fuel_le_of_not_terminated`.
+
+**The reading** (by run, before the proof; the twin `P784.cause` is not proved equal to `Cause`).
+
+| Set | scans ended on a line break | under-indented | boundary | end | `#` | terminates | not plain-safe | none |
+|---|---|---|---|---|---|---|---|---|
+| `#`, `-` (item 780) | 3832 | 614 | 9 | 1583 | 1079 | 547 | 0 | 0 |
+| non-printable, byte-order mark | 2869 | 267 | 0 | 464 | 0 | 566 | 1572 | 0 |
+| item 758 | 4527 | 1010 | 11 | 2572 | 0 | 934 | 0 | 0 |
+| item 776 | 5117 | 529 | 0 | 2300 | 1390 | 898 | 0 | 0 |
+| item 778 | 4392 | 290 | 22 | 2645 | 1435 | 0 | 0 | 0 |
+| rosters | 571 | 170 | 79 | 281 | 3 | 37 | 1 | 0 |
+
+- Named: `- a⏎b`, `k: a⏎b`, `- a⏎⇥b`, `- a⏎ ⇥⏎b` under-indented; `a⏎---` boundary; `a⏎ ⏎#` the `#`; `- a⏎ b`, `a⏎⏎⇥⏎b`, `a␍⏎b` do not end on a line break.
+- Fuel (`P784.tf`, the loop from each state at a line break, without the fuel hypothesis): fuel 0, none terminated; fuel 1, 3655 of 9804 without a cause (`a⏎a`); fuel 2, 0 of 6149; fuel 3, 80 of 6487 (`a⏎a⏎a`).  The inner scan runs out of fuel, adds nothing, and the outer one reports the line break as terminated.  Hence the hypothesis `s.inputEnd - s.offset < fuel`.
+- The proof.  `halt_of_stuck`: a scan with fuel that returns content no longer than it was given stands on a `Halt` (one unfolding; the appended character makes the content longer by `collectPlainScalarLoop_content_isPrefix`).  `boundary_not_break`: a state on a line break is not at a document boundary.  `loop_cause` follows the shape of the library's `collectPlainScalarLoop_fuel_le_of_not_terminated`.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | |
+| P2 | HELD in part | read on the non-printable set and at one roster row |
+| P3 | HELD in part | false at fuel 1 as predicted; false at fuel 3 too, which I did not name |
+| P4 | HELD | about 110 lines; neither step stuck: `Cause` quantifies the content, so no independence lemma is needed |
+| P5 | HELD | |
+| P6 | HELD | no `native_decide` |
+
+**Gates.**  No pin moved; no library edit.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (766 entries, 8 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65651 of 65651; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms of `P784.halt_of_stuck`, `loop_cause` and `scan_cause`: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
+
+**NEXT —** the tie: `P784.Cause` at the state `scan_cause` gives, read on the input's characters, is `P780.cause G ≠ 0`, at the seed (content indent 0, so the under-indented line is out).  Before the proof: list which of `consumeNewline`, `skipBlankLinesLoop`, `skipSpaces`, `skipWhitespace`, `peekAt?` and `atDocumentBoundary` have a library lemma reading them on `P752.dropB`'s characters, and test the reading of each cause on the six sets (the twin `P784.cause` against `P780.cause`, by cause, 0 mismatches expected; carriage returns and `blankLineTabUnderFloor` are the adversarial cases).  A function with no such lemma is priced, not assumed.  Then `P780.Stop` is `scan_cause` and the tie.
