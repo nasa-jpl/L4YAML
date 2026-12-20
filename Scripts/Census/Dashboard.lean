@@ -439,7 +439,7 @@ def roster : List Target := [
     basis := "item 787" },
   { census := "IffGapCensus", pin := "expectedLeaves", field := "refuted", goal := .zero, move := .shrinkOnly, component := true,
     serves := "7.7 `parse_iff_grammar`: the leaves with a proof of their negation in `leafRefuters`; the capstone's statement is false while this is not 0",
-    moves := "change the grammar, the scanner or the statement so that the refuter no longer builds, and delete it (`not_verdict` at `?- *x`: the block `?` with no blank behind it)",
+    moves := "change the grammar, the scanner or the statement so that the refuter no longer builds, and delete it (item 787's `not_verdict` at `?- *x` went this way with PR #649's blank behind the block `?`)",
     basis := "item 787" },
   -- Conclusions.
   { census := "ConclusionObligationCensus", pin := "expectedLedgerTally", field := "res", goal := .zero, move := .shrinkOnly,
