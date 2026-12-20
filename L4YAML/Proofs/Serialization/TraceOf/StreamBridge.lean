@@ -10353,6 +10353,19 @@ lemma underRun_landing {m : Nat} {sc s_prep : ScannerState} {sp_scan sp_prep sp_
     exact .inr ⟨pre ++ t, List.replicate j ' ' ++ w :: ws, sp_prep.chars, by rw [← hp]; exact hpre',
       by rw [← hp]; exact hb', by rw [← h₂.col_eq, hcol, hcx]; simp, by rw [hwt]; simp⟩
 
+/-- **A landing right of the top level stands at or right of every park's floor** (item 755), for
+every input: the preprocess that lands right of the top level popped nothing
+(`preprocess_indents_or_underIndent`), and the floor is one past the top level. -/
+lemma floor_of_right {sc s_prep : ScannerState} {c : Char}
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_right : s_prep.currentIndent < (s_prep.col : Int)) :
+    L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ s_prep.col := by
+  rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+  · have := L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq h
+    unfold L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf
+    omega
+  · omega
+
 /-- **`OpenUnderRun` is the scanner's to refute** (item 678): on it a level is open and the landing
 stands left of the park's floor, or behind a tab. -/
 lemma OpenUnderRun.landing {sp_start : SurfPos} {sc s_prep : ScannerState} {c : Char}
@@ -10360,6 +10373,15 @@ lemma OpenUnderRun.landing {sp_start : SurfPos} {sc s_prep : ScannerState} {c : 
     s_prep.col < L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ∨ LandingBehindTab s_prep := by
   obtain ⟨m, sp_scan, sp_prep, sp_mid, -, -, -, hfl, -, h₁, h₂, hssl, h0, hu⟩ := h
   exact underRun_landing hfl h₁ h₂ hssl h0 hu h_in
+
+/-- **Right of the top level `OpenUnderRun` is a landing behind a tab** (item 755), for every input. -/
+lemma OpenUnderRun.tab_of_right {sp_start : SurfPos} {sc s_prep : ScannerState} {c : Char}
+    (h : OpenUnderRun sp_start sc s_prep c)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_right : s_prep.currentIndent < (s_prep.col : Int)) : LandingBehindTab s_prep := by
+  rcases h.landing (L4YAML.Proofs.TabIndentBridge.preprocess_input h_pre) with hu | hu
+  · have := floor_of_right h_pre h_right; omega
+  · exact hu
 
 /-- **`PropUnderRun` is the scanner's to refute** (item 723). -/
 lemma PropUnderRun.landing {sc s_prep : ScannerState}
@@ -10398,10 +10420,14 @@ lemma not_keyOwed {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (h_tab : ¬ LandingBehindTab s_prep)
     (h_route : ((∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∨ SeqTop s_prep) ∨
       ((sc.offset = 0 ∨ ¬ NodeLast sc) ∧ (sc.col ≠ 0 ∨ sc.allowDirectives = true) ∧
-        s_prep.currentIndent < (s_prep.col : Int) ∧
-        L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ s_prep.col))
+        s_prep.currentIndent < (s_prep.col : Int)))
     (h_sq : SeqTop s_prep → sc.col = 0 ∨ s_prep.col + sc.offset ≠ sc.col + s_prep.offset) :
     ¬ KeyOwed sp_start sc s_prep s' c := by
+  replace h_route : ((∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∨ SeqTop s_prep) ∨
+      ((sc.offset = 0 ∨ ¬ NodeLast sc) ∧ (sc.col ≠ 0 ∨ sc.allowDirectives = true) ∧
+        s_prep.currentIndent < (s_prep.col : Int) ∧
+        L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ s_prep.col) :=
+    h_route.imp id fun ⟨a, b, c', ⟩ => ⟨a, b, c', floor_of_right h_pre c'⟩
   have h_in := L4YAML.Proofs.TabIndentBridge.preprocess_input h_pre
   have h_pk := L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre
   have h_white : (sc.col = 0 ∨ s_prep.col + sc.offset ≠ sc.col + s_prep.offset) → ¬ KeyWhiteRun sc s_prep :=

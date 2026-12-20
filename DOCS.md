@@ -62590,6 +62590,34 @@ The last row is the unsized part: 21 refutations that today are `Bool`s the walk
 
 **NEXT —** (4) the composition: prove `P752.Bridge3` from `P744.two` (with (A), (B) from `P752.tie`), `P748.indent` (with `P754.right`), `P750.stop`, `P728.land_of_refused` and `P746.dashTab`.  First list, by reading the five statements, every hypothesis not supplied by `P738.steps`, the refusal, the site and `P752.textB`: the candidates are the block-entry candidate and the preprocess stops named by `P738.steps` (`P724.preB`), the surface positions of `s1`, `p`, `s2`, the alphanumeric `c`, `p.inFlow = false`, and the reach hypothesis of `land_of_refused` at `s2`.  State each as a lemma on `P738.steps` and instantiate it on the 28 inputs before the proof; a hypothesis no lemma supplies is a new debt, recorded, not assumed.
 
+### Item 755 (2026-12-19)
+
+**The floor side of the walk PAID for every input (`floor_of_right`, `OpenUnderRun.tab_of_right`; `not_keyOwed` loses its floor premise): a landing right of the top level stands at or right of every park's floor; three of the walk's `Bool`s lose the conjunct.  The first of item 753's 21 refutations, as their price.**
+
+**The mandate.**  Item 753's NEXT (1): "The content step right of the top level: `ContentResidue`'s floor side (`OpenUnderRun` refuted wherever the landing is right of the top level and behind no tab …) stated and proved for all inputs, and the walk's `Bool` for it replaced by the lemma: item 755.  Its size in lemmas is the unit for the other 20."
+
+**Predictions.**  P1: `minContentIndentOf sc ≤ s_prep.col` follows from `s_prep.currentIndent < s_prep.col` alone, through `preprocess_indents_or_underIndent` (a preprocess that pops lands at or left of the new top).  P2: two lemmas, under 25 lines.  P3: the conjunct `decide (minContentIndentOf sc ≤ p.col)` leaves `contentClearB`, `P278.clearB` and `P285.compactClearB`, where it stands beside `p.currentIndent < p.col`; it stays in `flowOpenClearB`, which has no such conjunct (`:⏎[]:` is the landing AT the top level).  P4: no reading moves (the conjunct was implied wherever it was read).  P5: dead census +2.
+
+**What is built.**  `floor_of_right : scanNextToken_preprocess sc = .ok (some (s_prep, c)) → s_prep.currentIndent < s_prep.col → minContentIndentOf sc ≤ s_prep.col` — no premise on the input, the scan or the frames.  `OpenUnderRun.tab_of_right`: right of the top level, `OpenUnderRun` is `LandingBehindTab s_prep`.  `not_keyOwed`'s `h_route` no longer asks the floor (it is derived).  In the test file the three `Bool`s lose the conjunct and `contentClear_sound` takes `floor_of_right`.
+
+**The price, read.**  This one cost two lemmas and 24 lines because it is a fact of ONE step: the preprocess alone decides it.  Of item 753's 21, the same kind — decided by the step's own two or three states and the invariants `ScanBundle` already carries — is what `floor_of_right` prices.  The other kind is not: a side such as "a finished node right behind a content step right of the top level" is refuted, where it is, by a refusal the scanner makes LATER (`scanLoop_checkDanglingNode`, the next token's validation), so its lemma needs the scan's success as a premise and a walk forward to the refusal.  Which of the 21 are of which kind is not yet read; that reading is the next item's.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | from `preprocess_indents_or_underIndent` alone | HELD |
+| P2 | two lemmas, under 25 lines | HELD (24) |
+| P3 | three `Bool`s lose it, `flowOpenClearB` keeps it | HELD |
+| P4 | no reading moves | see Gates |
+| P5 | dead census +2 | see Gates |
+
+**Gates.**  GATES_PLACEHOLDER
+
+**Not done.**  The other 20.  The 7 shapes.  The tab side of `OpenUnderRun` (the tab lane's).  No statement over all inputs.
+
+**NEXT — the 20, split by kind.**  (1) Each remaining conjunct of `contentClearB`, `keyOkB`, `colonClearB`, `owedClearB`, `flowOpenClearB`, `ksClearB` and the base close read as "one step's fact" (`floor_of_right`'s kind) or "a later refusal's": item 757, a table, with the one-step ones proved where they are as short as this one.  (2) One later-refusal side proved, as that kind's price.  (3) The 7 shapes.
+
 ### Item 756 (2026-12-19)
 
 **Item 738's bridge PROVED over item 752's twin (`P756.bridge : ∀ input, P752.Bridge3 input`), and with item 734's cut: an input whose first entry word is followed by a tab landing is outside `ExactSurfaceLanguage` (`P756.outside`).  The fourth of the four scanner debts; no hypothesis is left assumed.  `P711.ScansAtTab .land` is NOT closed: the bridge covers the stream's first block entry with a line of letters, digits, spaces and tabs, without a carriage return, only (1 of the 423 landing refusals of the rosters).  `P738.Bridge3` (over the `while` reading) stays stated.  Test file, `DOCS.md` and one declared gap (755, another branch); no library edit; no pin moved.**
