@@ -62756,8 +62756,6 @@ What the refutations taught: item 756's chain went through the plain scalar firs
 
 **NEXT — the key's side, the rest.**  (1) `: a:` and `-⏎a:` read the same way (is the obligation conditional on the step that refuses?), and PAID if so: item 761.  (2) `flow open: under the floor` (`:⏎[`): the frames at a bracket at a mapping level's column, which is both a later refusal and the shape `:⏎[]:`.  (3) The 18.
 
-||||||| 19622465
-
 ### Item 760 (2026-12-19)
 
 **Item 734's cut PROVED without the letter or digit (`P760.outside : EntryTab input → ¬ ExactSurfaceLanguage input`): behind the stream's first `-`, any `P734.Line` that starts blank, then item 732's `Tail`; `-⏎⇥a` is outside (`probe_outside`).  The grammar's side of item 758's class behind a block entry, for the stream's first entry only; the scanner's side is NOT proved, no tab site closed.  `EntryTab` contains `P734.DashTab` (`of_734`) and also reads a tab between the `-` and the scalar.  Test file, `DOCS.md` and one declared gap (759, another branch); no library edit; no pin moved.**
