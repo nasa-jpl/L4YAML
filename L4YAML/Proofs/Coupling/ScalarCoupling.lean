@@ -100,7 +100,7 @@ lemma consumeBOM_corr (sc : ScannerState) (rest : List Char)
     List.append_cancel_right (hs'.symm.trans (h0.trans (by simp)))
   subst hpre
   exact ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ => Or.inr (Or.inl rfl),
-    (h'.line_col ['\uFEFF'] hs).2.2.2.1, fun h => by simp at h⟩
+    (h'.line_col ['\uFEFF'] hs).2.2.2.1, fun h => by simp at h, .inr ⟨rfl, by decide, rfl⟩⟩
 
 /-- `consumeNewline` preserves correspondence unconditionally. -/
 lemma consumeNewline_unconditional_corr (sc : ScannerState) (sp : SurfPos)

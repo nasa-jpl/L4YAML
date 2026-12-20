@@ -267,6 +267,55 @@ lemma lineBreaks_lt_of_break (pre mid : List Char) (hb : ∃ ch ∈ mid, isLineB
             simp [hc']
         rw [h1]; simp only [ite_true]; omega
 
+/-- The characters behind the last line break of a reversed prefix. -/
+def colRev : List Char → Nat
+  | [] => 0
+  | c :: cs => if c == '\n' || c == '\r' then 0 else colRev cs + 1
+
+/-- The characters of a consumed prefix behind its last line break (item 765): the scanner's `col`,
+    but for the byte-order mark `consumeBOM` puts at column 0. -/
+def colOf (pre : List Char) : Nat := colRev pre.reverse
+
+lemma colOf_snoc (pre : List Char) (c : Char) :
+    colOf (pre ++ [c]) = if c == '\n' || c == '\r' then 0 else colOf pre + 1 := by
+  simp [colOf, colRev]
+
+lemma colOf_le_length (pre : List Char) : colOf pre ≤ pre.length := by
+  induction pre using chars_snoc_induction with
+  | h0 => simp [colOf, colRev]
+  | hs l a ih => rw [colOf_snoc]; split <;> simp <;> omega
+
+/-- A prefix that is one line long stays so under a character that is no line break. -/
+lemma colOf_snoc_full {pre : List Char} {c : Char} (h : colOf pre = pre.length)
+    (hc : (c == '\n' || c == '\r') = false) : colOf (pre ++ [c]) = (pre ++ [c]).length := by
+  rw [colOf_snoc, hc]; simp [h]
+
+/-- Characters that are no line break extend the line. -/
+lemma colOf_append (pre mid : List Char) (h : ∀ ch ∈ mid, (ch == '\n' || ch == '\r') = false) :
+    colOf (pre ++ mid) = colOf pre + mid.length := by
+  induction mid using chars_snoc_induction with
+  | h0 => simp
+  | hs l a ih =>
+    rw [← List.append_assoc, colOf_snoc, h a (by simp), ih (fun ch hm => h ch (by simp [hm]))]
+    simp; omega
+
+/-- The scanner's column against its consumed prefix (item 765): the characters behind the last line
+    break, or one fewer on the first line of a stream that opens with a byte-order mark. -/
+def ColAt (col : Nat) (pre : List Char) : Prop :=
+  col = colOf pre ∨ (pre.head? = some '\uFEFF' ∧ colOf pre = pre.length ∧ col + 1 = pre.length)
+
+lemma ColAt.snoc {col : Nat} {pre : List Char} {c : Char} (h : ColAt col pre)
+    (hc : (c == '\n' || c == '\r') = false) : ColAt (col + 1) (pre ++ [c]) := by
+  rcases h with h | ⟨h1, h2, h3⟩
+  · exact .inl (by rw [colOf_snoc, hc, h]; rfl)
+  · refine .inr ⟨?_, colOf_snoc_full h2 hc, by simp; omega⟩
+    cases pre with
+    | nil => cases h1
+    | cons x xs => simpa using h1
+
+lemma ColAt.break (pre : List Char) {c : Char} (hc : (c == '\n' || c == '\r') = true) :
+    ColAt 0 (pre ++ [c]) := .inl (by rw [colOf_snoc, hc]; rfl)
+
 /-- The consumed prefix ends at a line start: nothing, the stream's byte-order mark, or a line
     break. -/
 def AtLineStart (pre : List Char) : Prop :=
@@ -291,7 +340,8 @@ structure ScannerSurfCorr (sc : ScannerState) (sp : SurfPos) : Prop where
   line_col : ∀ (pre : List Char), sc.input.toList = pre ++ sp.chars →
     (pre = [] → sc.col = 0) ∧ (∀ b, pre.getLast? = some b → isLineBreakProp b → sc.col = 0) ∧
       (sc.col = 0 → AtLineStart pre) ∧
-      sc.line = lineBreaks pre ∧ ¬ (pre.getLast? = some '\r' ∧ sp.chars.head? = some '\n')
+      sc.line = lineBreaks pre ∧ ¬ (pre.getLast? = some '\r' ∧ sp.chars.head? = some '\n') ∧
+      ColAt sc.col pre
 
 -- Derive `currentIndent ≥ 0` from `ScannerSurfCorr` when indent stack has non-sentinel entries.
 lemma ScannerSurfCorr.currentIndent_nonneg {sc : ScannerState} {sp : SurfPos}
@@ -344,7 +394,7 @@ lemma initial_corr (input : String) (cs : List Char)
    fun pre hs => by
      have hpre : pre = [] := by subst heq; simpa [ScannerState.mk'] using hs
      subst hpre
-     exact ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ => Or.inl rfl, rfl, fun h => by simp at h⟩⟩
+     exact ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ => Or.inl rfl, rfl, fun h => by simp at h, .inl rfl⟩⟩
 
 /-! ## §3 Peek/EOF Correspondence -/
 
@@ -766,7 +816,7 @@ lemma advance_non_newline_corr (sc : ScannerState) (c : Char) (rest : List Char)
         rw [advance_input] at hs
         have hold := (hcorr.line_col pre hsplit).2.2.2
         obtain rfl := snoc_of_split hsplit hs
-        refine ⟨fun h => absurd h (by simp), fun b hl hb => ?_, fun h0 => ?_, ?_, fun h => ?_⟩
+        refine ⟨fun h => absurd h (by simp), fun b hl hb => ?_, fun h0 => ?_, ?_, fun h => ?_, ?_⟩
         · obtain rfl : c = b := by simpa using hl
           rcases hb with h | h
           · exact absurd (by simpa [isLineFeedProp] using h) hnl
@@ -775,6 +825,8 @@ lemma advance_non_newline_corr (sc : ScannerState) (c : Char) (rest : List Char)
         · rw [advance_line_non_newline sc hmore hnl_bool hcr_bool, lineBreaks_snoc, hold.1]
           simp [hnl, hcr]
         · exact hcr (by simpa using h.1)
+        · rw [advance_col_non_newline sc hmore hnl_bool hcr_bool]
+          exact hold.2.2.snoc (by simp [hnl, hcr])
     }
 
 /-- Advance past `\n` preserves correspondence with column reset. -/
@@ -804,8 +856,9 @@ lemma advance_newline_corr (sc : ScannerState) (rest : List Char)
         have hold := (hcorr.line_col pre hsplit).2.2.2
         obtain rfl := snoc_of_split hsplit hs
         refine ⟨fun _ => advance_col_newline sc hmore hyes, fun _ _ _ => advance_col_newline sc hmore hyes,
-          fun _ => Or.inr (Or.inr ⟨'\n', by simp, Or.inl (by simp [isLineFeedProp])⟩), ?_, fun h => by simp at h⟩
-        have hlast : pre.getLast? ≠ some '\r' := fun h => hold.2 ⟨h, rfl⟩
+          fun _ => Or.inr (Or.inr ⟨'\n', by simp, Or.inl (by simp [isLineFeedProp])⟩), ?_, fun h => by simp at h,
+          by rw [advance_col_newline sc hmore hyes]; exact ColAt.break pre (by decide)⟩
+        have hlast : pre.getLast? ≠ some '\r' := fun h => hold.2.1 ⟨h, rfl⟩
         rw [advance_line_newline sc hmore hyes, lineBreaks_snoc, hold.1]
         simp [hlast]; omega
     }
@@ -838,7 +891,7 @@ lemma advance_cr_corr (sc : ScannerState) (rest : List Char)
         obtain rfl := snoc_of_split hsplit hs
         refine ⟨fun _ => advance_col_cr sc hmore hcr, fun _ _ _ => advance_col_cr sc hmore hcr,
           fun _ => Or.inr (Or.inr ⟨'\r', by simp, Or.inr (by simp [isCarriageReturnProp])⟩), ?_,
-          fun h => hlf h.2⟩
+          fun h => hlf h.2, by rw [advance_col_cr sc hmore hcr]; exact ColAt.break pre (by decide)⟩
         rw [advance_line_cr sc hmore hcr, lineBreaks_snoc, hold.1]
         simp; omega
     }
@@ -900,7 +953,9 @@ lemma advance_crlf_corr (sc : ScannerState) (rest : List Char)
         have h0 : sc.advance.col = 0 := advance_col_cr sc hmore hcr
         refine ⟨fun _ => h0, fun _ _ _ => h0,
           fun _ => Or.inr (Or.inr ⟨'\n', by simp, Or.inl (by simp [isLineFeedProp])⟩), ?_,
-          fun h => by simp at h⟩
+          fun h => by simp at h, by
+            show ColAt sc.advance.col _
+            rw [h0]; exact ColAt.break _ (by decide)⟩
         show sc.advance.line = _
         rw [advance_line_cr sc hmore hcr, lineBreaks_snoc, lineBreaks_snoc, hold.1]
         simp; omega

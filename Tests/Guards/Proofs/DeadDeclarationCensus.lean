@@ -385,8 +385,31 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- population +3 (thm +2, def +1), unreached +3, A-campaign +3.
 -- 2026-12-19 (item 747): `KeyKept`, `KeyKept.clearKey` (StreamBridge): population +2 (thm +1,
 -- def +1), unreached +2, A-campaign +2.
+-- 2026-12-19 (item 751): `runLineCrossPos?_push_body_crossed`, `trailingNodeRun?_onProp_start`,
+-- `danglingPark_of_dispatch_crossed`, `CrossedProp` (StreamBridge): population +4 (thm +3, def +1),
+-- unreached +4, A-campaign +4.
+-- 2026-12-19 (item 755): `floor_of_right` (StreamBridge): population +1, unreached +1, A-campaign +1.
+-- 2026-12-19 (item 759): `dispatchContent_key_pos`, `line_le_of_corr`, `colonKey_of_multiline`,
+-- `MultiLineBody`, `MultiLineBody.not_keyOwed` (StreamBridge): population +5 (thm +4, def +1),
+-- unreached +5, A-campaign +5.
+-- 2026-12-19 (item 761): `colonKey_of_savedBody`, `colonKey_of_valueLine`, `colonKey_of_saved`
+-- (StreamBridge; `MultiLineBody` and its lemma renamed `SavedBody`): population +3 (thm +3),
+-- unreached +3, A-campaign +3.
+-- 2026-12-20 (item 765): `colRev`, `colOf`, `ColAt` and seven lemmas on them (CouplingBridge);
+-- `col_le_of_corr`, `scanValueValidate_not_ok_of_seqCol`, `preprocess_saved_key_col_post`,
+-- `colonKey_of_seqColumn` (StreamBridge): population +13 (thm +10, def +3), unreached +6,
+-- A-campaign +4, D-test-only +2.
+-- 2026-12-20 (item 769): `FinishedLast`, `StayRun`, `StayBody`; `danglingPark_of_dispatch_stayRun`,
+-- `finishedLast_of_stayProp`, `contentPark_of_dangling`, `not_propLast_dispatchBlock`,
+-- `not_finishedLast_dispatchBlock` (StreamBridge): population +8 (thm +5, def +3), unreached +8,
+-- A-campaign +8.
+-- 2026-12-20 (item 771): `ParkClear` and its `Decidable` instance (StreamBridge): population +2 (def +2),
+-- unreached +2, A-campaign +2.
+-- 2026-12-20 (item 773): `SlotHeld`; `SlotHeld.ofOpen`, `.congr`, `.pushInert`, `.preprocess`,
+-- `.not_parkClear`, `slotHeld_of_flow_step` (StreamBridge): population +7 (thm +6, def +1), unreached +7,
+-- A-campaign +7, A-orphan +2 (`SlotHeld.ofOpen`, `slotHeld_of_flow_step`: no fold state carries the slot yet).
 def expectedDeadCensus : String :=
-  "population=14867 thm=10793 def=2668 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6504 thm=4656 A-campaign=1663 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
+  "population=14910 thm=10825 def=2679 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6540 thm=4684 A-campaign=1697 A-orphan=90 C-api=1244 D-test-only=529 B-roster=3070 thm=2810 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

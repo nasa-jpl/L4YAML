@@ -62452,6 +62452,37 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 
 **NEXT —** the third scanner debt of `P738.Bridge3`: the text read off the input's bytes.  From `P738.textB input = true` (the bytes between the states' offsets) derive, on the surface positions of `s1`, `p`, `s2`: item 744's (A) (spaces between `s1` and `p`) and (B) (`c`, then letters, digits, spaces and tabs up to `s2`), `s.col < p.col` (item 748's hypothesis), and no carriage return behind `s2`.  State the tie from a byte offset to a surface position first and instantiate it on the 28 text inputs and on an input with a multi-byte character before the proof.  Then (4) the composition of items 744, 728, 746, 748 and 750 into `Bridge3`.
 
+### Item 751 (2026-12-19)
+
+**The later key behind a property on an earlier line PAID off the scanner's fifth dangler (`danglingPark_of_dispatch_crossed`, `runLineCrossPos?_push_body_crossed`, `trailingNodeRun?_onProp_start`; `CrossedProp`; `ContentStayResidue`'s second side restated on it); `a: &x⏎b: *x` clears; the 627 accepted inputs PRICED again (`P287.g1`): 624 clear (was 623).**
+
+**The mandate.**  Item 749's NEXT (1): "`a: &x⏎b: *x` (`content: at or left of the top level`: a property park closed on an empty node by a later key) PRICED, then PAID: item 751."
+
+**Predictions.**  P1 (before the measurement): the content step's `b` stops on `ContentStayResidue`'s `¬ RealLast sc` — the last token is the anchor.  P2: behind `b` the scanner's `danglingNodePos?` is `some` at `b` all the same, by another branch than `danglingPark_of_dispatch_body`'s.  P3 (after it): that branch is `runLineCrossDanglingPos?` (item 182's dangler: the body starts a line its run did not start on), reached when the run's start stands at no level and no property is in excess; it reads the body's position where the park's own block crosses no line.  P4: one scanner lemma for the crossing, one for the run's start, one for the dangler; `contentStay_of_frames0` splits on which fact it holds.  P5: corpus 624; a run that crosses a line of its own (`a: &x⏎  !t⏎b: c`) stays.  P6: dead census +4; `DispatchPrice` may move.
+
+**The measurement.**  `a: &x⏎b: *x`, the state behind `b`: `danglingNodePos? = some` at column 0 (P2 HELD).  `trailingNodeRun?` starts the run at the anchor (column 3, no level there), `crossedPropsExcessPos?` is `none`, and `runLineCrossPos?` reads `b`: its real predecessor is a property on an earlier line (P3 HELD).
+
+**What is built.**  `StreamBridge` (beside their one caller, so `StreamAccum`'s censuses do not move): `runLineCrossPos?_push_body_crossed` (a body pushed behind a property on an earlier line, the park's `runLineCrossPos?` being `none`, is the crossing: `some p.pos`) and `trailingNodeRun?_onProp_start` (behind a property the trailing run starts at a property).  `danglingPark_of_dispatch_crossed` (`danglingNodePos? s' ≠ none` off them, at an open level's column) and `CrossedProp s_prep` — the last real token a property on an earlier line than the cursor's, `runLineCrossPos? s_prep.tokens = none` — a reading of the token array and the cursor's line (Rule 8).  `ContentStayResidue`'s `¬ RealLast sc` is now `¬ RealLast sc ∧ ¬ CrossedProp s_prep`; `contentStay_of_frames0` takes `danglingPark_of_dispatch_body` or the new lemma.  The rest of that proof is unchanged: the content park owes no close because the scanner holds the dangling node, and the key's side (`KeyOwed`) was already paid for this input.  No scanner change.
+
+**The reading.**  `a: &x⏎b: *x`, `a: &x⏎b: c`, `a: !t⏎b: c`, `a: &x !t⏎b: c`, `- a: &x⏎  b: c`, `a: &x⏎⏎b: c` clear.  `a: &x⏎  !t⏎b: c` stops and the parser accepts it: there the park's own block crosses a line (`!t`, column 2, no level), `runLineCrossPos?` reads `!t` first, and the scanner holds no dangling node behind `b` — the content park does owe its close.  `P287.g1`: 624; the 3 left: `!a!⇥b`, `&a⏎*a` (the parser refuses both), `&a⇥b`.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | `¬ RealLast sc` | HELD |
+| P2 | the dangler fires all the same | HELD |
+| P3 | `runLineCrossDanglingPos?` | HELD |
+| P4 | three lemmas, one split | HELD |
+| P5 | corpus 624; the run across its own line stays | HELD |
+| P6 | dead census +4; `DispatchPrice` may move | HELD (`DispatchPrice` and `ParkGapWidth` moved) |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins, all population counts: `DeadDeclarationCensus` population 14867 → 14871 (thm +3, def +1), unreached +4, A-campaign 1663 → 1667, A-orphan 88 unchanged (P6 HELD); `DispatchPrice` stepHolders 2383 → 2384, dispHolders 490 → 491, `scanNextToken_dispatchContent` decls 222 → 223; `ParkGapWidth` `scanNextToken_dispatchContent` holders 222 → 223 — `danglingPark_of_dispatch_crossed` holds a content dispatch.  A first build with the two token lemmas in `StreamAccum` moved four of that module's censuses (`CapstonePathAudit`, `HypothesisReaderCensus`, `PremiseNecessityCensus`, `NarrowingWorthCensus`); they stand beside their caller instead and those pins are untouched.  Axioms: `danglingPark_of_dispatch_crossed`: `propext`, `Classical.choice`, `Quot.sound`; `contentStay_of_frames0`: those and the `native_decide` axioms it carried.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  `a: &x⏎  !t⏎b: c` (no dangling node: the park's close is owed).  `:⏎[]:`.  The indicator on a `:` park's line.  `: !⏎-`, `- ! :`.  The tab stops (the tab lane's), `&a⇥b` among them.  The two inputs the parser refuses.  No statement over all inputs.
+
+**NEXT — the residues, sized.**  Every corpus input the parser accepts now clears but a tab's.  (1) The residues the gaps still carry (`ContentOwed`, `KeyOwed`, `IndicatorOwed`, `ColonOwed`, the flow sides), each PRICED as "refuted by a scanner invariant for all inputs" / "a shape still owed" / "outside the parser's language", against a statement over all inputs: item 753.  (2) The shapes still owed, in the order (1) gives.
+
 ### Item 752 (2026-12-19)
 
 **The text of `P738.Bridge3` read off the input's bytes PROVED over a structural twin (`P752.text`, `tie`): two byte offsets on one input cut the surface position's characters, and the twin's readings give item 744's (A) and (B) and "no carriage return".  The twin (`P752.textB`) is equal to `P738.textB` by run, not proved equal; `Bridge3` is restated over it (`P752.Bridge3`), not proved.  `s.col < p.col` is not derived.  This is the third of the four scanner debts of `P738.Bridge3`, in part; no tab site closes.  Test file, `DOCS.md` and one declared gap (751, another branch); no library edit; no pin moved.**
@@ -62484,6 +62515,51 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 
 **NEXT —** the rest of the third debt: `s.col < p.col` (item 748's hypothesis) from the text.  State it on the states: the preprocess of `s1` that stops at `p` with only spaces between (`x1.chars = List.replicate k ' ' ++ y.chars`) has `p.col = s1.col + k`, and `s1.col = s.col + 1` behind the `-`; instantiate on the 28 text inputs and on `- ⏎a⏎⇥b` (the scalar on a later line, where the spaces hypothesis fails) before the proof.  Then (4) the composition of items 744, 728, 746, 748, 750 and 752 into `P752.Bridge3`, and after it the equality of `P752.textB` and `P738.textB` (by `repeatM`'s unfolding theorem) or the retirement of `P738.Bridge3`.
 
+### Item 753 (2026-12-19)
+
+**The walk's stops PRICED against a statement over all inputs (`P739.tally` at a fifth alphabet; the seven owed shapes pinned): over 239,050 strings of up to 5 characters the scanner accepts, in four alphabets with no tab, 27 stop, in 8 shapes; 8 of the 27 are the one shape the parser refuses.  Test file only.**
+
+**The mandate.**  Item 751's NEXT (1): "The residues the gaps still carry …, each PRICED as 'refuted by a scanner invariant for all inputs' / 'a shape still owed' / 'outside the parser's language', against a statement over all inputs: item 753."
+
+**Predictions.**  P1: on the three alphabets with no property, every string the scanner accepts the parser accepts (up to 5 characters).  P2: fewer than 30 stops in all, in fewer than 10 shapes.  P3: the only stop on a string the parser refuses is the alias behind a property (`&a⏎*a`).  P4: at length 4 the fifth alphabet has no stop.
+
+**The reading** (a scratch file, once; `firstStop` over every string of up to 5 characters the scanner accepts; `stops` = scanner-accepted / of which parser-accepted).
+
+| alphabet | scanner accepts | parser accepts | stops |
+|---|---:|---:|---|
+| `a : - ? ␣ ⏎ [ ] , &` | 51,224 | 51,224 | 5 / 5 |
+| `a : - ␣ ⏎ { } , " \|` | 39,705 | 39,705 | 1 / 1 |
+| `a : ␣ ⏎ - . % ? > '` | 64,999 | 64,999 | 3 / 3 |
+| `a : - ␣ ⏎ & ! * # ?` | 83,122 | 82,832 | 18 / 10 |
+
+By shape, each with its stop: `?⏎: :` (`colon: self-saved behind a separator`), `?⏎: -` and `?⏎: ?` (`indicator: right of the top level on a `:` park's … line`) — the indicator on an explicit value's line, item 747's pricing; `:⏎[]:` / `:⏎{}:` (`flow open: under the floor`); `: !⏎-`, `? !⏎-` (`indicator -: no level of its kind at its column`: the `-` at its key's column behind a property); `- ! :`, `? ! :` (`content: the key's side`: an empty key behind a tag on a `-` / `?` line); `:⏎! :`, `!⏎! :`, `?⏎! :` (`content: property or alias`: a property at a line's start behind a `:` / property / `?` park, keying an empty key); and `&x⏎*x` in its 8 spellings, which the parser refuses (P3 HELD).
+
+**What a statement over all inputs owes.**  `IffGap.trace` asks `ScanTraceGap` of every input the parser accepts (or every member with well-formed traces).  `gap_of_walk` gives it where `walk` is `true`, so the statement is `walk`'s truth on every such input: at every reached state, every arm of `stepB` taken.  `stopOf` names 28 ways (a `-` and a `?` counted once) an arm is not taken.  Read against the tallies above and the corpus:
+
+| class | stops (of `stopOf`'s 28) | what it owes |
+|---|---:|---|
+| fires on a parser-accepted string, no tab | 6 | the 7 shapes above: lemmas or a constructor (`?⏎: -`) |
+| fires only behind a tab | 1 | the tab lane's |
+| fires on a string the parser refuses | 1 (shared with the first class) | the parser's refusal, as a lemma, or the premise's own exclusion |
+| never fired on a scanner-accepted string here or in the corpus | 21 | for each, a proof from the scanner's invariants that no accepted scan reaches it — nothing states these yet |
+
+The last row is the unsized part: 21 refutations that today are `Bool`s the walk evaluates.  Each is a conjunction of a few facts of two states (`minContentIndentOf sc ≤ p.col`, `¬ NodeLast sc` right of the top level, the landing off the park's line, a level of the indicator's kind at its column, …); the scanner's refusals are where they come from.  None has been attempted over all inputs; one must be, to price the rest.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | scanner-accepted = parser-accepted on three alphabets | HELD |
+| P2 | under 30 stops, under 10 shapes | HELD (27, 8) |
+| P3 | the parser refuses only `&x⏎*x` among the stops | HELD |
+| P4 | the fifth alphabet clear at length 4 | HELD (8606 accepted) |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  No pin outside the test file moved; in it two `#guard`s and one `P739.tally` row are new.  No declaration added: no axiom census.  adversarialinstantiation 65605/65605, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  No shape paid.  No refutation proved over all inputs.  The classes are read off first stops: a stop behind another on the same input is not counted.
+
+**NEXT — one refutation over all inputs, as the price of the 21.**  (1) The content step right of the top level: `ContentResidue`'s floor side (`OpenUnderRun` refuted wherever the landing is right of the top level and behind no tab; `preprocess_indents_or_underIndent` is where it should come from) stated and proved for all inputs, and the walk's `Bool` for it replaced by the lemma: item 755.  Its size in lemmas is the unit for the other 20.  (2) The 7 shapes, the property-keyed ones first (`- ! :`, `:⏎! :`, `: !⏎-`).
+
 ### Item 754 (2026-12-19)
 
 **Item 748's hypothesis `s.col < p.col` PROVED from the spaces between the state behind the `-` and the plain scalar's stop (`P754.right`).  With item 752 this is the third of the four scanner debts of `P738.Bridge3`; the composition is left; no tab site closes.  Test file, `DOCS.md` and one declared gap (753, another branch); no library edit; no pin moved.**
@@ -62513,3 +62589,829 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 **Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 753 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65605 of 65605; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms of `P754.right`: the standard three and the four inherited `native_decide` sites.
 
 **NEXT —** (4) the composition: prove `P752.Bridge3` from `P744.two` (with (A), (B) from `P752.tie`), `P748.indent` (with `P754.right`), `P750.stop`, `P728.land_of_refused` and `P746.dashTab`.  First list, by reading the five statements, every hypothesis not supplied by `P738.steps`, the refusal, the site and `P752.textB`: the candidates are the block-entry candidate and the preprocess stops named by `P738.steps` (`P724.preB`), the surface positions of `s1`, `p`, `s2`, the alphanumeric `c`, `p.inFlow = false`, and the reach hypothesis of `land_of_refused` at `s2`.  State each as a lemma on `P738.steps` and instantiate it on the 28 inputs before the proof; a hypothesis no lemma supplies is a new debt, recorded, not assumed.
+
+### Item 755 (2026-12-19)
+
+**The floor side of the walk PAID for every input (`floor_of_right`; `not_keyOwed` loses its floor premise): a landing right of the top level stands at or right of every park's floor; three of the walk's `Bool`s lose the conjunct.  The first of item 753's 21 refutations, as their price.**
+
+**The mandate.**  Item 753's NEXT (1): "The content step right of the top level: `ContentResidue`'s floor side (`OpenUnderRun` refuted wherever the landing is right of the top level and behind no tab …) stated and proved for all inputs, and the walk's `Bool` for it replaced by the lemma: item 755.  Its size in lemmas is the unit for the other 20."
+
+**Predictions.**  P1: `minContentIndentOf sc ≤ s_prep.col` follows from `s_prep.currentIndent < s_prep.col` alone, through `preprocess_indents_or_underIndent` (a preprocess that pops lands at or left of the new top).  P2: one or two lemmas, under 25 lines.  P3: the conjunct `decide (minContentIndentOf sc ≤ p.col)` leaves `contentClearB`, `P278.clearB` and `P285.compactClearB`, where it stands beside `p.currentIndent < p.col`; it stays in `flowOpenClearB`, which has no such conjunct (`:⏎[]:` is the landing AT the top level).  P4: no reading moves (the conjunct was implied wherever it was read).  P5: dead census +1 or +2.
+
+**What is built.**  `floor_of_right : scanNextToken_preprocess sc = .ok (some (s_prep, c)) → s_prep.currentIndent < s_prep.col → minContentIndentOf sc ≤ s_prep.col` — no premise on the input, the scan or the frames.  A second lemma (`OpenUnderRun` right of the top level is a landing behind a tab) was written and deleted: nothing in the library calls it, and it would have been the dead census's 89th orphan; the test file gets the same from `OpenUnderRun.landing` and `floor_of_right`.  `not_keyOwed`'s `h_route` no longer asks the floor (it is derived).  In the test file the three `Bool`s lose the conjunct and `contentClear_sound` takes `floor_of_right`.
+
+**The price, read.**  This one cost one lemma of 10 lines because it is a fact of ONE step: the preprocess alone decides it.  Of item 753's 21, the same kind — decided by the step's own two or three states and the invariants `ScanBundle` already carries — is what `floor_of_right` prices.  The other kind is not: a side such as "a finished node right behind a content step right of the top level" is refuted, where it is, by a refusal the scanner makes LATER (`scanLoop_checkDanglingNode`, the next token's validation), so its lemma needs the scan's success as a premise and a walk forward to the refusal.  Which of the 21 are of which kind is not yet read; that reading is the next item's.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | from `preprocess_indents_or_underIndent` alone | HELD |
+| P2 | one or two lemmas, under 25 lines | HELD (one, 10 lines) |
+| P3 | three `Bool`s lose it, `flowOpenClearB` keeps it | HELD |
+| P4 | no reading moves | HELD |
+| P5 | dead census +1 or +2 | HELD (+1) |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  No reading moved: `P287.g1`, `P739.tally`'s five rows and every row guard hold as they stood (P4 HELD).  Pins, population counts: `DeadDeclarationCensus` population 14871 → 14872 (thm +1), unreached +1, A-campaign 1667 → 1668, A-orphan 88 unchanged (P5 HELD); `DispatchPrice` stepHolders 2384 → 2385, `scanNextToken_preprocess` decls 375 → 376; `ParkGapWidth` `scanNextToken_preprocess` holders 375 → 376 — `floor_of_right` holds a preprocess.  Axioms: `floor_of_right`, `not_keyOwed`: `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65607/65607, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  The other 20.  The 7 shapes.  The tab side of `OpenUnderRun` (the tab lane's).  No statement over all inputs.
+
+**NEXT — the 20, split by kind.**  (1) Each remaining conjunct of `contentClearB`, `keyOkB`, `colonClearB`, `owedClearB`, `flowOpenClearB`, `ksClearB` and the base close read as "one step's fact" (`floor_of_right`'s kind) or "a later refusal's": item 757, a table, with the one-step ones proved where they are as short as this one.  (2) One later-refusal side proved, as that kind's price.  (3) The 7 shapes.
+
+### Item 756 (2026-12-19)
+
+**Item 738's bridge PROVED over item 752's twin (`P756.bridge : ∀ input, P752.Bridge3 input`), and with item 734's cut: an input whose first entry word is followed by a tab landing is outside `ExactSurfaceLanguage` (`P756.outside`).  The fourth of the four scanner debts; no hypothesis is left assumed.  `P711.ScansAtTab .land` is NOT closed: the bridge covers the stream's first block entry with a line of letters, digits, spaces and tabs, without a carriage return, only (1 of the 423 landing refusals of the rosters).  `P738.Bridge3` (over the `while` reading) stays stated.  Test file, `DOCS.md` and one declared gap (755, another branch); no library edit; no pin moved.**
+
+**The mandate.**  Item 754's NEXT: "(4) the composition: prove `P752.Bridge3` from `P744.two` [...], `P748.indent` (with `P754.right`), `P750.stop`, `P728.land_of_refused` and `P746.dashTab`.  First list, by reading the five statements, every hypothesis not supplied by `P738.steps`, the refusal, the site and `P752.textB` [...] a hypothesis no lemma supplies is a new debt, recorded, not assumed."  Followed, with one departure: `P744.two` is not used; its conclusion is rebuilt from `P740.entry` and `P752.tie`, because `P750.stop` needs the same `W` that `two` hides behind an existential.
+
+**Predictions** (written before any Lean of the item ran).  The list: (h1) `c.isAlphanum = true` at the stop, which `steps` does not say: a NEW DEBT, to be proved here from "the span `p..s2` is not empty" and "the stop behind spaces is not white"; (h2) `p.inFlow = false`; (h3) the surface positions of `s1`, `p`, `s2`; (h4) `s.col = (skipSep sp).col`; (h5) at least one space behind the `-`; (h6) no reach hypothesis.  P1 by run, at every row and input with `P738.steps`: `p.offset < s2.offset`; with the first span spaces, `c` is not a space or tab; with `P752.textB`, `c.isAlphanum`; 0 exceptions each.  P2 `P752.Bridge3 input` proved for every `input`, test side, at most 300 lines.  P3 one library proof is copied on the test side with a stronger conclusion (`scanNextToken_progress` from the preprocess stop); no library edit.  P4 no new cause; no hypothesis left assumed.  P5 standard axioms plus inherited `native_decide` sites; none in this item's proofs.  P6 `P738.Bridge3` stays stated; `P711.ScansAtTab .land` is not closed.
+
+**The statements.**  `P756.bridge (input) : P752.Bridge3 input`: for states `s1`, `p`, `s2` with `P738.steps input = some (s1, p, s2)`, `scanNextToken s2 = .error e`, `e.ctorIdx = 0`, `P711.siteOf s2 = .land` and `P752.textB input = true`: `P734.DashTab input`.  `P756.outside`: under the same hypotheses, `¬ ExactSurfaceLanguage input` (`P734.outside`).  Every index is a scanner state named by the scanner's own steps on `input`.
+
+**The reading.**
+- By run, before the proof (`tally`: [steps, the step advances from the stop, first span spaces, of those the stop not white, twin text, of those the stop a letter or digit, steps and refusal and twin, of those a letter or digit outside a flow collection]): rosters `[10, 10, 6, 6, 3, 3, 1, 1]`, `[9, 9, 3, 3, 1, 1, 0, 0]`, `[20, 20, 19, 19, 14, 14, 0, 0]`, `[546, 546, 526, 526, 63, 63, 0, 0]`; generated `[8801, 8801, 4665, 4665, 881, 881, 28, 28]`.  0 exceptions.
+- The proof (about 230 lines).  `step_gt`: `scanNextToken_progress` with the conclusion from the preprocess stop (`sp.offset < s'.offset`); the library's proof establishes it in every arm and exports the weaker bound, so the proof is copied on the test side.  `pre_not_white`: a preprocess whose stop is behind spaces stays on its line (`P754.line_eq`), so it stops where `skipWhitespace` stops (`skipToContent_same_line_peek`, `skipWhitespace_peek_not_ws`).  `steps_inv`: what `P738.steps` and `P724.preB` name.  `col1`: `s1.col = s.col + 1`.  `bridge`: surface positions from `P740.entry`, `scanNextToken_preprocess_corr`, `scanNextToken_corr`; the stop is the first character of the non-empty second span (`P752.text`), a letter, digit, space or tab by the twin, not white, so a letter or digit; then `P752.tie`, `P754.right`, `P748.indent`, `P728.land_of_refused`, `P750.stop`, `P746.dashTab`.
+- (h1) to (h6) are all supplied; no arm stuck; no new cause.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| List | HELD | six hypotheses, each supplied by a lemma |
+| P1 | HELD | 0 exceptions |
+| P2 | HELD | proved, about 230 lines |
+| P3 | HELD | `step_gt` is the copy |
+| P4 | HELD | |
+| P5 | HELD | the standard three and four inherited sites (`dispatchBlockEntry_full_prod`, `consumeNewline_line_succ`) |
+| P6 | HELD | |
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 755 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65607 of 65607; suiterunner 869 / 0 / 151; eventscore 347 / 358.
+
+**NEXT —** price the rest of `P711.ScansAtTab .land` before any proof.  `P756.outside` covers 1 of the 423 landing refusals of the rosters.  Read the other 422 by the shape before the refused state (item 730's projections: the last emitted tokens, the indentation stack, the line of the state), by count, and name the classes; the proved chain's hypotheses each name a widening (an entry that is not the stream's first; scalar characters past letters and digits; a carriage return; a tab behind the `-`; a mapping or flow context before the landing).  Take the largest class as the next item, stated and instantiated before the proof.  Library debt, not scheduled: export `step_gt`'s bound from `scanNextToken_progress`; prove `P752.textB = P738.textB` or retire `P738.Bridge3`.
+
+### Item 757 (2026-12-19)
+
+**The walk's 28 stops PRICED by kind over every string, refused scans included (`P757.stopsAll`, `P757.tally`): 18 fire at no step the scanner takes, 2 only in scans refused later, 4 in both accepted and later-refused scans, 3 only in accepted ones, 1 only behind a tab.  Test file only.**
+
+**The mandate.**  Item 755's NEXT (1): "Each remaining conjunct … read as 'one step's fact' (`floor_of_right`'s kind) or 'a later refusal's': item 757, a table, with the one-step ones proved where they are as short as this one."  Departure: the reading is by `stopOf`'s label, not by conjunct, and no lemma is proved here — the table is what the next items are chosen from.
+
+**Predictions.**  P1: most labels fire at no successful step in any string, accepted or not (the scanner refuses at the step itself).  P2: the later-refusal kind is under 10 labels.  P3: a label that fires in an accepted scan is one of item 753's shapes.  P4: at length 4 no label fires in an accepted scan.
+
+**The instrument.**  `P757.stopsAll r` steps `scanNextToken` from the seed until it refuses or ends, carrying the walk's flag, and lists `stopOf s` at every step the scanner takes and `stepB` does not.  It does not stop at the first.  `P757.tally` counts, per label, the strings the scanner accepts and the strings it refuses (each string once per label).
+
+**The reading** (length 5, a scratch file, once; the four alphabets of item 753; accepted / refused, summed).
+
+| label | accepted | refused | kind |
+|---|---:|---:|---|
+| `content: the key's side` | 2 | 2,117 | later refusal (`a⏎a:`), and a shape (`- ! :`) |
+| `content: property or alias` | 11 | 1,594 | later refusal (`:⏎&a`), and a shape (`:⏎! :`), and `&x⏎*x` |
+| `flow open: under the floor or behind a tab` | 3 | 939 | later refusal (`:⏎[`), and a shape (`:⏎[]:`) |
+| `flow: the base close` | 3 | 4 | behind the stop above on the same strings |
+| `flow open: behind a finished node` | 0 | 7 | later refusal (`: a⏎[`) |
+| `content: behind a finished node` | 0 | 3 | later refusal (`: a⏎!`) |
+| `colon: self-saved behind a separator` | 4 | 0 | a shape (`?⏎: :`) |
+| `indicator: right of the top level on a `:` park's … line` | 8 | 0 | a shape (`?⏎: -`) |
+| `indicator -: no level of its kind at its column` | 2 | 0 | a shape (`: !⏎-`) |
+| the other 18 | 0 | 0 | fire at no step the scanner takes |
+
+The 18: `content:` at or left of the top level, a property no key's state is behind, into flow; `colon:` self-saved behind a finished node, at or left of the top level, key at the top level, a line start behind the park, other, the key's side; `indicator:` right of the top level behind a finished node, right of the top level other, at its level behind a separator, at its level on the node's line; `marker: the key's side`; `directive`; `flow: other`; `flow open: residue`; `refused`.
+
+**What it says.**  (a) The 18 are where `floor_of_right`'s kind lives: no string of up to 5 characters reaches them at a step that succeeds, so each is either refused by the step itself or excluded by an invariant.  That is a measurement at length 5, not a proof: `content: at or left of the top level` is among them and fires at length 9 (`a: &x⏎  !t⏎b: c`, item 751).  (b) The later-refusal kind is six labels, and three inputs name it: a key on the line after a plain scalar (`a⏎a:` — the scalar's dispatch succeeds, the `:` is refused), a property at a line's start under a `:` park's floor (`:⏎&a`), a `[` at column 0 under a `:` park (`:⏎[`).  In each the walk stops one step BEFORE the scanner does.  A statement over all inputs has to carry "the scan succeeds" across that step.  (c) Every label that fires in an accepted scan is a shape of item 753 (P3 HELD).
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | most fire nowhere | HELD (18 of 28) |
+| P2 | later refusal under 10 | HELD (6) |
+| P3 | accepted stops are item 753's shapes | HELD |
+| P4 | none accepted at length 4 | HELD (pinned) |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  No pin outside the test file moved; in it `P757`'s four `tally` rows (length 4) and one row guard are new.  No declaration in the library: no axiom census.  adversarialinstantiation 65610/65610, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  No lemma.  The 18 are not proved unreachable; the 6 are not proved refused.  The reading is by label: two conjuncts under one label are not told apart.
+
+**NEXT — the later refusal, once.**  (1) `a⏎a:`: the content step whose key's side the walk cannot clear and whose `:` the scanner refuses — `KeyOwed`'s side `s'.line ≠ s_prep.line` (a node over a line break) PAID where it can be: `ColonKey` is asked only at a `:` whose own step succeeds, and `colon_key_line` puts that `:`'s key on its line, so the side may owe nothing at all: item 759.  It is the most frequent stop (2,117 of 4,664 refused) and the shape of the other five.  (2) The 18, in the order their arms are read.  (3) The shapes.
+
+### Item 758 (2026-12-19)
+
+**The landing refusals past the seed PRICED by the last emitted token of the refused state.  A correction to item 756's NEXT: the rosters hold 2 such refusals, not 422 (421 of the 423 are refused on the seed, which item 716 proved outside); item 756 covers 1.  On 55987 generated inputs 1148 landings are refused past the seed: 546 behind a `:` (value), 390 behind a block entry, 206 behind a plain scalar (191 at the stream level), 3 behind `---`, 3 covered by item 756; none inside a flow collection.  Nothing proved.  Test file, `DOCS.md` and one declared gap (757, another branch); no library edit; no pin moved.**
+
+**The mandate.**  Item 756's NEXT: "price the rest of `P711.ScansAtTab .land` before any proof.  `P756.outside` covers 1 of the 423 landing refusals of the rosters.  Read the other 422 by the shape before the refused state [...] by count, and name the classes [...] Take the largest class as the next item."  Departures: (1) the count "422" is wrong, corrected below off `P711.g2`; (2) the rosters cannot price the rest, so the reading is on generated inputs; (3) the shape is read by the last emitted token only, plus three flags, not by the indentation stack.
+
+**Predictions** (written before any Lean of the item ran).  The correction above.  P1 the second roster row past the seed is not behind the first entry's plain scalar; a mapping key is open.  P2 on item 736's 19608 inputs more than 300 landing refusals past the seed; exactly 28 meet item 756's hypotheses.  P3 by last emitted token the largest class is "plain scalar" (more than half), the second "block entry".  P4 within "plain scalar", the largest class is "not the stream's second step", then a carriage return, then a tab behind the `-`.  P5 no landing refusal inside a flow collection.  P6 nothing proved; no library edit; no pin moved.
+
+**The reading** (`P758.count`: the class of each landing refusal past the seed, with the first input of each class).
+- Rosters (`P260.probes ++ P260.gridRows`): `value` 1 (`k:⏎⇥- a`), covered 1 (`- a⏎⇥- b`).
+- Item 736's 19608 inputs (all begin `- `): 784.  `entry` 260 (`- ⏎⇥a`), `entry/cr` 428 (`- \r⇥a`), `plain` 14 (`- ⏎a⏎⇥a`), `plain/cr` 54 (`- a\r⇥a`), covered 28.
+- 55987 inputs (up to 6 of `a`, space, line feed, tab, `-`, `:`; no carriage return, no `#`): 1148.  `value` 546 (`:⏎⇥a`), `entry` 390 (`-⏎⇥a`), `plain/top` 191 (`a⏎⇥:`), `plain` 15 (`: a⏎⇥a`), `docStart/top` 3 (`---⏎⇥a`), covered 3.
+- The two generated sets disagree on the largest class because the first is biased (every input begins `- `); the second has no `- ` bias and is the one to price by.  Neither is a census of the language: 6 characters, length 6.
+- Not read: whether each class is outside `ExactSurfaceLanguage`.  `a⏎⇥:` is refused with the tab constructor at the stream level; no instrument here says whether it is a member.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| Correction | HELD | `P711.g2` pins (421, 0, 2); `P758.g1` reads the two |
+| P1 | HELD | `k:⏎⇥- a`, behind a `:` |
+| P2 | HELD | 784; 28 |
+| P3 | REFUTED | behind a block entry is the largest on item 736's inputs (688 of 784), behind a `:` on the unbiased set (546 of 1148); plain scalar is third |
+| P4 | REFUTED | a carriage return is the largest (54 of 68); the others are a scalar on a later line (14); no tab-behind-`-` case appears as a class here |
+| P5 | HELD | 0 |
+| P6 | HELD | |
+
+What the refutations taught: item 756's chain went through the plain scalar first because item 726 started there, not because it was the largest class; the two larger classes need no scalar step at all (the refused state is one step behind the seed's `-` or `:`).
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 757 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65610 of 65610; suiterunner 869 / 0 / 151; eventscore 347 / 358.  No declaration proved, so no axiom profile.
+
+**NEXT —** the class behind a block entry (`-⏎⇥a`: 390 of 1148, 688 of 784), before the class behind a `:`, because items 724 and 740 already give both sides of the `-`'s step on the seed.  State, on surface positions, the reading of a state one step behind the seed's block-entry `-` that is refused at the landing (the `-`, line ends, a tab stop at the `-`'s indentation), and that no member reads it; instantiate on the 390 and 260 inputs and on accepted neighbours (`-⏎ ⇥a`, `- ⏎  a`) before any proof.  Then the class behind a `:` (546), which first needs the `:` step on the seed with both ends.  The carriage-return classes (482 on item 736's inputs) wait on a grammar-side widening of the line break.
+
+### Item 759 (2026-12-19)
+
+**The body over a line break PAID for every input (`colonKey_of_multiline`, `dispatchContent_key_pos`, `line_le_of_corr`; `MultiLineBody`; `KeyOwed` restated: its line side carries the key not saved at the body's start, its three residue sides the one-line node): `a⏎a:`'s scalar owes no key's state.  The first of the six later-refusal stops — and it needed no later refusal.**
+
+**The mandate.**  Item 757's NEXT (1): "`a⏎a:`: … `KeyOwed`'s side `s'.line ≠ s_prep.line` (a node over a line break) PAID where it can be: `ColonKey` is asked only at a `:` whose own step succeeds, and `colon_key_line` puts that `:`'s key on its line, so the side may owe nothing at all: item 759."
+
+**Predictions.**  P1: `ColonKey sp s'` holds behind every body over a line break whose key the preprocess saved at its start, with no premise on the rest of the scan: at a later `:` the key is the `:`'s own, impossible, cleared by a pending `?`, or — inherited — on an earlier line than the `:`, which `colon_key_line` forbids to a `:` whose step succeeds.  P2: it needs one new scanner fact, that a body's dispatch leaves a possible saved key's position.  P3: `KeyOwed` has to be restated, not only narrowed: a body over a line break may also stand on a residue side, and the gap asks the key's state wherever `KeyOwed` holds.  P4: `content: the key's side` drops by about half in `P757.tally` (the `a⏎a:` family), not to 0.  P5: dead census +5 or +6; `DispatchPrice` moves.
+
+**What is built.**  `dispatchContent_key_pos`: a dispatch of a body (`c ≠ '&'`, `'*'`, `'!'`) that leaves the saved key possible leaves its position (the three scalar scans keep `simpleKey`, the quoted ones up to `endLine`; a block scalar clears it).  `line_le_of_corr`: a later cursor of one input stands on no earlier line.  `colonKey_of_multiline`: off `ScannerSurfCorr sc`, the step, `s_prep.simpleKeyAllowed = true` and `s'.line ≠ s_prep.line`, `ColonKey sp_start s'` — for every input, with no frames.  `MultiLineBody s_prep s' c` names the case; `keyAt_of_content` hands it as a third side, and `colonKey_of_content` / `propColonKey_of_content` pay it.  `KeyOwed`: the side `s'.line ≠ s_prep.line` now carries `s_prep.simpleKeyAllowed = false ∨ c = '&' ∨ c = '!'`, and the three residue sides carry `s'.line = s_prep.line` (they were only ever produced there), so `MultiLineBody.not_keyOwed` refutes the whole of it off a `|` / `>`.  No scanner change; `MultiLineBody` reads two states.
+
+**The reading.**  `P757.tally`, length 4, `content: the key's side` in refused scans: 16 / 15 / 27 / 15 → 8 / 6 / 10 / 8 (P4 HELD).  What is left there: `: a:` (a key on a `:` park's line, refused at its `:`) and `-⏎a:` (a key at column 0 under a `-`, refused at its `:`).  `P757.stopsAll "a⏎a:"` is empty: the walk now goes as far as the scanner does.  `P287.g1` 624; `P739.tally` unchanged.
+
+**What it says about the six.**  This stop was classed "refuted by a later refusal" because the walk stopped a step before the scanner did.  It was not owed a refusal: the obligation is conditional on the `:`'s own step, and that step is where the scanner refuses.  The same may hold of `: a:` and `-⏎a:`; it does not hold of the two `flow open` stops or of `content: property or alias`, whose obligations (`TFrames0`, the frames) are asked unconditionally at the step itself.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | `ColonKey` with no premise on the rest of the scan | HELD |
+| P2 | one new scanner fact | HELD (`dispatchContent_key_pos`) |
+| P3 | `KeyOwed` restated | HELD |
+| P4 | about half, not 0 | HELD |
+| P5 | dead census +5 or +6; `DispatchPrice` moves | HELD (+5; `ProducerDerivation` and `ParkGapWidth` moved too) |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins, population counts: `DeadDeclarationCensus` population 14872 → 14877 (thm +4, def +1), unreached +5, A-campaign 1668 → 1673, A-orphan 88 unchanged (P5 HELD); `ProducerDerivation` corrHyp 775 → 777 (`line_le_of_corr`, `colonKey_of_multiline`); `DispatchPrice` stepHolders 2385 → 2387, dispHolders 491 → 492, `scanNextToken_dispatchContent` decls 223 → 224, `scanNextToken_preprocess` decls 376 → 377; `ParkGapWidth` the same two holders +1 each.  Axioms: `colonKey_of_multiline`, `dispatchContent_key_pos`, `line_le_of_corr`, `MultiLineBody.not_keyOwed`: `propext`, `Classical.choice`, `Quot.sound`; `keyAt_of_content`, `propColonKey_of_content`: those and the `native_decide` axioms they carried.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  A body over a line break whose key was not saved at its start (`s_prep.simpleKeyAllowed = false`).  `: a:`, `-⏎a:`.  The other five later-refusal stops; the 18; the 7 shapes.  No statement over all inputs.
+
+**NEXT — the key's side, the rest.**  (1) `: a:` and `-⏎a:` read the same way (is the obligation conditional on the step that refuses?), and PAID if so: item 761.  (2) `flow open: under the floor` (`:⏎[`): the frames at a bracket at a mapping level's column, which is both a later refusal and the shape `:⏎[]:`.  (3) The 18.
+
+### Item 760 (2026-12-19)
+
+**Item 734's cut PROVED without the letter or digit (`P760.outside : EntryTab input → ¬ ExactSurfaceLanguage input`): behind the stream's first `-`, any `P734.Line` that starts blank, then item 732's `Tail`; `-⏎⇥a` is outside (`probe_outside`).  The grammar's side of item 758's class behind a block entry, for the stream's first entry only; the scanner's side is NOT proved, no tab site closed.  `EntryTab` contains `P734.DashTab` (`of_734`) and also reads a tab between the `-` and the scalar.  Test file, `DOCS.md` and one declared gap (759, another branch); no library edit; no pin moved.**
+
+**The mandate.**  Item 758's NEXT: "the class behind a block entry (`-⏎⇥a`: 390 of 1148, 688 of 784) [...] State, on surface positions, the reading of a state one step behind the seed's block-entry `-` that is refused at the landing (the `-`, line ends, a tab stop at the `-`'s indentation), and that no member reads it; instantiate on the 390 and 260 inputs and on accepted neighbours (`-⏎ ⇥a`, `- ⏎  a`) before any proof."  Followed.  The reading is stated on the input's surface positions (the stream's prefix, `skipSep`), as item 734's is; it names no scanner state, so the tie to the refused state is the next item.
+
+**Predictions** (written before any Lean of the item ran).  P1 the twin `entryTabB` on item 758's 55987 inputs: at all 390 of the class `entry` and the 3 covered; at none of `value`, `plain/top`, `docStart/top`; every input with the twin refused with the tab constructor.  P2 on item 736's 19608 inputs: at all 260 `entry` and the 28 covered; at some but not all of the 428 `entry/cr`; at 0 accepted.  P3 named: holds at `-⏎⇥a`, `- ⏎⇥a`, `-⇥⏎⇥a`, `- # c⏎⏎⇥- b`, ` -⏎ ⇥a`, `- a⏎⇥b`; fails at `-⏎ ⇥a`, `- ⏎  a`, ` -⏎  ⇥a`, `-a⏎⇥b`, `-⏎⇥`, `-⏎⇥# c`.  P4 `outside` proved, test side, at most 200 lines, reusing item 734's lemmas; one new lemma: no block mapping starts at a line start of the `Tail`.  P5 no arm stuck; standard axioms; no `native_decide` in a proof.  P6 the scanner's side not proved; no site closed; no library edit; no pin moved.
+
+**The statement.**  `P760.At j q G`: `q.chars = '-' :: r`, the head of `r` blank, `P734.Line G r`, `j ≤ q.col`, `P732.Tail j G`.  `P760.EntryTab input`: the stream's prefix to `sp` at column 0 and `At j (skipSep sp) G`.  Every index is a surface position of `input`, or the column bound `j` of the tab line.
+
+**The reading.**
+- By run, before the proof (`tally`: per class of item 758, the inputs and those with the twin).  Item 758's inputs: `entry` 381 of 390; covered 3 of 3; `plain` 3 of 15; `value`, `plain/top`, `docStart/top` 0; 51 of the 12720 inputs refused with the tab constructor outside the classes (all refused on the seed, `⇥-⏎⇥a`); accepted 0 of 33500; other constructors 0 of 8619.  Item 736's inputs: `entry` 230 of 260; `entry/cr` 40 of 428; covered 28 of 28; `plain` 2 of 14; `plain/cr` 2 of 54; accepted 0 of 14419.
+- The 9 and 30 landings behind a block entry without the twin are behind an entry that is not the stream's first (`- -⏎⇥a`, `-⏎-⏎⇥a`, `:⏎-⏎⇥a`).
+- The `plain` inputs with the twin have a tab between the `-` and the scalar (`-⇥a⏎⇥a`): `Line` admits it, item 734's `At` did not.  That is one of the two hypotheses item 736's run added, now removed on the grammar's side.
+- The proof (about 110 lines): `start_no_map` (a block mapping of indentation above `j` does not start at a line start of the `Tail`: a barred line bounds the indentation, a gap line holds no entry); `node_end` and `body_end` as item 734's without `Word` (the empty body and the empty node end by the line's comments; a block collection is refuted at the `Tail`); `entries_end`; `outside` through `P734.inv`.  No arm stuck.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD in part | 381 of 390, not all: 9 are behind a later entry; 51 seed refusals read the twin too; the rest as predicted |
+| P2 | HELD in part | 230 of 260 (30 behind a later entry); 40 of 428 with a carriage return; 0 accepted |
+| P3 | HELD | all twelve; `-⇥a⏎⇥b` added and read (true, tab constructor) |
+| P4 | HELD | about 110 lines; `start_no_map` is the new lemma |
+| P5 | HELD | `propext`, `Classical.choice`, `Quot.sound` |
+| P6 | HELD | |
+
+What the partial results taught: "behind a block entry" by the last token is wider than "behind the stream's first `-`"; the later-entry cases need the cut at an entry that is not the seed's, which no item has.
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 759 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65613 of 65613; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms of `P760.outside` and `probe_outside`: the standard three.
+
+**NEXT —** the scanner's side of `EntryTab`: a state one step behind the seed's block-entry `-`, refused with the tab constructor at the landing, on an input without a carriage return, reads `EntryTab`.  The pieces exist: `P740.entry` (the surface position behind the `-`, `Dash`), `P728.land_of_refused` (line ends and the tab stop), item 746's `lineEnd_chars` and `tail_of` (line ends to `Line` and `Tail`).  Not yet proved: the indentation of the state behind the `-`'s step is the `-`'s column (item 748 proves it behind the scalar's step only).  State it over `scanNextToken (P711.seed input) = .ok (some s1)` and the refusal at `s1`; instantiate on the 381 and 230 inputs before the proof.  Then the entry that is not the stream's first (9 and 30 inputs), and the class behind a `:` (546).
+
+### Item 761 (2026-12-19)
+
+**The body on an implicit value's line PAID for every input (`colonKey_of_valueLine`; `colonKey_of_savedBody` under it and under item 759's lemma; `SavedBody` replaces `MultiLineBody`; `KeyOwed` restated on `¬ SavedBody`): `: a:` and `k: v: w` owe no key's state behind their scalar.**
+
+**The mandate.**  Item 759's NEXT (1): "`: a:` and `-⏎a:` read the same way (is the obligation conditional on the step that refuses?), and PAID if so: item 761."  `: a:` is paid; `-⏎a:` is read and not paid.
+
+**Predictions.**  P1 (before reading the two steps): both are refused at the `:`'s own step, by `scanValueValidate`.  P2: `: a:` by `nestedMappingOnLine` (`implicitValueLine == some line`), a fact the content dispatch and the preprocess keep, so `ColonKey` holds behind the scalar as it does behind item 759's.  P3: item 759's proof splits into a shared part (the inherited key puts a confirmed `:` on the body's first line) and the refusal on that line; one more lemma per refusal.  P4: `-⏎a:` by §8.2.1's `trailingContent` (the key's column is a sequence level's), which needs the `:`'s indentation stack to be the body's: a column argument on one line, not built here.  P5: `content: the key's side` halves again in `P757.tally`.  P6: dead census +2 (one definition renamed, three lemmas added, one deleted).
+
+**The reading of the two steps** (a scratch file).  `: a:` — the scalar's step succeeds with `implicitValueLine = some 0`, the `:` at 0:3 is refused `nestedMappingOnLine` (P1, P2 HELD).  `-⏎a:` — the scalar lands at the sequence level's column 0, the `:` at 1:1 is refused `trailingContent` (P1, P4's cause HELD).
+
+**What is built.**  `colonKey_of_savedBody`: item 759's argument with the last line a premise — `h_ref`, whatever refuses a block `:` on the body's first line at or past its end.  `colonKey_of_multiline` is it at "no `:` stands before the body's end"; `colonKey_of_valueLine` at `scanValue_ok_sameLine_false` (a library lemma of item 48), across `preprocess_preserves_implicitValueLine` and `dispatchContent_implicitValueLine`.  `SavedBody s_prep s' c`: a body, its key saved at its start, over a line break or on an implicit value's line; `colonKey_of_saved` pays it.  `KeyOwed` is `c = '*' ∨ c = '|' ∨ c = '>' ∨ (¬ SavedBody … ∧ (the node is over a line break ∨ on one line a residue))`, and `keyAt_of_content` hands `SavedBody` before it reads any residue.  No scanner change.
+
+**The reading.**  `P757.tally`, length 4, `content: the key's side` in refused scans: 8 / 6 / 10 / 8 → 4 / 3 / 5 / 4 (P5 HELD), every one a `-⏎a:`.  `: a:`, `k: v: w`, `k: v : w`, `a:⏎  b: c: d`: `P757.stopsAll` empty, the scan refused.  `P287.g1` 624.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | both refused at the `:`'s step | HELD |
+| P2 | `nestedMappingOnLine`, kept across the two steps | HELD |
+| P3 | a shared lemma and one per refusal | HELD |
+| P4 | `-⏎a:` needs a column argument | not built; the cause HELD |
+| P5 | halves again | HELD |
+| P6 | dead census +2 | REFUTED: +3 (`colonKey_of_saved`) |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins, population counts: `DeadDeclarationCensus` population 14877 → 14880 (thm +3), unreached +3, A-campaign 1673 → 1676, A-orphan 88 unchanged — P6 REFUTED by one: `colonKey_of_saved` was not counted; `ProducerDerivation` corrHyp 777 → 780; `DispatchPrice` stepHolders 2387 → 2390, `scanNextToken_preprocess` decls 377 → 380; `ParkGapWidth` `scanNextToken_preprocess` holders 377 → 380 — the same three lemmas each.  Axioms: `colonKey_of_savedBody`, `colonKey_of_valueLine`, `colonKey_of_saved`, `SavedBody.not_keyOwed`: `propext`, `Classical.choice`, `Quot.sound`; `keyAt_of_content`: those and the `native_decide` axioms it carried.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  `-⏎a:` (a key at a sequence level's column).  A body whose key was not saved at its start.  The other later-refusal stops (`flow open` twice, `content: property or alias`, `content: behind a finished node`); the 18; the 7 shapes.  No statement over all inputs.
+
+**NEXT — the key at a sequence level's column.**  (1) `-⏎a:`: `colonKey_of_savedBody` at §8.2.1's refusal — the body at the top sequence level's column, the `:` on its line right of it, so the preprocess pops nothing and `scanValueValidate` reads the same top: item 763.  (2) `flow open: under the floor` (`:⏎[`, and the shape `:⏎[]:`).  (3) The 18.
+
+### Item 762 (2026-12-19)
+
+**The scanner's side of item 760's `EntryTab` PROVED (`P762.bridge : ∀ input, Bridge1 input`), and with item 760's cut: a state one step behind the seed's block-entry `-`, refused with the tab constructor at the landing, on an input without a carriage return, is on an input outside `ExactSurfaceLanguage` (`P762.outside`).  Both sides of item 758's class behind a block entry are now proved for the stream's first entry (381 of the 390 generated inputs).  `P711.ScansAtTab .land` is NOT closed: the entry that is not the stream's first, the classes behind a `:`, a plain scalar and `---`, and the carriage return are open.  Test file, `DOCS.md` and one declared gap (761, another branch); no library edit; no pin moved.**
+
+**The mandate.**  Item 760's NEXT: "the scanner's side of `EntryTab` [...] Not yet proved: the indentation of the state behind the `-`'s step is the `-`'s column (item 748 proves it behind the scalar's step only).  State it over `scanNextToken (P711.seed input) = .ok (some s1)` and the refusal at `s1`; instantiate on the 381 and 230 inputs before the proof."  Followed.
+
+**Predictions** (written before any Lean of the item ran).  P1 on item 758's 55987 inputs the hypotheses hold at exactly 381; item 760's twin at each.  P2 on item 736's 19608 inputs: at exactly 230, 0 exceptions; without "no carriage return", more than 100 exceptions.  P3 the indentation of `s1` is the `-`'s column at every input with the seed's block-entry step (0 exceptions); a prefix of `P748.indent`'s proof.  P4 the converse fails (the twin holds at inputs without the hypotheses).  P5 `bridge` proved, at most 120 lines, from `P740.entry`, `P728.land_of_refused`, `P746.lineEnd_chars`, `tail_of`, a new `indent1`; standard axioms plus the two `native_decide` sites inherited through `P740.entry`.  P6 test file, DOCS.md, one gap row; no library edit; no pin moved; `.land` not closed.
+
+**The statement.**  `P762.Bridge1 input`: for scanner states `s`, `s1` and an error `e`: the seed's preprocess stops at `(s, '-')`, `isBlockEntryCandidate s`, the seed's step gives `s1`, `scanNextToken s1 = .error e`, `e.ctorIdx = 0`, `P711.siteOf s1 = .land`, `'\r' ∉ input.toList`; then `P760.EntryTab input`.  Every index is a scanner state reached from the seed, or the error.
+
+**The reading.**
+- By run, before the proof (`tally`).  Item 758's inputs: the seed's block-entry step at 7466; the indentation behind it differs from the `-`'s column at 0; the refusal at the landing at 381, none with a carriage return (the alphabet has none); the twin at each.  Item 736's inputs: step 19608, indentation 0 exceptions, refusal 616, without a carriage return 230, the twin at each; of the 616, 346 do not read the twin (all hold a carriage return).  The rosters: step at 22, 102, 57 and 3445 rows, indentation 0 exceptions, refusal at none.
+- The converse fails as predicted: the twin without the hypotheses at 57 and 72 generated inputs (seed refusals, landings behind the scalar, carriage returns behind the barred character).
+- The proof (about 95 lines): `indent1` (the seed's indentation stack is the stream's; the entry's step pushes the `-`'s column); `close` (behind a blank start, line ends without a carriage return and a tab stop at a column left of the start give `P734.Line` and `P732.Tail`: no line end is refuted by the column, a comment at the start by the blank); `bridge` from `P740.entry` (the surface position behind the `-`, `Dash`), `P728.land_of_refused`, `P756.col1`, `indent1`, `close`; the carriage return is read off the correspondence's input prefix.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 381, 0 exceptions |
+| P2 | HELD | 230, 0 exceptions; 346 exceptions of 616 without the hypothesis |
+| P3 | HELD | 0 exceptions at 7466, 19608 and the rosters' 3626 rows |
+| P4 | HELD | 57 and 72 |
+| P5 | HELD | about 95 lines; the two inherited sites |
+| P6 | HELD | |
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 761 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65616 of 65616; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms of `P762.bridge` and `outside`: the standard three plus the two existing `native_decide` sites of `dispatchBlockEntry_full_prod`, inherited through `P740.entry`; none in this item's proofs.
+
+**NEXT —** the class behind a `:` (`:⏎⇥a`, 546 of the 1148 generated landings past the seed; the roster row `k:⏎⇥- a`), the grammar's side first, as item 760 did for the `-`: state, on surface positions, the reading "the stream's first `:` or `key:` at column 0 with the value indicator, a blank-led line, then item 732's `Tail`", and that no member reads it; price by run which of the 546 it holds at (stream level `:⏎⇥a` against `a:⏎⇥b`) and test accepted neighbours (`:⏎ ⇥a`, `a:⏎ b`) before any proof.  The cut needs a block mapping at the seed, which item 724's cut (a block sequence) does not give.  Then its scanner's side, which needs the `:` step on the seed with both ends.  After that: the entry that is not the stream's first (9 and 30 inputs), the class behind a plain scalar at stream level (191), the carriage return.
+
+### Item 763 (2026-12-19)
+
+**The key at a sequence level's column (`-⏎a:`) PRICED, no build: it needs "the column grows along a line", a fact no carrier states — `ScannerSurfCorr` ties the column to the surface at a cursor, not between two cursors of one line.**
+
+**The mandate.**  Item 761's NEXT (1): "`-⏎a:`: `colonKey_of_savedBody` at §8.2.1's refusal — the body at the top sequence level's column, the `:` on its line right of it, so the preprocess pops nothing and `scanValueValidate` reads the same top: item 763."  It is read here and not built.
+
+**Predictions.**  P1: `colonKey_of_savedBody`'s `h_ref` is §8.2.1's check in `scanValueValidate` (`keyCol ≤ currentIndent`, the top a sequence at `keyCol`), read at the `:`'s own state.  P2: that check is on the `:`'s indentation stack, so the proof needs the stack unchanged between the body and the `:`.  P3: an existing lemma gives "unchanged" from the two states being on one line.
+
+**The reading.**  P1, P2 HELD by reading `scanValueValidate`.  P3 REFUTED.  What the library has: `preprocess_indents_or_underIndent` (the stack is kept, or the landing is at or left of the new top) and `preprocess_top_le_col` (the new top is at or left of the landing, or the stack is kept).  Together: if the `:`'s preprocess popped, the `:` stands AT the new top, strictly left of the body's column (`Mono`).  On one line, behind the body, that is impossible — but only because a column grows along a line, and nothing says so.  `ScannerSurfCorr.line_col` gives the line as the prefix's line breaks (item 644) and the column 0 at a line's start (items 641, 643); `ScanBundle` gives the key's offset behind the cursor's (`KeysBehindCursor`) and the key at or right of the top (`LiveKeyTop`); none compares two columns on one line.  The scanner is not at fault: `advance` adds one per character.  The fact is true and unstated.
+
+**What would state it.**  (a) `ScannerSurfCorr.line_col` gains "the column is the number of characters behind the last line break of the prefix" — the same kind of change as item 644's line field (33 sites build a `ScannerSurfCorr`), and it makes every such comparison a list fact.  (b) A scanner invariant in `ScanBundle`, "a possible saved key on the cursor's line stands at a column strictly left of the cursor's" — narrower, one more preservation proof over every scanner function, and a projection of the scanner's state.  (c) Leave `-⏎a:` owed.  The input is refused by the scanner, so no accepted input waits on it; a statement over all inputs does, at the body's step, where only the scan's success as a whole could stand in for the refusal.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | §8.2.1's check at the `:` | HELD |
+| P2 | needs the stack unchanged | HELD |
+| P3 | an existing lemma gives it | REFUTED: no carrier compares two columns of one line |
+
+**Gates.**  No build.  `check-closure-log`, `check-gate-vocab` and `check-doc-graphs` pass.
+
+**Not done.**  `-⏎a:`.  The choice among (a), (b), (c) is the owner's.
+
+**NEXT — the owner's choice, then the stop it unblocks.**  (1) On (a) or (b): the column fact built, then `-⏎a:` PAID off it: item 765.  On (c), or meanwhile: (2) `flow open: under the floor` (`:⏎[`, and the shape `:⏎[]:`): the frames at a bracket at a mapping level's column.  (3) The 18.
+
+### Item 764 (2026-12-19)
+
+**Item 760's cut PROVED for a `:` on the empty key (`P764.outside : ColonTab input → ¬ ExactSurfaceLanguage input`): behind the stream's first stop, a `:`, a blank-led `P734.Line`, then item 732's `Tail`; `:⏎⇥a` is outside (`probe_outside`).  The grammar's side of 381 of the 546 generated landings behind a `:`; the scanner's side is NOT proved, no tab site closed.  The `:` behind a key (`a:⏎⇥b`, the roster row `k:⏎⇥- a`) is priced by a twin and not stated.  Test file, `DOCS.md` and one declared gap (763, another branch); no library edit; no pin moved.**
+
+**The mandate.**  Item 762's NEXT: "the class behind a `:` [...] the grammar's side first, as item 760 did for the `-`: state, on surface positions, the reading [...] and that no member reads it; price by run which of the 546 it holds at (stream level `:⏎⇥a` against `a:⏎⇥b`) and test accepted neighbours (`:⏎ ⇥a`, `a:⏎ b`) before any proof.  The cut needs a block mapping at the seed, which item 724's cut (a block sequence) does not give."  Followed, with one departure: the statement is the empty-key `:` only; the reading with a key is priced, since its cut passes through the key's plain scalar and is a different proof.
+
+**Predictions** (written before any Lean of the item ran).  P1 `colonTabB` on item 758's 55987 inputs: at fewer than half of the 546 of class `value`; the word twin `keyTabB` at most of the rest; together more than 500; neither at an accepted input.  P2 both twins hold at inputs refused on the seed (`⇥:⏎⇥a`).  P3 named: `colonTabB` holds at `:⏎⇥a`, `: ⏎⇥a`, `: a⏎⇥b`, `: # c⏎⏎⇥- b`, ` :⏎ ⇥a`; fails at `:⏎ ⇥a`, `: ⏎  a`, `:a⏎⇥b`, `:⏎⇥`, `:⏎⇥# c`, `a:⏎ b`; holders refused with the tab constructor, failers accepted.  P4 the mapping's side (`entries_end`) proved here, reusing `P760.node_end`, with one new lemma (no mapping entry starts at the barred line at indentation `j` itself); at most 120 lines; standard axioms.  P5 `outside` NOT proved here: it needs item 724's cut for a `:`, about 300 lines, the next item.  P6 test file, DOCS.md, one gap row; no library edit; no pin moved.
+
+**The statement.**  `P764.Colon q`: `q.chars = ':' :: r` with the head of `r` blank (or `r` empty).  `P764.At j q G`: that, `P734.Line G r`, `j ≤ q.col`, `P732.Tail j G`.  `P764.ColonTab input`: the stream's prefix to `sp` at column 0 and `At j (skipSep sp) G`.  Every index is a surface position of `input`, or the column bound `j`.
+
+**The reading.**
+- By run, before the proof (`tally`: per class of item 758, the inputs, those with `colonTabB`, those with `keyTabB`).  Class `value`: 381 and 45 of 546.  Class `plain`: 6 of 15 with `colonTabB` (`: a⏎⇥a`, a landing behind the value's scalar).  Refused on the seed with the tab constructor: 51 and 3 of 12720 (`⇥:⏎⇥a`).  Accepted: 0 and 0 of 33500.  Other constructors: 0 of 8619.
+- The 120 of class `value` with neither twin: the `:` behind a `-` or a second `:` (`-:⏎⇥a`, `::⏎⇥a`: plain scalars as keys, not letters and digits), white space before the `:` (`a :⏎⇥a`), a nested or later `:` (`- :⏎⇥a`, `:⏎:⏎⇥a`).
+- The rosters hold one row with a twin: `k:⏎⇥- a`, the word twin.
+- The proof.  `colon_content`, `colon_node`, `colon_props`, `map_col`, `no_seq`, `mapCut`, `no_marker` to `suffixes`, `docCut`, `seed_at`, `inv`: items 724 and 734's lemmas with `:` for `-` and the mapping for the sequence (about 230 lines, a restatement: the originals are stated over `P724.Dash`; one statement over the indicator would serve both and is not done here).  New: `entry_stop` (a block mapping entry starts at a stop of the separation), `start_no_map` (no block mapping starts at a line start of the `Tail`, at any indentation: on the barred line the entry would start at white space), `entries_end` (the entries at the `:`'s column are one empty-key entry; its value is a block node of indentation one more than the `:`'s column, so `P760.node_end` applies with `j ≤` the column).  No arm stuck.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | REFUTED | 381 of 546 is more than half; with the word twin 426, not more than 500; 0 accepted held |
+| P2 | HELD | 51 and 3 |
+| P3 | HELD | all eleven |
+| P4 | HELD in part | proved, about 60 lines; the new lemma needs no bound on the indentation, which makes `P760.start_no_map`'s two bounds unnecessary |
+| P5 | REFUTED | `outside` is proved here: the cut for a `:` is items 724 and 734's text with two lemmas exchanged, and built on the first run |
+| P6 | HELD | |
+
+What the refutations taught: the bare `:` is the larger half of the class, not the smaller; and a cut stated over one indicator is cheap to restate, so its price is the duplication, not the proof.
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 763 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65620 of 65620; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms of `P764.outside` and `probe_outside`: the standard three.
+
+**NEXT —** the scanner's side of `ColonTab`, as item 762 did for `EntryTab`: the seed's preprocess stops at a `:` the scanner takes as a value indicator, the seed's step gives `s1`, `s1` is refused with the tab constructor at the landing, no carriage return; then `ColonTab input`.  It needs the `:` step on the seed with both ends (the surface position behind the `:`, as `P740.entry` for the `-`) and the indentation behind it (the `:`'s column, as `P762.indent1`); price each by proving it, and instantiate the statement on the 381 inputs before the proof.  Then the `:` behind a key (45 inputs and the roster row), the entry and `:` that are not the stream's first, the plain scalar at stream level (191), the carriage return.
+
+### Item 765 (2026-12-20)
+
+**The column along a line BUILT into `ScannerSurfCorr` (`ColAt`, `colOf`; `line_col`'s sixth conjunct; `col_le_of_corr`), the owner's option (a) of item 763; the key at a sequence level's column PAID for every input off it (`colonKey_of_seqColumn`, `scanValueValidate_not_ok_of_seqCol`; `SavedBody`'s third side): `-⏎a:` owes no key's state.  `content: the key's side` fires at no step of any string of up to 4 characters.**
+
+**The mandate.**  Item 763's NEXT (1): "On (a) or (b): the column fact built, then `-⏎a:` PAID off it: item 765."  The owner chose (a).
+
+**Predictions.**  P1: the fact cannot be the equality "the column is the number of characters behind the last line break": `consumeBOM` puts the stream's byte-order mark at column 0, and `advance` over the same character gives column 1, so two states with one prefix differ.  P2: a disjunction (`ColAt`: that number, or one fewer on the first line of a stream that opens with the mark) is kept by every `advance` with no new premise.  P3: the construction sites are the ones that build `line_col`, not the ~230 that pass it through — about 7.  P4: `ColAt` gives "no smaller column" between two cursors of one line, not "strictly greater" (the mark again), and "no smaller" is enough for `-⏎a:`, since a popped level stands strictly left.  P5: `content: the key's side` leaves `P757.tally`.  P6: dead census +8 to +10; the correspondence pins move.
+
+**What is built.**  In `CouplingBridge`: `colRev`, `colOf` (the characters of a prefix behind its last line break), `colOf_snoc`, `colOf_append`, `colOf_le_length`, `colOf_snoc_full`; `ColAt col pre := col = colOf pre ∨ (pre.head? = some '\uFEFF' ∧ colOf pre = pre.length ∧ col + 1 = pre.length)`, `ColAt.snoc`, `ColAt.break`.  `ScannerSurfCorr.line_col` gains `ColAt sc.col pre` as its sixth conjunct.  Sites that build the field: `initial_corr`, the four `advance_*_corr`, `consumeBOM_corr`, and the seed's BOM arm in `StreamAccum` — 7 (P3 HELD); every other site passes `line_col` whole and did not change.  No premise was added to any lemma; no scanner change.  In `StreamBridge`: `col_le_of_corr` (two cursors of one input, the later at a strictly greater offset, on one line: the later column is no smaller); `scanValueValidate_not_ok_of_seqCol` (§8.2.1's check read backwards); `preprocess_saved_key_col_post`; `colonKey_of_savedBody`'s `h_ref` is handed the key's possibility, `KeyKept`, its position and the column comparison; `colonKey_of_seqColumn`; `SavedBody` gains "at the top sequence level's column"; `colonKey_of_saved` takes `Mono sc` (off `TFrames0`).
+
+**Rule 8.**  `ColAt` is a fact about the consumed prefix — a surface position — and the scanner's own `col`.  No index is introduced.
+
+**The reading.**  `P757.tally`, length 4, `content: the key's side`: 4 / 3 / 5 / 4 → 0 / 0 / 0 / 0 (P5 HELD); the tallies are now `flow open: under the floor` 46 / 31 and `content: property or alias` 15 / 94 alone.  `-⏎a:`, `- a⏎b:`, `- - a⏎  b: c`, and `-⏎a:` behind a byte-order mark: `P757.stopsAll` empty, the scan refused.  `lineCol_of` (the test file's hand-built witness of `line_col`) decides `ColAt` by `native_decide` at each of its uses.  `P287.g1` 624.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | not an equality | HELD (the mark) |
+| P2 | `ColAt` kept with no premise | HELD |
+| P3 | about 7 sites | HELD (7) |
+| P4 | "no smaller" is enough | HELD |
+| P5 | the label leaves the tally | HELD |
+| P6 | dead census +8 to +10; correspondence pins move | REFUTED: +13; `NarrowingWorthCensus` moved too |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins, population counts: `DeadDeclarationCensus` population 14880 → 14893 (thm +10, def +3), unreached +6, A-campaign 1676 → 1680, D-test-only 527 → 529, A-orphan 88 unchanged — P6 REFUTED by three (+13, the six `colOf` / `ColAt` lemmas were under-counted); `NarrowingWorthCensus` no-op tally theorems 7048 → 7057 (the `CouplingBridge` lemmas; not predicted); `ProducerDerivation` corrHyp 780 → 782; `DispatchPrice` stepHolders 2390 → 2392, `scanNextToken_preprocess` decls 380 → 382; `ParkGapWidth` the same holders +2.  Axioms: `colonKey_of_seqColumn`, `col_le_of_corr`, `scanValueValidate_not_ok_of_seqCol`, `colOf_append`, `initial_corr`: `propext`, `Classical.choice`, `Quot.sound`; `ColAt.snoc`: `propext`.  adversarialinstantiation 65628/65628, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  The strict comparison (off the mark's line).  A body whose key was not saved at its start.  `flow open: under the floor` (`:⏎[`, an owed shape: the flow key at a mapping level's column, item 763's reading), `content: property or alias`, the two `behind a finished node` stops; the 18; the other shapes.  No statement over all inputs.
+
+**NEXT — the flow key at a mapping level's column.**  (1) `:⏎[]:` and `a:⏎[b]: c`: the flow twin of `keyStay_of_frames0` (`flowKeyOpen_of_frames0` asks the bracket right of the top level; at a mapping level's column the later entry's route is the one to freeze): item 767.  (2) `content: property or alias` in refused scans (`:⏎&a`).  (3) The 18.
+
+### Item 766 (2026-12-20)
+
+**The scanner's side of item 764's `ColonTab` PROVED (`P766.bridge`, `outside`): a state one step behind the seed's value-indicator `:`, refused for its tab at the landing, on an input without a carriage return, is on an input outside `ExactSurfaceLanguage`.  Both sides of the class behind a `:` are now proved for a `:` on the empty key at the stream's first stop; `P711.ScansAtTab .land` is NOT closed.  Test file, `DOCS.md` and one declared gap (765, another branch); no library edit.**
+
+**The mandate.**  Item 764's NEXT: "the scanner's side of `ColonTab`, as item 762 did for `EntryTab` [...] It needs the `:` step on the seed with both ends (the surface position behind the `:`, as `P740.entry` for the `-`) and the indentation behind it (the `:`'s column, as `P762.indent1`); price each by proving it, and instantiate the statement on the 381 inputs before the proof."  Followed.
+
+**Predictions** (written before any Lean of the item ran).  P1 on item 758's 55987 inputs the hypotheses hold at exactly 381; the twin `P764.colonTabB` at each.  P2 the indentation of `s1` is the `:`'s column, and `s1.col = s.col + 1`, at every input and roster row with the step.  P3 the converse fails: the twin holds without the hypotheses at 57 inputs.  P4 "no carriage return" is needed: on a set with carriage returns some refused states do not read the twin.  P5 `bridge` PROVED, at most 200 lines; standard axioms plus two `native_decide` sites inherited through `dispatchBlockValue_full_prod`.  P6 the indentation lemma is the one place that may stick: it needs the simple key saved by the preprocess to stand at the state's own column.  P7 test file, DOCS.md, one gap row; no library edit; the dead census may lose at most 2 library lemmas from its unused roster.
+
+**The statement.**  `P766.Bridge1 input`: for all states `s`, `s1` and error `e`: the seed's preprocess stops at `(s, ':')`, `isValueCandidate s`, the seed's step gives `s1`, `scanNextToken s1 = .error e` with the tab constructor, `P711.siteOf s1 = .land`, no carriage return in the input; then `P764.ColonTab input`.  Every index is a scanner state reached from the seed.
+
+**The reading.**
+- By run, before the proof (`tally`).  Item 758's inputs: the step at 7466, the indentation and the column at each; the hypotheses at 381, the twin at each; the twin without the hypotheses at 57.  The rosters: the step at 3557 rows, 0 exceptions on the indentation; no row meets the refusal.
+- Carriage returns (`crInputs`: a `:`, then up to 5 of `a`, space, line feed, tab, carriage return, `#`; 9331 inputs): the refusal at 234, of which 134 do not read the twin (`:␍⇥a`); with "no carriage return" 83, the twin at each.
+- The proof.  `step_value`: the step is `scanValue` on the state with the directive flags lowered (`low`).  `value`: both ends by the library's `scanValue_block_prod`; the indentation from two sides: at least the `:`'s column by the library's `scanValue_col_le_currentIndent`, with the fresh saved key from `preprocess_saved_key_fresh`; at most by `prepare_le` and `value_indents` (new: `scanValuePrepare` pushes no column but the saved key's or the state's, and the rest of `scanValue` keeps the stack).  `bridge`: `value`, `P728.land_of_refused`, `P762.close`.  No arm stuck.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 381, 0 exceptions |
+| P2 | HELD | 0 exceptions |
+| P3 | HELD | 57 |
+| P4 | HELD | 134 of 234 |
+| P5 | HELD in part | proved, about 190 lines; no `native_decide` site: the proof reads the dispatcher itself and uses `scanValue_block_prod`, not the dispatch lemma |
+| P6 | REFUTED | it did not stick: the library has the fresh key (`preprocess_saved_key_fresh`) and the lower bound |
+| P7 | HELD | no pin moved |
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved (the dead census is unchanged: the library lemmas used had callers).  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 765 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65623 of 65623; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms of `P766.bridge` and `outside`: the standard three.
+
+**NEXT —** the `:` behind a key at the stream's first stop (`a:⏎⇥b`; 45 of the 546, the roster row `k:⏎⇥- a`), the grammar's side first: state on surface positions the reading (a word of letters and digits, the `:`, a blank-led `P734.Line`, a `Tail` no further right than the word's column) and that no member reads it; `keyTabB` is its twin.  The cut passes through the key's plain scalar: every derivation of a member reads a block mapping at the word's column whose first entry is the implicit key on that word; price that by proving it, and test accepted neighbours (`a:⏎ b`, `a:⏎ ⇥b`, `a b:⏎⇥c`) before the proof.  Still open after it for `P711.ScansAtTab .land`: the `-` and `:` that are not the stream's first, the plain scalar at stream level (191), `---` (3), the carriage return.
+
+### Item 767 (2026-12-20)
+
+**The flow collection under a `:` park's floor (`:⏎[]:`, `k:⏎[a]: b`) PRICED, no build: its stop is the fold's, not a lemma's — between the base close and the `:` the state has a key's reading and no node's, and the fold asks the node's at every step.  The first stop that is a later refusal in fact: `scanNextToken_checkFlowValueIndent`.**
+
+**The mandate.**  Item 765's NEXT (1): "`:⏎[]:` and `a:⏎[b]: c`: the flow twin of `keyStay_of_frames0` … item 767."  Departure: that twin exists (`flowKeyStay_of_frames0`, item 642; `flowKeyOn_open` uses it, item 656).  Item 763's and item 765's readings were wrong on this point; the stop is read again here.
+
+**Predictions.**  P1: the stop's label (`flow open: under the floor or behind a tab`) is `OpenUnderRun`, and on it the gap owes more than the key's side.  P2: what it owes is not derivable for these inputs: the collection as a node of the `:` park stands left of the park's floor.  P3: the scanner refuses the input unless a `:` follows the base close on its line.
+
+**The reading.**  `FramesKeyGap.flowOpen` owes, on `OpenUnderRun`: `FlowInv s'` and `FlowFramesInv s'` (the collection read as a node the park's route consumes), and `KR s'` unconditionally; `flowClose` then asks `KR sc` for `Depth0 s'`'s consequences and gives `K s'` off `KS` or the key's state (P1 HELD).  For `k:⏎[a]: b` the node's reading has no derivation — `[196]`'s `s-l+flow-in-block(n)` asks the bracket right of the park's floor, and it stands at column 0 under floor 1 — so `FlowInv` cannot be supplied; only `FlowKeyOn` (the later entry's key, the `:` park closed on an empty node) is true (P2 HELD).  The scanner, a scratch file: `k:⏎[a]`, `k:⏎[a]⏎`, `k:⏎[a] #c` are refused `underIndentedFlowContent` — at the next landing by `scanNextToken_checkFlowValueIndent`, at the stream's end by `scanLoop_checkFlowValueIndent`; `k:⏎[a] b` is refused at the close (`validateFlowClose`); `k:⏎[a]: b` and `:⏎[]:` scan (P3 HELD).  So the state behind the base close is one the scanner takes, with no node's reading, that only a `:` on its line continues.
+
+**What it would take.**  The fold's flow state is `KR ∧ (FlowKeyOn ∨ KS)` with `FlowInv` beside it; all of `flowStep` / `flowClose` read `KR`.  (a) A third mode of the fold, "key only": from an `OpenUnderRun` open at a mapping level's column, `FlowKeyOn` alone rides the collection; at the base close the fold holds the key's state and no `Depth0` / `TFrames0`; the next step is the `:` (the scanner's two checks refute every other step, as `dangling_none_of_step` does for a property's park), and `keyColon_of_keyStay0` rejoins the block state.  That is a change to `FramesFlowGap`'s statement and the fold over it, with one new scanner lemma (`checkFlowValueIndent` read backwards).  (b) The same reading forced into the existing modes — a `FlowInv` whose route is the later entry's — needs `Depth0` behind the close, which is false there.  (c) Leave the shape owed.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | `OpenUnderRun`; more than the key's side is owed | HELD |
+| P2 | the node's reading is not derivable | HELD |
+| P3 | refused unless a `:` follows the close | HELD |
+
+**Gates.**  No build.  `check-closure-log`, `check-gate-vocab`, `check-doc-graphs`, `check-reflection-index` pass.
+
+**Not done.**  `:⏎[]:`, `k:⏎[a]: b`.  The choice between (a) and (c) is the owner's: (a) changes the fold's statement.
+
+**NEXT — the owner's choice.**  (1) On (a): the scanner lemma first (`checkFlowValueIndent` read backwards: behind an under-run base close, a step that succeeds is the `:` on the close's line), then the fold's third mode: item 769.  (2) Otherwise `content: property or alias` in refused scans (`:⏎&a`).  (3) The 18.
+
+### Item 768 (2026-12-20)
+
+**Item 764's cut PROVED for a `:` behind a key (`P768.outside`): at the stream's first stop, a word of letters and digits, its `:`, a blank-led line, then a tab-led line, is outside `ExactSurfaceLanguage`; `a:⏎⇥b` is outside.  The scanner's side is NOT proved; no tab site closed.  Test file, `DOCS.md` and one declared gap (767, another branch); no library edit.**
+
+**The mandate.**  Item 766's NEXT: "the `:` behind a key at the stream's first stop (`a:⏎⇥b`; 45 of the 546, the roster row `k:⏎⇥- a`), the grammar's side first: state on surface positions the reading [...] and that no member reads it; `keyTabB` is its twin.  The cut passes through the key's plain scalar [...] price that by proving it, and test accepted neighbours (`a:⏎ b`, `a:⏎ ⇥b`, `a b:⏎⇥c`) before the proof."  Followed.
+
+**Predictions** (written before any Lean of the item ran).  P1 `P764.keyTabB` is the twin as it stands: 45 of the 546, 3 seed refusals, 0 accepted, the roster row (pinned by item 764).  P2 on a new generated set (a word `a` or `ab`, then up to 5 of `a`, space, line feed, tab, `:`, `#`) the twin holds at no accepted input and every input with it is refused with the tab constructor.  P3 named neighbours: `a:⏎ b`, `a:⏎ ⇥b`, `a: b⏎ c` accepted and not read; `a b:⏎⇥c`, `a :⏎⇥b` refused and not read; `a:⏎⇥b`, `ab: c # d⏎⏎⇥e`, ` a:⏎ ⇥b` read and refused.  P4 `outside` PROVED in this item, at most 300 lines; `inv` stated once over hypotheses.  P5 where it may stick: the flow node at the word and the JSON implicit key.  P6 standard axioms; test file, DOCS.md, one gap row; no library edit, no pin moved.
+
+**The statement.**  `P768.KeyTab input`: a document prefix ending at column 0 whose stop `q` reads `w ++ ':' :: r`, `w` non-empty of letters and digits, `r` empty or blank-led, `P734.Line G r`, `j ≤ q.col`, `Tail j G`.  `outside : KeyTab input → ¬ ExactSurfaceLanguage input`.  Every index is a surface position or the indentation bound `j`.
+
+**The reading.**
+- By run, before the proof.  The twin is `P764.keyTabB`, not proved equal to `KeyTab`.  18662 generated inputs (`keyInputs`), 15680 accepted: the twin at 52, 0 accepted, 0 without the tab constructor.  The eleven named inputs read as predicted.
+- The proof.  `KW r x`: `x` is inside the word or at its `:`.  A plain scalar character, the in-line entries, the one-line and the multi-line plain scalar from `KW` stay in `KW` on the same line (`kw_plainChar`, `kw_entries`, `kw_oneLine`, `kw_plain`): the `:` is not a plain character before a blank, and no white space, `#` or line break stands in the word.  A flow node and an implicit key from the word are that scalar (`kw_flow`, `kw_ikey`); no comment starts there (`kw_ssl`), so the flow-in-block arm of the block node is refuted and the cut leaves the block mapping at the word's column (`mapCut`, `docCut`).  Its first entry reads the word's `:` and item 760's `node_end` behind it; a second entry is refuted by item 764's `start_no_map` (`entries_end`).
+- `inv` is stated once over five hypotheses on the stop (non-empty, the document cut, no marker, the mapping's end, the document prefixes); items 734 and 764's are instances, not rewritten here.  `map_col` needs no case split with `P764.entry_stop`.  `mapCut`, `docCut` and `seed_at` are still restated (about 110 lines).
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | not re-measured; item 764's pins build |
+| P2 | HELD | 52, 0, 0 |
+| P3 | HELD | all eleven |
+| P4 | HELD in part | proved; about 390 lines, not 300 |
+| P5 | REFUTED | neither stuck: `P734.mid_flow`'s shape carries over |
+| P6 | HELD | |
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 767 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65625 of 65625; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms of `P768.outside` and `probe_outside`: the standard three.
+
+**NEXT —** the scanner's side of `KeyTab`: a state two steps behind the seed (the word's plain scalar, then its `:`), refused for its tab at the landing, on an input without a carriage return, reads `P768.KeyTab`.  State it over the three states (`P768.Bridge2`, as `P752.Bridge3`) with the text between the seed's stop and the `:` read as letters and digits, and instantiate it on item 758's 45 inputs, the roster row `k:⏎⇥- a` and `keyInputs` before the proof.  It needs the `:` step behind a saved key (item 766's `step_value` is stated at any state; its `value` is at the seed) and the indentation behind it (the key's column, pushed by `scanValuePrepare` from the saved key); price each by proving it.  Still open after it for `P711.ScansAtTab .land`: the `-` and `:` that are not the stream's first, the plain scalar at stream level (191), `---` (3), the carriage return.
+
+### Item 769 (2026-12-20)
+
+**The property at an open level's column behind a real token PAID off the scanner's dangling node (`finishedLast_of_stayProp`, `danglingPark_of_dispatch_stayRun`, `contentPark_of_dangling`; `FinishedLast`, `StayRun`, `StayBody`; `ContentStayResidue`'s property side is the property behind a property; `ContentOwed`'s right side is off `StayBody`): `a: b⏎&x c: d`, the later entry's key under its property, goes end to end.  The seventh owed shape of item 753 (`:⏎! :`) is paid.**
+
+**The mandate.**  Item 767's NEXT (2): "`content: property or alias` in refused scans (`:⏎&a`)."  The owner chose (a) of item 767 after this item began; (a) is the next item (NEXT below).  Departure: the stop is not a later refusal's alone.  The same side stops accepted input — a later mapping key under a property (`a: b⏎&x c: d`) — so the item pays the shape, not a refusal.
+
+**Predictions.**  P1: `ContentStayResidue`'s `c = '&' ∨ c = '!'` side is not a refutation owed but a shape: the scanner accepts `a: b⏎&x c: d`.  P2: the scanner reads the property as §9.2's dangling node (`danglingNodePos? ≠ none`) from its own step on, and the body behind it likewise, so both park with no close owed, as `a: b⏎c`'s `c` does (item 705).  P3: no new park: `pendingContent`'s last-token field widened to "a node's last, or a property the scanner reads as dangling".  P4: the key's side needs nothing (`KeyStayResidue`'s property side is `PropLast sc`, a property behind a property).  P5: `content: property or alias` leaves `P757.tally` at the alphabets where every hit is this shape.  P6: dead census +6 to +8.
+
+**What is built.**  `FinishedLast sc := NodeLast sc ∨ (PropLast sc ∧ danglingNodePos? sc ≠ none)`; `pendingContent.h_last`, `OpenFinished`'s last conjunct, `contentPark`'s fourth side, `closeF_guard` / `closeF_open` and `not_keyOwed`'s finished side read it (P3 HELD: no constructor added).  `StayRun s`: the last real token is a property and its run starts at an open level's column (the token array and the indent stack).  `finishedLast_of_stayProp`: a property pushed at an open level's column behind a real token that is no property is `FinishedLast` (`trailingNodeRun?_push_prop`).  `danglingPark_of_dispatch_stayRun`: a body pushed behind a `StayRun` is the scanner's dangling node (`trailingNodeRun?_push_body_onProp`).  `contentPark_of_dangling`: `contentStay_of_frames0`'s construction, factored on the dangling reading; the property's gate is `NextIsSep`'s.  `contentStay_of_frames0` takes the property behind `RealLast`; `ContentStayResidue`'s property side is `(c = '&' ∨ c = '!') ∧ ¬ RealLast sc`.  `StayBody sc s_prep c := StayRun s_prep ∧ c ≠ '&' ∧ c ≠ '!' ∧ sc.allowDirectives = false`; `contentOwed_of_frames0` parks it; `ContentOwed`'s right side is `ContentResidue ∧ ¬ StayBody`.  `not_propLast_dispatchBlock`, `not_finishedLast_dispatchBlock`.  No scanner change.
+
+**Rule 8.**  `FinishedLast`, `StayRun` and `StayBody` read the token array, the indent stack, `allowDirectives` and the scanner's own `danglingNodePos?`.  No index.
+
+**The reading.**  `a: b⏎&x c: d`, `a: b⏎!t c: d`, `:⏎! :`, `:⏎!a b: c`, `a:⏎- b⏎&x c: d`, `a: b⏎&x : d`, `- a: b⏎  &x c: d`, `a: b⏎&x 'c': d`, `&a a: b⏎&c c: d`, `a:⏎  b: c⏎&x d: e`, `a: b⏎&x c: d⏎!t e: f`: parsed, clear.  The key's side needed no edit (P4 HELD).  Refused by the scanner, the walk passing: `a: b⏎&x⏎c: d`, `a: b⏎&x c`, `a: b⏎&x`, `:⏎&a`, `: a⏎!`, `a: b⏎&x *y : d`.  `P757.tally`, length 4, `content: property or alias`: 15 → 0 at the first alphabet, 94 → 24 at the fourth; the 24 are two tags on two lines with no level open (`!⏎!`) — P5 HELD at the first, not at the fourth.  Item 753's seven owed shapes are six.  `P725.rows`: `a: b⏎&x c: d` and `&x a: b⏎!t c: d` clear.  `P287.g1` 624.  Still stopping, accepted: the second property (`a: b⏎&x !t c: d`: the park behind `&x` is a finished one, and `StayRun` asks the run's start where a third token moves it), the flow key behind the property (`a: b⏎&x [c]: d`), the property behind a property on an earlier line (`a: &x⏎&y b: c`).
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | a shape, not a refutation | HELD |
+| P2 | the scanner's dangling node, at both steps | HELD |
+| P3 | no new park | HELD |
+| P4 | the key's side needs nothing | HELD |
+| P5 | the label leaves the tally | HELD at one alphabet; REFUTED at the fourth (`!⏎!`, 24) |
+| P6 | dead census +6 to +8 | HELD (+8) |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins, population counts: `DeadDeclarationCensus` population 14893 → 14901 (thm +5, def +3), unreached +8, A-campaign 1680 → 1688, A-orphan 88 unchanged; `DispatchPrice` stepHolders 2392 → 2397, dispHolders 492 → 496, `scanNextToken_dispatchContent` decls 224 → 226, `scanNextToken_preprocess` decls 382 → 383; `ParkGapWidth` `scanNextToken_dispatchBlockIndicators` holders 165 → 167, `scanNextToken_dispatchContent` 224 → 226, `scanNextToken_preprocess` 382 → 383.  `Tests/Guards/Proofs/FrameSource.lean`: `BlockProducer` takes one more premise (the last real token is no property: `propPrevB`, `not_stayRun_of`), since `ContentOwed`'s right side now asks `¬ StayBody`; `refuteBlock` supplies it by `decide`.  Axioms: `finishedLast_of_stayProp`, `danglingPark_of_dispatch_stayRun`, `not_finishedLast_dispatchBlock`: `propext`, `Classical.choice`, `Quot.sound`; `contentPark_of_dangling`, `contentOwed_of_frames0`: those and the per-call-site `native_decide` axioms `contentStay_of_frames0` already had.  adversarialinstantiation 65639/65639, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  The second property of a run at an open level's column; the flow key behind it; the property behind a property on an earlier line; `!⏎!`.  `flow open: under the floor` (item 767's (a)); the two `behind a finished node` stops; the 18; the other five owed shapes.  No statement over all inputs.
+
+**NEXT — item 767's (a), the owner's choice.**  (1) The scanner lemma first: behind a base close whose open stood under the park's floor, a step that succeeds is the `:` on the close's line (`scanNextToken_checkFlowValueIndent` and `validateFlowClose` read backwards), instantiated before its proof.  (2) Then the fold's third mode ("key only"): `FlowKeyOn` alone rides the collection.  (3) The second property at an open level's column.
+
+### Item 770 (2026-12-20)
+
+**The scanner's side of item 768's `KeyTab` PROVED (`P770.bridge`, `outside`): a tab landing two steps behind the seed (a word of letters and digits, then its `:`), without a carriage return, is outside `ExactSurfaceLanguage`.  `P711.ScansAtTab .land` is NOT closed.  Test file, `DOCS.md` and one declared gap (769, another branch); no library edit.**
+
+**The mandate.**  Item 768's NEXT: "the scanner's side of `KeyTab`: a state two steps behind the seed (the word's plain scalar, then its `:`), refused for its tab at the landing, on an input without a carriage return, reads `P768.KeyTab`.  State it over the three states [...] with the text between the seed's stop and the `:` read as letters and digits, and instantiate it on item 758's 45 inputs, the roster row `k:⏎⇥- a` and `keyInputs` before the proof.  It needs the `:` step behind a saved key [...] and the indentation behind it [...]; price each by proving it."  Followed; the statement is `Bridge2`, over four states (the seed's stop, the state behind the scalar, the `:`'s stop, the state behind the `:`).
+
+**Predictions** (written before any Lean of the item ran).  P1 on `P768.keyInputs` the hypotheses hold at exactly the 52 with the twin `P764.keyTabB`.  P2 on `P758.inputs` at 45, the twin at each; the twin without the hypotheses at 3 or 0.  P3 the roster row `k:⏎⇥- a` meets the hypotheses and the twin; 0 exceptions on the rosters.  P4 the indentation behind the `:`'s step is the word's column and the column is one behind the `:`, at every input with the two steps.  P5 `a b:⏎⇥c` and `a :⏎⇥b` meet the two steps and not the text.  P6 nothing proved in this item; the proof priced over 300 lines (the saved key's indentation push); statement and test only.
+
+**The statement.**  `P770.Bridge2 input`: the seed's preprocess stops at `s` on a letter or digit; the seed's step gives `s1`; `s1`'s preprocess stops at `p` on a `:` with `isValueCandidate p`; its step gives `s2`; the input's characters from `s.offset` to `p.offset` (`P752.mid`) are letters and digits; `s2` is refused with constructor 0 at `.land`; no carriage return.  Then `P768.KeyTab input`.  Every index is a scanner state or a projection of one.
+
+**The reading.**
+- By run, before the proof.  0 exceptions: 52 of 52 and 45 of 45 with the twin, the roster row, the indentation and column at all 5198 and 4199 inputs and 1683 roster rows with the two steps.  Without the text the refusal holds at 16 and 12 more inputs (`a b:⏎⇥c`, `a :⏎⇥b`), outside the statement.  The 3 of item 758 with the twin alone are refused on the seed.
+- The proof.  The first step is `scanPlainScalar`'s (`step_plain`), which keeps the saved key, the indentation stack and the register of `?`, and clears the simple-key flag.  The text cuts at `s1` (`P752.text`, three times), so both spans are letters and digits and all four states are on one line (`line_eq`).  A skip that stays on its line leaves the flag alone (`skip_allowed`), so the second preprocess saves nothing and `p` holds the key saved at `s`.  `scanValuePrepare` then pushes that key's column (`prepare_key`), and items 728 and 762 (`land_of_refused`, `close`) give the line and the tail.
+- Duplication: `step_plain` repeats item 742's `step_word` up to its last step (about 60 lines); `seed_stop` repeats the opening of item 766's `value` (about 30).
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 52, 0 without the twin |
+| P2 | HELD | 45; 3 with the twin alone |
+| P3 | HELD | |
+| P4 | HELD | 0 and 0 |
+| P5 | HELD | |
+| P6 | REFUTED | proved in this item, about 300 lines; the library had every preservation fact but `skip_allowed` |
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 769 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65628 of 65628; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms of `P770.outside`: the standard three, plus four existing `native_decide` sites inherited through item 756's `step_gt` (`consumeNewline_line_succ`, `isPlainSafe_not_newline`); none in this item's proofs.
+
+**NEXT —** price what is left of `P711.ScansAtTab .land` past the seed after items 756, 762, 766 and 770, on item 758's 1148 refusals: count those meeting none of the four bridges' hypotheses, by the last emitted token and by the cause (not the stream's first `-` or `:`; white space in or behind the key; the plain scalar at stream level; `---`), and name the largest.  No proof before the count.  The carriage return stays a hypothesis of every bridge.
+
+### Item 771 (2026-12-20)
+
+**The finished park's guard is the scanner's two checks, BUILT (`ParkClear`; `dangling_none_of_step` and `finish_of_frames0` pay both): the first of three steps of item 767's (a), which is no third mode of the fold.  Nothing paid: `:⏎[]:` still stops.**
+
+**The mandate.**  Item 769's NEXT (1): "The scanner lemma first: behind a base close whose open stood under the park's floor, a step that succeeds is the `:` on the close's line … instantiated before its proof.  (2) Then the fold's third mode."  Departure, after reading `scanLoop_trace_of_gap`: (2) is not needed as stated.  The fold's three flow states are one `FlowInvR` at three frozen routes, and the base close leaves a `pendingContent` whose close is waived on `danglingNodePos? ≠ none`.  The scanner has that waiver's twin for this very state (`underIndentedFlowValuePos?`, §8.1's floor, item 172).  With both as the guard, the state behind a key-only `]` is an ordinary finished park.
+
+**Predictions.**  P1: wherever `underIndentedFlowValuePos?` reads `some` and the scanner takes a step, the step is a `:` on the same line (the statement of (1)), on every string of up to 6 characters over `a : - space ⏎ [ ] ? #`.  P2: the guard widens with no premise added at any consumer: every site that held `danglingNodePos? sc = none` got it from `dangling_none_of_step` or from the finish, and both checks stand at both.  P3: no shape clears; no tally moves.  P4: dead census +1 or +2.
+
+**The reading.**  A scratch file, 531,441 strings of length 6 and the shorter ones: 24 steps from a state where the floor reads `some`; all 24 are `(':', same line, flag down)` (P1 HELD).  Pinned in the test file as `P757.floorSteps`: `:⏎[]:`, `k:⏎[a]: b`, `?⏎[] :`, `k:⏎[a]: b⏎c: d` read `[(':', true)]`; `k:⏎[a]`, `k:⏎[a]⏎`, `k:⏎[a] #c`, `k:⏎[a]⏎b: c`, `k:⏎[a] b` are refused with no such step; controls right of the floor read none.
+
+**What is built.**  `ParkClear sc := danglingNodePos? sc = none ∧ underIndentedFlowValuePos? sc = none`, decidable.  It replaces `danglingNodePos? sc = none` in `pendingContent.h_closable`, `pendingBlockContent`'s two closes, `OpenFinished`, `contentPark`, the `closeF` family and the 14 `h_nd` premises (29 sites, P2 HELD: no caller changed but `finish_of_frames0`, which now takes the finish's flow-value check, already a premise of `ScanTraceGap.finish`).  `dangling_none_of_step` concludes `ParkClear` (it reads `scanNextToken_checkFlowValueIndent` beside the dangling check).  No scanner change.
+
+**Rule 8.**  `ParkClear` is two of the scanner's own readings of its state.
+
+**The other two steps, priced.**  (b) The route frozen at a base `[` / `{` under the park's floor is conditional: `flowOpen`'s `OpenUnderRun` side gives `FlowInvR` at a route that asks the floor to read `none` at the close; `depth0_of_flowClosed` and `flowFrames_fold_step` then split on `underIndentedFlowValuePos? s'`.  (c) The floor does read `some` at that close: the open's column still stands on the stack and the close finds its own open.  The S side has this carrier and its spend (`ParkSlot`, `ParkSlot.underIndented_eq`, items 267 and 284), with its transports (`pushOpen`, `pushClose`, `pushInert`, `rewriteKey`, `congr`), but no step lemma over `scanNextToken` outside the accumulation's own proof; that lemma is (c)'s cost.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | the step is the `:` on the line | HELD (24 of 24) |
+| P2 | no premise added at a consumer | HELD |
+| P3 | nothing clears | HELD |
+| P4 | dead census +1 or +2 | HELD (+2) |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins, population counts: `DeadDeclarationCensus` population 14901 → 14903 (def +2: `ParkClear`, its `Decidable` instance), unreached +2, A-campaign 1688 → 1690, A-orphan 88 unchanged; `ParkBill` gate holders, elsewhere fv/eof 16 → 17 (`finish_of_frames0` reads the finish's flow-value check).  `Tests/Guards/Proofs/FrameSource.lean`: one premise restated on `ParkClear`.  Axioms: `dangling_none_of_step`, `finish_of_frames0`: `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65641/65641, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  (b), (c); `:⏎[]:`, `k:⏎[a]: b`.  Everything item 769 left.
+
+**NEXT — (c) before (b): the carrier's step.**  `ParkSlot sc0 s (s.flowLevel - 1)` rides one `scanNextToken` step inside a flow collection, and at the base close `underIndentedFlowValuePos? s' ≠ none` (`ParkSlot.underIndented_eq`); instantiated on `:⏎[]:`, `k:⏎[a, [b]]: c`, `k:⏎[a: b]: c`, `k:⏎{a: b}: c` first.  Then (b).
+
+### Item 772 (2026-12-20)
+
+**What is left of `P711.ScansAtTab .land` past the seed PRICED on item 758's inputs (`P772.count`): 810 of the 1148 refusals are under exactly one of the four bridges; 338 are left, 191 of them behind a plain scalar at the stream level.  Nothing proved.  Test file, `DOCS.md` and one declared gap (771, another branch); no library edit.**
+
+**The mandate.**  Item 770's NEXT: "price what is left of `P711.ScansAtTab .land` past the seed after items 756, 762, 766 and 770, on item 758's 1148 refusals: count those meeting none of the four bridges' hypotheses, by the last emitted token and by the cause [...], and name the largest.  No proof before the count."  Followed.  The cause is read as the seed's stop (a letter or digit, `-`, `:`) and whether item 770's two steps hold; the four causes the mandate named are read off those, not instrumented one by one.
+
+**Predictions** (written before any Lean of the item ran).  P1 the four bridges cover 3 + 381 + 381 + 45 = 810; no input meets two.  P2 left: 338 = 9 behind a block entry, 120 behind a `:`, 191 behind a plain scalar at the stream level, 15 behind a plain scalar with a block open, 3 behind `---`.  P3 of the 120: 12 have item 770's two steps without the text; the other 108 have a `-` or `:` before, so they are not the stream's first indicator.  P4 the largest class left is the plain scalar at the stream level.  P5 rosters: 2 past the seed, both under a bridge.  P6 nothing proved; no pin moved.
+
+**The reading** (`P772.g2`, on the 55987 inputs; `bridges` evaluates each bridge's hypotheses, with "no carriage return").
+
+| Left | Count | First input |
+|---|---|---|
+| plain scalar, stream level, the seed at a letter or digit | 132 | `a⏎⇥:` |
+| plain scalar, stream level, the seed at `:` | 30 | `:a⏎⇥:` |
+| plain scalar, stream level, the seed at `-` | 29 | `-a⏎⇥:` |
+| `:`, the seed at `-` | 54 | `-:⏎⇥a` |
+| `:`, the seed at `:` | 54 | `::⏎⇥a` |
+| `:`, the seed at a letter or digit, item 770's steps | 12 | `a :⏎⇥a` |
+| plain scalar, block open | 15 | `: a⏎⇥a`, `-⏎a⏎⇥a` |
+| block entry | 9 | `- -⏎⇥a`, `:⏎-⏎⇥a` |
+| `---` | 3 | `---⏎⇥a` |
+
+- Under a bridge: 3 (756), 381 (762), 381 (766), 45 (770); none under two; none under a bridge that is not a landing refusal past the seed (`g3`).
+- The 108 behind a `:` with the seed at `-` or `:` are read by their first inputs as a key that is a plain scalar starting with an indicator (`-:`, `::`), not as a second indicator.  That is a reading of two examples, not a count: the instrument does not separate `-:⏎⇥a` from `- :⏎⇥a`.
+- Not read: whether each class is outside the language.  The generated set is not a census of the class.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 810, none under two |
+| P2 | HELD | 9, 120, 191, 15, 3 |
+| P3 | HELD in part | 12 and 108; the cause of the 108 is not the one predicted (see the reading) |
+| P4 | HELD | 191 |
+| P5 | HELD | |
+| P6 | HELD | |
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 771 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65631 of 65631; suiterunner 869 / 0 / 151; eventscore 347 / 358.  No lemma in this item; no axiom census.
+
+**NEXT —** the plain scalar at the stream level (`a⏎⇥:`, 191), the grammar's side first: state on surface positions what the input reads (at the stream's first stop a plain scalar that is not a key, its line, then item 732's gap lines and a tab-led line), and instantiate it on the 191 inputs and on the neighbours `a⏎⇥b` (accepted: a multi-line plain scalar) and `a⏎ :` (refused, not for a tab: constructor 36) before any proof.  The statement must say what the tab-led line holds: `a⏎⇥b` is accepted, so the tab alone does not put the input outside.  If the class is not outside the language at some input, that input is a deviation to declare, not a lemma to prove.
+
+### Item 773 (2026-12-20)
+
+**The slot carried through a flow collection, BUILT (`SlotHeld`, `SlotHeld.ofOpen`, `slotHeld_of_flow_step`, `SlotHeld.not_parkClear`): one scanner step inside a flow collection keeps `ParkSlot` with its reservation floor, and the base close of a held slot is not `ParkClear`.  Step (c) of item 767's (a); not wired into the fold, nothing paid: `:⏎[]:` still stops.**
+
+**The mandate.**  Item 771's NEXT: "(c) before (b): the carrier's step.  `ParkSlot sc0 s (s.flowLevel - 1)` rides one `scanNextToken` step inside a flow collection, and at the base close `underIndentedFlowValuePos? s' ≠ none` (`ParkSlot.underIndented_eq`); instantiated on `:⏎[]:`, `k:⏎[a, [b]]: c`, `k:⏎[a: b]: c`, `k:⏎{a: b}: c` first.  Then (b)."  Two departures in the statement.  The carrier is `ParkSlot ∧ ParkFloor`, not `ParkSlot` alone: the `:` inside the collection rewrites its key's slot, and `ParkSlot.rewriteKey` spends `ParkFloor.pending`.  The close's conclusion is `¬ ParkClear s'`, not `underIndentedFlowValuePos? s' ≠ none`: where no token offers the run a slot (`-⏎{}` has one, a first-line `{}` has none) it is §9.2's dangler that fires (`ParkSlot.dangling_fires`), and `ParkClear` is the guard item 771 put on the park either way.
+
+**Predictions.**  P1: per base open that reaches its base close, `SlotHeld.ofOpen`'s two premises at the open (the open's column on the stack, `SlotFace` on the array) imply `¬ ParkClear` at the close: no `(held, clear)` row on any string of up to 5 characters over three alphabets.  P2: some open is held and closes (the reading is not vacuous).  P3: the step lemma needs no case the S side's transports do not already have; one definition and under ten lemmas.  P4: dead census moves by that count and no other guard outside the test file.
+
+**The reading.**  A scratch file, every string of up to 5 characters, per base open that reaches its close, `(held at the open, ParkClear at the close)`:
+
+| alphabet | (held, not clear) | (not held, clear) | (held, clear) | (not held, not clear) |
+|---|---:|---:|---:|---:|
+| `a : - space ⏎ [ ] ? ,` | 34 | 890 | 0 | 0 |
+| `a : - space ⏎ { } & !` | 25 | 1086 | 0 | 0 |
+| `a : space ⏎ [ ] { } "` | 24 | 1363 | 0 | 0 |
+
+P1 HELD (0 of 83), P2 HELD.  Not predicted: the converse reads 0 as well, so at these lengths the two premises are exactly the opens whose close is not clear.  Pinned as `P757.slotCloses`: the mandate's four inputs and `-⏎{}`, `?⏎["a", b]:`, a collection over a line break, properties inside, read `[(true, false)]`; five controls right of the floor, at the root and on the park's line read `(false, true)`; the iff over every string of up to 4 characters of the first alphabet.
+
+**What is built.**  `SlotHeld sc0 s d := ParkSlot sc0 s d ∧ ParkFloor sc0 s d`.  `SlotHeld.ofOpen`: the genesis at a base open.  `SlotHeld.congr`, `.pushInert`, `.preprocess`: the three transports the step needs beyond `ParkSlot`'s and `ParkFloor`'s own.  `slotHeld_of_flow_step`: from `scanNextToken sc = .ok (some s')`, `1 ≤ sc.flowLevel`, `sc.allowDirectives = false` and `SlotHeld sc0 sc (sc.flowLevel - 1)`: `1 ≤ s'.flowLevel → SlotHeld sc0 s' (s'.flowLevel - 1)`, and `s'.flowLevel = 0 → ¬ ParkClear s'`.  Its cases are `FlowKeyRight.step_elim`'s: the structural dispatcher takes no step inside a flow collection (`dispatchStructural_inFlow_no_success`), the four brackets push or pop, `,` `?` and content push an inert token, `:` pushes or rewrites its key's slot.  `SlotHeld.not_parkClear` is `FlowBaseAnchor.gate`'s slot side, stated on its own.  P3 HELD: every case closed on an existing lemma.  No scanner change.
+
+**Rule 8.**  `SlotHeld`'s one index is `sc0`, the scanner's state at the open: a projection of the scanner state, as `ParkSlot`'s.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | no `(held, clear)` row | HELD (0 of 83) |
+| P2 | a held open closes | HELD (83) |
+| P3 | no new case; one definition, under ten lemmas | HELD (1 and 6) |
+| P4 | dead census by that count, no other guard | REFUTED: `DispatchPrice` and `ParkGapWidth` count the two lemmas that read `scanNextToken` and `scanNextToken_preprocess` |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins, population counts: `DeadDeclarationCensus` population 14903 → 14910 (thm +6, def +1), unreached +7, A-campaign 1690 → 1697, A-orphan 88 → 90 (`SlotHeld.ofOpen` and `slotHeld_of_flow_step` have no caller until (b) wires them into the fold); `DispatchPrice` stepHolders 2397 → 2399 (`SlotHeld.preprocess`, `slotHeld_of_flow_step`), `scanNextToken_preprocess` decls 383 → 384; `ParkGapWidth` `scanNextToken_preprocess` holders 383 → 384.  Axioms: the six lemmas on `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65646/65646, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  (b): `SlotHeld` is carried by no fold state, and the route frozen at an under-floor open is still unconditional.  `:⏎[]:`, `k:⏎[a]: b`.  Everything item 769 left.
+
+**NEXT — (b): the fold carries the slot.**  `flowOpen`'s `OpenUnderRun` side gives a flow state that is `SlotHeld s_prep s' 0` beside `FlowKeyOn` (the key-only state, no `FlowInvR` route); `flowStep` rides it by `slotHeld_of_flow_step`; `flowClose` hands `OpenFinished`'s shape with its close waived by `¬ ParkClear s'`.  First read which of `OpenFinished`'s other fields (`ScannerSurfCorr`, `GStar SSWhite`, `FinishedLast`) the key-only state can supply at the close, and instantiate on `:⏎[]:` and `k:⏎[a]: b` before stating it.
+
+### Item 774 (2026-12-20)
+
+**The grammar's side of the plain scalar at the stream level PROVED (`P774.outside`): at the stream's first stop a line of letters, digits, spaces and tabs, then a `:` with no key as the next character that is not white space, a break or a comment, is outside `ExactSurfaceLanguage`.  The statement holds no tab.  The scanner's side is NOT proved.  Test file, `DOCS.md` and one declared gap (773, another branch); no library edit.**
+
+**The mandate.**  Item 772's NEXT: "the plain scalar at the stream level (`a⏎⇥:`, 191), the grammar's side first: state on surface positions what the input reads (at the stream's first stop a plain scalar that is not a key, its line, then item 732's gap lines and a tab-led line), and instantiate it on the 191 inputs and on the neighbours `a⏎⇥b` [...] and `a⏎ :` [...] before any proof.  The statement must say what the tab-led line holds [...]."  Two departures.  (1) The statement does not use item 732's `Tail`: what puts the 191 outside is the `:` with no key, not the tab, so `a⏎ :` and `a⏎:` (refused with constructor 36) read it too.  (2) The proof is in this item, not only the statement and test.
+
+**Predictions** (written before any Lean of the item ran).  P1 on item 758's inputs no accepted input reads the twin.  P2 of the 191 left, the twin holds at 100 to 132 of the 132 with the seed at a letter or digit, at none of the 59 others.  P3 the twin also holds at 100 or more inputs refused without a tab.  P4 `a⏎⇥b`, `a⏎ b`, `a:⏎ b`, `a⏎b: c` do not read it.  P5 the proof is not attempted unless P1 is 0-exception; priced 300 to 500 lines.  P6 test file, `DOCS.md`, one gap row; no library edit; no pin moved.
+
+**The statement.**  `P774.LateColon input`: a document prefix `sp` at column 0; at its stop `skipSep sp` a letter or digit (`Hd`), then letters, digits, spaces and tabs up to a line feed, then `G` (`L1 G`); the stop of `⟨G, 0⟩` is a `:` at the input's end or before a blank (`Col`).  Every index is a surface position.
+
+**The reading.**
+- By run, before the proof, on a twin (`lateColonB`) not proved equal to the statement.  Item 758's 55987 inputs: the twin at 814, 0 of the 33500 accepted; 111 of the 132 landings with the seed at a letter or digit, 0 of the 59 with the seed at `-` or `:`; 126 others refused for a tab but not at a landing past the seed; 577 refused with constructor 36.  Item 768's 18662 inputs: 992, 0 of 15680 accepted.  Rosters: 23 rows, all constructor 36.  The 21 landings without the twin have a `-`, a `:` or a second line in the scalar (`a-⏎⇥:`, `a⏎a⏎⇥:`).
+- The first twin I ran was narrower (one word, then white space; gap lines of white space only): 782 on item 758's inputs, 109 of the 132.  The statement was widened to spaces inside the line and comment lines in the gap before the proof; the numbers above are the second run.
+- The proof.  From the scalar's line a plain scalar ends inside it: a continuation line would start with a plain character at the `:`, and a `:` before a blank is none (`l1_next`, by the library's `skipSep`).  So the document's node is that flow node, its comment lines end at a line start before the `:` (`nodeCut`), and from there no marker starts and no second bare document is read (`inv`), so the input does not end.
+- Duplication: `nodeCut`, `docCut`, `seed_at` and `inv` restate item 768's with a second stop for the mapping (about 150 lines).  `no_mark` is stated once over a stop that is not `-`, `.` or `%`.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 0 of 33500, 0 of 15680 |
+| P2 | HELD | 111 (109 on the first twin), 0 of 59 |
+| P3 | HELD | 577 with constructor 36 |
+| P4 | HELD | |
+| P5 | HELD | about 400 lines |
+| P6 | HELD | |
+
+**Gates.**  No pin moved; no library edit.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (756 entries, 8 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65635 of 65635; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms of `P774.outside`: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
+
+**NEXT —** the scanner's side of `LateColon` for the tab landing: a state one step behind the seed's plain scalar, refused for its tab at the landing, on an input without a carriage return, reads `P774.LateColon`.  State it over the seed's stop and the refused state, and instantiate it on the 111 inputs before the proof.  What must be found first, by instrument: which projection of the refused state says the character behind the tab stop is a `:` before a blank (item 728's `TabStop` gives only "not white space"; `a⏎⇥b` is accepted and `a⏎⇥-` is not this class).  If no projection says it, the item prices that, and proves nothing.
+
+### Item 776 (2026-12-20)
+
+**The scanner's side of item 774's `LateColon` REFUTED as the mandate states it and RESTATED wider, PRICED: a comment before the tab-led line stops the plain scalar too (`a⏎#⏎⇥a`), so a state one step behind the seed's plain scalar, refused for its tab at the landing, reads `LateColon` at 113 of 118 inputs with `#`.  A wider reading holds at all 118 and at no accepted input.  Nothing proved.  Test file, `DOCS.md` and one declared gap (775, another branch); no library edit.**
+
+**The mandate.**  Item 774's NEXT: "the scanner's side of `LateColon` for the tab landing: a state one step behind the seed's plain scalar, refused for its tab at the landing, on an input without a carriage return, reads `P774.LateColon`.  [...]  What must be found first, by instrument: which projection of the refused state says the character behind the tab stop is a `:` before a blank [...].  If no projection says it, the item prices that, and proves nothing."
+
+**Predictions** (written before any Lean of the item ran).  P1 on item 758's inputs the hypotheses hold at 111, item 774's twin at each.  P2 on a generated set with `#` the hypotheses hold at 1 or more inputs without the twin (`a⏎#⏎⇥a`).  P3 no projection of the refused state says the character is a `:`; it is a `:` at every one of item 758's inputs, not on the `#` set.  P4 each exception of P2 is refused by the parser; the class to state is "the scalar does not continue".  P5 nothing proved.  P6 test file, `DOCS.md`, one gap row; no library edit; no pin moved.
+
+**The reading** (`P776.tally`, `t2`; hypotheses `P776.hyp`: the seed's stop is a letter or digit; the text of its step is letters, digits, spaces and tabs; the state behind it is refused with the tab constructor at the landing; no carriage return).
+- Item 758's 55987 inputs: 111 with the hypotheses, item 774's twin at each.
+- 55987 inputs of up to 6 of `a`, space, line feed, tab, `#`, `:`: 118 with the hypotheses, 5 without the twin, 0 accepted: `a #⏎⇥a`, `a⏎#⏎⇥a`, `a⇥#⏎⇥a`, `a #⏎⇥:`, `a⇥#⏎⇥:`.  Two causes: a comment behind the scalar on its line (item 774's line holds none), and a comment line in the gap with a letter behind the tab.
+- Rosters: no row with the hypotheses.
+- No projection of the refused state names the character: the refusal reads "not white space, not `#`, not a break, not a flow character" (item 728's `TabStopAt`).  That it is a `:` on item 758's inputs comes from the scalar's scan, which continues over a tab-led line at a plain character.  The fact to state is on the scalar's step: where its scan stops and why it does not continue.
+- The wider reading (`P776.wideB`, a twin; no `Prop` stated): the scalar's line, an optional comment behind white space, a line feed; then the next stop is a `:` before a blank, or a comment was read (on the line or in the gap) and the stop is not `-`, `.` or `%`.  It holds at 814 of item 758's inputs (the same 814 as item 774's twin), 967 of the `#` set, 24 roster rows; at 0 accepted inputs; at all 111 and 118 with the hypotheses.
+- Not read: whether the wider reading is outside the language beyond these runs; whether a third cause exists outside the two alphabets (a document marker's characters, a carriage return, a mark).
+
+**The price.**  Grammar's side: item 774's `l1_ssl` closes the comment on the scalar's line once `L1` admits it; the comment case needs "behind a comment the plain scalar does not continue" (the gap's first stop by white space and breaks is a `#`), then item 774's `inv` with a third stop; about 150 lines.  Scanner's side: the plain scalar's step with both ends (item 742), where its scan stops (item 750), and one new fact, that a scan stopped at a line feed did not continue: the library's continuation test on the next line; not priced, the lemma on it is not located.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 111, 0 exceptions |
+| P2 | HELD | 5 of 118 |
+| P3 | HELD in part | the `:` holds at all 111; the instrument's character on the `#` set is the comment's `#`, not the tab stop's |
+| P4 | HELD | 0 accepted; a second cause found (a comment on the scalar's line) |
+| P5 | HELD | |
+| P6 | HELD | |
+
+**Gates.**  No pin moved; no library edit; no lemma added, so no axiom census.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (758 entries, 8 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65639 of 65639; suite runner 869 / 0 / 151; event score 347 / 358.
+
+**NEXT —** the grammar's side of the wider reading: state it as a `Prop` on surface positions containing `P774.LateColon` (the scalar's line with an optional comment; then a `:` before a blank, or a comment read and a stop that is not `-`, `.` or `%`), instantiate it on the two generated sets, the rosters and the accepted neighbours `a #⏎---⏎b`, `a⏎#⏎...`, `a #⏎⇥[b]` before the proof, then prove it outside by item 774's lemmas.  If an accepted input reads it, it is refuted and narrowed, not proved.
+
+### Item 778 (2026-12-20)
+
+**The grammar's side of item 776's wider reading PROVED (`P778.Wide`, `outside`): at the stream's first stop a plain scalar's line that does not continue (a `:` with no key behind it, or a comment on the line or before the next stop), with a next stop that is not `-`, `.` or `%`, is outside `ExactSurfaceLanguage`.  It contains item 774's `LateColon`.  The stream's cut is stated once over what it uses of the two stops (`P778.Cut`).  The scanner's side is NOT proved.  Test file, `DOCS.md` and one declared gap (777, another branch); no library edit.**
+
+**The mandate.**  Item 776's NEXT: "the grammar's side of the wider reading: state it as a `Prop` on surface positions containing `P774.LateColon` [...], instantiate it on the two generated sets, the rosters and the accepted neighbours `a #⏎---⏎b`, `a⏎#⏎...`, `a #⏎⇥[b]` before the proof, then prove it outside by item 774's lemmas.  If an accepted input reads it, it is refuted and narrowed, not proved."  One correction: `a #⏎⇥[b]` is not an accepted neighbour; it reads the twin and is refused (constructor 36).
+
+**Predictions** (written before any Lean of the item ran).  P1 `a #⏎---⏎b`, `a⏎#⏎...`, `a⏎# c`, `a#⏎⇥b`, `a⏎⇥b` do not read the twin; `a #⏎⇥[b]`, `a #⏎b`, `a⏎#⏎b: c` read it and are refused.  P2 on a third generated set (up to 6 of `a`, line feed, `#`, `-`, `.`, space) no accepted input reads the twin.  P3 the proof closes in 300 to 400 lines with the cut stated once.  P4 what may stick: the comment text's end, and the plain scalar's `#` entry.  P5 axioms: the standard three.  P6 test file, `DOCS.md`, one gap row; no library edit; no pin moved.
+
+**The statement.**  `P778.Wide input`: a document prefix `sp` at column 0; at `skipSep sp` a letter or digit; then letters, digits, spaces and tabs up to `T` (`Line T`); `T` is the line's end over `G` (`Tl G T`): a line feed with `NoCont G` (the stop of `G` is a `:` at the end or before a blank, or the first stop of `G` by white space and breaks is a `#`), or a space or tab, a `#`, characters that are not breaks, a line feed; the stop of `⟨G, 0⟩` is nonempty and not `-`, `.`, `%`.  Every index is a surface position.
+
+**The reading.**
+- By run, before the proof, on item 776's twin `wideB` (not proved equal to `Wide`).  Item 776 read it on two generated sets and the rosters (814, 967, 24; 0 accepted).  Here: 55987 inputs of up to 6 of `a`, space, line feed, `#`, `-`, `.` (53920 accepted): the twin at 38, 0 accepted.  Named inputs as P1 predicted; also `a #⏎- b` (refused, the twin does not hold: its stop is a `-`) and `a b #c⏎⏎ # d⏎ e` (the twin holds, refused).
+- The cut.  `P778.Cut input q p` holds what the document and stream cut uses of the two stops: a letter or digit at `q`; `p` nonempty and no marker's first character; a flow node from `q` and its comment lines end at a line start before `p`; no implicit key from `q` has its `:`.  `nodeCut`, `docCut`, `inv` and `cut_outside` are over it.  Items 768 and 774 each hold a copy of these four; they are not rewritten over `Cut` here (item 774's is an instance; item 768's ends the mapping differently).
+- The line.  `Line T` and `End T` (at the comment's `#`, behind the white space that opens `T`): white space from the line stays in it or reaches `End`; no plain character and no break starts at `End`, and the plain scalar's `#` entry stands behind no white space, so the scalar ends in the line (`ln_plain`).  No continuation line: behind the line feed, a continuation starts with a plain character at the first stop by white space and breaks, which is neither the comment's `#` nor a `:` before a blank (`ln_next`, by the library's `skipSep` and `skipWSP`).  A comment's text over characters that are not breaks ends at its line feed (`cm_end`).
+- Inhabited without a `:`: `a⏎#⏎⇥a` and `a #⏎⇥a` (`wide_gap`, `wide_line`), two of item 776's five counterexamples.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | |
+| P2 | HELD | 0 of 53920 |
+| P3 | REFUTED in part | about 510 lines (I predicted 300 to 400); the cut is stated once here, the two older copies stay |
+| P4 | REFUTED | neither stuck; `cm_end` is 15 lines |
+| P5 | HELD | no `native_decide` |
+| P6 | HELD | |
+
+**Gates.**  No pin moved; no library edit.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (760 entries, 8 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65641 of 65641; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms of `P778.outside`, `gap_outside`, `line_outside`: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
+
+**NEXT —** the scanner's side of `Wide` for the tab landing: a state one step behind the seed's plain scalar, refused for its tab at the landing, on an input without a carriage return, reads `P778.Wide`.  First locate, in the library, the lemma on the plain scalar's scan that relates its stop to the next line (item 750's `stop` gives the stop's character; what is needed is "the scan did not continue: the first stop by white space and breaks is a `#`, or a `:` before a blank, or not a plain character"), and instantiate the statement on item 776's 111 and 118 inputs before the proof.  If the library holds no such lemma, the item states it over the scan's loop, tests it, and prices its proof; it does not assume it.
+
+### Item 780 (2026-12-20)
+
+**The scanner's side of item 778's `Wide`, as item 778's NEXT stated it, is REFUTED: a `-` behind the tab (`a⇥#⏎⇥-`, 2 of 55 refused states) and a non-printable or byte-order mark behind the tab (242 of 298) meet the hypotheses and do not read `Wide`'s twin.  The library holds no lemma that a plain scalar's scan stopped at a line feed did not continue; it is stated over the seed (`P780.Stop`) and holds by run at 0 of 18139 scans.  The reading is restated (`P780.wide2B`, a twin only) and PRICED.  Nothing proved.  Test file, `DOCS.md` and one declared gap (779, another branch); no library edit.**
+
+**The mandate.**  Item 778's NEXT: "the scanner's side of `Wide` for the tab landing [...] First locate, in the library, the lemma on the plain scalar's scan that relates its stop to the next line [...] and instantiate the statement on item 776's 111 and 118 inputs before the proof.  If the library holds no such lemma, the item states it over the scan's loop, tests it, and prices its proof; it does not assume it."
+
+**The library, read first.**  `scanPlainScalar_follower` (`PlainFollower`) and `scanPlainScalar_restNodeStop` give the character at the scan's stop, nothing behind it.  `handleBlockLineBreak_refuses` and `_refuses_marker` go from the surface to the scan.  `handleBlockLineBreak_corr` and `_prod` relate the two ends of a line break that continues.  No lemma says what stands behind a line feed the scan stopped at.  Read off `collectPlainScalarLoop`'s block arm: at the stream level the scan stops at a line feed when, behind blank lines, spaces and white space, there is the end, a `#`, a `:` before a blank, the end, a non-printable or a byte-order mark, a character that is not plain-safe, or a document boundary at a line start.
+
+**Predictions** (written before any Lean of the item ran).  P1 on a set with `#` and `-` (up to 6 of `a`, line feed, tab, `#`, `-`, `:`) the hypotheses hold at inputs without item 776's twin (>= 1; `a⇥#⏎⇥-`).  P2 each is refused; `Wide`'s "not `-`, `.`, `%`" is needed at column 0 only.  P3 on a set with U+0001 and U+FEFF the hypotheses hold at inputs without the twin (>= 1; `a⏎⇥:` before U+0001); 0 accepted.  P4 on item 758's inputs and item 776's `#` set: 111 and 118, the twin at each.  P5 with the markers excluded at column 0 only and the hypotheses restricted to printable inputs without a byte-order mark: 0 exceptions on the first set.  P6 nothing proved; test file, `DOCS.md`, one gap row; no library edit; no pin moved.
+
+**The reading.**
+- The hypotheses are item 776's `hyp`.  `P780.t` reads (hypotheses, without the twin, accepted, first exceptions, the twin, the twin accepted).
+
+| Set | Hypotheses | Without `wideB` | Accepted | First |
+|---|---|---|---|---|
+| `a`, line feed, tab, `#`, `-`, `:` (55987) | 55 | 2 | 0 | `a⏎#⏎⇥-`, `a⇥#⏎⇥-` |
+| `a`, line feed, tab, `:`, U+0001, U+FEFF (55987) | 298 | 242 | 0 | `a⏎⇥` U+0001 |
+| item 758's | 111 | 0 | 0 | |
+| item 776's `#` set | 118 | 0 | 0 | |
+
+- The first cause is `Wide`'s own: it excludes a stop that is `-`, `.` or `%` so that no marker stands there, and a marker stands at column 0 only.  The second is a third cause not to continue: the scan stops before a character that is not plain-safe, and at a `:` before a non-printable or a byte-order mark; `Wide` knows neither.
+- Restated twin `P780.wide2B`: item 776's `wideB` with the three characters excluded at column 0 only.  With the hypotheses restricted to inputs of printable characters, line feeds and tabs without a byte-order mark (`pr`): 55, 44, 111, 118 states and 0 exceptions on the four sets; no state on item 778's third set or the rosters.  The twin holds at 423, 386, 814, 967, 42, 24 inputs of the six sets, none accepted.  `a #⏎ -` and `a #⏎⇥%` read it and are refused.
+- The scan's fact, `P780.Stop` (a `Prop` over the seed, stated, not proved): the seed's preprocess stops at a letter or digit, its step gives a state whose remaining input is a line feed and `G`; then `cause G ≠ 0`, where `cause` reads the first stop of `G` by spaces, tabs and line feeds: 1 the end, 2 a `#`, 3 a `:` before a blank, the end, a non-printable or a byte-order mark, 4 not plain-safe, 5 a marker at a line start.  By run (`P780.ts`), scans that stop at a line feed and their causes 1 to 5:
+
+| Set | Scans | 1 | 2 | 3 | 4 | 5 | None |
+|---|---|---|---|---|---|---|---|
+| with `#`, `-` | 3214 | 1579 | 1079 | 547 | 0 | 9 | 0 |
+| with U+0001, U+FEFF | 2602 | 464 | 0 | 566 | 1572 | 0 | 0 |
+| item 758's | 3429 | 2490 | 0 | 928 | 0 | 11 | 0 |
+| item 776's | 4538 | 2256 | 1387 | 895 | 0 | 0 | 0 |
+| item 778's | 4071 | 2616 | 1433 | 0 | 0 | 22 | 0 |
+| rosters | 285 | 206 | 2 | 31 | 1 | 45 | 0 |
+
+- Not read: a seed whose stop is not a letter or digit; a scalar under an open block (the under-indented line is a sixth cause there); inputs with a carriage return (the rosters hold some, 0 exceptions, not counted apart).
+
+**The price.**
+- `Stop`: an induction on `collectPlainScalarLoop`'s fuel in the block arm with the content's length as the measure (a nested line break that adds no content returns the outer stop), then the tie from `skipBlankLinesLoop`, `skipSpaces` and `skipWhitespace` to the characters; the library has the tie for a break that continues (`handleBlockLineBreak_corr`), not for one that stops.  About 300 to 400 lines; its own item.
+- The grammar's side: `P778.Cut.mark` with "at column 0" added, and `Wide` restated so; about 40 lines over item 778.  A non-printable behind the scalar is a separate statement, not priced here.
+- The bridge: `Stop` with item 728's tab stop gives cause 2 or 3 at a tab landing on a printable input (the tab-led line is at no line start and its stop is no `#`: cause 2 is then a comment line before it); about 150 lines after the two above.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 2 of 55 |
+| P2 | HELD | 0 accepted |
+| P3 | HELD | 242 of 298; the first is a bare U+0001, not the `:` I named |
+| P4 | HELD | |
+| P5 | HELD | 0 on all six sets |
+| P6 | HELD | |
+
+**Gates.**  No pin moved; no library edit; no declaration proved.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (762 entries, 8 gaps declared, on the tree merged with item 769), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65646 of 65646; suite runner 869 / 0 / 151; event score 347 / 358.
+
+**NEXT —** the grammar's side restated: `P778.Cut.mark` and `Wide` with the three markers' characters excluded at column 0 only, proved outside by item 778's lemmas, after instantiating the twin `P780.wide2B` on an added set with `%` and `.` behind a tab and on the accepted neighbours `a #⏎---`, `a #⏎...⏎b`, `a #⏎%YAML 1.2⏎---⏎b`.  If an accepted input reads it, it is refuted and narrowed, not proved.  Then `P780.Stop`, its own item.
+
+### Item 782 (2026-12-20)
+
+**Item 778's `Cut.mark` and `Wide` RESTATED where they live and PROVED: the next stop is asked not to be `-`, `.` or `%` at column 0 only (`P778.no_mark0`, `outside`).  `a⇥#⏎⇥-`, item 780's first counterexample, is now outside by `Wide` (`P782.dash_outside`).  The scanner's side is NOT proved; the non-printable class is not touched.  Test file, `DOCS.md` and one declared gap (781, another branch); no library edit.**
+
+**The mandate.**  Item 780's NEXT: "the grammar's side restated: `P778.Cut.mark` and `Wide` with the three markers' characters excluded at column 0 only, proved outside by item 778's lemmas, after instantiating the twin `P780.wide2B` on an added set with `%` and `.` behind a tab and on the accepted neighbours `a #⏎---`, `a #⏎...⏎b`, `a #⏎%YAML 1.2⏎---⏎b`.  If an accepted input reads it, it is refuted and narrowed, not proved."  One correction: `a #⏎%YAML 1.2⏎---⏎b` is not accepted (constructor 12); it does not read the twin.
+
+**Predictions** (written before any Lean of the item ran).  P1 on a new set (up to 6 of `a`, line feed, tab, `#`, `%`, `.`) the twin holds at more inputs than item 776's, at no accepted one.  P2 `a #⏎---`, `a #⏎...⏎b`, `a #⏎%YAML 1.2⏎---⏎b`, `a #⏎--- b` do not read the twin (the third refused); `a #⏎ -`, `a #⏎⇥%`, `a #⏎⇥---`, `a #⏎ ...` read it and are refused.  P3 one new lemma, four call sites, under 40 changed lines.  P4 nothing sticks in the line lemmas.  P5 axioms: the standard three; no library edit; no pin moved; one gap row.
+
+**The reading.**
+- By run, before the proof (`P782.t`; the twin `P780.wide2B` is not proved equal to `Wide`): of the 55987 inputs (35383 accepted), item 776's twin holds at 38 and item 780's at 42, none accepted.  The named inputs as P2 predicted; also `a⇥#⏎⇥.` reads it and is refused.
+- The statement.  `P778.Cut.mark` is now `p = ⟨ch :: rest, 0⟩ → ch = '-' ∨ ch = '.' ∨ ch = '%' → False`; `P778.Wide`'s last conjunct takes `(skipSep ⟨G, 0⟩).col = 0`.  The old statements imply the new ones, so `wide_of_lateColon`, `wide_gap` and `wide_line` stand; item 778's entry describes the statement as it was that day.
+- The proof.  `P778.no_mark0`: a marker or a directive read at a line start `s` with `In input p s` makes `s` a stop, so `s = p` (`P716.stop_of_skip`), and `s` is at column 0 (`In.col`; the two markers' constructors already say so).  `inv` uses it at the three sites of the second stop; the first stop's sites keep item 774's `no_mark`.  No line lemma changed.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 42 against 38, 0 accepted |
+| P2 | HELD | |
+| P3 | HELD | 11 lines for the lemma, 5 call sites, about 30 changed lines |
+| P4 | HELD | |
+| P5 | HELD | no `native_decide` |
+
+**Gates.**  No pin moved; no library edit.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (764 entries, 8 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65648 of 65648; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms of `P778.outside`, `no_mark0`, `wide_of_lateColon` and `P782.dash_outside`: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
+
+**NEXT —** `P780.Stop`: a plain scalar's scan from the seed's letter or digit that stops at a line feed has a cause not to continue.  Before the proof: state the loop's lemma it rests on (`collectPlainScalarLoop` in the block arm, from any state, with the content's length as the measure) and instantiate it at fuel 0, 1, 2 and on the six sets of item 780, with a state under an open block as the adversarial case (the under-indented line is a sixth cause; if the statement lacks it there, it is restated before the proof).  The tie from `skipBlankLinesLoop`, `skipSpaces` and `skipWhitespace` to the characters is priced separately if the library's lemmas do not give it.
+
+### Item 784 (2026-12-20)
+
+**The loop's lemma behind `P780.Stop` STATED on scanner states, tested and PROVED (`P784.loop_cause`, `scan_cause`): a block-context plain scalar's scan that ends on a line break has a cause not to continue there.  `P780.Stop` itself is NOT proved: the tie from the cause on states to `P780.cause` on characters is not made.  Test file, `DOCS.md` and one declared gap (783, another branch); no library edit.**
+
+**The mandate.**  Item 782's NEXT: "`P780.Stop` […] Before the proof: state the loop's lemma it rests on (`collectPlainScalarLoop` in the block arm, from any state, with the content's length as the measure) and instantiate it at fuel 0, 1, 2 and on the six sets of item 780, with a state under an open block as the adversarial case (the under-indented line is a sixth cause; if the statement lacks it there, it is restated before the proof).  The tie from `skipBlankLinesLoop`, `skipSpaces` and `skipWhitespace` to the characters is priced separately if the library's lemmas do not give it."  Departure: the induction is on the fuel, as the library's lemmas on this loop are; the content's length is used once, to say a scan that adds nothing stands on a stop.
+
+**Predictions** (written before any Lean of the item ran).  P1 on the six sets, over every plain scan from a letter or digit at any of the first scanner steps, 0 scans without a cause; under an open block the under-indented line is read, at the seed never.  P2 "not plain-safe" covers a landing on a line break or white space; read only on the non-printable set.  P3 without a fuel hypothesis the statement is false at fuel 1 from a state at a line feed before a letter; it holds vacuously at fuel 0 and 2.  P4 the proof under 150 lines on three library lemmas; the handler's independence of the content and the length comparison may stick.  P5 the tie to characters is not in this item.  P6 the standard three axioms; no library edit; no pin moved; one gap row.
+
+**The statement.**  `P784.Halt s'`: `s'` is at the end, or on a `#`, or on a character `collectPlainScalar_terminates?` stops at with no spaces before it, or on one that is not plain-safe.  `P784.Cause z ci ie`: `collectPlainScalar_handleBlockLineBreak` at `z` refuses (the under-indented line or the document boundary), or lands on a `Halt`.  Every index is a scanner state or a projection of one.
+- `loop_cause`: `collectPlainScalarLoop s content spaces fuel false ci ie = .ok r`, `r.terminated`, `s.inputEnd - s.offset < fuel`, `r.state` on a line break ⟹ `Cause r.state ci ie`.
+- `scan_cause`: `scanPlainScalar s = .ok s1` in block context with `s1` on a line break ⟹ the loop's result `r` has `s1`'s input, offset and end, and `Cause r.state` at the scan's own content indent.  The fuel hypothesis is discharged by `collectPlainScalarLoop_fuel_le_of_not_terminated`.
+
+**The reading** (by run, before the proof; the twin `P784.cause` is not proved equal to `Cause`).
+
+| Set | scans ended on a line break | under-indented | boundary | end | `#` | terminates | not plain-safe | none |
+|---|---|---|---|---|---|---|---|---|
+| `#`, `-` (item 780) | 3832 | 614 | 9 | 1583 | 1079 | 547 | 0 | 0 |
+| non-printable, byte-order mark | 2869 | 267 | 0 | 464 | 0 | 566 | 1572 | 0 |
+| item 758 | 4527 | 1010 | 11 | 2572 | 0 | 934 | 0 | 0 |
+| item 776 | 5117 | 529 | 0 | 2300 | 1390 | 898 | 0 | 0 |
+| item 778 | 4392 | 290 | 22 | 2645 | 1435 | 0 | 0 | 0 |
+| rosters | 571 | 170 | 79 | 281 | 3 | 37 | 1 | 0 |
+
+- Named: `- a⏎b`, `k: a⏎b`, `- a⏎⇥b`, `- a⏎ ⇥⏎b` under-indented; `a⏎---` boundary; `a⏎ ⏎#` the `#`; `- a⏎ b`, `a⏎⏎⇥⏎b`, `a␍⏎b` do not end on a line break.
+- Fuel (`P784.tf`, the loop from each state at a line break, without the fuel hypothesis): fuel 0, none terminated; fuel 1, 3655 of 9804 without a cause (`a⏎a`); fuel 2, 0 of 6149; fuel 3, 80 of 6487 (`a⏎a⏎a`).  The inner scan runs out of fuel, adds nothing, and the outer one reports the line break as terminated.  Hence the hypothesis `s.inputEnd - s.offset < fuel`.
+- The proof.  `halt_of_stuck`: a scan with fuel that returns content no longer than it was given stands on a `Halt` (one unfolding; the appended character makes the content longer by `collectPlainScalarLoop_content_isPrefix`).  `boundary_not_break`: a state on a line break is not at a document boundary.  `loop_cause` follows the shape of the library's `collectPlainScalarLoop_fuel_le_of_not_terminated`.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | |
+| P2 | HELD in part | read on the non-printable set and at one roster row |
+| P3 | HELD in part | false at fuel 1 as predicted; false at fuel 3 too, which I did not name |
+| P4 | HELD | about 110 lines; neither step stuck: `Cause` quantifies the content, so no independence lemma is needed |
+| P5 | HELD | |
+| P6 | HELD | no `native_decide` |
+
+**Gates.**  No pin moved; no library edit.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (766 entries, 8 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65651 of 65651; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms of `P784.halt_of_stuck`, `loop_cause` and `scan_cause`: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
+
+**NEXT —** the tie: `P784.Cause` at the state `scan_cause` gives, read on the input's characters, is `P780.cause G ≠ 0`, at the seed (content indent 0, so the under-indented line is out).  Before the proof: list which of `consumeNewline`, `skipBlankLinesLoop`, `skipSpaces`, `skipWhitespace`, `peekAt?` and `atDocumentBoundary` have a library lemma reading them on `P752.dropB`'s characters, and test the reading of each cause on the six sets (the twin `P784.cause` against `P780.cause`, by cause, 0 mismatches expected; carriage returns and `blankLineTabUnderFloor` are the adversarial cases).  A function with no such lemma is priced, not assumed.  Then `P780.Stop` is `scan_cause` and the tie.
