@@ -381,6 +381,90 @@ lemma blockScalar_det {n : Nat} {a m₁ m₂ : SurfPos}
   · cases h₁; cases h₂
   · exact folded_det h₁ h₂ f₁ f₂
 
+/-! ## Plain scalars under the block follow -/
+
+/-- The block follow of a plain scalar: its trailing comments, then the block stop. -/
+def PlainFollow (n : Nat) (m : SurfPos) : Prop := ∃ t, SSLComments m t ∧ BStopAt n (skipSep t)
+
+lemma whites_col {a b : SurfPos} (h : GStar SSWhite a b) : a.col ≤ b.col := by
+  induction h with
+  | nil => exact Nat.le_refl _
+  | cons => rename_i hc _ ih; cases hc <;> simp at ih ⊢ <;> omega
+
+lemma sepInLine_col {a b : SurfPos} (h : GOpt SSeparateInLine a b) : a.col ≤ b.col := by
+  cases h with
+  | none => exact Nat.le_refl _
+  | some =>
+    cases ‹SSeparateInLine a b› with
+    | whites =>
+      cases ‹GPlus SSWhite a b› with
+      | mk => have := whites_col ‹GStar SSWhite _ b›; cases ‹SSWhite a _› <;> simp at this ⊢ <;> omega
+    | startOfLine => exact Nat.le_refl _
+
+lemma flowLinePrefix_col {n : Nat} {d e : SurfPos} (h : SFlowLinePrefix n d e) : n ≤ e.col := by
+  cases h with
+  | mk => have := sindent_col ‹SIndent n d _›; have := sepInLine_col ‹GOpt SSeparateInLine _ e›; omega
+
+lemma plainChar_col {c : YamlContext} {u z : SurfPos} (h : SNsPlainChar c u z) : z.col = u.col + 1 := by
+  obtain ⟨p, rest, col, rfl, rfl, -⟩ := plainChar_pos h; rfl
+
+lemma pstep_ge {n : Nat} {c : YamlContext} {x z : SurfPos} (h : PStep n c x z) (hx : n ≤ x.col) :
+    n ≤ z.col := by
+  cases h with
+  | entry he =>
+    cases he with
+    | mk => have := whites_col ‹GStar SSWhite x _›; have := plainChar_col ‹SNsPlainChar c _ z›; omega
+    | hash => cases ‹GLit '#' x z›; simp at hx ⊢; omega
+  | line _ _ _ hp hch => have := flowLinePrefix_col hp; have := plainChar_col hch; omega
+
+lemma steps_ge {n : Nat} {c : YamlContext} {a m : SurfPos} (h : GStar (PStep n c) a m)
+    (ha : n ≤ a.col) : n ≤ m.col := by
+  induction h with
+  | nil => exact ha
+  | cons => rename_i hc _ ih; exact ih (pstep_ge hc ha)
+
+/-- No plain-scalar step is possible at a position with the block follow. -/
+lemma pstep_bstop {n : Nat} {c : YamlContext} {m z : SurfPos} (hcol : 1 ≤ m.col) (hn : n ≤ m.col)
+    (hs : PStep n c m z) (hf : PlainFollow n m) : False := by
+  obtain ⟨t, hcom, hb⟩ := hf
+  rw [← sslComments_skip hcom] at hb
+  have key : ∀ {e z}, skipSep m = skipSep e → n ≤ e.col → SNsPlainChar c e z → False := by
+    intro e z he hge hch
+    obtain ⟨p, rest, col, rfl, -, h1, h2, h3⟩ := plainChar_pos hch
+    have hstop : SepStop ⟨p :: rest, col⟩ := ⟨h1, h2, h3⟩
+    rw [he, skipSep_stop hstop] at hb
+    rcases hb with hb | hb
+    · simp at hb
+    · simp at hb hge; omega
+  cases hs with
+  | entry he =>
+    cases he with
+    | mk =>
+      have := whites_col ‹GStar SSWhite m _›
+      exact key (skipSep_ws.gstar_sswhite ‹GStar SSWhite m _›) (by omega) ‹SNsPlainChar c _ _›
+    | hash =>
+      cases ‹GLit '#' m z›
+      rcases sslComments_shape' hcom with ⟨-, h0⟩ | hh
+      · simp at h0 hcol; omega
+      · simp [SepHead] at hh; simp at hcol; omega
+  | line hw hbr hl' hp hch =>
+    exact key ((skipSep_ws.gstar_sswhite hw).trans ((skipSep_ws.sbbreak hbr).trans
+      ((skipSep_ws.gstar_slEmpty hl').trans (skipSep_ws.flowLinePrefix hp)))) (flowLinePrefix_col hp) hch
+
+/-- Span determinism of a plain scalar under the block follow, from a start at column `≥ n`. -/
+lemma plain_det_block {n : Nat} {c : YamlContext} {a m₁ m₂ : SurfPos} (ha : n ≤ a.col)
+    (h₁ : SNsPlain n c a m₁) (h₂ : SNsPlain n c a m₂) (f₁ : PlainFollow n m₁)
+    (f₂ : PlainFollow n m₂) : m₁ = m₂ := by
+  have c₁ := plain_col h₁
+  have c₂ := plain_col h₂
+  obtain ⟨a₁, hf₁, hs₁⟩ := plain_steps h₁
+  obtain ⟨a₂, hf₂, hs₂⟩ := plain_steps h₂
+  cases first_det hf₁ hf₂
+  have ha₁ : n ≤ a₁.col := by cases hf₁ <;> simp at ha ⊢ <;> omega
+  exact star_det (S := PStep n c) (fun _ _ _ h h' => pstep_det h h') hs₁
+    (fun _ hs => pstep_bstop c₁ (steps_ge hs₁ ha₁) hs f₁) hs₂
+    (fun _ hs => pstep_bstop c₂ (steps_ge hs₂ ha₁) hs f₂)
+
 end
 
 end L4YAML.Proofs.Serialization.TraceOf
