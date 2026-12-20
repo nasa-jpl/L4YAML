@@ -29936,6 +29936,74 @@ def atFirstProp (rs : List String) : Nat × Nat × Nat := Id.run do
 #guard atFirstProp P215.keyBetween == (0, 1, 0)
 def g1 : Bool := tally.2.2.1 == 0 && tally.2.2.2.1 == 0 && tally.2.2.2.2.2 == 0
 def g2 : Bool := (atFirstProp P215.underMapValue).1 == 0 && (atFirstProp P215.sharedColumn).1 == 3
+
+open L4YAML.Proofs L4YAML.Proofs.PendingKeySound
+
+/-- An explicit value on its register column spends a mark that was
+    already present before the landing, even across a dedent. -/
+lemma stamp_marked {sc s : ScannerState} {k : Nat}
+    (hp : scanNextToken_preprocess sc = .ok (some (s, ':')))
+    (hs : Sound sc) (hm : IndentStackMono.Mono sc)
+    (hf : s.inFlow = false) (hc : s.col = k)
+    (hl : s.explicitKeyLine ≠ none) (he : (s.col : Int) = s.explicitKeyCol) :
+    k ∈ RegisterWitness.markedCols sc := by
+  have h := preprocess_sound hp hs hm
+  have hr := h.reg (by simpa [ScannerState.inFlow] using hf)
+  rw [innermostPendingKey_eq] at hr
+  obtain ⟨l, e⟩ := Option.ne_none_iff_exists'.mp hl
+  rw [e, ← he] at hr
+  obtain ⟨i, _, hi, hcol⟩ := innermost_some_mem _ _ _ _ hr.symm
+  obtain ⟨c, hc', _⟩ := h.slots.2 i l hi
+  rw [hc'] at hcol
+  change c = (s.col : Int) at hcol
+  have hmem := RegisterWitness.preprocess_markedCols hp
+    (RegisterWitness.MarkedColsIn.self sc) i l c hi hc'
+  simpa [hcol, hc] using hmem
+
+example (s : ScannerState) (c : Int) : G s c = L4YAML.Proofs.StreamAccum.ValueTail.openAt s c := rfl
+
+-- The explicit key still owns column 0 after its property. Its own
+-- mapping is below the floor of the empty value-line stack.
+open L4YAML.Proofs.RegisterWitness in
+def questionProperty : Bool := Id.run do
+  let some steps := P107.stepsOf "? &p a\n: v" | return false
+  let some (pre, post) := steps.find? fun (_, t) =>
+    t.tokens.back?.map (·.val.isNodeProperty) == some true | return false
+  return markedCols post == [0] && post.indents.any (fun l => !l.isSequence && l.column == 0) &&
+    !G pre 0 && !G post 0
+
+#guard questionProperty
+
+-- Same mapping column and outer question, different tails. Only the
+-- indentless sequence contributes an extra frame at the flow opening.
+open L4YAML.Proofs.RegisterWitness in
+def flowFace (s : String) : Option Bool := do
+  guard (parseYaml s).isOk
+  let steps ← P107.stepsOf s
+  let (pre, _) ← steps.find? fun (pre, post) => pre.flowLevel == 0 && post.flowLevel == 1
+  guard (pre.currentIndent == 2 && markedCols pre == [0] &&
+    pre.tokens.back?.map (·.val.isNodeBody) == some true)
+  return G pre 2
+
+#guard flowFace "? k: &p x\n  []: v\n: w" == some false
+#guard flowFace "? k:\n  - &p x\n  []: v\n: w" == some true
+
+-- A dedent can discard the inner question. The value still spends a
+-- column marked before preprocessing, with or without entry content.
+open L4YAML.Proofs.RegisterWitness in
+def landing (s : String) : Option (List Nat × Nat) := do
+  let steps ← P107.stepsOf s
+  let (pre, _) ← steps.find? fun (_, post) => post.tokens.back?.map (·.val) == some .value
+  let some (p, ':') ← (scanNextToken_preprocess pre).toOption | none
+  guard (p.explicitKeyLine.isSome && p.explicitKeyCol == (p.col : Int))
+  return (markedCols pre, p.col)
+
+#guard landing "? ?\n: w" == some ([0, 2], 0)
+#guard landing "? ?\n  : w" == some ([0, 2], 2)
+#guard landing "? ? ?\n  : w" == some ([0, 2, 4], 2)
+#guard landing "?\n  ? -\n: w" == some ([0, 2], 0)
+#guard landing "?\n  ? - a\n: w" == some ([0, 2], 0)
+#guard landing "? - a\n  - b\n: w" == some ([0], 0)
 end P217
 namespace SavedKeyTest
 open L4YAML L4YAML.Scanner
