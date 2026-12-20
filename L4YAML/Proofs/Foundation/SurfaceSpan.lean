@@ -473,7 +473,7 @@ lemma scbBlockHeader_suffix {a b : SurfPos} (h : SCBBlockHeader a b) :
 lemma slNbLiteralText_suffix {n : Nat} {a b : SurfPos} (h : SLNbLiteralText n a b) :
     b.chars <:+ a.chars := by
   match h with
-  | .mk _ _ _ _ he hs =>
+  | .mk _ _ _ _ he hs _ =>
     exact (gseq_suffix (fun _ _ => sIndent_suffix)
       (fun _ _ h => gplus_suffix (fun _ _ => gchar_suffix) h) hs).trans
         (gstar_suffix (fun _ _ => sLEmpty_suffix) he)

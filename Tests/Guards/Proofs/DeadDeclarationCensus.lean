@@ -417,7 +417,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-20 (items 775 + 786 merged): `ScannerCoupling.consumeNewline_lf_corr` left the roster for
 -- D-test-only (item 786's `P786` calls it from the test file): D-test-only +1, B-roster −1 (thm −1), cluster-roots −1.
 def expectedDeadCensus : String :=
-  "population=14930 thm=10836 def=2688 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6560 thm=4695 A-campaign=1717 A-orphan=88 C-api=1244 D-test-only=598 B-roster=3001 thm=2766 cluster-roots=1446"
+  "population=14932 thm=10838 def=2688 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6560 thm=4695 A-campaign=1717 A-orphan=88 C-api=1244 D-test-only=598 B-roster=3001 thm=2766 cluster-roots=1446"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
