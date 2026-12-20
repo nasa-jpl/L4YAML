@@ -6,6 +6,8 @@ public meta import L4YAML.Output.Events
 public import L4YAML.Output.EventsIx
 
 public meta import L4YAML.Output.EventsIx
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -201,20 +203,23 @@ example {sp_start sp_block sp_scan sp_land sp_key : SurfPos} {k : Nat}
     (h_marker : SCDocumentEnd sp_block sp_scan)
     (h_ssl : SSLComments sp_scan sp_land)
     (hcol0 : sp_land.col = 0)
-    (h_ind : SIndent k sp_land sp_key) :
-    (∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v) ∧
+    (h_ind : SIndent k sp_land sp_key)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
+    (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) ∧
     (∀ sp_v, SBlockMapEntry k sp_key sp_v →
      ∀ sp_e, SCompactMapTail k sp_v sp_e →
-     ResumeFrames (SLYamlStream sp_start) [] sp_e) ∧
-    (∀ sp_m, SBlockNode 0 .blockIn sp_land sp_m → SLYamlStream sp_start sp_m) :=
+     ResumeFrames (DocStream dF sp_start) [] sp_e) ∧
+    (∀ sp_m, SBlockNode 0 .blockIn sp_land sp_m → DocStream dF sp_start sp_m) :=
   have h_sfx : SuffixRun sp_start sp_land :=
     ⟨sp_block, sp_land, h_stream,
      GPlus.mk sp_block sp_land sp_land
        (SLDocumentSuffix.mk sp_block sp_scan sp_land h_marker h_ssl) (GStar.nil _),
      GStar.nil _⟩
-  ⟨suffixMapRoute hcol0 h_sfx h_ind,
-   suffixMapRouteF hcol0 h_sfx h_ind,
-   suffixNodeRoute h_sfx⟩
+  ⟨(suffixMapRoute hcol0 h_sfx h_ind h_free),
+   (suffixMapRouteF hcol0 h_sfx h_ind h_free),
+   (suffixNodeRoute h_sfx h_free)⟩
 
 /-! ## §6 What this item does NOT close
 

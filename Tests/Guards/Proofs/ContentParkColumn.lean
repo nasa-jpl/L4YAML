@@ -30,7 +30,7 @@ first character, and `collectPlainScalarLoop_col_or_stuck` says a walk that
 moves ends off column 0.
 
 So `dispatchContent_col_pos_or_armed` holds for every content character, the
-five parks carry it as a field (`PendingNode.pendingContent.h_arm` and
+five parks carry it as a field (`PendingNodeF.pendingContent.h_arm` and
 siblings), `landing_or_park_save` spends the pair, and `colon_open_map`'s floor
 is a MEASUREMENT: the `∨ True` items 27/74/76 kept alive is gone.
 

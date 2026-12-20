@@ -4,6 +4,8 @@ public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Output.Events
 
 public meta import L4YAML.Output.Events
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -209,30 +211,33 @@ example {sc s_prep : ScannerState} {c : Char}
     (h_ref : BareLandingFacts sc s_prep c ∨ True)
     (hcol0 : sp_land.col = 0)
     (h_stream : SLYamlStream sp_start sp_land)
-    (h_ind : SIndent k sp_land sp_key) :
-    ∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v :=
-  rootMapRoute_or_refused h_ref hcol0 h_stream h_ind
+    (h_ind : SIndent k sp_land sp_key)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
+    ∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v :=
+  (rootMapRoute_or_refused h_ref hcol0 h_stream h_ind h_free)
 
 example {sc s_prep : ScannerState} {c : Char}
     {sp_start sp_land sp_key : SurfPos} {k : Nat}
     (h_ref : BareLandingFacts sc s_prep c ∨ True)
     (hcol0 : sp_land.col = 0)
     (h_stream : SLYamlStream sp_start sp_land)
-    (h_ind : SIndent k sp_land sp_key) :
+    (h_ind : SIndent k sp_land sp_key)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
     ∀ sp_v, SBlockMapEntry k sp_key sp_v →
     ∀ sp_e, SCompactMapTail k sp_v sp_e →
-    ResumeFrames (SLYamlStream sp_start) [] sp_e :=
-  rootMapRouteF_or_refused h_ref hcol0 h_stream h_ind
+    ResumeFrames (DocStream dF sp_start) [] sp_e :=
+  (rootMapRouteF_or_refused h_ref hcol0 h_stream h_ind h_free)
 
 /-- THE NARROWING.  `Or.inr` keeps the raw route, so a park that finished no
     node loses nothing — the route is reachable at any scanner state at all. -/
 example {sp_start sp_land sp_key : SurfPos} {k : Nat}
     (hcol0 : sp_land.col = 0)
     (h_stream : SLYamlStream sp_start sp_land)
-    (h_ind : SIndent k sp_land sp_key) :
-    ∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v :=
+    (h_ind : SIndent k sp_land sp_key)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
+    ∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v :=
   rootMapRoute_or_refused (sc := ScannerState.mk' "") (s_prep := ScannerState.mk' "")
-    (c := 'x') (Or.inr trivial) hcol0 h_stream h_ind
+    (c := 'x') (Or.inr trivial) hcol0 h_stream h_ind h_free
 
 /-- The bundle spent: at a landing that stands at no open level, this landing
     does not exist. -/

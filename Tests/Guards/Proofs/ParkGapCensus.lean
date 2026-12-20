@@ -18,7 +18,7 @@ pinned by `ScannerSurfCorr_unique` rather than by sharing a variable.
 **The twenty-four spend nothing.**  Item 238's `D` is four declarations, two of
 them Tests-side exhibits written to witness the arm's falsity, and the arm is
 applied in the library at exactly two places — `dropClose` and
-`PendingNode.close_with_ssl`'s `pendingFlow` branch, item 239's two
+`PendingNodeF.close_with_ssl`'s `pendingFlow` branch, item 239's two
 restatements.  The question "which of the twenty-four is connected" is therefore
 asked here of the ELEVEN application sites the environment actually holds: the
 four that build the arm and the seven that call one of the two restatements.
@@ -147,17 +147,19 @@ lemma one_corr_gives_no_stream :
     rename moves the census with it. -/
 def arm : Name := ``SLYamlStream.scannerDrop
 def dropClose : Name := `L4YAML.Proofs.StreamAccum.dropClose
-def closeWithSsl : Name := `L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl
+def closeWithSsl : Name := `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl
 def park : Name := `L4YAML.Proofs.StreamAccum.PendingNode
+def parkF : Name := `L4YAML.Proofs.StreamAccum.PendingNodeF
 
 /-- Where the stream's right endpoint and the comment run's left endpoint sit in
     each head's argument list.  `scannerDrop (s s₁ s₂ s')` puts them at 1 and 2;
-    `dropClose (sp_start sp_x) h_stream sp_e sp_m` at 1 and 3;
-    `close_with_ssl (sc sp_start sp_block sp_scan sp_mid)` at 2 and 3. -/
+    `dropClose (dF sp_start sp_x) h_stream sp_e sp_m` at 2 and 4;
+    `close_with_ssl (dF sc sp_start sp_block sp_scan sp_mid)` at 3 and 4
+    (item 647: both take the `[206]` premise `dF` first). -/
 def heads : Std.HashMap Name (Nat × Nat) :=
   (((({} : Std.HashMap Name (Nat × Nat)).insert ``SLYamlStream.scannerDrop (1, 2)).insert
-    `L4YAML.Proofs.StreamAccum.dropClose (1, 3)).insert
-    `L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl (2, 3))
+    `L4YAML.Proofs.StreamAccum.dropClose (2, 4)).insert
+    `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl (3, 4))
 
 /-- One application of one of the three heads, read in the local context it
     stands in. -/
@@ -202,6 +204,10 @@ def record (decl fn : Name) (a b : Expr) : W Unit := do
     if t.isAppOf park then
       let ar := t.getAppArgs
       if ar.size ≥ 1 then parkStates := parkStates.push ar[0]!
+    -- Item 647: the park under an explicit `[206]` premise, `PendingNodeF dF sc …`.
+    if t.isAppOf parkF then
+      let ar := t.getAppArgs
+      if ar.size ≥ 2 then parkStates := parkStates.push ar[1]!
     if t.isAppOfArity ``Eq 3 then
       let l := t.appFn!.appArg!
       let r := t.appArg!
@@ -269,7 +275,7 @@ spans={String.intercalate "," (s.spans.map (·.getString!)).toList}"
 -- 2026-11-17 (item 522): T 32 → 33 — `accum_step_key_pairK` (ContentBridge §12) joins the T set.
 -- 2026-12-03 (item 555): T 33 → 36 — `flow_fold_step`, `scanLoop_trace_of_gap`, `scan_trace_of_gap` join the walk.
 -- 2026-12-03 (item 558): T 37 → 38 — `flow_open_step` joins the walk.
-def expectedPop : String := "D=4 T=45 pop=9 sites=12"  -- item 642: +3, the three callers of `flowKeyOpen_of_entry` off the frames  -- item 569: +1, `parse_iff_grammar_of_gap` calls `scan_trace_of_gap`  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`  -- item 561: T 38 → 39, `SDepth0.step` joins the walk; 2026-11-13 (item 489): T 29 → 30, `accum_step_content_pairB` destructures the wrapper; 2026-11-14 (item 490): T 30 → 31, `accum_step_content_pairK` likewise
+def expectedPop : String := "D=4 T=52 pop=9 sites=12"  -- item 656: +3, `flowKeyOn_open` calls `flowKeyOpen_of_frames0` and `flowKeyStay_of_frames0`, `flowKeyOn_fold_step` calls `flowKey_fold_step` and `flow_fold_step`, `FramesKeyGap.framesFlowGap` calls both  -- item 654: +1, `FramesFlowGap.framesGap` calls `flowOpen_of_frames0` and `flowFrames_fold_step`  -- item 649: +1, `flowKey_fold_step` calls `flow_fold_step`;  -- item 642: +3, the three callers of `flowKeyOpen_of_entry` off the frames  -- item 569: +1, `parse_iff_grammar_of_gap` calls `scan_trace_of_gap`  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`  -- item 561: T 38 → 39, `SDepth0.step` joins the walk; 2026-11-13 (item 489): T 29 → 30, `accum_step_content_pairB` destructures the wrapper; 2026-11-14 (item 490): T 30 → 31, `accum_step_content_pairK` likewise  -- item 652: T +2, `flowOpen_of_frames0`, `flowFrames_fold_step`
 
 /-- **The answer, in one line.**  Four independent readings of "connected", all
     zero, beside the correspondence census that explains why the fourth is. -/
@@ -287,18 +293,18 @@ def expectedTally : String :=
 -- `accum_block_pending` now reach the `pendingFlow` arm's `dropClose` directly; `accum_structural_pending`
 -- no longer calls `close_with_ssl`.  The drop ride itself is unchanged (pendingFlow, β.5 R3).
 def expectedSites : List String :=
-  ["L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl <- \
-L4YAML.Surface.SLYamlStream.scannerDrop syn=false deq=false eqHyp=false forced=false corrBlock=0 corrScan=0 atPark=0 spans=HEq,PendingNode",
-   "L4YAML.Proofs.StreamAccum.PendingNode.close_with_sslFrom <- \
+  ["L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl <- \
+L4YAML.Surface.SLYamlStream.scannerDrop syn=false deq=false eqHyp=false forced=false corrBlock=0 corrScan=0 atPark=0 spans=HEq,PendingNodeF",
+   "L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_sslFrom <- \
 L4YAML.Proofs.StreamAccum.dropClose syn=false deq=false eqHyp=false forced=false corrBlock=0 corrScan=0 atPark=0 spans=",
    "L4YAML.Proofs.StreamAccum.accum_block_pending <- \
-L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl syn=false deq=false eqHyp=false forced=false corrBlock=0 corrScan=1 atPark=1 spans=PendingNode",
+L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl syn=false deq=false eqHyp=false forced=false corrBlock=0 corrScan=1 atPark=1 spans=PendingNode",
    "L4YAML.Proofs.StreamAccum.accum_block_pending <- \
 L4YAML.Proofs.StreamAccum.dropClose syn=false deq=false eqHyp=false forced=false corrBlock=0 corrScan=0 atPark=0 spans=",
    "L4YAML.Proofs.StreamAccum.accum_content_pending <- \
-L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl syn=false deq=false eqHyp=false forced=false corrBlock=0 corrScan=1 atPark=1 spans=PendingNode",
+L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl syn=false deq=false eqHyp=false forced=false corrBlock=0 corrScan=1 atPark=1 spans=PendingNode",
    "L4YAML.Proofs.StreamAccum.accum_flow_open_depth0 <- \
-L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl syn=false deq=false eqHyp=false forced=false corrBlock=0 corrScan=1 atPark=1 spans=PendingNode",
+L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl syn=false deq=false eqHyp=false forced=false corrBlock=0 corrScan=1 atPark=1 spans=PendingNode,PendingNode",
    "L4YAML.Proofs.StreamAccum.accum_flow_open_depth0 <- \
 L4YAML.Proofs.StreamAccum.dropClose syn=false deq=false eqHyp=false forced=false corrBlock=0 corrScan=0 atPark=0 spans=",
    "L4YAML.Proofs.StreamAccum.accum_flow_open_depth0 <- \
@@ -308,7 +314,7 @@ L4YAML.Surface.SLYamlStream.scannerDrop syn=false deq=false eqHyp=false forced=f
    "Tests.Guards.ColumnWalkPrice.stream_anything <- \
 L4YAML.Surface.SLYamlStream.scannerDrop syn=false deq=false eqHyp=false forced=false corrBlock=0 corrScan=0 atPark=0 spans=",
    "Tests.Guards.DropFalsity.close_with_ssl_reaches <- \
-L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl syn=false deq=false eqHyp=false forced=false corrBlock=0 corrScan=0 atPark=0 spans=",
+L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl syn=false deq=false eqHyp=false forced=false corrBlock=0 corrScan=0 atPark=0 spans=",
    "Tests.Guards.SuffixGapAudit.stream_anything <- \
 L4YAML.Surface.SLYamlStream.scannerDrop syn=false deq=false eqHyp=false forced=false corrBlock=0 corrScan=0 atPark=0 spans="]
 
@@ -340,9 +346,9 @@ run_cmd Lean.Elab.Command.liftTermElabM do
   let cnt (f : Site → Bool) : Nat := (sites.filter f).size
   let gotT := s!"syn={cnt (·.syn)} deq={cnt (·.deq)} eqHyp={cnt (·.eqHyp)} \
 forced={cnt (·.forced)} corrBlock={cnt (·.corrBlock > 0)} corrScan={cnt (·.corrScan > 0)} \
-atPark={cnt (·.corrScanAtPark > 0)} parkSpan={cnt (·.spans.contains park)} \
+atPark={cnt (·.corrScanAtPark > 0)} parkSpan={cnt (fun s => s.spans.contains park || s.spans.contains parkF)} \
 noSpan={cnt (·.spans.isEmpty)} \
-otherSpan={cnt (fun s => s.spans.any (fun h => h != park && h != ``HEq))}"
+otherSpan={cnt (fun s => s.spans.any (fun h => h != park && h != parkF && h != ``HEq))}"
   unless gotT == expectedTally do
     throwError "the connected tally moved:\n  got      {gotT}\n  expected {expectedTally}"
   let rows := (sites.map render).qsort (· < ·)

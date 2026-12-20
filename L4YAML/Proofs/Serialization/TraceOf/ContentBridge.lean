@@ -1162,6 +1162,132 @@ lemma SCSingleQuoted_last {n : Nat} {c : YamlContext} {s e : SurfPos} (h : SCSin
       ((L4YAML.Proofs.SurfaceSpan.snbSingleText_suffix ht).trans (L4YAML.Proofs.SurfaceSpan.glit_suffix hq1))
       (GLit_last hq2 (by decide))
 
+lemma tcharRun_last {a b : SurfPos} (h : GStar (GChar TChar) a b) : a = b ∨ LastNonWhite a b := by
+  have hp : ∀ ch, TChar ch → isWhiteSpaceBool ch = false := fun ch hch => by
+    cases hw : isWhiteSpaceBool ch
+    · rfl
+    · exfalso; apply hch.1
+      simpa [isWhiteSpaceBool, isSpaceBool, isTabBool] using hw
+  induction h with
+  | nil => exact Or.inl rfl
+  | cons a₁ a₂ a₃ h₁ _ ih =>
+    rcases ih with rfl | ih
+    · exact Or.inr (GChar_last hp h₁)
+    · exact Or.inr (lastNonWhite_pre (lastNonWhite_suffix (GChar_last hp h₁)) ih)
+
+/-- A tag property ends in a non-white character. -/
+lemma tag_last {a m : SurfPos} (h : SCNsTagProperty a m) : LastNonWhite a m := by
+  obtain ⟨rest, col, rfl⟩ := tag_head h
+  rcases tcharRun_last (tag_run_tail h) with h | h
+  · subst h; exact ⟨[], '!', rfl, by decide⟩
+  · exact lastNonWhite_pre (List.suffix_cons '!' rest) h
+
+/-- An anchor property ends in a non-white character. -/
+lemma anchor_last {a m : SurfPos} (h : SCNsAnchorProperty a m) : LastNonWhite a m := by
+  match h with
+  | .mk rest _ _ hp _ =>
+    exact lastNonWhite_pre (List.suffix_cons '&' rest)
+      (GPlus_GChar_last (fun _ h => isNsAnchorChar_not_white h) hp)
+
+open L4YAML.Proofs.Serialization.SerializationWellFormed L4YAML.Proofs.SurfaceSpan in
+/-- A property run ends in a non-white character. -/
+lemma props_last {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event}
+    (h : TCNsProperties n c s m ev) : LastNonWhite s m := by
+  cases h with
+  | tagFirst _ _ _ _ _ ht ho =>
+    cases ho with
+    | none => exact tag_last ht.1
+    | some =>
+      cases ‹TSeq (Lift (SSeparate n c)) TCNsAnchorProperty _ _ _› with
+      | mk _ _ _ _ _ hs ha =>
+        exact lastNonWhite_pre ((sSeparate_suffix hs.1).trans (scNsTagProperty_suffix ht.1))
+          (anchor_last ha.1)
+  | anchorFirst _ _ _ _ _ ha ho =>
+    cases ho with
+    | none => exact anchor_last ha.1
+    | some =>
+      cases ‹TSeq (Lift (SSeparate n c)) TCNsTagProperty _ _ _› with
+      | mk _ _ _ _ _ hs ht =>
+        exact lastNonWhite_pre ((sSeparate_suffix hs.1).trans (scNsAnchorProperty_suffix ha.1))
+          (tag_last ht.1)
+
+/-- A tab-led span, split: the landing's whole line prefix is white and holds a TAB. -/
+lemma lineTabLed_split {s s' : SurfPos} (hs : s'.chars <:+ s.chars) (h : lineTabLed s s' = true) :
+    ∃ pre ws, s.chars = pre ++ (ws ++ s'.chars) ∧ ws.length = s'.col ∧
+      (∀ c ∈ ws, c = ' ' ∨ c = '\t') ∧ '\t' ∈ ws := by
+  obtain ⟨p, hp⟩ := hs
+  have hspan : span s s' = p := by unfold span; rw [← hp]; simp
+  simp only [lineTabLed, hspan, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+    Bool.or_eq_true, beq_iff_eq, List.contains_iff_mem] at h
+  obtain ⟨⟨hle, hall⟩, hc⟩ := h
+  refine ⟨p.take (p.length - s'.col), p.drop (p.length - s'.col), ?_, ?_, hall, hc⟩
+  · rw [← List.append_assoc, List.take_append_drop, hp]
+  · rw [List.length_drop]; omega
+
+/-- A white run with a TAB in it opens with `s-indent(j)` up to a TAB. -/
+lemma sIndent_tab_of_white : ∀ (ws rest : List Char) (col : Nat),
+    (∀ c ∈ ws, c = ' ' ∨ c = '\t') → '\t' ∈ ws →
+    ∃ j sx, SIndent j ⟨ws ++ rest, col⟩ sx ∧ sx.chars.head? = some '\t'
+  | [], _, _, _, ht => by cases ht
+  | c :: ws, rest, col, hall, ht => by
+    rcases hall c (List.mem_cons_self) with rfl | rfl
+    · have ht' : '\t' ∈ ws := by
+        rcases List.mem_cons.mp ht with h | h
+        · exact absurd h (by decide)
+        · exact h
+      obtain ⟨j, sx, hi, hx⟩ := sIndent_tab_of_white ws rest (col + 1)
+        (fun c hc => hall c (List.mem_cons_of_mem _ hc)) ht'
+      exact ⟨j + 1, sx, SIndent.succ j _ col sx hi, hx⟩
+    · exact ⟨0, _, SIndent.zero _, rfl⟩
+
+/-- **The stream-level tab premise at a landing**: the white run from a line start `sp_mid` is the
+landing's whole line prefix, so a tab-led span is the scanner's tab-led line. -/
+lemma topTab_landed {n : Nat} {s sp_mid sp_prep : SurfPos}
+    (h_ws : GStar SSWhite sp_mid sp_prep) (h_col : sp_mid.col = 0)
+    (h_mid : sp_mid.chars <:+ s.chars)
+    (h_tab : ∀ j sx, SIndent j sp_mid sx → sx.chars.head? = some '\t' → tabNextOk sp_prep.chars = true) :
+    TopTabOk n s sp_prep := by
+  intro _ hled
+  obtain ⟨ws', hws', -, hcol'⟩ := GStar_SSWhite_chars' h_ws
+  obtain ⟨pre, ws, hs, hlen, hwhite, htab⟩ :=
+    lineTabLed_split ((GStar_SSWhite_suffix h_ws).trans h_mid) hled
+  obtain ⟨q, hq⟩ := h_mid
+  have h1 : q ++ ws' = pre ++ ws := by
+    rw [hws', hs, ← List.append_assoc, ← List.append_assoc] at hq
+    exact List.append_cancel_right hq
+  have h2 : ws' = ws := (List.append_inj' h1 (by omega)).2
+  subst h2
+  obtain ⟨j, sx, hi, hx⟩ := sIndent_tab_of_white ws' sp_prep.chars sp_mid.col hwhite htab
+  exact h_tab j sx (by rw [← hws'] at hi; exact hi) hx
+
+/-- **The stream-level tab premise on a line already begun**: behind a non-white character of its
+own line, a landing's line prefix is not white. -/
+lemma topTab_inline {n : Nat} {s sp sp_prep : SurfPos}
+    (h_ws : GStar SSWhite sp sp_prep) (h_col : 0 < sp.col)
+    (h_s : s = sp ∨ LastNonWhite s sp) : TopTabOk n s sp_prep := by
+  intro _ hled
+  exfalso
+  obtain ⟨ws', hws', -, hcol'⟩ := GStar_SSWhite_chars' h_ws
+  have hsuf : sp.chars <:+ s.chars := by
+    rcases h_s with rfl | h
+    · exact List.suffix_refl _
+    · exact lastNonWhite_suffix h
+  obtain ⟨pre, ws, hs, hlen, hwhite, htab⟩ :=
+    lineTabLed_split ((GStar_SSWhite_suffix h_ws).trans hsuf) hled
+  rcases h_s with rfl | ⟨p, ch, hp, hnw⟩
+  · rw [hws'] at hs
+    have := congrArg List.length hs
+    simp at this; omega
+  · rw [hws', hs, ← List.append_assoc, ← List.cons_append, ← List.append_assoc] at hp
+    have h1 : pre ++ ws = p ++ ch :: ws' := List.append_cancel_right hp
+    have hmem : ch ∈ ws := by
+      rcases List.append_eq_append_iff.mp h1 with ⟨a', -, ha⟩ | ⟨c', -, hc⟩
+      · rw [ha]; simp
+      · cases c' with
+        | nil => simp at hc; rw [← hc]; simp
+        | cons x c' => have := congrArg List.length hc; simp at this; omega
+    rcases hwhite ch hmem with rfl | rfl <;> exact absurd hnw (by decide)
+
 /-- A value node (not a property run, not a bracketed collection) ends in a non-white character. -/
 lemma SFlowNode_value_last {n : Nat} {ch : Char} {rest : List Char} {col : Nat} {m : SurfPos}
     (h : SFlowNode n .flowIn ⟨ch :: rest, col⟩ m)
@@ -1366,7 +1492,8 @@ lemma accum_step_content_pairB {sp_base : SurfPos} {n d : Nat} {km : Array Bool}
         else s_prep) = false)
     (hd : sc.flowLevel = d + 1)
     (hT : TFlowStackB n sc.flowLevel sc.flowStack km (tailOf sc.tokens) sp_block sp_base sp_flow ev)
-    (hn : n ≤ minContentIndentOf sc) :
+    (hn : n ≤ minContentIndentOf sc)
+    (h_dfb : ∀ e, ForbiddenFree.DocFree s' e → ForbiddenFree.DocFree sc e) :
     ∃ sp_gram' sp_block' sp_flow' sp_scan',
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
@@ -1379,7 +1506,7 @@ lemma accum_step_content_pairB {sp_base : SurfPos} {n d : Nat} {km : Array Bool}
       sp_block' = sp_block ∧
       ∃ ev_n, TFlowStackB n s'.flowLevel s'.flowStack km (tailOf s'.tokens) sp_block sp_base sp_flow' (ev ++ ev_n) := by
   obtain ⟨g, b, f, sn, q1, q2, q3, q4, q5, q6, sp_prepW, sp_aW, hcW, armW, q7⟩ :=
-    accum_step_content (h_sound := h_sound) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
+    accum_step_content (h_sound := h_sound) (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
       h_stream h_stack h_flowK h_pending h_corr h_interior h_preprocess h_dn h_fv h_flow_none
       h_blk_none h_adj h_bare h_base h_mono h_dispatch h_str_none h_not_doc
   obtain ⟨hblk, hprop, hval⟩ := q7 (by omega)
@@ -1690,7 +1817,8 @@ lemma accum_step_content_pairK {sp_base : SurfPos} {d : Nat} {ev : List Event} (
       atDocumentBoundary (if s_prep.allowDirectives then
           { s_prep with allowDirectives := false, documentEverStarted := true }
         else s_prep) = false)
-    (hd : sc.flowLevel = d + 1) :
+    (hd : sc.flowLevel = d + 1)
+    (h_dfb : ∀ e, ForbiddenFree.DocFree s' e → ForbiddenFree.DocFree sc e) :
     ∃ sp_gram' sp_block' sp_flow' sp_scan' ev_n,
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
@@ -1706,7 +1834,7 @@ lemma accum_step_content_pairK {sp_base : SurfPos} {d : Nat} {ev : List Event} (
         FlowCoupled s' sp_flow' sp_scan' ev_pre (ev ++ ev_n) p) := by
   obtain ⟨h_flowS, km, kc, hKm, hTall⟩ := h_flowK
   obtain ⟨g, b, f, sn, q1, q2, q3, q4, q5, q6, sp_prep, sp_a, hcorr_ad, arm, q7⟩ :=
-    accum_step_content (h_sound := h_sound) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
+    accum_step_content (h_sound := h_sound) (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
       h_stream h_stack h_flowS h_pending h_corr h_interior h_preprocess h_dn h_fv h_flow_none
       h_blk_none h_adj h_bare h_base h_mono h_dispatch h_str_none h_not_doc
   obtain ⟨hblk, hkeep, hval⟩ := q7 (by omega)
@@ -2456,7 +2584,8 @@ lemma accum_step_flow_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerS
     (h_dispatch : scanNextToken_dispatchFlowIndicators
         (if s_prep.allowDirectives then
           { s_prep with allowDirectives := false, documentEverStarted := true }
-        else s_prep) c = .ok (some s')) :
+        else s_prep) c = .ok (some s'))
+    (h_dfb : ∀ e, ForbiddenFree.DocFree s' e → ForbiddenFree.DocFree sc e) :
     ∃ sp_gram' sp_block' sp_flow' sp_scan' ev_g,
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
@@ -2486,7 +2615,7 @@ lemma accum_step_flow_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerS
           FlowCoupled s' sp_flow' sp_scan' ev_pre (ev ++ ev_g) p)) := by
   obtain ⟨hS, km, kc, hKm, hTall⟩ := h_flowK
   obtain ⟨g, b, f, sn, q1, q2, ⟨q3, arm⟩, q4, q5, q6⟩ :=
-    accum_step_flow sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
+    accum_step_flow (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
       h_stream h_stack hS h_pending h_corr h_sound h_mono h_interior h_preprocess h_dn h_fv h_str_none
       h_dispatch h_bare h_base
   have h_ksz : km.size = sc.flowLevel := TFlowStackB.km_size (hTall 0 (Nat.zero_le _)).1
@@ -2832,7 +2961,8 @@ lemma accum_step_key_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerSt
     (h_mono : IndentStackMono.Mono sc)
     (h_sound : PendingKeySound.Sound sc)
     (h_cf : ColFloor.ColFloor sc) (h_lkt : ScalarWalkColFloor.LiveKeyTop sc)
-    (h_pos : 0 < sc.flowLevel) :
+    (h_pos : 0 < sc.flowLevel)
+    (h_dfb : ∀ e, ForbiddenFree.DocFree s' e → ForbiddenFree.DocFree sc e) :
     ∃ sp_gram' sp_block' sp_flow' sp_scan' ev_g,
       SLYamlStream sp_start sp_gram' ∧
       BlockStack sp_gram' sp_block' ∧
@@ -2848,7 +2978,7 @@ lemma accum_step_key_pairK {sp_base : SurfPos} {ev : List Event} (sc : ScannerSt
       (∀ ev_h, HeldTrace sc sp_flow sp_scan ev_h → ev_g = ev_h) := by
   obtain ⟨hS, km, kc, hKm, hTall⟩ := h_flowK
   obtain ⟨g, b, f, sn, q1, q2, q3, q4, q5, q6, q7⟩ :=
-    accum_step_block sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
+    accum_step_block (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c
       h_stream h_kbc h_scf h_stack hS h_pending h_corr h_interior h_preprocess h_dn h_fv
       h_str_none h_dispatch h_bare h_base h_mono h_sound h_cf h_lkt (fun h0 => absurd h0 (by omega))
   have arm := q7 h_pos

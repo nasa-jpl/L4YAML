@@ -18,7 +18,7 @@ producer has to hand over and left the consumer side unnamed.  This item builds
 the consumer side, threads it, and spends it.
 
 The face is a PREMISE on `pendingContent.h_closable` and on
-`PendingNode.close_with_ssl`: a park whose completed node is a §9.2-DANGLING
+`PendingNodeF.close_with_ssl`: a park whose completed node is a §9.2-DANGLING
 run has no `[211]` reading at all, so the close is offered only to a consumer
 that can say the landing already refused one.  Two readings pay it —
 `dangling_none_of_check` at a landing that crossed a break, and
@@ -126,9 +126,10 @@ example {sc : ScannerState} {sp_start sp_block sp_scan sp_mid : SurfPos}
     -- Item 275: §8.1's silence, carried beside it.
     (h_ui : underIndentedFlowValuePos? sc = none)
     (h_ssl : SSLComments sp_scan sp_mid)
-    (h_noflow : sc.inFlow = false) :
+    (h_noflow : sc.inFlow = false)
+    (h_free : L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc sp_mid) :
     SLYamlStream sp_start sp_mid :=
-  h_pending.close_with_ssl h_stream h_nd h_ui h_noflow h_ssl
+  h_pending.close_with_ssl h_stream h_nd h_ui h_noflow h_ssl h_free
 
 -- **Item 159 puts the same premise on the ENTRY park.**  A completed node
 -- inside a block entry parks as `pendingBlockContent`, not `pendingContent`

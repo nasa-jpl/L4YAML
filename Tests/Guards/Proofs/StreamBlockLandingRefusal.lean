@@ -4,6 +4,8 @@ public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Output.Events
 
 public meta import L4YAML.Output.Events
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -220,29 +222,32 @@ document, which is the reading row 19's 1c deletes. -/
 example {sp_start sp_land sp_key : SurfPos} {k : Nat}
     (hcol0 : sp_land.col = 0)
     (h_stream : SLYamlStream sp_start sp_land)
-    (h_ind : SIndent k sp_land sp_key) :
-    ∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v :=
-  rootMapRoute hcol0 h_stream h_ind
+    (h_ind : SIndent k sp_land sp_key)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
+    ∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v :=
+  (rootMapRoute hcol0 h_stream h_ind h_free)
 
 /-- …and the same route with §9.2's landing refusal taken out of its domain. -/
 example {sc s_prep : ScannerState} {c : Char} {sp_start sp_land sp_key : SurfPos} {k : Nat}
     (h_ref : BareLandingFacts sc s_prep c ∨ True)
     (hcol0 : sp_land.col = 0)
     (h_stream : SLYamlStream sp_start sp_land)
-    (h_ind : SIndent k sp_land sp_key) :
-    ∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v :=
-  rootMapRoute_or_refused h_ref hcol0 h_stream h_ind
+    (h_ind : SIndent k sp_land sp_key)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
+    ∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v :=
+  (rootMapRoute_or_refused h_ref hcol0 h_stream h_ind h_free)
 
 /-- The entries-level twin, refuted at the same landings. -/
 example {sc s_prep : ScannerState} {c : Char} {sp_start sp_land sp_key : SurfPos} {k : Nat}
     (h_ref : BareLandingFacts sc s_prep c ∨ True)
     (hcol0 : sp_land.col = 0)
     (h_stream : SLYamlStream sp_start sp_land)
-    (h_ind : SIndent k sp_land sp_key) :
+    (h_ind : SIndent k sp_land sp_key)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
     ∀ sp_v, SBlockMapEntry k sp_key sp_v →
     ∀ sp_e, SCompactMapTail k sp_v sp_e →
-    ResumeFrames (SLYamlStream sp_start) [] sp_e :=
-  rootMapRouteF_or_refused h_ref hcol0 h_stream h_ind
+    ResumeFrames (DocStream dF sp_start) [] sp_e :=
+  (rootMapRouteF_or_refused h_ref hcol0 h_stream h_ind h_free)
 
 /-- A park with no `CompletedTail` still gets the route: the guard is a
     NARROWING, not a deletion.  Those parks are `pendingProps` (a `[96]` run),
@@ -252,10 +257,11 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_land sp_key : SurfPos
 example {sp_start sp_land sp_key : SurfPos} {k : Nat}
     (hcol0 : sp_land.col = 0)
     (h_stream : SLYamlStream sp_start sp_land)
-    (h_ind : SIndent k sp_land sp_key) :
-    ∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v :=
+    (h_ind : SIndent k sp_land sp_key)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
+    ∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v :=
   rootMapRoute_or_refused (sc := ScannerState.mk' "") (s_prep := ScannerState.mk' "")
-    (c := 'x') (Or.inr trivial) hcol0 h_stream h_ind
+    (c := 'x') (Or.inr trivial) hcol0 h_stream h_ind h_free
 
 /-- The block landing's NODE route, which was the sixth `[210]` construction
     site until this item: `bareNodeRoute` under item 139's own guard, where
@@ -267,9 +273,10 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_anchor : SurfPos}
     (h_noflow : s_prep.inFlow = false)
     (h_ska : s_prep.simpleKeyAllowed = true)
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
-    (h_tail : CompletedTail sc ∨ True) :
-    ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → SLYamlStream sp_start sp_m :=
-  bareNodeRoute_or_refused h_stream h_bare h_pre h_noflow h_ska h_base h_tail
+    (h_tail : CompletedTail sc ∨ True)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_anchor e) :
+    ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → DocStream dF sp_start sp_m :=
+  (bareNodeRoute_or_refused h_stream h_bare h_pre h_noflow h_ska h_base h_tail h_free)
 
 /-! ## §6  What remains
 

@@ -6,6 +6,8 @@ public meta import L4YAML.Output.Events
 public import L4YAML.Output.EventsIx
 
 public meta import L4YAML.Output.EventsIx
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -150,9 +152,9 @@ example {sp_start sp_scan sp_scan' : SurfPos} {n nv : Nat} {ks : List FrameLevel
     (h_nodeAt : ∀ sp_m : SurfPos, SSLComments sp_scan' sp_m →
       SBlockNode n .blockIn sp_scan sp_m)
     (closeFV : ∀ sp_mid : SurfPos, SBlockNode n .blockIn sp_scan sp_mid →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_mid) :
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_mid) :
     ∀ sp_mid : SurfPos, SSLComments sp_scan' sp_mid →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_mid :=
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_mid :=
   fun sp_mid h_ssl => closeFV sp_mid (h_nodeAt sp_mid h_ssl)
 
 /-! ## §4 The value-line spend at the `?` frame

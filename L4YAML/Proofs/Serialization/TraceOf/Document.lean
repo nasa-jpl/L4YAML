@@ -26,14 +26,35 @@ open L4YAML L4YAML.Surface
 open L4YAML.Proofs.Serialization.SerializationWellFormed
 open L4YAML.Proofs.Serialization.EventsOf (declaredHandle)
 
-/-- Annotated `[82] l-directive`: a `%TAG` with a named handle declares it. -/
+/-- Annotated `[82] l-directive`: a `%TAG` declares its handle. -/
 def TLDirective : TRel :=
   fun s s' ev => SLDirective s s' ∧ ev = (declaredHandle (span s s')).toList.map .declareTag
+
+/-- A `%YAML` directive starts here: `%YAML` and no further `ns-char` of the name (`[86]`; any other
+name is `[83]` or `%TAG`). -/
+def YamlHead (s : SurfPos) : Prop :=
+  ∃ rest, s.chars = '%' :: 'Y' :: 'A' :: 'M' :: 'L' :: rest ∧ ∀ c ∈ rest.head?, ¬ isNsChar c
+
+/-- `[82] l-directive` whose body is `[86] ns-yaml-directive`. -/
+def TLYamlDirective : TRel := fun s s' ev => TLDirective s s' ev ∧ YamlHead s
+
+/-- `[82] l-directive` whose body is not `[86]`. -/
+def TLOtherDirective : TRel := fun s s' ev => TLDirective s s' ev ∧ ¬ YamlHead s
+
+/-- `[82]+` with at most one `%YAML` (YAML 1.2.2 §6.8.1: "It is an error to specify more than one
+YAML directive for the same document"): a run with none, or one between two runs with none. -/
+inductive TLDirectiveRun : TRel where
+  | plain (s s' : SurfPos) (ev : List Event) :
+      TPlus TLOtherDirective s s' ev → TLDirectiveRun s s' ev
+  | yaml (s a b s' : SurfPos) (e₁ e₂ e₃ : List Event) :
+      TStar TLOtherDirective s a e₁ → TLYamlDirective a b e₂ → TStar TLOtherDirective b s' e₃ →
+      TLDirectiveRun s s' (e₁ ++ e₂ ++ e₃)
 
 /-- Annotated `[207] l-bare-document`. -/
 inductive TLBareDocument : TRel where
   | mk (s s' : SurfPos) (ev : List Event) :
       TBlockNode 0 .blockIn s s' ev →
+      SForbiddenFree s s' →
       TLBareDocument s s' ev
 
 /-- The part of `[208] l-explicit-document` after `---`. -/
@@ -48,10 +69,11 @@ inductive TLExplicitDocument : TRel where
       TLExplicitDocument s s' (.beginDocument :: ev)
 
 /-- Annotated `[209] l-directive-document`: the directives' declarations are
-emitted after the `beginDocument` of the document they belong to. -/
+emitted after the `beginDocument` of the document they belong to; the run holds at most one `%YAML`
+(item 675; the surface twin `SLDirectiveDocument` keeps `GPlus SLDirective`). -/
 inductive TLDirectiveDocument : TRel where
   | mk (s s₁ s₂ s' : SurfPos) (evDirs ev : List Event) :
-      TPlus TLDirective s s₁ evDirs →
+      TLDirectiveRun s s₁ evDirs →
       SCDirectivesEnd s₁ s₂ →
       TLExplicitBody s₂ s' ev →
       TLDirectiveDocument s s' (.beginDocument :: evDirs ++ ev)
@@ -69,24 +91,28 @@ inductive TLDocumentSuffix : TRel where
       TLDocumentSuffix s s' [.endDocument]
 
 /-- Annotated `[211] l-yaml-stream` — the three grammar constructors of
-`SLYamlStream`, without `scannerDrop`. -/
+`SLYamlStream`, without `scannerDrop`.  `implicitContinue` (a document that follows one with no
+`...` between) takes an explicit document only, as `[211]` states; `SLYamlStream`'s twin still
+takes any document.  A byte order mark is read at the stream's start only: `single` takes one
+`[202]`, the other two `l-comment*`.  This departs from YAML 1.2.2 `[202]`, `[211]` and §5.2 (a
+mark may start any document): a declared deviation, the scanner refusing a mark anywhere else. -/
 inductive TLYamlStream : TRel where
   | single (s s₁ s₂ s' : SurfPos) (e₁ e₂ : List Event) :
-      GStar SLDocumentPrefix s s₁ →
+      SLDocumentPrefix s s₁ →
       TOpt TLAnyDocument s₁ s₂ e₁ →
       TStar TLDocumentSuffix s₂ s' e₂ →
       TLYamlStream s s' (e₁ ++ e₂)
   | suffixContinue (s s₁ s₂ s₃ s₄ s' : SurfPos) (e₀ e₁ e₂ e₃ : List Event) :
       TLYamlStream s s₁ e₀ →
       TPlus TLDocumentSuffix s₁ s₂ e₁ →
-      GStar SLDocumentPrefix s₂ s₃ →
+      GStar SLComment s₂ s₃ →
       TOpt TLAnyDocument s₃ s₄ e₂ →
       TStar TLDocumentSuffix s₄ s' e₃ →
       TLYamlStream s s' (e₀ ++ e₁ ++ e₂ ++ e₃)
   | implicitContinue (s s₁ s₂ s₃ s' : SurfPos) (e₀ e₁ e₂ : List Event) :
       TLYamlStream s s₁ e₀ →
-      GStar SLDocumentPrefix s₁ s₂ →
-      TOpt TLAnyDocument s₂ s₃ e₁ →
+      GStar SLComment s₁ s₂ →
+      TOpt TLExplicitDocument s₂ s₃ e₁ →
       TStar TLDocumentSuffix s₃ s' e₂ →
       TLYamlStream s s' (e₀ ++ e₁ ++ e₂)
 
@@ -101,7 +127,7 @@ def TraceWellFormed (input : String) : Prop :=
 
 /-- Rule 2, smallest instance: the empty stream has the empty trace. -/
 lemma traceOf_empty : TraceOf "" [] :=
-  ⟨0, .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)⟩
+  ⟨0, .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _)⟩
 
 end
 

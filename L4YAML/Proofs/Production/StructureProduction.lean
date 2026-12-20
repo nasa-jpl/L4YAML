@@ -1713,6 +1713,7 @@ inductive ScannedDirective : SurfPos → SurfPos → Prop where
       GStar SSWhite ⟨rest, col + 4⟩ s₁ →
       GStar (GChar (fun c => isWordCharProp c ∨ c = '!')) s₁ s₂ →
       GNot (GChar (fun c => isWordCharProp c ∨ c = '!')) s₂ →
+      TagHandleRun s₁ s₂ →
       GStar SSWhite s₂ s₃ →
       GStar (GChar isUriCharProp) s₃ s₄ →
       DirectiveTail s₄ s' →
@@ -1839,6 +1840,108 @@ lemma scanYamlDirective_prod (sc : ScannerState)
       have hX : _ = ("" : String) := String.ext h_min
       rw [hX] at hne; exact absurd hne.2 (by decide)
 
+/-- The three shapes `isTagHandleShaped` accepts. -/
+lemma shaped_cases (hd : String) (h : isTagHandleShaped hd = true) :
+    hd.toList = ['!'] ∨ hd.toList = ['!', '!'] ∨
+      ∃ w : List Char, w ≠ [] ∧ w.all isWordCharBool = true ∧ hd.toList = '!' :: (w ++ ['!']) := by
+  unfold isTagHandleShaped at h
+  simp only [Bool.or_eq_true, beq_iff_eq] at h
+  rcases h with (rfl | rfl) | h
+  · exact Or.inl rfl
+  · exact Or.inr (Or.inl rfl)
+  · right; right
+    split at h
+    · rename_i rest heq
+      simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+      obtain ⟨⟨hlen, hlast⟩, hall⟩ := h
+      have hne : rest ≠ [] := by intro h0; subst h0; simp at hlen
+      have hsplit := List.dropLast_concat_getLast hne
+      have hlast' : rest.getLast hne = '!' := by
+        have := List.getLast?_eq_some_getLast (l := rest) hne
+        rw [this] at hlast; exact Option.some.inj hlast
+      refine ⟨rest.dropLast, ?_, hall, ?_⟩
+      · intro h0
+        have := List.length_dropLast (xs := rest)
+        rw [h0] at this; simp at this; omega
+      · rw [heq, ← hsplit, hlast']; simp
+    · exact absurd h (by simp)
+
+/-- `collectTagHandleDirectiveLoop` stores exactly the span it consumes: a run of word chars
+and `!`s, maximal — the next char, if any, is neither. -/
+lemma collectTagHandleDirectiveLoop_chars (fuel : Nat) :
+    ∀ (sc : ScannerState) (sp : SurfPos) (acc : String),
+    ScannerSurfCorr sc sp → sc.inputEnd - sc.offset ≤ fuel →
+    ∃ (run : List Char) (sp' : SurfPos),
+      sp.chars = run ++ sp'.chars ∧
+      (collectTagHandleDirectiveLoop sc acc fuel).1.toList = acc.toList ++ run ∧
+      run.all (fun c => isWordCharBool c || c == '!') = true ∧
+      (∀ c, sp'.chars.head? = some c → (isWordCharBool c || c == '!') = false) ∧
+      GStar (GChar (fun c => isWordCharProp c ∨ c = '!')) sp sp' ∧
+      GNot (GChar (fun c => isWordCharProp c ∨ c = '!')) sp' ∧
+      ScannerSurfCorr (collectTagHandleDirectiveLoop sc acc fuel).2 sp' := by
+  induction fuel with
+  | zero =>
+    intro sc sp acc hcorr hfuel
+    have hpeek := peek_none_of_fuel_zero hfuel
+    have hnil := peek_none_chars_nil hcorr hpeek
+    refine ⟨[], sp, by simp, by simp [collectTagHandleDirectiveLoop], rfl, ?_, GStar.nil _,
+      gnot_gchar_of_peek_none hcorr hpeek,
+      by simpa [collectTagHandleDirectiveLoop] using hcorr⟩
+    intro c hc; rw [hnil] at hc; simp at hc
+  | succ fuel' ih =>
+    intro sc sp acc hcorr hfuel
+    unfold collectTagHandleDirectiveLoop; split
+    · rename_i c hpeek; split
+      · rename_i hcond
+        obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
+        subst hsp_eq
+        have hmore := peek_some_has_more hpeek
+        have hnlb := isWordCharOrBang_not_isLineBreak c hcond
+        have hne_nl : c ≠ '\n' := by intro heq; subst heq; exact hnlb (by decide)
+        have hne_cr : c ≠ '\r' := by intro heq; subst heq; exact hnlb (by decide)
+        have hcorr_adv := advance_non_newline_corr sc c rest hcorr hmore hne_nl hne_cr
+        have hfuel' : sc.advance.inputEnd - sc.advance.offset ≤ fuel' := by
+          have h1 := ScannerProgress.advance_offset_lt sc hmore
+          have h2 : sc.advance.inputEnd = sc.inputEnd := advance_inputEnd sc
+          omega
+        obtain ⟨run, sp', hchars, hacc, hall, hstop, hg, hn, hcorr'⟩ :=
+          ih sc.advance ⟨rest, sc.col + 1⟩ (acc.push c) hcorr_adv hfuel'
+        have hcP : isWordCharProp c ∨ c = '!' := by
+          simp only [Bool.or_eq_true, beq_iff_eq] at hcond
+          rcases hcond with h | h
+          · exact Or.inl ((isWordChar_iff c).mp h)
+          · exact Or.inr h
+        refine ⟨c :: run, sp', ?_, ?_, ?_, hstop, ?_, hn, hcorr'⟩
+        · simp only at hchars; simp [hchars]
+        · rw [hacc, String.toList_push]; simp
+        · simp [hcond, hall]
+        · exact GStar.cons _ _ _ (GChar.mk c rest sc.col hcP) hg
+      · rename_i hcond
+        obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
+        subst hsp_eq
+        have hcF : (isWordCharBool c || c == '!') = false := Bool.not_eq_true _ |>.mp hcond
+        refine ⟨[], _, by simp, by simp, rfl, ?_, GStar.nil _, gnot_gchar_head ?_, hcorr⟩
+        · intro c' hc'; simp only [List.head?_cons, Option.some.injEq] at hc'; subst hc'; exact hcF
+        · intro hP
+          simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hcF
+          rcases hP with h | h
+          · exact absurd ((isWordChar_iff c).mpr h) (by simp [hcF.1])
+          · exact hcF.2 h
+    · rename_i hpeek
+      have hnil := peek_none_chars_nil hcorr hpeek
+      refine ⟨[], sp, by simp, by simp, rfl, ?_, GStar.nil _, gnot_gchar_of_peek_none hcorr hpeek, hcorr⟩
+      intro c hc; rw [hnil] at hc; simp at hc
+
+/-- A shaped handle's run is `[89]` on the surface (`TagHandleRun`). -/
+lemma tagHandleRun_of_shaped {s₁ s₂ : SurfPos} {run : List Char} (hd : String)
+    (hchars : s₁.chars = run ++ s₂.chars) (hhd : hd.toList = run)
+    (hshaped : isTagHandleShaped hd = true) : TagHandleRun s₁ s₂ := by
+  refine ⟨run, hchars, ?_⟩
+  rcases shaped_cases hd hshaped with h | h | ⟨w, hw, hall, h⟩
+  · exact Or.inl (hhd ▸ h)
+  · exact Or.inr (Or.inl (hhd ▸ h))
+  · exact Or.inr (Or.inr ⟨w, hw, fun c hc => (isWordChar_iff c).mp (List.all_eq_true.mp hall c hc), hhd ▸ h⟩)
+
 lemma scanTagDirective_prod
     (s_after_ws : ScannerState) (sp_ws : SurfPos)
     (hcorr_ws : ScannerSurfCorr s_after_ws sp_ws)
@@ -1849,11 +1952,11 @@ lemma scanTagDirective_prod
       GNot (GChar (fun c => isWordCharProp c ∨ c = '!')) s₂ ∧
       GStar SSWhite s₂ s₃ ∧ GStar (GChar isUriCharProp) s₃ s₄ ∧ UriEscapes s₃.chars s₄.chars ∧
       GStar SSWhite s₄ sp_v ∧ DirectiveStop s₄ sp_v ∧
-      ScannerSurfCorr s' sp_v := by
+      ScannerSurfCorr s' sp_v ∧ TagHandleRun sp_ws s₂ := by
   unfold scanTagDirective at hok
   simp only [bind, Except.bind] at hok
-  obtain ⟨sp_hdl, h_hdl, h_hnot, hcorr_hdl⟩ :=
-    collectTagHandleDirectiveLoop_prod s_after_ws sp_ws hcorr_ws "" (sc.inputEnd - s_after_ws.offset)
+  obtain ⟨run, sp_hdl, hchars, hacc, -, -, h_hdl, h_hnot, hcorr_hdl⟩ :=
+    collectTagHandleDirectiveLoop_chars (sc.inputEnd - s_after_ws.offset) s_after_ws sp_ws "" hcorr_ws
       (Nat.le_of_eq (by rw [hend]))
   obtain ⟨sp_ws2, h_ws, hcorr_ws2⟩ := skipWhitespace_corr _ sp_hdl hcorr_hdl
   obtain ⟨sp_pfx, h_pfx, hcorr_pfx⟩ := collectTagPrefixLoop_prod _ sp_ws2 hcorr_ws2 "" _
@@ -1864,6 +1967,9 @@ lemma scanTagDirective_prod
     fun _ _ hc _ _ _ => ⟨hc.chars_from, hc.col_eq, hc.end_eq, hc.input_prefix, hc.indent_cols_nonneg, hc.line_col⟩
   split at hok
   · contradiction  -- [89]: a malformed `%TAG` handle is refused
+  rename_i h_shaped
+  have h_run89 : TagHandleRun sp_ws sp_hdl :=
+    tagHandleRun_of_shaped _ hchars (by simpa using hacc) (by simpa using h_shaped)
   split at hok
   · contradiction  -- [39]: a malformed `%` escape in the `%TAG` prefix is refused
   rename_i h_pct
@@ -1881,7 +1987,7 @@ lemma scanTagDirective_prod
       have h := Except.ok.inj hok; subst h
       exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, h_ws, h_pfx, h_run, h_ws_val,
         directiveStop_of_validated hcorr_pfx hcorr_val (Or.inr (Or.inr ⟨hpeek, hcol⟩)),
-        lift _ _ hcorr_val _ _ _⟩
+        lift _ _ hcorr_val _ _ _, h_run89⟩
   · rename_i c _ hpeek
     split at hok
     · exact absurd hok (by simp)
@@ -1889,12 +1995,12 @@ lemma scanTagDirective_prod
       have h := Except.ok.inj hok; subst h
       exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, h_ws, h_pfx, h_run, h_ws_val,
         directiveStop_of_validated hcorr_pfx hcorr_val (Or.inr (Or.inl ⟨c, hpeek, by simpa using hlb⟩)),
-        lift _ _ hcorr_val _ _ _⟩
+        lift _ _ hcorr_val _ _ _, h_run89⟩
   · rename_i hpeek
     have h := Except.ok.inj hok; subst h
     exact ⟨sp_hdl, sp_ws2, sp_pfx, sp_val, h_hdl, h_hnot, h_ws, h_pfx, h_run, h_ws_val,
       directiveStop_of_validated hcorr_pfx hcorr_val (Or.inl hpeek),
-      lift _ _ hcorr_val _ _ _⟩
+      lift _ _ hcorr_val _ _ _, h_run89⟩
 
 /-- `scanDirective` produces `[82]` as the scanner cuts it (`ScannedDirective`),
     ending at a break or EOF (every branch closes with `skipToEndOfLine`).
@@ -1954,10 +2060,10 @@ lemma scanDirective_prod (sc : ScannerState) (sp : SurfPos)
         split at hok
         · rename_i s_tag h_tag_ok
           have h_eol := Except.ok.inj hok; subst h_eol
-          obtain ⟨s₂, s₃, s₄, sp_v, h_hdl, h_hnot, h_ws2, h_pfx, h_esc, h_wsv, hstop, hcorr_v⟩ :=
+          obtain ⟨s₂, s₃, s₄, sp_v, h_hdl, h_hnot, h_ws2, h_pfx, h_esc, h_wsv, hstop, hcorr_v, h_89⟩ :=
             scanTagDirective_prod _ sp_ws hcorr_ws sc hend_ws _ s_tag h_tag_ok
           obtain ⟨sp', h_skip, hcorr'⟩ := skipToEndOfLine_corr _ sp_v hcorr_v
-          exact ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot h_ws2 h_pfx ⟨sp_v, h_wsv, hstop, h_skip⟩ h_esc,
+          exact ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot h_89 h_ws2 h_pfx ⟨sp_v, h_wsv, hstop, h_skip⟩ h_esc,
             hcorr', skipToEndOfLine_at_break_or_eof_chars _ sp' hcorr'⟩
         · simp at hok
       · -- reserved: `skipToEndOfLine` + `directivesPresent` flag (Fix B)

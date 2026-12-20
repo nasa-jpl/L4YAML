@@ -6,6 +6,8 @@ public meta import L4YAML.Output.Events
 public import L4YAML.Output.EventsIx
 
 public meta import L4YAML.Output.EventsIx
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -23,7 +25,7 @@ spent it against a mask that may have been collapsed.
 Items 76 and 77 answered the park's half between them — off a line start the
 walk's own break re-arms `simpleKeyAllowed`, at one the park carries the flag —
 and this item reads the two as ONE datum on the pending
-(`PendingNode.arm_or_col`) and spends it at the open.  So `FlowBaseRoutes.key`
+(`PendingNodeF.arm_or_col`) and spends it at the open.  So `FlowBaseRoutes.key`
 carries the equation itself, and what a close still decides per input is the
 MASK's promise alone.
 
@@ -72,7 +74,8 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_scan sp_prep : SurfPo
     -- route pay it from the very flag this pin is about.
     (h_close : danglingNodePos? sc = none →
       underIndentedFlowValuePos? sc = none →
-      ∀ sp_mid, SSLComments sp_scan sp_mid → SLYamlStream sp_start sp_mid)
+      ∀ sp_mid, SSLComments sp_scan sp_mid → L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc sp_mid → SLYamlStream sp_start sp_mid)
+    (hRF : RouteFree dF sp_prep)
     (h_dn : scanNextToken_checkDanglingNode sc s_prep = .ok ())
     -- Item 275: §8.1's check rides beside §9.2's the whole way down.
     (h_fv : scanNextToken_checkFlowValueIndent sc s_prep = .ok ())
@@ -88,7 +91,7 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_scan sp_prep : SurfPo
     (h_alt : PackAlt sc)
     (h_gate : sc.col ≠ 0 → ¬(Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#')) :
     (∃ (k : Nat) (sp_key : SurfPos),
-      (∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v) ∧
+      (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) ∧
       (∀ sp_end, SFlowContent 0 .flowOut sp_prep sp_end →
         ImplicitKeyHead sp_key sp_end ∨ True) ∧
       s_prep.simpleKey.pos.col = k ∧
@@ -98,19 +101,19 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_scan sp_prep : SurfPo
         ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
         ∀ sp_i sp_c : SurfPos, SIndent nv sp_e sp_i → GLit ':' sp_i sp_c →
         ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
-        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ True) ∧
+        ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_w) ∨ True) ∧
       ((∃ ks : List FrameLevel, (∀ fr ∈ ks, fr.width ≤ k) ∧
         ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v →
         ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
-        ResumeFrames (SLYamlStream sp_start) ks sp_e) ∨ True) ∧
+        ResumeFrames (DocStream dF sp_start) ks sp_e) ∨ True) ∧
       ((∀ nv ∈ L4YAML.Proofs.RegisterWitness.markedCols s_prep, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧
         ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v →
         ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
-        KeyFrames (ExplValueLine sp_start nv) ks sp_e) ∨ True)) ∨ True :=
+        KeyFrames (ExplValueLine dF sp_start nv) ks sp_e) ∨ True)) ∨ True :=
   -- Item 136: the head face rides beside the suffix one; this pin is about the
   -- park's flag, so both punt here — and so do item 176's resume face and item
   -- 201's value-line twin beside it.
-  flowKeyRoute_of_root (g := none) (m := 0) (Or.inr trivial) h_noflow h_park h_close h_dn h_fv h_corr
+  flowKeyRoute_of_root (g := none) (m := 0) (Or.inr trivial) h_noflow h_park h_close hRF h_dn h_fv h_corr
     hcorr_prep h_preprocess (GStar.nil _) (fun _ => h_gate) (Or.inr trivial) (Or.inr trivial) h_bare h_base
     (Or.inr trivial) (Or.inr trivial) (Or.inr h_alt)
 
@@ -119,8 +122,8 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_scan sp_prep : SurfPo
     as one option (item 78), because the arm that has the one has the other. -/
 example {n : Nat} {sc s_prep : ScannerState} {c : Char}
     {sp_start sp_scan sp_prep : SurfPos}
-    (h_node : ∀ sp, SBlockNode n .blockIn sp_scan sp → SLYamlStream sp_start sp)
-    (h_compact : ∀ sp, SBlockIndented n .blockIn sp_scan sp → SLYamlStream sp_start sp)
+    (h_node : ∀ sp, SBlockNode n .blockIn sp_scan sp → DocStream dF sp_start sp)
+    (h_compact : ∀ sp, SBlockIndented n .blockIn sp_scan sp → DocStream dF sp_start sp)
     (h_col : sp_scan.col = n + 1)
     (h_noflow : s_prep.inFlow = false)
     (h_sk : sc.simpleKeyAllowed = true)
@@ -130,7 +133,7 @@ example {n : Nat} {sc s_prep : ScannerState} {c : Char}
     (h_alt : PackAlt sc)
     (h_gate : sc.col ≠ 0 → ¬(Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#')) :
     (∃ (k : Nat) (sp_key : SurfPos),
-      (∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v) ∧
+      (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) ∧
       (∀ sp_end, SFlowContent 0 .flowOut sp_prep sp_end →
         ImplicitKeyHead sp_key sp_end ∨ True) ∧
       s_prep.simpleKey.pos.col = k ∧
@@ -140,15 +143,15 @@ example {n : Nat} {sc s_prep : ScannerState} {c : Char}
         ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
         ∀ sp_i sp_c : SurfPos, SIndent nv sp_e sp_i → GLit ':' sp_i sp_c →
         ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
-        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) ∨ True) ∧
+        ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_w) ∨ True) ∧
       ((∃ ks : List FrameLevel, (∀ fr ∈ ks, fr.width ≤ k) ∧
         ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v →
         ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
-        ResumeFrames (SLYamlStream sp_start) ks sp_e) ∨ True) ∧
+        ResumeFrames (DocStream dF sp_start) ks sp_e) ∨ True) ∧
       ((∀ nv ∈ L4YAML.Proofs.RegisterWitness.markedCols s_prep, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧
         ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v →
         ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
-        KeyFrames (ExplValueLine sp_start nv) ks sp_e) ∨ True)) ∨ True :=
+        KeyFrames (ExplValueLine dF sp_start nv) ks sp_e) ∨ True)) ∨ True :=
   flowKeyRoute_of_open (g := none) (m := 0) h_node (Or.inl ⟨h_compact, h_col⟩) (Or.inr h_alt) h_noflow
     (Or.inl h_sk) h_corr hcorr_prep h_preprocess h_gate
 
@@ -162,7 +165,7 @@ which is a fact about the input and is what names the punt where the route is
 absent. -/
 
 example {sc : ScannerState} {kc : Nat} {sp_start sp_br sp_tok sp_key : SurfPos}
-    (route : ∀ sp_v, SBlockMapEntry kc sp_key sp_v → SLYamlStream sp_start sp_v)
+    (route : ∀ sp_v, SBlockMapEntry kc sp_key sp_v → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start sp_v)
     (head : ∀ sp_end, SFlowContent 0 .flowOut sp_br sp_end →
       ImplicitKeyHead sp_key sp_end ∨ True)
     (h_kc : sc.simpleKey.pos.col = kc)
@@ -170,7 +173,7 @@ example {sc : ScannerState} {kc : Nat} {sp_start sp_br sp_tok sp_key : SurfPos}
     (h_content : SFlowContent 0 .flowOut sp_br sp_tok) :
     sc.simpleKey.possible = true → sc.simpleKey.pos.line = sc.line →
       ImplicitKeyPack sc sp_start sp_tok ∨ KeyPackPunt sc :=
-  flowKeyPack_of_close (g := none) (Or.inl ⟨kc, sp_key, route, head, rfl, Or.inr trivial,
+  flowKeyPack_of_close (fun _ h => h) (g := none) (Or.inl ⟨kc, sp_key, route, head, rfl, Or.inr trivial,
       Or.inr trivial, Or.inr trivial⟩)
     h_kc h_park h_content
 

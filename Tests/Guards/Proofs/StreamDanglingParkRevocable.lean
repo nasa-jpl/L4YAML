@@ -289,7 +289,7 @@ had since item 116, and for the same reason: the route they refute is not the
 one the accumulation takes until its landing is narrowed.  [Item 156 supplied
 the `some` reading they take as a premise — `danglingPark_of_dispatch` and its
 two spent forms, in `StreamAccum` — and item 157 BUILT the face, as a premise
-on `h_closable` and on `PendingNode.close_with_ssl`.  The two lemmas below are
+on `h_closable` and on `PendingNodeF.close_with_ssl`.  The two lemmas below are
 still unspent, and now for a sharper reason: the face's own refutation
 (`danglingPark_refutes_route`) is taken at the PRODUCER, where the park is made,
 rather than at the landing that closes it.  See `DanglingParkFace`.]
@@ -304,7 +304,7 @@ that family beside the dangling window.  It is underneath it.
 
 Measured cost of the face itself, by the campaign's own method (state it, build,
 read back the distinct sites Lean reports): **19** sites for the disjunct on
-`h_closable` plus `PendingNode.close_with_ssl`'s conclusion — 14 producers and
+`h_closable` plus `PendingNodeF.close_with_ssl`'s conclusion — 14 producers and
 5 consumers — then **28** once `accum_block_pending`'s pre-split `have` carries
 it, then **32** once the four `accum_block_on_*` signatures do.  The waves
 converge; ~~what does not converge is the fifth consumer, because §5's witnesses

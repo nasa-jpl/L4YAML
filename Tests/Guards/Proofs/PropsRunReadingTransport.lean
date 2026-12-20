@@ -30,7 +30,7 @@ the last CHARACTER residue in the content landing's bare-document route.
 
 | class | sites | pays with |
 |---|---|---|
-| the park's close (`PendingNode.close_with_ssl`) | 1 | `h_nd`, its own parameter |
+| the park's close (`PendingNodeF.close_with_ssl`) | 1 | `h_nd`, its own parameter |
 | the landing producers (`content_dispatch_routed` and its four siblings) | 10 | the gate itself, once the right disjunct is gone |
 | the run's rides — its extension and its content (`accum_content_pending`) | 12 | the RELAY, below |
 | the run's ride into a FLOW COLLECTION (`accum_flow_open_depth0`) | 1 | ~~**nothing**~~ — item 161's gate, spent by item 165's props arm |

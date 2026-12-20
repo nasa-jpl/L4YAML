@@ -187,7 +187,7 @@ def ns : Name := `L4YAML.Proofs.StreamAccum
 
 def lane (body : Expr) : String :=
   if hasBottom ``ExplValueLine body then "valueline"
-  else if hasBottom `L4YAML.Surface.SLYamlStream body then "stream"
+  else if hasBottom `L4YAML.Surface.SLYamlStream body || hasBottom ``DocStream body then "stream"
   else if hasBottom ``SeqEntryTail body then "seq"
   else if hasResume body then "UNCLASSIFIED"
   else ""
@@ -303,13 +303,14 @@ def expected : List String :=
    -- Item 608: `occ=2` ×7 → ×5, `occ=4` ×18 → ×20, `other/occ=2` → `occ=4` — the frames of `pendingProps.h_closeFEV` and `h_valFV` are also read by the cover each now states.
    "valueline/frames/occ=2  ×5",
    "valueline/frames/occ=3  ×9",
-   "valueline/frames/occ=4  ×20",
+   "valueline/frames/occ=4  ×17",  -- item 655: 3 → occ=5, the guarded tail states its frames twice (at the node's end, behind the guard)
+   "valueline/frames/occ=5  ×3",
    "valueline/other/occ=10  ×5",
    "valueline/other/occ=13  ×1",
    "valueline/other/occ=16  ×1",
    "valueline/other/occ=19  ×1",
    "valueline/other/occ=3  ×1",
-   "valueline/other/occ=4  ×1"]
+   "valueline/other/occ=5  ×1"]  -- item 655: 4 → 5, `h_closeFV_old` of `accum_block_on_pendingBlockContent` restated the same way
 
 /-- The three carriers a TYPE-ONLY census cannot see. -/
 def expectedSurface : List String :=

@@ -6,6 +6,8 @@ public meta import L4YAML.Output.Events
 public import L4YAML.Output.EventsIx
 
 public meta import L4YAML.Output.EventsIx
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -15,7 +17,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 /-! # The block-indicator escape, by CLASS and by ROUTE (DOCS items 184–203)
 
-`block_dispatch_deferred` is `PendingNode.pendingFlow`'s only producer, so
+`block_dispatch_deferred` is `PendingNodeF.pendingFlow`'s only producer, so
 R3 — row 12's β.5 deletion — is the emptying of this escape.  Its applications
 have been counted since item 183 (`FlipConsumerSurface`, FOUR definitions and
 ~~ELEVEN~~ **NINE** applications — five and twelve before item 186, eleven
@@ -757,11 +759,11 @@ example {sp_start sp_scan sp_q : SurfPos} {nmv : Nat}
     (h_qlit : GLit '?' sp_q sp_scan)
     (route : ∀ sp_v : SurfPos, SBlockMapEntry nmv sp_q sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail nmv sp_v sp_e →
-      SLYamlStream sp_start sp_e) :
+      DocStream dF sp_start sp_e) :
     ∀ sp_m : SurfPos, SBlockIndented nmv .blockOut sp_scan sp_m →
     ∀ sp_i sp_c : SurfPos, SIndent nmv sp_m sp_i → GLit ':' sp_i sp_c →
     ∀ sp_v : SurfPos, SBlockIndented nmv .blockOut sp_c sp_v →
-    ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nmv] sp_v :=
+    ResumeFrames (DocStream dF sp_start) [FrameLevel.map nmv] sp_v :=
   fun sp_m h_key sp_i sp_c h_iv h_lit sp_v h_sbi =>
     ResumeFrames.one (route sp_v (SBlockMapEntry.explicit nmv sp_q sp_scan sp_m sp_i sp_c sp_v
       h_qlit h_key h_iv h_lit h_sbi))
@@ -778,12 +780,12 @@ example {sp_start sp_scan sp_mid sp_i0 sp_scan' sp_q : SurfPos} {nv k : Nat}
     (h_qlit : GLit '?' sp_q sp_scan)
     (route : ∀ sp_v : SurfPos, SBlockMapEntry nv sp_q sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail nv sp_v sp_e →
-      SLYamlStream sp_start sp_e) :
+      DocStream dF sp_start sp_e) :
     ∀ sp_m : SurfPos, SBlockIndented k .blockIn sp_scan' sp_m →
     ∀ sp_e : SurfPos, SCompactSeqTail k sp_m sp_e →
     ∀ sp_i sp_c : SurfPos, SIndent nv sp_e sp_i → GLit ':' sp_i sp_c →
     ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
-    ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v :=
+    ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_v :=
   fun _ h_indented sp_e h_tail sp_i sp_c h_iv h_lit sp_v h_sbi =>
     ResumeFrames.one (route sp_v (SBlockMapEntry.explicit nv sp_q sp_scan sp_e sp_i sp_c sp_v
       h_qlit
@@ -908,11 +910,11 @@ example {sp_start sp_scan sp_mid sp_ind sp_scan' sp_q : SurfPos} {nv k : Nat}
     (h_qlit0 : GLit '?' sp_q sp_scan)
     (route : ∀ sp_v : SurfPos, SBlockMapEntry nv sp_q sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail nv sp_v sp_e →
-      SLYamlStream sp_start sp_e) :
+      DocStream dF sp_start sp_e) :
     ∀ sp_m : SurfPos, SBlockNode (k + 1) .blockIn sp_scan' sp_m →
     ∀ sp_i sp_c : SurfPos, SIndent nv sp_m sp_i → GLit ':' sp_i sp_c →
     ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
-    ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v :=
+    ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_v :=
   fun sp_m h_node sp_i sp_c h_iv h_clit sp_v h_sbi =>
     ResumeFrames.one (route sp_v (SBlockMapEntry.explicit nv sp_q sp_scan sp_m sp_i sp_c sp_v
       h_qlit0
@@ -1113,23 +1115,23 @@ example {n₀ n₁ n₂ : Nat}
     {sp_start sp_scan₀ sp_mid₁ sp_q₁ sp_scan₁ sp_mid₂ sp_q₂ : SurfPos}
     (hle₁ : n₀ + 1 ≤ n₁) (hle₂ : n₁ + 1 ≤ n₂)
     (hkv₀ : ∀ sp_m : SurfPos, SBlockIndented n₀ .blockOut sp_scan₀ sp_m →
-      ExplValueLine sp_start n₀ sp_m)
+      ExplValueLine dF sp_start n₀ sp_m)
     (h_ssl₁ : SSLComments sp_scan₀ sp_mid₁) (h_ind₁ : SIndent n₁ sp_mid₁ sp_q₁)
     (h_q₁ : GLit '?' sp_q₁ sp_scan₁)
     (hkv₁ : ∀ sp_m : SurfPos, SBlockIndented n₁ .blockOut sp_scan₁ sp_m →
-      ExplValueLine sp_start n₁ sp_m)
+      ExplValueLine dF sp_start n₁ sp_m)
     (h_ssl₂ : SSLComments sp_scan₁ sp_mid₂) (h_ind₂ : SIndent n₂ sp_mid₂ sp_q₂) :
     ∀ nv ∈ [n₁, n₀], ∀ sp_v : SurfPos, SBlockMapEntry n₂ sp_q₂ sp_v →
-      ExplValueLine sp_start nv sp_v :=
+      ExplValueLine dF sp_start nv sp_v :=
   have chain₁ : ∀ nv ∈ [n₀], ∀ sp_v : SurfPos, SBlockMapEntry n₁ sp_q₁ sp_v →
-      ExplValueLine sp_start nv sp_v :=
+      ExplValueLine dF sp_start nv sp_v :=
     slotChainMap hle₁ h_ssl₁ h_ind₁ (by
       rintro nvX hmem
       rcases List.mem_cons.mp hmem with rfl | hmem'
       · exact hkv₀
       · exact absurd hmem' (List.not_mem_nil))
   have slot₁ : ∀ nv ∈ [n₀], ∀ sp_m : SurfPos,
-      SBlockIndented n₁ .blockOut sp_scan₁ sp_m → ExplValueLine sp_start nv sp_m :=
+      SBlockIndented n₁ .blockOut sp_scan₁ sp_m → ExplValueLine dF sp_start nv sp_m :=
     fun nvX hmem sp_m h_bo =>
       chain₁ nvX hmem sp_m
         (SBlockMapEntry.explicitEmpty n₁ sp_q₁ sp_scan₁ sp_m h_q₁ h_bo)
@@ -1148,7 +1150,7 @@ example {k n₀ n₁ m : Nat}
     {sp_i0 sp_c0 sp_v0 sp_i1 sp_c1 sp_v1 : SurfPos}
     (h_qlit : GLit '?' sp_q sp_scan)
     (up : ∀ nv ∈ [n₁, n₀], ∀ sp_w : SurfPos, SBlockMapEntry k sp_q sp_w →
-      ExplValueLine sp_start nv sp_w)
+      ExplValueLine dF sp_start nv sp_w)
     (h_ind : SIndent m sp_scan sp_sc)
     (h_dash : GLit '-' sp_sc sp_scan') (h_gnot : GNot SNsChar sp_scan')
     (h_bi : SBlockIndented (k + 1 + m) .blockIn sp_scan' sp_m)
@@ -1157,7 +1159,7 @@ example {k n₀ n₁ m : Nat}
     (h_sbi0 : SBlockIndented n₀ .blockOut sp_c0 sp_v0)
     (h_iv1 : SIndent n₁ sp_e sp_i1) (h_lit1 : GLit ':' sp_i1 sp_c1)
     (h_sbi1 : SBlockIndented n₁ .blockOut sp_c1 sp_v1) :
-    SLYamlStream sp_start sp_v0 ∧ SLYamlStream sp_start sp_v1 := by
+    DocStream dF sp_start sp_v0 ∧ DocStream dF sp_start sp_v1 := by
   have fill : SBlockMapEntry k sp_q sp_e :=
     SBlockMapEntry.explicitEmpty k sp_q sp_scan sp_e h_qlit
       (SBlockIndented.compactSeq k .blockOut m sp_scan sp_sc sp_e h_ind
@@ -1175,7 +1177,7 @@ example {k n₁ m : Nat}
     -- underscored because the only use is inside `fail_if_success`, which
     -- discards the term it elaborates
     (_up : ∀ sp_w : SurfPos, SBlockMapEntry k sp_q sp_w →
-      ExplValueLine sp_start n₁ sp_w)
+      ExplValueLine dF sp_start n₁ sp_w)
     (h_ind : SIndent m sp_scan sp_sc)
     (h_dash : GLit '-' sp_sc sp_scan') (h_gnot : GNot SNsChar sp_scan')
     (h_bi : SBlockIndented (k + 1 + m) .blockIn sp_scan' sp_m)
@@ -1260,13 +1262,13 @@ twice. -/
     already in scope rather than one it lacked. -/
 example {n n₀ n₁ : Nat} {sp_start sp_scan sp_prep : SurfPos}
     (kslot : ∀ sp_m : SurfPos, SBlockIndented n .blockIn sp_scan sp_m →
-      ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e → ExplValueLine sp_start n₀ sp_e)
+      ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e → ExplValueLine dF sp_start n₀ sp_e)
     (up : ∀ nv ∈ [n₁], ∀ sp_m : SurfPos, SBlockIndented n .blockIn sp_scan sp_m →
-      ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e → ExplValueLine sp_start nv sp_e)
+      ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e → ExplValueLine dF sp_start nv sp_e)
     (h_sep : SSeparate (n + 1) .flowOut sp_scan sp_prep) :
     ∀ nv ∈ [n₀, n₁], ∀ sp_end sp_m : SurfPos,
       SFlowContent (n + 1) .flowOut sp_prep sp_end →
-      SSLComments sp_end sp_m → ExplValueLine sp_start nv sp_m :=
+      SSLComments sp_end sp_m → ExplValueLine dF sp_start nv sp_m :=
   frameChainCons (a := n₀)
     (fun sp_end sp_m h_content h_ssl =>
       kslot sp_m
@@ -1288,12 +1290,12 @@ example {n n₀ n₁ : Nat} {sp_start sp_scan sp_prep : SurfPos}
     else. -/
 example {n₀ n₁ : Nat} {sp_start sp_m : SurfPos}
     {sp_i0 sp_c0 sp_v0 sp_i1 sp_c1 sp_v1 : SurfPos}
-    (carried : ∀ nv ∈ [n₀, n₁], ExplValueLine sp_start nv sp_m)
+    (carried : ∀ nv ∈ [n₀, n₁], ExplValueLine dF sp_start nv sp_m)
     (h_iv0 : SIndent n₀ sp_m sp_i0) (h_lit0 : GLit ':' sp_i0 sp_c0)
     (h_sbi0 : SBlockIndented n₀ .blockOut sp_c0 sp_v0)
     (h_iv1 : SIndent n₁ sp_m sp_i1) (h_lit1 : GLit ':' sp_i1 sp_c1)
     (h_sbi1 : SBlockIndented n₁ .blockOut sp_c1 sp_v1) :
-    SLYamlStream sp_start sp_v0 ∧ SLYamlStream sp_start sp_v1 :=
+    DocStream dF sp_start sp_v0 ∧ DocStream dF sp_start sp_v1 :=
   ⟨(carried n₀ (by simp) sp_i0 sp_c0 h_iv0 h_lit0 sp_v0 h_sbi0).close,
    (carried n₁ (by simp) sp_i1 sp_c1 h_iv1 h_lit1 sp_v1 h_sbi1).close⟩
 
@@ -1305,7 +1307,7 @@ example {n₀ n₁ : Nat} {sp_start sp_m : SurfPos}
 example {n₀ : Nat} {sp_start sp_m sp_i1 sp_c1 sp_v1 : SurfPos}
     -- underscored because the only use is inside `fail_if_success`, which
     -- discards the term it elaborates
-    (_carried : ExplValueLine sp_start n₀ sp_m)
+    (_carried : ExplValueLine dF sp_start n₀ sp_m)
     (_h_iv1 : SIndent (n₀ + 1) sp_m sp_i1) (_h_lit1 : GLit ':' sp_i1 sp_c1)
     (_h_sbi1 : SBlockIndented (n₀ + 1) .blockOut sp_c1 sp_v1) : True := by
   fail_if_success
@@ -1393,11 +1395,11 @@ example {n k n₀ n₁ : Nat} {sp_start sp_scan sp_mid sp_ind : SurfPos}
     (hnk : n + 1 ≤ k)
     (h_ssl : SSLComments sp_scan sp_mid) (h_ind : SIndent k sp_mid sp_ind)
     (kslot : ∀ sp_m : SurfPos, SBlockIndented n .blockIn sp_scan sp_m →
-      ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e → ExplValueLine sp_start n₀ sp_e)
+      ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e → ExplValueLine dF sp_start n₀ sp_e)
     (up : ∀ nv ∈ [n₁], ∀ sp_m : SurfPos, SBlockIndented n .blockIn sp_scan sp_m →
-      ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e → ExplValueLine sp_start nv sp_e) :
+      ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e → ExplValueLine dF sp_start nv sp_e) :
     ∀ nv ∈ [n₀, n₁], ∀ sp_v : SurfPos, SBlockMapEntry k sp_ind sp_v →
-      ExplValueLine sp_start nv sp_v :=
+      ExplValueLine dF sp_start nv sp_v :=
   entryChainMap hnk h_ssl h_ind (frameChainCons (a := n₀) kslot up)
 
 /-- **ONE crossing, TWO landings**, through the pipeline's own term — the whole
@@ -1410,13 +1412,13 @@ example {n k n₀ n₁ : Nat} {sp_start sp_scan sp_mid sp_ind sp_v : SurfPos}
     (hnk : n + 1 ≤ k)
     (h_ssl : SSLComments sp_scan sp_mid) (h_ind : SIndent k sp_mid sp_ind)
     (chain : ∀ nv ∈ [n₀, n₁], ∀ sp_m : SurfPos, SBlockIndented n .blockIn sp_scan sp_m →
-      ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e → ExplValueLine sp_start nv sp_e)
+      ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e → ExplValueLine dF sp_start nv sp_e)
     (h_entry : SBlockMapEntry k sp_ind sp_v)
     (h_iv0 : SIndent n₀ sp_v sp_i0) (h_lit0 : GLit ':' sp_i0 sp_c0)
     (h_sbi0 : SBlockIndented n₀ .blockOut sp_c0 sp_w0)
     (h_iv1 : SIndent n₁ sp_v sp_i1) (h_lit1 : GLit ':' sp_i1 sp_c1)
     (h_sbi1 : SBlockIndented n₁ .blockOut sp_c1 sp_w1) :
-    SLYamlStream sp_start sp_w0 ∧ SLYamlStream sp_start sp_w1 :=
+    DocStream dF sp_start sp_w0 ∧ DocStream dF sp_start sp_w1 :=
   let carried := entryChainMap hnk h_ssl h_ind chain
   ⟨(carried n₀ (by simp) sp_v h_entry sp_i0 sp_c0 h_iv0 h_lit0 sp_w0 h_sbi0).close,
    (carried n₁ (by simp) sp_v h_entry sp_i1 sp_c1 h_iv1 h_lit1 sp_w1 h_sbi1).close⟩
@@ -1433,16 +1435,16 @@ example {n k n₀ : Nat} {sp_start sp_scan sp_mid sp_ind : SurfPos}
     (_hnk : n + 1 ≤ k)
     (_h_ssl : SSLComments sp_scan sp_mid) (_h_ind : SIndent k sp_mid sp_ind)
     (_chain : ∀ nv ∈ [n₀], ∀ sp_m : SurfPos, SBlockIndented n .blockIn sp_scan sp_m →
-      ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e → ExplValueLine sp_start nv sp_e) :
+      ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e → ExplValueLine dF sp_start nv sp_e) :
     True := by
   -- the POSITIVE control, so the refusal below is about the crossing and not
   -- about the goal being unreachable from these hypotheses at all
   have _ok : ∀ nv ∈ [n₀], ∀ sp_v : SurfPos, SBlockMapEntry k sp_ind sp_v →
-      ExplValueLine sp_start nv sp_v :=
+      ExplValueLine dF sp_start nv sp_v :=
     entryChainMap _hnk _h_ssl _h_ind _chain
   fail_if_success
     have : ∀ nv ∈ [n₀], ∀ sp_v : SurfPos, SBlockMapEntry k sp_ind sp_v →
-        ExplValueLine sp_start nv sp_v :=
+        ExplValueLine dF sp_start nv sp_v :=
       slotChainMap _hnk _h_ssl _h_ind _chain
   trivial
 
@@ -1551,11 +1553,11 @@ example {n k : Nat} {sp_start sp_scan sp_mid : SurfPos} {ks : List FrameLevel}
     (h_ssl : SSLComments sp_scan sp_mid)
     (closeF : ∀ sp_m : SurfPos, SSLComments sp_scan sp_m →
       ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e →
-      ResumeFrames (SLYamlStream sp_start) ks sp_e)
+      ResumeFrames (DocStream dF sp_start) ks sp_e)
     (hmem : FrameLevel.map k ∈ ks) :
     ∃ ks' : List FrameLevel, (∀ fr ∈ ks', fr.width ≤ k) ∧
       ∀ sp_end : SurfPos, SCompactMapTail k sp_mid sp_end →
-        ResumeFrames (SLYamlStream sp_start) ks' sp_end :=
+        ResumeFrames (DocStream dF sp_start) ks' sp_end :=
   let ⟨ks', hw, cont⟩ :=
     (closeF sp_mid h_ssl sp_mid (SCompactSeqTail.nil n sp_mid)).resumeAt hmem
   ⟨ks', hw.le, cont⟩
@@ -1569,13 +1571,13 @@ example {n : Nat} {sp_start sp_scan sp_mid : SurfPos}
     (h_ssl : SSLComments sp_scan sp_mid)
     (closeF : ∀ sp_m : SurfPos, SSLComments sp_scan sp_m →
       ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map 2, FrameLevel.map 0] sp_e) :
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map 2, FrameLevel.map 0] sp_e) :
     (∃ ks' : List FrameLevel, (∀ fr ∈ ks', fr.width ≤ 2) ∧
         ∀ sp_end : SurfPos, SCompactMapTail 2 sp_mid sp_end →
-          ResumeFrames (SLYamlStream sp_start) ks' sp_end) ∧
+          ResumeFrames (DocStream dF sp_start) ks' sp_end) ∧
     (∃ ks' : List FrameLevel, (∀ fr ∈ ks', fr.width ≤ 0) ∧
         ∀ sp_end : SurfPos, SCompactMapTail 0 sp_mid sp_end →
-          ResumeFrames (SLYamlStream sp_start) ks' sp_end) :=
+          ResumeFrames (DocStream dF sp_start) ks' sp_end) :=
   let stack := closeF sp_mid h_ssl sp_mid (SCompactSeqTail.nil n sp_mid)
   ⟨let ⟨ks', hw, cont⟩ := stack.resumeAt (by simp); ⟨ks', hw.le, cont⟩,
    let ⟨ks', hw, cont⟩ := stack.resumeAt (by simp); ⟨ks', hw.le, cont⟩⟩
@@ -1593,23 +1595,23 @@ example {n k nv : Nat} {sp_start sp_scan sp_mid : SurfPos} {ks : List FrameLevel
     (_h_ssl : SSLComments sp_scan sp_mid)
     (_closeS : ∀ sp_m : SurfPos, SSLComments sp_scan sp_m →
       ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e →
-      ResumeFrames (SLYamlStream sp_start) ks sp_e)
+      ResumeFrames (DocStream dF sp_start) ks sp_e)
     (_closeV : ∀ sp_m : SurfPos, SSLComments sp_scan sp_m →
       ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_e)
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_e)
     (_hmem : FrameLevel.map k ∈ ks) :
     True := by
   -- control A: the stream-bottomed stack fills the arm
   have _okS : ∃ ks' : List FrameLevel, (∀ fr ∈ ks', fr.width ≤ k) ∧
       ∀ sp_end : SurfPos, SCompactMapTail k sp_mid sp_end →
-        ResumeFrames (SLYamlStream sp_start) ks' sp_end :=
+        ResumeFrames (DocStream dF sp_start) ks' sp_end :=
     let ⟨ks', hw, cont⟩ :=
       (_closeS sp_mid _h_ssl sp_mid (SCompactSeqTail.nil n sp_mid)).resumeAt _hmem
     ⟨ks', hw.le, cont⟩
   -- control B: the value-line-bottomed stack pops just as well, at its own bottom
   have _okV : ∃ ks' : List FrameLevel, (∀ fr ∈ ks', fr.width ≤ k) ∧
       ∀ sp_end : SurfPos, SCompactMapTail k sp_mid sp_end →
-        ResumeFrames (ExplValueLine sp_start nv) ks' sp_end :=
+        ResumeFrames (ExplValueLine dF sp_start nv) ks' sp_end :=
     let ⟨ks', hw, cont⟩ :=
       (_closeV sp_mid _h_ssl sp_mid (SCompactSeqTail.nil n sp_mid)).resumeAt _hmem
     ⟨ks', hw.le, cont⟩
@@ -1618,7 +1620,7 @@ example {n k nv : Nat} {sp_start sp_scan sp_mid : SurfPos} {ks : List FrameLevel
   fail_if_success
     have : ∃ ks' : List FrameLevel, (∀ fr ∈ ks', fr.width ≤ k) ∧
         ∀ sp_end : SurfPos, SCompactMapTail k sp_mid sp_end →
-          ResumeFrames (SLYamlStream sp_start) ks' sp_end :=
+          ResumeFrames (DocStream dF sp_start) ks' sp_end :=
       let ⟨ks', hw, cont⟩ :=
         (_closeV sp_mid _h_ssl sp_mid (SCompactSeqTail.nil n sp_mid)).resumeAt _hmem
       ⟨ks', hw.le, cont⟩
@@ -1725,11 +1727,11 @@ example {nmv : Nat} {sp_start sp_scan sp_q : SurfPos} {nsU : List Nat}
     (up : ∀ nv ∈ nsU, ∀ sp_v : SurfPos, SBlockMapEntry nmv sp_q sp_v →
       ∀ sp_i sp_c : SurfPos, SIndent nv sp_v sp_i → GLit ':' sp_i sp_c →
       ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) :
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_w) :
     ∀ nv ∈ nsU, ∀ sp_m sp_i sp_c : SurfPos,
       SSLComments sp_scan sp_m → SIndent nv sp_m sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v :=
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_v :=
   fun nvU hmem sp_m sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
     up nvU hmem sp_m
       (SBlockMapEntry.explicitEmpty nmv sp_q sp_scan sp_m h_qlit
@@ -1744,15 +1746,15 @@ example {nmv : Nat} {sp_start sp_scan sp_q : SurfPos}
     (up : ∀ nv ∈ [2, 0], ∀ sp_v : SurfPos, SBlockMapEntry nmv sp_q sp_v →
       ∀ sp_i sp_c : SurfPos, SIndent nv sp_v sp_i → GLit ':' sp_i sp_c →
       ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) :
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_w) :
     (∀ sp_m sp_i sp_c : SurfPos,
       SSLComments sp_scan sp_m → SIndent 2 sp_m sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented 2 .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map 2] sp_v) ∧
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map 2] sp_v) ∧
     (∀ sp_m sp_i sp_c : SurfPos,
       SSLComments sp_scan sp_m → SIndent 0 sp_m sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented 0 .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map 0] sp_v) :=
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map 0] sp_v) :=
   ⟨fun sp_m sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
      up 2 (by simp) sp_m
        (SBlockMapEntry.explicitEmpty nmv sp_q sp_scan sp_m h_qlit
@@ -1778,17 +1780,17 @@ example {sp_start sp_scan sp_q : SurfPos}
     (_h_qlit : GLit '?' sp_q sp_scan)
     (_route : ∀ sp_v : SurfPos, SBlockMapEntry 6 sp_q sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail 6 sp_v sp_e →
-      SLYamlStream sp_start sp_e)
+      DocStream dF sp_start sp_e)
     (_kslot : ∀ sp_m : SurfPos, SBlockNode 7 .blockIn sp_scan sp_m →
       ∀ sp_i sp_c : SurfPos, SIndent 4 sp_m sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented 4 .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map 4] sp_v) :
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map 4] sp_v) :
     True := by
   -- control A: the park's OWN frame answers at 6
   have _okOwn : ∀ sp_m sp_i sp_c : SurfPos,
       SSLComments sp_scan sp_m → SIndent 6 sp_m sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented 6 .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map 6] sp_v :=
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map 6] sp_v :=
     fun sp_m sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
       ResumeFrames.one (_route sp_v (SBlockMapEntry.explicit 6 sp_q sp_scan sp_m sp_i sp_c sp_v _h_qlit
         (SBlockIndented.empty 6 .blockOut sp_scan sp_m h_ssl) h_ind h_lit h_sbi))
@@ -1796,7 +1798,7 @@ example {sp_start sp_scan sp_q : SurfPos}
   have _okUp : ∀ sp_m sp_i sp_c : SurfPos,
       SSLComments sp_scan sp_m → SIndent 4 sp_m sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented 4 .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map 4] sp_v :=
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map 4] sp_v :=
     fun sp_m sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
       _kslot sp_m (SBlockNode.emptyNode 7 .blockIn sp_scan sp_m h_ssl)
         sp_i sp_c h_ind h_lit sp_v h_sbi
@@ -1805,7 +1807,7 @@ example {sp_start sp_scan sp_q : SurfPos}
     have : ∀ sp_m sp_i sp_c : SurfPos,
         SSLComments sp_scan sp_m → SIndent 2 sp_m sp_i → GLit ':' sp_i sp_c →
         ∀ sp_v : SurfPos, SBlockIndented 2 .blockOut sp_c sp_v →
-        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map 2] sp_v :=
+        ResumeFrames (DocStream dF sp_start) [FrameLevel.map 2] sp_v :=
       fun sp_m sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
         _kslot sp_m (SBlockNode.emptyNode 7 .blockIn sp_scan sp_m h_ssl)
           sp_i sp_c h_ind h_lit sp_v h_sbi
@@ -1813,7 +1815,7 @@ example {sp_start sp_scan sp_q : SurfPos}
     have : ∀ sp_m sp_i sp_c : SurfPos,
         SSLComments sp_scan sp_m → SIndent 2 sp_m sp_i → GLit ':' sp_i sp_c →
         ∀ sp_v : SurfPos, SBlockIndented 2 .blockOut sp_c sp_v →
-        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map 2] sp_v :=
+        ResumeFrames (DocStream dF sp_start) [FrameLevel.map 2] sp_v :=
       fun sp_m sp_i sp_c h_ssl h_ind h_lit sp_v h_sbi =>
         _route sp_v (SBlockMapEntry.explicit 6 sp_q sp_scan sp_m sp_i sp_c sp_v _h_qlit
           (SBlockIndented.empty 6 .blockOut sp_scan sp_m h_ssl) h_ind h_lit h_sbi)
@@ -1937,11 +1939,11 @@ example {k : Nat} {sp_start sp_scan sp_ind : SurfPos} {nsU : List Nat}
     (up : ∀ nv ∈ nsU, ∀ sp_v : SurfPos, SBlockMapEntry k sp_ind sp_v →
       ∀ sp_i sp_c : SurfPos, SIndent nv sp_v sp_i → GLit ':' sp_i sp_c →
       ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w) :
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_w) :
     ∀ nv ∈ nsU, ∀ sp_m : SurfPos, SBlockNode (k + 1) .blockIn sp_scan sp_m →
       ∀ sp_i sp_c : SurfPos, SIndent nv sp_m sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v :=
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_v :=
   fun nv hmem sp_m h_node sp_i sp_c h_iv h_clit sp_v h_sbi =>
     up nv hmem sp_m
       (SBlockMapEntry.explicitEmpty k sp_ind sp_scan sp_m h_lit
@@ -1957,16 +1959,16 @@ example {sp_start sp_scan sp_q : SurfPos}
     (h_qlit : GLit '?' sp_q sp_scan)
     (route : ∀ sp_v : SurfPos, SBlockMapEntry 4 sp_q sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail 4 sp_v sp_e →
-      SLYamlStream sp_start sp_e)
+      DocStream dF sp_start sp_e)
     (kslot : ∀ nv ∈ [2, 0], ∀ sp_m : SurfPos, SBlockNode 5 .blockIn sp_scan sp_m →
       ∀ sp_i sp_c : SurfPos, SIndent nv sp_m sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) :
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_v) :
     ∃ ns : List Nat, (4 ∈ ns ∧ 2 ∈ ns ∧ 0 ∈ ns) ∧
       ∀ nv ∈ ns, ∀ sp_m : SurfPos, SBlockNode 5 .blockIn sp_scan sp_m →
       ∀ sp_i sp_c : SurfPos, SIndent nv sp_m sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v := by
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_v := by
   refine ⟨[4] ++ [2, 0], ⟨by simp, by simp, by simp⟩, ?_⟩
   rintro nv hmem
   rcases List.mem_append.mp hmem with h | h
@@ -1992,13 +1994,13 @@ example {sp_start sp_scan sp_q : SurfPos}
     (_h_qlit : GLit '?' sp_q sp_scan)
     (_route : ∀ sp_v : SurfPos, SBlockMapEntry 4 sp_q sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail 4 sp_v sp_e →
-      SLYamlStream sp_start sp_e) :
+      DocStream dF sp_start sp_e) :
     True := by
   -- control: the park's own frame answers at 4
   have _okOwn : ∀ sp_m : SurfPos, SBlockNode 5 .blockIn sp_scan sp_m →
       ∀ sp_i sp_c : SurfPos, SIndent 4 sp_m sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented 4 .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map 4] sp_v :=
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map 4] sp_v :=
     fun sp_m h_node sp_i sp_c h_iv h_lit sp_v h_sbi =>
       ResumeFrames.one (_route sp_v (SBlockMapEntry.explicit 4 sp_q sp_scan sp_m sp_i sp_c sp_v _h_qlit
         (SBlockIndented.node 4 .blockOut sp_scan sp_m
@@ -2009,7 +2011,7 @@ example {sp_start sp_scan sp_q : SurfPos}
     have : ∀ sp_m : SurfPos, SBlockNode 5 .blockIn sp_scan sp_m →
         ∀ sp_i sp_c : SurfPos, SIndent 2 sp_m sp_i → GLit ':' sp_i sp_c →
         ∀ sp_v : SurfPos, SBlockIndented 2 .blockOut sp_c sp_v →
-        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map 2] sp_v :=
+        ResumeFrames (DocStream dF sp_start) [FrameLevel.map 2] sp_v :=
       fun sp_m h_node sp_i sp_c h_iv h_lit sp_v h_sbi =>
         _route sp_v (SBlockMapEntry.explicit 4 sp_q sp_scan sp_m sp_i sp_c sp_v _h_qlit
           (SBlockIndented.node 4 .blockOut sp_scan sp_m
@@ -2020,7 +2022,7 @@ example {sp_start sp_scan sp_q : SurfPos}
     have : ∀ sp_m : SurfPos, SBlockNode 5 .blockIn sp_scan sp_m →
         ∀ sp_i sp_c : SurfPos, SIndent 0 sp_m sp_i → GLit ':' sp_i sp_c →
         ∀ sp_v : SurfPos, SBlockIndented 0 .blockOut sp_c sp_v →
-        ResumeFrames (SLYamlStream sp_start) [FrameLevel.map 0] sp_v :=
+        ResumeFrames (DocStream dF sp_start) [FrameLevel.map 0] sp_v :=
       fun sp_m h_node sp_i sp_c h_iv h_lit sp_v h_sbi =>
         _route sp_v (SBlockMapEntry.explicit 4 sp_q sp_scan sp_m sp_i sp_c sp_v _h_qlit
           (SBlockIndented.node 4 .blockOut sp_scan sp_m
@@ -2148,11 +2150,11 @@ missing and does not survey what the field means. -/
     to. -/
 example {k nv : Nat} {sp_start sp_scan sp_land : SurfPos} {ks : List FrameLevel}
     (framesV : ∀ sp_mid : SurfPos, SSLComments sp_scan sp_mid →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_mid)
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_mid)
     (h_ssl : SSLComments sp_scan sp_land) (hmem : FrameLevel.map k ∈ ks) :
     ∃ ks' : List FrameLevel, (∀ fr ∈ ks', fr.width ≤ k) ∧
       ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →
-        ResumeFrames (ExplValueLine sp_start nv) ks' sp_end :=
+        ResumeFrames (ExplValueLine dF sp_start nv) ks' sp_end :=
   let ⟨ks', hw, cont⟩ := (framesV sp_land h_ssl).resumeAt hmem
   ⟨ks', hw.le, cont⟩
 
@@ -2164,11 +2166,11 @@ example {k nv : Nat} {sp_start sp_scan sp_land : SurfPos} {ks : List FrameLevel}
 example {k nv : Nat} {sp_start sp_land sp_key : SurfPos} {ks : List FrameLevel}
     (h_ind : SIndent k sp_land sp_key)
     (cont : ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_end) :
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_end) :
     ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v →
       ∀ sp_i sp_c : SurfPos, SIndent nv sp_v sp_i → GLit ':' sp_i sp_c →
       ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w :=
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_w :=
   resumeFrameRoute h_ind cont
 
 /-- **The `:` half at its own entry**, which item 93 punted: the empty-key entry
@@ -2177,11 +2179,11 @@ example {k nv : Nat} {sp_start sp_land sp_key : SurfPos} {ks : List FrameLevel}
 example {k nv : Nat} {sp_start sp_land sp_ind sp_scan' : SurfPos} {ks : List FrameLevel}
     (h_ind : SIndent k sp_land sp_ind) (h_lit : GLit ':' sp_ind sp_scan')
     (cont : ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_end) :
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_end) :
     ∀ sp_m : SurfPos, SBlockNode (k + 1) .blockIn sp_scan' sp_m →
       ∀ sp_i sp_c : SurfPos, SIndent nv sp_m sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v :=
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_v :=
   fun sp_m h_node =>
     resumeFrameRoute h_ind cont sp_m
       (SBlockMapEntry.emptyKeyNode k sp_ind sp_scan' sp_m h_lit
@@ -2198,22 +2200,22 @@ example {k nv : Nat} {sp_start sp_land sp_key : SurfPos} {ks : List FrameLevel}
     -- `fail_if_success`, which discards the term it elaborates
     (_h_ind : SIndent k sp_land sp_key)
     (_contS : ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →
-      ResumeFrames (SLYamlStream sp_start) ks sp_end)
+      ResumeFrames (DocStream dF sp_start) ks sp_end)
     (_contV : ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_end) :
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_end) :
     True := by
   -- control A: the stream-bottomed stack routes the entry, which is item 173
   have _okS : ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v →
-      SLYamlStream sp_start sp_v :=
+      DocStream dF sp_start sp_v :=
     resumeFrameRoute _h_ind _contS
   -- control B: the value-line-bottomed stack routes it just as well, to its
   -- own bottom — so the refusal below is not about the route
   have _okV : ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v →
-      ExplValueLine sp_start nv sp_v :=
+      ExplValueLine dF sp_start nv sp_v :=
     resumeFrameRoute _h_ind _contV
   fail_if_success
     have : ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v →
-        ExplValueLine sp_start nv sp_v :=
+        ExplValueLine dF sp_start nv sp_v :=
       resumeFrameRoute _h_ind _contS
   trivial
 
@@ -2227,11 +2229,11 @@ example {k nv : Nat} {sp_start sp_land sp_key : SurfPos} {ks : List FrameLevel}
 example {k : Nat} {sp_start sp_land sp_ind : SurfPos} {ks : List FrameLevel}
     (h_ind : SIndent k sp_land sp_ind)
     (nested : ∀ nv ∈ [4], ∀ sp_v : SurfPos, SBlockMapEntry k sp_ind sp_v →
-      ExplValueLine sp_start nv sp_v)
+      ExplValueLine dF sp_start nv sp_v)
     (cont : ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →
-      ResumeFrames (ExplValueLine sp_start 0) ks sp_end) :
+      ResumeFrames (ExplValueLine dF sp_start 0) ks sp_end) :
     (∃ ns : List Nat, ∀ nv ∈ ns, ∀ sp_v : SurfPos, SBlockMapEntry k sp_ind sp_v →
-      ExplValueLine sp_start nv sp_v) ∨ True :=
+      ExplValueLine dF sp_start nv sp_v) ∨ True :=
   frameChainUnion (Or.inl ⟨[4], nested⟩)
     (Or.inl ⟨[0], frameChainOne (a := 0) (resumeFrameRoute h_ind cont)⟩)
 
@@ -2241,9 +2243,9 @@ example {k : Nat} {sp_start sp_land sp_ind : SurfPos} {ks : List FrameLevel}
     `by simp` membership proofs discharge inside the openers. -/
 example {k : Nat} {sp_start sp_ind : SurfPos}
     (chain : ∀ nv ∈ ([4] ++ [0] : List Nat), ∀ sp_v : SurfPos,
-      SBlockMapEntry k sp_ind sp_v → ExplValueLine sp_start nv sp_v) :
-    (∀ sp_v : SurfPos, SBlockMapEntry k sp_ind sp_v → ExplValueLine sp_start 4 sp_v) ∧
-    (∀ sp_v : SurfPos, SBlockMapEntry k sp_ind sp_v → ExplValueLine sp_start 0 sp_v) :=
+      SBlockMapEntry k sp_ind sp_v → ExplValueLine dF sp_start nv sp_v) :
+    (∀ sp_v : SurfPos, SBlockMapEntry k sp_ind sp_v → ExplValueLine dF sp_start 4 sp_v) ∧
+    (∀ sp_v : SurfPos, SBlockMapEntry k sp_ind sp_v → ExplValueLine dF sp_start 0 sp_v) :=
   ⟨chain 4 (by simp), chain 0 (by simp)⟩
 
 #guard !((0 : Nat) ∈ ([4] : List Nat))
@@ -2329,11 +2331,11 @@ pops the levels the dedent ended: -/
 example {sp_start sp_scan sp_land : SurfPos} {n k nv : Nat} {ks : List FrameLevel}
     (closeFV : ∀ sp_mid : SurfPos, SSLComments sp_scan sp_mid →
       ∀ sp_end : SurfPos, SCompactSeqTail n sp_mid sp_end →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_end)
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_end)
     (h_ssl : SSLComments sp_scan sp_land) (hmem : FrameLevel.map k ∈ ks) :
     ∃ ks' : List FrameLevel, (∀ fr ∈ ks', fr.width ≤ k) ∧
       ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →
-        ResumeFrames (ExplValueLine sp_start nv) ks' sp_end := by
+        ResumeFrames (ExplValueLine dF sp_start nv) ks' sp_end := by
   obtain ⟨ks', h_w, cont⟩ :=
     (closeFV sp_land h_ssl sp_land (SCompactSeqTail.nil n sp_land)).resumeAt hmem
   exact ⟨ks', h_w.le, cont⟩
@@ -2345,8 +2347,8 @@ enclosing frame's `s-indent(nv) ':'` line rather than the finished stream: -/
 example {sp_start sp_land sp_key : SurfPos} {k nv : Nat} {ks : List FrameLevel}
     (h_ind : SIndent k sp_land sp_key)
     (cont : ∀ sp_end : SurfPos, SCompactMapTail k sp_land sp_end →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_end) :
-    ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v → ExplValueLine sp_start nv sp_v :=
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_end) :
+    ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v → ExplValueLine dF sp_start nv sp_v :=
   resumeFrameRoute h_ind cont
 
 /-! **§17.3 — the residue is the BOTTOM**, positive controls first: each stack
@@ -2354,17 +2356,17 @@ answers its own, and the stream-bottomed one cannot answer the frame's line.
 This is item 194's finding, re-checked on the lane that lacked the field. -/
 
 example {sp_start sp_land : SurfPos} {ks : List FrameLevel}
-    (hS : ResumeFrames (SLYamlStream sp_start) ks sp_land) :
-    SLYamlStream sp_start sp_land := hS.close
+    (hS : ResumeFrames (DocStream dF sp_start) ks sp_land) :
+    DocStream dF sp_start sp_land := hS.close
 
 example {sp_start sp_land : SurfPos} {nv : Nat} {ks : List FrameLevel}
-    (hV : ResumeFrames (ExplValueLine sp_start nv) ks sp_land) :
-    ExplValueLine sp_start nv sp_land := hV.close
+    (hV : ResumeFrames (ExplValueLine dF sp_start nv) ks sp_land) :
+    ExplValueLine dF sp_start nv sp_land := hV.close
 
 example {sp_start sp_land : SurfPos} {_nv : Nat} {ks : List FrameLevel}
-    (_hS : ResumeFrames (SLYamlStream sp_start) ks sp_land) : True := by
+    (_hS : ResumeFrames (DocStream dF sp_start) ks sp_land) : True := by
   fail_if_success
-    have : ExplValueLine sp_start _nv sp_land := _hS.close
+    have : ExplValueLine dF sp_start _nv sp_land := _hS.close
   trivial
 
 /-! **§17.4 — and `h_kslotUp` is not this field under another name.**  That
@@ -2373,18 +2375,18 @@ exactly the `ks = []` reading — it converts both ways — and a LEVEL is not
 reachable from it.  Neither field subsumes the other: one generalizes over
 ancestors, the other over the levels below them. -/
 
-example {sp_start sp_land : SurfPos} {nv : Nat} (h : ExplValueLine sp_start nv sp_land) :
-    ResumeFrames (ExplValueLine sp_start nv) [] sp_land :=
+example {sp_start sp_land : SurfPos} {nv : Nat} (h : ExplValueLine dF sp_start nv sp_land) :
+    ResumeFrames (ExplValueLine dF sp_start nv) [] sp_land :=
   ResumeFrames.bottom sp_land h
 
 example {sp_start sp_land : SurfPos} {nv : Nat}
-    (h : ResumeFrames (ExplValueLine sp_start nv) [] sp_land) :
-    ExplValueLine sp_start nv sp_land := h.close
+    (h : ResumeFrames (ExplValueLine dF sp_start nv) [] sp_land) :
+    ExplValueLine dF sp_start nv sp_land := h.close
 
 example {sp_start sp_land : SurfPos} {_k nv : Nat} {_ks : List FrameLevel}
-    (_h : ExplValueLine sp_start nv sp_land) : True := by
+    (_h : ExplValueLine dF sp_start nv sp_land) : True := by
   fail_if_success
-    have : ResumeFrames (ExplValueLine sp_start nv) (_k :: _ks) sp_land :=
+    have : ResumeFrames (ExplValueLine dF sp_start nv) (_k :: _ks) sp_land :=
       ResumeFrames.bottom sp_land _h
   trivial
 
@@ -2396,13 +2398,13 @@ this one moves the list unchanged: -/
 
 example {sp_start sp_scan sp_land sp_key sp_scan' : SurfPos} {n k nv : Nat} {ks : List FrameLevel}
     (closeFV : ∀ sp_mid : SurfPos, SBlockNode (n + 1) .blockIn sp_scan sp_mid →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_mid)
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_mid)
     (hnk : n < k) (h_ssl : SSLComments sp_scan sp_land)
     (h_ind : SIndent k sp_land sp_key) (h_dash : GLit '-' sp_key sp_scan')
     (h_gnot : GNot SNsChar sp_scan') :
     ∀ sp_mid : SurfPos, SBlockIndented k .blockIn sp_scan' sp_mid →
       ∀ sp_end : SurfPos, SCompactSeqTail k sp_mid sp_end →
-        ResumeFrames (ExplValueLine sp_start nv) ks sp_end :=
+        ResumeFrames (ExplValueLine dF sp_start nv) ks sp_end :=
   fun _ h_indented sp_end h_tail =>
     closeFV sp_end (nestedBlockSeq hnk h_ssl
       (L4YAML.Proofs.NodeProduction.SBlockSeqEntries_of_compactTail
@@ -2478,10 +2480,10 @@ example {sp_start sp_node : SurfPos} {n ne k nv : Nat} {ks : List FrameLevel}
     (hne : n = ne + 1) (hk : n = k + 1)
     (r : ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →
       ∀ sp_end : SurfPos, SCompactSeqTail ne sp_m sp_end →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_end) :
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_end) :
     ∀ sp_m : SurfPos, SBlockNode (k + 1) .blockIn sp_node sp_m →
       ∀ sp_end : SurfPos, SCompactSeqTail k sp_m sp_end →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_end := by
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_end := by
   obtain rfl : ne = k := by omega
   subst hk
   exact r
@@ -2491,11 +2493,11 @@ example {sp_start sp_node : SurfPos} {n ne k nv : Nat} {ks : List FrameLevel}
 example {sp_start sp_node : SurfPos} {n ne _k nv : Nat} {ks : List FrameLevel}
     (_r : ∀ sp_m : SurfPos, SBlockNode n .blockIn sp_node sp_m →
       ∀ sp_end : SurfPos, SCompactSeqTail ne sp_m sp_end →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_end) : True := by
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_end) : True := by
   fail_if_success
     have : ∀ sp_m : SurfPos, SBlockNode (_k + 1) .blockIn sp_node sp_m →
         ∀ sp_end : SurfPos, SCompactSeqTail _k sp_m sp_end →
-        ResumeFrames (ExplValueLine sp_start nv) ks sp_end := _r
+        ResumeFrames (ExplValueLine dF sp_start nv) ks sp_end := _r
   trivial
 
 /-! **§18.2 — the fold**, which is the stream face's verbatim: the props run's
@@ -2505,12 +2507,12 @@ all that differs. -/
 example {sp_start sp_node sp_scan' : SurfPos} {k nv : Nat} {ks : List FrameLevel}
     (closeFEV : ∀ sp_m : SurfPos, SBlockNode (k + 1) .blockIn sp_node sp_m →
       ∀ sp_end : SurfPos, SCompactSeqTail k sp_m sp_end →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_end)
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_end)
     (h_nodeAt : ∀ sp_mid : SurfPos, SSLComments sp_scan' sp_mid →
       SBlockNode (k + 1) .blockIn sp_node sp_mid) :
     ∀ sp_mid : SurfPos, SSLComments sp_scan' sp_mid →
       ∀ sp_end : SurfPos, SCompactSeqTail k sp_mid sp_end →
-        ResumeFrames (ExplValueLine sp_start nv) ks sp_end :=
+        ResumeFrames (ExplValueLine dF sp_start nv) ks sp_end :=
   fun sp_mid h_ssl sp_end h_tail => closeFEV sp_mid (h_nodeAt sp_mid h_ssl) sp_end h_tail
 
 /-! **§18.3 — and the stream-bottomed entry face cannot stand in for it**, which
@@ -2519,13 +2521,13 @@ is why relaying `h_closeFE` through the same fold was never the answer: -/
 example {sp_start sp_node sp_scan' : SurfPos} {k _nv : Nat} {ks : List FrameLevel}
     (_closeFE : ∀ sp_m : SurfPos, SBlockNode (k + 1) .blockIn sp_node sp_m →
       ∀ sp_end : SurfPos, SCompactSeqTail k sp_m sp_end →
-      ResumeFrames (SLYamlStream sp_start) ks sp_end)
+      ResumeFrames (DocStream dF sp_start) ks sp_end)
     (_h_nodeAt : ∀ sp_mid : SurfPos, SSLComments sp_scan' sp_mid →
       SBlockNode (k + 1) .blockIn sp_node sp_mid) : True := by
   fail_if_success
     have : ∀ sp_mid : SurfPos, SSLComments sp_scan' sp_mid →
         ∀ sp_end : SurfPos, SCompactSeqTail k sp_mid sp_end →
-          ResumeFrames (ExplValueLine sp_start _nv) ks sp_end :=
+          ResumeFrames (ExplValueLine dF sp_start _nv) ks sp_end :=
       fun sp_mid h_ssl sp_end h_tail => _closeFE sp_mid (_h_nodeAt sp_mid h_ssl) sp_end h_tail
   trivial
 
@@ -2600,11 +2602,11 @@ example {sp_start sp_scan : SurfPos} {n nv : Nat}
       ∀ sp_e : SurfPos, SCompactSeqTail n sp_m sp_e →
       ∀ sp_i sp_c : SurfPos, SIndent nv sp_e sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) :
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_v) :
     ∃ (nv : Nat) (ks : List FrameLevel),
       ∀ sp_mid : SurfPos, SBlockIndented n .blockIn sp_scan sp_mid →
       ∀ sp_end : SurfPos, SCompactSeqTail n sp_mid sp_end →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_end :=
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_end :=
   ⟨nv, [], fun sp_mid h_bi sp_end h_tail =>
     ResumeFrames.bottom sp_end (kslot sp_mid h_bi sp_end h_tail)⟩
 
@@ -2616,10 +2618,10 @@ example {sp_start sp_scan : SurfPos} {ns : List Nat} {nv : Nat} (hmem : nv ∈ n
     (vpack : ∀ nv ∈ ns, ∀ sp_mid sp_i sp_c : SurfPos, SSLComments sp_scan sp_mid →
       SIndent nv sp_mid sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) :
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_v) :
     ∃ (nv : Nat) (ks : List FrameLevel),
       ∀ sp_mid : SurfPos, SSLComments sp_scan sp_mid →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_mid :=
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_mid :=
   ⟨nv, [], fun sp_mid h_ssl =>
     ResumeFrames.bottom sp_mid
       (fun sp_i sp_c h_iv h_lit sp_v h_sbi =>
@@ -2635,10 +2637,10 @@ The POSITIVE CONTROL first: a stack that names the landing width pops to
 exactly the shape `indicator_open_map`'s `h_resV_land` asks for. -/
 
 example {sp_start sp_mid : SurfPos} {nv k : Nat}
-    (fV : ResumeFrames (ExplValueLine sp_start nv) [FrameLevel.map k] sp_mid) :
+    (fV : ResumeFrames (ExplValueLine dF sp_start nv) [FrameLevel.map k] sp_mid) :
     ∃ (nv : Nat) (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ k) ∧
       ∀ sp_end : SurfPos, SCompactMapTail k sp_mid sp_end →
-        ResumeFrames (ExplValueLine sp_start nv) ks sp_end :=
+        ResumeFrames (ExplValueLine dF sp_start nv) ks sp_end :=
   match fV.resumeAt (List.mem_singleton.mpr rfl) with
   | ⟨ks', h_w, cont⟩ => ⟨nv, ks', h_w.le, cont⟩
 
@@ -2649,13 +2651,13 @@ outcome, and the two spends are the only eliminators a value-line stack has in
 this file (every other reader relays it verbatim into the next park). -/
 
 example {sp_start sp_mid : SurfPos} {nv _k : Nat}
-    (_fV : ResumeFrames (ExplValueLine sp_start nv) [] sp_mid) : True := by
+    (_fV : ResumeFrames (ExplValueLine dF sp_start nv) [] sp_mid) : True := by
   fail_if_success
     exact (⟨nv, [], fun _ h => absurd h (by simp),
       fun sp_end _h_tail => ResumeFrames.bottom sp_end _fV.close⟩ :
       ∃ (nv : Nat) (ks : List FrameLevel), (∀ fr ∈ ks, fr.width < _k) ∧
         ∀ sp_end : SurfPos, SCompactMapTail _k sp_mid sp_end →
-          ResumeFrames (ExplValueLine sp_start nv) ks sp_end)
+          ResumeFrames (ExplValueLine dF sp_start nv) ks sp_end)
   trivial
 
 /-! **§19.3 — the one payment that carries something.**  The nested compact `-`
@@ -2670,10 +2672,10 @@ example {sp_start sp_scan sp_sc sp_scan' : SurfPos} {n m nv : Nat} {ks : List Fr
     (h_dash2 : GLit '-' sp_sc sp_scan') (h_gnot2 : GNot SNsChar sp_scan')
     (closeFV : ∀ sp_mid : SurfPos, SBlockIndented n .blockIn sp_scan sp_mid →
       ∀ sp_end : SurfPos, SCompactSeqTail n sp_mid sp_end →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_end) :
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_end) :
     ∀ sp_m : SurfPos, SBlockIndented (n + 1 + m) .blockIn sp_scan' sp_m →
       ∀ sp_e : SurfPos, SCompactSeqTail (n + 1 + m) sp_m sp_e →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_e :=
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_e :=
   fun sp_m h_bi sp_e h_tail =>
     closeFV sp_e
       (SBlockIndented.compactSeq n .blockIn m sp_scan sp_sc sp_e h_ind
@@ -2689,11 +2691,11 @@ example {sp_start sp_scan sp_sc sp_scan' : SurfPos} {n m _nv : Nat} {ks : List F
     (_h_dash2 : GLit '-' sp_sc sp_scan') (_h_gnot2 : GNot SNsChar sp_scan')
     (_closeF : ∀ sp_mid : SurfPos, SBlockIndented n .blockIn sp_scan sp_mid →
       ∀ sp_end : SurfPos, SCompactSeqTail n sp_mid sp_end →
-      ResumeFrames (SLYamlStream sp_start) ks sp_end) : True := by
+      ResumeFrames (DocStream dF sp_start) ks sp_end) : True := by
   fail_if_success
     have : ∀ sp_m : SurfPos, SBlockIndented (n + 1 + m) .blockIn sp_scan' sp_m →
         ∀ sp_e : SurfPos, SCompactSeqTail (n + 1 + m) sp_m sp_e →
-        ResumeFrames (ExplValueLine sp_start _nv) ks sp_e :=
+        ResumeFrames (ExplValueLine dF sp_start _nv) ks sp_e :=
       fun sp_m h_bi sp_e h_tail =>
         _closeF sp_e
           (SBlockIndented.compactSeq n .blockIn m sp_scan sp_sc sp_e _h_ind
@@ -2772,10 +2774,10 @@ bottom, and no amount of it is the value line. -/
 
 example {sp_start sp_scan : SurfPos} {_nv : Nat} {ks : List FrameLevel}
     (_fS : ∀ sp_m : SurfPos, SSLComments sp_scan sp_m →
-      ResumeFrames (SLYamlStream sp_start) ks sp_m) : True := by
+      ResumeFrames (DocStream dF sp_start) ks sp_m) : True := by
   fail_if_success
     have : ∀ sp_m : SurfPos, SSLComments sp_scan sp_m →
-        ResumeFrames (ExplValueLine sp_start _nv) ks sp_m :=
+        ResumeFrames (ExplValueLine dF sp_start _nv) ks sp_m :=
       _fS
   trivial
 
@@ -2788,11 +2790,11 @@ keyed entry. -/
 example {sp_start sp_mid sp_key : SurfPos} {nv w : Nat} {ks : List FrameLevel}
     (hmem : FrameLevel.map w ∈ ks)
     (h_ind : SIndent w sp_mid sp_key)
-    (fV : ResumeFrames (ExplValueLine sp_start nv) ks sp_mid) :
+    (fV : ResumeFrames (ExplValueLine dF sp_start nv) ks sp_mid) :
     ∃ (nv : Nat) (ks' : List FrameLevel), (∀ fr ∈ ks', fr.width ≤ w) ∧
       ∀ sp_v : SurfPos, SBlockMapEntry w sp_key sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail w sp_v sp_e →
-      ResumeFrames (ExplValueLine sp_start nv) ks' sp_e :=
+      ResumeFrames (ExplValueLine dF sp_start nv) ks' sp_e :=
   match fV.resumeAt hmem with
   | ⟨ks', h_w, cont⟩ => ⟨nv, ks', h_w.le, resumeMapRouteF h_ind cont⟩
 
@@ -2806,13 +2808,13 @@ one is paid at the stack the park was holding. -/
 example {sp_start sp_mid sp_key : SurfPos} {nv w : Nat} {ks : List FrameLevel}
     (hmem : FrameLevel.map w ∈ ks)
     (h_ind : SIndent w sp_mid sp_key)
-    (fV : ResumeFrames (ExplValueLine sp_start nv) ks sp_mid) :
+    (fV : ResumeFrames (ExplValueLine dF sp_start nv) ks sp_mid) :
     ∃ ns : List Nat, ∀ nv ∈ ns,
       ∀ sp_v : SurfPos, SBlockMapEntry w sp_key sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail w sp_v sp_e →
       ∀ sp_i sp_c : SurfPos, SIndent nv sp_e sp_i → GLit ':' sp_i sp_c →
       ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w :=
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_w :=
   match fV.resumeAt hmem with
   | ⟨_ks', _, cont⟩ =>
       ⟨[nv], frameChainOne (a := nv)
@@ -2826,11 +2828,11 @@ premise and not a re-reading of the old one: -/
 example {sp_start sp_mid sp_key : SurfPos} {_nv w : Nat} {ks' : List FrameLevel}
     (_h_ind : SIndent w sp_mid sp_key)
     (_cont : ∀ sp_e : SurfPos, SCompactMapTail w sp_mid sp_e →
-      ResumeFrames (SLYamlStream sp_start) ks' sp_e) : True := by
+      ResumeFrames (DocStream dF sp_start) ks' sp_e) : True := by
   fail_if_success
     have : ∀ sp_v : SurfPos, SBlockMapEntry w sp_key sp_v →
         ∀ sp_e : SurfPos, SCompactMapTail w sp_v sp_e →
-        ExplValueLine sp_start _nv sp_e :=
+        ExplValueLine dF sp_start _nv sp_e :=
       fun sp_v h_entry sp_e h_tail =>
         (resumeMapRouteF _h_ind _cont sp_v h_entry sp_e h_tail).close
   trivial
@@ -2903,12 +2905,12 @@ were one constructor slot away.  `compactMapRoute` was filling
 `SCompactMap.mk`'s tail with `nil`: -/
 
 example {sp_start sp_entry sp_key : SurfPos} {nc w : Nat} {cc : YamlContext}
-    (h_close : ∀ sp, SBlockIndented nc cc sp_entry sp → SLYamlStream sp_start sp)
+    (h_close : ∀ sp, SBlockIndented nc cc sp_entry sp → DocStream dF sp_start sp)
     (h_ind : SIndent w sp_entry sp_key) :
     ∃ ks : List FrameLevel, (∀ fr ∈ ks, fr.width < nc + 1 + w) ∧
       ∀ sp_v : SurfPos, SBlockMapEntry (nc + 1 + w) sp_key sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail (nc + 1 + w) sp_v sp_e →
-      ResumeFrames (SLYamlStream sp_start) ks sp_e :=
+      ResumeFrames (DocStream dF sp_start) ks sp_e :=
   ⟨[], fun _ h => absurd h (List.not_mem_nil), compactMapRouteF h_close h_ind⟩
 
 /-! …and `valueMapRoute` was filling `[187] l+block-mapping` with
@@ -2918,13 +2920,13 @@ its tail together: -/
 
 example {sp_start sp_scan sp_land sp_key : SurfPos} {n w : Nat}
     (hnw : n ≤ w)
-    (h_node : ∀ sp, SBlockNode n .blockIn sp_scan sp → SLYamlStream sp_start sp)
+    (h_node : ∀ sp, SBlockNode n .blockIn sp_scan sp → DocStream dF sp_start sp)
     (h_ssl : SSLComments sp_scan sp_land)
     (h_ind : SIndent w sp_land sp_key) :
     ∃ ks : List FrameLevel, (∀ fr ∈ ks, fr.width < w) ∧
       ∀ sp_v : SurfPos, SBlockMapEntry w sp_key sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail w sp_v sp_e →
-      ResumeFrames (SLYamlStream sp_start) ks sp_e :=
+      ResumeFrames (DocStream dF sp_start) ks sp_e :=
   ⟨[], fun _ h => absurd h (List.not_mem_nil), valueMapRouteF hnw h_node h_ssl h_ind⟩
 
 /-! **§21.2 — and the closed routes cannot stand in for them**, which is what
@@ -2934,13 +2936,13 @@ TAIL, and there is no term from the one to the other: -/
 
 example {sp_start sp_scan sp_land sp_key : SurfPos} {n w : Nat}
     (_hnw : n ≤ w)
-    (_h_node : ∀ sp, SBlockNode n .blockIn sp_scan sp → SLYamlStream sp_start sp)
+    (_h_node : ∀ sp, SBlockNode n .blockIn sp_scan sp → DocStream dF sp_start sp)
     (_h_ssl : SSLComments sp_scan sp_land)
     (_h_ind : SIndent w sp_land sp_key) : True := by
   fail_if_success
     have : ∀ sp_v : SurfPos, SBlockMapEntry w sp_key sp_v →
         ∀ sp_e : SurfPos, SCompactMapTail w sp_v sp_e →
-        ResumeFrames (SLYamlStream sp_start) [] sp_e :=
+        ResumeFrames (DocStream dF sp_start) [] sp_e :=
       fun sp_v h_entry sp_e _h_tail =>
         ResumeFrames.bottom sp_e (valueMapRoute _hnw _h_node _h_ssl _h_ind sp_v h_entry)
   trivial
@@ -2966,12 +2968,12 @@ example {sp_start sp_entry sp_key : SurfPos} {nc w nv : Nat} {cc : YamlContext}
     (pair : ∀ sp, SBlockIndented nc cc sp_entry sp →
       ∀ sp_i sp_c : SurfPos, SIndent nv sp sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v)
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_v)
     (h_ind : SIndent w sp_entry sp_key) :
     ∃ (nv : Nat) (ks : List FrameLevel), (∀ fr ∈ ks, fr.width < nc + 1 + w) ∧
       ∀ sp_v : SurfPos, SBlockMapEntry (nc + 1 + w) sp_key sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail (nc + 1 + w) sp_v sp_e →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_e :=
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_e :=
   ⟨nv, [], fun _ h => absurd h (List.not_mem_nil),
     fun sp_v h_entry sp_e h_tail =>
       ResumeFrames.bottom sp_e
@@ -3038,7 +3040,7 @@ example {sp_start sp_key : SurfPos} {k : Nat} :
     ∃ (nvs : List Nat) (ks : List FrameLevel), (∀ fr ∈ ks, fr.width < k) ∧
       ∀ nv ∈ nvs, ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v →
         ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
-        ResumeFrames (ExplValueLine sp_start nv) ks sp_e :=
+        ResumeFrames (ExplValueLine dF sp_start nv) ks sp_e :=
   ⟨[], [], fun _ h => absurd h (List.not_mem_nil), fun _ h => absurd h (List.not_mem_nil)⟩
 
 /-! That term takes no hypothesis, names no route and holds for every `k`,
@@ -3087,11 +3089,11 @@ example {sp_start sp_scan sp_key : SurfPos} {nc w : Nat} {cc : YamlContext}
       ∀ sp, SBlockIndented nc cc sp_scan sp →
       ∀ sp_i sp_c : SurfPos, SIndent nv sp sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) :
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_v) :
     ∃ (nv : Nat) (ks : List FrameLevel), (∀ fr ∈ ks, fr.width < nc + 1 + w) ∧
       ∀ sp_v : SurfPos, SBlockMapEntry (nc + 1 + w) sp_key sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail (nc + 1 + w) sp_v sp_e →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_e := by
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_e := by
   obtain ⟨nv0, ns, pair⟩ := chain
   exact ⟨nv0, [], fun _ h => absurd h (List.not_mem_nil),
     fun sp_v h_entry sp_e h_tail =>
@@ -3112,12 +3114,12 @@ example {sp_start sp_scan sp_key : SurfPos} {nc w : Nat} {cc : YamlContext}
       ∀ sp, SBlockIndented nc cc sp_scan sp →
       ∀ sp_i sp_c : SurfPos, SIndent nv sp sp_i → GLit ':' sp_i sp_c →
       ∀ sp_v : SurfPos, SBlockIndented nv .blockOut sp_c sp_v →
-      ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_v) : True := by
+      ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_v) : True := by
   fail_if_success
     have : ∃ (nvs ks : List FrameLevel), (∀ fr ∈ ks, fr.width < nc + 1 + w) ∧
         ∀ nv ∈ nvs, ∀ sp_v : SurfPos, SBlockMapEntry (nc + 1 + w) sp_key sp_v →
         ∀ sp_e : SurfPos, SCompactMapTail (nc + 1 + w) sp_v sp_e →
-        ResumeFrames (ExplValueLine sp_start nv) ks sp_e := by
+        ResumeFrames (ExplValueLine dF sp_start nv) ks sp_e := by
       obtain ⟨nv0, ns, pair⟩ := _chain
       exact ⟨nv0 :: ns, [], fun _ h => absurd h (List.not_mem_nil),
         fun nv hmem sp_v h_entry sp_e h_tail =>
@@ -3263,7 +3265,7 @@ end Item204
 
 /-! ### §23.4  The price, derived by the COMPILER
 
-The carrier was added to `PendingNode.pendingBlock` and the module rebuilt; the
+The carrier was added to `PendingNodeF.pendingBlock` and the module rebuilt; the
 error list IS the producer census, and it is **7** — the same seven a grep for
 the constructor finds, which is the one direction §10 warns a literal census can
 still be trusted in (a constructor application cannot hide in a bound variable).
@@ -3311,7 +3313,7 @@ libyaml refuses it; before, the stale register manufactured an acceptance. -/
 
 /-! ## §24  The error list is a census of ONE RING (item 205)
 
-Item 204 added the carrier to `PendingNode.pendingBlock`, rebuilt, and read the
+Item 204 added the carrier to `PendingNodeF.pendingBlock`, rebuilt, and read the
 price off the error list: **7 producers**, plus `pendingMapValue.h_vslot`'s six
 — "≤ 13".  That number is correct about what it counts and wrong about what it
 was used for.  It counts the sites that must SUPPLY the field.  It does not
@@ -3470,7 +3472,7 @@ example {sc : ScannerState} {sp_start sp_X sp_scan' : SurfPos}
     (h_live0 : sc.simpleKeyAllowed = true ∨ sc.simpleKey.possible = true)
     (h_gate : sc.col ≠ 0 → ¬(Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#')) :
     PendingNode sc false sp_start sp_X sp_scan' :=
-  PendingNode.pendingFlow sp_start sp_X sp_scan' h_stream h_arm h_nodir h_nic0 h_live0
+  PendingNodeF.pendingFlow sp_start sp_X sp_scan' h_stream h_arm h_nodir h_nic0 h_live0
     ⟨sp_scan', GStar.nil _, fun _ => h_gate⟩
 
 end Item205
@@ -3494,7 +3496,7 @@ compact fill off an open `?` slot — the one producer this item did NOT pay. -/
 third ring, because that ring re-enters `block_dispatch_deferred` itself.  It
 recorded the re-entry as the price.  The re-entry is real; the price was not.
 
-`PendingNode.pendingFlow` now carries item 154's flag
+`PendingNodeF.pendingFlow` now carries item 154's flag
 (`sp_scan.col = 0 → sc.needIndentCheck = true`), REQUIRED rather than optional,
 and all ELEVEN of the escape's application sites pay it (**NINE since item
 209**, which refuted `_stamp_compact`'s class and deleted the wrapper — its two
@@ -3725,7 +3727,7 @@ example {sc : ScannerState} {sp_start sp_block sp_scan : SurfPos}
     (h_noek : sc.explicitKeyLine = none)
     (h_next : sc.inFlow = false → NextIsSep sc) (h_ntop : sc.currentIndent < 0) :
     PendingNode sc false sp_start sp_block sp_scan :=
-  PendingNode.pendingDocEnd (h_next := h_next) (h_offer := h_offer) (h_ntop := h_ntop) sp_start sp_block sp_scan h_line h_marker h_arm
+  PendingNodeF.pendingDocEnd (h_next := h_next) (h_offer := h_offer) (h_ntop := h_ntop) sp_start sp_block sp_scan h_line h_marker h_arm
     (nic0_of_col_pos (by rw [scDocumentEnd_col h_marker]; omega)) h_noek
 
 /-- …and the `---` park, whose marker its producers hold but the constructor
@@ -4338,7 +4340,7 @@ signature, leaving its arity alone, and the body stops compiling at **9** sites
 that carry it (3 / 2 / 4).  Nothing here is a premise its consumer does not
 read, which is item 197's rule asked of a premise instead of a field.
 
-**And `PendingNode.nic0` is spent nowhere in production.**  Item 207 built the
+**And `PendingNodeF.nic0` is spent nowhere in production.**  Item 207 built the
 reader so that `dash_landing_floor` would be "spendable at a block landing
 without asking which park it is standing off"; the capability is real and §26.2
 exercises it, but the landing never takes the saving, because its case split is

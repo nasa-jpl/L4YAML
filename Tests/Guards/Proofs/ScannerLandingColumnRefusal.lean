@@ -47,6 +47,8 @@ The check stands aside on four readings and fires on their conjunction.  The
 stack one is the landing's COLUMN: an open block collection does not by itself
 excuse the landing, its own level does. -/
 
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 /-- Inside a flow collection there is no document boundary to police. -/
 example (s : ScannerState) (h : s.inFlow = true) :
     scanNextToken_checkBareDocument s = .ok () := by
@@ -309,10 +311,11 @@ example {sc s_prep : ScannerState} {c : Char}
 example {sp_start sp_land sp_key : SurfPos} {k : Nat}
     (hcol0 : sp_land.col = 0)
     (h_stream : SLYamlStream sp_start sp_land)
-    (h_ind : SIndent k sp_land sp_key) :
-    ∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v :=
+    (h_ind : SIndent k sp_land sp_key)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
+    ∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v :=
   rootMapRoute_or_refused (sc := ScannerState.mk' "") (s_prep := ScannerState.mk' "")
-    (c := 'x') (Or.inr trivial) hcol0 h_stream h_ind
+    (c := 'x') (Or.inr trivial) hcol0 h_stream h_ind h_free
 
 /-! ## §6  The dedent exemption, paid
 
