@@ -1041,15 +1041,15 @@ lemma BodyTail.blank {n k : Nat} {s s₁ s₂ s' : SurfPos} (hk : k ≤ n) (hind
   have he := blank_toSLEmpty hk hind hb
   match ht with
   | .blanks _ s₃ s₄ _ hes htc hi => .blanks s s₃ s₄ s' (.cons _ _ _ he hes) htc hi
-  | .text _ t₁ t₂ s₃ s₄ _ (.mk _ sm _ (.mk _ _ sm₁ _ hemp hseq) hnext) hbr hes htc hi =>
+  | .text _ t₁ t₂ s₃ s₄ _ (.mk _ sm _ (.mk _ _ sm₁ _ hemp hseq hst) hnext) hbr hes htc hi =>
     .text s t₁ t₂ s₃ s₄ s'
-      (.mk _ sm _ (.mk n _ sm₁ _ (.cons _ _ _ he hemp) hseq) hnext) hbr hes htc hi
+      (.mk _ sm _ (.mk n _ sm₁ _ (.cons _ _ _ he hemp) hseq hst) hnext) hbr hes htc hi
 
 lemma BodyTail.content {n : Nat} {s s₁ s₂ s₃ s' : SurfPos} (hind : SIndent n s s₁)
     (hrun : GPlus (GChar LineCharOk) s₁ s₂) (hb : SBBreakOk s₂ s₃) (ht : BodyTail n s₃ s') :
     BodyTail n s s' :=
   have htext : SLNbLiteralText n s s₂ :=
-    .mk n s s s₂ (.nil s) (.mk s s₁ s₂ hind (GPlus_lineChar_toNb hrun))
+    .mk n s s s₂ (.nil s) (.mk s s₁ s₂ hind (GPlus_lineChar_toNb hrun)) (gnot_nbChar_of_break hb.toSBBreak)
   match ht with
   | .blanks _ s₄ s₅ _ hes htc hi =>
     .text s s₂ s₃ s₄ s₅ s' (.mk s s₂ s₂ htext (.nil s₂)) (.some _ _ hb.toSBBreak) hes htc hi
@@ -1060,9 +1060,9 @@ lemma BodyTail.content {n : Nat} {s s₁ s₂ s₃ s' : SurfPos} (hind : SIndent
 
 /-- A non-empty content line with no break after it (EOF or a bad character). -/
 lemma lineRunPlus_toBodyTail {n : Nat} {s s₁ s' : SurfPos} (hind : SIndent n s s₁)
-    (hrun : GPlus (GChar LineCharOk) s₁ s') : BodyTail n s s' :=
+    (hrun : GPlus (GChar LineCharOk) s₁ s') (hstop : GNot SNbChar s') : BodyTail n s s' :=
   .text s s' s' s' s' s'
-    (.mk s s' s' (.mk n s s s' (.nil s) (.mk s s₁ s' hind (GPlus_lineChar_toNb hrun))) (.nil s'))
+    (.mk s s' s' (.mk n s s s' (.nil s) (.mk s s₁ s' hind (GPlus_lineChar_toNb hrun)) hstop) (.nil s'))
     (.none s') (.nil s') (.none s') (.none s')
 
 /-- A possibly empty line run at end of input: the empty run is `[173]`'s EOF-only
@@ -1072,7 +1072,7 @@ lemma lineRun_toBodyTail {n : Nat} {s s₁ s' : SurfPos} (hind : SIndent n s s�
   match hrun with
   | .nil _ =>
     .blanks s s s s₁ (.nil s) (.none s) (.some _ _ ⟨SIndentLe_of_le hind (Nat.le_refl n), hend⟩)
-  | .cons _ sm _ hstep hrest => lineRunPlus_toBodyTail hind (.mk _ sm _ hstep hrest)
+  | .cons _ sm _ hstep hrest => lineRunPlus_toBodyTail hind (.mk _ sm _ hstep hrest) (gnot_nbChar_of_nil hend)
 
 lemma BlockStopOk.toBodyTail {n : Nat} {s s' : SurfPos} (h : BlockStopOk n s s') :
     BodyTail n s s' :=
@@ -1081,7 +1081,13 @@ lemma BlockStopOk.toBodyTail {n : Nat} {s s' : SurfPos} (h : BlockStopOk n s s')
     .blanks s s s s' (.nil s) (.none s) (.some _ _ ⟨SIndentLe_of_le hind (Nat.le_of_lt hk), hend⟩)
   | .eofLine _ _ _ _ hind hrun hend => lineRun_toBodyTail hind hrun hend
   | .outdent _ _ _ _ _ _ _ _ _ _ _ => .blanks s s s s (.nil s) (.none s) (.none s)
-  | .badChar _ _ _ _ _ hind hrun _ _ _ => lineRunPlus_toBodyTail hind hrun
+  | .badChar _ _ _ c _ hind hrun hhd hnb hbad =>
+    lineRunPlus_toBodyTail hind hrun (fun z hz => by
+      cases hz with
+      | mk _ _ _ hp =>
+        simp only [List.head?_cons, Option.some.injEq] at hhd
+        subst hhd
+        exact hbad ⟨hnb, (isPrintable_iff _).mpr hp.2.1, hp.2.2⟩)
   | .docMarker _ _ _ => .blanks s s s s (.nil s) (.none s) (.none s)
 
 /-- `BlockBodyOk n` is a sub-relation of `[173] l-literal-content(n)` (and so of `[176]`

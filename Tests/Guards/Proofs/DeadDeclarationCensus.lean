@@ -422,7 +422,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `structural_of_directive`, `IndicatorStep.char`, `not_flow_of_block`, `framesColonGap_of_sides`,
 -- `scanTraceGap_of_sides`: population +39 (thm +18, def +16), unreached +39, A-campaign +39; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14961 thm=10849 def=2701 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6591 thm=4708 A-campaign=1748 A-orphan=88 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
+  "population=14963 thm=10851 def=2701 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6591 thm=4708 A-campaign=1748 A-orphan=88 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
