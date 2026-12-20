@@ -242,6 +242,7 @@ lemma scanNextToken_flow_close_seq_outermost_ext (s : ScannerState)
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_inputEnd s)
       h_ad_col
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_indents s)
+      (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_line s)
   have h_ad_kind : s_ad.flowStack.back? = some true := by
     have h_ad_fs : s_ad.flowStack = s.flowStack := by
       simp only [s_ad]; split <;> exact saveSimpleKey_preserves_flowStack s
@@ -269,7 +270,7 @@ lemma scanNextToken_flow_close_seq_outermost_ext (s : ScannerState)
       have ⟨_, h_lt⟩ := peek_of_chars_cons s_ad ']' [] s_ad.col h_ad_corr
       exact advance_non_newline_corr (s_ad.emit .flowSequenceEnd) ']' []
         ⟨h_ad_corr.chars_from, h_ad_corr.col_eq, h_ad_corr.end_eq,
-         h_ad_corr.input_prefix, h_ad_corr.indent_cols_nonneg⟩
+         h_ad_corr.input_prefix, h_ad_corr.indent_cols_nonneg, h_ad_corr.line_col⟩
         (show (s_ad.emit .flowSequenceEnd).offset < (s_ad.emit .flowSequenceEnd).inputEnd from h_lt)
         (by decide) (by decide))
   -- Indents preservation: s'.indents = s.indents
@@ -341,6 +342,7 @@ lemma scanNextToken_flow_close_mapping_outermost_ext (s : ScannerState)
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_inputEnd s)
       h_ad_col
       (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_indents s)
+      (by simp only [s_ad]; split <;> exact saveSimpleKey_preserves_line s)
   have h_ad_kind : s_ad.flowStack.back? = some false := by
     have h_ad_fs : s_ad.flowStack = s.flowStack := by
       simp only [s_ad]; split <;> exact saveSimpleKey_preserves_flowStack s
@@ -368,7 +370,7 @@ lemma scanNextToken_flow_close_mapping_outermost_ext (s : ScannerState)
       have ⟨_, h_lt⟩ := peek_of_chars_cons s_ad '}' [] s_ad.col h_ad_corr
       exact advance_non_newline_corr (s_ad.emit .flowMappingEnd) '}' []
         ⟨h_ad_corr.chars_from, h_ad_corr.col_eq, h_ad_corr.end_eq,
-         h_ad_corr.input_prefix, h_ad_corr.indent_cols_nonneg⟩
+         h_ad_corr.input_prefix, h_ad_corr.indent_cols_nonneg, h_ad_corr.line_col⟩
         (show (s_ad.emit .flowMappingEnd).offset < (s_ad.emit .flowMappingEnd).inputEnd from h_lt)
         (by decide) (by decide))
   -- Indents preservation: s'.indents = s.indents

@@ -189,7 +189,7 @@ lemma go_append_streamEnd (l : List (Positioned YamlToken)) (p : Positioned Yaml
     intro pending
     simp only [List.cons_append, go]
     split
-    · split <;> simp [ih]
+    · simp [ih]
     · simp [ih]
     · split <;> simp [ih]
 
@@ -257,7 +257,7 @@ lemma dispatchContent_anchor_trace (s : ScannerState) (sp : SurfPos)
       obtain ⟨sp', name, htok, hcorr', hA, _⟩ :=
         scanAnchorOrAlias_trace s sp true hcorr (by simpa using hpeek) s_a h_fn
       exact ⟨sp', name, by simpa using htok,
-        ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩,
+        ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩,
         hA rfl⟩
   · exact absurd (by decide : ('&' == '&') = true) (by assumption)
 
@@ -346,7 +346,7 @@ lemma dispatchContent_doubleQuoted_trace (s : ScannerState) (sp : SurfPos)
       rcases this with rfl | rfl
       · exact hcorr'
       · exact ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix,
-          hcorr'.indent_cols_nonneg⟩
+          hcorr'.indent_cols_nonneg, hcorr'.line_col⟩
 
 /-- The `'` arm of `scanNextToken_dispatchContent` is `scanSingleQuoted_trace`. -/
 lemma dispatchContent_singleQuoted_trace (s : ScannerState) (sp : SurfPos)
@@ -376,7 +376,7 @@ lemma dispatchContent_singleQuoted_trace (s : ScannerState) (sp : SurfPos)
       rcases this with rfl | rfl
       · exact hcorr'
       · exact ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix,
-          hcorr'.indent_cols_nonneg⟩
+          hcorr'.indent_cols_nonneg, hcorr'.line_col⟩
 
 end FlowBridgeConsumers
 

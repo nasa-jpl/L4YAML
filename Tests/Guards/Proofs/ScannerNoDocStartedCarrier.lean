@@ -6,6 +6,8 @@ public meta import L4YAML.Output.Events
 public import L4YAML.Output.EventsIx
 
 public meta import L4YAML.Output.EventsIx
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -155,7 +157,7 @@ example {sc : ScannerState} {sp_start sp : SurfPos}
     (h_ntop : sc.inFlow = false → sc.currentIndent < 0)
     (h_gate : sc.inFlow = false → sp.col ≠ 0 → ¬(Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#')) :
     PendingNode sc false sp_start sp sp :=
-  PendingNode.noPending sp_start sp h_col h_arm h_nodoc h_noek h_ntop h_gate
+  PendingNodeF.noPending sp_start sp h_col h_arm h_nodoc h_noek h_ntop h_gate
 
 -- The flow producers' payment is the refutation, from the one fact all
 -- seven sites hold: depth ≥ 1 makes the face's `inFlow = false` premise
@@ -181,7 +183,7 @@ example (input : String) :
     ∃ sp, GStar SLDocumentPrefix ⟨input.toList, 0⟩ sp ∧
           SLYamlStream ⟨input.toList, 0⟩ sp := by
   obtain ⟨sp, h_stream, -, -, h_prefix⟩ := initial_stream_and_prefix input
-  exact ⟨sp, h_prefix, h_stream⟩
+  exact ⟨sp, .cons _ _ _ h_prefix (.nil _), h_stream⟩
 
 /-! ## §4 The landing extension
 
@@ -213,15 +215,16 @@ example {sc : ScannerState} {sp_start sp sp_land sp_key : SurfPos} {k : Nat}
     (h_ssl : SSLComments sp sp_land)
     (hcol0 : sp_land.col = 0)
     (h_ind : SIndent k sp_land sp_key)
-    (h_col0 : sp.col = 0) :
-    (∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v) ∧
+    (h_col0 : sp.col = 0)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
+    (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) ∧
     (∀ sp_v, SBlockMapEntry k sp_key sp_v →
      ∀ sp_e, SCompactMapTail k sp_v sp_e →
-     ResumeFrames (SLYamlStream sp_start) [] sp_e) :=
+     ResumeFrames (DocStream dF sp_start) [] sp_e) :=
   ⟨nodocMapRoute hcol0
-      (ssl_comments_extend_prefixes (h_nodoc h_block) h_col0 h_ssl) h_ind,
+      (ssl_comments_extend_prefixes (h_nodoc h_block) h_col0 h_ssl) h_ind h_free,
    nodocMapRouteF hcol0
-      (ssl_comments_extend_prefixes (h_nodoc h_block) h_col0 h_ssl) h_ind⟩
+      (ssl_comments_extend_prefixes (h_nodoc h_block) h_col0 h_ssl) h_ind h_free⟩
 
 /-! ## §6 What this item does NOT close
 

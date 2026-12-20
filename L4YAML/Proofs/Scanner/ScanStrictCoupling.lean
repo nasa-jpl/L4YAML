@@ -6,6 +6,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import L4YAML.Proofs.Coupling.StructureCoupling
+public import L4YAML.Proofs.Scanner.ScannerCorrectness
 public import L4YAML.Proofs.Scanner.FlowAdjacency
 public import L4YAML.Proofs.Scanner.BlockScalarFlowGuard
 public import L4YAML.Proofs.Scanner.AliasTrailingContent
@@ -130,7 +131,7 @@ and ScalarCoupling. -/
 
 -- Structural dispatch: document markers and directives.
 lemma scanNextToken_dispatchStructural_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
-    (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState)
+    (hcorr : ScannerSurfCorr sc sp) (hpk : sc.peek? = some c) (s' : ScannerState)
     (hok : scanNextToken_dispatchStructural sc c = .ok (some s')) :
     ∃ sp', ScannerSurfCorr s' sp' := by
   unfold scanNextToken_dispatchStructural at hok
@@ -142,22 +143,28 @@ lemma scanNextToken_dispatchStructural_corr (sc : ScannerState) (sp : SurfPos) (
     · simp at hok
     · split at hok
       · have h := Except.ok.inj hok; injection h with h; subst h
-        exact scanDocumentStart_corr sc sp hcorr
+        exact scanDocumentStart_corr sc sp hcorr (by
+          obtain ⟨-, h0, h1, h2⟩ := atDocumentStart_decompose (sc := sc) (by simp_all)
+          rw [peekAt_of_corr hcorr] at h0 h1 h2
+          exact not_cr_take3 h0 h1 h2 (by decide))
       · split at hok
         · split at hok
           · simp at hok
           · have h := Except.ok.inj hok; injection h with h; subst h
-            exact scanDocumentEnd_corr sc sp hcorr _ ‹_›
+            exact scanDocumentEnd_corr sc sp hcorr (by
+              obtain ⟨-, h0, h1, h2⟩ := atDocumentEnd_decompose (sc := sc) (by simp_all)
+              rw [peekAt_of_corr hcorr] at h0 h1 h2
+              exact not_cr_take3 h0 h1 h2 (by decide)) _ ‹_›
         · split at hok
           · split at hok
             · simp at hok
             · have h := Except.ok.inj hok; injection h with h; subst h
-              exact scanDirective_corr sc sp hcorr _ ‹_›
+              exact scanDirective_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) _ ‹_›
           · simp at hok
 
 -- Flow indicator dispatch: [ ] { } ,
 lemma scanNextToken_dispatchFlowIndicators_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
-    (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState)
+    (hcorr : ScannerSurfCorr sc sp) (hpk : sc.peek? = some c) (s' : ScannerState)
     (hok : scanNextToken_dispatchFlowIndicators sc c = .ok (some s')) :
     ∃ sp', ScannerSurfCorr s' sp' := by
   unfold scanNextToken_dispatchFlowIndicators at hok
@@ -165,7 +172,7 @@ lemma scanNextToken_dispatchFlowIndicators_corr (sc : ScannerState) (sp : SurfPo
   simp only [bind, Except.bind, pure, Except.pure] at hok
   split at hok
   · have h := Except.ok.inj hok; injection h with h; subst h
-    exact scanFlowSequenceStart_corr sc sp hcorr
+    exact scanFlowSequenceStart_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true }))
   · split at hok
     · split at hok
       · simp at hok
@@ -174,10 +181,10 @@ lemma scanNextToken_dispatchFlowIndicators_corr (sc : ScannerState) (sp : SurfPo
         · split at hok
           · simp at hok
           · have h := Except.ok.inj hok; injection h with h; subst h
-            exact scanFlowSequenceEnd_corr sc sp hcorr
+            exact scanFlowSequenceEnd_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true }))
     · split at hok
       · have h := Except.ok.inj hok; injection h with h; subst h
-        exact scanFlowMappingStart_corr sc sp hcorr
+        exact scanFlowMappingStart_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true }))
       · split at hok
         · split at hok
           · simp at hok
@@ -186,19 +193,19 @@ lemma scanNextToken_dispatchFlowIndicators_corr (sc : ScannerState) (sp : SurfPo
             · split at hok
               · simp at hok
               · have h := Except.ok.inj hok; injection h with h; subst h
-                exact scanFlowMappingEnd_corr sc sp hcorr
+                exact scanFlowMappingEnd_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true }))
         · split at hok
           · split at hok
             · simp at hok
             · split at hok
               · simp at hok
               · have h := Except.ok.inj hok; injection h with h; subst h
-                exact scanFlowEntry_corr sc sp hcorr _ ‹_›
+                exact scanFlowEntry_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) _ ‹_›
           · simp at hok
 
 -- Block indicator dispatch: - ? :
 lemma scanNextToken_dispatchBlockIndicators_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
-    (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState)
+    (hcorr : ScannerSurfCorr sc sp) (hpk : sc.peek? = some c) (s' : ScannerState)
     (hok : scanNextToken_dispatchBlockIndicators sc c = .ok (some s')) :
     ∃ sp', ScannerSurfCorr s' sp' := by
   unfold scanNextToken_dispatchBlockIndicators at hok
@@ -207,22 +214,22 @@ lemma scanNextToken_dispatchBlockIndicators_corr (sc : ScannerState) (sp : SurfP
   · split at hok
     · simp at hok
     · have h := Except.ok.inj hok; injection h with h; subst h
-      exact scanBlockEntry_corr sc sp hcorr _ ‹_›
+      exact scanBlockEntry_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) _ ‹_›
   · split at hok
     · split at hok
       · simp at hok
       · have h := Except.ok.inj hok; injection h with h; subst h
-        exact scanKey_corr sc sp hcorr _ ‹_›
+        exact scanKey_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) _ ‹_›
     · split at hok
       · split at hok
         · simp at hok
         · have h := Except.ok.inj hok; injection h with h; subst h
-          exact scanValue_corr sc sp hcorr _ ‹_›
+          exact scanValue_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) _ ‹_›
       · simp at hok
 
 -- Content dispatch: & * ! | > " ' plain scalars.
 lemma scanNextToken_dispatchContent_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
-    (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState)
+    (hcorr : ScannerSurfCorr sc sp) (hpk : sc.peek? = some c) (s' : ScannerState)
     (hok : scanNextToken_dispatchContent sc c = .ok s') :
     ∃ sp', ScannerSurfCorr s' sp' := by
   unfold scanNextToken_dispatchContent at hok
@@ -236,15 +243,15 @@ lemma scanNextToken_dispatchContent_corr (sc : ScannerState) (sp : SurfPos) (c :
     | error e => simp at hok
     | ok s_a =>
       have h := Except.ok.inj hok; subst h
-      obtain ⟨sp', hcorr'⟩ := scanAnchorOrAlias_corr sc sp hcorr true s_a h_anch
-      exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+      obtain ⟨sp', hcorr'⟩ := scanAnchorOrAlias_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) true s_a h_anch
+      exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
   · split at hok
     · split at hok   -- item 9e: the property-run guard
       · simp at hok
       split at hok
       · simp at hok
       · -- '*': item 9h peels `validateAliasClose`, then the alias bind.
-        exact scanAnchorOrAlias_corr sc sp hcorr false _ (aliasArm_scan_ok hok)
+        exact scanAnchorOrAlias_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) false _ (aliasArm_scan_ok hok)
     · split at hok
       · -- '!': item-9e property-run guard, then the scanTag bind
         split at hok
@@ -254,26 +261,28 @@ lemma scanNextToken_dispatchContent_corr (sc : ScannerState) (sp : SurfPos) (c :
         | error e => simp at hok
         | ok s_t =>
           have h := Except.ok.inj hok; subst h
-          exact scanTag_corr sc sp hcorr s_t h_tag
+          exact scanTag_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) s_t h_tag
       · split at hok
         · -- '|' or '>': scanBlockScalar returns directly, under the item-9c
           -- `!inFlow` guard (peeled: `.error` cannot equal `.ok`)
-          exact scanBlockScalar_corr sc sp hcorr (peel_blockScalarGuard hok)
+          exact scanBlockScalar_corr sc sp hcorr (by
+            rw [hpk]; rename_i hbs; intro hc
+            simp only [Option.some.injEq] at hc; subst hc; exact absurd hbs (by decide)) (peel_blockScalarGuard hok)
         · split at hok
           · split at hok
             · simp at hok
             · have h := Except.ok.inj hok; subst h
-              obtain ⟨sp', hcorr'⟩ := scanDoubleQuoted_corr sc sp hcorr ‹_›
+              obtain ⟨sp', hcorr'⟩ := scanDoubleQuoted_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) ‹_›
               split
-              · exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+              · exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
               · exact ⟨sp', hcorr'⟩
           · split at hok
             · split at hok
               · simp at hok
               · have h := Except.ok.inj hok; subst h
-                obtain ⟨sp', hcorr'⟩ := scanSingleQuoted_corr sc sp hcorr ‹_›
+                obtain ⟨sp', hcorr'⟩ := scanSingleQuoted_corr sc sp hcorr (by rw [hpk]; simp_all (config := { decide := true })) ‹_›
                 split
-                · exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩⟩
+                · exact ⟨sp', ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩⟩
                 · exact ⟨sp', hcorr'⟩
             · split at hok
               · -- canStartPlainScalar: scanPlainScalar returns directly
@@ -287,7 +296,7 @@ lemma scanNextToken_dispatchContent_corr (sc : ScannerState) (sp : SurfPos) (c :
 lemma closeStaleExplicitKey_corr (s : ScannerState) (sp : SurfPos)
     (h : ScannerSurfCorr s sp) : ScannerSurfCorr (closeStaleExplicitKey s) sp := by
   rcases closeStaleExplicitKey_cases s with h_eq | ⟨_, _, h_eq⟩ <;> rw [h_eq] <;>
-    exact ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩
+    exact ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩
 
 lemma scanNextToken_preprocess_corr (sc : ScannerState) (sp : SurfPos)
     (hcorr : ScannerSurfCorr sc sp) (s' : ScannerState) (c : Char)
@@ -313,7 +322,7 @@ lemma scanNextToken_preprocess_corr (sc : ScannerState) (sp : SurfPos)
             have hcorr3 : ScannerSurfCorr
                 { (unwindIndents s_content ↑s_content.col) with
                   needIndentCheck := false } sp2 :=
-              ⟨hcorr2.chars_from, hcorr2.col_eq, hcorr2.end_eq, hcorr2.input_prefix, hcorr2.indent_cols_nonneg⟩
+              ⟨hcorr2.chars_from, hcorr2.col_eq, hcorr2.end_eq, hcorr2.input_prefix, hcorr2.indent_cols_nonneg, hcorr2.line_col⟩
             exact ⟨sp2, closeStaleExplicitKey_corr _ sp2 (saveSimpleKey_corr _ sp2 hcorr3)⟩
       · split at hok
         · simp at hok
@@ -383,6 +392,13 @@ lemma scanNextToken_corr (sc : ScannerState) (sp : SurfPos)
     · exact absurd (Except.ok.inj hok) nofun
     · rename_i s_pre c_pre h_pre
       obtain ⟨sp_pre, hcorr_pre⟩ := scanNextToken_preprocess_corr sc sp hcorr s_pre c_pre h_pre
+      have hpk := L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq sc s_pre c_pre h_pre
+      have hpk_ad : (if s_pre.allowDirectives then
+            { s_pre with allowDirectives := false, documentEverStarted := true }
+          else s_pre).peek? = some c_pre := by
+        split
+        · exact hpk
+        · exact hpk
       -- §9.2 dangling-node check (item 133)
       split at hok
       · simp at hok
@@ -394,7 +410,7 @@ lemma scanNextToken_corr (sc : ScannerState) (sp : SurfPos)
       · split at hok
         · rename_i s_str h_str
           have h := Except.ok.inj hok; injection h with h; subst h
-          exact scanNextToken_dispatchStructural_corr s_pre sp_pre c_pre hcorr_pre s_str h_str
+          exact scanNextToken_dispatchStructural_corr s_pre sp_pre c_pre hcorr_pre hpk s_str h_str
         · split at hok
           · simp at hok
           · -- pending-directives check (Fix B)
@@ -408,18 +424,18 @@ lemma scanNextToken_corr (sc : ScannerState) (sp : SurfPos)
                     { s_pre with allowDirectives := false, documentEverStarted := true }
                   else s_pre) sp_pre := by
                 split
-                · exact ⟨hcorr_pre.chars_from, hcorr_pre.col_eq, hcorr_pre.end_eq, hcorr_pre.input_prefix, hcorr_pre.indent_cols_nonneg⟩
+                · exact ⟨hcorr_pre.chars_from, hcorr_pre.col_eq, hcorr_pre.end_eq, hcorr_pre.input_prefix, hcorr_pre.indent_cols_nonneg, hcorr_pre.line_col⟩
                 · exact hcorr_pre
               split at hok
               · rename_i s_flow h_flow
                 have h := Except.ok.inj hok; injection h with h; subst h
-                exact scanNextToken_dispatchFlowIndicators_corr _ sp_pre c_pre hcorr_ad s_flow h_flow
+                exact scanNextToken_dispatchFlowIndicators_corr _ sp_pre c_pre hcorr_ad hpk_ad s_flow h_flow
               · split at hok
                 · simp at hok
                 · split at hok
                   · rename_i s_blk h_blk
                     have h := Except.ok.inj hok; injection h with h; subst h
-                    exact scanNextToken_dispatchBlockIndicators_corr _ sp_pre c_pre hcorr_ad s_blk h_blk
+                    exact scanNextToken_dispatchBlockIndicators_corr _ sp_pre c_pre hcorr_ad hpk_ad s_blk h_blk
                   · -- adjacent-value check (item 47)
                     split at hok
                     · simp at hok
@@ -427,7 +443,7 @@ lemma scanNextToken_corr (sc : ScannerState) (sp : SurfPos)
                       · simp at hok
                       · rename_i s_cnt h_cnt
                         have h := Except.ok.inj hok; injection h with h; subst h
-                        exact scanNextToken_dispatchContent_corr _ sp_pre c_pre hcorr_ad s_cnt h_cnt
+                        exact scanNextToken_dispatchContent_corr _ sp_pre c_pre hcorr_ad hpk_ad s_cnt h_cnt
 
 -- When scanNextToken returns .ok none, all input characters are consumed.
 lemma scanNextToken_none_consumed (sc : ScannerState) (sp : SurfPos)
@@ -519,14 +535,19 @@ theorem scan_full_consumption (input : String)
   have h_init := initial_corr input input.toList h_chars
   have h_emit : ScannerSurfCorr ((ScannerState.mk' input).emit .streamStart)
       ⟨input.toList, 0⟩ :=
-    ⟨h_init.chars_from, h_init.col_eq, h_init.end_eq, h_init.input_prefix, h_init.indent_cols_nonneg⟩
+    ⟨h_init.chars_from, h_init.col_eq, h_init.end_eq, h_init.input_prefix, h_init.indent_cols_nonneg, h_init.line_col⟩
   -- BOM handling preserves ScannerSurfCorr
   have h_bom : ∃ sp, ScannerSurfCorr
       (match (ScannerState.mk' input |>.emit .streamStart).peek? with
        | some '\uFEFF' => (ScannerState.mk' input |>.emit .streamStart).consumeBOM
        | _ => ScannerState.mk' input |>.emit .streamStart) sp := by
     split
-    · exact (consumeBOM_corr _ _ h_emit).imp fun _ h => h.1
+    · rename_i h_peek
+      have h_more := peek_some_hasMore _ _ h_peek
+      obtain ⟨rest, h_chars⟩ := peek_some_chars _ _ '\uFEFF' h_emit h_peek
+      have h_chars' : input.toList = '\uFEFF' :: rest := h_chars
+      exact (consumeBOM_corr _ rest (by rw [← h_chars']; exact h_emit) h_more h_chars').imp
+        fun _ h => h.1
     · exact ⟨_, h_emit⟩
   obtain ⟨sp_bom, h_bom⟩ := h_bom
   exact scanLoop_full_consumption _ sp_bom _ tokens h_bom h
@@ -815,6 +836,305 @@ lemma GPlus_snoc {P : SurfPos → SurfPos → Prop} {a b c : SurfPos}
   | mk m _ hfirst hrest =>
     exact GPlus.mk a m c hfirst
       (GStar_trans hrest (GStar.cons _ _ _ hlast (GStar.nil _)))
+
+
+/-! ## §7 `seenYamlDirective` through a directive step (item 675)
+
+The `%YAML` guard of `scanYamlDirective` read as a fact about the flag: a `%YAML` step leaves from the
+flag down and raises it; any other directive step and the preprocess keep it.  Mirrors §6. -/
+
+lemma advance_sy (s : ScannerState) : s.advance.seenYamlDirective = s.seenYamlDirective := by
+  unfold ScannerState.advance; split
+  · dsimp only []; split
+    · rfl
+    · split <;> rfl
+  · rfl
+
+lemma emit_sy (s : ScannerState) (tok : YamlToken) :
+    (s.emit tok).seenYamlDirective = s.seenYamlDirective := by
+  unfold ScannerState.emit; rfl
+
+lemma consumeNewline_sy (s : ScannerState) :
+    (consumeNewline s).seenYamlDirective = s.seenYamlDirective := by
+  unfold consumeNewline
+  split
+  · exact advance_sy s
+  · dsimp only []
+    split
+    · exact advance_sy s
+    · exact advance_sy s
+  · rfl
+
+lemma skipSpaces_sy (s : ScannerState) :
+    (skipSpaces s).seenYamlDirective = s.seenYamlDirective := by
+  unfold skipSpaces
+  generalize s.inputEnd - s.offset = fuel
+  induction fuel generalizing s with
+  | zero => unfold skipSpacesLoop; rfl
+  | succ fuel' IH =>
+    unfold skipSpacesLoop; split
+    · rw [IH, advance_sy]
+    · rfl
+
+lemma skipWhitespace_sy (s : ScannerState) :
+    (skipWhitespace s).seenYamlDirective = s.seenYamlDirective := by
+  unfold skipWhitespace
+  generalize s.inputEnd - s.offset = fuel
+  induction fuel generalizing s with
+  | zero => unfold skipWhitespaceLoop; rfl
+  | succ fuel' IH =>
+    unfold skipWhitespaceLoop; split
+    · split
+      · rw [IH, advance_sy]
+      · rfl
+    · rfl
+
+lemma collectCommentTextLoop_sy (s : ScannerState) (text : String) (fuel : Nat) :
+    (collectCommentTextLoop s text fuel).2.seenYamlDirective = s.seenYamlDirective := by
+  induction fuel generalizing s text with
+  | zero => unfold collectCommentTextLoop; rfl
+  | succ fuel' IH =>
+    unfold collectCommentTextLoop; split
+    · split
+      · rfl
+      · rw [IH, advance_sy]
+    · rfl
+
+lemma skipToEndOfLineLoop_sy (s : ScannerState) (fuel : Nat) :
+    (skipToEndOfLineLoop s fuel).seenYamlDirective = s.seenYamlDirective := by
+  induction fuel generalizing s with
+  | zero => unfold skipToEndOfLineLoop; rfl
+  | succ fuel' IH =>
+    unfold skipToEndOfLineLoop; split
+    · split
+      · rfl
+      · rw [IH, advance_sy]
+    · rfl
+
+lemma skipToEndOfLine_sy (s : ScannerState) :
+    (skipToEndOfLine s).seenYamlDirective = s.seenYamlDirective := by
+  unfold skipToEndOfLine; exact skipToEndOfLineLoop_sy s _
+
+lemma unwindIndentsLoop_sy (s : ScannerState) (col : Int) (fuel : Nat) :
+    (unwindIndentsLoop s col fuel).seenYamlDirective = s.seenYamlDirective := by
+  induction fuel generalizing s with
+  | zero => unfold unwindIndentsLoop; rfl
+  | succ fuel' ih =>
+    unfold unwindIndentsLoop
+    split
+    · rw [ih]; exact emit_sy s .blockEnd
+    · rfl
+
+lemma unwindIndents_sy (s : ScannerState) (col : Int) :
+    (unwindIndents s col).seenYamlDirective = s.seenYamlDirective := by
+  unfold unwindIndents
+  exact unwindIndentsLoop_sy s col s.indents.size
+
+lemma saveSimpleKey_sy (s : ScannerState) :
+    (saveSimpleKey s).seenYamlDirective = s.seenYamlDirective := by
+  unfold saveSimpleKey
+  split <;> (try rfl)
+  split <;> rfl
+
+lemma skipToContentWs_sy (s : ScannerState) (s' : ScannerState)
+    (h : skipToContentWs s = .ok s') :
+    s'.seenYamlDirective = s.seenYamlDirective := by
+  unfold skipToContentWs at h
+  split at h
+  · simp only [] at h
+    split at h
+    · split at h
+      · split at h
+        · simp at h; rw [← h, skipWhitespace_sy, skipSpaces_sy]
+        · split at h
+          · simp at h; rw [← h, skipWhitespace_sy, skipSpaces_sy]
+          · split at h
+            · simp at h; rw [← h, skipWhitespace_sy, skipSpaces_sy]
+            · simp at h
+        · simp at h; rw [← h, skipWhitespace_sy, skipSpaces_sy]
+      · simp at h; rw [← h, skipSpaces_sy]
+    · simp at h; rw [← h, skipWhitespace_sy, skipSpaces_sy]
+  · simp at h; rw [← h, skipWhitespace_sy]
+
+lemma skipToContentComment_sy (s : ScannerState) :
+    (skipToContentComment s).seenYamlDirective = s.seenYamlDirective := by
+  unfold skipToContentComment
+  split
+  · simp only []
+    split
+    · split
+      · simp only []
+        rw [collectCommentTextLoop_sy, advance_sy]
+      · rfl
+    · split
+      · simp only []
+        rw [collectCommentTextLoop_sy, advance_sy]
+      · rfl
+  · rfl
+
+lemma skipToContentLoop_sy (s : ScannerState) (s' : ScannerState) (fuel : Nat)
+    (h : skipToContentLoop s fuel = .ok s') :
+    s'.seenYamlDirective = s.seenYamlDirective := by
+  induction fuel generalizing s with
+  | zero =>
+    unfold skipToContentLoop at h
+    simp at h; rw [← h]
+  | succ fuel' IH =>
+    unfold skipToContentLoop at h
+    split at h
+    · simp at h
+    · rename_i s1 hws
+      simp only [] at h
+      split at h
+      · rename_i c hpeek
+        split at h
+        · split at h
+          · have ih := IH _ h
+            rw [ih, consumeNewline_sy, skipToContentComment_sy]
+            exact skipToContentWs_sy s s1 hws
+          · have ih := IH _ h
+            rw [ih, consumeNewline_sy, skipToContentComment_sy]
+            exact skipToContentWs_sy s s1 hws
+        · simp at h; rw [← h, skipToContentComment_sy]
+          exact skipToContentWs_sy s s1 hws
+      · simp at h; rw [← h, skipToContentComment_sy]
+        exact skipToContentWs_sy s s1 hws
+
+lemma skipToContent_sy (s : ScannerState) (s' : ScannerState)
+    (h : skipToContent s = .ok s') :
+    s'.seenYamlDirective = s.seenYamlDirective := by
+  unfold skipToContent at h
+  exact skipToContentLoop_sy s s' _ h
+
+/-- Preprocessing preserves `seenYamlDirective`. -/
+lemma preprocess_some_seenYamlDirective {sc s_prep : ScannerState} {c : Char}
+    (h : scanNextToken_preprocess sc = .ok (some (s_prep, c))) :
+    s_prep.seenYamlDirective = sc.seenYamlDirective := by
+  unfold scanNextToken_preprocess at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · simp at h
+  · rename_i s1 hskip
+    split at h
+    · simp at h
+    · split at h
+      · split at h
+        · simp at h
+        · split at h
+          · simp at h
+          · simp only [Except.ok.injEq, Option.some.injEq, Prod.mk.injEq] at h
+            obtain ⟨h1, _⟩ := h
+            rw [← h1, closeStaleExplicitKey_seenYamlDirective, saveSimpleKey_sy, unwindIndents_sy]
+            exact skipToContent_sy sc s1 hskip
+      · split at h
+        · simp at h
+        · split at h
+          · simp at h
+          · simp only [Except.ok.injEq, Option.some.injEq, Prod.mk.injEq] at h
+            obtain ⟨h1, _⟩ := h
+            rw [← h1, closeStaleExplicitKey_seenYamlDirective, saveSimpleKey_sy]
+            exact skipToContent_sy sc s1 hskip
+
+lemma collectDirectiveNameLoop_sy (s : ScannerState) (name : String) (fuel : Nat) :
+    (collectDirectiveNameLoop s name fuel).2.seenYamlDirective = s.seenYamlDirective := by
+  induction fuel generalizing s name with
+  | zero => unfold collectDirectiveNameLoop; rfl
+  | succ fuel' IH =>
+    unfold collectDirectiveNameLoop; split
+    · split
+      · rw [IH, advance_sy]
+      · rfl
+    · rfl
+
+lemma collectTagHandleDirectiveLoop_sy (s : ScannerState) (h : String) (fuel : Nat) :
+    (collectTagHandleDirectiveLoop s h fuel).2.seenYamlDirective = s.seenYamlDirective := by
+  induction fuel generalizing s h with
+  | zero => unfold collectTagHandleDirectiveLoop; rfl
+  | succ fuel' IH =>
+    unfold collectTagHandleDirectiveLoop; split
+    · split
+      · rw [IH, advance_sy]
+      · rfl
+    · rfl
+
+lemma collectTagPrefixLoop_sy (s : ScannerState) (pfx : String) (fuel : Nat) :
+    (collectTagPrefixLoop s pfx fuel).2.seenYamlDirective = s.seenYamlDirective := by
+  induction fuel generalizing s pfx with
+  | zero => unfold collectTagPrefixLoop; rfl
+  | succ fuel' IH =>
+    unfold collectTagPrefixLoop; split
+    · split
+      · rw [IH, advance_sy]
+      · rfl
+    · rfl
+
+/-- A successful `scanYamlDirective` left from the flag down and raises it. -/
+lemma scanYamlDirective_seenYamlDirective {s s_ws s' : ScannerState} {sp : YamlPos}
+    (h : scanYamlDirective s s_ws sp = .ok s') :
+    s.seenYamlDirective = false ∧ s'.seenYamlDirective = true := by
+  cases hs : s.seenYamlDirective with
+  | true =>
+    exfalso
+    unfold scanYamlDirective at h
+    rw [hs] at h
+    simp [bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at h
+  | false =>
+    refine ⟨rfl, ?_⟩
+    unfold scanYamlDirective at h
+    simp only [bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at h
+    repeat' split at h
+    all_goals first
+      | (simp only [Except.ok.injEq] at h; subst h; rfl)
+      | simp at h
+
+/-- A successful `scanTagDirective` keeps the flag of the state its handle was read from. -/
+lemma scanTagDirective_seenYamlDirective {s s_ws s' : ScannerState} {sp : YamlPos}
+    (h : scanTagDirective s s_ws sp = .ok s') : s'.seenYamlDirective = s_ws.seenYamlDirective := by
+  unfold scanTagDirective at h
+  simp only [bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at h
+  repeat' split at h
+  all_goals first
+    | (simp only [Except.ok.injEq] at h; subst h
+       show (skipWhitespace _).seenYamlDirective = _
+       rw [skipWhitespace_sy, collectTagPrefixLoop_sy, skipWhitespace_sy, collectTagHandleDirectiveLoop_sy])
+    | simp at h
+
+/-- **The flag across one directive step**, by the directive's name as the scanner reads it: `YAML`
+leaves from the flag down and raises it; any other name keeps it. -/
+lemma scanDirective_seenYamlDirective {s s' : ScannerState} (h : scanDirective s = .ok s') :
+    ((collectDirectiveNameLoop s.advance "" (s.inputEnd - s.advance.offset)).1 = "YAML" →
+        s.seenYamlDirective = false ∧ s'.seenYamlDirective = true) ∧
+      ((collectDirectiveNameLoop s.advance "" (s.inputEnd - s.advance.offset)).1 ≠ "YAML" →
+        s'.seenYamlDirective = s.seenYamlDirective) := by
+  unfold scanDirective at h
+  split at h
+  · simp at h
+  · dsimp only [] at h
+    split at h
+    · rename_i hname
+      have hname' := eq_of_beq hname
+      refine ⟨fun _ => ?_, fun hne => absurd hname' hne⟩
+      split at h
+      · rename_i s_y h_y
+        simp only [Except.ok.injEq] at h; subst h
+        obtain ⟨h1, h2⟩ := scanYamlDirective_seenYamlDirective h_y
+        exact ⟨h1, by rw [skipToEndOfLine_sy]; exact h2⟩
+      · simp at h
+    · rename_i hname
+      have hname' : (collectDirectiveNameLoop s.advance "" (s.inputEnd - s.advance.offset)).1 ≠ "YAML" :=
+        fun he => hname (by rw [he]; rfl)
+      refine ⟨fun he => absurd he hname', fun _ => ?_⟩
+      split at h
+      · split at h
+        · rename_i s_t h_t
+          simp only [Except.ok.injEq] at h; subst h
+          rw [skipToEndOfLine_sy, scanTagDirective_seenYamlDirective h_t, skipWhitespace_sy,
+            collectDirectiveNameLoop_sy, advance_sy]
+        · simp at h
+      · simp only [Except.ok.injEq] at h; subst h
+        show (skipToEndOfLine _).seenYamlDirective = _
+        rw [skipToEndOfLine_sy, skipWhitespace_sy, collectDirectiveNameLoop_sy, advance_sy]
+
 
 end L4YAML.Proofs.ScanStrictCoupling
 

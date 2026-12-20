@@ -168,21 +168,22 @@ lemma consumeNewline_sbreak_corr (sc : ScannerState) (sp : SurfPos) (c : Char)
     unfold consumeNewline; simp only [hpeek]
     exact corr_of_needIndentCheck_update true hadv
   · -- c = '\r': advance sets col:=0 (line break)
-    have hadv := advance_cr_corr sc rest hcorr hmore
+    have hpk := advance_peek_of_corr sc '\r' rest sc.col hcorr hmore
     unfold consumeNewline; simp only [hpeek]
     split
     · -- sc.advance.peek? = some '\n' (CRLF)
       rename_i hpeek2
-      have hmore2 := peek_some_has_more hpeek2
-      obtain ⟨rest2, hchars2⟩ := peek_some_sp hadv hpeek2
-      simp only [SurfPos.mk.injEq] at hchars2
-      obtain ⟨hrest_eq, _⟩ := hchars2
-      subst hrest_eq
-      -- Raw offset skip for the \n byte (line count already handled by \r)
-      have hskip := skip_byte_corr sc.advance '\n' rest2 0 hadv hmore2
+      rw [hpeek2] at hpk
+      obtain ⟨rest2, rfl⟩ : ∃ rest2, rest = '\n' :: rest2 := by
+        cases rest with
+        | nil => simp at hpk
+        | cons d r => exact ⟨r, by simp at hpk; rw [hpk]⟩
+      have hskip := advance_crlf_corr sc rest2 hcorr hmore
       refine ⟨⟨rest2, 0⟩, SBBreak.crLf rest2 sc.col, ?_⟩
       exact corr_of_needIndentCheck_update true hskip
     · -- lone '\r': col=0, line+1 done by advance
+      rename_i hpeek2
+      have hadv := advance_cr_corr sc rest hcorr hmore (by rw [← hpk]; exact hpeek2)
       refine ⟨⟨rest, 0⟩, SBBreak.cr rest sc.col, ?_⟩
       exact corr_of_needIndentCheck_update true hadv
 
@@ -5101,7 +5102,7 @@ lemma scanBlockScalarBody_literal_prod (sc_orig sc_after_nl : ScannerState)
     · rename_i h_gate
       have h := Except.ok.inj hok; subst h
       exact ⟨sp_loop, contentIndent, h_lit_content,
-             ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg⟩,
+             ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg, hcorr_loop.line_col⟩,
              h_absorb.resolve_right (not_blockScalarTabStop_of_gate hcorr_loop h_gate)⟩
   | none =>
     rw [hoff_eq] at hok
@@ -5124,7 +5125,7 @@ lemma scanBlockScalarBody_literal_prod (sc_orig sc_after_nl : ScannerState)
       · rename_i h_gate
         have h := Except.ok.inj hok; subst h
         exact ⟨sp_loop, ci, h_lit_content,
-               ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg⟩,
+               ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg, hcorr_loop.line_col⟩,
                h_absorb.resolve_right (not_blockScalarTabStop_of_gate hcorr_loop h_gate)⟩
 
 -- `scanBlockScalarBody` for folded also produces `SLLiteralContent` + correspondence.
@@ -5156,7 +5157,7 @@ lemma scanBlockScalarBody_folded_prod (sc_orig sc_after_nl : ScannerState)
     · rename_i h_gate
       have h := Except.ok.inj hok; subst h
       exact ⟨sp_loop, contentIndent, h_lit_content,
-             ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg⟩,
+             ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg, hcorr_loop.line_col⟩,
              h_absorb.resolve_right (not_blockScalarTabStop_of_gate hcorr_loop h_gate)⟩
   | none =>
     rw [hoff_eq] at hok
@@ -5179,7 +5180,7 @@ lemma scanBlockScalarBody_folded_prod (sc_orig sc_after_nl : ScannerState)
       · rename_i h_gate
         have h := Except.ok.inj hok; subst h
         exact ⟨sp_loop, ci, h_lit_content,
-               ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg⟩,
+               ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg, hcorr_loop.line_col⟩,
                h_absorb.resolve_right (not_blockScalarTabStop_of_gate hcorr_loop h_gate)⟩
 
 -- `scanBlockScalar` produces `SCLLiteral 0` or `SCLFolded 0` and preserves correspondence.
@@ -5199,7 +5200,7 @@ lemma scanBlockScalar_prod (sc : ScannerState) (sp : SurfPos)
   dsimp only [] at hok
   -- Step 1: advance past '|' or '>'
   -- Step 2: parseBlockHeaderLoop → [163]/[164] indicators in either order
-  obtain ⟨sp_adv_gen, hcorr_adv⟩ := advance_corr sc sp hcorr
+  obtain ⟨sp_adv_gen, hcorr_adv⟩ := advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
   obtain ⟨sp_hdr, h_hdr_chars, hcorr_hdr⟩ :=
     parseBlockHeaderLoop_prod sc.advance sp_adv_gen hcorr_adv 2
   -- Step 3: skipWhitespace → GStar SSWhite

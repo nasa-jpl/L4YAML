@@ -72,7 +72,7 @@ that position to what actually decides it.
 * `FIELD of g#i on d` — the argument is field `i` of the constructor that split
   `d`, so items 198 and 200's census decides it and not this one.  **58**, and
   53 of them are a field of the pending park the caller was handed: the row
-  reads `FIELD of PendingNode.casesOn#23 on RELAY` and `pendingProps`' own
+  reads `FIELD of PendingNodeF.casesOn#23 on RELAY` and `pendingProps`' own
   telescope names index 23 `h_closeFE`, which is the premise being supplied.
   Field-to-same-field, on every one of the 53.  **Item 218 followed the field
   to its CONSTRUCTOR** (`altCtorField`; all **58** resolve) and that is where
@@ -836,7 +836,7 @@ def setStr (t : Std.HashSet String) : String :=
 def hopName (env : Environment) (e : Edge) : String :=
   match e.fldTgt with
   | some (c, i) =>
-      -- the last TWO components: `PendingNode.pendingBlock`, `And.intro`.  One
+      -- the last TWO components: `PendingNodeF.pendingBlock`, `And.intro`.  One
       -- component alone renders `And.intro` as `intro`, which names nothing.
       let base := match c with
         | .str (.str _ a) b => s!"{a}.{b}"
@@ -896,7 +896,7 @@ def hopName (env : Environment) (e : Edge) : String :=
     `h_vslot51` (`SPLIT` 156 → 155).  `edges` 659 → 648.
 
     **Item 288 moves `edges` again, for the same reason**:
-    `PendingNode.pendingMapValue.h_vslot` declines with the stamp now, so its
+    `PendingNodeF.pendingMapValue.h_vslot` declines with the stamp now, so its
     six supply edges leave too — the three stamped producers' `Or.inr trivial`
     (`DECLINE` 255 → 252), the two slot openers' `Or.inl` (`PAY` 49 → 47), and
     `compact_open_map`'s split (`SPLIT` 155 → 154).  `edges` 648 → 642.
@@ -945,7 +945,7 @@ def hopName (env : Environment) (e : Edge) : String :=
 -- splits on the park's `∨ PackAlt` field where `Or.inr trivial` declined.
 -- 2026-10-24 (B3 [66] col-0 threading): skipped 31 → 38 — eight new gate lemmas (`ParkFloor.stacked`,
 -- `gate_of_blockEntry`, `gate_of_key`, `gate_of_value`, `blockScalar_park_gate`, `noPending_gate_of_inFlow`,
--- `PendingNode.nil_gate_of_allowDirectives`, `FlowBaseRoutes.value`) return functions, so their values
+-- `PendingNodeF.nil_gate_of_allowDirectives`, `FlowBaseRoutes.value`) return functions, so their values
 -- have fewer leading lambdas than their types have binders; the census refuses to read them, by design.
 -- 2026-10-24 (B3 [66] col-0 threading): edges 674 → 657 (DECLINE 260 → 251, SPLIT 174 → 166, PAY 50 → 55, RELAY 68 → 64,
 -- FIELD 58 → 57) — the content parks read the run + gate fields instead of splitting a landing disjunction.
@@ -971,8 +971,8 @@ def expectedTally : String :=
   -- 2026-10-26 (item 369): edges 664 → 665, DECLINE 256 → 255, FIELD 55 → 56, SPLIT 160 → 161 —
   -- `pendingBlock.h_closeF` threaded into `accum_block_on_pendingBlock` (one FIELD edge) and the
   -- `:`/`?` landing's `h_res_land` there read off those frames instead of `Or.inr trivial`.
-  "edges=640 skipped=41 [DECLINE=233, FIELD=60, LOCAL=26, PAY=54, RELAY=64, \
-SPLIT=175, VIA=28]"
+  "edges=669 skipped=42 [DECLINE=232, FIELD=62, LOCAL=26, PAY=54, RELAY=64, \
+SPLIT=203, VIA=28]"
 
 /-- **The row item 211 read off the compiler's error text and got wrong.**  All
     eight of these print `h_keyctx` when the premise is narrowed; six of them
@@ -1065,9 +1065,9 @@ def expectedProducers : List String :=
 -- 2026-11-02 (item 422): piped 78 → 73, `Or.elim⇒SPLIT` 5 → 0 — the five `h_park.elim`/`h_kslotUp.elim` pipes at the `h_outer` writes
 -- are `Classical.em (MarkedColsIn s_prep [k])` decisions now (see `expectedTally`).
 def expectedPipeLanding : String :=
-  "piped=103 producers=10 [Eq.rec⇒VIA=8, Or.elim⇒SPLIT=20, Or.imp⇒FIELD=38, \
-Or.imp⇒LOCAL=5, Or.imp⇒PAY=1, Or.imp⇒RELAY=18, Or.imp⇒SPLIT=4, Or.imp⇒VIA=2, \
-dite⇒SPLIT=7]"
+  "piped=104 producers=10 [Eq.rec⇒VIA=8, Or.elim⇒SPLIT=20, Or.imp_left⇒FIELD=1, \
+Or.imp⇒FIELD=38, Or.imp⇒LOCAL=5, Or.imp⇒PAY=1, Or.imp⇒RELAY=18, \
+Or.imp⇒SPLIT=4, Or.imp⇒VIA=2, dite⇒SPLIT=7]"
 
 /-- What the SPLITs decide (DOCS item 216), and the row that matters is
     `elsewhere=0`: **not one leaf of any case split in this module is decided
@@ -1148,7 +1148,7 @@ dite⇒SPLIT=7]"
 -- four flow-close `Classical.em` splits on the closed state's marks are gone (`vslot` every-mark pays
 -- `h_vpack` / `h_framesV` outright) and the open's three `frameChainUnion` ladders with them.
 def expectedSplitLanding : String :=
-  "survived=175 collapsed=12 leaves=412 elsewhere=11 [DECLINE=205, PAY=196, \
+  "survived=203 collapsed=12 leaves=468 elsewhere=11 [DECLINE=233, PAY=224, \
 VIA=11] [DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, \
 DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|VIA|VIA=1, \
 DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|VIA|VIA|VIA=1, \
@@ -1156,7 +1156,7 @@ DECLINE|DECLINE|DECLINE|PAY=2, DECLINE|DECLINE|DECLINE|PAY|PAY=1, \
 DECLINE|DECLINE|DECLINE|PAY|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY|VIA=3, \
 DECLINE|DECLINE|PAY=5, DECLINE|DECLINE|PAY|PAY=1, \
 DECLINE|DECLINE|PAY|PAY|PAY=2, DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, \
-DECLINE|PAY=152, DECLINE|PAY|PAY=2, PAY|VIA=1, PAY|VIA|VIA=1]"
+DECLINE|PAY=180, DECLINE|PAY|PAY=2, PAY|VIA=1, PAY|VIA|VIA=1]"
 
 /-- **Which BRANCH is taken (DOCS item 217).**  Item 216 resolved what a split
     WRITES — both answers, one per arm.  What it could not say was which arm the
@@ -1265,7 +1265,7 @@ def expectedSplitBranch : String :=
 -- Item 519: splits 174 → 175, leaves 420 → 422, relayRooted 164 → 161, siteDecided 10 → 14, plainRoot 55 → 52,
 -- DECLINE-closed 105 → 102, DECLINE-free 112 → 116, PAY-free 191 → 192 — the four flow-close `Classical.em`
 -- splits are gone and the open's three ladders with them (`vslot` every-mark).
-  "splits=175 leaves=412 relayRooted=159 siteDecided=16 optionalRoot=109 plainRoot=50 agree=114/114 disagree=0 [DECLINE-closed=92, DECLINE-free=113, PAY-free=196, VIA False.elim-=1, VIA L4YAML.Proofs.StreamAccum.deeperLandingResume-=2, VIA L4YAML.Proofs.StreamAccum.flowKeyRoute_of_root-=1, VIA absurd-=7]"
+  "splits=203 leaves=468 relayRooted=155 siteDecided=48 optionalRoot=110 plainRoot=45 agree=115/115 disagree=0 [DECLINE-closed=92, DECLINE-free=141, PAY-free=224, VIA False.elim-=1, VIA L4YAML.Proofs.StreamAccum.deeperLandingResume-=2, VIA L4YAML.Proofs.StreamAccum.flowKeyRoute_of_root-=1, VIA absurd-=7]"
 
 /-- **The ten splits the site decides for itself**, which is the whole residue
     of the branch question after `expectedSplitBranch`.  Four are a `dite` on a
@@ -1284,20 +1284,32 @@ def expectedSplitBranch : String :=
 -- retired: the two `h_outer` writes still decide by `Classical.em (MarkedColsIn s_prep [k])`, but BOTH arms pay now ((γ′)), so
 -- the split is no longer site-decided-with-a-decline (see `expectedTally`).
 def expectedSiteDecided : List String :=
+  -- Item 647: 12 → 24 — the pending steps case on the park AFTER `PendingNodeF.mono` carries the `[206]` premise
+  -- across the step, so twelve field matches now root at that transport and not at a relay.
   ["1 accum_block_on_closeThenBlock :: dite on VIA Eq ⇒ DECLINE|DECLINE|DECLINE|PAY|PAY",
    "1 accum_block_on_closeThenBlock :: dite on VIA Eq ⇒ DECLINE|DECLINE|PAY|PAY",
    "1 accum_block_on_closeThenBlock :: dite on VIA Eq ⇒ DECLINE|PAY",
-   -- Item 519: the four flow-close `match resume.vslot` sites — the frame's every-mark field decides the close's
    "1 accum_block_on_pendingBlock :: dite on VIA Eq ⇒ DECLINE|PAY",
    "1 accum_block_on_pendingBlock :: dite on VIA LE.le ⇒ DECLINE|DECLINE|PAY|PAY|PAY",
    "1 accum_block_on_pendingBlock :: dite on VIA LE.le ⇒ DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY",
    "1 accum_block_on_pendingBlockContent :: dite on VIA Eq ⇒ DECLINE|PAY",
    "1 accum_content_pending :: Or.casesOn on VIA Nat.eq_zero_or_pos ⇒ DECLINE|DECLINE|DECLINE|PAY",
+   "1 accum_content_pending :: accum_content_pending.match_1_11 on FIELD of PendingNodeF.casesOn#24 on VIA PendingNodeF.mono ⇒ DECLINE|PAY|PAY",
    "1 accum_flow_open_depth0 :: accum_flow_open_depth0.match_1_24 on SPLIT Or.casesOn on VIA preprocess_some_savedKey_shape ⇒ PAY|VIA",
    "1 accum_flow_open_depth0 :: accum_flow_open_depth0.match_1_4 on LOCAL h_mapFV201:opt ⇒ DECLINE|PAY",
    "2 accum_block_pending :: Or.casesOn on VIA Nat.eq_zero_or_pos ⇒ DECLINE|PAY",
-   -- `h_vpack` / `h_framesV` (PAY on `Or.inl`, the frame's own `PackAltG` decline on `Or.inr`).
-   "4 accum_step_flow :: accum_step_flow.match_1_28 on VIA FlowBaseRoutes.vslot ⇒ DECLINE|PAY"]
+   "2 accum_block_pending :: accum_block_pending.match_1_11 on FIELD of PendingNodeF.casesOn#15 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "2 accum_block_pending :: accum_block_pending.match_1_7 on FIELD of PendingNodeF.casesOn#20 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "2 accum_content_pending :: accum_content_pending.match_1_49 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#4 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "2 accum_content_pending :: accum_content_pending.match_1_53 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#8 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "2 accum_content_pending :: accum_content_pending.match_1_57 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#9 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "3 accum_content_pending :: accum_content_pending.match_1_63 on SPLIT Or.casesOn on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#8 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "3 accum_content_pending :: accum_content_pending.match_1_67 on SPLIT Or.casesOn on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#13 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "3 accum_content_pending :: accum_content_pending.match_1_70 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#5 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "3 accum_content_pending :: accum_content_pending.match_1_74 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#9 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "3 accum_content_pending :: accum_content_pending.match_1_78 on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#10 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY",
+   "4 accum_step_flow :: accum_step_flow.match_1_30 on VIA FlowBaseRoutes.vslot ⇒ DECLINE|PAY",
+   "6 accum_content_pending :: accum_content_pending.match_1_61 on SPLIT Or.casesOn on FIELD of _private.L4YAML.Proofs.Production.StreamAccum.0.accum_content_pending.match_1_46#7 on FIELD of PendingNodeF.casesOn#18 on VIA PendingNodeF.mono ⇒ DECLINE|PAY"]
 
 /-- **The premises the branch is taken on**, by binder NAME, for the 99 splits
     whose discriminant roots at an optional premise of the enclosing lemma.
@@ -1335,9 +1347,9 @@ def expectedBranchPremises : List String :=
    "3 h_kslotUp_old",
    "3 h_seqF_old",
    "3 h_vslot",
-   "4 h_closeFV108",
    "4 h_routeF",
    "4 h_routeFV",
+   "5 h_closeFV108",  -- item 655: 4 → 5, the map-value content step writes the property park's value-line stack by case on `ValueTail.openAt`
    "5 h_kslotUp",
    "5 h_resV_land",
    "5 h_seqF168",
@@ -1376,6 +1388,9 @@ def expectedBranchPremises : List String :=
 -- `_ ∨ True` now, so the chase stops at it: one more `orphan`, one fewer
 -- `closureDecline`, its three splits no longer live, the field's node gone
 -- (`expectedBranchSupply`'s row for it reads `ORPHAN`).
+-- Item 647: `PendingNodeF.mono` writes `pendingMapValue.h_vslot` from the same field of the park it is handed, so the
+-- field has a node again and the chase ends at that field read (`FIELD-unresolved`) instead of at no node: orphan 4 → 3,
+-- dead 0 → 1 (its three splits).  Nothing declines there; the row is the item-288 orphan under another label.
 -- Item 295: `accounted` follows `edges` (642 → 656, `expectedTally`); the
 -- fourteen new edges reach no new pair, orphan or split.
 -- Item 296: and again (656 → 660); the four new edges, each a declined
@@ -1406,7 +1421,7 @@ def expectedDeclineReach : String :=
 -- 2026-10-28 (item 380, PR #146 review): liveSplits 101 → 104 — `Or.elim` read as a two-arm split: three of the
 -- five disagreeing `Classical.em … |>.elim` decisions stand on a live (reachable) decline path; nothing else moved.
 -- Item 519: accounted 650 → 644 with the tally's edges (the open's three ladders gone); nothing else moved.
-  "pairs=37 orphan=4 direct=7 closureDecline=33 dead=0 maxDepth=2 liveSplits=103 deadSplits=0 accounted=640/640 nodes=157 fieldEdges=60 fieldResolved=60 withCycle=10 declineWriters=19 parkHop=22"
+  "pairs=37 orphan=3 direct=7 closureDecline=33 dead=1 maxDepth=2 liveSplits=104 deadSplits=3 accounted=669/669 nodes=157 fieldEdges=62 fieldResolved=62 withCycle=12 declineWriters=20 parkHop=22"
 
 /-- **Every branch premise, with what its own callers supply and where that
     bottoms out.**  `⇐` names the FIRST hop — for a park field, the field
@@ -1439,49 +1454,49 @@ def expectedDeclineReach : String :=
 -- 2026-10-29 (item 389): `accum_content_on_pendingBlock_indented` gains the premise `h_top_old` before `h_col_old`, so its `h_kslotUp_old` / `h_closeFV_old` rows move one hypothesis index (#31 → #32, #32 → #33); supply and branches unchanged.
 -- 2026-10-29 (item 394): `h_closeF_mv` at `accum_flow_open_depth0`'s mapping arm now SUPPLIES `FlowBaseRoutes.valueF` (a new branch-supply row from `pendingMapValue.h_closeF`).
 -- 2026-10-30 (item 405): the `?`-park chain PAID through its ladder (see `expectedTally`).
--- 2026-11-02 (item 422): 37 → 37 rows — retired `h_kslotUp :: accum_block_on_pendingBlock#30 :: splits=6 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlock.h_kslotUp ⇒ PAY+brDECLINE+brPAY`; `h_kslotUp :: accum_block_on_pendingBlockContent#35 :: splits=2 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlockContent.h_kslotUp ⇒ brDECLINE+brPAY`; new `h_kslotUp :: accum_block_on_pendingBlock#30 :: splits=4 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlock.h_kslotUp ⇒ DECLINE+brDECLINE+brPAY`; `h_kslotUp :: accum_block_on_pendingBlockContent#35 :: splits=1 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlockContent.h_kslotUp ⇒ brDECLINE+brPAY`:
+-- 2026-11-02 (item 422): 37 → 37 rows — retired `h_kslotUp :: accum_block_on_pendingBlock#30 :: splits=6 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_kslotUp ⇒ PAY+brDECLINE+brPAY`; `h_kslotUp :: accum_block_on_pendingBlockContent#35 :: splits=2 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlockContent.h_kslotUp ⇒ brDECLINE+brPAY`; new `h_kslotUp :: accum_block_on_pendingBlock#30 :: splits=4 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_kslotUp ⇒ DECLINE+brDECLINE+brPAY`; `h_kslotUp :: accum_block_on_pendingBlockContent#35 :: splits=1 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlockContent.h_kslotUp ⇒ brDECLINE+brPAY`:
 -- the five `h_outer` splits are gone (both arms pay; see `expectedTally`).
 -- 2026-11-26 (root-slot payment): `accum_block_on_pendingBlock#13` and
 -- `accum_content_on_pendingBlock_indented#13` both read `pendingBlock.h_kslot`;
 -- each chase now reaches PAY at the root birth instead of its former DECLINE.
 def expectedBranchSupply : List String :=
-  ["h_closeF99 :: accum_content_on_pendingMapValue_indented#19 :: splits=7 sup=1 [FIELD=1] ⇐ PendingNode.pendingMapValue.h_closeF ⇒ PAY+brDECLINE+brPAY",
-   "h_closeFV108 :: accum_content_on_pendingMapValue_indented#21 :: splits=4 sup=1 [FIELD=1] ⇐ PendingNode.pendingMapValue.h_closeFV ⇒ DECLINE+brDECLINE+brPAY",
-   "h_closeFV_old :: accum_block_on_pendingBlock#31 :: splits=6 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlock.h_closeFV ⇒ PAY+brDECLINE+brPAY",
-   "h_closeFV_old :: accum_block_on_pendingBlockContent#38 :: splits=4 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlockContent.h_closeFV ⇒ brDECLINE+brPAY",
-   "h_closeFV_old :: accum_content_on_pendingBlock_indented#33 :: splits=11 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlock.h_closeFV ⇒ PAY+brDECLINE+brPAY",
-   "h_closeF_old :: accum_block_on_pendingBlock#32 :: splits=2 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlock.h_closeF ⇒ PAY+brDECLINE+brPAY",
-   "h_closeF_old :: accum_block_on_pendingBlockContent#37 :: splits=2 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlockContent.h_closeF ⇒ brDECLINE+brPAY",
-   "h_closeF_old :: accum_content_on_pendingBlock_indented#14 :: splits=11 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlock.h_closeF ⇒ PAY+brDECLINE+brPAY",
-   "h_cov :: indicator_open_map#27 :: splits=3 sup=4 [DECLINE=1,SPLIT=3] ⇐ - ⇒ DECLINE+brDECLINE+brPAY",
-   "h_explUp_chainD :: colon_open_map#28 :: splits=1 sup=1 [RELAY=1] ⇐ h_explUp_chainD@indicator_open_map ⇒ DECLINE+brDECLINE+brPAY",
-   "h_explUp_chainD :: question_open_map#29 :: splits=1 sup=1 [RELAY=1] ⇐ h_explUp_chainD@indicator_open_map ⇒ DECLINE+brDECLINE+brPAY",
-   "h_kslot :: accum_block_on_pendingBlock#13 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlock.h_kslot ⇒ PAY+brDECLINE+brPAY",
-   "h_kslot :: accum_block_on_pendingBlockContent#16 :: splits=1 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlockContent.h_kslot ⇒ brDECLINE+brPAY",
-   "h_kslot :: accum_content_on_pendingMapValue_indented#18 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNode.pendingMapValue.h_kslot ⇒ DECLINE+brDECLINE+brPAY",
+  ["h_closeF99 :: accum_content_on_pendingMapValue_indented#19 :: splits=7 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_closeF ⇒ PAY+brDECLINE+brPAY",
+   "h_closeFV108 :: accum_content_on_pendingMapValue_indented#21 :: splits=5 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_closeFV ⇒ DECLINE+brDECLINE+brPAY",
+   "h_closeFV_old :: accum_block_on_pendingBlock#31 :: splits=6 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_closeFV ⇒ PAY+brDECLINE+brPAY",
+   "h_closeFV_old :: accum_block_on_pendingBlockContent#38 :: splits=4 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlockContent.h_closeFV ⇒ brDECLINE+brPAY",
+   "h_closeFV_old :: accum_content_on_pendingBlock_indented#33 :: splits=11 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_closeFV ⇒ PAY+brDECLINE+brPAY",
+   "h_closeF_old :: accum_block_on_pendingBlock#32 :: splits=2 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_closeF ⇒ PAY+brDECLINE+brPAY",
+   "h_closeF_old :: accum_block_on_pendingBlockContent#37 :: splits=2 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlockContent.h_closeF ⇒ brDECLINE+brPAY",
+   "h_closeF_old :: accum_content_on_pendingBlock_indented#14 :: splits=11 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_closeF ⇒ PAY+brDECLINE+brPAY",
+   "h_cov :: indicator_open_map#28 :: splits=3 sup=4 [DECLINE=1,SPLIT=3] ⇐ - ⇒ DECLINE+brDECLINE+brPAY",
+   "h_explUp_chainD :: colon_open_map#29 :: splits=1 sup=1 [RELAY=1] ⇐ h_explUp_chainD@indicator_open_map ⇒ DECLINE+brDECLINE+brPAY",
+   "h_explUp_chainD :: question_open_map#30 :: splits=1 sup=1 [RELAY=1] ⇐ h_explUp_chainD@indicator_open_map ⇒ DECLINE+brDECLINE+brPAY",
+   "h_kslot :: accum_block_on_pendingBlock#13 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_kslot ⇒ PAY+brDECLINE+brPAY",
+   "h_kslot :: accum_block_on_pendingBlockContent#16 :: splits=1 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlockContent.h_kslot ⇒ brDECLINE+brPAY",
+   "h_kslot :: accum_content_on_pendingMapValue_indented#18 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_kslot ⇒ DECLINE+brDECLINE+brPAY",
    "h_kslotD :: colon_open_map_implicit#29 :: splits=1 sup=1 [FIELD=1] ⇐ And.intro.left ⇒ ORPHAN",
    "h_kslotD :: colon_open_map_props#29 :: splits=1 sup=1 [FIELD=1] ⇐ And.intro.left ⇒ ORPHAN",
-   "h_kslotUp :: accum_block_on_pendingBlock#30 :: splits=4 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlock.h_kslotUp ⇒ PAY+brDECLINE+brPAY",
-   "h_kslotUp :: accum_block_on_pendingBlockContent#36 :: splits=1 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlockContent.h_kslotUp ⇒ brDECLINE+brPAY",
-   "h_kslotUp_old :: accum_content_on_pendingBlock_indented#32 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlock.h_kslotUp ⇒ PAY+brDECLINE+brPAY",
-   "h_kslot_old :: accum_content_on_pendingBlock_indented#13 :: splits=8 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlock.h_kslot ⇒ PAY+brDECLINE+brPAY",
-   "h_mapF :: accum_block_on_closeThenBlock#29 :: splits=1 sup=11 [DECLINE=7,FIELD=2,RELAY=2] ⇐ h_mapF109@accum_block_on_pendingContent,-,PendingNode.pendingMapValue.h_frames ⇒ DECLINE+PAY+VIA+brDECLINE+brPAY",
-   "h_mapFV :: accum_block_on_closeThenBlock#31 :: splits=1 sup=11 [DECLINE=3,FIELD=4,RELAY=2,SPLIT=2] ⇐ h_mapFV108@accum_block_on_pendingContent,PendingNode.pendingProps.h_closeFV,-,PendingNode.pendingMapValue.h_framesV ⇒ CYCLE+DECLINE+brDECLINE+brPAY",
-   "h_mapFV108 :: accum_block_on_pendingContent#35 :: splits=1 sup=1 [FIELD=1] ⇐ PendingNode.pendingContent.h_framesV ⇒ DECLINE+brDECLINE+brPAY",
+   "h_kslotUp :: accum_block_on_pendingBlock#30 :: splits=4 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_kslotUp ⇒ PAY+brDECLINE+brPAY",
+   "h_kslotUp :: accum_block_on_pendingBlockContent#36 :: splits=1 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlockContent.h_kslotUp ⇒ brDECLINE+brPAY",
+   "h_kslotUp_old :: accum_content_on_pendingBlock_indented#32 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_kslotUp ⇒ PAY+brDECLINE+brPAY",
+   "h_kslot_old :: accum_content_on_pendingBlock_indented#13 :: splits=8 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_kslot ⇒ PAY+brDECLINE+brPAY",
+   "h_mapF :: accum_block_on_closeThenBlock#29 :: splits=1 sup=11 [DECLINE=7,FIELD=2,RELAY=2] ⇐ h_mapF109@accum_block_on_pendingContent,-,PendingNodeF.pendingMapValue.h_frames ⇒ DECLINE+PAY+VIA+brDECLINE+brPAY",
+   "h_mapFV :: accum_block_on_closeThenBlock#31 :: splits=1 sup=11 [DECLINE=3,FIELD=4,RELAY=2,SPLIT=2] ⇐ h_mapFV108@accum_block_on_pendingContent,PendingNodeF.pendingProps.h_closeFV,-,PendingNodeF.pendingMapValue.h_framesV ⇒ CYCLE+DECLINE+brDECLINE+brPAY",
+   "h_mapFV108 :: accum_block_on_pendingContent#35 :: splits=1 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingContent.h_framesV ⇒ DECLINE+brDECLINE+brPAY",
    "h_mk :: accum_block_on_closeThenBlock#20 :: splits=1 sup=11 [DECLINE=10,PAY=1] ⇐ - ⇒ DECLINE+PAY",
    "h_pr :: accum_block_on_closeThenBlock#30 :: splits=1 sup=11 [DECLINE=9,SPLIT=2] ⇐ - ⇒ DECLINE+brDECLINE+brPAY",
-   "h_resV_land :: colon_open_map#26 :: splits=2 sup=1 [RELAY=1] ⇐ h_resV_land@indicator_open_map ⇒ DECLINE+brDECLINE+brPAY+brVIA",
-   "h_resV_land :: question_open_map#27 :: splits=3 sup=1 [RELAY=1] ⇐ h_resV_land@indicator_open_map ⇒ DECLINE+brDECLINE+brPAY+brVIA",
+   "h_resV_land :: colon_open_map#27 :: splits=2 sup=1 [RELAY=1] ⇐ h_resV_land@indicator_open_map ⇒ DECLINE+brDECLINE+brPAY+brVIA",
+   "h_resV_land :: question_open_map#28 :: splits=3 sup=1 [RELAY=1] ⇐ h_resV_land@indicator_open_map ⇒ DECLINE+brDECLINE+brPAY+brVIA",
    "h_routeF :: colon_open_map_implicit#12 :: splits=2 sup=1 [SPLIT=1] ⇐ - ⇒ brDECLINE+brPAY",
    "h_routeF :: colon_open_map_props#11 :: splits=2 sup=1 [SPLIT=1] ⇐ - ⇒ brDECLINE+brPAY",
    "h_routeFV :: colon_open_map_implicit#13 :: splits=2 sup=1 [SPLIT=1] ⇐ - ⇒ brDECLINE+brPAY",
    "h_routeFV :: colon_open_map_props#12 :: splits=2 sup=1 [SPLIT=1] ⇐ - ⇒ brDECLINE+brPAY",
    "h_routeS :: colon_open_map_implicit#27 :: splits=1 sup=1 [FIELD=1] ⇐ And.intro.right ⇒ ORPHAN",
-   "h_seqF168 :: accum_content_on_pendingMapValue_indented#39 :: splits=5 sup=1 [FIELD=1] ⇐ PendingNode.pendingMapValue.h_seqF ⇒ DECLINE+brDECLINE+brPAY",
-   "h_seqF_old :: accum_content_on_pendingBlock_indented#15 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNode.pendingBlock.h_seqF ⇒ DECLINE+PAY",
+   "h_seqF168 :: accum_content_on_pendingMapValue_indented#39 :: splits=5 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_seqF ⇒ DECLINE+brDECLINE+brPAY",
+   "h_seqF_old :: accum_content_on_pendingBlock_indented#15 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_seqF ⇒ DECLINE+PAY+brDECLINE+brPAY",
    "h_sfx :: accum_block_on_closeThenBlock#19 :: splits=1 sup=11 [DECLINE=10,PAY=1] ⇐ - ⇒ DECLINE+PAY",
-   "h_valFV :: accum_block_on_closeThenBlock#32 :: splits=1 sup=11 [DECLINE=8,FIELD=2,RELAY=1] ⇐ -,PendingNode.pendingMapValue.h_closeFV,h_closeFV_old@accum_block_on_pendingBlock ⇒ DECLINE+PAY+brDECLINE+brPAY",
-   "h_vslot :: accum_content_on_pendingMapValue_indented#17 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNode.pendingMapValue.h_vslot ⇒ ORPHAN"]
+   "h_valFV :: accum_block_on_closeThenBlock#32 :: splits=1 sup=11 [DECLINE=8,FIELD=2,RELAY=1] ⇐ -,PendingNodeF.pendingMapValue.h_closeFV,h_closeFV_old@accum_block_on_pendingBlock ⇒ DECLINE+PAY+brDECLINE+brPAY",
+   "h_vslot :: accum_content_on_pendingMapValue_indented#17 :: splits=3 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_vslot ⇒ FIELD-unresolved"]
 /-- **The lemmas that actually WRITE the declines** the 99 splits branch on,
     and how often each is reached.  The COUNT is per chase and per edge — a
     lemma that declines a field which several branch premises read is counted
@@ -1524,6 +1539,7 @@ def expectedBranchSupply : List String :=
 -- `expectedTally` counts its construction once; this writer census counts
 -- each chase that formerly ended there, so the writer count falls by two.
 def expectedDeclineWriters : List String :=
+  -- Item 647: `PendingNodeF.mono` relays every optional context of the park it transports.
   ["10 colon_open_map_implicit",
    "10 colon_open_map_props",
    "14 accum_content_on_pendingBlock_indented",
@@ -1533,6 +1549,7 @@ def expectedDeclineWriters : List String :=
    "2 colon_fires_props_key",
    "20 accum_block_on_closeThenBlock",
    "21 accum_block_on_pendingBlockContent",
+   "31 PendingNodeF.mono",
    "32 accum_block_pending",
    "35 accum_block_on_pendingBlock",
    "37 accum_content_pending",
@@ -1569,7 +1586,7 @@ def expectedDeclineWriters : List String :=
 -- edges: the `pendingMapValue` arm's fabricated singleton pair `[n_old]` is DECLINED under the projection face.
 def expectedCollapsedEdge : String :=
 -- Item 519: the four flow-close `Or.elim` declines on `pendingContent.h_vpack` / `h_framesV` are gone — PAID from `vslot`.
-  "compact_open_map → PendingNode.pendingMapValue#16 (h_kslot) = DECLINE via Or.elim; compact_open_map → PendingNode.pendingMapValue#19 (h_closeFV) = DECLINE via Or.elim; compact_open_map → PendingNode.pendingMapValue#20 (h_framesV) = DECLINE via Or.elim; accum_flow_open_depth0 → flowKeyRoute_of_root#26 (h_mapFV) = DECLINE via Or.elim; accum_flow_open_depth0 → flowKeyRoute_of_root#26 (h_mapFV) = DECLINE via Or.elim; colon_open_map_explicit → PendingNode.pendingMapValue#16 (h_kslot) = DECLINE via Or.elim; colon_open_map_explicit → PendingNode.pendingMapValue#19 (h_closeFV) = DECLINE via Or.elim; colon_open_map_explicit → PendingNode.pendingMapValue#20 (h_framesV) = DECLINE via Or.elim; accum_block_pending → frameChainUnion#2 (h₁) = PAY via _private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.accum_block_pending.match_1_23; accum_block_pending → frameChainUnion#3 (h₂) = PAY via _private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.accum_block_pending.match_1_25; accum_block_on_closeThenBlock → PendingNode.pendingBlock#11 (h_closeF) = PAY via Or.casesOn→Exists.casesOn→Exists.casesOn→And.casesOn→And.casesOn→And.casesOn→And.casesOn→dite; accum_block_on_closeThenBlock → PendingNode.pendingBlock#13 (h_seqF) = PAY via Or.casesOn→Exists.casesOn→Exists.casesOn→And.casesOn→And.casesOn→And.casesOn→And.casesOn→dite"
+  "compact_open_map → PendingNodeF.pendingMapValue#17 (h_kslot) = DECLINE via Or.elim; compact_open_map → PendingNodeF.pendingMapValue#20 (h_closeFV) = DECLINE via Or.elim; compact_open_map → PendingNodeF.pendingMapValue#21 (h_framesV) = DECLINE via Or.elim; accum_flow_open_depth0 → flowKeyRoute_of_root#28 (h_mapFV) = DECLINE via Or.elim; accum_flow_open_depth0 → flowKeyRoute_of_root#28 (h_mapFV) = DECLINE via Or.elim; colon_open_map_explicit → PendingNodeF.pendingMapValue#17 (h_kslot) = DECLINE via Or.elim; colon_open_map_explicit → PendingNodeF.pendingMapValue#20 (h_closeFV) = DECLINE via Or.elim; colon_open_map_explicit → PendingNodeF.pendingMapValue#21 (h_framesV) = DECLINE via Or.elim; accum_block_pending → frameChainUnion#2 (h₁) = PAY via _private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.accum_block_pending.match_1_23; accum_block_pending → frameChainUnion#3 (h₂) = PAY via _private.L4YAML.Proofs.Production.StreamAccum.0.L4YAML.Proofs.StreamAccum.accum_block_pending.match_1_25; accum_block_on_closeThenBlock → PendingNodeF.pendingBlock#12 (h_closeF) = PAY via Or.casesOn→Exists.casesOn→Exists.casesOn→And.casesOn→And.casesOn→And.casesOn→And.casesOn→dite; accum_block_on_closeThenBlock → PendingNodeF.pendingBlock#14 (h_seqF) = PAY via Or.casesOn→Exists.casesOn→Exists.casesOn→And.casesOn→And.casesOn→And.casesOn→And.casesOn→dite"
 
 /-- **Read off the TYPE, not off a list.**  Item 211's falsification script
     enumerated five optional contexts of `content_dispatch_routed` by hand;
@@ -1577,8 +1594,8 @@ def expectedCollapsedEdge : String :=
     marker-line reason's payload, paid by the `---` arm alone.  A hand-typed
     knob chooses its own answer, so the census names them itself. -/
 def expectedOptBinders : List String :=
-  ["18 h_keyctx", "20 h_suffixctx", "21 h_nodocctx", "22 h_markerctx",
-   "24 h_ref", "25 h_propsctx", "26 h_markerline"]
+  ["18 h_keyctx", "21 h_suffixctx", "22 h_nodocctx", "23 h_markerctx",
+   "25 h_ref", "26 h_propsctx", "27 h_markerline"]
 
 end L4YAML.Tests.Guards.RelaySupplyCensus
 
@@ -1727,7 +1744,7 @@ disagree={disagree.size} {(lsT.toList.map (fun (a,b) => s!"{a}={b}")).mergeSort 
     else nDead := nDead + 1; deadS := deadS + nsplits
     maxD := max maxD d
     if sup.any (fun e => match e.fldTgt with
-         | some (c, _) => (c.toString.splitOn ".").any (· == "PendingNode")
+         | some (c, _) => (c.toString.splitOn ".").any (· == "PendingNodeF")
          | none => false) then nPark := nPark + 1
     let hops := String.intercalate "," ((sup.toList.map (hopName env)).eraseDups)
     supRows := supRows.push s!"{binderName env lem j} :: {

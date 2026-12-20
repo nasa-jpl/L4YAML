@@ -18,7 +18,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 /-! # The explicit `?` key composes (DOCS item 20)
 
 Item 13 gave the col-0 `:` its arm — `[189]`'s EMPTY-key entry — and parked
-`PendingNode.pendingMapValue`, whose closure names only the node it awaits and
+`PendingNodeF.pendingMapValue`, whose closure names only the node it awaits and
 never the indicator that opened it.  Item 20 spends that: `?` is `[188]`'s
 OTHER alternative, so a second producer (`question_open_map`) reuses the same
 pending, the same consumers and the same dispatch arm — `indicator_open_map`

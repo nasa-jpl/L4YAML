@@ -6,6 +6,8 @@ public meta import L4YAML.Output.Events
 public import L4YAML.Output.EventsIx
 
 public meta import L4YAML.Output.EventsIx
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -98,20 +100,20 @@ private def refuses (input : String) : Bool :=
 Item 99's stack is the instantiation at the stream, unchanged, and `close`
 reaches whatever the bottom holds. -/
 
-example {sp_start sp : SurfPos} (h : ResumeFrames (SLYamlStream sp_start) [FrameLevel.map 2, FrameLevel.map 0] sp) :
-    SLYamlStream sp_start sp := h.close
+example {sp_start sp : SurfPos} (h : ResumeFrames (DocStream dF sp_start) [FrameLevel.map 2, FrameLevel.map 0] sp) :
+    DocStream dF sp_start sp := h.close
 
 example {sp_start : SurfPos} {nv : Nat} {sp : SurfPos}
-    (h : ResumeFrames (ExplValueLine sp_start nv) [FrameLevel.map 2] sp) :
-    ExplValueLine sp_start nv sp := h.close
+    (h : ResumeFrames (ExplValueLine dF sp_start nv) [FrameLevel.map 2] sp) :
+    ExplValueLine dF sp_start nv sp := h.close
 
 /-- And the value-line bottom is exactly the twin item 93 wrote inline: closing
     the stack leaves `s-indent(nv) ':'` and the value slot still to read. -/
 example {sp_start : SurfPos} {nv : Nat} {sp_e : SurfPos}
-    (h : ResumeFrames (ExplValueLine sp_start nv) [] sp_e) :
+    (h : ResumeFrames (ExplValueLine dF sp_start nv) [] sp_e) :
     ∀ sp_i sp_c : SurfPos, SIndent nv sp_e sp_i → GLit ':' sp_i sp_c →
     ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
-    ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w := h.close
+    ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_w := h.close
 
 /-! ## §3 The `?` producer's bottom
 
@@ -126,9 +128,9 @@ example {sp_start sp_q sp_scan sp_v : SurfPos} {k : Nat}
     -- Item 371: the route carries its TAIL — the mapping the `?` heads may go
     -- on with siblings after the value — and the bottom is one level deep.
     (route : ∀ sp_x : SurfPos, SBlockMapEntry k sp_q sp_x →
-      ∀ sp_e : SurfPos, SCompactMapTail k sp_x sp_e → SLYamlStream sp_start sp_e)
+      ∀ sp_e : SurfPos, SCompactMapTail k sp_x sp_e → DocStream dF sp_start sp_e)
     (h_key : SBlockIndented k .blockOut sp_scan sp_v) :
-    ResumeFrames (ExplValueLine sp_start k) [] sp_v :=
+    ResumeFrames (ExplValueLine dF sp_start k) [] sp_v :=
   ResumeFrames.bottom sp_v
     (fun sp_i sp_c h_iv h_colon sp_w h_sbi =>
       ResumeFrames.one (route sp_w
@@ -148,9 +150,9 @@ example {sp_start sp_key : SurfPos} {k nv : Nat} {ks : List FrameLevel}
     (h_lt : ∀ fr ∈ ks, fr.width ≤ k)
     (routeFV : ∀ sp_v : SurfPos, SBlockMapEntry k sp_key sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail k sp_v sp_e →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_e)
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_e)
     {sp_mid : SurfPos} (h_entry : SBlockMapEntry k sp_key sp_mid) :
-    ResumeFrames (ExplValueLine sp_start nv) (FrameLevel.map k :: ks) sp_mid :=
+    ResumeFrames (ExplValueLine dF sp_start nv) (FrameLevel.map k :: ks) sp_mid :=
   ResumeFrames.level k ks sp_mid h_lt
     (fun sp_end h_tail => routeFV sp_mid h_entry sp_end h_tail)
 
@@ -162,14 +164,14 @@ lands on the frame's value line, which is the pack's value-line twin —
 `?⏎  a:⏎    b:⏎  c: 2⏎: - w`'s `c` with the `?` still open behind it. -/
 
 example {sp_start sp_mid sp_land : SurfPos} {nv w : Nat} {ks : List FrameLevel}
-    (frames : ResumeFrames (ExplValueLine sp_start nv) ks sp_mid)
+    (frames : ResumeFrames (ExplValueLine dF sp_start nv) ks sp_mid)
     (hmem : FrameLevel.map w ∈ ks)
     (h_ind : SIndent w sp_mid sp_land) :
     ∀ sp_v : SurfPos, SBlockMapEntry w sp_land sp_v →
     ∀ sp_e : SurfPos, SCompactMapTail w sp_v sp_e →
     ∀ sp_i sp_c : SurfPos, SIndent nv sp_e sp_i → GLit ':' sp_i sp_c →
     ∀ sp_w : SurfPos, SBlockIndented nv .blockOut sp_c sp_w →
-    ResumeFrames (SLYamlStream sp_start) [FrameLevel.map nv] sp_w :=
+    ResumeFrames (DocStream dF sp_start) [FrameLevel.map nv] sp_w :=
   match frames.resumeAt hmem with
   | ⟨_, _, cont⟩ =>
       fun sp_v h_entry sp_e h_tail =>
@@ -181,10 +183,10 @@ example {sp_start sp_mid sp_land : SurfPos} {nv w : Nat} {ks : List FrameLevel}
     landing can name a level in one and not the other.  `resumeAt` is what
     refuses the rest. -/
 example {sp_start : SurfPos} {nv : Nat} {sp : SurfPos}
-    (h : ResumeFrames (ExplValueLine sp_start nv) [FrameLevel.map 4, FrameLevel.map 2] sp) :
+    (h : ResumeFrames (ExplValueLine dF sp_start nv) [FrameLevel.map 4, FrameLevel.map 2] sp) :
     ∃ ks', ResumeWidths [FrameLevel.map 4, FrameLevel.map 2] ks' 2 ∧
       (∀ sp_end, SCompactMapTail 2 sp sp_end →
-        ResumeFrames (ExplValueLine sp_start nv) ks' sp_end) :=
+        ResumeFrames (ExplValueLine dF sp_start nv) ks' sp_end) :=
   h.resumeAt (by decide)
 
 /-! ## §6 What this does NOT close

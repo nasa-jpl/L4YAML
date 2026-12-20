@@ -11,8 +11,8 @@ Item 238 measured what a deleted CONSTRUCTOR propagates and found `S=0`: no
 consumer's STATEMENT names `SLYamlStream.scannerDrop`, so nothing above it
 breaks on the deletion alone.  A consumer depends on its supplier's TYPE, and
 proof irrelevance makes that exact.  β.5's repair, though, does not travel that
-edge.  Item 239 proved `PendingNode.close_with_ssl` FALSE in the environment
-that deletes the arm and keeps `PendingNode.pendingFlow`, so β.5 must change a
+edge.  Item 239 proved `PendingNodeF.close_with_ssl` FALSE in the environment
+that deletes the arm and keeps `PendingNodeF.pendingFlow`, so β.5 must change a
 SUPPLIER'S STATEMENT — and what a changed statement propagates is a different
 question, asked here.
 
@@ -154,13 +154,13 @@ lemma park_gives_no_scan :
 /-! ## §2 The thread: the supplier's reverse closure -/
 
 /-- The supplier whose statement β.5 changes. -/
-def supplier : Name := `L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl
+def supplier : Name := `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl
 
 /-- The park's sole producer — where the `field` repair's obligation lands. -/
 def producer : Name := `L4YAML.Proofs.StreamAccum.block_dispatch_deferred
 
 /-- The park itself. -/
-def park : Name := `L4YAML.Proofs.StreamAccum.PendingNode.pendingFlow
+def park : Name := `L4YAML.Proofs.StreamAccum.PendingNodeF.pendingFlow
 
 /-- One-step reverse edges over the authored, in-scope population — item 238's
     forward walk with its arrows turned around.  It takes that walk's own map
@@ -218,7 +218,7 @@ def holdsScanStream (n : Name) : MetaM (Nat × Nat × Bool) := do
     let mut streams : Array Expr := #[]
     for x in xs do
       let t ← inferType x
-      if t.isAppOfArity ``PendingNode 5 then scans := scans.push t.appArg!
+      if t.isAppOfArity ``PendingNode 5 || t.isAppOfArity ``PendingNodeF 6 then scans := scans.push t.appArg!
       if t.isAppOfArity ``SLYamlStream 2 then streams := streams.push t.appArg!
     return (scans.size, streams.size,
       scans.any fun a => streams.any fun b => a == b)
@@ -228,7 +228,7 @@ def holdsScanStream (n : Name) : MetaM (Nat × Nat × Bool) := do
 /-- The thread, and the producer's own.  `shared` is the eleven declarations
     both repairs reach however the repair is spelled. -/
 -- 2026-10-24 (B3 [66] col-0 threading): thread 20 → 15 — `eof_pending`, `accum_structural_pending`
--- and the step lemmas behind them now close parks through `PendingNode.close_with_sslFrom`
+-- and the step lemmas behind them now close parks through `PendingNodeF.close_with_sslFrom`
 -- (the `SSLCommentsFrom` twin), so they leave the supplier's reverse closure.
 -- 2026-11-11 (item 484, ContentArm): thread 14 → 15, prodThread 20 → 21, shared 11 → 12 —
 -- `accum_step_content_core` (the renamed body) joins both closures beside its `accum_step_content` wrapper.
@@ -245,7 +245,8 @@ def expectedThread : String :=
 -- three `pairK` steps; it, `scanLoop_trace_of_gap` and `scan_trace_of_gap` join the thread.
 -- 2026-12-03 (item 558): thread 23 → 24 — `flow_open_step` consumes `accum_step_flow_pairK` and joins the thread.
 -- 2026-12-04 (item 561): thread 24 → 25, prodThread 28 → 29, shared 19 → 20 — `SDepth0.step` calls `scanNextToken_accum_step` and joins the thread.
-  "thread=27 prodThread=30 shared=21 capstones=2 rings=8"  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`
+-- 2026-12-05 (item 566): thread 26 → 27 — `flow_open_of_depth0` calls `flow_open_step`.
+  "thread=38 prodThread=35 shared=26 capstones=2 rings=8"  -- item 656: +3, `flowKeyOn_open` calls `flowKeyOpen_of_frames0` and `flowKeyStay_of_frames0`, `flowKeyOn_fold_step` calls `flowKey_fold_step` and `flow_fold_step`, `FramesKeyGap.framesFlowGap` calls both  -- item 654: +1, `FramesFlowGap.framesGap` calls `flowOpen_of_frames0` and `flowFrames_fold_step`  -- item 639: +1, `flowKeyOpen_of_entry` calls `flow_open_step`; item 642: +3, its three callers off the frames; item 649: +1, `flowKey_fold_step` calls `flow_fold_step`; item 652: +2 / +1 / +1, `flowOpen_of_frames0` calls `flow_open_step`, `flowFrames_fold_step` calls `flow_fold_step`
 -- 2026-12-06 (item 569): thread 26 → 27, prodThread 29 → 30, shared 20 → 21 — `parse_iff_grammar_of_gap` calls `scan_trace_of_gap` and joins the thread.
 
 /-- The first ring: the five library consumers item 238 named, and item 239's
@@ -265,7 +266,7 @@ def expectedRing1 : List Name :=
 -- 2026-11-14 (item 490): total 16 → 17 with the thread; `accum_step_content_pairK` carries no park.
 -- 2026-12-03 (item 555): total 19 → 22 and threadInT 19 → 22 with the thread (`flow_fold_step` and the fold's two lemmas).
 -- 2026-12-03 (item 558): total 23 → 24 with the thread (`flow_open_step`); withPark unmoved.
-def expectedDiscriminator : String := "withPark=3 covered=0 total=27"  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`
+def expectedDiscriminator : String := "withPark=3 covered=0 total=38"  -- item 656: +3  -- item 654: +1, `FramesFlowGap.framesGap` calls `flowOpen_of_frames0` and `flowFrames_fold_step`  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`; item 642: +3; item 652: +2
 -- 2026-12-06 (item 569): total 26 → 27 and threadInT 26 → 27 with the thread (`parse_iff_grammar_of_gap`); withPark unmoved.
 
 /-- **The thread adds nothing to β.5's bill.**  Every declaration the weak
@@ -273,18 +274,20 @@ def expectedDiscriminator : String := "withPark=3 covered=0 total=27"  -- item 5
     twenty-six item 238 counted, so the choice of repair moves items between
     *restated* and *reproved* without moving the total. -/
 -- 2026-11-15 (item 520): threadInT 17 → 18 — `accum_step_flow_pairK` is on the thread and inside item 238's set.
-def expectedInT : String := "threadInT=27 outsideT=0"  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`  -- item 561: 24 → 25 (`SDepth0.step`); item 558: 23 → 24 with the thread (`flow_open_step`)  -- 2026-10-24 (B3): thread 20 → 15, see above; 2026-11-13 (item 489): 15 → 16 with the thread (`accum_step_content_pairB` is in T); 2026-11-14 (item 490): 16 → 17 (`accum_step_content_pairK` is in T)
+def expectedInT : String := "threadInT=38 outsideT=0"  -- item 656: +3  -- item 654: +1, `FramesFlowGap.framesGap` calls `flowOpen_of_frames0` and `flowFrames_fold_step`  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`  -- item 561: 24 → 25 (`SDepth0.step`); item 558: 23 → 24 with the thread (`flow_open_step`)  -- 2026-10-24 (B3): thread 20 → 15, see above; 2026-11-13 (item 489): 15 → 16 with the thread (`accum_step_content_pairB` is in T); 2026-11-14 (item 490): 16 → 17 (`accum_step_content_pairK` is in T)  -- item 652: +2
 
 /-- The walk's reading of the park's users — the upper bracket on what the
     `retire` repair breaks. -/
 -- 2026-10-24 (B3 [66] col-0 threading): + `close_with_sslFrom`, `nil_gate_of_allowDirectives` (as in ParkBill).
 def expectedParkUsers : List Name :=
-  [`L4YAML.Proofs.StreamAccum.PendingNode.arm_tight_or_col,
-   `L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl,
-   `L4YAML.Proofs.StreamAccum.PendingNode.close_with_sslFrom,
-   `L4YAML.Proofs.StreamAccum.PendingNode.dirRoute,
-   `L4YAML.Proofs.StreamAccum.PendingNode.nic0,
-   `L4YAML.Proofs.StreamAccum.PendingNode.nil_gate_of_allowDirectives,
+  [`L4YAML.Proofs.StreamAccum.PendingNodeF.arm_tight_or_col,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_sslFrom,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.dirRoute,
+   -- Item 647: the `[206]` premise's transport rebuilds every park.
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.mono,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.nic0,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.nil_gate_of_allowDirectives,
    `L4YAML.Proofs.StreamAccum.accum_block_pending,
    `L4YAML.Proofs.StreamAccum.accum_content_pending,
    `L4YAML.Proofs.StreamAccum.accum_flow_open_depth0,
@@ -311,12 +314,13 @@ def expectedEmptyClass : String := "empty=10 onThread=6"
 -- 2026-10-24 (B3 [66] col-0 threading): users 10 → 12 (`close_with_sslFrom`, `nil_gate_of_allowDirectives`);
 -- the three readings now separate: one of the twelve reaches the park only through a generated
 -- auxiliary (rawRefs 11), and one does not apply it at full arity (fullApps 11).
-def expectedParkReadings : String := "users=12 rawRefs=11 fullApps=11"
+def expectedParkReadings : String := "users=13 rawRefs=12 fullApps=12"
 
 /-- The park's arity, pinned: a change to it re-aims `fullApps`.  Item 293
     re-aims it: the park reads `flag ∨ live` (`pendingFlow.h_live0`). -/
 -- 2026-10-24 (B3 [66] col-0 threading): 9 → 10, `pendingFlow.h_gate` (the park's comment gate).
-def parkArity : Nat := 10
+-- Item 647: 10 → 11, the `[206]` premise `dF` is the family's first parameter.
+def parkArity : Nat := 11
 
 /-- The largest application of `park` anywhere inside an expression.  A `cases`
     arm builds the constructor it eliminates, so this does NOT separate a

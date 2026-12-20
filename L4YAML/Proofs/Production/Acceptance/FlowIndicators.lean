@@ -38,13 +38,13 @@ def FlowEntryOk (tokens : Array (Positioned YamlToken)) : Prop :=
 lemma corr_of_emit_key (sc : ScannerState) {sp : SurfPos} (hcorr : ScannerSurfCorr sc sp)
     (tok : YamlToken) (sk : SimpleKeyState) :
     ScannerSurfCorr ({ sc with simpleKey := sk }.emit tok) sp :=
-  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
 
 lemma advance_tokens (sc : ScannerState) : sc.advance.tokens = sc.tokens := (keeps_advance sc).1
 
 lemma corr_of_emit (sc : ScannerState) {sp : SurfPos} (hcorr : ScannerSurfCorr sc sp)
     (tok : YamlToken) : ScannerSurfCorr (sc.emit tok) sp :=
-  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
 
 /-- Converse of `scanFlowSequenceStart_prod`. -/
 lemma scanFlowSequenceStart_accepts (sc : ScannerState) {sp sp' : SurfPos}
@@ -56,7 +56,7 @@ lemma scanFlowSequenceStart_accepts (sc : ScannerState) {sp sp' : SurfPos}
   | mk rest col =>
     have h := advance_corr (corr_of_emit_key sc hcorr .flowSequenceStart { possible := false })
       (by decide) (by decide)
-    exact ⟨⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩, by simp [scanFlowSequenceStart, advance_tokens, ScannerState.emit, ScannerState.currentPos]⟩
+    exact ⟨⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩, by simp [scanFlowSequenceStart, advance_tokens, ScannerState.emit, ScannerState.currentPos]⟩
 
 /-- Converse of `scanFlowSequenceEnd_prod`. -/
 lemma scanFlowSequenceEnd_accepts (sc : ScannerState) {sp sp' : SurfPos}
@@ -67,7 +67,7 @@ lemma scanFlowSequenceEnd_accepts (sc : ScannerState) {sp sp' : SurfPos}
   cases hder with
   | mk rest col =>
     have h := advance_corr (corr_of_emit sc hcorr .flowSequenceEnd) (by decide) (by decide)
-    exact ⟨⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩, by simp [scanFlowSequenceEnd, advance_tokens, ScannerState.emit]⟩
+    exact ⟨⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩, by simp [scanFlowSequenceEnd, advance_tokens, ScannerState.emit]⟩
 
 /-- Converse of `scanFlowMappingStart_prod`. -/
 lemma scanFlowMappingStart_accepts (sc : ScannerState) {sp sp' : SurfPos}
@@ -79,7 +79,7 @@ lemma scanFlowMappingStart_accepts (sc : ScannerState) {sp sp' : SurfPos}
   | mk rest col =>
     have h := advance_corr (corr_of_emit_key sc hcorr .flowMappingStart { possible := false })
       (by decide) (by decide)
-    exact ⟨⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩, by simp [scanFlowMappingStart, advance_tokens, ScannerState.emit, ScannerState.currentPos]⟩
+    exact ⟨⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩, by simp [scanFlowMappingStart, advance_tokens, ScannerState.emit, ScannerState.currentPos]⟩
 
 /-- Converse of `scanFlowMappingEnd_prod`. -/
 lemma scanFlowMappingEnd_accepts (sc : ScannerState) {sp sp' : SurfPos}
@@ -90,7 +90,7 @@ lemma scanFlowMappingEnd_accepts (sc : ScannerState) {sp sp' : SurfPos}
   cases hder with
   | mk rest col =>
     have h := advance_corr (corr_of_emit sc hcorr .flowMappingEnd) (by decide) (by decide)
-    exact ⟨⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩, by simp [scanFlowMappingEnd, advance_tokens, ScannerState.emit]⟩
+    exact ⟨⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩, by simp [scanFlowMappingEnd, advance_tokens, ScannerState.emit]⟩
 
 /-- Converse of `scanFlowEntry_glit`: `[7] c-collect-entry` is accepted unless it is a
     leading or doubled comma (`[,` / `[a,,b]` refute the converse without `FlowEntryOk`). -/
@@ -109,9 +109,9 @@ lemma scanFlowEntry_accepts (sc : ScannerState) {sp sp' : SurfPos}
       have hc : (t == YamlToken.flowSequenceStart || t == YamlToken.flowMappingStart ||
           t == YamlToken.flowEntry) = false := by simp [h1, h2, h3]
       simp only [hc, Bool.false_eq_true, ite_false]
-      exact ⟨_, rfl, ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩,
+      exact ⟨_, rfl, ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩,
         by simp [advance_tokens, ScannerState.emit]⟩
-    · exact ⟨_, rfl, ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩,
+    · exact ⟨_, rfl, ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩,
         by simp [advance_tokens, ScannerState.emit]⟩
 
 end L4YAML.Proofs.Acceptance

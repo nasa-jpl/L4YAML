@@ -4,6 +4,8 @@ public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Output.Events
 
 public meta import L4YAML.Output.Events
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -144,28 +146,28 @@ contain. -/
 
 /-! ## §3  The route
 
-`SeqEntryTail sp_start ke sp_e` is the enclosing `[183]`'s remaining tail, still
+`SeqEntryTail dF sp_start ke sp_e` is the enclosing `[183]`'s remaining tail, still
 owed at `sp_e`; it is the SEQUENCE lane's `ExplValueLine`.  Every fused closure
 a park carries ends at the stream, which is that tail closed at `nil` — the fold
 that makes a dedenting `-` a second bare document. -/
 
-example {sp_start sp_e : SurfPos} {ke : Nat} (h : SeqEntryTail sp_start ke sp_e) :
-    ∀ sp_end, SCompactSeqTail ke sp_e sp_end → SLYamlStream sp_start sp_end := h
+example {sp_start sp_e : SurfPos} {ke : Nat} (h : SeqEntryTail dF sp_start ke sp_e) :
+    ∀ sp_end, SCompactSeqTail ke sp_e sp_end → DocStream dF sp_start sp_end := h
 
 -- Closing it at `nil` recovers the stream the closures already end at, which is
 -- what says the field is a REFINEMENT of the close rather than a new promise.
-example {sp_start sp_e : SurfPos} {ke : Nat} (h : SeqEntryTail sp_start ke sp_e) :
-    SLYamlStream sp_start sp_e := h sp_e (SCompactSeqTail.nil ke sp_e)
+example {sp_start sp_e : SurfPos} {ke : Nat} (h : SeqEntryTail dF sp_start ke sp_e) :
+    DocStream dF sp_start sp_e := h sp_e (SCompactSeqTail.nil ke sp_e)
 
 -- …and the landing spends it by consing its own entry, at the width the tail
 -- names.  This is the step `accum_block_on_closeThenBlock`'s `-` arm takes when
 -- the park carries a collection at the landing's column.
 example {sp_start sp_mid sp_sc sp_scan' : SurfPos} {k : Nat}
-    (h_route : SeqEntryTail sp_start k sp_mid)
+    (h_route : SeqEntryTail dF sp_start k sp_mid)
     (h_ind : SIndent k sp_mid sp_sc) (h_dash : GLit '-' sp_sc sp_scan')
     (h_gnot : GNot SNsChar sp_scan') :
     ∀ sp_final, SBlockIndented k .blockIn sp_scan' sp_final →
-      ∀ sp_end, SCompactSeqTail k sp_final sp_end → SLYamlStream sp_start sp_end :=
+      ∀ sp_end, SCompactSeqTail k sp_final sp_end → DocStream dF sp_start sp_end :=
   seqEntryTail_cons h_route h_ind h_dash h_gnot
 
 -- …and the payer's own term, composed end to end.  The NESTED `-` hands the
@@ -175,12 +177,12 @@ example {sp_start sp_mid sp_sc sp_scan' : SurfPos} {k : Nat}
 -- `- - a⏎- b`'s landing through the collection it stands in.
 example {sp_start sp_scan sp_mid sp_sc sp_scan' : SurfPos} {n : Nat}
     (h_close_entry : ∀ sp, SBlockIndented n .blockIn sp_scan sp →
-      ∀ sp_end, SCompactSeqTail n sp sp_end → SLYamlStream sp_start sp_end)
+      ∀ sp_end, SCompactSeqTail n sp sp_end → DocStream dF sp_start sp_end)
     (h_node : SBlockIndented n .blockIn sp_scan sp_mid)
     (h_ind : SIndent n sp_mid sp_sc) (h_dash : GLit '-' sp_sc sp_scan')
     (h_gnot : GNot SNsChar sp_scan') :
     ∀ sp_final, SBlockIndented n .blockIn sp_scan' sp_final →
-      ∀ sp_end, SCompactSeqTail n sp_final sp_end → SLYamlStream sp_start sp_end :=
+      ∀ sp_end, SCompactSeqTail n sp_final sp_end → DocStream dF sp_start sp_end :=
   seqEntryTail_cons (h_close_entry sp_mid h_node) h_ind h_dash h_gnot
 
 /-! ## §4  What is paid, and what is not

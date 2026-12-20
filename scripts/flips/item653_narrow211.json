@@ -1,0 +1,67 @@
+{
+ "item": 653,
+ "tag": "NARROW-211-653",
+ "rev": "HEAD",
+ "target": "L4YAML",
+ "log": "scratch/653-narrow211-build.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Surface/Document.lean",
+   "patches": [
+    {
+     "name": "DOC_NARROW",
+     "old": [
+      "      GOpt SLAnyDocument s₂ s₃ →",
+      "      GStar SLDocumentSuffix s₃ s' →",
+      "      SLYamlStream s s'"
+     ],
+     "new": [
+      "      GOpt SLExplicitDocument s₂ s₃ →",
+      "      GStar SLDocumentSuffix s₃ s' →",
+      "      SLYamlStream s s'"
+     ],
+     "count": 1
+    }
+   ]
+  },
+  {
+   "file": "L4YAML/Proofs/Production/DocumentProduction.lean",
+   "patches": [
+    {
+     "name": "RESTATE_STREAM_IMPLICIT",
+     "old": [
+      "    h_stream h_prefixes",
+      "    (GOpt.some _ _ (SLAnyDocument.explicit _ _ h_doc))"
+     ],
+     "new": [
+      "    h_stream h_prefixes",
+      "    (GOpt.some _ _ h_doc)"
+     ],
+     "count": 1
+    }
+   ]
+  },
+  {
+   "file": "L4YAML/Proofs/Production/StreamAccum.lean",
+   "patches": [
+    {
+     "name": "RESTATE_EXPLICIT",
+     "old": [
+      "          (GOpt.some sp sp_end",
+      "            (SLAnyDocument.explicit sp sp_end",
+      "              (SLExplicitDocument.withContent sp sp' sp_end h_marker",
+      "                (docContent_of_free (h_free sp' hcorr') h_content))))"
+     ],
+     "new": [
+      "          (GOpt.some sp sp_end",
+      "              (SLExplicitDocument.withContent sp sp' sp_end h_marker",
+      "                (docContent_of_free (h_free sp' hcorr') h_content)))"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

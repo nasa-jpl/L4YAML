@@ -101,7 +101,7 @@ lemma scanBlockScalarBody_contentIndent_floor
     have h := Except.ok.inj hok; subst h
     refine ⟨sp_loop, contentIndent, ?_, h_lit_content,
             ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq,
-             hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg⟩,
+             hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg, hcorr_loop.line_col⟩,
             h_absorb.resolve_right (not_blockScalarTabStop_of_gate hcorr_loop h_gate)⟩
     show (max 0 (sc_orig.currentIndent + 1)).toNat
          ≤ (max 0 (sc_orig.currentIndent + (↑d : Int))).toNat
@@ -133,7 +133,7 @@ lemma scanBlockScalarBody_contentIndent_floor
         have h := Except.ok.inj hok; subst h
         exact ⟨sp_loop, ci, h_ge, h_lit_content,
                ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq,
-                hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg⟩,
+                hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg, hcorr_loop.line_col⟩,
                h_absorb.resolve_right (not_blockScalarTabStop_of_gate hcorr_loop h_gate)⟩
 
 /-! ## §2  The reading at every index the floor admits
@@ -166,7 +166,7 @@ lemma scanBlockScalar_prod_at (sc : ScannerState) (sp : SurfPos)
   dsimp only [] at hok
   have hoff : ∀ d, (parseBlockHeaderLoop sc.advance .clip none 2).2.1 = some d → d ≥ 1 :=
     parseBlockHeaderLoop_offset_preserves sc.advance .clip none 2 (fun _ h => nomatch h)
-  obtain ⟨sp_adv_gen, hcorr_adv⟩ := advance_corr sc sp hcorr
+  obtain ⟨sp_adv_gen, hcorr_adv⟩ := advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
   obtain ⟨sp_hdr, h_hdr_chars, hcorr_hdr⟩ :=
     parseBlockHeaderLoop_prod sc.advance sp_adv_gen hcorr_adv 2
   obtain ⟨sp_ws, h_ws, hcorr_ws⟩ :=

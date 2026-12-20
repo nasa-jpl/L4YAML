@@ -155,7 +155,7 @@ lemma scanAnchorOrAlias_trace (sc : ScannerState) (sp : SurfPos) (isAnchor : Boo
             (if isAnchor then .anchor (collectAnchorNameLoop sc.advance "" (sc.inputEnd - sc.advance.offset)).1
              else .alias (collectAnchorNameLoop sc.advance "" (sc.inputEnd - sc.advance.offset)).1)
           with simpleKeyAllowed := false } sp' :=
-      ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg⟩
+      ⟨hcorr'.chars_from, hcorr'.col_eq, hcorr'.end_eq, hcorr'.input_prefix, hcorr'.indent_cols_nonneg, hcorr'.line_col⟩
     have hsp_eq : sp'' = sp' := ScannerSurfCorr_unique hcorr'' hcorr_s'
     rw [hsp_eq] at h_gstar h_ne h_not
     cases h_glit with
@@ -256,7 +256,7 @@ lemma tagEvents_not_verbatim (L : List Char) (h : ∀ c, L.head? = some c → c 
 lemma corr_emit_ska {sc : ScannerState} {sp : SurfPos} (pos : YamlPos) (tok : YamlToken)
     (h : ScannerSurfCorr sc sp) :
     ScannerSurfCorr { sc.emitAt pos tok with simpleKeyAllowed := false } sp :=
-  ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg⟩
+  ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩
 
 lemma head_of_append_eq {L R M : List Char} (h : L = R ++ M) (c : Char) (hc : R.head? = some c) :
     L.head? = some c := by
@@ -463,7 +463,7 @@ lemma scanTag_trace (sc : ScannerState) (sp : SurfPos) (hcorr : ScannerSurfCorr 
     have hmore2 := peek_some_has_more hpeek_lt
     have hcorr_lt : ScannerSurfCorr sc.advance.advance ⟨rest2, sc.advance.col + 1⟩ :=
       advance_non_newline_corr sc.advance '<' rest2
-        ⟨hcorr_adv.chars_from, rfl, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg⟩
+        ⟨hcorr_adv.chars_from, rfl, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg, hcorr_adv.line_col⟩
         hmore2 (by decide) (by decide)
     simp only [bind, Except.bind] at hok
     generalize h_verb : scanVerbatimTag sc.advance sc.currentPos = verb_result at hok
@@ -499,7 +499,7 @@ lemma scanTag_trace (sc : ScannerState) (sp : SurfPos) (hcorr : ScannerSurfCorr 
     have hmore2 := peek_some_has_more hpeek_bang
     have hcorr_b2 : ScannerSurfCorr sc.advance.advance ⟨rest2, sc.advance.col + 1⟩ :=
       advance_non_newline_corr sc.advance '!' rest2
-        ⟨hcorr_adv.chars_from, rfl, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg⟩
+        ⟨hcorr_adv.chars_from, rfl, hcorr_adv.end_eq, hcorr_adv.input_prefix, hcorr_adv.indent_cols_nonneg, hcorr_adv.line_col⟩
         hmore2 (by decide) (by decide)
     unfold scanSecondaryTag; dsimp only []
     obtain ⟨sp', L, hcorr', hL⟩ :=

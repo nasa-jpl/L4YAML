@@ -602,9 +602,9 @@ partial def walk (st : IO.Ref S) (cd : Cand) (cx : Cx) (e : Expr) : MetaM Unit :
           walk st cd cx0 g
         for a in args.extract 4 args.size do walk st cd cx0 a
         return
-      if n == ``PendingNode.casesOn then
+      if n == ``PendingNodeF.casesOn then
         let env ← getEnv
-        let some (.inductInfo iv) := env.find? ``PendingNode | throwError "PendingNode"
+        let some (.inductInfo iv) := env.find? ``PendingNodeF | throwError "PendingNode"
         let majorPos := iv.numParams + 1 + iv.numIndices
         st.modify fun s => { s with doors := if s.doors.contains cx.lem then s.doors else s.doors.push cx.lem }
         for i in [0:args.size] do
@@ -962,7 +962,15 @@ def expectedRows : List String :=
    "accum_block_pending #5 param:accum_block_on_closeThenBlock.h_valF := punt",
    "accum_block_pending #6 param:accum_block_on_closeThenBlock.h_valF := imp:door:pendingMapValue.h_closeF{relay(door:pendingMapValue.h_closeF)}",
    "accum_block_pending #7 param:accum_block_on_closeThenBlock.h_valF := imp:door:pendingMapValue.h_closeF{relay(door:pendingMapValue.h_closeF)}"
-]
+,
+   -- Item 647: `PendingNodeF.mono` (the park under a weaker `[206]` premise) relays the seven cover-carrying fields.
+   "mono #1 ctor:pendingContent.h_framesS := cases[paid{cover=relay(door:pendingContent.h_framesS)}|punt]",
+   "mono #1 ctor:pendingProps.h_closeFE := cases[paid{cover=relay(door:pendingProps.h_closeFE)}|punt]",
+   "mono #1 ctor:pendingProps.h_closeF := cases[paid{cover=relay(door:pendingProps.h_closeF)}|punt]",
+   "mono #1 ctor:pendingBlockContent.h_closeF := cases[paid{cover=relay(door:pendingBlockContent.h_closeF)}|punt]",
+   "mono #1 ctor:pendingBlock.h_closeF := cases[paid{cover=relay(door:pendingBlock.h_closeF)}|punt]",
+   "mono #1 ctor:pendingMapValue.h_closeF := cases[paid{cover=relay(door:pendingMapValue.h_closeF)}|punt]",
+   "mono #1 ctor:pendingMapValue.h_frames := cases[paid{cover=relay(door:pendingMapValue.h_frames)}|punt]"]
 -- Item 259: the compact opener's payment of `pendingMapValue.h_closeF` is a
 -- leaf of ALL FOUR trees — the mapping value field is a position of the
 -- content and entry trees through `accum_block_pending`'s door and of the
@@ -974,11 +982,12 @@ def expectedRows : List String :=
 -- cover conjunct (`Or.inr trivial`) — the trees read them as `cover-punt`, one fewer plain punt each.
 -- 2026-10-29 (item 388): content/entry trees cover-punt 3 → 4 — the landed birth's `nv ≤ k` arm carries the
 -- frames' cover as `Or.inr trivial` (frames `[]`, nothing to cover), one more punt leaf on each tree.
+-- 2026-12-13 (item 647): rows 48 → 52, 48 → 52, 24 → 25, 13 → 14 — `PendingNodeF.mono`'s relays on each tree; every leaf count is unmoved.
 def expectedTrees : List String :=
-  ["content: positions=17 rows=48 leaves[cover-punt=4 open:fnparam:colon_fires_implicit_key.h_key=1 open:fnparam:colon_fires_props_key.h_key=1 paid=6 punt=13] open=2",
-   "entry: positions=17 rows=48 leaves[cover-punt=4 open:fnparam:colon_fires_implicit_key.h_key=1 open:fnparam:colon_fires_props_key.h_key=1 paid=6 punt=13] open=2",
-   "valF: positions=9 rows=24 leaves[cover-punt=1 open:fnparam:colon_fires_implicit_key.h_key=1 open:fnparam:colon_fires_props_key.h_key=1 paid=2 punt=10] open=2",
-   "mapValue: positions=8 rows=13 leaves[cover-punt=1 open:fnparam:colon_fires_implicit_key.h_key=1 open:fnparam:colon_fires_props_key.h_key=1 paid=2 punt=1] open=2"]
+  ["content: positions=17 rows=52 leaves[cover-punt=4 open:fnparam:colon_fires_implicit_key.h_key=1 open:fnparam:colon_fires_props_key.h_key=1 paid=6 punt=13] open=2",
+   "entry: positions=17 rows=52 leaves[cover-punt=4 open:fnparam:colon_fires_implicit_key.h_key=1 open:fnparam:colon_fires_props_key.h_key=1 paid=6 punt=13] open=2",
+   "valF: positions=9 rows=25 leaves[cover-punt=1 open:fnparam:colon_fires_implicit_key.h_key=1 open:fnparam:colon_fires_props_key.h_key=1 paid=2 punt=10] open=2",
+   "mapValue: positions=8 rows=14 leaves[cover-punt=1 open:fnparam:colon_fires_implicit_key.h_key=1 open:fnparam:colon_fires_props_key.h_key=1 paid=2 punt=1] open=2"]
 -- 2026-10-26 (item 369): `accum_block_on_pendingBlock` row re-read — `h_closeF_old` (the `-` park's frames) joins its binders.
 def expectedEight : List String :=
   -- item 386: `top=2` — the `-` opener reads the park's LEVEL at or below the top
@@ -1185,8 +1194,8 @@ def expectedLine : String :=
   -- 2026-12-03 (item 561): nodes 125599 → 125595 — `scan_content_gives_stream_v2`'s proof term, its seed now `seed_accum` (cause inferred: the only walked proof that changed).
   -- Item 602: nodes 126759 → 126840 — `accum_block_pending` and `accum_block_on_pendingContent` relay `h_framesV`'s cover through `h_mapFV108`.
   -- Item 608: doorUses 49 → 52, doorDropped 23 → 26 (`pendingProps.h_closeFEV`, see `expectedDoor`); nodes 127133 → 128931 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV`.
-  -- Row 12: the guard adds 56 term nodes. All 128 cover rows are unchanged.
-  "positions=25 ctorFields=7 lemParams=24 lemmas=20 walked=26 doors=9 rows=128 ctorRows=49 lemRows=50 localRows=4 fnRows=19 fnpRows=4 valRows=2 coverTypes=5 mentions=0 pbc=6 pbcRelay=6 pbcPaid=0 pbcPunt=0 pbcCoverPunt=0 pb=7 pbRelay=3 pbPaid=4 pbPunt=0 pbCoverPunt=0 pmv=6 pmvRelay=4 pmvPaid=1 pmvPunt=0 pmvCoverPunt=1 valF=11 valFRelay=2 valFPaid=0 valFPunt=9 contentPaid=6 contentPunt=13 contentCoverPunt=4 contentLemma=0 contentOpen=2 contentPos=17 entryPaid=6 entryPunt=13 entryCoverPunt=4 entryLemma=0 entryOpen=2 entryPos=17 eight=8 eightPB=4 eightPBC=4 eightIndents=0 eightTop=8 eightFloor=0 eightMinCI=0 eightNic=8 eightPrep=8 eightCover=8 doorUses=52 doorKept=9 doorForgotten=17 doorDropped=26 doorsOther=5 nodes=128987"
+  -- 2026-12-13 (item 647): one door more (`PendingNodeF.mono`): walked, doors, doorsOther +1, rows and ctorRows +7, each park's relay +1; no paid / punt count moves.
+  "positions=25 ctorFields=7 lemParams=24 lemmas=20 walked=27 doors=10 rows=135 ctorRows=56 lemRows=50 localRows=4 fnRows=19 fnpRows=4 valRows=2 coverTypes=5 mentions=0 pbc=7 pbcRelay=7 pbcPaid=0 pbcPunt=0 pbcCoverPunt=0 pb=8 pbRelay=4 pbPaid=4 pbPunt=0 pbCoverPunt=0 pmv=7 pmvRelay=5 pmvPaid=1 pmvPunt=0 pmvCoverPunt=1 valF=11 valFRelay=2 valFPaid=0 valFPunt=9 contentPaid=6 contentPunt=13 contentCoverPunt=4 contentLemma=0 contentOpen=2 contentPos=17 entryPaid=6 entryPunt=13 entryCoverPunt=4 entryLemma=0 entryOpen=2 entryPos=17 eight=8 eightPB=4 eightPBC=4 eightIndents=0 eightTop=8 eightFloor=0 eightMinCI=0 eightNic=8 eightPrep=8 eightCover=8 doorUses=52 doorKept=9 doorForgotten=17 doorDropped=26 doorsOther=6 nodes=150152"
 
 /-! ## §6 The reading -/
 
@@ -1194,7 +1203,7 @@ set_option maxHeartbeats 20000000 in
 run_cmd Lean.Elab.Command.liftTermElabM do
   let env ← getEnv
   -- §1 the positions
-  let some (.inductInfo iv) := env.find? ``PendingNode | throwError "PendingNode: not an inductive"
+  let some (.inductInfo iv) := env.find? ``PendingNodeF | throwError "PendingNode: not an inductive"
   let mut cd : Cand := {}
   let mut posLines : Array String := #[]
   for c in iv.ctors do
@@ -1215,11 +1224,11 @@ run_cmd Lean.Elab.Command.liftTermElabM do
     if !fields.isEmpty then
       cd := { cd with ctorFields := cd.ctorFields.insert c fields }
       posLines := posLines.push s!"  {short c}: {String.intercalate "," (fields.map fun (_, n, p) => s!"{n}[{renderPath p}]").toList}"
-  cd := { cd with consts := cd.consts.insert ``PendingNode.casesOn }
+  cd := { cd with consts := cd.consts.insert ``PendingNodeF.casesOn }
   -- the pack types whose fields carry the cover (the park itself excepted:
   -- its fields are read at doors)
   for (n, ci) in env.constants.toList do
-    if n.getRoot != `L4YAML || n == ``PendingNode then continue
+    if n.getRoot != `L4YAML || n == ``PendingNode || n == ``PendingNodeF then continue
     match ci with
     | .inductInfo ivv =>
       if ivv.ctors.any (fun c => match env.find? c with | some cc => hasCov cc.type | none => false) then

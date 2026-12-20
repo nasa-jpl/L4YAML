@@ -1,0 +1,29 @@
+{
+ "item": 629,
+ "tag": "FRAMES-LINE-START-629",
+ "rev": "6e68c918",
+ "target": "L4YAML",
+ "log": "scratch/629-FRAMES-LINE-START-629.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "files": [
+  {
+   "file": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+   "patches": [
+    {
+     "name": "TFrames0_line_start_conjunct",
+     "old": [
+      "    (sc.allowDirectives = true → levelsOf sc = []) ∧",
+      "    L4YAML.Proofs.IndentStackBase.SentinelBase sc ∧ L4YAML.Proofs.IndentStackMono.Mono sc"
+     ],
+     "new": [
+      "    (sc.allowDirectives = true → levelsOf sc = []) ∧",
+      "    L4YAML.Proofs.IndentStackBase.SentinelBase sc ∧ L4YAML.Proofs.IndentStackMono.Mono sc ∧",
+      "    (sc.col = 0 → sc.simpleKeyAllowed = true)"
+     ],
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

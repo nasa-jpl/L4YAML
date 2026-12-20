@@ -217,13 +217,14 @@ partial def scanFloors (st : IO.Ref FS) (lem : Name) (stk : Stack) (e : Expr) : 
 -- arm's `pendingBlock.h_closeF` relay of `h_closeF_old`.
 -- 2026-10-29 (item 388): cover-punt 3 → 4 (none) and 5 → 6 (R4) on both trees — the `nv ≤ k` arm's `Or.inr trivial`
 -- cover (frames `[]`); the deltas are unchanged.
+-- 2026-12-13 (item 647): rows only (48 → 52, 55 → 60) — `PendingNodeF.mono`'s relays; every leaf count and Δ is unmoved.
 def expectedTrees255 : List String :=
     ["none merged=true",
    "R4 merged=true",
-   "none content: positions=17 rows=48 paid=6 punt=13 cover-punt=4 open=2 origins=6 Δ(paid=+0 punt=+0 cover-punt=+0 open=+0 positions=+0)",
-   "none entry: positions=17 rows=48 paid=6 punt=13 cover-punt=4 open=2 origins=6 Δ(paid=+0 punt=+0 cover-punt=+0 open=+0 positions=+0)",
-   "R4 content: positions=19 rows=55 paid=6 punt=12 cover-punt=6 open=2 origins=6 Δ(paid=+0 punt=-1 cover-punt=+2 open=+0 positions=+2)",
-   "R4 entry: positions=19 rows=55 paid=6 punt=12 cover-punt=6 open=2 origins=6 Δ(paid=+0 punt=-1 cover-punt=+2 open=+0 positions=+2)"]
+   "none content: positions=17 rows=52 paid=6 punt=13 cover-punt=4 open=2 origins=6 Δ(paid=+0 punt=+0 cover-punt=+0 open=+0 positions=+0)",
+   "none entry: positions=17 rows=52 paid=6 punt=13 cover-punt=4 open=2 origins=6 Δ(paid=+0 punt=+0 cover-punt=+0 open=+0 positions=+0)",
+   "R4 content: positions=19 rows=60 paid=6 punt=12 cover-punt=6 open=2 origins=6 Δ(paid=+0 punt=-1 cover-punt=+2 open=+0 positions=+2)",
+   "R4 entry: positions=19 rows=60 paid=6 punt=12 cover-punt=6 open=2 origins=6 Δ(paid=+0 punt=-1 cover-punt=+2 open=+0 positions=+2)"]
 def expectedPayments : List String :=
 -- 2026-11-10 (item 473, option (A)): the payment's target face `pendingProps.h_closeFE` reads `bound(ks≤ne)`.
   ["R4 relay accum_content_on_pendingMapValue_indented #1 ctor:pendingProps.h_closeFE idx=n + 1 src=h_frames99@2:Floor(n,ks) tgt=bound(ks≤ne) Floor(ne,ks) eq(n=ne + 1) := match[paid{cover=step(relay(param:accum_content_on_pendingMapValue_indented.h_frames99))}|punt]"]
@@ -429,7 +430,8 @@ def expectedLine : String :=
   -- 2026-12-03 (item 561): nodes 125599 → 125595 — `scan_content_gives_stream_v2`'s proof term, its seed now `seed_accum` (cause inferred: the only walked proof that changed).
   -- Item 602: nodes 126759 → 126840, floorNodes 35308 → 35417 — the `h_mapFV108` cover relay's proof terms; no row moved.
   -- Item 608: floorLits 116 → 124, var 98 → 106, monoIndex 11 → 13, monoIndexLemmas 7 → 8, nodes 127133 → 128931, floorNodes 37332 → 38722 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV` (see `expectedFloorLits`, `expectedTransports`).
-  "rows=128 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=124 own=12 lit=6 var=106 ownLemmas=2 scanned=38 monoIndex=13 monoIndexLemmas=8 floorCons=4 floorConsLemmas=2 floorPopTo=2 floorPopToLemmas=2 leOfMem=0 coveredPopTo=2 coveredPopToLemmas=2 raiseFloor=0 dedupHead=3 dedupHeadLemmas=3 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=128987 floorNodes=38758"
+  -- 2026-12-13 (item 647): `PendingNodeF.mono` is one more scanned lemma: rows 128 → 135, scanned 38 → 39; no payment or leaf moves.
+  "rows=135 payments=1 literal=0 relay=1 scenarios=2 baseContent=17/6/13/4/2 allContent=19/6/12/6/2 baseEntry=17/6/13/4/2 allEntry=19/6/12/6/2 turnedPaidContent=0 turnedPaidEntry=0 originsBaseContent=6 originsAllContent=6 originsBaseEntry=6 originsAllEntry=6 puntContent=-1 puntEntry=-1 coverPuntContent=+2 coverPuntEntry=+2 mergedBase=true mergedAll=true floorLits=124 own=12 lit=6 var=106 ownLemmas=2 scanned=39 monoIndex=13 monoIndexLemmas=8 floorCons=4 floorConsLemmas=2 floorPopTo=2 floorPopToLemmas=2 leOfMem=0 coveredPopTo=2 coveredPopToLemmas=2 raiseFloor=0 dedupHead=3 dedupHeadLemmas=3 coveredCons=14 rootMonoCaller=1 rootMonoSite=1 rootNtop=1 nodes=150152 floorNodes=41361"
 
 /-! ## §4 The reading -/
 
@@ -437,7 +439,7 @@ set_option maxHeartbeats 20000000 in
 run_cmd Lean.Elab.Command.liftTermElabM do
   let env ← getEnv
   -- item 253's candidates, rebuilt the same way
-  let some (.inductInfo iv) := env.find? ``PendingNode | throwError "PendingNode: not an inductive"
+  let some (.inductInfo iv) := env.find? ``PendingNodeF | throwError "PendingNode: not an inductive"
   let mut cd : Cand := {}
   for c in iv.ctors do
     let some (.ctorInfo cv) := env.find? c | throwError "{c}: not a constructor"
@@ -455,9 +457,9 @@ run_cmd Lean.Elab.Command.liftTermElabM do
       | _ => break
     cd := { cd with ctorFieldNames := cd.ctorFieldNames.insert c names, ctorNames := cd.ctorNames.push c, consts := cd.consts.insert c }
     if !fields.isEmpty then cd := { cd with ctorFields := cd.ctorFields.insert c fields }
-  cd := { cd with consts := cd.consts.insert ``PendingNode.casesOn }
+  cd := { cd with consts := cd.consts.insert ``PendingNodeF.casesOn }
   for (n, ci) in env.constants.toList do
-    if n.getRoot != `L4YAML || n == ``PendingNode then continue
+    if n.getRoot != `L4YAML || n == ``PendingNode || n == ``PendingNodeF then continue
     match ci with
     | .inductInfo ivv =>
       if ivv.ctors.any (fun c => match env.find? c with | some cc => hasCov cc.type | none => false) then

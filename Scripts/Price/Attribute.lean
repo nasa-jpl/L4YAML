@@ -180,7 +180,7 @@ def ctorHead? (line : String) : Option String := do
 #guard ctorHead? "  | pendingFlow : Foo" == none
 
 /-- `constructor_spans(lines)`: each `PendingNode` constructor ↦ the 0-based index of its
-    conclusion line (`PendingNode sc …`), in constructor order. -/
+    conclusion line (`PendingNodeF dF sc …` since item 647; `PendingNode sc …` before), in constructor order. -/
 def constructorSpans (lines : Array String) : Array (String × Nat) := Id.run do
   let mut spans : Array (String × Nat) := #[]
   let mut current : Option String := none
@@ -190,7 +190,7 @@ def constructorSpans (lines : Array String) : Array (String × Nat) := Id.run do
     | some n => current := some n
     | none =>
       if let some c := current then
-        if (strip line).startsWith "PendingNode sc " then
+        if ((strip line).startsWith "PendingNode sc " || (strip line).startsWith "PendingNodeF dF sc ") then
           spans := spans.push (c, i); current := none
   return spans
 

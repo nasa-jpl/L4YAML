@@ -98,16 +98,21 @@ lemma consumeNewline_break_prod (sc : ScannerState) (sp : SurfPos) (c : Char)
       corr_of_needIndentCheck_update true (advance_newline_corr sc rest hcorr hmore)⟩
   · -- '\r'
     simp only [hpeek]
-    have hadv := advance_cr_corr sc rest hcorr hmore
+    have hpk := advance_peek_of_corr sc '\r' rest sc.col hcorr hmore
     split
     · -- CRLF
       rename_i hpeek2
-      have hmore2 := peek_some_hasMore sc.advance '\n' hpeek2
-      obtain ⟨rest2, hchars2⟩ := peek_some_chars sc.advance ⟨rest, 0⟩ '\n' hadv hpeek2
-      subst hchars2
+      rw [hpeek2] at hpk
+      obtain ⟨rest2, rfl⟩ : ∃ rest2, rest = '\n' :: rest2 := by
+        cases rest with
+        | nil => simp at hpk
+        | cons d r => exact ⟨r, by simp at hpk; rw [hpk]⟩
+      have hskip := advance_crlf_corr sc rest2 hcorr hmore
       exact ⟨⟨rest2, 0⟩, SBBreak.crLf rest2 sc.col, rfl,
-        corr_of_needIndentCheck_update true (skip_byte_corr sc.advance '\n' rest2 0 hadv hmore2)⟩
+        corr_of_needIndentCheck_update true hskip⟩
     · -- lone CR
+      rename_i hpeek2
+      have hadv := advance_cr_corr sc rest hcorr hmore (by rw [← hpk]; exact hpeek2)
       exact ⟨⟨rest, 0⟩, SBBreak.cr rest sc.col, rfl,
         corr_of_needIndentCheck_update true hadv⟩
 
@@ -316,7 +321,7 @@ lemma skipToContentLoop_col0_prod
                   GStar SSWhite sp_mid sp_ws ∧ GOpt SCNbCommentText sp_ws sp' ∧
                   ScannerSurfCorr s_result sp' ∧
                   (sp' = sp_ws ∨ s_result.peek? = none) ∧
-                  LandingTabFacts sc.currentIndent sc.needIndentCheck
+                  LandingTabFacts sc.currentIndent sc.inFlow sc.needIndentCheck
                     s_result.peek? sp sp_mid := by
   induction fuel generalizing sc sp s_result with
   | zero =>
@@ -351,6 +356,11 @@ lemma skipToContentLoop_col0_prod
           have h_next_ind : (consumeNewline (skipToContentComment s1)).indents = sc.indents := by
             rw [consumeNewline_indents, skipToContentComment_preserves_indents,
               skipToContentWs_preserves_indents sc s1 hok_ws]
+          have h_next_fl : (consumeNewline (skipToContentComment s1)).inFlow = sc.inFlow := by
+            unfold ScannerState.inFlow
+            rw [ScannerCorrectness.consumeNewline_preserves_flowLevel,
+              ScannerCorrectness.skipToContentComment_preserves_flowLevel,
+              ScannerCorrectness.skipToContentWs_preserves_flowLevel sc s1 hok_ws]
           have h_next_nic : (consumeNewline (skipToContentComment s1)).needIndentCheck = true :=
             consumeNewline_needIndentCheck_of_break _ c hpeek hlb
           -- Fuel budget for recursion
@@ -391,14 +401,14 @@ lemma skipToContentLoop_col0_prod
             exact ⟨sp_mid, sp_ws_r, sp', GStar.cons _ ⟨sp_brk.chars, 0⟩ _
               (by cases sp_brk; dsimp only [] at hcol_brk ⊢; subst hcol_brk; exact h_lcomment)
               hstar_lc, hcol_mid, hws_r, hcmt_r, hcorr', h_pk,
-              h_ltsl.transport (currentIndent_of_indents_eq h_next_ind) h_next_nic⟩
+              h_ltsl.transport (currentIndent_of_indents_eq h_next_ind) h_next_fl h_next_nic⟩
           · -- isInFlowSequence
             obtain ⟨sp_mid, sp_ws_r, sp', hstar_lc, hcol_mid, hws_r, hcmt_r, hcorr', h_pk,
                 h_ltsl⟩ :=
               ih _ sp_brk s_result hcorr_brk hcol_brk hfuel' hok
             exact ⟨sp_mid, sp_ws_r, sp', GStar.cons _ sp_brk _ h_lcomment hstar_lc,
                    hcol_mid, hws_r, hcmt_r, hcorr', h_pk,
-                   h_ltsl.transport (currentIndent_of_indents_eq h_next_ind) h_next_nic⟩
+                   h_ltsl.transport (currentIndent_of_indents_eq h_next_ind) h_next_fl h_next_nic⟩
         · -- not line break → stop (trailing ws from final iteration)
           rename_i hnlb
           have hinj := Except.ok.inj hok; subst hinj
@@ -410,7 +420,21 @@ lemma skipToContentLoop_col0_prod
           -- Item 64: this is the line preprocessing STOPS on, so §6.1's gate
           -- has already run on it — a tab at or left of the indent would have
           -- been `tabInIndentation` unless the line ended there.
-          intro hprem hci j sx hind hj htab
+          refine fun hprem => ⟨?_, ?_⟩
+          rotate_left
+          · intro hci hfl j sx hind htab
+            have hnic : sc.needIndentCheck = true := hprem.elim id (fun h => absurd rfl h)
+            obtain ⟨htab_pk, _⟩ := skipSpaces_lands_at_tab hcorr hind htab
+            rcases skipToContentWs_tab_stream_level hok_ws hnic hci hfl htab_pk with
+              h_none | ⟨ch, hch, rfl | hlb | hnx⟩
+            · exact Or.inl h_none
+            · exact Or.inr (Or.inl hch)
+            · exact absurd (by
+                have : s1.peek? = some c := by rw [← h_id]; exact hpeek
+                rw [hch] at this
+                cases this; exact hlb) hnlb
+            · exact Or.inr (Or.inr ⟨ch, hch, hnx⟩)
+          intro hci j sx hind hj htab
           have hnic : sc.needIndentCheck = true := by
             rcases hprem with h | h
             · exact h
@@ -431,7 +455,7 @@ lemma skipToContentLoop_col0_prod
         rename_i hpeek_none
         have hinj := Except.ok.inj hok; subst hinj
         exact ⟨sp, sp_ws, sp_cmt, GStar.nil _, hcol, hstar_ws, hopt_cmt, hcorr_cmt,
-               Or.inr hpeek_none, fun _ _ _ _ _ _ _ => Or.inl hpeek_none⟩
+               Or.inr hpeek_none, fun _ => ⟨fun _ _ _ _ _ _ => Or.inl hpeek_none, fun _ _ _ _ _ _ => Or.inl hpeek_none⟩⟩
 
 /-- Top-level: `skipToContent` at col=0 produces `GStar SLComment` + correspondence. -/
 lemma skipToContent_col0_prod
@@ -541,7 +565,7 @@ lemma skipToContentLoop_after_break_prod
                   GStar SSWhite sp_mid sp_ws ∧ GOpt SCNbCommentText sp_ws sp' ∧
                   ScannerSurfCorr s_result sp' ∧
                   (sp' = sp_ws ∨ s_result.peek? = none) ∧
-                  LandingTabFacts sc.currentIndent sc.needIndentCheck
+                  LandingTabFacts sc.currentIndent sc.inFlow sc.needIndentCheck
                     s_result.peek? sp_after_break sp_mid := by
   obtain ⟨sp_mid, sp_ws, sp', hstar_lc, hcol_mid, hws, hcmt, hcorr', h_pk, h_ltsl⟩ :=
     skipToContentLoop_col0_prod sc sp_after_break fuel s_result hcorr hcol hfuel hok
@@ -589,7 +613,7 @@ lemma skipToContentLoop_anyCol_prod
       GStar SSWhite sp_mid sp_ws ∧ GOpt SCNbCommentText sp_ws sp' ∧
       ScannerSurfCorr s_result sp' ∧
       (sp' = sp_ws ∨ s_result.peek? = none) ∧
-      LandingTabFacts sc.currentIndent sc.needIndentCheck s_result.peek? sp sp_mid := by
+      LandingTabFacts sc.currentIndent sc.inFlow sc.needIndentCheck s_result.peek? sp sp_mid := by
   by_cases hcol : sp.col = 0
   · -- col=0: use existing theorem, wrap as SSLComments.startOfLine
     obtain ⟨sp_mid, sp_ws, sp', hstar, hcol_mid, hws, hcmt, hcorr', h_pk, h_ltsl⟩ :=
@@ -676,6 +700,11 @@ lemma skipToContentLoop_anyCol_prod
             have h_next_ind : (consumeNewline (skipToContentComment s1)).indents = sc.indents := by
               rw [consumeNewline_indents, skipToContentComment_preserves_indents,
                 skipToContentWs_preserves_indents sc s1 hok_ws]
+            have h_next_fl : (consumeNewline (skipToContentComment s1)).inFlow = sc.inFlow := by
+              unfold ScannerState.inFlow
+              rw [ScannerCorrectness.consumeNewline_preserves_flowLevel,
+                ScannerCorrectness.skipToContentComment_preserves_flowLevel,
+                ScannerCorrectness.skipToContentWs_preserves_flowLevel sc s1 hok_ws]
             have h_next_nic : (consumeNewline (skipToContentComment s1)).needIndentCheck = true :=
               consumeNewline_needIndentCheck_of_break _ c hpeek hlb
             -- Recurse: after break, col=0 so use skipToContentLoop_after_break_prod
@@ -705,7 +734,7 @@ lemma skipToContentLoop_anyCol_prod
                   fun _ => skipToContentLoop_needIndentCheck_mono _ s_result fuel' hok
                     (by simpa using h_next_nic)⟩,
                 hws_r, hcmt_r, hcorr', h_pk,
-                h_ltsl.transport (currentIndent_of_indents_eq h_next_ind) h_next_nic⟩
+                h_ltsl.transport (currentIndent_of_indents_eq h_next_ind) h_next_fl h_next_nic⟩
             · -- isInFlowSequence: §7.4.2 suppresses the re-arm, and the walk
               -- carries no flow level of its own — so the payload's premise is
               -- refuted from the entry state's.
@@ -725,7 +754,7 @@ lemma skipToContentLoop_anyCol_prod
                   fun _ => skipToContentLoop_needIndentCheck_mono _ s_result fuel' hok
                     h_next_nic⟩,
                 hws_r, hcmt_r, hcorr', h_pk,
-                h_ltsl.transport (currentIndent_of_indents_eq h_next_ind) h_next_nic⟩
+                h_ltsl.transport (currentIndent_of_indents_eq h_next_ind) h_next_fl h_next_nic⟩
               show (!(consumeNewline (skipToContentComment s1)).inFlow) = true
               unfold ScannerState.inFlow at h_nf ⊢
               rw [ScannerCorrectness.consumeNewline_preserves_flowLevel,
@@ -741,7 +770,21 @@ lemma skipToContentLoop_anyCol_prod
                    Or.inr ⟨rfl, skipToContentWs_preserves_needIndentCheck sc s1 hok_ws,
                      fun _ h => absurd rfl h⟩,
                    hstar_ws, GOpt.none _, hcorr_ws, Or.inl rfl, ?_⟩
-            intro hprem hci j sx hind hj htab
+            refine fun hprem => ⟨?_, ?_⟩
+            rotate_left
+            · intro hci hfl j sx hind htab
+              have hnic : sc.needIndentCheck = true := hprem.elim id (fun h => absurd rfl h)
+              obtain ⟨htab_pk, _⟩ := skipSpaces_lands_at_tab hcorr hind htab
+              rcases skipToContentWs_tab_stream_level hok_ws hnic hci hfl htab_pk with
+                h_none | ⟨ch, hch, rfl | hlb | hnx⟩
+              · exact Or.inl h_none
+              · exact Or.inr (Or.inl hch)
+              · exact absurd (by
+                  have : s1.peek? = some c := by rw [← h_id]; exact hpeek
+                  rw [hch] at this
+                  cases this; exact hlb) hnlb
+              · exact Or.inr (Or.inr ⟨ch, hch, hnx⟩)
+            intro hci j sx hind hj htab
             have hnic : sc.needIndentCheck = true := by
               rcases hprem with h | h
               · exact h
@@ -769,7 +812,7 @@ lemma skipToContentLoop_anyCol_prod
                      exact CommentOk_of_skipToContentWs_zero hcorr hcorr_ws hok_ws
                        (h_cok.resolve_left h_ne)⟩,
                  hstar_ws, hopt_cmt, hcorr_cmt, Or.inr hpeek_none,
-                 fun _ _ _ _ _ _ _ => Or.inl hpeek_none⟩
+                 fun _ => ⟨fun _ _ _ _ _ _ => Or.inl hpeek_none, fun _ _ _ _ _ _ => Or.inl hpeek_none⟩⟩
 
 /-- `skipToContentLoop` starting at col=0 produces `SSLComments`. -/
 lemma skipToContentLoop_startOfLine_prod
@@ -837,7 +880,7 @@ lemma skipToContent_anyCol_prod
       GStar SSWhite sp_mid sp_ws ∧ GOpt SCNbCommentText sp_ws sp' ∧
       ScannerSurfCorr s_result sp' ∧
       (sp' = sp_ws ∨ s_result.peek? = none) ∧
-      LandingTabFacts sc.currentIndent sc.needIndentCheck s_result.peek? sp sp_mid := by
+      LandingTabFacts sc.currentIndent sc.inFlow sc.needIndentCheck s_result.peek? sp sp_mid := by
   unfold skipToContent at hok
   exact skipToContentLoop_anyCol_prod sc sp _ s_result hcorr (by omega) hok
 
@@ -1621,7 +1664,7 @@ lemma collectAnchorNameLoop_peekBack (fuel : Nat) :
         have hpb := advance_peekBack_eq_peek hcorr_c hmore hnl hcr
         have hflag : (isWhiteSpaceBool c || isLineBreakBool c || c == '\uFEFF') = false := by
           simp [hws, hbr, hbom]
-        obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr
+        obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
         rcases ih sc.advance sp' (name.push c) hcorr' with heq | ⟨c2, hpb2, hflag2⟩
         · exact Or.inr ⟨c, by rw [heq]; exact hpb, hflag⟩
         · exact Or.inr ⟨c2, hpb2, hflag2⟩
@@ -1656,7 +1699,7 @@ lemma scanAnchorOrAlias_peekBack {sc : ScannerState} {sp : SurfPos} {marker : Ch
   subst hsp_eq
   have hmore := L4YAML.Proofs.ScalarProduction.peek_some_has_more hpeek
   have hpb0 := advance_peekBack_eq_peek hcorr hmore hnl hcr
-  obtain ⟨sp_adv, hcorr_adv⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc _ hcorr
+  obtain ⟨sp_adv, hcorr_adv⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc _ hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
   have hloop := collectAnchorNameLoop_peekBack (sc.inputEnd - sc.advance.offset)
     sc.advance sp_adv "" hcorr_adv
   unfold scanAnchorOrAlias at hok; dsimp only [] at hok
@@ -1723,7 +1766,7 @@ lemma collectVerbatimTagLoop_peekBack (fuel : Nat) :
         have hpb := advance_peekBack_of_peek hcorr hpk
           (fun h => by subst h; exact absurd hflag (by decide))
           (fun h => by subst h; exact absurd hflag (by decide))
-        obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr
+        obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
         rcases ih sc.advance sp' (uri.push c) hcorr' with heq | ⟨c2, hpb2, hflag2⟩
         · exact Or.inr ⟨c, by rw [heq]; exact hpb, hflag⟩
         · exact Or.inr ⟨c2, hpb2, hflag2⟩
@@ -1749,7 +1792,7 @@ lemma collectTagSuffixLoop_peekBack (fuel : Nat) :
         have hpb := advance_peekBack_of_peek hcorr hpk
           (fun h => by subst h; exact absurd hflag (by decide))
           (fun h => by subst h; exact absurd hflag (by decide))
-        obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr
+        obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
         rcases ih sc.advance sp' (suffix.push c) hcorr' with heq | ⟨c2, hpb2, hflag2⟩
         · exact Or.inr ⟨c, by rw [heq]; exact hpb, hflag⟩
         · exact Or.inr ⟨c2, hpb2, hflag2⟩
@@ -1769,7 +1812,7 @@ lemma collectTagHandleLoop_peekBack (fuel : Nat) :
     unfold collectTagHandleLoop
     split
     · have hpk : sc.peek? = some '!' := by assumption
-      obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr
+      obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
       exact ⟨⟨sp', hcorr'⟩,
         Or.inr ⟨'!', advance_peekBack_of_peek hcorr hpk (by decide) (by decide), by decide⟩⟩
     · rename_i c _ _
@@ -1780,7 +1823,7 @@ lemma collectTagHandleLoop_peekBack (fuel : Nat) :
         have hpb := advance_peekBack_of_peek hcorr hpk
           (fun h => by subst h; exact absurd hflag (by decide))
           (fun h => by subst h; exact absurd hflag (by decide))
-        obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr
+        obtain ⟨sp', hcorr'⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
         obtain ⟨hc, hrest⟩ := ih sc.advance sp' (chars.push c) hcorr'
         refine ⟨hc, ?_⟩
         rcases hrest with heq | ⟨c2, hpb2, hflag2⟩
@@ -1798,13 +1841,13 @@ lemma scanTag_peekBack {sc : ScannerState} {sp : SurfPos}
     ∃ c, s'.peekBack? = some c ∧
       (isWhiteSpaceBool c || isLineBreakBool c || c == '\uFEFF') = false := by
   have hpb_bang := advance_peekBack_of_peek hcorr hpeek (by decide) (by decide)
-  obtain ⟨sp1, hcorr1⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr
+  obtain ⟨sp1, hcorr1⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
   unfold scanTag at hok; dsimp only [] at hok
   split at hok
   · -- `!<uri>`
     have hpk : sc.advance.peek? = some '<' := by assumption
     have hpb_lt := advance_peekBack_of_peek hcorr1 hpk (by decide) (by decide)
-    obtain ⟨sp2, hcorr2⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr _ _ hcorr1
+    obtain ⟨sp2, hcorr2⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr _ _ hcorr1 (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
     have hloop := collectVerbatimTagLoop_peekBack
       (sc.currentPos.offset + sc.advance.inputEnd - sc.advance.advance.offset)
       sc.advance.advance sp2 "" hcorr2
@@ -1823,7 +1866,7 @@ lemma scanTag_peekBack {sc : ScannerState} {sp : SurfPos}
   · -- `!!suffix`
     have hpk : sc.advance.peek? = some '!' := by assumption
     have hpb_bang2 := advance_peekBack_of_peek hcorr1 hpk (by decide) (by decide)
-    obtain ⟨sp2, hcorr2⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr _ _ hcorr1
+    obtain ⟨sp2, hcorr2⟩ := L4YAML.Proofs.ScalarCoupling.advance_corr _ _ hcorr1 (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
     have hloop := collectTagSuffixLoop_peekBack
       (sc.currentPos.offset + sc.advance.inputEnd - sc.advance.advance.offset)
       sc.advance.advance sp2 "" hcorr2

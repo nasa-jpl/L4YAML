@@ -201,8 +201,23 @@ private def b0 : List String := ["SCNsProperties", "SCNsAliasNode", "SBlockSeqEn
 #guard premise b0 "GAlt (SFlowNode n c) SFoo s s'" 2 == ("(TAlt (TFlowNode n c) (Lift SFoo)) s s' ev3", true)
 #guard premise b0 "SFlowNode n .flowOut s₁ s₂" 0 == ("TFlowNode n .flowOut s₁ s₂ ev1", true)
 
-/-- `emit`: the twin inductives, one line per entry, a blank line after each. -/
-def emit (inds : Array Ind) : Array String := Id.run do
+/-- Premises the trace grammar states and the surface grammar does not: (inductive, constructor,
+    the number of premises it follows, earlier rows of this table included, the premise).  A declared deviation narrows here. -/
+def traceOnly : List (String × String × Nat × String) :=
+  [("SBlockNode", "blockLiteral", 2, "TopTabOk n s s₂"),
+   ("SBlockNode", "blockFolded", 2, "TopTabOk n s s₂"),
+   ("SBlockNode", "flowInBlock", 1, "TopTabOk n s s₁"),
+   ("SFlowNode", "propsContent", 2, "(c = .flowOut → TopTabOk n s₁ s₂)"),
+   ("SBlockMapEntry", "explicit", 1, "NoTabAt s₁"),
+   ("SBlockMapEntry", "explicit", 5, "NoTabAt s₄"),
+   ("SBlockMapEntry", "explicitEmpty", 1, "NoTabAt s₁"),
+   ("SBlockMapEntries", "cons", 2, "LaterColonAt n s₂"),
+   ("SCompactMapTail", "cons", 1, "LaterColonOk s₁")]
+
+/-- `emit`: the twin inductives, one line per entry, a blank line after each; `extra` is
+    `traceOnly`'s table. -/
+def emit (inds : Array Ind) (extra : List (String × String × Nat × String) := traceOnly) :
+    Array String := Id.run do
   let b := bearing inds
   let mut out : Array String := #[]
   for i in inds do
@@ -217,6 +232,9 @@ def emit (inds : Array Ind) : Array String := Id.run do
         let (t, bound) := premise b p evs.size
         if bound then evs := evs.push s!"ev{evs.size + 1}"
         tprem := tprem.push t
+        for (_, _, _, q) in extra.filter fun (ind, ctor, k, _) =>
+            ind == i.name && ctor == c.name && k == tprem.size do
+          tprem := tprem.push q
       let ce := parseTerm c.concl
       let tconcl := " ".intercalate (tname (Tm.group ce).head :: (ce.drop 1).map Tm.show)
       let evexpr := if evs.isEmpty then "[]" else " ++ ".intercalate evs.toList
@@ -239,8 +257,10 @@ private def sampleInds : Array Ind := #[
   { name := "SPlain", sig := "SurfPos → SurfPos → Prop", ctors := #[
     { name := "p", binders := "(s s' : SurfPos)", premises := #["SNsChar s s'"], concl := "SPlain s s'" }] }]
 
+#guard (emit sampleInds [("SBlockNode", "emptyNode", 1, "Q n s")])[8]? == some "        SSLComments s s' →"
+#guard (emit sampleInds [("SBlockNode", "emptyNode", 1, "Q n s")])[9]? == some "        Q n s →"
 #guard bearing sampleInds == ["SCNsProperties", "SCNsAliasNode", "SBlockNode", "SBlockSeqEntries"]
-#guard emit sampleInds == #[
+#guard emit sampleInds [] == #[
   "  /-- Event-annotated `SBlockNode`. -/",
   "  inductive TBlockNode : Nat → YamlContext → SurfPos → SurfPos → List Event → Prop where",
   "    | blockSeq (n : Nat) (c : YamlContext) (m : Nat) (s s₁ s₂ s' : SurfPos) (ev1 ev2 : List Event) :",

@@ -6,6 +6,8 @@ public meta import L4YAML.Output.Events
 public import L4YAML.Output.EventsIx
 
 public meta import L4YAML.Output.EventsIx
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -103,24 +105,24 @@ private def refuses (input : String) : Bool :=
 -- stands under a column-0 opener's own level), `ResumeWidths` names the survivors positionally and `ResumeWidths.lt`
 -- is `ResumeWidths.le`; the rows below restate the faces they mirror — a shape move, no obligation changed.
 example {sc : ScannerState} {kc : Nat} {sp_start sp_br sp_tok sp_key : SurfPos}
-    (route : ∀ sp_v, SBlockMapEntry kc sp_key sp_v → SLYamlStream sp_start sp_v)
+    (route : ∀ sp_v, SBlockMapEntry kc sp_key sp_v → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start sp_v)
     (head : ∀ sp_end, SFlowContent 0 .flowOut sp_br sp_end →
       ImplicitKeyHead sp_key sp_end ∨ True)
     (tw99 : ∃ ks : List FrameLevel, (∀ fr ∈ ks, fr.width ≤ kc) ∧
       ∀ sp_v : SurfPos, SBlockMapEntry kc sp_key sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail kc sp_v sp_e →
-      ResumeFrames (SLYamlStream sp_start) ks sp_e)
+      ResumeFrames (DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start) ks sp_e)
     (tw108 : ∀ nv ∈ L4YAML.Proofs.RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ kc) ∧
       ∀ sp_v : SurfPos, SBlockMapEntry kc sp_key sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail kc sp_v sp_e →
-      KeyFrames (ExplValueLine sp_start nv) ks sp_e)
+      KeyFrames (ExplValueLine (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start nv) ks sp_e)
     (h_kc : sc.simpleKey.pos.col = kc)
     (h_park : StalePark sc)
     (h_content : SFlowContent 0 .flowOut sp_br sp_tok) :
     sc.simpleKey.possible = true → sc.simpleKey.pos.line = sc.line →
       ImplicitKeyPack sc sp_start sp_tok ∨ KeyPackPunt sc :=
   -- Item 311: the frame's alternative is the gate's (`PackAltG g`); an ungated frame here.
-  flowKeyPack_of_close (g := none)
+  flowKeyPack_of_close (fun _ h => h) (g := none)
     (Or.inl ⟨kc, sp_key, route, head, rfl, Or.inr trivial,
       Or.inl tw99, Or.inl tw108⟩)
     h_kc h_park h_content
@@ -130,18 +132,18 @@ example {sc : ScannerState} {kc : Nat} {sp_start sp_br sp_tok sp_key : SurfPos}
 -- shape: a fully-paid key is a valid `FlowBaseRoutes`.
 example {s0 : ScannerState} {sp_start sp_br sp_key : SurfPos} {kc : Nat}
     (value : ∀ sp_ne sp_mid, SFlowContent 0 .flowOut sp_br sp_ne →
-      SSLComments sp_ne sp_mid → SLYamlStream sp_start sp_mid)
-    (route : ∀ sp_v, SBlockMapEntry kc sp_key sp_v → SLYamlStream sp_start sp_v)
+      SSLComments sp_ne sp_mid → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s0) sp_start sp_mid)
+    (route : ∀ sp_v, SBlockMapEntry kc sp_key sp_v → DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s0) sp_start sp_v)
     (head : ∀ sp_end, SFlowContent 0 .flowOut sp_br sp_end →
       ImplicitKeyHead sp_key sp_end ∨ True)
     (tw99 : ∃ ks : List FrameLevel, (∀ fr ∈ ks, fr.width ≤ kc) ∧
       ∀ sp_v : SurfPos, SBlockMapEntry kc sp_key sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail kc sp_v sp_e →
-      ResumeFrames (SLYamlStream sp_start) ks sp_e)
+      ResumeFrames (DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s0) sp_start) ks sp_e)
     (tw108 : ∀ nv ∈ L4YAML.Proofs.RegisterWitness.markedCols s0, ∃ (ks : List FrameLevel), (∀ fr ∈ ks, fr.width ≤ kc) ∧
       ∀ sp_v : SurfPos, SBlockMapEntry kc sp_key sp_v →
       ∀ sp_e : SurfPos, SCompactMapTail kc sp_v sp_e →
-      KeyFrames (ExplValueLine sp_start nv) ks sp_e) :
+      KeyFrames (ExplValueLine (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s0) sp_start nv) ks sp_e) :
     FlowBaseRoutes sp_start 0 sp_br kc none s0 :=
   ⟨fun _ _ => Or.inr trivial, fun _ => value,
    Or.inl ⟨kc, sp_key, route, head, rfl, Or.inr trivial,

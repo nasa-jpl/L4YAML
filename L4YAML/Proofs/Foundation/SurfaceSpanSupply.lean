@@ -84,6 +84,11 @@ lemma gseq3_suffix {P Q R : SurfPos → SurfPos → Prop} {a b : SurfPos}
 
 /-! ## §2 Directives and folded scalar lines -/
 
+/-- **`[89] c-tag-handle` (`TagHandleRun`) consumes a prefix.** -/
+lemma tagHandleRun_suffix {a b : SurfPos} (h : TagHandleRun a b) : b.chars <:+ a.chars := by
+  obtain ⟨run, hr, _⟩ := h
+  exact ⟨run, hr.symm⟩
+
 /-- **`[82] l-directive` consumes a prefix.**  The `%` is consumed literally;
     the trailing body is a comment-character run and a `[79] s-l-comments`. -/
 lemma slDirective_suffix {a b : SurfPos} (h : SLDirective a b) :
@@ -96,11 +101,11 @@ lemma slDirective_suffix {a b : SurfPos} (h : SLDirective a b) :
       (gplus_suffix (fun _ _ => gchar_suffix) hd1)).trans
       (gstar_suffix (fun _ _ => sswhite_suffix) hw)).trans
       ⟨['%', 'Y', 'A', 'M', 'L'], rfl⟩
-  | .tag rest _ _ _ _ _ _ _ hw hh _ hw2 hp hc _ =>
+  | .tag rest _ _ _ _ _ _ _ hw _ _ hh hw2 hp hc _ =>
     exact (((((sslComments_suffix hc).trans
       (gstar_suffix (fun _ _ => gchar_suffix) hp)).trans
       (gstar_suffix (fun _ _ => sswhite_suffix) hw2)).trans
-      (gstar_suffix (fun _ _ => gchar_suffix) hh)).trans
+      (tagHandleRun_suffix hh)).trans
       (gstar_suffix (fun _ _ => sswhite_suffix) hw)).trans
       ⟨['%', 'T', 'A', 'G'], rfl⟩
   | .reserved rest _ _ _ _ hg _ _ _ hsk hc =>
@@ -147,7 +152,7 @@ lemma scDocumentEnd_suffix {a b : SurfPos} (h : SCDocumentEnd a b) :
 lemma slBareDocument_suffix {a b : SurfPos} (h : SLBareDocument a b) :
     b.chars <:+ a.chars := by
   match h with
-  | .mk _ _ hb => exact sBlockNode_suffix hb
+  | .mk _ _ hb _ => exact sBlockNode_suffix hb
 
 /-- **`[208] l-explicit-document` consumes a prefix.** -/
 lemma slExplicitDocument_suffix {a b : SurfPos} (h : SLExplicitDocument a b) :

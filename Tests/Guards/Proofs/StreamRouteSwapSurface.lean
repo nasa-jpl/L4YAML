@@ -147,8 +147,8 @@ then had to place. -/
 
 example {sc : ScannerState} {sp_start sp_block sp_scan : SurfPos}
     (h_doc_route : ∀ sp_end,
-      GAlt SLBareDocument (GSeq SENode SSLComments) sp_scan sp_end →
-      SLYamlStream sp_start sp_end)
+      GAlt (SBlockNode 0 .blockIn) (GSeq SENode SSLComments) sp_scan sp_end →
+      DocStream (L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc) sp_start sp_end)
     (h_nic : sc.needIndentCheck = false)
     (h_real : LastTokenReal sc.tokens)
     (h_marker_tail : ∃ t, lastRealToken? sc.tokens = some t ∧
@@ -167,7 +167,7 @@ example {sc : ScannerState} {sp_start sp_block sp_scan : SurfPos}
     (h_noek : sc.explicitKeyLine = none)
     (h_next : sc.inFlow = false → NextIsSep sc) (h_ntop : sc.currentIndent < 0) :
     PendingNode sc false sp_start sp_block sp_scan :=
-  PendingNode.pendingDocStart (h_next := h_next) (h_ntop := h_ntop) sp_start sp_block sp_scan h_doc_route
+  PendingNodeF.pendingDocStart (h_next := h_next) (h_ntop := h_ntop) sp_start sp_block sp_scan h_doc_route
     h_nic h_real h_marker_tail h_arm h_nodir h_nic0 h_docline h_noek
 
 -- The `[208]` producer's own payment: `l-explicit-document` is what the
@@ -200,9 +200,10 @@ example {sc : ScannerState} {sp_start sp_block sp_scan sp_mid : SurfPos}
     -- Item 275: §8.1's silence, carried beside it.
     (h_ui : underIndentedFlowValuePos? sc = none)
     (h_ssl : SSLComments sp_scan sp_mid)
-    (h_noflow : sc.inFlow = false) :
+    (h_noflow : sc.inFlow = false)
+    (h_free : L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc sp_mid) :
     SLYamlStream sp_start sp_mid :=
-  h_pending.close_with_ssl h_stream h_nd h_ui h_noflow h_ssl
+  h_pending.close_with_ssl h_stream h_nd h_ui h_noflow h_ssl h_free
 
 /-! ## §3 `h_nodoc` without the flag premise
 
@@ -223,7 +224,7 @@ example {sc : ScannerState} {sp_start sp : SurfPos}
     (h_ntop : sc.inFlow = false → sc.currentIndent < 0)
     (h_gate : sc.inFlow = false → sp.col ≠ 0 → ¬(Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#')) :
     PendingNode sc false sp_start sp sp :=
-  PendingNode.noPending sp_start sp h_col h_arm h_nodoc h_noek h_ntop h_gate
+  PendingNodeF.noPending sp_start sp h_col h_arm h_nodoc h_noek h_ntop h_gate
 
 -- The flow producers pay exactly as before, from the one fact all seven hold.
 example {sc : ScannerState} {n : Nat} {sp_start sp : SurfPos}
@@ -236,7 +237,7 @@ example (input : String) :
     ∃ sp, GStar SLDocumentPrefix ⟨input.toList, 0⟩ sp ∧
           SLYamlStream ⟨input.toList, 0⟩ sp := by
   obtain ⟨sp, h_stream, -, -, h_prefix⟩ := initial_stream_and_prefix input
-  exact ⟨sp, h_prefix, h_stream⟩
+  exact ⟨sp, .cons _ _ _ h_prefix (.nil _), h_stream⟩
 
 /-! ## §4 The seed's root sequence, through `single`
 
@@ -248,13 +249,14 @@ the document and no earlier document has to be invented to continue from. -/
 example {sp_start sp_block sp_mid sp_final : SurfPos} {k : Nat}
     (h_nodoc : GStar SLDocumentPrefix sp_start sp_block)
     (h_ssl : SSLComments sp_block sp_mid)
-    (h_entries : SBlockSeqEntries k sp_mid sp_final) :
+    (h_entries : SBlockSeqEntries k sp_mid sp_final)
+    (h_free : SForbiddenFree sp_block sp_final) :
     SLYamlStream sp_start sp_final :=
   SLYamlStream.single sp_start sp_block sp_final sp_final
     h_nodoc
     (GOpt.some sp_block sp_final
       (SLAnyDocument.bare sp_block sp_final
-        (SLBareDocument.mk sp_block sp_final (rootBlockSeq k h_ssl h_entries))))
+        (SLBareDocument.mk sp_block sp_final (rootBlockSeq k h_ssl h_entries) h_free)))
     (GStar.nil _)
 
 -- And the witness reaches the landing over the same `[79] s-l-comments` the

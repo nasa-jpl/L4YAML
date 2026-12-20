@@ -202,8 +202,199 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-11 (item 618): population 14314 → 14318 (thm +4), unreached 6177 → 6181, A-campaign 1342 → 1346 —
 -- `levelsOf_stay_colon`, `colonStay_of_landing`, `colonStay_of_finished`, `colonStay_of_frames0`, reached from the
 -- adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-11 (item 619): population 14318 → 14323 (thm +4, def +1), unreached 6181 → 6186, A-campaign 1346 → 1351 —
+-- `TKeyFrames0`, `levelsOf_open_keyColon`, `keyColon_of_keyFrames0`, `keyContent_of_landing`,
+-- `keyContent_of_frames0`, reached from the adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-12 (item 622): population 14323 → 14326 (thm +2, def +1), unreached 6186 → 6189, A-campaign 1351 → 1354 —
+-- `keyContent_of_park`, `keyContent_of_root` (item 619's root lemma, renamed), `KeyResidue`, reached from the
+-- adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-12 (item 625): population +9 (thm +7, def +2; 14364 → 14373 on the tree with the sequence-guard lemmas),
+-- unreached 6166 → 6175, A-campaign 1355 → 1364 —
+-- `TKeyFramesOn`, `TKeyStay0`, `mapTail_of_entries`, `levelsOf_keep_keyColon`, `keyColon_of_keyFramesOn`,
+-- `keyColon_of_keyStay0`, `keyContentOn_of_landing`, `keyStay_of_finished`, `keyStay_of_frames0`, reached from the
+-- adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-13 (item 629): population 14373 → 14375 (thm +2), unreached 6175 → 6177, A-campaign 1364 → 1366 —
+-- `lineStart_of_indicator`, `lineStart_of_content`, reached from the adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-13 (item 630): population 14375 → 14389, unreached 6177 → 6191, A-campaign 1366 → 1380 — the block-scalar walk of
+-- `ForbiddenFree.lean` (`SInline` and 13 lemmas), reached from the adversarial file only until the `[206]` field reads it; A-orphan 87 unmoved.
+-- 2026-12-13 (item 631): population 14389 → 14391 (thm +2), unreached 6191 → 6193, A-campaign 1380 → 1382 —
+-- `keyContentOn_of_entry`, `keyContent_of_compact`, reached from the adversarial file only; A-orphan 87 unmoved.
+-- 2026-12-13 (item 635): population 14406 → 14408 (thm +2), unreached 6208 → 6210, A-campaign 1397 → 1399 —
+-- `keyScalar_of_dispatch` and `keyContentOn_of_props`, reached only from the frames' producers and the test file.
+-- 2026-12-13 (item 632): population 14391 → 14405, unreached 6193 → 6207, A-campaign 1382 → 1396 — the preprocess and directive walks of
+-- `ForbiddenFree.lean` (14 lemmas), reached from the adversarial file only until the `[206]` field reads them; A-orphan 87 unmoved.
+-- 2026-12-13 (item 633): population 14405 → 14406 (thm +1), unreached 6207 → 6208, A-campaign 1396 → 1397 —
+-- `dispatchContent_quoted_possible`, read by `keyContentOn_of_entry` only; A-orphan 87 unmoved.
+-- 2026-12-13 (item 638): population 14408 → 14437 (thm +29), unreached 6210 → 6239, A-campaign 1399 → 1428 — the whole-step walk of
+-- `ForbiddenFree.lean` (29 lemmas), reached from the adversarial file only until the `[206]` field reads them; A-orphan 87 unmoved.
+-- 2026-12-13 (item 637): population 14437 → 14452 (thm +15), unreached 6239 → 6254, A-campaign 1428 → 1443 — the T twin of
+-- `FlowKeyLift` §3 in `StreamBridge.lean` (`tprops_toKey`, ten `t*_toKey`, two `*_toBlockKey`, `flowKey_of_closed`,
+-- `flowKey_of_closedNode`), reached from the adversarial file only until the flow key's close reads them; A-orphan 87 → 85
+-- (shrink-only, down): `tFlowContent_suffix` and `tCFlowJsonContent_suffix` (UniqueFlow) are now read outside their own block.
+-- 2026-12-13 (item 639): population 14452 → 14460 (thm +4, def +4), unreached 6254 → 6262, A-campaign 1443 → 1451 — the fold over a
+-- route (`FlowInvR`, `FlowClosedR`, `OpenFactsR`, `FlowKeyRoute`; `depth0_of_flowClosed`, `openFactsR_of_openFacts`,
+-- `flowKeyOpen_of_entry`, `keyFrames_of_flowClosed`), on no capstone's path until the gap is closed; A-orphan 85 unmoved.
+-- 2026-12-13 (item 642): population 14462 → 14471 (thm +8, def +1), unreached 6262 → 6271, A-campaign 1451 → 1460 — `KeyEntry`,
+-- the key-entry lemmas and the flow-key producers off the frames' state (`flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0`,
+-- `levelsOf_flow_step`), net of the scalar wrappers they replace; on no capstone's path until the gap is closed; A-orphan 85 unmoved.
+-- 2026-12-13 (item 645): population 14472 → 14488 (thm +13, def +3), unreached 6271 → 6287, A-campaign 1460 → 1476 — the document
+-- base of `ForbiddenFree.lean` (`InputFree`, `DocBaseOf`, `ScanBase` and their lemmas up to `scan_scanBase`), on no capstone's path
+-- until the continuation premise reads it; A-orphan 85 → 86 — `scan_scanBase`, the loop's closing statement, read by `P245` only.
+-- 2026-12-13 (item 644, over item 646): population +15 (thm +13, def +2: `lineBreaksRev`, `lineBreaks`), unreached +3, A-campaign
+-- +2, D-test-only 482 → 483 — read off the census output in item 648: five additions are unreached (`not_breakBetween_of_line`,
+-- `keyFrames_of_flowClosed_line`, `lineBreaks_lt_of_break`, `lineBreaks_le_append`, `chars_snoc_induction`), net of two older
+-- test-only declarations that left the count (not identified); the other additions are reached through `ScannerSurfCorr`'s
+-- producers; A-orphan unmoved; with item 646 the pin reads 14509.
+-- 2026-12-13 (item 646): population 14488 → 14494 (thm +5, def +1), unreached 6287 → 6293, A-campaign 1476 → 1482 — `BaseFree` and the
+-- lemmas of the continuation premise (`SForbiddenFree.restrict`, `ScanBase.suffix`, `ScanBase.extend`, `BaseFree.back`,
+-- `BaseFree.restrict`); A-orphan 86 → 88 — `BaseFree.back` and `BaseFree.restrict`, read by `P246` only until the premise lands.
+-- 2026-12-13 (item 648): population 14509 → 14517 (thm +7, def +1: `FlowKeyBase`), unreached 6296 → 6304, A-campaign 1484 → 1492 —
+-- the flow key's stack lemmas of `StreamBridge.lean` (`corr_suffix_of_offset_le`, `dispatchFlowIndicators_keyStack`,
+-- `scanNextToken_keyStack`, `scanNextToken_input`, `flowKeyBase_open`, `flowKeyBase_step`, `keyFrames_of_flowClosed_colon`), on no
+-- capstone's path until the gap is closed; A-orphan unmoved.
+-- 2026-12-13 (item 649): population 14517 → 14521 (thm +3: `preprocess_saved_key_line_post`, `preprocess_saved_key_line`,
+-- `flowKey_fold_step`; def +1: `FlowKeyInv`), unreached 6304 → 6308, A-campaign 1492 → 1496 — the same four.
+-- 2026-12-14 (item 650): population 14521 → 14522 (thm +1: `colon_key_line`), unreached 6308 → 6309, A-campaign 1496 → 1497.
+-- 2026-12-13 (item 647, over items 649 and 650): population +23 (thm +18, def +5), unreached −100, A-campaign −94 — the
+-- accumulation invariant now reads the scanner-side `[206]` lemmas of `ForbiddenFree.lean` (items 629–646), which puts them on a
+-- capstone's path; C-api 1248 → 1244, D-test-only 483 → 481 (not identified by name); A-orphan unmoved at 88: `scan_scanBase`,
+-- `BaseFree.back` and `BaseFree.restrict` stay read by tests only (the premise landed as `DocFree`, without a base).
+-- 2026-12-14 (item 651): population 14522 → 14532 (thm +8), unreached 6309 → 6319, A-campaign 1497 → 1507,
+-- A-orphan 88 → 89 — `FramesGap`, its constructor and six projections, `scanSeed_frames0` and `FramesGap.gap`
+-- (the orphan: no library caller until a capstone instantiates the gap).
+-- 2026-12-14 (item 652): population 14555 → 14562 (thm +5, def +2), unreached 6219 → 6226, A-campaign 1413 → 1420,
+-- A-orphan unmoved — `FlowFramesRoute`, `FlowFramesInv`, `flow_route_parkF`, `levelsOf_flow_open`, `flowOpen_of_frames0`,
+-- `frames0_of_flowClosed`, `flowFrames_fold_step` (StreamBridge): the flow node off the frames' state, test callers only.
+-- 2026-12-14 (item 654): population 14562 → 14571, unreached 6226 → 6235, A-campaign 1420 → 1429, A-orphan 89 → 90 —
+-- `FramesFlowGap`, its constructor and six projections, and `FramesFlowGap.framesGap` (the orphan: no library caller
+-- until a capstone instantiates the gap).  Awaits the owner's approval.
+-- 2026-12-14 (item 655, over items 652 and 654): population +7 (thm +7: the `ValueTail` step lemmas, all reached), unreached −6,
+-- B-roster 3081 → 3075 — `dash_open` reads `blockEntry_landing_openSeq`, which puts it and five declarations beneath it on a capstone's path.
+-- 2026-12-14 (item 656): population +12, unreached +12, A-campaign 1429 → 1441, A-orphan 90 → 91 —
+-- `FlowKeyOn`, `flowKeyOn_open`, `flowKeyOn_fold_step`, `FramesKeyGap`, its constructor and six projections, and
+-- `FramesKeyGap.framesFlowGap` (the orphan: it yields a `FramesFlowGap`, which no library caller spends yet).
+-- Awaits the owner's approval.
+-- 2026-12-14 (item 658): population +14, unreached +14, A-campaign 1441 → 1455, A-orphan 91 → 92 — `ColonKey`, `ColonOwed`,
+-- `KeyOwed`, `keyColon_of_colonKey`, `colonKey_of_content`, `scanSeed_colonKey`, `FramesColonGap`, its constructor and five
+-- projections, and `FramesColonGap.framesKeyGap` (the orphan: no library caller builds a `FramesColonGap` yet).
+-- Awaits the owner's approval.
+-- 2026-12-14 (item 659): population +1, unreached +1, A-campaign 1455 → 1456 — `colonKey_of_allowed` (called by
+-- `FramesColonGap.framesKeyGap`, itself unreached).  No directed move.
+-- 2026-12-14 (item 661): population −1, unreached −1, A-campaign 1456 → 1455 — the four `finish` projections of
+-- `FramesGap`, `FramesFlowGap`, `FramesKeyGap` and `FramesColonGap` gone; `preprocess_none_of_scan_none`, `goOut_finish`
+-- and `finish_of_frames0` in (called by `FramesGap.gap`, itself unreached).  A-orphan stays 92.
+-- 2026-12-14 (item 663): population +3, unreached +3, A-campaign 1455 → 1458 — `LineStartLanding`,
+-- `whites_chars_col`, `LineStartLanding.offset_le`.  A-orphan 92 → 93: `offset_le` has test callers only
+-- (`P263`); it leaves the orphans when a library lemma refutes the side.  Awaits the owner's approval.
+-- 2026-12-14 (item 669): two moves in one re-pin.  (a) Item 666 left the pin where item 663 put it: read on its
+-- tree, population +21, unreached +21, A-campaign 1458 → 1479, A-orphan 93 → 94 (the `[206]` transports; the
+-- orphan was `TFrames0.at`, referenced by nothing).  (b) Item 669: `TFrames0.at` deleted (population −1,
+-- A-campaign −1, A-orphan back to 93); `NodeLast`, `nodeLast_of_content`, `nodeLast_of_flowClose` in (population
+-- +3, unreached +3, A-campaign +3; called by the content steps and `flow_fold_step`, themselves unreached).
+-- No directed move against item 663's pin.
+-- Re-pinned at item 672: `KeyWhiteRun` in (population +1, def +1, unreached +1, A-campaign +1); A-orphan
+-- 93 → 92 (shrink-only, down): `LineStartLanding.offset_le` left the orphan list, `P272.keyWhiteRun_offsets`
+-- being its first named caller.
+-- Re-pinned at item 673: `TagHandleRun`, `tagHandleRun_of_shaped`, `tagHandleRun_suffix` in (population +3,
+-- thm +2, def +1), all reached; unreached −1, A-campaign −2, D-test-only +1 (`shaped_cases` and
+-- `collectTagHandleDirectiveLoop_chars` moved from `DocBridge.lean` to `StructureProduction.lean`, where
+-- `scanTagDirective_prod` now calls them; which declarations make the −1 / −2 / +1 was not read off the list).
+-- Re-pinned at item 678: `whites_bytes`, `KeyWhiteRun.offsets`, `KeyWhiteRun.tab`, `sindent_chars`,
+-- `OpenUnderRun.landing`, `not_keyOwed` and the definition `LandingBehindTab` in (population +7, thm +6, def +1,
+-- unreached +7, A-campaign +7); the first three moved from the test file's `P272`.  Their callers are
+-- `not_keyOwed` and `P278.clear_sound`; A-orphan unchanged.
+-- Re-pinned at item 679: `levelsOf_nil_of_top`, `KeyStayResidue.keyResidue` and the definition `KeyStayResidue` in
+-- (population +3, thm +2, def +1, unreached +3, A-campaign +3), called by `keyEntryStay_of_frames0` and
+-- `flowKeyOn_open`; A-orphan unchanged.
+-- Re-pinned at item 680: `checkFrom_declare_nodup`, `dirLoop_pending`, the definition `TagHandleDeclared` and its
+-- `Decidable` instance in, four `DocBridge` lemmas left without a caller out (population unchanged, thm −2,
+-- def +2, unreached −6, A-campaign −6); A-orphan unchanged.
+-- Re-pinned at item 681: `PropKey`, `PropColonKey`, `PropOwed` (def +3) and `PropColonKey.colonKey`,
+-- `colonKey_of_propKey`, `keyAt_of_content`, `propColonKey_of_content` (thm +4) in (population +7, unreached +7,
+-- A-campaign +7), called by `FramesColonGap.framesKeyGap`; A-orphan unchanged.
+-- Re-pinned at item 682: `skipSpaces_inFlow`, `skipToContentWs_tab_stream_level` (thm +2), `streamTabNext`,
+-- `StreamTabAt` (def +2) in, all reached (population +4); unreached and A-orphan unchanged.
+-- ScanPrefix and its two constructors are used on the campaign path.
+-- P270.AnchorAlias.no_frames uses all four frame adapters by name.
+-- Re-pinned at item 685: `EntryLast`, `RunTab`, `CompactGuard` (def +3) and `not_entryLast_docStart`,
+-- `not_entryLast_of_content`, `not_entryLast_scanValue`, `runTab_of_tab`, `line_lt_of_crossed` (thm +5) in
+-- (population +8, unreached +8, A-campaign +8), called by the park producers and `keyEntry_of_compact`; A-orphan unchanged.
+-- Re-pinned at item 689: `StayResidue`, `IndicatorOwed` (def +2) and `indicator_of_frames0`,
+-- `stayRun_offsets` (thm +2) in (population +4, unreached +4, A-campaign +4), called by `FramesGap.gap`
+-- and the adversarial file; A-orphan unchanged.
+-- Re-pinned at item 691: `not_nodeLast_docStart`, `not_nodeLast_of_prop`, `not_nodeLast_scanBlockEntry`,
+-- `not_nodeLast_scanKey`, `not_nodeLast_scanValue` (thm +5) in (population +5, unreached +5, A-campaign +5),
+-- called by the park producers; A-orphan unchanged.
+-- Re-pinned at item 693: `IndicatorOpenResidue` (def +1) in (population +1, unreached +1, A-campaign +1),
+-- read by `indicatorOpen_of_frames0` and `IndicatorOwed`; A-orphan unchanged.
+-- Re-pinned at item 692: `scanKey_peek_ne_tab`, `noTabAt_of_scanKey` (thm +2), `NoTabAt` and its `Decidable`
+-- instance (def +2) in (population +4, unreached +4, A-campaign +3, D-test-only +1); A-orphan unchanged.
+-- Re-pinned at item 694: `ColonOpenResidue` (def +1) in (population +1, unreached +1, A-campaign +1),
+-- read by `colonOpen_of_frames0` and `ColonOwed`; A-orphan unchanged.
+-- Re-pinned at item 698: `PropLast` (def +1), `propLast_of_prop` (thm +1) in (population +2, unreached +2,
+-- A-campaign +2), read by `pendingProps` and the two open residues; A-orphan unchanged.
+-- Re-pinned at item 701: `scanValue_peek_ne_tab`, `dispatchContent_colon_peekAt`, `SIndent_unique`,
+-- `LaterColonOk.of_peek`, `laterColonOk_of_scanValue`, `ContentStep.laterColonOk` (thm +6), `LaterColonOk`, its
+-- `Decidable` instance and `LaterColonAt` (def +3) in (population +9, unreached +9, A-campaign +7,
+-- D-test-only +2); each is read by the bridge; A-orphan unchanged.
+-- 2026-12-17 (item 702): the content parks' close guarded by the scanner's dangling check brings
+-- `TPendingNode.closeF_guard`, `closeF_open`, `TPendingNodeF.ska_of_allowDirectives`,
+-- `not_nodeLast_dispatchBlock`, `dangling_check_of_step`, `dangling_none_of_step`, `landing_ska_col0`
+-- in (thm +7, unreached +7, A-campaign +7); each is read by the bridge; A-orphan unchanged.
+-- 2026-12-17 (item 705): the content step at an open level's column brings `danglingPred_of_nodeLast`,
+-- `contentStay_of_frames0`, `contentOwed_of_frames0` (thm +3) and `ContentStayResidue`, `ContentOwed`
+-- (def +2) in (unreached +5, A-campaign +5); each is read by the bridge; A-orphan unchanged.
+-- 2026-12-17 (item 709): the key's state right of the top level brings `levelsOf_head_width`,
+-- `keyFrames0_of_right` in (thm +2, unreached +2, A-campaign +2); each is read by the bridge.
+-- 2026-12-17 (item 712): the body behind any real last token brings `realPrev_push_real`,
+-- `realPrev_push_placeholder`, `preprocess_realPrev`, `danglingPark_of_dispatch_body`, `RealLast.prev`
+-- and `RealLast` in; `danglingPred_of_nodeLast` goes (thm +4, def +1, unreached +5, A-campaign +5).
+-- 2026-12-18 (item 722): the directive arm brings `directive_of_frames0`, `marker_of_frames0_run`,
+-- `dirInv_of_prefix` in (thm +3, unreached +3, A-campaign +3); each is read by the bridge; A-orphan unchanged.
+-- 2026-12-18 (item 723): the second property of a run brings `AnchorLast`, `TagLast`, `PropFull`,
+-- `PropsShape`, `PropUnderRun` (def +5) and `anchorLast_of_anchor`, `tagLast_of_tag`, `propFull_of_prop`,
+-- `props_step_props`, `underRun_landing`, `PropUnderRun.landing` (thm +6) in (unreached +11, A-campaign +11).
+-- 2026-12-18 (item 725): the scalar key behind a property run brings `PropAheadFree`, `PropAhead` (def +2)
+-- and `scanSeed_propAhead`, `propAhead_of_prop` (thm +2) in (unreached +4, A-campaign +4).
+-- 2026-12-19 (item 727): `levelsOf` reads the scanner's walk: `frameOf`, `WalkKept` and its `Decidable`
+-- instance (def +3), the walk and frame lemmas under them and `P727h`'s two (thm +21) come in
+-- (unreached +24, A-campaign +24).
+-- 2026-12-19 (item 729): the sequence level opened at its key's column: `SeqAt`, `SeqAtResidue` (def +2),
+-- `reverse_eq_getLast_cons`, `stack_split`, `levelsOf_dash_at_map`, `seqAtOpen_of_park`, `seqAt_of_frames0`
+-- (thm +5) come in (unreached +7, A-campaign +7).
+-- 2026-12-19 (item 731): the sequence level closed at the mapping's next key: `WalkShut`, `StayColon`,
+-- `ColonWalk` and their `Decidable` instances, `SeqTop` (def +7); `frameOf_cases`, `mono_gt_sentinel`,
+-- `levelsOf_shut`, `keyStayAt_of_frames0`, `P727h.shut_of` come in, `levelsOf_shut_keyColon` replaces
+-- `levelsOf_keep_keyColon` (thm +4; unreached +11, A-campaign +11).
+-- 2026-12-19 (item 733): `ColonWalk` paid off the scanner's bundle: `walkLoop_congr`, `walk_false_of_key`,
+-- `prepare_walk`, `scanValue_walk`, `scanValue_indents_shape`, `scanValue_frames`, `clearKey_possible`,
+-- `colonWalk_of_step`, `ColonWalk.kept` / `shut_at` / `shut_key` come in (thm +11; unreached +11,
+-- A-campaign +11); `ColonShut` replaces `StayColon` (def unchanged).
+-- 2026-12-19 (item 735): `FlowKeyRight` (new module: `KeysFrom`, `FlowKeyRight`, the five `KeysFrom.of_*`,
+-- the four `dispatch*_keysFrom`, `step_elim`, `structural_flow_right`, `preprocess`, `step`) and the flow
+-- walk in StreamBridge (`walk_neg`, `scanFlowEntry_tokens`, `dispatchFlow_walk`, `prepare_walk_flow`,
+-- `scanValue_walk_flow`, `scanKey_walk_flow`, `structural_some_col`, `dispatchBlock_flow_elim`,
+-- `walkKept_of_flow_step`): population +22 (thm +20, def +2), unreached +22, A-campaign +7, D-test-only +15.
+-- 2026-12-19 (item 737): `not_propLast_docStart`, `not_propLast_scanValue` (StreamBridge): population +2
+-- (thm +2), unreached +2, A-campaign +2.
+-- 2026-12-19 (item 741): `walk_of_dash_last`, `levelsOf_head_seq` (StreamBridge): population +2
+-- (thm +2), unreached +2, A-campaign +2.
+-- 2026-12-19 (item 743): `colon_of_landing`, `colonOpen_of_park` (StreamBridge): population +2
+-- (thm +2), unreached +2, A-campaign +2.
+-- 2026-12-19 (item 745): `StayTop`, `walkShut_question`, `levelsOf_stayTop` (StreamBridge):
+-- population +3 (thm +2, def +1), unreached +3, A-campaign +3.
+-- 2026-12-19 (item 747): `KeyKept`, `KeyKept.clearKey` (StreamBridge): population +2 (thm +1,
+-- def +1), unreached +2, A-campaign +2.
+-- 2026-12-19 (item 751): `runLineCrossPos?_push_body_crossed`, `trailingNodeRun?_onProp_start`,
+-- `danglingPark_of_dispatch_crossed`, `CrossedProp` (StreamBridge): population +4 (thm +3, def +1),
+-- unreached +4, A-campaign +4.
+-- 2026-12-19 (item 755): `floor_of_right` (StreamBridge): population +1, unreached +1, A-campaign +1.
+-- 2026-12-19 (item 759): `dispatchContent_key_pos`, `line_le_of_corr`, `colonKey_of_multiline`,
+-- `MultiLineBody`, `MultiLineBody.not_keyOwed` (StreamBridge): population +5 (thm +4, def +1),
+-- unreached +5, A-campaign +5.
+-- P217 live-slot proof reaches five DocStartLive and two FlowSync declarations (B to D, six theorems).
 def expectedDeadCensus : String :=
-  "population=14318 thm=10358 def=2568 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6181 thm=4417 A-campaign=1346 A-orphan=87 C-api=1248 D-test-only=483 B-roster=3104 thm=2843 cluster-roots=1453"
+  "population=14877 thm=10801 def=2670 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6514 thm=4664 A-campaign=1673 A-orphan=88 C-api=1244 D-test-only=534 B-roster=3063 thm=2804 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

@@ -64,7 +64,7 @@ lemma terminates_state_eq (c : Char) (s : ScannerState)
 /-- A single `advance` preserves correspondence for some surface position.
     Handles newline, non-newline, and EOF (identity) uniformly. -/
 lemma advance_corr (sc : ScannerState) (sp : SurfPos)
-    (hcorr : ScannerSurfCorr sc sp) :
+    (hcorr : ScannerSurfCorr sc sp) (hncr : sc.peek? ≠ some '\r') :
     ∃ sp', ScannerSurfCorr sc.advance sp' := by
   by_cases hmore : sc.offset < sc.inputEnd
   · obtain ⟨c, rest, hchars, hpeek⟩ := peek_corr sc sp hcorr hmore
@@ -78,23 +78,29 @@ lemma advance_corr (sc : ScannerState) (sp : SurfPos)
       exact ⟨⟨rest, 0⟩, advance_newline_corr sc rest hcorr hmore⟩
     · by_cases hcr : c = '\r'
       · subst hcr
-        exact ⟨⟨rest, 0⟩, advance_cr_corr sc rest hcorr hmore⟩
+        exact absurd hpeek hncr
       · exact ⟨⟨rest, sc.col + 1⟩,
                advance_non_newline_corr sc c rest hcorr hmore hnl hcr⟩
   · have : sc.advance = sc := by unfold ScannerState.advance; simp [hmore]
     rw [this]; exact ⟨sp, hcorr⟩
 
 /-- The BOM's own step, at the surface (§5.2, item 35).  `consumeBOM` is
-    `advance` with the column put back to 0, and `ScannerSurfCorr`'s only
-    column conjunct is `sp.col = sc.col` — so the surface position that
-    corresponds is `advance`'s, read at column 0.  Nothing else in the
-    correspondence mentions the column. -/
-lemma consumeBOM_corr (sc : ScannerState) (sp : SurfPos)
-    (hcorr : ScannerSurfCorr sc sp) :
+    `advance` with the column put back to 0, so the surface position that
+    corresponds is `advance`'s, read at column 0.  The mark is the stream's
+    first character, which is what `line_col` reads at column 0. -/
+lemma consumeBOM_corr (sc : ScannerState) (rest : List Char)
+    (hcorr : ScannerSurfCorr sc ⟨'\uFEFF' :: rest, sc.col⟩) (hmore : sc.offset < sc.inputEnd)
+    (h0 : sc.input.toList = '\uFEFF' :: rest) :
     ∃ sp', ScannerSurfCorr sc.consumeBOM sp' ∧ sp'.col = 0 := by
-  obtain ⟨sp', h'⟩ := advance_corr sc sp hcorr
-  exact ⟨⟨sp'.chars, 0⟩,
-    ⟨h'.chars_from, rfl, h'.end_eq, h'.input_prefix, h'.indent_cols_nonneg⟩, rfl⟩
+  have h' := advance_non_newline_corr sc '\uFEFF' rest hcorr hmore (by decide) (by decide)
+  refine ⟨⟨rest, 0⟩,
+    ⟨h'.chars_from, rfl, h'.end_eq, h'.input_prefix, h'.indent_cols_nonneg, fun pre hs => ?_⟩, rfl⟩
+  have hs' : sc.input.toList = pre ++ rest := by rw [← advance_input sc]; exact hs
+  have hpre : pre = ['\uFEFF'] :=
+    List.append_cancel_right (hs'.symm.trans (h0.trans (by simp)))
+  subst hpre
+  exact ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ => Or.inr (Or.inl rfl),
+    (h'.line_col ['\uFEFF'] hs).2.2.2.1, fun h => by simp at h⟩
 
 /-- `consumeNewline` preserves correspondence unconditionally. -/
 lemma consumeNewline_unconditional_corr (sc : ScannerState) (sp : SurfPos)
@@ -103,26 +109,34 @@ lemma consumeNewline_unconditional_corr (sc : ScannerState) (sp : SurfPos)
   unfold consumeNewline
   split
   · -- peek? = some '\n': advance + needIndentCheck
-    obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr
+    rename_i hpeek
+    obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr (by rw [hpeek]; decide)
     exact ⟨sp', corr_of_needIndentCheck_update true hcorr'⟩
   · -- peek? = some '\r': advance, then check for LF
-    obtain ⟨sp1, hcorr1⟩ := advance_corr sc sp hcorr
+    rename_i hpeek
+    have hmore := peek_some_hasMore sc '\r' hpeek
+    obtain ⟨rest, hchars⟩ := peek_some_chars sc sp '\r' hcorr hpeek
+    have hsp_eq : sp = ⟨'\r' :: rest, sc.col⟩ := by
+      have hcol := hcorr.col_eq
+      cases sp with | mk cs cl =>
+      simp only [] at hchars hcol; subst hchars; subst hcol; rfl
+    subst hsp_eq
+    have hpk := advance_peek_of_corr sc '\r' rest sc.col hcorr hmore
     dsimp only []  -- inline let s' := sc.advance
     split
     · -- CRLF: raw offset skip (not another advance)
       rename_i hpeek2
-      have hmore2 : sc.advance.offset < sc.advance.inputEnd :=
-        peek_some_hasMore sc.advance '\n' hpeek2
-      obtain ⟨c2, rest2, hchars2, _⟩ := peek_corr sc.advance sp1 hcorr1 hmore2
-      have hcol1 := hcorr1.col_eq
-      have hsp1_eq : sp1 = ⟨c2 :: rest2, sc.advance.col⟩ := by
-        cases sp1 with | mk cs cl =>
-        simp only [] at hchars2 hcol1; subst hchars2; subst hcol1; rfl
-      subst hsp1_eq
-      have hskip := skip_byte_corr sc.advance c2 rest2 sc.advance.col hcorr1 hmore2
-      exact ⟨⟨rest2, sc.advance.col⟩, corr_of_needIndentCheck_update true hskip⟩
+      rw [hpeek2] at hpk
+      obtain ⟨rest2, rfl⟩ : ∃ rest2, rest = '\n' :: rest2 := by
+        cases rest with
+        | nil => simp at hpk
+        | cons d r => exact ⟨r, by simp at hpk; rw [hpk]⟩
+      have hskip := advance_crlf_corr sc rest2 hcorr hmore
+      exact ⟨⟨rest2, 0⟩, corr_of_needIndentCheck_update true hskip⟩
     · -- lone CR
-      exact ⟨sp1, corr_of_needIndentCheck_update true hcorr1⟩
+      rename_i hpeek2
+      exact ⟨⟨rest, 0⟩, corr_of_needIndentCheck_update true
+        (advance_cr_corr sc rest hcorr hmore (by rw [← hpk]; exact hpeek2))⟩
   · -- not a line break: identity
     exact ⟨sp, hcorr⟩
 
@@ -131,7 +145,7 @@ lemma corr_of_emitAt {sc : ScannerState} {sp : SurfPos}
     (pos : YamlPos) (tok : YamlToken)
     (hcorr : ScannerSurfCorr sc sp) :
     ScannerSurfCorr (sc.emitAt pos tok) sp :=
-  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg⟩
+  ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
 
 /-! ## §2 Utility Loops -/
 
@@ -144,7 +158,7 @@ lemma collectHexDigitsLoop_corr (sc : ScannerState) (sp : SurfPos)
   | succ n' ih =>
     unfold collectHexDigitsLoop; split
     · rename_i c hpeek; split
-      · obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr
+      · obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
         exact ih sc.advance sp' _ hcorr'
       · exact ⟨sp, hcorr⟩
     · exact ⟨sp, hcorr⟩
@@ -177,7 +191,7 @@ lemma processEscape_corr (sc : ScannerState) (sp : SurfPos)
   · simp at hok  -- none → error
   · rename_i c_esc hpeek
     dsimp only [] at hok
-    obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr
+    obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
     -- Each match arm: named escape → sc.advance, hex → parseHexEscape, error → ⊥
     split at hok <;> (first
       | exact parseHexEscape_corr sc.advance sp' _ hcorr' hok  -- hex escapes
@@ -193,7 +207,7 @@ lemma skipTrailingSpaces_corr (sc : ScannerState) (sp : SurfPos) (fuel : Nat)
   | succ fuel' ih =>
     unfold skipTrailingSpaces; split
     · rename_i c hpeek; split
-      · obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr
+      · obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
         exact ih sc.advance sp' hcorr'
       · exact ⟨sp, hcorr⟩
     · exact ⟨sp, hcorr⟩
@@ -292,9 +306,9 @@ lemma collectDoubleQuotedLoop_corr (sc : ScannerState) (sp : SurfPos)
     · exact absurd hok (by simp)  -- none → error
     · -- peek? = some '"': closing quote
       simp only [Except.ok.injEq, Prod.mk.injEq] at hok
-      obtain ⟨-, rfl⟩ := hok; exact advance_corr sc sp hcorr
+      obtain ⟨-, rfl⟩ := hok; exact advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
     · -- peek? = some '\\': escape sequence
-      obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr
+      obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
       dsimp only [] at hok
       split at hok
       · -- next peek = some c
@@ -340,13 +354,13 @@ lemma collectDoubleQuotedLoop_corr (sc : ScannerState) (sp : SurfPos)
       · split at hok
         · simp at hok  -- invalid control char
         · -- valid nb-json char: advance
-          obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr
+          obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
           exact ih _ sc.advance sp_adv _ hcorr_adv hok
 
 /-- `scanDoubleQuoted` preserves correspondence on `.ok` paths. -/
 lemma scanDoubleQuoted_corr (sc : ScannerState) (sp : SurfPos)
     {s' : ScannerState}
-    (hcorr : ScannerSurfCorr sc sp)
+    (hcorr : ScannerSurfCorr sc sp) (hncr : sc.peek? ≠ some '\r')
     (hok : scanDoubleQuoted sc = .ok s') :
     ∃ sp', ScannerSurfCorr s' sp' := by
   unfold scanDoubleQuoted at hok
@@ -356,7 +370,7 @@ lemma scanDoubleQuoted_corr (sc : ScannerState) (sp : SurfPos)
   · rename_i pair hloop
     obtain ⟨content, s_after_close⟩ := pair
     simp only [] at hloop hok
-    obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr
+    obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr hncr
     obtain ⟨sp_close, hcorr_close⟩ :=
       collectDoubleQuotedLoop_corr sc.advance sp_adv "" _ _ _ _ _ hcorr_adv hloop
     -- validateTrailingContent: do-notation bind on Except Unit
@@ -389,11 +403,11 @@ lemma collectSingleQuotedLoop_corr (sc : ScannerState) (sp : SurfPos)
     split at hok
     · exact absurd hok (by simp)
     · -- peek? = some '\''
-      obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr
+      obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
       dsimp only [] at hok
       split at hok
       · -- next peek = some '\'': escaped quote → advance again → recurse
-        obtain ⟨sp_adv2, hcorr_adv2⟩ := advance_corr sc.advance sp_adv hcorr_adv
+        obtain ⟨sp_adv2, hcorr_adv2⟩ := advance_corr sc.advance sp_adv hcorr_adv (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
         exact ih sc.advance.advance sp_adv2 _ hcorr_adv2 hok
       · -- closing quote
         simp only [Except.ok.injEq, Prod.mk.injEq] at hok
@@ -414,13 +428,13 @@ lemma collectSingleQuotedLoop_corr (sc : ScannerState) (sp : SurfPos)
             · exact ih _ sp_fold _ hcorr_fold hok
       · split at hok
         · simp at hok  -- invalid control char
-        · obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr
+        · obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
           exact ih sc.advance sp_adv _ hcorr_adv hok
 
 /-- `scanSingleQuoted` preserves correspondence on `.ok` paths. -/
 lemma scanSingleQuoted_corr (sc : ScannerState) (sp : SurfPos)
     {s' : ScannerState}
-    (hcorr : ScannerSurfCorr sc sp)
+    (hcorr : ScannerSurfCorr sc sp) (hncr : sc.peek? ≠ some '\r')
     (hok : scanSingleQuoted sc = .ok s') :
     ∃ sp', ScannerSurfCorr s' sp' := by
   unfold scanSingleQuoted at hok
@@ -430,7 +444,7 @@ lemma scanSingleQuoted_corr (sc : ScannerState) (sp : SurfPos)
   · rename_i pair hloop
     obtain ⟨content, s_after_close⟩ := pair
     simp only [] at hloop hok
-    obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr
+    obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr hncr
     obtain ⟨sp_close, hcorr_close⟩ :=
       collectSingleQuotedLoop_corr sc.advance sp_adv "" _ _ _ _ _ hcorr_adv hloop
     -- validateTrailingContent: do-notation bind on Except Unit
@@ -575,14 +589,14 @@ lemma collectPlainScalarLoop_corr (sc : ScannerState) (sp : SurfPos)
         · -- not line break
           split at hok
           · -- isWhiteSpaceBool c
-            obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr
+            obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
             exact ih sc.advance sp_adv _ _ hcorr_adv hok
           · -- not whitespace
             split at hok
             · -- not plain safe: terminate
               have h := Except.ok.inj hok; subst h; exact ⟨sp, hcorr⟩
             · -- plain content char: advance
-              obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr
+              obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
               exact ih sc.advance sp_adv _ _ hcorr_adv hok
 
 /-- `scanPlainScalar` preserves correspondence on `.ok` paths. -/
@@ -611,7 +625,7 @@ lemma consumeExactSpaces_corr (sc : ScannerState) (sp : SurfPos) (count : Nat)
   | zero => simp [consumeExactSpaces]; exact ⟨sp, hcorr⟩
   | succ count' ih =>
     unfold consumeExactSpaces; split
-    · obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr
+    · obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
       exact ih sc.advance sp' hcorr'
     · exact ⟨sp, hcorr⟩
 
@@ -626,7 +640,7 @@ lemma collectLineContentLoop_corr (sc : ScannerState) (sp : SurfPos)
     unfold collectLineContentLoop; split
     · rename_i c hpeek; split
       · exact ⟨sp, hcorr⟩  -- line break: stop
-      · obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr
+      · obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
         exact ih sc.advance sp' _ hcorr'
     · exact ⟨sp, hcorr⟩
 
@@ -681,6 +695,20 @@ lemma collectBlockScalarLoop_corr (sc : ScannerState) (sp : SurfPos)
                 · exact ⟨sp_line, hcorr_line⟩
             · exact ⟨sp_line, hcorr_line⟩  -- none after content
 
+/-- The header indicator, when peeked, is the character at the cursor. -/
+private lemma peekBlockHeaderIndicator?_peek {sc : ScannerState} {chomp : ChompStyle}
+    {off : Option Nat} {c : Char} (h : peekBlockHeaderIndicator? sc chomp off = some c) :
+    sc.peek? = some c := by
+  unfold peekBlockHeaderIndicator? at h
+  split at h
+  · rename_i hp
+    split at h
+    · simp at h
+    · split at h
+      · simp at h
+      · rw [hp]; exact h
+  · simp at h
+
 /-- `parseBlockHeaderLoop` preserves correspondence (3rd component). -/
 lemma parseBlockHeaderLoop_corr (sc : ScannerState) (sp : SurfPos)
     (chomp : ChompStyle) (explicitOffset : Option Nat) (fuel : Nat)
@@ -690,12 +718,16 @@ lemma parseBlockHeaderLoop_corr (sc : ScannerState) (sp : SurfPos)
   | zero => simp [parseBlockHeaderLoop]; exact ⟨sp, hcorr⟩
   | succ fuel' ih =>
     unfold parseBlockHeaderLoop; split
-    · obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr
+    · rename_i hpeek
+      obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr (by rw [peekBlockHeaderIndicator?_peek hpeek]; decide)
       exact ih sc.advance sp' .strip explicitOffset hcorr'
-    · obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr
+    · rename_i hpeek
+      obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr (by rw [peekBlockHeaderIndicator?_peek hpeek]; decide)
       exact ih sc.advance sp' .keep explicitOffset hcorr'
     · rename_i c hpeek hne_minus hne_plus; split
-      · obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr
+      · rename_i hd
+        obtain ⟨sp', hcorr'⟩ := advance_corr sc sp hcorr (by
+          rw [peekBlockHeaderIndicator?_peek hne_plus]; rintro ⟨rfl⟩; revert hd; decide)
         exact ih sc.advance sp' chomp _ hcorr'
       · exact ⟨sp, hcorr⟩
     · exact ⟨sp, hcorr⟩
@@ -712,11 +744,11 @@ lemma scanBlockScalarSkipComment_corr (sc : ScannerState) (sp : SurfPos)
     · -- peekBack? = some c
       split  -- if (isWhiteSpaceBool c || ...)
       · -- commentOk = true
-        obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr
+        obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr (by intro hcr; simp_all <;> subst_vars <;> simp_all (config := { decide := true }))
         obtain ⟨sp_ct, _, hcorr_ct⟩ :=
           collectCommentTextLoop_corr sc.advance sp_adv ""
             (sc.advance.inputEnd - sc.advance.offset) hcorr_adv (Nat.le.refl)
-        exact ⟨sp_ct, ⟨hcorr_ct.chars_from, hcorr_ct.col_eq, hcorr_ct.end_eq, hcorr_ct.input_prefix, hcorr_ct.indent_cols_nonneg⟩⟩
+        exact ⟨sp_ct, ⟨hcorr_ct.chars_from, hcorr_ct.col_eq, hcorr_ct.end_eq, hcorr_ct.input_prefix, hcorr_ct.indent_cols_nonneg, hcorr_ct.line_col⟩⟩
       · -- commentOk = false
         exact ⟨sp, hcorr⟩
     · -- peekBack? = none → commentOk = false
@@ -776,18 +808,18 @@ lemma scanBlockScalarBody_corr (sc_orig sc_after_nl : ScannerState)
     all_goals
       have h := Except.ok.inj hok
       subst h
-      exact ⟨sp_loop, ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg⟩⟩
+      exact ⟨sp_loop, ⟨hcorr_loop.chars_from, hcorr_loop.col_eq, hcorr_loop.end_eq, hcorr_loop.input_prefix, hcorr_loop.indent_cols_nonneg, hcorr_loop.line_col⟩⟩
 
 /-- `scanBlockScalar` preserves correspondence on `.ok` paths. -/
 lemma scanBlockScalar_corr (sc : ScannerState) (sp : SurfPos)
     {s' : ScannerState}
-    (hcorr : ScannerSurfCorr sc sp)
+    (hcorr : ScannerSurfCorr sc sp) (hncr : sc.peek? ≠ some '\r')
     (hok : scanBlockScalar sc = .ok s') :
     ∃ sp', ScannerSurfCorr s' sp' := by
   unfold scanBlockScalar at hok
   dsimp only [] at hok  -- inline lets
   -- advance (past '|' or '>')
-  obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr
+  obtain ⟨sp_adv, hcorr_adv⟩ := advance_corr sc sp hcorr hncr
   -- parseBlockHeaderLoop
   obtain ⟨sp_hdr, hcorr_hdr⟩ := parseBlockHeaderLoop_corr sc.advance sp_adv .clip none 2 hcorr_adv
   -- skipWhitespace

@@ -218,7 +218,7 @@ def grade (c : Name) : MetaM String := do
 -- 2026-11-09 (item 469): `FlowArm.openBase` joins the escape class — the depth-0 open's landing `sp_flow'` is left free (the helper `accum_flow_open_depth0` lands it existentially; the restatement at `sp_open` is priced for (β), IOU 1 of item 469).
 def expectedBroken : List String :=
   ["L4YAML.Proofs.StreamAccum.FlowArm.openBase broken",
-   "L4YAML.Proofs.StreamAccum.PendingNode.pendingFlow broken",
+   "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingFlow broken",
    "L4YAML.Surface.SLYamlStream.scannerDrop broken"]
 
 /-- Connected, but not by a directed production chain from the production's own
@@ -255,13 +255,13 @@ def expectedAnchoredOnly : List String :=
    "L4YAML.Proofs.StreamAccum.KeyArm.colonSep",
    "L4YAML.Proofs.StreamAccum.KeyArm.colonValue",
    "L4YAML.Proofs.StreamAccum.KeyArm.question",
-   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlock",
-   "L4YAML.Proofs.StreamAccum.PendingNode.pendingBlockContent",
-   "L4YAML.Proofs.StreamAccum.PendingNode.pendingContent",
-   "L4YAML.Proofs.StreamAccum.PendingNode.pendingDirective",
-   "L4YAML.Proofs.StreamAccum.PendingNode.pendingDocStart",
-   "L4YAML.Proofs.StreamAccum.PendingNode.pendingMapValue",
-   "L4YAML.Proofs.StreamAccum.PendingNode.pendingProps"]
+   "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingBlock",
+   "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingBlockContent",
+   "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingContent",
+   "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingDirective",
+   "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingDocStart",
+   "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingMapValue",
+   "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingProps"]
 
 /-- **Every constant whose value reaches a `BlockStack` eliminator** — the whole
     first wave, which no flip can report because the build stops at the first
@@ -325,7 +325,15 @@ def expectedLine : String :=
   -- 2026-12-03 (item 561): mentions 49 → 52, producers 21 → 22 — `SDepth0` holds `BlockStack`, `SDepth0.step` destructures and rebuilds it, `scanSeed_depth0` builds it (`.nil`); which of them the reader counts as the producer was not read.
   -- 2026-12-06 (item 574): prods 175 → 176 — `SForbiddenFree` (TraceOf/ForbiddenFree), a relation over two surface positions.
   -- 2026-12-07 (item 582): mentions 53 → 54 — `directive_of_depth0` destructures `SDepth0`, which holds `BlockStack` (StreamBridge).
-  "prods=177 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=55 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)
+  -- 2026-12-13 (item 630): prods 177 → 178 — `SInline` (TraceOf/ForbiddenFree), a relation over two surface positions.
+  -- 2026-12-13 (item 639): mentions 55 → 58 — `FlowInvR` and `OpenFactsR` hold `BlockStack`, `flowKeyOpen_of_entry` destructures it (StreamBridge); which three the reader counts was not read.
+  -- 2026-12-13 (item 642): mentions 58 → 59 — one of the flow-key producers off the frames destructures `SDepth0` (StreamBridge); which was not read.
+  -- 2026-12-13 (item 648): mentions 59 → 61 — `flowKeyBase_open` destructures `SDepth0` (StreamBridge); the second mention was not read.
+  -- 2026-12-13 (item 645): prods 178 → 179 — `ScanBase` (see `DispatchPrice.expectedAlphabet`).
+  -- 2026-12-13 (item 647): prods 180 → 182 — `DocStream`, `PendingNode` (see `DispatchPrice.expectedAlphabet`).
+  -- 2026-12-13 (item 646): prods 179 → 180 — `BaseFree` (see `DispatchPrice.expectedAlphabet`).
+  -- 2026-12-19 (item 735): mentions 62 → 64 — `flowFrames_fold_step` and `flowKeyOn_fold_step` destructure `FlowInvR` (which holds `BlockStack`) for its `ScanBundle` (StreamBridge).
+  "prods=184 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=64 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)  -- item 652: mentions +1, `flowOpen_of_frames0`
 
 /-- Non-circularity, items 242–245's check: the closing lemma spends item 244's
     span (`glit`), lands in the candidate arm (`arm`), and routes through no

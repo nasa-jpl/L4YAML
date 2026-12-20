@@ -120,8 +120,8 @@ def targets : List String :=
   ["ctor:pendingBlock.h_closeF", "ctor:pendingMapValue.h_closeF", "ctor:pendingProps.h_closeFE"]
 
 def shapeTargets : List (Name × Name) :=
-  [(``PendingNode.pendingBlock, `h_closeF), (``PendingNode.pendingBlockContent, `h_closeF),
-   (``PendingNode.pendingMapValue, `h_closeF), (``PendingNode.pendingProps, `h_closeFE)]
+  [(``PendingNodeF.pendingBlock, `h_closeF), (``PendingNodeF.pendingBlockContent, `h_closeF),
+   (``PendingNodeF.pendingMapValue, `h_closeF), (``PendingNodeF.pendingProps, `h_closeFE)]
 
 /-! ## §0 Printing: characters, casts and the directive update -/
 
@@ -592,7 +592,8 @@ def bottomsOf (env : Environment) (stAll : Stack) : Array (String × String × S
     let b := stAll[i]!
     let st0 := stAll.extract 0 i
     let (_, c) := piConclSt st0 b.ty
-    unless c.isAppOf streamN && b.ty.consumeMData.isForall do continue
+    -- Item 647: a closure under the `[206]` premise concludes `DocStream`.
+    unless (c.isAppOf streamN || c.isAppOf ``L4YAML.Proofs.StreamAccum.DocStream) && b.ty.consumeMData.isForall do continue
     let mut st := st0
     let mut t := b.ty.consumeMData
     let mut last : Option (String × String) := none
@@ -751,7 +752,11 @@ def expectedBottomsPaid : List String :=
    "colon_open_map_implicit #1 ctor:pendingMapValue.h_closeF idx=k bottom=at[h_route:SBlockMapEntry(k) at(syn)] resume=[h_routeF:tail(k)←SBlockMapEntry(k); h_routeFV:tail(k)←SBlockMapEntry(k); h_routeS:tail(k)←SBlockMapEntry(k); h_kslotD:tail(k)←SBlockMapEntry(k)] relaySrc=[param:colon_open_map_implicit.h_routeF]",
    "colon_open_map_props #1 ctor:pendingMapValue.h_closeF idx=k bottom=at[h_route:SBlockMapEntry(k) at(syn)] resume=[h_routeF:tail(k)←SBlockMapEntry(k); h_routeFV:tail(k)←SBlockMapEntry(k); h_kslotD:tail(k)←SBlockMapEntry(k)] relaySrc=[param:colon_open_map_props.h_routeF]",
    "compact_open_map #1 ctor:pendingMapValue.h_closeF idx=n + 1 + m bottom=below[h_close_old:SBlockIndented(n) below(syn)] resume=[h_chainUp:frames(map(…) :: []); h_expl105:tail(n + 1 + m)←SBlockMapEntry(n + 1 + m)] relaySrc=[]",
-   "question_open_map #1 ctor:pendingMapValue.h_closeF idx=k bottom=at[h_route51:SBlockMapEntry(k) at(syn); h_route51F:SCompactMapTail(k) at(syn)] resume=[h_res_land:tail(k)←landing; h_explUp_chain:frames(map(…) :: []); h_resV_land:tail(k)←landing; h_explUp_chainD:frames(map(…) :: []); h✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_routeF:tail(k)←SBlockMapEntry(k); h_upAll:frames(map(…) :: [])] relaySrc=[val:question_open_map.h✝]"]
+   "question_open_map #1 ctor:pendingMapValue.h_closeF idx=k bottom=at[h_route51:SBlockMapEntry(k) at(syn); h_route51F:SCompactMapTail(k) at(syn)] resume=[h_res_land:tail(k)←landing; h_explUp_chain:frames(map(…) :: []); h_resV_land:tail(k)←landing; h_explUp_chainD:frames(map(…) :: []); h✝:tail(k)←SBlockMapEntry(k); right✝:tail(k)←SBlockMapEntry(k); h_routeF:tail(k)←SBlockMapEntry(k); h_upAll:frames(map(…) :: [])] relaySrc=[val:question_open_map.h✝]",
+   -- Item 647: `PendingNodeF.mono` rebuilds the three parks from their own fields (relays, `relaySrc` the door).
+   "mono #1 ctor:pendingProps.h_closeFE idx=n bottom=at[→h_route:SBlockNode(n) at(syn)] resume=[h_kslot:frames(map(…) :: []); h_kslotE:frames(map(…) :: []); h_closeFE:frames(ks); h_closeF:frames(ks); h_closeFV:frames(ks); h_closeFEV:frames(ks)] relaySrc=[door:pendingProps.h_closeFE]",
+   "mono #1 ctor:pendingBlock.h_closeF idx=n bottom=at[h_close:SBlockIndented(n) at(syn); h_close_entry:SCompactSeqTail(n) at(syn)] resume=[h_kslot:frames(map(…) :: []); h_closeF:frames(ks); h_seqF:frames(ks); h_kslotUp:frames(map(…) :: []); h_closeFV:frames(ks)] relaySrc=[door:pendingBlock.h_closeF]",
+   "mono #1 ctor:pendingMapValue.h_closeF idx=n bottom=undecided[h_close:SBlockNode(n + 1) undecided(—)] resume=[h_expl:tail(n)←SBlockMapEntry(n); h_kslot:frames(map(…) :: []); h_closeF:frames(map(…) :: ks); h_frames:frames(ks); h_closeFV:frames(ks); h_framesV:frames(ks); h_seqF:tail(n)←SBlockNode(n + 1); h_explUp:frames(map(…) :: [])] relaySrc=[door:pendingMapValue.h_closeF]"]
 -- 2026-10-23 (item 349): `nodes` 105448 → 105463 — `h_dead` threaded through the content step.
 -- Item 604: four more — the `…_cover_at` lemmas name the level a block indicator opens (the line's own column).
 def expectedNamed : String :=
@@ -845,7 +850,8 @@ def expectedLine : String :=
   -- 2026-12-03 (item 561): nodes 125599 → 125595 — `scan_content_gives_stream_v2`'s proof term, its seed now `seed_accum` (cause inferred: the only walked proof that changed).
   -- Item 602: nodes 126759 → 126840 — `accum_block_pending` and `accum_block_on_pendingContent` relay `h_framesV`'s cover through `h_mapFV108`.
   -- Item 608: nodes 127133 → 128931, as `CloseStackCover` (the cover relays through `pendingProps.h_closeFEV` and `h_valFV`).
-  "sites=3 pb=0 pmv=0 props=3 idx0=2 mono=1 monoOpt=0 base=1 baseOpt=0 prep=1 dispB=0 dispC=3 hc=2 chr=2 dash=0 corr=3 noflow=3 save=1 fl=0 top=1 larm=0 floor=1 nic=3 armed=0 col0=1 ids=0 coverSites=1 coverBinders=4 coverFnSites=3 full=1 fullB=0 missMono=2 missBase=2 missPrep=2 missFloorSrc=2 own=1 empty=0 relay=1 relayEntries=4 bounds=1 below=1 belowSyn=1 belowArm=0 at=0 atSyn=0 atArm=0 undecided=0 bOwn=0 bOld=1 landedBelow=0 inlineBelow=1 payable=1 lack=2 lackCallers=16 lackSupplied=0 lackSuppliedB=2 lackLow=2 lackPayable=0 vacuous=2 bottomBelow=0 paidRows=16 bottomPaidBelow=5 bottomPaidRelay=9 named=12 rows=128 nodes=128987"
+  -- 2026-12-13 (item 647): `PendingNodeF.mono`'s relays — rows 128 → 135, paidRows 16 → 19, bottomPaidRelay 9 → 12; no punt, bound or lack moves.
+  "sites=3 pb=0 pmv=0 props=3 idx0=2 mono=1 monoOpt=0 base=1 baseOpt=0 prep=1 dispB=0 dispC=3 hc=2 chr=2 dash=0 corr=3 noflow=3 save=1 fl=0 top=1 larm=0 floor=1 nic=3 armed=0 col0=1 ids=0 coverSites=1 coverBinders=4 coverFnSites=3 full=1 fullB=0 missMono=2 missBase=2 missPrep=2 missFloorSrc=2 own=1 empty=0 relay=1 relayEntries=4 bounds=1 below=1 belowSyn=1 belowArm=0 at=0 atSyn=0 atArm=0 undecided=0 bOwn=0 bOld=1 landedBelow=0 inlineBelow=1 payable=1 lack=2 lackCallers=16 lackSupplied=0 lackSuppliedB=2 lackLow=2 lackPayable=0 vacuous=2 bottomBelow=0 paidRows=19 bottomPaidBelow=5 bottomPaidRelay=12 named=12 rows=135 nodes=150152"
 
 /-! ## §3 The reading -/
 
@@ -853,7 +859,7 @@ set_option maxHeartbeats 20000000 in
 run_cmd Lean.Elab.Command.liftTermElabM do
   let env ← getEnv
   -- item 253's candidates, rebuilt the same way
-  let some (.inductInfo iv) := env.find? ``PendingNode | throwError "PendingNode: not an inductive"
+  let some (.inductInfo iv) := env.find? ``PendingNodeF | throwError "PendingNode: not an inductive"
   let mut cd : Cand := {}
   for c in iv.ctors do
     let some (.ctorInfo cv) := env.find? c | throwError "{c}: not a constructor"
@@ -871,9 +877,9 @@ run_cmd Lean.Elab.Command.liftTermElabM do
       | _ => break
     cd := { cd with ctorFieldNames := cd.ctorFieldNames.insert c names, ctorNames := cd.ctorNames.push c, consts := cd.consts.insert c }
     if !fields.isEmpty then cd := { cd with ctorFields := cd.ctorFields.insert c fields }
-  cd := { cd with consts := cd.consts.insert ``PendingNode.casesOn }
+  cd := { cd with consts := cd.consts.insert ``PendingNodeF.casesOn }
   for (n, ci) in env.constants.toList do
-    if n.getRoot != `L4YAML || n == ``PendingNode then continue
+    if n.getRoot != `L4YAML || n == ``PendingNode || n == ``PendingNodeF then continue
     match ci with
     | .inductInfo ivv =>
       if ivv.ctors.any (fun c => match env.find? c with | some cc => hasCov cc.type | none => false) then
@@ -956,7 +962,7 @@ run_cmd Lean.Elab.Command.liftTermElabM do
     let (idx, idxSum) ← idxOf r
     let ins := inputsAt r.st
     unless r.args.size > 0 do throwError "{r.target}: no constructor arguments"
-    let br := readBounds ins idx idxSum (ppc r.st r.args[0]!)
+    let br := readBounds ins idx idxSum (ppc r.st r.args[1]!)
     sites := sites.push (r, idx, ins)
     reads := reads.push br
     siteLines := siteLines.push s!"  {short r.lem} #{r.occ} {r.target} idx={idx} {ins.render} ⊢ {verdict ins idx}"
@@ -1022,7 +1028,8 @@ run_cmd Lean.Elab.Command.liftTermElabM do
     let some (pos, how) := preStateParam ci.type | throwError "{short r.lem}: no pre-dispatch state parameter"
     let names := ci.type.getForallBinderNames.toArray.map bname
     let (_, idxSum) ← idxOf r
-    let ctorState := ppc r.st r.args[0]!
+    -- Item 647: the park's scanner state is its second parameter (behind the `[206]` premise).
+    let ctorState := ppc r.st r.args[1]!
     let missingS := ((v.splitOn "missing(")[1]!.splitOn ")")[0]!
     -- item 260: the field's shape (a HEADED list `n :: ks` takes an own-floor
     -- payment; a headless one needs a floor below) and whether the site holds

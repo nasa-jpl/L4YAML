@@ -7,7 +7,7 @@ import Tests.Guards.Proofs.ParkGapWidth
 /-!
 # The park's literal has no carrier — what a `GLit` costs where the six stand
 
-Item 244 measured the width of `PendingNode.pendingFlow`'s gap and found it
+Item 244 measured the width of `PendingNodeF.pendingFlow`'s gap and found it
 **one scanner step at six of the producer's twelve application sites**, two at a
 seventh, and proved the step is exactly one `ScannerState.advance` — so the
 production the six owe is a single `GLit` for `-`, `?` or `:`.  It left the
@@ -407,9 +407,13 @@ def expectedEndsLit : List String :=
 -- 2026-11-14 (item 499, KeyArm): prods 174 → 175, ctors 330 → 336, endsLit 42 → 48, question 2 → 3, colon 21 → 26 —
 -- `StreamAccum.KeyArm`, six constructors each ending in its indicator literal (`?` once, `:` five times); the park rows unchanged.
 -- 2026-12-06 (item 574): prods 175 → 176 — `SForbiddenFree` (TraceOf/ForbiddenFree), a `SurfPos → SurfPos → Prop` def.
+-- 2026-12-13 (item 630): prods 177 → 178 — `SInline` (TraceOf/ForbiddenFree), a `SurfPos → SurfPos → Prop` def.
+-- 2026-12-13 (item 645): prods 178 → 179 — `ScanBase` (see `DispatchPrice.expectedAlphabet`).
+-- 2026-12-13 (item 647): prods 180 → 182 — `DocStream`, `PendingNode` (see `DispatchPrice.expectedAlphabet`).
+-- 2026-12-13 (item 646): prods 179 → 180 — `BaseFree` (see `DispatchPrice.expectedAlphabet`).
 def expectedLine : String :=
   "pop=10 sites=13 spend=6 nospend=7 len1=6 ends=GStar(SSWhite)+SIndent \
-depth=3 prods=177 ctors=336 \
+depth=3 prods=184 ctors=336 \
 endsLit=48 minus=1 question=3 colon=26 chainEnds=0 blockArms=1 seqArms=10 \
 mapArms=10 streamArms=4 streamHonest=3"
 

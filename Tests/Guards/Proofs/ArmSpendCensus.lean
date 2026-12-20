@@ -41,7 +41,7 @@ weakened lemmas which feed each other cannot mask one another — it reads:
 
 | tight consumer | self-errors | verdict |
 |---|---|---|
-| `block_dispatch_deferred` | 1 | CONDUIT → `PendingNode.pendingFlow`'s field |
+| `block_dispatch_deferred` | 1 | CONDUIT → `PendingNodeF.pendingFlow`'s field |
 | `block_dispatch_deferred_stamp_offcol` | 1 | CONDUIT → `block_dispatch_deferred` |
 | `block_dispatch_deferred_stamp_nopack` | 1 | CONDUIT → `block_dispatch_deferred` |
 | `block_dispatch_deferred_inline` | 1 | CONDUIT → `block_dispatch_deferred` |
@@ -191,18 +191,20 @@ def armEdges (anchor : Name) : CommandElabM (Array Edge × Nat) := do
 -- alternative `PackAltG g`); `h_park` is the same binder one index later.
 -- 2026-10-24 (B3 [66] col-0 threading): nine binder indices shift, no row changes class — the
 -- parks gain `sp_gram`/`h_run`/`h_gate`/`h_next` and the step frames read from `sp_gram`.
+-- 2026-12-13 (item 647): nine binder indices shift, no row changes class — the park gains its `[206]` premise parameter `dF`
+-- and the flow key routes their `DocFree` transports.
 def expectedBinders : List String :=
   [ "loose accum_block_on_noPending#14 (h_arm)",
     "loose block_dispatch_deferred#9 (h_live0)",
     "loose block_dispatch_deferred_stamp_nopack#14 (h_live0)",
     "loose block_dispatch_deferred_stamp_offcol#15 (h_live0)",
     "loose content_live0#4 (h_live0)",
-    "loose flowKeyRoute_of_open#15 (h_park)",
-    "loose flowKeyRoute_of_root#11 (h_park)",
-    "loose keyctx_of_preprocess#15 (h_park)",
+    "loose flowKeyRoute_of_open#16 (h_park)",
+    "loose flowKeyRoute_of_root#12 (h_park)",
+    "loose keyctx_of_preprocess#17 (h_park)",
     "loose landing_or_park_save#6 (h_park)",
     "loose landing_or_park_ska#6 (h_park)",
-    "loose pendingFlow#8 (h_live0)",
+    "loose pendingFlow#9 (h_live0)",
     "loose preprocess_flow_thread#10 (h_park)",
     "loose preprocess_possible_of_live0#3 (h_live0)",
     "tight accum_block_on_closeThenBlock#16 (h_park)",
@@ -212,11 +214,11 @@ def expectedBinders : List String :=
     "tight block_dispatch_deferred_stamp_nopack#7 (h_arm)",
     "tight block_dispatch_deferred_stamp_offcol#8 (h_arm)",
     "tight colon_fires_implicit_key#11 (h_arm)",
-    "tight noPending#4 (h_arm)",
-    "tight pendingBlockContent#12 (h_arm)",
-    "tight pendingContent#10 (h_arm)",
-    "tight pendingDocEnd#6 (h_arm)",
-    "tight pendingFlow#5 (h_arm)" ]
+    "tight noPending#5 (h_arm)",
+    "tight pendingBlockContent#13 (h_arm)",
+    "tight pendingContent#11 (h_arm)",
+    "tight pendingDocEnd#7 (h_arm)",
+    "tight pendingFlow#6 (h_arm)" ]
 
 /-- The payments, by kind.  **PAY=8** is every literal `Or.inl` that funds an
     arm anywhere in `StreamAccum`; a term census sees those and nothing else,
@@ -263,7 +265,7 @@ def expectedBinders : List String :=
     `skipped` 30 → 31 is `live_of_dispatch`, as at `RelaySupplyCensus`.
 
     **Item 295: 102 → 104, `PAY` 15 → 17.**  `accum_flow_open_depth0`'s
-    `h_park` is `h_pending.arm_or_col`, a `VIA PendingNode.arm_or_col` edge at
+    `h_park` is `h_pending.arm_or_col`, a `VIA PendingNodeF.arm_or_col` edge at
     every use.  The `pendingBlock` and `pendingMapValue` arms pay
     `flowKeyRoute_of_open`'s `h_park` with the park's own flag now
     (`Or.inl h_sk_old`, `Or.inl h_sk_mv`), so two `VIA` edges become `PAY`;
@@ -271,7 +273,7 @@ def expectedBinders : List String :=
     each reading `h_park`, two `VIA` edges in their place. -/
 -- 2026-10-24 (B3 [66] col-0 threading): skipped 31 → 38 — eight new gate lemmas (`ParkFloor.stacked`,
 -- `gate_of_blockEntry`, `gate_of_key`, `gate_of_value`, `blockScalar_park_gate`, `noPending_gate_of_inFlow`,
--- `PendingNode.nil_gate_of_allowDirectives`, `FlowBaseRoutes.value`) return functions, so their values
+-- `PendingNodeF.nil_gate_of_allowDirectives`, `FlowBaseRoutes.value`) return functions, so their values
 -- have fewer leading lambdas than their types have binders; the census refuses to read them, by design.
 -- 2026-10-29 (item 389): skipped 39 → 40 — the landed birth's `nv < k` mapping-top term (`dite` over `s_prep.currentIndent < k` inside `Or.inl`) is a shape the census skips; no edge moved.
 -- 2026-10-29 (item 394, option B): skipped 41 → 42 — the mapping arm's valueF supply is an
@@ -281,9 +283,10 @@ def expectedBinders : List String :=
 -- 2026-11-15 (item 520): edges 109 → 110, DECLINE 21 → 22 — `FlowArm.openNest.h_klay` (the T fold's carrier) has the
 -- arm's shape (`simpleKeyAllowed = true ∧ … ∨ KeyAfterValueLayout sc`); `accum_step_flow` forwards the gap tuple's
 -- `h_klay` into it at the two nested-open sites, which the census reads as a DECLINE (no `Or.inl` written).
--- Row 12: the map guard reads two armed saves and six projections at the indicator landings.
+-- 2026-12-13 (item 647): edges 123 → 129, FIELD 7 → 13, skipped 41 → 42 — `PendingNodeF.mono` rebuilds each park from the
+-- fields of the park it is handed, under a weaker `[206]` premise; no arm is paid or declined there.
 def expectedTally : String :=
-  "edges=123 skipped=41 DECLINE=22 FIELD=7 PAY=19 RELAY=43 VIA=32"
+  "edges=129 skipped=42 DECLINE=22 FIELD=13 PAY=19 RELAY=43 VIA=32"
 
 run_cmd do
   let env ← getEnv
@@ -416,7 +419,7 @@ lemma landing_or_park_ska_tight {sc s_prep : ScannerState} {sp_scan : SurfPos}
 
 /-! ## §5  The family reading has no library reader
 
-Item 223 put `PendingNode.arm_tight_or_col` in the library and reduced item
+Item 223 put `PendingNodeF.arm_tight_or_col` in the library and reduced item
 78's nine-arm `arm_or_col` to one `And.left` off it.  That `And.left` is its
 only library call site: the tight family reading is projected back to loose one
 line after it is stated, and every other use of it is in a guard module.  The
@@ -432,6 +435,6 @@ example {sc : ScannerState} {sp_start sp_block sp_scan : SurfPos}
     (h_noflow : sc.inFlow = false)
     (h : PendingNode sc false sp_start sp_block sp_scan) :
     sc.simpleKeyAllowed = true ∨ 0 < sp_scan.col :=
-  (PendingNode.arm_tight_or_col h_noflow h).imp_left And.left
+  (PendingNodeF.arm_tight_or_col h_noflow h).imp_left And.left
 
 end Tests.Guards.ArmSpendCensus

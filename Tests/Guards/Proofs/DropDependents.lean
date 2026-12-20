@@ -62,7 +62,7 @@ lands on is decided by two statements, not by the graph:
 - `dropClose` concludes `SLYamlStream sp_start sp_m` for a `sp_m` its premises
   never reach, so it is the arm restated and cannot survive the deletion.  Its
   one consumer is `accum_flow_open_depth0`.
-- `PendingNode.close_with_ssl` is restrictive in its `PendingNode` premise.  Its
+- `PendingNodeF.close_with_ssl` is restrictive in its `PendingNode` premise.  Its
   five consumers are `accum_block_pending`, `accum_content_pending`,
   `accum_flow_open_depth0`, `accum_structural_pending` and `eof_pending`.
 
@@ -280,7 +280,7 @@ pins below are what makes that checkable rather than asserted. -/
     259 on 2026-10-23 (after `Serialization.EventsOf` and `RefLex`), when `Proofs.Production.Acceptance.Quoted` joined the
     library — the one-line quoted-scalar scanner converses. -/
 -- +1 on 2026-11-18: `Proofs.Serialization.TraceOf.StreamBridge` (S3 slice (4) PR 17, item 527, the depth-0 pending node's T twin).
-def expectedClosure : Nat := 290  -- +1 on 2026-12-07: the consumer root `L4YAML.Api` (`Output.Json`, which it brings into the umbrella, was already in this closure); 289 was +1 on 2026-12-06: `Proofs.Serialization.TraceOf.ForbiddenFree` (item 574, `SForbiddenFree` and its algebra); 288 was +1 on 2026-12-03: `Proofs.Serialization.TraceOf.Converse` (item 563, the converse's skeleton); 287 was -1 on 2026-11-14: `Proofs.Scanner.StructDepth` deleted (items 446–452's unreached scanner facts; the owner's ruling)
+def expectedClosure : Nat := 291  -- +1 on 2026-12-19: `Proofs.Production.FlowKeyRight` (item 735); 290 was +1 on 2026-12-07: the consumer root `L4YAML.Api` (`Output.Json`, which it brings into the umbrella, was already in this closure); 289 was +1 on 2026-12-06: `Proofs.Serialization.TraceOf.ForbiddenFree` (item 574, `SForbiddenFree` and its algebra); 288 was +1 on 2026-12-03: `Proofs.Serialization.TraceOf.Converse` (item 563, the converse's skeleton); 287 was -1 on 2026-11-14: `Proofs.Scanner.StructDepth` deleted (items 446–452's unreached scanner facts; the owner's ruling)
 --  -- +1 on 2026-11-12: `Proofs.Serialization.TraceOf.ContentBridge` (S3 slice (4) PR 1, item 486); 286 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.FlowWalk` (S3 slice (3) PR 2a, item 466); 285 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.DocBridge` (S3 slice (2)); 283 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.LeafBridge` (S3 slice (1)); 282 was +1 on 2026-11-08: `Proofs.Scanner.StructDepth` ((γ1)); 281 was +1 on 2026-11-08: `Proofs.Scanner.TagShape` (S3 (a)); 280 was +1 on 2026-11-07: `Proofs.Scanner.DocStartLiveInv` (S3 (β2b)); 279 was +1 on 2026-11-07: `Proofs.Scanner.FlowSync` (S3 (β2a)); 278 was +1 `Proofs.Scanner.DocStartLive` (S3 (β1)); 277 was +3 on 2026-11-05: `Proofs.Scanner.ScannerDirectivesPresent`, `Proofs.Scanner.DirectiveRuns`,
   -- +1 on 2026-11-08: `Proofs.Serialization.TraceOf.FlowBridge` (S3 slice (3) first PR, item 464)
   -- `Proofs.Serialization.ScannerShape` (S3 (b)); 274 was +1 `Proofs.Serialization.ParseCheckFrom` (S5 slice 1)
@@ -351,7 +351,7 @@ excludedDecls=603 excludedDropRefs=0"
     item 244 reads the PARK's producer the same way, one ring outside `D`; and
     item 245 leaves proof terms altogether and censuses the grammar's own
     constructors.  `Tests/Guards/Proofs/ParkBill.lean` (DOCS item 263) joins on
-    the same terms: it walks β.5's OTHER deletion, `PendingNode.pendingFlow`,
+    the same terms: it walks β.5's OTHER deletion, `PendingNodeF.pendingFlow`,
     and reads `Dp=9 Sp=0 Tp=31` beside this file's `T=26` — twelve declarations
     outside it, and the same `S=0` answer for the park as for the arm. -/
 def expectedWideCensus : String :=
@@ -359,7 +359,7 @@ def expectedWideCensus : String :=
 
 /-! ## §2 The four counts -/
 
--- 2026-10-24 (B3 [66] col-0 threading): T 27 → 28 — `PendingNode.close_with_sslFrom`, the
+-- 2026-10-24 (B3 [66] col-0 threading): T 27 → 28 — `PendingNodeF.close_with_sslFrom`, the
 -- `SSLCommentsFrom` twin of `close_with_ssl`, rides the drop through `dropClose` in its
 -- `pendingFlow` arm only (the arm β.5 retires with the constructor).  D unchanged.
 -- 2026-11-11 (item 484, ContentArm): T 27 → 28 — `accum_step_content_core` (the renamed body;
@@ -383,14 +383,27 @@ def expectedCensus : String :=
 -- 2026-12-05 (item 566): T 38 → 39 — `flow_open_of_depth0` (StreamBridge) calls `flow_open_step`.
 -- Owner approval given 2026-12-06 (recorded in item 566).
 -- 2026-12-06 (item 569): T 39 → 40 — `parse_iff_grammar_of_gap` (Converse) calls `scan_trace_of_gap`.  Awaits the owner's approval (PR #418).
-  "D=4 S=0 R=0 T=40 capstonesInT=2 rawElim=11"
+-- 2026-12-13 (item 639): T 40 → 41 — `flowKeyOpen_of_entry` (StreamBridge) calls `flow_open_step` at a flow
+-- key's base open, so `dropClose`'s drop reaches it; D / S / R unmoved.  Awaits the owner's approval.
+-- 2026-12-13 (item 642): T 41 → 44 — `flowKeyOpen_of_keyEntry`, `flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0`
+-- (StreamBridge) reach `flow_open_step` through `flowKeyOpen_of_entry`: the flow key's open off the frames' state.
+-- 2026-12-13 (item 649): T 44 → 45 — `flowKey_fold_step` (StreamBridge) calls `flow_fold_step`: the flow key's
+-- fold from its open to its `:`.  Approved by the owner (Nicolas, 2026-12-13, PR #506).
+-- 2026-12-14 (item 652): T 45 → 47 — `flowOpen_of_frames0` calls `flow_open_step`, `flowFrames_fold_step` calls
+-- `flow_fold_step` (StreamBridge): the flow node off the frames' state.  Awaits the owner's approval.
+-- 2026-12-14 (item 654): T 47 → 48 — `FramesFlowGap.framesGap` (StreamBridge) calls `flowOpen_of_frames0` and
+-- `flowFrames_fold_step`: the frames' flow state in the fold's adapter.  Awaits the owner's approval.
+-- 2026-12-14 (item 656): T 48 → 51 — `flowKeyOn_open` calls `flowKeyOpen_of_frames0` and `flowKeyStay_of_frames0`, `flowKeyOn_fold_s
+-- tep` calls `flowKey_fold_step` and `flow_fold_step`, `FramesKeyGap.framesFlowGap` calls both (StreamBridge):
+-- the key route joined to the frames' flow state.  Awaits the owner's approval.
+  "D=4 S=0 R=0 T=51 capstonesInT=2 rawElim=11"
 
 /-- The first ring: two in the library, two in the instruments that exhibit the
     defect.  `stream_anything` is item 236's free-maker and item 235 restates it;
     both are `Tests` declarations that exist to show the arm is broken, so β.5
     deletes them rather than repairing them. -/
 def expectedDirect : List Name :=
-  [`L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl,
+  [`L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl,
    `L4YAML.Proofs.StreamAccum.dropClose,
    `Tests.Guards.ColumnWalkPrice.stream_anything,
    `Tests.Guards.SuffixGapAudit.stream_anything]
@@ -433,14 +446,25 @@ def expectedTrans : List Name :=
    `L4YAML.Proofs.Serialization.TraceOf.Converse.parseYaml_of_gap,
    -- 2026-12-06 (item 569): the biconditional from `IffGap` calls `scan_trace_of_gap` in its forward direction.
    `L4YAML.Proofs.Serialization.TraceOf.Converse.parse_iff_grammar_of_gap,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.FramesFlowGap.framesGap,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.FramesKeyGap.framesFlowGap,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SDepth0.step,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowFrames_fold_step,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOn_fold_step,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOn_open,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_entry,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_frames0,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_keyEntry,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyStay_of_frames0,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKey_fold_step,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowOpen_of_frames0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_of_depth0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanLoop_trace_of_gap,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scan_trace_of_gap,
-   `L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl,
-   `L4YAML.Proofs.StreamAccum.PendingNode.close_with_sslFrom,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_sslFrom,
    `L4YAML.Proofs.StreamAccum.accum_block_pending,
    `L4YAML.Proofs.StreamAccum.accum_content_pending,
    `L4YAML.Proofs.StreamAccum.accum_flow_open_depth0,
@@ -522,7 +546,7 @@ by the pins rather than by a statement it could get wrong twice.
 It does not establish that the 24 behind the first ring must be edited.  They
 must be edited exactly when a statement below them changes, and only two
 statements are candidates — `dropClose`, which goes, and
-`PendingNode.close_with_ssl`, which may not.  Deciding the second is β.5's
+`PendingNodeF.close_with_ssl`, which may not.  Deciding the second is β.5's
 work, not a census's; what this file fixes is that the question is about two
 declarations rather than about twenty-six. -/
 

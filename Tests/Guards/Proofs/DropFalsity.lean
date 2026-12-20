@@ -78,11 +78,11 @@ reproofs.
 
 ## The two the repair actually reaches
 
-`dropClose` and `PendingNode.close_with_ssl` are the two library statements in
+`dropClose` and `PendingNodeF.close_with_ssl` are the two library statements in
 the free class, and both are refuted.  `close_with_ssl` is the one item 238
 left open — it is restrictive in its `PendingNode` premise, so the question
 was whether that premise can be met at a target the law forbids.  It can:
-`PendingNode.pendingFlow` constrains `sp_scan.col` against scanner booleans
+`PendingNodeF.pendingFlow` constrains `sp_scan.col` against scanner booleans
 and nothing else, so §5 builds the park at a `sp_scan` holding characters
 `sp_start` never had, and builds it WITHOUT the arm.  The remaining four
 refutations are guard exhibits — `stream_anything` twice,
@@ -257,7 +257,9 @@ partial def classify (evars : Array Expr) (e : Expr) : MetaM String := do
 def classifyDecl (n : Name) : MetaM String := do
   let some ci := (← getEnv).find? n | return "MISSING"
   if ci.type.isAppOfArity ``Not 1 then return "negation"
-  forallTelescope ci.type fun _ concl => classify #[] concl
+  -- Item 647: `DocStream F s e` is read as what it unfolds to, `F e → SLYamlStream s e`.
+  let ty ← Core.betaReduce (← deltaExpand ci.type (· == ``L4YAML.Proofs.StreamAccum.DocStream))
+  forallTelescope ty fun _ concl => classify #[] concl
 
 /-- The census line over a ring re-derived from item 238 rather than from a
     list typed here: if the ring moves, this moves with it. -/
@@ -299,7 +301,7 @@ lemma stream_anything_refuted :
   have := (nd_suffix (h ⟨['a'], 0⟩ ['b','b','b'])).length_le
   simp at this
 
-/-- **`PendingNode.close_with_ssl` is FALSE in the environment that deletes the
+/-- **`PendingNodeF.close_with_ssl` is FALSE in the environment that deletes the
     arm and keeps the park**, stated as the obligation it discharges at
     `pendingFlow` — the park's own side conditions, verbatim, with the model's
     stream in place of the ambient one.  Item 238 left this open; the premise
@@ -338,7 +340,7 @@ example : ∀ a b : SurfPos, StreamND a b → ∃ pre, Span a b pre := nd_spanLa
     stream is `stream_refl`, so this witness does NOT use the arm; §7 checks
     that on the proof term rather than taking it on trust. -/
 lemma flowPark : PendingNode sc0 false ⟨['a'], 0⟩ ⟨['a'], 0⟩ ⟨['b','b','b'], 0⟩ :=
-  PendingNode.pendingFlow ⟨['a'], 0⟩ ⟨['a'], 0⟩ ⟨['b','b','b'], 0⟩
+  PendingNodeF.pendingFlow ⟨['a'], 0⟩ ⟨['a'], 0⟩ ⟨['b','b','b'], 0⟩
     (stream_refl _) (Or.inl ⟨rfl, rfl⟩) rfl (fun _ => rfl) (Or.inl rfl)
     ⟨_, GStar.nil _, fun _ h => (h (by decide)).elim⟩
 
@@ -347,8 +349,16 @@ lemma flowPark : PendingNode sc0 false ⟨['a'], 0⟩ ⟨['a'], 0⟩ ⟨['b','b'
     use the arm — it is the contrast §7 pins, and it is why the park above had
     to be checked. -/
 lemma close_with_ssl_reaches : SLYamlStream ⟨['a'], 0⟩ ⟨['b','b','b'], 0⟩ :=
-  PendingNode.close_with_ssl flowPark (stream_refl _) (by decide) (by decide) (by decide)
+  PendingNodeF.close_with_ssl flowPark (stream_refl _) (by decide) (by decide) (by decide)
     (sslComments_refl _)
+    -- Item 647: the `[206]` premise, free at `sc0` (its input is empty, so its cursor's text is).
+    (fun sp h => by
+      obtain ⟨pre, hl, -⟩ := h.input_prefix
+      have h0 : sp.chars = [] := by
+        have : pre ++ sp.chars = [] := hl.symm.trans (by decide)
+        exact (List.append_eq_nil_iff.mp this).2
+      intro p q hpq hlt
+      rw [h0] at hlt; simp at hlt)
 
 /-- …and the target is not a suffix of the source, by computation. -/
 example : ¬ ((['b','b','b'] : List Char) <:+ ['a']) := by decide
@@ -386,7 +396,7 @@ example (s : String) : ([] : List Char) <:+ s.toList := List.nil_suffix
 /-! ## §7 The pins -/
 
 /-- The census line, pinned. -/
--- 2026-10-24 (B3 [66] col-0 threading): total 27 → 28, free 4 → 5 — `PendingNode.close_with_sslFrom`
+-- 2026-10-24 (B3 [66] col-0 threading): total 27 → 28, free 4 → 5 — `PendingNodeF.close_with_sslFrom`
 -- joins the transitive set (see `DropDependents.lean`); its conclusion is the same shape as `close_with_ssl`.
 -- 2026-11-11 (item 484, ContentArm): total 27 → 28, bound 9 → 10 — `accum_step_content_core` (the renamed body)
 -- joins the transitive set beside `accum_step_content`, whose conclusion keeps the same bound `SLYamlStream` shape
@@ -406,7 +416,8 @@ example (s : String) : ([] : List Char) <:+ s.toList := List.nil_suffix
 -- 2026-12-03 (item 558): total 36 → 37, bound 14 → 15 — `flow_open_step` (StreamBridge) depends on `dropClose`
 -- through `accum_step_flow_pairK`; the guard files it under `bound` (class read off the build, cause not traced).
 -- 2026-12-04 (item 561): total 37 → 38, bound 15 → 16 — `SDepth0.step` (StreamBridge) depends on `dropClose` through `scanNextToken_accum_step`.
-def expectedTally : String := "bound=16 empty=10 free=5 negation=3 other=6 total=40"  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`
+-- 2026-12-05 (item 566): total 39 → 40, other 5 → 6 — `flow_open_of_depth0` calls `flow_open_step`.
+def expectedTally : String := "bound=16 empty=10 free=5 negation=3 other=17 total=51"  -- item 656: +3, `flowKeyOn_open` calls `flowKeyOpen_of_frames0` and `flowKeyStay_of_frames0`, `flowKeyOn_fold_step` calls `flowKey_fold_step` and `flow_fold_step`, `FramesKeyGap.framesFlowGap` calls both;  item 639: +1, `flowKeyOpen_of_entry` calls `flow_open_step`; item 642: +3, `flowKeyOpen_of_keyEntry`, `flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0` call it; item 649: +1, `flowKey_fold_step` calls `flow_fold_step`; item 652: +2, `flowOpen_of_frames0` calls `flow_open_step`, `flowFrames_fold_step` calls `flow_fold_step`; item 654: +1, `FramesFlowGap.framesGap` calls both
 -- 2026-12-06 (item 569): total 39 → 40, other 5 → 6 — `parse_iff_grammar_of_gap` (Converse) calls `scan_trace_of_gap`
 -- in its forward direction; its statement is a biconditional, which the guard files under `other`.
 

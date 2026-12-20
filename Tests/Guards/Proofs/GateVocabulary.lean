@@ -146,8 +146,17 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- 2026-12-10 (item 598): mentions 539 → 540 — the item's pin comment in `DispatchPrice.lean`.
 -- 2026-12-10 (item 609): mentions 540 → 541 — the item's pin comment in `DispatchPrice.lean`.
 -- 2026-12-10 (item 611): names 116 → 117, mentions 541 → 542, refuted 7 → 8 — the `P211` docstring in `Tests/AdversarialInstantiation.lean` names its refutation once (not spelled here); `DOCS.md` is not scanned.
+-- 2026-12-13 (item 638): names 117 → 119, mentions 542 → 546 — the item's two step lemmas, each named once in its pin comments in
+-- `DispatchPrice.lean` and `ProducerDerivation.lean` (read off the comments, not traced by restoring each file; not spelled here).
+-- 2026-12-13 (item 642): mentions 547 → 548 — the item's pin comment in `DispatchPrice.lean` (as for items 596–609; not traced by restoring the file).
+-- 2026-12-13 (item 645): names 119 → 121, mentions 548 → 552 — the item's pin comments in the guard files and its test (not traced by restoring each file; the two names not spelled here).
+-- 2026-12-13 (item 648): names 121 → 123, mentions 552 → 555 — two of the item's step lemmas, named in its pin comments in
+-- `ProducerDerivation.lean` and `DeadDeclarationCensus.lean` (read off the comments, not traced by restoring each file; not spelled here).
+-- 2026-12-14 (item 664): names 123 → 124, mentions 555 → 557 — the token-grammar checker (one more mention) and its soundness
+-- lemma (a new name, one mention), both in the `P264` section header of `Tests/AdversarialInstantiation.lean` (traced: with
+-- that file restored to the base the reading is 123 / 555; the two names not spelled here).
 def expectedGateVocab : String :=
-  "names=117 mentions=542 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
+  "names=124 mentions=557 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
