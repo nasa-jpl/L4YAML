@@ -62789,6 +62789,37 @@ What the partial results taught: "behind a block entry" by the last token is wid
 
 **NEXT —** the scanner's side of `EntryTab`: a state one step behind the seed's block-entry `-`, refused with the tab constructor at the landing, on an input without a carriage return, reads `EntryTab`.  The pieces exist: `P740.entry` (the surface position behind the `-`, `Dash`), `P728.land_of_refused` (line ends and the tab stop), item 746's `lineEnd_chars` and `tail_of` (line ends to `Line` and `Tail`).  Not yet proved: the indentation of the state behind the `-`'s step is the `-`'s column (item 748 proves it behind the scalar's step only).  State it over `scanNextToken (P711.seed input) = .ok (some s1)` and the refusal at `s1`; instantiate on the 381 and 230 inputs before the proof.  Then the entry that is not the stream's first (9 and 30 inputs), and the class behind a `:` (546).
 
+### Item 761 (2026-12-19)
+
+**The body on an implicit value's line PAID for every input (`colonKey_of_valueLine`; `colonKey_of_savedBody` under it and under item 759's lemma; `SavedBody` replaces `MultiLineBody`; `KeyOwed` restated on `¬ SavedBody`): `: a:` and `k: v: w` owe no key's state behind their scalar.**
+
+**The mandate.**  Item 759's NEXT (1): "`: a:` and `-⏎a:` read the same way (is the obligation conditional on the step that refuses?), and PAID if so: item 761."  `: a:` is paid; `-⏎a:` is read and not paid.
+
+**Predictions.**  P1 (before reading the two steps): both are refused at the `:`'s own step, by `scanValueValidate`.  P2: `: a:` by `nestedMappingOnLine` (`implicitValueLine == some line`), a fact the content dispatch and the preprocess keep, so `ColonKey` holds behind the scalar as it does behind item 759's.  P3: item 759's proof splits into a shared part (the inherited key puts a confirmed `:` on the body's first line) and the refusal on that line; one more lemma per refusal.  P4: `-⏎a:` by §8.2.1's `trailingContent` (the key's column is a sequence level's), which needs the `:`'s indentation stack to be the body's: a column argument on one line, not built here.  P5: `content: the key's side` halves again in `P757.tally`.  P6: dead census +2 (one definition renamed, three lemmas added, one deleted).
+
+**The reading of the two steps** (a scratch file).  `: a:` — the scalar's step succeeds with `implicitValueLine = some 0`, the `:` at 0:3 is refused `nestedMappingOnLine` (P1, P2 HELD).  `-⏎a:` — the scalar lands at the sequence level's column 0, the `:` at 1:1 is refused `trailingContent` (P1, P4's cause HELD).
+
+**What is built.**  `colonKey_of_savedBody`: item 759's argument with the last line a premise — `h_ref`, whatever refuses a block `:` on the body's first line at or past its end.  `colonKey_of_multiline` is it at "no `:` stands before the body's end"; `colonKey_of_valueLine` at `scanValue_ok_sameLine_false` (a library lemma of item 48), across `preprocess_preserves_implicitValueLine` and `dispatchContent_implicitValueLine`.  `SavedBody s_prep s' c`: a body, its key saved at its start, over a line break or on an implicit value's line; `colonKey_of_saved` pays it.  `KeyOwed` is `c = '*' ∨ c = '|' ∨ c = '>' ∨ (¬ SavedBody … ∧ (the node is over a line break ∨ on one line a residue))`, and `keyAt_of_content` hands `SavedBody` before it reads any residue.  No scanner change.
+
+**The reading.**  `P757.tally`, length 4, `content: the key's side` in refused scans: 8 / 6 / 10 / 8 → 4 / 3 / 5 / 4 (P5 HELD), every one a `-⏎a:`.  `: a:`, `k: v: w`, `k: v : w`, `a:⏎  b: c: d`: `P757.stopsAll` empty, the scan refused.  `P287.g1` 624.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | both refused at the `:`'s step | HELD |
+| P2 | `nestedMappingOnLine`, kept across the two steps | HELD |
+| P3 | a shared lemma and one per refusal | HELD |
+| P4 | `-⏎a:` needs a column argument | not built; the cause HELD |
+| P5 | halves again | HELD |
+| P6 | dead census +2 | REFUTED: +3 (`colonKey_of_saved`) |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins, population counts: `DeadDeclarationCensus` population 14877 → 14880 (thm +3), unreached +3, A-campaign 1673 → 1676, A-orphan 88 unchanged — P6 REFUTED by one: `colonKey_of_saved` was not counted; `ProducerDerivation` corrHyp 777 → 780; `DispatchPrice` stepHolders 2387 → 2390, `scanNextToken_preprocess` decls 377 → 380; `ParkGapWidth` `scanNextToken_preprocess` holders 377 → 380 — the same three lemmas each.  Axioms: `colonKey_of_savedBody`, `colonKey_of_valueLine`, `colonKey_of_saved`, `SavedBody.not_keyOwed`: `propext`, `Classical.choice`, `Quot.sound`; `keyAt_of_content`: those and the `native_decide` axioms it carried.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  `-⏎a:` (a key at a sequence level's column).  A body whose key was not saved at its start.  The other later-refusal stops (`flow open` twice, `content: property or alias`, `content: behind a finished node`); the 18; the 7 shapes.  No statement over all inputs.
+
+**NEXT — the key at a sequence level's column.**  (1) `-⏎a:`: `colonKey_of_savedBody` at §8.2.1's refusal — the body at the top sequence level's column, the `:` on its line right of it, so the preprocess pops nothing and `scanValueValidate` reads the same top: item 763.  (2) `flow open: under the floor` (`:⏎[`, and the shape `:⏎[]:`).  (3) The 18.
+
 ### Item 762 (2026-12-19)
 
 **The scanner's side of item 760's `EntryTab` PROVED (`P762.bridge : ∀ input, Bridge1 input`), and with item 760's cut: a state one step behind the seed's block-entry `-`, refused with the tab constructor at the landing, on an input without a carriage return, is on an input outside `ExactSurfaceLanguage` (`P762.outside`).  Both sides of item 758's class behind a block entry are now proved for the stream's first entry (381 of the 390 generated inputs).  `P711.ScansAtTab .land` is NOT closed: the entry that is not the stream's first, the classes behind a `:`, a plain scalar and `---`, and the carriage return are open.  Test file, `DOCS.md` and one declared gap (761, another branch); no library edit; no pin moved.**
