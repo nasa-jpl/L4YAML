@@ -49124,6 +49124,73 @@ def testKeyBridge (state : IO.Ref TestCollector) : IO Unit := do
   check state "P770 G2 generated inputs: the bridge's hypotheses at 52 of 18662 and 45 of 55987, KeyTab's twin at each" P770.g2
   check state "P770 G3 named inputs: a space in or behind the key meets the steps and not the text; a non-ASCII key does not meet the steps" P770.g3
 end P770Test
+namespace P772
+open L4YAML L4YAML.Scanner L4YAML.CharPredicates
+
+/-! Item 772: the landing refusals past the seed left by the four bridges (items 756, 762, 766,
+770) PRICED by item 758's class and the seed's stop.  Nothing proved. -/
+
+def refd (s : ScannerState) (i : String) : Bool :=
+  (match scanNextToken s with | .error e => e.ctorIdx == 0 && P711.siteOf s == .land | _ => false) &&
+  !i.toList.contains '\r'
+/-- The bridges whose hypotheses the input meets. -/
+def bridges (i : String) : List Nat :=
+  (if P758.covered i && !i.toList.contains '\r' then [756] else []) ++
+  (match scanNextToken_preprocess (P711.seed i), scanNextToken (P711.seed i) with
+    | .ok (some (s, c)), .ok (some s1) =>
+      (if c == '-' && isBlockEntryCandidate s && refd s1 i then [762] else []) ++
+      (if c == ':' && isValueCandidate s && refd s1 i then [766] else [])
+    | _, _ => []) ++
+  (match P770.steps i with
+    | some (s, _, p, s2) =>
+      if (P752.mid i s.offset p.offset).all Char.isAlphanum && refd s2 i then [770] else []
+    | none => [])
+def cause (i : String) : Option String :=
+  match P758.cls i with
+  | none => none
+  | some c =>
+    match bridges i with
+    | [b] => some s!"B{b}"
+    | _ :: _ :: _ => some "TWO"
+    | [] =>
+      let f := match scanNextToken_preprocess (P711.seed i) with
+        | .ok (some (_, d)) => if d.isAlphanum then "word" else String.singleton d | _ => "none"
+      some (c ++ " behind " ++ f ++ (if (P770.steps i).isSome then ", key steps" else ""))
+def count (rows : List String) : List (String × Nat) × List (String × String) := Id.run do
+  let mut m : List (String × Nat) := []
+  let mut ex : List (String × String) := []
+  for i in rows do
+    if let some c := cause i then
+      match m.find? (·.1 == c) with
+      | some _ => m := m.map fun (k, n) => if k == c then (k, n + 1) else (k, n)
+      | none => m := (c, 1) :: m; ex := (c, i) :: ex
+  return (m, ex)
+
+/-- G1: the rosters: two landing refusals past the seed, both under a bridge. -/
+def g1 : Bool := count (P260.probes ++ P260.gridRows ++ P260.corpus ++ P164.allWords) ==
+  ([("B770", 1), ("B756", 1)], [("B770", "k:\n\t- a"), ("B756", "- a\n\t- b")])
+/-- G2: item 758's 55987 inputs: 810 of the 1148 under exactly one bridge; 338 left, 191 of them
+behind a plain scalar at the stream level. -/
+def g2 : Bool := count P758.inputs ==
+  ([("value behind word, key steps", 12), ("docStart/top behind -", 3), ("entry behind :", 3),
+    ("entry behind -", 6), ("plain behind -", 6), ("plain behind :", 9), ("B756", 3),
+    ("plain/top behind :", 30), ("plain/top behind -", 29), ("value behind :", 54),
+    ("value behind -", 54), ("B770", 45), ("plain/top behind word", 132), ("B766", 381),
+    ("B762", 381)],
+   [("value behind word, key steps", "a :\n\ta"), ("docStart/top behind -", "---\n\ta"),
+    ("entry behind :", ":\n-\n\ta"), ("entry behind -", "- -\n\ta"), ("plain behind -", "-\na\n\ta"),
+    ("plain behind :", ": a\n\ta"), ("B756", "- a\n\ta"), ("plain/top behind :", ":a\n\t:"),
+    ("plain/top behind -", "-a\n\t:"), ("value behind :", "::\n\ta"), ("value behind -", "-:\n\ta"),
+    ("B770", "a:\n\ta"), ("plain/top behind word", "a\n\t:"), ("B766", ":\n\ta"), ("B762", "-\n\ta")])
+/-- G3: no input meets a bridge's hypotheses without being a landing refusal past the seed. -/
+def g3 : Bool := (P758.inputs.filter fun i => (P758.cls i).isNone && !(bridges i).isEmpty).length == 0
+end P772
+namespace P772Test
+def testLandLeft (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P772 G1 rosters: the two landing refusals past the seed are each under one bridge" P772.g1
+  check state "P772 G2 55987 generated inputs: 810 of 1148 landing refusals past the seed under exactly one bridge, 338 left by class and seed stop" P772.g2
+  check state "P772 G3 no input meets a bridge's hypotheses outside the landing refusals past the seed" P772.g3
+end P772Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -49885,6 +49952,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P766Test.testColonBridge state
   P768Test.testKeyTab state
   P770Test.testKeyBridge state
+  P772Test.testLandLeft state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
