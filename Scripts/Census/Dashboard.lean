@@ -427,8 +427,9 @@ def roster : List Target := [
   -- The openers' optional contexts.
   { census := "OpenerFallbackReach", pin := "expectedSummary", field := "open", goal := .zero, move := .shrinkOnly,
     serves := "the five openers' `_ ∨ True` optional contexts (`h_res_land`, `h_sfx_land`, `h_nodoc_land`, `h_mk_land`, `h_pr_land`, …)", moves := "Row 19's step (3) explicit-only narrowing (item 494's 13 sites) and R12's (2b) fixpoint; each context made plain at its producers", basis := "items 375 / 494" },
-  -- 7.7's biconditional, stated from its gap.
-  { census := "IffGapCensus", pin := "expectedSummary", field := "open", goal := .zero, move := .shrinkOnly,
+  -- 7.7's biconditional, stated from its gap.  The legs are the leaves grouped and `refuted` is a sub-count of the
+  -- open leaves: both are components, so the totals add the 97 leaves once (review of PR #648).
+  { census := "IffGapCensus", pin := "expectedSummary", field := "open", goal := .zero, move := .shrinkOnly, component := true,
     serves := "7.7 `parse_iff_grammar`: the fields of `IffGap` no declaration proves for every input (`trace` is one: a single `B`, `BF` for all of `ScanTraceGap`)",
     moves := "prove a field for every input and name the lemma in the census's `payers`; `trace` is the lane in progress (`flowOpen`, the implicit-key open, `block`) (item 566 NEXT), `scans` / `shape` were priced at item 564, `verdict` is new",
     basis := "item 569" },
@@ -436,7 +437,7 @@ def roster : List Target := [
     serves := "7.7 `parse_iff_grammar`: the leaves of `IffGap` no declaration states and proves (`scans.k` and `shape.k` per constructor of `ScanError`, `shape.accepted`, `trace`, `verdict`; `iffGap_of_leaves` closes the list)",
     moves := "prove a leaf for every input and name the lemma in `leafPayers` (the guard checks its type is the leaf); the constructors the scanner or the parser never returns are the short ones",
     basis := "item 787" },
-  { census := "IffGapCensus", pin := "expectedLeaves", field := "refuted", goal := .zero, move := .shrinkOnly,
+  { census := "IffGapCensus", pin := "expectedLeaves", field := "refuted", goal := .zero, move := .shrinkOnly, component := true,
     serves := "7.7 `parse_iff_grammar`: the leaves with a proof of their negation in `leafRefuters`; the capstone's statement is false while this is not 0",
     moves := "change the grammar, the scanner or the statement so that the refuter no longer builds, and delete it (`not_verdict` at `?- *x`: the block `?` with no blank behind it)",
     basis := "item 787" },
