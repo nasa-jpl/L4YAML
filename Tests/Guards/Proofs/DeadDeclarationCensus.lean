@@ -359,8 +359,34 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-19 (item 727): `levelsOf` reads the scanner's walk: `frameOf`, `WalkKept` and its `Decidable`
 -- instance (def +3), the walk and frame lemmas under them and `P727h`'s two (thm +21) come in
 -- (unreached +24, A-campaign +24).
+-- 2026-12-19 (item 729): the sequence level opened at its key's column: `SeqAt`, `SeqAtResidue` (def +2),
+-- `reverse_eq_getLast_cons`, `stack_split`, `levelsOf_dash_at_map`, `seqAtOpen_of_park`, `seqAt_of_frames0`
+-- (thm +5) come in (unreached +7, A-campaign +7).
+-- 2026-12-19 (item 731): the sequence level closed at the mapping's next key: `WalkShut`, `StayColon`,
+-- `ColonWalk` and their `Decidable` instances, `SeqTop` (def +7); `frameOf_cases`, `mono_gt_sentinel`,
+-- `levelsOf_shut`, `keyStayAt_of_frames0`, `P727h.shut_of` come in, `levelsOf_shut_keyColon` replaces
+-- `levelsOf_keep_keyColon` (thm +4; unreached +11, A-campaign +11).
+-- 2026-12-19 (item 733): `ColonWalk` paid off the scanner's bundle: `walkLoop_congr`, `walk_false_of_key`,
+-- `prepare_walk`, `scanValue_walk`, `scanValue_indents_shape`, `scanValue_frames`, `clearKey_possible`,
+-- `colonWalk_of_step`, `ColonWalk.kept` / `shut_at` / `shut_key` come in (thm +11; unreached +11,
+-- A-campaign +11); `ColonShut` replaces `StayColon` (def unchanged).
+-- 2026-12-19 (item 735): `FlowKeyRight` (new module: `KeysFrom`, `FlowKeyRight`, the five `KeysFrom.of_*`,
+-- the four `dispatch*_keysFrom`, `step_elim`, `structural_flow_right`, `preprocess`, `step`) and the flow
+-- walk in StreamBridge (`walk_neg`, `scanFlowEntry_tokens`, `dispatchFlow_walk`, `prepare_walk_flow`,
+-- `scanValue_walk_flow`, `scanKey_walk_flow`, `structural_some_col`, `dispatchBlock_flow_elim`,
+-- `walkKept_of_flow_step`): population +22 (thm +20, def +2), unreached +22, A-campaign +7, D-test-only +15.
+-- 2026-12-19 (item 737): `not_propLast_docStart`, `not_propLast_scanValue` (StreamBridge): population +2
+-- (thm +2), unreached +2, A-campaign +2.
+-- 2026-12-19 (item 741): `walk_of_dash_last`, `levelsOf_head_seq` (StreamBridge): population +2
+-- (thm +2), unreached +2, A-campaign +2.
+-- 2026-12-19 (item 743): `colon_of_landing`, `colonOpen_of_park` (StreamBridge): population +2
+-- (thm +2), unreached +2, A-campaign +2.
+-- 2026-12-19 (item 745): `StayTop`, `walkShut_question`, `levelsOf_stayTop` (StreamBridge):
+-- population +3 (thm +2, def +1), unreached +3, A-campaign +3.
+-- 2026-12-19 (item 747): `KeyKept`, `KeyKept.clearKey` (StreamBridge): population +2 (thm +1,
+-- def +1), unreached +2, A-campaign +2.
 def expectedDeadCensus : String :=
-  "population=14805 thm=10744 def=2655 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6442 thm=4607 A-campaign=1616 A-orphan=88 C-api=1244 D-test-only=511 B-roster=3071 thm=2811 cluster-roots=1450"
+  "population=14867 thm=10793 def=2668 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6504 thm=4656 A-campaign=1663 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

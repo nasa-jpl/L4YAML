@@ -463,7 +463,8 @@ lemma bundle (src : String) : ScanBundle (park src) := by
   have sz : (park src).simpleKeyStack.size = 0 := by rw [e]; rfl
   refine ⟨⟨fun _ => ?_, by intro j hj; omega⟩, fun _ _ _ => ?_, h.base, h.mono,
     h.sound.of_eq rfl rfl rfl rfl rfl rfl, ⟨h.cf.floor, fun _ => .inl ?_, ?_⟩,
-    ⟨fun _ he => ?_, by intro k hk; simp [e] at hk, h.lkt.2.2⟩, h.akpi, h.fpsv, h.fni, h.saved⟩
+    ⟨fun _ he => ?_, by intro k hk; simp [e] at hk, h.lkt.2.2⟩, h.akpi, h.fpsv, h.fni, h.saved,
+    fun hm => absurd hm (by rw [sz]; decide)⟩
   · exact (by decide +kernel : scalar.simpleKey.pos.offset < 4)
   · exact (by decide +kernel : scalar.currentIndent < (scalar.col : Int))
   · exact (by decide +kernel : scalar.simpleKey.pos.line < 1)
@@ -681,7 +682,7 @@ lemma endB {sp : SurfPos} (b : Bool) (ht : TFrames0 sp (run (blockSrc b) 1)) :
 lemma endF {sp : SurfPos} (b : Bool) (h : FlowFramesInv sp (run (flowSrc b) 1)) :
     sp.chars.getLast? = some (last b) := by
   have ht := (flowFrames_fold_step (moved (flowSrc b) 1 (by cases b <;> decide +kernel))
-    (by cases b <;> decide +kernel) (by cases b <;> decide +kernel) h).2 (by cases b <;> decide +kernel)
+    (by cases b <;> decide +kernel) h).2 (by cases b <;> decide +kernel)
   have ht := ht.resolve_right (fun h => (by cases b <;> decide +kernel : (run (flowSrc b) 2).col ≠ 0) h.1)
   have hp := prepared (run (flowSrc b) 2) (by cases b <;> decide +kernel)
   have ch : (prep (run (flowSrc b) 2)).2 = last b := by cases b <;> decide +kernel
