@@ -62812,9 +62812,9 @@ What the partial results taught: "behind a block entry" by the last token is wid
 | P3 | a shared lemma and one per refusal | HELD |
 | P4 | `-⏎a:` needs a column argument | not built; the cause HELD |
 | P5 | halves again | HELD |
-| P6 | dead census +2 | see Gates |
+| P6 | dead census +2 | REFUTED: +3 (`colonKey_of_saved`) |
 
-**Gates.**  GATES_PLACEHOLDER
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins, population counts: `DeadDeclarationCensus` population 14877 → 14880 (thm +3), unreached +3, A-campaign 1673 → 1676, A-orphan 88 unchanged — P6 REFUTED by one: `colonKey_of_saved` was not counted; `ProducerDerivation` corrHyp 777 → 780; `DispatchPrice` stepHolders 2387 → 2390, `scanNextToken_preprocess` decls 377 → 380; `ParkGapWidth` `scanNextToken_preprocess` holders 377 → 380 — the same three lemmas each.  Axioms: `colonKey_of_savedBody`, `colonKey_of_valueLine`, `colonKey_of_saved`, `SavedBody.not_keyOwed`: `propext`, `Classical.choice`, `Quot.sound`; `keyAt_of_content`: those and the `native_decide` axioms it carried.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **Not done.**  `-⏎a:` (a key at a sequence level's column).  A body whose key was not saved at its start.  The other later-refusal stops (`flow open` twice, `content: property or alias`, `content: behind a finished node`); the 18; the 7 shapes.  No statement over all inputs.
 
