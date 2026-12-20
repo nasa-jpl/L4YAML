@@ -115,6 +115,15 @@ instance (s : SurfPos) : Decidable (BlockQuestionAt s) := by
   unfold BlockQuestionAt
   infer_instance
 
+/-- [197]: a block explicit value uses the scanner's separation lookahead.
+    Keep the existing direct-tab restriction at the mapping's column. -/
+def BlockExplicitValueAt (s : SurfPos) : Prop :=
+  NoTabAt s ∧ s.chars.head?.all L4YAML.CharPredicates.isBlankBool = true
+
+instance (s : SurfPos) : Decidable (BlockExplicitValueAt s) := by
+  unfold BlockExplicitValueAt
+  infer_instance
+
 /-- **Declared deviation (§6.1 behind the `:` of a later entry on an empty key).**  The scanner refuses
     a tab directly behind a block `:` standing at the open mapping's column; YAML 1.2.2 allows it as
     separation.  A mapping's entries behind its first carry the scanner's reading at their start. -/

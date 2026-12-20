@@ -1972,6 +1972,48 @@ lemma TLYamlStream.bareRoute {sp_start sp : SurfPos}
 
 open L4YAML.Proofs.IndentStackCover (FrameLevel)
 
+/-- At its mapping's column a block explicit value has both the separation
+    lookahead and the direct-tab restriction. -/
+lemma blockExplicitValueAt_of_dispatch {s s' : ScannerState} {sp sp' : SurfPos}
+    (h_nf : s.inFlow = false) (h_lvl : (s.col : Int) ≤ s.currentIndent)
+    (h_dispatch : scanNextToken_dispatchBlockIndicators s ':' = .ok (some s'))
+    (hcorr : ScannerSurfCorr s sp) (h_lit : GLit ':' sp sp')
+    (hcorr' : ScannerSurfCorr s' sp') : BlockExplicitValueAt sp' := by
+  have hv := L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue h_dispatch
+  have hcand : isValueCandidate s = true := by
+    unfold scanNextToken_dispatchBlockIndicators at h_dispatch
+    simp only [Bind.bind, Except.bind, Pure.pure, Except.pure,
+      show ((':' : Char) == '-') = false from by decide, Bool.false_and,
+      show ((':' : Char) == '?') = false from by decide,
+      show ((':' : Char) == ':') = true from by decide, Bool.true_and,
+      Bool.false_eq_true, ite_false] at h_dispatch
+    split at h_dispatch
+    · assumption
+    · cases h_dispatch
+  cases h_lit with
+  | mk rest col =>
+    cases rest with
+    | nil => exact ⟨by simp [NoTabAt], rfl⟩
+    | cons c tail =>
+      have hp : s.peekAt? 1 = some c := by
+        unfold ScannerState.peekAt?
+        have hlt : s.offset < s.inputEnd := by
+          rw [hcorr.end_eq]
+          exact match hcorr.chars_from with | .cons _ h _ _ _ _ => h
+        rw [peekAtLoop_step hlt]
+        have ht := chars_from_cons_tail hcorr.chars_from
+        have hlt' : (String.Pos.Raw.next s.input ⟨s.offset⟩).byteIdx < s.inputEnd := by
+          rw [hcorr.end_eq]
+          exact match ht with | .cons _ h _ _ _ _ => h
+        exact peekAtLoop_cons hlt' ht
+      refine ⟨?_, ?_⟩
+      · intro h
+        simp only [List.head?_cons, Option.some.injEq] at h
+        subst h
+        exact L4YAML.Proofs.PreprocessIndentStable.scanValue_peek_ne_tab h_nf h_lvl hv
+          (L4YAML.Proofs.ScalarProduction.corr_peek_head hcorr')
+      · simpa [isValueCandidate, hp, h_nf, Option.all] using hcand
+
 /-- An entry and the level's compact tail are `[183]`'s entries (`single` at the empty tail). -/
 lemma seqEntries_of_tail {n : Nat} : ∀ {s s₁ s₂ a b : SurfPos} {ev1 ev_t : List Event},
     SIndent n s s₁ → GLit '-' s₁ s₂ → GNot SNsChar s₂ → TBlockIndented n .blockIn s₂ a ev1 →
