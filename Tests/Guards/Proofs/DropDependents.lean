@@ -398,7 +398,7 @@ def expectedCensus : String :=
 -- the key route joined to the frames' flow state.  Awaits the owner's approval.
 -- 2026-12-20 (item 775): T 51 → 53 — `flowKeyOnly_open` calls `flow_open_step`, `flowKeyOnly_fold_step` calls
 -- `flow_fold_step` (StreamBridge): the key-only flow collection in the fold.  Awaits the owner's approval.
--- 2026-12-20 (item 788): T 53 → 54 — `scanTraceGap_of_sides` (StreamBridge) reaches `scan_trace_of_gap`'s
+-- 2026-12-20 (item 790): T 53 → 54 — `scanTraceGap_of_sides` (StreamBridge) reaches `scan_trace_of_gap`'s
 -- adapters: the `trace` leaf's closing lemma.  Awaits the owner's approval.
   "D=4 S=0 R=0 T=54 capstonesInT=2 rawElim=11"
 

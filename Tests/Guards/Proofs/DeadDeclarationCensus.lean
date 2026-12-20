@@ -416,7 +416,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- population +3 (thm +1, def +2), unreached +3, A-campaign +3.
 -- 2026-12-20 (items 775 + 786 merged): `ScannerCoupling.consumeNewline_lf_corr` left the roster for
 -- D-test-only (item 786's `P786` calls it from the test file): D-test-only +1, B-roster −1 (thm −1), cluster-roots −1.
--- 2026-12-20 (item 788): the sides of the `trace` leaf (StreamBridge): `TraceSides` with its constructor and
+-- 2026-12-20 (item 790): the sides of the `trace` leaf (StreamBridge): `TraceSides` with its constructor and
 -- eleven projections, the eleven `Side…` statements, `BaseStep`, `CloseStep`, `KeyOpenPath` and its two
 -- constructors, `BlockGate`, `DirectiveGate`, `adOf`; `step_kind`, `structural_none_boundary`,
 -- `structural_of_directive`, `IndicatorStep.char`, `not_flow_of_block`, `framesColonGap_of_sides`,

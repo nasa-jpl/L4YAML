@@ -11775,7 +11775,7 @@ lemma structural_of_directive {p s' : ScannerState} (hcol : p.col = 0) (hg : Dir
     | (rename_i hx; exact hx (by decide))
     | cases hn
 
-/-- **The kind of a step** (item 788): a `%` directive, a document marker, a flow indicator, a block
+/-- **The kind of a step** (item 790): a `%` directive, a document marker, a flow indicator, a block
 indicator or content; the scanner's own dispatch order. -/
 lemma step_kind {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) :
     ∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧
@@ -11908,7 +11908,7 @@ lemma not_flow_of_block {s s' : ScannerState} {c : Char}
     · simp at h
       rw [← h, L4YAML.Proofs.ScannerContracts.scanFlowMappingStart_flowLevel]; omega
 
-/-- **The key's open on a side** (item 788): a base open that owed the key's state, and the steps
+/-- **The key's open on a side** (item 790): a base open that owed the key's state, and the steps
 inside its collection.  `FramesColonGap`'s `KS`, off the scan's path. -/
 inductive KeyOpenPath (input : String) : ScannerState → Prop where
   | opened {sc s' s_prep c} : ScanPrefix input sc → scanNextToken sc = .ok (some s') →
@@ -11927,7 +11927,7 @@ inductive KeyOpenPath (input : String) : ScannerState → Prop where
   scanNextToken sc = .ok (some s') ∧ 1 ≤ sc.flowLevel ∧ s'.flowLevel = 0 ∧ ScanPrefix input sc ∧
     Depth0 ⟨input.toList, 0⟩ s'
 
-/-! ### The sides of `FramesColonGap`, one statement each (item 788) -/
+/-! ### The sides of `FramesColonGap`, one statement each (item 790) -/
 
 /-- The `%` step lands off a closed line start. -/
 @[expose] def SideDirective (input : String) : Prop :=
@@ -11991,7 +11991,7 @@ inductive KeyOpenPath (input : String) : ScannerState → Prop where
 @[expose] def SideCloseAhead (input : String) : Prop :=
   ∀ sc s', CloseStep input sc s' → PropAheadFree ⟨input.toList, 0⟩ s'
 
-/-- **The sides of `FramesColonGap`** (item 788): the closed list. -/
+/-- **The sides of `FramesColonGap`** (item 790): the closed list. -/
 structure TraceSides (input : String) : Prop where
   directive : SideDirective input
   content : SideContent input
@@ -12005,7 +12005,7 @@ structure TraceSides (input : String) : Prop where
   closeKey : SideCloseKey input
   closeAhead : SideCloseAhead input
 
-/-- **The list is closed** (item 788): the sides give `FramesColonGap` at `KR := ScanPrefix input`,
+/-- **The list is closed** (item 790): the sides give `FramesColonGap` at `KR := ScanPrefix input`,
 `KS := KeyOpenPath input`; the step's kind is the scanner's (`step_kind`), the open's `OpenResidue`
 and the two flow transports paid here. -/
 lemma framesColonGap_of_sides {input : String} (S : TraceSides input) :
@@ -12047,7 +12047,7 @@ lemma framesColonGap_of_sides {input : String} (S : TraceSides input) :
     have C : CloseStep input sc s' := ⟨h_ok, h1, h0', path, hD⟩
     exact ⟨fun h => absurd h (S.closeLine _ _ C), S.closeKey _ _ C, S.closeAhead _ _ C⟩
 
-/-- **The trace leg off the sides** (item 788): the sides at an input give `ScanTraceGap` there. -/
+/-- **The trace leg off the sides** (item 790): the sides at an input give `ScanTraceGap` there. -/
 lemma scanTraceGap_of_sides {input : String} (S : TraceSides input) :
     ∃ B BF, ScanTraceGap B BF input :=
   ⟨_, _, (framesColonGap_of_sides S).framesKeyGap.framesFlowGap.framesGap.gap⟩

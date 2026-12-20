@@ -63555,7 +63555,7 @@ The stops left there: `?⏎: :`, `?⏎: -`, `?⏎: ?` (the indicator on a value 
 
 **NEXT —** settle the statement before another leaf is priced: `verdict`'s `refuted` to 0.  First land or replace PR #597's lookahead after the block `?` and delete `not_verdict` when it stops building; then search for the next accepted input with an ill-formed trace (the indicators with no separation after them: `-`, `:`, `?` in each context, against an alias or a repeated anchor) before any proof of `VerdictAll`, and state trace uniqueness on events if the search finds none.  Then the short leaves: for each `k`, whether `scan` or `parseStream` returns the `k`-th constructor at all (a constructor never returned pays `scans.k` or `shape.k` in a few lines), named in `leafPayers`.  Item 784's NEXT stands for the tab lane.
 
-### Item 788 (2026-12-20)
+### Item 790 (2026-12-20)
 
 **The `trace` leaf CUT INTO 11 SIDES, the list closed in the library (`TraceSides`, `framesColonGap_of_sides`, `scanTraceGap_of_sides`, `step_kind`; `KeyOpenPath`) and pinned (`TraceSidesCensus.expectedSides`: `sides=11 paid=0 open=11`; `traceAll_of_sides`).  A prerequisite of `trace` (`IffGapCensus`'s `TraceAll`): after it the leaf is eleven named statements, each over every input; none is paid.**
 

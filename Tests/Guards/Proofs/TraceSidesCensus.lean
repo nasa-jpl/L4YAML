@@ -2,7 +2,7 @@ import Lean
 import Tests.Guards.Proofs.IffGapCensus
 
 /-!
-# The sides of the `trace` leaf (item 788)
+# The sides of the `trace` leaf (item 790)
 
 `IffGapCensus`'s `trace` leaf (`TraceAll`) is one statement, so nothing short of all of it moves the
 dashboard's first line.  This census cuts it: `TraceSides` (StreamBridge) is a structure with one

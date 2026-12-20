@@ -37976,7 +37976,7 @@ lemma directiveStep_of {sc s' : ScannerState} {c : Char} (h : directiveArmB sc c
     have : s' = t := by simpa using h_ok.symm
     rw [this]
 
-/-- The four refutations `TraceSides` asks at a base step that stays at depth 0 (item 788). -/
+/-- The four refutations `TraceSides` asks at a base step that stays at depth 0 (item 790). -/
 def RefuteObl (input : String) (sc s' : ScannerState) : Prop :=
   (∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, '%')) → s_prep.col = 0 → DirectiveGate s_prep →
       scanDirective s_prep = .ok s' → ¬ (s'.col = 0 ∧ s'.simpleKeyAllowed = false)) ∧
@@ -38533,7 +38533,7 @@ lemma walk_reach {input : String} {n : Nat} (h : walk n (scanSeed input) false =
   | seed => exact ⟨n, h⟩
   | step _ h_ok ih => obtain ⟨m, hm⟩ := ih; exact (walk_step (input := input) hm h_ok).1
 
-/-- A key's open on a side carries the walk's bit (item 788). -/
+/-- A key's open on a side carries the walk's bit (item 790). -/
 lemma flag_of_keyOpen {input : String} {n : Nat} (h : walk n (scanSeed input) false = true) {sc : ScannerState}
     (hk : KeyOpenPath input sc) : FlagPath input sc true := by
   induction hk with
@@ -38552,7 +38552,7 @@ lemma flag_of_keyOpen {input : String} {n : Nat} (h : walk n (scanSeed input) fa
       simp [nextFlag, this]
     simpa [hfl] using ih.step h_ok
 
-/-- **The sides off a clear walk** (item 788): every side of `TraceSides` holds on an input whose walk
+/-- **The sides off a clear walk** (item 790): every side of `TraceSides` holds on an input whose walk
 is clear; no premise. -/
 lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) false = true) :
     TraceSides input := by
@@ -38583,7 +38583,7 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
   · obtain ⟨b, fp⟩ := flagPath_of_prefix C.2.2.2.1
     exact (cls C b fp).2.2
 
-/-- **`FramesColonGap` off a clear walk**, through the sides (item 788), at `KR := ScanPrefix input`,
+/-- **`FramesColonGap` off a clear walk**, through the sides (item 790), at `KR := ScanPrefix input`,
 `KS := KeyOpenPath input`; no premise. -/
 lemma gap_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) false = true) :
     FramesColonGap (ScanPrefix input) (KeyOpenPath input) input :=
