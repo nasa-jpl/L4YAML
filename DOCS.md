@@ -62909,6 +62909,37 @@ What the refutations taught: the bare `:` is the larger half of the class, not t
 
 **NEXT —** the scanner's side of `ColonTab`, as item 762 did for `EntryTab`: the seed's preprocess stops at a `:` the scanner takes as a value indicator, the seed's step gives `s1`, `s1` is refused with the tab constructor at the landing, no carriage return; then `ColonTab input`.  It needs the `:` step on the seed with both ends (the surface position behind the `:`, as `P740.entry` for the `-`) and the indentation behind it (the `:`'s column, as `P762.indent1`); price each by proving it, and instantiate the statement on the 381 inputs before the proof.  Then the `:` behind a key (45 inputs and the roster row), the entry and `:` that are not the stream's first, the plain scalar at stream level (191), the carriage return.
 
+### Item 765 (2026-12-20)
+
+**The column along a line BUILT into `ScannerSurfCorr` (`ColAt`, `colOf`; `line_col`'s sixth conjunct; `col_le_of_corr`), the owner's option (a) of item 763; the key at a sequence level's column PAID for every input off it (`colonKey_of_seqColumn`, `scanValueValidate_not_ok_of_seqCol`; `SavedBody`'s third side): `-⏎a:` owes no key's state.  `content: the key's side` fires at no step of any string of up to 4 characters.**
+
+**The mandate.**  Item 763's NEXT (1): "On (a) or (b): the column fact built, then `-⏎a:` PAID off it: item 765."  The owner chose (a).
+
+**Predictions.**  P1: the fact cannot be the equality "the column is the number of characters behind the last line break": `consumeBOM` puts the stream's byte-order mark at column 0, and `advance` over the same character gives column 1, so two states with one prefix differ.  P2: a disjunction (`ColAt`: that number, or one fewer on the first line of a stream that opens with the mark) is kept by every `advance` with no new premise.  P3: the construction sites are the ones that build `line_col`, not the ~230 that pass it through — about 7.  P4: `ColAt` gives "no smaller column" between two cursors of one line, not "strictly greater" (the mark again), and "no smaller" is enough for `-⏎a:`, since a popped level stands strictly left.  P5: `content: the key's side` leaves `P757.tally`.  P6: dead census +8 to +10; the correspondence pins move.
+
+**What is built.**  In `CouplingBridge`: `colRev`, `colOf` (the characters of a prefix behind its last line break), `colOf_snoc`, `colOf_append`, `colOf_le_length`, `colOf_snoc_full`; `ColAt col pre := col = colOf pre ∨ (pre.head? = some '\uFEFF' ∧ colOf pre = pre.length ∧ col + 1 = pre.length)`, `ColAt.snoc`, `ColAt.break`.  `ScannerSurfCorr.line_col` gains `ColAt sc.col pre` as its sixth conjunct.  Sites that build the field: `initial_corr`, the four `advance_*_corr`, `consumeBOM_corr`, and the seed's BOM arm in `StreamAccum` — 7 (P3 HELD); every other site passes `line_col` whole and did not change.  No premise was added to any lemma; no scanner change.  In `StreamBridge`: `col_le_of_corr` (two cursors of one input, the later at a strictly greater offset, on one line: the later column is no smaller); `scanValueValidate_not_ok_of_seqCol` (§8.2.1's check read backwards); `preprocess_saved_key_col_post`; `colonKey_of_savedBody`'s `h_ref` is handed the key's possibility, `KeyKept`, its position and the column comparison; `colonKey_of_seqColumn`; `SavedBody` gains "at the top sequence level's column"; `colonKey_of_saved` takes `Mono sc` (off `TFrames0`).
+
+**Rule 8.**  `ColAt` is a fact about the consumed prefix — a surface position — and the scanner's own `col`.  No index is introduced.
+
+**The reading.**  `P757.tally`, length 4, `content: the key's side`: 4 / 3 / 5 / 4 → 0 / 0 / 0 / 0 (P5 HELD); the tallies are now `flow open: under the floor` 46 / 31 and `content: property or alias` 15 / 94 alone.  `-⏎a:`, `- a⏎b:`, `- - a⏎  b: c`, and `-⏎a:` behind a byte-order mark: `P757.stopsAll` empty, the scan refused.  `lineCol_of` (the test file's hand-built witness of `line_col`) decides `ColAt` by `native_decide` at each of its uses.  `P287.g1` 624.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | not an equality | HELD (the mark) |
+| P2 | `ColAt` kept with no premise | HELD |
+| P3 | about 7 sites | HELD (7) |
+| P4 | "no smaller" is enough | HELD |
+| P5 | the label leaves the tally | HELD |
+| P6 | dead census +8 to +10; correspondence pins move | see Gates |
+
+**Gates.**  GATES_PLACEHOLDER
+
+**Not done.**  The strict comparison (off the mark's line).  A body whose key was not saved at its start.  `flow open: under the floor` (`:⏎[`, an owed shape: the flow key at a mapping level's column, item 763's reading), `content: property or alias`, the two `behind a finished node` stops; the 18; the other shapes.  No statement over all inputs.
+
+**NEXT — the flow key at a mapping level's column.**  (1) `:⏎[]:` and `a:⏎[b]: c`: the flow twin of `keyStay_of_frames0` (`flowKeyOpen_of_frames0` asks the bracket right of the top level; at a mapping level's column the later entry's route is the one to freeze): item 767.  (2) `content: property or alias` in refused scans (`:⏎&a`).  (3) The 18.
+
 ### Item 766 (2026-12-20)
 
 **The scanner's side of item 764's `ColonTab` PROVED (`P766.bridge`, `outside`): a state one step behind the seed's value-indicator `:`, refused for its tab at the landing, on an input without a carriage return, is on an input outside `ExactSurfaceLanguage`.  Both sides of the class behind a `:` are now proved for a `:` on the empty key at the stream's first stop; `P711.ScansAtTab .land` is NOT closed.  Test file, `DOCS.md` and one declared gap (765, another branch); no library edit.**

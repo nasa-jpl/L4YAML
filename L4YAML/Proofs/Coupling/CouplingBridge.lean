@@ -290,6 +290,15 @@ lemma colOf_snoc_full {pre : List Char} {c : Char} (h : colOf pre = pre.length)
     (hc : (c == '\n' || c == '\r') = false) : colOf (pre ++ [c]) = (pre ++ [c]).length := by
   rw [colOf_snoc, hc]; simp [h]
 
+/-- Characters that are no line break extend the line. -/
+lemma colOf_append (pre mid : List Char) (h : ∀ ch ∈ mid, (ch == '\n' || ch == '\r') = false) :
+    colOf (pre ++ mid) = colOf pre + mid.length := by
+  induction mid using chars_snoc_induction with
+  | h0 => simp
+  | hs l a ih =>
+    rw [← List.append_assoc, colOf_snoc, h a (by simp), ih (fun ch hm => h ch (by simp [hm]))]
+    simp; omega
+
 /-- The scanner's column against its consumed prefix (item 765): the characters behind the last line
     break, or one fewer on the first line of a stream that opens with a byte-order mark. -/
 def ColAt (col : Nat) (pre : List Char) : Prop :=
