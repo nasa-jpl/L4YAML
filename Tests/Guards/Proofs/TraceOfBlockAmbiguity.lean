@@ -331,4 +331,33 @@ lemma plain_end_of_follow {m : SurfPos} (h : SNsPlain 0 .flowOut ⟨"ab".toList,
 
 end PlainFollowInstances
 
+/-! ## `flowNode_det_block` and `key_flowNode` instantiated (Rule 2) -/
+section FlowNodeInstances
+
+/-- `flowNode_det_block` spent: a flow node from the start of `ab` whose end has the follow is
+the plain scalar `ab`, with no event. -/
+lemma flowNode_end_of_follow {m : SurfPos} {ev : List Event}
+    (h : TFlowNode 0 .flowOut ⟨"ab".toList, 0⟩ m ev) (f : PlainFollow 0 m) : m = ⟨[], 2⟩ ∧ ev = [] :=
+  flowNode_det_block (Nat.le_refl 0) h (.content _ _ _ _ _ (.plain _ _ _ _ plainAB)) f
+    ⟨_, .withComment _ _ _ (.noSep _ _ (.eof 2)) (.nil _), by decide⟩
+
+/-- The key `ab`, read in `block-key`. -/
+lemma keyAB : TImplicitKey ⟨"ab".toList, 0⟩ ⟨[], 2⟩ [] :=
+  .yamlKey _ _ _
+    (.mk _ _ _ _ (.nonIndicator _ 'a' ['b'] 0 (by unfold isNsPlainSafe isNsChar; decide) (by decide))
+      (.cons _ _ _ (.mk _ _ _ _ (.nil _) (.safe _ 'b' [] 1 (by unfold isNsPlainSafe isNsChar; decide) (by decide) (by decide))) (.nil _)))
+    (.none _)
+
+/-- `key_flowNode` spent: the key `ab` is a `flow-out` node with the same trace, at an
+indentation the key context does not carry. -/
+lemma keyAB_flowNode : ∃ m, TFlowNode 5 .flowOut ⟨"ab".toList, 0⟩ m [] :=
+  (key_flowNode (n := 5) keyAB).imp fun _ h => h.1
+
+/-- `key_embedding` spent: `flow-key` content at indentation 0 is `flow-in` content at 3. -/
+lemma flowKey_content {s m : SurfPos} {ev : List Event} (h : TFlowContent 0 .flowKey s m ev) :
+    TFlowContent 3 .flowIn s m ev :=
+  (key_embedding .flow).1 _ _ _ h
+
+end FlowNodeInstances
+
 end L4YAML.Tests.Guards.TraceOfBlockAmbiguity

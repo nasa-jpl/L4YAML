@@ -99,13 +99,17 @@ def nodeStop (n : Nat) (c : YamlContext) (q : SurfPos) : Bool :=
 
 def ltStop (n : Nat) (q : SurfPos) : Bool := q.chars.isEmpty || q.col < n
 
+/-- What may sit behind the entries of a block sequence at `n`: also a non-entry at column `n`
+    (the next key of the mapping the sequence is a value of). -/
+def seqStop (n : Nat) (q : SurfPos) : Bool := ltStop n q || (q.col == n && !dashAt q)
+
 /-- Rule, start condition, follow. -/
 def rules : List (String × (Nat → SurfPos → List (SurfPos × List Event)) × (Nat → SurfPos → Bool)) :=
   [("nodeIn", (fun n s => if s.col ≥ n then tBlockNode n .blockIn s else []), fun n => nodeStop n .blockIn),
    ("nodeOut", (fun n s => if s.col ≥ n then tBlockNode n .blockOut s else []), fun n => nodeStop n .blockOut),
    ("indIn", (fun n s => if s.col > n then tBlockIndented n .blockIn s else []), fun n => nodeStop (n + 1) .blockIn),
    ("indOut", (fun n s => if s.col > n then tBlockIndented n .blockOut s else []), fun n => nodeStop (n + 1) .blockOut),
-   ("seqEntries", (fun n s => if s.col == 0 then tBlockSeqEntries n s else []), ltStop),
+   ("seqEntries", (fun n s => if s.col == 0 then tBlockSeqEntries n s else []), seqStop),
    ("mapEntries", (fun n s => if s.col == 0 then tBlockMapEntries n s else []), ltStop),
    ("seqEntry", (fun n s => if s.col == n then tSeqEntry n s else []), fun n => nodeStop (n + 1) .blockIn),
    ("mapEntry", (fun n s => if s.col == n then tBlockMapEntry n s else []), fun n => nodeStop (n + 1) .blockOut),

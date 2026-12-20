@@ -431,8 +431,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- A-campaign +2; A-orphan unchanged.
 -- 2026-12-20 (item 799): `PlainFollow`, `plain_det_block` and its seven step lemmas (UniqueBlock): population +9
 -- (thm +8, def +1), unreached +9, A-campaign +9; A-orphan unchanged.
+-- 2026-12-20 (item 801): `flowNode_det_block`, `key_flowNode`, `PropStop`, `KRel` and their lemmas (UniqueBlock):
+-- population +44 (thm +40, def +1), unreached +44, A-campaign +44; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=15016 thm=10893 def=2709 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6644 thm=4750 A-campaign=1801 A-orphan=88 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
+  "population=15060 thm=10933 def=2710 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6688 thm=4790 A-campaign=1845 A-orphan=88 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
