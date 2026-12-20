@@ -7681,7 +7681,7 @@ lemma not_breakBetween_of_line {s₁ s₂ : ScannerState} {a b : SurfPos}
   have hsp : a.chars = mid ++ b.chars := hspan
   have hl₁ := h₁.line_col pre hpre
   have hl₂ := h₂.line_col (pre ++ mid) (by rw [h_in, hpre, hsp, List.append_assoc])
-  have hlt := lineBreaks_lt_of_break pre mid hb (fun h => hl₁.2.2.2.2 ⟨h.1, by
+  have hlt := lineBreaks_lt_of_break pre mid hb (fun h => hl₁.2.2.2.2.1 ⟨h.1, by
     rw [hsp]
     cases mid with
     | nil => obtain ⟨_, hm, _⟩ := hb; cases hm
