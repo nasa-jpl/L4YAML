@@ -62554,11 +62554,11 @@ The last row is the unsized part: 21 refutations that today are `Bool`s the walk
 | P3 | the parser refuses only `&x⏎*x` among the stops | HELD |
 | P4 | the fifth alphabet clear at length 4 | HELD (8606 accepted) |
 
-**Gates.**  GATES_PLACEHOLDER
+**Gates.**  `lake build` exit 0, 2676 jobs.  No pin outside the test file moved; in it two `#guard`s and one `P739.tally` row are new.  No declaration added: no axiom census.  adversarialinstantiation 65605/65605, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **Not done.**  No shape paid.  No refutation proved over all inputs.  The classes are read off first stops: a stop behind another on the same input is not counted.
 
-**NEXT — one refutation over all inputs, as the price of the 21.**  (1) The content step right of the top level: `ContentResidue`'s floor side (`minContentIndentOf sc ≤ s_prep.col` on every step of a successful scan, off `scanNextToken_checkIndent`'s refusal) stated and proved for all inputs, and the walk's `Bool` for it replaced by the lemma: item 755.  Its size in lemmas is the unit for the other 20.  (2) The 7 shapes, the property-keyed ones first (`- ! :`, `:⏎! :`, `: !⏎-`).
+**NEXT — one refutation over all inputs, as the price of the 21.**  (1) The content step right of the top level: `ContentResidue`'s floor side (`OpenUnderRun` refuted wherever the landing is right of the top level and behind no tab; `preprocess_indents_or_underIndent` is where it should come from) stated and proved for all inputs, and the walk's `Bool` for it replaced by the lemma: item 755.  Its size in lemmas is the unit for the other 20.  (2) The 7 shapes, the property-keyed ones first (`- ! :`, `:⏎! :`, `: !⏎-`).
 
 ### Item 754 (2026-12-19)
 
