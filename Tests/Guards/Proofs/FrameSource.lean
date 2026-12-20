@@ -588,7 +588,7 @@ lemma badStart (sp : SurfPos) {src : String} {dash : ScannerState}
       · exact fun _ => blockedFlow
   have t : TFrames0 sp sc :=
     ⟨false, sp, sn, [], [], [], ⟨.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _),ev⟩,
-     .pendingContent _ _ _ _ _ (fun _ m h => (impossible m h).elim) (.nil _) gate pos nd nl,
+     .pendingContent _ _ _ _ _ (fun _ m h => (impossible m h).elim) (.nil _) gate pos nd (.inl nl),
      corr, nofun, (fun h => by rw [nd] at h; cases h), b.base,b.mono,by intro h; omega⟩
   have s : SLYamlStream sp sp := .single _ _ _ _ (.nil _) (.none _) (.nil _)
   have fl : FlowStackK sp sc sc.flowLevel sc.flowStack (tailOf sc.tokens) sp sp := by
@@ -598,7 +598,7 @@ lemma badStart (sp : SurfPos) {src : String} {dash : ScannerState}
   exact ⟨⟨t.depth0,⟨false,sp,sp,sp,sn,s,fl,
     .pendingFlow _ _ _ s (.inr (by omega)) nd (by intro h; omega) (.inr live) ⟨sn,.nil _,gate⟩,
     nofun,corr,.nil _⟩,b⟩,t,(fun p _ hp => (noColon p hp).elim),
-    sn,sn,corr,fun _ m h => (impossible m h).elim,.nil _,pos,nl⟩
+    sn,sn,corr,fun _ m h => (impossible m h).elim,.nil _,pos,.inl nl⟩
 
 /-- A landing with a single character left identifies the last character of the stream. -/
 lemma landing {sp : SurfPos} {sc p : ScannerState} {c : Char}
@@ -716,6 +716,17 @@ lemma refuteFlow (input : String) : ¬ FlowProducer input (fun _ => True) := by
   exact endF b (claim _ _ (moved (flowSrc b) 0 (by cases b <;> decide +kernel))
     (by cases b <;> decide +kernel) (by cases b <;> decide +kernel) d t k trivial f)
 
+/-- The last real token is a property, decided (item 769): what `StayRun` asks first. -/
+def propPrevB (p : ScannerState) : Bool :=
+  match prevRealIdx? p.tokens p.tokens.size with
+  | some i => p.tokens[i]!.val.isNodeProperty
+  | none => false
+
+lemma not_stayRun_of {p : ScannerState} (h : propPrevB p = false) : ¬ StayRun p := by
+  rintro ⟨i, _, _, hi, hp, -⟩
+  simp only [propPrevB, hi, hp] at h
+  cases h
+
 def BlockProducer (input : String) (R : ScannerState → Prop) : Prop :=
   ∀ sc next, scanNextToken sc = .ok (some next) → sc.flowLevel = 0 → next.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → ColonKey ⟨input.toList, 0⟩ sc →
@@ -723,14 +734,15 @@ def BlockProducer (input : String) (R : ScannerState → Prop) : Prop :=
     (∀ p c, scanNextToken_preprocess sc = .ok (some (p, c)) → ¬ MarkerStep p next) →
     (∀ p c, scanNextToken_preprocess sc = .ok (some (p, c)) → c = '"') →
     (∀ p c, scanNextToken_preprocess sc = .ok (some (p, c)) → p.currentIndent < (p.col : Int)) →
+    (∀ p c, scanNextToken_preprocess sc = .ok (some (p, c)) → propPrevB p = false) →
     TFrames0 ⟨input.toList, 0⟩ next
 
 example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR KS input) :
     BlockProducer input (ScanPrefix input) := by
-  intro sc next h z z' d t k path f nm quote right
+  intro sc next h z z' d t k path f nm quote right noProp
   refine (g.block sc next h z z' d t (.inr k) path).1
     (fun p hp _ _ => by cases quote p '%' hp) (fun p c hp => nm p c hp)
-    (fun p c hp _ => .inl ⟨right p c hp, .inl f⟩) ?_ ?_
+    (fun p c hp _ => .inl ⟨right p c hp, .inl f, fun hs => not_stayRun_of (noProp p c hp) hs.1⟩) ?_ ?_
   · intro p c hp _ hc
     rw [quote p c hp] at hc
     rcases hc with h|h <;> cases h
@@ -748,7 +760,7 @@ lemma refuteBlock (input : String) : ¬ BlockProducer input (fun _ => True) := b
       atDocumentEnd (prep (run (blockSrc b) 0)).1 = false := by cases b <;> decide +kernel
   apply endB (sp := ⟨input.toList,0⟩) b
   refine claim _ _ (moved (blockSrc b) 0 (by cases b <;> decide +kernel)) (by cases b <;> decide +kernel)
-    (by cases b <;> decide +kernel) d t k trivial f ?_ ?_ ?_
+    (by cases b <;> decide +kernel) d t k trivial f ?_ ?_ ?_ ?_
   · intro p c he hm
     have eq := (Prod.mk.inj (Option.some.inj (Except.ok.inj (he.symm.trans hp)))).1
     rw [eq] at hm
@@ -757,6 +769,9 @@ lemma refuteBlock (input : String) : ¬ BlockProducer input (fun _ => True) := b
     · exact Bool.noConfusion (notMark.2.symm.trans h)
   · intro p c he
     exact (Prod.mk.inj (Option.some.inj (Except.ok.inj (he.symm.trans hp)))).2.trans ch
+  · intro p c he
+    rw [(Prod.mk.inj (Option.some.inj (Except.ok.inj (he.symm.trans hp)))).1]
+    cases b <;> decide +kernel
   · intro p c he
     rw [(Prod.mk.inj (Option.some.inj (Except.ok.inj (he.symm.trans hp)))).1]
     cases b <;> decide +kernel

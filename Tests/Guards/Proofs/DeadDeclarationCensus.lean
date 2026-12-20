@@ -399,8 +399,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `col_le_of_corr`, `scanValueValidate_not_ok_of_seqCol`, `preprocess_saved_key_col_post`,
 -- `colonKey_of_seqColumn` (StreamBridge): population +13 (thm +10, def +3), unreached +6,
 -- A-campaign +4, D-test-only +2.
+-- 2026-12-20 (item 769): `FinishedLast`, `StayRun`, `StayBody`; `danglingPark_of_dispatch_stayRun`,
+-- `finishedLast_of_stayProp`, `contentPark_of_dangling`, `not_propLast_dispatchBlock`,
+-- `not_finishedLast_dispatchBlock` (StreamBridge): population +8 (thm +5, def +3), unreached +8,
+-- A-campaign +8.
 def expectedDeadCensus : String :=
-  "population=14893 thm=10814 def=2673 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6523 thm=4673 A-campaign=1680 A-orphan=88 C-api=1244 D-test-only=529 B-roster=3070 thm=2810 cluster-roots=1449"
+  "population=14901 thm=10819 def=2676 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6531 thm=4678 A-campaign=1688 A-orphan=88 C-api=1244 D-test-only=529 B-roster=3070 thm=2810 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
