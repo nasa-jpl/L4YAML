@@ -62681,3 +62681,36 @@ What the refutations taught: item 756's chain went through the plain scalar firs
 **Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 757 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65610 of 65610; suiterunner 869 / 0 / 151; eventscore 347 / 358.  No declaration proved, so no axiom profile.
 
 **NEXT —** the class behind a block entry (`-⏎⇥a`: 390 of 1148, 688 of 784), before the class behind a `:`, because items 724 and 740 already give both sides of the `-`'s step on the seed.  State, on surface positions, the reading of a state one step behind the seed's block-entry `-` that is refused at the landing (the `-`, line ends, a tab stop at the `-`'s indentation), and that no member reads it; instantiate on the 390 and 260 inputs and on accepted neighbours (`-⏎ ⇥a`, `- ⏎  a`) before any proof.  Then the class behind a `:` (546), which first needs the `:` step on the seed with both ends.  The carriage-return classes (482 on item 736's inputs) wait on a grammar-side widening of the line break.
+
+### Item 760 (2026-12-19)
+
+**Item 734's cut PROVED without the letter or digit (`P760.outside : EntryTab input → ¬ ExactSurfaceLanguage input`): behind the stream's first `-`, any `P734.Line` that starts blank, then item 732's `Tail`; `-⏎⇥a` is outside (`probe_outside`).  The grammar's side of item 758's class behind a block entry, for the stream's first entry only; the scanner's side is NOT proved, no tab site closed.  `EntryTab` contains `P734.DashTab` (`of_734`) and also reads a tab between the `-` and the scalar.  Test file, `DOCS.md` and one declared gap (759, another branch); no library edit; no pin moved.**
+
+**The mandate.**  Item 758's NEXT: "the class behind a block entry (`-⏎⇥a`: 390 of 1148, 688 of 784) [...] State, on surface positions, the reading of a state one step behind the seed's block-entry `-` that is refused at the landing (the `-`, line ends, a tab stop at the `-`'s indentation), and that no member reads it; instantiate on the 390 and 260 inputs and on accepted neighbours (`-⏎ ⇥a`, `- ⏎  a`) before any proof."  Followed.  The reading is stated on the input's surface positions (the stream's prefix, `skipSep`), as item 734's is; it names no scanner state, so the tie to the refused state is the next item.
+
+**Predictions** (written before any Lean of the item ran).  P1 the twin `entryTabB` on item 758's 55987 inputs: at all 390 of the class `entry` and the 3 covered; at none of `value`, `plain/top`, `docStart/top`; every input with the twin refused with the tab constructor.  P2 on item 736's 19608 inputs: at all 260 `entry` and the 28 covered; at some but not all of the 428 `entry/cr`; at 0 accepted.  P3 named: holds at `-⏎⇥a`, `- ⏎⇥a`, `-⇥⏎⇥a`, `- # c⏎⏎⇥- b`, ` -⏎ ⇥a`, `- a⏎⇥b`; fails at `-⏎ ⇥a`, `- ⏎  a`, ` -⏎  ⇥a`, `-a⏎⇥b`, `-⏎⇥`, `-⏎⇥# c`.  P4 `outside` proved, test side, at most 200 lines, reusing item 734's lemmas; one new lemma: no block mapping starts at a line start of the `Tail`.  P5 no arm stuck; standard axioms; no `native_decide` in a proof.  P6 the scanner's side not proved; no site closed; no library edit; no pin moved.
+
+**The statement.**  `P760.At j q G`: `q.chars = '-' :: r`, the head of `r` blank, `P734.Line G r`, `j ≤ q.col`, `P732.Tail j G`.  `P760.EntryTab input`: the stream's prefix to `sp` at column 0 and `At j (skipSep sp) G`.  Every index is a surface position of `input`, or the column bound `j` of the tab line.
+
+**The reading.**
+- By run, before the proof (`tally`: per class of item 758, the inputs and those with the twin).  Item 758's inputs: `entry` 381 of 390; covered 3 of 3; `plain` 3 of 15; `value`, `plain/top`, `docStart/top` 0; 51 of the 12720 inputs refused with the tab constructor outside the classes (all refused on the seed, `⇥-⏎⇥a`); accepted 0 of 33500; other constructors 0 of 8619.  Item 736's inputs: `entry` 230 of 260; `entry/cr` 40 of 428; covered 28 of 28; `plain` 2 of 14; `plain/cr` 2 of 54; accepted 0 of 14419.
+- The 9 and 30 landings behind a block entry without the twin are behind an entry that is not the stream's first (`- -⏎⇥a`, `-⏎-⏎⇥a`, `:⏎-⏎⇥a`).
+- The `plain` inputs with the twin have a tab between the `-` and the scalar (`-⇥a⏎⇥a`): `Line` admits it, item 734's `At` did not.  That is one of the two hypotheses item 736's run added, now removed on the grammar's side.
+- The proof (about 110 lines): `start_no_map` (a block mapping of indentation above `j` does not start at a line start of the `Tail`: a barred line bounds the indentation, a gap line holds no entry); `node_end` and `body_end` as item 734's without `Word` (the empty body and the empty node end by the line's comments; a block collection is refuted at the `Tail`); `entries_end`; `outside` through `P734.inv`.  No arm stuck.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD in part | 381 of 390, not all: 9 are behind a later entry; 51 seed refusals read the twin too; the rest as predicted |
+| P2 | HELD in part | 230 of 260 (30 behind a later entry); 40 of 428 with a carriage return; 0 accepted |
+| P3 | HELD | all twelve; `-⇥a⏎⇥b` added and read (true, tab constructor) |
+| P4 | HELD | about 110 lines; `start_no_map` is the new lemma |
+| P5 | HELD | `propext`, `Classical.choice`, `Quot.sound` |
+| P6 | HELD | |
+
+What the partial results taught: "behind a block entry" by the last token is wider than "behind the stream's first `-`"; the later-entry cases need the cut at an entry that is not the seed's, which no item has.
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 759 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65613 of 65613; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms of `P760.outside` and `probe_outside`: the standard three.
+
+**NEXT —** the scanner's side of `EntryTab`: a state one step behind the seed's block-entry `-`, refused with the tab constructor at the landing, on an input without a carriage return, reads `EntryTab`.  The pieces exist: `P740.entry` (the surface position behind the `-`, `Dash`), `P728.land_of_refused` (line ends and the tab stop), item 746's `lineEnd_chars` and `tail_of` (line ends to `Line` and `Tail`).  Not yet proved: the indentation of the state behind the `-`'s step is the `-`'s column (item 748 proves it behind the scalar's step only).  State it over `scanNextToken (P711.seed input) = .ok (some s1)` and the refusal at `s1`; instantiate on the 381 and 230 inputs before the proof.  Then the entry that is not the stream's first (9 and 30 inputs), and the class behind a `:` (546).
