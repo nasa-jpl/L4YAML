@@ -49707,6 +49707,90 @@ def testLateColon (state : IO.Ref TestCollector) : IO Unit := do
   check state "P774 G3 named inputs: a continuation line, a key's colon and a comment on the scalar's line do not read LateColon" P774.g3
   check state "P774 G4 rosters: LateColon's twin at 23 rows, each refused with constructor 36" P774.g4
 end P774Test
+namespace P776
+open L4YAML L4YAML.Scanner L4YAML.CharPredicates
+
+/-! Item 776: the scanner's side of item 774's `LateColon` REFUTED as stated, and restated wider.
+Nothing proved. -/
+
+def exact : Nat → List (List Char)
+  | 0 => [[]]
+  | n + 1 => (exact n).flatMap fun s => ['a', ' ', '\n', '\t', '#', ':'].map (· :: s)
+def hashInputs : List String := ((List.range 7).flatMap exact).map String.ofList
+def okc (c : Char) : Bool := c.isAlphanum || c == ' ' || c == '\t'
+/-- The hypotheses: the seed's stop is a letter or digit, its step's text is letters, digits, spaces and tabs,
+the state behind it is refused for its tab at the landing, no carriage return.  The value is the next character
+behind the state that is not a space, tab or line feed. -/
+def hyp (i : String) : Option Char :=
+  match scanNextToken_preprocess (P711.seed i), scanNextToken (P711.seed i) with
+  | .ok (some (s, c)), .ok (some s1) =>
+    if c.isAlphanum && (P752.mid i s.offset s1.offset).all okc && P772.refd s1 i then
+      some (((P752.dropB s1.offset i.toList).dropWhile fun c => c == ' ' || c == '\t' || c == '\n').headD '?')
+    else none
+  | _, _ => none
+/-- (H, H with twin, H without twin, H accepted, first exceptions, stop chars) -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat × List String × List Char := Id.run do
+  let mut h := 0; let mut t := 0; let mut x := 0; let mut acc := 0
+  let mut ex : List String := []; let mut cs : List Char := []
+  for i in rows do
+    match hyp i with
+    | some c =>
+      h := h + 1
+      if !cs.contains c then cs := c :: cs
+      if P726.ctor i == 99 then acc := acc + 1
+      if P774.lateColonB i.toList then t := t + 1 else
+        x := x + 1; if ex.length < 12 then ex := i :: ex
+    | none => pure ()
+  return (h, t, x, acc, ex.reverse, cs)
+def wh (c : Char) : Bool := c == ' ' || c == '\t'
+/-- skip white space and breaks only: is a `#` next? -/
+def gapHash (G : List Char) : Bool := (G.dropWhile fun c => wh c || c == '\n').head? == some '#'
+/-- The wider twin: the scalar's line, an optional comment behind white space, a line feed; then the next stop
+is a `:` before a blank, or a comment was read and the stop is no marker's first character. -/
+def wideB (cs : List Char) : Bool :=
+  let q := P764.stop cs
+  let u := q.chars.takeWhile okc
+  (match u.head? with | some a => a.isAlphanum | none => false) &&
+  let r := q.chars.drop u.length
+  let cm := r.head? == some '#' && (u.getLast?.map wh == some true)
+  let r := if cm then r.dropWhile (· != '\n') else r
+  match r with
+  | '\n' :: G =>
+    (match (L4YAML.Proofs.Serialization.TraceOf.skipSep ⟨G, 0⟩).chars with
+     | ':' :: [] => true
+     | ':' :: d :: _ => d == ' ' || d == '\t' || d == '\n' || d == '\r' || (cm || gapHash G)
+     | d :: _ => (cm || gapHash G) && d != '-' && d != '.' && d != '%'
+     | [] => false)
+  | _ => false
+/-- (wide, wide accepted, H, H without wide) -/
+def t2 (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
+  let mut w := 0; let mut wa := 0; let mut h := 0; let mut hx := 0
+  for i in rows do
+    let b := wideB i.toList
+    if b then w := w + 1; if P726.ctor i == 99 then wa := wa + 1
+    if (hyp i).isSome then h := h + 1; if !b then hx := hx + 1
+  return (w, wa, h, hx)
+/-- G1: item 758's inputs: the hypotheses at 111, item 774's twin at each. -/
+def g1 : Bool := tally P758.inputs == (111, 111, 0, 0, [], [':']) && t2 P758.inputs == (814, 0, 111, 0)
+/-- G2: with `#`: the hypotheses at 118, 5 without item 774's twin, none accepted; the wider twin at each. -/
+def g2 : Bool :=
+  tally hashInputs == (118, 113, 5, 0, ["a #\n\ta", "a\n#\n\ta", "a\t#\n\ta", "a #\n\t:", "a\t#\n\t:"], ['#', ':']) &&
+  t2 hashInputs == (967, 0, 118, 0)
+/-- G3: the rosters: no row with the hypotheses; the wider twin at 24, none accepted. -/
+def g3 : Bool := t2 (P260.probes ++ P260.gridRows ++ P260.corpus ++ P164.allWords) == (24, 0, 0, 0)
+/-- G4: named inputs. -/
+def g4 : Bool := (["a\n#\n\ta", "a\n\tb", "a\n\t:", "a\n\t- b", "a\n# c\n\t: b", "a\n\t#\n\t:", "a \t\n\t:"].map fun i =>
+    ((hyp i).isSome, P774.lateColonB i.toList, wideB i.toList, P726.ctor i)) ==
+  [(true, false, true, 0), (false, false, false, 99), (true, true, true, 0), (false, false, false, 99),
+   (true, true, true, 0), (true, true, true, 0), (true, true, true, 0)]
+end P776
+namespace P776Test
+def testLateColonState (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P776 G1 55987 generated inputs: the plain scalar's step refused at the landing at 111, LateColon's twin at each" P776.g1
+  check state "P776 G2 55987 generated inputs with `#`: 5 of 118 refused states without LateColon's twin, none without the wider twin, none accepted" P776.g2
+  check state "P776 G3 rosters: the wider twin at 24 rows, none accepted" P776.g3
+  check state "P776 G4 named inputs: a comment line before the tab-led line does not read LateColon" P776.g4
+end P776Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -50470,6 +50554,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P770Test.testKeyBridge state
   P772Test.testLandLeft state
   P774Test.testLateColon state
+  P776Test.testLateColonState state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
