@@ -63071,3 +63071,34 @@ What the refutations taught: the bare `:` is the larger half of the class, not t
 **Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 771 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65631 of 65631; suiterunner 869 / 0 / 151; eventscore 347 / 358.  No lemma in this item; no axiom census.
 
 **NEXT —** the plain scalar at the stream level (`a⏎⇥:`, 191), the grammar's side first: state on surface positions what the input reads (at the stream's first stop a plain scalar that is not a key, its line, then item 732's gap lines and a tab-led line), and instantiate it on the 191 inputs and on the neighbours `a⏎⇥b` (accepted: a multi-line plain scalar) and `a⏎ :` (refused, not for a tab: constructor 36) before any proof.  The statement must say what the tab-led line holds: `a⏎⇥b` is accepted, so the tab alone does not put the input outside.  If the class is not outside the language at some input, that input is a deviation to declare, not a lemma to prove.
+
+### Item 774 (2026-12-20)
+
+**The grammar's side of the plain scalar at the stream level PROVED (`P774.outside`): at the stream's first stop a line of letters, digits, spaces and tabs, then a `:` with no key as the next character that is not white space, a break or a comment, is outside `ExactSurfaceLanguage`.  The statement holds no tab.  The scanner's side is NOT proved.  Test file, `DOCS.md` and one declared gap (773, another branch); no library edit.**
+
+**The mandate.**  Item 772's NEXT: "the plain scalar at the stream level (`a⏎⇥:`, 191), the grammar's side first: state on surface positions what the input reads (at the stream's first stop a plain scalar that is not a key, its line, then item 732's gap lines and a tab-led line), and instantiate it on the 191 inputs and on the neighbours `a⏎⇥b` [...] and `a⏎ :` [...] before any proof.  The statement must say what the tab-led line holds [...]."  Two departures.  (1) The statement does not use item 732's `Tail`: what puts the 191 outside is the `:` with no key, not the tab, so `a⏎ :` and `a⏎:` (refused with constructor 36) read it too.  (2) The proof is in this item, not only the statement and test.
+
+**Predictions** (written before any Lean of the item ran).  P1 on item 758's inputs no accepted input reads the twin.  P2 of the 191 left, the twin holds at 100 to 132 of the 132 with the seed at a letter or digit, at none of the 59 others.  P3 the twin also holds at 100 or more inputs refused without a tab.  P4 `a⏎⇥b`, `a⏎ b`, `a:⏎ b`, `a⏎b: c` do not read it.  P5 the proof is not attempted unless P1 is 0-exception; priced 300 to 500 lines.  P6 test file, `DOCS.md`, one gap row; no library edit; no pin moved.
+
+**The statement.**  `P774.LateColon input`: a document prefix `sp` at column 0; at its stop `skipSep sp` a letter or digit (`Hd`), then letters, digits, spaces and tabs up to a line feed, then `G` (`L1 G`); the stop of `⟨G, 0⟩` is a `:` at the input's end or before a blank (`Col`).  Every index is a surface position.
+
+**The reading.**
+- By run, before the proof, on a twin (`lateColonB`) not proved equal to the statement.  Item 758's 55987 inputs: the twin at 814, 0 of the 33500 accepted; 111 of the 132 landings with the seed at a letter or digit, 0 of the 59 with the seed at `-` or `:`; 126 others refused for a tab but not at a landing past the seed; 577 refused with constructor 36.  Item 768's 18662 inputs: 992, 0 of 15680 accepted.  Rosters: 23 rows, all constructor 36.  The 21 landings without the twin have a `-`, a `:` or a second line in the scalar (`a-⏎⇥:`, `a⏎a⏎⇥:`).
+- The first twin I ran was narrower (one word, then white space; gap lines of white space only): 782 on item 758's inputs, 109 of the 132.  The statement was widened to spaces inside the line and comment lines in the gap before the proof; the numbers above are the second run.
+- The proof.  From the scalar's line a plain scalar ends inside it: a continuation line would start with a plain character at the `:`, and a `:` before a blank is none (`l1_next`, by the library's `skipSep`).  So the document's node is that flow node, its comment lines end at a line start before the `:` (`nodeCut`), and from there no marker starts and no second bare document is read (`inv`), so the input does not end.
+- Duplication: `nodeCut`, `docCut`, `seed_at` and `inv` restate item 768's with a second stop for the mapping (about 150 lines).  `no_mark` is stated once over a stop that is not `-`, `.` or `%`.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 0 of 33500, 0 of 15680 |
+| P2 | HELD | 111 (109 on the first twin), 0 of 59 |
+| P3 | HELD | 577 with constructor 36 |
+| P4 | HELD | |
+| P5 | HELD | about 400 lines |
+| P6 | HELD | |
+
+**Gates.**  No pin moved; no library edit.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (756 entries, 8 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65635 of 65635; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms of `P774.outside`: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
+
+**NEXT —** the scanner's side of `LateColon` for the tab landing: a state one step behind the seed's plain scalar, refused for its tab at the landing, on an input without a carriage return, reads `P774.LateColon`.  State it over the seed's stop and the refused state, and instantiate it on the 111 inputs before the proof.  What must be found first, by instrument: which projection of the refused state says the character behind the tab stop is a `:` before a blank (item 728's `TabStop` gives only "not white space"; `a⏎⇥b` is accepted and `a⏎⇥-` is not this class).  If no projection says it, the item prices that, and proves nothing.
