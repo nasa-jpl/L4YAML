@@ -62971,6 +62971,32 @@ What the refutations taught: the bare `:` is the larger half of the class, not t
 
 **NEXT —** the `:` behind a key at the stream's first stop (`a:⏎⇥b`; 45 of the 546, the roster row `k:⏎⇥- a`), the grammar's side first: state on surface positions the reading (a word of letters and digits, the `:`, a blank-led `P734.Line`, a `Tail` no further right than the word's column) and that no member reads it; `keyTabB` is its twin.  The cut passes through the key's plain scalar: every derivation of a member reads a block mapping at the word's column whose first entry is the implicit key on that word; price that by proving it, and test accepted neighbours (`a:⏎ b`, `a:⏎ ⇥b`, `a b:⏎⇥c`) before the proof.  Still open after it for `P711.ScansAtTab .land`: the `-` and `:` that are not the stream's first, the plain scalar at stream level (191), `---` (3), the carriage return.
 
+### Item 767 (2026-12-20)
+
+**The flow collection under a `:` park's floor (`:⏎[]:`, `k:⏎[a]: b`) PRICED, no build: its stop is the fold's, not a lemma's — between the base close and the `:` the state has a key's reading and no node's, and the fold asks the node's at every step.  The first stop that is a later refusal in fact: `scanNextToken_checkFlowValueIndent`.**
+
+**The mandate.**  Item 765's NEXT (1): "`:⏎[]:` and `a:⏎[b]: c`: the flow twin of `keyStay_of_frames0` … item 767."  Departure: that twin exists (`flowKeyStay_of_frames0`, item 642; `flowKeyOn_open` uses it, item 656).  Item 763's and item 765's readings were wrong on this point; the stop is read again here.
+
+**Predictions.**  P1: the stop's label (`flow open: under the floor or behind a tab`) is `OpenUnderRun`, and on it the gap owes more than the key's side.  P2: what it owes is not derivable for these inputs: the collection as a node of the `:` park stands left of the park's floor.  P3: the scanner refuses the input unless a `:` follows the base close on its line.
+
+**The reading.**  `FramesKeyGap.flowOpen` owes, on `OpenUnderRun`: `FlowInv s'` and `FlowFramesInv s'` (the collection read as a node the park's route consumes), and `KR s'` unconditionally; `flowClose` then asks `KR sc` for `Depth0 s'`'s consequences and gives `K s'` off `KS` or the key's state (P1 HELD).  For `k:⏎[a]: b` the node's reading has no derivation — `[196]`'s `s-l+flow-in-block(n)` asks the bracket right of the park's floor, and it stands at column 0 under floor 1 — so `FlowInv` cannot be supplied; only `FlowKeyOn` (the later entry's key, the `:` park closed on an empty node) is true (P2 HELD).  The scanner, a scratch file: `k:⏎[a]`, `k:⏎[a]⏎`, `k:⏎[a] #c` are refused `underIndentedFlowContent` — at the next landing by `scanNextToken_checkFlowValueIndent`, at the stream's end by `scanLoop_checkFlowValueIndent`; `k:⏎[a] b` is refused at the close (`validateFlowClose`); `k:⏎[a]: b` and `:⏎[]:` scan (P3 HELD).  So the state behind the base close is one the scanner takes, with no node's reading, that only a `:` on its line continues.
+
+**What it would take.**  The fold's flow state is `KR ∧ (FlowKeyOn ∨ KS)` with `FlowInv` beside it; all of `flowStep` / `flowClose` read `KR`.  (a) A third mode of the fold, "key only": from an `OpenUnderRun` open at a mapping level's column, `FlowKeyOn` alone rides the collection; at the base close the fold holds the key's state and no `Depth0` / `TFrames0`; the next step is the `:` (the scanner's two checks refute every other step, as `dangling_none_of_step` does for a property's park), and `keyColon_of_keyStay0` rejoins the block state.  That is a change to `FramesFlowGap`'s statement and the fold over it, with one new scanner lemma (`checkFlowValueIndent` read backwards).  (b) The same reading forced into the existing modes — a `FlowInv` whose route is the later entry's — needs `Depth0` behind the close, which is false there.  (c) Leave the shape owed.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | `OpenUnderRun`; more than the key's side is owed | HELD |
+| P2 | the node's reading is not derivable | HELD |
+| P3 | refused unless a `:` follows the close | HELD |
+
+**Gates.**  No build.  `check-closure-log`, `check-gate-vocab`, `check-doc-graphs`, `check-reflection-index` pass.
+
+**Not done.**  `:⏎[]:`, `k:⏎[a]: b`.  The choice between (a) and (c) is the owner's: (a) changes the fold's statement.
+
+**NEXT — the owner's choice.**  (1) On (a): the scanner lemma first (`checkFlowValueIndent` read backwards: behind an under-run base close, a step that succeeds is the `:` on the close's line), then the fold's third mode: item 769.  (2) Otherwise `content: property or alias` in refused scans (`:⏎&a`).  (3) The 18.
+
 ### Item 768 (2026-12-20)
 
 **Item 764's cut PROVED for a `:` behind a key (`P768.outside`): at the stream's first stop, a word of letters and digits, its `:`, a blank-led line, then a tab-led line, is outside `ExactSurfaceLanguage`; `a:⏎⇥b` is outside.  The scanner's side is NOT proved; no tab site closed.  Test file, `DOCS.md` and one declared gap (767, another branch); no library edit.**
