@@ -584,7 +584,7 @@ def expectedLadder : List String :=
    -- 2026-12-02 (item 552): dispatchBlockIndicators holders 151 → 152 — `key_step_coupled` (StreamBridge) holds `h_dispatch`.
    -- Item 597 (2026-12-09): `seqTop_refuted_at_colon_cleared` holds the `:` dispatch (+1 holder).
    -- Item 604: +2 holders — `IndentStackCover.dispatchBlockIndicators_cover_at` and `resume_cover_of_indicator`.
-   "scanNextToken_dispatchBlockIndicators holders=168 edge=2 chain=1",  -- item 769: +2, `not_propLast_dispatchBlock`, `not_finishedLast_dispatchBlock`; item 735: +2, `dispatchBlockIndicators_keysFrom`, `dispatchBlock_flow_elim`; item 702: +1, `not_nodeLast_dispatchBlock`; item 701: +1, `laterColonOk_of_scanValue`; item 655: +1, `ValueTail.dash_open`;   -- item 638: +1, in the whole-step walk of `ForbiddenFree.lean`;
+   "scanNextToken_dispatchBlockIndicators holders=169 edge=3 chain=2",  -- item 769: +2, `not_propLast_dispatchBlock`, `not_finishedLast_dispatchBlock`; item 735: +2, `dispatchBlockIndicators_keysFrom`, `dispatchBlock_flow_elim`; item 702: +1, `not_nodeLast_dispatchBlock`; item 701: +1, `laterColonOk_of_scanValue`; item 655: +1, `ValueTail.dash_open`;   -- item 638: +1, in the whole-step walk of `ForbiddenFree.lean`;
    -- 2026-11-08 (item 459, review): dispatchContent holders 170 → 173 — `ScannerShape.dispatchContent_{anchor,alias,tag}_trace`.
    -- 2026-11-08 (item 464, S3 slice (3) first PR): dispatchContent holders 173 → 175 — `ScannerShape.dispatchContent_{doubleQuoted,singleQuoted}_trace`.
    -- 2026-11-12 (item 486, S3 slice (4) PR 1): dispatchContent holders 175 → 180 — `TraceOf/ContentBridge`'s three twins

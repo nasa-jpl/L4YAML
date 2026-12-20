@@ -421,8 +421,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- constructors, `BlockGate`, `DirectiveGate`, `adOf`; `step_kind`, `structural_none_boundary`,
 -- `structural_of_directive`, `IndicatorStep.char`, `not_flow_of_block`, `framesColonGap_of_sides`,
 -- `scanTraceGap_of_sides`: population +39 (thm +18, def +16), unreached +39, A-campaign +39; A-orphan unchanged.
+-- item 795: `BlockExplicitValueAt`, its `Decidable` instance and `blockExplicitValueAt_of_dispatch`:
+-- population +3 (thm +1, def +2), unreached +3, A-campaign +3.
 def expectedDeadCensus : String :=
-  "population=14996 thm=10876 def=2706 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6624 thm=4733 A-campaign=1781 A-orphan=88 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
+  "population=14999 thm=10877 def=2708 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6627 thm=4734 A-campaign=1784 A-orphan=88 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

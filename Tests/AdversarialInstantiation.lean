@@ -40008,6 +40008,8 @@ example : NoTabAt ⟨[], 1⟩ := by decide
 -- plus the previously legal whitespace and end-of-input neighbours.
 example : ¬ BlockExplicitValueAt ⟨['-', ' ', 'b'], 1⟩ := by decide
 example : ¬ BlockExplicitValueAt ⟨['*', 'x', ' ', ':'], 1⟩ := by decide
+-- `?⏎:*a :` (item 795): the position behind the explicit value `:` fails the premise
+example : ¬ BlockExplicitValueAt ⟨"*a :".toList, 1⟩ := by decide
 example : ¬ BlockExplicitValueAt ⟨['\t', 'b'], 1⟩ := by decide
 example : BlockExplicitValueAt ⟨[' ', '-', ' ', 'b'], 1⟩ := by decide
 example : BlockExplicitValueAt ⟨['\n', 'b'], 1⟩ := by decide
