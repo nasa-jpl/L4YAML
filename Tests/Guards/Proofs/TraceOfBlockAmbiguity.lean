@@ -1,6 +1,7 @@
 module
 
 public import L4YAML.Proofs.Serialization.TraceOf.Document
+public import L4YAML.Proofs.Serialization.TraceOf.UniqueBlock
 public meta import L4YAML.Proofs.Serialization.TraceOf.Document
 
 /-! # `traceOf_unique` on the block/document fragment (Rule 2): the two refutations of items
@@ -267,5 +268,39 @@ lemma text_not_before_dash {n : Nat} {s : SurfPos} {r : List Char} {c : Nat} :
     exact hstop _ (GChar.mk '-' r c (by unfold isNbChar; decide))
 
 end LiteralLineEnd
+
+/-! ## `BlockEnd` instantiated (Rule 2): the canonical end of block content under indent `n` -/
+section BlockEndInstances
+
+/-- The end of input stops at once, column kept. -/
+example : BlockEnd 1 ⟨[], 3⟩ ⟨[], 3⟩ := .stop _ (by decide)
+
+/-- A text line, a comment-looking line, then a line below the indent. -/
+example : BlockEnd 1 ⟨" a\n #c\nb".toList, 0⟩ ⟨['b'], 0⟩ :=
+  .line _ _ (by decide) (.stop ⟨" #c\nb".toList, 0⟩ (by decide))
+
+/-- At indent 0 only the end of input stops (no document-marker clause yet). -/
+example : BlockEnd 0 ⟨"a\nb".toList, 0⟩ ⟨[], 1⟩ :=
+  .line _ _ (by decide) (.line ⟨"b".toList, 0⟩ _ (by decide) (.stop ⟨[], 1⟩ (by decide)))
+
+/-- CRLF: the dropped line leaves the `\n`, which the next skip takes. -/
+example : BlockEnd 2 ⟨"  a\r\n b".toList, 0⟩ ⟨['b'], 1⟩ :=
+  .line _ _ (by decide) (.stop ⟨"\n b".toList, 0⟩ (by decide))
+
+/-- `literal_det` is not vacuous: reading A of `a: |⏎   x⏎  &x b: *x` ends at the end of input,
+which has the block follow. -/
+example : BStopAt 1 (skipSep vEnd) := by decide
+
+/-- `blockScalar_det` spent: every literal from `v3` whose end has the follow of `n = 1` ends, up to
+separators, where reading A does. -/
+lemma literal_end_of_follow {m : SurfPos} (h : SCLLiteral 1 v3 m) (f : BStopAt 1 (skipSep m)) :
+    skipSep m = skipSep vEnd :=
+  blockScalar_det (.inl h) (.inl literalA) f (by decide)
+
+/-- Reading B (the literal ending before `  &x b: *x`) is outside the follow: its next
+character sits at column 2. -/
+example : ¬ BStopAt 1 (skipSep v10) := by decide
+
+end BlockEndInstances
 
 end L4YAML.Tests.Guards.TraceOfBlockAmbiguity
