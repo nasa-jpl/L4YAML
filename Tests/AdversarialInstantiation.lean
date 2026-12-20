@@ -51464,6 +51464,34 @@ def testScanCauseOnCharacters (state : IO.Ref TestCollector) : IO Unit := do
   check state "P786 G3 blanks at fuel 0, 1, 2, 3, 7: 0 failures with the fuel hypothesis, failures without" P786.g3
   check state "P786 G4 named inputs: a tab-led blank line continues, a marker behind a blank line is the cause" P786.g4
 end P786Test
+
+/-! Item 788: the constructors `scan` does not return.  The proof is `ScanRaised.raised`; this is the
+count it is tested against, and the search for constructor 43 (`sameLineExplicitValue`), which has a
+raise site and is not paid. -/
+namespace P788
+/-- the six constructors with no raise site, and 43 -/
+def idx : List Nat := [11, 27, 28, 29, 31, 39, 43]
+/-- per index of `idx`: the scans of `rows` refused with it -/
+def hits (rows : List String) : List Nat :=
+  let t := P260.tally rows
+  idx.map fun k => (t[k]!).1
+/-- inputs around the block `?` and its `:` -/
+def keyInputs := P780.set ['?', ':', ' ', '\n', 'a', '-']
+def flowInputs := P780.set ['?', ':', ' ', '\n', '[', ',']
+def g1 : Bool := [P780.dashInputs, P780.npInputs, P758.inputs, P776.hashInputs, P778.markInputs, P786.crInputs].all
+  fun rows => hits rows == [0, 0, 0, 0, 0, 0, 0]
+def g2 : Bool := keyInputs.length == 55987 && hits keyInputs == [0, 0, 0, 0, 0, 0, 0] &&
+  hits flowInputs == [0, 0, 0, 0, 0, 0, 0]
+def g3 : Bool := hits ["", "?", "? : b", "? a : b", "? a\n: b", "? a: b : c", "- ? : b", "[? a : b]",
+  "%TAG ! a\n%TAG ! a\n---", "&a\n&a", "!e!x a", "a\n---\nb", "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["] ==
+  [0, 0, 0, 0, 0, 0, 0]
+end P788
+namespace P788Test
+def testScanRaised (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P788 G1 six generated sets: 0 scans refused with constructor 11, 27, 28, 29, 31, 39 or 43" P788.g1
+  check state "P788 G2 two sets around `?` and `:`, block and flow: 0 with those constructors" P788.g2
+  check state "P788 G3 named inputs (two tag directives, two anchors, an undeclared handle, two documents, 40 open flows): 0" P788.g3
+end P788Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -52233,6 +52261,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P782Test.testMarkersAtColumnZero state
   P784Test.testScanCause state
   P786Test.testScanCauseOnCharacters state
+  P788Test.testScanRaised state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
