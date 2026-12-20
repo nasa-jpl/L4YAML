@@ -63467,6 +63467,43 @@ P1 HELD (0 of 83), P2 HELD.  Not predicted: the converse reads 0 as well, so at 
 | P4 | REFUTED | `blanks` is about 85 lines, so the proof is in this item; `tie` about 115, `stop` about 40, the rest about 100 |
 | P5 | HELD | no `native_decide` |
 
-**Gates.**  No pin moved; no library edit.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (767 entries, 9 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65655 of 65655; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms of `P786.blanks`, `tie`, `stop` and of `P750.step_plain` as restated: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
+**Gates.**  No pin moved; no library edit.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (768 entries, 9 gaps declared, on the tree merged with item 787), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65655 of 65655; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms of `P786.blanks`, `tie`, `stop` and of `P750.step_plain` as restated: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
 
 **NEXT —** the bridge for the plain scalar at stream level: a state behind the seed's plain scalar, refused for its tab at the landing, on a printable input without a byte-order mark or carriage return, reads item 782's `P778.Wide`; then `P778.outside` puts the input outside `ExactSurfaceLanguage`.  Before the proof: state it with `P780.cause` as the middle term and test on item 780's six sets that each of the five causes at a refused state gives `Wide` (cause 1, the end, cannot be followed by a tab landing; cause 5, the marker, is at column 0; cause 4 on a printable input is the adversarial case: name what character it is).  A cause that does not give `Wide` is counted and named, not assumed away.
+
+### Item 787 (2026-12-20)
+
+**7.7's distance CUT INTO 97 LEAVES and put on the dashboard's first line (`IffGapCensus.expectedLeaves`, `iffGap_of_leaves`): 0 of 97 paid, and `verdict` REFUTED at `?- *x` (`not_verdict`), where the capstone's biconditional is false (`Refuted.not_iff`).  One guard, the dashboard, `DOCS.md` and two declared gaps (785, 786, other branches); no library edit.**
+
+**The mandate.**  Not item 784's NEXT, which stands for its lane (the tie from `P784.Cause` to `P780.cause`).  This item answers the owner's question of 2026-12-20: how far `parse_iff_grammar` is, and whether its statement is settled.  `IffGapCensus.expectedSummary` has read `legs=4 paid=0 open=4` since item 569, because a leg is paid only when proved for every input; a case paid under a leg moved no number.
+
+**Predictions.**  None was written before the Lean of this item ran; the figures below are readings, not scored predictions.
+
+**The leaves.**  A closed list, defined in `Tests/Guards/Proofs/IffGapCensus.lean`:
+
+| Leg | Leaves | Statement | Paid | Refuted |
+|---|---|---|---|---|
+| `scans` | 47 | `ScansAt k`, one per constructor of `ScanError` (item 660's statement) | 0 | 0 |
+| `shape` | 48 | `ShapeAccepted`, and `ShapeAt k` per constructor (item 664's statements) | 0 | 0 |
+| `trace` | 1 | `TraceAll`: one `B`, `BF` for the six fields of `ScanTraceGap` (`seed`, `block`, `flowOpen`, `flowStep`, `flowClose`, `finish`) | 0 | 0 |
+| `verdict` | 1 | `VerdictAll` | 0 | 1 |
+
+- `iffGap_of_leaves`: the leaves at every `k < 47`, with `ShapeAccepted`, `TraceAll` and `VerdictAll`, give `IffGap input` at every input.  So the list is closed: 97 payers make the capstone unconditional.
+- A leaf is PAID when `leafPayers` names a declaration whose type is the leaf's statement; the guard checks the type by `isDefEq` and the axioms for `sorryAx`.  `expectedSummary`'s `payers` did not check the statement.  A payer of `trace` stated for `verdict` is refused ("does not state `trace`", by run).
+- `trace` is not cut.  Its six fields share one `B`, `BF`, so a lemma for one field under its own invariant pays nothing (review of PR #418); the per-field work is read on `ScannerFlowOpenUnderRun` and the lanes' own censuses.
+- No leaf has a payer in this tree.  `Tests/AdversarialInstantiation.lean` holds no declaration of type `ScansAt k`, `ShapeAt k` or `ShapeAccepted` for a numeral `k`; `scansAt_tab_of_sites` gives `ScansAt 0` from a hypothesis that is not proved.
+- The guard restates `P260.ScansAt`, `P264.ShapeAccepted` and `P264.ShapeAt` word for word; it is not a `module`, so the test file cannot import it and the two are not tied by `rfl`.  A payer written in the test file is named in `leafPayers` only after it moves to a file the guard imports.
+
+**`verdict` is false as stated.**  `?- *x` is accepted by the scanner and the parser as one plain scalar, and its events pass the state check.  The annotated grammar also reads it as a block mapping whose explicit key is the compact sequence `- *x`: `TBlockMapEntry.explicitEmpty` asks for nothing after the `?`.  That trace is `[useAlias "x"]`, which is not well formed (the alias is unbound).
+- `Refuted.trace : TraceOf "?- *x" [useAlias "x"]`, `Refuted.illFormed`, `not_verdict : ¬ VerdictAll`.
+- `Refuted.not_iff`: `(∃ docs, parseYaml "?- *x" = .ok docs) ↔ ExactSurfaceLanguage "?- *x" ∧ TraceWellFormed "?- *x"` is false.  So `IffGap "?- *x"` has no inhabitant, and 7.7 as stated has no proof.
+- This is a refutation of the statement, not of a route: the leaves under `scans`, `shape` and `trace` are being paid toward a biconditional that is false until the grammar or the statement changes.  PR #597 (open) asks for a blank or the end after a block `?`, which removes this trace; its description says it does not settle `verdict` for every input.
+- `leafRefuters` names `not_verdict`; the dashboard's row `refuted` has goal 0 and the first line says the statement is false while it is not 0.
+
+**Rows 12 and 19 on this route.**  Read off the environment (transitive constants of the declarations).  The biconditional's two sides reach `TLYamlStream` (through `TraceOf`) and not `SLYamlStream`: `SLYamlStream.scannerDrop` and `SLYamlStream.implicitContinue` are not in the statement of 7.7.  They are in the type of `IffGap` only through `ScanTraceGap` (the `trace` leg, `StreamAccum`'s declarations).  Row 19's narrowing is in the statement: `TLYamlStream.implicitContinue` takes an explicit document.  Whether `trace` can be paid without Row 12's steps 12.3 to 12.6 is not decided by this reading.
+
+**The dashboard.**  `lake run census-dashboard` now opens with: "7.7 `parse_iff_grammar`: 0 of 97 leaves paid, 97 open; 1 refuted, so the statement is false as it stands (`scans` 0/47, `shape` 0/48, `trace` 0/1, `verdict` 0/1)".  Two roster rows: `IffGapCensus.expectedLeaves` `open` and `refuted`, both to 0.  `refuted` and the legs' `open` are components (shown, not summed): the totals add the 97 leaves once.
+
+**Gates.**  No library edit.  One pin added, none moved: `IffGapCensus.expectedLeaves` = `leaves=97 paid=0 open=97 refuted=1 scans=0/47 shape=0/48 trace=0/1 verdict=0/1` (`expectedFields` and `expectedSummary` as they were).  Full build 2676 jobs, 9 warnings; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (767 entries, 10 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65651 of 65651; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms: `iffGap_of_leaves` `propext`, `Classical.choice`, `Quot.sound`; `not_verdict` and `Refuted.not_iff` the same and one `native_decide` each (the scan and the parse of `?- *x`).
+
+**NEXT —** settle the statement before another leaf is priced: `verdict`'s `refuted` to 0.  First land or replace PR #597's lookahead after the block `?` and delete `not_verdict` when it stops building; then search for the next accepted input with an ill-formed trace (the indicators with no separation after them: `-`, `:`, `?` in each context, against an alias or a repeated anchor) before any proof of `VerdictAll`, and state trace uniqueness on events if the search finds none.  Then the short leaves: for each `k`, whether `scan` or `parseStream` returns the `k`-th constructor at all (a constructor never returned pays `scans.k` or `shape.k` in a few lines), named in `leafPayers`.  Item 784's NEXT stands for the tab lane.
