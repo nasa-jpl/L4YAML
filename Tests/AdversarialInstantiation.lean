@@ -47216,6 +47216,161 @@ def testEntryTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P760 G2 item 736's inputs: the twin at 230 of 260 landings behind a block entry, 0 accepted" P760.g2
   check state "P760 G3 item 758's inputs: the twin at 381 of 390 landings behind a block entry, 0 accepted" P760.g3
 end P760Test
+namespace P762
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.ScannerCorrectness
+open P716 (White)
+open P728 (LineEnd TabStopAt LandTab)
+open P732 (Tail)
+open P734 (Line)
+
+/-! Item 762: the scanner's side of item 760's `EntryTab`, proved (`bridge`): a state one step
+behind the seed's block-entry `-`, refused for its tab at the landing, on an input without a
+carriage return.  Items 740, 728 and 746 composed with `indent1` and `close`. -/
+
+variable {input : String} {G : List Char}
+
+/-- The state behind the seed's block-entry step has the `-`'s column as its indentation. -/
+lemma indent1 {s s1 : ScannerState}
+    (hq : scanNextToken_preprocess (P711.seed input) = .ok (some (s, '-')))
+    (hc : isBlockEntryCandidate s = true)
+    (h : scanNextToken (P711.seed input) = .ok (some s1)) :
+    s1.currentIndent = (s.col : Int) := by
+  obtain ⟨sp, _, hcorr, -, -⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
+  have hseed : (P711.seed input).indents = #[{ column := -1, isSequence := false }] := by
+    simp only [P711.seed]; split
+    · rw [L4YAML.Proofs.DirectiveRuns.consumeBOM_indents]; rfl
+    · rfl
+  have hs : s.indents = #[{ column := -1, isSequence := false }] := by
+    rw [L4YAML.Proofs.StreamAccum.preprocess_indents_of_size_le_one (by rw [hseed]; simp) hq, hseed]
+  have hfs : s.inFlow = false := by
+    have h1 := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hq
+    simp [ScannerState.inFlow, h1, P756.seed_flow]
+  obtain ⟨q, hq'⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr _ _ hcorr s _ hq
+  unfold ScannerState.currentIndent
+  rw [P748.step_entry_indents hq hc hfs hq' h]
+  unfold pushSequenceIndent
+  have : (s.col : Int) > s.currentIndent := by
+    unfold ScannerState.currentIndent; rw [hs]; simp; omega
+  simp only [this, ↓reduceIte]
+  simp
+
+lemma white_line : ∀ {Wh R : List Char}, White Wh → Line G R → Line G (Wh ++ R)
+  | [], _, _, h => h
+  | x :: Wh, _, hw, h =>
+    .wh (hw x (by simp)) (white_line (fun d hd => hw d (by simp [hd])) h)
+
+/-- Behind a blank start: line ends without a carriage return and a tab stop no further right
+than `ci`, itself left of the start, give item 734's line and item 732's tail. -/
+lemma close {z mid : SurfPos} {ci : Int} (hb : ∀ d, z.chars.head? = some d → isBlankBool d = true)
+    (hr : '\r' ∉ z.chars) (hl : GStar LineEnd z mid) (ht : TabStopAt ci mid)
+    (hci : 0 ≤ ci) (hz : ci < z.col) :
+    ∃ (j : Nat) (G : List Char), (j : Int) ≤ ci ∧ Line G z.chars ∧ Tail j G := by
+  cases hl with
+  | nil =>
+    obtain ⟨sx, sw, c, hind, hle, -⟩ := ht
+    have := (P716.indent_chars hind).2
+    omega
+  | cons _ b _ h1 h2 =>
+    obtain ⟨Wh, t, e, hWh, ht', hnb, hc0⟩ := P746.lineEnd_chars h1 hr
+    obtain ⟨j, hj, hTl⟩ := P746.tail_of h2 hc0 (fun hm => hr (by rw [e]; simp [hm])) ht hci
+    refine ⟨j, b.chars, hj, ?_, hTl⟩
+    rw [e]
+    cases t with
+    | nil => simpa using white_line hWh .nl
+    | cons x t =>
+      rcases ht' with ht' | ht'
+      · cases ht'
+      simp only [List.head?_cons, Option.some.injEq] at ht'
+      subst ht'
+      rcases List.eq_nil_or_concat Wh with rfl | ⟨W', w, rfl⟩
+      · have := hb '#' (by rw [e]; rfl)
+        exact absurd this (by decide)
+      · have := white_line (G := b.chars) (Wh := W') (fun d hd => hWh d (by simp [hd]))
+          (.cm t (hWh w (by simp)) (fun d hd => hnb d (by simp [hd])))
+        simpa using this
+
+/-- The scanner's side of item 760's reading. -/
+def Bridge1 (input : String) : Prop :=
+  ∀ (s s1 : ScannerState) (e : ScanError),
+    scanNextToken_preprocess (P711.seed input) = .ok (some (s, '-')) →
+    isBlockEntryCandidate s = true →
+    scanNextToken (P711.seed input) = .ok (some s1) →
+    scanNextToken s1 = .error e → e.ctorIdx = 0 → P711.siteOf s1 = .land →
+    '\r' ∉ input.toList → P760.EntryTab input
+
+/-- **The bridge.** -/
+lemma bridge (input : String) : Bridge1 input := by
+  intro s s1 e hq hc h href hk hsite hcr
+  obtain ⟨sp, rest, hpre, hcol, hch, hd, hc1⟩ := P740.entry hq hc h
+  obtain ⟨sp0, _, hcorr0, -, -⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
+  have hi0 : (P711.seed input).input = input := by
+    simp only [P711.seed]; split
+    · exact L4YAML.Proofs.CouplingBridge.advance_input _
+    · rfl
+  have hi : s1.input = input := (StreamBridge.scanNextToken_input hcorr0 h).trans hi0
+  obtain ⟨mid, hl, ht⟩ := P728.land_of_refused hc1 href hk hsite
+  have hsc : s.col = (skipSep sp).col := by
+    have a := P756.col1 hq hc h
+    have b := hc1.col_eq
+    simp only at b; omega
+  rw [indent1 hq hc h, hsc] at ht
+  obtain ⟨r, hr', hb⟩ := hd
+  rw [hch] at hr'; cases hr'
+  have hrr : '\r' ∉ rest := by
+    obtain ⟨pre, e1, -⟩ := hc1.input_prefix
+    intro hm; apply hcr; rw [← hi, e1]; simp [hm]
+  obtain ⟨j, G, hj, hL, hTl⟩ := close (z := ⟨rest, (skipSep sp).col + 1⟩) hb hrr hl ht
+    (by omega) (by show ((skipSep sp).col : Int) < ((skipSep sp).col + 1 : Nat); omega)
+  exact ⟨sp, j, G, hpre, hcol, rest, hch, hb, hL, by omega, hTl⟩
+
+/-- **A tab landing one step behind the seed's block-entry `-` is outside the language.** -/
+lemma outside {s s1 : ScannerState} {e : ScanError}
+    (hq : scanNextToken_preprocess (P711.seed input) = .ok (some (s, '-')))
+    (hc : isBlockEntryCandidate s = true)
+    (h : scanNextToken (P711.seed input) = .ok (some s1))
+    (href : scanNextToken s1 = .error e) (hk : e.ctorIdx = 0) (hsite : P711.siteOf s1 = .land)
+    (hcr : '\r' ∉ input.toList) : ¬ ExactSurfaceLanguage input :=
+  P760.outside (bridge input s s1 e hq hc h href hk hsite hcr)
+
+/-- [the seed's block-entry step, of those the indentation behind it is not the `-`'s column, with
+the refusal at the landing, and no carriage return, of those without item 760's twin, with the
+refusal, of those without the twin, the twin without the hypotheses] -/
+def tally (rows : List String) : List Nat := Id.run do
+  let mut r := [0,0,0,0,0,0,0,0].toArray
+  for i in rows do
+    let tw := P760.entryTabB i.toList
+    let f : List Bool := match scanNextToken_preprocess (P711.seed i), scanNextToken (P711.seed i) with
+      | .ok (some (s, c)), .ok (some s1) =>
+        if c == '-' && isBlockEntryCandidate s then
+          let ref := match scanNextToken s1 with
+            | .error e => e.ctorIdx == 0 && P711.siteOf s1 == .land
+            | _ => false
+          let nocr := !i.toList.contains '\r'
+          [true, s1.currentIndent != (s.col : Int), ref, ref && nocr, ref && nocr && !tw, ref, ref && !tw, tw && !(ref && nocr)]
+        else [false,false,false,false,false,false,false,tw]
+      | _, _ => [false,false,false,false,false,false,false,tw]
+    r := (r.zip f.toArray).map fun (n, b) => if b then n + 1 else n
+  return r.toList
+
+/-- G1: the rosters: the indentation holds at every row with the step; no row meets the refusal. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map tally ==
+  [[22, 0, 0, 0, 0, 0, 0, 1], [102, 0, 0, 0, 0, 0, 0, 0], [57, 0, 0, 0, 0, 0, 0, 0],
+   [3445, 0, 0, 0, 0, 0, 0, 0]]
+/-- G2: item 736's inputs: the hypotheses hold at 230, the twin at each; without "no carriage
+return" 346 of 616 do not read it. -/
+def g2 : Bool := tally P736.inputs == [19608, 0, 616, 230, 0, 616, 346, 72]
+/-- G3: item 758's inputs: the hypotheses hold at 381, the twin at each. -/
+def g3 : Bool := tally P758.inputs == [7466, 0, 381, 381, 0, 381, 0, 57]
+end P762
+namespace P762Test
+def testEntryBridge (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P762 G1 the rosters: the indentation behind the seed's block-entry step is the dash's column, 0 exceptions" P762.g1
+  check state "P762 G2 item 736's inputs: Bridge1's hypotheses at 230, item 760's twin at each; 346 exceptions without the carriage-return hypothesis" P762.g2
+  check state "P762 G3 item 758's inputs: Bridge1's hypotheses at 381, item 760's twin at each" P762.g3
+end P762Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -47972,6 +48127,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P756Test.testBridge state
   P758Test.testLandClasses state
   P760Test.testEntryTab state
+  P762Test.testEntryBridge state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
