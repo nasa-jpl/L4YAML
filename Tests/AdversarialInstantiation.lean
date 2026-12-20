@@ -49885,11 +49885,12 @@ variable {input : String} {G T : List Char} {q p s t x y : SurfPos} {n : Nat}
 /-! ### The cut, stated once over what it uses of the two stops -/
 
 /-- What the stream's cut uses: at `q` a letter or digit; a flow node from `q` and its comment
-lines end at a line start before `p`; no implicit key from `q` has its `:`; `p` is no marker. -/
+lines end at a line start before `p`; no implicit key from `q` has its `:`; `p` at column 0 is no
+marker (item 782: a marker stands at column 0 only). -/
 structure Cut (input : String) (q p : SurfPos) : Prop where
   hd : Hd q
   ne : p.chars ≠ []
-  mark : ∀ {ch : Char} {rest : List Char} {col : Nat}, p = ⟨ch :: rest, col⟩ →
+  mark : ∀ {ch : Char} {rest : List Char}, p = ⟨ch :: rest, 0⟩ →
     ch = '-' ∨ ch = '.' ∨ ch = '%' → False
   flow : ∀ {n : Nat} {c : YamlContext} {y t : SurfPos} {ev : List Event},
     TFlowNode n c q y ev → SSLComments y t → In input p t
@@ -49984,6 +49985,18 @@ lemma docCut {ev : List Event} (hc : Cut input q p) (hI : In input q s)
         | nil => exact (key h₂.1).elim
         | cons _ _ _ _ _ h _ => exact (key h.1).elim
 
+/-- A marker read at a line start before `p` is `p` at column 0 (item 782). -/
+lemma no_mark0 {q s t : SurfPos} (hI : In input q s)
+    (hq : ∀ {ch : Char} {rest : List Char}, q = ⟨ch :: rest, 0⟩ →
+      ch = '-' ∨ ch = '.' ∨ ch = '%' → False)
+    (h : SCDirectivesEnd s t ∨ SCDocumentEnd s t ∨ SLDirective s t) : False := by
+  have hx : SepStop s := by rcases h with h | h | h <;> cases h <;> simp [SepStop]
+  have e := P716.stop_of_skip hI rfl hx
+  have hc := hI.col
+  subst e
+  rcases h with h | h | h <;> cases h <;>
+    first | exact hq rfl (by simp) | (simp only at hc; subst hc; exact hq rfl (by simp))
+
 lemma inv {sp : SurfPos} (hpre : SLDocumentPrefix ⟨input.toList, 0⟩ sp)
     (hc : Cut input (skipSep sp) p)
     {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = ⟨input.toList, 0⟩) :
@@ -49991,12 +50004,12 @@ lemma inv {sp : SurfPos} (hpre : SLDocumentPrefix ⟨input.toList, 0⟩ sp)
   have hd := hc.hd
   have hpm := @hc.mark
   have sfx : ∀ {q v u : SurfPos} {e : List Event}, In input q v →
-      (∀ {ch : Char} {rest : List Char} {col : Nat}, q = ⟨ch :: rest, col⟩ →
+      (∀ {ch : Char} {rest : List Char}, q = ⟨ch :: rest, 0⟩ →
         ch = '-' ∨ ch = '.' ∨ ch = '%' → False) → TStar TLDocumentSuffix v u e → u = v := by
     intro q v u e hv hq h
     cases h with
     | nil => rfl
-    | cons _ _ _ _ _ h1 _ => cases h1 with | mk _ _ _ h _ => exact (no_mark hv hq (.inr (.inl h))).elim
+    | cons _ _ _ _ _ h1 _ => cases h1 with | mk _ _ _ h _ => exact (no_mark0 hv hq (.inr (.inl h))).elim
   induction h with
   | single s s₁ s₂ s' e₁ e₂ hp' hdoc hs =>
     subst ha
@@ -50005,7 +50018,7 @@ lemma inv {sp : SurfPos} (hpre : SLDocumentPrefix ⟨input.toList, 0⟩ sp)
       cases P716.suffixes hd' hI2 hs
       exact .inl ⟨q', hd', hI2⟩
     · rcases docCut hc hI hdoc with hI2 | hI2
-      · cases sfx hI2 (hd_mark hd) hs; exact .inr (.inl hI2)
+      · cases sfx hI2 (fun e => hd_mark hd e) hs; exact .inr (.inl hI2)
       · cases sfx hI2 hpm hs; exact .inr (.inr hI2)
   | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ ih =>
     exfalso
@@ -50016,7 +50029,7 @@ lemma inv {sp : SurfPos} (hpre : SLDocumentPrefix ⟨input.toList, 0⟩ sp)
         rcases ih ha with ⟨q', hd', hI⟩ | hI | hI
         · exact P716.no_docEnd hd' hI h
         · exact no_mark hI (hd_mark hd) (.inr (.inl h))
-        · exact no_mark hI hpm (.inr (.inl h))
+        · exact no_mark0 hI hpm (.inr (.inl h))
   | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp' hdoc hs ih =>
     rcases ih ha with ⟨q', hd', hI⟩ | hI | hI
     · have hI2 := hI.comments hd'.2.1 hp'
@@ -50027,11 +50040,11 @@ lemma inv {sp : SurfPos} (hpre : SLDocumentPrefix ⟨input.toList, 0⟩ sp)
       cases hdoc with
       | some _ _ _ h =>
         cases h; exact (no_mark hI2 (hd_mark hd) (.inl ‹SCDirectivesEnd _ _›)).elim
-      | none => cases sfx hI2 (hd_mark hd) hs; exact .inr (.inl hI2)
+      | none => cases sfx hI2 (fun e => hd_mark hd e) hs; exact .inr (.inl hI2)
     · have hI2 := hI.comments hc.ne hp'
       cases hdoc with
       | some _ _ _ h =>
-        cases h; exact (no_mark hI2 hpm (.inl ‹SCDirectivesEnd _ _›)).elim
+        cases h; exact (no_mark0 hI2 hpm (.inl ‹SCDirectivesEnd _ _›)).elim
       | none => cases sfx hI2 hpm hs; exact .inr (.inr hI2)
 
 /-- **The cut**: no input with a `Cut` at its first stop is a member. -/
@@ -50330,17 +50343,19 @@ lemma ln_ssl (hT : Tl G T) (hne : (skipSep ⟨G, 0⟩).chars ≠ []) (hsuf : G <
 
 /-- The surface reading: at the stream's first stop a letter or digit and a line of letters,
 digits, spaces and tabs; an optional comment behind white space; a line feed; the next stop is
-nonempty and not `-`, `.`, `%`; without a comment on the line, that stop is a `:` at the end or
+nonempty and, at column 0, not `-`, `.`, `%`; without a comment on the line, that stop is a `:` at the end or
 before a blank, or a comment line stands before it. -/
 def Wide (input : String) : Prop :=
   ∃ sp G T, SLDocumentPrefix ⟨input.toList, 0⟩ sp ∧ sp.col = 0 ∧ Hd (skipSep sp) ∧
     Line T (skipSep sp) ∧ Tl G T ∧ (skipSep ⟨G, 0⟩).chars ≠ [] ∧
-    ∀ ch, (skipSep ⟨G, 0⟩).chars.head? = some ch → ch ≠ '-' ∧ ch ≠ '.' ∧ ch ≠ '%'
+    ∀ ch, (skipSep ⟨G, 0⟩).col = 0 → (skipSep ⟨G, 0⟩).chars.head? = some ch →
+      ch ≠ '-' ∧ ch ≠ '.' ∧ ch ≠ '%'
 
 lemma cut_of_line {sp : SurfPos} (hpre : SLDocumentPrefix ⟨input.toList, 0⟩ sp)
     (hd : Hd (skipSep sp)) (hl : Line T (skipSep sp)) (hT : Tl G T)
     (hne : (skipSep ⟨G, 0⟩).chars ≠ [])
-    (hm : ∀ ch, (skipSep ⟨G, 0⟩).chars.head? = some ch → ch ≠ '-' ∧ ch ≠ '.' ∧ ch ≠ '%') :
+    (hm : ∀ ch, (skipSep ⟨G, 0⟩).col = 0 → (skipSep ⟨G, 0⟩).chars.head? = some ch →
+      ch ≠ '-' ∧ ch ≠ '.' ∧ ch ≠ '%') :
     Cut input (skipSep sp) (skipSep ⟨G, 0⟩) := by
   have hsuf : G <:+ input.toList := by
     obtain ⟨u, e, -⟩ := hl
@@ -50354,8 +50369,8 @@ lemma cut_of_line {sp : SurfPos} (hpre : SLDocumentPrefix ⟨input.toList, 0⟩ 
     · exact ⟨L ++ W ++ u ++ ['\n'], by simp⟩
     · exact ⟨L ++ W ++ u ++ w :: '#' :: t ++ ['\n'], by simp⟩
   refine ⟨hd, hne, ?_, ?_, ?_⟩
-  · intro ch rest col e h
-    have := hm ch (by rw [e]; rfl)
+  · intro ch rest e h
+    have := hm ch (by rw [e]) (by rw [e]; rfl)
     rcases h with rfl | rfl | rfl <;> simp at this
   · intro n c y t ev hf hs
     have h1 := ln_flow hT hf hl
@@ -50373,18 +50388,18 @@ lemma wide_of_lateColon (h : P774.LateColon input) : Wide input := by
   obtain ⟨sp, G, hpre, hc, hd, ⟨u, e, hu⟩, hp⟩ := h
   refine ⟨sp, G, '\n' :: G, hpre, hc, hd, ⟨u, e, hu⟩, .inl ⟨rfl, .inl hp⟩, ?_, ?_⟩
   · obtain ⟨r, e, -⟩ := hp; simp [e]
-  · obtain ⟨r, e, -⟩ := hp; intro ch h; rw [e] at h; simp at h; subst h; decide
+  · obtain ⟨r, e, -⟩ := hp; intro ch _ h; rw [e] at h; simp at h; subst h; decide
 
 /-- `Wide` is inhabited without a `:`: `a⏎#⏎⇥a` and `a #⏎⇥a`. -/
 lemma wide_gap : Wide "a\n#\n\ta" :=
   ⟨⟨"a\n#\n\ta".toList, 0⟩, "#\n\ta".toList, "\n#\n\ta".toList, .comments _ _ (.nil _), rfl,
     ⟨'a', _, 0, rfl, by decide⟩, ⟨['a'], rfl, by decide⟩, .inl ⟨rfl, .inr (by decide)⟩,
-    by decide, by decide⟩
+    by decide, fun _ h => absurd h (by decide)⟩
 
 lemma wide_line : Wide "a #\n\ta" :=
   ⟨⟨"a #\n\ta".toList, 0⟩, "\ta".toList, " #\n\ta".toList, .comments _ _ (.nil _), rfl,
     ⟨'a', _, 0, rfl, by decide⟩, ⟨['a'], rfl, by decide⟩,
-    .inr ⟨' ', [], rfl, .inl rfl, by simp⟩, by decide, by decide⟩
+    .inr ⟨' ', [], rfl, .inl rfl, by simp⟩, by decide, fun _ h => absurd h (by decide)⟩
 
 lemma gap_outside : ¬ ExactSurfaceLanguage "a\n#\n\ta" := outside wide_gap
 lemma line_outside : ¬ ExactSurfaceLanguage "a #\n\ta" := outside wide_line
@@ -50529,6 +50544,47 @@ def testScanStop (state : IO.Ref TestCollector) : IO Unit := do
   check state "P780 G4 a scan stopped at a line feed has a cause not to continue: 0 exceptions on six sets" P780.g4
   check state "P780 G5 named inputs" P780.g5
 end P780Test
+namespace P782
+open L4YAML L4YAML.Surface
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+
+/-! Item 782: item 778's `Cut.mark` and `Wide` ask "no marker's character" at column 0 only (restated
+where they live; `P778.no_mark0`).  A `-` behind a tab is now read. -/
+
+/-- `a⇥#⏎⇥-`, item 780's counterexample, reads `Wide`. -/
+lemma wide_dash : P778.Wide "a\t#\n\t-" :=
+  ⟨⟨"a\t#\n\t-".toList, 0⟩, "\t-".toList, "\t#\n\t-".toList, .comments _ _ (.nil _), rfl,
+    ⟨'a', _, 0, rfl, by decide⟩, ⟨['a'], rfl, by decide⟩,
+    .inr ⟨'\t', [], rfl, .inr rfl, by simp⟩, by decide, fun _ h => absurd h (by decide)⟩
+lemma dash_outside : ¬ ExactSurfaceLanguage "a\t#\n\t-" := P778.outside wide_dash
+
+def pctInputs := P780.set ['a', '\n', '\t', '#', '%', '.']
+/-- (inputs, accepted, item 776's twin, item 780's twin, the latter accepted) -/
+def t (rows : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut a := 0; let mut w := 0; let mut w2 := 0; let mut wa := 0
+  for i in rows do
+    let acc := P726.ctor i == 99
+    if acc then a := a + 1
+    if P776.wideB i.toList then w := w + 1
+    if P780.wide2B i.toList then
+      w2 := w2 + 1
+      if acc then wa := wa + 1
+  return (rows.length, a, w, w2, wa)
+/-- G1: up to 6 of `a`, line feed, tab, `#`, `%`, `.`: the twin at 42 (item 776's at 38), none accepted. -/
+def g1 : Bool := t pctInputs == (55987, 35383, 38, 42, 0)
+/-- G2: named inputs: item 776's twin, item 780's twin, the constructor (99 = accepted). -/
+def g2 : Bool := (["a #\n---", "a #\n...\nb", "a #\n%YAML 1.2\n---\nb", "a #\n--- b", "a #\n -", "a #\n\t%", "a #\n\t---",
+    "a #\n ...", "a\t#\n\t."].map fun i => (P776.wideB i.toList, P780.wide2B i.toList, P726.ctor i)) ==
+  [(false, false, 99), (false, false, 99), (false, false, 12), (false, false, 99), (false, true, 36), (false, true, 0),
+   (false, true, 0), (false, true, 36), (false, true, 0)]
+end P782
+namespace P782Test
+def testMarkersAtColumnZero (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P782 G1 55987 inputs with `%` and `.`: the twin with the markers at column 0 only at 42, none accepted" P782.g1
+  check state "P782 G2 named inputs: a marker's character at column 0 does not read the twin; behind a blank it does" P782.g2
+end P782Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -51295,6 +51351,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P776Test.testLateColonState state
   P778Test.testWide state
   P780Test.testScanStop state
+  P782Test.testMarkersAtColumnZero state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
