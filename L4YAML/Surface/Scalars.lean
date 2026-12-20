@@ -374,12 +374,15 @@ inductive SCBBlockHeader : SurfPos → SurfPos → Prop where
       SCBBlockHeader s s'
 
 /-- [171] l-nb-literal-text(n): one line of literal block scalar content.
-    s-indent(n) followed by nb-char+. -/
+    s-indent(n) followed by nb-char+, run to the end of the line (`GNot SNbChar`):
+    the spec's `[172]`/`[173]` follow a text line with a break or the end of input
+    only, so a text line that stops mid-line is not one. -/
 @[yaml_spec "8.1.2" 171 "l-nb-literal-text(n)"]
 inductive SLNbLiteralText : Nat → SurfPos → SurfPos → Prop where
   | mk (n : Nat) (s s₁ s' : SurfPos) :
       GStar (SLEmpty n .blockIn) s s₁ →
       GSeq (SIndent n) (GPlus SNbChar) s₁ s' →
+      GNot SNbChar s' →
       SLNbLiteralText n s s'
 
 /-- [172] b-nb-literal-next(n): continuation line in literal scalar. -/

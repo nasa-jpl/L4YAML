@@ -20,6 +20,16 @@ private lemma nsc_amp : isNsChar '&' := by unfold isNsChar; decide
 private lemma nsc_x : isNsChar 'x' := by unfold isNsChar; decide
 private lemma notInd_a : ¬ isIndicatorProp 'a' := by unfold isIndicatorProp; decide
 
+/-- `[171]`'s line end: no `nb-char` at a break or at the end of input. -/
+private lemma stopNb {s : SurfPos}
+    (h : s.chars.head?.all (fun c => c = '\n') = true := by decide) : GNot SNbChar s := by
+  intro z hz
+  cases hz with
+  | mk c _ _ hp =>
+    simp only [List.head?_cons, Option.all_some, decide_eq_true_eq] at h
+    subst h
+    exact hp.1 (by decide)
+
 private lemma eofComments (col : Nat) : SSLComments ⟨[], col⟩ ⟨[], col⟩ :=
   .withComment _ _ _ (.noSep _ _ (.eof col)) (.nil _)
 
@@ -152,12 +162,12 @@ lemma literalA : SCLLiteral 1 v3 vEnd :=
       (.some _ _ (.mk v5 v9 vEnd
         (SLNbLiteralText.mk 1 v5 v5 v9 (.nil _)
           (.mk v5 v6 v9 (.succ 0 _ 0 v6 (.zero _))
-            (nbPlus ' ' [' ', 'x'] tail3 1 (by decide) (by decide))))
+            (nbPlus ' ' [' ', 'x'] tail3 1 (by decide) (by decide))) stopNb)
         (.cons v9 vEnd vEnd
           (SBNbLiteralNext.mk 1 v9 v10 vEnd (SBBreak.lf _ 4)
             (SLNbLiteralText.mk 1 v10 v10 vEnd (.nil _)
               (.mk v10 v11 vEnd (.succ 0 _ 0 v11 (.zero _))
-                (nbPlus ' ' ['&', 'x', ' ', 'b', ':', ' ', '*', 'x'] [] 1 (by decide) (by decide)))))
+                (nbPlus ' ' ['&', 'x', ' ', 'b', ':', ' ', '*', 'x'] [] 1 (by decide) (by decide))) stopNb))
           (.nil _))))
       (.none _) (.nil _) (.none _) (.none _))
 
@@ -184,7 +194,7 @@ lemma literalB : SCLLiteral 1 v3 v10 :=
       (.some _ _ (.mk v5 v9 v9
         (SLNbLiteralText.mk 3 v5 v5 v9 (.nil _)
           (.mk v5 v8 v9 (.succ 2 _ 0 v8 (.succ 1 _ 1 v8 (.succ 0 _ 2 v8 (.zero _))))
-            (nbPlus 'x' [] tail3 3 (by decide) (by decide))))
+            (nbPlus 'x' [] tail3 3 (by decide) (by decide))) stopNb)
         (.nil _)))
       (.some _ _ (SBBreak.lf _ 4)) (.nil _) (.none _) (.none _))
 
@@ -241,5 +251,21 @@ private lemma streamOf {s' : SurfPos} {ev : List Event} (h : TBlockNode 0 .block
 lemma traceOf_literalA : TraceOf "a: |\n   x\n  &x b: *x" [] := ⟨10, streamOf readOneEntry⟩
 
 end LiteralTail
+
+/-! ## Refutation 3 (CLOSED by `[171]`'s line end, item 789): `- |⏎ a- *x`
+
+The scanner and the parser read one sequence entry, the literal `a- *x`.  Before item 789 `[171]`
+let the text line stop after `a`, and `TBlockSeqEntries.cons` started a second entry `- *x` there:
+a trace `[useAlias "x"]`, ill-formed, at an accepted input (`¬ VerdictAll`, by scratch build). -/
+section LiteralLineEnd
+
+/-- A `[171]` text line does not stop before an `nb-char`; `-` is the one of the old reading. -/
+lemma text_not_before_dash {n : Nat} {s : SurfPos} {r : List Char} {c : Nat} :
+    ¬ SLNbLiteralText n s ⟨'-' :: r, c⟩ := fun h => by
+  cases h with
+  | mk _ _ _ _ hstop =>
+    exact hstop _ (GChar.mk '-' r c (by unfold isNbChar; decide))
+
+end LiteralLineEnd
 
 end L4YAML.Tests.Guards.TraceOfBlockAmbiguity
