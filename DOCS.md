@@ -62515,6 +62515,51 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 
 **NEXT —** the rest of the third debt: `s.col < p.col` (item 748's hypothesis) from the text.  State it on the states: the preprocess of `s1` that stops at `p` with only spaces between (`x1.chars = List.replicate k ' ' ++ y.chars`) has `p.col = s1.col + k`, and `s1.col = s.col + 1` behind the `-`; instantiate on the 28 text inputs and on `- ⏎a⏎⇥b` (the scalar on a later line, where the spaces hypothesis fails) before the proof.  Then (4) the composition of items 744, 728, 746, 748, 750 and 752 into `P752.Bridge3`, and after it the equality of `P752.textB` and `P738.textB` (by `repeatM`'s unfolding theorem) or the retirement of `P738.Bridge3`.
 
+### Item 753 (2026-12-19)
+
+**The walk's stops PRICED against a statement over all inputs (`P739.tally` at a fifth alphabet; the seven owed shapes pinned): over 239,050 strings of up to 5 characters the scanner accepts, in four alphabets with no tab, 27 stop, in 8 shapes; 8 of the 27 are the one shape the parser refuses.  Test file only.**
+
+**The mandate.**  Item 751's NEXT (1): "The residues the gaps still carry …, each PRICED as 'refuted by a scanner invariant for all inputs' / 'a shape still owed' / 'outside the parser's language', against a statement over all inputs: item 753."
+
+**Predictions.**  P1: on the three alphabets with no property, every string the scanner accepts the parser accepts (up to 5 characters).  P2: fewer than 30 stops in all, in fewer than 10 shapes.  P3: the only stop on a string the parser refuses is the alias behind a property (`&a⏎*a`).  P4: at length 4 the fifth alphabet has no stop.
+
+**The reading** (a scratch file, once; `firstStop` over every string of up to 5 characters the scanner accepts; `stops` = scanner-accepted / of which parser-accepted).
+
+| alphabet | scanner accepts | parser accepts | stops |
+|---|---:|---:|---|
+| `a : - ? ␣ ⏎ [ ] , &` | 51,224 | 51,224 | 5 / 5 |
+| `a : - ␣ ⏎ { } , " \|` | 39,705 | 39,705 | 1 / 1 |
+| `a : ␣ ⏎ - . % ? > '` | 64,999 | 64,999 | 3 / 3 |
+| `a : - ␣ ⏎ & ! * # ?` | 83,122 | 82,832 | 18 / 10 |
+
+By shape, each with its stop: `?⏎: :` (`colon: self-saved behind a separator`), `?⏎: -` and `?⏎: ?` (`indicator: right of the top level on a `:` park's … line`) — the indicator on an explicit value's line, item 747's pricing; `:⏎[]:` / `:⏎{}:` (`flow open: under the floor`); `: !⏎-`, `? !⏎-` (`indicator -: no level of its kind at its column`: the `-` at its key's column behind a property); `- ! :`, `? ! :` (`content: the key's side`: an empty key behind a tag on a `-` / `?` line); `:⏎! :`, `!⏎! :`, `?⏎! :` (`content: property or alias`: a property at a line's start behind a `:` / property / `?` park, keying an empty key); and `&x⏎*x` in its 8 spellings, which the parser refuses (P3 HELD).
+
+**What a statement over all inputs owes.**  `IffGap.trace` asks `ScanTraceGap` of every input the parser accepts (or every member with well-formed traces).  `gap_of_walk` gives it where `walk` is `true`, so the statement is `walk`'s truth on every such input: at every reached state, every arm of `stepB` taken.  `stopOf` names 28 ways (a `-` and a `?` counted once) an arm is not taken.  Read against the tallies above and the corpus:
+
+| class | stops (of `stopOf`'s 28) | what it owes |
+|---|---:|---|
+| fires on a parser-accepted string, no tab | 6 | the 7 shapes above: lemmas or a constructor (`?⏎: -`) |
+| fires only behind a tab | 1 | the tab lane's |
+| fires on a string the parser refuses | 1 (shared with the first class) | the parser's refusal, as a lemma, or the premise's own exclusion |
+| never fired on a scanner-accepted string here or in the corpus | 21 | for each, a proof from the scanner's invariants that no accepted scan reaches it — nothing states these yet |
+
+The last row is the unsized part: 21 refutations that today are `Bool`s the walk evaluates.  Each is a conjunction of a few facts of two states (`minContentIndentOf sc ≤ p.col`, `¬ NodeLast sc` right of the top level, the landing off the park's line, a level of the indicator's kind at its column, …); the scanner's refusals are where they come from.  None has been attempted over all inputs; one must be, to price the rest.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | scanner-accepted = parser-accepted on three alphabets | HELD |
+| P2 | under 30 stops, under 10 shapes | HELD (27, 8) |
+| P3 | the parser refuses only `&x⏎*x` among the stops | HELD |
+| P4 | the fifth alphabet clear at length 4 | HELD (8606 accepted) |
+
+**Gates.**  GATES_PLACEHOLDER
+
+**Not done.**  No shape paid.  No refutation proved over all inputs.  The classes are read off first stops: a stop behind another on the same input is not counted.
+
+**NEXT — one refutation over all inputs, as the price of the 21.**  (1) The content step right of the top level: `ContentResidue`'s floor side (`minContentIndentOf sc ≤ s_prep.col` on every step of a successful scan, off `scanNextToken_checkIndent`'s refusal) stated and proved for all inputs, and the walk's `Bool` for it replaced by the lemma: item 755.  Its size in lemmas is the unit for the other 20.  (2) The 7 shapes, the property-keyed ones first (`- ! :`, `:⏎! :`, `: !⏎-`).
+
 ### Item 754 (2026-12-19)
 
 **Item 748's hypothesis `s.col < p.col` PROVED from the spaces between the state behind the `-` and the plain scalar's stop (`P754.right`).  With item 752 this is the third of the four scanner debts of `P738.Bridge3`; the composition is left; no tab site closes.  Test file, `DOCS.md` and one declared gap (753, another branch); no library edit; no pin moved.**

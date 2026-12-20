@@ -38954,6 +38954,8 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
   (7658, [("content: property or alias", 317), ("content: under the floor or behind a tab", 101)])
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == (4185, [])
 #guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == (6759, [])
+-- item 753: a fifth alphabet, the properties with no tab
+#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == (8606, [])
 #guard [":\n:", ":\n?", "a:\n? b", "a:\n: b", "?\n:\n: a", "- a:\n  : b", "a:\n:\n:"].all P287.clearB
 -- item 745: the `:` on an empty key and the `?` behind the sequence at its key's column; the compact
 -- `:` behind that sequence's `-`.  Still stopping: the `:` on a `:` park's line, a key under a `?` above
@@ -38970,6 +38972,16 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
 #guard !P737.parses "? a\n b: c" && !P737.parses "? - a\n  b: c"
 -- item 743: the `:` on its own line right of a park, and behind a root property
 #guard [":\n :", "? :", "&a\n:", "-\n :", "!\n:", "a:\n  : b", "- :\n  :", "&a\n: b\n: c"].all P287.clearB
+-- item 753: the shapes still owed at length 5 that are no tab's, one row each, by their stop
+#guard [("?\n: :", "colon: self-saved behind a separator"),
+  ("?\n: -", "indicator -: right of the top level on a `:` park's or a property's line"),
+  ("?\n: ?", "indicator ?: right of the top level on a `:` park's or a property's line"),
+  (":\n[]:", "flow open: under the floor or behind a tab"),
+  (": !\n-", "indicator -: no level of its kind at its column"),
+  ("- ! :", "content: the key's side"), (":\n! :", "content: property or alias")].all
+    fun (r, l) => P737.parses r && P287.stop r == l
+-- the one stop on a string the scanner accepts and the parser refuses: the alias behind a property
+#guard (scan "&a\n*a").toOption.isSome && !P737.parses "&a\n*a" && P287.stop "&a\n*a" == "content: property or alias"
 end P739
 
 namespace P702
