@@ -62748,9 +62748,9 @@ What the refutations taught: item 756's chain went through the plain scalar firs
 | P2 | one new scanner fact | HELD (`dispatchContent_key_pos`) |
 | P3 | `KeyOwed` restated | HELD |
 | P4 | about half, not 0 | HELD |
-| P5 | dead census +5 or +6; `DispatchPrice` moves | see Gates |
+| P5 | dead census +5 or +6; `DispatchPrice` moves | HELD (+5; `ProducerDerivation` and `ParkGapWidth` moved too) |
 
-**Gates.**  GATES_PLACEHOLDER
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins, population counts: `DeadDeclarationCensus` population 14872 → 14877 (thm +4, def +1), unreached +5, A-campaign 1668 → 1673, A-orphan 88 unchanged (P5 HELD); `ProducerDerivation` corrHyp 775 → 777 (`line_le_of_corr`, `colonKey_of_multiline`); `DispatchPrice` stepHolders 2385 → 2387, dispHolders 491 → 492, `scanNextToken_dispatchContent` decls 223 → 224, `scanNextToken_preprocess` decls 376 → 377; `ParkGapWidth` the same two holders +1 each.  Axioms: `colonKey_of_multiline`, `dispatchContent_key_pos`, `line_le_of_corr`, `MultiLineBody.not_keyOwed`: `propext`, `Classical.choice`, `Quot.sound`; `keyAt_of_content`, `propColonKey_of_content`: those and the `native_decide` axioms they carried.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **Not done.**  A body over a line break whose key was not saved at its start (`s_prep.simpleKeyAllowed = false`).  `: a:`, `-⏎a:`.  The other five later-refusal stops; the 18; the 7 shapes.  No statement over all inputs.
 
