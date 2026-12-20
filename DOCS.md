@@ -63687,3 +63687,27 @@ Then the proof.  `Raised` gains `fuelExhausted` (now `False` at seven constructo
 **Gates.**  `IffGapCensus.expectedLeaves` `paid=6 open=91 … scans=6/47` → `paid=7 open=90 … scans=7/47`, by the `scans.8` row; no other pin moved.  Full build 2678 jobs (2681 on the tree merged with item 791); `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check`, `dead-census -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65661 of 65661; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms: `ScanRaised.raised` and `scansAt_8` `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
 
 **NEXT —** the 40 `scans` leaves left (`scans.0`, `.43`, item 660's four and 34 with no statement) are not paid by reading the scanner's code: each needs the input to be outside the language.  One item that only states the invariant tying the scanner's state to a surface position along a `TraceOf` derivation, names in its first line which `ScansAt k` it would pay and what stays open, and tests it (fuel 0, 1, 2, empty, singleton and nested inputs, each token kind, first, middle and last positions, carriage returns, tabs, a byte-order mark, directives, item 660's inputs) with no proof.  A refutation is the item's result, not a reason to narrow the statement by shape.
+
+### Item 793 (2026-12-20)
+
+**`SideCloseLine` PAID for every input (`close_step_col`, `sideCloseLine`; `TraceSidesCensus.sidePayers`: `closeLine_all`): the step that leaves the last flow collection lands one column right of its `]` / `}`.  `TraceSidesCensus.expectedSides` 0 → 1 of 11 paid.  A side of `trace` (`TraceAll`); ten sides remain.**
+
+**The mandate.**  Item 790's NEXT: "pay one side for every input, moving `TraceSidesCensus.expectedSides`.  First `SideCloseLine`".  Followed.  (Items 791 and 792 are other lanes'.)
+
+**Predictions.**  P1: the side needs nothing of the scan's path: one scanner step with `1 ≤ sc.flowLevel` and `s'.flowLevel = 0` is the `]` / `}` dispatch, and its landing's column is the bracket's plus one.  P2: `step_kind` (item 790) supplies the case split, and every other kind keeps the flow level by a lemma the library already has.  P3: only `TraceSidesCensus.expectedSides` and population counts move.
+
+**What is built (library, `StreamBridge.lean`).**
+
+- `close_step_col : scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 → s'.col ≠ 0`.  By `step_kind`: the `%`, the marker, the block indicator and the content step keep the flow level (`scanDirective_preserves_flowLevel`, `scanDocumentStart_preserves_flowLevel`, `scanDocumentEnd_preserves_flowLevel`, `dispatchBlockIndicators_preserves_flowLevel`, `dispatchContent_preserves_flowLevel`); of the flow dispatch `[` / `{` raise it and `,` keeps it; `]` / `}` advance over a character that is no line break (`preprocess_peek`, `advance_col_succ_of_peek`).  No premise on the path, none on `allowDirectives`.  P1 HELD, P2 HELD.
+- `adOf_flowLevel`, `adOf_peek`: the dispatch's state keeps the flow level and the cursor.
+- `sideCloseLine input : SideCloseLine input`.
+
+**The instantiation.**  Not a new statement: `SideCloseLine` was instantiated by item 790 (`sides_of_walk` proves it off the walk's decided check at every base close of the 624 clear corpus inputs; the check `s'.col = 0 ∧ ¬ simpleKeyAllowed` fired at none).  This item replaces a decided fact by a proof; the walk keeps its check.
+
+**The guard.**  `TraceSidesCensus.closeLine_all : SideAll SideCloseLine`, named in `sidePayers`; the guard checks its type by `isDefEq` and its axioms.  Pin: `sides=11 paid=1 open=10`.
+
+**Predictions, scored.**  P1 HELD.  P2 HELD.  P3 HELD.
+
+**Gates.**  `lake build` exit 0, 2683 jobs.  `TraceSidesCensus.expectedSides` `sides=11 paid=0 open=11` → `sides=11 paid=1 open=10`, by the `closeLine` row.  Population counts: `DeadDeclarationCensus` population 14996 → 15000 (thm +4), unreached +4, A-campaign 1781 → 1785, A-orphan 88 unchanged; `DispatchPrice` stepHolders 2407 → 2408 (`close_step_col`).  No shrink-only pin moved.  Axioms of `close_step_col`, `sideCloseLine`, `closeLine_all`: `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65661/65661, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census (`--check`) pass.
+
+**NEXT —** `SideDirective`: the `%` step's landing.  `scanDirective` stays on its line (`scanDirective_line_ind`) and moves the cursor, so the landing's column is positive by the column carrier of item 765, once `col_le_of_corr` is sharpened to a strict bound where the cursor's character is no byte-order mark.  Then `SideOpen`.
