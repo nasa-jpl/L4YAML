@@ -47873,6 +47873,304 @@ def testColonTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P764 G3 item 758's inputs: ColonTab's twin at 381 of 546 landings behind a colon, the word twin at 45, 0 accepted" P764.g3
   check state "P764 G4 the rosters: one row reads a twin" P764.g4
 end P764Test
+namespace P766
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.PreprocessProduction
+open L4YAML.Proofs.ScannerCorrectness
+open P728 (LineEnd TabStopAt LandTab)
+
+/-! Item 766: the scanner's side of item 764's `ColonTab`, proved (`bridge`): a state one step
+behind the seed's value-indicator `:`, refused for its tab at the landing, on an input without a
+carriage return.  The `:` step on the seed (`value`) with items 728 and 762's `close`. -/
+
+/-- The state the dispatchers see: `s` with the directive flags lowered. -/
+def low (s : ScannerState) : ScannerState :=
+  if s.allowDirectives = true then { s with allowDirectives := false, documentEverStarted := true }
+  else s
+
+lemma low_corr {s : ScannerState} {q : SurfPos} (h : ScannerSurfCorr s q) :
+    ScannerSurfCorr (low s) q := by
+  unfold low; split
+  · exact ⟨h.chars_from, h.col_eq, h.end_eq, h.input_prefix, h.indent_cols_nonneg, h.line_col⟩
+  · exact h
+
+lemma low_fields (s : ScannerState) : (low s).col = s.col ∧ (low s).indents = s.indents ∧
+    (low s).simpleKey = s.simpleKey ∧ (low s).inFlow = s.inFlow ∧ (low s).peek? = s.peek? ∧
+    isValueCandidate (low s) = isValueCandidate s := by
+  unfold low; split <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- A step whose preprocess stops at a `:` the dispatcher takes as a value indicator, outside a
+flow collection, is `scanValue`'s. -/
+lemma step_value {sc s s1 : ScannerState}
+    (hq : scanNextToken_preprocess sc = .ok (some (s, ':')))
+    (hc : isValueCandidate s = true) (hf : s.inFlow = false) (hp0 : s.peekAt? 0 = some ':')
+    (h : scanNextToken sc = .ok (some s1)) : scanValue (low s) = .ok s1 := by
+  have hS : scanNextToken_dispatchStructural s ':' = .ok none := by
+    have h1 : atDocumentStart s = false := by
+      cases hd : atDocumentStart s
+      · rfl
+      · obtain ⟨-, h0, -, -⟩ := atDocumentStart_decompose hd
+        rw [hp0] at h0; cases h0
+    have h2 : atDocumentEnd s = false := by
+      cases hd : atDocumentEnd s
+      · rfl
+      · obtain ⟨-, h0, -, -⟩ := atDocumentEnd_decompose hd
+        rw [hp0] at h0; cases h0
+    simp [scanNextToken_dispatchStructural, hf, h1, h2, pure, Except.pure]
+  unfold scanNextToken at h
+  simp only [bind, Except.bind, pure, Except.pure, hq, hS] at h
+  change _ at h
+  have hlow : (if s.allowDirectives = true then
+    { s with allowDirectives := false, documentEverStarted := true } else s) = low s := rfl
+  simp only [hlow] at h
+  obtain ⟨-, -, -, hf2, -, hc2⟩ := low_fields s
+  rw [hf] at hf2; rw [hc] at hc2
+  generalize low s = s2 at h hf2 hc2 ⊢
+  have hF : ∀ x, scanNextToken_dispatchFlowIndicators s2 ':' = .ok (some x) → False := by
+    intro x hx
+    unfold scanNextToken_dispatchFlowIndicators at hx
+    simp only [bind, Except.bind, pure, Except.pure] at hx
+    split at hx
+    · cases hx
+    · simp only [show (':' == '[') = false by decide, show (':' == ']') = false by decide,
+        show (':' == '{') = false by decide, show (':' == '}') = false by decide,
+        show (':' == ',') = false by decide, Bool.false_eq_true, ↓reduceIte] at hx
+      cases hx
+  have hB : ∀ r, scanNextToken_dispatchBlockIndicators s2 ':' = .ok r →
+      ∃ x, r = some x ∧ scanValue s2 = .ok x := by
+    intro r hx
+    unfold scanNextToken_dispatchBlockIndicators at hx
+    simp only [bind, Except.bind, pure, Except.pure, hc2] at hx
+    simp only [show (':' == '-') = false by decide, show (':' == '?') = false by decide,
+      Bool.false_and, Bool.false_eq_true, ↓reduceIte, show (':' == ':') = true by decide,
+      Bool.true_and] at hx
+    split at hx
+    · cases hx
+    · cases hx; exact ⟨_, rfl, ‹_›⟩
+  repeat' split at h
+  all_goals first
+    | (cases h; done)
+    | exact (hF _ ‹_›).elim
+    | (obtain ⟨x, hx, hv⟩ := hB _ ‹_›; cases hx; cases h; exact hv)
+    | (obtain ⟨x, hx, hv⟩ := hB _ ‹_›; cases hx; done)
+
+lemma clear_fields (s : ScannerState) : (scanValueClearKey s).indents = s.indents ∧
+    (scanValueClearKey s).col = s.col ∧ (scanValueClearKey s).inFlow = s.inFlow ∧
+    ((scanValueClearKey s).simpleKey = s.simpleKey ∨
+      (scanValueClearKey s).simpleKey.possible = false) := by
+  unfold scanValueClearKey
+  repeat' split
+  all_goals first | exact ⟨rfl, rfl, rfl, .inl rfl⟩ | exact ⟨rfl, rfl, rfl, .inr rfl⟩
+
+/-- `scanValuePrepare` pushes no column but the saved key's or the state's. -/
+lemma prepare_le {t : ScannerState} (hk : t.simpleKey.possible = true → t.simpleKey.pos.col = t.col)
+    (h0 : t.currentIndent ≤ (t.col : Int)) : (scanValuePrepare t).currentIndent ≤ (t.col : Int) := by
+  unfold scanValuePrepare
+  repeat' split
+  all_goals first
+    | exact h0
+    | (unfold ScannerState.currentIndent; simp [hk ‹_›]; done)
+    | (unfold pushMappingIndent; split
+       · unfold ScannerState.currentIndent; simp [ScannerState.emit]
+       · exact h0)
+
+lemma value_indents {s s1 : ScannerState} (h : scanValue s = .ok s1) :
+    s1.indents = (scanValuePrepare (scanValueClearKey s)).indents := by
+  unfold scanValue at h
+  simp only [bind, Except.bind] at h
+  repeat' split at h
+  all_goals first | (cases h; done) | skip
+  all_goals
+    cases h
+    show ((scanValuePrepare (scanValueClearKey s)).emit .value).advance.indents = _
+    rw [L4YAML.Proofs.CouplingBridge.advance_indents]; rfl
+
+variable {input : String}
+
+lemma seed_allowed : (P711.seed input).simpleKeyAllowed = true := by
+  simp only [P711.seed]; split
+  · show (ScannerState.advance _).simpleKeyAllowed = true
+    rw [advance_preserves_simpleKeyAllowed]; rfl
+  · rfl
+
+/-- **The `:` step on the seed, both ends and the indentation.** -/
+lemma value {s s1 : ScannerState}
+    (hq : scanNextToken_preprocess (P711.seed input) = .ok (some (s, ':')))
+    (hc : isValueCandidate s = true)
+    (h : scanNextToken (P711.seed input) = .ok (some s1)) :
+    ∃ sp rest, SLDocumentPrefix ⟨input.toList, 0⟩ sp ∧ sp.col = 0 ∧
+      (skipSep sp).chars = ':' :: rest ∧ P764.Colon (skipSep sp) ∧
+      ScannerSurfCorr s1 ⟨rest, (skipSep sp).col + 1⟩ ∧
+      s1.currentIndent = ((skipSep sp).col : Int) := by
+  obtain ⟨sp, _, hcorr, hcol, hpre⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
+  obtain ⟨s0, hs0, p0, p1⟩ := P718.pre_ok hq
+  obtain ⟨m, sw, sp', hstar, hcm, hws, _, hcorr', hpk⟩ :=
+    skipToContent_col0_prod (P711.seed input) sp s0 hcorr hcol hs0
+  have hq0 : s0.peek? = some ':' := by
+    rw [← p0]; exact L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
+  have hsw : sp' = sw := by
+    rcases hpk with h | h
+    · exact h
+    · rw [h] at hq0; cases hq0
+  subst hsw
+  have hhd := peek_eq_head_of_corr hcorr'
+  rw [hq0] at hhd
+  obtain ⟨cs, col⟩ := sp'
+  cases cs with
+  | nil => simp at hhd
+  | cons c rest =>
+    simp only [List.head?_cons, Option.some.injEq] at hhd
+    subst hhd
+    have hmore : s0.offset < s0.inputEnd := by
+      have hq1 := hq0
+      unfold ScannerState.peek? at hq1
+      split at hq1
+      · assumption
+      · cases hq1
+    have hr : rest.head? = s.peekAt? 1 := by
+      rw [← advance_peek_of_corr s0 ':' rest col hcorr' hmore,
+        L4YAML.Proofs.ScannerPlainContent.advance_peek_eq_peekAt_one _ _ hq0, p1]
+    have hsk : skipSep m = ⟨':' :: rest, col⟩ := by
+      rw [gstar_sswhite_skip hws, skipSep_stop (by simp [SepStop])]
+    have hcs := P740.pre_corr hq hs0 hcorr'
+    have hcol' : s.col = col := hcs.col_eq.symm
+    subst hcol'
+    have hfl : s.inFlow = false := by
+      have h1 := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hq
+      simp [ScannerState.inFlow, h1, P756.seed_flow]
+    have hpk : s.peek? = some ':' := L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
+    have hv := step_value hq hc hfl (peekAt_zero_corr s _ hcs ':' rest rfl) h
+    obtain ⟨lc, li, lk, lf, lp, -⟩ := low_fields s
+    obtain ⟨sp2, hl, hc1⟩ := L4YAML.Proofs.StreamAccum.scanValue_block_prod _ _ (low_corr hcs)
+      (lp.trans hpk) _ hv
+    cases hl
+    obtain ⟨kp, kpos⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_saved_key_fresh
+      seed_allowed hfl hq
+    have hfresh : (low s).simpleKey.possible = true → (low s).simpleKey.pos.col = (low s).col := by
+      intro _; rw [lk, lc, kpos]; rfl
+    have hlo := L4YAML.Proofs.PreprocessIndentStable.scanValue_col_le_currentIndent
+      (lf.trans hfl) hfresh hv
+    have hseed : (P711.seed input).indents = #[{ column := -1, isSequence := false }] := by
+      simp only [P711.seed]; split
+      · rw [L4YAML.Proofs.DirectiveRuns.consumeBOM_indents]; rfl
+      · rfl
+    have hs : s.indents = #[{ column := -1, isSequence := false }] := by
+      rw [L4YAML.Proofs.StreamAccum.preprocess_indents_of_size_le_one (by rw [hseed]; simp) hq, hseed]
+    obtain ⟨ci, cc, cf, ck⟩ := clear_fields (low s)
+    have hhi : s1.currentIndent ≤ (s.col : Int) := by
+      have e : s1.currentIndent = (scanValuePrepare (scanValueClearKey (low s))).currentIndent := by
+        unfold ScannerState.currentIndent; rw [value_indents hv]
+      rw [e, ← lc, ← cc]
+      apply prepare_le
+      · intro hp
+        rcases ck with ck | ck
+        · rw [ck] at hp ⊢; rw [cc]; exact hfresh hp
+        · rw [ck] at hp; cases hp
+      · unfold ScannerState.currentIndent; rw [ci, li, hs]; simp
+    rw [lc] at hlo
+    refine ⟨m, rest, ?_, hcm, by rw [hsk], ?_, by rw [hsk]; exact hc1, by rw [hsk]; exact Int.le_antisymm hhi hlo⟩
+    · generalize (⟨input.toList, 0⟩ : SurfPos) = s0 at hpre ⊢
+      cases hpre with
+      | comments _ _ h₁ => exact .comments _ _ (GStar_trans h₁ hstar)
+      | bom _ _ _ h₁ => exact .bom _ _ _ (GStar_trans h₁ hstar)
+    · rw [hsk]
+      refine ⟨rest, rfl, ?_⟩
+      intro d hd
+      rw [hr] at hd
+      have hc' := hc
+      unfold isValueCandidate at hc'
+      simp only [hfl, Bool.false_and, Bool.false_eq_true, ↓reduceIte, hd, Bool.or_false] at hc'
+      exact hc'
+
+/-- The scanner's side of item 764's reading. -/
+def Bridge1 (input : String) : Prop :=
+  ∀ (s s1 : ScannerState) (e : ScanError),
+    scanNextToken_preprocess (P711.seed input) = .ok (some (s, ':')) →
+    isValueCandidate s = true →
+    scanNextToken (P711.seed input) = .ok (some s1) →
+    scanNextToken s1 = .error e → e.ctorIdx = 0 → P711.siteOf s1 = .land →
+    '\r' ∉ input.toList → P764.ColonTab input
+
+/-- **The bridge.** -/
+lemma bridge (input : String) : Bridge1 input := by
+  intro s s1 e hq hc h href hk hsite hcr
+  obtain ⟨sp, rest, hpre, hcol, hch, hd, hc1, hind⟩ := value hq hc h
+  obtain ⟨sp0, _, hcorr0, -, -⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
+  have hi0 : (P711.seed input).input = input := by
+    simp only [P711.seed]; split
+    · exact L4YAML.Proofs.CouplingBridge.advance_input _
+    · rfl
+  have hi : s1.input = input := (StreamBridge.scanNextToken_input hcorr0 h).trans hi0
+  obtain ⟨mid, hl, ht⟩ := P728.land_of_refused hc1 href hk hsite
+  rw [hind] at ht
+  obtain ⟨r, hr', hb⟩ := hd
+  rw [hch] at hr'; cases hr'
+  have hrr : '\r' ∉ rest := by
+    obtain ⟨pre, e1, -⟩ := hc1.input_prefix
+    intro hm; apply hcr; rw [← hi, e1]; simp [hm]
+  obtain ⟨j, G, hj, hL, hTl⟩ := P762.close (z := ⟨rest, (skipSep sp).col + 1⟩) hb hrr hl ht
+    (by omega) (by show ((skipSep sp).col : Int) < ((skipSep sp).col + 1 : Nat); omega)
+  exact ⟨sp, j, G, hpre, hcol, rest, hch, hb, hL, by omega, hTl⟩
+
+/-- **A tab landing one step behind the seed's value-indicator `:` is outside the language.** -/
+lemma outside {s s1 : ScannerState} {e : ScanError}
+    (hq : scanNextToken_preprocess (P711.seed input) = .ok (some (s, ':')))
+    (hc : isValueCandidate s = true)
+    (h : scanNextToken (P711.seed input) = .ok (some s1))
+    (href : scanNextToken s1 = .error e) (hk : e.ctorIdx = 0) (hsite : P711.siteOf s1 = .land)
+    (hcr : '\r' ∉ input.toList) : ¬ ExactSurfaceLanguage input :=
+  P764.outside (bridge input s s1 e hq hc h href hk hsite hcr)
+
+/-- [the seed's `:` step, of those the indentation behind it is not the `:`'s column, the column
+behind it not one more, with the refusal at the landing and no carriage return, of those without
+item 764's twin, with the refusal, of those without the twin, the twin without the hypotheses] -/
+def tally (rows : List String) : List Nat := Id.run do
+  let mut r := [0,0,0,0,0,0,0,0].toArray
+  for i in rows do
+    let tw := P764.colonTabB i.toList
+    let f : List Bool := match scanNextToken_preprocess (P711.seed i), scanNextToken (P711.seed i) with
+      | .ok (some (s, c)), .ok (some s1) =>
+        if c == ':' && isValueCandidate s then
+          let ref := match scanNextToken s1 with
+            | .error e => e.ctorIdx == 0 && P711.siteOf s1 == .land
+            | _ => false
+          let nocr := !i.toList.contains '\r'
+          [true, s1.currentIndent != (s.col : Int), s1.col != s.col + 1, ref && nocr, ref && nocr && !tw, ref, ref && !tw, tw && !(ref && nocr)]
+        else [false,false,false,false,false,false,false,tw]
+      | _, _ => [false,false,false,false,false,false,false,tw]
+    r := (r.zip f.toArray).map fun (n, b) => if b then n + 1 else n
+  return r.toList
+/-- A `:`, then up to 5 of `a`, space, line feed, tab, carriage return, `#` (9331 inputs). -/
+def crInputs : List String := Id.run do
+  let al := ['a', ' ', '\n', '\t', '\r', '#']
+  let mut out : List (List Char) := [[]]
+  let mut lvl : List (List Char) := [[]]
+  for _ in [0:5] do
+    lvl := lvl.flatMap fun w => al.map fun c => c :: w
+    out := out ++ lvl
+  return out.map fun w => String.ofList (':' :: w)
+
+/-- G1: the rosters: the indentation and column hold at every row with the step; no row meets the
+refusal. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map tally ==
+  [[2, 0, 0, 0, 0, 0, 0, 0], [102, 0, 0, 0, 0, 0, 0, 0], [8, 0, 0, 0, 0, 0, 0, 0],
+   [3445, 0, 0, 0, 0, 0, 0, 0]]
+/-- G2: item 758's inputs: the hypotheses hold at 381, the twin at each. -/
+def g2 : Bool := tally P758.inputs == [7466, 0, 0, 381, 0, 381, 0, 57]
+/-- G3: with carriage returns: the hypotheses hold at 83, the twin at each; without "no carriage
+return" 134 of 234 do not read it. -/
+def g3 : Bool := crInputs.length == 9331 && tally crInputs == [6221, 0, 0, 83, 0, 234, 134, 19]
+end P766
+namespace P766Test
+def testColonBridge (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P766 G1 the rosters: the indentation behind the seed's colon step is the colon's column, 0 exceptions" P766.g1
+  check state "P766 G2 item 758's inputs: Bridge1's hypotheses at 381, item 764's twin at each" P766.g2
+  check state "P766 G3 inputs with carriage returns: Bridge1's hypotheses at 83, the twin at each; 134 exceptions without the carriage-return hypothesis" P766.g3
+end P766Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -48631,6 +48929,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P760Test.testEntryTab state
   P762Test.testEntryBridge state
   P764Test.testColonTab state
+  P766Test.testColonBridge state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state

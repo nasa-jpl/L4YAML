@@ -62882,3 +62882,34 @@ What the refutations taught: the bare `:` is the larger half of the class, not t
 **Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 763 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65620 of 65620; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms of `P764.outside` and `probe_outside`: the standard three.
 
 **NEXT —** the scanner's side of `ColonTab`, as item 762 did for `EntryTab`: the seed's preprocess stops at a `:` the scanner takes as a value indicator, the seed's step gives `s1`, `s1` is refused with the tab constructor at the landing, no carriage return; then `ColonTab input`.  It needs the `:` step on the seed with both ends (the surface position behind the `:`, as `P740.entry` for the `-`) and the indentation behind it (the `:`'s column, as `P762.indent1`); price each by proving it, and instantiate the statement on the 381 inputs before the proof.  Then the `:` behind a key (45 inputs and the roster row), the entry and `:` that are not the stream's first, the plain scalar at stream level (191), the carriage return.
+
+### Item 766 (2026-12-20)
+
+**The scanner's side of item 764's `ColonTab` PROVED (`P766.bridge`, `outside`): a state one step behind the seed's value-indicator `:`, refused for its tab at the landing, on an input without a carriage return, is on an input outside `ExactSurfaceLanguage`.  Both sides of the class behind a `:` are now proved for a `:` on the empty key at the stream's first stop; `P711.ScansAtTab .land` is NOT closed.  Test file, `DOCS.md` and one declared gap (765, another branch); no library edit.**
+
+**The mandate.**  Item 764's NEXT: "the scanner's side of `ColonTab`, as item 762 did for `EntryTab` [...] It needs the `:` step on the seed with both ends (the surface position behind the `:`, as `P740.entry` for the `-`) and the indentation behind it (the `:`'s column, as `P762.indent1`); price each by proving it, and instantiate the statement on the 381 inputs before the proof."  Followed.
+
+**Predictions** (written before any Lean of the item ran).  P1 on item 758's 55987 inputs the hypotheses hold at exactly 381; the twin `P764.colonTabB` at each.  P2 the indentation of `s1` is the `:`'s column, and `s1.col = s.col + 1`, at every input and roster row with the step.  P3 the converse fails: the twin holds without the hypotheses at 57 inputs.  P4 "no carriage return" is needed: on a set with carriage returns some refused states do not read the twin.  P5 `bridge` PROVED, at most 200 lines; standard axioms plus two `native_decide` sites inherited through `dispatchBlockValue_full_prod`.  P6 the indentation lemma is the one place that may stick: it needs the simple key saved by the preprocess to stand at the state's own column.  P7 test file, DOCS.md, one gap row; no library edit; the dead census may lose at most 2 library lemmas from its unused roster.
+
+**The statement.**  `P766.Bridge1 input`: for all states `s`, `s1` and error `e`: the seed's preprocess stops at `(s, ':')`, `isValueCandidate s`, the seed's step gives `s1`, `scanNextToken s1 = .error e` with the tab constructor, `P711.siteOf s1 = .land`, no carriage return in the input; then `P764.ColonTab input`.  Every index is a scanner state reached from the seed.
+
+**The reading.**
+- By run, before the proof (`tally`).  Item 758's inputs: the step at 7466, the indentation and the column at each; the hypotheses at 381, the twin at each; the twin without the hypotheses at 57.  The rosters: the step at 3557 rows, 0 exceptions on the indentation; no row meets the refusal.
+- Carriage returns (`crInputs`: a `:`, then up to 5 of `a`, space, line feed, tab, carriage return, `#`; 9331 inputs): the refusal at 234, of which 134 do not read the twin (`:␍⇥a`); with "no carriage return" 83, the twin at each.
+- The proof.  `step_value`: the step is `scanValue` on the state with the directive flags lowered (`low`).  `value`: both ends by the library's `scanValue_block_prod`; the indentation from two sides: at least the `:`'s column by the library's `scanValue_col_le_currentIndent`, with the fresh saved key from `preprocess_saved_key_fresh`; at most by `prepare_le` and `value_indents` (new: `scanValuePrepare` pushes no column but the saved key's or the state's, and the rest of `scanValue` keeps the stack).  `bridge`: `value`, `P728.land_of_refused`, `P762.close`.  No arm stuck.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 381, 0 exceptions |
+| P2 | HELD | 0 exceptions |
+| P3 | HELD | 57 |
+| P4 | HELD | 134 of 234 |
+| P5 | HELD in part | proved, about 190 lines; no `native_decide` site: the proof reads the dispatcher itself and uses `scanValue_block_prod`, not the dispatch lemma |
+| P6 | REFUTED | it did not stick: the library has the fresh key (`preprocess_saved_key_fresh`) and the lower bound |
+| P7 | HELD | no pin moved |
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved (the dead census is unchanged: the library lemmas used had callers).  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 765 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65623 of 65623; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms of `P766.bridge` and `outside`: the standard three.
+
+**NEXT —** the `:` behind a key at the stream's first stop (`a:⏎⇥b`; 45 of the 546, the roster row `k:⏎⇥- a`), the grammar's side first: state on surface positions the reading (a word of letters and digits, the `:`, a blank-led `P734.Line`, a `Tail` no further right than the word's column) and that no member reads it; `keyTabB` is its twin.  The cut passes through the key's plain scalar: every derivation of a member reads a block mapping at the word's column whose first entry is the implicit key on that word; price that by proving it, and test accepted neighbours (`a:⏎ b`, `a:⏎ ⇥b`, `a b:⏎⇥c`) before the proof.  Still open after it for `P711.ScansAtTab .land`: the `-` and `:` that are not the stream's first, the plain scalar at stream level (191), `---` (3), the carriage return.
