@@ -392,9 +392,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-19 (item 759): `dispatchContent_key_pos`, `line_le_of_corr`, `colonKey_of_multiline`,
 -- `MultiLineBody`, `MultiLineBody.not_keyOwed` (StreamBridge): population +5 (thm +4, def +1),
 -- unreached +5, A-campaign +5.
+-- 2026-12-19 (item 761): `colonKey_of_savedBody`, `colonKey_of_valueLine`, `colonKey_of_saved`
+-- (StreamBridge; `MultiLineBody` and its lemma renamed `SavedBody`): population +3 (thm +3),
+-- unreached +3, A-campaign +3.
 -- The actual-column proof replaces the off-column wrapper and singleton helper (net -1 theorem).
 def expectedDeadCensus : String :=
-  "population=14876 thm=10800 def=2670 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6514 thm=4664 A-campaign=1673 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
+  "population=14879 thm=10803 def=2670 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6517 thm=4667 A-campaign=1676 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
