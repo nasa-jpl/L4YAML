@@ -63735,6 +63735,27 @@ Then the proof.  `Raised` gains `fuelExhausted` (now `False` at seven constructo
 
 **NEXT —** the trace enumerator as a test-only instrument (a `lean_exe`, no library edit), stating in its first line that it is a search and proves nothing; then item 791's NEXT, the block node induction, each statement run through the enumerator on generated inputs before proof.
 
+### Item 796 (2026-12-20)
+
+**The trace enumerator BUILT as a test-only instrument (`Tests/TraceEnum.lean`, `lake exe traceenum`): for an input it lists the event lists a hand-written mirror of `TLYamlStream` admits.  It is a search and proves nothing.  No library edit, no leaf paid, no pin moved.**
+
+**The mandate.**  Item 795's NEXT: "the trace enumerator as a test-only instrument (a `lean_exe`, no library edit), stating in its first line that it is a search and proves nothing".  Answered as asked.
+
+**Predictions (process deviation: the instrument existed in scratch before this item; written before the two sweeps below ran on this tree).**  P1 each of the three inputs that refuted `verdict` (`?- *x`, `- |⏎ a- *x`, `?⏎:*a :`) has one trace, well-formed.  P2 the two sweeps report no accepted input with an ill-formed trace, a second trace, or no trace.  P3 they report refused inputs with a trace under `blockScalarIndentMismatch`, `invalidBareDocument`, `misindentedExplicitValue`, `trailingContent`.  P4 no pin moves.
+
+**What it is.**  Each production of `L4YAML/Surface/*` and `L4YAML/Proofs/Serialization/TraceOf/*` is mirrored as a function from a position to the list of its end positions, with the events where the production carries any.  The side conditions (`TopTabOk`, `BlockQuestionAt`, `BlockExplicitValueAt`, `NoTabAt`, `LaterColonOk`, `SForbiddenFree`) and the leaf events are the library's definitions, not copies.  Existential indentations range over `0 … input length + 1`.  `traceenum INPUT…` prints the traces; `traceenum --sweep N ALPHABET` classifies every string of length ≤ `N` against `parseYaml` as `ILL`, `MULTI`, `NOTRACE` or `REFUSED[error]`; `traceenum` alone is the self-check `run-all-tests` runs.
+
+**What it does not show.**  No lemma ties the mirror to `TraceOf`, in either direction: a reported trace is a candidate to confirm in Lean, and an empty class is not a proof (the mirror may miss a derivation).  Results are merged by end position and event list, so two derivations with the same events count once; inner node boundaries are not returned.  `REFUSED` reads `parseYaml`, so it does not say whether `scan` or the token parser refused.
+
+**The reading (this tree, one run each).**  Self-check: the three inputs each 1 trace, well-formed; 4,681 strings of length ≤ 4 over `-: ⏎a*&?`, 0 `ILL` / `MULTI` / `NOTRACE`.  Sweep 1, length ≤ 6 over `-: ⏎a*&?|>[`, 1,948,717 inputs: 0 `ILL`, 0 `MULTI`, 0 `NOTRACE`; `REFUSED` `blockScalarIndentMismatch` 342, `invalidBareDocument` 162, `misindentedExplicitValue` 48, `trailingContent` 3.  Sweep 2, length ≤ 7 over `-: ⏎a*?#!`, 5,380,840 inputs: 0 `ILL`, 0 `MULTI`, 0 `NOTRACE`; `REFUSED` `misindentedExplicitValue` 391, `trailingContent` 25.  Not covered: quotes, flow mappings, directives, tabs, CR, longer inputs.
+
+**Predictions, scored.**  P1 HELD.  P2 HELD on the two alphabets.  P3 HELD for sweep 1; sweep 2 shows two of the four (its alphabet has no block scalar header).  P4 HELD.
+
+**Gates.**  No pin moved (`census-dashboard -- --diff`: 0 directed, 0 population).  `lakefile.lean` gains `Tests.TraceEnum` and the default-target exe `traceenum`; `run-all-tests` runs its self-check, and `test-coverage.yml` builds it with the other test tools.  Full build 2690 jobs (was 2683: the new library and exe); `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-closure-log`, `check-gate-vocab`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`, `run-all-tests` green; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  No library declaration added, so no axiom census.  Declared gap 794 (an open PR) stays.
+
+**NEXT —** item 791's NEXT, the block node induction: state the follow condition per block rule, run each statement through `traceenum` on generated inputs, then instantiate it in `Tests/AdversarialInstantiation.lean` before proof.  The `REFUSED` classes are the `scans` leg's (items 794 on).
+
+
 ### Item 797 (2026-12-20)
 
 **`SideDirective` PAID for every input (`col_pos_of_corr`, `sideDirective`; `TraceSidesCensus.sidePayers`: `directive_all`): the `%` step stays on its line and moves the cursor, so it lands right of column 0.  `TraceSidesCensus.expectedSides` 1 → 2 of 11 paid.  A side of `trace` (`TraceAll`); nine sides remain.**

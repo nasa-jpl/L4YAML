@@ -206,6 +206,14 @@ lean_exe mutationtests where
   root := `Tests.MutationSuiteTests.Runner
 
 
+lean_lib «Tests.TraceEnum» where
+  roots := #[`Tests.TraceEnum]
+
+/-- Search instrument: the traces the grammar mirror admits on an input. Proves nothing. -/
+@[default_target]
+lean_exe traceenum where
+  root := `Tests.TraceEnum.Runner
+
 lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation]
 
@@ -707,7 +715,8 @@ script «run-all-tests» (args) do
     ("mutationtests", "mutationtests"), ("propertytests", "propertytests"),
     ("productioncoverage", "productioncoverage"), ("limittests", "limittests"),
     ("flowregressioncheck", "flowregressioncheck"), ("errorstagediag", "errorstagediag"),
-    ("scalarstagediag", "scalarstagediag"), ("aligntest", "aligntest")]
+    ("scalarstagediag", "scalarstagediag"), ("aligntest", "aligntest"),
+    ("traceenum", "traceenum")]
   let mut failed : Array String := #[]
   for (name, exe) in suites do
     IO.println s!"=== Running: {name} ==="
