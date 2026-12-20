@@ -971,8 +971,8 @@ def expectedTally : String :=
   -- 2026-10-26 (item 369): edges 664 → 665, DECLINE 256 → 255, FIELD 55 → 56, SPLIT 160 → 161 —
   -- `pendingBlock.h_closeF` threaded into `accum_block_on_pendingBlock` (one FIELD edge) and the
   -- `:`/`?` landing's `h_res_land` there read off those frames instead of `Or.inr trivial`.
-  "edges=669 skipped=42 [DECLINE=233, FIELD=62, LOCAL=26, PAY=54, RELAY=64, \
-SPLIT=202, VIA=28]"
+  "edges=669 skipped=42 [DECLINE=232, FIELD=62, LOCAL=26, PAY=54, RELAY=64, \
+SPLIT=203, VIA=28]"
 
 /-- **The row item 211 read off the compiler's error text and got wrong.**  All
     eight of these print `h_keyctx` when the premise is narrowed; six of them
@@ -1148,7 +1148,7 @@ Or.imp⇒SPLIT=4, Or.imp⇒VIA=2, dite⇒SPLIT=7]"
 -- four flow-close `Classical.em` splits on the closed state's marks are gone (`vslot` every-mark pays
 -- `h_vpack` / `h_framesV` outright) and the open's three `frameChainUnion` ladders with them.
 def expectedSplitLanding : String :=
-  "survived=202 collapsed=12 leaves=466 elsewhere=11 [DECLINE=232, PAY=223, \
+  "survived=203 collapsed=12 leaves=468 elsewhere=11 [DECLINE=233, PAY=224, \
 VIA=11] [DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, \
 DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|PAY|VIA|VIA=1, \
 DECLINE|DECLINE|DECLINE|DECLINE|PAY|PAY|VIA|VIA|VIA=1, \
@@ -1156,7 +1156,7 @@ DECLINE|DECLINE|DECLINE|PAY=2, DECLINE|DECLINE|DECLINE|PAY|PAY=1, \
 DECLINE|DECLINE|DECLINE|PAY|PAY|PAY=1, DECLINE|DECLINE|DECLINE|PAY|VIA=3, \
 DECLINE|DECLINE|PAY=5, DECLINE|DECLINE|PAY|PAY=1, \
 DECLINE|DECLINE|PAY|PAY|PAY=2, DECLINE|DECLINE|PAY|PAY|PAY|PAY|PAY=1, \
-DECLINE|PAY=179, DECLINE|PAY|PAY=2, PAY|VIA=1, PAY|VIA|VIA=1]"
+DECLINE|PAY=180, DECLINE|PAY|PAY=2, PAY|VIA=1, PAY|VIA|VIA=1]"
 
 /-- **Which BRANCH is taken (DOCS item 217).**  Item 216 resolved what a split
     WRITES — both answers, one per arm.  What it could not say was which arm the
@@ -1265,7 +1265,7 @@ def expectedSplitBranch : String :=
 -- Item 519: splits 174 → 175, leaves 420 → 422, relayRooted 164 → 161, siteDecided 10 → 14, plainRoot 55 → 52,
 -- DECLINE-closed 105 → 102, DECLINE-free 112 → 116, PAY-free 191 → 192 — the four flow-close `Classical.em`
 -- splits are gone and the open's three ladders with them (`vslot` every-mark).
-  "splits=202 leaves=466 relayRooted=154 siteDecided=48 optionalRoot=109 plainRoot=45 agree=114/114 disagree=0 [DECLINE-closed=92, DECLINE-free=140, PAY-free=223, VIA False.elim-=1, VIA L4YAML.Proofs.StreamAccum.deeperLandingResume-=2, VIA L4YAML.Proofs.StreamAccum.flowKeyRoute_of_root-=1, VIA absurd-=7]"
+  "splits=203 leaves=468 relayRooted=155 siteDecided=48 optionalRoot=110 plainRoot=45 agree=115/115 disagree=0 [DECLINE-closed=92, DECLINE-free=141, PAY-free=224, VIA False.elim-=1, VIA L4YAML.Proofs.StreamAccum.deeperLandingResume-=2, VIA L4YAML.Proofs.StreamAccum.flowKeyRoute_of_root-=1, VIA absurd-=7]"
 
 /-- **The ten splits the site decides for itself**, which is the whole residue
     of the branch question after `expectedSplitBranch`.  Four are a `dite` on a
@@ -1347,9 +1347,9 @@ def expectedBranchPremises : List String :=
    "3 h_kslotUp_old",
    "3 h_seqF_old",
    "3 h_vslot",
-   "4 h_closeFV108",
    "4 h_routeF",
    "4 h_routeFV",
+   "5 h_closeFV108",  -- item 655: 4 → 5, the map-value content step writes the property park's value-line stack by case on `ValueTail.openAt`
    "5 h_kslotUp",
    "5 h_resV_land",
    "5 h_seqF168",
@@ -1421,7 +1421,7 @@ def expectedDeclineReach : String :=
 -- 2026-10-28 (item 380, PR #146 review): liveSplits 101 → 104 — `Or.elim` read as a two-arm split: three of the
 -- five disagreeing `Classical.em … |>.elim` decisions stand on a live (reachable) decline path; nothing else moved.
 -- Item 519: accounted 650 → 644 with the tally's edges (the open's three ladders gone); nothing else moved.
-  "pairs=37 orphan=3 direct=7 closureDecline=33 dead=1 maxDepth=2 liveSplits=103 deadSplits=3 accounted=669/669 nodes=157 fieldEdges=62 fieldResolved=62 withCycle=12 declineWriters=20 parkHop=22"
+  "pairs=37 orphan=3 direct=7 closureDecline=33 dead=1 maxDepth=2 liveSplits=104 deadSplits=3 accounted=669/669 nodes=157 fieldEdges=62 fieldResolved=62 withCycle=12 declineWriters=20 parkHop=22"
 
 /-- **Every branch premise, with what its own callers supply and where that
     bottoms out.**  `⇐` names the FIRST hop — for a park field, the field
@@ -1461,7 +1461,7 @@ def expectedDeclineReach : String :=
 -- each chase now reaches PAY at the root birth instead of its former DECLINE.
 def expectedBranchSupply : List String :=
   ["h_closeF99 :: accum_content_on_pendingMapValue_indented#19 :: splits=7 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_closeF ⇒ PAY+brDECLINE+brPAY",
-   "h_closeFV108 :: accum_content_on_pendingMapValue_indented#21 :: splits=4 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_closeFV ⇒ DECLINE+brDECLINE+brPAY",
+   "h_closeFV108 :: accum_content_on_pendingMapValue_indented#21 :: splits=5 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingMapValue.h_closeFV ⇒ DECLINE+brDECLINE+brPAY",
    "h_closeFV_old :: accum_block_on_pendingBlock#31 :: splits=6 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_closeFV ⇒ PAY+brDECLINE+brPAY",
    "h_closeFV_old :: accum_block_on_pendingBlockContent#38 :: splits=4 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlockContent.h_closeFV ⇒ brDECLINE+brPAY",
    "h_closeFV_old :: accum_content_on_pendingBlock_indented#33 :: splits=11 sup=1 [FIELD=1] ⇐ PendingNodeF.pendingBlock.h_closeFV ⇒ PAY+brDECLINE+brPAY",

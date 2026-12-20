@@ -332,7 +332,8 @@ def expectedLine : String :=
   -- 2026-12-13 (item 645): prods 178 → 179 — `ScanBase` (see `DispatchPrice.expectedAlphabet`).
   -- 2026-12-13 (item 647): prods 180 → 182 — `DocStream`, `PendingNode` (see `DispatchPrice.expectedAlphabet`).
   -- 2026-12-13 (item 646): prods 179 → 180 — `BaseFree` (see `DispatchPrice.expectedAlphabet`).
-  "prods=182 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=61 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)
+  -- 2026-12-19 (item 735): mentions 62 → 64 — `flowFrames_fold_step` and `flowKeyOn_fold_step` destructure `FlowInvR` (which holds `BlockStack`) for its `ScanBundle` (StreamBridge).
+  "prods=184 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=64 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)  -- item 652: mentions +1, `flowOpen_of_frames0`
 
 /-- Non-circularity, items 242–245's check: the closing lemma spends item 244's
     span (`glit`), lands in the candidate arm (`arm`), and routes through no

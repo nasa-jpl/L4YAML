@@ -48,7 +48,7 @@ inductive Seg where
   | other (chars : List Char)
   deriving Repr, DecidableEq
 
-/-- The handle a `%TAG` line declares, if it declares a custom one. -/
+/-- The handle a `%TAG` line declares (`!`, `!!` or `!word!`). -/
 def declaredHandle (dir : List Char) : Option String :=
   match namedTagDeclarationAt dir with
   | some (.declareTag h, _) => some h

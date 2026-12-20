@@ -58,7 +58,7 @@ example {n : Nat} {sc s_prep : ScannerState} {sp : SurfPos} {c : Char}
           n ≤ minContentIndentOf s_prep) ∨
         ∃ sp_mid, SSLComments sp sp_mid ∧ sp_mid.col = 0 ∧
           WhiteRunUnderRun n sp_mid sp_prep ∧
-          LandingTabFacts sc.currentIndent sc.needIndentCheck s_prep.peek? sp sp_mid ∧
+          LandingTabFacts sc.currentIndent sc.inFlow sc.needIndentCheck s_prep.peek? sp sp_mid ∧
           (sp.col ≠ 0 → s_prep.inFlow = false →
             (s_prep.currentIndent ≤ (s_prep.col : Int) ∨
               s_prep.indents.size ≤ 1)) ∧

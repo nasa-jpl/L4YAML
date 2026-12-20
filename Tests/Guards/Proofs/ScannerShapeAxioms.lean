@@ -123,10 +123,7 @@ open L4YAML.Proofs.Serialization.ScannerShape in
 #print axioms scanFiltered_streamEnd_index
 
 open L4YAML.Proofs.Serialization.ScannerShape in
-/-- info: 'L4YAML.Proofs.Serialization.ScannerShape.go_append_streamEnd' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
+/-- info: 'L4YAML.Proofs.Serialization.ScannerShape.go_append_streamEnd' depends on axioms: [propext] -/
 #guard_msgs in
 #print axioms go_append_streamEnd
 

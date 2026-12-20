@@ -280,7 +280,7 @@ pins below are what makes that checkable rather than asserted. -/
     259 on 2026-10-23 (after `Serialization.EventsOf` and `RefLex`), when `Proofs.Production.Acceptance.Quoted` joined the
     library — the one-line quoted-scalar scanner converses. -/
 -- +1 on 2026-11-18: `Proofs.Serialization.TraceOf.StreamBridge` (S3 slice (4) PR 17, item 527, the depth-0 pending node's T twin).
-def expectedClosure : Nat := 290  -- +1 on 2026-12-07: the consumer root `L4YAML.Api` (`Output.Json`, which it brings into the umbrella, was already in this closure); 289 was +1 on 2026-12-06: `Proofs.Serialization.TraceOf.ForbiddenFree` (item 574, `SForbiddenFree` and its algebra); 288 was +1 on 2026-12-03: `Proofs.Serialization.TraceOf.Converse` (item 563, the converse's skeleton); 287 was -1 on 2026-11-14: `Proofs.Scanner.StructDepth` deleted (items 446–452's unreached scanner facts; the owner's ruling)
+def expectedClosure : Nat := 291  -- +1 on 2026-12-19: `Proofs.Production.FlowKeyRight` (item 735); 290 was +1 on 2026-12-07: the consumer root `L4YAML.Api` (`Output.Json`, which it brings into the umbrella, was already in this closure); 289 was +1 on 2026-12-06: `Proofs.Serialization.TraceOf.ForbiddenFree` (item 574, `SForbiddenFree` and its algebra); 288 was +1 on 2026-12-03: `Proofs.Serialization.TraceOf.Converse` (item 563, the converse's skeleton); 287 was -1 on 2026-11-14: `Proofs.Scanner.StructDepth` deleted (items 446–452's unreached scanner facts; the owner's ruling)
 --  -- +1 on 2026-11-12: `Proofs.Serialization.TraceOf.ContentBridge` (S3 slice (4) PR 1, item 486); 286 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.FlowWalk` (S3 slice (3) PR 2a, item 466); 285 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.DocBridge` (S3 slice (2)); 283 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.LeafBridge` (S3 slice (1)); 282 was +1 on 2026-11-08: `Proofs.Scanner.StructDepth` ((γ1)); 281 was +1 on 2026-11-08: `Proofs.Scanner.TagShape` (S3 (a)); 280 was +1 on 2026-11-07: `Proofs.Scanner.DocStartLiveInv` (S3 (β2b)); 279 was +1 on 2026-11-07: `Proofs.Scanner.FlowSync` (S3 (β2a)); 278 was +1 `Proofs.Scanner.DocStartLive` (S3 (β1)); 277 was +3 on 2026-11-05: `Proofs.Scanner.ScannerDirectivesPresent`, `Proofs.Scanner.DirectiveRuns`,
   -- +1 on 2026-11-08: `Proofs.Serialization.TraceOf.FlowBridge` (S3 slice (3) first PR, item 464)
   -- `Proofs.Serialization.ScannerShape` (S3 (b)); 274 was +1 `Proofs.Serialization.ParseCheckFrom` (S5 slice 1)
@@ -388,8 +388,15 @@ def expectedCensus : String :=
 -- 2026-12-13 (item 642): T 41 → 44 — `flowKeyOpen_of_keyEntry`, `flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0`
 -- (StreamBridge) reach `flow_open_step` through `flowKeyOpen_of_entry`: the flow key's open off the frames' state.
 -- 2026-12-13 (item 649): T 44 → 45 — `flowKey_fold_step` (StreamBridge) calls `flow_fold_step`: the flow key's
--- fold from its open to its `:`.  Awaits the owner's approval.
-  "D=4 S=0 R=0 T=45 capstonesInT=2 rawElim=11"
+-- fold from its open to its `:`.  Approved by the owner (Nicolas, 2026-12-13, PR #506).
+-- 2026-12-14 (item 652): T 45 → 47 — `flowOpen_of_frames0` calls `flow_open_step`, `flowFrames_fold_step` calls
+-- `flow_fold_step` (StreamBridge): the flow node off the frames' state.  Awaits the owner's approval.
+-- 2026-12-14 (item 654): T 47 → 48 — `FramesFlowGap.framesGap` (StreamBridge) calls `flowOpen_of_frames0` and
+-- `flowFrames_fold_step`: the frames' flow state in the fold's adapter.  Awaits the owner's approval.
+-- 2026-12-14 (item 656): T 48 → 51 — `flowKeyOn_open` calls `flowKeyOpen_of_frames0` and `flowKeyStay_of_frames0`, `flowKeyOn_fold_s
+-- tep` calls `flowKey_fold_step` and `flow_fold_step`, `FramesKeyGap.framesFlowGap` calls both (StreamBridge):
+-- the key route joined to the frames' flow state.  Awaits the owner's approval.
+  "D=4 S=0 R=0 T=51 capstonesInT=2 rawElim=11"
 
 /-- The first ring: two in the library, two in the instruments that exhibit the
     defect.  `stream_anything` is item 236's free-maker and item 235 restates it;
@@ -439,12 +446,18 @@ def expectedTrans : List Name :=
    `L4YAML.Proofs.Serialization.TraceOf.Converse.parseYaml_of_gap,
    -- 2026-12-06 (item 569): the biconditional from `IffGap` calls `scan_trace_of_gap` in its forward direction.
    `L4YAML.Proofs.Serialization.TraceOf.Converse.parse_iff_grammar_of_gap,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.FramesFlowGap.framesGap,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.FramesKeyGap.framesFlowGap,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SDepth0.step,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowFrames_fold_step,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOn_fold_step,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOn_open,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_entry,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_frames0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_keyEntry,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyStay_of_frames0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKey_fold_step,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowOpen_of_frames0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_of_depth0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flow_open_step,

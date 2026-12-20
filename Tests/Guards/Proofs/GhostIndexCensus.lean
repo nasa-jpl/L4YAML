@@ -351,7 +351,7 @@ def expectedTally : List String :=
    "ParkFloor: surface=0 state=2 prop=4 scalar=4 snapshot=0 ghost=0 or=0",
    "ParkSlot: surface=0 state=2 prop=3 scalar=7 snapshot=0 ghost=0 or=1",
    "PendingNode: surface=3 state=1 prop=0 scalar=1 snapshot=0 ghost=0 or=0",
-   "PendingNodeF: surface=141 state=1 prop=302 scalar=69 snapshot=0 ghost=24 or=67",
+   "PendingNodeF: surface=141 state=1 prop=304 scalar=69 snapshot=0 ghost=24 or=67",  -- item 655: prop +2, the guard `ValueTail.openAt sc n = true` on `pendingProps.h_closeFEV` and `pendingBlockContent.h_closeFV` (a Bool read off the scanner state)
    "PropsKeyPack: surface=13 state=1 prop=14 scalar=7 snapshot=0 ghost=3 or=5",
    "PropsNodeRoute: surface=6 state=0 prop=1 scalar=1 snapshot=0 ghost=0 or=0",
    "PropsRideRoute: surface=7 state=0 prop=1 scalar=1 snapshot=0 ghost=0 or=0",

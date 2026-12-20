@@ -421,7 +421,8 @@ def expectedModuleTallyP : String :=
   -- Item 608: constants, decls +3 and READ +6, as `HypothesisReaderCensus` (the cover relays through `pendingProps.h_closeFEV` and `h_valFV`).
   -- Item 645: constants −3, decls −2, READ −2, as `HypothesisReaderCensus` (three lemmas move to `CouplingBridge.lean`).
   -- Item 644: RELAY +4, as `HypothesisReaderCensus` (the `\r` premise relayed to `advance_corr`).
-  "constants=1815 decls=1446 eta=616 FIELD=207 READ=1554 RELAY=2885 RETURN=197 UNUSED=27"
+  -- Item 655: constants +8, decls +7, READ +6, RELAY +15, as `HypothesisReaderCensus` (the `ValueTail` step lemmas).
+  "constants=1823 decls=1453 eta=616 FIELD=207 READ=1560 RELAY=2902 RETURN=195 UNUSED=27"
 
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
 -- `_ ∨ True` population — its sibling's move, under this peel.  Item 288: and

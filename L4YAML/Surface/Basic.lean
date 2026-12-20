@@ -234,6 +234,12 @@ the scanner/parser — the surface syntax just needs to recognize the shape. -/
 def UriEscapes (cs cs' : List Char) : Prop :=
   ∃ run, cs = run ++ cs' ∧ uriEscapesOk run = true
 
+/-- [89] c-tag-handle, read on the run between two positions: `!`, `!!`, or `!` ns-word-char+ `!`. -/
+def TagHandleRun (s₁ s₂ : SurfPos) : Prop :=
+  ∃ run : List Char, s₁.chars = run ++ s₂.chars ∧
+    (run = ['!'] ∨ run = ['!', '!'] ∨
+      ∃ w : List Char, w ≠ [] ∧ (∀ c ∈ w, isWordCharProp c) ∧ run = '!' :: (w ++ ['!']))
+
 /-- [82] l-directive, stated as the scanner reads it (`scanDirective`, item 367).
     `'%'` then the directive NAME (a maximal run of ns-chars, `collectDirectiveNameLoop`),
     then one of three bodies:
@@ -262,6 +268,7 @@ inductive SLDirective : SurfPos → SurfPos → Prop where
       GStar SSWhite ⟨rest, col + 4⟩ s₁ →
       GStar (GChar (fun c => isWordCharProp c ∨ c = '!')) s₁ s₂ →
       GNot (GChar (fun c => isWordCharProp c ∨ c = '!')) s₂ →
+      TagHandleRun s₁ s₂ →
       GStar SSWhite s₂ s₃ →
       GStar (GChar isUriCharProp) s₃ s₄ →
       SSLComments s₄ s' →

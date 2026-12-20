@@ -246,7 +246,7 @@ def expectedThread : String :=
 -- 2026-12-03 (item 558): thread 23 → 24 — `flow_open_step` consumes `accum_step_flow_pairK` and joins the thread.
 -- 2026-12-04 (item 561): thread 24 → 25, prodThread 28 → 29, shared 19 → 20 — `SDepth0.step` calls `scanNextToken_accum_step` and joins the thread.
 -- 2026-12-05 (item 566): thread 26 → 27 — `flow_open_of_depth0` calls `flow_open_step`.
-  "thread=32 prodThread=31 shared=22 capstones=2 rings=8"  -- item 639: +1, `flowKeyOpen_of_entry` calls `flow_open_step`; item 642: +3, its three callers off the frames; item 649: +1, `flowKey_fold_step` calls `flow_fold_step`
+  "thread=38 prodThread=35 shared=26 capstones=2 rings=8"  -- item 656: +3, `flowKeyOn_open` calls `flowKeyOpen_of_frames0` and `flowKeyStay_of_frames0`, `flowKeyOn_fold_step` calls `flowKey_fold_step` and `flow_fold_step`, `FramesKeyGap.framesFlowGap` calls both  -- item 654: +1, `FramesFlowGap.framesGap` calls `flowOpen_of_frames0` and `flowFrames_fold_step`  -- item 639: +1, `flowKeyOpen_of_entry` calls `flow_open_step`; item 642: +3, its three callers off the frames; item 649: +1, `flowKey_fold_step` calls `flow_fold_step`; item 652: +2 / +1 / +1, `flowOpen_of_frames0` calls `flow_open_step`, `flowFrames_fold_step` calls `flow_fold_step`
 -- 2026-12-06 (item 569): thread 26 → 27, prodThread 29 → 30, shared 20 → 21 — `parse_iff_grammar_of_gap` calls `scan_trace_of_gap` and joins the thread.
 
 /-- The first ring: the five library consumers item 238 named, and item 239's
@@ -266,7 +266,7 @@ def expectedRing1 : List Name :=
 -- 2026-11-14 (item 490): total 16 → 17 with the thread; `accum_step_content_pairK` carries no park.
 -- 2026-12-03 (item 555): total 19 → 22 and threadInT 19 → 22 with the thread (`flow_fold_step` and the fold's two lemmas).
 -- 2026-12-03 (item 558): total 23 → 24 with the thread (`flow_open_step`); withPark unmoved.
-def expectedDiscriminator : String := "withPark=3 covered=0 total=32"  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`; item 642: +3
+def expectedDiscriminator : String := "withPark=3 covered=0 total=38"  -- item 656: +3  -- item 654: +1, `FramesFlowGap.framesGap` calls `flowOpen_of_frames0` and `flowFrames_fold_step`  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`; item 642: +3; item 652: +2
 -- 2026-12-06 (item 569): total 26 → 27 and threadInT 26 → 27 with the thread (`parse_iff_grammar_of_gap`); withPark unmoved.
 
 /-- **The thread adds nothing to β.5's bill.**  Every declaration the weak
@@ -274,7 +274,7 @@ def expectedDiscriminator : String := "withPark=3 covered=0 total=32"  -- item 5
     twenty-six item 238 counted, so the choice of repair moves items between
     *restated* and *reproved* without moving the total. -/
 -- 2026-11-15 (item 520): threadInT 17 → 18 — `accum_step_flow_pairK` is on the thread and inside item 238's set.
-def expectedInT : String := "threadInT=32 outsideT=0"  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`  -- item 561: 24 → 25 (`SDepth0.step`); item 558: 23 → 24 with the thread (`flow_open_step`)  -- 2026-10-24 (B3): thread 20 → 15, see above; 2026-11-13 (item 489): 15 → 16 with the thread (`accum_step_content_pairB` is in T); 2026-11-14 (item 490): 16 → 17 (`accum_step_content_pairK` is in T)
+def expectedInT : String := "threadInT=38 outsideT=0"  -- item 656: +3  -- item 654: +1, `FramesFlowGap.framesGap` calls `flowOpen_of_frames0` and `flowFrames_fold_step`  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`  -- item 561: 24 → 25 (`SDepth0.step`); item 558: 23 → 24 with the thread (`flow_open_step`)  -- 2026-10-24 (B3): thread 20 → 15, see above; 2026-11-13 (item 489): 15 → 16 with the thread (`accum_step_content_pairB` is in T); 2026-11-14 (item 490): 16 → 17 (`accum_step_content_pairK` is in T)  -- item 652: +2
 
 /-- The walk's reading of the park's users — the upper bracket on what the
     `retire` repair breaks. -/

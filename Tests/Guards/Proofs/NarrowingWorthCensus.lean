@@ -301,7 +301,8 @@ def isSurfFace (env : Environment) (lhs : Expr) : MetaM Bool := do
 -- 2026-11-17 (item 520, review round 2): `flowOpen_stamp` / `flowOpen_marker` and the stamp / marker readers deleted with
 -- `KmSound`'s base-slot `∨ True` conjuncts.
 -- Item 604: faces 63 → 62 — `h_resV_land`'s first conjunct is its cover in all three openers (one face shape fewer).
-def expectedFaceTally : String := "binders=158 faces=62 heads=18"
+-- Item 655: faces 62 → 63 — the guarded value-line tail (`ValueTail.openAt … = true →`) is a new face shape.
+def expectedFaceTally : String := "binders=158 faces=63 heads=18"
 
 /-- The conclusion head of every left disjunct.  `FVAR 2` is `frameChainUnion`,
     whose face is schematic in `P` — the two rows no census of any kind can
@@ -555,8 +556,8 @@ def chainKeySet : Std.HashSet String :=
 -- Item 604: innerPairs 14 → 16, innerSplits 57 → 62 — `h_resV_land` at `colon_open_map` (2) and `question_open_map` (3) reads `inner`.
 def expectedWorthTally : String :=
   -- Item 608: innerPairs 16 → 17, innerSplits 62 → 63 — `accum_block_on_closeThenBlock.h_valFV` (see `expectedWorthLedger`).
-  "pairs=37 splits=109 sup=100 chainPairs=0 chainSplits=0 innerPairs=17 \
-innerSplits=63"
+  "pairs=37 splits=110 sup=100 chainPairs=0 chainSplits=0 innerPairs=17 \
+innerSplits=64"
 
 /-- The ledger, worth-first.  `chain` is §3's verdict — a narrowing here lands
     on another unconditional inhabitant; `inner` means the face carries a
@@ -596,8 +597,9 @@ def expectedWorthLedger : List String :=
    "splits=7 sup=1 inner h_closeF99 :: accum_content_on_pendingMapValue_indented#19",
    "splits=6 sup=1 inner h_closeFV_old :: accum_block_on_pendingBlock#31",
    "splits=5 sup=1 - h_seqF168 :: accum_content_on_pendingMapValue_indented#39",
+   -- Item 655: splits 4 → 5, the read that feeds `pendingProps.h_closeFEV`.
+   "splits=5 sup=1 inner h_closeFV108 :: accum_content_on_pendingMapValue_indented#21",
    "splits=4 sup=1 - h_kslotUp :: accum_block_on_pendingBlock#30",
-   "splits=4 sup=1 inner h_closeFV108 :: accum_content_on_pendingMapValue_indented#21",
    "splits=4 sup=1 inner h_closeFV_old :: accum_block_on_pendingBlockContent#38",
    "splits=3 sup=4 - h_cov :: indicator_open_map#28",
    "splits=3 sup=1 - h_kslot :: accum_block_on_pendingBlock#13",
@@ -646,7 +648,7 @@ def expectedWorthLedger : List String :=
 -- 2026-10-26 (item 370): splits 104 → 105 — the sibling `-` arm's split of `h_closeF_old`.
 -- 2026-10-28 (item 380, PR #146 review): splits 105 → 108, same cause; reach unchanged.
 -- 2026-11-02 (item 422): the five `h_outer` splits retired (see `expectedWorthLedger`).
-def expectedBranchReach : String := "branchPairs=37 stateReachable=1 splits=109 stateSplits=3"
+def expectedBranchReach : String := "branchPairs=37 stateReachable=1 splits=110 stateSplits=3"
 
 open Meta in
 run_cmd do
@@ -936,7 +938,8 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- 2026-12-13 (item 644): theorems 6735 → 6750 — the line-count lemmas, the `advance` helpers and the two flow-key lemmas of this item; the fifteen were not listed.
 -- 2026-12-13 (item 647): theorems 6750 → 7010 — not itemized; the item's own lemmas are a few dozen, so most of the 260 are
 -- generated (the matchers and equation lemmas of the proofs restated under the `[206]` premise) or came with the merged base.
-def expectedNoopTally : String := "theorems=7010 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+-- 2026-12-14 (item 655): theorems 7010 → 7018 — the seven `ValueTail` step lemmas and one generated.
+def expectedNoopTally : String := "theorems=7048 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries

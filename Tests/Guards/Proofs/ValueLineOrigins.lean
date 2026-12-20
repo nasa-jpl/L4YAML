@@ -851,20 +851,20 @@ def expectedRows : List String :=
    "mono #1 ctor:pendingBlockContent.h_key := relay/built pos=[ctor:pendingBlockContent.h_key] origins=[O5,O6,O7,O8,O9,O13,O14,O15,O16,O73] ⊢ some-held 1/10",
    "mono #1 ctor:pendingBlockContent.h_kslot := paid:chain/built pos=[ctor:pendingBlockContent.h_kslot] origins=[O5,O73] none=[stamp] ⊢ some-held 1/2",
    "mono #1 ctor:pendingBlockContent.h_kslotUp := paid:chain/built pos=[ctor:pendingBlockContent.h_kslotUp] origins=[O5,O73] none=[stamp] ⊢ some-held 1/2",
-   "mono #6 param:mono.h := relay/built pos=[ctor:pendingBlockContent.h_kslot] origins=[O5,O73] ⊢ some-held 1/2",
-   "mono #7 param:mono.h := relay/built pos=[ctor:pendingBlockContent.h_kslotUp] origins=[O5,O73] ⊢ some-held 1/2",
+   "mono #8 param:mono.h := relay/built pos=[ctor:pendingBlockContent.h_kslotUp] origins=[O5,O73] ⊢ some-held 1/2",
+   "mono #7 param:mono.h := relay/built pos=[ctor:pendingBlockContent.h_kslot] origins=[O5,O73] ⊢ some-held 1/2",
    "mono #1 ctor:pendingBlock.h_kslot := paid:chain/built pos=[ctor:pendingBlock.h_kslot] origins=[O5,O73] none=[stamp] ⊢ some-held 1/2",
    "mono #1 ctor:pendingBlock.h_kslotUp := paid:chain/built pos=[ctor:pendingBlock.h_kslotUp] origins=[O5,O73] none=[stamp] ⊢ some-held 1/2",
-   "mono #9 param:mono.h := relay/built pos=[ctor:pendingBlock.h_kslot] origins=[O5,O73] ⊢ some-held 1/2",
-   "mono #10 param:mono.h := relay/built pos=[ctor:pendingBlock.h_kslotUp] origins=[O5,O73] ⊢ some-held 1/2",
+   "mono #11 param:mono.h := relay/built pos=[ctor:pendingBlock.h_kslot] origins=[O5,O73] ⊢ some-held 1/2",
+   "mono #14 param:mono.h := relay/built pos=[ctor:pendingMapValue.h_expl] origins=[O5,O73] ⊢ some-held 1/2",
    "mono #1 ctor:pendingMapValue.h_ivl := alt/built pos=[ctor:pendingMapValue.h_ivl] origins=[O0,O1,O2,O3,O4,O5,O6,O7,O8,O9,O10,O11,O12,O13,O14,O15,O16,O17,O18,O19,O20,O21,O22,O23,O24,O27,O28,O29,O30,O31,O32,O35,O36,O37,O38,O39,O40,O41,O42,O43,O50,O51,O53,O54,O56,O58,O59,O60,O61,O62,O63,O64,O65,O72,O73] none=[stamp] ⊢ some-held 9/55",
    "mono #1 ctor:pendingMapValue.h_expl := alt/built pos=[ctor:pendingMapValue.h_expl] origins=[O5,O73] none=[stamp] ⊢ some-held 1/2",
    "mono #1 ctor:pendingMapValue.h_vslot := alt/built pos=[ctor:pendingMapValue.h_vslot] origins=[O0,O1,O2,O3,O4,O5,O6,O7,O8,O9,O10,O11,O12,O13,O14,O15,O16,O17,O18,O19,O20,O21,O22,O23,O24,O27,O28,O29,O30,O31,O32,O35,O36,O37,O38,O39,O40,O41,O42,O43,O50,O51,O53,O54,O57,O58,O59,O66,O67,O68,O69,O70,O71,O72,O73] none=[stamp] ⊢ some-held 9/55",
    "mono #1 ctor:pendingMapValue.h_kslot := paid:chain/built pos=[ctor:pendingMapValue.h_kslot] origins=[O5,O6,O7,O8,O9,O10,O11,O12,O13,O14,O15,O16,O17,O18,O19,O20,O21,O22,O23,O27,O28,O29,O30,O31,O32,O36,O37,O38,O39,O40,O41,O42,O50,O53,O58,O59,O72,O73] none=[stamp] ⊢ some-held 2/38",
    "mono #1 ctor:pendingMapValue.h_explUp := alt/built pos=[ctor:pendingMapValue.h_explUp] origins=[O5,O73] none=[stamp] ⊢ some-held 1/2",
-   "mono #12 param:mono.h := relay/built pos=[ctor:pendingMapValue.h_expl] origins=[O5,O73] ⊢ some-held 1/2",
-   "mono #13 param:mono.h := relay/built pos=[ctor:pendingMapValue.h_kslot] origins=[O5,O6,O7,O8,O9,O10,O11,O12,O13,O14,O15,O16,O17,O18,O19,O20,O21,O22,O23,O27,O28,O29,O30,O31,O32,O36,O37,O38,O39,O40,O41,O42,O50,O53,O58,O59,O72,O73] ⊢ some-held 2/38",
-   "mono #16 param:mono.h := relay/built pos=[ctor:pendingMapValue.h_explUp] origins=[O5,O73] ⊢ some-held 1/2",
+   "mono #12 param:mono.h := relay/built pos=[ctor:pendingBlock.h_kslotUp] origins=[O5,O73] ⊢ some-held 1/2",
+   "mono #15 param:mono.h := relay/built pos=[ctor:pendingMapValue.h_kslot] origins=[O5,O6,O7,O8,O9,O10,O11,O12,O13,O14,O15,O16,O17,O18,O19,O20,O21,O22,O23,O27,O28,O29,O30,O31,O32,O36,O37,O38,O39,O40,O41,O42,O50,O53,O58,O59,O72,O73] ⊢ some-held 2/38",
+   "mono #18 param:mono.h := relay/built pos=[ctor:pendingMapValue.h_explUp] origins=[O5,O73] ⊢ some-held 1/2",
    "accum_block_on_closeThenBlock #1 ctor:pendingBlock.h_kslot := alt/built pos=[param:accum_block_on_closeThenBlock.h_vslot] origins=[O5,O73] none=[absurd,fact,punt] ⊢ some-held 1/2",
    "accum_block_on_closeThenBlock #1 ctor:pendingBlock.h_kslotUp := alt/built pos=[param:accum_block_on_closeThenBlock.h_vslot] origins=[O5,O73] none=[absurd,punt,stamp] ⊢ some-held 1/2",
    "accum_block_on_closeThenBlock #1 param:indicator_open_map.h_explUp_chain := paid:chain/built pos=[param:accum_block_on_closeThenBlock.h_vslot] origins=[O5,O73] none=[stamp,punt] ⊢ some-held 1/2",
@@ -894,7 +894,7 @@ def expectedRows : List String :=
    "accum_block_on_pendingBlock #1 param:compact_open_map.h_chainUp := paid:chain/built pos=[param:accum_block_on_pendingBlock.h_kslotUp] origins=[O5,O73] none=[stamp] ⊢ some-held 1/2",
    "accum_block_on_pendingBlockContent #1 ctor:pendingBlock.h_kslot := paid:other/built pos=[param:accum_block_on_pendingBlockContent.h_kslot] origins=[O5,O73] none=[fact,stamp] ⊢ some-held 1/2",
    "accum_block_on_pendingBlockContent #1 ctor:pendingBlock.h_kslotUp := paid:chain/built pos=[param:accum_block_on_pendingBlockContent.h_kslotUp] origins=[O5,O73] none=[stamp] ⊢ some-held 1/2",
-   "accum_block_on_pendingBlockContent #1 param:accum_block_on_closeThenBlock.h_vpack := paid:frames/built pos=[] origins=[O2] none=[stamp] ⊢ none-held 0/1",
+   "accum_block_on_pendingBlockContent #1 param:accum_block_on_closeThenBlock.h_vpack := paid:other/built pos=[] origins=[O2] none=[stamp] ⊢ none-held 0/1",
    "accum_block_on_pendingBlockContent #1 param:colon_open_map_explicit.hvp := paid:chain/built pos=[param:accum_block_on_pendingBlockContent.h_kslot,param:accum_block_on_pendingBlockContent.h_kslotUp] origins=[O5,O73] none=[stamp] ⊢ some-held 1/2",
    "accum_block_on_pendingBlockContent #1 param:colon_fires_implicit_key.h_key := relay/built pos=[param:accum_block_on_pendingBlockContent.h_key] origins=[O5,O6,O7,O8,O9,O13,O14,O15,O16,O73] ⊢ some-held 1/10",
    "accum_block_on_pendingContent #1 param:colon_fires_implicit_key.h_key := relay/built pos=[param:accum_block_on_pendingContent.h_key] origins=[O5,O6,O7,O8,O9,O10,O11,O12,O13,O14,O15,O16,O17,O18,O19,O20,O21,O22,O23,O27,O28,O29,O30,O31,O32,O36,O37,O38,O39,O40,O41,O42,O50,O53,O58,O59,O72,O73] ⊢ some-held 2/38",
@@ -1279,7 +1279,8 @@ def expectedLine : String :=
   -- Item 608: lets 835 → 836, lapps 1316 → 1324, alts 5958 → 5971, nodes 14539 → 14541, liteNodes 713708 → 716862 — the cover relays through `pendingProps.h_closeFEV` and `h_valFV`; no origin row moved.
   -- Item 644: lets 842 → 844, alts 5972 → 5976, liteNodes 717852 → 718039 — term size only: the `\r` premise of `advance_corr` paid in `StreamAccum.lean`'s proofs. No origin row moved.
   -- 2026-12-13 (item 647): positions +1 (`ExplValueLine.mono.h`), rows +29 (24 in `PendingNodeF.mono`, 5 dead `mono.h` relays), origins +4 (all `concl:mono`).
-  "positions=53 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=224 ctorRows=119 paramRows=105 packagedRows=32 punt=4 stamp=38 built=182 origins=74 originRows=38 route=12 frames=29 tail=15 other=0 concl=12 invariant=6 heldOrigins=15 allHeld=2 someHeld=146 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=5 unbornPos=0 rounds=4 follows=447 lets=891 lapps=1484 alts=6141 nodes=18651 liteNodes=747633"
+  -- 2026-12-17 (item 707): term size only — liteNodes 751699 → 751710: `initial_stream_and_prefix` concludes one `[202]`, `seed_accum` wraps it. No origin row moved.
+  "positions=53 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=224 ctorRows=119 paramRows=105 packagedRows=32 punt=4 stamp=38 built=182 origins=74 originRows=38 route=12 frames=29 tail=15 other=0 concl=12 invariant=6 heldOrigins=15 allHeld=2 someHeld=146 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=5 unbornPos=0 rounds=4 follows=447 lets=896 lapps=1519 alts=6146 nodes=18744 liteNodes=751710"
 
 /-! ## §4 The reading -/
 

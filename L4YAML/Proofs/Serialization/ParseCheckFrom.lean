@@ -61,8 +61,10 @@ def declareAll (env : Env) : List String → Env
 
 /-- One token's effect on the checker state; `none` is a failed guard. -/
 def stepTok (s : CS) : YamlToken → Option CS
-  | .tagDirective h _ => some (if isNamedHandle h then (s.1, h :: s.2) else s)
-  | .documentStart => some (declareAll s.1.reset s.2.reverse, [])
+  | .tagDirective h _ => some (s.1, h :: s.2)
+  | .documentStart =>
+    if checkFrom s.1.reset (s.2.reverse.map .declareTag) then some (declareAll s.1.reset s.2.reverse, [])
+    else none
   | .documentEnd => some (s.1.reset, s.2)
   | .anchor n => some ({ s.1 with anchors := n :: s.1.anchors }, s.2)
   | .alias n => if AliasAllowed s.1 n then some s else none
@@ -82,27 +84,32 @@ lemma runToks_append (l₁ l₂ : List (Positioned YamlToken)) (s : CS) :
     cases stepTok s t.val <;> simp [ih]
 
 lemma checkFrom_declareTags (env : Env) (hs : List String) (rest : List Event) :
-    checkFrom env (hs.map .declareTag ++ rest) = checkFrom (declareAll env hs) rest := by
+    checkFrom env (hs.map .declareTag ++ rest) =
+      (checkFrom env (hs.map .declareTag) && checkFrom (declareAll env hs) rest) := by
   induction hs generalizing env with
-  | nil => rfl
-  | cons h hs ih => simp only [List.map_cons, List.cons_append, checkFrom, declareAll, ih]
+  | nil => simp [checkFrom, declareAll]
+  | cons h hs ih =>
+    by_cases hd : TagHandleDeclared env h <;> simp [checkFrom, declareAll, hd, ih]
 
 /-- `checkFrom` over the token trace IS the state machine: capstone 7.7 via S5. -/
 lemma checkFrom_go_iff (l : List (Positioned YamlToken)) (env : Env) (pending : List String) :
-    checkFrom env (go l pending) = true ↔ (runToks l (env, pending)).isSome = true := by
+    checkFrom env (go l pending) = true ↔
+      ∃ s, runToks l (env, pending) = some s ∧ checkFrom s.1 (s.2.reverse.map .declareTag) = true := by
   induction l generalizing env pending with
-  | nil =>
-    simp only [go, runToks, Option.isSome_some, iff_true]
-    rw [← List.append_nil (pending.reverse.map _), checkFrom_declareTags]; rfl
+  | nil => simp [go, runToks]
   | cons t l ih =>
     obtain ⟨_, v, _⟩ := t
     cases v
     case tagDirective h p =>
       simp only [go, runToks, stepTok]
-      split <;> simp [ih]
+      simp [ih]
     case documentStart =>
-      simp only [go, runToks, stepTok, checkFrom, checkFrom_declareTags, Option.bind_some]
-      exact ih _ _
+      simp only [go, runToks, stepTok, checkFrom]
+      rw [checkFrom_declareTags env.reset pending.reverse (go l [])]
+      cases hc : checkFrom env.reset (pending.reverse.map .declareTag)
+      · simp
+      · simp only [↓reduceIte, Bool.true_and, Option.bind_some]
+        exact ih _ _
     case documentEnd => simpa [go, tokenEvent, runToks, stepTok, checkFrom] using ih env.reset pending
     case anchor n => simpa [go, tokenEvent, runToks, stepTok, checkFrom] using ih _ pending
     case alias n =>
@@ -192,20 +199,22 @@ def DirectivesClosed (ts : Toks) : Prop :=
     isDirectiveTok (tok ts (i + 1)) = true ∨ tok ts (i + 1) = some .documentStart
 
 /-- The parser's tables sit below the checker's `Env`: every declared anchor is
-in `env.anchors`, every NAMED registered handle is in `env.tagHandles`. -/
+in `env.anchors`, every NAMED registered handle is in `env.tagHandles`; no `%TAG` handle is pending
+(the parser is past the directive run). -/
 def Rel (ps : ParseState) (s : CS) : Prop :=
   (∀ n, n ∈ ps.declaredAnchors → n ∈ s.1.anchors) ∧
-  (∀ h, isNamedHandle h = true → (∃ p ∈ ps.tagHandles, p.1 = h) → h ∈ s.1.tagHandles)
+  (∀ h, isNamedHandle h = true → (∃ p ∈ ps.tagHandles, p.1 = h) → h ∈ s.1.tagHandles) ∧
+  s.2 = []
 
 lemma Rel.of_eq {ps ps' : ParseState} {s : CS} (h : Rel ps s)
     (hd : ps'.declaredAnchors = ps.declaredAnchors) (ht : ps'.tagHandles = ps.tagHandles) :
     Rel ps' s :=
-  ⟨fun n hn => h.1 n (hd ▸ hn), fun hh hn hp => h.2 hh hn (ht ▸ hp)⟩
+  ⟨fun n hn => h.1 n (hd ▸ hn), fun hh hn hp => h.2.1 hh hn (ht ▸ hp), h.2.2⟩
 
 lemma Rel.mono {ps : ParseState} {s s' : CS} (h : Rel ps s)
     (ha : ∀ n, n ∈ s.1.anchors → n ∈ s'.1.anchors)
-    (ht : ∀ n, n ∈ s.1.tagHandles → n ∈ s'.1.tagHandles) : Rel ps s' :=
-  ⟨fun n hn => ha n (h.1 n hn), fun hh hn hp => ht hh (h.2 hh hn hp)⟩
+    (ht : ∀ n, n ∈ s.1.tagHandles → n ∈ s'.1.tagHandles) (hp : s'.2 = s.2) : Rel ps s' :=
+  ⟨fun n hn => ha n (h.1 n hn), fun hh hn hp' => ht hh (h.2.1 hh hn hp'), hp.trans h.2.2⟩
 
 /-- `CF ps ps'`: the segment a call consumed passes the checker from any state
 its entry sits below, and its exit sits below the result. -/
@@ -289,11 +298,11 @@ def CFA (ps ps' : ParseState) (names : List String) : Prop :=
     ∃ s' : CS, runToks (seg ps.tokens ps.pos ps'.pos) s = some s' ∧
       (∀ n, n ∈ s.1.anchors → n ∈ s'.1.anchors) ∧
       (∀ h, h ∈ s.1.tagHandles → h ∈ s'.1.tagHandles) ∧
-      (∀ n, n ∈ names → n ∈ s'.1.anchors))
+      (∀ n, n ∈ names → n ∈ s'.1.anchors) ∧ s'.2 = s.2)
 
 lemma CFA.refl (ps : ParseState) : CFA ps ps [] :=
   ⟨rfl, Nat.le_refl _, rfl, rfl, id,
-   fun _ s _ => ⟨s, by simp [runToks], fun _ h => h, fun _ h => h, fun _ h => by simp at h⟩⟩
+   fun _ s _ => ⟨s, by simp [runToks], fun _ h => h, fun _ h => h, fun _ h => by simp at h, rfl⟩⟩
 
 lemma CFA.trans {ps1 ps2 ps3 : ParseState} {l1 l2 : List String}
     (h12 : CFA ps1 ps2 l1) (h23 : CFA ps2 ps3 l2) : CFA ps1 ps3 (l1 ++ l2) := by
@@ -302,10 +311,10 @@ lemma CFA.trans {ps1 ps2 ps3 : ParseState} {l1 l2 : List String}
   refine ⟨t23.trans t12, Nat.le_trans p12 p23, g23.trans g12, d23.trans d12, fun h => ?_,
     fun hsh s hs => ?_⟩
   · have := z23 (by rw [t12]; exact z12 h); rwa [t12] at this
-  · obtain ⟨s2, hr2, a2, h2, n2⟩ := r12 hsh s hs
-    have hs2 : Rel ps2 s2 := (hs.of_eq d12 g12).mono a2 h2
-    obtain ⟨s3, hr3, a3, h3, n3⟩ := r23 (by rw [t12]; exact hsh) s2 hs2
-    refine ⟨s3, ?_, fun n hn => a3 n (a2 n hn), fun n hn => h3 n (h2 n hn), fun n hn => ?_⟩
+  · obtain ⟨s2, hr2, a2, h2, n2, q2⟩ := r12 hsh s hs
+    have hs2 : Rel ps2 s2 := (hs.of_eq d12 g12).mono a2 h2 q2
+    obtain ⟨s3, hr3, a3, h3, n3, q3⟩ := r23 (by rw [t12]; exact hsh) s2 hs2
+    refine ⟨s3, ?_, fun n hn => a3 n (a2 n hn), fun n hn => h3 n (h2 n hn), fun n hn => ?_, q3.trans q2⟩
     · rw [seg_append ps1.tokens p12 p23, runToks_append, hr2, Option.bind_some]
       rw [t12] at hr3; exact hr3
     · rcases List.mem_append.mp hn with hn | hn
@@ -317,7 +326,7 @@ lemma CFA.anchor {ps : ParseState} {n : String} (h : ps.peek? = some (.anchor n)
   obtain ⟨p, hp, hv⟩ := peek_some h
   have hlt := pos_lt_of_peek h
   refine ⟨rfl, by simp [ParseState.advance], rfl, rfl, fun _ => by simp [ParseState.advance]; omega,
-    fun _ s _ => ⟨({ s.1 with anchors := n :: s.1.anchors }, s.2), ?_, ?_, ?_, ?_⟩⟩
+    fun _ s _ => ⟨({ s.1 with anchors := n :: s.1.anchors }, s.2), ?_, ?_, ?_, ?_, rfl⟩⟩
   · simp only [ParseState.advance]
     rw [seg_one ps.tokens hp]; simp [runToks, hv, stepTok]
   · intro m hm; exact List.mem_cons_of_mem _ hm
@@ -331,7 +340,7 @@ lemma CFA.tag {ps : ParseState} {h suf : String} (hpk : ps.peek? = some (.tag h 
   obtain ⟨p, hp, hv⟩ := peek_some hpk
   have hlt := pos_lt_of_peek hpk
   refine ⟨rfl, by simp [ParseState.advance], rfl, rfl, fun _ => by simp [ParseState.advance]; omega,
-    fun hsh s hs => ⟨s, ?_, fun _ h => h, fun _ h => h, fun _ h => by simp at h⟩⟩
+    fun hsh s hs => ⟨s, ?_, fun _ h => h, fun _ h => h, fun _ h => by simp at h, rfl⟩⟩
   simp only [ParseState.advance]
   rw [seg_one ps.tokens hp]
   simp only [runToks, hv, stepTok]
@@ -345,7 +354,7 @@ lemma CFA.tag {ps : ParseState} {h suf : String} (hpk : ps.peek? = some (.tag h 
       · exact Or.inl (Or.inr (Or.inr h2))
       · rcases hsh p (mem_of_getElem? hp) h suf hv with hb | hn
         · exact Or.inl hb
-        · exact Or.inr (hs.2 h hn ⟨ps.tagHandles[i], Array.getElem_mem hi, hq'⟩)
+        · exact Or.inr (hs.2.1 h hn ⟨ps.tagHandles[i], Array.getElem_mem hi, hq'⟩)
     simp [hh, hallowed]
 
 lemma CFA.declareOpt {ps ps' : ParseState} {names : List String} {o : Option String}
@@ -355,13 +364,13 @@ lemma CFA.declareOpt {ps ps' : ParseState} {names : List String} {o : Option Str
   cases o with
   | none =>
     refine ⟨t, p, g, z, fun hsh s hs => ?_⟩
-    obtain ⟨s', hr, a, hh, -⟩ := r hsh s hs
-    exact ⟨s', hr, (hs.of_eq d g).mono a hh⟩
+    obtain ⟨s', hr, a, hh, -, hq⟩ := r hsh s hs
+    exact ⟨s', hr, (hs.of_eq d g).mono a hh hq⟩
   | some n =>
     refine ⟨t, by simpa [ParseState.declareAnchor] using p, g, by simpa [ParseState.declareAnchor] using z,
       fun hsh s hs => ?_⟩
-    obtain ⟨s', hr, a, hh, hn⟩ := r hsh s hs
-    refine ⟨s', by simpa [ParseState.declareAnchor] using hr, ?_, ?_⟩
+    obtain ⟨s', hr, a, hh, hn, hq⟩ := r hsh s hs
+    refine ⟨s', by simpa [ParseState.declareAnchor] using hr, ?_, ?_, hq.trans hs.2.2⟩
     · intro m hm
       simp only [ParseState.declareAnchorOpt_some, ParseState.declareAnchor, Array.mem_push, d] at hm
       rcases hm with hm | hm
@@ -369,7 +378,7 @@ lemma CFA.declareOpt {ps ps' : ParseState} {names : List String} {o : Option Str
       · subst hm; exact hn _ (ho _ rfl)
     · intro hh' hnm hp
       simp only [ParseState.declareAnchorOpt_some, ParseState.declareAnchor_tagHandles, g] at hp
-      exact hh hh' (hs.2 hh' hnm hp)
+      exact hh hh' (hs.2.1 hh' hnm hp)
 
 
 lemma parserTagGuard_of_builtin (ps : ParseState) (h : String)
@@ -1741,23 +1750,13 @@ lemma dirLoop (l : List Nat) (ps : ParseState) (dirs : Array Directive)
             · exact absurd hm (by simp)
           · exact Or.inr hm
         · simp only [stepTok, Option.bind_some]
-          split
-          · rename_i hnamed
-            obtain ⟨pending', hr, hsub, hdirs⟩ := r env (hd :: pending)
-            refine ⟨pending', hr, fun x hx => hsub x (List.mem_cons_of_mem _ hx), fun hd' pre' hm => ?_⟩
-            rcases hdirs hd' pre' hm with hm | hm
-            · rcases hdirs₂ hd' pre' hm with hm | hm
-              · exact Or.inl hm
-              · cases hm; exact Or.inr (fun _ => hsub _ List.mem_cons_self)
-            · exact Or.inr hm
-          · rename_i hnamed
-            obtain ⟨pending', hr, hsub, hdirs⟩ := r env pending
-            refine ⟨pending', hr, hsub, fun hd' pre' hm => ?_⟩
-            rcases hdirs hd' pre' hm with hm | hm
-            · rcases hdirs₂ hd' pre' hm with hm | hm
-              · exact Or.inl hm
-              · cases hm; exact Or.inr (fun h => absurd h hnamed)
-            · exact Or.inr hm
+          obtain ⟨pending', hr, hsub, hdirs⟩ := r env (hd :: pending)
+          refine ⟨pending', hr, fun x hx => hsub x (List.mem_cons_of_mem _ hx), fun hd' pre' hm => ?_⟩
+          rcases hdirs hd' pre' hm with hm | hm
+          · rcases hdirs₂ hd' pre' hm with hm | hm
+            · exact Or.inl hm
+            · cases hm; exact Or.inr (fun _ => hsub _ List.mem_cons_self)
+          · exact Or.inr hm
     cases hpk : ps.peek? with
     | none =>
       simp only [dirBody, hpk, pure, bind] at h
@@ -1788,6 +1787,54 @@ lemma dirLoop (l : List Nat) (ps : ParseState) (dirs : Array Directive)
           Or.inl ⟨rfl, rfl, Or.inr (by rw [← peek_eq_tok, hpk]; rfl)⟩,
           fun env pending => ⟨pending, by simp [runToks], fun _ h => h, fun _ _ h => Or.inl h⟩⟩
 
+/-- The directive run's pending handles are exactly the parser's `%TAG` handles, in order. -/
+lemma dirLoop_pending (l : List Nat) (ps : ParseState) (dirs : Array Directive)
+    (ps' : ParseState) (dirs' : Array Directive)
+    (h : (forIn l (ps, dirs) dirBody : Id _) = (ps', dirs'))
+    (env : Env) (pending pending' : List String)
+    (hr : runToks (seg ps.tokens ps.pos ps'.pos) (env, pending) = some (env, pending'))
+    (hp : (TagDirectiveHandles dirs).reverse = pending) :
+    (TagDirectiveHandles dirs').reverse = pending' := by
+  induction l generalizing ps dirs pending with
+  | nil =>
+    simp only [List.forIn_nil, pure] at h
+    obtain ⟨rfl, rfl⟩ := h
+    simp only [seg_self, runToks, Option.some.injEq, Prod.mk.injEq, true_and] at hr
+    exact hp.trans hr
+  | cons a l ih =>
+    rw [List.forIn_cons] at h
+    have hstep : ∀ t, ps.peek? = some t → ∀ (dirs₂ : Array Directive) (pending₂ : List String),
+        stepTok (env, pending) t = some (env, pending₂) →
+        (TagDirectiveHandles dirs₂).reverse = pending₂ →
+        (forIn l (ps.advance, dirs₂) dirBody : Id _) = (ps', dirs') →
+        (TagDirectiveHandles dirs').reverse = pending' := by
+      intro t hpk dirs₂ pending₂ hst hp₂ h
+      obtain ⟨p, hpp, hv⟩ := peek_some hpk
+      obtain ⟨-, p1, -⟩ := dirLoop l ps.advance dirs₂ ps' dirs' h
+      simp only [ParseState.advance] at p1
+      rw [seg_append _ (Nat.le_succ _) p1, runToks_append, seg_one ps.tokens hpp] at hr
+      simp only [runToks, hv, hst, Option.bind_some] at hr
+      exact ih ps.advance dirs₂ h pending₂ hr hp₂
+    cases hpk : ps.peek? with
+    | none =>
+      simp only [dirBody, hpk, pure, bind] at h
+      obtain ⟨rfl, rfl⟩ := h
+      simp only [seg_self, runToks, Option.some.injEq, Prod.mk.injEq, true_and] at hr
+      exact hp.trans hr
+    | some t =>
+      cases t
+      case versionDirective major minor =>
+        simp only [dirBody, hpk, pure, bind] at h
+        exact hstep _ hpk _ pending rfl (by simpa [TagDirectiveHandles] using hp) h
+      case tagDirective hd pre =>
+        simp only [dirBody, hpk, pure, bind] at h
+        exact hstep _ hpk _ (hd :: pending) rfl (by simp [TagDirectiveHandles, ← hp]) h
+      all_goals
+        simp only [dirBody, hpk, pure, bind] at h
+        obtain ⟨rfl, rfl⟩ := h
+        simp only [seg_self, runToks, Option.some.injEq, Prod.mk.injEq, true_and] at hr
+        exact hp.trans hr
+
 lemma parseDirectives_cf (ps : ParseState) (dirs : Array Directive) (ps' : ParseState)
     (h : parseDirectives ps = (dirs, ps')) (hsz : ps.pos ≤ ps.tokens.size) :
     ps'.tokens = ps.tokens ∧ ps.pos ≤ ps'.pos ∧ ps'.pos ≤ ps.tokens.size ∧
@@ -1796,7 +1843,8 @@ lemma parseDirectives_cf (ps : ParseState) (dirs : Array Directive) (ps' : Parse
     ((ps'.pos = ps.pos ∧ dirs = #[] ∧ isDirectiveTok (tok ps.tokens ps.pos) = false) ∨
       (ps.pos < ps'.pos ∧ isDirectiveTok (tok ps.tokens (ps'.pos - 1)) = true)) ∧
     ∀ env pending, ∃ pending', runToks (seg ps.tokens ps.pos ps'.pos) (env, pending) = some (env, pending') ∧
-      (∀ hd pre, Directive.tag hd pre ∈ dirs → isNamedHandle hd = true → hd ∈ pending') := by
+      (∀ hd pre, Directive.tag hd pre ∈ dirs → isNamedHandle hd = true → hd ∈ pending') ∧
+      (pending = [] → (TagDirectiveHandles dirs).reverse = pending') := by
   unfold parseDirectives at h
   simp only [Id.run, Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
     Nat.add_sub_cancel, Nat.div_one] at h
@@ -1821,7 +1869,8 @@ lemma parseDirectives_cf (ps : ParseState) (dirs : Array Directive) (ps' : Parse
       · exact hl
     · exact Or.inr h2
   · obtain ⟨pending', hr, -, hdirs⟩ := r env pending
-    refine ⟨pending', hr, fun hd pre hm hn => ?_⟩
+    refine ⟨pending', hr, fun hd pre hm hn => ?_, fun hp =>
+      dirLoop_pending _ ps #[] ps' dirs h' env pending pending' hr (by simp [TagDirectiveHandles, hp])⟩
     rcases hdirs hd pre hm with hm | hm
     · simp at hm
     · exact hm hn
@@ -1867,6 +1916,19 @@ lemma tryConsume_of_peek (ps : ParseState) (t : YamlToken) (h : ps.peek? = some 
     ps.tryConsume t = (true, ps.advance) := by
   unfold ParseState.tryConsume; rw [h]; simp
 
+/-- Distinct handles, none declared yet, pass the checker's one-declaration-per-handle guard. -/
+lemma checkFrom_declare_nodup (env : Env) (l : List String) (hn : l.Nodup)
+    (hd : ∀ x ∈ l, x ∉ env.tagHandles) : checkFrom env (l.map .declareTag) = true := by
+  induction l generalizing env with
+  | nil => rfl
+  | cons h hs ih =>
+    have hnd : ¬ TagHandleDeclared env h := hd h List.mem_cons_self
+    simp only [List.map_cons, checkFrom, hnd, ↓reduceDIte]
+    refine ih _ (List.nodup_cons.mp hn).2 (fun x hx hm => ?_)
+    rcases List.mem_cons.mp hm with rfl | hm
+    · exact (List.nodup_cons.mp hn).1 hx
+    · exact hd x (List.mem_cons_of_mem _ hx) hm
+
 /-- The document prefix (directives, `---`): the checker's `declareTag` events
 are exactly the named `%TAG` handles the parser registers, flushed at `---`.
 Capstone 7.7 via S5. -/
@@ -1878,7 +1940,7 @@ lemma prepareDocumentState_cf (ps : ParseState) (dirs : Array Directive) (ps' : 
     ps'.declaredAnchors = #[] ∧
     (ps'.pos = ps.pos → emptyFollowerTok (tok ps.tokens ps.pos) = true →
       isDirectiveTok (tok ps.tokens ps.pos) = false ∧ tok ps.tokens ps.pos ≠ some .documentStart) ∧
-    ∀ s : CS, ∃ s', runToks (seg ps.tokens ps.pos ps'.pos) s = some s' ∧ Rel ps' s' := by
+    ∀ s : CS, s.2 = [] → ∃ s', runToks (seg ps.tokens ps.pos ps'.pos) s = some s' ∧ Rel ps' s' := by
   have hu : TagDirectivesUnique (parseDirectives ps).1 := by
     by_cases hu : TagDirectivesUnique (parseDirectives ps).1
     · exact hu
@@ -1893,6 +1955,7 @@ lemma prepareDocumentState_cf (ps : ParseState) (dirs : Array Directive) (ps' : 
   generalize hpd : parseDirectives ps = pr at h
   obtain ⟨dirs₀, ps_d⟩ := pr
   obtain ⟨t_d, p1, p2, d_d, nd, lst, r⟩ := parseDirectives_cf ps dirs₀ ps_d hpd hsz
+  have hu' : (TagDirectiveHandles dirs₀).Nodup := by simpa [TagDirectivesUnique, hpd] using hu
   try dsimp only at h
   generalize htc : ParseState.tryConsume _ YamlToken.documentStart = tc at h
   obtain ⟨b, ps_t⟩ := tc
@@ -1927,11 +1990,11 @@ lemma prepareDocumentState_cf (ps : ParseState) (dirs : Array Directive) (ps' : 
         ps'.declaredAnchors = #[] ∧
         (ps'.pos = ps.pos → emptyFollowerTok (tok ps.tokens ps.pos) = true →
           isDirectiveTok (tok ps.tokens ps.pos) = false ∧ tok ps.tokens ps.pos ≠ some .documentStart) ∧
-        ∀ s : CS, ∃ s', runToks (seg ps.tokens ps.pos ps'.pos) s = some s' ∧ Rel ps' s' := by
+        ∀ s : CS, s.2 = [] → ∃ s', runToks (seg ps.tokens ps.pos ps'.pos) s = some s' ∧ Rel ps' s' := by
       intro dirs' ps'' heq h1 h2
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
       subst h2
-      refine ⟨t_d, p1, p2, by simpa using d_d.trans hdecl, fun hpos _ => ?_, fun s => ?_⟩
+      refine ⟨t_d, p1, p2, by simpa using d_d.trans hdecl, fun hpos _ => ?_, fun s hs0 => ?_⟩
       · have hpos' : ps_d.pos = ps.pos := hpos
         refine ⟨?_, ?_⟩
         · rcases lst with ⟨-, -, hd⟩ | ⟨hlt, -⟩
@@ -1941,10 +2004,11 @@ lemma prepareDocumentState_cf (ps : ParseState) (dirs : Array Directive) (ps' : 
           rw [peek_eq_tok]
           show tok ps_d.tokens ps_d.pos = some .documentStart
           rw [t_d, hpos']; exact hds
-      · obtain ⟨pending', hr, -⟩ := r s.1 s.2
-        refine ⟨(s.1, pending'), hr, fun n hn => ?_, fun hd _ hp => ?_⟩
+      · obtain ⟨pending', hr, -, hex⟩ := r s.1 s.2
+        refine ⟨(s.1, pending'), hr, fun n hn => ?_, fun hd _ hp => ?_, ?_⟩
         · simp [d_d, hdecl] at hn
         · obtain ⟨q, hq, -⟩ := hp; simp at hq
+        · simpa [TagDirectiveHandles] using (hex hs0).symm
     split at h
     all_goals (first | contradiction | (split at h <;> first | contradiction | skip) | skip)
     all_goals (first | contradiction | (split at h <;> first | contradiction | skip) | skip)
@@ -1960,18 +2024,21 @@ lemma prepareDocumentState_cf (ps : ParseState) (dirs : Array Directive) (ps' : 
         ps'.declaredAnchors = #[] ∧
         (ps'.pos = ps.pos → emptyFollowerTok (tok ps.tokens ps.pos) = true →
           isDirectiveTok (tok ps.tokens ps.pos) = false ∧ tok ps.tokens ps.pos ≠ some .documentStart) ∧
-        ∀ s : CS, ∃ s', runToks (seg ps.tokens ps.pos ps'.pos) s = some s' ∧ Rel ps' s' := by
+        ∀ s : CS, s.2 = [] → ∃ s', runToks (seg ps.tokens ps.pos ps'.pos) s = some s' ∧ Rel ps' s' := by
       intro dirs' ps'' heq h1 h2
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
       subst h2
       simp only [ParseState.advance]
-      refine ⟨t_d, by omega, by omega, by simpa using d_d.trans hdecl, fun hpos => by omega, fun s => ?_⟩
-      obtain ⟨pending', hr, hdirs⟩ := r s.1 s.2
+      refine ⟨t_d, by omega, by omega, by simpa using d_d.trans hdecl, fun hpos => by omega, fun s hs0 => ?_⟩
+      obtain ⟨pending', hr, hdirs, hex⟩ := r s.1 s.2
       obtain ⟨q, hq, hv⟩ := peek_some hpkT
       simp only [t_d] at hq hv
-      refine ⟨(declareAll s.1.reset pending'.reverse, []), ?_, fun n hn => ?_, fun hd hn hp => ?_⟩
+      refine ⟨(declareAll s.1.reset pending'.reverse, []), ?_, fun n hn => ?_, fun hd hn hp => ?_, rfl⟩
       · rw [seg_append _ p1 (Nat.le_succ _), runToks_append, hr, seg_one _ hq]
-        simp [runToks, hv, stepTok]
+        have hck : checkFrom s.1.reset (List.map Event.declareTag pending').reverse = true := by
+          rw [← List.map_reverse, ← hex hs0, List.reverse_reverse]
+          exact checkFrom_declare_nodup _ _ hu' (fun x _ hm => by simp [Env.reset] at hm)
+        simp [runToks, hv, stepTok, hck]
       · simp [d_d, hdecl] at hn
       · obtain ⟨q', hq', rfl⟩ := hp
         exact mem_declareAll _ _ _ (List.mem_reverse.mpr (hdirs _ _ (hmemTH q' hq') hn))
@@ -1989,7 +2056,7 @@ lemma parseDocument_cf (ps : ParseState) (doc : YamlDocument) (ps' : ParseState)
     (hdecl : ps.declaredAnchors = #[]) :
     ps'.tokens = ps.tokens ∧ ps.pos ≤ ps'.pos ∧ ps'.pos ≤ ps.tokens.size ∧
     (ps'.pos = ps.pos → DeadAt ps.tokens ps.pos) ∧
-    ∀ s : CS, ∃ s', runToks (seg ps.tokens ps.pos ps'.pos) s = some s' := by
+    ∀ s : CS, s.2 = [] → ∃ s', runToks (seg ps.tokens ps.pos ps'.pos) s = some s' ∧ s'.2 = [] := by
   unfold parseDocument at h
   simp only [bind, Except.bind] at h
   split at h
@@ -2002,11 +2069,11 @@ lemma parseDocument_cf (ps : ParseState) (doc : YamlDocument) (ps' : ParseState)
     have hempty : ∀ (hpk : deadTok ps_p.peek? = true), ps' = ps_p →
         ps'.tokens = ps.tokens ∧ ps.pos ≤ ps'.pos ∧ ps'.pos ≤ ps.tokens.size ∧
         (ps'.pos = ps.pos → DeadAt ps.tokens ps.pos) ∧
-        ∀ s : CS, ∃ s', runToks (seg ps.tokens ps.pos ps'.pos) s = some s' := by
+        ∀ s : CS, s.2 = [] → ∃ s', runToks (seg ps.tokens ps.pos ps'.pos) s = some s' ∧ s'.2 = [] := by
       intro hpk heq; subst heq
-      refine ⟨t_p, p1, p2, fun hpos => Or.inl ?_, fun s => ?_⟩
+      refine ⟨t_p, p1, p2, fun hpos => Or.inl ?_, fun s hs0 => ?_⟩
       · rw [peek_eq_tok, t_p, hpos] at hpk; exact hpk
-      · obtain ⟨s', hr, -⟩ := r_p s; exact ⟨s', hr⟩
+      · obtain ⟨s', hr, hrel⟩ := r_p s hs0; exact ⟨s', hr, hrel.2.2⟩
     split at h
     · simp only [Except.ok.injEq, Prod.mk.injEq] at h
       exact hempty (by rename_i hpk; rw [hpk]; rfl) h.2.symm
@@ -2022,7 +2089,7 @@ lemma parseDocument_cf (ps : ParseState) (doc : YamlDocument) (ps' : ParseState)
         simp only [Except.ok.injEq, Prod.mk.injEq] at h
         obtain ⟨-, rfl⟩ := h
         have hcf := parseNode_cf _ _ _ _ hpn
-        refine ⟨hcf.1.trans t_p, Nat.le_trans p1 hcf.2.1, ?_, fun hpos => ?_, fun s => ?_⟩
+        refine ⟨hcf.1.trans t_p, Nat.le_trans p1 hcf.2.1, ?_, fun hpos => ?_, fun s hs0 => ?_⟩
         · have := hcf.2.2.2.1 (by rw [t_p]; exact p2); rw [t_p] at this; exact this
         · have hpos_p : ps_p.pos = ps.pos := by have := hcf.2.1; omega
           rcases parseNode_dead ps_p _ val ps_n (by omega) hpn (by omega) with ⟨he, ha, ht⟩ | hpair
@@ -2036,9 +2103,9 @@ lemma parseDocument_cf (ps : ParseState) (doc : YamlDocument) (ps' : ParseState)
             obtain ⟨hd, hs⟩ := stuck_p hpos_p he
             exact deadTok_of_emptyFollower _ he ha hal ht hd hs
           · right; rw [t_p, hpos_p] at hpair; exact hpair
-        · obtain ⟨s₁, hr₁, hrel⟩ := r_p s
-          obtain ⟨s₂, hr₂, -⟩ := hcf.2.2.2.2 hT' s₁ hrel
-          refine ⟨s₂, ?_⟩
+        · obtain ⟨s₁, hr₁, hrel⟩ := r_p s hs0
+          obtain ⟨s₂, hr₂, hrel₂⟩ := hcf.2.2.2.2 hT' s₁ hrel
+          refine ⟨s₂, ?_, hrel₂.2.2⟩
           rw [seg_append _ p1 hcf.2.1, runToks_append, hr₁, ← t_p]
           exact hr₂
 
@@ -2052,36 +2119,36 @@ lemma parseStreamLoop_cf (fuel : Nat) : ∀ (ps : ParseState) (docs : Array Yaml
     parseStreamLoop ps docs st fuel = .ok docs' →
     ps.pos ≤ ps.tokens.size → ps.tokens.size < fuel + ps.pos →
     ps.declaredAnchors = #[] → DirectivesClosed ps.tokens → TagUsesShaped ps.tokens →
-    ∀ s : CS, ∃ k s', ps.pos ≤ k ∧ k ≤ ps.tokens.size ∧
+    ∀ s : CS, s.2 = [] → ∃ k s', ps.pos ≤ k ∧ k ≤ ps.tokens.size ∧
       (k = ps.tokens.size ∨ tok ps.tokens k = some .streamEnd) ∧
-      runToks (seg ps.tokens ps.pos k) s = some s' := by
+      runToks (seg ps.tokens ps.pos k) s = some s' ∧ s'.2 = [] := by
   induction fuel with
   | zero => intro ps _ _ _ _ hsz hf; omega
   | succ fuel ih =>
-    intro ps docs st docs' h hsz hf hdecl hD hT s
+    intro ps docs st docs' h hsz hf hdecl hD hT s hs0
     unfold parseStreamLoop at h
     split at h
     · rename_i hpk
       exact ⟨ps.pos, s, Nat.le_refl _, hsz, Or.inr (by rw [← peek_eq_tok]; exact hpk),
-        by simp [runToks]⟩
+        by simp [runToks], hs0⟩
     · rename_i hpk
       have h0 : ps.tokens[ps.pos]? = none := by
         rw [peek_eq_tok] at hpk; unfold tok at hpk
         exact Option.map_eq_none_iff.mp hpk
       have := Array.getElem?_eq_none_iff.mp h0
-      exact ⟨ps.pos, s, Nat.le_refl _, hsz, Or.inl (by omega), by simp [runToks]⟩
+      exact ⟨ps.pos, s, Nat.le_refl _, hsz, Or.inl (by omega), by simp [runToks], hs0⟩
     · rename_i hpk
       split at h
       rename_i b ps_t htc
       rw [tryConsume_of_peek _ _ hpk] at htc
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj htc
       have hlt := pos_lt_of_peek hpk
-      obtain ⟨k, s', hk1, hk2, hk3, hr⟩ := ih ps.advance docs .afterDocumentEnd docs' h
+      obtain ⟨k, s', hk1, hk2, hk3, hr, hs0'⟩ := ih ps.advance docs .afterDocumentEnd docs' h
         (by simp only [ParseState.advance]; omega) (by simp only [ParseState.advance]; omega)
-        hdecl hD hT (s.1.reset, s.2)
+        hdecl hD hT (s.1.reset, s.2) hs0
       simp only [ParseState.advance] at hk1 hk2 hk3 hr
       have hpkT : tok ps.tokens ps.pos = some .documentEnd := by rw [← peek_eq_tok]; exact hpk
-      refine ⟨k, s', by omega, hk2, hk3, ?_⟩
+      refine ⟨k, s', by omega, hk2, hk3, ?_, hs0'⟩
       obtain ⟨p, hp, hv⟩ := peek_some hpk
       rw [seg_append _ (Nat.le_succ _) hk1, runToks_append, seg_one _ hp]
       simpa [runToks, hv, stepTok] using hr
@@ -2107,11 +2174,11 @@ lemma parseStreamLoop_cf (fuel : Nat) : ∀ (ps : ParseState) (docs : Array Yaml
                 simp only [beq_iff_eq] at hnepos
                 have : ps_d.pos ≠ ps.pos := fun heq => hnepos (by simpa using heq)
                 omega
-              obtain ⟨s₁, hr₁⟩ := r_d s
-              obtain ⟨k, s', hk1, hk2, hk3, hr⟩ := ih _ _ _ docs' h (by simpa [t_d] using p2)
-                (by simp only [t_d]; omega) rfl (by simpa [t_d] using hD) (by simpa [t_d] using hT) s₁
+              obtain ⟨s₁, hr₁, hs1⟩ := r_d s hs0
+              obtain ⟨k, s', hk1, hk2, hk3, hr, hs0'⟩ := ih _ _ _ docs' h (by simpa [t_d] using p2)
+                (by simp only [t_d]; omega) rfl (by simpa [t_d] using hD) (by simpa [t_d] using hT) s₁ hs1
               simp only [t_d] at hk1 hk2 hk3 hr
-              refine ⟨k, s', by omega, hk2, hk3, ?_⟩
+              refine ⟨k, s', by omega, hk2, hk3, ?_, hs0'⟩
               rw [seg_append _ p1 hk1, runToks_append, hr₁]
               exact hr
           · have hlt := pos_lt_of_peek hpkR
@@ -2120,16 +2187,16 @@ lemma parseStreamLoop_cf (fuel : Nat) : ∀ (ps : ParseState) (docs : Array Yaml
             · rename_i heqpos
               simp only [beq_iff_eq, ParseState.advance] at heqpos
               omega
-            · obtain ⟨s₁, hr₁⟩ := r_d s
+            · obtain ⟨s₁, hr₁, hs1⟩ := r_d s hs0
               obtain ⟨q, hq, hv⟩ := peek_some hpkR
               simp only [t_d] at hq hv
-              obtain ⟨k, s', hk1, hk2, hk3, hr⟩ := ih _ _ _ docs' h
+              obtain ⟨k, s', hk1, hk2, hk3, hr, hs0'⟩ := ih _ _ _ docs' h
                 (by simp only [ParseState.advance, t_d]; omega)
                 (by simp only [ParseState.advance, t_d]; omega) rfl
                 (by simpa [ParseState.advance, t_d] using hD)
-                (by simpa [ParseState.advance, t_d] using hT) (s₁.1.reset, s₁.2)
+                (by simpa [ParseState.advance, t_d] using hT) (s₁.1.reset, s₁.2) hs1
               simp only [ParseState.advance, t_d] at hk1 hk2 hk3 hr
-              refine ⟨k, s', by omega, hk2, hk3, ?_⟩
+              refine ⟨k, s', by omega, hk2, hk3, ?_, hs0'⟩
               rw [seg_append _ p1 (Nat.le_trans (Nat.le_succ _) hk1), runToks_append, hr₁,
                 seg_append _ (Nat.le_succ _) hk1]
               show runToks (seg ps.tokens ps_d.pos (ps_d.pos + 1) ++ seg ps.tokens (ps_d.pos + 1) k) s₁ = some s'
@@ -2166,9 +2233,9 @@ lemma parseStream_ok_checkFrom (ts : Toks) (docs : Array YamlDocument)
         subst hex
         have hlt := pos_lt_of_peek hpk
         simp only at hlt
-        obtain ⟨k, s', hk1, hk2, hk3, hr⟩ := parseStreamLoop_cf ts.size _ #[] .initial docs h
+        obtain ⟨k, s', hk1, hk2, hk3, hr, hs0⟩ := parseStreamLoop_cf ts.size _ #[] .initial docs h
           (by simp only [ParseState.advance]; omega) (by simp only [ParseState.advance]; omega)
-          rfl hD hT ({}, [])
+          rfl hD hT ({}, []) rfl
         simp only [ParseState.advance] at hk1 hk2 hk3 hr
         refine ⟨k, hk2, hk3, ?_⟩
         obtain ⟨p, hp, hv⟩ := peek_some hpk
@@ -2178,7 +2245,7 @@ lemma parseStream_ok_checkFrom (ts : Toks) (docs : Array YamlDocument)
           simpa [runToks, hv, stepTok] using hr
         unfold tokenEvents
         rw [← seg_zero_eq, checkFrom_go_iff, hall]
-        rfl
+        exact ⟨s', rfl, by rw [hs0]; rfl⟩
       · simp at hex
     · simp at hex
 

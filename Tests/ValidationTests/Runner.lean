@@ -7,6 +7,6 @@ public import Tests.VerifiedResult
 
 open Tests
 
-def main : IO Unit := Tests.Validation.collectTests >>= printSuiteResult
+def main : IO Unit := Tests.Validation.collectTests >>= reportSuite
 
 end Blanket
