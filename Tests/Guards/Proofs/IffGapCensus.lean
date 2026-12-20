@@ -1,5 +1,6 @@
 import Lean
 import L4YAML.Proofs.Serialization.TraceOf.Converse
+import Tests.Guards.Proofs.ScanRaised
 
 /-!
 # The open fields of 7.7's biconditional (item 569), and their leaves (item 787)
@@ -126,14 +127,28 @@ lemma iffGap_of_leaves (hs : ∀ k, k < errorCtors → ScansAt k) (ha : ShapeAcc
     | error e => exact hp _ (ctorIdx_lt e) input tokens e h hq rfl hm hw
   verdict tokens ev h hd hw ht' := hv input tokens ev h hd hw ht'
 
+/-- Item 788: a constructor `scan` does not return has no case, so its `scans` leaf holds. -/
+lemma scansAt_of_unraised {k : Nat} (hk : ∀ e : ScanError, ScanRaised.Raised e → e.ctorIdx ≠ k) :
+    ScansAt k :=
+  fun _ e hs he => (hk e (ScanRaised.raised hs) he).elim
+
+lemma scansAt_11 : ScansAt 11 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma scansAt_27 : ScansAt 27 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma scansAt_28 : ScansAt 28 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma scansAt_29 : ScansAt 29 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma scansAt_31 : ScansAt 31 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma scansAt_39 : ScansAt 39 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+
 /-- `(leaf, the declaration whose type is the leaf's statement)`. -/
-def leafPayers : List (String × Name) := []
+def leafPayers : List (String × Name) :=
+  [("scans.11", ``scansAt_11), ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
+   ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.39", ``scansAt_39)]
 
 /-- `(leaf, the declaration that proves its negation)`. -/
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=0 open=97 refuted=0 scans=0/47 shape=0/48 trace=0/1 verdict=0/1"
+  "leaves=97 paid=6 open=91 refuted=0 scans=6/47 shape=0/48 trace=0/1 verdict=0/1"
 
 open Meta in
 run_cmd do
