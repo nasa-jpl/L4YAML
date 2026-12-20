@@ -50416,6 +50416,119 @@ def testWide (state : IO.Ref TestCollector) : IO Unit := do
   check state "P778 G1 55987 generated inputs with markers' characters: Wide's twin at 38, none accepted" P778.g1
   check state "P778 G2 named inputs: a marker, a comment at the end and a `#` inside the scalar do not read Wide" P778.g2
 end P778Test
+namespace P780
+open L4YAML L4YAML.Scanner L4YAML.CharPredicates
+
+/-! Item 780: the scanner's side of item 778's `Wide` REFUTED as stated (a `-` behind the tab; a
+non-printable), restated, and the scan's fact it needs stated over the seed (`Stop`).  Nothing proved. -/
+
+def gen (al : List Char) : Nat → List (List Char)
+  | 0 => [[]]
+  | n + 1 => (gen al n).flatMap fun s => al.map (· :: s)
+def set (al : List Char) : List String := ((List.range 7).flatMap (gen al)).map String.ofList
+def dashInputs := set ['a', '\n', '\t', '#', '-', ':']
+def npInputs := set ['a', '\n', '\t', ':', '\x01', '\uFEFF']
+/-- item 776's twin with the markers' characters excluded at column 0 only -/
+def wide2B (cs : List Char) : Bool :=
+  let q := P764.stop cs
+  let u := q.chars.takeWhile P776.okc
+  (match u.head? with | some a => a.isAlphanum | none => false) &&
+  let r := q.chars.drop u.length
+  let cm := r.head? == some '#' && (u.getLast?.map P776.wh == some true)
+  let r := if cm then r.dropWhile (· != '\n') else r
+  match r with
+  | '\n' :: G =>
+    let p := L4YAML.Proofs.Serialization.TraceOf.skipSep ⟨G, 0⟩
+    (match p.chars with
+     | ':' :: [] => true
+     | ':' :: d :: _ => d == ' ' || d == '\t' || d == '\n' || d == '\r' || (cm || P776.gapHash G)
+     | d :: _ => (cm || P776.gapHash G) && (p.col != 0 || (d != '-' && d != '.' && d != '%'))
+     | [] => false)
+  | _ => false
+/-- (H, H without w, H accepted, first exceptions; w, w accepted) -/
+def t (w : List Char → Bool) (ok : String → Bool) (rows : List String) :
+    Nat × Nat × Nat × List String × Nat × Nat := Id.run do
+  let mut h := 0; let mut x := 0; let mut acc := 0; let mut ex : List String := []
+  let mut n := 0; let mut na := 0
+  for i in rows do
+    let a := P726.ctor i == 99
+    let b := w i.toList
+    if b then n := n + 1; if a then na := na + 1
+    if ok i && (P776.hyp i).isSome then
+      h := h + 1
+      if a then acc := acc + 1
+      if !b then x := x + 1; if ex.length < 12 then ex := i :: ex
+  return (h, x, acc, ex.reverse, n, na)
+def pr (i : String) : Bool := i.toList.all fun c => (isPrintableBool c || c == '\n' || c == '\t') && c != '\uFEFF'
+/-- the first stop by spaces, tabs and line feeds, and whether it is at a line start -/
+def gap : List Char → Bool → List Char × Bool
+  | '\n' :: r, _ => gap r true
+  | ' ' :: r, _ => gap r false
+  | '\t' :: r, _ => gap r false
+  | r, b => (r, b)
+def blank? : Option Char → Bool
+  | none => true
+  | some d => d == ' ' || d == '\t' || d == '\n' || d == '\r'
+/-- why a scan that stopped at a line feed did not continue: 0 none, 1 end, 2 `#`, 3 `:` , 4 not plain-safe, 5 marker -/
+def cause (G : List Char) : Nat :=
+  match gap G true with
+  | ([], _) => 1
+  | ('#' :: _, _) => 2
+  | (':' :: r, _) => if blank? r.head? || (match r.head? with | some d => !isPrintableBool d || d == '\uFEFF' | none => false) then 3 else 0
+  | (d :: r, b) =>
+    if !isPlainSafeBool d false then 4
+    else if b && (d == '-' || d == '.') && r.take 2 == [d, d] && blank? (r.drop 2).head? then 5 else 0
+/-- (scans from a letter or digit that stop at a line feed, by cause 0..5; first of cause 0) -/
+def ts (rows : List String) : Nat × List Nat × List String := Id.run do
+  let mut n := 0; let mut k := [0, 0, 0, 0, 0, 0]; let mut ex : List String := []
+  for i in rows do
+    match scanNextToken_preprocess (P711.seed i), scanNextToken (P711.seed i) with
+    | .ok (some (_, c)), .ok (some s1) =>
+      if c.isAlphanum then
+        match P752.dropB s1.offset i.toList with
+        | '\n' :: G =>
+          n := n + 1
+          let z := cause G
+          k := k.set z (k[z]! + 1)
+          if z == 0 && ex.length < 12 then ex := i :: ex
+        | _ => pure ()
+    | _, _ => pure ()
+  return (n, k, ex.reverse)
+/-- The scan's fact, stated, not proved: a plain scalar's scan from the seed's letter or digit that stops at a line
+feed has a cause not to continue on the characters behind it. -/
+def Stop : Prop := ∀ (i : String) (s s1 : ScannerState) (c : Char) (G : List Char),
+  scanNextToken_preprocess (P711.seed i) = .ok (some (s, c)) → c.isAlphanum = true →
+  scanNextToken (P711.seed i) = .ok (some s1) → P752.dropB s1.offset i.toList = '\n' :: G → cause G ≠ 0
+/-- G1: with `#` and `-`: 2 of 55 refused states do not read item 776's twin, none accepted. -/
+def g1 : Bool := t P776.wideB (fun _ => true) dashInputs == (55, 2, 0, ["a\n#\n\t-", "a\t#\n\t-"], 421, 0)
+/-- G2: with a non-printable and a byte-order mark: 242 of 298 do not read it, none accepted. -/
+def g2 : Bool := (t P776.wideB (fun _ => true) npInputs).1 == 298 && (t P776.wideB (fun _ => true) npInputs).2.1 == 242 &&
+  (t P776.wideB (fun _ => true) npInputs).2.2.1 == 0
+/-- G3: the twin with the markers at column 0 only, on printable inputs: no exception, none accepted. -/
+def g3 : Bool := t wide2B pr dashInputs == (55, 0, 0, [], 423, 0) && t wide2B pr npInputs == (44, 0, 0, [], 386, 0) &&
+  t wide2B pr P758.inputs == (111, 0, 0, [], 814, 0) && t wide2B pr P776.hashInputs == (118, 0, 0, [], 967, 0) &&
+  t wide2B pr P778.markInputs == (0, 0, 0, [], 42, 0) &&
+  t wide2B pr (P260.probes ++ P260.gridRows ++ P260.corpus ++ P164.allWords) == (0, 0, 0, [], 24, 0)
+/-- G4: `Stop` by run: scans that stop at a line feed, by cause; cause 0 at none. -/
+def g4 : Bool := (ts dashInputs).2.1 == [0, 1579, 1079, 547, 0, 9] && (ts npInputs).2.1 == [0, 464, 0, 566, 1572, 0] &&
+  (ts P758.inputs).2.1 == [0, 2490, 0, 928, 0, 11] && (ts P776.hashInputs).2.1 == [0, 2256, 1387, 895, 0, 0] &&
+  (ts P778.markInputs).2.1 == [0, 2616, 1433, 0, 0, 22] &&
+  (ts (P260.probes ++ P260.gridRows ++ P260.corpus ++ P164.allWords)).2.1 == [0, 206, 2, 31, 1, 45]
+/-- G5: named inputs: the hypotheses, item 776's twin, the restated twin, the constructor. -/
+def g5 : Bool := (["a\t#\n\t-", "a #\n\t- b", "a #\n\t---", "a #\n---", "a\n\t:\x01", "a\n\t\x01", "a\n\t\uFEFF", "a #\n -",
+    "a #\n\t%"].map fun i => ((P776.hyp i).isSome, P776.wideB i.toList, wide2B i.toList, P726.ctor i)) ==
+  [(true, false, true, 0), (true, false, true, 0), (true, false, true, 0), (false, false, false, 99),
+   (true, false, false, 0), (true, false, false, 0), (true, false, false, 0), (false, false, true, 36),
+   (true, false, true, 0)]
+end P780
+namespace P780Test
+def testScanStop (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P780 G1 with `#` and `-`: 2 of 55 refused states do not read Wide's twin (`a⇥#⏎⇥-`), none accepted" P780.g1
+  check state "P780 G2 with a non-printable and a byte-order mark: 242 of 298 do not read Wide's twin, none accepted" P780.g2
+  check state "P780 G3 the twin with the markers at column 0 only, printable inputs: no exception on six sets, none accepted" P780.g3
+  check state "P780 G4 a scan stopped at a line feed has a cause not to continue: 0 exceptions on six sets" P780.g4
+  check state "P780 G5 named inputs" P780.g5
+end P780Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -51181,6 +51294,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P774Test.testLateColon state
   P776Test.testLateColonState state
   P778Test.testWide state
+  P780Test.testScanStop state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
