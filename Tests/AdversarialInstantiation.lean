@@ -38499,6 +38499,37 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   stop "a:\n- b\n&x c: d" == "content: behind a finished node"
 end P287
 
+namespace P239
+open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+def walk (input : String) : Nat → ScannerState
+  | 0 => StreamBridge.scanSeed input
+  | i+1 => stepS (walk input i)
+
+#guard ["[]: v", "{}  : v", "[[]] : v"].all fun input =>
+  let sc := walk input (if input == "[[]] : v" then 4 else 2)
+  let q := P205.prepS sc
+  !q.simpleKeyAllowed && q.simpleKey.pos.offset < q.offset && q.simpleKey.pos.line == q.line
+#guard ["[]\n: v", "{}\r\n: v"].all fun input =>
+  let q := P205.prepS (walk input 2)
+  q.simpleKeyAllowed && q.simpleKey.pos.offset == q.offset
+-- The restored slot alone does not authorize a multiline implicit key.
+example : ["[a\n ]: b", "[a\r ]: b", "[a\r\n ]: b"].all (fun input =>
+    (walk input 3).flowLevel == 0 && (walk input 3).simpleKey.possible &&
+    (walk input 3).line > (walk input 0).line && !(scan input).toOption.isSome) = true := by native_decide
+
+def flowCases := ["[]: b", "[a]: b", "[é]: b", "{a: b}: c", "[[]]: b", "{}  : v", "- [a]: b"]
+
+set_option maxHeartbeats 40000000 in
+set_option maxRecDepth 32000 in
+lemma flowCases_clear : flowCases.all P287.clearB = true := by decide +kernel
+
+lemma flowCases_trace {input : String} (mem : input ∈ flowCases)
+    (tokens : Array (Positioned YamlToken)) (hs : scan input = .ok tokens) :
+    TraceOf input (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents tokens) :=
+  P287.trace_of_walk (n := (input.utf8ByteSize + 1) * 4)
+    (List.all_eq_true.mp flowCases_clear input mem) tokens hs
+end P239
+
 namespace P705
 /-- The content side of step `n` of `s`, decided: `P287.contentClearB` on the scanner's own states. -/
 def side (s : String) (n : Nat) : Option Bool :=
