@@ -62932,9 +62932,9 @@ What the refutations taught: the bare `:` is the larger half of the class, not t
 | P3 | about 7 sites | HELD (7) |
 | P4 | "no smaller" is enough | HELD |
 | P5 | the label leaves the tally | HELD |
-| P6 | dead census +8 to +10; correspondence pins move | see Gates |
+| P6 | dead census +8 to +10; correspondence pins move | REFUTED: +13; `NarrowingWorthCensus` moved too |
 
-**Gates.**  GATES_PLACEHOLDER
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins, population counts: `DeadDeclarationCensus` population 14880 → 14893 (thm +10, def +3), unreached +6, A-campaign 1676 → 1680, D-test-only 527 → 529, A-orphan 88 unchanged — P6 REFUTED by three (+13, the six `colOf` / `ColAt` lemmas were under-counted); `NarrowingWorthCensus` no-op tally theorems 7048 → 7057 (the `CouplingBridge` lemmas; not predicted); `ProducerDerivation` corrHyp 780 → 782; `DispatchPrice` stepHolders 2390 → 2392, `scanNextToken_preprocess` decls 380 → 382; `ParkGapWidth` the same holders +2.  Axioms: `colonKey_of_seqColumn`, `col_le_of_corr`, `scanValueValidate_not_ok_of_seqCol`, `colOf_append`, `initial_corr`: `propext`, `Classical.choice`, `Quot.sound`; `ColAt.snoc`: `propext`.  adversarialinstantiation 65628/65628, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
 
 **Not done.**  The strict comparison (off the mark's line).  A body whose key was not saved at its start.  `flow open: under the floor` (`:⏎[`, an owed shape: the flow key at a mapping level's column, item 763's reading), `content: property or alias`, the two `behind a finished node` stops; the 18; the other shapes.  No statement over all inputs.
 

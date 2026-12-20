@@ -395,8 +395,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-19 (item 761): `colonKey_of_savedBody`, `colonKey_of_valueLine`, `colonKey_of_saved`
 -- (StreamBridge; `MultiLineBody` and its lemma renamed `SavedBody`): population +3 (thm +3),
 -- unreached +3, A-campaign +3.
+-- 2026-12-20 (item 765): `colRev`, `colOf`, `ColAt` and seven lemmas on them (CouplingBridge);
+-- `col_le_of_corr`, `scanValueValidate_not_ok_of_seqCol`, `preprocess_saved_key_col_post`,
+-- `colonKey_of_seqColumn` (StreamBridge): population +13 (thm +10, def +3), unreached +6,
+-- A-campaign +4, D-test-only +2.
 def expectedDeadCensus : String :=
-  "population=14880 thm=10804 def=2670 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6517 thm=4667 A-campaign=1676 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
+  "population=14893 thm=10814 def=2673 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6523 thm=4673 A-campaign=1680 A-orphan=88 C-api=1244 D-test-only=529 B-roster=3070 thm=2810 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
