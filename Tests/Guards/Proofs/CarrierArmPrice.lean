@@ -236,8 +236,12 @@ def expectedBroken : List String :=
 -- directed chain; they are what the core derives inside its proof, replayed (ContentBridge §5).
 -- 2026-11-14 (item 499): + KeyArm's six constructors — anchored-only like FlowArm's (surface positions and
 -- floor-read obligations, no carried stack).
+-- 2026-12-20 (item 791): + `BlockEnd.line` / `.stop` (`TraceOf/UniqueBlock.lean`) — a proof-layer relation over two surface
+-- positions (the canonical end of block content), no carrier and no stack; counted because the walk takes every such relation.
 def expectedAnchoredOnly : List String :=
-  ["L4YAML.Proofs.Serialization.TraceOf.ContentBridge.ContentLead.props",
+  ["L4YAML.Proofs.Serialization.TraceOf.BlockEnd.line",
+   "L4YAML.Proofs.Serialization.TraceOf.BlockEnd.stop",
+   "L4YAML.Proofs.Serialization.TraceOf.ContentBridge.ContentLead.props",
    "L4YAML.Proofs.Serialization.TraceOf.ContentBridge.ContentLead.white",
    "L4YAML.Proofs.StreamAccum.ContentArm.blockScalar",
    "L4YAML.Proofs.StreamAccum.FlowArm.closeNested",
@@ -334,7 +338,8 @@ def expectedLine : String :=
   -- 2026-12-13 (item 646): prods 179 → 180 — `BaseFree` (see `DispatchPrice.expectedAlphabet`).
   -- 2026-12-19 (item 735): mentions 62 → 64 — `flowFrames_fold_step` and `flowKeyOn_fold_step` destructure `FlowInvR` (which holds `BlockStack`) for its `ScanBundle` (StreamBridge).
   -- 2026-12-20 (item 775): mentions 64 → 66 — `flowKeyOnly_open` destructures `Depth0` and `flowKeyOnly_fold_step` `FlowInvR` (StreamBridge).
-  "prods=184 ctors=336 same=27 direct=308 anchoredOnly=25 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=66 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)  -- item 652: mentions +1, `flowOpen_of_frames0`
+  -- 2026-12-20 (item 791): prods 184 → 185, ctors 336 → 338, anchoredOnly 25 → 27 — `BlockEnd` (`TraceOf/UniqueBlock.lean`), a proof-layer relation; no carrier moved.
+  "prods=185 ctors=338 same=27 direct=308 anchoredOnly=27 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=66 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)  -- item 652: mentions +1, `flowOpen_of_frames0`
 
 /-- Non-circularity, items 242–245's check: the closing lemma spends item 244's
     span (`glit`), lands in the candidate arm (`arm`), and routes through no
