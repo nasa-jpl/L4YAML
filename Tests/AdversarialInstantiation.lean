@@ -37952,7 +37952,9 @@ def keyOkB (s p t : ScannerState) (c : Char) : Bool :=
   t.simpleKeyAllowed || !keyColonB t ||
     (P278.clearB s p t c || P285.compactClearB s p t c ||
       -- item 759: a body over a line break whose key was saved at its start
-      (c != '&' && c != '*' && c != '!' && c != '|' && c != '>' && p.simpleKeyAllowed && t.line != p.line)) ||
+      -- item 761: … or that stands on an implicit value's line
+      (c != '&' && c != '*' && c != '!' && c != '|' && c != '>' && p.simpleKeyAllowed &&
+        (t.line != p.line || p.implicitValueLine == some p.line))) ||
     (P278.propB s && P281.propClearB s p t c)
 
 /-- `PropAheadFree`, decided (item 725): the last token no property, or the next step's key allowed,
@@ -38057,9 +38059,9 @@ lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some 
         · rcases hk with (hk | hk) | hk
           · exact absurd hO (P278.clear_sound hp hk)
           · exact absurd hO (P285.compactClear_sound hp hk)
-          · simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at hk
+          · simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at hk
             obtain ⟨⟨⟨⟨⟨⟨k1, k2⟩, k3⟩, k4⟩, k5⟩, k6⟩, k7⟩ := hk
-            exact absurd hO (MultiLineBody.not_keyOwed ⟨k1, k2, k3, k6, k7⟩ k4 k5)
+            exact absurd hO (SavedBody.not_keyOwed ⟨k1, k2, k3, k6, k7⟩ k4 k5)
         · exact absurd (hPO (P278.prop_iff.mpr hpl)) (P281.propClear_sound hk)
       · cases h
     · split at h
@@ -39023,15 +39025,16 @@ def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
         | none => m := m ++ [(l, (if acc then 1 else 0), (if acc then 0 else 1))]
   return m
 -- up to 4 characters: three labels fire, each only in scans refused later (item 757: `content: the
--- key's side` 16 / 15 / 27 / 15; item 759 pays the body over a line break: 8 / 6 / 10 / 8)
+-- key's side` 16 / 15 / 27 / 15; item 759 pays the body over a line break: 8 / 6 / 10 / 8;
+-- item 761 the body on an implicit value's line: 4 / 3 / 5 / 4, all `-⏎a:`'s)
 #guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] ==
-  [("flow open: under the floor or behind a tab", 0, 46), ("content: the key's side", 0, 8),
-   ("content: property or alias", 0, 15)]
+  [("flow open: under the floor or behind a tab", 0, 46), ("content: property or alias", 0, 15),
+   ("content: the key's side", 0, 4)]
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] ==
-  [("flow open: under the floor or behind a tab", 0, 31), ("content: the key's side", 0, 6)]
-#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == [("content: the key's side", 0, 10)]
+  [("flow open: under the floor or behind a tab", 0, 31), ("content: the key's side", 0, 3)]
+#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == [("content: the key's side", 0, 5)]
 #guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] ==
-  [("content: property or alias", 0, 94), ("content: the key's side", 0, 8)]
+  [("content: property or alias", 0, 94), ("content: the key's side", 0, 4)]
 -- one row per later-refusal label, with the step that refuses it: the walk stops before the scanner does
 #guard [(":\n[", "flow open: under the floor or behind a tab"),
   (":\n&a", "content: property or alias"), (": a\n[", "flow open: behind a finished node"),
@@ -39040,6 +39043,9 @@ def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
 -- item 759: a body over a line break keys no `:` (`colonKey_of_multiline`): the walk passes `a⏎a:`'s
 -- scalar, and the scanner refuses the `:`
 #guard (stopsAll "a\na:").isEmpty && !(scan "a\na:").toOption.isSome
+-- item 761: … nor does a body on an implicit value's line (`colonKey_of_valueLine`)
+#guard [": a:", "k: v: w", "k: v : w", "a:\n  b: c: d"].all fun r => (stopsAll r).isEmpty && !(scan r).toOption.isSome
+#guard (stopsAll "-\na:").contains "content: the key's side"
 end P757
 
 namespace P702
