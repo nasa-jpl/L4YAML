@@ -4343,6 +4343,50 @@ lemma danglingPark_of_dispatch_body {s s' : ScannerState} {c : Char}
   rw [h_op]
   rfl
 
+/-- **A body at an open level's column behind a property on an earlier line is the scanner's dangling
+node** (item 751; `a: &x⏎b`), where the park's own run crosses no line: the scanner's fifth dangler
+reads the body's position. -/
+lemma danglingPark_of_dispatch_crossed {s s' : ScannerState} {c : Char}
+    (hok : scanNextToken_dispatchContent s c = .ok s')
+    (h_amp : c ≠ '&') (h_bang : c ≠ '!')
+    (h_noflow : s'.inFlow = false)
+    (h_prev : ∃ i, prevRealIdx? s.tokens s.tokens.size = some i ∧ s.tokens[i]!.val.isNodeProperty = true ∧
+      s.tokens[i]!.pos.line < s.line)
+    (h_cross : runLineCrossPos? s.tokens = none)
+    (h_op : (s.indents.any fun e => e.column == (s.col : Int)) = true) :
+    danglingNodePos? s' ≠ none := by
+  obtain ⟨i, h_i, h_iprop, h_line⟩ := h_prev
+  obtain ⟨t, h_body, h_tok⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push hok h_amp h_bang
+  obtain ⟨st, pred, h_run, h_st⟩ := L4YAML.Proofs.StreamAccum.trailingNodeRun?_onProp_start h_i h_iprop
+  have h_run' : trailingNodeRun? s'.tokens = some (st, pred) := by
+    rw [h_tok, L4YAML.Proofs.StreamAccum.trailingNodeRun?_push_body_onProp h_body h_i h_iprop]; exact h_run
+  have h_st' : s'.tokens[st]!.val.isNodeProperty = true := by
+    have hlt : st < s.tokens.size := by
+      rcases Nat.lt_or_ge st s.tokens.size with h | h
+      · exact h
+      · rw [getElem!_neg _ _ (by omega)] at h_st; cases h_st
+    rw [h_tok, L4YAML.Proofs.StreamAccum.push_getElem!_below st hlt]; exact h_st
+  have h_x : runLineCrossPos? s'.tokens = some s.currentPos := by
+    rw [h_tok]
+    exact L4YAML.Proofs.StreamAccum.runLineCrossPos?_push_body_crossed (p := { pos := s.currentPos, val := t })
+      h_body h_i h_iprop h_line h_cross
+  have h_ind : s'.indents = s.indents :=
+    L4YAML.Proofs.IndentStackBase.dispatchContent_preserves_indents hok
+  unfold danglingNodePos?
+  rw [h_noflow]
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  rw [h_run']
+  simp only [h_st', Bool.not_true, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+  split
+  · nofun
+  · split
+    · nofun
+    · unfold runLineCrossDanglingPos?
+      rw [h_x, h_ind]
+      show (if (s.indents.any fun e => e.column == (s.col : Int)) then some s.currentPos else none) ≠ none
+      rw [h_op]
+      nofun
+
 /-- The last token is a real token that is no property (item 712): what a body behind it needs to
 be the scanner's dangling node at an open level's column. -/
 @[expose] def RealLast (sc : ScannerState) : Prop :=
@@ -4359,11 +4403,18 @@ lemma RealLast.prev {sc : ScannerState} (h : RealLast sc) :
   rw [hts]
   exact realPrev_push_real hph hprop
 
+/-- The last real token is a property on an earlier line, its run crossing no line of its own
+(item 751; `a: &x⏎b`): read off the token array and the cursor's line. -/
+@[expose] def CrossedProp (s_prep : ScannerState) : Prop :=
+  (∃ i, prevRealIdx? s_prep.tokens s_prep.tokens.size = some i ∧
+      s_prep.tokens[i]!.val.isNodeProperty = true ∧ s_prep.tokens[i]!.pos.line < s_prep.line) ∧
+    runLineCrossPos? s_prep.tokens = none
+
 /-- **What the frames' state does not give a content step at or left of the top level** (item 705):
-directives still allowed (the seed, behind `...`), no finished node behind it, a property, or no open
-level at the landing's column. -/
+directives still allowed (the seed, behind `...`), no finished node behind it and no property on an
+earlier line (item 751), a property, or no open level at the landing's column. -/
 @[expose] def ContentStayResidue (sc s_prep : ScannerState) (c : Char) : Prop :=
-  sc.allowDirectives = true ∨ ¬ RealLast sc ∨ c = '&' ∨ c = '!' ∨
+  sc.allowDirectives = true ∨ (¬ RealLast sc ∧ ¬ CrossedProp s_prep) ∨ c = '&' ∨ c = '!' ∨
     (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = false
 
 /-- **What a content step is owed on** (item 705): right of the top level `ContentResidue`, at or
@@ -4382,9 +4433,12 @@ lemma contentStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} 
     TFrames0At sp_start sc s' ∨ ContentStayResidue sc s_prep c := by
   by_cases h_dir : sc.allowDirectives = true
   · exact .inr (.inl h_dir)
-  by_cases h_last : ¬ RealLast sc
+  by_cases h_last : ¬ RealLast sc ∧ ¬ CrossedProp s_prep
   · exact .inr (.inr (.inl h_last))
-  replace h_last := Classical.not_not.mp h_last
+  replace h_last : RealLast sc ∨ CrossedProp s_prep := by
+    by_cases h : RealLast sc
+    · exact .inl h
+    · exact .inr (Classical.byContradiction fun hc => h_last ⟨h, hc⟩)
   by_cases h_amp : c = '&'
   · exact .inr (.inr (.inr (.inl h_amp)))
   by_cases h_bang : c = '!'
@@ -4433,11 +4487,16 @@ lemma contentStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} 
   have h_fl' : s'.inFlow = false := by
     unfold ScannerState.inFlow
     rw [L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ h_dispatch, h_depth]; rfl
+  have h_line : s_ad.line = s_prep.line := by rw [h_ad]; split <;> rfl
   have h_dn : danglingNodePos? s' ≠ none := by
-    rw [danglingPark_of_dispatch_body h_dispatch h_amp h_bang h_fl'
-      (by rw [h_tok]; exact preprocess_realPrev h_last.prev h_pre)
-      (by rw [h_ind, h_col]; exact h_op)]
-    nofun
+    rcases h_last with h_last | ⟨h_x, h_cross⟩
+    · rw [danglingPark_of_dispatch_body h_dispatch h_amp h_bang h_fl'
+        (by rw [h_tok]; exact preprocess_realPrev h_last.prev h_pre)
+        (by rw [h_ind, h_col]; exact h_op)]
+      nofun
+    · exact danglingPark_of_dispatch_crossed h_dispatch h_amp h_bang h_fl'
+        (by rw [h_tok, h_line]; exact h_x) (by rw [h_tok]; exact h_cross)
+        (by rw [h_ind, h_col]; exact h_op)
   obtain ⟨ev_n, hpt, hdisj⟩ := accum_step_content_trace_out arm hcorr_ad hpeek h_depth h_dispatch
   have h_nodir' : s'.allowDirectives = false :=
     (L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd
