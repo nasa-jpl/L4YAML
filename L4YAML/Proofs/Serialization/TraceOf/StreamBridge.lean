@@ -10545,17 +10545,19 @@ lemma line_le_of_corr {s₁ s₂ : ScannerState} {a b : SurfPos}
   have := lineBreaks_le_append pre mid
   omega
 
-/-- **A body over a line break keys no `:`** (item 759; `a⏎a:`): its key was saved at its start, on
-an earlier line than any later `:`, and `colon_key_line` puts a confirmed `:`'s key on the `:`'s line.
-So `ColonKey` behind it holds for every input: the `:` saves its own key, has none, sees it cleared,
-or its step fails. -/
-lemma colonKey_of_multiline {sp_start sp_scan : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+/-- **A body whose key was saved at its start keys no `:` that its own line refuses** (items 759,
+761): at a later `:` the key is the `:`'s own, impossible, cleared by a pending `?`, or inherited —
+and then `colon_key_line` puts the `:` on the body's first line, at or past the body's end.  `h_ref`
+is what refuses a `:` there. -/
+lemma colonKey_of_savedBody {sp_start sp_scan : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : ContentStep s_prep s' c) (h_ok : scanNextToken sc = .ok (some s'))
     (hc : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!')
     (h_a : s_prep.simpleKeyAllowed = true)
-    (h_line : s'.line ≠ s_prep.line) : ColonKey sp_start s' := by
+    (h_ref : ∀ p s'', scanNextToken_preprocess s' = .ok (some (p, ':')) → IndicatorStep p s'' ':' →
+      p.inFlow = false → s_prep.line ≤ s'.line → s'.line ≤ p.line → p.line = s_prep.line → False) :
+    ColonKey sp_start s' := by
   intro p s'' hp hi
   obtain ⟨sp_prep, hcp⟩ :=
     L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc sp_scan h_corr s_prep c h_pre
@@ -10608,7 +10610,44 @@ lemma colonKey_of_multiline {sp_start sp_scan : SurfPos} {sc s_prep s' : Scanner
     (L4YAML.Proofs.TabIndentBridge.preprocess_input hp)
     (L4YAML.Proofs.ScannerCorrectness.preprocess_offset_ge _ _ _ hp)
   rw [h_pos, h_kl] at h_cl
-  omega
+  exact h_ref p s'' hp hi h_nfp h_le1 h_le2 h_cl.symm
+
+
+/-- **A body over a line break keys no `:`** (item 759; `a⏎a:`): a `:` on the body's first line would
+stand before the body's end. -/
+lemma colonKey_of_multiline {sp_start sp_scan : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : ContentStep s_prep s' c) (h_ok : scanNextToken sc = .ok (some s'))
+    (hc : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!')
+    (h_a : s_prep.simpleKeyAllowed = true)
+    (h_line : s'.line ≠ s_prep.line) : ColonKey sp_start s' :=
+  colonKey_of_savedBody h_corr h0 h_pre h_c h_ok hc h_a fun _ _ _ _ _ h1 h2 h3 => by omega
+
+/-- **A body on an implicit value's line keys no `:`** (item 761; `: a:`, `k: v: w`): the scanner
+refuses a second block `:` on that line (`nestedMappingOnLine`), and the dispatch and the preprocess
+keep `implicitValueLine`. -/
+lemma colonKey_of_valueLine {sp_start sp_scan : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : ContentStep s_prep s' c) (h_ok : scanNextToken sc = .ok (some s'))
+    (hc : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!')
+    (h_a : s_prep.simpleKeyAllowed = true)
+    (h_ivl : s_prep.implicitValueLine = some s_prep.line) : ColonKey sp_start s' := by
+  refine colonKey_of_savedBody h_corr h0 h_pre h_c h_ok hc h_a fun p s'' hp hi h_nf _ _ h_ln => ?_
+  have h1 : p.implicitValueLine = some p.line := by
+    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_implicitValueLine _ _ _ hp,
+      L4YAML.Proofs.StreamAccum.dispatchContent_implicitValueLine h_c.2.2, h_ln]
+    split <;> exact h_ivl
+  have hmain : ∀ sd : ScannerState, sd.implicitValueLine = p.implicitValueLine → sd.line = p.line →
+      sd.inFlow = false → scanNextToken_dispatchBlockIndicators sd ':' = .ok (some s'') → False := by
+    intro sd h_i h_l h_f hdd
+    have := (L4YAML.Proofs.StreamAccum.scanValue_ok_sameLine_false
+      (L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue hdd) h_f).1
+    rw [h_i, h_l, h1] at this
+    simp at this
+  exact hmain _ (by split <;> rfl) (by split <;> rfl)
+    (by unfold ScannerState.inFlow at h_nf ⊢; split <;> exact h_nf) hi.2
 
 /-- **The key's state behind a content step** (items 658, 681): a one-line node right of the top level
 or at a mapping level's column leaves the key's state (behind a property run where the node is a
