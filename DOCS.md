@@ -63688,6 +63688,31 @@ Then the proof.  `Raised` gains `fuelExhausted` (now `False` at seven constructo
 
 **NEXT —** the 40 `scans` leaves left (`scans.0`, `.43`, item 660's four and 34 with no statement) are not paid by reading the scanner's code: each needs the input to be outside the language.  One item that only states the invariant tying the scanner's state to a surface position along a `TraceOf` derivation, names in its first line which `ScansAt k` it would pay and what stays open, and tests it (fuel 0, 1, 2, empty, singleton and nested inputs, each token kind, first, middle and last positions, carriage returns, tabs, a byte-order mark, directives, item 660's inputs) with no proof.  A refutation is the item's result, not a reason to narrow the statement by shape.
 
+### Item 793 (2026-12-20)
+
+**`SideCloseLine` PAID for every input (`close_step_col`, `sideCloseLine`; `TraceSidesCensus.sidePayers`: `closeLine_all`): the step that leaves the last flow collection lands one column right of its `]` / `}`.  `TraceSidesCensus.expectedSides` 0 → 1 of 11 paid.  A side of `trace` (`TraceAll`); ten sides remain.**
+
+**The mandate.**  Item 790's NEXT: "pay one side for every input, moving `TraceSidesCensus.expectedSides`.  First `SideCloseLine`".  Followed.  (Items 791 and 792 are other lanes'.)
+
+**Predictions.**  P1: the side needs nothing of the scan's path: one scanner step with `1 ≤ sc.flowLevel` and `s'.flowLevel = 0` is the `]` / `}` dispatch, and its landing's column is the bracket's plus one.  P2: `step_kind` (item 790) supplies the case split, and every other kind keeps the flow level by a lemma the library already has.  P3: only `TraceSidesCensus.expectedSides` and population counts move.
+
+**What is built (library, `StreamBridge.lean`).**
+
+- `close_step_col : scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 → s'.col ≠ 0`.  By `step_kind`: the `%`, the marker, the block indicator and the content step keep the flow level (`scanDirective_preserves_flowLevel`, `scanDocumentStart_preserves_flowLevel`, `scanDocumentEnd_preserves_flowLevel`, `dispatchBlockIndicators_preserves_flowLevel`, `dispatchContent_preserves_flowLevel`); of the flow dispatch `[` / `{` raise it and `,` keeps it; `]` / `}` advance over a character that is no line break (`preprocess_peek`, `advance_col_succ_of_peek`).  No premise on the path, none on `allowDirectives`.  P1 HELD, P2 HELD.
+- `adOf_flowLevel`, `adOf_peek`: the dispatch's state keeps the flow level and the cursor.
+- `sideCloseLine input : SideCloseLine input`.
+
+**The instantiation.**  Not a new statement: `SideCloseLine` was instantiated by item 790 (`sides_of_walk` proves it off the walk's decided check at every base close of the 624 clear corpus inputs; the check `s'.col = 0 ∧ ¬ simpleKeyAllowed` fired at none).  This item replaces a decided fact by a proof; the walk keeps its check.
+
+**The guard.**  `TraceSidesCensus.closeLine_all : SideAll SideCloseLine`, named in `sidePayers`; the guard checks its type by `isDefEq` and its axioms.  Pin: `sides=11 paid=1 open=10`.
+
+**Predictions, scored.**  P1 HELD.  P2 HELD.  P3 HELD.
+
+**Gates.**  `lake build` exit 0, 2683 jobs.  `TraceSidesCensus.expectedSides` `sides=11 paid=0 open=11` → `sides=11 paid=1 open=10`, by the `closeLine` row.  Population counts: `DeadDeclarationCensus` population 14996 → 15000 (thm +4), unreached +4, A-campaign 1781 → 1785, A-orphan 88 unchanged; `DispatchPrice` stepHolders 2407 → 2408 (`close_step_col`).  No shrink-only pin moved.  Axioms of `close_step_col`, `sideCloseLine`, `closeLine_all`: `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65661/65661, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census (`--check`) pass.
+
+**NEXT —** `SideDirective`: the `%` step's landing.  `scanDirective` stays on its line (`scanDirective_line_ind`) and moves the cursor, so the landing's column is positive by the column carrier of item 765, once `col_le_of_corr` is sharpened to a strict bound where the cursor's character is no byte-order mark.  Then `SideOpen`.
+
+
 ### Item 795 (2026-12-20)
 
 **`verdict` REFUTED a third time, at `?⏎:*a :`, and the trace REMOVED by the scanner's lookahead behind a block explicit value `:` (`BlockExplicitValueAt`, `blockExplicitValueAt_of_dispatch`).  The repair is PR #605's (Heath Sanchez), merged onto this base; `TBlockMapEntry.explicit` takes `BlockExplicitValueAt s₄` where it took `NoTabAt s₄`.  No leaf paid; `IffGapCensus.expectedLeaves` did not move.**
@@ -63706,6 +63731,6 @@ Then the proof.  `Raised` gains `fuelExhausted` (now `False` at seven constructo
 
 **Predictions, scored.**  P1 HELD on the test matrix (suite and event score unchanged).  P2 HELD.  P3 HELD: `census-dashboard -- --diff` reports 0 directed moves.  P4 HELD.
 
-**Gates.**  Pins moved, one cause (`blockExplicitValueAt_of_dispatch` holds a scanner step and two correspondences): `DispatchPrice.expectedSteps` `stepHolders` 2407 → 2408, `dispHolders` 499 → 500, `dispTwoCorr` 46 → 47; its ladder TYPED `edge` 50 → 51 `chain` 21 → 22, SURF `edge` 35 → 36 `chain` 10 → 11; its chain-carrier list gains the lemma; per function `scanNextToken_dispatchBlockIndicators` `decls` 168 → 169 `chain` 1 → 2; `ParkGapWidth` the same row `holders` 168 → 169 `edge` 2 → 3 `chain` 1 → 2; `ProducerDerivation.expectedCensus` `corrHyp` 783 → 784; `expectedDeadCensus` population 14996 → 14999, unreached 6624 → 6627, A-campaign 1781 → 1784.  Axioms of `blockExplicitValueAt_of_dispatch`: `propext`, `Classical.choice`, `Quot.sound`.  Full build 2683 jobs, 9 warnings; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` (against the existing `stats.json`), `gen-traceof -- --check`, `run-all-tests` (adversarial instantiation 65661/65661) green; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Declared gaps 793 and 794 (open PRs).
+**Gates.**  Pins moved, one cause (`blockExplicitValueAt_of_dispatch` holds a scanner step and two correspondences): `DispatchPrice.expectedSteps` `stepHolders` 2408 → 2409, `dispHolders` 499 → 500, `dispTwoCorr` 46 → 47; its ladder TYPED `edge` 50 → 51 `chain` 21 → 22, SURF `edge` 35 → 36 `chain` 10 → 11; its chain-carrier list gains the lemma; per function `scanNextToken_dispatchBlockIndicators` `decls` 168 → 169 `chain` 1 → 2; `ParkGapWidth` the same row `holders` 168 → 169 `edge` 2 → 3 `chain` 1 → 2; `ProducerDerivation.expectedCensus` `corrHyp` 783 → 784; `expectedDeadCensus` population 15000 → 15003, unreached 6624 → 6627, A-campaign 1781 → 1784.  Axioms of `blockExplicitValueAt_of_dispatch`: `propext`, `Classical.choice`, `Quot.sound`.  Full build 2683 jobs, 9 warnings; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` (against the existing `stats.json`), `gen-traceof -- --check`, `run-all-tests` (adversarial instantiation 65661/65661) green; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Declared gap 794 (an open PR).
 
 **NEXT —** the trace enumerator as a test-only instrument (a `lean_exe`, no library edit), stating in its first line that it is a search and proves nothing; then item 791's NEXT, the block node induction, each statement run through the enumerator on generated inputs before proof.

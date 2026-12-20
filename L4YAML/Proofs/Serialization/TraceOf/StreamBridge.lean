@@ -12094,6 +12094,63 @@ lemma scanTraceGap_of_sides {input : String} (S : TraceSides input) :
     ∃ B BF, ScanTraceGap B BF input :=
   ⟨_, _, (framesColonGap_of_sides S).framesKeyGap.framesFlowGap.framesGap.gap⟩
 
+/-! ### The sides paid at every input (items 793 on) -/
+
+lemma adOf_flowLevel (p : ScannerState) : (adOf p).flowLevel = p.flowLevel := by
+  unfold adOf; split <;> rfl
+
+lemma adOf_peek (p : ScannerState) : (adOf p).peek? = p.peek? := by
+  unfold adOf; split <;> rfl
+
+/-- **The base close's landing** (item 793): the step that leaves the last flow collection is the
+`]` / `}`'s own, one column right of it, with no key allowed. -/
+lemma close_step_col {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
+    (h1 : 1 ≤ sc.flowLevel) (h0 : s'.flowLevel = 0) : s'.col ≠ 0 := by
+  obtain ⟨p, c, hp, hk⟩ := step_kind h_ok
+  have hfl : p.flowLevel = sc.flowLevel :=
+    L4YAML.Proofs.EmitterScannability.preprocess_preserves_flowLevel _ _ _ hp
+  have hpk : (adOf p).peek? = some c := by
+    rw [adOf_peek]; exact L4YAML.Proofs.ScannerPlainScalarValid.preprocess_peek _ _ _ hp
+  have hfa : (adOf p).flowLevel = sc.flowLevel := by rw [adOf_flowLevel, hfl]
+  rcases hk with ⟨-, -, -, hd⟩ | hm | ⟨-, hf⟩ | ⟨-, hi⟩ | ⟨-, -, hc⟩
+  · have := ScannerCorrectness.scanDirective_preserves_flowLevel _ _ hd; omega
+  · rcases hm with ⟨-, rfl⟩ | ⟨-, hm⟩
+    · have := ScannerCorrectness.scanDocumentStart_preserves_flowLevel p; omega
+    · have := ScannerCorrectness.scanDocumentEnd_preserves_flowLevel _ _ hm; omega
+  · unfold scanNextToken_dispatchFlowIndicators at hf
+    simp only [bind, Except.bind, pure, Except.pure] at hf
+    split at hf
+    · cases hf
+    · repeat' split at hf
+      all_goals first
+        | cases hf
+        | (simp only [Except.ok.injEq, Option.some.injEq] at hf; subst hf)
+        | skip
+      · have := L4YAML.Proofs.ScannerContracts.scanFlowSequenceStart_flowLevel (adOf p); omega
+      · rename_i g1 g2 g3 g4 g5
+        have hc : c = ']' := by simp_all
+        subst hc
+        show ((adOf p).emit .flowSequenceEnd).advance.col ≠ 0
+        rw [L4YAML.Proofs.ScalarWalkColFloor.advance_col_succ_of_peek
+          (s := (adOf p).emit .flowSequenceEnd) hpk (by decide)]; omega
+      · have := L4YAML.Proofs.ScannerContracts.scanFlowMappingStart_flowLevel (adOf p); omega
+      · rename_i g1 g2 g3 g4 g5
+        have hc : c = '}' := by simp_all
+        subst hc
+        show ((adOf p).emit .flowMappingEnd).advance.col ≠ 0
+        rw [L4YAML.Proofs.ScalarWalkColFloor.advance_col_succ_of_peek
+          (s := (adOf p).emit .flowMappingEnd) hpk (by decide)]; omega
+      · rename_i hfe
+        have := ScannerCorrectness.scanFlowEntry_preserves_flowLevel _ _ hfe; omega
+  · have := ScannerCorrectness.dispatchBlockIndicators_preserves_flowLevel _ _ _ hi.2
+    unfold adOf at hfa; omega
+  · have := ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hc.2.2
+    unfold adOf at hfa; omega
+
+/-- **`SideCloseLine` PAID** (item 793), at every input. -/
+lemma sideCloseLine (input : String) : SideCloseLine input :=
+  fun _ _ C h => close_step_col C.1 C.2.1 C.2.2.1 h.1
+
 end
 
 end L4YAML.Proofs.Serialization.TraceOf.StreamBridge
