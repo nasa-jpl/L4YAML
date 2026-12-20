@@ -41168,6 +41168,35 @@ lemma scansAt_tab_of_sites (h : ∀ σ, ScansAtTab σ) : ScansAt 0 := by
   obtain ⟨sc, hr, hs⟩ := loop_tab (s := seed input) (by exact he) hk
   exact h _ input sc e hr hs hk rfl
 
+/-- The header digit and the content indent are independent in `SCLLiteral.mk`.
+At width zero the tab is text. The scanner reads the 2 and requires one space. -/
+lemma blockScalarTrace : TraceOf "|2\n\t" [] := by
+  change ∃ col, TLYamlStream ⟨['|','2','\n','\t'],0⟩ ⟨[],col⟩ []
+  have header : SCBBlockHeader ⟨['2','\n','\t'],1⟩ ⟨['\t'],0⟩ :=
+    .mk _ _ _ (.left _ _ (.mk _ _ _ (.digit _ _ (.mk _ _ _ (by decide))) (.empty _)))
+      (.noSep _ _ (.break _ _ (.lf _ _)))
+  have text : SLNbLiteralText 0 ⟨['\t'],0⟩ ⟨[],1⟩ :=
+    .mk _ _ _ _ (.nil _) (.mk _ _ _ (.zero _) (.mk _ _ _
+      (.mk _ _ _ (by unfold isNbChar; decide)) (.nil _)))
+  have body : SLLiteralContent 0 ⟨['\t'],0⟩ ⟨[],1⟩ :=
+    .mk _ _ _ _ _ _ _ (.some _ _ (.mk _ _ _ text (.nil _))) (.none _) (.nil _) (.none _) (.none _)
+  have hb : TBlockNode 0 .blockIn ⟨['|','2','\n','\t'],0⟩ ⟨[],1⟩ [] :=
+    .blockLiteral _ _ _ _ _ _ _ (SSeparateLines.inline _ _ _ (.startOfLine _))
+      (.none _) TopTabOk.of_same (.mk _ 0 _ _ _ _ header body)
+  exact ⟨1, .single _ _ ⟨[],1⟩ _ [] [] (.comments _ _ (.nil _))
+    (.some _ _ _ (.bare _ _ _ (.mk _ _ _ hb (free_of_noTriple (by decide))))) (.nil _)⟩
+
+/-- A site absent from the four rosters is reached on the first step. -/
+lemma not_scansAtTab_blockScalar : ¬ ScansAtTab .blockScalar := by
+  intro h
+  apply h "|2\n\t" (seed "|2\n\t") (.tabInIndentation 1 0) .refl _ rfl _
+    ⟨⟨[], blockScalarTrace⟩, P265.traceWellFormed_of_quiet _ (by decide +kernel)⟩
+  all_goals cbv
+
+lemma blockScalar_not_iffAt : ¬ P265.IffAt "|2\n\t" :=
+  P265.not_iffAt _ (by decide +kernel) ⟨[], blockScalarTrace⟩
+    (P265.traceWellFormed_of_quiet _ (by decide +kernel))
+
 /-- The refusing state of a row refused with `tabInIndentation`, if any. -/
 def lastOf (i : String) : Option ScannerState :=
   if refusedAs i 0 then (P166.statesOf i).getLast? else none
@@ -41180,9 +41209,9 @@ def tally (rows : List String) : List Nat := Id.run do
       let k := (Site.all.idxOf (siteOf sc))
       t := t.modify k (· + 1)
   return t.toList
-/-- Rows that reach the sites the four rosters do not (`colonPost`), and one per reached site. -/
-def siteRows : List String := ["\ta", "-\t- a", "-\t?", "?\ta", "-\t:", ": b\n:\tc", "? a\n:\tb", "- a\n\t- b"]
-def siteRowsExpected : List Site := [.land, .dash, .keyPre, .keyPost, .colonPre, .colonPost, .colonPost, .land]
+/-- Rows that reach the sites the four rosters do not (`colonPost`, `blockScalar`), and one per reached site. -/
+def siteRows : List String := ["\ta", "-\t- a", "-\t?", "?\ta", "-\t:", ": b\n:\tc", "? a\n:\tb", "- a\n\t- b", "|2\n\t"]
+def siteRowsExpected : List Site := [.land, .dash, .keyPre, .keyPost, .colonPre, .colonPost, .colonPost, .land, .blockScalar]
 
 /-- Of the `land` cases of `rows`: (refused on the seed, refused later at the stream level, refused
 with a block open). -/
@@ -41202,14 +41231,14 @@ def g1 : Bool := tally P260.probes == [7, 0, 0, 1, 0, 0, 0, 0] && tally P260.cor
   tally P164.allWords == [0, 0, 0, 0, 0, 0, 0, 0] && tally P260.gridRows == [416, 3, 3, 30, 1, 0, 0, 0]
 /-- G2: of the 423 landing cases, 421 are refused on the seed (the first step); 2 with a block open. -/
 def g2 : Bool := landSplit (P260.probes ++ P260.gridRows) == (421, 0, 2)
-/-- G3: `colonPost` is reached (items 703 and 704's inputs), and each reached site by a named row. -/
+/-- G3: `colonPost` and `blockScalar` are reached, and each reached site by a named row. -/
 def g3 : Bool := siteRows.map (fun i => (lastOf i).map siteOf) == siteRowsExpected.map some
 end P711
 namespace P711Test
 def testTabSites (state : IO.Ref TestCollector) : IO Unit := do
   check state "P711 G1 the 461 tabInIndentation cases by raising site: 423 / 3 / 3 / 31 / 1 / 0 / 0 / 0" P711.g1
   check state "P711 G2 421 of the 423 landing cases are refused on the seed, 2 with a block open" P711.g2
-  check state "P711 G3 the site behind a `:` is reached by items 703 and 704's inputs" P711.g3
+  check state "P711 G3 colonPost and blockScalar are reached outside the four rosters" P711.g3
 end P711Test
 namespace P713
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
