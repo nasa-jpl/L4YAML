@@ -38982,6 +38982,56 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
 #guard (scan "&a\n*a").toOption.isSome && !P737.parses "&a\n*a" && P287.stop "&a\n*a" == "content: property or alias"
 end P739
 
+/-! ## P757 (item 757) — the walk's stops by kind, over every string
+
+Every step the scanner takes that the walk does not (`P287.stepB` is `none`), by `P287.stopOf`'s label,
+in every string of an alphabet — the scan may be refused later.  A label that fires only in refused scans is refuted
+by a later refusal; one that fires nowhere is a fact of the step. -/
+namespace P757
+open L4YAML L4YAML.Scanner
+def stopsAll (r : String) : List String := Id.run do
+  let mut s := scanSeed r
+  let mut b := false
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      if (P287.stepB s b).isNone then out := out ++ [P287.stopOf s]
+      b := P287.nextFlag s b t
+      s := t
+    | _ => fuel := 0
+  return out
+/-- (label, strings the scanner accepts, strings it refuses), each string counted once per label. -/
+def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
+  let mut m : List (String × Nat × Nat) := []
+  for r in (List.range 5).flatMap (P739.gen al) do
+    let ls := stopsAll r
+    if !ls.isEmpty then
+      let acc := (scan r).toOption.isSome
+      for l in ls.eraseDups do
+        match m.find? (·.1 == l) with
+        | some _ =>
+          m := m.map fun e => if e.1 == l then (l, e.2.1 + (if acc then 1 else 0), e.2.2 + (if acc then 0 else 1)) else e
+        | none => m := m ++ [(l, (if acc then 1 else 0), (if acc then 0 else 1))]
+  return m
+-- up to 4 characters: three labels fire, each only in scans refused later
+#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] ==
+  [("flow open: under the floor or behind a tab", 0, 46), ("content: the key's side", 0, 16),
+   ("content: property or alias", 0, 15)]
+#guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] ==
+  [("flow open: under the floor or behind a tab", 0, 31), ("content: the key's side", 0, 15)]
+#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == [("content: the key's side", 0, 27)]
+#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] ==
+  [("content: property or alias", 0, 94), ("content: the key's side", 0, 15)]
+-- one row per later-refusal label, with the step that refuses it: the walk stops before the scanner does
+#guard [(":\n[", "flow open: under the floor or behind a tab"), ("a\na:", "content: the key's side"),
+  (":\n&a", "content: property or alias"), (": a\n[", "flow open: behind a finished node"),
+  (": a\n!", "content: behind a finished node")].all
+    fun (r, l) => !(scan r).toOption.isSome && (stopsAll r).contains l
+end P757
+
 namespace P702
 /-- Whether the scanner's state behind step `n` of `s` holds a dangling node. -/
 def dn (s : String) (n : Nat) : Option Bool := (P225.stepN s n).map fun sc => (danglingNodePos? sc).isSome

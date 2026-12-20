@@ -62649,6 +62649,50 @@ The last row is the unsized part: 21 refutations that today are `Bool`s the walk
 
 **NEXT —** price the rest of `P711.ScansAtTab .land` before any proof.  `P756.outside` covers 1 of the 423 landing refusals of the rosters.  Read the other 422 by the shape before the refused state (item 730's projections: the last emitted tokens, the indentation stack, the line of the state), by count, and name the classes; the proved chain's hypotheses each name a widening (an entry that is not the stream's first; scalar characters past letters and digits; a carriage return; a tab behind the `-`; a mapping or flow context before the landing).  Take the largest class as the next item, stated and instantiated before the proof.  Library debt, not scheduled: export `step_gt`'s bound from `scanNextToken_progress`; prove `P752.textB = P738.textB` or retire `P738.Bridge3`.
 
+### Item 757 (2026-12-19)
+
+**The walk's 28 stops PRICED by kind over every string, refused scans included (`P757.stopsAll`, `P757.tally`): 18 fire at no step the scanner takes, 2 only in scans refused later, 4 in both accepted and later-refused scans, 3 only in accepted ones, 1 only behind a tab.  Test file only.**
+
+**The mandate.**  Item 755's NEXT (1): "Each remaining conjunct … read as 'one step's fact' (`floor_of_right`'s kind) or 'a later refusal's': item 757, a table, with the one-step ones proved where they are as short as this one."  Departure: the reading is by `stopOf`'s label, not by conjunct, and no lemma is proved here — the table is what the next items are chosen from.
+
+**Predictions.**  P1: most labels fire at no successful step in any string, accepted or not (the scanner refuses at the step itself).  P2: the later-refusal kind is under 10 labels.  P3: a label that fires in an accepted scan is one of item 753's shapes.  P4: at length 4 no label fires in an accepted scan.
+
+**The instrument.**  `P757.stopsAll r` steps `scanNextToken` from the seed until it refuses or ends, carrying the walk's flag, and lists `stopOf s` at every step the scanner takes and `stepB` does not.  It does not stop at the first.  `P757.tally` counts, per label, the strings the scanner accepts and the strings it refuses (each string once per label).
+
+**The reading** (length 5, a scratch file, once; the four alphabets of item 753; accepted / refused, summed).
+
+| label | accepted | refused | kind |
+|---|---:|---:|---|
+| `content: the key's side` | 2 | 2,117 | later refusal (`a⏎a:`), and a shape (`- ! :`) |
+| `content: property or alias` | 11 | 1,594 | later refusal (`:⏎&a`), and a shape (`:⏎! :`), and `&x⏎*x` |
+| `flow open: under the floor or behind a tab` | 3 | 939 | later refusal (`:⏎[`), and a shape (`:⏎[]:`) |
+| `flow: the base close` | 3 | 4 | behind the stop above on the same strings |
+| `flow open: behind a finished node` | 0 | 7 | later refusal (`: a⏎[`) |
+| `content: behind a finished node` | 0 | 3 | later refusal (`: a⏎!`) |
+| `colon: self-saved behind a separator` | 4 | 0 | a shape (`?⏎: :`) |
+| `indicator: right of the top level on a `:` park's … line` | 8 | 0 | a shape (`?⏎: -`) |
+| `indicator -: no level of its kind at its column` | 2 | 0 | a shape (`: !⏎-`) |
+| the other 18 | 0 | 0 | fire at no step the scanner takes |
+
+The 18: `content:` at or left of the top level, a property no key's state is behind, into flow; `colon:` self-saved behind a finished node, at or left of the top level, key at the top level, a line start behind the park, other, the key's side; `indicator:` right of the top level behind a finished node, right of the top level other, at its level behind a separator, at its level on the node's line; `marker: the key's side`; `directive`; `flow: other`; `flow open: residue`; `refused`.
+
+**What it says.**  (a) The 18 are where `floor_of_right`'s kind lives: no string of up to 5 characters reaches them at a step that succeeds, so each is either refused by the step itself or excluded by an invariant.  That is a measurement at length 5, not a proof: `content: at or left of the top level` is among them and fires at length 9 (`a: &x⏎  !t⏎b: c`, item 751).  (b) The later-refusal kind is six labels, and three inputs name it: a key on the line after a plain scalar (`a⏎a:` — the scalar's dispatch succeeds, the `:` is refused), a property at a line's start under a `:` park's floor (`:⏎&a`), a `[` at column 0 under a `:` park (`:⏎[`).  In each the walk stops one step BEFORE the scanner does.  A statement over all inputs has to carry "the scan succeeds" across that step.  (c) Every label that fires in an accepted scan is a shape of item 753 (P3 HELD).
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | most fire nowhere | HELD (18 of 28) |
+| P2 | later refusal under 10 | HELD (6) |
+| P3 | accepted stops are item 753's shapes | HELD |
+| P4 | none accepted at length 4 | HELD (pinned) |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  No pin outside the test file moved; in it `P757`'s four `tally` rows (length 4) and one row guard are new.  No declaration in the library: no axiom census.  adversarialinstantiation 65610/65610, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  No lemma.  The 18 are not proved unreachable; the 6 are not proved refused.  The reading is by label: two conjuncts under one label are not told apart.
+
+**NEXT — the later refusal, once.**  (1) `a⏎a:`: the content step whose key's side the walk cannot clear and whose `:` the scanner refuses — `KeyOwed`'s side `s'.line ≠ s_prep.line` (a node over a line break) PAID where it can be: `ColonKey` is asked only at a `:` whose own step succeeds, and `colon_key_line` puts that `:`'s key on its line, so the side may owe nothing at all: item 759.  It is the most frequent stop (2,117 of 4,664 refused) and the shape of the other five.  (2) The 18, in the order their arms are read.  (3) The shapes.
+
 ### Item 758 (2026-12-19)
 
 **The landing refusals past the seed PRICED by the last emitted token of the refused state.  A correction to item 756's NEXT: the rosters hold 2 such refusals, not 422 (421 of the 423 are refused on the seed, which item 716 proved outside); item 756 covers 1.  On 55987 generated inputs 1148 landings are refused past the seed: 546 behind a `:` (value), 390 behind a block entry, 206 behind a plain scalar (191 at the stream level), 3 behind `---`, 3 covered by item 756; none inside a flow collection.  Nothing proved.  Test file, `DOCS.md` and one declared gap (757, another branch); no library edit; no pin moved.**
