@@ -1,21 +1,23 @@
 import L4YAML.Proofs.Serialization.TraceOf.Converse
 
 /-!
-# The constructors `scan` returns (item 788)
+# The constructors `scan` returns (items 788, 792)
 
-`ScanError` has 47 constructors; the scanner's source raises 41 of them.  `raised` proves it:
-an error of `scan` is not `duplicateTagDirective`, `expectedToken`, `nestingDepthExceeded`,
-`multipleDocuments`, `duplicateAnchor` or `undeclaredTagHandle`.  The proof walks every function
-of the scanner that returns `Except ScanError`, one lemma each, by the same tactic.
+`ScanError` has 47 constructors; `scan` returns 40 of them at most.  `raised` proves it: an error of
+`scan` is not `duplicateTagDirective`, `expectedToken`, `nestingDepthExceeded`, `multipleDocuments`,
+`duplicateAnchor` or `undeclaredTagHandle`, which the scanner's source does not raise, and not
+`fuelExhausted`, which the loop raises at fuel 0 only: each step advances the offset and `scan` gives
+more fuel than the input has bytes.  The proof walks every function of the scanner that returns
+`Except ScanError`, one lemma each, by the same tactic; the loop's lemma is by induction on the fuel.
 -/
 
 namespace L4YAML.Tests.Guards.ScanRaised
 open L4YAML L4YAML.Scanner
 
-/-- Not one of the six constructors the scanner's source does not raise. -/
+/-- Not one of the six constructors the scanner's source does not raise, and not `fuelExhausted`. -/
 def Raised : ScanError → Prop
   | .duplicateTagDirective .. | .expectedToken .. | .nestingDepthExceeded .. | .multipleDocuments ..
-  | .duplicateAnchor .. | .undeclaredTagHandle .. => False
+  | .duplicateAnchor .. | .undeclaredTagHandle .. | .fuelExhausted .. => False
   | _ => True
 
 /-- Every error of `r` is `Raised`.  A class, so the walk finds a callee's lemma by instance. -/
@@ -207,10 +209,40 @@ instance scanNextToken_checkAdjacentValue_ok : ok_type% scanNextToken_checkAdjac
   intros; unfold scanNextToken_checkAdjacentValue; okw
 instance scanNextToken_ok : ok_type% scanNextToken := by
   intros; unfold scanNextToken; okw
-instance scanLoop_ok : ok_type% scanLoop := by
-  intros; fun_induction scanLoop <;> okw
+open L4YAML.Proofs.ScannerBound in
+/-- The loop on a state within its input, with more fuel than bytes left: each step advances. -/
+lemma scanLoop_ok : ∀ (fuel : Nat) (s : ScannerState), BoundInv s s →
+    s.inputEnd = s.input.utf8ByteSize → s.inputEnd - s.offset < fuel → Ok (scanLoop s fuel)
+  | 0, _, _, _, hf => by omega
+  | fuel + 1, s, hb, he, hf => by
+    unfold scanLoop
+    cases hn : scanNextToken s with
+    | error e => exact ok_of_eq hn (scanNextToken_ok s)
+    | ok r =>
+      cases r with
+      | none => dsimp only; okw
+      | some s' =>
+        have hp := L4YAML.Proofs.ScannerCorrectness.scanNextToken_progress s s' hn
+        have hb' := scanNextToken_preserves_bound_full s s' hn hb he
+        have hle := hb'.offset_le
+        have hie := hb'.inputEnd_eq
+        exact scanLoop_ok fuel s' ⟨hb'.offset_le, rfl, rfl, hb'.isValid⟩
+          (by rw [hb'.inputEnd_eq, hb'.input_eq]; exact he) (by omega)
+
+open L4YAML.Proofs.ScannerBound in
 instance scan_ok : ok_type% scan := by
-  intros; unfold scan; okw
+  intro input
+  have h0 : BoundInv ((ScannerState.mk' input).emit .streamStart) ((ScannerState.mk' input).emit .streamStart) :=
+    ⟨Nat.zero_le _, rfl, rfl, L4YAML.Proofs.ScannerLoopInvariant.isValid_at_zero _⟩
+  have hb : BoundInv ((ScannerState.mk' input).emit .streamStart)
+      ((ScannerState.mk' input).emit .streamStart).consumeBOM :=
+    fieldUpdate_BoundInv _ _ (advance_BoundInv _ h0 rfl) rfl rfl rfl
+  unfold scan
+  dsimp only
+  split
+  · exact scanLoop_ok _ _ ⟨hb.offset_le, rfl, rfl, hb.isValid⟩ (by rw [hb.inputEnd_eq, hb.input_eq]; rfl)
+      (by rw [hb.inputEnd_eq]; show input.utf8ByteSize - _ < _; omega)
+  · exact scanLoop_ok _ _ h0 rfl (by show input.utf8ByteSize - _ < _; omega)
 
 lemma raised {input : String} {e : ScanError} (h : scan input = .error e) : Raised e :=
   (scan_ok input).ok e h
