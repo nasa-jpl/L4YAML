@@ -15,7 +15,7 @@ the sides off the structure's fields, checks each payer's type by `isDefEq` and 
 `sorryAx`.  `traceAll_of_sides`: every side paid gives `TraceAll`.
 
 The list is closed but not final.  A side is split by a fact of its own step in the item that pays
-the first part (item 802: `closeKey` by the open's landing), so `sides` grows; the split is proved
+the first part (item 803: `closeKey` by the open's landing), so `sides` grows; the split is proved
 inside `framesColonGap_of_sides`, which stays the closing lemma.
 -/
 
@@ -56,7 +56,7 @@ lemma directive_all : SideAll SideDirective := fun input _ _ _ => sideDirective 
 /-- `SideCloseAhead` at every input (item 798): the base close's last token is no property. -/
 lemma closeAhead_all : SideAll SideCloseAhead := fun input _ _ _ => sideCloseAhead input
 
-/-- `SideCloseKeyValue` at every input (item 802): no second block `:` on an implicit value's line. -/
+/-- `SideCloseKeyValue` at every input (item 803): no second block `:` on an implicit value's line. -/
 lemma closeKeyValue_all : SideAll SideCloseKeyValue := fun input _ _ _ => sideCloseKeyValue input
 
 /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/

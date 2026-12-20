@@ -12025,7 +12025,7 @@ inductive KeyOpenPath (input : String) : ScannerState → Prop where
 @[expose] def SideCloseLine (input : String) : Prop :=
   ∀ sc s', CloseStep input sc s' → ¬ (s'.col = 0 ∧ s'.simpleKeyAllowed = false)
 
-/-- **The key's open on a side, by its landing** (item 802): `KeyOpenPath` with a fact of the open's
+/-- **The key's open on a side, by its landing** (item 803): `KeyOpenPath` with a fact of the open's
 preprocessed state.  A projection of the path. -/
 inductive KeyOpenPathOn (P : ScannerState → Prop) (input : String) : ScannerState → Prop where
   | opened {sc s' s_prep c} : ScanPrefix input sc → scanNextToken sc = .ok (some s') →
@@ -12304,7 +12304,7 @@ lemma sideCloseAhead (input : String) : SideCloseAhead input := by
   rw [ht] at hu; cases hu
   cases h : t.val <;> simp_all [YamlToken.isFlowClose, YamlToken.isNodeProperty]
 
-/-! ### `implicitValueLine` through a flow collection, and the key's open by its landing (item 802) -/
+/-! ### `implicitValueLine` through a flow collection, and the key's open by its landing (item 803) -/
 
 lemma pushMappingIndent_ivl (s : ScannerState) (col : Int) :
     (pushMappingIndent s col).implicitValueLine = s.implicitValueLine := by
@@ -12422,7 +12422,7 @@ lemma dispatchFlow_ivl {s s' : ScannerState} {c : Char}
     · rename_i hfe
       exact scanFlowEntry_ivl hfe
 
-/-- **A step inside a flow collection keeps `implicitValueLine`** (item 802): no structural step
+/-- **A step inside a flow collection keeps `implicitValueLine`** (item 803): no structural step
 there (`dispatchStructural_inFlow_no_success`), a flow `:` leaves the field, and no other arm writes it. -/
 lemma flow_step_ivl {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
     (h1 : 1 ≤ sc.flowLevel) (h_ad : sc.allowDirectives = false) :
@@ -12470,7 +12470,7 @@ lemma adOf_allowDirectives (p : ScannerState) : (adOf p).allowDirectives = false
   · rfl
   · rename_i h; simpa using h
 
-/-- **The base open keeps `implicitValueLine` and has cleared `allowDirectives`** (item 802). -/
+/-- **The base open keeps `implicitValueLine` and has cleared `allowDirectives`** (item 803). -/
 lemma open_step_ivl {sc s' p : ScannerState} {c : Char} (h_ok : scanNextToken sc = .ok (some s'))
     (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
     (h_pre : scanNextToken_preprocess sc = .ok (some (p, c))) :
@@ -12494,7 +12494,7 @@ lemma open_step_ivl {sc s' p : ScannerState} {c : Char} (h_ok : scanNextToken sc
   · have := ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hc.2.2
     unfold adOf at hfa; omega
 
-/-- **What rides a key's open** (item 802): the bottom of the simple-key stack is the key the base
+/-- **What rides a key's open** (item 803): the bottom of the simple-key stack is the key the base
 open was dispatched on, `allowDirectives` is down and `implicitValueLine` is the open's.  Off the
 scan's path, no fold state. -/
 lemma KeyOpenPathOn.base {P : ScannerState → Prop} {input : String} {sc : ScannerState}
@@ -12537,7 +12537,7 @@ lemma KeyOpenPathOn.base {P : ScannerState → Prop} {input : String} {sc : Scan
       · omega
     · rw [e]; exact h_bot
 
-/-- **The base close restores the stacked key** (item 802), `implicitValueLine` still the open's. -/
+/-- **The base close restores the stacked key** (item 803), `implicitValueLine` still the open's. -/
 lemma KeyOpenPathOn.close {P : ScannerState → Prop} {input : String} {sc s' : ScannerState}
     (h : KeyOpenPathOn P input sc) (h_ok : scanNextToken sc = .ok (some s')) (h0' : s'.flowLevel = 0) :
     ∃ sc0 p c, sc0.flowLevel = 0 ∧ scanNextToken_preprocess sc0 = .ok (some (p, c)) ∧ P p ∧
@@ -12556,7 +12556,7 @@ lemma KeyOpenPathOn.close {P : ScannerState → Prop} {input : String} {sc s' : 
     rw [e', Array.back?_eq_getElem?, h1', h_bot]; rfl
   · rw [e] at hz'; omega
 
-/-- **`SideCloseKeyValue` PAID** (item 802; `k: [a]: b`): the close restores the key the open saved on
+/-- **`SideCloseKeyValue` PAID** (item 803; `k: [a]: b`): the close restores the key the open saved on
 its own line, a `:` that confirms it stands on that line (`colon_key_line`), and the scanner refuses
 a second block `:` on an implicit value's line (`nestedMappingOnLine`). -/
 lemma sideCloseKeyValue (input : String) : SideCloseKeyValue input := by
