@@ -62969,3 +62969,33 @@ What the refutations taught: the bare `:` is the larger half of the class, not t
 **Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 767 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65625 of 65625; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms of `P768.outside` and `probe_outside`: the standard three.
 
 **NEXT —** the scanner's side of `KeyTab`: a state two steps behind the seed (the word's plain scalar, then its `:`), refused for its tab at the landing, on an input without a carriage return, reads `P768.KeyTab`.  State it over the three states (`P768.Bridge2`, as `P752.Bridge3`) with the text between the seed's stop and the `:` read as letters and digits, and instantiate it on item 758's 45 inputs, the roster row `k:⏎⇥- a` and `keyInputs` before the proof.  It needs the `:` step behind a saved key (item 766's `step_value` is stated at any state; its `value` is at the seed) and the indentation behind it (the key's column, pushed by `scanValuePrepare` from the saved key); price each by proving it.  Still open after it for `P711.ScansAtTab .land`: the `-` and `:` that are not the stream's first, the plain scalar at stream level (191), `---` (3), the carriage return.
+
+### Item 770 (2026-12-20)
+
+**The scanner's side of item 768's `KeyTab` PROVED (`P770.bridge`, `outside`): a tab landing two steps behind the seed (a word of letters and digits, then its `:`), without a carriage return, is outside `ExactSurfaceLanguage`.  `P711.ScansAtTab .land` is NOT closed.  Test file, `DOCS.md` and one declared gap (769, another branch); no library edit.**
+
+**The mandate.**  Item 768's NEXT: "the scanner's side of `KeyTab`: a state two steps behind the seed (the word's plain scalar, then its `:`), refused for its tab at the landing, on an input without a carriage return, reads `P768.KeyTab`.  State it over the three states [...] with the text between the seed's stop and the `:` read as letters and digits, and instantiate it on item 758's 45 inputs, the roster row `k:⏎⇥- a` and `keyInputs` before the proof.  It needs the `:` step behind a saved key [...] and the indentation behind it [...]; price each by proving it."  Followed; the statement is `Bridge2`, over four states (the seed's stop, the state behind the scalar, the `:`'s stop, the state behind the `:`).
+
+**Predictions** (written before any Lean of the item ran).  P1 on `P768.keyInputs` the hypotheses hold at exactly the 52 with the twin `P764.keyTabB`.  P2 on `P758.inputs` at 45, the twin at each; the twin without the hypotheses at 3 or 0.  P3 the roster row `k:⏎⇥- a` meets the hypotheses and the twin; 0 exceptions on the rosters.  P4 the indentation behind the `:`'s step is the word's column and the column is one behind the `:`, at every input with the two steps.  P5 `a b:⏎⇥c` and `a :⏎⇥b` meet the two steps and not the text.  P6 nothing proved in this item; the proof priced over 300 lines (the saved key's indentation push); statement and test only.
+
+**The statement.**  `P770.Bridge2 input`: the seed's preprocess stops at `s` on a letter or digit; the seed's step gives `s1`; `s1`'s preprocess stops at `p` on a `:` with `isValueCandidate p`; its step gives `s2`; the input's characters from `s.offset` to `p.offset` (`P752.mid`) are letters and digits; `s2` is refused with constructor 0 at `.land`; no carriage return.  Then `P768.KeyTab input`.  Every index is a scanner state or a projection of one.
+
+**The reading.**
+- By run, before the proof.  0 exceptions: 52 of 52 and 45 of 45 with the twin, the roster row, the indentation and column at all 5198 and 4199 inputs and 1683 roster rows with the two steps.  Without the text the refusal holds at 16 and 12 more inputs (`a b:⏎⇥c`, `a :⏎⇥b`), outside the statement.  The 3 of item 758 with the twin alone are refused on the seed.
+- The proof.  The first step is `scanPlainScalar`'s (`step_plain`), which keeps the saved key, the indentation stack and the register of `?`, and clears the simple-key flag.  The text cuts at `s1` (`P752.text`, three times), so both spans are letters and digits and all four states are on one line (`line_eq`).  A skip that stays on its line leaves the flag alone (`skip_allowed`), so the second preprocess saves nothing and `p` holds the key saved at `s`.  `scanValuePrepare` then pushes that key's column (`prepare_key`), and items 728 and 762 (`land_of_refused`, `close`) give the line and the tail.
+- Duplication: `step_plain` repeats item 742's `step_word` up to its last step (about 60 lines); `seed_stop` repeats the opening of item 766's `value` (about 30).
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 52, 0 without the twin |
+| P2 | HELD | 45; 3 with the twin alone |
+| P3 | HELD | |
+| P4 | HELD | 0 and 0 |
+| P5 | HELD | |
+| P6 | REFUTED | proved in this item, about 300 lines; the library had every preservation fact but `skip_allowed` |
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 769 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65628 of 65628; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms of `P770.outside`: the standard three, plus four existing `native_decide` sites inherited through item 756's `step_gt` (`consumeNewline_line_succ`, `isPlainSafe_not_newline`); none in this item's proofs.
+
+**NEXT —** price what is left of `P711.ScansAtTab .land` past the seed after items 756, 762, 766 and 770, on item 758's 1148 refusals: count those meeting none of the four bridges' hypotheses, by the last emitted token and by the cause (not the stream's first `-` or `:`; white space in or behind the key; the plain scalar at stream level; `---`), and name the largest.  No proof before the count.  The carriage return stays a hypothesis of every bridge.

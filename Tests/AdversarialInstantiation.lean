@@ -48698,6 +48698,413 @@ def testKeyTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P768 G1 generated inputs behind a word: KeyTab's twin at 52 of 18662, 0 accepted, 0 without the tab constructor" P768.g1
   check state "P768 G2 the twin of KeyTab on named inputs: three refused with the tab constructor, six accepted neighbours, two refused and not read" P768.g2
 end P768Test
+namespace P770
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling
+open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.ScalarWalkColFloor
+open L4YAML.Proofs.StaleCursorFloor L4YAML.Proofs.ColFloor L4YAML.Proofs.EntryBoundaryLayout
+open L4YAML.Proofs.ExplicitKeyCoupling L4YAML.Proofs.PreprocessProduction
+open L4YAML.Proofs.CloseStaleExplicitKey
+
+/-! Item 770: the scanner's side of item 768's `KeyTab` (`bridge`, `outside`).  Two steps from the
+seed: the word's plain scalar, then its `:` on the key saved at the word.  The key survives the
+second preprocess because the skip stays on its line (`skip_allowed`), so `scanValuePrepare`
+pushes the word's column (`prepare_key`). -/
+
+/-- Letters and digits behind a consumed prefix add no line break. -/
+lemma lines_alnum : ∀ (w pre : List Char), (∀ c ∈ w, c.isAlphanum = true) →
+    lineBreaks (pre ++ w) = lineBreaks pre
+  | [], pre, _ => by simp
+  | c :: w, pre, h => by
+    have hc := h c (by simp)
+    have h1 : (c == '\r') = false := by
+      rw [beq_eq_false_iff_ne]; rintro rfl; exact absurd hc (by decide)
+    have h2 : (c == '\n') = false := by
+      rw [beq_eq_false_iff_ne]; rintro rfl; exact absurd hc (by decide)
+    rw [show pre ++ c :: w = (pre ++ [c]) ++ w by simp,
+      lines_alnum w _ (fun d hd => h d (by simp [hd])), lineBreaks_snoc]
+    simp [h1, h2]
+
+/-- Two states on one input, the second behind letters and digits only: one line. -/
+lemma line_eq {a b : ScannerState} {x y : SurfPos} {w : List Char}
+    (hx : ScannerSurfCorr a x) (hy : ScannerSurfCorr b y) (hi : b.input = a.input)
+    (hs : x.chars = w ++ y.chars) (hw : ∀ c ∈ w, c.isAlphanum = true) : b.line = a.line := by
+  obtain ⟨pre, e, -⟩ := hx.input_prefix
+  have e' : b.input.toList = (pre ++ w) ++ y.chars := by rw [hi, e, hs, List.append_assoc]
+  rw [(hx.line_col pre e).2.2.2.1, (hy.line_col _ e').2.2.2.1, lines_alnum w pre hw]
+
+/-- A skip that stays on its line leaves the simple-key flag alone. -/
+lemma skip_allowed {s t : ScannerState} (h : skipToContent s = .ok t) (hl : t.line = s.line) :
+    t.simpleKeyAllowed = s.simpleKeyAllowed := by
+  unfold Scanner.skipToContent Scanner.skipToContentLoop at h
+  cases hws : skipToContentWs s with
+  | error e => rw [hws] at h; exact absurd h (by simp)
+  | ok s1 =>
+    rw [hws] at h
+    have a1 := skipToContentWs_preserves_simpleKeyAllowed s s1 hws
+    have hl1 : s1.line = s.line := skipToContentWs_preserves_line s s1 hws
+    have hl2 := skipToContentComment_preserves_line s1
+    dsimp only at h
+    split at h
+    · rename_i c hpk
+      split at h
+      · exfalso
+        rename_i hbr
+        have hgt := consumeNewline_line_gt hpk hbr
+        have hge : ∀ {u : ScannerState} {f : Nat}, skipToContentLoop u f = .ok t →
+            u.line ≤ t.line := fun hu => skipToContentLoop_line_ge _ hu
+        split at h <;> have := hge h <;> (try dsimp only at this) <;> omega
+      · cases h; rw [skipToContentComment_preserves_simpleKeyAllowed]; exact a1
+    · cases h; rw [skipToContentComment_preserves_simpleKeyAllowed]; exact a1
+
+/-- A step whose preprocess stops at a letter or digit, outside a flow collection, is
+`scanPlainScalar`'s. -/
+lemma step_plain {sc s s2 : ScannerState} {c : Char} {sp : SurfPos}
+    (hq : scanNextToken_preprocess sc = .ok (some (s, c))) (hc : c.isAlphanum = true)
+    (hf : s.inFlow = false) (hcorr : ScannerSurfCorr s sp)
+    (h : scanNextToken sc = .ok (some s2)) : scanPlainScalar (P766.low s) = .ok s2 := by
+  have hpk : s.peek? = some c := L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
+  have hne : ∀ d : Char, d.isAlphanum = false → c ≠ d := by
+    rintro d hd rfl; rw [hc] at hd; cases hd
+  have hp0 : s.peekAt? 0 = some c := by
+    obtain ⟨cs, col⟩ := sp
+    cases cs with
+    | nil => have := peek_eq_head_of_corr hcorr; rw [hpk] at this; cases this
+    | cons a r =>
+      have := peek_eq_head_of_corr hcorr; rw [hpk] at this
+      simp only [List.head?_cons, Option.some.injEq] at this; subst this
+      exact peekAt_zero_corr s _ hcorr _ r rfl
+  have h1 : atDocumentStart s = false := by
+    cases hd : atDocumentStart s
+    · rfl
+    · obtain ⟨-, h0, -, -⟩ := atDocumentStart_decompose hd
+      rw [hp0] at h0; exact absurd (Option.some.inj h0) (hne _ (by decide))
+  have h2 : atDocumentEnd s = false := by
+    cases hd : atDocumentEnd s
+    · rfl
+    · obtain ⟨-, h0, -, -⟩ := atDocumentEnd_decompose hd
+      rw [hp0] at h0; exact absurd (Option.some.inj h0) (hne _ (by decide))
+  have hS : scanNextToken_dispatchStructural s c = .ok none := by
+    simp [scanNextToken_dispatchStructural, hf, h1, h2, pure, Except.pure, hne '%' (by decide)]
+  unfold scanNextToken at h
+  simp only [bind, Except.bind, pure, Except.pure, hq, hS] at h
+  change _ at h
+  have hlow : (if s.allowDirectives = true then
+    { s with allowDirectives := false, documentEverStarted := true } else s) = P766.low s := rfl
+  simp only [hlow] at h
+  obtain ⟨-, -, -, hf2, -, -⟩ := P766.low_fields s
+  rw [hf] at hf2
+  generalize P766.low s = s2' at h hf2 ⊢
+  have hF : ∀ x, scanNextToken_dispatchFlowIndicators s2' c = .ok (some x) → False := by
+    intro x hx
+    unfold scanNextToken_dispatchFlowIndicators at hx
+    simp only [bind, Except.bind, pure, Except.pure] at hx
+    split at hx
+    · cases hx
+    · simp only [beq_eq_false_iff_ne.mpr (hne '[' (by decide)),
+        beq_eq_false_iff_ne.mpr (hne ']' (by decide)), beq_eq_false_iff_ne.mpr (hne '{' (by decide)),
+        beq_eq_false_iff_ne.mpr (hne '}' (by decide)), beq_eq_false_iff_ne.mpr (hne ',' (by decide)),
+        Bool.false_eq_true, ↓reduceIte] at hx
+      cases hx
+  have hB : ∀ x, scanNextToken_dispatchBlockIndicators s2' c = .ok (some x) → False := by
+    intro x hx
+    unfold scanNextToken_dispatchBlockIndicators at hx
+    simp only [pure, Except.pure, beq_eq_false_iff_ne.mpr (hne '-' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '?' (by decide)), beq_eq_false_iff_ne.mpr (hne ':' (by decide)),
+      Bool.false_and, Bool.false_eq_true, ↓reduceIte] at hx
+    cases hx
+  have hC : ∀ x, scanNextToken_dispatchContent s2' c = .ok x → scanPlainScalar s2' = .ok x := by
+    intro x hx
+    unfold scanNextToken_dispatchContent at hx
+    simp only [beq_eq_false_iff_ne.mpr (hne '&' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '*' (by decide)), beq_eq_false_iff_ne.mpr (hne '!' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '|' (by decide)), beq_eq_false_iff_ne.mpr (hne '>' (by decide)),
+      beq_eq_false_iff_ne.mpr (hne '"' (by decide)), beq_eq_false_iff_ne.mpr (hne '\'' (by decide)),
+      Bool.or_self, Bool.false_eq_true, ↓reduceIte, hf2] at hx
+    split at hx
+    · exact hx
+    · cases hx
+  repeat' split at h
+  all_goals first
+    | (cases h; done)
+    | exact (hF _ ‹_›).elim
+    | exact (hB _ ‹_›).elim
+    | (cases h; exact hC _ ‹_›)
+
+/-- With a saved key right of the indentation, outside a flow collection, `scanValuePrepare`
+pushes the key's column. -/
+lemma prepare_key {t : ScannerState} (hp : t.simpleKey.possible = true) (hf : t.inFlow = false)
+    (hi : t.currentIndent < (t.simpleKey.pos.col : Int)) :
+    (scanValuePrepare t).currentIndent = (t.simpleKey.pos.col : Int) := by
+  unfold scanValuePrepare
+  simp only [hp, hf, ↓reduceIte, Bool.not_false, gt_iff_lt, hi]
+  unfold ScannerState.currentIndent; simp
+
+variable {input : String}
+
+lemma seed_ek : (P711.seed input).explicitKeyLine = none := by
+  simp only [P711.seed]; split
+  · simp only [ScannerState.consumeBOM, ScannerState.advance]
+    repeat' split
+    all_goals rfl
+  · rfl
+
+/-- The seed's stop at a letter or digit is the stop of a document prefix. -/
+lemma seed_stop {s : ScannerState} {c : Char}
+    (hq : scanNextToken_preprocess (P711.seed input) = .ok (some (s, c)))
+    (hc : c.isAlphanum = true) :
+    ∃ sp, SLDocumentPrefix ⟨input.toList, 0⟩ sp ∧ sp.col = 0 ∧
+      ScannerSurfCorr s (skipSep sp) ∧ (skipSep sp).chars.head? = some c := by
+  obtain ⟨sp, _, hcorr, hcol, hpre⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
+  obtain ⟨s0, hs0, p0, p1⟩ := P718.pre_ok hq
+  obtain ⟨m, sw, sp', hstar, hcm, hws, _, hcorr', hpk⟩ :=
+    skipToContent_col0_prod (P711.seed input) sp s0 hcorr hcol hs0
+  have hq0 : s0.peek? = some c := by
+    rw [← p0]; exact L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
+  have hsw : sp' = sw := by
+    rcases hpk with h | h
+    · exact h
+    · rw [h] at hq0; cases hq0
+  subst hsw
+  have hhd := peek_eq_head_of_corr hcorr'
+  rw [hq0] at hhd
+  obtain ⟨cs, col⟩ := sp'
+  cases cs with
+  | nil => simp at hhd
+  | cons d rest =>
+    simp only [List.head?_cons, Option.some.injEq] at hhd
+    subst hhd
+    have hst : SepStop (⟨c :: rest, col⟩ : SurfPos) := by
+      simp only [SepStop]
+      refine ⟨?_, ?_, ?_⟩ <;>
+        (intro h; revert hc; first | (rcases h with rfl | rfl <;> decide) | (subst h; decide))
+    have hsk : skipSep m = ⟨c :: rest, col⟩ := by rw [gstar_sswhite_skip hws, skipSep_stop hst]
+    refine ⟨m, ?_, hcm, by rw [hsk]; exact P740.pre_corr hq hs0 hcorr', by rw [hsk]; rfl⟩
+    generalize (⟨input.toList, 0⟩ : SurfPos) = s0 at hpre ⊢
+    cases hpre with
+    | comments _ _ h₁ => exact .comments _ _ (GStar_trans h₁ hstar)
+    | bom _ _ _ h₁ => exact .bom _ _ _ (GStar_trans h₁ hstar)
+
+/-- The scanner's side of item 768's reading. -/
+def Bridge2 (input : String) : Prop :=
+  ∀ (s s1 p s2 : ScannerState) (c : Char) (e : ScanError),
+    scanNextToken_preprocess (P711.seed input) = .ok (some (s, c)) → c.isAlphanum = true →
+    scanNextToken (P711.seed input) = .ok (some s1) →
+    scanNextToken_preprocess s1 = .ok (some (p, ':')) → isValueCandidate p = true →
+    scanNextToken s1 = .ok (some s2) →
+    (P752.mid input s.offset p.offset).all Char.isAlphanum = true →
+    scanNextToken s2 = .error e → e.ctorIdx = 0 → P711.siteOf s2 = .land →
+    '\r' ∉ input.toList → P768.KeyTab input
+
+lemma bridge (input : String) : Bridge2 input := by
+  intro s s1 p s2 c e hq hc h hq1 hcv h2 htx href hk hsite hcr
+  obtain ⟨sp, hpre, hcol, hs, hhd⟩ := seed_stop hq hc
+  obtain ⟨sp0, _, hcorr0, -, -⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
+  have hi0 : (P711.seed input).input = input := by
+    simp only [P711.seed]; split
+    · exact L4YAML.Proofs.CouplingBridge.advance_input _
+    · rfl
+  have his : s.input = input := (L4YAML.Proofs.TabIndentBridge.preprocess_input hq).trans hi0
+  have hi1 : s1.input = input := (StreamBridge.scanNextToken_input hcorr0 h).trans hi0
+  have hip : p.input = input := (L4YAML.Proofs.TabIndentBridge.preprocess_input hq1).trans hi1
+  have hfl : s.inFlow = false := by
+    have h1 := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hq
+    simp [ScannerState.inFlow, h1, P756.seed_flow]
+  have hpl := step_plain hq hc hfl hs h
+  obtain ⟨lc, li, lk, lf, -, -⟩ := P766.low_fields s
+  have ll : (P766.low s).line = s.line ∧ (P766.low s).explicitKeyLine = s.explicitKeyLine ∧
+      (P766.low s).flowLevel = s.flowLevel := by
+    unfold P766.low; split <;> exact ⟨rfl, rfl, rfl⟩
+  obtain ⟨kp, kpos⟩ := preprocess_saved_key_fresh P766.seed_allowed hfl hq
+  have k1 : s1.simpleKey = s.simpleKey := (scanPlainScalar_preserves_simpleKey _ _ hpl).trans lk
+  have i1 : s1.indents = s.indents :=
+    (L4YAML.Proofs.FlowIndentStable.scanPlainScalar_preserves_indents hpl).trans li
+  have a1 : s1.simpleKeyAllowed = false :=
+    L4YAML.Proofs.StreamAccum.scanPlainScalar_simpleKeyAllowed_false hpl
+  have f1 : s1.inFlow = false := by
+    have := (L4YAML.Proofs.ScannerCorrectness.scanPlainScalar_preserves_flowLevel _ _ hpl).trans ll.2.2
+    simp only [ScannerState.inFlow] at hfl ⊢; rw [this]; exact hfl
+  have ek1 : s1.explicitKeyLine = none := by
+    rw [scanPlainScalar_preserves_explicitKeyLine _ _ hpl, ll.2.1]
+    exact preprocess_explicitKeyLine_none _ _ _ hq seed_ek
+  have ekp : p.explicitKeyLine = none := preprocess_explicitKeyLine_none _ _ _ hq1 ek1
+  have hseed : (P711.seed input).indents = #[{ column := -1, isSequence := false }] := by
+    simp only [P711.seed]; split
+    · rw [L4YAML.Proofs.DirectiveRuns.consumeBOM_indents]; rfl
+    · rfl
+  have hsI : s.indents = #[{ column := -1, isSequence := false }] := by
+    rw [L4YAML.Proofs.StreamAccum.preprocess_indents_of_size_le_one (by rw [hseed]; simp) hq, hseed]
+  have hpI : p.indents = #[{ column := -1, isSequence := false }] := by
+    rw [L4YAML.Proofs.StreamAccum.preprocess_indents_of_size_le_one (by rw [i1, hsI]; simp) hq1,
+      i1, hsI]
+  have fp : p.inFlow = false := by
+    have h1 := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hq1
+    simp only [ScannerState.inFlow, h1] at f1 ⊢; exact f1
+  obtain ⟨x1, hc1⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_corr _ _ hcorr0 _ h
+  obtain ⟨y, hy⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr _ _ hc1 p _ hq1
+  have hlt := P756.step_gt hq h
+  have hle1 := preprocess_offset_ge s1 p _ hq1
+  obtain ⟨eA, -⟩ := P752.text hs hc1 his hi1 (Nat.le_of_lt hlt)
+  obtain ⟨eB, -⟩ := P752.text hc1 hy hi1 hip hle1
+  obtain ⟨eC, -⟩ := P752.text hs hy his hip (by omega)
+  have hM : P752.mid input s.offset p.offset =
+      P752.mid input s.offset s1.offset ++ P752.mid input s1.offset p.offset :=
+    List.append_cancel_right (by rw [List.append_assoc, ← eB, ← eA, ← eC])
+  have hall : ∀ d ∈ P752.mid input s.offset p.offset, d.isAlphanum = true :=
+    fun d hd => List.all_eq_true.mp htx d hd
+  have l1 : s1.line = s.line :=
+    line_eq hs hc1 (hi1.trans his.symm) eA (fun d hd => hall d (by rw [hM]; simp [hd]))
+  have l2 : p.line = s1.line :=
+    line_eq hc1 hy (hip.trans hi1.symm) eB (fun d hd => hall d (by rw [hM]; simp [hd]))
+  obtain ⟨s0, hs0, -, -⟩ := P718.pre_ok hq1
+  obtain ⟨q0, hq0⟩ := skipToContentLoop_ok_corr s1 x1 _ s0 hc1 (Nat.le_refl _) hs0
+  have hpq := P740.pre_corr hq1 hs0 hq0
+  have hi00 : s0.input = s1.input := L4YAML.Proofs.TabIndentBridge.skipToContent_input _ _ hs0
+  have hl0 : s0.line = p.line := by
+    obtain ⟨pre, e, -⟩ := hq0.input_prefix
+    rw [(hq0.line_col pre e).2.2.2.1, (hpq.line_col pre (by rw [hip, ← hi1, ← hi00, e])).2.2.2.1]
+  have hc0 : s0.col = p.col := by rw [← hq0.col_eq, ← hpq.col_eq]
+  have hcolle : s.col ≤ p.col := by
+    have a := scanPlainScalar_sameline_col_ge (lf.trans hfl) hpl (by rw [ll.1]; exact l1)
+    have b := skipToContent_col_ge_of_line_eq hs0 (hl0.trans l2)
+    rw [lc] at a; omega
+  have a0 : s0.simpleKeyAllowed = false := (skip_allowed hs0 (hl0.trans l2)).trans a1
+  have kpp : p.simpleKey = s.simpleKey := by
+    obtain ⟨su, sk, hsk, hsave, hcases⟩ := preprocess_save_elim hq1
+    cases Except.ok.inj (hsk.symm.trans hs0)
+    have hal : su.simpleKeyAllowed = false := by
+      rcases hcases with rfl | rfl
+      · exact a0
+      · show (unwindIndents s0 s0.col).simpleKeyAllowed = false
+        rw [unwindIndents_preserves_simpleKeyAllowed]; exact a0
+    have hkey : su.simpleKey = s0.simpleKey := by
+      rcases hcases with rfl | rfl
+      · rfl
+      · exact unwindIndents_preserves_simpleKey _ _
+    have hsv : saveSimpleKey su = su := by
+      unfold saveSimpleKey; split
+      · rfl
+      · rw [ite_eq_right (by simp [hal])]
+    rw [hsave, closeStaleExplicitKey_simpleKey, hsv, hkey, skipToContent_preserves_simpleKey _ _ hs0, k1]
+  have hpkp : p.peek? = some ':' := L4YAML.Proofs.StreamAccum.preprocess_some_peek hq1
+  have hh := peek_eq_head_of_corr hy
+  rw [hpkp] at hh
+  obtain ⟨cs, col⟩ := y
+  cases cs with
+  | nil => simp at hh
+  | cons d rest =>
+    simp only [List.head?_cons, Option.some.injEq] at hh
+    subst hh
+    have hcol' : p.col = col := hy.col_eq.symm
+    subst hcol'
+    have hv := P766.step_value hq1 hcv fp (peekAt_zero_corr p _ hy ':' rest rfl) h2
+    obtain ⟨pc, pi, pk, pf, pp, -⟩ := P766.low_fields p
+    have pe : (P766.low p).explicitKeyLine = none := by
+      rw [← ekp]; unfold P766.low; split <;> rfl
+    obtain ⟨sp2, hl, hc2⟩ := L4YAML.Proofs.StreamAccum.scanValue_block_prod _ _ (P766.low_corr hy)
+      (pp.trans hpkp) _ hv
+    cases hl
+    have hclr : scanValueClearKey (P766.low p) = P766.low p := by
+      unfold scanValueClearKey; rw [pe]
+    have hind : s2.currentIndent = (s.col : Int) := by
+      have e : s2.currentIndent = (scanValuePrepare (P766.low p)).currentIndent := by
+        unfold ScannerState.currentIndent; rw [P766.value_indents hv, hclr]
+      have hkc : ((P766.low p).simpleKey.pos.col : Int) = (s.col : Int) := by
+        rw [pk, kpp, kpos]; rfl
+      rw [e, prepare_key (by rw [pk, kpp]; exact kp) (pf.trans fp)
+        (by rw [hkc]; unfold ScannerState.currentIndent; rw [pi, hpI]; simp; omega), hkc]
+    have hmore : p.offset < p.inputEnd := by
+      have hq1' := hpkp
+      unfold ScannerState.peek? at hq1'
+      split at hq1'
+      · assumption
+      · cases hq1'
+    have hr : rest.head? = p.peekAt? 1 := by
+      rw [← advance_peek_of_corr p ':' rest _ hy hmore,
+        L4YAML.Proofs.ScannerPlainContent.advance_peek_eq_peekAt_one _ _ hpkp]
+    have hb : ∀ d, rest.head? = some d → isBlankBool d = true := by
+      intro d hd
+      rw [hr] at hd
+      have hc' := hcv
+      unfold isValueCandidate at hc'
+      simp only [fp, Bool.false_and, Bool.false_eq_true, ↓reduceIte, hd, Bool.or_false] at hc'
+      exact hc'
+    have hi2 : s2.input = input := (StreamBridge.scanNextToken_input hc1 h2).trans hi1
+    obtain ⟨mid, hl, ht⟩ := P728.land_of_refused hc2 href hk hsite
+    rw [hind] at ht
+    have hrr : '\r' ∉ rest := by
+      obtain ⟨pre, e1, -⟩ := hc2.input_prefix
+      intro hm; apply hcr; rw [← hi2, e1]; simp [hm]
+    obtain ⟨j, G, hj, hL, hTl⟩ := P762.close (z := ⟨rest, p.col + 1⟩) hb hrr hl ht
+      (by omega) (by show (s.col : Int) < ((p.col + 1 : Nat) : Int); omega)
+    have hscol : s.col = (skipSep sp).col := hs.col_eq.symm
+    simp only at eC
+    refine ⟨sp, j, G, hpre, hcol, P752.mid input s.offset p.offset, rest, ?_, eC, hall, hb, hL,
+      by omega, hTl⟩
+    intro h0
+    rw [h0] at eC; simp only [List.nil_append] at eC
+    rw [eC] at hhd; simp only [List.head?_cons, Option.some.injEq] at hhd
+    subst hhd; exact absurd hc (by decide)
+
+/-- **A tab landing two steps behind the seed's word, the second its `:`, is outside the
+language.** -/
+lemma outside {s s1 p s2 : ScannerState} {c : Char} {e : ScanError}
+    (hq : scanNextToken_preprocess (P711.seed input) = .ok (some (s, c))) (hc : c.isAlphanum = true)
+    (h : scanNextToken (P711.seed input) = .ok (some s1))
+    (hq1 : scanNextToken_preprocess s1 = .ok (some (p, ':'))) (hcv : isValueCandidate p = true)
+    (h2 : scanNextToken s1 = .ok (some s2))
+    (htx : (P752.mid input s.offset p.offset).all Char.isAlphanum = true)
+    (href : scanNextToken s2 = .error e) (hk : e.ctorIdx = 0) (hsite : P711.siteOf s2 = .land)
+    (hcr : '\r' ∉ input.toList) : ¬ ExactSurfaceLanguage input :=
+  P768.outside (bridge input s s1 p s2 c e hq hc h hq1 hcv h2 htx href hk hsite hcr)
+
+def steps (i : String) : Option (ScannerState × ScannerState × ScannerState × ScannerState) :=
+  match scanNextToken_preprocess (P711.seed i), scanNextToken (P711.seed i) with
+  | .ok (some (s, c)), .ok (some s1) =>
+    if !c.isAlphanum then none else
+    match scanNextToken_preprocess s1, scanNextToken s1 with
+    | .ok (some (p, d)), .ok (some s2) =>
+      if d == ':' && isValueCandidate p then some (s, s1, p, s2) else none
+    | _, _ => none
+  | _, _ => none
+/-- [the two steps, with the text, the indentation behind them not the word's column, the column
+not one behind the `:`, the bridge's hypotheses, of those without item 764's key twin, steps and
+refusal without the text, the twin without the hypotheses] -/
+def tally (rows : List String) : List Nat := Id.run do
+  let mut r := [0,0,0,0,0,0,0,0].toArray
+  for i in rows do
+    let tw := P764.keyTabB i.toList
+    let f : List Bool := match steps i with
+      | some (s, _, p, s2) =>
+        let tx := (P752.mid i s.offset p.offset).all Char.isAlphanum
+        let ref := (match scanNextToken s2 with
+          | .error e => e.ctorIdx == 0 && P711.siteOf s2 == .land | _ => false) && !i.toList.contains '\r'
+        [true, tx, s2.currentIndent != (s.col : Int), s2.col != p.col + 1, tx && ref, tx && ref && !tw, ref && !tx, tw && !(tx && ref)]
+      | none => [false,false,false,false,false,false,false,tw]
+    r := (r.zip f.toArray).map fun (n, b) => if b then n + 1 else n
+  return r.toList
+/-- G1: the rosters: the hypotheses hold at one row (`k:⏎⇥- a`), with the twin. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map tally ==
+  [[25, 23, 0, 0, 1, 0, 0, 0], [31, 8, 0, 0, 0, 0, 0, 0], [82, 82, 0, 0, 0, 0, 0, 0],
+   [1545, 263, 0, 0, 0, 0, 0, 0]]
+/-- G2: item 768's and item 758's inputs: the hypotheses at 52 and 45, the twin at each; the 3
+with the twin alone are refused on the seed. -/
+def g2 : Bool := tally P768.keyInputs == [5198, 1870, 0, 0, 52, 0, 16, 0] &&
+  tally P758.inputs == [4199, 1495, 0, 0, 45, 0, 12, 3]
+/-- G3: named inputs: [steps, text, hypotheses, refused without the text]. -/
+def g3 : Bool := (["k:\n\t- a", "a b:\n\tc", "a :\n\tb", "a:\n\tb", " a:\n \tb", "a:\n b",
+    "\uFEFFa:\n\tb", "é:\n\tb", "a1:\n\tb"].map fun i =>
+    match tally [i] with | [a, b, _, _, c, _, d, _] => [a, b, c, d] | _ => []) ==
+  [[1, 1, 1, 0], [1, 0, 0, 1], [1, 0, 0, 1], [1, 1, 1, 0], [1, 1, 1, 0], [1, 1, 0, 0],
+   [1, 1, 1, 0], [0, 0, 0, 0], [1, 1, 1, 0]]
+end P770
+namespace P770Test
+def testKeyBridge (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P770 G1 rosters: the two steps behind the seed's word and its colon; the bridge's hypotheses at 1 row, KeyTab's twin there" P770.g1
+  check state "P770 G2 generated inputs: the bridge's hypotheses at 52 of 18662 and 45 of 55987, KeyTab's twin at each" P770.g2
+  check state "P770 G3 named inputs: a space in or behind the key meets the steps and not the text; a non-ASCII key does not meet the steps" P770.g3
+end P770Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -49458,6 +49865,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P764Test.testColonTab state
   P766Test.testColonBridge state
   P768Test.testKeyTab state
+  P770Test.testKeyBridge state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
