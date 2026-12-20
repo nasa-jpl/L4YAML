@@ -53,11 +53,15 @@ lemma closeLine_all : SideAll SideCloseLine := fun input _ _ _ => sideCloseLine 
 /-- `SideDirective` at every input (item 797): the `%` step lands right of column 0. -/
 lemma directive_all : SideAll SideDirective := fun input _ _ _ => sideDirective input
 
+/-- `SideCloseAhead` at every input (item 798): the base close's last token is no property. -/
+lemma closeAhead_all : SideAll SideCloseAhead := fun input _ _ _ => sideCloseAhead input
+
 /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/
-def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("directive", ``directive_all)]
+def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("directive", ``directive_all),
+  ("closeAhead", ``closeAhead_all)]
 
 def expectedSides : String :=
-  "sides=11 paid=2 open=9 [directive,content,indicator,colon,key,keyStay,ahead,flowOpen,closeLine,closeKey,closeAhead]"
+  "sides=11 paid=3 open=8 [directive,content,indicator,colon,key,keyStay,ahead,flowOpen,closeLine,closeKey,closeAhead]"
 
 run_cmd do
   let env ← getEnv

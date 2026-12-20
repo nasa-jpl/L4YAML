@@ -63757,3 +63757,28 @@ Then the proof.  `Raised` gains `fuelExhausted` (now `False` at seven constructo
 **Gates.**  `lake build` exit 0, 2683 jobs.  `TraceSidesCensus.expectedSides` `sides=11 paid=1 open=10` → `sides=11 paid=2 open=9`, by the `directive` row.  Population counts: `DeadDeclarationCensus` population 15003 → 15005 (thm +2), unreached +2, A-campaign 1788 → 1790, A-orphan 88 unchanged; `ProducerDerivation` corrHyp 784 → 785 (`col_pos_of_corr`); `CarrierArmPrice` mentions 66 → 67 (`sideDirective` destructures `Depth0`'s `SDepth0`).  No directed pin moved (`census-dashboard -- --diff`).  Axioms of `col_pos_of_corr`, `sideDirective`, `directive_all`: `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65661/65661, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census (`--check`) pass.
 
 **NEXT —** `SideOpen`: no base open is `OpenOwed`.  `OpenOwed` is a finished node or an under-run open in front of a base `[` / `{` that stands on no slot (items 771 to 775); read first which accepted inputs still satisfy it (item 775's "not done": the flow key behind an anchor or tag, and the one ending a sequence at its column), since a side false on an accepted input is restated before it is paid.
+
+### Item 798 (2026-12-20)
+
+**`SideCloseAhead` PAID for every input (`close_step_last`, `sideCloseAhead`; `TraceSidesCensus.sidePayers`: `closeAhead_all`): the step that leaves the last flow collection pushes a `]` or a `}`, no property, so `PropAheadFree` asks nothing behind it.  `TraceSidesCensus.expectedSides` 2 → 3 of 11 paid.  A side of `trace` (`TraceAll`); eight sides remain.**
+
+**The mandate.**  Item 797's NEXT names `SideOpen` and says to read first which accepted inputs still satisfy `OpenOwed`.  Read: `a: b⏎&x [c]: d` does (the walk stops at "flow open: behind a finished node", pinned by item 775), so `SideOpen` is false as stated and waits for the library lemma under it to widen.  This item departs to the one side left that reads no `Owed` predicate.
+
+**Predictions.**  P1: `PropAheadFree` has `PropLast` among its premises, and a base close's last token is a flow close, so the side is vacuous there.  P2: the case split is item 793's (`close_step_col`), with the token read where the column was.  P3: only `TraceSidesCensus.expectedSides` and population counts move.
+
+**What is built (library, `StreamBridge.lean`).**
+
+- `close_step_last : scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → s'.flowLevel = 0 → ∃ t, s'.tokens.back? = some t ∧ t.val.isFlowClose = true`, by `step_kind` and `scanFlowSequenceEnd_tokens` / `scanFlowMappingEnd_tokens`.  P2 HELD.
+- `sideCloseAhead input : SideCloseAhead input`: `PropLast s'` contradicts the flow close.  P1 HELD.
+
+**The instantiation.**  Not a new statement (item 790's `sides_of_walk`).  The walk decided this side by `aheadB` at every base close; this item shows the check never had anything to decide there.
+
+**The guard.**  `TraceSidesCensus.closeAhead_all : SideAll SideCloseAhead`, named in `sidePayers`.  Pin: `sides=11 paid=3 open=8`.
+
+**What is left, read off the sides' statements (no instrument).**  Eight sides, in two kinds.  Refutations of an `Owed` predicate (`SideContent`, `SideIndicator`, `SideColon`, `SideOpen`): each is false today on some accepted input (item 753's owed shapes, item 775's two flow keys, the tab landings), so each is paid by widening the library lemma its `Owed` predicate is the residue of, then proving the residue empty.  The key's state (`SideKey`, `SideKeyStay`, `SideAhead`, `SideCloseKey`): each asks `PropColonKey` or `PropAheadFree` at the next state, which the walk decides per input (`keyColonB`, `aheadB`) and no lemma gives for all inputs.
+
+**Predictions, scored.**  P1 HELD.  P2 HELD.  P3 HELD.
+
+**Gates.**  `lake build` exit 0, 2683 jobs.  `TraceSidesCensus.expectedSides` `sides=11 paid=2 open=9` → `sides=11 paid=3 open=8`, by the `closeAhead` row.  Population counts: `DeadDeclarationCensus` population 15005 → 15007 (thm +2), unreached +2, A-campaign 1790 → 1792, A-orphan 88 unchanged; `DispatchPrice` stepHolders 2409 → 2410 (`close_step_last`).  No directed pin moved.  Axioms of `close_step_last`, `sideCloseAhead`, `closeAhead_all`: `propext`, `Classical.choice`, `Quot.sound`.  adversarialinstantiation 65661/65661, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census (`--check`) pass.
+
+**NEXT —** `SideCloseKey`: `PropColonKey` behind the base close of a `KeyOpenPath`.  The close restores the key the open saved (`scanFlowSequenceEnd_simpleKey_restored`) and allows no key; read first, on the walk's `keyColonB` at every base close of the corpus and of the generated strings, on which side of `ColonKey` each such close stands, and state the lemma from that reading.
