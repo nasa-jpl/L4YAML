@@ -23293,11 +23293,12 @@ example {sp_start : SurfPos} {sc s' : ScannerState} (h_ok : scanNextToken sc = .
 example {B BF : ScannerState → Prop} {input : String} (g : ScanTraceGap B BF input)
     {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0)
     (h1 : 1 ≤ s'.flowLevel) (hb : Depth0 ⟨input.toList, 0⟩ sc ∧ B sc)
-    (hI : L4YAML.Proofs.DirectiveRuns.DirInv sc) :
+    (hI : L4YAML.Proofs.DirectiveRuns.DirInv sc)
+    (hs : ∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ SlotOpen s_prep s') :
     FlowInv ⟨input.toList, 0⟩ s' ∧ BF s' :=
   have g' := g.flowOpen sc s' h_ok h0 h1 hb
   ⟨(flow_open_of_depth0 h_ok h0 h1 hb.1 (open_step_bracket h_ok h0 h1).2).elim id
-    (·.elim (absurd · (open_no_residue hI h_ok h0 h1)) g'.1), g'.2⟩
+    (·.elim (absurd · (open_no_residue hI h_ok h0 h1)) fun h => g'.1 ⟨h, hs⟩), g'.2⟩
 
 /-! Review of item 558: a concrete parked opener.  `OpenFacts` is built for the real scanner state
 after the `---` of `--- [a]`, and `flow_open_step` is run on it.  The seed's facts are the library's
@@ -34355,14 +34356,15 @@ example (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
 example {K KF : ScannerState → Prop} {input : String} (g : FramesFlowGap K KF input) {sc s' : ScannerState}
     (h : scanNextToken sc = .ok (some s')) (h1 : 1 ≤ sc.flowLevel) (h1' : 1 ≤ s'.flowLevel)
     (hF : FlowFramesInv ⟨input.toList, 0⟩ sc) (hK : KF sc) :
-    FlowFramesInv ⟨input.toList, 0⟩ s' ∧ KF s' := g.framesGap.flowStep sc s' h h1 h1' ⟨hF, hK⟩
+    (FlowFramesInv ⟨input.toList, 0⟩ s' ∨ FlowKeyOnly ⟨input.toList, 0⟩ s') ∧ KF s' :=
+  g.framesGap.flowStep sc s' h h1 h1' ⟨.inl hF, hK⟩
 
 /-- The base close off a line's start: the frames are the adapter's, whatever `flowClose` answers
 there. -/
 example {K KF : ScannerState → Prop} {input : String} (g : FramesFlowGap K KF input) {sc s' : ScannerState}
     (h : scanNextToken sc = .ok (some s')) (h1 : 1 ≤ sc.flowLevel) (h0' : s'.flowLevel = 0)
     (hD : Depth0 ⟨input.toList, 0⟩ s') (hF : FlowFramesInv ⟨input.toList, 0⟩ sc) (hK : KF sc) :
-    TFrames0 ⟨input.toList, 0⟩ s' ∧ K s' := g.framesGap.flowClose sc s' h h1 h0' hD ⟨hF, hK⟩
+    TFrames0 ⟨input.toList, 0⟩ s' ∧ K s' := g.framesGap.flowClose sc s' h h1 h0' hD ⟨.inl hF, hK⟩
 
 /-- (base opens; of those with a directive run or handles pending, `OpenResidue`; behind a park's
 token — `---`, `-`, `?`, `:`, an anchor, a tag — right of the top level; behind one at or left of it;
@@ -38184,6 +38186,10 @@ def flowOpenClearB (s p : ScannerState) : Bool :=
 the landing off the park's line and right of the top level. -/
 def ksClearB (s : ScannerState) : Bool :=
   let p := P205.prepS s
+  -- item 775: at a mapping level's column the open owes the later entry's residue alone
+  if P278.topB p then
+    !s.directivesPresent && P278.noTabB p && (s.col == 0 || p.col + s.offset != s.col + p.offset)
+  else
   flowOpenClearB s p && (s.col != 0 || s.allowDirectives) &&
     (s.col == 0 || p.col + s.offset != s.col + p.offset ||
       -- item 749: the compact key's line behind a `-` / `?` (`CompactGuard` refuted)
@@ -38191,11 +38197,31 @@ def ksClearB (s : ScannerState) : Bool :=
         !P278.topB p)) &&
     decide (p.currentIndent < (p.col : Int))
 
-/-- What `FramesColonGap.flowOpen` asks to be refuted at a base open. -/
+/-- The base open's own sides refuted: what `flowOpenClearB` decides. -/
 def OpenObl (input : String) (sc : ScannerState) : Prop :=
   ¬ OpenResidue sc ∧ ¬ OpenFinished ⟨input.toList, 0⟩ sc ∧
     (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
       ¬ OpenUnderRun ⟨input.toList, 0⟩ sc s_prep c)
+
+/-- `SlotOpen`, decided (item 775). -/
+def slotOpenB (p t : ScannerState) : Bool :=
+  p.indents.any (fun e => e.column == (t.tokens[p.tokens.size]!.pos.col : Int)) &&
+    (propsRunStart p.tokens p.tokens.size == p.tokens.size ||
+      match prevRealIdx? p.tokens (propsRunStart p.tokens p.tokens.size) with
+      | some j => p.tokens[j]!.val.offersNodeSlot
+      | none => false)
+
+lemma slotOpen_sound {p t : ScannerState} (h : slotOpenB p t = true) : SlotOpen p t := by
+  simp only [slotOpenB, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
+  refine ⟨h.1, h.2.imp id fun h2 => ?_⟩
+  split at h2
+  · rename_i j hj; exact ⟨j, hj, h2⟩
+  · cases h2
+
+/-- What `FramesColonGap.flowOpen` asks to be refuted at a base open (item 775: the finished node
+and the under-run only off a slot). -/
+def OpenObl' (input : String) (sc s' : ScannerState) : Prop :=
+  ¬ OpenResidue sc ∧ ¬ OpenOwed ⟨input.toList, 0⟩ sc s'
 
 lemma flowOpenClear_sound {input : String} {s p : ScannerState} {c : Char}
     (hp : scanNextToken_preprocess s = .ok (some (p, c)))
@@ -38218,19 +38244,40 @@ lemma flowOpenClear_sound {input : String} {s p : ScannerState} {c : Char}
 lemma ksClear_sound {input : String} {s p : ScannerState} {c : Char}
     (hp : scanNextToken_preprocess s = .ok (some (p, c))) (hc : c = '[' ∨ c = '{')
     (h : ksClearB s = true) :
-    ¬ (s.directivesPresent = true ∨ KeyResidue ⟨input.toList, 0⟩ s p ∨
-        ((p.col : Int) ≤ p.currentIndent ∧ ¬ ∃ ks, levelsOf p = FrameLevel.map p.col :: ks)) := by
+    ¬ (s.directivesPresent = true ∨ FlowKeyResidue ⟨input.toList, 0⟩ s p) := by
   have he := P205.prepS_eq hp
-  simp only [ksClearB, ← he, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
+  have h_in := L4YAML.Proofs.TabIndentBridge.preprocess_input hp
+  have h_pk := L4YAML.Proofs.StreamAccum.preprocess_some_peek hp
+  simp only [ksClearB, ← he] at h
+  split at h
+  · rename_i htop
+    simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
+      Bool.not_eq_true'] at h
+    obtain ⟨⟨hd', ht⟩, hoff⟩ := h
+    have h_top : ∃ ks, levelsOf p = FrameLevel.map p.col :: ks := by
+      unfold P278.topB at htop
+      split at htop
+      · rename_i l ks hl
+        simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at htop
+        exact ⟨ks, by rw [hl]; cases l; simp_all [FrameLevel.map]⟩
+      · cases htop
+    rintro (hd | ⟨-, hw | ⟨hpr, -⟩⟩ | ⟨hnt, -⟩)
+    · rw [hd'] at hd; cases hd
+    · exact P278.noTab_sound ht (hw.tab hoff h_in)
+    · rw [h_pk] at hpr
+      rcases hc with rfl | rfl <;> simp at hpr
+    · exact hnt h_top
+  rename_i htop
+  have htop : P278.topB p = false := by simpa using htop
+  simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
     decide_eq_true_eq] at h
   obtain ⟨⟨⟨ho, hl⟩, hs⟩, hright⟩ := h
   obtain ⟨h_res, h_of, -⟩ := flowOpenClear_sound (input := input) hp ho
   simp only [flowOpenClearB, Bool.and_eq_true] at ho
   have ht := ho.1.2
-  have h_in := L4YAML.Proofs.TabIndentBridge.preprocess_input hp
-  have h_pk := L4YAML.Proofs.StreamAccum.preprocess_some_peek hp
-  rintro (hd | (hk | ⟨_, h_corr, hz, h_nd⟩ | ⟨hw, hcg⟩ | ⟨hpr, -⟩) | ⟨hle, -⟩)
+  rintro (hd | ⟨⟨h_top, -⟩ | ⟨-, (hk | ⟨_, h_corr, hz, h_nd⟩ | ⟨hw, hcg⟩ | ⟨hpr, -⟩) | hle⟩⟩)
   · exact h_res (.inl hd)
+  · exact P285.not_top_of htop h_top
   · exact h_of hk
   · rcases hl with hl | hl
     · exact hl (by rw [← h_corr.col_eq]; exact hz)
@@ -38266,7 +38313,8 @@ def stepB (s : ScannerState) (b : Bool) : Option ScannerState :=
     | none =>
       match scanNextToken_preprocess s, scanNextToken s with
       | .ok (some (p, c)), .ok (some t) =>
-        if decide (1 ≤ t.flowLevel) && (c == '[' || c == '{') && flowOpenClearB s p then some t else none
+        if decide (1 ≤ t.flowLevel) && (c == '[' || c == '{') &&
+            (flowOpenClearB s p || (!P166.residueB s && slotOpenB p t)) then some t else none
       | _, _ => none
   else
     match scanNextToken s with
@@ -38279,7 +38327,7 @@ def stepB (s : ScannerState) (b : Bool) : Option ScannerState :=
 /-- What the three flow fields and the block field of `FramesColonGap` ask at a step. -/
 def StepObl (input : String) (s : ScannerState) (b : Bool) (s' : ScannerState) : Prop :=
   (s.flowLevel = 0 → s'.flowLevel = 0 → BlockObl input s s' ∧ AheadObl input s s') ∧
-  (s.flowLevel = 0 → 1 ≤ s'.flowLevel → OpenObl input s ∧
+  (s.flowLevel = 0 → 1 ≤ s'.flowLevel → OpenObl' input s s' ∧
     ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → c = '[' ∨ c = '{') ∧
   (1 ≤ s.flowLevel → s'.flowLevel = 0 → ¬ (s'.col = 0 ∧ s'.simpleKeyAllowed = false) ∧
     (b = true → PropColonKey ⟨input.toList, 0⟩ s') ∧ PropAheadFree ⟨input.toList, 0⟩ s')
@@ -38321,7 +38369,12 @@ lemma stepB_sound {input : String} {s t s' : ScannerState} {b : Bool} (h : stepB
           simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq] at hok
           obtain ⟨⟨h1, hc⟩, hcl⟩ := hok
           refine ⟨Option.some.inj h, fun _ h0' => by omega,
-            fun _ _ => ⟨flowOpenClear_sound hp hcl, fun p' c' hp' => ?_⟩, fun h1' _ => by omega⟩
+            fun _ _ => ⟨?_, fun p' c' hp' => ?_⟩, fun h1' _ => by omega⟩
+          · rcases hcl with hcl | hcl
+            · obtain ⟨hr, hf, hu⟩ := flowOpenClear_sound (input := input) hp hcl
+              exact ⟨hr, fun ho => ho.1.elim hf fun ⟨p', c', hp', h⟩ => hu p' c' hp' h⟩
+            · simp only [Bool.and_eq_true, Bool.not_eq_true'] at hcl
+              exact ⟨P166.residue_false hcl.1, fun ho => ho.2 p c hp (slotOpen_sound hcl.2)⟩
           rw [hp] at hp'
           obtain ⟨-, rfl⟩ : p = p' ∧ c = c' := by simpa using hp'
           exact hc
@@ -38403,15 +38456,11 @@ lemma gap_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) false 
   flowOpen := fun sc s' h_ok h0 h1 _ _ _ path => by
     obtain ⟨b, fp⟩ := flagPath_of_prefix path
     obtain ⟨m, hm⟩ := walk_reach h fp
-    obtain ⟨⟨hr, hf, hu⟩, hc⟩ := (walk_step (input := input) hm h_ok).2.2.1 h0 h1
-    refine ⟨?_, ?_, ⟨_, fp.step h_ok⟩, fun s_prep c hp hres => ?_⟩
-    · rintro (h | ⟨s_prep, c, hp, h⟩)
-      · exact (hf h).elim
-      · exact (hu s_prep c hp h).elim
-    · rintro (h | h | ⟨s_prep, c, hp, h⟩)
+    obtain ⟨⟨hr, ho⟩, hc⟩ := (walk_step (input := input) hm h_ok).2.2.1 h0 h1
+    refine ⟨fun h => (ho h).elim, ?_, ⟨_, fp.step h_ok⟩, fun s_prep c hp hres => ?_⟩
+    · rintro (h | h)
       · exact (hr h).elim
-      · exact (hf h).elim
-      · exact (hu s_prep c hp h).elim
+      · exact (ho h).elim
     · have hfl : nextFlag sc b s' = true := by
         cases hk : ksClearB sc with
         | true => exact (ksClear_sound hp (hc _ _ hp) hk hres).elim
@@ -38558,7 +38607,8 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "a:\n- b\n\nc: d" && clearB "a:\n- b\n# x\nc: d" &&
   -- item 745: the `:` on an empty key and the `?` close the sequence too
   clearB "a:\n- b\n: c" && clearB "a:\n- b\n? c" && clearB ":\n-\n:" && clearB ":\n-\n?" && clearB "?\n-\n?" &&
-  stop "a:\n- b\n[c]: d" == "flow open: behind a finished node" &&
+  -- item 775: the flow key's open there is paid (a slot); its base close still stops
+  stop "a:\n- b\n[c]: d" == "flow: the base close" &&
   clearB "a:\n- b\n&x c: d" -- item 769: the later key under a property clears
 end P287
 
@@ -39030,18 +39080,23 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
 -- item 749: the compact flow key on a `-` / `?` park's line; still stopping: the bracket at column 0
 -- under a `:` park's floor
 #guard ["- [a]: b", "? [a]: b", "- []:", "- [a]: b\n- c", "- {a: b}: c\n  d: e", "- - [a]: b"].all P287.clearB
-#guard P287.stop ":\n[]:" == "flow open: under the floor or behind a tab"
+-- item 775: the bracket under a `:` park's floor or behind a finished node is a key only (`FlowKeyOnly`,
+-- the open on a slot), at its mapping level's column the later entry's (`FlowKeyResidue`)
+#guard [":\n[]:", "k:\n[a]: b", "k:\n[a, [b]]: c", "k:\n[a: b]: c", "k:\n{a: b}: c", "?\n[] :",
+  "k:\n[a]: b\nc: d", "a: b\n[c]: d", "[a]: b\n[c]: d", "k:\n[a]:\n- b"].all P287.clearB
+-- still stopping: behind a property (no slot face), and the key that ends a sequence at its column
+#guard P287.stop "a: b\n&x [c]: d" == "flow open: behind a finished node" &&
+  P287.stop "a:\n- b\n[c]: d" == "flow: the base close"
 #guard ["?\n a:\n b:", "? a: b\n  c: d"].all P287.clearB
 -- refused by the parser, so outside the walk's claim: `? a⏎ b: c`, `? - a⏎  b: c`
 #guard !P737.parses "? a\n b: c" && !P737.parses "? - a\n  b: c"
 -- item 743: the `:` on its own line right of a park, and behind a root property
 #guard [":\n :", "? :", "&a\n:", "-\n :", "!\n:", "a:\n  : b", "- :\n  :", "&a\n: b\n: c"].all P287.clearB
 -- item 753: the shapes still owed at length 5 that are no tab's, one row each, by their stop
--- (item 769 pays the seventh, `:⏎! :`)
+-- (item 769 pays the seventh, `:⏎! :`; item 775 the sixth, `:⏎[]:`)
 #guard [("?\n: :", "colon: self-saved behind a separator"),
   ("?\n: -", "indicator -: right of the top level on a `:` park's or a property's line"),
   ("?\n: ?", "indicator ?: right of the top level on a `:` park's or a property's line"),
-  (":\n[]:", "flow open: under the floor or behind a tab"),
   (": !\n-", "indicator -: no level of its kind at its column"),
   ("- ! :", "content: the key's side")].all
     fun (r, l) => P737.parses r && P287.stop r == l
@@ -39088,16 +39143,16 @@ def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
 -- item 761 the body on an implicit value's line: 4 / 3 / 5 / 4; item 765 the body at the top
 -- sequence level's column: none left; item 769 pays the property at an open level's column behind a
 -- real token: `content: property or alias` 15 / 94 → 0 / 24, the 24 two tags on two lines, `!⏎!`)
-#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] ==
-  [("flow open: under the floor or behind a tab", 0, 46)]
-#guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] ==
-  [("flow open: under the floor or behind a tab", 0, 31)]
+-- item 775: the open on a slot is the fold's: `flow open: under the floor or behind a tab` 46 / 31 → none
+#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == []
+#guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == []
 #guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == []
 #guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == [("content: property or alias", 0, 24)]
 -- one row per later-refusal label, with the step that refuses it: the walk stops before the scanner does
-#guard [(":\n[", "flow open: under the floor or behind a tab"),
-  ("!\n!", "content: property or alias"), (": a\n[", "flow open: behind a finished node")].all
+#guard [("!\n!", "content: property or alias")].all
     fun (r, l) => !(scan r).toOption.isSome && (stopsAll r).contains l
+-- item 775: the two opens walk through; the scanner refuses them at the end of input
+#guard [":\n[", ": a\n["].all fun r => !(scan r).toOption.isSome && (stopsAll r).isEmpty
 -- item 769: a property at an open level's column behind a real token parks as the scanner's
 -- dangling node (`finishedLast_of_stayProp`), and the body behind it likewise
 -- (`danglingPark_of_dispatch_stayRun`): the later entry's key under its property goes end to end …

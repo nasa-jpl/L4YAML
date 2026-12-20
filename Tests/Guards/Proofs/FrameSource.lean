@@ -702,11 +702,14 @@ conjunct impossible, regardless of the choice of key predicates. -/
 def FlowProducer (input : String) (R : ScannerState → Prop) : Prop :=
   ∀ sc next, scanNextToken sc = .ok (some next) → sc.flowLevel = 0 → 1 ≤ next.flowLevel →
     Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → ColonKey ⟨input.toList, 0⟩ sc →
-    R sc → OpenFinished ⟨input.toList, 0⟩ sc → FlowFramesInv ⟨input.toList, 0⟩ next
+    R sc → OpenFinished ⟨input.toList, 0⟩ sc →
+    (∀ p c, scanNextToken_preprocess sc = .ok (some (p, c)) → ¬ SlotOpen p next) →
+    FlowFramesInv ⟨input.toList, 0⟩ next
 
 example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR KS input) :
     FlowProducer input (ScanPrefix input) :=
-  fun sc next h z pos d t k path f => (g.flowOpen sc next h z pos d t (.inr k) path).2.1 (.inr (.inl f))
+  fun sc next h z pos d t k path f ns =>
+    (g.flowOpen sc next h z pos d t (.inr k) path).2.1 (.inr ⟨.inl f, ns⟩)
 
 lemma refuteFlow (input : String) : ¬ FlowProducer input (fun _ => True) := by
   intro claim
@@ -714,7 +717,12 @@ lemma refuteFlow (input : String) : ¬ FlowProducer input (fun _ => True) := by
   intro b
   obtain ⟨d,t,k,f⟩ := startF ⟨input.toList,0⟩ b
   exact endF b (claim _ _ (moved (flowSrc b) 0 (by cases b <;> decide +kernel))
-    (by cases b <;> decide +kernel) (by cases b <;> decide +kernel) d t k trivial f)
+    (by cases b <;> decide +kernel) (by cases b <;> decide +kernel) d t k trivial f
+    (fun p c hp hs => by
+      have hc := prepared (run (flowSrc b) 0) (by cases b <;> decide +kernel)
+      have he := (Prod.mk.inj (Option.some.inj (Except.ok.inj (hp.symm.trans hc)))).1
+      subst he
+      exact absurd hs.1 (by cases b <;> decide +kernel)))
 
 /-- The last real token is a property, decided (item 769): what `StayRun` asks first. -/
 def propPrevB (p : ScannerState) : Bool :=
