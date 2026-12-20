@@ -62913,3 +62913,33 @@ What the refutations taught: the bare `:` is the larger half of the class, not t
 **Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved (the dead census is unchanged: the library lemmas used had callers).  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 765 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65623 of 65623; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms of `P766.bridge` and `outside`: the standard three.
 
 **NEXT —** the `:` behind a key at the stream's first stop (`a:⏎⇥b`; 45 of the 546, the roster row `k:⏎⇥- a`), the grammar's side first: state on surface positions the reading (a word of letters and digits, the `:`, a blank-led `P734.Line`, a `Tail` no further right than the word's column) and that no member reads it; `keyTabB` is its twin.  The cut passes through the key's plain scalar: every derivation of a member reads a block mapping at the word's column whose first entry is the implicit key on that word; price that by proving it, and test accepted neighbours (`a:⏎ b`, `a:⏎ ⇥b`, `a b:⏎⇥c`) before the proof.  Still open after it for `P711.ScansAtTab .land`: the `-` and `:` that are not the stream's first, the plain scalar at stream level (191), `---` (3), the carriage return.
+
+### Item 768 (2026-12-20)
+
+**Item 764's cut PROVED for a `:` behind a key (`P768.outside`): at the stream's first stop, a word of letters and digits, its `:`, a blank-led line, then a tab-led line, is outside `ExactSurfaceLanguage`; `a:⏎⇥b` is outside.  The scanner's side is NOT proved; no tab site closed.  Test file, `DOCS.md` and one declared gap (767, another branch); no library edit.**
+
+**The mandate.**  Item 766's NEXT: "the `:` behind a key at the stream's first stop (`a:⏎⇥b`; 45 of the 546, the roster row `k:⏎⇥- a`), the grammar's side first: state on surface positions the reading [...] and that no member reads it; `keyTabB` is its twin.  The cut passes through the key's plain scalar [...] price that by proving it, and test accepted neighbours (`a:⏎ b`, `a:⏎ ⇥b`, `a b:⏎⇥c`) before the proof."  Followed.
+
+**Predictions** (written before any Lean of the item ran).  P1 `P764.keyTabB` is the twin as it stands: 45 of the 546, 3 seed refusals, 0 accepted, the roster row (pinned by item 764).  P2 on a new generated set (a word `a` or `ab`, then up to 5 of `a`, space, line feed, tab, `:`, `#`) the twin holds at no accepted input and every input with it is refused with the tab constructor.  P3 named neighbours: `a:⏎ b`, `a:⏎ ⇥b`, `a: b⏎ c` accepted and not read; `a b:⏎⇥c`, `a :⏎⇥b` refused and not read; `a:⏎⇥b`, `ab: c # d⏎⏎⇥e`, ` a:⏎ ⇥b` read and refused.  P4 `outside` PROVED in this item, at most 300 lines; `inv` stated once over hypotheses.  P5 where it may stick: the flow node at the word and the JSON implicit key.  P6 standard axioms; test file, DOCS.md, one gap row; no library edit, no pin moved.
+
+**The statement.**  `P768.KeyTab input`: a document prefix ending at column 0 whose stop `q` reads `w ++ ':' :: r`, `w` non-empty of letters and digits, `r` empty or blank-led, `P734.Line G r`, `j ≤ q.col`, `Tail j G`.  `outside : KeyTab input → ¬ ExactSurfaceLanguage input`.  Every index is a surface position or the indentation bound `j`.
+
+**The reading.**
+- By run, before the proof.  The twin is `P764.keyTabB`, not proved equal to `KeyTab`.  18662 generated inputs (`keyInputs`), 15680 accepted: the twin at 52, 0 accepted, 0 without the tab constructor.  The eleven named inputs read as predicted.
+- The proof.  `KW r x`: `x` is inside the word or at its `:`.  A plain scalar character, the in-line entries, the one-line and the multi-line plain scalar from `KW` stay in `KW` on the same line (`kw_plainChar`, `kw_entries`, `kw_oneLine`, `kw_plain`): the `:` is not a plain character before a blank, and no white space, `#` or line break stands in the word.  A flow node and an implicit key from the word are that scalar (`kw_flow`, `kw_ikey`); no comment starts there (`kw_ssl`), so the flow-in-block arm of the block node is refuted and the cut leaves the block mapping at the word's column (`mapCut`, `docCut`).  Its first entry reads the word's `:` and item 760's `node_end` behind it; a second entry is refuted by item 764's `start_no_map` (`entries_end`).
+- `inv` is stated once over five hypotheses on the stop (non-empty, the document cut, no marker, the mapping's end, the document prefixes); items 734 and 764's are instances, not rewritten here.  `map_col` needs no case split with `P764.entry_stop`.  `mapCut`, `docCut` and `seed_at` are still restated (about 110 lines).
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | not re-measured; item 764's pins build |
+| P2 | HELD | 52, 0, 0 |
+| P3 | HELD | all eleven |
+| P4 | HELD in part | proved; about 390 lines, not 300 |
+| P5 | REFUTED | neither stuck: `P734.mid_flow`'s shape carries over |
+| P6 | HELD | |
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 767 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65625 of 65625; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms of `P768.outside` and `probe_outside`: the standard three.
+
+**NEXT —** the scanner's side of `KeyTab`: a state two steps behind the seed (the word's plain scalar, then its `:`), refused for its tab at the landing, on an input without a carriage return, reads `P768.KeyTab`.  State it over the three states (`P768.Bridge2`, as `P752.Bridge3`) with the text between the seed's stop and the `:` read as letters and digits, and instantiate it on item 758's 45 inputs, the roster row `k:⏎⇥- a` and `keyInputs` before the proof.  It needs the `:` step behind a saved key (item 766's `step_value` is stated at any state; its `value` is at the seed) and the indentation behind it (the key's column, pushed by `scanValuePrepare` from the saved key); price each by proving it.  Still open after it for `P711.ScansAtTab .land`: the `-` and `:` that are not the stream's first, the plain scalar at stream level (191), `---` (3), the carriage return.
