@@ -62452,6 +62452,37 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 
 **NEXT —** the third scanner debt of `P738.Bridge3`: the text read off the input's bytes.  From `P738.textB input = true` (the bytes between the states' offsets) derive, on the surface positions of `s1`, `p`, `s2`: item 744's (A) (spaces between `s1` and `p`) and (B) (`c`, then letters, digits, spaces and tabs up to `s2`), `s.col < p.col` (item 748's hypothesis), and no carriage return behind `s2`.  State the tie from a byte offset to a surface position first and instantiate it on the 28 text inputs and on an input with a multi-byte character before the proof.  Then (4) the composition of items 744, 728, 746, 748 and 750 into `Bridge3`.
 
+### Item 751 (2026-12-19)
+
+**The later key behind a property on an earlier line PAID off the scanner's fifth dangler (`danglingPark_of_dispatch_crossed`, `runLineCrossPos?_push_body_crossed`, `trailingNodeRun?_onProp_start`; `CrossedProp`; `ContentStayResidue`'s second side restated on it); `a: &x⏎b: *x` clears; the 627 accepted inputs PRICED again (`P287.g1`): 624 clear (was 623).**
+
+**The mandate.**  Item 749's NEXT (1): "`a: &x⏎b: *x` (`content: at or left of the top level`: a property park closed on an empty node by a later key) PRICED, then PAID: item 751."
+
+**Predictions.**  P1 (before the measurement): the content step's `b` stops on `ContentStayResidue`'s `¬ RealLast sc` — the last token is the anchor.  P2: behind `b` the scanner's `danglingNodePos?` is `some` at `b` all the same, by another branch than `danglingPark_of_dispatch_body`'s.  P3 (after it): that branch is `runLineCrossDanglingPos?` (item 182's dangler: the body starts a line its run did not start on), reached when the run's start stands at no level and no property is in excess; it reads the body's position where the park's own block crosses no line.  P4: one scanner lemma for the crossing, one for the run's start, one for the dangler; `contentStay_of_frames0` splits on which fact it holds.  P5: corpus 624; a run that crosses a line of its own (`a: &x⏎  !t⏎b: c`) stays.  P6: dead census +4; `DispatchPrice` may move.
+
+**The measurement.**  `a: &x⏎b: *x`, the state behind `b`: `danglingNodePos? = some` at column 0 (P2 HELD).  `trailingNodeRun?` starts the run at the anchor (column 3, no level there), `crossedPropsExcessPos?` is `none`, and `runLineCrossPos?` reads `b`: its real predecessor is a property on an earlier line (P3 HELD).
+
+**What is built.**  `StreamBridge` (beside their one caller, so `StreamAccum`'s censuses do not move): `runLineCrossPos?_push_body_crossed` (a body pushed behind a property on an earlier line, the park's `runLineCrossPos?` being `none`, is the crossing: `some p.pos`) and `trailingNodeRun?_onProp_start` (behind a property the trailing run starts at a property).  `danglingPark_of_dispatch_crossed` (`danglingNodePos? s' ≠ none` off them, at an open level's column) and `CrossedProp s_prep` — the last real token a property on an earlier line than the cursor's, `runLineCrossPos? s_prep.tokens = none` — a reading of the token array and the cursor's line (Rule 8).  `ContentStayResidue`'s `¬ RealLast sc` is now `¬ RealLast sc ∧ ¬ CrossedProp s_prep`; `contentStay_of_frames0` takes `danglingPark_of_dispatch_body` or the new lemma.  The rest of that proof is unchanged: the content park owes no close because the scanner holds the dangling node, and the key's side (`KeyOwed`) was already paid for this input.  No scanner change.
+
+**The reading.**  `a: &x⏎b: *x`, `a: &x⏎b: c`, `a: !t⏎b: c`, `a: &x !t⏎b: c`, `- a: &x⏎  b: c`, `a: &x⏎⏎b: c` clear.  `a: &x⏎  !t⏎b: c` stops and the parser accepts it: there the park's own block crosses a line (`!t`, column 2, no level), `runLineCrossPos?` reads `!t` first, and the scanner holds no dangling node behind `b` — the content park does owe its close.  `P287.g1`: 624; the 3 left: `!a!⇥b`, `&a⏎*a` (the parser refuses both), `&a⇥b`.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | `¬ RealLast sc` | HELD |
+| P2 | the dangler fires all the same | HELD |
+| P3 | `runLineCrossDanglingPos?` | HELD |
+| P4 | three lemmas, one split | HELD |
+| P5 | corpus 624; the run across its own line stays | HELD |
+| P6 | dead census +4; `DispatchPrice` may move | HELD (`DispatchPrice` and `ParkGapWidth` moved) |
+
+**Gates.**  `lake build` exit 0, 2676 jobs.  Pins, all population counts: `DeadDeclarationCensus` population 14867 → 14871 (thm +3, def +1), unreached +4, A-campaign 1663 → 1667, A-orphan 88 unchanged (P6 HELD); `DispatchPrice` stepHolders 2383 → 2384, dispHolders 490 → 491, `scanNextToken_dispatchContent` decls 222 → 223; `ParkGapWidth` `scanNextToken_dispatchContent` holders 222 → 223 — `danglingPark_of_dispatch_crossed` holds a content dispatch.  A first build with the two token lemmas in `StreamAccum` moved four of that module's censuses (`CapstonePathAudit`, `HypothesisReaderCensus`, `PremiseNecessityCensus`, `NarrowingWorthCensus`); they stand beside their caller instead and those pins are untouched.  Axioms: `danglingPark_of_dispatch_crossed`: `propext`, `Classical.choice`, `Quot.sound`; `contentStay_of_frames0`: those and the `native_decide` axioms it carried.  adversarialinstantiation, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  `a: &x⏎  !t⏎b: c` (no dangling node: the park's close is owed).  `:⏎[]:`.  The indicator on a `:` park's line.  `: !⏎-`, `- ! :`.  The tab stops (the tab lane's), `&a⇥b` among them.  The two inputs the parser refuses.  No statement over all inputs.
+
+**NEXT — the residues, sized.**  Every corpus input the parser accepts now clears but a tab's.  (1) The residues the gaps still carry (`ContentOwed`, `KeyOwed`, `IndicatorOwed`, `ColonOwed`, the flow sides), each PRICED as "refuted by a scanner invariant for all inputs" / "a shape still owed" / "outside the parser's language", against a statement over all inputs: item 753.  (2) The shapes still owed, in the order (1) gives.
+
 ### Item 752 (2026-12-19)
 
 **The text of `P738.Bridge3` read off the input's bytes PROVED over a structural twin (`P752.text`, `tie`): two byte offsets on one input cut the surface position's characters, and the twin's readings give item 744's (A) and (B) and "no carriage return".  The twin (`P752.textB`) is equal to `P738.textB` by run, not proved equal; `Bridge3` is restated over it (`P752.Bridge3`), not proved.  `s.col < p.col` is not derived.  This is the third of the four scanner debts of `P738.Bridge3`, in part; no tab site closes.  Test file, `DOCS.md` and one declared gap (751, another branch); no library edit; no pin moved.**

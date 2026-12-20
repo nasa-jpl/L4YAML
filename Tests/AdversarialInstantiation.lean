@@ -37482,6 +37482,20 @@ lemma full_sound {sc : ScannerState} (h : PropFull sc) : fullB sc = true := by
 property not of the kind the run's last token is. -/
 def propMoreB (sc : ScannerState) (c : Char) : Bool :=
   c != '*' && !fullB sc && !(c == '&' && anchorLastB sc) && !(c == '!' && tagLastB sc)
+/-- `CrossedProp`, decided off the token array (item 751). -/
+def crossedPropB (p : ScannerState) : Bool :=
+  (match prevRealIdx? p.tokens p.tokens.size with
+    | some i => p.tokens[i]!.val.isNodeProperty && decide (p.tokens[i]!.pos.line < p.line)
+    | none => false) && (runLineCrossPos? p.tokens).isNone
+lemma crossedProp_of {p : ScannerState} (h : crossedPropB p = true) : CrossedProp p := by
+  simp only [crossedPropB, Bool.and_eq_true, Option.isNone_iff_eq_none] at h
+  obtain ⟨h1, h2⟩ := h
+  refine ⟨?_, h2⟩
+  split at h1
+  · rename_i i hi
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h1
+    exact ⟨i, hi, h1.1, h1.2⟩
+  · cases h1
 def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
   if decide (p.currentIndent < (p.col : Int)) then
     (sc.offset == 0 || !P269.nodeLastB sc) &&
@@ -37489,7 +37503,7 @@ def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
       P278.noTabB p &&
       decide (L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ p.col)
   else
-    !sc.allowDirectives && realLastB sc && c != '&' && c != '!' &&
+    !sc.allowDirectives && (realLastB sc || crossedPropB p) && c != '&' && c != '!' &&
       p.indents.any fun e => e.column == (p.col : Int)
 lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     (hp : scanNextToken_preprocess sc = .ok (some (p, c))) (h : contentClearB sc p c = true) :
@@ -37533,12 +37547,14 @@ lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
           · exact P278.noTab_sound ht hu
     · omega
   · rename_i hr
-    simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, Bool.not_eq_true', decide_eq_true_eq] at h hr
+    simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, Bool.not_eq_true', decide_eq_true_eq] at h hr
     obtain ⟨⟨⟨⟨hd, hn⟩, h1⟩, h2⟩, ha⟩ := h
-    rintro (⟨hl, -⟩ | ⟨-, hd' | hn' | hc | hc | ha'⟩)
+    rintro (⟨hl, -⟩ | ⟨-, hd' | ⟨hn', hx'⟩ | hc | hc | ha'⟩)
     · exact hr hl
     · rw [hd] at hd'; cases hd'
-    · exact hn' (realLast_of hn)
+    · rcases hn with hn | hn
+      · exact hn' (realLast_of hn)
+      · exact hx' (crossedProp_of hn)
     · exact h1 hc
     · exact h2 hc
     · rw [ha] at ha'; cases ha'
@@ -38433,9 +38449,9 @@ def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P1
 -- item 729: the first `-` at its key's column opens the sequence level (`seqAt_of_frames0`): all 4 clear
 -- item 737: a property park closes on an empty node at a `-` / `:` at its level's column: 2 clear
 -- item 749: the compact flow key behind a `-` / `?` is `flowKeyOn_open`'s off `CompactGuard`: 1 clears
-def g1 : Bool := corpus == [("clear", 623),
-  ("content: under the floor or behind a tab", 2),
-  ("content: at or left of the top level", 1), ("content: property or alias", 1)]
+-- item 751: the later key behind a property on an earlier line is the scanner's dangling node: 1 clears
+def g1 : Bool := corpus == [("clear", 624),
+  ("content: under the floor or behind a tab", 2), ("content: property or alias", 1)]
 def clearB (r : String) : Bool := walk ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
 def stop (r : String) : String := firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
 -- controls: clear inputs across the four arms; no fuel, no walk; each stop by an input that takes it
@@ -38900,16 +38916,16 @@ def stops : List (String × String × Bool) :=
 -- item 749: `- [a]: b` clears (the walk's `ksClearB` reads `CompactGuard`)
 #guard stops ==
   [("!a!\tb", "content: under the floor or behind a tab", false),
-   ("a: &x\nb: *x", "content: at or left of the top level", true),
    ("&a\tb", "content: under the floor or behind a tab", true),
    ("&a\n*a", "content: property or alias", false)]
--- 2 of the 4 are in the parser's language
-#guard (stops.filter (·.2.2)).length == 2
+-- item 751: `a: &x⏎b: *x` clears; 1 of the 3 is in the parser's language (`&a⇥b`)
+#guard (stops.filter (·.2.2)).length == 1
 -- the two the item pays, and rows of mine: the park closes at a `-`, a `?` and a `:` at its level
 #guard ["- &a\n- *a", "? &a\n: *a", "- &a\n- b", "- &a !t\n- b", "? &a\n? b", "- - &a\n  - b", "a:\n- &x\n- b",
   "? &a\n: b\n? c"].all P287.clearB
--- still stopping: the later key behind the run (the content step)
-#guard P287.stop "a: &x\nb: c" == "content: at or left of the top level"
+-- item 751: the later key behind the run clears; still stopping: the run across a line of its own
+#guard ["a: &x\nb: c", "a: &x\nb: *x", "a: !t\nb: c", "a: &x !t\nb: c", "- a: &x\n  b: c", "a: &x\n\nb: c"].all P287.clearB
+#guard P287.stop "a: &x\n  !t\nb: c" == "content: at or left of the top level" && parses "a: &x\n  !t\nb: c"
 end P737
 
 /-! **Priority 739 (item 739): the `:` park closed on an empty node; the stops over generated strings.**
