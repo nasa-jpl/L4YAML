@@ -62452,6 +62452,37 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 
 **NEXT —** the third scanner debt of `P738.Bridge3`: the text read off the input's bytes.  From `P738.textB input = true` (the bytes between the states' offsets) derive, on the surface positions of `s1`, `p`, `s2`: item 744's (A) (spaces between `s1` and `p`) and (B) (`c`, then letters, digits, spaces and tabs up to `s2`), `s.col < p.col` (item 748's hypothesis), and no carriage return behind `s2`.  State the tie from a byte offset to a surface position first and instantiate it on the 28 text inputs and on an input with a multi-byte character before the proof.  Then (4) the composition of items 744, 728, 746, 748 and 750 into `Bridge3`.
 
+### Item 751 (2026-12-19)
+
+**The later key behind a property on an earlier line PAID off the scanner's fifth dangler (`danglingPark_of_dispatch_crossed`, `runLineCrossPos?_push_body_crossed`, `trailingNodeRun?_onProp_start`; `CrossedProp`; `ContentStayResidue`'s second side restated on it); `a: &x⏎b: *x` clears; the 627 accepted inputs PRICED again (`P287.g1`): 624 clear (was 623).**
+
+**The mandate.**  Item 749's NEXT (1): "`a: &x⏎b: *x` (`content: at or left of the top level`: a property park closed on an empty node by a later key) PRICED, then PAID: item 751."
+
+**Predictions.**  P1 (before the measurement): the content step's `b` stops on `ContentStayResidue`'s `¬ RealLast sc` — the last token is the anchor.  P2: behind `b` the scanner's `danglingNodePos?` is `some` at `b` all the same, by another branch than `danglingPark_of_dispatch_body`'s.  P3 (after it): that branch is `runLineCrossDanglingPos?` (item 182's dangler: the body starts a line its run did not start on), reached when the run's start stands at no level and no property is in excess; it reads the body's position where the park's own block crosses no line.  P4: one scanner lemma for the crossing, one for the run's start, one for the dangler; `contentStay_of_frames0` splits on which fact it holds.  P5: corpus 624; a run that crosses a line of its own (`a: &x⏎  !t⏎b: c`) stays.  P6: dead census +4; `DispatchPrice` may move.
+
+**The measurement.**  `a: &x⏎b: *x`, the state behind `b`: `danglingNodePos? = some` at column 0 (P2 HELD).  `trailingNodeRun?` starts the run at the anchor (column 3, no level there), `crossedPropsExcessPos?` is `none`, and `runLineCrossPos?` reads `b`: its real predecessor is a property on an earlier line (P3 HELD).
+
+**What is built.**  `StreamAccum`: `runLineCrossPos?_push_body_crossed` (a body pushed behind a property on an earlier line, the park's `runLineCrossPos?` being `none`, is the crossing: `some p.pos`) and `trailingNodeRun?_onProp_start` (behind a property the trailing run starts at a property).  `StreamBridge`: `danglingPark_of_dispatch_crossed` (`danglingNodePos? s' ≠ none` off them, at an open level's column) and `CrossedProp s_prep` — the last real token a property on an earlier line than the cursor's, `runLineCrossPos? s_prep.tokens = none` — a reading of the token array and the cursor's line (Rule 8).  `ContentStayResidue`'s `¬ RealLast sc` is now `¬ RealLast sc ∧ ¬ CrossedProp s_prep`; `contentStay_of_frames0` takes `danglingPark_of_dispatch_body` or the new lemma.  The rest of that proof is unchanged: the content park owes no close because the scanner holds the dangling node, and the key's side (`KeyOwed`) was already paid for this input.  No scanner change.
+
+**The reading.**  `a: &x⏎b: *x`, `a: &x⏎b: c`, `a: !t⏎b: c`, `a: &x !t⏎b: c`, `- a: &x⏎  b: c`, `a: &x⏎⏎b: c` clear.  `a: &x⏎  !t⏎b: c` stops and the parser accepts it: there the park's own block crosses a line (`!t`, column 2, no level), `runLineCrossPos?` reads `!t` first, and the scanner holds no dangling node behind `b` — the content park does owe its close.  `P287.g1`: 624; the 3 left: `!a!⇥b`, `&a⏎*a` (the parser refuses both), `&a⇥b`.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | `¬ RealLast sc` | HELD |
+| P2 | the dangler fires all the same | HELD |
+| P3 | `runLineCrossDanglingPos?` | HELD |
+| P4 | three lemmas, one split | HELD |
+| P5 | corpus 624; the run across its own line stays | HELD |
+| P6 | dead census +4 | see Gates |
+
+**Gates.**  GATES_PLACEHOLDER
+
+**Not done.**  `a: &x⏎  !t⏎b: c` (no dangling node: the park's close is owed).  `:⏎[]:`.  The indicator on a `:` park's line.  `: !⏎-`, `- ! :`.  The tab stops (the tab lane's), `&a⇥b` among them.  The two inputs the parser refuses.  No statement over all inputs.
+
+**NEXT — the residues, sized.**  Every corpus input the parser accepts now clears but a tab's.  (1) The residues the gaps still carry (`ContentOwed`, `KeyOwed`, `IndicatorOwed`, `ColonOwed`, the flow sides), each PRICED as "refuted by a scanner invariant for all inputs" / "a shape still owed" / "outside the parser's language", against a statement over all inputs: item 753.  (2) The shapes still owed, in the order (1) gives.
+
 ### Item 752 (2026-12-19)
 
 **The text of `P738.Bridge3` read off the input's bytes PROVED over a structural twin (`P752.text`, `tie`): two byte offsets on one input cut the surface position's characters, and the twin's readings give item 744's (A) and (B) and "no carriage return".  The twin (`P752.textB`) is equal to `P738.textB` by run, not proved equal; `Bridge3` is restated over it (`P752.Bridge3`), not proved.  `s.col < p.col` is not derived.  This is the third of the four scanner debts of `P738.Bridge3`, in part; no tab site closes.  Test file, `DOCS.md` and one declared gap (751, another branch); no library edit; no pin moved.**
@@ -62483,3 +62514,33 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 **Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 751 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65602 of 65602; suiterunner 869 / 0 / 151; eventscore 347 / 358.
 
 **NEXT —** the rest of the third debt: `s.col < p.col` (item 748's hypothesis) from the text.  State it on the states: the preprocess of `s1` that stops at `p` with only spaces between (`x1.chars = List.replicate k ' ' ++ y.chars`) has `p.col = s1.col + k`, and `s1.col = s.col + 1` behind the `-`; instantiate on the 28 text inputs and on `- ⏎a⏎⇥b` (the scalar on a later line, where the spaces hypothesis fails) before the proof.  Then (4) the composition of items 744, 728, 746, 748, 750 and 752 into `P752.Bridge3`, and after it the equality of `P752.textB` and `P738.textB` (by `repeatM`'s unfolding theorem) or the retirement of `P738.Bridge3`.
+
+### Item 754 (2026-12-19)
+
+**Item 748's hypothesis `s.col < p.col` PROVED from the spaces between the state behind the `-` and the plain scalar's stop (`P754.right`).  With item 752 this is the third of the four scanner debts of `P738.Bridge3`; the composition is left; no tab site closes.  Test file, `DOCS.md` and one declared gap (753, another branch); no library edit; no pin moved.**
+
+**The mandate.**  Item 752's NEXT: "the rest of the third debt: `s.col < p.col` (item 748's hypothesis) from the text.  State it on the states: the preprocess of `s1` that stops at `p` with only spaces between (`x1.chars = List.replicate k ' ' ++ y.chars`) has `p.col = s1.col + k`, and `s1.col = s.col + 1` behind the `-`; instantiate on the 28 text inputs and on `- ⏎a⏎⇥b` [...] before the proof."  Followed, with one departure: the equality `p.col = s1.col + k` is measured, not proved; the proof gives `s1.col ≤ p.col`, which is all `P748.indent` needs.
+
+**Predictions** (written before any Lean of the item ran).  P1 by run: wherever the two preprocesses and the first step hold and the bytes between `s1` and `p` are spaces (`P752.mid`), `s1.col = s.col + 1`, `p.line = s1.line` and `p.col = s1.col + k`; 0 exceptions on the four rosters and item 736's 19608 inputs.  P2 at `- ⏎a⏎⇥b` the span is not spaces and `s.col < p.col` fails; on the generated inputs it fails only where the span is not spaces.  P3 at all 28 text inputs of item 738 the hypothesis and the conclusion hold.  P4 proved, test side, no library edit, at most 120 lines; no new cause.  P5 the statement needs no "no carriage return" and no hypothesis on `c`.  P6 standard axioms plus the `native_decide` sites inherited through `step_entry`; none in this item's proofs.
+
+**The statement.**  `P754.right`: the seed's preprocess stops at `-` in `s`, a block-entry candidate; the seed steps to `s1`; the preprocess of `s1` stops at `(p, c)`; `s1` at surface position `x`, `p` at `y`, `x.chars = List.replicate k ' ' ++ y.chars`; then `s.col < p.col`.  The last hypothesis is the first conclusion of `P752.tie`; the conclusion is `hH` of `P748.indent`.  Every index is a scanner state or a surface position.
+
+**The reading.**
+- By run, before the proof (`tally`: [steps, span is spaces, of those the three readings, steps with the stop not right of the `-`, of those span is spaces, item 738's steps, refusal and text, of those the readings]): rosters `[21, 14, 14, 4, 0, 1, 1]`, `[66, 22, 22, 22, 0, 0, 0]`, `[55, 50, 50, 2, 0, 0, 0]`, `[3384, 3156, 3156, 216, 0, 0, 0]`; generated `[12650, 6534, 6534, 4216, 0, 28, 28]`.  The readings hold at every row with a span of spaces; no row with the stop not right of the `-` has a span of spaces; the 28 text inputs all read.  `- ⏎a⏎⇥b`: span not spaces, stop at column 0.  `-⇥a`, `-⏎ a`: span not spaces.
+- The proof (about 70 lines): `lines_spaces` (spaces behind a consumed prefix add no line break: `lineBreaks_snoc`), `line_eq` (two states on one input, the second behind spaces: one line, by `line_col`), `pre_col` (the preprocess does not move the column back: `skipToContent_col_ge_of_line_eq` on the white-space skip, `P740.pre_corr` for the rest of the preprocess), `right` (`P740.step_entry` gives `s1.col = s.col + 1`).
+- No arm stuck; no new cause.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 0 exceptions (6534 generated, 3242 roster rows) |
+| P2 | HELD | 4216 generated inputs with the stop not right of the `-`, none with a span of spaces |
+| P3 | HELD | 28 of 28 |
+| P4 | HELD | about 70 lines, no library edit |
+| P5 | HELD | |
+| P6 | HELD in part | four inherited sites, not two: `dispatchBlockEntry_full_prod` (2) and `consumeNewline_line_succ` (2) |
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 753 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65605 of 65605; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms of `P754.right`: the standard three and the four inherited `native_decide` sites.
+
+**NEXT —** (4) the composition: prove `P752.Bridge3` from `P744.two` (with (A), (B) from `P752.tie`), `P748.indent` (with `P754.right`), `P750.stop`, `P728.land_of_refused` and `P746.dashTab`.  First list, by reading the five statements, every hypothesis not supplied by `P738.steps`, the refusal, the site and `P752.textB`: the candidates are the block-entry candidate and the preprocess stops named by `P738.steps` (`P724.preB`), the surface positions of `s1`, `p`, `s2`, the alphanumeric `c`, `p.inFlow = false`, and the reach hypothesis of `land_of_refused` at `s2`.  State each as a lemma on `P738.steps` and instantiate it on the 28 inputs before the proof; a hypothesis no lemma supplies is a new debt, recorded, not assumed.

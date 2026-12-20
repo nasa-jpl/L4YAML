@@ -46572,6 +46572,124 @@ def testText (state : IO.Ref TestCollector) : IO Unit := do
   check state "P752 G2 the same on 19608 generated inputs: 0 differences" P752.g2
   check state "P752 G3 multi-byte inputs: spans cut at character boundaries" P752.g3
 end P752Test
+namespace P754
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling
+
+/-! Item 754: item 748's hypothesis `s.col < p.col` from the spaces between the state behind the
+`-` and the plain scalar's stop (`right`). -/
+/-- Spaces behind a consumed prefix add no line break. -/
+lemma lines_spaces (pre : List Char) (k : Nat) :
+    lineBreaks (pre ++ List.replicate k ' ') = lineBreaks pre := by
+  induction k with
+  | zero => simp
+  | succ n ih =>
+    rw [List.replicate_succ', ← List.append_assoc, lineBreaks_snoc, ih]; simp
+
+/-- Two states on one input, the second behind spaces only: one line. -/
+lemma line_eq {a b : ScannerState} {x y : SurfPos} {k : Nat}
+    (hx : ScannerSurfCorr a x) (hy : ScannerSurfCorr b y) (hi : b.input = a.input)
+    (hs : x.chars = List.replicate k ' ' ++ y.chars) : b.line = a.line := by
+  obtain ⟨pre, e, -⟩ := hx.input_prefix
+  have e' : b.input.toList = (pre ++ List.replicate k ' ') ++ y.chars := by
+    rw [hi, e, hs, List.append_assoc]
+  rw [(hx.line_col pre e).2.2.2.1, (hy.line_col _ e').2.2.2.1, lines_spaces]
+
+/-- A preprocess that stops behind spaces only does not move the column back. -/
+lemma pre_col {a p : ScannerState} {c : Char} {x y : SurfPos} {k : Nat}
+    (hq : scanNextToken_preprocess a = .ok (some (p, c)))
+    (hx : ScannerSurfCorr a x) (hy : ScannerSurfCorr p y)
+    (hs : x.chars = List.replicate k ' ' ++ y.chars) : a.col ≤ p.col := by
+  obtain ⟨s0, hs0, -, -⟩ := P718.pre_ok hq
+  obtain ⟨q, hq0⟩ := skipToContentLoop_ok_corr a x _ s0 hx (Nat.le_refl _) hs0
+  have hpq := P740.pre_corr hq hs0 hq0
+  have hi0 : s0.input = a.input := L4YAML.Proofs.TabIndentBridge.skipToContent_input _ _ hs0
+  have hip : p.input = a.input := L4YAML.Proofs.TabIndentBridge.preprocess_input hq
+  have hl : s0.line = p.line := by
+    obtain ⟨pre, e, -⟩ := hq0.input_prefix
+    rw [(hq0.line_col pre e).2.2.2.1, (hpq.line_col pre (by rw [hip, ← hi0, e])).2.2.2.1]
+  have hc : s0.col = p.col := by rw [← hq0.col_eq, ← hpq.col_eq]
+  rw [← hc]
+  exact L4YAML.Proofs.StaleCursorFloor.skipToContent_col_ge_of_line_eq hs0
+    (by rw [hl]; exact line_eq hx hy hip hs)
+
+variable {input : String}
+
+/-- **The stop behind spaces is right of the `-`.** -/
+lemma right {s s1 p : ScannerState} {c : Char} {x y : SurfPos} {k : Nat}
+    (hq : scanNextToken_preprocess (P711.seed input) = .ok (some (s, '-')))
+    (hc : isBlockEntryCandidate s = true)
+    (h : scanNextToken (P711.seed input) = .ok (some s1))
+    (hq1 : scanNextToken_preprocess s1 = .ok (some (p, c)))
+    (hx : ScannerSurfCorr s1 x) (hy : ScannerSurfCorr p y)
+    (hs : x.chars = List.replicate k ' ' ++ y.chars) : s.col < p.col := by
+  obtain ⟨sp, _, hcorr, -, -⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix input
+  obtain ⟨q, hq'⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr _ _ hcorr s _ hq
+  have hfs : s.inFlow = false := by
+    have h1 := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hq
+    have h2 : (P711.seed input).flowLevel = 0 := by
+      simp only [P711.seed]; split
+      · rw [consumeBOM_flowLevel]; rfl
+      · rfl
+    simp [ScannerState.inFlow, h1, h2]
+  have hpk : s.peek? = some '-' := L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
+  have hh := peek_eq_head_of_corr hq'
+  rw [hpk] at hh
+  obtain ⟨cs, col⟩ := q
+  cases cs with
+  | nil => simp at hh
+  | cons d rest =>
+    simp only [List.head?_cons, Option.some.injEq] at hh
+    subst hh
+    have hcol : col = s.col := hq'.col_eq
+    subst hcol
+    have h1 := (P740.step_entry hq hc hfs hq' h).col_eq
+    have h2 := pre_col hq1 hx hy hs
+    simp only at h1
+    omega
+
+/-- [steps, span is spaces, of those: the three readings, steps & ¬(s.col<p.col), of those: span
+is spaces, item 738's steps, refusal and text, of those: span is spaces and the readings] -/
+def tally (rows : List String) : List Nat := Id.run do
+  let mut r := [0,0,0,0,0,0,0].toArray
+  let no := [false, false, false, false, false, false, false]
+  for i in rows do
+    let f : List Bool := match scanNextToken_preprocess (P711.seed i), scanNextToken (P711.seed i) with
+      | .ok (some (s, c)), .ok (some s1) =>
+        if c == '-' && isBlockEntryCandidate s then
+          match scanNextToken_preprocess s1 with
+          | .ok (some (p, _)) =>
+            let m := P752.mid i s1.offset p.offset
+            let sp := m.all (· == ' ')
+            let rd := s1.col == s.col + 1 && p.line == s1.line && p.col == s1.col + m.length
+            let t := P738.stepB i && P738.textB i
+            [true, sp, sp && rd, !(s.col < p.col), !(s.col < p.col) && sp, t, t && sp && rd]
+          | _ => no
+        else no
+      | _, _ => no
+    r := (r.zip f.toArray).map fun (n, b) => if b then n + 1 else n
+  return r.toList
+
+/-- G1: the rosters: where the span is spaces, the stop is on the `-`'s line, the span's length
+right of the state behind the `-`; where the stop is not right of the `-`, the span is not spaces. -/
+def g1 : Bool := [P260.probes, P260.gridRows, P260.corpus, P164.allWords].map tally ==
+  [[21, 14, 14, 4, 0, 1, 1], [66, 22, 22, 22, 0, 0, 0], [55, 50, 50, 2, 0, 0, 0],
+   [3384, 3156, 3156, 216, 0, 0, 0]]
+
+/-- G2: the same on item 736's 19608 inputs; item 738's 28 text inputs among them. -/
+def g2 : Bool := tally P736.inputs == [12650, 6534, 6534, 4216, 0, 28, 28]
+
+/-- G3: the scalar on a later line, on the `-`'s line, behind a tab, on an indented later line. -/
+def g3 : Bool := ["- \na\n\tb", "- a\n\tb", "-\ta", "-\n a"].map (fun i => tally [i]) ==
+  [[1, 0, 0, 1, 0, 0, 0], [1, 1, 1, 0, 0, 1, 1], [1, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0]]
+end P754
+namespace P754Test
+def testRight (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P754 G1 behind spaces the stop is on the dash's line, right of it, on the four rosters" P754.g1
+  check state "P754 G2 the same on 19608 generated inputs: 0 exceptions" P754.g2
+  check state "P754 G3 the scalar on a later line or behind a tab: the span is not spaces" P754.g3
+end P754Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -47324,6 +47442,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P748Test.testIndent state
   P750Test.testStop state
   P752Test.testText state
+  P754Test.testRight state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
