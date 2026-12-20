@@ -604,7 +604,7 @@ lemma badStart (sp : SurfPos) {src : String} {dash : ScannerState}
 lemma landing {sp : SurfPos} {sc p : ScannerState} {c : Char}
     (nd : sc.directivesPresent = false)
     (h_pre : scanNextToken_preprocess sc = .ok (some (p,c))) (hz : p.col = 0)
-    (single : p.peekAt? 1 = none) (h_dn : danglingNodePos? sc = none)
+    (single : p.peekAt? 1 = none) (h_dn : ParkClear sc)
     (frames : TFrames0 sp sc) : sp.chars.getLast? = some c := by
   obtain ⟨b, bl, sn, ec, eo, handles, hs, hp, corr, hb⟩ := frames.depth0
   cases b with
