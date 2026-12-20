@@ -257,7 +257,8 @@ def readDecl (prods : Std.HashSet Name) (n : Name) : MetaM R := do
 -- now-parameterized `PendingNodeF` (StreamAccum); neither is a production.  prodSurf 96 → 97 — `SForbiddenFree` moved into
 -- `L4YAML/Surface/Document.lean`, where `SLBareDocument.mk` reads it.
 -- Item 673: prodTyped 182 → 183, prodSurf 97 → 98 — `TagHandleRun` (`[89]` on `SLDirective.tag`).
-def expectedAlphabet : String := "prodTyped=184 prodSurf=98 prodSpec=58"
+-- 2026-12-20 (item 791, `TraceOf/UniqueBlock.lean`): prodTyped 184 → 185 — the proof-layer relation `BlockEnd` (the canonical end of block content) is typed over two surface positions.
+def expectedAlphabet : String := "prodTyped=185 prodSurf=98 prodSpec=58"
 -- 133 → 137 on 2026-10-23: the four narrowed relations of `Proofs.Production.Acceptance.Quoted`
 -- (`DQCharOk`, `SQCharOk`, `SCDoubleQuotedOk`, `SCSingleQuotedOk`); not under `Surface`, no rule tag.
 
