@@ -63595,6 +63595,58 @@ The stops left there: `?⏎: :`, `?⏎: -`, `?⏎: ?` (the indicator on a value 
 
 **NEXT —** block trace uniqueness, the route to `VerdictAll` (with `TraceAll`): first the span determinism of the block leaves (`[170]`/`[174]` block scalars under their line-start follow, the multi-line plain scalar in block context), each tested on its end before it is proved; then the ten block productions by one induction on the remaining input, as `UniqueFlow.allDet`; then the document layer.  A second trace found on the way is a `Surface` repair of this item's kind, in its own PR.  Items 786 and 788's NEXTs stand for their lanes.
 
+### Item 790 (2026-12-20)
+
+**The `trace` leaf CUT INTO 11 SIDES, the list closed in the library (`TraceSides`, `framesColonGap_of_sides`, `scanTraceGap_of_sides`, `step_kind`; `KeyOpenPath`) and pinned (`TraceSidesCensus.expectedSides`: `sides=11 paid=0 open=11`; `traceAll_of_sides`).  A prerequisite of `trace` (`IffGapCensus`'s `TraceAll`): after it the leaf is eleven named statements, each over every input; none is paid.**
+
+**The mandate.**  Not item 775's NEXT (the indicator on a value `:`'s line), which is one shape inside one side below and moves no number alone.  This item answers the owner's direction of 2026-12-20 (item 787's first line): work that moves `trace`, countably.  `TraceAll` asks one pair `B`, `BF` with `ScanTraceGap` at every scanned input that parses or is in the language.  The only route to it that reaches real inputs is `FramesColonGap KR KS input` and its four adapters; until now `KR`, `KS` were the walk's bit in the test file (`P287.FlagPath`) and the gap's fields were asked whole, so nothing short of all four fields at once was a statement the guard could count.
+
+**Predictions.**  P1: the scanner's dispatch order gives the kind of every successful step in the library, with no premise (`step_kind`).  P2: `KR`, `KS` can be stated off the scan's path alone, and then `flowOpen`'s `KR` / `KS` conjuncts, `flowStep` and `OpenResidue` are paid for every input, so they are not sides.  P3: the sides hold on every input whose walk is clear (the 624 of the corpus): `sides_of_walk` with no premise, or the list asks something the proof state cannot give.  P4: no pin moves outside the population counts.
+
+**What is built (library, `StreamBridge.lean`).**
+
+- `step_kind`: a successful `scanNextToken` step is a `%` directive (`DirectiveGate`), a document marker (`MarkerStep`), a flow indicator, a block indicator (`BlockGate ∧ IndicatorStep`) or content (`BlockGate`, the block indicators' dispatch `none`, `ContentStep`).  P1 HELD.  `structural_none_boundary`, `structural_of_directive`, `IndicatorStep.char`, `not_flow_of_block` beside it.
+- `KeyOpenPath input`: a base open on the scan's path that owed the key's state (`directivesPresent` or `FlowKeyResidue`), and the steps inside its collection.  It is `FramesColonGap`'s `KS`; `KR` is `ScanPrefix input`.  Rule 8: a projection of the scan's path, no index.
+- `BaseStep`, `CloseStep`: what every side reads (the step, `Depth0`, `TFrames0`, `PropColonKey`, `ScanPrefix`).
+- The eleven sides, one definition each, and `TraceSides input` with one field per side:
+
+| side | field | statement, at every step of its kind |
+|---|---|---|
+| `SideDirective` | `directive` | a `%` step lands off a closed line start |
+| `SideContent` | `content` | no content step is `ContentOwed` |
+| `SideIndicator` | `indicator` | no `-` / `?` step is `IndicatorOwed` |
+| `SideColon` | `colon` | no `:` step is `ColonOwed` |
+| `SideKey` | `key` | behind a content step that is `KeyOwed` (and `PropOwed` behind a property) with no key allowed: `PropColonKey` |
+| `SideKeyStay` | `keyStay` | behind a base step that is no content's, with no key allowed: `PropColonKey` |
+| `SideAhead` | `ahead` | `PropAheadFree` behind a base step |
+| `SideOpen` | `flowOpen` | no base open is `OpenOwed` |
+| `SideCloseLine` | `closeLine` | no base close lands on a closed line start |
+| `SideCloseKey` | `closeKey` | behind the base close of a `KeyOpenPath`: `PropColonKey` |
+| `SideCloseAhead` | `closeAhead` | `PropAheadFree` behind a base close |
+
+- `framesColonGap_of_sides : TraceSides input → FramesColonGap (ScanPrefix input) (KeyOpenPath input) input`: the list is closed.  The step's kind is `step_kind`'s; `OpenResidue` is `open_no_residue`'s off the path; `flowStep` and the two transports of `flowOpen` are the path's own.  P2 HELD.  `scanTraceGap_of_sides` runs the four adapters.
+
+**The instantiation (P3 HELD).**  `Tests/AdversarialInstantiation.lean`: the walk's `BlockObl` is restated on the sides (`RefuteObl`: the four refutations at a step, each kind's own off its decided check and the other three off the dispatch, `refute_content`, `refute_indicator`, `refute_marker`, `refute_directive`), `sides_of_walk` gives `TraceSides input` off a clear walk with no premise, and `gap_of_walk` is `framesColonGap_of_sides (sides_of_walk h)`.  So every corpus input that cleared before clears through the sides: 624 of 627, unchanged; the 65,651 checks pass.  The first statement of the sides did not survive this: a side asked at `ContentStep` alone cannot be shown off a step of another kind (nothing says the content dispatch does not return the same state), so the refutation sides carry the dispatch's gates (`BlockGate`, `DirectiveGate`), which `step_kind` supplies.
+
+**The guard.**  `Tests/Guards/Proofs/TraceSidesCensus.lean`: `SideAll S` is `S` at every input `TraceAll` asks about; `traceAll_of_sides`: the eleven `SideAll`s give `IffGapCensus.TraceAll`.  The guard reads the sides off `TraceSides`' fields; a side is PAID when `sidePayers` names a declaration whose type is `SideAll` of its statement (`isDefEq`, no `sorryAx`).  Pin: `sides=11 paid=0 open=11`.
+
+**What the count does not say.**  The list is closed, not final and not uniform.  Each side is a statement over every step of its kind; the work inside a side is the shapes the closure log has priced one at a time (items 737 to 775): the later refusals, the property runs, the tab landings (`LandingBehindTab`, `RunTab`), the indicator on a value `:`'s line.  A side may have to be restated when its proof shows an accepted input on which an `Owed` predicate holds: then the library lemma under it widens first (as items 769 and 775 did) and the side's statement follows.  `paid` moves only when a side is proved for every input.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | `step_kind` with no premise | HELD |
+| P2 | `KR`, `KS` off the path; three conjuncts and `OpenResidue` paid | HELD |
+| P3 | the sides off a clear walk, no premise | HELD, after the gates were added to four sides |
+| P4 | only population pins move | REFUTED: two shrink-only pins moved away (below); the closing lemma runs the adapters |
+
+**Gates.**  `lake build` exit 0, 2678 jobs (one guard module added: `Tests/Guards/Proofs/TraceSidesCensus.lean`, imported by `Tests/Guards.lean`; no library module added).  Pin added: `TraceSidesCensus.expectedSides` = `sides=11 paid=0 open=11 […]`.  **Shrink-only, awaiting the owner:** `DropDependents` T 53 → 54 and `ParkBill` Tp 68 → 69, T 53 → 54, shared 46 → 47, one cause: `scanTraceGap_of_sides` runs the four adapters down to `scan_trace_of_gap`'s `ScanTraceGap`, which `dropClose`'s drop reaches.  Population counts: `DeadDeclarationCensus` population 14957 → 14996 (thm +18, def +16), unreached +39, A-campaign 1709 → 1748, A-orphan 88 unchanged (a first build with `BaseStep` / `CloseStep` as structures left four projections unread, A-orphan 92; they are conjunctions now); `DropFalsity` other 19 → 20, total 53 → 54; `RepairChoice` thread 40 → 41, prodThread 36 → 37, shared 27 → 28, discriminator total and threadInT 40 → 41; `ParkGapCensus` T 54 → 55; `ProducerDerivation` prodThread 36 → 37, prodInT 27 → 28, union 49 → 50; `DispatchPrice` stepHolders 2403 → 2407, dispHolders 497 → 499.  Axioms: the six library lemmas up to `framesColonGap_of_sides` on `propext`, `Classical.choice`, `Quot.sound`; `scanTraceGap_of_sides` and `traceAll_of_sides` on those and the per-call-site `native_decide` axioms the adapters already carry.  adversarialinstantiation 65655/65655, suiterunner 869 / 0 / 151, eventscore 347/358, `run-all-tests`, `check-hygiene` 0 sorries; theorem keyword, import closure, reflection index, doc graphs, closure log, serialization proofs, gate vocabulary, pack births, scripts ledger, dashboard and dead census pass.
+
+**Not done.**  No side is paid.  The tab sides and the owed shapes are inside the sides, not separate rows.  Row 12's steps 12.3 to 12.6 are not on this path by item 787's reading; nothing here tests that.
+
+**NEXT —** pay one side for every input, moving `TraceSidesCensus.expectedSides`.  First `SideCloseLine` (a base close never lands at column 0 with no key allowed: one scanner fact about `]` / `}`) and `SideDirective` (the `%` step's landing), which read no `Owed` predicate; then `SideOpen`, whose `OpenOwed` items 771 to 775 narrowed.  A side whose statement is false on an accepted input is restated in the PR that pays it.
+
 ### Item 791 (2026-12-20)
 
 **Block trace uniqueness, first leaf PROVED: a `[170]` literal or `[174]` folded block scalar ends at one place up to separators, under the block follow (`literal_det`, `folded_det`, new module `TraceOf/UniqueBlock.lean`).  No `Surface` edit; closure, alphabet and population pins moved for the new module.  No leaf of `IffGapCensus` is paid: `verdict` needs the whole of block and document uniqueness, and `trace`.**
