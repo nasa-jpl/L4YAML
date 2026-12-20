@@ -46402,7 +46402,7 @@ lemma step_plain {sc s s2 : ScannerState} {c : Char} {sp : SurfPos}
     (hq : scanNextToken_preprocess sc = .ok (some (s, c))) (hc : c.isAlphanum = true)
     (hf : s.inFlow = false) (hcorr : ScannerSurfCorr s sp)
     (h : scanNextToken sc = .ok (some s2)) :
-    ∃ t, scanPlainScalar t = .ok s2 ∧ t.inFlow = false ∧ ScannerSurfCorr t sp := by
+    ∃ t, scanPlainScalar t = .ok s2 ∧ t.inFlow = false ∧ ScannerSurfCorr t sp ∧ t.indents = s.indents := by
   have hpk : s.peek? = some c := L4YAML.Proofs.StreamAccum.preprocess_some_peek hq
   have hne : ∀ d : Char, d.isAlphanum = false → c ≠ d := by
     rintro d hd rfl; rw [hc] at hd; cases hd
@@ -46449,15 +46449,15 @@ lemma step_plain {sc s s2 : ScannerState} {c : Char} {sp : SurfPos}
       Bool.false_and, Bool.false_eq_true, ↓reduceIte] at hx
     cases hx
   have h2' : s2'.inFlow = false ∧ s2'.peek? = some c ∧ atDocumentBoundary s2' = false ∧
-      ScannerSurfCorr s2' sp := by
+      ScannerSurfCorr s2' sp ∧ s2'.indents = s.indents := by
     have hb : atDocumentBoundary s = false := by simp [atDocumentBoundary, h1, h2]
     split at hs2 <;> subst hs2
     · exact ⟨hf, hpk, hb, ⟨hcorr.chars_from, hcorr.col_eq, hcorr.end_eq, hcorr.input_prefix,
-        hcorr.indent_cols_nonneg, hcorr.line_col⟩⟩
-    · exact ⟨hf, hpk, hb, hcorr⟩
-  obtain ⟨hf2, hpk2, hb2, hcorr2⟩ := h2'
+        hcorr.indent_cols_nonneg, hcorr.line_col⟩, rfl⟩
+    · exact ⟨hf, hpk, hb, hcorr, rfl⟩
+  obtain ⟨hf2, hpk2, hb2, hcorr2, hind2⟩ := h2'
   have hC : ∀ x, scanNextToken_dispatchContent s2' c = .ok x →
-      ∃ t, scanPlainScalar t = .ok x ∧ t.inFlow = false ∧ ScannerSurfCorr t sp := by
+      ∃ t, scanPlainScalar t = .ok x ∧ t.inFlow = false ∧ ScannerSurfCorr t sp ∧ t.indents = s.indents := by
     intro x hx
     unfold scanNextToken_dispatchContent at hx
     simp only [beq_eq_false_iff_ne.mpr (hne '&' (by decide)),
@@ -46466,7 +46466,7 @@ lemma step_plain {sc s s2 : ScannerState} {c : Char} {sp : SurfPos}
       beq_eq_false_iff_ne.mpr (hne '"' (by decide)), beq_eq_false_iff_ne.mpr (hne '\'' (by decide)),
       Bool.or_self, Bool.false_eq_true, ↓reduceIte, hf2] at hx
     split at hx
-    · exact ⟨s2', hx, hf2, hcorr2⟩
+    · exact ⟨s2', hx, hf2, hcorr2, hind2⟩
     · cases hx
   repeat' split at h
   all_goals first
@@ -46503,7 +46503,7 @@ lemma stop {s1 p s2 : ScannerState} {c : Char} {x1 y z mid : SurfPos} {W : List 
     (hl : GStar LineEnd z mid) (ht : TabStopAt ci mid) :
     z.chars.head? = some '\n' ∨
       (z.chars.head? = some '#' ∧ ∃ W' w, W = W' ++ [w] ∧ (w = ' ' ∨ w = '\t')) := by
-  obtain ⟨t, hscan, hft, hct⟩ := step_plain hq1 hal hfp hy h2
+  obtain ⟨t, hscan, hft, hct, -⟩ := step_plain hq1 hal hfp hy h2
   have hfol := scanPlainScalar_follower hscan hft
   cases hl with
   | nil =>
@@ -46737,7 +46737,7 @@ lemma tie {s1 p s2 : ScannerState} {c : Char} {x1 y z : SurfPos} {input : String
   have hip : p.input = input := (L4YAML.Proofs.TabIndentBridge.preprocess_input hq1).trans hi
   have hi2 : s2.input = input := (StreamBridge.scanNextToken_input hc1 h2).trans hi
   have hpk : p.peek? = some c := L4YAML.Proofs.StreamAccum.preprocess_some_peek hq1
-  obtain ⟨t, hscan, hft, hct⟩ := P750.step_plain hq1 hal hfp hy h2
+  obtain ⟨t, hscan, hft, hct, -⟩ := P750.step_plain hq1 hal hfp hy h2
   have hfol := scanPlainScalar_follower hscan hft
   have hle1 := L4YAML.Proofs.ScannerCorrectness.preprocess_offset_ge s1 p c hq1
   have hle2 : p.offset ≤ s2.offset := by
@@ -50598,7 +50598,7 @@ def ts (rows : List String) : Nat × List Nat × List String := Id.run do
         | _ => pure ()
     | _, _ => pure ()
   return (n, k, ex.reverse)
-/-- The scan's fact, stated, not proved: a plain scalar's scan from the seed's letter or digit that stops at a line
+/-- The scan's fact, proved by `P786.stop`: a plain scalar's scan from the seed's letter or digit that stops at a line
 feed has a cause not to continue on the characters behind it. -/
 def Stop : Prop := ∀ (i : String) (s s1 : ScannerState) (c : Char) (G : List Char),
   scanNextToken_preprocess (P711.seed i) = .ok (some (s, c)) → c.isAlphanum = true →
@@ -50902,6 +50902,458 @@ def testScanCause (state : IO.Ref TestCollector) : IO Unit := do
   check state "P784 G2 named inputs: under an open block the under-indented line is the cause" P784.g2
   check state "P784 G3 fuel 0 to 3 from a line break: false at fuel 1 and 3 without the fuel hypothesis" P784.g3
 end P784Test
+
+namespace P786
+open L4YAML L4YAML.Scanner L4YAML.CharPredicates L4YAML.Surface
+open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.ScalarWalkColFloor
+open L4YAML.Proofs.CouplingBridge L4YAML.Proofs.ScannerCoupling L4YAML.Proofs.ScalarCoupling
+open P716 (White)
+
+
+def crInputs := P780.set ['a', '\n', '\r', '\t', ':', '#']
+/-- the seed's scan ended on a line feed: pairs (P784.cause, P780.cause) with counts; under-floor blank lines -/
+def t (rows : List String) : Nat × List ((Nat × Nat) × Nat) × Nat × List String := Id.run do
+  let mut n := 0; let mut m : List ((Nat × Nat) × Nat) := []; let mut bad := 0; let mut ex : List String := []
+  for i in rows do
+    match P784.scans i 1 with
+    | [(p, ci)] =>
+      match collectPlainScalarLoop p "" "" ((p.inputEnd - p.offset + 1) * 2) false ci p.inputEnd with
+      | .ok r =>
+        match P752.dropB r.state.offset i.toList with
+        | '\n' :: G =>
+          n := n + 1
+          let k := (P784.cause r.state ci p.inputEnd, P780.cause G)
+          m := match m.find? (·.1 == k) with
+            | some _ => m.map fun (a, b) => if a == k then (a, b + 1) else (a, b)
+            | none => (k, 1) :: m
+          if k.1 != 0 && k.2 == 0 then
+            bad := bad + 1; if ex.length < 6 then ex := i :: ex
+        | _ => pure ()
+      | _ => pure ()
+    | _ => pure ()
+  return (n, m.mergeSort (fun a b => a.1.1 < b.1.1 || (a.1.1 == b.1.1 && a.1.2 ≤ b.1.2)), bad, ex.reverse)
+def blInputs := P780.set ['a', '\n', '\t', ' ']
+/-- `blanks` by run from the seed at fuel `f`: (inputs with the fuel hypothesis, of them failing; without, failing, first) -/
+def tb (f : Nat) : Nat × Nat × Nat × Nat × List String := Id.run do
+  let mut a := 0; let mut af := 0; let mut b := 0; let mut bf := 0; let mut ex : List String := []
+  for i in blInputs do
+    let s := P711.seed i
+    let t := (skipBlankLinesLoop s 0 f s.inputEnd).2
+    let L := P752.dropB t.offset i.toList
+    let W := i.toList.take (i.toList.length - L.length)
+    let ok := (match (L.dropWhile isWhiteSpaceBool).head? with | some d => !isLineBreakBool d | none => true) &&
+      W.all (fun x => x == ' ' || x == '\t' || x == '\n') && (W.isEmpty || W.getLast? == some '\n')
+    if s.inputEnd - s.offset < f then
+      a := a + 1; if !ok then af := af + 1
+    else
+      b := b + 1
+      if !ok then bf := bf + 1; if ex.length < 3 then ex := i :: ex
+  return (a, af, b, bf, ex.reverse)
+/-- G1: on the six sets the two twins agree by cause (boundary 2↔5, end 3↔1, `#` 4↔2, terminates 5↔3, not
+plain-safe 6↔4), and no scan has a cause on states with none on characters. -/
+def g1 : Bool := [P780.dashInputs, P780.npInputs, P758.inputs, P776.hashInputs, P778.markInputs, P784.roster].all
+  fun rows => let r := t rows
+    r.2.2.1 == 0 && r.2.1.all fun (k, _) => k == (2, 5) || k == (3, 1) || k == (4, 2) || k == (5, 3) || k == (6, 4)
+/-- G2: with carriage returns the causes' names differ (the character twin stops at the carriage return and reads
+"not plain-safe"), and still no scan has a cause on states with none on characters. -/
+def g2 : Bool := t crInputs ==
+  (4033, [((3, 1), 1480), ((3, 4), 512), ((4, 2), 1061), ((4, 4), 183), ((5, 3), 665), ((5, 4), 132)], 0, [])
+/-- G3: `blanks` by run from the seed at fuel 0, 1, 2, 3, 7: 0 failures with the fuel hypothesis; without it,
+failures at each fuel that has such inputs. -/
+def g3 : Bool := ([0, 1, 2, 3, 7].map tb) ==
+  [(0, 0, 5461, 2667, ["\n", "\na", "\n\n"]), (1, 0, 5460, 1173, ["\n\n", "\n\na", "\n\n\n"]),
+   (5, 0, 5456, 411, ["\n\n\n", "\n\n\na", "\n\n\n\n"]), (21, 0, 5440, 101, ["\n\n\n\n", "\n\n\n\na", "\n\n\n\n\n"]),
+   (5461, 0, 0, 0, [])]
+/-- G4: named inputs: a carriage return, a tab-led blank line, the markers behind a blank line. -/
+def g4 : Bool := (["a\n\r\nb", "a\n\t\nb", "a\n \t\n---", "a\n\n...", "a\n\n ---", "a\r\nb", "a\n\r"].map
+    fun i => (t [i]).2.1) ==
+  [[], [], [((2, 5), 1)], [((2, 5), 1)], [], [], [((3, 4), 1)]]
+
+/-- spaces, tabs and line feeds -/
+abbrev Gap (W : List Char) : Prop := ∀ x ∈ W, x = ' ' ∨ x = '\t' ∨ x = '\n'
+
+lemma gap_stop {d : Char} {r : List Char} (b : Bool) (h1 : d ≠ '\n') (h2 : d ≠ ' ') (h3 : d ≠ '\t') :
+    P780.gap (d :: r) b = (d :: r, b) := by
+  unfold P780.gap; split <;> simp_all
+
+lemma gap_app : ∀ (W : List Char), Gap W → ∀ (R : List Char) (b : Bool),
+    ∃ b', P780.gap (W ++ R) b = P780.gap R b' ∧ (W = [] → b' = b) ∧ (W.getLast? = some '\n' → b' = true)
+  | [], _, R, b => ⟨b, rfl, fun _ => rfl, fun h => by simp at h⟩
+  | x :: W, hW, R, b => by
+    have hx := hW x (by simp)
+    have hW' : Gap W := fun y hy => hW y (by simp [hy])
+    rcases hx with rfl | rfl | rfl
+    · obtain ⟨b', e, h0, h1⟩ := gap_app W hW' R false
+      refine ⟨b', by simpa [P780.gap] using e, fun h => by simp at h, fun h => ?_⟩
+      cases W with
+      | nil => simp at h
+      | cons y W => exact h1 (by simpa [List.getLast?_cons_cons] using h)
+    · obtain ⟨b', e, h0, h1⟩ := gap_app W hW' R false
+      refine ⟨b', by simpa [P780.gap] using e, fun h => by simp at h, fun h => ?_⟩
+      cases W with
+      | nil => simp at h
+      | cons y W => exact h1 (by simpa [List.getLast?_cons_cons] using h)
+    · obtain ⟨b', e, h0, h1⟩ := gap_app W hW' R true
+      refine ⟨b', by simpa [P780.gap] using e, fun h => by simp at h, fun h => ?_⟩
+      cases W with
+      | nil => exact h0 rfl
+      | cons y W => exact h1 (by simpa [List.getLast?_cons_cons] using h)
+
+/-- The cause on the characters, off the gap's stop. -/
+lemma cause_ne {G r : List Char} {d : Char} {b : Bool} (hg : P780.gap G true = (d :: r, b))
+    (h : d = '#' ∨ (d = ':' ∧ ∀ n, r.head? = some n →
+          (isBlankBool n || !isPrintableBool n || n == '\uFEFF') = true) ∨
+      isPlainSafeBool d false = false ∨
+      (b = true ∧ (d = '-' ∨ d = '.') ∧ ∃ r', r = d :: d :: r' ∧ ∀ n, r'.head? = some n → isBlankBool n = true)) :
+    P780.cause G ≠ 0 := by
+  rcases h with rfl | ⟨rfl, hn⟩ | hs | ⟨rfl, hd, r', rfl, hn⟩
+  · simp [P780.cause, hg]
+  · cases r with
+    | nil => simp [P780.cause, hg, P780.blank?]
+    | cons n r =>
+      have := hn n rfl
+      have hb : (P780.blank? (some n) || (!isPrintableBool n || n == '\uFEFF')) = true := by
+        simp only [isBlankBool, isWhiteSpaceBool, isSpaceBool, isTabBool, isLineBreakBool, isLineFeedBool,
+          isCarriageReturnBool, Bool.or_eq_true, beq_iff_eq, Bool.not_eq_true'] at this
+        rcases this with (((h | h) | h | h) | h) | h <;> simp [P780.blank?, h]
+      simp only [P780.cause, hg, List.head?_cons]
+      simp [hb]
+  · by_cases h1 : d = '#'
+    · subst h1; simp [P780.cause, hg]
+    by_cases h2 : d = ':'
+    · subst h2; exact absurd hs (by decide)
+    unfold P780.cause; rw [hg]
+    split
+    · rename_i e; cases e
+    · rename_i e; cases e; exact absurd rfl h1
+    · rename_i e; cases e; exact absurd rfl h2
+    · rename_i e; cases e; simp [hs]
+  · have hb : P780.blank? r'.head? = true := by
+      cases r' with
+      | nil => rfl
+      | cons n r' =>
+        have := hn n rfl
+        simp only [isBlankBool, isWhiteSpaceBool, isSpaceBool, isTabBool, isLineBreakBool, isLineFeedBool,
+          isCarriageReturnBool, Bool.or_eq_true, beq_iff_eq] at this
+        rcases this with (h | h) | h | h <;> simp [P780.blank?, h]
+    rcases hd with rfl | rfl <;> (simp only [P780.cause, hg]; simp [hb]; decide)
+
+lemma peek_head {s : ScannerState} {sp : SurfPos} {d : Char} (h : ScannerSurfCorr s sp)
+    (hh : sp.chars.head? = some d) : s.peek? = some d := by
+  obtain ⟨ch, cl⟩ := sp
+  cases ch with
+  | nil => simp at hh
+  | cons x r => simp at hh; subst hh; exact L4YAML.Proofs.PreprocessProduction.peek_of_corr_cons h
+
+/-- behind white space, the rest is what `dropWhile` leaves -/
+lemma drop_white : ∀ (W R : List Char), White W → (∀ d, R.head? = some d → isWhiteSpaceBool d = false) →
+    (W ++ R).dropWhile isWhiteSpaceBool = R
+  | [], R, _, h => by
+    cases R with
+    | nil => rfl
+    | cons d R => simp [h d rfl]
+  | x :: W, R, hW, h => by
+    have hx : isWhiteSpaceBool x = true := by rcases hW x (by simp) with rfl | rfl <;> decide
+    simp only [List.cons_append, List.dropWhile_cons, hx, ite_true]
+    exact drop_white W R (fun y hy => hW y (by simp [hy])) h
+
+lemma white_gap {W : List Char} (h : White W) : Gap W := fun x hx => by
+  rcases h x hx with h | h <;> simp [h]
+
+/-- The blank lines' loop on the characters, at the stream's level: a carriage return behind spaces, tabs
+and line feeds, or the skipped characters are whole lines of spaces and tabs and the line it stops on is not
+blank. -/
+lemma blanks (fuel : Nat) : ∀ (s : ScannerState) (L : List Char) (c cnt ie : Nat),
+    ScannerSurfCorr s ⟨L, c⟩ → s.currentIndent < 0 → s.inputEnd - s.offset < fuel →
+    (∃ W R, L = W ++ '\r' :: R ∧ Gap W) ∨
+    ∃ W L' c', ScannerSurfCorr (skipBlankLinesLoop s cnt fuel ie).2 ⟨L', c'⟩ ∧ L = W ++ L' ∧ Gap W ∧
+      ((W = [] ∧ c' = c) ∨ (W.getLast? = some '\n' ∧ c' = 0)) ∧
+      (skipBlankLinesLoop s cnt fuel ie).2.currentIndent < 0 ∧
+      ∀ d, (L'.dropWhile isWhiteSpaceBool).head? = some d → isLineBreakBool d = false := by
+  induction fuel with
+  | zero => intro s L c cnt ie _ _ hf; omega
+  | succ fuel ih =>
+    intro s L c cnt ie hs hi hf
+    obtain ⟨sp, hw, hsp⟩ := skipWhitespace_corr s _ hs
+    obtain ⟨W1, e1, hW1, hc1⟩ := P716.whites_chars hw
+    simp only at e1 hc1
+    have hnw := skipWhitespace_peek_not_ws s
+    have hstay : ∀ (hd : ∀ d, sp.chars.head? = some d → isLineBreakBool d = false),
+        ∃ W L' c', ScannerSurfCorr s ⟨L', c'⟩ ∧ L = W ++ L' ∧ Gap W ∧
+          ((W = [] ∧ c' = c) ∨ (W.getLast? = some '\n' ∧ c' = 0)) ∧ s.currentIndent < 0 ∧
+          ∀ d, (L'.dropWhile isWhiteSpaceBool).head? = some d → isLineBreakBool d = false := by
+      intro hd
+      refine ⟨[], L, c, hs, rfl, (fun _ h => nomatch h), .inl ⟨rfl, rfl⟩, hi, ?_⟩
+      rw [e1, drop_white W1 sp.chars hW1 (fun d h => hnw d (peek_head hsp h))]
+      exact hd
+    unfold skipBlankLinesLoop
+    dsimp only
+    split
+    · rename_i d hpk
+      obtain ⟨rest, hch⟩ := peek_some_chars _ _ d hsp hpk
+      split
+      · rename_i hlb
+        have hd : d = '\n' ∨ d = '\r' := by
+          simpa [isLineBreakBool, isLineFeedBool, isCarriageReturnBool] using hlb
+        rcases hd with rfl | rfl
+        · have hbt : blankLineTabUnderFloor s = false := by
+            unfold blankLineTabUnderFloor
+            have := L4YAML.Proofs.LandingTab.skipSpaces_currentIndent s
+            simp only [Bool.and_eq_false_iff, decide_eq_false_iff_not]
+            right; omega
+          rw [hbt]; simp only [Bool.false_eq_true, ite_false]
+          have hsp' : ScannerSurfCorr (skipWhitespace s) ⟨'\n' :: rest, (skipWhitespace s).col⟩ := by
+            have := hsp.col_eq
+            obtain ⟨ch, cl⟩ := sp; simp only at hch this; subst hch; subst this; exact hsp
+          obtain ⟨-, sc', e', hc'⟩ := consumeNewline_lf_corr _ rest hsp' hpk
+          have ecn : consumeNewline (skipWhitespace s) = sc' := by
+            rw [e']; simp only [consumeNewline, hpk]
+          have hmono := skipWhitespace_offset_mono s
+          have hlt := peek_some_lt hpk
+          have hgt := consumeNewline_offset_gt hpk (by decide : isLineBreakBool '\n' = true)
+          have hie := L4YAML.Proofs.ScannerCoupling.consumeNewline_inputEnd (skipWhitespace s)
+          have hind : (consumeNewline (skipWhitespace s)).currentIndent < 0 := by
+            unfold ScannerState.currentIndent at hi ⊢
+            rw [L4YAML.Proofs.LandingTab.consumeNewline_indents,
+              L4YAML.Proofs.PreprocessIndentStable.skipWhitespace_preserves_indents]; exact hi
+          rcases ih (consumeNewline (skipWhitespace s)) rest 0 (cnt + 1) ie (ecn ▸ hc') hind (by omega) with
+            ⟨W, R, e, hW⟩ | ⟨W, L', c', h1, e, hW, hcol, h2, h3⟩
+          · refine .inl ⟨W1 ++ '\n' :: W, R, by rw [e1, hch, e]; simp, fun x hx => ?_⟩
+            rcases List.mem_append.1 hx with h | h
+            · exact white_gap hW1 x h
+            · rcases List.mem_cons.1 h with h | h
+              · simp [h]
+              · exact hW x h
+          · refine .inr ⟨W1 ++ '\n' :: W, L', 0, ?_, by rw [e1, hch, e]; simp, fun x hx => ?_, .inr ⟨?_, rfl⟩, h2, h3⟩
+            · rcases hcol with ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> exact h1
+            · rcases List.mem_append.1 hx with h | h
+              · exact white_gap hW1 x h
+              · rcases List.mem_cons.1 h with h | h
+                · simp [h]
+                · exact hW x h
+            · rcases hcol with ⟨rfl, -⟩ | ⟨hl, -⟩
+              · simp
+              · rw [List.getLast?_append, List.getLast?_cons, hl]; rfl
+        · exact .inl ⟨W1, rest, by rw [e1, hch], white_gap hW1⟩
+      · rename_i hlb
+        exact .inr (hstay (fun d' h => by rw [hch] at h; cases h; simpa using hlb))
+    · rename_i hpk
+      have hnil : sp.chars = [] := by
+        cases hh : sp.chars with
+        | nil => rfl
+        | cons d r =>
+          have := peek_head hsp (by rw [hh]; rfl)
+          rw [hpk] at this; cases this
+      exact .inr (hstay (fun d' h => by rw [hnil] at h; cases h))
+
+lemma marker {s : ScannerState} {sp : SurfPos} (h : ScannerSurfCorr s sp) (hb : atDocumentBoundary s = true) :
+    sp.col = 0 ∧ ∃ m r, (m = '-' ∨ m = '.') ∧ sp.chars = m :: m :: m :: r ∧
+      ∀ n, r.head? = some n → isBlankBool n = true := by
+  have h3 := peekAt_of_corr h 3
+  simp only [atDocumentBoundary, Bool.or_eq_true] at hb
+  rcases hb with hs | hs
+  · obtain ⟨r, hc, hcol⟩ := atDocumentStart_chars s sp h hs
+    refine ⟨hcol, '-', r, .inl rfl, hc, fun n hn => ?_⟩
+    simp only [atDocumentStart, Bool.and_eq_true] at hs
+    have := hs.2; rw [h3, hc] at this
+    cases r <;> simp_all
+  · obtain ⟨r, hc, hcol⟩ := atDocumentEnd_chars s sp h hs
+    refine ⟨hcol, '.', r, .inr rfl, hc, fun n hn => ?_⟩
+    simp only [atDocumentEnd, Bool.and_eq_true] at hs
+    have := hs.2; rw [h3, hc] at this
+    cases r <;> simp_all
+
+lemma indent_col {n : Nat} {a b : SurfPos} (h : SIndent n a b) : b.col = a.col + n := by
+  induction h with
+  | zero => rfl
+  | succ n rest col s' _ ih => simp only at ih ⊢; omega
+
+lemma handler_none {z : ScannerState} {c0 : String} {ie : Nat}
+    (h : collectPlainScalar_handleBlockLineBreak z c0 0 ie = none) :
+    atDocumentBoundary (skipSpaces (skipBlankLinesLoop (consumeNewline z) 0
+      (ie - (consumeNewline z).offset + 1) ie).2) = true := by
+  unfold collectPlainScalar_handleBlockLineBreak at h
+  simp only [Nat.not_lt_zero, ↓reduceIte] at h
+  split at h
+  · assumption
+  · cases h
+
+lemma handler_some {z s' : ScannerState} {c0 c1 : String} {ie : Nat}
+    (h : collectPlainScalar_handleBlockLineBreak z c0 0 ie = some (c1, s')) :
+    s' = skipWhitespace (skipSpaces (skipBlankLinesLoop (consumeNewline z) 0
+      (ie - (consumeNewline z).offset + 1) ie).2) := by
+  unfold collectPlainScalar_handleBlockLineBreak at h
+  simp only [Nat.not_lt_zero, ↓reduceIte] at h
+  split at h
+  · cases h
+  · simp only [Option.some.injEq, Prod.mk.injEq] at h; exact h.2.symm
+
+/-- **The tie.**  At the stream's level, a cause on the scanner state at a line feed is a cause on the
+characters behind it. -/
+lemma tie {z : ScannerState} {G : List Char} {c : Nat} (hz : ScannerSurfCorr z ⟨'\n' :: G, c⟩)
+    (hi : z.currentIndent < 0) (hc : P784.Cause z 0 z.inputEnd) : P780.cause G ≠ 0 := by
+  have hpk : z.peek? = some '\n' := peek_head hz rfl
+  have hcz := hz.col_eq; simp only at hcz; subst hcz
+  obtain ⟨-, a, ea, ha⟩ := consumeNewline_lf_corr z G hz hpk
+  have eca : consumeNewline z = a := by rw [ea]; simp only [consumeNewline, hpk]
+  rw [← eca] at ha
+  have hai : (consumeNewline z).currentIndent < 0 := by
+    unfold ScannerState.currentIndent at hi ⊢
+    rw [L4YAML.Proofs.LandingTab.consumeNewline_indents]; exact hi
+  have hie := L4YAML.Proofs.ScannerCoupling.consumeNewline_inputEnd z
+  rcases blanks (z.inputEnd - (consumeNewline z).offset + 1) (consumeNewline z) G 0 0 z.inputEnd ha hai
+      (by omega) with ⟨W, R, e, hW⟩ | ⟨W, L', c', ht, e, hW, hcol, hti, hnb⟩
+  · obtain ⟨b', eg, -, -⟩ := gap_app W hW ('\r' :: R) true
+    rw [← e, gap_stop b' (by decide) (by decide) (by decide)] at eg
+    exact cause_ne eg (.inr (.inr (.inl (by decide))))
+  generalize ht0 : (skipBlankLinesLoop (consumeNewline z) 0 (z.inputEnd - (consumeNewline z).offset + 1)
+    z.inputEnd).2 = t at ht hti
+  obtain ⟨n, sp1, hind, h1⟩ := skipSpaces_corr t _ ht
+  have e1 := L4YAML.Proofs.LandingTab.sindent_chars hind
+  have c1 := indent_col hind
+  simp only at e1 c1
+  rcases hc with ⟨c0, hn⟩ | ⟨c0, cc, s', hs, hh⟩
+  · have hb := handler_none hn
+    rw [ht0] at hb
+    obtain ⟨h0, m, r, hm, hch, hbl⟩ := marker h1 hb
+    have hn0 : n = 0 := by omega
+    have hc0 : c' = 0 := by omega
+    subst hn0
+    simp only [List.replicate_zero, List.nil_append] at e1
+    obtain ⟨b', eg, hb0, hb1⟩ := gap_app W hW L' true
+    have hbt : b' = true := by
+      rcases hcol with ⟨hw, -⟩ | ⟨hw, -⟩
+      · exact hb0 hw
+      · exact hb1 hw
+    rw [← e, e1, hch, gap_stop b' (by rcases hm with rfl | rfl <;> decide)
+      (by rcases hm with rfl | rfl <;> decide) (by rcases hm with rfl | rfl <;> decide)] at eg
+    exact cause_ne eg (.inr (.inr (.inr ⟨hbt, hm, r, rfl, hbl⟩)))
+  · have es := handler_some hs
+    rw [ht0] at es
+    subst es
+    obtain ⟨sp2, hw, h2⟩ := skipWhitespace_corr _ _ h1
+    obtain ⟨W3, e3, hW3, c3⟩ := P716.whites_chars hw
+    have hnw := skipWhitespace_peek_not_ws (skipSpaces t)
+    have hX : White (List.replicate n ' ' ++ W3) := fun x hx => by
+      rcases List.mem_append.1 hx with h | h
+      · exact .inl (List.eq_of_mem_replicate h)
+      · exact hW3 x h
+    have eL : L' = (List.replicate n ' ' ++ W3) ++ sp2.chars := by rw [e1, e3]; simp
+    have hdrop := drop_white _ sp2.chars hX (fun d h => hnw d (peek_head h2 h))
+    rw [← eL] at hdrop
+    rw [hdrop] at hnb
+    have hGX : Gap (W ++ (List.replicate n ' ' ++ W3)) := fun x hx => by
+      rcases List.mem_append.1 hx with h | h
+      · exact hW x h
+      · exact white_gap hX x h
+    obtain ⟨b', eg, hb0, hb1⟩ := gap_app _ hGX sp2.chars true
+    rw [List.append_assoc, ← eL, ← e] at eg
+    cases hch : sp2.chars with
+    | nil =>
+      rw [hch] at eg
+      have : P780.gap [] b' = ([], b') := by simp [P780.gap]
+      rw [this] at eg
+      simp [P780.cause, eg]
+    | cons d r =>
+      have hpd := peek_head h2 (by rw [hch]; rfl)
+      have hd1 := hnw d hpd
+      have hd2 := hnb d (by rw [hch]; rfl)
+      rw [hch, gap_stop b' (by rintro rfl; exact absurd hd2 (by decide))
+        (by rintro rfl; exact absurd hd1 (by decide)) (by rintro rfl; exact absurd hd1 (by decide))] at eg
+      rcases hh with hnone | ⟨d', hp', hh⟩
+      · rw [hpd] at hnone; cases hnone
+      rw [hpd] at hp'; cases hp'
+      rcases hh with rfl | ⟨q0, q, hq⟩ | hps
+      · exact cause_ne eg (.inl rfl)
+      · have hp1 := peekAt_of_corr h2 1
+        rw [hch] at hp1
+        unfold collectPlainScalar_terminates? at hq
+        simp only [String.length_empty, Nat.lt_irrefl, decide_false, Bool.and_false, Bool.false_eq_true,
+          ↓reduceIte, Bool.false_and, Bool.or_false] at hq
+        split at hq
+        · rename_i hcolon
+          have : d = ':' := by simpa using hcolon
+          subst this
+          refine cause_ne eg (.inr (.inl ⟨rfl, fun n hn => ?_⟩))
+          rw [hp1] at hq
+          cases r with
+          | nil => simp at hn
+          | cons x r =>
+            simp only [List.head?_cons, Option.some.injEq] at hn; subst hn
+            simp only [List.getElem?_cons_succ, List.getElem?_cons_zero] at hq
+            split at hq
+            · assumption
+            · cases hq
+        · split at hq
+          · rename_i hbd
+            simp only [Bool.and_eq_true, beq_iff_eq] at hbd
+            obtain ⟨h0, m, r', hm, hch', hbl⟩ := marker h2 hbd.2
+            have hcs := h2.col_eq
+            have hW30 : W3 = [] := List.eq_nil_of_length_eq_zero (by omega)
+            have hn0 : n = 0 := by omega
+            have hc0 : c' = 0 := by omega
+            subst hW30; subst hn0
+            have hbt : b' = true := by
+              rcases hcol with ⟨hw, -⟩ | ⟨hw, -⟩
+              · exact hb0 (by simp [hw])
+              · exact hb1 (by simpa using hw)
+            rw [hch] at hch'; cases hch'
+            exact cause_ne eg (.inr (.inr (.inr ⟨hbt, hm, r', rfl, hbl⟩)))
+          · cases hq
+      · exact cause_ne eg (.inr (.inr (.inl hps)))
+
+/-- **`P780.Stop`.**  A plain scalar's scan from the seed's letter or digit that stops at a line feed has a
+cause not to continue on the characters behind it. -/
+lemma stop : P780.Stop := by
+  intro i s s1 c G hq hal h hd
+  obtain ⟨sp, _, hcorr, -, -⟩ := L4YAML.Proofs.StreamAccum.initial_stream_and_prefix i
+  have hseed : (P711.seed i).indents = #[{ column := -1, isSequence := false }] := by
+    simp only [P711.seed]; split
+    · rw [L4YAML.Proofs.DirectiveRuns.consumeBOM_indents]; rfl
+    · rfl
+  have hs : s.indents = #[{ column := -1, isSequence := false }] := by
+    rw [L4YAML.Proofs.StreamAccum.preprocess_indents_of_size_le_one (by rw [hseed]; simp) hq, hseed]
+  have hfs : s.inFlow = false := by
+    have h1 := L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ _ _ hq
+    simp [ScannerState.inFlow, h1, P756.seed_flow]
+  have hi0 : (P711.seed i).input = i := by
+    simp only [P711.seed]; split
+    · exact L4YAML.Proofs.CouplingBridge.advance_input _
+    · rfl
+  have hi : s1.input = i :=
+    (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.scanNextToken_input hcorr h).trans hi0
+  obtain ⟨q, hq'⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr _ _ hcorr s _ hq
+  obtain ⟨t, ht, htf, htc, hti⟩ := P750.step_plain hq hal hfs hq' h
+  obtain ⟨z1, hz1⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_corr _ _ hcorr s1 h
+  have hch1 : z1.chars = '\n' :: G := by
+    obtain ⟨pre, e, n⟩ := hz1.input_prefix
+    rw [hi] at e; rw [e, P752.dropB_pre pre _ _ n] at hd; exact hd
+  obtain ⟨r, hloop, ein, eof, eend, hcause⟩ := P784.scan_cause ht htf (peek_head hz1 (by rw [hch1]; rfl))
+    (by decide)
+  obtain ⟨z2, hz2⟩ := collectPlainScalarLoop_corr t q _ _ _ _ _ _ htc hloop
+  have hch2 : z2.chars = '\n' :: G := by
+    obtain ⟨pre, e, n⟩ := hz2.input_prefix
+    rw [← ein, hi] at e; rw [← eof] at n; rw [e, P752.dropB_pre pre _ _ n] at hd; exact hd
+  have htci : t.currentIndent = -1 := by unfold ScannerState.currentIndent; rw [hti, hs]; rfl
+  have hri : r.state.currentIndent < 0 := by
+    unfold ScannerState.currentIndent
+    rw [L4YAML.Proofs.FlowIndentStable.collectPlainScalarLoop_preserves_indents _ _ _ _ _ _ _ _ hloop, hti, hs]
+    decide
+  have hb := L4YAML.Proofs.ScannerBound.collectPlainScalarLoop_BoundInv t "" "" _ false _ _ r
+    (L4YAML.Proofs.ScannerBound.BoundInv.refl t (corr_offset_le htc) (corr_isValid htc)) htc.end_eq hloop
+  rw [htci, ← hb.inputEnd_eq] at hcause
+  obtain ⟨ch, cl⟩ := z2
+  simp only at hch2; subst hch2
+  exact tie hz2 hri hcause
+end P786
+
+namespace P786Test
+def testScanCauseOnCharacters (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P786 G1 six sets: the cause on states and on characters agree by cause, 0 with one and not the other" P786.g1
+  check state "P786 G2 carriage returns: the names differ at 827 scans, 0 with a cause on states and none on characters" P786.g2
+  check state "P786 G3 blanks at fuel 0, 1, 2, 3, 7: 0 failures with the fuel hypothesis, failures without" P786.g3
+  check state "P786 G4 named inputs: a tab-led blank line continues, a marker behind a blank line is the cause" P786.g4
+end P786Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -51670,6 +52122,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P780Test.testScanStop state
   P782Test.testMarkersAtColumnZero state
   P784Test.testScanCause state
+  P786Test.testScanCauseOnCharacters state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
