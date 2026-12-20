@@ -190,6 +190,14 @@ lemma not_nodeLast_of_prop {s s' : ScannerState} {c : Char}
 @[expose] def PropLast (sc : ScannerState) : Prop :=
   ∃ t, sc.tokens.back? = some t ∧ t.val.isNodeProperty = true
 
+/-- The scanner's two checks on a finished run both read `none` (item 771): §9.2's dangling node
+(`danglingNodePos?`) and §8.1's floor under an awaited flow node (`underIndentedFlowValuePos?`).  A
+landing across a break, and the end of input, have passed both. -/
+@[expose] def ParkClear (sc : ScannerState) : Prop :=
+  danglingNodePos? sc = none ∧ underIndentedFlowValuePos? sc = none
+
+instance (sc : ScannerState) : Decidable (ParkClear sc) := by unfold ParkClear; exact inferInstance
+
 /-- The park's last token ends a node, or is a property the scanner reads as dangling (item 769;
 `a: b⏎&x`, the later entry's key under its property).  Reads the token array and the scanner's own
 `danglingNodePos?`. -/
@@ -486,7 +494,7 @@ inductive TPendingNodeF (P : SurfPos → List Event → Prop) (sp_start : SurfPo
   /-- A content node parked (the twin of `pendingContent.h_closable`, item 528): `ev_o` is the open
   document's events so far, the node's own included; `[79]` from `sp_gram` closes it into the stream. -/
   | pendingContent (sp_block sp_scan sp_gram : SurfPos) (ev_c ev_o : List Event)
-      (h_closable : danglingNodePos? sc = none → ∀ sp_mid, SSLComments sp_gram sp_mid →
+      (h_closable : ParkClear sc → ∀ sp_mid, SSLComments sp_gram sp_mid →
         P sp_mid (ev_c ++ ev_o))
       (h_run : GStar SSWhite sp_gram sp_scan)
       (h_gate : sp_gram = sp_scan → sc.col ≠ 0 →
@@ -549,9 +557,9 @@ inductive TPendingNodeF (P : SurfPos → List Event → Prop) (sp_start : SurfPo
       TPendingNodeF P sp_start sc false sp_block sp_scan ev_c ev_o []
   /-- Content inside a compact entry (the twin of `pendingBlockContent.h_closable`). -/
   | pendingBlockContent (sp_block sp_scan sp_gram : SurfPos) (n : Nat) (ev_c ev_o : List Event)
-      (h_closable : danglingNodePos? sc = none → ∀ sp_mid, SSLComments sp_gram sp_mid →
+      (h_closable : ParkClear sc → ∀ sp_mid, SSLComments sp_gram sp_mid →
         P sp_mid (ev_c ++ ev_o))
-      (h_closable_entry : danglingNodePos? sc = none → ∀ sp_mid, SSLComments sp_gram sp_mid →
+      (h_closable_entry : ParkClear sc → ∀ sp_mid, SSLComments sp_gram sp_mid →
         ∀ sp_end ev_n, TCompactSeqTail n sp_mid sp_end ev_n →
           P sp_end (ev_c ++ ev_o ++ ev_n))
       (h_run : GStar SSWhite sp_gram sp_scan)
@@ -602,7 +610,7 @@ lemma closeF_guard {P : SurfPos → List Event → Prop} {sp_start sp_block sp_s
     (h_plain : ∀ sp ev, TLYamlStream sp_start sp ev → P sp ev)
     (hS : TSLYamlStream sp_start sc sp_block ev_c ev_o p)
     (hP : TPendingNodeF P sp_start sc false sp_block sp_scan ev_c ev_o p)
-    (h_dn : FinishedLast sc → danglingNodePos? sc = none)
+    (h_dn : FinishedLast sc → ParkClear sc)
     (h_ssl : SSLComments sp_scan sp_mid) :
     P sp_mid (ev_c ++ ev_o) := by
   cases hP with
@@ -630,7 +638,7 @@ lemma closeF {P : SurfPos → List Event → Prop} {sp_start sp_block sp_scan sp
     (h_plain : ∀ sp ev, TLYamlStream sp_start sp ev → P sp ev)
     (hS : TSLYamlStream sp_start sc sp_block ev_c ev_o p)
     (hP : TPendingNodeF P sp_start sc false sp_block sp_scan ev_c ev_o p)
-    (h_dn : danglingNodePos? sc = none)
+    (h_dn : ParkClear sc)
     (h_ssl : SSLComments sp_scan sp_mid) :
     P sp_mid (ev_c ++ ev_o) := closeF_guard h_plain hS hP (fun _ => h_dn) h_ssl
 
@@ -649,7 +657,7 @@ lemma close_with_ssl {sp_start sp_block sp_scan sp_mid : SurfPos} {sc : ScannerS
     {ev_c ev_o : List Event} {p : List String}
     (hS : TSLYamlStream sp_start sc sp_block ev_c ev_o p)
     (hP : TPendingNode sp_start sc false sp_block sp_scan ev_c ev_o p)
-    (h_dn : danglingNodePos? sc = none)
+    (h_dn : ParkClear sc)
     (h_ssl : SSLComments sp_scan sp_mid) :
     TDocStream sp_start sc sp_mid (ev_c ++ ev_o) :=
   closeF (fun _ _ h _ => h) hS hP h_dn h_ssl
@@ -659,7 +667,7 @@ lemma total {sp_start sp_block sp_scan sp_mid : SurfPos} {sc : ScannerState}
     {ev_c ev_o : List Event}
     (hS : TSLYamlStream sp_start sc sp_block ev_c ev_o [])
     (hP : TPendingNode sp_start sc false sp_block sp_scan ev_c ev_o [])
-    (h_dn : danglingNodePos? sc = none)
+    (h_dn : ParkClear sc)
     (h_ssl : SSLComments sp_scan sp_mid) (h_df : ForbiddenFree.DocFree sc sp_mid) :
     TLYamlStream sp_start sp_mid (tokenEvents sc.tokens) := by
   rw [hS.total]; exact close_with_ssl hS hP h_dn h_ssl h_df
@@ -2509,7 +2517,7 @@ lemma TPendingNode.contentPark {sp_start sp_block sp_scan : SurfPos} {sc : Scann
         p = []) ∨
       (ev = [.endDocument] ∧ SCDocumentEnd sp_block sp_scan ∧
         L4YAML.Proofs.LineOpenGuard.LineTailSuffix sp_scan.chars ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc) ∨
-      (∃ sp_gram, (danglingNodePos? sc = none →
+      (∃ sp_gram, (ParkClear sc →
           ∀ sp_mid, SSLComments sp_gram sp_mid → TDocStream sp_start sc sp_mid (ev_c ++ ev)) ∧
         GStar SSWhite sp_gram sp_scan ∧ 0 < sc.offset ∧ FinishedLast sc) := by
   cases hP with
@@ -2615,7 +2623,7 @@ leading BOM, so that seed is not told apart).  The
 implicit-key open (`k: v⏎[a]: b`) consumes it; it is not a side to refute. -/
 @[expose] def OpenFinished (sp_start : SurfPos) (sc : ScannerState) : Prop :=
   ∃ sp_scan sp_gram, ScannerSurfCorr sc sp_scan ∧
-    (danglingNodePos? sc = none →
+    (ParkClear sc →
       ∀ sp_mid, SSLComments sp_gram sp_mid → TDocStream sp_start sc sp_mid (goOut sc.tokens.toList []).1) ∧
     GStar SSWhite sp_gram sp_scan ∧ 0 < sc.offset ∧ FinishedLast sc
 
@@ -3064,8 +3072,19 @@ passed §9.2's check, so no dangling run stands at the park. -/
 lemma dangling_none_of_step {sc s_prep s' : ScannerState} {c : Char}
     (h_ok : scanNextToken sc = .ok (some s'))
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) :
-    s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none :=
-  L4YAML.Proofs.StreamAccum.dangling_none_of_check (dangling_check_of_step h_ok h_pre)
+    s_prep.simpleKeyAllowed = true → ParkClear sc := fun h_ska => by
+  refine ⟨L4YAML.Proofs.StreamAccum.dangling_none_of_check (dangling_check_of_step h_ok h_pre) h_ska, ?_⟩
+  have hd := dangling_check_of_step h_ok h_pre
+  unfold scanNextToken at h_ok
+  simp only [bind, Except.bind, pure, Except.pure, h_pre, hd] at h_ok
+  cases hf : scanNextToken_checkFlowValueIndent sc s_prep with
+  | error e => rw [hf] at h_ok; cases h_ok
+  | ok u =>
+    unfold scanNextToken_checkFlowValueIndent at hf
+    rw [ite_eq_left h_ska] at hf
+    cases h : underIndentedFlowValuePos? sc with
+    | none => rfl
+    | some p => rw [h] at hf; cases hf
 
 /-- A landing at column 0 re-arms `simpleKeyAllowed`: across a break, or the park's own flag. -/
 lemma landing_ska_col0 {sc s_prep : ScannerState} {c : Char} {sp_scan sp_p : SurfPos}
@@ -3105,7 +3124,7 @@ lemma TPendingNode.close_landing {sp_start sp_block sp_scan sp_mid : SurfPos} {s
     {ev_c ev_o : List Event} {p : List String}
     (hS : TSLYamlStream sp_start sc sp_block ev_c ev_o p)
     (hP : TPendingNode sp_start sc false sp_block sp_scan ev_c ev_o p)
-    (h_corr : ScannerSurfCorr sc sp_scan) (h_dn : danglingNodePos? sc = none)
+    (h_corr : ScannerSurfCorr sc sp_scan) (h_dn : ParkClear sc)
     (h_land : ∀ sp_g, GStar SSWhite sp_g sp_scan →
       (sp_g = sp_scan → sc.col ≠ 0 → ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#')) → SSLComments sp_g sp_mid) :
     p = [] ∧ TDocStream sp_start sc sp_mid (ev_c ++ ev_o) := by
@@ -3134,7 +3153,7 @@ lemma marker_of_park {sp_start sp_blockT sp_scan' : SurfPos} {sc s_prep s' : Sca
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_m : MarkerStep s_prep s') (h_base : IndentStackBase.SentinelBase sc)
     (h_park : sc.simpleKeyAllowed = true ∨ 0 < sp_scan'.col)
-    (h_nd : s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none) : TDepth0 sp_start s' := by
+    (h_nd : s_prep.simpleKeyAllowed = true → ParkClear sc) : TDepth0 sp_start s' := by
   have hpeek := L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre
   obtain ⟨sp_p, h_corr_p⟩ :=
     L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc sp_scan' h_corr s_prep c h_pre
@@ -3142,7 +3161,7 @@ lemma marker_of_park {sp_start sp_blockT sp_scan' : SurfPos} {sc s_prep s' : Sca
     rcases h_m with ⟨h, -⟩ | ⟨h, -⟩
     · exact (atDocumentStart_chars s_prep sp_p h_corr_p h).choose_spec.2
     · exact (atDocumentEnd_chars s_prep sp_p h_corr_p h).choose_spec.2
-  have h_dn : danglingNodePos? sc = none := h_nd (landing_ska_col0 h_corr h_pre h_corr_p hcol
+  have h_dn : ParkClear sc := h_nd (landing_ska_col0 h_corr h_pre h_corr_p hcol
     (by unfold ScannerState.inFlow; rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ h_pre, h0]; rfl)
     h_park)
   have h_land : ∀ sp_g, GStar SSWhite sp_g sp_scan' →
@@ -3193,7 +3212,7 @@ lemma marker_of_depth0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : C
     (hD : Depth0 sp_start sc) (hI : L4YAML.Proofs.DirectiveRuns.DirInv sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_m : MarkerStep s_prep s')
-    (h_nd : s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none) : TDepth0 sp_start s' := by
+    (h_nd : s_prep.simpleKeyAllowed = true → ParkClear sc) : TDepth0 sp_start s' := by
   obtain ⟨⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp⟩,
     ⟨bS, sp_gram, sp_block, sp_flow, sp_scan', -, -, h_pending, h_bS, h_corr', -⟩, hB⟩ := hD
   obtain rfl := ScannerSurfCorr_unique h_corr' h_corr
@@ -4687,7 +4706,7 @@ lemma contentPark_of_dangling {sp_start : SurfPos} {sc s_prep s' : ScannerState}
       exact ⟨sp_gram, hws, hg⟩
   obtain ⟨sp_gram, hws, hg⟩ := h_park
   exact ⟨false, _, sp_a, _, _, _, ⟨hS.stream, by rw [hpt.goOut_at [], hS_ad.events]; simp⟩,
-    .pendingContent _ _ sp_gram _ (ev ++ ev_n) (fun h => absurd h h_dn) hws hg
+    .pendingContent _ _ sp_gram _ (ev ++ ev_n) (fun h => absurd h.1 h_dn) hws hg
       (content_offset_pos hpeek h_not_doc h_dispatch) h_nodir' h_fin,
     hcorr', nofun, (fun hd => by rw [h_nodir'] at hd; cases hd),
     L4YAML.Proofs.IndentStackBase.dispatchContent_base h_dispatch
@@ -4899,7 +4918,7 @@ lemma marker_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : 
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_m : MarkerStep s_prep s')
-    (h_nd : s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none) :
+    (h_nd : s_prep.simpleKeyAllowed = true → ParkClear sc) :
     TFrames0 sp_start s' ∨ sc.directivesPresent = true := by
   obtain ⟨b, sp_block, sp_scan, ev_c, ev_o, p, hS, hP, hcorr, hb, -, h_base, h_mono, h_ls⟩ := hT
   cases b with
@@ -4931,7 +4950,7 @@ lemma marker_of_frames0_run {sp_start : SurfPos} {sc s_prep s' : ScannerState} {
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_m : MarkerStep s_prep s')
-    (h_nd : s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none) : TFrames0 sp_start s' := by
+    (h_nd : s_prep.simpleKeyAllowed = true → ParkClear sc) : TFrames0 sp_start s' := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, h_base, h_mono, -⟩ := hT
   have h_base' := L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base
   have h_mono' := L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono
@@ -6302,13 +6321,13 @@ lemma resumeStay_of_finished {sp_start sp_block sp_scan sp_gram : SurfPos}
     (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?')
     (h_at : (s_prep.col : Int) ≤ s_prep.currentIndent)
     (h_top : StayTop s_prep c ks)
-    (h_closable : danglingNodePos? sc = none → ∀ sp_mid, SSLComments sp_gram sp_mid →
+    (h_closable : ParkClear sc → ∀ sp_mid, SSLComments sp_gram sp_mid →
       TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_mid (ev_c ++ ev))
     (h_run : GStar SSWhite sp_gram sp_scan)
     (h_gate : sp_gram = sp_scan → sc.col ≠ 0 →
       ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#'))
     (h_ls : sc.col = 0 → sc.simpleKeyAllowed = true)
-    (h_nd : s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none) :
+    (h_nd : s_prep.simpleKeyAllowed = true → ParkClear sc) :
     TFrames0At sp_start sc s' ∨
       ∃ sp_prep, ScannerSurfCorr s_prep sp_prep ∧ GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0 := by
   have h_noflow : s_prep.inFlow = false := by
@@ -6349,7 +6368,7 @@ lemma resumeStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {
     (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?')
     (h_at : (s_prep.col : Int) ≤ s_prep.currentIndent)
     (h_top : StayTop s_prep c ks)
-    (h_nd : s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none) :
+    (h_nd : s_prep.simpleKeyAllowed = true → ParkClear sc) :
     TFrames0At sp_start sc s' ∨ StayResidue sp_start sc s_prep c := by
   obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp, h_e, h_base, h_mono, h_ls⟩ := hT
   have h_dpsc : sc.directivesPresent = false := by
@@ -6537,13 +6556,13 @@ lemma colonStay_of_finished {sp_start sp_block sp_scan sp_gram : SurfPos}
     (h_at : (s_prep.col : Int) ≤ s_prep.currentIndent)
     (h_top : levelsOf s_prep = FrameLevel.map s_prep.col :: ks ∨
       levelsOf s_prep = FrameLevel.seq s_prep.col :: FrameLevel.map s_prep.col :: ks)
-    (h_closable : danglingNodePos? sc = none → ∀ sp_mid, SSLComments sp_gram sp_mid →
+    (h_closable : ParkClear sc → ∀ sp_mid, SSLComments sp_gram sp_mid →
       TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_mid (ev_c ++ ev))
     (h_run : GStar SSWhite sp_gram sp_scan)
     (h_gate : sp_gram = sp_scan → sc.col ≠ 0 →
       ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#'))
     (h_ls : sc.col = 0 → sc.simpleKeyAllowed = true)
-    (h_nd : s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none) :
+    (h_nd : s_prep.simpleKeyAllowed = true → ParkClear sc) :
     TFrames0At sp_start sc s' ∨
       ∃ sp_prep, ScannerSurfCorr s_prep sp_prep ∧ GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0 := by
   have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
@@ -6582,7 +6601,7 @@ lemma colonStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {k
     (h_at : (s_prep.col : Int) ≤ s_prep.currentIndent)
     (h_top : levelsOf s_prep = FrameLevel.map s_prep.col :: ks ∨
       levelsOf s_prep = FrameLevel.seq s_prep.col :: FrameLevel.map s_prep.col :: ks)
-    (h_nd : s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none) :
+    (h_nd : s_prep.simpleKeyAllowed = true → ParkClear sc) :
     TFrames0At sp_start sc s' ∨ StayResidue sp_start sc s_prep ':' := by
   obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp, h_e, h_base, h_mono, h_ls⟩ := hT
   have h_noflow' : s_prep.inFlow = false := by
@@ -8639,13 +8658,13 @@ lemma keyEntry_of_finished {sp_start sp_block sp_scan sp_gram : SurfPos}
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (hnb : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_top : levelsOf s_prep = kq ++ FrameLevel.map s_prep.col :: ks)
-    (h_closable : danglingNodePos? sc = none → ∀ sp_mid, SSLComments sp_gram sp_mid →
+    (h_closable : ParkClear sc → ∀ sp_mid, SSLComments sp_gram sp_mid →
       TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_mid (ev_c ++ ev))
     (h_run : GStar SSWhite sp_gram sp_scan)
     (h_gate : sp_gram = sp_scan → sc.col ≠ 0 →
       ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#'))
     (h_ls : sc.col = 0 → sc.simpleKeyAllowed = true)
-    (h_nd : s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none)
+    (h_nd : s_prep.simpleKeyAllowed = true → ParkClear sc)
     (h_later : ∀ sp, ScannerSurfCorr s_prep sp → LaterColonOk sp) :
     KeyEntry sp_start sc s_prep ks ∨ KeyWhiteRun sc s_prep := by
   have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
@@ -8921,7 +8940,7 @@ lemma keyEntryStay_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c
     (hnb : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_dp : sc.directivesPresent = false) (h_star : c ≠ '*')
     (h_top : levelsOf s_prep = kq ++ FrameLevel.map s_prep.col :: ks)
-    (h_nd : s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none)
+    (h_nd : s_prep.simpleKeyAllowed = true → ParkClear sc)
     (h_later : ∀ sp, ScannerSurfCorr s_prep sp → LaterColonOk sp) :
     KeyEntry sp_start sc s_prep ks ∨ KeyStayResidue sc s_prep := by
   obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp, h_e, h_base, h_mono, h_ls⟩ := hT
@@ -8941,7 +8960,7 @@ lemma keyEntryStay_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c
     | false => rfl
     | true => exact absurd (h_e hd) h_open
   have fin : ∀ {sp_gram : SurfPos},
-      (danglingNodePos? sc = none → ∀ sp_mid, SSLComments sp_gram sp_mid →
+      (ParkClear sc → ∀ sp_mid, SSLComments sp_gram sp_mid →
         TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_mid (ev_c ++ ev)) →
       GStar SSWhite sp_gram sp_scan →
       (sp_gram = sp_scan → sc.col ≠ 0 →
@@ -9001,7 +9020,7 @@ lemma keyStayAt_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c
     (h_line : s'.line = s_prep.line)
     (hq : kq = [] ∨ kq = [FrameLevel.seq s_prep.col])
     (h_top : levelsOf s_prep = kq ++ FrameLevel.map s_prep.col :: ks)
-    (h_nd : s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none)
+    (h_nd : s_prep.simpleKeyAllowed = true → ParkClear sc)
     (h_later : ∀ sp, ScannerSurfCorr s_prep sp → LaterColonOk sp) :
     TKeyStay0 (c == '&' || c == '!') sp_start s' ∨ KeyStayResidue sc s_prep := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, h_base, h_mono, -⟩ := id hT
@@ -9032,7 +9051,7 @@ lemma keyStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c :
     (h_plain : c ≠ '*' ∧ c ≠ '|' ∧ c ≠ '>')
     (h_line : s'.line = s_prep.line)
     (h_top : levelsOf s_prep = FrameLevel.map s_prep.col :: ks)
-    (h_nd : s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none)
+    (h_nd : s_prep.simpleKeyAllowed = true → ParkClear sc)
     (h_later : ∀ sp, ScannerSurfCorr s_prep sp → LaterColonOk sp) :
     TKeyStay0 (c == '&' || c == '!') sp_start s' ∨ KeyStayResidue sc s_prep :=
   keyStayAt_of_frames0 (kq := []) hT h0 h_pre h_back h_c h_plain h_line (.inl rfl) h_top h_nd h_later
@@ -9882,7 +9901,8 @@ landing's comments close the park into its frames, every open level closes on it
 the scan's tokens read the stream's events. -/
 lemma finish_of_frames0 {sp_start : SurfPos} {sc : ScannerState}
     (hT : TFrames0 sp_start sc) (h_ok : scanNextToken sc = .ok none)
-    (h_dp : sc.directivesPresent = false) (h_dng : scanLoop_checkDanglingNode sc = .ok ()) :
+    (h_dp : sc.directivesPresent = false) (h_dng : scanLoop_checkDanglingNode sc = .ok ())
+    (h_fv : scanLoop_checkFlowValueIndent sc = .ok ()) :
     ∃ col, TLYamlStream sp_start ⟨[], col⟩
       (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens) := by
   obtain ⟨b, sp_block, sp_scan, ev_c, ev_o, p, hS, hP, hcorr, hb, -⟩ := hT
@@ -9895,7 +9915,11 @@ lemma finish_of_frames0 {sp_start : SurfPos} {sc : ScannerState}
     (preprocess_none_of_scan_none h_ok)
   have h_sep : L4YAML.Proofs.StreamAccum.NextIsSep sc → SSLComments sp_scan sp_f := fun h_next =>
     L4YAML.Proofs.PreprocessProduction.SSLCommentsFrom_at_park hcorr (GStar.nil _) (fun _ _ => h_next.gate) h_from h_okc
-  have h_dn := L4YAML.Proofs.StreamAccum.dangling_none_of_eof h_dng
+  have h_dn : ParkClear sc := ⟨L4YAML.Proofs.StreamAccum.dangling_none_of_eof h_dng, by
+    unfold scanLoop_checkFlowValueIndent at h_fv
+    cases h : underIndentedFlowValuePos? sc with
+    | none => rfl
+    | some p => rw [h] at h_fv; cases h_fv⟩
   have hP' := hP.imp (fun _ _ h => h.close)
   have h_str : p = [] ∧ TDocStream sp_start sc sp_f (ev_c ++ ev_o) := by
     cases hP' with
@@ -9946,7 +9970,7 @@ lemma indicator_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?')
-    (h_nd : s_prep.simpleKeyAllowed = true → danglingNodePos? sc = none) :
+    (h_nd : s_prep.simpleKeyAllowed = true → ParkClear sc) :
     TFrames0At sp_start sc s' ∨ IndicatorOwed sp_start sc s_prep c := by
   by_cases h_left : (s_prep.col : Int) ≤ s_prep.currentIndent
   · by_cases h_top : ∃ ks, StayTop s_prep c ks
@@ -10055,7 +10079,7 @@ lemma FramesGap.gap {K BF : ScannerState → Prop} {input : String} (g : FramesG
   flowOpen := fun sc s' h_ok h0 h1 ⟨hD, hT, hK⟩ => g.flowOpen sc s' h_ok h0 h1 hD hT hK
   flowStep := g.flowStep
   flowClose := g.flowClose
-  finish := fun sc h_none _ h_dir h_dng _ ⟨_, hT, _⟩ => finish_of_frames0 hT h_none h_dir h_dng
+  finish := fun sc h_none _ h_dir h_dng h_fv ⟨_, hT, _⟩ => finish_of_frames0 hT h_none h_dir h_dng h_fv
 
 /-- **What the fold owes once its flow state is the frames' flow state** (item 654): `FramesGap` at
 `BF := FlowFramesInv ∧ KF`.  The frames are owed at an open only on one of `flowOpen_of_frames0`'s
