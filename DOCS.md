@@ -62850,6 +62850,32 @@ What the partial results taught: "behind a block entry" by the last token is wid
 
 **NEXT —** the class behind a `:` (`:⏎⇥a`, 546 of the 1148 generated landings past the seed; the roster row `k:⏎⇥- a`), the grammar's side first, as item 760 did for the `-`: state, on surface positions, the reading "the stream's first `:` or `key:` at column 0 with the value indicator, a blank-led line, then item 732's `Tail`", and that no member reads it; price by run which of the 546 it holds at (stream level `:⏎⇥a` against `a:⏎⇥b`) and test accepted neighbours (`:⏎ ⇥a`, `a:⏎ b`) before any proof.  The cut needs a block mapping at the seed, which item 724's cut (a block sequence) does not give.  Then its scanner's side, which needs the `:` step on the seed with both ends.  After that: the entry that is not the stream's first (9 and 30 inputs), the class behind a plain scalar at stream level (191), the carriage return.
 
+### Item 763 (2026-12-19)
+
+**The key at a sequence level's column (`-⏎a:`) PRICED, no build: it needs "the column grows along a line", a fact no carrier states — `ScannerSurfCorr` ties the column to the surface at a cursor, not between two cursors of one line.**
+
+**The mandate.**  Item 761's NEXT (1): "`-⏎a:`: `colonKey_of_savedBody` at §8.2.1's refusal — the body at the top sequence level's column, the `:` on its line right of it, so the preprocess pops nothing and `scanValueValidate` reads the same top: item 763."  It is read here and not built.
+
+**Predictions.**  P1: `colonKey_of_savedBody`'s `h_ref` is §8.2.1's check in `scanValueValidate` (`keyCol ≤ currentIndent`, the top a sequence at `keyCol`), read at the `:`'s own state.  P2: that check is on the `:`'s indentation stack, so the proof needs the stack unchanged between the body and the `:`.  P3: an existing lemma gives "unchanged" from the two states being on one line.
+
+**The reading.**  P1, P2 HELD by reading `scanValueValidate`.  P3 REFUTED.  What the library has: `preprocess_indents_or_underIndent` (the stack is kept, or the landing is at or left of the new top) and `preprocess_top_le_col` (the new top is at or left of the landing, or the stack is kept).  Together: if the `:`'s preprocess popped, the `:` stands AT the new top, strictly left of the body's column (`Mono`).  On one line, behind the body, that is impossible — but only because a column grows along a line, and nothing says so.  `ScannerSurfCorr.line_col` gives the line as the prefix's line breaks (item 644) and the column 0 at a line's start (items 641, 643); `ScanBundle` gives the key's offset behind the cursor's (`KeysBehindCursor`) and the key at or right of the top (`LiveKeyTop`); none compares two columns on one line.  The scanner is not at fault: `advance` adds one per character.  The fact is true and unstated.
+
+**What would state it.**  (a) `ScannerSurfCorr.line_col` gains "the column is the number of characters behind the last line break of the prefix" — the same kind of change as item 644's line field (33 sites build a `ScannerSurfCorr`), and it makes every such comparison a list fact.  (b) A scanner invariant in `ScanBundle`, "a possible saved key on the cursor's line stands at a column strictly left of the cursor's" — narrower, one more preservation proof over every scanner function, and a projection of the scanner's state.  (c) Leave `-⏎a:` owed.  The input is refused by the scanner, so no accepted input waits on it; a statement over all inputs does, at the body's step, where only the scan's success as a whole could stand in for the refusal.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | §8.2.1's check at the `:` | HELD |
+| P2 | needs the stack unchanged | HELD |
+| P3 | an existing lemma gives it | REFUTED: no carrier compares two columns of one line |
+
+**Gates.**  No build.  `check-closure-log`, `check-gate-vocab` and `check-doc-graphs` pass.
+
+**Not done.**  `-⏎a:`.  The choice among (a), (b), (c) is the owner's.
+
+**NEXT — the owner's choice, then the stop it unblocks.**  (1) On (a) or (b): the column fact built, then `-⏎a:` PAID off it: item 765.  On (c), or meanwhile: (2) `flow open: under the floor` (`:⏎[`, and the shape `:⏎[]:`): the frames at a bracket at a mapping level's column.  (3) The 18.
+
 ### Item 764 (2026-12-19)
 
 **Item 760's cut PROVED for a `:` on the empty key (`P764.outside : ColonTab input → ¬ ExactSurfaceLanguage input`): behind the stream's first stop, a `:`, a blank-led `P734.Line`, then item 732's `Tail`; `:⏎⇥a` is outside (`probe_outside`).  The grammar's side of 381 of the 546 generated landings behind a `:`; the scanner's side is NOT proved, no tab site closed.  The `:` behind a key (`a:⏎⇥b`, the roster row `k:⏎⇥- a`) is priced by a twin and not stated.  Test file, `DOCS.md` and one declared gap (763, another branch); no library edit; no pin moved.**
