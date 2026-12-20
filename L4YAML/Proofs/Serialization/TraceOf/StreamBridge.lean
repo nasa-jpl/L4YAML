@@ -9646,6 +9646,207 @@ lemma levelsOf_flow_step {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (
   levelsOf_kept (L4YAML.Proofs.FlowSync.scanNextToken_indents_of_inFlow sc s'
     (inFlow_of_flowLevel_eq (by omega : sc.flowLevel = (sc.flowLevel - 1) + 1)) h_ok) h_kept
 
+/-- **The slot carried through a flow collection** (item 773): `ParkSlot` with its reservation floor,
+from the base open to its close. -/
+@[expose] def SlotHeld (sc0 s : ScannerState) (d : Nat) : Prop :=
+  ParkSlot sc0 s d ∧ ParkFloor sc0 s d
+
+/-- The slot's genesis: a base open at a column of the indentation stack, behind an offered run. -/
+lemma SlotHeld.ofOpen {sc0 s' : ScannerState} {p : Positioned YamlToken}
+    (htok : s'.tokens = sc0.tokens.push p) (hop : p.val.isFlowOpen = true)
+    (hind : s'.indents = sc0.indents) (hflow : sc0.inFlow = false)
+    (hcol : sc0.indents.any (fun e => e.column == (p.pos.col : Int)) = true)
+    (hrun : SlotFace sc0.tokens) (hposs : s'.simpleKey.possible = false) : SlotHeld sc0 s' 0 :=
+  ⟨ParkSlot.ofOpen htok hop hind hflow hcol hrun,
+    KeyFloor.cleared hposs, fun i hlo hhi => absurd hhi (by omega)⟩
+
+lemma SlotHeld.congr {sc0 s s' : ScannerState} {d : Nat} (h : SlotHeld sc0 s d)
+    (htok : s'.tokens = s.tokens) (hind : s'.indents = s.indents)
+    (hsk : s'.simpleKey = s.simpleKey) (hsks : s'.simpleKeyStack = s.simpleKeyStack) :
+    SlotHeld sc0 s' d :=
+  ⟨h.1.congr htok hind,
+    h.2.step (Nat.le_of_eq (by rw [htok])) (fun j _ h1 h2 => by rw [htok]; exact ⟨h1, h2⟩) hsks
+      (Or.inl ⟨by rw [hsk], by rw [hsk]⟩)⟩
+
+lemma SlotHeld.pushInert {sc0 s s' : ScannerState} {d : Nat} {p : Positioned YamlToken}
+    (h : SlotHeld sc0 s d) (htok : s'.tokens = s.tokens.push p)
+    (ho : p.val.isFlowOpen = false) (hc : p.val.isFlowClose = false)
+    (hind : s'.indents = s.indents) (hsks : s'.simpleKeyStack = s.simpleKeyStack)
+    (hpend : (s'.simpleKey.possible = s.simpleKey.possible ∧
+        s'.simpleKey.tokenIndex = s.simpleKey.tokenIndex) ∨ s'.simpleKey.possible = false) :
+    SlotHeld sc0 s' d :=
+  ⟨h.1.pushInert htok ho hc hind,
+    h.2.step (by rw [htok]; simp) (fun j hj h1 h2 => by
+      rw [htok, push_getElem!_below j hj]; exact ⟨h1, h2⟩) hsks hpend⟩
+
+lemma SlotHeld.preprocess {sc0 sc s_prep : ScannerState} {c : Char} {d : Nat}
+    (h : SlotHeld sc0 sc d) (h_flow : sc.inFlow = true)
+    (hpre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) : SlotHeld sc0 s_prep d := by
+  have hfl : 0 < sc.flowLevel := by
+    unfold ScannerState.inFlow at h_flow; simpa using h_flow
+  have hind := FlowIndentStable.preprocess_indents_of_inFlow h_flow hpre
+  have hsks := ScannerCorrectness.preprocess_preserves_simpleKeyStack sc s_prep c hpre
+  rcases preprocess_floor_cases hfl hpre with ⟨htok, hsk⟩ | ⟨p, hph, htok, hidx⟩
+  · exact h.congr htok hind hsk hsks
+  · have ho : p.val.isFlowOpen = false := by rw [hph]; rfl
+    have hc : p.val.isFlowClose = false := by rw [hph]; rfl
+    exact ⟨(h.1.pushInert (s' := { sc with tokens := sc.tokens.push p }) rfl ho hc rfl).pushInert
+        htok ho hc hind, h.2.save h.1.toParkCore.size_lt ho hc htok hsks hidx⟩
+
+/-- A held slot never closes clear: at the base close §8.1's floor or §9.2's dangler reads `some`
+(`ParkSlot.underIndented_eq`, `ParkSlot.dangling_fires`). -/
+lemma SlotHeld.not_parkClear {sc0 s_bc s_cl : ScannerState} {p : Positioned YamlToken}
+    (h : SlotHeld sc0 s_bc 0) (htok : s_cl.tokens = s_bc.tokens.push p)
+    (hcl : p.val.isFlowClose = true) (hind : s_cl.indents = s_bc.indents)
+    (hflow : s_cl.inFlow = false) : ¬ ParkClear s_cl := by
+  rintro ⟨hnd, hui⟩
+  have hs := h.1
+  have hph : p.val ≠ .placeholder := by
+    cases hv : p.val <;> simp_all [YamlToken.isFlowClose]
+  have hpre : ∀ j, j < s_bc.tokens.size → s_cl.tokens[j]! = s_bc.tokens[j]! :=
+    fun j hj => by rw [htok, push_getElem!_below j hj]
+  have hlast : prevRealIdx? s_cl.tokens s_cl.tokens.size = some s_bc.tokens.size := by
+    rw [htok, Array.size_push]; exact prevRealIdx?_push_top hph
+  have hclose : s_cl.tokens[s_bc.tokens.size]!.val.isFlowClose = true := by
+    rw [htok, push_getElem!_top]; exact hcl
+  have hbelow : ∀ j, j < sc0.tokens.size → s_cl.tokens[j]! = sc0.tokens[j]! :=
+    fun j hj => (hpre j (Nat.lt_of_lt_of_le hj hs.toParkCore.size_le)).trans (hs.below j hj)
+  have hst : propsRunStart s_cl.tokens sc0.tokens.size
+      = propsRunStart sc0.tokens sc0.tokens.size :=
+    propsRunStart_congr_below hbelow (Nat.le_refl _)
+  have hprev : prevRealIdx? s_cl.tokens (propsRunStart sc0.tokens sc0.tokens.size)
+      = prevRealIdx? sc0.tokens (propsRunStart sc0.tokens sc0.tokens.size) :=
+    prevRealIdx?_congr_below hbelow _ (propsRunStart_le _ _)
+  rcases hs.slotRun with hrun | ⟨j, hj, hjo⟩
+  · by_cases hoff : ∃ j, prevRealIdx? s_cl.tokens sc0.tokens.size = some j ∧
+        s_cl.tokens[j]!.val.offersNodeSlot = true
+    · obtain ⟨j, hj, hjo⟩ := hoff
+      have := hs.underIndented_eq hpre hind hflow hlast hclose
+        ⟨j, by rw [hst, hrun]; exact hj, hjo⟩
+      rw [hui] at this; cases this
+    · have := hs.dangling_fires hpre hind hflow hlast hclose (by rw [hst, hrun])
+        (fun j hj => by
+          cases hv : s_cl.tokens[j]!.val.offersNodeSlot
+          · rfl
+          · exact absurd ⟨j, hj, hv⟩ hoff)
+      rw [hnd] at this; cases this
+  · have hjlt : j < sc0.tokens.size :=
+      Nat.lt_of_lt_of_le (prevRealIdx?_lt hj) (propsRunStart_le _ _)
+    have := hs.underIndented_eq hpre hind hflow hlast hclose
+      ⟨j, by rw [hst, hprev]; exact hj, by rw [hbelow j hjlt]; exact hjo⟩
+    rw [hui] at this; cases this
+
+/-- **One scanner step inside a flow collection carries the slot** (item 773): held at the new depth,
+or the base close is not `ParkClear`. -/
+lemma slotHeld_of_flow_step {sc0 sc s' : ScannerState}
+    (h_ok : scanNextToken sc = .ok (some s')) (h1 : 1 ≤ sc.flowLevel)
+    (h_ad : sc.allowDirectives = false) (h : SlotHeld sc0 sc (sc.flowLevel - 1)) :
+    (1 ≤ s'.flowLevel → SlotHeld sc0 s' (s'.flowLevel - 1)) ∧
+      (s'.flowLevel = 0 → ¬ ParkClear s') := by
+  have hin : sc.inFlow = true :=
+    inFlow_of_flowLevel_eq (by omega : sc.flowLevel = (sc.flowLevel - 1) + 1)
+  obtain ⟨sp, c, h_pre, -, h_d⟩ := L4YAML.Proofs.FlowKeyRight.step_elim h_ok
+  have hfl : sp.flowLevel = sc.flowLevel := preprocess_preserves_flowLevel sc sp c h_pre
+  have hinp : sp.inFlow = true := by unfold ScannerState.inFlow at hin ⊢; rw [hfl]; exact hin
+  have hp := h.preprocess hin h_pre
+  rcases h_d with h_d | ⟨sa, hsa, h_d⟩
+  · exact absurd h_d (L4YAML.Proofs.ScannerAllowDirectives.dispatchStructural_inFlow_no_success
+      sp s' c hinp (by
+        rw [L4YAML.Proofs.ScannerAllowDirectives.preprocess_preserves_allowDirectives sc sp c h_pre]
+        exact h_ad))
+  have hfa : sa.flowLevel = sc.flowLevel := by rcases hsa with rfl | rfl <;> exact hfl
+  have hina : sa.inFlow = true := by rcases hsa with rfl | rfl <;> exact hinp
+  have ha : SlotHeld sc0 sa (sa.flowLevel - 1) := by
+    rw [hfa]; rcases hsa with rfl | rfl
+    · exact hp
+    · exact hp.congr rfl rfl rfl rfl
+  have keep : s'.flowLevel = sa.flowLevel → SlotHeld sc0 s' (sa.flowLevel - 1) →
+      (1 ≤ s'.flowLevel → SlotHeld sc0 s' (s'.flowLevel - 1)) ∧
+        (s'.flowLevel = 0 → ¬ ParkClear s') := fun e hh =>
+    ⟨fun _ => by rw [e]; exact hh, fun h0 => by omega⟩
+  have opn : ∀ {p : Positioned YamlToken}, s'.flowLevel = sa.flowLevel + 1 →
+      s'.tokens = sa.tokens.push p → p.val.isFlowOpen = true → s'.indents = sa.indents →
+      s'.simpleKeyStack = sa.simpleKeyStack.push sa.simpleKey → s'.simpleKey.possible = false →
+      (1 ≤ s'.flowLevel → SlotHeld sc0 s' (s'.flowLevel - 1)) ∧
+        (s'.flowLevel = 0 → ¬ ParkClear s') := fun e htok hop hind hsks hposs =>
+    ⟨fun _ => by
+      have : s'.flowLevel - 1 = (sa.flowLevel - 1) + 1 := by omega
+      rw [this]
+      exact ⟨ha.1.pushOpen htok hop hind, ha.2.pushOpen htok hsks hposs⟩, fun h0 => by omega⟩
+  have cls : ∀ {p : Positioned YamlToken}, s'.flowLevel = sa.flowLevel - 1 →
+      s'.tokens = sa.tokens.push p → p.val.isFlowClose = true → s'.indents = sa.indents →
+      s'.simpleKeyStack = sa.simpleKeyStack.pop →
+      s'.simpleKey = sa.simpleKeyStack.back?.getD {} →
+      (1 ≤ s'.flowLevel → SlotHeld sc0 s' (s'.flowLevel - 1)) ∧
+        (s'.flowLevel = 0 → ¬ ParkClear s') := fun e htok hcl hind hsks hsk =>
+    ⟨fun h1' => by
+      have : sa.flowLevel - 1 = (s'.flowLevel - 1) + 1 := by omega
+      rw [this] at ha
+      exact ⟨ha.1.pushClose htok hcl hind, ha.2.pushClose htok hsks hsk⟩, fun h0 => by
+      have : sa.flowLevel - 1 = 0 := by omega
+      rw [this] at ha
+      exact ha.not_parkClear htok hcl hind (by unfold ScannerState.inFlow; simp [h0])⟩
+  rcases h_d with h_d | h_d | h_d
+  · unfold scanNextToken_dispatchFlowIndicators at h_d
+    simp only [bind, Except.bind, pure, Except.pure] at h_d
+    split at h_d
+    · cases h_d
+    · repeat' split at h_d
+      all_goals first
+        | cases h_d
+        | (simp only [Except.ok.injEq, Option.some.injEq] at h_d; subst h_d)
+        | skip
+      · exact opn (L4YAML.Proofs.ScannerContracts.scanFlowSequenceStart_flowLevel sa)
+          (scanFlowSequenceStart_tokens sa) rfl
+          (L4YAML.Proofs.EmitterScannability.scanFlowSequenceStart_preserves_indents sa)
+          (ScannerCorrectness.scanFlowSequenceStart_stack_pushed sa)
+          (ScannerCorrectness.scanFlowSequenceStart_simpleKey_cleared sa)
+      · exact cls (L4YAML.Proofs.ScannerFlowCollection.scanFlowSequenceEnd_flowLevel_pos sa (by omega))
+          (scanFlowSequenceEnd_tokens sa) rfl
+          (L4YAML.Proofs.EmitterScannability.scanFlowSequenceEnd_preserves_indents sa)
+          (ScannerCorrectness.scanFlowSequenceEnd_stack_popped sa)
+          (ScannerCorrectness.scanFlowSequenceEnd_simpleKey_restored sa)
+      · exact opn (L4YAML.Proofs.ScannerContracts.scanFlowMappingStart_flowLevel sa)
+          (scanFlowMappingStart_tokens sa) rfl
+          (L4YAML.Proofs.EmitterScannability.scanFlowMappingStart_preserves_indents sa)
+          (ScannerCorrectness.scanFlowMappingStart_stack_pushed sa)
+          (ScannerCorrectness.scanFlowMappingStart_simpleKey_cleared sa)
+      · exact cls (L4YAML.Proofs.ScannerFlowCollection.scanFlowMappingEnd_flowLevel_pos sa (by omega))
+          (scanFlowMappingEnd_tokens sa) rfl
+          (L4YAML.Proofs.EmitterScannability.scanFlowMappingEnd_preserves_indents sa)
+          (ScannerCorrectness.scanFlowMappingEnd_stack_popped sa)
+          (ScannerCorrectness.scanFlowMappingEnd_simpleKey_restored sa)
+      · rename_i hfe
+        exact keep (ScannerCorrectness.scanFlowEntry_preserves_flowLevel _ _ hfe)
+          (ha.pushInert (scanFlowEntry_tokens hfe) rfl rfl
+            (L4YAML.Proofs.FlowIndentStable.scanFlowEntry_preserves_indents hfe)
+            (ScannerCorrectness.scanFlowEntry_preserves_simpleKeyStack _ _ hfe)
+            (Or.inr (ScannerCorrectness.scanFlowEntry_clears_simpleKey _ _ hfe)))
+  · rcases dispatchBlock_flow_elim h_d hina with hq | hv
+    · exact keep (ScannerCorrectness.scanKey_preserves_flowLevel _ _ hq)
+        (ha.pushInert (scanKey_inFlow_tokens hina hq) rfl rfl
+          (L4YAML.Proofs.FlowIndentStable.scanKey_indents_of_inFlow hina hq)
+          (ScannerCorrectness.scanKey_preserves_simpleKeyStack sa s' hq)
+          (Or.inr (ScannerCorrectness.scanKey_clears_simpleKey sa s' hq)))
+    · have hind := L4YAML.Proofs.FlowIndentStable.scanValue_indents_of_inFlow hina hv
+      have hsks := (scanValue_inFlow_facts hina hv).2.2.2.2.1
+      have hposs := (scanValue_inFlow_facts hina hv).2.2.2.1
+      refine keep (ScannerCorrectness.scanValue_preserves_flowLevel _ _ hv) ?_
+      rcases scanValue_inFlow_tokens_shape hina hv with ⟨q, hq, htok⟩ | ⟨hp', v, q, hv', hq, htok⟩
+      · exact ha.pushInert htok (by rw [hq]; rfl) (by rw [hq]; rfl) hind hsks (Or.inr hposs)
+      · exact ⟨ha.1.rewriteKey ha.2.pending hp' htok (by rw [hv']; rfl) (by rw [hv']; rfl)
+            (by rw [hq]; rfl) (by rw [hq]; rfl) hind,
+          ha.2.rewriteKey htok (by rw [hv']; rfl) (by rw [hv']; rfl) hsks hposs⟩
+  · obtain ⟨tk, htk, htok⟩ := dispatchContent_tokens_push_node h_d
+    have hnb : tk.isFlowOpen = false ∧ tk.isFlowClose = false := by
+      rcases htk with h1 | h1 <;> cases tk <;>
+        simp_all [YamlToken.isNodeBody, YamlToken.isNodeProperty,
+                  YamlToken.isFlowOpen, YamlToken.isFlowClose]
+    exact keep (ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ h_d)
+      (ha.pushInert htok hnb.1 hnb.2
+        (L4YAML.Proofs.FlowIndentStable.dispatchContent_preserves_indents hina h_d)
+        (ScannerCorrectness.dispatchContent_preserves_simpleKeyStack sa c s' h_d)
+        (dispatchContent_pending_cases h_d))
 /-- The fold's state inside a flow node opened off the frames' state (item 652): the route frozen at
 the open, into the scanner's levels. -/
 @[expose] def FlowFramesInv (sp_start : SurfPos) (sc : ScannerState) : Prop :=
