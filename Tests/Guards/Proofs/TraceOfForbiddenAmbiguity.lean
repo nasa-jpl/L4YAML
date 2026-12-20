@@ -98,7 +98,7 @@ lemma traceOf_dotsMarker : TraceOf "a\n..." [Event.endDocument] := by
     [] [Event.endDocument] (.comments _ _ (.nil _))
     (.some _ _ _ (.bare _ _ _ (TLBareDocument.mk _ _ _ (docA _) (freeA _))))
     (.cons _ ⟨[], 3⟩ _ _ [] (TLDocumentSuffix.mk _ _ _ (SCDocumentEnd.mk []) (eofComments 3)) (.nil _))
-  exact ⟨3, by simpa using this⟩
+  exact ⟨RootBlockIndent.other (by decide), 3, by simpa using this⟩
 
 /-! ## Refutation 4 (CLOSED by `[206]` on `[207]`, item 666): `a⏎---`, an explicit second document -/
 
@@ -117,6 +117,6 @@ lemma traceOf_dashesMarker : TraceOf "a\n---" [Event.beginDocument] := by
       (SCDirectivesEnd.mk [])
       (TAlt.right _ _ _ (TSeq.mk _ ⟨[], 3⟩ _ [] [] ⟨GEps.mk _, rfl⟩ ⟨eofComments 3, rfl⟩))))
     (.nil _)
-  exact ⟨3, by simpa using this⟩
+  exact ⟨RootBlockIndent.other (by decide), 3, by simpa using this⟩
 
 end L4YAML.Tests.Guards.TraceOfForbiddenAmbiguity

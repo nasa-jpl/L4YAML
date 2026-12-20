@@ -77,7 +77,7 @@ lemma anchorNode : TBlockNode 0 .blockIn u2 u4 [Event.defineAnchor "x"] :=
         (.none _)))
     (eofComments 2)
 
-lemma traceOf_plain : TraceOf "a\n&x" [] := ⟨2, readPlain⟩
+lemma traceOf_plain : TraceOf "a\n&x" [] := ⟨RootBlockIndent.other (by decide), 2, readPlain⟩
 
 end ImplicitContinue
 
@@ -238,7 +238,7 @@ private lemma streamOf {s' : SurfPos} {ev : List Event} (h : TBlockNode 0 .block
     (.some _ _ _ (.bare _ _ _ (.mk _ _ _ h freeOf))) (.nil _)
   simpa using this
 
-lemma traceOf_literalA : TraceOf "a: |\n   x\n  &x b: *x" [] := ⟨10, streamOf readOneEntry⟩
+lemma traceOf_literalA : TraceOf "a: |\n   x\n  &x b: *x" [] := ⟨RootBlockIndent.other (by decide), 10, streamOf readOneEntry⟩
 
 end LiteralTail
 

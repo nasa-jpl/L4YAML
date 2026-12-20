@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import L4YAML.Proofs.Serialization.TraceOf.Node
+public import L4YAML.Proofs.Production.Acceptance.BlockScalar
 
 /-!
 # Event-annotated documents and stream (EVENTSOF-CONCEPT §10)
@@ -116,9 +117,30 @@ inductive TLYamlStream : TRel where
       TStar TLDocumentSuffix s₃ s' e₂ →
       TLYamlStream s s' (e₀ ++ e₁ ++ e₂)
 
+open L4YAML.Scanner L4YAML.Grammar L4YAML.Proofs.Acceptance in
+/-- After any number of complete lines of a root literal or folded block with
+explicit indicator d, a tab following k spaces is content only if d ≤ k + 1.
+The root's parent column is -1. Neither the scanner nor its verdict occurs here. -/
+def RootBlockIndent (input : String) : Prop :=
+  ∀ {a b body line tab : SurfPos} {chomp : ChompStyle} {d k : Nat},
+    (GLit '|' ⟨input.toList, 0⟩ a ∨ GLit '>' ⟨input.toList, 0⟩ a) →
+    HeaderIndicatorsOk chomp (some d) a b → HeaderTailOk b body →
+    GStar (BlockLineOk (d - 1)) body line →
+    SIndent k line tab → tab.chars.head? = some '\t' → d ≤ k + 1
+
+/-- A different leading character leaves the stream rule unchanged. -/
+lemma RootBlockIndent.other {input : String}
+    (h : input.toList.head? ≠ some '|' ∧ input.toList.head? ≠ some '>') :
+    RootBlockIndent input := by
+  intro a b body line tab chomp d k mark
+  generalize input.toList = xs at h mark
+  rcases mark with m | m
+  · cases m; exact (h.1 rfl).elim
+  · cases m; exact (h.2 rfl).elim
+
 /-- The serialization trace of a whole input, by the annotated grammar. -/
 def TraceOf (input : String) (ev : List Event) : Prop :=
-  ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩ ev
+  RootBlockIndent input ∧ ∃ col, TLYamlStream ⟨input.toList, 0⟩ ⟨[], col⟩ ev
 
 /-- The capstone's second conjunct, grammar-side (replaces
 `SerializationWellFormedInput` on the proof path; see §10). -/
@@ -127,7 +149,7 @@ def TraceWellFormed (input : String) : Prop :=
 
 /-- Rule 2, smallest instance: the empty stream has the empty trace. -/
 lemma traceOf_empty : TraceOf "" [] :=
-  ⟨0, .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _)⟩
+  ⟨RootBlockIndent.other (by decide), 0, .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _)⟩
 
 end
 

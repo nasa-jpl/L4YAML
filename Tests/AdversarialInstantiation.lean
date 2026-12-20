@@ -23684,7 +23684,7 @@ lemma stream_of_flow {cs : List Char} {k : Nat} {ev : List Event}
 
 /-- `[]`, by hand. -/
 example : TraceOf "[]" [] :=
-  ⟨2, stream_of_flow (.content _ _ _ _ _ (.flowSeq _ _ _ _ _
+  ⟨RootBlockIndent.other (by decide), 2, stream_of_flow (.content _ _ _ _ _ (.flowSeq _ _ _ _ _
     (.empty 0 .flowOut ⟨['[', ']'], 0⟩ ⟨[']'], 1⟩ ⟨[']'], 1⟩ ⟨[], 2⟩ (.mk _ _) (.none _) (.mk _ _))))⟩
 
 lemma plain_a (rest : List Char) (col : Nat) : SNsPlain 0 .flowIn ⟨'a' :: rest, col⟩ ⟨rest, col + 1⟩ :=
@@ -23693,7 +23693,7 @@ lemma plain_a (rest : List Char) (col : Nat) : SNsPlain 0 .flowIn ⟨'a' :: rest
 
 /-- `[a]`, by hand. -/
 example : TraceOf "[a]" [] :=
-  ⟨3, stream_of_flow (.content _ _ _ _ _ (.flowSeq _ _ _ _ _
+  ⟨RootBlockIndent.other (by decide), 3, stream_of_flow (.content _ _ _ _ _ (.flowSeq _ _ _ _ _
     (.nonempty 0 .flowOut ⟨['[', 'a', ']'], 0⟩ ⟨['a', ']'], 1⟩ ⟨['a', ']'], 1⟩ ⟨[']'], 2⟩ ⟨[], 3⟩ []
       (.mk _ _) (.none _)
       (.single 0 .flowIn _ _ _ [] (.node _ _ _ _ _ (.content _ _ _ _ _ (.plain _ _ _ _ (plain_a _ _)))) (.none _))
@@ -24483,7 +24483,7 @@ lemma not_shape_anchorAlias : ¬ TokenGrammar tsA := fun hG => by
 
 /-- `*a` alone has a trace. -/
 lemma lang0_alias : Lang0 "*a" :=
-  ⟨[Event.useAlias "a"], 2,
+  ⟨[Event.useAlias "a"], RootBlockIndent.other (by decide), 2,
     .single w3 w3 w5 w5 [Event.useAlias "a"] [] (.comments _ _ (.nil _))
       (.some _ _ _ (.bare _ _ _ (.mk _ _ _
         (.flowInBlock 0 .blockIn w3 w3 w5 w5 [Event.useAlias "a"]
@@ -34933,7 +34933,7 @@ byte order mark with `single`'s one `[202]`. -/
 
 /-- The one-event trace of `*a`. -/
 lemma traceOf_alias : TraceOf "*a" [Event.useAlias "a"] :=
-  ⟨2, .single P164.w3 P164.w3 P164.w5 P164.w5 [Event.useAlias "a"] [] (.comments _ _ (.nil _))
+  ⟨RootBlockIndent.other (by decide), 2, .single P164.w3 P164.w3 P164.w5 P164.w5 [Event.useAlias "a"] [] (.comments _ _ (.nil _))
       (.some _ _ _ (.bare _ _ _ (.mk _ _ _
         (.flowInBlock 0 .blockIn P164.w3 P164.w3 P164.w5 P164.w5 [Event.useAlias "a"]
           (.inline 0 _ _ (.startOfLine _)) (by first | exact .of_same | exact .of_succ | decide)
@@ -35141,7 +35141,7 @@ lemma readTwoTags : TLYamlStream ⟨dT ++ (dT ++ end3), 0⟩ ⟨[], 3⟩
           ⟨GEps.mk _, rfl⟩ ⟨.withComment _ _ _ (.noSep _ _ (.eof 3)) (.nil _), rfl⟩)))))
     (.nil _)
   simpa using h
-lemma member_twoTags : ExactSurfaceLanguage "%TAG ! a\n%TAG ! a\n---" := ⟨_, 3, readTwoTags⟩
+lemma member_twoTags : ExactSurfaceLanguage "%TAG ! a\n%TAG ! a\n---" := ⟨_, RootBlockIndent.other (by decide), 3, readTwoTags⟩
 
 
 /-- Per constructor index (47 = the parser accepts): cases, paid, owed with the tokens' state
@@ -35706,7 +35706,7 @@ def quiet (cs : List Char) : Bool := !cs.contains '*' && !cs.contains '%' && tag
 
 /-- `TraceWellFormed` of a quiet input: every trace, not one built trace. -/
 lemma traceWellFormed_of_quiet (input : String) (h : quiet input.toList = true) : TraceWellFormed input := by
-  rintro ev ⟨col, ht⟩
+  rintro ev ⟨_, col, ht⟩
   have hi := (invStream ht).2
   simp only [quiet, Bool.and_eq_true, Bool.not_eq_true'] at h
   refine wf_of_quiet ev (fun n hn => ?_) (fun t ht' => builtin_of_src h.2 (hi _ ht'))
@@ -35870,11 +35870,11 @@ lemma wf_anchorAlias_of_order
     (h : ∀ ev, TraceOf "&a\n*a" ev → ∀ pre n post, ev = pre ++ Event.useAlias n :: post →
       Event.defineAnchor n ∈ pre) : TraceWellFormed "&a\n*a" := by
   intro ev htr
-  obtain ⟨col, ht⟩ := htr
+  obtain ⟨guard, col, ht⟩ := htr
   have hi := (invStream ht).2
   refine wf_of_order ev (fun hb => ?_) (fun he => ?_) (fun x hx => ?_)
     (fun t ht' => builtin_of_src (cs := "&a\n*a".toList) (by native_decide) (hi _ ht')) _
-    (fun pre n post hev => Or.inl (h ev ⟨col, ht⟩ pre n post hev))
+    (fun pre n post hev => Or.inl (h ev ⟨guard, col, ht⟩ pre n post hev))
   · have : '-' ∈ "&a\n*a".toList := hi _ hb
     revert this; decide
   · have : '.' ∈ "&a\n*a".toList := hi _ he
@@ -36118,11 +36118,11 @@ lemma excluded (hs : Boundary ⟨cs, 0⟩) (hc : ':' ∉ cs) {col : Nat} {ev : L
 end BarePair
 
 lemma anchorAlias_not_member : ¬ ExactSurfaceLanguage "&a\n*a" := by
-  rintro ⟨_, _, h⟩
+  rintro ⟨_, _, _, h⟩
   exact BarePair.excluded (.alias _) (by decide) (anchorAlias_oneDoc h)
 
 lemma twoAnchors_not_member : ¬ ExactSurfaceLanguage "&a\n&b" := by
-  rintro ⟨_, _, h⟩
+  rintro ⟨_, _, _, h⟩
   exact BarePair.excluded (.anchor _) (by decide) (twoAnchors_oneDoc h)
 
 /-- The seven inputs, in the order of the entry's table. -/
@@ -36359,7 +36359,7 @@ lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = pct
     | none => exact ((tstar_suffix_nil hs (by decide)).1).symm
 
 lemma emptyTag_not_member : ¬ ExactSurfaceLanguage "%TAG\n---" := by
-  rintro ⟨_, _, h⟩
+  rintro ⟨_, _, _, h⟩
   cases stuck (.ofStream h) rfl
 
 /-- 7.7 at `%TAG⏎---`: refused, and not a member. -/
@@ -39380,7 +39380,7 @@ lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = ⟨
     | none => exact no_suffix hs
 
 lemma twoYaml_not_member : ¬ ExactSurfaceLanguage "%YAML 1.2\n%YAML 1.2\n---" := by
-  rintro ⟨_, _, h⟩
+  rintro ⟨_, _, _, h⟩
   cases stuck (.ofStream h) rfl
 
 /-- 7.7 at `%YAML 1.2⏎%YAML 1.2⏎---`: refused, and not a member. -/
@@ -39408,7 +39408,7 @@ example : checkFrom {} [.beginDocument, .declareTag "!", .defineAnchor "a", .dec
 
 /-- The trace of `P264.readTwoTags` declares `!` twice in one document. -/
 lemma twoTags_not_wellFormed : ¬ TraceWellFormed "%TAG ! a\n%TAG ! a\n---" := fun hw =>
-  absurd ((checkFrom_correct _ _).2 (hw _ ⟨3, P264.readTwoTags⟩)) (by decide)
+  absurd ((checkFrom_correct _ _).2 (hw _ ⟨RootBlockIndent.other (by decide), 3, P264.readTwoTags⟩)) (by decide)
 
 /-- 7.7 at `%TAG ! a⏎%TAG ! a⏎---`: refused, a member, and not well formed. -/
 lemma iffAt : P265.IffAt "%TAG ! a\n%TAG ! a\n---" :=
@@ -39856,7 +39856,7 @@ lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = tb)
     | none => exact ((tstar_suffix_nil hs (by decide)).1).symm
 
 lemma tab_not_member : ¬ ExactSurfaceLanguage "\ta" := by
-  rintro ⟨_, _, h⟩
+  rintro ⟨_, _, _, h⟩
   cases stuck (.ofStream h) rfl
 
 /-- 7.7 at `⇥a`: refused, and not a member. -/
@@ -40112,7 +40112,7 @@ lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = q0)
     | none => exact ((tstar_suffix_nil hs (by decide)).1).symm
 
 lemma keyTab_not_member : ¬ ExactSurfaceLanguage "?\ta" := by
-  rintro ⟨_, _, h⟩
+  rintro ⟨_, _, _, h⟩
   cases stuck (.ofStream h) rfl
 
 /-- 7.7 at `?⇥a`: refused, and not a member. -/
@@ -40219,7 +40219,7 @@ lemma vDoc : TLYamlStream ⟨I, 0⟩ ⟨[], 3⟩ [] := by
       (free_of_noTriple (by decide)))))
     (.nil _)
   simpa using h
-lemma member : ExactSurfaceLanguage "? a\n: b" := ⟨_, 3, vDoc⟩
+lemma member : ExactSurfaceLanguage "? a\n: b" := ⟨_, RootBlockIndent.other (by decide), 3, vDoc⟩
 end P697
 namespace P701
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
@@ -40306,7 +40306,7 @@ lemma wDoc : TLYamlStream ⟨J, 0⟩ ⟨[], 3⟩ [] := by
       (free_of_noTriple (by decide)))))
     (.nil _)
   simpa using h
-lemma member : ExactSurfaceLanguage ": b\n: c" := ⟨_, 3, wDoc⟩
+lemma member : ExactSurfaceLanguage ": b\n: c" := ⟨_, RootBlockIndent.other (by decide), 3, wDoc⟩
 end P701
 namespace P703
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
@@ -40608,7 +40608,7 @@ lemma doc {t : SurfPos} {ev : List Event} (h : TOpt TLAnyDocument p0 t ev) : K t
         | cons _ _ _ _ _ h _ => exact (key h.1).elim
 
 lemma laterColonTab_not_member : ¬ ExactSurfaceLanguage ": b\n:\tc" := by
-  rintro ⟨_, _, h⟩
+  rintro ⟨_, _, _, h⟩
   obtain ⟨a, b, hp, hd, hr⟩ := streamX_oneDoc (.ofStream h) (by decide) (by decide)
   cases prefix_eq .first hp
   have hk := doc hd
@@ -41022,7 +41022,7 @@ lemma doc {t : SurfPos} {ev : List Event} (h : TOpt TLAnyDocument p0 t ev) : K t
         | cons _ _ _ _ _ h _ => exact (key h.1).elim
 
 lemma explicitColonTab_not_member : ¬ ExactSurfaceLanguage "? a\n:\tb" := by
-  rintro ⟨_, _, h⟩
+  rintro ⟨_, _, _, h⟩
   obtain ⟨a, b, hp, hd, hr⟩ := streamX_oneDoc (.ofStream h) (by decide) (by decide)
   cases prefix_eq .first hp
   have hk := doc hd
@@ -41104,7 +41104,7 @@ lemma member_oneBom : ExactSurfaceLanguage "\uFEFFa" := by
             (.nil _))))
         (.withComment _ _ _ (.noSep _ _ (.eof 1)) (.nil _))) (free_of_noTriple (by decide)))))
     (.nil _)
-  exact ⟨_, 1, by simpa using h⟩
+  exact ⟨_, RootBlockIndent.other (by decide), 1, by simpa using h⟩
 
 /-- A later prefix holds no mark: a run of comments does not start on one. -/
 example (rest : List Char) (c : Nat) (s' : SurfPos) (h : GStar SLComment ⟨'\uFEFF' :: rest, c⟩ s') :
@@ -41300,7 +41300,7 @@ lemma stuck {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = b0)
       · cases (tstar_suffix_nil hs (by decide)).1; exact .inr rfl
 
 lemma twoBoms_not_member : ¬ ExactSurfaceLanguage "\uFEFF\uFEFFa" := by
-  rintro ⟨_, _, h⟩
+  rintro ⟨_, _, _, h⟩
   rcases stuck (.ofStream h) rfl with h | h <;> cases h
 
 /-- 7.7 at the doubled mark: refused, and not a member. -/
@@ -41452,6 +41452,62 @@ def g1 : Bool := tally P260.probes == [7, 0, 0, 1, 0, 0, 0, 0] && tally P260.cor
 def g2 : Bool := landSplit (P260.probes ++ P260.gridRows) == (421, 0, 2)
 /-- G3: `colonPost` is reached (items 703 and 704's inputs), and each reached site by a named row. -/
 def g3 : Bool := siteRows.map (fun i => (lastOf i).map siteOf) == siteRowsExpected.map some
+
+open L4YAML.Grammar
+open L4YAML.Proofs.Acceptance in
+/-- The old stream rule admits a tab at width zero independently of the
+explicit header. The exact boundary at the root is k ≥ d - 1. -/
+lemma rootTab_outside {input : String} {a b body line tab : SurfPos}
+    {chomp : ChompStyle} {d k : Nat}
+    (mark : GLit '|' ⟨input.toList, 0⟩ a ∨ GLit '>' ⟨input.toList, 0⟩ a)
+    (hi : HeaderIndicatorsOk chomp (some d) a b) (ht : HeaderTailOk b body)
+    (lines : GStar (BlockLineOk (d - 1)) body line)
+    (hs : SIndent k line tab) (hp : tab.chars.head? = some '\t') (hk : k < d - 1) :
+    ¬ ExactSurfaceLanguage input := by
+  rintro ⟨_, guard, _⟩
+  have := guard mark hi ht lines hs hp
+  omega
+
+lemma blockScalar_outside : ¬ ExactSurfaceLanguage "|2\n\t" :=
+  rootTab_outside (d := 2) (k := 0) (chomp := .clip)
+    (.inl (.mk ['2','\n','\t'] 0))
+    (.indentFirst _ _ _ _ _ (.digit '2' _ _ (by decide) (by decide)) (.clip _))
+    (.break_ _ _ _ (.nil _) (.lf _ _)) (.nil _) (.zero _) rfl (by decide)
+
+/-- The converse is no longer obstructed here. -/
+lemma blockScalar_iffAt : P265.IffAt "|2\n\t" :=
+  P270.iffAt_of_refused _ (by decide +kernel) blockScalar_outside
+
+/- At the boundary the tab is text, in both styles. The +1 cannot be dropped. -/
+#guard ["|1\n\t", ">1\n\t", "|2\n \t", ">2\n \t", "|-3 # c\r\n  \t", ">3+\n  a\n  \t"].all
+  (fun i => (parseYaml i).toOption.isSome)
+#guard ["|2\n\t", ">2\n\t", "|-3 # c\r\n \t", ">3+\n  a\n \t"].all
+  (fun i => (scan i).toOption.isNone)
+
+
+open L4YAML.Proofs.Acceptance in
+/-- Least deletion, ordered by inclusion of (input, event list) pairs. Any
+subgrammar of the old stream which excludes every under-indented explicit
+root block tab factors through the repaired trace, preserving the same events. -/
+lemma leastDeletion (R : String → List Event → Prop)
+    (old : ∀ i ev, R i ev → ∃ col, TLYamlStream ⟨i.toList, 0⟩ ⟨[], col⟩ ev)
+    (safe : ∀ i ev, R i ev → ∀ {a b body line tab : SurfPos} {chomp : ChompStyle} {d k : Nat},
+      (GLit '|' ⟨i.toList, 0⟩ a ∨ GLit '>' ⟨i.toList, 0⟩ a) →
+      HeaderIndicatorsOk chomp (some d) a b → HeaderTailOk b body →
+      GStar (BlockLineOk (d - 1)) body line → SIndent k line tab →
+      tab.chars.head? = some '\t' → k < d - 1 → False)
+    {i : String} {ev : List Event} (h : R i ev) : TraceOf i ev := by
+  refine ⟨?_, old i ev h⟩
+  intro a b body line tab chomp d k mark hi ht lines hs hp
+  have : ¬ k < d - 1 := safe i ev h mark hi ht lines hs hp
+  omega
+
+/-- For each successful scan, every event list has exactly the old readings. -/
+lemma keep {i : String} {ts : Array (Positioned YamlToken)} (h : scan i = .ok ts)
+    (ev : List Event) :
+    TraceOf i ev ↔ ∃ col, TLYamlStream ⟨i.toList, 0⟩ ⟨[], col⟩ ev :=
+  ⟨fun t => t.2, fun t => ⟨StreamBridge.rootBlockIndent_of_scan h, t⟩⟩
+
 end P711
 namespace P711Test
 def testTabSites (state : IO.Ref TestCollector) : IO Unit := do
@@ -41694,7 +41750,7 @@ lemma member_white : ExactSurfaceLanguage "\t " := by
       (.mk _ ⟨[], 2⟩ _ _ (.whites _ _ (.mk _ _ _ (.tab _ _) (.cons _ _ _ (.space _ _) (.nil _))))
         (.none _) (.eof 2)) (.nil _)))
     (.none _) (.nil _)
-  exact ⟨_, 2, by simpa using h⟩
+  exact ⟨_, RootBlockIndent.other (by decide), 2, by simpa using h⟩
 
 /-- **The refutation**: item 713's grammar side, as it was stated, is false. -/
 lemma not_outside713 : ¬ ∀ input, SeedTab713 input → ¬ ExactSurfaceLanguage input :=
@@ -42209,14 +42265,14 @@ lemma stuck (hseed : ∀ {s₁ : SurfPos}, SLDocumentPrefix ⟨input.toList, 0�
 /-- An input whose every prefix ends at a line start before a stop is not a member. -/
 lemma outside (hseed : ∀ {s₁ : SurfPos}, SLDocumentPrefix ⟨input.toList, 0⟩ s₁ →
       ∃ q, Dead input q ∧ In input q s₁) : ¬ ExactSurfaceLanguage input := by
-  rintro ⟨ev, col, h⟩
+  rintro ⟨ev, _, col, h⟩
   obtain ⟨q, hd, hI⟩ := stuck hseed (.ofStream h) rfl
   exact nonempty_of_skip hd.2.1 hI.skip rfl
 
 /-- **Item 713's grammar side**: no member reads `SeedTab`. -/
 lemma seedTabOutside : SeedTabOutside := by
-  rintro input hs ⟨ev, col, h⟩
-  exact outside (seed hs) ⟨ev, col, h⟩
+  intro input hs
+  exact outside (seed hs)
 
 
 /-- **`P711.ScansAtTab .land` on the seed**, with no premise left. -/
@@ -42932,7 +42988,7 @@ lemma held_or_cut (hseed : DashSeed input) {a b : SurfPos} {ev : List Event} (h 
 
 /-- **The cut**: every derivation of a `DashSeed` member reads the block sequence at the `-`. -/
 lemma cut (hseed : DashSeed input) (hm : ExactSurfaceLanguage input) : Cut input := by
-  obtain ⟨ev, col, h⟩ := hm
+  obtain ⟨ev, _, col, h⟩ := hm
   rcases held_or_cut hseed (.ofStream h) rfl with ⟨q, hd, hI⟩ | hc
   · have hne : q.chars ≠ [] := by
       rcases hd with hd | hd
@@ -43588,7 +43644,7 @@ lemma inv {q : SurfPos} (hA : At q L)
 /-- **No member reads `DashTab`.** -/
 lemma outside (h : DashTab input) : ¬ ExactSurfaceLanguage input := by
   obtain ⟨sp, L, hpre, -, hA⟩ := h
-  rintro ⟨ev, col, hs⟩
+  rintro ⟨ev, _, col, hs⟩
   obtain ⟨_, _, j, -, -, -, -, hb⟩ := id hA
   rcases inv hA (P724.seed_at hpre (at_dash hA)) (.ofStream hs) rfl with ⟨q', hd, hI⟩ | hI | he
   · exact P716.nonempty_of_skip hd.2.1 hI.skip rfl
@@ -44509,7 +44565,7 @@ lemma inv {q : SurfPos} (hA : At j q G)
 /-- **No member reads `DashTab`**, gap lines included. -/
 lemma outside (h : DashTab input) : ¬ ExactSurfaceLanguage input := by
   obtain ⟨sp, j, G, hpre, -, hA⟩ := h
-  rintro ⟨ev, col, hs⟩
+  rintro ⟨ev, _, col, hs⟩
   rcases inv hA (P724.seed_at hpre (at_dash hA)) (.ofStream hs) rfl with ⟨q', hd, hI⟩ | hI | he
   · exact P716.nonempty_of_skip hd.2.1 hI.skip rfl
   · exact P716.nonempty_of_skip (P724.dash_ne (at_dash hA)) hI.skip rfl
@@ -45057,7 +45113,7 @@ lemma inv {q : SurfPos} (hd : P724.Dash q)
 space with an optional comment. -/
 lemma outside (h : DashTab input) : ¬ ExactSurfaceLanguage input := by
   obtain ⟨sp, j, G, hpre, -, hA⟩ := h
-  rintro ⟨ev, col, hs⟩
+  rintro ⟨ev, _, col, hs⟩
   rcases inv (at_dash hA) (fun hI he => entries_end hA hI he) (P724.seed_at hpre (at_dash hA))
     (.ofStream hs) rfl with ⟨q', hd, hI⟩ | hI | he
   · exact P716.nonempty_of_skip hd.2.1 hI.skip rfl
@@ -47401,7 +47457,7 @@ lemma entries_end {q s : SurfPos} {ev : List Event} (hA : At j q G) (hI : In inp
 /-- **No member reads `EntryTab`.** -/
 lemma outside (h : EntryTab input) : ¬ ExactSurfaceLanguage input := by
   obtain ⟨sp, j, G, hpre, -, hA⟩ := h
-  rintro ⟨ev, col, hs⟩
+  rintro ⟨ev, _, col, hs⟩
   rcases P734.inv (at_dash hA) (fun hI he => entries_end hA hI he)
     (P724.seed_at hpre (at_dash hA)) (.ofStream hs) rfl with ⟨q', hd, hI⟩ | hI | he
   · exact P716.nonempty_of_skip hd.2.1 hI.skip rfl
@@ -47978,7 +48034,7 @@ lemma entries_end {q s t : SurfPos} {ev : List Event} (hA : At j q G) (hI : In i
 /-- **No member reads `ColonTab`.** -/
 lemma outside (h : ColonTab input) : ¬ ExactSurfaceLanguage input := by
   obtain ⟨sp, j, G, hpre, -, hA⟩ := h
-  rintro ⟨ev, col, hs⟩
+  rintro ⟨ev, _, col, hs⟩
   rcases inv (at_colon' hA) (fun hI he => entries_end hA hI he)
     (seed_at hpre (at_colon' hA)) (.ofStream hs) rfl with ⟨q', hd, hI⟩ | hI | he
   · exact P716.nonempty_of_skip hd.2.1 hI.skip rfl
@@ -48836,7 +48892,7 @@ lemma entries_end {q s t : SurfPos} {ev : List Event} (hd : Key r q) (hl : Line 
 lemma outside (h : KeyTab input) : ¬ ExactSurfaceLanguage input := by
   obtain ⟨sp, j, G, hpre, -, hA⟩ := h
   obtain ⟨r, hd, hl, hj, hG⟩ := at_key' hA
-  rintro ⟨ev, col, hs⟩
+  rintro ⟨ev, _, col, hs⟩
   rcases inv (key_ne hd) (fun hI h => docCut hd hI h) (fun hI h => no_mark hd hI h)
     (fun hI he => entries_end hd hl hj hG hI he) (seed_at hpre hd) (.ofStream hs) rfl
     with ⟨q', hd', hI⟩ | hI | he
@@ -49799,7 +49855,7 @@ lemma outside (h : LateColon input) : ¬ ExactSurfaceLanguage input := by
     change sp.chars = L ++ W ++ (skipSep sp).chars at e2
     rw [e2, e]
     exact ⟨L ++ W ++ u ++ ['\n'], by simp⟩
-  rintro ⟨ev, col, hs⟩
+  rintro ⟨ev, _, col, hs⟩
   have hpne : (skipSep ⟨G, 0⟩).chars ≠ [] := by obtain ⟨r, e, -⟩ := hp; simp [e]
   rcases inv hpre hd hl rfl hp hsuf (.ofStream hs) rfl with ⟨q', hd', hI⟩ | hI | hI
   · exact P716.nonempty_of_skip hd'.2.1 hI.skip rfl
@@ -50139,7 +50195,7 @@ lemma inv {sp : SurfPos} (hpre : SLDocumentPrefix ⟨input.toList, 0⟩ sp)
 /-- **The cut**: no input with a `Cut` at its first stop is a member. -/
 lemma cut_outside {sp : SurfPos} (hpre : SLDocumentPrefix ⟨input.toList, 0⟩ sp)
     (hc : Cut input (skipSep sp) p) : ¬ ExactSurfaceLanguage input := by
-  rintro ⟨ev, col, hs⟩
+  rintro ⟨ev, _, col, hs⟩
   rcases inv hpre hc (.ofStream hs) rfl with ⟨q', hd', hI⟩ | hI | hI
   · exact P716.nonempty_of_skip hd'.2.1 hI.skip rfl
   · exact P716.nonempty_of_skip (hd_ne hc.hd) hI.skip rfl
@@ -52310,7 +52366,7 @@ lemma quietStream {a b : SurfPos} {ev : List Event}
 
 /-- Every grammar reading is well formed on the formerly ambiguous input. -/
 lemma regression : TraceWellFormed "?- *x" := by
-  rintro ev ⟨_, h⟩
+  rintro ev ⟨_, _, h⟩
   rw [quietStream h rfl]
   exact trivial
 
