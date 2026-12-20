@@ -47072,6 +47072,200 @@ def testLandClasses (state : IO.Ref TestCollector) : IO Unit := do
   check state "P758 G2 item 736's inputs: 784 landing refusals past the seed, 28 covered, 688 behind a block entry" P758.g2
   check state "P758 G3 55987 generated inputs: 1148 landing refusals past the seed by class, none in a flow collection" P758.g3
 end P758Test
+namespace P760
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open P265 (StreamX)
+open P716 (Dead In White)
+open P732 (Tail Start Blank InCm)
+open P734 (Line Mid MB)
+
+/-! Item 760: item 734's cut without the letter or digit.  Behind the stream's first `-`, any
+`P734.Line` that starts blank (it may hold only white space and a comment), then item 732's `Tail`:
+no member reads it (`outside`).  The scanner's side is not proved here. -/
+
+variable {input : String} {G : List Char} {j n : Nat} {x y t : SurfPos}
+
+/-- No block mapping of indentation above `j` starts at a line start of the `Tail`. -/
+lemma start_no_map {m : Nat} {ev : List Event} (hn : j < n) (hm : n ≤ m) (hs : Start j x)
+    (h : TBlockMapEntries m x t ev) : False := by
+  have key : ∀ {u v : SurfPos} {e : List Event}, SIndent m x u → TBlockMapEntry m u v e → False := by
+    intro u v e hi he
+    obtain ⟨chars, col⟩ := x
+    rcases P732.start_cases hs with hb | hb
+    · have := (P726.bar_indent hb hi).1; omega
+    · exact P734.mb_no_entry hs.2 (.inr (P732.blank_indent hi hb)) he
+  cases h <;> exact key ‹SIndent _ _ _› ‹TBlockMapEntry _ _ _ _›
+
+/-- A block node behind the `-`, of indentation above `j`, ends at a line start of the `Tail`,
+whether or not a letter or digit is ahead. -/
+lemma node_end {c : YamlContext} {ev : List Event} (hG : Tail j G) (hn : j < n) (hm : Mid G x)
+    (h : TBlockNode n c x t ev) : Start j t := by
+  have props : ∀ {u v : SurfPos} {e : List Event}, MB j G u → TCNsProperties n c u v e → False := by
+    intro u v e hu h
+    rcases hu with hu | hu
+    · rcases props_head h with ⟨r, cl, rfl⟩ | ⟨r, cl, rfl⟩ <;>
+        exact P734.mid_ne hu (by decide) (by decide) (by decide) (by decide)
+    · exact P732.blank_no_props hu h
+  have opt1 : ∀ {u : SurfPos} {e : List Event},
+      TOpt (TSeq (Lift (SSeparate n c)) (TCNsProperties n c)) x u e → u = x := by
+    intro u e hp
+    cases hp with
+    | none => rfl
+    | some =>
+      cases ‹TSeq _ _ _ _ _›
+      obtain ⟨hi, _⟩ := ‹Lift _ _ _ _›
+      exact (props (P734.mid_sep hG hn hm hi) ‹TCNsProperties _ _ _ _ _›).elim
+  cases h with
+  | emptyNode => exact (P734.mid_ssl hG hm ‹SSLComments _ _›).1
+  | blockSeq =>
+    cases opt1 ‹TOpt _ _ _ _›
+    exact (P732.start_no_seq (P734.mid_ssl hG hm ‹SSLComments _ _›).1
+      ‹TBlockSeqEntries _ _ _ _›).elim
+  | blockMap =>
+    cases opt1 ‹TOpt _ _ _ _›
+    exact (start_no_map hn (Nat.le_add_right _ _) (P734.mid_ssl hG hm ‹SSLComments _ _›).1
+      ‹TBlockMapEntries _ _ _ _›).elim
+  | flowInBlock =>
+    rcases P734.mid_sep hG hn hm ‹SSeparate n .flowOut _ _› with h1 | h1
+    · exact (P734.mid_ssl hG (P734.mid_flow hG (.inl hn) h1 ‹TFlowNode _ _ _ _ _›) ‹SSLComments _ _›).1
+    · exact (P732.blank_no_flow h1 ‹TFlowNode _ _ _ _ _›).elim
+  | blockLiteral | blockFolded =>
+    have h1 := P734.mid_sep hG hn hm ‹SSeparate n c _ _›
+    cases ‹TOpt _ _ _ _› with
+    | some =>
+      cases ‹TSeq _ _ _ _ _›
+      exact (props h1 ‹TCNsProperties _ _ _ _ _›).elim
+    | none =>
+      first
+        | (cases ‹SCLLiteral _ _ _›
+           exact (P734.mb_ne h1 (by decide) (by decide) (by decide) (by decide) (by decide)).elim)
+        | (cases ‹SCLFolded _ _ _›
+           exact (P734.mb_ne h1 (by decide) (by decide) (by decide) (by decide) (by decide)).elim)
+/-- The body of an entry whose `-` stands at column `n ≥ j` ends at a line start of the `Tail`. -/
+lemma body_end {c : YamlContext} {ev : List Event} (hG : Tail j G) (hn : j ≤ n) (hm : Mid G x)
+    (h : TBlockIndented n c x t ev) : Start j t := by
+  cases h with
+  | compactSeq =>
+    have h1 := P734.mb_indent hG ‹SIndent _ _ _› (.inl hm)
+    cases ‹TCompactSeq _ _ _ _›; cases ‹GLit '-' _ _›
+    exact (P734.mb_ne h1 (by decide) (by decide) (by decide) (by decide) (by decide)).elim
+  | compactMap =>
+    cases ‹TCompactMap _ _ _ _›
+    exact (P734.mb_no_entry hG (P734.mb_indent hG ‹SIndent _ _ _› (.inl hm)) ‹TBlockMapEntry _ _ _ _›).elim
+  | node => exact node_end hG (Nat.lt_succ_of_le hn) hm ‹TBlockNode _ _ _ _ _›
+  | empty => exact (P734.mid_ssl hG hm ‹SSLComments _ _›).1
+
+/-- The stop `q` is a `-`, the rest of a `Line` that starts blank, then a `Tail` whose barred
+line's spaces do not pass the `-`'s column. -/
+def At (j : Nat) (q : SurfPos) (G : List Char) : Prop :=
+  ∃ r, q.chars = '-' :: r ∧ (∀ d, r.head? = some d → isBlankBool d = true) ∧ Line G r ∧
+    j ≤ q.col ∧ Tail j G
+
+/-- The surface reading. -/
+def EntryTab (input : String) : Prop :=
+  ∃ sp j G, SLDocumentPrefix ⟨input.toList, 0⟩ sp ∧ sp.col = 0 ∧ At j (skipSep sp) G
+
+/-- Item 734's reading is the one with a letter or digit behind spaces. -/
+lemma of_734 (h : P734.DashTab input) : EntryTab input := by
+  obtain ⟨sp, j, G, hp, hc, a, c, r, hq, hal, hl, hj, hG⟩ := h
+  exact ⟨sp, j, G, hp, hc, _, hq,
+    fun d hd => by simp [List.replicate_succ] at hd; subst hd; decide,
+    P734.rep_line (a + 1) (.al hal hl), hj, hG⟩
+
+lemma at_dash {q : SurfPos} (hA : At j q G) : P724.Dash q := by
+  obtain ⟨r, hq, hb, -⟩ := hA
+  exact ⟨_, hq, hb⟩
+
+/-- **The resumption**: the sequence at the `-` has one entry and ends at a line start of the
+`Tail`. -/
+lemma entries_end {q s : SurfPos} {ev : List Event} (hA : At j q G) (hI : In input q s)
+    (h : TBlockSeqEntries q.col s t ev) : Start j t := by
+  obtain ⟨r, hq, hb, hl, hj, hG⟩ := hA
+  have key : ∀ {u v : SurfPos}, SIndent q.col s u → GLit '-' u v → Mid G v := by
+    intro u v hi hl'
+    have := P716.stop_of_skip hI (sindent_skip hi) (by cases hl'; simp [SepStop])
+    subst this
+    cases hl'
+    simp only [List.cons.injEq, true_and] at hq
+    subst hq
+    exact ⟨by simp, hl⟩
+  cases h with
+  | single => exact body_end hG hj (key ‹SIndent _ _ _› ‹GLit '-' _ _›) ‹TBlockIndented _ _ _ _ _›
+  | cons =>
+    exact (P732.start_no_seq (body_end hG hj (key ‹SIndent _ _ _› ‹GLit '-' _ _›)
+      ‹TBlockIndented _ _ _ _ _›) ‹TBlockSeqEntries _ _ _ _›).elim
+
+/-- **No member reads `EntryTab`.** -/
+lemma outside (h : EntryTab input) : ¬ ExactSurfaceLanguage input := by
+  obtain ⟨sp, j, G, hpre, -, hA⟩ := h
+  rintro ⟨ev, col, hs⟩
+  rcases P734.inv (at_dash hA) (fun hI he => entries_end hA hI he)
+    (P724.seed_at hpre (at_dash hA)) (.ofStream hs) rfl with ⟨q', hd, hI⟩ | hI | he
+  · exact P716.nonempty_of_skip hd.2.1 hI.skip rfl
+  · exact P716.nonempty_of_skip (P724.dash_ne (at_dash hA)) hI.skip rfl
+  · exact P732.tail_ne he.2 rfl
+
+/-- `EntryTab` is inhabited past item 734's: `-⏎⇥a`. -/
+lemma entryTab_probe : EntryTab "-\n\ta" :=
+  ⟨⟨"-\n\ta".toList, 0⟩, 0, "\ta".toList, .comments _ _ (.nil _), rfl, _, rfl, by decide, .nl,
+    by decide, .bar ⟨[], 'a', [], by decide, P716.white_nil, by decide, by decide, by decide⟩⟩
+
+lemma probe_outside : ¬ ExactSurfaceLanguage "-\n\ta" := outside entryTab_probe
+
+/-! The executable twin of `EntryTab` (not proved equal to it). -/
+
+/-- The twin of `EntryTab`. -/
+def entryTabB (cs : List Char) : Bool :=
+  let cs := match cs with | '\uFEFF' :: r => r | _ => cs
+  let q := skipSep ⟨cs, 0⟩
+  match q.chars with
+  | '-' :: r =>
+    (match r.head? with | some d => d == ' ' || d == '\t' || d == '\n' | none => false) &&
+    (match P734.lineB false r with
+     | some l => P732.tailB q.col (l.length + 1) l
+     | none => false)
+  | _ => false
+/-- Per class of item 758 (and `accepted`, `tab-other`, `other` by constructor): the inputs and
+those with the twin. -/
+def tally (rows : List String) : List (String × Nat × Nat) := Id.run do
+  let mut m : List (String × Nat × Nat) := []
+  for i in rows do
+    let c := match P758.cls i with
+      | some c => c
+      | none => if P726.ctor i == 99 then "accepted" else if P726.ctor i == 0 then "tab-other" else "other"
+    let t := if entryTabB i.toList then 1 else 0
+    match m.find? (·.1 == c) with
+    | some _ => m := m.map fun (k, n, a) => if k == c then (k, n + 1, a + t) else (k, n, a)
+    | none => m := (c, 1, t) :: m
+  return m
+
+/-- G1: named inputs: the twin and the constructor (99 = accepted). -/
+def g1 : Bool := (["-\n\ta", "- \n\ta", "-\t\n\ta", "- # c\n\n\t- b", " -\n \ta", "- a\n\tb", "-\ta\n\tb",
+    "-\n \ta", "- \n  a", " -\n  \ta", "-a\n\tb", "-\n\t", "-\n\t# c"].map fun i =>
+    (entryTabB i.toList, P726.ctor i)) ==
+  [(true, 0), (true, 0), (true, 0), (true, 0), (true, 0), (true, 0), (true, 0), (false, 99),
+   (false, 99), (false, 99), (false, 99), (false, 99), (false, 99)]
+/-- G2: item 736's inputs: the twin at 230 of the 260 landings behind a block entry (the other 30
+are not the stream's first entry), at no accepted input. -/
+def g2 : Bool := tally P736.inputs ==
+  [("plain", 14, 2), ("plain/cr", 54, 2), ("COVERED", 28, 28), ("entry/cr", 428, 40),
+   ("entry", 260, 230), ("tab-other", 501, 0), ("other", 3904, 0), ("accepted", 14419, 0)]
+/-- G3: item 758's inputs: the twin at 381 of the 390 landings behind a block entry, at 51 inputs
+refused on the seed, at no accepted input. -/
+def g3 : Bool := tally P758.inputs ==
+  [("docStart/top", 3, 0), ("plain", 15, 3), ("COVERED", 3, 3), ("plain/top", 191, 0),
+   ("value", 546, 0), ("entry", 390, 381), ("other", 8619, 0), ("tab-other", 12720, 51),
+   ("accepted", 33500, 0)]
+end P760
+namespace P760Test
+def testEntryTab (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P760 G1 the twin of EntryTab on named inputs: seven refused with the tab constructor, six accepted neighbours" P760.g1
+  check state "P760 G2 item 736's inputs: the twin at 230 of 260 landings behind a block entry, 0 accepted" P760.g2
+  check state "P760 G3 item 758's inputs: the twin at 381 of 390 landings behind a block entry, 0 accepted" P760.g3
+end P760Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -47827,6 +48021,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P754Test.testRight state
   P756Test.testBridge state
   P758Test.testLandClasses state
+  P760Test.testEntryTab state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
