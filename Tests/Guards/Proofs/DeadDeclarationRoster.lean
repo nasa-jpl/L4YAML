@@ -60,7 +60,6 @@ L4YAML.Proofs.LineOpenGuard.col0_or_lineNoOpen thm
 L4YAML.Proofs.RoundTripComposition.roundtrip_plain_world thm
 L4YAML.Proofs.StructureProduction.isWordCharOrBang_ascii thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanFlowSequenceStartIx_flowLevel_eq thm
-L4YAML.Proofs.ScannerCoupling.consumeNewline_lf_corr thm
 L4YAML.Proofs.LineOpenGuard.LineNoOpen.not_open_head thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanNextTokenIx_preserves_sync thm
 L4YAML.Proofs.ScannerCoupling.consumeNewline_cr_corr thm
