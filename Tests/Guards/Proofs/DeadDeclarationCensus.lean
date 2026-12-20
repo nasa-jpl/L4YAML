@@ -423,8 +423,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `scanTraceGap_of_sides`: population +39 (thm +18, def +16), unreached +39, A-campaign +39; A-orphan unchanged.
 -- 2026-12-20 (item 793): `close_step_col`, `sideCloseLine`, `adOf_flowLevel`, `adOf_peek` (StreamBridge):
 -- population +4 (thm +4), unreached +4, A-campaign +4; A-orphan unchanged.
+-- 2026-12-20 (item 797): `col_pos_of_corr`, `sideDirective` (StreamBridge): population +2 (thm +2), unreached +2,
+-- A-campaign +2; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=15000 thm=10880 def=2706 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6628 thm=4737 A-campaign=1785 A-orphan=88 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
+  "population=15002 thm=10882 def=2706 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6630 thm=4739 A-campaign=1787 A-orphan=88 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
