@@ -303,4 +303,32 @@ example : ¬ BStopAt 1 (skipSep v10) := by decide
 
 end BlockEndInstances
 
+/-! ## `plain_det_block` instantiated (Rule 2) -/
+section PlainFollowInstances
+
+/-- The plain scalar `ab`, whole. -/
+lemma plainAB : SNsPlain 0 .flowOut ⟨"ab".toList, 0⟩ ⟨[], 2⟩ :=
+  .mk _ _ _ _ _ (.mk _ _ _ _ (.nonIndicator _ 'a' ['b'] 0 (by unfold isNsPlainSafe isNsChar; decide) (by decide))
+    (.cons _ _ _ (.mk _ _ _ _ (.nil _) (.safe _ 'b' [] 1 (by unfold isNsPlainSafe isNsChar; decide) (by decide) (by decide))) (.nil _)))
+    (.nil _)
+
+/-- The end of input has the plain follow, at any indent. -/
+example : PlainFollow 3 ⟨[], 2⟩ := ⟨_, .withComment _ _ _ (.noSep _ _ (.eof 2)) (.nil _), by decide⟩
+
+/-- A scalar that stops before a character of its own line has no follow: no comment starts
+at `b` behind `a`. -/
+example : ¬ PlainFollow 0 ⟨['b'], 1⟩ := by
+  rintro ⟨t, hc, hb⟩
+  rw [← sslComments_skip hc] at hb
+  revert hb; decide
+
+/-- `plain_det_block` spent: every plain scalar from the start of `ab` whose end has the follow
+is the whole of it. -/
+lemma plain_end_of_follow {m : SurfPos} (h : SNsPlain 0 .flowOut ⟨"ab".toList, 0⟩ m)
+    (f : PlainFollow 0 m) : m = ⟨[], 2⟩ :=
+  plain_det_block (Nat.le_refl 0) h plainAB f
+    ⟨_, .withComment _ _ _ (.noSep _ _ (.eof 2)) (.nil _), by decide⟩
+
+end PlainFollowInstances
+
 end L4YAML.Tests.Guards.TraceOfBlockAmbiguity

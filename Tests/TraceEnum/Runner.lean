@@ -6,6 +6,7 @@ module
 
 public import Tests.TraceEnum
 public import L4YAML
+public import L4YAML.Proofs.Serialization.TraceOf.UniqueBlock
 
 /-!
 # `lake exe traceenum`
@@ -13,6 +14,9 @@ public import L4YAML
 * `traceenum` — the self-check: the three inputs that refuted `verdict` each have one well-formed
   trace, and a small sweep reports no `ILL`, `MULTI` or `NOTRACE`.  Exit 1 otherwise.
 * `traceenum INPUT…` — the traces of each input (`\n`, `\t`, `\r` are unescaped).
+* `traceenum --det N ALPHABET [LIMIT]` — the candidate follow of each block rule (and of
+  `plain_det_block`), run at every position of every string of length ≤ `N`; reports a start
+  with two ends under the follow.  Exit 1 on a failure.
 * `traceenum --sweep N ALPHABET` — every string of length ≤ `N` over `ALPHABET`, classified
   against `parseYaml`:
   * `ILL`    — accepted, and some trace is ill-formed (a `verdict` candidate);
@@ -22,7 +26,8 @@ public import L4YAML
   Candidates only: each is to be confirmed in Lean before it is believed.
 -/
 
-open Tests.TraceEnum L4YAML
+open Tests.TraceEnum L4YAML L4YAML.Surface
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 
 def unescape (a : String) : String :=
   a.replace "\\n" "\n" |>.replace "\\t" "\t" |>.replace "\\r" "\r"
@@ -67,9 +72,91 @@ def selfCheck : IO UInt32 := do
   IO.println s!"swept {total} inputs; {bad} failure(s)"
   return if bad == 0 then 0 else 1
 
+/-! ## `--det`: candidate span-determinism statements of the block rules -/
+
+def skipS (s : SurfPos) : SurfPos := L4YAML.Proofs.Serialization.TraceOf.skipSep s
+
+/-- Every position of `cs`, with its true column. -/
+def positions (cs : List Char) : List SurfPos := Id.run do
+  let mut out : List SurfPos := []
+  let mut col := 0
+  let mut rest := cs
+  for _ in List.range (cs.length + 1) do
+    out := ⟨rest, col⟩ :: out
+    match rest with
+    | c :: r => col := if c == '\n' || c == '\r' then 0 else col + 1; rest := r
+    | [] => pure ()
+  return out.reverse
+
+def dashAt (q : SurfPos) : Bool :=
+  match q.chars with
+  | '-' :: r => r.head?.all fun c => c == ' ' || c == '\n' || c == '\t' || c == '\r'
+  | _ => false
+
+/-- `NodeStop n c q`: what may sit behind a block node `(n, c)` once separators are skipped. -/
+def nodeStop (n : Nat) (c : YamlContext) (q : SurfPos) : Bool :=
+  q.chars.isEmpty || (q.col < n && !(c == .blockOut && q.col + 1 == n && dashAt q))
+
+def ltStop (n : Nat) (q : SurfPos) : Bool := q.chars.isEmpty || q.col < n
+
+/-- Rule, start condition, follow. -/
+def rules : List (String × (Nat → SurfPos → List (SurfPos × List Event)) × (Nat → SurfPos → Bool)) :=
+  [("nodeIn", (fun n s => if s.col ≥ n then tBlockNode n .blockIn s else []), fun n => nodeStop n .blockIn),
+   ("nodeOut", (fun n s => if s.col ≥ n then tBlockNode n .blockOut s else []), fun n => nodeStop n .blockOut),
+   ("indIn", (fun n s => if s.col > n then tBlockIndented n .blockIn s else []), fun n => nodeStop (n + 1) .blockIn),
+   ("indOut", (fun n s => if s.col > n then tBlockIndented n .blockOut s else []), fun n => nodeStop (n + 1) .blockOut),
+   ("seqEntries", (fun n s => if s.col == 0 then tBlockSeqEntries n s else []), ltStop),
+   ("mapEntries", (fun n s => if s.col == 0 then tBlockMapEntries n s else []), ltStop),
+   ("seqEntry", (fun n s => if s.col == n then tSeqEntry n s else []), fun n => nodeStop (n + 1) .blockIn),
+   ("mapEntry", (fun n s => if s.col == n then tBlockMapEntry n s else []), fun n => nodeStop (n + 1) .blockOut),
+   ("compactSeq", (fun n s => if s.col == n then tCompactSeq n s else []), ltStop),
+   ("compactMap", (fun n s => if s.col == n then tCompactMap n s else []), ltStop)]
+
+def detSweep (nmax : Nat) (alpha : List Char) (limit : Nat) : IO UInt32 := do
+  let mut counts : List (String × Nat) := []
+  let mut total := 0
+  let mut multi := 0
+  for k in List.range (nmax + 1) do
+    for cs in strs alpha k do
+      total := total + 1
+      for s in positions cs do
+        for n in List.range 4 do
+          -- `plain_det_block`: a plain scalar from a column `≥ n`, under `PlainFollow n`
+          for (cn, c) in [("plainOut", YamlContext.flowOut), ("plainIn", YamlContext.flowIn)] do
+            let ends := (sPlain n c s).filter fun m => (sSLComments m).any fun t => ltStop n (skipS t)
+            if ends.eraseDups.length > 1 then
+              let tag := if s.col ≥ n then cn else s!"{cn}/belowIndent"
+              if s.col ≥ n then multi := multi + 1
+              let seen := (counts.lookup tag).getD 0
+              counts := (tag, seen + 1) :: counts.filter (·.1 != tag)
+              if seen < limit then
+                IO.println s!"{tag} n={n} {repr (String.ofList cs)} at {cs.length - s.chars.length}: {repr (ends.map (·.chars.length))}"
+          for (rn, r, f) in rules do
+            let rs := r n s
+            if rs.length > 1 then
+              let ok := rs.filter fun (m, _) => f n (skipS m)
+              let keys := (ok.map fun (m, e) => ((skipS m).chars.length, e)).eraseDups
+              if keys.length > 1 then
+                -- the one expected split: a key-only `?` entry with a `:` at the mapping's column behind it
+                let far := (keys.map (·.1)).foldl min cs.length
+                let colon := rn == "mapEntry" && keys.all fun (l, _) => l == far ||
+                  ok.any fun (m, _) => (skipS m).chars.length == l && (skipS m).col == n &&
+                    (skipS m).chars.head? == some ':'
+                let tag := if colon then s!"{rn}/colon" else rn
+                if !colon then multi := multi + 1
+                let seen := (counts.lookup tag).getD 0
+                counts := (tag, seen + 1) :: counts.filter (·.1 != tag)
+                if seen < limit then
+                  IO.println s!"{tag} n={n} {repr (String.ofList cs)} at {cs.length - s.chars.length}: {repr keys}"
+  IO.println s!"swept {total} inputs, {multi} failures"
+  for (t, c) in counts.mergeSort (fun a b => a.1 ≤ b.1) do IO.println s!"  {t}: {c}"
+  return if multi == 0 then 0 else 1
+
 public def main (args : List String) : IO UInt32 := do
   match args with
   | [] => selfCheck
+  | "--det" :: n :: alpha :: rest =>
+    detSweep n.toNat! (unescape alpha).toList ((rest.head?.map String.toNat!).getD 2)
   | "--sweep" :: n :: alpha :: rest =>
     let limit := (rest.head?.map String.toNat!).getD 40
     let alpha := (unescape alpha).toList

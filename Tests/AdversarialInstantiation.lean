@@ -51744,8 +51744,13 @@ private lemma autoHeader {input : String} {c : Char} {rest : List Char}
     rcases mark with hm | hm <;> cases hm <;> rfl
   subst a
   cases hi with
-  | indentFirst _ _ _ _ _ hd _ => exact (noDigit hd).elim
-  | chompFirst _ _ _ _ _ hc hd => cases hc; exact (noDigit hd).elim
+  | indentFirst =>
+    rename_i hd _
+    exact (noDigit hd).elim
+  | chompFirst =>
+    rename_i hc hd
+    cases hc
+    exact (noDigit hd).elim
 
 lemma member_lit : ExactSurfaceLanguage "|\n \nx" ∧ TraceWellFormed "|\n \nx" :=
   ⟨⟨_, autoHeader (c := '|') (rest := [' ', '\n', 'x']) (by decide), 1, streamOf litNode (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
