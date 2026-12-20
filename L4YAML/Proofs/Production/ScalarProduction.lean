@@ -3842,6 +3842,16 @@ lemma autoDetectBlockScalarIndent_ge_min
 -- Compose: text line + break + recursive SLLiteralContent → SLLiteralContent.
 -- The first line becomes the head of the GSeq, and if the recursive content
 -- has text lines they become SBNbLiteralNext entries in the GStar tail.
+/-- No `nb-char` starts at a line break. -/
+lemma gnot_nbChar_of_break {a b : SurfPos} (h : SBBreak a b) : GNot SNbChar a := by
+  intro z hz
+  cases h <;> cases hz <;> rename_i hp <;> exact hp.1 (by simp [isLineBreakProp, isLineFeedProp, isCarriageReturnProp])
+
+/-- No `nb-char` starts at the end of input. -/
+lemma gnot_nbChar_of_nil {a : SurfPos} (h : a.chars = []) : GNot SNbChar a := by
+  intro z hz
+  cases hz; simp at h
+
 -- Prepend an `SLEmpty` to an `SLNbLiteralText`'s GStar prefix.
 lemma prepend_empty_to_text_line {n : Nat}
     {sp sp_cn sp_end : SurfPos}
@@ -3849,10 +3859,10 @@ lemma prepend_empty_to_text_line {n : Nat}
     (h_text : SLNbLiteralText n sp_cn sp_end) :
     SLNbLiteralText n sp sp_end := by
   match h_text with
-  | .mk _ _ sp_after_empties _ h_empties h_indent_content =>
+  | .mk _ _ sp_after_empties _ h_empties h_indent_content h_stop =>
     exact SLNbLiteralText.mk n sp sp_after_empties sp_end
       (GStar.cons sp sp_cn sp_after_empties h_empty h_empties)
-      h_indent_content
+      h_indent_content h_stop
 
 /-! ### SLLiteralContent composition helpers
 
@@ -4011,11 +4021,11 @@ lemma prefix_text_literal_content {n : Nat}
       match h_gseq with
       | GSeq.mk _ sp_m _ h_text2 h_conts =>
         match h_text with
-        | SLNbLiteralText.mk _ _ sp_e1 _ h_empties1 h_seq1 =>
+        | SLNbLiteralText.mk _ _ sp_e1 _ h_empties1 h_seq1 _ =>
           match h_seq1 with
           | GSeq.mk _ sp_i1 _ h_indent1 h_chars1 =>
             match h_text2 with
-            | SLNbLiteralText.mk _ _ sp_e2 _ h_empties2 h_seq2 =>
+            | SLNbLiteralText.mk _ _ sp_e2 _ h_empties2 h_seq2 h_stop2 =>
               match h_seq2 with
               | GSeq.mk _ sp_i2 _ h_indent2 h_chars2 =>
                 match h_empties2 with
@@ -4028,7 +4038,7 @@ lemma prefix_text_literal_content {n : Nat}
                           (GSeq.mk sp_e1 sp_i1 sp_m h_indent1
                             (GPlus_extend_GStar h_chars1
                               (GStar_trans (SIndent_gives_GStar_SNbChar h_indent2)
-                                (GPlus_to_GStar h_chars2)))))
+                                (GPlus_to_GStar h_chars2)))) h_stop2)
                         h_conts))
                     h_opt_break h_trail_empties h_trail_cmts h_trail_indent
                 | GStar.cons _ sp_f _ h_first_empty h_rest_empties =>
@@ -4037,7 +4047,7 @@ lemma prefix_text_literal_content {n : Nat}
                   | SLEmpty.block _ _ sp_x _ _ _ h_opt_ile h_break =>
                     have new_text : SLNbLiteralText n sp_f sp_m :=
                       SLNbLiteralText.mk n sp_f sp_e2 sp_m h_rest_empties
-                        (GSeq.mk sp_e2 sp_i2 sp_m h_indent2 h_chars2)
+                        (GSeq.mk sp_e2 sp_i2 sp_m h_indent2 h_chars2) h_stop2
                     have cont_line : SBNbLiteralNext n sp_x sp_m :=
                       SBNbLiteralNext.mk n sp_x sp_f sp_m h_break new_text
                     match h_opt_ile with
@@ -4056,7 +4066,7 @@ lemma prefix_text_literal_content {n : Nat}
                             (SLNbLiteralText.mk n sp sp_e1 sp_x h_empties1
                               (GSeq.mk sp_e1 sp_i1 sp_x h_indent1
                                 (GPlus_extend_GStar h_chars1
-                                  (SIndentLe_gives_GStar_SNbChar h_ile))))
+                                  (SIndentLe_gives_GStar_SNbChar h_ile))) (gnot_nbChar_of_break h_break))
                             (GStar.cons sp_x sp_m sp_t1 cont_line h_conts)))
                         h_opt_break h_trail_empties h_trail_cmts h_trail_indent
                   | .flow _ _ _ _ _ hc _ _ =>
@@ -4718,7 +4728,7 @@ lemma collectBlockScalarLoop_literal_prod
                   (inputEnd - (consumeExactSpaces sc contentIndent).2.offset + 1)
                   hcorr_spaces' hpeek hne_lb_bool hpr hbom (by omega)
               -- Build SLNbLiteralText
-              have h_text_line : SLNbLiteralText contentIndent sp sp_content :=
+              have h_text_of : GNot SNbChar sp_content → SLNbLiteralText contentIndent sp sp_content :=
                 SLNbLiteralText.mk contentIndent sp sp sp_content (GStar.nil sp)
                   (GSeq.mk sp sp_spaces sp_content h_sindent_full h_gplus)
               -- Match on what follows: peek of result
@@ -4729,6 +4739,7 @@ lemma collectBlockScalarLoop_literal_prod
                   rename_i hlb'
                   obtain ⟨sp_nl', h_break', hcorr_nl'⟩ :=
                     consumeNewline_sbreak_corr _ sp_content c' hcorr_content hpeek' hlb'
+                  have h_text_line := h_text_of (gnot_nbChar_of_break h_break')
                   have ho1 := consumeExactSpaces_offset_ge sc contentIndent
                   have hie1 := consumeExactSpaces_inputEnd sc contentIndent
                   have ho3 := collectLineContentLoop_offset_ge
@@ -4775,6 +4786,13 @@ lemma collectBlockScalarLoop_literal_prod
                       List.replicate 0 ' ' ++ c' :: rest' := by
                     rw [hsp_eq']; simp
                   have hcbp' : ¬ isLineBreakProp c' := fun hp => hlb' ((isLineBreak_iff c').mpr hp)
+                  have h_text_line := h_text_of (fun z hz => by
+                    rw [hsp_eq'] at hz
+                    cases hz with
+                    | mk _ _ _ hp =>
+                      rcases hnp with h | h
+                      · exact h ((isPrintable_iff c').mpr hp.2.1)
+                      · exact hp.2.2 (by simpa using h))
                   refine ⟨sp_content, content_only_to_literal h_text_line, hcorr_content,
                           Or.inl fun sp_mid W => ?_⟩
                   rw [sslcomments_forced_trivial hchars'
@@ -4785,6 +4803,7 @@ lemma collectBlockScalarLoop_literal_prod
               · -- peek? = none after content: EOF
                 rename_i hpeek'
                 have hnil := peek_none_chars_nil hcorr_content hpeek'
+                have h_text_line := h_text_of (gnot_nbChar_of_nil hnil)
                 exact ⟨sp_content, content_only_to_literal h_text_line, hcorr_content,
                        Or.inl fun sp_mid W => by
                          rw [sslcomments_at_eof hnil W]
