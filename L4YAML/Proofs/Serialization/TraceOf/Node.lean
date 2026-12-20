@@ -87,7 +87,7 @@ mutual
   inductive TBlockMapEntry : Nat → SurfPos → SurfPos → List Event → Prop where
     | explicit (n : Nat) (s s₁ s₂ s₃ s₄ s' : SurfPos) (ev1 ev2 : List Event) :
         GLit '?' s s₁ →
-        NoTabAt s₁ →
+        BlockQuestionAt s₁ →
         TBlockIndented n .blockOut s₁ s₂ ev1 →
         SIndent n s₂ s₃ →
         GLit ':' s₃ s₄ →
@@ -96,7 +96,7 @@ mutual
         TBlockMapEntry n s s' (ev1 ++ ev2)
     | explicitEmpty (n : Nat) (s s₁ s' : SurfPos) (ev1 : List Event) :
         GLit '?' s s₁ →
-        NoTabAt s₁ →
+        BlockQuestionAt s₁ →
         TBlockIndented n .blockOut s₁ s' ev1 →
         TBlockMapEntry n s s' (ev1)
     | implicitKeyNode (n : Nat) (s s₁ s₂ s' : SurfPos) (ev1 ev2 : List Event) :
