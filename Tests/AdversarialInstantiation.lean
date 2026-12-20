@@ -74,23 +74,29 @@ lemma lineCol_of {inp : String} {chars : List Char} {col line : Nat} (P : List C
     (hz : (col != 0 || P == [] || P == ['\uFEFF'] ||
       P.getLast?.any (fun b => b == '\n' || b == '\r')) = true := by native_decide)
     (hl : (line == L4YAML.Proofs.CouplingBridge.lineBreaks P &&
-      !(P.getLast? == some '\r' && chars.head? == some '\n')) = true := by native_decide) :
+      !(P.getLast? == some '\r' && chars.head? == some '\n')) = true := by native_decide)
+    (hca : (col == L4YAML.Proofs.CouplingBridge.colOf P ||
+      (P.head? == some '\uFEFF' && L4YAML.Proofs.CouplingBridge.colOf P == P.length &&
+        col + 1 == P.length)) = true := by native_decide) :
     ∀ (pre : List Char), inp.toList = pre ++ chars →
       (pre = [] → col = 0) ∧
       (∀ b, pre.getLast? = some b → L4YAML.CharPredicates.isLineBreakProp b → col = 0) ∧
       (col = 0 → L4YAML.Proofs.CouplingBridge.AtLineStart pre) ∧
       line = L4YAML.Proofs.CouplingBridge.lineBreaks pre ∧
-      ¬ (pre.getLast? = some '\r' ∧ chars.head? = some '\n') := by
+      ¬ (pre.getLast? = some '\r' ∧ chars.head? = some '\n') ∧
+      L4YAML.Proofs.CouplingBridge.ColAt col pre := by
   intro pre hs
   have : pre = P := List.append_cancel_right (hs.symm.trans h)
   subst this
   simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true', Bool.and_eq_false_iff,
     beq_eq_false_iff_ne, ne_eq] at hl
-  refine ⟨fun hl => ?_, fun b hl hb => ?_, fun h0 => ?_, hl.1, fun hc => ?_⟩
-  rotate_right
+  refine ⟨fun hl => ?_, fun b hl hb => ?_, fun h0 => ?_, hl.1, fun hc => ?_, ?_⟩
+  rotate_right 2
   · rcases hl.2 with h | h
     · exact h hc.1
     · exact h hc.2
+  · simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at hca
+    exact hca.imp id fun h => ⟨h.1.1, h.1.2, h.2⟩
   · subst hl; simpa using hd
   · rw [hl] at hd
     rcases hb with hb | hb <;>
@@ -37954,7 +37960,11 @@ def keyOkB (s p t : ScannerState) (c : Char) : Bool :=
       -- item 759: a body over a line break whose key was saved at its start
       -- item 761: … or that stands on an implicit value's line
       (c != '&' && c != '*' && c != '!' && c != '|' && c != '>' && p.simpleKeyAllowed &&
-        (t.line != p.line || p.implicitValueLine == some p.line))) ||
+        (t.line != p.line || p.implicitValueLine == some p.line ||
+          -- item 765: … or at the top sequence level's column
+          (match p.indents.back? with
+            | some top => top.isSequence && top.column == (p.col : Int)
+            | none => false)))) ||
     (P278.propB s && P281.propClearB s p t c)
 
 /-- `PropAheadFree`, decided (item 725): the last token no property, or the next step's key allowed,
@@ -38061,7 +38071,15 @@ lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some 
           · exact absurd hO (P285.compactClear_sound hp hk)
           · simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at hk
             obtain ⟨⟨⟨⟨⟨⟨k1, k2⟩, k3⟩, k4⟩, k5⟩, k6⟩, k7⟩ := hk
-            exact absurd hO (SavedBody.not_keyOwed ⟨k1, k2, k3, k6, k7⟩ k4 k5)
+            refine absurd hO (SavedBody.not_keyOwed ⟨k1, k2, k3, k6, ?_⟩ k4 k5)
+            rcases k7 with (k7 | k7) | k7
+            · exact .inl k7
+            · exact .inr (.inl k7)
+            · split at k7
+              · rename_i top hb
+                simp only [Bool.and_eq_true, beq_iff_eq] at k7
+                exact .inr (.inr ⟨top, hb, k7.1, k7.2⟩)
+              · cases k7
         · exact absurd (hPO (P278.prop_iff.mpr hpl)) (P281.propClear_sound hk)
       · cases h
     · split at h
@@ -39024,17 +39042,16 @@ def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
           m := m.map fun e => if e.1 == l then (l, e.2.1 + (if acc then 1 else 0), e.2.2 + (if acc then 0 else 1)) else e
         | none => m := m ++ [(l, (if acc then 1 else 0), (if acc then 0 else 1))]
   return m
--- up to 4 characters: three labels fire, each only in scans refused later (item 757: `content: the
+-- up to 4 characters: two labels fire, each only in scans refused later (item 757: `content: the
 -- key's side` 16 / 15 / 27 / 15; item 759 pays the body over a line break: 8 / 6 / 10 / 8;
--- item 761 the body on an implicit value's line: 4 / 3 / 5 / 4, all `-⏎a:`'s)
+-- item 761 the body on an implicit value's line: 4 / 3 / 5 / 4; item 765 the body at the top
+-- sequence level's column: none left)
 #guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] ==
-  [("flow open: under the floor or behind a tab", 0, 46), ("content: property or alias", 0, 15),
-   ("content: the key's side", 0, 4)]
+  [("flow open: under the floor or behind a tab", 0, 46), ("content: property or alias", 0, 15)]
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] ==
-  [("flow open: under the floor or behind a tab", 0, 31), ("content: the key's side", 0, 3)]
-#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == [("content: the key's side", 0, 5)]
-#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] ==
-  [("content: property or alias", 0, 94), ("content: the key's side", 0, 4)]
+  [("flow open: under the floor or behind a tab", 0, 31)]
+#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == []
+#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == [("content: property or alias", 0, 94)]
 -- one row per later-refusal label, with the step that refuses it: the walk stops before the scanner does
 #guard [(":\n[", "flow open: under the floor or behind a tab"),
   (":\n&a", "content: property or alias"), (": a\n[", "flow open: behind a finished node"),
@@ -39045,7 +39062,9 @@ def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
 #guard (stopsAll "a\na:").isEmpty && !(scan "a\na:").toOption.isSome
 -- item 761: … nor does a body on an implicit value's line (`colonKey_of_valueLine`)
 #guard [": a:", "k: v: w", "k: v : w", "a:\n  b: c: d"].all fun r => (stopsAll r).isEmpty && !(scan r).toOption.isSome
-#guard (stopsAll "-\na:").contains "content: the key's side"
+-- item 765: … nor a body at the top sequence level's column (`colonKey_of_seqColumn`)
+#guard ["-\na:", "- a\nb:", "- - a\n  b: c", "\uFEFF-\na:"].all fun r =>
+  (stopsAll r).isEmpty && !(scan r).toOption.isSome
 end P757
 
 namespace P702
