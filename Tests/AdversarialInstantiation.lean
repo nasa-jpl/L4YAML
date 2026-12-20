@@ -37020,8 +37020,7 @@ def clearB (sc s_prep s' : ScannerState) (c : Char) : Bool :=
     (sc.col == 0 || s_prep.col + sc.offset != sc.col + s_prep.offset) && noTabB s_prep &&
     ((topB s_prep || seqTopB s_prep) ||
       ((sc.offset == 0 || !P269.nodeLastB sc) && (sc.col != 0 || sc.allowDirectives) &&
-        decide (s_prep.currentIndent < (s_prep.col : Int)) &&
-        decide (L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ s_prep.col)))
+        decide (s_prep.currentIndent < (s_prep.col : Int))))
 /-- **`KeyOwed` refuted off the states**: on `clearB`, the key's step owes nothing. -/
 lemma clear_sound {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
@@ -37035,7 +37034,7 @@ lemma clear_sound {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     · rw [prop_iff.mp hpl] at hb; cases hb
   exact not_keyOwed h_pre ⟨h1, h2, h3⟩ h_np hl (.inl hw) (noTab_sound ht)
     (hr.imp (fun h => h.imp top_of seqTop_iff.mpr)
-      fun ⟨⟨⟨hf, hs⟩, hr⟩, hm⟩ => ⟨hf.imp id P269.not_nodeLast_of, hs, hr, hm⟩) (fun _ => hw)
+      fun ⟨⟨hf, hs⟩, hr⟩ => ⟨hf.imp id P269.not_nodeLast_of, hs, hr⟩) (fun _ => hw)
 /-- The key's state behind a clear content step, through the adapter: no residue premise. -/
 lemma colonKey_of_clear {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char} (hT : TFrames0 sp sc)
     (h0 : sc.flowLevel = 0) (hp : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
@@ -37259,8 +37258,7 @@ def compactClearB (sc s_prep s' : ScannerState) (c : Char) : Bool :=
     !sc.allowDirectives && P165.entryLastB sc && decide (s_prep.line ≤ sc.line) && noRunTabB sc s_prep &&
     !P278.topB s_prep && P278.noTabB s_prep &&
     (sc.offset == 0 || !P269.nodeLastB sc) && (sc.col != 0 || sc.allowDirectives) &&
-    decide (s_prep.currentIndent < (s_prep.col : Int)) &&
-    decide (L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ s_prep.col) && !P278.seqTopB s_prep
+    decide (s_prep.currentIndent < (s_prep.col : Int)) && !P278.seqTopB s_prep
 lemma not_top_of {s : ScannerState} (h : P278.topB s = false) :
     ¬ ∃ ks, levelsOf s = FrameLevel.map s.col :: ks := by
   rintro ⟨ks, hk⟩
@@ -37273,10 +37271,10 @@ lemma compactClear_sound {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (h : compactClearB sc s_prep s' c = true) : ¬ KeyOwed sp sc s_prep s' c := by
   simp only [compactClearB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
     Bool.not_eq_true', decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, hl⟩, hd⟩, he⟩, hln⟩, hrt⟩, htop⟩, ht⟩, hf⟩, hs⟩, hr⟩, hm⟩, hst⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, hl⟩, hd⟩, he⟩, hln⟩, hrt⟩, htop⟩, ht⟩, hf⟩, hs⟩, hr⟩, hst⟩ := h
   exact not_keyOwed h_pre ⟨h1, h2, h3⟩ (fun hc => hc.elim (fun h => absurd h h4) (fun h => absurd h h5)) hl
     (.inr ⟨hd, P165.entryLast_iff_B.mpr he, hln, noRunTab_sound hrt, not_top_of htop⟩) (P278.noTab_sound ht)
-    (.inr ⟨hf.imp id P269.not_nodeLast_of, hs, hr, hm⟩)
+    (.inr ⟨hf.imp id P269.not_nodeLast_of, hs, hr⟩)
     (fun h => by rw [P278.seqTop_iff.mp h] at hst; cases hst)
 /-- The compact key's state through the adapter: no residue premise. -/
 lemma colonKey_of_compactClear {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
@@ -37500,8 +37498,7 @@ def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
   if decide (p.currentIndent < (p.col : Int)) then
     (sc.offset == 0 || !P269.nodeLastB sc) &&
       ((c != '&' && c != '!' && c != '*') || !P281.propLastB sc || propMoreB sc c) &&
-      P278.noTabB p &&
-      decide (L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ p.col)
+      P278.noTabB p
   else
     !sc.allowDirectives && (realLastB sc || crossedPropB p) && c != '&' && c != '!' &&
       p.indents.any fun e => e.column == (p.col : Int)
@@ -37513,7 +37510,8 @@ lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
   · rename_i hr
     simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
       Bool.not_eq_true', decide_eq_true_eq] at h hr
-    obtain ⟨⟨⟨hf, h1⟩, ht⟩, hm⟩ := h
+    obtain ⟨⟨hf, h1⟩, ht⟩ := h
+    have hm := floor_of_right hp hr
     rintro (⟨-, ⟨_, _, _, _, _, h_off, h_last⟩ | hu | ⟨hc, ⟨t, ht', hv⟩, hm'⟩⟩ | ⟨hl, -⟩)
     · rcases hf with hf | hf
       · omega
