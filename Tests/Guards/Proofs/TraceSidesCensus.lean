@@ -50,11 +50,14 @@ lemma traceAll_of_sides
 /-- `SideCloseLine` at every input (item 793): the base close lands one column right of its `]` / `}`. -/
 lemma closeLine_all : SideAll SideCloseLine := fun input _ _ _ => sideCloseLine input
 
+/-- `SideDirective` at every input (item 797): the `%` step lands right of column 0. -/
+lemma directive_all : SideAll SideDirective := fun input _ _ _ => sideDirective input
+
 /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/
-def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all)]
+def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("directive", ``directive_all)]
 
 def expectedSides : String :=
-  "sides=11 paid=1 open=10 [directive,content,indicator,colon,key,keyStay,ahead,flowOpen,closeLine,closeKey,closeAhead]"
+  "sides=11 paid=2 open=9 [directive,content,indicator,colon,key,keyStay,ahead,flowOpen,closeLine,closeKey,closeAhead]"
 
 run_cmd do
   let env ← getEnv
