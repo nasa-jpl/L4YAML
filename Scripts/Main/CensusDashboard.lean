@@ -140,7 +140,7 @@ def run (args : List String) : IO UInt32 := do
     return 0
   out := out.push s!"# Census dashboard — tree `{← shortHead root}`"
   out := out.push ""
-  let context ← mandate root
+  let context := headline pins ++ (← mandate root)
   out := out ++ context
   out := out.push s!"pins read: {pins.size} ({(pins.map (·.census)).toList.eraseDups.length} censuses)"
   out := out.push ""
