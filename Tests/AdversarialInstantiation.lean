@@ -38106,7 +38106,11 @@ the landing off the park's line and right of the top level. -/
 def ksClearB (s : ScannerState) : Bool :=
   let p := P205.prepS s
   flowOpenClearB s p && (s.col != 0 || s.allowDirectives) &&
-    (s.col == 0 || p.col + s.offset != s.col + p.offset) && decide (p.currentIndent < (p.col : Int))
+    (s.col == 0 || p.col + s.offset != s.col + p.offset ||
+      -- item 749: the compact key's line behind a `-` / `?` (`CompactGuard` refuted)
+      (!s.allowDirectives && P165.entryLastB s && decide (p.line ≤ s.line) && P285.noRunTabB s p &&
+        !P278.topB p)) &&
+    decide (p.currentIndent < (p.col : Int))
 
 /-- What `FramesColonGap.flowOpen` asks to be refuted at a base open. -/
 def OpenObl (input : String) (sc : ScannerState) : Prop :=
@@ -38146,17 +38150,24 @@ lemma ksClear_sound {input : String} {s p : ScannerState} {c : Char}
   have ht := ho.1.2
   have h_in := L4YAML.Proofs.TabIndentBridge.preprocess_input hp
   have h_pk := L4YAML.Proofs.StreamAccum.preprocess_some_peek hp
-  rintro (hd | (hk | ⟨_, h_corr, hz, h_nd⟩ | ⟨hw, -⟩ | ⟨hpr, -⟩) | ⟨hle, -⟩)
+  rintro (hd | (hk | ⟨_, h_corr, hz, h_nd⟩ | ⟨hw, hcg⟩ | ⟨hpr, -⟩) | ⟨hle, -⟩)
   · exact h_res (.inl hd)
   · exact h_of hk
   · rcases hl with hl | hl
     · exact hl (by rw [← h_corr.col_eq]; exact hz)
     · rw [hl] at h_nd; cases h_nd
-  · rcases hw.offsets h_in with ⟨h1, h2⟩ | -
-    · rcases hs with h3 | h3
+  · rcases hs with (h3 | h3) | h3
+    · rcases hw.offsets h_in with ⟨h1, h2⟩ | -
       · exact h1 h3
+      · exact P278.noTab_sound ht (hw.tab (.inl h3) h_in)
+    · rcases hw.offsets h_in with ⟨h1, h2⟩ | -
       · exact h3 h2
-    · exact P278.noTab_sound ht (hw.tab hs h_in)
+      · exact P278.noTab_sound ht (hw.tab (.inr h3) h_in)
+    · simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at h3
+      obtain ⟨⟨⟨⟨hd, he⟩, hln⟩, hrt⟩, htop⟩ := h3
+      rcases hcg hd (P165.entryLast_iff_B.mpr he) (P285.not_top_of htop) with h | h
+      · omega
+      · exact P285.noRunTab_sound hrt h
   · rw [h_pk] at hpr
     rcases hc with rfl | rfl <;> simp at hpr
   · omega
@@ -38421,7 +38432,8 @@ def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P1
 -- item 725: the scalar key behind a property run is `propColonKey_of_content`'s off `PropAhead`: all 5 clear
 -- item 729: the first `-` at its key's column opens the sequence level (`seqAt_of_frames0`): all 4 clear
 -- item 737: a property park closes on an empty node at a `-` / `:` at its level's column: 2 clear
-def g1 : Bool := corpus == [("clear", 622), ("flow: the base close", 1),
+-- item 749: the compact flow key behind a `-` / `?` is `flowKeyOn_open`'s off `CompactGuard`: 1 clears
+def g1 : Bool := corpus == [("clear", 623),
   ("content: under the floor or behind a tab", 2),
   ("content: at or left of the top level", 1), ("content: property or alias", 1)]
 def clearB (r : String) : Bool := walk ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
@@ -38444,7 +38456,7 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "---\n: a" && clearB "--- a\n---\n: b" &&
   clearB "?\n: " && clearB "a:\n  -\n: b" &&
   clearB "?\n:\n: a" &&
-  clearB "[a]" && clearB "a: [b]" && stop "- [a]: b" == "flow: the base close" &&
+  clearB "[a]" && clearB "a: [b]" && clearB "- [a]: b" &&
   clearB "&x a" && clearB "&x !t a" && stop "&a\n*a" == "content: property or alias" &&
   clearB "%YAML 1.2\n---\na" && clearB "%TAG !e! x\n--- !e!a b\n...\n%YAML 1.2\n---\nc"
 #guard g1 && g2
@@ -38612,7 +38624,7 @@ def clear : List Bool := rows.map P287.clearB
 a compact key on a `-` / `?` park's line (the `:` behind the close is an inherited key's). -/
 def rows719 : List String := ["a: [b]\nc: d", "- [a]\n- {b: c}", "a:\n  [b]: c", "- [a]: b", "? [a]: b"]
 #guard rows719.all (fun r => (scan r).toOption.isSome) &&
-  rows719.map P287.stop == ["clear", "clear", "clear", "flow: the base close", "flow: the base close"] &&
+  rows719.map P287.stop == ["clear", "clear", "clear", "clear", "clear"] &&
   !(scan "a: [b]: c").toOption.isSome
 /-- **`[a]: b`**: the gap inhabited through a base collection read as a key, and the scan's events a trace. -/
 lemma traceFlowKey (tokens : Array (Positioned YamlToken)) (h : scan "[a]: b" = .ok tokens) :
@@ -38885,14 +38897,14 @@ def stops : List (String × String × Bool) :=
       let l := P287.firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
       if l == "clear" then none else some (r, l, parses r)
     else none
+-- item 749: `- [a]: b` clears (the walk's `ksClearB` reads `CompactGuard`)
 #guard stops ==
-  [("- [a]: b", "flow: the base close", true),
-   ("!a!\tb", "content: under the floor or behind a tab", false),
+  [("!a!\tb", "content: under the floor or behind a tab", false),
    ("a: &x\nb: *x", "content: at or left of the top level", true),
    ("&a\tb", "content: under the floor or behind a tab", true),
    ("&a\n*a", "content: property or alias", false)]
--- 3 of the 5 are in the parser's language
-#guard (stops.filter (·.2.2)).length == 3
+-- 2 of the 4 are in the parser's language
+#guard (stops.filter (·.2.2)).length == 2
 -- the two the item pays, and rows of mine: the park closes at a `-`, a `?` and a `:` at its level
 #guard ["- &a\n- *a", "? &a\n: *a", "- &a\n- b", "- &a !t\n- b", "? &a\n? b", "- - &a\n  - b", "a:\n- &x\n- b",
   "? &a\n: b\n? c"].all P287.clearB
@@ -38933,6 +38945,10 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
 #guard P287.stop "?\n: :" == "colon: self-saved behind a separator"
 -- item 747: a key on a later line under a pending `?` (`KeyKept`)
 #guard ["?\n a:", "?\n ::", "?\n a: b\n: c", "- ?\n   a: b\n  : c", "? a\n: b"].all P287.clearB
+-- item 749: the compact flow key on a `-` / `?` park's line; still stopping: the bracket at column 0
+-- under a `:` park's floor
+#guard ["- [a]: b", "? [a]: b", "- []:", "- [a]: b\n- c", "- {a: b}: c\n  d: e", "- - [a]: b"].all P287.clearB
+#guard P287.stop ":\n[]:" == "flow open: under the floor or behind a tab"
 #guard ["?\n a:\n b:", "? a: b\n  c: d"].all P287.clearB
 -- refused by the parser, so outside the walk's claim: `? a⏎ b: c`, `? - a⏎  b: c`
 #guard !P737.parses "? a\n b: c" && !P737.parses "? - a\n  b: c"
