@@ -63027,6 +63027,37 @@ What the refutations taught: the bare `:` is the larger half of the class, not t
 
 **NEXT —** the scanner's side of `KeyTab`: a state two steps behind the seed (the word's plain scalar, then its `:`), refused for its tab at the landing, on an input without a carriage return, reads `P768.KeyTab`.  State it over the three states (`P768.Bridge2`, as `P752.Bridge3`) with the text between the seed's stop and the `:` read as letters and digits, and instantiate it on item 758's 45 inputs, the roster row `k:⏎⇥- a` and `keyInputs` before the proof.  It needs the `:` step behind a saved key (item 766's `step_value` is stated at any state; its `value` is at the seed) and the indentation behind it (the key's column, pushed by `scanValuePrepare` from the saved key); price each by proving it.  Still open after it for `P711.ScansAtTab .land`: the `-` and `:` that are not the stream's first, the plain scalar at stream level (191), `---` (3), the carriage return.
 
+### Item 769 (2026-12-20)
+
+**The property at an open level's column behind a real token PAID off the scanner's dangling node (`finishedLast_of_stayProp`, `danglingPark_of_dispatch_stayRun`, `contentPark_of_dangling`; `FinishedLast`, `StayRun`, `StayBody`; `ContentStayResidue`'s property side is the property behind a property; `ContentOwed`'s right side is off `StayBody`): `a: b⏎&x c: d`, the later entry's key under its property, goes end to end.  The seventh owed shape of item 753 (`:⏎! :`) is paid.**
+
+**The mandate.**  Item 767's NEXT (2): "`content: property or alias` in refused scans (`:⏎&a`)."  The owner chose (a) of item 767 after this item began; (a) is the next item (NEXT below).  Departure: the stop is not a later refusal's alone.  The same side stops accepted input — a later mapping key under a property (`a: b⏎&x c: d`) — so the item pays the shape, not a refusal.
+
+**Predictions.**  P1: `ContentStayResidue`'s `c = '&' ∨ c = '!'` side is not a refutation owed but a shape: the scanner accepts `a: b⏎&x c: d`.  P2: the scanner reads the property as §9.2's dangling node (`danglingNodePos? ≠ none`) from its own step on, and the body behind it likewise, so both park with no close owed, as `a: b⏎c`'s `c` does (item 705).  P3: no new park: `pendingContent`'s last-token field widened to "a node's last, or a property the scanner reads as dangling".  P4: the key's side needs nothing (`KeyStayResidue`'s property side is `PropLast sc`, a property behind a property).  P5: `content: property or alias` leaves `P757.tally` at the alphabets where every hit is this shape.  P6: dead census +6 to +8.
+
+**What is built.**  `FinishedLast sc := NodeLast sc ∨ (PropLast sc ∧ danglingNodePos? sc ≠ none)`; `pendingContent.h_last`, `OpenFinished`'s last conjunct, `contentPark`'s fourth side, `closeF_guard` / `closeF_open` and `not_keyOwed`'s finished side read it (P3 HELD: no constructor added).  `StayRun s`: the last real token is a property and its run starts at an open level's column (the token array and the indent stack).  `finishedLast_of_stayProp`: a property pushed at an open level's column behind a real token that is no property is `FinishedLast` (`trailingNodeRun?_push_prop`).  `danglingPark_of_dispatch_stayRun`: a body pushed behind a `StayRun` is the scanner's dangling node (`trailingNodeRun?_push_body_onProp`).  `contentPark_of_dangling`: `contentStay_of_frames0`'s construction, factored on the dangling reading; the property's gate is `NextIsSep`'s.  `contentStay_of_frames0` takes the property behind `RealLast`; `ContentStayResidue`'s property side is `(c = '&' ∨ c = '!') ∧ ¬ RealLast sc`.  `StayBody sc s_prep c := StayRun s_prep ∧ c ≠ '&' ∧ c ≠ '!' ∧ sc.allowDirectives = false`; `contentOwed_of_frames0` parks it; `ContentOwed`'s right side is `ContentResidue ∧ ¬ StayBody`.  `not_propLast_dispatchBlock`, `not_finishedLast_dispatchBlock`.  No scanner change.
+
+**Rule 8.**  `FinishedLast`, `StayRun` and `StayBody` read the token array, the indent stack, `allowDirectives` and the scanner's own `danglingNodePos?`.  No index.
+
+**The reading.**  `a: b⏎&x c: d`, `a: b⏎!t c: d`, `:⏎! :`, `:⏎!a b: c`, `a:⏎- b⏎&x c: d`, `a: b⏎&x : d`, `- a: b⏎  &x c: d`, `a: b⏎&x 'c': d`, `&a a: b⏎&c c: d`, `a:⏎  b: c⏎&x d: e`, `a: b⏎&x c: d⏎!t e: f`: parsed, clear.  The key's side needed no edit (P4 HELD).  Refused by the scanner, the walk passing: `a: b⏎&x⏎c: d`, `a: b⏎&x c`, `a: b⏎&x`, `:⏎&a`, `: a⏎!`, `a: b⏎&x *y : d`.  `P757.tally`, length 4, `content: property or alias`: 15 → 0 at the first alphabet, 94 → 24 at the fourth; the 24 are two tags on two lines with no level open (`!⏎!`) — P5 HELD at the first, not at the fourth.  Item 753's seven owed shapes are six.  `P725.rows`: `a: b⏎&x c: d` and `&x a: b⏎!t c: d` clear.  `P287.g1` 624.  Still stopping, accepted: the second property (`a: b⏎&x !t c: d`: the park behind `&x` is a finished one, and `StayRun` asks the run's start where a third token moves it), the flow key behind the property (`a: b⏎&x [c]: d`), the property behind a property on an earlier line (`a: &x⏎&y b: c`).
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | a shape, not a refutation | HELD |
+| P2 | the scanner's dangling node, at both steps | HELD |
+| P3 | no new park | HELD |
+| P4 | the key's side needs nothing | HELD |
+| P5 | the label leaves the tally | HELD at one alphabet; REFUTED at the fourth (`!⏎!`, 24) |
+| P6 | dead census +6 to +8 | HELD (+8) |
+
+**Gates.**  GATES_PLACEHOLDER
+
+**Not done.**  The second property of a run at an open level's column; the flow key behind it; the property behind a property on an earlier line; `!⏎!`.  `flow open: under the floor` (item 767's (a)); the two `behind a finished node` stops; the 18; the other five owed shapes.  No statement over all inputs.
+
+**NEXT — item 767's (a), the owner's choice.**  (1) The scanner lemma first: behind a base close whose open stood under the park's floor, a step that succeeds is the `:` on the close's line (`scanNextToken_checkFlowValueIndent` and `validateFlowClose` read backwards), instantiated before its proof.  (2) Then the fold's third mode ("key only"): `FlowKeyOn` alone rides the collection.  (3) The second property at an open level's column.
+
 ### Item 770 (2026-12-20)
 
 **The scanner's side of item 768's `KeyTab` PROVED (`P770.bridge`, `outside`): a tab landing two steps behind the seed (a word of letters and digits, then its `:`), without a carriage return, is outside `ExactSurfaceLanguage`.  `P711.ScansAtTab .land` is NOT closed.  Test file, `DOCS.md` and one declared gap (769, another branch); no library edit.**
