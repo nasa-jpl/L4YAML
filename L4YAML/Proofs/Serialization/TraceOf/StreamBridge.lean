@@ -11739,6 +11739,319 @@ lemma scan_trace_of_gap (input : String) (tokens : Array (Positioned YamlToken))
   exact scanLoop_trace_of_gap g _ _ tokens (scanSeed_dirInv input).1 (scanSeed_dirInv input).2
     (fun _ => ⟨h_d0, g.seed⟩) (fun h1 => by omega) h'
 
+/-- The state the dispatch below the structural one runs on. -/
+abbrev adOf (s : ScannerState) : ScannerState :=
+  if s.allowDirectives then { s with allowDirectives := false, documentEverStarted := true } else s
+
+/-- The dispatch reached the block indicators: no structural step, no flow indicator. -/
+@[expose] def BlockGate (s_prep : ScannerState) (c : Char) : Prop :=
+  scanNextToken_dispatchStructural s_prep c = .ok none ∧
+    scanNextToken_dispatchFlowIndicators (adOf s_prep) c = .ok none
+
+/-- The structural dispatch reached the `%`: no document marker at the cursor. -/
+@[expose] def DirectiveGate (s_prep : ScannerState) : Prop :=
+  atDocumentStart s_prep = false ∧ atDocumentEnd s_prep = false
+
+/-- No structural step at a line's start: no document marker there. -/
+lemma structural_none_boundary {p : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchStructural p c = .ok none) (hcol : p.col = 0) :
+    atDocumentBoundary p = false := by
+  unfold scanNextToken_dispatchStructural at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  repeat' split at h
+  all_goals first
+    | cases h
+    | skip
+  all_goals simp_all [atDocumentBoundary]
+
+/-- The `%` at a line's start off a document marker is the structural dispatch's. -/
+lemma structural_of_directive {p s' : ScannerState} (hcol : p.col = 0) (hg : DirectiveGate p)
+    (h : scanDirective p = .ok s') : scanNextToken_dispatchStructural p '%' ≠ .ok none := by
+  intro hn
+  unfold scanNextToken_dispatchStructural at hn
+  simp only [bind, Except.bind, pure, Except.pure, hcol, hg.1, hg.2, h] at hn
+  repeat' split at hn
+  all_goals first
+    | (rename_i hx; exact hx (by decide))
+    | cases hn
+
+/-- **The kind of a step** (item 788): a `%` directive, a document marker, a flow indicator, a block
+indicator or content; the scanner's own dispatch order. -/
+lemma step_kind {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s')) :
+    ∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧
+      ((c = '%' ∧ s_prep.col = 0 ∧ DirectiveGate s_prep ∧ scanDirective s_prep = .ok s') ∨
+        MarkerStep s_prep s' ∨
+        (s_prep.directivesPresent = false ∧
+          scanNextToken_dispatchFlowIndicators (adOf s_prep) c = .ok (some s')) ∨
+        (BlockGate s_prep c ∧ IndicatorStep s_prep s' c) ∨
+        (BlockGate s_prep c ∧ scanNextToken_dispatchBlockIndicators (adOf s_prep) c = .ok none ∧
+          ContentStep s_prep s' c)) := by
+  unfold scanNextToken at h_ok
+  simp only [bind, Except.bind, pure, Except.pure] at h_ok
+  cases hp : scanNextToken_preprocess sc with
+  | error e => simp [hp] at h_ok
+  | ok o =>
+  cases o with
+  | none => simp [hp] at h_ok
+  | some pc =>
+  obtain ⟨p, c⟩ := pc
+  refine ⟨p, c, rfl, ?_⟩
+  simp only [hp] at h_ok
+  cases h1 : scanNextToken_checkDanglingNode sc p with
+  | error e => simp [h1] at h_ok
+  | ok _ =>
+  simp only [h1] at h_ok
+  cases h2 : scanNextToken_checkFlowValueIndent sc p with
+  | error e => simp [h2] at h_ok
+  | ok _ =>
+  simp only [h2] at h_ok
+  cases h3 : scanNextToken_dispatchStructural p c with
+  | error e => simp [h3] at h_ok
+  | ok o =>
+  cases o with
+  | some t =>
+    simp only [h3, Except.ok.injEq, Option.some.injEq] at h_ok
+    subst h_ok
+    unfold scanNextToken_dispatchStructural at h3
+    simp only [bind, Except.bind, pure, Except.pure] at h3
+    repeat' split at h3
+    all_goals first
+      | cases h3
+      | skip
+    · rename_i hs
+      simp only [Bool.and_eq_true, beq_iff_eq] at hs
+      exact .inr (.inl (.inl ⟨hs.2, rfl⟩))
+    · rename_i he _ heq
+      simp only [Bool.and_eq_true, beq_iff_eq] at he
+      exact .inr (.inl (.inr ⟨he.2, heq⟩))
+    · rename_i hs he hc _ heq
+      simp only [Bool.and_eq_true, beq_iff_eq] at hc
+      refine .inl ⟨hc.1, hc.2, ⟨?_, ?_⟩, heq⟩
+      · simpa [hc.2] using hs
+      · simpa [hc.2] using he
+  | none =>
+  simp only [h3] at h_ok
+  cases h4 : scanNextToken_checkNoPendingDirectives p with
+  | error e => simp [h4] at h_ok
+  | ok _ =>
+  have hd : p.directivesPresent = false := by
+    unfold scanNextToken_checkNoPendingDirectives at h4
+    split at h4
+    · cases h4
+    · rename_i hn; simpa using hn
+  simp only [h4] at h_ok
+  cases h5 : scanNextToken_checkBareDocument p with
+  | error e => simp [h5] at h_ok
+  | ok _ =>
+  simp only [h5] at h_ok
+  cases h6 : scanNextToken_dispatchFlowIndicators (adOf p) c with
+  | error e => simp [h6] at h_ok
+  | ok o =>
+  cases o with
+  | some t =>
+    simp only [h6, Except.ok.injEq, Option.some.injEq] at h_ok
+    subst h_ok
+    exact .inr (.inr (.inl ⟨hd, rfl⟩))
+  | none =>
+  simp only [h6] at h_ok
+  cases h7 : scanNextToken_dispatchBlockIndicators (adOf p) c with
+  | error e => simp [h7] at h_ok
+  | ok o =>
+  cases o with
+  | some t =>
+    simp only [h7, Except.ok.injEq, Option.some.injEq] at h_ok
+    subst h_ok
+    exact .inr (.inr (.inr (.inl ⟨⟨h3, h6⟩, hd, h7⟩)))
+  | none =>
+  simp only [h7] at h_ok
+  cases h8 : scanNextToken_checkAdjacentValue (adOf p) c with
+  | error e => simp [h8] at h_ok
+  | ok _ =>
+  simp only [h8] at h_ok
+  cases h9 : scanNextToken_dispatchContent (adOf p) c with
+  | error e => simp [h9] at h_ok
+  | ok t =>
+  simp only [h9, Except.ok.injEq, Option.some.injEq] at h_ok
+  subst h_ok
+  refine .inr (.inr (.inr (.inr ⟨⟨h3, h6⟩, rfl, hd, fun h0 => ?_, h9⟩)))
+  have hcol : p.col = 0 := by
+    split at h0 <;> exact h0
+  have hb := structural_none_boundary h3 hcol
+  split
+  · simpa [atDocumentBoundary, atDocumentStart, atDocumentEnd, ScannerState.peekAt?] using hb
+  · exact hb
+
+/-- A block indicator's step reads `-`, `?` or `:`. -/
+lemma IndicatorStep.char {s_prep s' : ScannerState} {c : Char} (h : IndicatorStep s_prep s' c) :
+    c = '-' ∨ c = '?' ∨ c = ':' := by
+  have h := h.2
+  unfold scanNextToken_dispatchBlockIndicators at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  repeat' split at h
+  all_goals first
+    | cases h
+    | skip
+  all_goals simp_all
+
+/-- A base step that stays at depth 0 is no flow indicator's. -/
+lemma not_flow_of_block {s s' : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchFlowIndicators s c = .ok (some s')) (h0 : s.flowLevel = 0) :
+    1 ≤ s'.flowLevel := by
+  have hc := flow_dispatch_bracket h h0
+  unfold scanNextToken_dispatchFlowIndicators at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · cases h
+  · rcases hc with rfl | rfl
+    · simp only [beq_self_eq_true, ite_true, Except.ok.injEq, Option.some.injEq] at h
+      rw [← h, L4YAML.Proofs.ScannerContracts.scanFlowSequenceStart_flowLevel]; omega
+    · simp at h
+      rw [← h, L4YAML.Proofs.ScannerContracts.scanFlowMappingStart_flowLevel]; omega
+
+/-- **The key's open on a side** (item 788): a base open that owed the key's state, and the steps
+inside its collection.  `FramesColonGap`'s `KS`, off the scan's path. -/
+inductive KeyOpenPath (input : String) : ScannerState → Prop where
+  | opened {sc s' s_prep c} : ScanPrefix input sc → scanNextToken sc = .ok (some s') →
+      sc.flowLevel = 0 → 1 ≤ s'.flowLevel → scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+      (sc.directivesPresent = true ∨ FlowKeyResidue ⟨input.toList, 0⟩ sc s_prep) → KeyOpenPath input s'
+  | step {sc s'} : KeyOpenPath input sc → scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel →
+      1 ≤ s'.flowLevel → KeyOpenPath input s'
+
+/-- A base step off the frames' state, on the scan's path: what every base side reads. -/
+@[expose] def BaseStep (input : String) (sc s' : ScannerState) : Prop :=
+  scanNextToken sc = .ok (some s') ∧ sc.flowLevel = 0 ∧ ScanPrefix input sc ∧
+    Depth0 ⟨input.toList, 0⟩ sc ∧ TFrames0 ⟨input.toList, 0⟩ sc ∧ PropColonKey ⟨input.toList, 0⟩ sc
+
+/-- A base close on the scan's path: what every close side reads. -/
+@[expose] def CloseStep (input : String) (sc s' : ScannerState) : Prop :=
+  scanNextToken sc = .ok (some s') ∧ 1 ≤ sc.flowLevel ∧ s'.flowLevel = 0 ∧ ScanPrefix input sc ∧
+    Depth0 ⟨input.toList, 0⟩ s'
+
+/-! ### The sides of `FramesColonGap`, one statement each (item 788) -/
+
+/-- The `%` step lands off a closed line start. -/
+@[expose] def SideDirective (input : String) : Prop :=
+  ∀ sc s' s_prep, BaseStep input sc s' → s'.flowLevel = 0 →
+    scanNextToken_preprocess sc = .ok (some (s_prep, '%')) → s_prep.col = 0 → DirectiveGate s_prep →
+    scanDirective s_prep = .ok s' → ¬ (s'.col = 0 ∧ s'.simpleKeyAllowed = false)
+
+/-- No content step is `ContentOwed`. -/
+@[expose] def SideContent (input : String) : Prop :=
+  ∀ sc s' s_prep c, BaseStep input sc s' → s'.flowLevel = 0 →
+    scanNextToken_preprocess sc = .ok (some (s_prep, c)) → BlockGate s_prep c →
+    scanNextToken_dispatchBlockIndicators (adOf s_prep) c = .ok none → ContentStep s_prep s' c →
+    ¬ ContentOwed ⟨input.toList, 0⟩ sc s_prep c
+
+/-- No `-` / `?` step is `IndicatorOwed`. -/
+@[expose] def SideIndicator (input : String) : Prop :=
+  ∀ sc s' s_prep c, BaseStep input sc s' → s'.flowLevel = 0 →
+    scanNextToken_preprocess sc = .ok (some (s_prep, c)) → BlockGate s_prep c →
+    IndicatorStep s_prep s' c → c = '-' ∨ c = '?' → ¬ IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c
+
+/-- No `:` step is `ColonOwed`. -/
+@[expose] def SideColon (input : String) : Prop :=
+  ∀ sc s' s_prep, BaseStep input sc s' → s'.flowLevel = 0 →
+    scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → BlockGate s_prep ':' →
+    IndicatorStep s_prep s' ':' → ¬ ColonOwed ⟨input.toList, 0⟩ sc s_prep
+
+/-- The key's state behind a content step that is `KeyOwed` (and `PropOwed` behind a property). -/
+@[expose] def SideKey (input : String) : Prop :=
+  ∀ sc s' s_prep c, BaseStep input sc s' → s'.flowLevel = 0 →
+    scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
+    s'.simpleKeyAllowed = false →
+    KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c → (PropLast sc → PropOwed sc s_prep s' c) →
+    PropColonKey ⟨input.toList, 0⟩ s'
+
+/-- The key's state behind a base step that is no content's. -/
+@[expose] def SideKeyStay (input : String) : Prop :=
+  ∀ sc s', BaseStep input sc s' → s'.flowLevel = 0 →
+    (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ ContentStep s_prep s' c) →
+    s'.simpleKeyAllowed = false → PropColonKey ⟨input.toList, 0⟩ s'
+
+/-- `PropAheadFree` behind a base step. -/
+@[expose] def SideAhead (input : String) : Prop :=
+  ∀ sc s', BaseStep input sc s' → s'.flowLevel = 0 →
+    (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
+      c = '&' ∨ c = '!' → KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c) →
+    PropAheadFree ⟨input.toList, 0⟩ s'
+
+/-- No base open is `OpenOwed`. -/
+@[expose] def SideOpen (input : String) : Prop :=
+  ∀ sc s', BaseStep input sc s' → 1 ≤ s'.flowLevel → ¬ OpenOwed ⟨input.toList, 0⟩ sc s'
+
+/-- No base close lands on a closed line start. -/
+@[expose] def SideCloseLine (input : String) : Prop :=
+  ∀ sc s', CloseStep input sc s' → ¬ (s'.col = 0 ∧ s'.simpleKeyAllowed = false)
+
+/-- The key's state behind the base close of a key's open on a side. -/
+@[expose] def SideCloseKey (input : String) : Prop :=
+  ∀ sc s', CloseStep input sc s' → KeyOpenPath input sc → PropColonKey ⟨input.toList, 0⟩ s'
+
+/-- `PropAheadFree` behind a base close. -/
+@[expose] def SideCloseAhead (input : String) : Prop :=
+  ∀ sc s', CloseStep input sc s' → PropAheadFree ⟨input.toList, 0⟩ s'
+
+/-- **The sides of `FramesColonGap`** (item 788): the closed list. -/
+structure TraceSides (input : String) : Prop where
+  directive : SideDirective input
+  content : SideContent input
+  indicator : SideIndicator input
+  colon : SideColon input
+  key : SideKey input
+  keyStay : SideKeyStay input
+  ahead : SideAhead input
+  flowOpen : SideOpen input
+  closeLine : SideCloseLine input
+  closeKey : SideCloseKey input
+  closeAhead : SideCloseAhead input
+
+/-- **The list is closed** (item 788): the sides give `FramesColonGap` at `KR := ScanPrefix input`,
+`KS := KeyOpenPath input`; the step's kind is the scanner's (`step_kind`), the open's `OpenResidue`
+and the two flow transports paid here. -/
+lemma framesColonGap_of_sides {input : String} (S : TraceSides input) :
+    FramesColonGap (ScanPrefix input) (KeyOpenPath input) input where
+  block := fun sc s' h_ok h0 h0' hD hT hK path => by
+    have B : BaseStep input sc s' := ⟨h_ok, h0, path, hD, hT, hK⟩
+    refine ⟨fun hdir hmk hc hi hk => ?_, fun hkk ha => ?_, S.ahead sc s' B h0'⟩
+    · obtain ⟨s_prep, c, hp, hd | hm | hf | hin | hcs⟩ := step_kind h_ok
+      · obtain ⟨rfl, hcol, hg, hsd⟩ := hd
+        exact absurd (hdir _ hp hcol hsd) (S.directive _ _ _ B h0' hp hcol hg hsd)
+      · exact absurd hm (hmk _ _ hp)
+      · have hfl : (adOf s_prep).flowLevel = 0 := by
+          have := L4YAML.Proofs.EmitterScannability.preprocess_preserves_flowLevel _ _ _ hp
+          unfold adOf; split <;> simp_all
+        have := not_flow_of_block hf.2 hfl
+        omega
+      · obtain ⟨hg, hin⟩ := hin
+        rcases hin.char with rfl | rfl | rfl
+        · exact absurd (hi _ _ hp hin (.inl rfl)) (S.indicator _ _ _ _ B h0' hp hg hin (.inl rfl))
+        · exact absurd (hi _ _ hp hin (.inr rfl)) (S.indicator _ _ _ _ B h0' hp hg hin (.inr rfl))
+        · exact absurd (hk _ hp hin) (S.colon _ _ _ B h0' hp hg hin)
+      · obtain ⟨hg, hn, hcs⟩ := hcs
+        exact absurd (hc _ _ hp hcs) (S.content _ _ _ _ B h0' hp hg hn hcs)
+    · by_cases hcs : ∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧
+          ContentStep s_prep s' c
+      · obtain ⟨s_prep, c, hp, hcs⟩ := hcs
+        obtain ⟨h1, h2⟩ := hkk _ _ hp hcs
+        exact S.key _ _ _ _ B h0' hp hcs ha h1 h2
+      · exact S.keyStay _ _ B h0' (fun s_prep c hp h => hcs ⟨s_prep, c, hp, h⟩) ha
+  flowOpen := fun sc s' h_ok h0 h1 hD hT hK path => by
+    have B : BaseStep input sc s' := ⟨h_ok, h0, path, hD, hT, hK⟩
+    refine ⟨fun h => absurd h (S.flowOpen _ _ B h1), ?_, path.step h_ok,
+      fun s_prep c hp hres => .opened path h_ok h0 h1 hp hres⟩
+    rintro (h | h)
+    · exact absurd h (open_no_residue (dirInv_of_prefix path).2 h_ok h0 h1)
+    · exact absurd h (S.flowOpen _ _ B h1)
+  flowStep := fun sc s' h_ok h1 h1' path => ⟨path.step h_ok, fun hk => hk.step h_ok h1 h1'⟩
+  flowClose := fun sc s' h_ok h1 h0' hD path => by
+    have C : CloseStep input sc s' := ⟨h_ok, h1, h0', path, hD⟩
+    exact ⟨fun h => absurd h (S.closeLine _ _ C), S.closeKey _ _ C, S.closeAhead _ _ C⟩
+
+/-- **The trace leg off the sides** (item 788): the sides at an input give `ScanTraceGap` there. -/
+lemma scanTraceGap_of_sides {input : String} (S : TraceSides input) :
+    ∃ B BF, ScanTraceGap B BF input :=
+  ⟨_, _, (framesColonGap_of_sides S).framesKeyGap.framesFlowGap.framesGap.gap⟩
+
 end
 
 end L4YAML.Proofs.Serialization.TraceOf.StreamBridge

@@ -204,7 +204,9 @@ def expectedBill : String :=
 -- them: the `%` step and the `---` behind a directive run off the frames' state.  Awaits the owner's approval.
 -- 2026-12-20 (item 775): Tp 66 → 68, T 51 → 53, shared 44 → 46 — `flowKeyOnly_open`, `flowKeyOnly_fold_step`
 -- (StreamBridge): the key-only flow collection in the fold.  Awaits the owner's approval.
-  "Dp=12 Sp=0 Tp=68 T=53 shared=46 extra=22 capstonesInTp=2"
+-- 2026-12-20 (item 788): Tp 68 → 69, T 53 → 54, shared 46 → 47 — `scanTraceGap_of_sides` (StreamBridge): the
+-- `trace` leaf's closing lemma runs the adapters.  Awaits the owner's approval.
+  "Dp=12 Sp=0 Tp=69 T=54 shared=47 extra=22 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and
