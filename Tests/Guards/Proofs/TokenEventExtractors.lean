@@ -24,7 +24,7 @@ The seam is the `%TAG` handle rule:
 * `tokEvents` declares every `%TAG` handle that is not a builtin
   (`¬ BuiltinTagHandle h`), immediately, and begins the document at the first
   directive;
-* `tokenEvents` declares only `isNamedHandle` handles (`!word!`) and flushes
+* `tokenEvents` declared only `isNamedHandle` handles (`!word!`) — every handle now — and flushes
   them at the `---`, never if no `---` follows.
 
 The **parser** registers every `%TAG` handle `prepareDocumentState` sees
@@ -104,13 +104,15 @@ def tsD' : Array (Positioned YamlToken) :=
 def tsE : Array (Positioned YamlToken) :=
   #[mk .streamStart, mk (.tagDirective "!a_b!" "p"), mk .documentStart, mk (.tag "!a_b!" "x"), mk .streamEnd]
 
-/- On A, D, E the parser and the retired checkTokenState accept and `checkFrom {} (tokenEvents ts)`
-rejects: `TokenStateOk ts ↔ checkFrom {} (tokenEvents ts) = true` is false on token
-arrays.  Capstone 7.7 via S5. -/
+/- On D the parser and the retired checkTokenState accept and `checkFrom {} (tokenEvents ts)`
+rejects (the handle is still pending at its use: no `---`): `TokenStateOk ts ↔
+checkFrom {} (tokenEvents ts) = true` is false on token arrays.  On A and E it rejected too until
+`tokenEvents` declared every `%TAG` handle (not only `isNamedHandle` ones); now it accepts with the
+parser.  Capstone 7.7 via S5. -/
 #guard
-    (parserOk tsA && !checkFrom {} (ev₂ tsA)) = true ∧
+    (parserOk tsA && checkFrom {} (ev₂ tsA)) = true ∧
     (parserOk tsD && !checkFrom {} (ev₂ tsD)) = true ∧
-    (parserOk tsE && !checkFrom {} (ev₂ tsE)) = true
+    (parserOk tsE && checkFrom {} (ev₂ tsE)) = true
 
 /- On D' both accept but `tokEvents` has begun a document before
 declaring the handle while `tokenEvents` flushes the pending handle at the end of input
@@ -148,17 +150,15 @@ def agreeing : List String :=
 #guard
     agreeing.all (fun s => (scanFiltered s).isOk && (checkFrom {} (ev₂ (scanOr s)) == parserOk (scanOr s))) = true
 
-/- YAML §6.8.2 forbids repeated declarations of one handle in a document.
-The serialization trace still satisfies its narrower anchor/use requirements;
-directive validity is an independent surface requirement, now enforced by the
-parser and the token-grammar premise of completeness. Keep this disagreement
-visible instead of broadening the serialization predicate's advertised scope. -/
+/- YAML §6.8.2 forbids repeated declarations of one handle in a document.  The serialization
+predicate refuses the second `declareTag` of a handle in one document (`TagHandleDeclared`), with
+the parser and the token grammar: the three verdicts agree here. -/
 def duplicateTag : String :=
   "%TAG !t! tag:x,2000:\n%TAG !t! tag:y,2000:\n--- !t!a b"
 
 #guard (scanFiltered duplicateTag).isOk &&
   !parserOk (scanOr duplicateTag) &&
-  checkFrom {} (ev₂ (scanOr duplicateTag)) &&
+  !checkFrom {} (ev₂ (scanOr duplicateTag)) &&
   !L4YAML.Proofs.TokenGrammar.checkTokenGrammar (scanOr duplicateTag)
 
 

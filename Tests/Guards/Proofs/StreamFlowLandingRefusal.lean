@@ -209,22 +209,26 @@ collection as a fresh bare document on a stream that has already finished one.
 It is the same reading row 19's 1c deletes, and the guard takes the half of its
 domain the scanner has already refused out of it. -/
 
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 /-- The route itself. -/
 example {sp_start sp_mid sp_br : SurfPos}
     (h_stream : SLYamlStream sp_start sp_mid)
-    (h_sep : SSeparateLines 0 sp_mid sp_br) :
+    (h_sep : SSeparateLines 0 sp_mid sp_br)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_mid e) :
     ∀ sp_ne sp_m, SFlowContent 0 .flowOut sp_br sp_ne →
-      SSLComments sp_ne sp_m → SLYamlStream sp_start sp_m :=
-  topLevelFlowResumeSep h_stream h_sep
+      SSLComments sp_ne sp_m → DocStream dF sp_start sp_m :=
+  (topLevelFlowResumeSep h_stream h_sep h_free)
 
 /-- …and the same route with §9.2's landing refusal taken out of its domain. -/
 example {sc s_prep : ScannerState} {c : Char} {sp_start sp_mid sp_br : SurfPos}
     (h_ref : BareLandingFacts sc s_prep c ∨ True)
     (h_stream : SLYamlStream sp_start sp_mid)
-    (h_sep : SSeparateLines 0 sp_mid sp_br) :
+    (h_sep : SSeparateLines 0 sp_mid sp_br)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_mid e) :
     ∀ sp_ne sp_m, SFlowContent 0 .flowOut sp_br sp_ne →
-      SSLComments sp_ne sp_m → SLYamlStream sp_start sp_m :=
-  topLevelFlowResumeSep_or_refused h_ref h_stream h_sep
+      SSLComments sp_ne sp_m → DocStream dF sp_start sp_m :=
+  (topLevelFlowResumeSep_or_refused h_ref h_stream h_sep h_free)
 
 /-- A park with no `CompletedTail` still gets the route: the guard is a
     NARROWING, not a deletion.  Of the four parks that reach `main`, the two
@@ -234,11 +238,12 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_mid sp_br : SurfPos}
     reach neither fallback. -/
 example {sp_start sp_mid sp_br : SurfPos}
     (h_stream : SLYamlStream sp_start sp_mid)
-    (h_sep : SSeparateLines 0 sp_mid sp_br) :
+    (h_sep : SSeparateLines 0 sp_mid sp_br)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_mid e) :
     ∀ sp_ne sp_m, SFlowContent 0 .flowOut sp_br sp_ne →
-      SSLComments sp_ne sp_m → SLYamlStream sp_start sp_m :=
+      SSLComments sp_ne sp_m → DocStream dF sp_start sp_m :=
   topLevelFlowResumeSep_or_refused (sc := ScannerState.mk' "")
-    (s_prep := ScannerState.mk' "") (c := 'x') (Or.inr trivial) h_stream h_sep
+    (s_prep := ScannerState.mk' "") (c := 'x') (Or.inr trivial) h_stream h_sep h_free
 
 /-- Resting ON an open level the check stands aside by its own reading, which is
     what makes the guard a narrowing rather than a deletion. -/
@@ -294,9 +299,10 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_land sp_key : SurfPos
     (h_ref : BareLandingFacts sc s_prep c ∨ True)
     (hcol0 : sp_land.col = 0)
     (h_stream : SLYamlStream sp_start sp_land)
-    (h_ind : SIndent k sp_land sp_key) :
-    ∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v :=
-  rootMapRoute_or_refused h_ref hcol0 h_stream h_ind
+    (h_ind : SIndent k sp_land sp_key)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
+    ∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v :=
+  (rootMapRoute_or_refused h_ref hcol0 h_stream h_ind h_free)
 
 /-- And spent: at a landing that stands at no open level, the landing does not
     exist. -/

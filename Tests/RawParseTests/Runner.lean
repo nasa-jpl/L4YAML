@@ -9,6 +9,6 @@ open Tests
 
 def main : IO Unit := do
   let result ← Tests.RawParse.collectTests
-  printSuiteResult result
+  reportSuite result
 
 end Blanket

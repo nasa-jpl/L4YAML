@@ -157,17 +157,20 @@ def faceOf (t : Expr) : Option String :=
     | some d => #[s!"floor@{d}"] | none => #[]
   -- Item 304: the value-line stacks are `KeyFrames` (item 302's); the face is the same.
   let isStack (t : Expr) : Bool := hasHead t ``ResumeFrames || hasHead t ``KeyFrames
+  -- Item 647: a route under the `[206]` premise ends in `DocStream`; the face is the same.
+  let isStream (e : Expr) : Bool := e.isAppOf ``SLYamlStream || e.isAppOf ``DocStream
+  let hasStream (t : Expr) : Bool := hasHead t ``SLYamlStream || hasHead t ``DocStream
   let wb := if hasHead t ``Membership.mem && hasHead t ``LT.lt && isStack t then #["wb"] else #[]
   let face : Option String :=
     if isStack t then
       match t.find? (fun e => e.isAppOf ``ResumeFrames || e.isAppOf ``KeyFrames) with
-      | some r => if (r.getArg! 0).consumeMData.isAppOf ``SLYamlStream then some "closeF"
+      | some r => if isStream (r.getArg! 0).consumeMData then some "closeF"
                   else if (r.getArg! 0).consumeMData.isAppOf ``ExplValueLine then some "closeFV" else some "closeF?"
       | none => none
     else if hasHead t ``SeqEntryTail then some "seqF"
-    else if hasHead t ``GLit && hasHead t ``SIndent && hasHead t ``SLYamlStream then
+    else if hasHead t ``GLit && hasHead t ``SIndent && hasStream t then
       if hasHead t ``Membership.mem then some "kslotUp" else some "kslot"
-    else if hasHead t ``SCompactSeqTail && hasHead t ``SLYamlStream then
+    else if hasHead t ``SCompactSeqTail && hasStream t then
       if hasHead t ``SBlockIndented then some "entry(SBI)" else if hasHead t ``SSLComments then some "entry(SSL)" else some "entry(?)"
     else if hasHead t ``L4YAML.Proofs.PreprocessIndentStable.IndentFloor then some "floor"
     else if t.isAppOfArity ``LE.le 4 && (t.getArg! 2).consumeMData.isAppOf ``ScannerState.currentIndent then some "top"
@@ -585,15 +588,15 @@ def doorOf (lem : Name) (parks : List Name) : MetaM (Array String) := do
   let env ← getEnv
   let some ci := env.find? lem | throwError "{lem}: missing"
   let some v := ci.value? (allowOpaque := true) | throwError "{lem}: no value"
-  let some (.inductInfo iv) := env.find? ``PendingNode | throwError "PendingNode: not an inductive"
+  let some (.inductInfo iv) := env.find? ``PendingNodeF | throwError "PendingNode: not an inductive"
   let found ← IO.mkRef (#[] : Array Expr)
   v.forEach' fun e => do
-    if e.isAppOf ``PendingNode.casesOn then
+    if e.isAppOf ``PendingNodeF.casesOn then
       let args := e.getAppArgs
       if args.size ≥ iv.numParams + 1 + iv.numIndices + 1 + iv.ctors.length then found.modify (·.push e)
     return true
   let apps ← found.get
-  unless apps.size ≥ 1 do throwError "{lem}: no PendingNode.casesOn"
+  unless apps.size ≥ 1 do throwError "{lem}: no PendingNodeF.casesOn"
   let e := apps[0]!
   let args := e.getAppArgs
   let majorPos := iv.numParams + 1 + iv.numIndices
@@ -759,8 +762,8 @@ def expectedArgs : List String :=
 --   (seq top ∨ the compact level at the dash column) is carried by the 7 producers and not yet read
 --   by the landing consumer (its `∨ NoMapLine` anchors were STOP-priced and restored).
 def expectedDoor : List String :=
-  ["PendingNode.pendingBlock: fields=19 data=4 faces=15 equations=5 used=11 dropped=4 h_close(_h_close),h_nodir(h_nodir✝),h_offer(h_offer✝),h_seqTop(h_seqTop✝)",
-   "PendingNode.pendingBlockContent: fields=23 data=5 faces=18 equations=5 used=17 dropped=1 h_nodir(h_nodir✝)"]
+  ["PendingNodeF.pendingBlock: fields=19 data=4 faces=15 equations=5 used=11 dropped=4 h_close(_h_close),h_nodir(h_nodir✝),h_offer(h_offer✝),h_seqTop(h_seqTop✝)",
+   "PendingNodeF.pendingBlockContent: fields=23 data=5 faces=18 equations=5 used=17 dropped=1 h_nodir(h_nodir✝)"]
 -- 2026-11-06 (item 437): `apps` 52 → 53 and `doorDropped` 3/1 → 4/1 — `pendingBlock`'s new `h_seqTop`
 --   is one more constructor application and one more dropped (not yet read) field at the landing.
 -- 2026-10-18 (item 284): `decisions` 126 → 127, `apps` 39 → 40 and `doorDropped`
@@ -925,7 +928,7 @@ run_cmd Lean.Elab.Command.liftTermElabM do
           parts := parts.push s!"{nm}={h}"
         argLines := argLines.push s!"  {short r.lem} → {short a.callee}: {String.intercalate " " parts.toList}"
   -- §3 the door
-  let doorLines ← doorOf ``accum_block_pending [``PendingNode.pendingBlock, ``PendingNode.pendingBlockContent]
+  let doorLines ← doorOf ``accum_block_pending [``PendingNodeF.pendingBlock, ``PendingNodeF.pendingBlockContent]
   let doorLines := doorLines.map ("  " ++ ·)
   -- the counts
   let bothRows := both

@@ -166,14 +166,16 @@ def renSpan (params : Array Expr) (f : Expr) (pre : Array Expr) : MetaM String :
 partial def renConcl (params : Array Expr) (e : Expr) : MetaM String := do
   let e := e.consumeMData
   if e.isAppOfArity ``SLYamlStream 2 || e.isAppOfArity ``SLYamlStream 1 then return "Stream"
+  -- Item 647: the stream under the `[206]` premise, one rendering whatever names the premise.
+  if e.isAppOf ``DocStream then return "DocStream"
   if e.isAppOfArity ``ResumeFrames 3 then
     return s!"Resume({← ren params (e.getArg! 1)})▹{← renConcl params (e.getArg! 0)}"
   -- Item 304: the value-line stack's own constructor (item 302), rendered as the
   -- mapping lane's is, with its bottom shown.
   if e.isAppOfArity ``KeyFrames 3 then
     return s!"Key({← ren params (e.getArg! 1)})▹{← renConcl params (e.getArg! 0)}"
-  if e.isAppOf ``ExplValueLine then return s!"ExplValueLine({← ren params (e.getArg! 1)})"
-  if e.isAppOf ``SeqEntryTail then return s!"SeqEntryTail({← ren params (e.getArg! 1)})"
+  if e.isAppOf ``ExplValueLine then return s!"ExplValueLine({← ren params (e.getArg! 2)})"
+  if e.isAppOf ``SeqEntryTail then return s!"SeqEntryTail({← ren params (e.getArg! 2)})"
   match ← spanOf? e with
   | some (f, pre, _, _) => renSpan params f pre
   | none => ren params e
@@ -465,12 +467,13 @@ def routeParams (n : Name) : MetaM (Array (Nat × String) × Bool × Nat) := do
     match t with
     | .forallE x d b bi =>
       let d := d.consumeMData
-      if bi.isExplicit && (d.find? (·.isConstOf ``SLYamlStream)).isSome &&
+      -- Item 647: a route under the `[206]` premise concludes `DocStream`, the stream it guards.
+      if bi.isExplicit && (d.find? (fun e => e.isConstOf ``SLYamlStream || e.isConstOf ``DocStream)).isSome &&
           !d.isAppOfArity ``SLYamlStream 2 then
         cand := cand.push (i, x.toString)
       t := b; i := i + 1
     | _ => break
-  let park := (t.find? (·.isConstOf ``PendingNode)).isSome
+  let park := (t.find? (fun e => e.isConstOf ``PendingNode || e.isConstOf ``PendingNodeF)).isSome
   let mut out : Array (Nat × String) := #[]
   for (j, x) in cand do
     unless (← routeParamSpines n x).isEmpty do out := out.push (j, x)
@@ -558,7 +561,7 @@ def walk (table : Std.HashMap Name (Array Closure)) (c : Name) :
     let skip (n : Name) : Bool :=
       n == ``And.intro || n == ``Or.inl || n == ``Or.inr || n == ``Exists.intro ||
       (n.toString.splitOn ".match_").length > 1 || n.isInternal ||
-      (`L4YAML.Proofs.StreamAccum.PendingNode).isPrefixOf n || n == ``FlowBaseRoutes.mk
+      (`L4YAML.Proofs.StreamAccum.PendingNodeF).isPrefixOf n || n == ``FlowBaseRoutes.mk
     forEachExpr' body fun e => do
       -- `forEachExpr'` visits every partial application; only a FULL one is a
       -- construction or a call
@@ -676,78 +679,78 @@ def walk (table : Std.HashMap Name (Array Closure)) (c : Name) :
 -- 2026-10-29 (item 394, option B): `mk.valueF` [λλLE] → [λλLE2]: the cover `∃ lo, Floor lo n ks ∧
 -- Covered lo ks s0` sits between the frames binder and the resume route.
 -- 2026-10-30 (item 405, Rule 8 fix): the `?`-park field and its content twin are re-indexed by the projection `markedCols sc` (path LE → L: `∀ nv ∈ markedCols sc, …`, no `∃` binder) and `pendingMapValue.h_explUp` gains the `∨ PackAlt sc` arm (LEE2 → LEE3).
--- 2026-11-26 (actual marked-column correspondence):
--- Actual marked-column membership replaces the off-column consumer branch; route-shape readings follow the elaborated proof.
+-- 2026-12-13 (item 647): every `Stream` reads `DocStream` (the park's own `[206]` premise) or `DocStream` (inside a key
+-- pack, stated at the scanner state); the same rows, guards and domains.
 def expectedClosures : List String :=
-  ["pendingContent.h_closable[] req+guard: sp_gram: SSLComments ⇒ Stream",
-   "pendingContent.h_key[λλLEEE1L] req+guard+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] _: SBlockMapEntry(_) ⇒ Stream",
+  ["pendingContent.h_closable[] req+guard: sp_gram: SSLComments ⇒ DocStream",
+   "pendingContent.h_key[λλLEEE1L] req+guard+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] _: SBlockMapEntry(_) ⇒ DocStream",
    -- Item 409 (2026-10-30): the pack faces' value-line pair gains the `MarkedColsIn` domain conjunct
    -- (ImplicitKeyPack / PropsKeyPack): `[…LE]` → `[…LE2]` at the three `h_key` pair rows.
-   "pendingContent.h_key[λλLEEE5LE2] opt+guard+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] _: SBlockMapEntry(_) > SCompactMapTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream",
-   "pendingContent.h_key[λλLEEE6LE3] opt+guard+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] _: SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Resume(_)▹Stream",
+   "pendingContent.h_key[λλLEEE5LE2] opt+guard+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] _: SBlockMapEntry(_) > SCompactMapTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream",
+   "pendingContent.h_key[λλLEEE6LE3] opt+guard+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] _: SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Resume(_)▹DocStream",
    "pendingContent.h_key[λλLEEE7LλλE3] opt+guard+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] _: SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Key(_)▹ExplValueLine(_)",
    "pendingContent.h_key[λλLEEE8LEE2] opt+guard+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] _: SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Resume(_)▹SeqEntryTail(_)",
-   "pendingContent.h_vpack[LE2] opt: sp_gram: SSLComments > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream",
-   "pendingContent.h_framesS[LE2] opt: sp_gram: SSLComments ⇒ Resume(_)▹Stream",
+   "pendingContent.h_vpack[LE2] opt: sp_gram: SSLComments > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream",
+   "pendingContent.h_framesS[LE2] opt: sp_gram: SSLComments ⇒ Resume(_)▹DocStream",
    "pendingContent.h_framesV[LλλE2] opt: sp_gram: SSLComments ⇒ Key(_)▹ExplValueLine(_)",
    "pendingContent.h_seqF[LEEE2] opt: sp_gram: SSLComments > SCompactMapTail(_) ⇒ Resume(_)▹SeqEntryTail(_)",
-   "pendingProps.h_route[] req+guard: sp_node: SBlockNode(n,blockIn) ⇒ Stream",
-   "pendingProps.h_key[L1E1] req+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] sp_p: SBlockMapEntry(_) ⇒ Stream",
-   "pendingProps.h_key[L1E3LE2] opt+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] sp_p: SBlockMapEntry(_) > SCompactMapTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream",
-   "pendingProps.h_key[L1E4LE3] opt+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] sp_p: SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Resume(_)▹Stream",
+   "pendingProps.h_route[] req+guard: sp_node: SBlockNode(n,blockIn) ⇒ DocStream",
+   "pendingProps.h_key[L1E1] req+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] sp_p: SBlockMapEntry(_) ⇒ DocStream",
+   "pendingProps.h_key[L1E3LE2] opt+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] sp_p: SBlockMapEntry(_) > SCompactMapTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream",
+   "pendingProps.h_key[L1E4LE3] opt+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] sp_p: SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Resume(_)▹DocStream",
    "pendingProps.h_key[L1E5LλλE3] opt+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] sp_p: SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Key(_)▹ExplValueLine(_)",
-   "pendingProps.h_kslot[LE2] opt: sp_node: SBlockNode(n,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream",
-   "pendingProps.h_routeE[LE2] opt: [n=_+1] sp_node: SBlockNode(n,blockIn) > SCompactSeqTail(_) ⇒ Stream",
-   "pendingProps.h_kslotE[LE2] opt: [n=_+1] sp_node: SBlockNode(n,blockIn) > SCompactSeqTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream",
-   "pendingProps.h_closeFE[LEE4] opt: [n=_+1] sp_node: SBlockNode(n,blockIn) > SCompactSeqTail(_) ⇒ Resume(_)▹Stream",
-   "pendingProps.h_closeFE[LEE5L] opt+guard: [n=_+1] sp_node: SBlockNode(n,blockIn) > SCompactSeqTail(_) > SCompactMapTail(_) ⇒ Resume(_)▹Stream",
-   "pendingProps.h_closeF[LE2] opt: sp_node: SBlockNode(n,blockIn) ⇒ Resume(_)▹Stream",
+   "pendingProps.h_kslot[LE2] opt: sp_node: SBlockNode(n,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream",
+   "pendingProps.h_routeE[LE2] opt: [n=_+1] sp_node: SBlockNode(n,blockIn) > SCompactSeqTail(_) ⇒ DocStream",
+   "pendingProps.h_kslotE[LE2] opt: [n=_+1] sp_node: SBlockNode(n,blockIn) > SCompactSeqTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream",
+   "pendingProps.h_closeFE[LEE4] opt: [n=_+1] sp_node: SBlockNode(n,blockIn) > SCompactSeqTail(_) ⇒ Resume(_)▹DocStream",
+   "pendingProps.h_closeFE[LEE5L] opt+guard: [n=_+1] sp_node: SBlockNode(n,blockIn) > SCompactSeqTail(_) > SCompactMapTail(_) ⇒ Resume(_)▹DocStream",
+   "pendingProps.h_closeF[LE2] opt: sp_node: SBlockNode(n,blockIn) ⇒ Resume(_)▹DocStream",
    "pendingProps.h_closeFV[LλλE2] opt: sp_node: SBlockNode(n,blockIn) ⇒ Key(_)▹ExplValueLine(_)",
-   "pendingProps.h_closeFEV[LλλEE4] opt: [n=_+1] sp_node: SBlockNode(n,blockIn) > SCompactSeqTail(_) ⇒ Key(_)▹ExplValueLine(_)",
-   "pendingDocStart.h_doc_route[] req: sp_scan: GAlt(SLBareDocument,GSeq(SENode,SSLComments)) ⇒ Stream",
+   "pendingProps.h_closeFEV[LλλEE4λλ2] opt+guard: [n=_+1] _: SCompactSeqTail(_) ⇒ Key(_)▹ExplValueLine(_)",  -- item 655: the tail sits behind the guard `ValueTail.openAt sc n = true`; the walk reads that conjunct only, not the frames at the node's end beside it
+   "pendingDocStart.h_doc_route[] req: sp_scan: GAlt(SBlockNode(0,blockIn),GSeq(SENode,SSLComments)) ⇒ DocStream",
    "pendingDirective.h_dir_route[] req: sp_block: SLDirectiveDocument ⇒ Stream",
-   "pendingBlockContent.h_closable[] req+guard: sp_gram: SSLComments ⇒ Stream",
-   "pendingBlockContent.h_closable_entry[] req: sp_gram: SSLComments > SCompactSeqTail(n) ⇒ Stream",
-   "pendingBlockContent.h_key[λλLEEE1L] req+guard+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] _: SBlockMapEntry(_) ⇒ Stream",
-   "pendingBlockContent.h_key[λλLEEE5LE2] opt+guard+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] _: SBlockMapEntry(_) > SCompactMapTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream",
-   "pendingBlockContent.h_key[λλLEEE6LE3] opt+guard+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] _: SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Resume(_)▹Stream",
+   "pendingBlockContent.h_closable[] req+guard: sp_gram: SSLComments ⇒ DocStream",
+   "pendingBlockContent.h_closable_entry[] req: sp_gram: SSLComments > SCompactSeqTail(n) ⇒ DocStream",
+   "pendingBlockContent.h_key[λλLEEE1L] req+guard+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] _: SBlockMapEntry(_) ⇒ DocStream",
+   "pendingBlockContent.h_key[λλLEEE5LE2] opt+guard+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] _: SBlockMapEntry(_) > SCompactMapTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream",
+   "pendingBlockContent.h_key[λλLEEE6LE3] opt+guard+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] _: SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Resume(_)▹DocStream",
    "pendingBlockContent.h_key[λλLEEE7LλλE3] opt+guard+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] _: SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Key(_)▹ExplValueLine(_)",
    "pendingBlockContent.h_key[λλLEEE8LEE2] opt+guard+pack: [col(pos(simpleKey(sc)))=_; line(pos(simpleKey(sc)))=line(sc)] _: SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Resume(_)▹SeqEntryTail(_)",
-   "pendingBlockContent.h_kslot[L] opt: sp_gram: SSLComments > SCompactSeqTail(n) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream",
-   "pendingBlockContent.h_closeF[LE3] opt: sp_gram: SSLComments > SCompactSeqTail(n) ⇒ Resume(_)▹Stream",
-   "pendingBlockContent.h_closeF[LE4L] opt+guard: sp_gram: SSLComments > SCompactSeqTail(n) > SCompactMapTail(n) ⇒ Resume(_)▹Stream",
-   "pendingBlockContent.h_seqF[LEE2] opt: sp_gram: SSLComments > SCompactSeqTail(n) > SCompactSeqTail(_) ⇒ Resume(_)▹Stream",
-   "pendingBlockContent.h_kslotUp[LE2] opt: sp_gram: SSLComments > SCompactSeqTail(n) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream",
-   "pendingBlockContent.h_closeFV[LλλE3] opt: sp_gram: SSLComments > SCompactSeqTail(n) ⇒ Key(_)▹ExplValueLine(_)",
-   "pendingBlock.h_close[] req: sp_scan: SBlockIndented(n,blockIn) ⇒ Stream",
-   "pendingBlock.h_close_entry[] req: sp_scan: SBlockIndented(n,blockIn) > SCompactSeqTail(n) ⇒ Stream",
-   "pendingBlock.h_kslot[L] opt: sp_scan: SBlockIndented(n,blockIn) > SCompactSeqTail(n) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream",
-   "pendingBlock.h_closeF[LE3] opt: sp_scan: SBlockIndented(n,blockIn) > SCompactSeqTail(n) ⇒ Resume(_)▹Stream",
-   "pendingBlock.h_closeF[LE4L] opt+guard: sp_scan: SBlockIndented(n,blockIn) > SCompactSeqTail(n) > SCompactMapTail(n) ⇒ Resume(_)▹Stream",
-   "pendingBlock.h_seqF[LEE2] opt: sp_scan: SBlockIndented(n,blockIn) > SCompactSeqTail(n) > SCompactSeqTail(_) ⇒ Resume(_)▹Stream",
-   "pendingBlock.h_kslotUp[LE2] opt: sp_scan: SBlockIndented(n,blockIn) > SCompactSeqTail(n) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream",
+   "pendingBlockContent.h_kslot[L] opt: sp_gram: SSLComments > SCompactSeqTail(n) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream",
+   "pendingBlockContent.h_closeF[LE3] opt: sp_gram: SSLComments > SCompactSeqTail(n) ⇒ Resume(_)▹DocStream",
+   "pendingBlockContent.h_closeF[LE4L] opt+guard: sp_gram: SSLComments > SCompactSeqTail(n) > SCompactMapTail(n) ⇒ Resume(_)▹DocStream",
+   "pendingBlockContent.h_seqF[LEE2] opt: sp_gram: SSLComments > SCompactSeqTail(n) > SCompactSeqTail(_) ⇒ Resume(_)▹DocStream",
+   "pendingBlockContent.h_kslotUp[LE2] opt: sp_gram: SSLComments > SCompactSeqTail(n) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream",
+   "pendingBlockContent.h_closeFV[LλλE3λλ2] opt+guard: _: SCompactSeqTail(n) ⇒ Key(_)▹ExplValueLine(_)",  -- item 655: as `pendingProps.h_closeFEV`
+   "pendingBlock.h_close[] req: sp_scan: SBlockIndented(n,blockIn) ⇒ DocStream",
+   "pendingBlock.h_close_entry[] req: sp_scan: SBlockIndented(n,blockIn) > SCompactSeqTail(n) ⇒ DocStream",
+   "pendingBlock.h_kslot[L] opt: sp_scan: SBlockIndented(n,blockIn) > SCompactSeqTail(n) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream",
+   "pendingBlock.h_closeF[LE3] opt: sp_scan: SBlockIndented(n,blockIn) > SCompactSeqTail(n) ⇒ Resume(_)▹DocStream",
+   "pendingBlock.h_closeF[LE4L] opt+guard: sp_scan: SBlockIndented(n,blockIn) > SCompactSeqTail(n) > SCompactMapTail(n) ⇒ Resume(_)▹DocStream",
+   "pendingBlock.h_seqF[LEE2] opt: sp_scan: SBlockIndented(n,blockIn) > SCompactSeqTail(n) > SCompactSeqTail(_) ⇒ Resume(_)▹DocStream",
+   "pendingBlock.h_kslotUp[LE2] opt: sp_scan: SBlockIndented(n,blockIn) > SCompactSeqTail(n) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream",
    "pendingBlock.h_closeFV[LλλE3] opt: sp_scan: SBlockIndented(n,blockIn) > SCompactSeqTail(n) ⇒ Key(_)▹ExplValueLine(_)",
-   "pendingMapValue.h_close[] req: sp_scan: SBlockNode(n+1,blockOut) ⇒ Stream",
-   "pendingMapValue.h_ivl[R2] req: [col(sp_scan)=n+1] sp_scan: SBlockIndented(n,blockOut) ⇒ Stream",
-   "pendingMapValue.h_expl[LE2] req: _: SBlockMapEntry(n) > SCompactMapTail(n) ⇒ Stream",
-   "pendingMapValue.h_expl[LE3L] opt+guard: _: SBlockMapEntry(n) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream",
-   "pendingMapValue.h_vslot[L3] req: [col(sp_scan)=n+1] sp_scan: SBlockIndented(n,blockOut) ⇒ Stream",
-   "pendingMapValue.h_kslot[LE2] opt: sp_scan: SBlockNode(n+1,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream",
-   "pendingMapValue.h_closeF[LE3] opt: sp_scan: SBlockNode(n+1,blockOut) ⇒ Resume(map(n)::_)▹Stream",
-   "pendingMapValue.h_frames[LE2] opt: sp_scan: SSLComments ⇒ Resume(_)▹Stream",
+   "pendingMapValue.h_close[] req: sp_scan: SBlockNode(n+1,blockOut) ⇒ DocStream",
+   "pendingMapValue.h_ivl[R2] req: [col(sp_scan)=n+1] sp_scan: SBlockIndented(n,blockOut) ⇒ DocStream",
+   "pendingMapValue.h_expl[LE2] req: _: SBlockMapEntry(n) > SCompactMapTail(n) ⇒ DocStream",
+   "pendingMapValue.h_expl[LE3L] opt+guard: _: SBlockMapEntry(n) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream",
+   "pendingMapValue.h_vslot[L3] req: [col(sp_scan)=n+1] sp_scan: SBlockIndented(n,blockOut) ⇒ DocStream",
+   "pendingMapValue.h_kslot[LE2] opt: sp_scan: SBlockNode(n+1,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream",
+   "pendingMapValue.h_closeF[LE3] opt: sp_scan: SBlockNode(n+1,blockOut) ⇒ Resume(map(n)::_)▹DocStream",
+   "pendingMapValue.h_frames[LE2] opt: sp_scan: SSLComments ⇒ Resume(_)▹DocStream",
    "pendingMapValue.h_closeFV[LλλE3] opt: sp_scan: SBlockNode(n+1,blockIn) ⇒ Key(_)▹ExplValueLine(_)",
    "pendingMapValue.h_framesV[LλλE2] opt: sp_scan: SSLComments ⇒ Key(_)▹ExplValueLine(_)",
    "pendingMapValue.h_seqF[LEE2] opt: sp_scan: SBlockNode(n+1,blockIn) > SCompactMapTail(n) ⇒ Resume(_)▹SeqEntryTail(_)",
-   "pendingMapValue.h_explUp[LEE3] req: _: SBlockMapEntry(n) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream",
+   "pendingMapValue.h_explUp[LEE3] req: _: SBlockMapEntry(n) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream",
    -- 2026-10-29 (item 394): `FlowBaseRoutes.valueF` — the flow value's frames twin, an optional `Resume` closure beside `mk.value` (flowRoutes 6 → 7).
-   "mk.valueF[λλLE2] opt: _: SSLComments ⇒ Resume(_)▹Stream",
-   "mk.value[] req+guard: sp_br: SFlowContent(n,flowOut) > SSLComments ⇒ Stream",
-   "mk.key[LEE1] opt: [kc=_] _: SBlockMapEntry(_) ⇒ Stream",
-   "mk.key[LEE4L] opt: [kc=_] _: SBlockMapEntry(_) > SCompactMapTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream",
-   "mk.key[LEE5LE2] opt: [kc=_] _: SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Resume(_)▹Stream",
+   "mk.valueF[λλLE2] opt: _: SSLComments ⇒ Resume(_)▹DocStream",
+   "mk.value[] req+guard: sp_br: SFlowContent(n,flowOut) > SSLComments ⇒ DocStream",
+   "mk.key[LEE1] opt: [kc=_] _: SBlockMapEntry(_) ⇒ DocStream",
+   "mk.key[LEE4L] opt: [kc=_] _: SBlockMapEntry(_) > SCompactMapTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream",
+   "mk.key[LEE5LE2] opt: [kc=_] _: SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Resume(_)▹DocStream",
    "mk.key[LEE6LλλE2] opt: [kc=_] _: SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Key(_)▹ExplValueLine(_)",
 -- Item 519: `vslot`'s `E` (the free list) is gone — the field quantifies over `markedCols s0`.
-   "mk.vslot[L] opt: sp_br: SFlowContent(n,flowOut) > SSLComments > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream"]
+   "mk.vslot[L] opt: sp_br: SFlowContent(n,flowOut) > SSLComments > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream"]
 -- 2026-10-21 (item 313): the props park's four spines (`h_kslot`, `h_routeE`, `h_kslotE`, `h_closeFEV`) read `carry` where
 -- they read `fwd` at the two content-step sites — the field is handed on through `.imp id (PackAlt.step_content …)` now,
 -- a carried step rather than a verbatim forward; `fwd` 2 → 0, `carry` +2 on each.
@@ -759,47 +762,49 @@ def expectedClosures : List String :=
 -- `pendingMapValue.h_expl`'s spine gains its `SCompactMapTail` tail and `question_open_map` pays it
 -- from a bound route (`h_route51F`), not the stream parameter (stream 1 → 0, carry 1 → 2).
 -- 2026-10-29 (item 389): the mapping-top conjunct is a second spine under pendingBlock.h_closeF (carry 3, closed 4: the pushed births refute it), pendingBlockContent.h_closeF (carry 6: relayed) and pendingProps.h_closeFE (punt 3: declared, not supplied).
+-- 2026-12-13 (item 647): every `Stream` conclusion of a bare-document route reads `DocStream` (the stream under the
+-- `[206]` premise); the directive route keeps `Stream`.  Counts and sites are compared below against the previous pin.
 def expectedSpines : List String :=
-  ["  stream=0 carry=16 fwd=0 punt=0 closed=0 SSLComments ⇒ Stream  ← pendingContent.h_closable, pendingBlockContent.h_closable",
-   "  stream=0 carry=18 fwd=0 punt=0 closed=4 [col(pos(simpleKey(_)))=_; line(pos(simpleKey(_)))=line(_)] SBlockMapEntry(_) ⇒ Stream  ← pendingContent.h_key, pendingProps.h_key, pendingBlockContent.h_key",
-   "  stream=0 carry=18 fwd=0 punt=0 closed=4 [col(pos(simpleKey(_)))=_; line(pos(simpleKey(_)))=line(_)] SBlockMapEntry(_) > SCompactMapTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream  ← pendingContent.h_key, pendingProps.h_key, pendingBlockContent.h_key",
-   "  stream=0 carry=18 fwd=0 punt=0 closed=4 [col(pos(simpleKey(_)))=_; line(pos(simpleKey(_)))=line(_)] SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Resume(_)▹Stream  ← pendingContent.h_key, pendingProps.h_key, pendingBlockContent.h_key",
+  ["  stream=0 carry=16 fwd=0 punt=0 closed=0 SSLComments ⇒ DocStream  ← pendingContent.h_closable, pendingBlockContent.h_closable",
+   "  stream=0 carry=18 fwd=0 punt=0 closed=4 [col(pos(simpleKey(_)))=_; line(pos(simpleKey(_)))=line(_)] SBlockMapEntry(_) ⇒ DocStream  ← pendingContent.h_key, pendingProps.h_key, pendingBlockContent.h_key",
+   "  stream=0 carry=18 fwd=0 punt=0 closed=4 [col(pos(simpleKey(_)))=_; line(pos(simpleKey(_)))=line(_)] SBlockMapEntry(_) > SCompactMapTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream  ← pendingContent.h_key, pendingProps.h_key, pendingBlockContent.h_key",
+   "  stream=0 carry=18 fwd=0 punt=0 closed=4 [col(pos(simpleKey(_)))=_; line(pos(simpleKey(_)))=line(_)] SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Resume(_)▹DocStream  ← pendingContent.h_key, pendingProps.h_key, pendingBlockContent.h_key",
    "  stream=0 carry=18 fwd=0 punt=0 closed=4 [col(pos(simpleKey(_)))=_; line(pos(simpleKey(_)))=line(_)] SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Key(_)▹ExplValueLine(_)  ← pendingContent.h_key, pendingProps.h_key, pendingBlockContent.h_key",
    "  stream=0 carry=12 fwd=0 punt=0 closed=4 [col(pos(simpleKey(_)))=_; line(pos(simpleKey(_)))=line(_)] SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Resume(_)▹SeqEntryTail(_)  ← pendingContent.h_key, pendingBlockContent.h_key",
-   "  stream=0 carry=8 fwd=0 punt=2 closed=0 SSLComments > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream  ← pendingContent.h_vpack",
-   "  stream=0 carry=14 fwd=0 punt=2 closed=0 SSLComments ⇒ Resume(_)▹Stream  ← pendingContent.h_framesS, pendingMapValue.h_frames",
+   "  stream=0 carry=8 fwd=0 punt=2 closed=0 SSLComments > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream  ← pendingContent.h_vpack",
+   "  stream=0 carry=14 fwd=0 punt=2 closed=0 SSLComments ⇒ Resume(_)▹DocStream  ← pendingContent.h_framesS, pendingMapValue.h_frames",
    "  stream=1 carry=11 fwd=0 punt=2 closed=2 SSLComments ⇒ Key(_)▹ExplValueLine(_)  ← pendingContent.h_framesV, pendingMapValue.h_framesV",
    "  stream=0 carry=3 fwd=0 punt=7 closed=0 SSLComments > SCompactMapTail(_) ⇒ Resume(_)▹SeqEntryTail(_)  ← pendingContent.h_seqF",
-   "  stream=0 carry=6 fwd=0 punt=0 closed=0 SBlockNode(_,blockIn) ⇒ Stream  ← pendingProps.h_route",
-   "  stream=0 carry=4 fwd=0 punt=2 closed=0 SBlockNode(_,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream  ← pendingProps.h_kslot",
-   "  stream=0 carry=3 fwd=0 punt=3 closed=0 [_=_+1] SBlockNode(_,blockIn) > SCompactSeqTail(_) ⇒ Stream  ← pendingProps.h_routeE",
-   "  stream=0 carry=3 fwd=0 punt=3 closed=0 [_=_+1] SBlockNode(_,blockIn) > SCompactSeqTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream  ← pendingProps.h_kslotE",
-   "  stream=0 carry=3 fwd=0 punt=3 closed=0 [_=_+1] SBlockNode(_,blockIn) > SCompactSeqTail(_) ⇒ Resume(_)▹Stream  ← pendingProps.h_closeFE",
-   "  stream=0 carry=3 fwd=0 punt=3 closed=0 [_=_+1] SBlockNode(_,blockIn) > SCompactSeqTail(_) > SCompactMapTail(_) ⇒ Resume(_)▹Stream  ← pendingProps.h_closeFE",
-   "  stream=0 carry=3 fwd=0 punt=3 closed=0 SBlockNode(_,blockIn) ⇒ Resume(_)▹Stream  ← pendingProps.h_closeF",
+   "  stream=0 carry=6 fwd=0 punt=0 closed=0 SBlockNode(_,blockIn) ⇒ DocStream  ← pendingProps.h_route",
+   "  stream=0 carry=4 fwd=0 punt=2 closed=0 SBlockNode(_,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream  ← pendingProps.h_kslot",
+   "  stream=0 carry=3 fwd=0 punt=3 closed=0 [_=_+1] SBlockNode(_,blockIn) > SCompactSeqTail(_) ⇒ DocStream  ← pendingProps.h_routeE",
+   "  stream=0 carry=3 fwd=0 punt=3 closed=0 [_=_+1] SBlockNode(_,blockIn) > SCompactSeqTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream  ← pendingProps.h_kslotE",
+   "  stream=0 carry=3 fwd=0 punt=3 closed=0 [_=_+1] SBlockNode(_,blockIn) > SCompactSeqTail(_) ⇒ Resume(_)▹DocStream  ← pendingProps.h_closeFE",
+   "  stream=0 carry=3 fwd=0 punt=3 closed=0 [_=_+1] SBlockNode(_,blockIn) > SCompactSeqTail(_) > SCompactMapTail(_) ⇒ Resume(_)▹DocStream  ← pendingProps.h_closeFE",
+   "  stream=0 carry=3 fwd=0 punt=3 closed=0 SBlockNode(_,blockIn) ⇒ Resume(_)▹DocStream  ← pendingProps.h_closeF",
    "  stream=0 carry=3 fwd=0 punt=3 closed=0 SBlockNode(_,blockIn) ⇒ Key(_)▹ExplValueLine(_)  ← pendingProps.h_closeFV",
-   "  stream=0 carry=3 fwd=0 punt=3 closed=0 [_=_+1] SBlockNode(_,blockIn) > SCompactSeqTail(_) ⇒ Key(_)▹ExplValueLine(_)  ← pendingProps.h_closeFEV",
-   "  stream=0 carry=0 fwd=0 punt=0 closed=0 GAlt(SLBareDocument,GSeq(SENode,SSLComments)) ⇒ Stream  ← pendingDocStart.h_doc_route",
+   "  stream=0 carry=4 fwd=0 punt=2 closed=0 [_=_+1] SCompactSeqTail(_) ⇒ Key(_)▹ExplValueLine(_)  ← pendingProps.h_closeFEV",  -- item 655: punt 3 → 2, carry 3 → 4 — the map-value park's content step carries it
+   "  stream=0 carry=0 fwd=0 punt=0 closed=0 GAlt(SBlockNode(0,blockIn),GSeq(SENode,SSLComments)) ⇒ DocStream  ← pendingDocStart.h_doc_route",
    "  stream=0 carry=0 fwd=0 punt=0 closed=0 SLDirectiveDocument ⇒ Stream  ← pendingDirective.h_dir_route",
-   "  stream=0 carry=6 fwd=0 punt=0 closed=0 SSLComments > SCompactSeqTail(_) ⇒ Stream  ← pendingBlockContent.h_closable_entry",
-   "  stream=0 carry=12 fwd=0 punt=0 closed=0 SSLComments > SCompactSeqTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream  ← pendingBlockContent.h_kslot, pendingBlockContent.h_kslotUp",
-   "  stream=0 carry=6 fwd=0 punt=0 closed=0 SSLComments > SCompactSeqTail(_) ⇒ Resume(_)▹Stream  ← pendingBlockContent.h_closeF",
-   "  stream=0 carry=6 fwd=0 punt=0 closed=0 SSLComments > SCompactSeqTail(_) > SCompactMapTail(_) ⇒ Resume(_)▹Stream  ← pendingBlockContent.h_closeF",
-   "  stream=0 carry=3 fwd=0 punt=3 closed=0 SSLComments > SCompactSeqTail(_) > SCompactSeqTail(_) ⇒ Resume(_)▹Stream  ← pendingBlockContent.h_seqF",
-   "  stream=0 carry=6 fwd=0 punt=0 closed=0 SSLComments > SCompactSeqTail(_) ⇒ Key(_)▹ExplValueLine(_)  ← pendingBlockContent.h_closeFV",
-   "  stream=0 carry=7 fwd=0 punt=0 closed=0 SBlockIndented(_,blockIn) ⇒ Stream  ← pendingBlock.h_close",
-   "  stream=0 carry=7 fwd=0 punt=0 closed=0 SBlockIndented(_,blockIn) > SCompactSeqTail(_) ⇒ Stream  ← pendingBlock.h_close_entry",
-   "  stream=0 carry=12 fwd=0 punt=0 closed=2 SBlockIndented(_,blockIn) > SCompactSeqTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream  ← pendingBlock.h_kslot, pendingBlock.h_kslotUp",
-   "  stream=0 carry=7 fwd=0 punt=0 closed=0 SBlockIndented(_,blockIn) > SCompactSeqTail(_) ⇒ Resume(_)▹Stream  ← pendingBlock.h_closeF",
-   "  stream=0 carry=3 fwd=0 punt=0 closed=4 SBlockIndented(_,blockIn) > SCompactSeqTail(_) > SCompactMapTail(_) ⇒ Resume(_)▹Stream  ← pendingBlock.h_closeF",
-   "  stream=0 carry=2 fwd=0 punt=5 closed=0 SBlockIndented(_,blockIn) > SCompactSeqTail(_) > SCompactSeqTail(_) ⇒ Resume(_)▹Stream  ← pendingBlock.h_seqF",
+   "  stream=0 carry=6 fwd=0 punt=0 closed=0 SSLComments > SCompactSeqTail(_) ⇒ DocStream  ← pendingBlockContent.h_closable_entry",
+   "  stream=0 carry=12 fwd=0 punt=0 closed=0 SSLComments > SCompactSeqTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream  ← pendingBlockContent.h_kslot, pendingBlockContent.h_kslotUp",
+   "  stream=0 carry=6 fwd=0 punt=0 closed=0 SSLComments > SCompactSeqTail(_) ⇒ Resume(_)▹DocStream  ← pendingBlockContent.h_closeF",
+   "  stream=0 carry=6 fwd=0 punt=0 closed=0 SSLComments > SCompactSeqTail(_) > SCompactMapTail(_) ⇒ Resume(_)▹DocStream  ← pendingBlockContent.h_closeF",
+   "  stream=0 carry=3 fwd=0 punt=3 closed=0 SSLComments > SCompactSeqTail(_) > SCompactSeqTail(_) ⇒ Resume(_)▹DocStream  ← pendingBlockContent.h_seqF",
+   "  stream=0 carry=6 fwd=0 punt=0 closed=0 SCompactSeqTail(_) ⇒ Key(_)▹ExplValueLine(_)  ← pendingBlockContent.h_closeFV",
+   "  stream=0 carry=7 fwd=0 punt=0 closed=0 SBlockIndented(_,blockIn) ⇒ DocStream  ← pendingBlock.h_close",
+   "  stream=0 carry=7 fwd=0 punt=0 closed=0 SBlockIndented(_,blockIn) > SCompactSeqTail(_) ⇒ DocStream  ← pendingBlock.h_close_entry",
+   "  stream=0 carry=12 fwd=0 punt=0 closed=2 SBlockIndented(_,blockIn) > SCompactSeqTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream  ← pendingBlock.h_kslot, pendingBlock.h_kslotUp",
+   "  stream=0 carry=7 fwd=0 punt=0 closed=0 SBlockIndented(_,blockIn) > SCompactSeqTail(_) ⇒ Resume(_)▹DocStream  ← pendingBlock.h_closeF",
+   "  stream=0 carry=3 fwd=0 punt=0 closed=4 SBlockIndented(_,blockIn) > SCompactSeqTail(_) > SCompactMapTail(_) ⇒ Resume(_)▹DocStream  ← pendingBlock.h_closeF",
+   "  stream=0 carry=2 fwd=0 punt=5 closed=0 SBlockIndented(_,blockIn) > SCompactSeqTail(_) > SCompactSeqTail(_) ⇒ Resume(_)▹DocStream  ← pendingBlock.h_seqF",
    "  stream=0 carry=6 fwd=0 punt=0 closed=1 SBlockIndented(_,blockIn) > SCompactSeqTail(_) ⇒ Key(_)▹ExplValueLine(_)  ← pendingBlock.h_closeFV",
-   "  stream=2 carry=4 fwd=0 punt=0 closed=0 SBlockNode(_+1,blockOut) ⇒ Stream  ← pendingMapValue.h_close",
-   "  stream=2 carry=4 fwd=0 punt=6 closed=0 [col(_)=_+1] SBlockIndented(_,blockOut) ⇒ Stream  ← pendingMapValue.h_ivl, pendingMapValue.h_vslot",
-   "  stream=0 carry=2 fwd=0 punt=4 closed=0 SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Stream  ← pendingMapValue.h_expl",
-   "  stream=0 carry=3 fwd=0 punt=8 closed=1 SBlockMapEntry(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream  ← pendingMapValue.h_expl, pendingMapValue.h_explUp",
-   "  stream=1 carry=3 fwd=0 punt=0 closed=2 SBlockNode(_+1,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream  ← pendingMapValue.h_kslot",
-   "  stream=0 carry=6 fwd=0 punt=0 closed=0 SBlockNode(_+1,blockOut) ⇒ Resume(map(_)::_)▹Stream  ← pendingMapValue.h_closeF",
+   "  stream=2 carry=4 fwd=0 punt=0 closed=0 SBlockNode(_+1,blockOut) ⇒ DocStream  ← pendingMapValue.h_close",
+   "  stream=2 carry=4 fwd=0 punt=6 closed=0 [col(_)=_+1] SBlockIndented(_,blockOut) ⇒ DocStream  ← pendingMapValue.h_ivl, pendingMapValue.h_vslot",
+   "  stream=0 carry=2 fwd=0 punt=4 closed=0 SBlockMapEntry(_) > SCompactMapTail(_) ⇒ DocStream  ← pendingMapValue.h_expl",
+   "  stream=0 carry=3 fwd=0 punt=8 closed=1 SBlockMapEntry(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream  ← pendingMapValue.h_expl, pendingMapValue.h_explUp",
+   "  stream=1 carry=3 fwd=0 punt=0 closed=2 SBlockNode(_+1,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream  ← pendingMapValue.h_kslot",
+   "  stream=0 carry=6 fwd=0 punt=0 closed=0 SBlockNode(_+1,blockOut) ⇒ Resume(map(_)::_)▹DocStream  ← pendingMapValue.h_closeF",
    "  stream=1 carry=3 fwd=0 punt=0 closed=2 SBlockNode(_+1,blockIn) ⇒ Key(_)▹ExplValueLine(_)  ← pendingMapValue.h_closeFV",
    "  stream=0 carry=1 fwd=0 punt=5 closed=0 SBlockNode(_+1,blockIn) > SCompactMapTail(_) ⇒ Resume(_)▹SeqEntryTail(_)  ← pendingMapValue.h_seqF"]
 -- Item 287: the same 47 rows.  With `accum_block_on_closeThenBlock`'s inline
@@ -839,8 +844,8 @@ def expectedSites : List String :=
    "  content_dispatch_routed: nil park=pendingContent stream=param:h_stream_res closedBy=[] h_closable=carry,h_key=carry,h_key=carry,h_key=carry,h_key=carry,h_key=carry,h_vpack=punt,h_framesS=punt,h_framesV=punt,h_seqF=punt",
    "  content_dispatch_routed: nil park=pendingContent stream=param:h_stream_res closedBy=[] h_closable=carry,h_key=carry,h_key=carry,h_key=carry,h_key=carry,h_key=carry,h_vpack=punt,h_framesS=punt,h_framesV=punt,h_seqF=punt",
    "  accum_content_on_pendingMapValue_indented: nil park=pendingContent stream=param:h_stream_block closedBy=[] h_closable=carry,h_key=carry,h_key=carry,h_key=carry,h_key=carry,h_key=carry,h_vpack=carry,h_framesS=carry,h_framesV=carry,h_seqF=carry",
-   "  accum_content_on_pendingMapValue_indented: nil park=pendingProps stream=param:h_stream_block closedBy=[] h_route=carry,h_key=carry,h_key=carry,h_key=carry,h_key=carry,h_kslot=carry,h_routeE=punt,h_kslotE=punt,h_closeFE=punt,h_closeFE=punt,h_closeF=carry,h_closeFV=carry,h_closeFEV=punt",
-   "  accum_content_on_pendingMapValue_indented: nil park=pendingContent stream=bound:h_stream':=param:h_close_old closedBy=[SBlockNode(_+1,blockIn) ⇒ Stream] h_closable=carry,h_key=closed,h_key=closed,h_key=closed,h_key=closed,h_key=closed,h_vpack=carry,h_framesS=carry,h_framesV=carry,h_seqF=carry",
+   "  accum_content_on_pendingMapValue_indented: nil park=pendingProps stream=param:h_stream_block closedBy=[] h_route=carry,h_key=carry,h_key=carry,h_key=carry,h_key=carry,h_kslot=carry,h_routeE=punt,h_kslotE=punt,h_closeFE=punt,h_closeFE=punt,h_closeF=carry,h_closeFV=carry,h_closeFEV=carry",  -- item 655: punt → carry, written by case on `ValueTail.openAt` from the map-value park's `h_closeFV`
+   "  accum_content_on_pendingMapValue_indented: nil park=pendingContent stream=bound:h_stream':=param:h_close_old closedBy=[SBlockNode(_+1,blockIn) ⇒ DocStream] h_closable=carry,h_key=closed,h_key=closed,h_key=closed,h_key=closed,h_key=closed,h_vpack=carry,h_framesS=carry,h_framesV=carry,h_seqF=carry",
    "  accum_content_on_pendingMapValue_indented: nil park=pendingContent stream=param:h_stream_block closedBy=[] h_closable=carry,h_key=carry,h_key=carry,h_key=carry,h_key=carry,h_key=carry,h_vpack=carry,h_framesS=carry,h_framesV=carry,h_seqF=carry",
    "  accum_content_pending: nil park=pendingProps stream=param:h_stream_block closedBy=[] h_route=carry,h_key=carry,h_key=carry,h_key=carry,h_key=carry,h_kslot=carry,h_routeE=carry,h_kslotE=carry,h_closeFE=carry,h_closeFE=carry,h_closeF=carry,h_closeFV=carry,h_closeFEV=carry",
    "  accum_content_pending: nil park=pendingProps stream=param:h_stream_block closedBy=[] h_route=carry,h_key=carry,h_key=carry,h_key=carry,h_key=carry,h_kslot=carry,h_routeE=carry,h_kslotE=carry,h_closeFE=carry,h_closeFE=carry,h_closeF=carry,h_closeFV=carry,h_closeFEV=carry",
@@ -869,21 +874,25 @@ def expectedSites : List String :=
 -- Item 371: the value-line spines first built from the stream end `⇒ Resume(map(_)::[])▹Stream`;
 -- `question_open_map`'s `h_expl`/`h_closeFV`/`h_framesV` are no longer first built from the stream —
 -- they come from the bound tail route `h_route51F` (15 → 12 rows).
+-- 2026-12-13 (item 647): bare-document routes read `DocStream`; the `---` park's route takes the block node, not the bare
+-- document.  15 → 16 rows: the `SSLComments` spine splits, premised at `keyctx_of_preprocess.h_close` (it fills park fields)
+-- and unpremised at the three close parameters, which extend a stream already built and state no new document.
 def expectedK : List String :=
-  ["  SBlockNode(_+1,blockOut) ⇒ Stream  ← question_open_map:pendingMapValue.h_close, colon_open_map:pendingMapValue.h_close  [pendingMapValue.h_close]",
-   "  [col(_)=_+1] SBlockIndented(_,blockOut) ⇒ Stream  ← question_open_map:pendingMapValue.h_ivl, question_open_map:pendingMapValue.h_vslot, accum_block_pending→accum_block_on_closeThenBlock.h_vslot  [pendingMapValue.h_ivl, pendingMapValue.h_vslot]",
-   "  SBlockNode(_+1,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream  ← question_open_map:pendingMapValue.h_kslot  [pendingMapValue.h_kslot]",
+  ["  SBlockNode(_+1,blockOut) ⇒ DocStream  ← question_open_map:pendingMapValue.h_close, colon_open_map:pendingMapValue.h_close  [pendingMapValue.h_close]",
+   "  [col(_)=_+1] SBlockIndented(_,blockOut) ⇒ DocStream  ← question_open_map:pendingMapValue.h_ivl, question_open_map:pendingMapValue.h_vslot, accum_block_pending→accum_block_on_closeThenBlock.h_vslot  [pendingMapValue.h_ivl, pendingMapValue.h_vslot]",
+   "  SBlockNode(_+1,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream  ← question_open_map:pendingMapValue.h_kslot  [pendingMapValue.h_kslot]",
    "  SBlockNode(_+1,blockIn) ⇒ Key(_)▹ExplValueLine(_)  ← question_open_map:pendingMapValue.h_closeFV  [pendingMapValue.h_closeFV]",
    "  SSLComments ⇒ Key(_)▹ExplValueLine(_)  ← question_open_map:pendingMapValue.h_framesV  [pendingContent.h_framesV, pendingMapValue.h_framesV]",
-   "  [_=_] SBlockMapEntry(_) ⇒ Stream  ← accum_flow_open_depth0:mk.key  []",
-   "  [_=_] SBlockMapEntry(_) > SCompactMapTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream  ← accum_flow_open_depth0:mk.key  []",
-   "  [_=_] SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Resume(_)▹Stream  ← accum_flow_open_depth0:mk.key  []",
+   "  [_=_] SBlockMapEntry(_) ⇒ DocStream  ← accum_flow_open_depth0:mk.key  []",
+   "  [_=_] SBlockMapEntry(_) > SCompactMapTail(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream  ← accum_flow_open_depth0:mk.key  []",
+   "  [_=_] SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Resume(_)▹DocStream  ← accum_flow_open_depth0:mk.key  []",
    "  [_=_] SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Key(_)▹ExplValueLine(_)  ← accum_flow_open_depth0:mk.key  []",
-   "  GAlt(SLBareDocument,GSeq(SENode,SSLComments)) ⇒ Stream  ← structural_dispatch_to_pending:pendingDocStart.h_doc_route  [pendingDocStart.h_doc_route]",
-   "  SCompactMapTail(_) ⇒ Resume(_)▹Stream  ← accum_block_on_noPending→indicator_open_map.h_res_land  []",
-   "  SBlockNode(0,blockIn) ⇒ Stream  ← content_dispatch_after_close→content_dispatch_routed.h_route  []",
-   "  SSLComments ⇒ Stream  ← accum_content_on_noPending→keyctx_of_preprocess.h_close, accum_flow_open_depth0→flowKeyRoute_of_root.h_close, accum_block_pending→accum_block_on_closeThenBlock.h_close_pending, accum_block_pending→accum_block_on_pendingBlock.h_close_pending  [pendingContent.h_closable, pendingBlockContent.h_closable]",
-   "  [col(_)=_+1] SBlockIndented(_,blockOut) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream  ← accum_block_pending→accum_block_on_closeThenBlock.h_vslot  []",
+   "  GAlt(SBlockNode(0,blockIn),GSeq(SENode,SSLComments)) ⇒ DocStream  ← structural_dispatch_to_pending:pendingDocStart.h_doc_route  [pendingDocStart.h_doc_route]",
+   "  SCompactMapTail(_) ⇒ Resume(_)▹DocStream  ← accum_block_on_noPending→indicator_open_map.h_res_land  []",
+   "  SBlockNode(0,blockIn) ⇒ DocStream  ← content_dispatch_after_close→content_dispatch_routed.h_route  []",
+   "  SSLComments ⇒ DocStream  ← accum_content_on_noPending→keyctx_of_preprocess.h_close  [pendingContent.h_closable, pendingBlockContent.h_closable]",
+   "  SSLComments ⇒ Stream  ← accum_flow_open_depth0→flowKeyRoute_of_root.h_close, accum_block_pending→accum_block_on_closeThenBlock.h_close_pending, accum_block_pending→accum_block_on_pendingBlock.h_close_pending  []",
+   "  [col(_)=_+1] SBlockIndented(_,blockOut) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream  ← accum_block_pending→accum_block_on_closeThenBlock.h_vslot  []",
    "  SLDirectiveDocument ⇒ Stream  ← accum_structural_pending→dispatch_new_pending.h_dir_route  [pendingDirective.h_dir_route]"]
 /-- Item 256 moves two closure slots from `punt` to `carry` — the root `-`'s
     and the content sibling's `pendingBlock.h_closeF` — in the slot, optional
@@ -957,15 +966,22 @@ def expectedK : List String :=
 -- births no longer forward their node through `SBlockNode_blockIn_to_blockOut`; the closure is carried as built.
 -- 2026-10-29 (item 389): closures 54 → 57, optional 38 → 41, guarded 13 → 16, bySpine 39 → 42, closureSlots 255 → 274, carry 180 → 192, punt 64 → 67, closed 6 → 10 — the mapping-top conjunct under pendingBlock.h_closeF / pendingBlockContent.h_closeF / pendingProps.h_closeFE.
 -- 2026-10-30 (item 405): `compact_open_map` closes `pendingMapValue.h_explUp` with the new `PackAlt` arm instead of carrying an empty chain (carry 192 → 191, closed 10 → 11; the route-argument walk loses that one forwarded edge).
+-- 2026-11-26: the root key-slot proof is closed over the actual empty
+-- scanner projection, so one optional closure changes from punt to closed.
+-- 2026-12-13 (item 647): closedIn 1 → 0, routeSpines 6 → 7, k 15 → 16 — the close parameters keep the unpremised `Stream`
+-- while the parks' `SSLComments` closures read `DocStream`, so that spine is two.  routeCarry 69 → 70, routeFwd 55 → 54 —
+-- one route argument is rebuilt under the premise instead of forwarded (which one was not read off).
 def expectedLine : String :=
   -- Item 372 (2026-10-27): `ImplicitKeyPack`'s route conjunct is an Or (the `SeqTopKey` face): the pack's route slot reads as a guarded alternative, not a bare stream route.
-  "closures=58 packed=14 optional=42 guarded=17 facts=3 others=4 byHead=6 byFirst=9 bySpine=42 flowRoutes=7 flowSpinesNew=6 slots=62 nil=44 parkedCtor=35 closureSlots=280 stream=7 carry=192 fwd=0 punt=67 closed=14 mandatory[stream=4 carry=53 fwd=0 punt=14 closed=1] optional[stream=3 carry=139 fwd=0 punt=53 closed=13] packSlots=104 pack[stream=0 carry=84 fwd=0 punt=0 closed=20] spinesFromStream=5 spinesCarried=35 spinesTouched=40 firstsFromStream=4 headsFromStream=3 streamSites=2 closings=11 closedDistinct=3 closedIn=1 absorbed=4 obtained=2 flowSites=7 flowSlots=49 flow[stream=8 carry=30 fwd=0 punt=10 closed=1] routeArgs=185 routeStream=17 routeCarry=68 routeFwd=58 routeClosed=42 routeToWalked=117 routeStreamToWalked=11 viaObtained=0 viaSites=0 builders=12 builds=170 buildSlots=1185 build[stream=16 carry=308 fwd=749 punt=77 closed=35] buildStreamSlots=16 buildSpines=10 routePairs=8 routeSpines=6 k=15 kHeads=7 streamBuilders=9"
+  -- 2026-12-14 (item 655): carry 192 → 193, punt 67 → 66 (optional 139 → 140 / 53 → 52) — the map-value park's content step carries `pendingProps.h_closeFEV`.
+  -- guarded 17 → 19, facts 3 → 5, byHead 6 → 7, byFirst 9 → 10 — the two guarded tails read as guarded closures with `SCompactSeqTail` first; the walk does not read the conjunct beside the guard.
+  "closures=58 packed=14 optional=42 guarded=19 facts=5 others=4 byHead=7 byFirst=10 bySpine=42 flowRoutes=7 flowSpinesNew=6 slots=62 nil=44 parkedCtor=35 closureSlots=280 stream=7 carry=193 fwd=0 punt=66 closed=14 mandatory[stream=4 carry=53 fwd=0 punt=14 closed=1] optional[stream=3 carry=140 fwd=0 punt=52 closed=13] packSlots=104 pack[stream=0 carry=84 fwd=0 punt=0 closed=20] spinesFromStream=5 spinesCarried=35 spinesTouched=40 firstsFromStream=4 headsFromStream=3 streamSites=2 closings=11 closedDistinct=3 closedIn=0 absorbed=4 obtained=2 flowSites=7 flowSlots=49 flow[stream=8 carry=30 fwd=0 punt=10 closed=1] routeArgs=185 routeStream=17 routeCarry=69 routeFwd=57 routeClosed=42 routeToWalked=117 routeStreamToWalked=11 viaObtained=0 viaSites=0 builders=12 builds=170 buildSlots=1185 build[stream=16 carry=309 fwd=749 punt=76 closed=35] buildStreamSlots=16 buildSpines=10 routePairs=8 routeSpines=7 k=16 kHeads=7 streamBuilders=9"
 
 set_option maxHeartbeats 4000000 in
 run_cmd Lean.Elab.Command.liftTermElabM do
   let env ← getEnv
   -- §1 the parks and the flow bases, statically
-  let some (.inductInfo pi) := env.find? ``PendingNode | throwError "PendingNode missing"
+  let some (.inductInfo pi) := env.find? ``PendingNodeF | throwError "PendingNode missing"
   let mut table : Std.HashMap Name (Array Closure) := {}
   let mut closureLines : Array String := #[]
   let mut facts : Array String := #[]

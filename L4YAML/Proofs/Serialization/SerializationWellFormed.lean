@@ -76,6 +76,13 @@ abbrev decMemString (a : String) (l : List String) : Decidable (a ∈ l) :=
 instance (env : Env) (name : String) : Decidable (AliasAllowed env name) :=
   decMemString name env.anchors
 
+/-- `handle` already has a `%TAG` declaration in this document (YAML 1.2.2 §6.8.2 allows one). -/
+def TagHandleDeclared (env : Env) (handle : String) : Prop :=
+  handle ∈ env.tagHandles
+
+instance (env : Env) (handle : String) : Decidable (TagHandleDeclared env handle) :=
+  decMemString handle env.tagHandles
+
 def TagHandleAllowed (env : Env) (handle : String) : Prop :=
   BuiltinTagHandle handle ∨ handle ∈ env.tagHandles
 
@@ -86,8 +93,8 @@ instance (env : Env) (handle : String) : Decidable (TagHandleAllowed env handle)
 /-- Declarative trace well-formedness.
 
 Document boundaries reset both environments.  A definition/declaration extends
-the current document state; a use is permitted exactly when its corresponding
-state condition holds. -/
+the current document state; a handle is declared at most once per document; a
+use is permitted exactly when its corresponding state condition holds. -/
 def WellFormedFrom : Env → List Event → Prop
   | _, [] => True
   | env, .beginDocument :: rest =>
@@ -99,7 +106,8 @@ def WellFormedFrom : Env → List Event → Prop
   | env, .useAlias name :: rest =>
       AliasAllowed env name ∧ WellFormedFrom env rest
   | env, .declareTag handle :: rest =>
-      WellFormedFrom { env with tagHandles := handle :: env.tagHandles } rest
+      ¬ TagHandleDeclared env handle ∧
+        WellFormedFrom { env with tagHandles := handle :: env.tagHandles } rest
   | env, .useTag handle :: rest =>
       TagHandleAllowed env handle ∧ WellFormedFrom env rest
 
@@ -120,7 +128,8 @@ def checkFrom : Env → List Event → Bool
   | env, .useAlias name :: rest =>
       if _h : AliasAllowed env name then checkFrom env rest else false
   | env, .declareTag handle :: rest =>
-      checkFrom { env with tagHandles := handle :: env.tagHandles } rest
+      if _h : TagHandleDeclared env handle then false
+      else checkFrom { env with tagHandles := handle :: env.tagHandles } rest
   | env, .useTag handle :: rest =>
       if _h : TagHandleAllowed env handle then checkFrom env rest else false
 
@@ -221,7 +230,11 @@ lemma checkFrom_envEquivalent {env₁ env₂ : Env}
               exact h₁ (ha.mpr hx)
             simp [checkFrom, h₁, h₂]
       | declareTag handle =>
-          simpa [checkFrom] using ih (envEquivalent_declareTag h handle)
+          have hd : TagHandleDeclared env₁ handle ↔ TagHandleDeclared env₂ handle := h.2 handle
+          by_cases h₁ : TagHandleDeclared env₁ handle
+          · simp [checkFrom, h₁, hd.mp h₁]
+          · have h₂ : ¬ TagHandleDeclared env₂ handle := fun hx => h₁ (hd.mpr hx)
+            simpa [checkFrom, h₁, h₂] using ih (envEquivalent_declareTag h handle)
       | useTag handle =>
           have ht := tagHandleAllowed_equiv h handle
           by_cases h₁ : TagHandleAllowed env₁ handle

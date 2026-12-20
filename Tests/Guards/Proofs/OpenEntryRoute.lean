@@ -112,14 +112,16 @@ lemma slotMapRouteF_stream {sp_start sp_x sp_land sp_key : SurfPos} {n k : Nat}
     bare document.  Same conclusion; it needs the landing at column 0 and not
     the side condition, because it is the ROOT reading with the entry thrown
     away — and §2 reads it as A. -/
-lemma slotMapRoute_closedFirst {sp_start sp_x sp_land sp_key : SurfPos} {n k : Nat}
+lemma slotMapRoute_closedFirst {dF : SurfPos → Prop} {sp_start sp_x sp_land sp_key : SurfPos} {n k : Nat}
     (hcol0 : sp_land.col = 0)
     (h_close : ∀ sp_e, SBlockIndented n .blockOut sp_x sp_e → SLYamlStream sp_start sp_e)
     (h_ssl : SSLComments sp_x sp_land)
-    (h_ind : SIndent k sp_land sp_key) :
-    ∀ sp_v, SBlockMapEntry k sp_key sp_v → SLYamlStream sp_start sp_v :=
+    (h_ind : SIndent k sp_land sp_key)
+    -- Item 647: the new bare document's `[206]` obligation, from the landing.
+    (hF : ∀ e, dF e → SForbiddenFree sp_land e) :
+    ∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v :=
   rootMapRoute hcol0
-    (h_close sp_land (SBlockIndented.empty n .blockOut sp_x sp_land h_ssl)) h_ind
+    (h_close sp_land (SBlockIndented.empty n .blockOut sp_x sp_land h_ssl)) h_ind hF
 
 /-- **The twin over EITHER context.**  `slotLandedMap`'s proof never reads the
     context — `[196]`'s block mapping is opened at `n + 1 + m` under
@@ -303,7 +305,7 @@ def hopClass (hs : Array String) : String :=
 /-- Item 249's trace over the same reach, unchanged. -/
 def runTrace : MetaM (TState × Array Name) := do
   let env ← getEnv
-  let some (.inductInfo pi) := env.find? ``PendingNode | throwError "PendingNode missing"
+  let some (.inductInfo pi) := env.find? ``PendingNodeF | throwError "PendingNode missing"
   let mut table : Std.HashMap Name (Array Closure) := {}
   for ctor in pi.ctors ++ [``FlowBaseRoutes.mk] do
     let f ← ctorClosures ctor
@@ -440,33 +442,33 @@ def expectedExhibits : List String :=
 -- 2026-11-14 (item 492, option (A) pay item 2): the births' routes hop through `ResumeFrames.one_of_route`
 -- (`compactMapTail_append` beneath) before the F route — same 13 pairs, one hop more.
 def expectedAPlain : List String :=
-  ["question_open_map:pendingMapValue.h_close [SBlockNode(_+1,blockOut) ⇒ Stream] T1 hops=rootMapRoute,rootMapRoute_or_refused",
-   "question_open_map:pendingMapValue.h_ivl [[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ Stream] T1 hops=rootMapRoute,rootMapRoute_or_refused",
-   "question_open_map:pendingMapValue.h_expl [SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Stream | SBlockMapEntry(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream] T2 hops=rootMapRouteF,rootMapRouteF_or_refused,one,one_of_route",
-   "question_open_map:pendingMapValue.h_vslot [[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ Stream] T1 hops=rootMapRoute,rootMapRoute_or_refused",
-   "question_open_map:pendingMapValue.h_kslot [SBlockNode(_+1,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream] T2 hops=rootMapRouteF,rootMapRouteF_or_refused,one,one_of_route",
-   "question_open_map:pendingMapValue.h_closeF [SBlockNode(_+1,blockOut) ⇒ Resume(map(_)::_)▹Stream] T2 hops=rootMapRouteF,rootMapRouteF_or_refused,one,one_of_route",
-   "question_open_map:pendingMapValue.h_frames [SSLComments ⇒ Resume(_)▹Stream] T2 hops=rootMapRouteF,rootMapRouteF_or_refused,one,one_of_route",
+  ["question_open_map:pendingMapValue.h_close [SBlockNode(_+1,blockOut) ⇒ DocStream] T1 hops=rootMapRoute,rootMapRoute_or_refused",
+   "question_open_map:pendingMapValue.h_ivl [[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ DocStream] T1 hops=rootMapRoute,rootMapRoute_or_refused",
+   "question_open_map:pendingMapValue.h_expl [SBlockMapEntry(_) > SCompactMapTail(_) ⇒ DocStream | SBlockMapEntry(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream] T2 hops=rootMapRouteF,rootMapRouteF_or_refused,one,one_of_route",
+   "question_open_map:pendingMapValue.h_vslot [[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ DocStream] T1 hops=rootMapRoute,rootMapRoute_or_refused",
+   "question_open_map:pendingMapValue.h_kslot [SBlockNode(_+1,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream] T2 hops=rootMapRouteF,rootMapRouteF_or_refused,one,one_of_route",
+   "question_open_map:pendingMapValue.h_closeF [SBlockNode(_+1,blockOut) ⇒ Resume(map(_)::_)▹DocStream] T2 hops=rootMapRouteF,rootMapRouteF_or_refused,one,one_of_route",
+   "question_open_map:pendingMapValue.h_frames [SSLComments ⇒ Resume(_)▹DocStream] T2 hops=rootMapRouteF,rootMapRouteF_or_refused,one,one_of_route",
    "question_open_map:pendingMapValue.h_closeFV [SBlockNode(_+1,blockIn) ⇒ Key(_)▹ExplValueLine(_)] T2 hops=rootMapRouteF,rootMapRouteF_or_refused,one,one_of_route",
    "question_open_map:pendingMapValue.h_framesV [SSLComments ⇒ Key(_)▹ExplValueLine(_)] T2 hops=rootMapRouteF,rootMapRouteF_or_refused,one,one_of_route",
-   "colon_open_map:pendingMapValue.h_close [SBlockNode(_+1,blockOut) ⇒ Stream] T1 hops=rootMapRoute,rootMapRoute_or_refused",
-   "colon_open_map:pendingMapValue.h_closeF [SBlockNode(_+1,blockOut) ⇒ Resume(map(_)::_)▹Stream] T2 hops=rootMapRouteF,rootMapRouteF_or_refused,one,one_of_route",
-   "colon_open_map:pendingMapValue.h_frames [SSLComments ⇒ Resume(_)▹Stream] T2 hops=rootMapRouteF,rootMapRouteF_or_refused,one,one_of_route",
-   "content_dispatch_after_close→content_dispatch_routed.h_route [SBlockNode(0,blockIn) ⇒ Stream] N hops=bareNodeRoute"]
+   "colon_open_map:pendingMapValue.h_close [SBlockNode(_+1,blockOut) ⇒ DocStream] T1 hops=rootMapRoute,rootMapRoute_or_refused",
+   "colon_open_map:pendingMapValue.h_closeF [SBlockNode(_+1,blockOut) ⇒ Resume(map(_)::_)▹DocStream] T2 hops=rootMapRouteF,rootMapRouteF_or_refused,one,one_of_route",
+   "colon_open_map:pendingMapValue.h_frames [SSLComments ⇒ Resume(_)▹DocStream] T2 hops=rootMapRouteF,rootMapRouteF_or_refused,one,one_of_route",
+   "content_dispatch_after_close→content_dispatch_routed.h_route [SBlockNode(0,blockIn) ⇒ DocStream] N hops=bareNodeRoute"]
 -- 2026-10-29 (item 388): the two mapping-park pairs (T1/T2) open on `SBlockNode(_+1,blockOut)`.
 -- 2026-11-10 (item 473, option (A)): `ResumeFrames.level`'s bound reads `≤` — the pairs end `level[var:∀→le,S]`.
 -- 2026-11-14 (item 492, option (A) pay item 2): `expectedAPairs` re-read — the births' routes hop through `ResumeFrames.one_of_route`.
 def expectedAPairs : List String :=
-  ["SBlockMapEntry(_) > SCompactMapTail(_) ⇒ Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ⟵ T2",
-   "SBlockMapEntry(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ⟵ T2",
-   "SBlockNode(0,blockIn) ⇒ Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ⟵ N",
-   "SBlockNode(_+1,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ⟵ T2",
+  ["SBlockMapEntry(_) > SCompactMapTail(_) ⇒ DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ⟵ T2",
+   "SBlockMapEntry(_) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ⟵ T2",
+   "SBlockNode(0,blockIn) ⇒ DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ⟵ N",
+   "SBlockNode(_+1,blockIn) > SIndent(_) > GLit(':') > SBlockIndented(_,blockOut) ⇒ Resume(map(_)::[])▹DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ⟵ T2",
    "SBlockNode(_+1,blockIn) ⇒ Key(_)▹ExplValueLine(_) ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ KeyFrames.bottom[S] ⟵ T2",
-   "SBlockNode(_+1,blockOut) ⇒ Resume(map(_)::_)▹Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.level[var:∀→le,S] ⟵ T2",
-   "SBlockNode(_+1,blockOut) ⇒ Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ⟵ T1",
+   "SBlockNode(_+1,blockOut) ⇒ Resume(map(_)::_)▹DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.level[var:∀→le,S] ⟵ T2",
+   "SBlockNode(_+1,blockOut) ⇒ DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ⟵ T1",
    "SSLComments ⇒ Key(_)▹ExplValueLine(_) ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ KeyFrames.bottom[S] ⟵ T2",
-   "SSLComments ⇒ Resume(_)▹Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.level[var:∀→le,S] ⟵ T2",
-   "[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ Stream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ⟵ T1"]
+   "SSLComments ⇒ Resume(_)▹DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.bottom[S] ▹ ResumeFrames.level[λ,S] ▹ ResumeFrames.level[var:∀→le,S] ⟵ T2",
+   "[col(_)=_+1] SBlockIndented(_,blockOut) ⇒ DocStream ⟶ SLYamlStream.implicitContinue[S,GStar.nil,GOpt.some(SLAnyDocument.bare(SLBareDocument.mk)),GStar.nil] ⟵ T1"]
 -- 2026-11-14 (item 492, option (A) pay item 2): `expectedAvail` re-read — the births' routes hop through `ResumeFrames.one_of_route`.
 def expectedAvail : List String :=
   ["accum_block_on_closeThenBlock: behind=[h_vslot:blockOut] ahead=[h_vpack:blockOut]",
@@ -492,7 +494,9 @@ def expectedLine : String :=
 -- Item 371 (t1Pairs=6 → 2, t1Sites=8 → 4, t2Pairs=2 → 6, t2Sites=4 → 8, covered1=6 → 2): the value-line packs end in the one-level
 -- `ResumeFrames`; `question_open_map`'s `h_expl`/`h_closeFV`/`h_framesV` come from the bound tail route `h_route51F`.
   -- 2026-12-03 (item 561): reach 38 → 39, as `StreamCompositions` (`seed_accum`, cause inferred).
-  "aPairs=10 aSites=13 t1Pairs=2 t1Sites=4 t2Pairs=7 t2Sites=8 nPairs=1 nSites=1 multi=0 inline=0 covered1=2 covered2=9 stackedPairs=0 stackedNoDrop=0 nonA=11 nonANoDrop=9 pairs21=21 pairs18=19 sites=21 pairs=21 exhibits=5 closedFirst=1 handedNode=4 avail=13 behindLemmas=5 behindOpeners=0 aheadOpeners=3 funnelApps=4 paid=2 punted=2 other=0 chainApps=2 entryApps=6 qApps=1 cApps=1 reach=38"
+  -- 2026-12-13 (item 647): nonA 11 → 12, nonANoDrop 9 → 10, pairs21 21 → 22, pairs18 19 → 20 — item 249's `SSLComments`
+  -- spine is two (premised at `keyctx_of_preprocess.h_close`, unpremised at the close parameters); neither is an A pair.
+  "aPairs=10 aSites=13 t1Pairs=2 t1Sites=4 t2Pairs=7 t2Sites=8 nPairs=1 nSites=1 multi=0 inline=0 covered1=2 covered2=9 stackedPairs=0 stackedNoDrop=0 nonA=12 nonANoDrop=10 pairs21=22 pairs18=20 sites=21 pairs=21 exhibits=5 closedFirst=1 handedNode=4 avail=13 behindLemmas=5 behindOpeners=0 aheadOpeners=3 funnelApps=4 paid=2 punted=2 other=0 chainApps=2 entryApps=6 qApps=1 cApps=1 reach=38"
 
 /-! ## §6 The reading -/
 
@@ -596,7 +600,8 @@ funnelApps={fLines.size} paid={paid} punted={punted} other={other} chainApps={ch
   -- (2026-10-31, item 412: 20/20/19/17 → 20/20/20/18 — question_open_map's h_expl gains the chain one frame up,
   --  one new composition shape, as StreamCompositions pins)
   -- (2026-12-07, item 579: 20/20/20/18 → 21/21/21/19 — the virgin park pays `h_res_land`, one new site and shape, as StreamCompositions pins)
-  unless sites.size == 21 && pairs.size == 21 && shapeComps.size == 21 && noDrop.size == 19 do
+  -- Item 647: shapeComps 21 → 22, noDrop 19 → 20 — item 249's `SSLComments` spine is two (premised and unpremised).
+  unless sites.size == 21 && pairs.size == 21 && shapeComps.size == 22 && noDrop.size == 20 do
     throwError "item 249's frame moved under this pass: sites={sites.size} pairs={pairs.size} shapeComps={shapeComps.size} noDrop={noDrop.size}"
   let check (name : String) (gotL : Array String) (exp : List String) : MetaM Unit := do
     let gotL := gotL.map (·.trimAscii.toString)

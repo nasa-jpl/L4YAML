@@ -3,6 +3,8 @@ module
 public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Output.Events
 
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -59,11 +61,11 @@ because what the field states about the index is only that there IS one. -/
 example {sc : ScannerState} {sp_start sp_scan : SurfPos} {n lo : Nat} {ks : List FrameLevel}
     (h_fl : Floor lo n (FrameLevel.map n :: ks)) (h_cv : Covered lo (FrameLevel.map n :: ks) sc)
     (fS : ∀ sp_mid : SurfPos, SSLComments sp_scan sp_mid →
-      ResumeFrames (SLYamlStream sp_start) (FrameLevel.map n :: ks) sp_mid) :
+      ResumeFrames (DocStream dF sp_start) (FrameLevel.map n :: ks) sp_mid) :
     (∃ ks : List FrameLevel,
       ((∃ lo n : Nat, Floor lo n ks ∧ Covered lo ks sc) ∨ True) ∧
       ∀ sp_mid : SurfPos, SSLComments sp_scan sp_mid →
-      ResumeFrames (SLYamlStream sp_start) ks sp_mid) ∨ True :=
+      ResumeFrames (DocStream dF sp_start) ks sp_mid) ∨ True :=
   Or.inl ⟨FrameLevel.map n :: ks, Or.inl ⟨lo, n, h_fl, h_cv⟩, fS⟩
 
 -- … and the value face's stands one column ABOVE the `?`, over the list the
@@ -71,22 +73,22 @@ example {sc : ScannerState} {sp_start sp_scan : SurfPos} {n lo : Nat} {ks : List
 example {sc : ScannerState} {sp_start sp_scan : SurfPos} {n nv lo : Nat} {ks : List FrameLevel}
     (h_fl : Floor lo (n + 1) ks) (h_cv : Covered lo ks sc)
     (fV : ∀ sp_mid : SurfPos, SSLComments sp_scan sp_mid →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_mid) :
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_mid) :
     (∃ (nv : Nat) (ks : List FrameLevel),
       ((∃ lo n : Nat, Floor lo n ks ∧ Covered lo ks sc) ∨ True) ∧
       ∀ sp_mid : SurfPos, SSLComments sp_scan sp_mid →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_mid) ∨ True :=
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_mid) ∨ True :=
   Or.inl ⟨nv, ks, Or.inl ⟨lo, n + 1, h_fl, h_cv⟩, fV⟩
 
 -- The punt is still a value of the same type, which is what lets the producers
 -- that hold nothing keep compiling.
 example {sc : ScannerState} {sp_start sp_scan : SurfPos} {ks : List FrameLevel}
     (fS : ∀ sp_mid : SurfPos, SSLComments sp_scan sp_mid →
-      ResumeFrames (SLYamlStream sp_start) ks sp_mid) :
+      ResumeFrames (DocStream dF sp_start) ks sp_mid) :
     (∃ ks : List FrameLevel,
       ((∃ lo n : Nat, Floor lo n ks ∧ Covered lo ks sc) ∨ True) ∧
       ∀ sp_mid : SurfPos, SSLComments sp_scan sp_mid →
-      ResumeFrames (SLYamlStream sp_start) ks sp_mid) ∨ True :=
+      ResumeFrames (DocStream dF sp_start) ks sp_mid) ∨ True :=
   Or.inl ⟨ks, Or.inr trivial, fS⟩
 
 /-! ## §2  The step that carries it
@@ -146,7 +148,7 @@ example {sc s_prep : ScannerState} {c : Char}
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
     (h_fl : Floor lo n ks) (h_cv : Covered lo ks sc)
     (fS : ∀ sp_m : SurfPos, SSLComments sp_scan sp_m →
-      ResumeFrames (SLYamlStream sp_start) ks sp_m)
+      ResumeFrames (DocStream dF sp_start) ks sp_m)
     (h_pay : ∀ (w : Nat) (ksw ksw' : List FrameLevel),
         ((∃ lo m : Nat, Floor lo m ksw ∧ Covered lo ksw sc) ∨ True) →
         FrameLevel.map w ∈ ksw → ResumeWidths ksw ksw' w → s_prep.col = w →
@@ -155,7 +157,7 @@ example {sc s_prep : ScannerState} {c : Char}
     (h_alt : PackAlt sc)
     -- Item 374: the sentinel base, for the sequence-top face the declined resume now carries.
     (h_base : SentinelBase sc) :
-    ResumeKeyCtx s_prep sp_start sp_prep :=
+    ResumeKeyCtx dF s_prep sp_start sp_prep :=
   resumectx_of_landing (h_base := h_base) hcol_mid h_ws h_ssl h_preprocess hcorr_prep
     (Or.inl ⟨ks, Or.inl ⟨lo, n, h_fl, h_cv⟩, fS⟩) (Or.inr h_alt) h_pay
     -- Item 168: the sequence face punts; this guard is about the COVER.
@@ -247,11 +249,11 @@ private def censusC (inputs : List String) : Nat × Nat × Nat × Nat :=
 
 example {sc : ScannerState} {sp_start sp_scan : SurfPos} {nv : Nat} {ks : List FrameLevel}
     (fV : ∀ sp_mid : SurfPos, SSLComments sp_scan sp_mid →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_mid) :
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_mid) :
     (∃ (nv : Nat) (ks : List FrameLevel),
       ((∃ lo n : Nat, Floor lo n ks ∧ Covered lo ks sc) ∨ True) ∧
       ∀ sp_mid : SurfPos, SSLComments sp_scan sp_mid →
-      ResumeFrames (ExplValueLine sp_start nv) ks sp_mid) ∨ True :=
+      ResumeFrames (ExplValueLine dF sp_start nv) ks sp_mid) ∨ True :=
   Or.inl ⟨nv, ks, Or.inr trivial, fV⟩
 
 /-! ## §6  The price

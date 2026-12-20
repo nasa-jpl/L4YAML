@@ -298,9 +298,9 @@ is `colon_fires_implicit_key` alone.  Disjoint readers, from the term. -/
 -- `PackAltG g`); the rows are re-indexed, the verdicts stand (the index is fixed in the table below, the name is printed from it).
 -- 2026-10-24 (B3 [66] col-0 threading): `preprocess_flow_thread#9 (h_park)` READ → RELAY: the
 -- park is now handed on to the `sp_gram`-stated step frames instead of being destructured here.
--- The retired off-column wrapper is now a private adversarial test, outside this library calibration.
--- 2026-11-26 (actual marked-column correspondence):
--- State coverage is retained through both value-pack interfaces; the retired off-column wrapper leaves the calibration and reader population.
+-- 2026-12-13 (item 647): three `h_park` rows change lane (`flowKeyRoute_of_open` READ → RELAY, `flowKeyRoute_of_root` and
+-- `keyctx_of_preprocess` RELAY → READ).  Each body both relays and reads the premise and no use of it was edited; the lane is
+-- the one the census meets first in the term, which the `[206]` premise's new binders reordered.  Not traced further.
 def expectedCalibration : List String :=
   [ "FIELD block_dispatch_deferred#5 (h_arm)",
     "RELAY block_dispatch_deferred_stamp_nopack#7 (h_arm)",
@@ -311,9 +311,9 @@ def expectedCalibration : List String :=
     "RELAY accum_block_on_pendingBlockContent#25 (h_park)",
     "RELAY accum_block_on_noPending#13 (h_arm)",
     "RELAY accum_content_on_noPending#14 (h_park)",
-    "READ flowKeyRoute_of_open#15 (h_park)",
-    "RELAY flowKeyRoute_of_root#10 (h_park)",
-    "RELAY keyctx_of_preprocess#11 (h_park)",
+    "RELAY flowKeyRoute_of_open#15 (h_park)",
+    "READ flowKeyRoute_of_root#10 (h_park)",
+    "READ keyctx_of_preprocess#11 (h_park)",
     "READ landing_or_park_save#6 (h_park)",
     "READ landing_or_park_ska#6 (h_park)",
     "RELAY preprocess_flow_thread#9 (h_park)" ]
@@ -520,7 +520,7 @@ adds.**   `constants` counts the module's non-internal constants, generated ones
 -- against `501-roster-297.out`, 4024 rows both) loses the three deleted token
 -- walk lemmas' six RELAY binders (`docStartOnLineLoop_hit#3/#4`,
 -- `docStartOnLineLoop_skip_ph#3`, `docStartOnLine_of_lastReal#3/#4/#5`) and
--- gains six: `PendingNode.pendingDocStart#11 (h_docline)` ETA, and five RELAY
+-- gains six: `PendingNodeF.pendingDocStart#11 (h_docline)` ETA, and five RELAY
 -- — `dispatch_refutes_sameLine#8 (h_dsl_eq)`, `ad_docStartLine#4/#5`,
 -- `dispatchContent_docStartLine#3`, `preprocess_preserves_docStartLine#3`.
 -- `dispatch_refutes_sameLine`'s later binders renumber and keep their
@@ -665,7 +665,10 @@ def expectedModuleTally : String :=
   -- 2026-12-10 (item 608): constants, decls +3 and READ +6 — generated matchers of the cover relays through `pendingProps.h_closeFEV` and `h_valFV` (no declaration added by hand; not identified by name).
   -- 2026-12-13 (item 645): constants −3, decls −2, READ −2 — `ofList_utf8ByteSize`, `corr_isValid` and `corr_offset_le` move from this module to `CouplingBridge.lean`, statements and proofs unchanged.
   -- 2026-12-13 (item 644): RELAY 3024 → 3028 — four more relayed hypotheses in this module, from the route-A premises (`hncr`, `hpk`) threaded to `advance_corr`; not identified by name.
-  "constants=1791 decls=1426 eta=616 FIELD=178 READ=1445 RELAY=3023 RETURN=63 \
+  -- 2026-12-13 (item 647): constants +22, decls +18, FIELD +2, READ +45, RELAY +76, RETURN +5 — the `[206]` premise in this module: `DocStream`,
+  -- `PendingNode` beside `PendingNodeF`, `PendingNodeF.mono`, `FlowStackK.withArm` and the transport binders (`h_dfb`, `h_fs'`) relayed down the routes; not itemized.
+  -- 2026-12-14 (item 655): constants +8, decls +7, READ +3, RELAY +18 — `ValueTail.walk_ext`, `preprocess_walk`, `content_walk`, `any_subset`, `content_step`, `content_step_back`, `dash_open` and one generated matcher; the relays are their step hypotheses and `h_noSeq'`.
+  "constants=1821 decls=1451 eta=616 FIELD=180 READ=1493 RELAY=3119 RETURN=66 \
 UNUSED=24"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.
@@ -682,30 +685,30 @@ def expectedUnused : List String :=
   -- its thirteenth binder.
   -- Item 519: `accum_step_flow`'s `h_mono` is read by nothing now — its only readers were the four flow-close
   -- `Classical.em` splits on the closed state's marks (`PendingKeySound.preprocess_sound`), PAID from `vslot`.
-  ["accum_step_flow#15 (h_mono)",
-   "block_dispatch_deferred_inline#12 (_h_res)",
-   "block_dispatch_deferred_stamp_nopack#10 (_h_src)",
-   "block_dispatch_deferred_stamp_nopack#11 (_h_indent)",
-   "block_dispatch_deferred_stamp_nopack#12 (_h_park)",
-   "flowKeyPack_of_close#11 (_)",
-   "ofGateClose#2 (_h)",
-   "ofPark#2 (_h)",
-   "ofRefused#1 (_h)",
-   "park_gate_of_peek#2 (_)",
-   "step_blockEntry#3 (_h_preprocess)",
-   "step_blockEntry#4 (_h_dispatch)",
-   "step_blockEntry#5 (_h)",
-   "step_content#4 (_h_preprocess)",
-   "step_content#5 (_h_dispatch)",
-   "step_content#6 (_h)",
-   "step_dispatch#3 (_h_dispatch)",
-   "step_dispatch#4 (_h)",
-   "step_preprocess#3 (_h_preprocess)",
-   "step_preprocess#4 (_h)",
-   "step_value#3 (_h_preprocess)",
-   "step_value#4 (_h_dispatch)",
-   "step_value#5 (_h_noflow)",
-   "step_value#6 (_h)"]
+  [ "accum_step_flow#15 (h_mono)",
+    "block_dispatch_deferred_inline#12 (_h_res)",
+    "block_dispatch_deferred_stamp_nopack#10 (_h_src)",
+    "block_dispatch_deferred_stamp_nopack#11 (_h_indent)",
+    "block_dispatch_deferred_stamp_nopack#12 (_h_park)",
+    "flowKeyPack_of_close#13 (_)",
+    "ofGateClose#2 (_h)",
+    "ofPark#2 (_h)",
+    "ofRefused#1 (_h)",
+    "park_gate_of_peek#2 (_)",
+    "step_blockEntry#3 (_h_preprocess)",
+    "step_blockEntry#4 (_h_dispatch)",
+    "step_blockEntry#5 (_h)",
+    "step_content#4 (_h_preprocess)",
+    "step_content#5 (_h_dispatch)",
+    "step_content#6 (_h)",
+    "step_dispatch#3 (_h_dispatch)",
+    "step_dispatch#4 (_h)",
+    "step_preprocess#3 (_h_preprocess)",
+    "step_preprocess#4 (_h)",
+    "step_value#3 (_h_preprocess)",
+    "step_value#4 (_h_dispatch)",
+    "step_value#5 (_h_noflow)",
+    "step_value#6 (_h)" ]
 
 run_cmd do
   let env ← getEnv
@@ -765,7 +768,7 @@ inherit their parents' binders filtered out so the denominator is declarations. 
 
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot` is no longer a
 -- `_ ∨ True` (a READ one), so it leaves the population.  Item 288: nor is
--- `PendingNode.pendingMapValue.h_vslot` (a constructor field, read ETA).
+-- `PendingNodeF.pendingMapValue.h_vslot` (a constructor field, read ETA).
 -- Item 300: two more optional contexts, both READ — `content_dispatch_routed`'s
 -- `h_markerline` (cased in both cascades) and `km_push_at_open`'s
 -- `h_marker_new` (applied to the base-open premise).
@@ -785,14 +788,15 @@ def expectedOptTally : String := "total=158 ETA=31 READ=88 RELAY=39"
     read in `content_dispatch_routed`'s own term (`h_markerline`, the marker
     reason's payload, cased in both cascades); `h_ref` alone relays, and §5
     says where it lands. -/
+-- 2026-12-13 (item 647): six rows renumber +1 behind `content_dispatch_routed`'s new `[206]` transport binder.
 def expectedContentDispatch : List String :=
   [ "READ content_dispatch_routed#18 (h_keyctx)",
-    "READ content_dispatch_routed#20 (h_suffixctx)",
-    "READ content_dispatch_routed#21 (h_nodocctx)",
-    "READ content_dispatch_routed#22 (h_markerctx)",
-    "RELAY content_dispatch_routed#24 (h_ref)",
-    "READ content_dispatch_routed#25 (h_propsctx)",
-    "READ content_dispatch_routed#26 (h_markerline)" ]
+    "READ content_dispatch_routed#21 (h_suffixctx)",
+    "READ content_dispatch_routed#22 (h_nodocctx)",
+    "READ content_dispatch_routed#23 (h_markerctx)",
+    "RELAY content_dispatch_routed#25 (h_ref)",
+    "READ content_dispatch_routed#26 (h_propsctx)",
+    "READ content_dispatch_routed#27 (h_markerline)" ]
 
 run_cmd do
   let env ← getEnv
@@ -852,6 +856,8 @@ remain.) -/
 -- 2026-10-28 (item 380, PR #146 review): 11 → 9 — `colon_open_map_explicit#21` and `compact_open_map#29` (both
 -- `h_outer`) leave the shortlist: their chase ended at a `Classical.em … |>.elim` terminal, which is a two-arm
 -- split now (`RelaySupplyCensus.isTwoArm`), i.e. a READ at the site and no terminal at all.
+-- 2026-12-13 (item 647): seven rows renumber (+1, `flowKeyRoute_of_root` +2) behind the new `[206]` transport binders
+-- (`h_dfb`, `h_fs'`); the same eleven premises.
 def expectedCoreTerminal : List String :=
   -- Item 287: the three `accum_block_on_*` rows read two binders earlier, past
   -- the retired `sp_block_ctx` and `h_stream_fallback`.
@@ -859,18 +865,18 @@ def expectedCoreTerminal : List String :=
     "accum_block_on_pendingBlockContent#35 (h_seqF_old)",
     "accum_block_on_pendingContent#33 (h_seqF168)",
     "accum_content_on_pendingMapValue_indented#15 (h_ncol_old)",
-    "colon_open_map#24 (h_cov_in)",
-      "flowKeyRoute_of_root#24 (h_tail143)",  -- item 311: `{g}` precedes it
-    "indicator_open_map#26 (h_ref_land)",
-    "indicator_open_map#30 (h_resV_land)",
-    "indicator_open_map#32 (h_explUp_chainD)",
-    "question_open_map#23 (h_cov_in)",
-    "question_open_map#24 (h_cov_nil)" ]
+    "colon_open_map#25 (h_cov_in)",
+      "flowKeyRoute_of_root#26 (h_tail143)",  -- item 311: `{g}` precedes it
+    "indicator_open_map#27 (h_ref_land)",
+    "indicator_open_map#31 (h_resV_land)",
+    "indicator_open_map#33 (h_explUp_chainD)",
+    "question_open_map#24 (h_cov_in)",
+    "question_open_map#25 (h_cov_nil)" ]
 
 /-- Where `h_ref` is eliminated, named. -/
 def expectedRefTerminals : List String :=
-  [ "ELIM@L4YAML.Proofs.StreamAccum.rootMapRouteF_or_refused#7>L4YAML.Proofs.StreamAccum.rootMapRouteF_or_refused.match_1_1#4",
-    "ELIM@L4YAML.Proofs.StreamAccum.rootMapRoute_or_refused#7>L4YAML.Proofs.StreamAccum.rootMapRoute_or_refused.match_1_1#4",
+  [ "ELIM@L4YAML.Proofs.StreamAccum.rootMapRouteF_or_refused#8>L4YAML.Proofs.StreamAccum.rootMapRouteF_or_refused.match_1_1#4",
+    "ELIM@L4YAML.Proofs.StreamAccum.rootMapRoute_or_refused#8>L4YAML.Proofs.StreamAccum.rootMapRoute_or_refused.match_1_1#4",
     "SPLIT@Eq.ndrec#9" ]
 
 run_cmd do
@@ -893,7 +899,7 @@ run_cmd do
     throwError "the CORE-TERMINAL shortlist moved.\nexpected ({expectedCoreTerminal.length}):\n{
       String.intercalate "\n" expectedCoreTerminal}\ngot ({got.length}):\n{
       String.intercalate "\n" got}"
-  let refT := (chase env 30 {} ``content_dispatch_routed 24).toList.mergeSort
+  let refT := (chase env 30 {} ``content_dispatch_routed 25).toList.mergeSort
     (fun a b => a < b)
   if refT != expectedRefTerminals then
     throwError "h_ref's terminals moved.\nexpected:\n{

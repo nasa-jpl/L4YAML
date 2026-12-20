@@ -65,11 +65,11 @@ exactly this for `KeyPackPunt` and stopped there.  (**165**, corrected at item
 227: two more hide behind `ResumeKeyCtx`, and the lemma covers those too — see
 `Tests.Guards.NarrowingWorthCensus` §6.)
 
-## And the ten dead ones are not droppable either
+## And the original ten dead ones are not droppable either
 
 Read in source they are three kinds, and none is a premise carried by accident:
 
-* **class markers, 7.**  `block_dispatch_deferred_stamp_offcol`,
+* **class markers, originally 7 (the three off-column markers have since retired).**  `block_dispatch_deferred_stamp_offcol`,
   `…_stamp_nopack` and `…_inline` have ONE call in the body —
   `block_dispatch_deferred …` — and the premise the body does not read is the
   only thing that says which dispatch class the site is in.  Item 187's own
@@ -420,11 +420,12 @@ def expectedModuleTallyP : String :=
   -- Item 608: constants, decls +3 and READ +6, as `HypothesisReaderCensus` (the cover relays through `pendingProps.h_closeFEV` and `h_valFV`).
   -- Item 645: constants −3, decls −2, READ −2, as `HypothesisReaderCensus` (three lemmas move to `CouplingBridge.lean`).
   -- Item 644: RELAY +4, as `HypothesisReaderCensus` (the `\r` premise relayed to `advance_corr`).
-  "constants=1791 decls=1426 eta=616 FIELD=205 READ=1508 RELAY=2814 RETURN=182 UNUSED=24"
+  -- Item 655: constants +8, decls +7, READ +6, RELAY +15, as `HypothesisReaderCensus` (the `ValueTail` step lemmas).
+  "constants=1821 decls=1451 eta=616 FIELD=207 READ=1559 RELAY=2897 RETURN=195 UNUSED=24"
 
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
 -- `_ ∨ True` population — its sibling's move, under this peel.  Item 288: and
--- `PendingNode.pendingMapValue.h_vslot`, a constructor field read ETA.
+-- `PendingNodeF.pendingMapValue.h_vslot`, a constructor field read ETA.
 -- Item 300: the two new optional contexts (`h_markerline`, `h_marker_new`)
 -- read READ under this peel too.
 -- 2026-10-20 (item 307): `READ` 86 → 87, `RELAY` 38 → 37 — `accum_block_on_pendingContent`'s `h_mapFV108` is READ
@@ -538,32 +539,33 @@ also counted passes vacuously. -/
 -- 2026-10-28 (item 380, PR #146 review): back to nine — `colon_open_map_explicit#21` / `compact_open_map#29`
 -- (`h_outer`, item 360's two rows) are READ now: their `Classical.em … |>.elim` is a two-arm split
 -- (`RelaySupplyCensus.isTwoArm`), the site's own decision, not a relay into a library elimination.
+-- 2026-12-13 (item 647): eight rows renumber behind the `[206]` premise (`dF` on the park, `h_dfb` on the routes); same premises, same readers.
 def expectedNineResolved : List String :=
   [ "accum_block_on_pendingBlock#29 (h_seqF_old) => ELIM@L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock#28>Or.casesOn#3",
     "accum_block_on_pendingBlockContent#35 (h_seqF_old) => ELIM@L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock#28>Or.casesOn#3",
     "accum_block_on_pendingContent#33 (h_seqF168) => RETURN@L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent#33",
-    "accum_content_on_pendingMapValue_indented#15 (h_ncol_old) => FIELD@L4YAML.Proofs.StreamAccum.PendingNode.pendingProps#19",
-    "colon_open_map#24 (h_cov_in) => FIELD@And.intro#2",
-    "flowKeyRoute_of_root#24 (h_tail143) => RETURN@L4YAML.Proofs.StreamAccum.flowKeyRoute_of_root#24",
-    "indicator_open_map#26 (h_ref_land) => ELIM@L4YAML.Proofs.StreamAccum.rootMapRouteF_or_refused#7>L4YAML.Proofs.StreamAccum.rootMapRouteF_or_refused.match_1_1#4, ELIM@L4YAML.Proofs.StreamAccum.rootMapRoute_or_refused#7>L4YAML.Proofs.StreamAccum.rootMapRoute_or_refused.match_1_1#4",
-    "indicator_open_map#30 (h_resV_land) => ELIM@L4YAML.Proofs.StreamAccum.colon_open_map#26>L4YAML.Proofs.StreamAccum.colon_open_map.match_1_11#6, ELIM@L4YAML.Proofs.StreamAccum.question_open_map#27>L4YAML.Proofs.StreamAccum.question_open_map.match_1_10#8, ELIM@L4YAML.Proofs.StreamAccum.question_open_map#27>L4YAML.Proofs.StreamAccum.question_open_map.match_1_6#6",
-    "indicator_open_map#32 (h_explUp_chainD) => ELIM@L4YAML.Proofs.StreamAccum.colon_open_map#28>L4YAML.Proofs.StreamAccum.colon_open_map.match_1_5#6, ELIM@L4YAML.Proofs.StreamAccum.question_open_map#29>L4YAML.Proofs.StreamAccum.question_open_map.match_1_8#6, ELIM@L4YAML.Proofs.StreamAccum.question_open_map.match_1_10#7>Or.casesOn#3",
-    "question_open_map#23 (h_cov_in) => FIELD@And.intro#2",
-    "question_open_map#24 (h_cov_nil) => FIELD@And.intro#2" ]
+    "accum_content_on_pendingMapValue_indented#15 (h_ncol_old) => FIELD@L4YAML.Proofs.StreamAccum.PendingNodeF.pendingProps#20",
+    "colon_open_map#25 (h_cov_in) => FIELD@And.intro#2",
+    "flowKeyRoute_of_root#26 (h_tail143) => RETURN@L4YAML.Proofs.StreamAccum.flowKeyRoute_of_root#26",
+    "indicator_open_map#27 (h_ref_land) => ELIM@L4YAML.Proofs.StreamAccum.rootMapRouteF_or_refused#8>L4YAML.Proofs.StreamAccum.rootMapRouteF_or_refused.match_1_1#4, ELIM@L4YAML.Proofs.StreamAccum.rootMapRoute_or_refused#8>L4YAML.Proofs.StreamAccum.rootMapRoute_or_refused.match_1_1#4",
+    "indicator_open_map#31 (h_resV_land) => ELIM@L4YAML.Proofs.StreamAccum.colon_open_map#27>L4YAML.Proofs.StreamAccum.colon_open_map.match_1_11#6, ELIM@L4YAML.Proofs.StreamAccum.question_open_map#28>L4YAML.Proofs.StreamAccum.question_open_map.match_1_10#8, ELIM@L4YAML.Proofs.StreamAccum.question_open_map#28>L4YAML.Proofs.StreamAccum.question_open_map.match_1_6#6",
+    "indicator_open_map#33 (h_explUp_chainD) => ELIM@L4YAML.Proofs.StreamAccum.colon_open_map#29>L4YAML.Proofs.StreamAccum.colon_open_map.match_1_5#6, ELIM@L4YAML.Proofs.StreamAccum.question_open_map#30>L4YAML.Proofs.StreamAccum.question_open_map.match_1_8#6, ELIM@L4YAML.Proofs.StreamAccum.question_open_map.match_1_10#7>Or.casesOn#3",
+    "question_open_map#24 (h_cov_in) => FIELD@And.intro#2",
+    "question_open_map#25 (h_cov_nil) => FIELD@And.intro#2" ]
 
 /-- `h_ref`'s terminals, with the pipe peeled: the `SPLIT@Eq.ndrec#9` row item
     225 published was the over-applied transport, not a site. -/
 def expectedRefTerminalsP : List String :=
-  [ "ELIM@L4YAML.Proofs.StreamAccum.rootMapRouteF_or_refused#7>L4YAML.Proofs.StreamAccum.rootMapRouteF_or_refused.match_1_1#4",
-    "ELIM@L4YAML.Proofs.StreamAccum.rootMapRoute_or_refused#7>L4YAML.Proofs.StreamAccum.rootMapRoute_or_refused.match_1_1#4" ]
+  [ "ELIM@L4YAML.Proofs.StreamAccum.rootMapRouteF_or_refused#8>L4YAML.Proofs.StreamAccum.rootMapRouteF_or_refused.match_1_1#4",
+    "ELIM@L4YAML.Proofs.StreamAccum.rootMapRoute_or_refused#8>L4YAML.Proofs.StreamAccum.rootMapRoute_or_refused.match_1_1#4" ]
 
 run_cmd do
   let env ← getEnv
   let nine : List (Name × Nat) :=
     [ (``accum_block_on_pendingBlock, 29), (``accum_block_on_pendingBlockContent, 35),
       (``accum_block_on_pendingContent, 33), (``accum_content_on_pendingMapValue_indented, 15),
-      (``colon_open_map, 24), (``flowKeyRoute_of_root, 24), (``indicator_open_map, 26), (``indicator_open_map, 30), (``indicator_open_map, 32),
-      (``question_open_map, 23), (``question_open_map, 24) ]
+      (``colon_open_map, 25), (``flowKeyRoute_of_root, 26), (``indicator_open_map, 27), (``indicator_open_map, 31), (``indicator_open_map, 33),
+      (``question_open_map, 24), (``question_open_map, 25) ]
   if nine.length != expectedCoreTerminal.length then
     throwError "item 225's shortlist is no longer nine rows"
   let got := nine.map (fun (c, i) =>
@@ -598,7 +600,7 @@ run_cmd do
         core := core + 1
   if core != 0 then
     throwError "the peeled core-terminal shortlist is not empty: {core}"
-  let refT := (chaseP env 30 ``content_dispatch_routed 24).toList.mergeSort
+  let refT := (chaseP env 30 ``content_dispatch_routed 25).toList.mergeSort
     (fun a b => a < b)
   if refT != expectedRefTerminalsP then
     throwError "h_ref's peeled terminals moved.\nexpected:\n{
@@ -747,11 +749,12 @@ def expectedDead : List String :=
    "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#10 (_h_src) [class marker]",
    "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#11 (_h_indent) [class marker]",
    "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#12 (_h_park) [class marker]",
-   "L4YAML.Proofs.StreamAccum.content_dispatch_after_close#23 (h_alt) [promised step]",
-   "L4YAML.Proofs.StreamAccum.content_dispatch_routed#29 (h_alt) [promised step]",
+   "L4YAML.Proofs.StreamAccum.content_dispatch_after_close#25 (h_alt) [promised step]",
+   "L4YAML.Proofs.StreamAccum.content_dispatch_routed#30 (h_alt) [promised step]",
    "L4YAML.Proofs.StreamAccum.entryKeyPack_of_dispatch#29 (h_alt) [promised step]",
    "L4YAML.Proofs.StreamAccum.entryPropsKeyPack_of_dispatch#32 (h_alt) [promised step]",
-   "L4YAML.Proofs.StreamAccum.flowKeyPack_of_close#11 (_) [conclusion binder]",
+   -- Item 409 (2026-10-30): `entryPropsKeyPack_of_dispatch.h_dispatch` is read now (the `MarkedColsIn` transport).
+   "L4YAML.Proofs.StreamAccum.flowKeyPack_of_close#13 (_) [conclusion binder]",
    "L4YAML.Proofs.StreamAccum.park_gate_of_peek#2 (_) [family uniformity]",
    "L4YAML.Proofs.StructureCoupling.scanTagDirective_corr#2 (_hcorr) [family uniformity]"]
 
@@ -762,11 +765,8 @@ def deadReason : String → String
   | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_inline#12"
   | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#10"
   | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#11"
-  | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#12"
-  | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol#11"
-  | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol#12"
-  | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_offcol#13" => "class marker"
-  | "L4YAML.Proofs.StreamAccum.flowKeyPack_of_close#11" => "conclusion binder"
+  | "L4YAML.Proofs.StreamAccum.block_dispatch_deferred_stamp_nopack#12" => "class marker"
+  | "L4YAML.Proofs.StreamAccum.flowKeyPack_of_close#13" => "conclusion binder"
   -- Item 315: relayed to `PackAlt.step_content`, whose own step binder is unused while its promise is not yet
   -- its body — so the chase ends at a dead binder; alive the moment `PackAlt` is the predicate.
   | "L4YAML.Proofs.StreamAccum.entryPropsKeyPack_of_dispatch#31"
@@ -778,8 +778,9 @@ def deadReason : String → String
   -- `content_dispatch_routed#29 (h_alt)` is relayed only (promised step again, as at item 340) and
   -- `content_dispatch_after_close#23`, which only hands it on, follows; the entry producers' `h_alt` moved one
   -- binder behind their new `h_dead` (#28 → #29, #31 → #32).
-  | "L4YAML.Proofs.StreamAccum.content_dispatch_routed#29"
-  | "L4YAML.Proofs.StreamAccum.content_dispatch_after_close#23"
+  -- Item 647: both renumber behind the `[206]` transport binders (#29 → #30, #23 → #25).
+  | "L4YAML.Proofs.StreamAccum.content_dispatch_routed#30"
+  | "L4YAML.Proofs.StreamAccum.content_dispatch_after_close#25"
   | "L4YAML.Proofs.StreamAccum.entryKeyPack_of_dispatch#29"
   | "L4YAML.Proofs.StreamAccum.entryPropsKeyPack_of_dispatch#32"
   | "L4YAML.Proofs.StreamAccum.accum_content_on_noPending#17" => "promised step"
@@ -916,7 +917,7 @@ lemma opt_premise_is_no_premise {A P : Prop} : (A ∨ True → P) ↔ P :=
     The pin is the count, because a selector that matched nothing would make
     the sentence above true and empty. -/
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot` left the `_ ∨ True`
--- population.  Item 288: and `PendingNode.pendingMapValue.h_vslot`, a field.
+-- population.  Item 288: and `PendingNodeF.pendingMapValue.h_vslot`, a field.
 -- 2026-10-20 (item 309): `optTy` 163 → 158 — the three generic helpers' five `∨ alt` binders are no `∨ True`
 -- to this census (their callers instantiate the alternative).
 -- 2026-10-21 (item 311): `optTy` 158 → 156 — `colon_open_map_implicit` states the family's alternative generically

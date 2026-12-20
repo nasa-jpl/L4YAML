@@ -149,75 +149,6 @@ open L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.SourceEvents
 open L4YAML.Proofs.Serialization.EventsOf (declaredHandle)
 
-/-- `isNamedHandle`'s character test is `[38] ns-word-char`. -/
-lemma isAlphanum_or_dash_eq_isWordCharBool (c : Char) :
-    (c.isAlphanum || c = '-') = isWordCharBool c := by
-  rw [Bool.eq_iff_iff]
-  constructor
-  · intro h
-    rw [isWordCharBool, decide_eq_true_eq]
-    unfold isWordCharProp isAsciiLetterProp
-    simp only [Char.isAlphanum, Char.isAlpha, Char.isDigit, Char.isUpper, Char.isLower,
-      Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
-    rcases h with ((⟨h1, h2⟩ | ⟨h1, h2⟩) | ⟨h1, h2⟩) | h
-    · exact Or.inr (Or.inl (Or.inl ⟨h1, h2⟩))
-    · exact Or.inr (Or.inl (Or.inr ⟨h1, h2⟩))
-    · exact Or.inl ⟨h1, h2⟩
-    · exact Or.inr (Or.inr h)
-  · intro h
-    have := L4YAML.Proofs.TagShape.wordChar_alnum c h
-    simpa using this
-
-/-- The three shapes `isTagHandleShaped` accepts. -/
-lemma shaped_cases (hd : String) (h : isTagHandleShaped hd = true) :
-    hd.toList = ['!'] ∨ hd.toList = ['!', '!'] ∨
-      ∃ w : List Char, w ≠ [] ∧ w.all isWordCharBool = true ∧ hd.toList = '!' :: (w ++ ['!']) := by
-  unfold isTagHandleShaped at h
-  simp only [Bool.or_eq_true, beq_iff_eq] at h
-  rcases h with (rfl | rfl) | h
-  · exact Or.inl rfl
-  · exact Or.inr (Or.inl rfl)
-  · right; right
-    split at h
-    · rename_i rest heq
-      simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-      obtain ⟨⟨hlen, hlast⟩, hall⟩ := h
-      have hne : rest ≠ [] := by intro h0; subst h0; simp at hlen
-      have hsplit := List.dropLast_concat_getLast hne
-      have hlast' : rest.getLast hne = '!' := by
-        have := List.getLast?_eq_some_getLast (l := rest) hne
-        rw [this] at hlast; exact Option.some.inj hlast
-      refine ⟨rest.dropLast, ?_, hall, ?_⟩
-      · intro h0
-        have := List.length_dropLast (xs := rest)
-        rw [h0] at this; simp at this; omega
-      · rw [heq, ← hsplit, hlast']; simp
-    · exact absurd h (by simp)
-
-lemma isNamedHandle_of_named (hd : String) (w : List Char) (hw : w ≠ [])
-    (hall : w.all isWordCharBool = true) (hh : hd.toList = '!' :: (w ++ ['!'])) :
-    isNamedHandle hd = true := by
-  simp only [isNamedHandle, hh]
-  rw [List.getLast?_concat, List.dropLast_concat]
-  cases w with
-  | nil => exact absurd rfl hw
-  | cons c cs =>
-    simp only [List.length_append, List.length_cons, beq_self_eq_true,
-      Bool.and_true, Bool.and_eq_true, decide_eq_true_eq]
-    refine ⟨by omega, ?_⟩
-    rw [List.all_eq_true]
-    intro x hx
-    rw [isAlphanum_or_dash_eq_isWordCharBool]
-    exact List.all_eq_true.mp hall x hx
-
-lemma isNamedHandle_of_toList_bang (hd : String) (hh : hd.toList = ['!']) :
-    isNamedHandle hd = false := by
-  simp [isNamedHandle, hh]
-
-lemma isNamedHandle_of_toList_bangbang (hd : String) (hh : hd.toList = ['!', '!']) :
-    isNamedHandle hd = false := by
-  simp [isNamedHandle, hh]
-
 lemma white_cases (c : Char) (hc : isWhiteSpaceBool c = true) : c = ' ' ∨ c = '\t' := by
   by_cases h1 : c = ' '
   · exact Or.inl h1
@@ -271,7 +202,7 @@ lemma declaredHandle_TAG_line (c : Char) (hc : c = ' ' ∨ c = '\t')
     (htail : ∀ x, tail.head? = some x → (isWordCharBool x || x == '!') = false)
     (hd : String) (hhd : hd.toList = run) (hshaped : isTagHandleShaped hd = true) :
     declaredHandle ('%' :: 'T' :: 'A' :: 'G' :: c :: (ws ++ run ++ tail)) =
-      (if isNamedHandle hd then some hd else none) := by
+      some hd := by
   have hbang : isWordCharBool '!' = false := by decide
   have hstep : namedTagDeclarationAt ('%' :: 'T' :: 'A' :: 'G' :: c :: (ws ++ run ++ tail)) =
       namedTagDeclarationAfterSep (ws ++ run ++ tail) := by
@@ -281,7 +212,7 @@ lemma declaredHandle_TAG_line (c : Char) (hc : c = ' ' ∨ c = '\t')
   rcases shaped_cases hd hshaped with h1 | h2 | ⟨w, hwne, hwall, hw⟩
   · -- `!`
     rw [h1] at hhd; subst hhd
-    rw [isNamedHandle_of_toList_bang hd h1]
+    have hd_eq : hd = "!" := String.ext (by simp [h1])
     have hdrop : dropHSpace (ws ++ '!' :: tail) = '!' :: tail :=
       dropHSpace_append ws ('!' :: tail) hws (fun x hx => by
         simp only [List.head?_cons, Option.some.injEq] at hx; subst hx; decide)
@@ -295,10 +226,18 @@ lemma declaredHandle_TAG_line (c : Char) (hc : c = ' ' ∨ c = '\t')
     have hL : ws ++ ['!'] ++ tail = ws ++ '!' :: tail := by simp
     have h1 : namedTagDeclarationAfterSep (ws ++ '!' :: tail) = namedTagDeclarationTail tail := by
       unfold namedTagDeclarationAfterSep; rw [hdrop]; rfl
-    rw [hL, h1]; unfold namedTagDeclarationTail; rw [hspan]; simp
+    rw [hL, h1]; unfold namedTagDeclarationTail; rw [hspan]
+    cases tail with
+    | nil => simp [hd_eq]
+    | cons t ts =>
+      have := htail t rfl
+      simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at this
+      by_cases ht : t = '!'
+      · exact absurd ht this.2
+      · simp [hd_eq, ht]
   · -- `!!`
     rw [h2] at hhd; subst hhd
-    rw [isNamedHandle_of_toList_bangbang hd h2]
+    have hd_eq : hd = "!!" := String.ext (by simp [h2])
     have hdrop : dropHSpace (ws ++ '!' :: '!' :: tail) = '!' :: '!' :: tail :=
       dropHSpace_append ws ('!' :: '!' :: tail) hws (fun x hx => by
         simp only [List.head?_cons, Option.some.injEq] at hx; subst hx; decide)
@@ -308,10 +247,9 @@ lemma declaredHandle_TAG_line (c : Char) (hc : c = ' ' ∨ c = '\t')
     have h1 : namedTagDeclarationAfterSep (ws ++ '!' :: '!' :: tail) =
         namedTagDeclarationTail ('!' :: tail) := by
       unfold namedTagDeclarationAfterSep; rw [hdrop]; rfl
-    rw [hL, h1]; unfold namedTagDeclarationTail; rw [hspan]; simp
+    rw [hL, h1]; unfold namedTagDeclarationTail; rw [hspan]; simp [hd_eq]
   · -- `!w!`
     rw [hw] at hhd; subst hhd
-    rw [isNamedHandle_of_named hd w hwne hwall hw]
     have hdrop : dropHSpace (ws ++ '!' :: (w ++ '!' :: tail)) = '!' :: (w ++ '!' :: tail) :=
       dropHSpace_append ws ('!' :: (w ++ '!' :: tail)) hws (fun x hx => by
         simp only [List.head?_cons, Option.some.injEq] at hx; subst hx; decide)
@@ -330,72 +268,6 @@ lemma declaredHandle_TAG_line (c : Char) (hc : c = ' ' ∨ c = '\t')
         unfold namedTagDeclarationAfterSep; rw [hdrop]; rfl
       rw [hL, h1]; unfold namedTagDeclarationTail; rw [hspan]
       simp [hd_eq]
-
-/-- `collectTagHandleDirectiveLoop` stores exactly the span it consumes: a run of word chars
-and `!`s, maximal — the next char, if any, is neither. -/
-lemma collectTagHandleDirectiveLoop_chars (fuel : Nat) :
-    ∀ (sc : ScannerState) (sp : SurfPos) (acc : String),
-    ScannerSurfCorr sc sp → sc.inputEnd - sc.offset ≤ fuel →
-    ∃ (run : List Char) (sp' : SurfPos),
-      sp.chars = run ++ sp'.chars ∧
-      (collectTagHandleDirectiveLoop sc acc fuel).1.toList = acc.toList ++ run ∧
-      run.all (fun c => isWordCharBool c || c == '!') = true ∧
-      (∀ c, sp'.chars.head? = some c → (isWordCharBool c || c == '!') = false) ∧
-      GStar (GChar (fun c => isWordCharProp c ∨ c = '!')) sp sp' ∧
-      GNot (GChar (fun c => isWordCharProp c ∨ c = '!')) sp' ∧
-      ScannerSurfCorr (collectTagHandleDirectiveLoop sc acc fuel).2 sp' := by
-  induction fuel with
-  | zero =>
-    intro sc sp acc hcorr hfuel
-    have hpeek := peek_none_of_fuel_zero hfuel
-    have hnil := peek_none_chars_nil hcorr hpeek
-    refine ⟨[], sp, by simp, by simp [collectTagHandleDirectiveLoop], rfl, ?_, GStar.nil _,
-      gnot_gchar_of_peek_none hcorr hpeek,
-      by simpa [collectTagHandleDirectiveLoop] using hcorr⟩
-    intro c hc; rw [hnil] at hc; simp at hc
-  | succ fuel' ih =>
-    intro sc sp acc hcorr hfuel
-    unfold collectTagHandleDirectiveLoop; split
-    · rename_i c hpeek; split
-      · rename_i hcond
-        obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
-        subst hsp_eq
-        have hmore := peek_some_has_more hpeek
-        have hnlb := isWordCharOrBang_not_isLineBreak c hcond
-        have hne_nl : c ≠ '\n' := by intro heq; subst heq; exact hnlb (by decide)
-        have hne_cr : c ≠ '\r' := by intro heq; subst heq; exact hnlb (by decide)
-        have hcorr_adv := advance_non_newline_corr sc c rest hcorr hmore hne_nl hne_cr
-        have hfuel' : sc.advance.inputEnd - sc.advance.offset ≤ fuel' := by
-          have h1 := ScannerProgress.advance_offset_lt sc hmore
-          have h2 : sc.advance.inputEnd = sc.inputEnd := advance_inputEnd sc
-          omega
-        obtain ⟨run, sp', hchars, hacc, hall, hstop, hg, hn, hcorr'⟩ :=
-          ih sc.advance ⟨rest, sc.col + 1⟩ (acc.push c) hcorr_adv hfuel'
-        have hcP : isWordCharProp c ∨ c = '!' := by
-          simp only [Bool.or_eq_true, beq_iff_eq] at hcond
-          rcases hcond with h | h
-          · exact Or.inl ((isWordChar_iff c).mp h)
-          · exact Or.inr h
-        refine ⟨c :: run, sp', ?_, ?_, ?_, hstop, ?_, hn, hcorr'⟩
-        · simp only at hchars; simp [hchars]
-        · rw [hacc, String.toList_push]; simp
-        · simp [hcond, hall]
-        · exact GStar.cons _ _ _ (GChar.mk c rest sc.col hcP) hg
-      · rename_i hcond
-        obtain ⟨rest, hsp_eq⟩ := peek_some_sp hcorr hpeek
-        subst hsp_eq
-        have hcF : (isWordCharBool c || c == '!') = false := Bool.not_eq_true _ |>.mp hcond
-        refine ⟨[], _, by simp, by simp, rfl, ?_, GStar.nil _, gnot_gchar_head ?_, hcorr⟩
-        · intro c' hc'; simp only [List.head?_cons, Option.some.injEq] at hc'; subst hc'; exact hcF
-        · intro hP
-          simp only [Bool.or_eq_false_iff, beq_eq_false_iff_ne, ne_eq] at hcF
-          rcases hP with h | h
-          · exact absurd ((isWordChar_iff c).mpr h) (by simp [hcF.1])
-          · exact hcF.2 h
-    · rename_i hpeek
-      have hnil := peek_none_chars_nil hcorr hpeek
-      refine ⟨[], sp, by simp, by simp, rfl, ?_, GStar.nil _, gnot_gchar_of_peek_none hcorr hpeek, hcorr⟩
-      intro c hc; rw [hnil] at hc; simp at hc
 
 /-! ## The directive arm -/
 
@@ -479,7 +351,7 @@ lemma declaredHandle_span_TAG (sp sp'' : SurfPos) (c : Char) (hc : c = ' ' ∨ c
     (hrest : ∀ x, rest.head? = some x → (isWordCharBool x || x == '!') = false)
     (hd : String) (hhd : hd.toList = run) (hshaped : isTagHandleShaped hd = true)
     (hlen : sp''.chars.length ≤ rest.length) :
-    declaredHandle (span sp sp'') = (if isNamedHandle hd then some hd else none) := by
+    declaredHandle (span sp sp'') = some hd := by
   have hsp' : sp.chars = ('%' :: 'T' :: 'A' :: 'G' :: c :: (ws ++ run)) ++ rest := by
     rw [hsp]; simp
   have hlen5 : sp.chars.length = ws.length + run.length + 5 + rest.length := by
@@ -688,17 +560,16 @@ lemma scanDirective_trace (sc : ScannerState) (sp : SurfPos)
               simp [htail, hchars_ws]
             have hws' : ∀ x ∈ ws', isWhiteSpaceBool x = true := fun x hx => hws x (by simp [hx])
             have hdecl : ∀ sp'' : SurfPos, sp''.chars.length ≤ s₂.chars.length →
-                declaredHandle (span ⟨'%' :: (['T', 'A', 'G'] ++ tail), sc.col⟩ sp'') =
-                  (if isNamedHandle handle then some handle else none) :=
+                declaredHandle (span ⟨'%' :: (['T', 'A', 'G'] ++ tail), sc.col⟩ sp'') = some handle :=
               fun sp'' hl => declaredHandle_span_TAG _ sp'' c hc ws' run s₂.chars hsp hws' hrun hstop2
                 handle hhd hshaped hl
-            refine ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot h_ws2 h_pfx ⟨sp_v, h_wsv, hstop, h_skip⟩ h_esc,
+            refine ⟨sp', .tag tail sc.col sp_ws s₂ s₃ s₄ sp' hnot h_ws h_hdl h_hnot (tagHandleRun_of_shaped handle hchars_ws hhd hshaped) h_ws2 h_pfx ⟨sp_v, h_wsv, hstop, h_skip⟩ h_esc,
               hcorr', skipToEndOfLine_at_break_or_eof_chars _ sp' hcorr',
               [{ pos := sc.currentPos, val := .tagDirective handle pfx }], ?_, ?_, ?_⟩
             · rw [skipToEndOfLine_preserves_tokens, htok, hws_toks]; simp
             · intro p
               rw [goOut_tagDirective _ handle pfx rfl, goOut_nil, hdecl sp' hlen]
-              split <;> simp
+              simp
             · intro sp'' hl
               rw [hdecl sp'' (Nat.le_trans hl hlen), hdecl sp' hlen]
         · simp at hok
@@ -789,7 +660,7 @@ namespace TSLYamlStream
 lemma seed (input : List Char) (sc : ScannerState)
     (h : ∀ t ∈ sc.tokens.toList, t.val = .streamStart) :
     TSLYamlStream ⟨input, 0⟩ sc ⟨input, 0⟩ [] [] [] where
-  stream := .single _ _ _ _ [] [] (.nil _) (.none _) (.nil _)
+  stream := .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _)
   events := by
     have key : ∀ l : List (Positioned YamlToken), (∀ t ∈ l, t.val = .streamStart) →
         goOut l [] = ([], []) := by
@@ -867,26 +738,26 @@ lemma TLYamlStream.closeSuffix {s s₁ s₂ s' : SurfPos} {e : List Event}
 
 /-- `---` body: an explicit document continues the stream (the twin of `h_doc_route`). -/
 lemma TLYamlStream.explicitRoute {s s₁ s₂ s₃ s' : SurfPos} {e eb : List Event}
-    (h : TLYamlStream s s₁ e) (hp : GStar SLDocumentPrefix s₁ s₂)
+    (h : TLYamlStream s s₁ e) (hp : GStar SLComment s₁ s₂)
     (hde : SCDirectivesEnd s₂ s₃) (hb : TLExplicitBody s₃ s' eb) :
     TLYamlStream s s' (e ++ .beginDocument :: eb) := by
   simpa using TLYamlStream.implicitContinue s s₁ s₂ s' s' e (.beginDocument :: eb) [] h hp
-    (TOpt.some _ _ _ (TLAnyDocument.explicit _ _ _
-      (TLExplicitDocument.withContent s₂ s₃ s' eb hde hb))) (TStar.nil _)
+    (TOpt.some _ _ _
+      (TLExplicitDocument.withContent s₂ s₃ s' eb hde hb)) (TStar.nil _)
 
 /-- Where a `%` run may start (the twin of item 138's `PendingNode.dirRoute` domain): behind it is
 `[202]*` alone, or a stream, `[205]+` and `[202]*` — `[211]`'s two arms that take `l-any-document`. -/
 inductive TDirReady (s : SurfPos) : SurfPos → List Event → Prop where
-  | seed (s₂ : SurfPos) : GStar SLDocumentPrefix s s₂ → TDirReady s s₂ []
+  | seed (s₂ : SurfPos) : SLDocumentPrefix s s₂ → TDirReady s s₂ []
   | suffix (s₀ s₁ s₂ : SurfPos) (e₀ e₁ : List Event) :
-      TLYamlStream s s₀ e₀ → TPlus TLDocumentSuffix s₀ s₁ e₁ → GStar SLDocumentPrefix s₁ s₂ →
+      TLYamlStream s s₀ e₀ → TPlus TLDocumentSuffix s₀ s₁ e₁ → GStar SLComment s₁ s₂ →
       TDirReady s s₂ (e₀ ++ e₁)
 
 /-- Directives then `---` body: the declarations follow the `beginDocument` (the twin of
 `h_dir_route`), in `single`'s or `suffixContinue`'s slot — never `implicitContinue`'s. -/
 lemma TLYamlStream.directiveRoute {s s₂ s₃ s₄ s' : SurfPos} {e ed eb : List Event}
     (h : TDirReady s s₂ e)
-    (hd : TPlus TLDirective s₂ s₃ ed) (hde : SCDirectivesEnd s₃ s₄) (hb : TLExplicitBody s₄ s' eb) :
+    (hd : TLDirectiveRun s₂ s₃ ed) (hde : SCDirectivesEnd s₃ s₄) (hb : TLExplicitBody s₄ s' eb) :
     TLYamlStream s s' (e ++ .beginDocument :: ed ++ eb) := by
   have hdoc := TOpt.some _ _ _ (TLAnyDocument.directive _ _ _
     (TLDirectiveDocument.mk s₂ s₃ s₄ s' ed eb hd hde hb))
@@ -903,12 +774,117 @@ lemma TStar_snoc {P : TRel} {s₁ s₂ s₃ : SurfPos} {ed e : List Event}
   | cons _ _ _ e₁ e₂ h₁ _ ih =>
     simpa [List.append_assoc] using TStar.cons _ _ _ e₁ (e₂ ++ e) h₁ (ih hd)
 
-/-- The run grows at its end (the twin of `GPlus_snoc`). -/
-lemma TPlus_TLDirective_snoc {s₁ s₂ s₃ : SurfPos} {ed e : List Event}
-    (h : TPlus TLDirective s₁ s₂ ed) (hd : TLDirective s₂ s₃ e) :
-    TPlus TLDirective s₁ s₃ (ed ++ e) := by
+/-- A plus is a star. -/
+lemma TPlus_toStar {P : TRel} {s₁ s₂ : SurfPos} {e : List Event} (h : TPlus P s₁ s₂ e) :
+    TStar P s₁ s₂ e := by
+  obtain ⟨_, _, _, _, _, h₁, hs⟩ := h
+  exact .cons _ _ _ _ _ h₁ hs
+
+/-- A plus grows at its end. -/
+lemma TPlus_snoc {P : TRel} {s₁ s₂ s₃ : SurfPos} {ed e : List Event}
+    (h : TPlus P s₁ s₂ ed) (hd : P s₂ s₃ e) : TPlus P s₁ s₃ (ed ++ e) := by
   obtain ⟨_, sm, _, e₁, e₂, h₁, hs⟩ := h
   exact (List.append_assoc e₁ e₂ e) ▸ TPlus.mk _ sm _ e₁ (e₂ ++ e) h₁ (TStar_snoc hs hd)
+
+/-- The directive run a scan has accumulated, read against the scanner's `%YAML` flag `y`
+(`ScannerState.seenYamlDirective`): the run holds at most one `%YAML`, and none while the flag is
+down. -/
+@[expose] def TDirAcc (y : Bool) (s s' : SurfPos) (ev : List Event) : Prop :=
+  TLDirectiveRun s s' ev ∧ (y = false → TPlus TLOtherDirective s s' ev)
+
+/-- The accumulated run is `[82]+` with at most one `%YAML`. -/
+lemma TDirAcc.run {y : Bool} {s s' : SurfPos} {ev : List Event} (h : TDirAcc y s s' ev) :
+    TLDirectiveRun s s' ev := h.1
+
+/-- The first directive of a run: a `%YAML` raises the flag. -/
+lemma TDirAcc.one {y : Bool} {s s' : SurfPos} {e : List Event} (hd : TLDirective s s' e)
+    (hy : YamlHead s → y = true) : TDirAcc y s s' e := by
+  by_cases h : YamlHead s
+  · refine ⟨?_, fun hf => by rw [hy h] at hf; cases hf⟩
+    simpa using TLDirectiveRun.yaml s s s' s' [] e [] (.nil _) ⟨hd, h⟩ (.nil _)
+  · have hp : TPlus TLOtherDirective s s' e := by
+      simpa using TPlus.mk _ _ _ _ [] (⟨hd, h⟩ : TLOtherDirective s s' e) (.nil _)
+    exact ⟨.plain _ _ _ hp, fun _ => hp⟩
+
+/-- The run grows at its end: a `%YAML` needs the flag down before and raises it; any other
+directive keeps it. -/
+lemma TDirAcc.snoc {y y' : Bool} {s s₁ s₂ : SurfPos} {ed e : List Event}
+    (h : TDirAcc y s s₁ ed) (hd : TLDirective s₁ s₂ e)
+    (hy : YamlHead s₁ → y = false ∧ y' = true) (hn : ¬ YamlHead s₁ → y' = y) :
+    TDirAcc y' s s₂ (ed ++ e) := by
+  by_cases hh : YamlHead s₁
+  · obtain ⟨hf, ht⟩ := hy hh
+    refine ⟨?_, fun hf' => by rw [ht] at hf'; cases hf'⟩
+    simpa using TLDirectiveRun.yaml s s₁ s₂ s₂ ed e [] (TPlus_toStar (h.2 hf)) ⟨hd, hh⟩ (.nil _)
+  · have ho : TLOtherDirective s₁ s₂ e := ⟨hd, hh⟩
+    refine ⟨?_, fun hf => TPlus_snoc (h.2 (by rw [← hn hh]; exact hf)) ho⟩
+    cases h.1 with
+    | plain _ _ _ hp => exact .plain _ _ _ (TPlus_snoc hp ho)
+    | yaml _ a b _ e₁ e₂ e₃ h₁ h₂ h₃ =>
+      simpa [List.append_assoc] using TLDirectiveRun.yaml s a b s₂ e₁ e₂ (e₃ ++ e) h₁ h₂ (TStar_snoc h₃ ho)
+
+/-- Two maximal runs of one predicate from one text are the same run. -/
+lemma maxRun_unique {P : Char → Prop} : ∀ {a b ta tb : List Char}, a ++ ta = b ++ tb →
+    (∀ c ∈ a, P c) → (∀ c ∈ b, P c) → (∀ c ∈ ta.head?, ¬ P c) → (∀ c ∈ tb.head?, ¬ P c) → a = b
+  | [], [], _, _, _, _, _, _, _ => rfl
+  | [], y :: b, ta, tb, h, _, hb, hta, _ => by
+    simp only [List.nil_append, List.cons_append] at h
+    subst h
+    exact absurd (hb y (by simp)) (hta y (by simp))
+  | x :: a, [], ta, tb, h, ha, _, _, htb => by
+    simp only [List.nil_append, List.cons_append] at h
+    subst h
+    exact absurd (ha x (by simp)) (htb x (by simp))
+  | x :: a, y :: b, ta, tb, h, ha, hb, hta, htb => by
+    simp only [List.cons_append, List.cons.injEq] at h
+    obtain ⟨rfl, h⟩ := h
+    rw [maxRun_unique h (fun c hc => ha c (by simp [hc])) (fun c hc => hb c (by simp [hc])) hta htb]
+
+/-- **The `%YAML` flag across one directive step, read on the surface**: at a `%YAML` (`YamlHead`) the
+step left from the flag down and raises it; at any other directive it keeps it. -/
+lemma scanDirective_yamlFlag (sc : ScannerState) (sp : SurfPos)
+    (hcorr : ScannerSurfCorr sc sp) (hpeek : sc.peek? = some '%')
+    (s' : ScannerState) (hok : scanDirective sc = .ok s') :
+    (YamlHead sp → sc.seenYamlDirective = false ∧ s'.seenYamlDirective = true) ∧
+      (¬ YamlHead sp → s'.seenYamlDirective = sc.seenYamlDirective) := by
+  obtain ⟨rest, rfl⟩ := peek_some_sp hcorr hpeek
+  have hmore := corr_nonempty_has_more hcorr
+  have hcorr_pct := advance_non_newline_corr sc '%' rest
+    ⟨hcorr.chars_from, rfl, hcorr.end_eq, hcorr.input_prefix, hcorr.indent_cols_nonneg, hcorr.line_col⟩
+    hmore (by decide) (by decide)
+  obtain ⟨nm, sp_name, hchars, _, hall, hname, hnot, _⟩ :=
+    collectDirectiveNameLoop_prod sc.advance ⟨rest, sc.col + 1⟩ hcorr_pct ""
+      (sc.inputEnd - sc.advance.offset) (Nat.le_of_eq (by rw [advance_inputEnd]))
+  simp only [String.toList_empty, List.nil_append] at hname hchars
+  have htail : ∀ c ∈ sp_name.chars.head?, ¬ isNsChar c := by
+    intro c hc
+    obtain ⟨tl, tc⟩ := sp_name
+    cases tl with
+    | nil => simp at hc
+    | cons d tl' =>
+      simp only [List.head?_cons, Option.mem_def, Option.some.injEq] at hc
+      subst hc
+      exact gnot_gchar_head_not hnot
+  have hiff : (collectDirectiveNameLoop sc.advance "" (sc.inputEnd - sc.advance.offset)).1 = "YAML" ↔
+      YamlHead ⟨'%' :: rest, sc.col⟩ := by
+    constructor
+    · intro he
+      have : nm = ['Y', 'A', 'M', 'L'] := by rw [← hname, he]; rfl
+      subst this
+      exact ⟨sp_name.chars, by rw [hchars]; rfl, htail⟩
+    · rintro ⟨r, hr, hr'⟩
+      have h1 : nm ++ sp_name.chars = ['Y', 'A', 'M', 'L'] ++ r := by
+        rw [← hchars]; simpa using hr
+      have hY : ∀ c ∈ ['Y', 'A', 'M', 'L'], isNsChar c := by
+        intro c hc
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
+        rcases hc with rfl | rfl | rfl | rfl
+        all_goals exact isNsChar_of_bool _ (by decide)
+      have : nm = ['Y', 'A', 'M', 'L'] := maxRun_unique h1 hall hY htail hr'
+      apply String.ext
+      rw [hname, this]; rfl
+  obtain ⟨h1, h2⟩ := L4YAML.Proofs.ScanStrictCoupling.scanDirective_seenYamlDirective hok
+  exact ⟨fun h => h1 (hiff.mpr h), fun h => h2 (fun he => h (hiff.mp he))⟩
 
 end
 

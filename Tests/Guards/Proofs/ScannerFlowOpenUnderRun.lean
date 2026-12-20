@@ -2026,9 +2026,9 @@ null twin that must FAIL — and five censuses taken by flip:
   so the four above are the TWO base closes reported twice each — the flow
   sequence end and the flow mapping end.
 * `closable` — a second verdict added where the first one lands,
-  `PendingNode.pendingContent`'s `h_closable`: **20 sites in 5 declarations**
+  `PendingNodeF.pendingContent`'s `h_closable`: **20 sites in 5 declarations**
   (`content_dispatch_routed`, `accum_content_on_pendingMapValue_indented`,
-  `accum_content_pending`, `accum_step_flow`, `PendingNode.close_with_ssl`).
+  `accum_content_pending`, `accum_step_flow`, `PendingNodeF.close_with_ssl`).
   That is the route's bill arriving from the consumer's side, and it is item
   268's `route=3` the way `3 + 7` was item 268's `anchor=2`. -/
 

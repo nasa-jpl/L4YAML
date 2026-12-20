@@ -11,7 +11,7 @@ Row 12 names β.5 *"retire `pendingFlow`, delete `scannerDrop`"* — **two**
 deletions.  Every instrument in this row measured the second one.  Item 238
 walked `SLYamlStream.scannerDrop`'s dependents and read `D=4 S=0 R=0 T=26`, and
 twenty-six less the two restatements is the "twenty-four reproofs" the plan has
-carried since.  `PendingNode.pendingFlow`'s own dependents have never been
+carried since.  `PendingNodeF.pendingFlow`'s own dependents have never been
 walked, so the bill names one of β.5's two halves.
 
 This file walks the other one, over the same environment pass and with the same
@@ -58,7 +58,7 @@ namespace Tests.Guards.ParkBill
 open Tests.Guards.DropDependents (uses usesAll sorted)
 
 /-- The park β.5 retires. -/
-def park : Name := `L4YAML.Proofs.StreamAccum.PendingNode.pendingFlow
+def park : Name := `L4YAML.Proofs.StreamAccum.PendingNodeF.pendingFlow
 
 /-- The arm β.5 deletes — item 238's target.  Both halves of β.5 are read from
     ONE environment pass here so the two cannot drift apart, and §2 pins that
@@ -148,7 +148,7 @@ capstonesInTp={b.capstonesInTrans.size}"
     260 on 2026-10-23 (after `Serialization.EventsOf` and `RefLex`), when `Proofs.Production.Acceptance.Quoted` joined the
     library — the one-line quoted-scalar scanner converses. -/
 -- +1 on 2026-11-18: `Proofs.Serialization.TraceOf.StreamBridge` (S3 slice (4) PR 17, item 527, the depth-0 pending node's T twin).
-def expectedClosure : Nat := 291  -- +1 on 2026-12-07: the consumer root `L4YAML.Api`; 290 was +1 on 2026-12-06: `Proofs.Serialization.TraceOf.ForbiddenFree` (item 574); 289 was +1 on 2026-12-03: `Proofs.Serialization.TraceOf.Converse` (item 563); 288 was -1 on 2026-11-14: `Proofs.Scanner.StructDepth` deleted (items 446–452's unreached scanner facts; the owner's ruling)
+def expectedClosure : Nat := 292  -- +1 on 2026-12-19: `Proofs.Production.FlowKeyRight` (item 735); 291 was +1 on 2026-12-07: the consumer root `L4YAML.Api`; 290 was +1 on 2026-12-06: `Proofs.Serialization.TraceOf.ForbiddenFree` (item 574); 289 was +1 on 2026-12-03: `Proofs.Serialization.TraceOf.Converse` (item 563); 288 was -1 on 2026-11-14: `Proofs.Scanner.StructDepth` deleted (items 446–452's unreached scanner facts; the owner's ruling)
 --  -- +1 on 2026-11-12: `Proofs.Serialization.TraceOf.ContentBridge` (S3 slice (4) PR 1, item 486); 287 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.FlowWalk` (S3 slice (3) PR 2a, item 466); 286 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.DocBridge` (S3 slice (2)); 284 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.LeafBridge` (S3 slice (1)); 283 was +1 on 2026-11-08: `Proofs.Scanner.StructDepth` ((γ1)); 282 was +1 on 2026-11-08: `Proofs.Scanner.TagShape` (S3 (a)); 281 was +1 on 2026-11-07: `Proofs.Scanner.DocStartLiveInv` (S3 (β2b)); 280 was +1 on 2026-11-07: `Proofs.Scanner.FlowSync` (S3 (β2a)); 279 was +1 `Proofs.Scanner.DocStartLive` (S3 (β1)); 278 was +3 on 2026-11-05: `Proofs.Scanner.ScannerDirectivesPresent`, `Proofs.Scanner.DirectiveRuns`,
   -- +1 on 2026-11-08: `Proofs.Serialization.TraceOf.FlowBridge` (S3 slice (3) first PR, item 464)
   -- `Proofs.Serialization.ScannerShape` (S3 (b)); 275 was +1 `Proofs.Serialization.ParseCheckFrom` (S5 slice 1)
@@ -190,7 +190,19 @@ def expectedBill : String :=
 -- at a flow key's base open.  Awaits the owner's approval.
 -- 2026-12-13 (item 642): Tp 51 → 54, T 41 → 44, shared 34 → 37 — `flowKeyOpen_of_keyEntry`,
 -- `flowKeyOpen_of_frames0`, `flowKeyStay_of_frames0` reach `flow_open_step` through `flowKeyOpen_of_entry`.
-  "Dp=11 Sp=0 Tp=53 T=44 shared=37 extra=16 capstonesInTp=2"
+-- 2026-12-13 (item 649): Tp 54 → 55, T 44 → 45, shared 37 → 38 — `flowKey_fold_step` calls `flow_fold_step`.
+-- 2026-12-14 (item 652): Tp 56 → 58, T 45 → 47, shared 38 → 40 — `flowOpen_of_frames0` calls `flow_open_step`,
+-- `flowFrames_fold_step` calls `flow_fold_step`: the flow node off the frames' state.  Awaits the owner's approval.
+-- 2026-12-14 (item 654): Tp 58 → 59, T 47 → 48, shared 40 → 41 — `FramesFlowGap.framesGap` calls both.
+-- Awaits the owner's approval.
+-- Item 647: Dp 11 → 12, Tp +1, extra 17 → 18 — `PendingNodeF.mono` (the `[206]` premise's
+-- transport across a step) rebuilds every park, `pendingFlow` among them.  Awaits the owner's approval.
+-- 2026-12-14 (item 656): Tp 59 → 62, T 48 → 51, shared 41 → 44 — `flowKeyOn_open`, `flowKeyOn_fold_step` and
+-- `FramesKeyGap.framesFlowGap`: the key route joined to the frames' flow state.  Awaits the owner's approval.
+-- 2026-12-18 (item 722): Tp 62 → 66, extra 18 → 22 — `directive_of_frames0` calls `directive_of_depth0`,
+-- `marker_of_frames0_run` calls `marker_of_depth0`; `FramesGap.gap` and `FramesColonGap.framesKeyGap` call
+-- them: the `%` step and the `---` behind a directive run off the frames' state.  Awaits the owner's approval.
+  "Dp=12 Sp=0 Tp=65 T=51 shared=44 extra=21 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and
@@ -199,16 +211,17 @@ def expectedBill : String :=
     WITH the constructor, and `accum_structural_pending` splits on the
     `true`-indexed park where `pendingFlow` cannot occur.  So the bracket
     `walk 9 ⊇ truth 7` is not a margin of error — it is two declarations, named. -/
--- 2026-10-24 (B3 [66] col-0 threading): Dp 9 → 11, Tp 34 → 36 — `PendingNode.close_with_sslFrom`
--- (the `SSLCommentsFrom` twin of `close_with_ssl`) and `PendingNode.nil_gate_of_allowDirectives`
+-- 2026-10-24 (B3 [66] col-0 threading): Dp 9 → 11, Tp 34 → 36 — `PendingNodeF.close_with_sslFrom`
+-- (the `SSLCommentsFrom` twin of `close_with_ssl`) and `PendingNodeF.nil_gate_of_allowDirectives`
 -- (reads `pendingFlow`'s gate) name the park in their proof terms.
 def expectedDirect : List Name :=
-  [`L4YAML.Proofs.StreamAccum.PendingNode.arm_tight_or_col,
-   `L4YAML.Proofs.StreamAccum.PendingNode.close_with_ssl,
-   `L4YAML.Proofs.StreamAccum.PendingNode.close_with_sslFrom,
-   `L4YAML.Proofs.StreamAccum.PendingNode.dirRoute,
-   `L4YAML.Proofs.StreamAccum.PendingNode.nic0,
-   `L4YAML.Proofs.StreamAccum.PendingNode.nil_gate_of_allowDirectives,
+  [`L4YAML.Proofs.StreamAccum.PendingNodeF.arm_tight_or_col,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_ssl,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.close_with_sslFrom,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.dirRoute,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.mono,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.nic0,
+   `L4YAML.Proofs.StreamAccum.PendingNodeF.nil_gate_of_allowDirectives,
    `L4YAML.Proofs.StreamAccum.accum_block_pending,
    `L4YAML.Proofs.StreamAccum.accum_content_pending,
    `L4YAML.Proofs.StreamAccum.accum_flow_open_depth0,
@@ -225,7 +238,7 @@ def expectedStmt : List Name := []
 /-! ## §2 The bracket, and the three numbers it separates
 
 ~~`Tp=31`~~ `Tp=33` against `T=26`: ~~**twelve**~~ **fourteen declarations β.5
-reaches that the arm's closure never counted** — `PendingNode.arm_or_col` and
+reaches that the arm's closure never counted** — `PendingNodeF.arm_or_col` and
 the three park lemmas above, the four `accum_block_on_*`, the four
 `block_dispatch_deferred*`, and (DOCS item 287) `colon_fires_implicit_key` and
 `colon_fires_props_key`, which apply the inline wrapper themselves.
@@ -331,7 +344,7 @@ with its statement intact is a proof question, and `Tp` has nothing to say about
 it — that is the same boundary item 238 drew around its twenty-six and item 237
 around its fifteen.  The fixpoint does not decide it either: a declaration whose
 proof was replaced by `sorry` may be FALSE in the post-β.5 model, which item 239
-proved for `PendingNode.close_with_ssl` after item 238's graph had called it
+proved for `PendingNodeF.close_with_ssl` after item 238's graph had called it
 reprovable.  Both instruments price the BUILD. -/
 
 
@@ -398,9 +411,18 @@ def accumNs : Name := `L4YAML.Proofs.StreamAccum
 -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
 -- 2026-12-02 (item 548): elsewhere dn/eof 14 → 15, fv/eof 15 → 16 — `ScanTraceGap.finish` (StreamBridge), the skeleton's
 -- end-of-input field, holds both end-of-input gates' `.ok` as hypotheses.
+-- 2026-12-14 (item 651): elsewhere dn/eof 15 → 16, fv/eof 16 → 17 — `FramesGap.finish` (StreamBridge), the same
+-- end-of-input field over the frames' state.
+-- 2026-12-14 (item 654): elsewhere dn/eof 16 → 17, fv/eof 17 → 18 — `FramesFlowGap.finish`, the same field again.
+-- 2026-12-14 (item 656): elsewhere dn/eof 17 → 18, fv/eof 18 → 19 — `FramesKeyGap.finish`, the same field again.
+-- 2026-12-14 (item 658): elsewhere dn/eof 18 → 19, fv/eof 19 → 20 — `FramesColonGap.finish`, the same field again.
+-- 2026-12-14 (item 661): elsewhere dn/eof 19 → 15, fv/eof 20 → 16 — the four `finish` fields over the frames' state
+-- are gone: `FramesGap.gap` pays the end of the input by `finish_of_frames0`, which takes neither gate.
+-- 2026-12-17 (item 702): elsewhere dn/mid 13 → 14, dn/eof 15 → 16 — `dangling_check_of_step` reads the step's
+-- dangling check, `finish_of_frames0` the finish's; both pay the content parks' guard.
 def expectedGateHolders : String :=
   "dn/mid=23 dn/eof=5 fv/mid=17 fv/eof=4 | \
-elsewhere dn/mid=13 dn/eof=15 fv/mid=15 fv/eof=16"
+elsewhere dn/mid=14 dn/eof=16 fv/mid=15 fv/eof=16"
 
 set_option maxHeartbeats 4000000 in
 run_cmd Lean.Elab.Command.liftCoreM do

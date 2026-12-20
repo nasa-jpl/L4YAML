@@ -40,7 +40,7 @@ which is every payment row 19 has left.  So this census counts both, and the
 number it pins is the one future items have to move.
 
 **And the escape the flip runs into.**  `block_dispatch_deferred` is
-`PendingNode.pendingFlow`'s only producer, and `pendingFlow` is the one park
+`PendingNodeF.pendingFlow`'s only producer, and `pendingFlow` is the one park
 that offers the landing faces NO arm to take: its `CompletedTail` is FALSE by
 construction (the token behind it is a `-`/`?`/`:`), it carries no suffix run,
 no marker route, no document-prefix witness and no resume frames.  Every door

@@ -141,19 +141,22 @@ sequence's entries land in `suffixContinue`'s own `l-any-document?` slot —
 landing's FOLDED stream (`SLYamlStream sp_start sp_land`) is nowhere in the
 derivation. -/
 
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 example {sp_start sp_block sp_scan sp_land : SurfPos} {k : Nat}
     (h_stream : SLYamlStream sp_start sp_block)
     (h_marker : SCDocumentEnd sp_block sp_scan)
     (h_ssl : SSLComments sp_scan sp_land)
-    (hcol0 : sp_land.col = 0) :
-    ∀ sp_e, SBlockSeqEntries k sp_land sp_e → SLYamlStream sp_start sp_e :=
+    (hcol0 : sp_land.col = 0)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
+    ∀ sp_e, SBlockSeqEntries k sp_land sp_e → DocStream dF sp_start sp_e :=
   have h_sfx : SuffixRun sp_start sp_land :=
     ⟨sp_block, sp_land, h_stream,
      GPlus.mk sp_block sp_land sp_land
        (SLDocumentSuffix.mk sp_block sp_scan sp_land h_marker h_ssl) (GStar.nil _),
      GStar.nil _⟩
   fun sp_e h_entries =>
-    suffixNodeRoute h_sfx sp_e
+    suffixNodeRoute h_sfx h_free sp_e
       (rootBlockSeq k (sslComments_refl_of_col0 hcol0) h_entries)
 
 -- The `:`/`?` openers and the flow-key reading spend the SAME twins the
@@ -170,15 +173,16 @@ example {sp_start sp_block sp_scan sp_land sp_br : SurfPos}
     (h_stream : SLYamlStream sp_start sp_block)
     (h_marker : SCDocumentEnd sp_block sp_scan)
     (h_ssl : SSLComments sp_scan sp_land)
-    (h_sep : SSeparateLines 0 sp_land sp_br) :
+    (h_sep : SSeparateLines 0 sp_land sp_br)
+    (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_land e) :
     ∀ sp_ne sp_m, SFlowContent 0 .flowOut sp_br sp_ne →
-      SSLComments sp_ne sp_m → SLYamlStream sp_start sp_m :=
+      SSLComments sp_ne sp_m → DocStream dF sp_start sp_m :=
   suffixFlowResumeSep
     ⟨sp_block, sp_land, h_stream,
      GPlus.mk sp_block sp_land sp_land
        (SLDocumentSuffix.mk sp_block sp_scan sp_land h_marker h_ssl) (GStar.nil _),
      GStar.nil _⟩
-    h_sep
+    h_sep h_free
 
 /-! ## §4 What this item does NOT close
 

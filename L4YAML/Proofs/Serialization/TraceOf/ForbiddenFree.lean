@@ -26,21 +26,6 @@ namespace L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree
 
 open L4YAML L4YAML.Surface L4YAML.Scanner L4YAML.CharPredicates L4YAML.Proofs.Acceptance
 
-/-- A line start inside the text of `s`: the split point `pre` is the start of `s` at column 0,
-    or stands right behind a line break. -/
-def SLineStart (s : SurfPos) (pre : List Char) : Prop :=
-  (pre = [] ∧ s.col = 0) ∨ ∃ b, pre.getLast? = some b ∧ isLineBreakProp b
-
-/-- The span from `s` to `s'` holds no `[206] c-forbidden`: no line start strictly inside it
-    begins `---` / `...` followed by white space, a break or the end of input.  The exclusion
-    `[207] l-bare-document` states of its content (§9.1.2).  Declared here, beside its algebra,
-    and not yet a premise of `SLBareDocument` (item 572 priced that change; the flip moves the
-    two definitions to `Surface/Document.lean`). -/
-def SForbiddenFree (s s' : SurfPos) : Prop :=
-  ∀ pre post, s.chars = pre ++ post →
-    pre.length < s.chars.length - s'.chars.length →
-    SLineStart s pre → ¬ SCForbidden ⟨post, 0⟩
-
 /-- The follower test of `[206]`, `Prop` and `Bool` readings. -/
 lemma isMarkerFollower_iff (l : List Char) :
     Surface.isMarkerFollower l ↔ Grammar.isMarkerFollower l = true := by
@@ -2215,7 +2200,7 @@ lemma ScanBase.free {sc : ScannerState} {sp b : SurfPos} (h : ScanBase sc sp b) 
 
 /-- **The restriction of a free span to a later start** (item 636's R under H2): the later
     start is not itself a `[206]` line start. -/
-lemma SForbiddenFree.restrict {b m e : SurfPos} {p : List Char} (h : SForbiddenFree b e)
+lemma _root_.L4YAML.Surface.SForbiddenFree.restrict {b m e : SurfPos} {p : List Char} (h : SForbiddenFree b e)
     (hb : b.chars = p ++ m.chars) (h2 : m.col = 0 → ¬ SCForbidden ⟨m.chars, 0⟩) :
     SForbiddenFree m e := by
   intro pre post hsplit hlen hls
@@ -2369,6 +2354,111 @@ lemma scanNextToken_scanBase {sc s' : ScannerState} {sp b : SurfPos}
     exact ⟨sp', hc', Or.inl (ScanBase.extend hcorr hc' hin ⟨p0, hl, hbom, hbc, hdb⟩ hm
       (fun h => absurd h hm0) hf')⟩
 
+
+/-- **The `[206]` premise of a continuation result, off the scanner state**: the text from
+    the state's cursor up to `e` holds no `[206]` line start.  No document base is named: a
+    route reads it where its document starts (`DocFree.restrict`), and a later state's premise
+    pays an earlier one's across the `[206]`-free span between them (`DocFree.back`). -/
+def DocFree (sc : ScannerState) (e : SurfPos) : Prop :=
+  ∀ sp, ScannerSurfCorr sc sp → SForbiddenFree sp e
+
+/-- The premise at a later cursor pays it at an earlier one. -/
+lemma DocFree.back {sc s' : ScannerState} {sp sp' e : SurfPos} {m : List Char}
+    (hcorr : ScannerSurfCorr sc sp) (hc' : ScannerSurfCorr s' sp') (hin : s'.input = sc.input)
+    (hm : sp.chars = m ++ sp'.chars) (hm0 : m = [] → sp'.col = sp.col)
+    (hf : SForbiddenFree sp sp') (h : DocFree s' e) : DocFree sc e := by
+  intro sp₂ hc₂
+  obtain rfl := ScannerSurfCorr_unique hc₂ hcorr
+  refine append hf (h sp' hc') hm ?_
+  obtain ⟨pre, hpre, -⟩ := hcorr.input_prefix
+  have hl : s'.input.toList = (pre ++ m) ++ sp'.chars := by
+    rw [hin, hpre, hm, List.append_assoc]
+  rintro (⟨rfl, h0⟩ | ⟨c, hc, hbr⟩)
+  · rw [hm0 rfl, h0]
+  · rw [hc'.col_eq]
+    refine (hc'.line_col _ hl).2.1 c ?_ hbr
+    have hne : m ≠ [] := by rintro rfl; simp at hc
+    rw [getLast?_append_ne hne]; exact hc
+
+/-- **What a closer pays**: the premise up to an end reached over a `[206]`-free span. -/
+lemma DocFree.of_span {sc : ScannerState} {sp e : SurfPos}
+    (hcorr : ScannerSurfCorr sc sp) (hf : SForbiddenFree sp e) : DocFree sc e := by
+  intro sp₂ hc₂
+  obtain rfl := ScannerSurfCorr_unique hc₂ hcorr
+  exact hf
+
+/-- The premise up to an end at or before the cursor holds. -/
+lemma DocFree.of_le {sc : ScannerState} {sp e : SurfPos}
+    (hcorr : ScannerSurfCorr sc sp) (hle : sp.chars.length ≤ e.chars.length) : DocFree sc e :=
+  DocFree.of_span hcorr (nil hle)
+
+/-- The premise up to an end at or before an earlier cursor on the same input holds. -/
+lemma DocFree.of_later {s_pre s' : ScannerState} {sp_pre sp' e : SurfPos}
+    (hc : ScannerSurfCorr s_pre sp_pre) (hc' : ScannerSurfCorr s' sp')
+    (hin : s'.input = s_pre.input) (hoff : s_pre.offset ≤ s'.offset)
+    (hle : sp_pre.chars.length ≤ e.chars.length) : DocFree s' e := by
+  obtain ⟨p0, hl, hs0⟩ := hc.input_prefix
+  obtain ⟨p', hl', hs'⟩ := hc'.input_prefix
+  rw [hin] at hl'
+  obtain ⟨m, -, hm⟩ := split_of_bytes hl hl' (by omega)
+  exact DocFree.of_le hc' (by rw [hm, List.length_append] at hle; omega)
+
+/-- The premise read at a document's own start at or behind the cursor. -/
+lemma DocFree.restrict {sc : ScannerState} {sp m e : SurfPos} {p : List Char}
+    (h : DocFree sc e) (hc : ScannerSurfCorr sc sp)
+    (hm : sp.chars = p ++ m.chars) (h2 : m.col = 0 → ¬ SCForbidden ⟨m.chars, 0⟩) :
+    SForbiddenFree m e := (h sp hc).restrict hm h2
+
+/-- **The premise across a step**: a `scanNextToken` step that is not a document marker's
+    carries the returned state's premise back to the state it started from. -/
+lemma DocFree.back_step {sc s' s_pre : ScannerState} {sp e : SurfPos} {c : Char}
+    (hcorr : ScannerSurfCorr sc sp) (hok : scanNextToken sc = .ok (some s'))
+    (hpre : scanNextToken_preprocess sc = .ok (some (s_pre, c)))
+    (hnb : ¬ (s_pre.col = 0 ∧ atDocumentBoundary s_pre = true))
+    (h : DocFree s' e) : DocFree sc e := by
+  obtain ⟨s_pre', c', sp_m, hpre', -, -, hrest⟩ := scanNextToken_forbiddenFree hcorr hok
+  rw [hpre] at hpre'
+  obtain ⟨rfl, rfl⟩ : s_pre = s_pre' ∧ c = c' := by simpa using hpre'
+  rcases hrest with ⟨h0, hbd, -⟩ | ⟨sp', hc', hf'⟩
+  · exact absurd ⟨h0, hbd⟩ hnb
+  · have hin : s'.input = sc.input :=
+      (ScannerBound.scanNextToken_preserves_bound sc s' hok (corr_offset_le hcorr) hcorr.end_eq
+        (corr_isValid hcorr)).2.2.1
+    obtain ⟨p0, hl, hs0⟩ := hcorr.input_prefix
+    obtain ⟨p', hl', hs'⟩ := hc'.input_prefix
+    rw [hin] at hl'
+    have hprog := ScannerCorrectness.scanNextToken_progress sc s' hok
+    obtain ⟨m, rfl, hm⟩ := split_of_bytes hl hl' (by omega)
+    have hm0 : m ≠ [] := by
+      rintro rfl; simp only [List.append_nil] at hs'; omega
+    exact DocFree.back hcorr hc' hin hm (fun h => absurd h hm0) hf' h
+
+/-- **The premise read at a preprocess landing**: the landing is no marker, so the span from it
+    to `e` is `[206]`-free. -/
+lemma DocFree.at_landing {sc s_pre : ScannerState} {sp sp_pre e : SurfPos} {c : Char}
+    (hcorr : ScannerSurfCorr sc sp)
+    (hpre : scanNextToken_preprocess sc = .ok (some (s_pre, c)))
+    (hc : ScannerSurfCorr s_pre sp_pre)
+    (hnb : ¬ (s_pre.col = 0 ∧ atDocumentBoundary s_pre = true))
+    (h : DocFree sc e) : SForbiddenFree sp_pre e := by
+  obtain ⟨p0, hl, hs0⟩ := hcorr.input_prefix
+  obtain ⟨p', hl', hs'⟩ := hc.input_prefix
+  rw [L4YAML.Proofs.TabIndentBridge.preprocess_input hpre] at hl'
+  have hge := ScannerCorrectness.preprocess_offset_ge sc s_pre c hpre
+  obtain ⟨m, -, hm⟩ := split_of_bytes hl hl' (by omega)
+  exact h.restrict hcorr hm fun h0 =>
+    not_sCForbidden_of_boundary_false hc (fun hbd => hnb ⟨hc.col_eq ▸ h0, hbd⟩) h0
+
+/-- The premise up to an end at or before a preprocess landing holds: the walk to the landing
+    is `[206]`-free. -/
+lemma DocFree.of_preprocess {sc s_pre : ScannerState} {sp sp_pre e : SurfPos} {c : Char}
+    (hcorr : ScannerSurfCorr sc sp)
+    (hpre : scanNextToken_preprocess sc = .ok (some (s_pre, c)))
+    (hc : ScannerSurfCorr s_pre sp_pre) (hle : sp_pre.chars.length ≤ e.chars.length) :
+    DocFree sc e := by
+  obtain ⟨sp₁, hc₁, hf⟩ := scanNextToken_preprocess_forbiddenFree hcorr hpre
+  obtain rfl := ScannerSurfCorr_unique hc₁ hc
+  exact DocFree.of_span hcorr (shorten (hf sp₁ (nil (Nat.le_refl _))) hle)
 
 /-- The base at the state `scan` hands its loop: the text's start, the cursor there or just
     behind the byte-order mark. -/

@@ -3,6 +3,8 @@ module
 public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Output.Events
 
+variable {dF : L4YAML.Surface.SurfPos → Prop}
+
 @[expose] public section Blanket
 
 /-
@@ -206,13 +208,13 @@ example {s_prep s' : ScannerState} {c : Char} {lo : Nat} {ks : List FrameLevel}
 example {sp_start sp_land sp_prep : SurfPos} {k lo : Nat} {ks : List FrameLevel}
     {s_prep : ScannerState}
     (hcol0 : sp_land.col = 0) (h_ind : SIndent k sp_land sp_prep)
-    (h_fr : ResumeFrames (SLYamlStream sp_start) ks sp_land) (hmem : FrameLevel.map k ∈ ks)
+    (h_fr : ResumeFrames (DocStream dF sp_start) ks sp_land) (hmem : FrameLevel.map k ∈ ks)
     (h_mono : Mono s_prep) (h_top : s_prep.currentIndent ≤ (k : Int))
     (h_fl : Floor lo k ks) (h_cv : Covered lo ks s_prep)
     (h_poss : s_prep.simpleKey.possible = true)
     (h_pos : s_prep.simpleKey.pos = s_prep.currentPos) 
     (h_alt : PackAlt s_prep) :
-    ResumeKeyCtx s_prep sp_start sp_prep :=
+    ResumeKeyCtx dF s_prep sp_start sp_prep :=
   match h_fr.resumeAt hmem with
   | ⟨ks', h_w, cont⟩ =>
       -- Item 374: the framed lane is the context's first disjunct.
@@ -308,11 +310,11 @@ example {sc s_prep : ScannerState} {c : Char}
     (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
     (fS : ∀ sp_m : SurfPos, SSLComments sp_scan sp_m →
-      ResumeFrames (SLYamlStream sp_start) ks sp_m) 
+      ResumeFrames (DocStream dF sp_start) ks sp_m) 
     (h_alt : PackAlt sc)
     -- Item 374: the sentinel base, for the sequence-top face the declined resume now carries.
     (h_base : SentinelBase sc) :
-    ResumeKeyCtx s_prep sp_start sp_prep :=
+    ResumeKeyCtx dF s_prep sp_start sp_prep :=
   resumectx_of_landing (h_base := h_base) hcol_mid h_ws h_ssl h_preprocess hcorr_prep
     (Or.inl ⟨ks, Or.inr trivial, fS⟩) (Or.inr h_alt)
     (fun _ _ _ _ _ _ _ => Or.inr trivial)
