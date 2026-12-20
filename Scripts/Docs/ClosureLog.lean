@@ -44,7 +44,9 @@ def declaredGaps : List (Nat × String) :=
    -- 767 is reserved for another branch; whichever lands second drops the row.
    (767, "item-768-2026-12-20"),
    -- 769 is reserved for another branch; whichever lands second drops the row.
-   (769, "item-770-2026-12-20")]
+   (769, "item-770-2026-12-20"),
+   -- 771 is reserved for another branch; whichever lands second drops the row.
+   (771, "item-772-2026-12-20")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
 structure Entry where

@@ -62999,3 +62999,44 @@ What the refutations taught: the bare `:` is the larger half of the class, not t
 **Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 769 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65628 of 65628; suiterunner 869 / 0 / 151; eventscore 347 / 358.  Axioms of `P770.outside`: the standard three, plus four existing `native_decide` sites inherited through item 756's `step_gt` (`consumeNewline_line_succ`, `isPlainSafe_not_newline`); none in this item's proofs.
 
 **NEXT —** price what is left of `P711.ScansAtTab .land` past the seed after items 756, 762, 766 and 770, on item 758's 1148 refusals: count those meeting none of the four bridges' hypotheses, by the last emitted token and by the cause (not the stream's first `-` or `:`; white space in or behind the key; the plain scalar at stream level; `---`), and name the largest.  No proof before the count.  The carriage return stays a hypothesis of every bridge.
+
+### Item 772 (2026-12-20)
+
+**What is left of `P711.ScansAtTab .land` past the seed PRICED on item 758's inputs (`P772.count`): 810 of the 1148 refusals are under exactly one of the four bridges; 338 are left, 191 of them behind a plain scalar at the stream level.  Nothing proved.  Test file, `DOCS.md` and one declared gap (771, another branch); no library edit.**
+
+**The mandate.**  Item 770's NEXT: "price what is left of `P711.ScansAtTab .land` past the seed after items 756, 762, 766 and 770, on item 758's 1148 refusals: count those meeting none of the four bridges' hypotheses, by the last emitted token and by the cause [...], and name the largest.  No proof before the count."  Followed.  The cause is read as the seed's stop (a letter or digit, `-`, `:`) and whether item 770's two steps hold; the four causes the mandate named are read off those, not instrumented one by one.
+
+**Predictions** (written before any Lean of the item ran).  P1 the four bridges cover 3 + 381 + 381 + 45 = 810; no input meets two.  P2 left: 338 = 9 behind a block entry, 120 behind a `:`, 191 behind a plain scalar at the stream level, 15 behind a plain scalar with a block open, 3 behind `---`.  P3 of the 120: 12 have item 770's two steps without the text; the other 108 have a `-` or `:` before, so they are not the stream's first indicator.  P4 the largest class left is the plain scalar at the stream level.  P5 rosters: 2 past the seed, both under a bridge.  P6 nothing proved; no pin moved.
+
+**The reading** (`P772.g2`, on the 55987 inputs; `bridges` evaluates each bridge's hypotheses, with "no carriage return").
+
+| Left | Count | First input |
+|---|---|---|
+| plain scalar, stream level, the seed at a letter or digit | 132 | `a⏎⇥:` |
+| plain scalar, stream level, the seed at `:` | 30 | `:a⏎⇥:` |
+| plain scalar, stream level, the seed at `-` | 29 | `-a⏎⇥:` |
+| `:`, the seed at `-` | 54 | `-:⏎⇥a` |
+| `:`, the seed at `:` | 54 | `::⏎⇥a` |
+| `:`, the seed at a letter or digit, item 770's steps | 12 | `a :⏎⇥a` |
+| plain scalar, block open | 15 | `: a⏎⇥a`, `-⏎a⏎⇥a` |
+| block entry | 9 | `- -⏎⇥a`, `:⏎-⏎⇥a` |
+| `---` | 3 | `---⏎⇥a` |
+
+- Under a bridge: 3 (756), 381 (762), 381 (766), 45 (770); none under two; none under a bridge that is not a landing refusal past the seed (`g3`).
+- The 108 behind a `:` with the seed at `-` or `:` are read by their first inputs as a key that is a plain scalar starting with an indicator (`-:`, `::`), not as a second indicator.  That is a reading of two examples, not a count: the instrument does not separate `-:⏎⇥a` from `- :⏎⇥a`.
+- Not read: whether each class is outside the language.  The generated set is not a census of the class.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 810, none under two |
+| P2 | HELD | 9, 120, 191, 15, 3 |
+| P3 | HELD in part | 12 and 108; the cause of the 108 is not the one predicted (see the reading) |
+| P4 | HELD | 191 |
+| P5 | HELD | |
+| P6 | HELD | |
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 771 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65631 of 65631; suiterunner 869 / 0 / 151; eventscore 347 / 358.  No lemma in this item; no axiom census.
+
+**NEXT —** the plain scalar at the stream level (`a⏎⇥:`, 191), the grammar's side first: state on surface positions what the input reads (at the stream's first stop a plain scalar that is not a key, its line, then item 732's gap lines and a tab-led line), and instantiate it on the 191 inputs and on the neighbours `a⏎⇥b` (accepted: a multi-line plain scalar) and `a⏎ :` (refused, not for a tab: constructor 36) before any proof.  The statement must say what the tab-led line holds: `a⏎⇥b` is accepted, so the tab alone does not put the input outside.  If the class is not outside the language at some input, that input is a deviation to declare, not a lemma to prove.
