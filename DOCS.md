@@ -63102,3 +63102,36 @@ What the refutations taught: the bare `:` is the larger half of the class, not t
 **Gates.**  No pin moved; no library edit.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (756 entries, 8 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65635 of 65635; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms of `P774.outside`: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
 
 **NEXT —** the scanner's side of `LateColon` for the tab landing: a state one step behind the seed's plain scalar, refused for its tab at the landing, on an input without a carriage return, reads `P774.LateColon`.  State it over the seed's stop and the refused state, and instantiate it on the 111 inputs before the proof.  What must be found first, by instrument: which projection of the refused state says the character behind the tab stop is a `:` before a blank (item 728's `TabStop` gives only "not white space"; `a⏎⇥b` is accepted and `a⏎⇥-` is not this class).  If no projection says it, the item prices that, and proves nothing.
+
+### Item 776 (2026-12-20)
+
+**The scanner's side of item 774's `LateColon` REFUTED as the mandate states it and RESTATED wider, PRICED: a comment before the tab-led line stops the plain scalar too (`a⏎#⏎⇥a`), so a state one step behind the seed's plain scalar, refused for its tab at the landing, reads `LateColon` at 113 of 118 inputs with `#`.  A wider reading holds at all 118 and at no accepted input.  Nothing proved.  Test file, `DOCS.md` and one declared gap (775, another branch); no library edit.**
+
+**The mandate.**  Item 774's NEXT: "the scanner's side of `LateColon` for the tab landing: a state one step behind the seed's plain scalar, refused for its tab at the landing, on an input without a carriage return, reads `P774.LateColon`.  [...]  What must be found first, by instrument: which projection of the refused state says the character behind the tab stop is a `:` before a blank [...].  If no projection says it, the item prices that, and proves nothing."
+
+**Predictions** (written before any Lean of the item ran).  P1 on item 758's inputs the hypotheses hold at 111, item 774's twin at each.  P2 on a generated set with `#` the hypotheses hold at 1 or more inputs without the twin (`a⏎#⏎⇥a`).  P3 no projection of the refused state says the character is a `:`; it is a `:` at every one of item 758's inputs, not on the `#` set.  P4 each exception of P2 is refused by the parser; the class to state is "the scalar does not continue".  P5 nothing proved.  P6 test file, `DOCS.md`, one gap row; no library edit; no pin moved.
+
+**The reading** (`P776.tally`, `t2`; hypotheses `P776.hyp`: the seed's stop is a letter or digit; the text of its step is letters, digits, spaces and tabs; the state behind it is refused with the tab constructor at the landing; no carriage return).
+- Item 758's 55987 inputs: 111 with the hypotheses, item 774's twin at each.
+- 55987 inputs of up to 6 of `a`, space, line feed, tab, `#`, `:`: 118 with the hypotheses, 5 without the twin, 0 accepted: `a #⏎⇥a`, `a⏎#⏎⇥a`, `a⇥#⏎⇥a`, `a #⏎⇥:`, `a⇥#⏎⇥:`.  Two causes: a comment behind the scalar on its line (item 774's line holds none), and a comment line in the gap with a letter behind the tab.
+- Rosters: no row with the hypotheses.
+- No projection of the refused state names the character: the refusal reads "not white space, not `#`, not a break, not a flow character" (item 728's `TabStopAt`).  That it is a `:` on item 758's inputs comes from the scalar's scan, which continues over a tab-led line at a plain character.  The fact to state is on the scalar's step: where its scan stops and why it does not continue.
+- The wider reading (`P776.wideB`, a twin; no `Prop` stated): the scalar's line, an optional comment behind white space, a line feed; then the next stop is a `:` before a blank, or a comment was read (on the line or in the gap) and the stop is not `-`, `.` or `%`.  It holds at 814 of item 758's inputs (the same 814 as item 774's twin), 967 of the `#` set, 24 roster rows; at 0 accepted inputs; at all 111 and 118 with the hypotheses.
+- Not read: whether the wider reading is outside the language beyond these runs; whether a third cause exists outside the two alphabets (a document marker's characters, a carriage return, a mark).
+
+**The price.**  Grammar's side: item 774's `l1_ssl` closes the comment on the scalar's line once `L1` admits it; the comment case needs "behind a comment the plain scalar does not continue" (the gap's first stop by white space and breaks is a `#`), then item 774's `inv` with a third stop; about 150 lines.  Scanner's side: the plain scalar's step with both ends (item 742), where its scan stops (item 750), and one new fact, that a scan stopped at a line feed did not continue: the library's continuation test on the next line; not priced, the lemma on it is not located.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | 111, 0 exceptions |
+| P2 | HELD | 5 of 118 |
+| P3 | HELD in part | the `:` holds at all 111; the instrument's character on the `#` set is the comment's `#`, not the tab stop's |
+| P4 | HELD | 0 accepted; a second cause found (a comment on the scalar's line) |
+| P5 | HELD | |
+| P6 | HELD | |
+
+**Gates.**  No pin moved; no library edit; no lemma added, so no axiom census.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (758 entries, 8 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65639 of 65639; suite runner 869 / 0 / 151; event score 347 / 358.
+
+**NEXT —** the grammar's side of the wider reading: state it as a `Prop` on surface positions containing `P774.LateColon` (the scalar's line with an optional comment; then a `:` before a blank, or a comment read and a stop that is not `-`, `.` or `%`), instantiate it on the two generated sets, the rosters and the accepted neighbours `a #⏎---⏎b`, `a⏎#⏎...`, `a #⏎⇥[b]` before the proof, then prove it outside by item 774's lemmas.  If an accepted input reads it, it is refuted and narrowed, not proved.
