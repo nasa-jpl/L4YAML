@@ -10385,16 +10385,36 @@ lemma PropUnderRun.landing {sc s_prep : ScannerState}
 @[expose] def SeqTop (s_prep : ScannerState) : Prop :=
   ∃ ks, levelsOf s_prep = FrameLevel.seq s_prep.col :: FrameLevel.map s_prep.col :: ks
 
+/-- A body over a line break whose key was saved at its start (item 759): `colonKey_of_multiline`'s
+case, where `ColonKey` holds with no key's state. -/
+@[expose] def MultiLineBody (s_prep s' : ScannerState) (c : Char) : Prop :=
+  c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!' ∧ s_prep.simpleKeyAllowed = true ∧ s'.line ≠ s_prep.line
+
 /-- The sides on which `ColonKey` stays owed behind a content step: a node that is no one-line key
-(`*`, `|`, `>`, a scalar over a line break); at a mapping level's column, the later entry's residue
+(`*`, `|`, `>`, a node over a line break whose key was not saved at its start — item 759); at a mapping level's column, the later entry's residue
 (`keyStay_of_frames0`); elsewhere a residue of `keyContent_of_frames0` (item 679). -/
 @[expose] def KeyOwed (sp_start : SurfPos) (sc s_prep s' : ScannerState) (c : Char) : Prop :=
-  c = '*' ∨ c = '|' ∨ c = '>' ∨ s'.line ≠ s_prep.line ∨
-    ((∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∧ KeyStayResidue sc s_prep) ∨
-    ((¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∧ ¬ SeqTop s_prep ∧
-      (ContentResidue sp_start sc s_prep c ∨ KeyResidue sp_start sc s_prep ∨
-        (s_prep.col : Int) ≤ s_prep.currentIndent)) ∨
-    (SeqTop s_prep ∧ KeyStayResidue sc s_prep)
+  c = '*' ∨ c = '|' ∨ c = '>' ∨
+    (s'.line ≠ s_prep.line ∧ (s_prep.simpleKeyAllowed = false ∨ c = '&' ∨ c = '!')) ∨
+    (s'.line = s_prep.line ∧
+      (((∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∧ KeyStayResidue sc s_prep) ∨
+      ((¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∧ ¬ SeqTop s_prep ∧
+        (ContentResidue sp_start sc s_prep c ∨ KeyResidue sp_start sc s_prep ∨
+          (s_prep.col : Int) ≤ s_prep.currentIndent)) ∨
+      (SeqTop s_prep ∧ KeyStayResidue sc s_prep)))
+
+/-- A body over a line break whose key was saved at its start owes no key's state (item 759). -/
+lemma MultiLineBody.not_keyOwed {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (h : MultiLineBody s_prep s' c) (h1 : c ≠ '|') (h2 : c ≠ '>') : ¬ KeyOwed sp_start sc s_prep s' c := by
+  obtain ⟨ha, hs, hb, hk, hl⟩ := h
+  rintro (h | h | h | ⟨-, h | h | h⟩ | ⟨h, -⟩)
+  · exact hs h
+  · exact h1 h
+  · exact h2 h
+  · rw [hk] at h; cases h
+  · exact ha h
+  · exact hb h
+  · exact hl h
 
 /-- **`KeyOwed` is the scanner's to refute** (items 678, 679): a one-line node that is no alias, block
 scalar or property, its landing off the park's line and behind no tab, owes nothing at a mapping
@@ -10437,14 +10457,14 @@ lemma not_keyOwed {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
   have h_prop : ¬ ((s_prep.peek? = some '&' ∨ s_prep.peek? = some '!') ∧ PropLast sc) := fun ⟨h, hpl⟩ => by
     rw [h_pk] at h
     exact h_np (h.imp (by simp) (by simp)) hpl
-  rintro (h | h | h | h | ⟨h_t, h | h⟩ | ⟨h_nt, h_nst, h⟩ | ⟨h_st, h | h⟩)
+  rintro (h | h | h | h | ⟨-, ⟨h_t, h | h⟩ | ⟨h_nt, h_nst, h⟩ | ⟨h_st, h | h⟩⟩)
   rotate_right 2
   · exact h_white (h_sq h_st) h
   · exact h_prop h
   · exact h_c.1 h
   · exact h_c.2.1 h
   · exact h_c.2.2 h
-  · exact h h_line
+  · exact h.1 h_line
   · rcases h_same with h_same | ⟨-, -, -, -, h5⟩
     · exact h_white h_same h
     · exact h5 h_t
@@ -10473,6 +10493,123 @@ lemma not_keyOwed {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
       · exact h_prop h
     · omega
 
+/-- A body's dispatch leaves a possible saved key where it stood (item 759): the scalar scans keep
+`simpleKey`, the quoted ones up to `endLine`, and a block scalar clears it. -/
+lemma dispatchContent_key_pos {s s' : ScannerState} {c : Char}
+    (hok : scanNextToken_dispatchContent s c = .ok s')
+    (h1 : c ≠ '&') (h2 : c ≠ '*') (h3 : c ≠ '!') (hp : s'.simpleKey.possible = true) :
+    s'.simpleKey.pos = s.simpleKey.pos := by
+  by_cases hbs : c = '|' ∨ c = '>'
+  · rw [L4YAML.Proofs.StreamAccum.dispatchContent_blockScalar_simpleKey_false hbs hok] at hp; cases hp
+  unfold scanNextToken_dispatchContent at hok
+  simp only [bind, Except.bind, pure, Except.pure] at hok
+  split at hok
+  · rename_i heq; exact absurd (by simpa using heq) h1
+  split at hok
+  · rename_i heq; exact absurd (by simpa using heq) h2
+  split at hok
+  · rename_i heq; exact absurd (by simpa using heq) h3
+  split at hok
+  · rename_i heq
+    exact absurd (by simpa using heq) hbs
+  split at hok
+  · split at hok
+    · cases hok
+    · rename_i s₁ h_s
+      have hk := L4YAML.Proofs.ScannerCorrectness.scanDoubleQuoted_preserves_simpleKey _ _ h_s
+      have h := Except.ok.inj hok; subst h
+      split
+      · show s₁.simpleKey.pos = _; rw [hk]
+      · rw [hk]
+  split at hok
+  · split at hok
+    · cases hok
+    · rename_i s₁ h_s
+      have hk := L4YAML.Proofs.ScannerCorrectness.scanSingleQuoted_preserves_simpleKey _ _ h_s
+      have h := Except.ok.inj hok; subst h
+      split
+      · show s₁.simpleKey.pos = _; rw [hk]
+      · rw [hk]
+  split at hok
+  · rw [L4YAML.Proofs.ScannerCorrectness.scanPlainScalar_preserves_simpleKey _ _ hok]
+  · cases hok
+
+/-- A later cursor of one input stands on no earlier line. -/
+lemma line_le_of_corr {s₁ s₂ : ScannerState} {a b : SurfPos}
+    (h₁ : ScannerSurfCorr s₁ a) (h₂ : ScannerSurfCorr s₂ b)
+    (h_in : s₂.input = s₁.input) (h_off : s₁.offset ≤ s₂.offset) : s₁.line ≤ s₂.line := by
+  obtain ⟨mid, hmid⟩ := corr_suffix_of_offset_le h₁ h₂ h_in h_off
+  obtain ⟨pre, hpre, -⟩ := h₁.input_prefix
+  have e₁ := (h₁.line_col pre hpre).2.2.2.1
+  have e₂ := (h₂.line_col (pre ++ mid) (by rw [h_in, hpre, hmid, List.append_assoc])).2.2.2.1
+  have := lineBreaks_le_append pre mid
+  omega
+
+/-- **A body over a line break keys no `:`** (item 759; `a⏎a:`): its key was saved at its start, on
+an earlier line than any later `:`, and `colon_key_line` puts a confirmed `:`'s key on the `:`'s line.
+So `ColonKey` behind it holds for every input: the `:` saves its own key, has none, sees it cleared,
+or its step fails. -/
+lemma colonKey_of_multiline {sp_start sp_scan : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
+    (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_c : ContentStep s_prep s' c) (h_ok : scanNextToken sc = .ok (some s'))
+    (hc : c ≠ '&' ∧ c ≠ '*' ∧ c ≠ '!')
+    (h_a : s_prep.simpleKeyAllowed = true)
+    (h_line : s'.line ≠ s_prep.line) : ColonKey sp_start s' := by
+  intro p s'' hp hi
+  obtain ⟨sp_prep, hcp⟩ :=
+    L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc sp_scan h_corr s_prep c h_pre
+  obtain ⟨sp', hc'⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_corr sc sp_scan h_corr s' h_ok
+  obtain ⟨sp_p, hcpp⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr s' sp' hc' p ':' hp
+  have h_fl : s_prep.flowLevel = 0 := by rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
+  have hnb := h_c.not_boundary
+  obtain ⟨-, h_not_doc, h_dispatch⟩ := h_c
+  generalize h_ad : (if s_prep.allowDirectives then
+    { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) = s_ad
+      at h_not_doc h_dispatch
+  have h3 : s_ad.flowLevel = 0 ∧ s_ad.simpleKey = s_prep.simpleKey ∧ s_ad.offset = s_prep.offset ∧
+      s_ad.peek? = s_prep.peek? := by
+    rw [← h_ad]; split <;> exact ⟨h_fl, rfl, rfl, rfl⟩
+  obtain ⟨h_fla, h_ska, h_offa, h_pka⟩ := h3
+  have h_fl' : s'.flowLevel = 0 := by
+    rw [L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ h_dispatch]; exact h_fla
+  have h_nfp : p.inFlow = false := by
+    unfold ScannerState.inFlow; rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp, h_fl']; rfl
+  have h_kl : s_prep.simpleKey.pos.line = s_prep.line :=
+    preprocess_saved_key_line_post h_a (by unfold ScannerState.inFlow; rw [h_fl]; rfl) h_pre
+  rcases L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape hp with h | h
+  · exact .inr (.inr (.inl (by rw [h.2]; rfl)))
+  by_cases hposs : p.simpleKey.possible = false
+  · exact .inr (.inr (.inr (.inl hposs)))
+  replace hposs : p.simpleKey.possible = true := by simpa using hposs
+  by_cases h_beh : p.simpleKey.pos.offset = p.offset
+  · exact .inr (.inr (.inl h_beh))
+  by_cases h_ek : ∃ l, p.explicitKeyLine = some l ∧ l ≠ p.line ∧ p.simpleKey.pos.line = l
+  · exact .inr (.inr (.inr (.inr h_ek)))
+  exfalso
+  have h_kk : KeyKept p := fun l hl =>
+    Classical.byContradiction fun hn => h_ek ⟨l, hl, fun h => hn (.inl h),
+      Classical.byContradiction fun h => hn (.inr ⟨h_beh, h⟩)⟩
+  have h_cl := colon_key_line hi h_nfp hposs h_kk
+  have h_pos : p.simpleKey.pos = s_prep.simpleKey.pos := by
+    rw [h, dispatchContent_key_pos h_dispatch hc.1 hc.2.1 hc.2.2 (by rw [← h]; exact hposs), h_ska]
+  have h_in' : s'.input = sc.input := scanNextToken_input h_corr h_ok
+  have h_inp : s_prep.input = sc.input := L4YAML.Proofs.TabIndentBridge.preprocess_input h_pre
+  have h_le1 : s_prep.line ≤ s'.line := line_le_of_corr hcp hc' (by rw [h_in', h_inp]) (by
+    have := L4YAML.Proofs.ScannerCorrectness.dispatchContent_offset_gt s_ad s' c
+      (L4YAML.Proofs.ScalarWalkColFloor.peek_some_lt
+        (by rw [h_pka]; exact L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre))
+      (by rw [h_pka]; exact L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre)
+      (by by_cases h : s_ad.col = 0
+          · simp [h_not_doc h]
+          · simp [h]) h_dispatch
+    omega)
+  have h_le2 : s'.line ≤ p.line := line_le_of_corr hc' hcpp
+    (L4YAML.Proofs.TabIndentBridge.preprocess_input hp)
+    (L4YAML.Proofs.ScannerCorrectness.preprocess_offset_ge _ _ _ hp)
+  rw [h_pos, h_kl] at h_cl
+  omega
+
 /-- **The key's state behind a content step** (items 658, 681): a one-line node right of the top level
 or at a mapping level's column leaves the key's state (behind a property run where the node is a
 property), or `KeyOwed`. -/
@@ -10481,18 +10618,21 @@ lemma keyAt_of_content {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : C
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : ContentStep s_prep s' c) (h_ok : scanNextToken sc = .ok (some s')) :
     (TKeyFrames0 (c == '&' || c == '!') sp_start s' ∨ TKeyStay0 (c == '&' || c == '!') sp_start s') ∨
-      KeyOwed sp_start sc s_prep s' c := by
+      KeyOwed sp_start sc s_prep s' c ∨ MultiLineBody s_prep s' c := by
   have h_back : ∀ e, ForbiddenFree.DocFree s' e → ForbiddenFree.DocFree sc e := by
     obtain ⟨_, _, _, _, _, _, _, _, h_corr, _⟩ := id hT
     exact docFree_back h_corr h_ok h_pre h_c.not_boundary
   by_cases h1 : c = '*'
-  · exact .inr (.inl h1)
+  · exact .inr (.inl (.inl h1))
   by_cases h2 : c = '|'
-  · exact .inr (.inr (.inl h2))
+  · exact .inr (.inl (.inr (.inl h2)))
   by_cases h3 : c = '>'
-  · exact .inr (.inr (.inr (.inl h3)))
+  · exact .inr (.inl (.inr (.inr (.inl h3))))
   by_cases h_line : s'.line ≠ s_prep.line
-  · exact .inr (.inr (.inr (.inr (.inl h_line))))
+  · by_cases h_m : s_prep.simpleKeyAllowed = false ∨ c = '&' ∨ c = '!'
+    · exact .inr (.inl (.inr (.inr (.inr (.inl ⟨h_line, h_m⟩)))))
+    · exact .inr (.inr ⟨fun h => h_m (.inr (.inl h)), h1, fun h => h_m (.inr (.inr h)),
+        by simpa using fun h => h_m (.inl h), h_line⟩)
   have h_line : s'.line = s_prep.line := Classical.not_not.mp h_line
   by_cases h_top : ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks
   · obtain ⟨ks, h_top'⟩ := id h_top
@@ -10500,28 +10640,31 @@ lemma keyAt_of_content {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : C
         (dangling_none_of_step h_ok h_pre)
         (fun _ hc => h_c.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre)) with hK | hr
     · exact .inl (.inr hK)
-    · exact .inr (.inr (.inr (.inr (.inr (.inl ⟨h_top, hr⟩)))))
+    · exact .inr (.inl (.inr (.inr (.inr (.inr ⟨h_line, .inl ⟨h_top, hr⟩⟩)))))
   by_cases h_st : SeqTop s_prep
   · obtain ⟨ks, h_top'⟩ := id h_st
     rcases keyStayAt_of_frames0 (kq := [FrameLevel.seq s_prep.col]) hT h0 h_pre h_back h_c ⟨h1, h2, h3⟩ h_line
         (.inr rfl) h_top' (dangling_none_of_step h_ok h_pre)
         (fun _ hc => h_c.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre)) with hK | hr
     · exact .inl (.inr hK)
-    · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr ⟨h_st, hr⟩))))))
+    · exact .inr (.inl (.inr (.inr (.inr (.inr ⟨h_line, .inr (.inr ⟨h_st, hr⟩)⟩)))))
   rcases keyContent_of_frames0 hT h0 h_pre h_back h_c ⟨h1, h2, h3⟩ h_line with ⟨-, hK⟩ | hr | hr | hl
   · exact .inl (.inl hK)
-  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨h_top, h_st, .inl hr⟩))))))
-  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨h_top, h_st, .inr (.inl hr)⟩))))))
-  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨h_top, h_st, .inr (.inr hl)⟩))))))
+  · exact .inr (.inl (.inr (.inr (.inr (.inr ⟨h_line, .inr (.inl ⟨h_top, h_st, .inl hr⟩)⟩)))))
+  · exact .inr (.inl (.inr (.inr (.inr (.inr ⟨h_line, .inr (.inl ⟨h_top, h_st, .inr (.inl hr)⟩)⟩)))))
+  · exact .inr (.inl (.inr (.inr (.inr (.inr ⟨h_line, .inr (.inl ⟨h_top, h_st, .inr (.inr hl)⟩)⟩)))))
 
 /-- **`ColonKey` behind a content step** (item 658): `keyAt_of_content` read at the `:`. -/
 lemma colonKey_of_content {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : ContentStep s_prep s' c) (h_ok : scanNextToken sc = .ok (some s')) :
-    ColonKey sp_start s' ∨ KeyOwed sp_start sc s_prep s' c :=
-  (keyAt_of_content hT h0 h_pre h_c h_ok).imp_left fun h _ _ _ _ =>
-    h.elim (fun h => .inl ⟨_, h⟩) (fun h => .inr (.inl ⟨_, h⟩))
+    ColonKey sp_start s' ∨ KeyOwed sp_start sc s_prep s' c := by
+  rcases keyAt_of_content hT h0 h_pre h_c h_ok with h | h | ⟨hm1, hm2, hm3, hma, hml⟩
+  · exact .inl fun _ _ _ _ => h.elim (fun h => .inl ⟨_, h⟩) (fun h => .inr (.inl ⟨_, h⟩))
+  · exact .inr h
+  · obtain ⟨_, _, _, _, _, _, _, _, h_corr, _⟩ := id hT
+    exact .inl (colonKey_of_multiline h_corr h0 h_pre h_c h_ok ⟨hm1, hm2, hm3⟩ hma hml)
 
 /-- The seed holds no key: a `:` first has its key saved at the `:` or none. -/
 lemma scanSeed_colonKey (input : String) : ColonKey ⟨input.toList, 0⟩ (scanSeed input) := by
@@ -10681,7 +10824,10 @@ lemma propColonKey_of_content {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     (h_ska : s'.simpleKeyAllowed = false) :
     PropColonKey sp_start s' ∨
       (KeyOwed sp_start sc s_prep s' c ∧ (PropLast sc → PropOwed sc s_prep s' c)) := by
-  rcases keyAt_of_content hT h0 h_pre h_c h_ok with h | h
+  rcases keyAt_of_content hT h0 h_pre h_c h_ok with h | h | ⟨hm1, hm2, hm3, hma, hml⟩
+  rotate_left 2
+  · obtain ⟨_, _, _, _, _, _, _, _, h_corr, _⟩ := id hT
+    exact .inl (.inr (colonKey_of_multiline h_corr h0 h_pre h_c h_ok ⟨hm1, hm2, hm3⟩ hma hml))
   · by_cases hp : (c == '&' || c == '!') = true
     · rw [hp] at h; exact .inl (.inl h)
     · exact .inl (.inr fun _ _ _ _ => h.elim (fun h => .inl ⟨_, h⟩) (fun h => .inr (.inl ⟨_, h⟩)))
@@ -10702,7 +10848,10 @@ lemma propAhead_of_prop {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : 
   have hp : (c == '&' || c == '!') = true := by rcases hc with rfl | rfl <;> rfl
   have := keyAt_of_content hT h0 h_pre h_c h_ok
   rw [hp] at this
-  exact this
+  rcases this with h | h | ⟨hm1, -, hm3, -⟩
+  · exact .inl h
+  · exact .inr h
+  · exact (hc.elim hm1 hm3).elim
 
 /-- **What the fold owes once `K` is `PropColonKey`** (items 658, 681): `FramesKeyGap` at
 `K := PropColonKey`.  The frames behind a `:` are owed only on `ColonOwed`; the key's state is owed

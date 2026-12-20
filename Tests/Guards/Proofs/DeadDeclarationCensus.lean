@@ -389,9 +389,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `danglingPark_of_dispatch_crossed`, `CrossedProp` (StreamBridge): population +4 (thm +3, def +1),
 -- unreached +4, A-campaign +4.
 -- 2026-12-19 (item 755): `floor_of_right` (StreamBridge): population +1, unreached +1, A-campaign +1.
+-- 2026-12-19 (item 759): `dispatchContent_key_pos`, `line_le_of_corr`, `colonKey_of_multiline`,
+-- `MultiLineBody`, `MultiLineBody.not_keyOwed` (StreamBridge): population +5 (thm +4, def +1),
+-- unreached +5, A-campaign +5.
 -- The actual-column proof replaces the off-column wrapper and singleton helper (net -1 theorem).
 def expectedDeadCensus : String :=
-  "population=14871 thm=10796 def=2669 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6509 thm=4660 A-campaign=1668 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
+  "population=14876 thm=10800 def=2670 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6514 thm=4664 A-campaign=1673 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
