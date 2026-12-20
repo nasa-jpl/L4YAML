@@ -63161,3 +63161,34 @@ What the refutations taught: the bare `:` is the larger half of the class, not t
 **Gates.**  No pin moved; no library edit; no lemma added, so no axiom census.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (758 entries, 8 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65639 of 65639; suite runner 869 / 0 / 151; event score 347 / 358.
 
 **NEXT —** the grammar's side of the wider reading: state it as a `Prop` on surface positions containing `P774.LateColon` (the scalar's line with an optional comment; then a `:` before a blank, or a comment read and a stop that is not `-`, `.` or `%`), instantiate it on the two generated sets, the rosters and the accepted neighbours `a #⏎---⏎b`, `a⏎#⏎...`, `a #⏎⇥[b]` before the proof, then prove it outside by item 774's lemmas.  If an accepted input reads it, it is refuted and narrowed, not proved.
+
+### Item 778 (2026-12-20)
+
+**The grammar's side of item 776's wider reading PROVED (`P778.Wide`, `outside`): at the stream's first stop a plain scalar's line that does not continue (a `:` with no key behind it, or a comment on the line or before the next stop), with a next stop that is not `-`, `.` or `%`, is outside `ExactSurfaceLanguage`.  It contains item 774's `LateColon`.  The stream's cut is stated once over what it uses of the two stops (`P778.Cut`).  The scanner's side is NOT proved.  Test file, `DOCS.md` and one declared gap (777, another branch); no library edit.**
+
+**The mandate.**  Item 776's NEXT: "the grammar's side of the wider reading: state it as a `Prop` on surface positions containing `P774.LateColon` [...], instantiate it on the two generated sets, the rosters and the accepted neighbours `a #⏎---⏎b`, `a⏎#⏎...`, `a #⏎⇥[b]` before the proof, then prove it outside by item 774's lemmas.  If an accepted input reads it, it is refuted and narrowed, not proved."  One correction: `a #⏎⇥[b]` is not an accepted neighbour; it reads the twin and is refused (constructor 36).
+
+**Predictions** (written before any Lean of the item ran).  P1 `a #⏎---⏎b`, `a⏎#⏎...`, `a⏎# c`, `a#⏎⇥b`, `a⏎⇥b` do not read the twin; `a #⏎⇥[b]`, `a #⏎b`, `a⏎#⏎b: c` read it and are refused.  P2 on a third generated set (up to 6 of `a`, line feed, `#`, `-`, `.`, space) no accepted input reads the twin.  P3 the proof closes in 300 to 400 lines with the cut stated once.  P4 what may stick: the comment text's end, and the plain scalar's `#` entry.  P5 axioms: the standard three.  P6 test file, `DOCS.md`, one gap row; no library edit; no pin moved.
+
+**The statement.**  `P778.Wide input`: a document prefix `sp` at column 0; at `skipSep sp` a letter or digit; then letters, digits, spaces and tabs up to `T` (`Line T`); `T` is the line's end over `G` (`Tl G T`): a line feed with `NoCont G` (the stop of `G` is a `:` at the end or before a blank, or the first stop of `G` by white space and breaks is a `#`), or a space or tab, a `#`, characters that are not breaks, a line feed; the stop of `⟨G, 0⟩` is nonempty and not `-`, `.`, `%`.  Every index is a surface position.
+
+**The reading.**
+- By run, before the proof, on item 776's twin `wideB` (not proved equal to `Wide`).  Item 776 read it on two generated sets and the rosters (814, 967, 24; 0 accepted).  Here: 55987 inputs of up to 6 of `a`, space, line feed, `#`, `-`, `.` (53920 accepted): the twin at 38, 0 accepted.  Named inputs as P1 predicted; also `a #⏎- b` (refused, the twin does not hold: its stop is a `-`) and `a b #c⏎⏎ # d⏎ e` (the twin holds, refused).
+- The cut.  `P778.Cut input q p` holds what the document and stream cut uses of the two stops: a letter or digit at `q`; `p` nonempty and no marker's first character; a flow node from `q` and its comment lines end at a line start before `p`; no implicit key from `q` has its `:`.  `nodeCut`, `docCut`, `inv` and `cut_outside` are over it.  Items 768 and 774 each hold a copy of these four; they are not rewritten over `Cut` here (item 774's is an instance; item 768's ends the mapping differently).
+- The line.  `Line T` and `End T` (at the comment's `#`, behind the white space that opens `T`): white space from the line stays in it or reaches `End`; no plain character and no break starts at `End`, and the plain scalar's `#` entry stands behind no white space, so the scalar ends in the line (`ln_plain`).  No continuation line: behind the line feed, a continuation starts with a plain character at the first stop by white space and breaks, which is neither the comment's `#` nor a `:` before a blank (`ln_next`, by the library's `skipSep` and `skipWSP`).  A comment's text over characters that are not breaks ends at its line feed (`cm_end`).
+- Inhabited without a `:`: `a⏎#⏎⇥a` and `a #⏎⇥a` (`wide_gap`, `wide_line`), two of item 776's five counterexamples.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| P1 | HELD | |
+| P2 | HELD | 0 of 53920 |
+| P3 | REFUTED in part | about 510 lines (I predicted 300 to 400); the cut is stated once here, the two older copies stay |
+| P4 | REFUTED | neither stuck; `cm_end` is 15 lines |
+| P5 | HELD | no `native_decide` |
+| P6 | HELD | |
+
+**Gates.**  No pin moved; no library edit.  Full build 2676 jobs; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (760 entries, 8 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `census-dashboard -- --check` green; `run-all-tests` 0 `✗`; `adversarialinstantiation` 65641 of 65641; suite runner 869 / 0 / 151; event score 347 / 358.  Axioms of `P778.outside`, `gap_outside`, `line_outside`: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
+
+**NEXT —** the scanner's side of `Wide` for the tab landing: a state one step behind the seed's plain scalar, refused for its tab at the landing, on an input without a carriage return, reads `P778.Wide`.  First locate, in the library, the lemma on the plain scalar's scan that relates its stop to the next line (item 750's `stop` gives the stop's character; what is needed is "the scan did not continue: the first stop by white space and breaks is a `#`, or a `:` before a blank, or not a plain character"), and instantiate the statement on item 776's 111 and 118 inputs before the proof.  If the library holds no such lemma, the item states it over the scan's loop, tests it, and prices its proof; it does not assume it.
