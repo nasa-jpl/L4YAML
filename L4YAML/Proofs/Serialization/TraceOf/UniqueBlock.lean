@@ -739,6 +739,240 @@ lemma flowNode_det_block {n : Nat} {c : YamlContext} {s m₁ m₂ : SurfPos} {ev
     | propsEmpty _ _ _ _ _ hp₂ =>
       exact props_det_block hs hp₁ hp₂ (propStop_follow hp₁ f₁) (propStop_follow hp₂ f₂)
 
+/-! ## A key context reads no more than the flow context around it
+
+An implicit key is a flow node read in `block-key`; `[196]` reads a flow node in `flow-out`.
+Every key-context derivation is also a derivation of the wider context over the same span with
+the same trace, so `UniqueFlow`'s determinism of one context compares the two readings. -/
+
+/-- A key context and the flow context whose productions contain its own. -/
+inductive KRel : YamlContext → YamlContext → Prop where
+  | key : KRel .blockKey .flowOut
+  | flow : KRel .flowKey .flowIn
+
+lemma KRel.inFlow {c c' : YamlContext} (k : KRel c c') : KRel (inFlowCtx c) (inFlowCtx c') := by
+  cases k <;> exact .flow
+
+lemma sepK {n n' : Nat} {c c' : YamlContext} {a m : SurfPos} (k : KRel c c')
+    (h : SSeparate n c a m) : SSeparate n' c' a m := by
+  cases k <;> exact SSeparateLines.inline _ _ _ h
+
+lemma goptK {n n' : Nat} {c c' : YamlContext} {a m : SurfPos} (k : KRel c c')
+    (h : GOpt (SSeparate n c) a m) : GOpt (SSeparate n' c') a m := by
+  cases h with
+  | none => exact .none _
+  | some => exact .some _ _ (sepK k ‹_›)
+
+lemma propsK {n n' : Nat} {c c' : YamlContext} {s m : SurfPos} {ev : List Event} (k : KRel c c')
+    (h : TCNsProperties n c s m ev) : TCNsProperties n' c' s m ev := by
+  cases h with
+  | tagFirst _ _ _ _ _ ht ho =>
+    refine .tagFirst _ _ _ _ _ ht ?_
+    cases ho with
+    | none => exact .none _
+    | some =>
+      cases ‹TSeq (Lift (SSeparate n c)) TCNsAnchorProperty _ _ _› with
+      | mk _ _ _ _ _ hs ha => exact .some _ _ _ (.mk _ _ _ _ _ ⟨sepK k hs.1, hs.2⟩ ha)
+  | anchorFirst _ _ _ _ _ ha ho =>
+    refine .anchorFirst _ _ _ _ _ ha ?_
+    cases ho with
+    | none => exact .none _
+    | some =>
+      cases ‹TSeq (Lift (SSeparate n c)) TCNsTagProperty _ _ _› with
+      | mk _ _ _ _ _ hs ht => exact .some _ _ _ (.mk _ _ _ _ _ ⟨sepK k hs.1, hs.2⟩ ht)
+
+lemma plainFirstK {c c' : YamlContext} {a m : SurfPos} (k : KRel c c') (h : SNsPlainFirst c a m) :
+    SNsPlainFirst c' a m := by
+  cases k <;> exact match h with
+    | .nonIndicator _ _ _ _ hs hi => .nonIndicator _ _ _ _ hs hi
+    | .dashSafe _ _ _ _ hs => .dashSafe _ _ _ _ hs
+    | .colonSafe _ _ _ _ hs => .colonSafe _ _ _ _ hs
+    | .questionSafe _ _ _ _ hs => .questionSafe _ _ _ _ hs
+
+lemma plainCharK {c c' : YamlContext} {a m : SurfPos} (k : KRel c c') (h : SNsPlainChar c a m) :
+    SNsPlainChar c' a m := by
+  cases k <;> exact match h with
+    | .safe _ _ _ _ hs h1 h2 => .safe _ _ _ _ hs h1 h2
+    | .colonSafe _ p _ _ _ hs => .colonSafe _ p _ _ _ hs
+
+lemma entryK {c c' : YamlContext} {a m : SurfPos} (k : KRel c c')
+    (h : SNbNsPlainInLineEntry c a m) : SNbNsPlainInLineEntry c' a m := by
+  cases h with
+  | mk => exact .mk _ _ _ _ ‹GStar SSWhite a _› (plainCharK k ‹_›)
+  | hash => exact .hash _ _ _ ‹_›
+
+lemma plainK {n n' : Nat} {c c' : YamlContext} {a m : SurfPos} (k : KRel c c')
+    (h : SNsPlain n c a m) : SNsPlain n' c' a m := by
+  have key : SNsPlainOneLine c a m → SNsPlainMultiLine n' c' a m := fun h => by
+    cases h with
+    | mk =>
+      exact .mk _ _ _ _ _ (.mk _ _ _ _ (plainFirstK k ‹_›) (gstar_mono (fun _ _ => entryK k) ‹_›))
+        (.nil _)
+  cases k <;> exact key h
+
+lemma sqK {n n' : Nat} {c c' : YamlContext} {a m : SurfPos} (k : KRel c c')
+    (h : SCSingleQuoted n c a m) : SCSingleQuoted n' c' a m := by
+  cases k <;> exact match h with
+    | .mk _ _ _ _ _ _ h1 ht h2 => .mk _ _ _ _ _ _ h1 (SNbSingleMultiLine.single _ _ _ ht) h2
+
+lemma dqK {n n' : Nat} {c c' : YamlContext} {a m : SurfPos} (k : KRel c c')
+    (h : SCDoubleQuoted n c a m) : SCDoubleQuoted n' c' a m := by
+  cases k <;> exact match h with
+    | .mk _ _ _ _ _ _ h1 ht h2 => .mk _ _ _ _ _ _ h1 (SNbDoubleMultiLine.single _ _ _ ht) h2
+
+lemma whites_len {a b : SurfPos} (h : GStar SSWhite a b) :
+    b.chars.length ≤ a.chars.length ∧ b.col = a.col + (a.chars.length - b.chars.length) := by
+  induction h with
+  | nil => simp
+  | cons _ _ _ hw _ ih => cases hw <;> (simp at ih ⊢; omega)
+
+/-- An in-line separator behind a property is no tab-led line. -/
+lemma topTab_key {n n' : Nat} {c c' : YamlContext} {s s₁ s₂ : SurfPos} {ev : List Event}
+    (k : KRel c c') (hp : TCNsProperties n c s s₁ ev) (hs : SSeparate n c s₁ s₂) :
+    TopTabOk n' s₁ s₂ := by
+  intro _ hl
+  exfalso
+  have hcol := props_col hp
+  have hi : SSeparateInLine s₁ s₂ := by cases k <;> exact hs
+  cases hi with
+  | whites =>
+    obtain ⟨h1, h2⟩ := whites_len (gplus_star ‹GPlus SSWhite s₁ s₂›)
+    simp only [lineTabLed, span, Bool.and_eq_true, decide_eq_true_eq, List.length_take] at hl
+    omega
+  | startOfLine => simp at hcol
+
+mutual
+lemma embNode {n n' : Nat} {c c' : YamlContext} (k : KRel c c') {s m : SurfPos} {ev : List Event} :
+    TFlowNode n c s m ev → TFlowNode n' c' s m ev
+  | .alias _ _ _ _ _ h0 =>
+    .alias _ _ _ _ _ h0
+  | .content _ _ _ _ _ h0 =>
+    .content _ _ _ _ _ (embContent k h0)
+  | .propsContent _ _ _ _ _ _ _ _ h0 h1 _ h3 =>
+    .propsContent _ _ _ _ _ _ _ _ (propsK k h0) (sepK k h1) (fun _ => topTab_key k h0 h1) (embContent k h3)
+  | .propsEmpty _ _ _ _ _ h0 =>
+    .propsEmpty _ _ _ _ _ (propsK k h0)
+lemma embContent {n n' : Nat} {c c' : YamlContext} (k : KRel c c') {s m : SurfPos} {ev : List Event} :
+    TFlowContent n c s m ev → TFlowContent n' c' s m ev
+  | .plain _ _ _ _ h0 =>
+    .plain _ _ _ _ (plainK k h0)
+  | .flowSeq _ _ _ _ _ h0 =>
+    .flowSeq _ _ _ _ _ (embSequence k h0)
+  | .flowMap _ _ _ _ _ h0 =>
+    .flowMap _ _ _ _ _ (embMapping k h0)
+  | .singleQ _ _ _ _ h0 =>
+    .singleQ _ _ _ _ (sqK k h0)
+  | .doubleQ _ _ _ _ h0 =>
+    .doubleQ _ _ _ _ (dqK k h0)
+lemma embJsonContent {n n' : Nat} {c c' : YamlContext} (k : KRel c c') {s m : SurfPos} {ev : List Event} :
+    TCFlowJsonContent n c s m ev → TCFlowJsonContent n' c' s m ev
+  | .flowSeq _ _ _ _ _ h0 =>
+    .flowSeq _ _ _ _ _ (embSequence k h0)
+  | .flowMap _ _ _ _ _ h0 =>
+    .flowMap _ _ _ _ _ (embMapping k h0)
+  | .singleQ _ _ _ _ h0 =>
+    .singleQ _ _ _ _ (sqK k h0)
+  | .doubleQ _ _ _ _ h0 =>
+    .doubleQ _ _ _ _ (dqK k h0)
+lemma embJsonNode {n n' : Nat} {c c' : YamlContext} (k : KRel c c') {s m : SurfPos} {ev : List Event} :
+    TCFlowJsonNode n c s m ev → TCFlowJsonNode n' c' s m ev
+  | .content _ _ _ _ _ h0 =>
+    .content _ _ _ _ _ (embJsonContent k h0)
+  | .propsContent _ _ _ _ _ _ _ _ h0 h1 h2 =>
+    .propsContent _ _ _ _ _ _ _ _ (propsK k h0) (sepK k h1) (embJsonContent k h2)
+lemma embSequence {n n' : Nat} {c c' : YamlContext} (k : KRel c c') {s m : SurfPos} {ev : List Event} :
+    TFlowSequence n c s m ev → TFlowSequence n' c' s m ev
+  | .empty _ _ _ _ _ _ h0 h1 h2 =>
+    .empty _ _ _ _ _ _ h0 (goptK k h1) h2
+  | .nonempty _ _ _ _ _ _ _ _ h0 h1 h2 h3 =>
+    .nonempty _ _ _ _ _ _ _ _ h0 (goptK k h1) (embSeqEntries k.inFlow h2) h3
+lemma embSeqEntries {n n' : Nat} {c c' : YamlContext} (k : KRel c c') {s m : SurfPos} {ev : List Event} :
+    TFlowSeqEntries n c s m ev → TFlowSeqEntries n' c' s m ev
+  | .single _ _ _ _ _ _ h0 h1 =>
+    .single _ _ _ _ _ _ (embSeqEntry k h0) (goptK k h1)
+  | .consMore _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    .consMore _ _ _ _ _ _ _ _ _ _ (embSeqEntry k h0) (goptK k h1) h2 (goptK k h3) (embSeqEntries k h4)
+  | .consEnd _ _ _ _ _ _ _ _ h0 h1 h2 h3 =>
+    .consEnd _ _ _ _ _ _ _ _ (embSeqEntry k h0) (goptK k h1) h2 (goptK k h3)
+lemma embSeqEntry {n n' : Nat} {c c' : YamlContext} (k : KRel c c') {s m : SurfPos} {ev : List Event} :
+    TFlowSeqEntry n c s m ev → TFlowSeqEntry n' c' s m ev
+  | .node _ _ _ _ _ h0 =>
+    .node _ _ _ _ _ (embNode k h0)
+  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    .pairValue _ _ _ _ _ _ _ _ _ _ (embNode k h0) (goptK k h1) h2 (sepK k h3) (embNode k h4)
+  | .pairEmpty _ _ _ _ _ _ _ h0 h1 h2 =>
+    .pairEmpty _ _ _ _ _ _ _ (embNode k h0) (goptK k h1) h2
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ (embJsonNode k h0) (goptK k h1) h2 (goptK k h3) (embNode k h4)
+  | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
+    .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 (sepK k h1) (embJsonNode k h2) (goptK k h3) h4 (goptK k h5) (embNode k h6)
+  | .explicitPairValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
+    .explicitPairValue _ _ _ _ _ _ _ _ _ _ _ _ h0 (sepK k h1) (embNode k h2) (goptK k h3) h4 (sepK k h5) (embNode k h6)
+  | .explicitPairEmpty _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    .explicitPairEmpty _ _ _ _ _ _ _ _ _ h0 (sepK k h1) (embNode k h2) (goptK k h3) h4
+  | .explicitPairKeyOnly _ _ _ _ _ _ _ h0 h1 h2 =>
+    .explicitPairKeyOnly _ _ _ _ _ _ _ h0 (sepK k h1) (embNode k h2)
+  | .explicitPairEmptyNodes _ _ _ _ _ h0 h1 =>
+    .explicitPairEmptyNodes _ _ _ _ _ h0 (sepK k h1)
+  | .emptyKeyValue _ _ _ _ _ _ _ h0 h1 h2 =>
+    .emptyKeyValue _ _ _ _ _ _ _ h0 (sepK k h1) (embNode k h2)
+  | .emptyKeyEmpty _ _ _ _ h0 =>
+    .emptyKeyEmpty _ _ _ _ h0
+  | .explicitEmptyKeyValue _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    .explicitEmptyKeyValue _ _ _ _ _ _ _ _ _ h0 (sepK k h1) h2 (sepK k h3) (embNode k h4)
+  | .explicitEmptyKeyEmpty _ _ _ _ _ _ h0 h1 h2 =>
+    .explicitEmptyKeyEmpty _ _ _ _ _ _ h0 (sepK k h1) h2
+lemma embMapping {n n' : Nat} {c c' : YamlContext} (k : KRel c c') {s m : SurfPos} {ev : List Event} :
+    TFlowMapping n c s m ev → TFlowMapping n' c' s m ev
+  | .empty _ _ _ _ _ _ h0 h1 h2 =>
+    .empty _ _ _ _ _ _ h0 (goptK k h1) h2
+  | .nonempty _ _ _ _ _ _ _ _ h0 h1 h2 h3 =>
+    .nonempty _ _ _ _ _ _ _ _ h0 (goptK k h1) (embMapEntries k.inFlow h2) h3
+lemma embMapEntries {n n' : Nat} {c c' : YamlContext} (k : KRel c c') {s m : SurfPos} {ev : List Event} :
+    TFlowMapEntries n c s m ev → TFlowMapEntries n' c' s m ev
+  | .single _ _ _ _ _ _ h0 h1 =>
+    .single _ _ _ _ _ _ (embMapEntry k h0) (goptK k h1)
+  | .consMore _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    .consMore _ _ _ _ _ _ _ _ _ _ (embMapEntry k h0) (goptK k h1) h2 (goptK k h3) (embMapEntries k h4)
+  | .consEnd _ _ _ _ _ _ _ _ h0 h1 h2 h3 =>
+    .consEnd _ _ _ _ _ _ _ _ (embMapEntry k h0) (goptK k h1) h2 (goptK k h3)
+lemma embMapEntry {n n' : Nat} {c c' : YamlContext} (k : KRel c c') {s m : SurfPos} {ev : List Event} :
+    TFlowMapEntry n c s m ev → TFlowMapEntry n' c' s m ev
+  | .explicitValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
+    .explicitValue _ _ _ _ _ _ _ _ _ _ _ _ h0 (sepK k h1) (embNode k h2) (goptK k h3) h4 (sepK k h5) (embNode k h6)
+  | .explicitEmpty _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    .explicitEmpty _ _ _ _ _ _ _ _ _ h0 (sepK k h1) (embNode k h2) (goptK k h3) h4
+  | .explicitKeyOnly _ _ _ _ _ _ _ h0 h1 h2 =>
+    .explicitKeyOnly _ _ _ _ _ _ _ h0 (sepK k h1) (embNode k h2)
+  | .implicitValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    .implicitValue _ _ _ _ _ _ _ _ _ _ (embNode k h0) (goptK k h1) h2 (sepK k h3) (embNode k h4)
+  | .implicitEmpty _ _ _ _ _ _ _ h0 h1 h2 =>
+    .implicitEmpty _ _ _ _ _ _ _ (embNode k h0) (goptK k h1) h2
+  | .jsonKeyAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    .jsonKeyAdjacentValue _ _ _ _ _ _ _ _ _ _ (embJsonNode k h0) (goptK k h1) h2 (goptK k h3) (embNode k h4)
+  | .explicitJsonKeyAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
+    .explicitJsonKeyAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 (sepK k h1) (embJsonNode k h2) (goptK k h3) h4 (goptK k h5) (embNode k h6)
+  | .bareKey _ _ _ _ _ h0 =>
+    .bareKey _ _ _ _ _ (embNode k h0)
+  | .emptyKeyValue _ _ _ _ _ _ _ h0 h1 h2 =>
+    .emptyKeyValue _ _ _ _ _ _ _ h0 (sepK k h1) (embNode k h2)
+  | .emptyKeyEmpty _ _ _ _ h0 =>
+    .emptyKeyEmpty _ _ _ _ h0
+  | .explicitEmptyNodes _ _ _ _ _ h0 h1 =>
+    .explicitEmptyNodes _ _ _ _ _ h0 (sepK k h1)
+  | .explicitEmptyKeyValue _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+    .explicitEmptyKeyValue _ _ _ _ _ _ _ _ _ h0 (sepK k h1) h2 (sepK k h3) (embNode k h4)
+  | .explicitEmptyKeyEmpty _ _ _ _ _ _ h0 h1 h2 =>
+    .explicitEmptyKeyEmpty _ _ _ _ _ _ h0 (sepK k h1) h2
+end
+
+/-- An implicit key is a flow node of `flow-out` at any indentation, with the same trace. -/
+lemma key_flowNode {n : Nat} {s u : SurfPos} {ev : List Event} (h : TImplicitKey s u ev) :
+    ∃ m, TFlowNode n .flowOut s m ev ∧ GOpt SSeparateInLine m u := by
+  cases h with
+  | jsonKey _ _ _ _ hn ho => exact ⟨_, embNode .key hn, ho⟩
+  | yamlKey _ _ _ hp ho => exact ⟨_, .content _ _ _ _ _ (.plain _ _ _ _ (plainK .key hp)), ho⟩
+
 end
 
 end L4YAML.Proofs.Serialization.TraceOf
