@@ -32,6 +32,7 @@ namespace L4YAML.Proofs.Serialization.TraceOf
 @[expose] public section
 
 open L4YAML L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 open L4YAML.Proofs.SurfaceSpan
 
 /-! ## The block follow and the canonical end -/
@@ -464,6 +465,279 @@ lemma plain_det_block {n : Nat} {c : YamlContext} {a m₁ m₂ : SurfPos} (ha : 
   exact star_det (S := PStep n c) (fun _ _ _ h h' => pstep_det h h') hs₁
     (fun _ hs => pstep_bstop c₁ (steps_ge hs₁ ha₁) hs f₁) hs₂
     (fun _ hs => pstep_bstop c₂ (steps_ge hs₂ ha₁) hs f₂)
+
+/-! ## A flow node in block context
+
+`[196]`'s flow node ends where the block follow says, not at a flow indicator: `UniqueFlow`'s
+`Follow` (`,` `]` `}` `:`) is not available, so the node, its content and its properties are
+taken again under `PlainFollow`. -/
+
+lemma sep_ge {n : Nat} {c : YamlContext} {a m : SurfPos} (h : SSeparate n c a m) (ha : n ≤ a.col) :
+    n ≤ m.col := by
+  have inl : ∀ {a m : SurfPos}, SSeparateInLine a m → n ≤ a.col → n ≤ m.col := fun h ha =>
+    Nat.le_trans ha (sepInLine_col (GOpt.some _ _ h))
+  cases c <;> simp only [SSeparate] at h
+  all_goals first
+    | exact inl h ha
+    | (cases h with
+       | commented => exact flowLinePrefix_col ‹SFlowLinePrefix n _ _›
+       | inline => exact inl ‹SSeparateInLine _ _› ha)
+
+lemma follow_sepHead {n : Nat} {m : SurfPos} (f : PlainFollow n m) (hcol : 1 ≤ m.col) : SepHead m := by
+  obtain ⟨t, hc, -⟩ := f
+  rcases sslComments_shape' hc with ⟨-, h0⟩ | hh
+  · omega
+  · exact hh
+
+lemma follow_skip {n : Nat} {m : SurfPos} (f : PlainFollow n m) : BStopAt n (skipSep m) := by
+  obtain ⟨t, hc, hb⟩ := f
+  rwa [sslComments_skip hc]
+
+lemma follow_notQuote {n : Nat} {m : SurfPos} (f : PlainFollow n m) (hcol : 1 ≤ m.col) : NotQuote m := by
+  intro rest col e
+  have := follow_sepHead f hcol
+  rw [e] at this
+  simp [SepHead] at this
+
+lemma sq_col {n : Nat} {c : YamlContext} {a m : SurfPos} (h : SCSingleQuoted n c a m) : 1 ≤ m.col := by
+  cases h with
+  | mk => cases ‹GLit '\'' _ m›; simp
+
+lemma bstop_absurd {n : Nat} {v : SurfPos} (hb : BStopAt n v) (hne : v.chars ≠ []) (hc : n ≤ v.col) :
+    False := by
+  rcases hb with h | h
+  · exact hne h
+  · omega
+
+lemma anchor_ne {a m : SurfPos} (h : SCNsAnchorProperty a m) : a.chars ≠ [] := by
+  obtain ⟨r, c, rfl⟩ := anchor_head h; simp
+
+lemma tag_ne {a m : SurfPos} (h : SCNsTagProperty a m) : a.chars ≠ [] := by
+  obtain ⟨r, c, rfl⟩ := tag_head h; simp
+
+lemma contentHead_ne {c : YamlContext} {a : SurfPos} (h : ContentHead c a) : a.chars ≠ [] := by
+  intro e; simp [ContentHead, e] at h
+
+/-- What pins a `c-ns-properties` span in block context: no longer tag, and behind the separators
+either no property or the block follow. -/
+def PropStop (n : Nat) (m : SurfPos) : Prop :=
+  TagStop m ∧ (NotProp (skipSep m) ∨ BStopAt n (skipSep m))
+
+lemma props_ge {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} (hs : n ≤ s.col)
+    (h : TCNsProperties n c s m ev) : n ≤ m.col := by
+  cases h with
+  | tagFirst _ _ _ _ _ ht ho =>
+    cases ho with
+    | none => have := tag_col ht.1; omega
+    | some =>
+      cases ‹TSeq (Lift (SSeparate n c)) TCNsAnchorProperty _ _ _› with
+      | mk _ _ _ _ _ hsep ha =>
+        have := anchor_col ha.1
+        have := sep_ge hsep.1 (by have := tag_col ht.1; omega)
+        omega
+  | anchorFirst _ _ _ _ _ ha ho =>
+    cases ho with
+    | none => have := anchor_col ha.1; omega
+    | some =>
+      cases ‹TSeq (Lift (SSeparate n c)) TCNsTagProperty _ _ _› with
+      | mk _ _ _ _ _ hsep ht =>
+        have := tag_col ht.1
+        have := sep_ge hsep.1 (by have := anchor_col ha.1; omega)
+        omega
+
+/-- Span and trace determinism of `c-ns-properties` from a column `≥ n` under `PropStop`. -/
+lemma props_det_block {n : Nat} {c : YamlContext} {s m₁ m₂ : SurfPos} {ev₁ ev₂ : List Event}
+    (hs : n ≤ s.col) (h₁ : TCNsProperties n c s m₁ ev₁) (h₂ : TCNsProperties n c s m₂ ev₂)
+    (p₁ : PropStop n m₁) (p₂ : PropStop n m₂) : m₁ = m₂ ∧ ev₁ = ev₂ := by
+  have key : ∀ {u : SurfPos}, n ≤ u.col → SSeparate n c u (skipSep u) → (skipSep u).chars ≠ [] →
+      (NotProp (skipSep u) → False) → (NotProp (skipSep u) ∨ BStopAt n (skipSep u)) → False := by
+    intro u hu hsep hne hnp hp
+    rcases hp with hp | hp
+    · exact hnp hp
+    · exact bstop_absurd hp hne (sep_ge hsep hu)
+  have tend : ∀ {u m : SurfPos} {e : List Event}, SCNsTagProperty s u →
+      TOpt (TSeq (Lift (SSeparate n c)) TCNsAnchorProperty) u m e → TagStop m →
+      TagStop u ∧ ((u = m ∧ e = []) ∨
+        ∃ v, SSeparate n c u v ∧ SCNsAnchorProperty v m ∧ e = anchorEvents (span v m) ∧
+          v = skipSep u ∧ SepHead u) := by
+    intro u m e ht ho pm
+    cases ho with
+    | none => exact ⟨pm, Or.inl ⟨rfl, rfl⟩⟩
+    | some =>
+      cases ‹TSeq (Lift (SSeparate n c)) TCNsAnchorProperty u m e› with
+      | mk _ v _ _ _ hs' ha =>
+        have hh := sep_sepHead hs'.1 (by have := tag_col ht; omega)
+        refine ⟨sepHead_tagStop hh, Or.inr ⟨v, hs'.1, ha.1, ?_, sep_det hs'.1 (anchor_sepStop ha.1), hh⟩⟩
+        rw [ha.2, hs'.2]; rfl
+  cases h₁ with
+  | tagFirst _ u₁ _ _ e₁ ht₁ ho₁ =>
+    cases h₂ with
+    | tagFirst _ u₂ _ _ e₂ ht₂ ho₂ =>
+      obtain ⟨ts₁, r₁⟩ := tend ht₁.1 ho₁ p₁.1
+      obtain ⟨ts₂, r₂⟩ := tend ht₂.1 ho₂ p₂.1
+      cases tag_det ht₁.1 ht₂.1 ts₁ ts₂
+      have hu : n ≤ u₁.col := by have := tag_col ht₁.1; omega
+      rcases r₁ with ⟨rfl, rfl⟩ | ⟨v₁, hs₁, ha₁, rfl, rfl, -⟩
+      · rcases r₂ with ⟨rfl, rfl⟩ | ⟨v₂, hs₂, ha₂, rfl, rfl, -⟩
+        · exact ⟨rfl, by rw [ht₁.2, ht₂.2]⟩
+        · exact (key hu hs₂ (anchor_ne ha₂) (anchor_notProp ha₂) p₁.2).elim
+      · rcases r₂ with ⟨rfl, rfl⟩ | ⟨v₂, hs₂, ha₂, rfl, rfl, -⟩
+        · exact (key hu hs₁ (anchor_ne ha₁) (anchor_notProp ha₁) p₂.2).elim
+        · cases anchor_det ha₁ ha₂
+          exact ⟨rfl, by rw [ht₁.2, ht₂.2]⟩
+    | anchorFirst _ _ _ _ _ ha₂ _ =>
+      exfalso
+      obtain ⟨r₁, c₁, e₁⟩ := tag_head ht₁.1
+      obtain ⟨r₂, c₂, e₂⟩ := anchor_head ha₂.1
+      rw [e₁] at e₂; cases e₂
+  | anchorFirst _ u₁ _ _ e₁ ha₁ ho₁ =>
+    cases h₂ with
+    | tagFirst _ _ _ _ _ ht₂ _ =>
+      exfalso
+      obtain ⟨r₁, c₁, e₁⟩ := anchor_head ha₁.1
+      obtain ⟨r₂, c₂, e₂⟩ := tag_head ht₂.1
+      rw [e₁] at e₂; cases e₂
+    | anchorFirst _ u₂ _ _ e₂ ha₂ ho₂ =>
+      cases anchor_det ha₁.1 ha₂.1
+      have hu : n ≤ u₁.col := by have := anchor_col ha₁.1; omega
+      rcases anchorOpt_end ha₁.1 ho₁ with ⟨rfl, rfl⟩ | ⟨v₁, hs₁, ht₁, rfl, rfl, -⟩
+      · rcases anchorOpt_end ha₂.1 ho₂ with ⟨rfl, rfl⟩ | ⟨v₂, hs₂, ht₂, rfl, rfl, -⟩
+        · exact ⟨rfl, by rw [ha₁.2, ha₂.2]⟩
+        · exact (key hu hs₂ (tag_ne ht₂) (tag_notProp ht₂) p₁.2).elim
+      · rcases anchorOpt_end ha₂.1 ho₂ with ⟨rfl, rfl⟩ | ⟨v₂, hs₂, ht₂, rfl, rfl, -⟩
+        · exact (key hu hs₁ (tag_ne ht₁) (tag_notProp ht₁) p₂.2).elim
+        · cases tag_det ht₁ ht₂ p₁.1 p₂.1
+          exact ⟨rfl, by rw [ha₁.2, ha₂.2]⟩
+
+/-- Span and trace determinism of a flow content under the block follow. -/
+lemma content_det_block {n : Nat} {c : YamlContext} {s m₁ m₂ : SurfPos} {ev₁ ev₂ : List Event}
+    (hs : n ≤ s.col) (h₁ : TFlowContent n c s m₁ ev₁) (h₂ : TFlowContent n c s m₂ ev₂)
+    (f₁ : PlainFollow n m₁) (f₂ : PlainFollow n m₂) : m₁ = m₂ ∧ ev₁ = ev₂ := by
+  have A := allDet n _ s (Nat.le_refl _) c
+  cases h₁ with
+  | plain _ _ _ _ hp₁ =>
+    cases h₂ with
+    | plain _ _ _ _ hp₂ =>
+      cases plain_det_block hs hp₁ hp₂ f₁ f₂; exact ⟨rfl, rfl⟩
+    | flowSeq _ _ _ _ _ hx₂ =>
+      exact (plain_not_lit hp₁ (seq_lit hx₂).choose_spec (by decide) (by decide)).elim
+    | flowMap _ _ _ _ _ hx₂ =>
+      exact (plain_not_lit hp₁ (map_lit hx₂).choose_spec (by decide) (by decide)).elim
+    | singleQ _ _ _ _ hx₂ =>
+      exact (plain_not_lit hp₁ (sq_lit hx₂).choose_spec (by decide) (by decide)).elim
+    | doubleQ _ _ _ _ hx₂ =>
+      exact (plain_not_lit hp₁ (dq_lit hx₂).choose_spec (by decide) (by decide)).elim
+  | flowSeq _ _ _ _ _ hx₁ =>
+    cases h₂ with
+    | plain _ _ _ _ hp₂ =>
+      exact (plain_not_lit hp₂ (seq_lit hx₁).choose_spec (by decide) (by decide)).elim
+    | flowSeq _ _ _ _ _ hx₂ =>
+      obtain ⟨rfl, rfl⟩ := A.1.2.2.2.2.1 hx₁ hx₂; exact ⟨rfl, rfl⟩
+    | flowMap _ _ _ _ _ hx₂ =>
+      exact absurd (lit_eq (seq_lit hx₁).choose_spec (map_lit hx₂).choose_spec) (by decide)
+    | singleQ _ _ _ _ hx₂ =>
+      exact absurd (lit_eq (seq_lit hx₁).choose_spec (sq_lit hx₂).choose_spec) (by decide)
+    | doubleQ _ _ _ _ hx₂ =>
+      exact absurd (lit_eq (seq_lit hx₁).choose_spec (dq_lit hx₂).choose_spec) (by decide)
+  | flowMap _ _ _ _ _ hx₁ =>
+    cases h₂ with
+    | plain _ _ _ _ hp₂ =>
+      exact (plain_not_lit hp₂ (map_lit hx₁).choose_spec (by decide) (by decide)).elim
+    | flowSeq _ _ _ _ _ hx₂ =>
+      exact absurd (lit_eq (map_lit hx₁).choose_spec (seq_lit hx₂).choose_spec) (by decide)
+    | flowMap _ _ _ _ _ hx₂ =>
+      obtain ⟨rfl, rfl⟩ := A.1.2.2.2.2.2 hx₁ hx₂; exact ⟨rfl, rfl⟩
+    | singleQ _ _ _ _ hx₂ =>
+      exact absurd (lit_eq (map_lit hx₁).choose_spec (sq_lit hx₂).choose_spec) (by decide)
+    | doubleQ _ _ _ _ hx₂ =>
+      exact absurd (lit_eq (map_lit hx₁).choose_spec (dq_lit hx₂).choose_spec) (by decide)
+  | singleQ _ _ _ _ hx₁ =>
+    cases h₂ with
+    | plain _ _ _ _ hp₂ =>
+      exact (plain_not_lit hp₂ (sq_lit hx₁).choose_spec (by decide) (by decide)).elim
+    | flowSeq _ _ _ _ _ hx₂ =>
+      exact absurd (lit_eq (sq_lit hx₁).choose_spec (seq_lit hx₂).choose_spec) (by decide)
+    | flowMap _ _ _ _ _ hx₂ =>
+      exact absurd (lit_eq (sq_lit hx₁).choose_spec (map_lit hx₂).choose_spec) (by decide)
+    | singleQ _ _ _ _ hx₂ =>
+      cases sq_det hx₁ hx₂ (follow_notQuote f₁ (sq_col hx₁)) (follow_notQuote f₂ (sq_col hx₂)); exact ⟨rfl, rfl⟩
+    | doubleQ _ _ _ _ hx₂ =>
+      exact absurd (lit_eq (sq_lit hx₁).choose_spec (dq_lit hx₂).choose_spec) (by decide)
+  | doubleQ _ _ _ _ hx₁ =>
+    cases h₂ with
+    | plain _ _ _ _ hp₂ =>
+      exact (plain_not_lit hp₂ (dq_lit hx₁).choose_spec (by decide) (by decide)).elim
+    | flowSeq _ _ _ _ _ hx₂ =>
+      exact absurd (lit_eq (dq_lit hx₁).choose_spec (seq_lit hx₂).choose_spec) (by decide)
+    | flowMap _ _ _ _ _ hx₂ =>
+      exact absurd (lit_eq (dq_lit hx₁).choose_spec (map_lit hx₂).choose_spec) (by decide)
+    | singleQ _ _ _ _ hx₂ =>
+      exact absurd (lit_eq (dq_lit hx₁).choose_spec (sq_lit hx₂).choose_spec) (by decide)
+    | doubleQ _ _ _ _ hx₂ =>
+      cases dq_det hx₁ hx₂; exact ⟨rfl, rfl⟩
+
+lemma propStop_content {n : Nat} {c : YamlContext} {s s₁ s₂ m : SurfPos} {ev ev' : List Event}
+    (hp : TCNsProperties n c s s₁ ev) (hsep : SSeparate n c s₁ s₂) (hc : TFlowContent n c s₂ m ev') :
+    PropStop n s₁ := by
+  refine ⟨(props_pstop_content hp hsep (content_head hc)).1, Or.inl ?_⟩
+  rw [← sep_det hsep (contentHead_sepStop (content_head hc))]
+  exact contentHead_notProp (content_head hc)
+
+lemma propStop_follow {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event}
+    (hp : TCNsProperties n c s m ev) (f : PlainFollow n m) : PropStop n m :=
+  ⟨sepHead_tagStop (follow_sepHead f (props_col hp)), Or.inr (follow_skip f)⟩
+
+/-- A property run followed by a content does not also end under the block follow. -/
+lemma props_content_follow {n : Nat} {c : YamlContext} {s s₁ s₂ m M : SurfPos}
+    {ev ev' ev₂ : List Event} (hs : n ≤ s.col) (hp : TCNsProperties n c s s₁ ev)
+    (hsep : SSeparate n c s₁ s₂) (hc : TFlowContent n c s₂ m ev')
+    (hp₂ : TCNsProperties n c s M ev₂) (f : PlainFollow n M) : False := by
+  obtain ⟨rfl, -⟩ := props_det_block hs hp hp₂ (propStop_content hp hsep hc) (propStop_follow hp₂ f)
+  have hb := follow_skip f
+  rw [← sep_det hsep (contentHead_sepStop (content_head hc))] at hb
+  exact bstop_absurd hb (contentHead_ne (content_head hc)) (sep_ge hsep (props_ge hs hp))
+
+/-- Span and trace determinism of a flow node from a column `≥ n` under the block follow. -/
+lemma flowNode_det_block {n : Nat} {c : YamlContext} {s m₁ m₂ : SurfPos} {ev₁ ev₂ : List Event}
+    (hs : n ≤ s.col) (h₁ : TFlowNode n c s m₁ ev₁) (h₂ : TFlowNode n c s m₂ ev₂)
+    (f₁ : PlainFollow n m₁) (f₂ : PlainFollow n m₂) : m₁ = m₂ ∧ ev₁ = ev₂ := by
+  cases h₁ with
+  | alias _ _ _ _ _ ha₁ =>
+    cases h₂ with
+    | alias _ _ _ _ _ ha₂ =>
+      cases alias_det ha₁.1 ha₂.1
+      rw [ha₁.2, ha₂.2]
+      exact ⟨rfl, rfl⟩
+    | content _ _ _ _ _ hc₂ => exact (alias_contentHead ha₁.1 (content_head hc₂)).elim
+    | propsContent _ _ _ _ _ _ _ _ hp₂ _ _ => exact (alias_props ha₁.1 hp₂).elim
+    | propsEmpty _ _ _ _ _ hp₂ => exact (alias_props ha₁.1 hp₂).elim
+  | content _ _ _ _ _ hc₁ =>
+    cases h₂ with
+    | alias _ _ _ _ _ ha₂ => exact (alias_contentHead ha₂.1 (content_head hc₁)).elim
+    | content _ _ _ _ _ hc₂ => exact content_det_block hs hc₁ hc₂ f₁ f₂
+    | propsContent _ _ _ _ _ _ _ _ hp₂ _ _ => exact (contentHead_props hp₂ (content_head hc₁)).elim
+    | propsEmpty _ _ _ _ _ hp₂ => exact (contentHead_props hp₂ (content_head hc₁)).elim
+  | propsContent _ _ _ _ _ _ _ _ hp₁ hs₁ _ hc₁ =>
+    cases h₂ with
+    | alias _ _ _ _ _ ha₂ => exact (alias_props ha₂.1 hp₁).elim
+    | content _ _ _ _ _ hc₂ => exact (contentHead_props hp₁ (content_head hc₂)).elim
+    | propsContent _ _ _ _ _ _ _ _ hp₂ hs₂ _ hc₂ =>
+      obtain ⟨rfl, rfl⟩ := props_det_block hs hp₁ hp₂ (propStop_content hp₁ hs₁ hc₁)
+        (propStop_content hp₂ hs₂ hc₂)
+      have e := sep_det hs₁ (contentHead_sepStop (content_head hc₁))
+      rw [← sep_det hs₂ (contentHead_sepStop (content_head hc₂))] at e
+      subst e
+      obtain ⟨rfl, rfl⟩ := content_det_block (sep_ge hs₁ (props_ge hs hp₁)) hc₁ hc₂ f₁ f₂
+      exact ⟨rfl, rfl⟩
+    | propsEmpty _ _ _ _ _ hp₂ => exact (props_content_follow hs hp₁ hs₁ hc₁ hp₂ f₂).elim
+  | propsEmpty _ _ _ _ _ hp₁ =>
+    cases h₂ with
+    | alias _ _ _ _ _ ha₂ => exact (alias_props ha₂.1 hp₁).elim
+    | content _ _ _ _ _ hc₂ => exact (contentHead_props hp₁ (content_head hc₂)).elim
+    | propsContent _ _ _ _ _ _ _ _ hp₂ hs₂ _ hc₂ =>
+      exact (props_content_follow hs hp₂ hs₂ hc₂ hp₁ f₁).elim
+    | propsEmpty _ _ _ _ _ hp₂ =>
+      exact props_det_block hs hp₁ hp₂ (propStop_follow hp₁ f₁) (propStop_follow hp₂ f₂)
 
 end
 
