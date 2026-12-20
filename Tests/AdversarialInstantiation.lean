@@ -49191,6 +49191,522 @@ def testLandLeft (state : IO.Ref TestCollector) : IO Unit := do
   check state "P772 G2 55987 generated inputs: 810 of 1148 landing refusals past the seed under exactly one bridge, 338 left by class and seed stop" P772.g2
   check state "P772 G3 no input meets a bridge's hypotheses outside the landing refusals past the seed" P772.g3
 end P772Test
+namespace P774
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse
+open P265 (StreamX)
+open P716 (Dead In White)
+
+/-! Item 774: the plain scalar at the stream level before a `:` with no key.  At the stream's
+first stop a line of letters, digits, spaces and tabs; behind it the next character that is not
+white space, a break or a comment is a `:` at the end or before a blank: no member reads it
+(`outside`).  No tab is in the statement.  The scanner's side is not proved here. -/
+
+/-- Inside the scalar's line: letters, digits, spaces and tabs, a line feed, then `G`. -/
+def L1 (G : List Char) (x : SurfPos) : Prop :=
+  ∃ u, x.chars = u ++ '\n' :: G ∧ ∀ c ∈ u, c.isAlphanum = true ∨ c = ' ' ∨ c = '\t'
+
+/-- A letter or digit is next. -/
+def Hd (q : SurfPos) : Prop := ∃ a t col, q = ⟨a :: t, col⟩ ∧ a.isAlphanum = true
+
+/-- A `:` at the end or before a blank. -/
+def Col (p : SurfPos) : Prop :=
+  ∃ r, p.chars = ':' :: r ∧ ∀ d, r.head? = some d → isBlankBool d = true
+
+variable {input : String} {G : List Char} {q p s t x y : SurfPos} {n : Nat}
+
+lemma l1_head {ch : Char} {rest : List Char} {col : Nat} (h : L1 G ⟨ch :: rest, col⟩) :
+    ((ch.isAlphanum = true ∨ ch = ' ' ∨ ch = '\t') ∧ L1 G ⟨rest, col + 1⟩) ∨
+      (ch = '\n' ∧ rest = G) := by
+  obtain ⟨u, e, hu⟩ := h
+  cases u with
+  | nil => simp at e; exact .inr e
+  | cons a u =>
+    simp at e
+    obtain ⟨rfl, rfl⟩ := e
+    exact .inl ⟨hu _ (by simp), u, rfl, fun c hc => hu c (by simp [hc])⟩
+
+lemma l1_ne {ch : Char} {rest : List Char} {col : Nat} (h : L1 G ⟨ch :: rest, col⟩)
+    (h1 : ch.isAlphanum = false) (h2 : ch ≠ ' ') (h3 : ch ≠ '\t') (h4 : ch ≠ '\n') : False := by
+  rcases l1_head h with ⟨h | h | h, -⟩ | ⟨h, -⟩
+  · rw [h1] at h; cases h
+  · exact h2 h
+  · exact h3 h
+  · exact h4 h
+
+lemma l1_nil (h : L1 G x) : x.chars ≠ [] := by
+  obtain ⟨u, e, -⟩ := h; simp [e]
+
+lemma l1_white (h : SSWhite x y) (hl : L1 G x) : L1 G y ∧ 0 < y.col := by
+  cases h <;> rcases l1_head hl with ⟨-, h⟩ | ⟨h, -⟩ <;>
+    first | exact ⟨h, by simp⟩ | exact absurd h (by decide)
+
+lemma l1_whites (h : GStar SSWhite x y) (hl : L1 G x) (hc : 0 < x.col) : L1 G y ∧ 0 < y.col := by
+  induction h with
+  | nil => exact ⟨hl, hc⟩
+  | cons _ _ _ h1 _ ih => obtain ⟨a, b⟩ := l1_white h1 hl; exact ih a b
+
+lemma l1_optsil (h : GOpt SSeparateInLine x y) (hl : L1 G x) (hc : 0 < x.col) :
+    L1 G y ∧ 0 < y.col := by
+  cases h with
+  | none => exact ⟨hl, hc⟩
+  | some _ h =>
+    cases h with
+    | whites _ _ hp =>
+      cases hp; obtain ⟨a, b⟩ := l1_white ‹SSWhite _ _› hl
+      exact l1_whites ‹GStar SSWhite _ _› a b
+    | startOfLine => exact ⟨hl, hc⟩
+
+/-- A break inside the line is its line feed. -/
+lemma l1_break (h : SBBreak x y) (hl : L1 G x) : y = ⟨G, 0⟩ := by
+  cases h with
+  | crLf | cr => exact (l1_ne hl (by decide) (by decide) (by decide) (by decide)).elim
+  | lf rest col =>
+    rcases l1_head hl with ⟨h, -⟩ | ⟨-, h⟩
+    · exact absurd h (by decide)
+    · rw [h]
+
+lemma l1_bcomment (h : SBComment x y) (hl : L1 G x) : y = ⟨G, 0⟩ := by
+  cases h with
+  | «break» _ _ h => exact l1_break h hl
+  | eof => exact (l1_nil hl rfl).elim
+
+lemma l1_nsChar {ch : Char} {rest : List Char} {col : Nat} (h : L1 G ⟨ch :: rest, col⟩)
+    (hc : isNsChar ch) : L1 G ⟨rest, col + 1⟩ := by
+  obtain ⟨hw, hb⟩ := nsChar_facts hc
+  rcases l1_head h with ⟨-, h⟩ | ⟨h, -⟩
+  · exact h
+  · exact (hb (.inl h)).elim
+
+lemma l1_plainChar {c : YamlContext} (h : SNsPlainChar c x y) (hl : L1 G x) :
+    L1 G y ∧ 0 < y.col := by
+  cases h with
+  | safe => exact ⟨l1_nsChar hl (plainSafe_nsChar ‹isNsPlainSafe _ _›), by simp⟩
+  | colonSafe => exact (l1_ne hl (by decide) (by decide) (by decide) (by decide)).elim
+
+lemma l1_entries {c : YamlContext} (h : GStar (SNbNsPlainInLineEntry c) x y) (hl : L1 G x)
+    (hc : 0 < x.col) : L1 G y ∧ 0 < y.col := by
+  induction h with
+  | nil => exact ⟨hl, hc⟩
+  | cons _ _ _ h1 _ ih =>
+    cases h1 with
+    | mk =>
+      obtain ⟨a, -⟩ := l1_whites ‹GStar SSWhite _ _› hl hc
+      obtain ⟨a, b⟩ := l1_plainChar ‹SNsPlainChar _ _ _› a
+      exact ih a b
+    | hash =>
+      cases ‹GLit '#' _ _›
+      exact (l1_ne hl (by decide) (by decide) (by decide) (by decide)).elim
+
+lemma l1_oneLine {c : YamlContext} (h : SNsPlainOneLine c x y) (hl : L1 G x) :
+    L1 G y ∧ 0 < y.col := by
+  cases h
+  have h1 : ∀ {z}, SNsPlainFirst c x z → L1 G z ∧ 0 < z.col := by
+    intro z h
+    cases h with
+    | nonIndicator => exact ⟨l1_nsChar hl (plainSafe_nsChar ‹isNsPlainSafe _ _›), by simp⟩
+    | dashSafe | colonSafe | questionSafe =>
+      exact (l1_ne hl (by decide) (by decide) (by decide) (by decide)).elim
+  obtain ⟨a, b⟩ := h1 ‹SNsPlainFirst _ _ _›
+  exact l1_entries ‹GStar _ _ _› a b
+
+/-- **No continuation line**: behind the line, the next character that is not white space, a
+break or a comment is the `:`, and no plain character starts there. -/
+lemma l1_next {c : YamlContext} (hG : skipSep ⟨G, 0⟩ = p) (hp : Col p)
+    (h : SSNsPlainNextLine n c x y) (hl : L1 G x) (hc : 0 < x.col) : False := by
+  obtain ⟨r, hpr, hb⟩ := hp
+  cases h with
+  | mk =>
+    obtain ⟨a, -⟩ := l1_whites ‹GStar SSWhite _ _› hl hc
+    cases l1_break ‹SBBreak _ _› a
+    have hk := (skipSep_ws.gstar_slEmpty ‹GStar (SLEmpty n .flowIn) _ _›).trans
+      (sflowLinePrefix_skip ‹SFlowLinePrefix n _ _›)
+    rw [hG] at hk
+    cases ‹SNsPlainChar c _ _› with
+    | safe ch rest col hs hnc hnh =>
+      obtain ⟨h1, h2⟩ := nsChar_facts (plainSafe_nsChar hs)
+      rw [skipSep_stop (by simp only [SepStop]; exact ⟨h1, h2, hnh⟩)] at hk
+      rw [hk] at hpr; simp only [List.cons.injEq] at hpr; exact hnc hpr.1
+    | colonSafe _ next rest col hs =>
+      rw [skipSep_stop (by simp [SepStop])] at hk
+      rw [hk] at hpr; simp only [List.cons.injEq, true_and] at hpr
+      exact P768.blank_not_safe (hb next (by rw [← hpr]; rfl)) hs
+
+/-- **The plain scalar from the line ends inside it.** -/
+lemma l1_plain {c : YamlContext} (hG : skipSep ⟨G, 0⟩ = p) (hp : Col p)
+    (h : SNsPlain n c x y) (hl : L1 G x) : L1 G y ∧ 0 < y.col := by
+  have multi : ∀ {y}, SNsPlainMultiLine n c x y → L1 G y ∧ 0 < y.col := by
+    intro y h
+    cases h
+    have h1 := l1_oneLine ‹SNsPlainOneLine _ _ _› hl
+    cases ‹GStar (SSNsPlainNextLine n c) _ _› with
+    | nil => exact h1
+    | cons _ _ _ hn _ => exact (l1_next hG hp hn h1.1 h1.2).elim
+  cases c
+  all_goals first | exact l1_oneLine h hl | exact multi h
+
+lemma l1_flow {c : YamlContext} {ev : List Event} (hG : skipSep ⟨G, 0⟩ = p) (hp : Col p)
+    (h : TFlowNode n c x y ev) (hl : L1 G x) : L1 G y ∧ 0 < y.col := by
+  have ne : ∀ {ch : Char} {rest : List Char} {col : Nat}, x = ⟨ch :: rest, col⟩ →
+      ch.isAlphanum = false → ch ≠ ' ' → ch ≠ '\t' → ch ≠ '\n' → False := by
+    intro ch rest col e h1 h2 h3 h4; subst e; exact l1_ne hl h1 h2 h3 h4
+  have props : ∀ {m : Nat} {y : SurfPos} {e : List Event}, TCNsProperties m c x y e → False := by
+    intro m y e h
+    rcases props_head h with ⟨r, cl, rfl⟩ | ⟨r, cl, rfl⟩ <;>
+      exact ne rfl (by decide) (by decide) (by decide) (by decide)
+  cases h with
+  | alias =>
+    cases ‹TCNsAliasNode _ _ _›.1
+    exact (ne rfl (by decide) (by decide) (by decide) (by decide)).elim
+  | propsContent => exact (props ‹TCNsProperties _ _ _ _ _›).elim
+  | propsEmpty => exact (props ‹TCNsProperties _ _ _ _ _›).elim
+  | content =>
+    cases ‹TFlowContent _ _ _ _ _› with
+    | plain => exact l1_plain hG hp ‹SNsPlain _ _ _ _› hl
+    | flowSeq =>
+      cases ‹TFlowSequence _ _ _ _ _› <;> cases ‹GLit '[' x _› <;>
+        exact (ne rfl (by decide) (by decide) (by decide) (by decide)).elim
+    | flowMap =>
+      cases ‹TFlowMapping _ _ _ _ _› <;> cases ‹GLit '{' x _› <;>
+        exact (ne rfl (by decide) (by decide) (by decide) (by decide)).elim
+    | singleQ =>
+      cases ‹SCSingleQuoted _ _ _ _›; cases ‹GLit '\'' x _›
+      exact (ne rfl (by decide) (by decide) (by decide) (by decide)).elim
+    | doubleQ =>
+      cases ‹SCDoubleQuoted _ _ _ _›; cases ‹GLit '"' x _›
+      exact (ne rfl (by decide) (by decide) (by decide) (by decide)).elim
+
+/-- No implicit key starts in the line: no `:` is in it. -/
+lemma l1_no_ikey {ev : List Event} (hG : skipSep ⟨G, 0⟩ = p) (hp : Col p)
+    (h : TImplicitKey x y ev) (hc : GLit ':' y t) (hl : L1 G x) : False := by
+  have h1 : L1 G y := by
+    cases h with
+    | jsonKey _ _ _ _ hf ho => have h1 := l1_flow hG hp hf hl; exact (l1_optsil ho h1.1 h1.2).1
+    | yamlKey _ _ _ hf ho => have h1 := l1_plain hG hp hf hl; exact (l1_optsil ho h1.1 h1.2).1
+  cases hc; exact l1_ne h1 (by decide) (by decide) (by decide) (by decide)
+
+/-- Comment lines from inside the line end at a line start before the `:`. -/
+lemma l1_ssl (hG : skipSep ⟨G, 0⟩ = p) (hp : Col p) (hsuf : G <:+ input.toList)
+    (h : SSLComments x t) (hl : L1 G x) (hc : 0 < x.col) : In input p t := by
+  have hI : In input p ⟨G, 0⟩ := ⟨rfl, hG, hsuf⟩
+  have hne : p.chars ≠ [] := by obtain ⟨r, e, -⟩ := hp; simp [e]
+  cases h with
+  | withComment _ s₁ _ hsb hst =>
+    have : s₁ = ⟨G, 0⟩ := by
+      cases hsb with
+      | noSep => exact l1_bcomment ‹SBComment _ _› hl
+      | withSep =>
+        obtain ⟨a, -⟩ := l1_optsil (.some _ _ ‹SSeparateInLine _ _›) hl hc
+        cases ‹GOpt SCNbCommentText _ _› with
+        | some _ ht =>
+          cases ht; exact (l1_ne a (by decide) (by decide) (by decide) (by decide)).elim
+        | none => exact l1_bcomment ‹SBComment _ _› a
+    subst this
+    exact hI.comments hne hst
+  | startOfLine => exact absurd hc (by simp)
+
+lemma hd_ne (hd : Hd q) : q.chars ≠ [] := by obtain ⟨a, t, col, rfl, -⟩ := hd; simp
+
+lemma hd_stop (hd : Hd q) : SepStop q := by
+  obtain ⟨a, t, col, rfl, ha⟩ := hd
+  simp only [SepStop]
+  refine ⟨?_, ?_, ?_⟩ <;> (intro h; revert ha; first | (rcases h with rfl | rfl <;> decide) | (subst h; decide))
+
+lemma hd_head (hd : Hd q) {ch : Char} {rest : List Char} {col : Nat}
+    (e : q = ⟨ch :: rest, col⟩) (h : ch.isAlphanum = false) : False := by
+  obtain ⟨a, t, cl, rfl, ha⟩ := hd
+  cases e; rw [h] at ha; cases ha
+
+lemma col_head (hp : Col p) {ch : Char} {rest : List Char} {col : Nat}
+    (e : p = ⟨ch :: rest, col⟩) (h : ch ≠ ':') : False := by
+  obtain ⟨r, e', -⟩ := hp
+  subst e; simp only [List.cons.injEq] at e'; exact h e'.1
+
+/-- No marker or directive stands at a line start before a stop that is not `-`, `.` or `%`. -/
+lemma no_mark (hI : In input q s)
+    (hq : ∀ {ch : Char} {rest : List Char} {col : Nat}, q = ⟨ch :: rest, col⟩ →
+      ch = '-' ∨ ch = '.' ∨ ch = '%' → False)
+    (h : SCDirectivesEnd s t ∨ SCDocumentEnd s t ∨ SLDirective s t) : False := by
+  have hx : SepStop s := by rcases h with h | h | h <;> cases h <;> simp [SepStop]
+  have e := P716.stop_of_skip hI rfl hx
+  subst e
+  rcases h with h | h | h <;> cases h <;> exact hq rfl (by simp)
+
+lemma hd_mark (hd : Hd q) {ch : Char} {rest : List Char} {col : Nat} (e : q = ⟨ch :: rest, col⟩)
+    (h : ch = '-' ∨ ch = '.' ∨ ch = '%') : False :=
+  hd_head hd e (by rcases h with rfl | rfl | rfl <;> decide)
+
+lemma col_mark (hp : Col p) {ch : Char} {rest : List Char} {col : Nat} (e : p = ⟨ch :: rest, col⟩)
+    (h : ch = '-' ∨ ch = '.' ∨ ch = '%') : False :=
+  col_head hp e (by rcases h with rfl | rfl | rfl <;> decide)
+
+/-- **The cut at a block node**: from a line start before the scalar, a block node reads nothing,
+or the scalar's line up to a line start before the `:`. -/
+lemma nodeCut {ev : List Event} (hd : Hd q) (hl : L1 G q) (hG : skipSep ⟨G, 0⟩ = p) (hp : Col p)
+    (hsuf : G <:+ input.toList) (hI : In input q s) (h : TBlockNode 0 .blockIn s t ev) :
+    In input q t ∨ In input p t := by
+  have hq := hd_ne hd
+  have at_q : ∀ {x : SurfPos}, skipSep s = skipSep x → SepStop x → x = q :=
+    fun hs hx => P716.stop_of_skip hI hs hx
+  have opt1 : ∀ {u : SurfPos} {e : List Event},
+      TOpt (TSeq (Lift (SSeparate 0 .blockIn)) (TCNsProperties 0 .blockIn)) s u e → u = s := by
+    intro u e hp
+    cases hp with
+    | none => rfl
+    | some =>
+      cases ‹TSeq _ _ _ _ _›
+      obtain ⟨hi, _⟩ := ‹Lift _ _ _ _›
+      have hp := ‹TCNsProperties _ _ _ _ _›
+      have e := at_q (sep_skip hi) (P716.props_stop hp)
+      subst e
+      rcases props_head hp with ⟨_, _, e⟩ | ⟨_, _, e⟩ <;> exact (hd_head hd e (by decide)).elim
+  cases h with
+  | emptyNode => exact .inl (hI.ssl hq ‹SSLComments _ _›)
+  | flowInBlock =>
+    have hf := ‹TFlowNode _ _ _ _ _›
+    have e := at_q (sep_skip ‹SSeparate 0 .flowOut _ _›) (node_sepStop hf)
+    subst e
+    have h1 := l1_flow hG hp hf hl
+    exact .inr (l1_ssl hG hp hsuf ‹SSLComments _ _› h1.1 h1.2)
+  | blockSeq =>
+    cases opt1 ‹TOpt _ _ _ _›
+    have hI2 := hI.ssl hq ‹SSLComments _ _›
+    have key : ∀ {v x y : SurfPos} {m : Nat}, In input q v → SIndent m v x → GLit '-' x y →
+        False := by
+      intro v x y m hv hi hl
+      obtain ⟨r, c, rfl⟩ : ∃ r c, x = ⟨'-' :: r, c⟩ := by cases hl; exact ⟨_, _, rfl⟩
+      exact hd_head hd (P716.stop_of_skip hv (sindent_skip hi) (by simp [SepStop])).symm
+        (by decide)
+    cases ‹TBlockSeqEntries _ _ _ _› <;> exact (key hI2 ‹SIndent _ _ _› ‹GLit '-' _ _›).elim
+  | blockMap =>
+    cases opt1 ‹TOpt _ _ _ _›
+    have hI2 := hI.ssl hq ‹SSLComments _ _›
+    have key : ∀ {v x u : SurfPos} {e : List Event} {m : Nat}, In input q v → SIndent m v x →
+        TBlockMapEntry m x u e → False := by
+      intro v x u e m hv hi he
+      have e := P716.stop_of_skip hv (sindent_skip hi) (P764.entry_stop he)
+      subst e
+      cases he with
+      | explicit | explicitEmpty => cases ‹GLit '?' _ _›; exact hd_head hd rfl (by decide)
+      | emptyKeyNode | emptyKeyEmpty => cases ‹GLit ':' _ _›; exact hd_head hd rfl (by decide)
+      | implicitKeyNode | implicitKeyEmpty =>
+        exact l1_no_ikey hG hp ‹TImplicitKey _ _ _› ‹GLit ':' _ _› hl
+    cases ‹TBlockMapEntries _ _ _ _› <;>
+      exact (key hI2 ‹SIndent _ _ _› ‹TBlockMapEntry _ _ _ _›).elim
+  | blockLiteral | blockFolded =>
+    have hs := sep_skip ‹SSeparate 0 .blockIn _ _›
+    cases ‹TOpt _ _ _ _› with
+    | some =>
+      cases ‹TSeq _ _ _ _ _›
+      have hp := ‹TCNsProperties _ _ _ _ _›
+      have e := at_q hs (P716.props_stop hp)
+      subst e
+      rcases props_head hp with ⟨_, _, e⟩ | ⟨_, _, e⟩ <;> exact (hd_head hd e (by decide)).elim
+    | none =>
+      first
+        | (cases ‹SCLLiteral _ _ _›
+           have e := at_q hs (by simp [SepStop]); subst e
+           exact (hd_head hd rfl (by decide)).elim)
+        | (cases ‹SCLFolded _ _ _›
+           have e := at_q hs (by simp [SepStop]); subst e
+           exact (hd_head hd rfl (by decide)).elim)
+
+/-- **The cut at a document.** -/
+lemma docCut {ev : List Event} (hd : Hd q) (hl : L1 G q) (hG : skipSep ⟨G, 0⟩ = p) (hp : Col p)
+    (hsuf : G <:+ input.toList) (hI : In input q s) (h : TOpt TLAnyDocument s t ev) :
+    In input q t ∨ In input p t := by
+  cases h with
+  | none => exact .inl hI
+  | some =>
+    cases ‹TLAnyDocument _ _ _› with
+    | bare => cases ‹TLBareDocument _ _ _›; exact nodeCut hd hl hG hp hsuf hI ‹TBlockNode _ _ _ _ _›
+    | explicit =>
+      cases ‹TLExplicitDocument _ _ _›
+      exact (no_mark hI (hd_mark hd) (.inl ‹SCDirectivesEnd _ _›)).elim
+    | directive =>
+      cases ‹TLDirectiveDocument _ _ _›
+      have key : ∀ {x : SurfPos} {e : List Event}, TLDirective s x e → False :=
+        fun h => no_mark hI (hd_mark hd) (.inr (.inr h.1))
+      cases ‹TLDirectiveRun _ _ _› with
+      | plain _ _ _ hp => cases hp with | mk _ _ _ _ _ h _ => exact (key h.1).elim
+      | yaml _ _ _ _ _ _ _ h₁ h₂ _ =>
+        cases h₁ with
+        | nil => exact (key h₂.1).elim
+        | cons _ _ _ _ _ h _ => exact (key h.1).elim
+
+/-- Every document prefix of the input ends before a dead stop, or before the stop of `sp`. -/
+lemma seed_at {sp : SurfPos} (hpre : SLDocumentPrefix ⟨input.toList, 0⟩ sp)
+    (hd : Hd (skipSep sp)) {s₁ : SurfPos} (hp : SLDocumentPrefix ⟨input.toList, 0⟩ s₁) :
+    (∃ q, Dead input q ∧ In input q s₁) ∨ In input (skipSep sp) s₁ := by
+  have hne := hd_ne hd
+  generalize hs0 : (⟨input.toList, 0⟩ : SurfPos) = s0 at hpre hp
+  have hs0c : s0.chars = input.toList := by rw [← hs0]
+  have hs0col : s0.col = 0 := by rw [← hs0]
+  cases hpre with
+  | comments _ _ hc0 =>
+    have hI : In input (skipSep sp) s0 :=
+      ⟨hs0col, gstar_slComment_skip hc0, hs0c ▸ List.suffix_refl _⟩
+    cases hp with
+    | comments _ _ h => exact .inr (hI.comments hne h)
+    | bom rest col _ h =>
+      exact (hd_head hd (P716.stop_of_skip hI rfl (by simp [SepStop])).symm (by decide)).elim
+  | bom rest col _ hc0 =>
+    simp only at hs0c hs0col
+    subst hs0col
+    have hsuf : rest <:+ input.toList := hs0c ▸ List.suffix_cons _ _
+    have hI : In input (skipSep sp) ⟨rest, 0⟩ := ⟨rfl, gstar_slComment_skip hc0, hsuf⟩
+    cases hp with
+    | bom _ _ _ h => exact .inr (hI.comments hne h)
+    | comments _ _ h =>
+      have hd0 : Dead input ⟨'\uFEFF' :: rest, 0⟩ := ⟨by simp [SepStop], by simp, .inl (.inl rfl)⟩
+      have hI0 : In input ⟨'\uFEFF' :: rest, 0⟩ ⟨'\uFEFF' :: rest, 0⟩ :=
+        ⟨rfl, skipSep_stop hd0.1, hs0c ▸ List.suffix_refl _⟩
+      exact .inl ⟨_, hd0, hI0.comments hd0.2.1 h⟩
+
+/-- Every reading of the input ends at a line start before a dead stop, the scalar or the `:`. -/
+lemma inv {sp : SurfPos} (hpre : SLDocumentPrefix ⟨input.toList, 0⟩ sp) (hd : Hd (skipSep sp))
+    (hl : L1 G (skipSep sp)) (hG : skipSep ⟨G, 0⟩ = p) (hp : Col p) (hsuf : G <:+ input.toList)
+    {a b : SurfPos} {ev : List Event} (h : StreamX a b ev) (ha : a = ⟨input.toList, 0⟩) :
+    (∃ q', Dead input q' ∧ In input q' b) ∨ In input (skipSep sp) b ∨ In input p b := by
+  have hpne : p.chars ≠ [] := by obtain ⟨r, e, -⟩ := hp; simp [e]
+  have sfx : ∀ {q v u : SurfPos} {e : List Event}, In input q v →
+      (∀ {ch : Char} {rest : List Char} {col : Nat}, q = ⟨ch :: rest, col⟩ →
+        ch = '-' ∨ ch = '.' ∨ ch = '%' → False) → TStar TLDocumentSuffix v u e → u = v := by
+    intro q v u e hv hq h
+    cases h with
+    | nil => rfl
+    | cons _ _ _ _ _ h1 _ => cases h1 with | mk _ _ _ h _ => exact (no_mark hv hq (.inr (.inl h))).elim
+  induction h with
+  | single s s₁ s₂ s' e₁ e₂ hp' hdoc hs =>
+    subst ha
+    rcases seed_at hpre hd hp' with ⟨q', hd', hI⟩ | hI
+    · have hI2 := P716.any hd' hI hdoc
+      cases P716.suffixes hd' hI2 hs
+      exact .inl ⟨q', hd', hI2⟩
+    · rcases docCut hd hl hG hp hsuf hI hdoc with hI2 | hI2
+      · cases sfx hI2 (hd_mark hd) hs; exact .inr (.inl hI2)
+      · cases sfx hI2 (col_mark hp) hs; exact .inr (.inr hI2)
+  | suffixContinue s s₁ _ _ _ _ _ _ _ _ h0 hs1 _ _ _ ih =>
+    exfalso
+    cases hs1 with
+    | mk _ _ _ _ _ h1 _ =>
+      cases h1 with
+      | mk _ _ _ h _ =>
+        rcases ih ha with ⟨q', hd', hI⟩ | hI | hI
+        · exact P716.no_docEnd hd' hI h
+        · exact no_mark hI (hd_mark hd) (.inr (.inl h))
+        · exact no_mark hI (col_mark hp) (.inr (.inl h))
+  | implicitContinue s s₁ s₂ s₃ s' e₀ e₁ e₂ h0 hp' hdoc hs ih =>
+    rcases ih ha with ⟨q', hd', hI⟩ | hI | hI
+    · have hI2 := hI.comments hd'.2.1 hp'
+      cases hdoc with
+      | some _ _ _ h => cases h; exact (P716.no_dirEnd hd' hI2 ‹SCDirectivesEnd _ _›).elim
+      | none => cases P716.suffixes hd' hI2 hs; exact .inl ⟨q', hd', hI2⟩
+    · have hI2 := hI.comments (hd_ne hd) hp'
+      cases hdoc with
+      | some _ _ _ h =>
+        cases h; exact (no_mark hI2 (hd_mark hd) (.inl ‹SCDirectivesEnd _ _›)).elim
+      | none => cases sfx hI2 (hd_mark hd) hs; exact .inr (.inl hI2)
+    · have hI2 := hI.comments hpne hp'
+      cases hdoc with
+      | some _ _ _ h =>
+        cases h; exact (no_mark hI2 (col_mark hp) (.inl ‹SCDirectivesEnd _ _›)).elim
+      | none => cases sfx hI2 (col_mark hp) hs; exact .inr (.inr hI2)
+
+/-- The surface reading: at the stream's first stop a line of letters, digits, spaces and tabs
+that starts with a letter or digit; behind its line feed, the next character that is not white
+space, a break or a comment is a `:` at the end or before a blank. -/
+def LateColon (input : String) : Prop :=
+  ∃ sp G, SLDocumentPrefix ⟨input.toList, 0⟩ sp ∧ sp.col = 0 ∧ Hd (skipSep sp) ∧
+    L1 G (skipSep sp) ∧ Col (skipSep ⟨G, 0⟩)
+
+/-- **No member reads `LateColon`.** -/
+lemma outside (h : LateColon input) : ¬ ExactSurfaceLanguage input := by
+  obtain ⟨sp, G, hpre, -, hd, hl, hp⟩ := h
+  have hsuf : G <:+ input.toList := by
+    obtain ⟨u, e, -⟩ := hl
+    obtain ⟨L, W, e2, -, -⟩ := P716.skip_lead sp.chars false sp.col _ _ rfl (hd_ne hd)
+    have h1 : sp.chars <:+ input.toList := by
+      rcases seed_at hpre hd hpre with ⟨_, -, hI⟩ | hI <;> exact hI.suf
+    refine .trans ?_ h1
+    change sp.chars = L ++ W ++ (skipSep sp).chars at e2
+    rw [e2, e]
+    exact ⟨L ++ W ++ u ++ ['\n'], by simp⟩
+  rintro ⟨ev, col, hs⟩
+  have hpne : (skipSep ⟨G, 0⟩).chars ≠ [] := by obtain ⟨r, e, -⟩ := hp; simp [e]
+  rcases inv hpre hd hl rfl hp hsuf (.ofStream hs) rfl with ⟨q', hd', hI⟩ | hI | hI
+  · exact P716.nonempty_of_skip hd'.2.1 hI.skip rfl
+  · exact P716.nonempty_of_skip (hd_ne hd) hI.skip rfl
+  · exact P716.nonempty_of_skip hpne hI.skip rfl
+
+/-- `LateColon` is inhabited: `a⏎⇥:`. -/
+lemma lateColon_probe : LateColon "a\n\t:" :=
+  ⟨⟨"a\n\t:".toList, 0⟩, "\t:".toList, .comments _ _ (.nil _), rfl, ⟨'a', _, 0, rfl, by decide⟩,
+    ⟨['a'], rfl, by decide⟩, [], rfl, by simp⟩
+
+lemma probe_outside : ¬ ExactSurfaceLanguage "a\n\t:" := outside lateColon_probe
+
+/-! The executable twin (not proved equal to `LateColon`). -/
+
+def lateColonB (cs : List Char) : Bool :=
+  let q := P764.stop cs
+  let u := q.chars.takeWhile fun c => c.isAlphanum || c == ' ' || c == '\t'
+  (match u.head? with | some a => a.isAlphanum | none => false) &&
+  match q.chars.drop u.length with
+  | '\n' :: G =>
+    (match (L4YAML.Proofs.Serialization.TraceOf.skipSep ⟨G, 0⟩).chars with
+     | ':' :: [] => true
+     | ':' :: d :: _ => d == ' ' || d == '\t' || d == '\n' || d == '\r'
+     | _ => false)
+  | _ => false
+def tally (rows : List String) : List (String × Nat × Nat) := Id.run do
+  let mut m : List (String × Nat × Nat) := []
+  for i in rows do
+    let c := match P772.cause i with
+      | some c => c
+      | none => if P726.ctor i == 99 then "accepted" else s!"ctor {P726.ctor i}"
+    let t := if lateColonB i.toList then 1 else 0
+    match m.find? (·.1 == c) with
+    | some _ => m := m.map fun (x, n, a) => if x == c then (x, n + 1, a + t) else (x, n, a)
+    | none => m := (c, 1, t) :: m
+  return m
+
+def find (m : List (String × Nat × Nat)) (k : String) : Nat × Nat :=
+  match m.find? (·.1 == k) with | some x => x.2 | none => (0, 0)
+/-- G1: item 758's inputs: the twin at 814, none accepted; 111 of the 132 landings past the seed
+behind a plain scalar at the stream level whose seed is at a letter or digit, none of the other 59. -/
+def g1 : Bool :=
+  let m := tally P758.inputs
+  find m "accepted" == (33500, 0) && find m "plain/top behind word" == (132, 111) &&
+  find m "plain/top behind :" == (30, 0) && find m "plain/top behind -" == (29, 0) &&
+  find m "ctor 36" == (3672, 577) && find m "ctor 0" == (12720, 126) &&
+  (m.map (·.2.2)).sum == 814
+/-- G2: item 768's inputs: the twin at 992, none accepted. -/
+def g2 : Bool :=
+  let m := tally P768.keyInputs
+  find m "accepted" == (15680, 0) && find m "plain/top behind word" == (212, 170) &&
+  find m "ctor 36" == (1612, 822) && (m.map (·.2.2)).sum == 992
+/-- G3: named inputs: the twin and the constructor (99 = accepted). -/
+def g3 : Bool := (["a\n\tb", "a\n b", "a:\n b", "a\nb: c", "a\n\t:", "a\n :", "a\n:", "a \n\n \t: b",
+    "a\n\t:b", "a b\n\t:", "a\n# c\n\t: b", "a # c\n:", "\uFEFFa\n:"].map fun i =>
+    (lateColonB i.toList, P726.ctor i)) ==
+  [(false, 99), (false, 99), (false, 99), (false, 35), (true, 0), (true, 36), (true, 36), (true, 0),
+   (false, 99), (true, 0), (true, 0), (false, 36), (true, 36)]
+/-- G4: the rosters: the twin at 23 rows, each refused with constructor 36, none for a tab. -/
+def g4 : Bool :=
+  let r := (P260.probes ++ P260.gridRows ++ P260.corpus ++ P164.allWords).filter fun i =>
+    lateColonB i.toList
+  r.length == 23 && r.all fun i => P726.ctor i == 36
+end P774
+namespace P774Test
+def testLateColon (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P774 G1 55987 generated inputs: LateColon's twin at 814, none accepted; 111 of the 132 landings behind a stream-level plain scalar at a letter or digit" P774.g1
+  check state "P774 G2 18662 generated inputs behind a word: LateColon's twin at 992, none accepted" P774.g2
+  check state "P774 G3 named inputs: a continuation line, a key's colon and a comment on the scalar's line do not read LateColon" P774.g3
+  check state "P774 G4 rosters: LateColon's twin at 23 rows, each refused with constructor 36" P774.g4
+end P774Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -49953,6 +50469,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P768Test.testKeyTab state
   P770Test.testKeyBridge state
   P772Test.testLandLeft state
+  P774Test.testLateColon state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
