@@ -62575,3 +62575,36 @@ The corpus's 627 undercount what is left.  By label at length 4, second alphabet
 **Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 755 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65607 of 65607; suiterunner 869 / 0 / 151; eventscore 347 / 358.
 
 **NEXT —** price the rest of `P711.ScansAtTab .land` before any proof.  `P756.outside` covers 1 of the 423 landing refusals of the rosters.  Read the other 422 by the shape before the refused state (item 730's projections: the last emitted tokens, the indentation stack, the line of the state), by count, and name the classes; the proved chain's hypotheses each name a widening (an entry that is not the stream's first; scalar characters past letters and digits; a carriage return; a tab behind the `-`; a mapping or flow context before the landing).  Take the largest class as the next item, stated and instantiated before the proof.  Library debt, not scheduled: export `step_gt`'s bound from `scanNextToken_progress`; prove `P752.textB = P738.textB` or retire `P738.Bridge3`.
+
+### Item 758 (2026-12-19)
+
+**The landing refusals past the seed PRICED by the last emitted token of the refused state.  A correction to item 756's NEXT: the rosters hold 2 such refusals, not 422 (421 of the 423 are refused on the seed, which item 716 proved outside); item 756 covers 1.  On 55987 generated inputs 1148 landings are refused past the seed: 546 behind a `:` (value), 390 behind a block entry, 206 behind a plain scalar (191 at the stream level), 3 behind `---`, 3 covered by item 756; none inside a flow collection.  Nothing proved.  Test file, `DOCS.md` and one declared gap (757, another branch); no library edit; no pin moved.**
+
+**The mandate.**  Item 756's NEXT: "price the rest of `P711.ScansAtTab .land` before any proof.  `P756.outside` covers 1 of the 423 landing refusals of the rosters.  Read the other 422 by the shape before the refused state [...] by count, and name the classes [...] Take the largest class as the next item."  Departures: (1) the count "422" is wrong, corrected below off `P711.g2`; (2) the rosters cannot price the rest, so the reading is on generated inputs; (3) the shape is read by the last emitted token only, plus three flags, not by the indentation stack.
+
+**Predictions** (written before any Lean of the item ran).  The correction above.  P1 the second roster row past the seed is not behind the first entry's plain scalar; a mapping key is open.  P2 on item 736's 19608 inputs more than 300 landing refusals past the seed; exactly 28 meet item 756's hypotheses.  P3 by last emitted token the largest class is "plain scalar" (more than half), the second "block entry".  P4 within "plain scalar", the largest class is "not the stream's second step", then a carriage return, then a tab behind the `-`.  P5 no landing refusal inside a flow collection.  P6 nothing proved; no library edit; no pin moved.
+
+**The reading** (`P758.count`: the class of each landing refusal past the seed, with the first input of each class).
+- Rosters (`P260.probes ++ P260.gridRows`): `value` 1 (`k:⏎⇥- a`), covered 1 (`- a⏎⇥- b`).
+- Item 736's 19608 inputs (all begin `- `): 784.  `entry` 260 (`- ⏎⇥a`), `entry/cr` 428 (`- \r⇥a`), `plain` 14 (`- ⏎a⏎⇥a`), `plain/cr` 54 (`- a\r⇥a`), covered 28.
+- 55987 inputs (up to 6 of `a`, space, line feed, tab, `-`, `:`; no carriage return, no `#`): 1148.  `value` 546 (`:⏎⇥a`), `entry` 390 (`-⏎⇥a`), `plain/top` 191 (`a⏎⇥:`), `plain` 15 (`: a⏎⇥a`), `docStart/top` 3 (`---⏎⇥a`), covered 3.
+- The two generated sets disagree on the largest class because the first is biased (every input begins `- `); the second has no `- ` bias and is the one to price by.  Neither is a census of the language: 6 characters, length 6.
+- Not read: whether each class is outside `ExactSurfaceLanguage`.  `a⏎⇥:` is refused with the tab constructor at the stream level; no instrument here says whether it is a member.
+
+**Predictions, scored.**
+
+| | Result | |
+|---|---|---|
+| Correction | HELD | `P711.g2` pins (421, 0, 2); `P758.g1` reads the two |
+| P1 | HELD | `k:⏎⇥- a`, behind a `:` |
+| P2 | HELD | 784; 28 |
+| P3 | REFUTED | behind a block entry is the largest on item 736's inputs (688 of 784), behind a `:` on the unbiased set (546 of 1148); plain scalar is third |
+| P4 | REFUTED | a carriage return is the largest (54 of 68); the others are a scalar on a later line (14); no tab-behind-`-` case appears as a class here |
+| P5 | HELD | 0 |
+| P6 | HELD | |
+
+What the refutations taught: item 756's chain went through the plain scalar first because item 726 started there, not because it was the largest class; the two larger classes need no scalar step at all (the refused state is one step behind the seed's `-` or `:`).
+
+**Gates.**  Full build 2676 jobs, no warning from this item.  No pin moved.  Gates green: check-theorem-keyword, check-import-closure, check-reflection-index, check-doc-graphs, check-closure-log (declared gap 757 added), check-serialization-proofs, check-gate-vocab, check-pack-births, census-dashboard --check, check-scripts-lean, check-hygiene, dead-census --check, run-all-tests (0 `✗`); `adversarialinstantiation` 65610 of 65610; suiterunner 869 / 0 / 151; eventscore 347 / 358.  No declaration proved, so no axiom profile.
+
+**NEXT —** the class behind a block entry (`-⏎⇥a`: 390 of 1148, 688 of 784), before the class behind a `:`, because items 724 and 740 already give both sides of the `-`'s step on the seed.  State, on surface positions, the reading of a state one step behind the seed's block-entry `-` that is refused at the landing (the `-`, line ends, a tab stop at the `-`'s indentation), and that no member reads it; instantiate on the 390 and 260 inputs and on accepted neighbours (`-⏎ ⇥a`, `- ⏎  a`) before any proof.  Then the class behind a `:` (546), which first needs the `:` step on the seed with both ends.  The carriage-return classes (482 on item 736's inputs) wait on a grammar-side widening of the line break.

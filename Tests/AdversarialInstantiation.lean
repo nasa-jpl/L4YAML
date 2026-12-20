@@ -46949,6 +46949,69 @@ def testBridge (state : IO.Ref TestCollector) : IO Unit := do
   check state "P756 G1 the stop of the scalar's step: advanced from, not white, a letter or digit with the text, on the four rosters" P756.g1
   check state "P756 G2 the same on 19608 generated inputs: 0 exceptions, 28 with the bridge's hypotheses" P756.g2
 end P756Test
+namespace P758
+open L4YAML L4YAML.Scanner L4YAML.CharPredicates
+
+/-! Item 758: the landing refusals past the seed PRICED by the last emitted token of the refused
+state.  Nothing proved. -/
+
+/-- Every string of exactly `n` of six characters. -/
+def exact : Nat → List (List Char)
+  | 0 => [[]]
+  | n + 1 => (exact n).flatMap fun s => ['a', ' ', '\n', '\t', '-', ':'].map (· :: s)
+/-- Up to 6 of `a`, space, line feed, tab, `-`, `:`: 55987 inputs. -/
+def inputs : List String := ((List.range 7).flatMap exact).map String.ofList
+def kind : YamlToken → String
+  | .scalar _ .plain => "plain" | .scalar _ _ => "scalar" | .blockEntry => "entry"
+  | .key => "key" | .value => "value" | .blockSequenceStart => "seqStart"
+  | .blockMappingStart => "mapStart" | .blockEnd => "blockEnd" | .streamStart => "streamStart"
+  | .documentStart => "docStart" | .documentEnd => "docEnd" | _ => "other"
+/-- The refused state is the one behind item 756's steps, with the text. -/
+def covered (i : String) : Bool :=
+  match P738.steps i, P711.lastOf i with
+  | some (_, _, s2), some sc => s2.offset == sc.offset && s2.tokens.size == sc.tokens.size && P752.textB i
+  | _, _ => false
+/-- The class of a landing refusal past the seed: the last emitted token, then `/flow` inside a
+flow collection, `/top` at the stream level, `/cr` when the input holds a carriage return. -/
+def cls (i : String) : Option String :=
+  match P711.lastOf i with
+  | some sc =>
+    if P711.siteOf sc != .land || (P166.statesOf i).length == 1 then none else
+    let last := match sc.tokens.back? with | some w => kind w.val | none => "none"
+    some (if covered i then "COVERED" else
+      last ++ (if sc.flowLevel > 0 then "/flow" else "") ++ (if sc.currentIndent < 0 then "/top" else "") ++
+      (if i.toList.contains '\r' then "/cr" else ""))
+  | none => none
+/-- Classes with their counts, and the first input of each. -/
+def count (rows : List String) : List (String × Nat) × List (String × String) := Id.run do
+  let mut m : List (String × Nat) := []
+  let mut ex : List (String × String) := []
+  for i in rows do
+    if let some c := cls i then
+      match m.find? (·.1 == c) with
+      | some _ => m := m.map fun (k, n) => if k == c then (k, n + 1) else (k, n)
+      | none => m := (c, 1) :: m; ex := (c, i) :: ex
+  return (m, ex)
+
+/-- G1: the rosters hold two landing refusals past the seed; item 756 covers one. -/
+def g1 : Bool := count (P260.probes ++ P260.gridRows) ==
+  ([("value", 1), ("COVERED", 1)], [("value", "k:\n\t- a"), ("COVERED", "- a\n\t- b")])
+/-- G2: item 736's 19608 inputs: 784 past the seed, 28 covered, 688 behind a block entry. -/
+def g2 : Bool := (count P736.inputs).1 ==
+  [("plain", 14), ("plain/cr", 54), ("COVERED", 28), ("entry/cr", 428), ("entry", 260)]
+/-- G3: the 55987 inputs: 1148 past the seed; 546 behind a `:`, 390 behind a block entry, 191
+behind a plain scalar at the stream level; none in a flow collection. -/
+def g3 : Bool := inputs.length == 55987 && count inputs ==
+  ([("docStart/top", 3), ("plain", 15), ("COVERED", 3), ("plain/top", 191), ("value", 546), ("entry", 390)],
+   [("docStart/top", "---\n\ta"), ("plain", ": a\n\ta"), ("COVERED", "- a\n\ta"), ("plain/top", "a\n\t:"),
+    ("value", ":\n\ta"), ("entry", "-\n\ta")])
+end P758
+namespace P758Test
+def testLandClasses (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P758 G1 the rosters hold two landing refusals past the seed, one covered by item 756" P758.g1
+  check state "P758 G2 item 736's inputs: 784 landing refusals past the seed, 28 covered, 688 behind a block entry" P758.g2
+  check state "P758 G3 55987 generated inputs: 1148 landing refusals past the seed by class, none in a flow collection" P758.g3
+end P758Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -47703,6 +47766,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P752Test.testText state
   P754Test.testRight state
   P756Test.testBridge state
+  P758Test.testLandClasses state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
