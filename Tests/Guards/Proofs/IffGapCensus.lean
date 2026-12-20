@@ -132,6 +132,7 @@ lemma scansAt_of_unraised {k : Nat} (hk : ∀ e : ScanError, ScanRaised.Raised e
     ScansAt k :=
   fun _ e hs he => (hk e (ScanRaised.raised hs) he).elim
 
+lemma scansAt_8 : ScansAt 8 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 lemma scansAt_11 : ScansAt 11 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 lemma scansAt_27 : ScansAt 27 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 lemma scansAt_28 : ScansAt 28 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
@@ -141,14 +142,14 @@ lemma scansAt_39 : ScansAt 39 := scansAt_of_unraised (by intro e h; cases e <;> 
 
 /-- `(leaf, the declaration whose type is the leaf's statement)`. -/
 def leafPayers : List (String × Name) :=
-  [("scans.11", ``scansAt_11), ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
+  [("scans.8", ``scansAt_8), ("scans.11", ``scansAt_11), ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
    ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.39", ``scansAt_39)]
 
 /-- `(leaf, the declaration that proves its negation)`. -/
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=6 open=91 refuted=0 scans=6/47 shape=0/48 trace=0/1 verdict=0/1"
+  "leaves=97 paid=7 open=90 refuted=0 scans=7/47 shape=0/48 trace=0/1 verdict=0/1"
 
 open Meta in
 run_cmd do
