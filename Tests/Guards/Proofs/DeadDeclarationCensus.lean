@@ -416,8 +416,15 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- population +3 (thm +1, def +2), unreached +3, A-campaign +3.
 -- 2026-12-20 (items 775 + 786 merged): `ScannerCoupling.consumeNewline_lf_corr` left the roster for
 -- D-test-only (item 786's `P786` calls it from the test file): D-test-only +1, B-roster −1 (thm −1), cluster-roots −1.
+-- 2026-12-20 (item 790): the sides of the `trace` leaf (StreamBridge): `TraceSides` with its constructor and
+-- eleven projections, the eleven `Side…` statements, `BaseStep`, `CloseStep`, `KeyOpenPath` and its two
+-- constructors, `BlockGate`, `DirectiveGate`, `adOf`; `step_kind`, `structural_none_boundary`,
+-- `structural_of_directive`, `IndicatorStep.char`, `not_flow_of_block`, `framesColonGap_of_sides`,
+-- `scanTraceGap_of_sides`: population +39 (thm +18, def +16), unreached +39, A-campaign +39; A-orphan unchanged.
+-- 2026-12-20 (item 793): `close_step_col`, `sideCloseLine`, `adOf_flowLevel`, `adOf_peek` (StreamBridge):
+-- population +4 (thm +4), unreached +4, A-campaign +4; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=14965 thm=10863 def=2693 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6593 thm=4720 A-campaign=1750 A-orphan=88 C-api=1244 D-test-only=598 B-roster=3001 thm=2766 cluster-roots=1446"
+  "population=15008 thm=10885 def=2709 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6636 thm=4742 A-campaign=1793 A-orphan=88 C-api=1244 D-test-only=598 B-roster=3001 thm=2766 cluster-roots=1446"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

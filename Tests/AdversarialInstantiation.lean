@@ -37976,19 +37976,96 @@ lemma directiveStep_of {sc s' : ScannerState} {c : Char} (h : directiveArmB sc c
     have : s' = t := by simpa using h_ok.symm
     rw [this]
 
-/-- What `FramesColonGap.block` concludes at a step. -/
+/-- The four refutations `TraceSides` asks at a base step that stays at depth 0 (item 790). -/
+def RefuteObl (input : String) (sc s' : ScannerState) : Prop :=
+  (∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, '%')) → s_prep.col = 0 → DirectiveGate s_prep →
+      scanDirective s_prep = .ok s' → ¬ (s'.col = 0 ∧ s'.simpleKeyAllowed = false)) ∧
+    (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → BlockGate s_prep c →
+      scanNextToken_dispatchBlockIndicators (adOf s_prep) c = .ok none → ContentStep s_prep s' c →
+      ¬ ContentOwed ⟨input.toList, 0⟩ sc s_prep c) ∧
+    (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → BlockGate s_prep c →
+      IndicatorStep s_prep s' c → c = '-' ∨ c = '?' → ¬ IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c) ∧
+    (∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → BlockGate s_prep ':' →
+      IndicatorStep s_prep s' ':' → ¬ ColonOwed ⟨input.toList, 0⟩ sc s_prep)
+
+lemma pre_inj {sc p p' : ScannerState} {c c' : Char}
+    (h : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (h' : scanNextToken_preprocess sc = .ok (some (p', c'))) : p' = p ∧ c' = c := by
+  rw [h] at h'; cases h'; exact ⟨rfl, rfl⟩
+
+lemma gate_structural {sc p : ScannerState} {c : Char} (hg : gatesB sc p c = true) :
+    scanNextToken_dispatchStructural p c = .ok none := by
+  simp only [gatesB, Bool.and_eq_true] at hg
+  exact okN_eq hg.1.1.1.2
+
+/-- The refutations at a content step: its own off `ContentOwed`, the others off the dispatch. -/
+lemma refute_content {input : String} {sc p s' : ScannerState} {c : Char}
+    (hp : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (h3 : scanNextToken_dispatchStructural p c = .ok none)
+    (h7 : scanNextToken_dispatchBlockIndicators (adOf p) c = .ok none)
+    (hC : ¬ ContentOwed ⟨input.toList, 0⟩ sc p c) : RefuteObl input sc s' := by
+  refine ⟨fun p' hp' hcol hg hsd => ?_, fun p' c' hp' _ _ _ => ?_, fun p' c' hp' _ hin _ => ?_,
+    fun p' hp' _ hin => ?_⟩
+  · obtain ⟨rfl, rfl⟩ := pre_inj hp' hp
+    exact (structural_of_directive hcol hg hsd h3).elim
+  · obtain ⟨rfl, rfl⟩ := pre_inj hp hp'
+    exact hC
+  · obtain ⟨rfl, rfl⟩ := pre_inj hp hp'
+    have := hin.2; rw [h7] at this; cases this
+  · obtain ⟨rfl, rfl⟩ := pre_inj hp' hp
+    have := hin.2; rw [h7] at this; cases this
+
+/-- The refutations at a block indicator's step. -/
+lemma refute_indicator {input : String} {sc p s' : ScannerState} {c : Char}
+    (hp : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (h3 : scanNextToken_dispatchStructural p c = .ok none) (hi : IndicatorStep p s' c)
+    (hI : c = '-' ∨ c = '?' → ¬ IndicatorOwed ⟨input.toList, 0⟩ sc p c)
+    (hK : c = ':' → ¬ ColonOwed ⟨input.toList, 0⟩ sc p) : RefuteObl input sc s' := by
+  refine ⟨fun p' hp' hcol hg hsd => ?_, fun p' c' hp' _ hn _ => ?_, fun p' c' hp' _ _ hc => ?_,
+    fun p' hp' _ _ => ?_⟩
+  · obtain ⟨rfl, rfl⟩ := pre_inj hp' hp
+    exact (structural_of_directive hcol hg hsd h3).elim
+  · obtain ⟨rfl, rfl⟩ := pre_inj hp hp'
+    have := hi.2; rw [hn] at this; cases this
+  · obtain ⟨rfl, rfl⟩ := pre_inj hp hp'
+    exact hI hc
+  · obtain ⟨rfl, rfl⟩ := pre_inj hp' hp
+    exact hK rfl
+
+/-- The refutations at a document marker's step: every other kind is off the structural dispatch. -/
+lemma refute_marker {input : String} {sc p s' : ScannerState} {c : Char}
+    (hp : scanNextToken_preprocess sc = .ok (some (p, c))) (hcol : p.col = 0)
+    (hm : MarkerStep p s') : RefuteObl input sc s' := by
+  have hb : atDocumentBoundary p = true := by
+    unfold atDocumentBoundary
+    rcases hm with ⟨h, -⟩ | ⟨h, -⟩ <;> simp [h]
+  have key : ∀ {p' c'}, scanNextToken_preprocess sc = .ok (some (p', c')) → BlockGate p' c' → False :=
+    fun {p' c'} hp' hg => by
+      obtain ⟨rfl, rfl⟩ := pre_inj hp hp'
+      rw [structural_none_boundary hg.1 hcol] at hb; cases hb
+  refine ⟨fun p' hp' _ hg _ => ?_, fun p' c' hp' hg _ _ => (key hp' hg).elim,
+    fun p' c' hp' hg _ _ => (key hp' hg).elim, fun p' hp' hg _ => (key hp' hg).elim⟩
+  obtain ⟨rfl, -⟩ := pre_inj hp hp'
+  unfold atDocumentBoundary at hb
+  rw [hg.1, hg.2] at hb; cases hb
+
+/-- The refutations at a `%` step. -/
+lemma refute_directive {input : String} {sc p s' : ScannerState}
+    (hp : scanNextToken_preprocess sc = .ok (some (p, '%'))) (hcol : p.col = 0) (hg : DirectiveGate p)
+    (hsd : scanDirective p = .ok s') (hD : ¬ (s'.col = 0 ∧ s'.simpleKeyAllowed = false)) :
+    RefuteObl input sc s' := by
+  refine ⟨fun _ _ _ _ _ => hD, fun p' c' hp' hg' _ _ => ?_, fun p' c' hp' hg' _ _ => ?_,
+    fun p' hp' _ _ => ?_⟩
+  · obtain ⟨rfl, rfl⟩ := pre_inj hp hp'
+    exact (structural_of_directive hcol hg hsd hg'.1).elim
+  · obtain ⟨rfl, rfl⟩ := pre_inj hp hp'
+    exact (structural_of_directive hcol hg hsd hg'.1).elim
+  · exact absurd (pre_inj hp hp').2 (by decide)
+
+/-- What `TraceSides` asks at a base step that stays at depth 0: the four refutations and the key's
+state. -/
 def BlockObl (input : String) (sc s' : ScannerState) : Prop :=
-    ((∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, '%')) → s_prep.col = 0 →
-        scanDirective s_prep = .ok s' → s'.col = 0 ∧ s'.simpleKeyAllowed = false) →
-      (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ MarkerStep s_prep s') →
-      (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
-        ContentOwed ⟨input.toList, 0⟩ sc s_prep c) →
-      (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → IndicatorStep s_prep s' c →
-        c = '-' ∨ c = '?' →
-        IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c) →
-      (∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → IndicatorStep s_prep s' ':' →
-        ColonOwed ⟨input.toList, 0⟩ sc s_prep) →
-      TFrames0 ⟨input.toList, 0⟩ s') ∧
+    RefuteObl input sc s' ∧
     ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
         KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c ∧ (PropLast sc → PropOwed sc s_prep s' c)) →
       s'.simpleKeyAllowed = false → PropColonKey ⟨input.toList, 0⟩ s')
@@ -38100,7 +38177,10 @@ lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some 
       · rename_i hok
         simp only [Bool.and_eq_true, beq_iff_eq] at hok
         obtain ⟨⟨hcl, hk⟩, hfl⟩ := hok
-        refine ⟨Option.some.inj h, hfl, fun _ _ hcr _ _ => absurd (hcr _ _ hp hc) (contentClear_sound hp hcl),
+        have harm' := harm
+        simp only [contentArmB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, Bool.not_eq_true'] at harm'
+        refine ⟨Option.some.inj h, hfl, refute_content hp (gate_structural harm'.1.1.1.1.2)
+          (by have := okN_eq harm'.1.1.1.2; unfold P146.ad at this; exact this) (contentClear_sound hp hcl),
           fun hkk ha => ?_⟩
         simp only [keyOkB, Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true'] at hk
         obtain ⟨hO, hPO⟩ := hkk _ _ hp hc
@@ -38132,7 +38212,10 @@ lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some 
         · rename_i hok
           simp only [Bool.and_eq_true, beq_iff_eq] at hok
           obtain ⟨⟨hcl, hk⟩, hfl⟩ := hok
-          exact ⟨Option.some.inj h, hfl, fun _ _ _ _ hkk => absurd (hkk _ hp hi) (colonClear_sound hp hcl),
+          have harm' := harm
+          simp only [indicatorArmB, Bool.and_eq_true, Bool.not_eq_true'] at harm'
+          exact ⟨Option.some.inj h, hfl, refute_indicator hp (gate_structural harm'.1.1.2) hi
+            (fun hc => by rcases hc with hc | hc <;> cases hc) (fun _ => colonClear_sound hp hcl),
             fun _ ha => key hk ha⟩
         · cases h
       · split at h
@@ -38144,7 +38227,10 @@ lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some 
           · rename_i hok
             simp only [Bool.and_eq_true, beq_iff_eq] at hok
             obtain ⟨⟨hcl, hk⟩, hfl⟩ := hok
-            exact ⟨Option.some.inj h, hfl, fun _ _ _ hir _ => absurd (hir _ _ hp hi hc) (owedClear_sound hp hcl),
+            have harm' := harm
+            simp only [indicatorArmB, Bool.and_eq_true, Bool.not_eq_true'] at harm'
+            exact ⟨Option.some.inj h, hfl, refute_indicator hp (gate_structural harm'.1.1.2) hi
+              (fun _ => owedClear_sound hp hcl) (fun hc' => by rcases hc with hc | hc <;> rw [hc] at hc' <;> cases hc'),
               fun _ ha => key hk ha⟩
           · cases h
         · split at h
@@ -38154,8 +38240,9 @@ lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some 
             · rename_i hok
               simp only [Bool.and_eq_true, beq_iff_eq] at hok
               obtain ⟨hk, hfl⟩ := hok
-              exact ⟨Option.some.inj h, hfl, fun _ hmk _ _ _ => absurd hm (hmk _ _ hp),
-                fun _ ha => key hk ha⟩
+              have harm' := harm
+              simp only [markerArmB, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq] at harm'
+              exact ⟨Option.some.inj h, hfl, refute_marker hp harm'.1.2 hm, fun _ ha => key hk ha⟩
             · cases h
           · split at h
             · rename_i harm
@@ -38166,9 +38253,11 @@ lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some 
               · rename_i hok
                 simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at hok
                 obtain ⟨⟨hls, hk⟩, hfl⟩ := hok
-                refine ⟨Option.some.inj h, hfl, fun hdir _ _ _ _ => ?_,
+                have harm' := harm
+                simp only [directiveArmB, Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at harm'
+                refine ⟨Option.some.inj h, hfl, refute_directive hp hcol ⟨harm'.1.2, harm'.2⟩ hd ?_,
                   fun _ ha => key ((Bool.or_eq_true _ _).mpr hk) ha⟩
-                obtain ⟨h1, h2⟩ := hdir _ hp hcol hd
+                rintro ⟨h1, h2⟩
                 rcases hls with hls | hls
                 · exact absurd h1 hls
                 · rw [hls] at h2; cases h2
@@ -38444,40 +38533,61 @@ lemma walk_reach {input : String} {n : Nat} (h : walk n (scanSeed input) false =
   | seed => exact ⟨n, h⟩
   | step _ h_ok ih => obtain ⟨m, hm⟩ := ih; exact (walk_step (input := input) hm h_ok).1
 
-/-- **`FramesColonGap` off a clear walk**, at `KR := ∃ b, FlagPath input · b`, `KS := FlagPath input · true`:
-every field off the scanner's states; no premise. -/
-lemma gap_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) false = true) :
-    FramesColonGap (fun sc => ∃ b, FlagPath input sc b) (fun sc => FlagPath input sc true) input where
-  block := fun sc s' h_ok h0 h0' _ _ _ path => by
+/-- A key's open on a side carries the walk's bit (item 790). -/
+lemma flag_of_keyOpen {input : String} {n : Nat} (h : walk n (scanSeed input) false = true) {sc : ScannerState}
+    (hk : KeyOpenPath input sc) : FlagPath input sc true := by
+  induction hk with
+  | @opened sc s' s_prep c path h_ok h0 h1 hp hres =>
     obtain ⟨b, fp⟩ := flagPath_of_prefix path
     obtain ⟨m, hm⟩ := walk_reach h fp
-    obtain ⟨⟨h1, h2⟩, h3⟩ := (walk_step hm h_ok).2.1 h0 h0'
-    exact ⟨h1, h2, h3⟩
-  flowOpen := fun sc s' h_ok h0 h1 _ _ _ path => by
-    obtain ⟨b, fp⟩ := flagPath_of_prefix path
-    obtain ⟨m, hm⟩ := walk_reach h fp
-    obtain ⟨⟨hr, ho⟩, hc⟩ := (walk_step (input := input) hm h_ok).2.2.1 h0 h1
-    refine ⟨fun h => (ho h).elim, ?_, ⟨_, fp.step h_ok⟩, fun s_prep c hp hres => ?_⟩
-    · rintro (h | h)
-      · exact (hr h).elim
-      · exact (ho h).elim
-    · have hfl : nextFlag sc b s' = true := by
-        cases hk : ksClearB sc with
-        | true => exact (ksClear_sound hp (hc _ _ hp) hk hres).elim
-        | false => simp [nextFlag, h0, hk]; omega
-      simpa [hfl] using fp.step h_ok
-  flowStep := fun sc s' h_ok h1 _ ⟨b, fp⟩ => by
-    refine ⟨⟨_, fp.step h_ok⟩, fun fp' => ?_⟩
+    obtain ⟨-, hc⟩ := (walk_step (input := input) hm h_ok).2.2.1 h0 h1
+    have hfl : nextFlag sc b s' = true := by
+      cases hk : ksClearB sc with
+      | true => exact (ksClear_sound hp (hc _ _ hp) hk hres).elim
+      | false => simp [nextFlag, h0, hk]; omega
+    simpa [hfl] using fp.step h_ok
+  | @step sc s' _ h_ok h1 _ ih =>
     have hfl : nextFlag sc true s' = true := by
       have : (sc.flowLevel == 0) = false := by simp; omega
       simp [nextFlag, this]
-    simpa [hfl] using fp'.step h_ok
-  flowClose := fun sc s' h_ok h1 h0' _ ⟨b, fp⟩ => by
+    simpa [hfl] using ih.step h_ok
+
+/-- **The sides off a clear walk** (item 790): every side of `TraceSides` holds on an input whose walk
+is clear; no premise. -/
+lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) false = true) :
+    TraceSides input := by
+  have blk : ∀ {sc s' : ScannerState}, BaseStep input sc s' → s'.flowLevel = 0 →
+      BlockObl input sc s' ∧ AheadObl input sc s' := fun {sc s'} B h0' => by
+    obtain ⟨b, fp⟩ := flagPath_of_prefix B.2.2.1
     obtain ⟨m, hm⟩ := walk_reach h fp
-    refine ⟨fun hc => (((walk_step (input := input) hm h_ok).2.2.2 h1 h0').1 hc).elim, fun fp' => ?_,
-      ((walk_step (input := input) hm h_ok).2.2.2 h1 h0').2.2⟩
-    obtain ⟨m', hm'⟩ := walk_reach h fp'
-    exact ((walk_step (input := input) hm' h_ok).2.2.2 h1 h0').2.1 rfl
+    exact (walk_step hm B.1).2.1 B.2.1 h0'
+  have cls : ∀ {sc s' : ScannerState}, CloseStep input sc s' → ∀ b, FlagPath input sc b →
+      ¬ (s'.col = 0 ∧ s'.simpleKeyAllowed = false) ∧
+        (b = true → PropColonKey ⟨input.toList, 0⟩ s') ∧ PropAheadFree ⟨input.toList, 0⟩ s' :=
+    fun {sc s'} C b fp => by
+      obtain ⟨m, hm⟩ := walk_reach h fp
+      exact (walk_step (input := input) hm C.1).2.2.2 C.2.1 C.2.2.1
+  refine ⟨fun sc s' p B h0' => (blk B h0').1.1.1 p, fun sc s' p c B h0' => (blk B h0').1.1.2.1 p c,
+    fun sc s' p c B h0' => (blk B h0').1.1.2.2.1 p c, fun sc s' p B h0' => (blk B h0').1.1.2.2.2 p,
+    fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
+    fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
+    fun sc s' B h0' => (blk B h0').2, fun sc s' B h1 => ?_, fun sc s' C => ?_,
+    fun sc s' C hk => (cls C true (flag_of_keyOpen h hk)).2.1 rfl, fun sc s' C => ?_⟩
+  · obtain ⟨rfl, rfl⟩ := pre_inj hp hp'
+    exact ⟨hko, hpo⟩
+  · obtain ⟨b, fp⟩ := flagPath_of_prefix B.2.2.1
+    obtain ⟨m, hm⟩ := walk_reach h fp
+    exact ((walk_step (input := input) hm B.1).2.2.1 B.2.1 h1).1.2
+  · obtain ⟨b, fp⟩ := flagPath_of_prefix C.2.2.2.1
+    exact (cls C b fp).1
+  · obtain ⟨b, fp⟩ := flagPath_of_prefix C.2.2.2.1
+    exact (cls C b fp).2.2
+
+/-- **`FramesColonGap` off a clear walk**, through the sides (item 790), at `KR := ScanPrefix input`,
+`KS := KeyOpenPath input`; no premise. -/
+lemma gap_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) false = true) :
+    FramesColonGap (ScanPrefix input) (KeyOpenPath input) input :=
+  framesColonGap_of_sides (sides_of_walk h)
 
 /-- **A clear walk's scan is a trace of its input**, through the four adapters; no premise. -/
 lemma trace_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) false = true)
@@ -38486,7 +38596,7 @@ lemma trace_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
   scan_trace_of_gap input tokens (gap_of_walk h).framesKeyGap.framesFlowGap.framesGap.gap hs
 
 /-- **`a: b`**: the gap inhabited, and the scan's events a trace. -/
-lemma gapAB : FramesColonGap (fun sc => ∃ b, FlagPath "a: b" sc b) (fun sc => FlagPath "a: b" sc true) "a: b" :=
+lemma gapAB : FramesColonGap (ScanPrefix "a: b") (KeyOpenPath "a: b") "a: b" :=
   gap_of_walk (n := 8) (by native_decide)
 lemma traceAB (tokens : Array (Positioned YamlToken)) (h : scan "a: b" = .ok tokens) :
     TraceOf "a: b" (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents tokens) :=
@@ -51438,6 +51548,52 @@ def testScanRaised (state : IO.Ref TestCollector) : IO Unit := do
   check state "P788 G2 two sets around `?` and `:`, block and flow: 0 with those constructors" P788.g2
   check state "P788 G3 named inputs (two tag directives, two anchors, an undeclared handle, two documents, 40 open flows): 0" P788.g3
 end P788Test
+
+/-! Item 792: `scan` does not run out of fuel.  The proof is `ScanRaised.raised`; these are the steps
+it is tested against: each advances the offset, so a scan has at most as many as the input has bytes. -/
+namespace P792
+/-- from the seed: (steps, steps that do not advance the offset, the scan ended within `scan`'s fuel) -/
+def run (i : String) : Nat × Nat × Bool := Id.run do
+  let mut s := P711.seed i; let mut n := 0; let mut bad := 0
+  for _ in [0 : 4 * (i.utf8ByteSize + 1)] do
+    match scanNextToken s with
+    | .ok (some s') =>
+      n := n + 1
+      if s'.offset ≤ s.offset then bad := bad + 1
+      s := s'
+    | _ => return (n, bad, true)
+  return (n, bad, false)
+/-- over rows: (steps not advancing, scans with more steps than bytes, scans not ended) -/
+def tally (rows : List String) : Nat × Nat × Nat := Id.run do
+  let mut bad := 0; let mut over := 0; let mut left := 0
+  for i in rows do
+    let (n, b, e) := run i
+    bad := bad + b
+    if n > i.utf8ByteSize then over := over + 1
+    if !e then left := left + 1
+  return (bad, over, left)
+/-- the loop from the seed at fuel `k` is out of fuel -/
+def out (i : String) (k : Nat) : Bool := match scanLoop (P711.seed i) k with
+  | .error (.fuelExhausted ..) => true | _ => false
+def named := ["", "\uFEFF", "\uFEFFa", "a", "a\r\nb", "\r", "- a\n- b", "a:\n  b: c\nd", "[a, [b]]",
+  "%YAML 1.2\n---\na\n...\n", "- - - a", "\t", "? a\n: b", "--- |\n a\n", "&a\n&b", "%TAG\n---",
+  "\uFEFF\uFEFFa", "%YAML 1.2\n%YAML 1.2\n---"]
+def g1 : Bool := [P780.dashInputs, P780.npInputs, P758.inputs, P776.hashInputs, P778.markInputs, P786.crInputs,
+  P788.keyInputs, P788.flowInputs, named].all fun rows => tally rows == (0, 0, 0)
+/-- fuel 0: every input; the input's bytes + 1: none -/
+def g2 : Bool := named.all fun i => out i 0 && !out i (i.utf8ByteSize + 1)
+/-- the fuel hypothesis is needed: one step and two steps -/
+def g3 : Bool := named.map (fun i => (out i 1, out i 2)) ==
+  [(false, false), (false, false), (true, false), (true, false), (true, false), (false, false), (true, true),
+   (true, true), (true, true), (true, true), (true, true), (false, false), (true, true), (true, true),
+   (true, true), (false, false), (false, false), (true, false)]
+end P792
+namespace P792Test
+def testScanFuel (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P792 G1 eight generated sets and 18 named inputs: 0 steps without advance, 0 scans over the byte size, 0 not ended" P792.g1
+  check state "P792 G2 out of fuel at fuel 0 on each named input, at bytes + 1 on none" P792.g2
+  check state "P792 G3 out of fuel at fuel 1 and 2 by input" P792.g3
+end P792Test
 namespace P713Test
 def testSeedTab (state : IO.Ref TestCollector) : IO Unit := do
   check state "P713 G1 the twin of SeedTab agrees with the seed's refusal at the landing on every roster row" P713.g1
@@ -52208,6 +52364,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P784Test.testScanCause state
   P786Test.testScanCauseOnCharacters state
   P788Test.testScanRaised state
+  P792Test.testScanFuel state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
