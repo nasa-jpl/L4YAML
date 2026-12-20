@@ -388,8 +388,9 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-19 (item 751): `runLineCrossPos?_push_body_crossed`, `trailingNodeRun?_onProp_start`,
 -- `danglingPark_of_dispatch_crossed`, `CrossedProp` (StreamBridge): population +4 (thm +3, def +1),
 -- unreached +4, A-campaign +4.
+-- 2026-12-19 (item 755): `floor_of_right` (StreamBridge): population +1, unreached +1, A-campaign +1.
 def expectedDeadCensus : String :=
-  "population=14871 thm=10796 def=2669 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6508 thm=4659 A-campaign=1667 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
+  "population=14872 thm=10797 def=2669 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6509 thm=4660 A-campaign=1668 A-orphan=88 C-api=1244 D-test-only=527 B-roster=3070 thm=2810 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

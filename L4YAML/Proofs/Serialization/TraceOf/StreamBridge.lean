@@ -10374,15 +10374,6 @@ lemma OpenUnderRun.landing {sp_start : SurfPos} {sc s_prep : ScannerState} {c : 
   obtain ⟨m, sp_scan, sp_prep, sp_mid, -, -, -, hfl, -, h₁, h₂, hssl, h0, hu⟩ := h
   exact underRun_landing hfl h₁ h₂ hssl h0 hu h_in
 
-/-- **Right of the top level `OpenUnderRun` is a landing behind a tab** (item 755), for every input. -/
-lemma OpenUnderRun.tab_of_right {sp_start : SurfPos} {sc s_prep : ScannerState} {c : Char}
-    (h : OpenUnderRun sp_start sc s_prep c)
-    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
-    (h_right : s_prep.currentIndent < (s_prep.col : Int)) : LandingBehindTab s_prep := by
-  rcases h.landing (L4YAML.Proofs.TabIndentBridge.preprocess_input h_pre) with hu | hu
-  · have := floor_of_right h_pre h_right; omega
-  · exact hu
-
 /-- **`PropUnderRun` is the scanner's to refute** (item 723). -/
 lemma PropUnderRun.landing {sc s_prep : ScannerState}
     (h : PropUnderRun sc s_prep) (h_in : s_prep.input = sc.input) :
