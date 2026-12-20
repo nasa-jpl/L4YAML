@@ -412,8 +412,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `flowKeyOnly_open`, `flowKeyOnly_fold_step`, `depth0_of_flowClosed_held`, `frames0_of_flowClosed_held`
 -- (StreamBridge): population +9 (thm +5, def +4), unreached +9, A-campaign +9; A-orphan 90 → 88 (item 773's
 -- two are called by the fold).
+-- `BlockQuestionAt` and its `Decidable` instance (Leaves), `blockQuestionAt_of_dispatch` (StreamBridge):
+-- population +3 (thm +1, def +2), unreached +3, A-campaign +3.
 def expectedDeadCensus : String :=
-  "population=14919 thm=10830 def=2683 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6549 thm=4689 A-campaign=1706 A-orphan=88 C-api=1244 D-test-only=529 B-roster=3070 thm=2810 cluster-roots=1449"
+  "population=14922 thm=10831 def=2685 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6552 thm=4690 A-campaign=1709 A-orphan=88 C-api=1244 D-test-only=529 B-roster=3070 thm=2810 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

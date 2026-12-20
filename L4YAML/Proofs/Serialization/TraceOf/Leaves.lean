@@ -106,6 +106,15 @@ def NoTabAt (s : SurfPos) : Prop := s.chars.head? ≠ some '\t'
 
 instance (s : SurfPos) : Decidable (NoTabAt s) := by unfold NoTabAt; infer_instance
 
+/-- [190]: a block key indicator is followed by separation or EOF.
+    Retain the existing direct-tab refusal in the trace grammar. -/
+def BlockQuestionAt (s : SurfPos) : Prop :=
+  NoTabAt s ∧ s.chars.head?.all L4YAML.CharPredicates.isBlankBool = true
+
+instance (s : SurfPos) : Decidable (BlockQuestionAt s) := by
+  unfold BlockQuestionAt
+  infer_instance
+
 /-- **Declared deviation (§6.1 behind the `:` of a later entry on an empty key).**  The scanner refuses
     a tab directly behind a block `:` standing at the open mapping's column; YAML 1.2.2 allows it as
     separation.  A mapping's entries behind its first carry the scanner's reading at their start. -/
