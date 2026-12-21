@@ -73,21 +73,23 @@ is a CONSEQUENCE of the column reading rather than a second case to split on. -/
 
 /-- The bridge. -/
 example {sc s_prep : ScannerState} {c : Char}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
     (h_open : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = false) :
     s_prep.indents = sc.indents :=
-  preprocess_indents_eq_of_no_open_level hok h_base h_open
+  preprocess_indents_eq_of_no_open_level (h_nb := h_nb) hok h_base h_open
 
 /-- …and the reading it is built from: a landing that popped rests on an entry
     the incoming stack already held, at that entry's own column. -/
 example {sc s_prep : ScannerState} {c : Char}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_pop : s_prep.indents ≠ sc.indents)
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc) :
     ∃ e, s_prep.indents.back? = some e ∧ e ∈ sc.indents ∧
       e.column = (s_prep.col : Int) :=
-  preprocess_landing_at_level hok h_pop h_base
+  preprocess_landing_at_level (h_nb := h_nb) hok h_pop h_base
 
 /-- The step the base is what makes unconditional: a stack popped to one entry
     sits at `-1`, which no landing column reaches. -/
@@ -103,6 +105,7 @@ tail across — but what buys that transport is now the column reading alone. -/
 
 /-- The contradiction at its type. -/
 example {sc s_prep : ScannerState} {c : Char}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_noflow : s_prep.inFlow = false)
@@ -110,10 +113,11 @@ example {sc s_prep : ScannerState} {c : Char}
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
     (h_open : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = false)
     (h_tail : CompletedTail sc) : False :=
-  bareDocument_refutes_landing h_bare h_pre h_noflow h_ska h_base h_open h_tail
+  bareDocument_refutes_landing (h_nb := h_nb) h_bare h_pre h_noflow h_ska h_base h_open h_tail
 
 /-- The bundle's six conjuncts, assembled as the landing arms assemble them. -/
 example {sc s_prep : ScannerState} {c : Char}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_noflow : s_prep.inFlow = false)
@@ -121,7 +125,7 @@ example {sc s_prep : ScannerState} {c : Char}
     (h_tail : CompletedTail sc)
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc) :
     BareLandingFacts sc s_prep c :=
-  ⟨h_bare, h_pre, h_noflow, h_ska, h_tail, h_base⟩
+  ⟨h_bare, h_pre, h_noflow, h_ska, h_tail, h_base, h_nb⟩
 
 /-- …and spent at one premise. -/
 example {sc s_prep : ScannerState} {c : Char}
@@ -145,6 +149,7 @@ example {sp_start sp_land sp_key : SurfPos} {k : Nat}
 /-- `bareNodeRoute_or_refused` takes the readings loose rather than bundled, so
     the premise is a binder there. -/
 example {sc s_prep : ScannerState} {c : Char} {sp_start sp_anchor : SurfPos}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (h_stream : SLYamlStream sp_start sp_anchor)
     (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
@@ -153,7 +158,7 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_anchor : SurfPos}
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
     (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_anchor e) :
     ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → DocStream dF sp_start sp_m :=
-  (bareNodeRoute_or_refused h_stream h_bare h_pre h_noflow h_ska h_base (Or.inr trivial) h_free)
+  (bareNodeRoute_or_refused (h_nb := h_nb) h_stream h_bare h_pre h_noflow h_ska h_base (Or.inr trivial) h_free)
 
 /-! ## §4  The invariant, checked against the scanner
 

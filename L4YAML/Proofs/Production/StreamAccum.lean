@@ -8089,9 +8089,10 @@ lemma preprocess_lastRealTokenVal_of_indents_le_one {sc s_prep : ScannerState} {
     own `currentIndent` is still the one the dispatch will read — or the
     landing is at or left of the floor, which is `[187]`'s own condition for
     refusing a flow open. -/
-lemma preprocess_indents_or_underIndent {sc s_prep : ScannerState} {c : Char}
+lemma preprocess_indents_or_boundary {sc s_prep : ScannerState} {c : Char}
     (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c))) :
-    s_prep.indents = sc.indents ∨ (s_prep.col : Int) ≤ s_prep.currentIndent := by
+    s_prep.indents = sc.indents ∨ (s_prep.col : Int) ≤ s_prep.currentIndent ∨
+      atDocumentBoundary s_prep = true := by
   unfold scanNextToken_preprocess at hok
   simp only [bind, Except.bind, pure, Except.pure] at hok
   split at hok
@@ -8112,8 +8113,16 @@ lemma preprocess_indents_or_underIndent {sc s_prep : ScannerState} {c : Char}
             obtain ⟨h1, h2⟩ := Prod.mk.inj h; subst h1; subst h2
             try peel_stale
             rcases unwindIndents_shrink_or_eq s_content (s_content.col : Int) with h_sh | h_eq
-            · refine Or.inr ?_
-              simp only [Bool.and_eq_true, decide_eq_true_eq, not_and, Int.not_lt] at h_nott
+            · by_cases hb : atDocumentBoundary { (unwindIndents s_content ↑s_content.col) with
+                  needIndentCheck := false } = true
+              · refine Or.inr (Or.inr (Eq.trans
+                  (L4YAML.Proofs.ColFloor.atDocumentBoundary_congr ?_ ?_ ?_ ?_) hb)) <;>
+                  simp [saveSimpleKey_offset, saveSimpleKey_input, saveSimpleKey_inputEnd,
+                    saveSimpleKey_col]
+              refine Or.inr (Or.inl ?_)
+              simp only [Bool.and_eq_true, decide_eq_true_eq, not_and, Int.not_lt, hb,
+                Bool.not_true, Bool.not_false, Bool.false_eq_true, not_false_eq_true,
+                and_true, not_true_eq_false, and_false] at h_nott
               have h1 : (unwindIndents s_content (s_content.col : Int)).indents.size <
                   s_content.indents.size := h_sh
               have h2 := h_nott h1
@@ -8131,6 +8140,34 @@ lemma preprocess_indents_or_underIndent {sc s_prep : ScannerState} {c : Char}
             obtain ⟨h1, h2⟩ := Prod.mk.inj h; subst h1; subst h2
             try peel_stale
             exact Or.inl ((saveSimpleKey_preserves_indents s_content).trans h_ci)
+
+/-- A document marker stands at column 0. -/
+lemma atDocumentBoundary_col {s : ScannerState} (hb : atDocumentBoundary s = true) : s.col = 0 := by
+  simp only [atDocumentBoundary, atDocumentStart, atDocumentEnd, Bool.or_eq_true,
+    Bool.and_eq_true, beq_iff_eq] at hb
+  rcases hb with h | h <;> exact h.1.1.1.1
+
+/-- Item 66's disjunction, off a column-0 document marker: the dedent check ran. -/
+lemma preprocess_indents_or_underIndent {sc s_prep : ScannerState} {c : Char}
+    (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true)) :
+    s_prep.indents = sc.indents ∨ (s_prep.col : Int) ≤ s_prep.currentIndent := by
+  rcases preprocess_indents_or_boundary hok with h | h | h
+  · exact .inl h
+  · exact .inr h
+  · exact absurd ⟨atDocumentBoundary_col h, h⟩ h_nb
+
+/-- The step predicates' reading of "no marker here", in the dedent check's form. -/
+lemma notBoundary_of_col0 {s : ScannerState} (h : s.col = 0 → atDocumentBoundary s = false) :
+    ¬ (s.col = 0 ∧ atDocumentBoundary s = true) := fun ⟨h0, hb⟩ => by
+  rw [h h0] at hb; cases hb
+
+/-- A structural dispatch that fell through did not stand on a document marker. -/
+lemma dispatchStructural_none_boundary {s : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchStructural s c = .ok none) :
+    ¬ (s.col = 0 ∧ atDocumentBoundary s = true) := fun ⟨h0, hb⟩ => by
+  have := L4YAML.Proofs.ColFloor.dispatchStructural_none_not_boundary h
+  simp [h0, hb] at this
 
 /-- The preprocess only POPS the indent stack: every entry it leaves was the
     park's.  The cover (`IndentStackCover.Covered`) is anti-monotone in the stack,
@@ -8200,12 +8237,13 @@ lemma preprocess_indents_subset {sc s_prep : ScannerState} {c : Char}
     here. -/
 lemma preprocess_landing_at_level {sc s_prep : ScannerState} {c : Char}
     (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_pop : s_prep.indents ≠ sc.indents)
     (h_base : IndentStackBase.SentinelBase sc) :
     ∃ e, s_prep.indents.back? = some e ∧ e ∈ sc.indents ∧
       e.column = (s_prep.col : Int) := by
   have h_le : (s_prep.col : Int) ≤ s_prep.currentIndent :=
-    (preprocess_indents_or_underIndent hok).resolve_left h_pop
+    (preprocess_indents_or_underIndent (h_nb := h_nb) hok).resolve_left h_pop
   have h_ge : (s_prep.currentIndent ≤ (s_prep.col : Int) ∧
       ∀ e, s_prep.indents.back? = some e → e ∈ sc.indents) ∨
       s_prep.indents.size ≤ 1 := by
@@ -8285,13 +8323,14 @@ lemma preprocess_landing_at_level {sc s_prep : ScannerState} {c : Char}
     column reaches. -/
 lemma preprocess_indents_eq_of_no_open_level {sc s_prep : ScannerState} {c : Char}
     (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_base : IndentStackBase.SentinelBase sc)
     (h_open : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = false) :
     s_prep.indents = sc.indents := by
   by_cases h_pop : s_prep.indents = sc.indents
   · exact h_pop
   · exfalso
-    obtain ⟨e, h_back, _, h_col⟩ := preprocess_landing_at_level hok h_pop h_base
+    obtain ⟨e, h_back, _, h_col⟩ := preprocess_landing_at_level (h_nb := h_nb) hok h_pop h_base
     obtain ⟨i, hi, hget⟩ : ∃ i, ∃ h : i < s_prep.indents.size, s_prep.indents[i] = e :=
       Array.mem_iff_getElem.mp (by
         rcases Nat.eq_zero_or_pos s_prep.indents.size with hz | hp
@@ -8373,13 +8412,14 @@ lemma landing_on_stack_of_floor_eq {s : ScannerState}
     the whole reading. -/
 lemma preprocess_floor_eq {sc s_prep : ScannerState} {c : Char}
     (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_base : IndentStackBase.SentinelBase sc)
     (h_le : (s_prep.col : Int) ≤ sc.currentIndent)
     (h_floor : s_prep.currentIndent ≤ (s_prep.col : Int) ∨
       s_prep.indents.size ≤ 1) :
     s_prep.currentIndent = (s_prep.col : Int) := by
   have h_ge : (s_prep.col : Int) ≤ s_prep.currentIndent := by
-    rcases preprocess_indents_or_underIndent hok with h_eq | h
+    rcases preprocess_indents_or_underIndent (h_nb := h_nb) hok with h_eq | h
     · rw [currentIndent_of_indents_eq h_eq]; exact h_le
     · exact h
   rcases h_floor with h | h_sz
@@ -8393,12 +8433,13 @@ lemma preprocess_floor_eq {sc s_prep : ScannerState} {c : Char}
     landing's resting place, in the form both gates take. -/
 lemma preprocess_landing_on_stack {sc s_prep : ScannerState} {c : Char}
     (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_base : IndentStackBase.SentinelBase sc)
     (h_le : (s_prep.col : Int) ≤ sc.currentIndent)
     (h_floor : s_prep.currentIndent ≤ (s_prep.col : Int) ∨
       s_prep.indents.size ≤ 1) :
     (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = true :=
-  landing_on_stack_of_floor_eq (preprocess_floor_eq hok h_base h_le h_floor)
+  landing_on_stack_of_floor_eq (preprocess_floor_eq (h_nb := h_nb) hok h_base h_le h_floor)
 
 /-- **The landing's own column, read off the under-run** (item 271).  A flow
     open whose landing fails to supply `[63] s-indent(n)` holds the failure
@@ -8442,6 +8483,7 @@ lemma underRunEnd_col_le_currentIndent {sc s_prep : ScannerState}
 lemma underRunEnd_landing_on_stack {sc s_prep : ScannerState}
     {sp_mid sp_prep sx : SurfPos} {n j : Nat} {c : Char}
     (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_base : IndentStackBase.SentinelBase sc)
     (h_floor : IndentFloor sc n)
     (h_mid0 : sp_mid.col = 0)
@@ -8452,7 +8494,7 @@ lemma underRunEnd_landing_on_stack {sc s_prep : ScannerState}
     (h_landed : s_prep.currentIndent ≤ (s_prep.col : Int) ∨
       s_prep.indents.size ≤ 1) :
     (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = true :=
-  preprocess_landing_on_stack hok h_base
+  preprocess_landing_on_stack (h_nb := h_nb) hok h_base
     (underRunEnd_col_le_currentIndent h_floor h_mid0 hj h_ind h_end hcorr) h_landed
 
 /-- **§9.2's landing refusal, spent at the accumulation** (item 139) — the
@@ -8479,6 +8521,7 @@ lemma underRunEnd_landing_on_stack {sc s_prep : ScannerState}
 lemma bareDocument_refutes_landing {sc s_prep : ScannerState} {c : Char}
     (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_noflow : s_prep.inFlow = false)
     (h_ska : s_prep.simpleKeyAllowed = true)
     (h_base : IndentStackBase.SentinelBase sc)
@@ -8486,7 +8529,7 @@ lemma bareDocument_refutes_landing {sc s_prep : ScannerState} {c : Char}
     (h_tail : CompletedTail sc) : False := by
   obtain ⟨h_real, t, h_t, h_comp⟩ := h_tail
   have h_lrt := preprocess_lastRealTokenVal_of_indents_eq
-    (preprocess_indents_eq_of_no_open_level h_pre h_base h_open) h_real h_pre
+    (preprocess_indents_eq_of_no_open_level (h_nb := h_nb) h_pre h_base h_open) h_real h_pre
   unfold scanNextToken_checkBareDocument at h_bare
   rw [ite_eq_left (by
     have h_lr : lastRealTokenVal? s_prep.tokens = some t := h_lrt.trans h_t
@@ -8527,7 +8570,8 @@ def BareLandingFacts (sc s_prep : ScannerState) (c : Char) : Prop :=
   s_prep.inFlow = false ∧
   s_prep.simpleKeyAllowed = true ∧
   CompletedTail sc ∧
-  IndentStackBase.SentinelBase sc
+  IndentStackBase.SentinelBase sc ∧
+  ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true)
 
 /-- The bundle spent: at a landing that stands at no open level, this landing
     does not exist. -/
@@ -8535,7 +8579,7 @@ lemma BareLandingFacts.refutes {sc s_prep : ScannerState} {c : Char}
     (h : BareLandingFacts sc s_prep c)
     (h_open : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = false) :
     False :=
-  bareDocument_refutes_landing h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.2 h_open
+  bareDocument_refutes_landing (h_nb := h.2.2.2.2.2.2) h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.2.1 h_open
     h.2.2.2.2.1
 
 /-- General-column version of `preprocess_some_ssl_comments_col0`.
@@ -9077,14 +9121,15 @@ lemma bareNodeRoute_or_refused {sc s_prep : ScannerState} {c : Char}
     (h_ska : s_prep.simpleKeyAllowed = true)
     (h_base : IndentStackBase.SentinelBase sc)
     (h_tail : CompletedTail sc ∨ True)
-    (hF : ∀ e, dF e → SForbiddenFree sp_anchor e) :
+    (hF : ∀ e, dF e → SForbiddenFree sp_anchor e)
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true)) :
     ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m →
       DocStream dF sp_start sp_m := by
   cases h_op : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) with
   | false =>
     match h_tail with
     | Or.inl h_tl =>
-      exact (bareDocument_refutes_landing h_bare h_pre h_noflow h_ska h_base h_op h_tl).elim
+      exact (bareDocument_refutes_landing (h_nb := h_nb) h_bare h_pre h_noflow h_ska h_base h_op h_tl).elim
     | Or.inr _ => exact bareNodeRoute h_stream hF
   | true => exact bareNodeRoute h_stream hF
 
@@ -9529,80 +9574,10 @@ lemma preprocess_some_floor_at_landing {sc s_prep : ScannerState} {c : Char} {n 
     (h_le : n ≤ minContentIndentOf sc)
     (h_col : n ≤ s_prep.col) :
     n ≤ minContentIndentOf s_prep := by
-  unfold minContentIndentOf at h_le ⊢
-  unfold scanNextToken_preprocess at hok
-  simp only [bind, Except.bind, pure, Except.pure] at hok
-  split at hok
-  · simp at hok
-  · rename_i s_content h_skip
-    have h_ind_c : s_content.indents = sc.indents :=
-      skipToContent_preserves_indents sc s_content h_skip
-    split at hok
-    · simp at hok
-    · split at hok
-      · -- the armed unwind: the stack may have been popped
-        split at hok
-        · simp at hok
-        · rename_i h_chk
-          split at hok
-          · simp at hok
-          · have h := Except.ok.inj hok; injection h with h
-            obtain ⟨h1, _⟩ := Prod.mk.inj h
-            subst h1
-            try peel_stale
-            have h_ind_p : (saveSimpleKey { (unwindIndents s_content ↑s_content.col) with
-                needIndentCheck := false }).indents
-                = (unwindIndents s_content ↑s_content.col).indents :=
-              saveSimpleKey_preserves_indents _
-            have h_ci : (saveSimpleKey { (unwindIndents s_content ↑s_content.col) with
-                needIndentCheck := false }).currentIndent
-                = (unwindIndents s_content ↑s_content.col).currentIndent :=
-              currentIndent_of_indents_eq h_ind_p
-            rcases unwindIndents_shrink_or_eq s_content (↑s_content.col) with h_lt | h_eq
-            · -- popped: the check's success says the landing is at or left of
-              -- the new top, and the landing's own indent is `n` columns wide
-              have h_not : ¬ ((unwindIndents s_content ↑s_content.col).indents.size <
-                  s_content.indents.size ∧
-                  ((unwindIndents s_content ↑s_content.col).col : Int) >
-                    (unwindIndents s_content ↑s_content.col).currentIndent) := by
-                intro hcon
-                exact absurd (by
-                  show ((unwindIndents s_content ↑s_content.col).indents.size <
-                      s_content.indents.size &&
-                    (((unwindIndents s_content ↑s_content.col).col : Int) >
-                      (unwindIndents s_content ↑s_content.col).currentIndent)) = true
-                  simp [hcon.1, hcon.2]) h_chk
-              have h_le_ci : ((unwindIndents s_content ↑s_content.col).col : Int) ≤
-                  (unwindIndents s_content ↑s_content.col).currentIndent := by
-                have hng : ¬ (((unwindIndents s_content ↑s_content.col).col : Int) >
-                    (unwindIndents s_content ↑s_content.col).currentIndent) :=
-                  fun hgt => h_not ⟨h_lt, hgt⟩
-                omega
-              rw [h_ci]
-              have h_col_eq : (saveSimpleKey { (unwindIndents s_content ↑s_content.col) with
-                  needIndentCheck := false }).col
-                  = (unwindIndents s_content ↑s_content.col).col := saveSimpleKey_col _
-              rw [h_col_eq] at h_col
-              have h_col' : (n : Int) ≤ ((unwindIndents s_content ↑s_content.col).col : Int) := by
-                exact_mod_cast h_col
-              omega
-            · -- nothing popped: the stack, and so the floor, is the pending's
-              rw [h_ci, currentIndent_of_indents_eq h_eq,
-                  currentIndent_of_indents_eq h_ind_c]
-              exact h_le
-      · -- no unwind: preprocessing wrote no indents at all
-        split at hok
-        · simp at hok
-        · rename_i h_chk
-          split at hok
-          · simp at hok
-          · have h := Except.ok.inj hok; injection h with h
-            obtain ⟨h1, _⟩ := Prod.mk.inj h
-            subst h1
-            try peel_stale
-            rw [currentIndent_of_indents_eq
-              ((saveSimpleKey_preserves_indents s_content).trans h_ind_c)]
-            exact h_le
+  rcases preprocess_indents_or_boundary hok with h | h | h
+  · rw [minContentIndentOf_congr h]; exact h_le
+  · unfold minContentIndentOf; omega
+  · have := atDocumentBoundary_col h; omega
 
 /-- A white run into a column-0 position is empty. -/
 lemma gstar_sswhite_nil_of_col0 {a b : SurfPos} (h : GStar SSWhite a b) (hb : b.col = 0) :
@@ -9758,6 +9733,7 @@ lemma preprocess_some_separate_0_anyCol (sc : ScannerState) (sp : SurfPos)
 lemma preprocess_landing_mem_or_seq {sc s_prep : ScannerState} {c : Char}
     {lo : Nat} {ks : List FrameLevel}
     (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_pop : s_prep.indents ≠ sc.indents)
     (h_base : IndentStackBase.SentinelBase sc)
     (h_floor : lo ≤ s_prep.col)
@@ -9765,7 +9741,7 @@ lemma preprocess_landing_mem_or_seq {sc s_prep : ScannerState} {c : Char}
     FrameLevel.map s_prep.col ∈ ks ∨
       ∃ e, s_prep.indents.back? = some e ∧ e.isSequence = true ∧
         e.column = (s_prep.col : Int) := by
-  obtain ⟨e, h_back, h_mem, h_col⟩ := preprocess_landing_at_level hok h_pop h_base
+  obtain ⟨e, h_back, h_mem, h_col⟩ := preprocess_landing_at_level (h_nb := h_nb) hok h_pop h_base
   cases h_seq : e.isSequence with
   | true => exact Or.inr ⟨e, h_back, h_seq, h_col⟩
   | false =>
@@ -12898,7 +12874,8 @@ lemma flowKeyRoute_of_root {m : Nat} {g : Option ScannerState} {sp_start sp_scan
     -- (read at the empty tail), exactly as `h_mapF`'s are their stream twins.
     (h_mapFV : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel),
       ∀ sp_m : SurfPos, SSLComments sp_g sp_m →
-      KeyFrames (ExplValueLine dF sp_start nv) ks sp_m) ∨ PackAlt sc) :
+      KeyFrames (ExplValueLine dF sp_start nv) ks sp_m) ∨ PackAlt sc)
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true)) :
     (∃ (k : Nat) (sp_key : SurfPos),
       (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) ∧
       (∀ sp_end, SFlowContent m .flowOut sp_prep sp_end →
@@ -12952,7 +12929,7 @@ lemma flowKeyRoute_of_root {m : Nat} {g : Option ScannerState} {sp_start sp_scan
         landing_or_park_ska h_noflow h_land.2.2.2 h_park h_preprocess
       have h_ref_land : BareLandingFacts sc s_prep c ∨ True :=
         h_tail143.imp (fun h_tl =>
-          ⟨h_bare, h_preprocess, h_noflow, h_ska_land, h_tl, h_base⟩) id
+          ⟨h_bare, h_preprocess, h_noflow, h_ska_land, h_tl, h_base, h_nb⟩) id
       -- ═══ Item 176: the landing's RESUME face, first — a width in the
       -- park's list makes the mapping this collection keys that level's own
       -- next entry (`a: 1⏎[1]: b` is ONE mapping), the sibling reading item
@@ -14186,7 +14163,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
       -- the mapping it may key (`[1]⏎[2]: b`).
       have h_ref_land : BareLandingFacts sc s_prep c ∨ True :=
         h_tail143.imp (fun h_tl =>
-          ⟨h_bare, h_preprocess, h_noflow_prep, h_ska, h_tl, h_base⟩) id
+          ⟨h_bare, h_preprocess, h_noflow_prep, h_ska, h_tl, h_base, h_nb⟩) id
       exact ⟨sp_mid, sp_mid, sp_open, sp_open, h_stream_mid, BlockStack.nil sp_mid,
              h_kpkg none _ _ _ (preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (Nat.zero_le _) trivial (mk none 0 sp_mid ⟨fun _ _ => Or.inr trivial, (fun _ =>
                -- Item 118: the value route chosen by the face — the open
@@ -14207,7 +14184,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
                -- LANDING reading applies here — this branch is the one that
                -- crossed a break, and the other never reaches `mk`.
                (RegisterWitness.markedCols_congr h_pk' h_ind') ▸
-               flowKeyRoute_of_root (Or.inr trivial) h_noflow_prep h_park h_close hRF h_dn h_fv h_corr
+               flowKeyRoute_of_root (h_nb := h_nb) (Or.inr trivial) h_noflow_prep h_park h_close hRF h_dn h_fv h_corr
                  hcorr_prep h_preprocess h_trail h_gateM h_sfx (Or.inr trivial) h_bare h_base h_tail143
                  h_mapF176 (match h_mapFV201 with
                    | Or.inl hall => Or.inl hall
@@ -14415,7 +14392,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
             ⟨KeyFloor.cleared h_opsk, fun i hlo hhi => absurd hhi (by omega)⟩⟩
            (mk (some s_prep) 0 sp_block ⟨fun _ _ => Or.inr trivial, (fun hg => absurd hg.2 (by rw [hska]; simp)),
              (RegisterWitness.markedCols_congr h_pk' h_ind') ▸
-             flowKeyRoute_of_root (Or.inr trivial) h_noflow_prep h_park h_close_pending hRF h_dn h_fv
+             flowKeyRoute_of_root (h_nb := h_nb) (Or.inr trivial) h_noflow_prep h_park h_close_pending hRF h_dn h_fv
                h_corr hcorr_prep h_preprocess (GStar.nil _) (fun _ => h_gateS) (Or.inr trivial) (Or.inr trivial) h_bare h_base
                (Or.inr trivial) (Or.inr trivial) (h_alt.elim (fun h => Or.inr (PackAlt.ofRefused h)) (fun _ => Or.inr trivial)),
              Or.inr trivial⟩),
@@ -14456,7 +14433,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
              -- Item 173: the column and the park's head face travel as ONE
              -- premise now — the no-break arm's route is `nodocMapRoute` by
              -- construction, so the raw fallback it used to guard is gone.
-             (RegisterWitness.markedCols_congr h_pk' h_ind') ▸ flowKeyRoute_of_root
+             (RegisterWitness.markedCols_congr h_pk' h_ind') ▸ flowKeyRoute_of_root (h_nb := h_nb)
                (Or.inl ⟨h_col0, fun sp_m h_ssl =>
                  ssl_comments_extend_prefixes (h_nodoc h_scflow) h_col0 h_ssl⟩)
                h_noflow_prep h_park h_close_pending hRF h_dn h_fv
@@ -14632,7 +14609,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
                 -- AT the bracket (`&p⏎[1]: b`, accepted), so the landing's own
                 -- route stands where the run's cannot.  Its faces are punted:
                 -- the fresh-document reading, not item 174's `+MAP &p` ride.
-                | _, _ => (RegisterWitness.markedCols_congr h_pk' h_ind') ▸ flowKeyRoute_of_root (Or.inr trivial) h_noflow_prep h_park
+                | _, _ => (RegisterWitness.markedCols_congr h_pk' h_ind') ▸ flowKeyRoute_of_root (h_nb := h_nb) (Or.inr trivial) h_noflow_prep h_park
                     h_close_pending hRF h_dn h_fv h_corr hcorr_prep h_preprocess (GStar.nil _) (fun _ _ => (h_gateP (noflow_of_fl0 h_fl0)).gate) (Or.inr trivial)
                     (Or.inr trivial) h_bare h_base (Or.inr trivial) (Or.inr trivial)
                     -- Item 361/363: the flow lane's K7 face — no marked slot at the open ⇒ the
@@ -14673,7 +14650,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
       · exact slot_ride
           h_refused
           (fun _ => (h_gateP (noflow_of_fl0 h_fl0)).gate)
-          (underRunEnd_landing_on_stack h_preprocess h_base h_floor_p h_col02 hj h_ind h_end
+          (underRunEnd_landing_on_stack (h_nb := h_nb) h_preprocess h_base h_floor_p h_col02 hj h_ind h_end
             hcorr_prep (h_landed_ur (Nat.ne_of_gt h_col0_p) h_noflow_prep))
           (slotRun_of_dn h_slot_p h_dn (h_ska_ur (Nat.ne_of_gt h_col0_p) h_noflow_prep) h_floor_p hj h_base
           h_preprocess)
@@ -14812,7 +14789,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
         exact slot_ride
           h_refused
           (fun _ => (h_gateB (noflow_of_fl0 h_fl0)).gate)
-          (underRunEnd_landing_on_stack h_preprocess h_base h_floor_old h_col02 hj h_ind h_end
+          (underRunEnd_landing_on_stack (h_nb := h_nb) h_preprocess h_base h_floor_old h_col02 hj h_ind h_end
             hcorr_prep (h_landed_ur (h_col59 ▸ Nat.succ_ne_zero n_old) h_noflow_prep))
           (slotRun_of_offer h_offer_b h_preprocess)
           (h_ska_ur (h_col59 ▸ Nat.succ_ne_zero n_old) h_noflow_prep)
@@ -14947,7 +14924,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
         exact slot_ride
           h_refused
           (fun _ => (h_gateMV (noflow_of_fl0 h_fl0)).gate)
-          (underRunEnd_landing_on_stack h_preprocess h_base h_floor_mv h_col02 hj h_ind h_end
+          (underRunEnd_landing_on_stack (h_nb := h_nb) h_preprocess h_base h_floor_mv h_col02 hj h_ind h_end
             hcorr_prep (h_landed_ur (Nat.ne_of_gt h_col0_mv) h_noflow_prep))
           (slotRun_of_offer h_offer_mv h_preprocess)
           (h_ska_ur (Nat.ne_of_gt h_col0_mv) h_noflow_prep)
@@ -17840,14 +17817,15 @@ lemma bareNodeRoute_or_refused_content {sc s_prep s' : ScannerState} {c : Char}
         else s_prep) c = .ok s')
     (h_flow' : s'.inFlow = false)
     (h_gate : ContentRouteGate s' c)
-    (hF : ∀ e, dF e → SForbiddenFree sp_anchor e) :
+    (hF : ∀ e, dF e → SForbiddenFree sp_anchor e)
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true)) :
     ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m →
       DocStream dF sp_start sp_m := by
   cases h_op : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) with
   | false =>
     match h_tail with
     | Or.inl h_tl =>
-      exact (bareDocument_refutes_landing h_bare h_pre h_noflow h_ska h_base h_op h_tl).elim
+      exact (bareDocument_refutes_landing (h_nb := h_nb) h_bare h_pre h_noflow h_ska h_base h_op h_tl).elim
     | Or.inr _ => exact bareNodeRoute h_stream hF
   | true =>
     match h_tail with
@@ -18353,27 +18331,29 @@ lemma preprocess_pop_pred_nonprop {sc s_prep : ScannerState} {c : Char}
     behind the pop's `blockEnd`. -/
 lemma slotGateAt_of_pop {sc s_prep : ScannerState} {c : Char}
     (hpre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (hind : s_prep.indents ≠ sc.indents) (h_base : IndentStackBase.SentinelBase sc) : SlotGateAt s_prep := by
-  obtain ⟨e, h_back, _, h_col⟩ := preprocess_landing_at_level hpre hind h_base
+  obtain ⟨e, h_back, _, h_col⟩ := preprocess_landing_at_level (h_nb := h_nb) hpre hind h_base
   exact slotGateAt_of_onStack (preprocess_pop_pred_nonprop hpre hind) (any_of_back? h_back h_col)
 
 /-- **An OFFER behind the park opens the gate at the landing** — kept through a
     landing that kept the stack, shut by one that popped. -/
 lemma slotGateAt_of_offerPred {sc s_prep : ScannerState} {c : Char}
     (h : OfferPred sc.tokens) (h_base : IndentStackBase.SentinelBase sc)
-    (hpre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) : SlotGateAt s_prep := by
+    (hpre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true)) : SlotGateAt s_prep := by
   by_cases hind : s_prep.indents = sc.indents
   · apply slotGateAt_of_offerPred_top
     rcases preprocess_tokens_of_indents_eq hpre hind with hq | ⟨q, hqp, hq⟩
     · rw [hq]; exact h
     · rw [hq]; exact offerPred_push_placeholder hqp (offerPred_push_placeholder hqp h)
-  · exact slotGateAt_of_pop hpre hind h_base
+  · exact slotGateAt_of_pop (h_nb := h_nb) hpre hind h_base
 
 /-- **A COMPLETED node behind the park**, at a landing §9.2's bare-document check
     let through: the landing stands on an open level or popped to one. -/
 lemma slotGateAt_of_bareLanding {sc s_prep : ScannerState} {c : Char}
     (f : BareLandingFacts sc s_prep c) : SlotGateAt s_prep := by
-  obtain ⟨h_bare, hpre, h_noflow, h_ska, h_tail, h_base⟩ := f
+  obtain ⟨h_bare, hpre, h_noflow, h_ska, h_tail, h_base, h_nb⟩ := f
   by_cases hind : s_prep.indents = sc.indents
   · obtain ⟨i, hi, hiprop, _⟩ := preprocess_danglingPred (CompletedTail.danglingPred h_tail) hpre
     refine slotGateAt_of_onStack (fun k hk => by rw [hi] at hk; cases hk; exact hiprop) ?_
@@ -18385,7 +18365,7 @@ lemma slotGateAt_of_bareLanding {sc s_prep : ScannerState} {c : Char}
     cases hany : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) with
     | true => rfl
     | false => rw [hany] at h_bare; simp at h_bare
-  · exact slotGateAt_of_pop hpre hind h_base
+  · exact slotGateAt_of_pop (h_nb := h_nb) hpre hind h_base
 
 /-- **A props park's own face, at a landing §9.2 let through**: a pop shuts the
     gate; a kept stack keeps the face, and the run a property extends keeps it. -/
@@ -18395,7 +18375,8 @@ lemma slotGateAt_of_propsPark {sc s_prep : ScannerState} {c : Char}
     (h_prop : ∃ k, prevRealIdx? sc.tokens sc.tokens.size = some k ∧
       sc.tokens[k]!.val.isNodeProperty = true)
     (h_base : IndentStackBase.SentinelBase sc)
-    (hpre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) : SlotGateAt s_prep := by
+    (hpre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true)) : SlotGateAt s_prep := by
   obtain ⟨k, hk, hkp⟩ := h_prop
   by_cases hind : s_prep.indents = sc.indents
   · rcases h_slot hnd with hsz | hface
@@ -18411,7 +18392,7 @@ lemma slotGateAt_of_propsPark {sc s_prep : ScannerState} {c : Char}
           exact ⟨hk, hkp⟩
       intro t a htok _ hflow hap hane _ hnd'
       exact Or.inr (slotFace_push_prop hface' hk'.1 hk'.2 hap hane htok hflow hnd')
-  · exact slotGateAt_of_pop hpre hind h_base
+  · exact slotGateAt_of_pop (h_nb := h_nb) hpre hind h_base
 
 /-- The stack at its base is the sentinel alone. -/
 lemma size_le_one_of_currentIndent_neg {s : ScannerState} (h_base : IndentStackBase.SentinelBase s)
@@ -18503,10 +18484,11 @@ lemma slotGateAt_of_parkSource {sc s_prep : ScannerState} {c : Char}
     (h_srcP : CompletedTail sc ∨ OfferPred sc.tokens)
     (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
     (hpre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_noflow : s_prep.inFlow = false) (h_ska : s_prep.simpleKeyAllowed = true)
     (h_base : IndentStackBase.SentinelBase sc) : SlotGateAt s_prep :=
-  h_srcP.elim (fun tl => slotGateAt_of_bareLanding ⟨h_bare, hpre, h_noflow, h_ska, tl, h_base⟩)
-    (fun off => slotGateAt_of_offerPred off h_base hpre)
+  h_srcP.elim (fun tl => slotGateAt_of_bareLanding ⟨h_bare, hpre, h_noflow, h_ska, tl, h_base, h_nb⟩)
+    (fun off => slotGateAt_of_offerPred (h_nb := h_nb) off h_base hpre)
 
 /-- A virgin park stands at the base stack, and preprocessing keeps it. -/
 lemma slotGateAt_of_noPending {sc s_prep : ScannerState} {c : Char}
@@ -22921,6 +22903,7 @@ lemma preprocess_indents_eq_of_le {s s' : ScannerState} {c : Char}
 lemma contentLanding_indents_eq {sc s_prep s' : ScannerState} {c : Char}
     {sp_scan sp_prep : SurfPos} {n : Nat}
     (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_dispatch : scanNextToken_dispatchContent
         (if s_prep.allowDirectives then
           { s_prep with allowDirectives := false, documentEverStarted := true }
@@ -22934,7 +22917,7 @@ lemma contentLanding_indents_eq {sc s_prep s' : ScannerState} {c : Char}
       { s_prep with allowDirectives := false, documentEverStarted := true }
     else s_prep).indents = s_prep.indents := by split <;> rfl
   rw [h_upd]
-  rcases preprocess_indents_or_underIndent h_preprocess with h | h
+  rcases preprocess_indents_or_underIndent (h_nb := h_nb) h_preprocess with h | h
   · exact h
   · exfalso
     have h1 := preprocess_currentIndent_le h_preprocess h_mono h_base
@@ -23639,6 +23622,7 @@ lemma seqTop_refuted_at_indicator_le {s_prep s' : ScannerState} {c : Char}
 lemma seqTop_refuted_at_indicator {sc s_prep s' : ScannerState} {c : Char}
     (hcv : c = ':' ∨ c = '?')
     (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_pop : s_prep.indents ≠ sc.indents)
     (h_noflow : s_prep.inFlow = false)
     (h_key : s_prep.simpleKey.pos.col = s_prep.col)
@@ -23649,7 +23633,7 @@ lemma seqTop_refuted_at_indicator {sc s_prep s' : ScannerState} {c : Char}
         else s_prep) c = .ok (some s')) :
     atSequenceIndent s_prep = false :=
   seqTop_refuted_at_indicator_le hcv
-    ((preprocess_indents_or_underIndent h_preprocess).resolve_left h_pop)
+    ((preprocess_indents_or_underIndent (h_nb := h_nb) h_preprocess).resolve_left h_pop)
     h_noflow h_key h_poss h_dispatch
 
 /-- The three block indicators park before a separator (§8.2.1/§8.2.2 lookahead). -/
@@ -25061,6 +25045,7 @@ lemma content_step_back {sc s_prep s' : ScannerState} {c : Char} {k : Int}
 /-- A `-` landed on the park's own level behind a completed node continues a sequence open there. -/
 lemma dash_open {sc s_prep s' : ScannerState} {c : Char} {k : Nat}
     (hp : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (ht : CompletedTail sc) (hf : s_prep.inFlow = false)
     (hd : scanNextToken_dispatchBlockIndicators (if s_prep.allowDirectives then
       { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep) '-' = .ok (some s'))
@@ -25077,7 +25062,7 @@ lemma dash_open {sc s_prep s' : ScannerState} {c : Char} {k : Nat}
         refine ⟨e, rfl, Array.mem_of_back? hbk, ?_⟩
         simp [ScannerState.currentIndent, hbk] at hl
         exact hl.symm
-    · obtain ⟨e, h_back, h_mem, h_col⟩ := preprocess_landing_at_level hp h_pop hb
+    · obtain ⟨e, h_back, h_mem, h_col⟩ := preprocess_landing_at_level (h_nb := h_nb) hp h_pop hb
       exact ⟨e, h_back, h_mem, by rw [h_col, hcol]⟩
   obtain ⟨e, h_back, h_mem, h_col⟩ := htop
   rcases blockEntry_landing_openSeq hp ht hf hd with hm | hs
@@ -28809,7 +28794,7 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
   -- …and the bundle the `:`/`?` routes take, two lemmas down.
   have h_ref_land : BareLandingFacts sc s_prep c ∨ True :=
     h_tail139.imp (fun h_tl =>
-      ⟨h_bare, h_preprocess, h_noflow, h_ska, h_tl, h_base⟩) id
+      ⟨h_bare, h_preprocess, h_noflow, h_ska, h_tl, h_base, h_nb⟩) id
   -- Item 118: the suffix face instantiated at this landing, and the route a
   -- completed top-level node takes off it — the open arm's slot for a `...`
   -- park, the fresh bare document otherwise.  The progress stream stays
@@ -28955,7 +28940,7 @@ lemma accum_block_on_closeThenBlock {sp_gram : SurfPos}
       match h_sfx_land with
       | Or.inl sfxrun => suffixNodeRoute sfxrun hFm
       | Or.inr _ =>
-          bareNodeRoute_or_refused h_stream_new h_bare h_preprocess h_noflow h_ska
+          bareNodeRoute_or_refused (h_nb := h_nb) h_stream_new h_bare h_preprocess h_noflow h_ska
             h_base h_tail139 hFm
     -- ═══ Item 137: the sequence's route, taken at the ENTRIES level so the
     -- marker arm can reach it.  `[199] s-l+block-collection` puts the
@@ -30532,7 +30517,7 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
                             (by split <;> rfl))⟩) id,
                       fun sp_m h_bi sp_e h_tail =>
                         (closeFV sp_mid h_ssl).2
-                          (ValueTail.dash_open h_preprocess h_tail139 h_noflow h_dispatch h_base h_lvl_old
+                          (ValueTail.dash_open (h_nb := h_nb) h_preprocess h_tail139 h_noflow h_dispatch h_base h_lvl_old
                             (by rw [← hcorr_prep.col_eq]; have := SIndent_col h_ind; omega)) sp_e
                           (SCompactSeqTail.cons k sp_mid _ sp_scan' sp_m sp_e
                             h_ind h_dash2 h_gnot2 h_bi h_tail)⟩))
@@ -30679,7 +30664,7 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
                       -- Item 592: the park's level IS the top, so a landing right of it stands at no open
                       -- level and §9.2 refuses it.  Item 595: the floor holds on column 0 too (`h_nic0`).
                       else
-                        (bareDocument_refutes_landing h_bare h_preprocess h_noflow
+                        (bareDocument_refutes_landing (h_nb := h_nb) h_bare h_preprocess h_noflow
                           (landing_or_park_ska h_noflow h_larm (h_park.imp_left And.left) h_preprocess) h_base
                           (no_open_level_right_of_top (h_mono.of_indents_eq h_eq) (by
                             have h_ci := currentIndent_of_indents_eq h_eq; have := h_off.2; omega)) h_tail139).elim)
@@ -30687,11 +30672,11 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
                       match h_cvO with
                       | Or.inl ⟨lo, _, hc⟩ =>
                         if hlo : lo ≤ k then
-                          match preprocess_landing_mem_or_seq h_preprocess h_pop h_base
+                          match preprocess_landing_mem_or_seq (h_nb := h_nb) h_preprocess h_pop h_base
                               (h_scol ▸ hlo) hc with
                           | Or.inl hm => absurd (h_scol ▸ hm) hmem
                           | Or.inr ⟨e, h_back, h_seq, h_col⟩ =>
-                            absurd (seqTop_refuted_at_indicator hcv h_preprocess h_pop
+                            absurd (seqTop_refuted_at_indicator (h_nb := h_nb) hcv h_preprocess h_pop
                                   h_noflow (landing_or_park_save h_noflow h_larm (h_park.imp_left And.left) h_preprocess) (preprocess_saved_key_possible_post (landing_or_park_ska h_noflow h_larm (h_park.imp_left And.left) h_preprocess) h_noflow h_preprocess) h_dispatch)
                                 (by unfold atSequenceIndent; rw [h_back]; simp [h_seq, h_col])
                         else Or.inr trivial
@@ -30702,7 +30687,7 @@ lemma accum_block_on_pendingBlockContent {sp_gram : SurfPos}
             -- crossed (`landing_or_park_ska`).
             (Or.inl ⟨h_bare, h_preprocess, h_noflow,
               landing_or_park_ska h_noflow h_larm (h_park.imp_left And.left) h_preprocess,
-              h_tail139, h_base⟩)
+              h_tail139, h_base, h_nb⟩)
             -- Item 147: the landing's floor, from the same payload.
             (by
               by_cases hc0 : sp_scan.col = 0
@@ -31465,11 +31450,11 @@ lemma accum_block_on_pendingBlock
                     match h_cvO with
                     | Or.inl ⟨lo, _, hc⟩ =>
                       if hlo : lo ≤ k then
-                        match preprocess_landing_mem_or_seq h_preprocess h_pop h_base
+                        match preprocess_landing_mem_or_seq (h_nb := h_nb) h_preprocess h_pop h_base
                             (h_scol ▸ hlo) hc with
                         | Or.inl hm => absurd (h_scol ▸ hm) hmem
                         | Or.inr ⟨e, h_back, h_seq, h_col⟩ =>
-                          absurd (seqTop_refuted_at_indicator hcv h_preprocess h_pop
+                          absurd (seqTop_refuted_at_indicator (h_nb := h_nb) hcv h_preprocess h_pop
                                 h_noflow (preprocess_saved_key_col h_sk h_noflow h_preprocess).2 (preprocess_saved_key_col h_sk h_noflow h_preprocess).1 h_dispatch)
                               (by unfold atSequenceIndent; rw [h_back]; simp [h_seq, h_col])
                       else Or.inr trivial
@@ -35096,7 +35081,8 @@ lemma resumectx_of_landing {sc s_prep : ScannerState} {c : Char}
     (h_fQ : (∃ (ke kk : Nat) (ksq : List FrameLevel), (∀ fr ∈ ksq, fr.width ≤ kk) ∧
         ∀ sp_m : SurfPos, SSLComments sp_scan sp_m →
         ∀ sp_e : SurfPos, SCompactMapTail kk sp_m sp_e →
-        ResumeFrames (SeqEntryTail dF sp_start ke) ksq sp_e) ∨ True) :
+        ResumeFrames (SeqEntryTail dF sp_start ke) ksq sp_e) ∨ True)
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true)) :
     ResumeKeyCtx dF s_prep sp_start sp_prep := by
   cases preprocess_some_savedKey_shape h_preprocess with
   | inr _ => exact Or.inr trivial
@@ -35166,7 +35152,7 @@ lemma resumectx_of_landing {sc s_prep : ScannerState} {c : Char}
               match h_cvS with
               | Or.inl ⟨lo, _, _, hc⟩ =>
                 if hlo : lo ≤ k then
-                  match preprocess_landing_mem_or_seq h_preprocess h_pop h_base
+                  match preprocess_landing_mem_or_seq (h_nb := h_nb) h_preprocess h_pop h_base
                       (h_scol ▸ hlo) hc with
                   | Or.inl hm => absurd (h_scol ▸ hm) hmem
                   | Or.inr ⟨e, h_back, h_seq, h_col⟩ =>
@@ -36024,7 +36010,7 @@ lemma entryKeyPack_of_dispatch
                   match h_cov, h_dcov with
                   | Or.inl ⟨_, h_base⟩, Or.inl ⟨lo, _, hc⟩ =>
                     if hlo : lo ≤ w then
-                      match preprocess_landing_mem_or_seq h_preprocess h_pop h_base
+                      match preprocess_landing_mem_or_seq (h_nb := h_nb) h_preprocess h_pop h_base
                           (h_scol' ▸ hlo) hc with
                       | Or.inl hm => absurd (h_scol' ▸ hm) hmem
                       | Or.inr ⟨e, h_back, h_seq, h_col⟩ => Or.inr (by
@@ -38231,7 +38217,7 @@ lemma accum_content_on_pendingBlock_indented
     ⟨sp_gramf, h_node_f, h_tws_f, h_gate_f, h_sep_all, h_line, hna, hnt⟩ | h_ded
   · exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
            BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
-           PendingNodeF.pendingBlockContent (h_run := ‹_›) (h_gate := ‹_›) (h_live := live_of_dispatch h_dispatch hna hnt (by rw [allowDirectives_update_simpleKey]; exact (preprocess_saved_key_fresh h_ska (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) hcorr_result) sp_start sp_block sp_scan' _ n h_line (by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); have f := IndentFloor.int_le_of_succ h_floor_old; have g := preprocess_currentIndent_le h_preprocess h_mono h_base; have c := separate_col_ge h_sep_all (by omega); have d := hcorr_prep.col_eq; have t := h_top_old; rcases preprocess_indents_or_underIndent h_preprocess with q | q; exact (by rw [e, currentIndent_of_indents_eq q]; omega); omega)
+           PendingNodeF.pendingBlockContent (h_run := ‹_›) (h_gate := ‹_›) (h_live := live_of_dispatch h_dispatch hna hnt (by rw [allowDirectives_update_simpleKey]; exact (preprocess_saved_key_fresh h_ska (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) hcorr_result) sp_start sp_block sp_scan' _ n h_line (by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); have f := IndentFloor.int_le_of_succ h_floor_old; have g := preprocess_currentIndent_le h_preprocess h_mono h_base; have c := separate_col_ge h_sep_all (by omega); have d := hcorr_prep.col_eq; have t := h_top_old; rcases preprocess_indents_or_underIndent (h_nb := h_nb) h_preprocess with q | q; exact (by rw [e, currentIndent_of_indents_eq q]; omega); omega)
              (fun _ sp_final h_ssl =>
                h_close_old sp_final
                  (SBlockIndented.node n .blockIn sp_scan sp_final
@@ -38373,7 +38359,7 @@ lemma accum_content_on_pendingBlock_indented
                       (SBlockIndented.node n .blockIn sp_scan sp_final
                         (SBlockNode.flowInBlock (n + 1) .blockIn sp_scan sp_prep sp_gram sp_final
                           h_sep_all (h_flow_all (n + 1))
-                          h_ssl)), h_mt.imp (fun r hp => let route := r (mapTop_of_indents_eq (contentLanding_indents_eq h_preprocess h_dispatch h_mono h_base h_top_old hcorr_prep h_sep_all h_col_old).symm hp); (fun sp_final h_ssl sp_fin h_mt' => route sp_final (SBlockIndented.node n .blockIn sp_scan sp_final (SBlockNode.flowInBlock (n + 1) .blockIn sp_scan sp_prep sp_gram sp_final h_sep_all (h_flow_all (n + 1)) h_ssl)) sp_fin h_mt')) id⟩
+                          h_ssl)), h_mt.imp (fun r hp => let route := r (mapTop_of_indents_eq (contentLanding_indents_eq (h_nb := h_nb) h_preprocess h_dispatch h_mono h_base h_top_old hcorr_prep h_sep_all h_col_old).symm hp); (fun sp_final h_ssl sp_fin h_mt' => route sp_final (SBlockIndented.node n .blockIn sp_scan sp_final (SBlockNode.flowInBlock (n + 1) .blockIn sp_scan sp_prep sp_gram sp_final h_sep_all (h_flow_all (n + 1)) h_ssl)) sp_fin h_mt')) id⟩
               | Or.inr _ => Or.inr trivial)
              (nodir_of_content_dispatch h_dispatch)
              (completedTail_of_dispatch h_dispatch hna hnt)
@@ -38584,7 +38570,7 @@ lemma accum_content_on_pendingBlock_indented
                   h_cvS.imp (fun ⟨lo, hb, hc⟩ => ⟨lo, hb, h_cov_step lo ks hc⟩) id,
                   fun sp_m h_bn sp_end h_tail =>
                     closeF sp_m (SBlockIndented.node n .blockIn sp_scan sp_m h_bn)
-                      sp_end h_tail, h_mt.imp (fun r hp => let route := r (mapTop_of_indents_eq (contentLanding_indents_eq h_preprocess h_dispatch h_mono h_base h_top_old hcorr_prep h_sep_all h_col_old).symm hp); (fun sp_m h_bn sp_end h_tail sp_fin h_mt' => route sp_m (SBlockIndented.node n .blockIn sp_scan sp_m h_bn) sp_end h_tail sp_fin h_mt')) id⟩
+                      sp_end h_tail, h_mt.imp (fun r hp => let route := r (mapTop_of_indents_eq (contentLanding_indents_eq (h_nb := h_nb) h_preprocess h_dispatch h_mono h_base h_top_old hcorr_prep h_sep_all h_col_old).symm hp); (fun sp_m h_bn sp_end h_tail sp_fin h_mt' => route sp_m (SBlockIndented.node n .blockIn sp_scan sp_m h_bn) sp_end h_tail sp_fin h_mt')) id⟩
               | Or.inr _ => Or.inr trivial)
              -- Item 114: the node-domain pair is the MAPPING producers' —
              -- this park's completion takes the entries-chain park instead.
@@ -38617,7 +38603,7 @@ lemma accum_content_on_pendingBlock_indented
         (fun h_fld' => folded_blockNode h_sep_all (GOpt.none sp_prep) h_fld')
     exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
            BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
-           PendingNodeF.pendingBlockContent (h_run := GStar.nil _) (h_gate := fun _ => blockScalar_park_gate (preprocess_some_peek h_preprocess) h_dispatch hbs) (h_live := live_of_dispatch h_dispatch hna hnt (by rw [allowDirectives_update_simpleKey]; exact (preprocess_saved_key_fresh h_ska (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) hcorr_result) sp_start sp_block sp_scan' _ n h_line (by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); have f := IndentFloor.int_le_of_succ h_floor_old; have g := preprocess_currentIndent_le h_preprocess h_mono h_base; have c := separate_col_ge h_sep_all (by omega); have d := hcorr_prep.col_eq; have t := h_top_old; rcases preprocess_indents_or_underIndent h_preprocess with q | q; exact (by rw [e, currentIndent_of_indents_eq q]; omega); omega)
+           PendingNodeF.pendingBlockContent (h_run := GStar.nil _) (h_gate := fun _ => blockScalar_park_gate (preprocess_some_peek h_preprocess) h_dispatch hbs) (h_live := live_of_dispatch h_dispatch hna hnt (by rw [allowDirectives_update_simpleKey]; exact (preprocess_saved_key_fresh h_ska (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) hcorr_result) sp_start sp_block sp_scan' _ n h_line (by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); have f := IndentFloor.int_le_of_succ h_floor_old; have g := preprocess_currentIndent_le h_preprocess h_mono h_base; have c := separate_col_ge h_sep_all (by omega); have d := hcorr_prep.col_eq; have t := h_top_old; rcases preprocess_indents_or_underIndent (h_nb := h_nb) h_preprocess with q | q; exact (by rw [e, currentIndent_of_indents_eq q]; omega); omega)
              (fun _ sp_final h_ssl =>
                h_close_old sp_final
                  (SBlockIndented.node n .blockIn sp_scan sp_final
@@ -38655,7 +38641,7 @@ lemma accum_content_on_pendingBlock_indented
                   fun sp_final h_ssl =>
                     closeF sp_final
                       (SBlockIndented.node n .blockIn sp_scan sp_final
-                        (h_nodeAt sp_final h_ssl)), h_mt.imp (fun r hp => let route := r (mapTop_of_indents_eq (contentLanding_indents_eq h_preprocess h_dispatch h_mono h_base h_top_old hcorr_prep h_sep_all h_col_old).symm hp); (fun sp_final h_ssl sp_fin h_mt' => route sp_final (SBlockIndented.node n .blockIn sp_scan sp_final (h_nodeAt sp_final h_ssl)) sp_fin h_mt')) id⟩
+                        (h_nodeAt sp_final h_ssl)), h_mt.imp (fun r hp => let route := r (mapTop_of_indents_eq (contentLanding_indents_eq (h_nb := h_nb) h_preprocess h_dispatch h_mono h_base h_top_old hcorr_prep h_sep_all h_col_old).symm hp); (fun sp_final h_ssl sp_fin h_mt' => route sp_final (SBlockIndented.node n .blockIn sp_scan sp_final (h_nodeAt sp_final h_ssl)) sp_fin h_mt')) id⟩
               | Or.inr _ => Or.inr trivial)
              (nodir_of_content_dispatch h_dispatch)
              (completedTail_of_dispatch h_dispatch hna hnt)
@@ -38700,7 +38686,7 @@ lemma accum_content_on_pendingBlock_indented
     -- the entry's own index; arm 1's park with the fixed-index node.
     exact ⟨sp_block, sp_block, sp_block, sp_scan', h_stream_block,
            BlockStack.nil sp_block, FlowStackB.nil sp_block .sep,
-           PendingNodeF.pendingBlockContent (h_run := ‹_›) (h_gate := ‹_›) (h_live := live_of_dispatch h_dispatch hna hnt (by rw [allowDirectives_update_simpleKey]; exact (preprocess_saved_key_fresh h_ska (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) hcorr_result) sp_start sp_block sp_scan' _ n h_line (by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); have f := IndentFloor.int_le_of_succ h_floor_old; have g := preprocess_currentIndent_le h_preprocess h_mono h_base; have c := separate_col_ge h_sep_all (by omega); have d := hcorr_prep.col_eq; have t := h_top_old; rcases preprocess_indents_or_underIndent h_preprocess with q | q; exact (by rw [e, currentIndent_of_indents_eq q]; omega); omega)
+           PendingNodeF.pendingBlockContent (h_run := ‹_›) (h_gate := ‹_›) (h_live := live_of_dispatch h_dispatch hna hnt (by rw [allowDirectives_update_simpleKey]; exact (preprocess_saved_key_fresh h_ska (noflow_of_noflow_disp h_flow_disp) h_preprocess).1) hcorr_result) sp_start sp_block sp_scan' _ n h_line (by have e := currentIndent_of_indents_eq ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (show _ = s_prep.indents by split <;> rfl)); have f := IndentFloor.int_le_of_succ h_floor_old; have g := preprocess_currentIndent_le h_preprocess h_mono h_base; have c := separate_col_ge h_sep_all (by omega); have d := hcorr_prep.col_eq; have t := h_top_old; rcases preprocess_indents_or_underIndent (h_nb := h_nb) h_preprocess with q | q; exact (by rw [e, currentIndent_of_indents_eq q]; omega); omega)
              (fun _ sp_final h_ssl =>
                h_close_old sp_final
                  (SBlockIndented.node n .blockIn sp_scan sp_final
@@ -38838,7 +38824,7 @@ lemma accum_content_on_pendingBlock_indented
                       (SBlockIndented.node n .blockIn sp_scan sp_final
                         (SBlockNode.flowInBlock (n + 1) .blockIn sp_scan sp_prep sp_gramf sp_final
                           h_sep_all h_node_f
-                          h_ssl)), h_mt.imp (fun r hp => let route := r (mapTop_of_indents_eq (contentLanding_indents_eq h_preprocess h_dispatch h_mono h_base h_top_old hcorr_prep h_sep_all h_col_old).symm hp); (fun sp_final h_ssl sp_fin h_mt' => route sp_final (SBlockIndented.node n .blockIn sp_scan sp_final (SBlockNode.flowInBlock (n + 1) .blockIn sp_scan sp_prep sp_gramf sp_final h_sep_all h_node_f h_ssl)) sp_fin h_mt')) id⟩
+                          h_ssl)), h_mt.imp (fun r hp => let route := r (mapTop_of_indents_eq (contentLanding_indents_eq (h_nb := h_nb) h_preprocess h_dispatch h_mono h_base h_top_old hcorr_prep h_sep_all h_col_old).symm hp); (fun sp_final h_ssl sp_fin h_mt' => route sp_final (SBlockIndented.node n .blockIn sp_scan sp_final (SBlockNode.flowInBlock (n + 1) .blockIn sp_scan sp_prep sp_gramf sp_final h_sep_all h_node_f h_ssl)) sp_fin h_mt')) id⟩
               | Or.inr _ => Or.inr trivial)
              (nodir_of_content_dispatch h_dispatch)
              (completedTail_of_dispatch h_dispatch hna hnt)
@@ -38942,7 +38928,7 @@ lemma accum_content_on_pendingBlock_indented
       -- closes empty on the landing's comments, the sequence tail is `nil`, and
       -- what is left is the mapping levels below (`k:⏎  -⏎b: 2`).  The root
       -- context above stays as the fallback for a width that names no level.
-      (resumectx_of_landing (h_base := h_base) h_col0m (SIndent_gives_GStar_SSWhite h_ind) h_ssl_land
+      (resumectx_of_landing (h_nb := h_nb) (h_base := h_base) h_col0m (SIndent_gives_GStar_SSWhite h_ind) h_ssl_land
         h_preprocess hcorr_prep
         -- ~~Item 151: the SEQUENCE park's face has frames and no cover —
         -- `pendingBlock.h_closeF` carries the widths alone, and this relay has
@@ -39772,7 +39758,7 @@ lemma accum_content_on_pendingMapValue_indented
       -- through whole, index and all; the payer forgets the index, which is
       -- what lets one argument serve a stream face bounded at `n` and a value
       -- face bounded at `n + 1`.
-      (resumectx_of_landing (h_base := h_base) h_col0m (SIndent_gives_GStar_SSWhite h_ind) h_ssl_land
+      (resumectx_of_landing (h_nb := h_nb) (h_base := h_base) h_col0m (SIndent_gives_GStar_SSWhite h_ind) h_ssl_land
         h_preprocess hcorr_prep
         (h_frames99.imp (fun ⟨ks, hc, r⟩ =>
           ⟨ks, hc.imp (fun ⟨lo, hb, hcv⟩ => ⟨lo, n, hb, hcv⟩) id, r⟩) id)
@@ -40077,7 +40063,7 @@ lemma accum_content_pending (sc : ScannerState)
       -- …and the bundle the root fallback inside `content_dispatch_routed` takes.
       have h_ref_land : BareLandingFacts sc s_prep c ∨ True :=
         h_tail139.imp (fun h_tl =>
-          ⟨h_bare, h_preprocess, h_noflow_prep, h_ska, h_tl, h_base⟩) id
+          ⟨h_bare, h_preprocess, h_noflow_prep, h_ska, h_tl, h_base, h_nb⟩) id
       -- **Item 154: and the PAYER this arm could not build.**  Item 152 left
       -- it punting because a landing's floor is read off the walk that carried
       -- the park down to column 0, and a park already AT column 0 crosses no
@@ -40113,7 +40099,7 @@ lemma accum_content_pending (sc : ScannerState)
       -- `---⏎a: 1` are ONE explicit document each. ═══
       rcases h_mk with h_mk_on | _
       · obtain ⟨sp_mk, h_ssl_mk, mkroute⟩ := h_mk_on sp_mid h_ssl
-        exact content_dispatch_routed (hRF := hRF) (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (h_src := slotGateAt_of_parkSource h_srcP h_bare h_preprocess h_noflow_prep h_ska h_base) sp_start sp_mk sp_mid s_prep s' c sp_prep sp_scan'
+        exact content_dispatch_routed (hRF := hRF) (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (h_src := slotGateAt_of_parkSource (h_nb := h_nb) h_srcP h_bare h_preprocess h_noflow_prep h_ska h_base) sp_start sp_mk sp_mid s_prep s' c sp_prep sp_scan'
           h_stream_mid
           (SSeparateLines.commented 0 sp_mk sp_mid sp_prep h_ssl_mk
             (SFlowLinePrefix.mk 0 sp_mid sp_mid sp_prep (SIndent.zero sp_mid)
@@ -40129,7 +40115,7 @@ lemma accum_content_pending (sc : ScannerState)
           -- park that reached column 0 consumed the break that arms it.  So the
           -- faces and the payer both go through, and `k:⏎  a: |⏎    x⏎  c: d`
           -- resumes the level its block scalar was written inside.
-          (resumectx_of_landing (h_base := h_base) hcol_mid h_ws h_ssl h_preprocess hcorr_prep
+          (resumectx_of_landing (h_nb := h_nb) (h_base := h_base) hcol_mid h_ws h_ssl h_preprocess hcorr_prep
             h_fS h_fV h_pay_col0 h_fQ)
           (Or.inr trivial) (Or.inr trivial)
           (markerctx_of_landing hcol_mid h_ws h_ssl h_preprocess (Or.inl h_mk_on))
@@ -40159,17 +40145,17 @@ lemma accum_content_pending (sc : ScannerState)
         -- skips the refinement.~~  **Item 181: there is no crossed-window arm**
         -- — the refinement is the route's only construction again. ═══
         | Or.inr _ =>
-            bareNodeRoute_or_refused_content h_stream_mid h_bare h_preprocess
+            bareNodeRoute_or_refused_content (h_nb := h_nb) h_stream_mid h_bare h_preprocess
               h_noflow_prep h_ska h_base h_tail139 h_dispatch h_noflow_s' h_gate
               (fun e he => hRF _ (SBlankRun.of_gstar (fun _ _ => SBlankRun.of_white) h_ws) e he)
-      exact content_dispatch_routed (hRF := hRF) (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (h_src := slotGateAt_of_parkSource h_srcP h_bare h_preprocess h_noflow_prep h_ska h_base) sp_start sp_mid sp_mid s_prep s' c sp_prep sp_scan'
+      exact content_dispatch_routed (hRF := hRF) (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (h_src := slotGateAt_of_parkSource (h_nb := h_nb) h_srcP h_bare h_preprocess h_noflow_prep h_ska h_base) sp_start sp_mid sp_mid s_prep s' c sp_prep sp_scan'
         h_stream_mid h_sep (nic_false_of_flow_disp h_preprocess h_flow_disp)
         hcorr_prep hcorr_result h_not_doc
         (preprocess_some_peek h_preprocess) h_flow_disp h_dispatch h_route_mid h_keyctx
         -- ~~Item 152: …and the PAYER is the punt.~~  **Item 154: the same
         -- payment as at the marker route above** — `h_pay_col0` is built once
         -- for both, off the park's own indent check.
-        (resumectx_of_landing (h_base := h_base) hcol_mid h_ws h_ssl h_preprocess hcorr_prep
+        (resumectx_of_landing (h_nb := h_nb) (h_base := h_base) hcol_mid h_ws h_ssl h_preprocess hcorr_prep
           h_fS h_fV h_pay_col0 h_fQ)
         (suffixctx_of_landing hcol_mid h_ws h_ssl h_preprocess h_sfx)
         -- Item 136: the skeleton's landings close a park that HAS started a
@@ -40206,7 +40192,7 @@ lemma accum_content_pending (sc : ScannerState)
           (h_fs' _ (L4YAML.Proofs.Acceptance.GStar_SSWhite_length h_ws))
         have h_ref_land : BareLandingFacts sc s_prep c ∨ True :=
           h_tail139.imp (fun h_tl =>
-            ⟨h_bare, h_preprocess, h_noflow_prep, h_ska, h_tl, h_base⟩) id
+            ⟨h_bare, h_preprocess, h_noflow_prep, h_ska, h_tl, h_base, h_nb⟩) id
         -- **Item 152: the landing's own floor, and the hop it pays for.**  This
         -- arm is the break-crossed one, so the anyCol product's landed disjunct
         -- is in hand (`hcol_mid.2`, the same component `h_ska` reads one
@@ -40240,7 +40226,7 @@ lemma accum_content_pending (sc : ScannerState)
         -- `---⏎a: 1` are ONE explicit document each. ═══
         rcases h_mk with h_mk_on | _
         · obtain ⟨sp_mk, h_ssl_mk, mkroute⟩ := h_mk_on sp_mid h_ssl
-          exact content_dispatch_routed (hRF := hRF) (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (h_src := slotGateAt_of_parkSource h_srcP h_bare h_preprocess h_noflow_prep h_ska h_base) sp_start sp_mk sp_mid s_prep s' c sp_prep sp_scan'
+          exact content_dispatch_routed (hRF := hRF) (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (h_src := slotGateAt_of_parkSource (h_nb := h_nb) h_srcP h_bare h_preprocess h_noflow_prep h_ska h_base) sp_start sp_mk sp_mid s_prep s' c sp_prep sp_scan'
             h_stream_mid
             (SSeparateLines.commented 0 sp_mk sp_mid sp_prep h_ssl_mk
               (SFlowLinePrefix.mk 0 sp_mid sp_mid sp_prep (SIndent.zero sp_mid)
@@ -40253,7 +40239,7 @@ lemma accum_content_pending (sc : ScannerState)
             -- indent check, preprocessing's unwind ran — and `h_pay_res` is that floor
             -- spent through `dedent_cover_of_floor`.  A landed sibling key now resumes
             -- with the scanner's reading of the stack beside its widths, on both lanes.
-            (resumectx_of_landing (h_base := h_base) hcol_mid.1 h_ws h_ssl h_preprocess hcorr_prep
+            (resumectx_of_landing (h_nb := h_nb) (h_base := h_base) hcol_mid.1 h_ws h_ssl h_preprocess hcorr_prep
               h_fS h_fV h_pay_res h_fQ)
             (Or.inr trivial) (Or.inr trivial)
             (markerctx_of_landing hcol_mid.1 h_ws h_ssl h_preprocess (Or.inl h_mk_on))
@@ -40276,10 +40262,10 @@ lemma accum_content_pending (sc : ScannerState)
           -- the open-level half out here too.**  ~~Item 170: the crossed-window
           -- arm skips the refinement.~~  **Item 181: the arm is gone.** ═══
           | Or.inr _ =>
-              bareNodeRoute_or_refused_content h_stream_mid h_bare h_preprocess
+              bareNodeRoute_or_refused_content (h_nb := h_nb) h_stream_mid h_bare h_preprocess
                 h_noflow_prep h_ska h_base h_tail139 h_dispatch h_noflow_s' h_gate
               (fun e he => hRF _ (SBlankRun.of_gstar (fun _ _ => SBlankRun.of_white) h_ws) e he)
-        exact content_dispatch_routed (hRF := hRF) (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (h_src := slotGateAt_of_parkSource h_srcP h_bare h_preprocess h_noflow_prep h_ska h_base) sp_start sp_mid sp_mid s_prep s' c sp_prep sp_scan'
+        exact content_dispatch_routed (hRF := hRF) (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess) (h_src := slotGateAt_of_parkSource (h_nb := h_nb) h_srcP h_bare h_preprocess h_noflow_prep h_ska h_base) sp_start sp_mid sp_mid s_prep s' c sp_prep sp_scan'
           h_stream_mid h_sep (nic_false_of_flow_disp h_preprocess h_flow_disp)
           hcorr_prep hcorr_result h_not_doc
           (preprocess_some_peek h_preprocess) h_flow_disp h_dispatch h_route_mid h_keyctx
@@ -40288,7 +40274,7 @@ lemma accum_content_pending (sc : ScannerState)
           -- indent check, preprocessing's unwind ran — and `h_pay_res` is that floor
           -- spent through `dedent_cover_of_floor`.  A landed sibling key now resumes
           -- with the scanner's reading of the stack beside its widths, on both lanes.
-          (resumectx_of_landing (h_base := h_base) hcol_mid.1 h_ws h_ssl h_preprocess hcorr_prep
+          (resumectx_of_landing (h_nb := h_nb) (h_base := h_base) hcol_mid.1 h_ws h_ssl h_preprocess hcorr_prep
             h_fS h_fV h_pay_res h_fQ)
           (suffixctx_of_landing hcol_mid.1 h_ws h_ssl h_preprocess h_sfx)
           (Or.inr trivial) (Or.inr trivial)
@@ -40465,7 +40451,7 @@ lemma accum_content_pending (sc : ScannerState)
     have h_sep : SSeparateLines 0 sp_scan sp_prep :=
       SSeparateLines.inline 0 sp_scan sp_prep
         (GStar_SSWhite_to_SSeparateInLine sp_scan sp_prep h_ws (NextIsSep.eps_col0 (h_nextS (noflow_of_fl0 h_fl0)) h_corr (corr_of_allowDirectives_update hcorr_prep) (by split <;> exact (preprocess_some_peek h_preprocess : s_prep.peek? = some _)) h_dispatch))
-    exact content_dispatch_routed (hRF := hRF) (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (PackAlt.ofRefused h_noekS)) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := (preprocess_saved_key_fresh h_armS.1 h_noflow_prep h_preprocess).1) (h_src := slotGateAt_of_offerPred (offerPred_of_docStart h_realS h_markerS) h_base h_preprocess) sp_start sp_scan sp_block s_prep s' c sp_prep sp_scan'
+    exact content_dispatch_routed (hRF := hRF) (h_dead := h_dead) (h_alt := PackAlt.step_preprocess h_preprocess (PackAlt.ofRefused h_noekS)) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_possD := (preprocess_saved_key_fresh h_armS.1 h_noflow_prep h_preprocess).1) (h_src := slotGateAt_of_offerPred (h_nb := h_nb) (offerPred_of_docStart h_realS h_markerS) h_base h_preprocess) sp_start sp_scan sp_block s_prep s' c sp_prep sp_scan'
       h_stream_block h_sep (nic_false_of_flow_disp h_preprocess h_flow_disp)
       hcorr_prep hcorr_result h_not_doc (preprocess_some_peek h_preprocess)
       h_flow_disp h_dispatch
@@ -40635,7 +40621,7 @@ lemma accum_content_pending (sc : ScannerState)
                 h_indk⟩, hkc.2.1, hkc.2.2⟩
             · exact Or.inr trivial
         · exact Or.inr trivial
-      exact content_dispatch_after_close (hRF := hRF) (hFb := fun e he => hRF _ (SBlankRun.of_gstar (fun _ _ => SBlankRun.of_white) h_ws) e he) (h_dead := h_dead) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_possD := preprocess_saved_key_possible_post (landing_or_park_ska h_noflow_prep hcol_mid.2 (Or.inr h_col0_p) h_preprocess) h_noflow_prep h_preprocess) (h_src := slotGateAt_of_propsPark h_slot_p (dangling_none_of_check h_dn (landing_or_park_ska h_noflow_prep hcol_mid.2 (Or.inr h_col0_p) h_preprocess)) ((propsPark_prevReal_prop h_real_p h_run h_anchor_p h_tag_p).imp (fun _ h => ⟨h.1, h.2.1⟩)) h_base h_preprocess) sp_start sp_mid s_prep s' c sp_prep sp_scan'
+      exact content_dispatch_after_close (hRF := hRF) (hFb := fun e he => hRF _ (SBlankRun.of_gstar (fun _ _ => SBlankRun.of_white) h_ws) e he) (h_dead := h_dead) (h_nomark := fun h => RegisterWitness.MarkedColsIn.of_explicitKeyLine_none (L4YAML.Proofs.PendingKeySound.preprocess_sound h_preprocess h_sound h_mono) (by rw [preprocess_preserves_flowLevel sc s_prep c h_preprocess]; exact h_fl0) h) (h_alt := PackAlt.step_preprocess h_preprocess (h_refused.elim (fun h => PackAlt.ofRefused h) (fun _ => trivial))) (h_possD := preprocess_saved_key_possible_post (landing_or_park_ska h_noflow_prep hcol_mid.2 (Or.inr h_col0_p) h_preprocess) h_noflow_prep h_preprocess) (h_src := slotGateAt_of_propsPark (h_nb := h_nb) h_slot_p (dangling_none_of_check h_dn (landing_or_park_ska h_noflow_prep hcol_mid.2 (Or.inr h_col0_p) h_preprocess)) ((propsPark_prevReal_prop h_real_p h_run h_anchor_p h_tag_p).imp (fun _ h => ⟨h.1, h.2.1⟩)) h_base h_preprocess) sp_start sp_mid s_prep s' c sp_prep sp_scan'
         (h_stream_mid (h_fs' _ (L4YAML.Proofs.Acceptance.GStar_SSWhite_length h_ws))) h_sep (nic_false_of_flow_disp h_preprocess h_flow_disp)
         hcorr_prep hcorr_result h_not_doc
           (preprocess_some_peek h_preprocess) h_flow_disp h_dispatch (h_keyctx (GStar.nil _) (fun _ _ => (h_nextP (noflow_of_fl0 h_fl0)).gate) h_close_pending)
@@ -40644,7 +40630,7 @@ lemma accum_content_pending (sc : ScannerState)
           -- obstacle here, so both halves go through whole and a landed sibling
           -- off a decorated run resumes with the scanner's reading of the stack
           -- beside its widths (`k:⏎  a: &p b⏎  c: d`, `?⏎  a: &p b⏎: v`).
-          (resumectx_of_landing (h_base := h_base) hcol_mid.1 h_ws h_ssl h_preprocess hcorr_prep
+          (resumectx_of_landing (h_nb := h_nb) (h_base := h_base) hcol_mid.1 h_ws h_ssl h_preprocess hcorr_prep
             h_fS h_fV h_pay_props
             -- Item 168: a `[96]` run's park has no mapping level of its own.
             (Or.inr trivial))
@@ -41957,7 +41943,7 @@ lemma accum_content_pending (sc : ScannerState)
     -- index, the root's extra readings (the props run, the block scalar) have
     -- been its cases since items 24/26, and the root entry is the `n = 0`
     -- instance — faces included.
-    exact accum_content_on_pendingBlock_indented (h_dfb := h_dfb) (h_fs' := h_fs') (h_nb := h_nb) (h_dead := h_dead) (h_sound := h_sound) (h_fl0 := h_fl0) (h_next := h_nextB (noflow_of_fl0 h_fl0)) (h_src := slotGateAt_of_offerPred h_offer_b h_base h_preprocess) sc sp_start sp_block sp_scan n_old
+    exact accum_content_on_pendingBlock_indented (h_dfb := h_dfb) (h_fs' := h_fs') (h_nb := h_nb) (h_dead := h_dead) (h_sound := h_sound) (h_fl0 := h_fl0) (h_next := h_nextB (noflow_of_fl0 h_fl0)) (h_src := slotGateAt_of_offerPred (h_nb := h_nb) h_offer_b h_base h_preprocess) sc sp_start sp_block sp_scan n_old
       s_prep s' c sp_prep sp_scan' h_stream_block h_close_old h_close_entry_old h_kslot92
       h_closeF99 h_seqF167 h_floor_old h_park_top_old h_col_old h_sk_old
       hcorr_prep hcorr_result h_corr h_preprocess h_not_doc h_flow_disp h_dispatch
@@ -41970,7 +41956,7 @@ lemma accum_content_pending (sc : ScannerState)
     -- Item 179 retired the 0/nonzero split, as at the `pendingBlock` arm
     -- above: the mapping twin answers at every index and the root entry is
     -- the `n = 0` instance.
-    exact accum_content_on_pendingMapValue_indented (h_noSeq' := ValueTail.content_step h_preprocess h_dispatch h_noSeqMV) (h_dfb := h_dfb) (h_fs' := h_fs') (h_nb := h_nb) (h_dead := h_dead) (h_sound := h_sound) (h_fl0 := h_fl0) (h_next := h_nextMV (noflow_of_fl0 h_fl0)) (h_src := slotGateAt_of_offerPred h_offer_mv h_base h_preprocess) sc sp_start sp_block sp_scan n_old
+    exact accum_content_on_pendingMapValue_indented (h_noSeq' := ValueTail.content_step h_preprocess h_dispatch h_noSeqMV) (h_dfb := h_dfb) (h_fs' := h_fs') (h_nb := h_nb) (h_dead := h_dead) (h_sound := h_sound) (h_fl0 := h_fl0) (h_next := h_nextMV (noflow_of_fl0 h_fl0)) (h_src := slotGateAt_of_offerPred (h_nb := h_nb) h_offer_mv h_base h_preprocess) sc sp_start sp_block sp_scan n_old
       s_prep s' c sp_prep sp_scan' h_stream_block (fun sp h => h_close_old sp (SBlockNode_blockIn_to_blockOut h)) h_floor_old h_top_old h_col0_old
       -- Item 209: the content lane reads the SLOT and not the top beside it,
       -- so the top is projected away here rather than restated downstream — a

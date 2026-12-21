@@ -2309,7 +2309,6 @@ L4YAML.Proofs.Indexed.ScannerCorrectness.advanceN_preserves_ScanInvIx thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.AllKeysValidIx_mono_pos thm
 L4YAML.Proofs.EmitterScannability.flowBodyContentDeepSeq_root_holds_nested_scalar thm
 L4YAML.Proofs.Acceptance.atDocumentBoundary_false_of_corr thm
-L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_inputEnd thm
 L4YAML.Proofs.EmitterScannability.seqWindowRecSeqBody_seq_of_provider thm
 L4YAML.Proofs.Indexed.WellBehaved.parseFlowMapping_pos_mono_ix thm
 L4YAML.Proofs.Indexed.WfaProofs.parseFlowSequenceLoop_wfa thm
