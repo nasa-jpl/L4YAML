@@ -52472,6 +52472,53 @@ example : g6 = true := by native_decide
 example : g7 = true := by native_decide
 example : g8 = true := by native_decide
 end P825
+/-! Item 832: the three constructors the parser raises on scanned tokens (39, 11, 36).  The token
+grammar does not hold of every array refused with 39 (`&a⏎!e!⏎*a`: the parser stops at the tag, the
+alias behind the anchored node is not a document).  Where the check does hold, the state check on the
+token events fails, on scanned and hand-built arrays alike: the instances of
+`IffGapCensus.refused_not_tokenGrammar` (`parseStream_accepts`, read backwards). -/
+namespace P832
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+open L4YAML.Proofs.Serialization.SerializationWellFormed (checkFrom)
+open L4YAML.Proofs.Serialization.TokenEvents (tokenEvents)
+/-- (refused, the grammar check, the state check) of a token array -/
+def row (ts : Array (Positioned YamlToken)) : Option Nat × Bool × Bool :=
+  ((match parseStream ts with | .error e => some e.ctorIdx | .ok _ => none),
+    L4YAML.Proofs.TokenGrammar.checkTokenGrammar ts, checkFrom {} (tokenEvents ts))
+def rowOf (i : String) : Option (Option Nat × Bool × Bool) :=
+  match scanFiltered i with | .ok ts => some (row ts) | .error _ => none
+/-- 39 with the grammar check holding: the state check fails (first, middle and last document; a handle
+declared for an earlier document only, or another handle declared) -/
+example : ["!e!x", "!e!", "- !e! a", "a: !e!x", "[!e!x]", "--- !e!x\n...\n", "a\n--- !e!x\n--- b\n",
+    "%TAG !e! a\n--- !e!x\n...\n--- !e!x\n", "%TAG !e! a\n--- !e!x\n--- !e!x\n", "%TAG !f! a\n--- !e!x\n"].map rowOf =
+    List.replicate 10 (some (some 39, true, false)) := by native_decide
+/-- 39 with the grammar check failing: "the token grammar holds anyway" is no route.  None has a trace
+(`traceenum --shape-at`, a search). -/
+example : ["&a\n!e!\n*a", "&a !e!\n*a", "!e!\n&a\n*a", "&a !e!x\n*a\n"].map rowOf =
+    [some (some 39, false, false), some (some 39, false, false), some (some 39, false, false),
+     some (some 39, false, false)] := by native_decide
+/-- 11 and 36: the grammar check fails; the state check fails at 11 and holds at 36 -/
+example : ["%TAG ! a\n%TAG ! a\n---", "%TAG !e! a\n%TAG !e! a\n--- a\n", "&a\n*a", "&a !x\n*a"].map rowOf =
+    [some (some 11, false, false), some (some 11, false, false), some (some 36, false, true),
+     some (some 36, false, true)] := by native_decide
+/-- the declared handle is accepted: the guard is the parser's table, not the token -/
+example : ["%TAG !e! a\n--- !e!x\n", "!x", "!!str a", "!<a> b"].map rowOf =
+    List.replicate 4 (some (none, true, true)) := by native_decide
+/-- the statement's instances: no refused array, scanned or hand-built, passes both checks -/
+def refusedFailsOne (ts : Array (Positioned YamlToken)) : Bool :=
+  match row ts with | (some _, g, s) => !(g && s) | (none, _, _) => true
+example : (P825.reached.map (·.1)).all (fun l => refusedFailsOne (P825.mk l)) = true := by native_decide
+example : [[], [.streamStart], [.streamStart, .streamEnd], [.streamStart, .tag "!e!" "x", .streamEnd],
+    [.streamStart, .tag "" "x", P825.a, .streamEnd], [.streamStart, .tag "!e" "x", P825.a, .streamEnd],
+    [.streamStart, .tagDirective "!e!" "x", .documentStart, .tag "!e!" "x", P825.a, .streamEnd],
+    [.streamStart, .tagDirective "!e!" "x", .documentStart, P825.a, .documentEnd, .tag "!e!" "x", P825.a,
+      .streamEnd],
+    [.streamStart, .tagDirective "!e!" "x", .tag "!e!" "x", P825.a, .streamEnd]].all
+    (fun l => refusedFailsOne (P825.mk l)) = true := by native_decide
+example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords].all
+    (·.all fun i => match scanFiltered i with | .ok ts => refusedFailsOne ts | .error _ => true) = true := by
+  native_decide
+end P832
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
