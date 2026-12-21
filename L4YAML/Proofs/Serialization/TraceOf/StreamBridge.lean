@@ -11936,12 +11936,11 @@ structure FramesColonGap (KR KS : ScannerState → Prop) (input : String) : Prop
       PropAheadFree ⟨input.toList, 0⟩ s')
   flowOpen : ∀ sc s', scanNextToken sc = .ok (some s') → sc.flowLevel = 0 → 1 ≤ s'.flowLevel →
     Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → PropColonKey ⟨input.toList, 0⟩ sc →
-    ScanPrefix input sc → (PropStepClear input sc → PropKey ⟨input.toList, 0⟩ sc) →
+    ScanPrefix input sc →
     (OpenOwed ⟨input.toList, 0⟩ sc s' → FlowInv ⟨input.toList, 0⟩ s') ∧
     (OpenResidue sc ∨ OpenOwed ⟨input.toList, 0⟩ sc s' → FlowFramesInv ⟨input.toList, 0⟩ s') ∧ KR s' ∧
     (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
-      sc.directivesPresent = true ∨ FlowKeyResidue ⟨input.toList, 0⟩ sc s_prep →
-      KS s')
+      KeyOpenOwed input sc s_prep → KS s')
   flowStep : ∀ sc s', scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel → 1 ≤ s'.flowLevel →
     KR sc → KR s' ∧ (KS sc → KS s')
   /-- The base `]` / `}`: `ColonKey` is owed only off `KS` (a key's open on a side). -/
@@ -12003,8 +12002,9 @@ lemma FramesColonGap.framesKeyGap {KR KS : ScannerState → Prop} {input : Strin
         obtain ⟨hcp, hc⟩ := Classical.not_imp.mp hc
         exact .inl ((propAhead_of_prop hT h0 hp hcs h_ok hcp).resolve_right hc)
   flowOpen := fun sc s' h h0 h1 hD hT ⟨hK, _, path, hPK⟩ => by
-    obtain ⟨inv, frames, key, slot⟩ := g.flowOpen sc s' h h0 h1 hD hT hK path hPK
-    exact ⟨inv, frames, ⟨key, path.step h⟩, slot⟩
+    obtain ⟨inv, frames, key, slot⟩ := g.flowOpen sc s' h h0 h1 hD hT hK path
+    exact ⟨inv, frames, ⟨key, path.step h⟩,
+      fun s_prep c hp hres => slot s_prep c hp (keyOpenOwed_of_residue hPK hres)⟩
   flowStep := fun sc s' h h1 h1' ⟨hR, path⟩ => by
     obtain ⟨key, slot⟩ := g.flowStep sc s' h h1 h1' hR
     exact ⟨⟨key, path.step h⟩, slot⟩
@@ -12365,10 +12365,10 @@ lemma framesColonGap_of_sides {input : String} (S : TraceSides input) :
         obtain ⟨h1, h2⟩ := hkk _ _ hp hcs
         exact S.key _ _ _ _ B h0' hp hcs ha h1 h2
       · exact S.keyStay _ _ B h0' (fun s_prep c hp h => hcs ⟨s_prep, c, hp, h⟩) ha
-  flowOpen := fun sc s' h_ok h0 h1 hD hT hK path hPK => by
+  flowOpen := fun sc s' h_ok h0 h1 hD hT hK path => by
     have B : BaseStep input sc s' := ⟨h_ok, h0, path, hD, hT, hK⟩
     refine ⟨fun h => absurd h (S.flowOpen _ _ B h1), ?_, path.step h_ok,
-      fun s_prep c hp hres => .opened path h_ok h0 h1 hp (keyOpenOwed_of_residue hPK hres)⟩
+      fun s_prep c hp hres => .opened path h_ok h0 h1 hp hres⟩
     rintro (h | h)
     · exact absurd h (open_no_residue (dirInv_of_prefix path).2 h_ok h0 h1)
     · exact absurd h (S.flowOpen _ _ B h1)
