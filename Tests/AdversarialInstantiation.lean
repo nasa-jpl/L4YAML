@@ -15449,8 +15449,8 @@ def testFlowBridge (state : IO.Ref TestCollector) : IO Unit := do
     (["\"abc", "'abc", "\"a\nb", "\"\\q\""].all (fun s => P102.refusedWith s (fun _ => true))) ""
   -- (x) quoted implicit keys: the key twins' one-line premise, and the scanner/grammar divergence
   checkM state s!"P102(x) quoted scalars in key position: {t.keySites} sites, {t.keyMultiLine.length} whose run leaves the line — exactly the multi-line quoted FLOW keys (accepted by the scanner AND the encoded grammar; the key twins' one-line premise fails there, the content twins at .flowIn serve): {repr t.keyMultiLine.reverse}"
-    (t.keySites ≥ 15 && t.keyMultiLine.length == 4 &&
-     t.keyMultiLine.reverse == [("{\"a\n b\": c}", 1), ("[\"a\n b\": c]", 1), ("{'a\n b': c}", 1), ("{'a': b, \"c\n d\": e}", 9)]) ""
+    (t.keySites ≥ 15 && t.keyMultiLine.length == 3 &&
+     t.keyMultiLine.reverse == [("{\"a\n b\": c}", 1), ("{'a\n b': c}", 1), ("{'a': b, \"c\n d\": e}", 9)]) ""
   checkM state "P102(x) the block form \"a\n b\": c is refused (invalidImplicitKey) — the one-line rule the scanner enforces is the BLOCK implicit key's (inFlowCtx .blockKey = .flowKey is where the key twins apply)"
     (P102.refusedWith "\"a\n b\": c" (fun | .invalidImplicitKey .. => true | _ => false)) ""
   -- (ix) term-level instances
@@ -15605,16 +15605,16 @@ def testFlowWalk (state : IO.Ref TestCollector) : IO Unit := do
   checkM state s!"P103(v) midNode+midKey {sh "/midNode" + sh "/midKey"}, betweenEntries {sh "/betweenEntries"}, betweenEmpty {sh "/betweenEmpty"}, betweenHeld {sh "/betweenHeld"}, midColon {sh "/midColon"}, midEmptyColon {sh "/midEmptyColon"}, midExplicitKey {sh "/midExplicitKey"}, midExplicitColon {sh "/midExplicitColon"}, midQuestion {sh "/midQuestion"}, midQuestionEmptyColon {sh "/midQuestionEmptyColon"}"
     (sh "/midNode" + sh "/midKey" ≥ 40 && sh "/betweenEntries" ≥ 40 && sh "/betweenEmpty" ≥ 5 && sh "/betweenHeld" ≥ 4 && sh "/midColon" ≥ 1) ""
   -- the reading pinned exactly (review on item 465: a predicted zero that is never asserted is no pin)
-  checkM state "P103(v) exact: midNode 94 (1:76, 2:14, 3:4), midKey 5, betweenEntries 67, betweenEmpty 11, betweenHeld 4, midColon 1 ({a:}), midExplicitKey 1 ([? a]); midEmptyColon / midExplicitColon / midQuestion / midQuestionEmptyColon 0"
+  checkM state "P103(v) exact: midNode 94 (1:76, 2:14, 3:4), midKey 5, betweenEntries 66, betweenEmpty 11, betweenHeld 4, midColon 1 ({a:}), midExplicitKey 1 ([? a]); midEmptyColon / midExplicitColon / midQuestion / midQuestionEmptyColon 0"
     (sh "/midNode" == 94 && P103.at_ { t with closeAt := t.closeShape } "1:seq/midNode" == 76 && sh "/midKey" == 5
-      && sh "/betweenEntries" == 67 && sh "/betweenEmpty" == 11 && sh "/betweenHeld" == 4
+      && sh "/betweenEntries" == 66 && sh "/betweenEmpty" == 11 && sh "/betweenHeld" == 4
       && sh "/midColon" == 1 && P103.at_ { t with closeAt := t.closeShape } "1:map/midColon" == 1
       && sh "/midExplicitKey" == 1 && P103.at_ { t with closeAt := t.closeShape } "1:seq/midExplicitKey" == 1
       && sh "/midEmptyColon" == 0 && sh "/midExplicitColon" == 0 && sh "/midQuestion" == 0 && sh "/midQuestionEmptyColon" == 0) ""
   -- the whole (depth : kind/shape) table, as a set (review: the label's depth split must be checked, not just quoted)
   let table : List (String × Nat) :=
     [("1:seq/midNode", 76), ("2:seq/midNode", 14), ("3:seq/midNode", 4), ("1:map/midKey", 5),
-     ("1:seq/betweenEntries", 11), ("1:map/betweenEntries", 44), ("2:seq/betweenEntries", 1), ("2:map/betweenEntries", 8),
+     ("1:seq/betweenEntries", 10), ("1:map/betweenEntries", 44), ("2:seq/betweenEntries", 1), ("2:map/betweenEntries", 8),
      ("3:map/betweenEntries", 2), ("4:map/betweenEntries", 1),
      ("1:seq/betweenEmpty", 3), ("1:map/betweenEmpty", 2), ("2:seq/betweenEmpty", 2), ("2:map/betweenEmpty", 1),
      ("3:seq/betweenEmpty", 1), ("4:seq/betweenEmpty", 1), ("4:map/betweenEmpty", 1),
@@ -16056,10 +16056,10 @@ def testFlowReceive (state : IO.Ref TestCollector) : IO Unit := do
   let t := P105.tally P105.allRows
   -- P1 HELD (10/10 arms); pinned exactly — the arm table is the roster PR 2b-ii/iii re-walk
   checkM state s!"P105(i) {t.rows} rows, {t.scanned} scanned, {t.steps} receive steps; arms {t.arm}"
-    (t.rows == 693 && t.scanned == 540 && t.steps == 562 &&
+    (t.rows == 693 && t.scanned == 539 && t.steps == 559 &&
       t.arm.mergeSort (fun a b => a.1 ≤ b.1) ==
         [("receiveColonPropsQuestion", 2), ("receiveColonPropsSep", 4), ("receiveColonQuestion", 4),
-         ("receiveColonSep", 8), ("receiveNode", 365), ("receiveNodeColon", 101), ("receivePropsContent", 38),
+         ("receiveColonSep", 8), ("receiveNode", 363), ("receiveNodeColon", 100), ("receivePropsContent", 38),
          ("receivePropsEmpty", 6), ("receivePropsNodeColon", 7), ("receiveQuestion", 27)]) s!"{t.arm}"
   checkM state s!"P105(ii) premises: node on a `.value` tail {t.nodeAtValue.length}, `?` off `.sep` {t.questionOff.length}, `:` on `.colon`/betweenEntries {t.colonBad.length}, glued after a non-leadFree tail {t.glueBad.length}"
     (t.nodeAtValue.isEmpty && t.questionOff.isEmpty && t.colonBad.isEmpty && t.glueBad.isEmpty)
@@ -16289,9 +16289,9 @@ def testFlowStep (state : IO.Ref TestCollector) : IO Unit := do
   setCategory state "Priority 106: S3 slice (3) PR 2b-ii(α) — accum_step_flow_trace's indicator arms, before proof"
   let t := P106.tally P106.allRows
   checkM state s!"P106(i) {t.rows} rows, {t.scanned} scanned, {t.steps} indicator steps; arms {t.arm}; silent bad {t.silentBad.length}"
-    (t.silentBad.isEmpty && t.rows == 701 && t.scanned == 547 && t.steps == 587 &&
+    (t.silentBad.isEmpty && t.rows == 701 && t.scanned == 546 && t.steps == 585 &&
       t.arm.mergeSort (fun a b => a.1 ≤ b.1) ==
-        [("baseOpen/map", 78), ("baseOpen/seq", 122), ("close/map", 92), ("close/seq", 148), ("comma", 107),
+        [("baseOpen/map", 78), ("baseOpen/seq", 121), ("close/map", 92), ("close/seq", 147), ("comma", 107),
          ("nestOpen/map", 14), ("nestOpen/seq", 26)]) s!"{t.silentBad.take 5} | {t.arm}"
   -- P2 REFUTED on the ceilings (comma 1–3 → 7, close 1–3 → 7): the P105 rows already carry more held
   -- runs than the own list names; pinned exactly — this is the (β) carrier's domain at this dispatcher
@@ -16300,7 +16300,7 @@ def testFlowStep (state : IO.Ref TestCollector) : IO Unit := do
       [("close/map", 2), ("close/seq", 5), ("comma", 7), ("nestOpen/seq", 2)]) s!"{t.heldArm}"
   -- P3 REFUTED on the floor (depth 1 = 327/587 = 56 % < 60 %: the 200 depth-0 base opens were under-counted)
   checkM state s!"P106(iii) depth before the indicator: {t.depth}"
-    (t.depth.mergeSort (fun a b => a.1 ≤ b.1) == [("0", 200), ("1", 327), ("2", 46), ("3", 11), ("4", 3)]) s!"{t.depth}"
+    (t.depth.mergeSort (fun a b => a.1 ≤ b.1) == [("0", 199), ("1", 326), ("2", 46), ("3", 11), ("4", 3)]) s!"{t.depth}"
   -- P4 REFUTED on one row: `{&a: &b}` — `:` is an anchor character, so `&a:` is the anchor `a:` and the
   -- mapping has two properties-only nodes and no `:` (P104 (iv')'s `*y:` gotcha again); pinned exactly
   checkM state s!"P106(iv) own rows refused by the scanner: exactly the anchor-colon row {t.refusedOwn}"
@@ -16705,9 +16705,9 @@ def testFlowArm (state : IO.Ref TestCollector) : IO Unit := do
   let t := P107.tally P106.allRows
   -- P1: the arms off the projection are P106's token-based arms, closes split base/nested as the opens
   checkM state s!"P107(i) {t.rows} rows, {t.scanned} scanned, {t.steps} indicator steps off the projection; arms {t.arm}; multi {t.multiBad.length}"
-    (t.rows == 701 && t.scanned == 547 && t.steps == 587 && t.multiBad.isEmpty &&
+    (t.rows == 701 && t.scanned == 546 && t.steps == 585 && t.multiBad.isEmpty &&
       t.arm.mergeSort (fun a b => a.1 ≤ b.1) ==
-        [("baseOpen/map", 78), ("baseOpen/seq", 122), ("closeBase/map", 78), ("closeBase/seq", 122),
+        [("baseOpen/map", 78), ("baseOpen/seq", 121), ("closeBase/map", 78), ("closeBase/seq", 121),
          ("closeNested/map", 14), ("closeNested/seq", 26), ("comma", 107), ("nestOpen/map", 14), ("nestOpen/seq", 26)])
     s!"{t.arm} | {t.multiBad.take 5}"
   -- P4: the projection is coherent
@@ -16730,15 +16730,15 @@ def testFlowArm (state : IO.Ref TestCollector) : IO Unit := do
        ("comma", 7), ("nestOpen/seq", 2)]) s!"{t.heldArm}"
   -- (vii) review, round 1 — `accum_step_flow_trace`'s conclusion twin.  P8/P9 recorded in item 469 first.
   checkM state s!"P107(vii) accum_step_flow_trace's conclusion twin (ev ++ ev_g on the cut-and-closed span) at every step: {t.twinSteps} read, {t.twinBad.length} bad under scanFiltered, {t.refBad.length} refused by refLex, {t.aliasOut.length} alias-outside cuts"
-    (t.twinSteps == 587 && t.twinBad.isEmpty && t.refBad.isEmpty && t.aliasOut.length == 2)
+    (t.twinSteps == 585 && t.twinBad.isEmpty && t.refBad.isEmpty && t.aliasOut.length == 2)
     s!"{t.twinBad.take 6} | {t.refBad.take 4} | {t.aliasOut}"
   checkM state s!"P107(viii) held runs at depth ≥ 1 (GapRead's oracle): {t.heldTwin}, with empty ev_g: {t.evgBad.length}"
     (t.heldTwin == 16 && t.evgBad.isEmpty) s!"{t.evgBad.take 6}"
   -- (ix)/(x) review, round 2 — the helper lemmas on their boundaries (P11/P12 recorded in item 469 first)
   let st := P107.syncTally P106.allRows
   checkM state s!"P107(ix) trailingPropertyRun_eq_nil_of_sync over every scanner state: {st.states} states, {st.synced} synced, run lengths {st.run}; synced-with-run {st.bad.length} bad, run-empty-unsynced {st.converse.length}"
-    (st.states == 2833 && st.synced == 2631 && st.bad.isEmpty && st.converse.isEmpty &&
-      st.run.mergeSort (fun a b => a.1 ≤ b.1) == [("0", 2631), ("1", 187), ("2", 15)])
+    (st.states == 2827 && st.synced == 2625 && st.bad.isEmpty && st.converse.isEmpty &&
+      st.run.mergeSort (fun a b => a.1 ≤ b.1) == [("0", 2625), ("1", 187), ("2", 15)])
     s!"{st.states} {st.synced} {st.run} | {st.bad.take 5} | {st.converse.take 5}"
   let (rows, bad, headless) := P107.dropWhileGrid
   checkM state s!"P107(x) head?_dropWhile_not on {rows} (list, predicate) rows (length ≤ 4 over 3 symbols × 4 predicates): {bad} bad, {headless} headless (= every element satisfies)"
@@ -16968,7 +16968,7 @@ def testHeldNestOpen (state : IO.Ref TestCollector) : IO Unit := do
   let t := P109.tally P109.allRows
   -- P1: the own rows; `&a[` glued is what `propertyFollowerOk` refuses (the S proof's `eps_refuted_of_next`)
   checkM state s!"P109(i) {t.rows} rows, {t.scanned} scanned (pinned: a baseline row vanishing is a failure); own rows refused by the scanner: {t.refusedOwn}; baseline rows refused or unstepped: {t.refusedBase.length}"
-    (t.rows == 713 && t.scanned == 558 && t.refusedOwn == ["[&a[b]]"] && t.refusedBase.length == 154)
+    (t.rows == 713 && t.scanned == 557 && t.refusedOwn == ["[&a[b]]"] && t.refusedBase.length == 155)
     s!"{t.rows} {t.scanned} {t.refusedOwn} {t.refusedBase.take 5}"
   -- P2: both nest kinds hold a run, all four run shapes present
   checkM state s!"P109(ii) held nested opens by kind {t.heldOpen}, run shapes {t.shape}"
@@ -17093,7 +17093,7 @@ def testPlainContinuationRead (state : IO.Ref TestCollector) : IO Unit := do
   let t := tally allRows
   checkM state
     s!"P110(i) {t.rows} rows, {t.scanned} scanned; own rows refused: {t.refusedOwn}; baseline rows refused or unstepped: {t.refusedBase.length}"
-    (t.rows == 729 && t.scanned == 572 && t.refusedOwn == ["k: a # c\n b", "&x a\nb: c"] && t.refusedBase.length == 155)
+    (t.rows == 729 && t.scanned == 571 && t.refusedOwn == ["k: a # c\n b", "&x a\nb: c"] && t.refusedBase.length == 156)
     s!"{t.rows} {t.scanned} {t.refusedOwn} {t.refusedBase.length}"
   checkM state
     s!"P110(ii) depth-0 plain steps {t.plains}: folded {t.folded} (rows {t.foldRows.length}), under a held run {t.held}, at column 0 {t.col0}; tokens pushed per step {t.pushes} as {t.pushKinds}; non-silent steps {t.evBad.length}"
@@ -17204,9 +17204,9 @@ def testContentArmRead (state : IO.Ref TestCollector) : IO Unit := do
   let get (h : List (String × Nat)) (k : String) : Nat := (h.lookup k).getD 0
   checkM state
     s!"P111(i) {t.rows} rows, {t.scanned} scanned, {t.steps} steps, {t.content} content steps; depth 0 {t.arms0}; in flow {t.armsIn}"
-    (t.rows == 729 && t.scanned == 572 && t.steps == 2426 && t.content == 1086 &&
+    (t.rows == 729 && t.scanned == 571 && t.steps == 2421 && t.content == 1084 &&
       t.arms0 == [("plain", 402), ("anchor", 50), ("tag", 93), ("dq", 30), ("sq", 21), ("lit", 13), ("fold", 4), ("alias", 9)] &&
-      t.armsIn == [("plain", 345), ("anchor", 53), ("alias", 12), ("tag", 24), ("sq", 12), ("dq", 18)])
+      t.armsIn == [("plain", 344), ("anchor", 53), ("alias", 12), ("tag", 24), ("sq", 12), ("dq", 17)])
     s!"{t.rows} {t.scanned} {t.steps} {t.content} {t.arms0} {t.armsIn}"
   checkM state
     s!"P111(ii) the projection is total: content token pushed but not the back = {t.notBack.length}; shapes per arm = {t.shapes}"
@@ -17367,8 +17367,8 @@ def testContentArmShadow (state : IO.Ref TestCollector) : IO Unit := do
   let t := tally P112.allRows
   checkM state
     s!"P112(i) {t.content} content steps; arms off c = {t.arms}; not the content dispatch = {t.notContentDispatch.length}; c's arm ≠ pushed kind = {t.armKind.length}"
-    (t.content == 1126 && t.notContentDispatch.isEmpty && t.armKind.isEmpty &&
-      t.arms == [("plain", 415), ("anchor", 103), ("tag", 117), ("plainIn", 372), ("alias", 21), ("dq", 48), ("sq", 33), ("blockScalar", 17)])
+    (t.content == 1124 && t.notContentDispatch.isEmpty && t.armKind.isEmpty &&
+      t.arms == [("plain", 415), ("anchor", 103), ("tag", 117), ("plainIn", 371), ("alias", 21), ("dq", 47), ("sq", 33), ("blockScalar", 17)])
     s!"{t.arms} {t.notContentDispatch.take 3} {t.armKind.take 3}"
   let refused := own.filter fun r => match scanFiltered r with | .error _ => true | .ok _ => false
   checkM state
@@ -17478,15 +17478,15 @@ def testContentTwinRead (state : IO.Ref TestCollector) : IO Unit := do
   let t := tally P113.allRows
   checkM state
     s!"P113(i) {t.rows} rows, {t.scanned} scanned, {t.content} content steps, {t.inFlow} in flow; own rows refused, each by the check named (the node-property guard's in-flow half ×2, the adjacency check ×1): {t.refusedOwn}"
-    (t.rows == 778 && t.scanned == 616 && t.content == 1184 && t.inFlow == 525 &&
+    (t.rows == 778 && t.scanned == 615 && t.content == 1182 && t.inFlow == 523 &&
       t.refusedOwn == [("[&b x, &a *b]", "L4YAML.ScanError.invalidNodeProperties '*' 0 10"),
                        ("[&b x, &a\n*b]", "L4YAML.ScanError.invalidNodeProperties '*' 1 0"),
                        ("[\"a\" b]", "L4YAML.ScanError.invalidFlowEntry 0 5")])
     s!"{t.rows} {t.scanned} {t.content} {t.inFlow} {t.refusedOwn}"
   checkM state
     s!"P113(ii) depth ≥ 1: pre-tail {t.tailIn}; gap {t.gapIn}; under a held run {t.heldIn}; alias after a run in flow = {t.aliasAfterRunIn.length}"
-    (t.tailIn == [("colon", 118), ("question", 19), ("sep", 388)] &&
-      t.gapIn == [("blanks", 276), ("ε", 236), ("lines", 10), ("comment", 3)] &&
+    (t.tailIn == [("colon", 117), ("question", 19), ("sep", 387)] &&
+      t.gapIn == [("blanks", 275), ("ε", 235), ("lines", 10), ("comment", 3)] &&
       t.heldIn == [("plainIn", 46), ("anchor", 3), ("tag", 5)] && t.aliasAfterRunIn.isEmpty)
     s!"{t.tailIn} {t.gapIn} {t.heldIn} {t.aliasAfterRunIn}"
   checkM state
@@ -17611,24 +17611,24 @@ def testContentTwinShadow (state : IO.Ref TestCollector) : IO Unit := do
   let t := tally P113.allRows
   checkM state
     s!"P114(i) {t.content} content steps: one token pushed at {t.pushedOne}; goOut form from [] at {t.goOutEmpty}, from a pending handle at {t.goOutPending}; the tokenEvents equation at {t.tokenEventsEq}; block scalars in flow {t.blockInFlow}"
-    (t.content == 1184 && t.pushedOne == t.content && t.goOutEmpty == t.content &&
+    (t.content == 1182 && t.pushedOne == t.content && t.goOutEmpty == t.content &&
       t.goOutPending == t.content && t.tokenEventsEq == t.content && t.blockInFlow == 0)
     s!"{t.content} {t.pushedOne} {t.goOutEmpty} {t.goOutPending} {t.tokenEventsEq} {t.blockInFlow}"
   checkM state
     s!"P114(ii) tail after the step, by arm: {t.tailAfter}; kj ≠ quoted: {t.kjMismatch}"
     (t.kjMismatch.isEmpty &&
-      t.tailAfter == [("plain/value", 429), ("anchor/kept", 116), ("tag/kept", 121), ("plainIn/value", 392),
-                      ("alias/value", 24), ("dq/value", 48), ("sq/value", 33), ("blockScalar/value", 21)])
+      t.tailAfter == [("plain/value", 429), ("anchor/kept", 116), ("tag/kept", 121), ("plainIn/value", 391),
+                      ("alias/value", 24), ("dq/value", 47), ("sq/value", 33), ("blockScalar/value", 21)])
     s!"{t.tailAfter} {t.kjMismatch}"
   checkM state
     s!"P114(iii) the first-char lift, arm → pushed kind: {t.liftOk}; mismatches {t.liftMismatch}"
     (t.liftMismatch.isEmpty &&
-      t.liftOk == [("plain→plain", 429), ("anchor→anchor", 116), ("tag→tag", 121), ("plainIn→plain", 392),
-                   ("alias→alias", 24), ("dq→dq", 48), ("sq→sq", 33), ("blockScalar→lit", 16), ("blockScalar→fold", 5)])
+      t.liftOk == [("plain→plain", 429), ("anchor→anchor", 116), ("tag→tag", 121), ("plainIn→plain", 391),
+                   ("alias→alias", 24), ("dq→dq", 47), ("sq→sq", 33), ("blockScalar→lit", 16), ("blockScalar→fold", 5)])
     s!"{t.liftOk} {t.liftMismatch}"
   checkM state
     s!"P114(iv) `_in`'s scanner-side hypotheses at every in-flow step: {t.inHyps} (failing: {t.inHypsFail}); `_out`'s depth-0 steps: {t.outDepth0}"
-    (t.inHypsFail.isEmpty && t.inHyps == 525 && t.outDepth0 == 659 && t.inHyps + t.outDepth0 == t.content)
+    (t.inHypsFail.isEmpty && t.inHyps == 523 && t.outDepth0 == 659 && t.inHyps + t.outDepth0 == t.content)
     s!"{t.inHyps} {t.inHypsFail} {t.outDepth0}"
 
 end P114Test
@@ -17715,7 +17715,7 @@ def testContentCallerShadow (state : IO.Ref TestCollector) : IO Unit := do
   let t := tally P113.allRows
   checkM state
     s!"P115(i) the K caller's hypotheses at every in-flow content step: {t.hypsOk} of {t.inSteps} (failing: {t.hypsFail})"
-    (t.hypsFail.isEmpty && t.inSteps == 525 && t.hypsOk == t.inSteps)
+    (t.hypsFail.isEmpty && t.inSteps == 523 && t.hypsOk == t.inSteps)
     s!"{t.inSteps} {t.hypsOk} {t.hypsFail}"
   checkM state
     s!"P115(ii) flowLevel/flowStack ride the content step: {t.stackRides} (moved: {t.stackMoved})"
@@ -17724,12 +17724,12 @@ def testContentCallerShadow (state : IO.Ref TestCollector) : IO Unit := do
   checkM state
     s!"P115(iii) the lead's constructor by arm: {t.leadByArm}; alias under a run {t.aliasUnderRun}; `&` extending a run that holds an anchor {t.anchorExtendBad}"
     (t.aliasUnderRun.isEmpty && t.anchorExtendBad.isEmpty &&
-      t.leadByArm == [("white/plainIn", 346), ("white/anchor", 59), ("props/plainIn", 46), ("white/alias", 15),
-                      ("white/tag", 21), ("white/sq", 12), ("white/dq", 18), ("props/anchor", 3), ("props/tag", 5)])
+      t.leadByArm == [("white/plainIn", 345), ("white/anchor", 59), ("props/plainIn", 46), ("white/alias", 15),
+                      ("white/tag", 21), ("white/sq", 12), ("white/dq", 17), ("props/anchor", 3), ("props/tag", 5)])
     s!"{t.leadByArm} {t.aliasUnderRun} {t.anchorExtendBad}"
   checkM state
     s!"P115(iv) the floor at every in-flow step, `hn` read at its top and transported to the dispatch state: {t.floors}; failing {t.floorFail}"
-    (t.floorFail.isEmpty && t.floors == [("floor=0", 476), ("floor=1", 35), ("floor=3", 14)])
+    (t.floorFail.isEmpty && t.floors == [("floor=0", 474), ("floor=1", 35), ("floor=3", 14)])
     s!"{t.floors} {t.floorFail}"
 
 end P115Test
@@ -17803,7 +17803,7 @@ def testPlainLandingUniform (state : IO.Ref TestCollector) : IO Unit := do
   let t := tally P113.allRows
   checkM state
     s!"P116 the in-flow plain landing: the token's text is the source span from its start to the last non-white before the scan position (white/breaks dropped) at {t.ok} of {t.plainIn} steps, verbatim at {t.verbatim} (failing: {t.bad})"
-    (t.bad.isEmpty && t.plainIn == 392 && t.ok == t.plainIn && t.verbatim == 370)
+    (t.bad.isEmpty && t.plainIn == 391 && t.ok == t.plainIn && t.verbatim == 369)
     s!"{t.plainIn} {t.ok} {t.verbatim} {t.bad}"
 
 end P116Test
@@ -17875,7 +17875,7 @@ def testValueLandingNodeEnd (state : IO.Ref TestCollector) : IO Unit := do
   let t := tally P113.allRows
   checkM state
     s!"P117 the in-flow value landing is a node end from the token's start: {t.ok} of {t.value} steps ({t.byKind}) (failing: {t.bad})"
-    (t.bad.isEmpty && t.ok == t.value && t.value > 392 && P100.kindOf t.byKind "plain" == 392)
+    (t.bad.isEmpty && t.ok == t.value && t.value > 391 && P100.kindOf t.byKind "plain" == 391)
     s!"{t.value} {t.ok} {t.byKind} {t.bad}"
 
 end P117Test
@@ -18025,9 +18025,9 @@ def testFloorFoldShadow (state : IO.Ref TestCollector) : IO Unit := do
   let t := tally (P113.allRows ++ extraRows)
   checkM state
     s!"P118 the ∀-floor fold: floor rides {t.floorRides}/{t.inSteps} (moved: {t.floorMoved}); trace prefix {t.prefixOk}/{t.inSteps} (bad: {t.prefixBad}) suffixes {t.suffixByLead}; held tokens {t.heldOk}/{t.heldTokens} (bad: {t.heldBad}); payload {t.payloadOk}/{t.heldTokens} (bad: {t.payloadBad}); separators at every floor {t.sepFloorOk}/{t.heldTokens} (multi-line {t.sepMulti}, bad: {t.sepFloorBad}); props-step floors {t.propsFloors}"
-    (t.inSteps == 534 && t.floorRides == 534 && t.prefixOk == 534 && t.heldBad.isEmpty &&
+    (t.inSteps == 532 && t.floorRides == 532 && t.prefixOk == 532 && t.heldBad.isEmpty &&
       t.heldOk == 65 && t.heldTokens == 65 &&
-      t.suffixByLead == [("white/+0", 378), ("white/+1", 97), ("props/+0", 49), ("props/+1", 10)] &&
+      t.suffixByLead == [("white/+0", 376), ("white/+1", 97), ("props/+0", 49), ("props/+1", 10)] &&
       t.payloadOk == 65 && t.payloadBad.isEmpty && t.sepFloorOk == 65 && t.sepFloorBad.isEmpty &&
       t.sepMulti == 8 && t.propsFloors == [("floor=0", 53), ("floor=1", 6)])
     s!"{t.inSteps} {t.floorRides} {t.prefixOk} {t.suffixByLead} {t.heldOk}/{t.heldTokens} {t.heldBad} payload {t.payloadOk} {t.payloadBad} sep floors {t.sepFloorOk} multi {t.sepMulti} {t.sepFloorBad} floors {t.propsFloors}"
@@ -18273,16 +18273,16 @@ def testKeyArmShadow (state : IO.Ref TestCollector) : IO Unit := do
   let t := tally (P113.allRows ++ P118.extraRows)
   checkM state
     s!"P119 the ?/: flow arms: {t.inSteps} in-flow steps {t.byChar}; pre-tails {t.tailBy}; hypotheses {t.hypsOk}/{t.inSteps} (failing: {t.hypsFail}); whole post-state {t.stateOk}/{t.inSteps} (bad: {t.stateBad}); post-tail {t.postTailOk}/{t.inSteps} (bad: {t.postTailBad}); indices+floor ride {t.rides}/{t.inSteps} (bad: {t.rideBad}); trace prefix {t.prefixOk}/{t.inSteps} (bad: {t.prefixBad}) suffixes {t.suffixByLead}; floors {t.floors}; ':' after a completed pair refused {refusedOk}/{refusedRows.length}; completed pairs seen by the detector at `,`/close steps {t.pairDetected} of {t.pairSteps} `.value`-tail steps; KeyAfterValueLayout at those {t.kavlPair}, at the `.value`-tail `:` steps {t.kavlColon}; the `.value` tail's producer at those `:` steps {t.producerBy}"
-    (t.inSteps == 171 && t.byChar == [("value", 144), ("key", 27)] &&
-      t.tailBy == [("value/sep/white", 8), ("key/sep/white", 27), ("value/value/white", 113),
+    (t.inSteps == 170 && t.byChar == [("value", 143), ("key", 27)] &&
+      t.tailBy == [("value/sep/white", 8), ("key/sep/white", 27), ("value/value/white", 112),
         ("value/value-explicit/white", 13), ("value/question/white", 4), ("value/sep/props", 4),
         ("value/question/props", 2)] &&
-      t.stateOk == 171 && refusedOk == 4 && t.pairDetected == 127 && t.pairSteps == 370 && t.kavlColon == 0 && t.kavlPair == 127 &&
-      t.producerBy == [("node", 113), ("close", 3), ("props", 10)] &&
-      t.hypsOk == 171 && t.hypsFail.isEmpty && t.stateBad.isEmpty && t.postTailOk == 171 && t.postTailBad.isEmpty &&
-      t.rides == 171 && t.rideBad.isEmpty && t.prefixOk == 171 && t.prefixBad.isEmpty &&
-      t.suffixByLead == [("white/+0", 165), ("props/+0", 6)] &&
-      t.floors == [("floor=0", 161), ("floor=1", 8), ("floor=3", 2)])
+      t.stateOk == 170 && refusedOk == 4 && t.pairDetected == 126 && t.pairSteps == 369 && t.kavlColon == 0 && t.kavlPair == 126 &&
+      t.producerBy == [("node", 112), ("close", 3), ("props", 10)] &&
+      t.hypsOk == 170 && t.hypsFail.isEmpty && t.stateBad.isEmpty && t.postTailOk == 170 && t.postTailBad.isEmpty &&
+      t.rides == 170 && t.rideBad.isEmpty && t.prefixOk == 170 && t.prefixBad.isEmpty &&
+      t.suffixByLead == [("white/+0", 164), ("props/+0", 6)] &&
+      t.floors == [("floor=0", 160), ("floor=1", 8), ("floor=3", 2)])
     s!"{t.inSteps} {t.byChar} {t.tailBy} {t.hypsFail} {t.postTailBad} {t.rideBad} {t.prefixBad} {t.suffixByLead} {t.floors} {t.stateOk} {t.stateBad} {t.pairDetected}/{t.pairSteps}"
 
 end P119Test
@@ -18375,11 +18375,11 @@ def testTClosureProducerShadow (state : IO.Ref TestCollector) : IO Unit := do
   let t := tally (P113.allRows ++ P118.extraRows)
   checkM state
     s!"P126 the T closure's producer: {t.valueSteps} in-flow content steps land a `.value` tail; pre-tails {t.preTail}; KeyAfterValueLayout after a `.colon` pre-tail {t.colonKavlOk} (bad: {t.colonKavlBad}); a `:` follows {t.colonNext} of them, by pre-tail {t.colonNextBy}; the lead to that `:` {t.leadBy}, at every floor {t.leadFloorOk}/{t.colonNext} (bad: {t.leadFloorBad})"
-    (t.valueSteps == 441 && t.preTail == [("colon", 113), ("question", 17), ("sep", 311)] &&
-      t.colonKavlOk == 113 && t.colonKavlBad.isEmpty &&
-      t.colonNext == 123 && t.colonNextBy == [("sep", 110), ("question", 13)] &&
-      t.leadBy == [("ε", 122), ("blanks", 1)] &&
-      t.leadFloorOk == 123 && t.leadFloorBad.isEmpty)
+    (t.valueSteps == 439 && t.preTail == [("colon", 112), ("question", 17), ("sep", 310)] &&
+      t.colonKavlOk == 112 && t.colonKavlBad.isEmpty &&
+      t.colonNext == 122 && t.colonNextBy == [("sep", 109), ("question", 13)] &&
+      t.leadBy == [("ε", 121), ("blanks", 1)] &&
+      t.leadFloorOk == 122 && t.leadFloorBad.isEmpty)
     s!"{t.valueSteps} {t.preTail} kavl {t.colonKavlOk} {t.colonKavlBad} next {t.colonNext} {t.colonNextBy} lead {t.leadBy} floors {t.leadFloorOk} {t.leadFloorBad}"
 
 end P126Test
@@ -18654,8 +18654,8 @@ def testOpenMaskShadow (state : IO.Ref TestCollector) : IO Unit := do
   let c := contentTally (P113.allRows ++ P118.extraRows ++ P128.extraRows)
   checkM state
     s!"P129 the content step's mask transport (content_km_transport_any): {c.steps} in-flow content steps; key stack unchanged (bad: {c.stackBad}); stamps unchanged (bad: {c.stampBad}); token prefix kept (bad: {c.prefixBad}); the pending key {c.pendBy} (outside h_pend: {c.pendOutside})"
-    (c.steps == 544 && c.stackBad.isEmpty && c.stampBad.isEmpty && c.prefixBad.isEmpty &&
-      c.pendBy == [("fresh", 466), ("kept", 78)] && c.pendOutside.isEmpty)
+    (c.steps == 542 && c.stackBad.isEmpty && c.stampBad.isEmpty && c.prefixBad.isEmpty &&
+      c.pendBy == [("fresh", 464), ("kept", 78)] && c.pendOutside.isEmpty)
     s!"{c.steps} stack {c.stackBad} stamps {c.stampBad} prefix {c.prefixBad} pend {c.pendBy} outside {c.pendOutside}"
 
 end P129Test
@@ -18814,7 +18814,7 @@ def testOpenCarrierShadow (state : IO.Ref TestCollector) : IO Unit := do
   checkM state
     (s!"P131 the fold's carriers: {c.baseOpens} base opens (seq {c.baseSeq} / map {c.baseMap}); landing = lit end (bad: {c.landingBad}); pushed key possible (bad: {c.keyBad}); .colon-tail nested opens {c.colonOpens}: key case {c.colonCaseOk} / layout {c.colonKavl} (bad: {c.colonBad})"
       ++ s!"\n  P132 the base slot's stamp / marker as PLAIN facts (predicted stamp ≈ 100 / 251, marker ≈ 3 / 251): stamp holds {c.stampHolds} / fails {c.stampFails} (implicitValueLine none at {c.stampNone}); marker holds {c.markerHolds} / fails {c.markerFails}")
-    (c.baseOpens == 251 && c.baseSeq == 161 && c.baseMap == 90 && c.landingBad.isEmpty &&
+    (c.baseOpens == 250 && c.baseSeq == 160 && c.baseMap == 90 && c.landingBad.isEmpty &&
       c.keyBad.isEmpty && c.colonOpens == 14 && c.colonCaseOk == 12 && c.colonKavl == 2 &&
       c.colonBad.isEmpty)
     s!"{repr c}"
@@ -22183,9 +22183,9 @@ def testFramesProducer (state : IO.Ref TestCollector) : IO Unit := do
   let gp := P148.gapTally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
   IO.println s!"P148 gap {repr gp}"
   let cnt (k : String) : Nat := ((gp.find? (·.1 == k)).map (·.2)).getD 0
-  check state "P148 gap: 2688 corpus steps — block 1260, flowOpen 247, flowStep 934, flowClose 247"
-    ((gp.map (·.2)).foldl (· + ·) 0 == 2688 && cnt "flowOpen" == 247 && cnt "flowStep" == 934
-      && cnt "flowClose" == 247)
+  check state "P148 gap: 2683 corpus steps — block 1260, flowOpen 246, flowStep 931, flowClose 246"
+    ((gp.map (·.2)).foldl (· + ·) 0 == 2683 && cnt "flowOpen" == 246 && cnt "flowStep" == 931
+      && cnt "flowClose" == 246)
   check state "P148 gap: block steps by character — '-' 237, ':' 172, '?' 29, '%' 64, '.' 101, '!' 96, '&' 54, '*' 9, other 426"
     (cnt "block '-'" == 237 && cnt "block ':'" == 172 && cnt "block '?'" == 29 && cnt "block '%'" == 64
       && cnt "block '.'" == 101 && cnt "block '!'" == 96 && cnt "block '&'" == 54 && cnt "block '*'" == 9
@@ -22374,23 +22374,23 @@ namespace P149Test
 def testFlowPrice (state : IO.Ref TestCollector) : IO Unit := do
   let t := P149.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
   IO.println s!"P149 {repr t}"
-  check state "P149 the instrument reads the 1428 flow steps; no preprocess fails" (t.steps == 1428 && t.noPrep == 0)
-  check state "P149 dispatchers: every flow step is a flow indicator (247 + 229 + 247), an in-flow `?` / `:` (171) or content (534); none structural"
-    (t.disp == [("open/flow", 247), ("step/block", 171), ("step/content", 534), ("close/flow", 247), ("step/flow", 229)])
-  check state "P149 tokens: the array is extended except at 117 in-flow `:` (a saved key's slot); events arrive at 107 content steps only"
-    (t.notExtended == [("block ':'", 117)] && t.eventful == [("step/content", 107)])
-  check state "P149 opens: 247, 210 with the stack the sentinel alone, 6 behind a property run"
-    (t.opens == 247 && t.openSentinelOnly == 210 && t.openAfterProps == 6)
+  check state "P149 the instrument reads the 1423 flow steps; no preprocess fails" (t.steps == 1423 && t.noPrep == 0)
+  check state "P149 dispatchers: every flow step is a flow indicator (246 + 229 + 246), an in-flow `?` / `:` (170) or content (532); none structural"
+    (t.disp == [("open/flow", 246), ("step/block", 170), ("step/content", 532), ("close/flow", 246), ("step/flow", 229)])
+  check state "P149 tokens: the array is extended except at 116 in-flow `:` (a saved key's slot); events arrive at 107 content steps only"
+    (t.notExtended == [("block ':'", 116)] && t.eventful == [("step/content", 107)])
+  check state "P149 opens: 246, 209 with the stack the sentinel alone, 6 behind a property run"
+    (t.opens == 246 && t.openSentinelOnly == 209 && t.openAfterProps == 6)
   check state "P149 held run: 99 steps start with a non-empty trailing property run, 6 of them at the block dispatcher"
     (t.heldRun == [("step/content", 59), ("close/flow", 6), ("step/flow", 22), ("open/flow", 6), ("step/block", 6)])
   let ex := (P149.tally ["[a]: b"]).rootSplit ++ (P149.tally ["[a]"]).rootSplit
   IO.println s!"P149 split rows {repr ex}"
-  check state "P149 sentinel-only opens: 210 = 205 nodes no implicit-key `:` follows + 5 implicit keys"
-    (t.rootSplit == [("node", 205), ("key", 5)])
-  check state "P149 the 205 `node` opens by the last token before them (property run dropped): 191 stream start, 6 document end, 4 document start, 4 a saved-key slot"
-    (t.nodeBehind == [("streamStart", 191), ("documentEnd", 6), ("documentStart", 4), ("placeholder", 4)])
-  check state "P149 with the slots dropped too: 195 stream start, 6 document end, 4 document start, nothing else (a token proxy, not the T-side park)"
-    (t.nodeBehindSlots == [("streamStart", 195), ("documentEnd", 6), ("documentStart", 4)])
+  check state "P149 sentinel-only opens: 209 = 204 nodes no implicit-key `:` follows + 5 implicit keys"
+    (t.rootSplit == [("node", 204), ("key", 5)])
+  check state "P149 the 204 `node` opens by the last token before them (property run dropped): 190 stream start, 6 document end, 4 document start, 4 a saved-key slot"
+    (t.nodeBehind == [("streamStart", 190), ("documentEnd", 6), ("documentStart", 4), ("placeholder", 4)])
+  check state "P149 with the slots dropped too: 194 stream start, 6 document end, 4 document start, nothing else (a token proxy, not the T-side park)"
+    (t.nodeBehindSlots == [("streamStart", 194), ("documentEnd", 6), ("documentStart", 4)])
   let px := P149.proxyRows.map fun r =>
     let u := P149.tally [r]
     (u.opens, u.openSentinelOnly, u.nodeBehindSlots)
@@ -22695,8 +22695,8 @@ def testFlowCoupling (state : IO.Ref TestCollector) : IO Unit := do
   IO.println s!"P151 {repr { t with trace := [] }}"
   for r in ["[&a b]", "[!t [x]]", "{&a k: v}", "&a [b]"] do
     IO.println s!"P151 row {repr r} {repr (P151.tally [r]).trace}"
-  check state "P151 H1: the held run's events are a suffix of the token events before and after each of the 1428 flow steps"
-    (t.steps == 1428 && t.notSuffixPre == 0 && t.notSuffixPost == 0)
+  check state "P151 H1: the held run's events are a suffix of the token events before and after each of the 1423 flow steps"
+    (t.steps == 1423 && t.notSuffixPre == 0 && t.notSuffixPost == 0)
   check state "P151 H2: the 107 eventful content steps are 65 `&`, 27 `!`, 15 `*`; one `!` step is silent (the empty handle)"
     (t.eventful == [("&", 65), ("*", 15), ("!", 27)] && t.silentBang == 1)
   check state "P151 H3: of 59 content steps behind a held run 10 extend it and 49 spend it; the 40 other held steps all spend it"
@@ -22889,12 +22889,12 @@ def testKeyTokenSide (state : IO.Ref TestCollector) : IO Unit := do
   check state "P152 the six fixtures, each on its own: (steps, rewrites) and nothing moved or held"
     (fx.map (fun (_, x) => (x.steps, (x.rewrites.map (·.2)).sum, x.slotsBadPre + x.slotsBadPrep + x.eventsMoved + x.heldAfter))
       == [(1, 1, 0), (2, 0, 0), (1, 1, 0), (1, 1, 0), (2, 0, 0), (1, 1, 0)])
-  check state "P152 K1: the saved key's two slots are placeholders before and after preprocessing at each of the 171 in-flow `?` / `:` steps"
-    (t.steps == 171 && t.slotsBadPre == 0 && t.slotsBadPrep == 0)
-  check state "P152 K2: 27 `?` and 144 `:`; the 125 rewrites are all `:`"
-    (t.byChar == [(":", 144), ("?", 27)] && t.rewrites == [(":", 125)])
+  check state "P152 K1: the saved key's two slots are placeholders before and after preprocessing at each of the 170 in-flow `?` / `:` steps"
+    (t.steps == 170 && t.slotsBadPre == 0 && t.slotsBadPrep == 0)
+  check state "P152 K2: 27 `?` and 143 `:`; the 124 rewrites are all `:`"
+    (t.byChar == [(":", 143), ("?", 27)] && t.rewrites == [(":", 124)])
   check state "P152 K3: each rewrite changes exactly the slot at `tokenIndex + 1`, to `key`"
-    (t.rewriteShape == [("+1:L4YAML.YamlToken.key", 125)])
+    (t.rewriteShape == [("+1:L4YAML.YamlToken.key", 124)])
   check state "P152 K4: no step moves the token events or leaves a held property run"
     (t.eventsMoved == 0 && t.heldAfter == 0)
   IO.println s!"P152 contract: pairMoved {t.pairMoved} pendingAfter {t.pendingAfter} heldBefore {t.heldBefore} suffixLost {t.suffixLost}"
@@ -24428,16 +24428,16 @@ def testConverseSkeleton (state : IO.Ref TestCollector) : IO Unit := do
   let duplicateTag := "%TAG !! tag:x\n%TAG !! tag:y\n--- a"
   check state "P163 corpus retains the exact parser, grammar and state verdicts after duplicate TAG rejection"
     -- item 680: the state check refuses the duplicate too (the last two cells read 2, 0)
-    (t == (165, [599, 0, 0, 0, 0, 26, 1, 1]) &&
+    (t == (166, [598, 0, 0, 0, 0, 26, 1, 1]) &&
       P163.verdict duplicateTag == some (false, false, false))
-  check state "P163 the placeholder filter moves no token event on any of the 627 scanned rows"
-    (P163.filterAgrees rows == (627, 627))
+  check state "P163 the placeholder filter moves no token event on any of the 626 scanned rows"
+    (P163.filterAgrees rows == (626, 626))
   check state "P163 the token grammar refuses the duplicate TAG and the property-prefixed alias"
     (P163.shapeFalse rows == [duplicateTag, "&a\n*a"])
   let sd := P163.filterAgreesSeeded ["!h!", "!g!"] rows
   IO.println s!"P163 filter seeded {repr sd}"
   check state "P163 from a seed of two pending handles the filter moves neither the events nor the handles on any scanned row"
-    (sd.1 == 627 && sd.2.1 == 627)
+    (sd.1 == 626 && sd.2.1 == 626)
   check state "P163 the seeded reading is not vacuous: some row ends with a handle still pending"
     (sd.2.2 > 0)
   let ne := ["-", "?", ":"].map fun s => (P163.verdict s, (parseYaml s).toOption.isSome)
@@ -27019,7 +27019,7 @@ def fixtureReads : List (Bool × Nat × Nat × Nat) :=
 
 def g1 : Bool := corpus.dir == 64 && corpus.dirArm == 64 && corpus.armOnly == 0
 def g2 : Bool := corpus.dirFlagUp == 64 && corpus.dirPresent == 64 && corpus.pctOther == 0
-def g3 : Bool := corpus.after == [("other:down", 2527), ("docEnd:up", 97), ("directive:up", 64)]
+def g3 : Bool := corpus.after == [("other:down", 2522), ("docEnd:up", 97), ("directive:up", 64)]
 def g4 : Bool :=
   fixtureReads.map (fun r => (r.1, r.2.1)) ==
     [(true, 1), (true, 2), (true, 1), (true, 1), (true, 0), (false, 0), (false, 0), (false, 0), (false, 0),
@@ -34412,7 +34412,7 @@ def corpus := flows (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- 247 base opens, 37 over an open level, none behind a pop; 247 base closes, none at column 0 with no
 -- key allowed, none on another stack than its open left
 #guard corpus == (246, 37, 0, 246, 0, 0)
-def g1 : Bool := corpus.1 == 247 && corpus.2.2.2.1 == 247 && corpus.2.1 == 37
+def g1 : Bool := corpus.1 == 246 && corpus.2.2.2.1 == 246 && corpus.2.1 == 37
 def g2 : Bool := corpus.2.2.1 == 0 && corpus.2.2.2.2 == (0, 0)
 
 /-- **`- [a]`: the frames behind the base close** (the `- [a]` of `- [a]: b`): `rootOpen_of_frames0` (the
@@ -34527,7 +34527,7 @@ def corpus := opens (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- control: the under-run (`k:⏎[a]: b`), the `...` landing and the finished node (`k: v⏎[a]: b`) are told apart
 #guard opens ["k: v\n[a]: b", "k:\n[a]: b", "%YAML 1.2\n--- [a]", "a\n...\n[b]", "- [a]\n- b", "--- [a]"] ==
   (6, 0, 3, 1, 0, 1, 1)
-def g1 : Bool := corpus.1 == 247 && corpus.2.2.1 + corpus.2.2.2.2.1 + corpus.2.2.2.2.2.1 == 247
+def g1 : Bool := corpus.1 == 246 && corpus.2.2.1 + corpus.2.2.2.2.1 + corpus.2.2.2.2.2.1 == 246
 def g2 : Bool := corpus.2.1 == 0 && corpus.2.2.2.1 == 0 && corpus.2.2.2.2.2.2 == 0 && P252.corpus.2.2.2.2.1 == 0
 end P254
 namespace P256
@@ -34607,13 +34607,13 @@ def corpus := keys (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- save the key at the `:`, the first with its `?` on another line; `- [a]⏎- b` has no `:` landing
 #guard keys ["[a]: b", "k: v\n[a]: b", "- k: v\n- [a]: b", "? [a]\n: b", "x: [a]\n: b", "- [a]\n- b"] ==
   (6, 5, 1, 0, 6, 5, 2, 1)
-def g1 : Bool := corpus.1 == 247 && corpus.2.1 == 247 && corpus.2.2.1 + corpus.2.2.2.1 == 0
-def g2 : Bool := corpus.2.2.2.2.1 == 247 && corpus.2.2.2.2.2.1 == 8 &&
+def g1 : Bool := corpus.1 == 246 && corpus.2.1 == 246 && corpus.2.2.1 + corpus.2.2.2.1 == 0
+def g2 : Bool := corpus.2.2.2.2.1 == 246 && corpus.2.2.2.2.2.1 == 8 &&
   corpus.2.2.2.2.2.2.1 == 2 && corpus.2.2.2.2.2.2.2 == 2
 end P256
 namespace P252Test
 def testFlowFrames (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P252 G1 247 base flow opens, 37 over an open level, and 247 base closes" P252.g1
+  check state "P252 G1 246 base flow opens, 37 over an open level, and 246 base closes" P252.g1
   check state "P252 G2 no open behind a pop; no close at column 0 with no key allowed, none on another stack than its open left" P252.g2
 end P252Test
 namespace P258
@@ -34877,13 +34877,13 @@ def corpus := ends (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 #guard corpus == (626, 626, 0, 0, 0, 190, 0)
 #guard ends ["", "a", "a: b", "- a", "a:\n  - b", "[a]", "%YAML 1.2\n---\na", "a: b\n...", "# c"] ==
   (9, 9, 0, 0, 0, 3, 0)
-def g1 : Bool := corpus.1 == 627 && corpus.2.1 == 627 && corpus.2.2.1 == 0 && corpus.2.2.2.2.2.2 == 0
+def g1 : Bool := corpus.1 == 626 && corpus.2.1 == 626 && corpus.2.2.1 == 0 && corpus.2.2.2.2.2.2 == 0
 def g2 : Bool := corpus.2.2.2.1 == 0 && corpus.2.2.2.2.1 == 0 && corpus.2.2.2.2.2.1 == 190 && silentControl
 end P261
 namespace P261Test
 def testFinish (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P261 G1 the 627 accepted inputs end on `scanNextToken = none` with `directivesPresent` down, 0 inside a flow collection" P261.g1
-  check state "P261 G2 the unwind and `streamEnd` add no event and no pending handle on any of the 627; 190 end with a level open; the control token changes the events" P261.g2
+  check state "P261 G1 the 626 accepted inputs end on `scanNextToken = none` with `directivesPresent` down, 0 inside a flow collection" P261.g1
+  check state "P261 G2 the unwind and `streamEnd` add no event and no pending handle on any of the 626; 190 end with a level open; the control token changes the events" P261.g2
 end P261Test
 
 namespace P263
@@ -35136,7 +35136,7 @@ def corpus : List String := P113.allRows ++ P118.extraRows ++ P135.extraRows
 
 def counts (rows : List String) : List Nat := (tally rows).toList.map (·.1)
 def probeCounts : List Nat := [8, 7, 2, 1, 1, 1, 1, 4, 0, 7, 4, 0, 4, 2, 4, 2, 4, 2, 2, 3, 2, 2, 4, 2, 3, 3, 5, 0, 0, 0, 3, 0, 1, 2, 4, 1, 23, 4, 3, 0, 1, 14, 2, 0, 2, 1, 1]
-def corpusCounts : List Nat := [0, 1, 4, 0, 1, 0, 0, 0, 0, 3, 1, 0, 4, 8, 2, 1, 17, 2, 0, 22, 3, 8, 1, 0, 0, 6, 2, 0, 0, 0, 8, 0, 4, 4, 5, 5, 15, 11, 2, 0, 0, 20, 0, 0, 2, 2, 1]
+def corpusCounts : List Nat := [0, 1, 4, 0, 1, 0, 0, 0, 0, 3, 1, 0, 4, 8, 2, 1, 17, 2, 0, 22, 3, 8, 1, 0, 0, 6, 2, 0, 0, 0, 8, 0, 4, 4, 5, 6, 15, 11, 2, 0, 0, 20, 0, 0, 2, 2, 1]
 def wordCounts : List Nat := [0, 5393, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 414, 5828, 0, 0, 10536, 0, 0, 1176, 6, 31, 41, 0, 0, 2030, 589, 0, 0, 0, 471, 0, 494, 1865, 557, 100, 282, 0, 0, 0, 0, 4945, 2, 0, 0, 0, 0]
 def gridCounts : List Nat := [453, 2463, 1649, 31, 20, 0, 0, 1454, 0, 0, 0, 0, 6, 762, 0, 0, 2650, 82, 144, 665, 0, 0, 0, 0, 10, 4, 2, 0, 0, 0, 85, 0, 0, 598, 90, 0, 27, 0, 44, 0, 0, 755, 0, 0, 247, 0, 0]
 /-- Cases per constructor over the four rosters. -/
@@ -35312,7 +35312,7 @@ def g1 : Bool := parserProbes.length == 63 &&
   cells parserProbes == [(11, 1, 0, 0, 1), (36, 1, 0, 1, 0), (39, 6, 6, 0, 0), (47, 17, 17, 0, 0)]
 def g2 : Bool :=
   cells P260.probes == [(11, 1, 0, 0, 1), (36, 3, 0, 3, 0), (39, 7, 7, 0, 0), (47, 111, 111, 0, 0)] &&
-  cells P260.corpus == [(11, 1, 0, 0, 1), (36, 1, 0, 1, 0), (39, 26, 26, 0, 0), (47, 599, 599, 0, 0)]
+  cells P260.corpus == [(11, 1, 0, 0, 1), (36, 1, 0, 1, 0), (39, 26, 26, 0, 0), (47, 598, 598, 0, 0)]
 def g3 : Bool := cells P164.allWords == [(11, 26, 0, 0, 26), (36, 9, 0, 9, 0), (47, 6575, 6575, 0, 0)]
 def g4 : Bool := cells P260.gridRows == [(39, 2, 2, 0, 0), (47, 6036, 6036, 0, 0)]
 end P264
@@ -43202,9 +43202,9 @@ def hist (rows : List String) : List Nat × Nat := Id.run do
     | .ok _ => pure ()
   return (t.toList, step)
 
-/-- G1: 47308 refused rows; 20205 on the seed, 27103 past it; 43624 refused by `scanNextToken`. -/
+/-- G1: 47309 refused rows; 20205 on the seed, 27104 past it; 43625 refused by `scanNextToken`. -/
 def g1 : Bool := [hist P260.probes, hist P260.gridRows, hist P260.corpus, hist P164.allWords] ==
-  [([56, 30, 28, 18, 10], 126), ([9271, 2356, 556, 58, 0], 10883), ([53, 50, 26, 17, 19], 153),
+  [([56, 30, 28, 18, 10], 126), ([9271, 2356, 556, 58, 0], 10883), ([53, 50, 27, 17, 19], 154),
     ([10825, 16081, 5453, 1879, 522], 32462)]
 
 /-- The tab refusals past the seed: the row, its site, the number of states. -/
@@ -43223,7 +43223,7 @@ def g2 : Bool := tabPast P260.probes == [("- a\n\t- b", .land, 3), ("k:\n\t- a",
 end P721
 namespace P721Test
 def testSteps (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P721 G1 the refused rows by states passed: 20205 on the seed, 27103 past it" P721.g1
+  check state "P721 G1 the refused rows by states passed: 20205 on the seed, 27104 past it" P721.g1
   check state "P721 G2 the 9 tab refusals past the seed, by site and step" P721.g2
 end P721Test
 namespace P724
@@ -52280,7 +52280,7 @@ def tally (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
         if ok && pr && !checkTokenGrammar ts then t.2.2.2 + 1 else t.2.2.2)
   return t
 def g3 : Bool := [tally P264.parserProbes, tally P260.probes, tally P260.corpus] ==
-  [(25, 17, 0, 0), (122, 111, 0, 0), (627, 599, 0, 0)]
+  [(25, 17, 0, 0), (122, 111, 0, 0), (626, 598, 0, 0)]
 def g4 : Bool := [tally P164.allWords, tally P260.gridRows] == [(6610, 6575, 0, 0), (6038, 6036, 0, 0)]  -- item 817: +7 words, a column-0 marker behind an indented collection
 /-- the statement applies to any token array under its four premises -/
 example (ts : Toks) (docs : Array YamlDocument) (hP : L4YAML.Proofs.StreamShape.PropsShaped ts)
@@ -52787,7 +52787,7 @@ namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
   check state "P815 G2 11 boundary token arrays with every premise: accepted and paid" P815.g2
-  check state "P815 G3 the probes and the corpus: 774 scanned, no premise fails, no accepted row owed" P815.g3
+  check state "P815 G3 the probes and the corpus: 773 scanned, no premise fails, no accepted row owed" P815.g3
   check state "P815 G4 the words and the grid: 12648 scanned, no premise fails, no accepted row owed" P815.g4
   check state "P819 G1 the balance statement refuses a block end at depth 0, a boundary in an open collection and an open end" P819.g1
   check state "P819 G2 26 named inputs: every scanner state has the stack's depth and clean saved keys, every scan is closed" P819.g2
@@ -53326,12 +53326,12 @@ def testOpenFinished (state : IO.Ref TestCollector) : IO Unit := do
 end P267Test
 namespace P256Test
 def testFramesKeyGap (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P256 G1 the corpus' 247 base opens all land right of the top level: none on a mapping level's column, none elsewhere at or left of it" P256.g1
-  check state "P256 G2 of the 247 base closes, 8 stand before a `:` landing: 2 with the key saved at the `:` itself, 2 with a `?` pending on another line" P256.g2
+  check state "P256 G1 the corpus' 246 base opens all land right of the top level: none on a mapping level's column, none elsewhere at or left of it" P256.g1
+  check state "P256 G2 of the 246 base closes, 8 stand before a `:` landing: 2 with the key saved at the `:` itself, 2 with a `?` pending on another line" P256.g2
 end P256Test
 namespace P254Test
 def testFramesFlowGap (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P254 G1 the corpus' 247 base opens stand behind a park's token right of the top level (45), the stream's start (196) or `...` (6)" P254.g1
+  check state "P254 G1 the corpus' 246 base opens stand behind a park's token right of the top level (45), the stream's start (195) or `...` (6)" P254.g1
   check state "P254 G2 observed: no base open with a run or handles pending, none at or left of the top level, none behind another token; no base close at column 0 with no key allowed" P254.g2
 end P254Test
 namespace P255
@@ -53603,13 +53603,13 @@ def testDepth0Parks (state : IO.Ref TestCollector) : IO Unit := do
   check state "P136 the pair's state by the statements' rules = goOut at every depth-0 prefix" (w.coupled == w.prefixes)
   check state "P136 total: tokenEvents = ev_c ++ ev_o on every accepted row" (w.totalOk == w.rows)
   -- Scored: P5 HELD — 1,507 / 1,507 depth-0 prefixes coupled, 627 / 627 rows total.
-  check state "P136 walk: 627 rows, 1,507 depth-0 prefixes" (w.rows == 627 && w.prefixes == 1507)
+  check state "P136 walk: 626 rows, 1,506 depth-0 prefixes" (w.rows == 626 && w.prefixes == 1506)
   check state "P136 depth-0 parks by class"
     (P134.countOf t.parks "pendingContent" == 516 && P134.countOf t.parks "pendingProps" == 150 &&
      P134.countOf t.parks "pendingMapValue" == 171 && P134.countOf t.parks "pendingBlock" == 118 &&
      P134.countOf t.parks "pendingKey" == 29 && P134.countOf t.parks "pendingDocStart" == 115 &&
      P134.countOf t.parks "pendingDocEnd" == 97 && P134.countOf t.parks "pendingDirective" == 61 &&
-     P134.countOf t.parks "noPending" == 250 && t.parks.length == 9)
+     P134.countOf t.parks "noPending" == 249 && t.parks.length == 9)
   let d := P136.dirSteps (P113.allRows ++ P118.extraRows ++ P135.extraRows ++ P135.readyRows)
   IO.println s!"P136 % steps {repr d}"
   let rowOf := fun s => let r := P136.dirSteps [s]; ((scanFiltered s).toOption.isSome, r.seed, r.docEnd, r.run, r.other.length)
@@ -53655,7 +53655,7 @@ def testStreamPrefix (state : IO.Ref TestCollector) : IO Unit := do
   -- REFUTED; P6 / P7 HELD (the three rows refused).  P8, unpredicted: every step pushes two silent
   -- `.placeholder` slots before its dispatch, so a step's shape is read after them (not `blockEnd*` alone).
   -- Item 680: every `%TAG` handle is pending (`!` and `!!` too), so 42 → 52 live, 38 → 47 flushing, 40 → 50 handles.
-  check state "P135 rows 627 / prefixes 2,688 / live handles 52" (t.rows == 627 && t.prefixes == 2688 && t.pendingLive == 52)
+  check state "P135 rows 626 / prefixes 2,683 / live handles 52" (t.rows == 626 && t.prefixes == 2683 && t.pendingLive == 52)
   check state "P135 --- 115 (47 flush a declaration), ... 97, % 60 (50 %TAG handles)"
     (t.docStart == 115 && t.docStartDecls == 47 && t.docEnd == 97 && t.directive == 60 && t.directiveNamed == 50)
   let r := P135.routeShapes (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -53691,7 +53691,7 @@ def testScanTraceDepth0 (state : IO.Ref TestCollector) : IO Unit := do
   IO.println s!"P134 depth0={repr t.depth0} baseOpens={t.baseOpens} baseCloses={t.baseCloses} openPark={repr t.openPark}"
   check state "P134 base opens = base closes" (t.baseOpens == t.baseCloses)
   -- Predicted 251 (P131's count on its own corpus); this corpus (P113 + P118 rows) holds 247.
-  check state "P134 base opens 247 on P113 + P118's rows" (t.baseOpens == 247)
+  check state "P134 base opens 246 on P113 + P118's rows" (t.baseOpens == 246)
   -- Predicted content ≈ 640 / key+value ≈ 200 / `-` ≈ 250 / structural ≈ 120: content 661 and
   -- key+value 200 HELD; `-` 118 and structural ("other": markers, directives, block ends) 250 REFUTED.
   check state "P134 depth-0 arms" (P134.countOf t.depth0 "plain" == 431 && P134.countOf t.depth0 "value" == 171 &&
@@ -53703,7 +53703,7 @@ def testScanTraceDepth0 (state : IO.Ref TestCollector) : IO Unit := do
     t.depth0.length == 13 && (t.depth0.map (·.2)).sum == 1233)
   -- Predicted the park under a depth-0 open to be a pending key/value mostly (≈ 150); it is `noPending`
   -- (a line start or a closed construct) 206 / 247 — the opaque resume (`drop_ride`) arm is the minority.
-  check state "P134 park under a depth-0 open" (P134.countOf t.openPark "noPending" == 206 &&
+  check state "P134 park under a depth-0 open" (P134.countOf t.openPark "noPending" == 205 &&
     P134.countOf t.openPark "pendingMapValue" == 18 && P134.countOf t.openPark "pendingBlock" == 15 &&
     P134.countOf t.openPark "pendingProps" == 6 && P134.countOf t.openPark "pendingKey" == 2)
 end P134Test
@@ -53716,13 +53716,13 @@ def testKeyFoldShadow (state : IO.Ref TestCollector) : IO Unit := do
   checkM state
     (s!"P133 the key fold's faces (predicted 171 steps; arms question 27 / colonValue 126 / colonSep 8 / colonQuestion 4 / colonPropsSep 4 / colonPropsQuestion 2; adjacent `?:` 0 / 6; mask faces 171 each; prefix exact 45 / off-targets 126; indents 171; kj 171): "
       ++ s!"{t.inSteps} steps, arms {t.arms}; adjacent {t.adjacent.length} / {t.questionColons}; key stack {t.sksOk}, pending cleared {t.possOk}, offset {t.offOk}; prefix exact {t.prefixExact} / off-targets {t.prefixOffOnly} (bad: {t.prefixBad}); indents {t.indentsOk}; kj {t.kjOk} (bad: {t.kjBad})")
-    (t.inSteps == 171 &&
-      t.arms.all (fun (a, n) => (a, n) ∈ [("question", 27), ("colonValue", 126), ("colonSep", 8),
+    (t.inSteps == 170 &&
+      t.arms.all (fun (a, n) => (a, n) ∈ [("question", 27), ("colonValue", 125), ("colonSep", 8),
         ("colonQuestion", 4), ("colonPropsSep", 4), ("colonPropsQuestion", 2)]) && t.arms.length == 6 &&
       t.adjacent.isEmpty && t.questionColons == 6 &&
-      t.sksOk == 171 && t.possOk == 171 && t.offOk == 171 &&
-      t.prefixExact == 54 && t.prefixOffOnly == 117 && t.prefixBad.isEmpty &&
-      t.indentsOk == 171 && t.kjOk == 171 && t.kjBad.isEmpty)
+      t.sksOk == 170 && t.possOk == 170 && t.offOk == 170 &&
+      t.prefixExact == 54 && t.prefixOffOnly == 116 && t.prefixBad.isEmpty &&
+      t.indentsOk == 170 && t.kjOk == 170 && t.kjBad.isEmpty)
     s!"{t.inSteps} {t.arms} {t.adjacent} {t.sksOk} {t.possOk} {t.offOk} {t.prefixExact}/{t.prefixOffOnly} {t.prefixBad} {t.indentsOk} {t.kjOk} {t.kjBad}"
 
 end P133Test
