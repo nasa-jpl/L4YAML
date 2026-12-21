@@ -39,7 +39,9 @@ open L4YAML.CharPredicates
 /-! ## §1 Double-Quoted Scalars -/
 
 /-- [107] nb-double-char: content character inside double-quoted scalar.
-    Either a regular non-break character (not '\' or '"') or an escape sequence. -/
+    Either a regular non-break character (not '\' or '"') or an escape sequence.
+    A 4- or 8-digit escape names a Unicode scalar value (§5.7; `Grammar.hexVal`):
+    `\uD800` and `\UFFFFFFFF` have no character to be parsed into. -/
 @[yaml_spec "7.3.1" 107 "nb-double-char disjunct (nb-json - c-escape - c-double-quote)"]
 inductive SNbDoubleChar : SurfPos → SurfPos → Prop where
   | plain (c : Char) (rest : List Char) (col : Nat)
@@ -53,13 +55,15 @@ inductive SNbDoubleChar : SurfPos → SurfPos → Prop where
       SNbDoubleChar ⟨'\\' :: 'x' :: h1 :: h2 :: rest, col⟩ ⟨rest, col + 4⟩
   | hexEscape4 (rest : List Char) (col : Nat) (h1 h2 h3 h4 : Char)
       (hHex1 : isNsHexDigit h1) (hHex2 : isNsHexDigit h2)
-      (hHex3 : isNsHexDigit h3) (hHex4 : isNsHexDigit h4) :
+      (hHex3 : isNsHexDigit h3) (hHex4 : isNsHexDigit h4)
+      (hVal : (L4YAML.Grammar.hexVal [h1, h2, h3, h4]).isValidChar) :
       SNbDoubleChar ⟨'\\' :: 'u' :: h1 :: h2 :: h3 :: h4 :: rest, col⟩ ⟨rest, col + 6⟩
   | hexEscape8 (rest : List Char) (col : Nat) (h1 h2 h3 h4 h5 h6 h7 h8 : Char)
       (hHex1 : isNsHexDigit h1) (hHex2 : isNsHexDigit h2)
       (hHex3 : isNsHexDigit h3) (hHex4 : isNsHexDigit h4)
       (hHex5 : isNsHexDigit h5) (hHex6 : isNsHexDigit h6)
-      (hHex7 : isNsHexDigit h7) (hHex8 : isNsHexDigit h8) :
+      (hHex7 : isNsHexDigit h7) (hHex8 : isNsHexDigit h8)
+      (hVal : (L4YAML.Grammar.hexVal [h1, h2, h3, h4, h5, h6, h7, h8]).isValidChar) :
       SNbDoubleChar ⟨'\\' :: 'U' :: h1 :: h2 :: h3 :: h4 :: h5 :: h6 :: h7 :: h8 :: rest, col⟩
         ⟨rest, col + 10⟩
 

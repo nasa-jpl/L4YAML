@@ -462,13 +462,13 @@ lemma snbDoubleChar_cut : Tr SNbDoubleChar := by
   | .hexEscape2 rest col h1 h2 x1 x2 =>
     show SNbDoubleChar (cut t ⟨['\\', 'x', h1, h2] ++ rest, col⟩) _
     rw [cut_append (col' := col + 4) ht]; exact .hexEscape2 _ col h1 h2 x1 x2
-  | .hexEscape4 rest col h1 h2 h3 h4 x1 x2 x3 x4 =>
+  | .hexEscape4 rest col h1 h2 h3 h4 x1 x2 x3 x4 hV =>
     show SNbDoubleChar (cut t ⟨['\\', 'u', h1, h2, h3, h4] ++ rest, col⟩) _
-    rw [cut_append (col' := col + 6) ht]; exact .hexEscape4 _ col h1 h2 h3 h4 x1 x2 x3 x4
-  | .hexEscape8 rest col h1 h2 h3 h4 h5 h6 h7 h8 x1 x2 x3 x4 x5 x6 x7 x8 =>
+    rw [cut_append (col' := col + 6) ht]; exact .hexEscape4 _ col h1 h2 h3 h4 x1 x2 x3 x4 hV
+  | .hexEscape8 rest col h1 h2 h3 h4 h5 h6 h7 h8 x1 x2 x3 x4 x5 x6 x7 x8 hV =>
     show SNbDoubleChar (cut t ⟨['\\', 'U', h1, h2, h3, h4, h5, h6, h7, h8] ++ rest, col⟩) _
     rw [cut_append (col' := col + 10) ht]
-    exact .hexEscape8 _ col h1 h2 h3 h4 h5 h6 h7 h8 x1 x2 x3 x4 x5 x6 x7 x8
+    exact .hexEscape8 _ col h1 h2 h3 h4 h5 h6 h7 h8 x1 x2 x3 x4 x5 x6 x7 x8 hV
 
 lemma ssDoubleEscaped_cut {n : Nat} {t : Nat} {s m : SurfPos}
     (h : SSDoubleEscaped n s m) (ht : t ≤ m.chars.length) (hl : LineAt t s.chars) :
