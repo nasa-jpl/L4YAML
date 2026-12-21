@@ -457,8 +457,15 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `anchorHeld_of_open`, `StayProp`, `SlotStand`, `PropOpen`, `dispatchContent_prop_flags`, `propOpen_of_stayProp`,
 -- `SideOpenProp` / `SideOpenRest` for `SideOpen`, `sideOpenProp` (StreamBridge): population +23 (thm +17, def +6),
 -- unreached +23, A-campaign +23; A-orphan unchanged.
+-- 2026-12-20 (item 812): `corr_of_prefix`, `restNoOpen_of_flowClose`, `flow_dispatch_open`, `nodeRest_of_step`,
+-- `nodeRest_of_prefix`, `NodeLast.completedTail`, `open_step_parts`, `slotStand_of_nodeLast`, `SideOpenNode`,
+-- `sideOpenNode` (StreamBridge): population +11 (thm +10, def +1), unreached +11, A-campaign +11.  Five `LineOpenGuard`
+-- names left the roster for D-test-only (`RestNoOpen`, `col0_or_lineNoOpen`, `scanDocumentEnd_restNoOpen`,
+-- `dispatchContent_restNoOpen`, `restNoOpen_of_validateFlowClose`): `nodeRest_of_step` is their first caller, reached by
+-- the side's payer in `TraceSidesCensus`.  B-roster 3068 → 3063 (thm 2808 → 2804), cluster-roots 1448 → 1444,
+-- D-test-only 538 → 543.
 def expectedDeadCensus : String :=
-  "population=15491 thm=11263 def=2793 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7119 thm=5120 A-campaign=2269 A-orphan=112 C-api=1244 D-test-only=538 B-roster=3068 thm=2808 cluster-roots=1448"
+  "population=15502 thm=11273 def=2794 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7130 thm=5130 A-campaign=2280 A-orphan=112 C-api=1244 D-test-only=543 B-roster=3063 thm=2804 cluster-roots=1444"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

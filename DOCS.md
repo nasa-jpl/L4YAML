@@ -64151,3 +64151,38 @@ Then the proof.  `Raised` gains `fuelExhausted` (now `False` at seven constructo
 **Gates.**  `lake build` exit 0, 2698 jobs.  `TraceSidesCensus.expectedSides` `sides=13 paid=5 open=8` (`flowOpenProp`, `flowOpenRest` for `flowOpen`; payer `flowOpenProp_all`).  No directed pin moved.  Population pins: the dead census +23 (thm +17, def +6; unreached and A-campaign +23, A-orphan unchanged); `DispatchPrice` stepHolders +5, dispHolders +1, the content row +1 and the preprocess row +3, `ParkGapWidth` the same rows; `ProducerDerivation` corrHyp +1.  Axioms of `sideOpenProp`, `propOpen_of_stayProp`, `anchorHeld_of_flow_step`, `anchorHeld_of_open`, `flowKeyOnly_open`, `flowKeyOnly_fold_step`, `dispatchContent_prop_flags`, `finishedLast_of_stayProp`, `framesColonGap_of_sides`: the standard three and per-call-site `native_decide` axioms; no `sorryAx`.  `adversarialinstantiation` 65675 / 65675; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `run-all-tests`, `check-hygiene` (0 sorries), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.
 
 **NEXT —** `SideOpenRest`'s node half: a base open behind a node's last token (`NodeLast`) that the scanner steps into stands on a slot (`a: b⏎[c]: d`).  The landing crossed a break (a `[` on a node's line is refused or is the node's own text: read which), so the mid-stream checks passed; state what `scanNextToken_checkFlowValueIndent` and §9.2 leave of the bracket's column, instantiate it, then split `flowOpenRest` on `NodeLast` and pay it.  The under-run stays with the tabs.
+
+### Item 812 (2026-12-20)
+
+**`SideOpenRest` SPLIT by `FinishedLast`'s first case, its node part PAID for every input (`nodeRest_of_prefix`, `open_step_parts`, `slotStand_of_nodeLast`, `sideOpenNode`): the base `[` / `{` behind a node's last token stands on a slot, so it is a key only.  `trace` (`TraceAll`): `TraceSidesCensus.expectedSides` 5 of 13 → 6 of 14 paid.**
+
+**The mandate.**  Item 810's NEXT: "`SideOpenRest`'s node half: a base open behind a node's last token (`NodeLast`) that the scanner steps into stands on a slot (`a: b⏎[c]: d`).  The landing crossed a break (a `[` on a node's line is refused or is the node's own text: read which) … state what `scanNextToken_checkFlowValueIndent` and §9.2 leave of the bracket's column, instantiate it, then split `flowOpenRest` on `NodeLast` and pay it."  Followed, with one correction: the check that leaves the column is §9.2's bare-document check (`scanNextToken_checkBareDocument`), not §8.1's.  (Item 811 is another lane's.)
+
+**The reading (before any proof).**  Which refusal each shape meets, read off `scan`'s error:
+
+| input | refusal |
+|---|---|
+| `a: "b" [`, `a: [b] [`, `a: *b [c]` | `trailingContent` at the `[`: the scan that ended the node checked its line |
+| `"a"⏎[`, `[a]⏎[b]`, `- "a"⏎  [`, `a: [b]⏎  [` | `invalidBareDocument` at the `[`: a landing behind a completed node at no open level |
+| `- - a⏎ [b]: c`, `a:⏎  - b⏎ [c]: d` | `trailingContent`: the dedent to a column that is no level's |
+
+Accepted: `a: b⏎[c]: d`, `a: b #c⏎[d]: e`, `? a⏎[b]: c`, `a: |⏎ b⏎[c]: d`, `- a: b⏎  [c]: d`; each open is on a slot.  Item 810's reading over four alphabets had no open behind a finished node off both sides.
+
+**Predictions.**  P1: the same-line refusal is already a library fact about the rest of the line (`LineOpenGuard`), stated per scan; it needs a carrier on the park.  P2: the column follows from `bareDocument_refutes_landing` as it stands.  P3: `SlotFace` at the landing is `preprocess_realPrev`.  P4: no directed pin moves.
+
+**What is built (library, `StreamBridge.lean`).**
+
+- `nodeRest_of_step`: behind the step that left a node's last token at depth 0, the cursor is at a line's start or the line's rest stops off `[` / `{` (`LineNoOpen`).  By the step's kind (`step_kind`): a directive ends its line; `---`, `-` / `?` / `:` and a property leave no node's last token; `...`, a content scan and a base close each ran their own trailing check (`restNoOpen_of_flowClose` for the close).  `nodeRest_of_prefix`: the same on a scan prefix, the seed's token being no node's (`corr_of_prefix`).
+- `open_step_parts`: the base open passed `scanNextToken_checkBareDocument` at its landing, and its token stands at the landing's column.
+- `slotStand_of_nodeLast`: the landing's flag is up (a line start's, or the break's: on the node's line `nodeRest_of_prefix` refutes the bracket), so `bareDocument_refutes_landing` puts the landing on an open level; `SlotFace` holds behind a real non-property token.
+- `SideOpenNode` (`NodeLast sc → ¬ OpenOwed`) joins `TraceSides`; `SideOpenRest` narrows to `¬ FinishedLast sc`.  `sideOpenNode` pays the first with no premise.
+
+**What `SideOpenRest` owes.**  `OpenOwed`'s first disjunct is now only the under-run (`OpenUnderRun`) on no slot: the tab landings (`⇥{}`, `-⇥[`), ordered last.  No other case of the base open is open.
+
+**The walk (`Tests/AdversarialInstantiation.lean`).**  The nine refused shapes and the six accepted ones above are pinned, the accepted ones with their opens' kinds.
+
+**Predictions, scored.**  P1 REFUTED, to the good: no carrier.  A scan prefix determines its last step, so the fact is read off that step where it is needed; the park's fields did not change.  P2 HELD.  P3 HELD.  P4 HELD: five `LineOpenGuard` names leave the dead roster (shrink-only, toward).
+
+**Gates.**  `lake build` exit 0, 2698 jobs.  `TraceSidesCensus.expectedSides` `sides=14 paid=6 open=8` (`flowOpenNode` beside `flowOpenProp`, `flowOpenRest`; payer `flowOpenNode_all`).  Directed: the dead roster 3068 → 3063 (shrink-only, toward; five `LineOpenGuard` names to D-test-only 538 → 543, cluster-roots 1448 → 1444).  Population pins: the dead census +11 (thm +10, def +1; unreached and A-campaign +11, A-orphan unchanged); `DispatchPrice` stepHolders +5, dispHolders +2, the preprocess row +2, `ParkGapWidth` the same row; `ProducerDerivation` corrHyp +2.  `declaredGaps` gains 811 (another branch).  Axioms of `sideOpenNode`, `slotStand_of_nodeLast`, `open_step_parts`, `nodeRest_of_prefix`, `nodeRest_of_step`, `restNoOpen_of_flowClose`, `flow_dispatch_open`, `corr_of_prefix`, `NodeLast.completedTail`, `framesColonGap_of_sides`: the standard three and per-call-site `native_decide` axioms; no `sorryAx`.  `adversarialinstantiation` 65675 / 65675; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `run-all-tests`, `check-hygiene` (0 sorries), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.
+
+**NEXT —** `SideCloseKeyRest`: with every base open behind a finished node a key only, read which base closes of a flow key still fail the key's state (item 806's reading named the opens behind a property whose own step is `KeyOwed`: `- &a [b]: c`, `&a !t [c]: d`).  Those are `SideKey`'s first: read `SideKey`'s statement at `- &a` and `&a !t`, split it by the case that holds the property step, and pay the part item 806's `PropStepClear` already covers.  If the reading shows no accepted input left in `SideCloseKeyRest`, state that as its lemma instead.
