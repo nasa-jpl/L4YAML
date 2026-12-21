@@ -266,7 +266,7 @@ def expectedRing1 : List Name :=
 -- 2026-11-14 (item 490): total 16 → 17 with the thread; `accum_step_content_pairK` carries no park.
 -- 2026-12-03 (item 555): total 19 → 22 and threadInT 19 → 22 with the thread (`flow_fold_step` and the fold's two lemmas).
 -- 2026-12-03 (item 558): total 23 → 24 with the thread (`flow_open_step`); withPark unmoved.
-def expectedDiscriminator : String := "withPark=3 covered=0 total=41"  -- item 656: +3  -- item 654: +1, `FramesFlowGap.framesGap` calls `flowOpen_of_frames0` and `flowFrames_fold_step`  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`; item 642: +3; item 652: +2
+def expectedDiscriminator : String := "withPark=3 covered=0 total=43"  -- item 656: +3  -- item 654: +1, `FramesFlowGap.framesGap` calls `flowOpen_of_frames0` and `flowFrames_fold_step`  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`; item 642: +3; item 652: +2
 -- 2026-12-06 (item 569): total 26 → 27 and threadInT 26 → 27 with the thread (`parse_iff_grammar_of_gap`); withPark unmoved.
 
 /-- **The thread adds nothing to β.5's bill.**  Every declaration the weak
