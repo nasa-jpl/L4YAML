@@ -37400,7 +37400,7 @@ lemma noRunTab_sound {sc s_prep : ScannerState} (h : noRunTabB sc s_prep = true)
   exact hk ht
 /-- `not_keyOwed`'s premises on the park's own line behind a `-` / `?`, decided. -/
 def compactClearB (sc s_prep s' : ScannerState) (c : Char) : Bool :=
-  c != '*' && c != '|' && c != '>' && c != '&' && c != '!' && s'.line == s_prep.line &&
+  c != '*' && c != '|' && c != '>' && s'.line == s_prep.line &&
     !sc.allowDirectives && P165.entryLastB sc && decide (s_prep.line ≤ sc.line) && noRunTabB sc s_prep &&
     !P278.topB s_prep && P278.noTabB s_prep &&
     (sc.offset == 0 || !P269.finLastB sc) && (sc.col != 0 || sc.allowDirectives) &&
@@ -37417,8 +37417,11 @@ lemma compactClear_sound {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (h : compactClearB sc s_prep s' c = true) : ¬ KeyOwed sp sc s_prep s' c := by
   simp only [compactClearB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
     Bool.not_eq_true', decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, hl⟩, hd⟩, he⟩, hln⟩, hrt⟩, htop⟩, ht⟩, hf⟩, hs⟩, hr⟩, hst⟩ := h
-  exact not_keyOwed h_pre ⟨h1, h2, h3⟩ (fun hc => hc.elim (fun h => absurd h h4) (fun h => absurd h h5)) hl
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, hl⟩, hd⟩, he⟩, hln⟩, hrt⟩, htop⟩, ht⟩, hf⟩, hs⟩, hr⟩, hst⟩ := h
+  exact not_keyOwed h_pre ⟨h1, h2, h3⟩ (fun _ ⟨t', h', hp⟩ => by
+      obtain ⟨t, ht, hv⟩ := P165.entryLast_iff_B.mpr he
+      rw [ht] at h'; cases h'
+      rcases hv with hv | hv <;> rw [hv] at hp <;> cases hp) hl
     (.inr ⟨hd, P165.entryLast_iff_B.mpr he, hln, noRunTab_sound hrt, not_top_of htop⟩) (P278.noTab_sound ht)
     (.inr ⟨hf.imp id P269.not_finishedLast_of, hs, hr⟩)
     (fun h => by rw [P278.seqTop_iff.mp h] at hst; cases hst)
@@ -38763,7 +38766,8 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     obtain ⟨b, fp⟩ := flagPath_of_prefix B.2.2.1
     obtain ⟨m, hm⟩ := walk_reach h fp
     exact ((walk_step (input := input) hm B.1).2.2.1 B.2.1 h1).1.2
-  refine ⟨fun sc s' p B h0' => (blk B h0').1.1.1 p, fun sc s' p c B h0' => (blk B h0').1.1.2.1 p c,
+  refine ⟨fun sc s' p B h0' => (blk B h0').1.1.1 p, fun sc s' p c B h0' hp hg hn hcs _ => (blk B h0').1.1.2.1 p c hp hg hn hcs,
+    fun sc s' p c B h0' hp hg hn hcs _ => (blk B h0').1.1.2.1 p c hp hg hn hcs,
     fun sc s' p c B h0' => (blk B h0').1.1.2.2.1 p c, fun sc s' p B h0' => (blk B h0').1.1.2.2.2 p,
     fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
     fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
@@ -39143,13 +39147,13 @@ def rows : List String := [
 #guard rows.map (fun r => (scan r).toOption.isSome) ==
   List.replicate 11 true ++ [false, true, true, true, true, false]
 -- the first 6 and `&x 'a': b`, `&x "a": b`, `&x : b` clear; item 769: so do the two properties
--- behind a finished node at their level's column (`a: b⏎&x c: d`, `&x a: b⏎!t c: d`); on a `-` /
--- `?` / `---` park's line and behind another property it stops at the property (no key's state
--- behind it)
-#guard rows.map P287.stop == List.replicate 7 "clear" ++
+-- behind a finished node at their level's column (`a: b⏎&x c: d`, `&x a: b⏎!t c: d`); item 814: so
+-- does the property on a `-` / `?` park's line (`compactClearB` read it as owed; `not_keyOwed` never
+-- asked).  On a `---` park's line and behind another property it stops at the property (no key's
+-- state behind it)
+#guard rows.map P287.stop == List.replicate 11 "clear" ++
   ["content: a property no key's state is behind", "clear", "clear", "clear",
-   "content: a property no key's state is behind", "clear"] ++
-  List.replicate 4 "content: a property no key's state is behind"
+   "content: a property no key's state is behind", "content: a property no key's state is behind"]
 /-- **`&x a: b`**: its events are a trace, no premise (a scalar key behind a property). -/
 lemma tracePropKey (tokens : Array (Positioned YamlToken)) (h : scan "&x a: b" = .ok tokens) :
     L4YAML.Proofs.Serialization.TraceOf.TraceOf "&x a: b"
@@ -39411,6 +39415,15 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
       s := t
     | _ => fuel := 0
   return out
+-- item 814: behind a node's last token a content step lands on an open level's column: on the node's
+-- line the scan that ended it or §8.2.2's adjacency check refuses the character, across a break §9.2's
+-- bare-document check does
+#guard [("\"a\":b", "unseparatedValue"), ("[a] :b", "unseparatedValue"), ("\"a\" b", "trailingContent"),
+  ("\"a\"#b", "unexpectedChar"), ("a: \"b\"\n  c", "invalidBareDocument"), ("\"a\"\n b", "invalidBareDocument"),
+  ("[a]\n b", "invalidBareDocument"), ("- \"a\"\n  b", "invalidBareDocument")].all fun (r, e) =>
+    match scan r with | .ok _ => false | .error x => ((toString (repr x)).splitOn e).length == 2
+#guard ["a: b\nc: d", "- a\n- b", "a: |\n b\nc: d", "a: [b]\nc: d", "a: \"b\"\nc: d", "- a: b\n  c: d"].all fun r =>
+  P737.parses r && P287.clearB r
 -- item 812: behind a node's last token no `[` / `{` follows on its line (the scans that end a node
 -- check it), so the open crossed a break, and §9.2's bare-document check admits it only at an open
 -- level's column
@@ -39434,8 +39447,7 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
 #guard [("?\n: :", "colon: self-saved behind a separator"),
   ("?\n: -", "indicator -: right of the top level on a `:` park's or a property's line"),
   ("?\n: ?", "indicator ?: right of the top level on a `:` park's or a property's line"),
-  (": !\n-", "indicator -: no level of its kind at its column"),
-  ("- ! :", "content: the key's side")].all
+  (": !\n-", "indicator -: no level of its kind at its column")].all
     fun (r, l) => P737.parses r && P287.stop r == l
 -- the one stop on a string the scanner accepts and the parser refuses: the alias behind a property
 #guard (scan "&a\n*a").toOption.isSome && !P737.parses "&a\n*a" && P287.stop "&a\n*a" == "content: property or alias"
@@ -39523,8 +39535,10 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
 #guard ["&a []:", "! []:", "&a [b]: c", "a:\n  &x [b]: c"].all P287.clearB &&
   ["&a []:", "! []:", "a:\n- b\n&x [c]: d"].all (fun r =>
     (scan r).toOption.isSome && (closeKeys r).2 == (0, 0)) &&
-  ["- &a [b]: c", "? &a [b]: c", "&a !t [c]: d"].all (fun r =>
+  ["&a !t [c]: d"].all (fun r =>
     (scan r).toOption.isSome && (closeKeys r).2 == (1, 1)) &&
+  -- item 814: the property on a `-` / `?` park's line leaves the key's state
+  ["- &a [b]: c", "? &a [b]: c", "- ! :", "- &a b: c", "- - &a b: c", "? &a b\n: c"].all P287.clearB &&
   !(scan "-\t[a]: b").toOption.isSome && (closeKeys "-\t[a]: b").2 == (1, 1) &&
   ["a:\n- b\n{c: d}: e", "a:\n- b\n- c\n[d]:\n- e", "- a:\n  - b\n  [c]: d"].all (fun r =>
     (scan r).toOption.isSome && (closeKeys r).2 == (0, 0))
