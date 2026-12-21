@@ -39374,7 +39374,7 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
       s := t
     | _ => fuel := 0
   return out
--- item 825: a `:` first on its line, right of the top level, has its key saved at it
+-- item 827: a `:` first on its line, right of the top level, has its key saved at it
 #guard [":", " : a", "-\n  : a", "a:\n  : b", "\n: a", "&x\n : a", "!\n:", "|\n a\n :"].all fun r =>
   P737.parses r && P287.clearB r
 -- item 822: right of the top level under a `?` pending on another line, a `:` with no key to read

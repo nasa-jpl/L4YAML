@@ -11333,13 +11333,13 @@ line, and no key the `:` can read (saved at the `:`, none possible, or saved on 
       (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
         s_prep.simpleKey.pos.line = l)
 
-/-- `ColonOwed`'s side on a line start (item 825): right of the top level, the key not saved at the
+/-- `ColonOwed`'s side on a line start (item 827): right of the top level, the key not saved at the
 `:`, and the `:` first on a line at or behind the park's cursor. -/
 @[expose] def ColonLineSide (sc s_prep : ScannerState) : Prop :=
   s_prep.currentIndent < (s_prep.col : Int) ∧ s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧
     LineStartLanding sc s_prep
 
-/-- `ColonOwed`'s other sides (items 820, 822, 825). -/
+/-- `ColonOwed`'s other sides (items 820, 822, 827). -/
 @[expose] def ColonOwedRest (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
   ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
       (StayResidue sp_start sc s_prep ':' ∨ ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks ∨
@@ -11396,7 +11396,7 @@ lemma preprocess_fresh_of_flag {sc s_prep : ScannerState} {c : Char}
   rw [ite_eq_right (by simp [h_fl]), ite_eq_left h_al]
   rfl
 
-/-- **The block token first on its line has its key saved at it** (item 825): from a park at column 0
+/-- **The block token first on its line has its key saved at it** (item 827): from a park at column 0
 the flag is up (`h_ls`); from one off it, the walk crossed a break, which raises the flag
 (`preprocess_some_ssl_comments_anyCol`), and a white run alone reaches no line start. -/
 lemma lineStart_fresh {sc s_prep : ScannerState} {c : Char}
@@ -12894,7 +12894,7 @@ no key before it on its line. -/
     scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → BlockGate s_prep ':' →
     IndicatorStep s_prep s' ':' → ¬ ColonExplicitSide s_prep
 
-/-- No `:` step is `ColonLineSide` (item 825): the `:` first on its line has its key saved at it. -/
+/-- No `:` step is `ColonLineSide` (item 827): the `:` first on its line has its key saved at it. -/
 @[expose] def SideColonLine (input : String) : Prop :=
   ∀ sc s' s_prep, BaseStep input sc s' → s'.flowLevel = 0 →
     scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → BlockGate s_prep ':' →
@@ -14049,7 +14049,7 @@ lemma sideColonExplicit (input : String) : SideColonExplicit input := by
   · simp only [had, Bool.false_eq_true, ↓reduceIte] at h_c'
     exact colon_explicit_refused h_c' h_nf h_right hek hl hk
 
-/-- **`SideColonLine` PAID** (item 825): at no `:` step right of the top level is the `:` first on
+/-- **`SideColonLine` PAID** (item 827): at no `:` step right of the top level is the `:` first on
 its line with its key saved elsewhere. -/
 lemma sideColonLine (input : String) : SideColonLine input := by
   intro sc s' s_prep B _ h_pre _ _ ⟨_, h_off, h_l⟩
