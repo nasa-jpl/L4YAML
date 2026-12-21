@@ -76,11 +76,6 @@ lemma SNbDoubleMultiLine_prepend (s s₁ s_end : SurfPos)
     exact SNbDoubleMultiLine.multi 0 s s₁' s₂ s₃ s_end
       (GStar.cons s s₁ s₁' hchar hline) hbreak hcont
 
--- Bridge: `¬isLineBreakBool c = true → ¬isLineBreakProp c`
-lemma not_lineBreak_bool_to_prop {c : Char}
-    (h : ¬isLineBreakBool c = true) : ¬isLineBreakProp c :=
-  fun hlb => h ((isLineBreak_iff c).mpr hlb)
-
 /-! ## §1b Surface construction helpers -/
 
 -- SIndent split: SIndent (m + k) → ∃ sp_mid, SIndent m ∧ SIndent k.

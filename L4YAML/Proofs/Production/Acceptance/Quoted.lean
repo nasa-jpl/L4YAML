@@ -18,8 +18,9 @@ public import L4YAML.Proofs.Production.ScalarProduction
     The surface relations are STRICTLY wider than the scanner, so the converse
     holds only under narrowed character relations (`DQCharOk`, `SQCharOk`) and
     a trailing hypothesis.  Refuting inputs for the unnarrowed converse:
-    * (`"\x01"` / `'\x01'` refuted it until `[107]`/`[118]` gained their `[2] nb-json`
-      premise; `DQCharOk.plain` and `SQCharOk` are now the grammar's own.)
+    * `"\x01"` and `'\x01'` refuted it until `[107]` and `[118]` gained their
+      `[2] nb-json` premise; `DQCharOk.plain` and `SQCharOk.plain` now state the
+      grammar's own premises.
     * `"\uD800"`, `"\UFFFFFFFF"` — `[60]`/`[61]` constrain digits only, the
       scanner refuses non-scalar values (`unicodeOutOfRange`).
     * `"a"b` in block context — `[109]` ends at the closing quote, the scanner
