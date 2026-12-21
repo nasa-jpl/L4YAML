@@ -64766,4 +64766,32 @@ Sum: 23,064,076 inputs, 7,188,023 scanned; 39 raised 607,958 times, the check fa
 
 ### Item 840 (2026-12-21)
 
+**`ShapeAt k` RESTATED with the scan's trace as a premise (item 832's proposal); the 40 paid `shape` leaves keep their terms, `iffGap_of_leaves` takes no new assumption, no pin moves.  Nothing is paid: 11, 39 and 36 stay open.**
+
+**The mandate.**  Item 832's NEXT, first step: "restate `ShapeAt k` with the premise `∃ B BF, ScanTraceGap B BF input`".  Items 833 to 839 are reserved for other branches and absent from the base (`declaredGaps`).
+
 **Predictions (written before the build; the scratch file that inhabits the premise at one input is the only reading held).**  P1: `ShapeAt k` restated with the premise `∃ B BF, ScanTraceGap B BF input` keeps the 38 `shapeAt_of_unraised` payers' terms unchanged (each ends in `.elim` in front of the new binder), and `iffGap_of_leaves` changes in one branch only (the refused side reads the raw scan to ask `TraceAll` for the gap), with no new assumption.  P2: `IffGapCensus.expectedLeaves` reads `leaves=97 paid=47 open=50 refuted=0 scans=7/47 shape=40/49 trace=0/1`, unmoved.  P3: the premise is inhabited at a refused input whose every scanner step is a `%` line or a marker (`%TAG ! a⏎%TAG ! a⏎---`, refused with 11, three steps): `ScanTraceGap.block` owes its T side only off those two steps.  P4: no other pin moves (no library module is added or changed); the full build keeps 2737 jobs and 110 warnings.
+
+**The statement.**  Before (kept, as `ShapeAtBare k`, not a leaf):
+
+```lean
+∀ input tokens e, scanFiltered input = .ok tokens → parseStream tokens = .error e → e.ctorIdx = k →
+  ExactSurfaceLanguage input → TraceWellFormed input → TokenGrammar tokens
+```
+
+After (`ShapeAt k`, the leaf):
+
+```lean
+∀ input tokens e, scanFiltered input = .ok tokens → parseStream tokens = .error e → e.ctorIdx = k →
+  (∃ B BF, ScanTraceGap B BF input) → ExactSurfaceLanguage input → TraceWellFormed input → TokenGrammar tokens
+```
+
+`shapeAt_of_bare : ShapeAtBare k → ShapeAt k` drops the premise, one line: a leaf proved against the old statement (a sibling branch proves `duplicateAnchor`, 31, that way) pays the restated leaf by `shapeAt_of_bare`, whichever lands first.  `shapeAtBare_of_shapeAt : TraceAll → ShapeAt k → ShapeAtBare k` is the other direction, so with `trace` paid the two are one statement and the capstone's `IffGap.shape` (unchanged, in the library) is still what the leaves prove.  `shapeAt_iff_refusal`: the restated leaf is exactly "a member with well-formed traces whose scan has its trace is not refused with `k`" (`refused_not_tokenGrammar` one way, `False.elim` the other); `shapeAt_of_refusal` is its converse half and no longer takes `TraceAll`.  `iffGap_of_leaves` keeps its six arguments: on the refused side it reads the raw scan behind `scanFiltered` and asks `TraceAll` (already an argument) for the gap at the member.  `shapeAt_of_unraised`, the 38 payers through it, `shapeAt_45`, `shapeAt_46` and the accepted side (`shapeProps`, `shapeBlocks`, `shapeAccepted_of_leaves`) are untouched text.
+
+**The instances (before the census change; `Tests/AdversarialInstantiation.lean`, `P840`).**  `new_of_old`, `old_of_new` (under the trace at members), `old_iff_new`, and `both_of_unraised` (a constructor the parser does not return pays both statements by one term) on local copies of the two statements; the census repeats the last at `shape.0`.  The premise inhabited at a refused input: `gap_of_structural`, for any input whose every scanner step is the structural dispatcher's at depth 0 (a `%` line or a marker; a decidable check, `structuralOnly`), with `B` the states the scan passes and `BF` false; `gapDup` is its instance at `%TAG ! a⏎%TAG ! a⏎---` (three steps, refused with 11).  A refused input with a gap is a member (`scan_trace_of_gap`), so "the premise at a refused input that is not a member" does not exist: `dup_member` and `dup_not_wellFormed` say this one is a member whose trace is not well formed (the handle is declared twice), and `&a⏎*a` (refused with 36, no trace) has no gap (`P270.AnchorAlias.no_gap`), which is where the restated leaf holds by the new premise alone.  Boundaries by `native_decide`: the empty input, `---`, `---⏎...⏎` are structural; `[` and `!e!x` are not, so the instance does not reach 39.  On the probes, the corpus, the grid and the words no scanned row is refused with a paid leaf's constructor (a search).
+
+**Predictions, scored.**  P1 HELD: the 38 terms and the two other payers are unchanged; `iffGap_of_leaves` changed in the refused branch only.  P2 HELD.  P3 HELD (`gapDup`).  P4 HELD: 2737 jobs, 110 warnings.
+
+**Gates.**  No pin moved: `IffGapCensus.expectedLeaves` reads `leaves=97 paid=47 open=50 refuted=0 scans=7/47 shape=40/49 trace=0/1` on this build (the census's `isDefEq` of each payer's type against the restated leaf passes).  `lake build` exit 0, 2737 jobs, 110 warnings.  Axioms: `shapeAt_of_bare`, `shapeAtBare_of_shapeAt`, `shapeAt_of_unraised`, `shapeAt_0`, `shapeAt_45`, `shapeAt_46`, `iffGap_of_leaves` and the `P840` lemmas up to `gap_of_structural` the standard three; `shapeAt_iff_refusal` and `shapeAt_of_refusal` the standard three and the library's per-call-site `native_decide` axioms inherited through `refused_not_tokenGrammar`; `gapDup`, `dup_member`, `dup_not_wellFormed` one `native_decide` each of their own.  `adversarialinstantiation` 65700 / 65700.  `suiterunner` 869 passed, 0 failed, 151 skipped.  `eventscore` 347 / 358.  The eleven text gates of AGENTS.md §3 and `run-all-tests` pass.
+
+**NEXT —** The three raised leaves, each now a parser fact under the trace (`shapeAt_of_refusal`), sized in item 832: (1) `shape.11` (`duplicateTagDirective`), the stream loop's refusal against `.declareTag`'s `¬ TagHandleDeclared`, 300 to 500 lines, one item; (2) `shape.39` (`undeclaredTagHandle`), the same walk continued to `parseNodeProperties` against `TagHandleAllowed`, two items; (3) `shape.36` (`invalidBareDocument`): the state check holds at `&a⏎*a`, so the trace does not refute it; either a scanner repair or a proof that such an input has no trace, to be priced first.  A leaf that lands proved against `ShapeAtBare` is listed in `leafPayers` through `shapeAt_of_bare`.
