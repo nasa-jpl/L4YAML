@@ -485,8 +485,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-21 (item 820): `ColonKeySide`, `ColonOwedRest`, `ColonOwed.split`, `ColonKeySide.owed`, `ColonOwedRest.owed`,
 -- `currentIndent_of_levels`, `colon_keyCol`, `SideColonKeySide`, `sideColonKeySide` (StreamBridge) and its payer:
 -- population +10 (thm +7, def +3), unreached +10, A-campaign +10.
+-- 2026-12-21 (item 821): `ColonExplicitSide`, `ColonExplicitSide.owed`, `validate_explicit_refused`,
+-- `colon_explicit_refused`, `SideColonExplicit`, `sideColonExplicit` (StreamBridge) and its payer: population +7
+-- (thm +5, def +2), unreached +7, A-campaign +7.
 def expectedDeadCensus : String :=
-  "population=15887 thm=11621 def=2831 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7512 thm=5475 A-campaign=2567 A-orphan=138 C-api=1244 D-test-only=639 B-roster=3062 thm=2802 cluster-roots=1442"
+  "population=15894 thm=11626 def=2833 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7519 thm=5480 A-campaign=2574 A-orphan=138 C-api=1244 D-test-only=639 B-roster=3062 thm=2802 cluster-roots=1442"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
