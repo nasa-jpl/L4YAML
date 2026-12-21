@@ -38785,6 +38785,7 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
+    fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p B h0' hp hg hin _ h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
     fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
@@ -39463,6 +39464,43 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
       s := t
     | _ => fuel := 0
   return out
+-- item 831: a base step that stays at depth 0 and leaves the key flag down is a content step or a `%`
+-- step, and behind the `%` step `directivesPresent` is up
+def keyStayWalk (r : String) : Bool := Id.run do
+  let mut s := scanSeed r
+  let mut ok := true
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s, scanNextToken_preprocess s with
+    | .ok (some t), .ok (some (_, c)) =>
+      if s.flowLevel == 0 && t.flowLevel == 0 && !t.simpleKeyAllowed then
+        ok := ok && (P287.contentArmB s c || (c == '%' && t.directivesPresent))
+      s := t
+    | _, _ => fuel := 0
+  return ok
+#guard ((List.range 5).flatMap (P739.gen ['a', ':', ' ', '\n', '-', '.', '%', '?', '[', '&'])).all keyStayWalk
+#guard ["%YAML 1.2\n---\na: b", "%TAG ! tag:x,2000:\n--- !a b", "a\n...\n%YAML 1.2\n---\nb", "- a\n- ? b\n  : c"].all fun r =>
+  P737.parses r && keyStayWalk r
+-- item 829: `KeyLive` at every state of a scan (a key allowed or possible at depth 0, the key under
+-- the base bracket possible inside), over every string up to 4 characters of two alphabets
+def keyLiveB (s : ScannerState) : Bool :=
+  if s.flowLevel == 0 then s.simpleKeyAllowed || s.simpleKey.possible
+  else match s.simpleKeyStack[0]? with | some k => k.possible | none => false
+def keyLiveWalk (r : String) : Bool := Id.run do
+  let mut s := scanSeed r
+  let mut ok := keyLiveB s
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) => ok := ok && keyLiveB t; s := t
+    | _ => fuel := 0
+  return ok
+#guard ((List.range 5).flatMap (P739.gen ['a', ':', ' ', '\n', '[', ']', ',', '|', '&', '-'])).all keyLiveWalk
+#guard ((List.range 5).flatMap (P739.gen ['a', ':', ' ', '\n', '{', '}', '?', '"', '!', '.'])).all keyLiveWalk
+#guard ["a: [b, {c: d}]\ne: f", "- |\n a\n- b: c", "--- a\n...\n%YAML 1.2\n---\nb: c", "? [a]\n: {b: c}"].all fun r =>
+  P737.parses r && keyLiveWalk r
 -- item 827: a `:` first on its line, right of the top level, has its key saved at it
 #guard [":", " : a", "-\n  : a", "a:\n  : b", "\n: a", "&x\n : a", "!\n:", "|\n a\n :"].all fun r =>
   P737.parses r && P287.clearB r
@@ -52339,6 +52377,125 @@ example (input : String) (ts : Array (Positioned YamlToken)) (docs : Array YamlD
     (h : scanFiltered input = .ok ts) (hp : L4YAML.TokenParser.parseStream ts = .ok docs) :
     L4YAML.Proofs.TokenGrammar.TokenGrammar ts := L4YAML.Proofs.StreamShape.tokenGrammar_of_scan_accepted h hp
 end P821
+
+/-! Item 824: the parser's refusals of scanned tokens.  Three constructors are reached; none of the
+three inputs is a member with well-formed traces (`traceenum --shape-at`, a search). -/
+namespace P824
+/-- the constructor `parseStream` refuses the scan's tokens with; `none` if it accepts or the scan fails -/
+def parseIdx (i : String) : Option Nat := match scanFiltered i with
+  | .ok ts => (match parseStream ts with | .error e => some e.ctorIdx | .ok _ => none)
+  | .error _ => none
+def idxOf (e : ScanError) : Nat := e.ctorIdx
+example : parseIdx "!e!x" = some (idxOf (.undeclaredTagHandle "" 0 0)) := by native_decide
+example : parseIdx "%TAG ! a\n%TAG ! a\n---" = some (idxOf .duplicateTagDirective) := by native_decide
+example : parseIdx "&a\n*a" = some (idxOf (.invalidBareDocument 0 0)) := by native_decide
+/-- inputs the parser would refuse on their tokens are refused by the scanner first -/
+example : ["*x", "a: - b", "--- a: b", "&a &b x", "[a] b", "[a"].all (fun i => (P794.scanIdx i).isSome) = true := by
+  native_decide
+/-- the grammar check holds of the first's tokens and fails on the other two -/
+example : ["!e!x", "%TAG ! a\n%TAG ! a\n---", "&a\n*a"].map (fun i =>
+    match scanFiltered i with | .ok ts => L4YAML.Proofs.TokenGrammar.checkTokenGrammar ts | .error _ => false) =
+    [true, false, false] := by native_decide
+end P824
+/-! Item 825: the constructors `parseStream` returns.  Eight of the nine its source raises are reached
+on hand-built token arrays; `nestingDepthExceeded` is reached at fuel 0 only, not through `parseStream`. -/
+namespace P825
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+/-- the constructors the parser's source raises, by `ScanError.ctorIdx` -/
+def nine : List Nat := [28, 41, 30, 27, 11, 32, 36, 39, 31]
+def idxOf (e : ScanError) : Nat := e.ctorIdx
+/-- the nine indexes are the nine constructors named -/
+example : [idxOf (.nestingDepthExceeded 0), idxOf (.undefinedAlias "" 0 0), idxOf (.trailingContent 0 0),
+    idxOf (.expectedToken "" 0 none), idxOf .duplicateTagDirective, idxOf (.contentOnDocumentStartLine 0 0),
+    idxOf (.invalidBareDocument 0 0), idxOf (.undeclaredTagHandle "" 0 0), idxOf (.duplicateAnchor 0)] = nine := by
+  decide
+def mk (l : List YamlToken) : Array (Positioned YamlToken) := (l.map fun t => ⟨⟨0, 0, 0⟩, t, ⟨0, 0, 0⟩⟩).toArray
+/-- the constructor `parseStream` refuses a token list with; `none` if it accepts -/
+def raisedAt (l : List YamlToken) : Option Nat :=
+  match parseStream (mk l) with | .error e => some e.ctorIdx | .ok _ => none
+def a : YamlToken := .scalar "a" .plain
+/-- eight constructors, one hand-built token array each (41, 30, 27, 11, 32, 36, 39, 31) -/
+def reached : List (List YamlToken × Nat) := [
+  ([.streamStart, .alias "x", .streamEnd], 41),
+  ([.streamStart, .anchor "x", .blockSequenceStart, .blockEntry, a, .blockEnd, .streamEnd], 30),
+  ([.streamStart, .flowSequenceStart, a, .streamEnd], 27),
+  ([.streamStart, .tagDirective "!e!" "x", .tagDirective "!e!" "y", .documentStart, a, .streamEnd], 11),
+  ([.streamStart, .documentStart, .blockSequenceStart, .blockEntry, a, .blockEnd, .streamEnd], 32),
+  ([.streamStart, a, a, .streamEnd], 36),
+  ([.streamStart, .tag "!e!" "x", a, .streamEnd], 39),
+  ([.streamStart, .anchor "x", .anchor "y", a, .streamEnd], 31)]
+def g1 : Bool := reached.all fun (l, k) => raisedAt l == some k
+/-- the other sites of `expectedToken` and `trailingContent`: no `.streamStart`, an open `{`, a block
+collection on its key's line, a property left of its key, a token no document starts with -/
+def g2 : Bool :=
+  raisedAt [] == some 27 && raisedAt [a] == some 27 &&
+  raisedAt [.streamStart, .flowMappingStart, a, .streamEnd] == some 27 &&
+  raisedAt [.streamStart, .blockMappingStart, .key, a, .value, .blockMappingStart, .key, a, .value, a, .blockEnd,
+    .blockEnd, .streamEnd] == some 30 &&
+  raisedAt [.streamStart, .flowSequenceEnd, .streamEnd] == some 30
+/-- `nestingDepthExceeded` at fuel 0, in each function of the block that raises it -/
+def g3 : Bool :=
+  let ps : ParseState := { tokens := mk [.streamStart, a, .streamEnd] }
+  let at28 {α : Type} (r : Except ScanError α) : Bool := match r with | .error e => e.ctorIdx == 28 | .ok _ => false
+  at28 (parseNode ps 0) && at28 (parseBlockSequence ps 0) && at28 (parseImplicitBlockSequence ps 0) &&
+  at28 (parseBlockMapping ps 0) && at28 (parseFlowSequence ps 0) && at28 (parseFlowMapping ps 0) &&
+  at28 (parseSinglePairMapping ps 0)
+/-- nested `[`, `{`, `-`, `?` and block mappings, 40 deep: `parseStream`'s fuel is not exhausted -/
+def deep : List (List YamlToken) :=
+  let n := 40
+  [.streamStart :: List.replicate n .flowSequenceStart,
+   .streamStart :: List.replicate n .flowMappingStart,
+   .streamStart :: List.replicate n .blockEntry,
+   .streamStart :: List.replicate n .blockSequenceStart,
+   .streamStart :: List.replicate n .blockMappingStart,
+   .streamStart :: List.replicate n .key,
+   .streamStart :: (List.replicate n [YamlToken.blockMappingStart, .key]).flatten,
+   .streamStart :: (List.replicate n [YamlToken.blockMappingStart, .value]).flatten,
+   .streamStart :: (List.replicate n [YamlToken.flowSequenceStart, .key]).flatten,
+   .streamStart :: (List.replicate n [YamlToken.flowMappingStart, .key]).flatten,
+   .streamStart :: (List.replicate n [YamlToken.blockSequenceStart, .blockEntry]).flatten,
+   .streamStart :: (List.replicate n [YamlToken.anchor "x", .blockEntry]).flatten]
+def g4 : Bool := deep.all fun l => raisedAt l != some 28 && (raisedAt l).all (nine.contains ·)
+def alphabet : List YamlToken := [.streamStart, .streamEnd, .documentStart, .documentEnd, .tagDirective "!e!" "x",
+  .blockSequenceStart, .blockMappingStart, .blockEnd, .blockEntry, .key, .value, .flowSequenceStart,
+  .flowSequenceEnd, .flowMappingStart, .flowMappingEnd, .flowEntry, a, .alias "x", .anchor "x", .tag "!e!" "x"]
+def words : Nat → List (List YamlToken)
+  | 0 => [[]]
+  | n + 1 => (words n).flatMap fun w => alphabet.map (· :: w)
+/-- every token list of length ≤ 3 over 20 tokens, bare and behind `.streamStart`: a refusal is one of the nine -/
+def g5 : Bool := (List.range 4).all fun n => (words n).all fun w =>
+  (raisedAt w).all (nine.contains ·) && (raisedAt (.streamStart :: w)).all (nine.contains ·)
+/-- the constructors of that grid: the eight of `reached`, and not `nestingDepthExceeded` -/
+def g6 : Bool :=
+  let seen := ((List.range 4).flatMap fun n => (words n).filterMap fun w => raisedAt (.streamStart :: w)).eraseDups
+  [41, 30, 27, 11, 32, 36, 39, 31].all (seen.contains ·) && !seen.contains 28
+/-- the functions of the block at fuel 0, 1, 2 on every state of every word of length ≤ 2 -/
+def g7 : Bool := (List.range 3).all fun n => (words n).all fun w => (List.range (w.length + 1)).all fun p =>
+  (List.range 3).all fun fuel =>
+    let ps : ParseState := { tokens := mk (.streamStart :: w), pos := p }
+    let ok {α : Type} (r : Except ScanError α) : Bool := match r with | .error e => nine.contains e.ctorIdx | .ok _ => true
+    ok (parseNode ps fuel) && ok (parseNodeContent ps fuel {} false) && ok (parseNodeContent ps fuel {} true) &&
+    ok (parseBlockSequenceLoop ps fuel #[]) && ok (parseImplicitBlockSequenceLoop ps fuel #[]) &&
+    ok (parseBlockMappingLoop ps fuel #[]) && ok (parseFlowSequenceLoop ps fuel #[]) &&
+    ok (parseFlowMappingLoop ps fuel #[]) && ok (parseBlockMappingEntryValue ps fuel true 0 0) &&
+    ok (handleBlockMappingKeyEntry ps fuel 0) && ok (handleBlockMappingValueEntry ps fuel 0) &&
+    ok (parseExplicitKey ps fuel) && ok (parseFlowMappingValue ps fuel #[] "") && ok (parseSinglePairMapping ps fuel) &&
+    ok (parseNodeProperties ps) && ok (validateNodeProps ps 0 {}) && ok (prepareDocumentState ps) && ok (parseDocument ps)
+/-- scanned tokens: a refusal of the probes, the corpus, the grid and the words is one of the nine -/
+def scanRaisedAt (i : String) : Option Nat := match scanFiltered i with
+  | .ok ts => (match parseStream ts with | .error e => some e.ctorIdx | .ok _ => none)
+  | .error _ => none
+def g8 : Bool := [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords].all
+  (·.all fun i => (scanRaisedAt i).all (nine.contains ·))
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+example : g4 = true := by native_decide
+example : g5 = true := by native_decide
+example : g6 = true := by native_decide
+example : g7 = true := by native_decide
+example : g8 = true := by native_decide
+end P825
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -52351,6 +52508,14 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P821 G1 the list reading refuses a repeat across placeholders and takes mixed runs and a filled slot" P821.g1
   check state "P821 G2 26 named inputs: accepted or refused as listed, no accepted scan repeats a property" P821.g2
   check state "P821 G3 the probes, the corpus, the grid and the words: no scan repeats a property" P821.g3
+  check state "P825 G1 eight constructors of the parser, one hand-built token array each: 41, 30, 27, 11, 32, 36, 39, 31" P825.g1
+  check state "P825 G2 the other sites of expectedToken and trailingContent" P825.g2
+  check state "P825 G3 nestingDepthExceeded at fuel 0 in the seven functions that raise it" P825.g3
+  check state "P825 G4 12 token arrays nested 40 deep: parseStream does not exhaust its fuel" P825.g4
+  check state "P825 G5 every token list of length ≤ 3 over 20 tokens: a refusal is one of the nine" P825.g5
+  check state "P825 G6 that grid reaches the eight constructors and not nestingDepthExceeded" P825.g6
+  check state "P825 G7 the functions of the mutual block at fuel 0, 1, 2 on every state of every word of length ≤ 2: one of the nine" P825.g7
+  check state "P825 G8 the probes, the corpus, the grid and the words, scanned: a refusal of the parser is one of the nine" P825.g8
 end P815Test
 
 /-! Item 817: a column-0 `---` / `...` ends the document at any indentation; the dedent check keeps
