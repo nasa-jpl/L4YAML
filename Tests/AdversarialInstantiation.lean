@@ -38723,7 +38723,8 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
   refine ⟨fun sc s' p B h0' => (blk B h0').1.1.1 p, fun sc s' p c B h0' hp hg hn hcs _ => (blk B h0').1.1.2.1 p c hp hg hn hcs,
     fun sc s' p c B h0' hp hg hn hcs _ => (blk B h0').1.1.2.1 p c hp hg hn hcs,
     fun sc s' p c B h0' hp hg hin hc _ => (blk B h0').1.1.2.2.1 p c hp hg hin hc,
-    fun sc s' p c B h0' hp hg hin hc _ => (blk B h0').1.1.2.2.1 p c hp hg hin hc, fun sc s' p B h0' => (blk B h0').1.1.2.2.2 p,
+    fun sc s' p c B h0' hp hg hin hc _ => (blk B h0').1.1.2.2.1 p c hp hg hin hc, fun sc s' p B h0' hp hg hin _ _ => (blk B h0').1.1.2.2.2 p hp hg hin,
+    fun sc s' p B h0' hp hg hin _ => (blk B h0').1.1.2.2.2 p hp hg hin,
     fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
     fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
     fun sc s' B h0' => (blk B h0').2, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1,
@@ -39370,6 +39371,13 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
       s := t
     | _ => fuel := 0
   return out
+-- item 818: behind a node's last token a `:` with no key before it on its line stands at a mapping
+-- entry's column: elsewhere §9.2's check or §8.2.1's refuses it
+#guard [("a\n: b", "invalidBareDocument"), ("a # c\n: b", "invalidBareDocument"), ("- a\n: b", "trailingContent"),
+  ("a: b\n  : c", "invalidBareDocument"), ("? a\nb\n: c", "invalidBareDocument")].all fun (r, e) =>
+    match scan r with | .ok _ => false | .error x => ((toString (repr x)).splitOn e).length == 2
+#guard ["? a\n: b", "a: b\n: c", "a:\n  b\n: c", "a: |\n b\n: c", ": a\n:", "a:\n- b\n: c"].all fun r =>
+  P737.parses r && P287.clearB r
 -- item 816: behind a node's last token a `-` / `?` stays at the top level: on the node's line it is
 -- refused, a `-` at a mapping entry's column needs the sequence open there, a `?` stands on no
 -- sequence entry
