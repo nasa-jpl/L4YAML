@@ -499,8 +499,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-21 (item 837): `PropDup`, `stayProp_of_dup` (StreamBridge): population +2 (thm +1, def +1), unreached +2,
 -- A-campaign +2.  `crossed_push_prop_same` moved from `PropsAdjacent` to `StreamAccum`, counted as before.
 -- 2026-12-21 (item 838): `keyOnly_of_frames0` (StreamBridge): population +1 (thm +1), unreached +1, A-campaign +1.
+-- The base's own drift since item 836, re-pinned here: `skipToContentLoop_simpleKeyAllowed_mono` and
+-- `skipToContent_simpleKeyAllowed_mono` (FlowSync) left the roster for D-test-only (B-roster −2, D-test-only +2).
 def expectedDeadCensus : String :=
-  "population=16158 thm=11848 def=2870 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7773 thm=5696 A-campaign=2607 A-orphan=138 C-api=1244 D-test-only=862 B-roster=3060 thm=2800 cluster-roots=1441"
+  "population=16158 thm=11848 def=2870 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7773 thm=5696 A-campaign=2607 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3058 thm=2798 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
