@@ -19278,7 +19278,7 @@ def finLastB (sc : ScannerState) : Bool :=
 lemma not_finishedLast_of {sc : ScannerState} (h : finLastB sc = false) :
     ¬ L4YAML.Proofs.Serialization.TraceOf.StreamBridge.FinishedLast sc := by
   simp only [finLastB, Bool.or_eq_false_iff, Bool.and_eq_false_iff] at h
-  rintro (hn | ⟨⟨t, hb, ht⟩, hd⟩)
+  rintro (hn | ⟨⟨t, hb, ht⟩, hd, -⟩)
   · exact not_nodeLast_of h.1 hn
   · rcases h.2 with h2 | h2
     · rw [hb] at h2; simp [ht] at h2
@@ -38370,12 +38370,26 @@ def slotOpenB (p t : ScannerState) : Bool :=
       | some j => p.tokens[j]!.val.offersNodeSlot
       | none => false)
 
-lemma slotOpen_sound {p t : ScannerState} (h : slotOpenB p t = true) : SlotOpen p t := by
-  simp only [slotOpenB, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
-  refine ⟨h.1, h.2.imp id fun h2 => ?_⟩
-  split at h2
-  · rename_i j hj; exact ⟨j, hj, h2⟩
-  · cases h2
+/-- `PropOpen`, decided (item 810). -/
+def propOpenB (p : ScannerState) : Bool :=
+  (match prevRealIdx? p.tokens p.tokens.size with
+    | some k => p.tokens[k]!.val.isNodeProperty
+    | none => false) && !p.simpleKeyAllowed && (danglingNodePos? p).isSome
+
+lemma slotOpen_sound {p t : ScannerState} (h : (slotOpenB p t || propOpenB p) = true) : SlotOpen p t := by
+  rw [Bool.or_eq_true] at h
+  rcases h with h | h
+  · simp only [slotOpenB, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
+    refine .inl ⟨h.1, h.2.imp id fun h2 => ?_⟩
+    split at h2
+    · rename_i j hj; exact ⟨j, hj, h2⟩
+    · cases h2
+  · simp only [propOpenB, Bool.and_eq_true, Bool.not_eq_true'] at h
+    refine .inr ⟨?_, h.1.2, fun hn => by rw [hn] at h; exact absurd h.2 (by decide)⟩
+    have h1 := h.1.1
+    split at h1
+    · rename_i k hk; exact ⟨k, hk, h1⟩
+    · cases h1
 
 /-- What `FramesColonGap.flowOpen` asks to be refuted at a base open (item 775: the finished node
 and the under-run only off a slot). -/
@@ -38492,7 +38506,7 @@ def stepB (s : ScannerState) (b : Bool) : Option ScannerState :=
       match scanNextToken_preprocess s, scanNextToken s with
       | .ok (some (p, c)), .ok (some t) =>
         if decide (1 ≤ t.flowLevel) && (c == '[' || c == '{') &&
-            (flowOpenClearB s p || (!P166.residueB s && slotOpenB p t)) then some t else none
+            (flowOpenClearB s p || (!P166.residueB s && (slotOpenB p t || propOpenB p))) then some t else none
       | _, _ => none
   else
     match scanNextToken s with
@@ -38552,7 +38566,7 @@ lemma stepB_sound {input : String} {s t s' : ScannerState} {b : Bool} (h : stepB
             · obtain ⟨hr, hf, hu⟩ := flowOpenClear_sound (input := input) hp hcl
               exact ⟨hr, fun ho => ho.1.elim hf fun ⟨p', c', hp', h⟩ => hu p' c' hp' h⟩
             · simp only [Bool.and_eq_true, Bool.not_eq_true'] at hcl
-              exact ⟨P166.residue_false hcl.1, fun ho => ho.2 p c hp (slotOpen_sound hcl.2)⟩
+              exact ⟨P166.residue_false hcl.1, fun ho => ho.2 p c hp (slotOpen_sound ((Bool.or_eq_true _ _).mpr hcl.2))⟩
           rw [hp] at hp'
           obtain ⟨-, rfl⟩ : p = p' ∧ c = c' := by simpa using hp'
           exact hc
@@ -38693,18 +38707,21 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     fun {sc s'} C b fp => by
       obtain ⟨m, hm⟩ := walk_reach h fp
       exact (walk_step (input := input) hm C.1).2.2.2 C.2.1 C.2.2.1
+  have opn : ∀ {sc s' : ScannerState}, BaseStep input sc s' → 1 ≤ s'.flowLevel →
+      ¬ OpenOwed ⟨input.toList, 0⟩ sc s' := fun {sc s'} B h1 => by
+    obtain ⟨b, fp⟩ := flagPath_of_prefix B.2.2.1
+    obtain ⟨m, hm⟩ := walk_reach h fp
+    exact ((walk_step (input := input) hm B.1).2.2.1 B.2.1 h1).1.2
   refine ⟨fun sc s' p B h0' => (blk B h0').1.1.1 p, fun sc s' p c B h0' => (blk B h0').1.1.2.1 p c,
     fun sc s' p c B h0' => (blk B h0').1.1.2.2.1 p c, fun sc s' p B h0' => (blk B h0').1.1.2.2.2 p,
     fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
     fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
-    fun sc s' B h0' => (blk B h0').2, fun sc s' B h1 => ?_, fun sc s' C => ?_,
+    fun sc s' B h0' => (blk B h0').2, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1,
+    fun sc s' C => ?_,
     fun sc s' C hk => (cls C true (flag_of_keyOpen h hk.path)).2.1 rfl,
     fun sc s' C hk => (cls C true (flag_of_keyOpen h hk.path)).2.1 rfl, fun sc s' C => ?_⟩
   · obtain ⟨rfl, rfl⟩ := pre_inj hp hp'
     exact ⟨hko, hpo⟩
-  · obtain ⟨b, fp⟩ := flagPath_of_prefix B.2.2.1
-    obtain ⟨m, hm⟩ := walk_reach h fp
-    exact ((walk_step (input := input) hm B.1).2.2.1 B.2.1 h1).1.2
   · obtain ⟨b, fp⟩ := flagPath_of_prefix C.2.2.2.1
     exact (cls C b fp).1
   · obtain ⟨b, fp⟩ := flagPath_of_prefix C.2.2.2.1
@@ -39322,8 +39339,32 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
 #guard [":\n[]:", "k:\n[a]: b", "k:\n[a, [b]]: c", "k:\n[a: b]: c", "k:\n{a: b}: c", "?\n[] :",
   "k:\n[a]: b\nc: d", "a: b\n[c]: d", "[a]: b\n[c]: d", "k:\n[a]:\n- b"].all P287.clearB
 -- still stopping: behind a property (no slot face); the key that ends a sequence at its column clears
-#guard P287.stop "a: b\n&x [c]: d" == "flow open: behind a finished node" &&
-  ["a:\n- b\n[c]: d", "a:\n- b\n{c: d}: e", "a:\n- b\n- c\n[d]:\n- e", "- a:\n  - b\n  [c]: d"].all P287.clearB
+-- item 810: the bracket behind a property the scanner reads as dangling is a key only too
+-- (`SlotOpen`'s `PropOpen` side, `AnchorHeld`); the scanner refuses the run's other continuations
+#guard ["a: b\n&x [c]: d", "a: b\n&x [c]: d\ne: f", "a: b\n!t {c: d}: e", "- a: b\n  &x [c]: d",
+  "a: b\n&x [c, [d]]: e"].all fun r => P737.parses r && P287.clearB r
+#guard ["a: b\n&x [c]", "a: b\n&x\n[c]", "a: b\n&x [c\n]: d"].all fun r => !(scan r).toOption.isSome
+/-- Base opens of a scan, refused ones included, by (behind a finished node, on a slot, behind a
+dangling property). -/
+def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
+  let mut s := scanSeed r
+  let mut out := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      if s.flowLevel == 0 && t.flowLevel != 0 then
+        let p := P205.prepS s
+        out := out ++ [(!(s.offset == 0 || !P269.finLastB s), P287.slotOpenB p t, P287.propOpenB p)]
+      s := t
+    | _ => fuel := 0
+  return out
+-- every base open behind a finished node stands on a slot or behind a dangling property; the two
+-- sides are disjoint, and each is inhabited
+#guard (((List.range 7).flatMap (P739.gen ['a', ':', '\n', '[', ' ', '&'])).flatMap openKinds).eraseDups ==
+  [(false, false, false), (false, true, false), (true, true, false), (true, false, true)]
+#guard ["a:\n- b\n[c]: d", "a:\n- b\n{c: d}: e", "a:\n- b\n- c\n[d]:\n- e", "- a:\n  - b\n  [c]: d"].all P287.clearB
 #guard ["?\n a:\n b:", "? a: b\n  c: d"].all P287.clearB
 -- refused by the parser, so outside the walk's claim: `? a⏎ b: c`, `? - a⏎  b: c`
 #guard !P737.parses "? a\n b: c" && !P737.parses "? - a\n  b: c"
@@ -39453,7 +39494,6 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
 -- … and still stopping, accepted: the second property, the flow key, the property behind a property
 -- on an earlier line
 #guard [("a: b\n&x !t c: d", "content: behind a finished node"),
-  ("a: b\n&x [c]: d", "flow open: behind a finished node"),
   ("a: &x\n&y b: c", "content: property or alias")].all fun (r, l) => P737.parses r && P287.stop r == l
 -- item 771: the finished park's guard is the scanner's two checks (`ParkClear`).  Where §8.1's floor
 -- reads `some` behind a base close (`underIndentedFlowValuePos?`), the one step the scanner takes
