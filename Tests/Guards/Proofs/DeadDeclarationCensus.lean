@@ -469,8 +469,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `dispatchContent_restNoOpen`, `restNoOpen_of_validateFlowClose`): `nodeRest_of_step` is their first caller, reached by
 -- the side's payer in `TraceSidesCensus`.  B-roster 3068 → 3063 (thm 2808 → 2804), cluster-roots 1448 → 1444,
 -- D-test-only 538 → 543.
+-- 2026-12-20 (item 813): A-orphan 140 → 139: `traceOf_det` is called by `verdict_of_trace`.  Population
+-- unchanged: the projection `IffGap.verdict` left, `verdict_of_trace` came.
 def expectedDeadCensus : String :=
-  "population=15763 thm=11524 def=2804 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7391 thm=5381 A-campaign=2541 A-orphan=140 C-api=1244 D-test-only=543 B-roster=3063 thm=2804 cluster-roots=1444"
+  "population=15763 thm=11524 def=2804 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7391 thm=5381 A-campaign=2541 A-orphan=139 C-api=1244 D-test-only=543 B-roster=3063 thm=2804 cluster-roots=1444"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

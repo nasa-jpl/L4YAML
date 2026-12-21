@@ -26,8 +26,10 @@ were paid.  The leaves are the legs cut by the refusal that would break them, a 
   the `k`-th constructor is not a member whose traces are all well formed;
 * `shape.accepted` (`ShapeAccepted`) and `shape.k` (`ShapeAt k`), one per constructor: the filtered
   tokens of such a member have the parser's shape, by what `parseStream` answers on them;
-* `trace` (`TraceAll`): the one leg above, not cut (its six fields share `B`, `BF`);
-* `verdict` (`VerdictAll`).
+* `trace` (`TraceAll`): the one leg above, not cut (its six fields share `B`, `BF`).
+
+`verdict` was a fourth leg and a leaf until item 813: one trace per input (`traceOf_det`) gives it
+from `trace` (`verdict_of_trace`), so the field left `IffGap`.
 
 `iffGap_of_leaves` proves the list closed: the leaves give `IffGap input` at every input.  A leaf is
 PAID when `leafPayers` names a declaration whose type is the leaf's statement (checked here by
@@ -48,9 +50,9 @@ open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 def payers : List (String × Name) := []
 
 def expectedFields : String :=
-  "IffGap=[scans,trace,shape,verdict] ScanTraceGap=[seed,block,flowOpen,flowStep,flowClose,finish]"
+  "IffGap=[scans,trace,shape] ScanTraceGap=[seed,block,flowOpen,flowStep,flowClose,finish]"
 
-def expectedSummary : String := "legs=4 paid=0 open=4 traceFields=6"
+def expectedSummary : String := "legs=3 paid=0 open=3 traceFields=6"
 
 run_cmd do
   let env ← getEnv
@@ -101,11 +103,6 @@ def TraceAll : Prop :=
     ((∃ docs, parseYaml input = .ok docs) ∨ (ExactSurfaceLanguage input ∧ TraceWellFormed input)) →
     ∃ B BF, ScanTraceGap B BF input
 
-/-- `verdict` at every input. -/
-def VerdictAll : Prop :=
-  ∀ input tokens ev, scan input = .ok tokens → (∃ docs, parseYaml input = .ok docs) →
-    SerializationWellFormed (tokenEvents tokens) → TraceOf input ev → SerializationWellFormed ev
-
 /-- The number of constructors of `ScanError`; the guard below reads it off the environment. -/
 def errorCtors : Nat := 47
 
@@ -114,7 +111,7 @@ lemma ctorIdx_lt (e : ScanError) : e.ctorIdx < errorCtors := by
 
 /-- **The list is closed**: the leaves give the gap at every input. -/
 lemma iffGap_of_leaves (hs : ∀ k, k < errorCtors → ScansAt k) (ha : ShapeAccepted)
-    (hp : ∀ k, k < errorCtors → ShapeAt k) (ht : TraceAll) (hv : VerdictAll) (input : String) :
+    (hp : ∀ k, k < errorCtors → ShapeAt k) (ht : TraceAll) (input : String) :
     IffGap input where
   scans hm hw := by
     cases h : scan input with
@@ -125,7 +122,6 @@ lemma iffGap_of_leaves (hs : ∀ k, k < errorCtors → ScansAt k) (ha : ShapeAcc
     cases hq : parseStream tokens with
     | ok docs => exact ha input tokens docs h hq hm hw
     | error e => exact hp _ (ctorIdx_lt e) input tokens e h hq rfl hm hw
-  verdict tokens ev h hd hw ht' := hv input tokens ev h hd hw ht'
 
 /-- Item 788: a constructor `scan` does not return has no case, so its `scans` leaf holds. -/
 lemma scansAt_of_unraised {k : Nat} (hk : ∀ e : ScanError, ScanRaised.Raised e → e.ctorIdx ≠ k) :
@@ -149,7 +145,7 @@ def leafPayers : List (String × Name) :=
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=7 open=90 refuted=0 scans=7/47 shape=0/48 trace=0/1 verdict=0/1"
+  "leaves=96 paid=7 open=89 refuted=0 scans=7/47 shape=0/48 trace=0/1"
 
 open Meta in
 run_cmd do
@@ -163,7 +159,7 @@ run_cmd do
     ks.map (fun k => (s!"scans.{k}", "scans", mkApp (mkConst ``ScansAt) (mkNatLit k))) ++
     [("shape.accepted", "shape", mkConst ``ShapeAccepted)] ++
     ks.map (fun k => (s!"shape.{k}", "shape", mkApp (mkConst ``ShapeAt) (mkNatLit k))) ++
-    [("trace", "trace", mkConst ``TraceAll), ("verdict", "verdict", mkConst ``VerdictAll)]
+    [("trace", "trace", mkConst ``TraceAll)]
   let stated (tag : String) (l : String) (d : Name) (neg : Bool) : CommandElabM Unit := do
     let some (_, _, p) := leaves.find? (·.1 == l) | throwError "IffGapCensus: `{l}` is not a leaf"
     let some ci := env.find? d | throwError "IffGapCensus: {tag} `{d}` of `{l}` is not declared"
@@ -180,7 +176,7 @@ run_cmd do
   let ofLeg (leg : String) := (leaves.filter (·.2.1 == leg)).length
   let paid := (leaves.filter fun (l, _, _) => leafPayers.any (·.1 == l)).length
   let refuted := (leaves.filter fun (l, _, _) => leafRefuters.any (·.1 == l)).length
-  let per := " ".intercalate (["scans", "shape", "trace", "verdict"].map fun g => s!"{g}={paidOf g}/{ofLeg g}")
+  let per := " ".intercalate (["scans", "shape", "trace"].map fun g => s!"{g}={paidOf g}/{ofLeg g}")
   let got := s!"leaves={leaves.length} paid={paid} open={leaves.length - paid} refuted={refuted} {per}"
   if got != expectedLeaves then
     throwError "IffGapCensus leaves moved.\nexpected: {expectedLeaves}\ngot:      {got}"
