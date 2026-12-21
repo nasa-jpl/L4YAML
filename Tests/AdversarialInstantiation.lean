@@ -52478,6 +52478,78 @@ example : g6 = true := by native_decide
 example : g7 = true := by native_decide
 example : g8 = true := by native_decide
 end P825
+/-! Item 833: `duplicateAnchor` needs two adjacent anchors.  The statement instantiated before its proof:
+a token array with no two adjacent anchors is not refused with constructor 31. -/
+namespace P833
+open L4YAML L4YAML.Scanner L4YAML.TokenParser P825
+def isAnchor : YamlToken → Bool | .anchor _ => true | _ => false
+/-- two anchors at adjacent positions -/
+def adjacent : List YamlToken → Bool
+  | x :: y :: r => (isAnchor x && isAnchor y) || adjacent (y :: r)
+  | _ => false
+def t : YamlToken := .tag "!" "t"
+/-- the mixed runs item 821 left open, hand-built: none is refused with 31 -/
+def mixed : List (List YamlToken) := [
+  [.anchor "x", t, .anchor "y", a], [.anchor "x", t, .anchor "y"], [t, .anchor "x", t, .anchor "y", a],
+  [.anchor "x", t, .anchor "y", t, .anchor "z", a], [.anchor "x", a, .anchor "y", a],
+  [.blockSequenceStart, .blockEntry, .anchor "x", t, .anchor "y", a, .blockEnd],
+  [.flowSequenceStart, .anchor "x", t, .anchor "y", a, .flowSequenceEnd],
+  [.blockMappingStart, .key, .anchor "x", t, .anchor "y", a, .value, a, .blockEnd],
+  [.blockMappingStart, .key, a, .value, .anchor "x", t, .anchor "y", a, .blockEnd],
+  [.flowMappingStart, .anchor "x", t, .anchor "y", a, .value, a, .flowMappingEnd],
+  [.documentStart, .anchor "x", t, .anchor "y", a], [.anchor "x", t, .blockEntry, .anchor "y", a]]
+def g1 : Bool := mixed.all fun l => !adjacent l && raisedAt (.streamStart :: l ++ [.streamEnd]) != some 31
+/-- the run of the mandate is refused, with `invalidBareDocument` -/
+def g2 : Bool := raisedAt [.streamStart, .anchor "x", t, .anchor "y", a, .streamEnd] == some 36
+/-- two adjacent anchors in front of each token of the alphabet: 31 unless the token is one of the five
+`validateNodeProps` tolerates -/
+def tolerated : List YamlToken :=
+  [.blockSequenceStart, .blockMappingStart, .flowSequenceStart, .flowMappingStart, .blockEntry]
+def g3 : Bool := alphabet.all fun x =>
+  (raisedAt [.streamStart, .anchor "x", .anchor "y", x, .streamEnd] == some 31) == !tolerated.contains x
+/-- the statement on every token list of length ≤ 4 over the alphabet, bare and behind `.streamStart` -/
+def g4 : Bool := (List.range 5).all fun n => (words n).all fun w =>
+  (raisedAt w != some 31 || adjacent w) && (raisedAt (.streamStart :: w) != some 31 || adjacent w)
+/-- the fact under it, on every state of every word of length ≤ 3: `parseNodeProperties` sets the flag
+only at two adjacent anchors, and `validateNodeProps` raises 31 only under the flag -/
+def g5 : Bool := (List.range 4).all fun n => (words n).all fun w => (List.range (w.length + 2)).all fun p =>
+  let ps : ParseState := { tokens := mk w, pos := p }
+  (match parseNodeProperties ps with
+   | .ok (props, _) => !props.hadDuplicateAnchor || ((w[p]?.map isAnchor).getD false && (w[p + 1]?.map isAnchor).getD false)
+   | .error _ => true) &&
+  (match validateNodeProps ps 0 {} with | .error e => e.ctorIdx != 31 | .ok _ => true)
+/-- the functions of the block at fuel 0, 1, 2 on every state of every word of length ≤ 2 with no two
+adjacent anchors: none returns 31 -/
+def g6 : Bool := (List.range 3).all fun n => (words n).all fun w => adjacent w ||
+  (List.range (w.length + 1)).all fun p => (List.range 3).all fun fuel =>
+    let ps : ParseState := { tokens := mk (.streamStart :: w), pos := p }
+    let ok {α : Type} (r : Except ScanError α) : Bool := match r with | .error e => e.ctorIdx != 31 | .ok _ => true
+    ok (parseNode ps fuel) && ok (parseNodeContent ps fuel {} false) && ok (parseNodeContent ps fuel {} true) &&
+    ok (parseBlockSequenceLoop ps fuel #[]) && ok (parseImplicitBlockSequenceLoop ps fuel #[]) &&
+    ok (parseBlockMappingLoop ps fuel #[]) && ok (parseFlowSequenceLoop ps fuel #[]) &&
+    ok (parseFlowMappingLoop ps fuel #[]) && ok (parseBlockMappingEntryValue ps fuel true 0 0) &&
+    ok (handleBlockMappingKeyEntry ps fuel 0) && ok (handleBlockMappingValueEntry ps fuel 0) &&
+    ok (parseExplicitKey ps fuel) && ok (parseFlowMappingValue ps fuel #[] "") && ok (parseSinglePairMapping ps fuel) &&
+    ok (prepareDocumentState ps) && ok (parseDocument ps)
+/-- scanned: named inputs with two anchors on one node, each refused by the scanner or not refused with 31 -/
+def named : List String := [
+  "&a !t &b", "&a !t &b c", "&a &b c", "&a\n&b c", "&a !t\n&b c", "!t &a !u &b c", "&a !t &b !u c",
+  "- &a !t &b c", "[&a !t &b c]", "{&a !t &b c: d}", "&a !t &b c: d", "k: &a !t &b c", "&a &b\n- c",
+  "&a &b [c]", "&a\n&b\n- c", "&a !t &b\n- c", "--- &a !t &b c", "? &a !t &b c", "&a &b", "&a\n&b",
+  "&a !t &b\n", "&a ! &b c", "&a !!t &b c", "&a !<t> &b c", "&a &b : c", "&a\n&b : c", "&a !t\n&b : c"]
+def g7 : Bool := named.all fun i => scanRaisedAt i != some 31
+/-- scanned: the probes, the corpus, the grid and the words: no refusal with 31 -/
+def g8 : Bool := [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords].all
+  (·.all fun i => scanRaisedAt i != some 31)
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+example : g4 = true := by native_decide
+example : g5 = true := by native_decide
+example : g6 = true := by native_decide
+example : g7 = true := by native_decide
+example : g8 = true := by native_decide
+end P833
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -52498,6 +52570,14 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P825 G6 that grid reaches the eight constructors and not nestingDepthExceeded" P825.g6
   check state "P825 G7 the functions of the mutual block at fuel 0, 1, 2 on every state of every word of length ≤ 2: one of the nine" P825.g7
   check state "P825 G8 the probes, the corpus, the grid and the words, scanned: a refusal of the parser is one of the nine" P825.g8
+  check state "P833 G1 12 hand-built mixed runs with no two adjacent anchors: none refused with duplicateAnchor" P833.g1
+  check state "P833 G2 anchor, tag, anchor, scalar: refused with invalidBareDocument" P833.g2
+  check state "P833 G3 two adjacent anchors in front of each of 20 tokens: duplicateAnchor unless tolerated" P833.g3
+  check state "P833 G4 every token list of length ≤ 4 over 20 tokens: duplicateAnchor only with two adjacent anchors" P833.g4
+  check state "P833 G5 every state of every word of length ≤ 3: the flag only at two adjacent anchors, 31 only under the flag" P833.g5
+  check state "P833 G6 the functions of the mutual block at fuel 0, 1, 2 on words with no two adjacent anchors: none returns 31" P833.g6
+  check state "P833 G7 27 named inputs with two anchors on one node, scanned: none refused with duplicateAnchor" P833.g7
+  check state "P833 G8 the probes, the corpus, the grid and the words, scanned: none refused with duplicateAnchor" P833.g8
 end P815Test
 
 /-! Item 817: a column-0 `---` / `...` ends the document at any indentation; the dedent check keeps
