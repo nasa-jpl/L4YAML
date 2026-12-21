@@ -15839,9 +15839,10 @@ example {sp s₁ s₂ s₃ sp' : SurfPos} {ev1 ev2 : List Event} (h1 : TFlowNode
       (.single n c s₃ sp' sp' ev2 (.node n c s₃ sp' ev2 h2) (.none sp'))
       (.single (.node n c s₃ sp' ev2 h2) (.none sp')))
 -- `[a:`
-example {sp sp_k sp' : SurfPos} {ev : List Event} (h : TFlowNode n c sp sp_k ev) (hcol : GLit ':' sp_k sp') :
+example {sp sp_k sp' : SurfPos} {ev : List Event} (h : TFlowNode n c sp sp_k ev) (hcol : GLit ':' sp_k sp')
+    (hl : KeyOneLine sp sp_k) :
     TSeqFrame n c (.colon false) sp sp' ([] ++ ev) :=
-  .midColon false sp sp sp_k sp_k sp' [] ev (.init sp) h (fun h => nomatch h) (.none sp_k) hcol
+  .midColon false sp sp sp_k sp_k sp' [] ev (.init sp) h (fun h => nomatch h) (.none sp_k) hcol hl
 -- `[? a`
 example {sp sp_qe sp_k0 sp' : SurfPos} {ev : List Event} (hq : GLit '?' sp sp_qe) (hs : SSeparate n c sp_qe sp_k0)
     (h : TFlowNode n c sp_k0 sp' ev) : TSeqFrame n c (.value false) sp sp' ([] ++ ev) :=
@@ -15870,23 +15871,23 @@ example {sp sp_qe sp_s sp' : SurfPos} (hq : GLit '?' sp sp_qe) (hs : SSeparate n
   .midQuestionEmptyColon sp sp sp_qe sp_s sp' [] (.init sp) hq hs hcol
 -- stack shapes: depth 0 (`nil`); a base opener after a gap (`sp_before ≠ sp_br`);
 -- `[[` (parent at `.sep`) and `{a: [` (parent at `.colon false`)
-example (sp : SurfPos) (tl : FrameTail) : TFlowStackB n 0 #[] #[] tl sp sp sp [] := .nil sp tl
+example (sp : SurfPos) (tl : FrameTail) : TFlowStackB n 0 #[] #[] #[] tl sp sp sp [] := .nil sp tl
 example {sp_before sp_br sp_open : SurfPos} (ho : GLit '[' sp_br sp_open) :
-    TFlowOpenStack n 1 #[true] #[false] .sep sp_before sp_br sp_open [] :=
+    TFlowOpenStack n 1 #[true] #[false] #[none] .sep sp_before sp_br sp_open [] :=
   .seqBase sp_before sp_br sp_open sp_open sp_open .sep [] ho (.none sp_open) (.betweenEmpty sp_open)
 example {sp_br sp_o1 sp_o2 : SurfPos} (h1 : GLit '[' sp_br sp_o1) (h2 : GLit '[' sp_o1 sp_o2) :
-    TFlowOpenStack n 2 (#[true].push true) (#[false].push false) .sep sp_br sp_br sp_o2 ([] ++ []) :=
-  .seqNest 1 #[true] #[false] false .sep .sep sp_br sp_br sp_o1 sp_o1 sp_o2 sp_o2 sp_o2 [] []
+    TFlowOpenStack n 2 (#[true].push true) (#[false].push false) (#[none].push (some sp_o1)) .sep sp_br sp_br sp_o2 ([] ++ []) :=
+  .seqNest 1 #[true] #[false] #[none] false (some sp_o1) .sep .sep sp_br sp_br sp_o1 sp_o1 sp_o2 sp_o2 sp_o2 [] []
     (.seqBase sp_br sp_br sp_o1 sp_o1 sp_o1 .sep [] h1 (.none sp_o1) (.betweenEmpty sp_o1))
-    (Iff.intro (fun h => nomatch h) (fun ⟨_, h⟩ => nomatch h)) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) h2 (.none sp_o2) (.betweenEmpty sp_o2)
+    (Iff.intro (fun h => nomatch h) (fun ⟨_, h⟩ => nomatch h)) (fun _ => rfl) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) h2 (.none sp_o2) (.betweenEmpty sp_o2)
 example {sp_br sp_o1 sp_k sp_c sp_b sp_o2 : SurfPos} {ev : List Event} (h1 : GLit '{' sp_br sp_o1)
     (hk : TFlowNode n (inFlowCtx .flowOut) sp_o1 sp_k ev) (hc : GLit ':' sp_k sp_c) (hs : SSeparateLines n sp_c sp_b)
     (h2 : GLit '[' sp_b sp_o2) :
-    TFlowOpenStack n 2 (#[false].push true) (#[false].push true) .sep sp_br sp_br sp_o2 (([] ++ ev) ++ []) :=
-  .seqNest 1 #[false] #[false] true (.colon false) .sep sp_br sp_br sp_c sp_b sp_o2 sp_o2 sp_o2 ([] ++ ev) []
+    TFlowOpenStack n 2 (#[false].push true) (#[false].push true) (#[none].push none) .sep sp_br sp_br sp_o2 (([] ++ ev) ++ []) :=
+  .seqNest 1 #[false] #[false] #[none] true none (.colon false) .sep sp_br sp_br sp_c sp_b sp_o2 sp_o2 sp_o2 ([] ++ ev) []
     (.mapBase sp_br sp_br sp_o1 sp_o1 sp_c (.colon false) ([] ++ ev) h1 (.none sp_o1)
       (.midColon false sp_o1 sp_o1 sp_k sp_k sp_c [] ev (.init sp_o1) hk (fun h => nomatch h) (.none sp_k) hc))
-    (Iff.intro (fun _ => ⟨false, rfl⟩) (fun _ => rfl)) (fun _ h => nomatch h) (.inl hs) h2 (.none sp_o2) (.betweenEmpty sp_o2)
+    (Iff.intro (fun _ => ⟨false, rfl⟩) (fun _ => rfl)) (fun h => nomatch h) (fun _ h => nomatch h) (.inl hs) h2 (.none sp_o2) (.betweenEmpty sp_o2)
 end P104Examples
 
 /-! ### Priority 105 — S3 slice (3) PR 2b-i: the stack-level receive twins (item 467), before proof
@@ -16078,89 +16079,91 @@ variable {n : Nat}
 /-! Hand-built receive chains over abstract leaf premises, one per receive twin (elaborated by
     the build): the trace index of each conclusion is the frame's trace so far. -/
 -- depth-0 open: `[` / `{`
-example {sp_br sp_o : SurfPos} (ho : GLit '[' sp_br sp_o) : TFlowStackB n 1 #[true] #[false] .sep sp_br sp_br sp_o [] :=
+example {sp_br sp_o : SurfPos} (ho : GLit '[' sp_br sp_o) : TFlowStackB n 1 #[true] #[false] #[none] .sep sp_br sp_br sp_o [] :=
   TFlowStackB.openSeqBase ho (.none sp_o)
-example {sp_br sp_o : SurfPos} (ho : GLit '{' sp_br sp_o) : TFlowStackB n 1 #[false] #[false] .sep sp_br sp_br sp_o [] :=
+example {sp_br sp_o : SurfPos} (ho : GLit '{' sp_br sp_o) : TFlowStackB n 1 #[false] #[false] #[none] .sep sp_br sp_br sp_o [] :=
   TFlowStackB.openMapBase ho (.none sp_o)
 -- `[a`: the node glued to `[` (`.sep` is leadFree) — receiveNode
 example {sp_br sp_o sp_a : SurfPos} {ev : List Event} (ho : GLit '[' sp_br sp_o)
     (ha : TFlowNode n .flowIn sp_o sp_a ev) :
-    TFlowOpenStack n 1 #[true] #[false] (.value false) sp_br sp_br sp_a ([] ++ ev) :=
+    TFlowOpenStack n 1 #[true] #[false] #[none] (.value false) sp_br sp_br sp_a ([] ++ ev) :=
   (TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveNode
     (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) ha (fun h => nomatch h)
 -- `{a: b` — receiveNodeColon then receiveNode after a separation
 example {sp_br sp_o sp_a sp_c sp_s sp_b : SurfPos} {ev_a ev_b : List Event} (ho : GLit '{' sp_br sp_o)
     (ha : TFlowNode n .flowIn sp_o sp_a ev_a) (hc : GLit ':' sp_a sp_c) (hs : SSeparateLines n sp_c sp_s)
     (hb : TFlowNode n .flowIn sp_s sp_b ev_b) :
-    TFlowOpenStack n 1 #[false] #[false] (.value false) sp_br sp_br sp_b (([] ++ ev_a) ++ ev_b) :=
+    TFlowOpenStack n 1 #[false] #[false] #[none] (.value false) sp_br sp_br sp_b (([] ++ ev_a) ++ ev_b) :=
   ((TFlowOpenStack.mapBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveNodeColon
-      (kj := false) (.inl rfl) (.inr ⟨rfl, rfl⟩) ha (fun h => nomatch h) (.inr rfl) hc).receiveNode
+      (kj := false) (.inl rfl) (.inr ⟨rfl, rfl⟩) ha (fun h => nomatch h) (.inr rfl) hc (by simp)).receiveNode
     (fun _ h => nomatch h) (.inl hs) hb (fun h => nomatch h)
 -- `{"a":b` — a JSON key, the value glued to the `:` ([149]; `.colon true` is leadFree)
 example {sp_br sp_o sp_a sp_c sp_b : SurfPos} {ev_a ev_b : List Event} (ho : GLit '{' sp_br sp_o)
     (ha : TFlowNode n .flowIn sp_o sp_a ev_a) (hj : TCFlowJsonNode n .flowIn sp_o sp_a ev_a) (hc : GLit ':' sp_a sp_c)
     (hb : TFlowNode n .flowIn sp_c sp_b ev_b) :
-    TFlowOpenStack n 1 #[false] #[false] (.value false) sp_br sp_br sp_b (([] ++ ev_a) ++ ev_b) :=
+    TFlowOpenStack n 1 #[false] #[false] #[none] (.value false) sp_br sp_br sp_b (([] ++ ev_a) ++ ev_b) :=
   ((TFlowOpenStack.mapBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveNodeColon
-      (kj := true) (.inl rfl) (.inr ⟨rfl, rfl⟩) ha (fun _ => hj) (.inr rfl) hc).receiveNode
+      (kj := true) (.inl rfl) (.inr ⟨rfl, rfl⟩) ha (fun _ => hj) (.inr rfl) hc (by simp)).receiveNode
     (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) hb (fun h => nomatch h)
 -- `[? a : b` — receiveQuestion, receiveNodeColon on `.question`, receiveNode
 example {sp_br sp_o sp_q sp_s1 sp_a sp_c sp_s2 sp_b : SurfPos} {ev_a ev_b : List Event} (ho : GLit '[' sp_br sp_o)
     (hq : GLit '?' sp_o sp_q) (hs1 : SSeparateLines n sp_q sp_s1) (ha : TFlowNode n .flowIn sp_s1 sp_a ev_a)
     (hc : GLit ':' sp_a sp_c) (hs2 : SSeparateLines n sp_c sp_s2) (hb : TFlowNode n .flowIn sp_s2 sp_b ev_b) :
-    TFlowOpenStack n 1 #[true] #[false] (.value false) sp_br sp_br sp_b (([] ++ ev_a) ++ ev_b) :=
+    TFlowOpenStack n 1 #[true] #[false] #[none] (.value false) sp_br sp_br sp_b (([] ++ ev_a) ++ ev_b) :=
   (((TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveQuestion
       rfl (.inr ⟨rfl, rfl⟩) hq).receiveNodeColon (kj := false) (.inr rfl) (.inl hs1) ha (fun h => nomatch h)
-      (.inr rfl) hc).receiveNode (fun _ h => nomatch h) (.inl hs2) hb (fun h => nomatch h)
+      (.inr rfl) hc (fun _ h => nomatch h)).receiveNode (fun _ h => nomatch h) (.inl hs2) hb (fun h => nomatch h)
 -- `[:` and `[? :` — receiveColonSep / receiveColonQuestion, trace kept
 example {sp_br sp_o sp_c : SurfPos} (ho : GLit '[' sp_br sp_o) (hc : GLit ':' sp_o sp_c) :
-    TFlowOpenStack n 1 #[true] #[false] (.colon false) sp_br sp_br sp_c [] :=
+    TFlowOpenStack n 1 #[true] #[false] #[none] (.colon false) sp_br sp_br sp_c [] :=
   (TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveColonSep
     rfl (.inr ⟨rfl, rfl⟩) hc
 example {sp_br sp_o sp_q sp_s sp_c : SurfPos} (ho : GLit '{' sp_br sp_o) (hq : GLit '?' sp_o sp_q)
     (hs : SSeparateLines n sp_q sp_s) (hc : GLit ':' sp_s sp_c) :
-    TFlowOpenStack n 1 #[false] #[false] (.colon false) sp_br sp_br sp_c [] :=
+    TFlowOpenStack n 1 #[false] #[false] #[none] (.colon false) sp_br sp_br sp_c [] :=
   ((TFlowOpenStack.mapBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveQuestion
     rfl (.inr ⟨rfl, rfl⟩) hq).receiveColonQuestion rfl (.inl hs) hc
 -- `[&a` then `]`-decided empty content — receivePropsEmpty; `[&a b` — receivePropsContent
 example {sp_br sp_o sp_p : SurfPos} {ev_p : List Event} (ho : GLit '[' sp_br sp_o)
     (hp : TCNsProperties n .flowIn sp_o sp_p ev_p) :
-    TFlowOpenStack n 1 #[true] #[false] (.value false) sp_br sp_br sp_p ([] ++ ev_p) :=
+    TFlowOpenStack n 1 #[true] #[false] #[none] (.value false) sp_br sp_br sp_p ([] ++ ev_p) :=
   (TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receivePropsEmpty
     (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) hp
 example {sp_br sp_o sp_p sp_s sp_b : SurfPos} {ev_p ev_b : List Event} (ho : GLit '[' sp_br sp_o)
     (hp : TCNsProperties n .flowIn sp_o sp_p ev_p) (hs : SSeparateLines n sp_p sp_s)
     (hb : TFlowContent n .flowIn sp_s sp_b ev_b) :
-    TFlowOpenStack n 1 #[true] #[false] (.value false) sp_br sp_br sp_b ([] ++ (ev_p ++ ev_b)) :=
+    TFlowOpenStack n 1 #[true] #[false] #[none] (.value false) sp_br sp_br sp_b ([] ++ (ev_p ++ ev_b)) :=
   (TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receivePropsContent
     (kj := false) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) hp hs hb (fun h => nomatch h)
 -- `[&a : b` — receiveColonPropsSep; `{? &a : b` — receiveColonPropsQuestion
 example {sp_br sp_o sp_p sp_g sp_c sp_s sp_b : SurfPos} {ev_p ev_b : List Event} (ho : GLit '[' sp_br sp_o)
     (hp : TCNsProperties n .flowIn sp_o sp_p ev_p) (hg : SSeparateLines n sp_p sp_g) (hc : GLit ':' sp_g sp_c)
-    (hs : SSeparateLines n sp_c sp_s) (hb : TFlowNode n .flowIn sp_s sp_b ev_b) :
-    TFlowOpenStack n 1 #[true] #[false] (.value false) sp_br sp_br sp_b (([] ++ ev_p) ++ ev_b) :=
+    (hs : SSeparateLines n sp_c sp_s) (hb : TFlowNode n .flowIn sp_s sp_b ev_b)
+    (hl : KeyOneLine sp_o sp_g) :
+    TFlowOpenStack n 1 #[true] #[false] #[none] (.value false) sp_br sp_br sp_b (([] ++ ev_p) ++ ev_b) :=
   ((TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveColonPropsSep
-      rfl (.inr ⟨rfl, rfl⟩) hp (.some _ _ hg) hc).receiveNode (fun _ h => nomatch h) (.inl hs) hb (fun h => nomatch h)
+      rfl (.inr ⟨rfl, rfl⟩) hp (.some _ _ hg) hc (fun _ => hl)).receiveNode (fun _ h => nomatch h) (.inl hs) hb (fun h => nomatch h)
 example {sp_br sp_o sp_q sp_s sp_p sp_g sp_c : SurfPos} {ev_p : List Event} (ho : GLit '{' sp_br sp_o)
     (hq : GLit '?' sp_o sp_q) (hs : SSeparateLines n sp_q sp_s) (hp : TCNsProperties n .flowIn sp_s sp_p ev_p)
     (hg : SSeparateLines n sp_p sp_g) (hc : GLit ':' sp_g sp_c) :
-    TFlowOpenStack n 1 #[false] #[false] (.colon false) sp_br sp_br sp_c ([] ++ ev_p) :=
+    TFlowOpenStack n 1 #[false] #[false] #[none] (.colon false) sp_br sp_br sp_c ([] ++ ev_p) :=
   ((TFlowOpenStack.mapBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveQuestion
     rfl (.inr ⟨rfl, rfl⟩) hq).receiveColonPropsQuestion rfl (.inl hs) hp (.some _ _ hg) hc
 -- `[&x b : c` — receivePropsNodeColon (the run decorates the key)
 example {sp_br sp_o sp_p sp_s sp_b sp_c : SurfPos} {ev_p ev_b : List Event} (ho : GLit '[' sp_br sp_o)
     (hp : TCNsProperties n .flowIn sp_o sp_p ev_p) (hs : SSeparateLines n sp_p sp_s)
-    (hb : TFlowContent n .flowIn sp_s sp_b ev_b) (hc : GLit ':' sp_b sp_c) :
-    TFlowOpenStack n 1 #[true] #[false] (.colon false) sp_br sp_br sp_c ([] ++ (ev_p ++ ev_b)) :=
+    (hb : TFlowContent n .flowIn sp_s sp_b ev_b) (hc : GLit ':' sp_b sp_c)
+    (hl : KeyOneLine sp_o sp_b) :
+    TFlowOpenStack n 1 #[true] #[false] #[none] (.colon false) sp_br sp_br sp_c ([] ++ (ev_p ++ ev_b)) :=
   (TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receivePropsNodeColon
-    (kj := false) (.inl rfl) (.inr ⟨rfl, rfl⟩) hp hs hb (fun h => nomatch h) (.inr rfl) hc
+    (kj := false) (.inl rfl) (.inr ⟨rfl, rfl⟩) hp hs hb (fun h => nomatch h) (.inr rfl) hc (fun _ _ => hl)
 -- `[[a` — a nest receives; the parent's trace prefix rides
 example {sp_br sp_o1 sp_o2 sp_a : SurfPos} {ev : List Event} (h1 : GLit '[' sp_br sp_o1) (h2 : GLit '[' sp_o1 sp_o2)
     (ha : TFlowNode n .flowIn sp_o2 sp_a ev) :
-    TFlowOpenStack n 2 (#[true].push true) (#[false].push false) (.value false) sp_br sp_br sp_a (([] ++ []) ++ ev) :=
-  (TFlowOpenStack.seqNest 1 #[true] #[false] false .sep .sep sp_br sp_br sp_o1 sp_o1 sp_o2 sp_o2 sp_o2 [] []
+    TFlowOpenStack n 2 (#[true].push true) (#[false].push false) (#[none].push (some sp_o1)) (.value false) sp_br sp_br sp_a (([] ++ []) ++ ev) :=
+  (TFlowOpenStack.seqNest 1 #[true] #[false] #[none] false (some sp_o1) .sep .sep sp_br sp_br sp_o1 sp_o1 sp_o2 sp_o2 sp_o2 [] []
     (.seqBase sp_br sp_br sp_o1 sp_o1 sp_o1 .sep [] h1 (.none sp_o1) (.betweenEmpty sp_o1))
-    (Iff.intro (fun h => nomatch h) (fun ⟨_, h⟩ => nomatch h)) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) h2 (.none sp_o2) (.betweenEmpty sp_o2)).receiveNode (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) ha (fun h => nomatch h)
+    (Iff.intro (fun h => nomatch h) (fun ⟨_, h⟩ => nomatch h)) (fun _ => rfl) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) h2 (.none sp_o2) (.betweenEmpty sp_o2)).receiveNode (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) ha (fun h => nomatch h)
 end P105Examples
 
 /-! ### Priority 106 — S3 slice (3) PR 2b-ii(α): `accum_step_flow_trace`'s indicator arms (item 468), before proof
@@ -16323,7 +16326,7 @@ variable {n : Nat}
 -- `[a,` — comma on a `.value` tail, glued
 example {sp_br sp_o sp_a sp_c : SurfPos} {ev : List Event} (ho : GLit '[' sp_br sp_o)
     (ha : TFlowNode n .flowIn sp_o sp_a ev) (hc : GLit ',' sp_a sp_c) :
-    TFlowOpenStack n 1 #[true] #[false] .sep sp_br sp_br sp_c ([] ++ ev) :=
+    TFlowOpenStack n 1 #[true] #[false] #[none] .sep sp_br sp_br sp_c ([] ++ ev) :=
   ((TFlowOpenStack.seqBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveNode
     (kj := false) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) ha (fun h => nomatch h)).comma
     (fun h => nomatch h) (.inr ⟨rfl, rfl⟩) hc
@@ -16331,18 +16334,18 @@ example {sp_br sp_o sp_a sp_c : SurfPos} {ev : List Event} (ho : GLit '[' sp_br 
 example {sp_br sp_o sp_a sp_c sp_b sp_o2 : SurfPos} {ev : List Event} (ho : GLit '{' sp_br sp_o)
     (ha : TFlowNode n .flowIn sp_o sp_a ev) (hc : GLit ':' sp_a sp_c) (hs : SSeparateLines n sp_c sp_b)
     (h2 : GLit '[' sp_b sp_o2) :
-    TFlowOpenStack n 2 (#[false].push true) (#[false].push true) .sep sp_br sp_br sp_o2 (([] ++ ev) ++ []) :=
+    TFlowOpenStack n 2 (#[false].push true) (#[false].push true) (#[none].push none) .sep sp_br sp_br sp_o2 (([] ++ ev) ++ []) :=
   ((TFlowOpenStack.mapBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveNodeColon
-    (kj := false) (.inl rfl) (.inr ⟨rfl, rfl⟩) ha (fun h => nomatch h) (.inr rfl) hc).openNestSeq
-    (Iff.intro (fun _ => ⟨false, rfl⟩) (fun _ => rfl)) (fun _ h => nomatch h) (.inl hs) h2
+    (kj := false) (.inl rfl) (.inr ⟨rfl, rfl⟩) ha (fun h => nomatch h) (.inr rfl) hc (by simp)).openNestSeq
+    (Iff.intro (fun _ => ⟨false, rfl⟩) (fun _ => rfl)) (fun h => nomatch h) (fun _ h => nomatch h) (.inl hs) h2
 example {sp_br sp_o1 sp_o2 : SurfPos} (h1 : GLit '[' sp_br sp_o1) (h2 : GLit '{' sp_o1 sp_o2) :
-    TFlowOpenStack n 2 (#[true].push false) (#[false].push false) .sep sp_br sp_br sp_o2 ([] ++ []) :=
+    TFlowOpenStack n 2 (#[true].push false) (#[false].push false) (#[none].push (some sp_o1)) .sep sp_br sp_br sp_o2 ([] ++ []) :=
   (TFlowOpenStack.seqBase sp_br sp_br sp_o1 sp_o1 sp_o1 .sep [] h1 (.none sp_o1) (.betweenEmpty sp_o1)).openNestMap
-    (Iff.intro (fun h => nomatch h) (fun ⟨_, h⟩ => nomatch h)) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) h2
+    (Iff.intro (fun h => nomatch h) (fun ⟨_, h⟩ => nomatch h)) (fun _ => rfl) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) h2
 -- `[[a]` — the nested close lands on the parent as `.value true`; `{a: {}}`'s inner close likewise
 example {sp_br sp_o1 sp_o2 sp_a sp_c : SurfPos} {ev : List Event} (h1 : GLit '[' sp_br sp_o1) (h2 : GLit '[' sp_o1 sp_o2)
     (ha : TFlowNode n .flowIn sp_o2 sp_a ev) (hc : GLit ']' sp_a sp_c) :
-    TFlowOpenStack n 1 #[true] #[false] (.value true) sp_br sp_br sp_c ([] ++ ([] ++ ev)) :=
+    TFlowOpenStack n 1 #[true] #[false] #[none] (.value true) sp_br sp_br sp_c ([] ++ ([] ++ ev)) :=
   TFlowOpenStack.closeNestedSeq
     (TFlowOpenStack.seqBase sp_br sp_br sp_o1 sp_o1 sp_o1 .sep [] h1 (.none sp_o1) (.betweenEmpty sp_o1))
     (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) h2 (.none sp_o2)
@@ -16350,19 +16353,19 @@ example {sp_br sp_o1 sp_o2 sp_a sp_c : SurfPos} {ev : List Event} (h1 : GLit '['
 example {sp_br sp_o sp_a sp_c sp_b sp_o2 sp_e : SurfPos} {ev : List Event} (ho : GLit '{' sp_br sp_o)
     (ha : TFlowNode n .flowIn sp_o sp_a ev) (hc : GLit ':' sp_a sp_c) (hs : SSeparateLines n sp_c sp_b)
     (h2 : GLit '{' sp_b sp_o2) (he : GLit '}' sp_o2 sp_e) :
-    TFlowOpenStack n 1 #[false] #[false] (.value true) sp_br sp_br sp_e (([] ++ ev) ++ []) :=
+    TFlowOpenStack n 1 #[false] #[false] #[none] (.value true) sp_br sp_br sp_e (([] ++ ev) ++ []) :=
   TFlowOpenStack.closeNestedMap
     ((TFlowOpenStack.mapBase sp_br sp_br sp_o sp_o sp_o .sep [] ho (.none sp_o) (.betweenEmpty sp_o)).receiveNodeColon
-      (kj := false) (.inl rfl) (.inr ⟨rfl, rfl⟩) ha (fun h => nomatch h) (.inr rfl) hc)
+      (kj := false) (.inl rfl) (.inr ⟨rfl, rfl⟩) ha (fun h => nomatch h) (.inr rfl) hc (by simp))
     (fun _ h => nomatch h) (.inl hs) h2 (.none sp_o2) (.betweenEmpty sp_o2) (.inr ⟨rfl, rfl⟩) he
 -- `[a]` / `{}` — the base close hands the content out, the stack is `nil`
 example {sp_br sp_o sp_a sp_c : SurfPos} {ev : List Event} (ho : GLit '[' sp_br sp_o)
     (ha : TFlowNode n .flowIn sp_o sp_a ev) (hc : GLit ']' sp_a sp_c) :
-    TFlowContent n .flowOut sp_br sp_c ([] ++ ev) ∧ TFlowStackB n 0 #[] #[] (.value true) sp_br sp_br sp_br [] :=
+    TFlowContent n .flowOut sp_br sp_c ([] ++ ev) ∧ TFlowStackB n 0 #[] #[] #[] (.value true) sp_br sp_br sp_br [] :=
   TSeqFrame.closeBase (sp_block := sp_br) ho (.none sp_o) (.midNode false sp_o sp_o sp_a [] ev (.init sp_o) ha (fun h => nomatch h))
     (.inr ⟨rfl, rfl⟩) hc
 example {sp_br sp_o sp_c : SurfPos} (ho : GLit '{' sp_br sp_o) (hc : GLit '}' sp_o sp_c) :
-    TFlowContent n .flowOut sp_br sp_c [] ∧ TFlowStackB n 0 #[] #[] (.value true) sp_br sp_br sp_br [] :=
+    TFlowContent n .flowOut sp_br sp_c [] ∧ TFlowStackB n 0 #[] #[] #[] (.value true) sp_br sp_br sp_br [] :=
   TMapFrame.closeBase (sp_block := sp_br) ho (.none sp_o) (.betweenEmpty sp_o) (.inr ⟨rfl, rfl⟩) hc
 end P106Examples
 
@@ -16375,56 +16378,56 @@ open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 open L4YAML.Proofs.StreamAccum (FrameTail)
 -- the anchor is `sp_br`, not `sp_before`
 example {n : Nat} {sp_before sp_br sp_o : SurfPos} (ho : GLit '[' sp_br sp_o) :
-    TFlowStackB n 1 #[true] #[false] .sep sp_before sp_br sp_o [] :=
+    TFlowStackB n 1 #[true] #[false] #[none] .sep sp_before sp_br sp_o [] :=
   TFlowStackB.openSeqBase ho (.none sp_o)
 -- `[[`: the nested open keeps the OUTER bracket as the anchor (not `sp_o1`, the inner one)
 example {n : Nat} {sp_before sp_br sp_o1 sp_o2 : SurfPos} (h1 : GLit '[' sp_br sp_o1) (h2 : GLit '[' sp_o1 sp_o2) :
-    TFlowOpenStack n 2 (#[true].push true) (#[false].push false) .sep sp_before sp_br sp_o2 ([] ++ []) :=
+    TFlowOpenStack n 2 (#[true].push true) (#[false].push false) (#[none].push (some sp_o1)) .sep sp_before sp_br sp_o2 ([] ++ []) :=
   (TFlowOpenStack.seqBase sp_before sp_br sp_o1 sp_o1 sp_o1 .sep [] h1 (.none sp_o1) (.betweenEmpty sp_o1)).openNestSeq
-    (Iff.intro (fun h => nomatch h) (fun ⟨_, h⟩ => nomatch h)) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) h2
+    (Iff.intro (fun h => nomatch h) (fun ⟨_, h⟩ => nomatch h)) (fun _ => rfl) (fun _ h => nomatch h) (.inr ⟨rfl, rfl⟩) h2
 -- whatever the depth, a bracket opens at the anchor (the nests pass their parent's on)
-example {n d : Nat} {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {ev : List Event}
-    (h : TFlowOpenStack n d ks km tl a b c ev) : ∃ sp_open, GLit '[' b sp_open ∨ GLit '{' b sp_open := by
+example {n d : Nat} {ks km : Array Bool} {kp : Array (Option SurfPos)} {tl : FrameTail} {a b c : SurfPos} {ev : List Event}
+    (h : TFlowOpenStack n d ks km kp tl a b c ev) : ∃ sp_open, GLit '[' b sp_open ∨ GLit '{' b sp_open := by
   induction h with
   | seqBase _ _ sp_open _ _ _ _ h_open => exact ⟨sp_open, .inl h_open⟩
   | mapBase _ _ sp_open _ _ _ _ h_open => exact ⟨sp_open, .inr h_open⟩
-  | seqNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
-  | mapNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
-  | seqNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
-  | mapNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
+  | seqNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
+  | mapNest _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
+  | seqNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
+  | mapNestProps _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
 -- depth 0: no anchor but the boundary; a stack claiming another one is refuted
-example {n : Nat} {ks km : Array Bool} {tl : FrameTail} {sp sp' sp_cur : SurfPos} {ev : List Event}
-    (h : TFlowStackB n 0 ks km tl sp sp' sp_cur ev) : sp' = sp ∧ sp_cur = sp ∧ ev = [] := by
+example {n : Nat} {ks km : Array Bool} {kp : Array (Option SurfPos)} {tl : FrameTail} {sp sp' sp_cur : SurfPos} {ev : List Event}
+    (h : TFlowStackB n 0 ks km kp tl sp sp' sp_cur ev) : sp' = sp ∧ sp_cur = sp ∧ ev = [] := by
   cases h with
   | nil => exact ⟨rfl, rfl, rfl⟩
-  | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
+  | «open» _ _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
 -- `x [a]` with the boundary before `x`: the close's content starts at the bracket
 example {n : Nat} {sp_before sp_br sp_o sp_a sp_c : SurfPos} {ev : List Event} (ho : GLit '[' sp_br sp_o)
     (ha : TFlowNode n .flowIn sp_o sp_a ev) (hc : GLit ']' sp_a sp_c) :
     TFlowContent n .flowOut sp_br sp_c ([] ++ ev) ∧
-      TFlowStackB n 0 #[] #[] (.value true) sp_before sp_before sp_before [] :=
+      TFlowStackB n 0 #[] #[] #[] (.value true) sp_before sp_before sp_before [] :=
   TSeqFrame.closeBase (sp_block := sp_before) ho (.none sp_o)
     (.midNode false sp_o sp_o sp_a [] ev (.init sp_o) ha (fun h => nomatch h)) (.inr ⟨rfl, rfl⟩) hc
 -- the step, any arm, on a stack anchored at `sp_br` behind another boundary, leaving the flow
 -- with events in hand: the content is handed over FROM `sp_br` (not from `sp_before`, not from a
 -- fresh position) — the stack disjunct is refuted at depth 0, the open disjunct by `0 < flowLevel`
-example {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char} {km : Array Bool}
+example {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char} {km : Array Bool} {kp : Array (Option SurfPos)}
     {sp_before sp_br sp_flow sp_scan sp_block' sp_flow' : SurfPos} {ev : List Event}
     (arm : L4YAML.Proofs.StreamAccum.FlowArm sc s' c sp_before sp_flow sp_scan sp_block' sp_flow')
-    (hT : TFlowStackB n sc.flowLevel sc.flowStack km (L4YAML.Proofs.StreamAccum.tailOf sc.tokens)
+    (hT : TFlowStackB n sc.flowLevel sc.flowStack km kp (L4YAML.Proofs.StreamAccum.tailOf sc.tokens)
       sp_before sp_br sp_flow ev)
     (hn : n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc)
     (h_close : s'.flowLevel = 0) (h_in : 0 < sc.flowLevel) (h_ev : ev ≠ []) :
     ∃ ev_g sp_tok, L4YAML.Proofs.CouplingBridge.ScannerSurfCorr s' sp_tok ∧
       TFlowContent n .flowOut sp_br sp_tok (ev ++ ev_g) := by
-  have nil0 : ∀ {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
-      TFlowStackB n 0 ks km tl a b c e → e = [] := by
-    intro _ _ _ _ _ _ _ h
+  have nil0 : ∀ {ks km : Array Bool} {kp : Array (Option SurfPos)} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
+      TFlowStackB n 0 ks km kp tl a b c e → e = [] := by
+    intro _ _ _ _ _ _ _ _ h
     cases h with
     | nil => rfl
-    | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
+    | «open» _ _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
   obtain ⟨ev_g, h⟩ := accum_step_flow_trace arm hT hn
-  rcases h with ⟨_, km', _, h⟩ | ⟨_, _, sp_tok, hc, h, _⟩ | ⟨h0, _⟩
+  rcases h with ⟨_, km', kp', _, h⟩ | ⟨_, _, sp_tok, hc, h, _⟩ | ⟨h0, _⟩
   · rw [h_close] at h
     exact absurd (List.append_eq_nil_iff.mp (nil0 h)).1 h_ev
   · exact ⟨ev_g, sp_tok, hc, h⟩
@@ -16432,15 +16435,15 @@ example {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char} {km : Array B
 -- the step taken at ZERO incoming depth (`sc.flowLevel = 0`): only the open applies — the stack
 -- disjunct is refuted by its `0 < sc.flowLevel` tag, the close by `0 < s'.flowLevel` — and it names
 -- the bracket BETWEEN its anchor and the step's own landing `sp_flow'`, the stack at both
-example {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char} {km : Array Bool}
+example {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char} {km : Array Bool} {kp : Array (Option SurfPos)}
     {sp_block sp_base sp_flow sp_scan sp_block' sp_flow' : SurfPos} {ev : List Event}
     (arm : L4YAML.Proofs.StreamAccum.FlowArm sc s' c sp_block sp_flow sp_scan sp_block' sp_flow')
-    (hT : TFlowStackB n sc.flowLevel sc.flowStack km (L4YAML.Proofs.StreamAccum.tailOf sc.tokens)
+    (hT : TFlowStackB n sc.flowLevel sc.flowStack km kp (L4YAML.Proofs.StreamAccum.tailOf sc.tokens)
       sp_block sp_base sp_flow ev)
     (hn : n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc)
     (h_in : sc.flowLevel = 0) (h_out : 0 < s'.flowLevel) :
     ∃ sp_br, GLit c sp_br sp_flow' ∧
-      TFlowStackB n s'.flowLevel s'.flowStack #[false] (L4YAML.Proofs.StreamAccum.tailOf s'.tokens)
+      TFlowStackB n s'.flowLevel s'.flowStack #[false] #[none] (L4YAML.Proofs.StreamAccum.tailOf s'.tokens)
         sp_block' sp_br sp_flow' [] := by
   obtain ⟨ev_g, h⟩ := accum_step_flow_trace arm hT hn
   rcases h with ⟨hpos, _⟩ | ⟨h0, _⟩ | ⟨_, _, _, h⟩
@@ -16449,18 +16452,18 @@ example {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char} {km : Array B
   · exact h
 -- a NESTED step (`0 < sc.flowLevel`) that stays in the flow is never the open: the stack keeps the
 -- incoming anchor `sp_base`
-example {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char} {km : Array Bool}
+example {n : Nat} {sc s' : L4YAML.Scanner.ScannerState} {c : Char} {km : Array Bool} {kp : Array (Option SurfPos)}
     {sp_block sp_base sp_flow sp_scan sp_block' sp_flow' : SurfPos} {ev : List Event}
     (arm : L4YAML.Proofs.StreamAccum.FlowArm sc s' c sp_block sp_flow sp_scan sp_block' sp_flow')
-    (hT : TFlowStackB n sc.flowLevel sc.flowStack km (L4YAML.Proofs.StreamAccum.tailOf sc.tokens)
+    (hT : TFlowStackB n sc.flowLevel sc.flowStack km kp (L4YAML.Proofs.StreamAccum.tailOf sc.tokens)
       sp_block sp_base sp_flow ev)
     (hn : n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc)
     (h_in : 0 < sc.flowLevel) (h_out : 0 < s'.flowLevel) :
-    ∃ ev_g km', TFlowStackB n s'.flowLevel s'.flowStack km' (L4YAML.Proofs.StreamAccum.tailOf s'.tokens)
+    ∃ ev_g km' kp', TFlowStackB n s'.flowLevel s'.flowStack km' kp' (L4YAML.Proofs.StreamAccum.tailOf s'.tokens)
       sp_block' sp_base sp_flow' (ev ++ ev_g) := by
   obtain ⟨ev_g, h⟩ := accum_step_flow_trace arm hT hn
-  rcases h with ⟨_, km', _, h⟩ | ⟨h0, _⟩ | ⟨h0, _⟩
-  · exact ⟨ev_g, km', h⟩
+  rcases h with ⟨_, km', kp', _, h⟩ | ⟨h0, _⟩ | ⟨h0, _⟩
+  · exact ⟨ev_g, km', kp', h⟩
   · omega
   · omega
 -- the same through the fold's step `accum_step_flow_pairK` (the scanner's own close): the
@@ -16489,17 +16492,17 @@ example {sp_base : SurfPos} {ev : List Event} (sc : ScannerState)
     (h_close : s'.flowLevel = 0) (h_ev : ev ≠ [])
     (h_dfb : ∀ e, L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s' e → L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc e) :
     ∃ ev_g sp_tok, TFlowContent 0 .flowOut sp_base sp_tok (ev ++ ev_g) := by
-  have nil0 : ∀ {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
-      TFlowStackB 0 0 ks km tl a b c e → e = [] := by
-    intro _ _ _ _ _ _ _ h
+  have nil0 : ∀ {ks km : Array Bool} {kp : Array (Option SurfPos)} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
+      TFlowStackB 0 0 ks km kp tl a b c e → e = [] := by
+    intro _ _ _ _ _ _ _ _ h
     cases h with
     | nil => rfl
-    | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
+    | «open» _ _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
   obtain ⟨_, _, _, _, ev_g, _, _, _, h, _⟩ :=
     accum_step_flow_pairK (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
       h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
       h_str_none h_dispatch
-  rcases h with ⟨_, _, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, _, h⟩
+  rcases h with ⟨_, _, _, _, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, _, h⟩
   · have hB := (hT 0 (Nat.zero_le _)).1
     rw [h_close] at hB
     exact absurd (List.append_eq_nil_iff.mp (nil0 hB)).1 h_ev
@@ -22574,18 +22577,18 @@ example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : Sca
     (h_dfb : ∀ e, L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s' e → L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc e) :
     ∃ ev_g sp_tok, TFlowContent 0 .flowOut sp_base sp_tok (ev ++ ev_g) ∧
       goOut s'.tokens.toList [] = (ev_pre ++ (ev ++ ev_g), p) := by
-  have nil0 : ∀ {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
-      TFlowStackB 0 0 ks km tl a b c e → e = [] := by
-    intro _ _ _ _ _ _ _ h
+  have nil0 : ∀ {ks km : Array Bool} {kp : Array (Option SurfPos)} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
+      TFlowStackB 0 0 ks km kp tl a b c e → e = [] := by
+    intro _ _ _ _ _ _ _ _ h
     cases h with
     | nil => rfl
-    | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
+    | «open» _ _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
   obtain ⟨_, _, _, _, ev_g, _, _, _, h, _, _, _, hc⟩ :=
     accum_step_flow_pairK (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
       h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
       h_str_none h_dispatch
   have hgo := ((hc ev_pre p).1 h_in hC).2 h_close
-  rcases h with ⟨_, _, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, _, h⟩
+  rcases h with ⟨_, _, _, _, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, _, h⟩
   · have hB := (hT 0 (Nat.zero_le _)).1
     rw [h_close] at hB
     exact absurd (List.append_eq_nil_iff.mp (nil0 hB)).1 h_ev
@@ -22618,18 +22621,18 @@ example {sp_base : SurfPos} {ev ev_pre : List Event} {p : List String} (sc : Sca
     (h_dfb : ∀ e, L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree s' e → L4YAML.Proofs.Serialization.TraceOf.ForbiddenFree.DocFree sc e) :
     ∃ ev_g, ∀ sp_x, ScannerSurfCorr s' sp_x → TFlowContent 0 .flowOut sp_base sp_x (ev ++ ev_g) ∧
       goOut s'.tokens.toList [] = (ev_pre ++ (ev ++ ev_g), p) := by
-  have nil0 : ∀ {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
-      TFlowStackB 0 0 ks km tl a b c e → e = [] := by
-    intro _ _ _ _ _ _ _ h
+  have nil0 : ∀ {ks km : Array Bool} {kp : Array (Option SurfPos)} {tl : FrameTail} {a b c : SurfPos} {e : List Event},
+      TFlowStackB 0 0 ks km kp tl a b c e → e = [] := by
+    intro _ _ _ _ _ _ _ _ h
     cases h with
     | nil => rfl
-    | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
+    | «open» _ _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
   obtain ⟨_, _, _, _, ev_g, _, _, _, h, _, _, _, hc⟩ :=
     accum_step_flow_pairK (h_dfb := h_dfb) sc sp_start sp_gram sp_block sp_flow sp_scan s_prep s' c h_stream h_stack
       h_flowK h_pending h_corr h_interior h_preprocess h_sound h_dn h_fv h_bare h_base h_mono
       h_str_none h_dispatch
   have hgo := ((hc ev_pre p).1 h_in hC).2 h_close
-  rcases h with ⟨_, _, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, hct, h⟩
+  rcases h with ⟨_, _, _, _, _, _, _, _, _, hT⟩ | ⟨_, _, _, sp_tok, hct, h⟩
   · have hB := (hT 0 (Nat.zero_le _)).1
     rw [h_close] at hB
     exact absurd (List.append_eq_nil_iff.mp (nil0 hB)).1 h_ev
@@ -23234,11 +23237,11 @@ example {sp_start sp_gram sp_block sp_base sp_flow sp_scan sp_blockT : SurfPos} 
   · omega
 
 -- At depth 0 the T stack is `nil`: it has no events and the flow position is the block position.
-example {n : Nat} {ks km : Array Bool} {tl : FrameTail} {a b c : SurfPos} {e : List Event}
-    (h : TFlowStackB n 0 ks km tl a b c e) : e = [] ∧ c = a := by
+example {n : Nat} {ks km : Array Bool} {kp : Array (Option SurfPos)} {tl : FrameTail} {a b c : SurfPos} {e : List Event}
+    (h : TFlowStackB n 0 ks km kp tl a b c e) : e = [] ∧ c = a := by
   cases h with
   | nil => exact ⟨rfl, rfl⟩
-  | «open» _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
+  | «open» _ _ _ _ _ _ _ _ _ h => have := h.km_size; cases h <;> simp at this
 end P156
 
 /-! **Priority 158 (item 558): the base open off a park.**  `flow_route_park` on each park, the step
@@ -23383,7 +23386,7 @@ lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_
     rw [hfl0, hks] at hB ⊢
     generalize tailOf s1.tokens = tl at hB ⊢
     cases hB with
-    | nil sp tl => exact ⟨#[], 0, KmSound.empty _ 0, fun n _ => ⟨.nil _ _, by omega⟩⟩
+    | nil sp tl => exact ⟨#[], #[], 0, KmSound.empty _ 0, KpSound.empty _, fun n _ => ⟨.nil _ _, by omega⟩⟩
     | «open» d ks km tl sp_block sp_cur h => cases h
   have hl : "--- [a]".toList = ['-', '-', '-', ' ', '[', 'a', ']'] := by decide
   have hcf : CharsFromOffset "--- [a]" 3 [' ', '[', 'a', ']'] := by
@@ -23597,7 +23600,7 @@ lemma seed_openFacts (input : String) (s_prep : ScannerState) (c : Char)
     rw [h0, hks] at hB ⊢
     generalize tailOf (StreamBridge.scanSeed input).tokens = tl at hB ⊢
     cases hB with
-    | nil sp tl => exact ⟨#[], 0, KmSound.empty _ 0, fun n _ => ⟨.nil _ _, by omega⟩⟩
+    | nil sp tl => exact ⟨#[], #[], 0, KmSound.empty _ 0, KpSound.empty _, fun n _ => ⟨.nil _ _, by omega⟩⟩
     | «open» d ks km tl sp_block sp_cur h => cases h
   exact ⟨sp, sp, sp, sp, sp, sp, [], [], 0, s1, .nil sp, h_flowT, s_pn, s_corr,
     (StreamBridge.scanSeed_depth0 input).2.2.2,
@@ -23900,7 +23903,7 @@ example {sp_start sp_block sp_flow : SurfPos} {sc : ScannerState} (h0 : sc.flowL
   rw [h0, hks] at hB ⊢
   generalize tailOf sc.tokens = tl at hB ⊢
   cases hB with
-  | nil sp tl => exact ⟨#[], 0, KmSound.empty sc 0, fun n _ => ⟨.nil _ _, by omega⟩⟩
+  | nil sp tl => exact ⟨#[], #[], 0, KmSound.empty sc 0, KpSound.empty sc, fun n _ => ⟨.nil _ _, by omega⟩⟩
   | «open» d ks km tl sp_block sp_cur h => cases h
 
 -- the producer, park side
@@ -23964,9 +23967,9 @@ def sameBuckets (xs ys : List (String × Nat)) : Bool :=
   xs.length == ys.length && ys.all xs.contains
 
 def g1 : Bool :=
-  corpus.opens == 247 && corpus.keys == 6 &&
+  corpus.opens == 246 && corpus.keys == 6 &&
     sameBuckets corpus.keyBehind [("streamStart", 5), ("blockEntry", 1)] &&
-    sameBuckets corpus.behind [("streamStart", 191), ("blockEntry", 14), ("value", 18), ("key", 2),
+    sameBuckets corpus.behind [("streamStart", 190), ("blockEntry", 14), ("value", 18), ("key", 2),
       ("documentEnd", 6), ("documentStart", 4), ("value+props", 1), ("blockEntry+props", 1), ("streamStart+props", 4)]
 
 def g2 : Bool :=
@@ -24589,7 +24592,7 @@ def g1 : Bool :=
 /-- G2: the corpus's 165 refusals fall under 29 scanner errors; the reference lexer refuses 18 of them. -/
 def g2 : Bool :=
   let (kinds, ref) := refusals (P113.allRows ++ P118.extraRows ++ P135.extraRows)
-  kinds.length == 29 && (kinds.map (·.2)).sum == 165 && ref == 18 &&
+  kinds.length == 29 && (kinds.map (·.2)).sum == 166 && ref == 18 &&
     count kinds "L4YAML.ScanError.undefinedAlias" == 20
 
 /-- G3: the words' 34,760 refusals fall under 18 scanner errors, 4,945 of them an undefined alias. -/
@@ -24666,14 +24669,14 @@ def parked (r : Row) : Bool := r.1 != "streamStart" && r.1 != "documentEnd"
 /-- The 45 opens behind a park token: the facts hold at the largest floor, fail one above it, and
 the bracket stands at or right of the floor. -/
 def g1 : Bool :=
-  count (fun _ => true) == 247 && count parked == 45 &&
+  count (fun _ => true) == 246 && count parked == 45 &&
     count (fun r => parked r && r.2.1 == false && r.2.2.1 && !r.2.2.2.1 && r.2.2.2.2.1 ≤ r.2.2.2.2.2) == 45
 
 /-- The 196 opens at the stream start have no floor (`needIndentCheck` is set): the line-start side
 is not a `ContentPark`. -/
 def g2 : Bool :=
-  count (fun r => r.1 == "streamStart") == 196 &&
-    count (fun r => r.1 == "streamStart" && r.2.1 && !r.2.2.1) == 196
+  count (fun r => r.1 == "streamStart") == 195 &&
+    count (fun r => r.1 == "streamStart" && r.2.1 && !r.2.2.1) == 195
 
 def rows : List (List (Row × Nat)) := P160.fixtures.map fun r => tally [r]
 
@@ -25008,8 +25011,8 @@ def corpus : Row := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 def fixtures : List String :=
   ["[a]", "a:\n  - b\nc: [d]", "- - a\n- [b]", "%TAG !e! x\n--- !e!a\n...\n[b]", "&x [a]", "a\n...\n[b]", ""]
 
-def g1 : Bool := corpus.1 == corpus.2.1 && corpus.2.2.2.2.2 == 0 && corpus.1 == 3092
-def g2 : Bool := corpus.2.2.1 == 2170 && corpus.2.2.2.1 ≥ 1
+def g1 : Bool := corpus.1 == corpus.2.1 && corpus.2.2.2.2.2 == 0 && corpus.1 == 3090
+def g2 : Bool := corpus.2.2.1 == 2169 && corpus.2.2.2.1 ≥ 1
 def g3 : Bool := let t := tally fixtures; t.1 == t.2.1 && t.2.2.2.2.2 == 0 && t.2.2.2.1 ≥ 2
 #guard g1
 #guard g2
@@ -25147,7 +25150,7 @@ def directRows : List String := P113.allRows ++ P118.extraRows ++ P135.extraRows
 /-- info: { noPeek := [], refute := [], stuck := [] } -/
 #guard_msgs in
 #eval directCases directRows
-def g7 : Bool := direct == (2832, 2832, 1323, 1323, 260, 0) &&
+def g7 : Bool := direct == (2830, 2830, 1322, 1322, 260, 0) &&
   directFixtures.map (fun s => directTally [s]) ==
     [(3, 3, 1, 1, 0, 0), (1, 1, 1, 1, 0, 0), (1, 1, 1, 1, 1, 0), (0, 0, 0, 0, 1, 0), (0, 0, 0, 0, 1, 0),
      (1, 1, 1, 1, 0, 0), (2, 2, 1, 1, 0, 0), (2, 2, 1, 1, 0, 0), (2, 2, 2, 2, 0, 0), (1, 1, 1, 1, 0, 0)]
@@ -25698,7 +25701,7 @@ def fixtureRows : List ((Nat × Nat × Nat × Nat × Nat) × (Nat × Nat × Nat 
   fixtures.map fun s => (P167.tally [s], (states [s]).2, P167.endOf s)
 -- corpus: 3,733 states, 77 with the flag, 63 with a handle pending (53 a named one, 10 only `!` / `!!`); none
 -- pending with the flag clear or a closed run
-#guard corpus == (3733, 77, 63, 0, 0)
+#guard corpus == (3730, 77, 63, 0, 0)
 -- fixtures: three directive runs refused before a bracket, five closed by `---`, three closers refused at depth 0
 #guard fixtureRows ==
   [((0, 0, 0, 0, 0), (1, 1, 0, 0), some false), ((0, 0, 0, 0, 0), (1, 0, 0, 0), some false),
@@ -25771,7 +25774,7 @@ def corpus : Nat × Nat × Nat :=
 /-- `P170`'s ten fixtures, and three more refused under-runs with text behind the close. -/
 def fixtures : List String := P170.fixtures ++ ["k:\n[a] # c\nb: c", "k:\n[a]\nb: c", "k:\n[a]\n"]
 -- corpus: 254 base closes; §8.1's reader is set after none, §9.2's after one (the finished side's)
-#guard corpus == (254, 1, 0)
+#guard corpus == (253, 1, 0)
 -- §8.1's reader is set after the close of EVERY under-run off an empty park, accepted or refused
 #guard fixtures.map read ==
   [([⟨false, true⟩], .ok), ([⟨false, true⟩], .ok), ([⟨false, true⟩], .ok), ([⟨false, true⟩], .ok),
@@ -26007,7 +26010,7 @@ def fixtures : List String :=
    "&x a\n--- *x", "---\n---\n---", "...\n...\n...", "--- ---", "--- ...", "... ---", "---\n... a"]
 
 /-- G1: the corpus — 792 rows, 627 accepted, 158 of them with a `[206]` line start, 0 differ. -/
-def g1 : Bool := corpusRows.length == 792 && tally corpusRows == (627, 158, 0)
+def g1 : Bool := corpusRows.length == 792 && tally corpusRows == (626, 158, 0)
 
 /-- G2: 66 fixtures at the walks that cross a break (block scalar, quoted, comment, directive,
 blank lines, BOM, `\r`) — 59 accepted, 0 differ; and no fixture the scanner refuses is one the
@@ -26166,7 +26169,7 @@ def walk (rows : List String) : Nat × Nat × Nat := Id.run do
   return (n, cross, bad)
 
 /-- G1: 187740 returning runs, 5211 across a line, 0 with a `[206]` line start in the span. -/
-def g1 : Bool := walk (P174.corpusRows ++ P174.fixtures) == (187740, 5211, 0)
+def g1 : Bool := walk (P174.corpusRows ++ P174.fixtures) == (187596, 5211, 0)
 
 /-- G2: the reading refuses where it must.  On `a⏎--- b` the walk stops at offset 1, so its span
 has length 1 (free); length 2, through the break, is still free (the marker's line start, index
@@ -26227,12 +26230,12 @@ def g5 : Bool :=
 
 /-- G3: 139329 runs with non-empty accumulators and three limits, 9474 across a line, 0 not
 free. -/
-def g3 : Bool := walkAcc (P174.corpusRows ++ P174.fixtures) == (139329, 9474, 0)
+def g3 : Bool := walkAcc (P174.corpusRows ++ P174.fixtures) == (139221, 9474, 0)
 
 /-- G4: `scanPlainScalar` itself — 11822 steps that return, 1143 across a line, 0 not free; on
 `a⏎--- b` it stops at offset 1, on `a⏎ b⏎--- c` at offset 4 (it folds one line, not the marker's). -/
 def g4 : Bool :=
-  walkStep (P174.corpusRows ++ P174.fixtures) == (11822, 1143, 0) &&
+  walkStep (P174.corpusRows ++ P174.fixtures) == (11813, 1143, 0) &&
     (scanPlainScalar (ScannerState.mk' "a\n--- b")).toOption.map (·.offset) == some 1 &&
     (scanPlainScalar (ScannerState.mk' "a\n b\n--- c")).toOption.map (·.offset) == some 4
 
@@ -27000,7 +27003,7 @@ def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 #guard corpus.dir == 64 && corpus.dirArm == 64 && corpus.armOnly == 0
 #guard corpus.dirFlagUp == 64 && corpus.dirPresent == 64 && corpus.pctOther == 0
 -- `h_nodir`: the flag is down after every step but a directive and a `...`
-#guard corpus.after == [("other:down", 2527), ("docEnd:up", 97), ("directive:up", 64)]
+#guard corpus.after == [("other:down", 2522), ("docEnd:up", 97), ("directive:up", 64)]
 
 def fixtures : List String :=
   ["%YAML 1.2\n---\na", "%YAML 1.2\n%TAG !e! tag:x\n---\na", "a\n...\n%YAML 1.2\n---\nb", "%FOO bar\n---\na",
@@ -28239,8 +28242,7 @@ lemma dashA_content {s_prep s' : ScannerState} {c : Char}
       (s_prep.col : Int) ≤ s_prep.currentIndent :=
   content_of_frames0 P191.dashA_frames (by native_decide) h_pre h_c
 
-def g1 : Bool := corpus.byKey == [("start/empty/dir", 618), ("other/empty/nodir", 728),
-  ("other/levels/nodir", 618), ("docEnd/empty/dir", 97), ("other/empty/dir", 64)] && corpus.states == 2125
+def g1 : Bool := corpus.byKey == [("start/empty/dir", 617), ("other/empty/nodir", 727), ("other/levels/nodir", 618), ("docEnd/empty/dir", 97), ("other/empty/dir", 64)] && corpus.states == 2123
 def g2 : Bool := corpus.content == [("same", 661), ("moved", 5)] &&
   (moved (P113.allRows ++ P118.extraRows ++ P135.extraRows)).all fun (_, _, a, b) =>
     b.length < a.length && a.drop (a.length - b.length) == b
@@ -29253,11 +29255,11 @@ def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- K1: the cursor is at column 3 behind every `---` (115 of 115): `MarkerLine`'s `col ≠ 0`.
 #guard corpus.markCol == [("3", 115)]
 -- K2: a simple key is allowed at every seed (618) and behind every `...` (97): the parks' `h_key`.
-#guard corpus.seedKey == (618, 618) && corpus.endKey == (97, 97)
+#guard corpus.seedKey == (617, 617) && corpus.endKey == (97, 97)
 -- Directives allowed with no run pending is the seed or behind `...`, nowhere else.
-#guard corpus.dirBehind == [("streamStart", 618), ("documentEnd", 72)]
+#guard corpus.dirBehind == [("streamStart", 617), ("documentEnd", 72)]
 -- K3: `AllKeysPlaceholderInv`'s twin at every state (2,688; 1,181 with a stacked key) and across every step.
-#guard corpus.akpi == (2688, 2688, 1181) && corpus.akpiStep == (2688, 2688)
+#guard corpus.akpi == (2683, 2683, 1177) && corpus.akpiStep == (2683, 2683)
 end P206
 
 namespace P206Test
@@ -29903,7 +29905,7 @@ def tally : Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
     | none => pure ()
   return (inputs, n, ft, dash, atMap, slot, tf)
 
-#guard tally == (652, 2809, 106, 106, 13, 13, 3)
+#guard tally == (651, 2804, 106, 106, 13, 13, 3)
 -- C1: every `false → true` is a step that emits a `-` on that column.  C2: at a mapping's own
 -- indent each such step has a node slot awaited (the scanner's own test, so not independent).
 def g1 : Bool := tally.2.2.1 == tally.2.2.2.1 && tally.2.2.2.2.1 == tally.2.2.2.2.2.1
@@ -29989,7 +29991,7 @@ def atFirstProp (rs : List String) : Nat × Nat × Nat := Id.run do
   return (t, f, miss)
 
 #guard (own.filter fun r => (P107.stepsOf r).isNone).length == 4
-#guard tally == (2989, 211, 0, 0, 42, 0)
+#guard tally == (2984, 211, 0, 0, 42, 0)
 #guard atFirstProp P215.underMapValue == (0, 11, 0)
 #guard atFirstProp P215.sharedColumn == (3, 3, 0)
 #guard atFirstProp P215.keyBetween == (0, 1, 0)
@@ -31556,8 +31558,8 @@ def walkS (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.ru
 /-- The offset the step returns at from the start of `i`. -/
 def off (i : String) : Option Nat := (scanBlockScalar (ScannerState.mk' i)).toOption.map (·.offset)
 
-def g1 : Bool := walkL rows == (384768, 41964, 0, 0, 12384, 0)
-def g2 : Bool := walkS rows == (66, 65, 0, 4547, 0, 0)
+def g1 : Bool := walkL rows == (384480, 41964, 0, 0, 12384, 0)
+def g2 : Bool := walkS rows == (66, 65, 0, 4540, 0, 0)
 def g3 : Bool :=
   [("|\n---\n", 2), ("|\n a\n--- b", 5), ("|\n ---\n", 7), ("|\n---x\n", 7), ("|\r\n... ", 3),
    ("|\n\n\n--- a", 4), ("|1\n ---\n", 8), ("|\n---", 2)].all fun (i, k) => off i == some k
@@ -32047,9 +32049,9 @@ def walkD (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.ru
           | .error _ => pure ()
   return (n, cross, bad, m, mbad, endBad)
 def off (i : String) : Option Nat := (skipToContent (ScannerState.mk' i)).toOption.map (·.offset)
-def g1 : Bool := walkP rows == (48856, 3286, 0, 0, 1600, 0)
+def g1 : Bool := walkP rows == (48820, 3286, 0, 0, 1600, 0)
 /-- Off a `%` the step is refuted: the premise `sc.peek? = some '%'` is part of the statement. -/
-def g2 : Bool := walkD rows == (182, 0, 0, 15379, 1123, 0)
+def g2 : Bool := walkD rows == (182, 0, 0, 15370, 1123, 0)
 def g3 : Bool :=
   [("\n---", 1), (" \n...", 2), ("# c\n---", 4), ("\n\n--- a", 2), (" ---", 1), ("#---", 4)].all
     fun (i, k) => off i == some k
@@ -32350,11 +32352,11 @@ def walkF (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
       if !P176.spanFree i d sc.offset c then bad := bad + 1
       if !P176.spanFree i 0 sc.offset 0 then bad0 := bad0 + 1
   return (n, bad, bad0, withM)
-def g1 : Bool := walkS [0] rows == (2873, 410, 0, 376, 0, 0, 0)
-def g2 : Bool := walkS [1, 2] rows == (4512, 622, 0, 412, 0, 0, 0)
+def g1 : Bool := walkS [0] rows == (2870, 410, 0, 376, 0, 0, 0)
+def g2 : Bool := walkS [1, 2] rows == (4510, 622, 0, 412, 0, 0, 0)
 /-- F holds from the last marker's end (0 not free) and is refuted from the stream's start (678):
 the base of the span is part of the statement. -/
-def g3 : Bool := walkF rows == (4152, 0, 678, 688)
+def g3 : Bool := walkF rows == (4149, 0, 678, 688)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -32744,9 +32746,9 @@ def walkN (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat
             if !P177.h0 i m then rbad := rbad + 1
   return (z, mk, nm, bad, rf, rbad)
 /-- H1 fails on 15 of 946 column-0 states (behind a byte-order mark), H2 on 153, both on 5. -/
-def g1 : Bool := walkH rows == (4152, 946, 15, 153, 5)
+def g1 : Bool := walkH rows == (4149, 946, 15, 153, 5)
 /-- R on 13700 pairs of reached states of one document: 0 not free. -/
-def g2 : Bool := walkP 0 rows == (13700, 0)
+def g2 : Bool := walkP 0 rows == (13685, 0)
 /-- H2 holds where the step returns a state and emits no marker (0 of 710); 2 refused steps fail it. -/
 def g3 : Bool := walkN [0] rows == (946, 157, 710, 0, 79, 2)
 def g4 : Bool := walkN [1, 2] rows == (782, 273, 363, 0, 146, 29)
@@ -33015,11 +33017,11 @@ def walkP (d : Nat) (rows : List String) : Nat × Nat := Id.run do
               e := P176.advN 1 e
           | .error _ => pure ()
   return (n, bad)
-def g1 : Bool := walkS [0] P234.rows == (3249, 0, 0, 376, 0, 0, 2873, 0)
-def g2 : Bool := walkS [1, 2] P234.rows == (4924, 0, 0, 412, 0, 0, 4512, 0)
-def g3 : Bool := walkP 0 P234.rows == (321466, 0)
+def g1 : Bool := walkS [0] P234.rows == (3246, 0, 0, 376, 0, 0, 2870, 0)
+def g2 : Bool := walkS [1, 2] P234.rows == (4922, 0, 0, 412, 0, 0, 4510, 0)
+def g3 : Bool := walkP 0 P234.rows == (321214, 0)
 /-- Control: the prefix form is the landing's; one character further it is refuted. -/
-def g4 : Bool := walkP 1 P234.rows == (335264, 19857)
+def g4 : Bool := walkP 1 P234.rows == (335012, 19857)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -33095,12 +33097,12 @@ def walkE (rows : List String) : Nat × Nat := Id.run do
       | _ => pure ()
     | none => pure ()
   return (n, bad)
-def g1 : Bool := walkB [0] P234.rows == (2873, 0, 376, 0)
-def g2 : Bool := walkB [1, 2] P234.rows == (4512, 0, 412, 0)
+def g1 : Bool := walkB [0] P234.rows == (2870, 0, 376, 0)
+def g2 : Bool := walkB [1, 2] P234.rows == (4510, 0, 412, 0)
 /-- The fifth component is the control: column 0 without a line start, behind a byte-order mark. -/
-def g3 : Bool := walkC [0] P234.rows == (4152, 931, 0, 946, 15, 3249, 1291, 0)
-def g4 : Bool := walkC [1, 2] P234.rows == (8304, 782, 0, 782, 0, 4924, 730, 0)
-def g5 : Bool := walkE P234.rows == (738, 0)
+def g3 : Bool := walkC [0] P234.rows == (4149, 931, 0, 946, 15, 3246, 1291, 0)
+def g4 : Bool := walkC [1, 2] P234.rows == (8298, 782, 0, 782, 0, 4922, 730, 0)
+def g5 : Bool := walkE P234.rows == (737, 0)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -33146,8 +33148,8 @@ def walk (js : List Nat) (rows : List String) :
         | _ => pure ()
   return (n, ls, bad, z, conv, pn, pls, pbad)
 /-- The fifth component is the control. -/
-def g1 : Bool := walk [0] P234.rows == (4152, 43, 0, 946, 15, 3412, 528, 0)
-def g2 : Bool := walk [1, 2] P234.rows == (8304, 778, 0, 782, 0, 6039, 865, 0)
+def g1 : Bool := walk [0] P234.rows == (4149, 43, 0, 946, 15, 3410, 528, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (8298, 778, 0, 782, 0, 6037, 865, 0)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -33214,8 +33216,8 @@ def walk (js : List Nat) (rows : List String) :
             | _ => pure ()
   return (n, z, conv, convC, mis, misC, mk, mkBad)
 /-- The fourth and sixth components are the controls. -/
-def g1 : Bool := walk [0] P234.rows == (4152, 946, 0, 15, 0, 10, 376, 0)
-def g2 : Bool := walk [1, 2] P234.rows == (8304, 782, 0, 0, 0, 0, 0, 0)
+def g1 : Bool := walk [0] P234.rows == (4149, 946, 0, 15, 0, 10, 376, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (8298, 782, 0, 0, 0, 0, 0, 0)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -33264,8 +33266,8 @@ def walk (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat 
           | _ => pure ()
   return (n, bad, btw, pn, pbad, pbtw)
 /-- The first control is the 1 / 2 character advance: a plain `advance` over the `\n` of a `\r\n` counts twice. -/
-def g1 : Bool := walk [0] rows == (4228, 0, 0, 3472, 0, 0)
-def g2 : Bool := walk [1, 2] rows == (8456, 14, 21, 0, 0, 0)
+def g1 : Bool := walk [0] rows == (4225, 0, 0, 3470, 0, 0)
+def g2 : Bool := walk [1, 2] rows == (8450, 14, 21, 0, 0, 0)
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
 /-- The count on a `\r\n`: the pair is one break, a lone `\r` or `\n` one each. -/
@@ -33320,8 +33322,8 @@ def bom (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run 
         | _ => pure ()
   return (r, n, at0, b1, bad, raw)
 /-- The last component is the control: no marker step keeps its base. -/
-def g1 : Bool := walk [0] P234.rows == (3249, 376, 0, 0, 0)
-def g2 : Bool := walk [1, 2] P234.rows == (4924, 412, 0, 0, 0)
+def g1 : Bool := walk [0] P234.rows == (3246, 376, 0, 0, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (4922, 412, 0, 0, 0)
 /-- The last component is the control: `ScannerState.mk'` stands at the mark on all 15 rows. -/
 def g3 : Bool := bom P234.rows == (15, 47, 0, 15, 0, 15)
 
@@ -33384,9 +33386,9 @@ def behind (rows : List String) : Nat × Nat := Id.run do
       | none => bad := bad + 1000000
   return (n, bad)
 /-- The last component is the control: no marker's dispatch keeps the base. -/
-def g1 : Bool := walk [0] P234.rows == (3249, 0, 2873, 0, 376, 0)
-def g2 : Bool := walk [1, 2] P234.rows == (4924, 0, 4512, 0, 412, 0)
-def g3 : Bool := behind P234.rows == (4152, 0)
+def g1 : Bool := walk [0] P234.rows == (3246, 0, 2870, 0, 376, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (4922, 0, 4510, 0, 412, 0)
+def g3 : Bool := behind P234.rows == (4149, 0)
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
 example : g3 = true := by native_decide
@@ -33447,8 +33449,8 @@ def walk (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat 
         | _, _ => pure ()
   return (n, pairs, bad, land, mk, mkBad)
 /-- The last component is the control: every marker's step has an end it does not carry back. -/
-def g1 : Bool := walk [0] P234.rows == (2873, 16303, 0, 0, 376, 376)
-def g2 : Bool := walk [1, 2] P234.rows == (4512, 19794, 0, 0, 412, 412)
+def g1 : Bool := walk [0] P234.rows == (2870, 16296, 0, 0, 376, 376)
+def g2 : Bool := walk [1, 2] P234.rows == (4510, 19791, 0, 0, 412, 412)
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
 /-- The transport, as the library states it. -/
@@ -34084,7 +34086,7 @@ def landPeek (i : String) : List Bool := (P239.states i).filterMap fun s =>
   | _ => none
 -- Refutable: on every preprocess landing of the corpus the returned character is the peek.
 #guard rows.all fun i => (landPeek i).all id
-#guard (rows.map fun i => (landPeek i).length).sum == 3472
+#guard (rows.map fun i => (landPeek i).length).sum == 3470
 end P244
 
 namespace P248
@@ -34151,8 +34153,8 @@ def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat :
   (bs.length, (bs.filter fun b => b.1 != 0).length, (bs.filter fun b => !b.2.1).length,
     (bs.filter fun b => b.2.2.1).length, (bs.filter fun b => !b.2.2.2.1).length,
     (bs.filter fun b => b.2.2.2.2.2).length, (bs.filter fun b => b.2.2.2.2.2 && !b.2.2.2.2.1).length)
-#guard steps P244.rows == (3307, 357, 321, 2629, 0, 337)
-#guard tally (P244.rows ++ P244.crossed) == (270, 0, 0, 6, 0, 8, 0)
+#guard steps P244.rows == (3304, 357, 320, 2627, 0, 337)
+#guard tally (P244.rows ++ P244.crossed) == (269, 0, 0, 6, 0, 8, 0)
 -- The crossed collections restore the open's key and are not confirmed at a `:`.
 #guard (P244.crossed.flatMap bases).all fun b => b.1 == 0 && b.2.1 && !b.2.2.2.2.1 && !b.2.2.2.2.2
 #guard (P244.crossed.flatMap bases).length == P244.crossed.length
@@ -34177,7 +34179,7 @@ def closes (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.r
             | _ => pure ()
         | _ => pure ()
   return (n, b1, b0, l, back, fwd)
-#guard closes (P244.rows ++ P244.crossed) == (270, 0, 0, 36, 0, 22)
+#guard closes (P244.rows ++ P244.crossed) == (269, 0, 0, 36, 0, 22)
 end P248
 
 namespace P249
@@ -34409,7 +34411,7 @@ def flows (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.ru
 def corpus := flows (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- 247 base opens, 37 over an open level, none behind a pop; 247 base closes, none at column 0 with no
 -- key allowed, none on another stack than its open left
-#guard corpus == (247, 37, 0, 247, 0, 0)
+#guard corpus == (246, 37, 0, 246, 0, 0)
 def g1 : Bool := corpus.1 == 247 && corpus.2.2.2.1 == 247 && corpus.2.1 == 37
 def g2 : Bool := corpus.2.2.1 == 0 && corpus.2.2.2.2 == (0, 0)
 
@@ -34521,7 +34523,7 @@ def opens (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat :
 def corpus := opens (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- 247 base opens: none with a run or handles pending, 45 behind a park's token right of the top
 -- level, none at or left of it, 196 at the stream's start, 6 behind `...`, none behind another token
-#guard corpus == (247, 0, 45, 0, 196, 6, 0)
+#guard corpus == (246, 0, 45, 0, 195, 6, 0)
 -- control: the under-run (`k:⏎[a]: b`), the `...` landing and the finished node (`k: v⏎[a]: b`) are told apart
 #guard opens ["k: v\n[a]: b", "k:\n[a]: b", "%YAML 1.2\n--- [a]", "a\n...\n[b]", "- [a]\n- b", "--- [a]"] ==
   (6, 0, 3, 1, 0, 1, 1)
@@ -34600,7 +34602,7 @@ def corpus := keys (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- 247 base opens, all landing right of the top level (none on a mapping level's column, none
 -- elsewhere); 247 base closes, 8 before a `:` landing: 2 with the key saved at the `:`, 2 with a `?`
 -- pending on another line
-#guard corpus == (247, 247, 0, 0, 247, 8, 2, 2)
+#guard corpus == (246, 246, 0, 0, 246, 8, 2, 2)
 -- control: the later entry (`k: v⏎[a]: b`) lands on its mapping's column; `? [a]⏎: b` and `x: [a]⏎: b`
 -- save the key at the `:`, the first with its `?` on another line; `- [a]⏎- b` has no `:` landing
 #guard keys ["[a]: b", "k: v\n[a]: b", "- k: v\n- [a]: b", "? [a]\n: b", "x: [a]\n: b", "- [a]\n- b"] ==
@@ -34872,7 +34874,7 @@ def silentControl : Bool :=
 def corpus := ends (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- 627 accepted inputs: all end on `scanNextToken = none` with `directivesPresent` down and outside flow;
 -- the unwind and `streamEnd` change neither the events nor the pending handles; 190 end with a level open
-#guard corpus == (627, 627, 0, 0, 0, 190, 0)
+#guard corpus == (626, 626, 0, 0, 0, 190, 0)
 #guard ends ["", "a", "a: b", "- a", "a:\n  - b", "[a]", "%YAML 1.2\n---\na", "a: b\n...", "# c"] ==
   (9, 9, 0, 0, 0, 3, 0)
 def g1 : Bool := corpus.1 == 627 && corpus.2.1 == 627 && corpus.2.2.1 == 0 && corpus.2.2.2.2.2.2 == 0
@@ -35645,11 +35647,11 @@ lemma invTFlowSeqEntry {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List Ev
   match h with
   | .node _ _ _ _ _ h0 =>
     exact Inv.cast (I% h0) (by first | rfl | simp)
-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ h2 h3 h4 =>
     exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (I% h4))))) (by first | rfl | simp)
-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 h2 =>
+  | .pairEmpty _ _ _ _ _ _ _ h0 h1 _ h2 =>
     exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (I% h2))) (by first | rfl | simp)
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 _ h2 h3 h4 =>
     exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (I% h4))))) (by first | rfl | simp)
   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
     exact Inv.cast (Inv.seq (I% h0) (Inv.seq (I% h1) (Inv.seq (I% h2) (Inv.seq (I% h3) (Inv.seq (I% h4) (Inv.seq (I% h5) (I% h6))))))) (by first | rfl | simp)
@@ -36946,7 +36948,7 @@ def tally (rs : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
   return (n, seen, jx, kx, lx)
 
 def g2 : Bool :=
-  tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (2912, 11, 0, 0, 0) &&
+  tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (2909, 11, 0, 0, 0) &&
   tally own == (45, 17, 0, 0, 0)
 #guard g1 && g2
 end P275
@@ -38889,8 +38891,7 @@ def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P1
 -- item 737: a property park closes on an empty node at a `-` / `:` at its level's column: 2 clear
 -- item 749: the compact flow key behind a `-` / `?` is `flowKeyOn_open`'s off `CompactGuard`: 1 clears
 -- item 751: the later key behind a property on an earlier line is the scanner's dangling node: 1 clears
-def g1 : Bool := corpus == [("clear", 624),
-  ("content: under the floor or behind a tab", 2), ("content: property or alias", 1)]
+def g1 : Bool := corpus == [("clear", 623), ("content: under the floor or behind a tab", 2), ("content: property or alias", 1)]
 def clearB (r : String) : Bool := walk ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
 def stop (r : String) : String := firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
 -- controls: clear inputs across the four arms; no fuel, no walk; each stop by an input that takes it
@@ -39086,7 +39087,7 @@ def proj (r : R) := (r.inputsOn, r.onDash, r.onOther, r.offColon, r.offOther, r.
 -- the 627 accepted inputs: 4 hold such a sequence (the 4 that stop at its `-`), on 7 of 1507 block states;
 -- the reading turns on at a `-` (4) and nowhere else, and never turns off while its level stays
 def g1 : Bool := proj (walk rowsAll) == (4, 4, 0, 0, 0, 4, 1, 0, 0) &&
-  ((walk rowsAll).statesOn, (walk rowsAll).states) == (7, 1507)
+  ((walk rowsAll).statesOn, (walk rowsAll).states) == (7, 1506)
 -- my rows: on at a `-` (14) and nowhere else; off at a later key's `:` (2) and nowhere else; the `-` at a
 -- mapping's column stands behind an awaited slot (14), in an open sequence (7) or both (1), never neither
 def g2 : Bool := proj (walk rows) == (11, 14, 0, 2, 0, 14, 7, 1, 0) &&
@@ -39250,7 +39251,7 @@ def tally (rows : List String) : Tally := Id.run do
 def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- the corpus: the readings differ at 11 states of 4 inputs; `WalkKept` fails at 4 steps, each the
 -- first `-` at its key's column; at no `:` and at no step inside a flow collection
-#guard corpus == { differ := 11, inputs := 4, moved := [("-", 4)], flowMoved := 0, steps := 2688 }
+#guard corpus == { differ := 11, inputs := 4, moved := [("-", 4)], flowMoved := 0, steps := 2683 }
 def rows : List String := [
   "a:\n- b\n- c", "a:\n- b\nc: d", "a:\n- b:\n  - c\n- d", "a:\n- b\n? c", "a:\n  b:\n  - c\n  d: e",
   "a:\n- [b,\n  c]\n- d", "- a:\n  - b\n  c: d", "a: b\n- c"]
@@ -39362,7 +39363,7 @@ def gen : Nat → List String
 def heads : List String := ["a:\n- [", "[", "a:\n  b: {", "a:\n- b\n[", "- - [a,\n", "a:\n- [a\n", "a: [\n"]
 -- the corpus rows: 1256 flow steps, none off `FlowKeyRight` or `WalkKept`; 2 with the base key at or
 -- left of the top level; 36 with the live key on an earlier line (`LiveKeyTop` is silent there)
-#guard tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (1256, 0, 2, 0, 36)
+#guard tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (1253, 0, 2, 0, 35)
 -- the generated strings: 58611 flow steps, none off either; 8816 with the base key at or left; 89
 #guard tally ((gen 4).flatMap fun w => heads.map (· ++ w)) == (58611, 0, 8816, 0, 89)
 /-- The lemma at a named state: no side beside the scanner's own bundle. -/
@@ -39974,7 +39975,7 @@ def corpusTally : Nat × Nat × Nat × Nat × Nat × Nat := tally (P113.allRows 
 def rowsTally : Nat × Nat × Nat × Nat × Nat × Nat := tally rows
 /-- G1: the checker refuses no input the parser accepts, and every refused input with a handle
 declared twice. -/
-def g1 : Bool := corpusTally == (792, 627, 599, 0, 1, 0) && rowsTally == (25, 20, 7, 0, 11, 0)
+def g1 : Bool := corpusTally == (792, 626, 598, 0, 1, 0) && rowsTally == (25, 20, 7, 0, 11, 0)
 example : g1 = true := by native_decide
 
 end P680
@@ -40049,7 +40050,7 @@ def corpusWalk : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := walk (P
 def rowsWalk : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := walk rows
 /-- G1: no tab-headed stream-level landing outside flow goes on to anything but the end of input,
 a comment or a `streamTabNext` character; the tab-headed landings elsewhere do (the control). -/
-def g1 : Bool := corpusWalk == (3733, 1113, 0, 0, 3, 2, 798, 0) && rowsWalk == (155, 81, 28, 0, 10, 8, 70, 0)
+def g1 : Bool := corpusWalk == (3730, 1113, 0, 0, 3, 2, 798, 0) && rowsWalk == (155, 81, 28, 0, 10, 8, 70, 0)
 example : g1 = true := by native_decide
 end P682
 namespace P682Test
@@ -40092,7 +40093,7 @@ def walk (rs : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat := I
 def extraRows : List String := ["\ufeffa", "\ufeff\ufeffa", "|\n a\nb", "a\n", "[\na]", "\"a\n\"", "'a\n'\n", "--- |\n a\n", "- |\n a\n- b", "\r\na", "a\r\n...\r\n", "%YAML 1.2\n---\n", "", "\n", "# c\n", "[a\n]\n", "---\n", "...\n", "a\n...\n",
   "- a\n...\n&x\n\ta", "k:\n  - a\n---\n!t &x\n\t[a]", "- - a\n...\n%TAG ! a\n---", "k: v\n--- &x\n\t'a'", "%FOO\n&x a", "- a\n---\n&a\n!t\n\t\"b\"", "? a\n...\n&x", "- &x\n\ta", "k: &x\n\ta", "&x\n- a", "&x\nk: v"]
 def g1 : Bool :=
-  walk (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (3733, 803, 0, 1261, 0, 0, 144) &&
+  walk (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (3730, 803, 0, 1261, 0, 0, 144) &&
   walk P682.rows == (178, 70, 0, 98, 0, 0, 11) &&
   walk extraRows == (105, 33, 0, 55, 0, 0, 9)
 example : g1 = true := by native_decide
@@ -40194,7 +40195,7 @@ def corpusWalk := walk (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 def rowsWalk := walk (P682.rows ++ P684.extraRows ++ extraRows)
 /-- G1: no document-level preprocessing step the scanner takes breaks the premise; the steps
 elsewhere do (the control: the premise is for level 0 only). -/
-def g1 : Bool := corpusWalk == (1088, 0, 96, 0, 1853, 0, 0, 0) && rowsWalk == (157, 0, 11, 0, 99, 9, 0, 32)
+def g1 : Bool := corpusWalk == (1088, 0, 96, 0, 1850, 0, 0, 0) && rowsWalk == (157, 0, 11, 0, 99, 9, 0, 32)
 example : g1 = true := by native_decide
 end P686
 namespace P686Test
@@ -40711,7 +40712,7 @@ def corpusWalk := walk (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 def rowsWalk := walk (rows ++ P692.rows ++ P682.rows ++ P684.extraRows ++ P686.extraRows)
 /-- G1: no `:` the scanner takes at the level of an open block lands on a tab, the pending `?`'s value or not;
 every refused one of the rows has a tab behind it; a deeper `:` and the flow `:` do land on tabs (the controls). -/
-def g1 : Bool := corpusWalk == ((17, 0), (7, 0), (162, 0), (2, 0), (151, 0))
+def g1 : Bool := corpusWalk == ((17, 0), (7, 0), (162, 0), (2, 0), (150, 0))
   && rowsWalk == ((8, 0), (1, 0), (40, 10), (25, 25), (10, 5))
 example : g1 = true := by native_decide
 
@@ -52036,28 +52037,6 @@ lemma qNode : TBlockNode 0 .blockIn ⟨['?', '\n', ' ', ':'], 0⟩ ⟨[], 2⟩ [
               (.emptyKeyEmpty 1 _ ⟨[], 2⟩ _ (GLit.mk _ 1) (eofC 2))))))))
   simpa using this
 
-/-- `[a⏎:]`: a flow sequence whose one entry is the pair of `a` and nothing, the `:` on the next line. -/
-lemma fNode : TBlockNode 0 .blockIn ⟨['[', 'a', '\n', ':', ']'], 0⟩ ⟨[], 2⟩ [] :=
-  .flowInBlock 0 .blockIn _ _ ⟨[], 2⟩ _ [] (.inline 0 _ _ (.startOfLine _))
-    (by first | exact .of_same | exact .of_succ | decide)
-    (.content 0 .flowOut _ _ [] (.flowSeq 0 .flowOut _ _ []
-      (.nonempty 0 .flowOut _ ⟨['a', '\n', ':', ']'], 1⟩ _ ⟨[']'], 1⟩ _ [] (GLit.mk _ 0) (.none _)
-        (.single 0 .flowIn _ ⟨[']'], 1⟩ _ []
-          (by simpa using (TFlowSeqEntry.pairEmpty 0 .flowIn _ ⟨['\n', ':', ']'], 2⟩ ⟨[':', ']'], 0⟩ ⟨[']'], 1⟩ []
-            (.content 0 .flowIn _ _ [] (.plain 0 .flowIn _ _
-              (SNsPlainMultiLine.mk 0 .flowIn _ _ _
-                (SNsPlainOneLine.mk .flowIn _ _ _
-                  (SNsPlainFirst.nonIndicator .flowIn 'a' _ 1 (by unfold isNsPlainSafe isNsChar isFlowIndicatorProp; decide)
-                    (by unfold isIndicatorProp; decide)) (.nil _))
-                (.nil _))))
-            (.some _ _ (.commented 0 _ ⟨[':', ']'], 0⟩ _
-              (.withComment _ _ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ 2))) (.nil _))
-              (SFlowLinePrefix.mk 0 _ _ _ (.zero _) (.none _))))
-            (GLit.mk _ 0)))
-          (.none _))
-        (GLit.mk _ 1))))
-    (eofC 2)
-
 lemma streamOf {cs : List Char} {col : Nat} (h : TBlockNode 0 .blockIn ⟨cs, 0⟩ ⟨[], col⟩ [])
     (hf : noTriple cs = true) : TLYamlStream ⟨cs, 0⟩ ⟨[], col⟩ [] := by
   have := TLYamlStream.single ⟨cs, 0⟩ ⟨cs, 0⟩ ⟨[], col⟩ ⟨[], col⟩ [] [] (.comments _ _ (.nil _))
@@ -52066,8 +52045,6 @@ lemma streamOf {cs : List Char} {col : Nat} (h : TBlockNode 0 .blockIn ⟨cs, 0�
 
 lemma member_q : ExactSurfaceLanguage "?\n :" ∧ TraceWellFormed "?\n :" :=
   ⟨⟨_, 2, streamOf qNode (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
-lemma member_f : ExactSurfaceLanguage "[a\n:]" ∧ TraceWellFormed "[a\n:]" :=
-  ⟨⟨_, 2, streamOf fNode (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
 /-- the constructors with a member `scan` refuses -/
 def refuted : List Nat := [0, 30, 35, 36, 40, 42]
 /-- what `scanLoop` checks when the scan ends -/
@@ -52144,8 +52121,7 @@ def named := P792.named ++ ["- a", "? a\n: b", "{a: [b, {c: d}], e: f}", "&a b: 
   "%TAG !e! x\n--- !e!y z\n...\n--- >\n f\n", "a # c\n", "- - - a\n  - b\n- c", "\uFEFF- a\n\uFEFFb", "a\r\n\tb", "\ta",
   "[", "%YAML 1.2\n"]
 /-! The refutations left by item 808 (its premise takes the members shown for 0, 36 and 40 out of the language): each `native_decide` proves only that `scan` refuses the input with that constructor. -/
-lemma not_scansAt_35 : ¬ P260.ScansAt 35 :=
-  P260.not_scansAt "[a\n:]" 35 (by native_decide) member_f.1 member_f.2
+/-! Item 823: `[a⏎:]` left the trace grammar (`KeyOneLine`), so its derivation and `not_scansAt_35` are gone; the scan still refuses it with 35 (`g1`), and `refuted` keeps 35 as stated by item 794. -/
 lemma not_scansAt_42 : ¬ P260.ScansAt 42 :=
   P260.not_scansAt "?\n :" 42 (by native_decide) member_q.1 member_q.2
 def g1 : Bool := members.map scanIdx == [some 0, none, some 35, some 36, some 40, some 42]  -- item 817: ` -⏎---` scans
@@ -52666,6 +52642,31 @@ example : refused.all (fun i => P794.scanIdx i == some 30 && docsIx i == none) =
 /-- The member that refuted `P260.ScansAt 30` scans. -/
 example : P794.scanIdx " -\n---" = none := by native_decide
 end P817
+/-! Item 823 (leaf 35): a flow sequence's implicit pair has its key and `:` on one line (`KeyOneLine`,
+productions [154]-[156]); the scanner compares the key's start line. Nothing here proves a non-membership. -/
+namespace P823
+/-- refused with `invalidImplicitKey` (35): the key starts on a line before the `:` -/
+def refused : List String :=
+  ["[a\n:]", "[a\n: b]", "[\"a\"\n: b]", "[\"a\n b\": c]", "['a\n b': c]", "[[a]\n: b]", "[{a: b}\n: c]",
+   "[a\r\n: b]", "[x, a\n: b]", "[[a\n: b]]", "{k: [a\n: b]}", "[&x a\n: b]", "[!t\na: b]", "[a b\n c: d]",
+   "- [a\n : b]", "[[a\n]: b]"]
+/-- (input, documents): same-line pairs; a flow mapping's key over lines; an explicit `?` key over lines;
+a break before the key or behind the `:` -/
+def accepted : List (String × Nat) :=
+  [("[a: b]", 1), ("[a:]", 1), ("[\"a\": b]", 1), ("[\"a\":b]", 1), ("[[a]: b]", 1), ("[&x a: b]", 1),
+   ("{a\n: b}", 1), ("{\"a\n b\": c}", 1), ("{[a]\n: b}", 1), ("[? a\n: b]", 1), ("[\na: b]", 1),
+   ("[a:\n b]", 1), ("[x,\na: b]", 1), ("[{a\n: b}]", 1), ("[a\n]", 1), ("[: b]", 1)]
+example : refused.all (fun i => P794.scanIdx i == some 35 && P817.docsIx i == none) = true := by native_decide
+example : accepted.all (fun (i, n) => P817.docs i == some n && P817.docsIx i == some n) = true := by native_decide
+open L4YAML.Proofs.Serialization.TraceOf in
+/-- `KeyOneLine` on spans: empty, one character, a break first / middle / last, a carriage return, a break
+just behind the span (the `:`'s own line) -/
+example : KeyOneLine ⟨[':'], 1⟩ ⟨[':'], 1⟩ ∧ KeyOneLine ⟨['a', ':'], 1⟩ ⟨[':'], 2⟩ ∧
+    ¬ KeyOneLine ⟨['\n', 'a', ':'], 1⟩ ⟨[':'], 1⟩ ∧ ¬ KeyOneLine ⟨['a', '\n', 'b', ':'], 1⟩ ⟨[':'], 1⟩ ∧
+    ¬ KeyOneLine ⟨['a', '\n', ':'], 1⟩ ⟨[':'], 0⟩ ∧ ¬ KeyOneLine ⟨['a', '\r', ':'], 1⟩ ⟨[':'], 0⟩ ∧
+    KeyOneLine ⟨['a', ':', '\n'], 1⟩ ⟨[':', '\n'], 2⟩ := by
+  unfold KeyOneLine; decide
+end P823
 /-! Item 828: the forward invariant of the `scans` leaves, as a scheme with its reduction PROVED and one
 candidate instance STATED and tested, not proved.  No leaf is paid: no `F` is shown to satisfy `FwdGap`. -/
 namespace P828
@@ -52759,7 +52760,7 @@ structure Fwd (i : String) (s : ScannerState) : Prop where
     (1 ≤ s.flowLevel → FlowInv ⟨i.toList, 0⟩ s ∨ FlowKeyOnly ⟨i.toList, 0⟩ s)
   ahead : ∃ ev, TraceOf i ev ∧ (goOut s.tokens.toList []).1 <+: ev
 
-/-- the constructors with a member `scan` refuses, proved in Lean (`P794.not_scansAt_35`, `_42`) -/
+/-- the constructors with a member `scan` refuses, proved in Lean (`P794.not_scansAt_42`; 35 until item 823) -/
 def refuted : List Nat := [6, 19, 23, 35, 42]
 
 /-- What the candidate is meant to be, not proved: a gap for every constructor outside `refuted`. -/
@@ -52789,9 +52790,8 @@ lemma fwd_seed (i : String) (hm : Member i) : Fwd i (P711.seed i) where
     obtain ⟨ev, h⟩ := hm.1
     exact ⟨ev, h, by rw [seed_eq, seed_events]; exact List.nil_prefix⟩
 
-/-- The scheme does not pay a refuted leaf: a gap whose `K` holds at 35 or 42 does not exist. -/
-lemma no_gap_35 {F : String → ScannerState → Prop} {K : Nat → Prop} (hk : K 35) : ¬ FwdGap F K :=
-  fun g => P794.not_scansAt_35 (scansAt_of_gap g hk (by decide))
+/-- The scheme does not pay a refuted leaf: a gap whose `K` holds at 42 does not exist.  (Item 823 took the
+member refused with 35 out of the language, so `no_gap_35` is gone; `refuted` keeps 35, not refuted any more.) -/
 lemma no_gap_42 {F : String → ScannerState → Prop} {K : Nat → Prop} (hk : K 42) : ¬ FwdGap F K :=
   fun g => P794.not_scansAt_42 (scansAt_of_gap g hk (by decide))
 
@@ -53018,8 +53018,8 @@ def walkDash (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
       | _ => pure ()
   return (n, x, cn, cx)
 /-- The third and sixth components: no content step opens one; 110 / 166 column checks of a `-` step do. -/
-def g1 : Bool := walkContent P234.rows == (1840, 23734, 0, 143, 1804, 110)
-def g2 : Bool := walkContent P220.rows == (1810, 23195, 0, 239, 2994, 166)
+def g1 : Bool := walkContent P234.rows == (1839, 23721, 0, 143, 1804, 110)
+def g2 : Bool := walkContent P220.rows == (1809, 23182, 0, 239, 2994, 166)
 /-- The second and fourth components: none open on 0 of 21 / 45 steps; behind an awaited slot, on 4 of 7 / 36 of 43. -/
 def g3 : Bool := walkDash P234.rows == (21, 0, 7, 4) && walkDash P220.rows == (45, 0, 43, 36)
 example : g1 = true := by native_decide

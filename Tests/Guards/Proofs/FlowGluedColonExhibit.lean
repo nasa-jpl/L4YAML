@@ -126,14 +126,12 @@ looser than `[155]`.  The sequence twin is refused ("invalid implicit key"). -/
 #guard scalars "[\"a\":b]" = [("a", .doubleQuoted), ("b", .plain)]
 #guard scalars "[\"a\" :b]" = [("a", .doubleQuoted), ("b", .plain)]
 
-/-! ### B3 probe 3 — multi-line quoted implicit keys in a flow SEQUENCE: the scanner accepts
-them, the grammar has no derivation: `[153]→[155] c-s-implicit-json-key(flow-key)` reads the
-key as `c-flow-json-node(0,flow-key)`, one line.  The map side (`[148]`, same restriction) is
-read by `SFlowMapEntry.jsonKeyAdjacentValue` at `SCFlowJsonNode n c` — a pre-existing leniency
-shared with `pairValue`.  Scanner ← gap, recorded here, not fixed in B3. -/
-#guard accepts "[\"a\nb\":c]" = true
-#guard accepts "['a\nb':c]" = true
-#guard accepts "[\"a\nb\": c]" = true
+/-! ### B3 probe 3 — multi-line quoted implicit keys in a flow SEQUENCE are refused: the key
+starts on an earlier line than its `:` (`[153]→[155]`, `flow-key`).  The map side still
+accepts them. -/
+#guard accepts "[\"a\nb\":c]" = false
+#guard accepts "['a\nb':c]" = false
+#guard accepts "[\"a\nb\": c]" = false
 #guard accepts "{\"a\nb\":c}" = true
 -- The other multi-line seq-key shapes ARE refused ("invalid implicit key").
 #guard accepts "[\"a\"\n:b]" = false

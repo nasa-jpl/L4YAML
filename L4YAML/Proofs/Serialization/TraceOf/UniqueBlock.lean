@@ -1066,12 +1066,12 @@ lemma embSeqEntry {n n' : Nat} {c c' : YamlContext} (k : KRel c c') {s m : SurfP
     TFlowSeqEntry n c s m ev → TFlowSeqEntry n' c' s m ev
   | .node _ _ _ _ _ h0 =>
     .node _ _ _ _ _ (embNode k h0)
-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
-    .pairValue _ _ _ _ _ _ _ _ _ _ (embNode k h0) (goptK k h1) h2 (sepK k h3) (embNode k h4)
-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 h2 =>
-    .pairEmpty _ _ _ _ _ _ _ (embNode k h0) (goptK k h1) h2
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
-    .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ (embJsonNode k h0) (goptK k h1) h2 (goptK k h3) (embNode k h4)
+  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl h2 h3 h4 =>
+    .pairValue _ _ _ _ _ _ _ _ _ _ (embNode k h0) (goptK k h1) hl h2 (sepK k h3) (embNode k h4)
+  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hl h2 =>
+    .pairEmpty _ _ _ _ _ _ _ (embNode k h0) (goptK k h1) hl h2
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl h2 h3 h4 =>
+    .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ (embJsonNode k h0) (goptK k h1) hl h2 (goptK k h3) (embNode k h4)
   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
     .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 (sepK k h1) (embJsonNode k h2) (goptK k h3) h4 (goptK k h5) (embNode k h6)
   | .explicitPairValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
@@ -2664,11 +2664,11 @@ lemma tFlowSeqEntry_cle {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : List E
   match h with
   | .node _ _ _ _ _ h0 =>
     exact (tFlowNode_cle (by first | exact hk | exact hk.inFlow) h0)
-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl h2 h3 h4 =>
     exact (((((tFlowNode_cle (by first | exact hk | exact hk.inFlow) h4).trans (sepK_cle (by first | exact hk | exact hk.inFlow) h3)).trans (glit_cle h2)).trans (gopt_cle (fun _ _ => sepK_cle (by first | exact hk | exact hk.inFlow)) h1)).trans (tFlowNode_cle (by first | exact hk | exact hk.inFlow) h0))
-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 h2 =>
+  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hl h2 =>
     exact (((glit_cle h2).trans (gopt_cle (fun _ _ => sepK_cle (by first | exact hk | exact hk.inFlow)) h1)).trans (tFlowNode_cle (by first | exact hk | exact hk.inFlow) h0))
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl h2 h3 h4 =>
     exact (((((tFlowNode_cle (by first | exact hk | exact hk.inFlow) h4).trans (gopt_cle (fun _ _ => sepK_cle (by first | exact hk | exact hk.inFlow)) h3)).trans (glit_cle h2)).trans (gopt_cle (fun _ _ => sepK_cle (by first | exact hk | exact hk.inFlow)) h1)).trans (tCFlowJsonNode_cle (by first | exact hk | exact hk.inFlow) h0))
   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
     exact (((((((tFlowNode_cle (by first | exact hk | exact hk.inFlow) h6).trans (gopt_cle (fun _ _ => sepK_cle (by first | exact hk | exact hk.inFlow)) h5)).trans (glit_cle h4)).trans (gopt_cle (fun _ _ => sepK_cle (by first | exact hk | exact hk.inFlow)) h3)).trans (tCFlowJsonNode_cle (by first | exact hk | exact hk.inFlow) h2)).trans (sepK_cle (by first | exact hk | exact hk.inFlow) h1)).trans (glit_cle h0))
