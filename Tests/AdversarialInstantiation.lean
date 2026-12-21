@@ -25525,7 +25525,6 @@ lemma gapOf (inp : String)
   scans := fun _ _ => (P163.gapOf inp hs hc ht).scans
   trace := fun _ _ _ => ht
   shape := fun _ _ => (P163.gapOf inp hs hc ht).shape
-  verdict := fun _ ev _ _ _ h_ev => h_wf ev h_ev
 
 /-- Both directions spent on `-`: the forward direction returns membership from item 563's
 acceptance, the converse accepts it again from that membership. -/
@@ -25541,9 +25540,44 @@ lemma iff_empty (h_wf : TraceWellFormed "") :
     ExactSurfaceLanguage "" ∧ ∃ docs, parseYaml "" = .ok docs :=
   have g : IffGap "" :=
     { scans := fun _ _ => P163.gapEmpty.scans, trace := fun _ _ _ => P163.gapEmpty.trace,
-      shape := fun _ _ => P163.gapEmpty.shape, verdict := fun _ ev _ _ _ h_ev => h_wf ev h_ev }
+      shape := fun _ _ => P163.gapEmpty.shape }
   have hp := (parse_iff_grammar_of_gap "" g).2 ⟨⟨[], traceOf_empty⟩, h_wf⟩
   ⟨((parse_iff_grammar_of_gap "" g).1 hp).1, hp⟩
+
+/-- Acceptance as an evaluation. -/
+lemma accepts_of_eval {inp : String} (h : (parseYaml inp).toOption.isSome = true) :
+    ∃ docs, parseYaml inp = .ok docs := by
+  cases e : parseYaml inp with
+  | ok d => exact ⟨d, rfl⟩
+  | error _ => simp [e, Except.toOption] at h
+
+/-- Item 813, `verdict_of_trace` spent with no premise on the traces: the accepted empty input's
+traces are all well formed, by the gap's `trace` alone (the gap itself is built from no `h_wf`). -/
+lemma wf_empty : TraceWellFormed "" :=
+  have g : IffGap "" :=
+    { scans := fun _ _ => P163.gapEmpty.scans, trace := fun _ _ _ => P163.gapEmpty.trace,
+      shape := fun _ _ => P163.gapEmpty.shape }
+  ((parse_iff_grammar_of_gap "" g).1 (accepts_of_eval (by native_decide))).2
+
+/-- The same on `-`: one entry, an empty node. -/
+lemma wf_dash : TraceWellFormed "-" := by
+  obtain ⟨ts, h⟩ : ∃ ts, scan "-" = .ok ts := by
+    cases e : scan "-" with
+    | ok t => exact ⟨t, rfl⟩
+    | error _ =>
+      have hn : (scan "-").toOption.isSome = true := by native_decide
+      simp [e, Except.toOption] at hn
+  have hw : SerializationWellFormed (tokenEvents ts) := by
+    rw [serializationWellFormed_iff_check]
+    have hc : ((scan "-").toOption.map fun t => checkFrom {} (tokenEvents t)) = some true := by
+      native_decide
+    simpa [h, Except.toOption] using hc
+  exact verdict_of_trace (scan_trace_of_gap "-" ts
+    (P148.gapInd (by native_decide) (by decide) P148.dashRoute0) h) hw
+
+/-- The hypothesis is spent, not decoration: `*a` is refused by the scanner, so no scanner trace
+feeds `verdict_of_trace` there, and its one trace is ill formed (`gap_alias` below). -/
+example : (scan "*a").toOption.isSome = false := by native_decide
 
 /-- **The `scans` field at `*a`**: a member the scanner refuses; here the one-event trace is
 ill formed, so the field holds and the biconditional excludes the input by its second conjunct. -/
@@ -36259,7 +36293,6 @@ lemma gap : IffGap "&a\n*a" where
     intro _ _ h
     exact (P265.anchorAlias_not_member (h.elim iffAt.mp id).1).elim
   shape := fun hm => (P265.anchorAlias_not_member hm).elim
-  verdict := fun _ _ _ hp => (P265.anchorAlias_not_member (iffAt.mp hp).1).elim
 end AnchorAlias
 
 namespace TwoAnchors
@@ -40173,7 +40206,6 @@ lemma gap : IffGap "\ta" where
     intro _ _ h
     exact (tab_not_member (h.elim iffAt.mp id).1).elim
   shape := fun hm => (tab_not_member hm).elim
-  verdict := fun _ _ _ hp => (tab_not_member (iffAt.mp hp).1).elim
 
 /-- G1: the neighbours — the tab before a quoted scalar, a flow collection, a property or a comment,
 and the scalar without the tab, are accepted; `⇥a` is refused. -/
@@ -40449,7 +40481,6 @@ lemma gap : IffGap "?\ta" where
     intro _ _ h
     exact (keyTab_not_member (h.elim iffAt.mp id).1).elim
   shape := fun hm => (keyTab_not_member hm).elim
-  verdict := fun _ _ _ hp => (keyTab_not_member (iffAt.mp hp).1).elim
 
 /-- G1: the neighbours — a space before the tab, the flow `?`, the scalar without the tab are accepted;
 the tab behind the block `?` is refused whatever follows. -/
@@ -40949,7 +40980,6 @@ lemma gap : IffGap ": b\n:\tc" where
     intro _ _ h
     exact (laterColonTab_not_member (h.elim iffAt.mp id).1).elim
   shape := fun hm => (laterColonTab_not_member hm).elim
-  verdict := fun _ _ _ hp => (laterColonTab_not_member (iffAt.mp hp).1).elim
 
 /-- G1: the neighbours — the tab behind the later `:` is refused whatever follows; a space instead of
 the tab, a space before it, the first entry's `:⇥` and the flow `:⇥` are accepted. -/
@@ -41363,7 +41393,6 @@ lemma gap : IffGap "? a\n:\tb" where
     intro _ _ h
     exact (explicitColonTab_not_member (h.elim iffAt.mp id).1).elim
   shape := fun hm => (explicitColonTab_not_member hm).elim
-  verdict := fun _ _ _ hp => (explicitColonTab_not_member (iffAt.mp hp).1).elim
 
 /-- G1: the neighbours — the tab behind the `:` under a `?` is refused whatever follows, with an
 empty key, one space in, and under a `-`; a space instead of the tab, a space before it, the `? a`
@@ -41638,7 +41667,6 @@ lemma gap : IffGap "\uFEFF\uFEFFa" where
     intro _ _ h
     exact (twoBoms_not_member (h.elim iffAt.mp id).1).elim
   shape := fun hm => (twoBoms_not_member hm).elim
-  verdict := fun _ _ _ hp => (twoBoms_not_member (iffAt.mp hp).1).elim
 
 /-- G1: the neighbours — a doubled mark before anything is refused; one mark, a mark in a comment
 or in a quoted scalar are accepted. -/

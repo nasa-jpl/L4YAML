@@ -9,7 +9,7 @@ public import L4YAML.Proofs.Serialization.TraceOf.Document
 /-!
 # Trace uniqueness over the STREAM, from the document step
 
-Capstone chain: Blueprint 7.7 `parse_iff_grammar` ← `IffGap.verdict` ← one trace per
+Capstone chain: Blueprint 7.7 `parse_iff_grammar` ← `verdict_of_trace` ← one trace per
 input (`traceOf_unique`) ← the document step `DocDet` ← block span determinism.
 
 A `TLYamlStream` derivation is not unique (an explicit document is `single`'s or
