@@ -220,6 +220,40 @@ lemma shapeAt_44 : ShapeAt 44 := shapeAt_of_unraised (by intro e h; cases e <;> 
 lemma shapeAt_45 : ShapeAt 45 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 lemma shapeAt_46 : ShapeAt 46 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 
+/-- Item 832: with the scan's trace in hand, a refused token array of an input whose traces are well
+formed never has the parser's shape (`parseStream_accepts`, read backwards).  So at such an input no
+`ShapeAt k` of a raised constructor holds by its conclusion: each is the refusal "a member with
+well-formed traces is not refused with `k`". -/
+lemma refused_not_tokenGrammar {input : String} {tokens : Array (Positioned YamlToken)} {e : ScanError}
+    (hs : scanFiltered input = .ok tokens) (hp : parseStream tokens = .error e)
+    (ht : ∃ B BF, ScanTraceGap B BF input) (hw : TraceWellFormed input) : ¬ TokenGrammar tokens := by
+  intro hg
+  obtain ⟨B, BF, gt⟩ := ht
+  cases h : scan input with
+  | error e' => simp [scanFiltered, h] at hs
+  | ok raw =>
+    have hf : tokens = raw.filter fun t => t.val != .placeholder := by
+      simpa [scanFiltered, h] using hs.symm
+    subst hf
+    have h_state : L4YAML.Proofs.TokenGrammar.TokenStateOk (raw.filter fun t => t.val != .placeholder) := by
+      unfold L4YAML.Proofs.TokenGrammar.TokenStateOk
+      rw [tokenEvents_filter_placeholder]
+      exact hw _ (scan_trace_of_gap input raw gt h)
+    obtain ⟨docs, hd⟩ := L4YAML.Proofs.TokenGrammar.parseStream_accepts _ hg h_state
+    rw [hd] at hp
+    exact nomatch hp
+
+/-- Item 832: the refusal under the scan's trace pays `ShapeAt k` once `trace` is paid.  The leaf
+stated with the trace as a premise costs `iffGap_of_leaves` nothing. -/
+lemma shapeAt_of_refusal {k : Nat} (ht : TraceAll)
+    (h : ∀ input tokens e, scanFiltered input = .ok tokens → parseStream tokens = .error e → e.ctorIdx = k →
+      (∃ B BF, ScanTraceGap B BF input) → ExactSurfaceLanguage input → TraceWellFormed input → False) :
+    ShapeAt k := by
+  intro input tokens e hs hp he hm hw
+  cases hsc : scan input with
+  | error e' => simp [scanFiltered, hsc] at hs
+  | ok raw => exact (h input tokens e hs hp he (ht input raw hsc (.inr ⟨hm, hw⟩)) hm hw).elim
+
 /-- `(leaf, the declaration whose type is the leaf's statement)`. -/
 def leafPayers : List (String × Name) :=
   [("scans.8", ``scansAt_8), ("scans.11", ``scansAt_11), ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
