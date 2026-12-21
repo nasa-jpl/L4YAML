@@ -37693,11 +37693,26 @@ lemma stayRun_of {p : ScannerState} (h : stayRunB p = true) : StayRun p := by
     simp only [Bool.and_eq_true] at h
     exact ⟨i, st, pred, hi, h.1, hr, h.2⟩
   · cases h
+/-- `PropDup`, decided off the token array (item 837). -/
+def propDupB (sc p : ScannerState) (c : Char) : Bool :=
+  !sc.allowDirectives && match prevRealIdx? p.tokens p.tokens.size with
+    | some k => (c == '&' && p.tokens[k]!.val.isAnchorProperty) || (c == '!' && p.tokens[k]!.val.isTagProperty)
+    | none => false
+lemma propDup_of {sc p : ScannerState} {c : Char} (h : propDupB sc p c = true) : PropDup sc p c := by
+  simp only [propDupB, Bool.and_eq_true, Bool.not_eq_true'] at h
+  refine ⟨h.1, ?_⟩
+  have h2 := h.2
+  split at h2
+  · rename_i k hk
+    simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h2
+    exact ⟨k, hk, h2⟩
+  · cases h2
 def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
   if decide (p.currentIndent < (p.col : Int)) then
     -- item 769: a body behind a property run that starts at an open level's column
+    -- item 837: a property behind a property of its own kind
     !(p.col == 0 && atDocumentBoundary p) &&
-    ((stayRunB p && c != '&' && c != '!' && !sc.allowDirectives) ||
+    ((stayRunB p && c != '&' && c != '!' && !sc.allowDirectives) || propDupB sc p c ||
     ((sc.offset == 0 || !P269.finLastB sc) &&
       ((c != '&' && c != '!' && c != '*') || !P281.propLastB sc || propMoreB sc c) &&
       P278.noTabB p))
@@ -37715,11 +37730,12 @@ lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
       Bool.not_eq_true', decide_eq_true_eq] at h hr
     obtain ⟨hnb, h⟩ := h
     have hm := floor_of_right hp (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun h0 => by simpa [h0] using hnb)) hr
-    rintro (⟨-, hres, hsb⟩ | ⟨hl, -⟩)
+    rintro (⟨-, hres, hsb, hpd⟩ | ⟨hl, -⟩)
     rotate_left
     · omega
-    rcases h with ⟨⟨⟨hs1, hs2⟩, hs3⟩, hs4⟩ | h
+    rcases h with (⟨⟨⟨hs1, hs2⟩, hs3⟩, hs4⟩ | hd) | h
     · exact hsb ⟨stayRun_of hs1, hs2, hs3, hs4⟩
+    · exact hpd (propDup_of hd)
     obtain ⟨⟨hf, h1⟩, ht⟩ := h
     rcases hres with ⟨_, _, _, _, _, h_off, h_last⟩ | hu | ⟨hc, ⟨t, ht', hv⟩, hm'⟩
     · rcases hf with hf | hf
@@ -39200,7 +39216,9 @@ def rows : List String := [
 -- the first 14 scan and clear; an alias, a repeated kind and a third property behind a break are
 -- taken by the scanner's step and stop on the side (the scan refuses the last three later)
 #guard (rows.take 15).all (fun r => (scan r).toOption.isSome) && (rows.take 14).all P287.clearB &&
-  (rows.drop 14).map P287.stop == List.replicate 4 "content: property or alias" &&
+  -- item 837: the repeated kind is `PropDup`'s, so its stop moves to the body behind it
+  (rows.drop 14).map P287.stop == ["content: property or alias", "content: behind a finished node",
+    "content: behind a finished node", "content: property or alias"] &&
   ["&a &b x", "!t !u x", "&a !t &b x", "&a *b"].all fun r => !(scan r).toOption.isSome
 /-- **`&a⏎!t b`**: its events are a trace, no premise (a two-property run across a break). -/
 lemma traceTwoProps (tokens : Array (Positioned YamlToken)) (h : scan "&a\n!t b" = .ok tokens) :
@@ -39642,7 +39660,8 @@ def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
 #guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == []
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == []
 #guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == []
-#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == [("content: property or alias", 0, 24)]
+-- item 837: a property behind a property of its own kind parks as the scanner's dangling node: 0 / 24 → none
+#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == []
 /-- Item 803: the base closes of a key's open (`KeyOpenPath`: the walk's bit), by the open's landing:
 (on an implicit value's line with its key saved there, elsewhere) and, of each, those whose next
 `:` reads an inherited key the walk cannot refute. -/
@@ -39697,8 +39716,13 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
 #guard [true, false].map (closeKeyTally ['a', ':', '-', ' ', '\n', '{', '}', '[', ']', '\t']) ==
   [((60, 0), (254, 0)), ((4, 4), (86, 48))]
 -- one row per later-refusal label, with the step that refuses it: the walk stops before the scanner does
-#guard [("!\n!", "content: property or alias")].all
-    fun (r, l) => !(scan r).toOption.isSome && (stopsAll r).contains l
+-- item 837: `!⏎!` walks through (the scanner refuses it at the end of input); the accepted inputs behind
+-- it stop no more at the property, but on the key's side and at the body behind the run
+#guard !(scan "!\n!").toOption.isSome && (stopsAll "!\n!").isEmpty
+#guard ["!\n! :", "a: !\n  ! :", "- !\n  ! :"].all fun r =>
+  P737.parses r && stopsAll r == ["content: the key's side"]
+#guard ["&a\n&b c: d", "!\n! a: b"].all fun r =>
+  P737.parses r && stopsAll r == ["content: a property no key's state is behind", "content: behind a finished node"]
 -- item 775: the two opens walk through; the scanner refuses them at the end of input
 #guard [":\n[", ": a\n["].all fun r => !(scan r).toOption.isSome && (stopsAll r).isEmpty
 -- item 769: a property at an open level's column behind a real token parks as the scanner's
