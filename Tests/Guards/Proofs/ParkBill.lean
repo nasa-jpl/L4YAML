@@ -206,7 +206,9 @@ def expectedBill : String :=
 -- (StreamBridge): the key-only flow collection in the fold.  Awaits the owner's approval.
 -- 2026-12-20 (item 790): Tp 68 → 69, T 53 → 54, shared 46 → 47 — `scanTraceGap_of_sides` (StreamBridge): the
 -- `trace` leaf's closing lemma runs the adapters.  Awaits the owner's approval.
-  "Dp=12 Sp=0 Tp=69 T=54 shared=47 extra=22 capstonesInTp=2"
+-- 2026-12-20 (item 806): Tp 69 → 71, T 54 → 56, shared 47 → 49 — `flowKeyOpen_of_props`, `flowKeyOn_of_propKey`
+-- (StreamBridge): the flow key behind a property run in the fold.  Awaits the owner's approval.
+  "Dp=12 Sp=0 Tp=71 T=56 shared=49 extra=22 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and

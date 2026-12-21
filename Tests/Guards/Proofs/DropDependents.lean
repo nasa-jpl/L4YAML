@@ -400,7 +400,9 @@ def expectedCensus : String :=
 -- `flow_fold_step` (StreamBridge): the key-only flow collection in the fold.  Awaits the owner's approval.
 -- 2026-12-20 (item 790): T 53 → 54 — `scanTraceGap_of_sides` (StreamBridge) reaches `scan_trace_of_gap`'s
 -- adapters: the `trace` leaf's closing lemma.  Awaits the owner's approval.
-  "D=4 S=0 R=0 T=54 capstonesInT=2 rawElim=11"
+-- 2026-12-20 (item 806): T 54 → 56 — `flowKeyOpen_of_props` calls `flow_open_step`, `flowKeyOn_of_propKey` calls it
+-- (StreamBridge): the flow key behind a property run in the fold.  Awaits the owner's approval.
+  "D=4 S=0 R=0 T=56 capstonesInT=2 rawElim=11"
 
 /-- The first ring: two in the library, two in the instruments that exhibit the
     defect.  `stream_anything` is item 236's free-maker and item 235 restates it;
@@ -455,12 +457,14 @@ def expectedTrans : List Name :=
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SDepth0.step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowFrames_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOn_fold_step,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOn_of_propKey,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOn_open,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOnly_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOnly_open,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_entry,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_frames0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_keyEntry,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_props,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyStay_of_frames0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKey_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowOpen_of_frames0,
