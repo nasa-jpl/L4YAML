@@ -51921,7 +51921,7 @@ end P786Test
 
 /-! Item 788: the constructors `scan` does not return.  The proof is `ScanRaised.raised`; this is the
 count it is tested against, and the search for constructor 43 (`sameLineExplicitValue`), which has a
-raise site and is not paid. -/
+raise site and is paid by item 836 (`ScanKeyUp`). -/
 namespace P788
 /-- the six constructors with no raise site, and 43 -/
 def idx : List Nat := [11, 27, 28, 29, 31, 39, 43]
@@ -52615,6 +52615,174 @@ example : g6 = true := by native_decide
 example : g7 = true := by native_decide
 example : g8 = true := by native_decide
 end P833
+/-! Item 840: `ShapeAt k` restated with the scan's trace as a premise (item 832's proposal), tested
+before the census changes.  `Old` is item 664's statement (`P264.ShapeAt`), `New` the restated one.
+`New` follows from `Old` by dropping the premise (a leaf proved without it still pays); `Old` follows
+from `New` where the trace is given at members, which is where `iffGap_of_leaves` uses it; a
+constructor the parser does not return pays both.  The premise is inhabited at a refused input
+(`%TAG ! a⏎%TAG ! a⏎---`, refused with 11: every step is a `%` line or a marker, and `ScanTraceGap.block`
+owes nothing at those), which is a member whose trace is not well formed; it is false at a refused
+input with no trace (`&a⏎*a`, refused with 36), where `New` holds for that reason alone. -/
+namespace P840
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+open L4YAML.Proofs.Serialization.TokenEvents L4YAML.Proofs.TokenGrammar
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+
+/-- The statement before item 840. -/
+abbrev Old (k : Nat) : Prop := P264.ShapeAt k
+/-- The statement restated: the scan's trace is a premise. -/
+def New (k : Nat) : Prop :=
+  ∀ input tokens e, scanFiltered input = .ok tokens → parseStream tokens = .error e → e.ctorIdx = k →
+    (∃ B BF, ScanTraceGap B BF input) → ExactSurfaceLanguage input → TraceWellFormed input → TokenGrammar tokens
+/-- The trace at members, the half of the `trace` leaf the refused side of `shape` uses. -/
+def TraceAtMembers : Prop :=
+  ∀ input tokens, scan input = .ok tokens → ExactSurfaceLanguage input → TraceWellFormed input →
+    ∃ B BF, ScanTraceGap B BF input
+
+/-- A leaf proved against the old statement pays the new one: the premise is dropped. -/
+lemma new_of_old {k : Nat} (h : Old k) : New k := fun i t e hs hp he _ => h i t e hs hp he
+/-- With the trace at members the two statements are one. -/
+lemma old_of_new {k : Nat} (ht : TraceAtMembers) (h : New k) : Old k := by
+  intro input tokens e hs hp he hm hw
+  cases hsc : scan input with
+  | error e' => simp [scanFiltered, hsc] at hs
+  | ok raw => exact h input tokens e hs hp he (ht input raw hsc hm hw) hm hw
+lemma old_iff_new {k : Nat} (ht : TraceAtMembers) : Old k ↔ New k := ⟨new_of_old, old_of_new ht⟩
+/-- A paid leaf: a constructor the parser does not return pays both statements by the same term. -/
+lemma both_of_unraised {k : Nat} (hk : ∀ tokens e, parseStream tokens = .error e → e.ctorIdx ≠ k) :
+    Old k ∧ New k :=
+  ⟨fun _ t e _ hp he => (hk t e hp he).elim, fun _ t e _ hp he => (hk t e hp he).elim⟩
+/-- The paid leaves' constructors on the scanned rows: none is refused with one (a search). -/
+example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords].all
+    (·.all fun i => match P832.rowOf i with
+      | some (some k, _, _) => k == 11 || k == 39 || k == 36 || k == 27 || k == 30 || k == 31 || k == 32 || k == 41 || k == 28
+      | _ => true) = true := by native_decide
+
+/-- One scanner step, as a partial function. -/
+def next (sc : ScannerState) : Option ScannerState :=
+  match scanNextToken sc with | .ok (some s') => some s' | _ => none
+/-- The state after `n` steps from the seed. -/
+def stepN (input : String) : Nat → Option ScannerState
+  | 0 => some (scanSeed input)
+  | n + 1 => (stepN input n).bind next
+/-- The states the scan of `input` passes in at most `N` steps. -/
+def Reach (input : String) (N : Nat) (sc : ScannerState) : Prop := ∃ n, n ≤ N ∧ stepN input n = some sc
+/-- The step from `sc` is the structural dispatcher's (a `%` line or a marker) at depth 0. -/
+def structuralStep (sc : ScannerState) : Bool :=
+  match scanNextToken sc with
+  | .ok (some s') => sc.flowLevel == 0 && s'.flowLevel == 0 &&
+      (match scanNextToken_preprocess sc with
+       | .ok (some (sp, c)) => (match scanNextToken_dispatchStructural sp c with | .ok (some _) => true | _ => false)
+       | _ => false)
+  | _ => true
+/-- Every step of the scan is structural and the scan stops within `N` steps. -/
+def structuralOnly (input : String) (N : Nat) : Bool :=
+  (List.range N).all (fun n => match stepN input n with | some sc => structuralStep sc | none => true) &&
+    (match stepN input N with | some sc => (next sc).isNone | none => true)
+
+lemma structural_cases {sp s' : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchStructural sp c = .ok (some s')) :
+    MarkerStep sp s' ∨ (c = '%' ∧ sp.col = 0 ∧ scanDirective sp = .ok s') := by
+  unfold scanNextToken_dispatchStructural at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  repeat' split at h
+  all_goals first
+    | (cases h; done)
+    | (cases h; exact .inl (.inl ⟨by simp_all, rfl⟩))
+    | (cases h; exact .inl (.inr ⟨by simp_all, by assumption⟩))
+    | (cases h; exact .inr ⟨by simp_all, by simp_all, by assumption⟩)
+
+lemma step_structural {sc s' sp s'' : ScannerState} {c : Char}
+    (h : scanNextToken sc = .ok (some s')) (hp : scanNextToken_preprocess sc = .ok (some (sp, c)))
+    (hd : scanNextToken_dispatchStructural sp c = .ok (some s'')) : s' = s'' := by
+  unfold scanNextToken at h
+  simp only [bind, Except.bind, pure, Except.pure, hp, hd] at h
+  repeat' split at h
+  all_goals first | (cases h; done) | (cases h; rfl)
+
+lemma reach_step {input : String} {N : Nat} (h : structuralOnly input N = true) {sc s' : ScannerState}
+    (hr : Reach input N sc) (hs : scanNextToken sc = .ok (some s')) :
+    Reach input N s' ∧ sc.flowLevel = 0 ∧ s'.flowLevel = 0 ∧
+      ∃ sp c, scanNextToken_preprocess sc = .ok (some (sp, c)) ∧
+        (MarkerStep sp s' ∨ (c = '%' ∧ sp.col = 0 ∧ scanDirective sp = .ok s')) := by
+  obtain ⟨n, hn, hsn⟩ := hr
+  simp only [structuralOnly, Bool.and_eq_true, List.all_eq_true, List.mem_range] at h
+  have hnext : next sc = some s' := by simp [next, hs]
+  rcases Nat.lt_or_ge n N with hlt | hge
+  · have h1 := h.1 n hlt
+    rw [hsn] at h1
+    simp only [structuralStep, hs, Bool.and_eq_true, beq_iff_eq] at h1
+    obtain ⟨⟨h0, h0'⟩, h2⟩ := h1
+    refine ⟨⟨n + 1, hlt, by simp [stepN, hsn, hnext]⟩, h0, h0', ?_⟩
+    cases hp : scanNextToken_preprocess sc with
+    | error e => simp [hp] at h2
+    | ok o =>
+      cases o with
+      | none => simp [hp] at h2
+      | some q =>
+        obtain ⟨sp, c⟩ := q
+        cases hd : scanNextToken_dispatchStructural sp c with
+        | error e => simp [hp, hd] at h2
+        | ok r =>
+          cases r with
+          | none => simp [hp, hd] at h2
+          | some s'' =>
+            obtain rfl := step_structural hs hp hd
+            exact ⟨sp, c, rfl, structural_cases hd⟩
+  · obtain rfl : n = N := Nat.le_antisymm hn hge
+    have h2 := h.2
+    rw [hsn] at h2
+    simp [hnext] at h2
+
+/-- **The premise inhabited where every step is a `%` line or a marker**: the T side of such a step
+is the fold's, so the field owes nothing (its first two hypotheses fail at the step). -/
+lemma gap_of_structural {input : String} {N : Nat} (h : structuralOnly input N = true) :
+    ScanTraceGap (Reach input N) (fun _ => False) input where
+  seed := ⟨0, Nat.zero_le _, rfl⟩
+  block := fun sc s' hs _ _ hb => by
+    obtain ⟨hr, -, -, sp, c, hp, hm | ⟨rfl, hc, hd⟩⟩ := reach_step h hb.2 hs
+    · exact ⟨fun _ hM _ => absurd hm (hM sp c hp), hr⟩
+    · exact ⟨fun hD _ _ => absurd hd (hD sp hp hc), hr⟩
+  flowOpen := fun sc s' hs _ h1 hb => by
+    have := (reach_step h hb.2 hs).2.2.1; omega
+  flowStep := fun _ _ _ _ _ h => h.elim
+  flowClose := fun _ _ _ _ _ _ h => h.elim
+
+/-- Refused with 11, its two `%TAG` lines and its `---` the scan's three steps. -/
+def dup : String := "%TAG ! a\n%TAG ! a\n---"
+example : P832.rowOf dup = some (some 11, false, false) := by native_decide
+example : structuralOnly dup 3 = true ∧ structuralOnly dup 2 = false := by native_decide
+/-- **The new premise is inhabited at a refused input.** -/
+lemma gapDup : ∃ B BF, ScanTraceGap B BF dup := ⟨_, _, gap_of_structural (N := 3) (by native_decide)⟩
+/-- It is a member (the gap's trace) whose trace is not well formed: the handle is declared twice. -/
+lemma dup_member : ExactSurfaceLanguage dup := by
+  obtain ⟨B, BF, g⟩ := gapDup
+  cases hs : scan dup with
+  | error e => exact absurd hs (by have h : (scan dup).toOption.isSome = true := by native_decide
+                                   intro h'; simp [h', Except.toOption] at h)
+  | ok raw => exact ⟨_, scan_trace_of_gap dup raw g hs⟩
+lemma dup_not_wellFormed : ¬ TraceWellFormed dup := by
+  intro hw
+  obtain ⟨B, BF, g⟩ := gapDup
+  have h : (match scan dup with | .ok ts => !checkFrom {} (tokenEvents ts) | .error _ => false) = true := by
+    native_decide
+  cases hs : scan dup with
+  | error e => simp [hs] at h
+  | ok raw =>
+    have hc := (serializationWellFormed_iff_check _).1 (hw _ (scan_trace_of_gap dup raw g hs))
+    simp [hs, hc] at h
+/-- The premise is refutable: a refused input with no trace has no gap, and `New` holds there for
+that reason (`&a⏎*a`, refused with 36, where the state check holds). -/
+example {B BF : ScannerState → Prop} : ¬ ScanTraceGap B BF "&a\n*a" := P270.AnchorAlias.no_gap
+example : P832.rowOf "&a\n*a" = some (some 36, false, true) := by native_decide
+/-- A content step is not structural: the instance does not reach `!e!x` (39). -/
+example : structuralOnly "!e!x" 1 = false ∧ structuralOnly "!e!x" 2 = false := by native_decide
+/-- Boundaries of the structural instance: the empty input (no step), one marker, a marker pair. -/
+example : structuralOnly "" 0 = true ∧ structuralOnly "---" 1 = true ∧ structuralOnly "---\n...\n" 2 = true ∧
+    structuralOnly "[" 1 = false := by native_decide
+end P840
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -53027,6 +53195,81 @@ def testEscapeValue (state : IO.Ref TestCollector) : IO Unit := do
   check state "P835 G3 `\\U`: 9985 values, both digit cases, the same" (P835.tally 'U' 8 P835.wide == (19970, 0, 0, 0))
   check state "P835 G4 the five proved members scan; the five inputs with no `nb-double-char` at the escape are refused with 6" (P835.scanning.all (P794.scanIdx · == none) && P835.refusedNow.all (P794.scanIdx · == some 6))
 end P835Test
+
+/-! Item 836: `sameLineExplicitValue` (43).  Its guard reads a pending `?` on this line, no saved key,
+outside flow.  The statements of `Tests/Guards/Proofs/ScanKeyUp.lean`, tested here: `KeyUp` between
+steps, `Saved` behind the preprocess, the guard at each `:`; and the two scanners' refusals. -/
+namespace P836
+open L4YAML L4YAML.Scanner
+def bottomB (s : ScannerState) : Bool := (s.simpleKeyStack[0]?.map (·.possible)).getD false
+/-- `KeyUp`: outside flow a key is allowed or saved; inside, the bottom of the stack is a saved key -/
+def keyUpB (s : ScannerState) : Bool :=
+  if s.flowLevel == 0 then s.simpleKeyAllowed || s.simpleKey.possible else bottomB s
+/-- `Saved`: outside flow a key is saved -/
+def savedB (s : ScannerState) : Bool := if s.flowLevel == 0 then s.simpleKey.possible else bottomB s
+/-- the guard of 43 on the state `scanValueValidate` reads at a `:` -/
+def guardB (s : ScannerState) : Bool :=
+  let k := scanValueClearKey s
+  k.explicitKeyLine == some k.line && !k.simpleKey.possible && !k.inFlow
+structure Tally where
+  states : Nat := 0
+  keyUpBad : Nat := 0
+  pre : Nat := 0
+  savedBad : Nat := 0
+  colons : Nat := 0
+  onLine : Nat := 0
+  guard : Nat := 0
+  deriving Repr, BEq
+/-- from the seed, `fuel` steps at most -/
+def run (fuel : Nat) (t0 : Tally) (i : String) : Tally := Id.run do
+  let mut s := P711.seed i; let mut t := t0
+  for n in [0 : fuel + 1] do
+    t := { t with states := t.states + 1 }
+    if !keyUpB s then t := { t with keyUpBad := t.keyUpBad + 1 }
+    if let .ok (some (p, c)) := scanNextToken_preprocess s then
+      t := { t with pre := t.pre + 1 }
+      if !savedB p then t := { t with savedBad := t.savedBad + 1 }
+      if c == ':' then
+        t := { t with colons := t.colons + 1 }
+        if !p.inFlow && p.explicitKeyLine == some p.line then t := { t with onLine := t.onLine + 1 }
+        if guardB p then t := { t with guard := t.guard + 1 }
+    if n == fuel then return t
+    match scanNextToken s with
+    | .ok (some s') => s := s'
+    | _ => return t
+  return t
+def full (rows : List String) : Tally := rows.foldl (fun t i => run (4 * (i.utf8ByteSize + 1)) t i) {}
+def clean (t : Tally) : Bool := t.keyUpBad == 0 && t.savedBad == 0 && t.guard == 0
+def ixIdx (i : String) : Option Nat :=
+  match L4YAML.Scanner.Indexed.ScannerStateIx.scanIx i with
+  | .error e => some e.ctorIdx
+  | .ok _ => none
+def named : List String :=
+  ["", "?", ":", "?:", "? :", "? : x", "? a : b", "? a: b : c", "? - : x", "? - a : b", "? [a] : b", "? {a: b} : c",
+   "?\t: x", "? \t : x", "? :\n: x", "? a\n: b", "?\n: b", "- ? : x", "- - ? : x", "a:\n  ? : x", "[? : x]",
+   "[? a : b]", "{? a : b}", "{? : x}", "[[? : x]]", "[{? a : b}]", "? [\n] : x", "? [a,\nb] : c", "? {\n} : x",
+   "? |\n a\n: b", "? \"a\" : b", "? 'a' : b", "? &a : b", "? !t : b", "? &a b : c", "? *a : b", "---\n? : x",
+   "--- ? : x", "? a\n...\n? : b", "? a\n---\n? : b", "? ? : a", "? ? ? : a", "? : : a", "? : ? : a", "\uFEFF? : x",
+   "? # c\n: x", "? a # c\n: x", "%YAML 1.2\n---\n? : x", "? [? : x] : y", "? [a]: b", "? []:", "? {}:"]
+def sets : List (List String) :=
+  [P780.set ['?', ':', ' ', '\n', 'a', '-'], P780.set ['?', ':', ' ', '\n', '[', ']'],
+   P780.set ['?', ':', ' ', '\t', '\n', 'a'], P780.set ['?', ':', ' ', '{', '}', '\n'],
+   P780.set ['?', ':', ' ', '|', '"', '\n'], P780.set ['?', ':', ' ', '&', '.', '\n']]
+/-- fuel 0, 1, 2 and to the end on the named inputs -/
+def g1 : List Tally := [0, 1, 2].map (fun f => named.foldl (run f) {}) ++ [full named]
+def g2 : List Tally := sets.map full
+def g3 : Bool := (named :: sets).all fun rows => rows.all fun i => P794.scanIdx i != some 43 && ixIdx i != some 43
+end P836
+namespace P836Test
+def testKeyUp (state : IO.Ref TestCollector) : IO Unit := do
+  let g1 := P836.g1
+  check state s!"P836 G1 {P836.named.length} named inputs at fuel 0, 1, 2 and to the end: states {g1.map (·.states)}, `:` on a pending `?`'s line outside flow {g1.map (·.onLine)}; 0 break `KeyUp`, 0 break `Saved`, 0 with the guard of 43"
+    (g1.all P836.clean && (g1.map (·.onLine)).getLast! > 0)
+  let g2 := P836.g2
+  check state s!"P836 G2 six sets to length 6 around `?` and `:` (block, flow, tab, block scalar, quote, anchor, marker): states {g2.map (·.states)}, `:` dispatches {g2.map (·.colons)}, on the `?`'s line {g2.map (·.onLine)}; 0 break `KeyUp`, 0 break `Saved`, 0 with the guard of 43"
+    (g2.all P836.clean && g2.all (·.onLine > 0))
+  check state "P836 G3 the same inputs: 0 refused with 43 by `scan`, 0 by `scanIx`" P836.g3
+end P836Test
 namespace P794Test
 def testScanInvariant (state : IO.Ref TestCollector) : IO Unit := do
   check state "P794 G1 the six members are refused with constructors 0, 30, 35, 36, 40, 42" P794.g1
@@ -53819,6 +54062,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P794Test.testScanInvariant state
   P828Test.testForward state
   P835Test.testEscapeValue state
+  P836Test.testKeyUp state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
