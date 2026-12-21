@@ -52988,7 +52988,8 @@ lemma no_gap_42 {F : String → ScannerState → Prop} {K : Nat → Prop} (hk : 
   fun g => P794.not_scansAt_42 (scansAt_of_gap g hk (by decide))
 
 /-! The sweep's new members (`lake exe scansweep`), each confirmed here: the grammar's nb-double-char
-takes every non-break character and every 8-digit escape, so `scan` refuses a member with 23 and with 6. -/
+takes every 8-digit escape, so `scan` refuses a member with 6.  (It took every non-break character too, and
+`"` U+0001 `"` was a member refused with 23, until item 834 gave `[107]` its `[2] nb-json` premise.) -/
 /-- a one-line double-quoted scalar as a whole input -/
 lemma dqNode {body : List Char} {n : Nat} (h : SNbDoubleOneLine ⟨body ++ ['"'], 1⟩ ⟨['"'], n⟩) :
     TBlockNode 0 .blockIn ⟨'"' :: (body ++ ['"']), 0⟩ ⟨[], n + 1⟩ [] :=
@@ -52998,11 +52999,6 @@ lemma dqNode {body : List Char} {n : Nat} (h : SNbDoubleOneLine ⟨body ++ ['"']
       (SCDoubleQuoted.mk 0 .flowOut _ ⟨body ++ ['"'], 1⟩ ⟨['"'], n⟩ _ (GLit.mk _ 0) (.single 0 _ _ h) (GLit.mk _ n))))
     (P794.eofC (n + 1))
 
-/-- `"` U+0001 `"`: a control character in a double-quoted scalar. -/
-lemma member_ctl : Member "\"\x01\"" :=
-  ⟨⟨_, 3, P794.streamOf (dqNode (body := ['\x01']) (.cons _ _ _ (.plain '\x01' _ 1 (by unfold isLineBreakProp; decide)
-    (by decide) (by decide)) (.nil _))) (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
-
 /-- `"\UFFFFFFFF"`: an 8-digit escape that is no Unicode scalar value. -/
 lemma member_esc : Member "\"\\UFFFFFFFF\"" :=
   ⟨⟨_, 12, P794.streamOf (dqNode (body := "\\UFFFFFFFF".toList) (.cons _ _ _ (.hexEscape8 _ 1 'F' 'F' 'F' 'F' 'F' 'F' 'F' 'F'
@@ -53011,7 +53007,6 @@ lemma member_esc : Member "\"\\UFFFFFFFF\"" :=
     (by unfold isNsHexDigit; decide) (by unfold isNsHexDigit; decide)) (.nil _)))
     (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
 
-lemma not_scansAt_23 : ¬ P260.ScansAt 23 := P260.not_scansAt "\"\x01\"" 23 (by native_decide) member_ctl.1 member_ctl.2
 lemma not_scansAt_6 : ¬ P260.ScansAt 6 := P260.not_scansAt "\"\\UFFFFFFFF\"" 6 (by native_decide) member_esc.1 member_esc.2
 
 /-- `!<a>:`: a verbatim tag on an empty key, its `:` adjacent. -/
@@ -53044,8 +53039,8 @@ def named : List (Nat × List String) :=
    (35, ["[a\n:]"]), (36, ["&a\n&b", ">\n #\n-"]), (37, ["%TAG\n---"]), (38, ["%TAG ! %zz\n---"]),
    (40, ["|\n \nx"]), (41, ["*a"]), (42, ["?\n :"]), (44, ["&"]), (45, ["!<>"]), (46, ["!<a"])]
 def inputs : List String := named.flatMap (·.2)
-/-- the five members proved in Lean, by constructor -/
-def refusedMembers := ["\"\\UFFFFFFFF\"", "!<a>:", "\"\x01\"", "[a\n:]", "?\n :"]
+/-- item 828's refused members, by constructor, less `"` U+0001 `"` at 23 (no member since item 834) -/
+def refusedMembers := ["\"\\UFFFFFFFF\"", "!<a>:", "[a\n:]", "?\n :"]
 /-- the events of a state's tokens -/
 def evs (s : ScannerState) : List Event := (goOut s.tokens.toList []).1
 /-- the events of the scan's tokens, of an input that scans -/
@@ -53063,7 +53058,7 @@ def g1 : Bool := named.length == 39 && named.map (·.1) == (List.range 47).filte
 def g2 : Bool := (inputs ++ P794.named ++ P794.old660).all fun i => (P794.walk i).2.1 == P794.scanIdx i
 def g3 : List Nat := fuelTally inputs
 def g4 : Bool := (inputs ++ P794.named).all fun i => (P794.walk i).1.all (P794.tiedB true i)
-def g5 : Bool := refusedMembers.map P794.scanIdx == [some 6, some 19, some 23, some 35, some 42] &&
+def g5 : Bool := refusedMembers.map P794.scanIdx == [some 6, some 19, some 35, some 42] &&
   refusedMembers.all fun i => (P794.walk i).1.all fun s => evs s == []
 /-- over rows that scan: (scans, states, states whose events do not begin the scan's) -/
 def aheadTally (rows : List String) : Nat × Nat × Nat := Id.run do
@@ -53086,10 +53081,111 @@ def testForward (state : IO.Ref TestCollector) : IO Unit := do
   check state "P828 G2 the twin of `refused_of_scan`: on 49 named inputs and item 794's, the scan's refusal is a step's or the end's" P828.g2
   check state "P828 G3 fuel: 26 named inputs refused at the seed, 10 after one step, 5 after two, 5 later, 3 at the end" (P828.g3 == [26, 10, 5, 5, 3])
   check state "P828 G4 every state of every named input is on the twin of the position" P828.g4
-  check state "P828 G5 the five proved members are refused with 6, 19, 23, 35, 42; no state of theirs has an event" P828.g5
+  check state "P828 G5 item 828's refused members less the one at 23 are refused with 6, 19, 35, 42; no state of theirs has an event" P828.g5
   check state "P828 G6 the twin of `Fwd.ahead` on 24 named scans: 0 of 109 states whose events do not begin the scan's" (P828.g6 == (24, 109, 0))
   check state "P828 G7 the same on item 794's nine sets: 0 states" (P828.g7.all (· == 0))
 end P828Test
+namespace P834
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf
+
+/-! Item 834: `[107]` and `[118]` ask `[2] nb-json`.  Before the premise `'` U+0001 `'` was a member
+refused with 23 (`member_sq_ctl`, `not_scansAt_23_sq`, deleted with `P828.member_ctl` and
+`P828.not_scansAt_23`: none of the four builds against the premise). -/
+
+/-- the 29 characters that are neither a break nor `nb-json` -/
+def ctl : List Nat := [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+  29, 30, 31]
+
+/-- below U+0021 the premise removes `ctl` and nothing else: tab and space stay, the breaks were never taken -/
+example : ((List.range 0x21).filter fun n =>
+    !isNbJsonBool (Char.ofNat n) && !isLineBreakBool (Char.ofNat n)) = ctl := by decide
+/-- from U+0020 up nothing is removed -/
+lemma nbJson_of_ge {c : Char} (h : c.val ≥ 0x20) : isNbJsonProp c :=
+  .inr ⟨h, by
+    have hv := c.valid
+    simp only [UInt32.isValidChar, Nat.isValidChar] at hv
+    exact UInt32.le_iff_toNat_le.mpr (by rcases hv with hv | ⟨_, hv⟩ <;> (show c.val.toNat ≤ 1114111; omega))⟩
+
+/-- A character that is no `nb-json` starts no `[107] nb-double-char`: `\` is `nb-json`. -/
+lemma no_dq {c : Char} {rest : List Char} {col : Nat} {m : SurfPos} (hc : ¬ isNbJsonProp c) :
+    ¬ SNbDoubleChar ⟨c :: rest, col⟩ m := by
+  intro h
+  cases h <;> first | exact hc ‹_› | exact hc (by decide)
+/-- A character that is no `nb-json` starts no `[118] nb-single-char`: `'` is `nb-json`. -/
+lemma no_sq {c : Char} {rest : List Char} {col : Nat} {m : SurfPos} (hc : ¬ isNbJsonProp c) :
+    ¬ SNbSingleChar ⟨c :: rest, col⟩ m := by
+  intro h
+  cases h <;> first | exact hc ‹_› | exact hc (by decide)
+
+/-- A quoted line stops in front of such a character: the closing quote is not there. -/
+lemma dq_line_stops {c : Char} {rest : List Char} {col : Nat} {m : SurfPos} (hc : ¬ isNbJsonProp c)
+    (h : SNbDoubleOneLine ⟨c :: rest, col⟩ m) : m = ⟨c :: rest, col⟩ := by
+  cases h with
+  | nil => rfl
+  | cons _ _ _ h₁ _ => exact (no_dq hc h₁).elim
+lemma sq_line_stops {c : Char} {rest : List Char} {col : Nat} {m : SurfPos} (hc : ¬ isNbJsonProp c)
+    (h : SNbSingleOneLine ⟨c :: rest, col⟩ m) : m = ⟨c :: rest, col⟩ := by
+  cases h with
+  | nil => rfl
+  | cons _ _ _ h₁ _ => exact (no_sq hc h₁).elim
+
+example : ¬ SNbDoubleChar ⟨['\x01', '"'], 1⟩ ⟨['"'], 2⟩ := no_dq (by decide)
+example : ¬ SNbSingleChar ⟨['\x01', '\''], 1⟩ ⟨['\''], 2⟩ := no_sq (by decide)
+example : ¬ SNbDoubleChar ⟨['\x00'], 0⟩ ⟨[], 1⟩ := no_dq (by decide)
+example : ¬ SNbSingleChar ⟨['\x1f'], 0⟩ ⟨[], 1⟩ := no_sq (by decide)
+
+/-! What the premise keeps: tab, space, DEL, NEL, the byte-order mark, U+FFFE, the last scalar value
+(`nb-json` is wider than `c-printable`), and the two escapes. -/
+example : SNbDoubleChar ⟨['\t'], 0⟩ ⟨[], 1⟩ := .plain _ _ _ (by decide) (by decide) (by decide)
+example : SNbDoubleChar ⟨[' '], 0⟩ ⟨[], 1⟩ := .plain _ _ _ (by decide) (by decide) (by decide)
+example : SNbDoubleChar ⟨['\x7f'], 0⟩ ⟨[], 1⟩ := .plain _ _ _ (by decide) (by decide) (by decide)
+example : SNbDoubleChar ⟨['\u0085'], 0⟩ ⟨[], 1⟩ := .plain _ _ _ (by decide) (by decide) (by decide)
+example : SNbDoubleChar ⟨['\uFEFF'], 0⟩ ⟨[], 1⟩ := .plain _ _ _ (by decide) (by decide) (by decide)
+example : SNbDoubleChar ⟨[Char.ofNat 0x10FFFF], 0⟩ ⟨[], 1⟩ := .plain _ _ _ (nbJson_of_ge (by decide)) (by decide) (by decide)
+example : SNbSingleChar ⟨['\t'], 0⟩ ⟨[], 1⟩ := .plain _ _ _ (by decide) (by decide)
+example : SNbSingleChar ⟨['\x7f'], 0⟩ ⟨[], 1⟩ := .plain _ _ _ (by decide) (by decide)
+example : SNbSingleChar ⟨['\uFFFE'], 0⟩ ⟨[], 1⟩ := .plain _ _ _ (by decide) (by decide)
+example : SNbSingleChar ⟨['"'], 0⟩ ⟨[], 1⟩ := .plain _ _ _ (by decide) (by decide)
+example : SNbDoubleChar ⟨['\''], 0⟩ ⟨[], 1⟩ := .plain _ _ _ (by decide) (by decide) (by decide)
+example : SNbDoubleChar ⟨['\\', 't'], 0⟩ ⟨[], 2⟩ := .escape _ _ _ (by decide)
+example : SNbSingleChar ⟨['\'', '\''], 0⟩ ⟨[], 2⟩ := .escapedQuote _ _
+example : ¬ SNbDoubleChar ⟨['\n'], 0⟩ ⟨[], 1⟩ := no_dq (by decide)
+example : ¬ SNbSingleChar ⟨['\r'], 0⟩ ⟨[], 1⟩ := no_sq (by decide)
+
+/-- a one-line single-quoted scalar as a whole input -/
+lemma sqNode {body : List Char} {n : Nat} (h : SNbSingleOneLine ⟨body ++ ['\''], 1⟩ ⟨['\''], n⟩) :
+    TBlockNode 0 .blockIn ⟨'\'' :: (body ++ ['\'']), 0⟩ ⟨[], n + 1⟩ [] :=
+  .flowInBlock 0 .blockIn _ _ ⟨[], n + 1⟩ _ [] (.inline 0 _ _ (.startOfLine _))
+    (by first | exact .of_same | exact .of_succ | decide)
+    (.content 0 .flowOut _ _ [] (.singleQ 0 .flowOut _ _
+      (SCSingleQuoted.mk 0 .flowOut _ ⟨body ++ ['\''], 1⟩ ⟨['\''], n⟩ _ (GLit.mk _ 0) (.single 0 _ _ h) (GLit.mk _ n))))
+    (P794.eofC (n + 1))
+
+/-- The constructions that failed at U+0001 build at a tab and at DEL: members, and they scan. -/
+lemma member_dq_tab : P828.Member "\"\t\"" :=
+  ⟨⟨_, 3, P794.streamOf (P828.dqNode (body := ['\t']) (.cons _ _ _ (.plain '\t' _ 1 (by decide)
+    (by decide) (by decide)) (.nil _))) (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+lemma member_sq_del : P828.Member "'\x7f'" :=
+  ⟨⟨_, 3, P794.streamOf (sqNode (body := ['\x7f']) (.cons _ _ _ (.plain '\x7f' _ 1 (by decide)
+    (by decide)) (.nil _))) (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+
+/-- the 58 inputs `"c"` and `'c'` over `ctl` -/
+def inputs : List String := ["\"", "'"].flatMap fun q => ctl.map fun n => q ++ String.singleton (Char.ofNat n) ++ q
+/-- G1: all 58 are refused with 23 -/
+def g1 : Bool := inputs.length == 58 && inputs.all fun i => P794.scanIdx i == some 23
+/-- G2: the kept characters scan in both styles -/
+def g2 : Bool := [0x09, 0x20, 0x7F, 0x85, 0xFEFF, 0xFFFE, 0x10FFFF].all fun n =>
+  ["\"", "'"].all fun q => P794.scanIdx (q ++ String.singleton (Char.ofNat n) ++ q) == none
+/-- G3: a control character outside a quoted scalar is refused with another constructor, or scans in a comment -/
+def g3 : List (Option Nat) := ["a\x01", "|\n \x01", "&\x01", "!\x01", "%\x01", "[\x01]", "\"\\\x01\"", "# \x01"].map P794.scanIdx
+end P834
+namespace P834Test
+def testNbJson (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P834 G1 `\"c\"` and `'c'` over the 29 characters outside nb-json and the breaks: 58 inputs, all refused with 23" P834.g1
+  check state "P834 G2 tab, space, DEL, NEL, BOM, U+FFFE, U+10FFFF scan in both quoted styles" P834.g2
+  check state "P834 G3 U+0001 outside a quoted scalar: 1, 36, 19, 19, 13, 1, 4; it scans in a comment" (P834.g3 == [some 1, some 36, some 19, some 19, some 13, some 1, some 4, none])
+end P834Test
 
 /-! Item 836: `sameLineExplicitValue` (43).  Its guard reads a pending `?` on this line, no saved key,
 outside flow.  The statements of `Tests/Guards/Proofs/ScanKeyUp.lean`, tested here: `KeyUp` between
@@ -53956,6 +54052,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P792Test.testScanFuel state
   P794Test.testScanInvariant state
   P828Test.testForward state
+  P834Test.testNbJson state
   P836Test.testKeyUp state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
