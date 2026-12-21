@@ -156,6 +156,25 @@ def detSweep (nmax : Nat) (alpha : List Char) (limit : Nat) : IO UInt32 := do
             counts := (tag, seen + 1) :: counts.filter (·.1 != tag)
             if seen < limit then
               IO.println s!"{tag} n={n} {repr (String.ofList cs)} at {cs.length - s.chars.length}: {repr (nodes.map fun (m, e) => (m.chars.length, e))}"
+          -- the mapping entry under the node follow: two readings end together, or one is the
+          -- `?` key alone in front of a `:` at column `n` and the other adds that `:`'s value
+          if s.col == n then
+            let es := ((tBlockMapEntry n s).filter fun (m, _) => nodeStop (n + 1) .blockOut (skipS m)).map
+              fun (m, e) => (skipS m, e)
+            let es := es.eraseDups
+            for (q₁, e₁) in es do
+              for (q₂, e₂) in es do
+                if q₁.chars.length > q₂.chars.length || (q₁.chars.length == q₂.chars.length && e₁ != e₂ && compare (repr e₁).pretty (repr e₂).pretty == .lt) then
+                  let paired := q₁.col == n && colonAt q₁ &&
+                    (tBlockIndented n .blockOut ⟨q₁.chars.tail, q₁.col + 1⟩).any fun (m', e') =>
+                      (skipS m').chars.length == q₂.chars.length && e₂ == e₁ ++ e'
+                  if !paired then
+                    let tag := "mapEntryPair"
+                    multi := multi + 1
+                    let seen := (counts.lookup tag).getD 0
+                    counts := (tag, seen + 1) :: counts.filter (·.1 != tag)
+                    if seen < limit then
+                      IO.println s!"{tag} n={n} {repr (String.ofList cs)} at {cs.length - s.chars.length}: {repr (q₁.chars.length, e₁)} {repr (q₂.chars.length, e₂)}"
           for (rn, r, f) in rules do
             let rs := r n s
             if rs.length > 1 then

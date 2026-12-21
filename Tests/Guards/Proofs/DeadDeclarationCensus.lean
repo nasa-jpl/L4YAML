@@ -442,8 +442,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- population +24 (thm +19, def +2), unreached +24, A-campaign +24; A-orphan unchanged.
 -- 2026-12-20 (item 804): the flow node's end in front of a key's `:` in UniqueBlock (19 lemmas net, 2 defs):
 -- population, unreached, A-campaign +21 each; A-orphan unchanged.
+-- 2026-12-20 (item 807): the joint block induction in UniqueBlock (`blockAllDet` and its step lemmas):
+-- population, unreached, A-campaign +193 each (thm +164, def +29).  A-orphan 88 → 111: 23 members of three
+-- `mutual` blocks (`end…`, `t…_suffix`, `t…_cle`) that only their siblings call; the census does not count
+-- a sibling's call inside a `mutual` block as a reference.
 def expectedDeadCensus : String :=
-  "population=15139 thm=10981 def=2738 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6767 thm=4838 A-campaign=1924 A-orphan=88 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
+  "population=15332 thm=11145 def=2767 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6960 thm=5002 A-campaign=2117 A-orphan=111 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
