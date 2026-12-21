@@ -8,6 +8,7 @@ public import L4YAML.Parser.Composition
 public import L4YAML.Parser.IndexedComposition
 public import L4YAML.Proofs.Parser.ParserGrammableBase
 public import L4YAML.Proofs.Parser.TokenGrammar
+public import L4YAML.Proofs.Parser.StreamShapeScan
 public import Tests.Guards.Proofs.TagDirectiveRepair
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Production.StreamAccum
@@ -52058,6 +52059,88 @@ def g4 : Bool := [st 0 "|\n a\n\t", st 0 ">\n #\n-", st 0 "|\n \nx", st 0 "|\n  
 example : blockScalarStop 0 ⟨['|', '\n', ' ', 'a', '\n', 'b'], 0⟩ = some ⟨['b'], 0⟩ := by rfl
 example : blockScalarStop 0 ⟨['|', '\n', ' ', '\n', 'x'], 0⟩ = none := by rfl
 end P808
+/-! Item 815: `shape` on accepted tokens from four facts about the token array
+(`tokenGrammar_of_parseStream`).  The rows are evaluated checks, not proofs: `checkTokenGrammar` stands
+for `TokenGrammar` (sound, `checkTokenGrammar_sound`), and the three Boolean premises mirror
+`PropsShaped`, `BlocksClosed` and `StreamEndLast`. -/
+namespace P815
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+open L4YAML.Proofs.TokenGrammar
+abbrev tk (ts : Toks) (i : Nat) : Option YamlToken := L4YAML.Proofs.TokenGrammar.tok ts i
+def propsB (ts : Toks) : Bool := (List.range ts.size).all fun i =>
+  !(L4YAML.Proofs.StreamShape.isAnchor (tk ts i) && L4YAML.Proofs.StreamShape.isAnchor (tk ts (i + 1))) &&
+    !(L4YAML.Proofs.StreamShape.isTag (tk ts i) && L4YAML.Proofs.StreamShape.isTag (tk ts (i + 1)))
+def blocksB (ts : Toks) : Bool := (List.range (ts.size + 1)).all fun j =>
+  !L4YAML.Proofs.StreamShape.isBoundary (tk ts j) || (List.range (j + 1)).all fun i => decide (L4YAML.Proofs.StreamShape.df ts i j ≤ 0)
+def endB (ts : Toks) : Bool := tk ts (ts.size - 1) == some .streamEnd &&
+  (List.range ts.size).all fun k => tk ts k != some .streamEnd || k == ts.size - 1
+def dirsB (ts : Toks) : Bool := (List.range ts.size).all fun i =>
+  !L4YAML.Proofs.Serialization.ParseCheckFrom.isDirectiveTok (tk ts i) ||
+    ((List.range (ts.size - i)).any fun d => tk ts (i + d) == some .documentStart &&
+      (List.range d).all fun e => L4YAML.Proofs.Serialization.ParseCheckFrom.isDirectiveTok (tk ts (i + e)))
+def mk (l : List YamlToken) : Toks := (l.map fun t => ⟨⟨0, 0, 0⟩, t, ⟨0, 0, 0⟩⟩).toArray
+def acc (ts : Toks) : Bool := match parseStream ts with | .ok _ => true | .error _ => false
+/-- (accepted, grammar check, props, blocks, end, directives) -/
+def row (l : List YamlToken) : Bool × Bool × Bool × Bool × Bool × Bool :=
+  let ts := mk l; (acc ts, checkTokenGrammar ts, propsB ts, blocksB ts, endB ts, dirsB ts)
+def a : YamlToken := .scalar "a" .plain
+/-- each premise is needed: the parser accepts, the grammar check refuses, one premise fails -/
+def g1 : Bool :=
+  -- two tags; two anchors the parser refuses itself
+  row [.streamStart, .tag "!" "a", .tag "!" "b", a, .streamEnd] == (true, false, false, true, true, true) &&
+  row [.streamStart, .anchor "x", .anchor "y", a, .streamEnd] == (false, false, false, true, true, true) &&
+  -- a directive with no `---`; a second `.streamEnd`; no `.streamEnd`
+  row [.streamStart, .versionDirective 1 2, a, .streamEnd] == (true, false, true, true, true, false) &&
+  row [.streamStart, a, .streamEnd, .streamEnd] == (true, false, true, true, false, true) &&
+  row [.streamStart, a] == (true, false, true, true, false, true) &&
+  -- a block sequence and a block mapping with no `.blockEnd`
+  row [.streamStart, .blockSequenceStart, .blockEntry, a, .streamEnd] == (true, false, true, false, true, true) &&
+  row [.streamStart, .blockMappingStart, .key, a, .value, a, .streamEnd] == (true, false, true, false, true, true) &&
+  -- nested: only the inner one closed
+  row [.streamStart, .blockSequenceStart, .blockEntry, .blockSequenceStart, .blockEntry, a, .blockEnd, .streamEnd] ==
+    (true, false, true, false, true, true)
+/-- boundary rows where every premise holds: empty stream, one scalar, closed collections, two documents,
+an anchor and a tag in both orders, flow collections, an empty document behind `---` -/
+def g2 : Bool := [
+    [.streamStart, .streamEnd], [.streamStart, a, .streamEnd],
+    [.streamStart, .blockSequenceStart, .blockEntry, a, .blockEnd, .streamEnd],
+    [.streamStart, .blockMappingStart, .key, a, .value, a, .blockEnd, .streamEnd],
+    [.streamStart, .documentStart, a, .documentEnd, .documentStart, a, .streamEnd],
+    [.streamStart, .anchor "x", .tag "!" "a", a, .streamEnd], [.streamStart, .tag "!" "a", .anchor "x", a, .streamEnd],
+    [.streamStart, .flowSequenceStart, a, .flowEntry, a, .flowSequenceEnd, .streamEnd],
+    [.streamStart, .flowMappingStart, a, .value, a, .flowMappingEnd, .streamEnd],
+    [.streamStart, .documentStart, .streamEnd], [.streamStart, .documentStart, .documentStart, .streamEnd]].all
+  fun l => row l == (true, true, true, true, true, true)
+/-- Scanned rows: (scanned, accepted, a scanner premise fails, accepted with the premises and refused by
+the grammar check).  The last two are what the reduction says are 0. -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
+  let mut t : Nat × Nat × Nat × Nat := (0, 0, 0, 0)
+  for s in rows do
+    match scanFiltered s with
+    | .error _ => pure ()
+    | .ok ts =>
+      let pr := propsB ts && blocksB ts && endB ts && dirsB ts
+      let ok := acc ts
+      t := (t.1 + 1, if ok then t.2.1 + 1 else t.2.1, if pr then t.2.2.1 else t.2.2.1 + 1,
+        if ok && pr && !checkTokenGrammar ts then t.2.2.2 + 1 else t.2.2.2)
+  return t
+def g3 : Bool := [tally P264.parserProbes, tally P260.probes, tally P260.corpus] ==
+  [(25, 17, 0, 0), (122, 111, 0, 0), (627, 599, 0, 0)]
+def g4 : Bool := [tally P164.allWords, tally P260.gridRows] == [(6610, 6575, 0, 0), (6038, 6036, 0, 0)]  -- item 817: +7 words, a column-0 marker behind an indented collection
+/-- the statement applies to any token array under its four premises -/
+example (ts : Toks) (docs : Array YamlDocument) (hP : L4YAML.Proofs.StreamShape.PropsShaped ts)
+    (hD : L4YAML.Proofs.Serialization.ParseCheckFrom.DirectivesClosed ts) (hB : L4YAML.Proofs.StreamShape.BlocksClosed ts)
+    (hE : L4YAML.Proofs.StreamShape.StreamEndLast ts) (h : parseStream ts = .ok docs) : TokenGrammar ts :=
+  L4YAML.Proofs.StreamShape.tokenGrammar_of_parseStream hP hD hB hE h
+end P815
+namespace P815Test
+def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
+  check state "P815 G2 11 boundary token arrays with every premise: accepted and paid" P815.g2
+  check state "P815 G3 the probes and the corpus: 774 scanned, no premise fails, no accepted row owed" P815.g3
+  check state "P815 G4 the words and the grid: 12648 scanned, no premise fails, no accepted row owed" P815.g4
+end P815Test
+
 /-! Item 817: a column-0 `---` / `...` ends the document at any indentation; the dedent check keeps
 refusing every other landing left of an indented root collection. -/
 namespace P817
@@ -52810,6 +52893,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P263Test.testColonSide state
   P260Test.testScansPerRefusal state
   P264Test.testShapePerRefusal state
+  P815Test.testShapeAccepted state
   P265Test.testExceptionsByCause state
   P267Test.testOpenFinished state
   P269Test.testNodeLast state
