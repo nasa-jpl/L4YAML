@@ -1362,11 +1362,11 @@ lemma tFlowSeqEntry_suffix {n : Nat} {c : YamlContext} {a b : SurfPos} {ev : Lis
   match h with
   | .node _ _ _ _ _ h0 =>
     exact (tFlowNode_suffix h0)
-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl h2 h3 h4 =>
     exact (((((tFlowNode_suffix h4).trans (sSeparate_suffix h3)).trans (glit_suffix h2)).trans (gopt_suffix (fun _ _ => sSeparate_suffix) h1)).trans (tFlowNode_suffix h0))
-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 h2 =>
+  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hl h2 =>
     exact (((glit_suffix h2).trans (gopt_suffix (fun _ _ => sSeparate_suffix) h1)).trans (tFlowNode_suffix h0))
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl h2 h3 h4 =>
     exact (((((tFlowNode_suffix h4).trans (gopt_suffix (fun _ _ => sSeparate_suffix) h3)).trans (glit_suffix h2)).trans (gopt_suffix (fun _ _ => sSeparate_suffix) h1)).trans (tCFlowJsonNode_suffix h0))
   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
     exact (((((((tFlowNode_suffix h6).trans (gopt_suffix (fun _ _ => sSeparate_suffix) h5)).trans (glit_suffix h4)).trans (gopt_suffix (fun _ _ => sSeparate_suffix) h3)).trans (tCFlowJsonNode_suffix h2)).trans (sSeparate_suffix h1)).trans (glit_suffix h0))
@@ -2214,10 +2214,10 @@ lemma seqEntry_shape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Even
     (h : TFlowSeqEntry n c s m ev) : EShape n c s m ev := by
   match h with
   | .node _ _ _ _ _ h0 => exact .k (.node h0)
-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 => exact .k (.key h0 h1 h2 (Or.inr ⟨_, h3, h4⟩))
-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 h2 =>
+  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl h2 h3 h4 => exact .k (.key h0 h1 h2 (Or.inr ⟨_, h3, h4⟩))
+  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hl h2 =>
     have := EShape.k (KShape.key h0 h1 h2 (Or.inl ⟨rfl, rfl⟩)); simpa using this
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 => exact .k (.jkey h0 h1 h2 h3 h4)
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hl h2 h3 h4 => exact .k (.jkey h0 h1 h2 h3 h4)
   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>
     exact .quest h0 h1 (.k (.jkey h2 h3 h4 h5 h6))
   | .explicitPairValue _ _ _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 h5 h6 =>

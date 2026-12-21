@@ -287,6 +287,7 @@ mutual
     | pairValue (n : Nat) (c : YamlContext) (s s₁ s₂ s₃ s₄ s' : SurfPos) (ev1 ev2 : List Event) :
         TFlowNode n c s s₁ ev1 →
         GOpt (SSeparate n c) s₁ s₂ →
+        KeyOneLine s s₂ →
         GLit ':' s₂ s₃ →
         SSeparate n c s₃ s₄ →
         TFlowNode n c s₄ s' ev2 →
@@ -294,11 +295,13 @@ mutual
     | pairEmpty (n : Nat) (c : YamlContext) (s s₁ s₂ s' : SurfPos) (ev1 : List Event) :
         TFlowNode n c s s₁ ev1 →
         GOpt (SSeparate n c) s₁ s₂ →
+        KeyOneLine s s₂ →
         GLit ':' s₂ s' →
         TFlowSeqEntry n c s s' (ev1)
     | pairJsonAdjacentValue (n : Nat) (c : YamlContext) (s s₁ s₂ s₃ s₄ s' : SurfPos) (ev1 ev2 : List Event) :
         TCFlowJsonNode n c s s₁ ev1 →
         GOpt (SSeparate n c) s₁ s₂ →
+        KeyOneLine s s₂ →
         GLit ':' s₂ s₃ →
         GOpt (SSeparate n c) s₃ s₄ →
         TFlowNode n c s₄ s' ev2 →

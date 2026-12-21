@@ -465,16 +465,18 @@ mutual
 
   /-- The arms `[139]` and `[142]` share (every arm of `TFlowSeqEntry`; `TFlowMapEntry` has the
   same thirteen under other names: `node` = `bareKey`, `pair…` = `implicit…`/`jsonKey…`). -/
-  partial def tFlowSeqEntry (n : Nat) (c : YamlContext) (s : SurfPos) :
+  partial def tFlowEntry (oneLine : Bool) (n : Nat) (c : YamlContext) (s : SurfPos) :
       List (SurfPos × List Event) :=
     let sep := sSeparate n c
     let osep := gopt sep
     let node := tFlowNode n c
     let colon := lift (gseq osep (glit ':'))
+    let line := fun (r : List (SurfPos × List Event)) => r.filter fun (s', _) =>
+      !oneLine || (s.chars.take (s.chars.length - s'.chars.length)).all (!isLineBreakBool ·)
     let key := node s
-    let pairValue := bindT (bindT key colon) fun s₃ => bindR (sep s₃) node
-    let pairEmpty := bindT key colon
-    let jsonAdj := bindT (bindT (tJsonNode n c s) colon) fun s₃ => bindR (osep s₃) node
+    let pairValue := bindT (line (bindT key colon)) fun s₃ => bindR (sep s₃) node
+    let pairEmpty := line (bindT key colon)
+    let jsonAdj := bindT (line (bindT (tJsonNode n c s) colon)) fun s₃ => bindR (osep s₃) node
     let q := gseq (glit '?') sep s
     let qKey := bindR q node
     let qJson := bindT (bindT (bindR q (tJsonNode n c)) colon) fun s₅ => bindR (osep s₅) node
@@ -489,8 +491,11 @@ mutual
     (key ++ pairValue ++ pairEmpty ++ jsonAdj ++ qJson ++ qValue ++ qEmpty ++ qKey ++ qNodes ++
       emptyKeyValue ++ emptyKeyEmpty ++ qEmptyKeyValue ++ qEmptyKeyEmpty).eraseDups
 
+  partial def tFlowSeqEntry (n : Nat) (c : YamlContext) (s : SurfPos) :
+      List (SurfPos × List Event) := tFlowEntry true n c s
+
   partial def tFlowMapEntry (n : Nat) (c : YamlContext) (s : SurfPos) :
-      List (SurfPos × List Event) := tFlowSeqEntry n c s
+      List (SurfPos × List Event) := tFlowEntry false n c s
 
 end
 

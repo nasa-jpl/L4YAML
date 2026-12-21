@@ -277,12 +277,12 @@ lemma tFlowSeqEntry_suffix {n : Nat} {c : YamlContext} {a b : SurfPos}
   match h with
   | .node _ _ _ _ _ hn =>
     exact (tFlowNode_suffix hn)
-  | .pairValue _ _ _ _ _ _ _ _ _ _ hk ho hc hs hv =>
+  | .pairValue _ _ _ _ _ _ _ _ _ _ hk ho _ hc hs hv =>
     exact (tFlowNode_suffix hv).trans ((sSeparate_suffix hs).trans ((glit_suffix
       hc).trans ((optSep_suffix ho).trans (tFlowNode_suffix hk))))
-  | .pairEmpty _ _ _ _ _ _ _ hk ho hc =>
+  | .pairEmpty _ _ _ _ _ _ _ hk ho _ hc =>
     exact (glit_suffix hc).trans ((optSep_suffix ho).trans (tFlowNode_suffix hk))
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ hk ho hc ho2 hv =>
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ hk ho _ hc ho2 hv =>
     exact (tFlowNode_suffix hv).trans ((optSep_suffix ho2).trans ((glit_suffix
       hc).trans ((optSep_suffix ho).trans (tcFlowJsonNode_suffix hk))))
   | .explicitPairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ _ _ hq hs1 hk ho hc ho2 hv =>
