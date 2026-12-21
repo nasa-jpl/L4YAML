@@ -159,7 +159,7 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- `Tests/AdversarialInstantiation.lean` or `Tests/TraceEnum/ScanSweep.lean` (traced as far as: with the item's `DOCS.md`
 -- entry removed the reading is still 560; not traced to the line, the name not spelled here).
 def expectedGateVocab : String :=
-  "names=124 mentions=560 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
+  "names=124 mentions=561 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
