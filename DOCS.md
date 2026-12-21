@@ -64039,7 +64039,7 @@ Then the proof.  `Raised` gains `fuelExhausted` (now `False` at seven constructo
 
 **NEXT —** document and stream uniqueness from `blockAllDet`: the bare document's node at `n = 0` under the end of input or a document marker, the prefix and suffix, then the stream; each stated, searched in `traceenum` and instantiated before proof.  Then `verdictAll_of_unique` with `TraceAll` pays `verdict`.
 
-### Item 808 (2026-12-21)
+### Item 808 (2026-12-20)
 
 **The trace grammar's block scalars NARROWED to the scanner's computed stop: `BlockScalarEnd P n s s'` is now `∃ p, blockScalarStop n s = some p ∧ P s p ∧ SSLComments p s'`, where `blockScalarStop` is a function of the node's `n` and the characters (header digit, detected indentation, the loop's stop).  The content indentation and the end `p` are unique by construction; item 800's two independent readings of the end are one.  PROVED from the scanner at the three sites that build these nodes (`dispatchContent_blockScalar_at`), with `n` equal to the scanner's minimum content indentation there (`IndentAt`).  The scanner, `Surface/*` and the events are unchanged.  `scans.0` is not paid; no leaf of `IffGapCensus` paid.**
 
