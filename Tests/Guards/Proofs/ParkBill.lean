@@ -148,7 +148,7 @@ capstonesInTp={b.capstonesInTrans.size}"
     260 on 2026-10-23 (after `Serialization.EventsOf` and `RefLex`), when `Proofs.Production.Acceptance.Quoted` joined the
     library — the one-line quoted-scalar scanner converses. -/
 -- +1 on 2026-11-18: `Proofs.Serialization.TraceOf.StreamBridge` (S3 slice (4) PR 17, item 527, the depth-0 pending node's T twin).
-def expectedClosure : Nat := 295  -- +1 on 2026-12-20: `Proofs.Serialization.TraceOf.UniqueBlock` (item 791); 292 was +1 on 2026-12-19: `Proofs.Production.FlowKeyRight` (item 735); 291 was +1 on 2026-12-07: the consumer root `L4YAML.Api`; 290 was +1 on 2026-12-06: `Proofs.Serialization.TraceOf.ForbiddenFree` (item 574); 289 was +1 on 2026-12-03: `Proofs.Serialization.TraceOf.Converse` (item 563); 288 was -1 on 2026-11-14: `Proofs.Scanner.StructDepth` deleted (items 446–452's unreached scanner facts; the owner's ruling)
+def expectedClosure : Nat := 296  -- +1 on 2026-12-20: `Proofs.Serialization.TraceOf.BlockScalarStop` (item 800); 293 was +1 on 2026-12-20: `Proofs.Serialization.TraceOf.UniqueBlock` (item 791); 292 was +1 on 2026-12-19: `Proofs.Production.FlowKeyRight` (item 735); 291 was +1 on 2026-12-07: the consumer root `L4YAML.Api`; 290 was +1 on 2026-12-06: `Proofs.Serialization.TraceOf.ForbiddenFree` (item 574); 289 was +1 on 2026-12-03: `Proofs.Serialization.TraceOf.Converse` (item 563); 288 was -1 on 2026-11-14: `Proofs.Scanner.StructDepth` deleted (items 446–452's unreached scanner facts; the owner's ruling)
 --  -- +1 on 2026-11-12: `Proofs.Serialization.TraceOf.ContentBridge` (S3 slice (4) PR 1, item 486); 287 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.FlowWalk` (S3 slice (3) PR 2a, item 466); 286 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.DocBridge` (S3 slice (2)); 284 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.LeafBridge` (S3 slice (1)); 283 was +1 on 2026-11-08: `Proofs.Scanner.StructDepth` ((γ1)); 282 was +1 on 2026-11-08: `Proofs.Scanner.TagShape` (S3 (a)); 281 was +1 on 2026-11-07: `Proofs.Scanner.DocStartLiveInv` (S3 (β2b)); 280 was +1 on 2026-11-07: `Proofs.Scanner.FlowSync` (S3 (β2a)); 279 was +1 `Proofs.Scanner.DocStartLive` (S3 (β1)); 278 was +3 on 2026-11-05: `Proofs.Scanner.ScannerDirectivesPresent`, `Proofs.Scanner.DirectiveRuns`,
   -- +1 on 2026-11-08: `Proofs.Serialization.TraceOf.FlowBridge` (S3 slice (3) first PR, item 464)
   -- `Proofs.Serialization.ScannerShape` (S3 (b)); 275 was +1 `Proofs.Serialization.ParseCheckFrom` (S5 slice 1)
@@ -206,7 +206,9 @@ def expectedBill : String :=
 -- (StreamBridge): the key-only flow collection in the fold.  Awaits the owner's approval.
 -- 2026-12-20 (item 790): Tp 68 → 69, T 53 → 54, shared 46 → 47 — `scanTraceGap_of_sides` (StreamBridge): the
 -- `trace` leaf's closing lemma runs the adapters.  Awaits the owner's approval.
-  "Dp=12 Sp=0 Tp=69 T=54 shared=47 extra=22 capstonesInTp=2"
+-- 2026-12-20 (item 806): Tp 69 → 71, T 54 → 56, shared 47 → 49 — `flowKeyOpen_of_props`, `flowKeyOn_of_propKey`
+-- (StreamBridge): the flow key behind a property run in the fold.  Awaits the owner's approval.
+  "Dp=12 Sp=0 Tp=71 T=56 shared=49 extra=22 capstonesInTp=2"
 
 /-- Names the park in a PROOF TERM — builders and case splits together, which
     no syntactic reading separates (item 240).  **Seven of the nine break and
