@@ -1629,7 +1629,6 @@ L4YAML.Proofs.ScannerProofs.flowSeqStart_not_isVirtual thm
 L4YAML.Proofs.EmitterScannability.seqRoot_seqPathAllSeq thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanNextTokenIx_dispatchBlockIndicators_maintains_SKAFIx thm
 L4YAML.Proofs.EmitterScannability.flowBodyContentDeepMap_advance thm
-L4YAML.Proofs.ScannerProofs.isLineBreak_iff thm
 L4YAML.Proofs.ScalarWalkColFloor.LiveKeyTop.dash_case thm
 L4YAML.Proofs.Acceptance.BlockStopOk ind
 L4YAML.Proofs.EmitterScannability.recmapbody_single_window thm

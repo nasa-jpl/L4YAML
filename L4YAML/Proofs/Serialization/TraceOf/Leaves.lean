@@ -116,11 +116,105 @@ instance (s : SurfPos) : Decidable (BlockScalarStopAt s) := by
   unfold BlockScalarStopAt
   infer_instance
 
+/-- The characters behind a line break `c`: a `\n` behind `\r` belongs to the break. -/
+def afterBreak (c : Char) (rest : List Char) : List Char :=
+  match c, rest with
+  | '\r', '\n' :: r => r
+  | _, _ => rest
+
+lemma afterBreak_length_le (c : Char) (rest : List Char) :
+    (afterBreak c rest).length ≤ rest.length := by
+  unfold afterBreak; split <;> simp
+
+/-- The position behind the line of `s`: behind its first break, or the end of input. -/
+def afterLine (s : SurfPos) : SurfPos :=
+  match s.chars.dropWhile (fun c => !L4YAML.CharPredicates.isLineBreakBool c) with
+  | [] => ⟨[], s.col + s.chars.length⟩
+  | c :: rest => ⟨afterBreak c rest, 0⟩
+
+/-- `[162]`'s indentation digit, as `parseBlockHeaderLoop` reads it: `chomp` and `off` are the
+    indicators already read. -/
+def blockHeaderDigit (chomp : Bool) (off : Option Nat) : Nat → List Char → Option Nat
+  | 0, _ => off
+  | _ + 1, [] => off
+  | fuel + 1, c :: rest =>
+    if c = '-' ∨ c = '+' then (if chomp then off else blockHeaderDigit true off fuel rest)
+    else if c.isDigit ∧ off ≠ none then off
+    else if c.isDigit && c != '0' then blockHeaderDigit chomp (some (c.toNat - '0'.toNat)) fuel rest
+    else off
+
+/-- `[206]`'s marker at a line's start, as `atDocumentBoundary` reads it. -/
+def docBoundaryAt : List Char → Bool
+  | a :: b :: c :: rest =>
+    ((a == '-' && b == '-' && c == '-') || (a == '.' && b == '.' && c == '.')) &&
+      rest.head?.all L4YAML.CharPredicates.isBlankBool
+  | _ => false
+
+/-- `blockAutoIndent` on fuel, so that it reduces on a literal input. -/
+def blockAutoIndentF (n : Nat) : Nat → List Char → Nat → Nat → Option Nat
+  | 0, _, _, _ => none
+  | fuel + 1, cs, col, w =>
+    match cs.dropWhile (· == ' ') with
+    | [] => some (max n (max w (col + (cs.takeWhile (· == ' ')).length)))
+    | c :: rest =>
+      if c == '\t' && col + (cs.takeWhile (· == ' ')).length < n then none
+      else if L4YAML.CharPredicates.isLineBreakBool c then
+        blockAutoIndentF n fuel (afterBreak c rest) 0 (max w (col + (cs.takeWhile (· == ' ')).length))
+      else if w > max n (col + (cs.takeWhile (· == ' ')).length) then none
+      else some (max n (col + (cs.takeWhile (· == ' ')).length))
+
+/-- The scanner's detected content indentation (`autoDetectBlockScalarIndentLoop`) from a line's
+    start at column `col`, `w` the widest blank line so far; `none` is its refusal. -/
+def blockAutoIndent (n : Nat) (cs : List Char) (col w : Nat) : Option Nat :=
+  blockAutoIndentF n (cs.length + 1) cs col w
+
+/-- A character `collectLineContentLoop` takes. -/
+def blockContentChar (c : Char) : Bool :=
+  !(L4YAML.CharPredicates.isLineBreakBool c || !L4YAML.CharPredicates.isPrintableBool c ||
+    c == '\uFEFF')
+
+/-- `blockLoopStop` on fuel, so that it reduces on a literal input. -/
+def blockLoopStopF (k : Nat) : Nat → List Char → Nat → SurfPos
+  | 0, cs, col => ⟨cs, col⟩
+  | fuel + 1, cs, col =>
+    if col == 0 && docBoundaryAt cs then ⟨cs, col⟩ else
+    match cs.drop (min k (cs.takeWhile (· == ' ')).length) with
+    | [] => ⟨[], col + min k (cs.takeWhile (· == ' ')).length⟩
+    | c :: rest =>
+      if L4YAML.CharPredicates.isLineBreakBool c then blockLoopStopF k fuel (afterBreak c rest) 0
+      else if min k (cs.takeWhile (· == ' ')).length < k then ⟨cs, col⟩
+      else
+        match (c :: rest).dropWhile blockContentChar with
+        | [] => ⟨[], col + min k (cs.takeWhile (· == ' ')).length +
+            ((c :: rest).takeWhile blockContentChar).length⟩
+        | b :: rest' =>
+          if L4YAML.CharPredicates.isLineBreakBool b then blockLoopStopF k fuel (afterBreak b rest') 0
+          else if ((c :: rest).takeWhile blockContentChar).isEmpty then ⟨cs, col⟩
+          else ⟨b :: rest', col + min k (cs.takeWhile (· == ' ')).length +
+            ((c :: rest).takeWhile blockContentChar).length⟩
+
+/-- Where `collectBlockScalarLoop` stops at content indentation `k`, from a line's start. -/
+def blockLoopStop (k : Nat) (cs : List Char) (col : Nat) : SurfPos :=
+  blockLoopStopF k (cs.length + 1) cs col
+
+/-- The scanner's stop behind the block scalar at `s` (its `|` or `>`), with the node's `n` read as
+    the scanner's minimum content indentation; `none` where the scanner refuses. -/
+def blockScalarStop (n : Nat) (s : SurfPos) : Option SurfPos :=
+  match s.chars with
+  | [] => none
+  | _ :: rest =>
+    let s₁ := afterLine ⟨rest, s.col + 1⟩
+    (match blockHeaderDigit false none 2 rest with
+     | some d => some (n + d - 1)
+     | none => blockAutoIndent n s₁.chars s₁.col 0).bind fun k =>
+      let p := blockLoopStop k s₁.chars s₁.col
+      if BlockScalarStopAt p then some p else none
+
 /-- **Declared deviation (§6.1 behind a block scalar).**  The scanner refuses a tab-led line behind
     a block scalar's content and blank lines; YAML 1.2.2 reads it as a comment line.  The trace
-    grammar's block scalars end at a stop `p` of the scanner's loop, then trailing comments. -/
-def BlockScalarEnd (P : SurfPos → SurfPos → Prop) (s s' : SurfPos) : Prop :=
-  ∃ p, P s p ∧ L4YAML.Surface.SSLComments p s' ∧ BlockScalarStopAt p
+    grammar's block scalars end at the scanner's stop `blockScalarStop n s`, then trailing comments. -/
+def BlockScalarEnd (P : SurfPos → SurfPos → Prop) (n : Nat) (s s' : SurfPos) : Prop :=
+  ∃ p, blockScalarStop n s = some p ∧ P s p ∧ L4YAML.Surface.SSLComments p s'
 
 /-- [190]: a block key indicator is followed by separation or EOF.
     Retain the existing direct-tab refusal in the trace grammar. -/

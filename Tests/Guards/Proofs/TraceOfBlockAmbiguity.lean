@@ -172,14 +172,8 @@ lemma literalA : SCLLiteral 1 v3 vEnd :=
           (.nil _))))
       (.none _) (.nil _) (.none _) (.none _))
 
-lemma readOneEntry : TBlockNode 0 .blockIn v0 vEnd [] :=
-  .blockMap 0 .blockIn 0 v0 v0 v0 vEnd [] [] (.none _) (.startOfLine _ _ (.nil _))
-    (.single 0 v0 v0 vEnd [] (.zero _)
-      (.implicitKeyNode 0 v0 v1 v2 vEnd [] [] keyA (GLit.mk _ 1)
-        (.blockLiteral 1 .blockOut v2 v3 v3 vEnd []
-          (.inline 1 _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _))))
-          (.none _) (by first | exact .of_same | exact .of_succ | decide) literalA
-          ⟨_, literalA, .withComment _ _ _ (.noSep _ _ (.eof _)) (.nil _), by decide⟩)))
+/-- The scanner's stop from `v3` is `v10`, so reading A is no `TBlockNode` since item 808. -/
+example : blockScalarStop 1 v3 = some v10 := by rfl
 
 /-- Reading B: autodetected indent `m = 2`, content indent 3 — the second line is text, the
 third is not indented enough, so the content ENDS after the break (at `v10`).
@@ -208,7 +202,7 @@ lemma readOneEntryB : TBlockNode 0 .blockIn v0 v10 [] :=
         (.blockLiteral 1 .blockOut v2 v3 v3 v10 []
           (.inline 1 _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _))))
           (.none _) (by first | exact .of_same | exact .of_succ | decide) literalB
-          ⟨_, literalB, .startOfLine _ _ (.nil _), by decide⟩)))
+          ⟨_, by rfl, literalB, .startOfLine _ _ (.nil _)⟩)))
 
 private lemma keyAnchoredB : TImplicitKey v12 v16 [Event.defineAnchor "x"] :=
   .jsonKey v12 v16 v16 _
@@ -250,8 +244,6 @@ private lemma streamOf {s' : SurfPos} {ev : List Event} (h : TBlockNode 0 .block
   have := TLYamlStream.single v0 v0 s' s' ev [] (.comments _ _ (.nil _))
     (.some _ _ _ (.bare _ _ _ (.mk _ _ _ h freeOf))) (.nil _)
   simpa using this
-
-lemma traceOf_literalA : TraceOf "a: |\n   x\n  &x b: *x" [] := ⟨10, streamOf readOneEntry⟩
 
 end LiteralTail
 
