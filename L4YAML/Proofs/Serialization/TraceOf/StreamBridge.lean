@@ -11395,7 +11395,7 @@ lemma colon_keyCol {sp_start : SurfPos} {sc s_prep : ScannerState}
       ((∃ pr, TKeyStay0 pr sp_start sc) → (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent) := by
   have h_ind : s_prep.indents = sc.indents :=
     (L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0
-      (fun _ => not_boundary_of_peek (preprocess_some_peek h_pre) (by decide) (by decide))) h_pre).resolve_right (by omega)
+      (fun _ => not_boundary_of_peek (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre) (by decide) (by decide))) h_pre).resolve_right (by omega)
   have h_ci : s_prep.currentIndent = sc.currentIndent := by
     unfold ScannerState.currentIndent; rw [h_ind]
   have h_key : s_prep.simpleKey = sc.simpleKey := by
