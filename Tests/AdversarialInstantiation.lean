@@ -38785,6 +38785,7 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
+    fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p B h0' hp hg hin _ h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
     fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
@@ -39463,6 +39464,25 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
       s := t
     | _ => fuel := 0
   return out
+-- item 828: `KeyLive` at every state of a scan (a key allowed or possible at depth 0, the key under
+-- the base bracket possible inside), over every string up to 4 characters of two alphabets
+def keyLiveB (s : ScannerState) : Bool :=
+  if s.flowLevel == 0 then s.simpleKeyAllowed || s.simpleKey.possible
+  else match s.simpleKeyStack[0]? with | some k => k.possible | none => false
+def keyLiveWalk (r : String) : Bool := Id.run do
+  let mut s := scanSeed r
+  let mut ok := keyLiveB s
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) => ok := ok && keyLiveB t; s := t
+    | _ => fuel := 0
+  return ok
+#guard ((List.range 5).flatMap (P739.gen ['a', ':', ' ', '\n', '[', ']', ',', '|', '&', '-'])).all keyLiveWalk
+#guard ((List.range 5).flatMap (P739.gen ['a', ':', ' ', '\n', '{', '}', '?', '"', '!', '.'])).all keyLiveWalk
+#guard ["a: [b, {c: d}]\ne: f", "- |\n a\n- b: c", "--- a\n...\n%YAML 1.2\n---\nb: c", "? [a]\n: {b: c}"].all fun r =>
+  P737.parses r && keyLiveWalk r
 -- item 827: a `:` first on its line, right of the top level, has its key saved at it
 #guard [":", " : a", "-\n  : a", "a:\n  : b", "\n: a", "&x\n : a", "!\n:", "|\n a\n :"].all fun r =>
   P737.parses r && P287.clearB r
