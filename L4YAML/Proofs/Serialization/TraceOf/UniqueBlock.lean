@@ -1262,7 +1262,7 @@ def BNodeDet (n : Nat) (c : YamlContext) (s : SurfPos) : Prop :=
   n ≤ s.col → BlockDet (TBlockNode n c) (NodeStop n c) s
 
 def BIndentedDet (n : Nat) (c : YamlContext) (s : SurfPos) : Prop :=
-  n < s.col → BlockDet (TBlockIndented n c) (NodeStop (n + 1) c) s
+  s.col = n + 1 → BlockDet (TBlockIndented n c) (NodeStop (n + 1) c) s
 
 def BSeqEntriesDet (n : Nat) (s : SurfPos) : Prop :=
   s.col = 0 → BlockDet (TBlockSeqEntries n) (SeqStop n) s
@@ -1446,6 +1446,1080 @@ lemma endCompactMapTail {n : Nat} {s m : SurfPos} {ev : List Event} (hs : EndSha
   | .nil _ _ => hs
   | .cons _ _ _ _ _ _ _ _ _ h1 h2 => endCompactMapTail (endMapEntry h1) h2
 end
+
+/-! ## Heads -/
+
+/-- The character at `s` and the ones behind it satisfy `P`. -/
+def Hd (P : Char → List Char → Prop) (s : SurfPos) : Prop :=
+  ∃ ch rest col, s = ⟨ch :: rest, col⟩ ∧ P ch rest
+
+lemma Hd.clash {P Q : Char → List Char → Prop} {s : SurfPos} (h₁ : Hd P s) (h₂ : Hd Q s)
+    (h : ∀ ch rest, P ch rest → Q ch rest → False) : False := by
+  obtain ⟨ch, rest, col, rfl, p⟩ := h₁
+  obtain ⟨ch', rest', col', e, q⟩ := h₂
+  cases e; exact h _ _ p q
+
+lemma Hd.mono {P Q : Char → List Char → Prop} {s : SurfPos} (h : Hd P s)
+    (f : ∀ ch rest, P ch rest → Q ch rest) : Hd Q s := by
+  obtain ⟨ch, rest, col, rfl, p⟩ := h
+  exact ⟨ch, rest, col, rfl, f _ _ p⟩
+
+lemma Hd.ne_nil {P : Char → List Char → Prop} {s : SurfPos} (h : Hd P s) : s.chars ≠ [] := by
+  obtain ⟨ch, rest, col, rfl, -⟩ := h; simp
+
+/-- A blank or the end: what stands behind a block indicator. -/
+def blankHead (r : List Char) : Bool :=
+  r.head?.all fun c => c == ' ' || c == '\n' || c == '\t' || c == '\r'
+
+/-- An `ns-char` other than `#`. -/
+def NsP (ch : Char) (_ : List Char) : Prop := isNsChar ch ∧ ch ≠ '#'
+
+/-- The first character of a flow node. -/
+def FlowP (ch : Char) (rest : List Char) : Prop :=
+  isNsChar ch ∧ ch ≠ '#' ∧ ch ≠ '|' ∧ ch ≠ '>' ∧
+    ((ch = '-' ∨ ch = ':' ∨ ch = '?') → blankHead rest = false)
+
+/-- The block indicator `d` in front of a blank or the end. -/
+def IndP (d : Char) (ch : Char) (rest : List Char) : Prop := ch = d ∧ blankHead rest = true
+
+def BarP (ch : Char) (_ : List Char) : Prop := ch = '|' ∨ ch = '>'
+
+def PropP (ch : Char) (_ : List Char) : Prop := ch = '&' ∨ ch = '!'
+
+/-- The first character of a block mapping entry. -/
+def MapP (ch : Char) (rest : List Char) : Prop := FlowP ch rest ∨ IndP '?' ch rest ∨ IndP ':' ch rest
+
+instance (c : Char) : Decidable (isNsChar c) := by unfold isNsChar; infer_instance
+
+instance (c : Char) : Decidable (isNbChar c) := by unfold isNbChar; infer_instance
+
+lemma nsP_sepStop {s : SurfPos} (h : Hd NsP s) : SepStop s := by
+  obtain ⟨ch, rest, col, rfl, hn, hh⟩ := h
+  exact ⟨(nsChar_facts hn).1, (nsChar_facts hn).2, hh⟩
+
+lemma flowP_ns {ch : Char} {rest : List Char} (h : FlowP ch rest) : NsP ch rest := ⟨h.1, h.2.1⟩
+
+lemma indP_ns {d : Char} (hd : isNsChar d ∧ d ≠ '#') {ch : Char} {rest : List Char}
+    (h : IndP d ch rest) : NsP ch rest := by
+  obtain ⟨rfl, -⟩ := h; exact hd
+
+lemma propP_ns {ch : Char} {rest : List Char} (h : PropP ch rest) : NsP ch rest := by
+  rcases h with rfl | rfl <;> exact ⟨by decide, by decide⟩
+
+lemma mapP_ns {ch : Char} {rest : List Char} (h : MapP ch rest) : NsP ch rest := by
+  rcases h with h | h | h
+  · exact flowP_ns h
+  · exact indP_ns ⟨by decide, by decide⟩ h
+  · exact indP_ns ⟨by decide, by decide⟩ h
+
+lemma propP_flow {ch : Char} {rest : List Char} (h : PropP ch rest) : FlowP ch rest := by
+  rcases h with rfl | rfl <;> exact ⟨by decide, by decide, by decide, by decide, by simp⟩
+
+lemma dashAt_iff {s : SurfPos} : dashAt s = true ↔ Hd (IndP '-') s := by
+  obtain ⟨chars, col⟩ := s
+  cases chars with
+  | nil => simp [dashAt, Hd]
+  | cons ch rest =>
+    by_cases h : ch = '-'
+    · subst h
+      simp only [dashAt, Hd, IndP, blankHead]
+      exact ⟨fun hb => ⟨_, _, _, rfl, rfl, hb⟩, fun ⟨_, _, _, e, _, hb⟩ => by cases e; exact hb⟩
+    · constructor
+      · intro hd; unfold dashAt at hd; split at hd
+        · rename_i heq; simp only [List.cons.injEq] at heq; exact (h heq.1).elim
+        · cases hd
+      · rintro ⟨ch', rest', col', e, rfl, -⟩; cases e; exact (h rfl).elim
+
+lemma colonAt_iff {s : SurfPos} : colonAt s = true ↔ Hd (IndP ':') s := by
+  obtain ⟨chars, col⟩ := s
+  cases chars with
+  | nil => simp [colonAt, Hd]
+  | cons ch rest =>
+    by_cases h : ch = ':'
+    · subst h
+      simp only [colonAt, Hd, IndP, blankHead]
+      exact ⟨fun hb => ⟨_, _, _, rfl, rfl, hb⟩, fun ⟨_, _, _, e, _, hb⟩ => by cases e; exact hb⟩
+    · constructor
+      · intro hd; unfold colonAt at hd; split at hd
+        · rename_i heq; simp only [List.cons.injEq] at heq; exact (h heq.1).elim
+        · cases hd
+      · rintro ⟨ch', rest', col', e, rfl, -⟩; cases e; exact (h rfl).elim
+
+lemma blankHead_safe {c : YamlContext} {nx : Char} {r : List Char} (h : isNsPlainSafe c nx) :
+    blankHead (nx :: r) = false := by
+  cases hb : blankHead (nx :: r) with
+  | false => rfl
+  | true =>
+    simp only [blankHead, List.head?_cons, Option.all_some, Bool.or_eq_true, beq_iff_eq] at hb
+    rcases hb with ((hb | hb) | hb) | hb <;> exact (blank_not_safe (by simp [hb]) h).elim
+
+lemma contentHead_flowHead {c : YamlContext} {s : SurfPos} (h : ContentHead c s) :
+    Hd (fun ch rest => FlowP ch rest ∧ ¬ PropP ch rest) s := by
+  obtain ⟨ch, rest, col, rfl, -, ha, hbang, -, -, -, hw, hb, hh⟩ := contentHead_facts h
+  refine ⟨ch, rest, col, rfl, ?_, fun hp => by rcases hp with rfl | rfl <;> simp at ha hbang⟩
+  simp only [ContentHead] at h
+  rcases h with ⟨hs, hi⟩ | ⟨hc, nx, r, rfl, hs⟩ | rfl | rfl | rfl | rfl
+  · refine ⟨plainSafe_nsChar hs, hh, ?_, ?_, ?_⟩
+    · rintro rfl; exact hi (by simp [isIndicatorProp])
+    · rintro rfl; exact hi (by simp [isIndicatorProp])
+    · rintro (rfl | rfl | rfl) <;> exact (hi (by simp [isIndicatorProp])).elim
+  · refine ⟨?_, hh, ?_, ?_, fun _ => blankHead_safe hs⟩
+    · rcases hc with rfl | rfl | rfl <;> decide
+    · rintro rfl; simp at hc
+    · rintro rfl; simp at hc
+  all_goals exact ⟨by decide, by decide, by decide, by decide, by simp⟩
+
+lemma props_hd {n : Nat} {c : YamlContext} {a m : SurfPos} {ev : List Event}
+    (h : TCNsProperties n c a m ev) : Hd PropP a := by
+  rcases props_head h with ⟨r, cl, rfl⟩ | ⟨r, cl, rfl⟩
+  · exact ⟨_, _, _, rfl, Or.inr rfl⟩
+  · exact ⟨_, _, _, rfl, Or.inl rfl⟩
+
+lemma flowNode_head {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event}
+    (h : TFlowNode n c s m ev) : Hd FlowP s := by
+  cases h with
+  | alias _ _ _ _ _ ha =>
+    obtain ⟨r, cl, rfl⟩ := alias_head ha.1
+    exact ⟨_, _, _, rfl, by decide, by decide, by decide, by decide, by simp⟩
+  | content _ _ _ _ _ hc => exact (contentHead_flowHead (content_head hc)).mono fun _ _ h => h.1
+  | propsContent _ _ _ _ _ _ _ _ hp _ _ => exact (props_hd hp).mono fun _ _ => propP_flow
+  | propsEmpty _ _ _ _ _ hp => exact (props_hd hp).mono fun _ _ => propP_flow
+
+lemma key_head {s u : SurfPos} {ev : List Event} (h : TImplicitKey s u ev) : Hd FlowP s := by
+  obtain ⟨m, hn, -⟩ := key_flowNode (n := 0) h
+  exact flowNode_head hn
+
+/-! ## Indentation lands at one place -/
+
+lemma indent_land {k : Nat} {a b : SurfPos} (ha : EndShape a) (h : SIndent k a b) (hb : Hd NsP b) :
+    a.col = 0 ∧ b = skipSep a ∧ b.col = k := by
+  have h0 : a.col = 0 := by
+    rcases ha with h0 | hn
+    · exact h0
+    · exfalso
+      cases h with
+      | zero =>
+        obtain ⟨ch, rest, col, rfl, hns, -⟩ := hb
+        exact hn _ (GChar.mk ch rest col ⟨hns.1, hns.2.2.1, hns.2.2.2⟩)
+      | succ n rest col s' _ => exact hn _ (GChar.mk ' ' rest col (by decide))
+  refine ⟨h0, ?_, ?_⟩
+  · rw [sindent_skip h, skipSep_stop (nsP_sepStop hb)]
+  · have := sindent_col h; omega
+
+lemma sindent_inj {k : Nat} {a a' b : SurfPos} (h : SIndent k a b) (h' : SIndent k a' b) :
+    a = a' := by
+  induction h generalizing a' with
+  | zero => cases h'; rfl
+  | succ n rest col s' _ ih =>
+    cases h' with
+    | succ _ rest' col' _ h'' =>
+      have := ih h''
+      simp only [SurfPos.mk.injEq] at this
+      obtain ⟨rfl, hc⟩ := this
+      have : col = col' := by omega
+      subst this; rfl
+
+lemma sindent_whites {k : Nat} {a b : SurfPos} (h : SIndent k a b) : GStar SSWhite a b := by
+  induction h with
+  | zero => exact .nil _
+  | succ n rest col s' _ ih => exact .cons _ _ _ (.space rest col) ih
+
+lemma sindent_len {k : Nat} {a b : SurfPos} (h : SIndent k a b) :
+    a = b ∨ b.chars.length < a.chars.length := by
+  cases h with
+  | zero => exact Or.inl rfl
+  | succ n rest col s' h' =>
+    have := (sIndent_suffix h').length_le
+    exact Or.inr (by simp at this ⊢; omega)
+
+/-- Where a line's trailing comments start: the end, a break or a `#`. -/
+def LineTail (x : SurfPos) : Prop :=
+  x.chars = [] ∨ Hd (fun ch _ => ch = '\n' ∨ ch = '\r' ∨ ch = '#') x
+
+lemma sslComments_tail {m t : SurfPos} (h : SSLComments m t) (hcol : 1 ≤ m.col) :
+    ∃ x, GStar SSWhite m x ∧ LineTail x := by
+  have brk : ∀ {x y}, SBComment x y → LineTail x := by
+    intro x y hb
+    cases hb with
+    | «break» _ _ hb => cases hb <;> exact Or.inr ⟨_, _, _, rfl, by simp⟩
+    | eof => exact Or.inl rfl
+  cases h with
+  | withComment _ _ _ h1 _ =>
+    cases h1 with
+    | withSep =>
+      rename_i a b hsep hopt hb
+      refine ⟨a, ?_, ?_⟩
+      · cases hsep with
+        | whites _ _ hw => cases hw with | mk => exact .cons _ _ _ ‹_› ‹_›
+        | startOfLine => simp at hcol
+      · cases hopt with
+        | none => exact brk hb
+        | some _ hcm => cases hcm; exact Or.inr ⟨_, _, _, rfl, by simp⟩
+    | noSep _ hb => exact ⟨m, .nil _, brk hb⟩
+  | startOfLine => simp at hcol
+
+/-- Trailing comments from mid-line and white space up to an `ns-char` do not start together. -/
+lemma comments_whites_clash {m t y : SurfPos} (hc : SSLComments m t) (hcol : 1 ≤ m.col)
+    (hw : GStar SSWhite m y) (hy : Hd NsP y) : False := by
+  obtain ⟨x, hx, hl⟩ := sslComments_tail hc hcol
+  have nx : ∀ z, ¬ SSWhite x z := by
+    intro z hz
+    rcases hl with hl | ⟨ch, rest, col, rfl, hl⟩
+    · cases hz <;> simp at hl
+    · cases hz <;> simp at hl
+  have ny : ∀ z, ¬ SSWhite y z := by
+    intro z hz
+    obtain ⟨ch, rest, col, rfl, hns, -⟩ := hy
+    have := (nsChar_facts hns).1
+    cases hz <;> simp at this
+  have e := whites_end_det hx hw nx ny
+  subst e
+  rcases hl with hl | hl
+  · exact hy.ne_nil hl
+  · refine hl.clash hy fun ch _ p q => ?_
+    have := (nsChar_facts q.1).2
+    rcases p with rfl | rfl | rfl
+    · simp at this
+    · simp at this
+    · exact q.2 rfl
+
+/-! ## How a block rule starts mid-line -/
+
+lemma sepHead_blank {s : SurfPos} (h : SepHead s) (hcol : 1 ≤ s.col) : blankHead s.chars = true := by
+  obtain ⟨chars, col⟩ := s
+  cases chars with
+  | nil => rfl
+  | cons d r =>
+    simp only [SepHead] at h
+    simp only [blankHead, List.head?_cons, Option.all_some, Bool.or_eq_true, beq_iff_eq]
+    rcases h with h | h | h | h | ⟨-, h⟩
+    · simp [h]
+    · simp [h]
+    · simp [h]
+    · simp [h]
+    · simp at hcol; omega
+
+lemma optSepProps_sepHead {n : Nat} {c : YamlContext} {s s₁ s₂ : SurfPos} {ev : List Event}
+    (h : TOpt (TSeq (Lift (SSeparate n c)) (TCNsProperties n c)) s s₁ ev) (hc : SSLComments s₁ s₂)
+    (hcol : 1 ≤ s.col) : SepHead s := by
+  cases h with
+  | none =>
+    rcases sslComments_shape' hc with ⟨-, h0⟩ | hh
+    · omega
+    · exact hh
+  | some _ _ _ h =>
+    cases h with
+    | mk _ _ _ _ _ hsep _ => exact sep_sepHead hsep.1 hcol
+
+lemma node_sepHead {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event}
+    (h : TBlockNode n c s m ev) (hcol : 1 ≤ s.col) : SepHead s := by
+  cases h with
+  | blockLiteral _ _ _ _ _ _ _ hsep => exact sep_sepHead hsep hcol
+  | blockFolded _ _ _ _ _ _ _ hsep => exact sep_sepHead hsep hcol
+  | blockSeq _ _ _ _ _ _ _ _ _ ho hc => exact optSepProps_sepHead ho hc hcol
+  | blockMap _ _ _ _ _ _ _ _ _ ho hc => exact optSepProps_sepHead ho hc hcol
+  | flowInBlock _ _ _ _ _ _ _ hsep => exact sep_sepHead hsep hcol
+  | emptyNode _ _ _ _ hc =>
+    rcases sslComments_shape' hc with ⟨-, h0⟩ | hh
+    · omega
+    · exact hh
+
+lemma mapEntry_head {n : Nat} {s m : SurfPos} {ev : List Event} (h : TBlockMapEntry n s m ev) :
+    Hd MapP s := by
+  have q : ∀ {s₁ : SurfPos}, GLit '?' s s₁ → BlockQuestionAt s₁ → Hd MapP s := by
+    intro s₁ hl hq
+    cases hl with
+    | mk rest col =>
+      refine ⟨_, _, _, rfl, Or.inr (Or.inl ⟨rfl, ?_⟩)⟩
+      have := hq.2
+      cases rest with
+      | nil => rfl
+      | cons d r =>
+        simp only [List.head?_cons, Option.all_some, isBlankBool, isWhiteSpaceBool, isSpaceBool,
+          isTabBool, isLineBreakBool, isLineFeedBool, isCarriageReturnBool, Bool.or_eq_true,
+          beq_iff_eq] at this
+        simp only [blankHead, List.head?_cons, Option.all_some, Bool.or_eq_true, beq_iff_eq]
+        rcases this with (h | h) | (h | h) <;> simp [h]
+  have cn : ∀ {s₁ : SurfPos}, GLit ':' s s₁ → SepHead s₁ → Hd MapP s := by
+    intro s₁ hl hq
+    cases hl with
+    | mk rest col => exact ⟨_, _, _, rfl, Or.inr (Or.inr ⟨rfl, sepHead_blank hq (by simp)⟩)⟩
+  have cm : ∀ {s₁ s₂ : SurfPos}, GLit ':' s s₁ → SSLComments s₁ s₂ → Hd MapP s := by
+    intro s₁ s₂ hl hc
+    refine cn hl ?_
+    rcases sslComments_shape' hc with ⟨-, h0⟩ | hh
+    · cases hl; simp at h0
+    · exact hh
+  cases h with
+  | explicit _ _ _ _ _ _ _ _ _ hl hq => exact q hl hq
+  | explicitEmpty _ _ _ _ _ hl hq => exact q hl hq
+  | implicitKeyNode _ _ _ _ _ _ _ hk => exact (key_head hk).mono fun _ _ => Or.inl
+  | implicitKeyEmpty _ _ _ _ _ _ hk => exact (key_head hk).mono fun _ _ => Or.inl
+  | emptyKeyNode _ _ _ _ _ hl hn => exact cn hl (node_sepHead hn (by cases hl; simp))
+  | emptyKeyEmpty _ _ _ _ hl hc => exact cm hl hc
+
+lemma indented_start {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event}
+    (h : TBlockIndented n c s m ev) (hcol : 1 ≤ s.col) : SepHead s ∨ Hd NsP s := by
+  have ind : ∀ {j : Nat} {s₁ : SurfPos}, SIndent j s s₁ → Hd NsP s₁ → SepHead s ∨ Hd NsP s := by
+    intro j s₁ hi hh
+    cases hi with
+    | zero => exact Or.inr hh
+    | succ => exact Or.inl (by simp [SepHead])
+  cases h with
+  | compactSeq _ _ _ _ _ _ _ hi hs =>
+    cases hs with
+    | mk _ _ _ _ _ _ _ hl => cases hl; exact ind hi ⟨_, _, _, rfl, by decide, by decide⟩
+  | compactMap _ _ _ _ _ _ _ hi hs =>
+    cases hs with
+    | mk _ _ _ _ _ _ he => exact ind hi ((mapEntry_head he).mono fun _ _ => mapP_ns)
+  | node _ _ _ _ _ hn => exact Or.inl (node_sepHead hn hcol)
+  | empty _ _ _ _ hc =>
+    rcases sslComments_shape' hc with ⟨-, h0⟩ | hh
+    · omega
+    · exact Or.inl hh
+
+/-- A `-` in front of no `ns-char` and an indented node is a `-` in front of a blank. -/
+lemma dash_dashAt {n : Nat} {c : YamlContext} {s s₁ m : SurfPos} {ev : List Event}
+    (hl : GLit '-' s s₁) (hn : GNot SNsChar s₁) (h : TBlockIndented n c s₁ m ev) :
+    Hd (IndP '-') s := by
+  cases hl with
+  | mk rest col =>
+    refine ⟨_, _, _, rfl, rfl, ?_⟩
+    rcases indented_start h (by simp) with hh | hh
+    · exact sepHead_blank hh (by simp)
+    · obtain ⟨ch, r, cl, e, hns, -⟩ := hh
+      cases e
+      exact (hn _ (GChar.mk ch r _ hns)).elim
+
+/-! ## Spans of the block rules are suffixes -/
+
+lemma optSepProps_suffix {n : Nat} {c : YamlContext} {s s₁ : SurfPos} {ev : List Event}
+    (h : TOpt (TSeq (Lift (SSeparate n c)) (TCNsProperties n c)) s s₁ ev) :
+    s₁.chars <:+ s.chars := by
+  cases h with
+  | none => exact List.suffix_refl _
+  | some _ _ _ h =>
+    cases h with
+    | mk _ _ _ _ _ hsep hp => exact (tprops_suffix hp).trans (sSeparate_suffix hsep.1)
+
+lemma optPropsSep_suffix' {n : Nat} {c : YamlContext} {s s₁ : SurfPos} {ev : List Event}
+    (h : TOpt (TSeq (TCNsProperties n c) (Lift (SSeparate n c))) s s₁ ev) :
+    s₁.chars <:+ s.chars := by
+  cases h with
+  | none => exact List.suffix_refl _
+  | some _ _ _ h =>
+    cases h with
+    | mk _ _ _ _ _ hp hsep => exact (sSeparate_suffix hsep.1).trans (tprops_suffix hp)
+
+lemma tImplicitKey_suffix {s u : SurfPos} {ev : List Event} (h : TImplicitKey s u ev) :
+    u.chars <:+ s.chars := by
+  cases h with
+  | jsonKey _ _ _ _ hn ho =>
+    exact (gopt_suffix (fun _ _ => sSeparateInLine_suffix) ho).trans (tFlowNode_suffix hn)
+  | yamlKey _ _ _ hp ho =>
+    exact (gopt_suffix (fun _ _ => sSeparateInLine_suffix) ho).trans (snsPlain_suffix hp)
+
+mutual
+lemma tBlockNode_suffix {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} :
+    TBlockNode n c s m ev → m.chars <:+ s.chars
+  | .blockLiteral _ _ _ _ _ _ _ hsep ho _ hl _ =>
+    (sclLiteral_suffix hl).trans ((optPropsSep_suffix' ho).trans (sSeparate_suffix hsep))
+  | .blockFolded _ _ _ _ _ _ _ hsep ho _ hl _ =>
+    (sclFolded_suffix hl).trans ((optPropsSep_suffix' ho).trans (sSeparate_suffix hsep))
+  | .blockSeq _ _ _ _ _ _ _ _ _ ho hc he =>
+    (tBlockSeqEntries_suffix he).trans ((sslComments_suffix hc).trans (optSepProps_suffix ho))
+  | .blockMap _ _ _ _ _ _ _ _ _ ho hc he =>
+    (tBlockMapEntries_suffix he).trans ((sslComments_suffix hc).trans (optSepProps_suffix ho))
+  | .flowInBlock _ _ _ _ _ _ _ hsep _ hn hc =>
+    (sslComments_suffix hc).trans ((tFlowNode_suffix hn).trans (sSeparate_suffix hsep))
+  | .emptyNode _ _ _ _ hc => sslComments_suffix hc
+lemma tBlockIndented_suffix {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} :
+    TBlockIndented n c s m ev → m.chars <:+ s.chars
+  | .compactSeq _ _ _ _ _ _ _ hi h => (tCompactSeq_suffix h).trans (sIndent_suffix hi)
+  | .compactMap _ _ _ _ _ _ _ hi h => (tCompactMap_suffix h).trans (sIndent_suffix hi)
+  | .node _ _ _ _ _ h => tBlockNode_suffix h
+  | .empty _ _ _ _ hc => sslComments_suffix hc
+lemma tBlockSeqEntries_suffix {n : Nat} {s m : SurfPos} {ev : List Event} :
+    TBlockSeqEntries n s m ev → m.chars <:+ s.chars
+  | .single _ _ _ _ _ _ _ hi hl _ h =>
+    (tBlockIndented_suffix h).trans ((glit_suffix hl).trans (sIndent_suffix hi))
+  | .cons _ _ _ _ _ _ _ _ hi hl _ h ht =>
+    (tBlockSeqEntries_suffix ht).trans
+      ((tBlockIndented_suffix h).trans ((glit_suffix hl).trans (sIndent_suffix hi)))
+lemma tBlockMapEntry_suffix {n : Nat} {s m : SurfPos} {ev : List Event} :
+    TBlockMapEntry n s m ev → m.chars <:+ s.chars
+  | .explicit _ _ _ _ _ _ _ _ _ hl _ hk hi hc _ hv =>
+    (tBlockIndented_suffix hv).trans ((glit_suffix hc).trans ((sIndent_suffix hi).trans
+      ((tBlockIndented_suffix hk).trans (glit_suffix hl))))
+  | .explicitEmpty _ _ _ _ _ hl _ hk => (tBlockIndented_suffix hk).trans (glit_suffix hl)
+  | .implicitKeyNode _ _ _ _ _ _ _ hk hl hn =>
+    (tBlockNode_suffix hn).trans ((glit_suffix hl).trans (tImplicitKey_suffix hk))
+  | .implicitKeyEmpty _ _ _ _ _ _ hk hl hc =>
+    (sslComments_suffix hc).trans ((glit_suffix hl).trans (tImplicitKey_suffix hk))
+  | .emptyKeyNode _ _ _ _ _ hl hn => (tBlockNode_suffix hn).trans (glit_suffix hl)
+  | .emptyKeyEmpty _ _ _ _ hl hc => (sslComments_suffix hc).trans (glit_suffix hl)
+lemma tBlockMapEntries_suffix {n : Nat} {s m : SurfPos} {ev : List Event} :
+    TBlockMapEntries n s m ev → m.chars <:+ s.chars
+  | .single _ _ _ _ _ hi he => (tBlockMapEntry_suffix he).trans (sIndent_suffix hi)
+  | .cons _ _ _ _ _ _ _ hi he _ ht =>
+    (tBlockMapEntries_suffix ht).trans ((tBlockMapEntry_suffix he).trans (sIndent_suffix hi))
+lemma tCompactSeq_suffix {n : Nat} {s m : SurfPos} {ev : List Event} :
+    TCompactSeq n s m ev → m.chars <:+ s.chars
+  | .mk _ _ _ _ _ _ _ hl _ h ht =>
+    (tCompactSeqTail_suffix ht).trans ((tBlockIndented_suffix h).trans (glit_suffix hl))
+lemma tCompactSeqTail_suffix {n : Nat} {s m : SurfPos} {ev : List Event} :
+    TCompactSeqTail n s m ev → m.chars <:+ s.chars
+  | .nil _ _ => List.suffix_refl _
+  | .cons _ _ _ _ _ _ _ _ hi hl _ h ht =>
+    (tCompactSeqTail_suffix ht).trans
+      ((tBlockIndented_suffix h).trans ((glit_suffix hl).trans (sIndent_suffix hi)))
+lemma tCompactMap_suffix {n : Nat} {s m : SurfPos} {ev : List Event} :
+    TCompactMap n s m ev → m.chars <:+ s.chars
+  | .mk _ _ _ _ _ _ he ht => (tCompactMapTail_suffix ht).trans (tBlockMapEntry_suffix he)
+lemma tCompactMapTail_suffix {n : Nat} {s m : SurfPos} {ev : List Event} :
+    TCompactMapTail n s m ev → m.chars <:+ s.chars
+  | .nil _ _ => List.suffix_refl _
+  | .cons _ _ _ _ _ _ _ hi _ he ht =>
+    (tCompactMapTail_suffix ht).trans ((tBlockMapEntry_suffix he).trans (sIndent_suffix hi))
+end
+
+lemma key_len {s u : SurfPos} {ev : List Event} (h : TImplicitKey s u ev) :
+    u.chars.length ≤ s.chars.length := (tImplicitKey_suffix h).length_le
+
+/-- A mapping entry consumes a character. -/
+lemma mapEntry_len {n : Nat} {s m : SurfPos} {ev : List Event} (h : TBlockMapEntry n s m ev) :
+    m.chars.length < s.chars.length := by
+  cases h with
+  | explicit _ _ _ _ _ _ _ _ _ hl _ hk hi hc _ hv =>
+    have := glit_len hl; have := glit_len hc; have := (tBlockIndented_suffix hk).length_le
+    have := (tBlockIndented_suffix hv).length_le; have := (sIndent_suffix hi).length_le; omega
+  | explicitEmpty _ _ _ _ _ hl _ hk =>
+    have := glit_len hl; have := (tBlockIndented_suffix hk).length_le; omega
+  | implicitKeyNode _ _ _ _ _ _ _ hk hl hn =>
+    have := glit_len hl; have := key_len hk; have := (tBlockNode_suffix hn).length_le; omega
+  | implicitKeyEmpty _ _ _ _ _ _ hk hl hc =>
+    have := glit_len hl; have := key_len hk; have := (sslComments_suffix hc).length_le; omega
+  | emptyKeyNode _ _ _ _ _ hl hn =>
+    have := glit_len hl; have := (tBlockNode_suffix hn).length_le; omega
+  | emptyKeyEmpty _ _ _ _ hl hc =>
+    have := glit_len hl; have := (sslComments_suffix hc).length_le; omega
+
+/-! ## Property runs, one property at a time -/
+
+/-- One node property: a tag or an anchor. -/
+def Prop1 (a b : SurfPos) : Prop := SCNsTagProperty a b ∨ SCNsAnchorProperty a b
+
+lemma prop1_hd {a b : SurfPos} (h : Prop1 a b) : Hd PropP a := by
+  rcases h with h | h
+  · obtain ⟨r, cl, rfl⟩ := tag_head h; exact ⟨_, _, _, rfl, Or.inr rfl⟩
+  · obtain ⟨r, cl, rfl⟩ := anchor_head h; exact ⟨_, _, _, rfl, Or.inl rfl⟩
+
+lemma prop1_col {a b : SurfPos} (h : Prop1 a b) : 1 ≤ b.col := by
+  rcases h with h | h
+  · have := tag_col h; omega
+  · have := anchor_col h; omega
+
+lemma prop1_det {a b₁ b₂ : SurfPos} (h₁ : Prop1 a b₁) (h₂ : Prop1 a b₂) (t₁ : TagStop b₁)
+    (t₂ : TagStop b₂) : b₁ = b₂ := by
+  rcases h₁ with h₁ | h₁ <;> rcases h₂ with h₂ | h₂
+  · exact tag_det h₁ h₂ t₁ t₂
+  · obtain ⟨r₁, c₁, e₁⟩ := tag_head h₁
+    obtain ⟨r₂, c₂, e₂⟩ := anchor_head h₂
+    rw [e₁] at e₂; cases e₂
+  · obtain ⟨r₁, c₁, e₁⟩ := anchor_head h₁
+    obtain ⟨r₂, c₂, e₂⟩ := tag_head h₂
+    rw [e₁] at e₂; cases e₂
+  · exact anchor_det h₁ h₂
+
+/-- A property run is one property, or one property, a separator and a property of the other
+kind; its events are those of the two spans. -/
+lemma props_split {n : Nat} {c : YamlContext} {a P : SurfPos} {ev : List Event}
+    (h : TCNsProperties n c a P ev) (hP : TagStop P) :
+    ∃ P₁, TagStop P₁ ∧
+      ((SCNsTagProperty a P₁ ∧ ((P₁ = P ∧ ev = tagEvents (span a P₁)) ∨
+          (SSeparate n c P₁ (skipSep P₁) ∧ SCNsAnchorProperty (skipSep P₁) P ∧
+            ev = tagEvents (span a P₁) ++ anchorEvents (span (skipSep P₁) P)))) ∨
+       (SCNsAnchorProperty a P₁ ∧ ((P₁ = P ∧ ev = anchorEvents (span a P₁)) ∨
+          (SSeparate n c P₁ (skipSep P₁) ∧ SCNsTagProperty (skipSep P₁) P ∧
+            ev = anchorEvents (span a P₁) ++ tagEvents (span (skipSep P₁) P))))) := by
+  cases h with
+  | tagFirst _ u _ e₁ e₂ ht ho =>
+    cases ho with
+    | none => exact ⟨_, hP, Or.inl ⟨ht.1, Or.inl ⟨rfl, by rw [ht.2]; simp⟩⟩⟩
+    | some =>
+      cases ‹TSeq (Lift (SSeparate n c)) TCNsAnchorProperty u P e₂› with
+      | mk _ v _ _ _ hs' ha =>
+        have hh := sep_sepHead hs'.1 (by have := tag_col ht.1; omega)
+        have hv := sep_det hs'.1 (anchor_sepStop ha.1)
+        subst hv
+        exact ⟨u, sepHead_tagStop hh, Or.inl ⟨ht.1, Or.inr ⟨hs'.1, ha.1, by
+          rw [ht.2, ha.2, hs'.2]; simp⟩⟩⟩
+  | anchorFirst _ u _ e₁ e₂ ha ho =>
+    cases ho with
+    | none => exact ⟨_, hP, Or.inr ⟨ha.1, Or.inl ⟨rfl, by rw [ha.2]; simp⟩⟩⟩
+    | some =>
+      cases ‹TSeq (Lift (SSeparate n c)) TCNsTagProperty u P e₂› with
+      | mk _ v _ _ _ hs' ht =>
+        have hh := sep_sepHead hs'.1 (by have := anchor_col ha.1; omega)
+        have hv := sep_det hs'.1 (tag_sepStop ht.1)
+        subst hv
+        exact ⟨u, sepHead_tagStop hh, Or.inr ⟨ha.1, Or.inr ⟨hs'.1, ht.1, by
+          rw [ha.2, ht.2, hs'.2]; simp⟩⟩⟩
+
+/-- The run ending at `m₂` is the run ending at `m₁`, a separator and one more property. -/
+def Ext (n : Nat) (c : YamlContext) (m₁ m₂ : SurfPos) : Prop :=
+  SSeparate n c m₁ (skipSep m₁) ∧ Prop1 (skipSep m₁) m₂
+
+/-- Two property runs from one place, in any two contexts: the same, or one extends the other. -/
+lemma props_two {n₁ n₂ : Nat} {c₁ c₂ : YamlContext} {s m₁ m₂ : SurfPos} {ev₁ ev₂ : List Event}
+    (h₁ : TCNsProperties n₁ c₁ s m₁ ev₁) (h₂ : TCNsProperties n₂ c₂ s m₂ ev₂)
+    (p₁ : TagStop m₁) (p₂ : TagStop m₂) :
+    (m₁ = m₂ ∧ ev₁ = ev₂) ∨ Ext n₂ c₂ m₁ m₂ ∨ Ext n₁ c₁ m₂ m₁ := by
+  obtain ⟨u₁, t₁, r₁⟩ := props_split h₁ p₁
+  obtain ⟨u₂, t₂, r₂⟩ := props_split h₂ p₂
+  rcases r₁ with ⟨a₁, r₁⟩ | ⟨a₁, r₁⟩ <;> rcases r₂ with ⟨a₂, r₂⟩ | ⟨a₂, r₂⟩
+  · cases tag_det a₁ a₂ t₁ t₂
+    rcases r₁ with ⟨rfl, rfl⟩ | ⟨s₁, b₁, rfl⟩ <;> rcases r₂ with ⟨rfl, rfl⟩ | ⟨s₂, b₂, rfl⟩
+    · exact Or.inl ⟨rfl, rfl⟩
+    · exact Or.inr (Or.inl ⟨s₂, Or.inr b₂⟩)
+    · exact Or.inr (Or.inr ⟨s₁, Or.inr b₁⟩)
+    · cases anchor_det b₁ b₂; exact Or.inl ⟨rfl, rfl⟩
+  · exfalso
+    obtain ⟨r₁, c₁, e₁⟩ := tag_head a₁
+    obtain ⟨r₂, c₂, e₂⟩ := anchor_head a₂
+    rw [e₁] at e₂; cases e₂
+  · exfalso
+    obtain ⟨r₁, c₁, e₁⟩ := anchor_head a₁
+    obtain ⟨r₂, c₂, e₂⟩ := tag_head a₂
+    rw [e₁] at e₂; cases e₂
+  · cases anchor_det a₁ a₂
+    rcases r₁ with ⟨rfl, rfl⟩ | ⟨s₁, b₁, rfl⟩ <;> rcases r₂ with ⟨rfl, rfl⟩ | ⟨s₂, b₂, rfl⟩
+    · exact Or.inl ⟨rfl, rfl⟩
+    · exact Or.inr (Or.inl ⟨s₂, Or.inl b₂⟩)
+    · exact Or.inr (Or.inr ⟨s₁, Or.inl b₁⟩)
+    · cases tag_det b₁ b₂ p₁ p₂; exact Or.inl ⟨rfl, rfl⟩
+
+/-- One property is a property run, in any context. -/
+lemma prop1_props {n : Nat} {c : YamlContext} {a b : SurfPos} (h : Prop1 a b) :
+    ∃ ev, TCNsProperties n c a b ev := by
+  rcases h with h | h
+  · exact ⟨_, .tagFirst _ _ _ _ _ ⟨h, rfl⟩ (.none _)⟩
+  · exact ⟨_, .anchorFirst _ _ _ _ _ ⟨h, rfl⟩ (.none _)⟩
+
+/-- A flow node that starts with a property: properties and a content, or properties alone. -/
+lemma flow_props_split {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event}
+    (h : TFlowNode n c s m ev) (hp : Hd PropP s) :
+    (∃ P s₂ ev₁ ev₂, TCNsProperties n c s P ev₁ ∧ SSeparate n c P s₂ ∧
+      (c = .flowOut → TopTabOk n P s₂) ∧ TFlowContent n c s₂ m ev₂ ∧ ev = ev₁ ++ ev₂) ∨
+    TCNsProperties n c s m ev := by
+  cases h with
+  | alias _ _ _ _ _ ha =>
+    obtain ⟨r, cl, rfl⟩ := alias_head ha.1
+    exact (hp.clash ⟨_, _, _, rfl, rfl⟩ (P := PropP) (Q := fun ch _ => ch = '*')
+      (fun _ _ p q => by subst q; rcases p with p | p <;> cases p)).elim
+  | content _ _ _ _ _ hc =>
+    exact (hp.clash (contentHead_flowHead (content_head hc)) fun _ _ p q => q.2 p).elim
+  | propsContent _ _ _ P s₂ _ ev₁ ev₂ h0 h1 h2 h3 => exact Or.inl ⟨P, s₂, ev₁, ev₂, h0, h1, h2, h3, rfl⟩
+  | propsEmpty _ _ _ _ _ h0 => exact Or.inr h0
+
+/-! ## A key that starts with a property -/
+
+/-- An `ns-char` that is not a property's and not a block scalar's indicator. -/
+def KN (ch : Char) (r : List Char) : Prop := NsP ch r ∧ ¬ BarP ch r
+
+lemma sepInLine_whites {a b : SurfPos} (h : SSeparateInLine a b) : GStar SSWhite a b := by
+  cases h with
+  | whites _ _ hw => cases hw with | mk => exact .cons _ _ _ ‹_› ‹_›
+  | startOfLine => exact .nil _
+
+lemma whites_land {a y : SurfPos} (h : GStar SSWhite a y) (hy : Hd NsP y) : y = skipSep a := by
+  rw [gstar_sswhite_skip h, skipSep_stop (nsP_sepStop hy)]
+
+lemma propP_kn {ch : Char} {r : List Char} (h : PropP ch r) : KN ch r :=
+  ⟨propP_ns h, by rcases h with rfl | rfl <;> simp [BarP]⟩
+
+/-- A key that starts with a property stays on its line: each of its (at most two) properties is
+followed, behind white space, by an `ns-char` that is no `|` or `>`. -/
+def KeyLine (Q : SurfPos) : Prop :=
+  ∃ P₁ y₁, Prop1 Q P₁ ∧ TagStop P₁ ∧ GStar SSWhite P₁ y₁ ∧ Hd KN y₁ ∧
+    (Hd PropP y₁ → ∃ P₂ y₂, Prop1 y₁ P₂ ∧ TagStop P₂ ∧ GStar SSWhite P₂ y₂ ∧ Hd KN y₂)
+
+lemma keyLine_of {Q P y : SurfPos} {ev : List Event} (h : TCNsProperties 0 .blockKey Q P ev)
+    (hP : TagStop P) (hw : GStar SSWhite P y) (hy : Hd (fun ch r => KN ch r ∧ ¬ PropP ch r) y) :
+    KeyLine Q := by
+  have hk : Hd KN y := hy.mono fun _ _ h => h.1
+  have np : Hd PropP y → False := fun hp => hy.clash hp fun _ _ a b => a.2 b
+  obtain ⟨P₁, t₁, r⟩ := props_split h hP
+  have fin : ∀ {X : SurfPos}, Prop1 Q P₁ → (P₁ = P ∨ (SSeparate 0 .blockKey P₁ (skipSep P₁) ∧
+      Prop1 (skipSep P₁) P)) → KeyLine Q := by
+    intro X h1 r
+    rcases r with rfl | ⟨hs, h2⟩
+    · exact ⟨_, y, h1, hP, hw, hk, fun hp => (np hp).elim⟩
+    · have hs' : SSeparateInLine P₁ (skipSep P₁) := hs
+      exact ⟨P₁, _, h1, t₁, sepInLine_whites hs', (prop1_hd h2).mono fun _ _ => propP_kn,
+        fun _ => ⟨P, y, h2, hP, hw, hk⟩⟩
+  rcases r with ⟨a, r⟩ | ⟨a, r⟩
+  · exact fin (X := Q) (Or.inl a) (r.imp (·.1) fun r => ⟨r.1, Or.inr r.2.1⟩)
+  · exact fin (X := Q) (Or.inr a) (r.imp (·.1) fun r => ⟨r.1, Or.inl r.2.1⟩)
+
+lemma key_props {Q u : SurfPos} {ev : List Event} (hk : TImplicitKey Q u ev)
+    (hc : colonAt u = true) (hp : Hd PropP Q) : KeyLine Q := by
+  cases hk with
+  | yamlKey _ _ _ hpl _ =>
+    exact (hp.clash (contentHead_flowHead (plain_contentHead hpl)) fun _ _ p q => q.2 p).elim
+  | jsonKey _ s₁ _ _ hn ho =>
+    rcases flow_props_split hn hp with ⟨P, s₂, ev₁, ev₂, h0, h1, -, h3, -⟩ | h0
+    · have h1' : SSeparateInLine P s₂ := h1
+      refine keyLine_of h0 (sepHead_tagStop (sep_sepHead h1 (props_col h0))) (sepInLine_whites h1')
+        ((contentHead_flowHead (content_head h3)).mono fun _ _ h => ⟨⟨flowP_ns h.1, ?_⟩, h.2⟩)
+      rintro (rfl | rfl)
+      · exact h.1.2.2.1 rfl
+      · exact h.1.2.2.2.1 rfl
+    · have hw : GStar SSWhite s₁ u := by
+        cases ho with
+        | none => exact .nil _
+        | some _ h => exact sepInLine_whites h
+      refine keyLine_of h0 (keyFollow_tagStop ⟨u, ho, hc⟩ (props_col h0)) hw
+        ((colonAt_iff.mp hc).mono fun _ _ h => ?_)
+      obtain ⟨rfl, -⟩ := h
+      exact ⟨⟨⟨by decide, by decide⟩, by simp [BarP]⟩, by simp [PropP]⟩
+
+/-! ## The node step: the body behind the properties -/
+
+lemma nodeStop_bstop {n : Nat} {c : YamlContext} {q : SurfPos} (h : NodeStop n c q) : BStopAt n q :=
+  h.imp id (·.1)
+
+lemma bstop_mono {n k : Nat} {q : SurfPos} (h : BStopAt n q) (hk : n ≤ k) : BStopAt k q :=
+  h.imp id fun h => by omega
+
+lemma nodeStop_seqStop {n : Nat} {c : YamlContext} {m' : Nat} {q : SurfPos} (h : NodeStop n c q) :
+    SeqStop (seqSpaces n c + m') q := by
+  rcases h with h | ⟨h1, h2⟩
+  · exact Or.inl (Or.inl h)
+  · by_cases hc : c = .blockOut
+    · subst hc
+      simp only [seqSpaces]
+      by_cases hlt : q.col < n - 1 + m'
+      · exact Or.inl (Or.inr hlt)
+      · refine Or.inr ⟨by omega, ?_⟩
+        cases hd : dashAt q with
+        | false => rfl
+        | true => exact (h2 ⟨rfl, by omega, hd⟩).elim
+    · have : seqSpaces n c = n := by cases c <;> simp_all [seqSpaces]
+      rw [this]; exact Or.inl (Or.inr (by omega))
+
+lemma dash_not_stop {n : Nat} {c : YamlContext} {m' : Nat} {Q : SurfPos} (hd : Hd (IndP '-') Q)
+    (hc : Q.col = seqSpaces n c + m') : ¬ NodeStop n c Q := by
+  rintro (h | ⟨h1, h2⟩)
+  · exact hd.ne_nil h
+  · by_cases hb : c = .blockOut
+    · subst hb; simp only [seqSpaces] at hc
+      exact h2 ⟨rfl, by omega, dashAt_iff.mpr hd⟩
+    · have : seqSpaces n c = n := by cases c <;> simp_all [seqSpaces]
+      omega
+
+lemma sindent_det {k : Nat} {a b b' : SurfPos} (h : SIndent k a b) (h' : SIndent k a b') :
+    b = b' := by
+  induction h with
+  | zero => cases h'; rfl
+  | succ n rest col s' _ ih => cases h' with | succ _ _ _ _ h'' => exact ih h''
+
+lemma seqEntries_first {k : Nat} {s m : SurfPos} {ev : List Event} (h : TBlockSeqEntries k s m ev) :
+    ∃ x, SIndent k s x ∧ Hd (IndP '-') x := by
+  cases h with
+  | single _ _ s₁ _ _ _ _ hi hl hn hb => exact ⟨s₁, hi, dash_dashAt hl hn hb⟩
+  | cons _ _ s₁ _ _ _ _ _ hi hl hn hb _ => exact ⟨s₁, hi, dash_dashAt hl hn hb⟩
+
+lemma mapEntries_first {k : Nat} {s m : SurfPos} {ev : List Event} (h : TBlockMapEntries k s m ev) :
+    ∃ x m' ev', SIndent k s x ∧ TBlockMapEntry k x m' ev' := by
+  cases h with
+  | single _ _ s₁ _ _ hi he => exact ⟨s₁, _, _, hi, he⟩
+  | cons _ _ s₁ _ _ _ _ hi he _ _ => exact ⟨s₁, _, _, hi, he⟩
+
+/-- A mapping entry starts with a `?` or `:` indicator, or with an implicit key in front of its
+`:`. -/
+lemma entry_cases {k : Nat} {x m : SurfPos} {ev : List Event} (h : TBlockMapEntry k x m ev) :
+    Hd (fun ch r => IndP '?' ch r ∨ IndP ':' ch r) x ∨
+      ∃ u ev₁, TImplicitKey x u ev₁ ∧ colonAt u = true := by
+  have q : ∀ {s₁ : SurfPos}, GLit '?' x s₁ → BlockQuestionAt s₁ →
+      Hd (fun ch r => IndP '?' ch r ∨ IndP ':' ch r) x := by
+    intro s₁ hl hq
+    cases hl with
+    | mk rest col =>
+      refine ⟨_, _, _, rfl, Or.inl ⟨rfl, ?_⟩⟩
+      have := hq.2
+      cases rest with
+      | nil => rfl
+      | cons d r =>
+        simp only [List.head?_cons, Option.all_some, isBlankBool, isWhiteSpaceBool, isSpaceBool,
+          isTabBool, isLineBreakBool, isLineFeedBool, isCarriageReturnBool, Bool.or_eq_true,
+          beq_iff_eq] at this
+        simp only [blankHead, List.head?_cons, Option.all_some, Bool.or_eq_true, beq_iff_eq]
+        rcases this with (h | h) | (h | h) <;> simp [h]
+  have cn : ∀ {a s₁ : SurfPos}, GLit ':' a s₁ → SepHead s₁ → Hd (IndP ':') a := by
+    intro a s₁ hl hq
+    cases hl with
+    | mk rest col => exact ⟨_, _, _, rfl, rfl, sepHead_blank hq (by simp)⟩
+  have cm : ∀ {a s₁ s₂ : SurfPos}, GLit ':' a s₁ → SSLComments s₁ s₂ → Hd (IndP ':') a := by
+    intro a s₁ s₂ hl hc
+    refine cn hl ?_
+    rcases sslComments_shape' hc with ⟨-, h0⟩ | hh
+    · cases hl; simp at h0
+    · exact hh
+  cases h with
+  | explicit _ _ _ _ _ _ _ _ _ hl hq => exact Or.inl (q hl hq)
+  | explicitEmpty _ _ _ _ _ hl hq => exact Or.inl (q hl hq)
+  | implicitKeyNode _ _ _ _ _ _ _ hk hl hn =>
+    exact Or.inr ⟨_, _, hk, colonAt_iff.mpr (cn hl (node_sepHead hn (by cases hl; simp)))⟩
+  | implicitKeyEmpty _ _ _ _ _ _ hk hl hc => exact Or.inr ⟨_, _, hk, colonAt_iff.mpr (cm hl hc)⟩
+  | emptyKeyNode _ _ _ _ _ hl hn =>
+    exact Or.inl ((cn hl (node_sepHead hn (by cases hl; simp))).mono fun _ _ => Or.inr)
+  | emptyKeyEmpty _ _ _ _ hl hc => exact Or.inl ((cm hl hc).mono fun _ _ => Or.inr)
+
+lemma hd_notProp {P : Char → List Char → Prop} {s : SurfPos} (h : Hd P s)
+    (f : ∀ ch r, P ch r → ch ≠ '&' ∧ ch ≠ '!') : NotProp s := by
+  obtain ⟨ch, r, cl, rfl, p⟩ := h
+  exact f _ _ p
+
+lemma scl_head {n : Nat} {Q m : SurfPos} (h : SCLLiteral n Q m ∨ SCLFolded n Q m) : Hd BarP Q := by
+  rcases h with h | h <;> cases h
+  · exact ⟨_, _, _, rfl, Or.inl rfl⟩
+  · exact ⟨_, _, _, rfl, Or.inr rfl⟩
+
+lemma bar_dash {ch : Char} {r : List Char} (h : BarP ch r) (h' : IndP '-' ch r) : False := by
+  obtain ⟨rfl, -⟩ := h'; rcases h with h | h <;> cases h
+
+lemma bar_map {ch : Char} {r : List Char} (h : BarP ch r) (h' : MapP ch r) : False := by
+  rcases h' with h' | ⟨rfl, -⟩ | ⟨rfl, -⟩
+  · rcases h with rfl | rfl
+    · exact h'.2.2.1 rfl
+    · exact h'.2.2.2.1 rfl
+  · rcases h with h | h <;> cases h
+  · rcases h with h | h <;> cases h
+
+lemma flow_ind {d ch : Char} {r : List Char} (h : FlowP ch r) (h' : IndP d ch r)
+    (hd : d = '-' ∨ d = ':' ∨ d = '?') : False := by
+  obtain ⟨rfl, hb⟩ := h'
+  rw [h.2.2.2.2 hd] at hb; cases hb
+
+lemma dash_map {ch : Char} {r : List Char} (h : IndP '-' ch r) (h' : MapP ch r) : False := by
+  rcases h' with h' | h' | h'
+  · exact flow_ind h' h (Or.inl rfl)
+  · obtain ⟨rfl, -⟩ := h; cases h'.1
+  · obtain ⟨rfl, -⟩ := h; cases h'.1
+
+lemma prop_ind {d ch : Char} {r : List Char} (h : PropP ch r) (h' : IndP d ch r)
+    (hd : d = '-' ∨ d = ':' ∨ d = '?') : False :=
+  flow_ind (propP_flow h) h' hd
+
+lemma prop_bar {ch : Char} {r : List Char} (h : PropP ch r) (h' : BarP ch r) : False := by
+  rcases h with rfl | rfl <;> rcases h' with h' | h' <;> cases h'
+
+/-- What a block node is behind its properties: a block scalar, or the entries of a sequence or
+of a mapping, from a line's start `s₂` no longer than `len`. -/
+def Body (n : Nat) (c : YamlContext) (len : Nat) (Q m : SurfPos) (ev : List Event) : Prop :=
+  (n ≤ Q.col ∧ (SCLLiteral n Q m ∨ SCLFolded n Q m) ∧ ev = []) ∨
+  (∃ m' s₂, s₂.col = 0 ∧ s₂.chars.length ≤ len ∧ SIndent (seqSpaces n c + m') s₂ Q ∧
+    TBlockSeqEntries (seqSpaces n c + m') s₂ m ev) ∨
+  (∃ m' s₂, s₂.col = 0 ∧ s₂.chars.length ≤ len ∧ SIndent (n + m') s₂ Q ∧
+    TBlockMapEntries (n + m') s₂ m ev)
+
+lemma seq_head_at {k : Nat} {s₂ Q m : SurfPos} {ev : List Event} (hi : SIndent k s₂ Q)
+    (h : TBlockSeqEntries k s₂ m ev) : Hd (IndP '-') Q := by
+  obtain ⟨x, hx, hd⟩ := seqEntries_first h
+  cases sindent_det hi hx; exact hd
+
+lemma map_entry_at {k : Nat} {s₂ Q m : SurfPos} {ev : List Event} (hi : SIndent k s₂ Q)
+    (h : TBlockMapEntries k s₂ m ev) : ∃ m' ev', TBlockMapEntry k Q m' ev' := by
+  obtain ⟨x, m', ev', hx, he⟩ := mapEntries_first h
+  cases sindent_det hi hx; exact ⟨m', ev', he⟩
+
+lemma body_not_stop {n : Nat} {c : YamlContext} {len : Nat} {Q m : SurfPos} {ev : List Event}
+    (h : Body n c len Q m ev) : ¬ NodeStop n c Q := by
+  rcases h with ⟨hq, b, -⟩ | ⟨k, s₂, c₂, -, i, e⟩ | ⟨k, s₂, c₂, -, i, e⟩
+  · exact fun f => bstop_absurd (nodeStop_bstop f) (scl_head b).ne_nil hq
+  · exact dash_not_stop (m' := k) (seq_head_at i e) (by have := sindent_col i; omega)
+  · obtain ⟨_, _, he⟩ := map_entry_at i e
+    exact fun f => bstop_absurd (nodeStop_bstop f) (mapEntry_head he).ne_nil
+      (by have := sindent_col i; omega)
+
+lemma body_det {n : Nat} {c : YamlContext} {len : Nat} {Q m₁ m₂ : SurfPos} {ev₁ ev₂ : List Event}
+    (HS : ∀ k s₂, s₂.chars.length ≤ len → BSeqEntriesDet k s₂)
+    (HM : ∀ k s₂, s₂.chars.length ≤ len → BMapEntriesDet k s₂)
+    (h₁ : Body n c len Q m₁ ev₁) (h₂ : Body n c len Q m₂ ev₂)
+    (f₁ : NodeStop n c (skipSep m₁)) (f₂ : NodeStop n c (skipSep m₂)) :
+    skipSep m₁ = skipSep m₂ ∧ ev₁ = ev₂ := by
+  rcases h₁ with ⟨-, b₁, rfl⟩ | ⟨k₁, s₁, c₁, l₁, i₁, e₁⟩ | ⟨k₁, s₁, c₁, l₁, i₁, e₁⟩ <;>
+    rcases h₂ with ⟨-, b₂, rfl⟩ | ⟨k₂, s₂, c₂, l₂, i₂, e₂⟩ | ⟨k₂, s₂, c₂, l₂, i₂, e₂⟩
+  · exact ⟨blockScalar_det b₁ b₂ (nodeStop_bstop f₁) (nodeStop_bstop f₂), rfl⟩
+  · exact ((scl_head b₁).clash (seq_head_at i₂ e₂) fun _ _ => bar_dash).elim
+  · obtain ⟨_, _, he⟩ := map_entry_at i₂ e₂
+    exact ((scl_head b₁).clash (mapEntry_head he) fun _ _ => bar_map).elim
+  · exact ((scl_head b₂).clash (seq_head_at i₁ e₁) fun _ _ => bar_dash).elim
+  · have := sindent_col i₁; have := sindent_col i₂
+    have hk : k₁ = k₂ := by omega
+    subst hk
+    cases sindent_inj i₁ i₂
+    exact HS _ _ l₁ c₁ e₁ e₂ (nodeStop_seqStop f₁) (nodeStop_seqStop f₂)
+  · obtain ⟨_, _, he⟩ := map_entry_at i₂ e₂
+    exact ((seq_head_at i₁ e₁).clash (mapEntry_head he) fun _ _ => dash_map).elim
+  · obtain ⟨_, _, he⟩ := map_entry_at i₁ e₁
+    exact ((scl_head b₂).clash (mapEntry_head he) fun _ _ => bar_map).elim
+  · obtain ⟨_, _, he⟩ := map_entry_at i₁ e₁
+    exact ((seq_head_at i₂ e₂).clash (mapEntry_head he) fun _ _ => dash_map).elim
+  · have := sindent_col i₁; have := sindent_col i₂
+    have hk : k₁ = k₂ := by omega
+    subst hk
+    cases sindent_inj i₁ i₂
+    exact HM _ _ l₁ c₁ e₁ e₂ (bstop_mono (nodeStop_bstop f₁) (by omega))
+      (bstop_mono (nodeStop_bstop f₂) (by omega))
+
+/-- A mapping entry is not also a flow node that ends its line under the block follow. -/
+lemma entry_vs_flow {n k : Nat} {x m m₀ t : SurfPos} {ev ev' : List Event}
+    (he : TBlockMapEntry k x m ev) (hn : TFlowNode n .flowOut x m₀ ev') (hcom : SSLComments m₀ t)
+    (hb : BStopAt n (skipSep t)) (hx : n ≤ x.col) : False := by
+  rcases entry_cases he with h | ⟨u, ev₁, hk, hc⟩
+  · exact (flowNode_head hn).clash h fun _ _ p q => by
+      rcases q with q | q
+      · exact flow_ind p q (Or.inr (Or.inr rfl))
+      · exact flow_ind p q (Or.inr (Or.inl rfl))
+  · exact key_not_flowInBlock hk hc hx hn hcom hb
+
+lemma body_vs_flow {n : Nat} {c : YamlContext} {len : Nat} {Q m m₀ t : SurfPos}
+    {ev ev' : List Event} (h : Body n c len Q m ev) (hn : TFlowNode n .flowOut Q m₀ ev')
+    (hcom : SSLComments m₀ t) (hb : BStopAt n (skipSep t)) (hq : n ≤ Q.col) : False := by
+  rcases h with ⟨-, b, -⟩ | ⟨k, s₂, c₂, -, i, e⟩ | ⟨k, s₂, c₂, -, i, e⟩
+  · exact (flowNode_head hn).clash (scl_head b) fun _ _ p q => by
+      rcases q with rfl | rfl
+      · exact p.2.2.1 rfl
+      · exact p.2.2.2.1 rfl
+  · exact (flowNode_head hn).clash (seq_head_at i e) fun _ _ p q => flow_ind p q (Or.inl rfl)
+  · obtain ⟨_, _, he⟩ := map_entry_at i e
+    exact entry_vs_flow he hn hcom hb hq
+
+/-- A body that starts with a property is a mapping whose first key has it. -/
+lemma body_propKey {n : Nat} {c : YamlContext} {len : Nat} {Q m : SurfPos} {ev : List Event}
+    (h : Body n c len Q m ev) (hp : Hd PropP Q) : KeyLine Q := by
+  rcases h with ⟨-, b, -⟩ | ⟨k, s₂, c₂, -, i, e⟩ | ⟨k, s₂, c₂, -, i, e⟩
+  · exact (hp.clash (scl_head b) fun _ _ => prop_bar).elim
+  · exact (hp.clash (seq_head_at i e) fun _ _ p q => prop_ind p q (Or.inl rfl)).elim
+  · obtain ⟨_, _, he⟩ := map_entry_at i e
+    rcases entry_cases he with h | ⟨u, ev₁, hk, hc⟩
+    · exact (hp.clash h fun _ _ p q => by
+        rcases q with q | q
+        · exact prop_ind p q (Or.inr (Or.inr rfl))
+        · exact prop_ind p q (Or.inr (Or.inl rfl))).elim
+    · exact key_props hk hc hp
+
+/-- The same, keeping the key: for the flow reading that shares its properties. -/
+lemma body_key {n : Nat} {c : YamlContext} {len : Nat} {Q m : SurfPos} {ev : List Event}
+    (h : Body n c len Q m ev) (hp : Hd PropP Q) :
+    ∃ u ev₁, TImplicitKey Q u ev₁ ∧ colonAt u = true := by
+  rcases h with ⟨-, b, -⟩ | ⟨k, s₂, c₂, -, i, e⟩ | ⟨k, s₂, c₂, -, i, e⟩
+  · exact (hp.clash (scl_head b) fun _ _ => prop_bar).elim
+  · exact (hp.clash (seq_head_at i e) fun _ _ p q => prop_ind p q (Or.inl rfl)).elim
+  · obtain ⟨_, _, he⟩ := map_entry_at i e
+    rcases entry_cases he with h | h
+    · exact (hp.clash h fun _ _ p q => by
+        rcases q with q | q
+        · exact prop_ind p q (Or.inr (Or.inr rfl))
+        · exact prop_ind p q (Or.inr (Or.inl rfl))).elim
+    · exact h
+
+/-! ## The node step: the shapes of a block node -/
+
+/-- What follows a block node's properties: a comment to the line's end, or a `|` / `>`. -/
+def After (P : SurfPos) : Prop := (∃ t, SSLComments P t) ∨ Hd BarP (skipSep P)
+
+lemma after_clash {P y : SurfPos} (h : After P) (hw : GStar SSWhite P y) (hy : Hd KN y)
+    (hcol : 1 ≤ P.col) : False := by
+  rcases h with ⟨t, hc⟩ | hb
+  · exact comments_whites_clash hc hcol hw (hy.mono fun _ _ h => h.1)
+  · rw [← whites_land hw (hy.mono fun _ _ h => h.1)] at hb
+    exact hy.clash hb fun _ _ p q => p.2 q
+
+/-- A block node from `s`, read at `skipSep s`: empty, a flow node, a body, or properties and a
+body. -/
+def NodeShape (n : Nat) (c : YamlContext) (s m : SurfPos) (ev : List Event) : Prop :=
+  (SSLComments s m ∧ ev = []) ∨
+  (n ≤ (skipSep s).col ∧ ∃ m₀, TFlowNode n .flowOut (skipSep s) m₀ ev ∧ SSLComments m₀ m) ∨
+  Body n c s.chars.length (skipSep s) m ev ∨
+  (n ≤ (skipSep s).col ∧ ∃ P ev₁ ev₂, TCNsProperties n c (skipSep s) P ev₁ ∧ TagStop P ∧
+    ev = ev₁ ++ ev₂ ∧ Body n c s.chars.length (skipSep P) m ev₂ ∧ After P)
+
+lemma barP_ns {ch : Char} {r : List Char} (h : BarP ch r) : NsP ch r := by
+  rcases h with rfl | rfl <;> exact ⟨by decide, by decide⟩
+
+lemma optSepProps_cases {n : Nat} {c : YamlContext} {s s₁ : SurfPos} {ev : List Event}
+    (h : TOpt (TSeq (Lift (SSeparate n c)) (TCNsProperties n c)) s s₁ ev) :
+    (s₁ = s ∧ ev = []) ∨ (SSeparate n c s (skipSep s) ∧ TCNsProperties n c (skipSep s) s₁ ev) := by
+  cases h with
+  | none => exact Or.inl ⟨rfl, rfl⟩
+  | some _ _ _ h =>
+    cases h with
+    | mk _ a _ e₁ e₂ hsep hp =>
+      have e := sep_det hsep.1 (nsP_sepStop ((props_hd hp).mono fun _ _ => propP_ns))
+      subst e
+      rw [hsep.2]
+      exact Or.inr ⟨hsep.1, hp⟩
+
+lemma optPropsSep_cases {n : Nat} {c : YamlContext} {s₁ s₂ : SurfPos} {ev : List Event}
+    (h : TOpt (TSeq (TCNsProperties n c) (Lift (SSeparate n c))) s₁ s₂ ev) :
+    (s₂ = s₁ ∧ ev = []) ∨ ∃ P, TCNsProperties n c s₁ P ev ∧ SSeparate n c P s₂ := by
+  cases h with
+  | none => exact Or.inl ⟨rfl, rfl⟩
+  | some _ _ _ h =>
+    cases h with
+    | mk _ P _ e₁ e₂ hp hsep =>
+      rw [hsep.2, List.append_nil]
+      exact Or.inr ⟨P, hp, hsep.1⟩
+
+lemma scalar_shape {n : Nat} {c : YamlContext} {s s₁ s₂ m : SurfPos} {ev : List Event}
+    (hs : n ≤ s.col) (hsep : SSeparate n c s s₁)
+    (ho : TOpt (TSeq (TCNsProperties n c) (Lift (SSeparate n c))) s₁ s₂ ev)
+    (hsc : SCLLiteral n s₂ m ∨ SCLFolded n s₂ m) : NodeShape n c s m ev := by
+  have hbar := scl_head hsc
+  have st₂ : SepStop s₂ := nsP_sepStop (hbar.mono fun _ _ => barP_ns)
+  rcases optPropsSep_cases ho with ⟨rfl, rfl⟩ | ⟨P, hp, hsep2⟩
+  · have e := sep_det hsep st₂
+    subst e
+    exact Or.inr (Or.inr (Or.inl (Or.inl ⟨sep_ge hsep hs, hsc, rfl⟩)))
+  · have e₁ := sep_det hsep (nsP_sepStop ((props_hd hp).mono fun _ _ => propP_ns))
+    subst e₁
+    have e₂ := sep_det hsep2 st₂
+    subst e₂
+    have hL := sep_ge hsep hs
+    exact Or.inr (Or.inr (Or.inr ⟨hL, P, ev, [], hp,
+      sepHead_tagStop (sep_sepHead hsep2 (props_col hp)), by simp,
+      Or.inl ⟨sep_ge hsep2 (props_ge hL hp), hsc, rfl⟩, Or.inr hbar⟩))
+
+lemma entries_shape {n : Nat} {c : YamlContext} {k : Nat} {s s₁ s₂ x m : SurfPos}
+    {ev1 ev2 : List Event} (hs : n ≤ s.col)
+    (ho : TOpt (TSeq (Lift (SSeparate n c)) (TCNsProperties n c)) s s₁ ev1)
+    (hc : SSLComments s₁ s₂) (hi : SIndent k s₂ x) (hx : Hd NsP x)
+    (mk : ∀ len Q, s₂.chars.length ≤ len → s₂.col = 0 → SIndent k s₂ Q → Body n c len Q m ev2) :
+    NodeShape n c s m (ev1 ++ ev2) := by
+  obtain ⟨h0, e, -⟩ := indent_land (sslComments_end hc) hi hx
+  have hi' : SIndent k s₂ (skipSep s₁) := by rw [sslComments_skip hc, ← e]; exact hi
+  rcases optSepProps_cases ho with ⟨rfl, rfl⟩ | ⟨hsep, hp⟩
+  · exact Or.inr (Or.inr (Or.inl (mk _ _ (sslComments_suffix hc).length_le h0 hi')))
+  · have ts : TagStop s₁ := sepHead_tagStop (by
+      rcases sslComments_shape' hc with ⟨-, h⟩ | h
+      · have := props_col hp; omega
+      · exact h)
+    exact Or.inr (Or.inr (Or.inr ⟨sep_ge hsep hs, s₁, ev1, ev2, hp, ts, rfl,
+      mk _ _ ((sslComments_suffix hc).trans ((tprops_suffix hp).trans
+        (sSeparate_suffix hsep))).length_le h0 hi', Or.inl ⟨s₂, hc⟩⟩))
+
+lemma node_shape {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} (hs : n ≤ s.col)
+    (h : TBlockNode n c s m ev) : NodeShape n c s m ev := by
+  cases h with
+  | blockLiteral _ _ _ _ _ _ _ hsep ho _ hl _ => exact scalar_shape hs hsep ho (Or.inl hl)
+  | blockFolded _ _ _ _ _ _ _ hsep ho _ hl _ => exact scalar_shape hs hsep ho (Or.inr hl)
+  | blockSeq _ _ m' _ _ s₂ _ _ _ ho hc he =>
+    obtain ⟨x, hi, hd⟩ := seqEntries_first he
+    exact entries_shape hs ho hc hi (hd.mono fun _ _ => indP_ns ⟨by decide, by decide⟩)
+      fun len Q hl h0 hi' => Or.inr (Or.inl ⟨m', s₂, h0, hl, hi', he⟩)
+  | blockMap _ _ m' _ _ s₂ _ _ _ ho hc he =>
+    obtain ⟨x, _, _, hi, hen⟩ := mapEntries_first he
+    exact entries_shape hs ho hc hi ((mapEntry_head hen).mono fun _ _ => mapP_ns)
+      fun len Q hl h0 hi' => Or.inr (Or.inr ⟨m', s₂, h0, hl, hi', he⟩)
+  | flowInBlock _ _ _ s₁ s₂ _ _ hsep _ hn hc =>
+    have e := sep_det hsep (nsP_sepStop ((flowNode_head hn).mono fun _ _ => flowP_ns))
+    subst e
+    exact Or.inr (Or.inl ⟨sep_ge hsep hs, s₂, hn, hc⟩)
+  | emptyNode _ _ _ _ hc => exact Or.inl ⟨hc, rfl⟩
+
+/-- A flow node ending its line is not also properties and a body. -/
+lemma flow_vs_props {n : Nat} {c : YamlContext} {len : Nat} {L m₀ m P m' : SurfPos}
+    {ev ev₁ ev₂ : List Event} (hL : n ≤ L.col) (hn : TFlowNode n .flowOut L m₀ ev)
+    (hcom : SSLComments m₀ m) (hb : NodeStop n c (skipSep m))
+    (hp : TCNsProperties n c L P ev₁) (tP : TagStop P)
+    (hbody : Body n c len (skipSep P) m' ev₂) : False := by
+  rcases flow_props_split hn (props_hd hp) with ⟨P', s₂, e₁, e₂, h0, h1, h2, h3, -⟩ | h0
+  · have t' := sepHead_tagStop (sep_sepHead h1 (props_col h0))
+    have es : s₂ = skipSep P' := sep_det h1 (contentHead_sepStop (content_head h3))
+    rcases props_two hp h0 tP t' with ⟨rfl, -⟩ | ⟨hs', h1'⟩ | ⟨hs', h1'⟩
+    · subst es
+      exact body_vs_flow hbody (.content _ _ _ _ _ h3) hcom (nodeStop_bstop hb)
+        (sep_ge h1 (props_ge hL h0))
+    · obtain ⟨u, ev_k, hk, hc⟩ := body_key hbody (prop1_hd h1')
+      obtain ⟨e, hpp⟩ := prop1_props (n := n) (c := .flowOut) h1'
+      exact key_not_flowInBlock hk hc (sep_ge hs' (props_ge hL hp))
+        (.propsContent _ _ _ _ _ _ _ _ hpp h1 h2 h3) hcom (nodeStop_bstop hb)
+    · subst es
+      exact (prop1_hd h1').clash (contentHead_flowHead (content_head h3)) fun _ _ p q => q.2 p
+  · have t' : TagStop m₀ := sepHead_tagStop (by
+      rcases sslComments_shape' hcom with ⟨-, h⟩ | h
+      · have := props_col h0; omega
+      · exact h)
+    have hb' : NodeStop n c (skipSep m₀) := by rw [sslComments_skip hcom]; exact hb
+    rcases props_two hp h0 tP t' with ⟨rfl, -⟩ | ⟨hs', h1'⟩ | ⟨hs', h1'⟩
+    · exact body_not_stop hbody hb'
+    · obtain ⟨P₁, y₁, p1, t1, hw, hy, -⟩ := body_propKey hbody (prop1_hd h1')
+      cases prop1_det p1 h1' t1 t'
+      exact comments_whites_clash hcom (props_col h0) hw (hy.mono fun _ _ h => h.1)
+    · exact bstop_absurd (nodeStop_bstop hb') (prop1_hd h1').ne_nil (sep_ge hs' (props_ge hL h0))
+
+/-- A body that starts at a property is not also that property and a body behind it. -/
+lemma body_vs_props {n n' : Nat} {c c' : YamlContext} {len : Nat} {L m P : SurfPos}
+    {ev ev₁ : List Event} (hbody : Body n c len L m ev) (hp : TCNsProperties n' c' L P ev₁)
+    (tP : TagStop P) (haft : After P) : False := by
+  obtain ⟨P₁, y₁, p1, t1, hw, hy, h2⟩ := body_propKey hbody (props_hd hp)
+  obtain ⟨P₁', t₁', r⟩ := props_split hp tP
+  have fin : Prop1 L P₁' → (P₁' = P ∨ (SSeparate n' c' P₁' (skipSep P₁') ∧
+      Prop1 (skipSep P₁') P)) → False := by
+    intro q r
+    cases prop1_det p1 q t1 t₁'
+    rcases r with rfl | ⟨-, q2⟩
+    · exact after_clash haft hw hy (prop1_col q)
+    · have e := whites_land hw (hy.mono fun _ _ h => h.1)
+      subst e
+      obtain ⟨P₂, y₂, p2, t2, hw2, hy2⟩ := h2 (prop1_hd q2)
+      cases prop1_det p2 q2 t2 tP
+      exact after_clash haft hw2 hy2 (prop1_col q2)
+  rcases r with ⟨a, r⟩ | ⟨a, r⟩
+  · exact fin (Or.inl a) (r.imp (·.1) fun r => ⟨r.1, Or.inr r.2.1⟩)
+  · exact fin (Or.inr a) (r.imp (·.1) fun r => ⟨r.1, Or.inl r.2.1⟩)
+
+/-- The node step: a block node has one end and one trace under `NodeStop`, given the entries
+rules from every line start no longer than the node's own. -/
+lemma bNode_step {n : Nat} {c : YamlContext} {s : SurfPos}
+    (HS : ∀ k s₂, s₂.chars.length ≤ s.chars.length → BSeqEntriesDet k s₂)
+    (HM : ∀ k s₂, s₂.chars.length ≤ s.chars.length → BMapEntriesDet k s₂) : BNodeDet n c s := by
+  intro hs m₁ m₂ ev₁ ev₂ h₁ h₂ f₁ f₂
+  have stopA : ∀ {m : SurfPos}, SSLComments s m → NodeStop n c (skipSep m) →
+      NodeStop n c (skipSep s) := fun hc f => by rw [sslComments_skip hc]; exact f
+  rcases node_shape hs h₁ with ⟨c₁, rfl⟩ | ⟨l₁, m₀₁, n₁, c₁⟩ | b₁ |
+      ⟨l₁, P₁, e₁, e₁', p₁, t₁, rfl, b₁, a₁⟩ <;>
+    rcases node_shape hs h₂ with ⟨c₂, rfl⟩ | ⟨l₂, m₀₂, n₂, c₂⟩ | b₂ |
+      ⟨l₂, P₂, e₂, e₂', p₂, t₂, rfl, b₂, a₂⟩
+  · exact ⟨by rw [← sslComments_skip c₁, ← sslComments_skip c₂], rfl⟩
+  · exact (bstop_absurd (nodeStop_bstop (stopA c₁ f₁)) (flowNode_head n₂).ne_nil l₂).elim
+  · exact (body_not_stop b₂ (stopA c₁ f₁)).elim
+  · exact (bstop_absurd (nodeStop_bstop (stopA c₁ f₁)) (props_hd p₂).ne_nil l₂).elim
+  · exact (bstop_absurd (nodeStop_bstop (stopA c₂ f₂)) (flowNode_head n₁).ne_nil l₁).elim
+  · obtain ⟨rfl, rfl⟩ := flowNode_det_end l₁ n₁ n₂ (Or.inl ⟨m₁, c₁, nodeStop_bstop f₁⟩)
+      (Or.inl ⟨m₂, c₂, nodeStop_bstop f₂⟩)
+    exact ⟨by rw [← sslComments_skip c₁, ← sslComments_skip c₂], rfl⟩
+  · exact (body_vs_flow b₂ n₁ c₁ (nodeStop_bstop f₁) l₁).elim
+  · exact (flow_vs_props l₁ n₁ c₁ f₁ p₂ t₂ b₂).elim
+  · exact (body_not_stop b₁ (stopA c₂ f₂)).elim
+  · exact (body_vs_flow b₁ n₂ c₂ (nodeStop_bstop f₂) l₂).elim
+  · exact body_det HS HM b₁ b₂ f₁ f₂
+  · exact (body_vs_props b₁ p₂ t₂ a₂).elim
+  · exact (bstop_absurd (nodeStop_bstop (stopA c₂ f₂)) (props_hd p₁).ne_nil l₁).elim
+  · exact (flow_vs_props l₂ n₂ c₂ f₂ p₁ t₁ b₁).elim
+  · exact (body_vs_props b₂ p₁ t₁ a₁).elim
+  · rcases props_two p₁ p₂ t₁ t₂ with ⟨rfl, rfl⟩ | ⟨-, h1'⟩ | ⟨-, h1'⟩
+    · obtain ⟨e, rfl⟩ := body_det HS HM b₁ b₂ f₁ f₂
+      exact ⟨e, rfl⟩
+    · obtain ⟨Pk, y, p, t, hw, hy, -⟩ := body_propKey b₁ (prop1_hd h1')
+      cases prop1_det p h1' t t₂
+      exact (after_clash a₂ hw hy (prop1_col h1')).elim
+    · obtain ⟨Pk, y, p, t, hw, hy, -⟩ := body_propKey b₂ (prop1_hd h1')
+      cases prop1_det p h1' t t₁
+      exact (after_clash a₁ hw hy (prop1_col h1')).elim
 
 end
 
