@@ -443,7 +443,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-20 (item 804): the flow node's end in front of a key's `:` in UniqueBlock (19 lemmas net, 2 defs):
 -- population, unreached, A-campaign +21 each; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=15139 thm=10981 def=2738 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6767 thm=4838 A-campaign=1924 A-orphan=88 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
+  "population=15146 thm=10987 def=2739 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6767 thm=4838 A-campaign=1924 A-orphan=88 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
