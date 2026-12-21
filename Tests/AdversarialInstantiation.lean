@@ -36590,21 +36590,16 @@ example {sp_start : SurfPos} {sc s_prep : ScannerState}
   · exact h1 h
   · rw [h2] at h; cases h
   · omega
-/-- `ColonOwed` there is one of its four key sides: no `IndicatorResidue`, no landing left. -/
+/-- `ColonOwed` there requires a pending explicit key on another line. -/
 example {sp_start : SurfPos} {sc s_prep : ScannerState}
     (h1 : s_prep.simpleKey.pos.offset ≠ s_prep.offset) (h2 : s_prep.simpleKey.possible = true)
     (h3 : s_prep.currentIndent < (s_prep.col : Int)) (h : ColonOwed sp_start sc s_prep) :
-    (∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) ∨
-      (∃ pr, TKeyFrames0 pr sp_start sc) ∨ (∃ pr, TKeyStay0 pr sp_start sc) ∨
-      LineStartLanding sc s_prep := by
-  rcases h with ⟨h, -⟩ | ⟨-, ⟨-, h | h⟩ | h | ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩⟩
+    (∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) := by
+  rcases h with ⟨h, -⟩ | ⟨-, ⟨-, h | h⟩ | h⟩
   · omega
   · exact absurd h h1
   · rw [h2] at h; cases h
-  · obtain ⟨l, hl, hne, -⟩ := h; exact .inl ⟨l, hl, hne⟩
-  · exact .inr (.inl h)
-  · exact .inr (.inr (.inl h))
-  · exact .inr (.inr (.inr h))
+  · obtain ⟨l, hl, hne, -⟩ := h; exact ⟨l, hl, hne⟩
 /-- The side's guard, read at the landing. -/
 def guardB (prep : ScannerState) : Bool :=
   prep.simpleKey.pos.offset == prep.offset || !prep.simpleKey.possible ||
@@ -36643,6 +36638,58 @@ def g2 : Bool := tally ["a: b"] == (1, 0, 0, 0, 0, 0, 1) && tally ["? a\n: b"] =
   tally ["[a]: b"] == (1, 0, 0, 0, 0, 0, 1)
 #guard g1 && g2
 end P271
+namespace P276
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+open L4YAML.Proofs.IndentStackCover (FrameLevel)
+
+/-- An inherited key right of the top leaves only an explicit key on another line. -/
+lemma off_owed {sp : SurfPos} {sc p : ScannerState}
+    (h1 : p.simpleKey.pos.offset ≠ p.offset) (h2 : p.simpleKey.possible = true)
+    (h3 : p.currentIndent < (p.col : Int))
+    (hq : ∀ l, p.explicitKeyLine = some l → l = p.line) :
+    ¬ ColonOwed sp sc p := by
+  rintro (⟨h, -⟩ | ⟨-, ⟨-, h | h⟩ | ⟨l, hl, hn, -⟩⟩)
+  · omega
+  · exact h1 h
+  · rw [h2] at h; cases h
+  · exact hn (hq l hl)
+
+/-- The inherited block colons, pending questions on other lines, keys
+left of / at / right of the top, candidates for a line start by offset,
+and non-opening keys with a matching top mapping frame. -/
+def residual (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut r := (0, 0, 0, 0, 0, 0, 0)
+  for s in rows do
+    match (if (scan s).toOption.isSome then P107.stepsOf s else none) with
+    | some sts =>
+      for (pre, post) in sts do
+        if pre.flowLevel == 0 && post.flowLevel == 0 && P180.armOf pre post == "colon" then
+          match scanNextToken_preprocess pre with
+          | .ok (some (p, _)) =>
+            if !P271.guardB p then
+              let b (x : Bool) : Nat := if x then 1 else 0
+              let (n, q, left, equal, right, line, stay) := r
+              let k := (p.simpleKey.pos.col : Int)
+              r := (n + 1, q + b (p.explicitKeyLine.any (· != p.line)),
+                left + b (k < p.currentIndent), equal + b (k == p.currentIndent),
+                right + b (k > p.currentIndent), line + b (pre.offset + p.col ≤ p.offset),
+                stay + b (decide (k ≤ p.currentIndent) &&
+                  decide ((levelsOf pre).head? = some (FrameLevel.map pre.simpleKey.pos.col))))
+          | _ => pure ()
+    | none => pure ()
+  return r
+def g1 : Bool :=
+  residual (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (122, 0, 0, 13, 109, 0, 13) &&
+  residual ["a: b", "a: b\nc: d", "? a\n: b", "[a]: b"] == (4, 0, 0, 1, 3, 0, 1)
+#guard g1
+end P276
+
+namespace P276Test
+def testInheritedColon (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P276 G1 all 122 inherited block colons clear ColonOwed, 109 open and 13 continue" P276.g1
+end P276Test
+
 namespace P272
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.Proofs.CouplingBridge
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
@@ -37771,9 +37818,8 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
     simp only [decide_eq_true_eq] at hr
     simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq,
       beq_iff_eq, Bool.not_eq_true'] at h
-    obtain ⟨⟨⟨⟨h1, h4⟩, h5⟩, h6⟩, h7⟩ := h
-    rintro (⟨hl, -⟩ | ⟨-, ⟨hr', hg⟩ | ⟨l, hl, hne, hcl⟩ | ⟨⟨_, hKF⟩, hoff, h⟩ |
-      ⟨⟨_, ks, ⟨_, _, _, _, _, _, _, _, -, -, -, -, -, -, -, hpos, -⟩, hlv⟩, hoff, hst⟩ | ⟨hne, h⟩⟩)
+    obtain ⟨⟨⟨⟨h1, h4⟩, -⟩, -⟩, -⟩ := h
+    rintro (⟨hl, -⟩ | ⟨-, ⟨hr', hg⟩ | ⟨l, hl, hne, hcl⟩⟩)
     · omega
     · rcases h1 with ⟨h1, h2⟩ | ⟨hf, hs⟩
       · rcases hg with h | h
@@ -37796,18 +37842,6 @@ lemma colonClear_sound {sp : SurfPos} {sc p : ScannerState}
         · exact h4a hcl
         · rw [hcl] at h4b; cases h4b
         · exact h4c hcl
-    · rcases h5 with (h5 | h5) | h5
-      · exact h h5
-      · exact not_keyFrames0 h5 hKF
-      · exact hoff h5
-    · rcases h6 with ((h6 | h6) | h6) | h6
-      · rcases hlv with hlv | hlv <;> (rw [hlv] at h6; simp at h6)
-      · exact hst h6
-      · rw [hpos] at h6; cases h6
-      · exact hoff h6
-    · rcases h7 with h7 | h7
-      · exact hne h7
-      · have := h.offset_le h_in; omega
   · rename_i hr
     simp only [decide_eq_true_eq] at hr
     simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, Bool.not_eq_true'] at h
@@ -52564,6 +52598,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P267Test.testOpenFinished state
   P269Test.testNodeLast state
   P271Test.testColonGuard state
+  P276Test.testInheritedColon state
   P272Test.testKeyWhiteRun state
   P274Test.testKeyLanding state
   P275Test.testYamlOnce state

@@ -10714,13 +10714,88 @@ scanner state and its next landing; no index. -/
       s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
       ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line ∧ s_prep.simpleKey.pos.line = l
 
+open L4YAML.Proofs.EntryBoundaryLayout L4YAML.Proofs.CloseStaleExplicitKey in
+/-- A block landing that kept the save flag saved its key at the cursor. -/
+lemma saved_offset_of_allowed {sc p : ScannerState} {c : Char}
+    (hp : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (hn : p.inFlow = false) (ha : p.simpleKeyAllowed = true) :
+    p.simpleKey.pos.offset = p.offset := by
+    obtain ⟨s, _, _, hs, _⟩ := preprocess_save_elim hp
+    have nf : s.inFlow = false := by
+      rw [← saveSimpleKey_inFlow s, ← closeStaleExplicitKey_inFlow, ← hs]
+      exact hn
+    have a : s.simpleKeyAllowed = true := by
+      cases h : s.simpleKeyAllowed with
+      | true => rfl
+      | false =>
+        rw [hs, closeStaleExplicitKey_simpleKeyAllowed, saveSimpleKey_id_of_not_allowed h, h] at ha
+        contradiction
+    obtain ⟨-, ho, he⟩ := saveSimpleKey_fresh_block a nf
+    rw [hs, closeStaleExplicitKey_simpleKey, closeStaleExplicitKey_offset, ho, he]
+
+/-- A line start at the park is armed. Crossing a break re-arms the save.
+Otherwise the landing has the park's positive column in addition to the
+white run, so that run cannot reach back to column zero inside the suffix. -/
+lemma LineStartLanding.saved {sc p : ScannerState} {c : Char} (h : LineStartLanding sc p)
+    (hp : scanNextToken_preprocess sc = .ok (some (p, c)))
+    (hn : p.inFlow = false) (ha : sc.col = 0 → sc.simpleKeyAllowed = true) :
+    p.simpleKey.pos.offset = p.offset := by
+  obtain ⟨s, t, l, hs, ht, h0, hsub, hw⟩ := h
+  by_cases hz : s.col = 0
+  · exact (L4YAML.Proofs.EntryBoundaryLayout.preprocess_saved_key_at_cursor
+      (ha (hs.col_eq.symm.trans hz)) hn hp).2
+  obtain ⟨m, w, u, hd, hr, -, hu, hk, -⟩ :=
+    L4YAML.Proofs.StreamAccum.preprocess_some_ssl_comments_anyCol sc s p c hs hp
+  rcases hd with ⟨-, -, -, hsave⟩ | ⟨rfl, -⟩
+  · exact saved_offset_of_allowed hp hn (hsave hz hn).2.2.1
+  obtain rfl := ScannerSurfCorr_unique hu ht
+  obtain rfl := hk.resolve_right (by rw [L4YAML.Proofs.StreamAccum.preprocess_some_peek hp]; simp)
+  obtain ⟨xs, hx, cx⟩ := whites_chars_col hw
+  obtain ⟨ys, hy, cy⟩ := whites_chars_col hr
+  have hlen := hsub.length_le
+  rw [hx, hy, List.length_append, List.length_append] at hlen
+  omega
+
+/-- The strict width invariant of item 709 puts the inherited key to the
+right of the top. With no open level the sentinel is at column -1. -/
+lemma TKeyFrames0.right {sp : SurfPos} {sc : ScannerState} {pr : Bool}
+    (h : TKeyFrames0 pr sp sc) (hT : TFrames0 sp sc) :
+    sc.currentIndent < (sc.simpleKey.pos.col : Int) := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hbase, hmono, _⟩ := hT
+  cases hl : levelsOf sc with
+  | nil =>
+    have hs := congrArg List.length (levelsOf_eq_nil_iff.mp hl)
+    simp at hs
+    rw [hbase.currentIndent_of_size_le_one (by omega)]
+    omega
+  | cons l ks =>
+    have hw := h.2 l ks hl
+    have he := levelsOf_head_width hbase hmono hl
+    omega
+
+/-- A stay witness locates the saved key at the top mapping column.
+The landing is right of the top, so preprocessing has popped nothing. -/
+lemma TKeyStay0.at_top {sp : SurfPos} {sc p : ScannerState} {pr : Bool}
+    (h : TKeyStay0 pr sp sc) (hT : TFrames0 sp sc) (hp : scanNextToken_preprocess sc = .ok (some (p, ':')))
+    (hb : p.simpleKey.pos.offset ≠ p.offset) (hr : p.currentIndent < (p.col : Int)) :
+    (p.simpleKey.pos.col : Int) = p.currentIndent := by
+  have hi : p.indents = sc.indents := by
+    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent hp with h | h
+    · exact h
+    · omega
+  have hk := (L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape hp).resolve_left (fun h => hb (by rw [h.2]; rfl))
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hbase, hmono, _⟩ := hT
+  obtain ⟨ks, _, ht | ht⟩ := h
+  · rw [hk, L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq hi]
+    exact levelsOf_head_width hbase hmono ht
+  · rw [hk, L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq hi]
+    exact levelsOf_head_width hbase hmono ht
+
 /-- The sides on which the frames behind a `:` stay owed (items 659, 671, 694, 696), by the route that
 leaves each.  At or left of the top level: `StayResidue`, or no mapping level at the `:`'s column, the sequence at
 its key's column above it or not (item 745).
 Right of it: `ColonOpenResidue` where the `:` reads the frames themselves (its key saved at the `:`,
-or none possible), a `?` pending on another line, the key's state on the wrong side of the key's
-column (its key not saved at the `:`: item 745), or `keyColon_of_keyFramesOn`'s residue (the `:` on its line's indentation, its key not at
-the `:`). -/
+or none possible), or a `?` pending on another line. -/
 @[expose] def ColonOwed (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
   ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
       (StayResidue sp_start sc s_prep ':' ∨ ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks ∨
@@ -10730,12 +10805,7 @@ the `:`). -/
           (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false)) ∨
         (∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line ∧
           (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
-            s_prep.simpleKey.pos.line = l)) ∨
-        ((∃ pr, TKeyFrames0 pr sp_start sc) ∧ s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧
-          ¬ s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)) ∨
-        ((∃ pr, TKeyStay0 pr sp_start sc) ∧ s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧
-          ¬ (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent) ∨
-        (s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧ LineStartLanding sc s_prep)))
+            s_prep.simpleKey.pos.line = l))))
 
 /-- **`ColonWalk` PAID at every block `:`** (item 733), off the scanner's bundle: the preprocess
 leaves the key's slots reserved with no `-` behind them (`SavedKey.Inv`, `AllKeysPlaceholderInv`), the
@@ -10824,26 +10894,39 @@ lemma keyColon_of_colonKey {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     · exact .inl (hb h)
     · exact .inr (.inr ⟨h_rightc, .inl ⟨h, hg⟩⟩)
     · exact absurd h_left (fun _ => h_left h)
-    · exact .inr (.inr ⟨h_rightc, .inr (.inl ⟨l, hl, hne,
-        hg.elim .inl (fun h => .inr (.inl h))⟩)⟩)
+    · exact .inr (.inr ⟨h_rightc, .inr ⟨l, hl, hne,
+        hg.elim .inl (fun h => .inr (.inl h))⟩⟩)
   by_cases h_behind : s_prep.simpleKey.pos.offset = s_prep.offset
   · exact h_open (.inl h_behind)
   -- item 747: a `?` pending on another line leaves a key saved off its line and off the `:`
   by_cases h_ek : ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line ∧ s_prep.simpleKey.pos.line = l
   · obtain ⟨l, hl, hne, hkl⟩ := h_ek
-    exact .inr (.inr ⟨h_rightc, .inr (.inl ⟨l, hl, hne, .inr (.inr hkl)⟩)⟩)
+    exact .inr (.inr ⟨h_rightc, .inr ⟨l, hl, hne, .inr (.inr hkl)⟩⟩)
   have h_nek : KeyKept s_prep := fun l hl =>
     Classical.byContradiction fun hn => h_ek ⟨l, hl, fun h => hn (.inl h),
       Classical.byContradiction fun h => hn (.inr ⟨h_behind, h⟩)⟩
+  have finish : TFrames0At sp_start sc s' ∨ LineStartLanding sc s_prep → TFrames0 sp_start s' := by
+    rintro (h | h)
+    · exact hb h
+    · obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, ha⟩ := hT
+      have hn : s_prep.inFlow = false := by
+        simp [ScannerState.inFlow, L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ h_pre, h0]
+      exact absurd (h.saved h_pre hn ha) h_behind
+  have stay : ∀ {pr}, TKeyStay0 pr sp_start sc → TFrames0 sp_start s' :=
+    fun h => finish (keyColon_of_keyStay0 h h0 h_akpi h_pre h_c h_walk h_behind h_rightc
+      (h.at_top hT h_pre h_behind h_rightc) h_nek)
   rcases hK s_prep s' h_pre h_c with ⟨pr, hF⟩ | ⟨pr, hS⟩ | h | h | h
-  · by_cases h_right : s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)
-    · exact (keyColon_of_keyFrames0 hF h0 h_akpi h_pre h_c h_walk h_behind h_rightc h_right h_nek).imp hb
-        fun h => .inr ⟨h_rightc, .inr (.inr (.inr (.inr ⟨h_behind, h⟩)))⟩
-    · exact .inr (.inr ⟨h_rightc, .inr (.inr (.inl ⟨⟨pr, hF⟩, h_behind, h_right⟩))⟩)
-  · by_cases h_at : (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent
-    · exact (keyColon_of_keyStay0 hS h0 h_akpi h_pre h_c h_walk h_behind h_rightc h_at h_nek).imp hb
-        fun h => .inr ⟨h_rightc, .inr (.inr (.inr (.inr ⟨h_behind, h⟩)))⟩
-    · exact .inr (.inr ⟨h_rightc, .inr (.inr (.inr (.inl ⟨⟨pr, hS⟩, h_behind, h_at⟩)))⟩)
+  · have hi : s_prep.indents = sc.indents := by
+      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+      · exact h
+      · omega
+    have hk := (L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape h_pre).resolve_left
+      (fun h => h_behind (by rw [h.2]; rfl))
+    have h_right : s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int) := by
+      rw [hk, L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq hi]
+      exact hF.right hT
+    exact .inl (finish (keyColon_of_keyFrames0 hF h0 h_akpi h_pre h_c h_walk h_behind h_rightc h_right h_nek))
+  · exact .inl (stay hS)
   · exact absurd h h_behind
   · exact h_open (.inr h)
   · exact absurd h h_ek
