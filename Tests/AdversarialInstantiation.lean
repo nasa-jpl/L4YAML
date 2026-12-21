@@ -11,6 +11,7 @@ public import L4YAML.Proofs.Parser.TokenGrammar
 public import Tests.Guards.Proofs.TagDirectiveRepair
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Production.StreamAccum
+public import L4YAML.Proofs.Scanner.DocStartLiveInv
 public import L4YAML.Proofs.Foundation.SurfaceSpanSupply
 public import L4YAML.Proofs.Serialization.TraceOf.FlowWalk
 public import L4YAML.Proofs.Scanner.RegisterWitness
@@ -29866,6 +29867,57 @@ open L4YAML L4YAML.Scanner
 
 def G (st : ScannerState) (c : Int) : Bool :=
   sameIndentSequenceOpen st.tokens c || st.indents.any fun l => l.isSequence && l.column == c
+
+section
+open L4YAML.Proofs L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+
+/-- The saved-key writer on a real scan prefix. Preprocessing supplies the
+history of the saved slot, including keys restored from the flow stack. -/
+lemma saved_guard_of_prefix {input : String} {sc s t : ScannerState}
+    (path : ScanPrefix input sc)
+    (pre : scanNextToken_preprocess sc = .ok (some (s, ':')))
+    (hv : scanValue s = .ok t) (hf : s.inFlow = false)
+    (ht : s.currentIndent ≤ (s.simpleKey.pos.col : Int))
+    (hp : s.simpleKey.possible = true) (hl : s.simpleKey.pos.line = s.line)
+    (hb : s.simpleKey.pos.offset ≠ s.offset) :
+    G t s.simpleKey.pos.col = false := by
+  have bundle : ScanBundle sc := by
+    clear pre
+    induction path with
+    | seed => exact (scanSeed_depth0 input).2.2.2
+    | step _ h ih => exact ih.step h
+  exact StreamAccum.ValueTail.saved hv hf (IndentStackMono.preprocess_mono pre bundle.mono)
+    ht hp hl hb (bundle.saved.1.preprocess pre)
+
+open DocStartLive DirectiveRuns DocStartLiveInv ScannerCorrectness ScannerPlainScalarValid
+
+/-- The two placeholders and the suffix beyond them together exclude a
+block entry from the entire live slot. -/
+lemma clear_slot {s : ScannerState} (ready : StreamAccum.SavedKey.Ready s)
+    (ak : AllKeysPlaceholderInv s) (hp : s.simpleKey.possible = true) :
+    YamlToken.blockEntry ∉ (vals s).drop s.simpleKey.tokenIndex := by
+  obtain ⟨h1, h2, h3, h4⟩ := ak.1 hp
+  have first : (vals s)[s.simpleKey.tokenIndex]? = some .placeholder := by
+    simp [vals, toks, Array.getElem?_eq_getElem h1, h3 h1]
+  have second : (vals s)[s.simpleKey.tokenIndex + 1]? = some .placeholder := by
+    simp [vals, toks, Array.getElem?_eq_getElem h2, h4 h2]
+  rw [List.drop_eq_getElem_cons (by rw [vals_length]; exact h1),
+      List.drop_eq_getElem_cons (by rw [vals_length]; exact h2)]
+  obtain ⟨_, first⟩ := List.getElem_of_getElem? first
+  obtain ⟨_, second⟩ := List.getElem_of_getElem? second
+  simp [first, second, (ready.1 hp).2]
+
+lemma strong_slot {s t : ScannerState} {c : Char}
+    (b : ScanBundle s) (a : AllKeysValid s) (live : LiveInv s)
+    (pre : scanNextToken_preprocess s = .ok (some (t, c))) :
+    StrongSlot t ∧ (t.simpleKey.possible = true →
+      ∀ tok ∈ (vals t).drop t.simpleKey.tokenIndex, Bnd (some tok) = false ∧ tok ≠ .blockEntry) := by
+  refine ⟨StrongSlot_preprocess _ _ _ pre b.base a live, fun hp tok ht =>
+    ⟨(LiveInv_preprocess _ _ _ pre b.base a live).tail hp tok ht, ?_⟩⟩
+  rintro rfl
+  exact clear_slot (b.saved.1.preprocess pre)
+    (preprocess_preserves_AllKeysPlaceholderInv _ _ _ pre b.akpi) hp ht
+end
 
 def nEntry (ts : Array (Positioned YamlToken)) : Nat :=
   (ts.toList.filter fun t => t.val == .blockEntry).length
