@@ -259,7 +259,8 @@ def readDecl (prods : Std.HashSet Name) (n : Name) : MetaM R := do
 -- Item 673: prodTyped 182 → 183, prodSurf 97 → 98 — `TagHandleRun` (`[89]` on `SLDirective.tag`).
 -- 2026-12-20 (item 791, `TraceOf/UniqueBlock.lean`): prodTyped 184 → 185 — the proof-layer relation `BlockEnd` (the canonical end of block content) is typed over two surface positions.
 -- 2026-12-20 (item 800, `TraceOf/Leaves.lean`): prodTyped 185 → 186 — `BlockScalarEnd` (a block scalar read to a stop of the scanner's loop, then comments) is typed over two surface positions.
-def expectedAlphabet : String := "prodTyped=186 prodSurf=98 prodSpec=58"
+-- 2026-12-20 (item 807, `TraceOf/UniqueBlock.lean`): prodTyped 186 → 189 — the proof-layer relations `Prop1` (one property), `Ext` (a separator and a second property) and `ColLe` are typed over two surface positions.
+def expectedAlphabet : String := "prodTyped=189 prodSurf=98 prodSpec=58"
 -- 133 → 137 on 2026-10-23: the four narrowed relations of `Proofs.Production.Acceptance.Quoted`
 -- (`DQCharOk`, `SQCharOk`, `SCDoubleQuotedOk`, `SCSingleQuotedOk`); not under `Surface`, no rule tag.
 
