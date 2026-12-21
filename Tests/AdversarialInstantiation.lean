@@ -38682,7 +38682,7 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     fun sc s' p c B h0' => (blk B h0').1.1.2.2.1 p c, fun sc s' p B h0' => (blk B h0').1.1.2.2.2 p,
     fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
     fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
-    fun sc s' B h0' => (blk B h0').2, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1,
+    fun sc s' B h0' => (blk B h0').2, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1,
     fun sc s' C => ?_,
     fun sc s' C hk => (cls C true (flag_of_keyOpen h hk.path)).2.1 rfl,
     fun sc s' C hk => (cls C true (flag_of_keyOpen h hk.path)).2.1 rfl, fun sc s' C => ?_⟩
@@ -39326,6 +39326,14 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
       s := t
     | _ => fuel := 0
   return out
+-- item 812: behind a node's last token no `[` / `{` follows on its line (the scans that end a node
+-- check it), so the open crossed a break, and §9.2's bare-document check admits it only at an open
+-- level's column
+#guard ["a: \"b\" [", "a: [b] [", "- 'a' {", "a: *b [c]", "\"a\"\n[", "[a]\n[b]", "- \"a\"\n  [", "a: [b]\n  [",
+  "- - a\n [b]: c"].all fun r => !(scan r).toOption.isSome
+#guard ["a: b\n[c]: d", "a: b #c\n[d]: e", "? a\n[b]: c", "a: |\n b\n[c]: d", "- a: b\n  [c]: d",
+  "a: b\n[c]: d\n[e]: f"].all fun r => P737.parses r && P287.clearB r &&
+    (openKinds r).all (· == (true, true, false))
 -- every base open behind a finished node stands on a slot or behind a dangling property; the two
 -- sides are disjoint, and each is inhabited
 #guard (((List.range 7).flatMap (P739.gen ['a', ':', '\n', '[', ' ', '&'])).flatMap openKinds).eraseDups ==
