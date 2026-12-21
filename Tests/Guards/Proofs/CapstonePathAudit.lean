@@ -55,14 +55,14 @@ def expectedSummary : String :=
   -- Item 608: positions 256 → 258, unresolved 71 → 73, on the owner's word (2026-12-10) — the nested cover `∨ True` of `pendingProps.h_closeFEV` and of `accum_block_on_closeThenBlock.h_valFV` (see `OrTrueAudit`).
   -- Item 645: streamAccum-reached 1193/1304 → 1190/1301 — `ofList_utf8ByteSize`, `corr_isValid` and `corr_offset_le` move to `CouplingBridge.lean`.
   -- Item 655: pack-declines off 39 → 38, arms 259 → 260 — the map-value park's content step writes `pendingProps.h_closeFEV` by case on `ValueTail.openAt`; streamAccum-reached 1203/1315 → 1216/1322 — the seven `ValueTail` step lemmas, and six declarations `dash_open` reads that no capstone reached before (the dead census names them).
-  "positions=258 on=7 off=184 unresolved=67 on-drop=3 on-via=0 on-relay=4 on-conclusion=0 off-honest=107 off-unread=38 off-conclusion=19 off-unreached=0 on-drop-nested=0 on-via-nested=0 on-relay-nested=0 off-honest-nested=20 nested-unresolved=67 on-by-alt: True=0 PackAlt=7 PackAltG=0 off-by-alt: True=128 PackAlt=49 PackAltG=7 pack-declines: on=5 off=38 consumed=scan_content_gives_stream_v2 streamAccum-reached=1216/1322 unrooted-arms=94 arms=260 relays=138 drop-set=8/8"
+  "positions=258 on=7 off=184 unresolved=67 on-drop=3 on-via=0 on-relay=4 on-conclusion=0 off-honest=107 off-unread=38 off-conclusion=19 off-unreached=0 on-drop-nested=0 on-via-nested=0 on-relay-nested=0 off-honest-nested=20 nested-unresolved=67 on-by-alt: True=0 PackAlt=7 PackAltG=0 off-by-alt: True=128 PackAlt=49 PackAltG=7 pack-declines: on=3 off=38 consumed=scan_content_gives_stream_v2 streamAccum-reached=1215/1321 unrooted-arms=94 arms=262 relays=138 drop-set=7/8"
 
 def expectedOn : List String :=
   -- Item 519: the four flow-close splits are PAID from `vslot` (shrink: `pendingContent.h_vpack` on-relay DECLINE 4 → 2).
   ["L4YAML.Proofs.StreamAccum.PendingNodeF.pendingContent[10].h_vpack top ∨ PackAlt on-relay DECLINE=2",
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingBlockContent[14].h_kslot top ∨ PackAlt on-relay",
    "L4YAML.Proofs.StreamAccum.PendingNodeF.pendingBlock[11].h_kslot top ∨ PackAlt on-relay",
-   "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock[10].h_vpack top ∨ PackAlt on-drop DECLINE=3",
+   "L4YAML.Proofs.StreamAccum.accum_block_on_closeThenBlock[10].h_vpack top ∨ PackAlt on-drop DECLINE=1",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlock[13].h_kslot top ∨ PackAlt on-drop",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingBlockContent[16].h_kslot top ∨ PackAlt on-drop",
    "L4YAML.Proofs.StreamAccum.accum_block_on_pendingContent[16].h_vpack top ∨ PackAlt on-relay"]

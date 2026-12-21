@@ -316,6 +316,8 @@ def expectedAbsorbReaders : List String :=
 -- 2026-11-15 (item 520): mentions 43 → 44 — `accum_step_flow_pairK` (ContentBridge) mentions `FlowArm` in its
 -- conclusion; `broken=3` unmoved: `openBase` stays in the escape class though its landing is now carried (`h_sp`).
 -- 2026-11-17 (item 522): mentions 44 → 45 — `accum_step_key_pairK` concludes `KeyArm` (ContentBridge §12).
+-- 2026-11-26: the retired off-column wrapper removes one mention; the
+-- compiler remeasured 45 -> 44 while the detector and carrier inventory stay intact.
 def expectedLine : String :=
   -- 2026-11-12 (item 487): prods 172 → 173, ctors 328 → 330, anchoredOnly 17 → 19 — `ContentLead` (two anchored arms).
   -- 2026-11-13 (item 489, the landing agreement): prods 173 → 174 (`LastNonWhite`, ContentBridge §7, read now that
@@ -340,7 +342,7 @@ def expectedLine : String :=
   -- 2026-12-20 (item 775): mentions 64 → 66 — `flowKeyOnly_open` destructures `Depth0` and `flowKeyOnly_fold_step` `FlowInvR` (StreamBridge).
   -- 2026-12-20 (item 791): prods 184 → 185, ctors 336 → 338, anchoredOnly 25 → 27 — `BlockEnd` (`TraceOf/UniqueBlock.lean`), a proof-layer relation; no carrier moved.
   -- 2026-12-20 (item 797): mentions 66 → 67 — `sideDirective` destructures `Depth0`'s `SDepth0` for its `ScannerSurfCorr` (StreamBridge).
-  "prods=185 ctors=338 same=27 direct=308 anchoredOnly=27 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=67 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)  -- item 652: mentions +1, `flowOpen_of_frames0`
+  "prods=185 ctors=338 same=27 direct=308 anchoredOnly=27 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=66 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)  -- item 652: mentions +1, `flowOpen_of_frames0`
 
 /-- Non-circularity, items 242–245's check: the closing lemma spends item 244's
     span (`glit`), lands in the candidate arm (`arm`), and routes through no

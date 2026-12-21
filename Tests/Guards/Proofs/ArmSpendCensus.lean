@@ -197,7 +197,6 @@ def expectedBinders : List String :=
   [ "loose accum_block_on_noPending#14 (h_arm)",
     "loose block_dispatch_deferred#9 (h_live0)",
     "loose block_dispatch_deferred_stamp_nopack#14 (h_live0)",
-    "loose block_dispatch_deferred_stamp_offcol#15 (h_live0)",
     "loose content_live0#4 (h_live0)",
     "loose flowKeyRoute_of_open#16 (h_park)",
     "loose flowKeyRoute_of_root#12 (h_park)",
@@ -212,7 +211,6 @@ def expectedBinders : List String :=
     "tight accum_block_on_pendingContent#24 (h_park)",
     "tight block_dispatch_deferred#5 (h_arm)",
     "tight block_dispatch_deferred_stamp_nopack#7 (h_arm)",
-    "tight block_dispatch_deferred_stamp_offcol#8 (h_arm)",
     "tight colon_fires_implicit_key#11 (h_arm)",
     "tight noPending#5 (h_arm)",
     "tight pendingBlockContent#13 (h_arm)",
@@ -286,7 +284,7 @@ def expectedBinders : List String :=
 -- 2026-12-13 (item 647): edges 123 → 129, FIELD 7 → 13, skipped 41 → 42 — `PendingNodeF.mono` rebuilds each park from the
 -- fields of the park it is handed, under a weaker `[206]` premise; no arm is paid or declined there.
 def expectedTally : String :=
-  "edges=129 skipped=42 DECLINE=22 FIELD=13 PAY=19 RELAY=43 VIA=32"
+  "edges=121 skipped=42 DECLINE=22 FIELD=13 PAY=16 RELAY=41 VIA=29"
 
 run_cmd do
   let env ← getEnv
