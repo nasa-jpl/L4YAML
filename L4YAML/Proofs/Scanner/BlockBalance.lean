@@ -42,7 +42,6 @@ def dep (L : List YamlToken) : Int := (L.map wt).sum
 def Good (L : List YamlToken) : Prop :=
   ∀ n, 0 ≤ dep (L.take n) ∧ ∀ t, L[n]? = some t → bnd t = true → dep (L.take n) = 0
 
-@[simp] lemma dep_nil : dep [] = 0 := rfl
 
 lemma dep_append (A B : List YamlToken) : dep (A ++ B) = dep A + dep B := by
   simp [dep, List.sum_append]
@@ -781,12 +780,6 @@ lemma scanValueClearKey_fields (s : ScannerState) :
   repeat' split
   all_goals exact ⟨rfl, rfl, rfl, rfl⟩
 
-lemma scanValuePrepare_directivesPresent (s : ScannerState) :
-    (scanValuePrepare s).directivesPresent = s.directivesPresent := by
-  unfold scanValuePrepare pushMappingIndent
-  repeat' split
-  all_goals rfl
-
 lemma scanValue_fields (s s' : ScannerState) (h : scanValue s = .ok s') :
     s'.indents = (scanValuePrepare (scanValueClearKey s)).indents ∧
     s'.directivesPresent = (scanValuePrepare (scanValueClearKey s)).directivesPresent := by
@@ -987,7 +980,7 @@ lemma BalInv_scanLoop : ∀ (fuel : Nat) (s : ScannerState) (ts : Array (Positio
 lemma BalInv_init (input : String) : BalInv ((ScannerState.mk' input).emit .streamStart) where
   good := by
     show Good ([] ++ [YamlToken.streamStart])
-    exact Good_snoc (fun n => by simp) (by decide) (fun _ => rfl)
+    exact Good_snoc (fun n => by simp [BlockBalance.dep]) (by decide) (fun _ => rfl)
   dep := by simp [vals, toks, ScannerState.mk', ScannerState.emit, BlockBalance.dep, wt]
   cols := by intro i hi hp; simp [ScannerState.mk', ScannerState.emit] at hi; omega
   key := by intro h; simp [ScannerState.mk', ScannerState.emit] at h
@@ -1041,9 +1034,6 @@ lemma dep_filter_flat (L : List YamlToken) (p : YamlToken → Bool)
       rw [ih]; simp [dep, hp a hpa]
     · simp only [ite_true]
       simp only [dep, List.map_cons, List.sum_cons] at ih ⊢; rw [ih]
-
-lemma dep_drop (L : List YamlToken) (n : Nat) : dep L = dep (L.take n) + dep (L.drop n) := by
-  rw [← dep_append, List.take_append_drop]
 
 /-- Filtering out weightless non-boundary tokens keeps the balance. -/
 lemma Closed_filter (p : YamlToken → Bool) (hp : ∀ t, p t = false → flat t = true) :

@@ -481,7 +481,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `nodeArmed_of_prefix`, `stayTop_of_nodeLast_indicator`, `SideIndicatorNode` / `SideIndicatorRest` for `SideIndicator`,
 -- `sideIndicatorNode` (StreamBridge): population +9 (thm +8, def +1), unreached +9, A-campaign +9; the roster stands.
 def expectedDeadCensus : String :=
-  "population=15873 thm=11611 def=2827 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7498 thm=5465 A-campaign=2553 A-orphan=138 C-api=1244 D-test-only=639 B-roster=3062 thm=2802 cluster-roots=1442"
+  "population=15957 thm=11683 def=2837 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7580 thm=5536 A-campaign=2553 A-orphan=138 C-api=1244 D-test-only=721 B-roster=3062 thm=2802 cluster-roots=1442"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
