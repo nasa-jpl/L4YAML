@@ -64647,6 +64647,6 @@ So `open` reaches 0 by: `keyStay` and `ahead` (payable now), the five producers 
 
 **Predictions, scored.**  P1 HELD.  P2 HELD.  P3 HELD: five (`!⏎! :`, `?⏎: -`, `?⏎: ?`, `?⏎: :`, `: !⏎-`).
 
-**Gates.**  GATESX830
+**Gates.**  `lake build` exit 0, 2731 jobs, before item 825 was merged in; not re-run after it (this item changes `Scripts/Census/Dashboard.lean` and this file only).  No pin moved.  The dashboard gains one directed row, a component: `directed` 81 → 82, `components` 20 → 21.  `adversarialinstantiation` 65685 / 65685, `check-hygiene` (against the existing stats file), `check-closure-log`, `check-gate-vocab`, `census-dashboard -- --check`, `dead-census -- --check` pass on that tree; `check-closure-log` again after the merge.  `suiterunner`, `eventscore`, `run-all-tests` and the other text gates not run: no library or test file changed.
 
 **NEXT —** Pay whole sides first, so `open` moves: (1) `keyStay`: by `step_kind`, a base step that is no content's is a `%`, a marker or a `-` / `?` / `:`; all but the `%` leave the key flag up (`KeyLive.step`'s lemmas), and behind the `%` the key's state is the park's; state it, instantiate it, pay the side with no cut (`open` 8 → 7).  (2) `ahead` the same way by the step's last token (8 → 6).  Then the producers, one item each, in the order `?⏎: :` (`colonRest`), `?⏎: -` / `?⏎: ?` (`indicatorRest`), `!⏎! :` (`contentRest`): each first reads what the fold's state holds at the stopped step.  A split that leaves `open` where it was is made only with the item that pays the side's last part named.
