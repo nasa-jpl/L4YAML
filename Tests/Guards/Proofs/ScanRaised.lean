@@ -1,23 +1,27 @@
-import L4YAML.Proofs.Serialization.TraceOf.Converse
+import Tests.Guards.Proofs.ScanKeyUp
 
 /-!
-# The constructors `scan` returns (items 788, 792)
+# The constructors `scan` returns (items 788, 792, 836)
 
-`ScanError` has 47 constructors; `scan` returns 40 of them at most.  `raised` proves it: an error of
+`ScanError` has 47 constructors; `scan` returns 39 of them at most.  `raised` proves it: an error of
 `scan` is not `duplicateTagDirective`, `expectedToken`, `nestingDepthExceeded`, `multipleDocuments`,
-`duplicateAnchor` or `undeclaredTagHandle`, which the scanner's source does not raise, and not
+`duplicateAnchor` or `undeclaredTagHandle`, which the scanner's source does not raise; not
 `fuelExhausted`, which the loop raises at fuel 0 only: each step advances the offset and `scan` gives
-more fuel than the input has bytes.  The proof walks every function of the scanner that returns
-`Except ScanError`, one lemma each, by the same tactic; the loop's lemma is by induction on the fuel.
+more fuel than the input has bytes; and not `sameLineExplicitValue`, whose guard in
+`scanValueValidate` no reached state passes (`ScanKeyUp`).  The proof walks every function of the
+scanner that returns `Except ScanError`, one lemma each, by the same tactic; the loop's lemma is by
+induction on the fuel, and the path from the loop to `scanValueValidate` carries the state's fact.
 -/
 
 namespace L4YAML.Tests.Guards.ScanRaised
 open L4YAML L4YAML.Scanner
+open L4YAML.Tests.Guards.ScanKeyUp L4YAML.Proofs.FlowSync
 
-/-- Not one of the six constructors the scanner's source does not raise, and not `fuelExhausted`. -/
+/-- Not one of the six constructors the scanner's source does not raise, not `fuelExhausted`, not
+    `sameLineExplicitValue`. -/
 def Raised : ScanError → Prop
   | .duplicateTagDirective .. | .expectedToken .. | .nestingDepthExceeded .. | .multipleDocuments ..
-  | .duplicateAnchor .. | .undeclaredTagHandle .. | .fuelExhausted .. => False
+  | .duplicateAnchor .. | .undeclaredTagHandle .. | .fuelExhausted .. | .sameLineExplicitValue .. => False
   | _ => True
 
 /-- Every error of `r` is `Raised`.  A class, so the walk finds a callee's lemma by instance. -/
@@ -33,6 +37,13 @@ lemma ok_bind {α β : Type} {f : Except ScanError α} {g : α → Except ScanEr
   cases f with
   | error e' => cases h; exact hf.ok _ rfl
   | ok a => exact (hg a).ok e h
+lemma ok_bind_eq {α β : Type} {f : Except ScanError α} {g : α → Except ScanError β}
+    (hf : Ok f) (hg : ∀ a, f = .ok a → Ok (g a)) : Ok (f >>= g) := by
+  constructor
+  intro e h
+  cases f with
+  | error e' => cases h; exact hf.ok _ rfl
+  | ok a => exact (hg a rfl).ok e h
 lemma ok_err {α : Type} {e : ScanError} (h : Raised e) : Ok (Except.error e : Except ScanError α) :=
   ⟨fun _ h' => by cases h'; exact h⟩
 lemma ok_throw {α : Type} {e : ScanError} (h : Raised e) : Ok (throw e : Except ScanError α) := ok_err h
@@ -167,14 +178,20 @@ instance scanKeyValidate_ok : ok_type% scanKeyValidate := by
   intros; unfold scanKeyValidate; okw
 instance scanKey_ok : ok_type% scanKey := by
   intros; unfold scanKey; okw
-instance scanValueValidate_ok : ok_type% scanValueValidate := by
-  intros; unfold scanValueValidate; okw
+/-- `sameLineExplicitValue`'s guard, refuted by the caller (item 836): a pending `?` with no saved key,
+    outside flow, is not on this line. -/
+lemma scanValueValidate_ok (s : ScannerState)
+    (hl : ∀ ek, s.explicitKeyLine = some ek → s.simpleKey.possible = false → s.inFlow = false →
+      s.line ≠ ek) : Ok (scanValueValidate s) := by
+  unfold scanValueValidate; okw
+  all_goals exact absurd (by simp_all) (hl _ ‹_› (by simp_all) (by simp_all))
 instance scanValueIndentTabCheck_ok : ok_type% scanValueIndentTabCheck := by
   intros; unfold scanValueIndentTabCheck; okw
 instance scanValueTabCheck_ok : ok_type% scanValueTabCheck := by
   intros; unfold scanValueTabCheck; okw
-instance scanValue_ok : ok_type% scanValue := by
-  intros; unfold scanValue; okw
+lemma scanValue_ok (s : ScannerState) (hS : Saved s) : Ok (scanValue s) := by
+  have := scanValueValidate_ok _ (clearKey_line hS)
+  unfold scanValue; okw
 instance validateFlowClose_ok : ok_type% validateFlowClose := by
   intros; unfold validateFlowClose; okw
 instance scanFlowEntry_ok : ok_type% scanFlowEntry := by
@@ -187,8 +204,10 @@ instance scanNextToken_dispatchStructural_ok : ok_type% scanNextToken_dispatchSt
   intros; unfold scanNextToken_dispatchStructural; okw
 instance scanNextToken_dispatchFlowIndicators_ok : ok_type% scanNextToken_dispatchFlowIndicators := by
   intros; unfold scanNextToken_dispatchFlowIndicators; okw
-instance scanNextToken_dispatchBlockIndicators_ok : ok_type% scanNextToken_dispatchBlockIndicators := by
-  intros; unfold scanNextToken_dispatchBlockIndicators; okw
+lemma scanNextToken_dispatchBlockIndicators_ok (s : ScannerState) (c : Char) (hS : Saved s) :
+    Ok (scanNextToken_dispatchBlockIndicators s c) := by
+  have := scanValue_ok s hS
+  unfold scanNextToken_dispatchBlockIndicators; okw
 instance validateAliasClose_ok : ok_type% validateAliasClose := by
   intros; unfold validateAliasClose; okw
 instance scanNextToken_dispatchContent_ok : ok_type% scanNextToken_dispatchContent := by
@@ -207,17 +226,25 @@ instance scanLoop_checkDanglingNode_ok : ok_type% scanLoop_checkDanglingNode := 
   intros; unfold scanLoop_checkDanglingNode; okw
 instance scanNextToken_checkAdjacentValue_ok : ok_type% scanNextToken_checkAdjacentValue := by
   intros; unfold scanNextToken_checkAdjacentValue; okw
-instance scanNextToken_ok : ok_type% scanNextToken := by
-  intros; unfold scanNextToken; okw
+/-- One step from a `KeyUp` state: the `:` dispatch reads a `Saved` one. -/
+lemma scanNextToken_ok (s : ScannerState) (hK : KeyUp s) : Ok (scanNextToken s) := by
+  unfold scanNextToken
+  refine ok_bind_eq inferInstance fun r hr => ?_
+  cases r with
+  | none => okw
+  | some p =>
+    obtain ⟨s2, c⟩ := p
+    have := scanNextToken_dispatchBlockIndicators_ok _ c (saved_dispatch hr hK).2
+    okw
 open L4YAML.Proofs.ScannerBound in
 /-- The loop on a state within its input, with more fuel than bytes left: each step advances. -/
-lemma scanLoop_ok : ∀ (fuel : Nat) (s : ScannerState), BoundInv s s →
+lemma scanLoop_ok : ∀ (fuel : Nat) (s : ScannerState), BoundInv s s → FlowSync s → KeyUp s →
     s.inputEnd = s.input.utf8ByteSize → s.inputEnd - s.offset < fuel → Ok (scanLoop s fuel)
-  | 0, _, _, _, hf => by omega
-  | fuel + 1, s, hb, he, hf => by
+  | 0, _, _, _, _, _, hf => by omega
+  | fuel + 1, s, hb, hF, hK, he, hf => by
     unfold scanLoop
     cases hn : scanNextToken s with
-    | error e => exact ok_of_eq hn (scanNextToken_ok s)
+    | error e => exact ok_of_eq hn (scanNextToken_ok s hK)
     | ok r =>
       cases r with
       | none => dsimp only; okw
@@ -227,6 +254,7 @@ lemma scanLoop_ok : ∀ (fuel : Nat) (s : ScannerState), BoundInv s s →
         have hle := hb'.offset_le
         have hie := hb'.inputEnd_eq
         exact scanLoop_ok fuel s' ⟨hb'.offset_le, rfl, rfl, hb'.isValid⟩
+          (FlowSync_scanNextToken s s' hF hn) (keyUp_step hF hK hn)
           (by rw [hb'.inputEnd_eq, hb'.input_eq]; exact he) (by omega)
 
 open L4YAML.Proofs.ScannerBound in
@@ -240,10 +268,17 @@ instance scan_ok : ok_type% scan := by
   unfold scan
   dsimp only
   split
-  · exact scanLoop_ok _ _ ⟨hb.offset_le, rfl, rfl, hb.isValid⟩ (by rw [hb.inputEnd_eq, hb.input_eq]; rfl)
+  · exact scanLoop_ok _ _ ⟨hb.offset_le, rfl, rfl, hb.isValid⟩
+      (FlowSync.consumeBOM _ (FlowSync.emit _ _ (FlowSync_mk' input))) (keyUp_seed_bom input)
+      (by rw [hb.inputEnd_eq, hb.input_eq]; rfl)
       (by rw [hb.inputEnd_eq]; show input.utf8ByteSize - _ < _; omega)
-  · exact scanLoop_ok _ _ h0 rfl (by show input.utf8ByteSize - _ < _; omega)
+  · exact scanLoop_ok _ _ h0 (FlowSync.emit _ _ (FlowSync_mk' input)) (keyUp_seed input) rfl (by show input.utf8ByteSize - _ < _; omega)
 
 lemma raised {input : String} {e : ScanError} (h : scan input = .error e) : Raised e :=
   (scan_ok input).ok e h
+
+/-- Item 836, for every input: `scan` does not refuse with `sameLineExplicitValue`. -/
+lemma scan_ne_sameLineExplicitValue (input : String) (line col : Nat) :
+    scan input ≠ .error (.sameLineExplicitValue line col) :=
+  fun h => raised h
 end L4YAML.Tests.Guards.ScanRaised

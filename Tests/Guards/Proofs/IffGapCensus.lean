@@ -171,6 +171,8 @@ lemma scansAt_28 : ScansAt 28 := scansAt_of_unraised (by intro e h; cases e <;> 
 lemma scansAt_29 : ScansAt 29 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 lemma scansAt_31 : ScansAt 31 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 lemma scansAt_39 : ScansAt 39 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+/-- Item 836: `sameLineExplicitValue` has a raise site and no scan reaches it (`ScanKeyUp`). -/
+lemma scansAt_43 : ScansAt 43 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 
 /-- Item 825: a constructor `parseStream` does not return has no case, so its `shape` leaf holds. -/
 lemma shapeAt_of_unraised {k : Nat} (hk : ∀ e : ScanError, ParseRaised.Raised e → e.ctorIdx ≠ k) :
@@ -257,7 +259,7 @@ lemma shapeAt_of_refusal {k : Nat} (ht : TraceAll)
 /-- `(leaf, the declaration whose type is the leaf's statement)`. -/
 def leafPayers : List (String × Name) :=
   [("scans.8", ``scansAt_8), ("scans.11", ``scansAt_11), ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
-   ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.39", ``scansAt_39),
+   ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.39", ``scansAt_39), ("scans.43", ``scansAt_43),
    ("shape.props", ``shapeProps), ("shape.blocks", ``shapeBlocks),
    ("shape.0", ``shapeAt_0), ("shape.1", ``shapeAt_1), ("shape.2", ``shapeAt_2), ("shape.3", ``shapeAt_3),
    ("shape.4", ``shapeAt_4), ("shape.5", ``shapeAt_5), ("shape.6", ``shapeAt_6), ("shape.7", ``shapeAt_7),
@@ -275,7 +277,7 @@ def leafPayers : List (String × Name) :=
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=48 open=49 refuted=0 scans=7/47 shape=41/49 trace=0/1"
+  "leaves=97 paid=49 open=48 refuted=0 scans=8/47 shape=41/49 trace=0/1"
 
 open Meta in
 run_cmd do
