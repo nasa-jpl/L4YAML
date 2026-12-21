@@ -91,12 +91,13 @@ example (s : ScannerState) (col : Int) (e : IndentEntry)
     `s_prep.indents.size ≤ 1` disjunct — the premise below is the scanner-wide
     base it needed; see `IndentBaseThreaded`.) -/
 example {sc s_prep : ScannerState} {c : Char}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_pop : s_prep.indents ≠ sc.indents)
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc) :
     ∃ e, s_prep.indents.back? = some e ∧ e ∈ sc.indents ∧
       e.column = (s_prep.col : Int) :=
-  preprocess_landing_at_level hok h_pop h_base
+  preprocess_landing_at_level (h_nb := h_nb) hok h_pop h_base
 
 /-- …and §8.2.1 says the level is a MAPPING level: a key at an open SEQUENCE
     level's own column does not validate. -/

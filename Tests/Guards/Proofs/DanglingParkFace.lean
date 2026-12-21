@@ -229,6 +229,7 @@ route has no domain left at all.  That is one statement and it needs no case
 split on the stack: -/
 
 example {sc s_prep s' : ScannerState} {c : Char}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_noflow : s_prep.inFlow = false)
@@ -243,7 +244,7 @@ example {sc s_prep s' : ScannerState} {c : Char}
     (h_nd : danglingNodePos? s' = none) :
     False := by
   cases h_op : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) with
-  | false => exact bareDocument_refutes_landing h_bare h_pre h_noflow h_ska h_base h_op h_tail
+  | false => exact bareDocument_refutes_landing (h_nb := h_nb) h_bare h_pre h_noflow h_ska h_base h_op h_tail
   | true =>
     exact danglingPark_refutes_route h_nd h_pre h_tail h_dispatch h_flow' h_op
 

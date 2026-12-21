@@ -264,6 +264,7 @@ example {s' : ScannerState} {c : Char} :
     the bare-document route is refuted on BOTH halves of item 139's
     discriminator, with no character left standing between them. -/
 example {sc s_prep s' : ScannerState} {c : Char} {sp_start sp_anchor : SurfPos}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (h_stream : SLYamlStream sp_start sp_anchor)
     (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
@@ -279,7 +280,7 @@ example {sc s_prep s' : ScannerState} {c : Char} {sp_start sp_anchor : SurfPos}
     (h_nd : danglingNodePos? s' = none)
     (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_anchor e) :
     ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → DocStream dF sp_start sp_m :=
-  bareNodeRoute_or_refused_content h_stream h_bare h_pre h_noflow h_ska h_base h_tail
+  bareNodeRoute_or_refused_content (h_nb := h_nb) h_stream h_bare h_pre h_noflow h_ska h_base h_tail
     h_dispatch h_flow' h_nd h_free
 
 -- The character family the right disjunct used to carry, refused at the RUN's

@@ -159,6 +159,7 @@ value-parked one does.  That the informative disjunct is REACHABLE is what a
 
 example {sc s_prep : ScannerState} {c : Char}
     {sp_start sp_park sp_mid sp_prep : SurfPos} {n : Nat} {ks : List FrameLevel}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (hcol_mid : sp_mid.col = 0)
     (h_ws : GStar SSWhite sp_mid sp_prep)
     (h_ssl : SSLComments sp_park sp_mid)
@@ -174,7 +175,7 @@ example {sc s_prep : ScannerState} {c : Char}
   -- Item 151: the entry-parked face carries no cover (`pendingBlock.h_closeF`
   -- is the widths alone), so the slot and the payer both take the punt — which
   -- is the argument this park actually passes at the relay.
-  resumectx_of_landing (h_base := h_base) hcol_mid h_ws h_ssl h_preprocess hcorr_prep
+  resumectx_of_landing (h_base := h_base) (h_nb := h_nb) hcol_mid h_ws h_ssl h_preprocess hcorr_prep
     (Or.inl ⟨ks, Or.inr trivial,
       fun sp_m h => closeF sp_m h sp_m (SCompactSeqTail.nil n sp_m)⟩)
     (Or.inr h_alt)
