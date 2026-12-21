@@ -38726,6 +38726,7 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     fun sc s' p c B h0' hp hg hin hc _ => (blk B h0').1.1.2.2.1 p c hp hg hin hc, fun sc s' p B h0' hp hg hin _ _ => (blk B h0').1.1.2.2.2 p hp hg hin,
     fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
+    fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p B h0' hp hg hin _ h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
     fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
@@ -39373,6 +39374,9 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
       s := t
     | _ => fuel := 0
   return out
+-- item 825: a `:` first on its line, right of the top level, has its key saved at it
+#guard [":", " : a", "-\n  : a", "a:\n  : b", "\n: a", "&x\n : a", "!\n:", "|\n a\n :"].all fun r =>
+  P737.parses r && P287.clearB r
 -- item 822: right of the top level under a `?` pending on another line, a `:` with no key to read
 -- (saved at the `:`, none possible, or on the `?`'s line) is refused; with a key on its own line it reads it
 -- (`? a⏎ : b` and `?⏎  a⏎ b: c` are refused before the `:`'s own check: §9.2's, and the key's line)
