@@ -39464,6 +39464,24 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
       s := t
     | _ => fuel := 0
   return out
+-- item 831: a base step that stays at depth 0 and leaves the key flag down is a content step or a `%`
+-- step, and behind the `%` step `directivesPresent` is up
+def keyStayWalk (r : String) : Bool := Id.run do
+  let mut s := scanSeed r
+  let mut ok := true
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s, scanNextToken_preprocess s with
+    | .ok (some t), .ok (some (_, c)) =>
+      if s.flowLevel == 0 && t.flowLevel == 0 && !t.simpleKeyAllowed then
+        ok := ok && (P287.contentArmB s c || (c == '%' && t.directivesPresent))
+      s := t
+    | _, _ => fuel := 0
+  return ok
+#guard ((List.range 5).flatMap (P739.gen ['a', ':', ' ', '\n', '-', '.', '%', '?', '[', '&'])).all keyStayWalk
+#guard ["%YAML 1.2\n---\na: b", "%TAG ! tag:x,2000:\n--- !a b", "a\n...\n%YAML 1.2\n---\nb", "- a\n- ? b\n  : c"].all fun r =>
+  P737.parses r && keyStayWalk r
 -- item 829: `KeyLive` at every state of a scan (a key allowed or possible at depth 0, the key under
 -- the base bracket possible inside), over every string up to 4 characters of two alphabets
 def keyLiveB (s : ScannerState) : Bool :=
@@ -52568,6 +52586,238 @@ example : refused.all (fun i => P794.scanIdx i == some 30 && docsIx i == none) =
 /-- The member that refuted `P260.ScansAt 30` scans. -/
 example : P794.scanIdx " -\n---" = none := by native_decide
 end P817
+/-! Item 828: the forward invariant of the `scans` leaves, as a scheme with its reduction PROVED and one
+candidate instance STATED and tested, not proved.  No leaf is paid: no `F` is shown to satisfy `FwdGap`. -/
+namespace P828
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.Converse
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.CouplingBridge
+open L4YAML.Proofs.Serialization.TokenEvents
+
+/-- a member: in the language, every trace well formed (the premise of `ScansAt`) -/
+def Member (i : String) : Prop := ExactSurfaceLanguage i ∧ TraceWellFormed i
+
+lemma reach_head {a b t : ScannerState} (h : scanNextToken a = .ok (some b)) (r : P711.Reach b t) :
+    P711.Reach a t := by
+  induction r with
+  | refl => exact .step .refl h
+  | step _ h' ih => exact .step ih h'
+
+/-- A refused loop has a state it reached that refuses (its step, or the end's checks), or ran out of fuel. -/
+lemma refused_of_loop : ∀ (fuel : Nat) (s : ScannerState) (e : ScanError), scanLoop s fuel = .error e →
+    (∃ t, P711.Reach s t ∧ P794.Refused t e) ∨ e.ctorIdx = 8
+  | 0, s, e, h => by
+    unfold scanLoop at h
+    cases h; exact .inr rfl
+  | fuel + 1, s, e, h => by
+    unfold scanLoop at h
+    cases hn : scanNextToken s with
+    | error e' =>
+      rw [hn] at h
+      cases h; exact .inl ⟨s, .refl, .inl hn⟩
+    | ok r =>
+      cases r with
+      | some s' =>
+        rw [hn] at h
+        rcases refused_of_loop fuel s' e h with ⟨t, ht, hr⟩ | h8
+        · exact .inl ⟨t, reach_head hn ht, hr⟩
+        · exact .inr h8
+      | none =>
+        rw [hn] at h
+        refine .inl ⟨s, .refl, .inr ⟨hn, ?_⟩⟩
+        unfold P794.finish
+        dsimp only at h
+        split at h
+        · rename_i hf; cases h; simp [hf]
+        · rename_i hf
+          split at h
+          · rename_i hd; cases h; simp [hf, hd]
+          · rename_i hd
+            cases hc : scanLoop_checkDanglingNode s with
+            | error e' => rw [hc] at h; cases h; simp [hf, hd]
+            | ok u =>
+              rw [hc] at h
+              cases hv : scanLoop_checkFlowValueIndent s with
+              | error e' => rw [hv] at h; cases h; simp [hf, hd]
+              | ok u' => rw [hv] at h; cases h
+
+/-- A refused scan has a state reached from the seed that refuses, or ran out of fuel. -/
+lemma refused_of_scan {i : String} {e : ScanError} (h : scan i = .error e) :
+    (∃ t, P711.Reach (P711.seed i) t ∧ P794.Refused t e) ∨ e.ctorIdx = 8 :=
+  refused_of_loop _ _ e h
+
+/-- **The scheme.**  `F i s`: what holds of a member `i` at a state `s` of its scan.  `seed` and `step` are
+shared by every constructor in `K`; `safe` is one obligation per constructor: no state with `F` refuses
+with it. -/
+structure FwdGap (F : String → ScannerState → Prop) (K : Nat → Prop) : Prop where
+  seed : ∀ i, Member i → F i (P711.seed i)
+  step : ∀ i s s', F i s → scanNextToken s = .ok (some s') → F i s'
+  safe : ∀ k, K k → ∀ i s e, F i s → P794.Refused s e → e.ctorIdx ≠ k
+
+lemma FwdGap.reach {F : String → ScannerState → Prop} {K : Nat → Prop} (g : FwdGap F K) {i : String}
+    (hm : Member i) {s : ScannerState} (r : P711.Reach (P711.seed i) s) : F i s := by
+  induction r with
+  | refl => exact g.seed i hm
+  | step _ h ih => exact g.step i _ _ ih h
+
+/-- **The reduction, proved**: a gap pays `ScansAt k` at each of its constructors (other than
+`fuelExhausted`, paid by item 792). -/
+lemma scansAt_of_gap {F : String → ScannerState → Prop} {K : Nat → Prop} (g : FwdGap F K) {k : Nat}
+    (hk : K k) (h8 : k ≠ 8) : P260.ScansAt k := fun i e hs he hm => by
+  rcases refused_of_scan hs with ⟨t, ht, hr⟩ | h
+  · exact g.safe k hk i t e (g.reach hm ht) hr he
+  · exact h8 (he ▸ h)
+
+/-- **The candidate, stated**: a member's scan is at the state of the library's fold (`scanLoop_trace_of_gap`:
+`Depth0` outside a flow collection, `FlowInv` or `FlowKeyOnly` inside one; the consumed prefix read as a
+stream so far and a park, the cursor a surface position), and the events of its tokens so far begin a
+trace of the whole input.  Every index is the library's: a surface position or a field of the state. -/
+structure Fwd (i : String) (s : ScannerState) : Prop where
+  member : Member i
+  tied : (s.flowLevel = 0 → Depth0 ⟨i.toList, 0⟩ s) ∧
+    (1 ≤ s.flowLevel → FlowInv ⟨i.toList, 0⟩ s ∨ FlowKeyOnly ⟨i.toList, 0⟩ s)
+  ahead : ∃ ev, TraceOf i ev ∧ (goOut s.tokens.toList []).1 <+: ev
+
+/-- the constructors with a member `scan` refuses, proved in Lean (`P794.not_scansAt_35`, `_42`) -/
+def refuted : List Nat := [6, 19, 23, 35, 42]
+
+/-- What the candidate is meant to be, not proved: a gap for every constructor outside `refuted`. -/
+def Goal : Prop := FwdGap Fwd (· ∉ refuted)
+
+/-- If the candidate is a gap it pays the leaves outside `refuted`. -/
+lemma pays (g : Goal) {k : Nat} (hk : k ∉ refuted) (h8 : k ≠ 8) : P260.ScansAt k := scansAt_of_gap g hk h8
+
+lemma seed_eq (i : String) : P711.seed i = scanSeed i := rfl
+
+/-- The seed has no token with an event. -/
+lemma seed_events (i : String) : (goOut (scanSeed i).tokens.toList []).1 = [] := by
+  unfold scanSeed
+  dsimp only
+  split
+  · rw [L4YAML.Proofs.ScannerCorrectness.consumeBOM_preserves_tokens]; rfl
+  · rfl
+
+/-- **Fuel 0, for every member**: `seed` of the candidate. -/
+lemma fwd_seed (i : String) (hm : Member i) : Fwd i (P711.seed i) where
+  member := hm
+  tied := ⟨fun _ => seed_eq i ▸ (scanSeed_depth0 i).2,
+    fun h => by
+      have h' : 1 ≤ (StreamBridge.scanSeed i).flowLevel := h
+      rw [(scanSeed_depth0 i).1] at h'; exact absurd h' (by decide)⟩
+  ahead := by
+    obtain ⟨ev, h⟩ := hm.1
+    exact ⟨ev, h, by rw [seed_eq, seed_events]; exact List.nil_prefix⟩
+
+/-- The scheme does not pay a refuted leaf: a gap whose `K` holds at 35 or 42 does not exist. -/
+lemma no_gap_35 {F : String → ScannerState → Prop} {K : Nat → Prop} (hk : K 35) : ¬ FwdGap F K :=
+  fun g => P794.not_scansAt_35 (scansAt_of_gap g hk (by decide))
+lemma no_gap_42 {F : String → ScannerState → Prop} {K : Nat → Prop} (hk : K 42) : ¬ FwdGap F K :=
+  fun g => P794.not_scansAt_42 (scansAt_of_gap g hk (by decide))
+
+/-! The sweep's new members (`lake exe scansweep`), each confirmed here: the grammar's nb-double-char
+takes every non-break character and every 8-digit escape, so `scan` refuses a member with 23 and with 6. -/
+/-- a one-line double-quoted scalar as a whole input -/
+lemma dqNode {body : List Char} {n : Nat} (h : SNbDoubleOneLine ⟨body ++ ['"'], 1⟩ ⟨['"'], n⟩) :
+    TBlockNode 0 .blockIn ⟨'"' :: (body ++ ['"']), 0⟩ ⟨[], n + 1⟩ [] :=
+  .flowInBlock 0 .blockIn _ _ ⟨[], n + 1⟩ _ [] (.inline 0 _ _ (.startOfLine _))
+    (by first | exact .of_same | exact .of_succ | decide)
+    (.content 0 .flowOut _ _ [] (.doubleQ 0 .flowOut _ _
+      (SCDoubleQuoted.mk 0 .flowOut _ ⟨body ++ ['"'], 1⟩ ⟨['"'], n⟩ _ (GLit.mk _ 0) (.single 0 _ _ h) (GLit.mk _ n))))
+    (P794.eofC (n + 1))
+
+/-- `"` U+0001 `"`: a control character in a double-quoted scalar. -/
+lemma member_ctl : Member "\"\x01\"" :=
+  ⟨⟨_, 3, P794.streamOf (dqNode (body := ['\x01']) (.cons _ _ _ (.plain '\x01' _ 1 (by unfold isLineBreakProp; decide)
+    (by decide) (by decide)) (.nil _))) (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+
+/-- `"\UFFFFFFFF"`: an 8-digit escape that is no Unicode scalar value. -/
+lemma member_esc : Member "\"\\UFFFFFFFF\"" :=
+  ⟨⟨_, 12, P794.streamOf (dqNode (body := "\\UFFFFFFFF".toList) (.cons _ _ _ (.hexEscape8 _ 1 'F' 'F' 'F' 'F' 'F' 'F' 'F' 'F'
+    (by unfold isNsHexDigit; decide) (by unfold isNsHexDigit; decide) (by unfold isNsHexDigit; decide)
+    (by unfold isNsHexDigit; decide) (by unfold isNsHexDigit; decide) (by unfold isNsHexDigit; decide)
+    (by unfold isNsHexDigit; decide) (by unfold isNsHexDigit; decide)) (.nil _)))
+    (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+
+lemma not_scansAt_23 : ¬ P260.ScansAt 23 := P260.not_scansAt "\"\x01\"" 23 (by native_decide) member_ctl.1 member_ctl.2
+lemma not_scansAt_6 : ¬ P260.ScansAt 6 := P260.not_scansAt "\"\\UFFFFFFFF\"" 6 (by native_decide) member_esc.1 member_esc.2
+
+/-- `!<a>:`: a verbatim tag on an empty key, its `:` adjacent. -/
+lemma vNode : TBlockNode 0 .blockIn ⟨['!', '<', 'a', '>', ':'], 0⟩ ⟨[], 5⟩ [] := by
+  have hp : SCNsTagProperty ⟨['!', '<', 'a', '>', ':'], 0⟩ ⟨[':'], 4⟩ :=
+    .verbatim _ 0 ⟨['a', '>', ':'], 2⟩ ⟨['>', ':'], 3⟩ _ (GLit.mk _ 1)
+      (.mk _ _ _ (.mk 'a' _ 2 (by unfold isUriCharProp; decide)) (.nil _)) (GLit.mk _ 3) ⟨['a'], rfl, by decide⟩
+  have := TBlockNode.blockMap 0 .blockIn 0 _ _ _ ⟨[], 5⟩ [] [] (.none _) (.startOfLine _ _ (.nil _))
+    (.single 0 _ _ _ [] (.zero _)
+      (.implicitKeyEmpty 0 _ ⟨[':'], 4⟩ _ _ []
+        (.jsonKey _ _ _ [] (.propsEmpty 0 .blockKey _ _ []
+          (by simpa using (TCNsProperties.tagFirst _ _ _ [] [] ⟨hp, by decide⟩ (.none _)))) (.none _))
+        (GLit.mk _ 4) (P794.eofC 5)))
+  simpa using this
+
+lemma member_v : Member "!<a>:" :=
+  ⟨⟨_, 5, P794.streamOf vNode (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+lemma not_scansAt_19 : ¬ P260.ScansAt 19 := P260.not_scansAt "!<a>:" 19 (by native_decide) member_v.1 member_v.2
+
+/-! The instances.  The trace side (which refused inputs are members) is `lake exe scansweep`, a search. -/
+/-- per raised constructor, inputs written to be refused with it; none is found for 43 -/
+def named : List (Nat × List String) :=
+  [(0, ["\ta: b", "- a\n\t- b", "|\n a\n\t"]), (1, ["@a", "`a"]), (2, ["\"a", "'a"]), (3, ["\"\\"]),
+   (4, ["\"\\q\""]), (5, ["\"\\xZZ\""]), (6, ["\"\\UFFFFFFFF\""]), (7, ["| a", "|x"]),
+   (9, ["%YAML 1.2 x\n---"]), (10, ["%YAML 1.2\n%YAML 1.2\n---"]), (12, ["a: 1\n%YAML 1.2\n---\nb: 2", "[a,\n%b]"]),
+   (13, ["%YAML 1.2\n"]), (14, ["\"a\n---\n\""]), (15, ["... a"]), (16, ["]"]), (17, ["[}"]),
+   (18, ["[|]"]), (19, ["&a &b c", "&a *b", "!<a>:"]), (20, ["a:\n \"b\nc\""]), (21, ["[\n---\n]"]),
+   (22, ["a:\n [\nb]"]), (23, ["\"\x01\""]), (24, ["\"a\":b", "[a]:b"]), (25, ["a: - b"]),
+   (26, ["a: b: c"]), (30, ["'a' b"]), (32, ["--- a: b"]), (33, ["["]), (34, ["[,]"]),
+   (35, ["[a\n:]"]), (36, ["&a\n&b", ">\n #\n-"]), (37, ["%TAG\n---"]), (38, ["%TAG ! %zz\n---"]),
+   (40, ["|\n \nx"]), (41, ["*a"]), (42, ["?\n :"]), (44, ["&"]), (45, ["!<>"]), (46, ["!<a"])]
+def inputs : List String := named.flatMap (·.2)
+/-- the five members proved in Lean, by constructor -/
+def refusedMembers := ["\"\\UFFFFFFFF\"", "!<a>:", "\"\x01\"", "[a\n:]", "?\n :"]
+/-- the events of a state's tokens -/
+def evs (s : ScannerState) : List Event := (goOut s.tokens.toList []).1
+/-- the events of the scan's tokens, of an input that scans -/
+def scanEvs (i : String) : Option (List Event) :=
+  match scan i with | .ok ts => some (goOut ts.toList []).1 | .error _ => none
+/-- steps before the refusal: 0, 1, 2, more; and refusals at the end -/
+def fuelTally (rows : List String) : List Nat := Id.run do
+  let mut t : Array Nat := Array.replicate 5 0
+  for i in rows do
+    let (ss, e, fin) := P794.walk i
+    if e.isSome then t := t.modify (if fin then 4 else min (ss.length - 1) 3) (· + 1)
+  return t.toList
+def g1 : Bool := named.length == 39 && named.map (·.1) == (List.range 47).filter (· ∉ [8, 11, 27, 28, 29, 31, 39, 43]) &&
+  named.all fun (k, ins) => !ins.isEmpty && ins.all fun i => P794.scanIdx i == some k
+def g2 : Bool := (inputs ++ P794.named ++ P794.old660).all fun i => (P794.walk i).2.1 == P794.scanIdx i
+def g3 : List Nat := fuelTally inputs
+def g4 : Bool := (inputs ++ P794.named).all fun i => (P794.walk i).1.all (P794.tiedB true i)
+def g5 : Bool := refusedMembers.map P794.scanIdx == [some 6, some 19, some 23, some 35, some 42] &&
+  refusedMembers.all fun i => (P794.walk i).1.all fun s => evs s == []
+/-- over rows that scan: (scans, states, states whose events do not begin the scan's) -/
+def aheadTally (rows : List String) : Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut st := 0; let mut bad := 0
+  for i in rows do
+    match scanEvs i with
+    | some ev =>
+      n := n + 1
+      for s in (P794.walk i).1 do
+        st := st + 1
+        if !(evs s).isPrefixOf ev then bad := bad + 1
+    | none => pure ()
+  return (n, st, bad)
+def g6 := (P794.named ++ ["&a b: *a", "!!str a: !t b", "%TAG !e! x\n--- !e!y &z w\n--- *z"] : List String) |> aheadTally
+def g7 := P794.sets.map fun r => (aheadTally r).2.2
+end P828
+namespace P828Test
+def testForward (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P828 G1 39 raised constructors, one or more named inputs each, every input refused with its constructor; none for 43" P828.g1
+  check state "P828 G2 the twin of `refused_of_scan`: on 49 named inputs and item 794's, the scan's refusal is a step's or the end's" P828.g2
+  check state "P828 G3 fuel: 26 named inputs refused at the seed, 10 after one step, 5 after two, 5 later, 3 at the end" (P828.g3 == [26, 10, 5, 5, 3])
+  check state "P828 G4 every state of every named input is on the twin of the position" P828.g4
+  check state "P828 G5 the five proved members are refused with 6, 19, 23, 35, 42; no state of theirs has an event" P828.g5
+  check state "P828 G6 the twin of `Fwd.ahead` on 24 named scans: 0 of 109 states whose events do not begin the scan's" (P828.g6 == (24, 109, 0))
+  check state "P828 G7 the same on item 794's nine sets: 0 states" (P828.g7.all (· == 0))
+end P828Test
 namespace P794Test
 def testScanInvariant (state : IO.Ref TestCollector) : IO Unit := do
   check state "P794 G1 the six members are refused with constructors 0, 30, 35, 36, 40, 42" P794.g1
@@ -53358,6 +53608,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P788Test.testScanRaised state
   P792Test.testScanFuel state
   P794Test.testScanInvariant state
+  P828Test.testForward state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state
   P287Test.testGapWalk state
