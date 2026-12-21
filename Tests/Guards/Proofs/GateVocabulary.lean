@@ -155,8 +155,11 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- 2026-12-14 (item 664): names 123 → 124, mentions 555 → 557 — the token-grammar checker (one more mention) and its soundness
 -- lemma (a new name, one mention), both in the `P264` section header of `Tests/AdversarialInstantiation.lean` (traced: with
 -- that file restored to the base the reading is 123 / 555; the two names not spelled here).
+-- 2026-12-21 (item 828): mentions 559 → 560 — one gate name in the item's Lean, the `P828` section of
+-- `Tests/AdversarialInstantiation.lean` or `Tests/TraceEnum/ScanSweep.lean` (traced as far as: with the item's `DOCS.md`
+-- entry removed the reading is still 560; not traced to the line, the name not spelled here).
 def expectedGateVocab : String :=
-  "names=124 mentions=559 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
+  "names=124 mentions=560 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
