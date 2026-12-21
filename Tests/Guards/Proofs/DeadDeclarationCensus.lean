@@ -453,7 +453,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-20 (item 809): stream uniqueness from the document step in the new UniqueStream:
 -- population, unreached, A-campaign +73 each (thm +57, def +4).  A-orphan 111 → 112: `traceOf_unique`,
 -- the chain's top, has no library caller until `verdict` spends it.
--- 2026-12-20 (item 810): the document step in the new StopCut, Truncate, UniqueDoc: population,
+-- 2026-12-20 (item 811): the document step in the new StopCut, Truncate, UniqueDoc: population,
 -- unreached, A-campaign +257 each (thm +247, def +10).  A-orphan 112 → 140: +35 members of
 -- Truncate's two `mutual` families (`…_cut`, `…_ls`) that only siblings call, +1
 -- `traceOf_det` (no library caller until `verdict` spends it), −7 `…_suffix` siblings and
