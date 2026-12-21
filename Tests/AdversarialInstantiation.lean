@@ -52938,6 +52938,115 @@ example : built.all (fun l => checker (P825.mk l)) = true := by native_decide
 example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords, P841.dups].all
     (·.all fun i => claim (scanned i) && checker (scanned i)) = true := by native_decide
 end P843
+
+/-! ## P844 — item 844: `shape.39`, the statement before its proof
+
+A token array of the scanner's two shapes that `parseStream` refuses with 39 fails the state check; and
+its document lemma: `parseDocument` refused with 39 at a position where the checker has no handle, or
+that reads `---`, a directive or one of the eight tokens that start no node, fails the checker's run
+from there.  Written before `UndeclaredTagHandleRefused` existed. -/
+namespace P844
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Env)
+open L4YAML.Proofs.Serialization.ParseCheckFrom (runToks seg CS)
+abbrev Toks := Array (Positioned YamlToken)
+def shaped (ts : Toks) : Bool := s5TagUsesShaped ts && s5DirectivesClosed ts
+/-- the statement at one array: of the two shapes and refused with 39 implies the state check fails -/
+def claim (ts : Toks) : Bool :=
+  !shaped ts || match P832.row ts with | (some 39, _, s) => !s | _ => true
+/-- the eight tokens the stream loop admits behind a document with no `...` that start no node -/
+def inert : Option YamlToken → Bool
+  | some .key | some .value | some .blockEnd | some .flowEntry | some .flowMappingEnd
+  | some .flowSequenceEnd | some (.comment _) | some .placeholder => true
+  | _ => false
+def opens : Option YamlToken → Bool
+  | some .documentStart | some (.tagDirective ..) | some (.versionDirective ..) => true
+  | _ => false
+def envs : List Env := [{}, { tagHandles := ["!e!"] }, { tagHandles := ["!f!", "!e!"] }]
+/-- the document lemma at one position and checker state -/
+def docAt (ts : Toks) (p : Nat) (env : Env) : Bool :=
+  let t := P843.tokAt ts p
+  !(env.tagHandles.isEmpty || opens t || inert t) ||
+    match parseDocument { tokens := ts, pos := p } with
+    | .error e => e.ctorIdx != 39 || (runToks (seg ts p ts.size) (env, [])).isNone
+    | .ok _ => true
+def docClaim (ts : Toks) : Bool :=
+  !shaped ts || envs.all fun env => (List.range (ts.size + 1)).all fun p => docAt ts p env
+/-- at how many positions the document is refused with 39 -/
+def docRaised (ts : Toks) : Nat :=
+  ((List.range (ts.size + 1)).filter fun p =>
+    match parseDocument { tokens := ts, pos := p } with
+    | .error e => e.ctorIdx == 39 | .ok _ => false).length
+/-- a handle declared for one document and used in the next, with `---`, `...`, both and neither between;
+undeclared in the first, middle and last document; declared twice over; behind an accepted use -/
+def uses : List String :=
+  ["!e!x", "--- !e!x\n", "%TAG !e! a\n--- !e!x\n--- !e!x\n", "%TAG !e! a\n--- !e!x\n...\n!e!x\n",
+   "%TAG !e! a\n--- !e!x\n...\n--- !e!x\n", "%TAG !e! a\n--- !e!x\n...\n%TAG !f! a\n--- !e!x\n",
+   "%TAG !e! a\n--- a\n...\n%TAG !f! a\n--- !f!x\n---\n- !e!x\n", "a\n--- !e!x\n--- b\n",
+   "!e!x\n...\n%TAG !e! a\n--- !e!x\n", "%TAG !e! a\n%TAG !f! a\n--- [!e!x, !f!y]\n--- [!f!y]\n",
+   "%TAG !e! a\n--- !e!a\n: !e!x\n--- !e!x\n", "%TAG !e! a\n---\n...\n...\n!e!x\n", "%TAG !e! a\n---\n---\n!e!x\n",
+   "%TAG !e! a\n--- &a !e!x\n---\n- a\n- !e!x\n", "%TAG !e! a\n--- !e!x\n--- !e!x\n...\n%TAG !e! a\n--- !e!x\n",
+   "%YAML 1.2\n--- !e!x\n", "%TAG !e! a\n--- !f!x\n", "--- a\n---\nb: !e!x\n", "%TAG !e! a\n--- !e!x\n", ""]
+example : uses.map P832.rowOf =
+    [some (some 39, true, false), some (some 39, true, false), some (some 39, true, false),
+     some (some 39, true, false), some (some 39, true, false), some (some 39, true, false),
+     some (some 39, true, false), some (some 39, true, false), some (some 39, true, false),
+     some (some 39, true, false), some (some 39, true, false), some (some 39, true, false),
+     some (some 39, true, false), some (some 39, true, false), some (some 39, true, false),
+     some (some 39, true, false), some (some 39, true, false), some (some 39, true, false),
+     some (none, true, true), some (none, true, true)] := by native_decide
+example : uses.all (fun i => claim (P843.scanned i) && docClaim (P843.scanned i)) = true := by native_decide
+/-- hand-built arrays of the two shapes: a document with no `...` then each of the eight inert tokens
+then a tag of the handle the document declared (item 844's P3); a bare tag behind `...`; behind `---`;
+at the last token; no stream markers; the empty array -/
+def mids : List (List YamlToken) :=
+  [[.key], [.value], [.blockEnd], [.flowEntry], [.flowMappingEnd], [.flowSequenceEnd], [.comment "c"],
+   [.placeholder], [.key, .value], [.value, .key]]
+def tails : List (List YamlToken) :=
+  [[.tag "!e!" "x", P825.a, .streamEnd], [.tag "!e!" "x", .streamEnd],
+   [P825.a, .value, .tag "!e!" "x", P825.a, .streamEnd], [.tag "!e!" "x", P825.a, .value, P825.a, .streamEnd]]
+def inerts : List (List YamlToken) :=
+  mids.flatMap fun m => tails.map fun t =>
+    [.streamStart, .tagDirective "!e!" "x", .documentStart, P825.a] ++ m ++ t
+def built : List (List YamlToken) :=
+  [[], [.streamStart], [.streamStart, .streamEnd], [.tag "!e!" "x"], [.streamStart, .tag "!e!" "x"],
+   [.streamStart, .tag "!e!" "x", .streamEnd],
+   [.streamStart, .tagDirective "!e!" "x", .documentStart, P825.a, .documentEnd, .tag "!e!" "x", .streamEnd],
+   [.streamStart, .tagDirective "!e!" "x", .documentStart, P825.a, .documentStart, .tag "!e!" "x", .streamEnd],
+   [.streamStart, .tagDirective "!e!" "x", .documentStart, P825.a, .documentEnd, .documentEnd, .tag "!e!" "x"],
+   [.streamStart, .tagDirective "!e!" "x", .documentStart, .documentStart, .tag "!e!" "x", .streamEnd],
+   [.streamStart, .tagDirective "!f!" "x", .documentStart, .tag "!e!" "x", .streamEnd],
+   [.streamStart, .tagDirective "!e!" "x", .documentStart, .tag "!e!" "x", .documentStart, .tag "!e!" "x"],
+   [.streamStart, .versionDirective 1 2, .documentStart, .tag "!e!" "x", .streamEnd],
+   [.streamStart, .documentStart, .blockSequenceStart, .blockEntry, P825.a, .blockEntry, .tag "!e!" "x",
+    .blockEnd, .streamEnd],
+   [.streamStart, .tagDirective "!e!" "x", .documentStart, .tag "!e!" "x", P825.a, .streamEnd]]
+example : (inerts ++ built).all (fun l => claim (P825.mk l) && docClaim (P825.mk l)) = true := by native_decide
+example : (inerts ++ built).all (fun l => shaped (P825.mk l)) = true := by native_decide
+/-- the forty are refused with `trailingContent`, not 39: the inert token ends the stream loop first -/
+example : inerts.map (fun l => (P832.row (P825.mk l)).1) = List.replicate 40 (some 30) := by native_decide
+example : built.map (fun l => ((P832.row (P825.mk l)).1, docRaised (P825.mk l))) =
+    [(some 27, 0), (none, 0), (none, 0), (some 27, 1), (some 39, 1), (some 39, 1), (some 39, 1), (some 39, 2),
+     (some 39, 1), (some 39, 2), (some 39, 3), (some 39, 4), (some 39, 3), (some 32, 4), (none, 2)] := by
+  native_decide
+/-- `parseNode` at an inert token is not refused with 39 whatever is behind it -/
+example : inerts.all (fun l => [0, 1, 2, 3, 99].all fun fuel =>
+    match parseNode { tokens := P825.mk l, pos := 4 } fuel with
+    | .error e => e.ctorIdx != 39 | .ok (_, ps) => ps.pos == 4) = true := by native_decide
+/-- why the document lemma has its premise: at a bare tag with the checker still holding the handle, the
+document is refused with 39 and the checker's run passes -/
+example : (match parseDocument { tokens := P825.mk [.tag "!e!" "x", P825.a], pos := 0 } with
+      | .error e => some e.ctorIdx | .ok _ => none,
+    (runToks (seg (P825.mk [.tag "!e!" "x", P825.a]) 0 2) (({ tagHandles := ["!e!"] } : Env), [])).isSome) =
+    (some 39, true) := by native_decide
+/-- why the statement has `DirectivesClosed`: a directive run with no `---` hands the parser its table and
+the checker nothing -/
+example : (let ts := P825.mk [.streamStart, .tagDirective "!e!" "x", .tag "!e!" "x", P825.a, .streamEnd]
+    (P832.row ts, s5DirectivesClosed ts)) = ((none, false, false), false) := by native_decide
+/-- the claims over the corpora the earlier items swept -/
+example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords, P841.dups, P843.tags].all
+    (·.all fun i => claim (P843.scanned i) && docClaim (P843.scanned i)) = true := by native_decide
+end P844
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
