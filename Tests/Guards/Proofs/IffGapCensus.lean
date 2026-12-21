@@ -29,7 +29,10 @@ were paid.  The leaves are the legs cut by the refusal that would break them, a 
   the `k`-th constructor is not a member whose traces are all well formed;
 * `shape.props` (`ShapeProps`), `shape.blocks` (`ShapeBlocks`) and `shape.k` (`ShapeAt k`), one per
   constructor: the filtered tokens of such a member have the parser's shape, by what `parseStream`
-  answers on them.  On accepted tokens the shape is cut into two facts about the scanner's output
+  answers on them.  On refused tokens the leaf takes the scan's trace (`∃ B BF, ScanTraceGap B BF
+  input`) as a premise since item 840: `iffGap_of_leaves` holds it there from `trace`, and with it
+  the leaf is the refusal "such a member is not refused with `k`" (`shapeAt_iff_refusal`).
+  `ShapeAtBare k` is the statement without the premise; a proof of it pays the leaf (`shapeAt_of_bare`).  On accepted tokens the shape is cut into two facts about the scanner's output
   (item 815, `shapeAccepted_of_leaves`): no two adjacent anchors or tags, and every block collection
   closed in front of a document boundary;
 * `trace` (`TraceAll`): the one leg above, not cut (its five fields share `B`, `BF`).
@@ -128,10 +131,20 @@ lemma shapeBlocks : ShapeBlocks :=
 lemma shapeAccepted : ShapeAccepted :=
   fun _ _ _ hs hp _ _ => L4YAML.Proofs.StreamShape.tokenGrammar_of_scan_accepted hs hp
 
-/-- `shape` at the tokens the parser refuses with one constructor. -/
-def ShapeAt (k : Nat) : Prop :=
+/-- `shape` at the tokens the parser refuses with one constructor, without the scan's trace: the
+leaf's statement before item 840.  It is not a leaf; a proof of it pays the leaf (`shapeAt_of_bare`). -/
+def ShapeAtBare (k : Nat) : Prop :=
   ∀ input tokens e, scanFiltered input = .ok tokens → parseStream tokens = .error e → e.ctorIdx = k →
     ExactSurfaceLanguage input → TraceWellFormed input → TokenGrammar tokens
+
+/-- `shape` at the tokens the parser refuses with one constructor, the scan's trace in hand (item 840). -/
+def ShapeAt (k : Nat) : Prop :=
+  ∀ input tokens e, scanFiltered input = .ok tokens → parseStream tokens = .error e → e.ctorIdx = k →
+    (∃ B BF, ScanTraceGap B BF input) → ExactSurfaceLanguage input → TraceWellFormed input → TokenGrammar tokens
+
+/-- Item 840: a leaf proved without the trace pays the restated leaf; the premise is dropped. -/
+lemma shapeAt_of_bare {k : Nat} (h : ShapeAtBare k) : ShapeAt k :=
+  fun input tokens e hs hp he _ => h input tokens e hs hp he
 
 /-- `trace` at every input. -/
 def TraceAll : Prop :=
@@ -157,7 +170,11 @@ lemma iffGap_of_leaves (hs : ∀ k, k < errorCtors → ScansAt k) (hpr : ShapePr
   shape hm hw tokens h := by
     cases hq : parseStream tokens with
     | ok docs => exact shapeAccepted_of_leaves hpr hbl input tokens docs h hq hm hw
-    | error e => exact hp _ (ctorIdx_lt e) input tokens e h hq rfl hm hw
+    | error e =>
+      cases hsc : scan input with
+      | error e' => simp [scanFiltered, hsc] at h
+      | ok raw =>
+        exact hp _ (ctorIdx_lt e) input tokens e h hq rfl (ht input raw hsc (.inr ⟨hm, hw⟩)) hm hw
 
 /-- Item 788: a constructor `scan` does not return has no case, so its `scans` leaf holds. -/
 lemma scansAt_of_unraised {k : Nat} (hk : ∀ e : ScanError, ScanRaised.Raised e → e.ctorIdx ≠ k) :
@@ -208,7 +225,7 @@ lemma shapeAt_26 : ShapeAt 26 := shapeAt_of_unraised (by intro e h; cases e <;> 
 lemma shapeAt_29 : ShapeAt 29 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 /-- `shape.31` paid (item 833): `duplicateAnchor` needs two adjacent anchors, which no scan has. -/
 lemma shapeAt_31 : ShapeAt 31 :=
-  fun input tokens _ hs hp he _ _ =>
+  shapeAt_of_bare fun input tokens _ hs hp he _ _ =>
     (DuplicateAnchorUnraised.unraised (L4YAML.Proofs.StreamShape.scanFiltered_PropsShaped input tokens hs) hp he).elim
 lemma shapeAt_33 : ShapeAt 33 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 lemma shapeAt_34 : ShapeAt 34 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
@@ -245,16 +262,34 @@ lemma refused_not_tokenGrammar {input : String} {tokens : Array (Positioned Yaml
     rw [hd] at hp
     exact nomatch hp
 
-/-- Item 832: the refusal under the scan's trace pays `ShapeAt k` once `trace` is paid.  The leaf
-stated with the trace as a premise costs `iffGap_of_leaves` nothing. -/
-lemma shapeAt_of_refusal {k : Nat} (ht : TraceAll)
-    (h : ∀ input tokens e, scanFiltered input = .ok tokens → parseStream tokens = .error e → e.ctorIdx = k →
-      (∃ B BF, ScanTraceGap B BF input) → ExactSurfaceLanguage input → TraceWellFormed input → False) :
-    ShapeAt k := by
+/-- Item 840: with `trace` paid the restated leaf gives the statement without the premise, so the
+two agree where `iffGap_of_leaves` uses them. -/
+lemma shapeAtBare_of_shapeAt {k : Nat} (ht : TraceAll) (h : ShapeAt k) : ShapeAtBare k := by
   intro input tokens e hs hp he hm hw
   cases hsc : scan input with
   | error e' => simp [scanFiltered, hsc] at hs
-  | ok raw => exact (h input tokens e hs hp he (ht input raw hsc (.inr ⟨hm, hw⟩)) hm hw).elim
+  | ok raw => exact h input tokens e hs hp he (ht input raw hsc (.inr ⟨hm, hw⟩)) hm hw
+
+/-- Items 832, 840: the restated leaf is the refusal under the scan's trace, "a member with well-formed
+traces is not refused with `k`" (`refused_not_tokenGrammar` for the converse). -/
+lemma shapeAt_iff_refusal {k : Nat} :
+    ShapeAt k ↔ ∀ input tokens e, scanFiltered input = .ok tokens → parseStream tokens = .error e →
+      e.ctorIdx = k → (∃ B BF, ScanTraceGap B BF input) → ExactSurfaceLanguage input →
+      TraceWellFormed input → False :=
+  ⟨fun h input tokens e hs hp he ht hm hw =>
+      refused_not_tokenGrammar hs hp ht hw (h input tokens e hs hp he ht hm hw),
+    fun h input tokens e hs hp he ht hm hw => (h input tokens e hs hp he ht hm hw).elim⟩
+
+/-- Item 832: the refusal under the scan's trace pays `ShapeAt k`. -/
+lemma shapeAt_of_refusal {k : Nat}
+    (h : ∀ input tokens e, scanFiltered input = .ok tokens → parseStream tokens = .error e → e.ctorIdx = k →
+      (∃ B BF, ScanTraceGap B BF input) → ExactSurfaceLanguage input → TraceWellFormed input → False) :
+    ShapeAt k := shapeAt_iff_refusal.2 h
+
+/-- Item 840: on a paid leaf the two statements agree, by the same term. -/
+example : ShapeAtBare 0 ∧ ShapeAt 0 :=
+  ⟨fun _ _ e _ hp he => absurd he (by have h := ParseRaised.raised hp; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl),
+    shapeAt_0⟩
 
 /-- `(leaf, the declaration whose type is the leaf's statement)`. -/
 def leafPayers : List (String × Name) :=
