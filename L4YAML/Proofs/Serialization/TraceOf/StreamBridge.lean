@@ -11357,12 +11357,13 @@ before the `:`, and the key's state on the wrong side of the key's column. -/
         ¬ (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent))
 
 /-- `ColonOwed`'s side on a pending `?` (item 822): right of the top level, a `?` pending on another
-line, and no key the `:` can read (saved at the `:`, none possible, or saved on the `?`'s line). -/
+line, and no key the `:` can read (saved at the `:` behind a started node, none possible, or saved
+on the `?`'s line).  A key saved at the `:` behind no node is §8.2.1's empty key (`emptyKeyNested`). -/
 @[expose] def ColonExplicitSide (s_prep : ScannerState) : Prop :=
   s_prep.currentIndent < (s_prep.col : Int) ∧
     ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line ∧
-      (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
-        s_prep.simpleKey.pos.line = l)
+      ((s_prep.simpleKey.pos.offset = s_prep.offset ∧ emptyKeyNested s_prep = false) ∨
+        s_prep.simpleKey.possible = false ∨ s_prep.simpleKey.pos.line = l)
 
 /-- `ColonOwed`'s side on a line start (item 827): right of the top level, the key not saved at the
 `:`, and the `:` first on a line at or behind the park's cursor. -/
@@ -11376,22 +11377,28 @@ possible. -/
   s_prep.currentIndent < (s_prep.col : Int) ∧ ColonOpenResidue sp_start sc s_prep ∧
     s_prep.simpleKey.possible = false
 
-/-- `ColonOwed`'s other sides (items 820, 822, 827, 829). -/
+/-- `ColonOwed`'s other sides (items 820, 822, 827, 829), and the `:` on §8.2.1's empty key under a
+`?` pending on another line (item 826: the scanner opens a level there; the frames' step is not proved). -/
 @[expose] def ColonOwedRest (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
   ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
       (StayResidue sp_start sc s_prep ':' ∨ ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks ∨
         levelsOf s_prep = FrameLevel.seq s_prep.col :: FrameLevel.map s_prep.col :: ks)) ∨
     (s_prep.currentIndent < (s_prep.col : Int) ∧ ColonOpenResidue sp_start sc s_prep ∧
-      s_prep.simpleKey.pos.offset = s_prep.offset)
+      s_prep.simpleKey.pos.offset = s_prep.offset) ∨
+    (s_prep.currentIndent < (s_prep.col : Int) ∧ (∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line) ∧
+      s_prep.simpleKey.pos.offset = s_prep.offset ∧ emptyKeyNested s_prep = true)
 
 lemma ColonOwed.split {sp_start : SurfPos} {sc s_prep : ScannerState} (h : ColonOwed sp_start sc s_prep) :
     ColonKeySide sp_start sc s_prep ∨ ColonExplicitSide s_prep ∨ ColonLineSide sc s_prep ∨
       ColonNoKeySide sp_start sc s_prep ∨ ColonOwedRest sp_start sc s_prep := by
-  rcases h with h | ⟨hr, ⟨h, h' | h'⟩ | h | h | h | h⟩
+  rcases h with h | ⟨hr, ⟨h, h' | h'⟩ | ⟨l, hl, hne, ho | hk⟩ | h | h | h⟩
   · exact .inr (.inr (.inr (.inr (.inl h))))
-  · exact .inr (.inr (.inr (.inr (.inr ⟨hr, h, h'⟩))))
+  · exact .inr (.inr (.inr (.inr (.inr (.inl ⟨hr, h, h'⟩)))))
   · exact .inr (.inr (.inr (.inl ⟨hr, h, h'⟩)))
-  · exact .inr (.inl ⟨hr, h⟩)
+  · cases hn : emptyKeyNested s_prep
+    · exact .inr (.inl ⟨hr, l, hl, hne, .inl ⟨ho, hn⟩⟩)
+    · exact .inr (.inr (.inr (.inr (.inr (.inr ⟨hr, ⟨l, hl, hne⟩, ho, hn⟩)))))
+  · exact .inr (.inl ⟨hr, l, hl, hne, .inr hk⟩)
   · exact .inl ⟨hr, .inl h⟩
   · exact .inl ⟨hr, .inr h⟩
   · exact .inr (.inr (.inl ⟨hr, h⟩))
@@ -11402,7 +11409,7 @@ lemma ColonKeySide.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
 
 lemma ColonExplicitSide.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
     (h : ColonExplicitSide s_prep) : ColonOwed sp_start sc s_prep :=
-  .inr ⟨h.1, .inr (.inl h.2)⟩
+  .inr ⟨h.1, .inr (.inl (h.2.imp fun _ h => ⟨h.1, h.2.1, h.2.2.imp_left And.left⟩))⟩
 
 lemma ColonLineSide.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
     (h : ColonLineSide sc s_prep) : ColonOwed sp_start sc s_prep :=
@@ -11414,9 +11421,10 @@ lemma ColonNoKeySide.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
 
 lemma ColonOwedRest.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
     (h : ColonOwedRest sp_start sc s_prep) : ColonOwed sp_start sc s_prep := by
-  rcases h with h | ⟨hr, h, h'⟩
+  rcases h with h | ⟨hr, h, h'⟩ | ⟨hr, ⟨l, hl, hne⟩, ho, -⟩
   · exact .inl h
   · exact .inr ⟨hr, .inl ⟨h, .inl h'⟩⟩
+  · exact .inr ⟨hr, .inr (.inl ⟨l, hl, hne, .inl ho⟩)⟩
 
 /-- Outside a flow, a preprocess that ends with the key flag up saved its key at the cursor. -/
 lemma preprocess_fresh_of_flag {sc s_prep : ScannerState} {c : Char}
@@ -11487,7 +11495,8 @@ lemma validate_explicit_refused {t : ScannerState} {l : Nat} (hp : t.simpleKey.p
 lemma colon_explicit_refused {s s' : ScannerState}
     (h : scanNextToken_dispatchBlockIndicators s ':' = .ok (some s')) (hnf : s.inFlow = false)
     (hr : s.currentIndent < (s.col : Int)) {l : Nat} (hek : s.explicitKeyLine = some l) (hl : l ≠ s.line)
-    (hk : s.simpleKey.pos.offset = s.offset ∨ s.simpleKey.possible = false ∨ s.simpleKey.pos.line = l) :
+    (hk : (s.simpleKey.pos.offset = s.offset ∧ emptyKeyNested s = false) ∨
+      s.simpleKey.possible = false ∨ s.simpleKey.pos.line = l) :
     False := by
   have hv := L4YAML.Proofs.EntryBoundaryLayout.scanValue_ok_validate_ok
     (L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue h)
@@ -11505,7 +11514,7 @@ lemma colon_explicit_refused {s s' : ScannerState}
       unfold scanValueClearKey
       rw [hek]
       rcases hk with hk | hk | hk
-      · simp [hpp, hk, hl']
+      · simp [hpp, hk.1, hk.2, hl']
       · rw [hpp] at hk; cases hk
       · simp only [hpp, hk, hl', hnf, Bool.true_and, beq_self_eq_true, Bool.not_false, Bool.and_true]
         split <;> simp
@@ -11586,8 +11595,11 @@ lemma colonWalk_of_step {sc s_prep s' : ScannerState} (b : ScanBundle sc) (h0 : 
     have hv := L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue hdd
     have hci : sd.currentIndent = s_prep.currentIndent := by simp [ScannerState.currentIndent, hin]
     have hck : (scanValueClearKey sd).simpleKey = (scanValueClearKey s_prep).simpleKey := by
+      have hen : emptyKeyNested sd = emptyKeyNested s_prep := by
+        unfold emptyKeyNested
+        rw [hci, hsk, hcl, htk, show sd.inFlow = s_prep.inFlow by rw [hfl, h_noflow]]
       unfold scanValueClearKey
-      rw [hek, hsk, hln, hof, show sd.inFlow = s_prep.inFlow by rw [hfl, h_noflow]]
+      rw [hek, hsk, hln, hof, hen, show sd.inFlow = s_prep.inFlow by rw [hfl, h_noflow]]
       repeat' split
       all_goals first | rfl | exact hsk
     have hkt : (scanValueClearKey sd).simpleKey.possible = true →

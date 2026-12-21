@@ -24579,14 +24579,14 @@ def refusals (rows : List String) : List (String × Nat) × Nat := Id.run do
 
 def count (l : List (String × Nat)) (k : String) : Nat := (l.lookup k).getD 0
 
-/-- G1: the words. 41,370 words, 34,760 refused by the scanner, 6,575 parsed (item 817: 7 end an
-indented root at a column-0 marker), 35 scanned with
+/-- G1: the words. 41,370 words, 34,758 refused by the scanner, 6,577 parsed (item 817: 7 end an
+indented root at a column-0 marker; item 826: 2 put a `:` on the empty key behind a `?`), 35 scanned with
 no shape: 9 a property then an alias (event list well formed), 26 one handle declared twice in
 one document (event list refused since the checker refuses a second `declareTag` of a handle), no
 other cell; two `%TAG` of distinct handles never land there. -/
 def g1 : Bool :=
   let (n, refused, cells, cls, others) := wordTally allWords
-  n == 41370 && refused == 34760 && cells == [6575, 0, 0, 0, 0, 0, 9, 26] &&
+  n == 41370 && refused == 34758 && cells == [6577, 0, 0, 0, 0, 0, 9, 26] &&
     count cls "propAlias" == 9 && count cls "dupTag" == 26 && cls.length == 2 && others.isEmpty
 
 /-- G2: the corpus's 165 refusals fall under 29 scanner errors; the reference lexer refuses 18 of them. -/
@@ -24595,10 +24595,11 @@ def g2 : Bool :=
   kinds.length == 29 && (kinds.map (·.2)).sum == 166 && ref == 18 &&
     count kinds "L4YAML.ScanError.undefinedAlias" == 20
 
-/-- G3: the words' 34,760 refusals fall under 18 scanner errors, 4,945 of them an undefined alias. -/
+/-- G3: the words' 34,758 refusals fall under 17 scanner errors (item 826: the two `misindentedExplicitValue`
+words scan and parse), 4,945 of them an undefined alias. -/
 def g3 : Bool :=
   let (kinds, ref) := refusals allWords
-  kinds.length == 18 && (kinds.map (·.2)).sum == 34760 && ref == 14012 &&
+  kinds.length == 17 && (kinds.map (·.2)).sum == 34758 && ref == 14012 &&
     count kinds "L4YAML.ScanError.undefinedAlias" == 4945
 
 /-- G4: the `%TAG` class by handle and document: (input, parses and has shape, class); the state
@@ -29094,8 +29095,8 @@ def g5 : Bool := corpus.all == 172 &&
 def g6 : Bool := corpus.dirk.1 == corpus.dirk.2 && corpus.dirk.1 == 552 &&
   corpus.markc.1 == corpus.markc.2 && 0 < corpus.markc.1 && corpus.rootAllowed == (114, 22)
 #guard g1 && g2 && g3 && g4 && g5 && g6
--- H4's hand-written row is refused by the scanner; H5's is accepted.
-#guard !(scan "?\n  - : a").toOption.isSome && (scan "? - : a").toOption.isSome
+-- H4's hand-written row and H5's are accepted (H4's refused until item 826: the `:` behind the `-` is an empty key).
+#guard (scan "?\n  - : a").toOption.isSome && (scan "? - : a").toOption.isSome
 
 /-- The preprocess result at a state, NAMED. -/
 def prepS (sc : ScannerState) : ScannerState :=
@@ -39337,9 +39338,9 @@ def tally (rows : List String) : Nat × Nat × Nat := Id.run do
   return (n, sh, bad)
 def heads : List String := ["a:\n- b\n", "?\n- a\n", "- a:\n  - b\n  ", "a:\n- ["]
 -- the corpus rows: 183 block `:` steps, 37 on `ColonShut`, none off `ColonWalk`; the generated strings:
--- 21601 steps, 1809 on `ColonShut`, none off `ColonWalk`
+-- 21608 steps (item 826: 7 more `:` behind an empty `?`), 1809 on `ColonShut`, none off `ColonWalk`
 #guard tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (183, 37, 0)
-#guard tally ((gen 4).flatMap fun w => heads.map (· ++ w)) == (21601, 1809, 0)
+#guard tally ((gen 4).flatMap fun w => heads.map (· ++ w)) == (21608, 1809, 0)
 /-- The lemma at a named state: the bundle is the scanner's own, so no side is checked. -/
 example {sc s_prep s' : ScannerState} (b : ScanBundle sc) (h0 : sc.flowLevel = 0)
     (hp : scanNextToken_preprocess sc = .ok (some (s_prep, ':'))) (hi : IndicatorStep s_prep s' ':') :
@@ -39440,13 +39441,14 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
 -- before item 739: 22 / 12 / 10 (`indicator ?: at its level behind a separator`) and 317 / 36 / 8 / 101;
 -- item 741 clears the `indicator -: no level of its kind at its column` rows (12 and 8);
 -- item 743 clears `colon: self-saved behind a separator` (12, 26, 1, 6): what is left stands behind a tab
-#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == (5437, [])
+-- item 826: `?⏎ :` scans and parses; its `:` on the empty key under the pending `?` is not the fold's yet
+#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == (5438, [("colon: self-saved behind a separator", 1)])
 #guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '\t'] ==
   (7658, [("content: property or alias", 317), ("content: under the floor or behind a tab", 101)])
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == (4185, [])
-#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == (6759, [])
+#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == (6760, [("colon: self-saved behind a separator", 1)])
 -- item 753: a fifth alphabet, the properties with no tab
-#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == (8606, [])
+#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == (8607, [("colon: self-saved behind a separator", 1)])
 #guard [":\n:", ":\n?", "a:\n? b", "a:\n: b", "?\n:\n: a", "- a:\n  : b", "a:\n:\n:"].all P287.clearB
 -- item 745: the `:` on an empty key and the `?` behind the sequence at its key's column; the compact
 -- `:` behind that sequence's `-`.  Still stopping: the `:` on a `:` park's line, a key under a `?` above
@@ -39632,11 +39634,12 @@ def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
 -- sequence level's column: none left; item 769 pays the property at an open level's column behind a
 -- real token: `content: property or alias` 15 / 94 → 0 / 24, the 24 two tags on two lines, `!⏎!`)
 -- item 775: the open on a slot is the fold's: `flow open: under the floor or behind a tab` 46 / 31 → none
-#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == []
+-- item 826: `?⏎ :` scans, and its `:` stops the walk (`ColonOwedRest`'s empty key under a pending `?`)
+#guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == [("colon: self-saved behind a separator", 1, 0)]
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == []
-#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == []
+#guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == [("colon: self-saved behind a separator", 1, 0)]
 -- item 837: a property behind a property of its own kind parks as the scanner's dangling node: 0 / 24 → none
-#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == []
+#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == [("colon: self-saved behind a separator", 1, 0)]
 /-- Item 803: the base closes of a key's open (`KeyOpenPath`: the walk's bit), by the open's landing:
 (on an implicit value's line with its key saved there, elsewhere) and, of each, those whose next
 `:` reads an inherited key the walk cannot refute. -/
@@ -52146,9 +52149,8 @@ def named := P792.named ++ ["- a", "? a\n: b", "{a: [b, {c: d}], e: f}", "&a b: 
   "[", "%YAML 1.2\n"]
 /-! The refutations left by item 808 (its premise takes the members shown for 0, 36 and 40 out of the language): each `native_decide` proves only that `scan` refuses the input with that constructor. -/
 /-! Item 823: `[a⏎:]` left the trace grammar (`KeyOneLine`), so its derivation and `not_scansAt_35` are gone; the scan still refuses it with 35 (`g1`), and `refuted` keeps 35 as stated by item 794. -/
-lemma not_scansAt_42 : ¬ P260.ScansAt 42 :=
-  P260.not_scansAt "?\n :" 42 (by native_decide) member_q.1 member_q.2
-def g1 : Bool := members.map scanIdx == [some 0, none, some 35, some 36, some 40, some 42]  -- item 817: ` -⏎---` scans
+/-! Item 826: `?⏎ :` scans (§8.2.1's empty key), so `not_scansAt_42` is gone; `refuted` keeps 42 as stated by item 794. -/
+def g1 : Bool := members.map scanIdx == [some 0, none, some 35, some 36, some 40, none]  -- items 817, 826: ` -⏎---`, `?⏎ :` scan
 def g2 : Bool := old660.map scanIdx == [some 1, some 10, some 36, some 37]
 def sets := [P780.dashInputs, P780.npInputs, P758.inputs, P776.hashInputs, P778.markInputs, P786.crInputs,
   P788.keyInputs, P788.flowInputs, named ++ members ++ old660]
@@ -52691,6 +52693,24 @@ example : KeyOneLine ⟨[':'], 1⟩ ⟨[':'], 1⟩ ∧ KeyOneLine ⟨['a', ':'],
     KeyOneLine ⟨['a', ':', '\n'], 1⟩ ⟨[':', '\n'], 2⟩ := by
   unfold KeyOneLine; decide
 end P823
+/-! Item 826: behind a `?` with no key content yet, a `:` right of the indentation opens a nested block
+mapping on the empty key (§8.2.1 [185], [193]); legacy and indexed. -/
+namespace P826
+/-- no node started behind the `?`: the `?` alone, behind a comment, a blank line, CRLF, properties, a `-`,
+a nested key's `:`; under a `-`, under a key; a second entry of the nested mapping; the `?`'s own value -/
+def accepted : List String :=
+  ["?\n :", "?\n : a", "?\n :\n: b", "? &a\n :", "? !t\n  : a", "? &a !t\n :", "?\n- :", "?\n a:\n  :",
+   "- ?\n  :", "?\r\n :", "?\n  :\n  : b", "? # c\n :", "?\n\n :", "x:\n ?\n  : a", "?\n : a\n : b",
+   "?\n:", "? a\n: b", "[?\n :]", "{?\n : a}"]
+/-- (input, constructor): a node started behind the `?` (a scalar, a flow collection, an alias, a `-`'s
+entry); a `:` left of the nested mapping; a tab -/
+def refused : List (String × Nat) :=
+  [("? a\n : b", 36), ("?\n a\n : b", 36), ("? [a]\n : c", 36), ("? \"a\"\n : b", 36), ("- ? a\n   : b", 36),
+   ("? - a\n  : b", 30), ("? -\n  : b", 30), ("?\n  :\n : b", 30), ("? *a\n : b", 41), ("?\n\t:", 0)]
+example : accepted.all (fun i => P794.scanIdx i == none && P817.docs i == some 1 && P817.docsIx i == some 1) = true := by
+  native_decide
+example : refused.all (fun (i, k) => P794.scanIdx i == some k && P817.docsIx i == none) = true := by native_decide
+end P826
 /-! Item 828: the forward invariant of the `scans` leaves, as a scheme with its reduction PROVED and one
 candidate instance STATED and tested, not proved.  No leaf is paid: no `F` is shown to satisfy `FwdGap`. -/
 namespace P828
@@ -52784,7 +52804,8 @@ structure Fwd (i : String) (s : ScannerState) : Prop where
     (1 ≤ s.flowLevel → FlowInv ⟨i.toList, 0⟩ s ∨ FlowKeyOnly ⟨i.toList, 0⟩ s)
   ahead : ∃ ev, TraceOf i ev ∧ (goOut s.tokens.toList []).1 <+: ev
 
-/-- the constructors with a member `scan` refuses, proved in Lean (`P794.not_scansAt_42`; 35 until item 823) -/
+/-- the constructors item 828 found a member `scan` refuses for (35 until item 823, 42 until item 826: no
+refused member is known for either since) -/
 def refuted : List Nat := [6, 19, 23, 35, 42]
 
 /-- What the candidate is meant to be, not proved: a gap for every constructor outside `refuted`. -/
@@ -52813,11 +52834,6 @@ lemma fwd_seed (i : String) (hm : Member i) : Fwd i (P711.seed i) where
   ahead := by
     obtain ⟨ev, h⟩ := hm.1
     exact ⟨ev, h, by rw [seed_eq, seed_events]; exact List.nil_prefix⟩
-
-/-- The scheme does not pay a refuted leaf: a gap whose `K` holds at 42 does not exist.  (Item 823 took the
-member refused with 35 out of the language, so `no_gap_35` is gone; `refuted` keeps 35, not refuted any more.) -/
-lemma no_gap_42 {F : String → ScannerState → Prop} {K : Nat → Prop} (hk : K 42) : ¬ FwdGap F K :=
-  fun g => P794.not_scansAt_42 (scansAt_of_gap g hk (by decide))
 
 /-! The sweep's new members (`lake exe scansweep`), each confirmed here: the grammar's nb-double-char
 takes every non-break character and every 8-digit escape, so `scan` refuses a member with 23 and with 6. -/
