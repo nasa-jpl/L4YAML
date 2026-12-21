@@ -300,10 +300,6 @@ lemma col0_or_lineStop {P : Char → Prop} {s' : ScannerState} {sp : SurfPos}
     sp.col = 0 ∨ LineStop P sp.chars :=
   h.imp (fun h0 => hcorr.col_eq.trans h0) (fun hr => hr.to_surface hcorr)
 
-lemma col0_or_lineNoOpen {s' : ScannerState} {sp : SurfPos}
-    (h : s'.col = 0 ∨ RestNoOpen s') (hcorr : ScannerSurfCorr s' sp) :
-    sp.col = 0 ∨ LineNoOpen sp.chars := col0_or_lineStop h hcorr
-
 /-- Token emission and record updates leave the cursor alone. -/
 lemma RestStop.congr {P : Char → Prop} {s s' : ScannerState}
     (hi : s'.input = s.input) (ho : s'.offset = s.offset)
@@ -595,13 +591,6 @@ lemma restNoOpen_of_validateTrailingContent {s : ScannerState} {k : Nat}
     RestNoOpen s :=
   (restNodeTail_of_validateTrailingContent hend hok).mono (fun _ => NodeStop.toNoOpenHead ∘ NodeTail.toNodeStop)
 
-lemma restNoOpen_of_validateFlowClose {s : ScannerState}
-    (hend : s.inputEnd = s.input.utf8ByteSize)
-    (hfl : s.flowLevel = 0)
-    (hok : validateFlowClose s = .ok ()) :
-    RestNoOpen s :=
-  (restNodeTail_of_validateFlowClose hend hfl hok).mono (fun _ => NodeStop.toNoOpenHead ∘ NodeTail.toNodeStop)
-
 lemma restNoOpen_of_validateAliasClose {s : ScannerState}
     (hend : s.inputEnd = s.input.utf8ByteSize)
     (hflow : s.inFlow = false)
@@ -742,13 +731,6 @@ lemma scanDocumentEnd_restTailSuffix {s s' : ScannerState}
           Bool.or_eq_true, beq_iff_eq] at hbr
         rintro (rfl | rfl) <;> simp_all
       · cases hok
-
-/-- [204] read at item 10's strength: one `mono`, at the consumer. -/
-lemma scanDocumentEnd_restNoOpen {s s' : ScannerState}
-    (hend' : s'.inputEnd = s'.input.utf8ByteSize)
-    (hok : scanDocumentEnd s = .ok s') :
-    RestNoOpen s' :=
-  (scanDocumentEnd_restTailSuffix hend' hok).mono (fun _ => TailSuffix.toNoOpenHead)
 
 
 /-! ## §6 Offset/inputEnd walk facts for the two scalar loops -/
@@ -2904,16 +2886,6 @@ lemma dispatchContent_blockScalar_restOffLine {s s' : ScannerState} {c : Char}
   · exact scanBlockScalar_restOffLine hend' (peel_blockScalarGuard hok)
   · rename_i heq
     rcases hbs with rfl | rfl <;> simp at heq
-
-/-- Item 10's dispatch-level conclusion, one `mono` below §9's own. -/
-lemma dispatchContent_restNoOpen {s s' : ScannerState} {c : Char}
-    (hflow : s.inFlow = false)
-    (hna : c ≠ '&') (hnt : c ≠ '!')
-    (hend' : s'.inputEnd = s'.input.utf8ByteSize)
-    (hok : scanNextToken_dispatchContent s c = .ok s') :
-    s'.col = 0 ∨ RestNoOpen s' :=
-  (dispatchContent_restNodeStop hflow hna hnt hend' hok).imp id
-    (RestStop.mono (fun _ => NodeStop.toNoOpenHead))
 
 /-- A character outside `[204]`/§7.5's stop families, except the `:` — the
     component form `dispatchContent_ok_charFacts` supplies branchwise. -/
