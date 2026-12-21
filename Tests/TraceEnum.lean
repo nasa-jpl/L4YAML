@@ -355,8 +355,8 @@ mutual
           if topTab n s s₂ then
             ((['|', '>'].flatMap fun i =>
               let ends := sBlockScalar i n s₂
-              ends.filter fun s' => ends.any fun p =>
-                stopAt p && (sSLComments p).contains s').map (·, e))
+              ends.filter fun s' => (blockScalarStop n s₂).any fun p =>
+                ends.contains p && (sSLComments p).contains s').map (·, e))
           else []
     let pre := topt (tseq (lift (sSeparate n c)) (tProperties n c)) s
     let coll := bindT pre fun s₁ =>
