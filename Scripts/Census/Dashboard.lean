@@ -428,13 +428,13 @@ def roster : List Target := [
   { census := "OpenerFallbackReach", pin := "expectedSummary", field := "open", goal := .zero, move := .shrinkOnly,
     serves := "the five openers' `_ ∨ True` optional contexts (`h_res_land`, `h_sfx_land`, `h_nodoc_land`, `h_mk_land`, `h_pr_land`, …)", moves := "Row 19's step (3) explicit-only narrowing (item 494's 13 sites) and R12's (2b) fixpoint; each context made plain at its producers", basis := "items 375 / 494" },
   -- 7.7's biconditional, stated from its gap.  The legs are the leaves grouped and `refuted` is a sub-count of the
-  -- open leaves: both are components, so the totals add the 97 leaves once (review of PR #648).
+  -- open leaves: both are components, so the totals add the 96 leaves once (review of PR #648).
   { census := "IffGapCensus", pin := "expectedSummary", field := "open", goal := .zero, move := .shrinkOnly, component := true,
     serves := "7.7 `parse_iff_grammar`: the fields of `IffGap` no declaration proves for every input (`trace` is one: a single `B`, `BF` for all of `ScanTraceGap`)",
-    moves := "prove a field for every input and name the lemma in the census's `payers`; `trace` is the lane in progress (`flowOpen`, the implicit-key open, `block`) (item 566 NEXT), `scans` / `shape` were priced at item 564, `verdict` is new",
+    moves := "prove a field for every input and name the lemma in the census's `payers`; `trace` is the lane in progress (`flowOpen`, the implicit-key open, `block`) (item 566 NEXT), `scans` / `shape` were priced at item 564; `verdict` left the structure at item 813 (`verdict_of_trace`)",
     basis := "item 569" },
   { census := "IffGapCensus", pin := "expectedLeaves", field := "open", goal := .zero, move := .shrinkOnly,
-    serves := "7.7 `parse_iff_grammar`: the leaves of `IffGap` no declaration states and proves (`scans.k` and `shape.k` per constructor of `ScanError`, `shape.accepted`, `trace`, `verdict`; `iffGap_of_leaves` closes the list)",
+    serves := "7.7 `parse_iff_grammar`: the leaves of `IffGap` no declaration states and proves (`scans.k` and `shape.k` per constructor of `ScanError`, `shape.accepted`, `trace`; `iffGap_of_leaves` closes the list)",
     moves := "prove a leaf for every input and name the lemma in `leafPayers` (the guard checks its type is the leaf); the constructors the scanner or the parser never returns are the short ones",
     basis := "item 787" },
   { census := "IffGapCensus", pin := "expectedLeaves", field := "refuted", goal := .zero, move := .shrinkOnly, component := true,
@@ -535,12 +535,12 @@ def headline (pins : Array Pin) : Array String :=
     let fs := pinFields p.literal
     let get (k : String) : String := ((fs.find? (·.1 == k)).map (·.2)).getD "?"
     let refuted := get "refuted"
-    let legs := ", ".intercalate (["scans", "shape", "trace", "verdict"].map fun g => s!"`{g}` {get g}")
+    let legs := ", ".intercalate (["scans", "shape", "trace"].map fun g => s!"`{g}` {get g}")
     let stated := if refuted == "0" then "" else s!"; {refuted} refuted, so the statement is false as it stands"
     #[s!"7.7 `parse_iff_grammar`: {get "paid"} of {get "leaves"} leaves paid, {get "open"} open{stated} ({legs})"]
 
-#guard headline #[{ census := "IffGapCensus", name := "expectedLeaves", literal := "leaves=5 paid=2 open=3 refuted=1 scans=1/2 shape=1/1 trace=0/1 verdict=0/1" }]
-  == #["7.7 `parse_iff_grammar`: 2 of 5 leaves paid, 3 open; 1 refuted, so the statement is false as it stands (`scans` 1/2, `shape` 1/1, `trace` 0/1, `verdict` 0/1)"]
+#guard headline #[{ census := "IffGapCensus", name := "expectedLeaves", literal := "leaves=5 paid=2 open=3 refuted=1 scans=1/2 shape=1/1 trace=0/1" }]
+  == #["7.7 `parse_iff_grammar`: 2 of 5 leaves paid, 3 open; 1 refuted, so the statement is false as it stands (`scans` 1/2, `shape` 1/1, `trace` 0/1)"]
 #guard headline #[] == #[]
 
 /-- `(now, goal)` of a target against its pin's fields; `none` when the pin or the field is missing

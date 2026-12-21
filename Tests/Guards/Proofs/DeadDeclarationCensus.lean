@@ -462,8 +462,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Truncate's two `mutual` families (`…_cut`, `…_ls`) that only siblings call, +1
 -- `traceOf_det` (no library caller until `verdict` spends it), −7 `…_suffix` siblings and
 -- −1 `traceOf_unique`, now called.  Awaits the owner's approval.
+-- 2026-12-20 (item 813): A-orphan 140 → 139: `traceOf_det` is called by `verdict_of_trace`.  Population
+-- unchanged: the projection `IffGap.verdict` left, `verdict_of_trace` came.
 def expectedDeadCensus : String :=
-  "population=15748 thm=11510 def=2803 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7376 thm=5367 A-campaign=2526 A-orphan=140 C-api=1244 D-test-only=538 B-roster=3068 thm=2808 cluster-roots=1448"
+  "population=15748 thm=11510 def=2803 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7376 thm=5367 A-campaign=2526 A-orphan=139 C-api=1244 D-test-only=538 B-roster=3068 thm=2808 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

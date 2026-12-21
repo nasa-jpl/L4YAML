@@ -17,7 +17,7 @@ public import L4YAML.Proofs.Coupling.TabIndentBridge
 that crosses no break, and the reading of `[206]` as `Grammar.isCForbiddenPrefix`.  No grammar
 statement uses the predicate yet.
 
-Capstone: 7.7 (`parse_iff_grammar`, `IffGap.verdict`), through item 572's NEXT.
+Capstone: 7.7 (`parse_iff_grammar`, `verdict_of_trace`), through item 572's NEXT.
 -/
 
 @[expose] public section
