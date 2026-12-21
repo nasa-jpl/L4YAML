@@ -442,12 +442,16 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- population +24 (thm +19, def +2), unreached +24, A-campaign +24; A-orphan unchanged.
 -- 2026-12-20 (item 804): the flow node's end in front of a key's `:` in UniqueBlock (19 lemmas net, 2 defs):
 -- population, unreached, A-campaign +21 each; A-orphan unchanged.
+-- 2026-12-20 (item 806): `flowKeyOpen_of_props`, `flowKeyOn_of_propKey`, `ScanReach` and the scan's order
+-- (`ScanPrefix.reach`, `.pred_unique`, `.seed_no_pred`), `PropOpenOwed`, `KeyOpenResidue`, `PropStepClear`,
+-- `KeyOpenOwed`, `keyOpenOwed_of_residue` (StreamBridge): population +15 (thm +8, def +4), unreached +15,
+-- A-campaign +15; A-orphan unchanged.
 -- 2026-12-20 (item 807): the joint block induction in UniqueBlock (`blockAllDet` and its step lemmas):
 -- population, unreached, A-campaign +193 each (thm +164, def +29).  A-orphan 88 → 111: 23 members of three
 -- `mutual` blocks (`end…`, `t…_suffix`, `t…_cle`) that only their siblings call; the census does not count
 -- a sibling's call inside a `mutual` block as a reference.
 def expectedDeadCensus : String :=
-  "population=15380 thm=11181 def=2779 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7008 thm=5038 A-campaign=2158 A-orphan=111 C-api=1244 D-test-only=538 B-roster=3068 thm=2808 cluster-roots=1448"
+  "population=15395 thm=11189 def=2783 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7023 thm=5046 A-campaign=2173 A-orphan=111 C-api=1244 D-test-only=538 B-roster=3068 thm=2808 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
