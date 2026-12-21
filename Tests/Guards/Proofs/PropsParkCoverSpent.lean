@@ -165,6 +165,7 @@ example {sc s_prep : ScannerState} {c : Char} {sp_scan : SurfPos}
 -- And the same payment composed into the context the props arm builds.
 example {sc s_prep : ScannerState} {c : Char}
     {sp_start sp_scan sp_mid sp_prep : SurfPos} {n lo : Nat} {ks : List FrameLevel}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (hcol_mid : sp_mid.col = 0)
     (h_ws : GStar SSWhite sp_mid sp_prep)
     (h_ssl : SSLComments sp_scan sp_mid)
@@ -182,7 +183,7 @@ example {sc s_prep : ScannerState} {c : Char}
     -- Item 374: the sentinel base, for the sequence-top face the declined resume now carries.
     (h_base : SentinelBase sc) :
     ResumeKeyCtx dF s_prep sp_start sp_prep :=
-  resumectx_of_landing (h_base := h_base) hcol_mid h_ws h_ssl h_preprocess hcorr_prep
+  resumectx_of_landing (h_base := h_base) (h_nb := h_nb) hcol_mid h_ws h_ssl h_preprocess hcorr_prep
     (Or.inl ⟨ks, Or.inl ⟨lo, n, h_fl, h_cv⟩, fS⟩) (Or.inr h_alt) h_pay
     -- Item 168: the sequence face punts; this guard is about the COVER.
     (Or.inr trivial)

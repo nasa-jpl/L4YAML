@@ -13308,8 +13308,12 @@ lemma slotStand_of_nodeLast {input : String} {sc s_prep s' : ScannerState} {c : 
     cases h_op : s_prep.indents.any fun e => e.column == (s_prep.col : Int) with
     | true => rfl
     | false =>
-      exact (L4YAML.Proofs.StreamAccum.bareDocument_refutes_landing h_bare h_pre h_nf h_ska h_base
-        h_op h_ct).elim
+      exact (L4YAML.Proofs.StreamAccum.bareDocument_refutes_landing
+        (h_nb := fun hb => by
+          rw [not_boundary_of_peek (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre)
+            (by rcases h_c with rfl | rfl <;> decide) (by rcases h_c with rfl | rfl <;> decide)] at hb
+          exact Bool.noConfusion hb.2)
+        h_bare h_pre h_nf h_ska h_base h_op h_ct).elim
   · obtain ⟨i, hi, hp⟩ := preprocess_realPrev h_rl.prev h_pre
     left
     unfold propsRunStart

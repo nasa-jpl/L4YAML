@@ -472,7 +472,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-20 (item 813): A-orphan 140 → 139: `traceOf_det` is called by `verdict_of_trace`.  Population
 -- unchanged: the projection `IffGap.verdict` left, `verdict_of_trace` came.
 def expectedDeadCensus : String :=
-  "population=15759 thm=11520 def=2804 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7387 thm=5377 A-campaign=2537 A-orphan=139 C-api=1244 D-test-only=543 B-roster=3063 thm=2804 cluster-roots=1444"
+  "population=15765 thm=11526 def=2804 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7390 thm=5380 A-campaign=2539 A-orphan=139 C-api=1244 D-test-only=545 B-roster=3062 thm=2803 cluster-roots=1443"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

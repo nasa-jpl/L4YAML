@@ -292,6 +292,7 @@ example : ¬ (∀ (lo n w : Nat) (ks : List FrameLevel), Floor lo n ks → w < n
 /-- The lemma that WOULD settle it, at its type — and its three premises, of
     which the park's `SentinelBase` is the only one the branch holds today. -/
 example {sc s_prep : ScannerState} {c : Char} {lo : Nat} {ks : List FrameLevel}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_pop : s_prep.indents ≠ sc.indents)
     (h_base : SentinelBase sc)
@@ -300,7 +301,7 @@ example {sc s_prep : ScannerState} {c : Char} {lo : Nat} {ks : List FrameLevel}
     FrameLevel.map s_prep.col ∈ ks ∨
       ∃ e, s_prep.indents.back? = some e ∧ e.isSequence = true ∧
         e.column = (s_prep.col : Int) :=
-  preprocess_landing_mem_or_seq hok h_pop h_base h_floor h_cov
+  preprocess_landing_mem_or_seq (h_nb := h_nb) hok h_pop h_base h_floor h_cov
 
 /-! ## §6  The price, and what still does not pay
 

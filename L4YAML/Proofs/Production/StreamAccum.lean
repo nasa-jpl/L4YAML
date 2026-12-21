@@ -9117,12 +9117,12 @@ lemma bareNodeRoute_or_refused {sc s_prep : ScannerState} {c : Char}
     (h_stream : SLYamlStream sp_start sp_anchor)
     (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
-    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_noflow : s_prep.inFlow = false)
     (h_ska : s_prep.simpleKeyAllowed = true)
     (h_base : IndentStackBase.SentinelBase sc)
     (h_tail : CompletedTail sc ∨ True)
-    (hF : ∀ e, dF e → SForbiddenFree sp_anchor e) :
+    (hF : ∀ e, dF e → SForbiddenFree sp_anchor e)
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true)) :
     ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m →
       DocStream dF sp_start sp_m := by
   cases h_op : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) with
@@ -12807,7 +12807,6 @@ lemma flowKeyRoute_of_root {m : Nat} {g : Option ScannerState} {sp_start sp_scan
     -- line start; the landing arm has the walk's re-arm, and the no-break arm
     -- IS the park at column 0, where `h_park`'s other disjunct is refuted by
     -- arithmetic.  So the key's column is the entry index either way.
-    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_noflow : s_prep.inFlow = false)
     (h_park : sc.simpleKeyAllowed = true ∨ 0 < sp_scan.col)
     -- **Item 157: the park's close, with its FACE.**  Both arms below pay the
@@ -12875,7 +12874,8 @@ lemma flowKeyRoute_of_root {m : Nat} {g : Option ScannerState} {sp_start sp_scan
     -- (read at the empty tail), exactly as `h_mapF`'s are their stream twins.
     (h_mapFV : (∀ nv ∈ RegisterWitness.markedCols sc, ∃ (ks : List FrameLevel),
       ∀ sp_m : SurfPos, SSLComments sp_g sp_m →
-      KeyFrames (ExplValueLine dF sp_start nv) ks sp_m) ∨ PackAlt sc) :
+      KeyFrames (ExplValueLine dF sp_start nv) ks sp_m) ∨ PackAlt sc)
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true)) :
     (∃ (k : Nat) (sp_key : SurfPos),
       (∀ sp_v, SBlockMapEntry k sp_key sp_v → DocStream dF sp_start sp_v) ∧
       (∀ sp_end, SFlowContent m .flowOut sp_prep sp_end →
@@ -17807,7 +17807,6 @@ lemma bareNodeRoute_or_refused_content {sc s_prep s' : ScannerState} {c : Char}
     (h_stream : SLYamlStream sp_start sp_anchor)
     (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
-    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_noflow : s_prep.inFlow = false)
     (h_ska : s_prep.simpleKeyAllowed = true)
     (h_base : IndentStackBase.SentinelBase sc)
@@ -17818,7 +17817,8 @@ lemma bareNodeRoute_or_refused_content {sc s_prep s' : ScannerState} {c : Char}
         else s_prep) c = .ok s')
     (h_flow' : s'.inFlow = false)
     (h_gate : ContentRouteGate s' c)
-    (hF : ∀ e, dF e → SForbiddenFree sp_anchor e) :
+    (hF : ∀ e, dF e → SForbiddenFree sp_anchor e)
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true)) :
     ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m →
       DocStream dF sp_start sp_m := by
   cases h_op : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) with
@@ -35053,7 +35053,6 @@ lemma resumectx_of_landing {sc s_prep : ScannerState} {c : Char}
     (h_ws : GStar SSWhite sp_mid sp_prep)
     (h_ssl : SSLComments sp_scan sp_mid)
     (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
-    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
     (h_base : IndentStackBase.SentinelBase sc)
     (h_fS : (∃ ks : List FrameLevel,
@@ -35082,7 +35081,8 @@ lemma resumectx_of_landing {sc s_prep : ScannerState} {c : Char}
     (h_fQ : (∃ (ke kk : Nat) (ksq : List FrameLevel), (∀ fr ∈ ksq, fr.width ≤ kk) ∧
         ∀ sp_m : SurfPos, SSLComments sp_scan sp_m →
         ∀ sp_e : SurfPos, SCompactMapTail kk sp_m sp_e →
-        ResumeFrames (SeqEntryTail dF sp_start ke) ksq sp_e) ∨ True) :
+        ResumeFrames (SeqEntryTail dF sp_start ke) ksq sp_e) ∨ True)
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true)) :
     ResumeKeyCtx dF s_prep sp_start sp_prep := by
   cases preprocess_some_savedKey_shape h_preprocess with
   | inr _ => exact Or.inr trivial
