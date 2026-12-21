@@ -287,6 +287,7 @@ import Tests.Guards.Proofs.TraceOfFlowAmbiguity
 import Tests.Guards.Proofs.FrameSource
 import Tests.Guards.Proofs.TraceOfBlockAmbiguity
 import Tests.Guards.Proofs.TraceOfStreamUnique
+import Tests.Guards.Proofs.TraceOfDocUnique
 import Tests.Guards.Proofs.TraceOfForbiddenAmbiguity
 import Tests.Guards.Proofs.TokenEventExtractors
 import Tests.Guards.Proofs.TagDirectiveRepair
