@@ -193,6 +193,7 @@ fresh derivation of it — because the frames are stated over the park's own
 
 example {sc s_prep : ScannerState} {c : Char}
     {sp_start sp_scan sp_mid sp_prep : SurfPos}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (hcol_mid : sp_mid.col = 0)
     (h_ws : GStar SSWhite sp_mid sp_prep)
     (h_ssl : SSLComments sp_scan sp_mid)
@@ -218,7 +219,7 @@ example {sc s_prep : ScannerState} {c : Char}
     -- Item 374: the sentinel base, for the sequence-top face the declined resume now carries.
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc) :
     ResumeKeyCtx dF s_prep sp_start sp_prep :=
-  resumectx_of_landing (h_base := h_base) hcol_mid h_ws h_ssl h_preprocess hcorr_prep h_fS h_fV h_pay
+  resumectx_of_landing (h_base := h_base) (h_nb := h_nb) hcol_mid h_ws h_ssl h_preprocess hcorr_prep h_fS h_fV h_pay
     -- Item 168: this guard is about the two FRAMED lanes; the sequence face punts.
     (Or.inr trivial)
 

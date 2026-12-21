@@ -278,6 +278,7 @@ example {sc s_prep : ScannerState} {sp_scan sp_prep : SurfPos} {c : Char}
 
 /-- …which is all `main` needs to assemble item 142's bundle. -/
 example {sc s_prep : ScannerState} {c : Char}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_noflow : s_prep.inFlow = false)
@@ -285,7 +286,7 @@ example {sc s_prep : ScannerState} {c : Char}
     (h_tail : CompletedTail sc)
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc) :
     BareLandingFacts sc s_prep c :=
-  ⟨h_bare, h_pre, h_noflow, h_ska, h_tail, h_base⟩
+  ⟨h_bare, h_pre, h_noflow, h_ska, h_tail, h_base, h_nb⟩
 
 /-! ## §5  The key side
 

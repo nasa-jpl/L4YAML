@@ -602,7 +602,9 @@ def scanNextToken_preprocess (s : ScannerState) :
     let s := unwindIndents s s.col
     { s with needIndentCheck := false }
   else s
-  if s.indents.size < savedIndentSize && (s.col : Int) > s.currentIndent then
+  -- §9.1.2: a column-0 document marker ends the document at any indentation (` -⏎---`).
+  if s.indents.size < savedIndentSize && (s.col : Int) > s.currentIndent
+      && !atDocumentBoundary s then
     return ← .error (.trailingContent s.line s.col)
   let s := saveSimpleKey s
   let s := closeStaleExplicitKey s

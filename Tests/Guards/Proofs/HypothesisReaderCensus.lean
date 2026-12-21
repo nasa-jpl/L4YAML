@@ -673,7 +673,7 @@ def expectedModuleTally : String :=
   -- 2026-12-13 (item 647): constants +22, decls +18, FIELD +2, READ +45, RELAY +76, RETURN +5 — the `[206]` premise in this module: `DocStream`,
   -- `PendingNode` beside `PendingNodeF`, `PendingNodeF.mono`, `FlowStackK.withArm` and the transport binders (`h_dfb`, `h_fs'`) relayed down the routes; not itemized.
   -- 2026-12-14 (item 655): constants +8, decls +7, READ +3, RELAY +18 — `ValueTail.walk_ext`, `preprocess_walk`, `content_walk`, `any_subset`, `content_step`, `content_step_back`, `dash_open` and one generated matcher; the relays are their step hypotheses and `h_noSeq'`.
-  "constants=1823 decls=1453 eta=616 FIELD=180 READ=1494 RELAY=3124 RETURN=66 \
+  "constants=1829 decls=1459 eta=616 FIELD=181 READ=1499 RELAY=3145 RETURN=66 \
 UNUSED=27"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.
