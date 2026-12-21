@@ -64507,3 +64507,31 @@ For (a): every state behind a node's last token at depth 0 (four alphabets, up t
 **Gates.**  `lake build` exit 0, 2727 jobs.  `TraceSidesCensus.expectedSides` `sides=20 paid=12 open=8` (`colonLine` joins; payer `colonLine_all`).  No directed pin moved.  Population pins: the dead census +7 (thm +5, def +2; unreached and A-campaign +7; the roster stands); `DispatchPrice` stepHolders +2, the preprocess row +2 (`ParkGapWidth` the same row), both `preprocess_fresh_of_flag` and `lineStart_fresh`.  `declaredGaps` gains 823 to 826 (other lanes').  Axioms of `sideColonLine`, `lineStart_fresh`, `preprocess_fresh_of_flag`, `ColonOwed.split`, `ColonLineSide.owed`, `ColonOwedRest.owed`, `framesColonGap_of_sides`: the standard three and per-call-site `native_decide` axioms; no `sorryAx`.  `adversarialinstantiation` 65685 / 65685; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `run-all-tests`, `check-hygiene` (against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.
 
 **NEXT —** (a) `ColonOpenResidue ∧ (key at the `:` ∨ none possible)` right of the top level.  First the side "none possible": state `flag ∨ live` (`simpleKeyAllowed = true ∨ simpleKey.possible = true`) as a fact of every depth-0 state of a scan, instantiate it over the walk (item 822 read it true up to 5 characters, a block scalar's state being flag-up), and prove it along `ScanPrefix`: the seed has the flag up, `content_live0` carries it across a content step, an indicator step raises the flag, and a base close restores the key the base open stacked (`flowKeyBase_step`), which `preprocess_possible_of_live0` made possible.  With it `preprocess_possible_of_live0` refutes "none possible" at every `:`.  Then read what `ColonOpenResidue` says when the key is saved at the `:` (`OpenFinished`, or a white run from a park that is no `-` / `?` park on the park's line) against the tokens that can stand behind such a `:` (`: a`, `- : a`, `a:⏎  : b`), and cut by its two disjuncts.
+
+### Item 828 (2026-12-21)
+
+**`SideColonRest` SPLIT a fourth time by `ColonOwed`'s sides, its side on no key PAID for every input (`ColonNoKeySide`, `KeyLive`, `keyLive_of_prefix`, `sideColonNoKey`): every block `:` step has a key possible.  `trace` (`TraceAll`): `TraceSidesCensus.expectedSides` 12 of 20 → 13 of 21 paid.**
+
+**The mandate.**  Item 827's NEXT: "First the side "none possible": state `flag ∨ live` (`simpleKeyAllowed = true ∨ simpleKey.possible = true`) as a fact of every depth-0 state of a scan, instantiate it over the walk …, and prove it along `ScanPrefix` … With it `preprocess_possible_of_live0` refutes "none possible" at every `:`."  Followed; the cut of `ColonOpenResidue` with the key at the `:` is the NEXT.
+
+**The reading (before any proof).**  `KeyLive` at the seed and behind every step, over every string up to 6 characters of four alphabets (`a : - ␠ ⏎ " [ ] ? |`; `a : ␠ ⏎ ? ' & * # !`; `a : ␠ ⏎ ? ⇥ - . % >`; `a : ␠ ⏎ { } , [ ] ?`), 1111111 strings each: no state fails it.
+
+**Predictions.**  P1: the statement needs a second half inside a flow collection, or the base close cannot restore a possible key.  P2: the step needs `ScanBundle` only for the key stack's size (`LiveKeyTop`).  P3: a flow indicator at depth 0 that stays at depth 0 needs its own lemma.  P4: no directed pin moves.
+
+**What is built (library, `StreamBridge.lean`).**
+
+- `KeyLive s`: at depth 0 a key is allowed or possible; at depth ≥ 1 the key stack's bottom is possible.
+- `KeyLive.step`, by the depths before and after.  0 → 0 by `step_kind`: a directive keeps the preprocess's possible key (`scanDirective_preserves_simpleKey`), a marker and `-` / `?` / `:` raise the flag, content is `content_live0`.  0 → ≥ 1: the open stacks the preprocess's key (`scanNextToken_keyStack`), possible by `preprocess_possible_of_live0`.  ≥ 1 → ≥ 1: push, pop and keep leave the bottom.  ≥ 1 → 0: the pop empties the stack into the live key.
+- `scanSeed_keyLive`, `keyLive_of_prefix`.
+- `ColonNoKeySide` (right of the top level, `ColonOpenResidue`, none possible); `ColonOwedRest`'s right side is now `ColonOpenResidue` with the key saved at the `:`; `ColonOwed.split` is five-way; `ColonNoKeySide.owed`.
+- `SideColonNoKey` joins `TraceSides`; `sideColonNoKey` is `preprocess_possible_of_live0` off `keyLive_of_prefix`.
+
+**What `SideColonRest` owes.**  Right of the top level: `ColonOpenResidue` with the key saved at the `:`.  At or left of it: `StayResidue`, or no mapping level at the `:`'s column, off item 818's part.
+
+**The walk (`Tests/AdversarialInstantiation.lean`).**  `keyLiveB`, `keyLiveWalk`: pinned over every string up to 4 characters of two alphabets and on four accepted inputs with flow collections, block scalars, markers and a directive.
+
+**Predictions, scored.**  P1 HELD.  P2 HELD.  P3 REFUTED: `flow_dispatch_open` already says a flow indicator taken at depth 0 opens; the case is empty.  P4 HELD.
+
+**Gates.**  GATESX828
+
+**NEXT —** `ColonOpenResidue` with the key saved at the `:`, right of the top level.  The key is fresh, so the preprocess ended with the key flag up: the park had it up, or a break was crossed.  Read, over the walk, every such `:` step by its residue's disjunct: (i) `OpenFinished` (`FinishedLast sc`, the cursor past the start), where the fresh key behind a node's last token is a block scalar's or one across a break (`|⏎ a⏎ : b`, `a: b⏎ : c`), and say for each whether `P287.clearB` clears it and by which arm; (ii) the white run from a park off column 0 that is no `-` / `?` park, where the flag is up behind `:`, a marker or a property only (`a: : b`, `--- : a`, `&x : a`), and say which the scanner refuses.  State what each owes before any cut; if (ii) is all refusals or all of one producer's, cut it as `ColonOwed`'s sixth side.
