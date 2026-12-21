@@ -450,8 +450,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- population, unreached, A-campaign +193 each (thm +164, def +29).  A-orphan 88 → 111: 23 members of three
 -- `mutual` blocks (`end…`, `t…_suffix`, `t…_cle`) that only their siblings call; the census does not count
 -- a sibling's call inside a `mutual` block as a reference.
+-- 2026-12-20 (item 809): stream uniqueness from the document step in the new UniqueStream:
+-- population, unreached, A-campaign +73 each (thm +57, def +4).  A-orphan 111 → 112: `traceOf_unique`,
+-- the chain's top, has no library caller until `verdict` spends it.
 def expectedDeadCensus : String :=
-  "population=15347 thm=11153 def=2771 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6975 thm=5010 A-campaign=2132 A-orphan=111 C-api=1244 D-test-only=537 B-roster=3062 thm=2803 cluster-roots=1448"
+  "population=15420 thm=11210 def=2775 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7048 thm=5067 A-campaign=2205 A-orphan=112 C-api=1244 D-test-only=537 B-roster=3062 thm=2803 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
