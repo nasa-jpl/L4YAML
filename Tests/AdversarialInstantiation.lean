@@ -52930,13 +52930,13 @@ def checkAt (ts : Toks) (H : Array (String × String)) (i : Nat) : Bool :=
         (L4YAML.Proofs.Serialization.ParseCheckFrom.seg ts i n)
         ({ tagHandles := (H.map (·.1)).toList }, [])).isNone
   | .ok _ => true
-def check (ts : Toks) : Bool :=
+def checker (ts : Toks) : Bool :=
   tables.all fun H => (List.range (ts.size + 1)).all fun i => checkAt ts H i
-example : tags.all (fun i => check (scanned i)) = true := by native_decide
-example : built.all (fun l => check (P825.mk l)) = true := by native_decide
+example : tags.all (fun i => checker (scanned i)) = true := by native_decide
+example : built.all (fun l => checker (P825.mk l)) = true := by native_decide
 /-- the claim over the corpora the earlier items swept -/
 example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords, P841.dups].all
-    (·.all fun i => claim (scanned i) && check (scanned i)) = true := by native_decide
+    (·.all fun i => claim (scanned i) && checker (scanned i)) = true := by native_decide
 end P843
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
