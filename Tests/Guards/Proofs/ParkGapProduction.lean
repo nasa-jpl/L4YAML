@@ -396,7 +396,7 @@ def expectedEndsLit : List String :=
 -- 2026-12-20 (item 811): prods 190 → 192 — `LS`, `Behind` (see `DispatchPrice.expectedAlphabet`).
 def expectedLine : String :=
   "pop=9 sites=9 spend=3 nospend=6 len1=3 ends=GStar(SSWhite)+SIndent \
-depth=3 prods=192 ctors=338 \
+depth=3 prods=193 ctors=338 \
 endsLit=48 minus=1 question=3 colon=26 chainEnds=0 blockArms=1 seqArms=10 \
 mapArms=10 streamArms=4 streamHonest=3"
 

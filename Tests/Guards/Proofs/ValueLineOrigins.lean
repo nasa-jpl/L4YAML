@@ -1290,7 +1290,7 @@ def expectedLine : String :=
   -- Item 644: lets 842 → 844, alts 5972 → 5976, liteNodes 717852 → 718039 — term size only: the `\r` premise of `advance_corr` paid in `StreamAccum.lean`'s proofs. No origin row moved.
   -- 2026-12-13 (item 647): positions +1 (`ExplValueLine.mono.h`), rows +29 (24 in `PendingNodeF.mono`, 5 dead `mono.h` relays), origins +4 (all `concl:mono`).
   -- 2026-12-17 (item 707): term size only — liteNodes 751699 → 751710: `initial_stream_and_prefix` concludes one `[202]`, `seed_accum` wraps it. No origin row moved.
-  "positions=53 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=225 ctorRows=119 paramRows=106 packagedRows=32 punt=4 stamp=36 built=185 origins=74 originRows=38 route=12 frames=29 tail=15 other=0 concl=12 invariant=6 heldOrigins=14 allHeld=2 someHeld=147 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=8 relayedFact=0 deadRows=5 unbornPos=0 rounds=4 follows=451 lets=905 lapps=1513 alts=6140 nodes=18862 liteNodes=751903"
+  "positions=53 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=225 ctorRows=119 paramRows=106 packagedRows=32 punt=4 stamp=36 built=185 origins=74 originRows=38 route=12 frames=29 tail=15 other=0 concl=12 invariant=6 heldOrigins=14 allHeld=2 someHeld=147 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=8 relayedFact=0 deadRows=5 unbornPos=0 rounds=4 follows=451 lets=905 lapps=1513 alts=6172 nodes=18863 liteNodes=754243"
 
 /-! ## §4 The reading -/
 
