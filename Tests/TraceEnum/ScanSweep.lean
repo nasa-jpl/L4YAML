@@ -25,6 +25,8 @@ lemma, so `member` is a candidate to confirm in Lean and `no member` is not a pr
 * `scansweep --ahead N ALPHABET [LIMIT]` — the events twin of `P828.Fwd.ahead`: on every string with
   exactly one trace by the mirror, at every state of the scan's walk the events of the tokens so far
   are a prefix of that trace.  Exit 1 on a state where they are not.
+* `scansweep --key N ALPHABET [LIMIT]` — item 836: the strings refused with constructor 43 by `scan` and by
+  `scanIx`, and the states of the walk that break `KeyUp` (`keyUp`).  Exit 1 if there is one of either.
 -/
 
 open Tests.TraceEnum L4YAML L4YAML.Scanner L4YAML.Surface
@@ -58,6 +60,17 @@ def walk (i : String) : List ScannerState := Id.run do
     | .ok (some s') => s := s'; acc := s' :: acc
     | _ => return acc.reverse
   return acc.reverse
+
+/-- the refusal of the indexed twin `scanIx`: constructor index -/
+def refusalIx (i : String) : Option Nat :=
+  match L4YAML.Scanner.Indexed.ScannerStateIx.scanIx i with
+  | .error e => some e.ctorIdx
+  | .ok _ => none
+
+/-- item 836's `KeyUp`, the Bool twin: outside flow a key is allowed or saved; inside, the bottom of the stack is a saved key -/
+def keyUp (s : ScannerState) : Bool :=
+  if s.flowLevel == 0 then s.simpleKeyAllowed || s.simpleKey.possible
+  else (s.simpleKeyStack[0]?.map (·.possible)).getD false
 
 /-- the constructors the scanner raises (`ScanRaised.Raised`), each with inputs written to reach it -/
 def named : List (Nat × List String) :=
@@ -142,6 +155,33 @@ public def main (args : List String) : IO UInt32 := do
         | _ => pure ()
     IO.println s!"swept {total} inputs, {one} with one trace, {states} states, {bad} not a prefix"
     return if bad == 0 then 0 else 1
+  | "--key" :: n :: alpha :: rest =>
+    let limit := (rest.head?.map String.toNat!).getD 10
+    let alpha := (unescape alpha).toList.eraseDups
+    let mut total := 0
+    let mut r43 := 0
+    let mut r43ix := 0
+    let mut states := 0
+    let mut onLine := 0
+    let mut bad := 0
+    for len in List.range (n.toNat! + 1) do
+      for cs in strs alpha len do
+        total := total + 1
+        let i := String.ofList cs
+        if (refusal i).map (·.1) == some 43 then
+          r43 := r43 + 1
+          if r43 ≤ limit then IO.println s!"RAISED 43 {repr i}"
+        if refusalIx i == some 43 then
+          r43ix := r43ix + 1
+          if r43ix ≤ limit then IO.println s!"RAISED 43 (indexed) {repr i}"
+        for s in walk i do
+          states := states + 1
+          if !s.inFlow && s.explicitKeyLine == some s.line then onLine := onLine + 1
+          if !keyUp s then
+            bad := bad + 1
+            if bad ≤ limit then IO.println s!"KEYUP {repr i} at offset {s.offset}"
+    IO.println s!"swept {total} inputs: {r43} refused with 43, {r43ix} by the indexed scanner; {states} states, {onLine} on a pending `?`'s line in block context, {bad} break KeyUp"
+    return if r43 + r43ix + bad == 0 then 0 else 1
   | _ =>
-    IO.println "usage: scansweep | --at INPUT… | --sweep N ALPHABET [LIMIT] | --ahead N ALPHABET [LIMIT]"
+    IO.println "usage: scansweep | --at INPUT… | --sweep N ALPHABET [LIMIT] | --ahead N ALPHABET [LIMIT] | --key N ALPHABET [LIMIT]"
     return 2
