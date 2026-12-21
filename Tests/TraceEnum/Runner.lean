@@ -145,6 +145,17 @@ def detSweep (nmax : Nat) (alpha : List Char) (limit : Nat) : IO UInt32 := do
               counts := (tag, seen + 1) :: counts.filter (·.1 != tag)
               if seen < limit then
                 IO.println s!"{tag} n={n} {repr (String.ofList cs)} at {cs.length - s.chars.length}: {repr (ends.map (·.chars.length))}"
+          -- `flowNode_det_end`: a `flow-out` node from a column `≥ n`, each end under the block
+          -- follow or in front of a key's `:`
+          let nodes := (tFlowNode n .flowOut s).filter fun (m, _) =>
+            ((sSLComments m).any fun t => ltStop n (skipS t)) || ((gopt sSepInLine m).any colonAt)
+          if nodes.eraseDups.length > 1 then
+            let tag := if s.col ≥ n then "flowNode" else "flowNode/belowIndent"
+            if s.col ≥ n then multi := multi + 1
+            let seen := (counts.lookup tag).getD 0
+            counts := (tag, seen + 1) :: counts.filter (·.1 != tag)
+            if seen < limit then
+              IO.println s!"{tag} n={n} {repr (String.ofList cs)} at {cs.length - s.chars.length}: {repr (nodes.map fun (m, e) => (m.chars.length, e))}"
           for (rn, r, f) in rules do
             let rs := r n s
             if rs.length > 1 then

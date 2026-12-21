@@ -360,6 +360,63 @@ lemma flowKey_content {s m : SurfPos} {ev : List Event} (h : TFlowContent 0 .flo
 
 end FlowNodeInstances
 
+/-! ## `implicitKey_det` and `key_not_flowInBlock` instantiated (Rule 2) -/
+section KeyFollowInstances
+
+private abbrev k0 : SurfPos := ⟨"a:b".toList, 0⟩
+private abbrev k1 : SurfPos := ⟨":b".toList, 1⟩
+private abbrev k3 : SurfPos := ⟨[], 3⟩
+
+private lemma safeKey (ch : Char) (h : isNsChar ch := by unfold isNsChar; decide) :
+    isNsPlainSafe .blockKey ch := h
+
+/-- `a:b`, the key `a`: it ends at the `:`. -/
+lemma keyShort : TImplicitKey k0 k1 [] :=
+  .yamlKey _ _ _ (.mk _ _ _ _ (.nonIndicator _ 'a' _ 0 (safeKey 'a') (by decide)) (.nil _)) (.none _)
+
+/-- `a:b`, the key `a:b`: the `:` in front of `b` is a plain character. -/
+lemma keyLong : TImplicitKey k0 k3 [] :=
+  .yamlKey _ _ _ (.mk _ _ _ _ (.nonIndicator _ 'a' _ 0 (safeKey 'a') (by decide))
+    (.cons _ _ _ (.mk _ _ _ _ (.nil _) (.colonSafe _ 'a' 'b' [] 1 (safeKey 'b')))
+      (.cons _ _ _ (.mk _ _ _ _ (.nil _) (.safe _ 'b' [] 2 (safeKey 'b') (by decide) (by decide)))
+        (.nil _)))) (.none _)
+
+/-- Without the blank behind the `:` a key has two ends, so `implicitKey_det`'s `colonAt` is
+needed: at `a:b` the short key's `:` is not one. -/
+lemma not_implicitKey_det_free :
+    ¬ ∀ {u₁ u₂ : SurfPos}, TImplicitKey k0 u₁ [] → TImplicitKey k0 u₂ [] → u₁ = u₂ := fun h =>
+  absurd (congrArg SurfPos.col (h keyShort keyLong)) (by decide)
+
+example : colonAt k1 = false ∧ ¬ KeyFollow k3 := by
+  refine ⟨by decide, ?_⟩
+  rintro ⟨t, ho, hc⟩
+  cases ho with
+  | none => exact absurd hc (by decide)
+  | some _ h =>
+    cases h with
+    | whites _ _ hw => cases hw with | mk => cases ‹SSWhite k3 _›
+
+private abbrev c0 : SurfPos := ⟨"a:".toList, 0⟩
+private abbrev c1 : SurfPos := ⟨":".toList, 1⟩
+
+/-- `a:`, the key `a` in front of its `:`. -/
+lemma keyColon : TImplicitKey c0 c1 [] :=
+  .yamlKey _ _ _ (.mk _ _ _ _ (.nonIndicator _ 'a' _ 0 (safeKey 'a') (by decide)) (.nil _)) (.none _)
+
+/-- `implicitKey_det` spent: every key from the start of `a:` in front of a `:` is `a`. -/
+lemma key_end_of_colon {u : SurfPos} {ev : List Event} (h : TImplicitKey c0 u ev)
+    (hc : colonAt u = true) : u = c1 ∧ ev = [] :=
+  implicitKey_det h keyColon hc (by decide)
+
+/-- `key_not_flowInBlock` spent: no `flow-out` node from the start of `a:` ends its line under
+the block follow, so the block node there is not `[196]`'s flow node. -/
+lemma no_flowInBlock_at_key {m t : SurfPos} {ev : List Event}
+    (hn : TFlowNode 0 .flowOut c0 m ev) (hcom : SSLComments m t) (hb : BStopAt 0 (skipSep t)) :
+    False :=
+  key_not_flowInBlock keyColon (by decide) (Nat.le_refl 0) hn hcom hb
+
+end KeyFollowInstances
+
 /-! ## The block rules' statements instantiated (Rule 2), before any proof -/
 section BlockStatementInstances
 
