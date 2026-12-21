@@ -394,7 +394,7 @@ lemma scanValueValidateIx_ok_of_flow_allTokensOnLine (s : ScannerStateIx input)
   · simp only [h_glued, h_flow, Bool.false_and, Bool.not_true, Bool.and_false,
                ↓reduceIte, h_ek, reduceCtorEq]
     rfl
-  · have ⟨h_el, _⟩ := h_end h_poss
+  · have ⟨_, h_el⟩ := h_end h_poss
     simp only [h_glued, h_flow, h_el, h_ek, Bool.not_true, Bool.and_false, Bool.false_and,
                Bool.true_and, bne_self_eq_false, ↓reduceIte, reduceCtorEq]
     by_cases h_ti : s.simpleKey.tokenIndex > 0
