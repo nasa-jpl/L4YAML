@@ -477,8 +477,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `restNoOpen_of_validateFlowClose`; `nodeRest_of_step` reads the stronger `NodeStop` producers instead), so population
 -- +1 (def +1).  The roster's count stands: `preprocess_lastRealTokenVal_of_indents_le_one` leaves it (called by
 -- `sideContentNode`), the abbreviation `RestNoOpen` returns to it (its last caller off the roster was deleted).
+-- 2026-12-21 (item 816): `sentinel_no_level`, `levelsOf_top`, `block_step_bare`, `nodeArmed_of_step`,
+-- `nodeArmed_of_prefix`, `stayTop_of_nodeLast_indicator`, `SideIndicatorNode` / `SideIndicatorRest` for `SideIndicator`,
+-- `sideIndicatorNode` (StreamBridge): population +9 (thm +8, def +1), unreached +9, A-campaign +9; the roster stands.
 def expectedDeadCensus : String :=
-  "population=15766 thm=11526 def=2805 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7391 thm=5380 A-campaign=2544 A-orphan=139 C-api=1244 D-test-only=541 B-roster=3062 thm=2802 cluster-roots=1442"
+  "population=15775 thm=11534 def=2806 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7400 thm=5388 A-campaign=2553 A-orphan=139 C-api=1244 D-test-only=541 B-roster=3062 thm=2802 cluster-roots=1442"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
