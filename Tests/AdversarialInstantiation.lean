@@ -38725,6 +38725,7 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     fun sc s' p c B h0' hp hg hin hc _ => (blk B h0').1.1.2.2.1 p c hp hg hin hc,
     fun sc s' p c B h0' hp hg hin hc _ => (blk B h0').1.1.2.2.1 p c hp hg hin hc, fun sc s' p B h0' hp hg hin _ _ => (blk B h0').1.1.2.2.2 p hp hg hin,
     fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
+    fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p B h0' hp hg hin _ h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
     fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
@@ -39372,6 +39373,13 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
       s := t
     | _ => fuel := 0
   return out
+-- item 821: right of the top level under a `?` pending on another line, a `:` with no key to read
+-- (saved at the `:`, none possible, or on the `?`'s line) is refused; with a key on its own line it reads it
+#guard [("? a\n b: c", "misindentedExplicitValue"), ("? a\n : b", "misindentedExplicitValue"),
+  ("?\n  a\n b: c", "misindentedExplicitValue"), ("- ? a\n   : b", "misindentedExplicitValue")].all fun (r, e) =>
+    match scan r with | .ok _ => false | .error x => ((toString (repr x)).splitOn e).length == 2
+#guard ["?\n a: b", "?\n- a: b", "? a\n: b", "- ? a\n  : b", "? a: b\nc: d"].all fun r =>
+  P737.parses r && P287.clearB r
 -- item 820: the key's state stands on its side of the key's column at the key's `:`: right of the top
 -- level for the key that opens a mapping (`a: b`, `- a: b`, `a:⏎  b: c`), at it for a later entry's
 -- (`a: b⏎c: d`, `a:⏎- b⏎c: d`, `- a: b⏎  c: d`)
