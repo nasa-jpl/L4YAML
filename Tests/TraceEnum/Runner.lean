@@ -17,6 +17,14 @@ public import L4YAML.Proofs.Serialization.TraceOf.UniqueBlock
 * `traceenum --det N ALPHABET [LIMIT]` — the candidate follow of each block rule (and of
   `plain_det_block`), run at every position of every string of length ≤ `N`; reports a start
   with two ends under the follow.  Exit 1 on a failure.
+* `traceenum --trunc N ALPHABET [LIMIT]` — a `(0, block-in)` node from the start that ends at a line
+  start short of the input's end is also a node of the text before that end, with the same events
+  (the candidate truncation lemma).
+* `traceenum --root N ALPHABET [LIMIT]` — two `(0, block-in)` nodes from starts with the same
+  separators' end, each forbidden-free and followed by the input's end or `[206]`, have one end up to
+  separators and one trace (the candidate `DocDet`).
+* `traceenum --uniq N ALPHABET [LIMIT]` — every string of length ≤ `N` with more than one trace,
+  accepted or not (the candidate `TraceOf input ev₁ → TraceOf input ev₂ → ev₁ = ev₂`).
 * `traceenum --sweep N ALPHABET` — every string of length ≤ `N` over `ALPHABET`, classified
   against `parseYaml`:
   * `ILL`    — accepted, and some trace is ill-formed (a `verdict` candidate);
@@ -196,6 +204,71 @@ public def main (args : List String) : IO UInt32 := do
   | [] => selfCheck
   | "--det" :: n :: alpha :: rest =>
     detSweep n.toNat! (unescape alpha).toList ((rest.head?.map String.toNat!).getD 2)
+  | "--trunc" :: n :: alpha :: rest =>
+    let limit := (rest.head?.map String.toNat!).getD 10
+    let mut total := 0
+    let mut bad : List (String × Nat) := []
+    for k in List.range (n.toNat! + 1) do
+      for cs in strs (unescape alpha).toList k do
+        total := total + 1
+        let s : SurfPos := ⟨cs, 0⟩
+        for (s', ev) in tBlockNode 0 .blockIn s do
+          if s'.col == 0 && !s'.chars.isEmpty then
+            let x := cs.take (cs.length - s'.chars.length)
+            let cut := (tBlockNode 0 .blockIn ⟨x, 0⟩).any fun (m, e) => m.chars.isEmpty && e == ev
+            if !cut then
+              let tag := if forbiddenAt s'.chars then "marker" else if forbiddenFree s s' then "free" else "other"
+              let seen := (bad.lookup tag).getD 0
+              bad := (tag, seen + 1) :: bad.filter (·.1 != tag)
+              if seen < limit then
+                IO.println s!"TRUNC[{tag}] {repr (String.ofList cs)} cut at {x.length}: {repr ev}"
+    IO.println s!"swept {total} inputs: {bad}"
+    return if bad.isEmpty then 0 else 1
+  | "--root" :: n :: alpha :: rest =>
+    let limit := (rest.head?.map String.toNat!).getD 10
+    let mut total := 0
+    let mut bad := 0
+    for k in List.range (n.toNat! + 1) do
+      for cs in strs (unescape alpha).toList k do
+        total := total + 1
+        -- every suffix position of the input, with its column
+        let mut ps : List SurfPos := []
+        let mut col := 0
+        let mut rest := cs
+        while !rest.isEmpty do
+          ps := ⟨rest, col⟩ :: ps
+          col := if rest.head! == '\n' || rest.head! == '\r' then 0 else col + 1
+          rest := rest.tail
+        ps := ⟨[], col⟩ :: ps
+        let docs (s : SurfPos) : List (SurfPos × List Event) :=
+          (((tBlockNode 0 .blockIn s).filter fun (m, _) =>
+            forbiddenFree s m && ((skipS m).chars.isEmpty || ((skipS m).col == 0 && forbiddenAt (skipS m).chars))).map
+            fun (m, e) => (skipS m, e)).eraseDups
+        let ds := ps.map fun p => (skipS p, docs p)
+        for (q₁, d₁) in ds do
+          for (q₂, d₂) in ds do
+            if q₁.chars.length == q₂.chars.length && q₁.col == q₂.col then
+              for x in d₁ do
+                for y in d₂ do
+                  if x.1.chars.length != y.1.chars.length || x.2 != y.2 then
+                    bad := bad + 1
+                    if bad ≤ limit then
+                      IO.println s!"ROOT {repr (String.ofList cs)} at {cs.length - q₁.chars.length}: {repr (x.1.chars.length, x.2)} {repr (y.1.chars.length, y.2)}"
+    IO.println s!"swept {total} inputs, {bad} failures"
+    return if bad == 0 then 0 else 1
+  | "--uniq" :: n :: alpha :: rest =>
+    let limit := (rest.head?.map String.toNat!).getD 10
+    let mut total := 0
+    let mut multi := 0
+    for k in List.range (n.toNat! + 1) do
+      for cs in strs (unescape alpha).toList k do
+        total := total + 1
+        let ts := traces (String.ofList cs)
+        if ts.length > 1 then
+          multi := multi + 1
+          if multi ≤ limit then IO.println s!"MULTI {repr (String.ofList cs)}: {repr ts}"
+    IO.println s!"swept {total} inputs, {multi} with two traces"
+    return if multi == 0 then 0 else 1
   | "--sweep" :: n :: alpha :: rest =>
     let limit := (rest.head?.map String.toNat!).getD 40
     let alpha := (unescape alpha).toList

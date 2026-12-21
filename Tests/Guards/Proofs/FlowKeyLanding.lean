@@ -96,27 +96,25 @@ lemma blockLift {n : Nat} {s s' : SurfPos} {ev : List Event}
     TFlowContent 0 .blockKey s s' ev ∨ FlowContentResidue n .flowOut s s' :=
   contentLift h (Or.inl ⟨rfl, rfl⟩)
 
-/-- **A closed flow collection is an implicit key** (item 637): what the flow walk's close holds
-(`FlowRoute`'s premise) is the key witness of `TKeyFramesOn`, with its events, unless it crossed a line. -/
-lemma closedLift {m : Nat} {sp_key sp_gram : SurfPos} {evs : List Event}
-    (h : TFlowContent m .flowOut sp_key sp_gram evs) :
-    (∀ sp_ind, GStar SSWhite sp_gram sp_ind → TImplicitKey sp_key sp_ind evs) ∨
-      FlowContentResidue m .flowOut sp_key sp_gram := by
-  rcases blockLift h with hk | hres
-  · exact .inl fun sp_ind hw => .jsonKey _ _ _ _ (.content _ _ _ _ _ hk)
-      (L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep hw)
-  · exact .inr hres
-
+/-- The key can start before the opening bracket when it carries properties.
+Keep their events, and use the closing delimiter to discharge the EOF case. -/
 lemma sameLine {start : SurfPos} {p sc : ScannerState} {ks : List FrameLevel}
     (closed : FlowClosedR (FlowKeyRoute start p p.col ks) start sc)
     (input : sc.input = p.input) (slot : sc.simpleKey = p.simpleKey) (same : p.line = sc.line) :
     TKeyFramesOn false ks start sc := by
-  obtain ⟨sp_base, sp_tok, sp_blockT, ev_c, ev_o, evs, m, hS, h_route, h_cnt, hct, h_gate, -, h_nodir, -, hb, h_fb, -⟩ := closed
-  rcases closedLift h_cnt with h_key | res
-  · exact ⟨sp_blockT, sp_tok, sp_base, sp_tok, p.col, ev_c, ev_o, evs, hS, hct, h_key, .nil _,
-      fun _ => h_gate, h_route.2.2.2.2, h_fb, by rw [slot]; exact h_route.2.1,
-      by rw [slot]; exact h_route.2.2.1, h_nodir, hb.base, hb.mono, nofun⟩
-  · exact absurd res.breakBetween (not_breakBetween_of_line h_route.1 hct input (by omega))
+  obtain ⟨sp_base, sp_tok, _, _, _, evs, _, hS, route, cnt, hct, gate, -, nd, -, hb, fb, -⟩ := closed
+  obtain ⟨corr, saved, col, -, key, blk, ec, eb, ep, events, stream, head, free, entry⟩ := route
+  rcases blockLift cnt with hk | res
+  · refine ⟨blk, sp_tok, key, sp_tok, p.col, ec, eb, ep ++ evs,
+      ⟨stream, by rw [hS.events, ← List.append_assoc, events]; simp⟩, hct, fun ind hw => ?_, .nil _,
+      fun _ => gate, entry, fun e h => free e (fb e h), by rw [slot, saved],
+      by rw [slot, col], nd, hb.base, hb.mono, nofun⟩
+    rcases head with ⟨rfl, rfl⟩ | ⟨_, hp, sep⟩
+    · exact .jsonKey _ _ _ _ (.content _ _ _ _ _ hk)
+        (L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep hw)
+    · exact .jsonKey _ _ _ _ (.propsContent 0 .blockKey _ _ _ _ _ _ hp sep nofun hk)
+        (L4YAML.Proofs.ScalarProduction.gstar_sswhite_to_gopt_sep hw)
+  · exact absurd res.breakBetween (not_breakBetween_of_line corr hct input (by omega))
 
 lemma flow_close_col {s t : ScannerState} {c : Char}
     (h : scanNextToken_dispatchFlowIndicators s c = .ok (some t))
