@@ -143,6 +143,7 @@ private def scansClean (input : String) : Bool :=
     reads as MEMBERSHIP — which is what `ResumeFrames.resumeAt` asks — unless
     the landing rests on a sequence level. -/
 example {sc s_prep : ScannerState} {c : Char} {lo : Nat} {ks : List FrameLevel}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_pop : s_prep.indents ≠ sc.indents)
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
@@ -151,7 +152,7 @@ example {sc s_prep : ScannerState} {c : Char} {lo : Nat} {ks : List FrameLevel}
     FrameLevel.map s_prep.col ∈ ks ∨
       ∃ e, s_prep.indents.back? = some e ∧ e.isSequence = true ∧
         e.column = (s_prep.col : Int) :=
-  preprocess_landing_mem_or_seq hok h_pop h_base h_floor h_cov
+  preprocess_landing_mem_or_seq (h_nb := h_nb) hok h_pop h_base h_floor h_cov
 
 /-- **The refuter.**  A `:` that validates at the landing's column has a mapping
     level under it, so the landing is a frame outright. -/

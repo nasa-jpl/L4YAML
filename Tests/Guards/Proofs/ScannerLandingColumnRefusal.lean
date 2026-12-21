@@ -288,6 +288,7 @@ example {sc s_prep : ScannerState} {c : Char}
 /-- The contradiction, at its type: the landing's COLUMN is the stack reading,
     and the base is what the accumulation carries to pay for it (item 146). -/
 example {sc s_prep : ScannerState} {c : Char}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_noflow : s_prep.inFlow = false)
@@ -295,7 +296,7 @@ example {sc s_prep : ScannerState} {c : Char}
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
     (h_open : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = false)
     (h_tail : CompletedTail sc) : False :=
-  bareDocument_refutes_landing h_bare h_pre h_noflow h_ska h_base h_open h_tail
+  bareDocument_refutes_landing (h_nb := h_nb) h_bare h_pre h_noflow h_ska h_base h_open h_tail
 
 /-- …and through the bundle the four route faces carry. -/
 example {sc s_prep : ScannerState} {c : Char}
