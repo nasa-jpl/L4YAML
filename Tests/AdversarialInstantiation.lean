@@ -52194,6 +52194,42 @@ def g3 : Bool := [tally P264.parserProbes, tally P260.probes, tally P260.corpus,
 example (input : String) (ts : Array (Positioned YamlToken)) (h : scanFiltered input = .ok ts) :
     L4YAML.Proofs.StreamShape.BlocksClosed ts := L4YAML.Proofs.StreamShape.scanFiltered_BlocksClosed input ts h
 end P819
+/-! Item 821: `scanFiltered` puts no two anchors and no two tags next to each other
+(`scanFiltered_PropsShaped`); a repeat across a line break is refused unless a `:` fills the key slot. -/
+namespace P821
+open L4YAML L4YAML.Scanner
+open L4YAML.Proofs.PropsAdjacent
+def a : YamlToken := .scalar "a" .plain
+def an : YamlToken := .anchor "x"
+def tg : YamlToken := .tag "!" "t"
+/-- the list reading refuses a repeat, also across placeholders, and takes mixed runs and a filled slot -/
+def g1 : Bool :=
+  !cl 0 [an, an, a] && !cl 0 [tg, tg, a] && !cl 0 [an, .placeholder, .placeholder, an, a] &&
+  !cl 0 [an, tg, .placeholder, tg] && cl 0 [] && cl 0 [an] && cl 0 [an, tg, a] && cl 0 [tg, an, a] &&
+  cl 0 [an, .key, an, a, .value] && cl 0 [an, a, an, a] && cl 0 (ML (some 1) [an, .placeholder, .placeholder, an, a])
+/-- an adjacent repeat in the scanner's output; refused inputs count as none -/
+def repeats (input : String) : Bool :=
+  match scanFiltered input with
+  | .ok ts => !cl 0 (ts.toList.map (·.val))
+  | .error _ => false
+def accepted (input : String) : Bool := match scanFiltered input with | .ok _ => true | .error _ => false
+/-- repeats on one line and across a break, mixed runs, behind `-`, `?`, a key, in and in front of a flow
+collection, a slot filled by `:`, markers, directives -/
+def named : List (String × Bool) := [("", true), ("&a x", true), ("&a &b x", false), ("!a !b x", false),
+  ("&a !t &b x", false), ("&a !t\n&b x", false), ("&a\n&b x", false), ("!a\n!b x", false), ("&a\n&b x: y", true),
+  ("!a\n!b x: y", true), ("&a !t\n&b !u x: y", true), ("- &a\n  &b x", false), ("- &a\n  &b x: y", true),
+  ("? &a\n  &b x", false), ("k: &a\n  &b x", false), ("k: &a\n  &b x: y", true), ("[&a &b x]", false),
+  ("[&a\n&b x]", false), ("&a\n&b [x]", false), ("&a\n&b [x]: y", true), ("&a [&b x]", true), ("&a\n---\n&b x", true),
+  ("&a\n...\n&b x", true), ("%YAML 1.2\n---\n&a\n&b x: y", true), ("&a x\n&b y", true), ("&a\n&b", false)]
+def g2 : Bool := named.all fun (i, ok) => accepted i == ok && !repeats i
+def g3 : Bool := [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords].all (·.all (!repeats ·))
+/-- the lemma applies to every scan, and the parser's acceptance then gives the token grammar -/
+example (input : String) (ts : Array (Positioned YamlToken)) (h : scanFiltered input = .ok ts) :
+    L4YAML.Proofs.StreamShape.PropsShaped ts := L4YAML.Proofs.StreamShape.scanFiltered_PropsShaped input ts h
+example (input : String) (ts : Array (Positioned YamlToken)) (docs : Array YamlDocument)
+    (h : scanFiltered input = .ok ts) (hp : L4YAML.TokenParser.parseStream ts = .ok docs) :
+    L4YAML.Proofs.TokenGrammar.TokenGrammar ts := L4YAML.Proofs.StreamShape.tokenGrammar_of_scan_accepted h hp
+end P821
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -52203,6 +52239,9 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P819 G1 the balance statement refuses a block end at depth 0, a boundary in an open collection and an open end" P819.g1
   check state "P819 G2 26 named inputs: every scanner state has the stack's depth and clean saved keys, every scan is closed" P819.g2
   check state "P819 G3 the probes, the corpus and the grid: no state off, no scan not closed" P819.g3
+  check state "P821 G1 the list reading refuses a repeat across placeholders and takes mixed runs and a filled slot" P821.g1
+  check state "P821 G2 26 named inputs: accepted or refused as listed, no accepted scan repeats a property" P821.g2
+  check state "P821 G3 the probes, the corpus, the grid and the words: no scan repeats a property" P821.g3
 end P815Test
 
 /-! Item 817: a column-0 `---` / `...` ends the document at any indentation; the dedent check keeps
