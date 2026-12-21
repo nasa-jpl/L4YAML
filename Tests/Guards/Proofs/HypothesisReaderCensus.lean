@@ -661,6 +661,8 @@ def expectedModuleTally : String :=
   -- 2026-11-22 (Lean v4.36.0): constants 1760 → 1747 and nothing else. The thirteen are generated equation lemmas
   -- v4.35.0 realized in this module and v4.36.0 does not: `FrameTail.leadFree.match_1.eq_1..4`,
   -- `propertyScanFollowerOk.match_1.eq_1..2`, `SNbDoubleText.match_1.eq_1..6`, `propsBlockLineCrossLoop.eq_def`.
+  "constants=1830 decls=1460 eta=616 FIELD=181 READ=1500 RELAY=3148 RETURN=66 \
+UNUSED=27"
 -- 2026-12-03 (item 557): eta 612 → 613 — the new Prop binder `h_br` of the constructor `FlowArm.openBase`: a constructor has no body, so `binderUsesWith` puts its binders in the ETA lane.
 -- 2026-12-04 (item 561): constants, decls and RELAY +1 each — `seed_accum`, the seed of `scan_content_gives_stream_v2` as its own lemma.
 -- 2026-12-07 (item 584): constants, decls +1 and READ +2 — the content park's no-pop arm (`accum_block_on_pendingBlockContent`); the one new generated constant was not identified by name.
