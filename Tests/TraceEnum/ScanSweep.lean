@@ -97,7 +97,7 @@ public def main (args : List String) : IO UInt32 := do
     return 0
   | "--sweep" :: n :: alpha :: rest =>
     let limit := (rest.head?.map String.toNat!).getD 3
-    let alpha := (unescape alpha).toList
+    let alpha := (unescape alpha).toList.eraseDups
     let mut raised : Array Nat := Array.replicate 47 0
     let mut mem : Array Nat := Array.replicate 47 0
     let mut names : Array String := Array.replicate 47 ""
@@ -121,7 +121,7 @@ public def main (args : List String) : IO UInt32 := do
     return 0
   | "--ahead" :: n :: alpha :: rest =>
     let limit := (rest.head?.map String.toNat!).getD 10
-    let alpha := (unescape alpha).toList
+    let alpha := (unescape alpha).toList.eraseDups
     let mut total := 0
     let mut one := 0
     let mut states := 0
