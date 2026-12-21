@@ -440,8 +440,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-20 (item 803): `KeyOpenPathOn` and its lemmas, `flow_step_ivl`, `open_step_ivl`, the `…_ivl` field lemmas,
 -- `ValueLineOpen`, `SideCloseKeyValue` / `SideCloseKeyRest` for `SideCloseKey`, `sideCloseKeyValue` (StreamBridge):
 -- population +24 (thm +19, def +2), unreached +24, A-campaign +24; A-orphan unchanged.
+-- 2026-12-20 (item 804): the flow node's end in front of a key's `:` in UniqueBlock (19 lemmas net, 2 defs):
+-- population, unreached, A-campaign +21 each; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=15126 thm=10967 def=2739 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6754 thm=4824 A-campaign=1911 A-orphan=88 C-api=1244 D-test-only=598 B-roster=3001 thm=2766 cluster-roots=1446"
+  "population=15147 thm=10986 def=2741 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6775 thm=4843 A-campaign=1932 A-orphan=88 C-api=1244 D-test-only=598 B-roster=3001 thm=2766 cluster-roots=1446"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
