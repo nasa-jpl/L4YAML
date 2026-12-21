@@ -496,8 +496,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- def +3), unreached +9, A-campaign +9.
 -- 2026-12-21 (item 831): `sideKeyStay` (StreamBridge) and its payer: population +1 (thm +1), unreached +1,
 -- A-campaign +1.
+-- 2026-12-21 (item 837): `PropDup`, `stayProp_of_dup` (StreamBridge): population +2 (thm +1, def +1), unreached +2,
+-- A-campaign +2.  `crossed_push_prop_same` moved from `PropsAdjacent` to `StreamAccum`, counted as before.
 def expectedDeadCensus : String :=
-  "population=16123 thm=11821 def=2862 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7746 thm=5674 A-campaign=2591 A-orphan=138 C-api=1244 D-test-only=851 B-roster=3060 thm=2800 cluster-roots=1441"
+  "population=16125 thm=11822 def=2863 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7748 thm=5675 A-campaign=2593 A-orphan=138 C-api=1244 D-test-only=851 B-roster=3060 thm=2800 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

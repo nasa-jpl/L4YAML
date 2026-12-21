@@ -37666,7 +37666,7 @@ lemma stayRun_of {p : ScannerState} (h : stayRunB p = true) : StayRun p := by
     simp only [Bool.and_eq_true] at h
     exact ⟨i, st, pred, hi, h.1, hr, h.2⟩
   · cases h
-/-- `PropDup`, decided off the token array (item 832). -/
+/-- `PropDup`, decided off the token array (item 837). -/
 def propDupB (sc p : ScannerState) (c : Char) : Bool :=
   !sc.allowDirectives && match prevRealIdx? p.tokens p.tokens.size with
     | some k => (c == '&' && p.tokens[k]!.val.isAnchorProperty) || (c == '!' && p.tokens[k]!.val.isTagProperty)
@@ -37683,7 +37683,7 @@ lemma propDup_of {sc p : ScannerState} {c : Char} (h : propDupB sc p c = true) :
 def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
   if decide (p.currentIndent < (p.col : Int)) then
     -- item 769: a body behind a property run that starts at an open level's column
-    -- item 832: a property behind a property of its own kind
+    -- item 837: a property behind a property of its own kind
     !(p.col == 0 && atDocumentBoundary p) &&
     ((stayRunB p && c != '&' && c != '!' && !sc.allowDirectives) || propDupB sc p c ||
     ((sc.offset == 0 || !P269.finLastB sc) &&
@@ -39190,7 +39190,7 @@ def rows : List String := [
 -- the first 14 scan and clear; an alias, a repeated kind and a third property behind a break are
 -- taken by the scanner's step and stop on the side (the scan refuses the last three later)
 #guard (rows.take 15).all (fun r => (scan r).toOption.isSome) && (rows.take 14).all P287.clearB &&
-  -- item 832: the repeated kind is `PropDup`'s, so its stop moves to the body behind it
+  -- item 837: the repeated kind is `PropDup`'s, so its stop moves to the body behind it
   (rows.drop 14).map P287.stop == ["content: property or alias", "content: behind a finished node",
     "content: behind a finished node", "content: property or alias"] &&
   ["&a &b x", "!t !u x", "&a !t &b x", "&a *b"].all fun r => !(scan r).toOption.isSome
@@ -39634,7 +39634,7 @@ def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
 #guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == []
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == []
 #guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == []
--- item 832: a property behind a property of its own kind parks as the scanner's dangling node: 0 / 24 → none
+-- item 837: a property behind a property of its own kind parks as the scanner's dangling node: 0 / 24 → none
 #guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == []
 /-- Item 803: the base closes of a key's open (`KeyOpenPath`: the walk's bit), by the open's landing:
 (on an implicit value's line with its key saved there, elsewhere) and, of each, those whose next
@@ -39690,7 +39690,7 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
 #guard [true, false].map (closeKeyTally ['a', ':', '-', ' ', '\n', '{', '}', '[', ']', '\t']) ==
   [((60, 0), (254, 0)), ((4, 4), (86, 48))]
 -- one row per later-refusal label, with the step that refuses it: the walk stops before the scanner does
--- item 832: `!⏎!` walks through (the scanner refuses it at the end of input); the accepted inputs behind
+-- item 837: `!⏎!` walks through (the scanner refuses it at the end of input); the accepted inputs behind
 -- it stop no more at the property, but on the key's side and at the body behind the run
 #guard !(scan "!\n!").toOption.isSome && (stopsAll "!\n!").isEmpty
 #guard ["!\n! :", "a: !\n  ! :", "- !\n  ! :"].all fun r =>

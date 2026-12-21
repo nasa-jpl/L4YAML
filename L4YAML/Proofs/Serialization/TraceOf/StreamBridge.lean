@@ -4807,7 +4807,7 @@ column. -/
 @[expose] def StayBody (sc s_prep : ScannerState) (c : Char) : Prop :=
   StayRun s_prep ∧ c ≠ '&' ∧ c ≠ '!' ∧ sc.allowDirectives = false
 
-/-- A property behind a property of its own kind (item 832; `!⏎! :`, `&a⏎&b c: d`): no `[96]` run
+/-- A property behind a property of its own kind (item 837; `!⏎! :`, `&a⏎&b c: d`): no `[96]` run
 holds both, so the second starts a key and the scanner reads the run as dangling.  Reads the token
 array. -/
 @[expose] def PropDup (sc s_prep : ScannerState) (c : Char) : Prop :=
@@ -4816,7 +4816,7 @@ array. -/
       (c = '!' ∧ s_prep.tokens[k]!.val.isTagProperty = true))
 
 /-- **A property pushed behind a property of its own kind is the scanner's dangling node** (item
-832): the block's excess (`crossed_push_prop_same`), read by `danglingNodePos?` at a run that starts
+837): the block's excess (`crossed_push_prop_same`), read by `danglingNodePos?` at a run that starts
 with a property. -/
 lemma stayProp_of_dup {s s' : ScannerState} {c : Char}
     (hok : scanNextToken_dispatchContent s c = .ok s') (h_noflow : s'.inFlow = false)
@@ -4860,7 +4860,7 @@ lemma stayProp_of_dup {s s' : ScannerState} {c : Char}
     (dispatchContent_prop_flags h_pk hok hc).2⟩⟩
 
 /-- **What a content step is owed on** (item 705): right of the top level `ContentResidue` off
-`StayBody` (item 769) and `PropDup` (item 832), at or left of it `ContentStayResidue`. -/
+`StayBody` (item 769) and `PropDup` (item 837), at or left of it `ContentStayResidue`. -/
 @[expose] def ContentOwed (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
   (s_prep.currentIndent < (s_prep.col : Int) ∧ ContentResidue sp_start sc s_prep c ∧
       ¬ StayBody sc s_prep c ∧ ¬ PropDup sc s_prep c) ∨
