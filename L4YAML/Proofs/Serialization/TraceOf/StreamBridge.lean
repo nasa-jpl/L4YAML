@@ -14282,6 +14282,31 @@ lemma scanSeed_keyLive (input : String) : KeyLive (scanSeed input) := by
     · rfl
   exact ⟨fun _ => .inl h_key, fun h1 => by have := (scanSeed_depth0 input).1; omega⟩
 
+/-- **`SideKeyStay` PAID** (item 831): a base step that is no content's and leaves the key flag down
+is a `%` step (a marker and `-` / `?` / `:` raise the flag, an open leaves depth 0), and behind a
+directive no `:` step is taken (`directivesPresent`), so `ColonKey` asks nothing. -/
+lemma sideKeyStay (input : String) : SideKeyStay input := by
+  intro sc s' B h0' hnc ha
+  obtain ⟨s_prep, c, h_pre, hs⟩ := step_kind B.1
+  have hfl0 : (adOf s_prep).flowLevel = 0 := by
+    show (if s_prep.allowDirectives then _ else s_prep).flowLevel = 0
+    split <;> exact (L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel sc s_prep c h_pre).trans B.2.1
+  rcases hs with ⟨-, -, -, hd⟩ | hm | ⟨-, hf⟩ | ⟨-, hi⟩ | ⟨-, -, hc⟩
+  · refine .inr fun p s'' hp hi => ?_
+    have := L4YAML.Proofs.ScanStrictCoupling.preprocess_some_directivesPresent hp
+    rw [L4YAML.Proofs.ScanStrictCoupling.scanDirective_directivesPresent hd, hi.1] at this
+    cases this
+  · rcases hm with ⟨-, rfl⟩ | ⟨-, hm⟩
+    · rw [L4YAML.Proofs.LineOpenGuard.scanDocumentStart_simpleKeyAllowed] at ha; cases ha
+    · rw [L4YAML.Proofs.LineOpenGuard.scanDocumentEnd_simpleKeyAllowed hm] at ha; cases ha
+  · have := flow_dispatch_open hf hfl0
+    omega
+  · rcases L4YAML.Proofs.StreamAccum.dispatchBlockIndicators_indicator_of_some hi.2 with rfl | rfl | rfl
+    · rw [L4YAML.Proofs.PreprocessIndentStable.dispatchBlockEntry_simpleKeyAllowed hi.2] at ha; cases ha
+    · rw [L4YAML.Proofs.PreprocessIndentStable.dispatchBlockKey_simpleKeyAllowed hi.2] at ha; cases ha
+    · rw [L4YAML.Proofs.PreprocessIndentStable.dispatchBlockValue_simpleKeyAllowed hi.2] at ha; cases ha
+  · exact absurd hc (hnc _ _ h_pre)
+
 /-- A scan prefix's key is live: the seed's flag is up, and every step keeps `KeyLive`. -/
 lemma keyLive_of_prefix {input : String} {sc : ScannerState} (path : ScanPrefix input sc) :
     KeyLive sc := by
