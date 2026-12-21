@@ -512,53 +512,6 @@ lemma lastReal_push2 {X : Array (Positioned YamlToken)} {A q1 q2} (hb : X.back? 
   simp at hs
 
 
-/-- A property pushed behind a property of its own kind is an excess of the crossed block. -/
-lemma crossed_push_prop_same {ts : Array (Positioned YamlToken)} {p : Positioned YamlToken} {k : Nat}
-    (hp : p.val.isNodeProperty = true)
-    (hk : prevRealIdx? ts ts.size = some k)
-    (hkp : ts[k]!.val.isNodeProperty = true)
-    (hsame : (p.val.isAnchorProperty = true ∧ ts[k]!.val.isAnchorProperty = true) ∨
-      (p.val.isTagProperty = true ∧ ts[k]!.val.isTagProperty = true)) :
-    crossedPropsExcessPos? (ts.push p) ≠ none := by
-  rw [Ne, crossedPropsExcessPos?_none_iff]
-  have hph : (p.val == YamlToken.placeholder) = false := not_placeholder_of_isNodeProperty hp
-  have hkk : k < ts.size := prevRealIdx?_lt hk
-  have hget : (ts.push p)[ts.size]! = p := by simp [Array.getElem_push]
-  have hlast : prevRealIdx? (ts.push p) (ts.push p).size = some ts.size := by
-    have hsz' : (ts.push p).size = ts.size + 1 := Array.size_push ..
-    rw [hsz']
-    show (if (ts.push p)[ts.size]!.val == .placeholder then
-            prevRealIdx? (ts.push p) ts.size else some ts.size) = some ts.size
-    rw [hget, hph]; rfl
-  have hscan : propsBlockScanLoop (ts.push p) ts.size = propsBlockScanLoop ts (k + 1) := by
-    have hcongr : propsBlockScanLoop (ts.push p) (k + 1) = propsBlockScanLoop ts (k + 1) :=
-      propsBlockScanLoop_congr_below _ (fun q hq => push_getElem!_below q (by omega))
-    by_cases hkk' : k + 1 = ts.size
-    · rw [← hkk']; exact hcongr
-    · have hgap : ∀ m, k < m → m < ts.size →
-          ((ts.push p)[m]!.val == YamlToken.placeholder) = true := by
-        intro m hkm hms
-        rw [push_getElem!_below m hms]
-        exact prevRealIdx?_gap hk m hkm hms
-      rw [propsBlockScanLoop_skip_gap ts.size (by omega) hgap]
-      exact hcongr
-  unfold crossedPropsExcessIdx?
-  rw [hlast]
-  simp only [hget, hp, ↓reduceIte]
-  rw [propsBlockScanLoop_succ, ite_eq_right (by simp [hget, hph]), ite_eq_left (by rw [hget]; exact hp)]
-  dsimp only []
-  rw [hscan, hget]
-  have hb := propsBlockScanLoop_succ ts k
-  rw [ite_eq_right (by simp [not_placeholder_of_isNodeProperty hkp]), ite_eq_left hkp] at hb
-  cases hE : (propsBlockScanLoop ts (k + 1)).2.2 with
-  | some j => simp
-  | none =>
-    rcases hsame with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · have : (propsBlockScanLoop ts (k + 1)).1 = true := by rw [hb]; simp [h2]
-      simp [h1, this]
-    · have : (propsBlockScanLoop ts (k + 1)).2.1 = true := by rw [hb]; simp [h2]
-      simp [h1, this]
-
 lemma hasAnchor_guard {s : ScannerState} {A : Positioned YamlToken}
     (hA : lastRealToken? s.tokens = some A) (hg : propertyRunHasAnchor s = false)
     (ha : A.val.isAnchorProperty = true) : s.inFlow = false ∧ A.pos.line ≠ s.line := by
@@ -1247,7 +1200,7 @@ lemma pend_of_conflict {input : String} {s s' : ScannerState} (path : ScanPrefix
     rw [push_getElem!_below _ (by simp; omega), push_getElem!_below _ (by omega), hAget]
   have hcross : crossedPropsExcessPos? s'.tokens ≠ none := by
     rw [hs'tok]
-    refine crossed_push_prop_same hPprop hprev (by rw [hkget]; exact hAprop) ?_
+    refine L4YAML.Proofs.StreamAccum.crossed_push_prop_same hPprop hprev (by rw [hkget]; exact hAprop) ?_
     rw [hkget, hPt]
     rcases hg with ⟨hk, -⟩ | ⟨hk, -⟩
     · exact .inl ⟨anchor_of_kind hk, hAkind.1 hk⟩
