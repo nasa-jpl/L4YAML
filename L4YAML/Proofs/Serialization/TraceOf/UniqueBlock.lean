@@ -8,7 +8,7 @@ public import L4YAML.Proofs.Serialization.TraceOf.UniqueFlow
 /-!
 # Trace uniqueness over the BLOCK fragment, part 1: block scalars
 
-Capstone chain: Blueprint 7.7 `parse_iff_grammar` ← `IffGap.verdict` ← one trace per
+Capstone chain: Blueprint 7.7 `parse_iff_grammar` ← `verdict_of_trace` ← one trace per
 accepted input ← block span determinism ← this file.
 
 A block scalar's span is not unique: its last break, its trailing blank lines and its
