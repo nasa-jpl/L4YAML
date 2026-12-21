@@ -2,6 +2,7 @@ import Lean
 import L4YAML.Proofs.Serialization.TraceOf.Converse
 import L4YAML.Proofs.Parser.StreamShapeScan
 import Tests.Guards.Proofs.ScanRaised
+import Tests.Guards.Proofs.ParseRaised
 
 /-!
 # The open fields of 7.7's biconditional (item 569), and their leaves (item 787)
@@ -13,8 +14,8 @@ exists, is not itself stated under `IffGap` or `ConverseGap`, and has no `sorryA
 rest: the capstone is unconditional when it reads 0.  The guard does not check that a payer's
 statement is the field; that is read at review.
 
-`trace` is ONE leg.  It asks for a single pair `B`, `BF` serving all six fields of `ScanTraceGap`,
-so six lemmas proved under different invariants do not pay it (review of PR #418); its payer
+`trace` is ONE leg.  It asks for a single pair `B`, `BF` serving all five fields of `ScanTraceGap`,
+so five lemmas proved under different invariants do not pay it (review of PR #418); its payer
 gives `∃ B BF, ScanTraceGap B BF input` on a successful scan given either premise of 7.7.
 `traceFields` is the size of that structure, a reading without a target: a field added to it makes the one leg larger.
 
@@ -30,7 +31,7 @@ were paid.  The leaves are the legs cut by the refusal that would break them, a 
   answers on them.  On accepted tokens the shape is cut into two facts about the scanner's output
   (item 815, `shapeAccepted_of_leaves`): no two adjacent anchors or tags, and every block collection
   closed in front of a document boundary;
-* `trace` (`TraceAll`): the one leg above, not cut (its six fields share `B`, `BF`).
+* `trace` (`TraceAll`): the one leg above, not cut (its five fields share `B`, `BF`).
 
 `verdict` was a fourth leg and a leaf until item 813: one trace per input (`traceOf_det`) gives it
 from `trace` (`verdict_of_trace`), so the field left `IffGap`.
@@ -54,9 +55,9 @@ open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 def payers : List (String × Name) := []
 
 def expectedFields : String :=
-  "IffGap=[scans,trace,shape] ScanTraceGap=[seed,block,flowOpen,flowStep,flowClose,finish]"
+  "IffGap=[scans,trace,shape] ScanTraceGap=[seed,block,flowOpen,flowStep,flowClose]"
 
-def expectedSummary : String := "legs=3 paid=0 open=3 traceFields=6"
+def expectedSummary : String := "legs=3 paid=0 open=3 traceFields=5"
 
 run_cmd do
   let env ← getEnv
@@ -107,13 +108,24 @@ def ShapeBlocks : Prop :=
     ExactSurfaceLanguage input → TraceWellFormed input → L4YAML.Proofs.StreamShape.BlocksClosed tokens
 
 /-- Item 815: the two scanner facts give `shape` at the tokens the parser accepts. -/
-lemma shapeAccepted_of_leaves (hP : ShapeProps) (_hB : ShapeBlocks) : ShapeAccepted :=
+lemma shapeAccepted_of_leaves (hP : ShapeProps) (hB : ShapeBlocks) : ShapeAccepted :=
   fun input tokens docs hs hp hm hw =>
-    L4YAML.Proofs.StreamShape.tokenGrammar_of_scan_accepted hs hp (hP input tokens docs hs hp hm hw)
+    L4YAML.Proofs.StreamShape.tokenGrammar_of_parseStream (hP input tokens docs hs hp hm hw)
+      (L4YAML.Proofs.Serialization.ScannerShape.scanFiltered_DirectivesClosed input tokens hs)
+      (hB input tokens docs hs hp hm hw)
+      (L4YAML.Proofs.StreamShape.scanFiltered_StreamEndLast input tokens hs) hp
+
+/-- `shape.props` paid: the scanner's pending-repeat invariant, for every input. -/
+lemma shapeProps : ShapeProps :=
+  fun input tokens _ hs _ _ _ => L4YAML.Proofs.StreamShape.scanFiltered_PropsShaped input tokens hs
 
 /-- `shape.blocks` paid: the scanner's balance invariant, for every input. -/
 lemma shapeBlocks : ShapeBlocks :=
   fun input tokens _ hs _ _ _ => L4YAML.Proofs.StreamShape.scanFiltered_BlocksClosed input tokens hs
+
+/-- `shape` at the tokens the parser accepts holds for every input (items 815, 819, 821). -/
+lemma shapeAccepted : ShapeAccepted :=
+  fun _ _ _ hs hp _ _ => L4YAML.Proofs.StreamShape.tokenGrammar_of_scan_accepted hs hp
 
 /-- `shape` at the tokens the parser refuses with one constructor. -/
 def ShapeAt (k : Nat) : Prop :=
@@ -159,17 +171,71 @@ lemma scansAt_29 : ScansAt 29 := scansAt_of_unraised (by intro e h; cases e <;> 
 lemma scansAt_31 : ScansAt 31 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 lemma scansAt_39 : ScansAt 39 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 
+/-- Item 825: a constructor `parseStream` does not return has no case, so its `shape` leaf holds. -/
+lemma shapeAt_of_unraised {k : Nat} (hk : ∀ e : ScanError, ParseRaised.Raised e → e.ctorIdx ≠ k) :
+    ShapeAt k :=
+  fun _ _ e _ hp he => (hk e (ParseRaised.raised hp) he).elim
+
+lemma shapeAt_0 : ShapeAt 0 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_1 : ShapeAt 1 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_2 : ShapeAt 2 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_3 : ShapeAt 3 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_4 : ShapeAt 4 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_5 : ShapeAt 5 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_6 : ShapeAt 6 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_7 : ShapeAt 7 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_8 : ShapeAt 8 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_9 : ShapeAt 9 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_10 : ShapeAt 10 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_12 : ShapeAt 12 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_13 : ShapeAt 13 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_14 : ShapeAt 14 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_15 : ShapeAt 15 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_16 : ShapeAt 16 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_17 : ShapeAt 17 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_18 : ShapeAt 18 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_19 : ShapeAt 19 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_20 : ShapeAt 20 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_21 : ShapeAt 21 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_22 : ShapeAt 22 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_23 : ShapeAt 23 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_24 : ShapeAt 24 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_25 : ShapeAt 25 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_26 : ShapeAt 26 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_29 : ShapeAt 29 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_33 : ShapeAt 33 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_34 : ShapeAt 34 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_35 : ShapeAt 35 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_37 : ShapeAt 37 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_38 : ShapeAt 38 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_40 : ShapeAt 40 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_42 : ShapeAt 42 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_43 : ShapeAt 43 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_44 : ShapeAt 44 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_45 : ShapeAt 45 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+lemma shapeAt_46 : ShapeAt 46 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
+
 /-- `(leaf, the declaration whose type is the leaf's statement)`. -/
 def leafPayers : List (String × Name) :=
   [("scans.8", ``scansAt_8), ("scans.11", ``scansAt_11), ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
    ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.39", ``scansAt_39),
-   ("shape.blocks", ``shapeBlocks)]
+   ("shape.props", ``shapeProps), ("shape.blocks", ``shapeBlocks),
+   ("shape.0", ``shapeAt_0), ("shape.1", ``shapeAt_1), ("shape.2", ``shapeAt_2), ("shape.3", ``shapeAt_3),
+   ("shape.4", ``shapeAt_4), ("shape.5", ``shapeAt_5), ("shape.6", ``shapeAt_6), ("shape.7", ``shapeAt_7),
+   ("shape.8", ``shapeAt_8), ("shape.9", ``shapeAt_9), ("shape.10", ``shapeAt_10), ("shape.12", ``shapeAt_12),
+   ("shape.13", ``shapeAt_13), ("shape.14", ``shapeAt_14), ("shape.15", ``shapeAt_15), ("shape.16", ``shapeAt_16),
+   ("shape.17", ``shapeAt_17), ("shape.18", ``shapeAt_18), ("shape.19", ``shapeAt_19), ("shape.20", ``shapeAt_20),
+   ("shape.21", ``shapeAt_21), ("shape.22", ``shapeAt_22), ("shape.23", ``shapeAt_23), ("shape.24", ``shapeAt_24),
+   ("shape.25", ``shapeAt_25), ("shape.26", ``shapeAt_26), ("shape.29", ``shapeAt_29), ("shape.33", ``shapeAt_33),
+   ("shape.34", ``shapeAt_34), ("shape.35", ``shapeAt_35), ("shape.37", ``shapeAt_37), ("shape.38", ``shapeAt_38),
+   ("shape.40", ``shapeAt_40), ("shape.42", ``shapeAt_42), ("shape.43", ``shapeAt_43), ("shape.44", ``shapeAt_44),
+   ("shape.45", ``shapeAt_45), ("shape.46", ``shapeAt_46)]
 
 /-- `(leaf, the declaration that proves its negation)`. -/
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=8 open=89 refuted=0 scans=7/47 shape=1/49 trace=0/1"
+  "leaves=97 paid=47 open=50 refuted=0 scans=7/47 shape=40/49 trace=0/1"
 
 open Meta in
 run_cmd do

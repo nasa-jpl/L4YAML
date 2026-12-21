@@ -482,8 +482,22 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `sideIndicatorNode` (StreamBridge): population +9 (thm +8, def +1), unreached +9, A-campaign +9; the roster stands.
 -- 2026-12-21 (item 818): `topLanding_of_nodeLast`, `SideColonNodeBreak` / `SideColonRest` for `SideColon`,
 -- `sideColonNodeBreak` (StreamBridge) and its payer: population +4 (thm +3, def +1), unreached +4, A-campaign +4.
+-- 2026-12-21 (item 820): `ColonKeySide`, `ColonOwedRest`, `ColonOwed.split`, `ColonKeySide.owed`, `ColonOwedRest.owed`,
+-- `currentIndent_of_levels`, `colon_keyCol`, `SideColonKeySide`, `sideColonKeySide` (StreamBridge) and its payer:
+-- population +10 (thm +7, def +3), unreached +10, A-campaign +10.
+-- 2026-12-21 (item 822): `ColonExplicitSide`, `ColonExplicitSide.owed`, `validate_explicit_refused`,
+-- `colon_explicit_refused`, `SideColonExplicit`, `sideColonExplicit` (StreamBridge) and its payer: population +7
+-- (thm +5, def +2), unreached +7, A-campaign +7.
+-- 2026-12-21 (item 827): `ColonLineSide`, `ColonLineSide.owed`, `preprocess_fresh_of_flag`, `lineStart_fresh`,
+-- `SideColonLine`, `sideColonLine` (StreamBridge) and its payer: population +7 (thm +5, def +2), unreached +7,
+-- A-campaign +7.
+-- 2026-12-21 (item 829): `ColonNoKeySide`, `ColonNoKeySide.owed`, `KeyLive`, `KeyLive.step`, `scanSeed_keyLive`,
+-- `keyLive_of_prefix`, `SideColonNoKey`, `sideColonNoKey` (StreamBridge) and its payer: population +9 (thm +6,
+-- def +3), unreached +9, A-campaign +9.
+-- 2026-12-21 (item 831): `sideKeyStay` (StreamBridge) and its payer: population +1 (thm +1), unreached +1,
+-- A-campaign +1.
 def expectedDeadCensus : String :=
-  "population=15993 thm=11711 def=2845 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7608 thm=5559 A-campaign=2570 A-orphan=138 C-api=1244 D-test-only=732 B-roster=3062 thm=2802 cluster-roots=1442"
+  "population=16155 thm=11846 def=2869 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7770 thm=5694 A-campaign=2604 A-orphan=138 C-api=1244 D-test-only=862 B-roster=3060 thm=2800 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
