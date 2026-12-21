@@ -430,6 +430,8 @@ def exhibits : List Name :=
 
 -- Item 304: the value-line rows respell `Resume(_)▹…` → `Key(_)▹…` and their bottom
 -- `KeyFrames.bottom` — the stacks are `KeyFrames` (item 302's), as `RouteShapes` renders them.
+-- 2026-11-26 (actual marked-column correspondence):
+-- The covered value-pack funders replace unconnected empty lists; the source-derived route counts are remeasured.
 def expectedExhibits : List String :=
   ["slotMapRoute ⟶ (fact) ⊢ SBlockIndented.node(SBlockNode.blockMap(GOpt.none,prem:SSLComments,SBlockMapEntries.single(prem:SIndent,prem:SBlockMapEntry))) paths=1",
    "slotMapRouteF ⟶ (fact) ⊢ SBlockIndented.node(SBlockNode.blockMap(GOpt.none,prem:SSLComments,lemma:SBlockMapEntries_of_compactTail(prem:SIndent,prem:SBlockMapEntry,prem:SCompactMapTail))) paths=1",
@@ -494,7 +496,7 @@ def expectedLine : String :=
   -- 2026-12-03 (item 561): reach 38 → 39, as `StreamCompositions` (`seed_accum`, cause inferred).
   -- 2026-12-13 (item 647): nonA 11 → 12, nonANoDrop 9 → 10, pairs21 21 → 22, pairs18 19 → 20 — item 249's `SSLComments`
   -- spine is two (premised at `keyctx_of_preprocess.h_close`, unpremised at the close parameters); neither is an A pair.
-  "aPairs=10 aSites=13 t1Pairs=2 t1Sites=4 t2Pairs=7 t2Sites=8 nPairs=1 nSites=1 multi=0 inline=0 covered1=2 covered2=9 stackedPairs=0 stackedNoDrop=0 nonA=12 nonANoDrop=10 pairs21=22 pairs18=20 sites=21 pairs=21 exhibits=5 closedFirst=1 handedNode=4 avail=13 behindLemmas=5 behindOpeners=0 aheadOpeners=3 funnelApps=4 paid=2 punted=2 other=0 chainApps=2 entryApps=6 qApps=1 cApps=1 reach=39"
+  "aPairs=10 aSites=13 t1Pairs=2 t1Sites=4 t2Pairs=7 t2Sites=8 nPairs=1 nSites=1 multi=0 inline=0 covered1=2 covered2=9 stackedPairs=0 stackedNoDrop=0 nonA=12 nonANoDrop=10 pairs21=22 pairs18=20 sites=21 pairs=21 exhibits=5 closedFirst=1 handedNode=4 avail=13 behindLemmas=5 behindOpeners=0 aheadOpeners=3 funnelApps=4 paid=2 punted=2 other=0 chainApps=2 entryApps=6 qApps=1 cApps=1 reach=38"
 
 /-! ## §6 The reading -/
 
