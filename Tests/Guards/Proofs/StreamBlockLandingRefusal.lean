@@ -166,6 +166,7 @@ on it.  One hypothesis is what crosses `indicator_open_map` and
 `colon_open_map` without turning a route's signature into a scanner state. -/
 
 example {sc s_prep : ScannerState} {c : Char}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_noflow : s_prep.inFlow = false)
@@ -173,7 +174,7 @@ example {sc s_prep : ScannerState} {c : Char}
     (h_tail : CompletedTail sc)
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc) :
     BareLandingFacts sc s_prep c :=
-  ⟨h_bare, h_pre, h_noflow, h_ska, h_tail, h_base⟩
+  ⟨h_bare, h_pre, h_noflow, h_ska, h_tail, h_base, h_nb⟩
 
 /-- …and spent: at a landing that stands at no open level, the landing does not
     exist. -/
@@ -267,6 +268,7 @@ example {sp_start sp_land sp_key : SurfPos} {k : Nat}
     site until this item: `bareNodeRoute` under item 139's own guard, where
     `accum_block_on_closeThenBlock` wrote `implicitContinue` out by hand. -/
 example {sc s_prep : ScannerState} {c : Char} {sp_start sp_anchor : SurfPos}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (h_stream : SLYamlStream sp_start sp_anchor)
     (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
@@ -276,7 +278,7 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_anchor : SurfPos}
     (h_tail : CompletedTail sc ∨ True)
     (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_anchor e) :
     ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → DocStream dF sp_start sp_m :=
-  (bareNodeRoute_or_refused h_stream h_bare h_pre h_noflow h_ska h_base h_tail h_free)
+  (bareNodeRoute_or_refused (h_nb := h_nb) h_stream h_bare h_pre h_noflow h_ska h_base h_tail h_free)
 
 /-! ## §6  What remains
 
