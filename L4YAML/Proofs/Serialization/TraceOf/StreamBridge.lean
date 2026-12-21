@@ -4807,11 +4807,63 @@ column. -/
 @[expose] def StayBody (sc s_prep : ScannerState) (c : Char) : Prop :=
   StayRun s_prep ∧ c ≠ '&' ∧ c ≠ '!' ∧ sc.allowDirectives = false
 
+/-- A property behind a property of its own kind (item 832; `!⏎! :`, `&a⏎&b c: d`): no `[96]` run
+holds both, so the second starts a key and the scanner reads the run as dangling.  Reads the token
+array. -/
+@[expose] def PropDup (sc s_prep : ScannerState) (c : Char) : Prop :=
+  sc.allowDirectives = false ∧ ∃ k, prevRealIdx? s_prep.tokens s_prep.tokens.size = some k ∧
+    ((c = '&' ∧ s_prep.tokens[k]!.val.isAnchorProperty = true) ∨
+      (c = '!' ∧ s_prep.tokens[k]!.val.isTagProperty = true))
+
+/-- **A property pushed behind a property of its own kind is the scanner's dangling node** (item
+832): the block's excess (`crossed_push_prop_same`), read by `danglingNodePos?` at a run that starts
+with a property. -/
+lemma stayProp_of_dup {s s' : ScannerState} {c : Char}
+    (hok : scanNextToken_dispatchContent s c = .ok s') (h_noflow : s'.inFlow = false)
+    (h_dup : ∃ k, prevRealIdx? s.tokens s.tokens.size = some k ∧
+      ((c = '&' ∧ s.tokens[k]!.val.isAnchorProperty = true) ∨
+        (c = '!' ∧ s.tokens[k]!.val.isTagProperty = true)))
+    (h_nic : s.needIndentCheck = false) (h_pk : s.peek? = some c) :
+    danglingNodePos? s' ≠ none ∧ FinishedLast s' := by
+  obtain ⟨k, hk, hkind⟩ := h_dup
+  have hc : c = '&' ∨ c = '!' := hkind.elim (fun h => .inl h.1) (fun h => .inr h.1)
+  have hkp : s.tokens[k]!.val.isNodeProperty = true := by
+    rcases hkind with ⟨-, h⟩ | ⟨-, h⟩ <;>
+      (cases hv : s.tokens[k]!.val <;> simp_all [YamlToken.isNodeProperty, YamlToken.isAnchorProperty,
+        YamlToken.isTagProperty])
+  obtain ⟨t, ht, h_tok, hsame⟩ : ∃ t : YamlToken, t.isNodeProperty = true ∧
+      s'.tokens = s.tokens.push { pos := s.currentPos, val := t } ∧
+      ((t.isAnchorProperty = true ∧ s.tokens[k]!.val.isAnchorProperty = true) ∨
+        (t.isTagProperty = true ∧ s.tokens[k]!.val.isTagProperty = true)) := by
+    rcases hkind with ⟨rfl, h⟩ | ⟨rfl, h⟩
+    · obtain ⟨name, h'⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_anchor_tokens hok
+      exact ⟨.anchor name, rfl, h', .inl ⟨rfl, h⟩⟩
+    · obtain ⟨handle, suffix, h'⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tag_tokens hok
+      exact ⟨.tag handle suffix, rfl, h', .inr ⟨rfl, h⟩⟩
+  have h_x := L4YAML.Proofs.StreamAccum.crossed_push_prop_same
+    (p := { pos := s.currentPos, val := t }) ht hk hkp hsame
+  have h_run := L4YAML.Proofs.StreamAccum.trailingNodeRun?_push_prop_onProp
+    (p := { pos := s.currentPos, val := t }) ht hk hkp
+  have hkk : k < s.tokens.size := L4YAML.Proofs.StreamAccum.prevRealIdx?_lt hk
+  have h_get : (s.tokens.push { pos := s.currentPos, val := t })[k]! = s.tokens[k]! :=
+    L4YAML.Proofs.StreamAccum.push_getElem!_below k hkk
+  have h_d : danglingNodePos? s' ≠ none := by
+    unfold danglingNodePos?
+    rw [h_noflow, h_tok, h_run]
+    simp only [Bool.false_eq_true, ↓reduceIte, h_get, hkp, Bool.not_true, Bool.and_false]
+    split
+    · nofun
+    · cases hx : crossedPropsExcessPos? (s.tokens.push { pos := s.currentPos, val := t }) with
+      | none => exact absurd hx h_x
+      | some q => simp
+  exact ⟨h_d, .inr ⟨propLast_of_prop hok hc, h_d, (dispatchContent_prop_flags h_pk hok hc).1.trans h_nic,
+    (dispatchContent_prop_flags h_pk hok hc).2⟩⟩
+
 /-- **What a content step is owed on** (item 705): right of the top level `ContentResidue` off
-`StayBody` (item 769), at or left of it `ContentStayResidue`. -/
+`StayBody` (item 769) and `PropDup` (item 832), at or left of it `ContentStayResidue`. -/
 @[expose] def ContentOwed (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
   (s_prep.currentIndent < (s_prep.col : Int) ∧ ContentResidue sp_start sc s_prep c ∧
-      ¬ StayBody sc s_prep c) ∨
+      ¬ StayBody sc s_prep c ∧ ¬ PropDup sc s_prep c) ∨
     ((s_prep.col : Int) ≤ s_prep.currentIndent ∧ ContentStayResidue sc s_prep c)
 
 /-- **A content step whose node the scanner reads as dangling parks with no close owed** (items
@@ -4966,9 +5018,14 @@ lemma contentOwed_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} 
             exact ⟨i, st, pred, by rw [h_tok]; exact h1, by rw [h_tok]; exact h2,
               by rw [h_tok]; exact h3, by rw [h_tok, h_ind]; exact h4⟩),
           .inl (nodeLast_of_content h_dispatch h_amp h_bang)⟩)
+  by_cases h_pd : PropDup sc s_prep c
+  · obtain ⟨h_dir, h_dup⟩ := h_pd
+    exact .inl (contentPark_of_dangling hT h0 h_pre h_c (by rw [h_dir]; nofun)
+      fun s_ad h_tok _ _ _ h_nic h_pk h_dispatch h_fl' =>
+        stayProp_of_dup h_dispatch h_fl' (by rw [h_tok]; exact h_dup) h_nic h_pk)
   · rcases content_of_frames0 hT h0 h_pre h_c with h | h | h
     · exact .inl h
-    · exact .inr (.inl ⟨by omega, h, h_sb⟩)
+    · exact .inr (.inl ⟨by omega, h, h_sb, h_pd⟩)
     · exact absurd h h_left
 
 /-- The frames' state gives the fold's back: every level closed (`TResumeFrames.close`). -/
@@ -13673,7 +13730,7 @@ lemma sideContentNode (input : String) : SideContentNode input := by
   obtain ⟨h_ct, h_rl⟩ := h_nl.completedTail
   obtain ⟨i, hi, h_col⟩ := Array.any_eq_true.mp h_lv
   have h_col' : s_prep.indents[i].column = (s_prep.col : Int) := by simpa using h_col
-  rcases hO with ⟨h_right, -, -⟩ | ⟨-, h_dir | ⟨h_nr, -⟩ | ⟨-, h_nr⟩ | h_no⟩
+  rcases hO with ⟨h_right, -, -, -⟩ | ⟨-, h_dir | ⟨h_nr, -⟩ | ⟨-, h_nr⟩ | h_no⟩
   · have := (L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono).le_currentIndent _
       (Array.getElem_mem hi)
     omega
