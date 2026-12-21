@@ -17,8 +17,8 @@ the sides off the structure's fields, checks each payer's type by `isDefEq` and 
 The list is closed but not final.  A side is split by a fact of its own step in the item that pays
 the first part (item 803: `closeKey` by the open's landing; items 810, 812: `flowOpen` by the
 token behind it; items 814, 816: `content` and `indicator` likewise; item 818: `colon` by that
-token and the `:`'s line; items 820, 822: `colonRest` by `ColonOwed`'s sides on the key's state
-and on a pending `?`), so `sides` grows; the split is proved
+token and the `:`'s line; items 820, 822, 827: `colonRest` by `ColonOwed`'s sides on the key's state
+on a pending `?` and on a line start), so `sides` grows; the split is proved
 inside `framesColonGap_of_sides`, which stays the closing lemma.
 -/
 
@@ -44,6 +44,7 @@ lemma traceAll_of_sides
     (indicatorNode : SideAll SideIndicatorNode) (indicatorRest : SideAll SideIndicatorRest)
     (colonNodeBreak : SideAll SideColonNodeBreak) (colonKeySide : SideAll SideColonKeySide)
     (colonExplicit : SideAll SideColonExplicit)
+    (colonLine : SideAll SideColonLine)
     (colonRest : SideAll SideColonRest)
     (key : SideAll SideKey)
     (keyStay : SideAll SideKeyStay) (ahead : SideAll SideAhead) (flowOpenProp : SideAll SideOpenProp) (flowOpenNode : SideAll SideOpenNode)
@@ -52,7 +53,7 @@ lemma traceAll_of_sides
     (closeKeyRest : SideAll SideCloseKeyRest) (closeAhead : SideAll SideCloseAhead) : TraceAll :=
   fun input tokens h hq => scanTraceGap_of_sides
     ⟨directive input tokens h hq, contentNode input tokens h hq, contentRest input tokens h hq, indicatorNode input tokens h hq, indicatorRest input tokens h hq,
-      colonNodeBreak input tokens h hq, colonKeySide input tokens h hq, colonExplicit input tokens h hq, colonRest input tokens h hq, key input tokens h hq, keyStay input tokens h hq,
+      colonNodeBreak input tokens h hq, colonKeySide input tokens h hq, colonExplicit input tokens h hq, colonLine input tokens h hq, colonRest input tokens h hq, key input tokens h hq, keyStay input tokens h hq,
       ahead input tokens h hq, flowOpenProp input tokens h hq, flowOpenNode input tokens h hq, flowOpenRest input tokens h hq, closeLine input tokens h hq,
       closeKeyValue input tokens h hq, closeKeyRest input tokens h hq, closeAhead input tokens h hq⟩
 
@@ -89,15 +90,19 @@ lemma colonKeySide_all : SideAll SideColonKeySide := fun input _ _ _ => sideColo
 /-- `SideColonExplicit` at every input (item 822): no `:` reads a key under a `?` pending on another line. -/
 lemma colonExplicit_all : SideAll SideColonExplicit := fun input _ _ _ => sideColonExplicit input
 
+/-- `SideColonLine` at every input (item 827): the `:` first on its line has its key saved at it. -/
+lemma colonLine_all : SideAll SideColonLine := fun input _ _ _ => sideColonLine input
+
 /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/
 def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("directive", ``directive_all),
   ("closeAhead", ``closeAhead_all), ("closeKeyValue", ``closeKeyValue_all), ("flowOpenProp", ``flowOpenProp_all),
   ("flowOpenNode", ``flowOpenNode_all), ("contentNode", ``contentNode_all),
   ("indicatorNode", ``indicatorNode_all), ("colonNodeBreak", ``colonNodeBreak_all),
-  ("colonKeySide", ``colonKeySide_all), ("colonExplicit", ``colonExplicit_all)]
+  ("colonKeySide", ``colonKeySide_all), ("colonExplicit", ``colonExplicit_all),
+  ("colonLine", ``colonLine_all)]
 
 def expectedSides : String :=
-  "sides=19 paid=11 open=8 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonRest,key,keyStay,ahead,flowOpenProp,flowOpenNode,flowOpenRest,closeLine,closeKeyValue,closeKeyRest,closeAhead]"
+  "sides=20 paid=12 open=8 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonRest,key,keyStay,ahead,flowOpenProp,flowOpenNode,flowOpenRest,closeLine,closeKeyValue,closeKeyRest,closeAhead]"
 
 run_cmd do
   let env ← getEnv
