@@ -8,7 +8,16 @@ on:
     tags: [ 'v*' ]
   pull_request:
     branches: [ main, master, fix-a-grammar-completeness ]
+    # `closed` runs no job: it only enters the concurrency group below, which
+    # cancels the run a merged or closed pull request left behind.
+    types: [ opened, synchronize, reopened, ready_for_review, closed ]
   workflow_dispatch:
+
+# One run per pull request (a newer event cancels the older run) and one per pushed ref
+# (the run in progress finishes, it may be publishing; only the newest waiting run is kept).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Default for any job that does not declare its own scopes.
 permissions:
@@ -16,6 +25,10 @@ permissions:
 
 jobs:
   docs-and-tests:
+    # A draft pull request is gated when it is marked ready for review.
+    if: >-
+      github.event_name != 'pull_request'
+      || (github.event.action != 'closed' && !github.event.pull_request.draft)
     runs-on: self-hosted
 
     permissions:
