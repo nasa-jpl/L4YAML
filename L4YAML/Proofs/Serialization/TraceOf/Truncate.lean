@@ -1035,6 +1035,17 @@ lemma laterColonAt_cut {n : Nat} : TrAt (LaterColonAt n) := by
   obtain ⟨s₁, h₁, rfl, h₂⟩ := sIndent_uncut hq ht
   exact laterColonOk_cut (h s₁ h₁) h₂
 
+lemma keyOneLine_cut {t : Nat} {s s' : SurfPos} (h : KeyOneLine s s')
+    (hs : s'.chars <:+ s.chars) (ht : t ≤ s'.chars.length) :
+    KeyOneLine (cut t s) (cut t s') := by
+  have hle := hs.length_le
+  unfold KeyOneLine at h ⊢
+  simp only [cut, List.length_take, List.take_take]
+  rw [show min (min (s.chars.length - t) s.chars.length
+        - min (s'.chars.length - t) s'.chars.length) (s.chars.length - t)
+      = s.chars.length - s'.chars.length by omega]
+  exact h
+
 lemma topTabOk_cut {n t : Nat} {s s' : SurfPos} (h : TopTabOk n s s')
     (ht : t ≤ s'.chars.length) (hs : s'.chars.length ≤ s.chars.length) :
     TopTabOk n (cut t s) (cut t s') := by
@@ -1719,7 +1730,7 @@ lemma tFlowSeqEntry_cut {n : Nat} {c : YamlContext} {t : Nat} {s m : SurfPos} {e
     have l0 := u0.length_le
     have a0 := hl.suffix u0
     exact .node _ _ _ _ _ (tFlowNode_cut h0 (by omega) hl)
-  | .pairValue _ _ _ s₁ s₂ s₃ s₄ _ _ _ h0 h1 h2 h3 h4 =>
+  | .pairValue _ _ _ s₁ s₂ s₃ s₄ _ _ _ h0 h1 hkl h2 h3 h4 =>
     have u0 := tFlowNode_suffix h0
     have l0 := u0.length_le
     have a0 := hl.suffix u0
@@ -1738,10 +1749,11 @@ lemma tFlowSeqEntry_cut {n : Nat} {c : YamlContext} {t : Nat} {s m : SurfPos} {e
     exact .pairValue _ _ _ (cut t s₁) (cut t s₂) (cut t s₃) (cut t s₄) _ _ _
       (tFlowNode_cut h0 (by omega) hl)
       ((gopt_cut sSeparate_cut) h1 (by omega) a0)
+      (keyOneLine_cut hkl (u1.trans u0) (by omega))
       (glit_cut h2 (by omega) a1)
       (sSeparate_cut h3 (by omega) a2)
       (tFlowNode_cut h4 (by omega) a3)
-  | .pairEmpty _ _ _ s₁ s₂ _ _ h0 h1 h2 =>
+  | .pairEmpty _ _ _ s₁ s₂ _ _ h0 h1 hkl h2 =>
     have u0 := tFlowNode_suffix h0
     have l0 := u0.length_le
     have a0 := hl.suffix u0
@@ -1754,8 +1766,9 @@ lemma tFlowSeqEntry_cut {n : Nat} {c : YamlContext} {t : Nat} {s m : SurfPos} {e
     exact .pairEmpty _ _ _ (cut t s₁) (cut t s₂) _ _
       (tFlowNode_cut h0 (by omega) hl)
       ((gopt_cut sSeparate_cut) h1 (by omega) a0)
+      (keyOneLine_cut hkl (u1.trans u0) (by omega))
       (glit_cut h2 (by omega) a1)
-  | .pairJsonAdjacentValue _ _ _ s₁ s₂ s₃ s₄ _ _ _ h0 h1 h2 h3 h4 =>
+  | .pairJsonAdjacentValue _ _ _ s₁ s₂ s₃ s₄ _ _ _ h0 h1 hkl h2 h3 h4 =>
     have u0 := tCFlowJsonNode_suffix h0
     have l0 := u0.length_le
     have a0 := hl.suffix u0
@@ -1774,6 +1787,7 @@ lemma tFlowSeqEntry_cut {n : Nat} {c : YamlContext} {t : Nat} {s m : SurfPos} {e
     exact .pairJsonAdjacentValue _ _ _ (cut t s₁) (cut t s₂) (cut t s₃) (cut t s₄) _ _ _
       (tCFlowJsonNode_cut h0 (by omega) hl)
       ((gopt_cut sSeparate_cut) h1 (by omega) a0)
+      (keyOneLine_cut hkl (u1.trans u0) (by omega))
       (glit_cut h2 (by omega) a1)
       ((gopt_cut sSeparate_cut) h3 (by omega) a2)
       (tFlowNode_cut h4 (by omega) a3)
@@ -3162,7 +3176,7 @@ lemma tFlowSeqEntry_ls {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Ev
     intro T hT g
     have g0 := tFlowNode_ls h0 T hT g
     exact g0
-  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+  | .pairValue _ _ _ _ _ _ _ _ _ _ h0 h1 hkl h2 h3 h4 =>
     intro T hT g
     have g0 := tFlowNode_ls h0 T hT g
     have u0 := (tFlowNode_suffix h0).trans hT
@@ -3174,7 +3188,7 @@ lemma tFlowSeqEntry_ls {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Ev
     have u3 := (sSeparate_suffix h3).trans u2
     have g4 := tFlowNode_ls h4 T u3 g3
     exact g4
-  | .pairEmpty _ _ _ _ _ _ _ h0 h1 h2 =>
+  | .pairEmpty _ _ _ _ _ _ _ h0 h1 hkl h2 =>
     intro T hT g
     have g0 := tFlowNode_ls h0 T hT g
     have u0 := (tFlowNode_suffix h0).trans hT
@@ -3182,7 +3196,7 @@ lemma tFlowSeqEntry_ls {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Ev
     have u1 := (gopt_suffix (fun _ _ h => sSeparate_suffix h) h1).trans u0
     have g2 := glit_ls h2 T u1 g1
     exact g2
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 h2 h3 h4 =>
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ h0 h1 hkl h2 h3 h4 =>
     intro T hT g
     have g0 := tCFlowJsonNode_ls h0 T hT g
     have u0 := (tCFlowJsonNode_suffix h0).trans hT

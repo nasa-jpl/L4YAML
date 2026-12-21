@@ -293,7 +293,8 @@ it may only shrink. -/
 -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
 -- 2026-12-10 (item 608): or 139 → 140, on the owner's word (2026-12-10) — the cover conjunct of `pendingProps.h_closeFEV` is the park's own
 -- `∨ True` shape (its source `pendingBlock.h_closeFV` holds no more); PendingNode scalar 66 → 67 is its `lo`. ghost unmoved (74).
-def expectedSummary : String := "carriers=71 snapshot=9 ghost=74 or=140"
+-- item 823: carriers 71 → 75 — `KeyAt`, `KeyLive`, `ColonLine`, `KpSound`, each ghost=0 (surface positions and projections of the scanner state).
+def expectedSummary : String := "carriers=75 snapshot=9 ghost=74 or=140"
 
 -- 2026-10-24 (B3 [66] col-0 threading): carriers 61 → 62 — `SSLCommentsFrom` (the separator-less comment product).
 -- 2026-10-25 (#99 landed): the `FlowLead`/`leadFree`/`closeFree` tally rows go with the deleted carrier and
@@ -308,6 +309,7 @@ def expectedSummary : String := "carriers=71 snapshot=9 ghost=74 or=140"
 def expectedTally : List String :=
   ["BareLandingFacts: surface=0 state=2 prop=0 scalar=1 snapshot=0 ghost=0 or=0",
    "BlockStack: surface=2 state=0 prop=0 scalar=0 snapshot=0 ghost=0 or=0",
+   "ColonLine: surface=1 state=1 prop=1 scalar=2 snapshot=0 ghost=0 or=0",
    "CommentStop: surface=0 state=0 prop=0 scalar=1 snapshot=0 ghost=0 or=2",
    "CompletedTail: surface=0 state=1 prop=0 scalar=1 snapshot=0 ghost=0 or=0",
    "ContentArm: surface=12 state=2 prop=36 scalar=2 snapshot=0 ghost=0 or=2",
@@ -316,7 +318,7 @@ def expectedTally : List String :=
    "DocStream: surface=2 state=0 prop=1 scalar=1 snapshot=0 ghost=0 or=0",
    "ExplValueLine: surface=5 state=0 prop=3 scalar=2 snapshot=0 ghost=0 or=0",
    "ExplicitValueRefused: surface=0 state=1 prop=0 scalar=0 snapshot=0 ghost=0 or=0",
-   "FlowArm: surface=21 state=3 prop=49 scalar=15 snapshot=0 ghost=0 or=9",
+   "FlowArm: surface=21 state=4 prop=51 scalar=15 snapshot=0 ghost=0 or=9",
    "FlowBaseAnchor: surface=0 state=5 prop=0 scalar=4 snapshot=2 ghost=0 or=0",
    "FlowBaseRoutes: surface=23 state=1 prop=30 scalar=9 snapshot=1 ghost=3 or=7",
    "FlowOpenHeld: surface=0 state=0 prop=0 scalar=3 snapshot=0 ghost=2 or=0",
@@ -324,19 +326,22 @@ def expectedTally : List String :=
    "FlowStack: surface=2 state=0 prop=0 scalar=0 snapshot=0 ghost=0 or=0",
    "FlowStackB: surface=6 state=1 prop=1 scalar=4 snapshot=1 ghost=7 or=0",
    "FlowStackK: surface=6 state=2 prop=8 scalar=5 snapshot=1 ghost=3 or=2",
-   "GapRead: surface=4 state=1 prop=7 scalar=5 snapshot=0 ghost=0 or=4",
+   "GapRead: surface=4 state=1 prop=11 scalar=5 snapshot=0 ghost=0 or=4",
    "GateOf: surface=0 state=1 prop=0 scalar=1 snapshot=2 ghost=0 or=0",
    "ImplicitKeyHead: surface=2 state=0 prop=2 scalar=0 snapshot=0 ghost=0 or=0",
    "ImplicitKeyPack: surface=16 state=1 prop=17 scalar=9 snapshot=0 ghost=4 or=7",
    "InlineResidue: surface=2 state=0 prop=0 scalar=1 snapshot=0 ghost=0 or=0",
-   "InteriorGap: surface=3 state=1 prop=30 scalar=11 snapshot=0 ghost=1 or=4",
-   "KeyArm: surface=19 state=2 prop=53 scalar=16 snapshot=0 ghost=0 or=17",
+   "InteriorGap: surface=3 state=1 prop=34 scalar=11 snapshot=0 ghost=1 or=4",
+   "KeyArm: surface=20 state=2 prop=58 scalar=16 snapshot=0 ghost=0 or=17",
+   "KeyAt: surface=1 state=0 prop=0 scalar=3 snapshot=0 ghost=0 or=0",
    "KeyFloor: surface=0 state=0 prop=1 scalar=7 snapshot=0 ghost=0 or=0",
    "KeyFrames: surface=4 state=0 prop=5 scalar=3 snapshot=0 ghost=2 or=0",
+   "KeyLive: surface=1 state=1 prop=0 scalar=0 snapshot=0 ghost=0 or=0",
    "KeyPackPunt: surface=0 state=1 prop=9 scalar=0 snapshot=0 ghost=0 or=0",
    "KeyResv: surface=0 state=1 prop=1 scalar=1 snapshot=0 ghost=0 or=0",
    "KeyResvLe: surface=0 state=1 prop=1 scalar=1 snapshot=0 ghost=0 or=0",
    "KmSound: surface=0 state=1 prop=9 scalar=21 snapshot=0 ghost=3 or=0",
+   "KpSound: surface=1 state=1 prop=1 scalar=12 snapshot=0 ghost=0 or=0",
    "MapFrame: surface=40 state=0 prop=38 scalar=7 snapshot=0 ghost=1 or=0",
    "MarkerNodeRoute: surface=4 state=0 prop=1 scalar=1 snapshot=0 ghost=0 or=0",
    "NextIsSep: surface=0 state=1 prop=0 scalar=3 snapshot=0 ghost=0 or=0",

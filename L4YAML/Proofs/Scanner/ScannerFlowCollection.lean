@@ -160,6 +160,18 @@ lemma advance_preserves_flowLevel (s : ScannerState) :
     · split <;> rfl
   · rfl
 
+lemma scanFlowSequenceEnd_flowLevel_le (s : ScannerState) :
+    (scanFlowSequenceEnd s).flowLevel ≤ s.flowLevel := by
+  unfold scanFlowSequenceEnd
+  simp only [advance_preserves_flowLevel, emit_preserves_flowLevel]
+  split <;> omega
+
+lemma scanFlowMappingEnd_flowLevel_le (s : ScannerState) :
+    (scanFlowMappingEnd s).flowLevel ≤ s.flowLevel := by
+  unfold scanFlowMappingEnd
+  simp only [advance_preserves_flowLevel, emit_preserves_flowLevel]
+  split <;> omega
+
 /-- When `flowLevel > 0`, `scanFlowSequenceEnd` decrements it by 1. -/
 lemma scanFlowSequenceEnd_flowLevel_pos (s : ScannerState) (h : s.flowLevel > 0) :
     (scanFlowSequenceEnd s).flowLevel = s.flowLevel - 1 := by

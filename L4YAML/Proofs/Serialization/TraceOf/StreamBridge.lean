@@ -2745,7 +2745,7 @@ lemma tflowStackK_of_depth0 {sp_start sp_block sp_flow : SurfPos} {sc : ScannerS
   rw [h0, hks] at hB ⊢
   generalize tailOf sc.tokens = tl at hB ⊢
   cases hB with
-  | nil sp tl => exact ⟨#[], 0, L4YAML.Proofs.StreamAccum.KmSound.empty sc 0, fun n _ => ⟨.nil _ _, by omega⟩⟩
+  | nil sp tl => exact ⟨#[], #[], 0, L4YAML.Proofs.StreamAccum.KmSound.empty sc 0, L4YAML.Proofs.StreamAccum.KpSound.empty sc, fun n _ => ⟨.nil _ _, by omega⟩⟩
   | «open» d ks km tl sp_block sp_cur h => cases h
 
 /-- **What the fold's depth-0 state does not give a depth-0 `[` / `{`** (item 566), both read
@@ -7649,7 +7649,7 @@ lemma tFlowSeqEntry_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext
     rcases tFlowNode_toKey hn hp with hn2 | hres
     · exact Or.inl (TFlowSeqEntry.node 0 tc _ _ _ hn2)
     · exact Or.inr hres
-  | .pairValue _ _ _ _ _ _ _ _ _ _ hk hsep1 hcolon hsep2 hv =>
+  | .pairValue _ _ _ _ _ _ _ _ _ _ hk hsep1 hline hcolon hsep2 hv =>
     have qk := tFlowNode_suffix hk
     have qsep1 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep1
     have qcolon := glit_suffix hcolon
@@ -7659,21 +7659,21 @@ lemma tFlowSeqEntry_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext
     · rcases sepOpt_toKey hp hsep1 with hsep1b | hres
       · rcases sep_toKey hp hsep2 with hsep2b | hres
         · rcases tFlowNode_toKey hv hp with hv2 | hres
-          · exact Or.inl (TFlowSeqEntry.pairValue 0 tc _ _ _ _ _ _ _ _ hk2 hsep1b hcolon hsep2b hv2)
+          · exact Or.inl (TFlowSeqEntry.pairValue 0 tc _ _ _ _ _ _ _ _ hk2 hsep1b hline hcolon hsep2b hv2)
           · exact Or.inr (sepResidue_widen (qsep2.trans (qcolon.trans (qsep1.trans qk))) (List.suffix_refl _) hres)
         · exact Or.inr (sepResidue_widen (qcolon.trans (qsep1.trans qk)) qv hres)
       · exact Or.inr (sepResidue_widen qk (qv.trans (qsep2.trans qcolon)) hres)
     · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qv.trans (qsep2.trans (qcolon.trans qsep1))) hres)
-  | .pairEmpty _ _ _ _ _ _ _ hk hsep hcolon =>
+  | .pairEmpty _ _ _ _ _ _ _ hk hsep hline hcolon =>
     have qk := tFlowNode_suffix hk
     have qsep := gopt_suffix (fun _ _ => sSeparate_suffix) hsep
     have qcolon := glit_suffix hcolon
     rcases tFlowNode_toKey hk hp with hk2 | hres
     · rcases sepOpt_toKey hp hsep with hsep2 | hres
-      · exact Or.inl (TFlowSeqEntry.pairEmpty 0 tc _ _ _ _ _ hk2 hsep2 hcolon)
+      · exact Or.inl (TFlowSeqEntry.pairEmpty 0 tc _ _ _ _ _ hk2 hsep2 hline hcolon)
       · exact Or.inr (sepResidue_widen qk qcolon hres)
     · exact Or.inr (sepResidue_widen (List.suffix_refl _) (qcolon.trans qsep) hres)
-  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ hk hsep1 hcolon hsep2 hv =>
+  | .pairJsonAdjacentValue _ _ _ _ _ _ _ _ _ _ hk hsep1 hline hcolon hsep2 hv =>
     have qk := tCFlowJsonNode_suffix hk
     have qsep1 := gopt_suffix (fun _ _ => sSeparate_suffix) hsep1
     have qcolon := glit_suffix hcolon
@@ -7683,7 +7683,7 @@ lemma tFlowSeqEntry_toKey {ev : List Event} {n : Nat} {c tc : L4YAML.YamlContext
     · rcases sepOpt_toKey hp hsep1 with hsep1b | hres
       · rcases sepOpt_toKey hp hsep2 with hsep2b | hres
         · rcases tFlowNode_toKey hv hp with hv2 | hres
-          · exact Or.inl (TFlowSeqEntry.pairJsonAdjacentValue 0 tc _ _ _ _ _ _ _ _ hk2 hsep1b hcolon hsep2b hv2)
+          · exact Or.inl (TFlowSeqEntry.pairJsonAdjacentValue 0 tc _ _ _ _ _ _ _ _ hk2 hsep1b hline hcolon hsep2b hv2)
           · exact Or.inr (sepResidue_widen (qsep2.trans (qcolon.trans (qsep1.trans qk))) (List.suffix_refl _) hres)
         · exact Or.inr (sepResidue_widen (qcolon.trans (qsep1.trans qk)) qv hres)
       · exact Or.inr (sepResidue_widen qk (qv.trans (qsep2.trans qcolon)) hres)
@@ -11987,7 +11987,7 @@ lemma scanValueValidate_not_ok_of_seqCol {s : ScannerState} {top : IndentEntry}
   unfold scanValueValidate at h
   simp [h_flow, h_poss, h_line, h_ci, h_back, h_seq, h_col, bind, Except.bind, ScannerState.isInFlowSequence,
     throw, throwThe, MonadExceptOf.throw] at h
-  split at h <;> cases h
+  first | (split at h <;> cases h) | done
 
 /-- **A body whose key was saved at its start keys no `:` that its own line refuses** (items 759,
 761): at a later `:` the key is the `:`'s own, impossible, cleared by a pending `?`, or inherited —
