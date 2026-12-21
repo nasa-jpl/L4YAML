@@ -33852,7 +33852,7 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
         have : (P205.prepS (P239.stepS (scanSeed fsStr))).explicitKeyLine = none := by native_decide
         rw [this] at h; cases h) with hF2 | h
     · rcases content_of_frames0 (hF2.back (by docfree_nd)) (by subst hs2; subst hs1; native_decide) h_pre3 h_c3 with hF3 | hr | hl
-      · rcases flowKeyStay_of_frames0 (ks := []) (hF3.back (by docfree_nd)) hSD3 hB3 h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide)
+      · rcases flowKeyStay_of_frames0 (kq := []) (ks := []) (hF3.back (by docfree_nd)) hSD3 hB3 h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide)
           (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) h_pre4
           (by subst he4; subst hs3; subst hs2; subst hs1; native_decide) with hF4 | hd | hr
         · have hF5 := (flowKey_fold_step h_ok5 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF4).1
@@ -34429,10 +34429,12 @@ example {K KR KS : ScannerState → Prop} {input : String} (g : FramesKeyGap K K
   ⟨(g.framesFlowGap.flowStep sc s' h h1 h1' ⟨hR, .inl hF⟩).1,
     .inl ((flowKeyOn_fold_step h h1 hF).1 h1')⟩
 
-/-- The levels of `FlowKeyOn` are the scanner's or the ones below its top mapping level: the two
-readings are not interchangeable (a key's level list is one of them, by its column). -/
+/-- The levels of `FlowKeyOn` are the scanner's, the ones below its top mapping level, or the ones
+below that level and the sequence at its column: the readings are not interchangeable (a key's level
+list is one of them, by its column). -/
 example {sp : SurfPos} {sc : ScannerState} (h : FlowKeyOn sp sc) :
-    ∃ (s_key : ScannerState) (ks : List _), levelsOf sc = ks ∨ levelsOf sc = ⟨s_key.col, false⟩ :: ks := by
+    ∃ (s_key : ScannerState) (ks : List _), levelsOf sc = ks ∨ levelsOf sc = ⟨s_key.col, false⟩ :: ks ∨
+      levelsOf sc = ⟨s_key.col, true⟩ :: ⟨s_key.col, false⟩ :: ks := by
   obtain ⟨s_key, ks, -, hl⟩ := h; exact ⟨s_key, ks, hl.imp_left And.left⟩
 
 /-- (base opens; landing right of the top level; at or left of it on a mapping level's column; at or
@@ -38717,8 +38719,8 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "a:\n- b\n\nc: d" && clearB "a:\n- b\n# x\nc: d" &&
   -- item 745: the `:` on an empty key and the `?` close the sequence too
   clearB "a:\n- b\n: c" && clearB "a:\n- b\n? c" && clearB ":\n-\n:" && clearB ":\n-\n?" && clearB "?\n-\n?" &&
-  -- item 775: the flow key's open there is paid (a slot); its base close still stops
-  stop "a:\n- b\n[c]: d" == "flow: the base close" &&
+  -- the flow key there clears too: its open freezes the later entry's route below the sequence
+  clearB "a:\n- b\n[c]: d" &&
   clearB "a:\n- b\n&x c: d" -- item 769: the later key under a property clears
 end P287
 
@@ -39194,9 +39196,9 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
 -- the open on a slot), at its mapping level's column the later entry's (`FlowKeyResidue`)
 #guard [":\n[]:", "k:\n[a]: b", "k:\n[a, [b]]: c", "k:\n[a: b]: c", "k:\n{a: b}: c", "?\n[] :",
   "k:\n[a]: b\nc: d", "a: b\n[c]: d", "[a]: b\n[c]: d", "k:\n[a]:\n- b"].all P287.clearB
--- still stopping: behind a property (no slot face), and the key that ends a sequence at its column
+-- still stopping: behind a property (no slot face); the key that ends a sequence at its column clears
 #guard P287.stop "a: b\n&x [c]: d" == "flow open: behind a finished node" &&
-  P287.stop "a:\n- b\n[c]: d" == "flow: the base close"
+  ["a:\n- b\n[c]: d", "a:\n- b\n{c: d}: e", "a:\n- b\n- c\n[d]:\n- e", "- a:\n  - b\n  [c]: d"].all P287.clearB
 #guard ["?\n a:\n b:", "? a: b\n  c: d"].all P287.clearB
 -- refused by the parser, so outside the walk's claim: `? a⏎ b: c`, `? - a⏎  b: c`
 #guard !P737.parses "? a\n b: c" && !P737.parses "? - a\n  b: c"
@@ -39288,7 +39290,7 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
       ((a.1.1 + c.1.1, a.1.2 + c.1.2), (a.2.1 + c.2.1, a.2.2 + c.2.2)) else a) ((0, 0), (0, 0))
 -- the value-line side is inhabited by accepted inputs (`a: [b]`), and off it the inherited key is real
 #guard closeKeys "a: [b]" == ((1, 0), (0, 0)) && closeKeys "a: [b]: c" == ((1, 1), (0, 0)) &&
-  closeKeys "a:\n- b\n[c]: d" == ((0, 0), (1, 1)) && closeKeys "a: b\n&x [c]: d" == ((0, 0), (1, 1))
+  closeKeys "a:\n- b\n[c]: d" == ((0, 0), (0, 0)) && closeKeys "a: b\n&x [c]: d" == ((0, 0), (1, 1))
 -- up to 5 characters, (accepted, refused): on the value line the inherited key's `:` stands only in
 -- refused scans (`sideCloseKeyValue`: the scanner refuses it); off it likewise at this length
 #guard [true, false].map (closeKeyTally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&']) ==
