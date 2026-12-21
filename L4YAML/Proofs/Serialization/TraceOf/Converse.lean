@@ -7,6 +7,7 @@ public import L4YAML.Parser.Composition
 public import L4YAML.Proofs.Parser.StreamCompleteness
 public import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public import L4YAML.Proofs.Serialization.ScannerShape
+public import L4YAML.Proofs.Serialization.TraceOf.UniqueDoc
 
 /-!
 # The converse of 7.7, as a skeleton (item 563)
@@ -72,8 +73,16 @@ lemma parseYaml_of_gap (input : String) (g : ConverseGap input) (h_wf : TraceWel
 excludes inputs.  Narrowing the grammar (`[211]` explicit-only, `[206]` on `[207]`) narrows it. -/
 def ExactSurfaceLanguage (input : String) : Prop := ∃ ev, TraceOf input ev
 
+/-- **The verdict of an accepted input, from its scan's trace** (item 813): an input has one
+trace (`traceOf_det`), so where the scanner's events are a trace every trace is the scanner's. -/
+lemma verdict_of_trace {input : String} {tokens : Array (Positioned YamlToken)}
+    (h_tr : TraceOf input (tokenEvents tokens))
+    (hw : SerializationWellFormed (tokenEvents tokens)) : TraceWellFormed input :=
+  fun _ h_ev => traceOf_det h_ev h_tr ▸ hw
+
 /-- What the biconditional of 7.7 still owes at `input`, one field per leg: three for the
-converse, `trace` for both directions, `verdict` for the forward one. -/
+converse, `trace` for both directions.  The forward direction's verdict is no leg since item
+813: `verdict_of_trace` gives it from `trace`. -/
 structure IffGap (input : String) : Prop where
   /-- A member whose traces are well formed is accepted by the scanner. -/
   scans : ExactSurfaceLanguage input → TraceWellFormed input → ∃ tokens, scan input = .ok tokens
@@ -85,10 +94,6 @@ structure IffGap (input : String) : Prop where
   /-- On such a member the scanner's tokens have the parser's shape. -/
   shape : ExactSurfaceLanguage input → TraceWellFormed input →
     ∀ tokens, scanFiltered input = .ok tokens → TokenGrammar tokens
-  /-- Every trace of an accepted input is well formed, given that the scanner's is: what trace
-  uniqueness would give, without asking for it. -/
-  verdict : ∀ tokens ev, scan input = .ok tokens → (∃ docs, parseYaml input = .ok docs) →
-    SerializationWellFormed (tokenEvents tokens) → TraceOf input ev → SerializationWellFormed ev
 
 /-- The converse's gap, from the biconditional's, at a member with well-formed traces. -/
 lemma IffGap.converse {input : String} (g : IffGap input) (h_lang : ExactSurfaceLanguage input)
@@ -114,7 +119,7 @@ lemma parse_iff_grammar_of_gap (input : String) (g : IffGap input) :
         have h_state : SerializationWellFormed (tokenEvents tokens) := by
           rw [← tokenEvents_filter_placeholder, serializationWellFormed_iff_check]
           exact scanFiltered_parseStream_ok_checkFrom_full input _ raw h_filt h_ps
-        exact ⟨⟨_, h_tr⟩, fun ev h_ev => g.verdict tokens ev h_scan ⟨docs, h⟩ h_state h_ev⟩
+        exact ⟨⟨_, h_tr⟩, verdict_of_trace h_tr h_state⟩
   · rintro ⟨h_lang, h_wf⟩
     exact parseYaml_of_gap input (g.converse h_lang h_wf) h_wf
 
