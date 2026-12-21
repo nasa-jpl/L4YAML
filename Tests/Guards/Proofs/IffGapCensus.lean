@@ -13,8 +13,8 @@ exists, is not itself stated under `IffGap` or `ConverseGap`, and has no `sorryA
 rest: the capstone is unconditional when it reads 0.  The guard does not check that a payer's
 statement is the field; that is read at review.
 
-`trace` is ONE leg.  It asks for a single pair `B`, `BF` serving all six fields of `ScanTraceGap`,
-so six lemmas proved under different invariants do not pay it (review of PR #418); its payer
+`trace` is ONE leg.  It asks for a single pair `B`, `BF` serving all five fields of `ScanTraceGap`,
+so five lemmas proved under different invariants do not pay it (review of PR #418); its payer
 gives `∃ B BF, ScanTraceGap B BF input` on a successful scan given either premise of 7.7.
 `traceFields` is the size of that structure, a reading without a target: a field added to it makes the one leg larger.
 
@@ -30,7 +30,7 @@ were paid.  The leaves are the legs cut by the refusal that would break them, a 
   answers on them.  On accepted tokens the shape is cut into two facts about the scanner's output
   (item 815, `shapeAccepted_of_leaves`): no two adjacent anchors or tags, and every block collection
   closed in front of a document boundary;
-* `trace` (`TraceAll`): the one leg above, not cut (its six fields share `B`, `BF`).
+* `trace` (`TraceAll`): the one leg above, not cut (its five fields share `B`, `BF`).
 
 `verdict` was a fourth leg and a leaf until item 813: one trace per input (`traceOf_det`) gives it
 from `trace` (`verdict_of_trace`), so the field left `IffGap`.
@@ -54,9 +54,9 @@ open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 def payers : List (String × Name) := []
 
 def expectedFields : String :=
-  "IffGap=[scans,trace,shape] ScanTraceGap=[seed,block,flowOpen,flowStep,flowClose,finish]"
+  "IffGap=[scans,trace,shape] ScanTraceGap=[seed,block,flowOpen,flowStep,flowClose]"
 
-def expectedSummary : String := "legs=3 paid=0 open=3 traceFields=6"
+def expectedSummary : String := "legs=3 paid=0 open=3 traceFields=5"
 
 run_cmd do
   let env ← getEnv
@@ -109,8 +109,22 @@ def ShapeBlocks : Prop :=
 /-- Item 815: the two scanner facts give `shape` at the tokens the parser accepts. -/
 lemma shapeAccepted_of_leaves (hP : ShapeProps) (hB : ShapeBlocks) : ShapeAccepted :=
   fun input tokens docs hs hp hm hw =>
-    L4YAML.Proofs.StreamShape.tokenGrammar_of_scan_accepted hs hp (hP input tokens docs hs hp hm hw)
+    L4YAML.Proofs.StreamShape.tokenGrammar_of_parseStream (hP input tokens docs hs hp hm hw)
+      (L4YAML.Proofs.Serialization.ScannerShape.scanFiltered_DirectivesClosed input tokens hs)
       (hB input tokens docs hs hp hm hw)
+      (L4YAML.Proofs.StreamShape.scanFiltered_StreamEndLast input tokens hs) hp
+
+/-- `shape.props` paid: the scanner's pending-repeat invariant, for every input. -/
+lemma shapeProps : ShapeProps :=
+  fun input tokens _ hs _ _ _ => L4YAML.Proofs.StreamShape.scanFiltered_PropsShaped input tokens hs
+
+/-- `shape.blocks` paid: the scanner's balance invariant, for every input. -/
+lemma shapeBlocks : ShapeBlocks :=
+  fun input tokens _ hs _ _ _ => L4YAML.Proofs.StreamShape.scanFiltered_BlocksClosed input tokens hs
+
+/-- `shape` at the tokens the parser accepts holds for every input (items 815, 819, 821). -/
+lemma shapeAccepted : ShapeAccepted :=
+  fun _ _ _ hs hp _ _ => L4YAML.Proofs.StreamShape.tokenGrammar_of_scan_accepted hs hp
 
 /-- `shape` at the tokens the parser refuses with one constructor. -/
 def ShapeAt (k : Nat) : Prop :=
@@ -159,13 +173,14 @@ lemma scansAt_39 : ScansAt 39 := scansAt_of_unraised (by intro e h; cases e <;> 
 /-- `(leaf, the declaration whose type is the leaf's statement)`. -/
 def leafPayers : List (String × Name) :=
   [("scans.8", ``scansAt_8), ("scans.11", ``scansAt_11), ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
-   ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.39", ``scansAt_39)]
+   ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.39", ``scansAt_39),
+   ("shape.props", ``shapeProps), ("shape.blocks", ``shapeBlocks)]
 
 /-- `(leaf, the declaration that proves its negation)`. -/
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=7 open=90 refuted=0 scans=7/47 shape=0/49 trace=0/1"
+  "leaves=97 paid=9 open=88 refuted=0 scans=7/47 shape=2/49 trace=0/1"
 
 open Meta in
 run_cmd do

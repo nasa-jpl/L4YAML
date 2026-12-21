@@ -887,12 +887,21 @@ lemma DirInv_dispatchStructural (s : ScannerState) (c : Char) (s' : ScannerState
 
 /-! ### Content scanners push one non-directive token -/
 
-/-- `s'` is `s` plus exactly one ordinary token (not a directive, not `.streamEnd`). -/
+/-- Content tokens: no directive, document marker, stream end, block start or block end. -/
+def quietTok : YamlToken → Bool
+  | .versionDirective .. | .tagDirective .. | .streamEnd | .documentStart | .documentEnd
+  | .blockSequenceStart | .blockMappingStart | .blockEnd => false
+  | _ => true
+
+lemma quietTok_ord (t : YamlToken) (h : quietTok t = true) : ordTok t = true := by
+  cases t <;> simp_all [ordTok, quietTok]
+
+/-- `s'` is `s` plus exactly one content token. -/
 def PushNonDir (s s' : ScannerState) : Prop :=
-  ∃ t, vals s' = vals s ++ [t] ∧ ordTok t = true
+  ∃ t, vals s' = vals s ++ [t] ∧ quietTok t = true
 
 lemma PushNonDir.emitAt (s s0 : ScannerState) (p : YamlPos) (t : YamlToken)
-    (h0 : s0.tokens = s.tokens) (ht : ordTok t = true) :
+    (h0 : s0.tokens = s.tokens) (ht : quietTok t = true) :
     PushNonDir s (s0.emitAt p t) :=
   ⟨t, by rw [vals_emitAt]; simp [vals, h0], ht⟩
 
@@ -1056,7 +1065,7 @@ lemma NonDirExt.emit (a : ScannerState) (t : YamlToken) (ht : ordTok t = true) :
 
 lemma NonDirExt.ofPush {a b : ScannerState} (h : PushNonDir a b) : NonDirExt a b := by
   obtain ⟨t, hv, ht⟩ := h
-  exact ⟨[t], hv, by simpa using ht⟩
+  exact ⟨[t], hv, by simpa using quietTok_ord t ht⟩
 
 /-- Every saved key on a stack has a closed prefix (both halves). -/
 def StackOK (L : List YamlToken) (st : Array SimpleKeyState) : Prop :=
