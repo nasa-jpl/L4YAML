@@ -38,14 +38,22 @@ open L4YAML.CharPredicates
 
 /-! ## §1 Double-Quoted Scalars -/
 
+/-- `[2] nb-json` has no line break: `[107]` and `[118]` are non-break by their `nb-json` premise. -/
+lemma not_lineBreak_of_nbJson {c : Char} (h : isNbJsonProp c) : ¬isLineBreakProp c := by
+  rintro (hb | hb)
+  · have : c = '\n' := by simpa [isLineFeedProp] using hb
+    subst this; exact absurd h (by decide)
+  · have : c = '\r' := by simpa [isCarriageReturnProp] using hb
+    subst this; exact absurd h (by decide)
+
 /-- [107] nb-double-char: content character inside double-quoted scalar.
-    Either a regular non-break character (not '\' or '"') or an escape sequence.
+    Either a `[2] nb-json` character (tab or U+0020 and above; not '\' or '"') or an escape sequence.
     A 4- or 8-digit escape names a Unicode scalar value (§5.7; `Grammar.hexVal`):
     `\uD800` and `\UFFFFFFFF` have no character to be parsed into. -/
 @[yaml_spec "7.3.1" 107 "nb-double-char disjunct (nb-json - c-escape - c-double-quote)"]
 inductive SNbDoubleChar : SurfPos → SurfPos → Prop where
   | plain (c : Char) (rest : List Char) (col : Nat)
-      (hNotBreak : ¬isLineBreakProp c) (hNotBs : c ≠ '\\') (hNotDq : c ≠ '"') :
+      (hJson : isNbJsonProp c) (hNotBs : c ≠ '\\') (hNotDq : c ≠ '"') :
       SNbDoubleChar ⟨c :: rest, col⟩ ⟨rest, col + 1⟩
   | escape (ec : Char) (rest : List Char) (col : Nat)
       (hValid : L4YAML.Grammar.isNamedEscapeChar ec) :
@@ -173,11 +181,11 @@ inductive SCDoubleQuoted : Nat → L4YAML.YamlContext → SurfPos → SurfPos �
 /-! ## §2 Single-Quoted Scalars -/
 
 /-- [118] nb-single-char: content character inside single-quoted scalar.
-    Any non-break character except single quote, or escaped quote (''). -/
+    Any `[2] nb-json` character except single quote, or escaped quote (''). -/
 @[yaml_spec "7.3.2" 118 "nb-single-char disjunct (nb-json - c-single-quote)"]
 inductive SNbSingleChar : SurfPos → SurfPos → Prop where
   | plain (c : Char) (rest : List Char) (col : Nat)
-      (hNotBreak : ¬isLineBreakProp c) (hNotSq : c ≠ '\'') :
+      (hJson : isNbJsonProp c) (hNotSq : c ≠ '\'') :
       SNbSingleChar ⟨c :: rest, col⟩ ⟨rest, col + 1⟩
   | escapedQuote (rest : List Char) (col : Nat) :
       SNbSingleChar ⟨'\'' :: '\'' :: rest, col⟩ ⟨rest, col + 2⟩
