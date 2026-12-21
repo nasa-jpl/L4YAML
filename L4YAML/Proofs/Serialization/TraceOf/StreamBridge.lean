@@ -11359,7 +11359,9 @@ lemma TKeyStay0.at_top {sp : SurfPos} {sc p : ScannerState} {pr : Bool}
     (hb : p.simpleKey.pos.offset ≠ p.offset) (hr : p.currentIndent < (p.col : Int)) :
     (p.simpleKey.pos.col : Int) = p.currentIndent := by
   have hi : p.indents = sc.indents := by
-    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent hp with h | h
+    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent
+        (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun _ =>
+          not_boundary_of_peek (preprocess_some_peek hp) (by decide) (by decide))) hp with h | h
     · exact h
     · omega
   have hk := (L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape hp).resolve_left (fun h => hb (by rw [h.2]; rfl))
@@ -11496,7 +11498,9 @@ lemma keyColon_of_colonKey {sp_start : SurfPos} {sc s_prep s' : ScannerState}
       (h.at_top hT h_pre h_behind h_rightc) h_nek)
   rcases hK s_prep s' h_pre h_c with ⟨pr, hF⟩ | ⟨pr, hS⟩ | h | h | h
   · have hi : s_prep.indents = sc.indents := by
-      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent
+        (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun _ =>
+          not_boundary_of_peek (preprocess_some_peek h_pre) (by decide) (by decide))) h_pre with h | h
       · exact h
       · omega
     have hk := (L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape h_pre).resolve_left
