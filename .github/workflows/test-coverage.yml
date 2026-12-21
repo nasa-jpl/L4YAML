@@ -463,7 +463,9 @@ jobs:
       #   NicolasRouquette/yaml-test-matrix @ l4yaml (matrix generator + driver)
       # -------------------------------------------------------
       - name: Generate YAML Test Matrix (L4YAML vs other processors)
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.matrix)
+        if: >-
+          (github.event_name == 'workflow_dispatch' && inputs.matrix)
+          || (github.event_name != 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v'))
         env:
           RUNTIMES_REPO: https://github.com/NicolasRouquette/yaml-runtimes.git
           RUNTIMES_REF: l4yaml
