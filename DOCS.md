@@ -64909,6 +64909,32 @@ The first two rows repeat item 824's counts.  `--shape-at` on fifteen named inpu
 
 **NEXT —** (1): the key's side at a property behind a property run across a line start.  Make `keyEntry_of_park` read its park at any character (its proof uses `entriesRoute` and the landing; say so by a build), and in `keyEntry_of_frames0`'s `pendingProps` arm take the `&` / `!` step through it, the same-line landing staying `KeyWhiteRun`; `KeyResidue`'s fourth disjunct then holds only where `keyEntry_of_park` leaves it.  Instantiate first: every `&` / `!` step behind `PropLast` over the walk, by `KeyOwed`'s disjunct, accepted and refused.  Expected: `!⏎! :`, `a: !⏎  ! :`, `- !⏎  ! :` clear, and `ahead`'s 77 accepted failures go.  Then (2), then (3).
 
+### Item 838 (2026-12-21)
+
+**The key's side at a property behind a property run PAID in the fold across a line start (`keyOnly_of_frames0`; `keyEntry_of_park` reads its park at any character; `KeyOwed` loses `ContentResidue`, `KeyResidue`'s property side holds only at a mapping level's column): `!⏎! :`, `&a⏎!t :`, `a: !⏎  ! :`, `- !⏎  ! :` clear.  A producer, no side paid: `TraceSidesCensus.expectedSides` stands at 14 of 21, `open` 7.**
+
+**The mandate.**  Item 837's NEXT (1): the key's side at a property behind a property run across a line start; instantiate first.
+
+**The reading (before the proof).**  Item 837's pins: `!⏎! :`, `a: !⏎  ! :`, `- !⏎  ! :` stop at `content: the key's side`.  Two causes, read off `KeyOwed`'s definition at those steps.  (a) `keyEntry_of_frames0`'s `pendingProps` arm returned `KeyResidue`'s property side for every `&` / `!`, without asking the park.  (b) `KeyOwed`'s side right of the top level carried `ContentResidue`, the node's residue, because `keyAt_of_content` went through `keyContent_of_frames0` (the frames' state and the key's in one statement) and dropped the frames' half.  At `!⏎!` the node's residue holds (a repeated kind) though the key's state does not need the node.
+
+**Predictions.**  P1: `keyEntry_of_park`'s proof does not read the park's character.  P2: with (a) alone the three inputs still stop, on (b).  P3: with both, they clear, and `ahead`'s 77 accepted failures of item 837's reading go.  P4: no directed pin moves.
+
+**What is built (library, `StreamBridge.lean`).**
+
+- `keyEntry_of_park` takes its park at a character `c'` of its own: the proof reads `entriesRoute` and the landing only.  `keyEntry_of_frames0`'s `pendingProps` arm hands a `&` / `!` step the park read at a scalar's character; across a line start the property is the key of `[187]`'s entry at the park's `entriesRoute`, on the park's line it is `KeyWhiteRun`.
+- `keyOnly_of_frames0`: `keyEntry_of_frames0` under the content step, the frames' state not asked.  `keyAt_of_content` calls it.
+- `KeyOwed`'s side off a mapping level and off `SeqTop` is `KeyResidue ∨ landing at or left of the top` (`ContentResidue` gone).
+- `KeyResidue`'s property side gains `∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks`: its only producer left is `KeyStayResidue.keyResidue`.
+- `not_keyOwed`'s `h_np` asks `¬ PropLast` only at a mapping level's column or `SeqTop`.
+
+**The walk.**  `P278.clearB` reads the property behind a property as clear off a mapping level's column and off `SeqTop`.  Pinned: `!⏎! :`, `a: !⏎  ! :`, `- !⏎  ! :`, `&a⏎!t :`, `!⏎  ! :` accepted and clear to the end; `&a⏎&b c: d`, `!⏎! a: b` accepted, one stop left, `content: behind a finished node` (item 837's (2)).  Item 837's reading of `ahead`, repeated (strings up to 7 characters): over `a : ␠ ⏎ ! & [` the accepted failures 77 → 16, over `a : ␠ ⏎ & - ?` none before or after; the refused ones 85 → 85.  The 16 are two properties on one line before a key (`! &a a:`, `&a ! a:` and their variants): the second property's step is `KeyWhiteRun` at the park, where the key's state behind the first should take it.
+
+**Predictions, scored.**  P1 HELD (by the build).  P2 HELD: with (a) alone the test guards of item 837 still passed.  P3 HELD in part: the three clear; 61 of the 77 go, 16 stay.  P4 HELD.
+
+**Gates.**  `lake build` exit 0, 2739 jobs.  `TraceSidesCensus.expectedSides` stands.  No directed pin moved.  Population pins: the dead census +1 (thm +1; unreached and A-campaign +1; the roster stands); `DispatchPrice` stepHolders +1 and the preprocess row +1 (`ParkGapWidth` the same row), all `keyOnly_of_frames0`.  Axioms of `keyOnly_of_frames0`, `keyEntry_of_frames0`, `not_keyOwed`, `colonKey_of_content`: the standard three and per-call-site `native_decide` axioms; no `sorryAx`.  `adversarialinstantiation` 65714 / 65714 on the base with the re-pin of item 823's 60 runtime rows merged in (65648 / 65708 before it, the same 60 rows as on the base alone).  `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.  `run-all-tests` not run.
+
+**NEXT —** the second property of a key's own run on one line (`! &a a:`): behind a property step that left `TKeyFramesOn true`, a property of the other kind on the same line extends the key's run (`[96]`'s two-property arm under `[154]`), the twin of `props_step_props` on the key's side.  Instantiate first: every `&` / `!` step behind `PropKey` over the walk, by landing.  Expected: the 16 go and `ahead` has no accepted failure left in the two alphabets; then price `ahead` again for a whole payment.  After it, item 837's (2) (the body behind a dangling run, `&a⏎&b c: d`) and (3) (the third property behind a full run).
+
 
 
 ### Item 840 (2026-12-21)
