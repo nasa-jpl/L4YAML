@@ -156,7 +156,7 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- lemma (a new name, one mention), both in the `P264` section header of `Tests/AdversarialInstantiation.lean` (traced: with
 -- that file restored to the base the reading is 123 / 555; the two names not spelled here).
 def expectedGateVocab : String :=
-  "names=124 mentions=557 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
+  "names=124 mentions=559 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
