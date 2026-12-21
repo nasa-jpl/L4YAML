@@ -13676,7 +13676,7 @@ lemma topLanding_of_nodeLast {input : String} {sc s_prep s' : ScannerState} {c :
     | true => rfl
     | false =>
       exact (L4YAML.Proofs.StreamAccum.bareDocument_refutes_landing h_bare h_pre
-        (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (h_c.not_boundary h_pre)) h_nf h_land.1 h_base
+        (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (structural_none_boundary hS)) h_nf h_land.1 h_base
         h_op h_ct).elim
   have hsz : 1 < s_prep.indents.size := by
     rcases Nat.lt_or_ge 1 s_prep.indents.size with h | h
