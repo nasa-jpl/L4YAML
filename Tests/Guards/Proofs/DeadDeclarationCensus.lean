@@ -489,7 +489,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `colon_explicit_refused`, `SideColonExplicit`, `sideColonExplicit` (StreamBridge) and its payer: population +7
 -- (thm +5, def +2), unreached +7, A-campaign +7.
 def expectedDeadCensus : String :=
-  "population=15894 thm=11626 def=2833 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7519 thm=5480 A-campaign=2574 A-orphan=138 C-api=1244 D-test-only=639 B-roster=3062 thm=2802 cluster-roots=1442"
+  "population=15978 thm=11698 def=2843 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7601 thm=5551 A-campaign=2574 A-orphan=138 C-api=1244 D-test-only=721 B-roster=3062 thm=2802 cluster-roots=1442"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
