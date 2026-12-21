@@ -12,6 +12,11 @@ on:
     # cancels the run a merged or closed pull request left behind.
     types: [ opened, synchronize, reopened, ready_for_review, closed ]
   workflow_dispatch:
+    inputs:
+      matrix:
+        description: Generate the YAML Test Matrix (heavy; when off, the last published one is kept)
+        type: boolean
+        default: true
 
 # One run per pull request (a newer event cancels the older run) and one per pushed ref
 # (the run in progress finishes, it may be publishing; only the newest waiting run is kept).
@@ -451,14 +456,14 @@ jobs:
       # through every processor's yaml-runtimes image and renders the comparison
       # page into docs/matrix/ so the gh-pages publish below carries it.
       #
-      # Gated to `v*` tags and manual dispatch — it is heavy (image pulls + the
+      # Gated to `v*` tags and manual dispatch (its `matrix` input, on by default) — it is heavy (image pulls + the
       # full suite x ~37 views) and the score only changes when L4YAML does.
       # Requires the two forks to be pushed + public:
       #   NicolasRouquette/yaml-runtimes @ l4yaml   (runtime images + list.yaml)
       #   NicolasRouquette/yaml-test-matrix @ l4yaml (matrix generator + driver)
       # -------------------------------------------------------
       - name: Generate YAML Test Matrix (L4YAML vs other processors)
-        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.matrix)
         env:
           RUNTIMES_REPO: https://github.com/NicolasRouquette/yaml-runtimes.git
           RUNTIMES_REF: l4yaml
