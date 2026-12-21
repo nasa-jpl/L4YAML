@@ -64351,6 +64351,38 @@ Accepted, and clear: `- a⏎- b`, `a:⏎- b⏎- c`, `a:⏎- b⏎? c`, `a: b⏎? 
 
 **NEXT —** `scans.30` stated per the repaired check: a member's preprocess, after popping, lands at or left of the new top or on a column-0 marker; instantiate it on the P817 inputs and the sweep's alphabet, then prove it from the trace's indentation facts.
 
+### Item 818 (2026-12-21)
+
+**`SideColon` SPLIT by the node behind the `:` and the `:`'s line, its part off the node's line PAID for every input (`topLanding_of_nodeLast`, `sideColonNodeBreak`): a `:` behind a node's last token with no key before it on its line stands at a mapping entry's column, so it is owed nothing.  `trace` (`TraceAll`): `TraceSidesCensus.expectedSides` 8 of 16 → 9 of 17 paid.**
+
+**The mandate.**  Item 816's NEXT: "`SideColon`'s node part … Read `ColonOwed`'s sides at `NodeLast sc` over the walk … State which sides a node's line rest and §9.2's check empty, split `SideColon` by `NodeLast` if a whole part is payable, and pay it; if the on-line `:` needs the key's state (`SideKey`), say so and read `SideKey` at `NodeLast` instead."  Followed: a whole part is payable, and it is not all of `NodeLast`.
+
+**The reading (before any proof).**  Every `:` step the scanner takes behind a node's last token at depth 0, over every string up to 5 characters of two alphabets (`a : - ␠ ⏎ " [ ] ? |` and `a : - ␠ ⏎ ' & * # !`), by (on the node's line, right of the top level, key possible, key saved at the `:`):
+
+| class | readings | example |
+|---|---:|---|
+| on the node's line, right of the top level, the key saved before the `:` | 6801 and 5248 | `a:`, `? a:` |
+| off the node's line (or the node ended at a line's start), at the top level, the key saved at the `:` | 4 and 1 | `: a⏎:`, `: |⏎:`, `? a⏎:`, `? |⏎:` |
+
+No third class.  The first is the implicit key's `:`: `ColonOwed` there asks which side of the key's column the key's state stands on, a fact of `K` (`TKeyFrames0` / `TKeyStay0`), not of the node's line.  The second is the `:` with no key before it; the refusals that empty its other placements: `a⏎: b` and `a: b⏎  : c` (`invalidBareDocument`, §9.2), `- a⏎: b` (`trailingContent`, §8.2.1 in `scanValueValidate`).
+
+**Predictions.**  P1: the second class is `¬ StayResidue` (the white run from the node's cursor off a line's start), a disjunct `ColonOwed` already names, so the split is by `NodeLast ∧ ¬ StayResidue`.  P2: item 816's landing argument serves it once the same-line refutation is a premise instead of the indicator's.  P3: the mapping level is `seqTop_refuted_at_indicator_le`, which wants the key saved at the landing; the crossed break's save and `preprocess_saved_key_col` give it.  P4: no directed pin moves.
+
+**What is built (library, `StreamBridge.lean`).**
+
+- `topLanding_of_nodeLast`: item 816's landing, cut out of `stayTop_of_nodeLast_indicator` with the same-line refutation as a premise: behind a node's last token, off its line, the landing's column is the top level's, the key is saved there, and the top entry stands at that column.  `stayTop_of_nodeLast_indicator` now calls it.
+- `SideColonNodeBreak` (`NodeLast sc → ¬ StayResidue … → ¬ ColonOwed`) and `SideColonRest` (the complement) replace `SideColon` in `TraceSides`; `framesColonGap_of_sides` splits on the conjunction.  `sideColonNodeBreak`: the `:` is not right of the top level; `StayResidue` is the premise; the top entry is a mapping's (`seqTop_refuted_at_indicator_le`), bare or under the sequence at its key's column (`levelsOf_top`, `frameOf_cases`).
+
+**What `SideColonRest` owes.**  The implicit key's `:` on its node's line (the key's state by the key's column: `SideKey`'s and `SideKeyStay`'s output), and the `:` behind a `-` / `?` / `:` / `---`, a property, or no token (item 753's `?⏎: :`).
+
+**The walk (`Tests/AdversarialInstantiation.lean`).**  The five refusals above and six accepted inputs (`? a⏎: b`, `a: b⏎: c`, `a:⏎  b⏎: c`, `a: |⏎ b⏎: c`, `: a⏎:`, `a:⏎- b⏎: c`) are pinned.
+
+**Predictions, scored.**  P1 HELD.  P2 HELD.  P3 HELD.  P4 HELD.
+
+**Gates.**  `lake build` exit 0, 2709 jobs.  `TraceSidesCensus.expectedSides` `sides=17 paid=9 open=8` (`colonNodeBreak`, `colonRest` for `colon`; payer `colonNodeBreak_all`).  No directed pin moved.  Population pins: the dead census +4 (thm +3, def +1; unreached and A-campaign +4; the roster stands); `DispatchPrice` stepHolders +1, dispHolders +1, the preprocess row +1 (`ParkGapWidth` the same row).  Axioms of `sideColonNodeBreak`, `topLanding_of_nodeLast`, `stayTop_of_nodeLast_indicator`, `sideIndicatorNode`, `framesColonGap_of_sides`: the standard three and per-call-site `native_decide` axioms; no `sorryAx`.  `adversarialinstantiation` 65675 / 65675; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `run-all-tests`, `check-hygiene` (against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.  The suites ran before the renumbering from 817 (comments and this entry only); the build, `adversarialinstantiation`, the closure log, the gate vocabulary, the dashboard and the dead census were re-run after it.
+
+**NEXT —** The implicit key's `:` (`SideColonRest` at `NodeLast` on the node's line): `ColonOwed`'s right side asks `¬ currentIndent < key column` under `TKeyFrames0` and `key column ≠ currentIndent` under `TKeyStay0`.  Both states carry the comparison at the state behind the node (`TKeyFrames0`'s second conjunct; `TKeyStay0`'s level), and the `:` on the node's line pops nothing and saves nothing.  Read whether `BaseStep`'s `PropColonKey sc` hands those two conjuncts to the `:` step (`ColonKey` is stated at the `:`'s own preprocess), state the transport (`s_prep.simpleKey = sc.simpleKey`, `s_prep.indents = sc.indents` on a white run), instantiate it, and split `SideColonRest` by `NodeLast`, paying the part the two states close.  What is left on that line (`ColonOpenResidue` with the key at the `:` or none possible, the `?` on another line, `LineStartLanding`) is refuted by the reading above only up to 5 characters: say which scanner check refuses each before stating it.
+
 ### Item 819 (2026-12-21)
 
 **`shape.blocks` PAID for every input: `scanFiltered_BlocksClosed` gives `BlocksClosed ts` from `scanFiltered input = .ok ts`, with no premise on the input.  The scanner invariant is `BalInv` (`Proofs/Scanner/BlockBalance.lean`): at every state the block starts minus the `.blockEnd`s of the emitted tokens equal `indents.size - 1`, no prefix is negative, and every boundary token stands at depth 0.  `IffGapCensus.expectedLeaves` 90 → 89 open, `paid` 7 → 8, `shape` 0/49 → 1/49 (shrink-only, TOWARD).**
