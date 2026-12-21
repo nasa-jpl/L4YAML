@@ -453,8 +453,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-20 (item 809): stream uniqueness from the document step in the new UniqueStream:
 -- population, unreached, A-campaign +73 each (thm +57, def +4).  A-orphan 111 → 112: `traceOf_unique`,
 -- the chain's top, has no library caller until `verdict` spends it.
+-- 2026-12-20 (item 810): `AnchorPark` and its six rides, `AnchorHeld` and its lemmas, `anchorHeld_of_flow_step`,
+-- `anchorHeld_of_open`, `StayProp`, `SlotStand`, `PropOpen`, `dispatchContent_prop_flags`, `propOpen_of_stayProp`,
+-- `SideOpenProp` / `SideOpenRest` for `SideOpen`, `sideOpenProp` (StreamBridge): population +23 (thm +17, def +6),
+-- unreached +23, A-campaign +23; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=15476 thm=11251 def=2790 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7104 thm=5108 A-campaign=2254 A-orphan=112 C-api=1244 D-test-only=606 B-roster=3000 thm=2765 cluster-roots=1446"
+  "population=15499 thm=11268 def=2796 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7127 thm=5125 A-campaign=2277 A-orphan=112 C-api=1244 D-test-only=606 B-roster=3000 thm=2765 cluster-roots=1446"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
