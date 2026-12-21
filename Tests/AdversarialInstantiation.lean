@@ -39375,8 +39375,10 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
   return out
 -- item 821: right of the top level under a `?` pending on another line, a `:` with no key to read
 -- (saved at the `:`, none possible, or on the `?`'s line) is refused; with a key on its own line it reads it
-#guard [("? a\n b: c", "misindentedExplicitValue"), ("? a\n : b", "misindentedExplicitValue"),
-  ("?\n  a\n b: c", "misindentedExplicitValue"), ("- ? a\n   : b", "misindentedExplicitValue")].all fun (r, e) =>
+-- (`? a⏎ : b` and `?⏎  a⏎ b: c` are refused before the `:`'s own check: §9.2's, and the key's line)
+#guard [("? a\n b: c", "misindentedExplicitValue"), ("? a\n  b : c", "misindentedExplicitValue"),
+  ("- ? a\n   b: c", "misindentedExplicitValue"), ("? a\n : b", "invalidBareDocument"),
+  ("?\n  a\n b: c", "invalidImplicitKey")].all fun (r, e) =>
     match scan r with | .ok _ => false | .error x => ((toString (repr x)).splitOn e).length == 2
 #guard ["?\n a: b", "?\n- a: b", "? a\n: b", "- ? a\n  : b", "? a: b\nc: d"].all fun r =>
   P737.parses r && P287.clearB r
