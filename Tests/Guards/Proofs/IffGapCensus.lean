@@ -1,5 +1,6 @@
 import Lean
 import L4YAML.Proofs.Serialization.TraceOf.Converse
+import L4YAML.Proofs.Parser.StreamShapeScan
 import Tests.Guards.Proofs.ScanRaised
 
 /-!
@@ -24,8 +25,11 @@ were paid.  The leaves are the legs cut by the refusal that would break them, a 
 
 * `scans.k` (`ScansAt k`), one per constructor of `ScanError`: an input the scanner refuses with
   the `k`-th constructor is not a member whose traces are all well formed;
-* `shape.accepted` (`ShapeAccepted`) and `shape.k` (`ShapeAt k`), one per constructor: the filtered
-  tokens of such a member have the parser's shape, by what `parseStream` answers on them;
+* `shape.props` (`ShapeProps`), `shape.blocks` (`ShapeBlocks`) and `shape.k` (`ShapeAt k`), one per
+  constructor: the filtered tokens of such a member have the parser's shape, by what `parseStream`
+  answers on them.  On accepted tokens the shape is cut into two facts about the scanner's output
+  (item 815, `shapeAccepted_of_leaves`): no two adjacent anchors or tags, and every block collection
+  closed in front of a document boundary;
 * `trace` (`TraceAll`): the one leg above, not cut (its six fields share `B`, `BF`).
 
 `verdict` was a fourth leg and a leaf until item 813: one trace per input (`traceOf_det`) gives it
@@ -92,6 +96,22 @@ def ShapeAccepted : Prop :=
   ∀ input tokens docs, scanFiltered input = .ok tokens → parseStream tokens = .ok docs →
     ExactSurfaceLanguage input → TraceWellFormed input → TokenGrammar tokens
 
+/-- Accepted tokens of a member hold no two adjacent anchors and no two adjacent tags. -/
+def ShapeProps : Prop :=
+  ∀ input tokens docs, scanFiltered input = .ok tokens → parseStream tokens = .ok docs →
+    ExactSurfaceLanguage input → TraceWellFormed input → L4YAML.Proofs.StreamShape.PropsShaped tokens
+
+/-- Accepted tokens of a member close every block collection in front of a document boundary. -/
+def ShapeBlocks : Prop :=
+  ∀ input tokens docs, scanFiltered input = .ok tokens → parseStream tokens = .ok docs →
+    ExactSurfaceLanguage input → TraceWellFormed input → L4YAML.Proofs.StreamShape.BlocksClosed tokens
+
+/-- Item 815: the two scanner facts give `shape` at the tokens the parser accepts. -/
+lemma shapeAccepted_of_leaves (hP : ShapeProps) (hB : ShapeBlocks) : ShapeAccepted :=
+  fun input tokens docs hs hp hm hw =>
+    L4YAML.Proofs.StreamShape.tokenGrammar_of_scan_accepted hs hp (hP input tokens docs hs hp hm hw)
+      (hB input tokens docs hs hp hm hw)
+
 /-- `shape` at the tokens the parser refuses with one constructor. -/
 def ShapeAt (k : Nat) : Prop :=
   ∀ input tokens e, scanFiltered input = .ok tokens → parseStream tokens = .error e → e.ctorIdx = k →
@@ -110,7 +130,7 @@ lemma ctorIdx_lt (e : ScanError) : e.ctorIdx < errorCtors := by
   cases e <;> exact Nat.le_of_ble_eq_true rfl
 
 /-- **The list is closed**: the leaves give the gap at every input. -/
-lemma iffGap_of_leaves (hs : ∀ k, k < errorCtors → ScansAt k) (ha : ShapeAccepted)
+lemma iffGap_of_leaves (hs : ∀ k, k < errorCtors → ScansAt k) (hpr : ShapeProps) (hbl : ShapeBlocks)
     (hp : ∀ k, k < errorCtors → ShapeAt k) (ht : TraceAll) (input : String) :
     IffGap input where
   scans hm hw := by
@@ -120,7 +140,7 @@ lemma iffGap_of_leaves (hs : ∀ k, k < errorCtors → ScansAt k) (ha : ShapeAcc
   trace tokens h hd := ht input tokens h hd
   shape hm hw tokens h := by
     cases hq : parseStream tokens with
-    | ok docs => exact ha input tokens docs h hq hm hw
+    | ok docs => exact shapeAccepted_of_leaves hpr hbl input tokens docs h hq hm hw
     | error e => exact hp _ (ctorIdx_lt e) input tokens e h hq rfl hm hw
 
 /-- Item 788: a constructor `scan` does not return has no case, so its `scans` leaf holds. -/
@@ -145,7 +165,7 @@ def leafPayers : List (String × Name) :=
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=96 paid=7 open=89 refuted=0 scans=7/47 shape=0/48 trace=0/1"
+  "leaves=97 paid=7 open=90 refuted=0 scans=7/47 shape=0/49 trace=0/1"
 
 open Meta in
 run_cmd do
@@ -157,7 +177,7 @@ run_cmd do
   let ks := List.range n
   let leaves : List (String × String × Expr) :=
     ks.map (fun k => (s!"scans.{k}", "scans", mkApp (mkConst ``ScansAt) (mkNatLit k))) ++
-    [("shape.accepted", "shape", mkConst ``ShapeAccepted)] ++
+    [("shape.props", "shape", mkConst ``ShapeProps), ("shape.blocks", "shape", mkConst ``ShapeBlocks)] ++
     ks.map (fun k => (s!"shape.{k}", "shape", mkApp (mkConst ``ShapeAt) (mkNatLit k))) ++
     [("trace", "trace", mkConst ``TraceAll)]
   let stated (tag : String) (l : String) (d : Name) (neg : Bool) : CommandElabM Unit := do
