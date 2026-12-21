@@ -790,7 +790,7 @@ def scanValueValidateIx {input : String} (s : ScannerStateIx input) :
     throw (.invalidImplicitKey s.cursor.pos.line)
   -- §7.4.2: flow-sequence multiline implicit key
   if s.simpleKey.possible && s.isInFlowSequence && s.explicitKeyLine.isNone
-      && s.simpleKey.endLine != s.cursor.pos.line then
+      && s.simpleKey.pos.line != s.cursor.pos.line then
     throw (.invalidImplicitKey s.cursor.pos.line)
   -- §8.2.1: key at same indent as block sequence
   if s.simpleKey.possible && !s.inFlow then

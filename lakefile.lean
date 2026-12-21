@@ -214,6 +214,11 @@ lean_lib «Tests.TraceEnum» where
 lean_exe traceenum where
   root := `Tests.TraceEnum.Runner
 
+/-- Search instrument: the scanner's refusals by constructor against the grammar mirror. Proves nothing. -/
+@[default_target]
+lean_exe scansweep where
+  root := `Tests.TraceEnum.ScanSweep
+
 lean_lib «Tests.AdversarialInstantiation» where
   roots := #[`Tests.AdversarialInstantiation]
 

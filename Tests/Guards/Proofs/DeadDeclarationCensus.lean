@@ -497,7 +497,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-21 (item 831): `sideKeyStay` (StreamBridge) and its payer: population +1 (thm +1), unreached +1,
 -- A-campaign +1.
 def expectedDeadCensus : String :=
-  "population=16123 thm=11821 def=2862 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7746 thm=5674 A-campaign=2591 A-orphan=138 C-api=1244 D-test-only=858 B-roster=3053 thm=2794 cluster-roots=1441"
+  "population=16155 thm=11846 def=2869 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7770 thm=5694 A-campaign=2604 A-orphan=138 C-api=1244 D-test-only=869 B-roster=3053 thm=2794 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

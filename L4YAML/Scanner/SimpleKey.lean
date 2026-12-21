@@ -308,7 +308,7 @@ def scanValueValidate (s : ScannerState) : Except ScanError Unit := do
     throw (.invalidImplicitKey s.line)
   -- §7.4.2: flow-sequence multiline implicit key
   if s.simpleKey.possible && s.isInFlowSequence && s.explicitKeyLine.isNone
-      && s.simpleKey.endLine != s.line then
+      && s.simpleKey.pos.line != s.line then
     throw (.invalidImplicitKey s.line)
   -- §8.2.1: key at same indent as block sequence
   if s.simpleKey.possible && !s.inFlow then
