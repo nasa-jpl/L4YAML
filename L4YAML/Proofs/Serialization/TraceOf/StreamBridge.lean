@@ -11316,6 +11316,96 @@ the `:`). -/
           ¬ (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent) ∨
         (s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧ LineStartLanding sc s_prep)))
 
+/-- `ColonOwed`'s two sides on the key's state (item 820): right of the top level, the key saved
+before the `:`, and the key's state on the wrong side of the key's column. -/
+@[expose] def ColonKeySide (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
+  s_prep.currentIndent < (s_prep.col : Int) ∧
+    (((∃ pr, TKeyFrames0 pr sp_start sc) ∧ s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧
+        ¬ s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)) ∨
+      ((∃ pr, TKeyStay0 pr sp_start sc) ∧ s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧
+        ¬ (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent))
+
+/-- `ColonOwed`'s other sides (item 820). -/
+@[expose] def ColonOwedRest (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
+  ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
+      (StayResidue sp_start sc s_prep ':' ∨ ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks ∨
+        levelsOf s_prep = FrameLevel.seq s_prep.col :: FrameLevel.map s_prep.col :: ks)) ∨
+    (s_prep.currentIndent < (s_prep.col : Int) ∧
+      ((ColonOpenResidue sp_start sc s_prep ∧
+          (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false)) ∨
+        (∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line ∧
+          (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
+            s_prep.simpleKey.pos.line = l)) ∨
+        (s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧ LineStartLanding sc s_prep)))
+
+lemma ColonOwed.split {sp_start : SurfPos} {sc s_prep : ScannerState} (h : ColonOwed sp_start sc s_prep) :
+    ColonKeySide sp_start sc s_prep ∨ ColonOwedRest sp_start sc s_prep := by
+  rcases h with h | ⟨hr, h | h | h | h | h⟩
+  · exact .inr (.inl h)
+  · exact .inr (.inr ⟨hr, .inl h⟩)
+  · exact .inr (.inr ⟨hr, .inr (.inl h)⟩)
+  · exact .inl ⟨hr, .inl h⟩
+  · exact .inl ⟨hr, .inr h⟩
+  · exact .inr (.inr ⟨hr, .inr (.inr h)⟩)
+
+lemma ColonKeySide.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
+    (h : ColonKeySide sp_start sc s_prep) : ColonOwed sp_start sc s_prep :=
+  .inr ⟨h.1, h.2.elim (fun h => .inr (.inr (.inl h))) (fun h => .inr (.inr (.inr (.inl h))))⟩
+
+lemma ColonOwedRest.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
+    (h : ColonOwedRest sp_start sc s_prep) : ColonOwed sp_start sc s_prep := by
+  rcases h with h | ⟨hr, h | h | h⟩
+  · exact .inl h
+  · exact .inr ⟨hr, .inl h⟩
+  · exact .inr ⟨hr, .inr (.inl h)⟩
+  · exact .inr ⟨hr, .inr (.inr (.inr (.inr h)))⟩
+
+/-- The top level under a width every level is under. -/
+lemma currentIndent_of_levels {sc : ScannerState} (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc) {k : Nat}
+    (h : ∀ l ks, levelsOf sc = l :: ks → l.width < k) : sc.currentIndent < (k : Int) := by
+  cases hl : levelsOf sc with
+  | nil =>
+    have hn := levelsOf_eq_nil_iff.mp hl
+    have h_sz : sc.indents.size ≤ 1 := by
+      have := congrArg List.length hn
+      simp only [List.length_drop, Array.length_toList, List.length_nil] at this
+      omega
+    have hb := h_base
+    unfold L4YAML.Proofs.IndentStackBase.SentinelBase at hb
+    have hp := h_base.size_pos
+    unfold ScannerState.currentIndent
+    have : sc.indents.back? = some { column := -1, isSequence := false } := by
+      rw [Array.back?_eq_getElem?, show sc.indents.size - 1 = 0 by omega]; exact hb
+    rw [this]; simp; omega
+  | cons l ks =>
+    have := levelsOf_head_width h_base h_mono hl
+    have := h l ks hl
+    omega
+
+/-- **The key's state stands on its side of the key's column at the key's `:`** (item 820): right
+of the top level the preprocess popped nothing, and a key not saved at the `:` is the one behind it. -/
+lemma colon_keyCol {sp_start : SurfPos} {sc s_prep : ScannerState}
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono sc)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
+    (h_right : s_prep.currentIndent < (s_prep.col : Int))
+    (h_off : s_prep.simpleKey.pos.offset ≠ s_prep.offset) :
+    ((∃ pr, TKeyFrames0 pr sp_start sc) → s_prep.currentIndent < (s_prep.simpleKey.pos.col : Int)) ∧
+      ((∃ pr, TKeyStay0 pr sp_start sc) → (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent) := by
+  have h_ind : s_prep.indents = sc.indents :=
+    (L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0
+      (fun _ => not_boundary_of_peek (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre) (by decide) (by decide))) h_pre).resolve_right (by omega)
+  have h_ci : s_prep.currentIndent = sc.currentIndent := by
+    unfold ScannerState.currentIndent; rw [h_ind]
+  have h_key : s_prep.simpleKey = sc.simpleKey := by
+    rcases L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape h_pre with ⟨-, h⟩ | h
+    · exact absurd (by rw [h]; rfl) h_off
+    · exact h
+  rw [h_ci, h_key]
+  refine ⟨fun ⟨pr, _, hk⟩ => currentIndent_of_levels h_base h_mono hk, fun ⟨pr, ks, _, hl⟩ => ?_⟩
+  rcases hl with hl | hl <;> exact levelsOf_head_width h_base h_mono hl
+
 /-- **`ColonWalk` PAID at every block `:`** (item 733), off the scanner's bundle: the preprocess
 leaves the key's slots reserved with no `-` behind them (`SavedKey.Inv`, `AllKeysPlaceholderInv`), the
 stack ordered with its top at or left of the cursor (`Mono`, `ColFloor`) and at or left of a key on
@@ -12680,12 +12770,18 @@ no key before it on its line. -/
     IndicatorStep s_prep s' ':' → NodeLast sc → ¬ StayResidue ⟨input.toList, 0⟩ sc s_prep ':' →
     ¬ ColonOwed ⟨input.toList, 0⟩ sc s_prep
 
-/-- No other `:` step is `ColonOwed`: the `:` on a node's line, or behind no node. -/
+/-- No `:` step is `ColonKeySide` (item 820): the key's state is on its side of the key's column. -/
+@[expose] def SideColonKeySide (input : String) : Prop :=
+  ∀ sc s' s_prep, BaseStep input sc s' → s'.flowLevel = 0 →
+    scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → BlockGate s_prep ':' →
+    IndicatorStep s_prep s' ':' → ¬ ColonKeySide ⟨input.toList, 0⟩ sc s_prep
+
+/-- No other `:` step is `ColonOwedRest`: the `:` on a node's line, or behind no node. -/
 @[expose] def SideColonRest (input : String) : Prop :=
   ∀ sc s' s_prep, BaseStep input sc s' → s'.flowLevel = 0 →
     scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → BlockGate s_prep ':' →
     IndicatorStep s_prep s' ':' → ¬ (NodeLast sc ∧ ¬ StayResidue ⟨input.toList, 0⟩ sc s_prep ':') →
-    ¬ ColonOwed ⟨input.toList, 0⟩ sc s_prep
+    ¬ ColonOwedRest ⟨input.toList, 0⟩ sc s_prep
 
 /-- The key's state behind a content step that is `KeyOwed` (and `PropOwed` behind a property). -/
 @[expose] def SideKey (input : String) : Prop :=
@@ -12778,6 +12874,7 @@ structure TraceSides (input : String) : Prop where
   indicatorNode : SideIndicatorNode input
   indicatorRest : SideIndicatorRest input
   colonNodeBreak : SideColonNodeBreak input
+  colonKeySide : SideColonKeySide input
   colonRest : SideColonRest input
   key : SideKey input
   keyStay : SideKeyStay input
@@ -12816,7 +12913,8 @@ lemma framesColonGap_of_sides {input : String} (S : TraceSides input) :
         · exact absurd (hk _ hp hin) (by
             by_cases hb : NodeLast sc ∧ ¬ StayResidue ⟨input.toList, 0⟩ sc s_prep ':'
             · exact S.colonNodeBreak _ _ _ B h0' hp hg hin hb.1 hb.2
-            · exact S.colonRest _ _ _ B h0' hp hg hin hb)
+            · exact fun hO => hO.split.elim (S.colonKeySide _ _ _ B h0' hp hg hin)
+                (S.colonRest _ _ _ B h0' hp hg hin hb))
       · obtain ⟨hg, hn, hcs⟩ := hcs
         exact absurd (hc _ _ hp hcs) ((Classical.em (NodeLast _)).elim
           (S.contentNode _ _ _ _ B h0' hp hg hn hcs) (S.contentRest _ _ _ _ B h0' hp hg hn hcs))
@@ -13800,6 +13898,15 @@ lemma sideColonNodeBreak (input : String) : SideColonNodeBreak input := by
     · rw [hf] at hks
       exact ⟨ks, .inl (by simpa [FrameLevel.ofEntry, he, he_col] using hks)⟩
   · omega
+
+/-- **`SideColonKeySide` PAID** (item 820): at no `:` step is the key's state on the wrong side of
+the key's column. -/
+lemma sideColonKeySide (input : String) : SideColonKeySide input := by
+  intro sc s' s_prep B _ h_pre _ _ ⟨h_right, hO⟩
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, h_base, h_mono, _⟩ := id B.2.2.2.2.1
+  rcases hO with ⟨hk, h_off, hn⟩ | ⟨hk, h_off, hn⟩
+  · exact hn ((colon_keyCol h_base h_mono h_pre h_right h_off).1 hk)
+  · exact hn ((colon_keyCol h_base h_mono h_pre h_right h_off).2 hk)
 
 /-! ### `implicitValueLine` through a flow collection, and the key's open by its landing (item 803) -/
 
