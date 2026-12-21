@@ -38275,8 +38275,9 @@ def flowOpenClearB (s p : ScannerState) : Bool :=
 the landing off the park's line and right of the top level. -/
 def ksClearB (s : ScannerState) : Bool :=
   let p := P205.prepS s
-  -- item 775: at a mapping level's column the open owes the later entry's residue alone
-  if P278.topB p then
+  -- item 775: at a mapping level's column the open owes the later entry's residue alone;
+  -- so under the sequence at its key's column (`SeqTop`)
+  if P278.topB p || P278.seqTopB p then
     !s.directivesPresent && P278.noTabB p && (s.col == 0 || p.col + s.offset != s.col + p.offset)
   else
   flowOpenClearB s p && (s.col != 0 || s.allowDirectives) &&
@@ -38343,30 +38344,28 @@ lemma ksClear_sound {input : String} {s p : ScannerState} {c : Char}
     simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
       Bool.not_eq_true'] at h
     obtain ⟨⟨hd', ht⟩, hoff⟩ := h
-    have h_top : ∃ ks, levelsOf p = FrameLevel.map p.col :: ks := by
-      unfold P278.topB at htop
-      split at htop
-      · rename_i l ks hl
-        simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at htop
-        exact ⟨ks, by rw [hl]; cases l; simp_all [FrameLevel.map]⟩
-      · cases htop
-    rintro (hd | ⟨-, hw | ⟨hpr, -⟩⟩ | ⟨hnt, -⟩)
+    have h_top : (∃ ks, levelsOf p = FrameLevel.map p.col :: ks) ∨ SeqTop p := by
+      rcases Bool.or_eq_true_iff.mp htop with htop | htop
+      · exact .inl (P278.top_of htop)
+      · exact .inr (P278.seqTop_iff.mpr htop)
+    rintro (hd | ⟨-, hw | ⟨hpr, -⟩⟩ | ⟨hnt, hns, -⟩)
     · rw [hd'] at hd; cases hd
     · exact P278.noTab_sound ht (hw.tab hoff h_in)
     · rw [h_pk] at hpr
       rcases hc with rfl | rfl <;> simp at hpr
-    · exact hnt h_top
+    · exact h_top.elim hnt hns
   rename_i htop
-  have htop : P278.topB p = false := by simpa using htop
+  obtain ⟨htop, hsq⟩ : P278.topB p = false ∧ P278.seqTopB p = false := by simpa using htop
   simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
     decide_eq_true_eq] at h
   obtain ⟨⟨⟨ho, hl⟩, hs⟩, hright⟩ := h
   obtain ⟨h_res, h_of, -⟩ := flowOpenClear_sound (input := input) hp ho
   simp only [flowOpenClearB, Bool.and_eq_true] at ho
   have ht := ho.1.2
-  rintro (hd | ⟨⟨h_top, -⟩ | ⟨-, (hk | ⟨_, h_corr, hz, h_nd⟩ | ⟨hw, hcg⟩ | ⟨hpr, -⟩) | hle⟩⟩)
+  rintro (hd | ⟨⟨h_top | h_sq, -⟩ | ⟨-, -, (hk | ⟨_, h_corr, hz, h_nd⟩ | ⟨hw, hcg⟩ | ⟨hpr, -⟩) | hle⟩⟩)
   · exact h_res (.inl hd)
   · exact P285.not_top_of htop h_top
+  · rw [P278.seqTop_iff.mp h_sq] at hsq; cases hsq
   · exact h_of hk
   · rcases hl with hl | hl
     · exact hl (by rw [← h_corr.col_eq]; exact hz)
