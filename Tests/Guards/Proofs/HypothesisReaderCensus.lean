@@ -669,7 +669,8 @@ def expectedModuleTally : String :=
   -- `PendingNode` beside `PendingNodeF`, `PendingNodeF.mono`, `FlowStackK.withArm` and the transport binders (`h_dfb`, `h_fs'`) relayed down the routes; not itemized.
   -- 2026-12-14 (item 655): constants +8, decls +7, READ +3, RELAY +18 — `ValueTail.walk_ext`, `preprocess_walk`, `content_walk`, `any_subset`, `content_step`, `content_step_back`, `dash_open` and one generated matcher; the relays are their step hypotheses and `h_noSeq'`.
   -- item 823: constants +22, decls +16, eta +7, FIELD +4, READ +14, RELAY +64 — the key carriers (`KeyAt`, `KeyLive`, `ColonLine`, `KpSound`), their lemmas and the `kp` / line binders relayed down the flow routes.
-  "constants=1849 decls=1473 eta=623 FIELD=185 READ=1512 RELAY=3204 RETURN=66 \
+  -- 2026-12-21 (item 837): constants, decls, READ +1 and RELAY +3: `crossed_push_prop_same` moved here from `PropsAdjacent`.
+  "constants=1850 decls=1474 eta=623 FIELD=185 READ=1513 RELAY=3207 RETURN=66 \
 UNUSED=24"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.
