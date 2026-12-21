@@ -480,8 +480,19 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-21 (item 816): `sentinel_no_level`, `levelsOf_top`, `block_step_bare`, `nodeArmed_of_step`,
 -- `nodeArmed_of_prefix`, `stayTop_of_nodeLast_indicator`, `SideIndicatorNode` / `SideIndicatorRest` for `SideIndicator`,
 -- `sideIndicatorNode` (StreamBridge): population +9 (thm +8, def +1), unreached +9, A-campaign +9; the roster stands.
+-- 2026-12-21 (item 818): `topLanding_of_nodeLast`, `SideColonNodeBreak` / `SideColonRest` for `SideColon`,
+-- `sideColonNodeBreak` (StreamBridge) and its payer: population +4 (thm +3, def +1), unreached +4, A-campaign +4.
+-- 2026-12-21 (item 820): `ColonKeySide`, `ColonOwedRest`, `ColonOwed.split`, `ColonKeySide.owed`, `ColonOwedRest.owed`,
+-- `currentIndent_of_levels`, `colon_keyCol`, `SideColonKeySide`, `sideColonKeySide` (StreamBridge) and its payer:
+-- population +10 (thm +7, def +3), unreached +10, A-campaign +10.
+-- 2026-12-21 (item 822): `ColonExplicitSide`, `ColonExplicitSide.owed`, `validate_explicit_refused`,
+-- `colon_explicit_refused`, `SideColonExplicit`, `sideColonExplicit` (StreamBridge) and its payer: population +7
+-- (thm +5, def +2), unreached +7, A-campaign +7.
+-- 2026-12-21 (item 827): `ColonLineSide`, `ColonLineSide.owed`, `preprocess_fresh_of_flag`, `lineStart_fresh`,
+-- `SideColonLine`, `sideColonLine` (StreamBridge) and its payer: population +7 (thm +5, def +2), unreached +7,
+-- A-campaign +7.
 def expectedDeadCensus : String :=
-  "population=15872 thm=11610 def=2827 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7498 thm=5465 A-campaign=2553 A-orphan=138 C-api=1244 D-test-only=639 B-roster=3062 thm=2802 cluster-roots=1442"
+  "population=16112 thm=11813 def=2859 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7736 thm=5667 A-campaign=2581 A-orphan=138 C-api=1244 D-test-only=851 B-roster=3060 thm=2800 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

@@ -944,7 +944,7 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- 2026-12-14 (item 655): theorems 7010 → 7018 — the seven `ValueTail` step lemmas and one generated.
 -- 2026-12-20 (item 765): theorems 7048 → 7057 — `colOf_snoc`, `colOf_le_length`, `colOf_snoc_full`, `colOf_append`, `ColAt.snoc`, `ColAt.break`
 -- (CouplingBridge) and three generated; the census reads the modules under `StreamAccum`, not `StreamBridge`.
-def expectedNoopTally : String := "theorems=7063 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+def expectedNoopTally : String := "theorems=7073 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries
