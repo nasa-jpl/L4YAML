@@ -438,7 +438,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-20 (item 802): the block rules' statements in UniqueBlock (17 defs, 3 `Decidable` instances):
 -- population, def, unreached, A-campaign +20 each; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=15094 thm=10943 def=2734 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6722 thm=4800 A-campaign=1879 A-orphan=88 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
+  "population=15101 thm=10949 def=2735 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6722 thm=4800 A-campaign=1879 A-orphan=88 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

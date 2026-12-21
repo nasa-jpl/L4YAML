@@ -1186,7 +1186,7 @@ def expectedLine : String :=
   -- 2026-12-13 (item 647): `PendingNodeF.mono` and `ExplValueLine.mono` — rows 166 → 192 (12 constructor, 14 parameter), relay 35 → 48, chain 53 → 62, alt 8 → 12; every new row is a relay through a `.mono`; no punt, stamp or empty moves.
   -- 2026-12-14 (item 655): frames 3 → 2, other 6 → 7 — `accum_block_on_pendingBlockContent`'s `h_vpack` write reads `paid:other`: its frames come from
   -- the first conjunct of the guarded tail, a projection the classifier does not read as a frames spend.
-  "packs=12 framesOn=7 params=34 paramLemmas=21 apps=57 rows=192 ctorRows=92 paramRows=100 punt=17 stamp=24 empty=1 relay=48 step=11 via=4 chain=62 route=2 frames=2 tail=2 other=7 alt=12 held=12 levelVar=61 none=18 spendTail=10 lemmas=22 helpers=[frameChainUnion,frameChainUnionD] touched=175 nodes=18705"
+  "packs=12 framesOn=7 params=34 paramLemmas=21 apps=57 rows=192 ctorRows=92 paramRows=100 punt=17 stamp=24 empty=1 relay=48 step=11 via=4 chain=62 route=2 frames=2 tail=2 other=7 alt=12 held=12 levelVar=61 none=18 spendTail=10 lemmas=22 helpers=[frameChainUnion,frameChainUnionD] touched=175 nodes=18729"
 
 /-! ## §4 The reading -/
 

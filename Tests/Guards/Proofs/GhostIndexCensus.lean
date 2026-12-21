@@ -293,7 +293,7 @@ it may only shrink. -/
 -- `scanValue_km_transport` join the walk; `KeyArm.colonQuestion.h_lead` loses its `∨ sp_prep = sp_flow` disjunct.
 -- 2026-12-10 (item 608): or 139 → 140, on the owner's word (2026-12-10) — the cover conjunct of `pendingProps.h_closeFEV` is the park's own
 -- `∨ True` shape (its source `pendingBlock.h_closeFV` holds no more); PendingNode scalar 66 → 67 is its `lo`. ghost unmoved (74).
-def expectedSummary : String := "carriers=71 snapshot=9 ghost=74 or=140"
+def expectedSummary : String := "carriers=72 snapshot=9 ghost=74 or=140"
 
 -- 2026-10-24 (B3 [66] col-0 threading): carriers 61 → 62 — `SSLCommentsFrom` (the separator-less comment product).
 -- 2026-10-25 (#99 landed): the `FlowLead`/`leadFree`/`closeFree` tally rows go with the deleted carrier and
@@ -376,6 +376,7 @@ def expectedTally : List String :=
    "StaleNodeTail: surface=0 state=1 prop=0 scalar=1 snapshot=0 ghost=0 or=0",
    "StalePark: surface=0 state=1 prop=0 scalar=0 snapshot=0 ghost=0 or=0",
    "SuffixRun: surface=4 state=0 prop=0 scalar=0 snapshot=0 ghost=0 or=0",
+   "TopUnmarked: surface=0 state=1 prop=0 scalar=1 snapshot=0 ghost=0 or=0",
    "ScannerSurfCorr: surface=1 state=1 prop=13 scalar=6 snapshot=0 ghost=0 or=0"]
 
 /-- The list to shrink.  Read with the header's caveat: `FlowOpenHeld`'s `S` (and
@@ -593,7 +594,7 @@ def expectedDisjuncts : List String :=
    "PendingNodeF.pendingBlock[16].h_closeFV ∨ True",
    "PendingNodeF.pendingBlock[20].h_seqTop ∨ e.column = ↑n",
    "PendingNodeF.pendingMapValue[11].h_ivl ∨ sp_scan.col = n + 1 ∧ ∀ (sp_v : SurfPos), SBlockIndented n YamlContext.blockOut sp_scan sp_v → DocStream dF sp_start sp_v",
-   "PendingNodeF.pendingMapValue[12].h_expl ∨ NotQuestionPark sc",
+   "PendingNodeF.pendingMapValue[12].h_expl ∨ NotQuestionPark sc ∧ ValueOwnership.TopUnmarked sc",
    "PendingNodeF.pendingMapValue[12].h_expl ∨ PackAlt sc",
    "PendingNodeF.pendingMapValue[13].h_vslot ∨ sc.implicitValueLine = some sc.line",
    "PendingNodeF.pendingMapValue[16].h_ncol ∨ True",

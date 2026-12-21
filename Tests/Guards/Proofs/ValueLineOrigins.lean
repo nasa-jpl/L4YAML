@@ -912,7 +912,7 @@ def expectedRows : List String :=
    "accum_block_pending #1 param:accum_block_on_pendingBlock.h_kslotUp := relay/built pos=[ctor:pendingBlock.h_kslotUp] origins=[O5,O73] ⊢ some-held 1/2",
    "accum_block_pending #6 param:accum_block_on_closeThenBlock.h_vpack := paid:chain/built pos=[ctor:pendingMapValue.h_kslot] origins=[O5,O6,O7,O8,O9,O10,O11,O12,O13,O14,O15,O16,O17,O18,O19,O20,O21,O22,O23,O27,O28,O29,O30,O31,O32,O36,O37,O38,O39,O40,O41,O42,O50,O53,O58,O59,O72,O73] none=[stamp] ⊢ some-held 2/38",
    "accum_block_pending #7 param:accum_block_on_closeThenBlock.h_vpack := via/built pos=[ctor:pendingMapValue.h_kslot,ctor:pendingMapValue.h_explUp] origins=[O4,O5,O6,O7,O8,O9,O10,O11,O12,O13,O14,O15,O16,O17,O18,O19,O20,O21,O22,O23,O27,O28,O29,O30,O31,O32,O36,O37,O38,O39,O40,O41,O42,O50,O53,O58,O59,O72,O73] none=[fact] ⊢ some-held 3/39",
-   "accum_block_pending #7 param:accum_block_on_closeThenBlock.h_vslot := alt/built pos=[ctor:pendingMapValue.h_explUp] origins=[O5,O73] none=[punt,absurd,stamp] ⊢ some-held 1/2",
+   "accum_block_pending #7 param:accum_block_on_closeThenBlock.h_vslot := alt/built pos=[ctor:pendingMapValue.h_explUp] origins=[O5,O73] none=[absurd,punt,stamp] ⊢ some-held 1/2",
    "accum_content_on_pendingBlock_indented #1 ctor:pendingBlockContent.h_key := via/built pos=[param:accum_content_on_pendingBlock_indented.h_kslot_old] origins=[O5,O6,O7,O8,O9,O73] none=[fact] ⊢ some-held 1/6",
    "accum_content_on_pendingBlock_indented #1 ctor:pendingBlockContent.h_kslot := paid:chain/built pos=[param:accum_content_on_pendingBlock_indented.h_kslot_old] origins=[O5,O73] none=[stamp] ⊢ some-held 1/2",
    "accum_content_on_pendingBlock_indented #1 ctor:pendingBlockContent.h_kslotUp := paid:chain/built pos=[param:accum_content_on_pendingBlock_indented.h_kslotUp_old] origins=[O5,O73] none=[stamp] ⊢ some-held 1/2",
@@ -1280,7 +1280,7 @@ def expectedLine : String :=
   -- Item 644: lets 842 → 844, alts 5972 → 5976, liteNodes 717852 → 718039 — term size only: the `\r` premise of `advance_corr` paid in `StreamAccum.lean`'s proofs. No origin row moved.
   -- 2026-12-13 (item 647): positions +1 (`ExplValueLine.mono.h`), rows +29 (24 in `PendingNodeF.mono`, 5 dead `mono.h` relays), origins +4 (all `concl:mono`).
   -- 2026-12-17 (item 707): term size only — liteNodes 751699 → 751710: `initial_stream_and_prefix` concludes one `[202]`, `seed_accum` wraps it. No origin row moved.
-  "positions=53 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=224 ctorRows=119 paramRows=105 packagedRows=32 punt=4 stamp=38 built=182 origins=74 originRows=38 route=12 frames=29 tail=15 other=0 concl=12 invariant=6 heldOrigins=15 allHeld=2 someHeld=146 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=5 unbornPos=0 rounds=4 follows=447 lets=896 lapps=1519 alts=6146 nodes=18744 liteNodes=751710"
+  "positions=53 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=224 ctorRows=119 paramRows=105 packagedRows=32 punt=4 stamp=38 built=182 origins=74 originRows=38 route=12 frames=29 tail=15 other=0 concl=12 invariant=6 heldOrigins=15 allHeld=2 someHeld=146 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=5 unbornPos=0 rounds=4 follows=446 lets=896 lapps=1520 alts=6145 nodes=18768 liteNodes=751803"
 
 /-! ## §4 The reading -/
 
