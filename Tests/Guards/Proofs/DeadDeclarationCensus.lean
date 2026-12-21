@@ -442,8 +442,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- population +24 (thm +19, def +2), unreached +24, A-campaign +24; A-orphan unchanged.
 -- 2026-12-20 (item 804): the flow node's end in front of a key's `:` in UniqueBlock (19 lemmas net, 2 defs):
 -- population, unreached, A-campaign +21 each; A-orphan unchanged.
+-- 2026-12-20 (item 806): `flowKeyOpen_of_props`, `flowKeyOn_of_propKey`, `ScanReach` and the scan's order
+-- (`ScanPrefix.reach`, `.pred_unique`, `.seed_no_pred`), `PropOpenOwed`, `KeyOpenResidue`, `PropStepClear`,
+-- `KeyOpenOwed`, `keyOpenOwed_of_residue` (StreamBridge): population +15 (thm +8, def +4), unreached +15,
+-- A-campaign +15; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=15139 thm=10981 def=2738 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6767 thm=4838 A-campaign=1924 A-orphan=88 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
+  "population=15154 thm=10989 def=2742 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6782 thm=4846 A-campaign=1939 A-orphan=88 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
