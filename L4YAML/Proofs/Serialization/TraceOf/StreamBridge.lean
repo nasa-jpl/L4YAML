@@ -11313,13 +11313,13 @@ line, and no key the `:` can read (saved at the `:`, none possible, or saved on 
   s_prep.currentIndent < (s_prep.col : Int) ∧ s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧
     LineStartLanding sc s_prep
 
-/-- `ColonOwed`'s side on no key (item 828): right of the top level, `ColonOpenResidue`, and no key
+/-- `ColonOwed`'s side on no key (item 829): right of the top level, `ColonOpenResidue`, and no key
 possible. -/
 @[expose] def ColonNoKeySide (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
   s_prep.currentIndent < (s_prep.col : Int) ∧ ColonOpenResidue sp_start sc s_prep ∧
     s_prep.simpleKey.possible = false
 
-/-- `ColonOwed`'s other sides (items 820, 822, 827, 828). -/
+/-- `ColonOwed`'s other sides (items 820, 822, 827, 829). -/
 @[expose] def ColonOwedRest (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
   ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
       (StayResidue sp_start sc s_prep ':' ∨ ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks ∨
@@ -12885,7 +12885,7 @@ no key before it on its line. -/
     scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → BlockGate s_prep ':' →
     IndicatorStep s_prep s' ':' → ¬ ColonLineSide sc s_prep
 
-/-- No `:` step is `ColonNoKeySide` (item 828): every block `:` has a key possible. -/
+/-- No `:` step is `ColonNoKeySide` (item 829): every block `:` has a key possible. -/
 @[expose] def SideColonNoKey (input : String) : Prop :=
   ∀ sc s' s_prep, BaseStep input sc s' → s'.flowLevel = 0 →
     scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → BlockGate s_prep ':' →
@@ -14209,7 +14209,7 @@ lemma bundle_of_prefix {input : String} {sc : ScannerState} (path : ScanPrefix i
   | seed => exact (scanSeed_depth0 input).2.2.2
   | step _ h_ok ih => exact ih.step h_ok
 
-/-- **A key is live along a scan** (item 828): outside a flow collection a key is allowed or
+/-- **A key is live along a scan** (item 829): outside a flow collection a key is allowed or
 possible; inside, the key under the base bracket is possible. -/
 @[expose] def KeyLive (s : ScannerState) : Prop :=
   (s.flowLevel = 0 → s.simpleKeyAllowed = true ∨ s.simpleKey.possible = true) ∧
@@ -14289,7 +14289,7 @@ lemma keyLive_of_prefix {input : String} {sc : ScannerState} (path : ScanPrefix 
   | seed => exact scanSeed_keyLive input
   | step p h_ok ih => exact ih.step h_ok (bundle_of_prefix p)
 
-/-- **`SideColonNoKey` PAID** (item 828): every block `:` step has a key possible
+/-- **`SideColonNoKey` PAID** (item 829): every block `:` step has a key possible
 (`preprocess_possible_of_live0` off `KeyLive`). -/
 lemma sideColonNoKey (input : String) : SideColonNoKey input := by
   intro sc s' s_prep B _ h_pre _ _ ⟨_, _, h_np⟩

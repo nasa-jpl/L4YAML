@@ -491,7 +491,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-21 (item 827): `ColonLineSide`, `ColonLineSide.owed`, `preprocess_fresh_of_flag`, `lineStart_fresh`,
 -- `SideColonLine`, `sideColonLine` (StreamBridge) and its payer: population +7 (thm +5, def +2), unreached +7,
 -- A-campaign +7.
--- 2026-12-21 (item 828): `ColonNoKeySide`, `ColonNoKeySide.owed`, `KeyLive`, `KeyLive.step`, `scanSeed_keyLive`,
+-- 2026-12-21 (item 829): `ColonNoKeySide`, `ColonNoKeySide.owed`, `KeyLive`, `KeyLive.step`, `scanSeed_keyLive`,
 -- `keyLive_of_prefix`, `SideColonNoKey`, `sideColonNoKey` (StreamBridge) and its payer: population +9 (thm +6,
 -- def +3), unreached +9, A-campaign +9.
 def expectedDeadCensus : String :=

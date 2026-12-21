@@ -39464,7 +39464,7 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
       s := t
     | _ => fuel := 0
   return out
--- item 828: `KeyLive` at every state of a scan (a key allowed or possible at depth 0, the key under
+-- item 829: `KeyLive` at every state of a scan (a key allowed or possible at depth 0, the key under
 -- the base bracket possible inside), over every string up to 4 characters of two alphabets
 def keyLiveB (s : ScannerState) : Bool :=
   if s.flowLevel == 0 then s.simpleKeyAllowed || s.simpleKey.possible
