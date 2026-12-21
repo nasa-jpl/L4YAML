@@ -21969,9 +21969,6 @@ lemma gapEmpty : ScanTraceGap (· = StreamBridge.scanSeed "") (fun _ => False) "
   flowOpen := fun sc s' h _ _ hb => by rw [hb.2, seedEmpty_none] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
-  finish := fun sc _ _ _ _ _ hb => by
-    rw [hb.2, seedEmpty_events]
-    exact ⟨0, .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _)⟩
 
 /-- The skeleton, spent unconditionally on the empty input: its scan's events are its trace. -/
 lemma scanTrace_empty (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
@@ -22133,13 +22130,6 @@ lemma gapInd {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList
     · rw [hd.1] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
-  finish := fun sc h _ _ _ _ hb => by
-    rcases hb.2 with rfl | hd
-    · have hb := hB
-      unfold indB at hb
-      simp only [Bool.and_eq_true] at hb
-      rw [h] at hb; simp at hb
-    · rw [hd.2.1]; exact hd.2.2
 
 lemma dashRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' 1) :
     TPendingNode.IndicatorRoute (TFreeStream ⟨("-" : String).toList, 0⟩ ⟨("-" : String).toList, 0⟩) s' ⟨("-" : String).toList, 0⟩ ([] ++ []) '-' :=
@@ -30005,6 +29995,74 @@ def atFirstProp (rs : List String) : Nat × Nat × Nat := Id.run do
 #guard atFirstProp P215.keyBetween == (0, 1, 0)
 def g1 : Bool := tally.2.2.1 == 0 && tally.2.2.2.1 == 0 && tally.2.2.2.2.2 == 0
 def g2 : Bool := (atFirstProp P215.underMapValue).1 == 0 && (atFirstProp P215.sharedColumn).1 == 3
+
+open L4YAML.Proofs L4YAML.Proofs.PendingKeySound
+
+/-- An explicit value on its register column spends a mark that was
+    already present before the landing, even across a dedent. -/
+lemma stamp_marked {sc s : ScannerState} {k : Nat}
+    (hp : scanNextToken_preprocess sc = .ok (some (s, ':')))
+    (hs : Sound sc) (hm : IndentStackMono.Mono sc)
+    (hf : s.inFlow = false) (hc : s.col = k)
+    (hl : s.explicitKeyLine ≠ none) (he : (s.col : Int) = s.explicitKeyCol) :
+    k ∈ RegisterWitness.markedCols sc := by
+  have h := preprocess_sound hp hs hm
+  have hr := h.reg (by simpa [ScannerState.inFlow] using hf)
+  rw [innermostPendingKey_eq] at hr
+  obtain ⟨l, e⟩ := Option.ne_none_iff_exists'.mp hl
+  rw [e, ← he] at hr
+  obtain ⟨i, _, hi, hcol⟩ := innermost_some_mem _ _ _ _ hr.symm
+  obtain ⟨c, hc', _⟩ := h.slots.2 i l hi
+  rw [hc'] at hcol
+  change c = (s.col : Int) at hcol
+  have hmem := RegisterWitness.preprocess_markedCols hp
+    (RegisterWitness.MarkedColsIn.self sc) i l c hi hc'
+  simpa [hcol, hc] using hmem
+
+example (s : ScannerState) (c : Int) : G s c = L4YAML.Proofs.StreamAccum.ValueTail.openAt s c := rfl
+
+-- The explicit key still owns column 0 after its property. Its own
+-- mapping is below the floor of the empty value-line stack.
+open L4YAML.Proofs.RegisterWitness in
+def questionProperty : Bool := Id.run do
+  let some steps := P107.stepsOf "? &p a\n: v" | return false
+  let some (pre, post) := steps.find? fun (_, t) =>
+    t.tokens.back?.map (·.val.isNodeProperty) == some true | return false
+  return markedCols post == [0] && post.indents.any (fun l => !l.isSequence && l.column == 0) &&
+    !G pre 0 && !G post 0
+
+#guard questionProperty
+
+-- Same mapping column and outer question, different tails. Only the
+-- indentless sequence contributes an extra frame at the flow opening.
+open L4YAML.Proofs.RegisterWitness in
+def flowFace (s : String) : Option Bool := do
+  guard (parseYaml s).isOk
+  let steps ← P107.stepsOf s
+  let (pre, _) ← steps.find? fun (pre, post) => pre.flowLevel == 0 && post.flowLevel == 1
+  guard (pre.currentIndent == 2 && markedCols pre == [0] &&
+    pre.tokens.back?.map (·.val.isNodeBody) == some true)
+  return G pre 2
+
+#guard flowFace "? k: &p x\n  []: v\n: w" == some false
+#guard flowFace "? k:\n  - &p x\n  []: v\n: w" == some true
+
+-- A dedent can discard the inner question. The value still spends a
+-- column marked before preprocessing, with or without entry content.
+open L4YAML.Proofs.RegisterWitness in
+def landing (s : String) : Option (List Nat × Nat) := do
+  let steps ← P107.stepsOf s
+  let (pre, _) ← steps.find? fun (_, post) => post.tokens.back?.map (·.val) == some .value
+  let some (p, ':') ← (scanNextToken_preprocess pre).toOption | none
+  guard (p.explicitKeyLine.isSome && p.explicitKeyCol == (p.col : Int))
+  return (markedCols pre, p.col)
+
+#guard landing "? ?\n: w" == some ([0, 2], 0)
+#guard landing "? ?\n  : w" == some ([0, 2], 2)
+#guard landing "? ? ?\n  : w" == some ([0, 2, 4], 2)
+#guard landing "?\n  ? -\n: w" == some ([0, 2], 0)
+#guard landing "?\n  ? - a\n: w" == some ([0, 2], 0)
+#guard landing "? - a\n  - b\n: w" == some ([0], 0)
 end P217
 namespace SavedKeyTest
 open L4YAML L4YAML.Scanner
@@ -34770,7 +34828,7 @@ example : ∃ col, TLYamlStream ⟨("" : String).toList, 0⟩ ⟨[], col⟩
     unfold scanLoop_checkFlowValueIndent; rw [h])
 
 /-- Any state at the end of its input, levels open or not: no premise on the park's kind. -/
-example {sp : SurfPos} {sc : ScannerState} (hT : TFrames0 sp sc) (h : scanNextToken sc = .ok none)
+lemma finish_with_open_levels {sp : SurfPos} {sc : ScannerState} (hT : TFrames0 sp sc) (h : scanNextToken sc = .ok none)
     (hd : sc.directivesPresent = false) (h_dng : scanLoop_checkDanglingNode sc = .ok ())
     (h_fv : scanLoop_checkFlowValueIndent sc = .ok ()) :
     ∃ col, TLYamlStream sp ⟨[], col⟩ (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens) :=
@@ -38726,6 +38784,7 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     fun sc s' p c B h0' hp hg hin hc _ => (blk B h0').1.1.2.2.1 p c hp hg hin hc, fun sc s' p B h0' hp hg hin _ _ => (blk B h0').1.1.2.2.2 p hp hg hin,
     fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
+    fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p B h0' hp hg hin _ h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
     fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
@@ -38878,6 +38937,37 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "a:\n- b\n[c]: d" &&
   clearB "a:\n- b\n&x c: d" -- item 769: the later key under a property clears
 end P287
+
+namespace P239
+open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge
+def walk (input : String) : Nat → ScannerState
+  | 0 => StreamBridge.scanSeed input
+  | i+1 => stepS (walk input i)
+
+#guard ["[]: v", "{}  : v", "[[]] : v"].all fun input =>
+  let sc := walk input (if input == "[[]] : v" then 4 else 2)
+  let q := P205.prepS sc
+  !q.simpleKeyAllowed && q.simpleKey.pos.offset < q.offset && q.simpleKey.pos.line == q.line
+#guard ["[]\n: v", "{}\r\n: v"].all fun input =>
+  let q := P205.prepS (walk input 2)
+  q.simpleKeyAllowed && q.simpleKey.pos.offset == q.offset
+-- The restored slot alone does not authorize a multiline implicit key.
+example : ["[a\n ]: b", "[a\r ]: b", "[a\r\n ]: b"].all (fun input =>
+    (walk input 3).flowLevel == 0 && (walk input 3).simpleKey.possible &&
+    (walk input 3).line > (walk input 0).line && !(scan input).toOption.isSome) = true := by native_decide
+
+def flowCases := ["[]: b", "[a]: b", "[é]: b", "{a: b}: c", "[[]]: b", "{}  : v", "- [a]: b"]
+
+set_option maxHeartbeats 40000000 in
+set_option maxRecDepth 32000 in
+lemma flowCases_clear : flowCases.all P287.clearB = true := by decide +kernel
+
+lemma flowCases_trace {input : String} (mem : input ∈ flowCases)
+    (tokens : Array (Positioned YamlToken)) (hs : scan input = .ok tokens) :
+    TraceOf input (L4YAML.Proofs.Serialization.TokenEvents.tokenEvents tokens) :=
+  P287.trace_of_walk (n := (input.utf8ByteSize + 1) * 4)
+    (List.all_eq_true.mp flowCases_clear input mem) tokens hs
+end P239
 
 namespace P705
 /-- The content side of step `n` of `s`, decided: `P287.contentClearB` on the scanner's own states. -/
@@ -39373,6 +39463,9 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
       s := t
     | _ => fuel := 0
   return out
+-- item 827: a `:` first on its line, right of the top level, has its key saved at it
+#guard [":", " : a", "-\n  : a", "a:\n  : b", "\n: a", "&x\n : a", "!\n:", "|\n a\n :"].all fun r =>
+  P737.parses r && P287.clearB r
 -- item 822: right of the top level under a `?` pending on another line, a `:` with no key to read
 -- (saved at the `:`, none possible, or on the `?`'s line) is refused; with a key on its own line it reads it
 -- (`? a⏎ : b` and `?⏎  a⏎ b: c` are refused before the `:`'s own check: §9.2's, and the key's line)

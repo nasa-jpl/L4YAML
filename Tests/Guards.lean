@@ -134,6 +134,7 @@ import Tests.Guards.Proofs.ScannerKeyPackPunt
 import Tests.Guards.Proofs.ScannerImplicitValueSameLineKey
 import Tests.Guards.Proofs.ScannerPropsRunSameLineKey
 import Tests.Guards.Proofs.ScannerFlowCloseSameLineKey
+import Tests.Guards.Proofs.FlowKeyLanding
 import Tests.Guards.Proofs.ScannerStaleKeyColon
 import Tests.Guards.Proofs.ScannerCompactExplicitKey
 import Tests.Guards.Proofs.ScannerLandedNestingValueLine
@@ -297,3 +298,4 @@ import Tests.Guards.Proofs.TagDirectiveConsumer
 import Tests.Guards.Proofs.ResumeFramesOne
 import Tests.Guards.Proofs.SeqTopKeyFace
 import Tests.Guards.Proofs.CapstoneAxioms
+import Tests.Guards.Proofs.SelfSavedWalks

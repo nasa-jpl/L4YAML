@@ -64517,3 +64517,31 @@ The alphabets overlap, so the rows are not disjoint.  On the test corpora (`P264
 **Gates.**  `lake build` exit 0, 2727 jobs.  Text gates, `census-dashboard --check`, `dead-census --check`, `check-hygiene` (against the existing stats file), `run-all-tests`: green.  `suiterunner` 869 / 0 / 151.  No pin moved, directed or population.  Declared gaps: 822 and 823, reserved by the scanner lane.
 
 **NEXT —** (a): `ParseRaised`, the walk of the parser's source: an error of `parseStream` is one of the nine constructors, so `ShapeAt k` holds at the other 38 (`shape` 2/49 → 40/49).  Then (b), starting with `shape.31` from `scanFiltered_PropsShaped`.  `trace` stays with the lane that holds `TraceSidesCensus`, `scans.30` with the scanner lane.
+
+
+### Item 827 (2026-12-21)
+
+**`SideColonRest` SPLIT a third time by `ColonOwed`'s sides, its side on a line start PAID for every input (`ColonLineSide`, `lineStart_fresh`, `sideColonLine`): right of the top level, a `:` first on its line has its key saved at it.  `trace` (`TraceAll`): `TraceSidesCensus.expectedSides` 11 of 19 → 12 of 20 paid.**
+
+**The mandate.**  Item 822's NEXT: "(e), then (a).  (e) `LineStartLanding ∧ key not at the `:`` right of the top level: a `:` first on its line has its key saved at it, because the break before it raised the key flag … Read which lemma gives the saved key's offset (not only its column) at the landing, state the side for every `:` step, instantiate it, pay it as `ColonOwed`'s fourth cut."  Followed for (e); (a) is the NEXT.  Items 823 to 826 are other lanes'.
+
+**The reading (before any proof).**  Every block `:` step right of the top level whose `:` is first on its line with that line's start at or past the park's cursor, over every string up to 6 characters of three alphabets (`a : - ␠ ⏎ " [ ] ? |`; `a : ␠ ⏎ ? ' & * # !`; `a : ␠ ⏎ ? ⇥ - . % >`): the key is saved at the `:` and possible in every reading.  Two kinds of park: at column 0 with the key flag up (`:` at the start), and off column 0 across a break (`⏎:`, `!⏎:` with the park's flag down, `⇥⏎:` behind a tab).
+
+**Predictions.**  P1: the side needs the park's `col = 0 → simpleKeyAllowed` (`TFrames0`'s last conjunct) and nothing else of the path.  P2: `preprocess_some_ssl_comments_anyCol`'s landed side gives the key's column only, so one new lemma turns the flag it also gives into the key's position.  P3: no directed pin moves.
+
+**What is built (library, `StreamBridge.lean`).**
+
+- `ColonLineSide` (right of the top level, the key not at the `:`, `LineStartLanding`); `ColonOwedRest` loses that disjunct; `ColonOwed.split` is four-way; `ColonLineSide.owed`.
+- `preprocess_fresh_of_flag`: outside a flow, a preprocess that ends with the key flag up saved its key at the cursor (`preprocess_save_elim`; the flag is the save's own gate).
+- `lineStart_fresh`: on `LineStartLanding` the key's offset is the cursor's.  A park at column 0 has the flag up (`preprocess_saved_key_fresh`).  A park off it either crossed a break, which raises the flag (`preprocess_some_ssl_comments_anyCol`'s landed side, then `preprocess_fresh_of_flag`), or crossed white space only, and then offset and column moved together, against `LineStartLanding.offset_le`.
+- `SideColonLine` joins `TraceSides`; `sideColonLine` reads `h_ls` off `BaseStep`'s `TFrames0`.
+
+**What `SideColonRest` owes.**  Right of the top level: (a) `ColonOpenResidue` with the key saved at the `:` or none possible.  At or left of it: `StayResidue`, or no mapping level at the `:`'s column, off item 818's part.
+
+**The walk (`Tests/AdversarialInstantiation.lean`).**  Pinned accepted and clear: `:`, `␠: a`, `-⏎  : a`, `a:⏎  : b`, `⏎: a`, `&x⏎ : a`, `!⏎:`, `|⏎ a⏎ :`.
+
+**Predictions, scored.**  P1 HELD.  P2 HELD (`preprocess_fresh_of_flag`).  P3 HELD.
+
+**Gates.**  `lake build` exit 0, 2727 jobs.  `TraceSidesCensus.expectedSides` `sides=20 paid=12 open=8` (`colonLine` joins; payer `colonLine_all`).  No directed pin moved.  Population pins: the dead census +7 (thm +5, def +2; unreached and A-campaign +7; the roster stands); `DispatchPrice` stepHolders +2, the preprocess row +2 (`ParkGapWidth` the same row), both `preprocess_fresh_of_flag` and `lineStart_fresh`.  `declaredGaps` gains 823 to 826 (other lanes').  Axioms of `sideColonLine`, `lineStart_fresh`, `preprocess_fresh_of_flag`, `ColonOwed.split`, `ColonLineSide.owed`, `ColonOwedRest.owed`, `framesColonGap_of_sides`: the standard three and per-call-site `native_decide` axioms; no `sorryAx`.  `adversarialinstantiation` 65685 / 65685; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `run-all-tests`, `check-hygiene` (against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.
+
+**NEXT —** (a) `ColonOpenResidue ∧ (key at the `:` ∨ none possible)` right of the top level.  First the side "none possible": state `flag ∨ live` (`simpleKeyAllowed = true ∨ simpleKey.possible = true`) as a fact of every depth-0 state of a scan, instantiate it over the walk (item 822 read it true up to 5 characters, a block scalar's state being flag-up), and prove it along `ScanPrefix`: the seed has the flag up, `content_live0` carries it across a content step, an indicator step raises the flag, and a base close restores the key the base open stacked (`flowKeyBase_step`), which `preprocess_possible_of_live0` made possible.  With it `preprocess_possible_of_live0` refutes "none possible" at every `:`.  Then read what `ColonOpenResidue` says when the key is saved at the `:` (`OpenFinished`, or a white run from a park that is no `-` / `?` park on the park's line) against the tokens that can stand behind such a `:` (`: a`, `- : a`, `a:⏎  : b`), and cut by its two disjuncts.

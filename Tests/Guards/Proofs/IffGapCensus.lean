@@ -13,8 +13,8 @@ exists, is not itself stated under `IffGap` or `ConverseGap`, and has no `sorryA
 rest: the capstone is unconditional when it reads 0.  The guard does not check that a payer's
 statement is the field; that is read at review.
 
-`trace` is ONE leg.  It asks for a single pair `B`, `BF` serving all six fields of `ScanTraceGap`,
-so six lemmas proved under different invariants do not pay it (review of PR #418); its payer
+`trace` is ONE leg.  It asks for a single pair `B`, `BF` serving all five fields of `ScanTraceGap`,
+so five lemmas proved under different invariants do not pay it (review of PR #418); its payer
 gives `∃ B BF, ScanTraceGap B BF input` on a successful scan given either premise of 7.7.
 `traceFields` is the size of that structure, a reading without a target: a field added to it makes the one leg larger.
 
@@ -30,7 +30,7 @@ were paid.  The leaves are the legs cut by the refusal that would break them, a 
   answers on them.  On accepted tokens the shape is cut into two facts about the scanner's output
   (item 815, `shapeAccepted_of_leaves`): no two adjacent anchors or tags, and every block collection
   closed in front of a document boundary;
-* `trace` (`TraceAll`): the one leg above, not cut (its six fields share `B`, `BF`).
+* `trace` (`TraceAll`): the one leg above, not cut (its five fields share `B`, `BF`).
 
 `verdict` was a fourth leg and a leaf until item 813: one trace per input (`traceOf_det`) gives it
 from `trace` (`verdict_of_trace`), so the field left `IffGap`.
@@ -54,9 +54,9 @@ open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 def payers : List (String × Name) := []
 
 def expectedFields : String :=
-  "IffGap=[scans,trace,shape] ScanTraceGap=[seed,block,flowOpen,flowStep,flowClose,finish]"
+  "IffGap=[scans,trace,shape] ScanTraceGap=[seed,block,flowOpen,flowStep,flowClose]"
 
-def expectedSummary : String := "legs=3 paid=0 open=3 traceFields=6"
+def expectedSummary : String := "legs=3 paid=0 open=3 traceFields=5"
 
 run_cmd do
   let env ← getEnv
