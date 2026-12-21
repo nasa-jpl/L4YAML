@@ -39464,6 +39464,24 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
       s := t
     | _ => fuel := 0
   return out
+-- item 831: a base step that stays at depth 0 and leaves the key flag down is a content step or a `%`
+-- step, and behind the `%` step `directivesPresent` is up
+def keyStayWalk (r : String) : Bool := Id.run do
+  let mut s := scanSeed r
+  let mut ok := true
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s, scanNextToken_preprocess s with
+    | .ok (some t), .ok (some (_, c)) =>
+      if s.flowLevel == 0 && t.flowLevel == 0 && !t.simpleKeyAllowed then
+        ok := ok && (P287.contentArmB s c || (c == '%' && t.directivesPresent))
+      s := t
+    | _, _ => fuel := 0
+  return ok
+#guard ((List.range 5).flatMap (P739.gen ['a', ':', ' ', '\n', '-', '.', '%', '?', '[', '&'])).all keyStayWalk
+#guard ["%YAML 1.2\n---\na: b", "%TAG ! tag:x,2000:\n--- !a b", "a\n...\n%YAML 1.2\n---\nb", "- a\n- ? b\n  : c"].all fun r =>
+  P737.parses r && keyStayWalk r
 -- item 829: `KeyLive` at every state of a scan (a key allowed or possible at depth 0, the key under
 -- the base bracket possible inside), over every string up to 4 characters of two alphabets
 def keyLiveB (s : ScannerState) : Bool :=
