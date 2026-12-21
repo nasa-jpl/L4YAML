@@ -6,6 +6,7 @@ module
 public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Proofs.Production.FlowKeyRight
 public import L4YAML.Proofs.Serialization.TraceOf.DocBridge
+public import L4YAML.Proofs.Serialization.TraceOf.BlockScalarStop
 public import L4YAML.Proofs.Serialization.TraceOf.ContentBridge
 public import L4YAML.Proofs.Serialization.TraceOf.FlowBridge
 public import L4YAML.Proofs.Foundation.SurfaceSpan
@@ -126,10 +127,10 @@ lemma TBlockNode.blockOut_of_blockIn {n : Nat} {s s' : SurfPos} {ev : List Event
       obtain ⟨_, sm, _, ea, eb, hsep, hp⟩ := hs
       exact .some _ _ _ (.mk _ sm _ ea eb hsep (TCNsProperties.blockOut_of_blockIn hp))
   cases h with
-  | blockLiteral _ _ _ s₁ s₂ _ _ h_sep h_props h_tab h_lit =>
-    exact .blockLiteral n .blockOut s s₁ s₂ s' ev h_sep (h_ps h_props) h_tab h_lit
-  | blockFolded _ _ _ s₁ s₂ _ _ h_sep h_props h_tab h_fld =>
-    exact .blockFolded n .blockOut s s₁ s₂ s' ev h_sep (h_ps h_props) h_tab h_fld
+  | blockLiteral _ _ _ s₁ s₂ _ _ h_sep h_props h_tab h_lit h_end =>
+    exact .blockLiteral n .blockOut s s₁ s₂ s' ev h_sep (h_ps h_props) h_tab h_lit h_end
+  | blockFolded _ _ _ s₁ s₂ _ _ h_sep h_props h_tab h_fld h_end =>
+    exact .blockFolded n .blockOut s s₁ s₂ s' ev h_sep (h_ps h_props) h_tab h_fld h_end
   | blockSeq _ _ m _ s₁ s₂ _ ev1 ev2 h_props h_ssl h_entries =>
     refine .blockSeq n .blockOut (if n = 0 then m else m + 1) s s₁ s₂ s' ev1 ev2 (h_sp h_props) h_ssl ?_
     have heq : seqSpaces n .blockOut + (if n = 0 then m else m + 1) = seqSpaces n .blockIn + m := by
@@ -1031,14 +1032,18 @@ lemma content_step_routed {P : SurfPos → List Event → Prop} {sp_start sp_blo
             (.content _ _ _ _ _ (quoted_flowOut arm hc h_depth)) h_ssl))
       (GStar.nil _) (fun _ => content_end_gate hcorr hpeek (by rcases hc with h | h <;> simp [h]) h_dispatch) (content_offset_pos hpeek h_not_doc h_dispatch) ((L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd) (.inl (nodeLast_of_content h_dispatch (by rcases hc with h | h <;> simp [h]) (by rcases hc with h | h <;> simp [h])))
   · subst hev
-    obtain ⟨sp_bs, -, hcorr_bs, h_absorb⟩ := dispatchContent_blockScalar_prod s_prep sp_prep hcorr hpeek hc h_dispatch
+    obtain ⟨sp_bs, h_first, hcorr_bs, h_absorb⟩ := dispatchContent_blockScalar_prod s_prep sp_prep hcorr hpeek hc h_dispatch
     have heq := ScannerSurfCorr_unique hcorr_bs hcorr'
-    rw [heq] at h_absorb
+    rw [heq] at h_absorb h_first
+    obtain ⟨sp_st, hcorr_st, h_stop⟩ := dispatchContent_blockScalar_stop hcorr hpeek hc h_dispatch
+    rw [ScannerSurfCorr_unique hcorr_st hcorr'] at h_stop
     exact .pendingContent sp_block sp_a sp_a ev_c (ev_o ++ [])
       (fun _ sp_mid h_ssl => by
         simpa using h_route sp_mid [] ((h_absorb sp_mid h_ssl).elim
-          (fun hl => .blockLiteral 0 .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) h_tab hl)
-          (fun hf => .blockFolded 0 .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) h_tab hf)))
+          (fun hl => .blockLiteral 0 .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) h_tab hl
+            (.literal h_first hl h_ssl h_stop))
+          (fun hf => .blockFolded 0 .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) h_tab hf
+            (.folded h_first hf h_ssl h_stop))))
       (GStar.nil _) (fun _ => content_end_gate hcorr hpeek (by rcases hc with h | h <;> simp [h]) h_dispatch) (content_offset_pos hpeek h_not_doc h_dispatch) ((L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd) (.inl (nodeLast_of_content h_dispatch (by rcases hc with h | h <;> simp [h]) (by rcases hc with h | h <;> simp [h])))
   · exact .pendingProps sp_block sp_a sp_node sp_prep 0 ev_c ev_o ev_n h_sep
       (by simpa using TCNsProperties.anchorFirst sp_prep sp_a sp_a ev_n [] ha (TOpt.none _))
@@ -1168,10 +1173,12 @@ lemma content_step_props {P : SurfPos → List Event → Prop} {n : Nat} {sp_sta
   subst hev
   refine ⟨⟨hS.stream, by rw [hpt.goOut_at [], hS.events]; simp⟩, ?_⟩
   by_cases hbs : c = '|' ∨ c = '>'
-  · obtain ⟨sp_bs, d, h_fl, -, hcorr_bs, h_absorb⟩ :=
+  · obtain ⟨sp_bs, d, h_fl, h_first, hcorr_bs, h_absorb⟩ :=
       L4YAML.Proofs.StreamAccum.dispatchContent_blockScalar_prod_at s_prep sp_prep hcorr hpeek hbs h_dispatch
     have heq := ScannerSurfCorr_unique hcorr_bs hcorr'
-    rw [heq] at h_absorb
+    rw [heq] at h_absorb h_first
+    obtain ⟨sp_st, hcorr_st, h_stop⟩ := dispatchContent_blockScalar_stop hcorr hpeek hbs h_dispatch
+    rw [ScannerSurfCorr_unique hcorr_st hcorr'] at h_stop
     have hn : n ≤ d := by
       unfold L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf at h_floor
       exact Nat.le_trans h_floor h_fl
@@ -1180,8 +1187,10 @@ lemma content_step_props {P : SurfPos → List Event → Prop} {n : Nat} {sp_sta
     exact .pendingContent sp_block sp_a sp_a ev_c (ev_o ++ ev_p)
       (fun _ sp_mid h_ssl => by
         simpa [List.append_assoc] using h_route sp_mid (ev_p ++ []) ((h_absorb sp_mid h_ssl).elim
-          (fun hl => .blockLiteral n .blockIn sp_node sp_p sp_prep sp_mid (ev_p ++ []) h_sepP h_slot h_tabN (hl n hn))
-          (fun hf => .blockFolded n .blockIn sp_node sp_p sp_prep sp_mid (ev_p ++ []) h_sepP h_slot h_tabN (hf n hn))))
+          (fun hl => .blockLiteral n .blockIn sp_node sp_p sp_prep sp_mid (ev_p ++ []) h_sepP h_slot h_tabN (hl n hn)
+            (.literal (h_first.imp (· n hn) (· n hn)) (hl n hn) h_ssl h_stop))
+          (fun hf => .blockFolded n .blockIn sp_node sp_p sp_prep sp_mid (ev_p ++ []) h_sepP h_slot h_tabN (hf n hn)
+            (.folded (h_first.imp (· n hn) (· n hn)) (hf n hn) h_ssl h_stop))))
       (GStar.nil _) (fun _ => content_end_gate hcorr hpeek (by rcases hbs with h | h <;> simp [h]) h_dispatch) (content_offset_pos hpeek h_not_doc h_dispatch) ((L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd) (.inl (nodeLast_of_content h_dispatch (by rcases hbs with h | h <;> simp [h]) (by rcases hbs with h | h <;> simp [h])))
   · obtain ⟨sp_gram, sp_res, hT, hws, hg, hcorr_res⟩ :=
       L4YAML.Proofs.Serialization.TraceOf.ContentBridge.content_leaf_at n hcorr hpeek
@@ -1225,18 +1234,22 @@ lemma content_step_at {P : SurfPos → List Event → Prop} {n : Nat} {sp_start 
       TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] := fun hev h_value => by
     subst hev
     by_cases hbs : c = '|' ∨ c = '>'
-    · obtain ⟨sp_bs, d, h_fl, -, hcorr_bs, h_absorb⟩ :=
+    · obtain ⟨sp_bs, d, h_fl, h_first, hcorr_bs, h_absorb⟩ :=
         L4YAML.Proofs.StreamAccum.dispatchContent_blockScalar_prod_at s_prep sp_prep hcorr hpeek hbs h_dispatch
       have heq := ScannerSurfCorr_unique hcorr_bs hcorr'
-      rw [heq] at h_absorb
+      rw [heq] at h_absorb h_first
+      obtain ⟨sp_st, hcorr_st, h_stop⟩ := dispatchContent_blockScalar_stop hcorr hpeek hbs h_dispatch
+      rw [ScannerSurfCorr_unique hcorr_st hcorr'] at h_stop
       have hn : n ≤ d := by
         unfold L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf at h_floor
         exact Nat.le_trans h_floor h_fl
       exact .pendingContent sp_block sp_a sp_a ev_c (ev_o ++ [])
         (fun _ sp_mid h_ssl => by
           simpa using h_route sp_mid [] ((h_absorb sp_mid h_ssl).elim
-            (fun hl => .blockLiteral n .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) h_tab (hl n hn))
-            (fun hf => .blockFolded n .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) h_tab (hf n hn))))
+            (fun hl => .blockLiteral n .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) h_tab (hl n hn)
+              (.literal (h_first.imp (· n hn) (· n hn)) (hl n hn) h_ssl h_stop))
+            (fun hf => .blockFolded n .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) h_tab (hf n hn)
+              (.folded (h_first.imp (· n hn) (· n hn)) (hf n hn) h_ssl h_stop))))
         (GStar.nil _) (fun _ => content_end_gate hcorr hpeek (by rcases hbs with h | h <;> simp [h]) h_dispatch) (content_offset_pos hpeek h_not_doc h_dispatch) ((L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd) (.inl (nodeLast_of_content h_dispatch (by rcases hbs with h | h <;> simp [h]) (by rcases hbs with h | h <;> simp [h])))
     · obtain ⟨sp_gram, sp_res, hT, hws, hg, hcorr_res⟩ :=
         L4YAML.Proofs.Serialization.TraceOf.ContentBridge.content_leaf_at n hcorr hpeek

@@ -330,6 +330,8 @@ def sBlockScalar (ind : Char) (n : Nat) : R
 
 /-! ## `TraceOf/Node.lean` -/
 
+def stopAt (s : SurfPos) : Bool := decide (BlockScalarStopAt s)
+
 def topTab (n : Nat) (s s' : SurfPos) : Bool := decide (TopTabOk n s s')
 
 def laterColonAt (n : Nat) (s : SurfPos) : Bool :=
@@ -351,7 +353,10 @@ mutual
       bindR (sSeparate n c s) fun s₁ =>
         (topt (tseq (tProperties n c) (lift (sSeparate n c))) s₁).flatMap fun (s₂, e) =>
           if topTab n s s₂ then
-            ((sBlockScalar '|' n s₂ ++ sBlockScalar '>' n s₂).map (·, e))
+            ((['|', '>'].flatMap fun i =>
+              let ends := sBlockScalar i n s₂
+              ends.filter fun s' => ends.any fun p =>
+                stopAt p && (sSLComments p).contains s').map (·, e))
           else []
     let pre := topt (tseq (lift (sSeparate n c)) (tProperties n c)) s
     let coll := bindT pre fun s₁ =>
