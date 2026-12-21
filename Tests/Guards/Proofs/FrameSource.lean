@@ -745,6 +745,15 @@ lemma not_stayRun_of {p : ScannerState} (h : propPrevB p = false) : ¬ StayRun p
   simp only [propPrevB, hi, hp] at h
   cases h
 
+lemma not_propDup_of {sc p : ScannerState} {c : Char} (h : propPrevB p = false) : ¬ PropDup sc p c := by
+  rintro ⟨-, k, hk, hkind⟩
+  have hp : p.tokens[k]!.val.isNodeProperty = true := by
+    rcases hkind with ⟨-, h'⟩ | ⟨-, h'⟩ <;>
+      (cases hv : p.tokens[k]!.val <;> simp_all [YamlToken.isNodeProperty, YamlToken.isAnchorProperty,
+        YamlToken.isTagProperty])
+  simp only [propPrevB, hk, hp] at h
+  cases h
+
 def BlockProducer (input : String) (R : ScannerState → Prop) : Prop :=
   ∀ sc next, scanNextToken sc = .ok (some next) → sc.flowLevel = 0 → next.flowLevel = 0 →
     Depth0 ⟨input.toList, 0⟩ sc → TFrames0 ⟨input.toList, 0⟩ sc → ColonKey ⟨input.toList, 0⟩ sc →
@@ -760,7 +769,8 @@ example {KR KS : ScannerState → Prop} {input : String} (g : FramesColonGap KR 
   intro sc next h z z' d t k path f nm quote right noProp
   refine (g.block sc next h z z' d t (.inr k) path).1
     (fun p hp _ _ => by cases quote p '%' hp) (fun p c hp => nm p c hp)
-    (fun p c hp _ => .inl ⟨right p c hp, .inl f, fun hs => not_stayRun_of (noProp p c hp) hs.1⟩) ?_ ?_
+    (fun p c hp _ => .inl ⟨right p c hp, .inl f, fun hs => not_stayRun_of (noProp p c hp) hs.1,
+      not_propDup_of (noProp p c hp)⟩) ?_ ?_
   · intro p c hp _ hc
     rw [quote p c hp] at hc
     rcases hc with h|h <;> cases h
