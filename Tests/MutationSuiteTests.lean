@@ -209,7 +209,8 @@ def testOtherStrict (state : IO.Ref TestCollector) : IO Unit := do
 
   -- Source: 35KP:0 — sequence entry indented +1 in multi-doc
   -- Mutation: dash-indent+1 on line 4
-  mustRejectMulti state "35KP dash shifted right in multi-doc (STRICT: libyaml accepts)"
+  -- Valid YAML: the column-0 `---` ends the document at any indentation.
+  mustParseMulti state "35KP dash shifted right in multi-doc (libyaml accepts)"
     "--- !!map\n? a\n: b\n--- !!seq\n - !!str c\n--- !!str\nd\ne\n"
 
   -- Source: 6ZKB:0 — comment joined with `...` marker
