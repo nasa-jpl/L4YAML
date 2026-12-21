@@ -64595,3 +64595,58 @@ The alphabets overlap, so the rows are not disjoint.  On the test corpora (`P264
 **Gates.**  `lake build` exit 0, 2731 jobs.  `TraceSidesCensus.expectedSides` `sides=21 paid=13 open=8` (`colonNoKey` joins; payer `colonNoKey_all`).  No directed pin moved.  Population pins: the dead census +9 (thm +6, def +3; unreached and A-campaign +9; the roster stands); `DispatchPrice` stepHolders +1 (`KeyLive.step`).  `declaredGaps` gains 828 (another lane's).  Axioms of `sideColonNoKey`, `keyLive_of_prefix`, `KeyLive.step`, `ColonOwed.split`, `ColonNoKeySide.owed`, `ColonOwedRest.owed`, `framesColonGap_of_sides`: the standard three and per-call-site `native_decide` axioms; no `sorryAx`.  `adversarialinstantiation` 65685 / 65685; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `run-all-tests`, `check-hygiene` (against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.
 
 **NEXT —** A PRICED item, no split and no proof: the open sides of `TraceSides` as they stand, each with what it needs, a size, and whether it is suspected false (with the input); why the splitting terminates, or where it may not; and `open` of `TraceSidesCensus.expectedSides` as a directed, shrink-only field of the census dashboard (goal 0).  Then, of `SideColonRest`: `ColonOpenResidue` with the key saved at the `:`, right of the top level.  The key is fresh, so the preprocess ended with the key flag up: the park had it up, or a break was crossed.  Read every such `:` step by its residue's disjunct, (i) `OpenFinished` (`|⏎ a⏎ : b`, `a: b⏎ : c`) and (ii) the white run from a park off column 0 that is no `-` / `?` park (`a: : b`, `--- : a`, `&x : a`), and say what each owes before any cut.
+
+### Item 830 (2026-12-21)
+
+**The 8 open sides of the `trace` leaf PRICED, no split and no proof: 4 are false as stated at accepted inputs (they need a producer in the fold, not a cut), 4 stop only in scans refused later; `open` of `TraceSidesCensus.expectedSides` is now a directed, shrink-only field of the census dashboard (goal 0).**
+
+**The mandate.**  Item 829's NEXT: "A PRICED item, no split and no proof: the open sides of `TraceSides` as they stand, each with what it needs, a size, and whether it is suspected false (with the input); why the splitting terminates, or where it may not; and `open` of `TraceSidesCensus.expectedSides` as a directed, shrink-only field of the census dashboard (goal 0)."  Followed.
+
+**Why now.**  `expectedSides` read 3 of 11 at item 798 and 13 of 21 at item 829: ten sides paid, `open` 8 at every reading.  Each of items 803 to 829 cut a paid part off an open side and left the rest open.
+
+**Predictions.**  P1: every stop of the walk on an accepted input falls on `contentRest`, `indicatorRest`, `colonRest` or `flowOpenRest`.  P2: the four sides on the key's state (`key`, `keyStay`, `ahead`, `closeKeyRest`) stop on no accepted input.  P3: off the tab, fewer than ten accepted inputs up to 5 characters stop.
+
+**The reading.**  `P757.stopsAll` (every step of the scan the walk does not clear, by `P287.stopOf`'s label) over every string up to 5 characters of five alphabets (`a : - ␠ ⏎ " [ ] ? |`; `a : ␠ ⏎ ? ' & * # !`; `a : ␠ ⏎ ? ⇥ - . % >`; `a : ␠ ⏎ { } , [ ] ?`; `a : ␠ ⏎ ⇥ - [ ] & !`), 111111 strings each; a string is counted once per label.  Accepted is `parseYaml`'s.  The walk is a sufficient check, so a stop says the walk's producers do not clear the step, and the side's `…Owed` is read off the label, not proved.
+
+| label | side | accepted | scanned, not parsed | refused | first accepted |
+|---|---|---:|---:|---:|---|
+| `content: under the floor or behind a tab` | `contentRest` | 1843 (third alphabet), 1656 (fifth) | 0, 2 | 231, 128 | `:⇥a` |
+| `content: property or alias` | `contentRest` | 1 (second), 2040 (fifth) | 8, 32 | 429, 1185 | `!⏎! :`, `⇥!` |
+| `flow open: under the floor or behind a tab` | `flowOpenRest` | 203 (fifth) | 0 | 2469 | `⇥[]` |
+| `indicator -` / `?: right of the top level on a `:` park's or a property's line` | `indicatorRest` | 1 each | 0 | 0 | `?⏎: -`, `?⏎: ?` |
+| `indicator -: no level of its kind at its column` | `indicatorRest` | 2 (fifth) | 0 | 0 | `: !⏎-` |
+| `colon: self-saved behind a separator` | `colonRest` | 1 | 0 | 0 | `?⏎: :` |
+| `content: the key's side` | `key` | 0 | 0 | 1, 4 | (`: ! :`, refused) |
+| `content: behind a finished node` | `contentNode` (paid) | 0 | 0 | 1, 2 | (`!⏎! a`, refused) |
+| `flow: the base close` | `closeKeyRest` | 0 | 0 | 2, 2, 27 | (`: []:`, refused) |
+
+Longer, pinned at item 751: `a: &x⏎  !t⏎b: c` (accepted) stops at `content: at or left of the top level` (`contentRest`).  `content: behind a finished node` fires in refused scans only, where `SideAll` asks nothing; `SideContentNode` is paid.
+
+**The 8 open sides.**
+
+| side | what is left of it | accepted stops | suspected false | what it needs | size |
+|---|---|---|---|---|---|
+| `contentRest` | a content step behind no node's last token that is `ContentOwed` | off the tab: `!⏎! :` (a tag behind a tag on an earlier line), `a: &x⏎  !t⏎b: c`; behind a tab: the first two rows above | yes, at those inputs | a producer for the property behind a property run on an earlier line (`ContentResidue`'s `PropFull` / `TagLast` and `ContentStayResidue`'s third disjunct are too wide there); then the rest by the token behind (`-`, `?`, `:`, `---`, a property, the seed), each the frames' producer's guard; the tab last | 1 producer, then 3 to 5 parts |
+| `indicatorRest` | a `-` / `?` behind no node's last token that is `IndicatorOwed` | `?⏎: -`, `?⏎: ?` (the compact entry on a `:` park's line), `: !⏎-` | yes, at those inputs | a producer for the indicator on a `:` park's line (`IndicatorOpenResidue`'s second disjunct holds there by its own facts), one for the `-` behind a property at the top level; then as `contentRest` | 2 producers, then 2 to 4 parts |
+| `colonRest` | right of the top level, `ColonOpenResidue` with the key saved at the `:`; at or left of it, `StayResidue` or no mapping level at the `:`'s column, off item 818's part | `?⏎: :` (an empty key on a `:` park's line) | yes, at `?⏎: :` | a producer for the `:` on a `:` park's line; `OpenFinished` with a fresh key and the two sides at or left of the top level are read clear on every accepted input, so each is a part to pay | 1 producer, then 3 parts |
+| `flowOpenRest` | a base open behind no finished node that is `OpenOwed` | behind a tab only (`⇥[]`): 203 | yes, at the tab | the tab landing in the open's producer; nothing else is read | the tab item |
+| `key` | `PropColonKey` behind a content step that is `KeyOwed` and leaves the key flag down | none; the label fires in refused scans (`: ! :`) | no | the refusal ahead: every scan with such a step is refused later, so the side needs a fact of the rest of the scan, or `KeyOwed` narrowed to what an accepted scan reaches | not sized: 1 item to read which |
+| `keyStay` | `PropColonKey` behind a base step that is no content's and leaves the key flag down | none | no | item 829's `KeyLive.step` already shows a marker and `-` / `?` / `:` raise the flag, so only the `%` step is left | 1 part, likely the whole side |
+| `ahead` | `PropAheadFree` behind a base step | none | no | by the step's kind: behind a step whose last token is no property the statement is empty (`PropLast` fails); behind a property step it is `colonKey_of_propKey`'s off the premise | 1 to 2 parts |
+| `closeKeyRest` | `PropColonKey` behind the base close of a key's open off an implicit value's line | none; the label fires in refused scans (`: []:`) | no | as `key`: the refusal ahead, or the open's landing cases (items 805, 806 paid two as prerequisites) | not sized: 1 item to read which |
+
+**Does the splitting end.**  A split is made along a disjunction that a definition already has (`ColonOwed`, `OpenOwed`, `FinishedLast`) or along the last token's kind, and both are finite, so the number of cuts is bounded.  That bound is not the point: a cut only moves `open` when its last part is paid, and three kinds of part are not paid by cutting.
+
+- **False at an accepted input** (`contentRest`, `indicatorRest`, `colonRest` at the inputs above): no proof exists.  The fold needs a producer there, which narrows the side's `…Owed`, as items 805 and 806 did for `closeKeyRest`.  Five producers are read above, off the tab.
+- **True only by what follows** (`key`, `closeKeyRest`): the step is clear on accepted inputs because the scans that reach it are refused later.  A cut by the step's own facts does not reach it.
+- **The tab** (`flowOpenRest`, and the bulk of `contentRest`): the three tab rows above, ordered last.
+
+So `open` reaches 0 by: `keyStay` and `ahead` (payable now), the five producers and then the remaining parts of `contentRest`, `indicatorRest` and `colonRest`, the reading of `key` and `closeKeyRest`, and the tab.  The reading is bounded at 5 characters; a longer input may add a producer.
+
+**What is built.**  `Scripts/Census/Dashboard.lean`: a row `TraceSidesCensus.expectedSides` `open`, goal 0, shrink-only, a component (a sub-count of the one `trace` leaf, so it is shown and not summed).  No library change, no test change.
+
+**Predictions, scored.**  P1 HELD.  P2 HELD.  P3 HELD: five (`!⏎! :`, `?⏎: -`, `?⏎: ?`, `?⏎: :`, `: !⏎-`).
+
+**Gates.**  `lake build` exit 0, 2731 jobs, before item 825 was merged in; not re-run after it (this item changes `Scripts/Census/Dashboard.lean` and this file only).  No pin moved.  The dashboard gains one directed row, a component: `directed` 81 → 82, `components` 20 → 21.  `adversarialinstantiation` 65685 / 65685, `check-hygiene` (against the existing stats file), `check-closure-log`, `check-gate-vocab`, `census-dashboard -- --check`, `dead-census -- --check` pass on that tree; `check-closure-log` again after the merge.  `suiterunner`, `eventscore`, `run-all-tests` and the other text gates not run: no library or test file changed.
+
+**NEXT —** Pay whole sides first, so `open` moves: (1) `keyStay`: by `step_kind`, a base step that is no content's is a `%`, a marker or a `-` / `?` / `:`; all but the `%` leave the key flag up (`KeyLive.step`'s lemmas), and behind the `%` the key's state is the park's; state it, instantiate it, pay the side with no cut (`open` 8 → 7).  (2) `ahead` the same way by the step's last token (8 → 6).  Then the producers, one item each, in the order `?⏎: :` (`colonRest`), `?⏎: -` / `?⏎: ?` (`indicatorRest`), `!⏎! :` (`contentRest`): each first reads what the fold's state holds at the stopped step.  A split that leaves `open` where it was is made only with the item that pays the side's last part named.

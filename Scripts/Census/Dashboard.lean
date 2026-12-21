@@ -441,6 +441,11 @@ def roster : List Target := [
     serves := "7.7 `parse_iff_grammar`: the leaves with a proof of their negation in `leafRefuters`; the capstone's statement is false while this is not 0",
     moves := "change the grammar, the scanner or the statement so that the refuter no longer builds, and delete it (item 787's `not_verdict` at `?- *x` went this way with PR #649's blank behind the block `?`)",
     basis := "item 787" },
+  -- The `trace` leaf's sides: a sub-count of one open leaf, so a component (item 830).
+  { census := "TraceSidesCensus", pin := "expectedSides", field := "open", goal := .zero, move := .shrinkOnly, component := true,
+    serves := "7.7's `trace` leaf: the fields of `TraceSides` with no payer in `sidePayers` (`framesColonGap_of_sides` closes the list)",
+    moves := "pay a side for every input and name the lemma in `sidePayers`; a split that pays one part of a side leaves this where it was (items 803 to 829: `paid` 3 → 13, `open` 8 throughout), so only the last part of a side moves it; item 830 prices the 8",
+    basis := "item 830" },
   -- Conclusions.
   { census := "ConclusionObligationCensus", pin := "expectedLedgerTally", field := "res", goal := .zero, move := .shrinkOnly,
     serves := "`Or.inr trivial` written in the ledger lemmas' conclusions", moves := "narrow each conclusion to its residue (item 228: price the relay damage first; `res` 123 → 58 was the lane's own direction)", basis := "items 227 / 228" },
