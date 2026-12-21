@@ -1619,19 +1619,6 @@ lemma sindent_inj {k : Nat} {a a' b : SurfPos} (h : SIndent k a b) (h' : SIndent
       have : col = col' := by omega
       subst this; rfl
 
-lemma sindent_whites {k : Nat} {a b : SurfPos} (h : SIndent k a b) : GStar SSWhite a b := by
-  induction h with
-  | zero => exact .nil _
-  | succ n rest col s' _ ih => exact .cons _ _ _ (.space rest col) ih
-
-lemma sindent_len {k : Nat} {a b : SurfPos} (h : SIndent k a b) :
-    a = b ∨ b.chars.length < a.chars.length := by
-  cases h with
-  | zero => exact Or.inl rfl
-  | succ n rest col s' h' =>
-    have := (sIndent_suffix h').length_le
-    exact Or.inr (by simp at this ⊢; omega)
-
 /-- Where a line's trailing comments start: the end, a break or a `#`. -/
 def LineTail (x : SurfPos) : Prop :=
   x.chars = [] ∨ Hd (fun ch _ => ch = '\n' ∨ ch = '\r' ∨ ch = '#') x
@@ -2175,11 +2162,6 @@ lemma entry_cases {k : Nat} {x m : SurfPos} {ev : List Event} (h : TBlockMapEntr
   | emptyKeyNode _ _ _ _ _ hl hn =>
     exact Or.inl ((cn hl (node_sepHead hn (by cases hl; simp))).mono fun _ _ => Or.inr)
   | emptyKeyEmpty _ _ _ _ hl hc => exact Or.inl ((cm hl hc).mono fun _ _ => Or.inr)
-
-lemma hd_notProp {P : Char → List Char → Prop} {s : SurfPos} (h : Hd P s)
-    (f : ∀ ch r, P ch r → ch ≠ '&' ∧ ch ≠ '!') : NotProp s := by
-  obtain ⟨ch, r, cl, rfl, p⟩ := h
-  exact f _ _ p
 
 lemma scl_head {n : Nat} {Q m : SurfPos} (h : SCLLiteral n Q m ∨ SCLFolded n Q m) : Hd BarP Q := by
   rcases h with h | h <;> cases h

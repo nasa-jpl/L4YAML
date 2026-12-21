@@ -500,6 +500,20 @@ lemma allDet_entry_at_colon {m : SurfPos} {ev : List Event} (h : BlockAllDet q0)
     (hm : TBlockMapEntry 0 q0 m ev) (f : EntryStop 0 (skipSep m)) : skipSep m = dEnd ∧ ev = [] :=
   entryDet_at_colon (bMapEntryDet_of_pair (h 0).2.2.2.2.1) hm f
 
+/-- `blockAllDet` at `-⏎-`: a `(1, block-out)` node there with its follow is the sequence. -/
+lemma dash_unique {m : SurfPos} {ev : List Event} (hm : TBlockNode 1 .blockOut d1 m ev)
+    (f : NodeStop 1 .blockOut (skipSep m)) : skipSep m = dEnd ∧ ev = [] :=
+  allDet_at_dash (blockAllDet d1) hm f
+
+/-- `blockAllDet` at `?⏎:`: an entry there with its follow has the value. -/
+lemma colon_unique {m : SurfPos} {ev : List Event} (hm : TBlockMapEntry 0 q0 m ev)
+    (f : EntryStop 0 (skipSep m)) : skipSep m = dEnd ∧ ev = [] :=
+  allDet_entry_at_colon (blockAllDet q0) hm f
+
+/-- `blockAllDet`'s pair conjunct at `?⏎:`: the two readings are the pair, key alone first. -/
+example : EntryPair 0 q2 [] dEnd [] ∨ EntryPair 0 dEnd [] q2 [] :=
+  entryPairDet_at_colon (blockAllDet q0 0).2.2.2.2.1
+
 /-- `endMapEntry` instantiated: the key-only entry ends at a line's start. -/
 example : EndShape q2 := endMapEntry keyOnlyEntry
 
