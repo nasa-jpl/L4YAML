@@ -986,6 +986,84 @@ lemma key_flowNode {n : Nat} {s u : SurfPos} {ev : List Event} (h : TImplicitKey
   | jsonKey _ _ _ _ hn ho => exact ⟨_, embNode .key hn, ho⟩
   | yamlKey _ _ _ hp ho => exact ⟨_, .content _ _ _ _ _ (.plain _ _ _ _ (plainK .key hp)), ho⟩
 
+/-! ## The block rules' statements
+
+Stated, not proved: the follow of each block rule and the determinism it should give, as searched
+by `traceenum --det`.  Ends are compared up to separators (`skipSep`), as in `blockScalar_det`. -/
+
+/-- A `-` followed by a blank, a break or the end: the start of a block sequence entry. -/
+def dashAt (q : SurfPos) : Bool :=
+  match q.chars with
+  | '-' :: r => r.head?.all fun c => c == ' ' || c == '\n' || c == '\t' || c == '\r'
+  | _ => false
+
+/-- A `:` followed by a blank, a break or the end: the value indicator of a `?` key. -/
+def colonAt (q : SurfPos) : Bool :=
+  match q.chars with
+  | ':' :: r => r.head?.all fun c => c == ' ' || c == '\n' || c == '\t' || c == '\r'
+  | _ => false
+
+/-- Behind a block node `(n, c)`: the end, or a lower column that is not the next entry of a
+`block-out` node's own sequence, one column below `n`. -/
+def NodeStop (n : Nat) (c : YamlContext) (q : SurfPos) : Prop :=
+  q.chars = [] ∨ (q.col < n ∧ ¬(c = .blockOut ∧ q.col + 1 = n ∧ dashAt q = true))
+
+instance (n : Nat) (c : YamlContext) (q : SurfPos) : Decidable (NodeStop n c q) := by
+  unfold NodeStop; infer_instance
+
+/-- Behind the entries of a block sequence at `n`: also a non-entry at column `n`. -/
+def SeqStop (n : Nat) (q : SurfPos) : Prop := BStopAt n q ∨ (q.col = n ∧ dashAt q = false)
+
+instance (n : Nat) (q : SurfPos) : Decidable (SeqStop n q) := by unfold SeqStop; infer_instance
+
+/-- Behind one block mapping entry at `n`: not a `:` at column `n`, the value of a `?` key. -/
+def EntryStop (n : Nat) (q : SurfPos) : Prop :=
+  NodeStop (n + 1) .blockOut q ∧ ¬(q.col = n ∧ colonAt q = true)
+
+instance (n : Nat) (q : SurfPos) : Decidable (EntryStop n q) := by unfold EntryStop; infer_instance
+
+/-- Two derivations of `R` from `s` whose ends have the follow `F` end together, up to
+separators, with the same events. -/
+def BlockDet (R : SurfPos → SurfPos → List Event → Prop) (F : SurfPos → Prop) (s : SurfPos) : Prop :=
+  ∀ {m₁ m₂ : SurfPos} {ev₁ ev₂ : List Event}, R s m₁ ev₁ → R s m₂ ev₂ →
+    F (skipSep m₁) → F (skipSep m₂) → skipSep m₁ = skipSep m₂ ∧ ev₁ = ev₂
+
+/-- One entry of a block sequence at `n`, from its `-`. -/
+def TSeqEntry (n : Nat) (s m : SurfPos) (ev : List Event) : Prop :=
+  ∃ s₁, GLit '-' s s₁ ∧ GNot SNsChar s₁ ∧ TBlockIndented n .blockIn s₁ m ev
+
+def BNodeDet (n : Nat) (c : YamlContext) (s : SurfPos) : Prop :=
+  n ≤ s.col → BlockDet (TBlockNode n c) (NodeStop n c) s
+
+def BIndentedDet (n : Nat) (c : YamlContext) (s : SurfPos) : Prop :=
+  n < s.col → BlockDet (TBlockIndented n c) (NodeStop (n + 1) c) s
+
+def BSeqEntriesDet (n : Nat) (s : SurfPos) : Prop :=
+  s.col = 0 → BlockDet (TBlockSeqEntries n) (SeqStop n) s
+
+def BMapEntriesDet (n : Nat) (s : SurfPos) : Prop :=
+  s.col = 0 → BlockDet (TBlockMapEntries n) (BStopAt n) s
+
+def BSeqEntryDet (n : Nat) (s : SurfPos) : Prop :=
+  s.col = n → BlockDet (TSeqEntry n) (NodeStop (n + 1) .blockIn) s
+
+def BMapEntryDet (n : Nat) (s : SurfPos) : Prop :=
+  s.col = n → BlockDet (TBlockMapEntry n) (EntryStop n) s
+
+def BCompactSeqDet (n : Nat) (s : SurfPos) : Prop :=
+  s.col = n → BlockDet (TCompactSeq n) (BStopAt n) s
+
+def BCompactMapDet (n : Nat) (s : SurfPos) : Prop :=
+  s.col = n → BlockDet (TCompactMap n) (BStopAt n) s
+
+def BlockCtx (c : YamlContext) : Prop := c = .blockIn ∨ c = .blockOut
+
+/-- The ten statements at one start, for every indentation: the joint induction's invariant. -/
+def BlockAllDet (s : SurfPos) : Prop :=
+  ∀ n, (∀ c, BlockCtx c → BNodeDet n c s ∧ BIndentedDet n c s) ∧ BSeqEntriesDet n s ∧
+    BMapEntriesDet n s ∧ BSeqEntryDet n s ∧ BMapEntryDet n s ∧ BCompactSeqDet n s ∧
+    BCompactMapDet n s
+
 end
 
 end L4YAML.Proofs.Serialization.TraceOf
