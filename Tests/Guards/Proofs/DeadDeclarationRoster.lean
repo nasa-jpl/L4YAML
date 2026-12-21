@@ -230,7 +230,6 @@ L4YAML.Proofs.CommentProperties.scannable_of_stripComments thm
 L4YAML.Proofs.BlockScalarContracts.principle_peek_before_consume thm
 L4YAML.Proofs.ScalarProduction.SNsPlainChar_at_head thm
 L4YAML.Proofs.ScannerDoubleQuoted.emitScalar_eq thm
-L4YAML.Proofs.StreamAccum.preprocess_lastRealTokenVal_of_indents_le_one thm
 L4YAML.Proofs.ErrorProperties.yaml_error_schema_injective thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.crossedPropsExcessPosIx?_none thm
 L4YAML.Proofs.ScannerIndentStack.pushMappingIndent_preserves_flow_sync thm
@@ -2141,6 +2140,7 @@ L4YAML.Proofs.Indexed.WellBehaved.flowBracketBalanceIx def
 L4YAML.Proofs.EmitterScannability.seqFoldTotal_of_context thm
 L4YAML.Proofs.Indexed.EmitterScannability.EmitScans.EmitPairListScansInFlowIx_strong.toWeak thm
 L4YAML.Proofs.SurfaceCoupling.tab_is_white thm
+L4YAML.Proofs.LineOpenGuard.RestNoOpen def
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.underIndentedFlowValuePosIx?_none_of_inFlow thm
 L4YAML.Proofs.Indexed.EmitterScannability.ScanChain.skipToContentS_atEnd thm
 L4YAML.Proofs.EmitterScannability.dispatchBlockIndicators_none_comma thm
