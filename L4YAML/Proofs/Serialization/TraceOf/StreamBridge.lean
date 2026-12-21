@@ -11325,7 +11325,7 @@ before the `:`, and the key's state on the wrong side of the key's column. -/
       ((∃ pr, TKeyStay0 pr sp_start sc) ∧ s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧
         ¬ (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent))
 
-/-- `ColonOwed`'s side on a pending `?` (item 821): right of the top level, a `?` pending on another
+/-- `ColonOwed`'s side on a pending `?` (item 822): right of the top level, a `?` pending on another
 line, and no key the `:` can read (saved at the `:`, none possible, or saved on the `?`'s line). -/
 @[expose] def ColonExplicitSide (s_prep : ScannerState) : Prop :=
   s_prep.currentIndent < (s_prep.col : Int) ∧
@@ -11333,7 +11333,7 @@ line, and no key the `:` can read (saved at the `:`, none possible, or saved on 
       (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
         s_prep.simpleKey.pos.line = l)
 
-/-- `ColonOwed`'s other sides (items 820, 821). -/
+/-- `ColonOwed`'s other sides (items 820, 822). -/
 @[expose] def ColonOwedRest (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
   ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
       (StayResidue sp_start sc s_prep ':' ∨ ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks ∨
@@ -11382,7 +11382,7 @@ lemma validate_explicit_refused {t : ScannerState} {l : Nat} (hp : t.simpleKey.p
   simp [h1, h2] at h
 
 /-- **No block `:` right of the top level reads a key under a `?` pending on another line** (item
-821): `scanValueClearKey` clears a key saved at the `:` or on the `?`'s line, and with none possible
+822): `scanValueClearKey` clears a key saved at the `:` or on the `?`'s line, and with none possible
 `scanValueValidate` refuses the `:` off the `?`'s column. -/
 lemma colon_explicit_refused {s s' : ScannerState}
     (h : scanNextToken_dispatchBlockIndicators s ':' = .ok (some s')) (hnf : s.inFlow = false)
@@ -12830,7 +12830,7 @@ no key before it on its line. -/
     scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → BlockGate s_prep ':' →
     IndicatorStep s_prep s' ':' → ¬ ColonKeySide ⟨input.toList, 0⟩ sc s_prep
 
-/-- No `:` step is `ColonExplicitSide` (item 821): no key is read under a `?` pending on another line. -/
+/-- No `:` step is `ColonExplicitSide` (item 822): no key is read under a `?` pending on another line. -/
 @[expose] def SideColonExplicit (input : String) : Prop :=
   ∀ sc s' s_prep, BaseStep input sc s' → s'.flowLevel = 0 →
     scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → BlockGate s_prep ':' →
@@ -13969,7 +13969,7 @@ lemma sideColonKeySide (input : String) : SideColonKeySide input := by
   · exact hn ((colon_keyCol h_base h_mono h_pre h_right h_off).1 hk)
   · exact hn ((colon_keyCol h_base h_mono h_pre h_right h_off).2 hk)
 
-/-- **`SideColonExplicit` PAID** (item 821): at no `:` step right of the top level is a `?` pending
+/-- **`SideColonExplicit` PAID** (item 822): at no `:` step right of the top level is a `?` pending
 on another line with no key for the `:` to read; the scanner refuses that `:`. -/
 lemma sideColonExplicit (input : String) : SideColonExplicit input := by
   intro sc s' s_prep B _ h_pre _ h_c ⟨h_right, l, hek, hl, hk⟩

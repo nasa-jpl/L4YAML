@@ -17,7 +17,7 @@ the sides off the structure's fields, checks each payer's type by `isDefEq` and 
 The list is closed but not final.  A side is split by a fact of its own step in the item that pays
 the first part (item 803: `closeKey` by the open's landing; items 810, 812: `flowOpen` by the
 token behind it; items 814, 816: `content` and `indicator` likewise; item 818: `colon` by that
-token and the `:`'s line; items 820, 821: `colonRest` by `ColonOwed`'s sides on the key's state
+token and the `:`'s line; items 820, 822: `colonRest` by `ColonOwed`'s sides on the key's state
 and on a pending `?`), so `sides` grows; the split is proved
 inside `framesColonGap_of_sides`, which stays the closing lemma.
 -/
@@ -86,7 +86,7 @@ lemma colonNodeBreak_all : SideAll SideColonNodeBreak := fun input _ _ _ => side
 /-- `SideColonKeySide` at every input (item 820): the key's state is on its side of the key's column at the key's `:`. -/
 lemma colonKeySide_all : SideAll SideColonKeySide := fun input _ _ _ => sideColonKeySide input
 
-/-- `SideColonExplicit` at every input (item 821): no `:` reads a key under a `?` pending on another line. -/
+/-- `SideColonExplicit` at every input (item 822): no `:` reads a key under a `?` pending on another line. -/
 lemma colonExplicit_all : SideAll SideColonExplicit := fun input _ _ _ => sideColonExplicit input
 
 /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/
