@@ -14,9 +14,9 @@ statement `S`: the side at every scanned input that parses or is in the language
 the sides off the structure's fields, checks each payer's type by `isDefEq` and its axioms for
 `sorryAx`.  `traceAll_of_sides`: every side paid gives `TraceAll`.
 
-The list is closed but not final.  A side is a statement over every step of its kind; the shapes
-still owed inside a side (an indicator on a value `:`'s line, the landings behind a tab, …) are not
-counted here: they are the side's proof.
+The list is closed but not final.  A side is split by a fact of its own step in the item that pays
+the first part (item 803: `closeKey` by the open's landing), so `sides` grows; the split is proved
+inside `framesColonGap_of_sides`, which stays the closing lemma.
 -/
 
 namespace L4YAML.Tests.Guards.TraceSidesCensus
@@ -39,13 +39,13 @@ lemma traceAll_of_sides
     (directive : SideAll SideDirective) (content : SideAll SideContent)
     (indicator : SideAll SideIndicator) (colon : SideAll SideColon) (key : SideAll SideKey)
     (keyStay : SideAll SideKeyStay) (ahead : SideAll SideAhead) (flowOpen : SideAll SideOpen)
-    (closeLine : SideAll SideCloseLine) (closeKey : SideAll SideCloseKey)
-    (closeAhead : SideAll SideCloseAhead) : TraceAll :=
+    (closeLine : SideAll SideCloseLine) (closeKeyValue : SideAll SideCloseKeyValue)
+    (closeKeyRest : SideAll SideCloseKeyRest) (closeAhead : SideAll SideCloseAhead) : TraceAll :=
   fun input tokens h hq => scanTraceGap_of_sides
     ⟨directive input tokens h hq, content input tokens h hq, indicator input tokens h hq,
       colon input tokens h hq, key input tokens h hq, keyStay input tokens h hq,
       ahead input tokens h hq, flowOpen input tokens h hq, closeLine input tokens h hq,
-      closeKey input tokens h hq, closeAhead input tokens h hq⟩
+      closeKeyValue input tokens h hq, closeKeyRest input tokens h hq, closeAhead input tokens h hq⟩
 
 /-- `SideCloseLine` at every input (item 793): the base close lands one column right of its `]` / `}`. -/
 lemma closeLine_all : SideAll SideCloseLine := fun input _ _ _ => sideCloseLine input
@@ -56,12 +56,15 @@ lemma directive_all : SideAll SideDirective := fun input _ _ _ => sideDirective 
 /-- `SideCloseAhead` at every input (item 798): the base close's last token is no property. -/
 lemma closeAhead_all : SideAll SideCloseAhead := fun input _ _ _ => sideCloseAhead input
 
+/-- `SideCloseKeyValue` at every input (item 803): no second block `:` on an implicit value's line. -/
+lemma closeKeyValue_all : SideAll SideCloseKeyValue := fun input _ _ _ => sideCloseKeyValue input
+
 /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/
 def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("directive", ``directive_all),
-  ("closeAhead", ``closeAhead_all)]
+  ("closeAhead", ``closeAhead_all), ("closeKeyValue", ``closeKeyValue_all)]
 
 def expectedSides : String :=
-  "sides=11 paid=3 open=8 [directive,content,indicator,colon,key,keyStay,ahead,flowOpen,closeLine,closeKey,closeAhead]"
+  "sides=12 paid=4 open=8 [directive,content,indicator,colon,key,keyStay,ahead,flowOpen,closeLine,closeKeyValue,closeKeyRest,closeAhead]"
 
 run_cmd do
   let env ← getEnv

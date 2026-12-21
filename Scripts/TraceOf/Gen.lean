@@ -205,7 +205,9 @@ private def b0 : List String := ["SCNsProperties", "SCNsAliasNode", "SBlockSeqEn
     the number of premises it follows, earlier rows of this table included, the premise).  A declared deviation narrows here. -/
 def traceOnly : List (String × String × Nat × String) :=
   [("SBlockNode", "blockLiteral", 2, "TopTabOk n s s₂"),
+   ("SBlockNode", "blockLiteral", 4, "BlockScalarEnd (SCLLiteral n) s₂ s'"),
    ("SBlockNode", "blockFolded", 2, "TopTabOk n s s₂"),
+   ("SBlockNode", "blockFolded", 4, "BlockScalarEnd (SCLFolded n) s₂ s'"),
    ("SBlockNode", "flowInBlock", 1, "TopTabOk n s s₁"),
    ("SFlowNode", "propsContent", 2, "(c = .flowOut → TopTabOk n s₁ s₂)"),
    ("SBlockMapEntry", "explicit", 1, "BlockQuestionAt s₁"),

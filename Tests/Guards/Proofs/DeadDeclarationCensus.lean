@@ -431,8 +431,17 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- A-campaign +2; A-orphan unchanged.
 -- 2026-12-20 (item 799): `PlainFollow`, `plain_det_block` and its seven step lemmas (UniqueBlock): population +9
 -- (thm +8, def +1), unreached +9, A-campaign +9; A-orphan unchanged.
+-- 2026-12-20 (item 801): `flowNode_det_block`, `key_flowNode`, `PropStop`, `KRel` and their lemmas (UniqueBlock):
+-- population +44 (thm +40, def +1), unreached +44, A-campaign +44; A-orphan unchanged.
+-- 2026-12-20 (item 800): `BlockScalarStopAt`, `BlockScalarEnd` (Leaves) and the module `BlockScalarStop`: population +14
+-- (thm +10, def +4), unreached +14, A-campaign +14; A-orphan unchanged.
+-- 2026-12-20 (item 802): the block rules' statements in UniqueBlock (17 defs, 3 `Decidable` instances):
+-- population, def, unreached, A-campaign +20 each; A-orphan unchanged.
+-- 2026-12-20 (item 803): `KeyOpenPathOn` and its lemmas, `flow_step_ivl`, `open_step_ivl`, the `…_ivl` field lemmas,
+-- `ValueLineOpen`, `SideCloseKeyValue` / `SideCloseKeyRest` for `SideCloseKey`, `sideCloseKeyValue` (StreamBridge):
+-- population +24 (thm +19, def +2), unreached +24, A-campaign +24; A-orphan unchanged.
 def expectedDeadCensus : String :=
-  "population=15024 thm=10898 def=2712 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6652 thm=4755 A-campaign=1809 A-orphan=88 C-api=1244 D-test-only=598 B-roster=3001 thm=2766 cluster-roots=1446"
+  "population=15126 thm=10967 def=2739 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6754 thm=4824 A-campaign=1911 A-orphan=88 C-api=1244 D-test-only=598 B-roster=3001 thm=2766 cluster-roots=1446"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

@@ -6,6 +6,7 @@ module
 public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Proofs.Production.FlowKeyRight
 public import L4YAML.Proofs.Serialization.TraceOf.DocBridge
+public import L4YAML.Proofs.Serialization.TraceOf.BlockScalarStop
 public import L4YAML.Proofs.Serialization.TraceOf.ContentBridge
 public import L4YAML.Proofs.Serialization.TraceOf.FlowBridge
 public import L4YAML.Proofs.Foundation.SurfaceSpan
@@ -126,10 +127,10 @@ lemma TBlockNode.blockOut_of_blockIn {n : Nat} {s s' : SurfPos} {ev : List Event
       obtain ⟨_, sm, _, ea, eb, hsep, hp⟩ := hs
       exact .some _ _ _ (.mk _ sm _ ea eb hsep (TCNsProperties.blockOut_of_blockIn hp))
   cases h with
-  | blockLiteral _ _ _ s₁ s₂ _ _ h_sep h_props h_tab h_lit =>
-    exact .blockLiteral n .blockOut s s₁ s₂ s' ev h_sep (h_ps h_props) h_tab h_lit
-  | blockFolded _ _ _ s₁ s₂ _ _ h_sep h_props h_tab h_fld =>
-    exact .blockFolded n .blockOut s s₁ s₂ s' ev h_sep (h_ps h_props) h_tab h_fld
+  | blockLiteral _ _ _ s₁ s₂ _ _ h_sep h_props h_tab h_lit h_end =>
+    exact .blockLiteral n .blockOut s s₁ s₂ s' ev h_sep (h_ps h_props) h_tab h_lit h_end
+  | blockFolded _ _ _ s₁ s₂ _ _ h_sep h_props h_tab h_fld h_end =>
+    exact .blockFolded n .blockOut s s₁ s₂ s' ev h_sep (h_ps h_props) h_tab h_fld h_end
   | blockSeq _ _ m _ s₁ s₂ _ ev1 ev2 h_props h_ssl h_entries =>
     refine .blockSeq n .blockOut (if n = 0 then m else m + 1) s s₁ s₂ s' ev1 ev2 (h_sp h_props) h_ssl ?_
     have heq : seqSpaces n .blockOut + (if n = 0 then m else m + 1) = seqSpaces n .blockIn + m := by
@@ -1031,14 +1032,18 @@ lemma content_step_routed {P : SurfPos → List Event → Prop} {sp_start sp_blo
             (.content _ _ _ _ _ (quoted_flowOut arm hc h_depth)) h_ssl))
       (GStar.nil _) (fun _ => content_end_gate hcorr hpeek (by rcases hc with h | h <;> simp [h]) h_dispatch) (content_offset_pos hpeek h_not_doc h_dispatch) ((L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd) (.inl (nodeLast_of_content h_dispatch (by rcases hc with h | h <;> simp [h]) (by rcases hc with h | h <;> simp [h])))
   · subst hev
-    obtain ⟨sp_bs, -, hcorr_bs, h_absorb⟩ := dispatchContent_blockScalar_prod s_prep sp_prep hcorr hpeek hc h_dispatch
+    obtain ⟨sp_bs, h_first, hcorr_bs, h_absorb⟩ := dispatchContent_blockScalar_prod s_prep sp_prep hcorr hpeek hc h_dispatch
     have heq := ScannerSurfCorr_unique hcorr_bs hcorr'
-    rw [heq] at h_absorb
+    rw [heq] at h_absorb h_first
+    obtain ⟨sp_st, hcorr_st, h_stop⟩ := dispatchContent_blockScalar_stop hcorr hpeek hc h_dispatch
+    rw [ScannerSurfCorr_unique hcorr_st hcorr'] at h_stop
     exact .pendingContent sp_block sp_a sp_a ev_c (ev_o ++ [])
       (fun _ sp_mid h_ssl => by
         simpa using h_route sp_mid [] ((h_absorb sp_mid h_ssl).elim
-          (fun hl => .blockLiteral 0 .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) h_tab hl)
-          (fun hf => .blockFolded 0 .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) h_tab hf)))
+          (fun hl => .blockLiteral 0 .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) h_tab hl
+            (.literal h_first hl h_ssl h_stop))
+          (fun hf => .blockFolded 0 .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) h_tab hf
+            (.folded h_first hf h_ssl h_stop))))
       (GStar.nil _) (fun _ => content_end_gate hcorr hpeek (by rcases hc with h | h <;> simp [h]) h_dispatch) (content_offset_pos hpeek h_not_doc h_dispatch) ((L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd) (.inl (nodeLast_of_content h_dispatch (by rcases hc with h | h <;> simp [h]) (by rcases hc with h | h <;> simp [h])))
   · exact .pendingProps sp_block sp_a sp_node sp_prep 0 ev_c ev_o ev_n h_sep
       (by simpa using TCNsProperties.anchorFirst sp_prep sp_a sp_a ev_n [] ha (TOpt.none _))
@@ -1168,10 +1173,12 @@ lemma content_step_props {P : SurfPos → List Event → Prop} {n : Nat} {sp_sta
   subst hev
   refine ⟨⟨hS.stream, by rw [hpt.goOut_at [], hS.events]; simp⟩, ?_⟩
   by_cases hbs : c = '|' ∨ c = '>'
-  · obtain ⟨sp_bs, d, h_fl, -, hcorr_bs, h_absorb⟩ :=
+  · obtain ⟨sp_bs, d, h_fl, h_first, hcorr_bs, h_absorb⟩ :=
       L4YAML.Proofs.StreamAccum.dispatchContent_blockScalar_prod_at s_prep sp_prep hcorr hpeek hbs h_dispatch
     have heq := ScannerSurfCorr_unique hcorr_bs hcorr'
-    rw [heq] at h_absorb
+    rw [heq] at h_absorb h_first
+    obtain ⟨sp_st, hcorr_st, h_stop⟩ := dispatchContent_blockScalar_stop hcorr hpeek hbs h_dispatch
+    rw [ScannerSurfCorr_unique hcorr_st hcorr'] at h_stop
     have hn : n ≤ d := by
       unfold L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf at h_floor
       exact Nat.le_trans h_floor h_fl
@@ -1180,8 +1187,10 @@ lemma content_step_props {P : SurfPos → List Event → Prop} {n : Nat} {sp_sta
     exact .pendingContent sp_block sp_a sp_a ev_c (ev_o ++ ev_p)
       (fun _ sp_mid h_ssl => by
         simpa [List.append_assoc] using h_route sp_mid (ev_p ++ []) ((h_absorb sp_mid h_ssl).elim
-          (fun hl => .blockLiteral n .blockIn sp_node sp_p sp_prep sp_mid (ev_p ++ []) h_sepP h_slot h_tabN (hl n hn))
-          (fun hf => .blockFolded n .blockIn sp_node sp_p sp_prep sp_mid (ev_p ++ []) h_sepP h_slot h_tabN (hf n hn))))
+          (fun hl => .blockLiteral n .blockIn sp_node sp_p sp_prep sp_mid (ev_p ++ []) h_sepP h_slot h_tabN (hl n hn)
+            (.literal (h_first.imp (· n hn) (· n hn)) (hl n hn) h_ssl h_stop))
+          (fun hf => .blockFolded n .blockIn sp_node sp_p sp_prep sp_mid (ev_p ++ []) h_sepP h_slot h_tabN (hf n hn)
+            (.folded (h_first.imp (· n hn) (· n hn)) (hf n hn) h_ssl h_stop))))
       (GStar.nil _) (fun _ => content_end_gate hcorr hpeek (by rcases hbs with h | h <;> simp [h]) h_dispatch) (content_offset_pos hpeek h_not_doc h_dispatch) ((L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd) (.inl (nodeLast_of_content h_dispatch (by rcases hbs with h | h <;> simp [h]) (by rcases hbs with h | h <;> simp [h])))
   · obtain ⟨sp_gram, sp_res, hT, hws, hg, hcorr_res⟩ :=
       L4YAML.Proofs.Serialization.TraceOf.ContentBridge.content_leaf_at n hcorr hpeek
@@ -1225,18 +1234,22 @@ lemma content_step_at {P : SurfPos → List Event → Prop} {n : Nat} {sp_start 
       TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] := fun hev h_value => by
     subst hev
     by_cases hbs : c = '|' ∨ c = '>'
-    · obtain ⟨sp_bs, d, h_fl, -, hcorr_bs, h_absorb⟩ :=
+    · obtain ⟨sp_bs, d, h_fl, h_first, hcorr_bs, h_absorb⟩ :=
         L4YAML.Proofs.StreamAccum.dispatchContent_blockScalar_prod_at s_prep sp_prep hcorr hpeek hbs h_dispatch
       have heq := ScannerSurfCorr_unique hcorr_bs hcorr'
-      rw [heq] at h_absorb
+      rw [heq] at h_absorb h_first
+      obtain ⟨sp_st, hcorr_st, h_stop⟩ := dispatchContent_blockScalar_stop hcorr hpeek hbs h_dispatch
+      rw [ScannerSurfCorr_unique hcorr_st hcorr'] at h_stop
       have hn : n ≤ d := by
         unfold L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf at h_floor
         exact Nat.le_trans h_floor h_fl
       exact .pendingContent sp_block sp_a sp_a ev_c (ev_o ++ [])
         (fun _ sp_mid h_ssl => by
           simpa using h_route sp_mid [] ((h_absorb sp_mid h_ssl).elim
-            (fun hl => .blockLiteral n .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) h_tab (hl n hn))
-            (fun hf => .blockFolded n .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) h_tab (hf n hn))))
+            (fun hl => .blockLiteral n .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) h_tab (hl n hn)
+              (.literal (h_first.imp (· n hn) (· n hn)) (hl n hn) h_ssl h_stop))
+            (fun hf => .blockFolded n .blockIn sp_node sp_prep sp_prep sp_mid [] h_sep (TOpt.none _) h_tab (hf n hn)
+              (.folded (h_first.imp (· n hn) (· n hn)) (hf n hn) h_ssl h_stop))))
         (GStar.nil _) (fun _ => content_end_gate hcorr hpeek (by rcases hbs with h | h <;> simp [h]) h_dispatch) (content_offset_pos hpeek h_not_doc h_dispatch) ((L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd) (.inl (nodeLast_of_content h_dispatch (by rcases hbs with h | h <;> simp [h]) (by rcases hbs with h | h <;> simp [h])))
     · obtain ⟨sp_gram, sp_res, hT, hws, hg, hcorr_res⟩ :=
         L4YAML.Proofs.Serialization.TraceOf.ContentBridge.content_leaf_at n hcorr hpeek
@@ -12198,9 +12211,45 @@ inductive KeyOpenPath (input : String) : ScannerState → Prop where
 @[expose] def SideCloseLine (input : String) : Prop :=
   ∀ sc s', CloseStep input sc s' → ¬ (s'.col = 0 ∧ s'.simpleKeyAllowed = false)
 
-/-- The key's state behind the base close of a key's open on a side. -/
-@[expose] def SideCloseKey (input : String) : Prop :=
-  ∀ sc s', CloseStep input sc s' → KeyOpenPath input sc → PropColonKey ⟨input.toList, 0⟩ s'
+/-- **The key's open on a side, by its landing** (item 803): `KeyOpenPath` with a fact of the open's
+preprocessed state.  A projection of the path. -/
+inductive KeyOpenPathOn (P : ScannerState → Prop) (input : String) : ScannerState → Prop where
+  | opened {sc s' s_prep c} : ScanPrefix input sc → scanNextToken sc = .ok (some s') →
+      sc.flowLevel = 0 → 1 ≤ s'.flowLevel → scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+      (sc.directivesPresent = true ∨ FlowKeyResidue ⟨input.toList, 0⟩ sc s_prep) → P s_prep →
+      KeyOpenPathOn P input s'
+  | step {sc s'} : KeyOpenPathOn P input sc → scanNextToken sc = .ok (some s') → 1 ≤ sc.flowLevel →
+      1 ≤ s'.flowLevel → KeyOpenPathOn P input s'
+
+lemma KeyOpenPathOn.path {P : ScannerState → Prop} {input : String} {sc : ScannerState}
+    (h : KeyOpenPathOn P input sc) : KeyOpenPath input sc := by
+  induction h with
+  | opened p h_ok h0 h1 hp hr _ => exact .opened p h_ok h0 h1 hp hr
+  | step _ h_ok h1 h1' ih => exact ih.step h_ok h1 h1'
+
+/-- Every key's open is on a side of a fact of its landing. -/
+lemma KeyOpenPath.split (P : ScannerState → Prop) {input : String} {sc : ScannerState}
+    (h : KeyOpenPath input sc) : KeyOpenPathOn P input sc ∨ KeyOpenPathOn (fun p => ¬ P p) input sc := by
+  induction h with
+  | @opened sc s' s_prep c p h_ok h0 h1 hp hr =>
+    by_cases hk : P s_prep
+    · exact .inl (.opened p h_ok h0 h1 hp hr hk)
+    · exact .inr (.opened p h_ok h0 h1 hp hr hk)
+  | step _ h_ok h1 h1' ih => exact ih.imp (·.step h_ok h1 h1') (·.step h_ok h1 h1')
+
+/-- The open's landing on an implicit value's line, its key saved there (`k: [a]`). -/
+@[expose] def ValueLineOpen (p : ScannerState) : Prop :=
+  p.implicitValueLine = some p.line ∧ p.simpleKeyAllowed = true
+
+/-- The key's state behind the base close of a key's open on an implicit value's line. -/
+@[expose] def SideCloseKeyValue (input : String) : Prop :=
+  ∀ sc s', CloseStep input sc s' → KeyOpenPathOn ValueLineOpen input sc →
+    PropColonKey ⟨input.toList, 0⟩ s'
+
+/-- The key's state behind the base close of a key's open off an implicit value's line. -/
+@[expose] def SideCloseKeyRest (input : String) : Prop :=
+  ∀ sc s', CloseStep input sc s' → KeyOpenPathOn (fun p => ¬ ValueLineOpen p) input sc →
+    PropColonKey ⟨input.toList, 0⟩ s'
 
 /-- `PropAheadFree` behind a base close. -/
 @[expose] def SideCloseAhead (input : String) : Prop :=
@@ -12217,7 +12266,8 @@ structure TraceSides (input : String) : Prop where
   ahead : SideAhead input
   flowOpen : SideOpen input
   closeLine : SideCloseLine input
-  closeKey : SideCloseKey input
+  closeKeyValue : SideCloseKeyValue input
+  closeKeyRest : SideCloseKeyRest input
   closeAhead : SideCloseAhead input
 
 /-- **The list is closed** (item 790): the sides give `FramesColonGap` at `KR := ScanPrefix input`,
@@ -12260,7 +12310,9 @@ lemma framesColonGap_of_sides {input : String} (S : TraceSides input) :
   flowStep := fun sc s' h_ok h1 h1' path => ⟨path.step h_ok, fun hk => hk.step h_ok h1 h1'⟩
   flowClose := fun sc s' h_ok h1 h0' hD path => by
     have C : CloseStep input sc s' := ⟨h_ok, h1, h0', path, hD⟩
-    exact ⟨fun h => absurd h (S.closeLine _ _ C), S.closeKey _ _ C, S.closeAhead _ _ C⟩
+    exact ⟨fun h => absurd h (S.closeLine _ _ C), 
+      fun hk => (hk.split ValueLineOpen).elim (S.closeKeyValue _ _ C) (S.closeKeyRest _ _ C),
+      S.closeAhead _ _ C⟩
 
 /-- **The trace leg off the sides** (item 790): the sides at an input give `ScanTraceGap` there. -/
 lemma scanTraceGap_of_sides {input : String} (S : TraceSides input) :
@@ -12437,6 +12489,299 @@ lemma sideCloseAhead (input : String) : SideCloseAhead input := by
   obtain ⟨u, hu, hv⟩ := hpl
   rw [ht] at hu; cases hu
   cases h : t.val <;> simp_all [YamlToken.isFlowClose, YamlToken.isNodeProperty]
+
+/-! ### `implicitValueLine` through a flow collection, and the key's open by its landing (item 803) -/
+
+lemma pushMappingIndent_ivl (s : ScannerState) (col : Int) :
+    (pushMappingIndent s col).implicitValueLine = s.implicitValueLine := by
+  unfold pushMappingIndent; split <;> rfl
+
+lemma scanValueClearKey_ivl (s : ScannerState) :
+    (scanValueClearKey s).implicitValueLine = s.implicitValueLine := by
+  unfold scanValueClearKey
+  split
+  · split
+    · rfl
+    · split <;> rfl
+  · rfl
+
+lemma scanValuePrepare_ivl (s : ScannerState) :
+    (scanValuePrepare s).implicitValueLine = s.implicitValueLine := by
+  unfold scanValuePrepare
+  split
+  · split
+    · split <;> rfl
+    · rfl
+  · split
+    · rfl
+    · split
+      · exact pushMappingIndent_ivl _ _
+      · rfl
+
+lemma scanKey_ivl {s s' : ScannerState} (h : scanKey s = .ok s') :
+    s'.implicitValueLine = s.implicitValueLine := by
+  unfold scanKey at h
+  simp only [bind, Except.bind] at h
+  split at h <;> (try split at h) <;> (try split at h) <;> (try split at h) <;>
+    first
+      | (subst h
+         simp only [L4YAML.Proofs.ScannerCorrectness.advance_preserves_implicitValueLine, L4YAML.Proofs.ScannerCorrectness.emit_preserves_implicitValueLine,
+           pushMappingIndent_ivl])
+      | (injection h with h
+         subst h
+         simp only [L4YAML.Proofs.ScannerCorrectness.advance_preserves_implicitValueLine, L4YAML.Proofs.ScannerCorrectness.emit_preserves_implicitValueLine,
+           pushMappingIndent_ivl])
+      | (exfalso; simp_all; done)
+
+lemma scanValue_ivl_flow {s s' : ScannerState} (h : scanValue s = .ok s') (hf : s.inFlow = true) :
+    s'.implicitValueLine = s.implicitValueLine := by
+  unfold scanValue at h
+  simp only [bind, Except.bind] at h
+  split at h <;> (try split at h) <;> (try split at h) <;> (try split at h) <;>
+    first
+      | (subst h
+         simp only [hf, Bool.true_or, ite_true, L4YAML.Proofs.ScannerCorrectness.advance_preserves_implicitValueLine,
+           L4YAML.Proofs.ScannerCorrectness.emit_preserves_implicitValueLine, scanValuePrepare_ivl, scanValueClearKey_ivl])
+      | (injection h with h
+         subst h
+         simp only [hf, Bool.true_or, ite_true, L4YAML.Proofs.ScannerCorrectness.advance_preserves_implicitValueLine,
+           L4YAML.Proofs.ScannerCorrectness.emit_preserves_implicitValueLine, scanValuePrepare_ivl, scanValueClearKey_ivl])
+      | (exfalso; simp_all; done)
+
+lemma dispatchBlock_ivl_flow {s s' : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchBlockIndicators s c = .ok (some s')) (hf : s.inFlow = true) :
+    s'.implicitValueLine = s.implicitValueLine := by
+  unfold scanNextToken_dispatchBlockIndicators at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · rename_i hc; simp [hf] at hc
+  · split at h
+    · split at h
+      · simp at h
+      · rename_i s_k h_k
+        injection Except.ok.inj h with h
+        subst h
+        exact scanKey_ivl h_k
+    · split at h
+      · split at h
+        · simp at h
+        · rename_i s_v h_v
+          injection Except.ok.inj h with h
+          subst h
+          exact scanValue_ivl_flow h_v hf
+      · exact absurd (Except.ok.inj h) nofun
+
+lemma scanFlowEntry_ivl {s s' : ScannerState} (h : scanFlowEntry s = .ok s') :
+    s'.implicitValueLine = s.implicitValueLine := by
+  unfold scanFlowEntry at h
+  simp only [bind, Except.bind] at h
+  split at h <;> (try split at h) <;>
+    first
+      | (subst h
+         simp only [L4YAML.Proofs.ScannerCorrectness.advance_preserves_implicitValueLine, L4YAML.Proofs.ScannerCorrectness.emit_preserves_implicitValueLine])
+      | (injection h with h
+         subst h
+         simp only [L4YAML.Proofs.ScannerCorrectness.advance_preserves_implicitValueLine, L4YAML.Proofs.ScannerCorrectness.emit_preserves_implicitValueLine])
+      | (exfalso; simp_all; done)
+
+/-- The flow-indicator dispatch never writes `implicitValueLine`. -/
+lemma dispatchFlow_ivl {s s' : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchFlowIndicators s c = .ok (some s')) :
+    s'.implicitValueLine = s.implicitValueLine := by
+  unfold scanNextToken_dispatchFlowIndicators at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · cases h
+  · repeat' split at h
+    all_goals first
+      | cases h
+      | (simp only [Except.ok.injEq, Option.some.injEq] at h; subst h)
+      | skip
+    · unfold scanFlowSequenceStart
+      simp only [L4YAML.Proofs.ScannerCorrectness.advance_preserves_implicitValueLine, L4YAML.Proofs.ScannerCorrectness.emit_preserves_implicitValueLine]
+    · unfold scanFlowSequenceEnd
+      simp only [L4YAML.Proofs.ScannerCorrectness.advance_preserves_implicitValueLine, L4YAML.Proofs.ScannerCorrectness.emit_preserves_implicitValueLine]
+    · unfold scanFlowMappingStart
+      simp only [L4YAML.Proofs.ScannerCorrectness.advance_preserves_implicitValueLine, L4YAML.Proofs.ScannerCorrectness.emit_preserves_implicitValueLine]
+    · unfold scanFlowMappingEnd
+      simp only [L4YAML.Proofs.ScannerCorrectness.advance_preserves_implicitValueLine, L4YAML.Proofs.ScannerCorrectness.emit_preserves_implicitValueLine]
+    · rename_i hfe
+      exact scanFlowEntry_ivl hfe
+
+/-- **A step inside a flow collection keeps `implicitValueLine`** (item 803): no structural step
+there (`dispatchStructural_inFlow_no_success`), a flow `:` leaves the field, and no other arm writes it. -/
+lemma flow_step_ivl {sc s' : ScannerState} (h_ok : scanNextToken sc = .ok (some s'))
+    (h1 : 1 ≤ sc.flowLevel) (h_ad : sc.allowDirectives = false) :
+    s'.allowDirectives = false ∧ s'.implicitValueLine = sc.implicitValueLine := by
+  have hin : sc.inFlow = true :=
+    L4YAML.Proofs.StreamAccum.inFlow_of_flowLevel_eq (by omega : sc.flowLevel = (sc.flowLevel - 1) + 1)
+  obtain ⟨sp, c, h_pre, -, h_d⟩ := L4YAML.Proofs.FlowKeyRight.step_elim h_ok
+  have hfl : sp.flowLevel = sc.flowLevel :=
+    L4YAML.Proofs.EmitterScannability.preprocess_preserves_flowLevel sc sp c h_pre
+  have hinp : sp.inFlow = true := by unfold ScannerState.inFlow at hin ⊢; rw [hfl]; exact hin
+  have hadp : sp.allowDirectives = false := by
+    rw [L4YAML.Proofs.ScannerAllowDirectives.preprocess_preserves_allowDirectives sc sp c h_pre]
+    exact h_ad
+  have hiv : sp.implicitValueLine = sc.implicitValueLine :=
+    L4YAML.Proofs.StreamAccum.preprocess_preserves_implicitValueLine _ _ _ h_pre
+  rcases h_d with h_d | ⟨sa, hsa, h_d⟩
+  · exact absurd h_d (L4YAML.Proofs.ScannerAllowDirectives.dispatchStructural_inFlow_no_success
+      sp s' c hinp hadp)
+  have h3 : sa.inFlow = true ∧ sa.allowDirectives = false ∧ sa.implicitValueLine = sc.implicitValueLine := by
+    rcases hsa with rfl | rfl
+    · exact ⟨hinp, hadp, hiv⟩
+    · exact ⟨hinp, rfl, hiv⟩
+  obtain ⟨hina, hada, hiva⟩ := h3
+  rcases h_d with h_d | h_d | h_d
+  · exact ⟨(L4YAML.Proofs.ScannerAllowDirectives.dispatchFlowIndicators_preserves_allowDirectives h_d).trans hada,
+      (dispatchFlow_ivl h_d).trans hiva⟩
+  · exact ⟨(L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives h_d).trans hada,
+      (dispatchBlock_ivl_flow h_d hina).trans hiva⟩
+  · exact ⟨(L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_d).trans hada,
+      (L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_implicitValueLine _ _ _ h_d).trans hiva⟩
+
+/-- The scanner bundle on the scan's path. -/
+lemma bundle_of_prefix {input : String} {sc : ScannerState} (path : ScanPrefix input sc) :
+    ScanBundle sc := by
+  induction path with
+  | seed => exact (scanSeed_depth0 input).2.2.2
+  | step _ h_ok ih => exact ih.step h_ok
+
+
+lemma adOf_ivl (p : ScannerState) : (adOf p).implicitValueLine = p.implicitValueLine := by
+  unfold adOf; split <;> rfl
+
+lemma adOf_allowDirectives (p : ScannerState) : (adOf p).allowDirectives = false := by
+  unfold adOf; split
+  · rfl
+  · rename_i h; simpa using h
+
+/-- **The base open keeps `implicitValueLine` and has cleared `allowDirectives`** (item 803). -/
+lemma open_step_ivl {sc s' p : ScannerState} {c : Char} (h_ok : scanNextToken sc = .ok (some s'))
+    (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (p, c))) :
+    s'.allowDirectives = false ∧ s'.implicitValueLine = p.implicitValueLine := by
+  obtain ⟨p', c', hp, hk⟩ := step_kind h_ok
+  obtain ⟨rfl, rfl⟩ : p' = p ∧ c' = c := by
+    have h := hp.symm.trans h_pre
+    simpa using h
+  have hfl : p'.flowLevel = sc.flowLevel :=
+    L4YAML.Proofs.EmitterScannability.preprocess_preserves_flowLevel _ _ _ hp
+  have hfa : (adOf p').flowLevel = sc.flowLevel := by rw [adOf_flowLevel, hfl]
+  rcases hk with ⟨-, -, -, hd⟩ | hm | ⟨-, hf⟩ | ⟨-, hi⟩ | ⟨-, -, hc⟩
+  · have := ScannerCorrectness.scanDirective_preserves_flowLevel _ _ hd; omega
+  · rcases hm with ⟨-, rfl⟩ | ⟨-, hm⟩
+    · have := ScannerCorrectness.scanDocumentStart_preserves_flowLevel p'; omega
+    · have := ScannerCorrectness.scanDocumentEnd_preserves_flowLevel _ _ hm; omega
+  · exact ⟨(L4YAML.Proofs.ScannerAllowDirectives.dispatchFlowIndicators_preserves_allowDirectives hf).trans
+      (adOf_allowDirectives _), (dispatchFlow_ivl hf).trans (adOf_ivl _)⟩
+  · have := ScannerCorrectness.dispatchBlockIndicators_preserves_flowLevel _ _ _ hi.2
+    unfold adOf at hfa; omega
+  · have := ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hc.2.2
+    unfold adOf at hfa; omega
+
+/-- **What rides a key's open** (item 803): the bottom of the simple-key stack is the key the base
+open was dispatched on, `allowDirectives` is down and `implicitValueLine` is the open's.  Off the
+scan's path, no fold state. -/
+lemma KeyOpenPathOn.base {P : ScannerState → Prop} {input : String} {sc : ScannerState}
+    (h : KeyOpenPathOn P input sc) :
+    ScanPrefix input sc ∧ 1 ≤ sc.flowLevel ∧ ∃ sc0 p c, sc0.flowLevel = 0 ∧
+      scanNextToken_preprocess sc0 = .ok (some (p, c)) ∧ P p ∧
+      sc.simpleKeyStack[0]? = some p.simpleKey ∧ sc.allowDirectives = false ∧
+      sc.implicitValueLine = p.implicitValueLine := by
+  induction h with
+  | @opened sc s' s_prep c path h_ok h0 h1 hp hr hP =>
+    obtain ⟨had, hiv⟩ := open_step_ivl h_ok h0 h1 hp
+    refine ⟨path.step h_ok, h1, sc, s_prep, c, h0, hp, hP, ?_, had, hiv⟩
+    have hB := bundle_of_prefix path
+    have hz : sc.simpleKeyStack.size = 0 := hB.lkt.2.2.trans h0
+    have hz' : s'.simpleKeyStack.size = s'.flowLevel := (hB.step h_ok).lkt.2.2
+    obtain ⟨s_prep', c', h_pre', hk⟩ := scanNextToken_keyStack h_ok
+    obtain ⟨rfl, rfl⟩ : s_prep' = s_prep ∧ c' = c := by
+      have h := h_pre'.symm.trans hp
+      simpa using h
+    have he : sc.simpleKeyStack = #[] := Array.eq_empty_of_size_eq_zero hz
+    rcases hk with e | ⟨e, -⟩ | e
+    · rw [e, he]; rfl
+    · rw [e, he] at hz'; simp at hz'; omega
+    · rw [e, he] at hz'; simp at hz'; omega
+  | @step sc s' _ h_ok h1 h1' ih =>
+    obtain ⟨path, -, sc0, p, c, h0, hp, hP, h_bot, had, hiv⟩ := ih
+    obtain ⟨had', hiv'⟩ := flow_step_ivl h_ok h1 had
+    refine ⟨path.step h_ok, h1', sc0, p, c, h0, hp, hP, ?_, had', hiv'.trans hiv⟩
+    have hB := bundle_of_prefix path
+    have hz : sc.simpleKeyStack.size = sc.flowLevel := hB.lkt.2.2
+    have hz' : s'.simpleKeyStack.size = s'.flowLevel := (hB.step h_ok).lkt.2.2
+    obtain ⟨s_prep, c, -, hk⟩ := scanNextToken_keyStack h_ok
+    rcases hk with e | ⟨e, -⟩ | e
+    · rw [e, Array.getElem?_push_lt (by omega)]
+      rw [← h_bot]; exact (Array.getElem?_eq_getElem (by omega)).symm
+    · rw [e] at hz' ⊢
+      simp only [Array.size_pop] at hz'
+      rw [Array.getElem?_pop]; split
+      · exact h_bot
+      · omega
+    · rw [e]; exact h_bot
+
+/-- **The base close restores the stacked key** (item 803), `implicitValueLine` still the open's. -/
+lemma KeyOpenPathOn.close {P : ScannerState → Prop} {input : String} {sc s' : ScannerState}
+    (h : KeyOpenPathOn P input sc) (h_ok : scanNextToken sc = .ok (some s')) (h0' : s'.flowLevel = 0) :
+    ∃ sc0 p c, sc0.flowLevel = 0 ∧ scanNextToken_preprocess sc0 = .ok (some (p, c)) ∧ P p ∧
+      s'.simpleKey = p.simpleKey ∧ s'.implicitValueLine = p.implicitValueLine := by
+  obtain ⟨path, h1, sc0, p, c, h0, hp, hP, h_bot, had, hiv⟩ := h.base
+  refine ⟨sc0, p, c, h0, hp, hP, ?_, (flow_step_ivl h_ok h1 had).2.trans hiv⟩
+  have hB := bundle_of_prefix path
+  have hz : sc.simpleKeyStack.size = sc.flowLevel := hB.lkt.2.2
+  have hz' : s'.simpleKeyStack.size = s'.flowLevel := (hB.step h_ok).lkt.2.2
+  obtain ⟨s_prep, c, -, hk⟩ := scanNextToken_keyStack h_ok
+  rcases hk with e | ⟨e, e'⟩ | e
+  · rw [e] at hz'; simp at hz'; omega
+  · rw [e] at hz'
+    simp only [Array.size_pop] at hz'
+    have h1' : sc.simpleKeyStack.size = 1 := by omega
+    rw [e', Array.back?_eq_getElem?, h1', h_bot]; rfl
+  · rw [e] at hz'; omega
+
+/-- **`SideCloseKeyValue` PAID** (item 803; `k: [a]: b`): the close restores the key the open saved on
+its own line, a `:` that confirms it stands on that line (`colon_key_line`), and the scanner refuses
+a second block `:` on an implicit value's line (`nestedMappingOnLine`). -/
+lemma sideCloseKeyValue (input : String) : SideCloseKeyValue input := by
+  intro sc s' C hk
+  obtain ⟨sc0, p0, c0, h00, hp0, ⟨h_ivl, h_a⟩, he, hiv⟩ := hk.close C.1 C.2.2.1
+  refine .inr fun q s'' hq hi => ?_
+  have h_fl0 : p0.inFlow = false := by
+    unfold ScannerState.inFlow
+    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hp0, h00]; rfl
+  have h_nfq : q.inFlow = false := by
+    unfold ScannerState.inFlow
+    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ hq, C.2.2.1]; rfl
+  have h_kl : p0.simpleKey.pos.line = p0.line := preprocess_saved_key_line_post h_a h_fl0 hp0
+  rcases L4YAML.Proofs.StreamAccum.preprocess_some_savedKey_shape hq with h | h
+  · exact .inr (.inr (.inl (by rw [h.2]; rfl)))
+  by_cases hposs : q.simpleKey.possible = false
+  · exact .inr (.inr (.inr (.inl hposs)))
+  replace hposs : q.simpleKey.possible = true := by simpa using hposs
+  by_cases h_beh : q.simpleKey.pos.offset = q.offset
+  · exact .inr (.inr (.inl h_beh))
+  by_cases h_ek : ∃ l, q.explicitKeyLine = some l ∧ l ≠ q.line ∧ q.simpleKey.pos.line = l
+  · exact .inr (.inr (.inr (.inr h_ek)))
+  exfalso
+  have h_kk : KeyKept q := fun l hl =>
+    Classical.byContradiction fun hn => h_ek ⟨l, hl, fun h => hn (.inl h),
+      Classical.byContradiction fun h => hn (.inr ⟨h_beh, h⟩)⟩
+  have h_cl := colon_key_line hi h_nfq hposs h_kk
+  rw [h, he, h_kl] at h_cl
+  have h1 : q.implicitValueLine = some q.line := by
+    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_implicitValueLine _ _ _ hq, hiv, h_ivl, h_cl]
+  have hmain : ∀ sd : ScannerState, sd.implicitValueLine = q.implicitValueLine → sd.line = q.line →
+      sd.inFlow = false → scanNextToken_dispatchBlockIndicators sd ':' = .ok (some s'') → False := by
+    intro sd h_i h_l h_f hdd
+    have := (L4YAML.Proofs.StreamAccum.scanValue_ok_sameLine_false
+      (L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue hdd) h_f).1
+    rw [h_i, h_l, h1] at this
+    simp at this
+  exact hmain _ (by split <;> rfl) (by split <;> rfl)
+    (by unfold ScannerState.inFlow at h_nfq ⊢; split <;> exact h_nfq) hi.2
 
 end
 

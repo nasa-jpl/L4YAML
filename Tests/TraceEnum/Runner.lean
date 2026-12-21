@@ -99,16 +99,30 @@ def nodeStop (n : Nat) (c : YamlContext) (q : SurfPos) : Bool :=
 
 def ltStop (n : Nat) (q : SurfPos) : Bool := q.chars.isEmpty || q.col < n
 
+/-- What may sit behind the entries of a block sequence at `n`: also a non-entry at column `n`
+    (the next key of the mapping the sequence is a value of). -/
+def seqStop (n : Nat) (q : SurfPos) : Bool := ltStop n q || (q.col == n && !dashAt q)
+
+def colonAt (q : SurfPos) : Bool :=
+  match q.chars with
+  | ':' :: r => r.head?.all fun c => c == ' ' || c == '\n' || c == '\t' || c == '\r'
+  | _ => false
+
+/-- What may sit behind one block mapping entry at `n`: not a `:` at column `n`, which is the value
+    of a `?` key. -/
+def entryStop (n : Nat) (q : SurfPos) : Bool :=
+  nodeStop (n + 1) .blockOut q && !(q.col == n && colonAt q)
+
 /-- Rule, start condition, follow. -/
 def rules : List (String × (Nat → SurfPos → List (SurfPos × List Event)) × (Nat → SurfPos → Bool)) :=
   [("nodeIn", (fun n s => if s.col ≥ n then tBlockNode n .blockIn s else []), fun n => nodeStop n .blockIn),
    ("nodeOut", (fun n s => if s.col ≥ n then tBlockNode n .blockOut s else []), fun n => nodeStop n .blockOut),
    ("indIn", (fun n s => if s.col > n then tBlockIndented n .blockIn s else []), fun n => nodeStop (n + 1) .blockIn),
    ("indOut", (fun n s => if s.col > n then tBlockIndented n .blockOut s else []), fun n => nodeStop (n + 1) .blockOut),
-   ("seqEntries", (fun n s => if s.col == 0 then tBlockSeqEntries n s else []), ltStop),
+   ("seqEntries", (fun n s => if s.col == 0 then tBlockSeqEntries n s else []), seqStop),
    ("mapEntries", (fun n s => if s.col == 0 then tBlockMapEntries n s else []), ltStop),
    ("seqEntry", (fun n s => if s.col == n then tSeqEntry n s else []), fun n => nodeStop (n + 1) .blockIn),
-   ("mapEntry", (fun n s => if s.col == n then tBlockMapEntry n s else []), fun n => nodeStop (n + 1) .blockOut),
+   ("mapEntry", (fun n s => if s.col == n then tBlockMapEntry n s else []), entryStop),
    ("compactSeq", (fun n s => if s.col == n then tCompactSeq n s else []), ltStop),
    ("compactMap", (fun n s => if s.col == n then tCompactMap n s else []), ltStop)]
 
@@ -137,13 +151,8 @@ def detSweep (nmax : Nat) (alpha : List Char) (limit : Nat) : IO UInt32 := do
               let ok := rs.filter fun (m, _) => f n (skipS m)
               let keys := (ok.map fun (m, e) => ((skipS m).chars.length, e)).eraseDups
               if keys.length > 1 then
-                -- the one expected split: a key-only `?` entry with a `:` at the mapping's column behind it
-                let far := (keys.map (·.1)).foldl min cs.length
-                let colon := rn == "mapEntry" && keys.all fun (l, _) => l == far ||
-                  ok.any fun (m, _) => (skipS m).chars.length == l && (skipS m).col == n &&
-                    (skipS m).chars.head? == some ':'
-                let tag := if colon then s!"{rn}/colon" else rn
-                if !colon then multi := multi + 1
+                let tag := rn
+                multi := multi + 1
                 let seen := (counts.lookup tag).getD 0
                 counts := (tag, seen + 1) :: counts.filter (·.1 != tag)
                 if seen < limit then
