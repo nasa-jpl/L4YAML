@@ -82,10 +82,10 @@ lemma tBlockNode_suffix {n : Nat} {c : YamlContext} {a b : SurfPos}
     {ev : List Event} (h : TBlockNode n c a b ev) :
     b.chars <:+ a.chars := by
   match h with
-  | .blockLiteral _ _ _ _ _ _ _ hsep hopt _ hlit =>
+  | .blockLiteral _ _ _ _ _ _ _ hsep hopt _ hlit _ =>
     exact (sclLiteral_suffix hlit).trans ((optPropsSep_suffix hopt).trans
       (sSeparate_suffix hsep))
-  | .blockFolded _ _ _ _ _ _ _ hsep hopt _ hfold =>
+  | .blockFolded _ _ _ _ _ _ _ hsep hopt _ hfold _ =>
     exact (sclFolded_suffix hfold).trans ((optPropsSep_suffix hopt).trans
       (sSeparate_suffix hsep))
   | .blockSeq _ _ _ _ _ _ _ _ _ hopt hcm hent =>

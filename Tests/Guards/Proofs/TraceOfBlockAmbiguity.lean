@@ -178,7 +178,8 @@ lemma readOneEntry : TBlockNode 0 .blockIn v0 vEnd [] :=
       (.implicitKeyNode 0 v0 v1 v2 vEnd [] [] keyA (GLit.mk _ 1)
         (.blockLiteral 1 .blockOut v2 v3 v3 vEnd []
           (.inline 1 _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _))))
-          (.none _) (by first | exact .of_same | exact .of_succ | decide) literalA)))
+          (.none _) (by first | exact .of_same | exact .of_succ | decide) literalA
+          ⟨_, literalA, .withComment _ _ _ (.noSep _ _ (.eof _)) (.nil _), by decide⟩)))
 
 /-- Reading B: autodetected indent `m = 2`, content indent 3 — the second line is text, the
 third is not indented enough, so the content ENDS after the break (at `v10`).
@@ -206,7 +207,8 @@ lemma readOneEntryB : TBlockNode 0 .blockIn v0 v10 [] :=
       (.implicitKeyNode 0 v0 v1 v2 v10 [] [] keyA (GLit.mk _ 1)
         (.blockLiteral 1 .blockOut v2 v3 v3 v10 []
           (.inline 1 _ _ (.whites _ _ (.mk _ _ _ (.space _ 2) (.nil _))))
-          (.none _) (by first | exact .of_same | exact .of_succ | decide) literalB)))
+          (.none _) (by first | exact .of_same | exact .of_succ | decide) literalB
+          ⟨_, literalB, .startOfLine _ _ (.nil _), by decide⟩)))
 
 private lemma keyAnchoredB : TImplicitKey v12 v16 [Event.defineAnchor "x"] :=
   .jsonKey v12 v16 v16 _
@@ -360,6 +362,63 @@ lemma flowKey_content {s m : SurfPos} {ev : List Event} (h : TFlowContent 0 .flo
 
 end FlowNodeInstances
 
+/-! ## `implicitKey_det` and `key_not_flowInBlock` instantiated (Rule 2) -/
+section KeyFollowInstances
+
+private abbrev k0 : SurfPos := ⟨"a:b".toList, 0⟩
+private abbrev k1 : SurfPos := ⟨":b".toList, 1⟩
+private abbrev k3 : SurfPos := ⟨[], 3⟩
+
+private lemma safeKey (ch : Char) (h : isNsChar ch := by unfold isNsChar; decide) :
+    isNsPlainSafe .blockKey ch := h
+
+/-- `a:b`, the key `a`: it ends at the `:`. -/
+lemma keyShort : TImplicitKey k0 k1 [] :=
+  .yamlKey _ _ _ (.mk _ _ _ _ (.nonIndicator _ 'a' _ 0 (safeKey 'a') (by decide)) (.nil _)) (.none _)
+
+/-- `a:b`, the key `a:b`: the `:` in front of `b` is a plain character. -/
+lemma keyLong : TImplicitKey k0 k3 [] :=
+  .yamlKey _ _ _ (.mk _ _ _ _ (.nonIndicator _ 'a' _ 0 (safeKey 'a') (by decide))
+    (.cons _ _ _ (.mk _ _ _ _ (.nil _) (.colonSafe _ 'a' 'b' [] 1 (safeKey 'b')))
+      (.cons _ _ _ (.mk _ _ _ _ (.nil _) (.safe _ 'b' [] 2 (safeKey 'b') (by decide) (by decide)))
+        (.nil _)))) (.none _)
+
+/-- Without the blank behind the `:` a key has two ends, so `implicitKey_det`'s `colonAt` is
+needed: at `a:b` the short key's `:` is not one. -/
+lemma not_implicitKey_det_free :
+    ¬ ∀ {u₁ u₂ : SurfPos}, TImplicitKey k0 u₁ [] → TImplicitKey k0 u₂ [] → u₁ = u₂ := fun h =>
+  absurd (congrArg SurfPos.col (h keyShort keyLong)) (by decide)
+
+example : colonAt k1 = false ∧ ¬ KeyFollow k3 := by
+  refine ⟨by decide, ?_⟩
+  rintro ⟨t, ho, hc⟩
+  cases ho with
+  | none => exact absurd hc (by decide)
+  | some _ h =>
+    cases h with
+    | whites _ _ hw => cases hw with | mk => cases ‹SSWhite k3 _›
+
+private abbrev c0 : SurfPos := ⟨"a:".toList, 0⟩
+private abbrev c1 : SurfPos := ⟨":".toList, 1⟩
+
+/-- `a:`, the key `a` in front of its `:`. -/
+lemma keyColon : TImplicitKey c0 c1 [] :=
+  .yamlKey _ _ _ (.mk _ _ _ _ (.nonIndicator _ 'a' _ 0 (safeKey 'a') (by decide)) (.nil _)) (.none _)
+
+/-- `implicitKey_det` spent: every key from the start of `a:` in front of a `:` is `a`. -/
+lemma key_end_of_colon {u : SurfPos} {ev : List Event} (h : TImplicitKey c0 u ev)
+    (hc : colonAt u = true) : u = c1 ∧ ev = [] :=
+  implicitKey_det h keyColon hc (by decide)
+
+/-- `key_not_flowInBlock` spent: no `flow-out` node from the start of `a:` ends its line under
+the block follow, so the block node there is not `[196]`'s flow node. -/
+lemma no_flowInBlock_at_key {m t : SurfPos} {ev : List Event}
+    (hn : TFlowNode 0 .flowOut c0 m ev) (hcom : SSLComments m t) (hb : BStopAt 0 (skipSep t)) :
+    False :=
+  key_not_flowInBlock keyColon (by decide) (Nat.le_refl 0) hn hcom hb
+
+end KeyFollowInstances
+
 /-! ## The block rules' statements instantiated (Rule 2), before any proof -/
 section BlockStatementInstances
 
@@ -425,6 +484,38 @@ example : ¬ EntryStop 0 (skipSep q2) := by decide
 lemma entryDet_at_colon {m : SurfPos} {ev : List Event} (h : BMapEntryDet 0 q0)
     (hm : TBlockMapEntry 0 q0 m ev) (f : EntryStop 0 (skipSep m)) : skipSep m = dEnd ∧ ev = [] :=
   h rfl hm keyValueEntry f (by decide)
+
+/-- The two readings of `?⏎:` are an `EntryPair`: the key alone, then the `:`'s empty value. -/
+lemma pair_at_colon : EntryPair 0 q2 [] dEnd [] :=
+  ⟨rfl, dEnd, [], GLit.mk _ 0, by decide, .empty 0 .blockOut dEnd dEnd (eofComments 1), rfl⟩
+
+/-- `BMapEntryPairDet` instantiated at `?⏎:`: its first side is false there, the pair is left. -/
+lemma entryPairDet_at_colon (h : BMapEntryPairDet 0 q0) :
+    EntryPair 0 q2 [] dEnd [] ∨ EntryPair 0 dEnd [] q2 [] :=
+  (h rfl keyOnlyEntry keyValueEntry (by decide) (by decide)).resolve_left fun e =>
+    absurd (congrArg SurfPos.col e.1) (by decide)
+
+/-- `BlockAllDet`'s entry conjunct gives item 802's statement at `?⏎:` (`bMapEntryDet_of_pair`). -/
+lemma allDet_entry_at_colon {m : SurfPos} {ev : List Event} (h : BlockAllDet q0)
+    (hm : TBlockMapEntry 0 q0 m ev) (f : EntryStop 0 (skipSep m)) : skipSep m = dEnd ∧ ev = [] :=
+  entryDet_at_colon (bMapEntryDet_of_pair (h 0).2.2.2.2.1) hm f
+
+/-- `blockAllDet` at `-⏎-`: a `(1, block-out)` node there with its follow is the sequence. -/
+lemma dash_unique {m : SurfPos} {ev : List Event} (hm : TBlockNode 1 .blockOut d1 m ev)
+    (f : NodeStop 1 .blockOut (skipSep m)) : skipSep m = dEnd ∧ ev = [] :=
+  allDet_at_dash (blockAllDet d1) hm f
+
+/-- `blockAllDet` at `?⏎:`: an entry there with its follow has the value. -/
+lemma colon_unique {m : SurfPos} {ev : List Event} (hm : TBlockMapEntry 0 q0 m ev)
+    (f : EntryStop 0 (skipSep m)) : skipSep m = dEnd ∧ ev = [] :=
+  allDet_entry_at_colon (blockAllDet q0) hm f
+
+/-- `blockAllDet`'s pair conjunct at `?⏎:`: the two readings are the pair, key alone first. -/
+example : EntryPair 0 q2 [] dEnd [] ∨ EntryPair 0 dEnd [] q2 [] :=
+  entryPairDet_at_colon (blockAllDet q0 0).2.2.2.2.1
+
+/-- `endMapEntry` instantiated: the key-only entry ends at a line's start. -/
+example : EndShape q2 := endMapEntry keyOnlyEntry
 
 /-- `a:⏎- b⏎- c`: the second `-` is not behind the value node `(1, block-out)`, but is behind
 it for item 791's follow; `?⏎:*a :`: `:*a` is a key, so the `?` entry may end before it. -/

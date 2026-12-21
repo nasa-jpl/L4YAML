@@ -106,6 +106,22 @@ def NoTabAt (s : SurfPos) : Prop := s.chars.head? ≠ some '\t'
 
 instance (s : SurfPos) : Decidable (NoTabAt s) := by unfold NoTabAt; infer_instance
 
+/-- The scanner's block-scalar loop stops at the end of input or at a line of spaces and then a
+    character that is neither white nor a break. -/
+def BlockScalarStopAt (s : SurfPos) : Prop :=
+  (s.chars.dropWhile (· == ' ')).head?.all
+    (fun c => c != '\t' && !L4YAML.CharPredicates.isLineBreakBool c) = true
+
+instance (s : SurfPos) : Decidable (BlockScalarStopAt s) := by
+  unfold BlockScalarStopAt
+  infer_instance
+
+/-- **Declared deviation (§6.1 behind a block scalar).**  The scanner refuses a tab-led line behind
+    a block scalar's content and blank lines; YAML 1.2.2 reads it as a comment line.  The trace
+    grammar's block scalars end at a stop `p` of the scanner's loop, then trailing comments. -/
+def BlockScalarEnd (P : SurfPos → SurfPos → Prop) (s s' : SurfPos) : Prop :=
+  ∃ p, P s p ∧ L4YAML.Surface.SSLComments p s' ∧ BlockScalarStopAt p
+
 /-- [190]: a block key indicator is followed by separation or EOF.
     Retain the existing direct-tab refusal in the trace grammar. -/
 def BlockQuestionAt (s : SurfPos) : Prop :=
