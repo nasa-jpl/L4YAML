@@ -435,7 +435,7 @@ def roster : List Target := [
     basis := "item 569" },
   { census := "IffGapCensus", pin := "expectedLeaves", field := "open", goal := .zero, move := .shrinkOnly,
     serves := "7.7 `parse_iff_grammar`: the leaves of `IffGap` no declaration states and proves (`scans.k` and `shape.k` per constructor of `ScanError`, `shape.props`, `shape.blocks`, `trace`; `iffGap_of_leaves` closes the list)",
-    moves := "prove a leaf for every input and name the lemma in `leafPayers` (the guard checks its type is the leaf); the constructors the scanner or the parser never returns are the short ones; item 815 cut `shape.accepted` into the two scanner facts `shape.props` and `shape.blocks` (`shapeAccepted_of_leaves`), 89 → 90 with nothing new owed",
+    moves := "prove a leaf for every input and name the lemma in `leafPayers` (the guard checks its type is the leaf); the constructors the scanner or the parser never returns are the short ones; item 815 cut `shape.accepted` into the two scanner facts `shape.props` and `shape.blocks` (`shapeAccepted_of_leaves`), 89 → 90 with nothing new owed; item 819 paid `shape.blocks` (`shapeBlocks`), 90 → 89",
     basis := "item 787" },
   { census := "IffGapCensus", pin := "expectedLeaves", field := "refuted", goal := .zero, move := .shrinkOnly, component := true,
     serves := "7.7 `parse_iff_grammar`: the leaves with a proof of their negation in `leafRefuters`; the capstone's statement is false while this is not 0",
