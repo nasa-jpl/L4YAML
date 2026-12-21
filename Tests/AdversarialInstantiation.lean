@@ -21944,9 +21944,6 @@ lemma gapEmpty : ScanTraceGap (· = StreamBridge.scanSeed "") (fun _ => False) "
   flowOpen := fun sc s' h _ _ hb => by rw [hb.2, seedEmpty_none] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
-  finish := fun sc _ _ _ _ _ hb => by
-    rw [hb.2, seedEmpty_events]
-    exact ⟨0, .single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _)⟩
 
 /-- The skeleton, spent unconditionally on the empty input: its scan's events are its trace. -/
 lemma scanTrace_empty (tokens : Array (Positioned YamlToken)) (h : scan "" = .ok tokens) :
@@ -22108,13 +22105,6 @@ lemma gapInd {inp : String} {c : Char} (hB : indB inp c = true) (hl : inp.toList
     · rw [hd.1] at h; cases h
   flowStep := fun _ _ _ _ _ h => h.elim
   flowClose := fun _ _ _ _ _ _ h => h.elim
-  finish := fun sc h _ _ _ _ hb => by
-    rcases hb.2 with rfl | hd
-    · have hb := hB
-      unfold indB at hb
-      simp only [Bool.and_eq_true] at hb
-      rw [h] at hb; simp at hb
-    · rw [hd.2.1]; exact hd.2.2
 
 lemma dashRoute0 (s' : ScannerState) (hf : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' 1) :
     TPendingNode.IndicatorRoute (TFreeStream ⟨("-" : String).toList, 0⟩ ⟨("-" : String).toList, 0⟩) s' ⟨("-" : String).toList, 0⟩ ([] ++ []) '-' :=
@@ -34699,7 +34689,7 @@ example : ∃ col, TLYamlStream ⟨("" : String).toList, 0⟩ ⟨[], col⟩
     unfold scanLoop_checkFlowValueIndent; rw [h])
 
 /-- Any state at the end of its input, levels open or not: no premise on the park's kind. -/
-example {sp : SurfPos} {sc : ScannerState} (hT : TFrames0 sp sc) (h : scanNextToken sc = .ok none)
+lemma finish_with_open_levels {sp : SurfPos} {sc : ScannerState} (hT : TFrames0 sp sc) (h : scanNextToken sc = .ok none)
     (hd : sc.directivesPresent = false) (h_dng : scanLoop_checkDanglingNode sc = .ok ())
     (h_fv : scanLoop_checkFlowValueIndent sc = .ok ()) :
     ∃ col, TLYamlStream sp ⟨[], col⟩ (tokenEvents ((unwindIndents sc (-1)).emit .streamEnd).tokens) :=
