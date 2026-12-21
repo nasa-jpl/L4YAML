@@ -9272,12 +9272,12 @@ lemma flowKeyOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} 
 /-- **The flow key's open as a later entry** (item 642, the flow twin of `keyStay_of_frames0`): a base
 `[` / `{` at the top mapping level's column freezes its entry's route over the levels below it. -/
 lemma flowKeyStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
-    {ks : List FrameLevel}
+    {kq ks : List FrameLevel}
     (hT : TFrames0 sp_start sc) (hSD : SDepth0 sp_start sc) (hB : ScanBundle sc)
     (h_ok : scanNextToken sc = .ok (some s'))
     (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
-    (h_top : levelsOf s_prep = FrameLevel.map s_prep.col :: ks) :
+    (h_top : levelsOf s_prep = kq ++ FrameLevel.map s_prep.col :: ks) :
     FlowKeyInv sp_start s_prep s_prep.col ks s' ∨ sc.directivesPresent = true ∨ KeyStayResidue sc s_prep := by
   by_cases h_dp : sc.directivesPresent = true
   · exact .inr (.inl h_dp)
@@ -9289,7 +9289,7 @@ lemma flowKeyStay_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} 
   have hp : p = [] := by cases hP <;> rfl
   subst hp
   by_cases h_c : c = '[' ∨ c = '{'
-  · rcases keyEntryStay_of_frames0 hT h0 h_pre (fun _ => not_boundary_of_bracket (preprocess_some_peek h_pre) h_c) h_dp (by rcases h_c with rfl | rfl <;> decide) (kq := []) h_top (dangling_none_of_step h_ok h_pre) (fun _ hc => LaterColonOk.of_peek hc (preprocess_some_peek h_pre) (by rcases h_c with rfl | rfl <;> decide)) with hE | hr
+  · rcases keyEntryStay_of_frames0 hT h0 h_pre (fun _ => not_boundary_of_bracket (preprocess_some_peek h_pre) h_c) h_dp (by rcases h_c with rfl | rfl <;> decide) h_top (dangling_none_of_step h_ok h_pre) (fun _ hc => LaterColonOk.of_peek hc (preprocess_some_peek h_pre) (by rcases h_c with rfl | rfl <;> decide)) with hE | hr
     · exact (flowKeyOpen_of_keyEntry hS hSD hB h_ok h0 h1 h_pre fun _ => hE).elim .inl (fun h => .inr (.inl h))
     · exact .inr (.inr hr)
   · exact (flowKeyOpen_of_keyEntry hS hSD hB h_ok h0 h1 h_pre fun h => absurd h h_c).elim .inl
@@ -10582,19 +10582,25 @@ lemma FramesFlowGap.framesGap {K KF : ScannerState → Prop} {input : String} (g
       · obtain ⟨hc, hk⟩ := Classical.not_imp.mp h_l
         exact h_ls ⟨hc, by simpa using hk⟩
 
+/-- The sequence at its key's column stands open at the cursor's column (item 731). -/
+@[expose] def SeqTop (s_prep : ScannerState) : Prop :=
+  ∃ ks, levelsOf s_prep = FrameLevel.seq s_prep.col :: FrameLevel.map s_prep.col :: ks
+
 /-- The flow key between its base brackets, over the scanner's levels (item 656): `FlowKeyInv` at the
 key's column, its levels being the scanner's (the key opens a mapping level) or the ones below the
 top mapping level at the key's column (the key is a later entry). -/
 @[expose] def FlowKeyOn (sp_start : SurfPos) (sc : ScannerState) : Prop :=
   ∃ s_key ks, FlowKeyInv sp_start s_key s_key.col ks sc ∧
     ((levelsOf sc = ks ∧ ∀ l ks', ks = l :: ks' → l.width < s_key.col) ∨
-      levelsOf sc = FrameLevel.map s_key.col :: ks)
+      levelsOf sc = FrameLevel.map s_key.col :: ks ∨
+      levelsOf sc = FrameLevel.seq s_key.col :: FrameLevel.map s_key.col :: ks)
 
 /-- **What the frames' state does not give a flow key's open** (item 775): at a mapping level's
 column the later entry's residue; off one, the key's residue or a landing at or left of the top level. -/
 @[expose] def FlowKeyResidue (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
-  ((∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∧ KeyStayResidue sc s_prep) ∨
-    ((¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∧
+  (((∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∨ SeqTop s_prep) ∧
+      KeyStayResidue sc s_prep) ∨
+    ((¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∧ ¬ SeqTop s_prep ∧
       (KeyResidue sp_start sc s_prep ∨ (s_prep.col : Int) ≤ s_prep.currentIndent))
 
 /-- **The flow key's open off the frames' state, into the scanner's levels** (item 656):
@@ -10609,12 +10615,19 @@ lemma flowKeyOn_open {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Cha
   have h_lv := levelsOf_flow_open h_ok h0 h1 h_pre
   by_cases h_top : ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks
   · obtain ⟨ks, h_top⟩ := h_top
-    rcases flowKeyStay_of_frames0 hT hSD hB h_ok h0 h1 h_pre h_top with h | h | h
-    · exact .inl ⟨s_prep, ks, h, .inr (h_lv.trans h_top)⟩
+    rcases flowKeyStay_of_frames0 (kq := []) hT hSD hB h_ok h0 h1 h_pre h_top with h | h | h
+    · exact .inl ⟨s_prep, ks, h, .inr (.inl (h_lv.trans h_top))⟩
     · exact .inr (.inl h)
-    · exact .inr (.inr (.inl ⟨⟨ks, h_top⟩, h⟩))
+    · exact .inr (.inr (.inl ⟨.inl ⟨ks, h_top⟩, h⟩))
+  by_cases h_seq : SeqTop s_prep
+  · obtain ⟨ks, h_sq⟩ := id h_seq
+    rcases flowKeyStay_of_frames0 (kq := [FrameLevel.seq s_prep.col]) hT hSD hB h_ok h0 h1 h_pre h_sq
+      with h | h | h
+    · exact .inl ⟨s_prep, ks, h, .inr (.inr (h_lv.trans h_sq))⟩
+    · exact .inr (.inl h)
+    · exact .inr (.inr (.inl ⟨.inr h_seq, h⟩))
   by_cases h_left : (s_prep.col : Int) ≤ s_prep.currentIndent
-  · exact .inr (.inr (.inr ⟨h_top, .inr h_left⟩))
+  · exact .inr (.inr (.inr ⟨h_top, h_seq, .inr h_left⟩))
   rcases flowKeyOpen_of_frames0 hT hSD hB h_ok h0 h1 h_pre with h | h | h | h
   · have h_ind : s_prep.indents = sc.indents := by
       rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
@@ -10626,7 +10639,7 @@ lemma flowKeyOn_open {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Cha
       have := L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq h_ind
       omega⟩⟩
   · exact .inr (.inl h)
-  · exact .inr (.inr (.inr ⟨h_top, .inl h⟩))
+  · exact .inr (.inr (.inr ⟨h_top, h_seq, .inl h⟩))
   · exact absurd h h_left
 
 /-- **One step of the flow key's fold over the scanner's levels** (item 656): the levels ride it;
@@ -10650,10 +10663,11 @@ lemma flowKeyOn_fold_step {sp_start : SurfPos} {sc s' : ScannerState}
   rcases hS.2 h s_prep s'' h_pre h_c with hk | hr | hr
   · obtain ⟨_, _, _, _, _, _, _, _, ⟨-, -, h_col, -⟩, -⟩ := (flow_fold_step sp_start sc s' h_ok h1 hF.1).2 h
     have h_key := ((flowKeyBase_step h_ok h1 hF.1 hF.2).2 h).2
-    rcases hl with ⟨hl, hw⟩ | hl
+    rcases hl with ⟨hl, hw⟩ | hl | hl
     · exact .inl ⟨by rw [hlv, hl]; exact hk, fun l ks' hl' => by
         rw [hlv, hl] at hl'; rw [h_key, h_col]; exact hw l ks' hl'⟩
     · exact .inr (.inl ⟨ks, hk, .inl (by rw [hlv, hl, h_key, h_col])⟩)
+    · exact .inr (.inl ⟨ks, hk, .inr (by rw [hlv, hl, h_key, h_col])⟩)
   · exact .inr (.inr (.inl hr))
   · exact .inr (.inr (.inr hr))
 
@@ -11015,10 +11029,6 @@ lemma PropUnderRun.landing {sc s_prep : ScannerState}
     s_prep.col < L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ∨ LandingBehindTab s_prep := by
   obtain ⟨m, sp_scan, sp_prep, sp_mid, hfl, h₁, h₂, hssl, h0, hu⟩ := h
   exact underRun_landing hfl h₁ h₂ hssl h0 hu h_in
-
-/-- The sequence at its key's column stands open at the cursor's column (item 731). -/
-@[expose] def SeqTop (s_prep : ScannerState) : Prop :=
-  ∃ ks, levelsOf s_prep = FrameLevel.seq s_prep.col :: FrameLevel.map s_prep.col :: ks
 
 /-- A body whose key was saved at its start and that keys no `:` (items 759, 761, 765): over a line
 break (`colonKey_of_multiline`), on an implicit value's line (`colonKey_of_valueLine`), or at the top

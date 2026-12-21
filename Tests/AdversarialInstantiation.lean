@@ -33852,7 +33852,7 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
         have : (P205.prepS (P239.stepS (scanSeed fsStr))).explicitKeyLine = none := by native_decide
         rw [this] at h; cases h) with hF2 | h
     · rcases content_of_frames0 (hF2.back (by docfree_nd)) (by subst hs2; subst hs1; native_decide) h_pre3 h_c3 with hF3 | hr | hl
-      · rcases flowKeyStay_of_frames0 (ks := []) (hF3.back (by docfree_nd)) hSD3 hB3 h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide)
+      · rcases flowKeyStay_of_frames0 (kq := []) (ks := []) (hF3.back (by docfree_nd)) hSD3 hB3 h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide)
           (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) h_pre4
           (by subst he4; subst hs3; subst hs2; subst hs1; native_decide) with hF4 | hd | hr
         · have hF5 := (flowKey_fold_step h_ok5 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide) hF4).1
@@ -34429,10 +34429,12 @@ example {K KR KS : ScannerState → Prop} {input : String} (g : FramesKeyGap K K
   ⟨(g.framesFlowGap.flowStep sc s' h h1 h1' ⟨hR, .inl hF⟩).1,
     .inl ((flowKeyOn_fold_step h h1 hF).1 h1')⟩
 
-/-- The levels of `FlowKeyOn` are the scanner's or the ones below its top mapping level: the two
-readings are not interchangeable (a key's level list is one of them, by its column). -/
+/-- The levels of `FlowKeyOn` are the scanner's, the ones below its top mapping level, or the ones
+below that level and the sequence at its column: the readings are not interchangeable (a key's level
+list is one of them, by its column). -/
 example {sp : SurfPos} {sc : ScannerState} (h : FlowKeyOn sp sc) :
-    ∃ (s_key : ScannerState) (ks : List _), levelsOf sc = ks ∨ levelsOf sc = ⟨s_key.col, false⟩ :: ks := by
+    ∃ (s_key : ScannerState) (ks : List _), levelsOf sc = ks ∨ levelsOf sc = ⟨s_key.col, false⟩ :: ks ∨
+      levelsOf sc = ⟨s_key.col, true⟩ :: ⟨s_key.col, false⟩ :: ks := by
   obtain ⟨s_key, ks, -, hl⟩ := h; exact ⟨s_key, ks, hl.imp_left And.left⟩
 
 /-- (base opens; landing right of the top level; at or left of it on a mapping level's column; at or
@@ -38275,8 +38277,9 @@ def flowOpenClearB (s p : ScannerState) : Bool :=
 the landing off the park's line and right of the top level. -/
 def ksClearB (s : ScannerState) : Bool :=
   let p := P205.prepS s
-  -- item 775: at a mapping level's column the open owes the later entry's residue alone
-  if P278.topB p then
+  -- item 775: at a mapping level's column the open owes the later entry's residue alone;
+  -- so under the sequence at its key's column (`SeqTop`)
+  if P278.topB p || P278.seqTopB p then
     !s.directivesPresent && P278.noTabB p && (s.col == 0 || p.col + s.offset != s.col + p.offset)
   else
   flowOpenClearB s p && (s.col != 0 || s.allowDirectives) &&
@@ -38343,30 +38346,28 @@ lemma ksClear_sound {input : String} {s p : ScannerState} {c : Char}
     simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
       Bool.not_eq_true'] at h
     obtain ⟨⟨hd', ht⟩, hoff⟩ := h
-    have h_top : ∃ ks, levelsOf p = FrameLevel.map p.col :: ks := by
-      unfold P278.topB at htop
-      split at htop
-      · rename_i l ks hl
-        simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at htop
-        exact ⟨ks, by rw [hl]; cases l; simp_all [FrameLevel.map]⟩
-      · cases htop
-    rintro (hd | ⟨-, hw | ⟨hpr, -⟩⟩ | ⟨hnt, -⟩)
+    have h_top : (∃ ks, levelsOf p = FrameLevel.map p.col :: ks) ∨ SeqTop p := by
+      rcases Bool.or_eq_true_iff.mp htop with htop | htop
+      · exact .inl (P278.top_of htop)
+      · exact .inr (P278.seqTop_iff.mpr htop)
+    rintro (hd | ⟨-, hw | ⟨hpr, -⟩⟩ | ⟨hnt, hns, -⟩)
     · rw [hd'] at hd; cases hd
     · exact P278.noTab_sound ht (hw.tab hoff h_in)
     · rw [h_pk] at hpr
       rcases hc with rfl | rfl <;> simp at hpr
-    · exact hnt h_top
+    · exact h_top.elim hnt hns
   rename_i htop
-  have htop : P278.topB p = false := by simpa using htop
+  obtain ⟨htop, hsq⟩ : P278.topB p = false ∧ P278.seqTopB p = false := by simpa using htop
   simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
     decide_eq_true_eq] at h
   obtain ⟨⟨⟨ho, hl⟩, hs⟩, hright⟩ := h
   obtain ⟨h_res, h_of, -⟩ := flowOpenClear_sound (input := input) hp ho
   simp only [flowOpenClearB, Bool.and_eq_true] at ho
   have ht := ho.1.2
-  rintro (hd | ⟨⟨h_top, -⟩ | ⟨-, (hk | ⟨_, h_corr, hz, h_nd⟩ | ⟨hw, hcg⟩ | ⟨hpr, -⟩) | hle⟩⟩)
+  rintro (hd | ⟨⟨h_top | h_sq, -⟩ | ⟨-, -, (hk | ⟨_, h_corr, hz, h_nd⟩ | ⟨hw, hcg⟩ | ⟨hpr, -⟩) | hle⟩⟩)
   · exact h_res (.inl hd)
   · exact P285.not_top_of htop h_top
+  · rw [P278.seqTop_iff.mp h_sq] at hsq; cases hsq
   · exact h_of hk
   · rcases hl with hl | hl
     · exact hl (by rw [← h_corr.col_eq]; exact hz)
@@ -38718,8 +38719,8 @@ def g2 : Bool := clearB "" && clearB "a" && clearB "a: b" && clearB "a:\n  # c\n
   clearB "a:\n- b\n\nc: d" && clearB "a:\n- b\n# x\nc: d" &&
   -- item 745: the `:` on an empty key and the `?` close the sequence too
   clearB "a:\n- b\n: c" && clearB "a:\n- b\n? c" && clearB ":\n-\n:" && clearB ":\n-\n?" && clearB "?\n-\n?" &&
-  -- item 775: the flow key's open there is paid (a slot); its base close still stops
-  stop "a:\n- b\n[c]: d" == "flow: the base close" &&
+  -- the flow key there clears too: its open freezes the later entry's route below the sequence
+  clearB "a:\n- b\n[c]: d" &&
   clearB "a:\n- b\n&x c: d" -- item 769: the later key under a property clears
 end P287
 
@@ -39195,9 +39196,9 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
 -- the open on a slot), at its mapping level's column the later entry's (`FlowKeyResidue`)
 #guard [":\n[]:", "k:\n[a]: b", "k:\n[a, [b]]: c", "k:\n[a: b]: c", "k:\n{a: b}: c", "?\n[] :",
   "k:\n[a]: b\nc: d", "a: b\n[c]: d", "[a]: b\n[c]: d", "k:\n[a]:\n- b"].all P287.clearB
--- still stopping: behind a property (no slot face), and the key that ends a sequence at its column
+-- still stopping: behind a property (no slot face); the key that ends a sequence at its column clears
 #guard P287.stop "a: b\n&x [c]: d" == "flow open: behind a finished node" &&
-  P287.stop "a:\n- b\n[c]: d" == "flow: the base close"
+  ["a:\n- b\n[c]: d", "a:\n- b\n{c: d}: e", "a:\n- b\n- c\n[d]:\n- e", "- a:\n  - b\n  [c]: d"].all P287.clearB
 #guard ["?\n a:\n b:", "? a: b\n  c: d"].all P287.clearB
 -- refused by the parser, so outside the walk's claim: `? a⏎ b: c`, `? - a⏎  b: c`
 #guard !P737.parses "? a\n b: c" && !P737.parses "? - a\n  b: c"
@@ -39289,7 +39290,15 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
       ((a.1.1 + c.1.1, a.1.2 + c.1.2), (a.2.1 + c.2.1, a.2.2 + c.2.2)) else a) ((0, 0), (0, 0))
 -- the value-line side is inhabited by accepted inputs (`a: [b]`), and off it the inherited key is real
 #guard closeKeys "a: [b]" == ((1, 0), (0, 0)) && closeKeys "a: [b]: c" == ((1, 1), (0, 0)) &&
-  closeKeys "a:\n- b\n[c]: d" == ((0, 0), (1, 1)) && closeKeys "a: b\n&x [c]: d" == ((0, 0), (1, 1))
+  closeKeys "a:\n- b\n[c]: d" == ((0, 0), (0, 0)) && closeKeys "a: b\n&x [c]: d" == ((0, 0), (1, 1))
+-- item 805: the open under the sequence at its key's column owes `KS` no more (`flowKeyOn_open`'s
+-- `SeqTop` side); what `closeKeyRest` still owes on accepted inputs stands behind a property; the
+-- tab row is refused by the scanner at its `:`
+#guard ["&a []:", "! []:", "a:\n- b\n&x [c]: d"].all (fun r =>
+    (scan r).toOption.isSome && (closeKeys r).2 == (1, 1)) &&
+  !(scan "-\t[a]: b").toOption.isSome && (closeKeys "-\t[a]: b").2 == (1, 1) &&
+  ["a:\n- b\n{c: d}: e", "a:\n- b\n- c\n[d]:\n- e", "- a:\n  - b\n  [c]: d"].all (fun r =>
+    (scan r).toOption.isSome && (closeKeys r).2 == (0, 0))
 -- up to 5 characters, (accepted, refused): on the value line the inherited key's `:` stands only in
 -- refused scans (`sideCloseKeyValue`: the scanner refuses it); off it likewise at this length
 #guard [true, false].map (closeKeyTally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&']) ==
