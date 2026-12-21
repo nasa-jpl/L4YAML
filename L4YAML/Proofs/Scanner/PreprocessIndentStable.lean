@@ -527,6 +527,31 @@ lemma IndentFloor.succ_of_int_le {sc : ScannerState} {n : Nat}
     IndentFloor sc (n + 1) :=
   ⟨h_nic, succ_le_minContentIndentOf_of_int_le h⟩
 
+/-- The ceiling beside `IndentFloor`: the scanner's minimum content indentation is at most `n`.
+    With the floor, `n` IS that minimum. -/
+def IndentCeil (sc : ScannerState) (n : Nat) : Prop := minContentIndentOf sc ≤ n
+
+lemma IndentCeil.of_neg {sc : ScannerState} (h : sc.currentIndent < 0) : IndentCeil sc 0 := by
+  unfold IndentCeil minContentIndentOf; omega
+
+lemma IndentCeil.succ_of_int_le {sc : ScannerState} {n : Nat}
+    (h : sc.currentIndent ≤ (n : Int)) : IndentCeil sc (n + 1) := by
+  unfold IndentCeil minContentIndentOf; omega
+
+lemma IndentCeil.of_le {s t : ScannerState} {n : Nat} (h : IndentCeil s n)
+    (hle : t.currentIndent ≤ s.currentIndent) : IndentCeil t n := by
+  unfold IndentCeil minContentIndentOf at h ⊢; omega
+
+lemma IndentCeil.congr {s t : ScannerState} {n : Nat} (h : IndentCeil s n)
+    (heq : t.indents = s.indents) : IndentCeil t n := by
+  unfold IndentCeil; rw [minContentIndentOf_congr heq]; exact h
+
+lemma IndentCeil.eq {sc : ScannerState} {n : Nat} (hc : IndentCeil sc n)
+    (hf : n ≤ minContentIndentOf sc) : n = minContentIndentOf sc := Nat.le_antisymm hf hc
+
+/-- Floor and ceiling: `n` is the scanner's minimum content indentation. -/
+def IndentAt (sc : ScannerState) (n : Nat) : Prop := IndentFloor sc n ∧ IndentCeil sc n
+
 /-- **The floor's transport** (item 27): a step that leaves the indent stack
     alone carries the pending's measurement forward verbatim, and a pending
     that never had one still has none.  Every re-park in the accumulator goes
