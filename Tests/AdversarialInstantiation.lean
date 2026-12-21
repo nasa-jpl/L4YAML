@@ -37172,7 +37172,9 @@ lemma prop_iff {sc : ScannerState} : PropLast sc ↔ propB sc = true := by
 /-- `not_keyOwed`'s premises, decided on the three states of a content step (item 725: a property
 where the last token is none). -/
 def clearB (sc s_prep s' : ScannerState) (c : Char) : Bool :=
-  c != '*' && c != '|' && c != '>' && ((c != '&' && c != '!') || !propB sc) && s'.line == s_prep.line &&
+  -- item 838: a property behind a property is owed only at an open level's column
+  c != '*' && c != '|' && c != '>' && ((c != '&' && c != '!') || !propB sc || !(topB s_prep || seqTopB s_prep)) &&
+    s'.line == s_prep.line &&
     (sc.col == 0 || s_prep.col + sc.offset != sc.col + s_prep.offset) && noTabB s_prep &&
     ((topB s_prep || seqTopB s_prep) ||
       ((sc.offset == 0 || !P269.finLastB sc) && (sc.col != 0 || sc.allowDirectives) &&
@@ -37185,10 +37187,19 @@ lemma clear_sound {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
   simp only [clearB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
     Bool.not_eq_true', decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h45⟩, hl⟩, hw⟩, ht⟩, hr⟩, hnb⟩ := h
-  have h_np : c = '&' ∨ c = '!' → ¬ PropLast sc := fun hc hpl => by
-    rcases h45 with ⟨h4, h5⟩ | hb
+  have h_np : c = '&' ∨ c = '!' → PropLast sc →
+      ¬ ((∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks) ∨ SeqTop s_prep) := fun hc hpl hat => by
+    rcases h45 with (⟨h4, h5⟩ | hb) | hb
     · exact hc.elim h4 h5
     · rw [prop_iff.mp hpl] at hb; cases hb
+    · simp only [Bool.or_eq_false_iff] at hb
+      rcases hat with hat | hat
+      · obtain ⟨ks, hk⟩ := hat
+        have h1 := hb.1
+        unfold topB at h1
+        rw [hk] at h1
+        simp [FrameLevel.map] at h1
+      · rw [seqTop_iff.mp hat] at hb; cases hb.2
   exact not_keyOwed h_pre (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun h0 => by simpa [h0] using hnb)) ⟨h1, h2, h3⟩ h_np hl (.inl hw) (noTab_sound ht)
     (hr.imp (fun h => h.imp top_of seqTop_iff.mpr)
       fun ⟨⟨hf, hs⟩, hr⟩ => ⟨hf.imp id P269.not_finishedLast_of, hs, hr⟩) (fun _ => hw)
@@ -37430,7 +37441,7 @@ lemma compactClear_sound {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
   simp only [compactClearB, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
     Bool.not_eq_true', decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, hl⟩, hd⟩, he⟩, hln⟩, hrt⟩, htop⟩, ht⟩, hf⟩, hs⟩, hr⟩, hst⟩, hnb⟩ := h
-  exact not_keyOwed h_pre (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun h0 => by simpa [h0] using hnb)) ⟨h1, h2, h3⟩ (fun _ ⟨t', h', hp⟩ => by
+  exact not_keyOwed h_pre (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun h0 => by simpa [h0] using hnb)) ⟨h1, h2, h3⟩ (fun _ ⟨t', h', hp⟩ _ => by
       obtain ⟨t, ht, hv⟩ := P165.entryLast_iff_B.mpr he
       rw [ht] at h'; cases h'
       rcases hv with hv | hv <;> rw [hv] at hp <;> cases hp) hl
@@ -39692,12 +39703,13 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
   [((60, 0), (254, 0)), ((4, 4), (86, 48))]
 -- one row per later-refusal label, with the step that refuses it: the walk stops before the scanner does
 -- item 837: `!⏎!` walks through (the scanner refuses it at the end of input); the accepted inputs behind
--- it stop no more at the property, but on the key's side and at the body behind the run
+-- it stop no more at the property
 #guard !(scan "!\n!").toOption.isSome && (stopsAll "!\n!").isEmpty
-#guard ["!\n! :", "a: !\n  ! :", "- !\n  ! :"].all fun r =>
-  P737.parses r && stopsAll r == ["content: the key's side"]
+-- item 838: the key's side reads the second property as a key across a line start: these clear
+#guard ["!\n! :", "a: !\n  ! :", "- !\n  ! :", "&a\n!t :", "!\n  ! :"].all fun r =>
+  P737.parses r && (stopsAll r).isEmpty
 #guard ["&a\n&b c: d", "!\n! a: b"].all fun r =>
-  P737.parses r && stopsAll r == ["content: a property no key's state is behind", "content: behind a finished node"]
+  P737.parses r && stopsAll r == ["content: behind a finished node"]
 -- item 775: the two opens walk through; the scanner refuses them at the end of input
 #guard [":\n[", ": a\n["].all fun r => !(scan r).toOption.isSome && (stopsAll r).isEmpty
 -- item 769: a property at an open level's column behind a real token parks as the scanner's
