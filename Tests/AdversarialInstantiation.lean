@@ -39291,6 +39291,14 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
 -- the value-line side is inhabited by accepted inputs (`a: [b]`), and off it the inherited key is real
 #guard closeKeys "a: [b]" == ((1, 0), (0, 0)) && closeKeys "a: [b]: c" == ((1, 1), (0, 0)) &&
   closeKeys "a:\n- b\n[c]: d" == ((0, 0), (0, 0)) && closeKeys "a: b\n&x [c]: d" == ((0, 0), (1, 1))
+-- item 805: the open under the sequence at its key's column owes `KS` no more (`flowKeyOn_open`'s
+-- `SeqTop` side); what `closeKeyRest` still owes on accepted inputs stands behind a property; the
+-- tab row is refused by the scanner at its `:`
+#guard ["&a []:", "! []:", "a:\n- b\n&x [c]: d"].all (fun r =>
+    (scan r).toOption.isSome && (closeKeys r).2 == (1, 1)) &&
+  !(scan "-\t[a]: b").toOption.isSome && (closeKeys "-\t[a]: b").2 == (1, 1) &&
+  ["a:\n- b\n{c: d}: e", "a:\n- b\n- c\n[d]:\n- e", "- a:\n  - b\n  [c]: d"].all (fun r =>
+    (scan r).toOption.isSome && (closeKeys r).2 == (0, 0))
 -- up to 5 characters, (accepted, refused): on the value line the inherited key's `:` stands only in
 -- refused scans (`sideCloseKeyValue`: the scanner refuses it); off it likewise at this length
 #guard [true, false].map (closeKeyTally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&']) ==
