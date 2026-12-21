@@ -11325,7 +11325,15 @@ before the `:`, and the key's state on the wrong side of the key's column. -/
       ((∃ pr, TKeyStay0 pr sp_start sc) ∧ s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧
         ¬ (s_prep.simpleKey.pos.col : Int) = s_prep.currentIndent))
 
-/-- `ColonOwed`'s other sides (item 820). -/
+/-- `ColonOwed`'s side on a pending `?` (item 822): right of the top level, a `?` pending on another
+line, and no key the `:` can read (saved at the `:`, none possible, or saved on the `?`'s line). -/
+@[expose] def ColonExplicitSide (s_prep : ScannerState) : Prop :=
+  s_prep.currentIndent < (s_prep.col : Int) ∧
+    ∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line ∧
+      (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
+        s_prep.simpleKey.pos.line = l)
+
+/-- `ColonOwed`'s other sides (items 820, 822). -/
 @[expose] def ColonOwedRest (sp_start : SurfPos) (sc s_prep : ScannerState) : Prop :=
   ((s_prep.col : Int) ≤ s_prep.currentIndent ∧
       (StayResidue sp_start sc s_prep ':' ∨ ¬ ∃ ks, levelsOf s_prep = FrameLevel.map s_prep.col :: ks ∨
@@ -11333,32 +11341,78 @@ before the `:`, and the key's state on the wrong side of the key's column. -/
     (s_prep.currentIndent < (s_prep.col : Int) ∧
       ((ColonOpenResidue sp_start sc s_prep ∧
           (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false)) ∨
-        (∃ l, s_prep.explicitKeyLine = some l ∧ l ≠ s_prep.line ∧
-          (s_prep.simpleKey.pos.offset = s_prep.offset ∨ s_prep.simpleKey.possible = false ∨
-            s_prep.simpleKey.pos.line = l)) ∨
         (s_prep.simpleKey.pos.offset ≠ s_prep.offset ∧ LineStartLanding sc s_prep)))
 
 lemma ColonOwed.split {sp_start : SurfPos} {sc s_prep : ScannerState} (h : ColonOwed sp_start sc s_prep) :
-    ColonKeySide sp_start sc s_prep ∨ ColonOwedRest sp_start sc s_prep := by
+    ColonKeySide sp_start sc s_prep ∨ ColonExplicitSide s_prep ∨ ColonOwedRest sp_start sc s_prep := by
   rcases h with h | ⟨hr, h | h | h | h | h⟩
-  · exact .inr (.inl h)
-  · exact .inr (.inr ⟨hr, .inl h⟩)
-  · exact .inr (.inr ⟨hr, .inr (.inl h)⟩)
+  · exact .inr (.inr (.inl h))
+  · exact .inr (.inr (.inr ⟨hr, .inl h⟩))
+  · exact .inr (.inl ⟨hr, h⟩)
   · exact .inl ⟨hr, .inl h⟩
   · exact .inl ⟨hr, .inr h⟩
-  · exact .inr (.inr ⟨hr, .inr (.inr h)⟩)
+  · exact .inr (.inr (.inr ⟨hr, .inr h⟩))
 
 lemma ColonKeySide.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
     (h : ColonKeySide sp_start sc s_prep) : ColonOwed sp_start sc s_prep :=
   .inr ⟨h.1, h.2.elim (fun h => .inr (.inr (.inl h))) (fun h => .inr (.inr (.inr (.inl h))))⟩
 
+lemma ColonExplicitSide.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
+    (h : ColonExplicitSide s_prep) : ColonOwed sp_start sc s_prep :=
+  .inr ⟨h.1, .inr (.inl h.2)⟩
+
 lemma ColonOwedRest.owed {sp_start : SurfPos} {sc s_prep : ScannerState}
     (h : ColonOwedRest sp_start sc s_prep) : ColonOwed sp_start sc s_prep := by
-  rcases h with h | ⟨hr, h | h | h⟩
+  rcases h with h | ⟨hr, h | h⟩
   · exact .inl h
   · exact .inr ⟨hr, .inl h⟩
-  · exact .inr ⟨hr, .inr (.inl h)⟩
   · exact .inr ⟨hr, .inr (.inr (.inr (.inr h)))⟩
+
+/-- `scanValueValidate` refuses a `:` right of the top level with a `?` pending on another line and
+no key possible (`misindentedExplicitValue`). -/
+lemma validate_explicit_refused {t : ScannerState} {l : Nat} (hp : t.simpleKey.possible = false)
+    (hnf : t.inFlow = false) (hek : t.explicitKeyLine = some l) (hl : l ≠ t.line)
+    (hr : t.currentIndent < (t.col : Int)) : scanValueValidate t ≠ .ok () := by
+  intro h
+  unfold scanValueValidate at h
+  simp only [hp, hnf, hek, bind, Except.bind, pure, Except.pure, Bool.false_and, Bool.not_false,
+    Bool.and_true, Bool.true_and, Bool.false_eq_true, ↓reduceIte] at h
+  have h1 : (t.line == l) = false := by simpa using fun e => hl e.symm
+  have h2 : ((t.col : Int) != t.currentIndent) = true := by simp; omega
+  simp [h1, h2] at h
+
+/-- **No block `:` right of the top level reads a key under a `?` pending on another line** (item
+822): `scanValueClearKey` clears a key saved at the `:` or on the `?`'s line, and with none possible
+`scanValueValidate` refuses the `:` off the `?`'s column. -/
+lemma colon_explicit_refused {s s' : ScannerState}
+    (h : scanNextToken_dispatchBlockIndicators s ':' = .ok (some s')) (hnf : s.inFlow = false)
+    (hr : s.currentIndent < (s.col : Int)) {l : Nat} (hek : s.explicitKeyLine = some l) (hl : l ≠ s.line)
+    (hk : s.simpleKey.pos.offset = s.offset ∨ s.simpleKey.possible = false ∨ s.simpleKey.pos.line = l) :
+    False := by
+  have hv := L4YAML.Proofs.EntryBoundaryLayout.scanValue_ok_validate_ok
+    (L4YAML.Proofs.StreamAccum.dispatchBlock_colon_scanValue h)
+  have hc := L4YAML.Proofs.PendingKeySound.scanValueClearKey_core s
+  have hf := L4YAML.Proofs.StreamAccum.scanValueClearKey_fields s
+  have hline : (scanValueClearKey s).line = s.line := by
+    rcases L4YAML.Proofs.StreamAccum.scanValueClearKey_cases s with e | e <;> rw [e]
+  have hp : (scanValueClearKey s).simpleKey.possible = false := by
+    cases hpp : s.simpleKey.possible with
+    | false =>
+      rcases L4YAML.Proofs.StreamAccum.scanValueClearKey_cases s with e | e <;> rw [e]
+      exact hpp
+    | true =>
+      have hl' : (s.line != l) = true := by simpa using fun e => hl e.symm
+      unfold scanValueClearKey
+      rw [hek]
+      rcases hk with hk | hk | hk
+      · simp [hpp, hk, hl']
+      · rw [hpp] at hk; cases hk
+      · simp only [hpp, hk, hl', hnf, Bool.true_and, beq_self_eq_true, Bool.not_false, Bool.and_true]
+        split <;> simp
+  exact validate_explicit_refused hp
+    (by unfold ScannerState.inFlow at hnf ⊢; rw [hc.2.2.1]; exact hnf)
+    (hc.2.2.2.1.trans hek) (by rw [hline]; exact hl)
+    (by unfold ScannerState.currentIndent; rw [hc.1, hf.2.1]; exact hr) hv
 
 /-- The top level under a width every level is under. -/
 lemma currentIndent_of_levels {sc : ScannerState} (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
@@ -12776,6 +12830,12 @@ no key before it on its line. -/
     scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → BlockGate s_prep ':' →
     IndicatorStep s_prep s' ':' → ¬ ColonKeySide ⟨input.toList, 0⟩ sc s_prep
 
+/-- No `:` step is `ColonExplicitSide` (item 822): no key is read under a `?` pending on another line. -/
+@[expose] def SideColonExplicit (input : String) : Prop :=
+  ∀ sc s' s_prep, BaseStep input sc s' → s'.flowLevel = 0 →
+    scanNextToken_preprocess sc = .ok (some (s_prep, ':')) → BlockGate s_prep ':' →
+    IndicatorStep s_prep s' ':' → ¬ ColonExplicitSide s_prep
+
 /-- No other `:` step is `ColonOwedRest`: the `:` on a node's line, or behind no node. -/
 @[expose] def SideColonRest (input : String) : Prop :=
   ∀ sc s' s_prep, BaseStep input sc s' → s'.flowLevel = 0 →
@@ -12875,6 +12935,7 @@ structure TraceSides (input : String) : Prop where
   indicatorRest : SideIndicatorRest input
   colonNodeBreak : SideColonNodeBreak input
   colonKeySide : SideColonKeySide input
+  colonExplicit : SideColonExplicit input
   colonRest : SideColonRest input
   key : SideKey input
   keyStay : SideKeyStay input
@@ -12913,8 +12974,8 @@ lemma framesColonGap_of_sides {input : String} (S : TraceSides input) :
         · exact absurd (hk _ hp hin) (by
             by_cases hb : NodeLast sc ∧ ¬ StayResidue ⟨input.toList, 0⟩ sc s_prep ':'
             · exact S.colonNodeBreak _ _ _ B h0' hp hg hin hb.1 hb.2
-            · exact fun hO => hO.split.elim (S.colonKeySide _ _ _ B h0' hp hg hin)
-                (S.colonRest _ _ _ B h0' hp hg hin hb))
+            · exact fun hO => hO.split.elim (S.colonKeySide _ _ _ B h0' hp hg hin) fun hO =>
+                hO.elim (S.colonExplicit _ _ _ B h0' hp hg hin) (S.colonRest _ _ _ B h0' hp hg hin hb))
       · obtain ⟨hg, hn, hcs⟩ := hcs
         exact absurd (hc _ _ hp hcs) ((Classical.em (NodeLast _)).elim
           (S.contentNode _ _ _ _ B h0' hp hg hn hcs) (S.contentRest _ _ _ _ B h0' hp hg hn hcs))
@@ -13907,6 +13968,20 @@ lemma sideColonKeySide (input : String) : SideColonKeySide input := by
   rcases hO with ⟨hk, h_off, hn⟩ | ⟨hk, h_off, hn⟩
   · exact hn ((colon_keyCol h_base h_mono h_pre h_right h_off).1 hk)
   · exact hn ((colon_keyCol h_base h_mono h_pre h_right h_off).2 hk)
+
+/-- **`SideColonExplicit` PAID** (item 822): at no `:` step right of the top level is a `?` pending
+on another line with no key for the `:` to read; the scanner refuses that `:`. -/
+lemma sideColonExplicit (input : String) : SideColonExplicit input := by
+  intro sc s' s_prep B _ h_pre _ h_c ⟨h_right, l, hek, hl, hk⟩
+  have h_nf : s_prep.inFlow = false := by
+    unfold ScannerState.inFlow
+    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ h_pre, B.2.1]; rfl
+  have h_c' := h_c.2
+  by_cases had : s_prep.allowDirectives = true
+  · simp only [had, ↓reduceIte] at h_c'
+    exact colon_explicit_refused h_c' h_nf h_right hek hl hk
+  · simp only [had, Bool.false_eq_true, ↓reduceIte] at h_c'
+    exact colon_explicit_refused h_c' h_nf h_right hek hl hk
 
 /-! ### `implicitValueLine` through a flow collection, and the key's open by its landing (item 803) -/
 
