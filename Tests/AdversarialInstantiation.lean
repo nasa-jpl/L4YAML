@@ -38724,7 +38724,8 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     fun sc s' p c B h0' hp hg hn hcs _ => (blk B h0').1.1.2.1 p c hp hg hn hcs,
     fun sc s' p c B h0' hp hg hin hc _ => (blk B h0').1.1.2.2.1 p c hp hg hin hc,
     fun sc s' p c B h0' hp hg hin hc _ => (blk B h0').1.1.2.2.1 p c hp hg hin hc, fun sc s' p B h0' hp hg hin _ _ => (blk B h0').1.1.2.2.2 p hp hg hin,
-    fun sc s' p B h0' hp hg hin _ => (blk B h0').1.1.2.2.2 p hp hg hin,
+    fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
+    fun sc s' p B h0' hp hg hin _ h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
     fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
     fun sc s' B h0' => (blk B h0').2, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1,
@@ -39371,6 +39372,11 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
       s := t
     | _ => fuel := 0
   return out
+-- item 820: the key's state stands on its side of the key's column at the key's `:`: right of the top
+-- level for the key that opens a mapping (`a: b`, `- a: b`, `a:⏎  b: c`), at it for a later entry's
+-- (`a: b⏎c: d`, `a:⏎- b⏎c: d`, `- a: b⏎  c: d`)
+#guard ["a: b", "- a: b", "a:\n  b: c", "? a: b", "a: b\nc: d", "a:\n- b\nc: d", "- a: b\n  c: d", "\"a\": b",
+  "[a]: b", "&x a: b", "a:\n  b: c\n  d: e\nf: g"].all fun r => P737.parses r && P287.clearB r
 -- item 818: behind a node's last token a `:` with no key before it on its line stands at a mapping
 -- entry's column: elsewhere §9.2's check or §8.2.1's refuses it
 #guard [("a\n: b", "invalidBareDocument"), ("a # c\n: b", "invalidBareDocument"), ("- a\n: b", "trailingContent"),
