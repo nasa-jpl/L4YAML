@@ -12612,11 +12612,19 @@ inductive KeyOpenPath (input : String) : ScannerState → Prop where
     scanNextToken_dispatchBlockIndicators (adOf s_prep) c = .ok none → ContentStep s_prep s' c →
     ¬ NodeLast sc → ¬ ContentOwed ⟨input.toList, 0⟩ sc s_prep c
 
-/-- No `-` / `?` step is `IndicatorOwed`. -/
-@[expose] def SideIndicator (input : String) : Prop :=
+/-- No `-` / `?` step behind a node's last token is `IndicatorOwed` (item 816). -/
+@[expose] def SideIndicatorNode (input : String) : Prop :=
   ∀ sc s' s_prep c, BaseStep input sc s' → s'.flowLevel = 0 →
     scanNextToken_preprocess sc = .ok (some (s_prep, c)) → BlockGate s_prep c →
-    IndicatorStep s_prep s' c → c = '-' ∨ c = '?' → ¬ IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c
+    IndicatorStep s_prep s' c → c = '-' ∨ c = '?' → NodeLast sc →
+    ¬ IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c
+
+/-- No other `-` / `?` step is `IndicatorOwed`. -/
+@[expose] def SideIndicatorRest (input : String) : Prop :=
+  ∀ sc s' s_prep c, BaseStep input sc s' → s'.flowLevel = 0 →
+    scanNextToken_preprocess sc = .ok (some (s_prep, c)) → BlockGate s_prep c →
+    IndicatorStep s_prep s' c → c = '-' ∨ c = '?' → ¬ NodeLast sc →
+    ¬ IndicatorOwed ⟨input.toList, 0⟩ sc s_prep c
 
 /-- No `:` step is `ColonOwed`. -/
 @[expose] def SideColon (input : String) : Prop :=
@@ -12712,7 +12720,8 @@ structure TraceSides (input : String) : Prop where
   directive : SideDirective input
   contentNode : SideContentNode input
   contentRest : SideContentRest input
-  indicator : SideIndicator input
+  indicatorNode : SideIndicatorNode input
+  indicatorRest : SideIndicatorRest input
   colon : SideColon input
   key : SideKey input
   keyStay : SideKeyStay input
@@ -12744,8 +12753,10 @@ lemma framesColonGap_of_sides {input : String} (S : TraceSides input) :
         omega
       · obtain ⟨hg, hin⟩ := hin
         rcases hin.char with rfl | rfl | rfl
-        · exact absurd (hi _ _ hp hin (.inl rfl)) (S.indicator _ _ _ _ B h0' hp hg hin (.inl rfl))
-        · exact absurd (hi _ _ hp hin (.inr rfl)) (S.indicator _ _ _ _ B h0' hp hg hin (.inr rfl))
+        · exact absurd (hi _ _ hp hin (.inl rfl)) ((Classical.em (NodeLast _)).elim (S.indicatorNode _ _ _ _ B h0' hp hg hin (.inl rfl))
+            (S.indicatorRest _ _ _ _ B h0' hp hg hin (.inl rfl)))
+        · exact absurd (hi _ _ hp hin (.inr rfl)) ((Classical.em (NodeLast _)).elim (S.indicatorNode _ _ _ _ B h0' hp hg hin (.inr rfl))
+            (S.indicatorRest _ _ _ _ B h0' hp hg hin (.inr rfl)))
         · exact absurd (hk _ hp hin) (S.colon _ _ _ B h0' hp hg hin)
       · obtain ⟨hg, hn, hcs⟩ := hcs
         exact absurd (hc _ _ hp hcs) ((Classical.em (NodeLast _)).elim
@@ -13402,6 +13413,277 @@ lemma sideContentNode (input : String) : SideContentNode input := by
   · exact h_nr h_rl
   · exact h_nr h_rl
   · rw [h_lv] at h_no; cases h_no
+
+/-- A stack holding the sentinel alone has no level at a column. -/
+lemma sentinel_no_level {s : ScannerState} (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase s)
+    (hsz : s.indents.size ≤ 1) (n : Nat) :
+    (s.indents.any fun e => e.column == (n : Int)) = false := by
+  cases h : s.indents.any fun e => e.column == (n : Int) with
+  | false => rfl
+  | true =>
+    exfalso
+    obtain ⟨i, hi, hc⟩ := Array.any_eq_true.mp h
+    have hc' : s.indents[i].column = (n : Int) := by simpa using hc
+    have hi0 : i = 0 := by omega
+    subst hi0
+    have hb := h_base
+    unfold L4YAML.Proofs.IndentStackBase.SentinelBase at hb
+    rw [Array.getElem?_eq_getElem hi] at hb
+    rw [Option.some.inj hb] at hc'
+    have h_neg : (-1 : Int) = (n : Int) := hc'
+    omega
+
+/-- The top entry's levels head the state's. -/
+lemma levelsOf_top {s : ScannerState} {e : IndentEntry} (hsz : 1 < s.indents.size)
+    (hb : s.indents.back? = some e) : ∃ ks, levelsOf s = frameOf s.tokens e ++ ks := by
+  have hne : s.indents.toList.drop 1 ≠ [] := fun h => by
+    have := congrArg List.length h
+    simp only [List.length_drop, Array.length_toList, List.length_nil] at this
+    omega
+  have hlast : (s.indents.toList.drop 1).getLast hne = e := by
+    have h2 : s.indents.back? = some ((s.indents.toList.drop 1).getLast hne) := by
+      rw [Array.back?_eq_getElem?, ← Array.getElem?_toList, List.getLast_eq_getElem]
+      simp only [List.getElem_drop, List.length_drop, Array.length_toList]
+      rw [List.getElem?_eq_getElem (by simp; omega)]
+      congr 2; omega
+    rw [hb] at h2
+    exact (Option.some.inj h2).symm
+  have hl : levelsOf s = frameOf s.tokens ((s.indents.toList.drop 1).getLast hne) ++
+      (s.indents.toList.drop 1).dropLast.reverse.flatMap (frameOf s.tokens) := by
+    unfold levelsOf
+    conv => lhs; rw [← List.dropLast_concat_getLast hne]
+    simp only [List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
+      List.singleton_append, List.flatMap_cons]
+  rw [hlast] at hl
+  exact ⟨_, hl⟩
+
+/-- A base step off the structural dispatch passed §9.2's bare-document check at its landing. -/
+lemma block_step_bare {sc s_prep s' : ScannerState} {c : Char}
+    (h_ok : scanNextToken sc = .ok (some s'))
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (hS : scanNextToken_dispatchStructural s_prep c = .ok none) :
+    scanNextToken_checkBareDocument s_prep = .ok () := by
+  unfold scanNextToken at h_ok
+  simp only [bind, Except.bind, pure, Except.pure] at h_ok
+  rw [h_pre] at h_ok
+  simp only at h_ok
+  split at h_ok
+  · simp at h_ok
+  split at h_ok
+  · simp at h_ok
+  rw [hS] at h_ok
+  simp only at h_ok
+  split at h_ok
+  · simp at h_ok
+  split at h_ok
+  · simp at h_ok
+  rename_i u h_bare
+  cases u
+  exact h_bare
+
+/-- **Behind the step that left a node's last token the indent check is armed, or the cursor is off
+its line's start** (item 816): the block scalar's body ended past a break; every other node ends
+inside its line. -/
+lemma nodeArmed_of_step {p sc : ScannerState} {sp_p : SurfPos}
+    (h_ok : scanNextToken p = .ok (some sc)) (hcp : ScannerSurfCorr p sp_p)
+    (h0 : sc.flowLevel = 0) (h_nl : NodeLast sc) :
+    sc.needIndentCheck = true ∨ 0 < sc.col := by
+  obtain ⟨q, c, hq, hk⟩ := step_kind h_ok
+  have hfl : q.flowLevel = p.flowLevel :=
+    L4YAML.Proofs.EmitterScannability.preprocess_preserves_flowLevel _ _ _ hq
+  rcases hk with ⟨rfl, -, -, hd⟩ | hm | ⟨-, hf⟩ | ⟨-, hi⟩ | ⟨-, -, hc⟩
+  · right
+    obtain ⟨sp_q, hcq⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr p sp_p hcp q '%' hq
+    have hpk := L4YAML.Proofs.ScannerPlainScalarValid.preprocess_peek _ _ _ hq
+    obtain ⟨sp', hcs⟩ := L4YAML.Proofs.StructureCoupling.scanDirective_corr q sp_q hcq
+      (by rw [hpk]; decide) sc hd
+    have hin : sc.input = q.input := by
+      rw [scanNextToken_input hcp h_ok, L4YAML.Proofs.TabIndentBridge.preprocess_input hq]
+    have hlt : q.offset < q.inputEnd := by
+      unfold ScannerState.peek? at hpk
+      split at hpk
+      · assumption
+      · cases hpk
+    have hoff := L4YAML.Proofs.ScannerCorrectness.scanDirective_offset_lt q sc hlt hd
+    have hline := (L4YAML.Proofs.StaleCursorFloor.scanDirective_line_ind hpk hd).1
+    have hh : sp_q.chars.head? ≠ some '\uFEFF' := by
+      rw [← peek_eq_head_of_corr hcq, hpk]; decide
+    exact col_pos_of_corr hcq hcs hin hoff hline hh
+  · rcases hm with ⟨-, rfl⟩ | ⟨-, hd⟩
+    · exact absurd h_nl (not_nodeLast_docStart _)
+    · exfalso
+      obtain ⟨t, ht, h⟩ := h_nl
+      obtain ⟨ends, de, htk, -, hde⟩ :=
+        L4YAML.Proofs.Serialization.TraceOf.DocBridge.scanDocumentEnd_tokens q sc hd
+      have : t = de := by
+        have h2 : sc.tokens.toList.getLast? = some de := by rw [htk]; simp
+        have h3 : sc.tokens.back? = sc.tokens.toList.getLast? := by
+          simp [Array.back?, List.getLast?_eq_getElem?]
+        rw [h3, h2] at ht; exact (Option.some.inj ht).symm
+      subst this
+      rw [hde] at h
+      rcases h with h | h | h <;> cases h
+  · by_cases hpl : p.flowLevel = 0
+    · have := flow_dispatch_open hf (by rw [adOf_flowLevel, hfl]; exact hpl)
+      omega
+    · right
+      have := close_step_col h_ok (by omega) h0
+      omega
+  · exact absurd h_nl (TPendingNode.not_nodeLast_dispatchBlock hi.2)
+  · have hfc := L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hc.2.2
+    exact L4YAML.Proofs.LineOpenGuard.dispatchContent_nic_or_col_any
+      (by unfold ScannerState.inFlow; rw [← hfc, h0]; rfl)
+      (by rw [adOf_peek]; exact L4YAML.Proofs.ScannerPlainScalarValid.preprocess_peek _ _ _ hq)
+      hc.2.1 hc.2.2
+
+/-- The same along a scan prefix. -/
+lemma nodeArmed_of_prefix {input : String} {sc : ScannerState}
+    (path : ScanPrefix input sc) (h0 : sc.flowLevel = 0) (h_nl : NodeLast sc) :
+    sc.needIndentCheck = true ∨ 0 < sc.col := by
+  cases path with
+  | seed =>
+    exfalso
+    obtain ⟨t, ht, hv⟩ := h_nl
+    unfold scanSeed at ht
+    split at ht
+    · simp only [ScannerState.consumeBOM, ScannerState.advance] at ht
+      repeat' split at ht
+      all_goals
+        simp [ScannerState.emit, ScannerState.mk'] at ht
+        subst ht
+        rcases hv with hv | hv | hv <;> cases hv
+    · simp [ScannerState.emit, ScannerState.mk'] at ht
+      subst ht
+      rcases hv with hv | hv | hv <;> cases hv
+  | step hp h =>
+    obtain ⟨sp_p, hcp⟩ := corr_of_prefix hp
+    exact nodeArmed_of_step h hcp h0 h_nl
+
+/-- **The `-` / `?` behind a node's last token stays at the top level** (item 816).  On the node's
+line the indicator is refused (`LineNodeStop.no_indicator_across_whites`); across a break the
+unwind ran and §9.2's check put the landing on an open level, so it is the top one; a `-` at a
+mapping entry finds the sequence at its key's column open (`blockEntry_landing_openSeq`), and a `?`
+stands on no sequence entry (`seqTop_refuted_at_question`). -/
+lemma stayTop_of_nodeLast_indicator {input : String} {sc s_prep s' : ScannerState} {c : Char}
+    (B : BaseStep input sc s')
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (hG : BlockGate s_prep c)
+    (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?') (h_nl : NodeLast sc) :
+    (s_prep.col : Int) = s_prep.currentIndent ∧
+      (¬ ∃ sp_scan sp_prep, ScannerSurfCorr sc sp_scan ∧ ScannerSurfCorr s_prep sp_prep ∧
+        GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0) ∧
+      ∃ ks, StayTop s_prep c ks ∧ (c = '-' → levelsOf s_prep = ⟨s_prep.col, true⟩ :: ks) := by
+  obtain ⟨_, _, sp, _, _, _, _, _, h_corr, _, _, h_base, h_mono, h_ls⟩ := id B.2.2.2.2.1
+  have h_bare := block_step_bare B.1 h_pre hG.1
+  have h_nf : s_prep.inFlow = false := by
+    unfold ScannerState.inFlow
+    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ h_pre, B.2.1]; rfl
+  obtain ⟨h_ct, h_rl⟩ := h_nl.completedTail
+  have h_base' := L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base
+  have h_mono' := L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono
+  have R : ¬ ∃ sp_scan sp_prep, ScannerSurfCorr sc sp_scan ∧ ScannerSurfCorr s_prep sp_prep ∧
+      GStar SSWhite sp_scan sp_prep ∧ sp_scan.col ≠ 0 := by
+    rintro ⟨sp_scan, sp_prep, h1, h2, hws, hne⟩
+    exact L4YAML.Proofs.LineOpenGuard.LineNodeStop.no_indicator_across_whites
+      ((nodeRest_of_prefix B.2.2.1 B.2.1 h_nl h1).resolve_left hne) hws
+      (L4YAML.Proofs.LineOpenGuard.head_of_peek h2
+        (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre)) hc
+  have h_land : s_prep.simpleKeyAllowed = true ∧
+      (s_prep.currentIndent ≤ (s_prep.col : Int) ∨ s_prep.indents.size ≤ 1) := by
+    by_cases hz : sp.col = 0
+    · have hcol0 : sc.col = 0 := by rw [← h_corr.col_eq]; exact hz
+      refine ⟨L4YAML.Proofs.StreamAccum.preprocess_simpleKeyAllowed_mono (h_ls hcol0) h_pre, ?_⟩
+      have h_nic : sc.needIndentCheck = true :=
+        (nodeArmed_of_prefix B.2.2.1 B.2.1 h_nl).resolve_right (by omega)
+      obtain ⟨s_u, s_skip, hsk, -, -⟩ := L4YAML.Proofs.EntryBoundaryLayout.preprocess_save_elim h_pre
+      exact L4YAML.Proofs.IndentStackCover.preprocess_top_le_col_of_armed hsk
+        (by
+          unfold ScannerState.inFlow
+          rw [L4YAML.Proofs.ScannerCorrectness.skipToContent_preserves_flowLevel sc s_skip hsk, B.2.1]; rfl)
+        (L4YAML.Scanner.skipToContent_needIndentCheck_mono hsk h_nic) h_pre
+    · obtain ⟨sp_mid, sp_ws, sp_p, h_disj, h_ws, -, h_corr_p, h_pk, -⟩ :=
+        L4YAML.Proofs.StreamAccum.preprocess_some_ssl_comments_anyCol sc sp s_prep c h_corr h_pre
+      rcases h_disj with ⟨-, -, -, h_save⟩ | ⟨rfl, -⟩
+      · exact ⟨(h_save hz h_nf).2.2.1, (h_save hz h_nf).2.2.2⟩
+      · exfalso
+        have h_eq : sp_p = sp_ws := by
+          cases h_pk with
+          | inl h => exact h
+          | inr h => rw [L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre] at h; cases h
+        subst h_eq
+        exact R ⟨_, _, h_corr, h_corr_p, h_ws, hz⟩
+  have h_lv : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = true := by
+    cases h_op : s_prep.indents.any fun e => e.column == (s_prep.col : Int) with
+    | true => rfl
+    | false =>
+      exact (L4YAML.Proofs.StreamAccum.bareDocument_refutes_landing h_bare h_pre h_nf h_land.1 h_base
+        h_op h_ct).elim
+  have hsz : 1 < s_prep.indents.size := by
+    rcases Nat.lt_or_ge 1 s_prep.indents.size with h | h
+    · exact h
+    · rw [sentinel_no_level h_base' h] at h_lv; cases h_lv
+  have h_le : s_prep.currentIndent ≤ (s_prep.col : Int) := h_land.2.elim id (fun h => by omega)
+  obtain ⟨i, hi, hcol⟩ := Array.any_eq_true.mp h_lv
+  have hcol' : s_prep.indents[i].column = (s_prep.col : Int) := by simpa using hcol
+  have h_ge := h_mono'.le_currentIndent _ (Array.getElem_mem hi)
+  have h_eq : (s_prep.col : Int) = s_prep.currentIndent := by omega
+  obtain ⟨e, hb⟩ : ∃ e, s_prep.indents.back? = some e := by
+    cases hb : s_prep.indents.back? with
+    | some e => exact ⟨e, rfl⟩
+    | none => simp [Array.back?] at hb; omega
+  have he_col : e.column = (s_prep.col : Int) := by
+    have h := h_eq
+    unfold ScannerState.currentIndent at h
+    rw [hb] at h
+    exact h.symm
+  obtain ⟨ks, hks⟩ := levelsOf_top hsz hb
+  have h_nfa : (adOf s_prep).inFlow = false := by unfold adOf; split <;> exact h_nf
+  refine ⟨h_eq, R, ?_⟩
+  cases he : e.isSequence with
+  | true =>
+    have hf : frameOf s_prep.tokens e = [⟨s_prep.col, true⟩] := by
+      rw [frameOf_seq _ he]; simp [FrameLevel.ofEntry, he, he_col]
+    rw [hf] at hks
+    rcases hc with rfl | rfl
+    · exact ⟨ks, .inl (by simpa using hks), fun _ => by simpa using hks⟩
+    · exfalso
+      have h_as := L4YAML.Proofs.StreamAccum.seqTop_refuted_at_question h_c.2 h_nfa
+      rw [L4YAML.Proofs.StreamAccum.atSequenceIndent_disp] at h_as
+      unfold atSequenceIndent at h_as
+      rw [hb] at h_as
+      simp [he, he_col] at h_as
+  | false =>
+    rcases hc with rfl | rfl
+    · have hmap : atMappingIndent (adOf s_prep) = true := by
+        unfold adOf; split <;> simp [atMappingIndent, hb, he, he_col]
+      have hopen := (L4YAML.Proofs.StreamAccum.blockEntry_landing_openSeq h_pre h_ct h_nf h_c.2).resolve_left
+        (by rw [hmap]; simp)
+      have ht : (adOf s_prep).tokens = s_prep.tokens := by unfold adOf; split <;> rfl
+      have hc' : (adOf s_prep).col = s_prep.col := by unfold adOf; split <;> rfl
+      have hopen' : sameIndentSequenceOpen (adOf s_prep).tokens ((adOf s_prep).col : Int) = true := hopen
+      rw [ht, hc'] at hopen'
+      have hf : frameOf s_prep.tokens e = [FrameLevel.seq s_prep.col, FrameLevel.map s_prep.col] := by
+        unfold frameOf; simp [he, hopen', FrameLevel.ofEntry, he_col]
+      rw [hf] at hks
+      exact ⟨FrameLevel.map s_prep.col :: ks, .inl (by simpa using hks), fun _ => by simpa using hks⟩
+    · rcases frameOf_cases s_prep.tokens e with hf | hf
+      · rw [hf] at hks
+        exact ⟨ks, .inr ⟨rfl, by simpa [FrameLevel.ofEntry, he, he_col] using hks⟩,
+          fun h => absurd h (by decide)⟩
+      · rw [hf] at hks
+        exact ⟨ks, .inl (by simpa [FrameLevel.ofEntry, he, he_col] using hks),
+          fun h => absurd h (by decide)⟩
+
+/-- **`SideIndicatorNode` PAID** (item 816): no `-` / `?` behind a node's last token is
+`IndicatorOwed`.  It stays at the top level, off the node's line. -/
+lemma sideIndicatorNode (input : String) : SideIndicatorNode input := by
+  intro sc s' s_prep c B _ h_pre hG h_c hc h_nl hO
+  obtain ⟨h_eq, R, ks, hst, hdash⟩ := stayTop_of_nodeLast_indicator B h_pre hG h_c hc h_nl
+  rcases hO with ⟨h_right, -⟩ | ⟨-, ⟨hn, -⟩ | ⟨-, hr⟩ | ⟨⟨rfl, -, ks', hm⟩, -⟩⟩
+  · omega
+  · exact hn ⟨ks, hst⟩
+  · exact R hr
+  · rw [hdash rfl] at hm
+    simp at hm
 
 /-! ### `implicitValueLine` through a flow collection, and the key's open by its landing (item 803) -/
 
