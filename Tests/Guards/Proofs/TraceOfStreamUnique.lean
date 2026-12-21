@@ -1,6 +1,6 @@
 module
 
-public import L4YAML.Proofs.Serialization.TraceOf.UniqueStream
+public import L4YAML.Proofs.Serialization.TraceOf.UniqueDoc
 public meta import L4YAML.Proofs.Serialization.TraceOf.Document
 
 /-! # `traceOf_unique` instantiated (Rule 2): the stream step on the empty input, `...`, `---`
@@ -63,6 +63,18 @@ example (hD : DocDet) {ev : List Event} (h : TraceOf "---" ev) : ev = [.beginDoc
 example (hD : DocDet) {ev : List Event} (h : TraceOf "---\n..." ev) :
     ev = [.beginDocument, .endDocument] :=
   traceOf_unique hD h traceOf_dashes_dots
+
+/-- The same four with no hypothesis (`traceOf_det`). -/
+example {ev : List Event} (h : TraceOf "" ev) : ev = [] := traceOf_det h traceOf_empty
+
+example {ev : List Event} (h : TraceOf "..." ev) : ev = [.endDocument] :=
+  traceOf_det h traceOf_dots
+
+example {ev : List Event} (h : TraceOf "---" ev) : ev = [.beginDocument] :=
+  traceOf_det h traceOf_dashes
+
+example {ev : List Event} (h : TraceOf "---\n..." ev) : ev = [.beginDocument, .endDocument] :=
+  traceOf_det h traceOf_dashes_dots
 
 private abbrev a0 : SurfPos := ⟨"a".toList, 0⟩
 
