@@ -34,9 +34,9 @@ end, and the unwind's guard stops at size 1.  So
 **The escape's family, measured** (§2).  A stack popped to its base is what an
 INDENTED root leaves behind — `  a: 1` pushes a mapping level at column 2 over
 the sentinel — and every landing to the left of it is `trailingContent` in both
-pipelines, at the column the landing sits at rather than at the level's.  The
-comment line, the `...` and the `---` do not save it: preprocessing unwinds
-before any of them is dispatched.
+pipelines, at the column the landing sits at rather than at the level's.  A
+comment line does not save it; a column-0 `...` or `---` does (item 814): the
+marker ends the document whatever the indentation.
 
 §1 types the invariant, its seed and its step.  §2 is the runtime.  §3 types the
 landing equation, which no longer offers the escape. -/
@@ -125,11 +125,11 @@ private def scansClean (input : String) : Bool :=
 #guard scannerRefuses "  - x\ny: 1\n"
 #guard scannerRefuses "  - x\n- y\n"
 #guard scannerRefuses "  a:\n    b: 1\nc: 2\n"
--- …and neither a comment line nor a document marker saves it: preprocessing
--- unwinds before any of them is dispatched.
+-- …and a comment line does not save it; a column-0 document marker does (item 814).
 #guard scannerRefuses "  a: 1\n# c\nb: 2\n"
-#guard scannerRefuses "  a: 1\n...\nb: 2\n"
-#guard scannerRefuses "  a: 1\n---\nb: 2\n"
+#guard accepts "  a: 1\n...\nb: 2\n"
+#guard accepts "  a: 1\n---\nb: 2\n"
+#guard scannerRefuses "  a: 1\n--\nb: 2\n"
 
 -- (c) The ORDINARY dedent, for contrast: a level survives the pop, the landing
 -- sits at its column, and item 127's equation is about exactly this.
@@ -151,12 +151,13 @@ private def scansClean (input : String) : Bool :=
 /-- Item 127's conclusion, now unconditional: an accepted popping landing sits
     AT an open level's own column, on an entry the park already held. -/
 example {sc s_prep : ScannerState} {c : Char}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (hok : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_pop : s_prep.indents ≠ sc.indents)
     (h_base : SentinelBase sc) :
     ∃ e, s_prep.indents.back? = some e ∧ e ∈ sc.indents ∧
       e.column = (s_prep.col : Int) :=
-  preprocess_landing_at_level hok h_pop h_base
+  preprocess_landing_at_level (h_nb := h_nb) hok h_pop h_base
 
 end L4YAML.Tests.Guards.IndentBaseThreaded
 

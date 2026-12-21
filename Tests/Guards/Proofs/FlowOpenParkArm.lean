@@ -68,6 +68,7 @@ column 0, where the datum's other disjunct is refuted by arithmetic. -/
 -- stands under a column-0 opener's own level), `ResumeWidths` names the survivors positionally and `ResumeWidths.lt`
 -- is `ResumeWidths.le`; the rows below restate the faces they mirror — a shape move, no obligation changed.
 example {sc s_prep : ScannerState} {c : Char} {sp_start sp_scan sp_prep : SurfPos}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (h_noflow : s_prep.inFlow = false)
     (h_park : sc.simpleKeyAllowed = true ∨ 0 < sp_scan.col)
     -- Item 157: the close carries the park's own face, and both arms of this
@@ -113,7 +114,7 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_scan sp_prep : SurfPo
   -- Item 136: the head face rides beside the suffix one; this pin is about the
   -- park's flag, so both punt here — and so do item 176's resume face and item
   -- 201's value-line twin beside it.
-  flowKeyRoute_of_root (g := none) (m := 0) (Or.inr trivial) h_noflow h_park h_close hRF h_dn h_fv h_corr
+  flowKeyRoute_of_root (g := none) (m := 0) (h_nb := h_nb) (Or.inr trivial) h_noflow h_park h_close hRF h_dn h_fv h_corr
     hcorr_prep h_preprocess (GStar.nil _) (fun _ => h_gate) (Or.inr trivial) (Or.inr trivial) h_bare h_base
     (Or.inr trivial) (Or.inr trivial) (Or.inr h_alt)
 
