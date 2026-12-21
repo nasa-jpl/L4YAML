@@ -1484,7 +1484,8 @@ def scanNextTokenIx_preprocess {input : String} (s : ScannerStateIx input) :
       let s' := unwindIndentsIx s s.cursor.pos.col
       { s' with needIndentCheck := false }
     else s
-    if s.indents.size < savedIndentSize && (s.cursor.pos.col : Int) > s.currentIndent then
+    if s.indents.size < savedIndentSize && (s.cursor.pos.col : Int) > s.currentIndent
+        && !(s.cursor.pos.col == 0 && atDocumentBoundaryIx s.cursor) then
       .error (.trailingContent s.cursor.pos.line s.cursor.pos.col)
     else
       let s := saveSimpleKeyIx s
@@ -2203,7 +2204,8 @@ def scanNextTokenIx_preprocessWC {input : String} (s : ScannerStateIx input) :
       let s' := unwindIndentsIx s s.cursor.pos.col
       { s' with needIndentCheck := false }
     else s
-    if s.indents.size < savedIndentSize && (s.cursor.pos.col : Int) > s.currentIndent then
+    if s.indents.size < savedIndentSize && (s.cursor.pos.col : Int) > s.currentIndent
+        && !(s.cursor.pos.col == 0 && atDocumentBoundaryIx s.cursor) then
       .error (.trailingContent s.cursor.pos.line s.cursor.pos.col)
     else
       let s := saveSimpleKeyIx s
