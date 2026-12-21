@@ -52339,6 +52339,26 @@ example (input : String) (ts : Array (Positioned YamlToken)) (docs : Array YamlD
     (h : scanFiltered input = .ok ts) (hp : L4YAML.TokenParser.parseStream ts = .ok docs) :
     L4YAML.Proofs.TokenGrammar.TokenGrammar ts := L4YAML.Proofs.StreamShape.tokenGrammar_of_scan_accepted h hp
 end P821
+
+/-! Item 824: the parser's refusals of scanned tokens.  Three constructors are reached; none of the
+three inputs is a member with well-formed traces (`traceenum --shape-at`, a search). -/
+namespace P824
+/-- the constructor `parseStream` refuses the scan's tokens with; `none` if it accepts or the scan fails -/
+def parseIdx (i : String) : Option Nat := match scanFiltered i with
+  | .ok ts => (match parseStream ts with | .error e => some e.ctorIdx | .ok _ => none)
+  | .error _ => none
+def idxOf (e : ScanError) : Nat := e.ctorIdx
+example : parseIdx "!e!x" = some (idxOf (.undeclaredTagHandle "" 0 0)) := by native_decide
+example : parseIdx "%TAG ! a\n%TAG ! a\n---" = some (idxOf .duplicateTagDirective) := by native_decide
+example : parseIdx "&a\n*a" = some (idxOf (.invalidBareDocument 0 0)) := by native_decide
+/-- inputs the parser would refuse on their tokens are refused by the scanner first -/
+example : ["*x", "a: - b", "--- a: b", "&a &b x", "[a] b", "[a"].all (fun i => (P794.scanIdx i).isSome) = true := by
+  native_decide
+/-- the grammar check holds of the first's tokens and fails on the other two -/
+example : ["!e!x", "%TAG ! a\n%TAG ! a\n---", "&a\n*a"].map (fun i =>
+    match scanFiltered i with | .ok ts => L4YAML.Proofs.TokenGrammar.checkTokenGrammar ts | .error _ => false) =
+    [true, false, false] := by native_decide
+end P824
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
