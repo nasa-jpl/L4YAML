@@ -34433,9 +34433,9 @@ example {K KR KS : ScannerState → Prop} {input : String} (g : FramesKeyGap K K
 below that level and the sequence at its column: the readings are not interchangeable (a key's level
 list is one of them, by its column). -/
 example {sp : SurfPos} {sc : ScannerState} (h : FlowKeyOn sp sc) :
-    ∃ (s_key : ScannerState) (ks : List _), levelsOf sc = ks ∨ levelsOf sc = ⟨s_key.col, false⟩ :: ks ∨
-      levelsOf sc = ⟨s_key.col, true⟩ :: ⟨s_key.col, false⟩ :: ks := by
-  obtain ⟨s_key, ks, -, hl⟩ := h; exact ⟨s_key, ks, hl.imp_left And.left⟩
+    ∃ (k : Nat) (ks : List _), levelsOf sc = ks ∨ levelsOf sc = ⟨k, false⟩ :: ks ∨
+      levelsOf sc = ⟨k, true⟩ :: ⟨k, false⟩ :: ks := by
+  obtain ⟨-, k, ks, -, hl⟩ := h; exact ⟨k, ks, hl.imp_left And.left⟩
 
 /-- (base opens; landing right of the top level; at or left of it on a mapping level's column; at or
 left of it elsewhere; base closes; of those followed by a `:` landing; of those with the key saved
@@ -38336,7 +38336,7 @@ lemma flowOpenClear_sound {input : String} {s p : ScannerState} {c : Char}
 lemma ksClear_sound {input : String} {s p : ScannerState} {c : Char}
     (hp : scanNextToken_preprocess s = .ok (some (p, c))) (hc : c = '[' ∨ c = '{')
     (h : ksClearB s = true) :
-    ¬ (s.directivesPresent = true ∨ FlowKeyResidue ⟨input.toList, 0⟩ s p) := by
+    ¬ (s.directivesPresent = true ∨ KeyOpenResidue ⟨input.toList, 0⟩ s p) := by
   have he := P205.prepS_eq hp
   have h_in := L4YAML.Proofs.TabIndentBridge.preprocess_input hp
   have h_pk := L4YAML.Proofs.StreamAccum.preprocess_some_peek hp
@@ -38388,10 +38388,31 @@ lemma ksClear_sound {input : String} {s p : ScannerState} {c : Char}
     rcases hc with rfl | rfl <;> simp at hpr
   · omega
 
-/-- The bit the walk carries (item 719): inside a base collection, whether its open was on a side that
-owes `KS`. -/
+/-- `PropOpenOwed` refuted, decided (item 806): the open on the run's line, off a line's start, across
+whites, the key saved on that line. -/
+def propOpenClearB (s : ScannerState) : Bool :=
+  let p := P205.prepS s
+  decide (p.line ≤ s.line) && s.col != 0 && p.offset != s.offset && s.simpleKey.pos.line == p.line
+lemma propOpenClear_sound {s p : ScannerState} {c : Char}
+    (hp : scanNextToken_preprocess s = .ok (some (p, c))) (h : propOpenClearB s = true) :
+    ¬ PropOpenOwed s p := by
+  have he := P205.prepS_eq hp
+  simp only [propOpenClearB, ← he, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, beq_iff_eq] at h
+  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
+  rintro (h | h | h | h)
+  · omega
+  · exact h2 h
+  · exact h3 h
+  · exact h h4
+
+/-- The bit the walk carries: inside a base collection (item 719), whether its open was on a side
+that owes `KS`; at depth 0 (item 806), whether the step into the state was a property's that left the
+key's state. -/
 def nextFlag (s : ScannerState) (b : Bool) (s' : ScannerState) : Bool :=
-  if s.flowLevel == 0 then decide (1 ≤ s'.flowLevel) && !ksClearB s else b
+  if s.flowLevel == 0 then
+    if decide (1 ≤ s'.flowLevel) then !(ksClearB s || (!s.directivesPresent && b && propOpenClearB s))
+    else propStepClearB s
+  else b && s'.flowLevel != 0
 
 /-- One step of the walk (items 717, 719): a block step refuted-clear (`stepOkB`), a base open whose
 own sides are refuted, a step inside a flow collection, or a base close that is not at column 0 with
@@ -38534,6 +38555,34 @@ lemma walk_reach {input : String} {n : Nat} (h : walk n (scanSeed input) false =
   | seed => exact ⟨n, h⟩
   | step _ h_ok ih => obtain ⟨m, hm⟩ := ih; exact (walk_step (input := input) hm h_ok).1
 
+lemma prefix_of_flagPath {input : String} {sc : ScannerState} {b : Bool} (fp : FlagPath input sc b) :
+    ScanPrefix input sc := by
+  induction fp with
+  | seed => exact .seed
+  | step _ h_ok ih => exact ih.step h_ok
+
+/-- The bit at depth 0 is `PropStepClear` (item 806). -/
+lemma propStepClear_of_flag {input : String} {sc : ScannerState} {b : Bool} (fp : FlagPath input sc b)
+    (hb : b = true) (h0 : sc.flowLevel = 0) : PropStepClear input sc := by
+  cases fp with
+  | seed => cases hb
+  | @step s t b0 fp0 h_ok =>
+    unfold nextFlag at hb
+    by_cases hs : s.flowLevel = 0
+    · have hd : decide (1 ≤ sc.flowLevel) = false := by simp [h0]
+      simp only [hs, beq_self_eq_true, if_true, hd, Bool.false_eq_true, if_false] at hb
+      unfold propStepClearB at hb
+      split at hb
+      · rename_i p0 c hp0
+        simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hb
+        obtain ⟨⟨hc, harm⟩, hcl⟩ := hb
+        obtain ⟨hp, hcs, rfl⟩ := contentStep_of harm h_ok
+        exact ⟨s, _, c, prefix_of_flagPath fp0, h_ok, hs, hp, hcs, hc,
+          hcl.elim (P278.clear_sound hp) (P285.compactClear_sound hp)⟩
+      · cases hb
+    · have : (s.flowLevel == 0) = false := by simpa using hs
+      simp [this, h0] at hb
+
 /-- A key's open on a side carries the walk's bit (item 790). -/
 lemma flag_of_keyOpen {input : String} {n : Nat} (h : walk n (scanSeed input) false = true) {sc : ScannerState}
     (hk : KeyOpenPath input sc) : FlagPath input sc true := by
@@ -38543,14 +38592,23 @@ lemma flag_of_keyOpen {input : String} {n : Nat} (h : walk n (scanSeed input) fa
     obtain ⟨m, hm⟩ := walk_reach h fp
     obtain ⟨-, hc⟩ := (walk_step (input := input) hm h_ok).2.2.1 h0 h1
     have hfl : nextFlag sc b s' = true := by
+      have h1' : decide (1 ≤ s'.flowLevel) = true := by simpa using h1
       cases hk : ksClearB sc with
-      | true => exact (ksClear_sound hp (hc _ _ hp) hk hres).elim
-      | false => simp [nextFlag, h0, hk]; omega
+      | true => exact (ksClear_sound hp (hc _ _ hp) hk (hres.imp_right And.left)).elim
+      | false =>
+        cases hq : (!sc.directivesPresent && b && propOpenClearB sc) with
+        | false => simp [nextFlag, h0, hk, hq, h1']
+        | true =>
+          simp only [Bool.and_eq_true, Bool.not_eq_true'] at hq
+          obtain ⟨⟨hd, hb⟩, hpc⟩ := hq
+          rcases hres with hd' | ⟨-, hpo⟩
+          · rw [hd] at hd'; cases hd'
+          · exact absurd (hpo (propStepClear_of_flag fp hb h0)) (propOpenClear_sound hp hpc)
     simpa [hfl] using fp.step h_ok
-  | @step sc s' _ h_ok h1 _ ih =>
+  | @step sc s' _ h_ok h1 h1' ih =>
     have hfl : nextFlag sc true s' = true := by
       have : (sc.flowLevel == 0) = false := by simp; omega
-      simp [nextFlag, this]
+      simp [nextFlag, this]; omega
     simpa [hfl] using ih.step h_ok
 
 /-- **The sides off a clear walk** (item 790): every side of `TraceSides` holds on an input whose walk
@@ -39290,19 +39348,25 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
       ((a.1.1 + c.1.1, a.1.2 + c.1.2), (a.2.1 + c.2.1, a.2.2 + c.2.2)) else a) ((0, 0), (0, 0))
 -- the value-line side is inhabited by accepted inputs (`a: [b]`), and off it the inherited key is real
 #guard closeKeys "a: [b]" == ((1, 0), (0, 0)) && closeKeys "a: [b]: c" == ((1, 1), (0, 0)) &&
-  closeKeys "a:\n- b\n[c]: d" == ((0, 0), (0, 0)) && closeKeys "a: b\n&x [c]: d" == ((0, 0), (1, 1))
+  closeKeys "a:\n- b\n[c]: d" == ((0, 0), (0, 0)) && closeKeys "a: b\n&x [c]: d" == ((0, 0), (0, 0))
 -- item 805: the open under the sequence at its key's column owes `KS` no more (`flowKeyOn_open`'s
--- `SeqTop` side); what `closeKeyRest` still owes on accepted inputs stands behind a property; the
--- tab row is refused by the scanner at its `:`
-#guard ["&a []:", "! []:", "a:\n- b\n&x [c]: d"].all (fun r =>
+-- `SeqTop` side); the tab row is refused by the scanner at its `:`.  Item 806: the open behind a
+-- property's step that left the key's state owes it no more; behind a `-` / `?` / `:` park's
+-- property and a second property it still does
+#guard ["&a []:", "! []:", "&a [b]: c", "a:\n  &x [b]: c"].all P287.clearB &&
+  ["&a []:", "! []:", "a:\n- b\n&x [c]: d"].all (fun r =>
+    (scan r).toOption.isSome && (closeKeys r).2 == (0, 0)) &&
+  ["- &a [b]: c", "? &a [b]: c", "&a !t [c]: d"].all (fun r =>
     (scan r).toOption.isSome && (closeKeys r).2 == (1, 1)) &&
   !(scan "-\t[a]: b").toOption.isSome && (closeKeys "-\t[a]: b").2 == (1, 1) &&
   ["a:\n- b\n{c: d}: e", "a:\n- b\n- c\n[d]:\n- e", "- a:\n  - b\n  [c]: d"].all (fun r =>
     (scan r).toOption.isSome && (closeKeys r).2 == (0, 0))
 -- up to 5 characters, (accepted, refused): on the value line the inherited key's `:` stands only in
 -- refused scans (`sideCloseKeyValue`: the scanner refuses it); off it likewise at this length
+-- item 806: the 5 accepted closes off the value line stood behind a property's step that left the
+-- key's state (`&a []`); their opens owe `KS` no more
 #guard [true, false].map (closeKeyTally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&']) ==
-  [((13, 0), (5, 0)), ((1, 1), (10, 1))]
+  [((13, 0), (0, 0)), ((1, 1), (10, 1))]
 #guard [true, false].map (closeKeyTally ['a', ':', '-', ' ', '\n', '{', '}', '[', ']', '\t']) ==
   [((60, 0), (254, 0)), ((4, 4), (86, 48))]
 -- one row per later-refusal label, with the step that refuses it: the walk stops before the scanner does
