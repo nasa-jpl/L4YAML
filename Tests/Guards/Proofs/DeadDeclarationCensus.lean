@@ -483,7 +483,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-21 (item 818): `topLanding_of_nodeLast`, `SideColonNodeBreak` / `SideColonRest` for `SideColon`,
 -- `sideColonNodeBreak` (StreamBridge) and its payer: population +4 (thm +3, def +1), unreached +4, A-campaign +4.
 def expectedDeadCensus : String :=
-  "population=15877 thm=11614 def=2828 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7502 thm=5468 A-campaign=2557 A-orphan=138 C-api=1244 D-test-only=639 B-roster=3062 thm=2802 cluster-roots=1442"
+  "population=15961 thm=11686 def=2838 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7584 thm=5539 A-campaign=2557 A-orphan=138 C-api=1244 D-test-only=721 B-roster=3062 thm=2802 cluster-roots=1442"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

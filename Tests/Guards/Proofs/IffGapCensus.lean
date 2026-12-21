@@ -107,10 +107,13 @@ def ShapeBlocks : Prop :=
     ExactSurfaceLanguage input → TraceWellFormed input → L4YAML.Proofs.StreamShape.BlocksClosed tokens
 
 /-- Item 815: the two scanner facts give `shape` at the tokens the parser accepts. -/
-lemma shapeAccepted_of_leaves (hP : ShapeProps) (hB : ShapeBlocks) : ShapeAccepted :=
+lemma shapeAccepted_of_leaves (hP : ShapeProps) (_hB : ShapeBlocks) : ShapeAccepted :=
   fun input tokens docs hs hp hm hw =>
     L4YAML.Proofs.StreamShape.tokenGrammar_of_scan_accepted hs hp (hP input tokens docs hs hp hm hw)
-      (hB input tokens docs hs hp hm hw)
+
+/-- `shape.blocks` paid: the scanner's balance invariant, for every input. -/
+lemma shapeBlocks : ShapeBlocks :=
+  fun input tokens _ hs _ _ _ => L4YAML.Proofs.StreamShape.scanFiltered_BlocksClosed input tokens hs
 
 /-- `shape` at the tokens the parser refuses with one constructor. -/
 def ShapeAt (k : Nat) : Prop :=
@@ -159,13 +162,14 @@ lemma scansAt_39 : ScansAt 39 := scansAt_of_unraised (by intro e h; cases e <;> 
 /-- `(leaf, the declaration whose type is the leaf's statement)`. -/
 def leafPayers : List (String × Name) :=
   [("scans.8", ``scansAt_8), ("scans.11", ``scansAt_11), ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
-   ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.39", ``scansAt_39)]
+   ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.39", ``scansAt_39),
+   ("shape.blocks", ``shapeBlocks)]
 
 /-- `(leaf, the declaration that proves its negation)`. -/
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=7 open=90 refuted=0 scans=7/47 shape=0/49 trace=0/1"
+  "leaves=97 paid=8 open=89 refuted=0 scans=7/47 shape=1/49 trace=0/1"
 
 open Meta in
 run_cmd do
