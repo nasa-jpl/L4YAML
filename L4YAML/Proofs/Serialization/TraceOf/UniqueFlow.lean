@@ -553,7 +553,7 @@ lemma dqScan_hex {c : Char} (h : isNsHexDigit c) (cs : List Char) (col : Nat) :
 lemma dqChar_scan {a m : SurfPos} (h : SNbDoubleChar a m) : dqScanP a = dqScanP m := by
   cases h with
   | plain c rest col hb hbs hdq =>
-    have hb' := not_break_iff.mp hb
+    have hb' := not_break_iff.mp (not_lineBreak_of_nbJson hb)
     simp [dqScanP, dqScan, hbs, hb']
   | escape ec rest col hv =>
     have := namedEscape_not_break hv
@@ -779,7 +779,7 @@ lemma sqScanP_ws : WsInv sqScanP := by
 lemma sqChar_scan {a m : SurfPos} (h : SNbSingleChar a m) : sqScanP a = sqScanP m := by
   cases h with
   | plain c rest col hb hsq =>
-    have hb' := not_break_iff.mp hb
+    have hb' := not_break_iff.mp (not_lineBreak_of_nbJson hb)
     simp [sqScanP, sqScan, hsq, hb']
   | escapedQuote rest col => simp [sqScanP, sqScan]
 
