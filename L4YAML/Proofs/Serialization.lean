@@ -24,6 +24,7 @@ import L4YAML.Proofs.Serialization.TraceOf.Document
 import L4YAML.Proofs.Serialization.TraceOf.UniqueFlow
 import L4YAML.Proofs.Serialization.TraceOf.UniqueBlock
 import L4YAML.Proofs.Serialization.TraceOf.UniqueStream
+import L4YAML.Proofs.Serialization.TraceOf.UniqueDoc
 import L4YAML.Proofs.Serialization.TraceOf.ContentBridge
 import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 import L4YAML.Proofs.Serialization.TraceOf.Converse
