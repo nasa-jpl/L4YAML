@@ -471,8 +471,14 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- D-test-only 538 → 543.
 -- 2026-12-20 (item 813): A-orphan 140 → 139: `traceOf_det` is called by `verdict_of_trace`.  Population
 -- unchanged: the projection `IffGap.verdict` left, `verdict_of_trace` came.
+-- 2026-12-20 (item 814): `content_step_parts`, `level_of_nodeLast_content`, `SideContentNode` / `SideContentRest` for
+-- `SideContent`, `sideContentNode` (StreamBridge): +5, A-campaign +5.  Four `LineOpenGuard` lemmas deleted (D-test-only
+-- 543 → 539: `col0_or_lineNoOpen`, `scanDocumentEnd_restNoOpen`, `dispatchContent_restNoOpen`,
+-- `restNoOpen_of_validateFlowClose`; `nodeRest_of_step` reads the stronger `NodeStop` producers instead), so population
+-- +1 (def +1).  The roster's count stands: `preprocess_lastRealTokenVal_of_indents_le_one` leaves it (called by
+-- `sideContentNode`), the abbreviation `RestNoOpen` returns to it (its last caller off the roster was deleted).
 def expectedDeadCensus : String :=
-  "population=15839 thm=11567 def=2831 roots=capstone:28+export:37+blueprint:224(unresolved=5) unreached=7396 thm=5378 A-campaign=2537 A-orphan=139 C-api=1253 D-test-only=543 B-roster=3063 thm=2804 cluster-roots=1444"
+  "population=15840 thm=11567 def=2832 roots=capstone:28+export:37+blueprint:224(unresolved=5) unreached=7397 thm=5378 A-campaign=2542 A-orphan=139 C-api=1253 D-test-only=539 B-roster=3063 thm=2803 cluster-roots=1443"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
