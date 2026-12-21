@@ -23,14 +23,14 @@ mutual
         (TOpt (TSeq (TCNsProperties n c) (Lift (SSeparate n c)))) s₁ s₂ ev1 →
         TopTabOk n s s₂ →
         SCLLiteral n s₂ s' →
-        BlockScalarEnd (SCLLiteral n) s₂ s' →
+        BlockScalarEnd (SCLLiteral n) n s₂ s' →
         TBlockNode n c s s' (ev1)
     | blockFolded (n : Nat) (c : YamlContext) (s s₁ s₂ s' : SurfPos) (ev1 : List Event) :
         SSeparate n c s s₁ →
         (TOpt (TSeq (TCNsProperties n c) (Lift (SSeparate n c)))) s₁ s₂ ev1 →
         TopTabOk n s s₂ →
         SCLFolded n s₂ s' →
-        BlockScalarEnd (SCLFolded n) s₂ s' →
+        BlockScalarEnd (SCLFolded n) n s₂ s' →
         TBlockNode n c s s' (ev1)
     | blockSeq (n : Nat) (c : YamlContext) (m : Nat) (s s₁ s₂ s' : SurfPos) (ev1 ev2 : List Event) :
         (TOpt (TSeq (Lift (SSeparate n c)) (TCNsProperties n c))) s s₁ ev1 →
