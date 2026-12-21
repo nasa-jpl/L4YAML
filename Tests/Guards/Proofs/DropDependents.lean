@@ -280,7 +280,7 @@ pins below are what makes that checkable rather than asserted. -/
     259 on 2026-10-23 (after `Serialization.EventsOf` and `RefLex`), when `Proofs.Production.Acceptance.Quoted` joined the
     library — the one-line quoted-scalar scanner converses. -/
 -- +1 on 2026-11-18: `Proofs.Serialization.TraceOf.StreamBridge` (S3 slice (4) PR 17, item 527, the depth-0 pending node's T twin).
-def expectedClosure : Nat := 292  -- +1 on 2026-12-20: `Proofs.Serialization.TraceOf.UniqueBlock` (item 791); 291 was +1 on 2026-12-19: `Proofs.Production.FlowKeyRight` (item 735); 290 was +1 on 2026-12-07: the consumer root `L4YAML.Api` (`Output.Json`, which it brings into the umbrella, was already in this closure); 289 was +1 on 2026-12-06: `Proofs.Serialization.TraceOf.ForbiddenFree` (item 574, `SForbiddenFree` and its algebra); 288 was +1 on 2026-12-03: `Proofs.Serialization.TraceOf.Converse` (item 563, the converse's skeleton); 287 was -1 on 2026-11-14: `Proofs.Scanner.StructDepth` deleted (items 446–452's unreached scanner facts; the owner's ruling)
+def expectedClosure : Nat := 293  -- +1 on 2026-12-20: `Proofs.Serialization.TraceOf.BlockScalarStop` (item 800); 292 was +1 on 2026-12-20: `Proofs.Serialization.TraceOf.UniqueBlock` (item 791); 291 was +1 on 2026-12-19: `Proofs.Production.FlowKeyRight` (item 735); 290 was +1 on 2026-12-07: the consumer root `L4YAML.Api` (`Output.Json`, which it brings into the umbrella, was already in this closure); 289 was +1 on 2026-12-06: `Proofs.Serialization.TraceOf.ForbiddenFree` (item 574, `SForbiddenFree` and its algebra); 288 was +1 on 2026-12-03: `Proofs.Serialization.TraceOf.Converse` (item 563, the converse's skeleton); 287 was -1 on 2026-11-14: `Proofs.Scanner.StructDepth` deleted (items 446–452's unreached scanner facts; the owner's ruling)
 --  -- +1 on 2026-11-12: `Proofs.Serialization.TraceOf.ContentBridge` (S3 slice (4) PR 1, item 486); 286 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.FlowWalk` (S3 slice (3) PR 2a, item 466); 285 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.DocBridge` (S3 slice (2)); 283 was +1 on 2026-11-08: `Proofs.Serialization.TraceOf.LeafBridge` (S3 slice (1)); 282 was +1 on 2026-11-08: `Proofs.Scanner.StructDepth` ((γ1)); 281 was +1 on 2026-11-08: `Proofs.Scanner.TagShape` (S3 (a)); 280 was +1 on 2026-11-07: `Proofs.Scanner.DocStartLiveInv` (S3 (β2b)); 279 was +1 on 2026-11-07: `Proofs.Scanner.FlowSync` (S3 (β2a)); 278 was +1 `Proofs.Scanner.DocStartLive` (S3 (β1)); 277 was +3 on 2026-11-05: `Proofs.Scanner.ScannerDirectivesPresent`, `Proofs.Scanner.DirectiveRuns`,
   -- +1 on 2026-11-08: `Proofs.Serialization.TraceOf.FlowBridge` (S3 slice (3) first PR, item 464)
   -- `Proofs.Serialization.ScannerShape` (S3 (b)); 274 was +1 `Proofs.Serialization.ParseCheckFrom` (S5 slice 1)
@@ -400,7 +400,9 @@ def expectedCensus : String :=
 -- `flow_fold_step` (StreamBridge): the key-only flow collection in the fold.  Awaits the owner's approval.
 -- 2026-12-20 (item 790): T 53 → 54 — `scanTraceGap_of_sides` (StreamBridge) reaches `scan_trace_of_gap`'s
 -- adapters: the `trace` leaf's closing lemma.  Awaits the owner's approval.
-  "D=4 S=0 R=0 T=54 capstonesInT=2 rawElim=11"
+-- 2026-12-20 (item 806): T 54 → 56 — `flowKeyOpen_of_props` calls `flow_open_step`, `flowKeyOn_of_propKey` calls it
+-- (StreamBridge): the flow key behind a property run in the fold.  Awaits the owner's approval.
+  "D=4 S=0 R=0 T=56 capstonesInT=2 rawElim=11"
 
 /-- The first ring: two in the library, two in the instruments that exhibit the
     defect.  `stream_anything` is item 236's free-maker and item 235 restates it;
@@ -455,12 +457,14 @@ def expectedTrans : List Name :=
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SDepth0.step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowFrames_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOn_fold_step,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOn_of_propKey,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOn_open,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOnly_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOnly_open,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_entry,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_frames0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_keyEntry,
+   `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyOpen_of_props,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKeyStay_of_frames0,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowKey_fold_step,
    `L4YAML.Proofs.Serialization.TraceOf.StreamBridge.flowOpen_of_frames0,
