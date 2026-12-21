@@ -721,7 +721,7 @@ script «run-all-tests» (args) do
     ("productioncoverage", "productioncoverage"), ("limittests", "limittests"),
     ("flowregressioncheck", "flowregressioncheck"), ("errorstagediag", "errorstagediag"),
     ("scalarstagediag", "scalarstagediag"), ("aligntest", "aligntest"),
-    ("traceenum", "traceenum")]
+    ("traceenum", "traceenum"), ("adversarialinstantiation", "adversarialinstantiation")]
   let mut failed : Array String := #[]
   for (name, exe) in suites do
     IO.println s!"=== Running: {name} ==="
