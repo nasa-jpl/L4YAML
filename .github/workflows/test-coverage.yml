@@ -621,6 +621,9 @@ jobs:
         if: >-
           github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
           || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        env:
+          # A manual run on a branch publishes only while its commit is still that branch's tip.
+          PAGES_IF_TIP: ${{ github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && github.ref_name || '' }}
         run: |
           # commit-tree needs a committer identity even though nothing is committed on main.
           git config user.name "github-actions[bot]"
