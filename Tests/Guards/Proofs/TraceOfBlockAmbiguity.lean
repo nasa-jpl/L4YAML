@@ -485,6 +485,38 @@ lemma entryDet_at_colon {m : SurfPos} {ev : List Event} (h : BMapEntryDet 0 q0)
     (hm : TBlockMapEntry 0 q0 m ev) (f : EntryStop 0 (skipSep m)) : skipSep m = dEnd ∧ ev = [] :=
   h rfl hm keyValueEntry f (by decide)
 
+/-- The two readings of `?⏎:` are an `EntryPair`: the key alone, then the `:`'s empty value. -/
+lemma pair_at_colon : EntryPair 0 q2 [] dEnd [] :=
+  ⟨rfl, dEnd, [], GLit.mk _ 0, by decide, .empty 0 .blockOut dEnd dEnd (eofComments 1), rfl⟩
+
+/-- `BMapEntryPairDet` instantiated at `?⏎:`: its first side is false there, the pair is left. -/
+lemma entryPairDet_at_colon (h : BMapEntryPairDet 0 q0) :
+    EntryPair 0 q2 [] dEnd [] ∨ EntryPair 0 dEnd [] q2 [] :=
+  (h rfl keyOnlyEntry keyValueEntry (by decide) (by decide)).resolve_left fun e =>
+    absurd (congrArg SurfPos.col e.1) (by decide)
+
+/-- `BlockAllDet`'s entry conjunct gives item 802's statement at `?⏎:` (`bMapEntryDet_of_pair`). -/
+lemma allDet_entry_at_colon {m : SurfPos} {ev : List Event} (h : BlockAllDet q0)
+    (hm : TBlockMapEntry 0 q0 m ev) (f : EntryStop 0 (skipSep m)) : skipSep m = dEnd ∧ ev = [] :=
+  entryDet_at_colon (bMapEntryDet_of_pair (h 0).2.2.2.2.1) hm f
+
+/-- `blockAllDet` at `-⏎-`: a `(1, block-out)` node there with its follow is the sequence. -/
+lemma dash_unique {m : SurfPos} {ev : List Event} (hm : TBlockNode 1 .blockOut d1 m ev)
+    (f : NodeStop 1 .blockOut (skipSep m)) : skipSep m = dEnd ∧ ev = [] :=
+  allDet_at_dash (blockAllDet d1) hm f
+
+/-- `blockAllDet` at `?⏎:`: an entry there with its follow has the value. -/
+lemma colon_unique {m : SurfPos} {ev : List Event} (hm : TBlockMapEntry 0 q0 m ev)
+    (f : EntryStop 0 (skipSep m)) : skipSep m = dEnd ∧ ev = [] :=
+  allDet_entry_at_colon (blockAllDet q0) hm f
+
+/-- `blockAllDet`'s pair conjunct at `?⏎:`: the two readings are the pair, key alone first. -/
+example : EntryPair 0 q2 [] dEnd [] ∨ EntryPair 0 dEnd [] q2 [] :=
+  entryPairDet_at_colon (blockAllDet q0 0).2.2.2.2.1
+
+/-- `endMapEntry` instantiated: the key-only entry ends at a line's start. -/
+example : EndShape q2 := endMapEntry keyOnlyEntry
+
 /-- `a:⏎- b⏎- c`: the second `-` is not behind the value node `(1, block-out)`, but is behind
 it for item 791's follow; `?⏎:*a :`: `:*a` is a key, so the `?` entry may end before it. -/
 example : ¬ NodeStop 1 .blockOut ⟨"- c".toList, 0⟩ ∧ BStopAt 1 ⟨"- c".toList, 0⟩ ∧
