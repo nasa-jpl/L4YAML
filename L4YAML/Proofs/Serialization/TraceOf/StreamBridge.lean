@@ -519,7 +519,8 @@ inductive TPendingNodeF (P : SurfPos → List Event → Prop) (sp_start : SurfPo
       (h_tab : TopTabOk n sp_node sp_p)
       (h_nl : ¬ NodeLast sc)
       (h_pl : PropLast sc)
-      (h_shape : PropsShape sc sp_p sp_scan ev_p) :
+      (h_shape : PropsShape sc sp_p sp_scan ev_p)
+      (h_ceil : L4YAML.Proofs.PreprocessIndentStable.IndentCeil sc n) :
       TPendingNodeF P sp_start sc false sp_block sp_scan ev_c (ev_o ++ ev_p) []
   /-- A `-` parked (the twin of `pendingBlock.h_close`): the entry's node, indented, closes it. -/
   | pendingBlock (sp_block sp_scan : SurfPos) (n : Nat) (ev_c ev_o : List Event)
@@ -531,7 +532,8 @@ inductive TPendingNodeF (P : SurfPos → List Event → Prop) (sp_start : SurfPo
       (h_col : sp_scan.col = n + 1)
       (h_sk : sc.simpleKeyAllowed = true)
       (h_nl : ¬ NodeLast sc)
-      (h_dash : ∃ t, sc.tokens.back? = some t ∧ t.val = .blockEntry ∧ t.pos.col = n) :
+      (h_dash : ∃ t, sc.tokens.back? = some t ∧ t.val = .blockEntry ∧ t.pos.col = n)
+      (h_ceil : L4YAML.Proofs.PreprocessIndentStable.IndentCeil sc (n + 1)) :
       TPendingNodeF P sp_start sc false sp_block sp_scan ev_c ev_o []
   /-- A `:` parked (the twin of `pendingMapValue.h_close`): the value node closes it. -/
   | pendingMapValue (sp_block sp_scan : SurfPos) (n : Nat) (ev_c ev_o : List Event)
@@ -542,7 +544,8 @@ inductive TPendingNodeF (P : SurfPos → List Event → Prop) (sp_start : SurfPo
       (h_nodir : sc.allowDirectives = false)
       (h_ent : ¬ EntryLast sc)
       (h_nl : ¬ NodeLast sc)
-      (h_npl : ¬ PropLast sc) :
+      (h_npl : ¬ PropLast sc)
+      (h_ceil : L4YAML.Proofs.PreprocessIndentStable.IndentCeil sc (n + 1)) :
       TPendingNodeF P sp_start sc false sp_block sp_scan ev_c ev_o []
   /-- A `?` parked: the key's node, indented, closes it (`[191]`), so a compact collection does too;
   the park stands one column right of the `?` and takes a simple key. -/
@@ -554,7 +557,8 @@ inductive TPendingNodeF (P : SurfPos → List Event → Prop) (sp_start : SurfPo
       (h_nodir : sc.allowDirectives = false)
       (h_col : sp_scan.col = n + 1)
       (h_sk : sc.simpleKeyAllowed = true)
-      (h_nl : ¬ NodeLast sc) :
+      (h_nl : ¬ NodeLast sc)
+      (h_ceil : L4YAML.Proofs.PreprocessIndentStable.IndentCeil sc (n + 1)) :
       TPendingNodeF P sp_start sc false sp_block sp_scan ev_c ev_o []
   /-- Content inside a compact entry (the twin of `pendingBlockContent.h_closable`). -/
   | pendingBlockContent (sp_block sp_scan sp_gram : SurfPos) (n : Nat) (ev_c ev_o : List Event)
@@ -589,14 +593,14 @@ lemma TPendingNodeF.imp {P Q : SurfPos → List Event → Prop} {sp_start sp_blo
     exact .pendingDocStart _ _ _ ed (fun _ _ x => h _ _ (h1 _ _ x)) h2 h3 h4 h5 h6 h7 h8 h9
   | pendingContent _ _ sg _ _ h1 h2 h3 h4 h5 h6 =>
     exact .pendingContent _ _ sg _ _ (fun hn _ x => h _ _ (h1 hn _ x)) h2 h3 h4 h5 h6
-  | pendingProps _ _ sn sq n _ eo ep h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 =>
-    exact .pendingProps _ _ sn sq n _ eo ep h1 h2 (fun _ _ x => h _ _ (h3 _ _ x)) h4 h5 h6 h7 h8 h9 h10 h11 h12
-  | pendingBlock _ _ n _ _ h1 h2 h3 h4 h5 h6 h7 h8 =>
-    exact .pendingBlock _ _ n _ _ (fun _ _ x => h _ _ (h1 _ _ x)) h2 h3 h4 h5 h6 h7 h8
-  | pendingMapValue _ _ n _ _ h1 h2 h3 h4 h5 h6 h7 =>
-    exact .pendingMapValue _ _ n _ _ (fun _ _ x => h _ _ (h1 _ _ x)) h2 h3 h4 h5 h6 h7
-  | pendingKey _ _ n _ _ h1 h2 h3 h4 h5 h6 h7 =>
-    exact .pendingKey _ _ n _ _ (fun _ _ x => h _ _ (h1 _ _ x)) h2 h3 h4 h5 h6 h7
+  | pendingProps _ _ sn sq n _ eo ep h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 =>
+    exact .pendingProps _ _ sn sq n _ eo ep h1 h2 (fun _ _ x => h _ _ (h3 _ _ x)) h4 h5 h6 h7 h8 h9 h10 h11 h12 h13
+  | pendingBlock _ _ n _ _ h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
+    exact .pendingBlock _ _ n _ _ (fun _ _ x => h _ _ (h1 _ _ x)) h2 h3 h4 h5 h6 h7 h8 h9
+  | pendingMapValue _ _ n _ _ h1 h2 h3 h4 h5 h6 h7 h8 =>
+    exact .pendingMapValue _ _ n _ _ (fun _ _ x => h _ _ (h1 _ _ x)) h2 h3 h4 h5 h6 h7 h8
+  | pendingKey _ _ n _ _ h1 h2 h3 h4 h5 h6 h7 h8 =>
+    exact .pendingKey _ _ n _ _ (fun _ _ x => h _ _ (h1 _ _ x)) h2 h3 h4 h5 h6 h7 h8
   | pendingBlockContent _ _ sg n _ _ h1 h2 h3 h4 h5 h6 h7 =>
     exact .pendingBlockContent _ _ sg n _ _ (fun hn _ x => h _ _ (h1 hn _ x))
       (fun hn _ x _ _ ht => h _ _ (h2 hn _ x _ _ ht)) h3 h4 h5 h6 h7
@@ -1012,7 +1016,8 @@ lemma content_step_routed {P : SurfPos → List Event → Prop} {sp_start sp_blo
     (h_not_doc : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_nd : s_prep.allowDirectives = false)
     (h_top : s_prep.currentIndent < 0)
-    (h_tab : TopTabOk 0 sp_node sp_prep) :
+    (h_tab : TopTabOk 0 sp_node sp_prep)
+    (h_lo : -1 ≤ s_prep.currentIndent) :
     ∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (ev_o ++ ev_n) [] ∧
       TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] := by
   obtain ⟨ev_n, hpt, hdisj⟩ := accum_step_content_trace_out arm hcorr hpeek h_depth h_dispatch
@@ -1035,8 +1040,9 @@ lemma content_step_routed {P : SurfPos → List Event → Prop} {sp_start sp_blo
     obtain ⟨sp_bs, h_first, hcorr_bs, h_absorb⟩ := dispatchContent_blockScalar_prod s_prep sp_prep hcorr hpeek hc h_dispatch
     have heq := ScannerSurfCorr_unique hcorr_bs hcorr'
     rw [heq] at h_absorb h_first
-    obtain ⟨sp_st, hcorr_st, h_stop⟩ := dispatchContent_blockScalar_stop hcorr hpeek hc h_dispatch
-    rw [ScannerSurfCorr_unique hcorr_st hcorr'] at h_stop
+    have h_stop : blockScalarStop (L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s_prep) sp_prep = some sp_a :=
+      dispatchContent_blockScalar_at hcorr hcorr' hpeek hc h_lo h_dispatch
+    rw [← (L4YAML.Proofs.PreprocessIndentStable.IndentCeil.of_neg h_top).eq (Nat.zero_le _)] at h_stop
     exact .pendingContent sp_block sp_a sp_a ev_c (ev_o ++ [])
       (fun _ sp_mid h_ssl => by
         simpa using h_route sp_mid [] ((h_absorb sp_mid h_ssl).elim
@@ -1050,11 +1056,13 @@ lemma content_step_routed {P : SurfPos → List Event → Prop} {sp_start sp_blo
       h_route (props_floor (.inl hca) hpeek h_dispatch h_nic (Nat.zero_le _)) hnx ((L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd)
       (fun _ => by rw [L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq (IndentStackBase.dispatchContent_preserves_indents h_dispatch)]; exact h_top) (not_entryLast_of_content h_dispatch) h_tab (not_nodeLast_of_prop h_dispatch (.inl hca)) (propLast_of_prop h_dispatch (.inl hca))
       (.inl ⟨ha, anchorLast_of_anchor (hca ▸ h_dispatch)⟩)
+      (L4YAML.Proofs.PreprocessIndentStable.IndentCeil.of_neg (by rw [L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq (IndentStackBase.dispatchContent_preserves_indents h_dispatch)]; exact h_top))
   · exact .pendingProps sp_block sp_a sp_node sp_prep 0 ev_c ev_o ev_n h_sep
       (by simpa using TCNsProperties.tagFirst sp_prep sp_a sp_a ev_n [] ht (TOpt.none _))
       h_route (props_floor (.inr hct) hpeek h_dispatch h_nic (Nat.zero_le _)) hnx ((L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd)
       (fun _ => by rw [L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq (IndentStackBase.dispatchContent_preserves_indents h_dispatch)]; exact h_top) (not_entryLast_of_content h_dispatch) h_tab (not_nodeLast_of_prop h_dispatch (.inr hct)) (propLast_of_prop h_dispatch (.inr hct))
       (.inr (.inl ⟨ht, tagLast_of_tag (hct ▸ h_dispatch)⟩))
+      (L4YAML.Proofs.PreprocessIndentStable.IndentCeil.of_neg (by rw [L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq (IndentStackBase.dispatchContent_preserves_indents h_dispatch)]; exact h_top))
   · exact .pendingContent sp_block sp_a sp_a ev_c (ev_o ++ ev_n)
       (fun _ sp_mid h_ssl => by
         simpa [List.append_assoc] using h_route sp_mid ev_n
@@ -1079,11 +1087,12 @@ lemma content_step_noPending {P : SurfPos → List Event → Prop} {sp_start sp 
     (h_not_doc : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_nd : s_prep.allowDirectives = false)
     (h_top : s_prep.currentIndent < 0)
-    (h_tab : TopTabOk 0 sp sp_prep) :
+    (h_tab : TopTabOk 0 sp sp_prep)
+    (h_lo : -1 ≤ s_prep.currentIndent) :
     ∃ ev_n, TSLYamlStream sp_start s' sp ev_c ev_n [] ∧
       TPendingNodeF P sp_start s' false sp sp_a ev_c ev_n [] := by
   simpa using content_step_routed hS h_sep arm hcorr hcorr' hpeek h_depth h_dispatch
-    (fun sp_m ev h => by simpa using h_route sp_m ev h) h_nic h_not_doc h_nd h_top h_tab
+    (fun sp_m ev h => by simpa using h_route sp_m ev h) h_nic h_not_doc h_nd h_top h_tab h_lo
 
 /-- **The content step behind `---`** (item 531, the twin of `accum_content_pending`'s `pendingDocStart`
 arm): the node anchors just after the marker — on its line or across `h_sep`'s comment lines — and
@@ -1103,12 +1112,13 @@ lemma content_step_docStart {P : SurfPos → List Event → Prop} {sp_start sp_b
     (h_not_doc : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_nd : s_prep.allowDirectives = false)
     (h_top : s_prep.currentIndent < 0)
-    (h_tab : TopTabOk 0 sp_scan sp_prep) :
+    (h_tab : TopTabOk 0 sp_scan sp_prep)
+    (h_lo : -1 ≤ s_prep.currentIndent) :
     ∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (.beginDocument :: ed ++ ev_n) [] ∧
       TPendingNodeF P sp_start s' false sp_block sp_a ev_c (.beginDocument :: ed ++ ev_n) [] := by
   simpa using content_step_routed hS h_sep arm hcorr hcorr' hpeek h_depth h_dispatch
     (fun sp_m ev h => by
-      simpa using h_doc_route sp_m ev (TAlt.left _ _ _ h)) h_nic h_not_doc h_nd h_top h_tab
+      simpa using h_doc_route sp_m ev (TAlt.left _ _ _ h)) h_nic h_not_doc h_nd h_top h_tab h_lo
 
 /-- **The content step behind `...`** (item 531, the twin of `accum_content_pending`'s `pendingDocEnd`
 arm): the marker's line ends in `[79]`, so the node anchors at the landing `sp_mid` and re-enters
@@ -1128,12 +1138,13 @@ lemma content_step_docEnd {P : SurfPos → List Event → Prop} {sp_start sp_blo
     (h_nd : s_prep.allowDirectives = false)
     (h_lift : ∀ sp ev, (SForbiddenFree sp_mid sp → TLYamlStream sp_start sp ev) → P sp ev)
     (h_top : s_prep.currentIndent < 0)
-    (h_tab : TopTabOk 0 sp_mid sp_prep) :
+    (h_tab : TopTabOk 0 sp_mid sp_prep)
+    (h_lo : -1 ≤ s_prep.currentIndent) :
     ∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (.endDocument :: ev_n) [] ∧
       TPendingNodeF P sp_start s' false sp_block sp_a ev_c (.endDocument :: ev_n) [] := by
   simpa using content_step_routed hS h_sep arm hcorr hcorr' hpeek h_depth h_dispatch
     (fun sp_m ev h => h_lift _ _ (fun hff => by
-      simpa using TLYamlStream.suffixRoute hS.stream h_marker h_ssl sp_m ev h hff)) h_nic h_not_doc h_nd h_top h_tab
+      simpa using TLYamlStream.suffixRoute hS.stream h_marker h_ssl sp_m ev h hff)) h_nic h_not_doc h_nd h_top h_tab h_lo
 
 /-- **The value behind a property run** (items 531 / 532, the twin of `accum_content_pending`'s five
 content sites in its `pendingProps` arm): a scalar is silent and the run DECORATES it at the run's own
@@ -1155,10 +1166,12 @@ lemma content_step_props {P : SurfPos → List Event → Prop} {n : Nat} {sp_sta
     (h_dispatch : scanNextToken_dispatchContent s_prep c = .ok s')
     (h_not_doc : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_floor : n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s_prep)
+    (h_ceil : L4YAML.Proofs.PreprocessIndentStable.IndentCeil s_prep n)
     (h_value : c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*')
     (h_nd : s_prep.allowDirectives = false)
     (h_tabP : TopTabOk n sp_node sp_p) (h_tab : TopTabOk n sp_scan sp_prep)
-    (h_tabN : TopTabOk n sp_node sp_prep) :
+    (h_tabN : TopTabOk n sp_node sp_prep)
+    (h_lo : -1 ≤ s_prep.currentIndent) :
     TSLYamlStream sp_start s' sp_block ev_c (ev_o ++ ev_p) [] ∧
       TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_p) [] := by
   obtain ⟨ev_n, hpt, hdisj⟩ := accum_step_content_trace_out arm hcorr hpeek h_depth h_dispatch
@@ -1177,8 +1190,9 @@ lemma content_step_props {P : SurfPos → List Event → Prop} {n : Nat} {sp_sta
       L4YAML.Proofs.StreamAccum.dispatchContent_blockScalar_prod_at s_prep sp_prep hcorr hpeek hbs h_dispatch
     have heq := ScannerSurfCorr_unique hcorr_bs hcorr'
     rw [heq] at h_absorb h_first
-    obtain ⟨sp_st, hcorr_st, h_stop⟩ := dispatchContent_blockScalar_stop hcorr hpeek hbs h_dispatch
-    rw [ScannerSurfCorr_unique hcorr_st hcorr'] at h_stop
+    have h_stop : blockScalarStop (L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s_prep) sp_prep = some sp_a :=
+      dispatchContent_blockScalar_at hcorr hcorr' hpeek hbs h_lo h_dispatch
+    rw [← h_ceil.eq h_floor] at h_stop
     have hn : n ≤ d := by
       unfold L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf at h_floor
       exact Nat.le_trans h_floor h_fl
@@ -1222,10 +1236,12 @@ lemma content_step_at {P : SurfPos → List Event → Prop} {n : Nat} {sp_start 
     (h_dispatch : scanNextToken_dispatchContent s_prep c = .ok s')
     (h_not_doc : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_floor : n ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s_prep)
+    (h_ceil : L4YAML.Proofs.PreprocessIndentStable.IndentCeil s_prep n)
     (h_nic : s_prep.needIndentCheck = false)
     (h_nd : s_prep.allowDirectives = false)
     (h_top : n = 0 → s_prep.currentIndent < 0)
-    (h_tab : TopTabOk n sp_node sp_prep) :
+    (h_tab : TopTabOk n sp_node sp_prep)
+    (h_lo : -1 ≤ s_prep.currentIndent) :
     ∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (ev_o ++ ev_n) [] ∧
       TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] := by
   obtain ⟨ev_n, hpt, hdisj⟩ := accum_step_content_trace_out arm hcorr hpeek h_depth h_dispatch
@@ -1238,8 +1254,9 @@ lemma content_step_at {P : SurfPos → List Event → Prop} {n : Nat} {sp_start 
         L4YAML.Proofs.StreamAccum.dispatchContent_blockScalar_prod_at s_prep sp_prep hcorr hpeek hbs h_dispatch
       have heq := ScannerSurfCorr_unique hcorr_bs hcorr'
       rw [heq] at h_absorb h_first
-      obtain ⟨sp_st, hcorr_st, h_stop⟩ := dispatchContent_blockScalar_stop hcorr hpeek hbs h_dispatch
-      rw [ScannerSurfCorr_unique hcorr_st hcorr'] at h_stop
+      have h_stop : blockScalarStop (L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s_prep) sp_prep = some sp_a :=
+      dispatchContent_blockScalar_at hcorr hcorr' hpeek hbs h_lo h_dispatch
+      rw [← h_ceil.eq h_floor] at h_stop
       have hn : n ≤ d := by
         unfold L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf at h_floor
         exact Nat.le_trans h_floor h_fl
@@ -1271,11 +1288,13 @@ lemma content_step_at {P : SurfPos → List Event → Prop} {n : Nat} {sp_start 
       h_route (props_floor (.inl hca) hpeek h_dispatch h_nic h_floor) hnx ((L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd)
       (fun hn => by rw [L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq (IndentStackBase.dispatchContent_preserves_indents h_dispatch)]; exact h_top hn) (not_entryLast_of_content h_dispatch) h_tab (not_nodeLast_of_prop h_dispatch (.inl hca)) (propLast_of_prop h_dispatch (.inl hca))
       (.inl ⟨ha, anchorLast_of_anchor (hca ▸ h_dispatch)⟩)
+      (h_ceil.congr (IndentStackBase.dispatchContent_preserves_indents h_dispatch))
   · exact .pendingProps sp_block sp_a sp_node sp_prep n ev_c ev_o ev_n h_sep
       (by simpa using TCNsProperties.tagFirst sp_prep sp_a sp_a ev_n [] ht (TOpt.none _))
       h_route (props_floor (.inr hct) hpeek h_dispatch h_nic h_floor) hnx ((L4YAML.Proofs.ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ _ _ h_dispatch).trans h_nd)
       (fun hn => by rw [L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq (IndentStackBase.dispatchContent_preserves_indents h_dispatch)]; exact h_top hn) (not_entryLast_of_content h_dispatch) h_tab (not_nodeLast_of_prop h_dispatch (.inr hct)) (propLast_of_prop h_dispatch (.inr hct))
       (.inr (.inl ⟨ht, tagLast_of_tag (hct ▸ h_dispatch)⟩))
+      (h_ceil.congr (IndentStackBase.dispatchContent_preserves_indents h_dispatch))
   · exact .pendingContent sp_block sp_a sp_a ev_c (ev_o ++ ev_n)
       (fun _ sp_mid h_ssl => by
         simpa [List.append_assoc] using h_route sp_mid ev_n
@@ -1297,13 +1316,15 @@ lemma content_step_block {P : SurfPos → List Event → Prop} {n : Nat} {sp_sta
     (h_dispatch : scanNextToken_dispatchContent s_prep c = .ok s')
     (h_not_doc : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_floor : n + 1 ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s_prep)
+    (h_ceil : L4YAML.Proofs.PreprocessIndentStable.IndentCeil s_prep (n + 1))
     (h_nic : s_prep.needIndentCheck = false)
-    (h_nd : s_prep.allowDirectives = false) :
+    (h_nd : s_prep.allowDirectives = false)
+    (h_lo : -1 ≤ s_prep.currentIndent) :
     ∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (ev_o ++ ev_n) [] ∧
       TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] :=
   content_step_at hS h_sep (fun sp_m ev h => h_close sp_m ev (.node n .blockIn _ _ _ h))
-    arm hcorr hcorr' hpeek h_depth h_dispatch h_not_doc h_floor h_nic h_nd (fun h => absurd h (Nat.succ_ne_zero n))
-    (fun h => absurd h (Nat.succ_ne_zero n))
+    arm hcorr hcorr' hpeek h_depth h_dispatch h_not_doc h_floor h_ceil h_nic h_nd (fun h => absurd h (Nat.succ_ne_zero n))
+    (fun h => absurd h (Nat.succ_ne_zero n)) h_lo
 
 /-- **The content step behind `:`** (item 534, the twin of `accum_content_on_pendingMapValue_indented`'s
 content sites): the value reads at `n + 1` and fills `[189]`'s `.blockOut` slot re-labelled. -/
@@ -1320,13 +1341,15 @@ lemma content_step_mapValue {P : SurfPos → List Event → Prop} {n : Nat} {sp_
     (h_dispatch : scanNextToken_dispatchContent s_prep c = .ok s')
     (h_not_doc : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_floor : n + 1 ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s_prep)
+    (h_ceil : L4YAML.Proofs.PreprocessIndentStable.IndentCeil s_prep (n + 1))
     (h_nic : s_prep.needIndentCheck = false)
-    (h_nd : s_prep.allowDirectives = false) :
+    (h_nd : s_prep.allowDirectives = false)
+    (h_lo : -1 ≤ s_prep.currentIndent) :
     ∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (ev_o ++ ev_n) [] ∧
       TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev_o ++ ev_n) [] :=
   content_step_at hS h_sep (fun sp_m ev h => h_close sp_m ev (TBlockNode.blockOut_of_blockIn h))
-    arm hcorr hcorr' hpeek h_depth h_dispatch h_not_doc h_floor h_nic h_nd (fun h => absurd h (Nat.succ_ne_zero n))
-    (fun h => absurd h (Nat.succ_ne_zero n))
+    arm hcorr hcorr' hpeek h_depth h_dispatch h_not_doc h_floor h_ceil h_nic h_nd (fun h => absurd h (Nat.succ_ne_zero n))
+    (fun h => absurd h (Nat.succ_ne_zero n)) h_lo
 
 
 /-- What the scanner takes behind a stream-level tab-led line is what the premise allows. -/
@@ -1465,6 +1488,7 @@ lemma content_step_park {P : SurfPos → List Event → Prop} {m : Nat} {sp_star
     (h_ad : s_ad = if s_prep.allowDirectives then
         { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep)
     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m)
+    (h_ceil : L4YAML.Proofs.PreprocessIndentStable.IndentCeil s_ad m)
     (h_col : m ≤ sp_scan.col) (h_col0 : 0 < sp_scan.col)
     (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc)
     (h_corr : ScannerSurfCorr sc sp_scan)
@@ -1476,7 +1500,8 @@ lemma content_step_park {P : SurfPos → List Event → Prop} {m : Nat} {sp_star
     (h_not_doc : s_ad.col = 0 → atDocumentBoundary s_ad = false)
     (h_src : L4YAML.Proofs.StreamAccum.SlotGateAt s_prep)
     (h_top : m = 0 → s_ad.currentIndent < 0)
-    (h_top_sc : m = 0 → sc.currentIndent < 0) :
+    (h_top_sc : m = 0 → sc.currentIndent < 0)
+    (h_lo : -1 ≤ s_ad.currentIndent) :
     (∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (ev ++ ev_n) [] ∧
         TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev ++ ev_n) []) ∨
       L4YAML.Proofs.FlowIndexLift.DedentLanding m sp_scan sp_prep := by
@@ -1510,20 +1535,20 @@ lemma content_step_park {P : SurfPos → List Event → Prop} {m : Nat} {sp_star
     cases park with
     | block n _ h_close =>
       exact content_step_block hS h_close h_sep arm hcorr_ad hcorr' hpeek h_depth h_dispatch
-        h_not_doc h_fl h_nic h_nd
+        h_not_doc h_fl h_ceil h_nic h_nd h_lo
     | mapValue n _ h_close =>
       exact content_step_mapValue hS h_close h_sep arm hcorr_ad hcorr' hpeek h_depth h_dispatch
-        h_not_doc h_fl h_nic h_nd
+        h_not_doc h_fl h_ceil h_nic h_nd h_lo
     | props _ sp_node sp_p ev_o ev_p h_sepP h_props h_route h_value h_tabP =>
       exact ⟨[], by
         simpa using content_step_props hS h_sepP h_props h_route h_sep arm hcorr_ad hcorr' hpeek
-          h_depth h_dispatch h_not_doc h_fl h_value h_nd h_tabP (h_tabs _ (.inl rfl))
+          h_depth h_dispatch h_not_doc h_fl h_ceil h_value h_nd h_tabP (h_tabs _ (.inl rfl))
             (h_tabs _ (.inr (L4YAML.Proofs.Serialization.TraceOf.ContentBridge.lastNonWhite_pre (L4YAML.Proofs.SurfaceSpan.sSeparate_suffix h_sepP)
-              (L4YAML.Proofs.Serialization.TraceOf.ContentBridge.props_last h_props))))⟩
+              (L4YAML.Proofs.Serialization.TraceOf.ContentBridge.props_last h_props)))) h_lo⟩
     | docStart ed h_doc_route =>
       have h0 : SSeparateLines 0 sp_scan sp_prep := by unfold SSeparate at h_sep; exact h_sep
       simpa using content_step_docStart hS h_doc_route h0 arm hcorr_ad hcorr' hpeek h_depth h_dispatch h_nic
-        h_not_doc h_nd (h_top rfl) (h_tabs _ (.inl rfl))
+        h_not_doc h_nd (h_top rfl) (h_tabs _ (.inl rfl)) h_lo
   · exact Or.inr h_ded
 
 /-- §6.1 behind the block `?`: the position `scanKey` leaves outside flow is not a tab. -/
@@ -1585,7 +1610,7 @@ lemma question_step {P : SurfPos → List Event → Prop} {k : Nat} {sp_start sp
     (h_nd : s_ad.allowDirectives = false) (h_nf : s_ad.inFlow = false)
     (h_route : ∀ sp_k ev, TBlockMapEntry k sp_ind sp_k ev →
       P sp_k (ev_c ++ ev_o ++ ev))
-    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (k + 1)) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s')
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (k + 1)) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s')
     (h_col : sp_ind.col = k) :
     ∃ sp', GLit '?' sp_ind sp' ∧ ScannerSurfCorr s' sp' ∧
       TSLYamlStream sp_start s' sp_block ev_c ev_o [] ∧
@@ -1613,9 +1638,9 @@ lemma question_step {P : SurfPos → List Event → Prop} {k : Nat} {sp_start sp
     · exact key _ .key rfl (by simp) (by simp) _ hS.events
   exact ⟨sp', h_lit, hcorr', ⟨hS.stream, hev⟩,
     .pendingKey _ _ k _ _ (fun sp_mid ev_n h =>
-      h_route _ _ (.explicitEmpty k _ _ _ _ h_lit h_q h)) h_floor h_next ((L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives h_dispatch).trans h_nd)
+      h_route _ _ (.explicitEmpty k _ _ _ _ h_lit h_q h)) h_floor.1 h_next ((L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives h_dispatch).trans h_nd)
       (by have := L4YAML.Proofs.StreamAccum.glit_col h_lit; omega)
-      (L4YAML.Proofs.PreprocessIndentStable.scanKey_simpleKeyAllowed hk) (not_nodeLast_scanKey hk)⟩
+      (L4YAML.Proofs.PreprocessIndentStable.scanKey_simpleKeyAllowed hk) (not_nodeLast_scanKey hk) h_floor.2⟩
 
 /-- A silent token pushed on the stream leaves the events where they were. -/
 lemma events_emit (t : ScannerState) (v : YamlToken) (hv : tokenEvent v = none)
@@ -1796,7 +1821,7 @@ lemma dash_step {P : SurfPos → List Event → Prop} {n : Nat} {sp_start sp_blo
     (h_nd : s_ad.allowDirectives = false)
     (h_route : ∀ sp' sp_k ev, GLit '-' sp_ind sp' → GNot SNsChar sp' →
       TBlockIndented n .blockIn sp' sp_k ev → P sp_k (ev_c ++ ev_o ++ ev))
-    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1)) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s')
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (n + 1)) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s')
     (h_col : sp_ind.col = n) :
     ∃ sp', GLit '-' sp_ind sp' ∧ GNot SNsChar sp' ∧ ScannerSurfCorr s' sp' ∧
       TSLYamlStream sp_start s' sp_block ev_c ev_o [] ∧
@@ -1815,7 +1840,7 @@ lemma dash_step {P : SurfPos → List Event → Prop} {n : Nat} {sp_start sp_blo
     · exact events_emit _ .blockEntry rfl (by simp) (by simp) _ hps
     · exact events_emit _ .blockEntry rfl (by simp) (by simp) _ hS.events
   exact ⟨sp', h_lit, h_not, hcorr', ⟨hS.stream, hev⟩,
-    .pendingBlock _ _ n _ _ (fun sp_mid ev_n h => h_route _ _ _ h_lit h_not h) h_floor h_next ((L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives h_dispatch).trans h_nd)
+    .pendingBlock _ _ n _ _ (fun sp_mid ev_n h => h_route _ _ _ h_lit h_not h) h_floor.1 h_next ((L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives h_dispatch).trans h_nd)
       (by rw [L4YAML.Proofs.StreamAccum.glit_col h_lit, h_col])
       (L4YAML.Proofs.PreprocessIndentStable.dispatchBlockEntry_simpleKeyAllowed h_dispatch) (not_nodeLast_scanBlockEntry hk)
       (by
@@ -1825,7 +1850,7 @@ lemma dash_step {P : SurfPos → List Event → Prop} {n : Nat} {sp_start sp_blo
         have := hcorr.col_eq
         rw [L4YAML.Proofs.DirectiveRuns.scanBlockEntry_tokens s_ad s' hk]
         simp only [ScannerState.emit, Array.back?_push]
-        exact ⟨_, rfl, rfl, by show (if !s_ad.inFlow then pushSequenceIndent s_ad s_ad.col else s_ad).col = n; omega⟩)⟩
+        exact ⟨_, rfl, rfl, by show (if !s_ad.inFlow then pushSequenceIndent s_ad s_ad.col else s_ad).col = n; omega⟩) h_floor.2⟩
 
 /-- **The `:` step, T side**: at a `:` the dispatcher takes, the stream's events are unchanged — the
 implicit key's `blockMappingStart` / `key` go over the saved key's `placeholder` slots (`h_slots`), and
@@ -1841,7 +1866,7 @@ lemma colon_step {P : SurfPos → List Event → Prop} {n : Nat} {sp_start sp_bl
       s_ad.tokens.toList[i]? = some t → t.val = .placeholder)
     (h_route : ∀ sp' sp_k ev, GLit ':' sp_ind sp' →
       TBlockNode (n + 1) .blockOut sp' sp_k ev → P sp_k (ev_c ++ ev_o ++ ev))
-    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1)) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s') :
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (n + 1)) (h_next : L4YAML.Proofs.StreamAccum.NextIsSep s') :
     ∃ sp', GLit ':' sp_ind sp' ∧ ScannerSurfCorr s' sp' ∧
       TSLYamlStream sp_start s' sp_block ev_c ev_o [] ∧
       TPendingNodeF P sp_start s' false sp_block sp' ev_c ev_o [] := by
@@ -1857,25 +1882,25 @@ lemma colon_step {P : SurfPos → List Event → Prop} {n : Nat} {sp_start sp_bl
     rw [scanValue_tokens s_ad s' hk]
     exact events_emit _ .value rfl (by simp) (by simp) _ hkc
   exact ⟨sp', h_lit, hcorr', ⟨hS.stream, hev⟩,
-    .pendingMapValue _ _ n _ _ (fun sp_mid ev_n h => h_route _ _ _ h_lit h) h_floor h_next ((L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives h_dispatch).trans h_nd) (not_entryLast_scanValue hk) (not_nodeLast_scanValue hk) (not_propLast_scanValue hk)⟩
+    .pendingMapValue _ _ n _ _ (fun sp_mid ev_n h => h_route _ _ _ h_lit h) h_floor.1 h_next ((L4YAML.Proofs.ScannerAllowDirectives.dispatchBlockIndicators_preserves_allowDirectives h_dispatch).trans h_nd) (not_entryLast_scanValue hk) (not_nodeLast_scanValue hk) (not_propLast_scanValue hk) h_floor.2⟩
 
 /-- What the block indicator at `sp_ind` closes the stream through, by indicator: the entry behind `-`,
 the explicit entry at `?`, the value's node behind `:`. -/
 inductive IndicatorRoute (P : SurfPos → List Event → Prop) (s' : ScannerState) (sp_ind : SurfPos) (ev₀ : List Event) :
     Char → Prop where
   | dash (n : Nat)
-      (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1))
+      (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (n + 1))
       (h : ∀ sp' sp_k ev, GLit '-' sp_ind sp' → GNot SNsChar sp' →
         TBlockIndented n .blockIn sp' sp_k ev → P sp_k (ev₀ ++ ev))
       (h_col : sp_ind.col = n) :
       IndicatorRoute P s' sp_ind ev₀ '-'
   | question (k : Nat)
-      (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (k + 1))
+      (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (k + 1))
       (h : ∀ sp_k ev, TBlockMapEntry k sp_ind sp_k ev → P sp_k (ev₀ ++ ev))
       (h_col : sp_ind.col = k) :
       IndicatorRoute P s' sp_ind ev₀ '?'
   | colon (n : Nat)
-      (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1))
+      (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (n + 1))
       (h : ∀ sp' sp_k ev, GLit ':' sp_ind sp' →
         TBlockNode (n + 1) .blockOut sp' sp_k ev → P sp_k (ev₀ ++ ev)) :
       IndicatorRoute P s' sp_ind ev₀ ':'
@@ -2181,7 +2206,7 @@ variable {sp_start : SurfPos}
 lemma dashRoute (ks₁ : List FrameLevel) {n : Nat} {ks : List FrameLevel} {sp sp_ind : SurfPos}
     {ev₀ : List Event}
     (h : TResumeFrames P (ks₁ ++ FrameLevel.seq n :: ks) sp ev₀)
-    (h_ind : SIndent n sp sp_ind) {s' : ScannerState} (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1))
+    (h_ind : SIndent n sp sp_ind) {s' : ScannerState} (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (n + 1))
     (h_col : sp_ind.col = n) :
     TPendingNode.IndicatorRoute P s' sp_ind ev₀ '-' :=
   .dash n h_floor (fun _ _ _ h_lit h_not h_entry => (seqNext (pop ks₁ h) h_ind h_lit h_not h_entry).close) h_col
@@ -2191,7 +2216,7 @@ lemma questionRoute (ks₁ : List FrameLevel) {n : Nat} {ks : List FrameLevel} {
     {ev₀ : List Event}
     (h : TResumeFrames P (ks₁ ++ FrameLevel.map n :: ks) sp ev₀)
     (h_ind : SIndent n sp sp_ind) (h_later : LaterColonOk sp_ind) {s' : ScannerState}
-    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1))
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (n + 1))
     (h_col : sp_ind.col = n) :
     TPendingNode.IndicatorRoute P s' sp_ind ev₀ '?' :=
   .question n h_floor (fun _ _ h_entry => (mapNext (pop ks₁ h) h_ind h_later h_entry).close) h_col
@@ -2203,7 +2228,7 @@ lemma colonRoute (ks₁ : List FrameLevel) {n : Nat} {ks : List FrameLevel} {sp 
     (h : TResumeFrames P (ks₁ ++ FrameLevel.map n :: ks) sp ev₀)
     (h_ind : SIndent n sp sp_key) (h_later : LaterColonOk sp_key) (h_key : TImplicitKey sp_key sp_ind ev_k)
     {s' : ScannerState}
-    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1)) :
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (n + 1)) :
     TPendingNode.IndicatorRoute P s' sp_ind (ev₀ ++ ev_k) ':' :=
   .colon n h_floor fun sp' sp_k ev h_lit h_val => by
     simpa [List.append_assoc] using
@@ -2214,7 +2239,7 @@ lemma colonEmptyRoute (ks₁ : List FrameLevel) {n : Nat} {ks : List FrameLevel}
     {ev₀ : List Event}
     (h : TResumeFrames P (ks₁ ++ FrameLevel.map n :: ks) sp ev₀)
     (h_ind : SIndent n sp sp_ind) (h_later : LaterColonOk sp_ind) {s' : ScannerState}
-    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1)) :
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (n + 1)) :
     TPendingNode.IndicatorRoute P s' sp_ind ev₀ ':' :=
   .colon n h_floor fun _ _ ev h_lit h_val =>
     (mapNext (pop ks₁ h) h_ind h_later (.emptyKeyNode n _ _ _ ev h_lit h_val)).close
@@ -2248,7 +2273,7 @@ lemma compactMapOpen {n m : Nat} {c : YamlContext} {ks : List FrameLevel} {s s�
 lemma compactDashRoute {n m : Nat} {c : YamlContext} {ks : List FrameLevel} {sp sp_ind : SurfPos} {ev₀ : List Event}
     (h_route : ∀ sp_end ev, TBlockIndented n c sp sp_end ev → TResumeFrames P ks sp_end (ev₀ ++ ev))
     (h_ind : SIndent m sp sp_ind) {s' : ScannerState}
-    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1 + m + 1))
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (n + 1 + m + 1))
     (h_col : sp_ind.col = n + 1 + m) :
     TPendingNode.IndicatorRoute (TResumeFrames P (FrameLevel.seq (n + 1 + m) :: ks)) s' sp_ind ev₀ '-' :=
   .dash _ h_floor (fun _ _ _ h_lit h_not h_entry => compactSeqOpen h_route h_ind h_lit h_not h_entry) h_col
@@ -2257,7 +2282,7 @@ lemma compactDashRoute {n m : Nat} {c : YamlContext} {ks : List FrameLevel} {sp 
 lemma compactQuestionRoute {n m : Nat} {c : YamlContext} {ks : List FrameLevel} {sp sp_ind : SurfPos} {ev₀ : List Event}
     (h_route : ∀ sp_end ev, TBlockIndented n c sp sp_end ev → TResumeFrames P ks sp_end (ev₀ ++ ev))
     (h_ind : SIndent m sp sp_ind) {s' : ScannerState}
-    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1 + m + 1))
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (n + 1 + m + 1))
     (h_col : sp_ind.col = n + 1 + m) :
     TPendingNode.IndicatorRoute (TResumeFrames P (FrameLevel.map (n + 1 + m) :: ks)) s' sp_ind ev₀ '?' :=
   .question _ h_floor (fun _ _ h_entry => compactMapOpen h_route h_ind h_entry) h_col
@@ -2266,7 +2291,7 @@ lemma compactQuestionRoute {n m : Nat} {c : YamlContext} {ks : List FrameLevel} 
 lemma compactColonEmptyRoute {n m : Nat} {c : YamlContext} {ks : List FrameLevel} {sp sp_ind : SurfPos} {ev₀ : List Event}
     (h_route : ∀ sp_end ev, TBlockIndented n c sp sp_end ev → TResumeFrames P ks sp_end (ev₀ ++ ev))
     (h_ind : SIndent m sp sp_ind) {s' : ScannerState}
-    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor s' (n + 1 + m + 1)) :
+    (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (n + 1 + m + 1)) :
     TPendingNode.IndicatorRoute (TResumeFrames P (FrameLevel.map (n + 1 + m) :: ks)) s' sp_ind ev₀ ':' :=
   .colon _ h_floor fun _ _ ev h_lit h_val =>
     compactMapOpen h_route h_ind (.emptyKeyNode _ _ _ _ ev h_lit h_val)
@@ -3416,6 +3441,7 @@ lemma content_step_floor {P : SurfPos → List Event → Prop} {m : Nat} {sp_sta
     (h_ad : s_ad = if s_prep.allowDirectives then
         { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep)
     (h_floor : IndentFloor sc m) (h_next : NextIsSep sc)
+    (h_ceil : L4YAML.Proofs.PreprocessIndentStable.IndentCeil s_ad m)
     (h_corr : ScannerSurfCorr sc sp_scan)
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep) (hcorr' : ScannerSurfCorr s' sp_a)
     (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
@@ -3424,7 +3450,8 @@ lemma content_step_floor {P : SurfPos → List Event → Prop} {m : Nat} {sp_sta
     (h_dispatch : scanNextToken_dispatchContent s_ad c = .ok s')
     (h_not_doc : s_ad.col = 0 → atDocumentBoundary s_ad = false)
     (h_top : m = 0 → s_ad.currentIndent < 0)
-    (h_top_sc : m = 0 → sc.currentIndent < 0) (h_col0 : m = 0 → 0 < sp_scan.col) :
+    (h_top_sc : m = 0 → sc.currentIndent < 0) (h_col0 : m = 0 → 0 < sp_scan.col)
+    (h_lo : -1 ≤ s_ad.currentIndent) :
     (∃ ev_n, TSLYamlStream sp_start s' sp_block ev_c (ev ++ ev_n) [] ∧
         TPendingNodeF P sp_start s' false sp_block sp_a ev_c (ev ++ ev_n) []) ∨
       ∃ sp_mid, SSLComments sp_scan sp_mid ∧ sp_mid.col = 0 ∧ WhiteRunUnderRun m sp_mid sp_prep := by
@@ -3462,20 +3489,20 @@ lemma content_step_floor {P : SurfPos → List Event → Prop} {m : Nat} {sp_sta
     cases park with
     | block n _ h_close =>
       exact content_step_block hS h_close h_sep arm hcorr_ad hcorr' hpeek h_depth h_dispatch
-        h_not_doc h_fl h_nic h_nd
+        h_not_doc h_fl h_ceil h_nic h_nd h_lo
     | mapValue n _ h_close =>
       exact content_step_mapValue hS h_close h_sep arm hcorr_ad hcorr' hpeek h_depth h_dispatch
-        h_not_doc h_fl h_nic h_nd
+        h_not_doc h_fl h_ceil h_nic h_nd h_lo
     | props _ sp_node sp_p ev_o ev_p h_sepP h_props h_route h_value h_tabP =>
       exact ⟨[], by
         simpa using content_step_props hS h_sepP h_props h_route h_sep arm hcorr_ad hcorr' hpeek
-          h_depth h_dispatch h_not_doc h_fl h_value h_nd h_tabP (h_tabs _ (.inl rfl))
+          h_depth h_dispatch h_not_doc h_fl h_ceil h_value h_nd h_tabP (h_tabs _ (.inl rfl))
             (h_tabs _ (.inr (L4YAML.Proofs.Serialization.TraceOf.ContentBridge.lastNonWhite_pre (L4YAML.Proofs.SurfaceSpan.sSeparate_suffix h_sepP)
-              (L4YAML.Proofs.Serialization.TraceOf.ContentBridge.props_last h_props))))⟩
+              (L4YAML.Proofs.Serialization.TraceOf.ContentBridge.props_last h_props)))) h_lo⟩
     | docStart ed h_doc_route =>
       have h0 : SSeparateLines 0 sp_scan sp_prep' := by unfold SSeparate at h_sep; exact h_sep
       simpa using content_step_docStart hS h_doc_route h0 arm hcorr_ad hcorr' hpeek h_depth h_dispatch h_nic
-        h_not_doc h_nd (h_top rfl) (h_tabs _ (.inl rfl))
+        h_not_doc h_nd (h_top rfl) (h_tabs _ (.inl rfl)) h_lo
   · have := h_next.eps_col0 h_corr hcorr_ad hpeek h_dispatch h_eq.symm
     omega
   · exact Or.inr ⟨sp_mid, h_ssl, h_col, h_ur⟩
@@ -3561,7 +3588,7 @@ lemma props_step_props {P : SurfPos → List Event → Prop} {n : Nat}
     (h_route : ∀ sp_m ev_n, TBlockNode n .blockIn sp_node sp_m ev_n → P sp_m (ev_c ++ ev_o ++ ev_n))
     (h_ad : s_ad = if s_prep.allowDirectives then
         { s_prep with allowDirectives := false, documentEverStarted := true } else s_prep)
-    (h_floor : IndentFloor sc n) (h_next : NextIsSep sc) (h_pl : PropLast sc)
+    (h_floor : IndentFloor sc n) (h_ceil : L4YAML.Proofs.PreprocessIndentStable.IndentCeil sc n) (h_next : NextIsSep sc) (h_pl : PropLast sc)
     (h_corr : ScannerSurfCorr sc sp_scan)
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
     (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
@@ -3613,6 +3640,7 @@ lemma props_step_props {P : SurfPos → List Event → Prop} {n : Nat}
         (not_entryLast_of_content h_dispatch) h_tabP (not_nodeLast_of_prop h_dispatch hc)
         (propLast_of_prop h_dispatch hc)
         (.inr (.inr (propFull_of_prop h_pl h_preprocess h_ind h_tok h_dispatch hc)))
+        (h_ceil.congr ((IndentStackBase.dispatchContent_preserves_indents h_dispatch).trans (h_ind_ad.trans h_ind)))
       simpa [List.append_assoc] using this
     rcases hdisj with ⟨-, -, -, -, -, hv⟩ | ⟨-, hc, -⟩ | ⟨-, hc, -⟩ | ⟨hca, ha, hnx⟩ | ⟨hct, ht, hnx⟩ | ⟨hca, -⟩
     · rcases h_one with ⟨h, -⟩ | ⟨h, -⟩
@@ -3685,6 +3713,10 @@ lemma content_of_park {P : SurfPos → List Event → Prop} {sp_start sp_blockT 
     have h_le := L4YAML.Proofs.StreamAccum.preprocess_currentIndent_le h_pre h_mono h_base
     have : s_ad.currentIndent = s_prep.currentIndent := by rw [h_ad]; split <;> rfl
     omega
+  have h_lo_ad : -1 ≤ s_ad.currentIndent := by
+    have : s_ad.currentIndent = s_prep.currentIndent := by rw [h_ad]; split <;> rfl
+    rw [this]
+    exact currentIndent_ge_of_base (L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base) hcorr_prep
   have hS_ad : TSLYamlStream sp_start s_ad sp_blockT ev_c ev p :=
     ⟨hS.stream, by
       rw [show s_ad.tokens = s_prep.tokens by rw [h_ad]; split <;> rfl]
@@ -3695,14 +3727,17 @@ lemma content_of_park {P : SurfPos → List Event → Prop} {sp_start sp_blockT 
       ∃ sp_a ev', TSLYamlStream sp_start s' sp_blockT ev_c ev' [] ∧
         TPendingNodeF P sp_start s' false sp_blockT sp_a ev_c ev' [] ∧ ScannerSurfCorr s' sp_a :=
     fun _ ⟨_, hS', hP'⟩ => ⟨sp_a, _, hS', hP', hcorr'⟩
-  have park_side : ∀ m, ContentPark P sp_scan c ev_c m ev → IndentFloor sc m → NextIsSep sc → p = [] →
+  have park_side : ∀ m, ContentPark P sp_scan c ev_c m ev → IndentFloor sc m → L4YAML.Proofs.PreprocessIndentStable.IndentCeil sc m → NextIsSep sc → p = [] →
       (m = 0 → sc.currentIndent < 0) → (m = 0 → 0 < sp_scan.col) →
       (∃ sp_a ev', TSLYamlStream sp_start s' sp_blockT ev_c ev' [] ∧
         TPendingNodeF P sp_start s' false sp_blockT sp_a ev_c ev' [] ∧ ScannerSurfCorr s' sp_a) ∨
         ContentResidue sp_start sc s_prep c := by
-    rintro m park h_floor h_next rfl h_top h_col0
-    rcases content_step_floor hS_ad park h_ad h_floor h_next h_corr hcorr_prep hcorr' h_pre arm h_depth
-      h_dispatch h_not_doc (fun hm => h_top_ad (h_top hm)) h_top h_col0 with h | ⟨sp_mid, h_ssl, h_col, h_ur⟩
+    rintro m park h_floor h_ceil h_next rfl h_top h_col0
+    have h_ci : s_ad.currentIndent ≤ sc.currentIndent := by
+      rw [h_ad]; have := L4YAML.Proofs.StreamAccum.preprocess_currentIndent_le h_pre h_mono h_base
+      split <;> exact this
+    rcases content_step_floor hS_ad park h_ad h_floor h_next (h_ceil.of_le h_ci) h_corr hcorr_prep hcorr' h_pre arm h_depth
+      h_dispatch h_not_doc (fun hm => h_top_ad (h_top hm)) h_top h_col0 h_lo_ad with h | ⟨sp_mid, h_ssl, h_col, h_ur⟩
     · exact .inl (fin (ev ++ ·) h)
     · exact .inr (.inr (.inl ⟨m, sp_scan, sp_prep, sp_mid, ev_c, ev, ContentPark.imp h_close park, h_floor, h_next, h_corr, hcorr_prep,
         h_ssl, h_col, h_ur⟩))
@@ -3714,22 +3749,22 @@ lemma content_of_park {P : SurfPos → List Event → Prop} {sp_start sp_blockT 
     exact .inl (fin (fun e => e) (content_step_noPending hS_ad h_sep arm hcorr_ad hcorr' hpeek h_depth h_dispatch
       (fun _ _ ht => h_lift h_dir _ _ (fun hd => by
         simpa using TLYamlStream.bareRoute h_nodoc _ _ ht (hd _ h_corr))) h_nic h_not_doc h_nd (h_top_ad h_top)
-      (topTab_of_preprocess h_corr hcorr_prep h_pre h_top h_fl0 (fun _ => h_nicf) (.inl rfl))))
+      (topTab_of_preprocess h_corr hcorr_prep h_pre h_top h_fl0 (fun _ => h_nicf) (.inl rfl)) h_lo_ad))
   | pendingDocEnd _ _ _ h_marker h_line h_next h_dir _ h_top =>
     obtain ⟨sp_mid, h_ssl, h_sep, h_tab⟩ := docEnd_landing_content h_line h_next h_corr h_pre h_dispatch hcorr_prep
       h_top h_fl0 (by have := L4YAML.Proofs.StreamAccum.scDocumentEnd_col h_marker; omega)
     exact .inl (fin (fun e => .endDocument :: e) (content_step_docEnd hS_ad h_marker h_ssl h_sep arm hcorr_ad hcorr'
       hpeek h_depth h_dispatch h_nic h_not_doc h_nd (fun sp ev h => h_lift h_dir sp ev (fun hd =>
         h (docFree_read h_corr hcorr_prep hnb (sslComments_suffix h_ssl) (sepLines_shape h_sep) hd)))
-      (h_top_ad h_top) h_tab))
+      (h_top_ad h_top) h_tab h_lo_ad))
   | pendingDocStart _ _ _ ed h_doc h_floor h_next _ h_mark h_top =>
-    exact park_side 0 (.docStart ed h_doc) h_floor h_next rfl (fun _ => h_top)
+    exact park_side 0 (.docStart ed h_doc) h_floor (.of_neg h_top) h_next rfl (fun _ => h_top)
       (fun _ => by have := h_mark.2.2.2; rw [← h_corr.col_eq] at this; omega)
   | pendingContent _ _ sp_gram _ _ h_closable h_run _ h_off _ h_last =>
     exact .inr (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun hn sp h => h_close _ _ (h_closable hn sp h), h_run, h_off, h_last⟩)
-  | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next _ h_top _ h_tab _ h_pl h_shape =>
+  | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next _ h_top _ h_tab _ h_pl h_shape h_ceil =>
     by_cases h_value : c ≠ '&' ∧ c ≠ '!' ∧ c ≠ '*'
-    · exact park_side n (.props n sp_node sp_p ev_o ev_p h_sep h_props h_route h_value h_tab) h_floor h_next rfl h_top
+    · exact park_side n (.props n sp_node sp_p ev_o ev_p h_sep h_props h_route h_value h_tab) h_floor h_ceil h_next rfl h_top
         (fun _ => props_col h_props)
     · have hc3 : c = '&' ∨ c = '!' ∨ c = '*' := by
         by_cases h1 : c = '&'
@@ -3743,7 +3778,7 @@ lemma content_of_park {P : SurfPos → List Event → Prop} {sp_start sp_blockT 
           (∃ sp_a ev', TSLYamlStream sp_start s' sp_blockT ev_c ev' [] ∧
             TPendingNodeF P sp_start s' false sp_blockT sp_a ev_c ev' [] ∧ ScannerSurfCorr s' sp_a) ∨
             ContentResidue sp_start sc s_prep c := fun h_one =>
-        (props_step_props hS_ad h_sep h_one h_route h_ad h_floor h_next h_pl h_corr hcorr_prep h_pre arm
+        (props_step_props hS_ad h_sep h_one h_route h_ad h_floor h_ceil h_next h_pl h_corr hcorr_prep h_pre arm
           h_depth h_dispatch h_top h_tab).elim (fun h => .inl (fin (ev_o ++ ev_p ++ ·) h))
           (fun h => .inr (.inr (.inr ⟨hc3, h_pl, .inr (.inr (.inr (.inr h)))⟩)))
       rcases h_shape with ⟨ha, hal⟩ | ⟨ht, htl⟩ | hf
@@ -3762,11 +3797,11 @@ lemma content_of_park {P : SurfPos → List Event → Prop} {sp_start sp_blockT 
           · exact .inr (.inr (.inr (.inl ⟨h, htl⟩)))
           · exact .inl h
       · exact .inr (.inr (.inr ⟨hc3, h_pl, .inr (.inl hf)⟩))
-  | pendingBlock _ _ n _ _ h_close h_floor h_next => exact park_side (n + 1) (.block n _ h_close) h_floor h_next rfl (fun h => absurd h (Nat.succ_ne_zero n)) (fun h => absurd h (Nat.succ_ne_zero n))
-  | pendingMapValue _ _ n _ _ h_close h_floor h_next =>
-    exact park_side (n + 1) (.mapValue n _ h_close) h_floor h_next rfl (fun h => absurd h (Nat.succ_ne_zero n)) (fun h => absurd h (Nat.succ_ne_zero n))
-  | pendingKey _ _ n _ _ h_close h_floor h_next =>
-    exact park_side (n + 1) (.mapValue n _ (fun _ _ h => h_close _ _ (.node _ _ _ _ _ h))) h_floor h_next rfl (fun h => absurd h (Nat.succ_ne_zero n)) (fun h => absurd h (Nat.succ_ne_zero n))
+  | pendingBlock _ _ n _ _ h_close h_floor h_next _ _ _ _ _ h_ceil => exact park_side (n + 1) (.block n _ h_close) h_floor h_ceil h_next rfl (fun h => absurd h (Nat.succ_ne_zero n)) (fun h => absurd h (Nat.succ_ne_zero n))
+  | pendingMapValue _ _ n _ _ h_close h_floor h_next _ _ _ _ h_ceil =>
+    exact park_side (n + 1) (.mapValue n _ h_close) h_floor h_ceil h_next rfl (fun h => absurd h (Nat.succ_ne_zero n)) (fun h => absurd h (Nat.succ_ne_zero n))
+  | pendingKey _ _ n _ _ h_close h_floor h_next _ _ _ _ h_ceil =>
+    exact park_side (n + 1) (.mapValue n _ (fun _ _ h => h_close _ _ (.node _ _ _ _ _ h))) h_floor h_ceil h_next rfl (fun h => absurd h (Nat.succ_ne_zero n)) (fun h => absurd h (Nat.succ_ne_zero n))
   | pendingBlockContent _ _ sp_gram _ _ _ h_closable _ h_run _ h_off _ h_last =>
     exact .inr (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun hn sp h => h_close _ _ (h_closable hn sp h), h_run, h_off, .inl h_last⟩)
 
@@ -4968,6 +5003,15 @@ lemma levelsOf_head_width {s : ScannerState} {l : FrameLevel} {ks : List FrameLe
     · exact congrArg FrameLevel.width (Option.some.inj h_head)
   omega
 
+/-- The ceiling behind an indicator: the scanner's top level is the trace's top frame. -/
+lemma indentCeil_of_levels {s : ScannerState} {l : FrameLevel} {ks : List FrameLevel} {k : Nat}
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase s)
+    (h_mono : L4YAML.Proofs.IndentStackMono.Mono s)
+    (h : levelsOf s = l :: ks) (hw : l.width = k) :
+    L4YAML.Proofs.PreprocessIndentStable.IndentCeil s (k + 1) := by
+  have := levelsOf_head_width h_base h_mono h
+  exact .succ_of_int_le (by omega)
+
 /-- A `-` last at column `c`: the scanner's walk reads a sequence open at `c` (item 741). -/
 lemma walk_of_dash_last {tokens : Array (Positioned YamlToken)} {t : Positioned YamlToken} {c : Nat}
     (hb : tokens.back? = some t) (hv : t.val = .blockEntry) (hc : t.pos.col = c) :
@@ -5435,15 +5479,15 @@ lemma open_of_landing {sp_start sp_block sp_scan sp_mid sp_prep : SurfPos}
       (P := TResumeFrames (TDocStream sp_start sc) (FrameLevel.seq k :: levelsOf sc)) (n := k) hS_ad hcorr_ad hpeek_ad
       h_dispatch h_nd
       (fun _ _ _ hl hn he => TResumeFrames.seqOpen (fun sp_end ev' h => h_seq _ _ h) h_ind hl hn he)
-      (L4YAML.Proofs.StreamAccum.indicator_floor_dash_at_col hk hcorr_prep h_pre h_dispatch) h_next' hk
+      ⟨L4YAML.Proofs.StreamAccum.indicator_floor_dash_at_col hk hcorr_prep h_pre h_dispatch, (indentCeil_of_levels h_base' h_mono' h_lv (by first | rfl | simp [FrameLevel.width] | (simp [FrameLevel.width]; omega)))⟩ h_next' hk
     exact ⟨false, _, sp', _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun,
       (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono', lineStart_of_indicator h_pre h_c⟩
   · obtain ⟨sp', -, hcorr', hS', hP'⟩ := question_step
       (P := TResumeFrames (TDocStream sp_start sc) (FrameLevel.map k :: levelsOf sc)) (k := k) hS_ad hcorr_ad hpeek_ad
       h_dispatch h_nd (by split <;> exact h_noflow)
       (fun _ _ he => TResumeFrames.mapOpen (fun sp_end ev' h => h_map rfl _ _ h) h_ind he)
-      (L4YAML.Proofs.StreamAccum.indicator_floor_question_at_col hk hcorr_prep
-        (by split <;> exact h_noflow) h_pre h_dispatch) h_next' hk
+      ⟨L4YAML.Proofs.StreamAccum.indicator_floor_question_at_col hk hcorr_prep
+        (by split <;> exact h_noflow) h_pre h_dispatch, (indentCeil_of_levels h_base' h_mono' h_lv (by first | rfl | simp [FrameLevel.width] | (simp [FrameLevel.width]; omega)))⟩ h_next' hk
     exact ⟨false, _, sp', _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun,
       (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono', lineStart_of_indicator h_pre h_c⟩
 
@@ -5795,15 +5839,15 @@ lemma compactOpen_of_block {sp_start sp_block sp_scan sp_prep : SurfPos} {sc s_p
       (P := TResumeFrames (TDocStream sp_start sc) (FrameLevel.seq (n + 1 + m) :: levelsOf sc)) (n := n + 1 + m)
       hS_ad hcorr_ad hpeek_ad h_dispatch h_nd
       (fun _ _ _ hl hn he => TResumeFrames.compactSeqOpen h_close h_ind hl hn he)
-      (L4YAML.Proofs.StreamAccum.indicator_floor_dash_at_col hk hcorr_prep h_pre h_dispatch) h_next' hk
+      ⟨L4YAML.Proofs.StreamAccum.indicator_floor_dash_at_col hk hcorr_prep h_pre h_dispatch, (indentCeil_of_levels h_base' h_mono' h_lv (by first | rfl | simp [FrameLevel.width] | (simp [FrameLevel.width]; omega)))⟩ h_next' hk
     exact ⟨false, _, sp', _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun,
       (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono', lineStart_of_indicator h_pre h_c⟩
   · obtain ⟨sp', -, hcorr', hS', hP'⟩ := question_step
       (P := TResumeFrames (TDocStream sp_start sc) (FrameLevel.map (n + 1 + m) :: levelsOf sc)) (k := n + 1 + m)
       hS_ad hcorr_ad hpeek_ad h_dispatch h_nd (by split <;> exact h_noflow)
       (fun _ _ he => TResumeFrames.compactMapOpen h_close h_ind he)
-      (L4YAML.Proofs.StreamAccum.indicator_floor_question_at_col hk hcorr_prep
-        (by split <;> exact h_noflow) h_pre h_dispatch) h_next' hk
+      ⟨L4YAML.Proofs.StreamAccum.indicator_floor_question_at_col hk hcorr_prep
+        (by split <;> exact h_noflow) h_pre h_dispatch, (indentCeil_of_levels h_base' h_mono' h_lv (by first | rfl | simp [FrameLevel.width] | (simp [FrameLevel.width]; omega)))⟩ h_next' hk
     exact ⟨false, _, sp', _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun,
       (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono', lineStart_of_indicator h_pre h_c⟩
 
@@ -5950,8 +5994,8 @@ lemma compactColon_of_block {sp_start sp_block sp_scan sp_prep : SurfPos} {sc s_
   obtain ⟨sp', -, hcorr', hS', hP'⟩ := indicator_step_park hS_ad hcorr_ad hpeek_ad h_dispatch h_nd
     (by split <;> exact h_noflow) h_slots
     (TResumeFrames.compactColonEmptyRoute h_close h_ind
-      (L4YAML.Proofs.StreamAccum.indicator_floor_colon_at_col hk hcorr_prep
-        (by split <;> exact h_noflow) h_sk h_pre h_dispatch)) h_next'
+      ⟨L4YAML.Proofs.StreamAccum.indicator_floor_colon_at_col hk hcorr_prep
+        (by split <;> exact h_noflow) h_sk h_pre h_dispatch, (indentCeil_of_levels h_base' h_mono' h_lv (by first | rfl | simp [FrameLevel.width] | (simp [FrameLevel.width]; omega)))⟩) h_next'
   exact ⟨false, _, sp', _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun,
     (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono', lineStart_of_indicator h_pre h_c⟩
 
@@ -6387,15 +6431,15 @@ lemma stay_of_landing {sp_start sp_block sp_scan sp_mid sp_prep : SurfPos}
       (P := TResumeFrames (TDocStream sp_start sc) (FrameLevel.seq k :: ks)) (n := k) hS_ad hcorr_ad hpeek_ad
       h_dispatch h_nd
       (fun _ _ _ hl hn he => TResumeFrames.seqNext h_frames h_ind hl hn he)
-      (L4YAML.Proofs.StreamAccum.indicator_floor_dash_at_col hk hcorr_prep h_pre h_dispatch) h_next' hk
+      ⟨L4YAML.Proofs.StreamAccum.indicator_floor_dash_at_col hk hcorr_prep h_pre h_dispatch, (indentCeil_of_levels h_base' h_mono' h_lv (by first | rfl | simp [FrameLevel.width] | (simp [FrameLevel.width]; omega)))⟩ h_next' hk
     exact ⟨false, _, sp', _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun,
       (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono', lineStart_of_indicator h_pre h_c⟩
   · obtain ⟨sp', -, hcorr', hS', hP'⟩ := question_step
       (P := TResumeFrames (TDocStream sp_start sc) (FrameLevel.map k :: ks)) (k := k) hS_ad hcorr_ad hpeek_ad
       h_dispatch h_nd (by split <;> exact h_noflow)
       (fun _ _ he => TResumeFrames.mapNext h_frames h_ind (LaterColonOk.of_peek hcorr_prep h_pk (by decide)) he)
-      (L4YAML.Proofs.StreamAccum.indicator_floor_question_at_col hk hcorr_prep
-        (by split <;> exact h_noflow) h_pre h_dispatch) h_next' hk
+      ⟨L4YAML.Proofs.StreamAccum.indicator_floor_question_at_col hk hcorr_prep
+        (by split <;> exact h_noflow) h_pre h_dispatch, (indentCeil_of_levels h_base' h_mono' h_lv (by first | rfl | simp [FrameLevel.width] | (simp [FrameLevel.width]; omega)))⟩ h_next' hk
     exact ⟨false, _, sp', _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun,
       (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono', lineStart_of_indicator h_pre h_c⟩
 
@@ -6626,8 +6670,8 @@ lemma colonStay_of_landing {sp_start sp_block sp_scan sp_mid sp_prep : SurfPos}
     (P := TResumeFrames (TDocStream sp_start sc) (FrameLevel.map k :: ks)) (n := k) hS_ad hcorr_ad hpeek_ad
     h_dispatch h_nd h_slots
     (fun _ _ ev' hl hv => TResumeFrames.mapNext h_frames h_ind h_later (.emptyKeyNode k _ _ _ ev' hl hv))
-    (L4YAML.Proofs.StreamAccum.indicator_floor_colon_at_col_of_save hk hcorr_prep
-      (by split <;> exact h_noflow) h_pcol h_pre h_dispatch) h_next'
+    ⟨L4YAML.Proofs.StreamAccum.indicator_floor_colon_at_col_of_save hk hcorr_prep
+      (by split <;> exact h_noflow) h_pcol h_pre h_dispatch, (indentCeil_of_levels h_base' h_mono' h_lv (by first | rfl | simp [FrameLevel.width] | (simp [FrameLevel.width]; omega)))⟩ h_next'
   exact ⟨false, _, sp', _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun,
     (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono', lineStart_of_indicator h_pre h_c⟩
 
@@ -6820,8 +6864,8 @@ lemma colon_of_landing {sp_start sp_block sp_scan sp_mid sp_prep : SurfPos}
     h_dispatch h_nd h_slots
     (fun _ _ ev' hl hv => TResumeFrames.mapOpen (fun sp_end ev'' h => h_map _ _ (by
       rw [h_colk]; exact h)) h_ind (.emptyKeyNode k _ _ _ ev' hl hv))
-    (L4YAML.Proofs.StreamAccum.indicator_floor_colon_at_col_of_save hk hcorr_prep
-      (by split <;> exact h_noflow) h_pcol h_pre h_dispatch) h_next'
+    ⟨L4YAML.Proofs.StreamAccum.indicator_floor_colon_at_col_of_save hk hcorr_prep
+      (by split <;> exact h_noflow) h_pcol h_pre h_dispatch, (indentCeil_of_levels h_base' h_mono' h_lv (by first | rfl | simp [FrameLevel.width] | (simp [FrameLevel.width]; omega)))⟩ h_next'
   exact ⟨false, _, sp', _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun,
     (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono', lineStart_of_indicator h_pre h_c⟩
 
@@ -7248,7 +7292,7 @@ lemma keyColon_of_keyFramesOn {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     (fun _ _ ev' hl hv => by
       simpa [List.append_assoc] using (h_ent _ _ (.implicitKeyNode k _ _ _ _ ev_k ev' h_key hl hv)).imp
         (fun _ _ y hd => y (h_link _ hd)))
-    (L4YAML.Proofs.StreamAccum.implicit_key_floor h_poss h_kcol h_inh h_kline h_behind h_noflow h_pre h_dispatch)
+    ⟨L4YAML.Proofs.StreamAccum.implicit_key_floor h_poss h_kcol h_inh h_kline h_behind h_noflow h_pre h_dispatch, (indentCeil_of_levels h_base' h_mono' h_lv (by first | rfl | simp [FrameLevel.width] | (simp [FrameLevel.width]; omega)))⟩
     h_next'
   exact ⟨false, _, sp', _, _, _, hS', by rw [h_lv]; exact hP', hcorr', nofun,
     (fun hd => by rw [h_nd'] at hd; cases hd), h_base', h_mono', lineStart_of_indicator h_pre h_c⟩
@@ -10372,14 +10416,14 @@ lemma finish_of_frames0 {sp_start : SurfPos} {sc : ScannerState}
     | pendingContent _ _ sg _ _ h_closable h_run h_gate =>
       exact ⟨rfl, h_closable h_dn sp_f
         (L4YAML.Proofs.PreprocessProduction.SSLCommentsFrom_at_park hcorr h_run h_gate h_from h_okc)⟩
-    | pendingProps _ _ sn sq n _ eo ep h1 h2 h3 h4 h_next h6 h7 h8 h9 h10 h11 h12 =>
-      exact ⟨rfl, TPendingNode.close_with_ssl hS (.pendingProps _ _ sn sq n _ eo ep h1 h2 h3 h4 h_next h6 h7 h8 h9 h10 h11 h12) h_dn (h_sep h_next)⟩
-    | pendingBlock _ _ n _ _ h1 h2 h_next h4 h5 h6 h7 h8 =>
-      exact ⟨rfl, TPendingNode.close_with_ssl hS (.pendingBlock _ _ n _ _ h1 h2 h_next h4 h5 h6 h7 h8) h_dn (h_sep h_next)⟩
-    | pendingMapValue _ _ n _ _ h1 h2 h_next h4 h5 h6 h7 =>
-      exact ⟨rfl, TPendingNode.close_with_ssl hS (.pendingMapValue _ _ n _ _ h1 h2 h_next h4 h5 h6 h7) h_dn (h_sep h_next)⟩
-    | pendingKey _ _ n _ _ h1 h2 h_next h4 h5 h6 h7 =>
-      exact ⟨rfl, TPendingNode.close_with_ssl hS (.pendingKey _ _ n _ _ h1 h2 h_next h4 h5 h6 h7) h_dn (h_sep h_next)⟩
+    | pendingProps _ _ sn sq n _ eo ep h1 h2 h3 h4 h_next h6 h7 h8 h9 h10 h11 h12 h13 =>
+      exact ⟨rfl, TPendingNode.close_with_ssl hS (.pendingProps _ _ sn sq n _ eo ep h1 h2 h3 h4 h_next h6 h7 h8 h9 h10 h11 h12 h13) h_dn (h_sep h_next)⟩
+    | pendingBlock _ _ n _ _ h1 h2 h_next h4 h5 h6 h7 h8 h9 =>
+      exact ⟨rfl, TPendingNode.close_with_ssl hS (.pendingBlock _ _ n _ _ h1 h2 h_next h4 h5 h6 h7 h8 h9) h_dn (h_sep h_next)⟩
+    | pendingMapValue _ _ n _ _ h1 h2 h_next h4 h5 h6 h7 h8 =>
+      exact ⟨rfl, TPendingNode.close_with_ssl hS (.pendingMapValue _ _ n _ _ h1 h2 h_next h4 h5 h6 h7 h8) h_dn (h_sep h_next)⟩
+    | pendingKey _ _ n _ _ h1 h2 h_next h4 h5 h6 h7 h8 =>
+      exact ⟨rfl, TPendingNode.close_with_ssl hS (.pendingKey _ _ n _ _ h1 h2 h_next h4 h5 h6 h7 h8) h_dn (h_sep h_next)⟩
     | pendingBlockContent _ _ sg n _ _ h_closable _ h_run h_gate =>
       exact ⟨rfl, h_closable h_dn sp_f
         (L4YAML.Proofs.PreprocessProduction.SSLCommentsFrom_at_park hcorr h_run h_gate h_from h_okc)⟩

@@ -447,7 +447,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `mutual` blocks (`end…`, `t…_suffix`, `t…_cle`) that only their siblings call; the census does not count
 -- a sibling's call inside a `mutual` block as a reference.
 def expectedDeadCensus : String :=
-  "population=15332 thm=11145 def=2767 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6960 thm=5002 A-campaign=2117 A-orphan=111 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
+  "population=15380 thm=11181 def=2779 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7008 thm=5038 A-campaign=2158 A-orphan=111 C-api=1244 D-test-only=538 B-roster=3068 thm=2808 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
