@@ -274,7 +274,7 @@ def expectedDiscriminator : String := "withPark=3 covered=0 total=43"  -- item 6
     twenty-six item 238 counted, so the choice of repair moves items between
     *restated* and *reproved* without moving the total. -/
 -- 2026-11-15 (item 520): threadInT 17 → 18 — `accum_step_flow_pairK` is on the thread and inside item 238's set.
-def expectedInT : String := "threadInT=41 outsideT=0"  -- item 656: +3  -- item 654: +1, `FramesFlowGap.framesGap` calls `flowOpen_of_frames0` and `flowFrames_fold_step`  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`  -- item 561: 24 → 25 (`SDepth0.step`); item 558: 23 → 24 with the thread (`flow_open_step`)  -- 2026-10-24 (B3): thread 20 → 15, see above; 2026-11-13 (item 489): 15 → 16 with the thread (`accum_step_content_pairB` is in T); 2026-11-14 (item 490): 16 → 17 (`accum_step_content_pairK` is in T)  -- item 652: +2
+def expectedInT : String := "threadInT=43 outsideT=0"  -- item 656: +3  -- item 654: +1, `FramesFlowGap.framesGap` calls `flowOpen_of_frames0` and `flowFrames_fold_step`  -- item 566: +1, `flow_open_of_depth0` calls `flow_open_step`  -- item 561: 24 → 25 (`SDepth0.step`); item 558: 23 → 24 with the thread (`flow_open_step`)  -- 2026-10-24 (B3): thread 20 → 15, see above; 2026-11-13 (item 489): 15 → 16 with the thread (`accum_step_content_pairB` is in T); 2026-11-14 (item 490): 16 → 17 (`accum_step_content_pairK` is in T)  -- item 652: +2
 
 /-- The walk's reading of the park's users — the upper bracket on what the
     `retire` repair breaks. -/
