@@ -1276,6 +1276,43 @@ def BSeqEntryDet (n : Nat) (s : SurfPos) : Prop :=
 def BMapEntryDet (n : Nat) (s : SurfPos) : Prop :=
   s.col = n → BlockDet (TBlockMapEntry n) (EntryStop n) s
 
+/-- The second reading of an entry is the first, a `?` key alone in front of a `:` at column `n`,
+with that `:`'s value added. -/
+def EntryPair (n : Nat) (m₁ : SurfPos) (ev₁ : List Event) (m₂ : SurfPos) (ev₂ : List Event) : Prop :=
+  (skipSep m₁).col = n ∧ ∃ s₄ ev', GLit ':' (skipSep m₁) s₄ ∧ BlockExplicitValueAt s₄ ∧
+    TBlockIndented n .blockOut s₄ m₂ ev' ∧ ev₂ = ev₁ ++ ev'
+
+/-- One mapping entry under the node follow: two readings end together or are an `EntryPair`. -/
+def BMapEntryPairDet (n : Nat) (s : SurfPos) : Prop :=
+  s.col = n → ∀ {m₁ m₂ : SurfPos} {ev₁ ev₂ : List Event},
+    TBlockMapEntry n s m₁ ev₁ → TBlockMapEntry n s m₂ ev₂ →
+    NodeStop (n + 1) .blockOut (skipSep m₁) → NodeStop (n + 1) .blockOut (skipSep m₂) →
+    (skipSep m₁ = skipSep m₂ ∧ ev₁ = ev₂) ∨ EntryPair n m₁ ev₁ m₂ ev₂ ∨ EntryPair n m₂ ev₂ m₁ ev₁
+
+lemma entryPair_colonAt {n : Nat} {m₁ m₂ : SurfPos} {ev₁ ev₂ : List Event}
+    (h : EntryPair n m₁ ev₁ m₂ ev₂) : (skipSep m₁).col = n ∧ colonAt (skipSep m₁) = true := by
+  obtain ⟨hc, s₄, ev', hl, ⟨-, hb⟩, -, -⟩ := h
+  refine ⟨hc, ?_⟩
+  generalize skipSep m₁ = q at hl
+  cases hl with
+  | mk rest col =>
+    simp only [colonAt]
+    cases rest with
+    | nil => rfl
+    | cons c r =>
+      simp only [List.head?_cons, Option.all_some] at hb ⊢
+      simp only [isBlankBool, isWhiteSpaceBool, isSpaceBool, isTabBool, isLineBreakBool,
+        isLineFeedBool, isCarriageReturnBool, Bool.or_eq_true, beq_iff_eq] at hb ⊢
+      rcases hb with (h | h) | (h | h) <;> simp [h]
+
+/-- The paired statement gives item 802's: an entry's follow `EntryStop` excludes the pair. -/
+lemma bMapEntryDet_of_pair {n : Nat} {s : SurfPos} (h : BMapEntryPairDet n s) : BMapEntryDet n s := by
+  intro hs m₁ m₂ ev₁ ev₂ h₁ h₂ f₁ f₂
+  rcases h hs h₁ h₂ f₁.1 f₂.1 with h | h | h
+  · exact h
+  · exact (f₁.2 (entryPair_colonAt h)).elim
+  · exact (f₂.2 (entryPair_colonAt h)).elim
+
 def BCompactSeqDet (n : Nat) (s : SurfPos) : Prop :=
   s.col = n → BlockDet (TCompactSeq n) (BStopAt n) s
 
@@ -1287,8 +1324,128 @@ def BlockCtx (c : YamlContext) : Prop := c = .blockIn ∨ c = .blockOut
 /-- The ten statements at one start, for every indentation: the joint induction's invariant. -/
 def BlockAllDet (s : SurfPos) : Prop :=
   ∀ n, (∀ c, BlockCtx c → BNodeDet n c s ∧ BIndentedDet n c s) ∧ BSeqEntriesDet n s ∧
-    BMapEntriesDet n s ∧ BSeqEntryDet n s ∧ BMapEntryDet n s ∧ BCompactSeqDet n s ∧
+    BMapEntriesDet n s ∧ BSeqEntryDet n s ∧ BMapEntryPairDet n s ∧ BCompactSeqDet n s ∧
     BCompactMapDet n s
+
+/-! ## Where a block rule ends -/
+
+/-- Where a block rule ends: at a line's start, or at no `nb-char` (a break, the end). -/
+def EndShape (m : SurfPos) : Prop := m.col = 0 ∨ GNot SNbChar m
+
+lemma endShape_nil (col : Nat) : EndShape ⟨[], col⟩ := Or.inr fun _ h => by cases h
+
+lemma sbbreak_end {a m : SurfPos} (h : SBBreak a m) : EndShape m := by cases h <;> exact Or.inl rfl
+
+lemma sbcomment_end {a m : SurfPos} (h : SBComment a m) : EndShape m := by
+  cases h with
+  | «break» _ _ hb => exact sbbreak_end hb
+  | eof => exact endShape_nil _
+
+lemma slComments_end {a m : SurfPos} (h : GStar SLComment a m) (ha : EndShape a) : EndShape m := by
+  induction h with
+  | nil => exact ha
+  | cons _ _ _ h1 _ ih => cases h1 with | mk => exact ih (sbcomment_end ‹SBComment _ _›)
+
+lemma sslComments_end {a m : SurfPos} (h : SSLComments a m) : EndShape m := by
+  cases h with
+  | withComment _ _ _ h1 h2 =>
+    refine slComments_end h2 ?_
+    cases h1 with
+    | withSep => exact sbcomment_end ‹SBComment _ _›
+    | noSep => exact sbcomment_end ‹SBComment _ _›
+  | startOfLine _ _ h2 => exact slComments_end h2 (Or.inl rfl)
+
+lemma slEmpties_end {k : Nat} {c : YamlContext} {a m : SurfPos} (h : GStar (SLEmpty k c) a m)
+    (ha : EndShape a) : EndShape m := by
+  induction h with
+  | nil => exact ha
+  | cons _ _ _ h1 _ ih =>
+    refine ih ?_
+    cases h1 <;> exact sbbreak_end ‹SBAsLineFeed _ _›
+
+lemma literalContent_endShape {k : Nat} {s m : SurfPos} (h : SLLiteralContent k s m)
+    (hs : EndShape s) : EndShape m := by
+  cases h with
+  | mk =>
+    rename_i s₁ s₂ s₃ s₄ h1 h2 h3 h4 h5
+    have e1 : EndShape s₁ := by
+      cases h1 with
+      | none => exact hs
+      | some _ h => obtain ⟨x, hx⟩ := texts_last h; exact Or.inr (text_end hx).2
+    have e2 : EndShape s₂ := by
+      cases h2 with
+      | none => exact e1
+      | some _ h => exact sbbreak_end h
+    have e3 := slEmpties_end h3 e2
+    have e4 : EndShape s₄ := by
+      cases h4 with
+      | none => exact e3
+      | some _ h =>
+        cases h with
+        | mk => exact slComments_end ‹GStar SLComment _ _› (sbcomment_end ‹SBComment _ _›)
+    cases h5 with
+    | none => exact e4
+    | some _ h => exact Or.inr fun _ h' => by cases h'; simp_all
+
+lemma header_endShape {a m : SurfPos} (h : SCBBlockHeader a m) : EndShape m := by
+  cases h with
+  | mk =>
+    cases ‹SSBComment _ m› with
+    | withSep => exact sbcomment_end ‹SBComment _ _›
+    | noSep => exact sbcomment_end ‹SBComment _ _›
+
+lemma literal_endShape {n : Nat} {a m : SurfPos} (h : SCLLiteral n a m) : EndShape m := by
+  cases h with | mk => exact literalContent_endShape ‹_› (header_endShape ‹_›)
+
+lemma folded_endShape {n : Nat} {a m : SurfPos} (h : SCLFolded n a m) : EndShape m := by
+  cases h with | mk => exact literalContent_endShape ‹_› (header_endShape ‹_›)
+
+mutual
+lemma endNode {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} :
+    TBlockNode n c s m ev → EndShape m
+  | .blockLiteral _ _ _ _ _ _ _ _ _ _ h _ => literal_endShape h
+  | .blockFolded _ _ _ _ _ _ _ _ _ _ h _ => folded_endShape h
+  | .blockSeq _ _ _ _ _ _ _ _ _ _ _ h => endSeqEntries h
+  | .blockMap _ _ _ _ _ _ _ _ _ _ _ h => endMapEntries h
+  | .flowInBlock _ _ _ _ _ _ _ _ _ _ h => sslComments_end h
+  | .emptyNode _ _ _ _ h => sslComments_end h
+lemma endIndented {n : Nat} {c : YamlContext} {s m : SurfPos} {ev : List Event} :
+    TBlockIndented n c s m ev → EndShape m
+  | .compactSeq _ _ _ _ _ _ _ _ h => endCompactSeq h
+  | .compactMap _ _ _ _ _ _ _ _ h => endCompactMap h
+  | .node _ _ _ _ _ h => endNode h
+  | .empty _ _ _ _ h => sslComments_end h
+lemma endSeqEntries {n : Nat} {s m : SurfPos} {ev : List Event} :
+    TBlockSeqEntries n s m ev → EndShape m
+  | .single _ _ _ _ _ _ _ _ _ _ h => endIndented h
+  | .cons _ _ _ _ _ _ _ _ _ _ _ _ h => endSeqEntries h
+lemma endMapEntry {n : Nat} {s m : SurfPos} {ev : List Event} :
+    TBlockMapEntry n s m ev → EndShape m
+  | .explicit _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h => endIndented h
+  | .explicitEmpty _ _ _ _ _ _ _ h => endIndented h
+  | .implicitKeyNode _ _ _ _ _ _ _ _ _ h => endNode h
+  | .implicitKeyEmpty _ _ _ _ _ _ _ _ h => sslComments_end h
+  | .emptyKeyNode _ _ _ _ _ _ h => endNode h
+  | .emptyKeyEmpty _ _ _ _ _ h => sslComments_end h
+lemma endMapEntries {n : Nat} {s m : SurfPos} {ev : List Event} :
+    TBlockMapEntries n s m ev → EndShape m
+  | .single _ _ _ _ _ _ h => endMapEntry h
+  | .cons _ _ _ _ _ _ _ _ _ _ h => endMapEntries h
+lemma endCompactSeq {n : Nat} {s m : SurfPos} {ev : List Event} :
+    TCompactSeq n s m ev → EndShape m
+  | .mk _ _ _ _ _ _ _ _ _ h1 h2 => endCompactSeqTail (endIndented h1) h2
+lemma endCompactSeqTail {n : Nat} {s m : SurfPos} {ev : List Event} (hs : EndShape s) :
+    TCompactSeqTail n s m ev → EndShape m
+  | .nil _ _ => hs
+  | .cons _ _ _ _ _ _ _ _ _ _ _ h1 h2 => endCompactSeqTail (endIndented h1) h2
+lemma endCompactMap {n : Nat} {s m : SurfPos} {ev : List Event} :
+    TCompactMap n s m ev → EndShape m
+  | .mk _ _ _ _ _ _ h1 h2 => endCompactMapTail (endMapEntry h1) h2
+lemma endCompactMapTail {n : Nat} {s m : SurfPos} {ev : List Event} (hs : EndShape s) :
+    TCompactMapTail n s m ev → EndShape m
+  | .nil _ _ => hs
+  | .cons _ _ _ _ _ _ _ _ _ h1 h2 => endCompactMapTail (endMapEntry h1) h2
+end
 
 end
 
