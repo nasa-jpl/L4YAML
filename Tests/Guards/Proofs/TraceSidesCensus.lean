@@ -17,7 +17,7 @@ the sides off the structure's fields, checks each payer's type by `isDefEq` and 
 The list is closed but not final.  A side is split by a fact of its own step in the item that pays
 the first part (item 803: `closeKey` by the open's landing; items 810, 812: `flowOpen` by the
 token behind it; items 814, 816: `content` and `indicator` likewise; item 818: `colon` by that
-token and the `:`'s line), so `sides` grows; the split is proved
+token and the `:`'s line; item 819: `colonRest` by `ColonOwed`'s sides on the key's state), so `sides` grows; the split is proved
 inside `framesColonGap_of_sides`, which stays the closing lemma.
 -/
 

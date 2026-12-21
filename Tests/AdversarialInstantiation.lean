@@ -39372,6 +39372,11 @@ def openKinds (r : String) : List (Bool × Bool × Bool) := Id.run do
       s := t
     | _ => fuel := 0
   return out
+-- item 819: the key's state stands on its side of the key's column at the key's `:`: right of the top
+-- level for the key that opens a mapping (`a: b`, `- a: b`, `a:⏎  b: c`), at it for a later entry's
+-- (`a: b⏎c: d`, `a:⏎- b⏎c: d`, `- a: b⏎  c: d`)
+#guard ["a: b", "- a: b", "a:\n  b: c", "? a: b", "a: b\nc: d", "a:\n- b\nc: d", "- a: b\n  c: d", "\"a\": b",
+  "[a]: b", "&x a: b", "a:\n  b: c\n  d: e\nf: g"].all fun r => P737.parses r && P287.clearB r
 -- item 818: behind a node's last token a `:` with no key before it on its line stands at a mapping
 -- entry's column: elsewhere §9.2's check or §8.2.1's refuses it
 #guard [("a\n: b", "invalidBareDocument"), ("a # c\n: b", "invalidBareDocument"), ("- a\n: b", "trailingContent"),

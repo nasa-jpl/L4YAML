@@ -482,8 +482,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `sideIndicatorNode` (StreamBridge): population +9 (thm +8, def +1), unreached +9, A-campaign +9; the roster stands.
 -- 2026-12-21 (item 818): `topLanding_of_nodeLast`, `SideColonNodeBreak` / `SideColonRest` for `SideColon`,
 -- `sideColonNodeBreak` (StreamBridge) and its payer: population +4 (thm +3, def +1), unreached +4, A-campaign +4.
+-- 2026-12-21 (item 819): `ColonKeySide`, `ColonOwedRest`, `ColonOwed.split`, `ColonKeySide.owed`, `ColonOwedRest.owed`,
+-- `currentIndent_of_levels`, `colon_keyCol`, `SideColonKeySide`, `sideColonKeySide` (StreamBridge) and its payer:
+-- population +10 (thm +7, def +3), unreached +10, A-campaign +10.
 def expectedDeadCensus : String :=
-  "population=15877 thm=11614 def=2828 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7502 thm=5468 A-campaign=2557 A-orphan=138 C-api=1244 D-test-only=639 B-roster=3062 thm=2802 cluster-roots=1442"
+  "population=15887 thm=11621 def=2831 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7512 thm=5475 A-campaign=2567 A-orphan=138 C-api=1244 D-test-only=639 B-roster=3062 thm=2802 cluster-roots=1442"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
