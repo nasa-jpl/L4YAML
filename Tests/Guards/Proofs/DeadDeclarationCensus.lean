@@ -433,10 +433,25 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- (thm +8, def +1), unreached +9, A-campaign +9; A-orphan unchanged.
 -- 2026-12-20 (item 801): `flowNode_det_block`, `key_flowNode`, `PropStop`, `KRel` and their lemmas (UniqueBlock):
 -- population +44 (thm +40, def +1), unreached +44, A-campaign +44; A-orphan unchanged.
+-- 2026-12-20 (item 800): `BlockScalarStopAt`, `BlockScalarEnd` (Leaves) and the module `BlockScalarStop`: population +14
+-- (thm +10, def +4), unreached +14, A-campaign +14; A-orphan unchanged.
 -- 2026-12-20 (item 802): the block rules' statements in UniqueBlock (17 defs, 3 `Decidable` instances):
 -- population, def, unreached, A-campaign +20 each; A-orphan unchanged.
+-- 2026-12-20 (item 803): `KeyOpenPathOn` and its lemmas, `flow_step_ivl`, `open_step_ivl`, the `…_ivl` field lemmas,
+-- `ValueLineOpen`, `SideCloseKeyValue` / `SideCloseKeyRest` for `SideCloseKey`, `sideCloseKeyValue` (StreamBridge):
+-- population +24 (thm +19, def +2), unreached +24, A-campaign +24; A-orphan unchanged.
+-- 2026-12-20 (item 804): the flow node's end in front of a key's `:` in UniqueBlock (19 lemmas net, 2 defs):
+-- population, unreached, A-campaign +21 each; A-orphan unchanged.
+-- 2026-12-20 (item 806): `flowKeyOpen_of_props`, `flowKeyOn_of_propKey`, `ScanReach` and the scan's order
+-- (`ScanPrefix.reach`, `.pred_unique`, `.seed_no_pred`), `PropOpenOwed`, `KeyOpenResidue`, `PropStepClear`,
+-- `KeyOpenOwed`, `keyOpenOwed_of_residue` (StreamBridge): population +15 (thm +8, def +4), unreached +15,
+-- A-campaign +15; A-orphan unchanged.
+-- 2026-12-20 (item 807): the joint block induction in UniqueBlock (`blockAllDet` and its step lemmas):
+-- population, unreached, A-campaign +193 each (thm +164, def +29).  A-orphan 88 → 111: 23 members of three
+-- `mutual` blocks (`end…`, `t…_suffix`, `t…_cle`) that only their siblings call; the census does not count
+-- a sibling's call inside a `mutual` block as a reference.
 def expectedDeadCensus : String :=
-  "population=15084 thm=10937 def=2730 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6712 thm=4794 A-campaign=1869 A-orphan=88 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
+  "population=15351 thm=11157 def=2771 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=6979 thm=5014 A-campaign=2136 A-orphan=111 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
