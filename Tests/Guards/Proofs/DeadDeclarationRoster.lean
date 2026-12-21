@@ -2019,7 +2019,6 @@ L4YAML.Proofs.EmitterScannability.recmappair_window thm
 L4YAML.Proofs.RoundTripComposition.roundtrip_plain_hello thm
 L4YAML.Proofs.DocumentProduction.doc_end_comments_give_suffix thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanLoopIx_checkDanglingNode_ok_of_no_run thm
-L4YAML.Proofs.Acceptance.GStar_SSWhite_col thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.SimpleKeyValidIx_mono thm
 L4YAML.Proofs.FlowIndexLift.SFlowContent_at thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanFilteredIx_of_chain_eq thm
@@ -2367,7 +2366,6 @@ L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.advanceN_flowLevel thm
 L4YAML.Proofs.DumpRoundTrip.isPlainSafe_colon_space thm
 L4YAML.Proofs.Indexed.Grammable.parseStreamIx_output_aliases_resolve thm
 L4YAML.Scanner.Indexed.collectPlainScalarLoopIx_linebreak_block_some_hash thm
-L4YAML.Proofs.PendingKeysStable.dispatchFlowIndicators_preserves_pendingKeys thm
 L4YAML.Proofs.RoundTrip.emit_scalar_starts_quote thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanNextTokenIx_preprocess_preserves_simpleKeyStack thm
 L4YAML.Proofs.ParserCompleteness.stripAnnotationsList_idempotent thm
