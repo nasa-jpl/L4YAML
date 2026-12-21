@@ -238,6 +238,7 @@ example {sc s_prep s_walk : ScannerState} {c : Char}
     is two premises since item 145 — the landing did not dedent, and it rests on
     no open level. -/
 example {sc s_prep : ScannerState} {c : Char}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_noflow : s_prep.inFlow = false)
@@ -245,7 +246,7 @@ example {sc s_prep : ScannerState} {c : Char}
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
     (h_open : (s_prep.indents.any fun e => e.column == (s_prep.col : Int)) = false)
     (h_tail : CompletedTail sc) : False :=
-  bareDocument_refutes_landing h_bare h_pre h_noflow h_ska h_base h_open h_tail
+  bareDocument_refutes_landing (h_nb := h_nb) h_bare h_pre h_noflow h_ska h_base h_open h_tail
 
 /-! ## §5  The fallback, guarded and unguarded
 
@@ -263,6 +264,7 @@ example {sp_start sp_anchor : SurfPos} (h : SLYamlStream sp_start sp_anchor)
     The park's arm is `Or.inl` for the two content parks and `Or.inr` for the
     parks whose tail is not a node body. -/
 example {sc s_prep : ScannerState} {c : Char} {sp_start sp_anchor : SurfPos}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (h_stream : SLYamlStream sp_start sp_anchor)
     (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
@@ -272,11 +274,12 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_anchor : SurfPos}
     (h_tail : CompletedTail sc ∨ True)
     (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_anchor e) :
     ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → DocStream dF sp_start sp_m :=
-  (bareNodeRoute_or_refused h_stream h_bare h_pre h_noflow h_ska h_base h_tail h_free)
+  (bareNodeRoute_or_refused (h_nb := h_nb) h_stream h_bare h_pre h_noflow h_ska h_base h_tail h_free)
 
 /-- A park with no `CompletedTail` still gets the route: the guard is a NARROWING,
     not a deletion. -/
 example {sc s_prep : ScannerState} {c : Char} {sp_start sp_anchor : SurfPos}
+    (h_nb : ¬ (s_prep.col = 0 ∧ L4YAML.Scanner.atDocumentBoundary s_prep = true))
     (h_stream : SLYamlStream sp_start sp_anchor)
     (h_bare : scanNextToken_checkBareDocument s_prep = .ok ())
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
@@ -285,7 +288,7 @@ example {sc s_prep : ScannerState} {c : Char} {sp_start sp_anchor : SurfPos}
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
     (h_free : ∀ e, dF e → L4YAML.Surface.SForbiddenFree sp_anchor e) :
     ∀ sp_m, SBlockNode 0 .blockIn sp_anchor sp_m → DocStream dF sp_start sp_m :=
-  (bareNodeRoute_or_refused h_stream h_bare h_pre h_noflow h_ska h_base (Or.inr trivial) h_free)
+  (bareNodeRoute_or_refused (h_nb := h_nb) h_stream h_bare h_pre h_noflow h_ska h_base (Or.inr trivial) h_free)
 
 /-! ## §6  What remains
 

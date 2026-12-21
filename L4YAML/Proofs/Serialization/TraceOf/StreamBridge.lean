@@ -387,6 +387,20 @@ lemma sepHead_not_forbidden {a : SurfPos} (h : SepHead a) : ¬ SCForbidden ⟨a.
   | directivesEnd rest _ => rw [hq] at h; simp at h
   | documentEnd rest _ => rw [hq] at h; simp at h
 
+/-- A cursor at neither `-` nor `.` is at no document marker. -/
+lemma not_boundary_of_peek {s : ScannerState} {c : Char} (h_pk : s.peek? = some c)
+    (h1 : c ≠ '-') (h2 : c ≠ '.') : atDocumentBoundary s = false := by
+  cases hb : atDocumentBoundary s with
+  | false => rfl
+  | true =>
+    exfalso
+    have h0 : s.peekAt? 0 = s.peek? := rfl
+    unfold atDocumentBoundary atDocumentStart atDocumentEnd at hb
+    simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at hb
+    rcases hb with ⟨⟨⟨⟨-, ha⟩, -⟩, -⟩, -⟩ | ⟨⟨⟨⟨-, ha⟩, -⟩, -⟩, -⟩ <;>
+      · rw [h0, h_pk] at ha
+        first | exact h1 (Option.some.inj ha) | exact h2 (Option.some.inj ha)
+
 /-- A cursor at a bracket is at no document marker. -/
 lemma not_boundary_of_bracket {s : ScannerState} {c : Char} (h_pk : s.peek? = some c)
     (hc : c = '[' ∨ c = '{') : atDocumentBoundary s = false := by
@@ -3597,6 +3611,7 @@ lemma props_step_props {P : SurfPos → List Event → Prop} {n : Nat}
     (h_corr : ScannerSurfCorr sc sp_scan)
     (hcorr_prep : ScannerSurfCorr s_prep sp_prep)
     (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (arm : ContentArm s_ad s' c sp_prep sp_a)
     (h_depth : s_ad.flowLevel = 0)
     (h_dispatch : scanNextToken_dispatchContent s_ad c = .ok s')
@@ -3606,7 +3621,7 @@ lemma props_step_props {P : SurfPos → List Event → Prop} {n : Nat}
       (s_prep.col : Int) ≤ s_prep.currentIndent ∨ PropUnderRun sc s_prep := by
   by_cases h_ind : s_prep.indents = sc.indents
   case neg =>
-    exact .inr (.inl ((L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_preprocess).resolve_left h_ind))
+    exact .inr (.inl ((L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := h_nb) h_preprocess).resolve_left h_ind))
   have h_nic : s_ad.needIndentCheck = false := by
     have h_nf : s_prep.inFlow = false := by
       have : s_prep.flowLevel = 0 := by rw [h_ad] at h_depth; split at h_depth <;> exact h_depth
@@ -3783,7 +3798,7 @@ lemma content_of_park {P : SurfPos → List Event → Prop} {sp_start sp_blockT 
           (∃ sp_a ev', TSLYamlStream sp_start s' sp_blockT ev_c ev' [] ∧
             TPendingNodeF P sp_start s' false sp_blockT sp_a ev_c ev' [] ∧ ScannerSurfCorr s' sp_a) ∨
             ContentResidue sp_start sc s_prep c := fun h_one =>
-        (props_step_props hS_ad h_sep h_one h_route h_ad h_floor h_ceil h_next h_pl h_corr hcorr_prep h_pre arm
+        (props_step_props (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0 hnb) hS_ad h_sep h_one h_route h_ad h_floor h_ceil h_next h_pl h_corr hcorr_prep h_pre arm
           h_depth h_dispatch h_top h_tab).elim (fun h => .inl (fin (ev_o ++ ev_p ++ ·) h))
           (fun h => .inr (.inr (.inr ⟨hc3, h_pl, .inr (.inr (.inr (.inr h)))⟩)))
       rcases h_shape with ⟨ha, hal⟩ | ⟨ht, htl⟩ | hf
@@ -4417,7 +4432,7 @@ lemma levelsOf_content_of_right {sc s_prep s' : ScannerState} {c : Char}
     (h_c : ContentStep s_prep s' c) (h_right : s_prep.currentIndent < (s_prep.col : Int)) :
     levelsOf s' = levelsOf sc := by
   have h1 : s_prep.indents = sc.indents := by
-    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0 h_c.not_boundary) h_pre with h | h
     · exact h
     · omega
   have h2 := L4YAML.Proofs.IndentStackBase.dispatchContent_preserves_indents h_c.2.2
@@ -5170,7 +5185,7 @@ lemma directive_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState}
     have h_mono' := L4YAML.Proofs.IndentStackMono.preprocess_mono h_pre h_mono
     have h_ind := L4YAML.Proofs.IndentStackBase.scanDirective_preserves_indents hok
     have h_lvp : levelsOf s_prep = [] := by
-      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (fun _ => not_boundary_of_peek (preprocess_some_peek h_pre) (by decide) (by decide))) h_pre with h | h
       · have := levelsOf_eq_nil_iff.mp (h_lv hA)
         exact levelsOf_eq_nil_iff.mpr (by rw [h]; exact this)
       · refine levelsOf_nil_of_top h_base' h_mono' (.inr ?_)
@@ -5263,7 +5278,7 @@ lemma levelsOf_open_of_right {sc s_prep s' : ScannerState} {c : Char}
     (h_right : s_prep.currentIndent < (s_prep.col : Int)) :
     levelsOf s' = ⟨s_prep.col, c == '-'⟩ :: levelsOf sc := by
   have h1 : s_prep.indents = sc.indents := by
-    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (h_c.not_boundary h_pre)) h_pre with h | h
     · exact h
     · omega
   have h_lvp : levelsOf s_prep = levelsOf sc :=
@@ -5640,7 +5655,7 @@ lemma nestedOpen_of_park {sp_start sp_block sp_scan : SurfPos}
   obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [preprocess_some_peek h_pre]; simp)
   rcases h_disj with ⟨h_ssl, h_col', -⟩ | ⟨rfl, h_col, -⟩
   · have h1 : s_prep.indents = sc.indents := by
-      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (h_c.not_boundary h_pre)) h_pre with h | h
       · exact h
       · omega
     have hk : m ≤ s_prep.col := by
@@ -5733,7 +5748,7 @@ lemma rootOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c 
       have h := congrArg List.length (levelsOf_eq_nil_iff.mp h_lv0)
       simp at h; omega
     have h_ci : s_prep.currentIndent = -1 := by
-      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (h_c.not_boundary h_pre)) h_pre with h | h
       · exact (L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base).currentIndent_of_size_le_one (by rw [h]; exact h_sz)
       · unfold ScannerState.currentIndent at h ⊢
         cases hb : s_prep.indents.back? with
@@ -5926,7 +5941,7 @@ lemma levelsOf_open_colon_of_right {sc s_prep s' : ScannerState}
     (h_walk : ColonWalk s_prep s') :
     levelsOf s' = FrameLevel.map s_prep.col :: levelsOf sc := by
   have h1 : s_prep.indents = sc.indents := by
-    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (h_c.not_boundary h_pre)) h_pre with h | h
     · exact h
     · omega
   obtain ⟨-, h_dispatch⟩ := h_c
@@ -6990,7 +7005,7 @@ lemma colonOpen_of_park {sp_start sp_block sp_scan : SurfPos}
   obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [preprocess_some_peek h_pre]; simp)
   rcases h_disj with ⟨h_ssl, h_col', h_save⟩ | ⟨rfl, h_col, -⟩
   · have h1 : s_prep.indents = sc.indents := by
-      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (h_c.not_boundary h_pre)) h_pre with h | h
       · exact h
       · omega
     have hk : m ≤ s_prep.col := by
@@ -7159,7 +7174,7 @@ lemma keyFrames0_of_right {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c 
   rw [h_lv] at hl
   have hw := levelsOf_head_width h_base h_mono hl
   have h_ind : s_prep.indents = sc.indents := by
-    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0 h_c.not_boundary) h_pre with h | h
     · exact h
     · omega
   have := L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq h_ind
@@ -7197,7 +7212,7 @@ lemma levelsOf_shut_keyColon {sc s_prep s' : ScannerState} {k : Nat} {ks : List 
       levelsOf sc = FrameLevel.seq k :: FrameLevel.map k :: ks) :
     levelsOf s' = FrameLevel.map k :: ks := by
   have h1 : s_prep.indents = sc.indents := by
-    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (h_c.not_boundary h_pre)) h_pre with h | h
     · exact h
     · omega
   obtain ⟨-, h_dispatch⟩ := h_c
@@ -7234,7 +7249,7 @@ lemma levelsOf_open_keyColon {sc s_prep s' : ScannerState}
     (h_walk : ColonWalk s_prep s') :
     levelsOf s' = FrameLevel.map s_prep.simpleKey.pos.col :: levelsOf sc := by
   have h1 : s_prep.indents = sc.indents := by
-    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+    rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (h_c.not_boundary h_pre)) h_pre with h | h
     · exact h
     · omega
   obtain ⟨-, h_dispatch⟩ := h_c
@@ -8968,6 +8983,7 @@ in the indentation or the scalar on the `...` line. -/
 lemma keyEntry_of_root {sp_start : SurfPos} {sc s_prep : ScannerState} {c : Char}
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0) (h_dir : sc.allowDirectives = true)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_dp : sc.directivesPresent = false)
     (hnb : s_prep.col = 0 → atDocumentBoundary s_prep = false) :
     (KeyEntry sp_start sc s_prep (levelsOf sc) ∧ s_prep.currentIndent < (s_prep.col : Int)) ∨ KeyWhiteRun sc s_prep := by
@@ -8986,7 +9002,7 @@ lemma keyEntry_of_root {sp_start : SurfPos} {sc s_prep : ScannerState} {c : Char
       have h := congrArg List.length (levelsOf_eq_nil_iff.mp h_lv0)
       simp at h; omega
     have h_ci : s_prep.currentIndent = -1 := by
-      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := h_nb) h_pre with h | h
       · exact (L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base).currentIndent_of_size_le_one (by rw [h]; exact h_sz)
       · unfold ScannerState.currentIndent at h ⊢
         cases hb : s_prep.indents.back? with
@@ -9064,7 +9080,7 @@ lemma keyContent_of_root {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c :
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, h_base, h_mono, -⟩ := id hT
   have h_dp : sc.directivesPresent = false := by
     rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ h_pre]; exact h_c.1
-  refine (keyEntry_of_root hT h0 h_dir h_pre h_dp h_c.not_boundary).imp_left fun ⟨hE, h_right⟩ => ?_
+  refine (keyEntry_of_root (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0 h_c.not_boundary) hT h0 h_dir h_pre h_dp h_c.not_boundary).imp_left fun ⟨hE, h_right⟩ => ?_
   have hX := keyContentOn_of_keyEntry hE h0 h_base h_mono h_pre h_c h_plain h_line h_back
   exact keyFrames0_of_right h_base h_mono h_pre h_c h_right hX.1 hX.2
 
@@ -9077,6 +9093,7 @@ lemma keyEntry_of_park {sp_start sp_block sp_scan : SurfPos}
     (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
     (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (hnb : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_right : s_prep.currentIndent < (s_prep.col : Int))
     (park : TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan c ev_c m ev)
@@ -9099,7 +9116,7 @@ lemma keyEntry_of_park {sp_start sp_block sp_scan : SurfPos}
     obtain ⟨h_poss, h_pcol, h_al, -⟩ := h_save hz h_noflow
     rcases L4YAML.Proofs.StreamAccum.gstar_white_sIndent_or_tab h_ws with ⟨k, h_ind⟩ | h_tab
     · have h1 : s_prep.indents = sc.indents := by
-        rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+        rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := h_nb) h_pre with h | h
         · exact h
         · omega
       have hk : m ≤ k := by
@@ -9124,6 +9141,7 @@ lemma keyEntry_of_compact {sp_start sp_block sp_scan : SurfPos}
     (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
     (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (hnb : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_right : s_prep.currentIndent < (s_prep.col : Int))
     (h_close : ∀ sp_mid ev_n, TBlockIndented n ctx sp_scan sp_mid ev_n →
@@ -9145,7 +9163,7 @@ lemma keyEntry_of_compact {sp_start sp_block sp_scan : SurfPos}
   obtain rfl := ScannerSurfCorr_unique hcorr_prep h_corr_p
   obtain rfl : sp_prep = sp_ws := h_pk'.resolve_right (by rw [preprocess_some_peek h_pre]; simp)
   rcases h_disj with ⟨h_ssl, -, -⟩ | ⟨rfl, -, -⟩
-  · rcases keyEntry_of_park hS h_corr h0 h_pre hnb h_right park h_floor h_next with h | h | h
+  · rcases keyEntry_of_park (h_nb := h_nb) hS h_corr h0 h_pre hnb h_right park h_floor h_next with h | h | h
     · exact .inl h
     · exact .inr (.inl h)
     · rcases line_lt_of_crossed h_corr hcorr_prep h_in (preprocess_some_peek h_pre) h_ssl h_ws with hl | hz
@@ -9322,12 +9340,13 @@ landing at or left of the top level. -/
 lemma keyEntry_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c : Char}
     (hT : TFrames0 sp_start sc) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (hnb : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_dp : sc.directivesPresent = false) (h_star : c ≠ '*') :
     (KeyEntry sp_start sc s_prep (levelsOf sc) ∧ s_prep.currentIndent < (s_prep.col : Int)) ∨
       KeyResidue sp_start sc s_prep ∨ (s_prep.col : Int) ≤ s_prep.currentIndent := by
   by_cases h_dir : sc.allowDirectives = true
-  · exact (keyEntry_of_root hT h0 h_dir h_pre h_dp hnb).elim .inl
+  · exact (keyEntry_of_root (h_nb := h_nb) hT h0 h_dir h_pre h_dp hnb).elim .inl
       (fun hr => .inr (.inl (.inr (.inr (.inl ⟨hr, fun h => by rw [h_dir] at h; cases h⟩)))))
   by_cases h_left : (s_prep.col : Int) ≤ s_prep.currentIndent
   · exact .inr (.inr h_left)
@@ -9341,7 +9360,7 @@ lemma keyEntry_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c : C
       (KeyEntry sp_start sc s_prep (levelsOf sc) ∧ s_prep.currentIndent < (s_prep.col : Int)) ∨
         KeyResidue sp_start sc s_prep ∨ (s_prep.col : Int) ≤ s_prep.currentIndent :=
     fun park h_floor h_next hS' h_ent =>
-      (keyEntry_of_park hS' h_corr h0 h_pre hnb h_right park h_floor h_next).elim
+      (keyEntry_of_park (h_nb := h_nb) hS' h_corr h0 h_pre hnb h_right park h_floor h_next).elim
         (fun hE => .inl ⟨hE, h_right⟩)
         (fun h => h.elim (fun hz => .inr (.inl (.inr (.inl ⟨_, h_corr, hz, h_nd⟩))))
           (fun hr => .inr (.inl (.inr (.inr (.inl ⟨hr, fun _ he => absurd he h_ent⟩))))))
@@ -9355,7 +9374,7 @@ lemma keyEntry_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c : C
       (KeyEntry sp_start sc s_prep (levelsOf sc) ∧ s_prep.currentIndent < (s_prep.col : Int)) ∨
         KeyResidue sp_start sc s_prep ∨ (s_prep.col : Int) ≤ s_prep.currentIndent :=
     fun h_close h_col h_sk park h_floor h_next hS' =>
-      (keyEntry_of_compact hS' h_corr h0 h_pre hnb h_right h_close h_col h_sk park h_floor h_next).elim
+      (keyEntry_of_compact (h_nb := h_nb) hS' h_corr h0 h_pre hnb h_right h_close h_col h_sk park h_floor h_next).elim
         (fun hE => .inl ⟨hE, h_right⟩)
         (fun h => h.elim (fun hz => .inr (.inl (.inr (.inl ⟨_, h_corr, hz, h_nd⟩))))
           (fun hr => .inr (.inl (.inr (.inr (.inl ⟨hr.1, fun _ _ _ => hr.2⟩))))))
@@ -9399,13 +9418,36 @@ lemma keyContent_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {
   · obtain ⟨-, -, -, -, -, -, -, -, -, -, -, h_base, h_mono, -⟩ := id hT
     have h_dp : sc.directivesPresent = false := by
       rw [← L4YAML.Proofs.ScannerDirectivesPresent.preprocess_preserves_directivesPresent _ _ _ h_pre]; exact h_c.1
-    rcases keyEntry_of_frames0 hT h0 h_pre h_c.not_boundary h_dp h_plain.1 with ⟨hE, h_right⟩ | hr | hl
+    rcases keyEntry_of_frames0 (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0 h_c.not_boundary) hT h0 h_pre h_c.not_boundary h_dp h_plain.1 with ⟨hE, h_right⟩ | hr | hl
     · have hX := keyContentOn_of_keyEntry hE h0 h_base h_mono h_pre h_c h_plain h_line h_back
       exact .inl ⟨hF, keyFrames0_of_right h_base h_mono h_pre h_c h_right hX.1 hX.2⟩
     · exact .inr (.inr (.inl hr))
     · exact .inr (.inr (.inr hl))
   · exact .inr (.inl hr)
   · exact .inr (.inr (.inr hl))
+
+/-- A step that opens a flow collection at depth 0 fell through the structural dispatch: its
+landing is no document marker. -/
+lemma flow_open_not_boundary {sc s_prep s' : ScannerState} {c : Char}
+    (h_ok : scanNextToken sc = .ok (some s')) (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) :
+    ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true) := by
+  have hfl := preprocess_preserves_flowLevel sc s_prep c h_pre
+  unfold scanNextToken at h_ok
+  rw [h_pre] at h_ok
+  simp only [bind, Except.bind, pure, Except.pure] at h_ok
+  split at h_ok
+  · simp at h_ok
+  split at h_ok
+  · simp at h_ok
+  generalize h_str_eq : scanNextToken_dispatchStructural s_prep c = str_res at h_ok
+  split at h_ok
+  · simp at h_ok
+  · split at h_ok
+    · have h := Except.ok.inj h_ok; injection h with h; subst h
+      have := ScannerCorrectness.dispatchStructural_preserves_flowLevel _ _ _ h_str_eq
+      omega
+    · exact L4YAML.Proofs.StreamAccum.dispatchStructural_none_boundary h_str_eq
 
 /-- **The flow key's open off the frames' depth-0 state** (item 642, the flow twin of
 `keyContent_of_frames0`): a base `[` / `{` right of the top level freezes its entry's route over the
@@ -9417,6 +9459,7 @@ lemma flowKeyOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} 
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) :
     FlowKeyInv sp_start s_prep s_prep.col (levelsOf sc) s' ∨ sc.directivesPresent = true ∨
       KeyResidue sp_start sc s_prep ∨ (s_prep.col : Int) ≤ s_prep.currentIndent := by
+  have h_nb := flow_open_not_boundary h_ok h0 h1 h_pre
   by_cases h_dp : sc.directivesPresent = true
   · exact .inr (.inl h_dp)
   have h_dp : sc.directivesPresent = false := by simpa using h_dp
@@ -9427,7 +9470,7 @@ lemma flowKeyOpen_of_frames0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} 
   have hp : p = [] := by cases hP <;> rfl
   subst hp
   by_cases h_c : c = '[' ∨ c = '{'
-  · rcases keyEntry_of_frames0 hT h0 h_pre (fun _ => not_boundary_of_bracket (preprocess_some_peek h_pre) h_c) h_dp (by rcases h_c with rfl | rfl <;> decide) with ⟨hE, -⟩ | hr | hl
+  · rcases keyEntry_of_frames0 (h_nb := h_nb) hT h0 h_pre (fun _ => not_boundary_of_bracket (preprocess_some_peek h_pre) h_c) h_dp (by rcases h_c with rfl | rfl <;> decide) with ⟨hE, -⟩ | hr | hl
     · exact (flowKeyOpen_of_keyEntry hS hSD hB h_ok h0 h1 h_pre fun _ => hE).elim .inl (fun h => .inr (.inl h))
     · exact .inr (.inr (.inl hr))
     · exact .inr (.inr (.inr hl))
@@ -11114,6 +11157,7 @@ lemma flowKeyOn_open {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Cha
     (h0 : sc.flowLevel = 0) (h1 : 1 ≤ s'.flowLevel)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) :
     FlowKeyOn sp_start s' ∨ sc.directivesPresent = true ∨ FlowKeyResidue sp_start sc s_prep := by
+  have h_nb := flow_open_not_boundary h_ok h0 h1 h_pre
   by_cases hP : PropKey sp_start sc → PropOpenOwed sc s_prep
   rotate_left
   · obtain ⟨hK, hno⟩ := Classical.not_imp.mp hP
@@ -11138,7 +11182,7 @@ lemma flowKeyOn_open {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Cha
   · exact .inr (.inr (.inr ⟨h_top, h_seq, .inr h_left⟩))
   rcases flowKeyOpen_of_frames0 hT hSD hB h_ok h0 h1 h_pre with h | h | h | h
   · have h_ind : s_prep.indents = sc.indents := by
-      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+      rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := h_nb) h_pre with h | h
       · exact h
       · omega
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, h_base, h_mono, -⟩ := id hT
@@ -11515,9 +11559,10 @@ every input: the preprocess that lands right of the top level popped nothing
 (`preprocess_indents_or_underIndent`), and the floor is one past the top level. -/
 lemma floor_of_right {sc s_prep : ScannerState} {c : Char}
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_right : s_prep.currentIndent < (s_prep.col : Int)) :
     L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ s_prep.col := by
-  rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent h_pre with h | h
+  rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := h_nb) h_pre with h | h
   · have := L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq h
     unfold L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf
     omega
@@ -11575,6 +11620,7 @@ level's column; elsewhere, where its park is behind no finished node and off a c
 its landing is right of the top level and at or right of the park's floor. -/
 lemma not_keyOwed {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (h_c : c ≠ '*' ∧ c ≠ '|' ∧ c ≠ '>')
     (h_np : c = '&' ∨ c = '!' → ¬ PropLast sc)
     (h_line : s'.line = s_prep.line)
@@ -11591,7 +11637,7 @@ lemma not_keyOwed {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : Char}
       ((sc.offset = 0 ∨ ¬ FinishedLast sc) ∧ (sc.col ≠ 0 ∨ sc.allowDirectives = true) ∧
         s_prep.currentIndent < (s_prep.col : Int) ∧
         L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ≤ s_prep.col) :=
-    h_route.imp id fun ⟨a, b, c', ⟩ => ⟨a, b, c', floor_of_right h_pre c'⟩
+    h_route.imp id fun ⟨a, b, c', ⟩ => ⟨a, b, c', floor_of_right (h_nb := h_nb) h_pre c'⟩
   have h_in := L4YAML.Proofs.TabIndentBridge.preprocess_input h_pre
   have h_pk := L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre
   have h_white : (sc.col = 0 ∨ s_prep.col + sc.offset ≠ sc.col + s_prep.offset) → ¬ KeyWhiteRun sc s_prep :=
@@ -11918,7 +11964,7 @@ lemma colonKey_of_seqColumn {sp_start sp_scan : SurfPos} {sc s_prep s' : Scanner
   have h_indp : p.indents = s'.indents := by
     by_cases h_ge : s'.currentIndent ≤ p.currentIndent
     · exact L4YAML.Proofs.StreamAccum.preprocess_indents_eq_of_le hp h_mono' h_ge
-    · rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent hp with h | h
+    · rcases L4YAML.Proofs.StreamAccum.preprocess_indents_or_underIndent (h_nb := L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (hi.not_boundary hp)) hp with h | h
       · exact h
       · omega
   have hmain : ∀ sd : ScannerState, sd.simpleKey = p.simpleKey → sd.line = p.line →
@@ -13282,8 +13328,12 @@ lemma slotStand_of_nodeLast {input : String} {sc s_prep s' : ScannerState} {c : 
     cases h_op : s_prep.indents.any fun e => e.column == (s_prep.col : Int) with
     | true => rfl
     | false =>
-      exact (L4YAML.Proofs.StreamAccum.bareDocument_refutes_landing h_bare h_pre h_nf h_ska h_base
-        h_op h_ct).elim
+      exact (L4YAML.Proofs.StreamAccum.bareDocument_refutes_landing
+        (h_nb := fun hb => by
+          rw [not_boundary_of_peek (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre)
+            (by rcases h_c with rfl | rfl <;> decide) (by rcases h_c with rfl | rfl <;> decide)] at hb
+          exact Bool.noConfusion hb.2)
+        h_bare h_pre h_nf h_ska h_base h_op h_ct).elim
   · obtain ⟨i, hi, hp⟩ := preprocess_realPrev h_rl.prev h_pre
     left
     unfold propsRunStart
@@ -13351,9 +13401,11 @@ lemma level_of_nodeLast_content {input : String} {sc s_prep s' : ScannerState} {
   | false =>
     exfalso
     by_cases h_ska : s_prep.simpleKeyAllowed = true
-    · exact L4YAML.Proofs.StreamAccum.bareDocument_refutes_landing h_bare h_pre h_nf h_ska h_base h_op h_ct
+    · exact L4YAML.Proofs.StreamAccum.bareDocument_refutes_landing h_bare h_pre
+        (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 h_c.not_boundary) h_nf h_ska h_base h_op h_ct
     have h_lrt := L4YAML.Proofs.StreamAccum.preprocess_lastRealTokenVal_of_indents_eq
-      (L4YAML.Proofs.StreamAccum.preprocess_indents_eq_of_no_open_level h_pre h_base h_op) h_ct.1 h_pre
+      (L4YAML.Proofs.StreamAccum.preprocess_indents_eq_of_no_open_level h_pre
+        (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 h_c.not_boundary) h_base h_op) h_ct.1 h_pre
     obtain ⟨t, h_t, h_comp⟩ := h_ct.2
     have hz : sp.col ≠ 0 := fun hz => h_ska (L4YAML.Proofs.StreamAccum.preprocess_simpleKeyAllowed_mono
       (h_ls (by rw [← h_corr.col_eq]; exact hz)) h_pre)
@@ -13615,7 +13667,8 @@ lemma stayTop_of_nodeLast_indicator {input : String} {sc s_prep s' : ScannerStat
     cases h_op : s_prep.indents.any fun e => e.column == (s_prep.col : Int) with
     | true => rfl
     | false =>
-      exact (L4YAML.Proofs.StreamAccum.bareDocument_refutes_landing h_bare h_pre h_nf h_land.1 h_base
+      exact (L4YAML.Proofs.StreamAccum.bareDocument_refutes_landing h_bare h_pre
+        (L4YAML.Proofs.StreamAccum.notBoundary_of_col0 (h_c.not_boundary h_pre)) h_nf h_land.1 h_base
         h_op h_ct).elim
   have hsz : 1 < s_prep.indents.size := by
     rcases Nat.lt_or_ge 1 s_prep.indents.size with h | h
