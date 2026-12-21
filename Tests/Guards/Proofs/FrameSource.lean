@@ -722,7 +722,17 @@ lemma refuteFlow (input : String) : ¬ FlowProducer input (fun _ => True) := by
       have hc := prepared (run (flowSrc b) 0) (by cases b <;> decide +kernel)
       have he := (Prod.mk.inj (Option.some.inj (Except.ok.inj (hp.symm.trans hc)))).1
       subst he
-      exact absurd hs.1 (by cases b <;> decide +kernel)))
+      exact hs.elim (fun hs => absurd hs.1 (by cases b <;> decide +kernel))
+        (fun hs => by
+          obtain ⟨k, hk, hp⟩ := hs.1
+          have h2 : (match prevRealIdx? (prep (run (flowSrc b) 0)).1.tokens
+              (prep (run (flowSrc b) 0)).1.tokens.size with
+            | some k => (prep (run (flowSrc b) 0)).1.tokens[k]!.val.isNodeProperty
+            | none => false) = false := by cases b <;> decide +kernel
+          have hk' : prevRealIdx? (prep (run (flowSrc b) 0)).1.tokens
+              (prep (run (flowSrc b) 0)).1.tokens.size = some k := hk
+          rw [hk'] at h2
+          exact absurd (hp.symm.trans h2) (by decide))))
 
 /-- The last real token is a property, decided (item 769): what `StayRun` asks first. -/
 def propPrevB (p : ScannerState) : Bool :=
