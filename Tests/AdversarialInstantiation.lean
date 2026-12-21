@@ -38572,7 +38572,8 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
     fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
     fun sc s' B h0' => (blk B h0').2, fun sc s' B h1 => ?_, fun sc s' C => ?_,
-    fun sc s' C hk => (cls C true (flag_of_keyOpen h hk)).2.1 rfl, fun sc s' C => ?_⟩
+    fun sc s' C hk => (cls C true (flag_of_keyOpen h hk.path)).2.1 rfl,
+    fun sc s' C hk => (cls C true (flag_of_keyOpen h hk.path)).2.1 rfl, fun sc s' C => ?_⟩
   · obtain ⟨rfl, rfl⟩ := pre_inj hp hp'
     exact ⟨hko, hpo⟩
   · obtain ⟨b, fp⟩ := flagPath_of_prefix B.2.2.1
@@ -39258,6 +39259,43 @@ def tally (al : List Char) : List (String × Nat × Nat) := Id.run do
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == []
 #guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == []
 #guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '?'] == [("content: property or alias", 0, 24)]
+/-- Item 803: the base closes of a key's open (`KeyOpenPath`: the walk's bit), by the open's landing:
+(on an implicit value's line with its key saved there, elsewhere) and, of each, those whose next
+`:` reads an inherited key the walk cannot refute. -/
+def closeKeys (r : String) : (Nat × Nat) × (Nat × Nat) := Id.run do
+  let mut s := scanSeed r
+  let mut b := false
+  let mut v := false
+  let mut out : (Nat × Nat) × (Nat × Nat) := ((0, 0), (0, 0))
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      if s.flowLevel == 0 && t.flowLevel != 0 then
+        let p := P205.prepS s
+        v := p.implicitValueLine == some p.line && p.simpleKeyAllowed
+      if s.flowLevel != 0 && t.flowLevel == 0 && b then
+        let k := if !t.simpleKeyAllowed && P287.keyColonB t then 1 else 0
+        out := if v then ((out.1.1 + 1, out.1.2 + k), out.2) else (out.1, (out.2.1 + 1, out.2.2 + k))
+      b := P287.nextFlag s b t
+      s := t
+    | _ => fuel := 0
+  return out
+def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :=
+  ((List.range 6).flatMap (P739.gen al)).foldl (fun a r =>
+    if (scan r).toOption.isSome == acc then
+      let c := closeKeys r
+      ((a.1.1 + c.1.1, a.1.2 + c.1.2), (a.2.1 + c.2.1, a.2.2 + c.2.2)) else a) ((0, 0), (0, 0))
+-- the value-line side is inhabited by accepted inputs (`a: [b]`), and off it the inherited key is real
+#guard closeKeys "a: [b]" == ((1, 0), (0, 0)) && closeKeys "a: [b]: c" == ((1, 1), (0, 0)) &&
+  closeKeys "a:\n- b\n[c]: d" == ((0, 0), (1, 1)) && closeKeys "a: b\n&x [c]: d" == ((0, 0), (1, 1))
+-- up to 5 characters, (accepted, refused): on the value line the inherited key's `:` stands only in
+-- refused scans (`sideCloseKeyValue`: the scanner refuses it); off it likewise at this length
+#guard [true, false].map (closeKeyTally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&']) ==
+  [((13, 0), (5, 0)), ((1, 1), (10, 1))]
+#guard [true, false].map (closeKeyTally ['a', ':', '-', ' ', '\n', '{', '}', '[', ']', '\t']) ==
+  [((60, 0), (254, 0)), ((4, 4), (86, 48))]
 -- one row per later-refusal label, with the step that refuses it: the walk stops before the scanner does
 #guard [("!\n!", "content: property or alias")].all
     fun (r, l) => !(scan r).toOption.isSome && (stopsAll r).contains l
