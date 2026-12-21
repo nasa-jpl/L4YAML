@@ -9146,14 +9146,14 @@ of the top level, on a later line of a park the content step is routed off, is t
 the park's `entriesRoute`; the rest is the park at a line's start, the scalar on the park's own line
 (the compact mapping), or a tab in the key's indentation. -/
 lemma keyEntry_of_park {sp_start sp_block sp_scan : SurfPos}
-    {sc s_prep : ScannerState} {c : Char} {ev_c ev : List Event} {m : Nat}
+    {sc s_prep : ScannerState} {c c' : Char} {ev_c ev : List Event} {m : Nat}
     (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
     (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (hnb : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_right : s_prep.currentIndent < (s_prep.col : Int))
-    (park : TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan c ev_c m ev)
+    (park : TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan c' ev_c m ev)
     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m)
     (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) :
     KeyEntry sp_start sc s_prep (levelsOf sc) ∨ sp_scan.col = 0 ∨
@@ -9410,8 +9410,8 @@ lemma keyEntry_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c : C
   have h_right : s_prep.currentIndent < (s_prep.col : Int) := by omega
   have h_nd : sc.allowDirectives = false := by simpa using h_dir
   obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp, h_e, h_base, h_mono, h_ls⟩ := hT
-  have fin : ∀ {m : Nat},
-      TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan c ev_c m ev →
+  have fin : ∀ {m : Nat} {c' : Char},
+      TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan c' ev_c m ev →
       L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m → L4YAML.Proofs.StreamAccum.NextIsSep sc →
       TSLYamlStream sp_start sc sp_blockT ev_c ev [] → ¬ EntryLast sc →
       (KeyEntry sp_start sc s_prep (levelsOf sc) ∧ s_prep.currentIndent < (s_prep.col : Int)) ∨
@@ -9441,19 +9441,19 @@ lemma keyEntry_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c : C
   cases hP with
   | noPending _ _ _ _ _ hd => exact absurd hd h_dir
   | pendingDocEnd _ _ _ _ _ _ hd => exact absurd hd h_dir
-  | pendingDocStart _ _ _ ed h_doc h_floor h_next _ _ _ h_ent => exact fin (.docStart ed h_doc) h_floor h_next hS h_ent
+  | pendingDocStart _ _ _ ed h_doc h_floor h_next _ _ _ h_ent => exact fin (c' := c) (.docStart ed h_doc) h_floor h_next hS h_ent
   | pendingContent _ _ sp_gram _ _ h_closable h_run _ h_off _ h_last =>
     exact .inr (.inl (.inl ⟨_, sp_gram, h_corr, by rw [hS.events]; exact fun hn sp h => (h_closable hn sp h).close,
       h_run, h_off, h_last⟩))
   | pendingProps _ _ sp_node sp_p n _ ev_o ev_p h_sep h_props h_route h_floor h_next _ _ h_ent h_tab _ h_pl =>
     by_cases h_pr : c = '&' ∨ c = '!'
-    · exact .inr (.inl (.inr (.inr (.inr ⟨by
-      rw [preprocess_some_peek h_pre]; rcases h_pr with rfl | rfl <;> simp, h_pl⟩))))
-    exact fin (.props n sp_node sp_p ev_o ev_p h_sep h_props h_route
+    · exact fin (c' := 'a') (.props n sp_node sp_p ev_o ev_p h_sep h_props h_route (by decide) h_tab)
+        h_floor h_next hS h_ent
+    exact fin (c' := c) (.props n sp_node sp_p ev_o ev_p h_sep h_props h_route
       ⟨fun h => h_pr (.inl h), fun h => h_pr (.inr h), h_star⟩ h_tab) h_floor h_next hS h_ent
   | pendingBlock _ _ n _ _ h_close h_floor h_next _ h_col h_sk =>
     exact finC h_close h_col h_sk (.block n _ h_close) h_floor h_next hS
-  | pendingMapValue _ _ n _ _ h_close h_floor h_next _ h_ent => exact fin (.mapValue n _ h_close) h_floor h_next hS h_ent
+  | pendingMapValue _ _ n _ _ h_close h_floor h_next _ h_ent => exact fin (c' := c) (.mapValue n _ h_close) h_floor h_next hS h_ent
   | pendingKey _ _ n _ _ h_close h_floor h_next _ h_col h_sk =>
     exact finC h_close h_col h_sk (.mapValue n _ (fun _ _ h => h_close _ _ (.node _ _ _ _ _ h))) h_floor h_next hS
   | pendingBlockContent _ _ sp_gram _ _ _ h_closable _ h_run _ h_off _ h_last =>
