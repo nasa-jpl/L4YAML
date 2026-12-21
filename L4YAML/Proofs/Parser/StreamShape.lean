@@ -226,7 +226,6 @@ lemma tok_lt {ts : Toks} {p : Nat} {t : YamlToken} (h : tok ts p = some t) : p <
     rw [Array.getElem?_eq_none hn] at h
     simp at h
 
-lemma adv_tokens (ps : ParseState) : ps.advance.tokens = ps.tokens := rfl
 lemma adv_pos (ps : ParseState) : ps.advance.pos = ps.pos + 1 := rfl
 
 /-- The empty node behind a `-`: the next token is `-`, `.blockEnd`, a `.key` or the end. -/

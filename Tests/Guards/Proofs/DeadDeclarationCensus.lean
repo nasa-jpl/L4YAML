@@ -478,7 +478,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- +1 (def +1).  The roster's count stands: `preprocess_lastRealTokenVal_of_indents_le_one` leaves it (called by
 -- `sideContentNode`), the abbreviation `RestNoOpen` returns to it (its last caller off the roster was deleted).
 def expectedDeadCensus : String :=
-  "population=15760 thm=11520 def=2805 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7388 thm=5377 A-campaign=2542 A-orphan=139 C-api=1244 D-test-only=539 B-roster=3063 thm=2803 cluster-roots=1443"
+  "population=15858 thm=11597 def=2826 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7486 thm=5454 A-campaign=2542 A-orphan=138 C-api=1244 D-test-only=637 B-roster=3063 thm=2803 cluster-roots=1443"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
