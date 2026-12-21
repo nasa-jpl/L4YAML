@@ -453,13 +453,17 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-20 (item 809): stream uniqueness from the document step in the new UniqueStream:
 -- population, unreached, A-campaign +73 each (thm +57, def +4).  A-orphan 111 → 112: `traceOf_unique`,
 -- the chain's top, has no library caller until `verdict` spends it.
+-- 2026-12-20 (item 810): `AnchorPark` and its six rides, `AnchorHeld` and its lemmas, `anchorHeld_of_flow_step`,
+-- `anchorHeld_of_open`, `StayProp`, `SlotStand`, `PropOpen`, `dispatchContent_prop_flags`, `propOpen_of_stayProp`,
+-- `SideOpenProp` / `SideOpenRest` for `SideOpen`, `sideOpenProp` (StreamBridge): population +23 (thm +17, def +6),
+-- unreached +23, A-campaign +23; A-orphan unchanged.
 -- 2026-12-20 (item 811): the document step in the new StopCut, Truncate, UniqueDoc: population,
 -- unreached, A-campaign +257 each (thm +247, def +10).  A-orphan 112 → 140: +35 members of
 -- Truncate's two `mutual` families (`…_cut`, `…_ls`) that only siblings call, +1
 -- `traceOf_det` (no library caller until `verdict` spends it), −7 `…_suffix` siblings and
 -- −1 `traceOf_unique`, now called.  Awaits the owner's approval.
 def expectedDeadCensus : String :=
-  "population=15725 thm=11493 def=2797 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7353 thm=5350 A-campaign=2503 A-orphan=140 C-api=1244 D-test-only=538 B-roster=3068 thm=2808 cluster-roots=1448"
+  "population=15748 thm=11510 def=2803 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7376 thm=5367 A-campaign=2526 A-orphan=140 C-api=1244 D-test-only=538 B-roster=3068 thm=2808 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
