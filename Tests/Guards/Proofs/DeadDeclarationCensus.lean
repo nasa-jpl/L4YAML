@@ -454,7 +454,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- population, unreached, A-campaign +73 each (thm +57, def +4).  A-orphan 111 → 112: `traceOf_unique`,
 -- the chain's top, has no library caller until `verdict` spends it.
 def expectedDeadCensus : String :=
-  "population=15424 thm=11214 def=2775 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7052 thm=5071 A-campaign=2209 A-orphan=112 C-api=1244 D-test-only=530 B-roster=3069 thm=2809 cluster-roots=1448"
+  "population=15472 thm=11250 def=2787 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7100 thm=5107 A-campaign=2250 A-orphan=112 C-api=1244 D-test-only=538 B-roster=3068 thm=2808 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

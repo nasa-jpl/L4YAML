@@ -486,7 +486,7 @@ so `traceOf_unique` is false as stated and no `UniqueBlock.lean` exists.  Both
 pairs are elaborated as term-level derivations in
 `Tests/Guards/Proofs/TraceOfBlockAmbiguity.lean` (until item 668, which made
 `TLYamlStream.implicitContinue` explicit-only: the second reading of each pair no
-longer elaborates and its lemmas are deleted; `traceOf_plain`, `traceOf_literalA`
+longer elaborates and its lemmas are deleted; `traceOf_plain` (`traceOf_literalA` until item 808)
 and the second documents as nodes, `anchorNode` and `secondDoc`, remain):
 
 1. `a⏎&x` — trace `[]` (one bare document whose plain scalar `a &x` folds over
