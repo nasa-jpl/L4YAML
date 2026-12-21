@@ -52771,6 +52771,26 @@ def testForward (state : IO.Ref TestCollector) : IO Unit := do
   check state "P828 G6 the twin of `Fwd.ahead` on 24 named scans: 0 of 109 states whose events do not begin the scan's" (P828.g6 == (24, 109, 0))
   check state "P828 G7 the same on item 794's nine sets: 0 states" (P828.g7.all (· == 0))
 end P828Test
+namespace P834
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.TraceOf
+
+/-- a one-line single-quoted scalar as a whole input -/
+lemma sqNode {body : List Char} {n : Nat} (h : SNbSingleOneLine ⟨body ++ ['\''], 1⟩ ⟨['\''], n⟩) :
+    TBlockNode 0 .blockIn ⟨'\'' :: (body ++ ['\'']), 0⟩ ⟨[], n + 1⟩ [] :=
+  .flowInBlock 0 .blockIn _ _ ⟨[], n + 1⟩ _ [] (.inline 0 _ _ (.startOfLine _))
+    (by first | exact .of_same | exact .of_succ | decide)
+    (.content 0 .flowOut _ _ [] (.singleQ 0 .flowOut _ _
+      (SCSingleQuoted.mk 0 .flowOut _ ⟨body ++ ['\''], 1⟩ ⟨['\''], n⟩ _ (GLit.mk _ 0) (.single 0 _ _ h) (GLit.mk _ n))))
+    (P794.eofC (n + 1))
+
+/-- `'` U+0001 `'` before the `[2] nb-json` premise: the single-quoted twin of `P828.member_ctl`. -/
+lemma member_sq_ctl : P828.Member "'\x01'" :=
+  ⟨⟨_, 3, P794.streamOf (sqNode (body := ['\x01']) (.cons _ _ _ (.plain '\x01' _ 1 (by unfold isLineBreakProp; decide)
+    (by decide)) (.nil _))) (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+
+lemma not_scansAt_23_sq : ¬ P260.ScansAt 23 := P260.not_scansAt "'\x01'" 23 (by native_decide) member_sq_ctl.1 member_sq_ctl.2
+end P834
 namespace P794Test
 def testScanInvariant (state : IO.Ref TestCollector) : IO Unit := do
   check state "P794 G1 the six members are refused with constructors 0, 30, 35, 36, 40, 42" P794.g1
