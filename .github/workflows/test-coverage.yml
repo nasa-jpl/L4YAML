@@ -44,6 +44,27 @@ jobs:
       pull-requests: write
 
     steps:
+      # A run queued before the base branch moved would build a merge that no longer applies.
+      - name: Stop early when the pull request conflicts with its base
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            // `mergeable` is null while GitHub is still computing it; ask a few times, then proceed.
+            for (let attempt = 0; attempt < 5; attempt++) {
+              const { data: pr } = await github.rest.pulls.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: context.issue.number
+              });
+              if (pr.mergeable === false) {
+                core.setFailed(`Pull request #${pr.number} conflicts with ${pr.base.ref}: resolve the conflict and push; that push starts a new run.`);
+                return;
+              }
+              if (pr.mergeable === true) return;
+              await new Promise(resolve => setTimeout(resolve, 3000));
+            }
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
