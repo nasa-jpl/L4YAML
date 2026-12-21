@@ -20,6 +20,7 @@ public import L4YAML.Proofs.Serialization.RefLex
 import L4YAML.Proofs.Serialization.TokenEvents
 import L4YAML.Proofs.Serialization.ParseCheckFrom
 import L4YAML.Proofs.Serialization.ScannerShape
+import L4YAML.Proofs.Parser.StreamShapeScan
 import L4YAML.Proofs.Serialization.TraceOf.Document
 import L4YAML.Proofs.Serialization.TraceOf.UniqueFlow
 import L4YAML.Proofs.Serialization.TraceOf.UniqueBlock
