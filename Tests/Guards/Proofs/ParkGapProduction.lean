@@ -391,9 +391,11 @@ def expectedEndsLit : List String :=
 -- 2026-12-13 (item 645): prods 178 → 179 — `ScanBase` (see `DispatchPrice.expectedAlphabet`).
 -- 2026-12-13 (item 647): prods 180 → 182 — `DocStream`, `PendingNode` (see `DispatchPrice.expectedAlphabet`).
 -- 2026-12-13 (item 646): prods 179 → 180 — `BaseFree` (see `DispatchPrice.expectedAlphabet`).
+-- 2026-12-20 (item 800): prods 185 → 186 — `BlockScalarEnd` (see `DispatchPrice.expectedAlphabet`).
+-- 2026-12-20 (item 807): prods 186 → 189 — `Prop1`, `Ext`, `ColLe` (see `DispatchPrice.expectedAlphabet`).
 def expectedLine : String :=
   "pop=9 sites=9 spend=3 nospend=6 len1=3 ends=GStar(SSWhite)+SIndent \
-depth=3 prods=185 ctors=338 \
+depth=3 prods=189 ctors=338 \
 endsLit=48 minus=1 question=3 colon=26 chainEnds=0 blockArms=1 seqArms=10 \
 mapArms=10 streamArms=4 streamHonest=3"
 
