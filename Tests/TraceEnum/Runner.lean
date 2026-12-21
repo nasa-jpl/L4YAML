@@ -28,7 +28,8 @@ public import L4YAML.Proofs.Serialization.TraceOf.UniqueBlock
 * `traceenum --shape N ALPHABET [LIMIT]` — every string of length ≤ `N` whose scan succeeds and
   whose tokens `parseStream` refuses, by the refusal's constructor: how many, on how many the token
   grammar's check holds, how many are members with every trace well formed, and how many of those
-  fail the check (a `shape` candidate).  `--shape-at INPUT…` reports the same of each input.
+  fail the check (a `shape` candidate).  `--shape-at INPUT…` reports the same of each input;
+  `--shape-words N WORD…` sweeps every concatenation of at most `N` of the words instead.
 * `traceenum --sweep N ALPHABET` — every string of length ≤ `N` over `ALPHABET`, classified
   against `parseYaml`:
   * `ILL`    — accepted, and some trace is ill-formed (a `verdict` candidate);
@@ -284,6 +285,33 @@ public def main (args : List String) : IO UInt32 := do
       for cs in strs alpha k do
         total := total + 1
         let input := String.ofList cs
+        if let .ok toks := L4YAML.Scanner.scanFiltered input then
+          scanned := scanned + 1
+          if let .error e := TokenParser.parseStream toks then
+            let tag := ((toString (repr e)).splitOn " ").headD ""
+            let g := L4YAML.Proofs.TokenGrammar.checkTokenGrammar toks
+            let ts := traces input
+            let m := !ts.isEmpty && ts.all wf
+            let (a, b, c, d) := (counts.lookup tag).getD (0, 0, 0, 0)
+            counts := (tag, a + 1, b + g.toNat, c + m.toNat, d + (m && !g).toNat) :: counts.filter (·.1 != tag)
+            if m && c < limit then IO.println s!"MEMBER[{tag}] check={g} {repr input}"
+            else if g && b < limit then IO.println s!"CHECK[{tag}] {repr input}"
+            else if !g && a - b < limit then IO.println s!"RAISED[{tag}] {repr input}"
+    IO.println s!"swept {total} inputs, {scanned} scanned: {counts}"
+    return 0
+  | "--shape-words" :: n :: words =>
+    -- as `--shape`, over every concatenation of at most `N` of the given words
+    let ws := words.map unescape
+    let rec cat : Nat → List String
+      | 0 => [""]
+      | k + 1 => (cat k).flatMap fun s => ws.map (· ++ s)
+    let limit := 3
+    let mut counts : List (String × Nat × Nat × Nat × Nat) := []
+    let mut total := 0
+    let mut scanned := 0
+    for k in List.range (n.toNat! + 1) do
+      for input in cat k do
+        total := total + 1
         if let .ok toks := L4YAML.Scanner.scanFiltered input then
           scanned := scanned + 1
           if let .error e := TokenParser.parseStream toks then

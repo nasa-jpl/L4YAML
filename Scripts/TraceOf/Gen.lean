@@ -214,7 +214,10 @@ def traceOnly : List (String × String × Nat × String) :=
    ("SBlockMapEntry", "explicit", 5, "BlockExplicitValueAt s₄"),
    ("SBlockMapEntry", "explicitEmpty", 1, "BlockQuestionAt s₁"),
    ("SBlockMapEntries", "cons", 2, "LaterColonAt n s₂"),
-   ("SCompactMapTail", "cons", 1, "LaterColonOk s₁")]
+   ("SCompactMapTail", "cons", 1, "LaterColonOk s₁"),
+   ("SFlowSeqEntry", "pairValue", 2, "KeyOneLine s s₂"),
+   ("SFlowSeqEntry", "pairEmpty", 2, "KeyOneLine s s₂"),
+   ("SFlowSeqEntry", "pairJsonAdjacentValue", 2, "KeyOneLine s s₂")]
 
 /-- `emit`: the twin inductives, one line per entry, a blank line after each; `extra` is
     `traceOnly`'s table. -/

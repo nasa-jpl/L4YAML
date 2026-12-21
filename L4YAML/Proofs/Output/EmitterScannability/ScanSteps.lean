@@ -1992,8 +1992,8 @@ lemma scanValueValidate_ok_of_flow_allTokensOnLine (s : ScannerState)
     simp only [h_glued, h_flow, Bool.false_and, Bool.not_true, Bool.and_false,
                ite_false, h_ek, reduceCtorEq]; rfl
   · -- possible = true: endLine = line from h_end
-    have ⟨h_el, _⟩ := h_end h_poss
-    -- Checks 1,3: !inFlow = false.  Check 2: endLine = line.  Check 5: ek = none.
+    have ⟨_, h_el⟩ := h_end h_poss
+    -- Checks 1,3: !inFlow = false.  Check 2: the key's line = line.  Check 5: ek = none.
     simp only [h_glued, h_flow, h_el, h_ek, Bool.not_true, Bool.and_false, Bool.false_and,
                Bool.true_and, bne_self_eq_false, ite_false, reduceCtorEq]
     -- Check 4: possible && inFlow && tokenIndex > 0 && slot below is `.value`

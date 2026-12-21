@@ -81,6 +81,13 @@ def tabNextOk : List Char → Bool
       c == '!' || c == '&' || c == '*')
   | [] => true
 
+/-- `[154]`–`[156]`: a flow sequence's single pair has its implicit key and the `:` on one line — no
+    line break in the span from `s` to `s'`. -/
+def KeyOneLine (s s' : SurfPos) : Prop :=
+  (s.chars.take (s.chars.length - s'.chars.length)).all (fun ch => !L4YAML.CharPredicates.isLineBreakBool ch) = true
+
+instance (s s' : SurfPos) : Decidable (KeyOneLine s s') := by unfold KeyOneLine; infer_instance
+
 /-- **Declared deviation (§6.1 at the stream level).**  The scanner refuses a tab-led line before a
     plain or block scalar where no block is open; YAML 1.2.2 allows it.  The trace grammar's
     document-level nodes (`n = 0`) carry the scanner's reading. -/

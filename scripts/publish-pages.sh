@@ -13,6 +13,7 @@
 #       # rebuilds on the new one otherwise, so it never replaces a release published meanwhile;
 #       # PAGES_IF_TIP=<branch> also skips the publish unless HEAD is that remote branch's tip
 #       # (checked on every attempt), so an older run never replaces a newer run's page
+#       # (a full publish honors PAGES_IF_TIP too: CI sets it for a manually started run)
 #       # PAGES_SED=<sed script> PAGES_SED_FILES="<paths>" PAGES_SED_UNLESS=<text> also rewrites
 #       # those *published* files with the script, skipping a file that already contains the
 #       # text (scripts/pages-census-link.sed adds the dashboard links to a site released
@@ -59,15 +60,15 @@ TMP_DIR="$(mktemp -d -t ghpages-idx.XXXXXX)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 export GIT_INDEX_FILE="$TMP_DIR/index"
 
-if [ -n "${PAGES_ONLY:-}" ]; then
-  if [ -n "${PAGES_IF_TIP:-}" ]; then
-    # An older run must not replace a newer run's page: publish only from the branch's tip.
-    TIP="$(git --git-dir="$GIT_DIR_ABS" ls-remote "$REMOTE" "refs/heads/$PAGES_IF_TIP" | cut -f1)"
-    if [ "$TIP" != "$(git --git-dir="$GIT_DIR_ABS" rev-parse HEAD)" ]; then
-      echo "Not published: HEAD ($SRC_REF) is not the tip of $REMOTE/$PAGES_IF_TIP (${TIP:0:12}); the tip's run publishes."
-      exit 0
-    fi
+if [ -n "${PAGES_IF_TIP:-}" ]; then
+  # An older run must not replace a newer run's page: publish only from the branch's tip.
+  TIP="$(git --git-dir="$GIT_DIR_ABS" ls-remote "$REMOTE" "refs/heads/$PAGES_IF_TIP" | cut -f1)"
+  if [ "$TIP" != "$(git --git-dir="$GIT_DIR_ABS" rev-parse HEAD)" ]; then
+    echo "Not published: HEAD ($SRC_REF) is not the tip of $REMOTE/$PAGES_IF_TIP (${TIP:0:12}); a run on the tip publishes."
+    exit 0
   fi
+fi
+if [ -n "${PAGES_ONLY:-}" ]; then
   # Partial publish: start from the published tree and replace only the named files.
   git --git-dir="$GIT_DIR_ABS" fetch --depth 1 "$REMOTE" "$BRANCH"
   BASE="$(git --git-dir="$GIT_DIR_ABS" rev-parse FETCH_HEAD)"

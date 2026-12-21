@@ -5435,6 +5435,101 @@ lemma opensFlowEntry_false_of_isNodeProperty {t : YamlToken} (h : t.isNodeProper
       both. The decision belongs to the step that reads the NEXT character, so
       until then the run is held here rather than folded into a frame. -/
 
+/-- The saved key `k` was saved at `sp`: the line it records is the line of `sp`, and `sp` does
+    not split a `\r\n` pair. -/
+def KeyAt (input : String) (k : SimpleKeyState) (sp : SurfPos) : Prop :=
+  ∃ pre, input.toList = pre ++ sp.chars ∧ lineBreaks pre = k.pos.line ∧
+    ¬ (pre.getLast? = some '\r' ∧ sp.chars.head? = some '\n')
+
+/-- A simple key is pending at `sp` and no `?` is open: what `scanValueValidate`'s flow-sequence
+    line check reads. -/
+def KeyLive (sc : ScannerState) (sp : SurfPos) : Prop :=
+  sc.explicitKeyLine = none ∧ sc.simpleKey.possible = true ∧ sc.simpleKeyAllowed = false ∧
+    KeyAt sc.input sc.simpleKey sp
+
+/-- The `:` at `sp` stands on the pending key's line: `scanValueValidate`'s flow-sequence line
+    check, read on the input. -/
+def ColonLine (sc : ScannerState) (sp : SurfPos) : Prop :=
+  (∃ pre, sc.input.toList = pre ++ sp.chars) ∧
+    ∀ pre, sc.input.toList = pre ++ sp.chars → sc.simpleKey.pos.line = lineBreaks pre
+
+/-- The saved-key stack against the trace's key positions: a nest recorded as opened in key
+    position at `sp` has its saved key possible and saved at `sp`, under no `?`. -/
+def KpSound (sc : ScannerState) (kp : Array (Option SurfPos)) : Prop :=
+  ∃ off off', off + kp.size = sc.simpleKeyStack.size ∧ off' + kp.size = sc.explicitKeyStack.size ∧
+    ∀ i sp, kp[i]? = some (some sp) →
+      ∃ k ek, sc.simpleKeyStack[off + i]? = some k ∧ sc.explicitKeyStack[off' + i]? = some ek ∧
+        k.possible = true ∧ ek.1 = none ∧ KeyAt sc.input k sp
+
+lemma KpSound.empty (sc : ScannerState) : KpSound sc #[] :=
+  ⟨sc.simpleKeyStack.size, sc.explicitKeyStack.size, rfl, rfl, fun i sp h => by simp at h⟩
+
+lemma KpSound.transport {sc s' : ScannerState} {kp : Array (Option SurfPos)} (h : KpSound sc kp)
+    (h_sks : s'.simpleKeyStack = sc.simpleKeyStack)
+    (h_eks : s'.explicitKeyStack = sc.explicitKeyStack)
+    (h_in : s'.input = sc.input) : KpSound s' kp := by
+  unfold KpSound at h ⊢
+  rw [h_sks, h_eks, h_in]; exact h
+
+lemma KpSound.push {sc s' : ScannerState} {kp : Array (Option SurfPos)} {p : Option SurfPos}
+    {k : SimpleKeyState} {ek : Option Nat × Int} (h : KpSound sc kp)
+    (h_sks : s'.simpleKeyStack = sc.simpleKeyStack.push k)
+    (h_eks : s'.explicitKeyStack = sc.explicitKeyStack.push ek)
+    (h_in : s'.input = sc.input)
+    (h_new : ∀ sp, p = some sp → k.possible = true ∧ ek.1 = none ∧ KeyAt sc.input k sp) :
+    KpSound s' (kp.push p) := by
+  obtain ⟨off, off', h1, h2, h3⟩ := h
+  refine ⟨off, off', by simp [h_sks]; omega, by simp [h_eks]; omega, fun i sp hi => ?_⟩
+  rw [h_sks, h_eks, h_in]
+  rw [Array.getElem?_push] at hi
+  split at hi
+  · next hi' =>
+    subst hi'
+    obtain ⟨hp, he, hk⟩ := h_new sp (by simpa using hi)
+    refine ⟨k, ek, ?_, ?_, hp, he, hk⟩
+    · simp only [Array.getElem?_push, show off + kp.size = sc.simpleKeyStack.size by omega, ↓reduceIte]
+    · simp only [Array.getElem?_push, show off' + kp.size = sc.explicitKeyStack.size by omega, ↓reduceIte]
+  · next hi' =>
+    have hlt : i < kp.size := by
+      rcases Nat.lt_or_ge i kp.size with h | hc
+      · exact h
+      · rw [Array.getElem?_eq_none (by omega)] at hi; exact absurd hi (by simp)
+    obtain ⟨k₀, ek₀, a, b, c⟩ := h3 i sp hi
+    refine ⟨k₀, ek₀, ?_, ?_, c⟩
+    · simp only [Array.getElem?_push, show ¬ off + i = sc.simpleKeyStack.size by omega, ↓reduceIte]; exact a
+    · simp only [Array.getElem?_push, show ¬ off' + i = sc.explicitKeyStack.size by omega, ↓reduceIte]; exact b
+
+lemma KpSound.pop {sc s' : ScannerState} {kp : Array (Option SurfPos)} {p : Option SurfPos}
+    (h : KpSound sc (kp.push p))
+    (h_sks : s'.simpleKeyStack = sc.simpleKeyStack.pop)
+    (h_eks : s'.explicitKeyStack = sc.explicitKeyStack.pop)
+    (h_in : s'.input = sc.input)
+    (h_sk' : s'.simpleKey = sc.simpleKeyStack.back?.getD {})
+    (h_ek' : s'.explicitKeyLine = (sc.explicitKeyStack.back?.getD (none, -1)).1)
+    (h_al' : s'.simpleKeyAllowed = false) :
+    KpSound s' kp ∧ ∀ sp, p = some sp → KeyLive s' sp := by
+  obtain ⟨off, off', h1, h2, h3⟩ := h
+  simp only [Array.size_push] at h1 h2
+  refine ⟨⟨off, off', by simp [h_sks]; omega, by simp [h_eks]; omega, fun i sp hi => ?_⟩,
+    fun sp hp => ?_⟩
+  · have hlt : i < kp.size := by
+      rcases Nat.lt_or_ge i kp.size with h | hc
+      · exact h
+      · rw [Array.getElem?_eq_none (by omega)] at hi; exact absurd hi (by simp)
+    obtain ⟨k₀, ek₀, a, b, c⟩ := h3 i sp (by simp only [Array.getElem?_push, show ¬ i = kp.size by omega, ↓reduceIte]; exact hi)
+    rw [h_sks, h_eks, h_in]
+    refine ⟨k₀, ek₀, ?_, ?_, c⟩
+    · simp only [Array.getElem?_pop, show off + i < sc.simpleKeyStack.size - 1 by omega, ↓reduceIte]; exact a
+    · simp only [Array.getElem?_pop, show off' + i < sc.explicitKeyStack.size - 1 by omega, ↓reduceIte]; exact b
+  · obtain ⟨k₀, ek₀, a, b, hp', he, hk⟩ := h3 kp.size sp (by simp [hp])
+    have hb : sc.simpleKeyStack.back? = some k₀ := by
+      rw [Array.back?_eq_getElem?, ← a]; congr 1; omega
+    have hb' : sc.explicitKeyStack.back? = some ek₀ := by
+      rw [Array.back?_eq_getElem?, ← b]; congr 1; omega
+    rw [hb] at h_sk'; rw [hb'] at h_ek'
+    simp only [Option.getD_some] at h_sk' h_ek'
+    exact ⟨by rw [h_ek', he], by rw [h_sk', hp'], h_al', by rw [h_sk', h_in]; exact hk⟩
+
 /-- The flow-interior conjunct of the accumulation invariant: what lies between
     the accumulator's endpoint `sp_flow` and the scanner's cursor `sp_scan`.
 
@@ -5477,7 +5572,8 @@ inductive InteriorGap (sc : ScannerState) (tl : FrameTail) (sp_flow sp_scan : Su
         (isBlankBool ch || isLineBreakBool ch) = false →
         tl.closeFree ∧ ((ch == ',' || ch == ']' || ch == '}') = false → tl.leadFree))
       -- B3: an explicit `?` key has no JSON-like reading behind it (`flowKeyPredecessorOk`).
-      (h_q : tl = .question → jsonKeyOfLast sc.tokens = false) :
+      (h_q : tl = .question → jsonKeyOfLast sc.tokens = false)
+      (h_sep : tl = .sep → sc.simpleKeyAllowed = true ∧ sc.explicitKeyLine = none) :
       InteriorGap sc tl sp_flow sp_scan
   | props (ha ht : Bool) (sp_p : SurfPos)
       (h_tail : ∀ kj, tl ≠ .value kj)
@@ -5500,7 +5596,9 @@ inductive InteriorGap (sc : ScannerState) (tl : FrameTail) (sp_flow sp_scan : Su
       -- is scanner-unreachable.
       (h_next : NextIsSep sc)
       (h_q : tl = .question → jsonKeyOfLast sc.tokens = false)
-      (h_some : ha = true ∨ ht = true) :
+      (h_some : ha = true ∨ ht = true)
+      (h_key : tl = .sep → sc.explicitKeyLine = none ∧ sc.simpleKey.possible = true ∧
+        sc.simpleKeyAllowed = false ∧ KeyAt sc.input sc.simpleKey sp_p) :
       InteriorGap sc tl sp_flow sp_scan
 
 /-- After a step that emitted exactly one real, non-property token — every flow
@@ -7482,13 +7580,16 @@ lemma trailingPropertyRun_eq_nil_of_sync {tokens : Array (Positioned YamlToken)}
     The tails are the projections `tailOf sc.tokens` / `gapTail sc` (Rule 8: no `FrameTail` index); the
     lead and the run are read at every floor `m`, `InteriorGap`'s own shape, so the arm carries no `n`. -/
 inductive GapRead (sc : ScannerState) (sp_flow sp_scan : SurfPos) : SurfPos → Prop where
-  | white (h_ws : GStar SSWhite sp_flow sp_scan) (h_run : trailingPropertyRun sc.tokens = []) :
+  | white (h_ws : GStar SSWhite sp_flow sp_scan) (h_run : trailingPropertyRun sc.tokens = [])
+      (h_sep : tailOf sc.tokens = .sep → sc.simpleKeyAllowed = true ∧ sc.explicitKeyLine = none) :
       GapRead sc sp_flow sp_scan sp_flow
   | props (ha ht : Bool) (sp_p : SurfPos) (h_tail : ∀ kj, tailOf sc.tokens ≠ .value kj)
       (h_lead : ∀ m, (SSeparateLines m sp_flow sp_p ∨ (sp_p = sp_flow ∧ (tailOf sc.tokens).leadFree)) ∨
         ¬ (m ≤ minContentIndentOf sc))
       (h_run : ∀ m, PropsRun m (inFlowCtx .flowOut) ha ht sp_p sp_scan ∨ ¬ (m ≤ minContentIndentOf sc))
-      (h_some : ha = true ∨ ht = true) (h_held : trailingPropertyRun sc.tokens ≠ []) :
+      (h_some : ha = true ∨ ht = true) (h_held : trailingPropertyRun sc.tokens ≠ [])
+      (h_key : tailOf sc.tokens = .sep → sc.explicitKeyLine = none ∧ sc.simpleKey.possible = true ∧
+        sc.simpleKeyAllowed = false ∧ KeyAt sc.input sc.simpleKey sp_p) :
       GapRead sc sp_flow sp_scan sp_scan
 
 /-- The arm `accum_step_flow` took and the surface witnesses it spent.  Rule 8: the constructor is the
@@ -7520,7 +7621,8 @@ inductive FlowArm (sc s' : ScannerState) (c : Char) (sp_block sp_flow sp_scan : 
         ¬ (m ≤ minContentIndentOf sc))
       (h_open : GLit c sp_br sp_open)
       (h_fl : s'.flowLevel = sc.flowLevel + 1) (h_ks : s'.flowStack = sc.flowStack.push b)
-      (h_tl : tailOf s'.tokens = .sep) :
+      (h_tl : tailOf s'.tokens = .sep)
+      (h_br : ∀ s_prep, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ScannerSurfCorr s_prep sp_br) :
       FlowArm sc s' c sp_block sp_flow sp_scan sp_block sp_open
   | comma (sp_flow₂ sp_prep sp_tok : SurfPos)
       (gap : GapRead sc sp_flow sp_scan sp_flow₂)
@@ -7571,7 +7673,8 @@ inductive KeyArm (sc s' : ScannerState) (c : Char) (sp_block sp_flow sp_scan : S
       (h_lit : GLit ':' sp_prep sp_tok)
       (h_layout : ¬ KeyAfterValueLayout sc)
       (h_fl : s'.flowLevel = sc.flowLevel) (h_ks : s'.flowStack = sc.flowStack)
-      (h_tl : tailOf s'.tokens = .colon kj) :
+      (h_tl : tailOf s'.tokens = .colon kj)
+      (h_line : sc.flowStack.back? = some true → ∀ sp_k, KeyLive sc sp_k → ColonLine sc sp_prep) :
       KeyArm sc s' c sp_block sp_flow sp_scan sp_block sp_tok
   | colonSep (sp_prep sp_tok : SurfPos)
       (h_c : c = ':') (h_tail : tailOf sc.tokens = .sep) (h_run : trailingPropertyRun sc.tokens = [])
@@ -7598,7 +7701,8 @@ inductive KeyArm (sc s' : ScannerState) (c : Char) (sp_block sp_flow sp_scan : S
       (h_sep : ∀ m, (SSeparateLines m sp_scan sp_prep ∨ sp_prep = sp_scan) ∨ ¬ (m ≤ minContentIndentOf sc))
       (h_lit : GLit ':' sp_prep sp_tok)
       (h_fl : s'.flowLevel = sc.flowLevel) (h_ks : s'.flowStack = sc.flowStack)
-      (h_tl : tailOf s'.tokens = .colon false) :
+      (h_tl : tailOf s'.tokens = .colon false)
+      (h_line : sc.flowStack.back? = some true → KeyLive sc sp_p ∧ ColonLine sc sp_prep) :
       KeyArm sc s' c sp_block sp_flow sp_scan sp_block sp_tok
   | colonPropsQuestion (ha ht : Bool) (sp_p sp_prep sp_tok : SurfPos)
       (h_c : c = ':') (h_tail : tailOf sc.tokens = .question) (h_held : trailingPropertyRun sc.tokens ≠ [])
@@ -14083,6 +14187,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
     (h_gate_open : s'.col ≠ 0 → ¬ (CommentOk s' ∧ s'.peek? = some '#'))
     (h_free_open : (tailOf s'.tokens).leadFree)
     (h_q_open : tailOf s'.tokens ≠ .question)
+    (h_sepk : tailOf s'.tokens = .sep → s'.simpleKeyAllowed = true ∧ s'.explicitKeyLine = none)
     (h_sks1 : 0 < s'.simpleKeyStack.size)
     -- **Item 75: the key this open STACKS.**  The close that ends the
     -- collection restores exactly this slot, so the coordinate item 28's pack
@@ -14385,7 +14490,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
                (Or.inr (inFlow_of_flowLevel_eq h_fl1))
                (nodoc_of_flowLevel_succ h_fl1) (noek_of_flowLevel_succ h_fl1)
                (ntop_of_flowLevel_succ h_fl1)
-           (noPending_gate_of_inFlow (inFlow_of_flowLevel_eq h_fl1)), hcorr_open, fun _ => ⟨.white (GStar.nil _) h_sync h_colon h_opencol (fun _ => h_gate_open) (fun _ _ _ _ => ⟨closeFree_of_leadFree h_free_open, fun _ => h_free_open⟩) (fun h => absurd h h_q_open), h_real, h_ad⟩,
+           (noPending_gate_of_inFlow (inFlow_of_flowLevel_eq h_fl1)), hcorr_open, fun _ => ⟨.white (GStar.nil _) h_sync h_colon h_opencol (fun _ => h_gate_open) (fun _ _ _ _ => ⟨closeFree_of_leadFree h_free_open, fun _ => h_free_open⟩) (fun h => absurd h h_q_open) h_sepk, h_real, h_ad⟩,
              ⟨_, h_km0 (preprocess_saved_key_possible_post h_ska h_noflow_prep h_preprocess)⟩, rfl⟩
     · exact h_nobreak hcol hws
   -- The completed constructs cannot reach a same-line `[`/`{`: their producers'
@@ -14508,7 +14613,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
                (nodoc_of_flowLevel_succ h_fl1) (noek_of_flowLevel_succ h_fl1)
                (ntop_of_flowLevel_succ h_fl1)
            (noPending_gate_of_inFlow (inFlow_of_flowLevel_eq h_fl1)), hcorr_open,
-     fun _ => ⟨.white (GStar.nil _) h_sync h_colon h_opencol (fun _ => h_gate_open) (fun _ _ _ _ => ⟨closeFree_of_leadFree h_free_open, fun _ => h_free_open⟩) (fun h => absurd h h_q_open), h_real, h_ad⟩,
+     fun _ => ⟨.white (GStar.nil _) h_sync h_colon h_opencol (fun _ => h_gate_open) (fun _ _ _ _ => ⟨closeFree_of_leadFree h_free_open, fun _ => h_free_open⟩) (fun h => absurd h h_q_open) h_sepk, h_real, h_ad⟩,
      ⟨_, h_km0 h_kp_drop⟩, rfl⟩
   have opaque_resume : s_prep.simpleKey.possible = true →
       sp_scan.col ≠ 0 → GStar SSWhite sp_scan sp_prep →
@@ -14576,7 +14681,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
            (nodoc_of_flowLevel_succ h_fl1) (noek_of_flowLevel_succ h_fl1)
            (ntop_of_flowLevel_succ h_fl1)
            (noPending_gate_of_inFlow (inFlow_of_flowLevel_eq h_fl1)), hcorr_open,
-         fun _ => ⟨.white (GStar.nil _) h_sync h_colon h_opencol (fun _ => h_gate_open) (fun _ _ _ _ => ⟨closeFree_of_leadFree h_free_open, fun _ => h_free_open⟩) (fun h => absurd h h_q_open), h_real, h_ad⟩,
+         fun _ => ⟨.white (GStar.nil _) h_sync h_colon h_opencol (fun _ => h_gate_open) (fun _ _ _ _ => ⟨closeFree_of_leadFree h_free_open, fun _ => h_free_open⟩) (fun h => absurd h h_q_open) h_sepk, h_real, h_ad⟩,
      ⟨_, h_km0 (preprocess_saved_key_possible_post hska h_noflow_prep h_preprocess)⟩, rfl⟩
   cases h_pending with
   | noPending _ _ h_col h_armN h_nodoc h_noekN _ h_gateN =>
@@ -14621,7 +14726,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
                (Or.inr (inFlow_of_flowLevel_eq h_fl1))
                (nodoc_of_flowLevel_succ h_fl1) (noek_of_flowLevel_succ h_fl1)
                (ntop_of_flowLevel_succ h_fl1)
-           (noPending_gate_of_inFlow (inFlow_of_flowLevel_eq h_fl1)), hcorr_open, fun _ => ⟨.white (GStar.nil _) h_sync h_colon h_opencol (fun _ => h_gate_open) (fun _ _ _ _ => ⟨closeFree_of_leadFree h_free_open, fun _ => h_free_open⟩) (fun h => absurd h h_q_open), h_real, h_ad⟩,
+           (noPending_gate_of_inFlow (inFlow_of_flowLevel_eq h_fl1)), hcorr_open, fun _ => ⟨.white (GStar.nil _) h_sync h_colon h_opencol (fun _ => h_gate_open) (fun _ _ _ _ => ⟨closeFree_of_leadFree h_free_open, fun _ => h_free_open⟩) (fun h => absurd h h_q_open) h_sepk, h_real, h_ad⟩,
              ⟨_, h_km0 (preprocess_saved_key_fresh (h_armN.resolve_right (by rw [h_scflow]; simp)).1 h_noflow_prep h_preprocess).1⟩, rfl⟩
   | pendingContent _ _ _ _ h_line h_closableA _ _ _ _ h_frS176 h_frV201 _ h_tail143 _ _ h_runA h_gateA _ =>
     -- Item 37: §7.5's set weakens to item 10's here, exactly as `[204]`'s does.
@@ -14808,7 +14913,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
                (nodoc_of_flowLevel_succ h_fl1) (noek_of_flowLevel_succ h_fl1)
                (ntop_of_flowLevel_succ h_fl1)
            (noPending_gate_of_inFlow (inFlow_of_flowLevel_eq h_fl1)), hcorr_open,
-             fun _ => ⟨.white (GStar.nil _) h_sync h_colon h_opencol (fun _ => h_gate_open) (fun _ _ _ _ => ⟨closeFree_of_leadFree h_free_open, fun _ => h_free_open⟩) (fun h => absurd h h_q_open), h_real, h_ad⟩,
+             fun _ => ⟨.white (GStar.nil _) h_sync h_colon h_opencol (fun _ => h_gate_open) (fun _ _ _ _ => ⟨closeFree_of_leadFree h_free_open, fun _ => h_free_open⟩) (fun h => absurd h h_q_open) h_sepk, h_real, h_ad⟩,
              ⟨_, h_km0 (preprocess_possible_of_live0 (Or.inr h_possP0) h_noflow_prep h_preprocess)⟩, rfl⟩
     · -- Item 172: the run-end half of the under-run is no longer the scanner's
       -- refusal — §8.1's floor is read at the CLOSE now, so the open STEP
@@ -14862,7 +14967,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
                (Or.inr (inFlow_of_flowLevel_eq h_fl1))
                (nodoc_of_flowLevel_succ h_fl1) (noek_of_flowLevel_succ h_fl1)
                (ntop_of_flowLevel_succ h_fl1)
-           (noPending_gate_of_inFlow (inFlow_of_flowLevel_eq h_fl1)), hcorr_open, fun _ => ⟨.white (GStar.nil _) h_sync h_colon h_opencol (fun _ => h_gate_open) (fun _ _ _ _ => ⟨closeFree_of_leadFree h_free_open, fun _ => h_free_open⟩) (fun h => absurd h h_q_open), h_real, h_ad⟩,
+           (noPending_gate_of_inFlow (inFlow_of_flowLevel_eq h_fl1)), hcorr_open, fun _ => ⟨.white (GStar.nil _) h_sync h_colon h_opencol (fun _ => h_gate_open) (fun _ _ _ _ => ⟨closeFree_of_leadFree h_free_open, fun _ => h_free_open⟩) (fun h => absurd h h_q_open) h_sepk, h_real, h_ad⟩,
      ⟨_, h_km0 (preprocess_saved_key_fresh h_armD.1 h_noflow_prep h_preprocess).1⟩, rfl⟩
   | pendingBlock _ _ _ n_old h_close _ h_floor_old h_sk_old h_col59 h_kslot_old _ _ _
       h_kslotUp_old _ _ h_offer_b h_gateB =>
@@ -14954,7 +15059,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
                (Or.inr (inFlow_of_flowLevel_eq h_fl1))
                (nodoc_of_flowLevel_succ h_fl1) (noek_of_flowLevel_succ h_fl1)
                (ntop_of_flowLevel_succ h_fl1)
-           (noPending_gate_of_inFlow (inFlow_of_flowLevel_eq h_fl1)), hcorr_open, fun _ => ⟨.white (GStar.nil _) h_sync h_colon h_opencol (fun _ => h_gate_open) (fun _ _ _ _ => ⟨closeFree_of_leadFree h_free_open, fun _ => h_free_open⟩) (fun h => absurd h h_q_open), h_real, h_ad⟩,
+           (noPending_gate_of_inFlow (inFlow_of_flowLevel_eq h_fl1)), hcorr_open, fun _ => ⟨.white (GStar.nil _) h_sync h_colon h_opencol (fun _ => h_gate_open) (fun _ _ _ _ => ⟨closeFree_of_leadFree h_free_open, fun _ => h_free_open⟩) (fun h => absurd h h_q_open) h_sepk, h_real, h_ad⟩,
              ⟨_, h_km0 (preprocess_saved_key_fresh h_sk_old h_noflow_prep h_preprocess).1⟩, rfl⟩
     · -- Item 73: `pendingBlock`'s floor is a measurement, not an option, which
       -- is what LOCATES the under-run; item 265 measures which half the
@@ -15088,7 +15193,7 @@ lemma accum_flow_open_depth0 (sc : ScannerState)
                (Or.inr (inFlow_of_flowLevel_eq h_fl1))
                (nodoc_of_flowLevel_succ h_fl1) (noek_of_flowLevel_succ h_fl1)
                (ntop_of_flowLevel_succ h_fl1)
-           (noPending_gate_of_inFlow (inFlow_of_flowLevel_eq h_fl1)), hcorr_open, fun _ => ⟨.white (GStar.nil _) h_sync h_colon h_opencol (fun _ => h_gate_open) (fun _ _ _ _ => ⟨closeFree_of_leadFree h_free_open, fun _ => h_free_open⟩) (fun h => absurd h h_q_open), h_real, h_ad⟩,
+           (noPending_gate_of_inFlow (inFlow_of_flowLevel_eq h_fl1)), hcorr_open, fun _ => ⟨.white (GStar.nil _) h_sync h_colon h_opencol (fun _ => h_gate_open) (fun _ _ _ _ => ⟨closeFree_of_leadFree h_free_open, fun _ => h_free_open⟩) (fun h => absurd h h_q_open) h_sepk, h_real, h_ad⟩,
              ⟨_, h_km0 (preprocess_saved_key_fresh h_sk_mv h_noflow_prep h_preprocess).1⟩, rfl⟩
     · -- Item 68: the TAB half is §6.1's refusal, for `pendingProps`' reason.
       -- Item 82: the park's floor is REAL, which is what locates the run-end
@@ -15189,6 +15294,17 @@ lemma tailOf_scanFlowMappingEnd (s : ScannerState) :
 lemma tailOf_scanFlowEntry {s s' : ScannerState} (h : scanFlowEntry s = .ok s') :
     tailOf s'.tokens = .sep ∧ LastTokenReal s'.tokens := by
   rw [scanFlowEntry_tokens h]; exact tailOf_push (by simp) (by simp [YamlToken.isNodeProperty])
+
+/-- After `,` a simple key may start and no `?` is open. -/
+lemma scanFlowEntry_keyOpen {s s' : ScannerState} (h : scanFlowEntry s = .ok s') :
+    s'.simpleKeyAllowed = true ∧ s'.explicitKeyLine = none := by
+  unfold scanFlowEntry at h
+  simp only [Bind.bind, Except.bind] at h
+  split at h
+  · split at h
+    · exact absurd h (by simp)
+    · injection h with h; rw [← h]; exact ⟨rfl, rfl⟩
+  · injection h with h; rw [← h]; exact ⟨rfl, rfl⟩
 
 /-- **Item 47: the park after a `]` is a stale node tail on the token alone.**
     The close writes both flags down (the collection's interior breaks are the
@@ -20150,6 +20266,7 @@ lemma accum_step_flow (sc : ScannerState)
           (park_gate_of_peekBack (scanFlowSequenceStart_peekBack (corr_of_allowDirectives_update hcorr_prep) hpeek_disp) (by decide))
           (((tailOf_scanFlowSequenceStart _).1).symm ▸ rfl)
           (fun h => nomatch (tailOf_scanFlowSequenceStart _).1.symm.trans h)
+          (fun _ => ⟨rfl, rfl⟩)
           (by unfold scanFlowSequenceStart
               simp only [ScannerCorrectness.emit_preserves_simpleKeyStack,
                 ScannerCorrectness.advance_preserves_simpleKeyStack, Array.size_push]
@@ -20211,6 +20328,7 @@ lemma accum_step_flow (sc : ScannerState)
               (park_gate_of_peekBack (scanFlowMappingStart_peekBack (corr_of_allowDirectives_update hcorr_prep) hpeek_disp) (by decide))
               (((tailOf_scanFlowMappingStart _).1).symm ▸ rfl)
               (fun h => nomatch (tailOf_scanFlowMappingStart _).1.symm.trans h)
+              (fun _ => ⟨rfl, rfl⟩)
               (by unfold scanFlowMappingStart
                   simp only [ScannerCorrectness.emit_preserves_simpleKeyStack,
                     ScannerCorrectness.advance_preserves_simpleKeyStack, Array.size_push]
@@ -20410,7 +20528,7 @@ lemma accum_step_flow (sc : ScannerState)
               (sp_prep = sp_flow₂ ∧ tl₂.leadFree ∧ trailingPropertyRun sc.tokens = [])) ∨
             ¬ (m ≤ minContentIndentOf sc))) := by
       cases h_gap with
-      | white h_ws h_sync h_colon_sc _ h_gate_w h_free_w =>
+      | white h_ws h_sync h_colon_sc _ h_gate_w h_free_w _ h_sep_w =>
         have h_lead_at := h_lead_from h_ws h_gate_w
         have h_ad_sync : frameTokenVal? s_ad.tokens = lastRealTokenVal? s_ad.tokens := by
           rw [← h_ad_def, allowDirectives_update_tokens]
@@ -20455,11 +20573,11 @@ lemma accum_step_flow (sc : ScannerState)
             (fun hc ht sp_ne kj h_c hj sp_p₂ sp_t h_l₂ h_col =>
               h_fos.receiveNodeColon (hjson := fun h => .content _ _ _ _ (hj h)) ht (h_lead_of hc)
                 (.content _ _ _ _ h_c) h_l₂ h_col),
-            (fun kj htl => Or.inl (h_colon_sc kj htl)), .white h_ws h_nil,
+            (fun kj htl => Or.inl (h_colon_sc kj htl)), .white h_ws h_nil (by rw [htl]; exact h_sep_w),
             (by rw [gapTail_of_nil h_nil]; exact htl.symm), h_lead_m, h_lead_of_m⟩
         -- Item 84: the stack's floor is real, so the lead's negative refutes.
         · exact absurd h_floorK h_nofloor
-      | props ha ht sp_p h_tail h_lead_p h_run h_anc h_tg h_colon_sc h_gate_p h_next _ h_some =>
+      | props ha ht sp_p h_tail h_lead_p h_run h_anc h_tg h_colon_sc h_gate_p h_next _ h_some h_key_p =>
         have h_lead_at := h_lead_from (GStar.nil _) (fun _ => h_gate_p)
         have h_held : trailingPropertyRun sc.tokens ≠ [] := by
           intro he
@@ -20488,7 +20606,7 @@ lemma accum_step_flow (sc : ScannerState)
                       (hj h))
                     ht h_lead_p' h_run' (h_sep0 hc) h_c h_l₂ h_col),
                 (fun _ htl => Or.inr (h_colon_sc _ htl)),
-                .props ha ht sp_p (by rw [htl]; exact h_tail) (by rw [htl]; exact h_lead_p) h_run h_some h_held,
+                .props ha ht sp_p (by rw [htl]; exact h_tail) (by rw [htl]; exact h_lead_p) h_run h_some h_held (by rw [htl]; exact h_key_p),
                 (gapTail_of_held h_held).symm,
                 (fun m => (h_lead_at m).imp (fun h => h.imp id (fun h => ⟨h.1, rfl⟩)) id),
                 (fun hc m => (h_lead_at m).imp (fun h => Or.inl (h.resolve_right (fun h =>
@@ -20549,7 +20667,7 @@ lemma accum_step_flow (sc : ScannerState)
           ScannerFlowCollection.scanFlowSequenceStart_pushes_true, h_ad_ks,
           (tailOf_scanFlowSequenceStart _).1]
       exact ⟨sp_gram, sp_block, sp_tok, sp_tok, h_stream, h_stack,
-        FlowStackK.withArm nn kc (km.push b_new) gt s0 (fun _ => h_df' hpos) (.openNest true sp_flow₂ sp_prep sp_tok h_gap₂ (by rw [hd]; omega) rfl (by rw [htl]; exact h_tail) (by rw [htl]; exact h_klay) (by rw [← h_gt]; exact h_lead_open (Or.inl rfl)) h_open_lit (by rw [h_fl, h_ad_fl]) (by rw [ScannerFlowCollection.scanFlowSequenceStart_pushes_true, h_ad_ks, hks]) (tailOf_scanFlowSequenceStart _).1) ⟨
+        FlowStackK.withArm nn kc (km.push b_new) gt s0 (fun _ => h_df' hpos) (.openNest true sp_flow₂ sp_prep sp_tok h_gap₂ (by rw [hd]; omega) rfl (by rw [htl]; exact h_tail) (by rw [htl]; exact h_klay) (by rw [← h_gt]; exact h_lead_open (Or.inl rfl)) h_open_lit (by rw [h_fl, h_ad_fl]) (by rw [ScannerFlowCollection.scanFlowSequenceStart_pushes_true, h_ad_ks, hks]) (tailOf_scanFlowSequenceStart _).1 (fun _ h => by rw [h_preprocess] at h; cases h; exact hcorr_prep)) ⟨
          .open (d + 1 + 1) (ks.push true) (km.push b_new) .sep sp_block sp_tok
           (.seqNest (d + 1) ks km b_new .sep sp_block sp_prep sp_tok sp_tok sp_tok
             h_bprom
@@ -20588,7 +20706,7 @@ lemma accum_step_flow (sc : ScannerState)
              rw [h_sks_o, Array.size_push, h_ad_sks, h_psks]
              omega⟩⟩,
         nofun, hcorr_tok,
-        fun _ => ⟨.white (GStar.nil _) (sync_scanFlowSequenceStart _) nofun (by have := glit_col h_open_lit; omega) (fun _ => park_gate_of_peekBack (scanFlowSequenceStart_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess))) (by decide)) (fun _ _ _ _ => ⟨by first | trivial | exact closeFree_of_eq_sep rfl | exact closeFree_of_eq_value rfl, fun _ => by first | trivial | exact leadFree_of_eq_sep rfl | exact leadFree_of_eq_value rfl⟩) nofun, (tailOf_scanFlowSequenceStart _).2,
+        fun _ => ⟨.white (GStar.nil _) (sync_scanFlowSequenceStart _) nofun (by have := glit_col h_open_lit; omega) (fun _ => park_gate_of_peekBack (scanFlowSequenceStart_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess))) (by decide)) (fun _ _ _ _ => ⟨by first | trivial | exact closeFree_of_eq_sep rfl | exact closeFree_of_eq_value rfl, fun _ => by first | trivial | exact leadFree_of_eq_sep rfl | exact leadFree_of_eq_value rfl⟩) nofun (fun _ => ⟨rfl, rfl⟩), (tailOf_scanFlowSequenceStart _).2,
           (scanFlowSequenceStart_allowDirectives _).trans h_ad_false⟩⟩
     · split at h_dispatch
       · -- ']': POP, depth d+1 → d.
@@ -20733,7 +20851,7 @@ lemma accum_step_flow (sc : ScannerState)
                     have := FlowOpenStack_depth_pos
                       (inject sp_tok (SCFlowJsonContent.flowSeq _ _ _ _ h_seq))
                     omega)), hcorr_tok,
-                  fun _ => ⟨.white (GStar.nil _) (sync_scanFlowSequenceEnd _) nofun (by have := glit_col h_close_lit; omega) (fun _ => park_gate_of_peekBack (scanFlowSequenceEnd_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess))) (by decide)) (fun _ _ _ _ => ⟨by first | trivial | exact closeFree_of_eq_sep rfl | exact closeFree_of_eq_value rfl, fun _ => by first | trivial | exact leadFree_of_eq_sep rfl | exact leadFree_of_eq_value rfl⟩) nofun, (tailOf_scanFlowSequenceEnd _).2,
+                  fun _ => ⟨.white (GStar.nil _) (sync_scanFlowSequenceEnd _) nofun (by have := glit_col h_close_lit; omega) (fun _ => park_gate_of_peekBack (scanFlowSequenceEnd_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess))) (by decide)) (fun _ _ _ _ => ⟨by first | trivial | exact closeFree_of_eq_sep rfl | exact closeFree_of_eq_value rfl, fun _ => by first | trivial | exact leadFree_of_eq_sep rfl | exact leadFree_of_eq_value rfl⟩) nofun (fun h => nomatch h), (tailOf_scanFlowSequenceEnd _).2,
                     (scanFlowSequenceEnd_allowDirectives _).trans h_ad_false⟩⟩
                 intro hkj
                 cases FrameTail.value.inj hkj
@@ -20790,7 +20908,7 @@ lemma accum_step_flow (sc : ScannerState)
               ScannerFlowCollection.scanFlowMappingStart_pushes_false, h_ad_ks,
               (tailOf_scanFlowMappingStart _).1]
           exact ⟨sp_gram, sp_block, sp_tok, sp_tok, h_stream, h_stack,
-            FlowStackK.withArm nn kc (km.push b_new) gt s0 (fun _ => h_df' hpos) (.openNest false sp_flow₂ sp_prep sp_tok h_gap₂ (by rw [hd]; omega) rfl (by rw [htl]; exact h_tail) (by rw [htl]; exact h_klay) (by rw [← h_gt]; exact h_lead_open (Or.inr rfl)) h_open_lit (by rw [h_fl, h_ad_fl]) (by rw [ScannerFlowCollection.scanFlowMappingStart_pushes_false, h_ad_ks, hks]) (tailOf_scanFlowMappingStart _).1) ⟨
+            FlowStackK.withArm nn kc (km.push b_new) gt s0 (fun _ => h_df' hpos) (.openNest false sp_flow₂ sp_prep sp_tok h_gap₂ (by rw [hd]; omega) rfl (by rw [htl]; exact h_tail) (by rw [htl]; exact h_klay) (by rw [← h_gt]; exact h_lead_open (Or.inr rfl)) h_open_lit (by rw [h_fl, h_ad_fl]) (by rw [ScannerFlowCollection.scanFlowMappingStart_pushes_false, h_ad_ks, hks]) (tailOf_scanFlowMappingStart _).1 (fun _ h => by rw [h_preprocess] at h; cases h; exact hcorr_prep)) ⟨
              .open (d + 1 + 1) (ks.push false) (km.push b_new) .sep sp_block sp_tok
               (.mapNest (d + 1) ks km b_new .sep sp_block sp_prep sp_tok sp_tok sp_tok
                 h_bprom
@@ -20828,7 +20946,7 @@ lemma accum_step_flow (sc : ScannerState)
              rw [h_sks_o, Array.size_push, h_ad_sks, h_psks]
              omega⟩⟩,
             nofun, hcorr_tok,
-            fun _ => ⟨.white (GStar.nil _) (sync_scanFlowMappingStart _) nofun (by have := glit_col h_open_lit; omega) (fun _ => park_gate_of_peekBack (scanFlowMappingStart_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess))) (by decide)) (fun _ _ _ _ => ⟨by first | trivial | exact closeFree_of_eq_sep rfl | exact closeFree_of_eq_value rfl, fun _ => by first | trivial | exact leadFree_of_eq_sep rfl | exact leadFree_of_eq_value rfl⟩) nofun, (tailOf_scanFlowMappingStart _).2,
+            fun _ => ⟨.white (GStar.nil _) (sync_scanFlowMappingStart _) nofun (by have := glit_col h_open_lit; omega) (fun _ => park_gate_of_peekBack (scanFlowMappingStart_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess))) (by decide)) (fun _ _ _ _ => ⟨by first | trivial | exact closeFree_of_eq_sep rfl | exact closeFree_of_eq_value rfl, fun _ => by first | trivial | exact leadFree_of_eq_sep rfl | exact leadFree_of_eq_value rfl⟩) nofun (fun _ => ⟨rfl, rfl⟩), (tailOf_scanFlowMappingStart _).2,
               (scanFlowMappingStart_allowDirectives _).trans h_ad_false⟩⟩
         · split at h_dispatch
           · -- '}': POP, depth d+1 → d (mirror of ']').
@@ -20954,7 +21072,7 @@ lemma accum_step_flow (sc : ScannerState)
                         have := FlowOpenStack_depth_pos
                           (inject sp_tok (SCFlowJsonContent.flowMap _ _ _ _ h_map))
                         omega)), hcorr_tok,
-                      fun _ => ⟨.white (GStar.nil _) (sync_scanFlowMappingEnd _) nofun (by have := glit_col h_close_lit; omega) (fun _ => park_gate_of_peekBack (scanFlowMappingEnd_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess))) (by decide)) (fun _ _ _ _ => ⟨by first | trivial | exact closeFree_of_eq_sep rfl | exact closeFree_of_eq_value rfl, fun _ => by first | trivial | exact leadFree_of_eq_sep rfl | exact leadFree_of_eq_value rfl⟩) nofun, (tailOf_scanFlowMappingEnd _).2,
+                      fun _ => ⟨.white (GStar.nil _) (sync_scanFlowMappingEnd _) nofun (by have := glit_col h_close_lit; omega) (fun _ => park_gate_of_peekBack (scanFlowMappingEnd_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess))) (by decide)) (fun _ _ _ _ => ⟨by first | trivial | exact closeFree_of_eq_sep rfl | exact closeFree_of_eq_value rfl, fun _ => by first | trivial | exact leadFree_of_eq_sep rfl | exact leadFree_of_eq_value rfl⟩) nofun (fun h => nomatch h), (tailOf_scanFlowMappingEnd _).2,
                         (scanFlowMappingEnd_allowDirectives _).trans h_ad_false⟩⟩
                     intro hkj
                     cases FrameTail.value.inj hkj
@@ -21020,7 +21138,7 @@ lemma accum_step_flow (sc : ScannerState)
                          rw [ScannerCorrectness.scanFlowEntry_preserves_simpleKeyStack _ _ hfe, h_ad_sks, h_psks]
                          omega⟩⟩,
                       nofun, hcorr_tok,
-                      fun _ => ⟨.white (GStar.nil _) (sync_scanFlowEntry hfe) nofun (by have := glit_col h_comma_lit; omega) (fun _ => park_gate_of_peekBack (scanFlowEntry_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess)) hfe) (by decide)) (fun _ _ _ _ => ⟨by first | trivial | exact closeFree_of_eq_sep rfl | exact closeFree_of_eq_value rfl, fun _ => by first | trivial | exact leadFree_of_eq_sep rfl | exact leadFree_of_eq_value rfl⟩) nofun, (tailOf_scanFlowEntry hfe).2,
+                      fun _ => ⟨.white (GStar.nil _) (sync_scanFlowEntry hfe) nofun (by have := glit_col h_comma_lit; omega) (fun _ => park_gate_of_peekBack (scanFlowEntry_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess)) hfe) (by decide)) (fun _ _ _ _ => ⟨by first | trivial | exact closeFree_of_eq_sep rfl | exact closeFree_of_eq_value rfl, fun _ => by first | trivial | exact leadFree_of_eq_sep rfl | exact leadFree_of_eq_value rfl⟩) nofun (fun _ => scanFlowEntry_keyOpen hfe), (tailOf_scanFlowEntry hfe).2,
                         (scanFlowEntry_allowDirectives hfe).trans h_ad_false⟩⟩
                   · rename_i resume h_open h_sep st
                     exact ⟨sp_gram, sp_block, sp_tok, sp_tok, h_stream, h_stack,
@@ -21048,7 +21166,7 @@ lemma accum_step_flow (sc : ScannerState)
                          rw [ScannerCorrectness.scanFlowEntry_preserves_simpleKeyStack _ _ hfe, h_ad_sks, h_psks]
                          omega⟩⟩,
                       nofun, hcorr_tok,
-                      fun _ => ⟨.white (GStar.nil _) (sync_scanFlowEntry hfe) nofun (by have := glit_col h_comma_lit; omega) (fun _ => park_gate_of_peekBack (scanFlowEntry_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess)) hfe) (by decide)) (fun _ _ _ _ => ⟨by first | trivial | exact closeFree_of_eq_sep rfl | exact closeFree_of_eq_value rfl, fun _ => by first | trivial | exact leadFree_of_eq_sep rfl | exact leadFree_of_eq_value rfl⟩) nofun, (tailOf_scanFlowEntry hfe).2,
+                      fun _ => ⟨.white (GStar.nil _) (sync_scanFlowEntry hfe) nofun (by have := glit_col h_comma_lit; omega) (fun _ => park_gate_of_peekBack (scanFlowEntry_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess)) hfe) (by decide)) (fun _ _ _ _ => ⟨by first | trivial | exact closeFree_of_eq_sep rfl | exact closeFree_of_eq_value rfl, fun _ => by first | trivial | exact leadFree_of_eq_sep rfl | exact leadFree_of_eq_value rfl⟩) nofun (fun _ => scanFlowEntry_keyOpen hfe), (tailOf_scanFlowEntry hfe).2,
                         (scanFlowEntry_allowDirectives hfe).trans h_ad_false⟩⟩
                   · rename_i h_open h_sep promise inject st
                     exact ⟨sp_gram, sp_block, sp_tok, sp_tok, h_stream, h_stack,
@@ -21076,7 +21194,7 @@ lemma accum_step_flow (sc : ScannerState)
                          rw [ScannerCorrectness.scanFlowEntry_preserves_simpleKeyStack _ _ hfe, h_ad_sks, h_psks]
                          omega⟩⟩,
                       nofun, hcorr_tok,
-                      fun _ => ⟨.white (GStar.nil _) (sync_scanFlowEntry hfe) nofun (by have := glit_col h_comma_lit; omega) (fun _ => park_gate_of_peekBack (scanFlowEntry_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess)) hfe) (by decide)) (fun _ _ _ _ => ⟨by first | trivial | exact closeFree_of_eq_sep rfl | exact closeFree_of_eq_value rfl, fun _ => by first | trivial | exact leadFree_of_eq_sep rfl | exact leadFree_of_eq_value rfl⟩) nofun, (tailOf_scanFlowEntry hfe).2,
+                      fun _ => ⟨.white (GStar.nil _) (sync_scanFlowEntry hfe) nofun (by have := glit_col h_comma_lit; omega) (fun _ => park_gate_of_peekBack (scanFlowEntry_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess)) hfe) (by decide)) (fun _ _ _ _ => ⟨by first | trivial | exact closeFree_of_eq_sep rfl | exact closeFree_of_eq_value rfl, fun _ => by first | trivial | exact leadFree_of_eq_sep rfl | exact leadFree_of_eq_value rfl⟩) nofun (fun _ => scanFlowEntry_keyOpen hfe), (tailOf_scanFlowEntry hfe).2,
                         (scanFlowEntry_allowDirectives hfe).trans h_ad_false⟩⟩
                   · rename_i h_open h_sep promise inject st
                     exact ⟨sp_gram, sp_block, sp_tok, sp_tok, h_stream, h_stack,
@@ -21104,7 +21222,7 @@ lemma accum_step_flow (sc : ScannerState)
                          rw [ScannerCorrectness.scanFlowEntry_preserves_simpleKeyStack _ _ hfe, h_ad_sks, h_psks]
                          omega⟩⟩,
                       nofun, hcorr_tok,
-                      fun _ => ⟨.white (GStar.nil _) (sync_scanFlowEntry hfe) nofun (by have := glit_col h_comma_lit; omega) (fun _ => park_gate_of_peekBack (scanFlowEntry_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess)) hfe) (by decide)) (fun _ _ _ _ => ⟨by first | trivial | exact closeFree_of_eq_sep rfl | exact closeFree_of_eq_value rfl, fun _ => by first | trivial | exact leadFree_of_eq_sep rfl | exact leadFree_of_eq_value rfl⟩) nofun, (tailOf_scanFlowEntry hfe).2,
+                      fun _ => ⟨.white (GStar.nil _) (sync_scanFlowEntry hfe) nofun (by have := glit_col h_comma_lit; omega) (fun _ => park_gate_of_peekBack (scanFlowEntry_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess)) hfe) (by decide)) (fun _ _ _ _ => ⟨by first | trivial | exact closeFree_of_eq_sep rfl | exact closeFree_of_eq_value rfl, fun _ => by first | trivial | exact leadFree_of_eq_sep rfl | exact leadFree_of_eq_value rfl⟩) nofun (fun _ => scanFlowEntry_keyOpen hfe), (tailOf_scanFlowEntry hfe).2,
                         (scanFlowEntry_allowDirectives hfe).trans h_ad_false⟩⟩
             · -- fallthrough: dispatch returns `.ok none`, not `.ok (some s')`.
               simp at h_dispatch
@@ -22279,6 +22397,14 @@ lemma dispatchContent_input {s s' : ScannerState} {sp : SurfPos} {c : Char}
     (hok : scanNextToken_dispatchContent s c = .ok s') :
     s'.input = s.input :=
   (ScannerBound.dispatchContent_preserves_bound s s s' c
+    (ScannerBound.BoundInv.refl s (corr_offset_le hcorr) (corr_isValid hcorr))
+    hcorr.end_eq hok).input_eq
+
+lemma dispatchFlow_input {s s' : ScannerState} {sp : SurfPos} {c : Char}
+    (hcorr : ScannerSurfCorr s sp)
+    (hok : scanNextToken_dispatchFlowIndicators s c = .ok (some s')) :
+    s'.input = s.input :=
+  (ScannerBound.dispatchFlowIndicators_preserves_bound s s' c
     (ScannerBound.BoundInv.refl s (corr_offset_le hcorr) (corr_isValid hcorr))
     hcorr.end_eq hok).input_eq
 
@@ -32699,6 +32825,66 @@ lemma accum_block_pending (sc : ScannerState)
       -- Item 209: and the park's own indent check, read off its floor — what
       -- turns the mid-line step's stack conjunct into a fact.
       h_floor208.1 h_mcstep h_mcstep_ne
+
+/-- In a flow sequence with no `?` open, an accepted `:` stands on the pending key's line. -/
+lemma scanValue_key_line {s s' : ScannerState} (hok : scanValue s = .ok s')
+    (hfl : 0 < s.flowLevel) (hseq : s.flowStack.back? = some true)
+    (hek : s.explicitKeyLine = none) (hp : s.simpleKey.possible = true) :
+    s.simpleKey.pos.line = s.line := by
+  unfold scanValue at hok
+  rw [EntryBoundaryLayout.scanValueClearKey_id_of_ekLine_none hek] at hok
+  simp only [bind, Except.bind] at hok
+  split at hok
+  · exact absurd hok (by simp)
+  · rename_i u hv
+    by_cases hl : s.simpleKey.pos.line = s.line
+    · exact hl
+    · exfalso
+      unfold scanValueValidate at hv
+      have hin : s.inFlow = true := by simp [ScannerState.inFlow]; omega
+      have h1 : (s.simpleKey.possible && !s.inFlow && s.simpleKey.pos.line != s.line) = false := by
+        simp [hin]
+      have h2 : (s.simpleKey.possible && s.isInFlowSequence && s.explicitKeyLine.isNone
+          && s.simpleKey.pos.line != s.line) = true := by
+        simp [hp, hek, hl, ScannerState.isInFlowSequence, hfl, hseq]
+      simp only [h1, h2, ↓reduceIte] at hv
+      simp [bind, Except.bind] at hv
+
+/-- The `:` behind a pending key in a flow sequence: the key's line is the `:`'s. -/
+lemma colonLine_of_scanValue {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_k sp_prep : SurfPos}
+    (h_flow : 0 < sc.flowLevel) (hseq : sc.flowStack.back? = some true)
+    (h_key : KeyLive sc sp_k)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_ad_def : (if s_prep.allowDirectives = true then
+        { s_prep with allowDirectives := false, documentEverStarted := true }
+      else s_prep) = s_ad)
+    (hcorr_ad : ScannerSurfCorr s_ad sp_prep)
+    (h_ad_fl : 0 < s_ad.flowLevel) (h_ad_ks : s_ad.flowStack = sc.flowStack)
+    (hsv : scanValue s_ad = .ok s') :
+    ColonLine sc sp_prep := by
+  obtain ⟨h_ek, h_poss, h_al, h_at⟩ := h_key
+  obtain ⟨s_skip, hsk, hsave⟩ := preprocess_inFlow_elim h_flow h_preprocess
+  have h_al_skip : s_skip.simpleKeyAllowed = false :=
+    (skipToContent_preserves_simpleKeyAllowed_inFlow sc s_skip h_flow hsk).trans h_al
+  have h_id : saveSimpleKey s_skip = s_skip := saveSimpleKey_id_of_not_allowed h_al_skip
+  have h_sk_skip : s_skip.simpleKey = sc.simpleKey :=
+    ScannerCorrectness.skipToContent_preserves_simpleKey sc s_skip hsk
+  have h_ad_sk : s_ad.simpleKey = s_prep.simpleKey := by rw [← h_ad_def]; split <;> rfl
+  have h_ad_in : s_ad.input = s_prep.input := by rw [← h_ad_def]; split <;> rfl
+  have h_ad_ek : s_ad.explicitKeyLine = s_prep.explicitKeyLine := by
+    rw [← h_ad_def]; split <;> rfl
+  have h_sk : s_ad.simpleKey = sc.simpleKey := by rw [h_ad_sk, hsave, h_id, h_sk_skip]
+  have h_in : s_ad.input = sc.input := by rw [h_ad_in, preprocess_input h_preprocess]
+  have hline := scanValue_key_line hsv h_ad_fl (by rw [h_ad_ks]; exact hseq)
+    (by rw [h_ad_ek]; exact ExplicitKeyCoupling.preprocess_explicitKeyLine_none _ _ _ h_preprocess h_ek)
+    (by rw [h_sk]; exact h_poss)
+  rw [h_sk] at hline
+  obtain ⟨pre, hpre, -⟩ := hcorr_ad.input_prefix
+  rw [h_in] at hpre
+  refine ⟨⟨pre, hpre⟩, fun pre' hpre' => ?_⟩
+  rw [hline]
+  exact (hcorr_ad.line_col pre' (by rw [h_in]; exact hpre')).2.2.2.1
+
 lemma accum_step_block (sc : ScannerState)
     (sp_start sp_gram sp_block sp_flow sp_scan : SurfPos)
     (s_prep s' : ScannerState) (c : Char)
@@ -33011,7 +33197,7 @@ lemma accum_step_block (sc : ScannerState)
                          rw [scanKey_inFlow_sks h_ad_inflow hk, h_ad_sks, h_psks]
                          omega⟩⟩,
             nofun, hcorr_tok,
-            fun _ => ⟨.white (GStar.nil _) (sync_scanKey h_ad_inflow hk) nofun (by have := glit_col h_q_lit; omega) (fun _ => park_gate_of_peekBack (scanKey_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess)) hk) (by decide)) (fun _ ch hpk hnb => absurd (scanKey_follower_blank h_ad_inflow hfoll (hpeek_ad.trans (preprocess_some_peek h_preprocess)) hk ch hpk) (by intro h; simp [h] at hnb)) (fun _ => jsonKeyOfLast_scanKey_pred hpos h_ad_inflow h_real_sc h_preprocess h_ad_def hpred hk),
+            fun _ => ⟨.white (GStar.nil _) (sync_scanKey h_ad_inflow hk) nofun (by have := glit_col h_q_lit; omega) (fun _ => park_gate_of_peekBack (scanKey_peekBack hcorr_ad (hpeek_ad.trans (preprocess_some_peek h_preprocess)) hk) (by decide)) (fun _ ch hpk hnb => absurd (scanKey_follower_blank h_ad_inflow hfoll (hpeek_ad.trans (preprocess_some_peek h_preprocess)) hk ch hpk) (by intro h; simp [h] at hnb)) (fun _ => jsonKeyOfLast_scanKey_pred hpos h_ad_inflow h_real_sc h_preprocess h_ad_def hpred hk) (fun h => nomatch h),
               (tailOf_scanKey h_ad_inflow hk).2,
               (scanKey_inFlow_allowDirectives h_ad_inflow hk).trans h_ad_false⟩,
             fun _ => KeyArm.question sp_prep sp_tok rfl (htl.trans htl_sep) h_nil h_lead h_q_lit
@@ -33168,6 +33354,7 @@ lemma accum_step_block (sc : ScannerState)
                   exact jsonKeyOfLast_of_glued_or_open hpos h_ad_inflow h_real_sc h_rv0 h_preprocess
                     h_ad_def (peekAt_one_of_glit hcorr_ad h_colon_lit hcorr_tok hch (by decide)
                       (by decide)) hnb hnc hcand hsv)
+                (fun h => by rw [h_tails.1] at h; exact nomatch h)
                 (fun h => by rw [h_tails.1] at h; exact nomatch h),
                 h_tails.2.1, h_facts.2.2.2.2.2.2.2.trans h_ad_false⟩
             rw [h_fl_v, h_tails.1] at h_bundle
@@ -33210,7 +33397,7 @@ lemma accum_step_block (sc : ScannerState)
                 exact ⟨sp_gram, sp_block, sp_tok, sp_tok, h_stream, h_stack,
                   ⟨nn, kc, km, gt, s0, (fun _ => h_df' hpos), h_cl, h_ksz', (fun _ => (L4YAML.Proofs.FlowIndentStable.scanValue_indents_of_inFlow h_ad_inflow hsv).trans (h_ind_ad.trans h_ind_park)), (fun _ => (L4YAML.Proofs.PendingKeysStable.scanValue_pendingKeys_of_inFlow h_ad_inflow hsv).trans (h_pk_ad.trans h_pk_park)), h_floorK', fun _ => ⟨h_km_v, h_panch_v, fun _ hv => absurd hv (by simp), h_resv_v⟩⟩,
                   nofun, hcorr_tok, h_bundle,
-                  fun _ => KeyArm.colonValue kj sp_prep sp_tok rfl (htl.trans h_tl_case) h_gapw.1 h_gapw.2 h_colon_lit h_layout_v (h_fl_v.trans hd.symm) (h_ks_v.trans hks.symm) (h_tails.1.trans (congrArg _ h_kj))⟩
+                  fun _ => KeyArm.colonValue kj sp_prep sp_tok rfl (htl.trans h_tl_case) h_gapw.1 h_gapw.2 h_colon_lit h_layout_v (h_fl_v.trans hd.symm) (h_ks_v.trans hks.symm) (h_tails.1.trans (congrArg _ h_kj)) (fun hseq sp_k hk => colonLine_of_scanValue hpos hseq hk h_preprocess h_ad_def hcorr_ad (by have := h_ad_inflow; simp [ScannerState.inFlow] at this; omega) (h_ad_ks.trans hks.symm) hsv)⟩
             | colon kj =>
               -- the `.colon` cells are scan-refuted, white and props alike
               cases h_gap with
@@ -33247,7 +33434,7 @@ lemma accum_step_block (sc : ScannerState)
                    fun _ => ⟨h_km_v, h_panch_v, fun _ hv => absurd hv (by simp), h_resv_v⟩⟩,
                   nofun, hcorr_tok, h_bundle,
                   fun _ => KeyArm.colonSep sp_prep sp_tok rfl (htl.trans h_tl_case) (trailingPropertyRun_eq_nil_of_sync h_sync_w) (fun m => (h_lead_at m).imp (fun h => h.imp id (fun h => h.1.trans h.2.symm)) id) h_colon_lit (h_fl_v.trans hd.symm) (h_ks_v.trans hks.symm) (h_tails.1.trans (congrArg _ h_kj))⟩
-              | props ha ht sp_p h_tail_p h_lead_p h_run_p h_anchor_p h_tag_p h_colon_p h_gate_p =>
+              | props ha ht sp_p h_tail_p h_lead_p h_run_p h_anchor_p h_tag_p h_colon_p h_gate_p _ _ _ h_key_p =>
                 have h_lead_at := h_lead_from (GStar.nil _) (fun _ => h_gate_p)
                 have h_stk : FlowStackB sp_start nn kc gt s0 (d + 1) ks km (.colon false) sp_block sp_tok := by
                   -- Item 86: the gap's slots read at the stack's index, and
@@ -33270,7 +33457,7 @@ lemma accum_step_block (sc : ScannerState)
                   ⟨nn, kc, km, gt, s0, (fun _ => h_df' hpos), h_stk, h_ksz', (fun _ => (L4YAML.Proofs.FlowIndentStable.scanValue_indents_of_inFlow h_ad_inflow hsv).trans (h_ind_ad.trans h_ind_park)), (fun _ => (L4YAML.Proofs.PendingKeysStable.scanValue_pendingKeys_of_inFlow h_ad_inflow hsv).trans (h_pk_ad.trans h_pk_park)), h_floorK',
                    fun _ => ⟨h_km_v, h_panch_v, fun _ hv => absurd hv (by simp), h_resv_v⟩⟩,
                   nofun, hcorr_tok, h_bundle,
-                  fun _ => KeyArm.colonPropsSep ha ht sp_p sp_prep sp_tok rfl (htl.trans h_tl_case) h_held (by rw [htl]; exact h_lead_p) h_run_p (fun m => (h_lead_at m).imp (fun h => h.imp id And.left) id) h_colon_lit (h_fl_v.trans hd.symm) (h_ks_v.trans hks.symm) (h_tails.1.trans (congrArg _ h_kj))⟩
+                  fun _ => KeyArm.colonPropsSep ha ht sp_p sp_prep sp_tok rfl (htl.trans h_tl_case) h_held (by rw [htl]; exact h_lead_p) h_run_p (fun m => (h_lead_at m).imp (fun h => h.imp id And.left) id) h_colon_lit (h_fl_v.trans hd.symm) (h_ks_v.trans hks.symm) (h_tails.1.trans (congrArg _ h_kj)) (fun hseq => have hk : KeyLive sc sp_p := h_key_p h_tl_case; ⟨hk, colonLine_of_scanValue hpos hseq hk h_preprocess h_ad_def hcorr_ad (by have := h_ad_inflow; simp [ScannerState.inFlow] at this; omega) (h_ad_ks.trans hks.symm) hsv⟩)⟩
             | question =>
               have h_kj : jsonKeyBefore s_v.tokens = false := by
                 rw [h_kj_read]
@@ -34992,6 +35179,120 @@ lemma props_open_layout {sc s_prep s_ad s' : ScannerState} {c : Char}
   rw [Array.getElem?_push, ite_eq_right (by rw [hf_sz, h_tk_skip]; omega),
       hf_pref (sc.tokens.size - 1) (by rw [h_tk_skip]; omega), h_tk_skip]
   exact h_back
+
+/-- Opening a property run where a key may start saves the key at the run's start: the scanner's
+    record of the key's line is the line of that surface position. -/
+lemma props_open_keyAt {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_prep : SurfPos}
+    (h_flow : 0 < sc.flowLevel)
+    (h_sep : sc.simpleKeyAllowed = true ∧ sc.explicitKeyLine = none)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_ad_def : (if s_prep.allowDirectives = true then
+        { s_prep with allowDirectives := false, documentEverStarted := true }
+      else s_prep) = s_ad)
+    (hcorr_ad : ScannerSurfCorr s_ad sp_prep)
+    (h_sk' : s'.simpleKey = s_ad.simpleKey)
+    (h_al' : s'.simpleKeyAllowed = false)
+    (h_in' : s'.input = s_ad.input)
+    (h_ek' : s'.explicitKeyLine = s_ad.explicitKeyLine) :
+    s'.explicitKeyLine = none ∧ s'.simpleKey.possible = true ∧
+      s'.simpleKeyAllowed = false ∧ KeyAt s'.input s'.simpleKey sp_prep := by
+  obtain ⟨h_a, h_ek⟩ := h_sep
+  obtain ⟨s_skip, hsk, hsave⟩ := preprocess_inFlow_elim h_flow h_preprocess
+  have h_al_skip : s_skip.simpleKeyAllowed = true :=
+    (skipToContent_preserves_simpleKeyAllowed_inFlow sc s_skip h_flow hsk).trans h_a
+  have h_ek_skip : s_skip.explicitKeyLine = none :=
+    (skipToContent_preserves_explicitKeyLine sc s_skip hsk).trans h_ek
+  have h_ad_sk : s_ad.simpleKey = s_prep.simpleKey := by rw [← h_ad_def]; split <;> rfl
+  have h_ad_ln : s_ad.line = s_prep.line := by rw [← h_ad_def]; split <;> rfl
+  have h_ad_ek : s_ad.explicitKeyLine = s_prep.explicitKeyLine := by
+    rw [← h_ad_def]; split <;> rfl
+  have h_line : s_prep.simpleKey.pos.line = s_prep.line := by
+    rw [hsave]; unfold saveSimpleKey
+    rw [h_ek_skip, ite_eq_right (by simp), ite_eq_left h_al_skip]; rfl
+  obtain ⟨pre, hpre, -⟩ := hcorr_ad.input_prefix
+  have hl := hcorr_ad.line_col pre hpre
+  refine ⟨by rw [h_ek', h_ad_ek, hsave, ExplicitKeyCoupling.saveSimpleKey_preserves_explicitKeyLine]; exact h_ek_skip,
+    by rw [h_sk', h_ad_sk, hsave]; exact (saveSimpleKey_fresh_facts h_al_skip h_ek_skip).1,
+    h_al', pre, by rw [h_in']; exact hpre, ?_, hl.2.2.2.2.1⟩
+  rw [h_sk', h_ad_sk, h_line, ← h_ad_ln]; exact hl.2.2.2.1.symm
+
+/-- A value's dispatch keeps the pending key and where it was saved. -/
+lemma keyLive_of_dispatch {s s' : ScannerState} {c : Char} {sp sp_c : SurfPos}
+    (hcorr : ScannerSurfCorr s sp_c)
+    (h : s.explicitKeyLine = none ∧ s.simpleKey.possible = true ∧ KeyAt s.input s.simpleKey sp)
+    (hok : scanNextToken_dispatchContent s c = .ok s')
+    (h_amp : c ≠ '&') (h_bang : c ≠ '!') (h_pipe : c ≠ '|') (h_gt : c ≠ '>') :
+    KeyLive s' sp := by
+  obtain ⟨⟨hp, -, hpos⟩, hal⟩ := dispatchContent_value_key_facts hok h_amp h_bang h_pipe h_gt
+  refine ⟨(ExplicitKeyCoupling.dispatchContent_preserves_explicitKeyLine s c s' hok).trans h.1,
+    hp.trans h.2.1, hal, ?_⟩
+  unfold KeyAt at h ⊢
+  rw [dispatchContent_input hcorr hok, hpos]
+  exact h.2.2
+
+/-- A value at a key's start: the preprocess saves the key there. -/
+lemma keyLive_open {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_prep : SurfPos}
+    (h_flow : 0 < sc.flowLevel)
+    (h_sep : sc.simpleKeyAllowed = true ∧ sc.explicitKeyLine = none)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_ad_def : (if s_prep.allowDirectives = true then
+        { s_prep with allowDirectives := false, documentEverStarted := true }
+      else s_prep) = s_ad)
+    (hcorr_ad : ScannerSurfCorr s_ad sp_prep)
+    (hok : scanNextToken_dispatchContent s_ad c = .ok s')
+    (h_amp : c ≠ '&') (h_bang : c ≠ '!') (h_pipe : c ≠ '|') (h_gt : c ≠ '>') :
+    KeyLive s' sp_prep := by
+  have h := props_open_keyAt (s' := { s_ad with simpleKeyAllowed := false }) h_flow h_sep
+    h_preprocess h_ad_def hcorr_ad rfl rfl rfl rfl
+  exact keyLive_of_dispatch hcorr_ad ⟨h.1, h.2.1, h.2.2.2⟩ hok h_amp h_bang h_pipe h_gt
+
+/-- Extending a held run keeps the saved key and where it was saved. -/
+lemma props_extend_keyAt {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_p : SurfPos}
+    (h_flow : 0 < sc.flowLevel)
+    (h_key : sc.explicitKeyLine = none ∧ sc.simpleKey.possible = true ∧
+      sc.simpleKeyAllowed = false ∧ KeyAt sc.input sc.simpleKey sp_p)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_ad_def : (if s_prep.allowDirectives = true then
+        { s_prep with allowDirectives := false, documentEverStarted := true }
+      else s_prep) = s_ad)
+    (h_sk' : s'.simpleKey = s_ad.simpleKey)
+    (h_al' : s'.simpleKeyAllowed = false)
+    (h_in' : s'.input = s_ad.input)
+    (h_ek' : s'.explicitKeyLine = s_ad.explicitKeyLine) :
+    s'.explicitKeyLine = none ∧ s'.simpleKey.possible = true ∧
+      s'.simpleKeyAllowed = false ∧ KeyAt s'.input s'.simpleKey sp_p := by
+  obtain ⟨h_ek, h_poss, h_al, h_at⟩ := h_key
+  obtain ⟨s_skip, hsk, hsave⟩ := preprocess_inFlow_elim h_flow h_preprocess
+  have h_al_skip : s_skip.simpleKeyAllowed = false :=
+    (skipToContent_preserves_simpleKeyAllowed_inFlow sc s_skip h_flow hsk).trans h_al
+  have h_id : saveSimpleKey s_skip = s_skip := saveSimpleKey_id_of_not_allowed h_al_skip
+  have h_sk_skip : s_skip.simpleKey = sc.simpleKey :=
+    ScannerCorrectness.skipToContent_preserves_simpleKey sc s_skip hsk
+  have h_ad_sk : s_ad.simpleKey = s_prep.simpleKey := by rw [← h_ad_def]; split <;> rfl
+  have h_ad_in : s_ad.input = s_prep.input := by rw [← h_ad_def]; split <;> rfl
+  have h_ad_ek : s_ad.explicitKeyLine = s_prep.explicitKeyLine := by
+    rw [← h_ad_def]; split <;> rfl
+  have h_sk : s'.simpleKey = sc.simpleKey := by rw [h_sk', h_ad_sk, hsave, h_id, h_sk_skip]
+  refine ⟨by rw [h_ek', h_ad_ek]; exact ExplicitKeyCoupling.preprocess_explicitKeyLine_none _ _ _ h_preprocess h_ek,
+    by rw [h_sk]; exact h_poss, h_al', ?_⟩
+  rw [h_sk, h_in', h_ad_in, preprocess_input h_preprocess]; exact h_at
+
+/-- A value behind a held run: the key saved at the run's start is still pending. -/
+lemma keyLive_held {sc s_prep s_ad s' : ScannerState} {c : Char} {sp_p sp_prep : SurfPos}
+    (h_flow : 0 < sc.flowLevel)
+    (h_key : sc.explicitKeyLine = none ∧ sc.simpleKey.possible = true ∧
+      sc.simpleKeyAllowed = false ∧ KeyAt sc.input sc.simpleKey sp_p)
+    (h_preprocess : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_ad_def : (if s_prep.allowDirectives = true then
+        { s_prep with allowDirectives := false, documentEverStarted := true }
+      else s_prep) = s_ad)
+    (hcorr_ad : ScannerSurfCorr s_ad sp_prep)
+    (hok : scanNextToken_dispatchContent s_ad c = .ok s')
+    (h_amp : c ≠ '&') (h_bang : c ≠ '!') (h_pipe : c ≠ '|') (h_gt : c ≠ '>') :
+    KeyLive s' sp_p := by
+  have h := props_extend_keyAt (s' := { s_ad with simpleKeyAllowed := false }) h_flow h_key
+    h_preprocess h_ad_def rfl rfl rfl rfl
+  exact keyLive_of_dispatch hcorr_ad ⟨h.1, h.2.1, h.2.2.2⟩ hok h_amp h_bang h_pipe h_gt
 
 /-- **Extending a held run transports the layout (item 10).**  With fresh
     saves off, preprocessing keeps the key; the property scan appends one
@@ -42598,7 +42899,7 @@ lemma accum_step_content_core (sc : ScannerState)
       rw [ScannerAllowDirectives.dispatchContent_preserves_allowDirectives _ c s' h_dispatch]
       exact h_ad_false
     cases h_gap with
-    | white h_white h_sync_sc h_colon_sc _ h_gate_w h_free =>
+    | white h_white h_sync_sc h_colon_sc _ h_gate_w h_free _ h_sepw =>
       have h_lead_at := h_lead_from h_white h_gate_w
       have h_peek : sp_prep = sp_scan → sc.peek? = some c := fun heq =>
         peek_of_corr_pair h_corr hcorr_prep heq (preprocess_some_peek h_preprocess)
@@ -42715,7 +43016,7 @@ lemma accum_step_content_core (sc : ScannerState)
                 h_dispatch))
                 (park_gate_of_peekBack hpb hflag)
                 (dispatchContent_anchor_next h_dispatch)
-            (fun _ => by rw [hname]; exact (jsonKeyOfLast_push_real (by simp) (by simp)).trans rfl) (Or.inl rfl), h_real', h_ad'⟩, fun _ => ⟨rfl, fun _ => rfl, fun kj h => absurd (h_tl' ▸ h) (h_tail kj)⟩⟩
+            (fun _ => by rw [hname]; exact (jsonKeyOfLast_push_real (by simp) (by simp)).trans rfl) (Or.inl rfl) (fun htl => props_open_keyAt hpos (h_sepw htl) h_preprocess h_ad_def hcorr_ad (dispatchContent_anchor_simpleKey h_dispatch).1 (dispatchContent_anchor_simpleKey h_dispatch).2 (dispatchContent_input hcorr_ad h_dispatch) (ExplicitKeyCoupling.dispatchContent_preserves_explicitKeyLine _ _ _ h_dispatch)), h_real', h_ad'⟩, fun _ => ⟨rfl, fun _ => rfl, fun kj h => absurd (h_tl' ▸ h) (h_tail kj)⟩⟩
       · by_cases hbang : c = '!'
         · -- ═══ `!`: the tag half, same hold (`[a, !t`) ═══
           subst hbang
@@ -42805,7 +43106,7 @@ lemma accum_step_content_core (sc : ScannerState)
                   h_dispatch))
                   (park_gate_of_peekBack hpb hflag)
                   (dispatchContent_tag_next h_dispatch)
-            (fun _ => by rw [hname]; exact (jsonKeyOfLast_push_real (by simp) (by simp)).trans rfl) (Or.inr rfl),
+            (fun _ => by rw [hname]; exact (jsonKeyOfLast_push_real (by simp) (by simp)).trans rfl) (Or.inr rfl) (fun htl => props_open_keyAt hpos (h_sepw htl) h_preprocess h_ad_def hcorr_ad (dispatchContent_tag_simpleKey h_dispatch).1 (dispatchContent_tag_simpleKey h_dispatch).2 (dispatchContent_input hcorr_ad h_dispatch) (ExplicitKeyCoupling.dispatchContent_preserves_explicitKeyLine _ _ _ h_dispatch)),
               h_real', h_ad'⟩, fun _ => ⟨rfl, fun _ => rfl, fun kj h => absurd (h_tl' ▸ h) (h_tail kj)⟩⟩
         · -- The four value-completing arms: a double- or single-quoted scalar, an
           -- alias, or a plain scalar.  Each is a whole `[161] ns-flow-node`, the
@@ -42889,8 +43190,8 @@ lemma accum_step_content_core (sc : ScannerState)
             fun _ => ⟨.white (tl := .value kj) h_ws h_sync' (fun _ h => nomatch h)
                    (dispatchContent_flowIn_col_pos hcorr_ad hpeek h_ad_inflow h_not_doc
                      h_dispatch hcorr_res)
-                   h_gate_c (fun _ _ _ _ => ⟨rfl, fun _ => rfl⟩) nofun, h_real', h_ad'⟩, fun _ => ⟨rfl, fun h => (h.elim hamp hbang).elim, fun _ _ => ⟨sp_prep, nn, hcorr_ad, (by unfold minContentIndentOf at h_floor_ad; omega), h_node', h_ws⟩⟩⟩
-    | props ha ht sp_p h_tail h_lead_p h_run h_anchor h_tag h_colon_sc h_gate_p h_next =>
+                   h_gate_c (fun _ _ _ _ => ⟨rfl, fun _ => rfl⟩) nofun nofun, h_real', h_ad'⟩, fun _ => ⟨rfl, fun h => (h.elim hamp hbang).elim, fun _ _ => ⟨sp_prep, nn, hcorr_ad, (by unfold minContentIndentOf at h_floor_ad; omega), h_node', h_ws⟩⟩⟩
+    | props ha ht sp_p h_tail h_lead_p h_run h_anchor h_tag h_colon_sc h_gate_p h_next _ _ h_keyp =>
       have h_lead_at := h_lead_from (GStar.nil _) (fun _ => h_gate_p)
       -- B3: a second property glued to the run is refuted by `propertyFollowerOk`.
       have h_sep_at : ∀ m, SSeparate m (inFlowCtx .flowOut) sp_scan sp_prep ∨
@@ -43045,7 +43346,7 @@ lemma accum_step_content_core (sc : ScannerState)
                 h_dispatch))
                 (park_gate_of_peekBack hpb hflag)
                 (dispatchContent_anchor_next h_dispatch)
-            (fun _ => by rw [hname]; exact (jsonKeyOfLast_push_real (by simp) (by simp)).trans rfl) (Or.inl rfl),
+            (fun _ => by rw [hname]; exact (jsonKeyOfLast_push_real (by simp) (by simp)).trans rfl) (Or.inl rfl) (fun htl => props_extend_keyAt hpos (h_keyp htl) h_preprocess h_ad_def (dispatchContent_anchor_simpleKey h_dispatch).1 (dispatchContent_anchor_simpleKey h_dispatch).2 (dispatchContent_input hcorr_ad h_dispatch) (ExplicitKeyCoupling.dispatchContent_preserves_explicitKeyLine _ _ _ h_dispatch)),
             h_real', h_ad'⟩, fun _ => ⟨rfl, fun _ => rfl, fun kj h => absurd (h_tl' ▸ h) (h_tail kj)⟩⟩
       · by_cases hbang : c = '!'
         · -- ═══ `!` after a run: the mirror ═══
@@ -43169,7 +43470,7 @@ lemma accum_step_content_core (sc : ScannerState)
                   h_dispatch))
                   (park_gate_of_peekBack hpb hflag)
                   (dispatchContent_tag_next h_dispatch)
-            (fun _ => by rw [hname]; exact (jsonKeyOfLast_push_real (by simp) (by simp)).trans rfl) (Or.inl rfl),
+            (fun _ => by rw [hname]; exact (jsonKeyOfLast_push_real (by simp) (by simp)).trans rfl) (Or.inl rfl) (fun htl => props_extend_keyAt hpos (h_keyp htl) h_preprocess h_ad_def (dispatchContent_tag_simpleKey h_dispatch).1 (dispatchContent_tag_simpleKey h_dispatch).2 (dispatchContent_input hcorr_ad h_dispatch) (ExplicitKeyCoupling.dispatchContent_preserves_explicitKeyLine _ _ _ h_dispatch)),
               h_real', h_ad'⟩, fun _ => ⟨rfl, fun _ => rfl, fun kj h => absurd (h_tl' ▸ h) (h_tail kj)⟩⟩
         · by_cases hstar : c = '*'
           · -- ═══ `*` after a run: REFUTED (item 9e) ═══
@@ -43272,7 +43573,7 @@ lemma accum_step_content_core (sc : ScannerState)
               fun _ => ⟨.white (tl := .value kj) h_ws h_sync' (fun _ h => nomatch h)
                    (dispatchContent_flowIn_col_pos hcorr_ad hpeek h_ad_inflow h_not_doc
                      h_dispatch hcorr_res)
-                   h_gate_c (fun _ _ _ _ => ⟨rfl, fun _ => rfl⟩) nofun, h_real', h_ad'⟩, fun _ => ⟨rfl, fun h => (h.elim hamp hbang).elim, fun _ _ => ⟨sp_prep, nn, hcorr_ad, (by unfold minContentIndentOf at h_floor_ad; omega), .content _ _ _ _ h_content', h_ws⟩⟩⟩
+                   h_gate_c (fun _ _ _ _ => ⟨rfl, fun _ => rfl⟩) nofun nofun, h_real', h_ad'⟩, fun _ => ⟨rfl, fun h => (h.elim hamp hbang).elim, fun _ _ => ⟨sp_prep, nn, hcorr_ad, (by unfold minContentIndentOf at h_floor_ad; omega), .content _ _ _ _ h_content', h_ws⟩⟩⟩
 
 
 /-- `accum_step_content_core` with the step's `ContentArm` alongside (item 484), the arm the last conjunct inside
