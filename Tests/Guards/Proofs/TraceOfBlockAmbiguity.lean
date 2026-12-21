@@ -362,4 +362,78 @@ lemma flowKey_content {s m : SurfPos} {ev : List Event} (h : TFlowContent 0 .flo
 
 end FlowNodeInstances
 
+/-! ## The block rules' statements instantiated (Rule 2), before any proof -/
+section BlockStatementInstances
+
+private abbrev d1 : SurfPos := ⟨"\n-".toList, 1⟩
+private abbrev d2 : SurfPos := ⟨"-".toList, 0⟩
+private abbrev dEnd : SurfPos := ⟨[], 1⟩
+
+private lemma lfComments (r : List Char) (col : Nat) : SSLComments ⟨'\n' :: r, col⟩ ⟨r, 0⟩ :=
+  .withComment _ _ _ (.noSep _ _ (.break _ _ (.lf _ _))) (.nil _)
+
+/-- `-⏎-` from offset 1, the `block-out` node at `n = 1`, read as empty: it ends before the `-`. -/
+lemma emptyAtBreak : TBlockNode 1 .blockOut d1 d2 [] := .emptyNode _ _ _ _ (lfComments _ _)
+
+/-- The same node read as a sequence at column 0 with one empty entry: it ends at the end. -/
+lemma seqAtBreak : TBlockNode 1 .blockOut d1 dEnd [] :=
+  .blockSeq 1 .blockOut 0 d1 d1 d2 dEnd [] [] (.none _) (lfComments _ _)
+    (.single 0 d2 d2 dEnd dEnd dEnd [] (.zero _) (GLit.mk _ 0) (fun _ h => by cases h)
+      (.empty 0 .blockIn dEnd dEnd (eofComments 1)))
+
+/-- Item 791's follow is too weak for a `block-out` node: both readings have `BStopAt 1`. -/
+lemma not_blockDet_bstop : ¬ BlockDet (TBlockNode 1 .blockOut) (BStopAt 1) d1 := fun h =>
+  absurd (h emptyAtBreak seqAtBreak (by decide) (by decide)).1
+    (fun e => absurd (congrArg SurfPos.col e) (by decide))
+
+/-- `NodeStop` drops the empty reading: its end is the node's own next entry. -/
+example : ¬ NodeStop 1 .blockOut (skipSep d2) := by decide
+
+/-- `BNodeDet` instantiated: under it, a reading of that node with the follow is the sequence. -/
+lemma nodeDet_at_dash {m : SurfPos} {ev : List Event} (h : BNodeDet 1 .blockOut d1)
+    (hm : TBlockNode 1 .blockOut d1 m ev) (f : NodeStop 1 .blockOut (skipSep m)) :
+    skipSep m = dEnd ∧ ev = [] :=
+  h (by decide) hm seqAtBreak f (by decide)
+
+/-- `BlockAllDet` instantiated at the same start: its node conjunct at `(1, block-out)`. -/
+lemma allDet_at_dash {m : SurfPos} {ev : List Event} (h : BlockAllDet d1)
+    (hm : TBlockNode 1 .blockOut d1 m ev) (f : NodeStop 1 .blockOut (skipSep m)) :
+    skipSep m = dEnd ∧ ev = [] :=
+  nodeDet_at_dash ((h 1).1 .blockOut (.inr rfl)).1 hm f
+
+private abbrev q0 : SurfPos := ⟨"?\n:".toList, 0⟩
+private abbrev q1 : SurfPos := ⟨"\n:".toList, 1⟩
+private abbrev q2 : SurfPos := ⟨":".toList, 0⟩
+
+/-- `?⏎:` as the key-only entry: it ends before the `:`. -/
+lemma keyOnlyEntry : TBlockMapEntry 0 q0 q2 [] :=
+  .explicitEmpty 0 q0 q1 q2 [] (GLit.mk _ 0) (by decide) (.empty 0 .blockOut q1 q2 (lfComments _ _))
+
+/-- `?⏎:` as one entry with an empty value. -/
+lemma keyValueEntry : TBlockMapEntry 0 q0 dEnd [] :=
+  .explicit 0 q0 q1 q2 q2 dEnd dEnd [] [] (GLit.mk _ 0) (by decide)
+    (.empty 0 .blockOut q1 q2 (lfComments _ _)) (.zero _) (GLit.mk _ 0) (by decide)
+    (.empty 0 .blockOut dEnd dEnd (eofComments 1))
+
+/-- A block node's follow is too weak for one mapping entry: both readings have it. -/
+lemma not_blockDet_nodeStop : ¬ BlockDet (TBlockMapEntry 0) (NodeStop 1 .blockOut) q0 := fun h =>
+  absurd (h keyOnlyEntry keyValueEntry (by decide) (by decide)).1
+    (fun e => absurd (congrArg SurfPos.col e) (by decide))
+
+/-- `EntryStop` drops the key-only reading. -/
+example : ¬ EntryStop 0 (skipSep q2) := by decide
+
+/-- `BMapEntryDet` instantiated: under it, an entry at `?⏎:` with the follow has the value. -/
+lemma entryDet_at_colon {m : SurfPos} {ev : List Event} (h : BMapEntryDet 0 q0)
+    (hm : TBlockMapEntry 0 q0 m ev) (f : EntryStop 0 (skipSep m)) : skipSep m = dEnd ∧ ev = [] :=
+  h rfl hm keyValueEntry f (by decide)
+
+/-- `a:⏎- b⏎- c`: the second `-` is not behind the value node `(1, block-out)`, but is behind
+it for item 791's follow; `?⏎:*a :`: `:*a` is a key, so the `?` entry may end before it. -/
+example : ¬ NodeStop 1 .blockOut ⟨"- c".toList, 0⟩ ∧ BStopAt 1 ⟨"- c".toList, 0⟩ ∧
+    ¬ SeqStop 0 ⟨"- c".toList, 0⟩ ∧ SeqStop 0 ⟨"c:".toList, 0⟩ ∧ EntryStop 0 ⟨":*a :".toList, 0⟩ := by
+  decide
+
+end BlockStatementInstances
+
 end L4YAML.Tests.Guards.TraceOfBlockAmbiguity
