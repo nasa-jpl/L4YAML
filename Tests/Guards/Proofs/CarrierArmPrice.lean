@@ -342,7 +342,7 @@ def expectedLine : String :=
   -- 2026-12-20 (item 797): mentions 66 → 67 — `sideDirective` destructures `Depth0`'s `SDepth0` for its `ScannerSurfCorr` (StreamBridge).
   -- 2026-12-20 (item 800): prods 185 → 186 — `BlockScalarEnd` (see `DispatchPrice.expectedAlphabet`); no carrier moved.
   -- 2026-12-20 (item 807): prods 186 → 189 — `Prop1`, `Ext`, `ColLe` (see `DispatchPrice.expectedAlphabet`); no carrier moved.
-  "prods=189 ctors=338 same=27 direct=308 anchoredOnly=27 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=67 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)  -- item 652: mentions +1, `flowOpen_of_frames0`
+  "prods=190 ctors=338 same=27 direct=308 anchoredOnly=27 broken=3 surfArms=184 surfDirect=183 candidate=direct candidateNil=direct readers=3 libReaders=2 guardReaders=1 mentions=67 producers=22 absorbReaders=5 absorbPlainReaders=0"  -- item 566: mentions 52 → 53, `open_facts_of_depth0` destructures `SDepth0`'s `BlockStack` into `OpenFacts` (read off the census's own rule, listed by name)  -- item 652: mentions +1, `flowOpen_of_frames0`
 
 /-- Non-circularity, items 242–245's check: the closing lemma spends item 244's
     span (`glit`), lands in the candidate arm (`arm`), and routes through no
