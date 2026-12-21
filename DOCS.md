@@ -64267,7 +64267,7 @@ Accepted: `a: b⏎[c]: d`, `a: b #c⏎[d]: e`, `? a⏎[b]: c`, `a: |⏎ b⏎[c]:
 
 **NEXT —** `SideIndicator`'s node part, by the same mechanism: behind a node's last token a `-` / `?` on the node's line is refused (`LineNodeStop.no_indicator_across_whites`), and across a break it stands under §9.2's check.  Read `IndicatorOwed`'s three sides at `NodeLast sc` (right of the top level; no level of its kind and no `SeqAt`; `StayResidue` at a level), instantiate each over the walk before stating the lemma, then split `SideIndicator` on `NodeLast` and pay what holds.  `SideColon` behind a node is the implicit key's `:` and is not this mechanism's.
 
-### Item 817 (2026-12-20)
+### Item 817 (2026-12-21)
 
 **The scanner REPAIRED at a column-0 document marker: the dedent check of `scanNextToken_preprocess` (and its two indexed twins) no longer raises `trailingContent` at a `---` or `...` in column 0, so ` -⏎---` scans and parses as two documents.  `preprocess_indents_or_underIndent` was false on the repaired scanner and is restated with the marker as a third case (`preprocess_indents_or_boundary`).  `scans.30` is not paid; item 794's `not_scansAt_30` is deleted because its input now scans.**
 
