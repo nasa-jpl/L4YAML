@@ -52795,6 +52795,54 @@ example : structuralOnly "!e!x" 1 = false ∧ structuralOnly "!e!x" 2 = false :=
 example : structuralOnly "" 0 = true ∧ structuralOnly "---" 1 = true ∧ structuralOnly "---\n...\n" 2 = true ∧
     structuralOnly "[" 1 = false := by native_decide
 end P840
+
+/-! ## P841 — item 841: `shape.11`, the statement before its proof
+
+The statement: a token array `parseStream` refuses with `duplicateTagDirective` (constructor 11) fails
+the state check `checkFrom {} (tokenEvents ts)`.  Instances: scanned inputs (the duplicate in the
+first, a middle and the last document; behind a `%YAML` line; a third handle between; `!` and `!!`),
+hand-built arrays (a directive run with no `---` behind it, which the scanner never emits; the empty
+array; the stream markers alone), and the other side: distinct handles, and one handle declared again
+in the next document, are accepted with the state check holding. -/
+namespace P841
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+/-- the statement at one array: refused with 11 implies the state check fails -/
+def claim (ts : Array (Positioned YamlToken)) : Bool :=
+  match P832.row ts with | (some 11, _, s) => !s | _ => true
+/-- 11 at scanned inputs, each with the state check failing -/
+def dups : List String :=
+  ["%TAG ! a\n%TAG ! a\n---", "%TAG !e! a\n%TAG !e! b\n--- a\n", "%TAG !! a\n%TAG !! a\n---\n",
+   "%TAG !e! a\n%YAML 1.2\n%TAG !e! a\n---\n", "%TAG !e! a\n%TAG !f! a\n%TAG !e! a\n--- x\n",
+   "a\n...\n%TAG !e! a\n%TAG !e! a\n--- b\n", "--- a\n...\n%TAG !e! a\n%TAG !e! a\n--- b\n...\n--- c\n",
+   "%TAG !e! a\n--- !e!x\n...\n%TAG !e! a\n%TAG !e! a\n---\n", "%TAG !e! a\n%TAG !e! a\n--- !e!x\n",
+   "- a\n...\n%TAG !e! a\n%TAG !e! a\n--- b\n", "%TAG !e! a\n%TAG !e! a\n%TAG !e! a\n---\n"]
+example : dups.map P832.rowOf = List.replicate 11 (some (some 11, false, false)) := by native_decide
+/-- the other side: distinct handles and a handle declared again for the next document are accepted -/
+example : ["%TAG !e! a\n%TAG !f! a\n--- !e!x\n", "%TAG !e! a\n--- a\n...\n%TAG !e! a\n--- !e!x\n",
+    "%TAG !e! a\n---\n", "%YAML 1.2\n%TAG !e! a\n---\n", "---\n", ""].map P832.rowOf =
+    List.replicate 6 (some (none, true, true)) := by native_decide
+/-- hand-built arrays: the claim holds with no `---` behind the directive run, at the empty array, at
+the markers alone, and at a duplicate behind an accepted document -/
+example : [[], [.streamStart], [.streamStart, .streamEnd],
+    [.streamStart, .tagDirective "!e!" "x", .tagDirective "!e!" "x", .streamEnd],
+    [.streamStart, .tagDirective "!e!" "x", .tagDirective "!e!" "x", P825.a, .streamEnd],
+    [.streamStart, .tagDirective "!e!" "x", .tagDirective "!e!" "x"],
+    [.streamStart, .tagDirective "!e!" "x", .tagDirective "!e!" "y", .documentStart, P825.a, .streamEnd],
+    [.streamStart, .tagDirective "!e!" "x", .documentEnd, .tagDirective "!e!" "x", .documentStart, .streamEnd],
+    [.streamStart, P825.a, .documentEnd, .tagDirective "!e!" "x", .tagDirective "!e!" "x", .documentStart,
+      .streamEnd],
+    [.streamStart, .documentStart, .anchor "a", P825.a, .documentEnd, .tagDirective "" "x", .tagDirective "" "x",
+      .documentStart, .alias "a", .streamEnd]].all (fun l => claim (P825.mk l)) = true := by native_decide
+/-- which of the hand-built arrays are refused with 11: the claim above is not vacuous on them -/
+example : [[.streamStart, .tagDirective "!e!" "x", .tagDirective "!e!" "x", .streamEnd],
+    [.streamStart, .tagDirective "!e!" "x", .tagDirective "!e!" "x", P825.a, .streamEnd],
+    [.streamStart, P825.a, .documentEnd, .tagDirective "!e!" "x", .tagDirective "!e!" "x", .documentStart,
+      .streamEnd]].map (fun l => (P832.row (P825.mk l)).1) = List.replicate 3 (some 11) := by native_decide
+/-- the claim over the corpora the earlier items swept -/
+example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords, dups].all
+    (·.all fun i => match scanFiltered i with | .ok ts => claim ts | .error _ => true) = true := by
+  native_decide
+end P841
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
