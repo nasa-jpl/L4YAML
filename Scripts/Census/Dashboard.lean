@@ -444,7 +444,7 @@ def roster : List Target := [
   -- The `trace` leaf's sides: a sub-count of one open leaf, so a component (item 830).
   { census := "TraceSidesCensus", pin := "expectedSides", field := "open", goal := .zero, move := .shrinkOnly, component := true,
     serves := "7.7's `trace` leaf: the fields of `TraceSides` with no payer in `sidePayers` (`framesColonGap_of_sides` closes the list)",
-    moves := "pay a side for every input and name the lemma in `sidePayers`; a split that pays one part of a side leaves this where it was (items 803 to 829: `paid` 3 → 13, `open` 8 throughout), so only the last part of a side moves it; item 830 prices the 8",
+    moves := "pay a side for every input and name the lemma in `sidePayers`; a split that pays one part of a side leaves this where it was (items 803 to 829: `paid` 3 → 13, `open` 8 throughout), so only the last part of a side moves it; item 830 prices the 8; item 831 paid `keyStay` whole (`sideKeyStay`), 8 → 7",
     basis := "item 830" },
   -- Conclusions.
   { census := "ConclusionObligationCensus", pin := "expectedLedgerTally", field := "res", goal := .zero, move := .shrinkOnly,
