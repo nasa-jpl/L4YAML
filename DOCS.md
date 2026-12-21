@@ -64426,3 +64426,40 @@ No third class.  The first is the implicit key's `:`: `ColonOwed` there asks whi
 **Gates.**  `lake build` exit 0, 2727 jobs.  Directed, TOWARD: `IffGapCensus.expectedLeaves` `open` 89 → 88 (`paid` 8 → 9, `shape` 2/49; payer `shapeProps`; `shapeAccepted` now a lemma with no premise).  No directed pin moved away.  Population: `FreeSurfaceCensus` `modulesSeen` 297 → 298, `DropDependents.expectedClosure` 302 → 303, `ParkBill.expectedClosure` 303 → 304 (the new module); `ProducerDerivation` corrHyp 807 → 808; `DispatchPrice` `stepHolders` 2465 → 2501, `dispHolders` 515 → 522, and the rows of `scanNextToken_dispatchBlockIndicators` +2, `scanNextToken_dispatchContent` +2, `scanNextToken_preprocess` +5 (`ParkGapWidth` the same rows); `expectedDeadCensus` population 15961 → 16089 (thm +111, def +14), unreached +128, `D-test-only` 721 → 851, `B-roster` 3062 → 3060 (`GStar_SSWhite_col` and `dispatchFlowIndicators_preserves_pendingKeys` are now reached), cluster-roots 1442 → 1441, `A-orphan` 138 unmoved.  Axioms of `scanFiltered_PropsShaped` and `tokenGrammar_of_scan_accepted`: `propext`, `Classical.choice`, `Quot.sound` and the per-call-site `native_decide` axioms of existing character lemmas (`ScalarProduction`, `ScannerPlainContent`, `ScannerPlainScalar`, `ScannerProofs`); no `sorryAx`.  `declaredGaps` gains (820, the `trace` lane's open item).  The new module adds 12 warnings.  Departure from Rule 2: the Lean instances were written after the proof compiled.
 
 **NEXT —** On this lane, the refused side of `shape`: the 47 `ShapeAt k` leaves.  First price them: for each constructor of the parser's error, whether `parseStream` raises it on a scanned token array at all (as item 788 did for `scans` with `ScanRaised`), and for those it raises, whether a member of the grammar with well-formed traces can reach it.  `trace` stays with the lane that holds `TraceSidesCensus`, `scans.30` with the scanner lane.
+
+### Item 824 (2026-12-21)
+
+**The 47 `ShapeAt k` leaves PRICED, none paid: `parseStream`'s source raises 9 of `ScanError`'s 47 constructors; on scanned tokens 3 of the 9 were reached (`undeclaredTagHandle`, `duplicateTagDirective`, `invalidBareDocument`), and no reached input is a member with every trace well formed.  A search over the trace mirror, no proof; `IffGapCensus.expectedLeaves` unmoved.  New instrument: `traceenum --shape`, `--shape-at`.**
+
+**The mandate.**  Item 821's NEXT (items 822 and 823 are the scanner lane's): "On this lane, the refused side of `shape`: the 47 `ShapeAt k` leaves.  First price them: for each constructor of the parser's error, whether `parseStream` raises it on a scanned token array at all (as item 788 did for `scans` with `ScanRaised`), and for those it raises, whether a member of the grammar with well-formed traces can reach it."  Answered as a measurement.
+
+**Predictions.**  None were written before the instrument ran; this item has no scored table.  The one expectation held beforehand, from item 815's hand-built arrays, was that the parser refuses few scanned arrays.
+
+**The reading of the source (`Parser/TokenParser.lean`, `Parser/State.lean`; read, not a lemma).**  The legacy parser raises nine constructors: `nestingDepthExceeded` (28, each fuelled function at fuel 0), `undefinedAlias` (41, `parseNode`), `trailingContent` (30, the block-mapping value, `validateNodeProps`, the stream loop's no-progress refusal), `expectedToken` (27, `ParseState.expect` and the two flow loops), `duplicateTagDirective` (11, `prepareDocumentState`), `contentOnDocumentStartLine` (32, `prepareDocumentState`), `invalidBareDocument` (36, the stream loop's `validNextToken`), `undeclaredTagHandle` (39, `parseNodeProperties`), `duplicateAnchor` (31, `validateNodeProps`).  The other 38 are not in its source.
+
+**The reading of the instrument (one run each; a search, which proves nothing).**  `traceenum --shape N ALPHABET` takes every string whose scan succeeds and whose tokens `parseStream` refuses, and counts by constructor: raised, token-grammar check holds, member with every trace well formed, member failing the check.
+
+| run | inputs | scanned | `undeclaredTagHandle` (raised, check holds) | `invalidBareDocument` | members |
+|---|---|---|---|---|---|
+| length ≤ 5 over `&a!*x -:?⏎` and space | 177,156 | 129,533 | 600, 600 | 8, 0 | 0 |
+| length ≤ 5 over `a-:?⏎ []{},` | 177,156 | 69,473 | 0 | 0 | 0 |
+| length ≤ 5 over `%-.a⏎ !&*` | 66,430 | 37,851 | 194, 194 | 7, 0 | 0 |
+| length ≤ 5 over `-.a⏎ %#` | 19,608 | 14,971 | 0 | 0 | 0 |
+| length ≤ 6 over `&a*!⏎ :-` | 299,593 | 182,354 | 1,456, 1,456 | 48, 0 | 0 |
+| length ≤ 6 over `[]{},a:⏎` | 299,593 | 75,233 | 0 | 0 | 0 |
+| length ≤ 6 over `-?:a⏎ &` | 137,257 | 105,241 | 0 | 0 | 0 |
+| length ≤ 6 over `.-a⏎%! ` | 137,257 | 88,572 | 796, 796 | 0 | 0 |
+
+The alphabets overlap, so the rows are not disjoint.  On the test corpora (`P264.parserProbes`, `P260.probes`, `P260.corpus`: 774 scanned; `P260.gridRows`: 6,038; `P164.allWords`: 6,610; a scratch file, membership not taken there): `undeclaredTagHandle` 41 with the check holding on all, `duplicateTagDirective` 29 with the check failing on all, `invalidBareDocument` 14 with the check failing on all; no other constructor.  Every observed `invalidBareDocument` is an anchor on one line and an alias on the next (`&a⏎*a`): tokens `.anchor`, `.alias`, which the parser reads as an empty anchored node and then a second bare document.  The mirror gives `&a⏎*a` no trace, `!e!x` one ill-formed trace, and the doubled `%TAG ! a` one ill-formed trace (`--shape-at`).
+
+**The six not reached.**  `--shape-at` on inputs built to raise them: `*x` and `a: *x` are refused by the scanner with `undefinedAlias`; `a: - b`, `--- - a`, `&x - a` with `sameLineBlockCollection`; `a: b: c` with `nestedMappingOnLine`; `--- a: b` with `contentOnDocumentStartLine`; `&a &b x` with `invalidNodeProperties`; `[a] b` and `[a]]` with `trailingContent`.  So the scanner refuses first; that it always does is six scanner facts, not shown here.  `duplicateAnchor` needs two anchors in one property run, which item 821's `PropsShaped` excludes when they are adjacent.
+
+**The price.**  (a) 38 leaves by one walk of the parser's `Except ScanError` functions, as `ScanRaised` walks the scanner's: every error of `parseStream` is one of the nine.  (b) Six leaves, one scanner fact each: the parser's refusal does not occur on scanned tokens.  (c) Three leaves where it does occur: `shape.39` (the check held on every observed input, so the candidate is the token grammar itself), `shape.11` and `shape.36` (the candidate is that no member with well-formed traces is refused so).
+
+**The instances (`Tests/AdversarialInstantiation.lean`, P824).**  The three reached constructors pinned on `!e!x`, the doubled `%TAG ! a` and `&a⏎*a`; six inputs the scanner refuses first; the check's value on the three.
+
+**What this does not show.**  (1) That the other 38 are not raised: the source was read, the walk is not written.  (2) That the six are unreachable on scanned tokens: 0 occurrences on the runs above.  (3) Membership is the mirror's (`Tests/TraceEnum.lean`), which is hand-written and proves nothing.  (4) The indexed parser was not measured.
+
+**Gates.**  `lake build` exit 0, 2727 jobs.  Text gates, `census-dashboard --check`, `dead-census --check`, `check-hygiene` (against the existing stats file), `run-all-tests`: green.  `suiterunner` 869 / 0 / 151.  No pin moved, directed or population.  Declared gaps: 822 and 823, reserved by the scanner lane.
+
+**NEXT —** (a): `ParseRaised`, the walk of the parser's source: an error of `parseStream` is one of the nine constructors, so `ShapeAt k` holds at the other 38 (`shape` 2/49 → 40/49).  Then (b), starting with `shape.31` from `scanFiltered_PropsShaped`.  `trace` stays with the lane that holds `TraceSidesCensus`, `scans.30` with the scanner lane.
