@@ -13307,9 +13307,16 @@ no key before it on its line. -/
 @[expose] def SideOpenNode (input : String) : Prop :=
   ∀ sc s', BaseStep input sc s' → 1 ≤ s'.flowLevel → NodeLast sc → ¬ OpenOwed ⟨input.toList, 0⟩ sc s'
 
-/-- No other base open is `OpenOwed`: the under-run's. -/
+/-- No base open behind a token that is no node's last and no property's is `OpenOwed` (item 864: the
+under-run's, behind an indicator or a marker). -/
+@[expose] def SideOpenReal (input : String) : Prop :=
+  ∀ sc s', BaseStep input sc s' → 1 ≤ s'.flowLevel → ¬ FinishedLast sc → ¬ PropLast sc →
+    ¬ OpenOwed ⟨input.toList, 0⟩ sc s'
+
+/-- No other base open is `OpenOwed`: the under-run's behind a property the scanner does not read as
+dangling. -/
 @[expose] def SideOpenRest (input : String) : Prop :=
-  ∀ sc s', BaseStep input sc s' → 1 ≤ s'.flowLevel → ¬ FinishedLast sc →
+  ∀ sc s', BaseStep input sc s' → 1 ≤ s'.flowLevel → ¬ FinishedLast sc → PropLast sc →
     ¬ OpenOwed ⟨input.toList, 0⟩ sc s'
 
 /-- No base close lands on a closed line start. -/
@@ -13408,6 +13415,7 @@ structure TraceSides (input : String) : Prop where
   aheadRest : SideAheadRest input
   flowOpenProp : SideOpenProp input
   flowOpenNode : SideOpenNode input
+  flowOpenReal : SideOpenReal input
   flowOpenRest : SideOpenRest input
   closeLine : SideCloseLine input
   closeKeyValue : SideCloseKeyValue input
@@ -13467,7 +13475,9 @@ lemma framesColonGap_of_sides {input : String} (S : TraceSides input) :
       · exact S.flowOpenProp _ _ B h1 hd
       by_cases hn : NodeLast sc
       · exact S.flowOpenNode _ _ B h1 hn
-      · exact S.flowOpenRest _ _ B h1 (fun h => h.elim hn hd)
+      by_cases hp : PropLast sc
+      · exact S.flowOpenRest _ _ B h1 (fun h => h.elim hn hd) hp
+      · exact S.flowOpenReal _ _ B h1 (fun h => h.elim hn hd) hp
     refine ⟨fun h => absurd h hO, ?_, path.step h_ok,
       fun s_prep c hp hres => .opened path h_ok h0 h1 hp hres⟩
     rintro (h | h)
@@ -13994,6 +14004,240 @@ lemma sideOpenNode (input : String) : SideOpenNode input := by
   intro sc s' B h1 hn hO
   obtain ⟨s_prep, c, h_pre, -⟩ := scanNextToken_keyStack B.1
   exact hO.2 s_prep c h_pre (.inl (slotStand_of_nodeLast B h1 h_pre hn))
+
+/-! ### The base open under its park's floor (item 864) -/
+
+/-- An array that ends in a real token. -/
+lemma lastReal_of_toList {ts : Array (Positioned YamlToken)} {l : List (Positioned YamlToken)}
+    {x : Positioned YamlToken} (h : ts.toList = l ++ [x]) (hx : x.val ≠ .placeholder) :
+    L4YAML.Proofs.FlowAdjacency.LastTokenReal ts := by
+  have : ts = l.toArray.push x := by
+    apply Array.ext'
+    simpa using h
+  rw [this]
+  exact L4YAML.Proofs.FlowAdjacency.lastTokenReal_push hx
+
+/-- A flow indicator's own token is last, and real. -/
+lemma flow_dispatch_lastReal {s s' : ScannerState} {c : Char}
+    (h : scanNextToken_dispatchFlowIndicators s c = .ok (some s')) :
+    L4YAML.Proofs.FlowAdjacency.LastTokenReal s'.tokens := by
+  replace h := L4YAML.Proofs.FlowAdjacency.peel_flowAdj h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · have hs := Option.some.inj (Except.ok.inj h); subst hs
+    exact (L4YAML.Proofs.StreamAccum.tailOf_scanFlowSequenceStart _).2
+  · split at h
+    · split at h
+      · simp at h
+      · split at h
+        · simp at h
+        · split at h
+          · simp at h
+          · have hs := Option.some.inj (Except.ok.inj h); subst hs
+            exact (L4YAML.Proofs.StreamAccum.tailOf_scanFlowSequenceEnd _).2
+    · split at h
+      · have hs := Option.some.inj (Except.ok.inj h); subst hs
+        exact (L4YAML.Proofs.StreamAccum.tailOf_scanFlowMappingStart _).2
+      · split at h
+        · split at h
+          · simp at h
+          · split at h
+            · simp at h
+            · split at h
+              · simp at h
+              · have hs := Option.some.inj (Except.ok.inj h); subst hs
+                exact (L4YAML.Proofs.StreamAccum.tailOf_scanFlowMappingEnd _).2
+        · split at h
+          · split at h
+            · simp at h
+            · split at h
+              · simp at h
+              · rename_i s_fe hfe
+                have hs := Option.some.inj (Except.ok.inj h); subst hs
+                exact (L4YAML.Proofs.StreamAccum.tailOf_scanFlowEntry hfe).2
+          · simp at h
+
+/-- **Behind a step that leaves no directive pending the last token is real** (item 864): every
+dispatch pushes its own token last. -/
+lemma lastReal_of_step {p sc : ScannerState} (h_ok : scanNextToken p = .ok (some sc))
+    (h_dp : sc.directivesPresent = false) :
+    L4YAML.Proofs.FlowAdjacency.LastTokenReal sc.tokens := by
+  obtain ⟨q, c, hq, hk⟩ := step_kind h_ok
+  rcases hk with ⟨-, -, -, hd⟩ | hm | ⟨-, hf⟩ | ⟨-, hi⟩ | ⟨-, -, hc⟩
+  · rw [L4YAML.Proofs.ScanStrictCoupling.scanDirective_directivesPresent hd] at h_dp; cases h_dp
+  · rcases hm with ⟨-, rfl⟩ | ⟨-, hd⟩
+    · obtain ⟨ends, ds, htk, -, hds⟩ :=
+        L4YAML.Proofs.Serialization.TraceOf.DocBridge.scanDocumentStart_tokens q
+      exact lastReal_of_toList htk (by rw [hds]; nofun)
+    · obtain ⟨ends, de, htk, -, hde⟩ :=
+        L4YAML.Proofs.Serialization.TraceOf.DocBridge.scanDocumentEnd_tokens q sc hd
+      exact lastReal_of_toList htk (by rw [hde]; nofun)
+  · exact flow_dispatch_lastReal hf
+  · exact L4YAML.Proofs.LineOpenGuard.dispatchBlockIndicators_lastTokenReal hi.2
+  · by_cases hpr : c = '&' ∨ c = '!'
+    · obtain ⟨t, ht, hpush⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push_prop hc.2.2 hpr
+      rw [hpush]
+      exact L4YAML.Proofs.FlowAdjacency.lastTokenReal_push (by rintro h; simp only at h; subst h; cases ht)
+    · obtain ⟨t, ht, hpush⟩ := L4YAML.Proofs.StreamAccum.dispatchContent_tokens_push hc.2.2
+        (fun h => hpr (.inl h)) (fun h => hpr (.inr h))
+      rw [hpush]
+      exact L4YAML.Proofs.FlowAdjacency.lastTokenReal_push (by rintro h; simp only at h; subst h; cases ht)
+
+/-- The same along a scan prefix: the seed's last token is the stream's start. -/
+lemma lastReal_of_prefix {input : String} {sc : ScannerState} (path : ScanPrefix input sc)
+    (h_dp : sc.directivesPresent = false) :
+    L4YAML.Proofs.FlowAdjacency.LastTokenReal sc.tokens := by
+  cases path with
+  | seed =>
+    unfold scanSeed
+    split
+    · simp only [ScannerState.consumeBOM, ScannerState.advance]
+      repeat' split
+      all_goals
+        refine ⟨by simp [ScannerState.emit, ScannerState.mk'], ?_⟩
+        simp [ScannerState.emit, ScannerState.mk']
+    · refine ⟨by simp [ScannerState.emit, ScannerState.mk'], ?_⟩
+      simp [ScannerState.emit, ScannerState.mk']
+  | step _ h => exact lastReal_of_step h h_dp
+
+/-- **A block park at its line's start has the indent check armed, or no level open** (item 864):
+`PendingNodeF.nic0` with the virgin park read through its own base stack. -/
+lemma PendingNodeF.nic_or_ntop {dF : SurfPos → Prop} {sc : ScannerState}
+    {sp_start sp_block sp_scan : SurfPos} (h_nf : sc.inFlow = false)
+    (h : L4YAML.Proofs.StreamAccum.PendingNodeF dF sc false sp_start sp_block sp_scan) :
+    sp_scan.col = 0 → sc.needIndentCheck = true ∨ sc.currentIndent < 0 := by
+  cases h with
+  | noPending _ _ _ _ _ _ h_ntop _ => exact fun _ => .inr (h_ntop h_nf)
+  | pendingContent => exact fun hc => .inl ((by assumption : sp_scan.col = 0 → sc.needIndentCheck = true) hc)
+  | pendingBlockContent => exact fun hc => .inl ((by assumption : sp_scan.col = 0 → sc.needIndentCheck = true) hc)
+  | pendingDocEnd => exact fun hc => .inl ((by assumption : sp_scan.col = 0 → sc.needIndentCheck = true) hc)
+  | pendingDocStart => exact fun hc => .inl ((by assumption : sp_scan.col = 0 → sc.needIndentCheck = true) hc)
+  | pendingFlow => exact fun hc => .inl ((by assumption : sp_scan.col = 0 → sc.needIndentCheck = true) hc)
+  | pendingProps => exact fun hc => absurd hc (by omega)
+  | pendingBlock => exact fun hc => absurd hc (by omega)
+  | pendingMapValue => exact fun hc => absurd hc (by omega)
+
+/-- **An under-run crossed a line** (item 864): off the park's line start the walk re-armed the key
+flag and ran the unwind, so the landing's top level is at or left of it. -/
+lemma underRun_crossed {m : Nat} {sc s_prep : ScannerState} {c : Char} {sp_scan sp_prep sp_mid : SurfPos}
+    (h₁ : ScannerSurfCorr sc sp_scan) (h₂ : ScannerSurfCorr s_prep sp_prep)
+    (hssl : SSLComments sp_scan sp_mid) (h0 : sp_mid.col = 0)
+    (hu : L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (h_col : 0 < sc.col) (h_nf : s_prep.inFlow = false) :
+    s_prep.simpleKeyAllowed = true ∧
+      (s_prep.currentIndent ≤ (s_prep.col : Int) ∨ s_prep.indents.size ≤ 1) := by
+  obtain ⟨j, sx, hj, hi, hw, hd⟩ := hu
+  have hcx : sx.col = j := by rw [L4YAML.Proofs.LandingTab.SIndent_col' hi, h0]; omega
+  obtain ⟨ws, hws, hcol, -⟩ := whites_bytes hw
+  obtain ⟨sp_mid', sp_ws, sp_p, h_disj, h_ws, -, h_corr_p, h_pk, -⟩ :=
+    L4YAML.Proofs.StreamAccum.preprocess_some_ssl_comments_anyCol sc sp_scan s_prep c h₁ h_pre
+  obtain rfl := ScannerSurfCorr_unique h₂ h_corr_p
+  obtain rfl : sp_prep = sp_ws := by
+    cases h_pk with
+    | inl h => exact h
+    | inr h => rw [L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre] at h; cases h
+  have hsc : sp_scan.col = sc.col := h₁.col_eq
+  rcases h_disj with ⟨-, -, -, h_save⟩ | ⟨rfl, -⟩
+  · have h := h_save (by omega) h_nf
+    exact ⟨h.2.2.1, h.2.2.2⟩
+  · exfalso
+    obtain ⟨ws', hws', hcol', -⟩ := whites_bytes h_ws
+    obtain ⟨t, ht⟩ := sslComments_suffix hssl
+    have hmc := sindent_chars hi
+    have hlen := congrArg List.length ht
+    rw [hmc, hws] at hlen
+    simp only [List.length_append, List.length_replicate] at hlen
+    have hlen' := congrArg List.length hws'
+    simp only [List.length_append] at hlen'
+    omega
+
+/-- **The base open under its park's floor, behind a real token that is no property's, stands on a
+slot** (item 864; `a:⏎[b]: c`, `-⏎[a]`): the park is off its line's start (`PendingNodeF.nic_or_ntop`),
+so the landing stands left of the floor (`underRun_col`) behind a crossed break (`underRun_crossed`);
+the unwind ran, and a pop that leaves the landing right of the top is refused, so the landing's column
+is the top level's; no property run stands in front of it. -/
+lemma slotStand_of_underRun {input : String} {sc s_prep s' : ScannerState} {c : Char}
+    (B : BaseStep input sc s') (h1 : 1 ≤ s'.flowLevel)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
+    (hU : OpenUnderRun ⟨input.toList, 0⟩ sc s_prep c) (h_np : ¬ PropLast sc) :
+    SlotStand s_prep s' := by
+  obtain ⟨_, _, _, _, _, _, _, _, h_corrT, _, _, h_base, h_mono, _⟩ := id B.2.2.2.2.1
+  obtain ⟨bS, _, _, _, sp_s, _, _, h_pend, h_bS, h_corrS, _⟩ := id B.2.2.2.1.2.1
+  obtain ⟨h_dp, h_land⟩ := open_step_bracket B.1 B.2.1 h1
+  have h_c : c = '[' ∨ c = '{' := h_land _ _ h_pre
+  obtain ⟨-, h_col⟩ := open_step_parts B.1 B.2.1 h1 h_pre
+  have h_nf0 : sc.inFlow = false := by unfold ScannerState.inFlow; rw [B.2.1]; rfl
+  have h_nf : s_prep.inFlow = false := by
+    unfold ScannerState.inFlow
+    rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ h_pre, B.2.1]; rfl
+  have hbf : bS = false := by
+    cases bS
+    · rfl
+    · rw [h_bS rfl] at h_dp; cases h_dp
+  subst hbf
+  obtain ⟨m, sp_scan, sp_prep, sp_mid, -, -, -, hfl, -, h₁, h₂, hssl, h0, hu⟩ := id hU
+  have h_pos : 0 < sc.col := by
+    rcases Nat.eq_zero_or_pos sc.col with hz | hz
+    · exfalso
+      rcases PendingNodeF.nic_or_ntop h_nf0 h_pend (by rw [h_corrS.col_eq]; exact hz) with h | h
+      · rw [hfl.1] at h; cases h
+      · obtain ⟨j, -, hj, -⟩ := hu
+        have := hfl.2
+        unfold L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf at this
+        omega
+    · exact hz
+  have h_lt := underRun_col hfl h₁ h₂ hssl h0 hu h_pre (by rcases h_c with rfl | rfl <;> decide) (.inl h_pos)
+  obtain ⟨-, h_floor⟩ := underRun_crossed h₁ h₂ hssl h0 hu h_pre h_pos h_nf
+  have h_base' := L4YAML.Proofs.IndentStackBase.preprocess_base h_pre h_base
+  refine ⟨?_, ?_⟩
+  · rw [h_col]
+    by_cases hind : s_prep.indents = sc.indents
+    · have hci := L4YAML.Proofs.PreprocessIndentStable.currentIndent_of_indents_eq hind
+      unfold L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf at h_lt
+      have h_le : s_prep.currentIndent ≤ (s_prep.col : Int) := by
+        rcases h_floor with h | h
+        · exact h
+        · have := h_base'.currentIndent_of_size_le_one h
+          omega
+      have h_eq : s_prep.currentIndent = (s_prep.col : Int) := by omega
+      obtain ⟨e, hb⟩ : ∃ e, s_prep.indents.back? = some e := by
+        cases hb : s_prep.indents.back? with
+        | some e => exact ⟨e, rfl⟩
+        | none =>
+          have := h_base'.size_pos
+          simp [Array.back?] at hb; omega
+      exact L4YAML.Proofs.StreamAccum.any_of_back? hb (by
+        have h := h_eq
+        unfold ScannerState.currentIndent at h
+        rw [hb] at h
+        exact h)
+    · obtain ⟨e, h_back, -, he⟩ := L4YAML.Proofs.StreamAccum.preprocess_landing_at_level
+        (h_nb := fun hb => by
+          rw [not_boundary_of_peek (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre)
+            (by rcases h_c with rfl | rfl <;> decide) (by rcases h_c with rfl | rfl <;> decide)] at hb
+          exact Bool.noConfusion hb.2) h_pre hind h_base
+      exact L4YAML.Proofs.StreamAccum.any_of_back? h_back he
+  · have h_real := lastReal_of_prefix B.2.2.1 h_dp
+    refine L4YAML.Proofs.StreamAccum.slotFace_preprocess
+      (L4YAML.Proofs.StreamAccum.slotFace_of_nonprop_top fun i hi => ?_) h_pre
+    rw [L4YAML.Proofs.StreamAccum.lastTokenReal_prevRealIdx h_real] at hi
+    obtain rfl := Option.some.inj hi
+    cases hv : sc.tokens[sc.tokens.size - 1]!.val.isNodeProperty with
+    | false => rfl
+    | true =>
+      refine absurd ⟨sc.tokens[sc.tokens.size - 1]!, ?_, hv⟩ h_np
+      have hsz := h_real.1
+      rw [Array.back?_eq_getElem?, getElem!_pos sc.tokens (sc.tokens.size - 1) (by omega),
+        Array.getElem?_eq_getElem (by omega)]
+
+/-- **`SideOpenReal` PAID** (item 864): the base open under its park's floor, behind a real token
+that is no node's last and no property's, is a key only. -/
+lemma sideOpenReal (input : String) : SideOpenReal input := by
+  intro sc s' B h1 hf hp hO
+  rcases hO.1 with ⟨_, _, _, _, _, _, hfin⟩ | ⟨s_prep, c, h_pre, hU⟩
+  · exact hf hfin
+  · exact hO.2 s_prep c h_pre (.inl (slotStand_of_underRun B h1 h_pre hU hp))
 
 /-- A content step passed §9.2's bare-document check at its landing and §8.2.2's adjacency check at
 its character (item 814). -/

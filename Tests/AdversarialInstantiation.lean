@@ -39870,6 +39870,65 @@ def lineStartParks (al : List Char) : Nat × Nat :=
         s := t
       | _ => fuel := 0
     return a) (0, 0)
+/-- Item 864: `openRows` with the park's last token: (under the floor, `SlotStand` alone, behind a
+property's token). -/
+def openRowsP (r : String) : List (Bool × Bool × Bool) := Id.run do
+  let mut s := scanSeed r
+  let mut out : List (Bool × Bool × Bool) := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      if s.flowLevel == 0 && decide (1 ≤ t.flowLevel) then
+        match scanNextToken_preprocess s with
+        | .ok (some (p, _)) =>
+          if s.offset == 0 || !P269.finLastB s then
+            out := out ++ [(decide (p.col < L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s),
+              P287.slotOpenB p t, P269.propLastB s)]
+        | _ => pure ()
+      s := t
+    | _ => fuel := 0
+  return out
+def gridHeads : List String := ["a:", "-", "?", "- a:", "  a:", "  -", "    -", "a:\n    b:", "-\n    -", "- -",
+  "- - -", "? -", "a:\n  -", "  a:\n    -", "   ? a:", "? a\n:", "a: &x", "- &x", "- !t", "? &x", "a:\n  &x",
+  "  - &x !t", "&x", "!t", "---", "--- &x", "- a: &x", "    a: !t", "a: b\n...", "%YAML 1.2\n---", "- ? -",
+  "  a:\n      b:\n    c:", "a: |\n  x", "- # c", "a:\n  # c", "- !t &x # c"]
+def gridLands : List String := ["\n", "\n ", "\n  ", "\n   ", "\n    ", "\n     ", "\n\t", "\n \t", " ", "\n\n",
+  "\n # c\n", "\n  # c\n "]
+def gridTails : List String := ["[a]", "[a]: b", "{a: b}", "[", "[]\n"]
+/-- Item 864, a park × landing × open grid: (strings, opens not behind a finished node, under the floor
+behind no property, of those off `SlotStand`, under the floor behind a property, of those off
+`SlotStand`). -/
+def openGrid : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut a : Nat × Nat × Nat × Nat × Nat × Nat := (0, 0, 0, 0, 0, 0)
+  for h in gridHeads do
+    for l in gridLands do
+      for t in gridTails do
+        a := (a.1 + 1, a.2)
+        for x in openRowsP (h ++ l ++ t) do
+          a := (a.1, a.2.1 + 1,
+            a.2.2.1 + (if x.1 && !x.2.2 then 1 else 0), a.2.2.2.1 + (if x.1 && !x.2.2 && !x.2.1 then 1 else 0),
+            a.2.2.2.2.1 + (if x.1 && x.2.2 then 1 else 0), a.2.2.2.2.2 + (if x.1 && x.2.2 && !x.2.1 then 1 else 0))
+  return a
+/-- Item 864, `lastReal_of_step`: (states behind a step with no directive pending, those whose last
+token is missing or a placeholder), strings up to 4 characters. -/
+def unrealLast (al : List Char) : Nat × Nat :=
+  ((List.range 5).flatMap (P739.gen al)).foldl (fun a r => Id.run do
+    let mut s := scanSeed r
+    let mut a := a
+    let mut fuel := (r.utf8ByteSize + 1) * 4
+    while fuel > 0 do
+      fuel := fuel - 1
+      match scanNextToken s with
+      | .ok (some t) =>
+        if !t.directivesPresent then
+          a := (a.1 + 1, a.2 + (match t.tokens.back? with
+            | some x => if x.val == .placeholder then 1 else 0
+            | none => 1))
+        s := t
+      | _ => fuel := 0
+    return a) (0, 0)
 /-- Item 850: the base closes of a key's open at the top sequence level's column with its key saved
 there (`SeqLevelOpen`) and, of them, those whose next `:` reads an inherited key the walk cannot refute. -/
 def closeKeySeqs (r : String) : Nat × Nat := Id.run do
@@ -40047,6 +40106,16 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
   openRows r == [(true, true, false)]
 #guard (scan "a:\n[b]: c").toOption.isSome && !(scan "a:\n[b]").toOption.isSome &&
   (openRows "a:\n- b\n[c]: d").isEmpty && openRows "a: [b]" == [(false, false, false)]
+-- item 864, `SideOpenReal` (`slotStand_of_underRun`): behind a real token that is no property's every
+-- open under the floor is `SlotStand`; the rest (behind a property) is inhabited, at accepted strings too
+#guard openGrid == (2160, 1470, 295, 0, 120, 0)
+#guard (scan "a: &x\n[a]: b").toOption.isSome && openRowsP "a: &x\n[a]: b" == [(true, true, true)] &&
+  openRowsP "a:\n[b]: c" == [(true, true, false)] && openRowsP "-\n[a]" == [(true, true, false)]
+#guard [['a', ':', '-', ' ', '\n', '\t', '[', ']'], ['a', ':', '?', ' ', '\n', '&', '[', ']'],
+    ['a', ':', '-', '\n', '|', ' ', '{', '}'], ['%', 'a', '\n', '-', '.', ' ', ',', '!']].map unrealLast ==
+  [(4697, 0), (4737, 0), (4436, 0), (3123, 0)]
+example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SideOpenReal input :=
+  L4YAML.Proofs.Serialization.TraceOf.StreamBridge.sideOpenReal input
 -- still stopping: the run of two with no scalar (`&a !t :`)
 #guard P737.parses "&a !t :" && stopsAll "&a !t :" == ["content: the key's side"]
 -- item 775: the two opens walk through; the scanner refuses them at the end of input
