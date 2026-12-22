@@ -1490,7 +1490,6 @@ L4YAML.Proofs.Acceptance.HeaderTailOk.break_ ctor
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanTagIx_preserves_explicitKeyStack thm
 L4YAML.Proofs.Acceptance.parseBlockHeaderLoop_stop thm
 L4YAML.Proofs.CommentProperties.commentTexts_empty_iff thm
-L4YAML.Proofs.Acceptance.hexVal def
 L4YAML.Scanner.Indexed.ScannerStateIx.advance_inFlow thm
 L4YAML.Scanner.Indexed.trimTrailingWSIx_noSpaceHash thm
 L4YAML.Proofs.ScannerProofs.isBlank_iff thm
@@ -2902,7 +2901,6 @@ L4YAML.Scanner.Indexed.ScannerStateIx.emit_cursor thm
 L4YAML.Proofs.DumpRoundTrip.dump_scalar_anchor thm
 L4YAML.Proofs.SurfaceCoupling.SBBreak_crlf_col thm
 L4YAML.Proofs.BlockScalarContracts.isContentChar_complement thm
-L4YAML.Proofs.Acceptance.hexDigitVal def
 L4YAML.Proofs.Acceptance.PlainCharOk.safe ctor
 L4YAML.Proofs.FlowKeyLift.sep_toKey_of_noResidue thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.SavedKeyAtEntryBoundaryIx.of_eq thm

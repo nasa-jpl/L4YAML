@@ -53332,8 +53332,9 @@ structure Fwd (i : String) (s : ScannerState) : Prop where
   ahead : ∃ ev, TraceOf i ev ∧ (goOut s.tokens.toList []).1 <+: ev
 
 /-- the constructors item 828 found a member `scan` refuses for (35 until item 823, 42 until item 826: no
-refused member is known for either since) -/
-def refuted : List Nat := [6, 19, 23, 35, 42]
+refused member is known for either since; 6 left the list at item 835: its member `"\UFFFFFFFF"` is no longer
+derivable, `P835`) -/
+def refuted : List Nat := [19, 23, 35, 42]
 
 /-- What the candidate is meant to be, not proved: a gap for every constructor outside `refuted`. -/
 def Goal : Prop := FwdGap Fwd (· ∉ refuted)
@@ -53363,8 +53364,10 @@ lemma fwd_seed (i : String) (hm : Member i) : Fwd i (P711.seed i) where
     exact ⟨ev, h, by rw [seed_eq, seed_events]; exact List.nil_prefix⟩
 
 /-! The sweep's new members (`lake exe scansweep`), each confirmed here: the grammar's nb-double-char
-takes every 8-digit escape, so `scan` refuses a member with 6.  (It took every non-break character too, and
-`"` U+0001 `"` was a member refused with 23, until item 834 gave `[107]` its `[2] nb-json` premise.) -/
+took every non-break character and every 8-digit escape, so `scan` refused a member with 23 and with 6.  (Item 834
+gave `[107]` its `[2] nb-json` premise: `"` U+0001 `"` is no member.  Item 835: the grammar asks the value of a
+4- or 8-digit escape to be a Unicode scalar value, `"\UFFFFFFFF"` is no longer derivable and `not_scansAt_6` is
+deleted with it; see `P834`, `P835`.) -/
 /-- a one-line double-quoted scalar as a whole input -/
 lemma dqNode {body : List Char} {n : Nat} (h : SNbDoubleOneLine ⟨body ++ ['"'], 1⟩ ⟨['"'], n⟩) :
     TBlockNode 0 .blockIn ⟨'"' :: (body ++ ['"']), 0⟩ ⟨[], n + 1⟩ [] :=
@@ -53374,15 +53377,6 @@ lemma dqNode {body : List Char} {n : Nat} (h : SNbDoubleOneLine ⟨body ++ ['"']
       (SCDoubleQuoted.mk 0 .flowOut _ ⟨body ++ ['"'], 1⟩ ⟨['"'], n⟩ _ (GLit.mk _ 0) (.single 0 _ _ h) (GLit.mk _ n))))
     (P794.eofC (n + 1))
 
-/-- `"\UFFFFFFFF"`: an 8-digit escape that is no Unicode scalar value. -/
-lemma member_esc : Member "\"\\UFFFFFFFF\"" :=
-  ⟨⟨_, 12, P794.streamOf (dqNode (body := "\\UFFFFFFFF".toList) (.cons _ _ _ (.hexEscape8 _ 1 'F' 'F' 'F' 'F' 'F' 'F' 'F' 'F'
-    (by unfold isNsHexDigit; decide) (by unfold isNsHexDigit; decide) (by unfold isNsHexDigit; decide)
-    (by unfold isNsHexDigit; decide) (by unfold isNsHexDigit; decide) (by unfold isNsHexDigit; decide)
-    (by unfold isNsHexDigit; decide) (by unfold isNsHexDigit; decide)) (.nil _)))
-    (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
-
-lemma not_scansAt_6 : ¬ P260.ScansAt 6 := P260.not_scansAt "\"\\UFFFFFFFF\"" 6 (by native_decide) member_esc.1 member_esc.2
 
 /-- `!<a>:`: a verbatim tag on an empty key, its `:` adjacent. -/
 lemma vNode : TBlockNode 0 .blockIn ⟨['!', '<', 'a', '>', ':'], 0⟩ ⟨[], 5⟩ [] := by
@@ -53414,8 +53408,9 @@ def named : List (Nat × List String) :=
    (35, ["[a\n:]"]), (36, ["&a\n&b", ">\n #\n-"]), (37, ["%TAG\n---"]), (38, ["%TAG ! %zz\n---"]),
    (40, ["|\n \nx"]), (41, ["*a"]), (42, ["? a\n b: c"]), (44, ["&"]), (45, ["!<>"]), (46, ["!<a"])]
 def inputs : List String := named.flatMap (·.2)
-/-- item 828's refused members, by constructor, less `"` U+0001 `"` at 23 (no member since item 834) -/
-def refusedMembers := ["\"\\UFFFFFFFF\"", "!<a>:", "[a\n:]"]  -- item 826: `?⏎ :` scans
+/-- item 828's refused members, by constructor, less `"` U+0001 `"` at 23 (no member since item 834) and
+`"\UFFFFFFFF"` at 6 (not derivable since item 835) -/
+def refusedMembers := ["!<a>:", "[a\n:]"]  -- item 826: `?⏎ :` scans
 /-- the events of a state's tokens -/
 def evs (s : ScannerState) : List Event := (goOut s.tokens.toList []).1
 /-- the events of the scan's tokens, of an input that scans -/
@@ -53433,7 +53428,7 @@ def g1 : Bool := named.length == 39 && named.map (·.1) == (List.range 47).filte
 def g2 : Bool := (inputs ++ P794.named ++ P794.old660).all fun i => (P794.walk i).2.1 == P794.scanIdx i
 def g3 : List Nat := fuelTally inputs
 def g4 : Bool := (inputs ++ P794.named).all fun i => (P794.walk i).1.all (P794.tiedB true i)
-def g5 : Bool := refusedMembers.map P794.scanIdx == [some 6, some 19, some 35] &&
+def g5 : Bool := refusedMembers.map P794.scanIdx == [some 19, some 35] &&
   refusedMembers.all fun i => (P794.walk i).1.all fun s => evs s == []
 /-- over rows that scan: (scans, states, states whose events do not begin the scan's) -/
 def aheadTally (rows : List String) : Nat × Nat × Nat := Id.run do
@@ -53456,10 +53451,121 @@ def testForward (state : IO.Ref TestCollector) : IO Unit := do
   check state "P828 G2 the twin of `refused_of_scan`: on 49 named inputs and item 794's, the scan's refusal is a step's or the end's" P828.g2
   check state "P828 G3 fuel: 26 named inputs refused at the seed, 9 after one step, 6 after two, 5 later, 3 at the end" (P828.g3 == [26, 9, 6, 5, 3])
   check state "P828 G4 every state of every named input is on the twin of the position" P828.g4
-  check state "P828 G5 item 828's refused members less the one at 23 are refused with 6, 19, 35; no state of theirs has an event" P828.g5
+  check state "P828 G5 item 828's refused members less those at 23 (item 834) and 6 (item 835) are refused with 19, 35; no state of theirs has an event" P828.g5
   check state "P828 G6 the twin of `Fwd.ahead` on 24 named scans: 0 of 109 states whose events do not begin the scan's" (P828.g6 == (24, 109, 0))
   check state "P828 G7 the same on item 794's nine sets: 0 states" (P828.g7.all (· == 0))
 end P828Test
+/-! ## P835 — item 835: the value of a `\u` / `\U` escape is part of the grammar
+
+`SNbDoubleChar.hexEscape4` and `.hexEscape8` ask `(Grammar.hexVal digits).isValidChar` (§5.7: "Each
+escape sequence must be parsed into the appropriate Unicode character").  Instantiated before the
+repair: at the boundaries of the surrogate block and of the code space the constructors derive the
+escape exactly where `scan` accepts it; the two inputs that refuted `P260.ScansAt 6` on the base
+(`"\UFFFFFFFF"`, item 828; `"\uD800"`, measured here) have no `nb-double-char` at the escape.
+`P260.ScansAt 6` is neither proved nor refuted here: the rows are instances and a search. -/
+namespace P835
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates L4YAML.Grammar
+open L4YAML.Proofs.Serialization.TraceOf
+open P828 (Member dqNode)
+
+local macro "hx" : term => `(by unfold isNsHexDigit; decide)
+
+/-- No `nb-double-char` at `\uD800`, whatever follows: not a plain character, not a named escape,
+not two digits behind `x`, and the 4-digit value is a surrogate. -/
+lemma no_char_uD800 (rest : List Char) (col : Nat) (b : SurfPos) :
+    ¬ SNbDoubleChar ⟨'\\' :: 'u' :: 'D' :: '8' :: '0' :: '0' :: rest, col⟩ b := by
+  intro h
+  cases h with
+  | plain _ _ _ _ h2 _ => exact absurd h2 (by decide)
+  | escape _ _ _ hv => exact absurd hv (by decide)
+  | hexEscape4 _ _ _ _ _ _ _ _ _ _ hVal => exact absurd hVal (by decide)
+
+/-- The last surrogate. -/
+lemma no_char_uDFFF (rest : List Char) (col : Nat) (b : SurfPos) :
+    ¬ SNbDoubleChar ⟨'\\' :: 'u' :: 'D' :: 'F' :: 'F' :: 'F' :: rest, col⟩ b := by
+  intro h
+  cases h with
+  | plain _ _ _ _ h2 _ => exact absurd h2 (by decide)
+  | escape _ _ _ hv => exact absurd hv (by decide)
+  | hexEscape4 _ _ _ _ _ _ _ _ _ _ hVal => exact absurd hVal (by decide)
+
+/-- Item 828's refuter: no `nb-double-char` at `\UFFFFFFFF`. -/
+lemma no_char_UFFFFFFFF (rest : List Char) (col : Nat) (b : SurfPos) :
+    ¬ SNbDoubleChar ⟨'\\' :: 'U' :: 'F' :: 'F' :: 'F' :: 'F' :: 'F' :: 'F' :: 'F' :: 'F' :: rest, col⟩ b := by
+  intro h
+  cases h with
+  | plain _ _ _ _ h2 _ => exact absurd h2 (by decide)
+  | escape _ _ _ hv => exact absurd hv (by decide)
+  | hexEscape8 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hVal => exact absurd hVal (by decide)
+
+/-- The first value past the code space, and a surrogate through the 8-digit form. -/
+lemma no_char_U00110000 (rest : List Char) (col : Nat) (b : SurfPos) :
+    ¬ SNbDoubleChar ⟨'\\' :: 'U' :: '0' :: '0' :: '1' :: '1' :: '0' :: '0' :: '0' :: '0' :: rest, col⟩ b := by
+  intro h
+  cases h with
+  | plain _ _ _ _ h2 _ => exact absurd h2 (by decide)
+  | escape _ _ _ hv => exact absurd hv (by decide)
+  | hexEscape8 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hVal => exact absurd hVal (by decide)
+lemma no_char_U0000D800 (rest : List Char) (col : Nat) (b : SurfPos) :
+    ¬ SNbDoubleChar ⟨'\\' :: 'U' :: '0' :: '0' :: '0' :: '0' :: 'D' :: '8' :: '0' :: '0' :: rest, col⟩ b := by
+  intro h
+  cases h with
+  | plain _ _ _ _ h2 _ => exact absurd h2 (by decide)
+  | escape _ _ _ hv => exact absurd hv (by decide)
+  | hexEscape8 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hVal => exact absurd hVal (by decide)
+
+/-- The neighbours stay members: `"\uD7FF"`, `"\uE000"`, `"\uFFFF"` (a noncharacter, a scalar value),
+`"\ud7ff"` (lower-case digits) and `"\U0010FFFF"`. -/
+lemma member_uD7FF : Member "\"\\uD7FF\"" :=
+  ⟨⟨_, 8, P794.streamOf (dqNode (body := "\\uD7FF".toList) (.cons _ _ _ (.hexEscape4 _ 1 'D' '7' 'F' 'F'
+    hx hx hx hx (by decide)) (.nil _))) (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+lemma member_ud7ff : Member "\"\\ud7ff\"" :=
+  ⟨⟨_, 8, P794.streamOf (dqNode (body := "\\ud7ff".toList) (.cons _ _ _ (.hexEscape4 _ 1 'd' '7' 'f' 'f'
+    hx hx hx hx (by decide)) (.nil _))) (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+lemma member_uE000 : Member "\"\\uE000\"" :=
+  ⟨⟨_, 8, P794.streamOf (dqNode (body := "\\uE000".toList) (.cons _ _ _ (.hexEscape4 _ 1 'E' '0' '0' '0'
+    hx hx hx hx (by decide)) (.nil _))) (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+lemma member_uFFFF : Member "\"\\uFFFF\"" :=
+  ⟨⟨_, 8, P794.streamOf (dqNode (body := "\\uFFFF".toList) (.cons _ _ _ (.hexEscape4 _ 1 'F' 'F' 'F' 'F'
+    hx hx hx hx (by decide)) (.nil _))) (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+lemma member_U0010FFFF : Member "\"\\U0010FFFF\"" :=
+  ⟨⟨_, 12, P794.streamOf (dqNode (body := "\\U0010FFFF".toList) (.cons _ _ _ (.hexEscape8 _ 1 '0' '0' '1' '0' 'F' 'F' 'F' 'F'
+    hx hx hx hx hx hx hx hx (by decide)) (.nil _))) (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+
+/-! The search: the grammar's value condition against the scanner's verdict. -/
+def hexDigits (n w : Nat) (upper : Bool) : List Char :=
+  (List.range w).reverse.map fun i =>
+    let d := n / 16 ^ i % 16
+    if d < 10 then Char.ofNat (48 + d) else Char.ofNat ((if upper then 55 else 87) + d)
+def dq (tag : Char) (ds : List Char) : String := String.ofList ('"' :: '\\' :: tag :: (ds ++ ['"']))
+/-- (rows, rows where `hexVal` is not the number written, rows where the scanner's verdict is not the
+grammar's value condition, rows refused with a constructor other than 6) -/
+def tally (tag : Char) (w : Nat) (vals : List Nat) : Nat × Nat × Nat × Nat := Id.run do
+  let mut t := (0, 0, 0, 0)
+  for n in vals do
+    for up in [true, false] do
+      let ds := hexDigits n w up
+      let ok := decide (hexVal ds).isValidChar
+      let r := P794.scanIdx (dq tag ds)
+      t := (t.1 + 1, t.2.1 + (if hexVal ds == n then 0 else 1), t.2.2.1 + (if ok == r.isNone then 0 else 1),
+        t.2.2.2 + (if r.isNone || r == some 6 then 0 else 1))
+  return t
+/-- the 8-digit values tried: around the surrogate block, around the end of the code space, and a stride -/
+def wide : List Nat :=
+  (List.range 1024).map (0xD700 + ·) ++ (List.range 512).map (0x10FF00 + ·) ++
+  (List.range 4352).map (· * 0x100) ++ (List.range 4096).map (· * 0x100000) ++ [0xFFFFFFFF]
+/-- members that scan -/
+def scanning : List String := ["\"\\uD7FF\"", "\"\\ud7ff\"", "\"\\uE000\"", "\"\\uFFFF\"", "\"\\U0010FFFF\""]
+/-- the two refuters of the base, and their neighbours without a derivation at the escape -/
+def refusedNow : List String := ["\"\\uD800\"", "\"\\uDFFF\"", "\"\\UFFFFFFFF\"", "\"\\U00110000\"", "\"\\U0000D800\""]
+end P835
+namespace P835Test
+def testEscapeValue (state : IO.Ref TestCollector) : IO Unit := do
+  check state "P835 G1 `\\x`: 256 values, both digit cases, every one a scalar value and every one scans" (P835.tally 'x' 2 (List.range 256) == (512, 0, 0, 0))
+  check state "P835 G2 `\\u`: 65536 values, both digit cases, `scan` accepts exactly where the value is a scalar value and refuses with 6 only" (P835.tally 'u' 4 (List.range 65536) == (131072, 0, 0, 0))
+  check state "P835 G3 `\\U`: 9985 values, both digit cases, the same" (P835.tally 'U' 8 P835.wide == (19970, 0, 0, 0))
+  check state "P835 G4 the five proved members scan; the five inputs with no `nb-double-char` at the escape are refused with 6" (P835.scanning.all (P794.scanIdx · == none) && P835.refusedNow.all (P794.scanIdx · == some 6))
+end P835Test
 namespace P834
 open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf
@@ -54428,6 +54534,7 @@ def collectTests : IO VerifiedSuiteResult := do
   P794Test.testScanInvariant state
   P828Test.testForward state
   P834Test.testNbJson state
+  P835Test.testEscapeValue state
   P836Test.testKeyUp state
   P701Test.testLaterColonPremise state
   P285Test.testCompactKey state

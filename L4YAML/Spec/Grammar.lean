@@ -252,6 +252,18 @@ def isNamedEscapeChar (c : Char) : Prop :=
 instance (c : Char) : Decidable (isNamedEscapeChar c) := by
   unfold isNamedEscapeChar; infer_instance
 
+/-- Value of one hex digit, as `parseHexEscape` computes it (`[36] ns-hex-digit`). -/
+def hexDigitVal (c : Char) : Nat :=
+  if c.isDigit then c.toNat - '0'.toNat
+  else if c >= 'a' then c.toNat - 'a'.toNat + 10
+  else c.toNat - 'A'.toNat + 10
+
+/-- Value of a digit run, most significant first (`[59]`–`[61]`).  §5.7: "Each escape sequence
+    must be parsed into the appropriate Unicode character", so `[60]` and `[61]` hold only where
+    this value is a Unicode scalar value (`Nat.isValidChar`); every `[59]` value is one. -/
+def hexVal (ds : List Char) : Nat :=
+  ds.foldl (fun acc c => acc * 16 + hexDigitVal c) 0
+
 /-! ### Plain Scalar Content Predicates (§7.3.3)
 
 Character-level constraints that plain scalar content must satisfy.
