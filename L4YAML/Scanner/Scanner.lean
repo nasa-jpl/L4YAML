@@ -355,13 +355,26 @@ def propertyFollowerOk (s : ScannerState) : Bool :=
   | some ch =>
     isWhiteSpaceBool ch || isLineBreakBool ch || ch == ',' || ch == ']' || ch == '}'
 
+/-- §6.9.1 [98], §7.4 [154]: a verbatim tag ends at its `>`, so a `:` right behind it is the value
+    indicator of an empty key carrying that tag — when a blank, the end, or (in flow) an entry
+    boundary follows the `:`. -/
+def verbatimKeyColonOk (s : ScannerState) : Bool :=
+  (match (s.tokens.back?.map (·.val) : Option YamlToken) with
+   | some (.tag handle _) => handle == ""
+   | _ => false) &&
+  s.peek? == some ':' &&
+  (match s.peekAt? 1 with
+   | none => true
+   | some ch => isWhiteSpaceBool ch || isLineBreakBool ch ||
+       (s.inFlow && (ch == ',' || ch == ']' || ch == '}')))
+
 /-- `propertyFollowerOk` read off the state a property scan produced.  A failed
     scan reports its own error, so the test is vacuous there — which is what
     keeps item 9e's error precedence unchanged when the two guards share an
     `if`. -/
 def propertyScanFollowerOk (r : Except ScanError ScannerState) : Bool :=
   match r with
-  | .ok s' => propertyFollowerOk s'
+  | .ok s' => propertyFollowerOk s' || verbatimKeyColonOk s'
   | .error _ => true
 
 /-- §5.6 [39]: the tag a property scan just emitted has no malformed `%` escape
