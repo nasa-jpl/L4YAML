@@ -65779,7 +65779,7 @@ The same reading at strings up to 5 characters (a scratch run, not pinned): 2701
 
 | | prediction | reading | |
 |---|---|---|---|
-| P1 | the gate at every state read | 0 of 14394 pinned states off it | HELD |
+| P1 | the gate at every state read | 0 of the 14386 pinned states §9.2 passes off it | HELD |
 | P2 | four sources cover a property's park | proved (`park_kind_of_prefix`) | HELD |
 | P3 | the node source needs the fold's state | it needs a prefix and the line-start flag, which the step itself gives | REFUTED |
 | P4 | `open` 7 → 6, no directed pin against its goal | `open` 6; directed 1, toward its goal | HELD |
