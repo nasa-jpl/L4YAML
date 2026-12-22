@@ -65032,3 +65032,32 @@ Three runs were taken before the proof and read 68,032, 5,836 and 888 raises of 
 
 **NEXT —** (2) `shape.39` (`undeclaredTagHandle`): the same refusal, `checkFrom {} (tokenEvents ts) = false`, continued from the stream loop to `parseNodeProperties` against `.useTag`'s `TagHandleAllowed`.  `Node.all_ok` does not carry it: the walk has to keep the checker's position beside the parser's through a refused node, which `parseDocument_cf` states for accepted ones only; two items, the first the refused twin of `parseNode`'s checker lemma.  (3) `shape.36` (`invalidBareDocument`) to be priced first, as item 840 left it.
 
+### Item 845 (2026-12-21)
+
+**The `ahead` side and the two key sides of a flow close PRICED again with the walk's `:` read through the dispatcher (`P287.keyColonB` asks `scanNextToken_dispatchBlockIndicators` to take the `:`): no stop of theirs is left in any string read, accepted or refused.  Tests only, no library change: `TraceSidesCensus.expectedSides` stands at 14 of 21, `open` 7.**
+
+**The mandate.**  Item 839's NEXT: price `ahead` again for a whole payment; read which refusal each failure left meets.
+
+**The reading.**  `ColonKey sp sc` is stated under `IndicatorStep s_prep s'' ':'`: where the dispatcher refuses the `:`, it holds with nothing to read.  The walk's decider `keyColonB` did not ask the dispatcher: it read a key saved before the `:` and possible as "an inherited key's `:` is next" also where the scanner refuses that `:`.  At item 839's failures of `ahead` the refusal is the `:`'s own step: `: &a a:` raises `nestedMappingOnLine` at the `:`, `-⏎&a a:` raises `trailingContent` there.  So `ahead` was not false at those steps; the walk could not see it true.
+
+**Predictions.**  P1: with the dispatcher asked, `ahead` has no failure left, accepted or refused, in the two alphabets.  P2: the flow close's inherited keys the walk cannot refute (`closeKeyTally`'s second components) fall, not all.  P3: no stop label of an accepted input moves.
+
+**What is built (tests).**  `P287.keyColonB` gains the conjunct "the dispatcher at the preprocessed state returns a state at `:`"; `colonKey_of_noColon` reads the new side off `IndicatorStep` itself.  No library change.
+
+**The reading after.**  `P757.stopsAll`'s labels, (accepted, refused), strings up to 6 characters where no length is given:
+
+- over `a : ␠ ⏎ ! & [`: `content: property or alias` (0, 38), `content: behind a finished node` (2, 37), `content: the key's side` (8, 0);
+- over `a : ␠ ⏎ & - ?`: `colon: self-saved behind a separator` (7, 0), the two indicator labels on a `:` park's or a property's line (7, 0) each, `indicator -: no level of its kind at its column` (10, 0), `content: the key's side` (4, 0);
+- over `a : ␠ ⏎ [ ] -`: none;
+- up to 5 characters over `a : - ␠ ⏎ { } , " |`: none; over `a : ␠ ⏎ - . % ? > '`: `colon: self-saved behind a separator` and the two indicator labels (1, 0) each;
+- with a tab (`a : ␠ ⏎ - ⇥ [ & ?`, up to 5): the tab's labels as item 830 priced them.
+
+`content: a property no key's state is behind` (`ahead`), `flow: the base close` and `marker: the key's side` fire nowhere.  `closeKeyTally`: (1, 1) → (1, 0), (10, 1) → (10, 0), (4, 4) → (4, 0), (86, 48) → (86, 0): every inherited key's `:` behind a base close that the walk could not refute was a `:` the scanner refuses at the `:` itself.  The refusals met at a `:` whose key is saved before it and possible, over the same strings: `invalidImplicitKey`, `nestedMappingOnLine`, `unseparatedValue`, `trailingContent`, `invalidFlowEntry`, `contentOnDocumentStartLine`, `underIndentedFlowContent`; behind a close `unseparatedValue` is the most frequent (790 of 937 over `a : ␠ ⏎ [ ] -`), behind a property's scalar `invalidImplicitKey` (61 of 65).
+
+**Item 830's table, corrected.**  `property ahead` and `flow-key close (rest)`: "stops only in scans refused later" was the walk's reading, not the side's: at each such step the side holds, by the refusal of the next `:`.  Both are payable for every input by one lemma per refusal: at the step, the `:` handed next is refused by a named check.  `key`: its label left (`content: the key's side`) fires in accepted inputs only (`&a !t :`, and behind `-` / `?` over the second alphabet): a construction, not a refusal.
+
+**Predictions, scored.**  P1 HELD.  P2 REFUTED the better way: all fall.  P3 HELD: `P725.rows`' two refused rows walk to the refusal (`fuel`), no accepted row moves.
+
+**Gates.**  `lake build` exit 0, 2743 jobs.  No library file changed; no pin moved, directed or population (the readings are `#guard`s of `Tests/AdversarialInstantiation.lean`: `closeKeyTally`'s two rows, `P725.rows`' stops, `closeKeys` at `a: [b]: c` and `-⇥[a]: b`, four refused rows that walk to their refusal).  `run-all-tests` exit 0 with `adversarialinstantiation` 65714 / 65714; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.
+
+**NEXT —** pay `SideAhead` whole: at a property's step with `KeyOwed` (the property on a `:` / `-` / `?` park's line or the run at a line's start), the scalar behind it leaves `ColonKey` because the `:` handed next is refused; one lemma per refusal read here (`nestedMappingOnLine` on an implicit value's line, `trailingContent` / `invalidImplicitKey` elsewhere), each stated at the scalar's step off the scanner's own fields and instantiated first over the walk.  Then the flow close's two sides the same way (`unseparatedValue` first), then `&a !t :`, item 837's (2) and (3).

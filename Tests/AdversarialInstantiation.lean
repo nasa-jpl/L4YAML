@@ -37769,18 +37769,25 @@ lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     · rw [ha] at ha'; cases ha'
 
 /-- An inherited key's `:` is next, decided (item 710): the preprocess hands a `:` whose key is saved
-before it and possible, with no `?` pending on another line. -/
+before it and possible, with no `?` pending on another line, and the dispatcher takes the `:`
+(item 845: a refused `:` reads no key). -/
 def keyColonB (sc : ScannerState) : Bool :=
   preB sc ':' && (let p := P205.prepS sc
     p.simpleKey.pos.offset != p.offset && p.simpleKey.possible &&
-      (match p.explicitKeyLine with | some l => l == p.line || p.simpleKey.pos.line != l | none => true))
+      (match p.explicitKeyLine with | some l => l == p.line || p.simpleKey.pos.line != l | none => true) &&
+      (match scanNextToken_dispatchBlockIndicators (P146.ad p) ':' with | .ok (some _) => true | _ => false))
 /-- `ColonKey` where no inherited key's `:` is handed next. -/
 lemma colonKey_of_noColon {sp : SurfPos} {sc : ScannerState} (h : keyColonB sc = false) : ColonKey sp sc :=
-  fun s_prep _ hp _ => by
+  fun s_prep _ hp hi => by
     have he := P205.prepS_eq hp
     have hpre : preB sc ':' = true := by unfold preB; rw [hp]; simp
     simp only [keyColonB, hpre, Bool.true_and, ← he, Bool.and_eq_false_iff, bne_eq_false_iff_eq] at h
-    rcases h with (h | h) | h
+    rcases h with ((h | h) | h) | h
+    rotate_left 3
+    · have h2 := hi.2
+      unfold P146.ad at h
+      rw [h2] at h
+      cases h
     · exact .inr (.inr (.inl h))
     · exact .inr (.inr (.inr (.inl h)))
     · refine .inr (.inr (.inr (.inr ?_)))
@@ -39284,10 +39291,10 @@ def rows : List String := [
 -- behind a finished node at their level's column (`a: b⏎&x c: d`, `&x a: b⏎!t c: d`); item 814: so
 -- does the property on a `-` / `?` park's line (`compactClearB` read it as owed; `not_keyOwed` never
 -- asked); item 839: so does the second property of the key's run on one line (`&x !t a: b`).  On a
--- `---` park's line and behind an implicit value's property it stops at the property
-#guard rows.map P287.stop == List.replicate 11 "clear" ++
-  ["content: a property no key's state is behind", "clear", "clear", "clear", "clear",
-   "content: a property no key's state is behind"]
+-- `---` park's line and behind an implicit value's property it stopped at the property; item 845:
+-- the scanner refuses the `:` behind both, so no key is read there and the walk meets no stop
+-- before the refusal
+#guard rows.map P287.stop == List.replicate 11 "clear" ++ ["fuel", "clear", "clear", "clear", "clear", "fuel"]
 /-- **`&x a: b`**: its events are a trace, no premise (a scalar key behind a property). -/
 lemma tracePropKey (tokens : Array (Positioned YamlToken)) (h : scan "&x a: b" = .ok tokens) :
     L4YAML.Proofs.Serialization.TraceOf.TraceOf "&x a: b"
@@ -39732,7 +39739,7 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
       let c := closeKeys r
       ((a.1.1 + c.1.1, a.1.2 + c.1.2), (a.2.1 + c.2.1, a.2.2 + c.2.2)) else a) ((0, 0), (0, 0))
 -- the value-line side is inhabited by accepted inputs (`a: [b]`), and off it the inherited key is real
-#guard closeKeys "a: [b]" == ((1, 0), (0, 0)) && closeKeys "a: [b]: c" == ((1, 1), (0, 0)) &&
+#guard closeKeys "a: [b]" == ((1, 0), (0, 0)) && closeKeys "a: [b]: c" == ((1, 0), (0, 0)) &&
   closeKeys "a:\n- b\n[c]: d" == ((0, 0), (0, 0)) && closeKeys "a: b\n&x [c]: d" == ((0, 0), (0, 0))
 -- item 805: the open under the sequence at its key's column owes `KS` no more (`flowKeyOn_open`'s
 -- `SeqTop` side); the tab row is refused by the scanner at its `:`.  Item 806: the open behind a
@@ -39746,17 +39753,20 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
     (scan r).toOption.isSome && (closeKeys r).2 == (0, 0)) &&
   -- item 814: the property on a `-` / `?` park's line leaves the key's state
   ["- &a [b]: c", "? &a [b]: c", "- ! :", "- &a b: c", "- - &a b: c", "? &a b\n: c"].all P287.clearB &&
-  !(scan "-\t[a]: b").toOption.isSome && (closeKeys "-\t[a]: b").2 == (1, 1) &&
+  !(scan "-\t[a]: b").toOption.isSome && (closeKeys "-\t[a]: b").2 == (1, 0) &&
   ["a:\n- b\n{c: d}: e", "a:\n- b\n- c\n[d]:\n- e", "- a:\n  - b\n  [c]: d"].all (fun r =>
     (scan r).toOption.isSome && (closeKeys r).2 == (0, 0))
 -- up to 5 characters, (accepted, refused): on the value line the inherited key's `:` stands only in
 -- refused scans (`sideCloseKeyValue`: the scanner refuses it); off it likewise at this length
 -- item 806: the 5 accepted closes off the value line stood behind a property's step that left the
 -- key's state (`&a []`); their opens owe `KS` no more
+-- item 845: `keyColonB` asks the dispatcher to take the `:`; every inherited key's `:` counted here
+-- was one the scanner refuses at the `:` itself: (1, 1) → (1, 0), (10, 1) → (10, 0), (4, 4) → (4, 0),
+-- (86, 48) → (86, 0)
 #guard [true, false].map (closeKeyTally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&']) ==
-  [((13, 0), (0, 0)), ((1, 1), (10, 1))]
+  [((13, 0), (0, 0)), ((1, 0), (10, 0))]
 #guard [true, false].map (closeKeyTally ['a', ':', '-', ' ', '\n', '{', '}', '[', ']', '\t']) ==
-  [((60, 0), (254, 0)), ((4, 4), (86, 48))]
+  [((60, 0), (254, 0)), ((4, 0), (86, 0))]
 -- one row per later-refusal label, with the step that refuses it: the walk stops before the scanner does
 -- item 837: `!⏎!` walks through (the scanner refuses it at the end of input); the accepted inputs behind
 -- it stop no more at the property
@@ -39769,6 +39779,10 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
 -- item 839: the second property of a key's run on one line extends the key's state: these clear
 #guard ["! &a a:", "&a ! a:", "! &a a: b", "&x !t a: b", "- ! &a b: c", "&a  !t a: b", "? &a !t b",
   "&a !t [c]: d", "&a !t\nb: c"].all fun r => P737.parses r && (stopsAll r).isEmpty
+-- item 845: the `:` behind a property's scalar on a `:` / `-` park's line is refused at the `:`
+-- itself; the walk meets no stop before it
+#guard [": &a a:", "-\n&a a:", "a: &x b: c", "--- &x a: b"].all fun r =>
+  !(scan r).toOption.isSome && (stopsAll r).isEmpty
 -- still stopping: the run of two with no scalar (`&a !t :`)
 #guard P737.parses "&a !t :" && stopsAll "&a !t :" == ["content: the key's side"]
 -- item 775: the two opens walk through; the scanner refuses them at the end of input
