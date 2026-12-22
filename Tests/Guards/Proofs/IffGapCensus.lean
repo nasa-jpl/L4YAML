@@ -6,6 +6,8 @@ import Tests.Guards.Proofs.ParseRaised
 import Tests.Guards.Proofs.DuplicateAnchorUnraised
 import Tests.Guards.Proofs.DuplicateTagDirectiveRefused
 import Tests.Guards.Proofs.UndeclaredTagHandleRefused
+import Tests.Guards.Proofs.ContentOnDocStartLineUnraised
+import Tests.Guards.Proofs.PositionalStepAssembly
 
 /-!
 # The open fields of 7.7's biconditional (item 569), and their leaves (item 787)
@@ -229,6 +231,14 @@ lemma shapeAt_29 : ShapeAt 29 := shapeAt_of_unraised (by intro e h; cases e <;> 
 lemma shapeAt_31 : ShapeAt 31 :=
   shapeAt_of_bare fun input tokens _ hs hp he _ _ =>
     (DuplicateAnchorUnraised.unraised (L4YAML.Proofs.StreamShape.scanFiltered_PropsShaped input tokens hs) hp he).elim
+/-- `shape.32` paid (item 861): `contentOnDocumentStartLine` needs a block start on its `---`'s line
+(`ContentOnDocStartLineUnraised.raised`), which no scan has (`PositionalStepProofs.docStartFact`). -/
+lemma shapeAt_32 : ShapeAt 32 :=
+  shapeAt_of_bare fun input tokens _ hs hp he _ _ => by
+    obtain ⟨d, hd, hn⟩ := ContentOnDocStartLineUnraised.raised
+      (L4YAML.Proofs.Serialization.ScannerShape.scanFiltered_TagUsesShaped input tokens hs)
+      (L4YAML.Proofs.Serialization.ScannerShape.scanFiltered_DirectivesClosed input tokens hs) hp he
+    exact (hn (PositionalStepProofs.docStartFact input tokens hs d hd)).elim
 lemma shapeAt_33 : ShapeAt 33 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 lemma shapeAt_34 : ShapeAt 34 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 lemma shapeAt_35 : ShapeAt 35 := shapeAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
@@ -344,6 +354,7 @@ def leafPayers : List (String × Name) :=
    ("shape.17", ``shapeAt_17), ("shape.18", ``shapeAt_18), ("shape.19", ``shapeAt_19), ("shape.20", ``shapeAt_20),
    ("shape.21", ``shapeAt_21), ("shape.22", ``shapeAt_22), ("shape.23", ``shapeAt_23), ("shape.24", ``shapeAt_24),
    ("shape.25", ``shapeAt_25), ("shape.26", ``shapeAt_26), ("shape.29", ``shapeAt_29), ("shape.31", ``shapeAt_31),
+   ("shape.32", ``shapeAt_32),
    ("shape.33", ``shapeAt_33),
    ("shape.34", ``shapeAt_34), ("shape.35", ``shapeAt_35), ("shape.37", ``shapeAt_37), ("shape.38", ``shapeAt_38),
    ("shape.39", ``shapeAt_39),
@@ -354,7 +365,7 @@ def leafPayers : List (String × Name) :=
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=51 open=46 refuted=0 scans=8/47 shape=43/49 trace=0/1"
+  "leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1"
 
 open Meta in
 run_cmd do
