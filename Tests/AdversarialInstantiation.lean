@@ -53524,6 +53524,108 @@ def ok (i : String) : Bool := match rowOf i with | (none, none, adj) => !adj | _
 example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords].all (·.all ok) = true := by
   native_decide
 end P854
+namespace P865
+open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Scanner.Indexed.ScannerStateIx
+/-- item 865: the in-place lookback reads `penultRealToken?`'s token, on every array -/
+example (ts : Array (Positioned YamlToken)) :
+    (lastRealTokenIdx? ts).bind (lastRealTokenBefore? ts) = penultRealToken? ts := by
+  have before : ∀ n, n ≤ ts.size → lastRealTokenBefore? ts n = lastRealToken? (ts.extract 0 n) := by
+    intro n hn
+    have hsz : (ts.extract 0 n).size = n := by simp; omega
+    have hget : ∀ k, k < n → (ts.extract 0 n)[k]! = ts[k]! := by
+      intro k hk
+      rw [getElem!_pos _ k (by omega), getElem!_pos _ k (by omega)]
+      simp
+    unfold lastRealTokenBefore? lastRealToken?
+    rw [hsz]
+    by_cases h0 : n > 0
+    · simp only [h0, ↓reduceIte]
+      rw [hget (n - 1) (by omega)]
+      by_cases h1 : n - 1 > 0
+      · rw [hget (n - 1 - 1) (by omega)]
+        by_cases h2 : n - 1 > 1
+        · rw [hget (n - 1 - 2) (by omega)]
+        · simp [h2]
+      · simp [h1]
+    · simp [h0]
+  unfold penultRealToken?
+  cases h : lastRealTokenIdx? ts with
+  | none => rfl
+  | some i =>
+    refine before i ?_
+    unfold lastRealTokenIdx? at h
+    by_cases h0 : ts.size > 0
+    · simp only [h0, ↓reduceIte] at h
+      repeat' split at h
+      all_goals (simp only [Option.some.injEq] at h; omega)
+    · simp [h0] at h
+/-- the indexed twin -/
+example {input : String} (ts : Indexed.TokenStream input) :
+    (lastRealTokenIdxIx? ts).bind (lastRealTokenBeforeIx? ts) = penultRealTokenIx? ts := by
+  have before : ∀ n, n ≤ ts.tokens.size →
+      lastRealTokenBeforeIx? ts n = lastRealTokenIx? { tokens := ts.tokens.extract 0 n } := by
+    intro n hn
+    have hsz : (ts.tokens.extract 0 n).size = n := by simp; omega
+    have hget : ∀ k, k < n → (ts.tokens.extract 0 n)[k]! = ts.tokens[k]! := by
+      intro k hk
+      rw [getElem!_pos _ k (by omega), getElem!_pos _ k (by omega)]
+      simp
+    unfold lastRealTokenBeforeIx? lastRealTokenIx?
+    simp only [hsz]
+    by_cases h0 : n > 0
+    · simp only [h0, ↓reduceIte]
+      rw [hget (n - 1) (by omega)]
+      by_cases h1 : n - 1 > 0
+      · rw [hget (n - 1 - 1) (by omega)]
+        by_cases h2 : n - 1 > 1
+        · rw [hget (n - 1 - 2) (by omega)]
+        · simp [h2]
+      · simp [h1]
+    · simp [h0]
+  unfold penultRealTokenIx?
+  cases h : lastRealTokenIdxIx? ts with
+  | none => rfl
+  | some i =>
+    refine before i ?_
+    unfold lastRealTokenIdxIx? at h
+    by_cases h0 : ts.tokens.size > 0
+    · simp only [h0, ↓reduceIte] at h
+      repeat' split at h
+      all_goals (simp only [Option.some.injEq] at h; omega)
+    · simp [h0] at h
+def tk (t : YamlToken) (n : Nat) : Positioned YamlToken := { pos := { offset := n, line := n, col := 0 }, val := t }
+/-- every array of up to five tokens over a placeholder, an anchor, an alias and a scalar, each at its own position -/
+def arrays : List (Array (Positioned YamlToken)) :=
+  let step (ls : List (List YamlToken)) : List (List YamlToken) :=
+    ls.flatMap fun l => [YamlToken.placeholder, .anchor "a", .alias "a", .streamStart].map (· :: l)
+  let upTo := [[]] ++ step [[]] ++ step (step [[]]) ++ step (step (step [[]])) ++ step (step (step (step [[]])))
+    ++ step (step (step (step (step [[]]))))
+  upTo.map fun l => ((List.range l.length).zip l).map (fun (i, t) => tk t i) |>.toArray
+example : arrays.length = 1365 := by native_decide
+example : arrays.all (fun ts => (lastRealTokenIdx? ts).bind (lastRealTokenBefore? ts) == penultRealToken? ts) = true := by
+  native_decide
+/-- both readings occur: 1352 arrays read a token, 13 read none -/
+example : (arrays.filter (fun ts => (penultRealToken? ts).isSome)).length = 1352 := by native_decide
+/-- the unfiltered scans (placeholders kept), every prefix, both scanners -/
+def inputs : List String := ["", "a", "&a\n*a", "&a\n*a : v", "- &a b\n- *a\n- *a\n", "k: &a b\nj: &x\n  *a : v",
+  "? &a b\n: *a\n", "[&a b, *a]", "{&a b: *a}", "&a !t\n*a", "- - &a b\n  - &x\n    *a\n", "a: b\nc: d\n", "? a\n? b\n"]
+example : inputs.all (fun i => match scan i with
+    | .ok ts => (List.range (ts.size + 1)).all fun k =>
+        let p := ts.extract 0 k
+        (lastRealTokenIdx? p).bind (lastRealTokenBefore? p) == penultRealToken? p
+    | .error _ => true) = true := by native_decide
+example : inputs.all (fun i => match scanIx i with
+    | .ok ts => (List.range (ts.tokens.size + 1)).all fun k =>
+        let p : Indexed.TokenStream i := { tokens := ts.tokens.extract 0 k }
+        ((lastRealTokenIdxIx? p).bind (lastRealTokenBeforeIx? p)).map (fun t => (t.start, t.token, t.stop)) ==
+          (penultRealTokenIx? p).map (fun t => (t.start, t.token, t.stop))
+    | .error _ => true) = true := by native_decide
+/-- how many of them scan, and how many placeholders the scans keep -/
+example : inputs.map (fun i => match scan i with
+    | .ok ts => some (ts.toList.filter (fun (t : Positioned YamlToken) => t.val == YamlToken.placeholder)).length | .error _ => none) =
+    [some 0, some 2, none, some 4, some 12, some 7, some 8, some 6, some 5, none, none, some 5, some 8] := by
+  native_decide
+end P865
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1

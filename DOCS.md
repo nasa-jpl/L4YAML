@@ -65491,3 +65491,43 @@ Merged with item 857 (the tab under the indentation): `P287`'s corpus reads `[("
 **Gates.**  `lake build` exit 0, 2747 jobs.  Pins, all population (`census-dashboard -- --diff`: directed 0, population 9): `DeadDeclarationCensus.expectedDeadCensus` population 16187 → 16190, thm 11865 → 11868, unreached 7797 → 7800, A-campaign 2633 → 2636 (the three lemmas, read by the walk's deciders only); `DispatchPrice.expectedSteps` stepHolders 2528 → 2531; `ProducerDerivation.expectedCensus` corrHyp 815 → 816 (`underRun_col`).  Beside them `DispatchPrice.expectedLadder` TYPED edge 51 → 52 and chain 22 → 23, and the preprocess holders 424 → 427 (`DispatchPrice`, `ParkGapWidth`); `GateVocabulary.expectedGateVocab` names 124 → 125, mentions 561 → 562, refuted 8 → 9 (the lemma's docstring names the library's tab refutation).  `run-all-tests` exit 0 with `adversarialinstantiation` 65726 / 65726; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (14 gaps declared: 852 to 856 are other lanes'), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.
 
 **NEXT —** with the tab off the walk, `flowOpenRest` priced again as a side: read `OpenOwed` at every base open of the enumerated strings (accepted and refused, alphabets with a tab) for which disjunct is left standing, and state what pays it whole; the park at a line start with a level open (`needIndentCheck` down, column 0) is the one case `underRun_col` leaves, to be read for whether a scan prefix reaches it.  Tests and DOCS only unless the reading is empty.
+
+### Item 865 (2026-12-22)
+
+**The lookback of item 854's check reads the token array in place: `aliasBehindPropertyPos?` and `aliasBehindPropertyErrIx` no longer copy the token prefix at every block alias.  No behaviour change (proved for the lookback, searched for the scanners); `fix(scanner)`, no leaf and no side moves.**
+
+**The mandate.**  Not item 857's NEXT (the trace lane's).  A review finding on item 854: the check it added runs at every alias in block context and read the token before the alias through `penultRealToken?` (`penultRealTokenIx?` in the twin), which is `lastRealToken?` of `tokens.extract 0 i`, a copy of the whole prefix.  The older callers (`trailingPropertyRun`, `trailingPropertyRunOnLine`) copy only when the last token is a property; item 854's copies at every alias, so a block list of n aliases copies n prefixes.
+
+**The change.**  `lastRealTokenBefore? tokens n` (`TokenQueries.lean`) is `lastRealToken?` read at the bound `n` in place of the array's size; `lastRealTokenBeforeIx?` (`IndexedDispatch.lean`) is its twin.  The two checks read `(lastRealTokenIdx? tokens).bind (lastRealTokenBefore? tokens)` where they read `penultRealToken? tokens`.  `penultRealToken?`, `penultRealTokenIx?` and their other callers are untouched, and so is every proof: `validateAliasClose_block` cases on the check's result and reads no lookback.
+
+**Predictions (made before the readings, written here).**  P1: no input of item 854's comparison sets changes verdict or tokens, on either scanner.  P2: on `- &a b` followed by n lines `- *a`, the scanner before the change costs quadratically more than on n lines `- b`, the scanner after it costs the same on both, and its time is linear in n.  P3: pins: two definitions enter the dead census's population, reached; no directed pin moves.  P4: no row of `Tests/AdversarialInstantiation.lean` moves.
+
+**What is proved (`P865`, two `example`s, no declaration added to the library).**  On every token array, `(lastRealTokenIdx? ts).bind (lastRealTokenBefore? ts) = penultRealToken? ts`; on every indexed token stream, the same of the twins.  The two checks differ from item 854's by this rewrite alone, so they are the same functions.  Beside the proofs, `P865` evaluates the equation on the 1365 arrays of up to five tokens over a placeholder, an anchor, an alias and one other token (1352 read a token, 13 read none), and on every prefix of the unfiltered scans of thirteen inputs (placeholders kept; ten scan), both scanners.  A first version stated the equations as six library lemmas; they entered the dead roster (no reader), so they are `example`s.
+
+**The reading (a search, said as such).**  The scanner before the change (the base at item 857 with item 854) against the scanner after it, legacy and indexed, on item 854's five sets: its three word runs (8,108,731, 5,229,043 and 3,257,437 inputs, word lists in item 854), its 579,195 words and the 21,692 string literals of the test tree; 17,196,098 inputs.  Each row compares the verdict (the error with its position) and a hash of the token array with every token's positions, per scanner.  No row differs.
+
+**Timing (three readings each, seconds, one machine, `l4yaml-event` and `l4yaml-event-ix` on a file of `- &a b` and n lines of `- *a`, beside n lines of `- b`).**
+
+| n | list | legacy before | legacy after | indexed before | indexed after |
+|---:|---|---|---|---|---|
+| 2,000 | `- *a` | 0.18 0.16 0.17 | 0.10 0.10 0.14 | 0.20 0.16 0.17 | 0.11 0.12 0.11 |
+| 2,000 | `- b` | 0.11 0.10 0.10 | 0.10 0.10 0.16 | 0.13 0.12 0.11 | 0.10 0.11 0.12 |
+| 8,000 | `- *a` | 2.27 2.05 1.88 | 1.39 1.20 1.17 | 2.15 2.09 2.05 | 1.44 1.47 1.39 |
+| 8,000 | `- b` | 1.15 1.15 1.19 | 1.19 1.16 1.20 | 1.42 1.41 1.43 | 1.72 1.50 1.44 |
+| 32,000 | `- *a` | 45.51 45.14 45.48 | 30.39 30.17 29.98 | 50.04 54.02 47.05 | 42.27 49.65 36.58 |
+| 32,000 | `- b` | 31.00 34.38 30.72 | 31.13 29.70 30.05 | 34.78 34.50 33.17 | 34.04 32.88 37.46 |
+
+The alias list cost 0.07, 0.9 and 15 seconds over the plain list before the change (legacy), and costs nothing over it after.  The indexed readings at 32,000 are spread too widely to say more than that the excess is gone at 8,000.  **A finding outside this item:** the plain list itself is quadratic on both pipelines (0.1, 1.2 and 31 seconds for 2,000, 8,000 and 32,000 entries), before and after; `tryscan` (the scan and the printing of its tokens) reads 1.3 seconds at 8,000, so the scan carries it.  Its cause is not read here.
+
+**Predictions, scored.**
+
+| | prediction | reading | |
+|---|---|---|---|
+| P1 | no input changes verdict or tokens | none of 17,196,098, both scanners | HELD |
+| P2 | the excess over the plain list is quadratic before, zero after; time linear after | the excess is as predicted; the time is not linear, the plain list is quadratic already | REFUTED in its last clause |
+| P3 | two definitions enter the population, no directed pin moves | population +2 (def +2); the lemma version moved `expectedNoopTally` and the roster and was withdrawn | HELD |
+| P4 | no adversarial row moves | none | HELD |
+
+**Gates.**  `lake build` exit 0, 2747 jobs, 111 warnings.  One pin moves, population (`census-dashboard -- --diff`: directed 0, population 2): `DeadDeclarationCensus.expectedDeadCensus` population 16193 → 16195, def 2881 → 2883, the two lookbacks, both reached.  `expectedLeaves` and `expectedSides` unmoved.  `Scripts/Docs/ClosureLog.lean`: gap rows for 858 to 864.  The eleven `lake run` gates, `dead-census -- --check` and `run-all-tests` exit 0; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `adversarialinstantiation` 65726 / 65726 (the `P865` instances are compile-time).  Axioms: `lastRealTokenBefore?` and `lastRealTokenBeforeIx?` depend on none; `aliasBehindPropertyPos?`, `aliasBehindPropertyErrIx`, `validateAliasClose` and `validateAliasClose_block` have the standard three; no `sorryAx`.
+
+**NEXT —** item 856 as a pricing item: the token fact `shape.36` owes beside item 854's adjacency (in a scanned array no bare-content token follows a completed node), its statement candidates per parser context tried against adversarial inputs, which of the open `shape` leaves the same fact pays, and its overlap with the forward `scans` invariant and the positional step facts; no lemma.  Beside it, unassigned: the cause of the quadratic scan of a plain block list.
