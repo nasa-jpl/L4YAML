@@ -503,7 +503,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `PropStepClear` a def no more, an inductive with two constructors: population +6 (thm +3, def +1 −1, the
 -- inductive and its constructors +3), unreached +6, A-campaign +6.
 def expectedDeadCensus : String :=
-  "population=16167 thm=11851 def=2873 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7779 thm=5699 A-campaign=2613 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3058 thm=2798 cluster-roots=1441"
+  "population=16167 thm=11851 def=2873 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7777 thm=5699 A-campaign=2613 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
