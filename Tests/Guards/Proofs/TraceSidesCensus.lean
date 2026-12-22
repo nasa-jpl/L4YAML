@@ -52,12 +52,13 @@ lemma traceAll_of_sides
     (keyStay : SideAll SideKeyStay) (aheadValue : SideAll SideAheadValue) (aheadSeq : SideAll SideAheadSeq) (aheadRest : SideAll SideAheadRest) (flowOpenProp : SideAll SideOpenProp) (flowOpenNode : SideAll SideOpenNode)
     (flowOpenRest : SideAll SideOpenRest)
     (closeLine : SideAll SideCloseLine) (closeKeyValue : SideAll SideCloseKeyValue)
+    (closeKeySeq : SideAll SideCloseKeySeq)
     (closeKeyRest : SideAll SideCloseKeyRest) (closeAhead : SideAll SideCloseAhead) : TraceAll :=
   fun input tokens h hq => scanTraceGap_of_sides
     ⟨directive input tokens h hq, contentNode input tokens h hq, contentRest input tokens h hq, indicatorNode input tokens h hq, indicatorRest input tokens h hq,
       colonNodeBreak input tokens h hq, colonKeySide input tokens h hq, colonExplicit input tokens h hq, colonLine input tokens h hq, colonNoKey input tokens h hq, colonRest input tokens h hq, key input tokens h hq, keyStay input tokens h hq,
       aheadValue input tokens h hq, aheadSeq input tokens h hq, aheadRest input tokens h hq, flowOpenProp input tokens h hq, flowOpenNode input tokens h hq, flowOpenRest input tokens h hq, closeLine input tokens h hq,
-      closeKeyValue input tokens h hq, closeKeyRest input tokens h hq, closeAhead input tokens h hq⟩
+      closeKeyValue input tokens h hq, closeKeySeq input tokens h hq, closeKeyRest input tokens h hq, closeAhead input tokens h hq⟩
 
 /-- `SideCloseLine` at every input (item 793): the base close lands one column right of its `]` / `}`. -/
 lemma closeLine_all : SideAll SideCloseLine := fun input _ _ _ => sideCloseLine input
@@ -107,6 +108,9 @@ lemma aheadValue_all : SideAll SideAheadValue := fun input _ _ _ => sideAheadVal
 /-- `SideAheadSeq` at every input (item 849): no `:` reads a key saved at a sequence level's own column behind a property. -/
 lemma aheadSeq_all : SideAll SideAheadSeq := fun input _ _ _ => sideAheadSeq input
 
+/-- `SideCloseKeySeq` at every input (item 850): no `:` reads a key saved at a sequence level's own column behind a flow close. -/
+lemma closeKeySeq_all : SideAll SideCloseKeySeq := fun input _ _ _ => sideCloseKeySeq input
+
 /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/
 def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("directive", ``directive_all),
   ("closeAhead", ``closeAhead_all), ("closeKeyValue", ``closeKeyValue_all), ("flowOpenProp", ``flowOpenProp_all),
@@ -114,10 +118,10 @@ def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("dir
   ("indicatorNode", ``indicatorNode_all), ("colonNodeBreak", ``colonNodeBreak_all),
   ("colonKeySide", ``colonKeySide_all), ("colonExplicit", ``colonExplicit_all),
   ("colonLine", ``colonLine_all), ("colonNoKey", ``colonNoKey_all),
-  ("keyStay", ``keyStay_all), ("aheadValue", ``aheadValue_all), ("aheadSeq", ``aheadSeq_all)]
+  ("keyStay", ``keyStay_all), ("aheadValue", ``aheadValue_all), ("aheadSeq", ``aheadSeq_all), ("closeKeySeq", ``closeKeySeq_all)]
 
 def expectedSides : String :=
-  "sides=23 paid=16 open=7 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenRest,closeLine,closeKeyValue,closeKeyRest,closeAhead]"
+  "sides=24 paid=17 open=7 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadSeq,aheadRest,flowOpenProp,flowOpenNode,flowOpenRest,closeLine,closeKeyValue,closeKeySeq,closeKeyRest,closeAhead]"
 
 run_cmd do
   let env ← getEnv
