@@ -38007,7 +38007,7 @@ lemma not_propKey {sp : SurfPos} {sc : ScannerState} (h : noPropKeyB sc = true) 
   simp only [noPropKeyB, Bool.or_eq_true, Bool.not_eq_true'] at h
   have key : ∀ ks, ¬ TKeyFramesOn true ks sp sc := by
     rintro ks ⟨_, _, _, _, _, _, _, _, -, -, -, -, -, -, -, hpos, -, hnd, -, -, hpr⟩
-    obtain ⟨-, -, hsep, hni, hska, t, ht, hp⟩ := hpr rfl
+    obtain ⟨-, -, hsep, hni, hska, ⟨t, ht, hp⟩, -⟩ := hpr rfl
     rcases h with ((((h | h) | h) | h) | h) | h
     rotate_left 5
     · unfold P281.propLastB at h
@@ -38290,10 +38290,38 @@ def propStepClearB (s : ScannerState) : Bool :=
     (c == '&' || c == '!') && contentArmB s c &&
       (P278.clearB s p (P214.contS p c) c || P285.compactClearB s p (P214.contS p c) c)
   | _ => false
-/-- What `FramesColonGap.block` asks of `PropAheadFree` at a step. -/
-def AheadObl (input : String) (sc s' : ScannerState) : Prop :=
+/-- `PropRunOwed` refuted at a property's step, decided (item 839): the property on the run's line
+across whites, the run one property of the other kind. -/
+def propRunClearB (s : ScannerState) : Bool :=
+  match scanNextToken_preprocess s with
+  | .ok (some (p, c)) =>
+    (c == '&' || c == '!') && contentArmB s c && !decide (s.line < p.line) && s.col != 0 &&
+      p.offset != s.offset && !fullB s && !(c == '&' && anchorLastB s) &&
+      !(c == '!' && tagLastB s)
+  | _ => false
+lemma propRunClear_sound {s p : ScannerState} {c : Char}
+    (hp : scanNextToken_preprocess s = .ok (some (p, c))) (h : propRunClearB s = true) :
+    ¬ PropRunOwed s p c := by
+  unfold propRunClearB at h
+  rw [hp] at h
+  simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not, bne_iff_ne, ne_eq,
+    Bool.and_eq_false_iff, beq_eq_false_iff_ne] at h
+  obtain ⟨⟨⟨⟨⟨⟨-, hl⟩, hc0⟩, ho⟩, hf⟩, ha⟩, ht⟩ := h
+  rintro (h | h | h | h | ⟨hx, t, hb, hv⟩ | ⟨hx, t, hb, hv⟩)
+  · exact hl h
+  · exact hc0 h
+  · exact ho h
+  · rw [full_sound h] at hf; cases hf
+  · rcases ha with ha | ha
+    · exact ha hx
+    · simp only [anchorLastB, hb, hv] at ha; cases ha
+  · rcases ht with ht | ht
+    · exact ht hx
+    · simp only [tagLastB, hb, hv] at ht; cases ht
+/-- What `FramesColonGap.block` asks of `PropAheadFree` at a step, `PropStepClear` read as the bit. -/
+def AheadObl (input : String) (sc : ScannerState) (b : Bool) (s' : ScannerState) : Prop :=
   (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ContentStep s_prep s' c →
-      c = '&' ∨ c = '!' → KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c) →
+      c = '&' ∨ c = '!' → KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c ∧ (b = true → PropRunOwed sc s_prep c)) →
     PropAheadFree ⟨input.toList, 0⟩ s'
 
 /-- One block step whose every residue is refuted off the states: its successor. -/
@@ -38588,7 +38616,7 @@ key's state. -/
 def nextFlag (s : ScannerState) (b : Bool) (s' : ScannerState) : Bool :=
   if s.flowLevel == 0 then
     if decide (1 ≤ s'.flowLevel) then !(ksClearB s || (!s.directivesPresent && b && propOpenClearB s))
-    else propStepClearB s
+    else propStepClearB s || (b && propRunClearB s)
   else b && s'.flowLevel != 0
 
 /-- One step of the walk (items 717, 719): a block step refuted-clear (`stepOkB`), a base open whose
@@ -38597,7 +38625,7 @@ no key allowed and, where the open owed `KS`, hands no inherited key's `:`. -/
 def stepB (s : ScannerState) (b : Bool) : Option ScannerState :=
   if s.flowLevel == 0 then
     match stepOkB s with
-    | some t => if aheadB t || propStepClearB s then some t else none
+    | some t => if aheadB t || propStepClearB s || (b && propRunClearB s) then some t else none
     | none =>
       match scanNextToken_preprocess s, scanNextToken s with
       | .ok (some (p, c)), .ok (some t) =>
@@ -38614,7 +38642,7 @@ def stepB (s : ScannerState) (b : Bool) : Option ScannerState :=
 
 /-- What the three flow fields and the block field of `FramesColonGap` ask at a step. -/
 def StepObl (input : String) (s : ScannerState) (b : Bool) (s' : ScannerState) : Prop :=
-  (s.flowLevel = 0 → s'.flowLevel = 0 → BlockObl input s s' ∧ AheadObl input s s') ∧
+  (s.flowLevel = 0 → s'.flowLevel = 0 → BlockObl input s s' ∧ AheadObl input s b s') ∧
   (s.flowLevel = 0 → 1 ≤ s'.flowLevel → OpenObl' input s s' ∧
     ∀ p c, scanNextToken_preprocess s = .ok (some (p, c)) → c = '[' ∨ c = '{') ∧
   (1 ≤ s.flowLevel → s'.flowLevel = 0 → ¬ (s'.col = 0 ∧ s'.simpleKeyAllowed = false) ∧
@@ -38634,7 +38662,7 @@ lemma stepB_sound {input : String} {s t s' : ScannerState} {b : Bool} (h : stepB
         obtain rfl := Option.some.inj h
         refine ⟨rfl, fun _ _ => ⟨hb, fun hk => ?_⟩, fun _ h1 => by omega, fun h1 _ => by omega⟩
         simp only [Bool.or_eq_true] at hah
-        rcases hah with hah | hah
+        rcases hah with (hah | hah) | hah
         · exact ahead_sound hah
         · unfold propStepClearB at hah
           split at hah
@@ -38642,11 +38670,22 @@ lemma stepB_sound {input : String} {s t s' : ScannerState} {b : Bool} (h : stepB
             simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hah
             obtain ⟨⟨hc, harm⟩, hcl⟩ := hah
             obtain ⟨hp, hcs, rfl⟩ := contentStep_of harm h_ok
-            have hO := hk _ _ hp hcs hc
+            have hO := (hk _ _ hp hcs hc).1
             rcases hcl with hcl | hcl
             · exact absurd hO (P278.clear_sound hp hcl)
             · exact absurd hO (P285.compactClear_sound hp hcl)
           · cases hah
+        · simp only [Bool.and_eq_true] at hah
+          obtain ⟨hbt, hrun⟩ := hah
+          have hrun' := hrun
+          unfold propRunClearB at hrun'
+          split at hrun'
+          · rename_i p0 c hp0
+            simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hrun'
+            obtain ⟨hc, harm⟩ := hrun'.1.1.1.1.1.1
+            obtain ⟨hp, hcs, rfl⟩ := contentStep_of harm h_ok
+            exact absurd ((hk _ _ hp hcs hc).2 hbt) (propRunClear_sound hp hrun)
+          · cases hrun'
       · cases h
     · split at h
       · rename_i p c t' hp ht
@@ -38741,22 +38780,33 @@ lemma prefix_of_flagPath {input : String} {sc : ScannerState} {b : Bool} (fp : F
 /-- The bit at depth 0 is `PropStepClear` (item 806). -/
 lemma propStepClear_of_flag {input : String} {sc : ScannerState} {b : Bool} (fp : FlagPath input sc b)
     (hb : b = true) (h0 : sc.flowLevel = 0) : PropStepClear input sc := by
-  cases fp with
+  induction fp with
   | seed => cases hb
-  | @step s t b0 fp0 h_ok =>
+  | @step s t b0 fp0 h_ok ih =>
     unfold nextFlag at hb
     by_cases hs : s.flowLevel = 0
-    · have hd : decide (1 ≤ sc.flowLevel) = false := by simp [h0]
-      simp only [hs, beq_self_eq_true, if_true, hd, Bool.false_eq_true, if_false] at hb
-      unfold propStepClearB at hb
-      split at hb
-      · rename_i p0 c hp0
-        simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hb
-        obtain ⟨⟨hc, harm⟩, hcl⟩ := hb
-        obtain ⟨hp, hcs, rfl⟩ := contentStep_of harm h_ok
-        exact ⟨s, _, c, prefix_of_flagPath fp0, h_ok, hs, hp, hcs, hc,
-          hcl.elim (P278.clear_sound hp) (P285.compactClear_sound hp)⟩
-      · cases hb
+    · have hd : decide (1 ≤ t.flowLevel) = false := by simp [h0]
+      simp only [hs, beq_self_eq_true, if_true, hd, Bool.false_eq_true, if_false, Bool.or_eq_true,
+        Bool.and_eq_true] at hb
+      rcases hb with hb | ⟨hb0, hrun⟩
+      · unfold propStepClearB at hb
+        split at hb
+        · rename_i p0 c hp0
+          simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hb
+          obtain ⟨⟨hc, harm⟩, hcl⟩ := hb
+          obtain ⟨hp, hcs, rfl⟩ := contentStep_of harm h_ok
+          exact .first (prefix_of_flagPath fp0) h_ok hs hp hcs hc
+            (hcl.elim (P278.clear_sound hp) (P285.compactClear_sound hp))
+        · cases hb
+      · have hrun' := hrun
+        unfold propRunClearB at hrun'
+        split at hrun'
+        · rename_i p0 c hp0
+          simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hrun'
+          obtain ⟨hc, harm⟩ := hrun'.1.1.1.1.1.1
+          obtain ⟨hp, hcs, rfl⟩ := contentStep_of harm h_ok
+          exact .more (ih hb0 hs) (prefix_of_flagPath fp0) h_ok hs hp hcs hc (propRunClear_sound hp hrun)
+        · cases hrun'
     · have : (s.flowLevel == 0) = false := by simpa using hs
       simp [this, h0] at hb
 
@@ -38793,10 +38843,15 @@ is clear; no premise. -/
 lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) false = true) :
     TraceSides input := by
   have blk : ∀ {sc s' : ScannerState}, BaseStep input sc s' → s'.flowLevel = 0 →
-      BlockObl input sc s' ∧ AheadObl input sc s' := fun {sc s'} B h0' => by
+      BlockObl input sc s' ∧ ((∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) →
+        ContentStep s_prep s' c → c = '&' ∨ c = '!' → KeyOwed ⟨input.toList, 0⟩ sc s_prep s' c ∧
+          (PropStepClear input sc → PropRunOwed sc s_prep c)) → PropAheadFree ⟨input.toList, 0⟩ s') :=
+    fun {sc s'} B h0' => by
     obtain ⟨b, fp⟩ := flagPath_of_prefix B.2.2.1
     obtain ⟨m, hm⟩ := walk_reach h fp
-    exact (walk_step hm B.1).2.1 B.2.1 h0'
+    obtain ⟨hbo, hao⟩ := (walk_step hm B.1).2.1 B.2.1 h0'
+    exact ⟨hbo, fun hk => hao fun p c hp hcs hc =>
+      ⟨(hk p c hp hcs hc).1, fun hb => (hk p c hp hcs hc).2 (propStepClear_of_flag fp hb B.2.1)⟩⟩
   have cls : ∀ {sc s' : ScannerState}, CloseStep input sc s' → ∀ b, FlagPath input sc b →
       ¬ (s'.col = 0 ∧ s'.simpleKeyAllowed = false) ∧
         (b = true → PropColonKey ⟨input.toList, 0⟩ s') ∧ PropAheadFree ⟨input.toList, 0⟩ s' :=
@@ -39229,11 +39284,11 @@ def rows : List String := [
 -- the first 6 and `&x 'a': b`, `&x "a": b`, `&x : b` clear; item 769: so do the two properties
 -- behind a finished node at their level's column (`a: b⏎&x c: d`, `&x a: b⏎!t c: d`); item 814: so
 -- does the property on a `-` / `?` park's line (`compactClearB` read it as owed; `not_keyOwed` never
--- asked).  On a `---` park's line and behind another property it stops at the property (no key's
--- state behind it)
+-- asked); item 839: so does the second property of the key's run on one line (`&x !t a: b`).  On a
+-- `---` park's line and behind an implicit value's property it stops at the property
 #guard rows.map P287.stop == List.replicate 11 "clear" ++
-  ["content: a property no key's state is behind", "clear", "clear", "clear",
-   "content: a property no key's state is behind", "content: a property no key's state is behind"]
+  ["content: a property no key's state is behind", "clear", "clear", "clear", "clear",
+   "content: a property no key's state is behind"]
 /-- **`&x a: b`**: its events are a trace, no premise (a scalar key behind a property). -/
 lemma tracePropKey (tokens : Array (Positioned YamlToken)) (h : scan "&x a: b" = .ok tokens) :
     L4YAML.Proofs.Serialization.TraceOf.TraceOf "&x a: b"
@@ -39685,12 +39740,13 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
 -- item 805: the open under the sequence at its key's column owes `KS` no more (`flowKeyOn_open`'s
 -- `SeqTop` side); the tab row is refused by the scanner at its `:`.  Item 806: the open behind a
 -- property's step that left the key's state owes it no more; behind a `-` / `?` / `:` park's
--- property and a second property it still does
+-- property it still does
 #guard ["&a []:", "! []:", "&a [b]: c", "a:\n  &x [b]: c"].all P287.clearB &&
   ["&a []:", "! []:", "a:\n- b\n&x [c]: d"].all (fun r =>
     (scan r).toOption.isSome && (closeKeys r).2 == (0, 0)) &&
+  -- item 839: the open behind a second property of the key's run owes it no more
   ["&a !t [c]: d"].all (fun r =>
-    (scan r).toOption.isSome && (closeKeys r).2 == (1, 1)) &&
+    (scan r).toOption.isSome && (closeKeys r).2 == (0, 0)) &&
   -- item 814: the property on a `-` / `?` park's line leaves the key's state
   ["- &a [b]: c", "? &a [b]: c", "- ! :", "- &a b: c", "- - &a b: c", "? &a b\n: c"].all P287.clearB &&
   !(scan "-\t[a]: b").toOption.isSome && (closeKeys "-\t[a]: b").2 == (1, 1) &&
@@ -39713,6 +39769,11 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
   P737.parses r && (stopsAll r).isEmpty
 #guard ["&a\n&b c: d", "!\n! a: b"].all fun r =>
   P737.parses r && stopsAll r == ["content: behind a finished node"]
+-- item 839: the second property of a key's run on one line extends the key's state: these clear
+#guard ["! &a a:", "&a ! a:", "! &a a: b", "&x !t a: b", "- ! &a b: c", "&a  !t a: b", "? &a !t b",
+  "&a !t [c]: d", "&a !t\nb: c"].all fun r => P737.parses r && (stopsAll r).isEmpty
+-- still stopping: the run of two with no scalar (`&a !t :`)
+#guard P737.parses "&a !t :" && stopsAll "&a !t :" == ["content: the key's side"]
 -- item 775: the two opens walk through; the scanner refuses them at the end of input
 #guard [":\n[", ": a\n["].all fun r => !(scan r).toOption.isSome && (stopsAll r).isEmpty
 -- item 769: a property at an open level's column behind a real token parks as the scanner's
@@ -53049,6 +53110,40 @@ example : (let ts := P825.mk [.streamStart, .tagDirective "!e!" "x", .tag "!e!" 
 example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords, P841.dups, P843.tags].all
     (·.all fun i => claim (P843.scanned i) && docClaim (P843.scanned i)) = true := by native_decide
 end P844
+/-! Item 846: `shape.36` priced.  The two candidate statements of its routes, instantiated; neither is
+proved.  (1) a scanned array `parseStream` refuses with 36 has an alias directly behind an anchor or a
+tag, comments aside; (2) a scanned array with that adjacency is not accepted. -/
+namespace P846
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+def aliasBehindProp : List YamlToken → Bool
+  | a :: b :: rest =>
+    ((a matches .anchor _ | .tag ..) && (b matches .alias _)) || aliasBehindProp (b :: rest)
+  | _ => false
+/-- (refused with, the adjacency) of a scanned input -/
+def rowOf (i : String) : Option (Option Nat × Bool) :=
+  match scanFiltered i with
+  | .ok ts => some ((match parseStream ts with | .error e => some e.ctorIdx | .ok _ => none),
+      aliasBehindProp ((ts.toList.map (·.val)).filter fun t => !(t matches .comment _)))
+  | .error _ => none
+/-- refused with 36, the adjacency there: first, middle and last document, behind `---` and `...`, a
+comment or a blank line between, an anchor, a tag, both, the run indented, the alias a key's start -/
+example : ["&a\n*a", "&a\n*a\n", "!t\n&a\n*a", "&a !t\n*a", "&a\n!t\n*a", "--- &a\n*a", "---\n&a\n*a",
+    "a\n...\n&a\n*a", "&a\n#c\n*a", "&a\n\n*a", " &a\n*a", "&a\n*a\n--- b\n", "--- a\n--- &a\n*a\n...\n"].map rowOf =
+    List.replicate 13 (some (some 36, true)) := by native_decide
+/-- the neighbors: the scanner refuses them itself, or the parser accepts and there is no adjacency -/
+example : ["&a *a", "- &a\n*a", "a: &a\n*a", "&a\n&b\n*a", "\"a\"\n*a", "[a]\n*a", "a #c\n*a", "&a\n*a: b"].map rowOf =
+    List.replicate 8 none := by native_decide
+example : ["&a\n- b", "&a\n[b]", "&a\n?", "&a b\n*a", "- &a b\n- *a", "&a\n...\n", "&a\n--- &a\n"].map rowOf =
+    List.replicate 7 (some (none, false)) := by native_decide
+/-- the two statements on the corpora: 36 only with the adjacency; the adjacency never accepted -/
+def ok (i : String) : Bool :=
+  match rowOf i with
+  | some (some 36, adj) => adj
+  | some (none, adj) => !adj
+  | _ => true
+example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords].all (·.all ok) = true := by
+  native_decide
+end P846
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
