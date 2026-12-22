@@ -65748,3 +65748,42 @@ The parser half is shared by the four sites and is not in the table: a walk of t
 **Gates.**  `lake build` exit 0, 2750 jobs, on the base through items 853, 854, 855, 858 and 862; 111 lines of the log open with `warning` (a grep count, 111 before).  Pins (`census-dashboard -- --diff`: directed 0, population 10): `TraceSidesCensus.expectedSides` sides 24 → 25, paid 17 → 18 (`open` 7, the directed field, unmoved); `DeadDeclarationCensus.expectedDeadCensus` population 16198 → 16210, thm 11872 → 11883, def 2883 → 2884, unreached 7800 → 7812, A-campaign 2636 → 2648 (the eleven declarations and the payer); `DispatchPrice.expectedSteps` stepHolders 2534 → 2539, dispHolders 532 → 533; `ProducerDerivation.expectedCensus` corrHyp 817 → 819 (`armed_of_step`, `underRun_crossed`).  Beside them `DispatchPrice.expectedLadder` TYPED edge 52 → 53 and chain 23 → 24, and the preprocess holders 427 → 429 (`DispatchPrice`, `ParkGapWidth`).  `ParkBill` and `RepairChoice` unmoved (the park is not read).  `run-all-tests` exit 0 with `adversarialinstantiation` 65749 / 65749; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (15 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.  `TraceSidesCensus` checks `flowOpenReal_all` free of `sorryAx`.
 
 **NEXT —** the slot gate on the scan's path, one item: `danglingNodePos? sc = none → sc.indents.size ≤ 1 ∨ SlotFace sc.tokens` at depth 0 along `ScanPrefix`, paid at a property's step by `slotGateAt_spend` from the landing's source (`slotGateAt_of_offerPred`, `slotGateAt_of_bareLanding`, `slotGateAt_of_propsPark`, each read off the path's last token, not the park) and trivially behind every other step (`lastReal_of_step`); then `slotStand_of_underRun` loses `¬ PropLast` through `slotRun_of_dn` and `SideOpenRest` is paid (`open` 7 → 6).  Instantiate the invariant first on every state of the enumerated paths.
+
+### Item 866 (2026-12-22)
+
+**`SideOpenRest` PAID whole for every input, no split (`park_kind_of_prefix`, `slotGate_of_prefix`, `sideOpenRest`): §9.2's silence at a state of a scan is its slot face; `TraceSidesCensus.expectedSides` 19 of 25 paid, `open` 7 → 6.  No scanner change.  Item 865 is another lane's (declared gap).**
+
+**The mandate.**  Item 864's NEXT: the slot gate on the scan's path, `danglingNodePos? sc = none → sc.indents.size ≤ 1 ∨ SlotFace sc.tokens` at depth 0 along `ScanPrefix`, paid at a property's step by `slotGateAt_spend` from the landing's source read off the path's last token, not the park; then `slotStand_of_underRun` loses `¬ PropLast` and `SideOpenRest` is paid.  Instantiate first.  Followed.
+
+**Predictions.**  P1: the gate holds at every state of the enumerated paths.  P2: the four sources (base stack, offer, node, property) cover every park of a property's step.  P3: the node source needs the fold's state (`level_of_nodeLast_content` takes a `BaseStep`).  P4: `open` 7 → 6, no directed pin against its goal.
+
+**Instantiated first** (`Tests/AdversarialInstantiation.lean`, `slotGateStates`: every depth-0 state behind a step with no directive pending, strings up to 4 characters, accepted and refused).
+
+| alphabet | states | §9.2 passes | of those off the gate | behind a property | §9.2 passes | of those off the gate |
+|---|---:|---:|---:|---:|---:|---:|
+| `a : - ␠ ⏎ & [ ]` | 3244 | 3185 | 0 | 336 | 328 | 0 |
+| `a : ? ␠ ⏎ & ! ]` | 4225 | 4118 | 0 | 1301 | 1245 | 0 |
+| `a - ⏎ & ␠ { } ,` | 1917 | 1896 | 0 | 249 | 246 | 0 |
+| `& a ⏎ - . ␠ : !` | 5327 | 5187 | 0 | 1399 | 1339 | 0 |
+
+The same reading at strings up to 5 characters (a scratch run, not pinned): 27017, 35829, 15524, 45587 states, 0 off the gate.  Single strings: `a: &x⏎[a]: b`, `? &x⏎[a]: b`, `- &x !t⏎[a]`, `a: &x !t⏎[b]: c` each have one open, under the floor, behind a property, `SlotStand`.
+
+**What is proved** (`StreamBridge.lean`).
+
+- `park_kind_of_prefix`: behind a state of a scan outside a flow collection with no directive pending stands the base stack (the seed, a marker), an offer (`offerPred_dispatchBlock`: `-`, `?`, `:`), a node's last token with the key flag up at a line's start (a flow close, `close_step_col`; a content step, `lineStart_of_content`), or a property inside its line with the indent check and the key flag down (`dispatchContent_prop_flags`).
+- `level_of_nodeLast_step`: `level_of_nodeLast_content` (item 814) restated over a scan prefix and the line-start flag; the `BaseStep` form is its corollary.  The fold's state was read there for the correspondence, the stack's base and that flag only.
+- `slotGate_of_prefix`: by induction on the prefix.  Off a property's step the last token is real and no property's (`lastReal_of_step`, `nonprop_top_of_not_propLast`), so the face holds with no run.  At a property's step the landing's `SlotGateAt` is paid from the park's kind: `slotGateAt_of_size`, `slotGateAt_of_offerPred`, `slotGateAt_of_onStack` behind a node (the landing is on an open level, `level_of_nodeLast_step`, so §9.2 refuses the run and the gate is shut), `slotGateAt_of_propsPark` behind a property with the induction's gate and the dangling relay (`propsPark_dangling_of_prop`); `slotGateAt_spend` closes.
+- `slotStand_of_underRun` takes the gate for `¬ PropLast`: the crossed break (`underRun_crossed`) has the key flag up, so the step's dangling check read the park (`dangling_none_of_check`); the base stack has no landing under its floor.  `sideOpenReal` feeds it the trivial face, `sideOpenRest` the scan's.
+
+**Predictions, scored.**
+
+| | prediction | reading | |
+|---|---|---|---|
+| P1 | the gate at every state read | 0 of 14394 pinned states off it | HELD |
+| P2 | four sources cover a property's park | proved (`park_kind_of_prefix`) | HELD |
+| P3 | the node source needs the fold's state | it needs a prefix and the line-start flag, which the step itself gives | REFUTED |
+| P4 | `open` 7 → 6, no directed pin against its goal | GATESP4 | GATESP4R |
+
+**Gates.**  GATES866
+
+**NEXT —** the six open sides priced again in one item, tests and DOCS only: `contentRest`, `indicatorRest`, `colonRest`, `key`, `aheadRest`, `closeKeyRest`, each read at the enumerated strings (accepted and refused) for where it stops now that the under-run, the tab and the property run are paid, and each stated as what pays it whole or which case splits first.  Items 845 and 850 read `aheadRest` and `closeKeyRest` as stopping nowhere: state for those two the lemma per scanner refusal that is left.
