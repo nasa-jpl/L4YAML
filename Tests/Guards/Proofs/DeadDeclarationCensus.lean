@@ -521,7 +521,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `slotStand_of_underRun`, `sideOpenReal` (StreamBridge) and its payer: population +12 (thm +11, def +1),
 -- unreached +12, A-campaign +12.
 def expectedDeadCensus : String :=
-  "population=16210 thm=11883 def=2884 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7812 thm=5727 A-campaign=2648 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
+  "population=16212 thm=11883 def=2886 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7812 thm=5727 A-campaign=2648 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
