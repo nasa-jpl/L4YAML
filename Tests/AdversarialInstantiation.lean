@@ -52843,6 +52843,40 @@ example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allW
     (·.all fun i => match scanFiltered i with | .ok ts => claim ts | .error _ => true) = true := by
   native_decide
 end P841
+/-! Item 846: `shape.36` priced.  The two candidate statements of its routes, instantiated; neither is
+proved.  (1) a scanned array `parseStream` refuses with 36 has an alias directly behind an anchor or a
+tag, comments aside; (2) a scanned array with that adjacency is not accepted. -/
+namespace P846
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+def aliasBehindProp : List YamlToken → Bool
+  | a :: b :: rest =>
+    ((a matches .anchor _ | .tag ..) && (b matches .alias _)) || aliasBehindProp (b :: rest)
+  | _ => false
+/-- (refused with, the adjacency) of a scanned input -/
+def rowOf (i : String) : Option (Option Nat × Bool) :=
+  match scanFiltered i with
+  | .ok ts => some ((match parseStream ts with | .error e => some e.ctorIdx | .ok _ => none),
+      aliasBehindProp ((ts.toList.map (·.val)).filter fun t => !(t matches .comment _)))
+  | .error _ => none
+/-- refused with 36, the adjacency there: first, middle and last document, behind `---` and `...`, a
+comment or a blank line between, an anchor, a tag, both, the run indented, the alias a key's start -/
+example : ["&a\n*a", "&a\n*a\n", "!t\n&a\n*a", "&a !t\n*a", "&a\n!t\n*a", "--- &a\n*a", "---\n&a\n*a",
+    "a\n...\n&a\n*a", "&a\n#c\n*a", "&a\n\n*a", " &a\n*a", "&a\n*a\n--- b\n", "--- a\n--- &a\n*a\n...\n"].map rowOf =
+    List.replicate 13 (some (some 36, true)) := by native_decide
+/-- the neighbors: the scanner refuses them itself, or the parser accepts and there is no adjacency -/
+example : ["&a *a", "- &a\n*a", "a: &a\n*a", "&a\n&b\n*a", "\"a\"\n*a", "[a]\n*a", "a #c\n*a", "&a\n*a: b"].map rowOf =
+    List.replicate 8 none := by native_decide
+example : ["&a\n- b", "&a\n[b]", "&a\n?", "&a b\n*a", "- &a b\n- *a", "&a\n...\n", "&a\n--- &a\n"].map rowOf =
+    List.replicate 7 (some (none, false)) := by native_decide
+/-- the two statements on the corpora: 36 only with the adjacency; the adjacency never accepted -/
+def ok (i : String) : Bool :=
+  match rowOf i with
+  | some (some 36, adj) => adj
+  | some (none, adj) => !adj
+  | _ => true
+example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords].all (·.all ok) = true := by
+  native_decide
+end P846
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
