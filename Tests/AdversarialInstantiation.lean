@@ -39929,6 +39929,34 @@ def unrealLast (al : List Char) : Nat × Nat :=
         s := t
       | _ => fuel := 0
     return a) (0, 0)
+/-- `SlotFace`, decided (item 866). -/
+def slotFaceB (ts : Array (Positioned YamlToken)) : Bool :=
+  propsRunStart ts ts.size == ts.size ||
+    match prevRealIdx? ts (propsRunStart ts ts.size) with
+    | some j => ts[j]!.val.offersNodeSlot
+    | none => false
+/-- Item 866, `slotGate_of_prefix`: (depth-0 states behind a step with no directive pending, those §9.2
+passes, of those off the base stack and off `SlotFace`; the same three behind a property's token),
+strings up to 4 characters. -/
+def slotGateStates (al : List Char) : Nat × Nat × Nat × Nat × Nat × Nat :=
+  ((List.range 5).flatMap (P739.gen al)).foldl (fun a r => Id.run do
+    let mut s := scanSeed r
+    let mut a := a
+    let mut fuel := (r.utf8ByteSize + 1) * 4
+    while fuel > 0 do
+      fuel := fuel - 1
+      match scanNextToken s with
+      | .ok (some t) =>
+        if t.flowLevel == 0 && !t.directivesPresent then
+          let dn := (danglingNodePos? t).isNone
+          let bad := dn && !(decide (t.indents.size ≤ 1) || slotFaceB t.tokens)
+          let pl := P269.propLastB t
+          a := (a.1 + 1, a.2.1 + (if dn then 1 else 0), a.2.2.1 + (if bad then 1 else 0),
+            a.2.2.2.1 + (if pl then 1 else 0), a.2.2.2.2.1 + (if pl && dn then 1 else 0),
+            a.2.2.2.2.2 + (if pl && bad then 1 else 0))
+        s := t
+      | _ => fuel := 0
+    return a) (0, 0, 0, 0, 0, 0)
 /-- Item 850: the base closes of a key's open at the top sequence level's column with its key saved
 there (`SeqLevelOpen`) and, of them, those whose next `:` reads an inherited key the walk cannot refute. -/
 def closeKeySeqs (r : String) : Nat × Nat := Id.run do
@@ -40116,6 +40144,16 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
   [(4697, 0), (4737, 0), (4436, 0), (3123, 0)]
 example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SideOpenReal input :=
   L4YAML.Proofs.Serialization.TraceOf.StreamBridge.sideOpenReal input
+-- item 866, `SideOpenRest` (`slotGate_of_prefix`): a state §9.2 passes is at the base stack or has an
+-- offer in front of its property run, behind a property's token too
+#guard [['a', ':', '-', ' ', '\n', '&', '[', ']'], ['a', ':', '?', ' ', '\n', '&', '!', ']'],
+    ['a', '-', '\n', '&', ' ', '{', '}', ','], ['&', 'a', '\n', '-', '.', ' ', ':', '!']].map slotGateStates ==
+  [(3244, 3185, 0, 336, 328, 0), (4225, 4118, 0, 1301, 1245, 0), (1917, 1896, 0, 249, 246, 0),
+    (5327, 5187, 0, 1399, 1339, 0)]
+#guard ["a: &x\n[a]: b", "? &x\n[a]: b", "- &x !t\n[a]", "a: &x !t\n[b]: c"].all fun r =>
+  openRowsP r == [(true, true, true)]
+example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SideOpenRest input :=
+  L4YAML.Proofs.Serialization.TraceOf.StreamBridge.sideOpenRest input
 -- still stopping: the run of two with no scalar (`&a !t :`)
 #guard P737.parses "&a !t :" && stopsAll "&a !t :" == ["content: the key's side"]
 -- item 775: the two opens walk through; the scanner refuses them at the end of input
