@@ -65388,7 +65388,7 @@ P1 corrects this lane's own claim (items 849 and 850's NEXT): the remainder of `
 
 ### Item 862 (2026-12-22)
 
-**`shape.30` (`trailingContent`), its three sites outside `validateNodeProps`: in progress.  This entry holds the mandate and the predictions, committed before any instrument ran and before the instances were built.**
+**`shape.30` (`trailingContent`), its three sites outside `validateNodeProps`: PRICED.  No scan in any corpus or sweep reaches any of the four sites, so each is a candidate for a scanner fact; three candidate facts are measured (zero scans off) and none is stated as a `Prop` or proved.  From reading, the three need 1,500 to 2,600 lines beyond `StepFacts`, and the property-column site (S1) and the no-progress site (S3) both need the `indents` replay that item 855 stated and nobody has proved.  Tests and this entry only.**
 
 **The mandate.**  Item 861's NEXT (on its own branch, not on this base): "price, without stating or proving anything, the three sites of `shape.30` (`trailingContent`) that `PropLineFact` does not cover: the two branches of `parseBlockMappingEntryValue` (key line, value line, key column) and the no-progress branch of `parseStreamLoop`; predictions first, `traceenum --shape`."  This branch is cut from the base, not from items 859 to 861: the pricing reads none of their modules.  Tests and this entry only; nothing is stated, nothing proved.  Items 852 to 861 are other branches' (`declaredGaps` carries the rows).
 
@@ -65411,3 +65411,38 @@ P1 corrects this lane's own claim (items 849 and 850's NEXT): the remainder of `
 - **P8** (S2) no scan has a `.key` at `k`, a `.value` at `v > k` and a block start at `v + 1` on the line of the token at `k`.  Zero scans off.
 - **P9** (S3) at every position where the stream loop begins a document on a scan, the token is not dead (`.key`, `.value`, `.blockEnd`, `.flowEntry`, a flow close, `.comment`, `.placeholder`, `.streamStart`) and is no `-` directly behind a `-`.  Zero scans off.
 - **P10** each of the three is refuted by a hand-built array that the parser refuses at its site.
+
+**The reading** (`P862`, searches, each run once from a scratch file and then by `lake exe adversarialinstantiation`; `site` reads the site off the token at the reported position, it does not trace the parser).
+- *Reach.*  G1: on 15 hand-built arrays the parser raises `trailingContent` at each of S0, S1, S2, S3 and at none on their accepted neighbours.  On scans: the 24 named inputs of the shapes of S0, S2, S3 (G3), the probes (63 inputs, 25 scanned), `P260.probes` (264, 124), the corpus (792, 626), the grid (18,279, 6,038) (G4) and every concatenation of ≤ 4 words of two alphabets (20,736 inputs, 11,387 scanned; 14,641, 7,013) (G5): no scan is refused with `trailingContent`, at any site.  The scanner refuses first: `a: - b` with `sameLineBlockCollection`, `a: b: c` with `nestedMappingOnLine`, `&x - a` with `sameLineBlockCollection`, `]` with `flowEndOutsideFlow`, `a:⏎&x b` with `invalidBareDocument`.
+- *The candidate facts* (`factS1`, `factS2`, `factS3`, Boolean readings of a token array).  G6: on the 15 arrays each fails exactly on the arrays refused at its site.  G7 to G9: on 19 more named inputs and G2's and G3's, the four corpora and the two sweeps, no scan is off any of the three.
+- *Not run:* `traceenum --shape 30`.  It reports trace membership of the refused scans, and there is none to report.
+
+**The price, per site** (from reading the parser, the scanner and items 855 to 860's statements; no flip, no proof attempted; `StepFacts` is item 860's, on its own branch).
+
+| Site | Fact on a scan | From `StepFacts` | Needed beyond `StepFacts` | Lines (estimate) |
+|---|---|---|---|---|
+| S0 `validateNodeProps` | no block start behind a property on its line | all of it (`OffPropLine`, `PropLineFact`) | nothing on the scanner side | 0 |
+| S1 the property loop | under a mapping at column `c`, a property behind a `.value` on a later line is right of `c` | the property's own position (`EmitLine`) | the `indents` replay of item 855 (b), unproved and unpriced alone; the column of an appended token against the top of `indents`; that the scanner refuses content at or left of an open mapping's column behind its `:` | 600 to 1,000 |
+| S2 the block-start arm | no block start directly behind a `.value` on the line of an earlier `.key` | where the block start is written (`SlotWriter`, `SlotBecomes`, `EmitLine`) | token lines do not decrease along the array; `implicitValueLine` is the line of the last `.value` outside flow, and the three dispatchers that read it refuse a block start on it | 400 to 700 |
+| S3 the stream loop | no document begins on a dead token or a `-` behind a `-` | `FilterFact` (no comment, no placeholder) | where an accepted `parseDocument` stops on a scan: block ends and flow closes matched (the kinds half of the `indents` replay, and a `flowStack` replay nobody has stated), every `.key`/`.value` outside flow under a `.blockMappingStart` | 500 to 900, the least certain |
+
+The parser half is shared by the four sites and is not in the table: a walk of the 18 node functions that returns, for a `trailingContent`, a witness of S0, S1 or S2 (with the key's line and column carried from `parseBlockMapping` to its entry value), then S3 at the loop.  Item 861's walk only excludes a constructor (204 lines, a third copy); this one keeps witnesses, 450 to 650 lines, less if the walk is first made parametric over the constructor.  The library's `DeadAt` and `parseDocument_cf` give S3's parser side.
+
+**Predictions, scored.**
+
+| | Prediction | Result |
+|---|---|---|
+| P1 | some scan is refused at S1 | REFUTED: the six named inputs are refused by the scanner (`invalidBareDocument`); no scan reaches S1.  S1 is a scanner fact like the others, not a membership question |
+| P2 | no input refused at S1 has a well-formed trace | void: nothing is refused there |
+| P3 | no scan reaches S2 | HELD.  One named reason was wrong: `a: b: c` is refused with `nestedMappingOnLine`, not `sameLineBlockCollection` |
+| P4 | no scan reaches S3 | HELD |
+| P5 | no scan reaches S0 | HELD |
+| P6 | S2 400 to 700 plus a parser half of 100 to 200; S3 100 to 250; S1 unpriced | S2 kept.  S3 REFUTED on reading: the scanner side is not a small fact about one token, it is where a document ends.  S1 priced, on P1's refutation.  The parser half is one shared walk, not per site |
+| P7, P8, P9 | zero scans off the three facts | HELD on every row |
+| P10 | each fact fails on a hand-built array refused at its site | HELD, and only there |
+
+**Departures.**  G2 as first committed encoded P1 and failed; it was corrected to the reading in the commit that added G6 to G9.  That commit's `factS3` did not parse (a structure update broken over two lines); a one-line fix was committed before any of G6 to G9 was read.  Nothing here is on items 859 to 861's branches, so `StepFacts` is cited, not imported.  `declaredGaps` gains rows for 852 to 861.
+
+**Gates.**  No pin moved and no guard file is touched; `IffGapCensus.expectedLeaves` is the base's, `leaves=97 paid=51 open=46 refuted=0 scans=8/47 shape=43/49 trace=0/1` (item 861's `shape.32` is on its own branch).  On this tree: `lake build` exit 0, 2747 jobs, 111 warnings; `lake exe adversarialinstantiation` 65735/65735 (nine `P862` rows); `run-all-tests` exit 0; `suiterunner` 869 passed / 0 failed / 151 skipped; `eventscore` 347/358; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check` and `check-hygiene` (0 sorries, 0 unvalidated axioms) exit 0.  No declaration is a lemma, so there is no axiom census.  The build and the suites ran before this paragraph and two refusal names in the reading were written; `check-closure-log` and `check-gate-vocab` were rerun after.
+
+**NEXT —** ask the coordination session for a number before any of this: (1) make the node walk parametric over the constructor (items 833, 841, 861), so that `shape.30`'s witness-keeping walk is not a fourth copy; (2) state and test, then prove, S2's fact on `StepFacts` — the cheapest site and the only one that needs no `indents` replay; (3) S1 and S3 wait on the proof of item 855's (b), which the forward `scans` invariant (item 847) also wants; price (b) alone first.  `shape.30` moves `IffGapCensus.expectedLeaves` only when all four sites are paid.
