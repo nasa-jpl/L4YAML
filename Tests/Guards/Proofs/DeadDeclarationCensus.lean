@@ -516,8 +516,15 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- walk's deciders only: population +3 (thm +3), unreached +3, A-campaign +3.
 -- 2026-12-22 (item 853): population +5: thm +3 (four lemmas for the `:` behind a verbatim tag, less
 -- `NextIsSep.not_content`), def +2 (`verbatimKeyColonOk` and its indexed twin); all reached.
+-- 2026-12-22 (item 864): `SideOpenReal`, `lastReal_of_toList`, `flow_dispatch_lastReal`, `lastReal_of_step`,
+-- `lastReal_of_prefix`, `armed_of_step`, `base_of_prefix`, `armed_of_prefix`, `underRun_crossed`,
+-- `slotStand_of_underRun`, `sideOpenReal` (StreamBridge) and its payer: population +12 (thm +11, def +1),
+-- unreached +12, A-campaign +12.
+-- 2026-12-22 (item 866): `nonprop_top_of_not_propLast`, `level_of_nodeLast_step`, `NodeLast.not_propLast`,
+-- `PropLast.top`, `offerPred_dispatchBlock`, `park_kind_of_prefix`, `slotGate_of_prefix`, `sideOpenRest`
+-- (StreamBridge): population +8 (thm +8), unreached +8, A-campaign +8.
 def expectedDeadCensus : String :=
-  "population=16198 thm=11872 def=2883 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7800 thm=5716 A-campaign=2636 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
+  "population=16220 thm=11891 def=2886 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7820 thm=5735 A-campaign=2656 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

@@ -593,6 +593,21 @@ def penultRealTokenIx? {input : String} (ts : Indexed.TokenStream input) :
   | some i => lastRealTokenIx? { tokens := ts.tokens.extract 0 i }
   | none => none
 
+/-- Indexed twin of `L4YAML.Scanner.lastRealTokenBefore?`. -/
+def lastRealTokenBeforeIx? {input : String} (ts : Indexed.TokenStream input) (n : Nat) :
+    Option (Indexed.IxToken input) :=
+  let arr := ts.tokens
+  if n > 0 then
+    let lastIdx := n - 1
+    let tok1 := arr[lastIdx]!
+    if tok1.token == YamlToken.placeholder && lastIdx > 0 then
+      let tok2 := arr[lastIdx - 1]!
+      if tok2.token == YamlToken.placeholder && lastIdx > 1 then
+        some arr[lastIdx - 2]!
+      else some tok2
+    else some tok1
+  else none
+
 /-- The trailing property run truncated at a line change (indexed twin of
     `L4YAML.Scanner.trailingPropertyRunOnLine`; see it for why a same-line run
     is a sound reading in block context). -/
@@ -1642,7 +1657,8 @@ def blockScalarPreErrIx {input : String} (s : ScannerStateIx input) (c : Char) :
 /-- Indexed twin of `L4YAML.Scanner.aliasBehindPropertyPos?` (item 854), as the error. -/
 def aliasBehindPropertyErrIx {input : String} (s : ScannerStateIx input) :
     Option ScanError :=
-  match penultRealTokenIx? s.tokens, lastRealTokenIx? s.tokens with
+  match (lastRealTokenIdxIx? s.tokens).bind (lastRealTokenBeforeIx? s.tokens),
+      lastRealTokenIx? s.tokens with
   | some p, some a =>
     if p.token.isNodeProperty && (skipWhitespace s.cursor).peek? != some ':' then
       some (.invalidBareDocument a.start.line a.start.col)

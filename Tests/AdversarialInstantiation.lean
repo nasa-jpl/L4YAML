@@ -38888,7 +38888,7 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
     fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
     fun sc s' B h0' _ => sideAheadValue input sc s' B h0' ‹_›, fun sc s' B h0' _ => sideAheadSeq input sc s' B h0' ‹_›,
-    fun sc s' B h0' _ _ => (blk B h0').2, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1,
+    fun sc s' B h0' _ _ => (blk B h0').2, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ _ => opn B h1, fun sc s' B h1 _ _ => opn B h1,
     fun sc s' C => ?_,
     fun sc s' C hk => (cls C true (flag_of_keyOpen h hk.path)).2.1 rfl,
     fun sc s' C hk => sideCloseKeySeq input sc s' C hk,
@@ -39870,6 +39870,93 @@ def lineStartParks (al : List Char) : Nat × Nat :=
         s := t
       | _ => fuel := 0
     return a) (0, 0)
+/-- Item 864: `openRows` with the park's last token: (under the floor, `SlotStand` alone, behind a
+property's token). -/
+def openRowsP (r : String) : List (Bool × Bool × Bool) := Id.run do
+  let mut s := scanSeed r
+  let mut out : List (Bool × Bool × Bool) := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      if s.flowLevel == 0 && decide (1 ≤ t.flowLevel) then
+        match scanNextToken_preprocess s with
+        | .ok (some (p, _)) =>
+          if s.offset == 0 || !P269.finLastB s then
+            out := out ++ [(decide (p.col < L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s),
+              P287.slotOpenB p t, P269.propLastB s)]
+        | _ => pure ()
+      s := t
+    | _ => fuel := 0
+  return out
+def gridHeads : List String := ["a:", "-", "?", "- a:", "  a:", "  -", "    -", "a:\n    b:", "-\n    -", "- -",
+  "- - -", "? -", "a:\n  -", "  a:\n    -", "   ? a:", "? a\n:", "a: &x", "- &x", "- !t", "? &x", "a:\n  &x",
+  "  - &x !t", "&x", "!t", "---", "--- &x", "- a: &x", "    a: !t", "a: b\n...", "%YAML 1.2\n---", "- ? -",
+  "  a:\n      b:\n    c:", "a: |\n  x", "- # c", "a:\n  # c", "- !t &x # c"]
+def gridLands : List String := ["\n", "\n ", "\n  ", "\n   ", "\n    ", "\n     ", "\n\t", "\n \t", " ", "\n\n",
+  "\n # c\n", "\n  # c\n "]
+def gridTails : List String := ["[a]", "[a]: b", "{a: b}", "[", "[]\n"]
+/-- Item 864, a park × landing × open grid: (strings, opens not behind a finished node, under the floor
+behind no property, of those off `SlotStand`, under the floor behind a property, of those off
+`SlotStand`). -/
+def openGrid : Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut a : Nat × Nat × Nat × Nat × Nat × Nat := (0, 0, 0, 0, 0, 0)
+  for h in gridHeads do
+    for l in gridLands do
+      for t in gridTails do
+        a := (a.1 + 1, a.2)
+        for x in openRowsP (h ++ l ++ t) do
+          a := (a.1, a.2.1 + 1,
+            a.2.2.1 + (if x.1 && !x.2.2 then 1 else 0), a.2.2.2.1 + (if x.1 && !x.2.2 && !x.2.1 then 1 else 0),
+            a.2.2.2.2.1 + (if x.1 && x.2.2 then 1 else 0), a.2.2.2.2.2 + (if x.1 && x.2.2 && !x.2.1 then 1 else 0))
+  return a
+/-- Item 864, `lastReal_of_step`: (states behind a step with no directive pending, those whose last
+token is missing or a placeholder), strings up to 4 characters. -/
+def unrealLast (al : List Char) : Nat × Nat :=
+  ((List.range 5).flatMap (P739.gen al)).foldl (fun a r => Id.run do
+    let mut s := scanSeed r
+    let mut a := a
+    let mut fuel := (r.utf8ByteSize + 1) * 4
+    while fuel > 0 do
+      fuel := fuel - 1
+      match scanNextToken s with
+      | .ok (some t) =>
+        if !t.directivesPresent then
+          a := (a.1 + 1, a.2 + (match t.tokens.back? with
+            | some x => if x.val == .placeholder then 1 else 0
+            | none => 1))
+        s := t
+      | _ => fuel := 0
+    return a) (0, 0)
+/-- `SlotFace`, decided (item 866). -/
+def slotFaceB (ts : Array (Positioned YamlToken)) : Bool :=
+  propsRunStart ts ts.size == ts.size ||
+    match prevRealIdx? ts (propsRunStart ts ts.size) with
+    | some j => ts[j]!.val.offersNodeSlot
+    | none => false
+/-- Item 866, `slotGate_of_prefix`: (depth-0 states behind a step with no directive pending, those §9.2
+passes, of those off the base stack and off `SlotFace`; the same three behind a property's token),
+strings up to 4 characters. -/
+def slotGateStates (al : List Char) : Nat × Nat × Nat × Nat × Nat × Nat :=
+  ((List.range 5).flatMap (P739.gen al)).foldl (fun a r => Id.run do
+    let mut s := scanSeed r
+    let mut a := a
+    let mut fuel := (r.utf8ByteSize + 1) * 4
+    while fuel > 0 do
+      fuel := fuel - 1
+      match scanNextToken s with
+      | .ok (some t) =>
+        if t.flowLevel == 0 && !t.directivesPresent then
+          let dn := (danglingNodePos? t).isNone
+          let bad := dn && !(decide (t.indents.size ≤ 1) || slotFaceB t.tokens)
+          let pl := P269.propLastB t
+          a := (a.1 + 1, a.2.1 + (if dn then 1 else 0), a.2.2.1 + (if bad then 1 else 0),
+            a.2.2.2.1 + (if pl then 1 else 0), a.2.2.2.2.1 + (if pl && dn then 1 else 0),
+            a.2.2.2.2.2 + (if pl && bad then 1 else 0))
+        s := t
+      | _ => fuel := 0
+    return a) (0, 0, 0, 0, 0, 0)
 /-- Item 850: the base closes of a key's open at the top sequence level's column with its key saved
 there (`SeqLevelOpen`) and, of them, those whose next `:` reads an inherited key the walk cannot refute. -/
 def closeKeySeqs (r : String) : Nat × Nat := Id.run do
@@ -40047,6 +40134,26 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
   openRows r == [(true, true, false)]
 #guard (scan "a:\n[b]: c").toOption.isSome && !(scan "a:\n[b]").toOption.isSome &&
   (openRows "a:\n- b\n[c]: d").isEmpty && openRows "a: [b]" == [(false, false, false)]
+-- item 864, `SideOpenReal` (`slotStand_of_underRun`): behind a real token that is no property's every
+-- open under the floor is `SlotStand`; the rest (behind a property) is inhabited, at accepted strings too
+#guard openGrid == (2160, 1470, 295, 0, 120, 0)
+#guard (scan "a: &x\n[a]: b").toOption.isSome && openRowsP "a: &x\n[a]: b" == [(true, true, true)] &&
+  openRowsP "a:\n[b]: c" == [(true, true, false)] && openRowsP "-\n[a]" == [(true, true, false)]
+#guard [['a', ':', '-', ' ', '\n', '\t', '[', ']'], ['a', ':', '?', ' ', '\n', '&', '[', ']'],
+    ['a', ':', '-', '\n', '|', ' ', '{', '}'], ['%', 'a', '\n', '-', '.', ' ', ',', '!']].map unrealLast ==
+  [(4697, 0), (4737, 0), (4436, 0), (3123, 0)]
+example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SideOpenReal input :=
+  L4YAML.Proofs.Serialization.TraceOf.StreamBridge.sideOpenReal input
+-- item 866, `SideOpenRest` (`slotGate_of_prefix`): a state §9.2 passes is at the base stack or has an
+-- offer in front of its property run, behind a property's token too
+#guard [['a', ':', '-', ' ', '\n', '&', '[', ']'], ['a', ':', '?', ' ', '\n', '&', '!', ']'],
+    ['a', '-', '\n', '&', ' ', '{', '}', ','], ['&', 'a', '\n', '-', '.', ' ', ':', '!']].map slotGateStates ==
+  [(3244, 3185, 0, 336, 328, 0), (4225, 4118, 0, 1301, 1245, 0), (1917, 1896, 0, 249, 246, 0),
+    (5327, 5187, 0, 1399, 1339, 0)]
+#guard ["a: &x\n[a]: b", "? &x\n[a]: b", "- &x !t\n[a]", "a: &x !t\n[b]: c"].all fun r =>
+  openRowsP r == [(true, true, true)]
+example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SideOpenRest input :=
+  L4YAML.Proofs.Serialization.TraceOf.StreamBridge.sideOpenRest input
 -- still stopping: the run of two with no scalar (`&a !t :`)
 #guard P737.parses "&a !t :" && stopsAll "&a !t :" == ["content: the key's side"]
 -- item 775: the two opens walk through; the scanner refuses them at the end of input
@@ -54111,6 +54218,108 @@ def ok (i : String) : Bool := match rowOf i with | (none, none, adj) => !adj | _
 example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords].all (·.all ok) = true := by
   native_decide
 end P854
+namespace P865
+open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Scanner.Indexed.ScannerStateIx
+/-- item 865: the in-place lookback reads `penultRealToken?`'s token, on every array -/
+example (ts : Array (Positioned YamlToken)) :
+    (lastRealTokenIdx? ts).bind (lastRealTokenBefore? ts) = penultRealToken? ts := by
+  have before : ∀ n, n ≤ ts.size → lastRealTokenBefore? ts n = lastRealToken? (ts.extract 0 n) := by
+    intro n hn
+    have hsz : (ts.extract 0 n).size = n := by simp; omega
+    have hget : ∀ k, k < n → (ts.extract 0 n)[k]! = ts[k]! := by
+      intro k hk
+      rw [getElem!_pos _ k (by omega), getElem!_pos _ k (by omega)]
+      simp
+    unfold lastRealTokenBefore? lastRealToken?
+    rw [hsz]
+    by_cases h0 : n > 0
+    · simp only [h0, ↓reduceIte]
+      rw [hget (n - 1) (by omega)]
+      by_cases h1 : n - 1 > 0
+      · rw [hget (n - 1 - 1) (by omega)]
+        by_cases h2 : n - 1 > 1
+        · rw [hget (n - 1 - 2) (by omega)]
+        · simp [h2]
+      · simp [h1]
+    · simp [h0]
+  unfold penultRealToken?
+  cases h : lastRealTokenIdx? ts with
+  | none => rfl
+  | some i =>
+    refine before i ?_
+    unfold lastRealTokenIdx? at h
+    by_cases h0 : ts.size > 0
+    · simp only [h0, ↓reduceIte] at h
+      repeat' split at h
+      all_goals (simp only [Option.some.injEq] at h; omega)
+    · simp [h0] at h
+/-- the indexed twin -/
+example {input : String} (ts : Indexed.TokenStream input) :
+    (lastRealTokenIdxIx? ts).bind (lastRealTokenBeforeIx? ts) = penultRealTokenIx? ts := by
+  have before : ∀ n, n ≤ ts.tokens.size →
+      lastRealTokenBeforeIx? ts n = lastRealTokenIx? { tokens := ts.tokens.extract 0 n } := by
+    intro n hn
+    have hsz : (ts.tokens.extract 0 n).size = n := by simp; omega
+    have hget : ∀ k, k < n → (ts.tokens.extract 0 n)[k]! = ts.tokens[k]! := by
+      intro k hk
+      rw [getElem!_pos _ k (by omega), getElem!_pos _ k (by omega)]
+      simp
+    unfold lastRealTokenBeforeIx? lastRealTokenIx?
+    simp only [hsz]
+    by_cases h0 : n > 0
+    · simp only [h0, ↓reduceIte]
+      rw [hget (n - 1) (by omega)]
+      by_cases h1 : n - 1 > 0
+      · rw [hget (n - 1 - 1) (by omega)]
+        by_cases h2 : n - 1 > 1
+        · rw [hget (n - 1 - 2) (by omega)]
+        · simp [h2]
+      · simp [h1]
+    · simp [h0]
+  unfold penultRealTokenIx?
+  cases h : lastRealTokenIdxIx? ts with
+  | none => rfl
+  | some i =>
+    refine before i ?_
+    unfold lastRealTokenIdxIx? at h
+    by_cases h0 : ts.tokens.size > 0
+    · simp only [h0, ↓reduceIte] at h
+      repeat' split at h
+      all_goals (simp only [Option.some.injEq] at h; omega)
+    · simp [h0] at h
+def tk (t : YamlToken) (n : Nat) : Positioned YamlToken := { pos := { offset := n, line := n, col := 0 }, val := t }
+/-- every array of up to five tokens over a placeholder, an anchor, an alias and a scalar, each at its own position -/
+def arrays : List (Array (Positioned YamlToken)) :=
+  let step (ls : List (List YamlToken)) : List (List YamlToken) :=
+    ls.flatMap fun l => [YamlToken.placeholder, .anchor "a", .alias "a", .streamStart].map (· :: l)
+  let upTo := [[]] ++ step [[]] ++ step (step [[]]) ++ step (step (step [[]])) ++ step (step (step (step [[]])))
+    ++ step (step (step (step (step [[]]))))
+  upTo.map fun l => ((List.range l.length).zip l).map (fun (i, t) => tk t i) |>.toArray
+example : arrays.length = 1365 := by native_decide
+example : arrays.all (fun ts => (lastRealTokenIdx? ts).bind (lastRealTokenBefore? ts) == penultRealToken? ts) = true := by
+  native_decide
+/-- both readings occur: 1352 arrays read a token, 13 read none -/
+example : (arrays.filter (fun ts => (penultRealToken? ts).isSome)).length = 1352 := by native_decide
+/-- the unfiltered scans (placeholders kept), every prefix, both scanners -/
+def inputs : List String := ["", "a", "&a\n*a", "&a\n*a : v", "- &a b\n- *a\n- *a\n", "k: &a b\nj: &x\n  *a : v",
+  "? &a b\n: *a\n", "[&a b, *a]", "{&a b: *a}", "&a !t\n*a", "- - &a b\n  - &x\n    *a\n", "a: b\nc: d\n", "? a\n? b\n"]
+example : inputs.all (fun i => match scan i with
+    | .ok ts => (List.range (ts.size + 1)).all fun k =>
+        let p := ts.extract 0 k
+        (lastRealTokenIdx? p).bind (lastRealTokenBefore? p) == penultRealToken? p
+    | .error _ => true) = true := by native_decide
+example : inputs.all (fun i => match scanIx i with
+    | .ok ts => (List.range (ts.tokens.size + 1)).all fun k =>
+        let p : Indexed.TokenStream i := { tokens := ts.tokens.extract 0 k }
+        ((lastRealTokenIdxIx? p).bind (lastRealTokenBeforeIx? p)).map (fun t => (t.start, t.token, t.stop)) ==
+          (penultRealTokenIx? p).map (fun t => (t.start, t.token, t.stop))
+    | .error _ => true) = true := by native_decide
+/-- how many of them scan, and how many placeholders the scans keep -/
+example : inputs.map (fun i => match scan i with
+    | .ok ts => some (ts.toList.filter (fun (t : Positioned YamlToken) => t.val == YamlToken.placeholder)).length | .error _ => none) =
+    [some 0, some 2, none, some 4, some 12, some 7, some 8, some 6, some 5, none, none, some 5, some 8] := by
+  native_decide
+end P865
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
