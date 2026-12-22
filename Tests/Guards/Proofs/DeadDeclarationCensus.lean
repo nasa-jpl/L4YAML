@@ -520,8 +520,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `lastReal_of_prefix`, `armed_of_step`, `base_of_prefix`, `armed_of_prefix`, `underRun_crossed`,
 -- `slotStand_of_underRun`, `sideOpenReal` (StreamBridge) and its payer: population +12 (thm +11, def +1),
 -- unreached +12, A-campaign +12.
+-- 2026-12-22 (item 866): `nonprop_top_of_not_propLast`, `level_of_nodeLast_step`, `NodeLast.not_propLast`,
+-- `PropLast.top`, `offerPred_dispatchBlock`, `park_kind_of_prefix`, `slotGate_of_prefix`, `sideOpenRest`
+-- (StreamBridge): population +8 (thm +8), unreached +8, A-campaign +8.
 def expectedDeadCensus : String :=
-  "population=16210 thm=11883 def=2884 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7812 thm=5727 A-campaign=2648 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
+  "population=16218 thm=11891 def=2884 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7820 thm=5735 A-campaign=2656 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
