@@ -516,8 +516,12 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- walk's deciders only: population +3 (thm +3), unreached +3, A-campaign +3.
 -- 2026-12-22 (item 853): population +5: thm +3 (four lemmas for the `:` behind a verbatim tag, less
 -- `NextIsSep.not_content`), def +2 (`verbatimKeyColonOk` and its indexed twin); all reached.
+-- 2026-12-22 (item 864): `SideOpenReal`, `lastReal_of_toList`, `flow_dispatch_lastReal`, `lastReal_of_step`,
+-- `lastReal_of_prefix`, `armed_of_step`, `base_of_prefix`, `armed_of_prefix`, `underRun_crossed`,
+-- `slotStand_of_underRun`, `sideOpenReal` (StreamBridge) and its payer: population +12 (thm +11, def +1),
+-- unreached +12, A-campaign +12.
 def expectedDeadCensus : String :=
-  "population=16198 thm=11872 def=2883 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7800 thm=5716 A-campaign=2636 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
+  "population=16210 thm=11883 def=2884 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7812 thm=5727 A-campaign=2648 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
