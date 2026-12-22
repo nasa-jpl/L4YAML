@@ -65454,3 +65454,36 @@ P1 corrects this lane's own claim (items 849 and 850's NEXT): the remainder of `
 **Gates.**  `lake build` exit 0, 2747 jobs.  No library file changed; no pin moved, directed or population (the readings are `#guard`s of `Tests/AdversarialInstantiation.lean`: `openTally`'s three rows, `lineStartParks`' five, seven single strings).  `run-all-tests` exit 0 with `adversarialinstantiation` 65726 / 65726; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.
 
 **NEXT —** (A) proved for every input as one lemma over `ScanPrefix`, then `SideOpenRest` split by it per the side policy only if (B) does not follow in the same item: instantiate (B) first on landings between two levels (`a:⏎    b:⏎  [c]: d` and its kin, block sequences and explicit keys among them), then prove `slotStand_of_underRun` and pay `openRest` whole (`open` 7 → 6).
+
+### Item 864 (2026-12-22)
+
+**`SideOpenRest` SPLIT by the park's last token, its part behind a token that is no property's PAID for every input (`armed_of_prefix`, `lastReal_of_prefix`, `underRun_crossed`, `slotStand_of_underRun`, `sideOpenReal`); `TraceSidesCensus.expectedSides` 18 of 25 paid, `open` 7.  No scanner change.  Items 859 to 863 are other lanes' (declared gaps).**
+
+**The mandate.**  Item 858's NEXT: (A) proved for every input as one lemma over `ScanPrefix`, then `SideOpenRest` split by it per the side policy only if (B) does not follow in the same item; (B) instantiated first on landings between two levels, then `slotStand_of_underRun` proved and `openRest` paid whole (`open` 7 → 6).  Departed from in one place, said below: (B) is proved behind a token that is no property's, and the side is split there.
+
+**Predictions.**  P1: (A) holds at every step kind with no new scanner fact.  P2: (B)'s column half follows from the preprocess's own refusal of a pop that leaves the landing right of the top.  P3: (B)'s token half follows for every park.  P4: `open` 7 → 6.
+
+**(B) instantiated first** (`Tests/AdversarialInstantiation.lean`, `openGrid`: 36 parks × 12 landings × 5 opens, landings between two levels, tabs and comment lines among them).  2160 strings, 1470 opens not behind a finished node; under the floor behind no property 295, off `SlotStand` 0; under the floor behind a property 120, off `SlotStand` 0.  A landing strictly between two levels is refused by the preprocess before the open (`trailingContent`: a pop that leaves the column right of the new top), read off single strings (`a:⏎    b:⏎  [c]`, `    -⏎  [c]`).  `unrealLast`: the last token behind a step with no directive pending is real at 16993 of 16993 states (four alphabets, strings up to 4 characters).
+
+**What is proved** (`StreamBridge.lean`).
+
+- `armed_of_step`, `armed_of_prefix` ((A)): behind a step outside a flow collection `needIndentCheck = true ∨ 0 < col ∨ currentIndent < 0`.  `nodeArmed_of_step`'s cases for a directive, a flow close and content, with the two it refuted by `NodeLast` paid: a marker unwinds the stack (`scanDocumentStart_currentIndent_neg`, `scanDocumentEnd_currentIndent_neg`), an indicator ends inside its line (`dispatchBlockIndicators_col_pos`); the seed has no level open.  `base_of_prefix` is the stack's base on the path.
+- `lastReal_of_step`, `lastReal_of_prefix`: with no directive pending the last token is real; every dispatch pushes its own token last (`flow_dispatch_lastReal` for the five flow indicators).
+- `underRun_crossed`: an under-run off the park's line start crossed a break, so the key flag is up and the unwind ran (`preprocess_some_ssl_comments_anyCol`'s first side; the same-line side is refuted by the columns, as in `underRun_col`).
+- `slotStand_of_underRun` ((B) behind no property): the landing stands left of the floor (`underRun_col`) with its top at or left of it (`underRun_crossed`); where the stack is kept the two bounds meet at the top level's column, where it popped the preprocess leaves the landing on the level it popped to (`preprocess_landing_at_level`); the token in front is real and no property's, so `SlotFace` holds with no run (`slotFace_of_nonprop_top`, `slotFace_preprocess`).
+- `SideOpenReal` (new side: `¬ FinishedLast sc`, `¬ PropLast sc`) paid by `sideOpenReal`; `SideOpenRest` keeps `¬ FinishedLast sc ∧ PropLast sc`.
+
+**The departure.**  P3 is refuted as a proof, not as a reading.  Behind a property the scanner does not read as dangling (`a: &x⏎[a]: b`, accepted) `SlotFace` asks that the token in front of the property run offers a slot.  The S side's park holds that fact (`pendingProps.h_slot`, item 284) but its escape park (`pendingFlow`) holds no token fact at all, so reading it off `SDepth0` leaves that case; and the first draft's use of the park for (A) (`PendingNodeF.nic_or_ntop`) moved `ParkBill`'s directed `Tp` 71 → 74, so (A) is proved over the scan's path instead and the park is not read.  The run's face needs its own invariant on the path (`danglingNodePos? sc = none → sc.indents.size ≤ 1 ∨ SlotFace sc.tokens`, the gate `slotGateAt_spend` pays at a property's step).  The rest is inhabited, at accepted strings (120 in the grid), so the split is no padding.
+
+**Predictions, scored.**
+
+| | prediction | reading | |
+|---|---|---|---|
+| P1 | (A) at every step kind, no new scanner fact | proved | HELD |
+| P2 | the column half off the preprocess's refusal | proved (`preprocess_landing_at_level`) | HELD |
+| P3 | the token half for every park | proved behind no property; the property run needs a path invariant | REFUTED |
+| P4 | `open` 7 → 6 | 7; 18 of 25 paid | REFUTED |
+
+**Gates.**  GATES864
+
+**NEXT —** the slot gate on the scan's path, one item: `danglingNodePos? sc = none → sc.indents.size ≤ 1 ∨ SlotFace sc.tokens` at depth 0 along `ScanPrefix`, paid at a property's step by `slotGateAt_spend` from the landing's source (`slotGateAt_of_offerPred`, `slotGateAt_of_bareLanding`, `slotGateAt_of_propsPark`, each read off the path's last token, not the park) and trivially behind every other step (`lastReal_of_step`); then `slotStand_of_underRun` loses `¬ PropLast` through `slotRun_of_dn` and `SideOpenRest` is paid (`open` 7 → 6).  Instantiate the invariant first on every state of the enumerated paths.
