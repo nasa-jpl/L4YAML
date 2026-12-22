@@ -158,8 +158,10 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- 2026-12-21 (item 828): mentions 559 → 560 — one gate name in the item's Lean, the `P828` section of
 -- `Tests/AdversarialInstantiation.lean` or `Tests/TraceEnum/ScanSweep.lean` (traced as far as: with the item's `DOCS.md`
 -- entry removed the reading is still 560; not traced to the line, the name not spelled here).
+-- 2026-12-22 (item 857): names 124 → 125, mentions 561 → 562, refuted 8 → 9 — the docstring of the item's lemma in
+-- `StreamBridge.lean` names the library's tab refutation once (not spelled here; `DOCS.md` is not scanned).
 def expectedGateVocab : String :=
-  "names=124 mentions=561 families=14 refuted=8 wrapped=4 self=2 unresolved=0"
+  "names=125 mentions=562 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
