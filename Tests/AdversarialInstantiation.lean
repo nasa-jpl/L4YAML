@@ -53247,6 +53247,100 @@ example : g6 = true := by native_decide
 example : g7 = true := by native_decide
 end P842
 
+/-! ## P862 — item 862: `shape.30` (`trailingContent`) by site, a pricing; nothing is stated for a proof
+
+The parser raises `trailingContent` at four sites.  `site` names the one a refusal came from, off the token
+at the reported position: S0 a block start behind a node property (`validateNodeProps`); S1 an anchor or a
+tag behind a `.value`, on another line (`parseBlockMappingEntryValue`'s loop); S2 a block start directly
+behind a `.value` (its block-start arm); S3 anything else (`parseStreamLoop`, no progress).  A reading of
+the token array, not a trace of the parser: `amb` counts the refusals more than one site would explain. -/
+namespace P862
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+abbrev PT := P842.PT
+def isProp : YamlToken → Bool | .anchor _ | .tag _ _ => true | _ => false
+/-- the sites that explain `trailingContent l c` on `ts`, as (S0, S1, S2) -/
+def sites (ts : Array PT) (l c : Nat) : Bool × Bool × Bool :=
+  let at' (i : Nat) (f : PT → Bool) : Bool := match ts[i]? with | some t => f t | none => false
+  let here := (List.range ts.size).filter fun i => at' i fun t => t.pos.line == l && t.pos.col == c
+  let s0 := here.any fun i => i > 0 && at' i (P842.isBS ·.val) && at' (i - 1) (isProp ·.val)
+  let s2 := here.any fun i => i > 0 && at' i (P842.isBS ·.val) && at' (i - 1) (·.val == .value)
+  let s1 := here.any fun i => i > 0 && at' i (isProp ·.val) &&
+    ((at' (i - 1) fun v => v.val == .value && v.pos.line != l) ||
+     (i > 1 && at' (i - 1) (isProp ·.val) && at' (i - 2) fun v => v.val == .value && v.pos.line != l))
+  (s0, s1, s2)
+/-- 0, 1, 2: that site alone; 3: none of them (S3); 4: more than one -/
+def site (ts : Array PT) (l c : Nat) : Nat := match sites ts l c with
+  | (true, false, false) => 0 | (false, true, false) => 1 | (false, false, true) => 2
+  | (false, false, false) => 3 | _ => 4
+/-- how a token array answers: `none` no `trailingContent`, `some k` refused at site `k` -/
+def ans (ts : Array PT) : Option Nat := match parseStream ts with
+  | .error (.trailingContent l c) => some (site ts l c) | _ => none
+def SS := P842.SS
+def a : YamlToken := .scalar "a" .plain
+/-- a token list with (line, column) for each token -/
+def mk (l : List (YamlToken × Nat × Nat)) : Array PT := (l.map fun (t, n, c) => ⟨⟨0, n, c⟩, t, ⟨0, n, c⟩⟩).toArray
+def S (t : YamlToken) (n c : Nat) : YamlToken × Nat × Nat := (t, n, c)
+/-- hand-built arrays, one or more per site, and their neighbours that are accepted -/
+def built : List (List (YamlToken × Nat × Nat) × Option Nat) := [
+  -- S0: `&x` and a block sequence on one line; on two lines
+  ([S .streamStart 0 0, S (.anchor "x") 0 0, S .blockSequenceStart 0 3, S .blockEntry 0 3, S a 0 5, S .blockEnd 1 0, S .streamEnd 1 0], some 0),
+  ([S .streamStart 0 0, S (.anchor "x") 0 0, S .blockSequenceStart 1 0, S .blockEntry 1 0, S a 1 2, S .blockEnd 2 0, S .streamEnd 2 0], none),
+  -- S1: `a:` then `&x b` on the next line at the key's column; more indented; on the `:`'s line; a tag; two properties
+  ([S .streamStart 0 0, S .blockMappingStart 0 0, S .key 0 0, S a 0 0, S .value 0 1, S (.anchor "x") 1 0, S a 1 3, S .blockEnd 2 0, S .streamEnd 2 0], some 1),
+  ([S .streamStart 0 0, S .blockMappingStart 0 0, S .key 0 0, S a 0 0, S .value 0 1, S (.anchor "x") 1 1, S a 1 4, S .blockEnd 2 0, S .streamEnd 2 0], none),
+  ([S .streamStart 0 0, S .blockMappingStart 0 0, S .key 0 0, S a 0 0, S .value 0 1, S (.anchor "x") 0 3, S a 0 6, S .blockEnd 1 0, S .streamEnd 1 0], none),
+  ([S .streamStart 0 0, S .blockMappingStart 0 0, S .key 0 0, S a 0 0, S .value 0 1, S (.tag "!" "t") 1 0, S a 1 3, S .blockEnd 2 0, S .streamEnd 2 0], some 1),
+  ([S .streamStart 0 0, S .blockMappingStart 0 0, S .key 0 0, S a 0 0, S .value 0 1, S (.anchor "x") 0 3, S (.tag "!" "t") 1 0, S a 1 3, S .blockEnd 2 0, S .streamEnd 2 0], some 1),
+  -- S2: `a: - b` on one line; the sequence on the next line; a nested mapping on the key's line
+  ([S .streamStart 0 0, S .blockMappingStart 0 0, S .key 0 0, S a 0 0, S .value 0 1, S .blockSequenceStart 0 3, S .blockEntry 0 3, S a 0 5, S .blockEnd 1 0, S .blockEnd 1 0, S .streamEnd 1 0], some 2),
+  ([S .streamStart 0 0, S .blockMappingStart 0 0, S .key 0 0, S a 0 0, S .value 0 1, S .blockSequenceStart 1 0, S .blockEntry 1 0, S a 1 2, S .blockEnd 2 0, S .blockEnd 2 0, S .streamEnd 2 0], none),
+  ([S .streamStart 0 0, S .blockMappingStart 0 0, S .key 0 0, S a 0 0, S .value 0 1, S .blockMappingStart 0 3, S .key 0 3, S a 0 3, S .value 0 4, S a 0 6, S .blockEnd 1 0, S .blockEnd 1 0, S .streamEnd 1 0], some 2),
+  -- S3: a `.value`, a `.blockEnd`, a flow close where a document may begin
+  ([S .streamStart 0 0, S .value 0 0, S .streamEnd 0 1], some 3),
+  ([S .streamStart 0 0, S .blockEnd 0 0, S .streamEnd 0 1], some 3),
+  ([S .streamStart 0 0, S .flowSequenceEnd 0 0, S .streamEnd 0 1], some 3),
+  -- none: the empty stream, a scalar
+  ([S .streamStart 0 0, S .streamEnd 0 0], none), ([S .streamStart 0 0, S a 0 0, S .streamEnd 0 1], none)]
+def g1 : Bool := built.all fun (l, r) => ans (mk l) == r
+/-- how an input answers: `.inl k` the scanner refuses with constructor `k`; `.inr r` scanned, `r` as `ans` -/
+def answer (i : String) : Nat ⊕ Option Nat := match scanFiltered i with
+  | .error e => .inl e.ctorIdx | .ok ts => .inr (ans ts)
+def cSame : Nat := (ScanError.sameLineBlockCollection 0 0).ctorIdx
+/-- named: the predicted S1 inputs; the S0, S2 and S3 shapes -/
+def s1Named : List String := ["a:\n&x b", "a:\n!t b", "a:\n&x\nb", "- a:\n  &x b", "a:\n  b:\n  &x c", "? a\n:\n&x b"]
+def s1Not : List String := ["a:\n &x b", "a: &x b", "a:\n&x b: c", "a: &x\n b", "a:\nb"]
+def s2Named : List String := ["a: - b", "a: b: c", "a: ? b", "\"a\": - b", "? a\n: - b", "a:\t- b", "[a]: - b", "&x a: - b", "a: &y - b"]
+def s3Named : List String := [":", "]", "}", ",", "a\n]", "- a\n]", "a: b\n]", "--- a\n]"]
+def s0Named : List String := ["&x - a", "&x a: b", "!t - a", "- &x - a", "&x ? a", "a: &x - b", "&x\n- a"]
+def refusedAt (k : Nat) (i : String) : Bool := match answer i with | .inr (some j) => j == k | _ => false
+def notRefused (i : String) : Bool := match answer i with | .inr (some _) => false | _ => true
+/-- P1: the six are refused at S1; their five neighbours are not refused with `trailingContent` -/
+def g2 : Bool := s1Named.all (refusedAt 1) && s1Not.all notRefused
+/-- P3, P4, P5: none of the S2, S3, S0 shapes reaches the parser's `trailingContent` -/
+def g3 : Bool := (s2Named ++ s3Named ++ s0Named).all notRefused
+/-- (inputs, scanned, refused at S0, S1, S2, S3, ambiguous) -/
+def tally (rows : List String) : Nat × Nat × List Nat := Id.run do
+  let mut sc := 0
+  let mut c : Array Nat := #[0, 0, 0, 0, 0]
+  for i in rows do
+    match answer i with
+    | .inl _ => pure ()
+    | .inr r =>
+      sc := sc + 1
+      if let some k := r then c := c.modify k (· + 1)
+  return (rows.length, sc, c.toList)
+/-- only S1 on a tally: no S0, S2, S3, none ambiguous -/
+def onlyS1 (t : Nat × Nat × List Nat) : Bool := match t.2.2 with | [0, _, 0, 0, 0] => true | _ => false
+def g4 : Bool := [tally P264.parserProbes, tally P260.probes, tally P260.corpus, tally P260.gridRows].all onlyS1
+/-- every concatenation of ≤ n of 12 words: item 842's, a tag, an indent -/
+def cat : Nat → List String
+  | 0 => [""]
+  | n + 1 => (cat n).flatMap fun w => ["---", " ", "\n", "a", ":", "- ", "? ", "[", "]", "&a ", "!t ", "\n  "].map (w ++ ·)
+def g5 : Bool := (List.range 5).all fun n => onlyS1 (tally (cat n)) && onlyS1 (tally (P842.cat n))
+/-- S1 is reached on the sweep -/
+def g5reach : Bool := ((tally (cat 4)).2.2.getD 1 0) > 0
+end P862
+
 /-! ## P843 — item 843: the refused twin of `parseNode`'s checker lemma, the statement before its proof
 
 From a state reading `ts` with the handle table `H` at `i`, with `B` the first document marker at or
@@ -53520,6 +53614,12 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P842 G5 the named inputs: the three state facts at every scanner state, the fact on every scan, no 32" P842.g5
   check state "P842 G6 the probes, the corpus, the grid and the words: the same" P842.g6
   check state "P842 G7 every concatenation of ≤ 5 of 11 words: the same" P842.g7
+  check state "P862 G1 15 hand-built arrays: `trailingContent` at each of its four sites, read off the token at the reported position" P862.g1
+  check state "P862 G2 six scans refused at the property under the key's column (S1), five neighbours not" P862.g2
+  check state "P862 G3 24 inputs of the shapes of S0, S2 and S3: none reaches the parser's `trailingContent`" P862.g3
+  check state "P862 G4 the probes, the corpus and the grid: no scan refused at S0, S2 or S3, none ambiguous" P862.g4
+  check state "P862 G5 every concatenation of ≤ 4 words of two alphabets: the same" P862.g5
+  check state "P862 G5 that sweep reaches S1" P862.g5reach
 end P815Test
 
 /-! Item 817: a column-0 `---` / `...` ends the document at any indentation; the dedent check keeps
