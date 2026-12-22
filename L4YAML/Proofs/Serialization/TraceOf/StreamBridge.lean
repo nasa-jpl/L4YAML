@@ -11988,6 +11988,79 @@ lemma PropUnderRun.landing {sc s_prep : ScannerState}
   obtain ⟨m, sp_scan, sp_prep, sp_mid, hfl, h₁, h₂, hssl, h0, hu⟩ := h
   exact underRun_landing hfl h₁ h₂ hssl h0 hu h_in
 
+/-- **An under-run's landing stands left of the floor** (item 857): from a park off its line's start,
+or with no level open, the tab half of `WhiteRunUnderRun` is §6.1's refusal (`flowInterior_underRunTab_refuted`). -/
+lemma underRun_col {m : Nat} {sc s_prep : ScannerState} {c : Char} {sp_scan sp_prep sp_mid : SurfPos}
+    (hfl : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m) (h₁ : ScannerSurfCorr sc sp_scan)
+    (h₂ : ScannerSurfCorr s_prep sp_prep) (hssl : SSLComments sp_scan sp_mid) (h0 : sp_mid.col = 0)
+    (hu : L4YAML.Proofs.FlowIndexLift.WhiteRunUnderRun m sp_mid sp_prep)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_c : c ≠ '#')
+    (h_col : 0 < sc.col ∨ sc.currentIndent < 0) :
+    s_prep.col < L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc := by
+  obtain ⟨j, sx, hj, hi, hw, hd⟩ := hu
+  have h_col : 0 < sc.col := by
+    rcases h_col with h | h
+    · exact h
+    · exfalso
+      have := hfl.2
+      unfold L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf at this
+      omega
+  have hcx : sx.col = j := by rw [L4YAML.Proofs.LandingTab.SIndent_col' hi, h0]; omega
+  obtain ⟨ws, hws, hcol, -⟩ := whites_bytes hw
+  rcases hd with rfl | hd
+  · have := hfl.2
+    rw [← h₂.col_eq]; omega
+  exfalso
+  obtain ⟨sp_mid', sp_ws, sp_p, h_disj, h_ws, -, h_corr_p, h_pk, h_lt⟩ :=
+    L4YAML.Proofs.StreamAccum.preprocess_some_ssl_comments_anyCol sc sp_scan s_prep c h₁ h_pre
+  obtain rfl := ScannerSurfCorr_unique h₂ h_corr_p
+  obtain rfl : sp_prep = sp_ws := by
+    cases h_pk with
+    | inl h => exact h
+    | inr h => rw [L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre] at h; cases h
+  obtain ⟨ws', hws', hcol', -⟩ := whites_bytes h_ws
+  obtain ⟨t, ht⟩ := sslComments_suffix hssl
+  have hmc := sindent_chars hi
+  have hsc : sp_scan.col = sc.col := h₁.col_eq
+  have hlen := congrArg List.length ht
+  rw [hmc, hws] at hlen
+  simp only [List.length_append, List.length_replicate] at hlen
+  rcases h_disj with ⟨h_from, hc0, -⟩ | ⟨rfl, -⟩
+  · obtain ⟨t', ht'⟩ := L4YAML.Proofs.StreamAccum.sslCommentsFrom_suffix h_from
+    have hlen' := congrArg List.length ht'
+    rw [hws'] at hlen'
+    simp only [List.length_append] at hlen'
+    have he : sp_mid' = sp_mid := by
+      apply L4YAML.Proofs.LandingTab.surfpos_eq _ (by rw [hc0, h0])
+      have hl : t'.length = t.length := by omega
+      have := ht'.trans ht.symm
+      exact (List.append_inj this hl).2
+    subst he
+    exact L4YAML.Proofs.StreamAccum.flowInterior_underRunTab_refuted hfl.2
+      (h_lt) (fun h => by rw [h] at h0; omega) h0 hj hi hd h_c h_pre
+  · have hlen' := congrArg List.length hws'
+    simp only [List.length_append] at hlen'
+    omega
+
+/-- **`OpenUnderRun` off a park right of its line's start** (item 857): the landing stands left of the
+park's floor. -/
+lemma OpenUnderRun.col {sp_start : SurfPos} {sc s_prep : ScannerState} {c : Char}
+    (h : OpenUnderRun sp_start sc s_prep c)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_c : c ≠ '#')
+    (h_col : 0 < sc.col ∨ sc.currentIndent < 0) :
+    s_prep.col < L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc := by
+  obtain ⟨m, sp_scan, sp_prep, sp_mid, -, -, -, hfl, -, h₁, h₂, hssl, h0, hu⟩ := h
+  exact underRun_col hfl h₁ h₂ hssl h0 hu h_pre h_c h_col
+
+/-- **`PropUnderRun` off a park right of its line's start** (item 857). -/
+lemma PropUnderRun.col {sc s_prep : ScannerState} {c : Char}
+    (h : PropUnderRun sc s_prep)
+    (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c))) (h_c : c ≠ '#')
+    (h_col : 0 < sc.col ∨ sc.currentIndent < 0) :
+    s_prep.col < L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc := by
+  obtain ⟨m, sp_scan, sp_prep, sp_mid, hfl, h₁, h₂, hssl, h0, hu⟩ := h
+  exact underRun_col hfl h₁ h₂ hssl h0 hu h_pre h_c h_col
+
 /-- A body whose key was saved at its start and that keys no `:` (items 759, 761, 765): over a line
 break (`colonKey_of_multiline`), on an implicit value's line (`colonKey_of_valueLine`), or at the top
 sequence level's column (`colonKey_of_seqColumn`).  There `ColonKey` holds with no key's state.
