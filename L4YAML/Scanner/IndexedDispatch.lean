@@ -1386,12 +1386,24 @@ def propertyFollowerOkIx {input : String} (c : IxCursor input) : Bool :=
   | some ch =>
     isWhiteSpaceBool ch || isLineBreakBool ch || ch == ',' || ch == ']' || ch == '}'
 
+/-- A `:` right behind a verbatim tag is an empty key's value indicator.  (Twin of
+    `L4YAML.Scanner.verbatimKeyColonOk`.) -/
+def verbatimKeyColonOkIx {input : String} (s : ScannerStateIx input) : Bool :=
+  (match (s.tokens.tokens.back?.map (·.token) : Option YamlToken) with
+   | some (.tag handle _) => handle == ""
+   | _ => false) &&
+  s.peek? == some ':' &&
+  (match s.peekAt? 1 with
+   | none => true
+   | some ch => isWhiteSpaceBool ch || isLineBreakBool ch ||
+       (s.inFlow && (ch == ',' || ch == ']' || ch == '}')))
+
 /-- `propertyFollowerOkIx` read off the state a property scan produced; vacuous on
     a failed scan.  (Twin of `L4YAML.Scanner.propertyScanFollowerOk`.) -/
 def propertyScanFollowerOkIx {input : String}
     (r : Except ScanError (ScannerStateIx input)) : Bool :=
   match r with
-  | .ok s' => propertyFollowerOkIx s'.cursor
+  | .ok s' => propertyFollowerOkIx s'.cursor || verbatimKeyColonOkIx s'
   | .error _ => true
 
 /-- §5.6 [39]: the tag a property scan just emitted has no malformed `%` escape.

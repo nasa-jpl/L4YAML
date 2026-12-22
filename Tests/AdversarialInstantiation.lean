@@ -10,6 +10,7 @@ public import L4YAML.Proofs.Parser.ParserGrammableBase
 public import L4YAML.Proofs.Parser.TokenGrammar
 public import L4YAML.Proofs.Parser.StreamShapeScan
 public import Tests.Guards.Proofs.TagDirectiveRepair
+public import Tests.Guards.Proofs.PositionalStepFacts
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Proofs.Foundation.SurfaceSpanSupply
@@ -4231,7 +4232,10 @@ tally is pinned so a hypothesis that fails on every row is caught (§7).
 def nextIsSepB (s : ScannerState) : Bool :=
   match s.peek? with
   | none => true
-  | some ch => L4YAML.CharPredicates.isBlankBool ch || ch == ',' || ch == ']' || ch == '}'
+  | some ch => L4YAML.CharPredicates.isBlankBool ch || ch == ',' || ch == ']' || ch == '}' ||
+      (ch == ':' && (match s.peekAt? 1 with
+        | none => true
+        | some n => L4YAML.CharPredicates.isBlankBool n || (s.inFlow && (n == ',' || n == ']' || n == '}'))))
 
 /-- Decidable shadow of `CommentOk`. -/
 def commentOkB (s : ScannerState) : Bool :=
@@ -17248,7 +17252,10 @@ def nsAnchorCharBool (ch : Char) : Bool :=
 def nextIsSepBool (s : ScannerState) : Bool :=
   match s.peek? with
   | none => true
-  | some ch => L4YAML.CharPredicates.isBlankBool ch || ch == ',' || ch == ']' || ch == '}'
+  | some ch => L4YAML.CharPredicates.isBlankBool ch || ch == ',' || ch == ']' || ch == '}' ||
+      (ch == ':' && (match s.peekAt? 1 with
+        | none => true
+        | some n => L4YAML.CharPredicates.isBlankBool n || (s.inFlow && (n == ',' || n == ']' || n == '}'))))
 
 def commentOkBool (s : ScannerState) : Bool :=
   s.col == 0 || s.peekBack?.isNone ||
@@ -23417,7 +23424,7 @@ lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_
     have := TLYamlStream.explicitRoute (s := ⟨"--- [a]".toList, 0⟩) (.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _))
       (.nil _) (hl ▸ SCDirectivesEnd.mk [' ', '[', 'a', ']']) (hb.body (free_of_noTriple (by decide)))
     simpa using this
-  · unfold NextIsSep; rw [hpk]; decide
+  · unfold NextIsSep; rw [hpk]; exact .inl (by decide)
   · rintro _ _ _ _ _ ⟨j, _, hj, _⟩; omega
 
 /-- **`flow_open_step` run on it**: `FlowInv` for the real state after the `[` of `--- [a]`. -/
@@ -37837,13 +37844,19 @@ lemma markerStep_of {sc s' : ScannerState} {c : Char} (h : markerArmB sc c = tru
 def nextIsSepB (s : ScannerState) : Bool :=
   match s.peek? with
   | none => true
-  | some ch => L4YAML.CharPredicates.isBlankBool ch || ch == ',' || ch == ']' || ch == '}'
+  | some ch => L4YAML.CharPredicates.isBlankBool ch || ch == ',' || ch == ']' || ch == '}' ||
+      (ch == ':' && (match s.peekAt? 1 with
+        | none => true
+        | some n => L4YAML.CharPredicates.isBlankBool n || (s.inFlow && (n == ',' || n == ']' || n == '}'))))
 lemma nextIsSep_of {sc : ScannerState} (h : L4YAML.Proofs.StreamAccum.NextIsSep sc) : nextIsSepB sc = true := by
   unfold L4YAML.Proofs.StreamAccum.NextIsSep at h
   unfold nextIsSepB
   split
   · rfl
-  · rename_i ch hpk; rw [hpk] at h; exact h
+  · rename_i ch hpk; rw [hpk] at h
+    rcases h with h | ⟨rfl, h⟩
+    · simp only [Bool.or_eq_true]; exact .inl (by simpa using h)
+    · cases hq : sc.peekAt? 1 <;> simp_all
 /-- No level open and no property's token last: neither a `:` / `-` / `?` park nor a property run (item 698). -/
 def baseB (sc : ScannerState) : Bool := decide (sc.currentIndent < 0) && !P281.propLastB sc
 lemma base_of {sc : ScannerState} (h : baseB sc = true) :
@@ -37878,11 +37891,7 @@ lemma indClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char} (h : indCle
     · exact P269.not_finishedLast_of hf h_last
   · rcases hs with (hs | hs) | hs
     · rw [h_floor.1] at hs; cases hs
-    · unfold L4YAML.Proofs.StreamAccum.NextIsSep at h_sep
-      unfold nextIsSepB at hs
-      split at hs
-      · cases hs
-      · rename_i ch hpk; rw [hpk] at h_sep; rw [h_sep] at hs; cases hs
+    · simp [nextIsSep_of h_sep] at hs
     · exact h_nl (P269.nodeLast_of hs)
   · omega
 
@@ -39817,6 +39826,50 @@ def tabLandings (r : String) : Nat × Nat := Id.run do
 def tabLandingTally (al : List Char) : Nat × Nat :=
   ((List.range 6).flatMap (P739.gen al)).foldl (fun a r =>
     let c := tabLandings r; (a.1 + c.1, a.2 + c.2)) (0, 0)
+/-- Item 858: the base opens of the scan's path not behind a finished node (`SideOpenRest`'s), each as
+(landing under the park's floor, on a slot or behind a dangling property, park at a line start with a
+level open and the indent check down). -/
+def openRows (r : String) : List (Bool × Bool × Bool) := Id.run do
+  let mut s := scanSeed r
+  let mut out : List (Bool × Bool × Bool) := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      if s.flowLevel == 0 && decide (1 ≤ t.flowLevel) then
+        match scanNextToken_preprocess s with
+        | .ok (some (p, _)) =>
+          if s.offset == 0 || !P269.finLastB s then
+            out := out ++ [(decide (p.col < L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s),
+              P287.slotOpenB p t || P287.propOpenB p,
+              s.col == 0 && !decide (s.currentIndent < 0) && !s.needIndentCheck)]
+        | _ => pure ()
+      s := t
+    | _ => fuel := 0
+  return out
+/-- (opens, under the floor, under the floor and off a slot, parks at a line start with a level open
+and the check down), strings up to 4 characters. -/
+def openTally (al : List Char) : Nat × Nat × Nat × Nat :=
+  ((List.range 5).flatMap (P739.gen al)).foldl (fun a r =>
+    (openRows r).foldl (fun a x => (a.1 + 1, a.2.1 + (if x.1 then 1 else 0),
+      a.2.2.1 + (if x.1 && !x.2.1 then 1 else 0), a.2.2.2 + (if x.2.2 then 1 else 0))) a) (0, 0, 0, 0)
+/-- Item 858: (depth-0 states behind a step of the scan's path, those at a line start with a level open
+and the indent check down): the park `underRun_col` leaves. -/
+def lineStartParks (al : List Char) : Nat × Nat :=
+  ((List.range 5).flatMap (P739.gen al)).foldl (fun a r => Id.run do
+    let mut s := scanSeed r
+    let mut a := a
+    let mut fuel := (r.utf8ByteSize + 1) * 4
+    while fuel > 0 do
+      fuel := fuel - 1
+      match scanNextToken s with
+      | .ok (some t) =>
+        if t.flowLevel == 0 then
+          a := (a.1 + 1, a.2 + (if t.col == 0 && !decide (t.currentIndent < 0) && !t.needIndentCheck then 1 else 0))
+        s := t
+      | _ => fuel := 0
+    return a) (0, 0)
 /-- Item 850: the base closes of a key's open at the top sequence level's column with its key saved
 there (`SeqLevelOpen`) and, of them, those whose next `:` reads an inherited key the walk cannot refute. -/
 def closeKeySeqs (r : String) : Nat × Nat := Id.run do
@@ -39981,6 +40034,19 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
 #guard tabLandings "\t[]" == (1, 0) && tabLandings "a:\n \t[b]" == (1, 0) &&
   tabLandings "-\n \ta" == (1, 0) && tabLandings "a: b" == (0, 0) &&
   !(scan "a:\n\t[b]").toOption.isSome && !(scan "a:\n b:\n \t[c]").toOption.isSome
+-- item 858, `SideOpenRest` priced as a side: every open under its park's floor is on a slot or behind a
+-- dangling property (`SlotOpen`), and no state of the path is the park `underRun_col` leaves
+#guard [['a', ':', '-', ' ', '\n', '\t', '[', ']'], ['a', ':', '?', ' ', '\n', '&', '[', ']'],
+    ['a', ':', '-', '\n', '|', ' ', '{', '}']].map openTally ==
+  [(1001, 29, 0, 0), (839, 27, 0, 0), (831, 27, 0, 0)]
+#guard [['a', ':', '-', ' ', '\n', '\t', '[', ']'], ['a', ':', '?', ' ', '\n', '&', '[', ']'],
+    ['a', ':', '-', '\n', '|', ' ', '{', '}'], ['a', ':', '-', '\n', '|', '>', ' ', '.'],
+    ['a', ':', '\n', '"', '\'', ' ', '-', '?']].map lineStartParks ==
+  [(3052, 0), (3255, 0), (3076, 0), (4126, 0), (4107, 0)]
+#guard ["a:\n[b]", "a:\n[b]: c", "-\n[a]", "?\n[a]", "a:\n &x\n[b]: c"].all fun r =>
+  openRows r == [(true, true, false)]
+#guard (scan "a:\n[b]: c").toOption.isSome && !(scan "a:\n[b]").toOption.isSome &&
+  (openRows "a:\n- b\n[c]: d").isEmpty && openRows "a: [b]" == [(false, false, false)]
 -- still stopping: the run of two with no scalar (`&a !t :`)
 #guard P737.parses "&a !t :" && stopsAll "&a !t :" == ["content: the key's side"]
 -- item 775: the two opens walk through; the scanner refuses them at the end of input
@@ -53246,6 +53312,198 @@ example : g6 = true := by native_decide
 example : g7 = true := by native_decide
 end P842
 
+/-! ## P855: the positional step facts (item 855) -/
+namespace P855
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.PositionalStepFacts
+/-- the nine relations of `StepFacts`, in order -/
+def facts : List (ScannerState → ScannerState → Bool) := [
+  fun s s' => decide (TokensKept s s'), fun s s' => decide (SlotBecomes s s'),
+  fun s s' => decide (CreatedOffMarker s s'), fun s s' => decide (MarkerStep s s'),
+  fun s s' => decide (RegisterKept s s'), fun s s' => decide (KeysKept s s'),
+  fun s s' => decide (SlotWriter s s'), fun s s' => decide (EmitLine s s'),
+  fun s s' => decide (OffPropLine s s')]
+def seed (input : String) : ScannerState :=
+  let s := (ScannerState.mk' input).emit .streamStart
+  if s.peek? == some '\uFEFF' then s.consumeBOM else s
+/-- the steps of the scan prefix, first to last, and the state the loop stops at -/
+def steps (input : String) : List (ScannerState × ScannerState) × ScannerState := Id.run do
+  let mut s := seed input
+  let mut out := #[]
+  let mut go := true
+  for _ in [0:(input.utf8ByteSize + 1) * 4] do
+    if go then
+      match scanNextToken s with
+      | .ok (some s') => out := out.push (s, s'); s := s'
+      | _ => go := false
+  return (out.toList, s)
+def tk (v : YamlToken) (line col : Nat) : PT := ⟨⟨0, line, col⟩, v, ⟨0, line, col⟩⟩
+def st (ts : List PT) (line : Nat) (ds : Option Nat) (keys : List SimpleKeyState) : ScannerState :=
+  { ScannerState.mk' "" with tokens := ts.toArray, line := line, docStartLine := ds,
+                             simpleKeyStack := keys.toArray }
+def key (i line : Nat) : SimpleKeyState := { possible := true, tokenIndex := i, pos := ⟨0, line, 0⟩ }
+def S0 : PT := tk .streamStart 0 0
+/-- hand-built steps, each off exactly the relation named (index in `facts`), and one off none -/
+def built : List (ScannerState × ScannerState × Option Nat) := [
+  (st [S0, tk (.scalar "a" .plain) 0 0] 0 none [], st [S0, tk (.scalar "a" .plain) 1 0] 1 none [], some 0),
+  (st [S0, tk .placeholder 0 0] 0 none [], st [S0, tk .blockEnd 0 0] 0 none [], some 1),
+  (st [S0] 0 (some 0) [], st [S0, tk .blockSequenceStart 0 4] 0 (some 0) [], some 2),
+  (st [S0] 0 none [], st [S0, tk .documentStart 0 0] 0 none [], some 3),
+  (st [S0] 0 (some 0) [], st [S0, tk .blockEnd 1 0] 1 none [], some 4),
+  (st [S0] 0 none [], st [S0] 0 none [key 0 0], some 5),
+  (st [S0, tk .placeholder 0 0] 0 none [], st [S0, tk .blockMappingStart 0 0] 0 none [], some 6),
+  (st [S0] 0 none [], st [S0, tk .blockEnd 3 0] 1 none [], some 7),
+  (st [S0, tk (.anchor "x") 0 0] 0 none [], st [S0, tk (.anchor "x") 0 0, tk .blockSequenceStart 0 3] 0 none [], some 8),
+  (st [S0, tk .placeholder 0 0, tk .placeholder 0 0] 0 none [key 1 0],
+   st [S0, tk .blockMappingStart 0 0, tk .key 0 0, tk (.scalar "a" .plain) 0 0, tk .value 0 1] 0 none [], none),
+  (st [] 0 none [], st [] 0 none [], none)]
+def g1 : Bool := built.all fun (s, s', k) =>
+  (List.range facts.length).all fun i => (facts[i]!) s s' == (k != some i)
+/-- the invariants are refutable: a block start behind a `---` of its line, a register off the last `---`, a key
+behind a `---` the register lost; a block start and a key behind a property of their line -/
+def g2 : Bool :=
+  !decide (MarkerInv (st [S0, tk .documentStart 0 0, tk .placeholder 0 3, tk .blockSequenceStart 0 4] 0 (some 0) [])) &&
+  !decide (MarkerInv (st [S0, tk .documentStart 0 0] 0 none [])) &&
+  !decide (MarkerInv (st [S0, tk .documentStart 0 0, tk .blockEnd 0 0] 0 none [key 2 0])) &&
+  decide (MarkerInv (st [S0, tk .documentStart 0 0, tk .blockSequenceStart 1 0] 1 (some 0) [key 2 1])) &&
+  decide (MarkerInv (st [] 0 none [])) &&
+  !decide (PropInv (st [S0, tk (.tag "!" "t") 2 0, tk .blockMappingStart 2 3] 2 none [])) &&
+  !decide (PropInv (st [S0, tk (.anchor "x") 2 0] 2 none [key 2 2])) &&
+  decide (PropInv (st [S0, tk (.anchor "x") 2 0, tk .blockMappingStart 3 0] 3 none [key 2 3]))
+def filt (ts : Array PT) : Array PT := ts.filter fun t => t.val != .placeholder
+/-- `FilterFact` at an array -/
+def filterOk (ts : Array PT) : Bool := (List.range (filt ts).size).all fun d =>
+  match (filt ts)[d]?, (filt ts)[d + 1]? with
+  | some x, some y => (List.range ts.size).any fun j =>
+      (match ts[j]? with | some z => z == y | none => false) &&
+      (match L4YAML.Tests.Guards.PositionalStepFacts.lastReal ts j with | some z => z == x | none => false)
+  | _, _ => true
+/-- the filter on hand arrays: empty, one token, placeholders only, first, in the middle, last, in runs -/
+def g3 : Bool := [[], [S0], [tk .placeholder 0 0], [tk .placeholder 0 0, tk .placeholder 0 0],
+  [tk .placeholder 0 0, S0, tk .documentStart 0 0], [S0, tk .placeholder 0 0, tk .documentStart 0 0],
+  [S0, tk .documentStart 0 0, tk .placeholder 0 4], [S0, tk .documentStart 0 0, tk .placeholder 1 0, tk .placeholder 1 0,
+   tk .blockMappingStart 1 0, tk .placeholder 1 0, tk .blockEnd 2 0, tk .streamEnd 2 0]].all fun l => filterOk l.toArray
+/-- `EndFact` at an input the scan accepts: the loop's last state, then `.blockEnd`s and `.streamEnd` -/
+def endOk (input : String) : Bool :=
+  match scan input with
+  | .ok ts =>
+    let s := (steps input).2
+    (match scanNextToken s with | .ok none => true | _ => false) &&
+    (ts.toList.take s.tokens.size == s.tokens.toList) &&
+    (ts.toList.drop s.tokens.size).all fun t => t.val == .blockEnd || t.val == .streamEnd
+  | .error _ => true
+def propLineOk (ts : Array PT) : Bool := (List.range ts.size).all fun d =>
+  match ts[d]?, ts[d + 1]? with
+  | some x, some y => !(x.val.isNodeProperty && P842.isBS y.val && x.pos.line == y.pos.line)
+  | _, _ => true
+/-- (inputs, steps, steps off each of the nine, states off `MarkerInv`, off `PropInv`, inputs off `EndFact`,
+scans off `FilterFact`, off `DocStartFact`, off `PropLineFact`) -/
+def tally (rows : List String) : Nat × Nat × List Nat × List Nat := Id.run do
+  let mut n := 0; let mut m := 0; let mut off := facts.map fun _ => 0
+  let mut a := 0; let mut b := 0; let mut e := 0; let mut f := 0; let mut d := 0; let mut q := 0
+  for i in rows do
+    n := n + 1
+    let (ss, last) := steps i
+    for (s, s') in ss do
+      m := m + 1
+      off := (off.zip facts).map fun (c, g) => if g s s' then c else c + 1
+      if !decide (MarkerInv s) then a := a + 1
+      if !decide (PropInv s) then b := b + 1
+    if !decide (MarkerInv last) then a := a + 1
+    if !decide (PropInv last) then b := b + 1
+    if !endOk i then e := e + 1
+    match scan i with
+    | .ok ts =>
+      if !filterOk ts then f := f + 1
+      if !P842.fact (filt ts) then d := d + 1
+      if !propLineOk (filt ts) then q := q + 1
+    | .error _ => pure ()
+  return (n, m, off, [a, b, e, f, d, q])
+def clean (r : Nat × Nat × List Nat × List Nat) : Bool := r.2.2.1.all (· == 0) && r.2.2.2.all (· == 0)
+/-- empty and blank inputs, BOM, tabs, CRLF, flow context, properties, aliases, directives, several documents
+(the `---` first, in the middle, last) -/
+def mine : List String := ["", " ", "\n", "\t", "\r\n", "\uFEFF", "\uFEFFa", "\uFEFF--- a", "\uFEFF---\na: b", "a", "a: b", "- a",
+  "---\r\na: b\r\n", "---\r\n- a\r\n...\r\n---\r\n? a\r\n: b\r\n", "---\t\na:\tb", "--- \t# c\n-\ta", "a:\t- b", "---\n[a, b]: c",
+  "---\n{a: b}: c", "--- [a,\n b]\n", "--- {a: [b, {c: d}]}\n", "[a: b, ? c, [d]: e, {f: g}: h]", "{a: b, ? c : d, [e]: f}",
+  "---\n&a b: c\n", "---\n&a\n- b", "--- &a !t\nb: c", "--- !t &a\n- b", "&a &b c: d", "&a\n&b c: d", "!t\n- a", "&a [b]: c",
+  "&a\n[b]: c", "- &a b: c", "- !t\n  b: c", "a:\n  &x b: c", "a: &x\n  b: c", "? &a b\n: &c d",
+  "%YAML 1.2\n---\na: b\n...\n%TAG !e! tag:e,2000:\n---\n- !e!x y\n", "---\n---\n---", "--- a\n--- b\n--- c\n...\n",
+  "a\n...\n---\nb: c\n---\n- d\n...", "---\n\"a\": b\n--- 'c'\n---\n? d\n", "--- |\n a\n--- >-\n b\n", "&a \"\n\"", "&a 'b\n c': d",
+  "*a : b", "- *a", "a: *b", "[*a, &b c]", "--- *a", "---\n*a : b", "- &a b\n- *a", "a:\n- b\n- c\nd: e", "- - a\n  - b\n- c",
+  "? - a\n: - b", "a:\n  b:\n    c: d\ne: f", "---\n[\n---\n]", "[a,\n---\n]", "--- [\n", "a: b\n--- c: d", "---\na: b: c", "- a\n--- - b"]
+def g4 : Bool := clean (tally mine) && clean (tally (P842.named.map (·.1)))
+/-- every token kind a step appends, by constructor index: all but `.streamStart` and `.streamEnd` -/
+def kinds : List Nat := ((mine.flatMap fun i => (steps i).1.flatMap fun (s, s') =>
+  (s'.tokens.toList.drop s.tokens.size).map (·.val.ctorIdx)).eraseDups.mergeSort)
+def g5 : Bool := kinds == (List.range 22).drop 2
+/-- fuel 0, 1, 2: the first two steps of every instance have the nine, and `scanLoop` at those fuels returns
+only a last state's tokens and the end's -/
+def g6 : Bool := mine.all fun i =>
+  (((steps i).1.take 2).all fun (s, s') => facts.all fun g => g s s') &&
+  (List.range 3).all fun fuel => match scanLoop (seed i) fuel with
+    | .ok ts => (ts.toList.drop (steps i).2.tokens.size).all fun t => t.val == .blockEnd || t.val == .streamEnd
+    | .error _ => true
+def g7 : Bool := [tally P264.parserProbes, tally P260.probes, tally P260.corpus, tally P260.gridRows,
+  tally P164.allWords].all clean
+/-- the sweep: every concatenation of ≤ 4 words of item 842's alphabet, and of one with tabs, CRLF, flow
+indicators, a tag, an alias, a document end and a BOM -/
+def cat2 : Nat → List String
+  | 0 => [""]
+  | n + 1 => (cat2 n).flatMap fun w => ["---", "\t", "\r\n", "a", ": ", "-", "{", "}", "!t ", "*a", "...", "\uFEFF"].map (w ++ ·)
+def g8 : Bool := (List.range 5).all fun n => clean (tally (P842.cat n))
+def g9 : Bool := (List.range 5).all fun n => clean (tally (cat2 n))
+/-- a `:` directly behind a verbatim tag: refused when these rows were written, scanned since item 853's repair;
+`&a⏎*a` is refused since item 854's.  The nine step facts are read on every step of each. -/
+def verbatim : List String := ["!<a>:", "- !<a>:", "[!<a>: b]", "{!<a>:}", "!<a>: b", "[!<a>:]"]
+def scans (i : String) : Bool := match scan i with | .ok _ => true | .error _ => false
+def g10 : Bool := clean (tally verbatim) && verbatim.all scans && clean (tally ["&a\n*a"]) && !scans "&a\n*a"
+/-- (states, states off `IndentKinds`, `IndentCols`, `CursorTrue`, steps off `BehindIndicator`, `CursorForward`) -/
+def tallyC (rows : List String) : Nat × List Nat := Id.run do
+  let mut m := 0; let mut k := 0; let mut c := 0; let mut u := 0; let mut b := 0; let mut f := 0
+  for i in rows do
+    let (ss, last) := steps i
+    for s in last :: ss.map (·.1) do
+      m := m + 1
+      if !decide (IndentKinds s) then k := k + 1
+      if !decide (IndentCols s) then c := c + 1
+      if !decide (CursorTrue i s) then u := u + 1
+    for (s, s') in ss do
+      if !decide (BehindIndicator s s') then b := b + 1
+      if !decide (CursorForward s s') then f := f + 1
+  return (m, [k, c, u, b, f])
+def cleanC (r : Nat × List Nat) : Bool := r.2.all (· == 0)
+/-- lone and doubled `\r`, CRLF in a quoted and in a block scalar, a BOM off the start, two-byte characters,
+nested and compact block collections -/
+def more : List String := ["a\rb", "a\r\rb: c\r", "\r\n\r\n- a", "\"a\r\n b\": c", "|\r\n a\r\n", "a\uFEFFb: c", "é: ü\n- x",
+  "\uFEFFé:\r\n  - ü\r\n", "- ? a\n  : b\n-\t- c", ": a", "?\n:\n", "- - - a\n-\n  - b", "a:\n - b\n - - c\n   - d\ne:\n  f: g"]
+def pt (v : YamlToken) (off line col : Nat) : PT := ⟨⟨off, line, col⟩, v, ⟨off, line, col⟩⟩
+def sc (input : String) (ts : List PT) (off line col : Nat) (ind : List IndentEntry) : ScannerState :=
+  { ScannerState.mk' input with tokens := ts.toArray, offset := off, line := line, col := col,
+                                indents := (({ column := -1, isSequence := false } : IndentEntry) :: ind).toArray }
+/-- the five are refutable, each by a hand-built state or step, and hold on a good one -/
+def g11 : Bool :=
+  !decide (IndentKinds (sc "- a" [pt .blockSequenceStart 0 0 0] 0 0 0 [⟨0, false⟩])) &&
+  !decide (IndentKinds (sc "- a" [pt .blockSequenceStart 0 0 0, pt .blockEnd 3 0 3] 3 0 3 [⟨0, true⟩])) &&
+  decide (IndentKinds (sc "- a" [pt .blockSequenceStart 0 0 0] 0 0 0 [⟨5, true⟩])) &&
+  !decide (IndentCols (sc "- a" [pt .blockSequenceStart 0 0 0] 0 0 0 [⟨5, true⟩])) &&
+  decide (IndentCols (sc "- a" [pt .blockSequenceStart 0 0 0] 0 0 0 [⟨0, true⟩])) &&
+  !decide (CursorTrue "a\nb" (sc "a\nb" [] 2 0 2 [])) &&
+  !decide (CursorTrue "a\nb" (sc "a\nb" [pt (.scalar "b" .plain) 2 0 2] 3 1 1 [])) &&
+  !decide (CursorTrue "a\nb" (sc "a\nb" [pt (.scalar "b" .plain) 3 1 1] 2 1 0 [])) &&
+  decide (CursorTrue "a\r\nb" (sc "a\r\nb" [pt (.scalar "b" .plain) 3 1 0] 4 1 1 [])) &&
+  decide (CursorTrue "\uFEFFa" (sc "\uFEFFa" [] 4 0 1 [])) && decide (CursorTrue "" (sc "" [] 0 0 0 [])) &&
+  !decide (BehindIndicator (sc "- a" [] 0 0 0 []) (sc "- a" [pt .blockEntry 0 0 0] 2 0 2 [])) &&
+  !decide (BehindIndicator (sc "---" [] 0 0 0 []) (sc "---" [pt .documentStart 0 0 0] 1 0 1 [])) &&
+  decide (BehindIndicator (sc "- a" [] 0 0 0 []) (sc "- a" [pt .blockEntry 0 0 0] 1 0 1 [])) &&
+  decide (BehindIndicator (sc "a" [] 0 0 0 []) (sc "a" [pt (.scalar "a" .plain) 0 0 0] 9 0 9 [])) &&
+  !decide (CursorForward (sc "ab" [] 1 0 1 []) (sc "ab" [] 0 0 0 [])) &&
+  !decide (CursorForward (sc "ab" [] 1 0 1 []) (sc "ab" [pt .value 0 0 0] 2 0 2 [])) &&
+  !decide (CursorForward (sc "ab" [] 0 0 0 []) (sc "ab" [pt .value 2 0 2] 1 0 1 [])) &&
+  decide (CursorForward (sc "ab" [] 0 0 0 []) (sc "ab" [pt .value 0 0 0] 1 0 1 []))
+def g12 : Bool := [tallyC mine, tallyC more, tallyC verbatim, tallyC (P842.named.map (·.1)), tallyC P264.parserProbes,
+  tallyC P260.probes, tallyC P260.corpus].all cleanC && clean (tally more)
+def g13 : Bool := (List.range 5).all fun n => cleanC (tallyC (P842.cat n)) && cleanC (tallyC (cat2 n))
+end P855
+
 /-! ## P843 — item 843: the refused twin of `parseNode`'s checker lemma, the statement before its proof
 
 From a state reading `ts` with the handle table `H` at `i`, with `B` the first document marker at or
@@ -53662,6 +53920,20 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P842 G5 the named inputs: the three state facts at every scanner state, the fact on every scan, no 32" P842.g5
   check state "P842 G6 the probes, the corpus, the grid and the words: the same" P842.g6
   check state "P842 G7 every concatenation of ≤ 5 of 11 words: the same" P842.g7
+  check state "P855 G1 11 hand-built steps: each of the nine step facts fails exactly on the step built against it" P855.g1
+  check state "P855 G2 the two invariants on hand-built states: refuted by a block start, a register and a key off the marker, a block start and a key behind a property" P855.g2
+  check state "P855 G3 the filter on 8 hand arrays: empty, placeholders only, first, middle, last, in runs" P855.g3
+  check state "P855 G4 62 own inputs (BOM, tabs, CRLF, flow, several documents) and item 842's: no step off the nine, no state off the invariants, the end, the filter and the two facts on the scan" P855.g4
+  check state "P855 G5 the own inputs append every token kind but `.streamStart` and `.streamEnd`" P855.g5
+  check state "P855 G6 fuel 0, 1, 2: the first two steps of every own input, and `scanLoop` at those fuels" P855.g6
+  check state "P855 G7 the probes, the corpus, the grid and the words: the same as G4" P855.g7
+  check state "P855 G8 every concatenation of ≤ 4 of item 842's 11 words: the same" P855.g8
+  check state "P855 G9 every concatenation of ≤ 4 of 12 words with tabs, CRLF, flow, a tag, an alias, `...` and a BOM: the same" P855.g9
+  check state "P855 G10 a `:` directly behind a verbatim tag, six inputs: each scans (item 853), no step off the nine; `&a⏎*a` is refused (item 854), no step off the nine in front of the refusal" P855.g10
+  check state "P855 G11 the indent replay and the cursor facts on hand-built states and steps: each refuted, each held" P855.g11
+  check state "P855 G12 the own inputs, 13 more (lone `\\r`, CRLF in scalars, a BOM off the start, two-byte characters), the probes and the corpus: no state off the indent replay or the cursor, no step off the two cursor step facts" P855.g12
+  check state "P855 G13 every concatenation of ≤ 4 words of the two alphabets: the same" P855.g13
+  check state "P855 the own inputs: 62 inputs, 288 steps" ((P855.tally P855.mine).1 == 62 && (P855.tally P855.mine).2.1 == 288)
 end P815Test
 
 /-! Item 817: a column-0 `---` / `...` ends the document at any indentation; the dedent check keeps
@@ -53823,8 +54095,8 @@ structure Fwd (i : String) (s : ScannerState) : Prop where
 
 /-- the constructors item 828 found a member `scan` refuses for (35 until item 823, 42 until item 826: no
 refused member is known for either since; 6 left the list at item 835: its member `"\UFFFFFFFF"` is no longer
-derivable, `P835`) -/
-def refuted : List Nat := [19, 23, 35, 42]
+derivable, `P835`; 23 at item 834; 19 at item 853: `!<a>:` scans) -/
+def refuted : List Nat := []
 
 /-- What the candidate is meant to be, not proved: a gap for every constructor outside `refuted`. -/
 def Goal : Prop := FwdGap Fwd (· ∉ refuted)
@@ -53883,7 +54155,7 @@ lemma vNode : TBlockNode 0 .blockIn ⟨['!', '<', 'a', '>', ':'], 0⟩ ⟨[], 5�
 
 lemma member_v : Member "!<a>:" :=
   ⟨⟨_, 5, P794.streamOf vNode (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
-lemma not_scansAt_19 : ¬ P260.ScansAt 19 := P260.not_scansAt "!<a>:" 19 (by native_decide) member_v.1 member_v.2
+/-! Item 853: `!<a>:` scans (a verbatim tag's value `:`), so `not_scansAt_19` is gone (`g5`). -/
 
 /-! The instances.  The trace side (which refused inputs are members) is `lake exe scansweep`, a search. -/
 /-- per raised constructor, inputs written to be refused with it; none is found for 43 -/
@@ -53892,7 +54164,7 @@ def named : List (Nat × List String) :=
    (4, ["\"\\q\""]), (5, ["\"\\xZZ\""]), (6, ["\"\\UFFFFFFFF\""]), (7, ["| a", "|x"]),
    (9, ["%YAML 1.2 x\n---"]), (10, ["%YAML 1.2\n%YAML 1.2\n---"]), (12, ["a: 1\n%YAML 1.2\n---\nb: 2", "[a,\n%b]"]),
    (13, ["%YAML 1.2\n"]), (14, ["\"a\n---\n\""]), (15, ["... a"]), (16, ["]"]), (17, ["[}"]),
-   (18, ["[|]"]), (19, ["&a &b c", "&a *b", "!<a>:"]), (20, ["a:\n \"b\nc\""]), (21, ["[\n---\n]"]),
+   (18, ["[|]"]), (19, ["&a &b c", "&a *b", "!<a>:b"]), (20, ["a:\n \"b\nc\""]), (21, ["[\n---\n]"]),
    (22, ["a:\n [\nb]"]), (23, ["\"\x01\""]), (24, ["\"a\":b", "[a]:b"]), (25, ["a: - b"]),
    (26, ["a: b: c"]), (30, ["'a' b"]), (32, ["--- a: b"]), (33, ["["]), (34, ["[,]"]),
    (35, ["[a\n:]"]), (36, ["&a\n&b", ">\n #\n-"]), (37, ["%TAG\n---"]), (38, ["%TAG ! %zz\n---"]),
@@ -53900,7 +54172,7 @@ def named : List (Nat × List String) :=
 def inputs : List String := named.flatMap (·.2)
 /-- item 828's refused members, by constructor, less `"` U+0001 `"` at 23 (no member since item 834) and
 `"\UFFFFFFFF"` at 6 (not derivable since item 835) -/
-def refusedMembers := ["!<a>:", "[a\n:]"]  -- item 826: `?⏎ :` scans
+def refusedMembers := ["[a\n:]"]  -- item 826: `?⏎ :` scans; item 853: `!<a>:` scans
 /-- the events of a state's tokens -/
 def evs (s : ScannerState) : List Event := (goOut s.tokens.toList []).1
 /-- the events of the scan's tokens, of an input that scans -/
@@ -53918,7 +54190,7 @@ def g1 : Bool := named.length == 39 && named.map (·.1) == (List.range 47).filte
 def g2 : Bool := (inputs ++ P794.named ++ P794.old660).all fun i => (P794.walk i).2.1 == P794.scanIdx i
 def g3 : List Nat := fuelTally inputs
 def g4 : Bool := (inputs ++ P794.named).all fun i => (P794.walk i).1.all (P794.tiedB true i)
-def g5 : Bool := refusedMembers.map P794.scanIdx == [some 19, some 35] &&
+def g5 : Bool := refusedMembers.map P794.scanIdx == [some 35] && P794.scanIdx "!<a>:" == none &&
   refusedMembers.all fun i => (P794.walk i).1.all fun s => evs s == []
 /-- over rows that scan: (scans, states, states whose events do not begin the scan's) -/
 def aheadTally (rows : List String) : Nat × Nat × Nat := Id.run do
@@ -53941,7 +54213,7 @@ def testForward (state : IO.Ref TestCollector) : IO Unit := do
   check state "P828 G2 the twin of `refused_of_scan`: on 49 named inputs and item 794's, the scan's refusal is a step's or the end's" P828.g2
   check state "P828 G3 fuel: 26 named inputs refused at the seed, 9 after one step, 6 after two, 5 later, 3 at the end" (P828.g3 == [26, 9, 6, 5, 3])
   check state "P828 G4 every state of every named input is on the twin of the position" P828.g4
-  check state "P828 G5 item 828's refused members less those at 23 (item 834) and 6 (item 835) are refused with 19, 35; no state of theirs has an event" P828.g5
+  check state "P828 G5 item 828's refused members less those at 23 (item 834) and 6 (item 835) and `!<a>:` (item 853, scans) are refused with 35; no state of theirs has an event" P828.g5
   check state "P828 G6 the twin of `Fwd.ahead` on 24 named scans: 0 of 109 states whose events do not begin the scan's" (P828.g6 == (24, 109, 0))
   check state "P828 G7 the same on item 794's nine sets: 0 states" (P828.g7.all (· == 0))
 end P828Test
