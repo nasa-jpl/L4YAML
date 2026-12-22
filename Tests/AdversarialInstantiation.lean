@@ -53352,6 +53352,44 @@ def ok (i : String) : Bool :=
 example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords].all (·.all ok) = true := by
   native_decide
 end P846
+namespace P854
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+/-- (the scanner's refusal, the parser's refusal, an alias directly behind a property) -/
+def rowOf (i : String) : Option Nat × Option Nat × Bool :=
+  match scanFiltered i with
+  | .ok ts => (none, (match parseStream ts with | .error e => some e.ctorIdx | .ok _ => none),
+      P846.aliasBehindProp (ts.toList.map (·.val)))
+  | .error e => (some e.ctorIdx, none, false)
+/-- where `invalidBareDocument` is raised, by the scanner or by the parser -/
+def refusedAt (i : String) : Option (Nat × Nat) :=
+  match scanFiltered i with
+  | .ok ts => (match parseStream ts with | .error (.invalidBareDocument l c) => some (l, c) | _ => none)
+  | .error (.invalidBareDocument l c) => some (l, c)
+  | .error _ => none
+/-- no `:` behind the alias: first, middle, last document; anchor, tag, both; comment, blank lines, white
+space or a tab behind; under a sequence entry, a mapping value, a nested entry -/
+def targets : List String := ["&a\n*a", "&a\n*a\n", "!t\n&a\n*a", "&a !t\n*a", "&a\n!t\n*a", "--- &a\n*a",
+  "---\n&a\n*a", "a\n...\n&a\n*a", "&a\n#c\n*a", "&a\n\n*a", " &a\n*a", "&a\n*a\n--- b\n",
+  "--- a\n--- &a\n*a\n...\n", "- &a b\n- &x\n  *a", "- &a b\n- !t\n  *a", "k: &a b\nj: &x\n  *a", "&a\n*a #c\n",
+  "&a\n*a  \n", "&a\n*a\t\n", "&a\n\n\n\n*a\n", "- - &a b\n  - &x\n    *a\n", "&a\n*a #:\n"]
+/-- a `:` behind the alias on its line: the property decorates the mapping the alias opens -/
+def keys : List String := ["&a\n*a : v", "&a\n*a :", "&a\n*a :\n", "&a\n*a\t: v", "&a\n*a  :\tv", "k: &a\n*a : v",
+  "- &a b\n- &x\n  *a : v", "- &a b\n- !t\n  *a : v", "k: &a b\nj: &x\n  *a : v", "k: &a b\nj: !t\n  *a : v",
+  "&a\n!t\n*a : v\n", "&a\n\n#c\n*a : v\n", "&a\n*a : *a\n", "&a\n*a : v\n*a : w\n"]
+/-- 36 at the alias, before the repair (the parser's) and after (the scanner's) -/
+example : targets.map refusedAt = [(1, 0), (1, 0), (2, 0), (1, 0), (2, 0), (1, 0), (2, 0), (3, 0), (2, 0), (2, 0),
+    (1, 0), (1, 0), (2, 0), (2, 2), (2, 2), (2, 2), (1, 0), (1, 0), (1, 0), (4, 0), (2, 4), (1, 0)].map some := by
+  native_decide
+example : keys.map rowOf = List.replicate 14 (none, none, false) := by native_decide
+/-- the neighbors the scanner refuses already, each with its own constructor -/
+example : ["&a *a", "!t *a", "&a\n*b", "&a\n*a:", "&a\n*a :v", "[&a\n*a]", "[&a\n*a : v]", "&a\n*a\n  : v",
+    "&a\n*a #c\n: v", "&a\n*a b", "&a\n*a\n\tb", "&a\n*a\n*a : v"].map (fun i => (rowOf i).1) =
+    [19, 19, 41, 41, 24, 19, 19, 36, 36, 30, 0, 36].map some := by native_decide
+/-- on the corpora no array with the adjacency is accepted: the repair refuses nothing the parser takes -/
+def ok (i : String) : Bool := match rowOf i with | (none, none, adj) => !adj | _ => true
+example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords].all (·.all ok) = true := by
+  native_decide
+end P854
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
