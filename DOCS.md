@@ -65349,3 +65349,39 @@ Route S is the cheaper by 1200 to 2900 lines and removes a residue from `trace`;
 **Gates.**  `lake build` exit 0, 2747 jobs.  `TraceSidesCensus.expectedSides`: sides 23 → 24, paid 16 → 17, `open` 7.  No directed pin moved.  Population pins: the dead census +8 (thm +6: `KeyOpenPathOn.mono`, `KeyOpenPathOn.split`, `open_step_indents`, `flow_step_indents`, `sideCloseKeySeq`, the payer; def +2: `SeqLevelOpen`, `SideCloseKeySeq`; unreached and A-campaign +8; the roster stands); `DispatchPrice` stepHolders +2 and the preprocess row +1 (`ParkGapWidth` the same row): `open_step_indents`.  Axioms of `open_step_indents`, `flow_step_indents`, `sideCloseKeySeq`, `framesColonGap_of_sides`: the standard three and per-call-site `native_decide` axioms; no `sorryAx`.  `run-all-tests` exit 0 with `adversarialinstantiation` 65726 / 65726; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.
 
 **NEXT —** the tab, priced before any proof (item 851, tests and DOCS only): what `tabInIndentation` and the tab-side refusals give the three sides whose remainder the readings put behind a tab only (`aheadRest`, `closeKeyRest`, `flowOpenRest`); for each, the statement that would pay it whole, instantiated, and the scanner fields it reads.  For `closeKeyRest` also `invalidImplicitKey` (the close on a later line than its open) and `contentOnDocumentStartLine`, which are off the tab.
+
+### Item 851 (2026-12-21)
+
+**The tab PRICED, no proof: every stop of the walk behind a tab is one conjunct of its deciders (`P278.noTabB`), and with it dropped the step clears; the fact that drops it is in the library for the flow open (`flowOpen_underRunTab_refuted`, item 66) and unused by the trace proof; tests and DOCS only.  `TraceSidesCensus.expectedSides` stands at 17 of 24, `open` 7.**
+
+**The mandate.**  Item 850's NEXT: the tab priced before any proof, for the three sides whose remainder the readings put behind a tab only (`aheadRest`, `closeKeyRest`, `flowOpenRest`); for each, the statement that would pay it whole, instantiated, and the scanner fields it reads.
+
+**Predictions (before the instrument).**  P1: the three sides named in the mandate stop behind a tab.  P2: the two labels that name a tab (`content: under the floor or behind a tab`, `flow open: under the floor or behind a tab`) split into two populations, under the floor and behind a tab.  P3: the tab needs a scanner fact the library does not have.  P4: no pin moves.
+
+**The reading.**  Stops of the walk whose landing stands behind a tab on its line (`tabStops`; `tabTally`, strings up to 4 characters, (accepted, refused)), each relabelled with the tab conjunct of `P287.contentClearB` / `P287.flowOpenClearB` dropped:
+
+- over `a : - ␠ ⏎ ⇥ [ ]`: `flow open: under the floor or behind a tab` (15, 138) and `content: under the floor or behind a tab` (45, 6), every one `CLEARS`;
+- over `a : ␠ ⏎ ⇥ & ! ?`: `content: property or alias` (206, 10) and `content: under the floor or behind a tab` (61, 3), every one `CLEARS`.
+
+No stop behind a tab carries another label: `content: the key's side`, `content: a property no key's state is behind`, `flow: the base close` do not fire there.  Read once off a scratch run at 5 characters, not pinned: the same four labels and no other ((142, 1232), (545, 105); (1848, 227), (967, 66)), and at no stop of the two tab labels is the landing left of `minContentIndentOf` of the park.
+
+Where the conjunct enters (read off the soundness lemmas of the deciders): `OpenUnderRun.landing` and `PropUnderRun.landing`, through `underRun_landing`, conclude `s_prep.col < minContentIndentOf sc ∨ LandingBehindTab s_prep`; the second alternative is `WhiteRunUnderRun`'s tab half (`j < m` spaces, then a tab).  The key's side reads a tab too (`KeyWhiteRun`'s second case, `not_keyOwed`'s `h_tab`), but there `KeyOwed` is true behind a tab and harmless: the walk passes by the key flag or by the refused `:`.
+
+**The candidate statement, instantiated** (`tabLandings`): a base preprocess that lands behind a tab standing after `j` leading spaces of a line whose start is at or behind the park's cursor has `minContentIndentOf park ≤ j`.  `tabLandingTally`, strings up to 5 characters, (landings, those that break it): (780, 0) over `a : - ␠ ⏎ ⇥ [`; (8, 0) over `a : ␠ ⏎ ⇥ | ?`.  With `IndentFloor sc m` (`m ≤ minContentIndentOf sc`) it refutes the tab half of `WhiteRunUnderRun m`.
+
+**What the library already has.**  §6.1's check in `skipToContentWs` (a tab at a column at or left of `currentIndent` before block content is `tabInIndentation`) is `LandingTab.NoLandingTabAt` / `LandingTabFacts` (item 64); `StreamAccum.preprocess_some_separate_at_anyCol` hands `LandingTabFacts` beside the under-run; `flowOpen_underRunTab_refuted` (item 66) and `flowInterior_underRunTab_refuted` (item 72; its hypotheses name no flow state, only `c ≠ '#'`) refute the tab half off it.  `StreamBridge.lean` names none of them: `content_step_floor` and the open's producer return `WhiteRunUnderRun` with both halves.
+
+**Predictions, scored.**
+
+| | prediction | reading | |
+|---|---|---|---|
+| P1 | `aheadRest`, `closeKeyRest`, `flowOpenRest` stop behind a tab | `flowOpenRest` and `contentRest` do; `aheadRest` and `closeKeyRest` stop nowhere (items 845, 850) | REFUTED |
+| P2 | two populations under each tab label | one: every stop is behind a tab, none under the floor | REFUTED |
+| P3 | a scanner fact is missing | the fact is items 64 and 66's, unused by the trace proof | REFUTED |
+| P4 | no pin moves | none | HELD |
+
+P1 corrects this lane's own claim (items 849 and 850's NEXT): the remainder of `ahead` and of the flow close's key side was read behind a tab because the refusal met there is `tabInIndentation`, not because the side stops there.
+
+**Gates.**  `lake build` exit 0, 2747 jobs.  No library file changed; no pin moved, directed or population (the readings are `#guard`s of `Tests/AdversarialInstantiation.lean`: `tabTally`'s two rows, `tabLandingTally`'s two, seven single strings).  `run-all-tests` exit 0 with `adversarialinstantiation` 65726 / 65726; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.
+
+**NEXT —** the tab paid in the fold, one item: carry `LandingTabFacts` out of the under-run's producers in `StreamBridge.lean` (`content_step_floor`, the open's, the property run's), refute the tab half there (`flowOpen_underRunTab_refuted`; `flowInterior_underRunTab_refuted` for a content character), so `WhiteRunUnderRun` leaves them as its run-end half and `underRun_landing` concludes `s_prep.col < minContentIndentOf sc`; drop `P278.noTabB` from `P287.contentClearB` and `P287.flowOpenClearB` and read the walk again.  Two premises to pay first: `sp_mid ≠ sp_scan` (the park is not the line start: `LandingTabFacts`' own premise where `needIndentCheck` is down) and `c ≠ '#'` at a content step.  It pays no side by itself; `flowOpenRest` is then to be read for what is left.
