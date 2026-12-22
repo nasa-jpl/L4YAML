@@ -65527,11 +65527,13 @@ P1 corrects this lane's own claim (items 849 and 850's NEXT): the remainder of `
 
 ### Item 861 (2026-12-22)
 
-**`shape.32` (`contentOnDocumentStartLine`): in progress.  This entry holds the mandate and the predictions, committed before the instances are built and before any lemma is stated.**
+**`shape.32` (`contentOnDocumentStartLine`) is PAID: the parser raises it only at a `---` with a block start behind it on its line (`ContentOnDocStartLineUnraised.raised`), and no scan has one (`docStartFact`, item 860).  `IffGapCensus.expectedLeaves`: paid 51 → 52, open 46 → 45, `shape` 43/49 → 44/49.  One guard module of 387 lines, past the 300 stop line: 204 of them are a third copy of the node walk.  No library, scanner or grammar edit.**
 
 **The mandate.**  Item 860's NEXT, its first clause: "`shape.32` (`contentOnDocumentStartLine`) on `docStartFact`: the parser half item 842 priced at 60 to 150 lines, lifted by `shapeAt_of_bare` (`shape` 44/49); P-instances first."  The coordination adds three stops: a scanned input that reaches 32; a need for `ExactSurfaceLanguage` that `shapeAt_of_refusal` does not give; a parser half past about 300 lines.
 
 **The statement to be instantiated (the parser half, on any token array).**  `parseStream ts = .error e → e.ctorIdx = 32 → ∃ d, tok ts d = some .documentStart ∧ ¬ DocStartLineOk ts d`.  With `docStartFact` (item 860) a scan has no such `d`, so `ShapeAtBare 32` holds with no raise, and `shapeAt_of_bare` gives `ShapeAt 32`.
+
+**Order.**  This entry's mandate and predictions were committed first, then the `P861` instances, then `lake exe adversarialinstantiation` was run on them, then the lemma was written; the history shows the first three, the run is between the second and third commits.
 
 **Predictions (committed before the `P861` instances and before their run).**
 - **P1** on every token list of length ≤ 3 over item 825's 20 tokens with lines in {0, 1}, bare and behind `.streamStart`, and on item 842's 15 hand-built arrays: where `parseStream` returns 32, some `d` has `tok ts d = some .documentStart`, a block start at `d + 1` and `lineAt ts (d + 1) = lineAt ts d`.  Zero off.
@@ -65541,3 +65543,30 @@ P1 corrects this lane's own claim (items 849 and 850's NEXT): the remainder of `
 - **P5** `ExactSurfaceLanguage`, `TraceWellFormed` and the trace are not read: the leaf is `ShapeAtBare 32` through `shapeAt_of_bare`.  The loop needs the tokens kept across an accepted document, which `parseDocument_cf` gives from `DirectivesClosed` and `TagUsesShaped`, both of every scan.
 - **P6** `IffGapCensus.expectedLeaves` moves to `leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1`; no closure census moves (no library module).
 - **P7** `shapeAt_32` has the standard three axioms and the per-call-site `native_decide` axioms inherited from `docStartFact`; no `sorryAx`.
+
+**What is proved** (`Tests/Guards/Proofs/ContentOnDocStartLineUnraised.lean`, 387 lines).
+- *The node walk* (`Node.all_ok`, 204 lines): the eighteen functions of the `mutual` block, `ParseState.expect`, `parseNodeProperties` and `validateNodeProps` never return constructor 32.  It is item 841's walk with the constructor swapped; items 833 and 841 carry the other two copies.
+- *The site* (`prepare_raised`, with `peekPos_of`): `prepareDocumentState ps = .error e → e.ctorIdx = 32 → ∃ d, tok ps.tokens d = some .documentStart ∧ ¬ DocStartLineOk ps.tokens d`; the `d` is the cursor behind the directive run, whose tokens `parseDirectives_tokens` keeps.
+- *The document and the loop* (`document_raised`, `loop_raised`): `parseDocument` returns 32 only out of `prepareDocumentState`; across an accepted document the array is kept by `parseDocument_cf`, which needs `DirectivesClosed` and `TagUsesShaped`.
+- *The stream* (`raised`): `TagUsesShaped ts → DirectivesClosed ts → parseStream ts = .error e → e.ctorIdx = 32 → ∃ d, tok ts d = some .documentStart ∧ ¬ DocStartLineOk ts d`.
+- *The leaf* (`IffGapCensus.shapeAt_32`): `shapeAt_of_bare` on `raised`, the two shapes of a scan (`scanFiltered_TagUsesShaped`, `scanFiltered_DirectivesClosed`) and `PositionalStepProofs.docStartFact`.  `ExactSurfaceLanguage`, `TraceWellFormed` and the trace premise are not read.
+
+**The reading** (searches, each taken once; a search is a measurement, not a proof).  `P861` G1: item 842's 15 arrays return 32 exactly where listed and there the conclusion holds; 4 edge arrays (empty, `.streamStart` alone, a last `---`) return no 32.  G2: every token list of length ≤ 3 over 20 tokens, lines in {0, 1}, bare and behind `.streamStart`: zero off.  G3: `prepareDocumentState`, `parseDocument`, and `parseStreamLoop` at fuel 0, 1, 2 in its three stream states, from every cursor up to two past the end: zero off.  G4, G5: no scan of the named inputs, item 855's, the probes, the corpus or any concatenation of ≤ 4 of item 842's words has such a `---`, and the parser returns 32 on none.  The instances are on arbitrary arrays; the lemma carries the two shape hypotheses, which the instances did not need.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | zero off | zero (G1, G2) | HELD |
+| P2 | zero off | zero (G3) | HELD |
+| P3 | no such `---`, no 32 | none (G4, G5) | HELD |
+| P4 | 250 to 300 lines, about 200 the walk, 60 to 100 new | 387: 204 the walk, about 160 new, the rest header and opens | REFUTED on the new part: the site alone is 43 lines (the two reads of the cursor through `peek?` and `peekPos?`), the loop 47 |
+| P5 | not read; `parseDocument_cf` from the two shapes | so | HELD |
+| P6 | `paid=52 open=45 … shape=44/49`, no closure census moves | so; `dead-census -- --check` and `census-dashboard -- --check` agree without a re-pin | HELD |
+| P7 | standard three and `docStartFact`'s `native_decide` axioms | so (below) | HELD |
+
+**Departures.**  The module passed the 300-line stop line; the work stopped there and the coordination accepted the 387 lines as they are.  The walk is copied a third time and not made parametric in the constructor: that is a later item.  The modules of items 859 and 860 stay in the guard tree, though this item's leaf calls them: `IffGapCensus` is a guard, not a library proof.
+
+**Gates.**  One pin moved: `IffGapCensus.expectedLeaves`, `leaves=97 paid=51 open=46 refuted=0 scans=8/47 shape=43/49 trace=0/1` → `leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1`, because `shape.32` has a payer (`leafPayers` gains its row).  On this tree (item 860's): full `lake build` exit 0, 2758 jobs, 111 warnings; `lake exe adversarialinstantiation` 65752/65752 (5 `P861` rows); `suiterunner` 869 passed / 0 failed / 151 skipped; `eventscore` 347/358; `run-all-tests` green; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` green.  Axiom census (`collectAxioms` on each): the 59 declarations of the module have a subset of `propext`, `Classical.choice`, `Quot.sound`; `shapeAt_32` adds the 20 per-call-site `native_decide` axioms of the library it inherits through `docStartFact`; no `sorryAx`, no custom axiom.
+
+**NEXT —** price, without stating or proving anything, the three sites of `shape.30` (`trailingContent`) that `PropLineFact` does not cover: the two branches of `parseBlockMappingEntryValue` (key line, value line, key column) and the no-progress branch of `parseStreamLoop`; predictions first, `traceenum --shape`.  Then, as its own item, one walk of the node functions parametric in the constructor for items 833, 841 and 861.
