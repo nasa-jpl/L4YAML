@@ -101,7 +101,7 @@ lemma colonNoKey_all : SideAll SideColonNoKey := fun input _ _ _ => sideColonNoK
 /-- `SideKeyStay` at every input (item 831): a base step that is no content's and leaves the key flag down is a `%` step. -/
 lemma keyStay_all : SideAll SideKeyStay := fun input _ _ _ => sideKeyStay input
 
-/-- `SideAheadValue` at every input (item 846): no second block `:` behind a property's scalar on an implicit value's line. -/
+/-- `SideAheadValue` at every input (item 848): no second block `:` behind a property's scalar on an implicit value's line. -/
 lemma aheadValue_all : SideAll SideAheadValue := fun input _ _ _ => sideAheadValue input
 
 /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/

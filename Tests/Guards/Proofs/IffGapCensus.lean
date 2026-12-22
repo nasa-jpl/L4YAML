@@ -5,7 +5,7 @@ import Tests.Guards.Proofs.ScanRaised
 import Tests.Guards.Proofs.ParseRaised
 import Tests.Guards.Proofs.DuplicateAnchorUnraised
 import Tests.Guards.Proofs.DuplicateTagDirectiveRefused
-import Tests.Guards.Proofs.UndeclaredTagHandleRefusedNode
+import Tests.Guards.Proofs.UndeclaredTagHandleRefused
 
 /-!
 # The open fields of 7.7's biconditional (item 569), and their leaves (item 787)
@@ -307,6 +307,25 @@ lemma shapeAt_11 : ShapeAt 11 :=
       rw [hc] at hr
       exact nomatch hr
 
+/-- `shape.39` paid (item 844): a scan refused with `undeclaredTagHandle` fails the state check
+(`UndeclaredTagHandleRefused.refused`), which the scan's trace, well formed, passes. -/
+lemma shapeAt_39 : ShapeAt 39 :=
+  shapeAt_of_refusal fun input tokens e hs hp he ht _ hw => by
+    obtain ⟨B, BF, gt⟩ := ht
+    cases h : scan input with
+    | error e' => simp [scanFiltered, h] at hs
+    | ok raw =>
+      have hr := UndeclaredTagHandleRefused.refused
+        (L4YAML.Proofs.Serialization.ScannerShape.scanFiltered_TagUsesShaped input tokens hs)
+        (L4YAML.Proofs.Serialization.ScannerShape.scanFiltered_DirectivesClosed input tokens hs) hp he
+      have hf : tokens = raw.filter fun t => t.val != .placeholder := by
+        simpa [scanFiltered, h] using hs.symm
+      subst hf
+      rw [tokenEvents_filter_placeholder] at hr
+      have hc := (serializationWellFormed_iff_check _).1 (hw _ (scan_trace_of_gap input raw gt h))
+      rw [hc] at hr
+      exact nomatch hr
+
 /-- Item 840: on a paid leaf the two statements agree, by the same term. -/
 example : ShapeAtBare 0 ∧ ShapeAt 0 :=
   ⟨fun _ _ e _ hp he => absurd he (by have h := ParseRaised.raised hp; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl),
@@ -327,6 +346,7 @@ def leafPayers : List (String × Name) :=
    ("shape.25", ``shapeAt_25), ("shape.26", ``shapeAt_26), ("shape.29", ``shapeAt_29), ("shape.31", ``shapeAt_31),
    ("shape.33", ``shapeAt_33),
    ("shape.34", ``shapeAt_34), ("shape.35", ``shapeAt_35), ("shape.37", ``shapeAt_37), ("shape.38", ``shapeAt_38),
+   ("shape.39", ``shapeAt_39),
    ("shape.40", ``shapeAt_40), ("shape.42", ``shapeAt_42), ("shape.43", ``shapeAt_43), ("shape.44", ``shapeAt_44),
    ("shape.45", ``shapeAt_45), ("shape.46", ``shapeAt_46)]
 
@@ -334,7 +354,7 @@ def leafPayers : List (String × Name) :=
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=50 open=47 refuted=0 scans=8/47 shape=42/49 trace=0/1"
+  "leaves=97 paid=51 open=46 refuted=0 scans=8/47 shape=43/49 trace=0/1"
 
 open Meta in
 run_cmd do

@@ -236,9 +236,12 @@ def sNbDoubleChar : R := fun s =>
       (match ec, rest with
        | 'x', h1 :: h2 :: r => if hexB h1 && hexB h2 then [⟨r, col + 4⟩] else []
        | 'u', h1 :: h2 :: h3 :: h4 :: r =>
-         if [h1, h2, h3, h4].all hexB then [⟨r, col + 6⟩] else []
+         if [h1, h2, h3, h4].all hexB && (L4YAML.Grammar.hexVal [h1, h2, h3, h4]).isValidChar
+         then [⟨r, col + 6⟩] else []
        | 'U', h1 :: h2 :: h3 :: h4 :: h5 :: h6 :: h7 :: h8 :: r =>
-         if [h1, h2, h3, h4, h5, h6, h7, h8].all hexB then [⟨r, col + 10⟩] else []
+         if [h1, h2, h3, h4, h5, h6, h7, h8].all hexB &&
+            (L4YAML.Grammar.hexVal [h1, h2, h3, h4, h5, h6, h7, h8]).isValidChar
+         then [⟨r, col + 10⟩] else []
        | _, _ => [])
     | _ => []
   (plain ++ esc).eraseDups

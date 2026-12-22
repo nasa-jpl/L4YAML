@@ -13196,12 +13196,12 @@ no key before it on its line. -/
     (∀ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) → ¬ ContentStep s_prep s' c) →
     s'.simpleKeyAllowed = false → PropColonKey ⟨input.toList, 0⟩ s'
 
-/-- A property's step on an implicit value's line, its key saved at the property (item 846). -/
+/-- A property's step on an implicit value's line, its key saved at the property (item 848). -/
 @[expose] def PropValueStep (sc s' : ScannerState) : Prop :=
   ∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧ ContentStep s_prep s' c ∧
     (c = '&' ∨ c = '!') ∧ s_prep.implicitValueLine = some s_prep.line ∧ s_prep.simpleKeyAllowed = true
 
-/-- `PropAheadFree` behind a property's step on an implicit value's line (item 846). -/
+/-- `PropAheadFree` behind a property's step on an implicit value's line (item 848). -/
 @[expose] def SideAheadValue (input : String) : Prop :=
   ∀ sc s', BaseStep input sc s' → s'.flowLevel = 0 → PropValueStep sc s' →
     PropAheadFree ⟨input.toList, 0⟩ s'
@@ -14776,7 +14776,7 @@ lemma preprocess_line_ge {sc s_prep : ScannerState} {c : Char}
     L4YAML.Proofs.PropsRunLineCoupling.saveSimpleKey_line, h2]
   exact h1
 
-/-- **`SideAheadValue` PAID** (item 846; `a: &x b: c`): the property saved its key on the implicit
+/-- **`SideAheadValue` PAID** (item 848; `a: &x b: c`): the property saved its key on the implicit
 value's line, the scalar behind it stands on that line and keeps the key or saves its own there, a `:`
 that confirms either stands on that line (`colon_key_line`), and the scanner refuses a second block `:`
 on an implicit value's line (`nestedMappingOnLine`). -/
