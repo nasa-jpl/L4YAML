@@ -3522,7 +3522,9 @@ lemma content_step_floor {P : SurfPos → List Event → Prop} {m : Nat} {sp_sta
       have h0 : SSeparateLines 0 sp_scan sp_prep' := by unfold SSeparate at h_sep; exact h_sep
       simpa using content_step_docStart hS h_doc_route h0 arm hcorr_ad hcorr' hpeek h_depth h_dispatch h_nic
         h_not_doc h_nd (h_top rfl) (h_tabs _ (.inl rfl)) h_lo
-  · have := h_next.eps_col0 h_corr hcorr_ad hpeek h_dispatch h_eq.symm
+  · have := h_next.eps_col0 h_corr hcorr_ad hpeek
+      (by rw [h_ad]; split <;> exact L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ s_prep _ h_preprocess)
+      h_dispatch h_eq.symm
     omega
   · exact Or.inr ⟨sp_mid, h_ssl, h_col, h_ur⟩
 
@@ -3679,7 +3681,9 @@ lemma props_step_props {P : SurfPos → List Event → Prop} {n : Nat}
             (TOpt.some _ _ _ (TSeq.mk sp_scan sp_prep' sp_a [] ev_n ⟨h_sep, rfl⟩ ht))) hnx
       · rw [hct] at h; exact absurd h (by decide)
     · rcases h_one with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [hca] at h <;> exact absurd h (by decide)
-  · have := h_next.eps_col0 h_corr hcorr_ad hpeek h_dispatch h_eq.symm
+  · have := h_next.eps_col0 h_corr hcorr_ad hpeek
+      (by rw [h_ad]; split <;> exact L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel _ s_prep _ h_preprocess)
+      h_dispatch h_eq.symm
     omega
   · exact .inr (.inr ⟨n, sp_scan, sp_prep', sp_mid, h_floor, h_corr, hcorr_prep, h_ssl, h_col, h_ur⟩)
 
