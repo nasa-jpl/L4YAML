@@ -49,14 +49,14 @@ lemma traceAll_of_sides
     (colonNoKey : SideAll SideColonNoKey)
     (colonRest : SideAll SideColonRest)
     (key : SideAll SideKey)
-    (keyStay : SideAll SideKeyStay) (ahead : SideAll SideAhead) (flowOpenProp : SideAll SideOpenProp) (flowOpenNode : SideAll SideOpenNode)
+    (keyStay : SideAll SideKeyStay) (aheadValue : SideAll SideAheadValue) (aheadRest : SideAll SideAheadRest) (flowOpenProp : SideAll SideOpenProp) (flowOpenNode : SideAll SideOpenNode)
     (flowOpenRest : SideAll SideOpenRest)
     (closeLine : SideAll SideCloseLine) (closeKeyValue : SideAll SideCloseKeyValue)
     (closeKeyRest : SideAll SideCloseKeyRest) (closeAhead : SideAll SideCloseAhead) : TraceAll :=
   fun input tokens h hq => scanTraceGap_of_sides
     ⟨directive input tokens h hq, contentNode input tokens h hq, contentRest input tokens h hq, indicatorNode input tokens h hq, indicatorRest input tokens h hq,
       colonNodeBreak input tokens h hq, colonKeySide input tokens h hq, colonExplicit input tokens h hq, colonLine input tokens h hq, colonNoKey input tokens h hq, colonRest input tokens h hq, key input tokens h hq, keyStay input tokens h hq,
-      ahead input tokens h hq, flowOpenProp input tokens h hq, flowOpenNode input tokens h hq, flowOpenRest input tokens h hq, closeLine input tokens h hq,
+      aheadValue input tokens h hq, aheadRest input tokens h hq, flowOpenProp input tokens h hq, flowOpenNode input tokens h hq, flowOpenRest input tokens h hq, closeLine input tokens h hq,
       closeKeyValue input tokens h hq, closeKeyRest input tokens h hq, closeAhead input tokens h hq⟩
 
 /-- `SideCloseLine` at every input (item 793): the base close lands one column right of its `]` / `}`. -/
@@ -101,6 +101,9 @@ lemma colonNoKey_all : SideAll SideColonNoKey := fun input _ _ _ => sideColonNoK
 /-- `SideKeyStay` at every input (item 831): a base step that is no content's and leaves the key flag down is a `%` step. -/
 lemma keyStay_all : SideAll SideKeyStay := fun input _ _ _ => sideKeyStay input
 
+/-- `SideAheadValue` at every input (item 848): no second block `:` behind a property's scalar on an implicit value's line. -/
+lemma aheadValue_all : SideAll SideAheadValue := fun input _ _ _ => sideAheadValue input
+
 /-- `(side, the declaration whose type is `SideAll` of the side's statement)`. -/
 def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("directive", ``directive_all),
   ("closeAhead", ``closeAhead_all), ("closeKeyValue", ``closeKeyValue_all), ("flowOpenProp", ``flowOpenProp_all),
@@ -108,10 +111,10 @@ def sidePayers : List (String × Name) := [("closeLine", ``closeLine_all), ("dir
   ("indicatorNode", ``indicatorNode_all), ("colonNodeBreak", ``colonNodeBreak_all),
   ("colonKeySide", ``colonKeySide_all), ("colonExplicit", ``colonExplicit_all),
   ("colonLine", ``colonLine_all), ("colonNoKey", ``colonNoKey_all),
-  ("keyStay", ``keyStay_all)]
+  ("keyStay", ``keyStay_all), ("aheadValue", ``aheadValue_all)]
 
 def expectedSides : String :=
-  "sides=21 paid=14 open=7 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,ahead,flowOpenProp,flowOpenNode,flowOpenRest,closeLine,closeKeyValue,closeKeyRest,closeAhead]"
+  "sides=22 paid=15 open=7 [directive,contentNode,contentRest,indicatorNode,indicatorRest,colonNodeBreak,colonKeySide,colonExplicit,colonLine,colonNoKey,colonRest,key,keyStay,aheadValue,aheadRest,flowOpenProp,flowOpenNode,flowOpenRest,closeLine,closeKeyValue,closeKeyRest,closeAhead]"
 
 run_cmd do
   let env ← getEnv

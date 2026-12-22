@@ -38881,7 +38881,7 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     fun sc s' p B h0' hp hg hin _ h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
     fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
-    fun sc s' B h0' => (blk B h0').2, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1,
+    fun sc s' B h0' _ => sideAheadValue input sc s' B h0' ‹_›, fun sc s' B h0' _ => (blk B h0').2, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1,
     fun sc s' C => ?_,
     fun sc s' C hk => (cls C true (flag_of_keyOpen h hk.path)).2.1 rfl,
     fun sc s' C hk => (cls C true (flag_of_keyOpen h hk.path)).2.1 rfl, fun sc s' C => ?_⟩
@@ -39736,6 +39736,30 @@ def closeKeys (r : String) : (Nat × Nat) × (Nat × Nat) := Id.run do
       s := t
     | _ => fuel := 0
   return out
+/-- Item 848: the property steps of `PropValueStep` (on an implicit value's line, the key allowed at
+the landing) and, of them, those whose next state breaks `P287.aheadB`. -/
+def aheadValueSteps (r : String) : Nat × Nat := Id.run do
+  let mut s := scanSeed r
+  let mut out : Nat × Nat := (0, 0)
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      match scanNextToken_preprocess s with
+      | .ok (some (p, c)) =>
+        if s.flowLevel == 0 && t.flowLevel == 0 && (c == '&' || c == '!') && P287.contentArmB s c &&
+            p.implicitValueLine == some p.line && p.simpleKeyAllowed then
+          out := (out.1 + 1, out.2 + (if P287.aheadB t then 0 else 1))
+      | _ => pure ()
+      s := t
+    | _ => fuel := 0
+  return out
+def aheadValueTally (al : List Char) (acc : Bool) : Nat × Nat :=
+  ((List.range 7).flatMap (P739.gen al)).foldl (fun a r =>
+    if (scan r).toOption.isSome == acc then
+      let c := aheadValueSteps r
+      (a.1 + c.1, a.2 + c.2) else a) (0, 0)
 def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :=
   ((List.range 6).flatMap (P739.gen al)).foldl (fun a r =>
     if (scan r).toOption.isSome == acc then
@@ -39786,6 +39810,13 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
 -- itself; the walk meets no stop before it
 #guard [": &a a:", "-\n&a a:", "a: &x b: c", "--- &x a: b"].all fun r =>
   !(scan r).toOption.isSome && (stopsAll r).isEmpty
+-- item 848: `SideAheadValue`'s step (a property on an implicit value's line, its key saved there),
+-- instantiated before the proof: (steps on the side, those whose next state breaks `aheadB`), accepted
+-- then refused; inhabited by accepted inputs (`a: &x b`), no step breaks it
+#guard [true, false].map (aheadValueTally ['a', ':', ' ', '\n', '!', '&', '[']) == [(1078, 0), (176, 0)]
+#guard [true, false].map (aheadValueTally ['a', ':', ' ', '\n', '&', '-', '?']) == [(750, 0), (30, 0)]
+#guard aheadValueSteps "a: &x b" == (1, 0) && aheadValueSteps "a: &x b: c" == (1, 0) &&
+  aheadValueSteps "&x a: b" == (0, 0)
 -- still stopping: the run of two with no scalar (`&a !t :`)
 #guard P737.parses "&a !t :" && stopsAll "&a !t :" == ["content: the key's side"]
 -- item 775: the two opens walk through; the scanner refuses them at the end of input

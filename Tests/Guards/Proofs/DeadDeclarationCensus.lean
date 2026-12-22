@@ -502,8 +502,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-21 (item 839): `keyProps_of_props`, `propLanding_sides`, `propKey_of_propKey`, `PropRunOwed` (StreamBridge);
 -- `PropStepClear` a def no more, an inductive with two constructors: population +6 (thm +3, def +1 −1, the
 -- inductive and its constructors +3), unreached +6, A-campaign +6.
+-- 2026-12-21 (item 848): `PropValueStep`, `SideAheadValue`, `preprocess_line_ge`, `sideAheadValue` (StreamBridge)
+-- and its payer; `SideAhead` renamed `SideAheadRest`: population +5 (thm +3, def +2), unreached +5, A-campaign +5.
 def expectedDeadCensus : String :=
-  "population=16167 thm=11851 def=2873 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7777 thm=5699 A-campaign=2613 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
+  "population=16172 thm=11854 def=2875 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7782 thm=5702 A-campaign=2618 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
