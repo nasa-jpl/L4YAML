@@ -16056,7 +16056,7 @@ def testFlowReceive (state : IO.Ref TestCollector) : IO Unit := do
   let t := P105.tally P105.allRows
   -- P1 HELD (10/10 arms); pinned exactly — the arm table is the roster PR 2b-ii/iii re-walk
   checkM state s!"P105(i) {t.rows} rows, {t.scanned} scanned, {t.steps} receive steps; arms {t.arm}"
-    (t.rows == 693 && t.scanned == 539 && t.steps == 559 &&
+    (t.rows == 693 && t.scanned == 538 && t.steps == 559 &&
       t.arm.mergeSort (fun a b => a.1 ≤ b.1) ==
         [("receiveColonPropsQuestion", 2), ("receiveColonPropsSep", 4), ("receiveColonQuestion", 4),
          ("receiveColonSep", 8), ("receiveNode", 363), ("receiveNodeColon", 100), ("receivePropsContent", 38),
@@ -16289,7 +16289,7 @@ def testFlowStep (state : IO.Ref TestCollector) : IO Unit := do
   setCategory state "Priority 106: S3 slice (3) PR 2b-ii(α) — accum_step_flow_trace's indicator arms, before proof"
   let t := P106.tally P106.allRows
   checkM state s!"P106(i) {t.rows} rows, {t.scanned} scanned, {t.steps} indicator steps; arms {t.arm}; silent bad {t.silentBad.length}"
-    (t.silentBad.isEmpty && t.rows == 701 && t.scanned == 546 && t.steps == 585 &&
+    (t.silentBad.isEmpty && t.rows == 701 && t.scanned == 545 && t.steps == 585 &&
       t.arm.mergeSort (fun a b => a.1 ≤ b.1) ==
         [("baseOpen/map", 78), ("baseOpen/seq", 121), ("close/map", 92), ("close/seq", 147), ("comma", 107),
          ("nestOpen/map", 14), ("nestOpen/seq", 26)]) s!"{t.silentBad.take 5} | {t.arm}"
@@ -16705,7 +16705,7 @@ def testFlowArm (state : IO.Ref TestCollector) : IO Unit := do
   let t := P107.tally P106.allRows
   -- P1: the arms off the projection are P106's token-based arms, closes split base/nested as the opens
   checkM state s!"P107(i) {t.rows} rows, {t.scanned} scanned, {t.steps} indicator steps off the projection; arms {t.arm}; multi {t.multiBad.length}"
-    (t.rows == 701 && t.scanned == 546 && t.steps == 585 && t.multiBad.isEmpty &&
+    (t.rows == 701 && t.scanned == 545 && t.steps == 585 && t.multiBad.isEmpty &&
       t.arm.mergeSort (fun a b => a.1 ≤ b.1) ==
         [("baseOpen/map", 78), ("baseOpen/seq", 121), ("closeBase/map", 78), ("closeBase/seq", 121),
          ("closeNested/map", 14), ("closeNested/seq", 26), ("comma", 107), ("nestOpen/map", 14), ("nestOpen/seq", 26)])
@@ -16737,8 +16737,8 @@ def testFlowArm (state : IO.Ref TestCollector) : IO Unit := do
   -- (ix)/(x) review, round 2 — the helper lemmas on their boundaries (P11/P12 recorded in item 469 first)
   let st := P107.syncTally P106.allRows
   checkM state s!"P107(ix) trailingPropertyRun_eq_nil_of_sync over every scanner state: {st.states} states, {st.synced} synced, run lengths {st.run}; synced-with-run {st.bad.length} bad, run-empty-unsynced {st.converse.length}"
-    (st.states == 2827 && st.synced == 2625 && st.bad.isEmpty && st.converse.isEmpty &&
-      st.run.mergeSort (fun a b => a.1 ≤ b.1) == [("0", 2625), ("1", 187), ("2", 15)])
+    (st.states == 2824 && st.synced == 2623 && st.bad.isEmpty && st.converse.isEmpty &&
+      st.run.mergeSort (fun a b => a.1 ≤ b.1) == [("0", 2623), ("1", 186), ("2", 15)])
     s!"{st.states} {st.synced} {st.run} | {st.bad.take 5} | {st.converse.take 5}"
   let (rows, bad, headless) := P107.dropWhileGrid
   checkM state s!"P107(x) head?_dropWhile_not on {rows} (list, predicate) rows (length ≤ 4 over 3 symbols × 4 predicates): {bad} bad, {headless} headless (= every element satisfies)"
@@ -16833,11 +16833,11 @@ def testPropsRunT (state : IO.Ref TestCollector) : IO Unit := do
   let t := P108.tally P106.allRows
   -- P1: the runs and their shapes (both separated orders present)
   checkM state s!"P108(i) held property runs at every scanner step: {t.runs} ({t.tokenless} at tokenless steps), shapes {t.shape}"
-    (t.runs == 178 && t.tokenless == 0 && t.shape.mergeSort (fun a b => a.1 ≤ b.1) ==
-      [("anchor", 78), ("anchor,tag", 8), ("tag", 85), ("tag,anchor", 7)]) s!"{t.runs} {t.shape}"
+    (t.runs == 177 && t.tokenless == 0 && t.shape.mergeSort (fun a b => a.1 ≤ b.1) ==
+      [("anchor", 77), ("anchor,tag", 8), ("tag", 85), ("tag,anchor", 7)]) s!"{t.runs} {t.shape}"
   -- P2: the lift's events head the standalone run's trace under both twins
   checkM state s!"P108(ii) the lift's events (anchorEvents/tagEvents of each half in order) head the standalone run's trace: {t.scanBad.length} bad under scanFiltered, {t.refBad.length} under refLex; remainders {t.rest}"
-    (t.scanBad.isEmpty && t.refBad.isEmpty && t.rest == [("[]", 178)]) s!"{t.scanBad.take 5} | {t.refBad.take 5} | {t.rest}"
+    (t.scanBad.isEmpty && t.refBad.isEmpty && t.rest == [("[]", 177)]) s!"{t.scanBad.take 5} | {t.refBad.take 5} | {t.rest}"
 end P108Test
 
 /-! Priority 109 (item 474, S3 slice (3), item 472's NEXT): the held nested open `[&a [b]]` — the
@@ -16968,7 +16968,7 @@ def testHeldNestOpen (state : IO.Ref TestCollector) : IO Unit := do
   let t := P109.tally P109.allRows
   -- P1: the own rows; `&a[` glued is what `propertyFollowerOk` refuses (the S proof's `eps_refuted_of_next`)
   checkM state s!"P109(i) {t.rows} rows, {t.scanned} scanned (pinned: a baseline row vanishing is a failure); own rows refused by the scanner: {t.refusedOwn}; baseline rows refused or unstepped: {t.refusedBase.length}"
-    (t.rows == 713 && t.scanned == 557 && t.refusedOwn == ["[&a[b]]"] && t.refusedBase.length == 155)
+    (t.rows == 713 && t.scanned == 556 && t.refusedOwn == ["[&a[b]]"] && t.refusedBase.length == 156)
     s!"{t.rows} {t.scanned} {t.refusedOwn} {t.refusedBase.take 5}"
   -- P2: both nest kinds hold a run, all four run shapes present
   checkM state s!"P109(ii) held nested opens by kind {t.heldOpen}, run shapes {t.shape}"
@@ -17093,7 +17093,7 @@ def testPlainContinuationRead (state : IO.Ref TestCollector) : IO Unit := do
   let t := tally allRows
   checkM state
     s!"P110(i) {t.rows} rows, {t.scanned} scanned; own rows refused: {t.refusedOwn}; baseline rows refused or unstepped: {t.refusedBase.length}"
-    (t.rows == 729 && t.scanned == 571 && t.refusedOwn == ["k: a # c\n b", "&x a\nb: c"] && t.refusedBase.length == 156)
+    (t.rows == 729 && t.scanned == 570 && t.refusedOwn == ["k: a # c\n b", "&x a\nb: c"] && t.refusedBase.length == 157)
     s!"{t.rows} {t.scanned} {t.refusedOwn} {t.refusedBase.length}"
   checkM state
     s!"P110(ii) depth-0 plain steps {t.plains}: folded {t.folded} (rows {t.foldRows.length}), under a held run {t.held}, at column 0 {t.col0}; tokens pushed per step {t.pushes} as {t.pushKinds}; non-silent steps {t.evBad.length}"
@@ -17204,8 +17204,8 @@ def testContentArmRead (state : IO.Ref TestCollector) : IO Unit := do
   let get (h : List (String × Nat)) (k : String) : Nat := (h.lookup k).getD 0
   checkM state
     s!"P111(i) {t.rows} rows, {t.scanned} scanned, {t.steps} steps, {t.content} content steps; depth 0 {t.arms0}; in flow {t.armsIn}"
-    (t.rows == 729 && t.scanned == 571 && t.steps == 2421 && t.content == 1084 &&
-      t.arms0 == [("plain", 402), ("anchor", 50), ("tag", 93), ("dq", 30), ("sq", 21), ("lit", 13), ("fold", 4), ("alias", 9)] &&
+    (t.rows == 729 && t.scanned == 570 && t.steps == 2419 && t.content == 1082 &&
+      t.arms0 == [("plain", 402), ("anchor", 49), ("tag", 93), ("dq", 30), ("sq", 21), ("lit", 13), ("fold", 4), ("alias", 8)] &&
       t.armsIn == [("plain", 344), ("anchor", 53), ("alias", 12), ("tag", 24), ("sq", 12), ("dq", 17)])
     s!"{t.rows} {t.scanned} {t.steps} {t.content} {t.arms0} {t.armsIn}"
   checkM state
@@ -17219,10 +17219,9 @@ def testContentArmRead (state : IO.Ref TestCollector) : IO Unit := do
     s!"P111(iii) events by arm: evBad = {t.evBad.length}; empty-handle tags = {t.emptyHandleTags}"
     (t.evBad.isEmpty && t.emptyHandleTags == 5) s!"{t.evBad.take 4} {t.emptyHandleTags}"
   checkM state
-    s!"P111(iv) after a held property run: {t.heldNext}; alias after a held run (REFUTED the §6.9 [104] expectation — the scanner's guard is line-local in block context): {t.heldAlias}"
-    (t.heldNext == [("plain", 122), ("tag", 9), ("anchor", 8), ("dq", 2), ("sq", 2), ("lit", 3), ("fold", 1), ("alias", 1)] &&
-      t.heldAlias.length == 1 &&
-      t.heldAlias.any (·.startsWith "\"&a\\n*a\""))
+    s!"P111(iv) after a held property run: {t.heldNext}; alias after a held run (none since item 854 — the scanner refuses it across a break too): {t.heldAlias}"
+    (t.heldNext == [("plain", 122), ("tag", 9), ("anchor", 8), ("dq", 2), ("sq", 2), ("lit", 3), ("fold", 1)] &&
+      t.heldAlias.isEmpty)
     s!"{t.heldNext} {t.heldAlias}"
 
 end P111Test
@@ -17367,8 +17366,8 @@ def testContentArmShadow (state : IO.Ref TestCollector) : IO Unit := do
   let t := tally P112.allRows
   checkM state
     s!"P112(i) {t.content} content steps; arms off c = {t.arms}; not the content dispatch = {t.notContentDispatch.length}; c's arm ≠ pushed kind = {t.armKind.length}"
-    (t.content == 1124 && t.notContentDispatch.isEmpty && t.armKind.isEmpty &&
-      t.arms == [("plain", 415), ("anchor", 103), ("tag", 117), ("plainIn", 371), ("alias", 21), ("dq", 47), ("sq", 33), ("blockScalar", 17)])
+    (t.content == 1122 && t.notContentDispatch.isEmpty && t.armKind.isEmpty &&
+      t.arms == [("plain", 415), ("anchor", 102), ("tag", 117), ("plainIn", 371), ("alias", 20), ("dq", 47), ("sq", 33), ("blockScalar", 17)])
     s!"{t.arms} {t.notContentDispatch.take 3} {t.armKind.take 3}"
   let refused := own.filter fun r => match scanFiltered r with | .error _ => true | .ok _ => false
   checkM state
@@ -17478,7 +17477,7 @@ def testContentTwinRead (state : IO.Ref TestCollector) : IO Unit := do
   let t := tally P113.allRows
   checkM state
     s!"P113(i) {t.rows} rows, {t.scanned} scanned, {t.content} content steps, {t.inFlow} in flow; own rows refused, each by the check named (the node-property guard's in-flow half ×2, the adjacency check ×1): {t.refusedOwn}"
-    (t.rows == 778 && t.scanned == 615 && t.content == 1182 && t.inFlow == 523 &&
+    (t.rows == 778 && t.scanned == 614 && t.content == 1180 && t.inFlow == 523 &&
       t.refusedOwn == [("[&b x, &a *b]", "L4YAML.ScanError.invalidNodeProperties '*' 0 10"),
                        ("[&b x, &a\n*b]", "L4YAML.ScanError.invalidNodeProperties '*' 1 0"),
                        ("[\"a\" b]", "L4YAML.ScanError.invalidFlowEntry 0 5")])
@@ -17491,9 +17490,9 @@ def testContentTwinRead (state : IO.Ref TestCollector) : IO Unit := do
     s!"{t.tailIn} {t.gapIn} {t.heldIn} {t.aliasAfterRunIn}"
   checkM state
     s!"P113(iii) depth 0: line start {t.lineStart0} / mid-line {t.midLine0}; gap {t.gap0}; under a held run {t.held0}; before a block-scalar header {t.blockPrev}"
-    (t.lineStart0 == 292 && t.midLine0 == 367 && t.lineStart0 + t.midLine0 + t.inFlow == t.content &&
-      t.gap0 == [("ε", 210), ("blanks", 336), ("lines", 101), ("comment", 12)] &&
-      t.held0 == [("plain", 91), ("tag", 5), ("anchor", 5), ("dq", 2), ("sq", 2), ("blockScalar", 5), ("alias", 1)] &&
+    (t.lineStart0 == 290 && t.midLine0 == 367 && t.lineStart0 + t.midLine0 + t.inFlow == t.content &&
+      t.gap0 == [("ε", 209), ("blanks", 336), ("lines", 100), ("comment", 12)] &&
+      t.held0 == [("plain", 91), ("tag", 5), ("anchor", 5), ("dq", 2), ("sq", 2), ("blockScalar", 5)] &&
       t.blockPrev == [("other", 9), ("tag", 3), ("value", 4), ("bEntry", 2), ("anchor", 2), ("key", 1)])
     s!"{t.lineStart0} {t.midLine0} {t.gap0} {t.held0} {t.blockPrev}"
 
@@ -17611,24 +17610,22 @@ def testContentTwinShadow (state : IO.Ref TestCollector) : IO Unit := do
   let t := tally P113.allRows
   checkM state
     s!"P114(i) {t.content} content steps: one token pushed at {t.pushedOne}; goOut form from [] at {t.goOutEmpty}, from a pending handle at {t.goOutPending}; the tokenEvents equation at {t.tokenEventsEq}; block scalars in flow {t.blockInFlow}"
-    (t.content == 1182 && t.pushedOne == t.content && t.goOutEmpty == t.content &&
+    (t.content == 1180 && t.pushedOne == t.content && t.goOutEmpty == t.content &&
       t.goOutPending == t.content && t.tokenEventsEq == t.content && t.blockInFlow == 0)
     s!"{t.content} {t.pushedOne} {t.goOutEmpty} {t.goOutPending} {t.tokenEventsEq} {t.blockInFlow}"
   checkM state
     s!"P114(ii) tail after the step, by arm: {t.tailAfter}; kj ≠ quoted: {t.kjMismatch}"
     (t.kjMismatch.isEmpty &&
-      t.tailAfter == [("plain/value", 429), ("anchor/kept", 116), ("tag/kept", 121), ("plainIn/value", 391),
-                      ("alias/value", 24), ("dq/value", 47), ("sq/value", 33), ("blockScalar/value", 21)])
+      t.tailAfter == [("plain/value", 429), ("anchor/kept", 115), ("tag/kept", 121), ("plainIn/value", 391), ("alias/value", 23), ("dq/value", 47), ("sq/value", 33), ("blockScalar/value", 21)])
     s!"{t.tailAfter} {t.kjMismatch}"
   checkM state
     s!"P114(iii) the first-char lift, arm → pushed kind: {t.liftOk}; mismatches {t.liftMismatch}"
     (t.liftMismatch.isEmpty &&
-      t.liftOk == [("plain→plain", 429), ("anchor→anchor", 116), ("tag→tag", 121), ("plainIn→plain", 391),
-                   ("alias→alias", 24), ("dq→dq", 47), ("sq→sq", 33), ("blockScalar→lit", 16), ("blockScalar→fold", 5)])
+      t.liftOk == [("plain→plain", 429), ("anchor→anchor", 115), ("tag→tag", 121), ("plainIn→plain", 391), ("alias→alias", 23), ("dq→dq", 47), ("sq→sq", 33), ("blockScalar→lit", 16), ("blockScalar→fold", 5)])
     s!"{t.liftOk} {t.liftMismatch}"
   checkM state
     s!"P114(iv) `_in`'s scanner-side hypotheses at every in-flow step: {t.inHyps} (failing: {t.inHypsFail}); `_out`'s depth-0 steps: {t.outDepth0}"
-    (t.inHypsFail.isEmpty && t.inHyps == 523 && t.outDepth0 == 659 && t.inHyps + t.outDepth0 == t.content)
+    (t.inHypsFail.isEmpty && t.inHyps == 523 && t.outDepth0 == 657 && t.inHyps + t.outDepth0 == t.content)
     s!"{t.inHyps} {t.inHypsFail} {t.outDepth0}"
 
 end P114Test
@@ -18850,13 +18847,13 @@ def testLeafBridge (state : IO.Ref TestCollector) : IO Unit := do
     (tag.ok == tag.runs && tag.refused == 0) s!"{repr (tag.bad.take 6)}"
   -- (vii) the content dispatcher's arms (the consumers `ScannerShape.dispatchContent_*_trace`): every accepted run satisfies
   checkM state s!"P100(vii) dispatchContent direct: {disp.runs} runs, {disp.ok} accepted with the conclusion, {disp.refused} refused by the arm's guards, {disp.bad.length} bad"
-    (disp.bad.isEmpty && disp.ok + disp.refused == disp.runs && disp.runs == 182) s!"{repr (disp.bad.take 6)}"
+    (disp.bad.isEmpty && disp.ok + disp.refused == disp.runs && disp.runs == 180) s!"{repr (disp.bad.take 6)}"
   -- the reading pinned exactly: per kind, and the refused set
   let okA := P100.kindOf disp.okByKind "anchor"; let rA := P100.kindOf disp.refusedByKind "anchor"
   let okL := P100.kindOf disp.okByKind "alias"; let rL := P100.kindOf disp.refusedByKind "alias"
   let okT := disp.ok - okA - okL; let rT := disp.refused - rA - rL
   checkM state s!"P100(vii) by kind — anchor {okA}/{rA}, alias {okL}/{rL}, tag {okT}/{rT} (accepted/refused)"
-    (okA == 63 && rA == 0 && okL == 9 && rL == 11 && okT == 99 && rT == 0) ""
+    (okA == 62 && rA == 0 && okL == 8 && rL == 11 && okT == 99 && rT == 0) ""
   checkM state s!"P100(vii) the {disp.refused} refusals are exactly the pinned flow-context alias sites, all trailingContent"
     (disp.refusedAt.length == P100.dispRefusedSites.length && P100.dispRefusedSites.all (disp.refusedAt.contains ·)
       && disp.refusedAt.all (P100.dispRefusedSites.contains ·) && disp.badRefusal.isEmpty)
@@ -19927,12 +19924,12 @@ def testContentProducerLineStart (state : IO.Ref TestCollector) : IO Unit := do
     (t.afterFlowClose == 2)
   check state "P138 no handle survives a noPending content step" (t.handlesEmpty == t.steps)
   check state "P138 the step appends to the closed trace" (t.prefixOk == t.steps)
-  check state "P138 215 line-start content steps (P1's 217 = 215 + the 2 resumes)" (t.steps == 215)
-  check state "P138 arms: plain 97 / anchor 34 / tag 47 / quoted 33 / block 4, no alias (P2 refuted)"
-    (t.arms.lookup "plain" == some 97 && t.arms.lookup "anchor" == some 34 && t.arms.lookup "tag" == some 47 &&
+  check state "P138 214 line-start content steps (P1's 216 = 214 + the 2 resumes)" (t.steps == 214)
+  check state "P138 arms: plain 97 / anchor 33 / tag 47 / quoted 33 / block 4, no alias (P2 refuted)"
+    (t.arms.lookup "plain" == some 97 && t.arms.lookup "anchor" == some 33 && t.arms.lookup "tag" == some 47 &&
      t.arms.lookup "quoted" == some 33 && t.arms.lookup "blockScalar" == some 4 && t.arms.lookup "alias" == none)
-  check state "P138 the closed trace is empty at every line-start step (P3 refuted: 215 / 215)"
-    (t.evcEmpty == 215 && t.evcNonEmpty == 0)
+  check state "P138 the closed trace is empty at every line-start step (P3 refuted: 214 / 214)"
+    (t.evcEmpty == 214 && t.evcNonEmpty == 0)
 end P138Test
 
 namespace P139
@@ -20194,9 +20191,9 @@ namespace P139Test
 def testContentProducerParks (state : IO.Ref TestCollector) : IO Unit := do
   let t := P139.tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
   IO.println s!"P139 {repr t}"
-  check state "P139 449 depth-0 content steps off a park (P137's 666 less the 217 `noPending`)" (t.steps == 449)
-  check state "P139 the source parks: map value 133 / props 112 / `---` 81 / `-` 77 / `?` 19 / `...` 18 / content 9"
-    (t.parks.lookup "pendingMapValue" == some 133 && t.parks.lookup "pendingProps" == some 112 &&
+  check state "P139 448 depth-0 content steps off a park (P137's 664 less the 216 `noPending`)" (t.steps == 448)
+  check state "P139 the source parks: map value 133 / props 111 / `---` 81 / `-` 77 / `?` 19 / `...` 18 / content 9"
+    (t.parks.lookup "pendingMapValue" == some 133 && t.parks.lookup "pendingProps" == some 111 &&
      t.parks.lookup "pendingDocStart" == some 81 && t.parks.lookup "pendingBlock" == some 77 &&
      t.parks.lookup "pendingKey" == some 19 && t.parks.lookup "pendingDocEnd" == some 18 &&
      t.parks.lookup "pendingContent" == some 9)
@@ -20204,10 +20201,10 @@ def testContentProducerParks (state : IO.Ref TestCollector) : IO Unit := do
     (t.docEndCrossed == 18 && t.docEndShaped == 18)
   check state "P139 content behind `---`: 36 on the marker's line, 45 across a break (P3 refuted), the open events `beginDocument :: declareTag*` at 81 / 81"
     (t.docStartLine == 36 && t.docStartCrossed == 45 && t.docStartShaped == 81)
-  check state "P139 behind a property run: 93 on the run's line, 19 across a break; 101 values, 10 `&` / `!`, 1 alias and that one across a break"
-    (t.propsLine == 93 && t.propsCrossed == 19 && t.propsValue == 101 && t.propsExtend == 10 &&
-     t.propsAlias == 1 && t.propsAliasLine == 0)
-  check state "P139 89 of the 112 runs stand at the root (P4 refuted: said ≈ 60)" (t.propsRoot == 89)
+  check state "P139 behind a property run: 93 on the run's line, 18 across a break; 101 values, 10 `&` / `!`, no alias (the one across a break no longer scans, item 854)"
+    (t.propsLine == 93 && t.propsCrossed == 18 && t.propsValue == 101 && t.propsExtend == 10 &&
+     t.propsAlias == 0 && t.propsAliasLine == 0)
+  check state "P139 88 of the 111 runs stand at the root (P4 refuted: said ≈ 60)" (t.propsRoot == 88)
   check state "P139 a value behind a run is silent (101 / 101)" (t.propsValueSilent == t.propsValue)
   check state "P139 at the root on the run's line the parser reads ONE scalar carrying the property (58), or refuses an undeclared handle (13)"
     (t.propsRootLineValue == 71 && t.propsDecorated == 58 && t.propsParserRefused == 13 && t.propsBad.isEmpty)
@@ -22183,12 +22180,12 @@ def testFramesProducer (state : IO.Ref TestCollector) : IO Unit := do
   let gp := P148.gapTally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
   IO.println s!"P148 gap {repr gp}"
   let cnt (k : String) : Nat := ((gp.find? (·.1 == k)).map (·.2)).getD 0
-  check state "P148 gap: 2683 corpus steps — block 1260, flowOpen 246, flowStep 931, flowClose 246"
-    ((gp.map (·.2)).foldl (· + ·) 0 == 2683 && cnt "flowOpen" == 246 && cnt "flowStep" == 931
+  check state "P148 gap: 2681 corpus steps — block 1258, flowOpen 246, flowStep 931, flowClose 246"
+    ((gp.map (·.2)).foldl (· + ·) 0 == 2681 && cnt "flowOpen" == 246 && cnt "flowStep" == 931
       && cnt "flowClose" == 246)
-  check state "P148 gap: block steps by character — '-' 237, ':' 172, '?' 29, '%' 64, '.' 101, '!' 96, '&' 54, '*' 9, other 426"
+  check state "P148 gap: block steps by character — '-' 237, ':' 172, '?' 29, '%' 64, '.' 101, '!' 96, '&' 53, '*' 8, other 426"
     (cnt "block '-'" == 237 && cnt "block ':'" == 172 && cnt "block '?'" == 29 && cnt "block '%'" == 64
-      && cnt "block '.'" == 101 && cnt "block '!'" == 96 && cnt "block '&'" == 54 && cnt "block '*'" == 9
+      && cnt "block '.'" == 101 && cnt "block '!'" == 96 && cnt "block '&'" == 53 && cnt "block '*'" == 8
       && cnt "block other" == 426)
   -- Prediction (committed before the run): one `streamStart`, depth 0, offset 0 / 0 / 3 (the BOM's bytes).
   let sd := ["", "a", "\uFEFFa"].map P148.seedReading
@@ -22197,13 +22194,13 @@ def testFramesProducer (state : IO.Ref TestCollector) : IO Unit := do
     (sd == [(["SS"], 0, 0), (["SS"], 0, 0), (["SS"], 3, 0)])
   let z := P148.tally P147.shallowCandidates
   IO.println s!"P148 shallow {repr z}"
-  check state "P148 corpus: 1260 steps; sentinel at the bottom, columns increasing, the preprocess leaves a PREFIX and the dispatch leaves the stack, pushes one level or pops, at every one"
-    (t.steps == 1260 && t.noSentinel.isEmpty && t.notPrefix.isEmpty && t.dispatchOther.isEmpty
+  check state "P148 corpus: 1258 steps; sentinel at the bottom, columns increasing, the preprocess leaves a PREFIX and the dispatch leaves the stack, pushes one level or pops, at every one"
+    (t.steps == 1258 && t.noSentinel.isEmpty && t.notPrefix.isEmpty && t.dispatchOther.isEmpty
       && t.notIncreasing.isEmpty && t.noPrep == 0)
-  check state "P148 corpus: the preprocess pops one level at 12 steps and none at 1248"
-    (t.prePops == [("0", 1248), ("1", 12)])
-  check state "P148 corpus: the dispatch — same 986, a mapping level 163, a sequence level 92, one pop 19, the pops at document markers only"
-    (t.dispatch == [("same", 986), ("pushMap", 163), ("pushSeq", 92), ("pop1", 19)]
+  check state "P148 corpus: the preprocess pops one level at 12 steps and none at 1246"
+    (t.prePops == [("0", 1246), ("1", 12)])
+  check state "P148 corpus: the dispatch — same 984, a mapping level 163, a sequence level 92, one pop 19, the pops at document markers only"
+    (t.dispatch == [("same", 984), ("pushMap", 163), ("pushSeq", 92), ("pop1", 19)]
       && t.popAt == [("'.'/col0", 16), ("'-'/col0", 3)])
   check state "P148 shallower rows: one two-level pop, still a prefix; no dispatch pop"
     (z.steps == 35 && z.prePops == [("0", 30), ("1", 4), ("2", 1)] && z.notPrefix.isEmpty
@@ -24428,16 +24425,16 @@ def testConverseSkeleton (state : IO.Ref TestCollector) : IO Unit := do
   let duplicateTag := "%TAG !! tag:x\n%TAG !! tag:y\n--- a"
   check state "P163 corpus retains the exact parser, grammar and state verdicts after duplicate TAG rejection"
     -- item 680: the state check refuses the duplicate too (the last two cells read 2, 0)
-    (t == (166, [598, 0, 0, 0, 0, 26, 1, 1]) &&
+    (t == (167, [598, 0, 0, 0, 0, 26, 0, 1]) &&
       P163.verdict duplicateTag == some (false, false, false))
-  check state "P163 the placeholder filter moves no token event on any of the 626 scanned rows"
-    (P163.filterAgrees rows == (626, 626))
-  check state "P163 the token grammar refuses the duplicate TAG and the property-prefixed alias"
-    (P163.shapeFalse rows == [duplicateTag, "&a\n*a"])
+  check state "P163 the placeholder filter moves no token event on any of the 625 scanned rows"
+    (P163.filterAgrees rows == (625, 625))
+  check state "P163 the token grammar refuses the duplicate TAG (the property-prefixed alias no longer scans, item 854)"
+    (P163.shapeFalse rows == [duplicateTag])
   let sd := P163.filterAgreesSeeded ["!h!", "!g!"] rows
   IO.println s!"P163 filter seeded {repr sd}"
   check state "P163 from a seed of two pending handles the filter moves neither the events nor the handles on any scanned row"
-    (sd.1 == 626 && sd.2.1 == 626)
+    (sd.1 == 625 && sd.2.1 == 625)
   check state "P163 the seeded reading is not vacuous: some row ends with a handle still pending"
     (sd.2.2 > 0)
   let ne := ["-", "?", ":"].map fun s => (P163.verdict s, (parseYaml s).toOption.isSome)
@@ -24586,20 +24583,20 @@ one document (event list refused since the checker refuses a second `declareTag`
 other cell; two `%TAG` of distinct handles never land there. -/
 def g1 : Bool :=
   let (n, refused, cells, cls, others) := wordTally allWords
-  n == 41370 && refused == 34758 && cells == [6577, 0, 0, 0, 0, 0, 9, 26] &&
-    count cls "propAlias" == 9 && count cls "dupTag" == 26 && cls.length == 2 && others.isEmpty
+  n == 41370 && refused == 34767 && cells == [6577, 0, 0, 0, 0, 0, 0, 26] &&
+    count cls "propAlias" == 0 && count cls "dupTag" == 26 && cls.length == 1 && others.isEmpty
 
 /-- G2: the corpus's 165 refusals fall under 29 scanner errors; the reference lexer refuses 18 of them. -/
 def g2 : Bool :=
   let (kinds, ref) := refusals (P113.allRows ++ P118.extraRows ++ P135.extraRows)
-  kinds.length == 29 && (kinds.map (·.2)).sum == 166 && ref == 18 &&
+  kinds.length == 29 && (kinds.map (·.2)).sum == 167 && ref == 18 &&
     count kinds "L4YAML.ScanError.undefinedAlias" == 20
 
 /-- G3: the words' 34,758 refusals fall under 17 scanner errors (item 826: the two `misindentedExplicitValue`
 words scan and parse), 4,945 of them an undefined alias. -/
 def g3 : Bool :=
   let (kinds, ref) := refusals allWords
-  kinds.length == 17 && (kinds.map (·.2)).sum == 34758 && ref == 14012 &&
+  kinds.length == 17 && (kinds.map (·.2)).sum == 34767 && ref == 14012 &&
     count kinds "L4YAML.ScanError.undefinedAlias" == 4945
 
 /-- G4: the `%TAG` class by handle and document: (input, parses and has shape, class); the state
@@ -25151,7 +25148,7 @@ def directRows : List String := P113.allRows ++ P118.extraRows ++ P135.extraRows
 /-- info: { noPeek := [], refute := [], stuck := [] } -/
 #guard_msgs in
 #eval directCases directRows
-def g7 : Bool := direct == (2830, 2830, 1322, 1322, 260, 0) &&
+def g7 : Bool := direct == (2830, 2830, 1321, 1321, 260, 0) &&
   directFixtures.map (fun s => directTally [s]) ==
     [(3, 3, 1, 1, 0, 0), (1, 1, 1, 1, 0, 0), (1, 1, 1, 1, 1, 0), (0, 0, 0, 0, 1, 0), (0, 0, 0, 0, 1, 0),
      (1, 1, 1, 1, 0, 0), (2, 2, 1, 1, 0, 0), (2, 2, 1, 1, 0, 0), (2, 2, 2, 2, 0, 0), (1, 1, 1, 1, 0, 0)]
@@ -25597,7 +25594,7 @@ def g1 : Bool :=
 /-- G2: the two priced inputs, parser side: both refused; `&a⏎*a` scans with a well-formed event
 list, `*a` does not scan. -/
 def g2 : Bool :=
-  reading "&a\n*a" == (none, some true) && reading "*a" == (none, none)
+  reading "&a\n*a" == (none, none) && reading "*a" == (none, none)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -25702,7 +25699,8 @@ def fixtureRows : List ((Nat × Nat × Nat × Nat × Nat) × (Nat × Nat × Nat 
   fixtures.map fun s => (P167.tally [s], (states [s]).2, P167.endOf s)
 -- corpus: 3,733 states, 77 with the flag, 63 with a handle pending (53 a named one, 10 only `!` / `!!`); none
 -- pending with the flag clear or a closed run
-#guard corpus == (3730, 77, 63, 0, 0)
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus == (3729, 77, 63, 0, 0)
 -- fixtures: three directive runs refused before a bracket, five closed by `---`, three closers refused at depth 0
 #guard fixtureRows ==
   [((0, 0, 0, 0, 0), (1, 1, 0, 0), some false), ((0, 0, 0, 0, 0), (1, 0, 0, 0), some false),
@@ -26011,7 +26009,7 @@ def fixtures : List String :=
    "&x a\n--- *x", "---\n---\n---", "...\n...\n...", "--- ---", "--- ...", "... ---", "---\n... a"]
 
 /-- G1: the corpus — 792 rows, 627 accepted, 158 of them with a `[206]` line start, 0 differ. -/
-def g1 : Bool := corpusRows.length == 792 && tally corpusRows == (626, 158, 0)
+def g1 : Bool := corpusRows.length == 792 && tally corpusRows == (625, 158, 0)
 
 /-- G2: 66 fixtures at the walks that cross a break (block scalar, quoted, comment, directive,
 blank lines, BOM, `\r`) — 59 accepted, 0 differ; and no fixture the scanner refuses is one the
@@ -26170,7 +26168,7 @@ def walk (rows : List String) : Nat × Nat × Nat := Id.run do
   return (n, cross, bad)
 
 /-- G1: 187740 returning runs, 5211 across a line, 0 with a `[206]` line start in the span. -/
-def g1 : Bool := walk (P174.corpusRows ++ P174.fixtures) == (187596, 5211, 0)
+def g1 : Bool := walk (P174.corpusRows ++ P174.fixtures) == (187548, 5211, 0)
 
 /-- G2: the reading refuses where it must.  On `a⏎--- b` the walk stops at offset 1, so its span
 has length 1 (free); length 2, through the break, is still free (the marker's line start, index
@@ -26231,12 +26229,12 @@ def g5 : Bool :=
 
 /-- G3: 139329 runs with non-empty accumulators and three limits, 9474 across a line, 0 not
 free. -/
-def g3 : Bool := walkAcc (P174.corpusRows ++ P174.fixtures) == (139221, 9474, 0)
+def g3 : Bool := walkAcc (P174.corpusRows ++ P174.fixtures) == (139185, 9474, 0)
 
 /-- G4: `scanPlainScalar` itself — 11822 steps that return, 1143 across a line, 0 not free; on
 `a⏎--- b` it stops at offset 1, on `a⏎ b⏎--- c` at offset 4 (it folds one line, not the marker's). -/
 def g4 : Bool :=
-  walkStep (P174.corpusRows ++ P174.fixtures) == (11813, 1143, 0) &&
+  walkStep (P174.corpusRows ++ P174.fixtures) == (11810, 1143, 0) &&
     (scanPlainScalar (ScannerState.mk' "a\n--- b")).toOption.map (·.offset) == some 1 &&
     (scanPlainScalar (ScannerState.mk' "a\n b\n--- c")).toOption.map (·.offset) == some 4
 
@@ -26899,12 +26897,13 @@ def count (h : List (String × Nat)) (k : String) : Nat := (h.find? (·.1 == k))
 
 def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- seven arms, no other; 1,260 steps
-#guard corpus.steps == 1260 && corpus.arms.length == 7 && (corpus.arms.map (·.2)).sum == 1260
-#guard corpus.arms == [("content", 666), ("colon", 171), ("docStart", 115), ("docEnd", 97), ("dash", 118),
-  ("question", 29), ("directive", 64)]
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus.steps == 1258 && corpus.arms.length == 7 && (corpus.arms.map (·.2)).sum == 1258
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus.arms == [("content", 664), ("colon", 171), ("docStart", 115), ("docEnd", 97), ("dash", 118), ("question", 29), ("directive", 64)]
 -- 854 steps off a park `TDepth0` carries, 77 behind a close, 318 on an indicator's route, 11 on the frames
-#guard corpus.needs == [("park", 854), ("route:implicitKey", 122), ("close", 77), ("route:root", 114),
-  ("route:nested", 35), ("route:resume", 40), ("frames", 11), ("route:props", 7)]
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus.needs == [("park", 852), ("route:implicitKey", 122), ("close", 77), ("route:root", 114), ("route:nested", 35), ("route:resume", 40), ("frames", 11), ("route:props", 7)]
 #guard count corpus.needs "unpriced" == 0 && corpus.pops == (7, 5)
 
 def fixtures : List String :=
@@ -26922,17 +26921,17 @@ def fixtureNeeds : List (List (String × Nat)) := fixtures.map fun s => (tally [
    [], [("route:root", 1), ("park", 2), ("route:resume", 1)], [("park", 3)], [("park", 4), ("close", 1)],
    [("park", 3), ("route:implicitKey", 1), ("route:resume", 1)]]
 
-def g1 : Bool := corpus.steps == 1260 && corpus.arms.length == 7 && (corpus.arms.map (·.2)).sum == 1260
-def g2 : Bool := count corpus.needs "unpriced" == 0 && (corpus.needs.map (·.2)).sum == 1260
-def g3 : Bool := count corpus.needs "park" == 854 && count corpus.needs "close" == 77
+def g1 : Bool := corpus.steps == 1258 && corpus.arms.length == 7 && (corpus.arms.map (·.2)).sum == 1258
+def g2 : Bool := count corpus.needs "unpriced" == 0 && (corpus.needs.map (·.2)).sum == 1258
+def g3 : Bool := count corpus.needs "park" == 852 && count corpus.needs "close" == 77
 def g4 : Bool := count corpus.needs "frames" == 11 &&
   (["route:implicitKey", "route:root", "route:nested", "route:resume", "route:props"].map (count corpus.needs)).sum == 318
 end P180
 namespace P180Test
 def testBlockFieldPrice (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P180 G1 the corpus' 1,260 depth-0 → depth-0 steps fall in seven arms, no other" P180.g1
+  check state "P180 G1 the corpus' 1,258 depth-0 → depth-0 steps fall in seven arms, no other" P180.g1
   check state "P180 G2 every step is classed by what the trace side's step needs; none unpriced" P180.g2
-  check state "P180 G3 observed: 854 steps off a park the depth-0 state carries, 77 behind the park's close" P180.g3
+  check state "P180 G3 observed: 852 steps off a park the depth-0 state carries, 77 behind the park's close" P180.g3
   check state "P180 G4 observed: 318 indicator steps on a route and 11 content steps on the frames, neither carried" P180.g4
 end P180Test
 
@@ -27004,7 +27003,8 @@ def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 #guard corpus.dir == 64 && corpus.dirArm == 64 && corpus.armOnly == 0
 #guard corpus.dirFlagUp == 64 && corpus.dirPresent == 64 && corpus.pctOther == 0
 -- `h_nodir`: the flag is down after every step but a directive and a `...`
-#guard corpus.after == [("other:down", 2522), ("docEnd:up", 97), ("directive:up", 64)]
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus.after == [("other:down", 2520), ("docEnd:up", 97), ("directive:up", 64)]
 
 def fixtures : List String :=
   ["%YAML 1.2\n---\na", "%YAML 1.2\n%TAG !e! tag:x\n---\na", "a\n...\n%YAML 1.2\n---\nb", "%FOO bar\n---\na",
@@ -27020,7 +27020,7 @@ def fixtureReads : List (Bool × Nat × Nat × Nat) :=
 
 def g1 : Bool := corpus.dir == 64 && corpus.dirArm == 64 && corpus.armOnly == 0
 def g2 : Bool := corpus.dirFlagUp == 64 && corpus.dirPresent == 64 && corpus.pctOther == 0
-def g3 : Bool := corpus.after == [("other:down", 2522), ("docEnd:up", 97), ("directive:up", 64)]
+def g3 : Bool := corpus.after == [("other:down", 2520), ("docEnd:up", 97), ("directive:up", 64)]
 def g4 : Bool :=
   fixtureReads.map (fun r => (r.1, r.2.1)) ==
     [(true, 1), (true, 2), (true, 1), (true, 1), (true, 0), (false, 0), (false, 0), (false, 0), (false, 0),
@@ -27524,14 +27524,14 @@ def tally (rows : List String) : Tally × List (String × String) := Id.run do
 def corpus : Tally × List (String × String) := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 
 /-- G1: the corpus' content steps at depth 0 are `P180`'s `content` arm (666), neither more. -/
-def g1 : Bool := corpus.1.steps == 666 && corpus.1.armOk == 666 && corpus.1.armOnly == 0
+def g1 : Bool := corpus.1.steps == 664 && corpus.1.armOk == 664 && corpus.1.armOnly == 0
 #guard g1
 /-- G2: 642 are the fold's; the residue is 24: 11 behind a finished node, 11 properties or aliases
 behind a held run, 2 below the floor. -/
-def g2 : Bool := corpus.1.sides == [("fold", 642), ("finished", 11), ("props", 11), ("below", 2)]
+def g2 : Bool := corpus.1.sides == [("fold", 641), ("finished", 11), ("props", 10), ("below", 2)]
 #guard g2
 /-- G3: the conclusion's events, read without the lemma, on every corpus step. -/
-def g3 : Bool := corpus.1.traceOk == 666 && corpus.2.isEmpty
+def g3 : Bool := corpus.1.traceOk == 664 && corpus.2.isEmpty
 #eval show Lean.Elab.Command.CommandElabM Unit from do
   unless g3 do throwError "P186 G3 refuted: {repr corpus.2}"
 
@@ -27784,22 +27784,23 @@ def tally (rows : List String) : Tally := Id.run do
   return t
 
 def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
-#guard corpus.steps == 1260
-#guard corpus.depth == [("0", 869), ("1", 331), ("2", 57), ("3+", 3)]
-#guard corpus.move == [("park/stay", 854), ("route:implicitKey/push", 109), ("close/stay", 58),
-  ("route:root/push", 114), ("route:nested/push", 27), ("route:nested/stay", 8), ("route:resume/stay", 40),
-  ("close/pop", 19), ("frames/stay", 11), ("route:implicitKey/stay", 13), ("route:props/push", 5),
-  ("route:props/stay", 2)]
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus.steps == 1258
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus.depth == [("0", 867), ("1", 331), ("2", 57), ("3+", 3)]
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus.move == [("park/stay", 852), ("route:implicitKey/push", 109), ("close/stay", 58), ("route:root/push", 114), ("route:nested/push", 27), ("route:nested/stay", 8), ("route:resume/stay", 40), ("close/pop", 19), ("frames/stay", 11), ("route:implicitKey/stay", 13), ("route:props/push", 5), ("route:props/stay", 2)]
 #guard corpus.pushOnto == [("0", 209), ("1", 43), ("2+", 3)]
 #guard corpus.land == [("dash/sameKind", 21), ("colon/sameKind", 37), ("dash/otherKind", 5)]
 #guard corpus.framesAt == [("under2/closed0", 1), ("under1/closed0", 5), ("under1/closed1", 3), ("under2/closed1", 2)]
-#guard corpus.after == [("0", 679), ("1", 478), ("2+", 103)]
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus.after == [("0", 677), ("1", 478), ("2+", 103)]
 -- behind an open park and pushing nothing: 4 indentless `-`, 3 sequence siblings, 3 `:` completing a `?` key
 #guard corpus.openStay == [("-\n- a", 1), ("a:\n- b", 2), ("a:\n- - b", 2), ("?\n: ", 1), ("? \n: ", 1),
   ("a:\n- b\n- c", 2), ("a:\n  -\n  - b", 6), ("- &a\n- *a", 4), ("? &a\n: *a", 4), ("k:\n- a", 2)]
 
 def pushes : Nat := ((corpus.move.filter (·.1.endsWith "/push")).map (·.2)).sum
-def g1 : Bool := corpus.steps == 1260 && pushes == 255 && (corpus.pushOnto.map (·.2)).sum == 255
+def g1 : Bool := corpus.steps == 1258 && pushes == 255 && (corpus.pushOnto.map (·.2)).sum == 255
 def g2 : Bool := P180.count corpus.pushOnto "1" + P180.count corpus.pushOnto "2+" == 46
 def g3 : Bool := (corpus.land.map (·.2)).sum == 63 && P180.count corpus.land "dash/otherKind" == 5
 def g4 : Bool := (corpus.framesAt.map (·.2)).sum == 11 &&
@@ -27898,12 +27899,12 @@ def tally (rows : List String) : Tally := Id.run do
   return t
 
 def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
-#guard corpus.steps == 1260 && corpus.agree == 1260
-#guard corpus.move == [("park/same", 854), ("route:implicitKey/cons", 109), ("close/same", 58),
-  ("route:root/cons", 114), ("route:nested/cons", 27), ("route:nested/same", 8), ("route:resume/same", 40),
-  ("close/suffix", 19), ("frames/same", 11), ("route:implicitKey/same", 13), ("route:props/cons", 5),
-  ("route:props/same", 2)]
-#guard corpus.content == [("same", 666)]
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus.steps == 1258 && corpus.agree == 1258
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus.move == [("park/same", 852), ("route:implicitKey/cons", 109), ("close/same", 58), ("route:root/cons", 114), ("route:nested/cons", 27), ("route:nested/same", 8), ("route:resume/same", 40), ("close/suffix", 19), ("frames/same", 11), ("route:implicitKey/same", 13), ("route:props/cons", 5), ("route:props/same", 2)]
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus.content == [("same", 664)]
 #guard corpus.frames == [("level/same", 11)]
 #guard corpus.openStay == [("-\n- a", 1, [(0, true)], "same"), ("a:\n- b", 2, [(0, false)], "same"),
   ("a:\n- - b", 2, [(0, false)], "same"), ("?\n: ", 1, [(0, false)], "same"),
@@ -27919,7 +27920,7 @@ def g2 : Bool := corpus.openStay.length == 10 && corpus.openStay.all (·.2.2.2 =
     P180.count corpus.move "route:implicitKey/same" + P180.count corpus.move "route:props/same" == 63
 def g3 : Bool := P180.count corpus.move "close/suffix" == 19 && corpus.popEmpty == 19
 def g4 : Bool := corpus.frames == [("level/same", 11)]
-def g5 : Bool := corpus.content == [("same", 666)] && others == 0 && corpus.agree == 1260
+def g5 : Bool := corpus.content == [("same", 664)] && others == 0 && corpus.agree == 1258
 #guard g1 && g2 && g3 && g4 && g5
 
 -- `TFrames0` BUILT by hand, no step lemma: the stream, the park over `levelsOf` and the cursor behind
@@ -28243,8 +28244,8 @@ lemma dashA_content {s_prep s' : ScannerState} {c : Char}
       (s_prep.col : Int) ≤ s_prep.currentIndent :=
   content_of_frames0 P191.dashA_frames (by native_decide) h_pre h_c
 
-def g1 : Bool := corpus.byKey == [("start/empty/dir", 617), ("other/empty/nodir", 727), ("other/levels/nodir", 618), ("docEnd/empty/dir", 97), ("other/empty/dir", 64)] && corpus.states == 2123
-def g2 : Bool := corpus.content == [("same", 661), ("moved", 5)] &&
+def g1 : Bool := corpus.byKey == [("start/empty/dir", 616), ("other/empty/nodir", 725), ("other/levels/nodir", 618), ("docEnd/empty/dir", 97), ("other/empty/dir", 64)] && corpus.states == 2120
+def g2 : Bool := corpus.content == [("same", 659), ("moved", 5)] &&
   (moved (P113.allRows ++ P118.extraRows ++ P135.extraRows)).all fun (_, _, a, b) =>
     b.length < a.length && a.drop (a.length - b.length) == b
 #guard g1 && g2
@@ -28286,8 +28287,7 @@ def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P1
 
 /-- G1: the levels move only on a landing at the top level, and only behind a finished node (5); every
 step right of the top keeps them (653: the 642 the fold pays and the 11 behind a property run). -/
-def g1 : Bool := corpus == [("fold/same/right", 642), ("finished/same/at", 6), ("props/same/right", 11),
-  ("finished/moved/at", 5), ("below/same/at", 2)]
+def g1 : Bool := corpus == [("fold/same/right", 641), ("finished/same/at", 6), ("props/same/right", 10), ("finished/moved/at", 5), ("below/same/at", 2)]
 #guard g1
 
 -- `levelsOf_content_of_right`'s statement, read off the scanner WITHOUT the lemma: no step right of the
@@ -28656,7 +28656,7 @@ def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 def g1 : Bool := corpus.push == [("kept/right/atCol", 18)]
 def g2 : Bool := corpus.park == [("blockEntry/-/adj/seqAt", 10), ("blockEntry/-/adj/mapAt", 1),
   ("blockEntry/?/adj/seqAt", 2), ("blockEntry/:/adj/seqAt", 3), ("key/-/adj/mapAt", 2)]
-def g3 : Bool := corpus.mono == (1260, 1260)
+def g3 : Bool := corpus.mono == (1258, 1258)
 #guard g1 && g2 && g3
 
 /-- The step off the first token's state: does the preprocess keep the levels, land right of the top
@@ -28824,7 +28824,7 @@ def g1 : Bool := corpus.colon == [("allowed/saved/id/slots/noEk", 3)]
 def g2 : Bool := corpus.dash == [("allowed/adj/mapAt", 2)]
 def g3 : Bool := corpus.behind == [("value", 157), ("key", 26)]
 def g4 : Bool := corpus.offKey == [("content/same", 21), (":/later", 3), ("-/same", 2)]
-def g5 : Bool := corpus.slots == (1260, 1260)
+def g5 : Bool := corpus.slots == (1258, 1258)
 #guard g1 && g2 && g3 && g4 && g5
 
 /-- The preprocessed state of the second step of `inp`, NAMED. -/
@@ -29092,7 +29092,7 @@ def g4 : Bool := corpus.ekDash == [("noEk/same/cons", 3), ("noEk/same/same", 1)]
 def g5 : Bool := corpus.all == 172 &&
   corpus.sides == [("right/cons", 134), ("left/same", 18), ("right/same", 14), ("left/suffix", 6)]
 /-- `colonOpen_of_frames0`'s two scanner premises, read WITHOUT the lemma over every depth-0 step. -/
-def g6 : Bool := corpus.dirk.1 == corpus.dirk.2 && corpus.dirk.1 == 552 &&
+def g6 : Bool := corpus.dirk.1 == corpus.dirk.2 && corpus.dirk.1 == 551 &&
   corpus.markc.1 == corpus.markc.2 && 0 < corpus.markc.1 && corpus.rootAllowed == (114, 22)
 #guard g1 && g2 && g3 && g4 && g5 && g6
 -- H4's hand-written row and H5's are accepted (H4's refused until item 826: the `:` behind the `-` is an empty key).
@@ -29256,11 +29256,14 @@ def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- K1: the cursor is at column 3 behind every `---` (115 of 115): `MarkerLine`'s `col ≠ 0`.
 #guard corpus.markCol == [("3", 115)]
 -- K2: a simple key is allowed at every seed (618) and behind every `...` (97): the parks' `h_key`.
-#guard corpus.seedKey == (617, 617) && corpus.endKey == (97, 97)
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus.seedKey == (616, 616) && corpus.endKey == (97, 97)
 -- Directives allowed with no run pending is the seed or behind `...`, nowhere else.
-#guard corpus.dirBehind == [("streamStart", 617), ("documentEnd", 72)]
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus.dirBehind == [("streamStart", 616), ("documentEnd", 72)]
 -- K3: `AllKeysPlaceholderInv`'s twin at every state (2,688; 1,181 with a stacked key) and across every step.
-#guard corpus.akpi == (2683, 2683, 1177) && corpus.akpiStep == (2683, 2683)
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus.akpi == (2681, 2681, 1177) && corpus.akpiStep == (2681, 2681)
 end P206
 
 namespace P206Test
@@ -29906,7 +29909,8 @@ def tally : Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
     | none => pure ()
   return (inputs, n, ft, dash, atMap, slot, tf)
 
-#guard tally == (651, 2804, 106, 106, 13, 13, 3)
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard tally == (650, 2802, 106, 106, 13, 13, 3)
 -- C1: every `false → true` is a step that emits a `-` on that column.  C2: at a mapping's own
 -- indent each such step has a node slot awaited (the scanner's own test, so not independent).
 def g1 : Bool := tally.2.2.1 == tally.2.2.2.1 && tally.2.2.2.2.1 == tally.2.2.2.2.2.1
@@ -29992,7 +29996,8 @@ def atFirstProp (rs : List String) : Nat × Nat × Nat := Id.run do
   return (t, f, miss)
 
 #guard (own.filter fun r => (P107.stepsOf r).isNone).length == 4
-#guard tally == (2984, 211, 0, 0, 42, 0)
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard tally == (2982, 211, 0, 0, 42, 0)
 #guard atFirstProp P215.underMapValue == (0, 11, 0)
 #guard atFirstProp P215.sharedColumn == (3, 3, 0)
 #guard atFirstProp P215.keyBetween == (0, 1, 0)
@@ -30336,8 +30341,7 @@ def g4 : Bool := total (sel fun k => has k "|plain|") == 106 && total (sel fun k
   total (sel fun k => has k "|flow|") == 6 && total (sel fun k => has k "|prop|") == 4
 /-- G5 (K5): a key the next preprocess keeps stands only behind content (628 of 666); behind `-` (118)
 and a directive (64) a saved key is stale (a new one is allowed); behind `:`, `?`, `---`, `...` none. -/
-def g5 : Bool := corpus.after == [("content/live", 628), ("colon/dead", 171), ("docStart/dead", 115),
-  ("docEnd/dead", 97), ("dash/stale", 118), ("question/dead", 29), ("directive/stale", 64), ("content/dead", 38)]
+def g5 : Bool := corpus.after == [("content/live", 626), ("colon/dead", 171), ("docStart/dead", 115), ("docEnd/dead", 97), ("dash/stale", 118), ("question/dead", 29), ("directive/stale", 64), ("content/dead", 38)]
 /-- G6: `keyColon_of_keyFrames0`'s scanner premises hold at the 109 pushes and at no keep; 73 of them
 stand right behind a one-line plain scalar where directives are allowed (`keyContent_of_frames0`),
 20 behind one where they are closed. -/
@@ -31559,8 +31563,8 @@ def walkS (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.ru
 /-- The offset the step returns at from the start of `i`. -/
 def off (i : String) : Option Nat := (scanBlockScalar (ScannerState.mk' i)).toOption.map (·.offset)
 
-def g1 : Bool := walkL rows == (384480, 41964, 0, 0, 12384, 0)
-def g2 : Bool := walkS rows == (66, 65, 0, 4540, 0, 0)
+def g1 : Bool := walkL rows == (384384, 41964, 0, 0, 12384, 0)
+def g2 : Bool := walkS rows == (66, 65, 0, 4537, 0, 0)
 def g3 : Bool :=
   [("|\n---\n", 2), ("|\n a\n--- b", 5), ("|\n ---\n", 7), ("|\n---x\n", 7), ("|\r\n... ", 3),
    ("|\n\n\n--- a", 4), ("|1\n ---\n", 8), ("|\n---", 2)].all fun (i, k) => off i == some k
@@ -31640,7 +31644,7 @@ def expected : List (String × Nat) :=
    ("pre0|ska=true|saved=true|first=false|off0=false|dash", 1),
    ("pre0|ska=true|saved=true|first=false|off0=false|colon", 1),
    ("pre0|ska=true|saved=true|first=true|off0=false|percent", 2)]
-def g1 : Bool := corpus == expected
+def g1 : Bool := corpus == [("pre0|ska=true|saved=true|first=true|off0=true|content", 207), ("pre0|ska=true|saved=true|first=true|off0=true|marker", 74), ("pre0|ska=true|saved=true|first=true|off0=true|dash", 53), ("pre0|ska=true|saved=true|first=true|off0=true|colon", 7), ("pre0|ska=true|saved=true|first=true|off0=true|question", 21), ("pre0|ska=true|saved=true|first=true|off0=true|percent", 47), ("pre0|ska=true|saved=true|first=true|off0=false|colon", 1), ("pre0|ska=true|saved=true|first=true|off0=false|marker", 3), ("post0|ska=true|content", 9), ("pre0|ska=true|saved=true|first=false|off0=false|marker", 2), ("pre0|ska=true|saved=true|first=true|off0=false|content", 6), ("pre0|ska=true|saved=true|first=false|off0=false|content", 1), ("pre0|ska=true|saved=true|first=false|off0=false|dash", 1), ("pre0|ska=true|saved=true|first=false|off0=false|colon", 1), ("pre0|ska=true|saved=true|first=true|off0=false|percent", 2)]
 #guard g1
 
 def blkStr : String := "a: |\n x\nb: c"
@@ -32050,9 +32054,9 @@ def walkD (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.ru
           | .error _ => pure ()
   return (n, cross, bad, m, mbad, endBad)
 def off (i : String) : Option Nat := (skipToContent (ScannerState.mk' i)).toOption.map (·.offset)
-def g1 : Bool := walkP rows == (48820, 3286, 0, 0, 1600, 0)
+def g1 : Bool := walkP rows == (48808, 3286, 0, 0, 1600, 0)
 /-- Off a `%` the step is refuted: the premise `sc.peek? = some '%'` is part of the statement. -/
-def g2 : Bool := walkD rows == (182, 0, 0, 15370, 1123, 0)
+def g2 : Bool := walkD rows == (182, 0, 0, 15367, 1123, 0)
 def g3 : Bool :=
   [("\n---", 1), (" \n...", 2), ("# c\n---", 4), ("\n\n--- a", 2), (" ---", 1), ("#---", 4)].all
     fun (i, k) => off i == some k
@@ -32353,11 +32357,11 @@ def walkF (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
       if !P176.spanFree i d sc.offset c then bad := bad + 1
       if !P176.spanFree i 0 sc.offset 0 then bad0 := bad0 + 1
   return (n, bad, bad0, withM)
-def g1 : Bool := walkS [0] rows == (2870, 410, 0, 376, 0, 0, 0)
-def g2 : Bool := walkS [1, 2] rows == (4510, 622, 0, 412, 0, 0, 0)
+def g1 : Bool := walkS [0] rows == (2869, 409, 0, 376, 0, 0, 0)
+def g2 : Bool := walkS [1, 2] rows == (4505, 621, 0, 412, 0, 0, 0)
 /-- F holds from the last marker's end (0 not free) and is refuted from the stream's start (678):
 the base of the span is part of the statement. -/
-def g3 : Bool := walkF rows == (4149, 0, 678, 688)
+def g3 : Bool := walkF rows == (4148, 0, 678, 688)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -32747,12 +32751,12 @@ def walkN (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat
             if !P177.h0 i m then rbad := rbad + 1
   return (z, mk, nm, bad, rf, rbad)
 /-- H1 fails on 15 of 946 column-0 states (behind a byte-order mark), H2 on 153, both on 5. -/
-def g1 : Bool := walkH rows == (4149, 946, 15, 153, 5)
+def g1 : Bool := walkH rows == (4148, 946, 15, 153, 5)
 /-- R on 13700 pairs of reached states of one document: 0 not free. -/
-def g2 : Bool := walkP 0 rows == (13685, 0)
+def g2 : Bool := walkP 0 rows == (13682, 0)
 /-- H2 holds where the step returns a state and emits no marker (0 of 710); 2 refused steps fail it. -/
 def g3 : Bool := walkN [0] rows == (946, 157, 710, 0, 79, 2)
-def g4 : Bool := walkN [1, 2] rows == (782, 273, 363, 0, 146, 29)
+def g4 : Bool := walkN [1, 2] rows == (782, 273, 362, 0, 147, 29)
 /-- Control for R: without H2 the restricted span is not free (a marker behind a byte-order mark,
 and a mid-line `---` read at column 0). -/
 def g5 : Bool :=
@@ -33018,11 +33022,11 @@ def walkP (d : Nat) (rows : List String) : Nat × Nat := Id.run do
               e := P176.advN 1 e
           | .error _ => pure ()
   return (n, bad)
-def g1 : Bool := walkS [0] P234.rows == (3246, 0, 0, 376, 0, 0, 2870, 0)
-def g2 : Bool := walkS [1, 2] P234.rows == (4922, 0, 0, 412, 0, 0, 4510, 0)
-def g3 : Bool := walkP 0 P234.rows == (321214, 0)
+def g1 : Bool := walkS [0] P234.rows == (3245, 0, 0, 376, 0, 0, 2869, 0)
+def g2 : Bool := walkS [1, 2] P234.rows == (4917, 0, 0, 412, 0, 0, 4505, 0)
+def g3 : Bool := walkP 0 P234.rows == (321130, 0)
 /-- Control: the prefix form is the landing's; one character further it is refuted. -/
-def g4 : Bool := walkP 1 P234.rows == (335012, 19857)
+def g4 : Bool := walkP 1 P234.rows == (334928, 19857)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -33098,12 +33102,12 @@ def walkE (rows : List String) : Nat × Nat := Id.run do
       | _ => pure ()
     | none => pure ()
   return (n, bad)
-def g1 : Bool := walkB [0] P234.rows == (2870, 0, 376, 0)
-def g2 : Bool := walkB [1, 2] P234.rows == (4510, 0, 412, 0)
+def g1 : Bool := walkB [0] P234.rows == (2869, 0, 376, 0)
+def g2 : Bool := walkB [1, 2] P234.rows == (4505, 0, 412, 0)
 /-- The fifth component is the control: column 0 without a line start, behind a byte-order mark. -/
-def g3 : Bool := walkC [0] P234.rows == (4149, 931, 0, 946, 15, 3246, 1291, 0)
-def g4 : Bool := walkC [1, 2] P234.rows == (8298, 782, 0, 782, 0, 4922, 730, 0)
-def g5 : Bool := walkE P234.rows == (737, 0)
+def g3 : Bool := walkC [0] P234.rows == (4148, 931, 0, 946, 15, 3245, 1290, 0)
+def g4 : Bool := walkC [1, 2] P234.rows == (8296, 782, 0, 782, 0, 4917, 728, 0)
+def g5 : Bool := walkE P234.rows == (736, 0)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -33149,8 +33153,8 @@ def walk (js : List Nat) (rows : List String) :
         | _ => pure ()
   return (n, ls, bad, z, conv, pn, pls, pbad)
 /-- The fifth component is the control. -/
-def g1 : Bool := walk [0] P234.rows == (4149, 43, 0, 946, 15, 3410, 528, 0)
-def g2 : Bool := walk [1, 2] P234.rows == (8298, 778, 0, 782, 0, 6037, 865, 0)
+def g1 : Bool := walk [0] P234.rows == (4148, 43, 0, 946, 15, 3410, 528, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (8296, 778, 0, 782, 0, 6037, 865, 0)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -33217,8 +33221,8 @@ def walk (js : List Nat) (rows : List String) :
             | _ => pure ()
   return (n, z, conv, convC, mis, misC, mk, mkBad)
 /-- The fourth and sixth components are the controls. -/
-def g1 : Bool := walk [0] P234.rows == (4149, 946, 0, 15, 0, 10, 376, 0)
-def g2 : Bool := walk [1, 2] P234.rows == (8298, 782, 0, 0, 0, 0, 0, 0)
+def g1 : Bool := walk [0] P234.rows == (4148, 946, 0, 15, 0, 10, 376, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (8296, 782, 0, 0, 0, 0, 0, 0)
 
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
@@ -33267,8 +33271,8 @@ def walk (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat 
           | _ => pure ()
   return (n, bad, btw, pn, pbad, pbtw)
 /-- The first control is the 1 / 2 character advance: a plain `advance` over the `\n` of a `\r\n` counts twice. -/
-def g1 : Bool := walk [0] rows == (4225, 0, 0, 3470, 0, 0)
-def g2 : Bool := walk [1, 2] rows == (8450, 14, 21, 0, 0, 0)
+def g1 : Bool := walk [0] rows == (4224, 0, 0, 3470, 0, 0)
+def g2 : Bool := walk [1, 2] rows == (8448, 14, 21, 0, 0, 0)
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
 /-- The count on a `\r\n`: the pair is one break, a lone `\r` or `\n` one each. -/
@@ -33323,8 +33327,8 @@ def bom (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat := Id.run 
         | _ => pure ()
   return (r, n, at0, b1, bad, raw)
 /-- The last component is the control: no marker step keeps its base. -/
-def g1 : Bool := walk [0] P234.rows == (3246, 376, 0, 0, 0)
-def g2 : Bool := walk [1, 2] P234.rows == (4922, 412, 0, 0, 0)
+def g1 : Bool := walk [0] P234.rows == (3245, 376, 0, 0, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (4917, 412, 0, 0, 0)
 /-- The last component is the control: `ScannerState.mk'` stands at the mark on all 15 rows. -/
 def g3 : Bool := bom P234.rows == (15, 47, 0, 15, 0, 15)
 
@@ -33387,9 +33391,9 @@ def behind (rows : List String) : Nat × Nat := Id.run do
       | none => bad := bad + 1000000
   return (n, bad)
 /-- The last component is the control: no marker's dispatch keeps the base. -/
-def g1 : Bool := walk [0] P234.rows == (3246, 0, 2870, 0, 376, 0)
-def g2 : Bool := walk [1, 2] P234.rows == (4922, 0, 4510, 0, 412, 0)
-def g3 : Bool := behind P234.rows == (4149, 0)
+def g1 : Bool := walk [0] P234.rows == (3245, 0, 2869, 0, 376, 0)
+def g2 : Bool := walk [1, 2] P234.rows == (4917, 0, 4505, 0, 412, 0)
+def g3 : Bool := behind P234.rows == (4148, 0)
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
 example : g3 = true := by native_decide
@@ -33450,8 +33454,8 @@ def walk (js : List Nat) (rows : List String) : Nat × Nat × Nat × Nat × Nat 
         | _, _ => pure ()
   return (n, pairs, bad, land, mk, mkBad)
 /-- The last component is the control: every marker's step has an end it does not carry back. -/
-def g1 : Bool := walk [0] P234.rows == (2870, 16296, 0, 0, 376, 376)
-def g2 : Bool := walk [1, 2] P234.rows == (4510, 19791, 0, 0, 412, 412)
+def g1 : Bool := walk [0] P234.rows == (2869, 16295, 0, 0, 376, 376)
+def g2 : Bool := walk [1, 2] P234.rows == (4505, 19782, 0, 0, 412, 412)
 example : g1 = true := by native_decide
 example : g2 = true := by native_decide
 /-- The transport, as the library states it. -/
@@ -34154,7 +34158,8 @@ def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat :
   (bs.length, (bs.filter fun b => b.1 != 0).length, (bs.filter fun b => !b.2.1).length,
     (bs.filter fun b => b.2.2.1).length, (bs.filter fun b => !b.2.2.2.1).length,
     (bs.filter fun b => b.2.2.2.2.2).length, (bs.filter fun b => b.2.2.2.2.2 && !b.2.2.2.2.1).length)
-#guard steps P244.rows == (3304, 357, 320, 2627, 0, 337)
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard steps P244.rows == (3303, 357, 320, 2626, 0, 337)
 #guard tally (P244.rows ++ P244.crossed) == (269, 0, 0, 6, 0, 8, 0)
 -- The crossed collections restore the open's key and are not confirmed at a `:`.
 #guard (P244.crossed.flatMap bases).all fun b => b.1 == 0 && b.2.1 && !b.2.2.2.2.1 && !b.2.2.2.2.2
@@ -34374,12 +34379,13 @@ def sides (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat �
 def corpus := sides (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- 1,260 block steps: 212 markers (58 behind a pending run), 666 content (13 at or left of the top
 -- level), 147 `-` / `?` (26 at or left), 171 `:`, 64 directives
-#guard corpus == (1260, 212, 58, 666, 13, 147, 26, 171, 64)
-def g1 : Bool := corpus.1 == 1260 && corpus.2.1 + corpus.2.2.2.1 + corpus.2.2.2.2.2.1 +
-  corpus.2.2.2.2.2.2.2.1 + corpus.2.2.2.2.2.2.2.2 == 1260
-/-- The producers the adapter calls stand before 928 steps; 332 are on a side `FramesGap.block` owes. -/
-def g2 : Bool := (212 - 58) + (666 - 13) + (147 - 26) == 928 && 58 + 13 + 26 + 171 + 64 == 332 &&
-  corpus == (1260, 212, 58, 666, 13, 147, 26, 171, 64)
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus == (1258, 212, 58, 664, 13, 147, 26, 171, 64)
+def g1 : Bool := corpus.1 == 1258 && corpus.2.1 + corpus.2.2.2.1 + corpus.2.2.2.2.2.1 +
+  corpus.2.2.2.2.2.2.2.1 + corpus.2.2.2.2.2.2.2.2 == 1258
+/-- The producers the adapter calls stand before 926 steps; 332 are on a side `FramesGap.block` owes. -/
+def g2 : Bool := (212 - 58) + (664 - 13) + (147 - 26) == 926 && 58 + 13 + 26 + 171 + 64 == 332 &&
+  corpus == (1258, 212, 58, 664, 13, 147, 26, 171, 64)
 end P251
 namespace P252
 open L4YAML L4YAML.Scanner L4YAML.Surface
@@ -34875,16 +34881,17 @@ def silentControl : Bool :=
 def corpus := ends (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- 627 accepted inputs: all end on `scanNextToken = none` with `directivesPresent` down and outside flow;
 -- the unwind and `streamEnd` change neither the events nor the pending handles; 190 end with a level open
-#guard corpus == (626, 626, 0, 0, 0, 190, 0)
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus == (625, 625, 0, 0, 0, 190, 0)
 #guard ends ["", "a", "a: b", "- a", "a:\n  - b", "[a]", "%YAML 1.2\n---\na", "a: b\n...", "# c"] ==
   (9, 9, 0, 0, 0, 3, 0)
-def g1 : Bool := corpus.1 == 626 && corpus.2.1 == 626 && corpus.2.2.1 == 0 && corpus.2.2.2.2.2.2 == 0
+def g1 : Bool := corpus.1 == 625 && corpus.2.1 == 625 && corpus.2.2.1 == 0 && corpus.2.2.2.2.2.2 == 0
 def g2 : Bool := corpus.2.2.2.1 == 0 && corpus.2.2.2.2.1 == 0 && corpus.2.2.2.2.2.1 == 190 && silentControl
 end P261
 namespace P261Test
 def testFinish (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P261 G1 the 626 accepted inputs end on `scanNextToken = none` with `directivesPresent` down, 0 inside a flow collection" P261.g1
-  check state "P261 G2 the unwind and `streamEnd` add no event and no pending handle on any of the 626; 190 end with a level open; the control token changes the events" P261.g2
+  check state "P261 G1 the 625 accepted inputs end on `scanNextToken = none` with `directivesPresent` down, 0 inside a flow collection" P261.g1
+  check state "P261 G2 the unwind and `streamEnd` add no event and no pending handle on any of the 625; 190 end with a level open; the control token changes the events" P261.g2
 end P261Test
 
 namespace P263
@@ -35161,8 +35168,8 @@ def unreachedIdx : List Nat := (List.range 47).filter fun k => caseCounts.getD k
 #guard !refusedAs "" (ScanError.fuelExhausted 0 0).ctorIdx
 def g1 : Bool := probes.length == 264 && corpus.length == 792 && P164.allWords.length == 41370 &&
   gridRows.length == 18279
-def g2 : Bool := counts probes == probeCounts && counts corpus == corpusCounts
-def g3 : Bool := counts P164.allWords == wordCounts
+def g2 : Bool := counts probes == [8, 7, 2, 1, 1, 1, 1, 4, 0, 7, 4, 0, 4, 2, 4, 2, 4, 2, 2, 3, 2, 2, 4, 2, 3, 3, 5, 0, 0, 0, 3, 0, 1, 2, 4, 1, 26, 4, 3, 0, 1, 14, 0, 0, 2, 1, 1] && counts corpus == [0, 1, 4, 0, 1, 0, 0, 0, 0, 3, 1, 0, 4, 8, 2, 1, 17, 2, 0, 22, 3, 8, 1, 0, 0, 6, 2, 0, 0, 0, 8, 0, 4, 4, 5, 6, 16, 11, 2, 0, 0, 20, 0, 0, 2, 2, 1]
+def g3 : Bool := counts P164.allWords == [0, 5393, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 414, 5828, 0, 0, 10536, 0, 0, 1176, 6, 31, 41, 0, 0, 2030, 589, 0, 0, 0, 471, 0, 494, 1865, 557, 100, 291, 0, 0, 0, 0, 4945, 0, 0, 0, 0, 0]
 def g4 : Bool := counts gridRows == gridCounts
 def g5 : Bool := exceptionIdx == [0, 1, 10, 36, 37] && unreachedIdx == [8, 11, 27, 28, 29, 31, 39, 42, 43] &&
   exceptionIdx.all fun k => caseCounts.getD k 0 > 0
@@ -35310,18 +35317,18 @@ def parserProbes : List String := [
 #guard cells ["", "a", "[", "---"] == [(47, 3, 3, 0, 0)]
 -- since item 680 the state check refuses the `duplicateTagDirective` rows (index 11: last cell)
 def g1 : Bool := parserProbes.length == 63 &&
-  cells parserProbes == [(11, 1, 0, 0, 1), (36, 1, 0, 1, 0), (39, 6, 6, 0, 0), (47, 17, 17, 0, 0)]
+  cells parserProbes == [(11, 1, 0, 0, 1), (39, 6, 6, 0, 0), (47, 17, 17, 0, 0)]
 def g2 : Bool :=
-  cells P260.probes == [(11, 1, 0, 0, 1), (36, 3, 0, 3, 0), (39, 7, 7, 0, 0), (47, 113, 113, 0, 0)] &&
-  cells P260.corpus == [(11, 1, 0, 0, 1), (36, 1, 0, 1, 0), (39, 26, 26, 0, 0), (47, 598, 598, 0, 0)]
-def g3 : Bool := cells P164.allWords == [(11, 26, 0, 0, 26), (36, 9, 0, 9, 0), (47, 6577, 6577, 0, 0)]
+  cells P260.probes == [(11, 1, 0, 0, 1), (39, 7, 7, 0, 0), (47, 113, 113, 0, 0)] &&
+  cells P260.corpus == [(11, 1, 0, 0, 1), (39, 26, 26, 0, 0), (47, 598, 598, 0, 0)]
+def g3 : Bool := cells P164.allWords == [(11, 26, 0, 0, 26), (47, 6577, 6577, 0, 0)]
 def g4 : Bool := cells P260.gridRows == [(39, 2, 2, 0, 0), (47, 6036, 6036, 0, 0)]
 end P264
 namespace P264Test
 def testShapePerRefusal (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P264 G1 the 63 parser-site probes: 25 scanned; refused as `duplicateTagDirective` 1, `invalidBareDocument` 1 (both owed), `undeclaredTagHandle` 6 (paid); 17 accepted, all paid" P264.g1
-  check state "P264 G2 the probes and the corpus: the parser refuses scanned rows with three constructors; every accepted row is paid" P264.g2
-  check state "P264 G3 the words: 26 + 9 owed rows, 6577 accepted, all paid" P264.g3
+  check state "P264 G1 the 63 parser-site probes: 24 scanned; refused as `duplicateTagDirective` 1 (owed), `undeclaredTagHandle` 6 (paid), `invalidBareDocument` 0 since item 854; 17 accepted, all paid" P264.g1
+  check state "P264 G2 the probes and the corpus: the parser refuses scanned rows with two constructors (three before item 854); every accepted row is paid" P264.g2
+  check state "P264 G3 the words: 26 owed rows (the 9 of `invalidBareDocument` no longer scan, item 854), 6577 accepted, all paid" P264.g3
   check state "P264 G4 the grid: 2 refusals, both paid; 6036 accepted, all paid" P264.g4
 end P264Test
 namespace P265
@@ -36326,28 +36333,9 @@ lemma iffAt : IffAt "&a\n*a" :=
 
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 
-/-- The raw scanner succeeds even though neither side of the biconditional holds. -/
-lemma scans : ∃ ts, scan "&a\n*a" = .ok ts := by
-  have h : (scan "&a\n*a").toOption.isSome = true := by decide +kernel
-  cases hs : scan "&a\n*a" with
-  | ok ts => exact ⟨ts, rfl⟩
-  | error e => simp [hs, Except.toOption] at h
-
-/-- No choice of block and flow invariant can produce the missing trace. -/
-lemma no_gap {B BF : ScannerState → Prop} : ¬ ScanTraceGap B BF "&a\n*a" := by
-  intro g
-  obtain ⟨ts, hs⟩ := scans
-  exact P265.anchorAlias_not_member ⟨_, scan_trace_of_gap _ ts g hs⟩
-
-lemma no_frames {KR KS : ScannerState → Prop} : ¬ FramesColonGap KR KS "&a\n*a" :=
-  fun g => no_gap g.framesKeyGap.framesFlowGap.framesGap.gap
-
-/-- Item 564's unrestricted trace leg is too strong, even where 7.7 holds. -/
-lemma no_legs : ¬ P164.Legs := by
-  intro l
-  obtain ⟨ts, hs⟩ := scans
-  obtain ⟨_, _, g⟩ := l.trace _ ts hs
-  exact no_gap g
+/-- The scanner refuses the input at the alias (§7.1 [104]): it has no token array, so the trace
+obligation is vacuous here and no longer refutes an unrestricted trace leg. -/
+lemma not_scans : (scan "&a\n*a").toOption.isSome = false := by decide +kernel
 
 /-- Both directions are vacuous here, so the scoped trace obligation is sufficient. -/
 lemma gap : IffGap "&a\n*a" where
@@ -36631,12 +36619,12 @@ def tally (rows : List String) : List (String × Nat × Nat × Nat × Nat) := Id
 def corpus := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- the 1260 block steps: `OpenFinished` holds outright before 477 (337 content, 125 `:`, 13 `-`, 2 `?`),
 -- 355 of them across a white run; 529 landings are off column 0 (`P263.keyResidue_vacuous`)
-#guard corpus == [("content", 666, 337, 337, 368), ("colon", 171, 125, 3, 127), ("docStart", 115, 0, 0, 0),
-  ("docEnd", 97, 0, 0, 0), ("dash", 118, 13, 13, 31), ("question", 29, 2, 2, 3), ("directive", 64, 0, 0, 0)]
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus == [("content", 664, 337, 337, 368), ("colon", 171, 125, 3, 127), ("docStart", 115, 0, 0, 0), ("docEnd", 97, 0, 0, 0), ("dash", 118, 13, 13, 31), ("question", 29, 2, 2, 3), ("directive", 64, 0, 0, 0)]
 #guard tally ["a: b", "a: # c\n  b", "a:\tb", "- a\n- b", "a:  b"] ==
   [("content", 10, 5, 5, 6), ("colon", 4, 4, 0, 4), ("dash", 2, 0, 0, 0)]
 def total (f : String × Nat × Nat × Nat × Nat → Nat) : Nat := (corpus.map f).foldl (· + ·) 0
-def g1 : Bool := total (·.2.1) == 1260 && total (·.2.2.1) == 477 && total (·.2.2.2.1) == 355 &&
+def g1 : Bool := total (·.2.1) == 1258 && total (·.2.2.1) == 477 && total (·.2.2.2.1) == 355 &&
   total (·.2.2.2.2) == 529
 -- controls: behind a finished node at a line's end (`c` of `a: b⏎c: d`: 2 of the 4 content steps),
 -- and before a comment, the premise fails
@@ -36690,10 +36678,10 @@ def tally (rows : List String) : List (String × Nat × Nat × Nat × Nat) := Id
 def corpus := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- the 1260 block steps: the side is free before 122, all `:` whose key is inherited (item 663's 122),
 -- 6 of them behind a flow close; no content, `-` or `?` step is left on it (`P267`: 337, 13, 2)
-#guard corpus == [("content", 666, 0, 0, 0), ("colon", 171, 122, 6, 122), ("docStart", 115, 0, 0, 0),
-  ("docEnd", 97, 0, 0, 0), ("dash", 118, 0, 0, 0), ("question", 29, 0, 0, 0), ("directive", 64, 0, 0, 0)]
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus == [("content", 664, 0, 0, 0), ("colon", 171, 122, 6, 122), ("docStart", 115, 0, 0, 0), ("docEnd", 97, 0, 0, 0), ("dash", 118, 0, 0, 0), ("question", 29, 0, 0, 0), ("directive", 64, 0, 0, 0)]
 def total (f : String × Nat × Nat × Nat × Nat → Nat) : Nat := (corpus.map f).foldl (· + ·) 0
-def g1 : Bool := total (·.2.1) == 1260 && total (·.2.2.1) == 122 && total (·.2.2.2.1) == 6 &&
+def g1 : Bool := total (·.2.1) == 1258 && total (·.2.2.1) == 122 && total (·.2.2.2.1) == 6 &&
   total (·.2.2.2.2) == 122
 -- controls: before `b` of `a: b` the side was free (`P267`) and is not; before the `:` it stays free;
 -- a self-saved `:` is not on it
@@ -36836,11 +36824,10 @@ def tally (rows : List String) : List (String × Nat × Nat × Nat × Nat × Nat
 def corpus := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- the 1260 block steps: the old side was free at 529 landings; the anchored side reads the park's own
 -- line before 477 and a tab behind a line start before 0; it is off both readings before 783
-#guard corpus == [("content", 666, 368, 329, 337, 0), ("colon", 171, 127, 46, 125, 0),
-  ("docStart", 115, 0, 115, 0, 0), ("docEnd", 97, 0, 97, 0, 0), ("dash", 118, 31, 105, 13, 0),
-  ("question", 29, 3, 27, 2, 0), ("directive", 64, 0, 64, 0, 0)]
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus == [("content", 664, 368, 327, 337, 0), ("colon", 171, 127, 46, 125, 0), ("docStart", 115, 0, 115, 0, 0), ("docEnd", 97, 0, 97, 0, 0), ("dash", 118, 31, 105, 13, 0), ("question", 29, 3, 27, 2, 0), ("directive", 64, 0, 64, 0, 0)]
 def total (f : String × Nat × Nat × Nat × Nat × Nat → Nat) : Nat := (corpus.map f).foldl (· + ·) 0
-def g1 : Bool := total (·.2.1) == 1260 && total (·.2.2.1) == 529 && total (·.2.2.2.1) == 783 &&
+def g1 : Bool := total (·.2.1) == 1258 && total (·.2.2.1) == 529 && total (·.2.2.2.1) == 781 &&
   total (·.2.2.2.2.1) == 477 && total (·.2.2.2.2.2) == 0
 -- controls: `b` of `a: b` is on the park's line; `b` of `-⏎ ⇥b` and of `a:⏎ ⇥b` stands behind a tab of
 -- its line; `y` of `x⏎⇥y` is the same scalar's (no step lands there)
@@ -36949,7 +36936,7 @@ def tally (rs : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
   return (n, seen, jx, kx, lx)
 
 def g2 : Bool :=
-  tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (2909, 11, 0, 0, 0) &&
+  tally (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (2908, 11, 0, 0, 0) &&
   tally own == (45, 17, 0, 0, 0)
 #guard g1 && g2
 end P275
@@ -38993,7 +38980,7 @@ def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P1
 -- item 737: a property park closes on an empty node at a `-` / `:` at its level's column: 2 clear
 -- item 749: the compact flow key behind a `-` / `?` is `flowKeyOn_open`'s off `CompactGuard`: 1 clears
 -- item 751: the later key behind a property on an earlier line is the scanner's dangling node: 1 clears
-def g1 : Bool := corpus == [("clear", 625), ("content: property or alias", 1)]
+def g1 : Bool := corpus == [("clear", 625)]
 def clearB (r : String) : Bool := walk ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
 def stop (r : String) : String := firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
 -- controls: clear inputs across the four arms; no fuel, no walk; each stop by an input that takes it
@@ -39189,7 +39176,7 @@ def proj (r : R) := (r.inputsOn, r.onDash, r.onOther, r.offColon, r.offOther, r.
 -- the 627 accepted inputs: 4 hold such a sequence (the 4 that stop at its `-`), on 7 of 1507 block states;
 -- the reading turns on at a `-` (4) and nowhere else, and never turns off while its level stays
 def g1 : Bool := proj (walk rowsAll) == (4, 4, 0, 0, 0, 4, 1, 0, 0) &&
-  ((walk rowsAll).statesOn, (walk rowsAll).states) == (7, 1506)
+  ((walk rowsAll).statesOn, (walk rowsAll).states) == (7, 1504)
 -- my rows: on at a `-` (14) and nowhere else; off at a later key's `:` (2) and nowhere else; the `-` at a
 -- mapping's column stands behind an awaited slot (14), in an open sequence (7) or both (1), never neither
 def g2 : Bool := proj (walk rows) == (11, 14, 0, 2, 0, 14, 7, 1, 0) &&
@@ -39276,11 +39263,12 @@ def rows : List String := [
   "&a\n*a", "&a\n&b x", "!t\n!u x", "&a !t\n&b x"]
 -- the first 14 scan and clear; an alias, a repeated kind and a third property behind a break are
 -- taken by the scanner's step and stop on the side (the scan refuses the last three later)
-#guard (rows.take 15).all (fun r => (scan r).toOption.isSome) && (rows.take 14).all P287.clearB &&
+-- item 854: `&a⏎*a` no longer scans (the scanner refuses the alias behind the property); its stop is the same
+#guard (rows.take 14).all (fun r => (scan r).toOption.isSome) && (rows.take 14).all P287.clearB &&
   -- item 837: the repeated kind is `PropDup`'s, so its stop moves to the body behind it
   (rows.drop 14).map P287.stop == ["content: property or alias", "content: behind a finished node",
     "content: behind a finished node", "content: property or alias"] &&
-  ["&a &b x", "!t !u x", "&a !t &b x", "&a *b"].all fun r => !(scan r).toOption.isSome
+  ["&a &b x", "!t !u x", "&a !t &b x", "&a *b", "&a\n*a"].all fun r => !(scan r).toOption.isSome
 /-- **`&a⏎!t b`**: its events are a trace, no premise (a two-property run across a break). -/
 lemma traceTwoProps (tokens : Array (Positioned YamlToken)) (h : scan "&a\n!t b" = .ok tokens) :
     L4YAML.Proofs.Serialization.TraceOf.TraceOf "&a\n!t b"
@@ -39355,7 +39343,8 @@ def tally (rows : List String) : Tally := Id.run do
 def corpus : Tally := tally (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 -- the corpus: the readings differ at 11 states of 4 inputs; `WalkKept` fails at 4 steps, each the
 -- first `-` at its key's column; at no `:` and at no step inside a flow collection
-#guard corpus == { differ := 11, inputs := 4, moved := [("-", 4)], flowMoved := 0, steps := 2683 }
+-- item 854: re-pinned, the corpus rows with an alias directly behind a property no longer scan (P854)
+#guard corpus == { differ := 11, inputs := 4, moved := [("-", 4)], flowMoved := 0, steps := 2681 }
 def rows : List String := [
   "a:\n- b\n- c", "a:\n- b\nc: d", "a:\n- b:\n  - c\n- d", "a:\n- b\n? c", "a:\n  b:\n  - c\n  d: e",
   "a:\n- [b,\n  c]\n- d", "- a:\n  - b\n  c: d", "a: b\n- c"]
@@ -39491,8 +39480,9 @@ def stops : List (String × String × Bool) :=
       if l == "clear" then none else some (r, l, parses r)
     else none
 -- item 749: `- [a]: b` clears (the walk's `ksClearB` reads `CompactGuard`)
+-- item 854: `&a⏎*a` left the scanned rows (the scanner refuses it)
 -- item 857: the two behind a tab clear (`underRun_col`)
-#guard stops == [("&a\n*a", "content: property or alias", false)]
+#guard stops == []
 -- item 751: `a: &x⏎b: *x` clears; 1 of the 3 is in the parser's language (`&a⇥b`)
 #guard (stops.filter (·.2.2)).length == 0
 -- the two the item pays, and rows of mine: the park closes at a `-`, a `?` and a `:` at its level
@@ -39673,7 +39663,8 @@ def keyLiveWalk (r : String) : Bool := Id.run do
   (": !\n-", "indicator -: no level of its kind at its column")].all
     fun (r, l) => P737.parses r && P287.stop r == l
 -- the one stop on a string the scanner accepts and the parser refuses: the alias behind a property
-#guard (scan "&a\n*a").toOption.isSome && !P737.parses "&a\n*a" && P287.stop "&a\n*a" == "content: property or alias"
+-- item 854: the scanner refuses it now, at the step the side stops on
+#guard !(scan "&a\n*a").toOption.isSome && !P737.parses "&a\n*a" && P287.stop "&a\n*a" == "content: property or alias"
 end P739
 
 /-! ## P757 (item 757) — the walk's stops by kind, over every string
@@ -40293,7 +40284,7 @@ def corpusTally : Nat × Nat × Nat × Nat × Nat × Nat := tally (P113.allRows 
 def rowsTally : Nat × Nat × Nat × Nat × Nat × Nat := tally rows
 /-- G1: the checker refuses no input the parser accepts, and every refused input with a handle
 declared twice. -/
-def g1 : Bool := corpusTally == (792, 626, 598, 0, 1, 0) && rowsTally == (25, 20, 7, 0, 11, 0)
+def g1 : Bool := corpusTally == (792, 625, 598, 0, 1, 0) && rowsTally == (25, 20, 7, 0, 11, 0)
 example : g1 = true := by native_decide
 
 end P680
@@ -40368,7 +40359,7 @@ def corpusWalk : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := walk (P
 def rowsWalk : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := walk rows
 /-- G1: no tab-headed stream-level landing outside flow goes on to anything but the end of input,
 a comment or a `streamTabNext` character; the tab-headed landings elsewhere do (the control). -/
-def g1 : Bool := corpusWalk == (3730, 1113, 0, 0, 3, 2, 798, 0) && rowsWalk == (155, 81, 28, 0, 10, 8, 70, 0)
+def g1 : Bool := corpusWalk == (3729, 1113, 0, 0, 3, 2, 798, 0) && rowsWalk == (155, 81, 28, 0, 10, 8, 70, 0)
 example : g1 = true := by native_decide
 end P682
 namespace P682Test
@@ -40411,7 +40402,7 @@ def walk (rs : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat := I
 def extraRows : List String := ["\ufeffa", "\ufeff\ufeffa", "|\n a\nb", "a\n", "[\na]", "\"a\n\"", "'a\n'\n", "--- |\n a\n", "- |\n a\n- b", "\r\na", "a\r\n...\r\n", "%YAML 1.2\n---\n", "", "\n", "# c\n", "[a\n]\n", "---\n", "...\n", "a\n...\n",
   "- a\n...\n&x\n\ta", "k:\n  - a\n---\n!t &x\n\t[a]", "- - a\n...\n%TAG ! a\n---", "k: v\n--- &x\n\t'a'", "%FOO\n&x a", "- a\n---\n&a\n!t\n\t\"b\"", "? a\n...\n&x", "- &x\n\ta", "k: &x\n\ta", "&x\n- a", "&x\nk: v"]
 def g1 : Bool :=
-  walk (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (3730, 803, 0, 1261, 0, 0, 144) &&
+  walk (P113.allRows ++ P118.extraRows ++ P135.extraRows) == (3729, 803, 0, 1261, 0, 0, 144) &&
   walk P682.rows == (178, 70, 0, 98, 0, 0, 11) &&
   walk extraRows == (105, 33, 0, 55, 0, 0, 9)
 example : g1 = true := by native_decide
@@ -40513,7 +40504,7 @@ def corpusWalk := walk (P113.allRows ++ P118.extraRows ++ P135.extraRows)
 def rowsWalk := walk (P682.rows ++ P684.extraRows ++ extraRows)
 /-- G1: no document-level preprocessing step the scanner takes breaks the premise; the steps
 elsewhere do (the control: the premise is for level 0 only). -/
-def g1 : Bool := corpusWalk == (1088, 0, 96, 0, 1850, 0, 0, 0) && rowsWalk == (157, 0, 11, 0, 99, 9, 0, 32)
+def g1 : Bool := corpusWalk == (1087, 0, 97, 0, 1850, 0, 0, 0) && rowsWalk == (157, 0, 11, 0, 99, 9, 0, 32)
 example : g1 = true := by native_decide
 end P686
 namespace P686Test
@@ -43496,10 +43487,10 @@ def hist (rows : List String) : List Nat × Nat := Id.run do
     | .ok _ => pure ()
   return (t.toList, step)
 
-/-- G1: 47305 refused rows; 20205 on the seed, 27100 past it; 43621 refused by `scanNextToken`. -/
+/-- G1: 47318 refused rows; 20205 on the seed, 27113 past it; 43637 refused by `scanNextToken`. -/
 def g1 : Bool := [hist P260.probes, hist P260.gridRows, hist P260.corpus, hist P164.allWords] ==
-  [([56, 28, 28, 18, 10], 124), ([9271, 2356, 556, 58, 0], 10883), ([53, 50, 27, 17, 19], 154),
-    ([10825, 16080, 5452, 1879, 522], 32460)]
+  [([56, 35, 24, 18, 10], 127), ([9271, 2356, 556, 58, 0], 10883), ([53, 51, 27, 17, 19], 155),
+    ([10825, 16088, 5456, 1876, 522], 32472)]
 
 /-- The tab refusals past the seed: the row, its site, the number of states. -/
 def tabPast (rows : List String) : List (String × P711.Site × Nat) :=
@@ -43517,7 +43508,7 @@ def g2 : Bool := tabPast P260.probes == [("- a\n\t- b", .land, 3), ("k:\n\t- a",
 end P721
 namespace P721Test
 def testSteps (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P721 G1 the refused rows by states passed: 20205 on the seed, 27100 past it" P721.g1
+  check state "P721 G1 the refused rows by states passed: 20205 on the seed, 27113 past it" P721.g1
   check state "P721 G2 the 9 tab refusals past the seed, by site and step" P721.g2
 end P721Test
 namespace P724
@@ -52573,8 +52564,8 @@ def tally (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
         if ok && pr && !checkTokenGrammar ts then t.2.2.2 + 1 else t.2.2.2)
   return t
 def g3 : Bool := [tally P264.parserProbes, tally P260.probes, tally P260.corpus] ==
-  [(25, 17, 0, 0), (124, 113, 0, 0), (626, 598, 0, 0)]
-def g4 : Bool := [tally P164.allWords, tally P260.gridRows] == [(6612, 6577, 0, 0), (6038, 6036, 0, 0)]  -- item 817: +7 words, a column-0 marker behind an indented collection; item 826: +2, a `:` on the empty key behind a `?`
+  [(24, 17, 0, 0), (121, 113, 0, 0), (625, 598, 0, 0)]
+def g4 : Bool := [tally P164.allWords, tally P260.gridRows] == [(6603, 6577, 0, 0), (6038, 6036, 0, 0)]  -- item 854: -9 words, an alias behind a property across a break; item 817: +7 words, a column-0 marker behind an indented collection; item 826: +2, a `:` on the empty key behind a `?`
 /-- the statement applies to any token array under its four premises -/
 example (ts : Toks) (docs : Array YamlDocument) (hP : L4YAML.Proofs.StreamShape.PropsShaped ts)
     (hD : L4YAML.Proofs.Serialization.ParseCheckFrom.DirectivesClosed ts) (hB : L4YAML.Proofs.StreamShape.BlocksClosed ts)
@@ -52681,7 +52672,9 @@ def parseIdx (i : String) : Option Nat := match scanFiltered i with
 def idxOf (e : ScanError) : Nat := e.ctorIdx
 example : parseIdx "!e!x" = some (idxOf (.undeclaredTagHandle "" 0 0)) := by native_decide
 example : parseIdx "%TAG ! a\n%TAG ! a\n---" = some (idxOf .duplicateTagDirective) := by native_decide
-example : parseIdx "&a\n*a" = some (idxOf (.invalidBareDocument 0 0)) := by native_decide
+-- item 854: the scanner refuses `&a⏎*a` itself, so the parser is not reached
+example : parseIdx "&a\n*a" = none ∧ P794.scanIdx "&a\n*a" = some (idxOf (.invalidBareDocument 0 0)) := by
+  native_decide
 /-- inputs the parser would refuse on their tokens are refused by the scanner first -/
 example : ["*x", "a: - b", "--- a: b", "&a &b x", "[a] b", "[a"].all (fun i => (P794.scanIdx i).isSome) = true := by
   native_decide
@@ -52809,15 +52802,14 @@ declared for an earlier document only, or another handle declared) -/
 example : ["!e!x", "!e!", "- !e! a", "a: !e!x", "[!e!x]", "--- !e!x\n...\n", "a\n--- !e!x\n--- b\n",
     "%TAG !e! a\n--- !e!x\n...\n--- !e!x\n", "%TAG !e! a\n--- !e!x\n--- !e!x\n", "%TAG !f! a\n--- !e!x\n"].map rowOf =
     List.replicate 10 (some (some 39, true, false)) := by native_decide
-/-- 39 with the grammar check failing: "the token grammar holds anyway" is no route.  None has a trace
-(`traceenum --shape-at`, a search). -/
-example : ["&a\n!e!\n*a", "&a !e!\n*a", "!e!\n&a\n*a", "&a !e!x\n*a\n"].map rowOf =
-    [some (some 39, false, false), some (some 39, false, false), some (some 39, false, false),
-     some (some 39, false, false)] := by native_decide
-/-- 11 and 36: the grammar check fails; the state check fails at 11 and holds at 36 -/
+/-- Item 854: these four raised 39 with the grammar check failing, and `&a⏎*a`, `&a !x⏎*a` raised 36 with the
+state check holding; the scanner now refuses all six at the alias behind the property (`P854`), so they
+have no row. -/
+example : ["&a\n!e!\n*a", "&a !e!\n*a", "!e!\n&a\n*a", "&a !e!x\n*a\n"].map rowOf = List.replicate 4 none := by
+  native_decide
+/-- 11: the grammar check and the state check fail -/
 example : ["%TAG ! a\n%TAG ! a\n---", "%TAG !e! a\n%TAG !e! a\n--- a\n", "&a\n*a", "&a !x\n*a"].map rowOf =
-    [some (some 11, false, false), some (some 11, false, false), some (some 36, false, true),
-     some (some 36, false, true)] := by native_decide
+    [some (some 11, false, false), some (some 11, false, false), none, none] := by native_decide
 /-- the declared handle is accepted: the guard is the parser's table, not the token -/
 example : ["%TAG !e! a\n--- !e!x\n", "!x", "!!str a", "!<a> b"].map rowOf =
     List.replicate 4 (some (none, true, true)) := by native_decide
@@ -53066,10 +53058,9 @@ lemma dup_not_wellFormed : ¬ TraceWellFormed dup := by
   | ok raw =>
     have hc := (serializationWellFormed_iff_check _).1 (hw _ (scan_trace_of_gap dup raw g hs))
     simp [hs, hc] at h
-/-- The premise is refutable: a refused input with no trace has no gap, and `New` holds there for
-that reason (`&a⏎*a`, refused with 36, where the state check holds). -/
-example {B BF : ScannerState → Prop} : ¬ ScanTraceGap B BF "&a\n*a" := P270.AnchorAlias.no_gap
-example : P832.rowOf "&a\n*a" = some (some 36, false, true) := by native_decide
+/-- Item 854: `&a⏎*a` was the refused input with no gap (refused with 36, the state check holding); the
+scanner refuses it now, so it has no row and the premise is vacuous there. -/
+example : P832.rowOf "&a\n*a" = none := by native_decide
 /-- A content step is not structural: the instance does not reach `!e!x` (39). -/
 example : structuralOnly "!e!x" 1 = false ∧ structuralOnly "!e!x" 2 = false := by native_decide
 /-- Boundaries of the structural instance: the empty input (no step), one marker, a marker pair. -/
@@ -53303,10 +53294,11 @@ def tags : List String :=
    "a: !e!x\n...\n%TAG !e! a\n--- !e!y\n", ""]
 def scanned (i : String) : Toks := match scanFiltered i with | .ok ts => ts | .error _ => #[]
 example : tags.all (fun i => claim (scanned i)) = true := by native_decide
-/-- the claim is not vacuous: refused starts under the empty table and under `!e!` declared -/
+/-- the claim is not vacuous: refused starts under the empty table and under `!e!` declared (item 854:
+`&a⏎!e!⏎*a` and `!e!⏎&a⏎*a` no longer scan, so they read `(0, 0)`) -/
 example : tags.map (fun i => (raised (scanned i) #[], raised (scanned i) #[("!e!", "a")])) =
     [(1, 0), (3, 0), (2, 0), (2, 0), (2, 0), (2, 0), (1, 0), (4, 0), (2, 0), (5, 0), (3, 0), (1, 0), (1, 0),
-     (2, 0), (2, 0), (1, 0), (1, 0), (0, 0), (0, 0), (0, 0), (2, 0), (1, 0), (5, 3), (3, 0), (0, 0)] := by
+     (2, 0), (2, 0), (1, 0), (1, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (5, 3), (3, 0), (0, 0)] := by
   native_decide
 /-- hand-built arrays no scan gives: a marker inside a block or flow collection, between a property and its
 content, behind a `key`; two tags; a tag at the last token; the empty array -/
@@ -53473,11 +53465,12 @@ def rowOf (i : String) : Option (Option Nat × Bool) :=
   | .ok ts => some ((match parseStream ts with | .error e => some e.ctorIdx | .ok _ => none),
       aliasBehindProp ((ts.toList.map (·.val)).filter fun t => !(t matches .comment _)))
   | .error _ => none
-/-- refused with 36, the adjacency there: first, middle and last document, behind `---` and `...`, a
-comment or a blank line between, an anchor, a tag, both, the run indented, the alias a key's start -/
+/-- these were refused by the parser with 36 at the adjacency: first, middle and last document, behind `---`
+and `...`, a comment or a blank line between, an anchor, a tag, both, the run indented, the alias a key's
+start.  Item 854: the scanner refuses each of them now (`P854.targets`), so none has a row. -/
 example : ["&a\n*a", "&a\n*a\n", "!t\n&a\n*a", "&a !t\n*a", "&a\n!t\n*a", "--- &a\n*a", "---\n&a\n*a",
     "a\n...\n&a\n*a", "&a\n#c\n*a", "&a\n\n*a", " &a\n*a", "&a\n*a\n--- b\n", "--- a\n--- &a\n*a\n...\n"].map rowOf =
-    List.replicate 13 (some (some 36, true)) := by native_decide
+    List.replicate 13 none := by native_decide
 /-- the neighbors: the scanner refuses them itself, or the parser accepts and there is no adjacency -/
 example : ["&a *a", "- &a\n*a", "a: &a\n*a", "&a\n&b\n*a", "\"a\"\n*a", "[a]\n*a", "a #c\n*a", "&a\n*a: b"].map rowOf =
     List.replicate 8 none := by native_decide
@@ -53492,12 +53485,51 @@ def ok (i : String) : Bool :=
 example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords].all (·.all ok) = true := by
   native_decide
 end P846
+namespace P854
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+/-- (the scanner's refusal, the parser's refusal, an alias directly behind a property) -/
+def rowOf (i : String) : Option Nat × Option Nat × Bool :=
+  match scanFiltered i with
+  | .ok ts => (none, (match parseStream ts with | .error e => some e.ctorIdx | .ok _ => none),
+      P846.aliasBehindProp (ts.toList.map (·.val)))
+  | .error e => (some e.ctorIdx, none, false)
+/-- where `invalidBareDocument` is raised, by the scanner or by the parser -/
+def refusedAt (i : String) : Option (Nat × Nat) :=
+  match scanFiltered i with
+  | .ok ts => (match parseStream ts with | .error (.invalidBareDocument l c) => some (l, c) | _ => none)
+  | .error (.invalidBareDocument l c) => some (l, c)
+  | .error _ => none
+/-- no `:` behind the alias: first, middle, last document; anchor, tag, both; comment, blank lines, white
+space or a tab behind; under a sequence entry, a mapping value, a nested entry -/
+def targets : List String := ["&a\n*a", "&a\n*a\n", "!t\n&a\n*a", "&a !t\n*a", "&a\n!t\n*a", "--- &a\n*a",
+  "---\n&a\n*a", "a\n...\n&a\n*a", "&a\n#c\n*a", "&a\n\n*a", " &a\n*a", "&a\n*a\n--- b\n",
+  "--- a\n--- &a\n*a\n...\n", "- &a b\n- &x\n  *a", "- &a b\n- !t\n  *a", "k: &a b\nj: &x\n  *a", "&a\n*a #c\n",
+  "&a\n*a  \n", "&a\n*a\t\n", "&a\n\n\n\n*a\n", "- - &a b\n  - &x\n    *a\n", "&a\n*a #:\n"]
+/-- a `:` behind the alias on its line: the property decorates the mapping the alias opens -/
+def keys : List String := ["&a\n*a : v", "&a\n*a :", "&a\n*a :\n", "&a\n*a\t: v", "&a\n*a  :\tv", "k: &a\n*a : v",
+  "- &a b\n- &x\n  *a : v", "- &a b\n- !t\n  *a : v", "k: &a b\nj: &x\n  *a : v", "k: &a b\nj: !t\n  *a : v",
+  "&a\n!t\n*a : v\n", "&a\n\n#c\n*a : v\n", "&a\n*a : *a\n", "&a\n*a : v\n*a : w\n"]
+/-- 36 at the alias, before the repair (the parser's) and after (the scanner's) -/
+example : targets.map refusedAt = [(1, 0), (1, 0), (2, 0), (1, 0), (2, 0), (1, 0), (2, 0), (3, 0), (2, 0), (2, 0),
+    (1, 0), (1, 0), (2, 0), (2, 2), (2, 2), (2, 2), (1, 0), (1, 0), (1, 0), (4, 0), (2, 4), (1, 0)].map some := by
+  native_decide
+example : keys.map rowOf = List.replicate 14 (none, none, false) := by native_decide
+/-- the neighbors the scanner refused already, each with its own constructor; the repair moves one,
+`&a⏎*a⏎→b` (a tab refusal on the next line, `0`, before it) -/
+example : ["&a *a", "!t *a", "&a\n*b", "&a\n*a:", "&a\n*a :v", "[&a\n*a]", "[&a\n*a : v]", "&a\n*a\n  : v",
+    "&a\n*a #c\n: v", "&a\n*a b", "&a\n*a\n\tb", "&a\n*a\n*a : v"].map (fun i => (rowOf i).1) =
+    [19, 19, 41, 41, 24, 19, 19, 36, 36, 30, 36, 36].map some := by native_decide
+/-- on the corpora no array with the adjacency is accepted: the repair refuses nothing the parser takes -/
+def ok (i : String) : Bool := match rowOf i with | (none, none, adj) => !adj | _ => true
+example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords].all (·.all ok) = true := by
+  native_decide
+end P854
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
   check state "P815 G2 11 boundary token arrays with every premise: accepted and paid" P815.g2
-  check state "P815 G3 the probes and the corpus: 775 scanned, no premise fails, no accepted row owed" P815.g3
-  check state "P815 G4 the words and the grid: 12650 scanned, no premise fails, no accepted row owed" P815.g4
+  check state "P815 G3 the probes and the corpus: 770 scanned, no premise fails, no accepted row owed" P815.g3
+  check state "P815 G4 the words and the grid: 12641 scanned, no premise fails, no accepted row owed" P815.g4
   check state "P819 G1 the balance statement refuses a block end at depth 0, a boundary in an open collection and an open end" P819.g1
   check state "P819 G2 26 named inputs: every scanner state has the stack's depth and clean saved keys, every scan is closed" P819.g2
   check state "P819 G3 the probes, the corpus and the grid: no state off, no scan not closed" P819.g3
@@ -54218,8 +54250,8 @@ def walkDash (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
       | _ => pure ()
   return (n, x, cn, cx)
 /-- The third and sixth components: no content step opens one; 110 / 166 column checks of a `-` step do. -/
-def g1 : Bool := walkContent P234.rows == (1839, 23721, 0, 143, 1804, 110)
-def g2 : Bool := walkContent P220.rows == (1809, 23182, 0, 239, 2994, 166)
+def g1 : Bool := walkContent P234.rows == (1838, 23708, 0, 143, 1804, 110)
+def g2 : Bool := walkContent P220.rows == (1808, 23169, 0, 239, 2994, 166)
 /-- The second and fourth components: none open on 0 of 21 / 45 steps; behind an awaited slot, on 4 of 7 / 36 of 43. -/
 def g3 : Bool := walkDash P234.rows == (21, 0, 7, 4) && walkDash P220.rows == (45, 0, 43, 36)
 example : g1 = true := by native_decide
@@ -54236,8 +54268,8 @@ example {sc s_prep s' : ScannerState} {c : Char} {k : Int}
 end P255
 namespace P251Test
 def testFramesGap (state : IO.Ref TestCollector) : IO Unit := do
-  check state "P251 G1 the corpus' 1,260 block steps fall in the five classes of the adapter's block field" P251.g1
-  check state "P251 G2 observed: 928 steps before a producer the adapter calls (154 markers, 653 content, 121 `-` / `?`), 332 on an owed side (58 + 13 + 26 + 171 `:` + 64 directives)" P251.g2
+  check state "P251 G1 the corpus' 1,258 block steps fall in the five classes of the adapter's block field" P251.g1
+  check state "P251 G2 observed: 926 steps before a producer the adapter calls (154 markers, 651 content, 121 `-` / `?`), 332 on an owed side (58 + 13 + 26 + 171 `:` + 64 directives)" P251.g2
 end P251Test
 
 namespace P244Test
@@ -54399,17 +54431,17 @@ def testContentStepEvents (state : IO.Ref TestCollector) : IO Unit := do
   -- Scored: P1 661 → 666 HELD within rounding (the eleven edge rows add five); P2 anchors 54 / aliases 9 /
   -- scalars 507 silent HELD, tags REFUTED — 92 `useTag` and 4 silent, not ≈ 70 / ≈ 25 (nearly every corpus tag
   -- names a handle); P3 the parks below; P4 unpredicted (the arm is the pushed token's, not `pre.peek?`'s).
-  check state "P137 666 depth-0 content steps by arm × event"
-    (t.steps == 666 && P134.countOf t.armEv "plain/silent" == 435 && P134.countOf t.armEv "quoted/silent" == 51 &&
-     P134.countOf t.armEv "blockScalar/silent" == 21 && P134.countOf t.armEv "anchor/defineAnchor" == 54 &&
+  check state "P137 664 depth-0 content steps by arm × event"
+    (t.steps == 664 && P134.countOf t.armEv "plain/silent" == 435 && P134.countOf t.armEv "quoted/silent" == 51 &&
+     P134.countOf t.armEv "blockScalar/silent" == 21 && P134.countOf t.armEv "anchor/defineAnchor" == 53 &&
      P134.countOf t.armEv "tag/useTag" == 92 && P134.countOf t.armEv "tag/silent" == 4 &&
-     P134.countOf t.armEv "alias/useAlias" == 9 && t.armEv.length == 7)
+     P134.countOf t.armEv "alias/useAlias" == 8 && t.armEv.length == 7)
   IO.println s!"P137 parks {repr t.parks}"
   -- P3 REFUTED in the middle (≈ 200 / 90 / 140 / 110 / 110 / 10 predicted): the map value is the commonest
   -- content park after the line start, not the entry.
   check state "P137 the park before a depth-0 content step"
-    (P134.countOf t.parks "noPending" == 217 && P134.countOf t.parks "pendingMapValue" == 133 &&
-     P134.countOf t.parks "pendingProps" == 112 && P134.countOf t.parks "pendingDocStart" == 81 &&
+    (P134.countOf t.parks "noPending" == 216 && P134.countOf t.parks "pendingMapValue" == 133 &&
+     P134.countOf t.parks "pendingProps" == 111 && P134.countOf t.parks "pendingDocStart" == 81 &&
      P134.countOf t.parks "pendingBlock" == 77 && P134.countOf t.parks "pendingKey" == 19 &&
      P134.countOf t.parks "pendingDocEnd" == 18 && P134.countOf t.parks "pendingContent" == 9 && t.parks.length == 8)
 end P137Test
@@ -54431,9 +54463,9 @@ def testDepth0Parks (state : IO.Ref TestCollector) : IO Unit := do
   check state "P136 the pair's state by the statements' rules = goOut at every depth-0 prefix" (w.coupled == w.prefixes)
   check state "P136 total: tokenEvents = ev_c ++ ev_o on every accepted row" (w.totalOk == w.rows)
   -- Scored: P5 HELD — 1,507 / 1,507 depth-0 prefixes coupled, 627 / 627 rows total.
-  check state "P136 walk: 626 rows, 1,506 depth-0 prefixes" (w.rows == 626 && w.prefixes == 1506)
+  check state "P136 walk: 625 rows, 1,504 depth-0 prefixes" (w.rows == 625 && w.prefixes == 1504)
   check state "P136 depth-0 parks by class"
-    (P134.countOf t.parks "pendingContent" == 516 && P134.countOf t.parks "pendingProps" == 150 &&
+    (P134.countOf t.parks "pendingContent" == 515 && P134.countOf t.parks "pendingProps" == 149 &&
      P134.countOf t.parks "pendingMapValue" == 171 && P134.countOf t.parks "pendingBlock" == 118 &&
      P134.countOf t.parks "pendingKey" == 29 && P134.countOf t.parks "pendingDocStart" == 115 &&
      P134.countOf t.parks "pendingDocEnd" == 97 && P134.countOf t.parks "pendingDirective" == 61 &&
@@ -54483,7 +54515,7 @@ def testStreamPrefix (state : IO.Ref TestCollector) : IO Unit := do
   -- REFUTED; P6 / P7 HELD (the three rows refused).  P8, unpredicted: every step pushes two silent
   -- `.placeholder` slots before its dispatch, so a step's shape is read after them (not `blockEnd*` alone).
   -- Item 680: every `%TAG` handle is pending (`!` and `!!` too), so 42 → 52 live, 38 → 47 flushing, 40 → 50 handles.
-  check state "P135 rows 626 / prefixes 2,683 / live handles 52" (t.rows == 626 && t.prefixes == 2683 && t.pendingLive == 52)
+  check state "P135 rows 625 / prefixes 2,681 / live handles 52" (t.rows == 625 && t.prefixes == 2681 && t.pendingLive == 52)
   check state "P135 --- 115 (47 flush a declaration), ... 97, % 60 (50 %TAG handles)"
     (t.docStart == 115 && t.docStartDecls == 47 && t.docEnd == 97 && t.directive == 60 && t.directiveNamed == 50)
   let r := P135.routeShapes (P113.allRows ++ P118.extraRows ++ P135.extraRows)
@@ -54526,9 +54558,9 @@ def testScanTraceDepth0 (state : IO.Ref TestCollector) : IO Unit := do
     P134.countOf t.depth0 "key" == 29 && P134.countOf t.depth0 "bEntry" == 118 && P134.countOf t.depth0 "other" == 250)
   -- Every content kind pinned (review round 1): the 661 content steps are plain 431 + these 230.
   check state "P134 depth-0 non-plain content" (P134.countOf t.depth0 "dq" == 30 && P134.countOf t.depth0 "sq" == 21 &&
-    P134.countOf t.depth0 "lit" == 16 && P134.countOf t.depth0 "fold" == 5 && P134.countOf t.depth0 "alias" == 9 &&
-    P134.countOf t.depth0 "anchor" == 54 && P134.countOf t.depth0 "tag" == 95 && P134.countOf t.depth0 "none" == 4 &&
-    t.depth0.length == 13 && (t.depth0.map (·.2)).sum == 1233)
+    P134.countOf t.depth0 "lit" == 16 && P134.countOf t.depth0 "fold" == 5 && P134.countOf t.depth0 "alias" == 8 &&
+    P134.countOf t.depth0 "anchor" == 53 && P134.countOf t.depth0 "tag" == 95 && P134.countOf t.depth0 "none" == 4 &&
+    t.depth0.length == 13 && (t.depth0.map (·.2)).sum == 1231)
   -- Predicted the park under a depth-0 open to be a pending key/value mostly (≈ 150); it is `noPending`
   -- (a line start or a closed construct) 206 / 247 — the opaque resume (`drop_ride`) arm is the minority.
   check state "P134 park under a depth-0 open" (P134.countOf t.openPark "noPending" == 205 &&
