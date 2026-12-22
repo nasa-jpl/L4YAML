@@ -55,8 +55,6 @@ def declaredGaps : List (Nat × String) :=
    (852, "item-857-2026-12-22"),
    -- 853 is reserved for another branch; whichever lands second drops the row.
    (853, "item-857-2026-12-22"),
-   -- 854 is reserved for another branch; whichever lands second drops the row.
-   (854, "item-857-2026-12-22"),
    -- 855 is reserved for another branch; whichever lands second drops the row.
    (855, "item-857-2026-12-22"),
    -- 856 is reserved for another branch; whichever lands second drops the row.
