@@ -157,7 +157,9 @@ def census : Nat × Nat × Nat × Nat × Nat := Id.run do
 /-! **Re-read (item 597).**  `scanValueValidate` refuses the keyless `:` on a sequence's own
     column: six programs (`?⏎- - a⏎  : a` and its kin), none of which parsed, are no longer
     scanned (8 514 → 8 508; on this alphabet the scanner now accepts exactly what parses). -/
-#guard census == (35937, 8508, 0, 0, 934)
+/-! **Re-read (item 826).**  A `:` behind an empty `?` opens a mapping on the empty key: 233 more
+    programs are accepted (8 508 → 8 741); `noMidOk` 934 → 956. -/
+#guard census == (35937, 8741, 0, 0, 956)
 
 /-- What refuses a program: the error's constructor name, or `ACCEPTED`. -/
 partial def refusal (input : String) : String :=
