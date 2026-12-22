@@ -1627,6 +1627,16 @@ def blockScalarPreErrIx {input : String} (s : ScannerStateIx input) (c : Char) :
   else
     none
 
+/-- Indexed twin of `L4YAML.Scanner.aliasBehindPropertyPos?` (item 854), as the error. -/
+def aliasBehindPropertyErrIx {input : String} (s : ScannerStateIx input) :
+    Option ScanError :=
+  match penultRealTokenIx? s.tokens, lastRealTokenIx? s.tokens with
+  | some p, some a =>
+    if p.token.isNodeProperty && (skipWhitespace s.cursor).peek? != some ':' then
+      some (.invalidBareDocument a.start.line a.start.col)
+    else none
+  | _, _ => none
+
 /-- §7.1 [104] (item 9h): cursor-level twin of legacy `validateAliasClose`.
 
     `[104] c-ns-alias-node` is a complete node, so in BLOCK context what follows
@@ -1644,9 +1654,9 @@ def aliasTrailingErrIx {input : String} (s : ScannerStateIx input) :
   else
     let probe := skipWhitespace s.cursor
     match probe.peek? with
-    | none => none
+    | none => aliasBehindPropertyErrIx s
     | some ch =>
-      if isLineBreakBool ch || ch == '#' || ch == ':' then none
+      if isLineBreakBool ch || ch == '#' || ch == ':' then aliasBehindPropertyErrIx s
       else some (.trailingContent probe.pos.line probe.pos.col)
 
 /-- Content dispatch: scalars + anchors + tags.
