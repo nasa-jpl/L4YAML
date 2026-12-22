@@ -755,6 +755,13 @@ def scanKeyIx {input : String} (s : ScannerStateIx input) :
                 pendingKeys := if s.inFlow then s.pendingKeys
                   else s.pendingKeys.set! (s.indents.size - 1) (some line) }
 
+/-- Indexed twin of `L4YAML.Scanner.emptyKeyNested`. -/
+def emptyKeyNestedIx {input : String} (s : ScannerStateIx input) : Bool :=
+  !s.inFlow && (s.cursor.pos.col : Int) > s.currentIndent && s.simpleKey.tokenIndex > 0
+    && (match s.tokens.tokens[s.simpleKey.tokenIndex - 1]? with
+        | some tok => L4YAML.Scanner.opensNode tok.token
+        | none => false)
+
 /-- Clear a spurious simple-key when an explicit `?` key is pending.
     Pure state transformation — never modifies the token array.
 
@@ -767,7 +774,7 @@ def scanValueClearKeyIx {input : String} (s : ScannerStateIx input) :
   | some ekLine =>
     if s.simpleKey.possible
         && s.simpleKey.cursor.pos.offset == s.cursor.pos.offset
-        && s.cursor.pos.line != ekLine then
+        && s.cursor.pos.line != ekLine && !emptyKeyNestedIx s then
       { s with simpleKey := { cursor := IxCursor.start input } }
     else if s.simpleKey.possible
         && s.simpleKey.cursor.pos.line == ekLine

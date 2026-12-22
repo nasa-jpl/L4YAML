@@ -298,7 +298,7 @@ lemma clearKey_shape (s : ScannerState) :
     split
     · rename_i hc
       simp only [Bool.and_eq_true, bne_iff_ne] at hc
-      exact Or.inr ⟨ekLine, hl, hc.2, rfl⟩
+      exact Or.inr ⟨ekLine, hl, hc.1.2, rfl⟩
     · split
       · rename_i hc
         simp only [Bool.and_eq_true, bne_iff_ne] at hc
