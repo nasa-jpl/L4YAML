@@ -65385,3 +65385,23 @@ P1 corrects this lane's own claim (items 849 and 850's NEXT): the remainder of `
 **Gates.**  `lake build` exit 0, 2747 jobs.  No library file changed; no pin moved, directed or population (the readings are `#guard`s of `Tests/AdversarialInstantiation.lean`: `tabTally`'s two rows, `tabLandingTally`'s two, seven single strings).  `run-all-tests` exit 0 with `adversarialinstantiation` 65726 / 65726; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.
 
 **NEXT —** the tab paid in the fold, one item: carry `LandingTabFacts` out of the under-run's producers in `StreamBridge.lean` (`content_step_floor`, the open's, the property run's), refute the tab half there (`flowOpen_underRunTab_refuted`; `flowInterior_underRunTab_refuted` for a content character), so `WhiteRunUnderRun` leaves them as its run-end half and `underRun_landing` concludes `s_prep.col < minContentIndentOf sc`; drop `P278.noTabB` from `P287.contentClearB` and `P287.flowOpenClearB` and read the walk again.  Two premises to pay first: `sp_mid ≠ sp_scan` (the park is not the line start: `LandingTabFacts`' own premise where `needIndentCheck` is down) and `c ≠ '#'` at a content step.  It pays no side by itself; `flowOpenRest` is then to be read for what is left.
+
+### Item 862 (2026-12-22)
+
+**`shape.30` (`trailingContent`), its three sites outside `validateNodeProps`: in progress.  This entry holds the mandate and the predictions, committed before any instrument ran and before the instances were built.**
+
+**The mandate.**  Item 861's NEXT (on its own branch, not on this base): "price, without stating or proving anything, the three sites of `shape.30` (`trailingContent`) that `PropLineFact` does not cover: the two branches of `parseBlockMappingEntryValue` (key line, value line, key column) and the no-progress branch of `parseStreamLoop`; predictions first, `traceenum --shape`."  This branch is cut from the base, not from items 859 to 861: the pricing reads none of their modules.  Tests and this entry only; nothing is stated, nothing proved.  Items 852 to 861 are other branches' (`declaredGaps` carries the rows).
+
+**The four sites** (read off `L4YAML/Parser/TokenParser.lean` and `L4YAML/Parser/State.lean`).
+- **S0** `validateNodeProps`: a block start behind a node property on the property's line.  Item 855 stated `OffPropLine` for it and item 860 proved `PropLineFact`; not this item's.
+- **S1** `parseBlockMappingEntryValue`, the loop behind a consumed `.value`: one of the next two tokens is an anchor or a tag, on a line that is not the `.value`'s, at a column ≤ the key's.
+- **S2** `parseBlockMappingEntryValue`, the block-start arm: the key has content and a block start directly behind the `.value` is on the key's line.
+- **S3** `parseStreamLoop`: `parseDocument` and the optional `...` consumed nothing.
+
+**Predictions (committed before the runs).**
+- **P1** (S1 is reached) some scan is refused by the parser at S1: `a:⏎&x b` and `a:⏎!t b` scan and are refused there.  So S1 is not unreachable on scanned tokens, and no scanner fact of the kind of `DocStartLineOk` pays it.
+- **P2** (S1 is no member) no input refused at S1 has a well-formed trace: `traceenum`'s `member` and `member and no check` counts for `trailingContent` are 0 in every sweep.
+- **P3** (S2 is not reached) no scan is refused at S2: `a: - b` is refused by the scanner (`sameLineBlockCollection`), `a: b: c` by the scanner too.
+- **P4** (S3 is not reached) no scan is refused at S3.
+- **P5** (S0 is not reached) no scan is refused at S0, as `PropLineFact` says.
+- **P6** (sizes, from reading, no flip) S2: a scanner fact on a block start directly behind a `.value` (its line is not the line of the `.key` of a key with content), 400 to 700 lines on `StepFacts`, and a parser half of 100 to 200.  S3: 100 to 250 lines on the library's `parseDocument_cf` (its `DeadAt` at a document that consumed nothing) and a fact that a scan has no dead token where the stream state admits one.  S1, if P1 holds: not a scanner fact; it needs the refused input to be outside `ExactSurfaceLanguage` or to have no well-formed trace, which is unpriced here.
