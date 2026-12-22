@@ -53439,6 +53439,37 @@ def g12 : Bool := [tallyC mine, tallyC more, tallyC verbatim, tallyC (P842.named
 def g13 : Bool := (List.range 5).all fun n => cleanC (tallyC (P842.cat n)) && cleanC (tallyC (cat2 n))
 end P855
 
+/-! ## P859: the dispatch contract's "appended tokens on the preprocessed line" (item 859) -/
+namespace P859
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+/-- at a step: (tokens appended behind preprocessing, those whose `pos.line` is off the preprocessed line, 1 if
+the step moves the line) -/
+def newOff (s s' : ScannerState) : Nat × Nat × Nat :=
+  match scanNextToken_preprocess s with
+  | .ok (some (p, _)) =>
+    let N := s'.tokens.toList.drop p.tokens.size
+    (N.length, (N.filter fun t => t.pos.line != p.line).length, if s'.line != p.line then 1 else 0)
+  | _ => (0, 1, 0)
+def tally (rows : List String) : Nat × Nat × Nat :=
+  (rows.flatMap fun i => (P855.steps i).1.map fun (s, s') => newOff s s').foldl
+    (fun (a, b, c) (x, y, z) => (a + x, b + y, c + z)) (0, 0, 0)
+/-- scalars over several lines: plain, double and single quoted, `|` and `>` with every chomping and an explicit
+indent, LF and CRLF, behind `-`, a key, `?`, a property, `---`, in flow, as a key, behind a tab and a BOM -/
+def rows : List String := ["a\n b\n c", "a\r\n b\r\n c", "- a\n  b", "k: a\n  b\n", "\"a\nb\"", "\"a\r\nb\"", "'a\n\n b'",
+  "k: \"a\n  b\"", "- 'a\r\n  b'", "|\n a\n b\n", "|\r\n a\r\n b\r\n", ">\n a\n\n b\n", "k: |\n  a\n  b\n", "- >-\n  a\n  b\n",
+  "k: |+\r\n  a\r\n\r\n", "&a |\n x\n", "!t \"a\n b\"", "[a\n b, \"c\n d\"]", "{k: a\n b}", "--- |\n a\n", "--- a\n b\n",
+  "--- \"a\n b\"\n...\n", "? |\n a\n: >\n b\n", "a\n b: c", "\"a\n b\": c", "- |2\n   a\n", "\t\n a\n b", "\uFEFFa\n b", "", "a"]
+/-- the hand rows: 63 appended tokens, none off the line, 30 steps that move the line -/
+def g1 : Bool := tally rows == (63, 0, 30)
+def g2 : Bool := [P855.mine, P855.more, P855.verbatim, P842.named.map (·.1), P264.parserProbes, P260.probes,
+  P260.corpus].all fun r => (tally r).2.1 == 0
+/-- a word alphabet with the multi-line scalar openers -/
+def cat : Nat → List String
+  | 0 => [""]
+  | n + 1 => (cat n).flatMap fun w => ["a", "\n ", "\r\n ", "\"", "'", "|", ">", ": ", "- ", "---", "[", "&x "].map (w ++ ·)
+def g3 : Bool := (List.range 5).all fun n => (tally (cat n)).2.1 == 0
+end P859
+
 /-! ## P843 — item 843: the refused twin of `parseNode`'s checker lemma, the statement before its proof
 
 From a state reading `ts` with the handle table `H` at `i`, with `B` the first document marker at or
@@ -53726,6 +53757,9 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P855 G12 the own inputs, 13 more (lone `\\r`, CRLF in scalars, a BOM off the start, two-byte characters), the probes and the corpus: no state off the indent replay or the cursor, no step off the two cursor step facts" P855.g12
   check state "P855 G13 every concatenation of ≤ 4 words of the two alphabets: the same" P855.g13
   check state "P855 the own inputs: 62 inputs, 288 steps" ((P855.tally P855.mine).1 == 62 && (P855.tally P855.mine).2.1 == 288)
+  check state "P859 G1 30 inputs with scalars over several lines (plain, quoted, `|`/`>`, CRLF): 63 tokens appended behind preprocessing, none off the preprocessed line, 30 steps move the line" P859.g1
+  check state "P859 G2 item 855's inputs, the probes and the corpus: no appended token off the preprocessed line" P859.g2
+  check state "P859 G3 every concatenation of ≤ 4 of 12 words with the multi-line scalar openers: the same" P859.g3
 end P815Test
 
 /-! Item 817: a column-0 `---` / `...` ends the document at any indentation; the dedent check keeps
