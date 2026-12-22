@@ -578,9 +578,7 @@ lemma restNodeTail_of_validateAliasClose {s : ScannerState}
     (hflow : s.inFlow = false)
     (hok : validateAliasClose s = .ok ()) :
     RestNodeTail s := by
-  unfold validateAliasClose at hok
-  rw [ite_eq_right (by simp [hflow])] at hok
-  exact restNodeTail_of_validateTrailingContent hend hok
+  exact restNodeTail_of_validateTrailingContent hend (validateAliasClose_block hok hflow).1
 
 /-! Item 10's conclusions, each one `mono` off the rung above.  Every consumer
 that only ever asked about a flow open is unchanged. -/
