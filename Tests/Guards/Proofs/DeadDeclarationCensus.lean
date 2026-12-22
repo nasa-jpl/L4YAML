@@ -510,6 +510,8 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-21 (item 850): `SeqLevelOpen`, `SideCloseKeySeq`, `KeyOpenPathOn.mono`, `KeyOpenPathOn.split`,
 -- `open_step_indents`, `flow_step_indents`, `sideCloseKeySeq` (StreamBridge) and its payer: population +8
 -- (thm +6, def +2), unreached +8, A-campaign +8.
+-- 2026-12-21 (item 854): `aliasBehindPropertyPos?`, `aliasBehindPropertyErrIx` and `validateAliasClose_block`,
+-- all reached: population +3 (thm +1, def +2).
 def expectedDeadCensus : String :=
   "population=16190 thm=11866 def=2881 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7797 thm=5713 A-campaign=2633 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
 
