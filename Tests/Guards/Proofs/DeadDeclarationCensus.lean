@@ -512,8 +512,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- (thm +6, def +2), unreached +8, A-campaign +8.
 -- 2026-12-21 (item 854): `aliasBehindPropertyPos?`, `aliasBehindPropertyErrIx` and `validateAliasClose_block`,
 -- all reached: population +3 (thm +1, def +2).
+-- 2026-12-22 (item 857): `underRun_col`, `OpenUnderRun.col`, `PropUnderRun.col` (StreamBridge), read by the
+-- walk's deciders only: population +3 (thm +3), unreached +3, A-campaign +3.
 def expectedDeadCensus : String :=
-  "population=16190 thm=11866 def=2881 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7797 thm=5713 A-campaign=2633 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
+  "population=16193 thm=11869 def=2881 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7800 thm=5716 A-campaign=2636 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

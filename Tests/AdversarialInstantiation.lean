@@ -37689,7 +37689,8 @@ def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
     ((stayRunB p && c != '&' && c != '!' && !sc.allowDirectives) || propDupB sc p c ||
     ((sc.offset == 0 || !P269.finLastB sc) &&
       ((c != '&' && c != '!' && c != '*') || !P281.propLastB sc || propMoreB sc c) &&
-      P278.noTabB p))
+      -- item 857: off the park's line start an under-run's tab is §6.1's
+      (((sc.col != 0 || decide (sc.currentIndent < 0)) && p.peek? != some '#') || P278.noTabB p)))
   else
     -- item 769: a property behind a real token parks as the scanner's dangling node
     !sc.allowDirectives && (realLastB sc || crossedPropB p) && ((c != '&' && c != '!') || realLastB sc) &&
@@ -37715,7 +37716,10 @@ lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     · rcases hf with hf | hf
       · omega
       · exact P269.not_finishedLast_of hf h_last
-    · rcases hu.landing (L4YAML.Proofs.TabIndentBridge.preprocess_input hp) with hu | hu
+    · rcases ht with ⟨hc0, hpk⟩ | ht
+      · have := hu.col hp (fun e => hpk (by rw [L4YAML.Proofs.StreamAccum.preprocess_some_peek hp, e])) (hc0.imp (fun h => by omega) id)
+        omega
+      rcases hu.landing (L4YAML.Proofs.TabIndentBridge.preprocess_input hp) with hu | hu
       · omega
       · exact P278.noTab_sound ht hu
     · rcases h1 with (⟨⟨h1, h2⟩, h3⟩ | h1) | h1
@@ -37739,7 +37743,10 @@ lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
           · exact htg hx
           · simp only [tagLastB, hb, hv'] at htg; cases htg
         · omega
-        · rcases hx.landing (L4YAML.Proofs.TabIndentBridge.preprocess_input hp) with hu | hu
+        · rcases ht with ⟨hc0, hpk⟩ | ht
+          · have := hx.col hp (fun e => hpk (by rw [L4YAML.Proofs.StreamAccum.preprocess_some_peek hp, e])) (hc0.imp (fun h => by omega) id)
+            omega
+          rcases hx.landing (L4YAML.Proofs.TabIndentBridge.preprocess_input hp) with hu | hu
           · omega
           · exact P278.noTab_sound ht hu
   · rename_i hr
@@ -38455,7 +38462,8 @@ lemma step_sound {input : String} {s t s' : ScannerState} (h : stepOkB s = some 
 /-- The base `[` / `{`'s own sides, decided (item 717): no residue, no finished node before it, the
 landing behind no tab and at or right of the park's floor. -/
 def flowOpenClearB (s p : ScannerState) : Bool :=
-  !P166.residueB s && (s.offset == 0 || !P269.finLastB s) && P278.noTabB p &&
+  !P166.residueB s && (s.offset == 0 || !P269.finLastB s) &&
+    (((s.col != 0 || decide (s.currentIndent < 0)) && p.peek? != some '#') || P278.noTabB p) &&
     decide (L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s ≤ p.col)
 
 /-- The sides on which the open owes `KS`, decided (items 717, 719): the park off a closed line start,
@@ -38467,7 +38475,8 @@ def ksClearB (s : ScannerState) : Bool :=
   if P278.topB p || P278.seqTopB p then
     !s.directivesPresent && P278.noTabB p && (s.col == 0 || p.col + s.offset != s.col + p.offset)
   else
-  flowOpenClearB s p && (s.col != 0 || s.allowDirectives) &&
+  -- item 857: the key's white run reads the tab still
+  flowOpenClearB s p && P278.noTabB p && (s.col != 0 || s.allowDirectives) &&
     (s.col == 0 || p.col + s.offset != s.col + p.offset ||
       -- item 749: the compact key's line behind a `-` / `?` (`CompactGuard` refuted)
       (!s.allowDirectives && P165.entryLastB s && decide (p.line ≤ s.line) && P285.noRunTabB s p &&
@@ -38517,7 +38526,7 @@ def OpenObl' (input : String) (sc s' : ScannerState) : Prop :=
 lemma flowOpenClear_sound {input : String} {s p : ScannerState} {c : Char}
     (hp : scanNextToken_preprocess s = .ok (some (p, c)))
     (h : flowOpenClearB s p = true) : OpenObl input s := by
-  simp only [flowOpenClearB, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq,
+  simp only [flowOpenClearB, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, ne_eq,
     Bool.not_eq_true', decide_eq_true_eq] at h
   obtain ⟨⟨⟨hr, hf⟩, ht⟩, hm⟩ := h
   have h_in := L4YAML.Proofs.TabIndentBridge.preprocess_input hp
@@ -38527,6 +38536,9 @@ lemma flowOpenClear_sound {input : String} {s p : ScannerState} {c : Char}
     · exact P269.not_finishedLast_of hf h_last
   · rw [hp] at hp'
     obtain ⟨rfl, rfl⟩ : p = p' ∧ c = c' := by simpa using hp'
+    rcases ht with ⟨hc0, hpk⟩ | ht
+    · have := hu.col hp (fun e => hpk (by rw [L4YAML.Proofs.StreamAccum.preprocess_some_peek hp, e])) (hc0.imp (fun h => by omega) id)
+      omega
     rcases hu.landing h_in with hu | hu
     · omega
     · exact P278.noTab_sound ht hu
@@ -38559,10 +38571,8 @@ lemma ksClear_sound {input : String} {s p : ScannerState} {c : Char}
   obtain ⟨htop, hsq⟩ : P278.topB p = false ∧ P278.seqTopB p = false := by simpa using htop
   simp only [Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq, beq_iff_eq,
     decide_eq_true_eq] at h
-  obtain ⟨⟨⟨ho, hl⟩, hs⟩, hright⟩ := h
+  obtain ⟨⟨⟨⟨ho, ht⟩, hl⟩, hs⟩, hright⟩ := h
   obtain ⟨h_res, h_of, -⟩ := flowOpenClear_sound (input := input) hp ho
-  simp only [flowOpenClearB, Bool.and_eq_true] at ho
-  have ht := ho.1.2
   rintro (hd | ⟨⟨h_top | h_sq, -⟩ | ⟨-, -, (hk | ⟨_, h_corr, hz, h_nd⟩ | ⟨hw, hcg⟩ | ⟨hpr, -⟩) | hle⟩⟩)
   · exact h_res (.inl hd)
   · exact P285.not_top_of htop h_top
@@ -38970,7 +38980,7 @@ def corpus : List (String × Nat) := tally (P113.allRows ++ P118.extraRows ++ P1
 -- item 737: a property park closes on an empty node at a `-` / `:` at its level's column: 2 clear
 -- item 749: the compact flow key behind a `-` / `?` is `flowKeyOn_open`'s off `CompactGuard`: 1 clears
 -- item 751: the later key behind a property on an earlier line is the scanner's dangling node: 1 clears
-def g1 : Bool := corpus == [("clear", 623), ("content: under the floor or behind a tab", 2)]
+def g1 : Bool := corpus == [("clear", 625)]
 def clearB (r : String) : Bool := walk ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
 def stop (r : String) : String := firstStop ((r.utf8ByteSize + 1) * 4) (scanSeed r) false
 -- controls: clear inputs across the four arms; no fuel, no walk; each stop by an input that takes it
@@ -39471,11 +39481,10 @@ def stops : List (String × String × Bool) :=
     else none
 -- item 749: `- [a]: b` clears (the walk's `ksClearB` reads `CompactGuard`)
 -- item 854: `&a⏎*a` left the scanned rows (the scanner refuses it)
-#guard stops ==
-  [("!a!\tb", "content: under the floor or behind a tab", false),
-   ("&a\tb", "content: under the floor or behind a tab", true)]
+-- item 857: the two behind a tab clear (`underRun_col`)
+#guard stops == []
 -- item 751: `a: &x⏎b: *x` clears; 1 of the 3 is in the parser's language (`&a⇥b`)
-#guard (stops.filter (·.2.2)).length == 1
+#guard (stops.filter (·.2.2)).length == 0
 -- the two the item pays, and rows of mine: the park closes at a `-`, a `?` and a `:` at its level
 #guard ["- &a\n- *a", "? &a\n: *a", "- &a\n- b", "- &a !t\n- b", "? &a\n? b", "- - &a\n  - b", "a:\n- &x\n- b",
   "? &a\n: b\n? c"].all P287.clearB
@@ -39507,8 +39516,7 @@ def tally (al : List Char) : Nat × List (String × Nat) := Id.run do
 -- item 743 clears `colon: self-saved behind a separator` (12, 26, 1, 6): what is left stands behind a tab
 -- item 826: `?⏎ :` scans and parses; its `:` on the empty key under the pending `?` is not the fold's yet
 #guard tally ['a', ':', '-', '?', ' ', '\n', '[', ']', ',', '&'] == (5438, [("colon: self-saved behind a separator", 1)])
-#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '\t'] ==
-  (7658, [("content: property or alias", 317), ("content: under the floor or behind a tab", 101)])
+#guard tally ['a', ':', '-', ' ', '\n', '&', '!', '*', '#', '\t'] == (7658, [])
 #guard tally ['a', ':', '-', ' ', '\n', '{', '}', ',', '"', '|'] == (4185, [])
 #guard tally ['a', ':', ' ', '\n', '-', '.', '%', '?', '>', '\''] == (6760, [("colon: self-saved behind a separator", 1)])
 -- item 753: a fifth alphabet, the properties with no tab
@@ -39958,17 +39966,18 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
   !(scan "-\n[a]: b").toOption.isSome
 -- item 851, the tab priced: every stop behind a tab is the walk's tab conjunct alone (with it dropped
 -- the step clears), accepted and refused; the candidate statement holds at every landing read
-#guard tabTally ['a', ':', '-', ' ', '\n', '\t', '[', ']'] ==
-  [("flow open: under the floor or behind a tab ⟹ CLEARS", 15, 138),
-   ("content: under the floor or behind a tab ⟹ CLEARS", 45, 6)]
-#guard tabTally ['a', ':', ' ', '\n', '\t', '&', '!', '?'] ==
-  [("content: property or alias ⟹ CLEARS", 206, 10),
-   ("content: under the floor or behind a tab ⟹ CLEARS", 61, 3)]
+-- item 857: none left, the walk's tab conjunct paid off the park's line start (`underRun_col`)
+#guard tabTally ['a', ':', '-', ' ', '\n', '\t', '[', ']'] == []
+#guard tabTally ['a', ':', ' ', '\n', '\t', '&', '!', '?'] == []
 #guard tabLandingTally ['a', ':', '-', ' ', '\n', '\t', '['] == (780, 0)
 #guard tabLandingTally ['a', ':', ' ', '\n', '\t', '|', '?'] == (8, 0)
-#guard tabStops "\t[]" == ["flow open: under the floor or behind a tab ⟹ CLEARS"] &&
-  tabStops "- \ta" == ["content: under the floor or behind a tab ⟹ CLEARS"] &&
-  tabStops "a:\t&x" == ["content: property or alias ⟹ CLEARS"] && (tabStops "a: b").isEmpty
+#guard ["\t[]", "- \ta", "a:\t&x", "\t&a b", "a:\t[b]", "a: b"].all fun r =>
+  (scan r).toOption.isSome && (P757.stopsAll r).isEmpty
+#guard ["a:\n  \t[b]: c", "-\t[a]: b"].all fun r => !(scan r).toOption.isSome && (P757.stopsAll r).isEmpty
+-- every stop of the walk over three alphabets with a tab: one, off the tab (`?⏎: :`)
+#guard P757.tally ['a', ':', '-', ' ', '\n', '\t', '[', ']'] == [] &&
+  P757.tally ['a', ':', ' ', '\n', '\t', '&', '!', '?'] == [("colon: self-saved behind a separator", 1, 0)] &&
+  P757.tally ['a', ':', '-', ' ', '\n', '\t', '|', '#'] == []
 #guard tabLandings "\t[]" == (1, 0) && tabLandings "a:\n \t[b]" == (1, 0) &&
   tabLandings "-\n \ta" == (1, 0) && tabLandings "a: b" == (0, 0) &&
   !(scan "a:\n\t[b]").toOption.isSome && !(scan "a:\n b:\n \t[c]").toOption.isSome

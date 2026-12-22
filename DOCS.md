@@ -65446,9 +65446,9 @@ No member is refused by any constructor in the four.  That the repair refuses no
 
 **Gates.**  Pins moved, each by the cause named:
 
-- `DispatchPrice.expectedSteps` `stepHolders` 2528 → 2529: `validateAliasClose_block` reads the alias close.
+- `DispatchPrice.expectedSteps` `stepHolders` 2531 → 2532 (on the base at item 857): `validateAliasClose_block` reads the alias close.
 - `NarrowingWorthCensus.expectedNoopTally` `theorems` 7091 → 7092: the same lemma.
-- `DeadDeclarationCensus.expectedDeadCensus` population 16187 → 16190, thm 11865 → 11866, def 2879 → 2881: the lemma and the two helpers (`aliasBehindPropertyPos?`, `aliasBehindPropertyErrIx`).
+- `DeadDeclarationCensus.expectedDeadCensus` population 16190 → 16193, thm 11868 → 11869, def 2879 → 2881 (on the base at item 857): the lemma and the two helpers (`aliasBehindPropertyPos?`, `aliasBehindPropertyErrIx`).
 - `StreamFlipRemainderMap`: `&p⏎*p⏎` reads `scan-refused … invalidBareDocument 1 0` where it read `scan-accepted`; the pipeline's error is the same.
 - `ScannerDispatch`: the guard `scanOk "&alias⏎*alias"` becomes the pair, accepted with ` : v` and refused without.
 - `Tests/AdversarialInstantiation.lean`: the compile-time and runtime rows that counted scanned rows, steps or tokens over a corpus holding an alias behind a property across a break (`&a⏎*a` in `P106`'s baseline and the corpora built on it, `P260`'s probes and corpus, nine of `P164`'s words) are re-pinned to the readings of the build; each lost the rows that no longer scan, and the rows that pinned the parser's 36 on them now pin the scanner's.  `P264` reads no scanned row refused with `invalidBareDocument`.
@@ -65456,4 +65456,38 @@ No member is refused by any constructor in the four.  That the repair refuses no
 
 `expectedLeaves` reads `leaves=97 paid=51 open=46 refuted=0 scans=8/47 shape=43/49 trace=0/1` and `expectedSides` `sides=24 paid=17 open=7`, both unmoved: no paid leaf and no paid side changes.  `lake build` exit 0, 2747 jobs, 111 warnings; the eleven `lake run` gates, `dead-census -- --check` and `run-all-tests` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `adversarialinstantiation` 65726 / 65726.  Axioms: `validateAliasClose`, `aliasBehindPropertyPos?`, `validateAliasClose_block`, `restNodeTail_of_validateAliasClose` and `validateAliasClose_follower` have the standard three; no `sorryAx`.
 
+Merged with item 857 (the tab under the indentation): `P287`'s corpus reads `[("clear", 625)]` and its `stops` `[]`, item 857 clearing the two rows behind a tab and this item removing `&a⏎*a` from the scanned rows.  Gates repeated on the merged tree: `lake build` exit 0, 2747 jobs; `run-all-tests` exit 0; `adversarialinstantiation` 65726 / 65726; `suiterunner` 869 / 0 / 151.
+
 **NEXT —** item 856: pay `shape.36` on the repaired scanner.  Item 846's step (a) becomes a scanner invariant: in a scanned array no alias directly follows an anchor or a tag (the block case by `validateAliasClose_block`, the flow and same-line cases by the `*` arm's existing guard), and the parser raises 36 only at that adjacency; item 846 priced the pair at 800 to 1500 lines.  `scans.36` then owes that the new refusal is of no member.
+
+### Item 857 (2026-12-22)
+
+**The tab under the indentation PAID in the fold off the park's line start (`underRun_col`, `OpenUnderRun.col`, `PropUnderRun.col`): `- ⇥a`, `⇥[]`, `a:⇥&x` clear, no stop of the walk left behind a tab in any string read; a producer, no side paid.  `TraceSidesCensus.expectedSides` stands at 17 of 24, `open` 7.**
+
+**The mandate.**  Item 851's NEXT: carry `LandingTabFacts` out of the under-run's producers, refute the tab half there so `underRun_landing` concludes `s_prep.col < minContentIndentOf sc`, drop `P278.noTabB` from `P287.contentClearB` and `P287.flowOpenClearB`, read the walk again.  Departure: the producers' statements are not touched.  The fact is re-read at the consumer (`preprocess_some_ssl_comments_anyCol` hands `LandingTabFacts` for its own line start, and the two line starts are one: both are suffixes of the park's characters with the landing's column of white space before it), so `OpenUnderRun`, `PropUnderRun` and `ContentResidue` keep their shape and no case split gains an arm.  Items 852 to 856 are other lanes' (declared gaps).
+
+**Predictions (before the build).**  P1: the lemma needs `c ≠ '#'` and the park off its line's start, no more.  P2: with the walk's conjunct replaced, the two tab labels of item 851 read zero.  P3: the flow open's key side (`ksClearB`) follows from the same lemma.  P4: no directed pin moves.
+
+**What is proved.**  `underRun_col`: on `IndentFloor sc m`, the two correspondences, `SSLComments sp_scan sp_mid`, `sp_mid.col = 0`, `WhiteRunUnderRun m sp_mid sp_prep`, a successful preprocess with `c ≠ '#'`, and `0 < sc.col ∨ sc.currentIndent < 0`: `s_prep.col < minContentIndentOf sc`.  The run-end half is the old arithmetic; the tab half is `flowInterior_underRunTab_refuted` (item 72; its hypotheses name no flow state) at the walk's own line start.  With no level open the floor is 0 and no under-run exists; with the park off column 0 the line start is not the park, which is `LandingTabFacts`' premise.  `OpenUnderRun.col` and `PropUnderRun.col` are its two readings.  `underRun_landing` and the two `.landing` lemmas stay for the park at a line start with a level open.
+
+**The reading.**  `P287.contentClearB` and `P287.flowOpenClearB` take `((sc.col != 0 || sc.currentIndent < 0) && p.peek? != some '#') || P278.noTabB p` where they took `P278.noTabB p`.
+
+- item 851's `tabTally`: both alphabets `[]` (were (15, 138), (45, 6); (206, 10), (61, 3));
+- `P757.tally` (every stop, strings up to 4 characters) over three alphabets with a tab: one stop, off the tab (`colon: self-saved behind a separator`, 1 accepted: `?⏎: :`);
+- the corpus (`P287.g1`): clear 623 → 625, `content: under the floor or behind a tab` 2 → 0; `P739.stops` loses `!a!⇥b` and `&a⇥b`, `&a⏎*a` is left;
+- `tally` over `a : - ␠ ⏎ & ! * # ⇥`: `content: property or alias` 317 → 0, `content: under the floor or behind a tab` 101 → 0.
+
+**A correction to item 851.**  Its reading dropped the tab conjunct of the open's own sides only.  The open's key side reads the tab through `KeyWhiteRun` (`KeyWhiteRun.tab`), whose tab stands anywhere in the line's white run with no floor beside it: a tab that is separation, not indentation, which §6.1 does not refuse.  `underRun_col` does not reach it and `ksClearB` keeps `P278.noTabB` (now its own conjunct).  The walk does not stop there in the strings read (the flag it raises is spent only at a close that hands a `:`), so the reading above stands, but the key behind a separation tab is still owed a construction where a `:` follows the close.
+
+**Predictions, scored.**
+
+| | prediction | reading | |
+|---|---|---|---|
+| P1 | `c ≠ '#'` and the park off its line's start | also the park at a line start with no level open (`⇥[]`: 13 accepted and 109 refused strings stopped until that case was added) | REFUTED |
+| P2 | the two tab labels read zero | zero, and `content: property or alias` behind a tab with them | HELD |
+| P3 | `ksClearB` follows | it reads `KeyWhiteRun`, not an under-run | REFUTED |
+| P4 | no directed pin moves | none; nine population readings move | HELD |
+
+**Gates.**  `lake build` exit 0, 2747 jobs.  Pins, all population (`census-dashboard -- --diff`: directed 0, population 9): `DeadDeclarationCensus.expectedDeadCensus` population 16187 → 16190, thm 11865 → 11868, unreached 7797 → 7800, A-campaign 2633 → 2636 (the three lemmas, read by the walk's deciders only); `DispatchPrice.expectedSteps` stepHolders 2528 → 2531; `ProducerDerivation.expectedCensus` corrHyp 815 → 816 (`underRun_col`).  Beside them `DispatchPrice.expectedLadder` TYPED edge 51 → 52 and chain 22 → 23, and the preprocess holders 424 → 427 (`DispatchPrice`, `ParkGapWidth`); `GateVocabulary.expectedGateVocab` names 124 → 125, mentions 561 → 562, refuted 8 → 9 (the lemma's docstring names the library's tab refutation).  `run-all-tests` exit 0 with `adversarialinstantiation` 65726 / 65726; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (14 gaps declared: 852 to 856 are other lanes'), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.
+
+**NEXT —** with the tab off the walk, `flowOpenRest` priced again as a side: read `OpenOwed` at every base open of the enumerated strings (accepted and refused, alphabets with a tab) for which disjunct is left standing, and state what pays it whole; the park at a line start with a level open (`needIndentCheck` down, column 0) is the one case `underRun_col` leaves, to be read for whether a scan prefix reaches it.  Tests and DOCS only unless the reading is empty.
