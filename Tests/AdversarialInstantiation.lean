@@ -11,6 +11,7 @@ public import L4YAML.Proofs.Parser.TokenGrammar
 public import L4YAML.Proofs.Parser.StreamShapeScan
 public import Tests.Guards.Proofs.TagDirectiveRepair
 public import Tests.Guards.Proofs.PositionalStepFacts
+public import Tests.Guards.Proofs.ParseStops
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Production.StreamAccum
 public import L4YAML.Proofs.Foundation.SurfaceSpanSupply
@@ -53773,6 +53774,130 @@ def g8 : Bool := [facts P264.parserProbes, facts P260.probes, facts P260.corpus,
 def g9 : Bool := (List.range 5).all fun n => held (facts (cat n)) && held (facts (P842.cat n))
 end P862
 
+/-! ## P856 — item 856: part B of `shape.36` PRICED, the candidates before any statement
+
+Part B is "a scanned array is what the parser's sites expect".  Its candidates are Boolean and live in
+`Tests/Guards/Proofs/ParseStops.lean`: six facts of the token array (K no node start behind a completed
+node, A no alias behind a property, A' no third property, E a block start is followed by its entry
+indicator, N the frames, Q no two adjacent `.key`) and, per parser site, the follow set of the token a
+node or a loop stops in front of (B).  No `Prop`, no lemma.  The instances: named inputs aimed at each
+site, hand-built arrays that separate the facts, the corpora and two word alphabets. -/
+namespace P856
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.ParseStops
+/-- the facts an array fails, by letter -/
+def facts (ts : Array T) : String :=
+  String.join ([(offK ts, "K"), (offA ts, "A"), (offA' ts, "A'"), (offE ts, "E"), (offN ts, "N"), (offQ ts, "Q")].filterMap
+    fun (b, n) => if b then some n else none)
+def offFlat (ts : Array T) : Bool := offK ts || offA ts || offA' ts || offE ts || offN ts
+/-- the mirror answers as the parser where the parser answers accepted, 27 or 36 -/
+def agree (r : String) (ts : Array T) : Bool := match r with
+  | "ok" => (run ts).1 == .ok | "e27" => vname (run ts).1 == "e27" | "e36" => vname (run ts).1 == "e36" | _ => true
+/-- (scanned, accepted by the parser, refused with 27, off K/A/A'/E/N, off B, off Q, mirror off the parser,
+accepted and off B) -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut t : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat := (0, 0, 0, 0, 0, 0, 0, 0)
+  for i in rows do
+    if let .ok pts := scanFiltered i then
+      let ts := pts.map (·.val)
+      let r := match parseStream pts with | .ok _ => "ok" | .error e => s!"e{e.ctorIdx}"
+      let (a, b, c, d, e, f, g, h) := t
+      t := (a + 1, b + (r == "ok").toNat, c + (r == "e27").toNat, d + (offFlat ts).toNat, e + (offB ts).toNat,
+        f + (offQ ts).toNat, g + (!agree r ts).toNat, h + (r == "ok" && offB ts).toNat)
+  return t
+/-- no scan off the five array facts, the mirror on the parser, no accepted scan off B, every scan off B refused with 27 -/
+def held (t : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat) : Bool :=
+  let (_, _, c, d, e, _, g, h) := t
+  d == 0 && g == 0 && h == 0 && e == c
+/-- the same and no refusal with 27 -/
+def clean (t : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat) : Bool := held t && t.2.2.1 == 0
+/-- doc -/
+def docIn : List String := [
+   "a\nb\n", "a\n---\nb\n", "a\n...\nb\n", "a\n- b\n", "[a]\nb\n", "[a] b", "- a\nb\n", "a: b\nc\n", "\"a\" \"b\"", "&a\n&b c\n", "!t\n!u c\n", "*a\n", "a\n#c\n--- b\n"]
+/-- block seq entry -/
+def bseqIn : List String := [
+   "- a\n- b\n", "- a\n b\n", "- a\n  - b\n", "- - a\n  - b\n- c\n", "-\n- a\n", "- [a]\n- {b: c}\n", "- a: b\n  c: d\n- e\n", "- &a\n- b\n", "- !t\n- b\n", "- a\n-b\n", "- a\n - b\n"]
+/-- implicit seq entry (a sequence at its mapping key's column) -/
+def iseqIn : List String := [
+   "a:\n- b\n- c\nd: e\n", "a:\n- b\nc\n", "? a\n- b\n: c\n", "a:\n- b\n: c\n", "? - a\n  - b\n: - c\n", "&x a:\n- b\n",  "a:\n- b\n-\nc:\n"]
+/-- block map key / value -/
+def bmapIn : List String := [
+   "a: b\nc: d\n", "? a\n: b\n", "? a\n? b\n", "? a\n", "? : \n  : ", "a:\n  b: c\nd: e\n", "a: b\n c: d\n", "a: b: c\n", "a:\n b\nc\n", "? a: b\n: c\n", "a: &x\nb: *x\n", "a: !t\nb: c\n", "a: b\n: c\n", ": a\n: b\n", "a:\n  - b\nc: d\n", "? [a]\n: {b: c}\n", "a: [b]\n c\n", "&a\n*a : v\n", "- &a b\n- &x\n  *a : v\n"]
+/-- flow seq, single pair -/
+def fseqIn : List String := [
+   "[a, b]", "[a b]", "[a, , b]", "[a: b, c]", "[a: b: c]", "[? a: b]", "[? a, b]", "[?]", "[? : a]", "[: a]", "[a, [b], {c: d}]", "[a]]", "[[a]", "[a: ]", "[a\n: b]", "[\"a\"\n: b]", "[&a, *a]", "[&a : b]", "[!t, a]", "[a,\n- b]"]
+/-- flow map -/
+def fmapIn : List String := [
+   "{a: b, c: d}", "{a, b}", "{a: b c}", "{? a: b}", "{? a}", "{?}", "{: a}", "{a: }", "{a\n: b}", "{a: b: c}", "{a: [b], ? c}", "{a}}", "{{a}", "{&a : *a}", "{a: b,\n- c}", "{[a]: b}", "{a: b, , c}"]
+/-- mixed nesting, markers inside frames -/
+def mixIn : List String := [
+   "- [a,\n---\n", "a:\n  [b,\n...\n", "- a\n--- - b\n", "--- [a]\n--- {b: c}\n...\n", "%YAML 1.2\n---\na\n", "a\n%YAML 1.2\n---\nb\n", "- a\n...\n- b\n", "a: b\n...\n---\nc\n", "", "\n", "# c\n", "---\n", "---\n---\n", "...\n", "--- a\n... b\n"]
+/-- a flow `?`, a line break, then a key with its `:`: scanned, a member by the trace mirror, refused with 27 -/
+def qRefused : List String := ["[? \na: ]", "[?\na: b]", "[?\n\"a\": b]", "[?\n[x]: b]", "[? #c\n a: b]", "[x, ?\na: b]",
+  "{? \na: }", "{?\na: b}", "{?\na: b, c}"]
+/-- their neighbours, accepted: no `:` behind the key, the break behind the key, one line -/
+def qNear : List String := ["[?\na]", "[? a\n: b]", "[?\na, b]", "{?\na}", "{? a\n: b}", "[? a: b]", "{? a: b}", "?\na: b\n"]
+def sited : List String := docIn ++ bseqIn ++ iseqIn ++ bmapIn ++ fseqIn ++ fmapIn ++ mixIn
+def g1 : Bool := clean (tally sited) && (tally sited).1 == (tally sited).2.1
+/-- each is scanned, refused with 27, off Q, off B at the explicit key's stop, and off none of the five -/
+def g2 : Bool := (qRefused.all fun i => match scanFiltered i with
+    | .error _ => false
+    | .ok pts =>
+      let ts := pts.map (·.val)
+      (match parseStream pts with | .error e => e.ctorIdx == 27 | .ok _ => false) && offQ ts && !offFlat ts &&
+        ((offSites ts).contains "pair.key>KEY" || (offSites ts).contains "fmap.xkey>KEY")) &&
+  clean (tally qNear) && (tally qNear).1 == qNear.length
+/-- hand-built arrays between `.streamStart` and `.streamEnd`: what the parser and the mirror answer and the
+facts each fails.  The first four and the eighth fail none of the six and are refused. -/
+def built : List (String × Array T) :=
+  let s : T := .scalar "s" .plain
+  let w (xs : List T) : Array T := (#[YamlToken.streamStart] ++ xs.toArray).push .streamEnd
+  [("[ KEY s VAL s VAL s ]", w [.flowSequenceStart, .key, s, .value, s, .value, s, .flowSequenceEnd]),
+   ("[ s VAL s VAL s ]", w [.flowSequenceStart, s, .value, s, .value, s, .flowSequenceEnd]),
+   ("{ s VAL s VAL s }", w [.flowMappingStart, s, .value, s, .value, s, .flowMappingEnd]),
+   ("[ s KEY s ]", w [.flowSequenceStart, s, .key, s, .flowSequenceEnd]),
+   ("[ KEY KEY s VAL s ]", w [.flowSequenceStart, .key, .key, s, .value, s, .flowSequenceEnd]),
+   ("{ KEY KEY s VAL s }", w [.flowMappingStart, .key, .key, s, .value, s, .flowMappingEnd]),
+   ("BMS KEY KEY s VAL s BE", w [.blockMappingStart, .key, .key, s, .value, s, .blockEnd]),
+   ("BMS KEY s VAL s - s BE", w [.blockMappingStart, .key, s, .value, s, .blockEntry, s, .blockEnd]),
+   ("BMS KEY s VAL - s BE", w [.blockMappingStart, .key, s, .value, .blockEntry, s, .blockEnd]),
+   ("BSS - s KEY s BE", w [.blockSequenceStart, .blockEntry, s, .key, s, .blockEnd]),
+   ("BSS - s VAL s BE", w [.blockSequenceStart, .blockEntry, s, .value, s, .blockEnd]),
+   ("BSS - s , s BE", w [.blockSequenceStart, .blockEntry, s, .flowEntry, s, .blockEnd]),
+   ("s s", w [s, s]), ("s BSS - s BE", w [s, .blockSequenceStart, .blockEntry, s, .blockEnd]),
+   ("& *", w [.anchor "a", .alias "a"]), ("& ! & s", w [.anchor "a", .tag "!" "t", .anchor "b", s]),
+   ("BSS s BE", w [.blockSequenceStart, s, .blockEnd]), ("BMS [ ] BE", w [.blockMappingStart, .flowSequenceStart, .flowSequenceEnd, .blockEnd]),
+   ("- s", w [.blockEntry, s]), ("s - s", w [s, .blockEntry, s]),
+   ("KEY s VAL s", w [.key, s, .value, s]), ("VAL s", w [.value, s]), (", s", w [.flowEntry, s]), ("] s", w [.flowSequenceEnd, s]), ("BE s", w [.blockEnd, s]),
+   ("[ s BE ]", w [.flowSequenceStart, s, .blockEnd, .flowSequenceEnd]), ("[ s }", w [.flowSequenceStart, s, .flowMappingEnd]), ("[ s --- s ]", w [.flowSequenceStart, s, .documentStart, s, .flowSequenceEnd]),
+   ("BSS - s --- s BE", w [.blockSequenceStart, .blockEntry, s, .documentStart, s, .blockEnd]),
+   ("BSS - s", w [.blockSequenceStart, .blockEntry, s]), ("[ s", w [.flowSequenceStart, s]), ("{ s", w [.flowMappingStart, s]),
+   ("*", w [.alias "a"]), ("& s *", w [.anchor "a", s, .alias "a"]), ("& s --- *", w [.anchor "a", s, .documentStart, .alias "a"]),
+   ("[ & * ]", w [.flowSequenceStart, .anchor "a", .flowEntry, .alias "a", .flowSequenceEnd]),
+   ("& [ * ]", w [.anchor "a", .flowSequenceStart, .alias "a", .flowSequenceEnd])]
+def builtRows : List String := built.map fun (_, ts) => s!"{real ts}/{vname (run ts).1} off[{facts ts}]"
+def g3 : Bool := builtRows == ["e27/e27 off[]", "e27/e27 off[]", "e27/e27 off[]", "e27/e27 off[]", "e27/e27 off[Q]", "e27/e27 off[Q]", "ok/ok off[Q]", "e36/e36 off[]", "ok/ok off[]", "e30/e30 off[N]", "e30/e30 off[N]", "e30/e30 off[N]", "e36/e36 off[K]", "e36/e36 off[K]", "e36/e36 off[A]", "e36/e36 off[A']", "e36/e36 off[E]", "e36/e36 off[E]", "ok/ok off[N]", "e36/e36 off[N]", "e30/e30 off[N]", "e30/e30 off[N]", "e30/e30 off[N]", "e30/e30 off[KN]", "e30/e30 off[KN]", "e27/e27 off[N]", "e27/e27 off[N]", "e27/e27 off[N]", "e30/e30 off[N]", "ok/ok off[N]", "e27/e27 off[N]", "e27/e27 off[N]", "e41/ok off[]", "e36/e36 off[K]", "e41/ok off[]", "ok/ok off[]", "ok/ok off[]"]
+/-- B on the hand-built arrays: it fails on every one the parser refuses with 27, 30 or 36 and on the three
+accepted ones that stop at `.streamEnd` inside a block or at a second `.key` -/
+def g4 : Bool := built.all fun (_, ts) =>
+  (!(real ts == "e27" || real ts == "e30" || real ts == "e36") || offB ts) && (!(!offB ts) || real ts == "ok" || real ts == "e41")
+def g5 : Bool := [tally P264.parserProbes, tally P260.probes, tally P260.corpus, tally P260.gridRows].all held
+/-- words with the flow `?` and line breaks -/
+def cat : Nat → List String
+  | 0 => [""]
+  | n + 1 => (cat n).flatMap fun w => ["[", "]", "{", "}", ", ", "? ", "?\n", "a", ": ", "\n", " "].map (w ++ ·)
+def g6 : Bool := (List.range 5).all fun n => held (tally (cat n)) && held (tally (P862.cat n)) && held (tally (P842.cat n))
+/-- 28 and 41 are not stop facts: forty nested flow sequences are accepted (fuel `4 * size + 4`), and an alias
+with no anchor is refused with 41 on an array where B holds -/
+def g7 : Bool :=
+  let deep : Array T := (#[YamlToken.streamStart] ++ Array.replicate 40 YamlToken.flowSequenceStart ++
+    Array.replicate 40 YamlToken.flowSequenceEnd).push .streamEnd
+  real deep == "ok" && !offB deep &&
+    real #[.streamStart, .alias "a", .streamEnd] == "e41" && !offB #[.streamStart, .alias "a", .streamEnd]
+/-- B reads no position: of item 862's arrays it fails on those refused at the stream loop (S3) and on no
+other, the ones refused at S0, S1 and S2 (lines and columns) included -/
+def g8 : Bool := P862.built.all fun (l, r) => offB ((P862.mk l).map (·.val)) == (r == some 3)
+end P856
+
 /-! ## P843 — item 843: the refused twin of `parseNode`'s checker lemma, the statement before its proof
 
 From a state reading `ts` with the handle table `H` at `i`, with `B` the first document marker at or
@@ -54113,6 +54238,14 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P862 G7 19 named inputs (comments at a document's start, explicit keys, properties under a key) and G2's, G3's: no scan off the three facts" P862.g7
   check state "P862 G8 the probes, the corpus and the grid: the same" P862.g8
   check state "P862 G9 every concatenation of ≤ 4 words of two alphabets: the same" P862.g9
+  check state "P856 G1 the inputs named for each parser site: every scan accepted, no stop off its follow set, none off the five array facts" P856.g1
+  check state "P856 G2 a flow `?`, a line break, a key with its `:`: nine scans refused with 27, off Q and off B at the explicit key; eight neighbours accepted" P856.g2
+  check state "P856 G3 37 hand-built arrays: the parser's answer, the mirror's and the facts each fails" P856.g3
+  check state "P856 G4 the hand-built arrays: B fails on each one refused with 27, 30 or 36" P856.g4
+  check state "P856 G5 the probes, the corpus and the grid: the mirror on the parser, no scan off the five facts, a scan off B is refused with 27" P856.g5
+  check state "P856 G6 every concatenation of ≤ 4 words of three alphabets: the same" P856.g6
+  check state "P856 G7 forty nested flow sequences accepted; an alias with no anchor refused with 41 where B holds" P856.g7
+  check state "P856 G8 item 862's 15 arrays: B fails on the three refused at the stream loop, holds on those refused at S0, S1, S2" P856.g8
 end P815Test
 
 /-! Item 817: a column-0 `---` / `...` ends the document at any indentation; the dedent check keeps
