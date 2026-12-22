@@ -14100,22 +14100,77 @@ lemma lastReal_of_prefix {input : String} {sc : ScannerState} (path : ScanPrefix
       simp [ScannerState.emit, ScannerState.mk']
   | step _ h => exact lastReal_of_step h h_dp
 
-/-- **A block park at its line's start has the indent check armed, or no level open** (item 864):
-`PendingNodeF.nic0` with the virgin park read through its own base stack. -/
-lemma PendingNodeF.nic_or_ntop {dF : SurfPos → Prop} {sc : ScannerState}
-    {sp_start sp_block sp_scan : SurfPos} (h_nf : sc.inFlow = false)
-    (h : L4YAML.Proofs.StreamAccum.PendingNodeF dF sc false sp_start sp_block sp_scan) :
-    sp_scan.col = 0 → sc.needIndentCheck = true ∨ sc.currentIndent < 0 := by
-  cases h with
-  | noPending _ _ _ _ _ _ h_ntop _ => exact fun _ => .inr (h_ntop h_nf)
-  | pendingContent => exact fun hc => .inl ((by assumption : sp_scan.col = 0 → sc.needIndentCheck = true) hc)
-  | pendingBlockContent => exact fun hc => .inl ((by assumption : sp_scan.col = 0 → sc.needIndentCheck = true) hc)
-  | pendingDocEnd => exact fun hc => .inl ((by assumption : sp_scan.col = 0 → sc.needIndentCheck = true) hc)
-  | pendingDocStart => exact fun hc => .inl ((by assumption : sp_scan.col = 0 → sc.needIndentCheck = true) hc)
-  | pendingFlow => exact fun hc => .inl ((by assumption : sp_scan.col = 0 → sc.needIndentCheck = true) hc)
-  | pendingProps => exact fun hc => absurd hc (by omega)
-  | pendingBlock => exact fun hc => absurd hc (by omega)
-  | pendingMapValue => exact fun hc => absurd hc (by omega)
+/-- **Behind a step outside a flow collection the indent check is armed, the cursor is off its
+line's start, or no level is open** (item 864; `nodeArmed_of_step` for every step): a marker unwinds
+the stack, an indicator and a flow close end inside their line. -/
+lemma armed_of_step {p sc : ScannerState} {sp_p : SurfPos}
+    (h_ok : scanNextToken p = .ok (some sc)) (hcp : ScannerSurfCorr p sp_p)
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase p) (h0 : sc.flowLevel = 0) :
+    sc.needIndentCheck = true ∨ 0 < sc.col ∨ sc.currentIndent < 0 := by
+  obtain ⟨q, c, hq, hk⟩ := step_kind h_ok
+  have hfl : q.flowLevel = p.flowLevel :=
+    L4YAML.Proofs.EmitterScannability.preprocess_preserves_flowLevel _ _ _ hq
+  have hbq := L4YAML.Proofs.IndentStackBase.preprocess_base hq h_base
+  have hpk := L4YAML.Proofs.ScannerPlainScalarValid.preprocess_peek _ _ _ hq
+  rcases hk with ⟨rfl, -, -, hd⟩ | hm | ⟨-, hf⟩ | ⟨-, hi⟩ | ⟨-, -, hc⟩
+  · right; left
+    obtain ⟨sp_q, hcq⟩ := L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr p sp_p hcp q '%' hq
+    obtain ⟨sp', hcs⟩ := L4YAML.Proofs.StructureCoupling.scanDirective_corr q sp_q hcq
+      (by rw [hpk]; decide) sc hd
+    have hin : sc.input = q.input := by
+      rw [scanNextToken_input hcp h_ok, L4YAML.Proofs.TabIndentBridge.preprocess_input hq]
+    have hlt : q.offset < q.inputEnd := by
+      unfold ScannerState.peek? at hpk
+      split at hpk
+      · assumption
+      · cases hpk
+    have hoff := L4YAML.Proofs.ScannerCorrectness.scanDirective_offset_lt q sc hlt hd
+    have hline := (L4YAML.Proofs.StaleCursorFloor.scanDirective_line_ind hpk hd).1
+    have hh : sp_q.chars.head? ≠ some '\uFEFF' := by
+      rw [← peek_eq_head_of_corr hcq, hpk]; decide
+    exact col_pos_of_corr hcq hcs hin hoff hline hh
+  · right; right
+    rcases hm with ⟨-, rfl⟩ | ⟨-, hd⟩
+    · exact L4YAML.Proofs.ColFloor.scanDocumentStart_currentIndent_neg hbq
+    · exact L4YAML.Proofs.ColFloor.scanDocumentEnd_currentIndent_neg hd hbq
+  · right; left
+    by_cases hpl : p.flowLevel = 0
+    · have := flow_dispatch_open hf (by rw [adOf_flowLevel, hfl]; exact hpl)
+      omega
+    · have := close_step_col h_ok (by omega) h0
+      omega
+  · right; left
+    exact L4YAML.Proofs.LineOpenGuard.dispatchBlockIndicators_col_pos (by rw [adOf_peek]; exact hpk) hi.2
+  · have hfc := L4YAML.Proofs.ScannerCorrectness.dispatchContent_preserves_flowLevel _ _ _ hc.2.2
+    rcases L4YAML.Proofs.LineOpenGuard.dispatchContent_nic_or_col_any
+      (by unfold ScannerState.inFlow; rw [← hfc, h0]; rfl)
+      (by rw [adOf_peek]; exact hpk) hc.2.1 hc.2.2 with h | h
+    · exact .inl h
+    · exact .inr (.inl h)
+
+/-- The stack's base along a scan prefix. -/
+lemma base_of_prefix {input : String} {sc : ScannerState} (path : ScanPrefix input sc) :
+    L4YAML.Proofs.IndentStackBase.SentinelBase sc := by
+  induction path with
+  | seed => exact (scanSeed_depth0 input).2.2.2.base
+  | step _ h_ok ih => exact L4YAML.Proofs.IndentStackBase.scanNextToken_base h_ok ih
+
+/-- The same along a scan prefix: at the seed no level is open. -/
+lemma armed_of_prefix {input : String} {sc : ScannerState} (path : ScanPrefix input sc)
+    (h0 : sc.flowLevel = 0) :
+    sc.needIndentCheck = true ∨ 0 < sc.col ∨ sc.currentIndent < 0 := by
+  cases path with
+  | seed =>
+    right; right
+    unfold scanSeed
+    split
+    · simp only [ScannerState.consumeBOM, ScannerState.advance]
+      repeat' split
+      all_goals simp [ScannerState.currentIndent, ScannerState.emit, ScannerState.mk']
+    · simp [ScannerState.currentIndent, ScannerState.emit, ScannerState.mk']
+  | step hp h =>
+    obtain ⟨sp_p, hcp⟩ := corr_of_prefix hp
+    exact armed_of_step h hcp (base_of_prefix hp) h0
 
 /-- **An under-run crossed a line** (item 864): off the park's line start the walk re-armed the key
 flag and ran the unwind, so the landing's top level is at or left of it. -/
@@ -14153,7 +14208,7 @@ lemma underRun_crossed {m : Nat} {sc s_prep : ScannerState} {c : Char} {sp_scan 
     omega
 
 /-- **The base open under its park's floor, behind a real token that is no property's, stands on a
-slot** (item 864; `a:⏎[b]: c`, `-⏎[a]`): the park is off its line's start (`PendingNodeF.nic_or_ntop`),
+slot** (item 864; `a:⏎[b]: c`, `-⏎[a]`): the park is off its line's start (`armed_of_prefix`),
 so the landing stands left of the floor (`underRun_col`) behind a crossed break (`underRun_crossed`);
 the unwind ran, and a pop that leaves the landing right of the top is refused, so the landing's column
 is the top level's; no property run stands in front of it. -/
@@ -14163,25 +14218,19 @@ lemma slotStand_of_underRun {input : String} {sc s_prep s' : ScannerState} {c : 
     (hU : OpenUnderRun ⟨input.toList, 0⟩ sc s_prep c) (h_np : ¬ PropLast sc) :
     SlotStand s_prep s' := by
   obtain ⟨_, _, _, _, _, _, _, _, h_corrT, _, _, h_base, h_mono, _⟩ := id B.2.2.2.2.1
-  obtain ⟨bS, _, _, _, sp_s, _, _, h_pend, h_bS, h_corrS, _⟩ := id B.2.2.2.1.2.1
   obtain ⟨h_dp, h_land⟩ := open_step_bracket B.1 B.2.1 h1
   have h_c : c = '[' ∨ c = '{' := h_land _ _ h_pre
   obtain ⟨-, h_col⟩ := open_step_parts B.1 B.2.1 h1 h_pre
-  have h_nf0 : sc.inFlow = false := by unfold ScannerState.inFlow; rw [B.2.1]; rfl
   have h_nf : s_prep.inFlow = false := by
     unfold ScannerState.inFlow
     rw [L4YAML.Proofs.StreamAccum.preprocess_preserves_flowLevel _ _ _ h_pre, B.2.1]; rfl
-  have hbf : bS = false := by
-    cases bS
-    · rfl
-    · rw [h_bS rfl] at h_dp; cases h_dp
-  subst hbf
   obtain ⟨m, sp_scan, sp_prep, sp_mid, -, -, -, hfl, -, h₁, h₂, hssl, h0, hu⟩ := id hU
   have h_pos : 0 < sc.col := by
     rcases Nat.eq_zero_or_pos sc.col with hz | hz
     · exfalso
-      rcases PendingNodeF.nic_or_ntop h_nf0 h_pend (by rw [h_corrS.col_eq]; exact hz) with h | h
+      rcases armed_of_prefix B.2.2.1 B.2.1 with h | h | h
       · rw [hfl.1] at h; cases h
+      · omega
       · obtain ⟨j, -, hj, -⟩ := hu
         have := hfl.2
         unfold L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf at this
