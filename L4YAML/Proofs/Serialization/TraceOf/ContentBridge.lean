@@ -653,6 +653,7 @@ lemma contentLead_of_interior {sc s_prep s_ad s' : ScannerState} {c : Char} {d :
     (h_str_none : scanNextToken_dispatchStructural s_prep c = .ok none)
     (h_ad_tokens : s_ad.tokens = s_prep.tokens)
     (h_ad_fl : s_ad.flowLevel = s_prep.flowLevel)
+    (h_ad_pk : s_ad.peekAt? 1 = s_prep.peekAt? 1)
     (h_flow_none : scanNextToken_dispatchFlowIndicators s_ad c = .ok none)
     (h_blk_none : scanNextToken_dispatchBlockIndicators s_ad c = .ok none)
     (h_dispatch : scanNextToken_dispatchContent s_ad c = .ok s')
@@ -716,7 +717,9 @@ lemma contentLead_of_interior {sc s_prep s_ad s' : ScannerState} {c : Char} {d :
       h_corr h_key
     rcases (h_lead_at m).resolve_right (fun h => h hm) with h | ⟨h1, -⟩
     · exact h
-    · exact absurd (L4YAML.Proofs.StreamAccum.NextIsSep.not_content h_next (h_peek h1) h_glue) id
+    · exact absurd (L4YAML.Proofs.StreamAccum.NextIsSep.not_dispatch h_next (h_peek h1)
+        (h_ad_pk.trans (L4YAML.Proofs.StreamAccum.peekAt_eq_of_corr_pair h_corr hcorr_prep h1 1))
+        (h_ad_fl.trans h_prep_fl) h_dispatch) id
 
 
 /-! ## §6 The K caller — the content step on the T flow stack (item 487)
@@ -825,7 +828,7 @@ lemma accum_step_content_traceK {sp_base : SurfPos} {n d : Nat} {km : Array Bool
   obtain ⟨sp_a, arm⟩ :=
     L4YAML.Proofs.StreamAccum.contentArm_of_dispatch s_ad sp_prep c hcorr_ad hpeek h_not_doc (fun _ => hcol) h_dispatch
   have h_lead := contentLead_of_interior hd h_corr hcorr_prep h_preprocess h_str_none h_ad_tokens
-    h_ad_fl h_flow_none h_blk_none h_dispatch h_gap h_real
+    h_ad_fl (by rw [← h_ad_def]; split <;> rfl) h_flow_none h_blk_none h_dispatch h_gap h_real
   -- The T stack at depth ≥ 1 is open.
   rw [hd] at hT
   rcases hT with _ | ⟨_, _, _, _, _, _, _, _, _, h_fos⟩
@@ -1847,7 +1850,8 @@ lemma accum_step_content_pairK {sp_base : SurfPos} {d : Nat} {ev : List Event} (
   obtain ⟨sp_prep0, hcorr_prep⟩ :=
     L4YAML.Proofs.ScanStrictCoupling.scanNextToken_preprocess_corr sc sp_scan h_corr s_prep c h_preprocess
   have h_lead := contentLead_of_interior hd h_corr hcorr_prep
-    h_preprocess h_str_none (by split <;> rfl) (by split <;> rfl) h_flow_none h_blk_none h_dispatch h_gap h_real
+    h_preprocess h_str_none (by split <;> rfl) (by split <;> rfl) (by split <;> rfl)
+    h_flow_none h_blk_none h_dispatch h_gap h_real
   have hcorr_ad0 : ScannerSurfCorr (if s_prep.allowDirectives then
       { s_prep with allowDirectives := false, documentEverStarted := true }
     else s_prep) sp_prep0 := L4YAML.Proofs.StreamAccum.corr_of_allowDirectives_update hcorr_prep

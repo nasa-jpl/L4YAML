@@ -919,9 +919,7 @@ lemma validateTrailingContent_follower {s : ScannerState} {ie : Nat}
 /-- **Export (d).**  In block context the alias close is the trailing-content probe. -/
 lemma validateAliasClose_follower {s : ScannerState} (h : validateAliasClose s = .ok ())
     (hflow : s.inFlow = false) : TrailingFollower s s.inputEnd := by
-  unfold validateAliasClose at h
-  rw [hflow] at h
-  exact validateTrailingContent_follower (by simpa using h)
+  exact validateTrailingContent_follower (validateAliasClose_block h hflow).1
 
 /-- **Export (c).**  A block `-` is never dispatched after a node property on its line:
     `scanBlockEntry` refuses by `lastTokenIsNodePropertyOnLine`. -/
