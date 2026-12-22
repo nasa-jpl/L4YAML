@@ -247,6 +247,20 @@ Scan a value indicator `:`.
 provable property and the composed proof chains them with `omega`.
 -/
 
+/-- A token behind which a node has not started: an indicator that opens one, or a node property. -/
+def opensNode : YamlToken → Bool
+  | .key | .blockEntry | .value | .anchor _ | .tag _ _ => true
+  | _ => false
+
+/-- §8.2.1 [185]/[193]: behind a `?` with no key content yet, a `:` right of the indentation is
+    no explicit value: it opens a nested block mapping with an empty key (`?⏎ :`). -/
+@[yaml_spec "8.2.1" 185 "s-l+block-indented", yaml_spec "8.2.2" 193 "ns-s-block-map-implicit-key"]
+def emptyKeyNested (s : ScannerState) : Bool :=
+  !s.inFlow && (s.col : Int) > s.currentIndent && s.simpleKey.tokenIndex > 0
+    && (match s.tokens[s.simpleKey.tokenIndex - 1]? with
+        | some tok => opensNode tok.val
+        | none => false)
+
 /-- Clear a spurious simple-key when an explicit `?` key is pending.
     Pure state transformation — never modifies the token array. -/
 @[yaml_spec "8.2.2"]
@@ -258,7 +272,7 @@ def scanValueClearKey (s : ScannerState) : ScannerState :=
     --     implicit key inside the explicit key's content per §8.2.2 [196]:
     --     `? : x` → explicit key is the compact mapping {"":"x"}.
     if s.simpleKey.possible && s.simpleKey.pos.offset == s.offset
-        && s.line != ekLine then
+        && s.line != ekLine && !emptyKeyNested s then
       { s with simpleKey := { possible := false } }
     -- (2) Clear cross-line simple key from the `?` line: content on the
     --     `?` line is the explicit key's node, not an implicit key to be

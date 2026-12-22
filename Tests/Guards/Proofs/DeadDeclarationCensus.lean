@@ -500,7 +500,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- A-campaign +2.  `crossed_push_prop_same` moved from `PropsAdjacent` to `StreamAccum`, counted as before.
 -- 2026-12-21 (item 838): `keyOnly_of_frames0` (StreamBridge): population +1 (thm +1), unreached +1, A-campaign +1.
 def expectedDeadCensus : String :=
-  "population=16158 thm=11848 def=2870 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7771 thm=5696 A-campaign=2607 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
+  "population=16161 thm=11848 def=2873 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7771 thm=5696 A-campaign=2607 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
