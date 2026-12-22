@@ -4231,7 +4231,10 @@ tally is pinned so a hypothesis that fails on every row is caught (§7).
 def nextIsSepB (s : ScannerState) : Bool :=
   match s.peek? with
   | none => true
-  | some ch => L4YAML.CharPredicates.isBlankBool ch || ch == ',' || ch == ']' || ch == '}'
+  | some ch => L4YAML.CharPredicates.isBlankBool ch || ch == ',' || ch == ']' || ch == '}' ||
+      (ch == ':' && (match s.peekAt? 1 with
+        | none => true
+        | some n => L4YAML.CharPredicates.isBlankBool n || (s.inFlow && (n == ',' || n == ']' || n == '}'))))
 
 /-- Decidable shadow of `CommentOk`. -/
 def commentOkB (s : ScannerState) : Bool :=
@@ -17248,7 +17251,10 @@ def nsAnchorCharBool (ch : Char) : Bool :=
 def nextIsSepBool (s : ScannerState) : Bool :=
   match s.peek? with
   | none => true
-  | some ch => L4YAML.CharPredicates.isBlankBool ch || ch == ',' || ch == ']' || ch == '}'
+  | some ch => L4YAML.CharPredicates.isBlankBool ch || ch == ',' || ch == ']' || ch == '}' ||
+      (ch == ':' && (match s.peekAt? 1 with
+        | none => true
+        | some n => L4YAML.CharPredicates.isBlankBool n || (s.inFlow && (n == ',' || n == ']' || n == '}'))))
 
 def commentOkBool (s : ScannerState) : Bool :=
   s.col == 0 || s.peekBack?.isNone ||
@@ -23417,7 +23423,7 @@ lemma park_openFacts (s1 : ScannerState) (h : stateAt "--- [a]" 1 = some s1) (s_
     have := TLYamlStream.explicitRoute (s := ⟨"--- [a]".toList, 0⟩) (.single _ _ _ _ [] [] (.comments _ _ (.nil _)) (.none _) (.nil _))
       (.nil _) (hl ▸ SCDirectivesEnd.mk [' ', '[', 'a', ']']) (hb.body (free_of_noTriple (by decide)))
     simpa using this
-  · unfold NextIsSep; rw [hpk]; decide
+  · unfold NextIsSep; rw [hpk]; exact .inl (by decide)
   · rintro _ _ _ _ _ ⟨j, _, hj, _⟩; omega
 
 /-- **`flow_open_step` run on it**: `FlowInv` for the real state after the `[` of `--- [a]`. -/
@@ -37837,13 +37843,19 @@ lemma markerStep_of {sc s' : ScannerState} {c : Char} (h : markerArmB sc c = tru
 def nextIsSepB (s : ScannerState) : Bool :=
   match s.peek? with
   | none => true
-  | some ch => L4YAML.CharPredicates.isBlankBool ch || ch == ',' || ch == ']' || ch == '}'
+  | some ch => L4YAML.CharPredicates.isBlankBool ch || ch == ',' || ch == ']' || ch == '}' ||
+      (ch == ':' && (match s.peekAt? 1 with
+        | none => true
+        | some n => L4YAML.CharPredicates.isBlankBool n || (s.inFlow && (n == ',' || n == ']' || n == '}'))))
 lemma nextIsSep_of {sc : ScannerState} (h : L4YAML.Proofs.StreamAccum.NextIsSep sc) : nextIsSepB sc = true := by
   unfold L4YAML.Proofs.StreamAccum.NextIsSep at h
   unfold nextIsSepB
   split
   · rfl
-  · rename_i ch hpk; rw [hpk] at h; exact h
+  · rename_i ch hpk; rw [hpk] at h
+    rcases h with h | ⟨rfl, h⟩
+    · simp only [Bool.or_eq_true]; exact .inl (by simpa using h)
+    · cases hq : sc.peekAt? 1 <;> simp_all
 /-- No level open and no property's token last: neither a `:` / `-` / `?` park nor a property run (item 698). -/
 def baseB (sc : ScannerState) : Bool := decide (sc.currentIndent < 0) && !P281.propLastB sc
 lemma base_of {sc : ScannerState} (h : baseB sc = true) :
@@ -37878,11 +37890,7 @@ lemma indClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char} (h : indCle
     · exact P269.not_finishedLast_of hf h_last
   · rcases hs with (hs | hs) | hs
     · rw [h_floor.1] at hs; cases hs
-    · unfold L4YAML.Proofs.StreamAccum.NextIsSep at h_sep
-      unfold nextIsSepB at hs
-      split at hs
-      · cases hs
-      · rename_i ch hpk; rw [hpk] at h_sep; rw [h_sep] at hs; cases hs
+    · simp [nextIsSep_of h_sep] at hs
     · exact h_nl (P269.nodeLast_of hs)
   · omega
 
@@ -39817,6 +39825,50 @@ def tabLandings (r : String) : Nat × Nat := Id.run do
 def tabLandingTally (al : List Char) : Nat × Nat :=
   ((List.range 6).flatMap (P739.gen al)).foldl (fun a r =>
     let c := tabLandings r; (a.1 + c.1, a.2 + c.2)) (0, 0)
+/-- Item 858: the base opens of the scan's path not behind a finished node (`SideOpenRest`'s), each as
+(landing under the park's floor, on a slot or behind a dangling property, park at a line start with a
+level open and the indent check down). -/
+def openRows (r : String) : List (Bool × Bool × Bool) := Id.run do
+  let mut s := scanSeed r
+  let mut out : List (Bool × Bool × Bool) := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      if s.flowLevel == 0 && decide (1 ≤ t.flowLevel) then
+        match scanNextToken_preprocess s with
+        | .ok (some (p, _)) =>
+          if s.offset == 0 || !P269.finLastB s then
+            out := out ++ [(decide (p.col < L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s),
+              P287.slotOpenB p t || P287.propOpenB p,
+              s.col == 0 && !decide (s.currentIndent < 0) && !s.needIndentCheck)]
+        | _ => pure ()
+      s := t
+    | _ => fuel := 0
+  return out
+/-- (opens, under the floor, under the floor and off a slot, parks at a line start with a level open
+and the check down), strings up to 4 characters. -/
+def openTally (al : List Char) : Nat × Nat × Nat × Nat :=
+  ((List.range 5).flatMap (P739.gen al)).foldl (fun a r =>
+    (openRows r).foldl (fun a x => (a.1 + 1, a.2.1 + (if x.1 then 1 else 0),
+      a.2.2.1 + (if x.1 && !x.2.1 then 1 else 0), a.2.2.2 + (if x.2.2 then 1 else 0))) a) (0, 0, 0, 0)
+/-- Item 858: (depth-0 states behind a step of the scan's path, those at a line start with a level open
+and the indent check down): the park `underRun_col` leaves. -/
+def lineStartParks (al : List Char) : Nat × Nat :=
+  ((List.range 5).flatMap (P739.gen al)).foldl (fun a r => Id.run do
+    let mut s := scanSeed r
+    let mut a := a
+    let mut fuel := (r.utf8ByteSize + 1) * 4
+    while fuel > 0 do
+      fuel := fuel - 1
+      match scanNextToken s with
+      | .ok (some t) =>
+        if t.flowLevel == 0 then
+          a := (a.1 + 1, a.2 + (if t.col == 0 && !decide (t.currentIndent < 0) && !t.needIndentCheck then 1 else 0))
+        s := t
+      | _ => fuel := 0
+    return a) (0, 0)
 /-- Item 850: the base closes of a key's open at the top sequence level's column with its key saved
 there (`SeqLevelOpen`) and, of them, those whose next `:` reads an inherited key the walk cannot refute. -/
 def closeKeySeqs (r : String) : Nat × Nat := Id.run do
@@ -39981,6 +40033,19 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
 #guard tabLandings "\t[]" == (1, 0) && tabLandings "a:\n \t[b]" == (1, 0) &&
   tabLandings "-\n \ta" == (1, 0) && tabLandings "a: b" == (0, 0) &&
   !(scan "a:\n\t[b]").toOption.isSome && !(scan "a:\n b:\n \t[c]").toOption.isSome
+-- item 858, `SideOpenRest` priced as a side: every open under its park's floor is on a slot or behind a
+-- dangling property (`SlotOpen`), and no state of the path is the park `underRun_col` leaves
+#guard [['a', ':', '-', ' ', '\n', '\t', '[', ']'], ['a', ':', '?', ' ', '\n', '&', '[', ']'],
+    ['a', ':', '-', '\n', '|', ' ', '{', '}']].map openTally ==
+  [(1001, 29, 0, 0), (839, 27, 0, 0), (831, 27, 0, 0)]
+#guard [['a', ':', '-', ' ', '\n', '\t', '[', ']'], ['a', ':', '?', ' ', '\n', '&', '[', ']'],
+    ['a', ':', '-', '\n', '|', ' ', '{', '}'], ['a', ':', '-', '\n', '|', '>', ' ', '.'],
+    ['a', ':', '\n', '"', '\'', ' ', '-', '?']].map lineStartParks ==
+  [(3052, 0), (3255, 0), (3076, 0), (4126, 0), (4107, 0)]
+#guard ["a:\n[b]", "a:\n[b]: c", "-\n[a]", "?\n[a]", "a:\n &x\n[b]: c"].all fun r =>
+  openRows r == [(true, true, false)]
+#guard (scan "a:\n[b]: c").toOption.isSome && !(scan "a:\n[b]").toOption.isSome &&
+  (openRows "a:\n- b\n[c]: d").isEmpty && openRows "a: [b]" == [(false, false, false)]
 -- still stopping: the run of two with no scalar (`&a !t :`)
 #guard P737.parses "&a !t :" && stopsAll "&a !t :" == ["content: the key's side"]
 -- item 775: the two opens walk through; the scanner refuses them at the end of input
@@ -53899,8 +53964,8 @@ structure Fwd (i : String) (s : ScannerState) : Prop where
 
 /-- the constructors item 828 found a member `scan` refuses for (35 until item 823, 42 until item 826: no
 refused member is known for either since; 6 left the list at item 835: its member `"\UFFFFFFFF"` is no longer
-derivable, `P835`) -/
-def refuted : List Nat := [19, 23, 35, 42]
+derivable, `P835`; 23 at item 834; 19 at item 853: `!<a>:` scans) -/
+def refuted : List Nat := []
 
 /-- What the candidate is meant to be, not proved: a gap for every constructor outside `refuted`. -/
 def Goal : Prop := FwdGap Fwd (· ∉ refuted)
@@ -53959,7 +54024,7 @@ lemma vNode : TBlockNode 0 .blockIn ⟨['!', '<', 'a', '>', ':'], 0⟩ ⟨[], 5�
 
 lemma member_v : Member "!<a>:" :=
   ⟨⟨_, 5, P794.streamOf vNode (by decide)⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
-lemma not_scansAt_19 : ¬ P260.ScansAt 19 := P260.not_scansAt "!<a>:" 19 (by native_decide) member_v.1 member_v.2
+/-! Item 853: `!<a>:` scans (a verbatim tag's value `:`), so `not_scansAt_19` is gone (`g5`). -/
 
 /-! The instances.  The trace side (which refused inputs are members) is `lake exe scansweep`, a search. -/
 /-- per raised constructor, inputs written to be refused with it; none is found for 43 -/
@@ -53968,7 +54033,7 @@ def named : List (Nat × List String) :=
    (4, ["\"\\q\""]), (5, ["\"\\xZZ\""]), (6, ["\"\\UFFFFFFFF\""]), (7, ["| a", "|x"]),
    (9, ["%YAML 1.2 x\n---"]), (10, ["%YAML 1.2\n%YAML 1.2\n---"]), (12, ["a: 1\n%YAML 1.2\n---\nb: 2", "[a,\n%b]"]),
    (13, ["%YAML 1.2\n"]), (14, ["\"a\n---\n\""]), (15, ["... a"]), (16, ["]"]), (17, ["[}"]),
-   (18, ["[|]"]), (19, ["&a &b c", "&a *b", "!<a>:"]), (20, ["a:\n \"b\nc\""]), (21, ["[\n---\n]"]),
+   (18, ["[|]"]), (19, ["&a &b c", "&a *b", "!<a>:b"]), (20, ["a:\n \"b\nc\""]), (21, ["[\n---\n]"]),
    (22, ["a:\n [\nb]"]), (23, ["\"\x01\""]), (24, ["\"a\":b", "[a]:b"]), (25, ["a: - b"]),
    (26, ["a: b: c"]), (30, ["'a' b"]), (32, ["--- a: b"]), (33, ["["]), (34, ["[,]"]),
    (35, ["[a\n:]"]), (36, ["&a\n&b", ">\n #\n-"]), (37, ["%TAG\n---"]), (38, ["%TAG ! %zz\n---"]),
@@ -53976,7 +54041,7 @@ def named : List (Nat × List String) :=
 def inputs : List String := named.flatMap (·.2)
 /-- item 828's refused members, by constructor, less `"` U+0001 `"` at 23 (no member since item 834) and
 `"\UFFFFFFFF"` at 6 (not derivable since item 835) -/
-def refusedMembers := ["!<a>:", "[a\n:]"]  -- item 826: `?⏎ :` scans
+def refusedMembers := ["[a\n:]"]  -- item 826: `?⏎ :` scans; item 853: `!<a>:` scans
 /-- the events of a state's tokens -/
 def evs (s : ScannerState) : List Event := (goOut s.tokens.toList []).1
 /-- the events of the scan's tokens, of an input that scans -/
@@ -53994,7 +54059,7 @@ def g1 : Bool := named.length == 39 && named.map (·.1) == (List.range 47).filte
 def g2 : Bool := (inputs ++ P794.named ++ P794.old660).all fun i => (P794.walk i).2.1 == P794.scanIdx i
 def g3 : List Nat := fuelTally inputs
 def g4 : Bool := (inputs ++ P794.named).all fun i => (P794.walk i).1.all (P794.tiedB true i)
-def g5 : Bool := refusedMembers.map P794.scanIdx == [some 19, some 35] &&
+def g5 : Bool := refusedMembers.map P794.scanIdx == [some 35] && P794.scanIdx "!<a>:" == none &&
   refusedMembers.all fun i => (P794.walk i).1.all fun s => evs s == []
 /-- over rows that scan: (scans, states, states whose events do not begin the scan's) -/
 def aheadTally (rows : List String) : Nat × Nat × Nat := Id.run do
@@ -54017,7 +54082,7 @@ def testForward (state : IO.Ref TestCollector) : IO Unit := do
   check state "P828 G2 the twin of `refused_of_scan`: on 49 named inputs and item 794's, the scan's refusal is a step's or the end's" P828.g2
   check state "P828 G3 fuel: 26 named inputs refused at the seed, 9 after one step, 6 after two, 5 later, 3 at the end" (P828.g3 == [26, 9, 6, 5, 3])
   check state "P828 G4 every state of every named input is on the twin of the position" P828.g4
-  check state "P828 G5 item 828's refused members less those at 23 (item 834) and 6 (item 835) are refused with 19, 35; no state of theirs has an event" P828.g5
+  check state "P828 G5 item 828's refused members less those at 23 (item 834) and 6 (item 835) and `!<a>:` (item 853, scans) are refused with 35; no state of theirs has an event" P828.g5
   check state "P828 G6 the twin of `Fwd.ahead` on 24 named scans: 0 of 109 states whose events do not begin the scan's" (P828.g6 == (24, 109, 0))
   check state "P828 G7 the same on item 794's nine sets: 0 states" (P828.g7.all (· == 0))
 end P828Test
