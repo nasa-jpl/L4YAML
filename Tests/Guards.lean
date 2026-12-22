@@ -284,6 +284,8 @@ import Tests.Guards.Proofs.RefLexShape
 import Tests.Guards.Proofs.TokenEventsCensus
 import Tests.Guards.Proofs.IffGapCensus
 import Tests.Guards.Proofs.PositionalStepFacts
+import Tests.Guards.Proofs.PositionalStepProofs
+import Tests.Guards.Proofs.PositionalStepWalk
 import Tests.Guards.Proofs.TraceSidesCensus
 import Tests.Guards.Proofs.TraceOfFlowAmbiguity
 import Tests.Guards.Proofs.FrameSource
