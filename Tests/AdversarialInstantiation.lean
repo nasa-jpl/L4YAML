@@ -53470,6 +53470,92 @@ def cat : Nat → List String
 def g3 : Bool := (List.range 5).all fun n => (tally (cat n)).2.1 == 0
 end P859
 
+/-! ## P860: the dispatch contract at every arm, the saved keys' slots (item 860) -/
+namespace P860
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.PositionalStepFacts
+def same (a b : Option PT) : Bool := a == b
+def bms (p s' : ScannerState) : Bool :=
+  p.inFlow == false && p.markerOnLine == false && s'.line == p.line && s'.docStartLine == p.docStartLine
+def live (s : ScannerState) := liveKeys s
+def keySub (a b : ScannerState) : Bool := (live b).all fun k => (live a).any fun k0 => k0.tokenIndex == k.tokenIndex && k0.pos == k.pos
+def keysOK (s : ScannerState) : Bool := (live s).all fun k => k.tokenIndex + 1 < s.tokens.size &&
+  [k.tokenIndex, k.tokenIndex + 1].all fun j => match s.tokens[j]? with | some t => t.val == .placeholder && t.pos == k.pos | none => false
+def isBS (ts : Array PT) (j : Nat) : Bool := valAt ts j == some .blockSequenceStart || valAt ts j == some .blockMappingStart
+/-- the five clauses of `Disp p s'`, in order -/
+def disp (p s' : ScannerState) : List Bool :=
+  let n := p.tokens.size; let m' := s'.tokens.size
+  let keptAll := (List.range n).all fun j => same s'.tokens[j]? p.tokens[j]?
+  [ decide (n ≤ m'),
+    (List.range n).all fun j => same s'.tokens[j]? p.tokens[j]? ||
+      (p.simpleKey.possible && (
+        (same s'.tokens[j]? (some ⟨p.simpleKey.pos, .key, p.simpleKey.pos⟩) && j == p.simpleKey.tokenIndex + 1) ||
+        (same s'.tokens[j]? (some ⟨p.simpleKey.pos, .blockMappingStart, p.simpleKey.pos⟩) && j == p.simpleKey.tokenIndex &&
+          p.simpleKey.pos.line == p.line && bms p s'))),
+    ((List.range m').drop n).all fun j => match s'.tokens[j]? with | some t => t.pos.line == p.line | none => true,
+    keySub p s',
+    (keptAll && decide (m' ≥ 1) && decide (n ≤ m' - 1) && valAt s'.tokens (m' - 1) == some .documentStart &&
+       (((List.range (m' - 1)).drop n).all fun j => valAt s'.tokens j == some .blockEnd) &&
+       s'.docStartLine == some p.line && (live s').isEmpty) ||
+    (s'.docStartLine == p.docStartLine &&
+      (((List.range m').drop n).all fun j => valAt s'.tokens j != some .documentStart) &&
+      ((List.range m').drop n).all fun j => !isBS s'.tokens j ||
+        (j == n && bms p s' && keptAll &&
+          (lastTokenIsNodePropertyOnLine p.tokens p.line == false || p.simpleKey.possible == false)))]
+/-- two side hypotheses of `facts_of`: the line does not go back; the front token read by the scanner's query -/
+def side (p s' : ScannerState) : List Bool :=
+  [decide (p.line ≤ s'.line),
+   !(p.inFlow == false && lastTokenIsNodePropertyOnLine p.tokens p.line == false) ||
+     propOnLine (L4YAML.Tests.Guards.PositionalStepFacts.lastReal p.tokens p.tokens.size) p.line == false]
+/-- (steps, steps off each clause of `Disp`, off each of `side`, states off `KeysOK`, preprocessed states outside
+flow with no possible key) -/
+def tally (rows : List String) : Nat × List Nat × List Nat × Nat × Nat := Id.run do
+  let mut m := 0; let mut off := [0,0,0,0,0]; let mut so := [0,0]; let mut ko := 0; let mut poss := 0
+  for i in rows do
+    let (ss, last) := P855.steps i
+    if !keysOK last then ko := ko + 1
+    for (s, s') in ss do
+      m := m + 1
+      if !keysOK s then ko := ko + 1
+      match scanNextToken_preprocess s with
+      | .ok (some (p, _)) =>
+        off := (off.zip (disp p s')).map fun (c, g) => if g then c else c + 1
+        so := (so.zip (side p s')).map fun (c, g) => if g then c else c + 1
+        if p.inFlow == false && !p.simpleKey.possible then poss := poss + 1
+      | _ => ko := ko + 1000
+  return (m, off, so, ko, poss)
+def clean (r : Nat × List Nat × List Nat × Nat × Nat) : Bool :=
+  r.2.1.all (· == 0) && r.2.2.1.all (· == 0) && r.2.2.2.1 == 0 && r.2.2.2.2 == 0
+/-- hand-built halves, each off exactly the clause named, and three off none (a push, a marker behind a close, a
+saved key's two slots written) -/
+def built : List (ScannerState × ScannerState × List Nat) :=
+  let S0 := P855.S0; let tk := P855.tk; let st := P855.st
+  let k : SimpleKeyState := { possible := true, tokenIndex := 1, pos := ⟨0, 0, 0⟩ }
+  let withKey (s : ScannerState) : ScannerState := { s with simpleKey := k }
+  [(st [S0, tk .blockEnd 0 0] 0 none [], st [S0] 0 none [], [0, 1]),
+   (st [S0, tk .blockEnd 0 0] 0 none [], st [S0, tk .blockEnd 0 1] 0 none [], [1]),
+   (st [S0] 0 none [], st [S0, tk .blockEnd 1 0] 0 none [], [2]),
+   (st [S0] 0 none [], st [S0] 0 none [P855.key 0 0], [3]),
+   (st [S0] 0 none [], st [S0, tk .documentStart 0 0, tk .blockEnd 0 0] 0 none [], [4]),
+   (st [S0] 0 none [], st [S0, tk .blockEnd 0 0, tk .blockSequenceStart 0 0] 0 none [], [4]),
+   (st [S0] 0 none [], st [S0, tk .value 0 0] 0 (some 3) [], [4]),
+   (st [S0] 0 none [], st [S0, tk (.scalar "a" .plain) 0 0] 1 none [], []),
+   (st [S0] 0 none [], st [S0, tk .blockEnd 0 0, tk .documentStart 0 0] 0 (some 0) [], []),
+   (withKey (st [S0, tk .placeholder 0 0, tk .placeholder 0 0, tk (.scalar "a" .plain) 0 0] 0 none []),
+    st [S0, tk .blockMappingStart 0 0, tk .key 0 0, tk (.scalar "a" .plain) 0 0, tk .value 0 1] 0 none [], [])]
+def g1 : Bool := built.all fun (p, s', c) =>
+  (List.range 5).all fun i => ((disp p s')[i]!) == !c.contains i
+/-- `KeysOK` is refutable: a key past the array, on a real token, on a placeholder elsewhere; and holds -/
+def g2 : Bool :=
+  let S0 := P855.S0; let tk := P855.tk; let st := P855.st
+  !keysOK (st [S0] 0 none [P855.key 1 0]) && !keysOK (st [S0, tk .placeholder 0 0, tk .key 0 0] 0 none [P855.key 1 0]) &&
+  !keysOK (st [S0, tk .placeholder 0 0, tk .placeholder 0 5] 0 none [P855.key 1 0]) &&
+  keysOK (st [S0, tk .placeholder 0 0, tk .placeholder 0 0] 0 none [P855.key 1 0]) && keysOK (st [] 0 none [])
+def g3 : Bool := [tally P855.mine, tally P859.rows, tally P855.more, tally P855.verbatim, tally (P842.named.map (·.1)),
+  tally P264.parserProbes, tally P260.probes, tally P260.corpus].all clean
+def g4 : Bool := (List.range 5).all fun n => clean (tally (P842.cat n)) && clean (tally (P855.cat2 n)) &&
+  clean (tally (P859.cat n))
+end P860
+
 /-! ## P843 — item 843: the refused twin of `parseNode`'s checker lemma, the statement before its proof
 
 From a state reading `ts` with the handle table `H` at `i`, with `B` the first document marker at or
@@ -53760,6 +53846,10 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P859 G1 30 inputs with scalars over several lines (plain, quoted, `|`/`>`, CRLF): 63 tokens appended behind preprocessing, none off the preprocessed line, 30 steps move the line" P859.g1
   check state "P859 G2 item 855's inputs, the probes and the corpus: no appended token off the preprocessed line" P859.g2
   check state "P859 G3 every concatenation of ≤ 4 of 12 words with the multi-line scalar openers: the same" P859.g3
+  check state "P860 G1 10 hand-built halves: each clause of the dispatch contract fails exactly on the half built against it; a lost token fails the size clause and the kept clause together" P860.g1
+  check state "P860 G2 the saved keys' slots on hand-built states: refuted by a key past the array, on a real token, on a placeholder elsewhere" P860.g2
+  check state "P860 G3 items 855's and 859's inputs, the probes and the corpus: no step off the dispatch contract or the two side hypotheses, no state off the saved keys' slots, a key possible at every preprocessed state outside flow" P860.g3
+  check state "P860 G4 every concatenation of ≤ 4 words of the three alphabets: the same" P860.g4
 end P815Test
 
 /-! Item 817: a column-0 `---` / `...` ends the document at any indentation; the dedent check keeps
