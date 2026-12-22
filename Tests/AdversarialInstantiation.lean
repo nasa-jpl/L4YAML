@@ -52920,6 +52920,136 @@ example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allW
     (·.all fun i => match scanFiltered i with | .ok ts => claim ts | .error _ => true) = true := by
   native_decide
 end P841
+/-! Item 842: `shape.32` (`contentOnDocumentStartLine`) priced.  The parser raises it at a `---` whose next
+token is a block start on its line; the fact to prove is that no scan has one, tested here with the three
+state facts its proof would carry.  Written before any proof. -/
+namespace P842
+open L4YAML L4YAML.Scanner L4YAML.TokenParser P825
+abbrev PT := Positioned YamlToken
+/-- a token list with a line for each token -/
+def mkL (l : List (YamlToken × Nat)) : Array PT := (l.map fun (t, n) => ⟨⟨0, n, 0⟩, t, ⟨0, n, 0⟩⟩).toArray
+def isBS : YamlToken → Bool | .blockSequenceStart | .blockMappingStart => true | _ => false
+/-- the fact on a filtered array: no `---` is directly followed by a block start on its line -/
+def fact (ts : Array PT) : Bool := (List.range ts.size).all fun d =>
+  match ts[d]?, ts[d + 1]? with
+  | some x, some y => !(x.val == .documentStart && isBS y.val && y.pos.line == x.pos.line)
+  | _, _ => true
+def raisedL (l : List (YamlToken × Nat)) : Option Nat :=
+  match parseStream (mkL l) with | .error e => some e.ctorIdx | .ok _ => none
+def SS : YamlToken × Nat := (.streamStart, 0)
+/-- hand-built: (tokens, raised with 32).  First, second and last document; behind a directive; a block start
+on the next line; a flow collection, a scalar and a property on the `---`'s line; no `---` -/
+def built : List (List (YamlToken × Nat) × Bool) := [
+  ([SS, (.documentStart, 0), (.blockSequenceStart, 0), (.blockEntry, 0), (a, 0), (.blockEnd, 0), (.streamEnd, 0)], true),
+  ([SS, (.documentStart, 0), (.blockSequenceStart, 1), (.blockEntry, 1), (a, 1), (.blockEnd, 1), (.streamEnd, 1)], false),
+  ([SS, (.documentStart, 0), (.blockMappingStart, 0), (.key, 0), (a, 0), (.value, 0), (a, 0), (.blockEnd, 0), (.streamEnd, 0)], true),
+  ([SS, (.documentStart, 0), (.blockMappingStart, 1), (.key, 1), (a, 1), (.value, 1), (a, 1), (.blockEnd, 1), (.streamEnd, 1)], false),
+  ([SS, (.versionDirective 1 2, 0), (.documentStart, 1), (.blockSequenceStart, 1), (.blockEntry, 1), (a, 1), (.blockEnd, 1), (.streamEnd, 1)], true),
+  ([SS, (a, 0), (.documentStart, 1), (.blockSequenceStart, 1), (.blockEntry, 1), (a, 1), (.blockEnd, 1), (.streamEnd, 1)], true),
+  ([SS, (.documentStart, 0), (a, 0), (.documentStart, 1), (a, 1), (.documentStart, 2), (.blockSequenceStart, 2), (.streamEnd, 2)], true),
+  ([SS, (.documentStart, 0), (.blockSequenceStart, 0)], true),
+  ([SS, (.documentStart, 0), (a, 0), (.streamEnd, 0)], false),
+  ([SS, (.documentStart, 0), (.flowSequenceStart, 0), (a, 0), (.flowSequenceEnd, 0), (.streamEnd, 0)], false),
+  ([SS, (.documentStart, 0), (.anchor "x", 0), (.blockSequenceStart, 0), (.blockEntry, 0), (a, 0), (.blockEnd, 0), (.streamEnd, 0)], false),
+  ([SS, (.blockSequenceStart, 0), (.blockEntry, 0), (a, 0), (.blockEnd, 0), (.streamEnd, 0)], false),
+  ([SS, (.documentStart, 0), (.streamEnd, 0)], false), ([SS, (.documentStart, 0)], false), ([(.documentStart, 0), (.blockSequenceStart, 0)], false)]
+def g1 : Bool := built.all fun (l, b) => (raisedL l == some 32) == b && (b → !fact (mkL l))
+/-- every line assignment in {0, 1} of a token list -/
+def lined : List YamlToken → List (List (YamlToken × Nat))
+  | [] => [[]]
+  | t :: r => (lined r).flatMap fun l => [(t, 0) :: l, (t, 1) :: l]
+/-- the parser side on every token list of length ≤ 3 over the alphabet, every line assignment, bare and behind
+`.streamStart`: 32 only where the fact fails -/
+def g2 : Bool := (List.range 4).all fun n => (words n).all fun w => (lined w).all fun l =>
+  (raisedL l != some 32 || !fact (mkL l)) && (raisedL (SS :: l) != some 32 || !fact (mkL (SS :: l)))
+/-- that grid reaches 32 (the check is not vacuous), and where the fact holds at the cursor's `---` it does not -/
+def g2reach : Nat := ((words 3).flatMap lined).countP fun l => raisedL (SS :: l) == some 32
+/-- the site, on every state of every word of length ≤ 2, every line assignment: `prepareDocumentState` and
+`parseDocument` return 32 only where the fact fails; the functions of the mutual block at fuel 0, 1, 2 never -/
+def g3 : Bool := (List.range 3).all fun n => (words n).all fun w => (lined w).all fun l =>
+  (List.range (l.length + 2)).all fun p =>
+    let ps : ParseState := { tokens := mkL (SS :: l), pos := p }
+    let not32 {α : Type} (r : Except ScanError α) : Bool := match r with | .error e => e.ctorIdx != 32 | .ok _ => true
+    (fact ps.tokens → (not32 (prepareDocumentState ps) && not32 (parseDocument ps))) &&
+    (List.range 3).all fun fuel => not32 (parseNode ps fuel) && not32 (parseNodeContent ps fuel {} false) &&
+      not32 (parseBlockSequenceLoop ps fuel #[]) && not32 (parseBlockMappingLoop ps fuel #[]) &&
+      not32 (parseFlowSequenceLoop ps fuel #[]) && not32 (parseFlowMappingLoop ps fuel #[]) &&
+      not32 (parseExplicitKey ps fuel) && not32 (parseSinglePairMapping ps fuel)
+/-- how the scanner answers: `none` accepted, `some k` refused with constructor `k` -/
+def scanAns (i : String) : Option Nat := match scanFiltered i with | .ok _ => none | .error e => some e.ctorIdx
+def c32 : Nat := (ScanError.contentOnDocumentStartLine 0 0).ctorIdx
+def cSame : Nat := (ScanError.sameLineBlockCollection 0 0).ctorIdx
+def cKey : Nat := (ScanError.invalidImplicitKey 0).ctorIdx
+def cBare : Nat := (ScanError.invalidBareDocument 0 0).ctorIdx
+/-- named: a block start on the `---`'s line by `:`, `-`, `?`, behind a property, a quoted key, a flow key, a
+tab, a directive, a second document; a key saved on the `---`'s line whose `:` is on a later line; accepted -/
+def named : List (String × Option Nat) := [
+  ("--- a: b", some c32), ("--- - a", some cSame), ("--- ? a", some cSame), ("--- [a]: b", some c32),
+  ("--- \"a\": b", some c32), ("--- &a b: c", some c32), ("--- !t a: b", some c32), ("--- : a", some c32),
+  ("--- {a: b}: c", some c32), ("---\ta: b", some c32), ("%YAML 1.2\n--- a: b", some c32), ("a\n--- b: c", some c32),
+  ("- a\n--- - b", some cSame), ("---\n--- a: b", some c32), ("--- a: b\n---", some c32), ("--- -", some cSame),
+  ("--- \"a\n b\": c", some cKey), ("--- [a\n]: b", some cKey), ("--- {a\n}: b", some cKey), ("--- 'a\n b': c", some cKey),
+  ("--- a\n: b", some cBare), ("--- \"a\"\n: b", some cBare), ("--- [a\n]\n: b", some cBare),
+  ("---\na: b", none), ("--- a", none), ("--- [a: b]", none), ("--- {a: b}", none), ("--- &a\nb: c", none),
+  ("--- !t\na: b", none), ("---\n- a", none), ("--- |\n a", none), ("--- &a\n- b", none), ("---", none), ("--- #c\na: b", none),
+  ("--- [a]\n---\nb: c", none), ("---\n?\n: a", none), ("--- \"a\"", none), ("---\n\na: b", none)]
+def g4 : Bool := named.all fun (i, r) => scanAns i == r
+/-- the last token that is no placeholder in front of index `n` -/
+def lastReal (ts : Array PT) (n : Nat) : Option PT := ((ts.toList.take n).filter (·.val != .placeholder)).getLast?
+/-- the three facts a proof would carry, at a scanner state: (a) no block start whose last real token in front
+is a `---` on its line; (b) behind a last real `---`, the marker register is its line; (c) so it is in front
+of every saved key -/
+def inv (s : ScannerState) : Bool × Bool × Bool :=
+  let ds (o : Option PT) : Option Nat := match o with
+    | some t => if t.val == .documentStart then some t.pos.line else none
+    | none => none
+  let A := (List.range s.tokens.size).all fun j => match s.tokens[j]? with
+    | some y => !isBS y.val || ds (lastReal s.tokens j) != some y.pos.line
+    | none => true
+  let B := match ds (lastReal s.tokens s.tokens.size) with | some l => s.docStartLine == some l | none => true
+  let C := (s.simpleKey :: s.simpleKeyStack.toList).all fun k => !k.possible ||
+    (match ds (lastReal s.tokens k.tokenIndex) with | some l => s.docStartLine == some l | none => true)
+  (!A, !B, !C)
+/-- (inputs, states, states off (a), off (b), off (c), scans off the fact, scans the parser refuses with 32) -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut st := 0; let mut x := 0; let mut y := 0; let mut z := 0; let mut f := 0; let mut r := 0
+  for input in rows do
+    let mut s := (ScannerState.mk' input).emit .streamStart
+    if s.peek? == some '\uFEFF' then s := s.consumeBOM
+    n := n + 1
+    let mut go := true
+    for _ in [0:(input.utf8ByteSize + 1) * 4] do
+      if go then
+        st := st + 1
+        let (p, q, w) := inv s
+        if p then x := x + 1
+        if q then y := y + 1
+        if w then z := z + 1
+        match scanNextToken s with
+        | .ok (some s') => s := s'
+        | _ => go := false
+    match scanFiltered input with
+    | .ok ts =>
+      if !fact ts then f := f + 1
+      if (match parseStream ts with | .error e => e.ctorIdx == 32 | .ok _ => false) then r := r + 1
+    | .error _ => pure ()
+  return (n, st, x, y, z, f, r)
+def g5 : Bool := (tally (named.map (·.1))).2.2 == (0, 0, 0, 0, 0)
+def g6 : Bool := [tally P264.parserProbes, tally P260.probes, tally P260.corpus, tally P260.gridRows,
+  tally P164.allWords].all (·.2.2 == (0, 0, 0, 0, 0))
+/-- every concatenation of ≤ 5 of these words: the three state facts, the fact, no 32 -/
+def cat : Nat → List String
+  | 0 => [""]
+  | n + 1 => (cat n).flatMap fun w => ["---", " ", "\n", "a", ":", "- ", "? ", "[", "]", "\"", "&a "].map (w ++ ·)
+def g7 : Bool := (List.range 6).all fun n => (tally (cat n)).2.2 == (0, 0, 0, 0, 0)
+example : g1 = true := by native_decide
+example : g2 = true := by native_decide
+example : g3 = true := by native_decide
+example : g4 = true := by native_decide
+example : g5 = true := by native_decide
+example : g6 = true := by native_decide
+example : g7 = true := by native_decide
+end P842
 
 /-! ## P843 — item 843: the refused twin of `parseNode`'s checker lemma, the statement before its proof
 
@@ -53186,6 +53316,14 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P833 G6 the functions of the mutual block at fuel 0, 1, 2 on words with no two adjacent anchors: none returns 31" P833.g6
   check state "P833 G7 27 named inputs with two anchors on one node, scanned: none refused with duplicateAnchor" P833.g7
   check state "P833 G8 the probes, the corpus, the grid and the words, scanned: none refused with duplicateAnchor" P833.g8
+  check state "P842 G1 15 hand-built token arrays: contentOnDocumentStartLine at a block start on its `---`'s line, and only there" P842.g1
+  check state "P842 G2 every token list of length ≤ 3 over 20 tokens, lines in {0, 1}: 32 only where a `---` has a block start on its line" P842.g2
+  check state "P842 G2 that grid reaches 32" (P842.g2reach > 0)
+  check state "P842 G3 prepareDocumentState and parseDocument on every state: 32 only where the fact fails; the mutual block at fuel 0, 1, 2 never" P842.g3
+  check state "P842 G4 38 named inputs: refused by the scanner with the listed constructor or accepted" P842.g4
+  check state "P842 G5 the named inputs: the three state facts at every scanner state, the fact on every scan, no 32" P842.g5
+  check state "P842 G6 the probes, the corpus, the grid and the words: the same" P842.g6
+  check state "P842 G7 every concatenation of ≤ 5 of 11 words: the same" P842.g7
 end P815Test
 
 /-! Item 817: a column-0 `---` / `...` ends the document at any indentation; the dedent check keeps
