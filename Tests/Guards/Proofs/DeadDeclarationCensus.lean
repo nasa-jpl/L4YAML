@@ -507,8 +507,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-21 (item 849): `PropSeqStep`, `SideAheadSeq`, `skipToContentLoop_allowed_of_line_eq`, `preprocess_of_line_eq`,
 -- `preprocess_saved_key_post`, `sideAheadSeq` (StreamBridge) and its payer: population +7 (thm +5, def +2),
 -- unreached +7, A-campaign +7.
+-- 2026-12-21 (item 850): `SeqLevelOpen`, `SideCloseKeySeq`, `KeyOpenPathOn.mono`, `KeyOpenPathOn.split`,
+-- `open_step_indents`, `flow_step_indents`, `sideCloseKeySeq` (StreamBridge) and its payer: population +8
+-- (thm +6, def +2), unreached +8, A-campaign +8.
 def expectedDeadCensus : String :=
-  "population=16179 thm=11859 def=2877 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7789 thm=5707 A-campaign=2625 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
+  "population=16187 thm=11865 def=2879 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7797 thm=5713 A-campaign=2633 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

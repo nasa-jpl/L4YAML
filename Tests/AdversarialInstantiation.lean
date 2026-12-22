@@ -38886,6 +38886,7 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     fun sc s' B h0' _ _ => (blk B h0').2, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1,
     fun sc s' C => ?_,
     fun sc s' C hk => (cls C true (flag_of_keyOpen h hk.path)).2.1 rfl,
+    fun sc s' C hk => sideCloseKeySeq input sc s' C hk,
     fun sc s' C hk => (cls C true (flag_of_keyOpen h hk.path)).2.1 rfl, fun sc s' C => ?_⟩
   · obtain ⟨rfl, rfl⟩ := pre_inj hp hp'
     exact ⟨hko, hpo⟩
@@ -39738,6 +39739,33 @@ def closeKeys (r : String) : (Nat × Nat) × (Nat × Nat) := Id.run do
       s := t
     | _ => fuel := 0
   return out
+/-- Item 850: the base closes of a key's open at the top sequence level's column with its key saved
+there (`SeqLevelOpen`) and, of them, those whose next `:` reads an inherited key the walk cannot refute. -/
+def closeKeySeqs (r : String) : Nat × Nat := Id.run do
+  let mut s := scanSeed r
+  let mut b := false
+  let mut v := false
+  let mut out : Nat × Nat := (0, 0)
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      if s.flowLevel == 0 && t.flowLevel != 0 then
+        let p := P205.prepS s
+        v := p.simpleKeyAllowed &&
+          (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false)
+      if s.flowLevel != 0 && t.flowLevel == 0 && b && v then
+        out := (out.1 + 1, out.2 + (if !t.simpleKeyAllowed && P287.keyColonB t then 1 else 0))
+      b := P287.nextFlag s b t
+      s := t
+    | _ => fuel := 0
+  return out
+def closeKeySeqTally (al : List Char) (acc : Bool) : Nat × Nat :=
+  ((List.range 7).flatMap (P739.gen al)).foldl (fun a r =>
+    if (scan r).toOption.isSome == acc then
+      let c := closeKeySeqs r
+      (a.1 + c.1, a.2 + c.2) else a) (0, 0)
 /-- Item 848: the property steps of `PropValueStep` (on an implicit value's line, the key allowed at
 the landing) and, of them, those whose next state breaks `P287.aheadB`. -/
 def aheadValueSteps (r : String) : Nat × Nat := Id.run do
@@ -39851,6 +39879,13 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
 #guard [true, false].map (aheadSeqTally ['a', ':', ' ', '\n', '&', '-', '!', '[']) == [(0, 0), (1270, 0)]
 #guard aheadSeqSteps "-\n&a a:" == (1, 0) && aheadSeqSteps "- a\n&x b" == (1, 0) &&
   aheadSeqSteps "a:\n- b\n&x c: d" == (0, 0) && !(scan "-\n&a").toOption.isSome
+-- item 850: `SideCloseKeySeq`'s close (the open at the top sequence level's column, its key saved
+-- there), instantiated before the proof: (closes on the side, those whose next `:` the walk cannot
+-- refute), accepted then refused
+#guard [true, false].map (closeKeySeqTally ['a', ':', ' ', '\n', '[', ']', '-']) == [(0, 0), (83, 0)]
+#guard [true, false].map (closeKeySeqTally ['a', ':', '-', ' ', '\n', '{', '}', '[', ']', '\t']) == [(0, 0), (268, 0)]
+#guard closeKeySeqs "-\n[a]: b" == (1, 0) && closeKeySeqs "- [a]: b" == (0, 0) &&
+  !(scan "-\n[a]: b").toOption.isSome
 -- still stopping: the run of two with no scalar (`&a !t :`)
 #guard P737.parses "&a !t :" && stopsAll "&a !t :" == ["content: the key's side"]
 -- item 775: the two opens walk through; the scanner refuses them at the end of input
