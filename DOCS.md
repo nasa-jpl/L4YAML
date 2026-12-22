@@ -65866,3 +65866,82 @@ The same reading at strings up to 5 characters (a scratch run, not pinned): 2701
 **Gates.**  `lake build` exit 0, 2756 jobs, on the base through items 860 and 865; 111 lines of the log open with `warning` (a grep count, 111 before).  Pins (`census-dashboard -- --diff`: directed 1, toward its goal; population 7): `TraceSidesCensus.expectedSides` paid 18 → 19, `open` 7 → 6 (the directed field; goal 0); `DeadDeclarationCensus.expectedDeadCensus` population 16212 → 16220, thm 11883 → 11891, unreached 7812 → 7820, A-campaign 2648 → 2656 (the eight lemmas); `DispatchPrice.expectedSteps` stepHolders 2539 → 2541, dispHolders 533 → 535.  Beside them the per-function holders of `scanNextToken_dispatchBlockIndicators` 176 → 178 and `scanNextToken_preprocess` 429 → 430 (`DispatchPrice`, `ParkGapWidth`).  `ParkBill`, `RepairChoice`, `ProducerDerivation` unmoved (no park is read).  `run-all-tests` exit 0 with `adversarialinstantiation` 65756 / 65756; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (13 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.  `TraceSidesCensus` checks `flowOpenRest_all` free of `sorryAx`.
 
 **NEXT —** the six open sides priced again in one item, tests and DOCS only: `contentRest`, `indicatorRest`, `colonRest`, `key`, `aheadRest`, `closeKeyRest`, each read at the enumerated strings (accepted and refused) for where it stops now that the under-run, the tab and the property run are paid, and each stated as what pays it whole or which case splits first.  Items 845 and 850 read `aheadRest` and `closeKeyRest` as stopping nowhere: state for those two the lemma per scanner refusal that is left.
+
+
+### Item 867 (2026-12-22)
+
+**The six open sides of the `trace` leaf PRICED again, no split and no proof: `key`, `aheadRest` and `closeKeyRest` stop nowhere in the strings read; `colonRest` and `indicatorRest` stop at accepted inputs (`?⏎ :`, `: !⏎-`, `?⏎: -`); `contentRest` stops only in refused scans (`: !⏎!`, `!⏎! a`).  None of the six reads a fact of `StepFacts` (item 860) or the `indents` / `flowStack` replay as stated.  `TraceSidesCensus.expectedSides` unmoved (19 of 25, `open` 6).  Tests and this entry only.**
+
+**The mandate.**  Item 866's NEXT: the six open sides priced again in one item, tests and DOCS only, each read at the enumerated strings (accepted and refused) for where it stops now that the under-run, the tab and the property run are paid, and each stated as what pays it whole or which case splits first; for `aheadRest` and `closeKeyRest` the lemma per scanner refusal that is left.  Followed.  Added on the coordination's request: for each side, whether it wants a fact of `StepFacts` (F1–F9), the unproved `indents` / `flowStack` replay (item 855 (b), also wanted by `shape.30`, item 862), or something else.
+
+**Predictions** (the expectations standing in the log before the instrument ran).  P1: `aheadRest` and `closeKeyRest` stop nowhere (items 845, 850).  P2: no stop behind a tab (item 857).  P3: `contentRest`, `indicatorRest`, `colonRest` and `key` each stop at an accepted input (item 830's "false as stated").  P4: at least one side wants a fact of `StepFacts`.
+
+**The instrument** (`Tests/AdversarialInstantiation.lean`, `P757.openSideArms`, `openSideTally`, `openSideStops`, `noColonWhy`).  The walk of `P757.stopsAll` with one row per step a side asks about, labelled by the side and by the first disjunct of the walk's decider that clears the step (`STOP`: none does), counted apart in strings the scanner accepts and in strings it refuses.  The deciders are the ones the items that paid the other 19 sides pinned (`P287.contentClearB`, `owedClearB`, `colonClearB`, `keyOkB`, `keyColonB`, `P281.propClearB`, `P287.propStepClearB`, `propRunClearB`); a cleared step is a reading of a decider, not a proof of the side.
+
+**The reading, strings up to 4 characters** (accepted / refused steps).
+
+Alphabet `a : - ? ␠ ⏎ [ ] & !`:
+
+| side | arm | accepted | refused |
+|---|---|---:|---:|
+| `contentRest` | right of the top level: a body | 4800 | 92 |
+| | right: a property or alias behind no property | 1240 | 590 |
+| | right: a property behind a run | 24 | 0 |
+| | right: a property behind one of its kind (`PropDup`) | 0 | 21 |
+| | at or left of the top level: on an open level's column | 8 | 171 |
+| `indicatorRest` | right of the top level | 356 | 292 |
+| | at or left of the top level | 38 | 0 |
+| `colonRest` | behind a node, right of the top level | 580 | 44 |
+| | behind no node, right | 181 | 160 |
+| | behind no node, at or left | 16 | 0 |
+| | **STOP** behind no node (`?⏎ :`) | 1 | 0 |
+| `key` | no inherited key's `:`: no `:` next | 5448 | 778 |
+| | no inherited key's `:`: the key saved at the `:` | 28 | 36 |
+| | no inherited key's `:`: the `:` refused | 8 | 16 |
+| | `KeyOwed` refuted (`clearB`) | 576 | 44 |
+| | `KeyOwed` refuted (`compactClearB`) | 8 | 0 |
+| | `PropOwed` refuted | 4 | 0 |
+| `aheadRest` | no next step | 1036 | 579 |
+| | no inherited key's `:` behind the next step: no `:` next | 118 | 21 |
+| | the next step leaves the key allowed | 80 | 52 |
+| | `PropOwed` at the next step | 4 | 0 |
+| | the property's `KeyOwed` refuted | 4 | 0 |
+
+Alphabet `a : - ␠ ⏎ ⇥ & * { }` (the tab, the alias, the flow mapping): no `STOP` row; `closeKeyRest` 14 / 0 "no `:` next" and 0 / 1 "the `:` refused"; the other sides on the arms above (pinned in full in the guard).
+
+**Up to 5 characters, the strings that stop** (first alphabet; 17 strings, pinned):
+
+| side | strings | scanned and parsed |
+|---|---|---|
+| `colonRest` | `?⏎ :`, `? ⏎ :`, `?⏎ : `, `?⏎ :⏎`, `?⏎  :`, `?⏎⏎ :`, `⏎?⏎ :`, `?⏎: :`, `?⏎- :` | all 9 accepted |
+| `indicatorRest` | `: !⏎-`, `? !⏎-`, `?⏎: -`, `?⏎: ?` | all 4 accepted |
+| `contentRest` | `: !⏎!`, `- !⏎!`, `? !⏎!`, `!⏎! a` | all 4 refused |
+| `key`, `aheadRest`, `closeKeyRest` | none | |
+
+Eleven single strings for the forms the alphabets leave out (empty, one scalar, `---`/`...`, a block scalar, sequences to depth 3, mappings to depth 3 with a dedent, `? a⏎: b`, `&a a: *a`, `[a, b]: c`, `- &x !t⏎  a: b`, a directive): 66 steps asked, 0 stops.
+
+**Per side: what stops, what pays it, and which shared fact it wants.**  The last column is read off the sides' definitions in `StreamBridge.lean`, not measured: `StepFacts` speaks of the token array (values and positions kept, placeholders, created block starts), the `docStartLine` register and the live keys' token indices; the replay (item 855 (b)) of `indents` against the block starts and ends of the token array.  The six sides read the scanner state through `currentIndent`, `col`, `line`, `simpleKey`, `explicitKeyLine`, `implicitValueLine`, `indents.back?`, the kind of the last token (`NodeLast`, `PropLast`), and the fold's own frames (`levelsOf`, `TKeyFrames0`, `TKeyStay0`); none reads a token's position, a placeholder or the register, and the stack is read against the fold's frames, which the fold carries itself, not against the token array.
+
+| side | where it stops | what pays it | `StepFacts` | `indents` / `flowStack` replay | something else |
+|---|---|---|---|---|---|
+| `contentRest` | refused scans only: a property behind a property of its kind across a break, behind an offer or a line of content (`: !⏎!`, `!⏎! a`) | `PropDup` (item 837) widened to those parks, or the scanner's refusal of the string carried to the step | no | no | a fold producer; else the dangling-node refusal (§9.2) as a path fact, the kind `slotGate_of_prefix` (item 866) is |
+| `indicatorRest` | accepted: a `-` at the level's column behind a property across a break (`: !⏎-`); a `-`/`?` on the line of a `:` that closes a `?` of an earlier line (`?⏎: -`) | two fold producers (a split by those two cases first) | no | no | grammar-side constructions in the fold |
+| `colonRest` | accepted, the key saved at the `:` itself and the `:` right of the level: under a `?` of an earlier line with `emptyKeyNested` (`?⏎ :`, `?⏎- :`; `ColonOwedRest`'s third disjunct, read on the state), and with no such `?` (`?⏎: :`, its second, `ColonOpenResidue`) | two fold producers for an empty key (a split by those two disjuncts first) | no | no | a grammar-side construction in the fold |
+| `key` | nowhere | one lemma per arm: the `:` refused or absent behind the step (three arms of `noColonWhy`), and `KeyOwed` / `PropOwed` refuted on the step's own state | no (F6 and F9 speak of the saved key by token index; the side reads `simpleKey` on the state) | no | the key's fields along `ScanPrefix` (`KeyLive`, item 829; `preprocess_of_line_eq`, item 849) |
+| `aheadRest` | nowhere | one lemma per arm: no next step, the key allowed behind it, no `:` handed, `PropOwed` at the next step | no (F9 is the nearest: no new key directly behind a property of its line; not in the side's vocabulary) | no | the same key facts as `key` |
+| `closeKeyRest` | nowhere | one lemma per arm: no `:` next, the `:` refused | no | no (the open's saved key is read on `KeyOpenPathOn`, which carries it through the collection; no `flowStack` entry is read) | the scanner's refusal of the `:` behind the close |
+
+So nothing here is shared with `shape` or `scans` through `StepFacts` or the replay.  What is shared inside `trace` is the family of "the scanner refuses or does not hand the `:`" lemmas, which `key`, `aheadRest` and `closeKeyRest` all spend.
+
+**Predictions, scored.**
+
+| | prediction | reading | |
+|---|---|---|---|
+| P1 | `aheadRest`, `closeKeyRest` stop nowhere | no `STOP` row in either alphabet, to 5 characters in the first | HELD |
+| P2 | no stop behind a tab | no `STOP` row in the tab alphabet (to 4 characters) | HELD |
+| P3 | the other four each stop at an accepted input | `colonRest`, `indicatorRest` do; `contentRest` stops only in refused scans; `key` nowhere | REFUTED for two: `key` is of the refusal family, not a construction; `contentRest` has no accepted counterexample left |
+| P4 | a side wants a fact of `StepFacts` | none reads the token array, the register or a key's token index | REFUTED (from reading the definitions) |
+
+**Gates.**  `lake build` exit 0, 2756 jobs, on the base through item 866; 111 lines of the log open with `warning` (a grep count, 111 before).  No pin moved (`census-dashboard -- --diff`: directed 0, population 0); the instrument is `#guard`s in `Tests/AdversarialInstantiation.lean` and adds no declaration to the library.  `run-all-tests` exit 0 with `adversarialinstantiation` 65756 / 65756; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (13 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.  The DOCS wording of `colonRest`'s row and the NEXT were edited after the text gates ran; `check-closure-log` was run again after.
+
+**NEXT —** the sides that stop nowhere first, since each pays whole and moves `open`: (1) `closeKeyRest`, two arms (no `:` next; the `:` refused behind the close); (2) `aheadRest`, four arms; (3) `key`, six arms, split by `KeyOwed`'s cases if one resists.  Each arm is instantiated before it is proved, and the arm "no next step" is read first for whether its hypothesis is contradictory.  Then the producers: `colonRest` split by its two disjuncts (`?⏎ :`; `?⏎: :`), `indicatorRest` split by its two cases (`: !⏎-`; `?⏎: -`), and `contentRest`'s property behind one of its kind behind an offer (`: !⏎!`), read first for whether the path's dangling-node refusal pays it without a producer.
