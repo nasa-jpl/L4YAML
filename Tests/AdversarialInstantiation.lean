@@ -53389,8 +53389,7 @@ def factS3 (ts : Array PT) : Option Bool := Id.run do
       match parseDocument ps with
       | .error _ => return none
       | .ok (_, ps') =>
-        let q : ParseState := { ps' with anchors := #[], anchorIndex := .empty, declaredAnchors := #[],
-          declaredIndex := .empty, nodePositions := #[], currentPath := #[] }
+        let q : ParseState := { ps' with anchors := #[], anchorIndex := .empty, declaredAnchors := #[], declaredIndex := .empty, nodePositions := #[], currentPath := #[] }
         let q := (q.tryConsume .documentEnd).2
         if q.pos == k then return some false
         ps := q
