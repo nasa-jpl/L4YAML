@@ -52845,6 +52845,101 @@ example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allW
     (·.all fun i => match scanFiltered i with | .ok ts => claim ts | .error _ => true) = true := by
   native_decide
 end P841
+
+/-! ## P843 — item 843: the refused twin of `parseNode`'s checker lemma, the statement before its proof
+
+From a state reading `ts` with the handle table `H` at `i`, with `B` the first document marker at or
+behind `i` (the array's size when there is none): `parseNode` refused with 39 has a `.tag` in `[i, B)`
+whose handle is not built in and is absent from `H`; an accepted `parseNode` ends at or before `B` with
+the same table and tokens.  Instantiated at every start position, three tables and fuels 0 to 3 and the
+stream's, before `UndeclaredTagHandleRefusedNode.node_refused` and `node_ok` were proved. -/
+namespace P843
+open L4YAML L4YAML.Scanner L4YAML.TokenParser
+abbrev Toks := Array (Positioned YamlToken)
+def tokAt (ts : Toks) (i : Nat) : Option YamlToken := (ts[i]?).map (·.val)
+def isDoc : Option YamlToken → Bool
+  | some .documentStart | some .documentEnd => true
+  | _ => false
+/-- the first position at or behind `i` with a document marker, or the array's size -/
+def bound (ts : Toks) (i : Nat) : Nat :=
+  (((List.range (ts.size - i)).map (· + i)).find? fun j => isDoc (tokAt ts j)).getD ts.size
+/-- a `.tag` in `[i, B)` whose handle is not built in and is absent from the table -/
+def refAt (ts : Toks) (H : Array (String × String)) (i B : Nat) : Bool :=
+  ((List.range (B - i)).map (· + i)).any fun q =>
+    match tokAt ts q with
+    | some (.tag h _) => (h != "" && h != "!" && h != "!!") && !H.any (·.1 == h)
+    | _ => false
+/-- the twin at one state and fuel -/
+def claimAt (ts : Toks) (H : Array (String × String)) (i fuel : Nat) : Bool :=
+  let B := bound ts i
+  match parseNode { tokens := ts, pos := i, tagHandles := H } fuel with
+  | .error e => e.ctorIdx != 39 || refAt ts H i B
+  | .ok (_, ps') => decide (ps'.pos ≤ B) && ps'.tagHandles == H && ps'.tokens.size == ts.size
+def tables : List (Array (String × String)) := [#[], #[("!e!", "a")], #[("!f!", "a"), ("!", "b")]]
+def claim (ts : Toks) : Bool :=
+  tables.all fun H => (List.range (ts.size + 1)).all fun i =>
+    [0, 1, 2, 3, 4 * ts.size + 4].all fun fuel => claimAt ts H i fuel
+/-- at how many start positions the node is refused with 39 -/
+def raised (ts : Toks) (H : Array (String × String)) : Nat :=
+  ((List.range (ts.size + 1)).filter fun i =>
+    match parseNode { tokens := ts, pos := i, tagHandles := H } (4 * ts.size + 4) with
+    | .error e => e.ctorIdx == 39 | _ => false).length
+/-- a tag first, behind an anchor, in the first, middle and last entry of block and flow collections, nested,
+behind accepted siblings, in an earlier and a later document, declared, built in -/
+def tags : List String :=
+  ["!e!x", "- !e!x", "a: !e!x", "[!e!x]", "{a: !e!x}", "&a !e!x", "!e!x &a b", "- a\n- !e!x\n", "? !e!x\n: b\n",
+   "a:\n  - b\n  - !e!x c\n", "[a, [b, !e!x]]", "--- !e!x\n...\n", "a\n--- !e!x\n--- b\n",
+   "%TAG !e! a\n--- !e!x\n...\n--- !e!x\n", "%TAG !e! a\n--- !e!x\n--- !e!x\n", "%TAG !f! a\n--- !e!x\n",
+   "%TAG !e! a\n--- !e!x\n", "!x", "!!str a", "!<a> b", "&a\n!e!\n*a", "!e!\n&a\n*a", "- !f!x\n- !e!y\n",
+   "a: !e!x\n...\n%TAG !e! a\n--- !e!y\n", ""]
+def scanned (i : String) : Toks := match scanFiltered i with | .ok ts => ts | .error _ => #[]
+example : tags.all (fun i => claim (scanned i)) = true := by native_decide
+/-- the claim is not vacuous: refused starts under the empty table and under `!e!` declared -/
+example : tags.map (fun i => (raised (scanned i) #[], raised (scanned i) #[("!e!", "a")])) =
+    [(1, 0), (3, 0), (2, 0), (2, 0), (2, 0), (2, 0), (1, 0), (4, 0), (2, 0), (5, 0), (3, 0), (1, 0), (1, 0),
+     (2, 0), (2, 0), (1, 0), (1, 0), (0, 0), (0, 0), (0, 0), (2, 0), (1, 0), (5, 3), (3, 0), (0, 0)] := by
+  native_decide
+/-- hand-built arrays no scan gives: a marker inside a block or flow collection, between a property and its
+content, behind a `key`; two tags; a tag at the last token; the empty array -/
+def built : List (List YamlToken) :=
+  [[], [.tag "!e!" "x"], [.tag "!e!" "x", .tag "!f!" "y"], [.anchor "a", .tag "!e!" "x"],
+   [.tag "!" "x", .tag "!e!" "x"], [.anchor "a", .anchor "b", .tag "!e!" "x"],
+   [.blockSequenceStart, .blockEntry, P825.a, .documentStart, .blockEntry, .tag "!e!" "x", .blockEnd],
+   [.blockSequenceStart, .documentStart, .blockEntry, .tag "!e!" "x", .blockEnd],
+   [.flowSequenceStart, P825.a, .flowEntry, .documentEnd, .tag "!e!" "x", .flowSequenceEnd],
+   [.blockMappingStart, .key, P825.a, .value, .documentStart, .tag "!e!" "x", .blockEnd],
+   [.blockMappingStart, .key, .documentStart, .tag "!e!" "x", .blockEnd],
+   [.flowMappingStart, .key, .documentEnd, .tag "!e!" "x", .flowMappingEnd],
+   [.flowSequenceStart, .key, .documentStart, .tag "!e!" "x", .flowSequenceEnd],
+   [.anchor "a", .documentStart, .tag "!e!" "x"], [.tag "!!" "x", .documentEnd, .tag "!e!" "x", P825.a],
+   [.blockEntry, .documentStart, .tag "!e!" "x"], [.key, .documentStart, .tag "!e!" "x"],
+   [.value, .documentEnd, .tag "!e!" "x"], [.documentStart, .tag "!e!" "x"], [.documentEnd],
+   [.streamStart, .tag "!e!" "x", P825.a, .streamEnd]]
+example : built.all (fun l => claim (P825.mk l)) = true := by native_decide
+example : built.map (fun l => raised (P825.mk l) #[]) =
+    [0, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1] := by native_decide
+/-- why seven node functions take their caller's match as a premise: called on a marker, `parseBlockSequence`
+steps over it and is refused at a tag behind the stop -/
+example : (match parseBlockSequence { tokens := P825.mk [.documentStart, .blockEntry, .tag "!e!" "x"], pos := 0 } 9 with
+    | .error e => some e.ctorIdx | .ok _ => none) = some 39 := by native_decide
+/-- the checker's half at one state: where the node is refused with 39, the state machine started with the
+table's handles fails on every segment from `i` reaching the stop -/
+def checkAt (ts : Toks) (H : Array (String × String)) (i : Nat) : Bool :=
+  let B := bound ts i
+  match parseNode { tokens := ts, pos := i, tagHandles := H } (4 * ts.size + 4) with
+  | .error e => e.ctorIdx != 39 || ((List.range (ts.size + 2 - B)).map (· + B)).all fun n =>
+      (L4YAML.Proofs.Serialization.ParseCheckFrom.runToks
+        (L4YAML.Proofs.Serialization.ParseCheckFrom.seg ts i n)
+        ({ tagHandles := (H.map (·.1)).toList }, [])).isNone
+  | .ok _ => true
+def checker (ts : Toks) : Bool :=
+  tables.all fun H => (List.range (ts.size + 1)).all fun i => checkAt ts H i
+example : tags.all (fun i => checker (scanned i)) = true := by native_decide
+example : built.all (fun l => checker (P825.mk l)) = true := by native_decide
+/-- the claim over the corpora the earlier items swept -/
+example : [P264.parserProbes, P260.probes, P260.corpus, P260.gridRows, P164.allWords, P841.dups].all
+    (·.all fun i => claim (scanned i) && checker (scanned i)) = true := by native_decide
+end P843
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1

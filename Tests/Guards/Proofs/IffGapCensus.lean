@@ -5,6 +5,7 @@ import Tests.Guards.Proofs.ScanRaised
 import Tests.Guards.Proofs.ParseRaised
 import Tests.Guards.Proofs.DuplicateAnchorUnraised
 import Tests.Guards.Proofs.DuplicateTagDirectiveRefused
+import Tests.Guards.Proofs.UndeclaredTagHandleRefusedNode
 
 /-!
 # The open fields of 7.7's biconditional (item 569), and their leaves (item 787)
