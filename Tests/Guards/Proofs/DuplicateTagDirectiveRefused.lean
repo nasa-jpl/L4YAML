@@ -1,12 +1,12 @@
 import L4YAML.Parser.TokenParser
 import L4YAML.Proofs.Serialization.ParseCheckFrom
+import Tests.Guards.Proofs.NodeWalk
 
 /-!
 # A stream refused with `duplicateTagDirective` fails the state check (item 841)
 
 `prepareDocumentState` is the one place the parser raises `duplicateTagDirective` (constructor 11):
-the eighteen node functions never return it (`Node.all_ok`, `ParseRaised`'s walk with that constructor
-removed).  At the refusal the directive run the parser just read holds one handle twice, so the
+the eighteen node functions never return it (`NodeWalk.all_ok` at that constructor).  At the refusal the directive run the parser just read holds one handle twice, so the
 checker's pending handles are not `Nodup`, and a pending list that is not `Nodup` never passes
 `.declareTag`'s `¬ TagHandleDeclared`, at the next `---` or at the end (`runToks_dup`).  The documents
 in front of the refused one were accepted, so the checker reaches the run with nothing pending
@@ -15,211 +15,6 @@ in front of the refused one were accepted, so the checker reaches the run with n
 
 namespace L4YAML.Tests.Guards.DuplicateTagDirectiveRefused
 open L4YAML L4YAML.TokenParser
-
-namespace Node
-
-/-- Any constructor but `duplicateTagDirective`. -/
-def Raised : ScanError → Prop
-  | .duplicateTagDirective .. => False
-  | _ => True
-
-/-- Every error of `r` is `Raised`.  A class, so the walk finds a callee's lemma by instance. -/
-class Ok {α : Type} (r : Except ScanError α) : Prop where
-  ok : ∀ e, r = .error e → Raised e
-
-lemma ok_ok {α : Type} (a : α) : Ok (Except.ok a : Except ScanError α) := ⟨fun _ h => by cases h⟩
-lemma ok_pure {α : Type} (a : α) : Ok (pure a : Except ScanError α) := ok_ok a
-lemma ok_bind {α β : Type} {f : Except ScanError α} {g : α → Except ScanError β}
-    (hf : Ok f) (hg : ∀ a, Ok (g a)) : Ok (f >>= g) := by
-  constructor
-  intro e h
-  cases f with
-  | error e' => cases h; exact hf.ok _ rfl
-  | ok a => exact (hg a).ok e h
-lemma ok_err {α : Type} {e : ScanError} (h : Raised e) : Ok (Except.error e : Except ScanError α) :=
-  ⟨fun _ h' => by cases h'; exact h⟩
-lemma ok_throw {α : Type} {e : ScanError} (h : Raised e) : Ok (throw e : Except ScanError α) := ok_err h
-lemma ok_of_eq {α β : Type} {r : Except ScanError α} {e : ScanError} (h : r = .error e) (hr : Ok r) :
-    Ok (Except.error e : Except ScanError β) := ok_err (hr.ok e h)
-
-/-- A `for` over a list: the body's errors are the loop's. -/
-lemma ok_forIn_list {α β : Type} (f : α → β → Except ScanError (ForInStep β)) (hf : ∀ a b, Ok (f a b)) :
-    ∀ (l : List α) (init : β), Ok (forIn l init f)
-  | [], init => by rw [List.forIn_nil]; exact ok_pure _
-  | a :: l, init => by
-    rw [List.forIn_cons]
-    refine ok_bind (hf a init) fun r => ?_
-    cases r with
-    | done b => exact ok_pure _
-    | yield b => exact ok_forIn_list f hf l b
-
-/-- A `for` over a range. -/
-lemma ok_forIn {β : Type} {r : Std.Legacy.Range} {init : β} {f : Nat → β → Except ScanError (ForInStep β)}
-    (hf : ∀ a b, Ok (f a b)) : Ok (forIn r init f) := by
-  rw [Std.Legacy.Range.forIn_eq_forIn_range']
-  exact ok_forIn_list f hf _ _
-
-open Lean Elab Term Meta in
-elab "tdok_type% " f:ident : term => do
-  let c ← realizeGlobalConstNoOverloadWithInfo f
-  let ci ← getConstInfo c
-  forallTelescope ci.type fun xs _ => do
-    mkForallFVars xs (← mkAppM ``Ok #[mkAppN (mkConst c) xs])
-
-open Lean Elab Tactic Meta in
-/-- a `have` at the head of the goal's term: a join point is cut out, any other value is put in -/
-elab "tdok_have" : tactic => liftMetaTactic fun g => do
-  let tgt := (← instantiateMVars (← g.getType)).consumeMData
-  unless tgt.isAppOfArity ``Ok 2 do throwError "tdok_have: not `Ok`"
-  let okf := tgt.appFn!
-  let arg := tgt.appArg!.consumeMData
-  if arg.isHeadBetaTarget then
-    return [← g.replaceTargetDefEq (mkApp okf arg.headBeta)]
-  let .letE n t v b _ := arg | throwError "tdok_have: no `have`"
-  let isJp ← forallTelescope t fun xs r => pure (xs.size > 0 && r.isAppOf ``Except)
-  unless isJp do
-    return [← g.replaceTargetDefEq (mkApp okf (b.instantiate1 v))]
-  let hT ← forallTelescope t fun xs _ => do
-    mkForallFVars xs (← mkAppM ``Ok #[(mkAppN v xs).headBeta])
-  let g1 ← mkFreshExprSyntheticOpaqueMVar hT
-  let newT ← withLocalDeclD n t fun jp => do
-    let hjpT ← forallTelescope t fun xs _ => do mkForallFVars xs (← mkAppM ``Ok #[mkAppN jp xs])
-    mkForallFVars #[jp] (← mkArrow hjpT (mkApp okf (b.instantiate1 jp)))
-  let g2 ← mkFreshExprSyntheticOpaqueMVar newT
-  g.assign (mkApp2 g2 v g1)
-  return [g1.mvarId!, g2.mvarId!]
-
-/-- One step per shape of the term under `Ok`, to the end: a result, a bind, a loop, a branch, a callee. -/
-macro "tdokw" : tactic => `(tactic| (
-  repeat' first
-    | tdok_have
-    | (with_reducible exact ok_ok _)
-    | (with_reducible exact ok_pure _)
-    | ((with_reducible refine ok_err ?_) <;> exact True.intro)
-    | ((with_reducible refine ok_throw ?_) <;> exact True.intro)
-    | (with_reducible assumption)
-    | (with_reducible infer_instance)
-    | (with_reducible refine ok_of_eq ‹_ = Except.error _› ?_)
-    | (with_reducible apply ok_bind)
-    | (with_reducible apply ok_forIn)
-    | intro _
-    | split))
-
-instance expect_ok : tdok_type% ParseState.expect := by
-  intros; unfold ParseState.expect; tdokw
-instance parseNodeProperties_ok : tdok_type% parseNodeProperties := by
-  intros; unfold parseNodeProperties; tdokw
-instance validateNodeProps_ok : tdok_type% validateNodeProps := by
-  intros; unfold validateNodeProps; tdokw
-
-/-- The claim for the eighteen functions of the `mutual` block at one fuel. -/
-structure AllOk (fuel : Nat) : Prop where
-  node : ∀ ps, Ok (parseNode ps fuel)
-  content : ∀ ps props b, Ok (parseNodeContent ps fuel props b)
-  bseq : ∀ ps, Ok (parseBlockSequence ps fuel)
-  bseqLoop : ∀ ps items, Ok (parseBlockSequenceLoop ps fuel items)
-  iseq : ∀ ps, Ok (parseImplicitBlockSequence ps fuel)
-  iseqLoop : ∀ ps items, Ok (parseImplicitBlockSequenceLoop ps fuel items)
-  bmap : ∀ ps, Ok (parseBlockMapping ps fuel)
-  entryValue : ∀ ps b l c, Ok (parseBlockMappingEntryValue ps fuel b l c)
-  keyEntry : ∀ ps i, Ok (handleBlockMappingKeyEntry ps fuel i)
-  valueEntry : ∀ ps i, Ok (handleBlockMappingValueEntry ps fuel i)
-  bmapLoop : ∀ ps pairs, Ok (parseBlockMappingLoop ps fuel pairs)
-  fseq : ∀ ps, Ok (parseFlowSequence ps fuel)
-  fseqLoop : ∀ ps items, Ok (parseFlowSequenceLoop ps fuel items)
-  fmap : ∀ ps, Ok (parseFlowMapping ps fuel)
-  fmapValue : ∀ ps p k, Ok (parseFlowMappingValue ps fuel p k)
-  explicitKey : ∀ ps, Ok (parseExplicitKey ps fuel)
-  fmapLoop : ∀ ps pairs, Ok (parseFlowMappingLoop ps fuel pairs)
-  single : ∀ ps, Ok (parseSinglePairMapping ps fuel)
-
-/-! The six functions that pass their fuel on unchanged: from their callees at the same fuel. -/
-
-lemma content_ok {fuel : Nat} (_ : ∀ ps, Ok (parseBlockSequence ps fuel)) (_ : ∀ ps, Ok (parseBlockMapping ps fuel))
-    (_ : ∀ ps, Ok (parseImplicitBlockSequence ps fuel)) (_ : ∀ ps, Ok (parseFlowSequence ps fuel))
-    (_ : ∀ ps, Ok (parseFlowMapping ps fuel)) (ps : ParseState) (props : NodeProperties) (b : Bool) :
-    Ok (parseNodeContent ps fuel props b) := by
-  unfold parseNodeContent; tdokw
-lemma entryValue_ok {fuel : Nat} (_ : ∀ ps, Ok (parseNode ps fuel)) (ps : ParseState) (b : Bool) (l c : Nat) :
-    Ok (parseBlockMappingEntryValue ps fuel b l c) := by
-  unfold parseBlockMappingEntryValue; tdokw
-lemma keyEntry_ok {fuel : Nat} (_ : ∀ ps, Ok (parseNode ps fuel))
-    (_ : ∀ ps b l c, Ok (parseBlockMappingEntryValue ps fuel b l c)) (ps : ParseState) (i : Nat) :
-    Ok (handleBlockMappingKeyEntry ps fuel i) := by
-  unfold handleBlockMappingKeyEntry; tdokw
-lemma valueEntry_ok {fuel : Nat} (_ : ∀ ps, Ok (parseNode ps fuel)) (ps : ParseState) (i : Nat) :
-    Ok (handleBlockMappingValueEntry ps fuel i) := by
-  unfold handleBlockMappingValueEntry; tdokw
-lemma fmapValue_ok {fuel : Nat} (_ : ∀ ps, Ok (parseNode ps fuel)) (ps : ParseState) (p : YamlPath) (k : String) :
-    Ok (parseFlowMappingValue ps fuel p k) := by
-  unfold parseFlowMappingValue; tdokw
-lemma explicitKey_ok {fuel : Nat} (_ : ∀ ps, Ok (parseNode ps fuel)) (ps : ParseState) :
-    Ok (parseExplicitKey ps fuel) := by
-  unfold parseExplicitKey; tdokw
-
-/-- The joint induction on fuel. -/
-lemma all_ok : ∀ fuel, AllOk fuel := by
-  intro fuel
-  induction fuel with
-  | zero =>
-    have node : ∀ ps, Ok (parseNode ps 0) := by intro ps; unfold parseNode; tdokw
-    have bseq : ∀ ps, Ok (parseBlockSequence ps 0) := by intro ps; unfold parseBlockSequence; tdokw
-    have iseq : ∀ ps, Ok (parseImplicitBlockSequence ps 0) := by intro ps; unfold parseImplicitBlockSequence; tdokw
-    have bmap : ∀ ps, Ok (parseBlockMapping ps 0) := by intro ps; unfold parseBlockMapping; tdokw
-    have fseq : ∀ ps, Ok (parseFlowSequence ps 0) := by intro ps; unfold parseFlowSequence; tdokw
-    have fmap : ∀ ps, Ok (parseFlowMapping ps 0) := by intro ps; unfold parseFlowMapping; tdokw
-    have entryValue := fun ps b l c => entryValue_ok node ps b l c
-    exact
-      { node, bseq, iseq, bmap, fseq, fmap, entryValue
-        content := content_ok bseq bmap iseq fseq fmap
-        bseqLoop := by intros; unfold parseBlockSequenceLoop; tdokw
-        iseqLoop := by intros; unfold parseImplicitBlockSequenceLoop; tdokw
-        keyEntry := keyEntry_ok node entryValue
-        valueEntry := valueEntry_ok node
-        bmapLoop := by intros; unfold parseBlockMappingLoop; tdokw
-        fseqLoop := by intros; unfold parseFlowSequenceLoop; tdokw
-        fmapValue := fmapValue_ok node
-        explicitKey := explicitKey_ok node
-        fmapLoop := by intros; unfold parseFlowMappingLoop; tdokw
-        single := by intros; unfold parseSinglePairMapping; tdokw }
-  | succ n ih =>
-    have n_node := ih.node
-    have n_content := ih.content
-    have n_bseqLoop := ih.bseqLoop
-    have n_iseqLoop := ih.iseqLoop
-    have n_keyEntry := ih.keyEntry
-    have n_valueEntry := ih.valueEntry
-    have n_bmapLoop := ih.bmapLoop
-    have n_fseqLoop := ih.fseqLoop
-    have n_fmapValue := ih.fmapValue
-    have n_explicitKey := ih.explicitKey
-    have n_fmapLoop := ih.fmapLoop
-    have n_single := ih.single
-    have node : ∀ ps, Ok (parseNode ps (n + 1)) := by intro ps; unfold parseNode; tdokw
-    have bseq : ∀ ps, Ok (parseBlockSequence ps (n + 1)) := by intro ps; unfold parseBlockSequence; tdokw
-    have iseq : ∀ ps, Ok (parseImplicitBlockSequence ps (n + 1)) := by
-      intro ps; unfold parseImplicitBlockSequence; tdokw
-    have bmap : ∀ ps, Ok (parseBlockMapping ps (n + 1)) := by intro ps; unfold parseBlockMapping; tdokw
-    have fseq : ∀ ps, Ok (parseFlowSequence ps (n + 1)) := by intro ps; unfold parseFlowSequence; tdokw
-    have fmap : ∀ ps, Ok (parseFlowMapping ps (n + 1)) := by intro ps; unfold parseFlowMapping; tdokw
-    have entryValue := fun ps b l c => entryValue_ok node ps b l c
-    exact
-      { node, bseq, iseq, bmap, fseq, fmap, entryValue
-        content := content_ok bseq bmap iseq fseq fmap
-        bseqLoop := by intros; unfold parseBlockSequenceLoop; tdokw
-        iseqLoop := by intros; unfold parseImplicitBlockSequenceLoop; tdokw
-        keyEntry := keyEntry_ok node entryValue
-        valueEntry := valueEntry_ok node
-        bmapLoop := by intros; unfold parseBlockMappingLoop; tdokw
-        fseqLoop := by intros; unfold parseFlowSequenceLoop; tdokw
-        fmapValue := fmapValue_ok node
-        explicitKey := explicitKey_ok node
-        fmapLoop := by intros; unfold parseFlowMappingLoop; tdokw
-        single := by intros; unfold parseSinglePairMapping; tdokw }
-
-instance parseNode_ok : tdok_type% parseNode := fun ps fuel => (all_ok fuel).node ps
-
-end Node
 
 open L4YAML.Proofs.Serialization.ParseCheckFrom
 open L4YAML.Proofs.Serialization.SerializationWellFormed
@@ -297,9 +92,8 @@ lemma document_refused {ps : ParseState} {e : ScanError} (h : parseDocument ps =
   | ok p =>
     exfalso
     obtain ⟨dirs, ps₁⟩ := p
-    have hn : ∀ fuel e', parseNode ps₁ fuel = .error e' → e'.ctorIdx ≠ 11 := fun fuel e' h' h11 => by
-      have := (Node.parseNode_ok ps₁ fuel).ok e' h'
-      cases e' <;> first | exact this.elim | exact absurd h11 (Nat.ne_of_beq_eq_false rfl)
+    have hn : ∀ fuel e', parseNode ps₁ fuel = .error e' → e'.ctorIdx ≠ 11 := fun fuel e' h' =>
+      ((NodeWalk.all_ok (NodeWalk.validate_free (by decide)) fuel).node ps₁ rfl).err e' h'
     unfold parseDocument at h
     simp only [bind, Except.bind, hp] at h
     split at h
@@ -317,13 +111,13 @@ lemma document_refused {ps : ParseState} {e : ScanError} (h : parseDocument ps =
 lemma prepare_refused {ps : ParseState} {e : ScanError} (h : prepareDocumentState ps = .error e)
     (he : e.ctorIdx = 11) : ¬ TagDirectivesUnique (parseDirectives ps).1 := by
   intro hu
-  have hk : Node.Ok (prepareDocumentState ps) := by
+  obtain ⟨ts, hts⟩ : ∃ ts, ps.tokens = ts := ⟨_, rfl⟩
+  have hd : (parseDirectives ps).2.tokens = ts := (L4YAML.Proofs.ParserWellBehaved.parseDirectives_tokens ps).trans hts
+  have hk : NodeWalk.Ok 11 (fun _ => True) (prepareDocumentState ps) := by
     unfold prepareDocumentState
     simp only [hu, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-    tdokw
-  have := hk.ok e h
-  revert this he
-  cases e <;> intro he this <;> first | exact this.elim | exact absurd he (Nat.ne_of_beq_eq_false rfl)
+    dokw0 ts
+  exact hk.err e h he
 
 /-- The refused document: the checker reaches the directive run with nothing pending, reads the
 run's handles, one of them twice, and fails behind it. -/
