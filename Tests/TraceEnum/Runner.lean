@@ -30,6 +30,11 @@ public import L4YAML.Proofs.Serialization.TraceOf.UniqueBlock
   grammar's check holds, how many are members with every trace well formed, and how many of those
   fail the check (a `shape` candidate).  `--shape-at INPUT…` reports the same of each input;
   `--shape-words N WORD…` sweeps every concatenation of at most `N` of the words instead.
+* `traceenum --shape-36 N WORD…` — the word sweep, read at the document boundary (item 846): of the
+  scanned arrays `parseStream` refuses with `invalidBareDocument`, by the class (predecessor, refused
+  token) with comments skipped: how many, how many have a trace, how many have a property directly in
+  front of an alias (`aliasBehindProp`); and, of every scanned array with that adjacency, how many
+  there are, how many the parser accepts and how many have a trace (a repair's cost in members).
 * `traceenum --sweep N ALPHABET` — every string of length ≤ `N` over `ALPHABET`, classified
   against `parseYaml`:
   * `ILL`    — accepted, and some trace is ill-formed (a `verdict` candidate);
@@ -41,6 +46,27 @@ public import L4YAML.Proofs.Serialization.TraceOf.UniqueBlock
 
 open Tests.TraceEnum L4YAML L4YAML.Surface
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
+
+/-- A token's constructor, as the classes of `--shape-36` name it. -/
+def kindOf (t : YamlToken) : String := ((toString (repr t)).splitOn " ").headD ""
+
+/-- An alias directly behind an anchor or a tag (the caller drops the comments). -/
+def aliasBehindProp : List YamlToken → Bool
+  | a :: b :: rest =>
+    ((a matches .anchor _ | .tag ..) && (b matches .alias _)) || aliasBehindProp (b :: rest)
+  | _ => false
+
+/-- The class of a refusal at `(line, col)`: the first token there that `validNextToken` refuses behind
+a document with no `...`, and the token in front of it. -/
+def refusedClass (real : List (Positioned YamlToken)) (line col : Nat) : String :=
+  let rec go (prev : String) : List (Positioned YamlToken) → String
+    | [] => s!"({prev}, ?)"
+    | t :: rest =>
+      if t.pos.line == line && t.pos.col == col &&
+          !(TokenParser.StreamState.afterDocument.validNextToken t.val) then
+        s!"({prev}, {kindOf t.val})"
+      else go (kindOf t.val) rest
+  go "-" real
 
 def unescape (a : String) : String :=
   a.replace "\\n" "\n" |>.replace "\\t" "\t" |>.replace "\\r" "\r"
@@ -325,6 +351,42 @@ public def main (args : List String) : IO UInt32 := do
             else if g && b < limit then IO.println s!"CHECK[{tag}] {repr input}"
             else if !g && a - b < limit then IO.println s!"RAISED[{tag}] {repr input}"
     IO.println s!"swept {total} inputs, {scanned} scanned: {counts}"
+    return 0
+  | "--shape-36" :: n :: words =>
+    let ws := words.map unescape
+    let rec cat36 : Nat → List String
+      | 0 => [""]
+      | k + 1 => (cat36 k).flatMap fun s => ws.map (· ++ s)
+    let limit := 3
+    -- per class: (raised, with a trace, with the adjacency)
+    let mut classes : List (String × Nat × Nat × Nat) := []
+    -- of the arrays with the adjacency: (all, accepted, with a trace)
+    let mut adj : Nat × Nat × Nat := (0, 0, 0)
+    let mut total := 0
+    let mut scanned := 0
+    let mut raised := 0
+    for k in List.range (n.toNat! + 1) do
+      for input in cat36 k do
+        total := total + 1
+        if let .ok toks := L4YAML.Scanner.scanFiltered input then
+          scanned := scanned + 1
+          let real := toks.toList.filter fun t => !(t.val matches .comment _)
+          let ab := aliasBehindProp (real.map (·.val))
+          let r := TokenParser.parseStream toks
+          let is36 := match r with | .error (.invalidBareDocument ..) => true | _ => false
+          if ab || is36 then
+            let m := !(traces input).isEmpty
+            if ab then
+              adj := (adj.1 + 1, adj.2.1 + (r matches .ok _).toNat, adj.2.2 + m.toNat)
+              if m && adj.2.2 ≤ limit then IO.println s!"ADJ-MEMBER {repr input}"
+            if let .error (.invalidBareDocument line col) := r then
+              raised := raised + 1
+              let cls := refusedClass real line col
+              let (a, b, c) := (classes.lookup cls).getD (0, 0, 0)
+              classes := (cls, a + 1, b + m.toNat, c + ab.toNat) :: classes.filter (·.1 != cls)
+              if m && b < limit then IO.println s!"MEMBER[{cls}] {repr input}"
+              else if a < limit then IO.println s!"RAISED[{cls}] {repr input}"
+    IO.println s!"swept {total} inputs, {scanned} scanned, {raised} refused with 36: classes {classes}; adjacency (all, accepted, with a trace) {adj}"
     return 0
   | "--shape-at" :: inputs =>
     for a in inputs do
