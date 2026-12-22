@@ -65573,7 +65573,7 @@ P1 corrects this lane's own claim (items 849 and 850's NEXT): the remainder of `
 
 ### Item 863 (2026-12-22)
 
-**The node walk as one module, parametric in the constructor: in progress.  This entry holds the mandate and the predictions, committed before the module was written.**
+**The node walk is one module, parametric in the constructor (`Tests/Guards/Proofs/NodeWalk.lean`, 315 lines), and items 833, 841 and 861 call it: BUILT.  The three clients lose 697 lines; no paid leaf's statement changes; no census moves.  The mandate and the predictions below were committed before the module was written.**
 
 **The mandate.**  Item 861's departure: its walk of the 18 node functions ("no error of `parseNode` is constructor 32") is a third copy, after item 833's (31, `DuplicateAnchorUnraised`) and item 841's (11, `DuplicateTagDirectiveRefused`).  This item makes it one module over the constructor `k` and has the three modules call it.  No new mathematics: no statement of a paid leaf (`unraised`, `refused`, `raised`) changes, and no pin moves.  Item 862 is another branch's (`declaredGaps` carries the row).
 
@@ -65585,3 +65585,31 @@ P1 corrects this lane's own claim (items 849 and 850's NEXT): the remainder of `
 - **P3** `lake exe adversarialinstantiation` stays 65752/65752; `expectedLeaves` stays `leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1`; the build has one more job (2759).
 - **P4** no declaration gains an axiom: the shared walk's lemmas have the standard three or fewer.
 - **P5** (risk) `k` as a variable costs the tactic its `simp [ScanError.ctorIdx]` at each `throw`; a case split over the three constructors served (11, 31, 32) restores it, and the module compiles in under five minutes.
+
+**What was built.**  `NodeWalk.Ok k Q r`: no error of `r` is constructor `k`, and every value of `r` satisfies `Q`.  `NodeWalk.all_ok : ValidateOk k ts → ∀ fuel, AllOk k ts fuel` walks the 18 node functions carrying `ps.tokens = ts`, for any `k` with an instance of the class `Walked k` (11, 31, 32).  `validateNodeProps` is the one place the three walks differ, so it is a hypothesis, `ValidateOk k ts`: item 833 supplies it from `PropsShaped` (its `validate_ok`, unchanged in proof), and `validate_free : k ≠ 31 → ValidateOk k ts` supplies it for the other two.  Items 841 and 861 now go through the walk that carries the token array, which they did not need; they instantiate it at `ps.tokens` by `rfl`.  At a `throw` the tactic splits `k` over the three instances and closes each by `simp [ScanError.ctorIdx]`; a fourth constructor is one more instance and one more entry of `walked`.
+
+**The reading (line counts by `wc -l`).**
+
+| File | before | after |
+|---|---|---|
+| `NodeWalk.lean` | none | 315 |
+| `DuplicateAnchorUnraised.lean` (item 833) | 420 | 166 |
+| `DuplicateTagDirectiveRefused.lean` (item 841) | 466 | 260 |
+| `ContentOnDocStartLineUnraised.lean` (item 861) | 387 | 175 |
+| total | 1,273 | 916 |
+
+**Predictions, scored.**
+
+| | Prediction | Reading | |
+|---|---|---|---|
+| P1 | module 230 to 300 lines; clients lose 600 to 700; total under 950 | 315; 697; 916 | module size REFUTED by 15 lines (the `Walked` class and the `omit` lines were not counted); the other two HELD |
+| P2 | the three statements unchanged, `IffGapCensus` not edited | `#check` of the three reads as before; the diff touches neither their statements nor `IffGapCensus` | HELD |
+| P3 | 65752/65752; `expectedLeaves` unchanged; 2759 jobs | 65752/65752; unchanged; 2760 jobs | job count REFUTED by one (cause not looked for); the other two HELD |
+| P4 | no declaration gains an axiom | `unraised`, `refused`, `raised`, `NodeWalk.all_ok`, `NodeWalk.validate_free`: `propext`, `Classical.choice`, `Quot.sound` | HELD on those five; the walk's other lemmas are below `all_ok` and were not printed one by one |
+| P5 | the case split over 11, 31, 32 restores the `throw` sites; under five minutes | it does, with the membership as a class instance (as a hypothesis in the context the tactic did not find it under the binders); `lake env lean` of the module takes 18 seconds | HELD |
+
+**Gates.**  No pin moved.  On the commit that holds the module and the three clients: `lake build` exit 0, 2760 jobs, 111 warnings; `lake run run-all-tests` exit 0, `adversarialinstantiation` 65752/65752; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check` exit 0; `check-hygiene` on a regenerated `stats.json`: 0 sorries, 0 unvalidated axioms.  `expectedLeaves` stays `leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1`.  These ran before this entry was completed; `check-closure-log` and `check-gate-vocab` were rerun after it.
+
+**Departure.**  No adversarial instance was added: the item states nothing new, and the three leaves' statements are the ones their items instantiated.
+
+**NEXT —** `shape.30`'s parser half (item 862 priced it at 450 to 650 lines) needs a walk that returns a witness of the site, not only the absence of a constructor; `NodeWalk.Ok`'s `err` field would have to carry a predicate on the error and the state in place of `ctorIdx ≠ k`.  Whether that is a second parameter of this module or a second walk is to be priced with that item, not here.
