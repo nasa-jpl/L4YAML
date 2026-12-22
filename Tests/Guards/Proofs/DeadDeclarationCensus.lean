@@ -524,7 +524,7 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `PropLast.top`, `offerPred_dispatchBlock`, `park_kind_of_prefix`, `slotGate_of_prefix`, `sideOpenRest`
 -- (StreamBridge): population +8 (thm +8), unreached +8, A-campaign +8.
 def expectedDeadCensus : String :=
-  "population=16218 thm=11891 def=2884 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7820 thm=5735 A-campaign=2656 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
+  "population=16220 thm=11891 def=2886 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7820 thm=5735 A-campaign=2656 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

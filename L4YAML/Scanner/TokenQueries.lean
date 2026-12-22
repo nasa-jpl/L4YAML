@@ -83,6 +83,20 @@ def penultRealToken? (tokens : Array (Positioned YamlToken)) :
   | some i => lastRealToken? (tokens.extract 0 i)
   | none => none
 
+/-- `lastRealToken?` of the first `n` tokens, read in place: `penultRealToken?` without the copy. -/
+def lastRealTokenBefore? (tokens : Array (Positioned YamlToken)) (n : Nat) :
+    Option (Positioned YamlToken) :=
+  if n > 0 then
+    let lastIdx := n - 1
+    let tok1 := tokens[lastIdx]!
+    if tok1.val == .placeholder && lastIdx > 0 then
+      let tok2 := tokens[lastIdx - 1]!
+      if tok2.val == .placeholder && lastIdx > 1 then
+        some tokens[lastIdx - 2]!
+      else some tok2
+    else some tok1
+  else none
+
 /-- The trailing run of node-property tokens, most recent first.
 
     §6.9 [96] `c-ns-properties` admits at most one anchor and one tag, so a

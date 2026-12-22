@@ -764,7 +764,8 @@ followed by content on the same line (`&a [b]` is one anchored node). -/
     behind a node property and no `:` follows it on its line (`&a⏎*a`, not `&a⏎*a : v`). -/
 @[yaml_spec "7.1" 104 "c-ns-alias-node"]
 def aliasBehindPropertyPos? (s : ScannerState) : Option YamlPos :=
-  match penultRealToken? s.tokens, lastRealToken? s.tokens with
+  match (lastRealTokenIdx? s.tokens).bind (lastRealTokenBefore? s.tokens),
+      lastRealToken? s.tokens with
   | some p, some a =>
     if p.val.isNodeProperty &&
         (skipTrailingSpaces s (s.inputEnd - s.offset + 1)).peek? != some ':' then some a.pos

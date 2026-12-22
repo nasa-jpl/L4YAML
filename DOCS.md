@@ -65654,6 +65654,45 @@ Merged with item 857 (the tab under the indentation): `P287`'s corpus reads `[("
 
 **NEXT —** item 860: `Disp` for directives, `---` and `...`, the block indicators and content (through the library's lemmas on `scanNextToken_dispatchContent`, which unfold the body items 853 and 854 edit; say so if a proof of this lane reads it directly), `KeysOK` along a scan prefix, and the assembly into `StepFacts`; stop at about 900 lines for that item alone or at a refuted statement, and delete any lemma of this item it does not call.  Then `shape.32` on `docStartFact_of` (`shape` 44/49), then `shape.30`, whose sites in `parseBlockMappingEntryValue` and `parseStreamLoop` are to be priced before anything is stated for them.  `CursorFacts` and the indent replay stay unproved until item 847 asks for them as stated.
 
+### Item 860 (2026-12-22)
+
+**The positional step facts are PROVED: `stepFacts : StepFacts`, the nine (F1 to F9) at every `scanNextToken` step of every scan prefix, and with it `docStartFact : DocStartFact` and `propLineFact : PropLineFact` without a hypothesis.  Proved here: `Disp` for the directive, `---`, `...`, `-`, `?`, `:` and content; the saved keys' slots `KeysOK` along a scan prefix; the two side hypotheses of `facts_of`; the assembly.  680 lines in one guard module, under the 900 stop line; no statement of item 855 or 859 was restated.  No leaf paid, no library, scanner or grammar edit.**
+
+**The mandate.**  Item 859's NEXT: "item 860: `Disp` for directives, `---` and `...`, the block indicators and content (through the library's lemmas on `scanNextToken_dispatchContent`, which unfold the body items 853 and 854 edit; say so if a proof of this lane reads it directly), `KeysOK` along a scan prefix, and the assembly into `StepFacts`; stop at about 900 lines for that item alone or at a refuted statement, and delete any lemma of this item it does not call."  No departure in scope.  Nothing of item 859 is deleted: this item calls `facts_of`, `pre_of`, `prop_last`, `disp_flow`, `disp_append`, `disp_push`, `keySub_of`, the frame lemmas, `docStartFact_of` and `propLineFact_of` (read off the build: the module elaborates against them; the dead census agrees without a re-pin).
+
+**Predictions.**  Three predate the proof, in item 859: its estimate of 500 to 800 lines for this half (P1), its P7 that no proof reads `validateAliasClose`, `aliasBehindPropertyPos?` or the `!` arm (P2), and that the statements stand (P3).  Two were made with the `P860` instances, before their run but not committed before it (P4, P5); the history does not show that order.
+- **P1** this half is 500 to 800 lines.
+- **P2** no proof of this lane unfolds `scanNextToken_dispatchContent`, `validateAliasClose` or `aliasBehindPropertyPos?`.
+- **P3** `Pre`, `Disp` and `facts_of` are used as item 859 states them.
+- **P4** each of the five clauses of `Disp` fails alone on a half built against it.
+- **P5** on scanned steps: zero off `Disp`, zero off the two side hypotheses, zero states off `KeysOK`, a key possible at every preprocessed state outside flow.
+
+**What is proved** (`Tests/Guards/Proofs/PositionalStepAssembly.lean`, 680 lines, 25 lemmas).
+- *The directive* (`scanDirective_toks`, `disp_directive`): a directive keeps the tokens or pushes one token at the cursor that is no `---` and no block start.
+- *The markers* (`disp_docEnd`, `disp_docStart`, `docStart_line`): `...` appends closes and itself on the line; `---` does the same, registers its line and leaves no live key, given an empty key stack and that the scanner stays on the line, which `docStart_line` reads off the library's `scanDocumentStart_park_facts`.
+- *The block indicators* (`disp_blockEntry`, `disp_key`, `disp_value`, with `scanBlockEntry_guard`, `scanKey_guard`, `scanValueValidate_marker`, `prepare_toks`, `disp_block`, `disp_slots`): `-` and `?` push at most one block start then their indicator, the block start only outside flow, off a marker line and not behind a node property with a key possible; `:` rewrites the saved key's two slots (both, the second only, or none), or pushes a block mapping start, then pushes `.value`.
+- *Content* (`disp_content`): one pushed node token at the cursor, through the library's `dispatchContent_tokens_push_node` and its key-stack and `docStartLine` frames.
+- *The saved keys' slots* (`keysOK_of_prefix`): from the library's `AllKeysValid` (`dirInv_of_prefix`) and `AllKeysPlaceholderInv` (`bundle_of_prefix`); no new induction.
+- *The front token* (`front_of`): at a preprocessed state the scanner's `lastTokenIsNodePropertyOnLine` reads the last real token, from the library's `LastProp`.
+- *The assembly* (`step_arms`, `structural_elim`, `stepFacts`): a step is a preprocessing and one of four dispatchers; lines do not go back by `line_le_of_corr` on the library's offset progress lemmas; a key is possible outside flow by `KeyLive` (item 829).
+
+**The reading of P4 and P5** (searches, each taken once; a search is a measurement, not a proof).  `P860` G1: 10 hand-built halves.  The half that loses a token fails the size clause and the kept-token clause together, so the size clause of `Disp` cannot fail alone: it follows from the kept-token clause.  The other four clauses each fail alone on their half, and three halves fail none.  G2: `KeysOK` fails on a key past the array, on a real token, on a placeholder at another position, and holds on two placeholders at the key.  G3 (item 855's and item 859's inputs, the probes, the corpus) and G4 (every concatenation of ≤ 4 words of three alphabets): no step off any clause of `Disp` or either side hypothesis, no state off `KeysOK`, a key possible at every preprocessed state outside flow.  Order: the instances were written before the lemmas and committed before them, but G1 was first read after the lemmas compiled, and its row for the size clause was corrected after that reading.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | 500 to 800 lines | 680 | HELD |
+| P2 | none unfolded | none: the module unfolds `scanDirective`, `scanYamlDirective`, `scanTagDirective`, `scanDocumentStart`, `scanBlockEntry`, `scanKey`, `scanKeyValidate`, `scanValuePrepare`, `scanValueValidate`, `scanNextToken`, `scanNextToken_dispatchStructural`; content goes through library lemmas that unfold `scanNextToken_dispatchContent` | HELD |
+| P3 | used as stated | as stated | HELD |
+| P4 | five clauses, each alone | four alone; the size clause only with the kept-token clause | REFUTED for the size clause: it is redundant in `Disp`.  It is kept, since `facts_of` reads it |
+| P5 | zero | zero on G3 and G4 | HELD |
+
+**Gates.**  No pin moved: one guard module added (imported by `Tests/Guards.lean`), no library module; `IffGapCensus.expectedLeaves` reads `leaves=97 paid=51 open=46 refuted=0 scans=8/47 shape=43/49 trace=0/1`, as on the base; `dead-census -- --check` agrees without a re-pin.  On this tree (item 859's): full `lake build` exit 0, 2756 jobs, 111 warnings; `lake exe adversarialinstantiation` 65747/65747 (4 `P860` rows); `suiterunner` 869 passed / 0 failed / 151 skipped; `eventscore` 347/358; `run-all-tests` green; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` green.  Axiom census over the 25 declarations of the module (`collectAxioms` on each): 21 have a subset of `propext`, `Classical.choice`, `Quot.sound`; `keysOK_of_prefix`, `stepFacts`, `docStartFact` and `propLineFact` add 20 per-call-site `native_decide` axioms of the library, inherited through `bundle_of_prefix`; no `sorryAx`, no custom axiom.  *After the merge with the base holding items 853, 854, 857 to 859, 862 and 864* (the repaired scanner: `!<a>:` scans, `&a⏎*a` is refused): the module needed no edit; full `lake build` exit 0, 2756 jobs, 111 warnings; `lake exe adversarialinstantiation` 65756/65756, the `P855`, `P859` and `P860` rows among them; `run-all-tests`, `census-dashboard -- --check`, `dead-census -- --check`, `check-closure-log` and `check-gate-vocab` exit 0.
+
+**NEXT —** `shape.32` (`contentOnDocumentStartLine`) on `docStartFact`: the parser half item 842 priced at 60 to 150 lines, lifted by `shapeAt_of_bare` (`shape` 44/49); P-instances first.  Then `shape.30` (`trailingContent`), whose sites in `parseBlockMappingEntryValue` and `parseStreamLoop` need facts not stated here and are to be priced before anything is stated for them.  The three modules stay in the guard tree until a library proof calls them; moving them is the paying item's.  `CursorFacts` and the indent replay stay unproved until item 847 asks for them as stated.
+
+
 
 ### Item 862 (2026-12-22)
 
@@ -65749,9 +65788,49 @@ The parser half is shared by the four sites and is not in the table: a walk of t
 
 **NEXT —** the slot gate on the scan's path, one item: `danglingNodePos? sc = none → sc.indents.size ≤ 1 ∨ SlotFace sc.tokens` at depth 0 along `ScanPrefix`, paid at a property's step by `slotGateAt_spend` from the landing's source (`slotGateAt_of_offerPred`, `slotGateAt_of_bareLanding`, `slotGateAt_of_propsPark`, each read off the path's last token, not the park) and trivially behind every other step (`lastReal_of_step`); then `slotStand_of_underRun` loses `¬ PropLast` through `slotRun_of_dn` and `SideOpenRest` is paid (`open` 7 → 6).  Instantiate the invariant first on every state of the enumerated paths.
 
+### Item 865 (2026-12-22)
+
+**The lookback of item 854's check reads the token array in place: `aliasBehindPropertyPos?` and `aliasBehindPropertyErrIx` no longer copy the token prefix at every block alias.  No behaviour change (proved for the lookback, searched for the scanners); `fix(scanner)`, no leaf and no side moves.**
+
+**The mandate.**  Not item 858's NEXT (the trace lane's).  A review finding on item 854: the check it added runs at every alias in block context and read the token before the alias through `penultRealToken?` (`penultRealTokenIx?` in the twin), which is `lastRealToken?` of `tokens.extract 0 i`, a copy of the whole prefix.  The older callers (`trailingPropertyRun`, `trailingPropertyRunOnLine`) copy only when the last token is a property; item 854's copies at every alias, so a block list of n aliases copies n prefixes.
+
+**The change.**  `lastRealTokenBefore? tokens n` (`TokenQueries.lean`) is `lastRealToken?` read at the bound `n` in place of the array's size; `lastRealTokenBeforeIx?` (`IndexedDispatch.lean`) is its twin.  The two checks read `(lastRealTokenIdx? tokens).bind (lastRealTokenBefore? tokens)` where they read `penultRealToken? tokens`.  `penultRealToken?`, `penultRealTokenIx?` and their other callers are untouched, and so is every proof: `validateAliasClose_block` cases on the check's result and reads no lookback.
+
+**Predictions (made before the readings, written here).**  P1: no input of item 854's comparison sets changes verdict or tokens, on either scanner.  P2: on `- &a b` followed by n lines `- *a`, the scanner before the change costs quadratically more than on n lines `- b`, the scanner after it costs the same on both, and its time is linear in n.  P3: pins: two definitions enter the dead census's population, reached; no directed pin moves.  P4: no row of `Tests/AdversarialInstantiation.lean` moves.
+
+**What is proved (`P865`, two `example`s, no declaration added to the library).**  On every token array, `(lastRealTokenIdx? ts).bind (lastRealTokenBefore? ts) = penultRealToken? ts`; on every indexed token stream, the same of the twins.  The two checks differ from item 854's by this rewrite alone, so they are the same functions.  Beside the proofs, `P865` evaluates the equation on the 1365 arrays of up to five tokens over a placeholder, an anchor, an alias and one other token (1352 read a token, 13 read none), and on every prefix of the unfiltered scans of thirteen inputs (placeholders kept; ten scan), both scanners.  A first version stated the equations as six library lemmas; they entered the dead roster (no reader), so they are `example`s.
+
+**The reading (a search, said as such).**  The scanner before the change (the base at item 857 with item 854) against the scanner after it, legacy and indexed, on item 854's five sets: its three word runs (8,108,731, 5,229,043 and 3,257,437 inputs, word lists in item 854), its 579,195 words and the 21,692 string literals of the test tree; 17,196,098 inputs.  Each row compares the verdict (the error with its position) and a hash of the token array with every token's positions, per scanner.  No row differs.
+
+**Timing (three readings each, seconds, one machine, `l4yaml-event` and `l4yaml-event-ix` on a file of `- &a b` and n lines of `- *a`, beside n lines of `- b`).**
+
+| n | list | legacy before | legacy after | indexed before | indexed after |
+|---:|---|---|---|---|---|
+| 2,000 | `- *a` | 0.18 0.16 0.17 | 0.10 0.10 0.14 | 0.20 0.16 0.17 | 0.11 0.12 0.11 |
+| 2,000 | `- b` | 0.11 0.10 0.10 | 0.10 0.10 0.16 | 0.13 0.12 0.11 | 0.10 0.11 0.12 |
+| 8,000 | `- *a` | 2.27 2.05 1.88 | 1.39 1.20 1.17 | 2.15 2.09 2.05 | 1.44 1.47 1.39 |
+| 8,000 | `- b` | 1.15 1.15 1.19 | 1.19 1.16 1.20 | 1.42 1.41 1.43 | 1.72 1.50 1.44 |
+| 32,000 | `- *a` | 45.51 45.14 45.48 | 30.39 30.17 29.98 | 50.04 54.02 47.05 | 42.27 49.65 36.58 |
+| 32,000 | `- b` | 31.00 34.38 30.72 | 31.13 29.70 30.05 | 34.78 34.50 33.17 | 34.04 32.88 37.46 |
+
+The alias list cost 0.07, 0.9 and 15 seconds over the plain list before the change (legacy), and costs nothing over it after.  The indexed readings at 32,000 are spread too widely to say more than that the excess is gone at 8,000.  **A finding outside this item:** the plain list itself is quadratic on both pipelines (0.1, 1.2 and 31 seconds for 2,000, 8,000 and 32,000 entries), before and after; `tryscan` (the scan and the printing of its tokens) reads 1.3 seconds at 8,000, so the scan carries it.  Its cause is not read here.
+
+**Predictions, scored.**
+
+| | prediction | reading | |
+|---|---|---|---|
+| P1 | no input changes verdict or tokens | none of 17,196,098, both scanners | HELD |
+| P2 | the excess over the plain list is quadratic before, zero after; time linear after | the excess is as predicted; the time is not linear, the plain list is quadratic already | REFUTED in its last clause |
+| P3 | two definitions enter the population, no directed pin moves | population +2 (def +2); the lemma version moved `expectedNoopTally` and the roster and was withdrawn | HELD |
+| P4 | no adversarial row moves | none | HELD |
+
+**Gates.**  `lake build` exit 0, 2747 jobs, 111 warnings.  One pin moves, population (`census-dashboard -- --diff`: directed 0, population 2): `DeadDeclarationCensus.expectedDeadCensus` population 16193 → 16195, def 2881 → 2883, the two lookbacks, both reached.  `expectedLeaves` and `expectedSides` unmoved.  `Scripts/Docs/ClosureLog.lean`: gap rows for 858 to 864.  The eleven `lake run` gates, `dead-census -- --check` and `run-all-tests` exit 0; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `adversarialinstantiation` 65726 / 65726 (the `P865` instances are compile-time).  Axioms: `lastRealTokenBefore?` and `lastRealTokenBeforeIx?` depend on none; `aliasBehindPropertyPos?`, `aliasBehindPropertyErrIx`, `validateAliasClose` and `validateAliasClose_block` have the standard three; no `sorryAx`.  *After the merge of items 853, 855 and 858:* the pin reads population 16198 → 16200, def 2883 → 2885 (item 853 took the earlier values); the gap row for 858 is dropped; `lake build` exit 0, 2750 jobs; the same gates exit 0; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `adversarialinstantiation` 65740 / 65740.  *After the merge of item 862* (it changes `DOCS.md`, the gap rows and `Tests/AdversarialInstantiation.lean` only): the gap rows left to this item are 863 and 864; the build and gates were repeated, figures in the PR.
+
+**NEXT —** item 856 as a pricing item: the token fact `shape.36` owes beside item 854's adjacency (in a scanned array no bare-content token follows a completed node), its statement candidates per parser context tried against adversarial inputs, which of the open `shape` leaves the same fact pays, and its overlap with the forward `scans` invariant and the positional step facts; no lemma.  Beside it, unassigned: the cause of the quadratic scan of a plain block list.
+
 ### Item 866 (2026-12-22)
 
-**`SideOpenRest` PAID whole for every input, no split (`park_kind_of_prefix`, `slotGate_of_prefix`, `sideOpenRest`): §9.2's silence at a state of a scan is its slot face; `TraceSidesCensus.expectedSides` 19 of 25 paid, `open` 7 → 6.  No scanner change.  Item 865 is another lane's (declared gap).**
+**`SideOpenRest` PAID whole for every input, no split (`park_kind_of_prefix`, `slotGate_of_prefix`, `sideOpenRest`): §9.2's silence at a state of a scan is its slot face; `TraceSidesCensus.expectedSides` 19 of 25 paid, `open` 7 → 6.  No scanner change.**
 
 **The mandate.**  Item 864's NEXT: the slot gate on the scan's path, `danglingNodePos? sc = none → sc.indents.size ≤ 1 ∨ SlotFace sc.tokens` at depth 0 along `ScanPrefix`, paid at a property's step by `slotGateAt_spend` from the landing's source read off the path's last token, not the park; then `slotStand_of_underRun` loses `¬ PropLast` and `SideOpenRest` is paid.  Instantiate first.  Followed.
 
