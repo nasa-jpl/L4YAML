@@ -53728,6 +53728,49 @@ def g4 : Bool := (List.range 5).all fun n => clean (tally (P842.cat n)) && clean
   clean (tally (P859.cat n))
 end P860
 
+/-! ### P861 — item 861: the parser half of `shape.32`, before the lemma
+
+`parseStream ts = .error e → e.ctorIdx = 32 → ∃ d, tok ts d = some .documentStart ∧ ¬ DocStartLineOk ts d`. -/
+namespace P861
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Proofs.TokenGrammar
+/-- the conclusion: some `---` with a block start behind it on its line, in the token grammar's readers -/
+def concl (ts : Array P842.PT) : Bool := (List.range ts.size).any fun d =>
+  tok ts d == some .documentStart && isBlockStart (tok ts (d + 1)) && lineAt ts (d + 1) == lineAt ts d
+def is32 {α : Type} (r : Except ScanError α) : Bool := match r with | .error e => e.ctorIdx == 32 | .ok _ => false
+/-- item 842's 15 arrays: 32 exactly where listed, and there the conclusion; the empty array, `.streamStart`
+alone, a last `---` on line 0 (the readers' default position) -/
+def g1 : Bool := (P842.built.all fun (l, b) => is32 (parseStream (P842.mkL l)) == b && (b → concl (P842.mkL l))) &&
+  [[], [P842.SS], [P842.SS, (.documentStart, 0)], [(.documentStart, 0)]].all fun l =>
+    !is32 (parseStream (P842.mkL l)) && !concl (P842.mkL l)
+/-- every token list of length ≤ 3, lines in {0, 1}, bare and behind `.streamStart` -/
+def g2 : Bool := (List.range 4).all fun n => (P825.words n).all fun w => (P842.lined w).all fun l =>
+  (!is32 (parseStream (P842.mkL l)) || concl (P842.mkL l)) &&
+  (!is32 (parseStream (P842.mkL (P842.SS :: l))) || concl (P842.mkL (P842.SS :: l)))
+/-- the three functions the lemma walks, from every cursor (past the end included), the loop at fuel 0, 1, 2 -/
+def g3 : Bool := (List.range 3).all fun n => (P825.words n).all fun w => (P842.lined w).all fun l =>
+  (List.range (l.length + 3)).all fun p =>
+    let ps : ParseState := { tokens := P842.mkL (P842.SS :: l), pos := p }
+    let c := concl ps.tokens
+    (!is32 (prepareDocumentState ps) || c) && (!is32 (parseDocument ps) || c) &&
+    (List.range 3).all fun fuel => [StreamState.initial, .afterDocument, .afterDocumentEnd].all fun st =>
+      !is32 (parseStreamLoop ps #[] st fuel) || c
+/-- scans: (inputs, scanned, scans with the conclusion, scans the parser refuses with 32) -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
+  let mut sc := 0; let mut c := 0; let mut r := 0
+  for i in rows do
+    match scanFiltered i with
+    | .ok ts =>
+      sc := sc + 1
+      if concl ts then c := c + 1
+      if is32 (parseStream ts) then r := r + 1
+    | .error _ => pure ()
+  return (rows.length, sc, c, r)
+def clean (t : Nat × Nat × Nat × Nat) : Bool := t.2.2.1 == 0 && t.2.2.2 == 0
+def g4 : Bool := [tally (P842.named.map (·.1)), tally P855.mine, tally P855.more, tally P855.verbatim,
+  tally P264.parserProbes, tally P260.probes, tally P260.corpus].all clean
+def g5 : Bool := (List.range 5).all fun n => clean (tally (P842.cat n))
+end P861
+
 /-! ## P862 — item 862: `shape.30` (`trailingContent`) by site, a pricing; nothing is stated for a proof
 
 The parser raises `trailingContent` at four sites.  `site` names the one a refusal came from, off the token
@@ -54334,6 +54377,11 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P860 G2 the saved keys' slots on hand-built states: refuted by a key past the array, on a real token, on a placeholder elsewhere" P860.g2
   check state "P860 G3 items 855's and 859's inputs, the probes and the corpus: no step off the dispatch contract or the two side hypotheses, no state off the saved keys' slots, a key possible at every preprocessed state outside flow" P860.g3
   check state "P860 G4 every concatenation of ≤ 4 words of the three alphabets: the same" P860.g4
+  check state "P861 G1 item 842's 15 arrays and 4 edge arrays: where `parseStream` returns 32 a `---` has a block start behind it on its line" P861.g1
+  check state "P861 G2 every token list of length ≤ 3 over 20 tokens, lines in {0, 1}: the same" P861.g2
+  check state "P861 G3 `prepareDocumentState`, `parseDocument`, `parseStreamLoop` at fuel 0, 1, 2 from every cursor: the same" P861.g3
+  check state "P861 G4 scans of the named inputs, item 855's, the probes and the corpus: no such `---`, no 32" P861.g4
+  check state "P861 G5 every concatenation of ≤ 4 of item 842's 11 words: the same" P861.g5
   check state "P862 G1 15 hand-built arrays: `trailingContent` at each of its four sites, read off the token at the reported position" P862.g1
   check state "P862 G2 the six inputs predicted for S1 are refused by the scanner (`invalidBareDocument`), five neighbours not refused" P862.g2
   check state "P862 G3 24 inputs of the shapes of S0, S2 and S3: none reaches the parser's `trailingContent`" P862.g3

@@ -287,6 +287,7 @@ import Tests.Guards.Proofs.PositionalStepFacts
 import Tests.Guards.Proofs.PositionalStepProofs
 import Tests.Guards.Proofs.PositionalStepWalk
 import Tests.Guards.Proofs.PositionalStepAssembly
+import Tests.Guards.Proofs.ContentOnDocStartLineUnraised
 import Tests.Guards.Proofs.TraceSidesCensus
 import Tests.Guards.Proofs.TraceOfFlowAmbiguity
 import Tests.Guards.Proofs.FrameSource
