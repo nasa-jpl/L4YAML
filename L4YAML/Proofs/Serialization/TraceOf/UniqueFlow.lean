@@ -561,10 +561,10 @@ lemma dqChar_scan {a m : SurfPos} (h : SNbDoubleChar a m) : dqScanP a = dqScanP 
   | hexEscape2 rest col h1 h2 hh1 hh2 =>
     simp only [dqScanP, dqScan, dqScan_hex hh1, dqScan_hex hh2]
     simp
-  | hexEscape4 rest col h1 h2 h3 h4 hh1 hh2 hh3 hh4 =>
+  | hexEscape4 rest col h1 h2 h3 h4 hh1 hh2 hh3 hh4 _ =>
     simp only [dqScanP, dqScan, dqScan_hex hh1, dqScan_hex hh2, dqScan_hex hh3, dqScan_hex hh4]
     simp
-  | hexEscape8 rest col h1 h2 h3 h4 h5 h6 h7 h8 hh1 hh2 hh3 hh4 hh5 hh6 hh7 hh8 =>
+  | hexEscape8 rest col h1 h2 h3 h4 h5 h6 h7 h8 hh1 hh2 hh3 hh4 hh5 hh6 hh7 hh8 _ =>
     simp only [dqScanP, dqScan, dqScan_hex hh1, dqScan_hex hh2, dqScan_hex hh3, dqScan_hex hh4,
       dqScan_hex hh5, dqScan_hex hh6, dqScan_hex hh7, dqScan_hex hh8]
     simp
