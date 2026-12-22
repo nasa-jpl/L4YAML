@@ -942,7 +942,8 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- 2026-12-20 (item 765): theorems 7048 → 7057 — `colOf_snoc`, `colOf_le_length`, `colOf_snoc_full`, `colOf_append`, `ColAt.snoc`, `ColAt.break`
 -- (CouplingBridge) and three generated; the census reads the modules under `StreamAccum`, not `StreamBridge`.
 -- item 854: theorems +1 — `validateAliasClose_block`.
-def expectedNoopTally : String := "theorems=7092 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+-- item 853: theorems +3 — `dispatchContent_colon_start`, `NextIsSep.not_dispatch`, `peekAt_eq_of_corr_pair`, `nextIsSep_of_verbatimKeyColonOk` in, `NextIsSep.not_content` out.
+def expectedNoopTally : String := "theorems=7095 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries
