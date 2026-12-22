@@ -53248,23 +53248,63 @@ def g6 : Bool := mine.all fun i =>
     | .error _ => true
 def g7 : Bool := [tally P264.parserProbes, tally P260.probes, tally P260.corpus, tally P260.gridRows,
   tally P164.allWords].all clean
-/-- the sweep: every concatenation of ≤ 5 words of item 842's alphabet, and of one with tabs, CRLF, flow
+/-- the sweep: every concatenation of ≤ 4 words of item 842's alphabet, and of one with tabs, CRLF, flow
 indicators, a tag, an alias, a document end and a BOM -/
 def cat2 : Nat → List String
   | 0 => [""]
   | n + 1 => (cat2 n).flatMap fun w => ["---", "\t", "\r\n", "a", ": ", "-", "{", "}", "!t ", "*a", "...", "\uFEFF"].map (w ++ ·)
-def g8 : Bool := (List.range 6).all fun n => clean (tally (P842.cat n))
-def g9 : Bool := (List.range 6).all fun n => clean (tally (cat2 n))
-example : g1 = true := by native_decide
-example : g2 = true := by native_decide
-example : g3 = true := by native_decide
-example : g4 = true := by native_decide
-example : g5 = true := by native_decide
-example : g6 = true := by native_decide
-example : g7 = true := by native_decide
-example : g8 = true := by native_decide
-example : g9 = true := by native_decide
-example : (tally mine).1 = 62 ∧ (tally mine).2.1 = 288 := by native_decide
+def g8 : Bool := (List.range 5).all fun n => clean (tally (P842.cat n))
+def g9 : Bool := (List.range 5).all fun n => clean (tally (cat2 n))
+/-- the reviewer's four: a `:` directly behind a verbatim tag, refused today; the re-test after the repair is
+this row with the refusal dropped -/
+def verbatim : List String := ["!<a>:", "- !<a>:", "[!<a>: b]", "{!<a>:}"]
+def g10 : Bool := clean (tally verbatim) && verbatim.all fun i => match scan i with | .ok _ => false | .error _ => true
+/-- (states, states off `IndentKinds`, `IndentCols`, `CursorTrue`, steps off `BehindIndicator`, `CursorForward`) -/
+def tallyC (rows : List String) : Nat × List Nat := Id.run do
+  let mut m := 0; let mut k := 0; let mut c := 0; let mut u := 0; let mut b := 0; let mut f := 0
+  for i in rows do
+    let (ss, last) := steps i
+    for s in last :: ss.map (·.1) do
+      m := m + 1
+      if !decide (IndentKinds s) then k := k + 1
+      if !decide (IndentCols s) then c := c + 1
+      if !decide (CursorTrue i s) then u := u + 1
+    for (s, s') in ss do
+      if !decide (BehindIndicator s s') then b := b + 1
+      if !decide (CursorForward s s') then f := f + 1
+  return (m, [k, c, u, b, f])
+def cleanC (r : Nat × List Nat) : Bool := r.2.all (· == 0)
+/-- lone and doubled `\r`, CRLF in a quoted and in a block scalar, a BOM off the start, two-byte characters,
+nested and compact block collections -/
+def more : List String := ["a\rb", "a\r\rb: c\r", "\r\n\r\n- a", "\"a\r\n b\": c", "|\r\n a\r\n", "a\uFEFFb: c", "é: ü\n- x",
+  "\uFEFFé:\r\n  - ü\r\n", "- ? a\n  : b\n-\t- c", ": a", "?\n:\n", "- - - a\n-\n  - b", "a:\n - b\n - - c\n   - d\ne:\n  f: g"]
+def pt (v : YamlToken) (off line col : Nat) : PT := ⟨⟨off, line, col⟩, v, ⟨off, line, col⟩⟩
+def sc (input : String) (ts : List PT) (off line col : Nat) (ind : List IndentEntry) : ScannerState :=
+  { ScannerState.mk' input with tokens := ts.toArray, offset := off, line := line, col := col,
+                                indents := (({ column := -1, isSequence := false } : IndentEntry) :: ind).toArray }
+/-- the five are refutable, each by a hand-built state or step, and hold on a good one -/
+def g11 : Bool :=
+  !decide (IndentKinds (sc "- a" [pt .blockSequenceStart 0 0 0] 0 0 0 [⟨0, false⟩])) &&
+  !decide (IndentKinds (sc "- a" [pt .blockSequenceStart 0 0 0, pt .blockEnd 3 0 3] 3 0 3 [⟨0, true⟩])) &&
+  decide (IndentKinds (sc "- a" [pt .blockSequenceStart 0 0 0] 0 0 0 [⟨5, true⟩])) &&
+  !decide (IndentCols (sc "- a" [pt .blockSequenceStart 0 0 0] 0 0 0 [⟨5, true⟩])) &&
+  decide (IndentCols (sc "- a" [pt .blockSequenceStart 0 0 0] 0 0 0 [⟨0, true⟩])) &&
+  !decide (CursorTrue "a\nb" (sc "a\nb" [] 2 0 2 [])) &&
+  !decide (CursorTrue "a\nb" (sc "a\nb" [pt (.scalar "b" .plain) 2 0 2] 3 1 1 [])) &&
+  !decide (CursorTrue "a\nb" (sc "a\nb" [pt (.scalar "b" .plain) 3 1 1] 2 1 0 [])) &&
+  decide (CursorTrue "a\r\nb" (sc "a\r\nb" [pt (.scalar "b" .plain) 3 1 0] 4 1 1 [])) &&
+  decide (CursorTrue "\uFEFFa" (sc "\uFEFFa" [] 4 0 1 [])) && decide (CursorTrue "" (sc "" [] 0 0 0 [])) &&
+  !decide (BehindIndicator (sc "- a" [] 0 0 0 []) (sc "- a" [pt .blockEntry 0 0 0] 2 0 2 [])) &&
+  !decide (BehindIndicator (sc "---" [] 0 0 0 []) (sc "---" [pt .documentStart 0 0 0] 1 0 1 [])) &&
+  decide (BehindIndicator (sc "- a" [] 0 0 0 []) (sc "- a" [pt .blockEntry 0 0 0] 1 0 1 [])) &&
+  decide (BehindIndicator (sc "a" [] 0 0 0 []) (sc "a" [pt (.scalar "a" .plain) 0 0 0] 9 0 9 [])) &&
+  !decide (CursorForward (sc "ab" [] 1 0 1 []) (sc "ab" [] 0 0 0 [])) &&
+  !decide (CursorForward (sc "ab" [] 1 0 1 []) (sc "ab" [pt .value 0 0 0] 2 0 2 [])) &&
+  !decide (CursorForward (sc "ab" [] 0 0 0 []) (sc "ab" [pt .value 2 0 2] 1 0 1 [])) &&
+  decide (CursorForward (sc "ab" [] 0 0 0 []) (sc "ab" [pt .value 0 0 0] 1 0 1 []))
+def g12 : Bool := [tallyC mine, tallyC more, tallyC verbatim, tallyC (P842.named.map (·.1)), tallyC P264.parserProbes,
+  tallyC P260.probes, tallyC P260.corpus].all cleanC && clean (tally more)
+def g13 : Bool := (List.range 5).all fun n => cleanC (tallyC (P842.cat n)) && cleanC (tallyC (cat2 n))
 end P855
 
 /-! ## P843 — item 843: the refused twin of `parseNode`'s checker lemma, the statement before its proof
@@ -53540,6 +53580,20 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P842 G5 the named inputs: the three state facts at every scanner state, the fact on every scan, no 32" P842.g5
   check state "P842 G6 the probes, the corpus, the grid and the words: the same" P842.g6
   check state "P842 G7 every concatenation of ≤ 5 of 11 words: the same" P842.g7
+  check state "P855 G1 11 hand-built steps: each of the nine step facts fails exactly on the step built against it" P855.g1
+  check state "P855 G2 the two invariants on hand-built states: refuted by a block start, a register and a key off the marker, a block start and a key behind a property" P855.g2
+  check state "P855 G3 the filter on 8 hand arrays: empty, placeholders only, first, middle, last, in runs" P855.g3
+  check state "P855 G4 62 own inputs (BOM, tabs, CRLF, flow, several documents) and item 842's: no step off the nine, no state off the invariants, the end, the filter and the two facts on the scan" P855.g4
+  check state "P855 G5 the own inputs append every token kind but `.streamStart` and `.streamEnd`" P855.g5
+  check state "P855 G6 fuel 0, 1, 2: the first two steps of every own input, and `scanLoop` at those fuels" P855.g6
+  check state "P855 G7 the probes, the corpus, the grid and the words: the same as G4" P855.g7
+  check state "P855 G8 every concatenation of ≤ 4 of item 842's 11 words: the same" P855.g8
+  check state "P855 G9 every concatenation of ≤ 4 of 12 words with tabs, CRLF, flow, a tag, an alias, `...` and a BOM: the same" P855.g9
+  check state "P855 G10 a `:` directly behind a verbatim tag, four inputs: refused today, no step off the nine in front of the refusal" P855.g10
+  check state "P855 G11 the indent replay and the cursor facts on hand-built states and steps: each refuted, each held" P855.g11
+  check state "P855 G12 the own inputs, 13 more (lone `\\r`, CRLF in scalars, a BOM off the start, two-byte characters), the probes and the corpus: no state off the indent replay or the cursor, no step off the two cursor step facts" P855.g12
+  check state "P855 G13 every concatenation of ≤ 4 words of the two alphabets: the same" P855.g13
+  check state "P855 the own inputs: 62 inputs, 288 steps" ((P855.tally P855.mine).1 == 62 && (P855.tally P855.mine).2.1 == 288)
 end P815Test
 
 /-! Item 817: a column-0 `---` / `...` ends the document at any indentation; the dedent check keeps

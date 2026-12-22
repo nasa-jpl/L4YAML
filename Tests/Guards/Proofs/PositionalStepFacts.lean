@@ -176,4 +176,80 @@ def PropLineFact : Prop :=
     ∀ d x y, ts[d]? = some x → ts[d + 1]? = some y → x.val.isNodeProperty = true →
       (y.val = .blockSequenceStart ∨ y.val = .blockMappingStart) → x.pos.line ≠ y.pos.line
 
+/-! ## The indentation stack and the cursor (for the forward `scans` invariant) -/
+
+/-- The stack the token array replays: a block start pushes its kind and column, a `.blockEnd` pops. -/
+def replay (ts : Array PT) : List (Int × Bool) :=
+  ts.foldl (fun st t => match t.val with
+    | .blockSequenceStart => st ++ [((t.pos.col : Int), true)]
+    | .blockMappingStart => st ++ [((t.pos.col : Int), false)]
+    | .blockEnd => st.dropLast
+    | _ => st) []
+/-- G1: `indents` is its base entry, then the kinds the token array replays. -/
+def IndentKinds (s : ScannerState) : Prop :=
+  (s.indents.toList.take 1).map (fun e => (e.column, e.isSequence)) = [(-1, false)] ∧
+    (s.indents.toList.drop 1).map (·.isSequence) = (replay s.tokens).map (·.2)
+/-- G2: with the columns, each the `pos.col` of its block start. -/
+def IndentCols (s : ScannerState) : Prop :=
+  (s.indents.toList.drop 1).map (fun e => (e.column, e.isSequence)) = replay s.tokens
+
+/-- `(line, col)` of the input at byte `off`: a line break opens a line (a `\r` directly before a
+`\n` moves nothing), a leading BOM spends no column, any other character spends one. -/
+def cursorOf (input : String) (off : Nat) : Nat × Nat := Id.run do
+  let mut p : String.Pos.Raw := ⟨0⟩
+  let mut line := 0
+  let mut col := 0
+  for _ in [0:off] do
+    if p.byteIdx < off then
+      let c := String.Pos.Raw.get input p
+      let first := p.byteIdx == 0
+      p := String.Pos.Raw.next input p
+      if c == '\r' && String.Pos.Raw.get? input p == some '\n' then pure ()
+      else if c == '\n' || c == '\r' then
+        line := line + 1
+        col := 0
+      else if first && c == '\uFEFF' then col := 0
+      else col := col + 1
+  return (line, col)
+/-- G3: the cursor's line and column are the input's at its offset; so is every token's `pos`,
+which is not past the cursor. -/
+def CursorTrue (input : String) (s : ScannerState) : Prop :=
+  cursorOf input s.offset = (s.line, s.col) ∧ ∀ j, (h : j < s.tokens.size) →
+    cursorOf input s.tokens[j].pos.offset = (s.tokens[j].pos.line, s.tokens[j].pos.col) ∧
+      s.tokens[j].pos.offset ≤ s.offset
+/-- The width of an indicator, a marker or a flow bracket. -/
+def width (v : YamlToken) : Option Nat :=
+  match v with
+  | .blockEntry | .key | .value | .flowEntry | .flowSequenceStart | .flowSequenceEnd
+  | .flowMappingStart | .flowMappingEnd => some 1
+  | .documentStart | .documentEnd => some 3
+  | _ => none
+/-- G4: behind a last appended indicator, marker or flow bracket the cursor is its `pos` plus its
+width, on its line. -/
+def BehindIndicator (s s' : ScannerState) : Prop :=
+  s.tokens.size < s'.tokens.size → ∀ t ∈ s'.tokens.back?, ∀ w ∈ width t.val,
+    s'.offset = t.pos.offset + w ∧ s'.line = t.pos.line ∧ s'.col = t.pos.col + w
+/-- G5: the cursor does not move back; an appended token starts at or past the old cursor and
+ends at or before the new one. -/
+def CursorForward (s s' : ScannerState) : Prop :=
+  s.offset ≤ s'.offset ∧ ∀ j, (h : j < s'.tokens.size) → s.tokens.size ≤ j →
+    s.offset ≤ s'.tokens[j].pos.offset ∧ s'.tokens[j].pos.offset ≤ s'.tokens[j].endPos.offset ∧
+      s'.tokens[j].endPos.offset ≤ s'.offset
+
+instance (s : ScannerState) : Decidable (IndentKinds s) := by unfold IndentKinds; infer_instance
+instance (s : ScannerState) : Decidable (IndentCols s) := by unfold IndentCols; infer_instance
+instance (input : String) (s : ScannerState) : Decidable (CursorTrue input s) := by
+  unfold CursorTrue; infer_instance
+instance (s s' : ScannerState) : Decidable (BehindIndicator s s') := by
+  unfold BehindIndicator; infer_instance
+instance (s s' : ScannerState) : Decidable (CursorForward s s') := by unfold CursorForward; infer_instance
+
+/-- **The statement to prove** for the forward `scans` invariant: the two state facts at every
+prefix state, the two step facts at every step. -/
+def CursorFacts : Prop :=
+  (∀ (input : String) (s : ScannerState), ScanPrefix input s →
+    IndentKinds s ∧ IndentCols s ∧ CursorTrue input s) ∧
+  ∀ (input : String) (s s' : ScannerState), ScanPrefix input s → scanNextToken s = .ok (some s') →
+    BehindIndicator s s' ∧ CursorForward s s'
+
 end L4YAML.Tests.Guards.PositionalStepFacts
