@@ -39826,6 +39826,50 @@ def tabLandings (r : String) : Nat × Nat := Id.run do
 def tabLandingTally (al : List Char) : Nat × Nat :=
   ((List.range 6).flatMap (P739.gen al)).foldl (fun a r =>
     let c := tabLandings r; (a.1 + c.1, a.2 + c.2)) (0, 0)
+/-- Item 858: the base opens of the scan's path not behind a finished node (`SideOpenRest`'s), each as
+(landing under the park's floor, on a slot or behind a dangling property, park at a line start with a
+level open and the indent check down). -/
+def openRows (r : String) : List (Bool × Bool × Bool) := Id.run do
+  let mut s := scanSeed r
+  let mut out : List (Bool × Bool × Bool) := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      if s.flowLevel == 0 && decide (1 ≤ t.flowLevel) then
+        match scanNextToken_preprocess s with
+        | .ok (some (p, _)) =>
+          if s.offset == 0 || !P269.finLastB s then
+            out := out ++ [(decide (p.col < L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf s),
+              P287.slotOpenB p t || P287.propOpenB p,
+              s.col == 0 && !decide (s.currentIndent < 0) && !s.needIndentCheck)]
+        | _ => pure ()
+      s := t
+    | _ => fuel := 0
+  return out
+/-- (opens, under the floor, under the floor and off a slot, parks at a line start with a level open
+and the check down), strings up to 4 characters. -/
+def openTally (al : List Char) : Nat × Nat × Nat × Nat :=
+  ((List.range 5).flatMap (P739.gen al)).foldl (fun a r =>
+    (openRows r).foldl (fun a x => (a.1 + 1, a.2.1 + (if x.1 then 1 else 0),
+      a.2.2.1 + (if x.1 && !x.2.1 then 1 else 0), a.2.2.2 + (if x.2.2 then 1 else 0))) a) (0, 0, 0, 0)
+/-- Item 858: (depth-0 states behind a step of the scan's path, those at a line start with a level open
+and the indent check down): the park `underRun_col` leaves. -/
+def lineStartParks (al : List Char) : Nat × Nat :=
+  ((List.range 5).flatMap (P739.gen al)).foldl (fun a r => Id.run do
+    let mut s := scanSeed r
+    let mut a := a
+    let mut fuel := (r.utf8ByteSize + 1) * 4
+    while fuel > 0 do
+      fuel := fuel - 1
+      match scanNextToken s with
+      | .ok (some t) =>
+        if t.flowLevel == 0 then
+          a := (a.1 + 1, a.2 + (if t.col == 0 && !decide (t.currentIndent < 0) && !t.needIndentCheck then 1 else 0))
+        s := t
+      | _ => fuel := 0
+    return a) (0, 0)
 /-- Item 850: the base closes of a key's open at the top sequence level's column with its key saved
 there (`SeqLevelOpen`) and, of them, those whose next `:` reads an inherited key the walk cannot refute. -/
 def closeKeySeqs (r : String) : Nat × Nat := Id.run do
@@ -39990,6 +40034,19 @@ def closeKeyTally (al : List Char) (acc : Bool) : (Nat × Nat) × (Nat × Nat) :
 #guard tabLandings "\t[]" == (1, 0) && tabLandings "a:\n \t[b]" == (1, 0) &&
   tabLandings "-\n \ta" == (1, 0) && tabLandings "a: b" == (0, 0) &&
   !(scan "a:\n\t[b]").toOption.isSome && !(scan "a:\n b:\n \t[c]").toOption.isSome
+-- item 858, `SideOpenRest` priced as a side: every open under its park's floor is on a slot or behind a
+-- dangling property (`SlotOpen`), and no state of the path is the park `underRun_col` leaves
+#guard [['a', ':', '-', ' ', '\n', '\t', '[', ']'], ['a', ':', '?', ' ', '\n', '&', '[', ']'],
+    ['a', ':', '-', '\n', '|', ' ', '{', '}']].map openTally ==
+  [(1001, 29, 0, 0), (839, 27, 0, 0), (831, 27, 0, 0)]
+#guard [['a', ':', '-', ' ', '\n', '\t', '[', ']'], ['a', ':', '?', ' ', '\n', '&', '[', ']'],
+    ['a', ':', '-', '\n', '|', ' ', '{', '}'], ['a', ':', '-', '\n', '|', '>', ' ', '.'],
+    ['a', ':', '\n', '"', '\'', ' ', '-', '?']].map lineStartParks ==
+  [(3052, 0), (3255, 0), (3076, 0), (4126, 0), (4107, 0)]
+#guard ["a:\n[b]", "a:\n[b]: c", "-\n[a]", "?\n[a]", "a:\n &x\n[b]: c"].all fun r =>
+  openRows r == [(true, true, false)]
+#guard (scan "a:\n[b]: c").toOption.isSome && !(scan "a:\n[b]").toOption.isSome &&
+  (openRows "a:\n- b\n[c]: d").isEmpty && openRows "a: [b]" == [(false, false, false)]
 -- still stopping: the run of two with no scalar (`&a !t :`)
 #guard P737.parses "&a !t :" && stopsAll "&a !t :" == ["content: the key's side"]
 -- item 775: the two opens walk through; the scanner refuses them at the end of input
