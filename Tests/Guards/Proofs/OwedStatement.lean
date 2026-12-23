@@ -1,6 +1,7 @@
 module
 public import Tests.Guards.Proofs.PositionalStepFacts
 public import L4YAML.Proofs.Serialization.TraceOf.Document
+public import L4YAML.Proofs.Scanner.FlowReplay
 
 /-!
 # The forward `scans` relation `Owed`, STATED (item 868)
@@ -11,6 +12,7 @@ the trace grammar's own relations.  Every index is the input, a projection of th
 surface position bound by the existential; there is no index over the scan's history.
 
 * `IndentReplay`, `FlowReplay`: the two stacks are a replay of the token array.  Decidable.
+  `FlowReplay` is the library's (`L4YAML/Proofs/Scanner/FlowReplay.lean`, proved along `ScanPrefix`).
 * `Cursor`: from the cursor, the park's production (`Head`), then the open levels' tails innermost
   first (`Tails`), then the rest of the stream (`Rest`), read the input to its end.  Not decidable;
   `scansweep --owed-prop` decides a Bool twin written against the same projections.
@@ -18,7 +20,7 @@ surface position bound by the existential; there is no index over the scan's his
 
 * `OwedSeed`, `OwedStep`, `OwedStop`: what a proof would show of `Owed` along `ScanPrefix`.
 
-Nothing is proved here.
+Nothing is proved here but the `flow` field (`owed_flow`, the library's fold).
 -/
 
 @[expose] public section
@@ -29,28 +31,16 @@ open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 open L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf ScanPrefix scanSeed SideContentRest)
 open L4YAML.Proofs.IndentStackCover (FrameLevel)
+open L4YAML.Proofs.FlowReplay (flowReplay FlowReplay)
 open L4YAML.Tests.Guards.PositionalStepFacts (PT replay cursorOf IndentKinds IndentCols)
 
 /-! ## The two stacks as replays of the token array -/
-
-/-- The flow stack a token array leaves open, outermost first (`true` a sequence). -/
-def flowReplay (ts : Array PT) : List Bool :=
-  ts.foldl (fun st t => match t.val with
-    | .flowSequenceStart => st ++ [true]
-    | .flowMappingStart => st ++ [false]
-    | .flowSequenceEnd | .flowMappingEnd => st.dropLast
-    | _ => st) []
 
 /-- The indentation stack is the sentinel and the block starts not yet ended (items 855, 860: stated
 there as `IndentKinds` and `IndentCols`, not proved). -/
 def IndentReplay (s : ScannerState) : Prop := IndentKinds s ∧ IndentCols s
 
-/-- The flow stack is the flow opens not yet closed, and the flow level is its size. -/
-def FlowReplay (s : ScannerState) : Prop :=
-  s.flowStack.toList = flowReplay s.tokens ∧ s.flowLevel = s.flowStack.size
-
 instance (s : ScannerState) : Decidable (IndentReplay s) := by unfold IndentReplay; infer_instance
-instance (s : ScannerState) : Decidable (FlowReplay s) := by unfold FlowReplay; infer_instance
 
 /-! ## Projections of the state -/
 
@@ -374,6 +364,10 @@ structure Owed (i : String) (s : ScannerState) : Prop where
   flow : FlowReplay s
   here : Cursor i s
   start : Pending s → ∃ s₀, rewind i s = some s₀ ∧ Cursor i s₀
+
+/-- The `flow` field at every state of a scan, of any input. -/
+lemma owed_flow {i : String} {s : ScannerState} (h : ScanPrefix i s) : FlowReplay s :=
+  L4YAML.Proofs.FlowReplay.flowReplay_of_prefix h
 
 /-- The seed of a string of the language is in `Owed`. -/
 def OwedSeed : Prop := ∀ i, (∃ ev, TraceOf i ev) → Owed i (scanSeed i)

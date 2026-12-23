@@ -583,7 +583,7 @@ def startB (i : String) (s : ScannerState) : Bool :=
 
 /-- the twin of `OwedStatement.Owed` -/
 def owedB (i : String) (s : ScannerState) : Bool :=
-  decide (L4YAML.Tests.Guards.OwedStatement.IndentReplay s) && decide (L4YAML.Tests.Guards.OwedStatement.FlowReplay s) && cursorB i s && startB i s
+  decide (L4YAML.Tests.Guards.OwedStatement.IndentReplay s) && decide (L4YAML.Proofs.FlowReplay.FlowReplay s) && cursorB i s && startB i s
 
 /-- the fields the two rebuilds of the pending node's start differ on -/
 def rewindDiff (i : String) (s : ScannerState) : List String :=
@@ -763,7 +763,7 @@ public def main (args : List String) : IO UInt32 := do
       let i := unescape a
       IO.println (showAt i)
       for s in walk i do
-        IO.println s!"  offset {s.offset} indents={O (decide (L4YAML.Tests.Guards.OwedStatement.IndentReplay s))} flow={O (decide (L4YAML.Tests.Guards.OwedStatement.FlowReplay s))} cursor={O (P868B.cursorB i s)} pending={O (decide (L4YAML.Tests.Guards.OwedStatement.Pending s))} start={O (P868B.startB i s)} start847={O (owedStart i s)}"
+        IO.println s!"  offset {s.offset} indents={O (decide (L4YAML.Tests.Guards.OwedStatement.IndentReplay s))} flow={O (decide (L4YAML.Proofs.FlowReplay.FlowReplay s))} cursor={O (P868B.cursorB i s)} pending={O (decide (L4YAML.Tests.Guards.OwedStatement.Pending s))} start={O (P868B.startB i s)} start847={O (owedStart i s)}"
     return 0
   | "--owed-prop" :: n :: alpha :: rest =>
     -- item 868: the twin of `OwedStatement.Owed` (`P868B.owedB`) on every state of every scan's walk
@@ -793,13 +793,13 @@ public def main (args : List String) : IO UInt32 := do
           states := states + 1
           if mem then mStates := mStates + 1
           if !decide (L4YAML.Tests.Guards.OwedStatement.IndentReplay s) then hits := 0 :: hits
-          if !decide (L4YAML.Tests.Guards.OwedStatement.FlowReplay s) then hits := 1 :: hits
+          if !decide (L4YAML.Proofs.FlowReplay.FlowReplay s) then hits := 1 :: hits
           if P868B.cursorB i s != owedCursor i s then hits := 2 :: hits
           if P868B.startB i s != owedStart i s then hits := 3 :: hits
           if !(P868B.rewindDiff i s).isEmpty then hits := 4 :: hits
           match L4YAML.Tests.Guards.OwedStatement.rewind i s with
           | some s₀ =>
-            if s₀.flowStack.toList != L4YAML.Tests.Guards.OwedStatement.flowReplay s₀.tokens then hits := 5 :: hits
+            if s₀.flowStack.toList != L4YAML.Proofs.FlowReplay.flowReplay s₀.tokens then hits := 5 :: hits
             if L4YAML.Tests.Guards.PositionalStepFacts.cursorOf i s₀.offset != (s₀.line, s₀.col) then hits := 6 :: hits
           | none => pure ()
           if mem && !os[idx]! then hits := 7 :: hits

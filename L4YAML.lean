@@ -111,6 +111,7 @@ public import L4YAML.Proofs.Scanner.ExplicitKeyCoupling
 public import L4YAML.Proofs.Scanner.ScannerSimpleKey
 public import L4YAML.Proofs.Scanner.ScannerWhitespace
 public import L4YAML.Proofs.Scanner.ScanStrictCoupling
+public import L4YAML.Proofs.Scanner.FlowReplay
 public import L4YAML.Proofs.Schema.SchemaComposition
 public import L4YAML.Proofs.Schema.FlowIndicator
 public import L4YAML.Proofs.Schema.SchemaDump

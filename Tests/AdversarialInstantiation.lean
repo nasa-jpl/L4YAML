@@ -53860,6 +53860,7 @@ end P855
 /-! ## P868: the decidable fields of `Owed` (item 868); the cursor field's twin runs in `scansweep --owed-prop` -/
 namespace P868
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.OwedStatement
+open L4YAML.Proofs.FlowReplay (FlowReplay)
 open P855 (sc pt)
 def fl (s : ScannerState) (st : List Bool) (n : Nat) : ScannerState := { s with flowStack := st.toArray, flowLevel := n }
 /-- the flow replay is refutable (wrong kind, wrong depth, a level off the stack) and holds on good states -/
@@ -53910,6 +53911,73 @@ def g3 : Bool := (own ++ P855.mine).all fun i => ((states i).take 3).all fun s =
 def g4 : Bool := [tally P855.mine, tally P855.more, tally P855.verbatim, tally (P842.named.map (·.1))].all clean
 def g5 : Bool := (List.range 4).all fun n => clean (tally (P842.cat n)) && clean (tally (P855.cat2 n))
 end P868
+
+/-! ## P877: the flow replay's step, by dispatch arm (item 877) -/
+namespace P877
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Proofs.FlowReplay
+open L4YAML.Proofs.DirectiveRuns (vals)
+/-- `KeyF`, decided: the two slots exist and hold no flow bracket -/
+def keyF (s : ScannerState) (k : Nat) : Bool :=
+  decide (k + 1 < (vals s).length) && (((vals s).drop k).take 2).all fun t => !isBracket t
+/-- `FlowInv`, decided -/
+def inv (s : ScannerState) : Bool :=
+  decide (FlowReplay s) && (!s.simpleKey.possible || keyF s s.simpleKey.tokenIndex) &&
+  s.simpleKeyStack.toList.all (fun k => !k.possible || keyF s k.tokenIndex) &&
+  s.simpleKeyStack.size == s.flowStack.size
+/-- the four arms that move the stack, each alone, closed, mismatched and nested 0 to 3, and a key in each -/
+def own : List String := ["", "a", "[", "{", "]", "}", "[}", "{]", "[]", "{}", "[]]", "{}}", "[[", "[{", "{[", "{{",
+  "[[[", "[{[", "{[{", "[a]", "{a: b}", "[a: b]", "[[a]]", "[[[a]]]", "{a: {b: {c: d}}}", "[a, [b, {c: d}], e]: f",
+  "[a]: b", "{a: b}: c", "[\n]", "{\n}", "- [a\n]", "a: [b, {c: [d]}]\ne: {f: g}", "[?\na: b]", "{?\na: b}",
+  "[\"a\": b, 'c': d]", "[&x a: !t b, *x : c]", "[a,\n b]: c"]
+/-- (steps, opens, closes, steps whose pre-state is off the invariant, steps that lose it) -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut op := 0; let mut cl := 0; let mut pre := 0; let mut bad := 0
+  for i in rows do
+    for (s, s') in (P855.steps i).1 do
+      n := n + 1
+      if s'.flowStack.size > s.flowStack.size then op := op + 1
+      if s'.flowStack.size < s.flowStack.size then cl := cl + 1
+      if !inv s then pre := pre + 1 else if !inv s' then bad := bad + 1
+  return (n, op, cl, pre, bad)
+def clean (t : Nat × Nat × Nat × Nat × Nat) : Bool := t.2.2.2.1 == 0 && t.2.2.2.2 == 0
+/-- the last bracket a walk emitted, and the stack it left -/
+def last (i : String) : List Bool := ((P855.steps i).2).flowStack.toList
+/-- each arm fires and leaves the replayed stack: push `true`, push `false`, pop, pop; depths 0 to 3 -/
+def g1 : Bool :=
+  last "" == [] && last "[" == [true] && last "{" == [false] && last "[]" == [] && last "{}" == [] &&
+  last "[[" == [true, true] && last "[{" == [true, false] && last "{[" == [false, true] &&
+  last "[[[" == [true, true, true] && last "[{[" == [true, false, true] && last "[{[a]" == [true, false] &&
+  decide (FlowReplay (P855.steps "[[[a]]]").2) && decide (FlowReplay (P855.steps "{a: {b: {c: d}}}").2)
+/-- the arms off the scan: a close at level 0 and a mismatched close keep the replay (both saturate) -/
+def g2 : Bool :=
+  let z := P855.seed ""
+  let o := scanFlowSequenceStart z
+  decide (FlowReplay (scanFlowSequenceEnd z)) && decide (FlowReplay (scanFlowMappingEnd z)) &&
+  (scanFlowSequenceEnd z).flowStack.size == 0 && (scanFlowSequenceEnd z).flowLevel == 0 &&
+  decide (FlowReplay (scanFlowMappingEnd o)) && (scanFlowMappingEnd o).flowStack.size == 0 &&
+  decide (FlowReplay (scanFlowSequenceEnd (scanFlowMappingStart z))) &&
+  decide (FlowReplay (scanFlowMappingStart o)) && decide (FlowReplay (scanFlowSequenceStart o))
+/-- the state before the `:` of `[a: b]`, its saved key moved so that its second slot is the `[` -/
+def onBracket : Option ScannerState :=
+  ((P855.steps "[a: b]").1.map (·.1)).find? (fun s => s.simpleKey.possible && s.peek? == some ':') |>.map
+    fun s => { s with simpleKey := { s.simpleKey with tokenIndex := 2 } }
+/-- the bare step is false off the scan: that state is on the replay, steps, and is off it afterwards; it is
+not a scan state (`inv` refuses it), and the unmoved state steps onto the replay -/
+def g3 : Bool :=
+  match onBracket with
+  | some s =>
+    decide (FlowReplay s) && !inv s &&
+    (match scanNextToken s with
+     | .ok (some s') => !decide (FlowReplay s') && s'.flowStack.toList == [true] && flowReplay s'.tokens == []
+     | _ => false)
+  | none => false
+/-- fuel 0, 1, 2: the seed and the first two states -/
+def g4 : Bool := own.all fun i => inv (P855.seed i) && ((P855.steps i).1.take 2).all fun p => inv p.1 && inv p.2
+def g5 := tally own
+def g6 : Bool := [tally P868.own, tally P855.mine, tally P855.more, tally P855.verbatim,
+  tally (P842.named.map (·.1))].all clean
+def g7 : Bool := (List.range 4).all fun n => clean (tally (P842.cat n)) && clean (tally (P855.cat2 n))
+end P877
 
 /-! ## P859: the dispatch contract's "appended tokens on the preprocessed line" (item 859) -/
 namespace P859
@@ -54799,6 +54867,13 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P868 G3 fuel 0, 1, 2: the seed and the first two states of the own inputs and item 855's" P868.g3
   check state "P868 G4 item 855's inputs and item 842's: the same as G2" P868.g4
   check state "P868 G5 every concatenation of ≤ 3 words of the two alphabets: the same" P868.g5
+  check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
+  check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
+  check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3
+  check state "P877 G4 fuel 0, 1, 2: the seed and the first two steps of the 37 own inputs" (P877.g4 && P877.own.length == 37)
+  check state "P877 G5 the own inputs: 158 steps, 53 opens, 29 closes, no pre-state off `FlowInv`, no step that loses it" (P877.g5 == (158, 53, 29, 0, 0))
+  check state "P877 G6 item 868's inputs, item 855's and item 842's: no step loses `FlowInv`" P877.g6
+  check state "P877 G7 every concatenation of ≤ 3 words of the two alphabets: the same" P877.g7
   check state "P859 G1 30 inputs with scalars over several lines (plain, quoted, `|`/`>`, CRLF): 63 tokens appended behind preprocessing, none off the preprocessed line, 30 steps move the line" P859.g1
   check state "P859 G2 item 855's inputs, the probes and the corpus: no appended token off the preprocessed line" P859.g2
   check state "P859 G3 every concatenation of ≤ 4 of 12 words with the multi-line scalar openers: the same" P859.g3
