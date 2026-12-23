@@ -66187,3 +66187,21 @@ So nothing here is shared with `shape` or `scans` through `StepFacts` or the rep
 **Gates.**  `lake build` exit 0, 2756 jobs, on the base through item 866; 111 lines of the log open with `warning` (a grep count, 111 before).  No pin moved (`census-dashboard -- --diff`: directed 0, population 0); the instrument is `#guard`s in `Tests/AdversarialInstantiation.lean` and adds no declaration to the library.  `run-all-tests` exit 0 with `adversarialinstantiation` 65756 / 65756; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (13 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.  All of these were run again on the tree with the prefix readings.
 
 **NEXT —** price the one shape before any side is paid: the line of a `:` that closes a `?` of an earlier line (`?⏎: a: b`), tests and DOCS only.  Say whether the six stops there have one cause or six, what the fold lacks on that line (a producer or a frame), and for each side the part off that `:` and the part behind it with a price each.  Read the prefix families not read here (a flow collection, a `?` under a `?`, `- ? `) and state the depth reached as a limit.  Only then the sides, each split at that `:` if it is paid off it first: `closeKeyRest`, `aheadRest`, `key`; then the producers for `colonRest` (`?⏎ :`; `?⏎: :`), `indicatorRest` (`: !⏎-`; `?⏎: -`) and `contentRest` (`: !⏎!`).
+
+### Item 868 (2026-12-22)
+
+**DRAFT — predictions only; the readings follow.**
+
+**Predictions (written before `scansweep --owed-prop` ran).**
+
+- P1: `IndentReplay` fails at 0 states of any walk, refused scans included.
+- P2: `FlowReplay` fails at 0 states of any walk.
+- P3: the cursor twin on the statement's own projections (`P868B.cursorB`) differs from item 847's `owedCursor` at 0 states.
+- P4: the start twin (`P868B.startB`) differs from item 847's `owedStart` at 0 states.
+- P5: the statement's `rewind` and item 847's give the same tokens, cursor, indents and flow stack at every state, on ASCII alphabets.
+- P6: the rebuilt state's flow stack is the replay of its own tokens at every state.
+- P7: 0 member states off `Owed`.
+- P8: 0 steps from a state in `Owed` to a state off it, at members.
+- P9: more than 0 such steps at non-members: `Owed` alone is not kept by a step, the step's statement needs the membership premise.
+- P10: among refused non-members, `Owed` holds at the refused state only for constructor 41 (undefined alias).
+- P11: `Owed` holds at every state of `[?⏎a: b]`, `{?⏎a: b}` and `?⏎: a: b`, the start instance included.
