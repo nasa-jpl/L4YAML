@@ -53872,6 +53872,7 @@ end P855
 /-! ## P868: the decidable fields of `Owed` (item 868); the cursor field's twin runs in `scansweep --owed-prop` -/
 namespace P868
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.OwedStatement
+open L4YAML.Proofs.FlowReplay (FlowReplay)
 open P855 (sc pt)
 def fl (s : ScannerState) (st : List Bool) (n : Nat) : ScannerState := { s with flowStack := st.toArray, flowLevel := n }
 /-- the flow replay is refutable (wrong kind, wrong depth, a level off the stack) and holds on good states -/
@@ -53922,6 +53923,73 @@ def g3 : Bool := (own ++ P855.mine).all fun i => ((states i).take 3).all fun s =
 def g4 : Bool := [tally P855.mine, tally P855.more, tally P855.verbatim, tally (P842.named.map (·.1))].all clean
 def g5 : Bool := (List.range 4).all fun n => clean (tally (P842.cat n)) && clean (tally (P855.cat2 n))
 end P868
+
+/-! ## P877: the flow replay's step, by dispatch arm (item 877) -/
+namespace P877
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Proofs.FlowReplay
+open L4YAML.Proofs.DirectiveRuns (vals)
+/-- `KeyF`, decided: the two slots exist and hold no flow bracket -/
+def keyF (s : ScannerState) (k : Nat) : Bool :=
+  decide (k + 1 < (vals s).length) && (((vals s).drop k).take 2).all fun t => !isBracket t
+/-- `FlowInv`, decided -/
+def inv (s : ScannerState) : Bool :=
+  decide (FlowReplay s) && (!s.simpleKey.possible || keyF s s.simpleKey.tokenIndex) &&
+  s.simpleKeyStack.toList.all (fun k => !k.possible || keyF s k.tokenIndex) &&
+  s.simpleKeyStack.size == s.flowStack.size
+/-- the four arms that move the stack, each alone, closed, mismatched and nested 0 to 3, and a key in each -/
+def own : List String := ["", "a", "[", "{", "]", "}", "[}", "{]", "[]", "{}", "[]]", "{}}", "[[", "[{", "{[", "{{",
+  "[[[", "[{[", "{[{", "[a]", "{a: b}", "[a: b]", "[[a]]", "[[[a]]]", "{a: {b: {c: d}}}", "[a, [b, {c: d}], e]: f",
+  "[a]: b", "{a: b}: c", "[\n]", "{\n}", "- [a\n]", "a: [b, {c: [d]}]\ne: {f: g}", "[?\na: b]", "{?\na: b}",
+  "[\"a\": b, 'c': d]", "[&x a: !t b, *x : c]", "[a,\n b]: c"]
+/-- (steps, opens, closes, steps whose pre-state is off the invariant, steps that lose it) -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut op := 0; let mut cl := 0; let mut pre := 0; let mut bad := 0
+  for i in rows do
+    for (s, s') in (P855.steps i).1 do
+      n := n + 1
+      if s'.flowStack.size > s.flowStack.size then op := op + 1
+      if s'.flowStack.size < s.flowStack.size then cl := cl + 1
+      if !inv s then pre := pre + 1 else if !inv s' then bad := bad + 1
+  return (n, op, cl, pre, bad)
+def clean (t : Nat × Nat × Nat × Nat × Nat) : Bool := t.2.2.2.1 == 0 && t.2.2.2.2 == 0
+/-- the last bracket a walk emitted, and the stack it left -/
+def last (i : String) : List Bool := ((P855.steps i).2).flowStack.toList
+/-- each arm fires and leaves the replayed stack: push `true`, push `false`, pop, pop; depths 0 to 3 -/
+def g1 : Bool :=
+  last "" == [] && last "[" == [true] && last "{" == [false] && last "[]" == [] && last "{}" == [] &&
+  last "[[" == [true, true] && last "[{" == [true, false] && last "{[" == [false, true] &&
+  last "[[[" == [true, true, true] && last "[{[" == [true, false, true] && last "[{[a]" == [true, false] &&
+  decide (FlowReplay (P855.steps "[[[a]]]").2) && decide (FlowReplay (P855.steps "{a: {b: {c: d}}}").2)
+/-- the arms off the scan: a close at level 0 and a mismatched close keep the replay (both saturate) -/
+def g2 : Bool :=
+  let z := P855.seed ""
+  let o := scanFlowSequenceStart z
+  decide (FlowReplay (scanFlowSequenceEnd z)) && decide (FlowReplay (scanFlowMappingEnd z)) &&
+  (scanFlowSequenceEnd z).flowStack.size == 0 && (scanFlowSequenceEnd z).flowLevel == 0 &&
+  decide (FlowReplay (scanFlowMappingEnd o)) && (scanFlowMappingEnd o).flowStack.size == 0 &&
+  decide (FlowReplay (scanFlowSequenceEnd (scanFlowMappingStart z))) &&
+  decide (FlowReplay (scanFlowMappingStart o)) && decide (FlowReplay (scanFlowSequenceStart o))
+/-- the state before the `:` of `[a: b]`, its saved key moved so that its second slot is the `[` -/
+def onBracket : Option ScannerState :=
+  ((P855.steps "[a: b]").1.map (·.1)).find? (fun s => s.simpleKey.possible && s.peek? == some ':') |>.map
+    fun s => { s with simpleKey := { s.simpleKey with tokenIndex := 2 } }
+/-- the bare step is false off the scan: that state is on the replay, steps, and is off it afterwards; it is
+not a scan state (`inv` refuses it), and the unmoved state steps onto the replay -/
+def g3 : Bool :=
+  match onBracket with
+  | some s =>
+    decide (FlowReplay s) && !inv s &&
+    (match scanNextToken s with
+     | .ok (some s') => !decide (FlowReplay s') && s'.flowStack.toList == [true] && flowReplay s'.tokens == []
+     | _ => false)
+  | none => false
+/-- fuel 0, 1, 2: the seed and the first two states -/
+def g4 : Bool := own.all fun i => inv (P855.seed i) && ((P855.steps i).1.take 2).all fun p => inv p.1 && inv p.2
+def g5 := tally own
+def g6 : Bool := [tally P868.own, tally P855.mine, tally P855.more, tally P855.verbatim,
+  tally (P842.named.map (·.1))].all clean
+def g7 : Bool := (List.range 4).all fun n => clean (tally (P842.cat n)) && clean (tally (P855.cat2 n))
+end P877
 
 /-! ## P859: the dispatch contract's "appended tokens on the preprocessed line" (item 859) -/
 namespace P859
@@ -54474,6 +54542,187 @@ def g7 : Bool :=
 other, the ones refused at S0, S1 and S2 (lines and columns) included -/
 def g8 : Bool := P862.built.all fun (l, r) => offB ((P862.mk l).map (·.val)) == (r == some 3)
 end P856
+
+/-! ## P876 — item 876: `[?⏎a: b]` and `{?⏎a: b}` decided in the Lean grammar; the discrepancy PRICED
+
+Item 856 found the two inputs by the trace mirror (a search).  Here each is derived by the annotated grammar's
+constructors (`TFlowSeqEntry.explicitPairValue`, `TFlowMapEntry.explicitValue`), every trace of each is well
+formed.  On the tree before item 871 `parseYaml` refused each, so the biconditional `parse_iff_grammar` asks was
+false at both; with item 871 on the tree both are accepted and the guards state the acceptance.  The guards
+record the tokens, the parser callee that stops, item 856's nine inputs with their one-line and block twins, and
+the neighbours.  No scanner, parser or grammar edit. -/
+namespace P876
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse L4YAML.Proofs.TokenGrammar L4YAML.Proofs.Serialization.TokenEvents
+
+/-- `[70]` over one line feed at indentation 0: `s-l-comments` then an empty `s-flow-line-prefix(0)` -/
+lemma brk (rest : List Char) (col : Nat) : SSeparate 0 .flowIn ⟨'\n' :: rest, col⟩ ⟨rest, 0⟩ :=
+  SSeparateLines.commented 0 _ ⟨rest, 0⟩ _ (.withComment _ _ _ (.noSep _ _ (.break _ _ (SBBreak.lf _ col))) (.nil _))
+    (.mk 0 _ _ _ (.zero _) (.none _))
+lemma sp (rest : List Char) (col : Nat) : SSeparate 0 .flowIn ⟨' ' :: rest, col⟩ ⟨rest, col + 1⟩ :=
+  SSeparateLines.inline 0 _ _ (.whites _ _ (GPlus.mk _ _ _ (SSWhite.space _ col) (.nil _)))
+lemma plain_b (rest : List Char) (col : Nat) : TFlowNode 0 .flowIn ⟨'b' :: rest, col⟩ ⟨rest, col + 1⟩ [] :=
+  .content _ _ _ _ _ (.plain _ _ _ _ (.mk 0 .flowIn _ _ _ (.mk .flowIn _ _ _
+    (.nonIndicator .flowIn 'b' rest col (by unfold isNsPlainSafe isNsChar; decide) (by decide)) (.nil _)) (.nil _)))
+lemma plain_a (rest : List Char) (col : Nat) : TFlowNode 0 .flowIn ⟨'a' :: rest, col⟩ ⟨rest, col + 1⟩ [] :=
+  .content _ _ _ _ _ (.plain _ _ _ _ (P159.G.plain_a rest col))
+
+abbrev S : List Char := ['[', '?', '\n', 'a', ':', ' ', 'b', ']']
+abbrev M : List Char := ['{', '?', '\n', 'a', ':', ' ', 'b', '}']
+
+/-- `[?⏎a: b]` by `[137]`, `[138]`, `[139]`, `[150]` (the `?` alternative), `[143]`: the key `a` behind the break. -/
+lemma seqNode : TFlowNode 0 .flowOut ⟨S, 0⟩ ⟨[], 5⟩ [] := by
+  have h := TFlowSeqEntry.explicitPairValue 0 .flowIn ⟨S.drop 1, 1⟩ ⟨S.drop 2, 2⟩ ⟨S.drop 3, 0⟩ ⟨S.drop 4, 1⟩
+    ⟨S.drop 4, 1⟩ ⟨S.drop 5, 2⟩ ⟨S.drop 6, 3⟩ ⟨S.drop 7, 4⟩ [] [] (.mk _ _) (brk _ _) (plain_a _ _) (.none _) (.mk _ _)
+    (sp _ _) (plain_b _ _)
+  exact .content _ _ _ _ _ (.flowSeq _ _ _ _ _ (.nonempty 0 .flowOut _ ⟨S.drop 1, 1⟩ ⟨S.drop 1, 1⟩ ⟨S.drop 7, 4⟩ _ []
+    (.mk _ _) (.none _) (.single 0 .flowIn _ _ _ [] (by simpa using h) (.none _)) (.mk _ _)))
+
+/-- `{?⏎a: b}` by `[140]`, `[141]`, `[142]` (the `?` alternative), `[143]`. -/
+lemma mapNode : TFlowNode 0 .flowOut ⟨M, 0⟩ ⟨[], 5⟩ [] := by
+  have h := TFlowMapEntry.explicitValue 0 .flowIn ⟨M.drop 1, 1⟩ ⟨M.drop 2, 2⟩ ⟨M.drop 3, 0⟩ ⟨M.drop 4, 1⟩
+    ⟨M.drop 4, 1⟩ ⟨M.drop 5, 2⟩ ⟨M.drop 6, 3⟩ ⟨M.drop 7, 4⟩ [] [] (.mk _ _) (brk _ _) (plain_a _ _) (.none _) (.mk _ _)
+    (sp _ _) (plain_b _ _)
+  exact .content _ _ _ _ _ (.flowMap _ _ _ _ _ (.nonempty 0 .flowOut _ ⟨M.drop 1, 1⟩ ⟨M.drop 1, 1⟩ ⟨M.drop 7, 4⟩ _ []
+    (.mk _ _) (.none _) (.single 0 .flowIn _ _ _ [] (by simpa using h) (.none _)) (.mk _ _)))
+
+/-- Membership, in the Lean grammar: a derivation, and every trace well formed. -/
+lemma member_seq : ExactSurfaceLanguage "[?\na: b]" ∧ TraceWellFormed "[?\na: b]" :=
+  ⟨⟨_, 5, P159.G.stream_of_flow seqNode⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+lemma member_map : ExactSurfaceLanguage "{?\na: b}" ∧ TraceWellFormed "{?\na: b}" :=
+  ⟨⟨_, 5, P159.G.stream_of_flow mapNode⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+
+/-- the filtered tokens of an input, by letter -/
+def toks (i : String) : String := match scanFiltered i with
+  | .error e => s!"e{e.ctorIdx}"
+  | .ok pts => " ".intercalate (pts.toList.map fun p => match p.val with
+    | .streamStart => "S" | .streamEnd => "E" | .flowSequenceStart => "[" | .flowSequenceEnd => "]"
+    | .flowMappingStart => "{" | .flowMappingEnd => "}" | .key => "KEY" | .value => "VAL" | .flowEntry => ","
+    | .scalar c _ => c | .blockMappingStart => "BMS" | .blockSequenceStart => "BSS" | .blockEntry => "-"
+    | .blockEnd => "BE" | _ => "?")
+/-- `parseYaml`'s answer: `ok` or the error's constructor index and text -/
+def ans (i : String) : String := match parseYaml i with | .ok _ => "ok" | .error e => s!"e{e.ctorIdx}"
+/-- the parse state behind the opening bracket of a one-collection input -/
+def at2 (i : String) : ParseState := match scanFiltered i with
+  | .ok pts => { tokens := pts, pos := 2 } | .error _ => { tokens := #[] }
+/-- where a call stops: the position and the token in front -/
+def stop {α : Type} (r : Except ScanError (α × ParseState)) : String := match r with
+  | .ok (_, ps) => s!"ok@{ps.pos}>" ++ (match ps.peek? with | some .key => "KEY" | some (.scalar c _) => c | some .value => "VAL" | some .flowSequenceEnd => "]" | some .flowMappingEnd => "}" | some _ => "other" | none => "none")
+  | .error e => s!"e{e.ctorIdx}"
+
+/-- G1: the tokens.  With item 871 on the tree a flow `?` and a line break scan to one `.key`, as on one line
+(before it the key was saved as an implicit key and a second `.key` was emitted). -/
+def g1 : Bool := ["[?\na: b]", "{?\na: b}", "[? a: b]", "{? a: b}", "[?\na]", "[? a\n: b]"].map toks ==
+  ["S [ KEY a VAL b ] E", "S { KEY a VAL b } E", "S [ KEY a VAL b ] E", "S { KEY a VAL b } E",
+   "S [ KEY a ] E", "S [ KEY a VAL b ] E"]
+#guard g1
+/-- G2: the callees, with item 871 on the tree.  In a sequence `parseSinglePairMapping` and the loop return in
+front of `]` and `parseFlowSequence` returns behind it; in a mapping the loop returns in front of `}` and
+`parseFlowMapping` behind it; `parseYaml` accepts both.  Before item 871 the calls stopped in front of the second
+`.key` (sequence) or of `a` (mapping) and the flow close raised `expectedToken` (27). -/
+def g2 : Bool :=
+  stop (parseSinglePairMapping (at2 "[?\na: b]") 20) == "ok@6>]" &&
+  stop (parseNode { at2 "[?\na: b]" with pos := 3 } 20) == "ok@4>VAL" &&
+  stop (parseFlowSequenceLoop (at2 "[?\na: b]") 20 #[]) == "ok@6>]" &&
+  stop (parseFlowSequence { at2 "[?\na: b]" with pos := 1 } 20) == "ok@7>other" &&
+  stop (parseExplicitKey { at2 "{?\na: b}" with pos := 3 } 20) == "ok@4>VAL" &&
+  stop (parseFlowMappingValue { at2 "{?\na: b}" with pos := 3 } 20 #[] "") == "ok@3>a" &&
+  stop (parseFlowMappingLoop (at2 "{?\na: b}") 20 #[]) == "ok@6>}" &&
+  stop (parseFlowMapping { at2 "{?\na: b}" with pos := 1 } 20) == "ok@7>other" &&
+  ans "[?\na: b]" == "ok" && ans "{?\na: b}" == "ok"
+#guard g2
+/-- G3: fuel 0, 1, 2 at the two callees: `nestingDepthExceeded` (28) or the loop's fuel-0 return below 2, the stop of G2 at 2 -/
+def g3 : Bool := [0, 1, 2].map (fun f => stop (parseSinglePairMapping (at2 "[?\na: b]") f)) == ["e28", "e28", "ok@6>]"] &&
+  [0, 1, 2].map (fun f => stop (parseFlowMappingLoop (at2 "{?\na: b}") f #[])) == ["ok@2>KEY", "e28", "ok@6>}"]
+#guard g3
+/-- item 856's nine, each without its line break (the comment row keeps its text without the comment) -/
+def oneLine : List String := ["[? a: ]", "[? a: b]", "[? \"a\": b]", "[? [x]: b]", "[?  a: b]", "[x, ? a: b]",
+  "{? a: }", "{? a: b}", "{? a: b, c}"]
+/-- the nine in block style: the brackets dropped, entries on their own lines -/
+def blockTwin : List String := ["? \na: ", "?\na: b", "?\n\"a\": b", "?\n[x]: b", "? #c\n a: b", "- x\n- ?\n  a: b",
+  "? \n a: ", "?\n a: b", "?\n a: b\n c: "]
+/-- G4: with item 871 on the tree the nine are accepted, as their one-line twins are, and to the same tokens
+(before it: refused with 27, with one `.key` more) -/
+def g4 : Bool := P856.qRefused.map ans == List.replicate 9 "ok" && oneLine.map ans == List.replicate 9 "ok" &&
+  (P856.qRefused.zip oneLine).all fun (a, b) => toks a == toks b
+#guard g4
+/-- G5: the block twins -/
+def g5 : Bool := blockTwin.map ans == List.replicate 9 "ok"
+#guard g5
+/-- G6: the parser on the array a scanner repair would emit (the one-line array), and on the block array with two
+`.key`: both accepted.  The parser's flow sites refuse `.key .key`; its block site takes it. -/
+def g6 : Bool := toks "?\na: b" == "S BMS KEY KEY a VAL b BE E" && ans "?\na: b" == "ok"
+#guard g6
+/-- G7: neighbours.  A break elsewhere in the entry, a second entry, nesting 0 to 2 -/
+def near : List String := ["[?\na]", "[? a\n: b]", "[? a:\n b]", "[?\n\na: b]", "[?\r\na: b]", "[ ?\na: b]", "[[?\na: b]]", "{k: [?\na: b]}",
+  "[{?\na: b}]", "- [?\n  a: b]", "k: {?\n  a: b}", "[?\n a: b]", "{?\n? a: b}", "[? a: b, c: d]", "[?\n]", "{?\n}", "[?\n: b]", "[?\n, a]"]
+/-- G7: with item 871 on the tree the break behind the flow `?` is accepted at any depth and inside a block
+(nine rows that were refused with 27 before it); `{?⏎? a: b}` is a scan error (1), as before -/
+def g7 : Bool := near.map ans == List.replicate 12 "ok" ++ ["e1", "ok", "ok", "ok", "ok", "ok"]
+#guard g7
+/-- G8: the `:` on a later line.  With item 871 on the tree a flow `?`, a break, a key node and a `:` anywhere
+are accepted for a plain or collection key (nine); the two with an adjacent `:` behind a quoted key are the
+scanner's `invalidFlowEntry` (34) of G9, not the line-break refusal -/
+def far : List String := ["[?\n a\n: b]", "{?\na\n: b}", "[?\n\"a\"\n: b]", "[?\n[x]\n: b]", "{?\n a\n :}", "[?\n a\n :]",
+  "{?\n\"a\":b}", "[?\n\"a\":b]", "[?\n[a,\nb]: c]", "{?\n[a,\nb]: c}", "[?\n\"a\n b\": c]"]
+def g8 : Bool := far.map ans == List.replicate 6 "ok" ++ ["e34", "e34", "ok", "ok", "ok"]
+#guard g8
+/-- the filtered tokens of an input, as the array -/
+def tsOf (i : String) : Array (Positioned YamlToken) := match scanFiltered i with | .ok ts => ts | .error _ => #[]
+
+lemma scan_tsOf (i : String) (h : (match scanFiltered i with | .ok _ => true | .error _ => false) = true) :
+    scanFiltered i = .ok (tsOf i) := by
+  unfold tsOf; cases hq : scanFiltered i with
+  | ok ts => rfl
+  | error e => rw [hq] at h; exact absurd h (by simp)
+
+/-- The leaf's statement without the scan's trace is false at a member: its tokens pass the state check and are refused. -/
+lemma not_shape27_of (i : String) (hs : (match scanFiltered i with | .ok _ => true | .error _ => false) = true)
+    (h27 : (match parseStream (tsOf i) with | .error e => e.ctorIdx == 27 | .ok _ => false) = true)
+    (hst : checkFrom {} (tokenEvents (tsOf i)) = true)
+    (hm : ExactSurfaceLanguage i ∧ TraceWellFormed i) : ¬ P264.ShapeAt 27 := fun h => by
+  cases hq : parseStream (tsOf i) with
+  | ok d => rw [hq] at h27; exact absurd h27 (by simp)
+  | error e =>
+    rw [hq] at h27
+    obtain ⟨docs, hd⟩ := parseStream_accepts _ (h i _ e (scan_tsOf i hs) hq (by simpa using h27) hm.1 hm.2) ((checkFrom_correct _ _).1 hst)
+    rw [hd] at hq; cases hq
+
+abbrev SJ : List Char := ['[', '?', ' ', '[', ']', ':', 'a', ']']
+abbrev MJ : List Char := ['{', '?', ' ', '[', ']', ':', 'a', '}']
+lemma jsonKey (rest : List Char) (col : Nat) :
+    TCFlowJsonNode 0 .flowIn ⟨'[' :: ']' :: rest, col⟩ ⟨rest, col + 2⟩ [] :=
+  .content _ _ _ _ _ (.flowSeq _ _ _ _ _ (.empty 0 .flowIn _ ⟨']' :: rest, col + 1⟩ ⟨']' :: rest, col + 1⟩ _
+    (.mk _ _) (.none _) (.mk _ _)))
+
+/-- `[? []:a]` by `[150]` (the `?` alternative), `[143]`, `[144]`, `[148]`, `[149]`: the `:` adjacent to a JSON-like key. -/
+lemma seqJsonNode : TFlowNode 0 .flowOut ⟨SJ, 0⟩ ⟨[], 8⟩ [] := by
+  have h := TFlowSeqEntry.explicitPairJsonAdjacentValue 0 .flowIn ⟨SJ.drop 1, 1⟩ ⟨SJ.drop 2, 2⟩ ⟨SJ.drop 3, 3⟩ ⟨SJ.drop 5, 5⟩
+    ⟨SJ.drop 5, 5⟩ ⟨SJ.drop 6, 6⟩ ⟨SJ.drop 6, 6⟩ ⟨SJ.drop 7, 7⟩ [] [] (.mk _ _) (sp _ _) (jsonKey _ _) (.none _) (.mk _ _)
+    (.none _) (plain_a _ _)
+  exact .content _ _ _ _ _ (.flowSeq _ _ _ _ _ (.nonempty 0 .flowOut _ ⟨SJ.drop 1, 1⟩ ⟨SJ.drop 1, 1⟩ ⟨SJ.drop 7, 7⟩ _ []
+    (.mk _ _) (.none _) (.single 0 .flowIn _ _ _ [] (by simpa using h) (.none _)) (.mk _ _)))
+lemma mapJsonNode : TFlowNode 0 .flowOut ⟨MJ, 0⟩ ⟨[], 8⟩ [] := by
+  have h := TFlowMapEntry.explicitJsonKeyAdjacentValue 0 .flowIn ⟨MJ.drop 1, 1⟩ ⟨MJ.drop 2, 2⟩ ⟨MJ.drop 3, 3⟩ ⟨MJ.drop 5, 5⟩
+    ⟨MJ.drop 5, 5⟩ ⟨MJ.drop 6, 6⟩ ⟨MJ.drop 6, 6⟩ ⟨MJ.drop 7, 7⟩ [] [] (.mk _ _) (sp _ _) (jsonKey _ _) (.none _) (.mk _ _)
+    (.none _) (plain_a _ _)
+  exact .content _ _ _ _ _ (.flowMap _ _ _ _ _ (.nonempty 0 .flowOut _ ⟨MJ.drop 1, 1⟩ ⟨MJ.drop 1, 1⟩ ⟨MJ.drop 7, 7⟩ _ []
+    (.mk _ _) (.none _) (.single 0 .flowIn _ _ _ [] (by simpa using h) (.none _)) (.mk _ _)))
+lemma member_seqJson : ExactSurfaceLanguage "[? []:a]" ∧ TraceWellFormed "[? []:a]" :=
+  ⟨⟨_, 8, P159.G.stream_of_flow seqJsonNode⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+lemma member_mapJson : ExactSurfaceLanguage "{? []:a}" ∧ TraceWellFormed "{? []:a}" :=
+  ⟨⟨_, 8, P159.G.stream_of_flow mapJsonNode⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+lemma not_iffAt_seqJson : ¬ P265.IffAt "[? []:a]" := P265.not_iffAt _ (by native_decide) member_seqJson.1 member_seqJson.2
+lemma not_iffAt_mapJson : ¬ P265.IffAt "{? []:a}" := P265.not_iffAt _ (by native_decide) member_mapJson.1 member_mapJson.2
+/-- G9: the adjacent `:` behind an explicit JSON-like key in flow is the scanner's `invalidFlowEntry` (34), on one
+line or behind a break; without the `?`, or with a blank behind the `:`, accepted -/
+def side : List String := ["[? \"a\":b]", "[? []:a]", "{? \"a\":b}", "[? {}:a]", "{? []:a}", "[? 'a':b]", "[? \"a\" :b]",
+  "[\"a\":b]", "{\"a\":b}", "[[]:a]", "[? \"a\": b]", "[? \"a\":]", "[? \"a\":\nb]"]
+def g9 : Bool := side.map ans == List.replicate 7 "e34" ++ List.replicate 6 "ok"
+#guard g9
+end P876
 
 /-! ## P843 — item 843: the refused twin of `parseNode`'s checker lemma, the statement before its proof
 
@@ -55071,6 +55320,13 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P868 G3 fuel 0, 1, 2: the seed and the first two states of the own inputs and item 855's" P868.g3
   check state "P868 G4 item 855's inputs and item 842's: the same as G2" P868.g4
   check state "P868 G5 every concatenation of ≤ 3 words of the two alphabets: the same" P868.g5
+  check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
+  check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
+  check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3
+  check state "P877 G4 fuel 0, 1, 2: the seed and the first two steps of the 37 own inputs" (P877.g4 && P877.own.length == 37)
+  check state "P877 G5 the own inputs: 158 steps, 53 opens, 29 closes, no pre-state off `FlowInv`, no step that loses it" (P877.g5 == (158, 53, 29, 0, 0))
+  check state "P877 G6 item 868's inputs, item 855's and item 842's: no step loses `FlowInv`" P877.g6
+  check state "P877 G7 every concatenation of ≤ 3 words of the two alphabets: the same" P877.g7
   check state "P878 G1 hand-built states: each field of the carried invariant and each half of the preprocessed one refuted, each held on its neighbour" P878.g1
   check state "P878 G2 the own inputs: no state off the invariant, no preprocessed state off its two halves" (P878.clean P878.g2)
   check state "P878 G3 the own inputs meet every arm that pushes, unwinds or writes a slot" P878.g3
@@ -55107,6 +55363,15 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P856 G6 every concatenation of ≤ 4 words of three alphabets: the same" P856.g6
   check state "P856 G7 forty nested flow sequences accepted; an alias with no anchor refused with 41 where B holds" P856.g7
   check state "P856 G8 item 862's 15 arrays: B fails on the three refused at the stream loop, holds on those refused at S0, S1, S2" P856.g8
+  check state "P876 G1 the tokens: behind a flow `?` and a line break one `.key`, as on one line" P876.g1
+  check state "P876 G2 the callees: the pair parser and the loops return in front of the close, the flow close returns" P876.g2
+  check state "P876 G3 fuel 0, 1, 2 at the two callees" P876.g3
+  check state "P876 G4 item 856's nine accepted, to the tokens of their one-line twins" P876.g4
+  check state "P876 G5 the nine block twins accepted" P876.g5
+  check state "P876 G6 the block twin scans to two adjacent `.key`s and is accepted" P876.g6
+  check state "P876 G7 neighbours: the break behind the flow `?` accepted at any depth; `{?⏎? a: b}` a scan error" P876.g7
+  check state "P876 G8 the `:` on a later line: nine accepted, two adjacent `:` behind a quoted key refused with 34" P876.g8
+  check state "P876 G9 the adjacent `:` behind an explicit JSON-like key in flow: seven refused by the scanner with 34, six neighbours accepted" P876.g9
 end P815Test
 
 /-! Item 817: a column-0 `---` / `...` ends the document at any indentation; the dedent check keeps
