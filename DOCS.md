@@ -65959,3 +65959,62 @@ So nothing here is shared with `shape` or `scans` through `StepFacts` or the rep
 **Gates.**  `lake build` exit 0, 2756 jobs, on the base through item 866; 111 lines of the log open with `warning` (a grep count, 111 before).  No pin moved (`census-dashboard -- --diff`: directed 0, population 0); the instrument is `#guard`s in `Tests/AdversarialInstantiation.lean` and adds no declaration to the library.  `run-all-tests` exit 0 with `adversarialinstantiation` 65756 / 65756; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (13 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.  All of these were run again on the tree with the prefix readings.
 
 **NEXT —** price the one shape before any side is paid: the line of a `:` that closes a `?` of an earlier line (`?⏎: a: b`), tests and DOCS only.  Say whether the six stops there have one cause or six, what the fold lacks on that line (a producer or a frame), and for each side the part off that `:` and the part behind it with a price each.  Read the prefix families not read here (a flow collection, a `?` under a `?`, `- ? `) and state the depth reached as a limit.  Only then the sides, each split at that `:` if it is paid off it first: `closeKeyRest`, `aheadRest`, `key`; then the producers for `colonRest` (`?⏎ :`; `?⏎: :`), `indicatorRest` (`: !⏎-`; `?⏎: -`) and `contentRest` (`: !⏎!`).
+
+
+### Item 870 (2026-12-23)
+
+**The line of an explicit entry's `:` PRICED, no proof: one cause for five sides.  Behind the `:` that closes a `?` every stop of `colonRest`, `key`, `closeKeyRest`, `aheadRest` and all but the `!⏎-` stops of `indicatorRest` is at a step whose park is that `:` on its own line; the fold parks that `:` as `pendingMapValue`, whose continuation takes a `TBlockNode`, where the grammar's explicit value is a `TBlockIndented` (the compact forms).  What is lacking is a park, not six producers.  `contentRest`'s stops are not of this cause.  Tests and this entry only.**
+
+**The mandate.**  Item 867's NEXT: price the one shape before any side is paid (the line of a `:` that closes a `?` of an earlier line, `?⏎: a: b`); whether the six stops have one cause or six; what the fold lacks there (a producer or a frame); per side the part off that `:` and the part behind it with a price each; the prefix families item 867 did not read (a flow collection, a `?` under a `?`, `- ? `), with the depth stated as a limit.  Followed.
+
+**Predictions.**  P1: one cause for the five sides that stop at accepted inputs there; `contentRest` apart.  P2: every stop of those five behind the prefix is at a step parked on the `:`.  P3: the same counts under `- ? `, on a `?`'s own key and three lines down a mapping.  P4: inside a flow collection no side asks (the sides are depth 0's).
+
+**The instrument** (`Tests/AdversarialInstantiation.lean`, `P757.valueParkB`, `openSideArmsP`, `openSideParksBehind`).  `valueParkB s p`: the last token of the state behind the step is a `.value`, the landing is on its line, and that line is no implicit value's (`implicitValueLine`).  `openSideArmsP` is item 867's walk with that flag on every row (for a flow close, the flag of its open); `openSideArms` is its first projection, so item 867's guards read the same walk.
+
+**The reading** (alphabet `a : - ? ␠ ⏎ [ ] & !`, strings up to 4 characters behind each prefix; per stop: accepted / refused, and how many of both are on the park).
+
+| prefix | `key` | `indicatorRest` | `colonRest` | `closeKeyRest` | `aheadRest` | `contentRest` | rows on the park: not stopping / all |
+|---|---|---|---|---|---|---|---|
+| `?⏎: ` | 502 / 48, 550 on | 242 / 276, 500 on | 93 / 157, 250 on | 9 / 0, 9 on | 4 / 0, 4 on | 0 / 31, 0 on | 12590 / 13903 |
+| `- ?⏎  : ` | 498 / 52, 550 | 204 / 296, 500 | 83 / 167, 250 | 9 / 0, 9 | 4 / 0, 4 | 0 / 81, 0 | 12589 / 13902 |
+| `a:⏎  ?⏎  : ` | 502 / 48, 550 | 224 / 276, 500 | 93 / 157, 250 | 9 / 0, 9 | 4 / 0, 4 | 4 / 77, 0 | 12589 / 13902 |
+| `? ?⏎  : ` | 502 / 48, 550 | 226 / 276, 502 | 99 / 157, 251 of 256 | 9 / 0, 9 | 4 / 0, 4 | 4 / 77, 0 | 12594 / 13910 |
+| `? a⏎:⏎  ` (the content on a later line) | none | 18 / 0, 0 on | none | none | none | 0 / 31, 0 on | 0 / 0 |
+| `{a: b}: ` (a flow key's `:`) | none | 18 / 0, 0 on | none | none | none | 0 / 31, 0 on | 0 / 0 |
+
+The stops off the park behind those prefixes are the shapes item 867 names: `!⏎-` (`indicatorRest`, 18 where the level is a mapping's), `?⏎- :` (`colonRest`, under the nested `?`), and `contentRest`'s property behind a property.  Read in a scratch run, not pinned: `?⏎: ?⏎  : ` (the park under itself) has the counts of `?⏎: ` plus its own prefix's stop in every string; `? [a]⏎: ` has the counts of `?⏎: `.
+
+Single strings (pinned): `?⏎: a: b`, `- ? a⏎  : b: c`, `? a⏎: b: c⏎  d: e` (`key`); `? a⏎: - b`, `? a⏎: ? b⏎  : c` (`indicatorRest`); `?⏎: &x a: b` (`aheadRest`): each parses and has one stop, on the park.  `? a⏎:⏎  b: c` and `? a⏎: b` parse and do not stop.  `a: b: c` is refused and asks nothing on the park (its line is an implicit value's).  `[? a⏎: b: c]` asks nothing: no side reads a step inside a flow collection.
+
+Most rows on the park do not stop (12590 of 13903): a body, a `:` behind a node, a step with no `:` next clear there as anywhere.  The stops are the steps that would open a compact collection on the `:`'s line.
+
+**What the fold lacks** (read in `StreamBridge.lean`, not measured).  `TBlockMapEntry.explicit` gives the value `TBlockIndented n .blockOut`.  The fold's parks: `pendingBlock` (a `-`) and `pendingKey` (a `?`) carry `h_close` over `TBlockIndented`, with `h_col` and `h_sk`, and the consumers take the compact route from them (`compactOpen_of_block`, `keyEntry_of_compact`, `TResumeFrames.compactMapOpen` / `compactSeqOpen`).  `pendingMapValue` (a `:`) carries `h_close` over `TBlockNode (n + 1) .blockOut` only, and every `:` parks through it, explicit or implicit; the residues then name "a park that is no `-` / `?` park, on the park's own line" as owed (`¬ EntryLast sc` in `IndicatorOpenResidue` and `ColonOpenResidue`, `CompactGuard`'s `EntryLast` premise in `KeyResidue`, and `KeyOpenResidue` through it).  Behind an implicit `:` that is right: the scanner refuses the compact forms (`a: b: c`), and the paid sides `SideAheadValue`, `SideCloseKeyValue` spend that.  Behind an explicit `:` the scanner accepts them and the fold has dropped the `TBlockIndented` continuation at the `:`'s step.  So: a frame (a park with the explicit value's `TBlockIndented` continuation), not a producer per side.
+
+**Per side.**  Prices are item counts from reading, not line counts; none is measured.
+
+| side | behind the park | off it | price |
+|---|---|---|---|
+| all five | the stops fall together if the `:` that closes a `?` parks with a `TBlockIndented` continuation and the residues' `¬ EntryLast` becomes "no `-` / `?` / explicit `:` park" | | one item, a producer that pays no side: a constructor of `TPendingNodeF` (and what mirrors it), its producer at the `:`'s step split by `BlockExplicitValueAt`, one arm at each of the 18 case splits in `StreamBridge.lean` that have a `pendingKey` arm (most the `pendingKey` arm's text), the three residues narrowed.  The risk is the shrink-only pins on the park (`ParkBill`, `RepairChoice`) |
+| `key` | 550 stops | no stop read; six arms | after the park: one item, or a split at the park first |
+| `aheadRest` | 4 | no stop read; four arms | one item |
+| `closeKeyRest` | 9 | asked only on a marker's line and behind a tab, the `:` refused | one item |
+| `colonRest` | 250 | `?⏎ :` (the `emptyKeyNested` disjunct), `?⏎- :` | one producer more |
+| `indicatorRest` | 500 | `!⏎-` at a mapping level's column | one producer more |
+| `contentRest` | none | a property behind one of its kind, refused scans only | unchanged by this item |
+
+**The limit of this reading.**  One alphabet; 4 characters behind six pinned prefixes (two more in a scratch run) that end in the `:` and a space; the park at depths 0, 1 (under a `-`, under a mapping) and on a `?`'s own key.  Not read: a tab or a comment between the `:` and the content, the `:` followed by a line break and a less-indented line, a block scalar on the `:`'s line, alphabets with `*`, `{`, `%`, and any park two levels down.  Item 867 was wrong by depth; nothing here says the five sides have no third shape.
+
+**Shared with the other lanes.**  The forward `scans` invariant (item 868) and the one-step fold (item 869) meet this family where they read the trace sides at members: `TraceSides` cannot be had at `?⏎: a: b`, `? a⏎: - b`, `? a⏎: [b]: c` until the park exists.  A statement conditional on `TraceSides` is unaffected.
+
+**Predictions, scored.**
+
+| | prediction | reading | |
+|---|---|---|---|
+| P1 | one cause for five sides, `contentRest` apart | the five stop on the park, `contentRest` never; the cause is read in the fold, not proved | HELD as a reading |
+| P2 | every stop of the five is on the park | all of `key`, `closeKeyRest`, `aheadRest`; `colonRest` all but `?⏎- :` (5 of 256 under the nested `?`); `indicatorRest` all but `!⏎-` (18 of 518) | REFUTED as stated: two shapes item 867 already names sit behind the prefix too |
+| P3 | the same counts in the three families | `key`, `closeKeyRest`, `aheadRest` on the park identical (550, 9, 4); accepted / refused shift by the enclosing level (`key` 498 / 52 under a `-`) | HELD for the park's counts |
+| P4 | no side asks inside a flow collection | `[? a⏎: b: c]`: no row | HELD |
+
+**Gates.**  `lake build` exit 0, 2756 jobs, on item 867's branch over the base through item 866; 111 lines of the log open with `warning` (a grep count, 111 before).  No pin moved (`census-dashboard -- --diff`: directed 0, population 0); the instrument is `#guard`s and adds no declaration to the library.  `Scripts/Docs/ClosureLog.lean` declares 868 and 869 (other branches).  `run-all-tests` exit 0 with `adversarialinstantiation` 65756 / 65756; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (15 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.
+
+**NEXT —** the park, as a producer that pays no side: the `:` that closes a `?` (`BlockExplicitValueAt`) parks with the explicit value's `TBlockIndented n .blockOut` continuation, its column and the key flag, beside `pendingMapValue`; the residues that name a park "no `-` / `?` park" exclude it; the consumers take the compact route from it as from `pendingKey`.  Instantiate first: the `:`'s step at `?⏎: a: b`, `? a⏎: - b`, `? a⏎: [b]: c`, `- ? a⏎  : b: c` and the implicit `a: b` beside them, and read what the limit above leaves out (a tab, a comment, a block scalar on the `:`'s line).  State the price in lines before proving, and stop if a shrink-only pin on the park would rise.  Then `closeKeyRest`, `aheadRest`, `key` read again, each for whether it is now paid whole.
