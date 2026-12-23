@@ -82,18 +82,13 @@ structure Unbuilt where
   file : String
   reason : String
 
-def knownUnbuilt : List Unbuilt := [
-  ⟨"Tests/ContentEqRefl.lean", "no target; does not compile (`Missing cases`, line 42)"⟩,
-  ⟨"examples/typed/HashMapExample.lean", "no target; does not compile (`unknown module prefix 'LeanYaml'`)"⟩,
-  ⟨"examples/typed/SerializationExample.lean", "no target; does not compile (`unknown module prefix 'LeanYaml'`)"⟩,
-  ⟨"examples/typed/StructExamples.lean", "no target; does not compile (`unknown module prefix 'LeanYaml'`)"⟩,
-  ⟨"examples/typed/TypedExamples.lean", "no target; does not compile (`unknown module prefix 'LeanYaml'`)"⟩]
+def knownUnbuilt : List Unbuilt := []
 
 /-- Shrink-only: lower it with the list, never raise it. -/
-def maxKnownUnbuilt : Nat := 5
+def maxKnownUnbuilt : Nat := 0
 
 #guard knownUnbuilt.length ≤ maxKnownUnbuilt
-#guard maxKnownUnbuilt ≤ 5
+#guard maxKnownUnbuilt ≤ 0
 
 /-- Tracked paths the gate does not judge: the Lake configuration itself and
 the `doc/` package, which has its own `lakefile.toml` and its own CI build. -/
