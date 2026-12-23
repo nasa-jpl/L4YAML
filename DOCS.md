@@ -66488,7 +66488,8 @@ Read off definitions and the guard's counts (`sides=25 stmtReach=24 payerReach=1
 
 ### Item 883 (2026-12-23)
 
-**IN PROGRESS: predictions and price only, committed before the fix.**
+**`lake run run-all-tests` BUILT as a `lean_exe` that builds what it runs and names an absent binary; the out-of-bounds read under `P842.g3` found and removed, `g3` still `true`, no row flipped, no pin moved.**
+
 
 **The mandate.**  Not item 875's NEXT (the owner's choice between two designs); a defect report taken instead.  CI on this branch fails at "Run Lean test suites" on every completed push run: `=== Running: adversarialinstantiation ===`, then `Tried to read from handle containing non UTF-8 data.`, then FAILED.  Two parts.  (i) `lake run run-all-tests` spawns `.lake/build/bin/adversarialinstantiation`, which the workflow's build list does not build; make the runner build what it runs and report an absent binary by name.  (ii) the build log carries `info: Tests/AdversarialInstantiation.lean: Error: index out of bounds` at `example : g3 = true` of `namespace P842` (item 842), 1641 panics, repeated at the start of every binary that imports the module; find the read, say whether `g3`'s `true` rests on it, and remove the panic.  Items 876 to 882 are other branches' (`declaredGaps` carries the rows).
 
@@ -66501,3 +66502,34 @@ Read off definitions and the guard's counts (`sides=25 stmtReach=24 payerReach=1
 - P6: `lake build` gains 3 jobs (one new module, its object, one exe).
 
 **Price** (before the fix): the runner as a `lean_exe`, 120 to 180 lines in one new module under `Scripts/Main/`; `lakefile.lean` loses about 45 lines and gains about 10; `P842.g3` changes by 1 to 3 lines; no library, scanner, parser or proof edit; no guard pin moves.
+
+**The read.**  `P842.g3` ranges the cursor over `List.range (l.length + 2)` on an array of `l.length + 1` tokens, so its last state has the cursor at the array's size.  Nine of the ten functions it calls look before they read (`peek?`, `hasMore`).  `parseSinglePairMapping` does not: it advances, then calls `parseNode`, which reads `ps.tokens[prePropPos - 1]!` and the property loop's `ps.tokens[i]!`.  From the cursor at the size it reads one past the end; `[i]!` prints the panic and returns the default token.  A scratch copy of the guard counted 6522 states and 1641 panics, the same 1641 the build log and every binary importing `Tests.AdversarialInstantiation` printed.  The out-of-range state was deliberate for the other nine (the cursor at the end is a state the parser reaches); for `parseSinglePairMapping` it is a state its only caller excludes by a `peek?` first.
+
+**What `g3` was meant to read, and whether it survives.**  That no function of the mutual block returns constructor 32 at fuel 0, 1, 2, and that `prepareDocumentState` and `parseDocument` return it only where the fact fails.  `g3` now reads `parseSinglePairMapping` only where a token is under the cursor (`ps.hasMore`); every other read is as before.  It is `true`, by `native_decide` in the full build, with 0 panics.  Nothing rested on the out-of-bounds read: what item 842 took from `g3` is that the node functions never return 32, and the payment of `shape.32` (item 861) does not cite `g3` at all; `NodeWalk.all_ok` (item 863) proves for every `ParseState`, the cursor anywhere, that no node function returns 32.  The states dropped are 1641 readings of one function, not a row.
+
+**Other `index out of bounds` lines.**  None.  The full build log of this tree before the fix was not taken; the item 863 build log carried one source line (`Tests/AdversarialInstantiation.lean`, the `example : g3 = true`) and 1641 panic lines, and the CI log of the base the same 1641.  After the fix the full build log carries 0.
+
+**The runner.**  `Scripts/Main/RunAllTests.lean` (`scripts-run-all-tests`, a default target; `lake run run-all-tests` calls it through `runGateExe`, which builds it).  It runs `lake build` on the exes of its own `suites` list plus `suiterunner` before spawning any, so the list run and the list built are one list.  A suite fails on one of three named grounds, printed with the suite: `binary missing` (checked before spawning), `exit N`, `panicked` (a line of its output starts with `PANIC at ` or `Error: index out of bounds`, exit 0 or not).  The decision: a panic in a test exe fails the suite.  Output is read as bytes and decoded lossily, so bytes that are not UTF-8 are not a failure.  Exit 2 when the build fails, 1 when a suite does.  `lake run run-all-tests -- --probe` runs six instances: an absent binary, non-UTF-8 output with exit 0, two panic lines, the word inside a line, exit 3.
+
+**The runner's message, explained by reproduction, not read on the runner.**  `adversarialinstantiation` has never run in CI, only locally: the workflow's build list does not name it and the checkout cleans the tree, so the binary was absent.  Locally `IO.Process.output` on an absent path gives `could not execute external process` with exit 255 when the parent has nothing pending on its standard output.  When the parent's standard output is a file or a pipe (as under a CI step) and holds unflushed text, the forked child, whose `exec` failed, exits and flushes its copy of that buffer into the pipe the parent reads as the child's output: a scratch program printing 3000 non-ASCII lines before the call got `Tried to read from handle containing non UTF-8 data` at three of four byte offsets and 4 leaked bytes at the fourth.  That is the message on the runner; that it is the cause there is an inference from the same call under the same conditions.  The new runner does not spawn an absent binary and flushes before spawning.
+
+**Cost on the runner.**  The suites' modules are already built by the workflow's own list (`suiterunner` imports `Tests.AdversarialInstantiation`); what is new is the link of `adversarialinstantiation`, 1.4 s here, and one `lake build` that replays.  The workflow's list is not edited; what else it omits is another item's gate.
+
+**Predictions, scored.**
+
+| | Prediction | Reading | |
+|---|---|---|---|
+| P1 | `g3` stays `true` in bounds | `true` | HELD |
+| P2 | 0 `index out of bounds` lines in the build log and the suites' output | 0 and 0 | HELD |
+| P3 | (a reading) the old runner never names the binary | `exit 255` | as read |
+| P4 | the instance fails before, passes after | `exit 255`, then `binary missing` | HELD |
+| P5 | the suite's count does not move for `g3` | 65774/65774, `g3` one row | HELD |
+| P6 | `lake build` gains 3 jobs | 2772; the base's count at item 875 was not read | NOT SCORED |
+
+Price: the module is 157 lines (120 to 180); `lakefile.lean` +9 −54; `g3` 2 lines and 1 docstring line.  HELD.
+
+**Departures.**  The first commit of the runner carried the old logic so that the instance could fail on it; the five other instances were added after the fix and never ran against the old logic.  No adversarial instance in `Tests/AdversarialInstantiation.lean`: nothing is stated.
+
+**Gates.**  Local; CI did not run on this tree.  `lake build` exit 0, 2772 jobs, 111 lines of the log open with `warning` (111 before), 0 lines `index out of bounds`; a second full build after the last edit of the runner, exit 0, 2772 jobs, warnings not recounted.  `lake run run-all-tests` exit 0, `adversarialinstantiation` 65774/65774, no suite reported; `-- --probe` exit 0, six of six.  `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`: exit 0 each.  No pin moved.  Default target: `Scripts/Main/RunAllTests.olean` deleted, `lake build` rebuilt it (`Built Scripts.Main.RunAllTests`).  Not run: `suiterunner` and `eventscore` standalone, `check-hygiene`, an axiom census (no declaration of a proof is touched).  `declaredGaps` gains 876 to 882.
+
+**NEXT —** item 875's NEXT stands (the owner's choice between its (a), (b) and neither).  For this item's subject: confirm on the runner that "Run Lean test suites" is green, the first CI run of `adversarialinstantiation`; and decide whether `suiterunner` and the other gates' runners should also fail on a panic line.
