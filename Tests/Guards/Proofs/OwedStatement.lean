@@ -20,7 +20,7 @@ surface position bound by the existential; there is no index over the scan's his
 
 * `OwedSeed`, `OwedStep`, `OwedStop`: what a proof would show of `Owed` along `ScanPrefix`.
 
-Only the two replays are proved (in the library, along `ScanPrefix`; `owed_flow` pays the `flow` field); `Owed` and its three steps are stated.
+Only the two replays are proved (in the library, along `ScanPrefix`; `owed_indent` and `owed_flow` pay the `indents` and `flow` fields); `Owed` and its three steps are stated.
 -/
 
 @[expose] public section
@@ -361,6 +361,10 @@ structure Owed (i : String) (s : ScannerState) : Prop where
   flow : FlowReplay s
   here : Cursor i s
   start : Pending s → ∃ s₀, rewind i s = some s₀ ∧ Cursor i s₀
+
+/-- The `indents` field at every state of a scan, of any input. -/
+lemma owed_indent {i : String} {s : ScannerState} (h : ScanPrefix i s) : IndentReplay s :=
+  L4YAML.Proofs.IndentReplay.indentReplay_of_prefix h
 
 /-- The `flow` field at every state of a scan, of any input. -/
 lemma owed_flow {i : String} {s : ScannerState} (h : ScanPrefix i s) : FlowReplay s :=
