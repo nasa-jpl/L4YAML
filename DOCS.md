@@ -66565,7 +66565,7 @@ Fuel 0, 1, 2 at the two callees: `nestingDepthExceeded` or the loop's fuel-0 ret
 | no key node or no `:` behind the break: `[?⏎]`, `{?⏎}`, `[?⏎: b]`, `[?⏎, a]`, `[?⏎a]`; break elsewhere: `[? a⏎: b]`, `[? a:⏎ b]`; `[? a: b, c: d]` | 8 | 8 accepted | 8 accepted |
 | `{?⏎? a: b}` | 1 | scan error, not this refusal | the same |
 
-The refused class on these rows is: a flow `?`, a break, a key node, a `:`.  When item 871 and this item are both on the base, G4, G7 and G8, `not_iffAt_seq`, `not_iffAt_map`, `not_iffGap_*` and `not_shape27_*` state this tree's refusal and stop building; whichever lands second turns the three guards to acceptance and deletes the eight negations (`member_seq`, `member_map` and (5)'s lemmas stay).
+The refused class on these rows is: a flow `?`, a break, a key node, a `:`.  When item 871 and this item are both on the base, G4, G7 and G8, `not_iffAt_seq`, `not_iffAt_map`, `not_iffGap_*` and `not_shape27_*` state this tree's refusal and stop building; whichever lands second turns the three guards to acceptance and deletes the six negations (`member_seq`, `member_map` and (5)'s lemmas stay).
 
 **(5) The side finding: an adjacent `:` behind an explicit JSON-like key in flow** (G9).  Item 871 reported `[? "a":b]`, `[? []:a]`, `{? "a":b}` refused by the scanner with `invalidFlowEntry` (34) and counted members by the mirror.
 
