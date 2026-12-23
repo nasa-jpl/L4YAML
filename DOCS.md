@@ -67055,3 +67055,89 @@ No row accepted before is refused after, on either pipeline.  The 46 newly accep
 **Gates** (on the base through item 882, merged in three times as it moved).  `lake build` exit 0, 2886 jobs, 130 lines of the log hold `warning` (a grep count).  Exit 0: `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure`, `census-dashboard` with `--check`, `check-hygiene`, `run-all-tests`.  `census-dashboard -- --diff` against the base: 0 directed, 0 population.  `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; adversarial 65823 / 65823.  `dead-census -- --check` was red as on the base at that point (population 16378 against the pinned 16293, the names `IndentReplay` and `FlowReplay` declarations); with the base's re-pin merged in afterwards it exits 0 after a full rebuild (2886 jobs), no field moved by this item, and `scripts-repin --check` reports no moved pin.  `check-pack-births` first refused to read (`StreamAccum.olean` older than its source by timestamp after a merge, same content); it passed with the timestamp refreshed.  Axioms of `jsonKeyOfLast_of_glued`, the two restated lemmas, `P884.Mem.member_seqQuoted` and `member_mapQuoted`: `propext`, `Classical.choice`, `Quot.sound`.  The docs commit holding this paragraph followed the gate run; `check-closure-log` and `check-gate-vocab` were repeated after it.
 
 **NEXT —** item 875's NEXT stands.  For this item's subject: (1) the forms accepted on the mirror's word alone want either a proof of membership per key kind or the general statement, which is `scans.34`'s.  (2) The legacy and indexed scanners refuse `"a"[? …` by different constructors (30 against 33); unassigned.
+
+### Item 885 (2026-12-23)
+
+**The premise-free `Owed` step SPLIT into 72 leaves (4 fields × 18 scanner arms, `Tests/Guards/Proofs/OwedStepSplit.lean`) and PRICED: 44 paid by lemmas on the tree, 1 REFUTED by a lemma (the cursor behind a directive: `parkOf` reads `.other` there), 27 open, of which the sweep's twin reads 6 false behind `? node` in a flow sequence (`[? a: b]`, since item 871's scanner).  The premise-free step is false as it stands; nothing of `Owed` or `parkOf` is changed.**
+
+**The mandate.**  The owner's: "start the step case count (stubs only, checking item 874 first)".  Not item 883's NEXT (another lane's).  Item 874 proved `SideContentRest` false at `a: !⏎! :` and `a: b⏎&x !t c: d`, where `OwedStep` (item 868) is vacuous; so the count is taken on the step without that premise (`OwedStepFree`: an input with a trace, a scan prefix in `Owed`, a successful step, `Owed` behind it).  `contentRest`'s producers (item 880) are not restated or priced.  Items 879 to 881 are other branches' (`declaredGaps`).
+
+**Predictions** (written before the readings and before the module's first build).
+- P1: `Owed`'s twin holds at every state of `a: !⏎! :`, `a: b⏎&x !t c: d`, `a: &x⏎&y b: c` on this base (item 871's scanner).
+- P2: the split has 72 leaves: 4 fields × 18 successful arms (3 structural, 5 flow, 3 block indicators, 7 content).
+- P3: 36 leaves are closed outright by the two replays (18 `indents`, 18 `flow`), before the arm is read.
+- P4: the positional step facts (`stepFacts`, items 859/860) close 0 leaves of `here` and 0 of `start` as stated.
+- P5: token-shape lemmas already in the tree close `start` at up to 8 arms (`---`, `...`, `[`, `{`, `,`, `-`, `?`, `:`), where no node is pending behind the step; each under 15 lines.  So open: 18 `here` + 10 to 18 `start`.
+- P6: the stubs (leaf statements, arms, split) are under 300 lines; no leaf is refuted by the sweep; every arm is reached by a member's step.
+- P7: no pin moves; the build gains 1 job group (one guard module).
+
+**The readings first** (`lake exe scansweep --owed-prop-at`, this base).  The three named inputs: 6, 9 and 8 states, `indents`, `flow`, `cursor`, `start` all 1 at each; pinned as far as it is decidable in `P885.g4` (both replays at every state, the pending states, each with a start; the cursor twin is the sweep's, not the suite's).  No stop there.
+
+**The split** (`OwedStepSplit.lean`, 337 lines, no `sorry`).  `Leaf f a` is one field of `Owed` at the state behind one arm; an arm is `Arm.At`, the scanner function that produced the state, off `step_arms` and `structural_elim` (item 860) and two eliminations of the flow and content dispatchers written here.  `owedStepFree_of_leaves` proves the step from the 72 leaves; `leaf_of_paid` proves every leaf `payment` marks paid; `owedStepFree_of_open` takes the unpaid ones as hypotheses.  The leaves are `Prop`-valued definitions and hypotheses, not `sorry` stubs, so `check-hygiene` reads 0 sorries and no stub is reachable from a capstone: nothing outside the module and the suite names it.  The count is `#guard leafCount == expectedLeaves`, a string computed from `payment`, which the build holds to `leaf_of_paid`.  No index over the scan's history: a leaf reads the state before, the state behind and the input.
+
+| field | paid / 18 | by | unpaid |
+|---|---|---|---|
+| `indents` | 18 | `owed_indent` (`indentReplay_of_prefix`, item 878) | 0 |
+| `flow` | 18 | `owed_flow` (`flowReplay_of_prefix`, item 877) | 0 |
+| `here` (cursor) | 0 | | 1 refuted (directive), 17 open, 6 of them twin-false |
+| `start` (pending start) | 8 | `not_pending_of_last` on `arm_last` (the arm's token lemma: `scanDocumentEnd_tokens`, `scanFlowSequenceStart_vals`, `scanFlowMappingStart_vals`, `scanFlowEntry_vals`, `scanBlockEntry_tokens`, `scanKey_tokens`, `scanValue_tokens`; `scanDocumentStart` unfolded) | 10 open |
+
+Per arm, paid of 4: `docStart`, `docEnd`, `seqStart`, `mapStart`, `flowEntry`, `blockEntry`, `key`, `value` 3 each (all but the cursor); `directive`, `seqEnd`, `mapEnd`, `anchor`, `alias`, `tag`, `blockScalar`, `doubleQuoted`, `singleQuoted`, `plain` 2 each (the replays).  Total 72 = 44 paid + 1 refuted + 27 open.  The positional step facts pay none: they are about line, column and offset of tokens, premises a cursor leaf would use, not its conclusion.
+
+**REFUTED: the cursor behind a directive** (`owed_fails_behind_directive`, standard axioms and `native_decide`).  Behind `%YAML 1.2` the tokens end `placeholder, placeholder, versionDirective`.  `parkOf` reads `.directive` only when the last token is a placeholder; here the last token that is no placeholder is the directive, so the park is `.other`, `Node` is `Nope`, and `not_cursor_of_other` gives `¬ Cursor`.  The lemma: the second state of the scan of `%YAML 1.2⏎---⏎a` is a scan prefix, reached by the directive arm, and `Owed` fails at it.  That the input has a trace and that the seed has `Owed` are the mirror's readings (`--owed-prop-at`: 1 trace, member, `cursor=1` at the seed), not proved: a derivation of `TraceOf` through `TLDirective` was not attempted (item 876's two were flow nodes of 8 characters).  `P885.g6`: the park is `.other` at each state behind a directive of 7 inputs (8 states) and at no other state of them, nor at any state of the three named inputs.  The twin reads `cursor=0` at those 8 states and 1 again behind the `---`.  Two rows of item 868's and item 855's own inputs carry such a state (`--- !t &x a⏎...⏎%YAML 1.2⏎---⏎*x` is one); item 868's suite rows read the replays and the start there, not the cursor, and its sweeps' alphabets had no directive that scans.
+
+**Read false by the twin, no lemma: `? node` in a flow sequence with its `:` next.**  `[? a: b]`: at the state behind `a` the twin reads `cursor=0`, and 1 again behind the `:`.  The same behind `"a"`, `'a'`, `[a]`, `{a: b}`, `&x a`, `!t a` and across a break (`[?⏎a: b]`, which item 868 read as holding on its base); not in a flow mapping (`{? a: b}`), not without the `:` (`[? a]`), not with an empty key (`[? : b]`, `[? &x : b]`).  The state has no simple key saved (item 871's scanner saves none behind an explicit `?`), and `FlowEntry`'s single-pair `:` is under `Guard (keyOk s = true)`.  Whether `Cursor` itself fails there was not proved; the six arms that end such a node (the alias among them: `[&a b, ? *a : c]`) are listed in `twinFalse` and counted open.  Exhaustive, 6 characters over `[]?a: `: 3 inputs (`[? ?:]`, `[? a:]`, `[? ::]`), 0 over `{}?a: `.
+
+**Steps reached per arm** (`lake exe scansweep --owed-arms N ALPHABET`, `--owed-arms-at INPUT…`; steps from a state in `Owed`'s twin on inputs with a trace; the fields read behind each).  Sweeps: 4 over `a:&!-?[]{}, ⏎` (11 690 inputs), 4 over `a*&"'|>%-.: ⏎` (15 994), 5 over `a:-[]{},⏎ ` (36 653), 6 over `&a* ⏎` (11 101), 6 over `[]?a: ` and over `{}?a: ` (31 272 each).  Directed: the 67 inputs of `owedDirected` (`--owed-arms-at` with no input), written for the thin arms and the flow `?`, all with a trace.  All taken on the base through item 884; the six sweeps read the same on the base before it (their lengths hold none of its forms), and of its forms among the directed inputs `[? []:a]`, `[? {}:a]`, `[? "a":b]` read the cursor false like their spaced forms, `{? []:a}` and `{? "a"⏎:b}` read it true.
+
+| arm | sweep steps | directed steps | fields false behind it |
+|---|---|---|---|
+| `docStart` | 27 | 6 | 0 |
+| `docEnd` | 4 | 8 | 0 |
+| `directive` | 0 | 8 | `here` 8 of 8 |
+| `seqStart` | 1 632 | 32 | 0 |
+| `seqEnd` | 1 632 | 32 | `here` 2 (`[? [a]: b]`, `[? []:a]`) |
+| `mapStart` | 1 633 | 14 | 0 |
+| `mapEnd` | 1 633 | 14 | `here` 2 (`[? {a: b}: c]`, `[? {}:a]`) |
+| `flowEntry` | 84 | 11 | 0 |
+| `blockEntry` | 1 211 | 16 | 0 |
+| `key` | 2 655 | 27 | 0 |
+| `value` | 23 059 | 28 | 0 |
+| `anchor` | 5 425 | 11 | 0 |
+| `alias` | 0 | 7 | `here` 1 (`[&a b, ? *a : c]`) |
+| `tag` | 748 | 9 | 0 |
+| `blockScalar` | 656 | 6 | 0 |
+| `doubleQuoted` | 240 | 8 | `here` 2 (`[? "a": b]`, `[? "a":b]`) |
+| `singleQuoted` | 241 | 6 | `here` 1 (`[? 'a': b]`) |
+| `plain` | 126 629 | 92 | `here` 3 in the sweeps, 6 directed |
+
+`indents`, `flow` and `start` are false behind no step.  No arm is unreached; `directive` and `alias` are reached by directed inputs only (an alias needs its anchor, a directive its `---`: both longer than the sweeps' lengths), `docEnd` by 12 steps in all.  Steps from a state off the twin (the `---` behind a directive, the `:` behind `[? a`) are not counted: 9 and 14 directed, 3 in the sweeps.  In the suite (`P885` G1 to G5, 93 rows and the wider corpora): an arm at every step, each of the 18 taken, no step off a replay, the 8 arms paid as not pending never into a pending state, nor the directive arm, and every step of the other 9 into one.
+
+**The open leaves, priced** (estimates, no proof attempted; the basis is named, the spread is wide).
+- `start` × `directive`: 15 to 30 lines.  The step lands in no pending state in every reading; `not_pending_of_last` applies once the arm's last token is named, which `scanDirective_toks` (item 860, 53 lines) gives for the two directive tokens.
+- `start` × the 9 arms that land in a pending state (`seqEnd`, `mapEnd`, `anchor`, `alias`, `tag`, `blockScalar`, the three scalars): 300 to 520 lines together.  Two shared lemmas, 150 to 250 lines: `rewind` is unchanged by a token appended behind a property (the start stays), and otherwise is the state before the step up to the simple key and the blanks skipped, where `Cursor` must be carried across `scanNextToken_preprocess`.  Then 15 to 30 lines an arm.  Basis: item 868's `--owed-rewind` readings (the rebuilt start agrees on tokens, offset, line, column, stack) and the per-arm sizes of the replays (`Keep_*` 16 to 34 lines, `RepInv_*` 19 to 87).
+- `here` × 17 arms: 4 000 to 8 000 lines, after the statement is repaired at the directive and at `[? a: b]`.  Each must turn the derivation from the old cursor into one from the new, for each park the arm can leave (9 parks), with the levels the step closes.  No lemma on the tree relates a `TRel` derivation to a scanner step; the nearest sizes are the positional dispatch lemmas (`disp_*`, 22 to 68 lines an arm, facts about positions only) and item 876's membership derivations (at most 45 lines for one fixed input).  The 8 indicator and marker arms at 150 to 400 lines each; the 7 content arms and the two closers at 300 to 600 each, since each needs the scalar or property scanner read as its production (`L4YAML/Proofs/Production/Acceptance/*` may pay part; not measured).
+
+**The route.**  One invariant then per-refusal proofs remains viable, on two conditions this item found: `Owed` must be repaired at the two places above before its step is true, and the cost of the step is the cursor field's, about 17 leaves of the size above, not the replays' (paid) nor the start's (small).  A per-refusal-constructor route is not cheaper by this count (an inference, not a measurement): each of the 39 open `scans` leaves needs, at its refusing state, what the grammar still owes from the cursor, which is the cursor field's content; the step's 18 arms are shared by all 39, and item 868 read that only constructor 41 has `Owed` at a refused non-member's state.  What the per-refusal route would save is the `start` field (about 500 lines).
+
+**What this does not show.**  (1) No open leaf is proved or attempted.  (2) `Cursor` is not evaluated outside the refutation lemma; every `cursor` reading is the mirror's twin, which has no soundness or completeness lemma.  (3) The second defect is the twin's reading only.  (4) Membership of `%YAML 1.2⏎---⏎a` and `Owed` at its seed are by the sweep.  (5) `armOf`, the decided arm, is not proved equal to `Arm.At`; the count does not use it.  (6) Lengths above 6, and above 4 or 5 for the wider alphabets.  (7) The estimates are not instrument readings.
+
+**Predictions, scored.**
+
+| | Prediction | Reading | |
+|---|---|---|---|
+| P1 | the twin holds at every state of the three inputs | 23 states, all four fields | HELD |
+| P2 | 72 leaves | 72 | HELD |
+| P3 | 36 closed by the replays | 36 | HELD |
+| P4 | positional facts close 0 | 0 | HELD |
+| P5 | `start` closed at up to 8 arms, each under 15 lines | 8 arms, one proof of 16 lines over `arm_last` (16) and `not_pending_of_last` (10) | HELD |
+| P6 | under 300 lines; no leaf refuted; every arm reached by a member | 337 lines with the refutation and `armOf` (291 before them); 1 leaf refuted, 6 read false; every arm reached | REFUTED on the second clause, and on the first by 36 lines |
+| P7 | no pin moves; 1 job group | no existing pin moved (one new pin, `expectedLeaves`); 6 jobs (2886 to 2892) | HELD on the pins; the job count was not predicted as a number |
+
+P6 taught: item 868's sweeps read 0 failures of the directive arm over 0 steps of it, and its named flow inputs were read before item 871 changed what the scanner saves behind `?`.
+
+**Departures.**  The stop line (a refuted leaf) was reached after the count; the owner's instruction was to land the measurement with the refutation and leave `parkOf` and `Owed` alone.  `scansweep` gains `--owed-arms`, `--owed-arms-at` and the list `owedDirected` (test tree).  No library edit, no edit to `StreamBridge.lean` or `OwedStatement.lean`.
+
+**Gates.**  Local; CI did not run on this tree; on the base through item 884 (merged in twice as it moved; the count string, the six sweeps' per-arm steps and the suite's rows read the same before and after item 884).  `lake build` exit 0, 2892 jobs (2886 in item 884's entry), 130 lines of the log hold `warning` (a grep count, as on the base); with `OwedStepSplit.olean` deleted, `lake build` rebuilt the module (`Built Tests.Guards.Proofs.OwedStepSplit`).  Exit 0: `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1134 tracked files, every root reached), `census-dashboard` with `--check`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `run-all-tests`, `dead-census -- --check` (agrees; no field moved).  `census-dashboard -- --diff` against the base: 0 directed, 11 population, all of them the fields of the new `expectedLeaves`; `scripts-repin --check` reports no moved pin.  `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; adversarial 65829 / 65829 (6 rows added).  Axioms: `owedStepFree_of_leaves`, `leaf_of_paid`, `owedStepFree_of_open`: `propext`, `Classical.choice`, `Quot.sound`; `owed_fails_behind_directive`: those and its 4 `native_decide` axioms.
+
+**NEXT —** the owner's decision on repairing `Owed` (item 868's statement), its own item, before any cursor leaf is proved.  The candidates, by reading only, unpriced.  (a) `parkOf` behind a directive: the directive tokens (`versionDirective`, `tagDirective`) are passed over when the park is read, and the park is `.directive` when the last token is one of them (today: when it is a placeholder, which no state behind a directive has).  It must satisfy: `.directive` at the 8 states of `P885.dirs` and `Cursor`'s twin 1 there (a directive behind the stream start, behind another directive, behind a `...`, with a comment on its line and on the next); the park unchanged at every other state of `P885.rows`; `owed_fails_behind_directive` then fails to build, by design.  (b) `[? a: b]`: `FlowEntry`'s single-pair `:` behind an explicit `?` should not ask for a saved simple key; it must satisfy the flow inputs of `owedDirected`, both ways (`[? a]`, `{? a: b}`, `[? : b]` stay as they are), and keep item 868's refusals outside (`:⏎[]`).  Then re-run `--owed-arms` and the directed inputs; then the cursor leaves, cheapest first (`flowEntry`, `seqStart`, `mapStart`), to test the estimate before the content arms.
