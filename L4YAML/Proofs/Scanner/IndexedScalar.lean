@@ -1542,8 +1542,8 @@ lemma PlainContentInvIx.empty {input : String} (inFlow : Bool) (c : IxCursor inp
   content_noColonSpace := noColonSpaceProp_empty
   content_noSpaceHash := noSpaceHashProp_empty
   content_noFlowIndicators := fun _ => noFlowIndicatorsProp_empty
-  spaces_whitespace := fun _ hc => by simp [String.toList] at hc
-  boundary_colon := fun h => by simp [String.toList, List.getLast?] at h
+  spaces_whitespace := fun _ hc => by simp [String.toList_empty] at hc
+  boundary_colon := fun h => by simp [String.toList_empty, List.getLast?] at h
 
 /-- Boundary invariant for the `#` case: if content ends with `' '` and
     spaces is empty, the cursor's next char is not `'#'`. Indexed twin of
@@ -1554,7 +1554,7 @@ def BoundaryHashIx {input : String} (content spaces : String) (c : IxCursor inpu
 /-- `BoundaryHashIx` holds trivially for empty content. -/
 lemma BoundaryHashIx.empty {input : String} (c : IxCursor input) :
     BoundaryHashIx (input := input) "" "" c :=
-  fun h => by simp [String.toList, List.getLast?] at h
+  fun h => by simp [String.toList_empty, List.getLast?] at h
 
 /-- Transfer `PlainContentInvIx` to a new cursor where `peek?` is non-blank. -/
 lemma PlainContentInvIx.transfer_nonblank_peek {input : String}
@@ -1606,7 +1606,7 @@ lemma PlainContentInvIx.of_fold {input : String}
         (inv.content_noFlowIndicators hflow) noFlowIndicatorsProp_space
     · exact noFlowIndicatorsProp_append content _
         (inv.content_noFlowIndicators hflow) (noFlowIndicatorsProp_replicate_newline n)
-  spaces_whitespace := fun _ hc => by simp [String.toList] at hc
+  spaces_whitespace := fun _ hc => by simp [String.toList_empty] at hc
   boundary_colon := by
     intro hcolon
     rcases hfold with rfl | ⟨n, hn, rfl⟩
@@ -1628,7 +1628,7 @@ lemma PlainContentInvIx.drop_spaces {input : String}
   content_noColonSpace := inv.content_noColonSpace
   content_noSpaceHash := inv.content_noSpaceHash
   content_noFlowIndicators := inv.content_noFlowIndicators
-  spaces_whitespace := fun _ hc => by simp [String.toList] at hc
+  spaces_whitespace := fun _ hc => by simp [String.toList_empty] at hc
   boundary_colon hcolon := ⟨rfl, (inv.boundary_colon hcolon).2⟩
 
 /-! ### Trim helpers for `trimTrailingWSIx`
@@ -1891,7 +1891,7 @@ lemma collectPlainScalarLoopIx_preserves_contentInv {input : String}
             content_noColonSpace := ?_
             content_noSpaceHash := ?_
             content_noFlowIndicators := ?_
-            spaces_whitespace := fun _ hc => by simp [String.toList] at hc
+            spaces_whitespace := fun _ hc => by simp [String.toList_empty] at hc
             boundary_colon := ?_
           }
           · -- noColonSpaceProp (content ++ spaces ++ ":")
@@ -1901,7 +1901,7 @@ lemma collectPlainScalarLoopIx_preserves_contentInv {input : String}
                   (noColonSpaceProp_of_whitespace spaces inv.spaces_whitespace)
               intro ⟨hcl, hsh⟩
               have := (inv.boundary_colon hcl).1
-              rw [this] at hsh; simp [String.toList] at hsh
+              rw [this] at hsh; simp [String.toList_empty] at hsh
             · -- noColonSpaceProp (singleton ':')
               intro ⟨i, h1, h2⟩
               simp at h2
@@ -2077,7 +2077,7 @@ lemma collectPlainScalarLoopIx_preserves_contentInv {input : String}
             content_noColonSpace := ?_
             content_noSpaceHash := ?_
             content_noFlowIndicators := ?_
-            spaces_whitespace := fun _ hc => by simp [String.toList] at hc
+            spaces_whitespace := fun _ hc => by simp [String.toList_empty] at hc
             boundary_colon := ?_
           }
           · apply noColonSpaceProp_append
@@ -2086,7 +2086,7 @@ lemma collectPlainScalarLoopIx_preserves_contentInv {input : String}
                   (noColonSpaceProp_of_whitespace spaces inv.spaces_whitespace)
               intro ⟨hcl, hsh⟩
               have := (inv.boundary_colon hcl).1
-              rw [this] at hsh; simp [String.toList] at hsh
+              rw [this] at hsh; simp [String.toList_empty] at hsh
             · intro ⟨_, h2⟩; simp [String.toList_singleton] at h2
             · intro ⟨_, hh⟩
               simp [String.toList_singleton] at hh

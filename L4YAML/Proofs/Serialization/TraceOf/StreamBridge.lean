@@ -4042,7 +4042,9 @@ lemma walkLoop_congr {ts us : Array (Positioned YamlToken)} {k : Int} :
       sameIndentSequenceOpenLoop us k n = sameIndentSequenceOpenLoop ts k n
   | 0, _ => rfl
   | n + 1, h => by
-    rw [sameIndentSequenceOpenLoop, sameIndentSequenceOpenLoop, (h n (by omega)).1, (h n (by omega)).2,
+    rw [sameIndentSequenceOpenLoop, sameIndentSequenceOpenLoop]
+    dsimp only
+    rw [(h n (by omega)).1, (h n (by omega)).2,
       walkLoop_congr n fun j hj => h j (by omega)]
 
 /-- A key at or left of the column, with no `-` behind it, answers the walk no. -/

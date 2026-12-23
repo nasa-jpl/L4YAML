@@ -440,7 +440,7 @@ lemma parseSinglePairMapping_inv (ps : ParseState) (g : Nat) (v : YamlValue) (q 
       obtain ⟨key0, psk0⟩ := kr
       have hk : pairKeyStep ps.advance g = .ok (key0, psk0) := by rw [hk_eq]; exact heq5
       simp only [] at h
-      cases key0 <;> (unfold keyPathSegment at h; simp only [] at h) <;>
+      cases key0 <;> (unfold keyPathSegment at h) <;>
       (split at h
        · rename_i hc
          obtain ⟨h_pkv, h_st⟩ := tryConsume_true_facts _ YamlToken.value hc

@@ -263,11 +263,11 @@ def guardedChars (d : Doc) : List Ch := (consults [] d).map Prod.fst
 #guard_msgs in
 #print axioms guardQ_obligation_is_vacuous
 
-/-- info: 'Tests.Reflections.GuardCostIsDischargeNotPlacement.same_gap' depends on axioms: [propext] -/
+/-- info: 'Tests.Reflections.GuardCostIsDischargeNotPlacement.same_gap' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms same_gap
 
-/-- info: 'Tests.Reflections.GuardCostIsDischargeNotPlacement.inv'_implies_both' depends on axioms: [propext] -/
+/-- info: 'Tests.Reflections.GuardCostIsDischargeNotPlacement.inv'_implies_both' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms inv'_implies_both
 

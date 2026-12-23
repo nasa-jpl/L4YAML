@@ -104,12 +104,14 @@ lemma utf8PrevAux_at_boundary (pre : List Char) (c : Char) (suf : List Char)
   | nil =>
     simp only [List.nil_append, listByteSize, Nat.add_zero]
     rw [String.Pos.Raw.utf8PrevAux.eq_2]
+    dsimp only
     split
     · rfl
     · rename_i h; exfalso; exact h (Nat.le_refl _)
   | cons p ps ih =>
     simp only [List.cons_append, listByteSize]
     rw [String.Pos.Raw.utf8PrevAux.eq_2]
+    dsimp only
     split
     · exfalso; rename_i h
       have h_nat : base_n + (p.utf8Size + listByteSize ps) + c.utf8Size ≤
@@ -162,8 +164,8 @@ lemma utf8ByteSize_eq_listByteSize (input : String) :
     input.utf8ByteSize = listByteSize input.toList := by
   show input.toByteArray.size = listByteSize input.toList
   rw [toByteArray_eq_utf8Encode]
-  unfold List.utf8Encode
-  rw [List.size_toByteArray, List.length_flatMap]
+  show (input.toList.flatMap String.utf8EncodeChar).length = listByteSize input.toList
+  rw [List.length_flatMap]
   simp only [String.length_utf8EncodeChar]
   generalize input.toList = l
   induction l with

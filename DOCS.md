@@ -38511,6 +38511,76 @@ records.
 None is a plan row; the numbers are recorded so the decision can be taken
 against them rather than against a forecast.
 
+* **Lean v4.37.0 — LANDED 2026-12-23.**  This branch and its doc workspace are
+  on `leanprover/lean4:v4.37.0` (v4.37.1 was the first target; `import-graph`,
+  `verso`, `lean4-cli` and `batteries` have no `v4.37.1` tag, so the owner chose
+  v4.37.0 throughout).  What the bump cost:
+  * **Eleven proof files, no statement.**  Three causes.  (a) Equation lemmas
+    and unfoldings now keep a `have`/`match` redex that v4.36.0 had already
+    reduced, so `split` / `rw` / `rfl` no longer see the head they named: a
+    `dsimp only` (or `rw [f]; simp only []`) before the step in
+    `CouplingBridge`, `ScalarCoupling`, `StreamShapeFlow`, `StreamBridge` and
+    the guard `FrameSource`; a `simp only [] at h` that now makes no progress
+    is dropped in `ValueLocality`.  (b) `String.toList` and
+    `String.utf8ByteSize` no longer unfold to the old shapes: the byte-size
+    proofs of `CouplingBridge` and `ScannerLoopInvariant` go through
+    `String.size_toByteArray` / `String.toByteArray_ofList` /
+    `List.length_flatMap`, and `ScannerPlainContent` / `IndexedScalar` cite
+    `String.toList_empty` instead of unfolding `String.toList`.  (c) one
+    `congr 1` in `EmitScans` hit the heartbeat limit and is replaced by two
+    named equalities.
+  * **Two script files.**  `Scripts/Main/Flip.lean`: v4.37.0 rejects
+    reassigning a `let mut` inside `finally`; the two flags are `IO.Ref`s.
+    `Scripts/Matrix/Score.lean`: `Lean.Json.Parser.anyCore` takes a depth
+    argument (`maxDepth`).
+  * **86 axiom audits moved, by core alone — a finding, not a choice.**  In
+    v4.37.0 `WellFounded.fix`, `Nat.strongRecOn`, `Nat.div_lt_self`,
+    `Nat.land` / `Nat.bitwise` and `Nat.hasNotBit` (the test generated sparse
+    matches use) stand on `Classical.choice`; under v4.36.0 they did not.
+    Every audited declaration that reaches one of them gains
+    `Classical.choice` with its proof text unchanged: 28 reflection files and
+    the four `*Axioms` guards (`DocStartLive`, `DocStartLiveInv`,
+    `ScannerShape`, `TagShape` — `wordChar_alnum` regains what v4.36.0 had
+    dropped).  Two contrasts the reflections drew are no longer visible and
+    say so where they live: `OmegaNonArithGoalPullsClassical` (`omega` itself
+    now reaches `Classical.choice`) and `OrderVersusDistancePredicates`.
+    `RoleDependentGuardExemption.notValue_of_guardTight_none` goes from no
+    axioms to `[Quot.sound]` through `forall_forall_prop_decidable` →
+    `funext`.  The native-decide suffixes of `NonAllScalarLocality` read
+    `ax_1_4`, `_5`, `_6` (were `_5`, `_6`, `_7`).  The `[propext]` headline
+    sets of `check-serialization-proofs` held (`48 observed profiles`), and
+    every profile is within the standard three.
+  * **Census pins moved, and no conclusion with them.**  v4.37.0 realizes
+    generated `….match_N.congr_eq_K`, `eq_def` and matcher `eq_N` lemmas that
+    v4.36.0 did not, and none of the moved counts contains a hand-written
+    name (declaration dumps of the kept v4.36.0 build against this one):
+    `constants` 1857 → 1935 in BOTH `HypothesisReaderCensus` and
+    `PremiseNecessityCensus` (53 `congr_eq`, 13 `eq_def`, 12 `eq_N`; `eta` and
+    `RELAY` +41, the other lanes held); `NarrowingWorthCensus` `theorems`
+    7095 → 7627 (474 / 55 / 3), `byElab` / `byWhnf` at 14 / 14;
+    `RelaySupplyCensus` and `ArmSpendCensus` `skipped` 42 → 54 (twelve
+    `congr_eq`); `CapstonePathAudit` streamAccum-reached 1229/1347 →
+    1231/1363.  Term size: `nodes` 150633 → 150673 (`CloseStackCover`,
+    `PuntCoverInputs`, `PaidLeafDelta`), `ValueLineOrigins` `liteNodes`
+    755067 → 755507.  Order and generated names only, same sets: the
+    site-decided matcher names, branch-supply hop lists and collapsed-edge row
+    of `RelaySupplyCensus`, and the 41 rows of `OpenerFallbackReach`.  Seven
+    guards match `` `letFun `` by name instead of by a checked reference to the
+    constant v4.37.0 deprecates.
+  * **Pins.**  `importGraph` and `DocGen4` at their `v4.37.0` tags; the gated
+    `LeanCopilot` requirement at `v4.37.1`, the only v4.37 tag it has (it is
+    not in the manifest; this bump did not build it).  The doc workspace at
+    verso's `v4.37.0` tag (`df1f1b37`) with subverso at `c0ab2360`, the
+    revision verso's own manifest locks.  `lake update --keep-toolchain` also
+    moved the `main`/`master`-tracking packages (`leansqlite`, `Cli`,
+    `UnicodeBasic`, `BibtexQuery`, `MD4Lean`; `illuminate` and `plausible` in
+    the doc workspace).
+  * **Gates.**  Full `lake build` exit 0, 2861 jobs, 111 warnings as on
+    v4.36.0.  Suite matrix 869 passed / 0 failed / 151 skipped, event score
+    347/358, FFI 78 and Python 192 tests passed, `cargo test` green;
+    `check-hygiene` reads 21016 theorems, 0 sorries, 733/733 raw nonstandard
+    axioms replay-validated; the doc workspace builds 796 jobs and renders.
+
 * **Lean v4.36.0 — LANDED 2026-11-22.**  This branch and its doc workspace are
   on `leanprover/lean4:v4.36.0`.  What the bump cost:
   * **No proof broke; one instance was spelled out.**  v4.36.0 resolves
@@ -66426,6 +66496,53 @@ Most rows on the park do not stop (12590 of 13903): a body, a `:` behind a node,
 
 **NEXT —** the design first, not the park: how a mapping level with a `?` pending keeps the explicit value's route through its key's node, so that the `:` at its column can build `TBlockMapEntry.explicit`.  Price, with instances and no proof, the candidates: (a) a second continuation on `TResumeFrames.level`, guarded by the scanner's `pendingKeys` at that level; (b) a third kind of `FrameLevel` read off the tokens at the level's column; (c) keeping the two-entry reading and showing nothing accepted needs `.explicit` (refuted already by `? a⏎: - c`, listed so it is not tried again).  For each: the statements that change, the sites, the shrink-only pins it would move.  The choice is the owner's.  Only then the park (`pendingMapValue`'s twin with the `TBlockIndented` continuation), and then `closeKeyRest`, `aheadRest`, `key` read again.
 
+
+### Item 871 (2026-12-23)
+
+**A flow `?` with its key's content on a later line (`[?⏎a: b]`, `{?⏎a: b}`) REPAIRED in the scanner: no simple key is saved behind a pending flow `?`, on its line or a later one, so the `:` emits no second `.key`.**  Both scanners, one guard each; three library files re-proved (5 lines).  Before against after on 27,084,164 inputs (a search): no accepted input refused, no scanner-refused input accepted; every changed row holds a flow `?` with a line break behind it and now reads as its one-line twin.  The parser's 27 on a mirror member: 1,094 inputs before, 0 after, on the sweep to length 8.  `shape.27` is not paid by this; no pin moved.
+
+**The mandate.**  Item 856's finding, with the owner's word: `[?⏎a: b]` and its kin scan, have one well-formed trace by `traceenum`'s mirror, and are refused by the parser with `expectedToken` (27) on two adjacent `.key`, so `ShapeAt 27` looks false as stated; repair the scanner so the line break behind the `?` reads as the space does (`[? a: b]` is accepted).  Item 870's NEXT (the fold's producer at an explicit entry's `:`) and item 869's are the trace lane's and are not answered here.  The entry's predictions were committed under the number 868 before the edit; the base took 868, 869 and 870 meanwhile and the entry was renumbered at each merge.
+
+**The cause, read.**  `saveSimpleKey` (and `saveSimpleKeyIx`) declined to save a simple key in flow context only on the `?`'s own line (`explicitKeyLine == some line`); on a later line it saved the key's content, and the `:` then filled that saved slot with a second `.key` behind the `?`'s.  Before the repair (`P871`, `Tests/AdversarialInstantiation.lean`): 26 of 32 such inputs were refused by the parser with 27; the two pipelines parted at `{?⏎a⏎: b}` (legacy 27, indexed accepted).
+
+**Predictions.**  P1: the repair is the one guard in each scanner reading `explicitKeyLine.isSome` in flow context, at most 6 scanner lines.  P2: every `P871.broken` row at 27 becomes accepted on both pipelines with no two adjacent `.key`; its rows at `s19`, `s22` and the accepted `[?⏎a:b]` keep their verdicts; all 22 `near` rows keep theirs; of `bad`, only `[?⏎a b: c]` moves and it is still refused.  P3: scanner before against after on item 854's five sets and on a sweep over `[ ] { } ? ⏎ a : , space`: no accepted input becomes refused; every row that changes was refused before and holds a flow `?` with a line break behind it.  P4: on that sweep after the repair, no scanned input with a well-formed trace is refused by the parser with 27.  P5: the pipelines agree on `{?⏎a⏎: b}`.  P6: the library re-proof is at most 8 files and 150 lines.  P7: `expectedLeaves` and `expectedSides` unmoved, 0 directed pins; `P856`'s nine `qRefused` rows move.  P8: `suiterunner` 869 / 0 / 151 and `eventscore` 347 / 358 unmoved.
+
+**The repair.**  `saveSimpleKey` returns the state unchanged when `inFlow && explicitKeyLine.isSome`; `saveSimpleKeyIx` the same.  Block context is untouched (`? a : b` on the `?`'s line still forms a compact mapping).  Re-proved: `saveSimpleKey_id_of_flow_ska_false_ek_none`, `saveSimpleKey_getElem?_size`, `saveSimpleKey_getElem?_size_succ`, `saveSimpleKeyIx_id_of_flow_ska_false_ek_none`, `saveSimpleKeyIx_simpleKey_of_saved`, each in the one line that read the old guard off `explicitKeyLine = none`.  `StreamBridge.lean` is untouched.
+
+**The reading (searches, not proofs; "member" is the mirror's, not the Lean grammar's).**
+
+| run | inputs | rows changed | accepted → refused | scanner-refused → accepted |
+|---|---:|---:|---:|---:|
+| item 854's word sets A, B, C | 16,595,211 | 3 | 0 | 0 |
+| item 854's 579,195 words and 21,692 literals | 600,887 | 1 | 0 | 0 |
+| characters `[ ] { } ? ⏎ a : , space`, length ≤ 7 | 5,380,840 | 63 | 0 | 0 |
+| tag and comment words (item 854's G) | 2,000,719 | 0 | 0 | 0 |
+| words `[ ] { } ?⏎ ?␣ a :␣ , ⏎ "x" &x␣ *x`, ≤ 4, and ≤ 6 with `?⏎` | 1,994,227 | 142 | 0 | 0 |
+| the same characters at length 8, a `?⏎` behind an opener and a `:` behind it | 512,280 | 1,366 | 0 | 0 |
+
+Each row compares, on both pipelines, the verdict (scanner or parser constructor) and a hash of the token array with positions.  The 1,575 changed rows by class: parser 27 → accepted, 1,037 (26 of them already accepted by the indexed pipeline); parser 27 → scanner 34, 4 (`[?⏎[]:a]`, `[?⏎{}:a]`, `{?⏎[]:a}`, `{?⏎{}:a}`); a scanner refusal → a scanner refusal on both pipelines, 186 (1, 17, 33 → 34 as their one-line twins, 2 of them 34 at another position); the indexed scanner's 24 → 33, the legacy's constructor, 4; legacy constructor unchanged and the indexed parser's 27 → 36 or 41, 344 (`[?⏎a:]a`: the legacy scanner refuses with 30, the indexed one scans, as on `[a]a` before the repair).  Sixteen changed rows were run beside their one-line twins: the verdicts are equal after the repair.  `traceenum --shape` over `[ ] { } ? ⏎ a : , space`: 6 / 104 / 1,094 scanned members refused by the parser at length ≤ 6 / 7 / 8 before, all with 27; 0 at ≤ 7 and ≤ 8 after (111,111,111 inputs; 32,908,485 scanned before, 32,908,481 after: the four rows above).  Over `[ ] { ? ⏎ a : , space " & * -` at ≤ 7 (67,977,560 inputs): 84 before, 0 after.  The base side of every run is the tree of item 865, whose scanner, parser and grammar files equal the base's (`git diff`, no line).
+
+**A finding, not repaired here.**  `[? "a":b]`, `[? []:a]`, `{? "a":b}` are refused by the scanner with `invalidFlowEntry` (34) and have one well-formed trace by the mirror (`["a":b]` and `[? "a": b]` are accepted): a `:` directly behind a JSON-like explicit key in flow.  It is so before and after this item on the one-line forms; the repair moves the four line-break forms above from the parser's 27 to it.  `scans.34` is open; nothing is recorded as refuted.
+
+**A second finding, from the review of this item's PR; it corrects P3 for the indexed scanner.**  In a flow mapping, `?`, a JSON-like key, a line break, then `:` directly at its value (`{? "a"⏎:b}`, `{? [x]⏎ :b}`): the indexed scanner accepted it before this item, through the simple key saved behind the `?`, and now refuses it with 34; the legacy scanner refuses it with 34 before and after, as both do the one-line `{? "a":b}`.  So one class of inputs the indexed pipeline accepted is now refused; no sweep above holds such a row (none has a quoted or bracketed key ahead of the line break).  It is the first finding's class, and its repair is the same one, not made here.  `P871.adjacent` pins 16 rows (13 moved on the indexed side, a search).
+
+**Predictions, scored.**
+
+| P | said | read | result |
+|---|---|---|---|
+| P1 | one guard in each scanner, ≤ 6 lines | 2 code lines and 3 comment lines | HELD |
+| P2 | the rows at 27 accepted; `bad` moves only at `[?⏎a b: c]`, still refused | 24 of 26 accepted; `[?⏎"a":b]`, `{?⏎"a":b}` go to the scanner's 34 as `[? "a":b]` does; `[?⏎a b: c]` is accepted as `[? a b: c]` is; `near` unmoved | REFUTED in two clauses: I had not run the one-line twins |
+| P3 | no accepted input refused; changed rows were refused and hold a flow `?` with a line break | so on 27,084,164 inputs | HELD |
+| P4 | no member refused with 27 on the sweep | 0 at ≤ 8 | HELD |
+| P5 | the pipelines agree on `{?⏎a⏎: b}` | both accept | HELD |
+| P6 | ≤ 8 files, ≤ 150 lines | 3 files, 5 lines | HELD |
+| P7 | `expectedLeaves`, `expectedSides` unmoved, 0 directed pins; `P856.qRefused` moves | so; `P856.g2` now states the nine rows accepted, on Q and on B | HELD |
+| P8 | `suiterunner` and `eventscore` unmoved | 869 / 0 / 151 and 347 / 358 | HELD |
+
+**Gates.**  `lake build` exit 0, 2768 jobs, on the base through item 875; 111 lines of the log open with `warning` (a grep count, 111 before).  No pin moved (`census-dashboard -- --diff`: directed 0, population 0): the repair adds no declaration, and `expectedLeaves` and `expectedSides` build as they stood.  Rows re-pinned in `Tests/AdversarialInstantiation.lean`, each because the scanner now accepts or refuses the row as its one-line twin: `P871.broken` (26 rows) and `P871.bad` (1 row) from their before-the-edit values, `P856.g2` (its nine `qRefused` rows are accepted, on Q and on B), and at the merge of item 875 its row guard's `[?⏎a: b]` and `{?⏎a: b}` (they parse; the other fields unmoved).  `run-all-tests` exit 0 with `adversarialinstantiation` 65774 / 65774; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.  Axioms: the two scanner definitions depend on none; the five re-proved lemmas on `propext`, two of them also on `Classical.choice` and `Quot.sound`.  Not run: CI.
+
+**NEXT —** two decisions for the owner, then the shared fact.  (a) `[? "a":b]`: repair the scanner (the adjacent `:` behind a JSON-like explicit key in flow, as behind an implicit one) or restate; its own item, with the same before-against-after comparison.  (b) Whether `shape.27` is now priced again on the repaired scanner: item 856 read B false at 27 only on these rows, so B's follow sets at the explicit key are to be re-read before anything is stated.  Then the frame replay with the entry phase as a tested Boolean (item 856's candidate, beside item 868's `Owed` fields), its own item.
+
 ### Item 874 (2026-12-23)
 
 **`SideContentRest` REFUTED at accepted inputs, tests and this entry only (`Tests/AdversarialInstantiation/ContentRest.lean`, namespace `P874`): `¬ TraceSides "a: !⏎! :"` and `¬ TraceSides "a: b⏎&x !t c: d"` are proved, both inputs parse, and the side that fails is `contentRest`.  Items 867 and 869 read its stops as "refused scans only"; their sentences are struck where they stand.  No premise on the scan's result repairs the side: it needs producers, as the other five open sides do.  No library edit, no side paid, `TraceSidesCensus.expectedSides` unmoved (19 of 25, `open` 6).**
@@ -66473,7 +66590,7 @@ Most rows on the park do not stop (12590 of 13903): a body, a `:` behind a node,
 | P3 | `scan input = .ok` repairs the side | both instances scan and parse | REFUTED |
 | P4 | every stop is a property behind a property | the two instances and every first string read | HELD in what was read |
 
-**Gates.**  `lake build` exit 0, 2774 jobs, over the base through item 875; 111 lines of the log open with `warning` (a grep count, 111 before).  No pin moved (`census-dashboard -- --diff`: directed 0, population 0); the module is in the test tree and adds no declaration to the library.  `Tests/AdversarialInstantiation/Runner.lean` now imports it: neither `lake build` nor the test run built `Tests/AdversarialInstantiation/FoldStep.lean` (item 869) before, since no default target reached it (read by deleting the `.olean` and rebuilding: 2768 jobs, not rebuilt); 2768 → 2774 is that module and this one coming under the build.  Axioms of `not_sides_of_owed`, `not_sides_tagKey`, `not_sides_propRun`: the standard three and per-site `native_decide`.  `Scripts/Docs/ClosureLog.lean` drops 874 and declares 871 to 873.  `run-all-tests` exit 0 with `adversarialinstantiation` 65774 / 65774; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (12 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.
+**Gates.**  `lake build` exit 0, 2774 jobs, over the base through item 875; 111 lines of the log open with `warning` (a grep count, 111 before).  No pin moved (`census-dashboard -- --diff`: directed 0, population 0); the module is in the test tree and adds no declaration to the library.  `Tests/AdversarialInstantiation/Runner.lean` now imports it: neither `lake build` nor the test run built `Tests/AdversarialInstantiation/FoldStep.lean` (item 869) before, since no default target reached it (read by deleting the `.olean` and rebuilding: 2768 jobs, not rebuilt); 2768 → 2774 is that module and this one coming under the build.  Axioms of `not_sides_of_owed`, `not_sides_tagKey`, `not_sides_propRun`: the standard three and per-site `native_decide`.  `Scripts/Docs/ClosureLog.lean` drops 874 and declares 871 to 873.  `run-all-tests` exit 0 with `adversarialinstantiation` 65774 / 65774; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (12 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.  Read again on the base through item 871 and the Lean 4.37.0 migration: `lake build` exit 0, 2870 jobs, both sweep `#guard`s unmoved by item 871's scanner change; `adversarialinstantiation` 65781 / 65781; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-closure-log` 13 gaps (872, 873 declared, 874 dropped); the text gates pass except `dead-census -- --check`, red on the base since item 878 (population 16220 pinned, 16305 counted), not repinned here.
 
 **NEXT —** item 880: price producers (A) and (B) with instances and no proof (the statement of each, the arm of `ContentOwed` it narrows, lines, pins), reading a longer sweep behind `a: b⏎` first so the second shape is counted and not only instanced.  Separately, as its own item if the coordination wants it: `not_sides_of_owed` restated for the other five open sides, so their accepted stops are proved refutations.  Item 873 (`foldStep` into `StreamBridge.lean`) is next on this lane; items 879 and 881 wait on the owner's choice of item 875.
 

@@ -20,22 +20,22 @@ declaration. -/
 namespace Tests.Guards.DocStartLiveAxioms
 
 open L4YAML.Proofs.DocStartLive in
-/-- info: 'L4YAML.Proofs.DocStartLive.lastReal_snoc' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'L4YAML.Proofs.DocStartLive.lastReal_snoc' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms lastReal_snoc
 
 open L4YAML.Proofs.DocStartLive in
-/-- info: 'L4YAML.Proofs.DocStartLive.lastReal_append_ph' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'L4YAML.Proofs.DocStartLive.lastReal_append_ph' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms lastReal_append_ph
 
 open L4YAML.Proofs.DocStartLive in
-/-- info: 'L4YAML.Proofs.DocStartLive.Shape_snoc' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'L4YAML.Proofs.DocStartLive.Shape_snoc' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Shape_snoc
 
 open L4YAML.Proofs.DocStartLive in
-/-- info: 'L4YAML.Proofs.DocStartLive.Shape_append_ph' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'L4YAML.Proofs.DocStartLive.Shape_append_ph' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Shape_append_ph
 
@@ -45,7 +45,7 @@ open L4YAML.Proofs.DocStartLive in
 #print axioms filter_getLast
 
 open L4YAML.Proofs.DocStartLive in
-/-- info: 'L4YAML.Proofs.DocStartLive.LiveF_snoc' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'L4YAML.Proofs.DocStartLive.LiveF_snoc' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms LiveF_snoc
 

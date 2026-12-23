@@ -452,6 +452,13 @@ pixi run -- lake build LeanCopilot        # build LeanCopilot + its native libs
 pixi run -- lake exe LeanCopilot/download # fetch models (~11G -> ~/.cache/lean_copilot)
 ```
 
+LeanCopilot has no `v4.37.0` tag, so the lakefile requires `v4.37.1`, whose own
+`lean-toolchain` is one patch ahead of this project's pin. If Lake asks for a manifest
+update inside the env, run `pixi run -- lake update --keep-toolchain LeanCopilot`: a
+plain `lake update` raises the tracked [lean-toolchain](lean-toolchain) to the newest
+toolchain a dependency declares. Check `git diff lean-toolchain` is empty afterwards,
+and do not commit the manifest entries the update adds.
+
 Then prove from *inside* the env, so both the variable and `LD_LIBRARY_PATH` are
 present:
 
