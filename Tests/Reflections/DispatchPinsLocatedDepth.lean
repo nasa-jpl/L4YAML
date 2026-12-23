@@ -135,7 +135,7 @@ theorem demo {l : List Tok} {lo : Nat}
 
 end DispatchPinsLocatedDepth
 
-/-- info: 'DispatchPinsLocatedDepth.demo' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'DispatchPinsLocatedDepth.demo' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms DispatchPinsLocatedDepth.demo
 

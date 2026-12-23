@@ -358,7 +358,10 @@ one class of inputs, and that the class is non-empty. -/
 #guard_msgs in
 #print axioms guards_differ_on_the_leak
 
-/-- info: 'Tests.Reflections.RoleDependentGuardExemption.notValue_of_guardTight_none' does not depend on any axioms -/
+-- 2026-12-23, Lean v4.37.0: `Quot.sound` joins and the proof did not change — `decide` now finds the
+-- `Decidable` instance of the reverted implications through `forall_forall_prop_decidable`, whose proof
+-- uses `funext`.
+/-- info: 'Tests.Reflections.RoleDependentGuardExemption.notValue_of_guardTight_none' depends on axioms: [Quot.sound] -/
 #guard_msgs in
 #print axioms notValue_of_guardTight_none
 

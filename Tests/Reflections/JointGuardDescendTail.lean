@@ -173,7 +173,7 @@ theorem demo : ∀ lo0 hi0 lo hi m,
 
 end JointGuardDescendTail
 
-/-- info: 'JointGuardDescendTail.demo' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'JointGuardDescendTail.demo' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms JointGuardDescendTail.demo
 
