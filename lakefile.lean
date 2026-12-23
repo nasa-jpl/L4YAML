@@ -32,6 +32,8 @@ package L4YAML where
 -- process environment. `unsafeBaseIO` reads the var at configuration time (`meta if`
 -- needs a pure `Bool`; the `(← IO.getEnv …)` form does not elaborate); Lake caches the
 -- config, so toggling it takes `lake -R` / a server restart to re-read.
+-- LeanCopilot has no `v4.37.0` tag; `v4.37.1` declares Lean v4.37.1, so update it only
+-- with `lake update --keep-toolchain LeanCopilot` or Lake raises `lean-toolchain`.
 meta if (unsafeBaseIO (IO.getEnv "L4YAML_LEANCOPILOT")).isSome then
 require LeanCopilot from git
   "https://github.com/lean-dojo/LeanCopilot.git" @ "v4.37.1"
