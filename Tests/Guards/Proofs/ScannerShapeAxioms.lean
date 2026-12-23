@@ -59,7 +59,7 @@ open L4YAML.Proofs.DirectiveRuns in
 #print axioms DirInv_scanNextToken
 
 open L4YAML.Proofs.DirectiveRuns in
-/-- info: 'L4YAML.Proofs.DirectiveRuns.dirRun_false_closed' depends on axioms: [propext, Quot.sound]
+/-- info: 'L4YAML.Proofs.DirectiveRuns.dirRun_false_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms dirRun_false_closed
@@ -123,7 +123,7 @@ open L4YAML.Proofs.Serialization.ScannerShape in
 #print axioms scanFiltered_streamEnd_index
 
 open L4YAML.Proofs.Serialization.ScannerShape in
-/-- info: 'L4YAML.Proofs.Serialization.ScannerShape.go_append_streamEnd' depends on axioms: [propext] -/
+/-- info: 'L4YAML.Proofs.Serialization.ScannerShape.go_append_streamEnd' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms go_append_streamEnd
 
