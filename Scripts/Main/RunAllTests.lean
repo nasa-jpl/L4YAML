@@ -72,6 +72,10 @@ def runBin (root bin : System.FilePath) (args : Array String := #[]) : IO Outcom
   let err ← IO.ofExcept err.get
   return .ran (← child.wait) (decode out) (decode err)
 
+/-- The file Lake links an executable to (`NAME.exe` on Windows). -/
+def exeFile (name : String) : String :=
+  if System.FilePath.exeExtension.isEmpty then name else s!"{name}.{System.FilePath.exeExtension}"
+
 /-- `lake build` of every binary `run` spawns; the list cannot drift from `suites`. -/
 def build (root : System.FilePath) : IO Bool := do
   let exes := suites.map (·.2) ++ #["suiterunner"]
@@ -111,7 +115,7 @@ def run (root out : System.FilePath) : IO UInt32 := do
   let mut failed : Array String := #[]
   for (name, exe) in suites do
     IO.println s!"=== Running: {name} ==="
-    let o ← runBin root (bin / exe)
+    let o ← runBin root (bin / exeFile exe)
     let text := match o with | .missing => "" | .ran _ so se => so ++ se
     IO.print text
     IO.FS.writeFile (out / s!"{name}.txt") (s!"=== {name} ===\n" ++ text)
@@ -127,7 +131,7 @@ def run (root out : System.FilePath) : IO UInt32 := do
     IO.eprint dash.stderr
     IO.eprintln "warning: census dashboard not written; the coverage index will not link it"
   IO.println "=== Generating HTML coverage reports ==="
-  let h ← runBin root (bin / "suiterunner") #["--html", out.toString ++ "/"]
+  let h ← runBin root (bin / exeFile "suiterunner") #["--html", out.toString ++ "/"]
   let hout := match h with | .missing => "" | .ran _ so se => so ++ se
   IO.print hout
   IO.FS.writeFile (out / "coverage-console.txt") (match h with | .missing => "" | .ran _ so _ => so)
@@ -151,6 +155,8 @@ public def main (args : List String) : IO UInt32 := do
     | "--probe" :: rest => go root true out rest
     | o :: rest => go root doProbe (some o) rest
     | [] => do
+      -- absolute: a child is spawned with `cwd := root`, which would re-read a relative path
+      let root ← IO.FS.realPath root
       if doProbe then return if (← probe root) then 0 else 1
       let outArg : System.FilePath := out.getD "docs"
       run root (if outArg.isAbsolute then outArg else root / outArg)
