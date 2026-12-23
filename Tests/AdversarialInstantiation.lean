@@ -11,6 +11,7 @@ public import L4YAML.Proofs.Parser.TokenGrammar
 public import L4YAML.Proofs.Parser.StreamShapeScan
 public import Tests.Guards.Proofs.TagDirectiveRepair
 public import Tests.Guards.Proofs.PositionalStepFacts
+public import Tests.Guards.Proofs.OwedStatement
 public import Tests.Guards.Proofs.ParseStops
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Production.StreamAccum
@@ -53856,6 +53857,60 @@ def g12 : Bool := [tallyC mine, tallyC more, tallyC verbatim, tallyC (P842.named
 def g13 : Bool := (List.range 5).all fun n => cleanC (tallyC (P842.cat n)) && cleanC (tallyC (cat2 n))
 end P855
 
+/-! ## P868: the decidable fields of `Owed` (item 868); the cursor field's twin runs in `scansweep --owed-prop` -/
+namespace P868
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.OwedStatement
+open P855 (sc pt)
+def fl (s : ScannerState) (st : List Bool) (n : Nat) : ScannerState := { s with flowStack := st.toArray, flowLevel := n }
+/-- the flow replay is refutable (wrong kind, wrong depth, a level off the stack) and holds on good states -/
+def g1 : Bool :=
+  decide (FlowReplay (sc "" [] 0 0 0 [])) &&
+  decide (FlowReplay (fl (sc "[" [pt .flowSequenceStart 0 0 0] 1 0 1 []) [true] 1)) &&
+  !decide (FlowReplay (fl (sc "[" [pt .flowSequenceStart 0 0 0] 1 0 1 []) [false] 1)) &&
+  !decide (FlowReplay (fl (sc "[" [pt .flowSequenceStart 0 0 0] 1 0 1 []) [] 0)) &&
+  !decide (FlowReplay (fl (sc "[" [pt .flowSequenceStart 0 0 0] 1 0 1 []) [true] 2)) &&
+  decide (FlowReplay (fl (sc "[{" [pt .flowSequenceStart 0 0 0, pt .flowMappingStart 1 0 1] 2 0 2 []) [true, false] 2)) &&
+  !decide (FlowReplay (fl (sc "[{" [pt .flowSequenceStart 0 0 0, pt .flowMappingStart 1 0 1] 2 0 2 []) [false, true] 2)) &&
+  decide (FlowReplay (fl (sc "[{}" [pt .flowSequenceStart 0 0 0, pt .flowMappingStart 1 0 1, pt .flowMappingEnd 2 0 2] 3 0 3 []) [true] 1)) &&
+  !decide (FlowReplay (fl (sc "[]" [pt .flowSequenceStart 0 0 0, pt .flowSequenceEnd 1 0 1] 2 0 2 []) [true] 1)) &&
+  !decide (IndentReplay (sc "- a" [pt .blockSequenceStart 0 0 0] 0 0 0 [⟨0, false⟩])) &&
+  decide (IndentReplay (sc "- a" [pt .blockSequenceStart 0 0 0] 0 0 0 [⟨0, true⟩]))
+/-- the seed and every later state of the scan's walk -/
+def states (i : String) : List ScannerState :=
+  let (st, _) := P855.steps i
+  P855.seed i :: st.map (·.2)
+/-- the families named for this item, nesting 0 to 3 in block and flow, markers, dedents, refusals -/
+def own : List String := ["[?\na: b]", "{?\na: b}", "?\n: a: b", "", "a", "- a", "- - a", "- - - a", "[a]", "[[a]]", "[[[a]]]",
+  "{a: {b: {c: d}}}", "a:\n b:\n  c:\n   d", "a: [b, {c: d}]\n--- e\n...", "- a\n- - b\n  - c\nd: e", "[a, [b, {c: d}], e]: f",
+  "? [a]\n: {b: c}", "- ? a\n  : b", "a:\n- b\n- c", "--- !t &x a\n...\n%YAML 1.2\n---\n*x", ": !\n!", "!\n! a", "[a\n:]",
+  "a: b: c", "!<a>:b", "*a", "- a\n-  - b\nc", "é: [ü, {é: é}]\né"]
+/-- (states, states off either replay, pending states, pending states whose rebuilt start is undefined, off a
+replay, not on a prefix of the tokens, or with the cursor in front of the input's) -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut off := 0; let mut pend := 0; let mut bad := 0
+  for i in rows do
+    for s in states i do
+      n := n + 1
+      if !(decide (IndentReplay s) && decide (FlowReplay s)) then off := off + 1
+      if decide (Pending s) then
+        pend := pend + 1
+        match rewind i s with
+        | some s₀ =>
+          if !(decide (IndentReplay s₀) && decide (FlowReplay s₀) &&
+              s₀.tokens.toList.isPrefixOf s.tokens.toList && decide (s₀.offset ≤ s.offset) &&
+              L4YAML.Tests.Guards.PositionalStepFacts.cursorOf i s₀.offset == (s₀.line, s₀.col)) then bad := bad + 1
+        | none => if (scan i).isOk then bad := bad + 1
+      else if (rewind i s).isSome then bad := bad + 1
+  return (n, off, pend, bad)
+def clean (t : Nat × Nat × Nat × Nat) : Bool := t.2.1 == 0 && t.2.2.2 == 0
+def g2 := tally own
+/-- fuel 0, 1, 2: the seed and the first two states -/
+def g3 : Bool := (own ++ P855.mine).all fun i => ((states i).take 3).all fun s =>
+  decide (IndentReplay s) && decide (FlowReplay s)
+def g4 : Bool := [tally P855.mine, tally P855.more, tally P855.verbatim, tally (P842.named.map (·.1))].all clean
+def g5 : Bool := (List.range 4).all fun n => clean (tally (P842.cat n)) && clean (tally (P855.cat2 n))
+end P868
+
 /-! ## P859: the dispatch contract's "appended tokens on the preprocessed line" (item 859) -/
 namespace P859
 open L4YAML L4YAML.Scanner L4YAML.TokenParser
@@ -54739,6 +54794,11 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P855 G12 the own inputs, 13 more (lone `\\r`, CRLF in scalars, a BOM off the start, two-byte characters), the probes and the corpus: no state off the indent replay or the cursor, no step off the two cursor step facts" P855.g12
   check state "P855 G13 every concatenation of ≤ 4 words of the two alphabets: the same" P855.g13
   check state "P855 the own inputs: 62 inputs, 288 steps" ((P855.tally P855.mine).1 == 62 && (P855.tally P855.mine).2.1 == 288)
+  check state "P868 G1 the flow replay and the indent replay on hand-built states: each refuted, each held" P868.g1
+  check state "P868 G2 28 own inputs (the three named families, nesting 0 to 3 in block and flow, markers, refusals): no state off either replay; every pending state of an accepted input has its start rebuilt, on a prefix of the tokens, on both replays, at a cursor of the input" (P868.clean P868.g2 && P868.own.length == 28)
+  check state "P868 G3 fuel 0, 1, 2: the seed and the first two states of the own inputs and item 855's" P868.g3
+  check state "P868 G4 item 855's inputs and item 842's: the same as G2" P868.g4
+  check state "P868 G5 every concatenation of ≤ 3 words of the two alphabets: the same" P868.g5
   check state "P859 G1 30 inputs with scalars over several lines (plain, quoted, `|`/`>`, CRLF): 63 tokens appended behind preprocessing, none off the preprocessed line, 30 steps move the line" P859.g1
   check state "P859 G2 item 855's inputs, the probes and the corpus: no appended token off the preprocessed line" P859.g2
   check state "P859 G3 every concatenation of ≤ 4 of 12 words with the multi-line scalar openers: the same" P859.g3

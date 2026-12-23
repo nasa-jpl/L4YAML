@@ -66188,6 +66188,102 @@ So nothing here is shared with `shape` or `scans` through `StepFacts` or the rep
 
 **NEXT —** price the one shape before any side is paid: the line of a `:` that closes a `?` of an earlier line (`?⏎: a: b`), tests and DOCS only.  Say whether the six stops there have one cause or six, what the fold lacks on that line (a producer or a frame), and for each side the part off that `:` and the part behind it with a price each.  Read the prefix families not read here (a flow collection, a `?` under a `?`, `- ? `) and state the depth reached as a limit.  Only then the sides, each split at that `:` if it is paid off it first: `closeKeyRest`, `aheadRest`, `key`; then the producers for `colonRest` (`?⏎ :`; `?⏎: :`), `indicatorRest` (`: !⏎-`; `?⏎: -`) and `contentRest` (`: !⏎!`).
 
+### Item 868 (2026-12-22)
+
+**The forward `scans` relation `Owed` STATED as a `Prop` over the trace grammar's own relations (`Tests/Guards/Proofs/OwedStatement.lean`: `IndentReplay`, `FlowReplay`, `Cursor`, the start rebuilt by `rewind`; `OwedSeed`, `OwedStep`, `OwedStop` what a proof would show) and TESTED, nothing proved: no field refuted and no index over the scan's history; no member state off it, no step of a member's scan leaves it, and no refused non-member has it at the refused state but an undefined alias (constructor 41), on strings up to 6 characters over 18 alphabets and up to 7 over 11 (`lake exe scansweep --owed-prop`); it holds at `[?⏎a: b]`, `{?⏎a: b}` and `?⏎: a: b`; no library edit, no pin moved.**
+
+**The mandate.**  Item 847's NEXT, with the owner's word: `Owed` as a `Prop` in the test tree, the cursor part as an existential over the trace grammar's pieces, the second instance at the rebuilt state, instances first, its preservation by one step tested before any proof.  Followed.  Departure: the mandate says "over `ScanPrefix`"; `Owed i s` is stated of an input and a state, and `ScanPrefix` is a premise of the three statements about it, so the relation itself quantifies over no scan.  Item 867's NEXT (the trace lane's) is not answered here.
+
+**Predictions (written before `scansweep --owed-prop` ran).**
+
+- P1: `IndentReplay` fails at 0 states of any walk, refused scans included.
+- P2: `FlowReplay` fails at 0 states of any walk.
+- P3: the cursor twin on the statement's own projections (`P868B.cursorB`) differs from item 847's `owedCursor` at 0 states.
+- P4: the start twin (`P868B.startB`) differs from item 847's `owedStart` at 0 states.
+- P5: the statement's `rewind` and item 847's give the same tokens, cursor, indents and flow stack at every state, on ASCII alphabets.
+- P6: the rebuilt state's flow stack is the replay of its own tokens at every state.
+- P7: 0 member states off `Owed`.
+- P8: 0 steps from a state in `Owed` to a state off it, at members.
+- P9: more than 0 such steps at non-members: `Owed` alone is not kept by a step, the step's statement needs the membership premise.
+- P10: among refused non-members, `Owed` holds at the refused state only for constructor 41 (undefined alias).
+- P11: `Owed` holds at every state of `[?⏎a: b]`, `{?⏎a: b}` and `?⏎: a: b`, the start instance included.
+
+**The statement** (`OwedStatement.lean`, 390 lines, no proof).  `Owed i s` has four fields.
+- `indents : IndentReplay s` — item 855's `IndentKinds ∧ IndentCols`: `s.indents` is the sentinel and the block starts of `s.tokens` not yet ended.  Decidable.
+- `flow : FlowReplay s` — `s.flowStack` is the fold of the flow brackets of `s.tokens` (`flowReplay`) and `s.flowLevel` its size.  Decidable; stated here for the first time.
+- `here : Cursor i s` — `∃ fin ev, TSeq (Head i s) (TSeq (Tails i s (levelsOf s)) Rest) (surf i s) fin ev ∧ fin.chars = []`: from the surface position at the cursor, the park's production, then the open levels' tails innermost first, then the document suffixes and later documents, read the input to its end.  Every piece is a relation of `TraceOf/Node.lean` and `Document.lean` (`TBlockNode`, `TBlockIndented`, `TCompactMapTail`, `TCompactSeqTail`, `TFlowNode`, `TFlowSeqEntry`, `TFlowMapEntry`, `TLDocumentSuffix`, …) under `TSeq`, `TAlt`, `TStar`; which piece is chosen is read off the state (the last real token, the innermost level, the flow stack, the saved key's column).
+- `start : Pending s → ∃ s₀, rewind i s = some s₀ ∧ Cursor i s₀` — the same relation at the state the pending node started from, rebuilt from `i` and `s`.
+
+Indices: the input, the state, and the surface positions and events the existential of `Cursor` binds.  No step count, no history, no trace of the member: Rule 8 is met without an exception.  `levelsOf s` is read where the tails are taken, so the open levels of the relation are the scanner's by definition; their agreement with `s.indents` is `IndentReplay` and nothing of the fold (`FoldInv`, item 869) is strengthened.
+
+*The entry phase of a frame* (item 856's question).  Not a field.  For the innermost level it is read off the tokens by the park (`.key`, `.value`, `.blockEntry`); for an outer mapping level by `explicitOpen` (a `?` entry with no `:` yet).  An outer level opened by an implicit key is always in its value half.  So the phase is a function of the token array and could be stated as one; whether that function is the one `shape.36` part B wants was not tested.
+
+*What it reads of the trace side.*  `OwedStep` takes `SideContentRest i` as a premise, because that side is undecided at refused scans (`: !⏎!`, `!⏎! a`); nothing here shows the step needs it.  The other five open sides are not read by the statement.  The cursor correspondence of item 869 (`cursor_of_tied`) is the trace lane's twin of `surf`; the two were not compared.
+
+**The reading** (searches over a Bool twin, `P868B.owedB`, written against the statement's own projections and the mirror of the trace grammar; one run each).  Item 847's 12 alphabets at length 6 and 11 of its 12 at length 7 (`a:⏎␠` is `a: ⏎` again), and six new ones at length 6: `é:⏎- `, `a:` CR `⏎-`, `a?:⏎[{`, BOM `a:⏎-`, `a?⏎: -`, `[]{}?⏎`.
+
+| | item 847's 23 alphabets | six new |
+|---|---|---|
+| inputs / states / member states / steps | 1 074 679 / 2 250 495 / 1 366 239 / 1 175 816 | 506 616 / 1 175 641 / 825 928 / 669 025 |
+| states off `IndentReplay` | 0 | 0 |
+| states off `FlowReplay` | 0 | 0 |
+| cursor twin ≠ item 847's `owedCursor` | 0 | 0 |
+| start twin ≠ item 847's `owedStart` | 0 | 3 (`: é⏎é:`) |
+| `rewind` ≠ item 847's | 0 | 530, all behind `é` |
+| rebuilt state's flow stack off the replay of its tokens | 0 | 0 |
+| rebuilt state's line and column off the input's | 0 | 0 |
+| member states off `Owed` | 0 | 0 |
+| steps from `Owed` to off it, members | 0 | 0 |
+| the same, non-members | 294 | 30 |
+| refused non-members / in `Owed` at the refused state | 478 952 / 7 104, all constructor 41 | 130 699 / 0 |
+
+- *Item 847's rebuild differs off ASCII.*  Behind a two-byte character its rebuilt state differs from the statement's and its start instance fails at the member `: é⏎é:`; the cause was not read.  The statement's `rewind` gives the input's line and column at every state read and its start instance holds there.  Item 847's alphabets had no such character, so its tables stand.
+- *`Owed` at a state does not make the input a member.*  `:⏎[]` (refused, 22) has no trace, yet `Cursor` holds inside the `[`: the relation reads the rest of the input only.  So `OwedStep` carries the premise that the input has a trace, and the 324 steps above are not refutations of it.
+- *`Owed` does not read well-formedness.*  `!a!` scans and has `Owed` at every state; its one trace uses an undeclared handle.  8 169 non-members have `Owed` at the seed: the undefined aliases and these.
+- *The named inputs* (`--owed-prop-at`): `[?⏎a: b]`, `{?⏎a: b}`, `?⏎: a: b` have all four fields at every state, the start instance at their 3, 3 and 2 pending states included.  The first two are refused by the parser (item 856); the relation agrees with the grammar there and says nothing of the parser.
+
+**The instances** (`Tests/AdversarialInstantiation.lean`, `P868`, G1–G5; the decidable fields, since `Cursor` is not decidable).  G1: each replay refuted and held on 11 hand-built states.  G2: 28 own inputs (the three families, nesting 0 to 3 in block and flow, markers, dedents, six refusals, two-byte characters): no state off either replay; every pending state of an accepted input has its start rebuilt on a prefix of the tokens, on both replays, at a line and column of the input.  G3: fuel 0, 1, 2.  G4: item 855's and item 842's inputs.  G5: every concatenation of up to 3 words of the two alphabets.
+
+**What is proved already and what is not.**  Item 860's `stepFacts` (F1–F9) give the token array at the node's start as a prefix of the current one; that is all of `Owed` they cover.  `IndentKinds`, `IndentCols`, `CursorTrue`, `BehindIndicator` (item 855) are stated and unproved; `FlowReplay` is stated here and unproved.  `IndentReplay` and `FlowReplay` are stated of a state alone, so `shape.30` and `shape.36` part B can read them without `Owed`.
+
+**The price of the proof** (estimates from reading the definitions and the size of neighbouring proofs; none is a measurement).
+
+| piece | what it is | estimate |
+|---|---|---|
+| `FlowReplay` along `ScanPrefix` | four dispatch arms push or pop; the rest keep | 150–300 lines |
+| `IndentReplay` along `ScanPrefix` | every arm that pushes, unwinds or writes a slot; shared with `shape.30` | 600–1 200 lines |
+| the cursor against the input (`surf`, `CursorTrue`, `BehindIndicator`) | byte offset to surface position; may reuse `cursor_of_tied` | 300–600 lines |
+| `rewind` is a state of the scan | the cut lands on a `ScanPrefix` state; from F1, F2 and the two replays | 300–500 lines |
+| `OwedSeed` | the stream's first production at the seed | 100–200 lines |
+| `OwedStep`, block | one case per park by dispatch arm, each an inversion of a trace relation | 3 000–6 000 lines |
+| `OwedStep`, flow | the same over `flowEntry`'s cases | 2 000–4 000 lines |
+| `OwedStep`, the start instance | the node's scan (scalars, properties) against `TFlowNode` / `TBlockNode` | 1 500–3 000 lines |
+| `OwedStop` | per raised constructor still open, the cursor relation has no reading | 100–400 lines each |
+
+The three `OwedStep` rows are the cost and are the least certain: the twin has about 25 park cases and the trace relations have no inversion lemmas shaped for them.
+
+**What this does not show.**  (1) `Cursor` itself is not evaluated; the twin runs the mirror, which has no soundness or completeness lemma, and the twin was written by the hand that wrote the statement.  (2) Members with several traces are counted as members here only if every trace is well formed; none was separated.  (3) `OwedStop` is read only at the last state of a refused walk, a refusal at the end of the scan included; it is stated of a step.  (4) Lengths above 7, and above 6 for alphabets of more than 4 characters.  (5) `OwedStep`'s `SideContentRest` premise is carried, not shown needed.  (6) The indexed scanner is not read.
+
+**Predictions, scored.**
+
+| | prediction | reading | |
+|---|---|---|---|
+| P1 | `IndentReplay` fails nowhere | 0 of 3 426 136 states | HELD |
+| P2 | `FlowReplay` fails nowhere | 0 | HELD |
+| P3 | cursor twin = item 847's | 0 differences | HELD |
+| P4 | start twin = item 847's | 3 differences, behind `é` | REFUTED: item 847's rebuild fails at a member off ASCII |
+| P5 | the two rebuilds agree on ASCII | 0 on ASCII; 530 off it | HELD as said |
+| P6 | rebuilt flow stack is the replay | 0 | HELD |
+| P7 | no member state off `Owed` | 0 of 2 192 167 | HELD |
+| P8 | no member step leaves `Owed` | 0 | HELD |
+| P9 | non-member steps leave it | 324 | HELD |
+| P10 | at a refused state only constructor 41 has it | 7 104, all 41 | HELD |
+| P11 | holds at the three named inputs | every state, start included | HELD |
+
+**Gates.**  No pin moved (`lake run census-dashboard -- --diff`: 0 directed, 0 population).  `lake build` exit 0, 2766 jobs, 111 lines of the log open with `warning`.  The §3 `lake run` gates, `check-hygiene`, `run-all-tests` and `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `adversarialinstantiation` 65774 / 65774 (five rows added, `P868` G1–G5).  `lake exe scansweep` (the named inputs): 40 constructors, each refused with its constructor.  Axioms: the new module holds definitions and three `Decidable` instances, no lemma; nothing is added to the library.
+
+**NEXT —** on the scanner lane, with the owner's word first: prove the two replays along `ScanPrefix`, `FlowReplay` then `IndentReplay`, in a library module both `shape.30` and `shape.36` part B can import, each as one step lemma and its fold; instances for each arm's step first.  Then `OwedSeed`.  `OwedStep` is not to be started before its cases are counted by build (one stub per park and dispatch arm) and the trace lane has decided `SideContentRest` at refused scans.  Open beside it: the parser refuses `[?⏎a: b]` and `{?⏎a: b}`, which the grammar and `Owed` accept (item 856); and item 847's `rewind` off ASCII, to be corrected where it lives or deleted in favour of the statement's.
+
 ### Item 869 (2026-12-23)
 
 **The fold's one step and the 25 trace sides along a scan prefix, PRICED for the forward `scans` invariant (`Tests/AdversarialInstantiation/FoldStep.lean`, namespace `P869`): the step is the loop lemma's branch and is proved beside it, the 19 paid sides hold at every input, 5 of the 6 open sides are not helped by `scan input = .ok`, `contentRest` stops only in refused scans.  No leaf paid, no side paid, no library edit.**
