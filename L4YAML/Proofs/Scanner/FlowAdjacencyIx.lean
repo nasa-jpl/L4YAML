@@ -239,19 +239,30 @@ lemma isValueCandidateIx_glued_jsonKey {input : String} (s : ScannerStateIx inpu
     (hflow : s.inFlow = true) (hpk : s.peekAt? 1 = some n)
     (hn : (isBlankBool n || isFlowIndicatorBool n) = false)
     (h : isValueCandidateIx s = true) :
-    s.simpleKey.possible = true ∧
-      ∃ t, flowKeyTokenIx s = some t ∧ isJsonNodeTokenIx t.token = true := by
+    (s.simpleKey.possible = true ∧
+      ∃ t, flowKeyTokenIx s = some t ∧ isJsonNodeTokenIx t.token = true) ∨
+    (s.simpleKey.possible = false ∧ s.explicitKeyLine.isSome = true ∧
+      ∃ t, s.tokens.tokens[s.tokens.size - 1]? = some t ∧ isJsonNodeTokenIx t.token = true) := by
   unfold isValueCandidateIx at h
   obtain ⟨hb, hf⟩ := Bool.or_eq_false_iff.mp hn
   by_cases hp : s.simpleKey.possible = true
-  · refine ⟨hp, ?_⟩
+  · refine Or.inl ⟨hp, ?_⟩
     unfold flowKeyTokenIx
     simp only [hflow, hp, Bool.and_self, ↓reduceIte, hpk] at h
     split at h <;> rename_i hoff <;> simp only [hoff, ↓reduceIte] <;>
       split at h <;> rename_i htok <;> simp [hb, hf] at h
     all_goals exact ⟨_, htok, h⟩
   · simp only [Bool.not_eq_true] at hp
-    simp [hflow, hp, hpk, hb, hf] at h
+    refine Or.inr ⟨hp, ?_⟩
+    simp only [hflow, hp, Bool.and_false, Bool.false_eq_true, ↓reduceIte, Bool.true_and, hpk] at h
+    cases htok : s.tokens.tokens[s.tokens.size - 1]? with
+    | none => simp [htok, hb, hf] at h
+    | some tok =>
+      simp only [htok] at h
+      by_cases hc : (s.explicitKeyLine.isSome && isJsonNodeTokenIx tok.token) = true
+      · obtain ⟨he, hm⟩ := Bool.and_eq_true_iff.mp hc
+        exact ⟨he, tok, rfl, hm⟩
+      · simp [hc, hb, hf] at h
 
 end L4YAML.Proofs.FlowAdjacencyIx
 

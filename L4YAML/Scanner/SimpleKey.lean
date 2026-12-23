@@ -644,6 +644,11 @@ def isValueCandidate (s : ScannerState) : Bool :=
       else match s.peekAt? 1 with
         | some n => isBlankBool n || isFlowIndicatorBool n
         | none => true
+  -- §7.4.2 [143]/[149]: no key is saved behind a pending flow `?`; its JSON-like key takes an adjacent `:`.
+  else if s.inFlow && s.explicitKeyLine.isSome
+      && (match s.tokens[s.tokens.size - 1]? with
+          | some tok => isJsonNodeToken tok.val
+          | none => false) then true
   else match s.peekAt? 1 with
   | some n => isBlankBool n || (s.inFlow && isFlowIndicatorBool n)
   | none => true
