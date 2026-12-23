@@ -3826,13 +3826,13 @@ def testGluedScannerLemmas (state : IO.Ref TestCollector) : IO Unit := do
   checkM state "p21: {a:b} never pauses at the absorbed ':'" ((colonStates "{a:b}").length == 0)
     s!"pauses={(colonStates "{a:b}").length}"
   -- The grid is not vacuous for any lemma: both classes are populated, and the tallies are pinned.
-  checkM state "p21: tally *_false_of_peekAt_blank" (tallyRows blank == "holds=19 failedHyp=36 refuted=0")
+  checkM state "p21: tally *_false_of_peekAt_blank" (tallyRows blank == "holds=19 failedHyp=40 refuted=0")
     (tallyRows blank)
-  checkM state "p21: tally *_false_of_corr_colon_blank" (tallyRows corr == "holds=19 failedHyp=36 refuted=0")
+  checkM state "p21: tally *_false_of_corr_colon_blank" (tallyRows corr == "holds=19 failedHyp=40 refuted=0")
     (tallyRows corr)
-  checkM state "p21: tally isValueCandidate_glued_jsonKey" (tallyRows json == "holds=15 failedHyp=40 refuted=0")
+  checkM state "p21: tally isValueCandidate_glued_jsonKey" (tallyRows json == "holds=18 failedHyp=41 refuted=0")
     (tallyRows json)
-  checkM state "p21: colon states over the grid" (states == 55) s!"states={states}"
+  checkM state "p21: colon states over the grid" (states == 59) s!"states={states}"
   -- The failed-hypothesis rows are not silent: at a glued `[`/`{` the predicate the lemmas bound
   -- is TRUE after a plain key (the `[147]` refusal fires) and FALSE after a JSON-like key.
   for input in ["{a:[1]}", "{a:{b: c}}", "[a:[1]]", "{x: 1, a:[1]}", "{a:[1], x: 1}", "{:[1]}"] do
@@ -54887,20 +54887,21 @@ def bad : List String := ["[?\n? a: b]", "[?\na: b: c]", "[?a: b]", "[?\na b: c]
   "{?\na: b: c}", "[? a: b: c]", "[?\na: b\nc: d]"]
 def read (l : List String) : List (String × String × Bool) := l.map fun i => (verdict i, verdictIx i, twoKeys i)
 /-- before the repair 26 of the 32 were refused by the parser with 27 on two adjacent `.key` (the indexed
-pipeline accepted `{?⏎a⏎: b}`); behind it 27 are accepted, `[?⏎"a":b]` and `{?⏎"a":b}` are refused by the
-scanner with 34 as `[? "a":b]` is, and no row holds two adjacent `.key` -/
+pipeline accepted `{?⏎a⏎: b}`); behind it 27 are accepted, `[?⏎"a":b]` and `{?⏎"a":b}` were refused by the
+scanner with 34 as `[? "a":b]` was, until item 884 (the `:` directly behind a JSON-like explicit key) accepted
+the three, and no row holds two adjacent `.key` -/
 example : read broken = [("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok",
     "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok",
     false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false),
     ("ok", "ok", false), ("s19", "s19", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false),
     ("ok", "ok", false), ("s22", "s22", false), ("s22", "s22", false), ("ok", "ok", false), ("ok", "ok", false),
-    ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("s34", "s34", false), ("s34", "s34", false),
+    ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false),
     ("ok", "ok", false), ("ok", "ok", false)] := by
   native_decide
 example : read near = [("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok",
     "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok",
     false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", true), ("ok", "ok", false), ("ok", "ok", false),
-    ("ok", "ok", false), ("ok", "ok", false), ("s34", "s34", false), ("ok", "ok", false), ("ok", "ok", false),
+    ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false),
     ("s35", "s35", false), ("ok", "ok", false)] := by
   native_decide
 example : read bad = [("s1", "s1", false), ("s34", "s34", false), ("ok", "ok", false), ("ok", "ok", false), ("s33",
@@ -54918,6 +54919,103 @@ example : adjacent.map (fun i => (verdict i, verdictIx i)) =
     [("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok")] := by
   native_decide
 end P871
+/-! ### Item 884: a `:` directly behind a JSON-like explicit flow key (`[? []:a]`, `{? "a"⏎:b}`)
+
+Capstone: `parse_iff_grammar` (`scans.34`).  Readings of both pipelines, pinned before the repair at this
+item's first commit and re-pinned behind it here.  Membership: `[? "a":b]` and `{? "a":b}` are proved members
+(`Mem`, below), `[? []:a]` and `{? []:a}` at item 876; every other accepted row is a member by the trace
+mirror only. -/
+namespace P884
+open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Scanner.Indexed.ScannerStateIx L4YAML.TokenParser
+def verdict (i : String) : String := match scanFiltered i with
+  | .error e => s!"s{e.ctorIdx}"
+  | .ok pts => match parseStream pts with | .ok _ => "ok" | .error e => s!"p{e.ctorIdx}"
+def verdictIx (i : String) : String := match scanFilteredIx i with
+  | .error e => s!"s{e.ctorIdx}"
+  | .ok ts => match L4YAML.TokenParser.Indexed.parseStreamIx ts with | .ok _ => "ok" | .error e => s!"p{e.ctorIdx}"
+/-- the class grid: bracket × (`? ` | `?⏎`) × key × (`` | ` ` | `⏎` ahead of the `:`) × value: 360 rows -/
+def grid : List String := Id.run do
+  let mut out := []
+  for (o, c) in [("[", "]"), ("{", "}")] do
+    for s1 in [" ", "\n"] do
+      for k in ["\"a\"", "'a'", "[]", "{}", "[x]", "{x: y}"] do
+        for s2 in ["", " ", "\n"] do
+          for v in ["b", "\"b\"", "[b]", "{b: c}", ""] do
+            out := s!"{o}?{s1}{k}{s2}:{v}{c}" :: out
+  return out.reverse
+/-- a row of the class: the `:` directly at a scalar value (`b` or `"b"`) -/
+def glued (i : String) : Bool := (i.splitOn ":b").length > 1 || (i.splitOn ":\"b").length > 1
+example : grid.length = 360 ∧ (grid.filter glued).length = 144 := by native_decide
+/-- before the repair the 144 rows of the class were refused by both scanners with 34 and the 216 others (the
+`:` at `[`, `{`, `]` or `}`) accepted by both (pinned at this item's first commit); after it all 360 are accepted -/
+example : grid.all (fun i => (verdict i, verdictIx i) = ("ok", "ok")) = true := by
+  native_decide
+/-- the class in other positions and with other values -/
+def around : List String := ["[x, ? \"a\":b]", "{k: v, ? \"a\":b}", "[? \"a\":b, c]", "{? \"a\":b, c: d}", "[[? \"a\":b]]",
+  "{k: [? \"a\":b]}", "[{? \"a\":b}]", "- [? \"a\":b]", "k: {? \"a\":b}", "[? &x \"a\":b]",
+  "[? !t \"a\":b]", "[? \"a\" #c\n:b]", "[? \"a\"\r\n:b]", "[? \"a\"\n\n:b]", "[? \"a\"\t:b]",
+  "[? \"a\"::b]", "[? \"a\":b:c]", "[? \"a\":b: c]", "[? \"a\": \"b\":c]", "[? \"a\":*x]",
+  "[&x a, ? \"a\":*x]", "[? \"a\":&y b]", "[? \"a\":!t b]", "[? \"a\":-b]", "[? \"a\":?b]", "[? \"a\"::]",
+  "[? \"a\":,b]"]
+/-- before: 34 on both for the first 26, the last accepted.  After: accepted, but for the three non-members
+(`[? "a":b: c]`, `[? "a": "b":c]`, `[? "a"::]`: still 34) and `[? "a":*x]` (a surface member whose alias is
+undefined: 41, as `["a":*x]`). -/
+example : around.map (fun i => (verdict i, verdictIx i)) = [("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34"), ("s41", "p41"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("ok", "ok")] := by
+  native_decide
+/-- the neighbours: a plain or alias key, no `?`, a blank behind the `:`, two nodes for a key, block context -/
+def near : List String := ["[? a:b]", "{? a:b}", "[? a :b]", "{? a\n:b}", "[? *x:b]", "[&x a, ? *x:b]", "[? \"a\" b:c]",
+  "[? \"a\" \"b\":c]", "[? [a] [b]:c]", "[?\"a\":b]", "{?\"a\":b}", "[\"a\":b]", "{\"a\":b}", "[[]:a]",
+  "{[]:a}", "[? \"a\": b]", "[? \"a\":]", "[? \"a\":\nb]", "[? :b]", "{? :b}", "[?:b]", "[? \"a\"]",
+  "{? \"a\"}", "[? \"a\", \"b\":c]", "{? \"a\", \"b\":c}", "{? \"a\": b, \"c\":d}", "[? \"a\nb\":c]",
+  "[? [a,\nb]:c]", "? \"a\":b", "? \"a\"\n:b", "? []:a", "- ? \"a\":b", "\"a\":b", "[? |\n a\n:b]"]
+/-- unmoved by the repair, but for the two keys spanning a line break (`[? "a⏎b":c]`, `[? [a,⏎b]:c]`: 34 before,
+accepted after; rows of the class, misfiled here) -/
+example : near.map (fun i => (verdict i, verdictIx i)) = [("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s41", "p41"), ("s41", "p41"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s24", "s24"), ("s36", "s36"), ("s24", "s24"), ("s24", "s24"), ("s24", "s24"), ("s18", "s18")] := by
+  native_decide
+/-- the four rows that must stay refused, on both scanners: three non-members (34) and the undefined alias (41) -/
+example : ["[? \"a\":b: c]", "[? \"a\": \"b\":c]", "[? \"a\"::]", "[? \"a\":*x]"].map (fun i => (verdict i, verdictIx i))
+    = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s41", "p41")] := by native_decide
+namespace Mem
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
+open L4YAML.Proofs.Serialization.SerializationWellFormed
+open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
+open L4YAML.Proofs.Serialization.TraceOf.Converse L4YAML.Proofs.TokenGrammar L4YAML.Proofs.Serialization.TokenEvents
+
+lemma sp (rest : List Char) (col : Nat) : SSeparate 0 .flowIn ⟨' ' :: rest, col⟩ ⟨rest, col + 1⟩ :=
+  SSeparateLines.inline 0 _ _ (.whites _ _ (GPlus.mk _ _ _ (SSWhite.space _ col) (.nil _)))
+lemma plain_b (rest : List Char) (col : Nat) : TFlowNode 0 .flowIn ⟨'b' :: rest, col⟩ ⟨rest, col + 1⟩ [] :=
+  .content _ _ _ _ _ (.plain _ _ _ _ (.mk 0 .flowIn _ _ _ (.mk .flowIn _ _ _
+    (.nonIndicator .flowIn 'b' rest col (by unfold isNsPlainSafe isNsChar; decide) (by decide)) (.nil _)) (.nil _)))
+/-- `"a"` as a JSON-like node: `[109]` over one `nb-double-char` -/
+lemma quotedKey (rest : List Char) (col : Nat) :
+    TCFlowJsonNode 0 .flowIn ⟨'"' :: 'a' :: '"' :: rest, col⟩ ⟨rest, col + 3⟩ [] :=
+  .content _ _ _ _ _ (.doubleQ _ _ _ _ (.mk 0 .flowIn _ ⟨'a' :: '"' :: rest, col + 1⟩ ⟨'"' :: rest, col + 2⟩ _ (.mk _ _)
+    (.single 0 _ _ (.cons _ _ _ (.plain 'a' _ _ (by unfold isNbJsonProp; decide) (by decide) (by decide)) (.nil _)))
+    (.mk _ _)))
+
+abbrev SQ : List Char := ['[', '?', ' ', '"', 'a', '"', ':', 'b', ']']
+abbrev MQ : List Char := ['{', '?', ' ', '"', 'a', '"', ':', 'b', '}']
+/-- `[? "a":b]` by `[150]` (the `?` alternative), `[143]`, `[144]`, `[148]`, `[149]` -/
+lemma seqQuotedNode : TFlowNode 0 .flowOut ⟨SQ, 0⟩ ⟨[], 9⟩ [] := by
+  have h := TFlowSeqEntry.explicitPairJsonAdjacentValue 0 .flowIn ⟨SQ.drop 1, 1⟩ ⟨SQ.drop 2, 2⟩ ⟨SQ.drop 3, 3⟩ ⟨SQ.drop 6, 6⟩
+    ⟨SQ.drop 6, 6⟩ ⟨SQ.drop 7, 7⟩ ⟨SQ.drop 7, 7⟩ ⟨SQ.drop 8, 8⟩ [] [] (.mk _ _) (sp _ _) (quotedKey _ _) (.none _) (.mk _ _)
+    (.none _) (plain_b _ _)
+  exact .content _ _ _ _ _ (.flowSeq _ _ _ _ _ (.nonempty 0 .flowOut _ ⟨SQ.drop 1, 1⟩ ⟨SQ.drop 1, 1⟩ ⟨SQ.drop 8, 8⟩ _ []
+    (.mk _ _) (.none _) (.single 0 .flowIn _ _ _ [] (by simpa using h) (.none _)) (.mk _ _)))
+lemma mapQuotedNode : TFlowNode 0 .flowOut ⟨MQ, 0⟩ ⟨[], 9⟩ [] := by
+  have h := TFlowMapEntry.explicitJsonKeyAdjacentValue 0 .flowIn ⟨MQ.drop 1, 1⟩ ⟨MQ.drop 2, 2⟩ ⟨MQ.drop 3, 3⟩ ⟨MQ.drop 6, 6⟩
+    ⟨MQ.drop 6, 6⟩ ⟨MQ.drop 7, 7⟩ ⟨MQ.drop 7, 7⟩ ⟨MQ.drop 8, 8⟩ [] [] (.mk _ _) (sp _ _) (quotedKey _ _) (.none _) (.mk _ _)
+    (.none _) (plain_b _ _)
+  exact .content _ _ _ _ _ (.flowMap _ _ _ _ _ (.nonempty 0 .flowOut _ ⟨MQ.drop 1, 1⟩ ⟨MQ.drop 1, 1⟩ ⟨MQ.drop 8, 8⟩ _ []
+    (.mk _ _) (.none _) (.single 0 .flowIn _ _ _ [] (by simpa using h) (.none _)) (.mk _ _)))
+/-- membership, proved (not the mirror): one quoted-key form per bracket kind -/
+lemma member_seqQuoted : ExactSurfaceLanguage "[? \"a\":b]" ∧ TraceWellFormed "[? \"a\":b]" :=
+  ⟨⟨_, 9, P159.G.stream_of_flow seqQuotedNode⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+lemma member_mapQuoted : ExactSurfaceLanguage "{? \"a\":b}" ∧ TraceWellFormed "{? \"a\":b}" :=
+  ⟨⟨_, 9, P159.G.stream_of_flow mapQuotedNode⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
+
+end Mem
+end P884
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -56677,100 +56775,3 @@ end BlockQuestionAliasRegression
 end Tests.AdversarialInstantiation
 
 end Blanket
-
-/-! ### Item 884: a `:` directly behind a JSON-like explicit flow key (`[? []:a]`, `{? "a"⏎:b}`)
-
-Capstone: `parse_iff_grammar` (`scans.34`).  Readings of both pipelines, pinned BEFORE the repair; the
-repair's commit re-pins the rows it moves.  Membership: `[? []:a]` and `{? []:a}` are proved members (item
-876); every other accepted row here is a member by the trace mirror (`scansweep --at`) only. -/
-namespace P884
-open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Scanner.Indexed.ScannerStateIx L4YAML.TokenParser
-def verdict (i : String) : String := match scanFiltered i with
-  | .error e => s!"s{e.ctorIdx}"
-  | .ok pts => match parseStream pts with | .ok _ => "ok" | .error e => s!"p{e.ctorIdx}"
-def verdictIx (i : String) : String := match scanFilteredIx i with
-  | .error e => s!"s{e.ctorIdx}"
-  | .ok ts => match L4YAML.TokenParser.Indexed.parseStreamIx ts with | .ok _ => "ok" | .error e => s!"p{e.ctorIdx}"
-/-- the class grid: bracket × (`? ` | `?⏎`) × key × (`` | ` ` | `⏎` ahead of the `:`) × value: 360 rows -/
-def grid : List String := Id.run do
-  let mut out := []
-  for (o, c) in [("[", "]"), ("{", "}")] do
-    for s1 in [" ", "\n"] do
-      for k in ["\"a\"", "'a'", "[]", "{}", "[x]", "{x: y}"] do
-        for s2 in ["", " ", "\n"] do
-          for v in ["b", "\"b\"", "[b]", "{b: c}", ""] do
-            out := s!"{o}?{s1}{k}{s2}:{v}{c}" :: out
-  return out.reverse
-/-- a row of the class: the `:` directly at a scalar value (`b` or `"b"`) -/
-def glued (i : String) : Bool := (i.splitOn ":b").length > 1 || (i.splitOn ":\"b").length > 1
-example : grid.length = 360 ∧ (grid.filter glued).length = 144 := by native_decide
-/-- before the repair the 144 rows of the class were refused by both scanners with 34 and the 216 others (the
-`:` at `[`, `{`, `]` or `}`) accepted by both (pinned at this item's first commit); after it all 360 are accepted -/
-example : grid.all (fun i => (verdict i, verdictIx i) = ("ok", "ok")) = true := by
-  native_decide
-/-- the class in other positions and with other values -/
-def around : List String := ["[x, ? \"a\":b]", "{k: v, ? \"a\":b}", "[? \"a\":b, c]", "{? \"a\":b, c: d}", "[[? \"a\":b]]",
-  "{k: [? \"a\":b]}", "[{? \"a\":b}]", "- [? \"a\":b]", "k: {? \"a\":b}", "[? &x \"a\":b]",
-  "[? !t \"a\":b]", "[? \"a\" #c\n:b]", "[? \"a\"\r\n:b]", "[? \"a\"\n\n:b]", "[? \"a\"\t:b]",
-  "[? \"a\"::b]", "[? \"a\":b:c]", "[? \"a\":b: c]", "[? \"a\": \"b\":c]", "[? \"a\":*x]",
-  "[&x a, ? \"a\":*x]", "[? \"a\":&y b]", "[? \"a\":!t b]", "[? \"a\":-b]", "[? \"a\":?b]", "[? \"a\"::]",
-  "[? \"a\":,b]"]
-/-- before: 34 on both for the first 26, the last accepted.  After: accepted, but for the three non-members
-(`[? "a":b: c]`, `[? "a": "b":c]`, `[? "a"::]`: still 34) and `[? "a":*x]` (a surface member whose alias is
-undefined: 41, as `["a":*x]`). -/
-example : around.map (fun i => (verdict i, verdictIx i)) = [("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34"), ("s41", "p41"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("ok", "ok")] := by
-  native_decide
-/-- the neighbours: a plain or alias key, no `?`, a blank behind the `:`, two nodes for a key, block context -/
-def near : List String := ["[? a:b]", "{? a:b}", "[? a :b]", "{? a\n:b}", "[? *x:b]", "[&x a, ? *x:b]", "[? \"a\" b:c]",
-  "[? \"a\" \"b\":c]", "[? [a] [b]:c]", "[?\"a\":b]", "{?\"a\":b}", "[\"a\":b]", "{\"a\":b}", "[[]:a]",
-  "{[]:a}", "[? \"a\": b]", "[? \"a\":]", "[? \"a\":\nb]", "[? :b]", "{? :b}", "[?:b]", "[? \"a\"]",
-  "{? \"a\"}", "[? \"a\", \"b\":c]", "{? \"a\", \"b\":c}", "{? \"a\": b, \"c\":d}", "[? \"a\nb\":c]",
-  "[? [a,\nb]:c]", "? \"a\":b", "? \"a\"\n:b", "? []:a", "- ? \"a\":b", "\"a\":b", "[? |\n a\n:b]"]
-/-- unmoved by the repair, but for the two keys spanning a line break (`[? "a⏎b":c]`, `[? [a,⏎b]:c]`: 34 before,
-accepted after; rows of the class, misfiled here) -/
-example : near.map (fun i => (verdict i, verdictIx i)) = [("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s41", "p41"), ("s41", "p41"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s24", "s24"), ("s36", "s36"), ("s24", "s24"), ("s24", "s24"), ("s24", "s24"), ("s18", "s18")] := by
-  native_decide
-/-- the four rows that must stay refused, on both scanners: three non-members (34) and the undefined alias (41) -/
-example : ["[? \"a\":b: c]", "[? \"a\": \"b\":c]", "[? \"a\"::]", "[? \"a\":*x]"].map (fun i => (verdict i, verdictIx i))
-    = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s41", "p41")] := by native_decide
-/-- membership, proved (not the mirror): one quoted-key form per bracket kind -/
-namespace Mem
-open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Surface L4YAML.CharPredicates
-open L4YAML.Proofs.Serialization.SerializationWellFormed
-open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.SurfaceSpan
-open L4YAML.Proofs.Serialization.TraceOf.Converse L4YAML.Proofs.TokenGrammar L4YAML.Proofs.Serialization.TokenEvents
-
-lemma sp (rest : List Char) (col : Nat) : SSeparate 0 .flowIn ⟨' ' :: rest, col⟩ ⟨rest, col + 1⟩ :=
-  SSeparateLines.inline 0 _ _ (.whites _ _ (GPlus.mk _ _ _ (SSWhite.space _ col) (.nil _)))
-lemma plain_b (rest : List Char) (col : Nat) : TFlowNode 0 .flowIn ⟨'b' :: rest, col⟩ ⟨rest, col + 1⟩ [] :=
-  .content _ _ _ _ _ (.plain _ _ _ _ (.mk 0 .flowIn _ _ _ (.mk .flowIn _ _ _
-    (.nonIndicator .flowIn 'b' rest col (by unfold isNsPlainSafe isNsChar; decide) (by decide)) (.nil _)) (.nil _)))
-/-- `"a"` as a JSON-like node: `[109]` over one `nb-double-char` -/
-lemma quotedKey (rest : List Char) (col : Nat) :
-    TCFlowJsonNode 0 .flowIn ⟨'"' :: 'a' :: '"' :: rest, col⟩ ⟨rest, col + 3⟩ [] :=
-  .content _ _ _ _ _ (.doubleQ _ _ _ _ (.mk 0 .flowIn _ ⟨'a' :: '"' :: rest, col + 1⟩ ⟨'"' :: rest, col + 2⟩ _ (.mk _ _)
-    (.single 0 _ _ (.cons _ _ _ (.plain 'a' _ _ (by unfold isNbJsonProp; decide) (by decide) (by decide)) (.nil _)))
-    (.mk _ _)))
-
-abbrev SQ : List Char := ['[', '?', ' ', '"', 'a', '"', ':', 'b', ']']
-abbrev MQ : List Char := ['{', '?', ' ', '"', 'a', '"', ':', 'b', '}']
-/-- `[? "a":b]` by `[150]` (the `?` alternative), `[143]`, `[144]`, `[148]`, `[149]` -/
-lemma seqQuotedNode : TFlowNode 0 .flowOut ⟨SQ, 0⟩ ⟨[], 9⟩ [] := by
-  have h := TFlowSeqEntry.explicitPairJsonAdjacentValue 0 .flowIn ⟨SQ.drop 1, 1⟩ ⟨SQ.drop 2, 2⟩ ⟨SQ.drop 3, 3⟩ ⟨SQ.drop 6, 6⟩
-    ⟨SQ.drop 6, 6⟩ ⟨SQ.drop 7, 7⟩ ⟨SQ.drop 7, 7⟩ ⟨SQ.drop 8, 8⟩ [] [] (.mk _ _) (sp _ _) (quotedKey _ _) (.none _) (.mk _ _)
-    (.none _) (plain_b _ _)
-  exact .content _ _ _ _ _ (.flowSeq _ _ _ _ _ (.nonempty 0 .flowOut _ ⟨SQ.drop 1, 1⟩ ⟨SQ.drop 1, 1⟩ ⟨SQ.drop 8, 8⟩ _ []
-    (.mk _ _) (.none _) (.single 0 .flowIn _ _ _ [] (by simpa using h) (.none _)) (.mk _ _)))
-lemma mapQuotedNode : TFlowNode 0 .flowOut ⟨MQ, 0⟩ ⟨[], 9⟩ [] := by
-  have h := TFlowMapEntry.explicitJsonKeyAdjacentValue 0 .flowIn ⟨MQ.drop 1, 1⟩ ⟨MQ.drop 2, 2⟩ ⟨MQ.drop 3, 3⟩ ⟨MQ.drop 6, 6⟩
-    ⟨MQ.drop 6, 6⟩ ⟨MQ.drop 7, 7⟩ ⟨MQ.drop 7, 7⟩ ⟨MQ.drop 8, 8⟩ [] [] (.mk _ _) (sp _ _) (quotedKey _ _) (.none _) (.mk _ _)
-    (.none _) (plain_b _ _)
-  exact .content _ _ _ _ _ (.flowMap _ _ _ _ _ (.nonempty 0 .flowOut _ ⟨MQ.drop 1, 1⟩ ⟨MQ.drop 1, 1⟩ ⟨MQ.drop 8, 8⟩ _ []
-    (.mk _ _) (.none _) (.single 0 .flowIn _ _ _ [] (by simpa using h) (.none _)) (.mk _ _)))
-lemma member_seqQuoted : ExactSurfaceLanguage "[? \"a\":b]" ∧ TraceWellFormed "[? \"a\":b]" :=
-  ⟨⟨_, 9, P159.G.stream_of_flow seqQuotedNode⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
-lemma member_mapQuoted : ExactSurfaceLanguage "{? \"a\":b}" ∧ TraceWellFormed "{? \"a\":b}" :=
-  ⟨⟨_, 9, P159.G.stream_of_flow mapQuotedNode⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
-
-end Mem
-end P884
