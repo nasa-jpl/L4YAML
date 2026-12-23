@@ -2129,9 +2129,20 @@ lemma mapEntries_of_tail {n : Nat} : ∀ {s s₁ a b : SurfPos} {ev1 ev_t : List
     .cons n s s₁ a b ev1 (e1 ++ e2) hi he (fun _ h => SIndent_unique hi' h ▸ hl)
       (mapEntries_of_tail hi' he' ht)
 
+/-- The value of an explicit entry whose `?` key has closed (`[190]`): the `:` at the level's column
+and its block-indented node. -/
+@[expose] def ExplicitValue (w : Nat) (a b : SurfPos) (ev : List Event) : Prop :=
+  ∃ a₁ a₂, SIndent w a a₁ ∧ GLit ':' a₁ a₂ ∧ BlockExplicitValueAt a₂ ∧ TBlockIndented w .blockOut a₂ b ev
+
+/-- A mapping level whose `?` awaits its `:` (the scanner's `pendingKeys` slot is up). -/
+abbrev FrameLevel.pending (k : Nat) : FrameLevel := { width := k, isSeq := false, pend := true }
+
 /-- A level's remaining entries, with their events, by its kind (the twin of `FrameLevel.tail`). -/
 @[expose] def frameTail (e : FrameLevel) (sp sp_end : SurfPos) (ev : List Event) : Prop :=
-  if e.isSeq then TCompactSeqTail e.width sp sp_end ev else TCompactMapTail e.width sp sp_end ev
+  if e.isSeq then TCompactSeqTail e.width sp sp_end ev
+  else if e.pend then TCompactMapTail e.width sp sp_end ev ∨
+    ∃ mid ev1 ev2, ExplicitValue e.width sp mid ev1 ∧ TCompactMapTail e.width mid sp_end ev2 ∧ ev = ev1 ++ ev2
+  else TCompactMapTail e.width sp sp_end ev
 
 /-- The open block collections at a park, innermost first (the twin of `ResumeFrames`): each level may
 go on with its remaining entries, whose events append to the open trace `ev`; the bottom is what the
@@ -2142,6 +2153,16 @@ inductive TResumeFrames (P : SurfPos → List Event → Prop) :
   | level (e : FrameLevel) (ks : List FrameLevel) (sp : SurfPos) (ev : List Event)
       (h_cont : ∀ sp_end ev_t, frameTail e sp sp_end ev_t → TResumeFrames P ks sp_end (ev ++ ev_t)) :
       TResumeFrames P (e :: ks) sp ev
+
+/-- `ks'` is `ks` with the pending `?` of some levels dropped. -/
+inductive Unpend : List FrameLevel → List FrameLevel → Prop where
+  | nil : Unpend [] []
+  | cons {a b : FrameLevel} {ks ks' : List FrameLevel} (h : b = a ∨ b = { a with pend := false })
+      (hr : Unpend ks ks') : Unpend (a :: ks) (b :: ks')
+
+lemma Unpend.refl : ∀ ks : List FrameLevel, Unpend ks ks
+  | [] => .nil
+  | _ :: ks => .cons (.inl rfl) (Unpend.refl ks)
 
 namespace TResumeFrames
 
@@ -2157,7 +2178,9 @@ lemma pop : ∀ (ks₁ : List FrameLevel) {ks : List FrameLevel} {sp : SurfPos} 
       have h_nil : frameTail e sp sp [] := by
         unfold frameTail; split
         · exact .nil _ _
-        · exact .nil _ _
+        · split
+          · exact .inl (.nil _ _)
+          · exact .nil _ _
       simpa using pop ks₁ (h_cont sp [] h_nil)
 
 /-- Close every level: what the bottom owes, at the park (the twin of `ResumeFrames.close`). -/
@@ -2172,6 +2195,63 @@ lemma imp {Q : SurfPos → List Event → Prop} (h : ∀ sp ev, P sp ev → Q sp
       TResumeFrames P ks sp ev → TResumeFrames Q ks sp ev
   | _, _, _, .bottom _ _ hb => .bottom _ _ (h _ _ hb)
   | _, _, _, .level e ks sp ev hc => .level e ks sp ev fun sp_end ev_t ht => imp h (hc sp_end ev_t ht)
+
+/-- A level's tail with its pending `?` dropped is one of its tails. -/
+lemma frameTail_unpend {e : FrameLevel} {sp sp_end : SurfPos} {ev : List Event}
+    (h : frameTail { e with pend := false } sp sp_end ev) : frameTail e sp sp_end ev := by
+  unfold frameTail at h ⊢
+  by_cases hs : e.isSeq = true
+  · simpa [hs] using h
+  · by_cases hp : e.pend = true
+    · simp only [hs, hp] at h ⊢; exact .inl (by simpa using h)
+    · simpa [hs, hp] using h
+
+/-- **A level's pending `?` closes for free** (the scanner's stale close): the frames stand with the
+bit dropped at any levels. -/
+lemma unpend : ∀ {ks ks' : List FrameLevel} {sp : SurfPos} {ev : List Event},
+    Unpend ks ks' → TResumeFrames P ks sp ev → TResumeFrames P ks' sp ev
+  | _, _, _, _, .nil, h => h
+  | _, _, _, _, .cons hab hr, .level e ks sp ev hc =>
+    .level _ _ sp ev fun sp_end ev_t ht => unpend hr (hc sp_end ev_t (by
+      rcases hab with rfl | rfl
+      · exact ht
+      · exact frameTail_unpend ht))
+
+/-- **The `?` of an entry raises the level's pending bit**: behind the key's node the frame stands for
+the entry's `:` value, or for none, then the level's remaining entries. -/
+lemma mapPend {n : Nat} {ks : List FrameLevel} {s s₁ s₂ s₃ : SurfPos} {ev₀ ev1 : List Event}
+    (h : TResumeFrames P (FrameLevel.map n :: ks) s ev₀)
+    (h_ind : SIndent n s s₁) (h_later : LaterColonOk s₁) (h_lit : GLit '?' s₁ s₂)
+    (h_q : BlockQuestionAt s₂) (h_key : TBlockIndented n .blockOut s₂ s₃ ev1) :
+    TResumeFrames P (FrameLevel.pending n :: ks) s₃ (ev₀ ++ ev1) := by
+  cases h with
+  | level _ _ _ _ h_cont =>
+    refine .level _ _ _ _ fun sp_end ev_t ht => ?_
+    have ht' : TCompactMapTail n s₃ sp_end ev_t ∨ ∃ mid e1 e2, ExplicitValue n s₃ mid e1 ∧
+        TCompactMapTail n mid sp_end e2 ∧ ev_t = e1 ++ e2 := by simpa [frameTail] using ht
+    rcases ht' with ht' | ⟨mid, e1, e2, ⟨a₁, a₂, hi, hl, hb, hv⟩, ht', rfl⟩
+    · have h1 := TCompactMapTail.cons n s s₁ s₃ sp_end ev1 ev_t h_ind h_later
+        (.explicitEmpty n s₁ s₂ s₃ ev1 h_lit h_q h_key) ht'
+      simpa [List.append_assoc] using h_cont sp_end (ev1 ++ ev_t) (by simpa [frameTail] using h1)
+    · have h1 := TCompactMapTail.cons n s s₁ mid sp_end (ev1 ++ e1) e2 h_ind h_later
+        (.explicit n s₁ s₂ s₃ a₁ a₂ mid ev1 e1 h_lit h_q h_key hi hl hb hv) ht'
+      simpa [List.append_assoc] using h_cont sp_end (ev1 ++ e1 ++ e2) (by simpa [frameTail] using h1)
+
+/-- **The `:` of a pending `?`**: behind the explicit value's node the level stands with the bit down. -/
+lemma explicitValueNext {n : Nat} {ks : List FrameLevel} {s s₁ s₂ s₃ : SurfPos} {ev₀ ev1 : List Event}
+    (h : TResumeFrames P (FrameLevel.pending n :: ks) s ev₀)
+    (h_ind : SIndent n s s₁) (h_lit : GLit ':' s₁ s₂) (h_b : BlockExplicitValueAt s₂)
+    (h_val : TBlockIndented n .blockOut s₂ s₃ ev1) :
+    TResumeFrames P (FrameLevel.map n :: ks) s₃ (ev₀ ++ ev1) := by
+  cases h with
+  | level _ _ _ _ h_cont =>
+    refine .level _ _ _ _ fun sp_end ev_t ht => ?_
+    have ht' : TCompactMapTail n s₃ sp_end ev_t := by simpa [frameTail] using ht
+    simpa [List.append_assoc] using h_cont sp_end (ev1 ++ ev_t)
+      (by simpa [frameTail] using
+        (Or.inr ⟨s₃, ev1, ev_t, ⟨s₁, s₂, h_ind, h_lit, h_b, h_val⟩, ht', rfl⟩ :
+          TCompactMapTail n s sp_end (ev1 ++ ev_t) ∨ ∃ mid e1 e2, ExplicitValue n s mid e1 ∧
+            TCompactMapTail n mid sp_end e2 ∧ ev1 ++ ev_t = e1 ++ e2))
 
 /-- A sequence level stands behind its entry: the entry's route, over all of `[183]`'s entries, is the
 level's frame once the first entry has closed. -/
@@ -3849,10 +3929,23 @@ lemma content_of_depth0 {sp_start : SurfPos} {sc s_prep s' : ScannerState} {c : 
   if !e.isSequence && sameIndentSequenceOpen toks e.column
   then [FrameLevel.seq e.column.toNat, FrameLevel.ofEntry e] else [FrameLevel.ofEntry e]
 
-/-- The open levels of `sc`, innermost first: its indentation entries above the sentinel, and above a
-mapping entry the sequence the scanner reads open at its column (`sameIndentSequenceOpen`; item 727). -/
-@[expose] def levelsOf (sc : ScannerState) : List FrameLevel :=
+/-- The scanner's pending `?` at the mapping level of column `w`: its `pendingKeys` slot is up. -/
+@[expose] def pendAt (indents : Array IndentEntry) (pk : Array (Option Nat)) (w : Nat) : Bool :=
+  ((indents.toList.zip pk.toList).drop 1).any fun (e, p) => !e.isSequence && e.column == (w : Int) && p.isSome
+
+/-- A mapping level with the scanner's pending `?` marked; a sequence level as it is. -/
+@[expose] def markPend (indents : Array IndentEntry) (pk : Array (Option Nat)) (l : FrameLevel) : FrameLevel :=
+  if l.isSeq then l else { l with pend := pendAt indents pk l.width }
+
+/-- The open levels of `sc` without the pending `?`s: its indentation entries above the sentinel, and
+above a mapping entry the sequence the scanner reads open at its column (`sameIndentSequenceOpen`;
+item 727). -/
+@[expose] def baseLevels (sc : ScannerState) : List FrameLevel :=
   (sc.indents.toList.drop 1).reverse.flatMap (frameOf sc.tokens)
+
+/-- The open levels of `sc`, innermost first, each mapping level with its pending `?` (item 879). -/
+@[expose] def levelsOf (sc : ScannerState) : List FrameLevel :=
+  (baseLevels sc).map (markPend sc.indents sc.pendingKeys)
 
 lemma flatMap_congr_mem {α β : Type} {f g : α → List β} : ∀ (l : List α), (∀ a ∈ l, f a = g a) →
     l.flatMap f = l.flatMap g
@@ -3862,16 +3955,42 @@ lemma flatMap_congr_mem {α β : Type} {f g : α → List β} : ∀ (l : List α
       flatMap_congr_mem l fun b hb => h b (List.mem_cons_of_mem _ hb)]
 
 /-- The levels are read off the indentation entries and the scanner's walk at their columns. -/
-lemma levelsOf_of_frames {s t : ScannerState} (hi : t.indents = s.indents)
+lemma baseLevels_of_frames {s t : ScannerState} (hi : t.indents = s.indents)
     (hf : ∀ e ∈ s.indents.toList, frameOf t.tokens e = frameOf s.tokens e) :
-    levelsOf t = levelsOf s := by
-  unfold levelsOf; rw [hi]
+    baseLevels t = baseLevels s := by
+  unfold baseLevels; rw [hi]
   exact flatMap_congr_mem _ fun e he => hf e (List.mem_of_mem_drop (List.mem_reverse.mp he))
 
+/-- The levels are read off the indentation entries and the scanner's walk at their columns. -/
+lemma levelsOf_of_frames {s t : ScannerState} (hi : t.indents = s.indents)
+    (hp : t.pendingKeys = s.pendingKeys)
+    (hf : ∀ e ∈ s.indents.toList, frameOf t.tokens e = frameOf s.tokens e) :
+    levelsOf t = levelsOf s := by
+  unfold levelsOf; rw [baseLevels_of_frames hi hf, hi, hp]
+
 lemma levelsOf_congr {s t : ScannerState} (hi : t.indents = s.indents)
+    (hp : t.pendingKeys = s.pendingKeys)
     (ht : ∀ k, sameIndentSequenceOpen t.tokens k = sameIndentSequenceOpen s.tokens k) :
     levelsOf t = levelsOf s :=
-  levelsOf_of_frames hi fun e _ => by unfold frameOf; rw [ht]
+  levelsOf_of_frames hi hp fun e _ => by unfold frameOf; rw [ht]
+
+/-- The scanner's stale close: the stack and the walks kept, pending `?`s only dropped. -/
+lemma levelsOf_unpend {s t : ScannerState} (hi : t.indents = s.indents)
+    (hp : ∀ w, pendAt t.indents t.pendingKeys w = true → pendAt s.indents s.pendingKeys w = true)
+    (hf : ∀ e ∈ s.indents.toList, frameOf t.tokens e = frameOf s.tokens e) :
+    Unpend (levelsOf s) (levelsOf t) := by
+  unfold levelsOf; rw [baseLevels_of_frames hi hf]
+  induction baseLevels s with
+  | nil => exact .nil
+  | cons a l ih =>
+    refine .cons ?_ ih
+    unfold markPend
+    by_cases hs : a.isSeq = true
+    · simp [hs]
+    · simp only [hs, Bool.false_eq_true, ↓reduceIte]
+      cases h1 : pendAt t.indents t.pendingKeys a.width
+      · exact .inr rfl
+      · exact .inl (by rw [hp _ h1])
 
 lemma frameOf_cases (toks : Array (Positioned YamlToken)) (e : IndentEntry) :
     frameOf toks e = [FrameLevel.seq e.column.toNat, FrameLevel.ofEntry e] ∨
@@ -3883,8 +4002,8 @@ lemma frameOf_cases (toks : Array (Positioned YamlToken)) (e : IndentEntry) :
 lemma frameOf_ne_nil (toks : Array (Positioned YamlToken)) (e : IndentEntry) : frameOf toks e ≠ [] := by
   unfold frameOf; split <;> simp
 
-lemma levelsOf_eq_nil_iff {s : ScannerState} : levelsOf s = [] ↔ s.indents.toList.drop 1 = [] := by
-  unfold levelsOf
+lemma baseLevels_eq_nil_iff {s : ScannerState} : baseLevels s = [] ↔ s.indents.toList.drop 1 = [] := by
+  unfold baseLevels
   constructor
   · intro h
     cases hd : (s.indents.toList.drop 1).reverse with
@@ -3893,6 +4012,9 @@ lemma levelsOf_eq_nil_iff {s : ScannerState} : levelsOf s = [] ↔ s.indents.toL
       rw [hd, List.flatMap_cons] at h
       exact absurd (List.append_eq_nil_iff.mp h).1 (frameOf_ne_nil _ _)
   · intro h; rw [h]; rfl
+
+lemma levelsOf_eq_nil_iff {s : ScannerState} : levelsOf s = [] ↔ s.indents.toList.drop 1 = [] := by
+  unfold levelsOf; rw [List.map_eq_nil_iff]; exact baseLevels_eq_nil_iff
 
 lemma walkLoop_push_below {ts : Array (Positioned YamlToken)} {p : Positioned YamlToken} {k : Int} :
     ∀ j, j ≤ ts.size →
@@ -3961,11 +4083,11 @@ lemma mono_lt_or_back {s : ScannerState} (hm : L4YAML.Proofs.IndentStackMono.Mon
     rw [Array.back?_eq_getElem?, show s.indents.size - 1 = i by omega, Array.getElem?_eq_getElem hi]
 
 /-- The innermost level is the top entry's first. -/
-lemma levelsOf_head {s : ScannerState} {l : FrameLevel} {ks : List FrameLevel}
-    (h : levelsOf s = l :: ks) :
+lemma baseLevels_head {s : ScannerState} {l : FrameLevel} {ks : List FrameLevel}
+    (h : baseLevels s = l :: ks) :
     ∃ e, 1 < s.indents.size ∧ s.indents.back? = some e ∧ (frameOf s.tokens e).head? = some l := by
   have hne : s.indents.toList.drop 1 ≠ [] := fun h0 => by
-    rw [levelsOf_eq_nil_iff.mpr h0] at h; cases h
+    rw [baseLevels_eq_nil_iff.mpr h0] at h; cases h
   have hsz : 1 < s.indents.size := by
     rcases Nat.lt_or_ge 1 s.indents.size with hgt | hle
     · exact hgt
@@ -3975,7 +4097,7 @@ lemma levelsOf_head {s : ScannerState} {l : FrameLevel} {ks : List FrameLevel}
     simp only [List.getElem_drop, List.length_drop, Array.length_toList]
     rw [List.getElem?_eq_getElem (by simp; omega)]
     congr 2; omega
-  · unfold levelsOf at h
+  · unfold baseLevels at h
     rw [← List.dropLast_concat_getLast hne] at h
     simp only [List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
       List.singleton_append, List.flatMap_cons] at h
@@ -3983,18 +4105,39 @@ lemma levelsOf_head {s : ScannerState} {l : FrameLevel} {ks : List FrameLevel}
     | nil => exact absurd hf (frameOf_ne_nil _ _)
     | cons a r => rw [hf] at h; simp at h; simp [h.1]
 
+/-- The innermost level is the top entry's first. -/
+lemma levelsOf_head {s : ScannerState} {l : FrameLevel} {ks : List FrameLevel}
+    (h : levelsOf s = l :: ks) :
+    ∃ e l₀, 1 < s.indents.size ∧ s.indents.back? = some e ∧ (frameOf s.tokens e).head? = some l₀ ∧
+      l = markPend s.indents s.pendingKeys l₀ := by
+  unfold levelsOf at h
+  obtain ⟨l₀, ks₀, hb, rfl, -⟩ := List.map_eq_cons_iff.mp h
+  obtain ⟨e, h1, h2, h3⟩ := baseLevels_head hb
+  exact ⟨e, l₀, h1, h2, h3, rfl⟩
+
 /-- A push opens the entry's levels above the stack's. -/
-lemma levelsOf_push {sc t : ScannerState} {e : IndentEntry}
+lemma baseLevels_push {sc t : ScannerState} {e : IndentEntry}
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc) (h : t.indents = sc.indents.push e)
     (hf : ∀ e' ∈ sc.indents.toList, frameOf t.tokens e' = frameOf sc.tokens e') :
-    levelsOf t = frameOf t.tokens e ++ levelsOf sc := by
+    baseLevels t = frameOf t.tokens e ++ baseLevels sc := by
   have h_pos := h_base.size_pos
-  unfold levelsOf
+  unfold baseLevels
   rw [h, Array.toList_push, List.drop_append_of_le_length (by simp; omega)]
   simp only [List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
     List.singleton_append, List.flatMap_cons]
   congr 1
   exact flatMap_congr_mem _ fun e' he' => hf e' (List.mem_of_mem_drop (List.mem_reverse.mp he'))
+
+/-- A push opens the entry's levels above the stack's. -/
+lemma levelsOf_push {sc t : ScannerState} {e : IndentEntry}
+    (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc) (h : t.indents = sc.indents.push e)
+    (hf : ∀ e' ∈ sc.indents.toList, frameOf t.tokens e' = frameOf sc.tokens e')
+    (hp : ∀ l ∈ baseLevels sc, markPend t.indents t.pendingKeys l = markPend sc.indents sc.pendingKeys l) :
+    levelsOf t = (frameOf t.tokens e).map (markPend t.indents t.pendingKeys) ++ levelsOf sc := by
+  unfold levelsOf
+  rw [baseLevels_push h_base h hf, List.map_append]
+  congr 1
+  exact List.map_congr_left hp
 
 /-- The step keeps the scanner's walk at every entry it keeps, and a new entry stands bare (item 727):
 decidable on the two states. -/
@@ -4004,25 +4147,66 @@ decidable on the two states. -/
 
 instance (s t : ScannerState) : Decidable (WalkKept s t) := by unfold WalkKept; infer_instance
 
-lemma levelsOf_kept {s t : ScannerState} (hi : t.indents = s.indents) (h : WalkKept s t) :
+lemma levelsOf_kept {s t : ScannerState} (hi : t.indents = s.indents)
+    (hp : t.pendingKeys = s.pendingKeys) (h : WalkKept s t) :
     levelsOf t = levelsOf s :=
-  levelsOf_of_frames hi fun e he => by
+  levelsOf_of_frames hi hp fun e he => by
     obtain ⟨i, hi', rfl⟩ := Array.mem_iff_getElem.mp (Array.mem_toList_iff.mp he)
     have := h i (by rw [hi]; exact hi')
     simp only [hi, hi', ↓reduceIte] at this
     exact this
 
+lemma pendAt_push {ind : Array IndentEntry} {pk : Array (Option Nat)} (e : IndentEntry) (p : Option Nat)
+    (hsz : pk.size = ind.size) (hpos : 0 < ind.size) (w : Nat) :
+    pendAt (ind.push e) (pk.push p) w =
+      (pendAt ind pk w || (!e.isSequence && e.column == (w : Int) && p.isSome)) := by
+  unfold pendAt
+  rw [Array.toList_push, Array.toList_push, List.zip_append (by simpa using hsz.symm),
+    List.drop_append_of_le_length (by simp; omega), List.any_append]
+  simp
+
+/-- No level at a column right of every entry's holds a pending `?`. -/
+lemma pendAt_of_lt {ind : Array IndentEntry} {pk : Array (Option Nat)} {w : Nat}
+    (h : ∀ e ∈ ind.toList, e.column < (w : Int)) : pendAt ind pk w = false := by
+  unfold pendAt
+  rw [List.any_eq_false]
+  rintro ⟨e, p⟩ hm
+  have := h e (List.of_mem_zip (List.mem_of_mem_drop hm)).1
+  have hne : (e.column == (w : Int)) = false := by simpa using Int.ne_of_lt this
+  simp [hne]
+
+lemma markPend_ofEntry_of_not_pend {ind : Array IndentEntry} {pk : Array (Option Nat)} {e : IndentEntry}
+    (h : e.isSequence = true ∨ pendAt ind pk e.column.toNat = false) :
+    markPend ind pk (FrameLevel.ofEntry e) = FrameLevel.ofEntry e := by
+  unfold markPend FrameLevel.ofEntry
+  rcases h with h | h
+  · simp [h]
+  · simp [h]
+
+/-- A push of an entry with no pending `?`, right of every level: its bare level above the stack's. -/
 lemma levelsOf_kept_push {s t : ScannerState} {e : IndentEntry}
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase s) (hi : t.indents = s.indents.push e)
+    (hsz : s.pendingKeys.size = s.indents.size) (hp : t.pendingKeys = s.pendingKeys.push none)
+    (h_right : ∀ e' ∈ s.indents.toList, e'.column < e.column)
     (h : WalkKept s t) : levelsOf t = FrameLevel.ofEntry e :: levelsOf s := by
   have h_top := h s.indents.size (by rw [hi]; simp)
   simp only [hi, Array.getElem_push_eq, Nat.lt_irrefl, ↓reduceIte] at h_top
-  rw [levelsOf_push h_base hi fun e' he' => by
+  have h_pend : ∀ w, pendAt t.indents t.pendingKeys w = pendAt s.indents s.pendingKeys w := fun w => by
+    rw [hi, hp, pendAt_push e none hsz h_base.size_pos]; simp
+  rw [levelsOf_push h_base hi (fun e' he' => by
     obtain ⟨i, hi', rfl⟩ := Array.mem_iff_getElem.mp (Array.mem_toList_iff.mp he')
     have := h i (by rw [hi]; simp; omega)
     simp only [hi, Array.getElem_push_lt hi', hi', ↓reduceIte] at this
-    exact this, h_top]
-  rfl
+    exact this) (fun l _ => by unfold markPend; rw [h_pend]), h_top]
+  simp only [List.map_cons, List.map_nil, List.singleton_append, List.cons.injEq, and_true]
+  refine markPend_ofEntry_of_not_pend ?_
+  by_cases hs : e.isSequence = true
+  · exact .inl hs
+  · refine .inr ?_
+    rw [h_pend]
+    by_cases h0 : 0 ≤ e.column
+    · exact pendAt_of_lt fun e' he' => by have := h_right e' he'; omega
+    · exact pendAt_of_lt fun e' he' => by have := h_right e' he'; omega
 
 /-- The step shuts the scanner's walk at the top entry it had and keeps it below (item 731): what the
 `:` of a key at the top mapping level's column does.  Decidable on the two states. -/

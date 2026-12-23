@@ -53859,6 +53859,29 @@ def g12 : Bool := [tallyC mine, tallyC more, tallyC verbatim, tallyC (P842.named
 def g13 : Bool := (List.range 5).all fun n => cleanC (tallyC (P842.cat n)) && cleanC (tallyC (cat2 n))
 end P855
 
+/-! ## P875: the scanner's `pendingKeys` bit against `OwedStatement.explicitOpen` (item 875) -/
+namespace P875
+/-- Per mapping level over the base states of an accepted scan: (levels, `pendingKeys` up and
+`explicitOpen` down, `pendingKeys` down and `explicitOpen` up). -/
+def three (r : String) : Nat × Nat × Nat :=
+  match P107.stepsOf r with
+  | none => (0, 0, 0)
+  | some sts =>
+    let ss := (sts.map (·.1)) ++ (match sts.getLast? with | some x => [x.2] | none => [])
+    let rows := (ss.filter (·.flowLevel == 0)).flatMap fun s => (List.range s.indents.size).filterMap fun i =>
+      match s.indents[i]? with
+      | some e => if i ≥ 1 && !e.isSequence then
+          some ((s.pendingKeys[i]?.getD none).isSome, L4YAML.Tests.Guards.OwedStatement.explicitOpen r s e.column.toNat)
+        else none
+      | none => none
+    (rows.length, (rows.filter fun (a, b) => a && !b).length, (rows.filter fun (a, b) => !a && b).length)
+def g1 : List (Nat × Nat × Nat) := ["", "? a\n", "- ? a\n  "].map fun pre =>
+  (((List.range 4).flatMap (P739.gen ['a', ':', '-', '?', ' ', '\n', '\t', '#', '|', '*'])).map
+    (fun w => three (pre ++ w))).foldl (fun a b => (a.1 + b.1, a.2.1 + b.2.1, a.2.2 + b.2.2)) (0, 0, 0)
+def g2 : List (Nat × Nat × Nat) := ["?\n-", "?\n: a: b", "? a\n: - c", "? - a\n  - b\n: - c", "[?\na: b]",
+  "a:\n  b:\n    ? c\n    : - d", "? a\nb", "? a\nb: c", "?\n|", "?\n!"].map three
+end P875
+
 /-! ## P868: the decidable fields of `Owed` (item 868); the cursor field's twin runs in `scansweep --owed-prop` -/
 namespace P868
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.OwedStatement
@@ -54957,6 +54980,7 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P855 G12 the own inputs, 13 more (lone `\\r`, CRLF in scalars, a BOM off the start, two-byte characters), the probes and the corpus: no state off the indent replay or the cursor, no step off the two cursor step facts" P855.g12
   check state "P855 G13 every concatenation of ≤ 4 words of the two alphabets: the same" P855.g13
   check state "P855 the own inputs: 62 inputs, 288 steps" ((P855.tally P855.mine).1 == 62 && (P855.tally P855.mine).2.1 == 288)
+  IO.println s!"P875 three readings: {P875.g1} {P875.g2}"
   check state "P868 G1 the flow replay and the indent replay on hand-built states: each refuted, each held" P868.g1
   check state "P868 G2 28 own inputs (the three named families, nesting 0 to 3 in block and flow, markers, refusals): no state off either replay; every pending state of an accepted input has its start rebuilt, on a prefix of the tokens, on both replays, at a cursor of the input" (P868.clean P868.g2 && P868.own.length == 28)
   check state "P868 G3 fuel 0, 1, 2: the seed and the first two states of the own inputs and item 855's" P868.g3
@@ -56468,6 +56492,11 @@ open P875 in
    (true, true, 4, 2, 2), (true, true, 7, 2, 2)]
 
 -- the parser's reading: pairs of the top mapping (none = refused or no mapping).  `? a⏎: b` is ONE pair, the grammar's
+-- the scanner's bit implies the scanner lane's token reading at every level read (`P875.g1`, `g2`,
+-- run by the executable); the token reading stays up once the next entry's content stands at the
+-- level's column (`? a⏎b`), where no explicit value is accepted any more (`? a⏎b⏎: - c` refused)
+#guard ["? a\nb\n: - c", "? a\nb: c\n: - d", "?\n!\n: c", "? a\nb: c\n: d"].map (fun r => (scan r).toOption.isSome) ==
+  [false, false, false, true]
 -- `.explicit`; the fold's two-entry reading has the same events only because an empty node has no event
 #guard ["? a\n: b", "? a\n", ": b", "? a\n: - c", "? a\n: b: c", "? a\n: b\n: c"].map (fun r =>
     match L4YAML.TokenParser.parseYaml r with
