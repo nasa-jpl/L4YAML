@@ -434,7 +434,7 @@ def closeStaleExplicitKeyIx {input : String} (s : ScannerStateIx input) :
     potential implicit key. -/
 def saveSimpleKeyIx {input : String} (s : ScannerStateIx input) :
     ScannerStateIx input :=
-  if s.inFlow && s.explicitKeyLine == some s.cursor.pos.line then s
+  if s.inFlow && s.explicitKeyLine.isSome then s
   else if s.simpleKeyAllowed then
     let idx := s.tokens.size
     let s := s.emit YamlToken.placeholder
