@@ -55283,6 +55283,11 @@ example : adjacency.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), (
 def secondValue : List String := ["[a: b: c]", "{a: b: c}", "[a: \"b\": c]", "{a: \"b\":c}", "{a: : b}", "[: :]", "[a: &x : b]", "{a: b\n: c}", "[a:\n: b]", "[? a: b: c]", "{? a: b: c}", "[? \"a\":b: c]", "[? \"a\": \"b\":c]", "[? \"a\"::]", "{a: [b]: c}", "[a: [b]:c]", "[\"a\":b]", "{\"a\":b}", "[a #c\n :b]", "{a #c\n :b}"]
 example : secondValue.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "p27"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34")] := by
   native_decide
+/-- The shortest row of each pair of verdicts on which the pipelines differ among the rows the legacy
+scanner refuses with 34, in the sweeps of this item (added after them).  The last pipeline never accepts. -/
+def differ : List String := ["[[]#", "{: a\n:}", "{: []\n:?", "{: a\n:}]", "{: a\n:]", "{: a\n:[", "{: b\n:", "{: a\n:,,}", "{: \"a\"\n:a[}", "{: a\n:}:"]
+example : differ.map (fun i => (verdict i, verdictIx i)) = [("s34", "s1"), ("s34", "p27"), ("s34", "s1"), ("s34", "s16"), ("s34", "s17"), ("s34", "s24"), ("s34", "s33"), ("s34", "s34"), ("s34", "s34"), ("s34", "s35")] := by
+  native_decide
 end P887
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
