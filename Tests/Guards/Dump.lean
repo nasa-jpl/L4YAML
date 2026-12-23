@@ -67,6 +67,14 @@ open L4YAML L4YAML.Dump
   ">\n  line1\n  line2"
 #guard dump (.plainScalar "multi\nline") == "|\n  multi\n  line"
 #guard dump (.alias "anchor1") == "*anchor1"
+-- `:` is an `ns-anchor-char` [102], so `*k: v` names the anchor `k:`. An alias key is
+-- separated from its value indicator (§7.1, [104]).
+#guard dump (.mapping .block #[(.alias "k", .plainScalar "v")]) == "*k : v"
+#guard dump (.mapping .flow #[(.alias "k", .plainScalar "v")]) == "{*k : v}"
+#guard dump (.mapping .block #[(.alias "k", .sequence .block #[.plainScalar "a"])]) ==
+  "*k :\n  - a"
+-- An alias value is written as before.
+#guard dump (.mapping .block #[(.plainScalar "k", .alias "a")]) == "k: *a"
 #guard dump (.scalar ⟨"value", .plain, none, some "a1", none⟩) == "&a1 value"
 #guard dump (.scalar ⟨"42", .plain, some "!!int", none, none⟩) == "42"
 #guard dump (.scalar ⟨"42", .plain, some "!!int", none, none⟩) { plainCoreScalars := false } == "!!int 42"
