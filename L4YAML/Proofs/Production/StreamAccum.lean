@@ -21564,8 +21564,11 @@ lemma jsonKeyOfLast_of_glued {sc s_prep s_ad : ScannerState} {c n : Char} {lo : 
     (hpk : s_ad.peekAt? 1 = some n) (hn : (isBlankBool n || isFlowIndicatorBool n) = false)
     (hcand : isValueCandidate s_ad = true) :
     jsonKeyOfLast s_ad.tokens = true := by
-  obtain ⟨hp, tok, htok, hjson⟩ :=
-    isValueCandidate_glued_jsonKey s_ad n h_ad_inflow hpk hn hcand
+  rcases isValueCandidate_glued_jsonKey s_ad n h_ad_inflow hpk hn hcand with
+    ⟨hp, tok, htok, hjson⟩ | ⟨_, _, tok, htok, hjson⟩
+  case inr =>
+    exact (jsonKeyOfLast_of_last htok (by intro h; simp [h, isJsonNodeToken] at hjson)
+      (by intro h; simp [h, isJsonNodeToken] at hjson)).trans hjson
   have h_tokens : s_ad.tokens = s_prep.tokens := by rw [← h_ad_def]; split <;> rfl
   have h_sk : s_ad.simpleKey = s_prep.simpleKey := by rw [← h_ad_def]; split <;> rfl
   have h_off : s_ad.offset = s_prep.offset := by rw [← h_ad_def]; split <;> rfl

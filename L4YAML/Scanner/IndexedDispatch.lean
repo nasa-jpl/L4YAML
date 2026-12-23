@@ -502,6 +502,11 @@ def isValueCandidateIx {input : String} (s : ScannerStateIx input) : Bool :=
       else match s.peekAt? 1 with
         | some n => isBlankBool n || isFlowIndicatorBool n
         | none => true
+  -- §7.4.2 [143]/[149]: no key is saved behind a pending flow `?`; its JSON-like key takes an adjacent `:`.
+  else if s.inFlow && s.explicitKeyLine.isSome
+      && (match s.tokens.tokens[s.tokens.size - 1]? with
+          | some t => isJsonNodeTokenIx t.token
+          | none => false) then true
   else match s.peekAt? 1 with
     | some n => isBlankBool n || (s.inFlow && isFlowIndicatorBool n)
     | none => true

@@ -110,16 +110,18 @@ looser than `[155]`.  The sequence twin is refused ("invalid implicit key"). -/
 #guard scalars "{\"a\"\n :b}" = [("a", .doubleQuoted), ("b", .plain)]
 #guard accepts "[\"a\"\n :b]" = false
 
-/-! ### B3 probe 2 — explicit (`?`) entries with a JSON key: the scanner refuses a glued
-    `:` value there (stricter than [149], conservative), accepts the separated form.  The
-    `.colon true` ε arm after `?`-key is therefore scanner-unreachable in both collections.
-    Sequence pairs with a JSON key accept the glued value ([153]/[155] via `[149]`). -/
-#guard accepts "{? \"a\":b}" = false
-#guard accepts "[? \"a\":b]" = false
-#guard accepts "{? \"a\" :b}" = false
-#guard accepts "[? \"a\" :b]" = false
-#guard accepts "[? [a]:b]" = false
-#guard accepts "[? \"a\"\n :b]" = false
+/-! ### B3 probe 2 — explicit (`?`) entries with a JSON key: the glued `:` value is accepted
+    ([149] behind [143]'s key; item 884), as the separated form is.  Until item 884 the scanner
+    refused these six (`invalidFlowEntry`): no simple key is saved behind a pending flow `?`,
+    and `isValueCandidate` read the JSON key only off a saved key. -/
+#guard accepts "{? \"a\":b}" = true
+#guard accepts "[? \"a\":b]" = true
+#guard accepts "{? \"a\" :b}" = true
+#guard accepts "[? \"a\" :b]" = true
+#guard accepts "[? [a]:b]" = true
+#guard accepts "[? \"a\"\n :b]" = true
+#guard scalars "{? \"a\":b}" = [("a", .doubleQuoted), ("b", .plain)]
+#guard scalars "[? \"a\":b]" = [("a", .doubleQuoted), ("b", .plain)]
 #guard scalars "{? \"a\" : b}" = [("a", .doubleQuoted), ("b", .plain)]
 #guard scalars "[? \"a\" : b]" = [("a", .doubleQuoted), ("b", .plain)]
 #guard scalars "{? a :b}" = [("a :b", .plain)]
