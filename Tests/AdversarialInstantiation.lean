@@ -40056,6 +40056,15 @@ def openSideStops (n : Nat) (al : List Char) : List (String × Bool × Bool × L
   ((List.range n).flatMap (P739.gen al)).filterMap fun r =>
     let l := (openSideArms r).filter fun x => (x.splitOn "STOP").length > 1
     if l.isEmpty then none else some (r, (scan r).toOption.isSome, (L4YAML.TokenParser.parseYaml r).toOption.isSome, l)
+/-- The same behind a prefix: (stop, strings the scanner accepts, strings it refuses, the first string). -/
+def openSideStopsBehind (pre : String) (n : Nat) (al : List Char) : List (String × Nat × Nat × String) :=
+  let st := (((List.range n).flatMap (P739.gen al)).map (pre ++ ·)).filterMap fun r =>
+    let l := (openSideArms r).filter fun x => (x.splitOn "STOP").length > 1
+    if l.isEmpty then none else some (r, (scan r).toOption.isSome, l)
+  ((st.flatMap (·.2.2)).eraseDups).map fun l =>
+    let acc := st.filter fun r => r.2.1 && r.2.2.contains l
+    let ref := st.filter fun r => !r.2.1 && r.2.2.contains l
+    (l, acc.length, ref.length, ((acc ++ ref).head?.map (·.1)).getD "")
 /-- Item 850: the base closes of a key's open at the top sequence level's column with its key saved
 there (`SeqLevelOpen`) and, of them, those whose next `:` reads an inherited key the walk cannot refute. -/
 def closeKeySeqs (r : String) : Nat × Nat := Id.run do
@@ -40300,6 +40309,28 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
     ("?\n  :", true, true, ["colonRest | STOP behind no node"]),
     ("?\n\n :", true, true, ["colonRest | STOP behind no node"]),
     ("\n?\n :", true, true, ["colonRest | STOP behind no node"]), ("!\n! a", false, false, ["contentRest | STOP"])]
+-- … behind a prefix, strings up to 4 characters more: behind the `:` of a `?` of an earlier line all six stop,
+-- five of them at accepted inputs (`?⏎: a:`, `?⏎: []:`, `?⏎: ! a:`); behind `--- ` none
+#guard openSideStopsBehind "?\n: " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+  [("colonRest | STOP behind no node", 93, 157, "?\n: :"), ("indicatorRest | STOP", 242, 276, "?\n: -"),
+    ("key | STOP", 502, 48, "?\n: a:"), ("closeKeyRest | STOP", 9, 0, "?\n: []:"),
+    ("contentRest | STOP", 0, 31, "?\n: !\n!"), ("aheadRest | STOP", 4, 0, "?\n: ! a:")]
+#guard openSideStopsBehind "a: " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+  [("indicatorRest | STOP", 18, 0, "a: !\n-"), ("contentRest | STOP", 0, 31, "a: !\n!")]
+#guard openSideStopsBehind "a: b\n" 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+  [("colonRest | STOP behind no node", 1, 0, "a: b\n?\n :"), ("contentRest | STOP", 0, 12, "a: b\n&a !")]
+#guard openSideStopsBehind "- - " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+  [("contentRest | STOP", 0, 81, "- - !\na")]
+#guard openSideStopsBehind "--- " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] == []
+-- the stops behind that `:` are in inputs the parser accepts; off it the same lines clear
+#guard ["?\n: a: b", "? a\n: [b]: c", "?\n: ! a: b", "a:\n  ?\n  : [a]: b", "- ?\n  : [a]: b"].all fun r =>
+  P737.parses r && (openSideArms r).any fun x => (x.splitOn "STOP").length > 1
+#guard ["a: b", "[b]: c", "! a: b", "? [a]: b", "? [a]\n: b", "- [a]: b", "a: b\n[c]: d", "---\n[a]: b"].all fun r =>
+  P737.parses r && (openSideArms r).all fun x => (x.splitOn "STOP").length == 1
+-- `closeKeyRest` off that `:`: the marker's line and the tab, where the scanner refuses the `:`
+#guard ["--- [a]: b", "\t[a]: b", "- \t[a]: b", "a:\n \t[b]: c", "--- [a\n]: b"].all fun r =>
+  !(scan r).toOption.isSome &&
+    (openSideArms r).filter (·.startsWith "closeKeyRest") == ["closeKeyRest | no inherited key's `:`: the `:` refused"]
 -- … and the forms the alphabets leave out (empty, markers, a block scalar, depth 3, a directive): (steps asked, stops)
 #guard ["", "a", "--- a\n...\n", "a: |\n x\nb: c", "- - - a", "a:\n  b:\n    c: d\ne: f", "? a\n: b", "&a a: *a",
     "[a, b]: c", "- &x !t\n  a: b", "%YAML 1.2\n---\n!t a"].map (fun r =>
