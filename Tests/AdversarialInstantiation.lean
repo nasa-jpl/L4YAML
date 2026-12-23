@@ -20738,7 +20738,7 @@ example (sp_start sp_block sp_ind sp_mid : SurfPos) (s_ad s' : ScannerState) (ev
     (h_fl : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (0 + 1)) (h_nx : L4YAML.Proofs.StreamAccum.NextIsSep s')
     (h_adF : s_ad.allowDirectives = false) (h_nf : s_ad.inFlow = false) (h_col : sp_ind.col = 0) :
     (goOut s'.tokens.toList []).1 = ev_c ++ ev_o ∧ TLYamlStream sp_start sp_mid (ev_c ++ ev_o) := by
-  obtain ⟨sp', h_lit, _, hS', hP⟩ := TPendingNode.question_step hS hcorr hpeek h_dispatch h_adF h_nf h_route h_fl h_nx h_col
+  obtain ⟨sp', h_lit, _, hS', hP⟩ := TPendingNode.question_step hS hcorr hpeek h_dispatch h_adF h_nf (fun _ _ _ hl hq hv => h_route _ _ (.explicitEmpty _ _ _ _ _ hl hq hv)) h_fl h_nx h_col
   exact ⟨congrArg Prod.fst hS'.events, TPendingNode.closeF (fun _ _ h => h) hS' hP h_dn (h_ssl _ h_lit)⟩
 
 /-- A nested `?` (`k + 1`): the park is `pendingKey`; the content step behind it is
@@ -20753,7 +20753,7 @@ example (k : Nat) (sp_start sp_block sp_ind : SurfPos) (s_ad s' : ScannerState) 
     (h_fl : L4YAML.Proofs.PreprocessIndentStable.IndentAt s' (k + 1 + 1)) (h_nx : L4YAML.Proofs.StreamAccum.NextIsSep s')
     (h_adF : s_ad.allowDirectives = false) (h_nf : s_ad.inFlow = false) (h_col : sp_ind.col = k + 1) :
     ∃ sp', ScannerSurfCorr s' sp' ∧ TPendingNode.ContentPark (TLYamlStream sp_start) sp' c ev_c (k + 2) ev_o := by
-  obtain ⟨sp', h_lit, hcorr', _, _⟩ := TPendingNode.question_step hS hcorr hpeek h_dispatch h_adF h_nf h_route h_fl h_nx h_col
+  obtain ⟨sp', h_lit, hcorr', _, _⟩ := TPendingNode.question_step hS hcorr hpeek h_dispatch h_adF h_nf (fun _ _ _ hl hq hv => h_route _ _ (.explicitEmpty _ _ _ _ _ hl hq hv)) h_fl h_nx h_col
   exact ⟨sp', hcorr', .mapValue (k + 1) ev_o fun sp_mid ev_n h =>
     h_route _ _ (.explicitEmpty (k + 1) _ _ _ _ h_lit
       (TPendingNode.blockQuestionAt_of_dispatch h_nf h_dispatch hcorr h_lit hcorr') (.node (k + 1) .blockOut _ _ _ h))⟩
@@ -27828,6 +27828,42 @@ def testFramesPrice (state : IO.Ref TestCollector) : IO Unit := do
   check state "P187 G4 observed: a level stands under each of the 11 content steps behind a finished node" P187.g4
   check state "P187 G5 observed: 10 steps behind an open park push nothing (4 indentless dashes, 3 sequence siblings, 3 colons completing an explicit key)" P187.g5
 end P187Test
+namespace P879s
+/-! Item 879: the frames stand over `pendLevels`; the scanner's pending-key soundness, decided. -/
+open L4YAML L4YAML.Scanner L4YAML.Proofs.Serialization.TraceOf.StreamBridge L4YAML.Proofs.IndentStackCover
+open L4YAML.Proofs.PendingKeySound
+def soundB (s : ScannerState) : Bool :=
+  s.pendingKeys.size == s.indents.size &&
+  (List.range s.pendingKeys.size).all (fun i => match s.pendingKeys[i]? with
+    | some (some _) => (match s.indentColumns[i]? with | some c => decide (0 ≤ c) | none => false)
+    | _ => true) &&
+  (s.flowLevel != 0 || decide ((s.explicitKeyLine, s.explicitKeyCol) = s.innermostPendingKey)) &&
+  (s.flowLevel == 0 || decide (s.explicitKeyStack[0]? = some s.innermostPendingKey)) &&
+  s.explicitKeyStack.size == s.flowLevel
+lemma sound_of {s : ScannerState} (h : soundB s = true) : Sound s := by
+  simp only [soundB, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, decide_eq_true_eq,
+    List.all_eq_true, List.mem_range] at h
+  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
+  refine ⟨⟨h1, fun i l hi => ?_⟩, fun h0 => h3.resolve_left (fun hn => hn h0), fun h0 => h4.resolve_left (by omega), h5⟩
+  have hlt : i < s.pendingKeys.size := by
+    by_cases hn : i < s.pendingKeys.size
+    · exact hn
+    · rw [Array.getElem?_eq_none (by omega)] at hi; cases hi
+  have := h2 i hlt
+  rw [hi] at this
+  cases hc : s.indentColumns[i]? with
+  | none => simp [hc] at this
+  | some c => exact ⟨c, rfl, by simpa [hc] using this⟩
+lemma pl_of {s : ScannerState} {L : List FrameLevel} (h : levelsOf s = L)
+    (hp : L.map (markPend s.indents s.pendingKeys) = L) : pendLevels s = L := by
+  unfold pendLevels; rw [h, hp]
+/-- No level of `levelsOf` carries the bit: it is `pendLevels`'s. -/
+lemma levelsOf_pend {s : ScannerState} {l : FrameLevel} (h : l ∈ levelsOf s) : l.pend = false := by
+  unfold levelsOf at h
+  obtain ⟨e, -, h⟩ := List.mem_flatMap.1 h
+  unfold frameOf at h
+  split at h <;> simp at h <;> rcases h with rfl | rfl <;> rfl
+end P879s
 namespace P191
 /-! **Priority 191 (item 591): the level list and the frames' state, instantiated before any proof.**
 `levelsOf sc` is the list `TFrames0` closes into.  Read over `P180`'s 1,260 depth-0 steps: how the list
@@ -27979,7 +28015,7 @@ lemma dashA_frames : TFrames0 ⟨dashA.toList, 0⟩ (P182.afterSeedStep dashA) :
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
       lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide), by native_decide⟩
-  rw [hl]
+  rw [P879s.pl_of hl (by native_decide)]
   refine TResumeFrames.imp (P := TFreeStream ⟨['-', ' ', 'a'], 0⟩ ⟨['-', ' ', 'a'], 0⟩) (Q := TDocStream _ _) (fun _ _ f _ => f (free_of_noTriple (by decide))) ?_
   simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', 'a'] 0)
     (gnotSpace _ _) h
@@ -27997,7 +28033,7 @@ example : TFrames0 ⟨dashDashA.toList, 0⟩ (P185.secondStep dashDashA).2 := by
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
       by native_decide, by native_decide, ⟨['-', ' ', '-'], by native_decide⟩, by native_decide,
       lineCol_of (['-', ' ', '-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide), by native_decide⟩
-  rw [hl]
+  rw [P879s.pl_of hl (by native_decide)]
   refine TResumeFrames.imp (P := TFreeStream ⟨['-', ' ', '-', ' ', 'a'], 0⟩ ⟨['-', ' ', '-', ' ', 'a'], 0⟩) (Q := TDocStream _ _) (fun _ _ f _ => f (free_of_noTriple (by decide))) ?_
   refine .level _ _ _ _ fun sp_end ev_t ht => ?_
   have ht' : TCompactSeqTail 2 sp_mid sp_end ev_t := by simpa [frameTail] using ht
@@ -28019,7 +28055,7 @@ example : TFrames0 ⟨dashNlDashA.toList, 0⟩ (P185.secondStep dashNlDashA).2 :
         (.cons _ (by native_decide) 'a' _ (by native_decide) (.at_end _ (by native_decide))),
       by native_decide, by native_decide, ⟨['-', '\n', '-'], by native_decide⟩, by native_decide,
       lineCol_of (['-', '\n', '-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide, sentinel_of (by native_decide), mono_of (by native_decide), by native_decide⟩
-  rw [hl]
+  rw [P879s.pl_of hl (by native_decide)]
   refine TResumeFrames.imp (P := TFreeStream ⟨['-', '\n', '-', ' ', 'a'], 0⟩ ⟨['-', '\n', '-', ' ', 'a'], 0⟩) (Q := TDocStream _ _) (fun _ _ f _ => f (free_of_noTriple (by decide))) ?_
   have h1 : TResumeFrames (TFreeStream ⟨['-', '\n', '-', ' ', 'a'], 0⟩ ⟨['-', '\n', '-', ' ', 'a'], 0⟩) [FrameLevel.seq 0]
       ⟨['-', ' ', 'a'], 0⟩ [] := by
@@ -28547,7 +28583,7 @@ lemma startDashA_rootOpen {s_prep s' : ScannerState} {c : Char}
       have : (P182.afterSeedStep startDashA).indents.size ≤ 1 := by native_decide
       omega)
     h_pre h_c hc
-  · rw [hl]
+  · rw [pendLevels_nil hl]
     refine .bottom _ _ fun _ => ?_
     simpa using TLYamlStream.single ⟨startDashA.toList, 0⟩ ⟨startDashA.toList, 0⟩ sp_end sp_end _ []
       (.comments _ _ (.nil _)) (.some _ _ _ (.explicit _ _ _ (.withContent _ ⟨['\n', '-', ' ', 'a'], 3⟩ _ eb (.mk _)
@@ -28699,7 +28735,7 @@ lemma dashQA_frames : TFrames0 ⟨dashQA.toList, 0⟩ (P182.afterSeedStep dashQA
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
       lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
-  rw [hl]
+  rw [P879s.pl_of hl (by native_decide)]
   refine TResumeFrames.imp (P := TFreeStream ⟨['-', ' ', '?', ' ', 'a'], 0⟩ ⟨['-', ' ', '?', ' ', 'a'], 0⟩) (Q := TDocStream _ _) (fun _ _ f _ => f (free_of_noTriple (by decide))) ?_
   simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', '?', ' ', 'a'] 0)
     (gnotSpace _ _) h
@@ -28729,7 +28765,7 @@ lemma dashDashA_frames : TFrames0 ⟨dashDashA.toList, 0⟩ (P182.afterSeedStep 
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
       lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
-  rw [hl]
+  rw [P879s.pl_of hl (by native_decide)]
   refine TResumeFrames.imp (P := TFreeStream ⟨['-', ' ', '-', ' ', 'a'], 0⟩ ⟨['-', ' ', '-', ' ', 'a'], 0⟩) (Q := TDocStream _ _) (fun _ _ f _ => f (free_of_noTriple (by decide))) ?_
   simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', '-', ' ', 'a'] 0)
     (gnotSpace _ _) h
@@ -28933,7 +28969,7 @@ lemma dashColonA_frames : TFrames0 ⟨dashColonA.toList, 0⟩ (postOf dashColonA
       by native_decide, by native_decide, ⟨['-', ' '], by native_decide⟩, by native_decide,
       lineCol_of (['-', ' ']) (by native_decide) (by native_decide)⟩
     (.cons _ _ _ (.space _ _) (.nil _)) (by native_decide) (by native_decide)
-  rw [hl]
+  rw [P879s.pl_of hl (by native_decide)]
   refine TResumeFrames.imp (P := TFreeStream ⟨['-', ' ', ':', ' ', 'a'], 0⟩ ⟨['-', ' ', ':', ' ', 'a'], 0⟩) (Q := TDocStream _ _) (fun _ _ f _ => f (free_of_noTriple (by decide))) ?_
   simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', ':', ' ', 'a'] 0)
     (gnotSpace _ _) h
@@ -28956,10 +28992,9 @@ lemma qDashA_frames : TFrames0 ⟨qDashA.toList, 0⟩ (postOf qDashA '-') := by
       by native_decide, by native_decide, ⟨['?', ' '], by native_decide⟩, by native_decide,
       lineCol_of (['?', ' ']) (by native_decide) (by native_decide)⟩
     (.cons _ _ _ (.space _ _) (.nil _)) (by native_decide)
-  rw [hl]
+  rw [show pendLevels (P182.afterSeedStep qDashA) = [FrameLevel.pending 0] from by native_decide]
   refine TResumeFrames.imp (P := TFreeStream ⟨['?', ' ', '-', ' ', 'a'], 0⟩ ⟨['?', ' ', '-', ' ', 'a'], 0⟩) (Q := TDocStream _ _) (fun _ _ f _ => f (free_of_noTriple (by decide))) ?_
-  simpa using TResumeFrames.mapOpen (P147.rootMapBottom _) (.zero _)
-    (.explicitEmpty 0 _ _ _ _ (GLit.mk [' ', '-', ' ', 'a'] 0) (by decide) h)
+  simpa using TResumeFrames.mapOpenPend (P147.rootMapBottom _) (.zero _) (GLit.mk [' ', '-', ' ', 'a'] 0) (by decide) h
 end P203
 namespace P203Test
 def testCompactColon (state : IO.Ref TestCollector) : IO Unit := do
@@ -29387,7 +29422,7 @@ lemma nlDashA_frames {s_prep s' : ScannerState}
     (by native_decide) (P191.sentinel_of (by native_decide)) (P191.mono_of (by native_decide))
     h_pre h_c (.inl rfl) (by subst he; native_decide)
     (.block 0 [] (fun sp_mid ev_n h => by
-      rw [hl]
+      rw [P879s.pl_of hl (by native_decide)]
       refine TResumeFrames.imp (P := TFreeStream ⟨['-', '\n', ' ', ' ', '-', ' ', 'a'], 0⟩ ⟨['-', '\n', ' ', ' ', '-', ' ', 'a'], 0⟩) (Q := TDocStream _ _) (fun _ _ f _ => f (free_of_noTriple (by decide))) ?_
       simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _)
         (GLit.mk ['\n', ' ', ' ', '-', ' ', 'a'] 0) (gnotLf _ _) h))
@@ -29416,10 +29451,9 @@ lemma nlQDashA_frames {s_prep s' : ScannerState}
     (by native_decide) (P191.sentinel_of (by native_decide)) (P191.mono_of (by native_decide))
     h_pre h_c (.inl rfl) (by subst he; native_decide)
     (.mapValue 0 [] (fun sp_mid ev_n h => by
-      rw [hl]
+      rw [show pendLevels (P182.afterSeedStep nlQDashA) = [FrameLevel.pending 0] from by native_decide]
       refine TResumeFrames.imp (P := TFreeStream ⟨['?', '\n', ' ', ' ', '-', ' ', 'a'], 0⟩ ⟨['?', '\n', ' ', ' ', '-', ' ', 'a'], 0⟩) (Q := TDocStream _ _) (fun _ _ f _ => f (free_of_noTriple (by decide))) ?_
-      simpa using TResumeFrames.mapOpen (P147.rootMapBottom _) (.zero _)
-        (.explicitEmpty 0 _ _ _ _ (GLit.mk ['\n', ' ', ' ', '-', ' ', 'a'] 0) (by decide) (.node _ _ _ _ _ h))))
+      simpa using TResumeFrames.mapOpenPend (P147.rootMapBottom _) (.zero _) (GLit.mk ['\n', ' ', ' ', '-', ' ', 'a'] 0) (by decide) (.node _ _ _ _ _ h)))
     ⟨by native_decide, by native_decide⟩
     (by have hp : (P182.afterSeedStep nlQDashA).peek? = some '\n' := by native_decide
         simp [L4YAML.Proofs.StreamAccum.NextIsSep, hp, isBlankBool]; decide) with h | ⟨sp, hc, hws, -⟩
@@ -29632,7 +29666,7 @@ lemma dashEnd_frames : TFrames0 ⟨dashEnd.toList, 0⟩ (P182.afterSeedStep dash
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
       lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
-  rw [hl]
+  rw [P879s.pl_of hl (by native_decide)]
   have hcorr : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr (P182.afterSeedStep dashEnd) ⟨['\n', '.', '.', '.'], 1⟩ :=
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '.' _ (by native_decide) (.cons _ (by native_decide) '.' _ (by native_decide) (.cons _ (by native_decide) '.' _ (by native_decide) (.at_end _ (by native_decide))))),
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
@@ -29665,7 +29699,7 @@ lemma dashStart_frames : TFrames0 ⟨dashStart.toList, 0⟩ (P182.afterSeedStep 
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
       lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
-  rw [hl]
+  rw [P879s.pl_of hl (by native_decide)]
   have hcorr : L4YAML.Proofs.CouplingBridge.ScannerSurfCorr (P182.afterSeedStep dashStart) ⟨['\n', '-', '-', '-'], 1⟩ :=
     ⟨.cons _ (by native_decide) '\n' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.cons _ (by native_decide) '-' _ (by native_decide) (.at_end _ (by native_decide))))),
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
@@ -29777,7 +29811,7 @@ lemma dashADashB_frames : TFrames0 ⟨dashADashB.toList, 0⟩ (P182.afterSeedSte
       by native_decide, by native_decide, ⟨['-'], by native_decide⟩, by native_decide,
       lineCol_of (['-']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
-  rw [hl]
+  rw [P879s.pl_of hl (by native_decide)]
   refine TResumeFrames.imp (P := TFreeStream ⟨['-', ' ', 'a', '\n', '-', ' ', 'b'], 0⟩ ⟨['-', ' ', 'a', '\n', '-', ' ', 'b'], 0⟩) (Q := TDocStream _ _) (fun _ _ f _ => f (free_of_noTriple (by decide))) ?_
   simpa using TResumeFrames.seqOpen (P147.rootSeqBottom _) (.zero _) (GLit.mk [' ', 'a', '\n', '-', ' ', 'b'] 0)
     (gnotSpace _ _) h
@@ -30204,10 +30238,9 @@ lemma qAColonB_frames : TFrames0 ⟨qAColonB.toList, 0⟩ (P182.afterSeedStep qA
       by native_decide, by native_decide, ⟨['?'], by native_decide⟩, by native_decide,
       lineCol_of (['?']) (by native_decide) (by native_decide)⟩, by simp, by native_decide,
     P191.sentinel_of (by native_decide), P191.mono_of (by native_decide), by native_decide⟩
-  rw [hl]
+  rw [show pendLevels (P182.afterSeedStep qAColonB) = [FrameLevel.pending 0] from by native_decide]
   refine TResumeFrames.imp (P := TFreeStream ⟨['?', ' ', 'a', '\n', ':', ' ', 'b'], 0⟩ ⟨['?', ' ', 'a', '\n', ':', ' ', 'b'], 0⟩) (Q := TDocStream _ _) (fun _ _ f _ => f (free_of_noTriple (by decide))) ?_
-  simpa using TResumeFrames.mapOpen (P147.rootMapBottom _) (.zero _)
-    (.explicitEmpty 0 _ _ _ _ (GLit.mk [' ', 'a', '\n', ':', ' ', 'b'] 0) (by decide) h)
+  simpa using TResumeFrames.mapOpenPend (P147.rootMapBottom _) (.zero _) (GLit.mk [' ', 'a', '\n', ':', ' ', 'b'] 0) (by decide) h
 
 open L4YAML.Surface L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.TraceOf.StreamBridge in
 /-- **`? a⏎: b`: the `:` resumes the mapping level**, `colonStay_of_frames0` CONSUMED off the frames
@@ -30229,7 +30262,7 @@ lemma qAColonB_stay {p1 t2 p2 s3 : ScannerState}
   have he2 := P205.prepS_eq h_pre2
   rcases content_of_frames0 qAColonB_frames (by native_decide) h_pre1 h_c1 with hT | hr | hl
   · rcases colonStay_of_frames0 (ks := []) (hT.back (fun e _ => docFree_of_noTriple (by native_decide) e)) (by subst ht2; native_decide)
-      (P203.akpi_of (by subst ht2; native_decide))
+      (P203.akpi_of (by subst ht2; native_decide)) (P879s.sound_of (by subst ht2; native_decide))
       h_pre2 h_c2 (P727h.walk_of h_c2 (by subst he2; subst ht2; native_decide))
       (by subst he2; subst ht2; native_decide) (by subst he2; subst ht2; native_decide)
       (fun _ => by subst ht2; native_decide) with h | h
@@ -31050,7 +31083,7 @@ lemma aBcD_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
           (fun _ => by subst ht3; native_decide)
                     (fun _ hc => h_c4.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre4)) with hK4 | hr
         · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
-            (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5 (P727h.walk_of h_c5 (by subst he5; subst ht4; native_decide))
+            (P203.akpi_of (by subst ht4; native_decide)) (P879s.sound_of (by subst ht4; native_decide)) h_pre5 h_c5 (P727h.walk_of h_c5 (by subst he5; subst ht4; native_decide))
             (by subst he5; subst ht4; native_decide)
             (by subst he5; subst ht4; native_decide) (by subst he5; subst ht4; native_decide)
             (fun l h => by
@@ -31194,7 +31227,7 @@ lemma popStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 t5 p6 t6 p7 t7 : ScannerState}
               (fun _ => by subst ht5; native_decide)
                     (fun _ hc => h_c6.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre6)) with hK6 | hr
             · rcases keyColon_of_keyStay0 hK6 (by subst ht6; native_decide)
-                    (P203.akpi_of (by subst ht6; native_decide)) h_pre7 h_c7 (P727h.walk_of h_c7 (by subst he7; subst ht6; native_decide))
+                    (P203.akpi_of (by subst ht6; native_decide)) (P879s.sound_of (by subst ht6; native_decide)) h_pre7 h_c7 (P727h.walk_of h_c7 (by subst he7; subst ht6; native_decide))
                     (by subst he7; subst ht6; native_decide)
                     (by subst he7; subst ht6; native_decide) (by subst he7; subst ht6; native_decide)
                     (fun l h => by
@@ -31377,7 +31410,7 @@ lemma openStr_keep {p1 t1 p2 t2 p3 t3 p4 s4 : ScannerState}
         (fun _ => by subst ht2; native_decide)
                     (fun _ hc => h_c3.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre3)) with hK3 | hr
       · rcases keyColon_of_keyStay0 hK3 (by subst ht3; native_decide)
-          (P203.akpi_of (by subst ht3; native_decide)) h_pre4 h_c4 (P727h.walk_of h_c4 (by subst he4; subst ht3; native_decide))
+          (P203.akpi_of (by subst ht3; native_decide)) (P879s.sound_of (by subst ht3; native_decide)) h_pre4 h_c4 (P727h.walk_of h_c4 (by subst he4; subst ht3; native_decide))
           (by subst he4; subst ht3; native_decide)
           (by subst he4; subst ht3; native_decide) (by subst he4; subst ht3; native_decide)
           (fun l h => by
@@ -31492,7 +31525,7 @@ lemma dashStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
           (fun _ => by subst ht3; native_decide)
                     (fun _ hc => h_c4.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre4)) with hK4 | hr
         · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
-            (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5 (P727h.walk_of h_c5 (by subst he5; subst ht4; native_decide))
+            (P203.akpi_of (by subst ht4; native_decide)) (P879s.sound_of (by subst ht4; native_decide)) h_pre5 h_c5 (P727h.walk_of h_c5 (by subst he5; subst ht4; native_decide))
             (by subst he5; subst ht4; native_decide)
             (by subst he5; subst ht4; native_decide) (by subst he5; subst ht4; native_decide)
             (fun l h => by
@@ -31755,7 +31788,7 @@ lemma blkStr_keep {p1 t1 p2 t2 p3 t3 p4 t4 p5 s5 : ScannerState}
           (fun _ => by subst ht3; native_decide)
                     (fun _ hc => h_c4.laterColonOk hc (L4YAML.Proofs.StreamAccum.preprocess_some_peek h_pre4)) with hK4 | hr
         · rcases keyColon_of_keyStay0 hK4 (by subst ht4; native_decide)
-            (P203.akpi_of (by subst ht4; native_decide)) h_pre5 h_c5 (P727h.walk_of h_c5 (by subst he5; subst ht4; native_decide))
+            (P203.akpi_of (by subst ht4; native_decide)) (P879s.sound_of (by subst ht4; native_decide)) h_pre5 h_c5 (P727h.walk_of h_c5 (by subst he5; subst ht4; native_decide))
             (by subst he5; subst ht4; native_decide)
             (by subst he5; subst ht4; native_decide) (by subst he5; subst ht4; native_decide)
             (fun l h => by
@@ -32579,11 +32612,11 @@ lemma amp_open {p1 t1 p2 t2 p3 s3 : ScannerState}
   have he3 := P205.prepS_eq h_pre3
   rcases keyContent_of_frames0 amp_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
-  · have hK1 : TKeyFramesOn true (levelsOf t1) ⟨ampStr.toList, 0⟩ t1 := hK.1
+  · have hK1 : TKeyFramesOn true (pendLevels t1) ⟨ampStr.toList, 0⟩ t1 := hK.1
     rcases keyContentOn_of_props hK1 (by subst ht1; native_decide) h_pre2 h_c2 (by decide)
       (by subst ht2; subst he2; subst ht1; native_decide) (by docfree_nd) with ⟨hK2, -⟩ | hr | hr
     · have hK3 : TKeyFrames0 false ⟨ampStr.toList, 0⟩ t2 :=
-        ⟨by rw [show levelsOf t2 = levelsOf t1 from by subst ht2; subst ht1; native_decide]; exact hK2,
+        ⟨by rw [show pendLevels t2 = pendLevels t1 from by subst ht2; subst ht1; native_decide]; exact hK2,
           keyLeft_of (by subst ht2; native_decide)⟩
       rcases keyColon_of_keyFrames0 hK3 (by subst ht2; native_decide)
         (P203.akpi_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.walk_of h_c3 (by subst he3; subst ht2; native_decide))
@@ -32671,11 +32704,11 @@ lemma tag_open {p1 t1 p2 t2 p3 s3 : ScannerState}
   have he3 := P205.prepS_eq h_pre3
   rcases keyContent_of_frames0 tag_seed (by native_decide) h_pre1 (fun e _ => docFree_of_noTriple (by native_decide) e) h_c1 (by decide)
     (by subst ht1; subst he1; native_decide) with ⟨-, hK⟩ | hr | hr | hl
-  · have hK1 : TKeyFramesOn true (levelsOf t1) ⟨tagStr.toList, 0⟩ t1 := hK.1
+  · have hK1 : TKeyFramesOn true (pendLevels t1) ⟨tagStr.toList, 0⟩ t1 := hK.1
     rcases keyContentOn_of_props hK1 (by subst ht1; native_decide) h_pre2 h_c2 (by decide)
       (by subst ht2; subst he2; subst ht1; native_decide) (by docfree_nd) with ⟨hK2, -⟩ | hr | hr
     · have hK3 : TKeyFrames0 false ⟨tagStr.toList, 0⟩ t2 :=
-        ⟨by rw [show levelsOf t2 = levelsOf t1 from by subst ht2; subst ht1; native_decide]; exact hK2,
+        ⟨by rw [show pendLevels t2 = pendLevels t1 from by subst ht2; subst ht1; native_decide]; exact hK2,
           keyLeft_of (by subst ht2; native_decide)⟩
       rcases keyColon_of_keyFrames0 hK3 (by subst ht2; native_decide)
         (P203.akpi_of (by subst ht2; native_decide)) h_pre3 h_c3 (P727h.walk_of h_c3 (by subst he3; subst ht2; native_decide))
@@ -33753,7 +33786,7 @@ lemma fa_open {p1 s1 s2 s3 pc sc' : ScannerState}
         ((levelsOf_flow_step h_ok3 (by subst hs2; subst hs1; native_decide) (by subst hs3; subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok2 (by subst hs1; native_decide) (by subst hs2; subst hs1; native_decide)).trans
         (by subst hs1; native_decide)))
-      have hK0 : TKeyFrames0 false fa0 s3 := ⟨by rw [hlv]; exact hK, keyLeft_of (by subst hs3; subst hs2; subst hs1; native_decide)⟩
+      have hK0 : TKeyFrames0 false fa0 s3 := ⟨by rw [show pendLevels s3 = pendLevels (scanSeed faStr) from by subst hs3; subst hs2; subst hs1; native_decide]; exact hK, keyLeft_of (by subst hs3; subst hs2; subst hs1; native_decide)⟩
       rcases keyColon_of_keyFrames0 hK0 (by subst hs3; subst hs2; subst hs1; native_decide)
         (P203.akpi_of (by subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.walk_of h_cc (by subst hec; subst hs3; subst hs2; subst hs1; native_decide))
         (by subst hec; subst hs3; subst hs2; subst hs1; native_decide)
@@ -33813,7 +33846,7 @@ lemma fm_open {p1 s1 s2 s3 s4 s5 pc sc' : ScannerState}
         ((levelsOf_flow_step h_ok3 (by subst hs2; subst hs1; native_decide) (by subst hs3; subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok2 (by subst hs1; native_decide) (by subst hs2; subst hs1; native_decide)).trans
         (by subst hs1; native_decide)))))
-      have hK0 : TKeyFrames0 false fm0 s5 := ⟨by rw [hlv]; exact hK, keyLeft_of (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)⟩
+      have hK0 : TKeyFrames0 false fm0 s5 := ⟨by rw [show pendLevels s5 = pendLevels (scanSeed fmStr) from by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide]; exact hK, keyLeft_of (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)⟩
       rcases keyColon_of_keyFrames0 hK0 (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
         (P203.akpi_of (by subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.walk_of h_cc (by subst hec; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide))
         (by subst hec; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
@@ -33897,7 +33930,7 @@ lemma fd_open {p0 p1 s1 s2 s3 s4 pc sc' : ScannerState}
         ((levelsOf_flow_step h_ok4 (by subst hs3; subst hs2; subst hs1; native_decide) (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)).trans
         ((levelsOf_flow_step h_ok3 (by subst hs2; subst hs1; native_decide) (by subst hs3; subst hs2; subst hs1; native_decide)).trans
         (by subst hs2; subst hs1; native_decide)))
-      have hK0 : TKeyFrames0 false fd0 s4 := ⟨by rw [hlv]; exact hK, keyLeft_of (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)⟩
+      have hK0 : TKeyFrames0 false fd0 s4 := ⟨by rw [show pendLevels s4 = pendLevels s1 from by subst hs4; subst hs3; subst hs2; subst hs1; native_decide]; exact hK, keyLeft_of (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)⟩
       rcases keyColon_of_keyFrames0 hK0 (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
         (P203.akpi_of (by subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.walk_of h_cc (by subst hec; subst hs4; subst hs3; subst hs2; subst hs1; native_decide))
         (by subst hec; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
@@ -34010,7 +34043,7 @@ lemma fs_keep {p1 s1 p2 s2 p3 s3 p4 s4 s5 s6 pc sc' : ScannerState}
               rw [this] at h; cases h)))
           · have hK0 : TKeyStay0 false fs0 s6 := ⟨[], hK6, .inl (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)⟩
             rcases keyColon_of_keyStay0 hK0 (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
-              (P203.akpi_of (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.walk_of h_cc (by subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide))
+              (P203.akpi_of (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) (P879s.sound_of (by subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)) h_prec h_cc (P727h.walk_of h_cc (by subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide))
               (by subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
               (by subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide) (by subst hec; subst hs6; subst hs5; subst hs4; subst hs3; subst hs2; subst hs1; native_decide)
               (fun l h => by
@@ -34471,7 +34504,7 @@ example : (P239.stepS (P239.stepS (P239.stepS (P239.stepS (scanSeed P242.fdStr))
 
 /-- The close's own statement refutes on a stack the open did not leave: `h_lv` is a premise. -/
 example {sp : SurfPos} {s' : ScannerState} {ks : List L4YAML.Proofs.IndentStackCover.FrameLevel}
-    (hC : FlowClosedR (FlowFramesRoute sp ks) sp s') (h_lv : levelsOf s' = ks)
+    (hC : FlowClosedR (FlowFramesRoute sp ks) sp s') (h_lv : pendLevels s' = ks)
     (h_ls : s'.col = 0 → s'.simpleKeyAllowed = true) : TFrames0 sp s' := frames0_of_flowClosed hC h_lv h_ls
 
 /-- A step that opens a flow node writes no level. -/
@@ -34579,9 +34612,9 @@ example {K KR KS : ScannerState → Prop} {input : String} (g : FramesKeyGap K K
 below that level and the sequence at its column: the readings are not interchangeable (a key's level
 list is one of them, by its column). -/
 example {sp : SurfPos} {sc : ScannerState} (h : FlowKeyOn sp sc) :
-    ∃ (k : Nat) (ks : List _), levelsOf sc = ks ∨ levelsOf sc = ⟨k, false⟩ :: ks ∨
-      levelsOf sc = ⟨k, true⟩ :: ⟨k, false⟩ :: ks := by
-  obtain ⟨-, k, ks, -, hl⟩ := h; exact ⟨k, ks, hl.imp_left And.left⟩
+    ∃ (k : Nat) (ks : List _), levelsOf sc = ks ∨ levelsOf sc = L4YAML.Proofs.IndentStackCover.FrameLevel.map k :: ks ∨
+      levelsOf sc = L4YAML.Proofs.IndentStackCover.FrameLevel.seq k :: L4YAML.Proofs.IndentStackCover.FrameLevel.map k :: ks := by
+  obtain ⟨-, k, ks, -, -, -, hl⟩ := h; exact ⟨k, ks, hl.imp_left And.left⟩
 
 /-- (base opens; landing right of the top level; at or left of it on a mapping level's column; at or
 left of it elsewhere; base closes; of those followed by a `:` landing; of those with the key saved
@@ -34599,7 +34632,7 @@ def keys (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat ×
           | .ok (some (prep, _)) =>
             if decide (prep.currentIndent < (prep.col : Int)) then rt := rt + 1
             else match levelsOf prep with
-              | ⟨k, false⟩ :: _ => if k == prep.col then stay := stay + 1 else other := other + 1
+              | ⟨k, false, _⟩ :: _ => if k == prep.col then stay := stay + 1 else other := other + 1
               | _ => other := other + 1
           | _ => other := other + 1
         if pre.flowLevel ≥ 1 && post.flowLevel == 0 then
@@ -34686,7 +34719,7 @@ example {sp : SurfPos} {sc s_prep s' : ScannerState} (hT : TFrames0 sp sc) (hK :
     (hD : Depth0 sp sc) (hp : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
     (hi : IndicatorStep s_prep s' ':') (h_ok : scanNextToken sc = .ok (some s'))
     (hk : ColonWalk s_prep s') (hn : ¬ ColonOwed sp sc s_prep) : TFrames0 sp s' :=
-  (keyColon_of_colonKey hT hK h0 hD.2.2.akpi hp hi hk h_ok).resolve_right hn
+  (keyColon_of_colonKey hT hK h0 hD.2.2.akpi hD.2.2.sound hp hi hk h_ok).resolve_right hn
 
 /-- The key's state behind a content step: the adapter's off `KeyOwed`. -/
 example {sp : SurfPos} {sc s_prep s' : ScannerState} {c : Char} (hT : TFrames0 sp sc)
@@ -34779,7 +34812,7 @@ example {sp : SurfPos} {sc s_prep s' : ScannerState} (hT : TFrames0 sp sc) (h0 :
     (hp : scanNextToken_preprocess sc = .ok (some (s_prep, ':')))
     (hi : IndicatorStep s_prep s' ':') (h_ok : scanNextToken sc = .ok (some s'))
     (hk : ColonWalk s_prep s') (hn : ¬ ColonOwed sp sc s_prep) : TFrames0 sp s' :=
-  (keyColon_of_colonKey hT (colonKey_of_allowed h0 ha) h0 hD.2.2.akpi hp hi hk h_ok).resolve_right hn
+  (keyColon_of_colonKey hT (colonKey_of_allowed h0 ha) h0 hD.2.2.akpi hD.2.2.sound hp hi hk h_ok).resolve_right hn
 
 /-- (`:` steps with the key saved at the `:` itself; of those: at a mapping level's column; right of
 the top level with no `?` pending on another line; right with one pending; at or left of the top level
@@ -34810,7 +34843,7 @@ def selfs (rows : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat �
                 if (match prep.explicitKeyLine with | some l => l != prep.line | none => false) then rp := rp + 1
                 else rt := rt + 1
               else match levelsOf prep with
-                | ⟨k, false⟩ :: _ => if k == prep.col then st := st + 1 else lf := lf + 1
+                | ⟨k, false, _⟩ :: _ => if k == prep.col then st := st + 1 else lf := lf + 1
                 | _ => lf := lf + 1
             else if prevArm == "content" && pre.simpleKeyAllowed then cu := cu + 1
           | _ => pure ()
@@ -37156,9 +37189,10 @@ lemma top_of {s : ScannerState} (h : topB s = true) :
   | nil => simp [hl] at h
   | cons l ks =>
     rw [hl] at h
-    obtain ⟨w, q⟩ := l
+    have hp := P879s.levelsOf_pend (s := s) (l := l) (by rw [hl]; simp)
+    obtain ⟨w, q, pd⟩ := l
     simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h
-    exact ⟨ks, by rw [← h.2, h.1]⟩
+    exact ⟨ks, by cases hp; rw [← h.2, h.1]⟩
 /-- `PropLast`, decided. -/
 def propB (sc : ScannerState) : Bool :=
   match sc.tokens.back? with | some t => t.val.isNodeProperty | none => false
@@ -38045,7 +38079,7 @@ def owedClearB (sc p : ScannerState) (c : Char) : Bool :=
       (sc.needIndentCheck || !nextIsSepB sc || P269.nodeLastB sc || P165.entryLastB sc || baseB sc ||
         sc.col == 0 || p.col + sc.offset != sc.col + p.offset) else
     ((match levelsOf p with
-        | l :: ks => l == (⟨p.col, c == '-'⟩ : FrameLevel) ||
+        | l :: ks => l == ({ width := p.col, isSeq := c == '-' } : FrameLevel) ||
           (c == '?' && l == FrameLevel.seq p.col &&
             (match ks with | m :: _ => m == FrameLevel.map p.col | [] => false))
         | [] => false) &&
@@ -38949,7 +38983,7 @@ def stopOf (s : ScannerState) : String :=
           (if !(s.offset == 0 || !P269.finLastB s) then s!"indicator {c}: right of the top level behind a finished node"
             else if !(s.needIndentCheck || !nextIsSepB s || P269.nodeLastB s) then s!"indicator {c}: right of the top level on a `:` park's or a property's line"
             else s!"indicator {c}: right of the top level, other")
-        else if !(match levelsOf p with | l :: _ => l == (⟨p.col, c == '-'⟩ : FrameLevel) | [] => false) then
+        else if !(match levelsOf p with | l :: _ => l == ({ width := p.col, isSeq := c == '-' } : FrameLevel) | [] => false) then
           s!"indicator {c}: no level of its kind at its column"
         else if !(s.needIndentCheck || !nextIsSepB s || P269.nodeLastB s) then s!"indicator {c}: at its level behind a separator"
         else s!"indicator {c}: at its level on the node's line")
