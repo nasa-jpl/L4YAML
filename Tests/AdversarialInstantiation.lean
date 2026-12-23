@@ -39958,6 +39958,114 @@ def slotGateStates (al : List Char) : Nat × Nat × Nat × Nat × Nat × Nat :=
         s := t
       | _ => fuel := 0
     return a) (0, 0, 0, 0, 0, 0)
+/-- Why no inherited key's `:` is handed at a state (`P287.keyColonB` false), by its first conjunct that fails. -/
+def noColonWhy (t : ScannerState) : String :=
+  if !P287.preB t ':' then "no `:` next" else
+    let p := P205.prepS t
+    if p.simpleKey.pos.offset == p.offset then "the key saved at the `:`"
+    else if !p.simpleKey.possible then "no key possible"
+    else if !(match p.explicitKeyLine with | some l => l == p.line || p.simpleKey.pos.line != l | none => true) then
+      "a `?` pending on the key's line"
+    else "the `:` refused"
+/-- Item 867: every step one of the six open sides asks about, by the side and the first disjunct of
+the walk's decider that clears it (`STOP`: none does). -/
+def openSideArms (r : String) : List String := Id.run do
+  let mut s := scanSeed r
+  let mut b := false
+  let mut v := false
+  let mut out : List String := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      let p := P205.prepS s
+      match scanNextToken_preprocess s with
+      | .ok (some (_, c)) =>
+        let right := decide (p.currentIndent < (p.col : Int))
+        if s.flowLevel == 0 && t.flowLevel == 0 then
+          if P287.contentArmB s c then
+            if !P269.nodeLastB s then
+              let prop := c == '&' || c == '!' || c == '*'
+              out := out ++ [if !P287.contentClearB s p c then "contentRest | STOP"
+                else if !right then "contentRest | at or left of the top level: on an open level's column"
+                else if P287.stayRunB p && c != '&' && c != '!' && !s.allowDirectives then "contentRest | right: a body behind a run at an open level's column"
+                else if P287.propDupB s p c then "contentRest | right: a property behind one of its kind"
+                else if !prop then "contentRest | right: a body"
+                else if !P281.propLastB s then "contentRest | right: a property or alias behind no property"
+                else "contentRest | right: a property behind a run"]
+            if !t.simpleKeyAllowed then
+              out := out ++ [if !P287.keyOkB s p t c then "key | STOP"
+                else if !P287.keyColonB t then s!"key | no inherited key's `:`: {noColonWhy t}"
+                else if P278.clearB s p t c then "key | `KeyOwed` refuted (`clearB`)"
+                else if P285.compactClearB s p t c then "key | `KeyOwed` refuted (`compactClearB`)"
+                else if P278.propB s && P281.propClearB s p t c then "key | `PropOwed` refuted"
+                else "key | a body over a break, on a value's line or at the sequence's column"]
+          else if (c == '-' || c == '?') && P287.indicatorArmB s c && !P269.nodeLastB s then
+            out := out ++ [if !P287.owedClearB s p c then "indicatorRest | STOP"
+              else if right then "indicatorRest | right of the top level"
+              else "indicatorRest | at or left of the top level"]
+          else if c == ':' && P287.indicatorArmB s ':' then
+            out := out ++ [if !P287.colonClearB s p then
+                (if P269.nodeLastB s then "colonRest | STOP behind a node" else "colonRest | STOP behind no node")
+              else if P269.nodeLastB s then
+                (if right then "colonRest | behind a node, right of the top level" else "colonRest | behind a node, at or left of the top level")
+              else if right then "colonRest | behind no node, right of the top level"
+              else "colonRest | behind no node, at or left of the top level"]
+          -- `SideAheadRest`: off `PropValueStep` and `PropSeqStep`
+          let pv := (c == '&' || c == '!') && P287.contentArmB s c && p.simpleKeyAllowed &&
+            (p.implicitValueLine == some p.line ||
+              (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false))
+          if !pv && P278.propB t then
+            out := out ++ [
+              match scanNextToken_preprocess t, scanNextToken t with
+              | .ok (some (q, d)), .ok (some u) =>
+                if u.simpleKeyAllowed then "aheadRest | the next step leaves the key allowed"
+                else if !P287.keyColonB u then s!"aheadRest | no inherited key's `:` behind the next step: {noColonWhy u}"
+                else if !P281.propClearB t q u d then "aheadRest | `PropOwed` at the next step"
+                else if P287.propStepClearB s then "aheadRest | the property's `KeyOwed` refuted"
+                else if b && P287.propRunClearB s then "aheadRest | the run's `PropRunOwed` refuted"
+                else "aheadRest | STOP"
+              | _, _ => "aheadRest | no next step"]
+        if s.flowLevel == 0 && t.flowLevel != 0 then
+          v := (p.simpleKeyAllowed && p.implicitValueLine == some p.line) || (p.simpleKeyAllowed &&
+            (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false))
+        if s.flowLevel != 0 && t.flowLevel == 0 && b && !v then
+          out := out ++ [if t.simpleKeyAllowed then "closeKeyRest | the key allowed behind the close"
+            else if !P287.keyColonB t then s!"closeKeyRest | no inherited key's `:`: {noColonWhy t}"
+            else "closeKeyRest | STOP"]
+      | _ => pure ()
+      b := P287.nextFlag s b t
+      s := t
+    | _ => fuel := 0
+  return out
+/-- (side | arm, steps in strings the scanner accepts, steps in strings it refuses). -/
+def openSideTally (n : Nat) (al : List Char) : List (String × Nat × Nat) := Id.run do
+  let mut m : List (String × Nat × Nat) := []
+  for r in (List.range n).flatMap (P739.gen al) do
+    let ls := openSideArms r
+    if !ls.isEmpty then
+      let acc := (scan r).toOption.isSome
+      for l in ls do
+        match m.find? (·.1 == l) with
+        | some _ =>
+          m := m.map fun e => if e.1 == l then (l, e.2.1 + (if acc then 1 else 0), e.2.2 + (if acc then 0 else 1)) else e
+        | none => m := m ++ [(l, (if acc then 1 else 0), (if acc then 0 else 1))]
+  return m.mergeSort (fun a b => a.1 ≤ b.1)
+/-- The strings with a step no disjunct clears: (string, scanned, parsed, the stops). -/
+def openSideStops (n : Nat) (al : List Char) : List (String × Bool × Bool × List String) :=
+  ((List.range n).flatMap (P739.gen al)).filterMap fun r =>
+    let l := (openSideArms r).filter fun x => (x.splitOn "STOP").length > 1
+    if l.isEmpty then none else some (r, (scan r).toOption.isSome, (L4YAML.TokenParser.parseYaml r).toOption.isSome, l)
+/-- The same behind a prefix: (stop, strings the scanner accepts, strings it refuses, the first string). -/
+def openSideStopsBehind (pre : String) (n : Nat) (al : List Char) : List (String × Nat × Nat × String) :=
+  let st := (((List.range n).flatMap (P739.gen al)).map (pre ++ ·)).filterMap fun r =>
+    let l := (openSideArms r).filter fun x => (x.splitOn "STOP").length > 1
+    if l.isEmpty then none else some (r, (scan r).toOption.isSome, l)
+  ((st.flatMap (·.2.2)).eraseDups).map fun l =>
+    let acc := st.filter fun r => r.2.1 && r.2.2.contains l
+    let ref := st.filter fun r => !r.2.1 && r.2.2.contains l
+    (l, acc.length, ref.length, ((acc ++ ref).head?.map (·.1)).getD "")
 /-- Item 850: the base closes of a key's open at the top sequence level's column with its key saved
 there (`SeqLevelOpen`) and, of them, those whose next `:` reads an inherited key the walk cannot refute. -/
 def closeKeySeqs (r : String) : Nat × Nat := Id.run do
@@ -40155,6 +40263,80 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
   openRowsP r == [(true, true, true)]
 example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.SideOpenRest input :=
   L4YAML.Proofs.Serialization.TraceOf.StreamBridge.sideOpenRest input
+-- item 867, the six open sides priced again: every step a side asks about, by the walk's disjunct that
+-- clears it, strings up to 4 characters; one stop (`?⏎ :`)
+#guard openSideTally 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+  [("aheadRest | `PropOwed` at the next step", 4, 0),
+    ("aheadRest | no inherited key's `:` behind the next step: no `:` next", 118, 21),
+    ("aheadRest | no next step", 1036, 579), ("aheadRest | the next step leaves the key allowed", 80, 52),
+    ("aheadRest | the property's `KeyOwed` refuted", 4, 0), ("colonRest | STOP behind no node", 1, 0),
+    ("colonRest | behind a node, right of the top level", 580, 44),
+    ("colonRest | behind no node, at or left of the top level", 16, 0),
+    ("colonRest | behind no node, right of the top level", 181, 160),
+    ("contentRest | at or left of the top level: on an open level's column", 8, 171),
+    ("contentRest | right: a body", 4800, 92), ("contentRest | right: a property behind a run", 24, 0),
+    ("contentRest | right: a property behind one of its kind", 0, 21),
+    ("contentRest | right: a property or alias behind no property", 1240, 590),
+    ("indicatorRest | at or left of the top level", 38, 0), ("indicatorRest | right of the top level", 356, 292),
+    ("key | `KeyOwed` refuted (`clearB`)", 576, 44), ("key | `KeyOwed` refuted (`compactClearB`)", 8, 0),
+    ("key | `PropOwed` refuted", 4, 0), ("key | no inherited key's `:`: no `:` next", 5448, 778),
+    ("key | no inherited key's `:`: the `:` refused", 8, 16),
+    ("key | no inherited key's `:`: the key saved at the `:`", 28, 36)]
+#guard openSideTally 5 ['a', ':', '-', ' ', '\n', '\t', '&', '*', '{', '}'] ==
+  [("aheadRest | no inherited key's `:` behind the next step: no `:` next", 15, 0),
+    ("aheadRest | no next step", 480, 155), ("aheadRest | the next step leaves the key allowed", 20, 15),
+    ("closeKeyRest | no inherited key's `:`: no `:` next", 14, 0),
+    ("closeKeyRest | no inherited key's `:`: the `:` refused", 0, 1),
+    ("colonRest | behind a node, right of the top level", 447, 51),
+    ("colonRest | behind no node, at or left of the top level", 10, 0),
+    ("colonRest | behind no node, right of the top level", 209, 251),
+    ("contentRest | at or left of the top level: on an open level's column", 3, 68),
+    ("contentRest | right: a body", 3372, 96), ("contentRest | right: a property or alias behind no property", 525, 165),
+    ("indicatorRest | at or left of the top level", 19, 0), ("indicatorRest | right of the top level", 206, 244),
+    ("key | `KeyOwed` refuted (`clearB`)", 442, 51), ("key | `KeyOwed` refuted (`compactClearB`)", 3, 0),
+    ("key | no inherited key's `:`: no `:` next", 3450, 231), ("key | no inherited key's `:`: the `:` refused", 0, 19),
+    ("key | no inherited key's `:`: the key saved at the `:`", 5, 28)]
+-- … and up to 5 characters, the strings that stop: `colonRest` and `indicatorRest` at accepted inputs,
+-- `contentRest` in refused ones, `key`, `aheadRest`, `closeKeyRest` nowhere
+#guard openSideStops 6 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+  [("?\n :", true, true, ["colonRest | STOP behind no node"]), (": !\n-", true, true, ["indicatorRest | STOP"]),
+    (": !\n!", false, false, ["contentRest | STOP"]), ("- !\n!", false, false, ["contentRest | STOP"]),
+    ("? \n :", true, true, ["colonRest | STOP behind no node"]), ("? !\n-", true, true, ["indicatorRest | STOP"]),
+    ("? !\n!", false, false, ["contentRest | STOP"]), ("?\n: :", true, true, ["colonRest | STOP behind no node"]),
+    ("?\n: -", true, true, ["indicatorRest | STOP"]), ("?\n: ?", true, true, ["indicatorRest | STOP"]),
+    ("?\n- :", true, true, ["colonRest | STOP behind no node"]),
+    ("?\n : ", true, true, ["colonRest | STOP behind no node"]),
+    ("?\n :\n", true, true, ["colonRest | STOP behind no node"]),
+    ("?\n  :", true, true, ["colonRest | STOP behind no node"]),
+    ("?\n\n :", true, true, ["colonRest | STOP behind no node"]),
+    ("\n?\n :", true, true, ["colonRest | STOP behind no node"]), ("!\n! a", false, false, ["contentRest | STOP"])]
+-- … behind a prefix, strings up to 4 characters more: behind the `:` of a `?` of an earlier line all six stop,
+-- five of them at accepted inputs (`?⏎: a:`, `?⏎: []:`, `?⏎: ! a:`); behind `--- ` none
+#guard openSideStopsBehind "?\n: " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+  [("colonRest | STOP behind no node", 93, 157, "?\n: :"), ("indicatorRest | STOP", 242, 276, "?\n: -"),
+    ("key | STOP", 502, 48, "?\n: a:"), ("closeKeyRest | STOP", 9, 0, "?\n: []:"),
+    ("contentRest | STOP", 0, 31, "?\n: !\n!"), ("aheadRest | STOP", 4, 0, "?\n: ! a:")]
+#guard openSideStopsBehind "a: " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+  [("indicatorRest | STOP", 18, 0, "a: !\n-"), ("contentRest | STOP", 0, 31, "a: !\n!")]
+#guard openSideStopsBehind "a: b\n" 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+  [("colonRest | STOP behind no node", 1, 0, "a: b\n?\n :"), ("contentRest | STOP", 0, 12, "a: b\n&a !")]
+#guard openSideStopsBehind "- - " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+  [("contentRest | STOP", 0, 81, "- - !\na")]
+#guard openSideStopsBehind "--- " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] == []
+-- the stops behind that `:` are in inputs the parser accepts; off it the same lines clear
+#guard ["?\n: a: b", "? a\n: [b]: c", "?\n: ! a: b", "a:\n  ?\n  : [a]: b", "- ?\n  : [a]: b"].all fun r =>
+  P737.parses r && (openSideArms r).any fun x => (x.splitOn "STOP").length > 1
+#guard ["a: b", "[b]: c", "! a: b", "? [a]: b", "? [a]\n: b", "- [a]: b", "a: b\n[c]: d", "---\n[a]: b"].all fun r =>
+  P737.parses r && (openSideArms r).all fun x => (x.splitOn "STOP").length == 1
+-- `closeKeyRest` off that `:`: the marker's line and the tab, where the scanner refuses the `:`
+#guard ["--- [a]: b", "\t[a]: b", "- \t[a]: b", "a:\n \t[b]: c", "--- [a\n]: b"].all fun r =>
+  !(scan r).toOption.isSome &&
+    (openSideArms r).filter (·.startsWith "closeKeyRest") == ["closeKeyRest | no inherited key's `:`: the `:` refused"]
+-- … and the forms the alphabets leave out (empty, markers, a block scalar, depth 3, a directive): (steps asked, stops)
+#guard ["", "a", "--- a\n...\n", "a: |\n x\nb: c", "- - - a", "a:\n  b:\n    c: d\ne: f", "? a\n: b", "&a a: *a",
+    "[a, b]: c", "- &x !t\n  a: b", "%YAML 1.2\n---\n!t a"].map (fun r =>
+      ((openSideArms r).length, ((openSideArms r).filter fun x => (x.splitOn "STOP").length > 1).length)) ==
+  [(0, 0), (2, 0), (2, 0), (8, 0), (5, 0), (15, 0), (6, 0), (8, 0), (3, 0), (12, 0), (5, 0)]
 -- still stopping: the run of two with no scalar (`&a !t :`)
 #guard P737.parses "&a !t :" && stopsAll "&a !t :" == ["content: the key's side"]
 -- item 775: the two opens walk through; the scanner refuses them at the end of input
