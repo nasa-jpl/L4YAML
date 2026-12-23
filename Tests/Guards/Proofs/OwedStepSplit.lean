@@ -24,7 +24,8 @@ arm.  A leaf is a `Prop`, stated and not proved; `owedStepFree_of_open` proves t
 @[expose] public section
 
 namespace L4YAML.Tests.Guards.OwedStepSplit
-open L4YAML L4YAML.Scanner
+open L4YAML L4YAML.Scanner L4YAML.Surface
+open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 open L4YAML.Proofs.Serialization.TraceOf
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (ScanPrefix adOf scanSeed)
 open L4YAML.Proofs.DirectiveRuns (vals toks)
@@ -297,6 +298,101 @@ lemma owed_fails_behind_directive : ScanPrefix dirIn dirState ∧ armOf (scanSee
   ⟨dir_prefix, by native_decide,
     fun h => not_cursor_of_other (by native_decide) (by native_decide) (by native_decide) h.here⟩
 
+/-! ## REFUTED: the cursor field behind `? node` in a flow sequence (item 888) -/
+
+/-- No separation starts at a `:` off column 0. -/
+lemma sep_at_colon {n : Nat} {c : YamlContext} {a b : SurfPos} (hc : a.chars.head? = some ':')
+    (h0 : a.col ≠ 0) (h : GOpt (SSeparate n c) a b) : b = a := by
+  have inl : ∀ {b}, ¬ SSeparateInLine a b := by
+    intro b h
+    cases h
+    · rename_i h; cases h; rename_i h _; cases h <;> simp at hc
+    · exact h0 rfl
+  have lines : ∀ {b}, ¬ SSeparateLines n a b := by
+    intro b h
+    cases h
+    · rename_i h _
+      cases h
+      · rename_i h _
+        cases h
+        · rename_i h _ _; exact inl h
+        · rename_i h; cases h
+          · rename_i h; cases h <;> simp at hc
+          · simp at hc
+      · exact h0 rfl
+    · rename_i h; exact inl h
+  cases h
+  · rfl
+  · rename_i h; cases c <;> first | exact absurd h lines | exact absurd h inl
+
+/-- A flow sequence's tail does not start at a `:` off column 0. -/
+lemma not_flowTail_at_colon {n : Nat} {c : YamlContext} {a b : SurfPos} {e : List Event}
+    (hc : a.chars.head? = some ':') (h0 : a.col ≠ 0) : ¬ FlowTail n c true a b e := by
+  intro h
+  cases h; rename_i h h'
+  cases sep_at_colon hc h0 h.1
+  cases h'
+  · rename_i h; cases h.1; simp at hc
+  · rename_i h; cases h; rename_i h _; cases h.1; simp at hc
+
+/-- Behind a finished node of a flow sequence with no simple key saved, no cursor relation reads on
+from a `:` off column 0: the entry's `:` asks for the saved key, and the tail starts at `,` or `]`. -/
+lemma not_flowInner_at_colon {n : Nat} {c : YamlContext} {i : String} {s : ScannerState}
+    {a b : SurfPos} {e : List Event} (hr : ((realToks s).head?.map (·.val)).any finished = true)
+    (hk : keyOk s = false) (hc : a.chars.head? = some ':') (h0 : a.col ≠ 0) :
+    ¬ FlowInner n c i s [true] a b e := by
+  intro h
+  obtain ⟨v, hr, hv⟩ : ∃ v, (realToks s).head?.map (·.val) = some v ∧ finished v = true := by
+    cases h' : (realToks s).head?.map (·.val) with
+    | none => simp [h'] at hr
+    | some v => exact ⟨v, rfl, by simpa [h'] using hr⟩
+  have hE : (FlowEntry n c i s true).1 = OptT (Guard (keyOk s = true) (TSeq (Lift (RSeq (GOpt SSeparateInLine) (GLit ':')))
+      (OptT (TSeq (if jsonLast i s then OSep n c else Lift (SSeparate n c)) (TFlowNode n c))))) ∧
+      (FlowEntry n c i s true).2 = Nope := by
+    cases v <;> simp [finished] at hv <;> simp [FlowEntry, hr, finished]
+  cases h; rename_i h _
+  cases h
+  · rename_i h; cases h; rename_i h h'
+    rw [hE.1] at h
+    cases h
+    · rename_i h; cases h.1; exact not_flowTail_at_colon hc h0 h'
+    · rename_i h; have := h.1; simp [hk] at this
+  · rename_i h; rw [hE.2] at h; exact h
+
+/-- In a flow sequence, behind a finished node with no simple key saved and a `:` next off column 0:
+no cursor relation. -/
+lemma not_cursor_behind_flow_key {i : String} {s : ScannerState} (hf : s.flowLevel ≠ 0)
+    (hst : s.flowStack.toList.reverse = [true]) (hr : ((realToks s).head?.map (·.val)).any finished = true)
+    (hk : keyOk s = false) (hc : (surf i s).chars.head? = some ':')
+    (h0 : (surf i s).col ≠ 0) : ¬ Cursor i s := by
+  rintro ⟨fin, ev, h, -⟩
+  cases h; rename_i h _
+  simp only [Head, hf, ↓reduceIte, FlowHead, hst] at h
+  cases h <;> (rename_i h; cases h; rename_i h _; exact not_flowInner_at_colon hr hk hc h0 h)
+
+def flowIn : String := "[? a: b]"
+/-- The state `k` steps on, or the last one reached. -/
+def stepN : Nat → ScannerState → ScannerState
+  | 0, s => s
+  | k + 1, s => match scanNextToken s with
+    | .ok (some s') => stepN k s'
+    | _ => s
+lemma stepN_prefix {i : String} : ∀ (k : Nat) {s : ScannerState}, ScanPrefix i s → ScanPrefix i (stepN k s)
+  | 0, _, h => h
+  | k + 1, s, h => by
+    unfold stepN
+    split
+    · exact stepN_prefix k (.step h ‹_›)
+    · exact h
+def flowState : ScannerState := stepN 3 (scanSeed flowIn)
+
+/-- **The cursor leaf of the plain arm is refuted for a member with `? node` in a flow sequence.**
+Behind `[? a` no simple key is saved (item 871), and `FlowEntry` asks for one at the `:`.  That the
+input has a trace and that the state before has `Owed` are the sweep's readings. -/
+lemma owed_fails_behind_flow_key : ScanPrefix flowIn flowState ∧
+    armOf (stepN 2 (scanSeed flowIn)) = some .plain ∧ ¬ Owed flowIn flowState :=
+  ⟨stepN_prefix 3 .seed, by native_decide, fun h => not_cursor_behind_flow_key (by native_decide) (by native_decide)
+    (by native_decide) (by native_decide) (by native_decide) (by native_decide) h.here⟩
 /-! ## The count, off this build -/
 
 def paidAt (f : Field) : Nat := (Arm.all.filter fun a => payment f a != .open).length
@@ -305,13 +401,12 @@ def paidBy (a : Arm) : Nat := (Field.all.filter fun f => payment f a != .open).l
 
 /-- The leaves refuted as stated, each with its lemma: `owed_fails_behind_directive`.  A refuted leaf is
 not paid; it stays a hypothesis of `owedStepFree_of_open`, which is then no route to the step. -/
-def refuted : List (Field × Arm) := [(.here, .directive)]
+def refuted : List (Field × Arm) := [(.here, .directive), (.here, .plain)]
 
 /-- Cursor leaves the sweep's twin reads false and no lemma refutes: behind `? node` in a flow sequence
 with the `:` next (`[? a: b]`), by the arm that ends the node (`scansweep --owed-arms-at`).  Counted open. -/
 def twinFalse : List (Field × Arm) :=
-  [(.here, .seqEnd), (.here, .mapEnd), (.here, .alias), (.here, .doubleQuoted), (.here, .singleQuoted),
-   (.here, .plain)]
+  [(.here, .seqEnd), (.here, .mapEnd), (.here, .alias), (.here, .doubleQuoted), (.here, .singleQuoted)]
 
 def short (f : Std.Format) : String := ((toString f).splitOn ".").getLastD ""
 
@@ -328,7 +423,7 @@ def leafCount : String :=
 the rest as hypotheses, so a leaf moves from open to paid here only with its proof.  The premise-free
 step is false as it stands: one of the 28 unpaid leaves is refuted. -/
 def expectedLeaves : String :=
-  "leaves=72 paid=44 refuted=1 open=27 (twin-false=6) | indents=18/18 flow=18/18 here=0/18 start=8/18 | docStart=3/4 docEnd=3/4 " ++
+  "leaves=72 paid=44 refuted=2 open=26 (twin-false=5) | indents=18/18 flow=18/18 here=0/18 start=8/18 | docStart=3/4 docEnd=3/4 " ++
   "directive=2/4 seqStart=3/4 seqEnd=2/4 mapStart=3/4 mapEnd=2/4 flowEntry=3/4 blockEntry=3/4 key=3/4 " ++
   "value=3/4 anchor=2/4 alias=2/4 tag=2/4 blockScalar=2/4 doubleQuoted=2/4 singleQuoted=2/4 plain=2/4"
 
