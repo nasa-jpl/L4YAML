@@ -65279,6 +65279,66 @@ Route S is the cheaper by 1200 to 2900 lines and removes a residue from `trace`;
 **NEXT —** A decision first: Route S (repair the scanner at the alias behind a property run across a break, then `shape.36` as a scanner invariant) or Route T (no repair; `shape.36` by "no trace").  Under either the next item is (a): on scanned arrays `parseStream` raises 36 only at an alias directly behind an anchor or a tag (`P846` holds its instances); two items, 800 to 1500 lines.  Under S the repair item comes before it and (a) loses its exception.
 
 
+### Item 847 (2026-12-21)
+
+**The forward `scans` relation (`Owed`) STATED as a Bool twin and TESTED, nothing proved and no `Prop` written: one cursor relation (`owedCursor`: the park's production, then the open levels' tails, read the rest of the input), asked at a state and at the state its pending node started from; no member state off either instance and no refused non-member on both, undefined aliases (constructor 41) aside, on strings up to 6 characters over 12 alphabets and up to 7 over 12 alphabets of 4 (`lake exe scansweep --owed-split`, `--owed-rewind`); the second state is rebuilt from the current one and the input, the saved simple key excepted; no library edit, no pin moved.**
+
+**The mandate.**  Item 828's NEXT (3): "State the factoring (the member's derivation passes the cursor with the park's expectation) as a field of `Fwd` in place of its shadow `ahead`, instantiate it on the walk, and price it against `UniqueBlock` before any proof."  Departures: the factoring is stated as an executable twin in the instrument and not as a field of `Fwd` (four restatements were refuted by the walk before one held, so writing the `Prop` first would have fixed a false one); it is not priced against `UniqueBlock`.  The readings below are taken on the scanner of items 853 and 854 (this entry lands behind them and keeps its number).
+
+**Predictions (each before its run).**
+- **P1** one table, read at the cursor off the last token and the innermost open level, has a continuation at every state of a member's scan and none at a state a non-member is refused from.
+- **P2** where P1 fails on refusals, reading the owed production at the pending node's start (the saved simple key, or the tokens in front of the node) repairs it without a new index.
+- **P3** the facts about consumed input that a single table needs (spacing, one tag per node, the key's line, the marker's line) are needed by the statement.
+- **P4** the state at the pending node's start is a function of the current state and the input.
+
+**The statement tested.**  At a state `s` of the scan of `input`:
+- *the cursor part* (`owedCursor`): outside flow, by the last token that is no property or placeholder and the innermost open level (`owedPark`); inside flow, by the last token (`owedFlow`: behind an opener or `,` a close or a whole entry; behind a node the entry's end or its `:` and value; behind the outermost close the block table from the opener's start).  The production read there, followed by the tails of the open levels innermost first and the rest of the stream (`owedRestX`; a level holding a `?` entry with no `:` yet may take its `:` and value before its tail), reads the input from the cursor to its end.
+- *`Owed`* is the cursor part at `s` and the cursor part at the state where `s`'s pending node (its properties, then a scalar, an alias or a closed flow collection) started (`owedStart`).  With no pending node the two are one.
+
+Every index is a surface position the scanner holds or a projection of its state (the token array, `indents`, `flowStack`, the saved key's position); the twin introduces none of its own.
+
+**The second state, rebuilt** (`rewind`, about 40 lines).  From the current state and the input: the token array cut in front of the pending node; `indents` replayed from that prefix (a block start pushes, a `.blockEnd` pops); `flowStack` unchanged; the cursor placed behind the last token of the prefix when that is an indicator, a marker or a flow close.  Behind a scalar or an alias on the node's line there is no start to rebuild and the twin counts the second instance as failing; that is a convention of the twin and it was met at no member state.
+
+**The reading** (searches, taken once each on this scanner; a search is a measurement, not a proof).  Alphabets at length 6: `a: ⏎-?`, `a: ⏎[]`, `a:⏎{},`, `a ⏎&*!`, `a ⏎!<>:`, `a: ⏎-#`, `a ⏎|>-`, `a ⏎"':`, `a: ⏎⇥-`, `a ⏎-.%`, `a:⏎?&!`, `a: ⏎[,]`.  At length 7: `a:⏎-`, `a:⏎?`, `a: ⏎`, `:⏎-?`, `a[]⏎`, `a:{}`, `&a*⏎`, `!a⏎:`, `a:⏎␠`, `-⏎? `, `a,[]`, `<>!:`.  `--owed-split N ALPHABET rebuilt`:
+
+| run | member states (one trace) | off either instance | refused non-members | off at the refused state | off only at the node's start | off at neither |
+|---|---|---|---|---|---|---|
+| length ≤ 6, 12 alphabets | 1 040 913 | 0 | 373 034 | 334 367 | 33 975 | 4 692, all constructor 41 |
+| length ≤ 7, 12 alphabets of 4 | 363 792 | 0 | 113 482 | 87 499 | 23 571 | 2 412, all constructor 41 |
+
+The second instance is what refuses for constructors 36 (27 192 of 43 949 at length 6), 26 (2 913 of 6 917), 19 (1 616 of 21 357), 30 (868 of 25 034), 41, 0 (325 of 13 868), 22 (222 of 610), 32 (13 of 37) and 34 (10 of 16 591); for the other sixteen constructors met the cursor part fails at the refused state itself.  Constructor 41 (`undefinedAlias`) is a fault of well-formedness and is outside `Owed` by design.
+
+`--owed-rewind N ALPHABET`, the same alphabets, 582 084 states with a pending node at length 6 and 216 263 at length 7, every one rebuilt:
+
+| field of the state at the node's start | rebuilt from the current state | differences (6 / 7) |
+|---|---|---|
+| token array (names and positions) | a prefix of the current one | 0 / 0 |
+| `indents` | the replay of that prefix | 0 / 0 |
+| `flowStack` | the current one | 0 / 0 |
+| cursor offset, line and column (behind an indicator, a marker or a flow close) | off the prefix's last token | 0 / 0 |
+| `simpleKey.possible`, `simpleKey.pos` | not rebuilt | 554 657 and 238 032 / 210 538 and 97 829 |
+| `owedCursor` on the rebuilt state against the actual one | | 0 / 0 |
+
+The cursor part does not read the saved key's flag, so the last row holds with the fifth row's differences standing.
+
+**What the positional facts cover** (item 860's `stepFacts`, and item 855's `CursorFacts`).  The rebuild reads four things.  (1) The token array at the node's start is a prefix of the current one with its positions: F1 (`TokensKept`) with F2 (`SlotBecomes`), proved, up to a placeholder the later step wrote; that the cut lands on a state of the scan is the `ScanPrefix` the facts are stated over.  (2) `indents` is the replay of the token array: `IndentKinds` and `IndentCols` of `CursorFacts`, stated and tested in item 855 and unproved.  (3) The cursor behind an indicator: `BehindIndicator` and `CursorTrue` of `CursorFacts`, unproved.  (4) `flowStack` against the flow brackets of the token array: stated nowhere; the twin compares the two states' stacks and does not replay one.  So F1 to F9 cover (1) only; (2) to (4) are new obligations of the proof, and (2) and (4) are the replays `shape.30` asks for as well (item 862).
+
+**What this does not show.**  (1) No `Owed : Prop` exists; the twin runs the hand-written mirror of the trace grammar (`Tests.TraceEnum`), which has no soundness or completeness lemma.  (2) Members with several traces are skipped.  (3) The tables were adjusted against earlier alphabets over five passes; the alphabets above are not all fresh, and a fresh one may find a case.  (4) Lengths above 7, and above 6 for alphabets of more than 4 characters, are not run.  (5) That the two instances are preserved by a step is not tested: the test asks them of every state of a walk, not of a step from a state that has them.  (6) The earlier forms of the table (`--owed`, `--owed-safe`, `--owed-cases`) are kept in the instrument and were not re-run on this scanner.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | one table at the cursor separates members from refusals | REFUTED: members held, but the table still read a continuation at the refused state of constructors 36, 26, 19, 30 and others; the fault was 1 to 4 steps earlier |
+| P2 | reading at the pending node's start repairs it | HELD for the node's constructors; not for a consumed separator (`[,]`, a tab behind `-`), which the flow table and the second instance take |
+| P3 | the consumed-input facts are needed | REFUTED: with every such guard deleted the two instances give the table above; the guards compensated for reading one state |
+| P4 | the node's start state is a function of the current state | HELD for what the cursor part reads; REFUTED for the saved simple key |
+
+**Gates.**  No pin moved (`lake run census-dashboard -- --diff`: 0 directed, 0 population).  `lake build` exit 0, 2758 jobs, 111 warnings.  The eleven §3 `lake run` gates, `run-all-tests` and `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `adversarialinstantiation` 65761 / 65761.  `lake exe scansweep` (the named inputs): 40 constructors, each input refused with its constructor; two rows of `named` are replaced, both stale by a scanner repair: constructor 19's `!<a>:` (accepted since item 853) by `!<a>:b`, constructor 42's `?⏎ :` (accepted since item 826) by `? a⏎ b: c`.  Axioms: no declaration added to the library or the guards; the instrument is an executable.  `declaredGaps`: the row for 847 dropped.  The scanner and the grammar are untouched.
+
+**NEXT —** on the scanner lane, with the owner's word first: write `Owed` as a `Prop` over `ScanPrefix` in the test tree (the cursor part as an existential over `TLYamlStream`'s pieces at the park, the second instance at the rebuilt state), with its instances in `Tests/AdversarialInstantiation.lean` off the alphabets above, and test its preservation by one step before any proof.  Before that statement can be proved: `IndentKinds`, `IndentCols`, `CursorTrue` and `BehindIndicator` of item 855's `CursorFacts`, and a `flowStack` replay to be stated; they are shared with `shape.30` and are to be built once.
+
+
 ### Item 848 (2026-12-21)
 
 **`SideAhead` SPLIT by the property's landing, its part on an implicit value's line PAID for every input (`PropValueStep`, `preprocess_line_ge`, `sideAheadValue`): behind a property that saved its key on an implicit value's line, the scalar's `:` is refused (`a: &x b: c`); `TraceSidesCensus.expectedSides` 15 of 22 paid, `open` 7.**
