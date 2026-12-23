@@ -417,6 +417,11 @@ lean_exe «scripts-dead-census» where
   root := `Scripts.Main.DeadCensus
   supportInterpreter := true
 
+-- Item 883: the runner behind `lake run run-all-tests`.
+@[default_target]
+lean_exe «scripts-run-all-tests» where
+  root := `Scripts.Main.RunAllTests
+
 @[default_target]
 lean_exe «scripts-docs-nav» where
   root := `Scripts.Main.DocsNav
@@ -702,58 +707,8 @@ script «check-pack-births» (args) do
 
 /-- Every test exe, output captured under OUT (default `docs`), failures
 collected: `lake run run-all-tests [-- OUT]` (`scripts/run-all-tests.sh`
-before 4.5). Exit 1 when any suite or the suiterunner HTML report failed. -/
+before 4.5; a Lake script until item 883).  `-- --probe` runs only the
+runner's own instance.  Exit 1 when any suite or the suiterunner HTML report
+failed. -/
 script «run-all-tests» (args) do
-  let ws ← getWorkspace
-  let root := ws.root.dir
-  let args := if args.headD "" == "--" then args.drop 1 else args
-  let outArg : System.FilePath := args.headD "docs"
-  let out := if outArg.isAbsolute then outArg else root / outArg
-  IO.FS.createDirAll out
-  let bin := root / ".lake" / "build" / "bin"
-  let suites : Array (String × String) := #[
-    ("unit-tests", "tests"), ("demo", "demo"), ("explicitkeytests", "explicitkeytests"),
-    ("flowtests", "flowtests"), ("validationtests", "validationtests"), ("dumproundtrip", "dumproundtrip"),
-    ("rawparsetests", "rawparsetests"), ("specexamples", "specexamples"), ("schemadump", "schemadump"),
-    ("derivingconsumer", "derivingconsumer"), ("scannertests", "scannertests"),
-    ("scannerspecexamples", "scannerspecexamples"), ("adversarialtests", "adversarialtests"),
-    ("mutationtests", "mutationtests"), ("propertytests", "propertytests"),
-    ("productioncoverage", "productioncoverage"), ("limittests", "limittests"),
-    ("flowregressioncheck", "flowregressioncheck"), ("errorstagediag", "errorstagediag"),
-    ("scalarstagediag", "scalarstagediag"), ("aligntest", "aligntest"),
-    ("traceenum", "traceenum"), ("adversarialinstantiation", "adversarialinstantiation")]
-  let mut failed : Array String := #[]
-  for (name, exe) in suites do
-    IO.println s!"=== Running: {name} ==="
-    let r ← try
-        IO.Process.output { cmd := (bin / exe).toString, cwd := some root }
-      catch e => pure { exitCode := 127, stdout := "", stderr := s!"{e}\n" }
-    let text := r.stdout ++ r.stderr
-    IO.print text
-    IO.FS.writeFile (out / s!"{name}.txt") (s!"=== {name} ===\n" ++ text)
-    if r.exitCode != 0 then failed := failed.push name
-    IO.println ""
-  -- the coverage index links the census dashboard only when the page is beside it
-  let dash ← try
-      IO.Process.output { cmd := "lake", args := #["run", "census-dashboard", "--", "--html", (out / "census-dashboard.html").toString], cwd := some root }
-    catch e => pure { exitCode := 127, stdout := "", stderr := s!"{e}\n" }
-  if dash.exitCode != 0 then
-    IO.eprint dash.stderr
-    IO.eprintln "warning: census dashboard not written; the coverage index will not link it"
-  IO.println "=== Generating HTML coverage reports ==="
-  let h ← try
-      IO.Process.output { cmd := (bin / "suiterunner").toString, args := #["--html", out.toString ++ "/"], cwd := some root }
-    catch e => pure { exitCode := 127, stdout := "", stderr := s!"{e}\n" }
-  IO.print h.stdout; IO.eprint h.stderr
-  IO.FS.writeFile (out / "coverage-console.txt") h.stdout
-  if h.exitCode != 0 then failed := failed.push "suiterunner-html"
-  let verified := suites.extract 0 17   -- the 17 verified suites, unit-tests … limittests
-  let mut all := ""
-  for (name, _) in verified do
-    all := all ++ (← IO.FS.readFile (out / s!"{name}.txt"))
-  IO.FS.writeFile (out / "all-verified-tests.txt") all
-  if !failed.isEmpty then
-    IO.eprintln s!"=== FAILED suites ({failed.size}): {" ".intercalate failed.toList} ==="
-    return 1
-  IO.println s!"=== All Lean test suites complete. Results in {out}/ ==="
-  return 0
+  runGateExe (← getWorkspace).root.dir "scripts-run-all-tests" #[] args
