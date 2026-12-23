@@ -16,6 +16,8 @@ surface position bound by the existential; there is no index over the scan's his
   `scansweep --owed-prop` decides a Bool twin written against the same projections.
 * `rewind`: the state at the pending node's start, a function of the input and the state.
 
+* `OwedSeed`, `OwedStep`, `OwedStop`: what a proof would show of `Owed` along `ScanPrefix`.
+
 Nothing is proved here.
 -/
 
@@ -25,7 +27,7 @@ namespace L4YAML.Tests.Guards.OwedStatement
 open L4YAML L4YAML.Scanner L4YAML.Surface
 open L4YAML.Proofs.Serialization.SerializationWellFormed (Event)
 open L4YAML.Proofs.Serialization.TraceOf
-open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf)
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf ScanPrefix scanSeed SideContentRest)
 open L4YAML.Proofs.IndentStackCover (FrameLevel)
 open L4YAML.Tests.Guards.PositionalStepFacts (PT replay cursorOf IndentKinds IndentCols)
 
@@ -372,5 +374,17 @@ structure Owed (i : String) (s : ScannerState) : Prop where
   flow : FlowReplay s
   here : Cursor i s
   start : Pending s → ∃ s₀, rewind i s = some s₀ ∧ Cursor i s₀
+
+/-- The seed of a string of the language is in `Owed`. -/
+def OwedSeed : Prop := ∀ i, (∃ ev, TraceOf i ev) → Owed i (scanSeed i)
+
+/-- A step keeps `Owed` on a string of the language.  `SideContentRest` is undecided at refused scans
+(`: !⏎!`), so it is a premise here, not a fact used. -/
+def OwedStep : Prop := ∀ i s s', (∃ ev, TraceOf i ev) → SideContentRest i → ScanPrefix i s →
+  Owed i s → scanNextToken s = .ok (some s') → Owed i s'
+
+/-- A step from a state in `Owed` raises nothing but an undefined alias. -/
+def OwedStop : Prop := ∀ i s e, ScanPrefix i s → Owed i s → scanNextToken s = .error e →
+  ∃ name line col, e = .undefinedAlias name line col
 
 end L4YAML.Tests.Guards.OwedStatement

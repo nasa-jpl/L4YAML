@@ -756,6 +756,15 @@ public def main (args : List String) : IO UInt32 := do
       IO.println s!"  {k}: {r} refused non-members; cursor part fails at the refused state {c}, only at the node's start {st}, at neither {both} {w}"
     IO.println s!"  states back to the node's start [back×count]: {backs.toList.mergeSort (·.1 ≤ ·.1)}"
     return 0
+  | "--owed-prop-at" :: rest =>
+    -- item 868: the four fields of `P868B.owedB` at every state of each input's walk
+    let O := fun (b : Bool) => if b then "1" else "0"
+    for a in rest do
+      let i := unescape a
+      IO.println (showAt i)
+      for s in walk i do
+        IO.println s!"  offset {s.offset} indents={O (decide (L4YAML.Tests.Guards.OwedStatement.IndentReplay s))} flow={O (decide (L4YAML.Tests.Guards.OwedStatement.FlowReplay s))} cursor={O (P868B.cursorB i s)} pending={O (decide (L4YAML.Tests.Guards.OwedStatement.Pending s))} start={O (P868B.startB i s)} start847={O (owedStart i s)}"
+    return 0
   | "--owed-prop" :: n :: alpha :: rest =>
     -- item 868: the twin of `OwedStatement.Owed` (`P868B.owedB`) on every state of every scan's walk
     let limit := (rest.head?.map String.toNat!).getD 5
