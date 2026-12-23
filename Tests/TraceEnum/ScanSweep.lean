@@ -24,6 +24,10 @@ lemma, so `member` is a candidate to confirm in Lean and `no member` is not a pr
 * `scansweep --at INPUT…` — the scan's verdict and the mirror's traces (`\n`, `\t`, `\r` unescaped).
 * `scansweep --sweep N ALPHABET [LIMIT]` — every string of length ≤ `N`: per constructor, the refused
   strings and the members among them (the first `LIMIT` printed).
+* `scansweep --fingerprint [N ALPHABET]` — item 889: per constructor, the strings `scan` refuses, the
+  members among them (each printed), the strings `scanIx` refuses with it, and those both refuse with
+  it; one hash over every row, so a reading is repeatable.  No set given: `named` and its
+  one-character edits.  Exit 1 on a member.
 * `scansweep --ahead N ALPHABET [LIMIT]` — the events twin of `P828.Fwd.ahead`: on every string with
   exactly one trace by the mirror, at every state of the scan's walk the events of the tokens so far
   are a prefix of that trace.  Exit 1 on a state where they are not.
@@ -695,6 +699,51 @@ public def main (args : List String) : IO UInt32 := do
     for k in List.range 47 do
       if raised[k]! > 0 then IO.println s!"  {k} {names[k]!}: refused {raised[k]!}, members {mem[k]!}"
     return 0
+  | "--fingerprint" :: rest =>
+    -- Item 889: per constructor, the inputs `scan` refuses, the mirror's members among them, and the
+    -- inputs `scanIx` refuses with the same constructor; one hash over every (input, verdicts) row.
+    let inputs : List String := match rest with
+      | [n, alpha] =>
+        let alpha := (unescape alpha).toList.eraseDups
+        (List.range (n.toNat! + 1)).flatMap fun len => (strs alpha len).map String.ofList
+      | _ =>
+        -- no set given: `named` and every one-character insertion, deletion, replacement in it
+        let edit := "[]{},:?-#&*!|>'\"%.\\ \n\ta1<".toList
+        (named.flatMap fun (_, is) => is.flatMap fun i =>
+          let cs := i.toList
+          i :: (List.range (cs.length + 1)).flatMap fun k =>
+            String.ofList (cs.eraseIdx k) ::
+              edit.flatMap fun c =>
+                [String.ofList (cs.take k ++ c :: cs.drop k),
+                 String.ofList (cs.take k ++ c :: cs.drop (k + 1))]).eraseDups
+    let mut raised : Array Nat := Array.replicate 47 0
+    let mut raisedIx : Array Nat := Array.replicate 47 0
+    let mut same : Array Nat := Array.replicate 47 0
+    let mut mem : Array Nat := Array.replicate 47 0
+    let mut names : Array String := Array.replicate 47 ""
+    let mut total := 0
+    let mut fp : UInt64 := 7
+    for i in inputs do
+      total := total + 1
+      let ix := refusalIx i
+      if let some k := ix then raisedIx := raisedIx.modify k (· + 1)
+      let mut m := false
+      let r := refusal i
+      if let some (k, nm) := r then
+        raised := raised.modify k (· + 1)
+        names := names.set! k nm
+        if ix == some k then same := same.modify k (· + 1)
+        m := member i
+        if m then
+          IO.println s!"MEMBER {k} {nm} {repr i}"
+          mem := mem.modify k (· + 1)
+      fp := mixHash fp (hash (i, r.map (·.1), ix, m))
+    IO.println s!"swept {total} inputs, fingerprint {fp}"
+    for k in List.range 47 do
+      if raised[k]! + raisedIx[k]! > 0 then
+        IO.println s!"  {k} {names[k]!}: refused {raised[k]!}, members {mem[k]!}, \
+          indexed {raisedIx[k]!}, both {same[k]!}"
+    return if mem.any (· > 0) then 1 else 0
   | "--ahead" :: n :: alpha :: rest =>
     let limit := (rest.head?.map String.toNat!).getD 10
     let alpha := (unescape alpha).toList.eraseDups
