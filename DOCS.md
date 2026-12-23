@@ -65957,3 +65957,83 @@ The same reading at strings up to 5 characters (a scratch run, not pinned): 2701
 **Gates.**  `lake build` exit 0, 2756 jobs, on the base through items 860 and 865; 111 lines of the log open with `warning` (a grep count, 111 before).  Pins (`census-dashboard -- --diff`: directed 1, toward its goal; population 7): `TraceSidesCensus.expectedSides` paid 18 → 19, `open` 7 → 6 (the directed field; goal 0); `DeadDeclarationCensus.expectedDeadCensus` population 16212 → 16220, thm 11883 → 11891, unreached 7812 → 7820, A-campaign 2648 → 2656 (the eight lemmas); `DispatchPrice.expectedSteps` stepHolders 2539 → 2541, dispHolders 533 → 535.  Beside them the per-function holders of `scanNextToken_dispatchBlockIndicators` 176 → 178 and `scanNextToken_preprocess` 429 → 430 (`DispatchPrice`, `ParkGapWidth`).  `ParkBill`, `RepairChoice`, `ProducerDerivation` unmoved (no park is read).  `run-all-tests` exit 0 with `adversarialinstantiation` 65756 / 65756; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (13 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.  `TraceSidesCensus` checks `flowOpenRest_all` free of `sorryAx`.
 
 **NEXT —** the six open sides priced again in one item, tests and DOCS only: `contentRest`, `indicatorRest`, `colonRest`, `key`, `aheadRest`, `closeKeyRest`, each read at the enumerated strings (accepted and refused) for where it stops now that the under-run, the tab and the property run are paid, and each stated as what pays it whole or which case splits first.  Items 845 and 850 read `aheadRest` and `closeKeyRest` as stopping nowhere: state for those two the lemma per scanner refusal that is left.
+
+### Item 869 (2026-12-23)
+
+**The fold's one step and the 25 trace sides along a scan prefix, PRICED for the forward `scans` invariant (`Tests/AdversarialInstantiation/FoldStep.lean`, namespace `P869`): the step is the loop lemma's branch and is proved beside it, the 19 paid sides hold at every input, 5 of the 6 open sides are not helped by `scan input = .ok`, `contentRest` stops only in refused scans.  No leaf paid, no side paid, no library edit.**
+
+**The mandate.**  Not item 866's NEXT (the six open sides priced again: item 867, another branch).  This is item 828's first shared piece, "the fold's step as a one-step lemma" and "the `trace` sides without `scan = .ok`", asked for by the owner and scoped by the registry to the delta over item 867: what each side costs without `scan input = .ok`, and the one-step statement, agreed with the lanes of items 867 and 868 before it was fixed.  One departure: the registry asked for statements only; the step's proof is the existing branch of `scanLoop_trace_of_gap` copied without change, so it is kept as the pricing's evidence (see P1).  `StreamBridge.lean` is not edited.
+
+**Predictions** (written before any build or instrument of this item).  P1: the step is provable in a new module from the `some s'` branch of `scanLoop_trace_of_gap`, 0 private lemmas, at most 60 lines.  P2: the prefix form follows by induction in at most 15 lines.  P3: exactly 19 sides have a payer that reads neither `scan input = .ok` nor membership.  P4: the fold's state gives the cursor's correspondence at every prefix state and no agreement of open levels with `indents` by a named field.  P5: at least one input that scans and is no member stops an open side; 2 of the 6 sides so.  P6: of the scanner lane's 8 constructors, at least 3 have a named refusal with a stop before it.  P7: 0 directed pins move, at most 2 population pins.  P8: full build exit 0, warnings unchanged.
+
+**The statements** (test tree).
+
+```lean
+def FoldInv (B BF : ScannerState → Prop) (input : String) (sc : ScannerState) : Prop :=
+  AllKeysValid sc ∧ DirInv sc ∧
+  (sc.flowLevel = 0 → Depth0 ⟨input.toList, 0⟩ sc ∧ B sc) ∧
+  (1 ≤ sc.flowLevel → (FlowInv ⟨input.toList, 0⟩ sc ∨ FlowKeyOnly ⟨input.toList, 0⟩ sc) ∧ BF sc)
+def FoldStep : Prop := ∀ B BF input, ScanTraceGap B BF input →
+  ∀ sc s', FoldInv B BF input sc → scanNextToken sc = .ok (some s') → FoldInv B BF input s'
+def FoldPrefix : Prop := ∀ B BF input, ScanTraceGap B BF input →
+  ∀ sc, ScanPrefix input sc → FoldInv B BF input sc
+```
+
+Generic in `B`/`BF`, as item 868's lane asked: its cursor relation reads scanner fields only.  `ScanPrefix` has no premise on the scan's result, so `FoldPrefix` speaks of the states of a scan that is later refused, the refusing state included.
+
+**What is proved** (kernel-checked; standard axioms and the library's `native_decide` sites).
+
+- `foldStep : FoldStep`, 55 lines, the `some s'` branch of `scanLoop_trace_of_gap` with its four hypotheses renamed; it reads nothing of the loop's result.  `foldPrefix : FoldPrefix` by `foldInv_seed` and induction.
+- `tied_of_sides`: `TraceSides input` gives item 828's `Fwd.tied` at every state of a prefix of `input` (through `scanTraceGap_of_sides`).  So `Fwd.tied`'s step costs the sides at the member and nothing else.
+- `cursor_of_tied`: `Tied input sc → ∃ sp, ScannerSurfCorr sc sp`, in all three states of the fold.
+- `blockStack_eq`: `BlockStack a b → a = b`.  The S side's block stack has one constructor; it carries no open level.  The fold's state has no conjunct that compares open levels with `sc.indents`: the park's frames are in `TPendingNode` and whatever `B` the sides produce, existentially.  Item 868 cannot read the levels off `FoldInv` as stated.
+- `paid_every`: each of the 19 paid sides at every input (`SideEvery`), the payers `sideDirective` … `sideOpenRest` as they stand.
+
+**The sides without `scan input = .ok`.**  Readings of the walk's decider (`P757.stopsAll`, labels of `P287.stopOf`): a stop is a step no disjunct clears, not a proved failure, and no stop over the strings read is not a proof.  Classes: parsed (`scan` and `parseYaml` both accept), scanned and unparsed, refused by `scan`.  Membership is not decided here; parsing stands in for it.
+
+| strings | parsed | scanned, unparsed | refused |
+|---|---:|---:|---:|
+| up to 5 over `a : - ? ␠ ⏎ [ ] & !` | 58430 | 202 | 52479 |
+| up to 5 over `a : ? ␠ ⏎ [ ] { } , * & ⇥` | 99840 | 0 | 302394 |
+| `?⏎: ` then up to 4 over the first alphabet | 5437 | 22 | 5652 |
+| `? a⏎: ` then up to 4 over the first alphabet | 5437 | 22 | 5652 |
+
+Strings with a stop, by label (the two prefixed rows read the same):
+
+| label | side | unprefixed: parsed / unparsed / refused | prefixed: parsed / unparsed / refused |
+|---|---|---|---|
+| `colon: self-saved behind a separator` | `colonRest` | 9 / 0 / 0 | 93 / 0 / 157 |
+| `indicator -` / `?`: right of the top level on a park's line | `indicatorRest` | 1 / 0 / 0 each | 112 / 0 / 138 each |
+| `indicator -: no level of its kind at its column` | `indicatorRest` | 2 / 0 / 0 | 18 / 0 / 0 |
+| `content: the key's side` | `key` | 0 | 502 / 0 / 48 |
+| `content: a property no key's state is behind` | `aheadRest` | 0 | 4 / 0 / 0 |
+| `flow: the base close` | `closeKeyRest` | 0 | 9 / 0 / 0 |
+| `content: property or alias`, `behind a finished node` | `contentRest` | 0 / 0 / 4 | 0 / 0 / 31 |
+
+Pinned by `#guard`: `?⏎: a: b`, `?⏎: ! a: b`, `? a⏎: [b]: c`, `?⏎: :` (parsed, one stop each), `: !⏎!`, `- !⏎!`, `? !⏎!`, `!⏎! a` (refused, a `contentRest` stop), the sweep up to 3 characters, and item 828's named refusals (39 constructors, 49 inputs): none has a stop before its refusal.
+
+| sides | premise the reading supports | cost of dropping `scan input = .ok` |
+|---|---|---|
+| the 19 paid | every input, proved (`paid_every`) | none |
+| `key`, `aheadRest`, `closeKeyRest`, `colonRest`, `indicatorRest` | none of the three: each stops at a parsed input behind `?⏎: ` | none beyond item 867's fold producer; the premise does not separate the stops |
+| `contentRest` | `scan input = .ok` or membership: every string with its stop is refused (4 and 31) | the one side whose statement may be false at a refused input (`: !⏎!`); undecided |
+| any | scanned and unparsed: 0 of 246 strings stops | no reading separates `SideAll`'s second premise from the first |
+
+For item 828's reduction the sides are needed at members only (`SideMember`), and a member is what `ScansAt` says is not refused; `contentRest` restricted to members has no stop read.
+
+**Predictions, scored.**
+
+| | prediction | reading | |
+|---|---|---|---|
+| P1 | step from the loop's branch, 0 private, ≤ 60 lines | proved, 55 lines, 0 private | HELD |
+| P2 | prefix form ≤ 15 lines | 14 lines with the seed | HELD |
+| P3 | 19 payers read no premise | `paid_every` | HELD |
+| P4 | cursor yes, levels no | `cursor_of_tied`; `blockStack_eq` and no conjunct on `indents` (a reading of the definitions for the second half) | HELD |
+| P5 | a scanned non-member stops a side | 0 of 246 scanned, unparsed strings | REFUTED: the stops are at parsed inputs or refused ones, so no side is priced by "scans but is no member" |
+| P6 | ≥ 3 of 8 constructors stop before the refusal | 0 of 39 constructors | REFUTED: the scanner lane's cursor relation fails before those refusals; the sides' decider does not, so the two are different facts and item 868 cannot take its relation from the sides |
+| P7 | 0 directed pins 0 directed, 1 population (the gate vocabulary's mentions) | HELD |
+| P8 | exit 0, warnings unchanged exit 0, 111 warning lines before and after | HELD |
+
+**Gates.**  `lake build` exit 0, 2760 jobs (2758 before: the new module and its library facet), on the base through item 863; 111 lines of the log open with `warning` (a grep count, 111 on the base).  Pins: `GateVocabulary.expectedGateVocab` mentions 562 → 564 (this entry's prose names two gates); the dashboard's diff reads directed 0, population 0, and `IffGapCensus.expectedLeaves` and `TraceSidesCensus.expectedSides` are not moved.  `lakefile.lean`: the module is a second root of the `Tests.AdversarialInstantiation` library.  The fourteen gates of AGENTS §3 pass; suiterunner 869 passed, 0 failed, 151 skipped; eventscore 347/358; hygiene 0 sorries, 0 unvalidated axioms.  Axioms of `foldPrefix`, `tied_of_sides`, `cursor_of_tied`, `paid_every`, `blockStack_eq`: the standard three and the library's `native_decide` sites, no `sorryAx`.  Gaps declared for 867 and 868 (other branches).  CI was not running; these are local readings.
+
+**NEXT —** two pieces, separable.  (a) The trace lane takes `foldStep` into `StreamBridge.lean` and makes `scanLoop_trace_of_gap` call it, its own item, so there is one copy of the branch; `P869.foldStep` then becomes that lemma's alias or is deleted.  (b) Before item 868 fixes its statement: decide `SideContentRest` at the refused inputs `: !⏎!` and `!⏎! a` (a proof at every input, or a refutation that fixes its premise to membership), and say where the open levels' agreement with `sc.indents` is to live, since `FoldInv` does not carry it: a conjunct of item 868's relation proved along `ScanPrefix`, or a strengthened `B`.
