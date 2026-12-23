@@ -162,7 +162,7 @@ theorem demo : ∀ lo hi m, W lo hi →
 
 end JointDescendTailDispatch
 
-/-- info: 'JointDescendTailDispatch.demo' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'JointDescendTailDispatch.demo' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms JointDescendTailDispatch.demo
 

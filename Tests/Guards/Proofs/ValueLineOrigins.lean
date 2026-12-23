@@ -1281,7 +1281,9 @@ def expectedLine : String :=
   -- 2026-12-13 (item 647): positions +1 (`ExplValueLine.mono.h`), rows +29 (24 in `PendingNodeF.mono`, 5 dead `mono.h` relays), origins +4 (all `concl:mono`).
   -- 2026-12-17 (item 707): term size only — liteNodes 751699 → 751710: `initial_stream_and_prefix` concludes one `[202]`, `seed_accum` wraps it. No origin row moved.
   -- item 853: term size only — alts 6178 → 6188, liteNodes 754613 → 755067: the content step's `NextIsSep` refutations go through `NextIsSep.not_dispatch`. No origin row moved.
-  "positions=53 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=224 ctorRows=119 paramRows=105 packagedRows=32 punt=4 stamp=38 built=182 origins=74 originRows=38 route=12 frames=29 tail=15 other=0 concl=12 invariant=6 heldOrigins=15 allHeld=2 someHeld=146 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=5 unbornPos=0 rounds=4 follows=447 lets=896 lapps=1519 alts=6188 nodes=18745 liteNodes=755067"
+  -- 2026-12-23 (Lean v4.37.0): term size only — liteNodes 755067 → 755507 on the same lets, applications,
+  -- alternatives and nodes. No origin row moved.
+  "positions=53 packaged=7 packConsts=[ImplicitKeyPack,PropsKeyPack] rows=224 ctorRows=119 paramRows=105 packagedRows=32 punt=4 stamp=38 built=182 origins=74 originRows=38 route=12 frames=29 tail=15 other=0 concl=12 invariant=6 heldOrigins=15 allHeld=2 someHeld=146 noneHeld=13 unbornRows=0 relayedPunt=0 relayedStamp=10 relayedAbsurd=6 relayedFact=0 deadRows=5 unbornPos=0 rounds=4 follows=447 lets=896 lapps=1519 alts=6188 nodes=18745 liteNodes=755507"
 
 /-! ## §4 The reading -/
 

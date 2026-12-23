@@ -257,8 +257,8 @@ def runSpec (o : Opts) : IO UInt32 := do
     IO.println s!"--patch-only: {nPatches} anchor(s) applied; {", ".intercalate (patched.map fun (f, t) => s!"{f} {Patch.digest t.toUTF8}").toList} written, nothing built"
     return 0
   let mut texts : Array (String × Array String) := patched.map fun (f, t) => (f, splitLines t)
-  let mut restoredOk := true
-  let mut cleanupOk := true
+  let restoredOk ← IO.mkRef true
+  let cleanupOk ← IO.mkRef true
   let mut incomplete : Option String := none
   let primary := spec.files[0]!.file
   try
@@ -320,13 +320,15 @@ def runSpec (o : Opts) : IO UInt32 := do
         let now ← IO.FS.readBinFile (root / f)
         let same := now == b
         IO.println s!"restored {f} hash {Patch.digest now} (orig {Patch.digest b}) identical={same}"
-        if !same then restoredOk := false
+        if !same then restoredOk.set false
       -- as flip_210.py did: rebuild so no later probe reads a flipped .olean
       let args := if spec.target.isEmpty then #["build"] else #["build", spec.target]
       let o ← IO.Process.output { cmd := "lake", args, cwd := some root }
       IO.println s!"rebuilt {if spec.target.isEmpty then "everything" else spec.target} on the restored tree: exit={o.exitCode}"
-      if o.exitCode != 0 then cleanupOk := false
-  return if !restoredOk then 1 else if !cleanupOk then 4 else if incomplete.isSome then 3 else 0
+      if o.exitCode != 0 then cleanupOk.set false
+  let restored ← restoredOk.get
+  let cleaned ← cleanupOk.get
+  return if !restored then 1 else if !cleaned then 4 else if incomplete.isSome then 3 else 0
 
 end Scripts.FlipMain
 

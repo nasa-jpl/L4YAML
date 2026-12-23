@@ -46,7 +46,11 @@ theorem closeViaAbsurd (Q : Prop) (n : Nat) (h : n + 5 ≤ n + 2) : Q :=
 #guard_msgs in
 #print axioms closeViaOmega
 
-/-- info: 'OmegaNonArithGoalPullsClassical.closeViaAbsurd' depends on axioms: [propext, Quot.sound] -/
+-- 2026-12-23, Lean v4.37.0: the two audits now read alike.  Core `WellFounded.fix` stands on `Classical.choice`
+-- from this release, and `omega`'s own Nat/Int machinery reaches it, so the arithmetic negation alone already
+-- carries the axiom and `absurd` has nothing left to shed.  The discipline stands (ask `omega` only for
+-- arithmetic); this toolchain can no longer show the difference on the audit.
+/-- info: 'OmegaNonArithGoalPullsClassical.closeViaAbsurd' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms closeViaAbsurd
 
