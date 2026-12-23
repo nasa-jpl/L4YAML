@@ -383,7 +383,7 @@ lemma flowKey_of_steps {ks : List FrameLevel} {start : SurfPos}
     suffices frames : TFrames0At start (s (n+2)) v from
       .inr ⟨key, frames, fun ok => frames.back (docFree_back corr ok hp (hc.not_boundary hp)),
         saved, col, openLine, keyLine, lt⟩
-    apply (keyColon_of_keyFramesOn key close bundle.akpi hp hc keyLine (Nat.ne_of_lt lt) ?_ ride).resolve_right
+    apply (keyColon_of_keyFramesOn (L := ks) key close bundle.akpi hp hc keyLine (Nat.ne_of_lt lt) ?_ ride).resolve_right
     · exact fun h => (Nat.ne_of_lt lt) (landing_saved h hp nf (fun hz => absurd hz (nz close)))
     rcases place with ⟨push, gt⟩ | ⟨keep, atcol⟩
     · rw [← push]

@@ -55320,6 +55320,64 @@ lemma member_mapQuoted : ExactSurfaceLanguage "{? \"a\":b}" ∧ TraceWellFormed 
 
 end Mem
 end P884
+/-! ### Item 879: the pending `?` bit on the frames, read at every base `:` at or left of its level
+
+Capstone: `parse_iff_grammar` (the `trace` leaf).  The bit is `pendAt` at the `:`'s column; the frame's explicit-value
+route (`frameTail`, `TResumeFrames.explicitValueNext`) is taken where it is up.  A search over strings, not a proof. -/
+namespace P879
+/-- the states of a scan up to its end or its refusal -/
+def statesOf (s : String) : List ScannerState := Id.run do
+  let mut sc := scanSeed s
+  let mut acc : List ScannerState := []
+  for _ in [0:(s.utf8ByteSize + 1) * 4] do
+    acc := sc :: acc
+    match scanNextToken sc with
+    | .ok (some s') => sc := s'
+    | _ => return acc.reverse
+  return acc.reverse
+/-- per base `:` at or left of its level: (line, column, the level's pending bit, the step succeeds) -/
+def colons (s : String) : List (Nat × Nat × Bool × Bool) :=
+  (statesOf s).filterMap fun sc =>
+    match scanNextToken_preprocess sc with
+    | .ok (some (p, ':')) =>
+      if p.flowLevel == 0 && (p.col : Int) ≤ p.currentIndent then
+        some (p.line, p.col, L4YAML.Proofs.Serialization.TraceOf.StreamBridge.pendAt p.indents p.pendingKeys p.col,
+          match scanNextToken sc with | .ok (some _) => true | _ => false)
+      else none
+    | _ => none
+def seven : List String := ["? a\n: - c", "?\n: a: b", "? - a\n  - b\n: - c", "a:\n  b:\n    ? c\n    : - d",
+  "a: b\n: - c", "? a\n: b\n: - c", "- ? a\n  : - c"]
+/-- over a population: (strings, accepted, `:` at or left of its level, bit up, bit up and the step refused,
+bit up in a refused string, bit down and the step taken, bit down, taken, in an accepted string) -/
+def tally (rs : List String) : Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat :=
+  rs.foldl (fun a r =>
+    let ok := P737.parses r
+    let cs := colons r
+    let up := cs.filter (·.2.2.1)
+    let dn := cs.filter (!·.2.2.1)
+    (a.1 + 1, a.2.1 + (if ok then 1 else 0), a.2.2.1 + cs.length, a.2.2.2.1 + up.length,
+      a.2.2.2.2.1 + (up.filter (!·.2.2.2)).length, a.2.2.2.2.2.1 + (if ok then 0 else up.length),
+      a.2.2.2.2.2.2.1 + (dn.filter (·.2.2.2)).length,
+      a.2.2.2.2.2.2.2 + (if ok then (dn.filter (·.2.2.2)).length else 0))) (0,0,0,0,0,0,0,0)
+def pop (n : Nat) : List String := (List.range n).flatMap (P739.gen ['?', ':', '-', ' ', '\n', 'a'])
+end P879
+-- the seven instances: accepted, (line, column, bit, step taken) per `:`, and the walk's first stop.  The bit is up
+-- at each explicit `:` (also two levels down and under `- `), down at `a: b⏎: - c`, and cleared at the second `:`
+-- of `? a⏎: b⏎: - c`; both refusals are the parser's, the scanner takes the step.
+#guard P879.seven.map (fun s => (P737.parses s, P879.colons s)) ==
+  [(true, [(1, 0, true, true)]), (true, [(1, 0, true, true)]), (true, [(2, 0, true, true)]),
+   (true, [(3, 4, true, true)]), (false, [(1, 0, false, true)]),
+   (false, [(1, 0, true, true), (2, 0, false, true)]), (true, [(1, 2, true, true)])]
+-- the walk re-read behind the explicit `:`: its deciders still stop there (no side paid by item 879)
+#guard P879.seven.map P287.stop ==
+  ["indicator -: right of the top level on a `:` park's or a property's line", "content: the key's side"] ++
+  List.replicate 5 "indicator -: right of the top level on a `:` park's or a property's line"
+-- the sweep, 12441 strings (every string of ≤ 5 of `?:- ⏎a`, and of ≤ 4 behind `? a⏎` and behind `- ? a⏎  `):
+-- no step refused with the bit up; the bit is up in refused strings too (1, 18, 35 times: the parser refuses later)
+#guard P879.tally (P879.pop 6) == (9331, 7923, 295, 40, 0, 1, 214, 98)
+#guard P879.tally ((P879.pop 5).map ("? a\n" ++ ·)) == (1555, 610, 369, 121, 0, 18, 226, 63)
+#guard P879.tally ((P879.pop 5).map ("- ? a\n  " ++ ·)) == (1555, 469, 369, 88, 0, 35, 216, 40)
+#guard ((P879.pop 6).filter fun r => !P737.parses r && (P879.colons r).any (·.2.2.1)) == ["?\n:\na"]
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
