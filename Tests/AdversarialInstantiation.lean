@@ -54468,7 +54468,8 @@ end P856
 
 Item 856 found the two inputs by the trace mirror (a search).  Here each is derived by the annotated grammar's
 constructors (`TFlowSeqEntry.explicitPairValue`, `TFlowMapEntry.explicitValue`), every trace of each is well
-formed, and `parseYaml` refuses each: the biconditional `parse_iff_grammar` asks is false at both.  The guards
+formed.  On the tree before item 871 `parseYaml` refused each, so the biconditional `parse_iff_grammar` asks was
+false at both; with item 871 on the tree both are accepted and the guards state the acceptance.  The guards
 record the tokens, the parser callee that stops, item 856's nine inputs with their one-line and block twins, and
 the neighbours.  No scanner, parser or grammar edit. -/
 namespace P876
@@ -54514,11 +54515,6 @@ lemma member_seq : ExactSurfaceLanguage "[?\na: b]" ∧ TraceWellFormed "[?\na: 
 lemma member_map : ExactSurfaceLanguage "{?\na: b}" ∧ TraceWellFormed "{?\na: b}" :=
   ⟨⟨_, 5, P159.G.stream_of_flow mapNode⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
 
-/-- The biconditional of `parse_iff_grammar` is false at both inputs, and no `IffGap` exists there. -/
-lemma not_iffAt_seq : ¬ P265.IffAt "[?\na: b]" := P265.not_iffAt _ (by native_decide) member_seq.1 member_seq.2
-lemma not_iffAt_map : ¬ P265.IffAt "{?\na: b}" := P265.not_iffAt _ (by native_decide) member_map.1 member_map.2
-lemma not_iffGap_seq : ¬ IffGap "[?\na: b]" := P265.not_iffGap _ (by native_decide) member_seq.1 member_seq.2
-lemma not_iffGap_map : ¬ IffGap "{?\na: b}" := P265.not_iffGap _ (by native_decide) member_map.1 member_map.2
 /-- the filtered tokens of an input, by letter -/
 def toks (i : String) : String := match scanFiltered i with
   | .error e => s!"e{e.ctorIdx}"
@@ -54537,32 +54533,30 @@ def stop {α : Type} (r : Except ScanError (α × ParseState)) : String := match
   | .ok (_, ps) => s!"ok@{ps.pos}>" ++ (match ps.peek? with | some .key => "KEY" | some (.scalar c _) => c | some .value => "VAL" | some .flowSequenceEnd => "]" | some .flowMappingEnd => "}" | some _ => "other" | none => "none")
   | .error e => s!"e{e.ctorIdx}"
 
-/-- G1: the tokens.  Behind a flow `?` and a line break the key is saved as an implicit key, so a second `.key`
-is emitted; on one line, and behind a block `?`, it is not. -/
+/-- G1: the tokens.  With item 871 on the tree a flow `?` and a line break scan to one `.key`, as on one line
+(before it the key was saved as an implicit key and a second `.key` was emitted). -/
 def g1 : Bool := ["[?\na: b]", "{?\na: b}", "[? a: b]", "{? a: b}", "[?\na]", "[? a\n: b]"].map toks ==
-  ["S [ KEY KEY a VAL b ] E", "S { KEY KEY a VAL b } E", "S [ KEY a VAL b ] E", "S { KEY a VAL b } E",
+  ["S [ KEY a VAL b ] E", "S { KEY a VAL b } E", "S [ KEY a VAL b ] E", "S { KEY a VAL b } E",
    "S [ KEY a ] E", "S [ KEY a VAL b ] E"]
 #guard g1
-/-- G2: the refusal, by callee.  In a sequence `parseSinglePairMapping` returns an empty pair in front of the second
-`.key` (`parseNode` reads `.key` as an empty node and consumes nothing), the loop returns one item there, and
-`parseFlowSequence` raises `expectedToken "']'"`.  In a mapping `parseExplicitKey` returns the empty key in front of
-the second `.key`, `parseFlowMappingValue` consumes it as a retroactive key marker, the loop returns one pair in
-front of `a`, and `parseFlowMapping` raises `expectedToken "'}'"`. -/
+/-- G2: the callees, with item 871 on the tree.  In a sequence `parseSinglePairMapping` and the loop return in
+front of `]` and `parseFlowSequence` returns behind it; in a mapping the loop returns in front of `}` and
+`parseFlowMapping` behind it; `parseYaml` accepts both.  Before item 871 the calls stopped in front of the second
+`.key` (sequence) or of `a` (mapping) and the flow close raised `expectedToken` (27). -/
 def g2 : Bool :=
-  stop (parseSinglePairMapping (at2 "[?\na: b]") 20) == "ok@3>KEY" &&
-  stop (parseNode { at2 "[?\na: b]" with pos := 3 } 20) == "ok@3>KEY" &&
-  stop (parseFlowSequenceLoop (at2 "[?\na: b]") 20 #[]) == "ok@3>KEY" &&
-  stop (parseFlowSequence { at2 "[?\na: b]" with pos := 1 } 20) == "e27" &&
-  stop (parseExplicitKey { at2 "{?\na: b}" with pos := 3 } 20) == "ok@3>KEY" &&
-  stop (parseFlowMappingValue { at2 "{?\na: b}" with pos := 3 } 20 #[] "") == "ok@4>a" &&
-  stop (parseFlowMappingLoop (at2 "{?\na: b}") 20 #[]) == "ok@4>a" &&
-  stop (parseFlowMapping { at2 "{?\na: b}" with pos := 1 } 20) == "e27" &&
-  (match parseYaml "[?\na: b]" with | .error (.expectedToken "']'" 1 none) => true | _ => false) &&
-  (match parseYaml "{?\na: b}" with | .error (.expectedToken "'}'" 1 none) => true | _ => false)
+  stop (parseSinglePairMapping (at2 "[?\na: b]") 20) == "ok@6>]" &&
+  stop (parseNode { at2 "[?\na: b]" with pos := 3 } 20) == "ok@4>VAL" &&
+  stop (parseFlowSequenceLoop (at2 "[?\na: b]") 20 #[]) == "ok@6>]" &&
+  stop (parseFlowSequence { at2 "[?\na: b]" with pos := 1 } 20) == "ok@7>other" &&
+  stop (parseExplicitKey { at2 "{?\na: b}" with pos := 3 } 20) == "ok@4>VAL" &&
+  stop (parseFlowMappingValue { at2 "{?\na: b}" with pos := 3 } 20 #[] "") == "ok@3>a" &&
+  stop (parseFlowMappingLoop (at2 "{?\na: b}") 20 #[]) == "ok@6>}" &&
+  stop (parseFlowMapping { at2 "{?\na: b}" with pos := 1 } 20) == "ok@7>other" &&
+  ans "[?\na: b]" == "ok" && ans "{?\na: b}" == "ok"
 #guard g2
 /-- G3: fuel 0, 1, 2 at the two callees: `nestingDepthExceeded` (28) or the loop's fuel-0 return below 2, the stop of G2 at 2 -/
-def g3 : Bool := [0, 1, 2].map (fun f => stop (parseSinglePairMapping (at2 "[?\na: b]") f)) == ["e28", "e28", "ok@3>KEY"] &&
-  [0, 1, 2].map (fun f => stop (parseFlowMappingLoop (at2 "{?\na: b}") f #[])) == ["ok@2>KEY", "e28", "ok@4>a"]
+def g3 : Bool := [0, 1, 2].map (fun f => stop (parseSinglePairMapping (at2 "[?\na: b]") f)) == ["e28", "e28", "ok@6>]"] &&
+  [0, 1, 2].map (fun f => stop (parseFlowMappingLoop (at2 "{?\na: b}") f #[])) == ["ok@2>KEY", "e28", "ok@6>}"]
 #guard g3
 /-- item 856's nine, each without its line break (the comment row keeps its text without the comment) -/
 def oneLine : List String := ["[? a: ]", "[? a: b]", "[? \"a\": b]", "[? [x]: b]", "[?  a: b]", "[x, ? a: b]",
@@ -54570,9 +54564,10 @@ def oneLine : List String := ["[? a: ]", "[? a: b]", "[? \"a\": b]", "[? [x]: b]
 /-- the nine in block style: the brackets dropped, entries on their own lines -/
 def blockTwin : List String := ["? \na: ", "?\na: b", "?\n\"a\": b", "?\n[x]: b", "? #c\n a: b", "- x\n- ?\n  a: b",
   "? \n a: ", "?\n a: b", "?\n a: b\n c: "]
-/-- G4: the nine are refused with 27; on one line all nine are accepted, to the tokens with one `.key` fewer -/
-def g4 : Bool := P856.qRefused.map ans == List.replicate 9 "e27" && oneLine.map ans == List.replicate 9 "ok" &&
-  (P856.qRefused.zip oneLine).all fun (a, b) => toks a != toks b
+/-- G4: with item 871 on the tree the nine are accepted, as their one-line twins are, and to the same tokens
+(before it: refused with 27, with one `.key` more) -/
+def g4 : Bool := P856.qRefused.map ans == List.replicate 9 "ok" && oneLine.map ans == List.replicate 9 "ok" &&
+  (P856.qRefused.zip oneLine).all fun (a, b) => toks a == toks b
 #guard g4
 /-- G5: the block twins -/
 def g5 : Bool := blockTwin.map ans == List.replicate 9 "ok"
@@ -54584,16 +54579,16 @@ def g6 : Bool := toks "?\na: b" == "S BMS KEY KEY a VAL b BE E" && ans "?\na: b"
 /-- G7: neighbours.  A break elsewhere in the entry, a second entry, nesting 0 to 2 -/
 def near : List String := ["[?\na]", "[? a\n: b]", "[? a:\n b]", "[?\n\na: b]", "[?\r\na: b]", "[ ?\na: b]", "[[?\na: b]]", "{k: [?\na: b]}",
   "[{?\na: b}]", "- [?\n  a: b]", "k: {?\n  a: b}", "[?\n a: b]", "{?\n? a: b}", "[? a: b, c: d]", "[?\n]", "{?\n}", "[?\n: b]", "[?\n, a]"]
-/-- G7: the refusal follows the break behind the flow `?` at any depth and inside a block; it needs the key's `:`
-on the key's line; `{?⏎? a: b}` is a scan error (1), not this refusal -/
-def g7 : Bool := near.map ans == ["ok", "ok", "ok", "e27", "e27", "e27", "e27", "e27", "e27", "e27", "e27", "e27",
-  "e1", "ok", "ok", "ok", "ok", "ok"]
+/-- G7: with item 871 on the tree the break behind the flow `?` is accepted at any depth and inside a block
+(nine rows that were refused with 27 before it); `{?⏎? a: b}` is a scan error (1), as before -/
+def g7 : Bool := near.map ans == List.replicate 12 "ok" ++ ["e1", "ok", "ok", "ok", "ok", "ok"]
 #guard g7
-/-- G8: the `:` need not be on the key's line: a flow `?`, a break, a key node and a `:` anywhere are refused,
-a plain, quoted or collection key alike -/
+/-- G8: the `:` on a later line.  With item 871 on the tree a flow `?`, a break, a key node and a `:` anywhere
+are accepted for a plain or collection key (nine); the two with an adjacent `:` behind a quoted key are the
+scanner's `invalidFlowEntry` (34) of G9, not the line-break refusal -/
 def far : List String := ["[?\n a\n: b]", "{?\na\n: b}", "[?\n\"a\"\n: b]", "[?\n[x]\n: b]", "{?\n a\n :}", "[?\n a\n :]",
   "{?\n\"a\":b}", "[?\n\"a\":b]", "[?\n[a,\nb]: c]", "{?\n[a,\nb]: c}", "[?\n\"a\n b\": c]"]
-def g8 : Bool := far.map ans == List.replicate 11 "e27"
+def g8 : Bool := far.map ans == List.replicate 6 "ok" ++ ["e34", "e34", "ok", "ok", "ok"]
 #guard g8
 /-- the filtered tokens of an input, as the array -/
 def tsOf (i : String) : Array (Positioned YamlToken) := match scanFiltered i with | .ok ts => ts | .error _ => #[]
@@ -54615,10 +54610,6 @@ lemma not_shape27_of (i : String) (hs : (match scanFiltered i with | .ok _ => tr
     rw [hq] at h27
     obtain ⟨docs, hd⟩ := parseStream_accepts _ (h i _ e (scan_tsOf i hs) hq (by simpa using h27) hm.1 hm.2) ((checkFrom_correct _ _).1 hst)
     rw [hd] at hq; cases hq
-lemma not_shape27_seq : ¬ P264.ShapeAt 27 :=
-  not_shape27_of "[?\na: b]" (by native_decide) (by native_decide) (by native_decide) member_seq
-lemma not_shape27_map : ¬ P264.ShapeAt 27 :=
-  not_shape27_of "{?\na: b}" (by native_decide) (by native_decide) (by native_decide) member_map
 
 abbrev SJ : List Char := ['[', '?', ' ', '[', ']', ':', 'a', ']']
 abbrev MJ : List Char := ['{', '?', ' ', '[', ']', ':', 'a', '}']
@@ -55187,14 +55178,14 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P856 G6 every concatenation of ≤ 4 words of three alphabets: the same" P856.g6
   check state "P856 G7 forty nested flow sequences accepted; an alias with no anchor refused with 41 where B holds" P856.g7
   check state "P856 G8 item 862's 15 arrays: B fails on the three refused at the stream loop, holds on those refused at S0, S1, S2" P856.g8
-  check state "P876 G1 the tokens: behind a flow `?` and a line break a second `.key`; one on one line" P876.g1
-  check state "P876 G2 the refusal by callee: the pair parser and the mapping loop return `.ok`, the flow close raises" P876.g2
+  check state "P876 G1 the tokens: behind a flow `?` and a line break one `.key`, as on one line" P876.g1
+  check state "P876 G2 the callees: the pair parser and the loops return in front of the close, the flow close returns" P876.g2
   check state "P876 G3 fuel 0, 1, 2 at the two callees" P876.g3
-  check state "P876 G4 item 856's nine refused with 27; on one line nine accepted, to other tokens" P876.g4
+  check state "P876 G4 item 856's nine accepted, to the tokens of their one-line twins" P876.g4
   check state "P876 G5 the nine block twins accepted" P876.g5
   check state "P876 G6 the block twin scans to two adjacent `.key`s and is accepted" P876.g6
-  check state "P876 G7 neighbours: the refusal follows the break behind the flow `?` at any depth; it needs the key's `:`" P876.g7
-  check state "P876 G8 the `:` on a later line, quoted and collection keys: eleven refused with 27" P876.g8
+  check state "P876 G7 neighbours: the break behind the flow `?` accepted at any depth; `{?⏎? a: b}` a scan error" P876.g7
+  check state "P876 G8 the `:` on a later line: nine accepted, two adjacent `:` behind a quoted key refused with 34" P876.g8
   check state "P876 G9 the adjacent `:` behind an explicit JSON-like key in flow: seven refused by the scanner with 34, six neighbours accepted" P876.g9
 end P815Test
 
