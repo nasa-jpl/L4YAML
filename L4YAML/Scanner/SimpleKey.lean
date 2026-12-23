@@ -575,7 +575,7 @@ def saveSimpleKey (st : ScannerState) : ScannerState :=
   -- §7.4.2: In flow context, content behind a pending `?` is the explicit
   -- key's node; `?` already emitted a `.key` token so saving content
   -- as a simple key would produce a duplicate key token, on the `?`'s line
-  -- or a later one (`[?⏎a: b]`, item 870).
+  -- or a later one (`[?⏎a: b]`, item 871).
   -- In block context, content on the `?` line CAN form a compact
   -- mapping (e.g., `? a : b` → `{a: b}` as key), so saving IS allowed.
   if st.inFlow && st.explicitKeyLine.isSome then st
