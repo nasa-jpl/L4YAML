@@ -44,10 +44,10 @@ def headerImports (root m : String) : IO (Option (Array String)) := do
   return some (data.imports.map (·.module.toString))
 
 def run (root : String) (decls : List Decl) : IO UInt32 := do
-  let git ← IO.Process.output { cmd := "git", args := #["ls-files", "*.lean"], cwd := some root }
+  let git ← IO.Process.output { cmd := "git", args := #["ls-files", "-z", "*.lean"], cwd := some root }
   if git.exitCode != 0 then
     IO.eprintln s!"scripts-check-build-closure: git ls-files failed: {git.stderr}"; return 2
-  let files := (git.stdout.splitOn "\n").filter (· != "")
+  let files := (git.stdout.splitOn "\x00").filter (· != "")
   let findings ← judge (headerImports root) files decls
   if findings.isEmpty then
     let n := (files.filter (!excluded ·)).length
