@@ -12,6 +12,7 @@ public import L4YAML.Proofs.Parser.StreamShapeScan
 public import Tests.Guards.Proofs.TagDirectiveRepair
 public import Tests.Guards.Proofs.PositionalStepFacts
 public import Tests.Guards.Proofs.OwedStatement
+public import Tests.Guards.Proofs.OwedStepSplit
 public import L4YAML.Proofs.Scanner.IndentReplay
 public import Tests.Guards.Proofs.ParseStops
 public import L4YAML.Proofs.Serialization.TokenEvents
@@ -53924,6 +53925,56 @@ def g4 : Bool := [tally P855.mine, tally P855.more, tally P855.verbatim, tally (
 def g5 : Bool := (List.range 4).all fun n => clean (tally (P842.cat n)) && clean (tally (P855.cat2 n))
 end P868
 
+/-! ## P885: the leaves of the premise-free `Owed` step, by arm (item 885); the cursor leaves' twin runs in `scansweep --owed-arms` -/
+namespace P885
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedStepSplit
+open L4YAML.Proofs.FlowReplay (FlowReplay)
+/-- item 874's two inputs and item 868's third: members at which `SideContentRest` fails or was untested -/
+def named : List String := ["a: !\n! :", "a: b\n&x !t c: d", "a: &x\n&y b: c"]
+def rows : List String := named ++ P868.own ++ P855.mine
+/-- per arm in dispatch order: (steps, steps off a replay, steps into a pending state, pending states with no start) -/
+def tally (rows : List String) : List (Nat × Nat × Nat × Nat) := Id.run do
+  let mut t : Array (Nat × Nat × Nat × Nat) := Array.replicate Arm.all.length (0, 0, 0, 0)
+  for i in rows do
+    for (s, s') in (P855.steps i).1 do
+      match (armOf s).bind fun a => Arm.all.idxOf? a with
+      | some k =>
+        let pend := decide (Pending s')
+        t := t.modify k fun (n, off, p, bad) => (n + 1,
+          off + (if decide (IndentReplay s') && decide (FlowReplay s') then 0 else 1),
+          p + (if pend then 1 else 0), bad + (if pend != (rewind i s').isSome then 1 else 0))
+      | none => pure ()
+  return t.toList
+/-- every step has an arm -/
+def g1 : Bool := rows.all fun i => (P855.steps i).1.all fun (s, _) => (armOf s).isSome
+/-- every arm is taken; no step leaves a replay -/
+def g2 : Bool := (tally rows).all fun (n, off, _, _) => n > 0 && off == 0
+/-- the eight arms `payment` marks `notPending` never step into a pending state, nor does the directive arm
+(left open: its last token is one of two); every step of the other nine does -/
+def g3 : Bool := ((tally rows).zip Arm.all).all fun ((n, _, p, _), a) =>
+  if payment .start a == .notPending || a == .directive then p == 0 else p == n
+/-- the three named inputs: both replays at every state, and the pending states, each with a start -/
+def pend (i : String) : List Nat := (P868.states i).map fun s => if decide (Pending s) then 1 else 0
+def g4 : Bool := named.map pend == [[0, 1, 0, 1, 1, 0], [0, 1, 0, 1, 1, 1, 1, 0, 1], [0, 1, 0, 1, 1, 1, 0, 1]] &&
+  named.all fun i => (P868.states i).all fun s => decide (IndentReplay s) && decide (FlowReplay s) &&
+    decide (Pending s) == (rewind i s).isSome
+/-- fuel 0, 1, 2 and the wider corpora: an arm at every step, no arm of the eight into a pending state -/
+def g5 : Bool := [P855.more, P855.verbatim, P842.named.map (·.1)].all fun rs =>
+  (rs.all fun i => (P855.steps i).1.all fun (s, _) => (armOf s).isSome) &&
+  ((tally rs).zip Arm.all).all fun ((_, off, p, _), a) => off == 0 && (payment .start a != .notPending || p == 0)
+/-- the refuted leaf (`owed_fails_behind_directive`): at every state behind a directive of a member the park
+is `.other` outside flow with no property, where `not_cursor_of_other` gives no cursor; at no other state
+of these inputs and at no state of the three named ones -/
+def dirs : List String := ["%YAML 1.2\n---\na", "%TAG !e! tag:e,2000:\n---\n!e!x a\n...\n", "%YAML 1.2\n---\n",
+  "%YAML 1.2\n%TAG !e! tag:e,2000:\n---\na", "%YAML 1.2 # c\n---\na", "%YAML 1.2\n# c\n---\na", "a\n...\n%YAML 1.2\n---\nb"]
+def dead (s : ScannerState) : Bool := s.flowLevel == 0 && (propsOf s).isEmpty && parkOf s == .other
+def g6 : Bool := (dirs.map fun i => (P868.states i).map dead) ==
+    [[false, true, false, false], [false, true, false, false, false, false], [false, true, false],
+     [false, true, true, false, false], [false, true, false, false], [false, true, false, false],
+     [false, false, false, true, false, false]] &&
+  named.all fun i => (P868.states i).all fun s => !dead s
+end P885
+
 /-! ## P877: the flow replay's step, by dispatch arm (item 877) -/
 namespace P877
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Proofs.FlowReplay
@@ -55318,6 +55369,12 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P868 G3 fuel 0, 1, 2: the seed and the first two states of the own inputs and item 855's" P868.g3
   check state "P868 G4 item 855's inputs and item 842's: the same as G2" P868.g4
   check state "P868 G5 every concatenation of ≤ 3 words of the two alphabets: the same" P868.g5
+  check state "P885 G1 an arm of the split at every step of the three named inputs, item 868's and item 855's" P885.g1
+  check state "P885 G2 each of the 18 arms is taken; no step leaves either replay" (P885.g2 && (P885.tally P885.rows).length == 18)
+  check state "P885 G3 the 8 arms paid as not pending never step into a pending state, nor the directive arm (left open); every step of the other 9 does" P885.g3
+  check state "P885 G4 a: !⏎! :, a: b⏎&x !t c: d, a: &x⏎&y b: c: both replays at every state; the pending states pinned, each with a start" P885.g4
+  check state "P885 G5 the wider corpora: an arm at every step, no replay left, none of the 8 arms into a pending state" P885.g5
+  check state "P885 G6 REFUTED leaf (cursor × directive): the park is `.other` at each state behind a directive of 7 inputs, 8 states, at no other state of them and at none of the three named inputs" P885.g6
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3

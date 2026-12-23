@@ -9,6 +9,7 @@ public import L4YAML
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public import Tests.Guards.Proofs.OwedStatement
+public import Tests.Guards.Proofs.OwedStepSplit
 
 /-!
 # `lake exe scansweep` (item 828)
@@ -598,6 +599,55 @@ def rewindDiff (i : String) (s : ScannerState) : List String :=
   | _, _ => ["defined"]
 end P868B
 
+/-- Item 885: the directed inputs for the arms the sweeps reach thinly (directives, document markers, aliases,
+block scalars, tags, quoted scalars) and for the explicit `?` in flow, item 884's forms among them. -/
+def owedDirected : List String :=
+  ["%YAML 1.2\n---\na", "%TAG !e! tag:e,2000:\n---\n!e!x a\n...\n", "%YAML 1.2\n---\n",
+   "%YAML 1.2\n%TAG !e! tag:e,2000:\n---\na", "%YAML 1.2 # c\n---\na", "%YAML 1.2\n# c\n---\na",
+   "a\n...\n%YAML 1.2\n---\nb", "--- !t &x a\n...\n%YAML 1.2\n---\n*x", "--- a\n...\n--- b\n...\n",
+   "---\n- a\n...\n", "a\n...\n", "--- |\n a\n...\n", "--- >\n a\n", "- |\n a\n- >-\n b\n", "a: |+\n b\n",
+   "&a b\n", "- &a b\n- *a\n", "&a x: *a\n", "a: &b c\nd: *b\n", "[&a b, *a]", "{&a b: *a}", "- &a\n  - b\n- *a\n",
+   "!t a", "- !t a\n- !!str b\n", "!t\n- a\n", "a: !t b\n", "\"a\"", "- \"a\"\n- 'b'\n", "\"a\": 'b'\n",
+   "['a', \"b\"]", "{\"a\": 'b'}", "'a': b\n", "[a, b]", "[[a], [b]]", "{a: b, c: d}", "{a: [b, c]}",
+   "[{a: b}, {c: d}]", "[a: b, c: d]", "[]", "{}", "? a\n: b\n", "? - a\n: - b\n", "- ? a\n  : b\n",
+   "? |\n a\n: b\n", "[? a]", "{? a: b}", "{? a}", "[? : b]", "[? &x : b]", "[? !t : b]", "[a, ? b]", "[? a: b]",
+   "[?\na: b]", "[? \"a\": b]", "[? 'a': b]", "[? [a]: b]", "[? {a: b}: c]", "[? &x a: b]", "[? !t a: b]",
+   "[&a b, ? *a : c]", "[a, ? b: c]", "{a: [? b: c]}", "[? []:a]", "{? []:a}", "{? \"a\"\n:b}", "[? \"a\":b]",
+   "[? {}:a]"]
+
+/-- Item 885: the leaves of the premise-free step, one field behind one arm, on every step of an input
+with a trace: the steps from a state in `Owed`'s twin, the fields that fail behind them, and the steps
+from a state off it. -/
+def owedArms (ins : List String) (limit : Nat) : IO Unit := do
+  let arms := L4YAML.Tests.Guards.OwedStepSplit.Arm.all
+  let mut cnt : Array (Nat × Nat × Nat × Nat × Nat × Nat × Nat) := Array.replicate arms.length (0, 0, 0, 0, 0, 0, 0)
+  let mut wit : Array (List String) := Array.replicate arms.length []
+  let mut inputs := 0
+  let mut noArm := 0
+  for i in ins do
+    if !(traces i).isEmpty then
+      inputs := inputs + 1
+      let w := walk i
+      for (s, s') in w.zip (w.drop 1) do
+        match (L4YAML.Tests.Guards.OwedStepSplit.armOf s).bind fun a => arms.idxOf? a with
+        | some k =>
+          if P868B.owedB i s then
+            let f1 := !decide (L4YAML.Tests.Guards.OwedStatement.IndentReplay s')
+            let f2 := !decide (L4YAML.Proofs.FlowReplay.FlowReplay s')
+            let f3 := !P868B.cursorB i s'
+            let f4 := !P868B.startB i s'
+            let pend := decide (L4YAML.Tests.Guards.OwedStatement.Pending s')
+            let B := fun (b : Bool) => if b then 1 else 0
+            cnt := cnt.modify k fun (st, a, b, c, d, e, o) => (st + 1, a + B f1, b + B f2, c + B f3, d + B f4, e + B pend, o)
+            if (f1 || f2 || f3 || f4) && wit[k]!.length < limit && !wit[k]!.contains (repr i).pretty then
+              wit := wit.modify k (· ++ [(repr i).pretty])
+          else cnt := cnt.modify k fun (st, a, b, c, d, e, o) => (st, a, b, c, d, e, o + 1)
+        | none => noArm := noArm + 1
+  IO.println s!"swept {inputs} inputs with a trace; steps with no arm: {noArm}"
+  for (a, k) in arms.zip (List.range arms.length) do
+    let (st, f1, f2, f3, f4, pend, o) := cnt[k]!
+    IO.println s!"  {L4YAML.Tests.Guards.OwedStepSplit.short (repr a)}: steps {st}, off indents {f1} flow {f2} here {f3} start {f4}; into a pending state {pend}; steps from a state off Owed {o} {wit[k]!}"
+
 def showAt (i : String) : String :=
   let ts := traces i
   let v := match refusal i with | some (k, n) => s!"refused {k} {n}" | none => "scans"
@@ -825,6 +875,16 @@ public def main (args : List String) : IO UInt32 := do
       IO.println s!"  {nm}: {cnt[k]!} {wit[k]!}"
     for (k, r, h, ws) in refusedAt.toList.mergeSort (·.1 ≤ ·.1) do
       IO.println s!"  refused {k}: {r} non-members, Owed holds at the refused state {h} {ws}"
+    return 0
+  | "--owed-arms-at" :: rest =>
+    -- item 885: the same on the inputs given (none: `owedDirected`)
+    owedArms (if rest.isEmpty then owedDirected else rest.map unescape) 8
+    return 0
+  | "--owed-arms" :: n :: alpha :: rest =>
+    -- item 885: the leaves of the premise-free step on every string up to the length over the alphabet
+    let alpha := (unescape alpha).toList.eraseDups
+    owedArms ((List.range (n.toNat! + 1)).flatMap fun len => (strs alpha len).map String.ofList)
+      ((rest.head?.map String.toNat!).getD 3)
     return 0
   | "--dump" :: rest =>
     for a in rest do
