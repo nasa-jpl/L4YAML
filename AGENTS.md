@@ -108,6 +108,7 @@ The gates an item reports green, in the order they are cheap:
 ```bash
 lake run check-theorem-keyword       # Rule 7
 lake run check-import-closure        # no orphan modules (off the .olean headers)
+lake run check-build-closure         # every tracked .lean file is built by a target; no unreached lean_lib root (runs `lake build` first)
 lake run check-reflection-index      # every Tests/Reflections/* is indexed
 lake run check-doc-graphs            # every graphs/*.svg the Verso doc embeds is in doc/Doc/L4YAML/graphs/
 lake run check-closure-log           # DOCS.md items ascend, dated, gaps declared
