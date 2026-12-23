@@ -943,7 +943,9 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- (CouplingBridge) and three generated; the census reads the modules under `StreamAccum`, not `StreamBridge`.
 -- item 854: theorems +1 — `validateAliasClose_block`.
 -- item 853: theorems +3 — `dispatchContent_colon_start`, `NextIsSep.not_dispatch`, `peekAt_eq_of_corr_pair`, `nextIsSep_of_verbatimKeyColonOk` in, `NextIsSep.not_content` out.
-def expectedNoopTally : String := "theorems=7095 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+-- 2026-12-23 (Lean v4.37.0): theorems 7095 → 7627 — 532 generated theorems and no hand-written one (a declaration
+-- dump of both builds): 474 `….match_N.congr_eq_K`, 55 `eq_def`, 3 matcher `eq_N`.  The four selections held.
+def expectedNoopTally : String := "theorems=7627 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries

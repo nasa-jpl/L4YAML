@@ -486,7 +486,7 @@ lemma moved (src : String) (n : Nat)
   | error => rw [hs] at h; cases h
   | ok opt => cases opt with
     | none => rw [hs] at h; cases h
-    | some => rfl
+    | some => dsimp only; rw [hs]; rfl
 
 lemma blocked {cs : List Char} {mid : SurfPos}
     (h : SSLComments ⟨' ' :: '"' :: cs,1⟩ mid) : False := by

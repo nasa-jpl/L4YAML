@@ -171,11 +171,11 @@ example : R2 1 2 :=
 
 end JointOracleSeqIh
 
-/-- info: 'JointOracleSeqIh.seqIhOfOracle' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'JointOracleSeqIh.seqIhOfOracle' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms JointOracleSeqIh.seqIhOfOracle
 
-/-- info: 'JointOracleSeqIh.mapIhOfOracle' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'JointOracleSeqIh.mapIhOfOracle' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms JointOracleSeqIh.mapIhOfOracle
 
