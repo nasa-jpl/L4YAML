@@ -66655,6 +66655,140 @@ Read off definitions and the guard's counts (`sides=25 stmtReach=24 payerReach=1
 
 **NEXT —** the owner's choice between (a), (b) and neither, with the reading of the stop rule above and of the two shrink-only pins.  Before the proof under (a): read which head and tails item 868's `Owed` finds at `?⏎: a: b`; then a flip (a `pend` field on `FrameLevel`, defaulted, rebuilt to a fixpoint) to count the payers that break, so the price is measured.  Items 874 (`contentRest` at refused scans) and 873 (`foldStep` into `StreamBridge.lean`) do not wait on this.
 
+### Item 876 (2026-12-23)
+
+**`[?⏎a: b]` and `{?⏎a: b}` decided and PRICED (`Tests/AdversarialInstantiation.lean`, namespace `P876`): both are members by YAML 1.2.2 and by the Lean grammar (proved, not the mirror), every trace of each is well formed, and `parseYaml` refuses both, so the biconditional of `parse_iff_grammar` is false at both inputs on this tree, and the leaf `shape.27` without the scan's trace is refuted there (`¬ P264.ShapeAt 27`).  The grammar is right; the second `.key` is the scanner's and the raise is the flow parser's.  The scanner repair is item 871's (PR #743, not on this tree), cited and not re-priced; on its branch 103 instances find no refuter of the leaf.  A second discrepancy, #743's side finding, is decided for the collection key: `[? []:a]` and `{? []:a}` are members, proved, and the scanner refuses them with `invalidFlowEntry`, on this tree and on #743's.  No scanner, parser or grammar edit, no census moved.**
+
+**The mandate.**  Not item 875's NEXT ("the owner's choice between (a), (b) and neither, with the reading of the stop rule above and of the two shrink-only pins. …"; that lane's own).  This is piece (1) of item 856's NEXT, asked for by the owner: "Steps 1 and 2 in parallel: price the `[?⏎a: b]` discrepancy, and prove the two replays", this item being step 1, on the recommendation "Decide `[?⏎a: b]` and `{?⏎a: b}` first.  The grammar mirror reads them as members and the parser refuses them.  If that holds in Lean, the theorem is false as stated, and the repair (parser or grammar) can move statements that everything else builds on."  While this item was being measured, item 871 (PR #743, open) repaired the scanner at these inputs; the owner then narrowed this item: cite that repair and its size, price the parser and grammar alternatives by reading, and put first what item 871 lacks: the specification's reading, membership in Lean, the leaf `shape.27` after the repair, and item 871's side finding.  Item 856 found the inputs by `lake exe scansweep` (a search: `Tests/TraceEnum.lean` has no soundness lemma) and listed nine; item 868 recorded its forward relation at every state of both.  ⏎ is a line feed.  "This tree" is the base without item 871; "#743's tree" is that PR's head, read and built in a separate checkout, not written to.
+
+**Predictions** (P1 to P9 written before any build or instrument of this item; P6 and P8 predict scratch builds that were made before the narrowing).  P1: both inputs scan to 9 filtered tokens, `.key` at indices 2 and 3.  P2: both are proved members with well-formed traces, 2 of 2, by `TFlowSeqEntry.explicitPairValue` and `TFlowMapEntry.explicitValue`, each derivation at most 45 lines.  P3: 2 raise sites, `parseFlowSequence` (`TokenParser.lean:437`, `']'`) and `parseFlowMapping` (`:495`, `'}'`); the callees return `.ok`.  P4: item 856's nine: 9 of 9 scan and are refused with `expectedToken`; without the break 8 of 8 are accepted (the comment row has no twin); the block twins are all accepted.  P5: 0 yaml-test-suite cases have a flow `?`, a break and an implicit pair; suiterunner 869/0/151.  P6: scanner repair, 1 line and 1 in the indexed twin, accepts 9 of 9, suite unchanged, between 1 and 10 library proof files break.  P7: parser repair, 2 sites and their indexed twins, at most 6 lines, accepts 9 of 9, at least 5 proof files break.  P8: grammar narrowing is a premise on the 7 + 7 explicit constructors, at least 10 files, read and not built.  P9: this item's tree: 0 pins moved, full build exit 0, warnings unchanged, suiterunner 869/0/151.  The readings of (3) and (4) below on #743's tree and on the side finding were taken after the narrowing with no prediction written first; they are readings, not scored.
+
+**(1) The specification, and the suite.**  A document's flow collection is read at `n = 0`, `c = flow-out`; its entries at `in-flow(c) = flow-in`.
+
+| Step | Production (YAML 1.2.2) | At `[?⏎a: b]` |
+|---|---|---|
+| sequence | [137] `c-flow-sequence(n,c) ::= "[" s-separate(n,c)? in-flow(c)-ns-s-flow-seq-entries? "]"`, [138] `ns-s-flow-seq-entries`, [139] `ns-flow-seq-entry ::= ns-flow-pair \| ns-flow-node` | one entry, a pair |
+| the `?` | [150] `ns-flow-pair(n,c) ::= ( "?" s-separate(n,c) ns-flow-map-explicit-entry(n,c) ) \| ns-flow-pair-entry(n,c)` | first alternative |
+| the break | [80] `s-separate(n,flow-in) ::= s-separate-lines(n)`, [81] `s-separate-lines(n) ::= ( s-l-comments s-flow-line-prefix(n) ) \| s-separate-in-line`, [79] `s-l-comments`, [77] `s-b-comment`, [69] `s-flow-line-prefix(n) ::= s-indent(n) s-separate-in-line?` | `⏎` is `s-l-comments`; `s-indent(0)` and the optional blank are empty |
+| the pair | [143] `ns-flow-map-explicit-entry ::= ns-flow-map-implicit-entry \| ( e-node e-node )`, [144] `ns-flow-map-implicit-entry`, [145] `ns-flow-map-yaml-key-entry ::= ns-flow-yaml-node ( ( s-separate? c-ns-flow-map-separate-value ) \| e-node )`, [147] `c-ns-flow-map-separate-value ::= ":" ( ( s-separate ns-flow-node ) \| e-node )` | `a`, `:`, a blank, `b` |
+| mapping | [140] `c-flow-mapping`, [141] `ns-s-flow-map-entries`, [142] `ns-flow-map-entry(n,c) ::= ( "?" s-separate(n,c) ns-flow-map-explicit-entry(n,c) ) \| ns-flow-map-implicit-entry(n,c)` | the same from [143] on |
+
+Both inputs are derivable, so accepting them, as item 871 does, is what the specification asks.  The one-line limit of an implicit key, [154] `ns-s-implicit-yaml-key(c)` and [155], is on [151] to [153] `ns-flow-pair-entry` only, the alternative without `?`; behind a `?` the entry is [143], which has no such limit, and the separation [80] is the multi-line one.  The library's grammar has the same reading: `TFlowSeqEntry.explicitPairValue` and `TFlowMapEntry.explicitValue` take `SSeparate n c` behind the `?` (`TraceOf/Node.lean`).
+
+yaml-test-suite (406 cases of `yaml-test-suite/src`, read by a scratch sweep over `parseYaml`): 3 cases have a `?` indicator inside a flow collection, CT4Q, DFF7, FRK4, all accepted as expected on this tree; DFF7 alone has a break behind one (`?⏎}`, no pair); 0 of 406 scan to two adjacent `KEY`s.  The suite has no case of the shape, for or against: the reading rests on the productions.
+
+**(2) Membership, in Lean.**  `P876.seqNode` and `P876.mapNode` derive `TFlowNode 0 .flowOut` over each input by those two constructors (`SSeparate 0 .flowIn` at the break is `SSeparateLines.commented`), trace `[]`; `P159.G.stream_of_flow` lifts each to `TraceOf`, and `P265.traceWellFormed_of_quiet` gives every trace well formed.
+
+```lean
+lemma member_seq : ExactSurfaceLanguage "[?\na: b]" ∧ TraceWellFormed "[?\na: b]"
+lemma member_map : ExactSurfaceLanguage "{?\na: b}" ∧ TraceWellFormed "{?\na: b}"
+lemma not_iffAt_seq : ¬ P265.IffAt "[?\na: b]"      -- IffAt i := (∃ docs, parseYaml i = .ok docs) ↔ member ∧ well formed
+lemma not_iffAt_map : ¬ P265.IffAt "{?\na: b}"
+lemma not_iffGap_seq : ¬ IffGap "[?\na: b]"
+lemma not_iffGap_map : ¬ IffGap "{?\na: b}"
+```
+
+The mirror's reading (`lake exe scansweep --at '[?\na: b]' '{?\na: b}'`: scans, 1 trace, member=true, re-read on this tree) is now a kernel fact for these two inputs.  The two membership lemmas do not mention the scanner or the parser and hold on #743's tree as they stand.  The other seven of item 856's nine and the neighbours below are still the mirror's and the parser's readings, not membership proofs.
+
+**(3) The leaf `shape.27`: refuted without the trace on this tree; no refuter found on #743's.**  The census's leaf is `ShapeAt 27` (`Tests/Guards/Proofs/IffGapCensus.lean`), which has the scan's trace `∃ B BF, ScanTraceGap B BF input` as a premise; `ShapeAtBare 27` is the same statement without it, and `shapeAt_of_bare` pays the leaf from it.  `P264.ShapeAt` is `ShapeAtBare`, word for word.
+
+```lean
+lemma not_shape27_of (i : String) (hs : scanFiltered i scans) (h27 : parseStream (tsOf i) raises 27)
+    (hst : checkFrom {} (tokenEvents (tsOf i)) = true)
+    (hm : ExactSurfaceLanguage i ∧ TraceWellFormed i) : ¬ P264.ShapeAt 27
+lemma not_shape27_seq : ¬ P264.ShapeAt 27      -- at "[?\na: b]"
+lemma not_shape27_map : ¬ P264.ShapeAt 27      -- at "{?\na: b}"
+```
+
+The proof: the leaf would give `TokenGrammar` of the nine tokens; their state check passes (`checkFrom_correct`), so `parseStream_accepts` gives an acceptance, and the parser refuses.  So on this tree the leaf cannot be paid through `shapeAt_of_bare`.  The leaf as the census states it is not refuted here: that needs `ScanTraceGap` at the input, which item 868 priced and nobody has proved; `expectedLeaves` (`refuted=0`) is not moved.
+
+On #743's tree (the three sets of (4), the side set and 30 more, 103 inputs, by `parseYaml` and by `lake exe scansweep --at` there):
+
+| Reading on #743's tree | Count |
+|---|---|
+| inputs | 103 |
+| adjacent `KEY KEY` in a flow collection | 0 (56 on this tree) |
+| refused by the parser with 27 | 0 (56 on this tree) |
+| of 50 of them read by the mirror: scan, member, accepted | 36 |
+| the same 50: member, refused by the scanner with 34 (the side finding, (5)) | 11 |
+| the same 50: not members, refused (1, 34, 18) | 3 |
+
+Both `not_shape27_*` fail to build there, at their `native_decide` (the parser accepts), as they should.  With item 871's own searches (members refused with 27: 1,094 → 0 at length 8, 84 → 0 at length 7 with quotes, anchors and aliases) no refuter of `ShapeAtBare 27` or of the leaf is known on #743's tree.  That is a search over instances and over the mirror, not a proof: the leaf is neither paid nor refuted after #743, and its payment still needs what every `shape` leaf needs, `TokenGrammar` of the refused tokens' complement.
+
+**(4) Where the refusal is, and the rows** (G1 to G8, all `#guard`s and runtime rows; this tree).  Filtered tokens: `S [ KEY KEY a VAL b ] E` and `S { KEY KEY a VAL b } E`, 9 each, the second `KEY` the implicit key's.  The one-line twins `[? a: b]`, `{? a: b}` scan to one `KEY`.
+
+| Input | Callee, from the first `KEY` | Returns | Raise |
+|---|---|---|---|
+| `[?⏎a: b]` | `parseFlowSequenceLoop` → `parseSinglePairMapping`: advances the `KEY`, `parseNode` at the second `KEY` returns an empty node and consumes nothing, no `VAL` follows | `.ok`, position 3, at the second `KEY` | `parseFlowSequence`, `TokenParser.lean:437`, `expectedToken "']'"` |
+| `{?⏎a: b}` | `parseFlowMappingLoop`: advances the `KEY`, `parseExplicitKey` → `parseNode` returns an empty key at the second `KEY`; `parseFlowMappingValue` consumes that `KEY` as the retroactive marker, no `VAL` follows | `.ok`, position 4, at `a` | `parseFlowMapping`, `TokenParser.lean:495`, `expectedToken "'}'"` |
+
+Fuel 0, 1, 2 at the two callees: `nestingDepthExceeded` or the loop's fuel-0 return below 2, the stops above at 2.  The scanner's side: `saveSimpleKey` withholds the save behind a flow `?` only on the `?`'s own line (`st.inFlow && st.explicitKeyLine == some st.line`), so on the next line the key is saved and its `:` writes the second `KEY`.  Scanner or parser, by instance: the block twin `?⏎a: b` scans to the same `KEY KEY` (G6) and the block parser accepts it, so the pair of keys is a shape one parser function reads and two do not; the one-line twin of the same member has one `KEY`, so in flow the second is the scanner's addition.  Item 856's two readings are both right about what they looked at: the token is the scanner's, the raise is the parser's.  The verdict is the scanner: it is where the one-line and the two-line spelling of one member part.
+
+| Set | Count | `parseYaml`, this tree | #743's tree |
+|---|---|---|---|
+| item 856's nine (`P856.qRefused`: `[? ⏎a: ]`, `[?⏎a: b]`, `[?⏎"a": b]`, `[?⏎[x]: b]`, `[? #c⏎ a: b]`, `[x, ?⏎a: b]`, `{? ⏎a: }`, `{?⏎a: b}`, `{?⏎a: b, c}`) | 9 | 9 refused, `expectedToken` | 9 accepted |
+| the same on one line | 9 | 9 accepted | 9 accepted |
+| block twins (`?⏎a: b`, …, `- x⏎- ?⏎  a: b`) | 9 | 9 accepted | 9 accepted |
+| deeper and beside: `[?⏎⏎a: b]`, `[?\r⏎a: b]`, `[ ?⏎a: b]`, `[[?⏎a: b]]`, `{k: [?⏎a: b]}`, `[{?⏎a: b}]`, `- [?⏎  a: b]`, `k: {?⏎  a: b}`, `[?⏎ a: b]` | 9 | 9 refused, `expectedToken` | 9 accepted |
+| the `:` on a later line, quoted and collection keys (`[?⏎ a⏎: b]`, `{?⏎"a":b}`, `[?⏎[a,⏎b]: c]`, …) | 11 | 11 refused, `expectedToken` | 9 accepted; `{?⏎"a":b}`, `[?⏎"a":b]` refused by the scanner with 34 |
+| no key node or no `:` behind the break: `[?⏎]`, `{?⏎}`, `[?⏎: b]`, `[?⏎, a]`, `[?⏎a]`; break elsewhere: `[? a⏎: b]`, `[? a:⏎ b]`; `[? a: b, c: d]` | 8 | 8 accepted | 8 accepted |
+| `{?⏎? a: b}` | 1 | scan error, not this refusal | the same |
+
+The refused class on these rows is: a flow `?`, a break, a key node, a `:`.  When item 871 and this item are both on the base, G4, G7 and G8, `not_iffAt_seq`, `not_iffAt_map`, `not_iffGap_*` and `not_shape27_*` state this tree's refusal and stop building; whichever lands second turns the three guards to acceptance and deletes the six negations (`member_seq`, `member_map` and (5)'s lemmas stay).
+
+**(5) The side finding: an adjacent `:` behind an explicit JSON-like key in flow** (G9).  Item 871 reported `[? "a":b]`, `[? []:a]`, `{? "a":b}` refused by the scanner with `invalidFlowEntry` (34) and counted members by the mirror.
+
+*The specification.*  Behind the `?` and its separation, [143] `ns-flow-map-explicit-entry` → [144] `ns-flow-map-implicit-entry ::= ns-flow-map-yaml-key-entry | c-ns-flow-map-empty-key-entry | c-ns-flow-map-json-key-entry`; [148] `c-ns-flow-map-json-key-entry(n,c) ::= c-flow-json-node(n,c) ( ( s-separate(n,c)? c-ns-flow-map-adjacent-value(n,c) ) | e-node )`; [149] `c-ns-flow-map-adjacent-value(n,c) ::= ":" ( ( s-separate(n,c)? ns-flow-node(n,c) ) | e-node )`.  A double-quoted scalar and `[]` are `c-flow-json-node`s, and behind one the `:` needs no blank before its value.  All three inputs are derivable; the library's grammar has the constructors (`TFlowSeqEntry.explicitPairJsonAdjacentValue`, `TFlowMapEntry.explicitJsonKeyAdjacentValue`).  The suite has the adjacent value without the `?` (5T43, C2DT, 9MMW, 5MUD, accepted) and no case with it.
+
+*Membership, in Lean*, for the collection key, in a sequence and in a mapping; the quoted-key spellings `[? "a":b]`, `{? "a":b}` are not proved here (the same two constructors over `SCDoubleQuoted`; the mirror counts them members, a search):
+
+```lean
+lemma member_seqJson : ExactSurfaceLanguage "[? []:a]" ∧ TraceWellFormed "[? []:a]"
+lemma member_mapJson : ExactSurfaceLanguage "{? []:a}" ∧ TraceWellFormed "{? []:a}"
+lemma not_iffAt_seqJson : ¬ P265.IffAt "[? []:a]"
+lemma not_iffAt_mapJson : ¬ P265.IffAt "{? []:a}"
+```
+
+So `parse_iff_grammar`'s biconditional is false at these two as well, on this tree and, by the same four lemmas (the scanner's refusal is unchanged there), on #743's.  The leaf is `scans.34`, not `shape.27`: nothing reaches the parser.
+
+*The rows* (G9): refused with 34, 7 of 7: `[? "a":b]`, `[? []:a]`, `{? "a":b}`, `[? {}:a]`, `{? []:a}`, `[? 'a':b]`, `[? "a" :b]`.  Accepted, 6 of 6: without the `?` (`["a":b]`, `{"a":b}`, `[[]:a]`), with a blank or nothing or a break behind the `:` (`[? "a": b]`, `[? "a":]`, `[? "a":⏎b]`).  On #743's tree the same thirteen read the same, and the break spellings `[?⏎"a":b]`, `{?⏎"a":b}`, `[?⏎[]:a]`, `{?⏎{}:a}` join the refused (27 on this tree, 34 there).
+
+*Where a repair would go, and its price, by reading.*  `scanNextToken_checkFlowAdjacency` (`Scanner/Scanner.lean:594`, indexed twin `IndexedDispatch.lean:1570`) raises 34 when the last token completes a flow value and the next character is a `:` that `isValueCandidate` rejects.  `isValueCandidate` (`Scanner/SimpleKey.lean:618`, twin `IndexedDispatch.lean:487`) reads the JSON adjacency off the token before a saved simple key (`inFlow && simpleKey.possible`); behind a flow `?` no simple key is saved (on the `?`'s line on this tree, on any line after #743), so it falls to its last branch, which wants a blank or a flow indicator behind the `:`.  The repair is one disjunct there and in the twin: in flow, behind a pending explicit key, a last token that is a JSON node admits the `:`.  2 code sites; `isValueCandidate` and its twin are named 49 times in 9 proof files (`StreamAccum` 13, `ScanChainGrowth` 9, `EmitScans` 9, `FlowAdjacency` 8, `FlowAdjacencyIx` 5, `StreamBridge` 2, `ScannerAcceptance`, `ScannerCorrectness`, `Proofs/Scanner/IndexedDispatch` 1 each).  Not built; a read count is an upper bound on sites, not a price in lines.  The parser has no part (the tokens never exist) and the grammar is the specification's.
+
+**(6) The repairs of the line-break discrepancy, to compare.**
+
+| Repair | Edit | Size | What it moves |
+|---|---|---|---|
+| scanner, item 871 (PR #743), cited from its diff | `st.explicitKeyLine == some st.line` → `st.explicitKeyLine.isSome` in `saveSimpleKey` and `saveSimpleKeyIx` | 2 code lines in 2 scanner files, 3 comment lines; 5 proof lines in 3 files (`EmitterScannability/ScanChainGrowth` 2, `EmitterScannability/ScanSteps` 1, `FlowMonoChain/Preserve/Helpers` 2); its own guard module and item | per item 871; the nine and the 9 + 9 of 11 rows above accepted |
+| parser: skip a `KEY` behind the `?`'s `KEY` in flow | `let (_, ps) := ps.tryConsume .key` in `parseSinglePairMapping`, the `.key` arm of `parseFlowMappingLoop`, and their `TokenParserIx` twins | 4 code lines in 2 parser files | 5 proof modules, 31 sites in a first round (`ParserWellBehaved` 9, `IndexedWellBehaved` 9, `ParserNodeProofs` 5, `IndexedNodeProofs` 5, `ParseCheckFrom` 3), dependents not reached; `TokenGrammar` must then admit `KEY KEY` in flow, so `parseStream_accepts` and the `shape` leaves' target move |
+| grammar: in-line separation behind a flow `?` that has a key node and a `:` | `SSeparate n c` → `SSeparateInLine` in `explicitPairValue`, `explicitPairEmpty`, `explicitPairJsonAdjacentValue`, `explicitValue`, `explicitEmpty`, `explicitJsonKeyAdjacentValue` (`TraceOf/Node.lean`) | 6 words in 1 file | 2 modules, 24 sites in a first round (`TraceOf/FlowWalk` 12, `TraceOf/UniqueFlow` 12), dependents not reached; `Tests/TraceEnum.lean` by hand; the grammar is then not YAML 1.2.2's at [142] and [150], and the inputs stay refused |
+
+The parser and grammar rows are the first rounds of scratch builds made before the narrowing (a scratch copy, each edit reverted); a first round is a floor.  By them: parser 150 to 400 proof lines, grammar 100 to 250, against the scanner's 5.  A different scanner edit (`simpleKeyAllowed := !s.inFlow` in `scanKey`, 2 lines) was built the same way and stops 2 lemmas; it is dearer than item 871's and is not proposed.  The scanner repair is the cheapest by two orders and is the only one of the three that agrees with the place found in (4).
+
+**(7) The capstone.**  `parse_iff_grammar`'s statement, `(∃ docs, parseYaml input = .ok docs) ↔ ExactSurfaceLanguage input ∧ TraceWellFormed input`, is false as stated on this tree at four inputs proved here (`not_iffAt_seq`, `_map`, `_seqJson`, `_mapJson`), and no `IffGap` exists at the first two.  After item 871 it is still false, at `[? []:a]` and `{? []:a}`, through `scans.34`.  It is expected true at the line-break inputs after item 871 by the rows of (3), not by a proof.  `IffGapCensus.expectedLeaves` is not moved.
+
+**(8) Re-pinned on the base with item 871 on it.**  Item 871 (PR #743) reached the base before this item, so this item is the second and re-pins `P876` here; paragraphs (3), (4) and (7) above and the headline describe the tree before item 871 and are kept as that record.  (4) predicted three guards and six negations.  The negations are six, as predicted, and are deleted: `not_iffAt_seq`, `not_iffAt_map`, `not_iffGap_seq`, `not_iffGap_map`, `not_shape27_seq`, `not_shape27_map` (their `native_decide` premise, the refusal, is now false); `not_shape27_of`, the general step from a refused member with a passing state check to `¬ P264.ShapeAt 27`, stays with no instance.  The guards are six, not three: G1, G2, G3, G4, G7 and G8.  (4) counted the guards that pin a refusal by its error index (`e27`) and missed G1, G2 and G3, which pin the same refusal by the second `.key` among the tokens and by the stops in front of it; all six have one cause, item 871's scanner repair, which no longer saves the key behind a flow `?` and a break as a simple key.  Readings on this tree, by `#guard` and runtime row: G1, both inputs scan to `S [ KEY a VAL b ] E` and `S { KEY a VAL b } E`, 8 tokens, the tokens of their one-line twins; G2, `parseSinglePairMapping` and both loops return in front of the close, `parseFlowSequence` and `parseFlowMapping` return behind it, `parseYaml` accepts both; G3, fuel 0, 1, 2 gives 28, 28, the stop of G2 in the sequence and the fuel-0 return, 28, the stop of G2 in the mapping; G4, item 856's nine accepted, 9 of 9, each to the tokens of its one-line twin; G7, the nine refused neighbours accepted, `{?⏎? a: b}` still scan error 1; G8, 9 of 11 accepted, and `{?⏎"a":b}`, `[?⏎"a":b]` refused by the scanner with `invalidFlowEntry` (34), which is (5)'s side finding behind a break (an adjacent `:` behind a quoted key), kept pinned as refusals; it is not a new finding and not the line-break refusal.  G5, G6 and G9 do not move.  `member_seq`, `member_map`, `member_seqJson`, `member_mapJson`, `not_iffAt_seqJson` and `not_iffAt_mapJson` build unchanged: on this tree the biconditional is no longer refuted at the two line-break inputs and is still false at `[? []:a]` and `{? []:a}`.  The bare leaf has no refuter in `P876` any more; the leaf `shape.27` stays unproved and unrefuted.
+
+**Predictions, scored.**
+
+| | Predicted | Read | |
+|---|---|---|---|
+| P1 | 9 tokens, `KEY` at 2 and 3 | so (G1) | HELD |
+| P2 | 2 of 2 members proved, at most 45 lines each | 2 of 2; 8 lines each over 4 shared lemmas | HELD |
+| P3 | lines 437 and 495, callees `.ok` | so (G2) | HELD |
+| P4 | 9 refused; 8 of 8 one-line; block twins accepted | 9 refused; 9 of 9 one-line (the comment row's twin is `[?  a: b]`); 9 of 9 block | HELD but the 8: a row without its comment is still a row |
+| P5 | 0 suite cases; 869/0/151 | 0 of 406; 869/0/151 | HELD |
+| P6 | 1 + 1 lines, 9 of 9, suite unchanged, 1 to 10 files | item 871's edit: 1 + 1, 9 of 9, 3 proof files (its diff; its suite reading is its own) | HELD, by another's build |
+| P7 | at most 6 lines, 9 of 9, at least 5 files | 4 lines, 9 of 9, 5 modules in the first round | HELD |
+| P8 | 7 + 7 constructors, at least 10 files, not built | 3 + 3 constructors, one word each, built: 2 modules in the first round | REFUTED: only the constructors with a key node and a `:` are in the refused class, and a first round is cheap to build |
+| P9 | 0 pins, exit 0, warnings unchanged, 869/0/151 | 0 pins, exit 0, 130 against 130 before item 875, 869/0/151 | HELD |
+
+**Gates, before item 871 (the tree of (1) to (7)).**  `lake build` exit 0, 2768 jobs, 130 lines of the log open with or hold `warning` (a grep count; 130 on the base before item 875 landed, not re-read after).  No module is added: the instances are in `Tests/AdversarialInstantiation.lean`, which the default build compiles (job 2753 of 2768 of this build's log) and links into `adversarialinstantiation`; the nine `P876` rows ran there under `run-all-tests`.  No pin moved in `Tests/Guards`; the dashboard's diff against the base reads directed 0, population 0; `IffGapCensus.expectedLeaves` is not moved.  The fourteen gates of AGENTS §3 pass (the three test executables the default build does not link were built first); suiterunner 869 passed, 0 failed, 151 skipped; eventscore 347/358; hygiene 0 sorries, 0 unvalidated axioms.  Axioms: `member_seq`, `member_map`, `member_seqJson`, `member_mapJson` the standard three; `not_iffAt_*`, `not_iffGap_*`, `not_shape27_*` the standard three and `native_decide` sites (their own for the scan and the refusal, the library's under `IffGap`), no `sorryAx`.  No gap row added: 871 to 874 are declared already.  CI: the `docs-and-tests` job is red at its "Run Lean test suites" step for a cause on the base, not this item's: the runner does not build the `adversarialinstantiation` executable that `run-all-tests` spawns; item 883 (PR #747) repairs it, and this item neither works around it nor fixes it.  This tree's library is byte-identical to the base; #743's tree was read and built in a separate checkout and nothing was pushed to it.
+
+**Gates, on the base with item 871 and Lean v4.37.0 (the tree of (8)).**  The base was merged in three times (items 870, 871, 878 and the toolchain migration; then items 874 and 883; then item 877); the readings are of the third merge.  `lake build` exit 0, 2878 jobs, 130 lines of the log open with or hold `warning` (a grep count).  `Tests/AdversarialInstantiation.lean` was recompiled (job 2857 of 2878) and linked into `adversarialinstantiation` (job 2878); the nine `P876` rows ran there under `run-all-tests`.  Moved, all in `P876` and all by item 871's scanner repair: guards G1, G2, G3, G4, G7, G8 and the six deleted negations of (8).  No pin moved in `Tests/Guards`; the dashboard's diff against the base reads directed 0, population 0; `IffGapCensus.expectedLeaves` is not moved.  No statement or proof was changed for the toolchain.  The fourteen gates of AGENTS §3 pass (`tests`, `demo`, `limittests` built first; `check-gate-vocab` re-run after them, its first run having read a `Tests.LimitTests.Runner` `.olean` of the old toolchain); suiterunner 869 passed, 0 failed, 151 skipped; eventscore 347/358; hygiene 0 sorries, 0 unvalidated axioms.  Axioms: `member_seq`, `member_map`, `member_seqJson`, `member_mapJson`, `not_shape27_of` the standard three; `not_iffAt_seqJson`, `not_iffAt_mapJson` the standard three and one `native_decide` site each; no `sorryAx`.  The base's gap rows for 876 and 877 are gone, both items being on this tree; this item dropped the one for 876 from `declaredGaps`, this item being the one it reserved.  `lake run dead-census -- --check` exits 1 on this tree: the summary moved and 63 declarations entered the roster, all 63 in `L4YAML.Proofs.Scanner.IndentReplay`, item 878's module; none is this item's, which adds no library declaration, and that pin is not moved here.  Item 883 is on this tree, so `run-all-tests` builds the executables it runs; the CI sentence of the paragraph above describes the run before it.
+
+**NEXT —** the owner's: item 871 (PR #743) is the repair of the line-break inputs and nothing here competes with it; it reached the base first and `P876` is re-pinned here, (8).  Then the side finding, as its own item: the disjunct in `isValueCandidate` and its twin, priced by a flip before it is written, with `member_seqJson` and `member_mapJson` as its two proved members and G9 as its rows; the quoted-key members proved first.  The leaf `shape.27` after item 871 is open and unrefuted: its payment is a proof, not a search.
+
 ### Item 877 (2026-12-23)
 
 **`FlowReplay` PAID along `ScanPrefix`, for every input (`L4YAML/Proofs/Scanner/FlowReplay.lean`: `flowReplay_of_prefix`, with the step `FlowInv_scanNextToken`, the seed `FlowInv_scanSeed` and the fold `flowInv_of_prefix`); the bare step on `FlowReplay` alone is REFUTED off the scan and is not what is proved; `OwedStatement.lean` reads the library's definition and its `flow` field is paid by `owed_flow`.  No scanner edit, no `sorry`, no axiom.**
