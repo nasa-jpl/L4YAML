@@ -45,6 +45,7 @@ or it is not built (`lake run check-import-closure` catches it).
 ```bash
 lake run check-theorem-keyword        # `theorem` only on scripts/capstones.txt entries
 lake run check-import-closure         # no orphan modules (reads .olean headers; builds the roots first)
+lake run check-build-closure          # every tracked .lean file built by a target; no unreached lean_lib root
 lake run check-reflection-index       # reflections index narrative matches its bullets
 lake run check-closure-log            # DOCS.md items ascend / dated / gaps declared
 lake run check-serialization-proofs   # serialization hygiene: axiom profiles of every #print axioms site, sorry control

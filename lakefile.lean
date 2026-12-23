@@ -395,6 +395,11 @@ lean_exe «scripts-check-import-closure» where
   supportInterpreter := true
 
 @[default_target]
+lean_exe «scripts-check-build-closure» where
+  root := `Scripts.Main.CheckBuildClosure
+  supportInterpreter := true
+
+@[default_target]
 lean_exe «scripts-check-reflection-index» where
   root := `Scripts.Main.CheckReflectionIndex
 
@@ -534,6 +539,30 @@ so the default-target roots are built first (a no-op when up to date). -/
 script «check-import-closure» (args) do
   runGateExe (← getWorkspace).root.dir "scripts-check-import-closure" #[] args
     #["L4YAML", "l4yaml-event", "l4yaml-json", "l4yaml-event-ix", "l4yaml-json-ix"]
+
+/-- Every tracked `.lean` file is built by a default target, allow-listed against
+a non-default target, or on the shrink-only known-unbuilt list; every root of
+every `lean_lib` is reached (item 882).  The targets are read off the workspace
+here; the imports off the `.olean` headers of a full `lake build`, run first. -/
+script «check-build-closure» (args) do
+  let pkg := (← getWorkspace).root
+  let dflt := pkg.defaultTargets
+  let spec (gs : Array Glob) := ",".intercalate <| gs.toList.map fun
+    | .one n => s!"one:{n}"
+    | .submodules n => s!"tree:{n}"
+    | .andSubmodules n => s!"one:{n},tree:{n}"
+  let libs := pkg.leanLibs.map fun l =>
+    s!"lib|{if dflt.contains l.name then 1 else 0}|{l.name.toString (escape := false)}|{l.config.srcDir}|{spec l.config.globs}"
+  let exes := pkg.leanExes.map fun e =>
+    s!"exe|{if dflt.contains e.name then 1 else 0}|{e.name.toString (escape := false)}|{e.config.srcDir}|one:{e.config.root}"
+  let decls := (libs ++ exes).flatMap fun d => #["--decl", d]
+  let exe := "scripts-check-build-closure"
+  let pre ← IO.Process.output { cmd := "lake", args := #["build"], cwd := some pkg.dir }
+  if pre.exitCode != 0 then
+    IO.eprintln pre.stdout; IO.eprintln pre.stderr
+    IO.eprintln "lake run: lake build failed"; return 2
+  let ts ← IO.Process.output { cmd := (pkg.dir / ".lake" / "build" / "bin" / exe).toString, args := #["--targets"] }
+  runGateExe pkg.dir exe decls args ((ts.stdout.splitOn "\n").filter (· != "")).toArray
 
 /-- The Reflections index's narrative half matches its bullets
 (`scripts/check-reflection-index.sh` before phase 1). -/
