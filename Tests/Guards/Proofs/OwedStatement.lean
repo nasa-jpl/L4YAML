@@ -12,7 +12,7 @@ the trace grammar's own relations.  Every index is the input, a projection of th
 surface position bound by the existential; there is no index over the scan's history.
 
 * `IndentReplay`, `FlowReplay`: the two stacks are a replay of the token array.  Decidable.
-  `FlowReplay` is the library's (`L4YAML/Proofs/Scanner/FlowReplay.lean`, proved along `ScanPrefix`).
+  Both are the library's (`L4YAML/Proofs/Scanner/IndentReplay.lean`, `FlowReplay.lean`), proved along `ScanPrefix`.
 * `Cursor`: from the cursor, the park's production (`Head`), then the open levels' tails innermost
   first (`Tails`), then the rest of the stream (`Rest`), read the input to its end.  Not decidable;
   `scansweep --owed-prop` decides a Bool twin written against the same projections.
@@ -20,7 +20,7 @@ surface position bound by the existential; there is no index over the scan's his
 
 * `OwedSeed`, `OwedStep`, `OwedStop`: what a proof would show of `Owed` along `ScanPrefix`.
 
-Nothing is proved here but the `flow` field (`owed_flow`, the library's fold).
+Only the two replays are proved (in the library, along `ScanPrefix`; `owed_flow` pays the `flow` field); `Owed` and its three steps are stated.
 -/
 
 @[expose] public section
@@ -36,11 +36,8 @@ open L4YAML.Tests.Guards.PositionalStepFacts (PT replay cursorOf IndentKinds Ind
 
 /-! ## The two stacks as replays of the token array -/
 
-/-- The indentation stack is the sentinel and the block starts not yet ended (items 855, 860: stated
-there as `IndentKinds` and `IndentCols`, not proved). -/
-def IndentReplay (s : ScannerState) : Prop := IndentKinds s ∧ IndentCols s
-
-instance (s : ScannerState) : Decidable (IndentReplay s) := by unfold IndentReplay; infer_instance
+/- `IndentReplay` is the library's (`L4YAML/Proofs/Scanner/IndentReplay.lean`), proved along a scan prefix there. -/
+export L4YAML.Proofs.IndentReplay (IndentReplay)
 
 /-! ## Projections of the state -/
 
