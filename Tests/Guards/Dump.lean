@@ -172,6 +172,12 @@ open L4YAML L4YAML.Dump
     (.plainScalar "b", .sequence .block #[.plainScalar "x"]),
     (.plainScalar "c", .sequence .block #[])
   ]) { omitEmpty := true } == "a: v1\nb:\n  - x"
+-- `omitEmpty` filters block mappings. A block mapping used as a key is written in flow
+-- style (the implicit-key guards above), so the key keeps its entries, as a flow
+-- mapping does.
+#guard dump (.mapping .block #[
+    (.mapping .block #[(.plainScalar "x", .sequence .block #[])], .plainScalar "point")
+  ]) { omitEmpty := true } == "{x: []}: point"
 #guard dump (.mapping .block #[
     (.plainScalar "list", .sequence .flow #[.plainScalar "a", .plainScalar "b"])
   ]) == "list: [a, b]"
