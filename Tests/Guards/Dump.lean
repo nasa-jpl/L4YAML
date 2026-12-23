@@ -124,6 +124,22 @@ open L4YAML L4YAML.Dump
       (.plainScalar "inner", .plainScalar "val")
     ])
   ]) == "outer:\n  inner: val"
+-- A block mapping key is an implicit key, which is a flow node on one line (§8.2.2):
+-- a collection key takes flow style, and a scalar key with line breaks is quoted.
+#guard dump (.mapping .block #[
+    (.mapping .block #[(.plainScalar "x", .plainScalar "1")], .plainScalar "point")
+  ]) == "{x: 1}: point"
+#guard dump (.mapping .block #[
+    (.sequence .block #[.plainScalar "a", .plainScalar "b"], .plainScalar "pair")
+  ]) == "[a, b]: pair"
+#guard dump (.mapping .block #[
+    (.scalar ⟨"one\ntwo\n", .literal, none, none, none⟩, .plainScalar "text")
+  ]) == "\"one\\ntwo\\n\": text"
+-- A flow collection key and a one-line scalar key are written as before.
+#guard dump (.mapping .block #[
+    (.sequence .flow #[.plainScalar "a", .plainScalar "b"], .plainScalar "pair")
+  ]) == "[a, b]: pair"
+#guard dump (.mapping .block #[(.plainScalar "a:b", .plainScalar "v")]) == "a:b: v"
 #guard dump (.sequence .block #[.plainScalar "a"]) { defaultStyle := .flow } ==
   "[a]"
 
