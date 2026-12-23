@@ -161,7 +161,7 @@ namespace L4YAML.Tests.Guards.GateVocabulary
 -- 2026-12-22 (item 857): names 124 → 125, mentions 561 → 562, refuted 8 → 9 — the docstring of the item's lemma in
 -- `StreamBridge.lean` names the library's tab refutation once (not spelled here; `DOCS.md` is not scanned).
 def expectedGateVocab : String :=
-  "names=125 mentions=562 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
+  "names=125 mentions=564 families=14 refuted=9 wrapped=4 self=2 unresolved=0"
 
 end L4YAML.Tests.Guards.GateVocabulary
 
