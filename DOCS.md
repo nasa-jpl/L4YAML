@@ -66363,3 +66363,57 @@ For item 828's reduction the sides are needed at members only (`SideMember`), an
 **Gates.**  `lake build` exit 0, 2760 jobs (2758 before: the new module and its library facet), on the base through item 863; 111 lines of the log open with `warning` (a grep count, 111 on the base).  Pins: `GateVocabulary.expectedGateVocab` mentions 562 → 564 (this entry's prose names two gates); the dashboard's diff reads directed 0, population 0, and `IffGapCensus.expectedLeaves` and `TraceSidesCensus.expectedSides` are not moved.  `lakefile.lean`: the module is a second root of the `Tests.AdversarialInstantiation` library.  The fourteen gates of AGENTS §3 pass; suiterunner 869 passed, 0 failed, 151 skipped; eventscore 347/358; hygiene 0 sorries, 0 unvalidated axioms.  Axioms of `foldPrefix`, `tied_of_sides`, `cursor_of_tied`, `paid_every`, `blockStack_eq`: the standard three and the library's `native_decide` sites, no `sorryAx`.  Gaps declared for 867 and 868 (other branches).  CI was not running; these are local readings.
 
 **NEXT —** two pieces, separable.  (a) The trace lane takes `foldStep` into `StreamBridge.lean` and makes `scanLoop_trace_of_gap` call it, its own item, so there is one copy of the branch; `P869.foldStep` then becomes that lemma's alias or is deleted.  (b) Before item 868 fixes its statement: decide `SideContentRest` at the refused inputs `: !⏎!` and `!⏎! a` (a proof at every input, or a refutation that fixes its premise to membership), and say where the open levels' agreement with `sc.indents` is to live, since `FoldInv` does not carry it: a conjunct of item 868's relation proved along `ScanPrefix`, or a strengthened `B`.
+
+### Item 878 (2026-12-23)
+
+**The indentation replay, PAID along every scan prefix: `indentReplay_of_prefix : ScanPrefix input s → IndentReplay s`, with its step lemma and seed, in the new library module `L4YAML/Proofs/Scanner/IndentReplay.lean`.  The statement is item 868's, moved to the library unchanged; the test tree now uses the library's definitions.  One lemma beside it: `pendingKeys_size_of_prefix`.**
+
+**The mandate.**  Item 868's NEXT, the second replay: "prove the two replays along `ScanPrefix`, `FlowReplay` then `IndentReplay`, in a library module both `shape.30` and `shape.36` part B can import, each as one step lemma and its fold; instances for each arm's step first."  `FlowReplay` is item 877, on another branch, in its own module.  Numbers 870 to 877 are on other branches and are declared in `Scripts/Docs/ClosureLog.lean`.  `StreamBridge.lean` is imported for `ScanPrefix` and not edited.
+
+**Predictions** (written before the proof).  P1: the statement is not refuted on any instance of namespace `P878`.  P2: the replay alone is not inductive; the step needs three side facts, each a projection of the scanner state (no index of a fourth kind, Rule 8): the saved key's slot and every stacked key's slot have only weightless tokens behind them, and a pending indentation check outside flow has the key flag or the directive flag up.  P3: price 900 lines for the module (700 to 1,100), stop at 1,800.  P4: `stepFacts` (item 860) is not needed; the token prefix lemmas of the library suffice.  P5: item 856's entry-phase fact does not fall out.  P6: pins: the module censuses move by one module, no directed pin moves.  P7: standard axioms only.
+
+**The statement** (library, `L4YAML.Proofs.IndentReplay`).
+
+```lean
+def act (st : List (Int × Bool)) (t : Positioned YamlToken) : List (Int × Bool) :=
+  match t.val with
+  | .blockSequenceStart => st ++ [((t.pos.col : Int), true)]
+  | .blockMappingStart => st ++ [((t.pos.col : Int), false)]
+  | .blockEnd => st.dropLast
+  | _ => st
+def replay (ts : Array (Positioned YamlToken)) : List (Int × Bool) := ts.foldl act []
+def IndentReplay (s : ScannerState) : Prop := IndentKinds s ∧ IndentCols s
+lemma indentReplay_seed (input : String) : IndentReplay (scanSeed input)
+lemma indentReplay_step (s s' : ScannerState) (hA : AllKeysValid s) (hD : DirInv s) (hF : FlowSync s)
+    (hI : RepInv s) (h : scanNextToken s = .ok (some s')) : IndentReplay s'
+lemma indentReplay_of_prefix {input : String} {s : ScannerState} (path : ScanPrefix input s) :
+    IndentReplay s
+```
+
+`indentReplay_of_prefix` is the form item 862 named for the stream-loop site (S3) and the property-column site (S1) of `shape.30`: a fact of `indents` and `tokens` at a state of a scan, with no premise on the scan's result, so it holds at the states of a scan later refused.  It reads no `FrameLevel`, `levelsOf` or `TResumeFrames`; the agreement of a fold's open levels with `indents` is not stated here.
+
+**What is proved.**
+
+- The carried invariant is `RepInv s`: `IndentReplay s`, `KeyClean s`, `StackClean s`, `CheckArmed s`.  `RepInv_scanNextToken` is the one step; `repInv_of_prefix` carries it with `FlowSync` along the prefix (`AllKeysValid` and `DirInv` are `dirInv_of_prefix`'s).
+- Why the three side facts.  A `:` writes `.blockMappingStart` into the saved key's placeholder slot, which is not the array's end; the replay is unchanged by that only if every token behind the slot is weightless (`Clean`, `replayL_set`).  A dedent appends `.blockEnd`s behind a slot saved earlier, so a possible key is clean or about to be saved again (`KeyClean`'s second disjunct, discharged by `CheckArmed` or by `DirInv`'s quiet stack, where `unwindIndents` emits nothing).  The stacked keys are those of open flow collections, and no level is pushed or popped inside flow.
+- After preprocessing the state satisfies `Pre`: the saved key's slot is clean outright and no check is pending outside flow (`RepInv_preprocess`).  The four dispatchers each take `Pre` to `RepInv`: `RepInv_dispatchStructural` (the markers unwind to the sentinel, a directive appends at most one weightless token), `RepInv_dispatchFlow`, `RepInv_dispatchBlock` (`-`, `?`, `:`; `prepare_rep` is the slot write and the push) and `RepInv_dispatchContent`.
+- `pendingKeys_size_of_prefix : ScanPrefix input s → s.pendingKeys.size = s.indents.size`.  It does not fall out of the step lemma: `IndentReplay` and its side facts read no `pendingKeys`.  It was already proved as the first half of `PendingKeySound.SlotsOk`, which rides `ScanBundle.step`; what was missing is the bundle along a prefix (`scanBundle_of_prefix`, from `scanSeed_depth0`).  13 lines, inside the price.
+- Item 856's entry-phase fact (the key or value half of each open frame, for `shape.36` part B) does not fall out.  The replay gives each open level's kind and column; the phase is read off the tokens emitted since the level's last entry, which the replay ignores (`act` is the identity on `.key`, `.value`, `.blockEntry`).  The `Clean` slots and `replayL_set` would serve a phase replay stated the same way; that is its own item.
+
+**Instances** (`Tests/AdversarialInstantiation.lean`, namespace `P878`; 65,781 of 65,781 rows of the executable pass).  G1: each field of `RepInv` and each half of `Pre` refuted on a hand-built state and held on its neighbor.  G2: 61 own inputs (nesting 0 to 3, `-`, `?`, `:`, implicit keys, both markers, dedents across several levels, flow inside block and block-looking text inside flow, CRLF, tabs, BOM, directives, block scalars, properties, refused scans): 356 steps, 0 states off `RepInv`, 0 preprocessed states off `Pre`.  G3: those inputs meet 20 named arms that push, unwind or write a slot (29 arms met in all).  G4: fuel 0, 1, 2.  G5: the inputs of items 855 and 859, the probes and the corpus.  G6, G7: every concatenation of up to 3 words of three earlier alphabets and up to 4 words of an alphabet of the arms.  No refutation.  The instances were written before the proof; the executable's first complete run finished after the proof compiled.
+
+**Predictions, scored.**
+
+| | prediction | reading | |
+|---|---|---|---|
+| P1 | no instance refutes | 0 states off over G2 to G7 | HELD |
+| P2 | three side facts, all projections | `KeyClean`, `StackClean`, `CheckArmed`; each reads `tokens`, `simpleKey`, `simpleKeyStack` and four flags | HELD |
+| P3 | 900 lines (700 to 1,100) | 979 lines, the definitions and the `pendingKeys` lemma included | HELD |
+| P4 | `stepFacts` not needed | not imported; the prefix lemmas of `ScannerCorrectness` and the value lists of `DirectiveRuns` and `BlockBalance` | HELD |
+| P5 | the entry phase is not free | see above | HELD |
+| P6 | module censuses only | the three closure pins, and the step population of `DispatchPrice` and the ladder of `ParkGapWidth`; no directed pin | REFUTED: a lemma whose statement holds a step equation is a holder, so the two population censuses count the new step lemmas; neither has a goal |
+| P7 | standard axioms | `propext`, `Classical.choice`, `Quot.sound` for the fold, the step and the seed | HELD |
+
+**Gates.**  Full `lake build`: 2769 jobs, exit 0, 111 warnings (none in the new module).  Pins moved, all population readings, none directed (`lake run census-dashboard -- --diff`: directed 0, population 5): `FreeSurfaceCensus.expectedClosure` `modulesSeen` 298 → 299, `DropDependents.expectedClosure` 303 → 304 and `ParkBill.expectedClosure` 304 → 305, each by the one new module `Proofs.Scanner.IndentReplay`; `DispatchPrice.expectedSteps` `stepHolders` 2541 → 2556 and `dispHolders` 535 → 539, the new module's lemmas that hold a step or dispatch equation; `DispatchPrice`'s per-function reading and `ParkGapWidth`'s ladder, +1 holder on each of three functions (`scanNextToken_dispatchBlockIndicators` 178 → 179 by `RepInv_dispatchBlock`, `scanNextToken_dispatchContent` 237 → 238 by `RepInv_dispatchContent`, `scanNextToken_preprocess` 430 → 431 by `RepInv_preprocess`), with `edge` and `chain` unmoved.  `lake exe scripts-repin --check` on the last log: no moved pin.  Axioms (`#print axioms`): `indentReplay_of_prefix`, `indentReplay_step`, `indentReplay_seed`, `repInv_of_prefix`, `RepInv_scanNextToken`: `[propext, Classical.choice, Quot.sound]`; `pendingKeys_size_of_prefix` and `scanBundle_of_prefix`: those three and the `native_decide` call sites `ScanBundle.step` already carries (character-class lemmas of `ScalarProduction`, `ScannerPlainContent`, `ScannerPlainScalar`, `ScannerProofs`).  Gates green: `check-theorem-keyword` (27 sites), `check-import-closure` (301 modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (851 entries, 17 gaps declared, 870 to 877 among them), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (19364 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`, `suiterunner` 869 passed / 0 failed / 151 skipped, `eventscore` 347/358.  Not shown: the instances of `P878` were written before the proof, but the executable's first complete run was after the module compiled; item 877's module is not on this base, so its pins are not summed here.
+
+**NEXT —** the consumers, each its own item: (1) `shape.30`'s S3 and S1 (item 862) read `indentReplay_of_prefix`; S3 also wants item 877's flow replay.  (2) `Owed` (item 868) takes `indentReplay_of_prefix` for its `indents` field and `OwedSeed` from `indentReplay_seed`.  (3) `shape.36` part B needs the entry phase of each open level, stated as a replay over the same `act`-style fold and proved with `Clean` and `replayL_set`; state and instance-test it first.  (4) When item 877 lands, the two modules' census pins are summed on the base.
