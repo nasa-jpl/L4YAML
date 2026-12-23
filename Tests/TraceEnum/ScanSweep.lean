@@ -27,6 +27,17 @@ lemma, so `member` is a candidate to confirm in Lean and `no member` is not a pr
   are a prefix of that trace.  Exit 1 on a state where they are not.
 * `scansweep --key N ALPHABET [LIMIT]` — item 836: the strings refused with constructor 43 by `scan` and by
   `scanIx`, and the states of the walk that break `KeyUp` (`keyUp`).  Exit 1 if there is one of either.
+* `scansweep --owed-split N ALPHABET [rebuilt]` — item 847, the candidate `Owed` as two instances of one
+  relation (`owedCursor`): the park's production, then the open levels' tails, read the rest of the
+  input; at a state and at the state its pending node started from (`rebuilt`: that state rebuilt from
+  the current one, `owedStart`).  Members with one trace: the states off either.  Refused non-members,
+  per constructor: off at the refused state, off only at the node's start, off at neither.
+* `scansweep --owed-rewind N ALPHABET` — which fields of the state at the pending node's start are read
+  off the current state (`rewind`), and whether `owedCursor` agrees on the rebuilt and the actual one.
+* `scansweep --owed N ALPHABET [LIMIT] [wide] [park]`, `--owed-safe`, `--owed-cases`, `--owed-at INPUT…`,
+  `--park-at INPUT…`, `--dump INPUT…` — the earlier forms of the table and the per-state readings.
+
+The `--owed*` modes are searches over a Bool twin; no `Owed` proposition is stated in Lean.
 -/
 
 open Tests.TraceEnum L4YAML L4YAML.Scanner L4YAML.Surface
@@ -78,12 +89,375 @@ def named : List (Nat × List String) :=
    (4, ["\"\\q\""]), (5, ["\"\\xZZ\""]), (6, ["\"\\UFFFFFFFF\""]), (7, ["| a", "|x"]),
    (9, ["%YAML 1.2 x\n---"]), (10, ["%YAML 1.2\n%YAML 1.2\n---"]), (12, ["a: 1\n%YAML 1.2\n---\nb: 2", "[a,\n%b]"]),
    (13, ["%YAML 1.2\n"]), (14, ["\"a\n---\n\""]), (15, ["... a"]), (16, ["]"]), (17, ["[}"]),
-   (18, ["[|]"]), (19, ["&a &b c", "&a *b", "!<a>:"]), (20, ["a:\n \"b\nc\""]), (21, ["[\n---\n]"]),
+   (18, ["[|]"]), (19, ["&a &b c", "&a *b", "!<a>:b"]), (20, ["a:\n \"b\nc\""]), (21, ["[\n---\n]"]),
    (22, ["a:\n [\nb]"]), (23, ["\"\x01\""]), (24, ["\"a\":b", "[a]:b"]), (25, ["a: - b"]),
    (26, ["a: b: c"]), (30, ["'a' b"]), (32, ["--- a: b"]), (33, ["["]), (34, ["[,]"]),
    (35, ["[a\n:]"]), (36, ["&a\n&b", ">\n #\n-"]), (37, ["%TAG\n---"]), (38, ["%TAG ! %zz\n---"]),
-   (40, ["|\n \nx"]), (41, ["*a"]), (42, ["?\n :"]), (43, []), (44, ["&"]), (45, ["!<>"]),
+   (40, ["|\n \nx"]), (41, ["*a"]), (42, ["? a\n b: c"]), (43, []), (44, ["&"]), (45, ["!<>"]),
    (46, ["!<a"])]
+
+/-- the surface position at byte offset `off`, at the scanner's column -/
+def posAt (i : String) (off col : Nat) : SurfPos := Id.run do
+  let mut cs := i.toList; let mut b := 0
+  while b < off do
+    match cs with
+    | c :: r => b := b + c.utf8Size; cs := r
+    | [] => b := off
+  return ⟨cs, col⟩
+
+/-- item 847, the twin of `Owed`'s existential, one row per case: its name, its indentation when it
+has one, and every (end, events) it reads at `sp` -/
+def owedRoutes (sp : SurfPos) (ns : List Nat) : List (String × Option Nat × List (SurfPos × List Event)) :=
+  let value (n : Nat) (s₁ : SurfPos) := tBlockNode (n + 1) .blockOut s₁ ++ lift sSLComments s₁
+  [("here", none, [(sp, [])]), ("comments", none, lift sSLComments sp),
+   -- behind the blanks in front of a comment: its text, its break, the comment lines after it
+   ("commentText", none, lift (gseq sCommentText (gseq sBComment (gstar sLComment))) sp),
+   ("document", none, tseq (lift sDocumentPrefix) (topt tAnyDocument) sp), ("body", none, tExplicitBody sp)] ++
+  ns.flatMap fun n =>
+    [("nodeIn", some n, tBlockNode n .blockIn sp), ("nodeOut", some n, tBlockNode n .blockOut sp),
+     ("indentedIn", some n, tBlockIndented n .blockIn sp), ("indentedOut", some n, tBlockIndented n .blockOut sp),
+     -- behind an implicit key not yet opened: the blanks in front of its `:`, the `:`, the value, the other entries
+     ("key", some n, bindT (bindR (gseq (gopt sSepInLine) (glit ':') sp) (value n)) (tCompactMapTail n)),
+     -- behind an implicit key's properties: the key's other properties and content, its `:`, the value
+     ("propKey", some n, bindT (bindT (bindR (sSepInLine sp) fun s₁ =>
+        bindT (tFlowNode 0 .blockKey s₁) (lift (gopt sSepInLine))) fun s₂ => bindR (glit ':' s₂) (value n))
+        (tCompactMapTail n)),
+     -- behind a `?`: the key's node, then the entry's `:` and value
+     ("question", some n, bindT (tBlockIndented n .blockOut sp) fun s₂ =>
+        bindR (sIndent n s₂) fun s₃ => bindR (glit ':' s₃) fun s₄ =>
+          if decide (L4YAML.Proofs.Serialization.TraceOf.BlockExplicitValueAt s₄) then tBlockIndented n .blockOut s₄
+          else [])]
+
+/-- the innermost open level's width, 0 with none open -/
+def topWidth (s : ScannerState) : Nat :=
+  ((L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf s).head?.map (·.width)).getD 0
+
+/-- the indentations a case is read at: every one (`wide`), or the innermost level's width and the next -/
+def owedNs (i : String) (s : ScannerState) (wide : Bool) : List Nat :=
+  if wide then List.range (i.length + 2) else [topWidth s, topWidth s + 1]
+
+/-- inside flow collections, innermost first (`true` a sequence): the rest of the entry at `sp`, then
+per collection the rest of its entries, its close, and a `:` and value when it was a key -/
+def flowRoutes (n : Nat) (c : YamlContext) (stack : List Bool) (sp : SurfPos) : List (SurfPos × List Event) :=
+  let osep := gopt (sSeparate n c)
+  let node := tFlowNode n c
+  let opt (f : T) : T := fun s => (s, []) :: f s
+  let colonVal : T := fun s => bindR (gseq osep (glit ':') s) (opt fun s₁ => bindR (osep s₁) node)
+  -- a whole entry of the innermost collection (it may open with `?`), or the rest of one
+  let whole := match stack.head? with
+    | some true => bindR (osep sp) (tFlowSeqEntry n c) | some false => bindR (osep sp) (tFlowMapEntry n c) | none => []
+  let entry := ((sp, []) :: whole ++ bindT (bindR (osep sp) node) (opt colonVal) ++ colonVal sp).eraseDups
+  stack.foldl (fun acc isSeq =>
+    let close := lift (glit (if isSeq then ']' else '}'))
+    let entries := if isSeq then tFlowSeqEntries n c else tFlowMapEntries n c
+    (bindT (bindT acc fun s => bindR (osep s) fun s₁ =>
+      close s₁ ++ bindR (gseq (glit ',') osep s₁) fun s₂ => close s₂ ++ bindT (entries s₂) close)
+      (opt colonVal)).eraseDups) entry
+
+/-- the cases at a state: outside flow `owedRoutes`; inside, `flowRoutes` in both flow contexts, then what
+follows a finished node -/
+def owedRoutesAt (i : String) (s : ScannerState) (wide : Bool) :
+    List (String × Option Nat × List (SurfPos × List Event)) :=
+  let sp := posAt i s.offset s.col
+  let ns := owedNs i s wide
+  if s.flowLevel == 0 then owedRoutes sp ns
+  else
+    (0 :: ns).eraseDups.flatMap fun n => [(YamlContext.flowIn, "flowIn"), (.flowKey, "flowKey")].flatMap fun (c, cn) =>
+      let inner := flowRoutes n c s.flowStack.toList.reverse sp
+      ((owedRoutes sp ns).filter fun (name, _, _) => ["here", "comments", "commentText", "key"].contains name).map
+        fun (name, m, _) => (s!"{cn}.{name}", some n,
+          (bindT inner fun s₁ => ((owedRoutes s₁ ns).filter (fun r => r.1 == name && r.2.1 == m)).flatMap (·.2.2)).eraseDups)
+
+/-- the tails of the scanner's open levels behind a head, innermost first, then the rest of the stream -/
+def owedRest (s : ScannerState) (heads : List (SurfPos × List Event)) : List (SurfPos × List Event) :=
+  let tails := (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf s).foldl (fun acc e =>
+    (bindT acc (if e.isSeq then tCompactSeqTail e.width else tCompactMapTail e.width)).eraseDups) heads
+  (bindT tails (tseq (tstar tDocumentSuffix) (tstar streamStep))).filter fun (e, _) => e.chars.isEmpty
+
+def tokName (tk : Positioned YamlToken) : String :=
+  ((toString (repr tk.val)).splitOn " ").headD "" |>.replace "L4YAML.YamlToken." ""
+
+/-- the innermost mapping's pending entry was opened by a `?`: its last key token at the level's
+column sits on a `?` and is not the start of the token behind it -/
+def pendingExplicit (i : String) (s : ScannerState) : Bool :=
+  let w := topWidth s
+  let ts := s.tokens.toList
+  let rec go : List (Positioned YamlToken) → Option Bool
+    | a :: b :: r => match go (b :: r) with
+      | some x => some x
+      | none => if tokName a == "key" && a.pos.col == w then
+          some ((posAt i a.pos.offset 0).chars.head? == some '?' && b.pos.offset != a.pos.offset) else none
+    | [a] => if tokName a == "key" && a.pos.col == w then
+          some ((posAt i a.pos.offset 0).chars.head? == some '?') else none
+    | [] => none
+  (go ts).getD false
+
+/-- the tokens in front of the last node of a reversed token list (a scalar, an alias, a closed flow collection) -/
+def afterNode : List (Positioned YamlToken) → Nat → List (Positioned YamlToken)
+  | tk :: r, d =>
+    let nm := tokName tk
+    let d := if nm == "flowSequenceEnd" || nm == "flowMappingEnd" then d + 1
+      else if nm == "flowSequenceStart" || nm == "flowMappingStart" then d - 1 else d
+    if d == 0 then r else afterNode r d
+  | [], _ => []
+
+/-- item 847, the per-park table: the last token that is not a property, the innermost level and the
+saved simple key name the one production owed at the cursor (a scalar or a closed flow collection
+leaves two: the node is over, or it is the implicit key saved at its column) -/
+def owedPark (i : String) (s : ScannerState) : List (SurfPos × List Event) :=
+  let sp := posAt i s.offset s.col
+  let w := topWidth s
+  let toks := s.tokens.toList.reverse
+  let isProp := fun (tk : Positioned YamlToken) => tokName tk == "anchor" || tokName tk == "tag"
+  let props := (toks.takeWhile fun tk => isProp tk || tokName tk == "placeholder").filter isProp
+  let behind := toks.dropWhile fun tk => isProp tk || (tokName tk == "placeholder" && !props.isEmpty)
+  let noLevel := (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf s).isEmpty
+  -- a lone `%` and the scanner's zero-width placeholders are not parks
+  let park := (((behind.filter fun tk => tokName tk != "placeholder").head?.map tokName).getD "none")
+  let park := if (park == "streamStart" || park == "documentEnd") && props.isEmpty &&
+    (toks.head?.map (tokName · == "placeholder")).getD false then "directive" else park
+  let value (n : Nat) (s₁ : SurfPos) := tBlockNode (n + 1) .blockOut s₁ ++ lift sSLComments s₁
+  -- a comment's text is behind a blank
+  let blank := ((i.toList.take s.offset).getLast?.map fun c => c == ' ' || c == '\t').getD false
+  let done := (sp, []) :: lift sSLComments sp ++
+    (if blank then lift (gseq sCommentText (gseq sBComment (gstar sLComment))) sp else [])
+  let done := done.filter fun (e, _) => e != sp || sp.chars.isEmpty || sp.col == 0
+  -- a key is on one line
+  let keyOk := s.simpleKey.possible && s.simpleKey.pos.line == s.line
+  let k := s.simpleKey.pos.col
+  let key := if keyOk then
+      bindT (bindR (gseq (gopt sSepInLine) (glit ':') sp) (value k)) (tCompactMapTail k) else []
+  let propKey := if keyOk then
+      bindT (bindT (bindR (sSepInLine sp) fun s₁ => bindT (tFlowNode 0 .blockKey s₁) (lift (gopt sSepInLine)))
+        fun s₂ => bindR (glit ':' s₂) (value k)) (tCompactMapTail k) else []
+  let node : List (SurfPos × List Event) := match park with
+    | "streamStart" => if props.isEmpty then tseq (lift sDocumentPrefix) (topt tAnyDocument) sp else tBareDocument sp
+    | "documentStart" => tExplicitBody sp
+    | "documentEnd" => tseq (lift sSLComments) (tseq (lift (gstar sLComment)) (topt tAnyDocument)) sp
+    | "directive" | "placeholder" => bindT (tseq (lift (fun s => (gstar sLComment s ++ sSLComments s).eraseDups)) (tstar tDirective) sp) fun s₁ =>
+        (bindR (sDirectivesEnd s₁) tExplicitBody).map fun (s', e) => (s', Event.beginDocument :: e)
+    | "value" => if pendingExplicit i s then tBlockIndented w .blockOut sp else value w sp
+    | "blockEntry" => tBlockIndented w .blockIn sp
+    | "key" => tBlockIndented w .blockOut sp
+    | _ => []
+  if props.isEmpty then
+    match park with
+    | "scalar" | "alias" | "flowSequenceEnd" | "flowMappingEnd" => (done ++ key).eraseDups
+    | _ => node.eraseDups
+  else
+    -- behind properties: the node's content on a later line
+    let content := [if noLevel then 0 else w + 1].flatMap fun n => bindR (sSeparate n .flowOut sp) fun s₁ =>
+      if topTab n sp s₁ then bindT (tFlowNode n .flowOut s₁) (lift sSLComments) else []
+    -- behind properties: the collection they belong to, on the later lines
+    let n₀ := if park == "streamStart" || park == "documentStart" then 0 else w + 1
+    let coll := bindR (sSLComments sp) fun s₂ => (List.range (i.length + 1)).flatMap fun m =>
+      tBlockSeqEntries ((if park == "value" || park == "key" then n₀ - 1 else n₀) + m) s₂ ++ tBlockMapEntries (n₀ + m) s₂
+    -- behind the properties of an empty implicit key: its `:` and value, at the properties' column
+    let k' := (props.getLast?.map (·.pos.col)).getD 0
+    let emptyKey := bindT (bindR (gseq (gopt sSepInLine) (glit ':') sp) (value k')) (tCompactMapTail k')
+    let next := (sp.chars.dropWhile fun c => c == ' ' || c == '\t').head?
+    let other := done ++ content ++ coll ++ node
+    let keys := propKey ++ emptyKey
+    -- an alias has no properties
+    if next == some '*' then [] else (other ++ keys).eraseDups
+
+/-- item 847, the table inside flow: the innermost entry's rest by the last token, each open
+collection's tail, then what follows a node read from the outermost opener's start -/
+def owedFlow (i : String) (s : ScannerState) : List (SurfPos × List Event) :=
+  let sp := posAt i s.offset s.col
+  let w := topWidth s
+  let levels := L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf s
+  let isProp := fun (tk : Positioned YamlToken) => tokName tk == "anchor" || tokName tk == "tag"
+  let real := s.tokens.toList.reverse.filter fun tk => tokName tk != "placeholder" && tokName tk != "blockEnd"
+  let last := (real.head?.map tokName).getD "none"
+  let stack := s.flowStack.toList.reverse
+  -- the tokens in front of the outermost open collection, its start and the token in front of it
+  let rec outer : List (Positioned YamlToken) → Nat → List (Positioned YamlToken) → List (Positioned YamlToken)
+    | tk :: r, d, acc =>
+      let nm := tokName tk
+      if nm == "flowSequenceStart" || nm == "flowMappingStart" then outer r (d + 1) (if d == 0 then tk :: r else acc)
+      else if nm == "flowSequenceEnd" || nm == "flowMappingEnd" then outer r (d - 1) acc
+      else outer r d acc
+    | [], _, acc => acc
+  -- `outer` reads forward: reverse back
+  let fwd := real.reverse
+  let fromOpen := outer fwd 0 []
+  let before := (fwd.take (fwd.length - fromOpen.length)).reverse
+  let line₀ := (fromOpen.head?.map (·.pos.line)).getD 0
+  let front := before.dropWhile fun tk => isProp tk && tk.pos.line == line₀
+  let start := (((before.take (before.length - front.length)).getLast?.map (·.pos)).getD
+    ((fromOpen.head?.map (·.pos)).getD default))
+  let n := if levels.isEmpty then 0 else w + 1
+  let value (m : Nat) (s₁ : SurfPos) := tBlockNode (m + 1) .blockOut s₁ ++ lift sSLComments s₁
+  let opt (f : T) : T := fun s => (s, []) :: f s
+  [(YamlContext.flowIn, false), (.flowKey, true)].flatMap fun (c, isKey) =>
+    let osep := gopt (sSeparate n c)
+    let node := tFlowNode n c
+    let colonVal : T := fun s => bindR (gseq osep (glit ':') s) (opt fun s₁ => bindR (osep s₁) node)
+    -- in a sequence the pair's key and `:` are on one line
+    let colonHere (json : Bool) : T := fun s₀ =>
+      let val : T := opt fun s₁ => bindR ((if json then osep else sSeparate n c) s₁) node
+      if stack.head? == some true then
+        if s.simpleKey.possible && s.simpleKey.pos.line == s.line then
+          bindR (gseq (gopt sSepInLine) (glit ':') s₀) val else []
+      else bindR (gseq osep (glit ':') s₀) val
+    -- a quoted scalar or a closed collection takes its value unseparated
+    let json := last == "flowSequenceEnd" || last == "flowMappingEnd" ||
+      (last == "scalar" && ((real.head?.map fun tk => (posAt i tk.pos.offset 0).chars.head?).getD none).any
+        fun ch => ch == '"' || ch == '\'')
+    let close₀ := lift (glit (if stack.head? == some true then ']' else '}'))
+    let whole := match stack.head? with
+      | some true => bindR (osep sp) (tFlowSeqEntry n c) | some false => bindR (osep sp) (tFlowMapEntry n c) | none => []
+    -- `(the entry's rest, the collection closed with no entry)`
+    let (entry, closed) : List (SurfPos × List Event) × List (SurfPos × List Event) := match last with
+      | "flowSequenceStart" | "flowMappingStart" | "flowEntry" => (whole, bindR (osep sp) close₀)
+      | "value" => ((sp, []) :: bindR (osep sp) node, [])
+      | "scalar" | "alias" | "flowSequenceEnd" | "flowMappingEnd" =>
+        ((sp, []) :: (colonHere json sp), [])
+      | _ => ((sp, []) :: bindT (bindR (osep sp) node) (opt colonVal) ++ colonVal sp, [])
+    let tail (isSeq : Bool) (acc : List (SurfPos × List Event)) :=
+      let close := lift (glit (if isSeq then ']' else '}'))
+      let entries := if isSeq then tFlowSeqEntries n c else tFlowMapEntries n c
+      bindT acc fun s => bindR (osep s) fun s₁ =>
+        close s₁ ++ bindR (gseq (glit ',') osep s₁) fun s₂ => close s₂ ++ bindT (entries s₂) close
+    let inner := match stack with
+      | [] => []
+      | top :: rest =>
+        rest.foldl (fun acc isSeq => (tail isSeq (bindT acc (opt colonVal))).eraseDups)
+          ((tail top entry ++ closed).eraseDups)
+    bindT inner fun s₁ =>
+      if isKey then
+        bindT (bindR (gseq (gopt sSepInLine) (glit ':') s₁) (value start.col)) (tCompactMapTail start.col)
+      else
+        lift sSLComments s₁ ++
+          (if s₁.chars.isEmpty || s₁.col == 0 then [(s₁, [])] else [])
+
+/-- the mapping level of width `w` holds a `?` entry with no `:` yet -/
+def explicitOpen (i : String) (s : ScannerState) (w : Nat) : Bool :=
+  let after := s.tokens.toList.reverse.takeWhile fun tk => !(tokName tk == "key" && tk.pos.col == w)
+  let key := (s.tokens.toList.reverse.drop after.length).head?
+  (key.map fun k => (posAt i k.pos.offset 0).chars.head? == some '?' &&
+    (after.getLast?.map (·.pos.offset != k.pos.offset)).getD true).getD false &&
+  !after.any fun tk => tokName tk == "value" && tk.pos.col == w
+
+/-- `owedRest`, where a level with a `?` entry and no `:` yet may take its `:` and value first -/
+def owedRestX (i : String) (s : ScannerState) (heads : List (SurfPos × List Event)) : List (SurfPos × List Event) :=
+  let tails := (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf s).foldl (fun acc e =>
+    let acc := if !e.isSeq && explicitOpen i s e.width then
+        (acc ++ bindT acc fun s₂ => bindR (sIndent e.width s₂) fun s₃ => bindR (glit ':' s₃) fun s₄ =>
+          if decide (L4YAML.Proofs.Serialization.TraceOf.BlockExplicitValueAt s₄) then tBlockIndented e.width .blockOut s₄
+          else []).eraseDups
+      else acc
+    (bindT acc (if e.isSeq then tCompactSeqTail e.width else tCompactMapTail e.width)).eraseDups) heads
+  (bindT tails (tseq (tstar tDocumentSuffix) (tstar streamStep))).filter fun (e, _) => e.chars.isEmpty
+
+/-- the cursor part: the park's production, then the open levels' tails, read the rest of the input -/
+def owedCursor (i : String) (s : ScannerState) : Bool :=
+  !(owedRestX i s (if s.flowLevel == 0 then owedPark i s else (owedFlow i s).eraseDups)).isEmpty
+
+def realToks (s : ScannerState) : List (Positioned YamlToken) :=
+  s.tokens.toList.reverse.filter fun tk => tokName tk != "placeholder" && tokName tk != "blockEnd"
+
+/-- how many states back the pending node (its properties, then a scalar, an alias or a closed flow
+collection) started, along a reversed walk whose head is the state -/
+def nodeBack : List ScannerState → Nat
+  | s :: earlier =>
+    let isProp := fun (tk : Positioned YamlToken) => tokName tk == "anchor" || tokName tk == "tag"
+    let real := realToks s
+    let nm := (real.head?.map tokName).getD ""
+    let body := if ["scalar", "alias", "flowSequenceEnd", "flowMappingEnd"].contains nm then afterNode real 0 else real
+    let target := (body.dropWhile isProp).length
+    if target == real.length then 0
+    else (earlier.takeWhile fun s₀ => (realToks s₀).length > target).length + 1
+  | [] => 0
+
+/-- the open block collections read off a token list alone, innermost first -/
+def tokLevels (toks : List (Positioned YamlToken)) : List (Nat × Bool) :=
+  toks.foldl (fun acc tk =>
+    let nm := tokName tk
+    if nm == "blockSequenceStart" then (tk.pos.col, true) :: acc
+    else if nm == "blockMappingStart" then (tk.pos.col, false) :: acc
+    else if nm == "blockEnd" then acc.drop 1 else acc) []
+
+/-- the state at the pending node's start, rebuilt from the current state and the input alone: the tokens
+in front of the node, the levels they leave open, the cursor behind the last of them when it is an
+indicator or a marker (`none` otherwise), no simple key -/
+def rewind (i : String) (s : ScannerState) : Option ScannerState :=
+  let isProp := fun (tk : Positioned YamlToken) => tokName tk == "anchor" || tokName tk == "tag"
+  let isReal := fun (tk : Positioned YamlToken) => tokName tk != "placeholder" && tokName tk != "blockEnd"
+  let real := realToks s
+  let nm := (real.head?.map tokName).getD ""
+  let body := if ["scalar", "alias", "flowSequenceEnd", "flowMappingEnd"].contains nm then afterNode real 0 else real
+  let target := (body.dropWhile isProp).length
+  if target == real.length then none else
+  -- the prefix through the `target`-th real token
+  let rec cutAt : List (Positioned YamlToken) → Nat → List (Positioned YamlToken)
+    | _, 0 => []
+    | tk :: r, k + 1 => tk :: cutAt r (if isReal tk then k else k + 1)
+    | [], _ => []
+  let pre := cutAt s.tokens.toList target
+  match pre.getLast? with
+  | none => none
+  | some last =>
+    let width : Option Nat := match tokName last with
+      | "value" | "blockEntry" | "key" | "flowEntry" | "flowSequenceStart" | "flowMappingStart"
+      | "flowSequenceEnd" | "flowMappingEnd" => some 1
+      | "documentStart" | "documentEnd" => some 3
+      | "streamStart" => some 0
+      | _ => none
+    -- behind a scalar or an alias the cursor is not kept: the start of the node's line, when it is a later one
+    let node := (s.tokens.toList.drop pre.length).find? isReal
+    let lineStart : Option Nat := node.bind fun (tk : Positioned YamlToken) =>
+      if tk.pos.line > last.pos.line then some (tk.pos.offset - tk.pos.col) else none
+    (match width with | some wd => some (last.pos.offset + wd) | none => lineStart).map fun off =>
+      let before := i.toList.take off
+      let isBreak := fun (c : Char) => c == '\n' || c == '\r'
+      let line := match width with
+        | some _ => (before.filter (· == '\n')).length + ((before.zip (before.drop 1 ++ [' '])).filter fun (a, b) => a == '\r' && b != '\n').length
+        | none => (node.map fun (tk : Positioned YamlToken) => tk.pos.line).getD 0
+      let col := (before.reverse.takeWhile (!isBreak ·)).length
+      let indents := (tokLevels pre).reverse.map fun (cq : Nat × Bool) => ({ column := Int.ofNat cq.1, isSequence := cq.2 } : IndentEntry)
+      { s with tokens := pre.toArray, offset := off, line := line, col := col,
+               indents := (#[{ column := -1, isSequence := false }] : Array IndentEntry) ++ indents.toArray,
+               simpleKey := { s.simpleKey with possible := false } }
+
+/-- the second instance, read off the current state alone: the cursor part at the rebuilt start state;
+behind a scalar or an alias with the node on its line there is none to hold -/
+def owedStart (i : String) (s : ScannerState) : Bool :=
+  let isProp := fun (tk : Positioned YamlToken) => tokName tk == "anchor" || tokName tk == "tag"
+  let real := realToks s
+  let nm := (real.head?.map tokName).getD ""
+  let body := if ["scalar", "alias", "flowSequenceEnd", "flowMappingEnd"].contains nm then afterNode real 0 else real
+  if (body.dropWhile isProp).length == real.length then true
+  else ((rewind i s).map (owedCursor i ·)).getD false
+
+/-- `(reaches the end, with the trace's events)` at a state of a scan whose one trace is `t` -/
+def owedAt (i : String) (t : List Event) (s : ScannerState) (wide : Bool) (park : Bool := false) : Bool × Bool :=
+  let heads := if park then (if s.flowLevel == 0 then owedPark i s else (owedFlow i s).eraseDups)
+    else ((owedRoutesAt i s wide).flatMap (·.2.2)).eraseDups
+  let r := if park then owedRestX i s heads else owedRest s heads
+  let ev := (goOut s.tokens.toList []).1
+  (!r.isEmpty, r.any fun (_, e) => ev ++ e == t)
+
+def lastTok (s : ScannerState) : String :=
+  match s.tokens.back? with
+  | some tk => ((toString (repr tk.val)).splitOn " ").headD "" |>.replace "L4YAML.YamlToken." ""
+  | none => "none"
+
+/-- the cases that read the trace at a state, each named with its indentation less the innermost open level's width -/
+def owedCases (i : String) (t : List Event) (s : ScannerState) : List String :=
+  let ev := (goOut s.tokens.toList []).1
+  let w : Int := topWidth s
+  ((owedRoutesAt i s true).filterMap fun (name, n, hs) =>
+    if (owedRest s hs).any fun (_, e) => ev ++ e == t then
+      some (match n with | some n => s!"{name}{(n : Int) - w}" | none => name)
+    else none).eraseDups
+
+/-- what a case may be read off: the last token and the innermost open level's kind -/
+def owedKey (s : ScannerState) : String :=
+  let top := match (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf s).head? with
+    | some e => if e.isSeq then "seq" else "map" | none => "none"
+  s!"{lastTok s}/{top}"
 
 def showAt (i : String) : String :=
   let ts := traces i
@@ -182,6 +556,219 @@ public def main (args : List String) : IO UInt32 := do
             if bad ≤ limit then IO.println s!"KEYUP {repr i} at offset {s.offset}"
     IO.println s!"swept {total} inputs: {r43} refused with 43, {r43ix} by the indexed scanner; {states} states, {onLine} on a pending `?`'s line in block context, {bad} break KeyUp"
     return if r43 + r43ix + bad == 0 then 0 else 1
+  | "--owed-safe" :: n :: alpha :: _ =>
+    -- at the state a scan is refused from: does the twin still read the rest of the input to its end?
+    let alpha := (unescape alpha).toList.eraseDups
+    let mut by_ : Std.HashMap Nat (Nat × Nat × Nat × List String) := {}
+    let mut depth : Std.HashMap (Nat × String) Nat := {}
+    for len in List.range (n.toNat! + 1) do
+      for cs in strs alpha len do
+        let i := String.ofList cs
+        match refusal i, (walk i).getLast? with
+        | some (k, _), some s =>
+          let (r, h, hm, w) := by_.getD k (0, 0, 0, [])
+          let holds := (owedAt i [] s false true).1
+          -- how many states back from the refused one the table last fails (0 = at it)
+          let back := ((walk i).reverse.map fun s' => (owedAt i [] s' false true).1).takeWhile id |>.length
+          let mem := member i
+          if !mem then
+            let d := if back < (walk i).length then toString back else "never"
+            by_ := by_.insert k (r + 1, h + (if holds then 1 else 0), hm,
+              if w.any (·.startsWith s!"{d}:") then w else w ++ [s!"{d}: {repr i}"])
+            depth := depth.insert (k, d) (depth.getD (k, d) 0 + 1)
+        | _, _ => pure ()
+    for (k, r, h, hm, w) in by_.toList.mergeSort (·.1 ≤ ·.1) do
+      let _ := hm
+      let ds := (depth.toList.filter (·.1.1 == k)).map fun ((_, d), c) => s!"{d}×{c}"
+      IO.println s!"  {k}: {r} refused non-members, {h} hold at the refused state; states back to the last failure {ds} {w}"
+    return 0
+  | "--owed-split" :: n :: alpha :: more =>
+    let rebuilt := more.contains "rebuilt"
+    -- the cursor part at a state and at the state its pending node started from: members, then refusals
+    let alpha := (unescape alpha).toList.eraseDups
+    let mut mStates := 0
+    let mut mBad : List String := []
+    let mut by_ : Std.HashMap Nat (Nat × Nat × Nat × Nat × List String) := {}
+    let mut backs : Std.HashMap Nat Nat := {}
+    for len in List.range (n.toNat! + 1) do
+      for cs in strs alpha len do
+        let i := String.ofList cs
+        let rw := (walk i).reverse
+        let mem := member i
+        if mem && (traces i).length == 1 then
+          for s in rw do
+            mStates := mStates + 1
+            if !owedCursor i s || (rebuilt && !owedStart i s) then mBad := mBad ++ [s!"{repr i} at {s.offset}"]
+        match refusal i, rw with
+        | some (k, _), s :: _ =>
+          if !mem then
+            let (r, c, st, both, w) := by_.getD k (0, 0, 0, 0, [])
+            let here := owedCursor i s
+            let b := nodeBack rw
+            let atStart := if rebuilt then owedStart i s
+              else (rw[b]?.map (owedCursor i ·)).getD true
+            if here && !atStart then backs := backs.insert b (backs.getD b 0 + 1)
+            by_ := by_.insert k (r + 1, c + (if !here then 1 else 0), st + (if here && !atStart then 1 else 0),
+              both + (if here && atStart then 1 else 0),
+              if here && atStart && w.length < 3 then w ++ [s!"{repr i}"] else w)
+        | _, _ => pure ()
+    IO.println s!"member states {mStates}, cursor part fails at {mBad.length} {mBad.take 5}"
+    for (k, r, c, st, both, w) in by_.toList.mergeSort (·.1 ≤ ·.1) do
+      IO.println s!"  {k}: {r} refused non-members; cursor part fails at the refused state {c}, only at the node's start {st}, at neither {both} {w}"
+    IO.println s!"  states back to the node's start [back×count]: {backs.toList.mergeSort (·.1 ≤ ·.1)}"
+    return 0
+  | "--dump" :: rest =>
+    for a in rest do
+      let i := unescape a
+      IO.println (repr i)
+      for s in walk i do
+        IO.println s!"  off {s.offset} line {s.line} col {s.col} sk {s.simpleKey.possible}@{s.simpleKey.pos.offset} indents {s.indents.toList.map fun e => (e.column, e.isSequence)} toks {s.tokens.toList.map fun tk => (tokName tk, tk.pos.offset, tk.endPos.offset)}"
+    return 0
+  | "--owed-rewind" :: n :: alpha :: _ =>
+    -- which parts of the state at the pending node's start are read off the current state
+    let alpha := (unescape alpha).toList.eraseDups
+    let names := ["tokens a prefix", "levels equal", "levels: current a suffix", "levels off the token prefix",
+      "offset = last token's end", "line = last token's end line", "flow stack equal", "key possible equal", "key pos equal",
+      "rebuilt: tokens", "rebuilt: offset", "rebuilt: line and column", "rebuilt: indentation stack",
+      "rebuilt: cursor part agrees"]
+    let mut pairs := 0
+    let mut rebuiltN := 0
+    let mut noRebuild : Std.HashMap String Nat := {}
+    let mut bad : Std.HashMap String (Nat × List String) := {}
+    for len in List.range (n.toNat! + 1) do
+      for cs in strs alpha len do
+        let i := String.ofList cs
+        let mut rw := (walk i).reverse
+        while !rw.isEmpty do
+          match rw with
+          | s :: rest =>
+            let lv := fun (x : ScannerState) =>
+              (L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf x).map fun e => (e.width, e.isSeq)
+            let mut checks : List Bool := []
+            let b := nodeBack rw
+            if b > 0 then
+              match rw[b]? with
+              | some s₀ =>
+                pairs := pairs + 1
+                let pre := s.tokens.toList.take s₀.tokens.size
+                let lastEnd := (s₀.tokens.toList.getLast?.map (·.endPos)).getD default
+                checks := [pre.map tokName == s₀.tokens.toList.map tokName && pre.map (·.pos.offset) == s₀.tokens.toList.map (·.pos.offset),
+                  lv s₀ == lv s, (lv s).isSuffixOf (lv s₀), tokLevels pre == lv s₀,
+                  s₀.offset == lastEnd.offset, s₀.line == lastEnd.line, s₀.flowStack == s.flowStack,
+                  s₀.simpleKey.possible == s.simpleKey.possible, s₀.simpleKey.pos.offset == s.simpleKey.pos.offset]
+              | none => pure ()
+            else checks := [true, true, true, true, true, true, true, true, true]
+            if b > 0 then
+              match rw[b]?, rewind i s with
+              | some s₀, some r =>
+                rebuiltN := rebuiltN + 1
+                let kept := !["scalar", "alias"].contains (((realToks s₀).head?.map tokName).getD "")
+                checks := checks ++ [r.tokens.toList.map tokName == s₀.tokens.toList.map tokName, !kept || r.offset == s₀.offset,
+                  !kept || (r.line == s₀.line && r.col == s₀.col), r.indents == s₀.indents, owedCursor i r == owedCursor i s₀]
+              | some s₀, none =>
+                let pk := ((realToks s₀).head?.map tokName).getD "none"
+                noRebuild := noRebuild.insert pk ((noRebuild.getD pk 0) + 1)
+                checks := checks ++ [true, true, true, true, !owedCursor i s₀]
+              | _, _ => checks := checks ++ [true, true, true, true, true]
+            else checks := checks ++ [true, true, true, true, true]
+            for (nm, ok) in names.zip checks do
+              if !ok then
+                let (c, w) := bad.getD nm (0, [])
+                bad := bad.insert nm (c + 1, if w.length < 4 then w ++ [s!"{repr i}@{s.offset}"] else w)
+            rw := rest
+          | [] => pure ()
+    IO.println s!"states with a pending node {pairs}, rebuilt {rebuiltN}, not rebuilt by park {noRebuild.toList}"
+    for nm in names do
+      let (c, w) := bad.getD nm (0, [])
+      IO.println s!"  {nm}: differs at {c} {w}"
+    return 0
+  | "--owed-cases" :: n :: alpha :: _ =>
+    let alpha := (unescape alpha).toList.eraseDups
+    -- per key, the distinct lists of cases that read the trace, each with its count and a first input
+    let mut by_ : Std.HashMap String (Std.HashMap (List String) (Nat × String)) := {}
+    for len in List.range (n.toNat! + 1) do
+      for cs in strs alpha len do
+        let i := String.ofList cs
+        match traces i with
+        | [t] =>
+          if wf t then
+            for s in walk i do
+              if true then
+                let cases := owedCases i t s
+                let m := by_.getD (owedKey s) {}
+                let (c, w) := m.getD cases (0, s!"{repr i} at {s.offset}")
+                by_ := by_.insert (owedKey s) (m.insert cases (c + 1, w))
+        | _ => pure ()
+    let mut bad := 0
+    for (k, m) in by_.toList do
+      -- a greedy cover: the case read at most of the states left, until none is left
+      let mut left := m.toList
+      let mut cover : List String := []
+      let total := left.foldl (· + ·.2.1) 0
+      while !left.isEmpty do
+        let names := (left.flatMap (·.1)).eraseDups
+        let best := names.foldl (fun (b : String × Nat) nm =>
+          let c := (left.filter (·.1.contains nm)).foldl (· + ·.2.1) 0
+          if c > b.2 then (nm, c) else b) ("", 0)
+        if best.2 == 0 then
+          bad := bad + 1
+          cover := cover ++ [s!"NONE at {(left.map (·.2.2)).take 3}"]
+          left := []
+        else
+          cover := cover ++ [s!"{best.1}×{best.2}"]
+          left := left.filter (!·.1.contains best.1)
+      IO.println s!"  {k}: {total} states, cover {cover}"
+    IO.println s!"{by_.size} keys, {bad} with a state no case reads"
+    return if bad == 0 then 0 else 1
+  | "--park-at" :: rest =>
+    for a in rest do
+      let i := unescape a
+      IO.println (showAt i)
+      for s in walk i do
+        IO.println s!"  offset {s.offset} col {s.col} toks {s.tokens.toList.map tokName} w={topWidth s} sk={s.simpleKey.possible}@{s.simpleKey.pos.col} explicit={pendingExplicit i s} heads={(owedPark i s).map (String.ofList ·.1.chars)} holds={(owedAt i [] s false true).1}"
+    return 0
+  | "--owed-at" :: rest =>
+    for a in rest do
+      let i := unescape a
+      IO.println (showAt i)
+      for t in traces i do
+        for s in walk i do
+          IO.println s!"  offset {s.offset} {owedKey s} flow={s.flowStack.toList} tight={(owedAt i t s false).2} cases={owedCases i t s} events={repr (goOut s.tokens.toList []).1}"
+    return 0
+  | "--owed" :: n :: alpha :: rest =>
+    let wide := rest.contains "wide"
+    let park := rest.contains "park"
+    let limit := (rest.head?.map String.toNat!).getD 10
+    let alpha := (unescape alpha).toList.eraseDups
+    let mut total := 0
+    let mut one := 0
+    let mut states := 0
+    let mut flow := 0
+    let mut noEnd := 0
+    let mut noEv := 0
+    let mut by_ : Std.HashMap String Nat := {}
+    for len in List.range (n.toNat! + 1) do
+      for cs in strs alpha len do
+        total := total + 1
+        let i := String.ofList cs
+        match traces i with
+        | [t] =>
+          if wf t then
+            one := one + 1
+            for s in walk i do
+              states := states + 1
+              if s.flowLevel != 0 then flow := flow + 1
+              if true then
+                let (e, v) := owedAt i t s wide park
+                if !e then noEnd := noEnd + 1
+                if !v then
+                  noEv := noEv + 1
+                  by_ := by_.insert (lastTok s) (by_.getD (lastTok s) 0 + 1)
+                  if noEv ≤ limit then IO.println s!"OWED {repr i} at offset {s.offset} after {lastTok s}: end={e}"
+        | _ => pure ()
+    IO.println s!"swept {total} inputs, {one} members with one trace, {states} states, {flow} in flow, {noEnd} with no owed end, {noEv} with no owed trace"
+    for (k, c) in by_.toList do IO.println s!"  after {k}: {c}"
+    return if noEv == 0 then 0 else 1
   | _ =>
-    IO.println "usage: scansweep | --at INPUT… | --sweep N ALPHABET [LIMIT] | --ahead N ALPHABET [LIMIT] | --key N ALPHABET [LIMIT]"
+    IO.println "usage: scansweep | --at INPUT… | --sweep N ALPHABET [LIMIT] | --ahead N ALPHABET [LIMIT] | --key N ALPHABET [LIMIT] | --owed-split N ALPHABET [rebuilt] | --owed-rewind N ALPHABET | --owed N ALPHABET [LIMIT]"
     return 2
