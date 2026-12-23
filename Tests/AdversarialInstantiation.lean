@@ -40388,6 +40388,12 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
   [(false, [], 0), (true, [("key | STOP", true)], 2), (true, [("indicatorRest | STOP", true)], 1),
     (true, [("indicatorRest | STOP", true)], 3), (true, [("aheadRest | STOP", true)], 3),
     (true, [("key | STOP", true)], 2), (true, [("key | STOP", true)], 2), (true, [], 0), (true, [], 2), (false, [], 0)]
+-- item 870, corrected: the compact value behind a `:` with no key is the explicit entry's alone: accepted with a
+-- `?` pending at the `:`'s column (also behind a key of several lines), refused without one
+#guard ["? a\n: - c", "?\n: a: b", "? - a\n  - b\n: - c", "- ? a\n  : - c", "? a\n: - b\n  - c",
+    "? a\n: b: c\n  d: e"].all fun r => P737.parses r
+#guard ["a: b\n: - c", "a: b\n: c: d", ": - c", ": a: b", "? a\n: b\n: - c", "a:\n: - c", "- : - c",
+    "? a\n:\t- c"].all fun r => !(scan r).toOption.isSome
 -- … and the forms the alphabets leave out (empty, markers, a block scalar, depth 3, a directive): (steps asked, stops)
 #guard ["", "a", "--- a\n...\n", "a: |\n x\nb: c", "- - - a", "a:\n  b:\n    c: d\ne: f", "? a\n: b", "&a a: *a",
     "[a, b]: c", "- &x !t\n  a: b", "%YAML 1.2\n---\n!t a"].map (fun r =>
