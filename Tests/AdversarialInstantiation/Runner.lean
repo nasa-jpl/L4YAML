@@ -1,6 +1,7 @@
 module
 
 public import Tests.AdversarialInstantiation
+public import Tests.AdversarialInstantiation.ContentRest
 public import Tests.VerifiedResult
 
 @[expose] public section Blanket

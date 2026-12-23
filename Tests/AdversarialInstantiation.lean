@@ -53590,7 +53590,8 @@ def g2 : Bool := (List.range 4).all fun n => (words n).all fun w => (lined w).al
 /-- that grid reaches 32 (the check is not vacuous), and where the fact holds at the cursor's `---` it does not -/
 def g2reach : Nat := ((words 3).flatMap lined).countP fun l => raisedL (SS :: l) == some 32
 /-- the site, on every state of every word of length ≤ 2, every line assignment: `prepareDocumentState` and
-`parseDocument` return 32 only where the fact fails; the functions of the mutual block at fuel 0, 1, 2 never -/
+`parseDocument` return 32 only where the fact fails; the functions of the mutual block at fuel 0, 1, 2 never.
+`parseSinglePairMapping` advances without looking, so it is read only where a token is under the cursor (item 883) -/
 def g3 : Bool := (List.range 3).all fun n => (words n).all fun w => (lined w).all fun l =>
   (List.range (l.length + 2)).all fun p =>
     let ps : ParseState := { tokens := mkL (SS :: l), pos := p }
@@ -53599,7 +53600,7 @@ def g3 : Bool := (List.range 3).all fun n => (words n).all fun w => (lined w).al
     (List.range 3).all fun fuel => not32 (parseNode ps fuel) && not32 (parseNodeContent ps fuel {} false) &&
       not32 (parseBlockSequenceLoop ps fuel #[]) && not32 (parseBlockMappingLoop ps fuel #[]) &&
       not32 (parseFlowSequenceLoop ps fuel #[]) && not32 (parseFlowMappingLoop ps fuel #[]) &&
-      not32 (parseExplicitKey ps fuel) && not32 (parseSinglePairMapping ps fuel)
+      not32 (parseExplicitKey ps fuel) && (ps.hasMore → not32 (parseSinglePairMapping ps fuel))
 /-- how the scanner answers: `none` accepted, `some k` refused with constructor `k` -/
 def scanAns (i : String) : Option Nat := match scanFiltered i with | .ok _ => none | .error e => some e.ctorIdx
 def c32 : Nat := (ScanError.contentOnDocumentStartLine 0 0).ctorIdx
