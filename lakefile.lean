@@ -220,7 +220,8 @@ lean_exe scansweep where
   root := `Tests.TraceEnum.ScanSweep
 
 lean_lib «Tests.AdversarialInstantiation» where
-  roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep]
+  roots := #[`Tests.AdversarialInstantiation, `Tests.AdversarialInstantiation.FoldStep,
+    `Tests.AdversarialInstantiation.ContentRest]
 
 @[default_target]
 lean_exe adversarialinstantiation where
