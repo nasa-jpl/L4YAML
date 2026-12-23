@@ -1942,7 +1942,6 @@ lemma closeStaleExplicitKey_marked (s : ScannerState) (i l : Nat)
 
 /-- The hook leaves `pendingKeys` when the cursor is right of every level. -/
 lemma closeStaleExplicitKey_pendingKeys_of_right (s : ScannerState)
-    (hsz : s.pendingKeys.size = s.indents.size)
     (h : ∀ e ∈ s.indents, e.column < (s.col : Int)) :
     (closeStaleExplicitKey s).pendingKeys = s.pendingKeys := by
   rcases closeStaleExplicitKey_cases s with h1 | ⟨c, -, h1⟩
@@ -1952,14 +1951,17 @@ lemma closeStaleExplicitKey_pendingKeys_of_right (s : ScannerState)
     refine Array.ext_getElem? fun i => ?_
     rw [closeStale_getElem?]
     by_cases hi : i < s.pendingKeys.size
-    · rw [ite_eq_left hi, indentColumns_getElem?, Array.getElem?_eq_getElem (by omega : i < s.indents.size)]
-      have hlt := h _ (Array.getElem_mem (by omega : i < s.indents.size))
-      have hg : PendingKeys.staleGate (s.col : Int) s.indents[i].column c (s.peekAt? 1) = false := by
-        unfold PendingKeys.staleGate
-        have : decide ((s.col : Int) ≤ s.indents[i].column) = false := by simpa using hlt
-        simp [this]
-      simp only [Option.map_some, hg, Bool.false_eq_true, ↓reduceIte]
-      rw [Array.getElem?_eq_getElem hi]; rfl
+    · rw [ite_eq_left hi, indentColumns_getElem?]
+      cases hq : s.indents[i]? with
+      | none => simp only [Option.map_none]; rw [Array.getElem?_eq_getElem hi]; rfl
+      | some e =>
+        have hlt := h e (Array.mem_of_getElem? hq)
+        have hg : PendingKeys.staleGate (s.col : Int) e.column c (s.peekAt? 1) = false := by
+          unfold PendingKeys.staleGate
+          have : decide ((s.col : Int) ≤ e.column) = false := by simpa using hlt
+          simp [this]
+        simp only [Option.map_some, hg, Bool.false_eq_true, ↓reduceIte]
+        rw [Array.getElem?_eq_getElem hi]; rfl
     · rw [ite_eq_right hi, Array.getElem?_eq_none (by omega)]
 
 /-- **The preprocess only drops pending `?`s**: a slot marked behind it was marked before. -/
@@ -1998,7 +2000,7 @@ lemma preprocess_marked {s s' : ScannerState} {c : Char}
 /-- **A preprocess that pops nothing and lands right of every level leaves `pendingKeys`.** -/
 lemma preprocess_pendingKeys_of_right {s s' : ScannerState} {c : Char}
     (hok : scanNextToken_preprocess s = .ok (some (s', c)))
-    (hsz : s.pendingKeys.size = s.indents.size) (hi : s'.indents = s.indents)
+    (hi : s'.indents = s.indents)
     (h : ∀ e ∈ s'.indents, e.column < (s'.col : Int)) :
     s'.pendingKeys = s.pendingKeys := by
   unfold scanNextToken_preprocess at hok
@@ -2024,11 +2026,6 @@ lemma preprocess_pendingKeys_of_right {s s' : ScannerState} {c : Char}
             have hu := (unwindIndentsLoop_pendingKeys s_skip (s_skip.col : Int) s_skip.indents.size).2
               (by rw [← hind] at hi; exact congrArg Array.size hi)
             rw [closeStaleExplicitKey_pendingKeys_of_right _ (by
-                rw [saveSimpleKey_preserves_pendingKeys,
-                  L4YAML.Proofs.PreprocessIndentStable.saveSimpleKey_preserves_indents]
-                show (unwindIndents s_skip _).pendingKeys.size = _
-                rw [show (unwindIndents s_skip (s_skip.col : Int)).pendingKeys = s_skip.pendingKeys from hu,
-                  hpk, hsz]; exact (congrArg Array.size hi).symm) (by
                 rw [L4YAML.Proofs.PreprocessIndentStable.saveSimpleKey_preserves_indents,
                   L4YAML.Proofs.PreprocessIndentStable.saveSimpleKey_col]; exact h),
               saveSimpleKey_preserves_pendingKeys]
@@ -2044,8 +2041,6 @@ lemma preprocess_pendingKeys_of_right {s s' : ScannerState} {c : Char}
             rw [L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_col,
               L4YAML.Proofs.PreprocessIndentStable.saveSimpleKey_col] at h
             rw [closeStaleExplicitKey_pendingKeys_of_right _ (by
-                rw [saveSimpleKey_preserves_pendingKeys,
-                  L4YAML.Proofs.PreprocessIndentStable.saveSimpleKey_preserves_indents, hpk, hsz, hind]) (by
                 rw [L4YAML.Proofs.PreprocessIndentStable.saveSimpleKey_preserves_indents,
                   L4YAML.Proofs.PreprocessIndentStable.saveSimpleKey_col]; exact h),
               saveSimpleKey_preserves_pendingKeys]

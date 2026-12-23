@@ -2208,14 +2208,18 @@ lemma frameTail_unpend {e : FrameLevel} {sp sp_end : SurfPos} {ev : List Event}
 
 /-- **A level's pending `?` closes for free** (the scanner's stale close): the frames stand with the
 bit dropped at any levels. -/
-lemma unpend : ∀ {ks ks' : List FrameLevel} {sp : SurfPos} {ev : List Event},
-    Unpend ks ks' → TResumeFrames P ks sp ev → TResumeFrames P ks' sp ev
-  | _, _, _, _, .nil, h => h
-  | _, _, _, _, .cons hab hr, .level e ks sp ev hc =>
-    .level _ _ sp ev fun sp_end ev_t ht => unpend hr (hc sp_end ev_t (by
-      rcases hab with rfl | rfl
-      · exact ht
-      · exact frameTail_unpend ht))
+lemma unpend {ks ks' : List FrameLevel} (hu : Unpend ks ks') :
+    ∀ {sp : SurfPos} {ev : List Event}, TResumeFrames P ks sp ev → TResumeFrames P ks' sp ev := by
+  induction hu with
+  | nil => exact fun h => h
+  | cons hab _ ih =>
+    intro sp ev h
+    cases h with
+    | level _ _ _ _ hc =>
+      exact .level _ _ sp ev fun sp_end ev_t ht => ih (hc sp_end ev_t (by
+        rcases hab with rfl | rfl
+        · exact ht
+        · exact frameTail_unpend ht))
 
 /-- **The `?` of an entry raises the level's pending bit**: behind the key's node the frame stands for
 the entry's `:` value, or for none, then the level's remaining entries. -/
