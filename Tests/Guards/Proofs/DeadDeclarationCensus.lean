@@ -526,8 +526,15 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-23 (item 877): the new module `Proofs/Scanner/FlowReplay.lean` (`flowReplay_of_prefix` and its
 -- walk); its one consumer is `owed_flow` in `Tests/Guards/Proofs/OwedStatement.lean`: population +73
 -- (thm +59, def +12), unreached +73, D-test-only +73.
+-- 2026-12-23 (item 878, re-pinned after it): the new module `Proofs/Scanner/IndentReplay.lean`, 85 declarations,
+-- all unreached: population +85 (thm +60, def +23), unreached +85 (thm +60).  Its consumer is `owed_indent` in
+-- `Tests/Guards/Proofs/OwedStatement.lean` (added with this re-pin), which reaches 81: D-test-only +81.  Four
+-- enter the roster, on the owner's word: B-roster +4 (thm +4), cluster-roots +3.  `indentReplay_seed` and
+-- `indentReplay_step` are the requested seed and step forms; the fold goes through `RepInv_seed` and
+-- `RepInv_scanNextToken`; they leave when a consumer takes one step or they are deleted.
+-- `pendingKeys_size_of_prefix` and its helper `scanBundle_of_prefix` await a `Prop` consumer along `ScanPrefix`.
 def expectedDeadCensus : String :=
-  "population=16293 thm=11950 def=2898 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7893 thm=5794 A-campaign=2656 A-orphan=138 C-api=1244 D-test-only=937 B-roster=3056 thm=2798 cluster-roots=1441"
+  "population=16378 thm=12010 def=2921 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7978 thm=5854 A-campaign=2656 A-orphan=138 C-api=1244 D-test-only=1018 B-roster=3060 thm=2802 cluster-roots=1444"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

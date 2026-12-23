@@ -2066,6 +2066,7 @@ L4YAML.Proofs.EmitterScannability.seqBodyProps_of_recseqbody_window thm
 L4YAML.Proofs.ParserNodeProofs.tacticUnfold_loop_at_ def
 L4YAML.Proofs.DocStartLive.lastReal_append_cases thm
 L4YAML.Proofs.Acceptance.parseHexEscape_accepts thm
+L4YAML.Proofs.IndentReplay.scanBundle_of_prefix thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.ValidTokenStreamPropIx def
 L4YAML.Proofs.DumpRoundTrip.dumpDocuments_two thm
 L4YAML.Proofs.Indexed.Grammable.parseStreamIx_output_grammable thm
@@ -2125,6 +2126,7 @@ L4YAML.Proofs.BlockScalarContracts.extractHeaderChars_preserves_non_header thm
 L4YAML.Proofs.Indexed.Composition.parses_flow_map_empty thm
 L4YAML.Proofs.EscapeResolution.escape_space_printable thm
 L4YAML.Proofs.Indexed.NodeProofs.declsBound_of_props_finalization thm
+L4YAML.Proofs.IndentReplay.indentReplay_seed thm
 L4YAML.Proofs.PreprocessIndentStable.IndentFloor.transport thm
 L4YAML.Proofs.Indexed.NodeProofs.parseBlockMappingLoop_ag thm
 L4YAML.Proofs.ScannerDoubleQuoted.escapeHex2_head thm
@@ -2245,6 +2247,7 @@ L4YAML.Proofs.NodeProduction.PendingFlowSeqEntry ind
 L4YAML.Proofs.Acceptance.scanFlowMappingStart_accepts thm
 L4YAML.Proofs.Indexed.EmitterScannability.FlowMonoChain.scanFlowMappingStartIx_needIndentCheck thm
 L4YAML.Proofs.Acceptance.handleBlockLineBreak_refuses thm
+L4YAML.Proofs.IndentReplay.indentReplay_step thm
 L4YAML.Proofs.Indexed.EmitterScannability.EmitScans.emitList_scans_emptyIx thm
 L4YAML.Proofs.EscapeResolution.escape_backslash_printable thm
 L4YAML.Proofs.Indexed.ScannerPlainScalarValid.scanFlowSequenceEndIx_ekstack_popped thm
@@ -2853,6 +2856,7 @@ L4YAML.Proofs.Indexed.EmitterScannability.Basic.escapeChar_named_toList thm
 L4YAML.Proofs.FoldNewlines.not_cForbidden_dash_letter thm
 L4YAML.Proofs.EmitterScannability.emit_parsed_scannable thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.scanIx_last_is_streamEnd thm
+L4YAML.Proofs.IndentReplay.pendingKeys_size_of_prefix thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.scanValueClearKeyIx_preserves_ScanInvIx thm
 L4YAML.Proofs.EmitterScannability.SeqLocateGuard.mk ctor
 L4YAML.Scanner.Indexed.collectPlainScalarLoopIx_linebreak_block_some_continue thm
