@@ -65279,6 +65279,66 @@ Route S is the cheaper by 1200 to 2900 lines and removes a residue from `trace`;
 **NEXT —** A decision first: Route S (repair the scanner at the alias behind a property run across a break, then `shape.36` as a scanner invariant) or Route T (no repair; `shape.36` by "no trace").  Under either the next item is (a): on scanned arrays `parseStream` raises 36 only at an alias directly behind an anchor or a tag (`P846` holds its instances); two items, 800 to 1500 lines.  Under S the repair item comes before it and (a) loses its exception.
 
 
+### Item 847 (2026-12-21)
+
+**The forward `scans` relation (`Owed`) STATED as a Bool twin and TESTED, nothing proved and no `Prop` written: one cursor relation (`owedCursor`: the park's production, then the open levels' tails, read the rest of the input), asked at a state and at the state its pending node started from; no member state off either instance and no refused non-member on both, undefined aliases (constructor 41) aside, on strings up to 6 characters over 12 alphabets and up to 7 over 12 alphabets of 4 (`lake exe scansweep --owed-split`, `--owed-rewind`); the second state is rebuilt from the current one and the input, the saved simple key excepted; no library edit, no pin moved.**
+
+**The mandate.**  Item 828's NEXT (3): "State the factoring (the member's derivation passes the cursor with the park's expectation) as a field of `Fwd` in place of its shadow `ahead`, instantiate it on the walk, and price it against `UniqueBlock` before any proof."  Departures: the factoring is stated as an executable twin in the instrument and not as a field of `Fwd` (four restatements were refuted by the walk before one held, so writing the `Prop` first would have fixed a false one); it is not priced against `UniqueBlock`.  The readings below are taken on the scanner of items 853 and 854 (this entry lands behind them and keeps its number).
+
+**Predictions (each before its run).**
+- **P1** one table, read at the cursor off the last token and the innermost open level, has a continuation at every state of a member's scan and none at a state a non-member is refused from.
+- **P2** where P1 fails on refusals, reading the owed production at the pending node's start (the saved simple key, or the tokens in front of the node) repairs it without a new index.
+- **P3** the facts about consumed input that a single table needs (spacing, one tag per node, the key's line, the marker's line) are needed by the statement.
+- **P4** the state at the pending node's start is a function of the current state and the input.
+
+**The statement tested.**  At a state `s` of the scan of `input`:
+- *the cursor part* (`owedCursor`): outside flow, by the last token that is no property or placeholder and the innermost open level (`owedPark`); inside flow, by the last token (`owedFlow`: behind an opener or `,` a close or a whole entry; behind a node the entry's end or its `:` and value; behind the outermost close the block table from the opener's start).  The production read there, followed by the tails of the open levels innermost first and the rest of the stream (`owedRestX`; a level holding a `?` entry with no `:` yet may take its `:` and value before its tail), reads the input from the cursor to its end.
+- *`Owed`* is the cursor part at `s` and the cursor part at the state where `s`'s pending node (its properties, then a scalar, an alias or a closed flow collection) started (`owedStart`).  With no pending node the two are one.
+
+Every index is a surface position the scanner holds or a projection of its state (the token array, `indents`, `flowStack`, the saved key's position); the twin introduces none of its own.
+
+**The second state, rebuilt** (`rewind`, about 40 lines).  From the current state and the input: the token array cut in front of the pending node; `indents` replayed from that prefix (a block start pushes, a `.blockEnd` pops); `flowStack` unchanged; the cursor placed behind the last token of the prefix when that is an indicator, a marker or a flow close.  Behind a scalar or an alias on the node's line there is no start to rebuild and the twin counts the second instance as failing; that is a convention of the twin and it was met at no member state.
+
+**The reading** (searches, taken once each on this scanner; a search is a measurement, not a proof).  Alphabets at length 6: `a: ⏎-?`, `a: ⏎[]`, `a:⏎{},`, `a ⏎&*!`, `a ⏎!<>:`, `a: ⏎-#`, `a ⏎|>-`, `a ⏎"':`, `a: ⏎⇥-`, `a ⏎-.%`, `a:⏎?&!`, `a: ⏎[,]`.  At length 7: `a:⏎-`, `a:⏎?`, `a: ⏎`, `:⏎-?`, `a[]⏎`, `a:{}`, `&a*⏎`, `!a⏎:`, `a:⏎␠`, `-⏎? `, `a,[]`, `<>!:`.  `--owed-split N ALPHABET rebuilt`:
+
+| run | member states (one trace) | off either instance | refused non-members | off at the refused state | off only at the node's start | off at neither |
+|---|---|---|---|---|---|---|
+| length ≤ 6, 12 alphabets | 1 040 913 | 0 | 373 034 | 334 367 | 33 975 | 4 692, all constructor 41 |
+| length ≤ 7, 12 alphabets of 4 | 363 792 | 0 | 113 482 | 87 499 | 23 571 | 2 412, all constructor 41 |
+
+The second instance is what refuses for constructors 36 (27 192 of 43 949 at length 6), 26 (2 913 of 6 917), 19 (1 616 of 21 357), 30 (868 of 25 034), 41, 0 (325 of 13 868), 22 (222 of 610), 32 (13 of 37) and 34 (10 of 16 591); for the other sixteen constructors met the cursor part fails at the refused state itself.  Constructor 41 (`undefinedAlias`) is a fault of well-formedness and is outside `Owed` by design.
+
+`--owed-rewind N ALPHABET`, the same alphabets, 582 084 states with a pending node at length 6 and 216 263 at length 7, every one rebuilt:
+
+| field of the state at the node's start | rebuilt from the current state | differences (6 / 7) |
+|---|---|---|
+| token array (names and positions) | a prefix of the current one | 0 / 0 |
+| `indents` | the replay of that prefix | 0 / 0 |
+| `flowStack` | the current one | 0 / 0 |
+| cursor offset, line and column (behind an indicator, a marker or a flow close) | off the prefix's last token | 0 / 0 |
+| `simpleKey.possible`, `simpleKey.pos` | not rebuilt | 554 657 and 238 032 / 210 538 and 97 829 |
+| `owedCursor` on the rebuilt state against the actual one | | 0 / 0 |
+
+The cursor part does not read the saved key's flag, so the last row holds with the fifth row's differences standing.
+
+**What the positional facts cover** (item 860's `stepFacts`, and item 855's `CursorFacts`).  The rebuild reads four things.  (1) The token array at the node's start is a prefix of the current one with its positions: F1 (`TokensKept`) with F2 (`SlotBecomes`), proved, up to a placeholder the later step wrote; that the cut lands on a state of the scan is the `ScanPrefix` the facts are stated over.  (2) `indents` is the replay of the token array: `IndentKinds` and `IndentCols` of `CursorFacts`, stated and tested in item 855 and unproved.  (3) The cursor behind an indicator: `BehindIndicator` and `CursorTrue` of `CursorFacts`, unproved.  (4) `flowStack` against the flow brackets of the token array: stated nowhere; the twin compares the two states' stacks and does not replay one.  So F1 to F9 cover (1) only; (2) to (4) are new obligations of the proof, and (2) and (4) are the replays `shape.30` asks for as well (item 862).
+
+**What this does not show.**  (1) No `Owed : Prop` exists; the twin runs the hand-written mirror of the trace grammar (`Tests.TraceEnum`), which has no soundness or completeness lemma.  (2) Members with several traces are skipped.  (3) The tables were adjusted against earlier alphabets over five passes; the alphabets above are not all fresh, and a fresh one may find a case.  (4) Lengths above 7, and above 6 for alphabets of more than 4 characters, are not run.  (5) That the two instances are preserved by a step is not tested: the test asks them of every state of a walk, not of a step from a state that has them.  (6) The earlier forms of the table (`--owed`, `--owed-safe`, `--owed-cases`) are kept in the instrument and were not re-run on this scanner.
+
+**Predictions, scored.**
+
+| P | said | result |
+|---|---|---|
+| P1 | one table at the cursor separates members from refusals | REFUTED: members held, but the table still read a continuation at the refused state of constructors 36, 26, 19, 30 and others; the fault was 1 to 4 steps earlier |
+| P2 | reading at the pending node's start repairs it | HELD for the node's constructors; not for a consumed separator (`[,]`, a tab behind `-`), which the flow table and the second instance take |
+| P3 | the consumed-input facts are needed | REFUTED: with every such guard deleted the two instances give the table above; the guards compensated for reading one state |
+| P4 | the node's start state is a function of the current state | HELD for what the cursor part reads; REFUTED for the saved simple key |
+
+**Gates.**  No pin moved (`lake run census-dashboard -- --diff`: 0 directed, 0 population).  `lake build` exit 0, 2758 jobs, 111 warnings.  The eleven §3 `lake run` gates, `run-all-tests` and `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `adversarialinstantiation` 65761 / 65761.  `lake exe scansweep` (the named inputs): 40 constructors, each input refused with its constructor; two rows of `named` are replaced, both stale by a scanner repair: constructor 19's `!<a>:` (accepted since item 853) by `!<a>:b`, constructor 42's `?⏎ :` (accepted since item 826) by `? a⏎ b: c`.  Axioms: no declaration added to the library or the guards; the instrument is an executable.  `declaredGaps`: the row for 847 dropped.  The scanner and the grammar are untouched.
+
+**NEXT —** on the scanner lane, with the owner's word first: write `Owed` as a `Prop` over `ScanPrefix` in the test tree (the cursor part as an existential over `TLYamlStream`'s pieces at the park, the second instance at the rebuilt state), with its instances in `Tests/AdversarialInstantiation.lean` off the alphabets above, and test its preservation by one step before any proof.  Before that statement can be proved: `IndentKinds`, `IndentCols`, `CursorTrue` and `BehindIndicator` of item 855's `CursorFacts`, and a `flowStack` replay to be stated; they are shared with `shape.30` and are to be built once.
+
+
 ### Item 848 (2026-12-21)
 
 **`SideAhead` SPLIT by the property's landing, its part on an implicit value's line PAID for every input (`PropValueStep`, `preprocess_line_ge`, `sideAheadValue`): behind a property that saved its key on an implicit value's line, the scalar's `:` is refused (`a: &x b: c`); `TraceSidesCensus.expectedSides` 15 of 22 paid, `open` 7.**
@@ -65541,6 +65601,83 @@ Merged with item 857 (the tab under the indentation): `P287`'s corpus reads `[("
 
 **NEXT —** prove `StepFacts` and `CursorFacts` in a library module under `L4YAML/Proofs/Scanner/` (item number from the coordination; budget 900 to 1 300 lines for the nine, stop at about 1 500 or at a refuted statement; G1 to G5 are not in that estimate and are to be priced first), re-running `P855.g10` with its refusal clause dropped once item 853 lands; then `DocStartFact` from `MarkerInv`, `EndFact` and `FilterFact` and `shape.32` on top (`shape` 44/49); then `shape.30`, whose two sites in `parseBlockMappingEntryValue` and one in `parseStreamLoop` are to be priced before anything is stated for them.
 
+### Item 856 (2026-12-22)
+
+**`shape.36` (`invalidBareDocument`), part B ("a scanned array is what the parser's sites expect"): PRICED, and the item is a pricing item — nothing is stated as a `Prop`, nothing proved, part A not started.  B is not a fact of adjacent tokens and not the `indents`/`flowStack` replay alone: it is the follow set of each of the parser's sixteen stop sites, which only a joint walk of the parser against a frame-and-phase description of the scanned array gives; from reading, 3,000 to 5,000 lines for the scanner side.  The same fact would pay `shape.36`, the stream-loop site of `shape.30` and `shape.27`, and none of `shape.28`, `shape.41` or the three positional sites of `shape.30`.  B is FALSE on today's scans at `shape.27`: `[?⏎a: b]` scans, is a member by the trace mirror and is refused by the parser with `expectedToken`.  Tests, one instrument and this entry only.**
+
+**The mandate.**  Item 854's NEXT: "item 856: pay `shape.36` on the repaired scanner".  Departed from, on the owner's decision: reading the proof out before any edit put it at 2,200 to 4,100 lines against the 800 to 1,500 item 846 priced, in three parts — A (no alias directly behind a property in a scanned array), P (where a refused `parseNode` stops), B (the rest) — with B the bulk and unpriced.  The mandate became: price B by instrument and instances; give its candidates per parser context, each against adversarial inputs; check which of the open `shape` leaves 27, 28, 30 and 41 the same fact pays; say whether B is item 862's `indents`/`flowStack` replay, and whether it overlaps item 847's `Owed` or items 855/859/860's `StepFacts`; re-read A's and P's sizes.  Every count below is a search; a search is a measurement, not a proof.
+
+**The instrument.**  `Tests/Guards/Proofs/ParseStops.lean` (no `Prop`, no lemma): a mirror of `parseStream` on token values — no positions, no anchor table, no tag-handle table, no fuel — that logs, at every return of a node and every stop of a loop, the site and the index of the token in front.  Sixteen sites: `doc`; `bseq.entry`, `loop.bseq`; `iseq.entry`, `loop.iseq` (a sequence at its mapping key's column); `bmap.key`, `bmap.value`, `loop.bmap`; `fseq.entry`, `pair.key`, `pair.value`, `loop.fseq`; `fmap.key`, `fmap.xkey`, `fmap.value`, `loop.fmap`.  Beside it, Boolean readings of a token array: K (no node start directly behind a completed node), A (no alias directly behind an anchor or tag), A' (no property behind two), E (a block start is followed by its entry indicator), N (block starts/ends and flow brackets replayed as a stack, every structural token agreeing with the innermost frame), Q (no two adjacent `.key`), and B itself (`follow`, `offB`: the mirror runs through and every stop is in its site's follow set).  `traceenum --stops N WORD…` reads them on a word sweep with the trace mirror's membership for each parser refusal; `traceenum --stop-arrays N` on every array of at most `N` tokens of 18 kinds between `.streamStart` and `.streamEnd`.  `P856` in `Tests/AdversarialInstantiation.lean` holds the instances (eight rows).
+
+**Predictions.**  Three sets, each written before the runs it predicts (kept outside the tree until this entry; the first set before any run of the instrument).
+- *First set.*  **P1** the mirror answers as the parser wherever the parser accepts or refuses with 27, 36, or 30 at the stream loop.  **P2** on all arrays of ≤ 5 tokens a refusal with 36 at index `j` has one of four witnesses: W1 a node start behind a completed node, W2 an alias behind a property, W3 a property behind two, W4 a `.blockEntry`.  **P3** zero scans off K, A, A'.  **P4** some array satisfies K, A, A' and is refused with 36 at a `-`: the flat facts do not pay 36 alone.  **P5** on scans each site stops only in front of: `doc` end, marker, directive; `bseq.entry` `-`, `.blockEnd`; `iseq.entry` `-`, `.key`, `.blockEnd`; `bmap.key` `.value`; `bmap.value` `.key`, `.blockEnd`; flow entries `,` and the close; flow keys `.value`, `,`, the close; each loop its close.  **P6** arrays satisfying K, A, A' and bracket balance are still refused with 27.  **P7** and with 30 at the stream loop.  **P8** no scan reaches 28 or 41; neither is a stop fact.  **P9** sizes: K 900 to 1,600, A 300 to 450, A' 0 to 150, P 400 to 700, the fact for W4 = item 855's (b).
+- *Second set* (after the first array run: P2 refuted by a fifth witness, W5 = a node start directly behind a block start; E and N added).  **P10** zero scans off E and N.  **P11** on arrays satisfying K, A, A', E, N: no 30 at the stream loop; 36 only at a `-` behind a completed node under a block mapping; 27 still raised.
+- *Third set* (after five word sweeps: 4 scans refused with 27, each with `.key .key` inside brackets; Q added).  **P12** a sixth sweep with `?⏎` refuses at least 20 scans with 27, each off Q and a member by the mirror; no accepted scan is off Q.  **P13** the five sweeps re-read with the instrument in the tree: zero scans off K, A, A', E, N.  **P14** no array of ≤ 5 tokens raises 28; 41 only where an alias has no earlier anchor.  **P15** under all six the arrays still refused are 27 at a `.key`/`.value` out of phase inside brackets and 36 at a `-` under a block mapping.
+- *Not predicted:* B's follow sets.  They were read off the scans (P5 was refuted in four of them) and then run; a held B is therefore a description of what was seen, not a scored prediction.
+
+**(a) The candidates, per parser context, against the instances.**  Scans: 102 named inputs aimed at the sites (69 scanned, `P856.g1`), the nine `?⏎` inputs and eight neighbours (`g2`), the probes, the corpus and the grid (24 + 121 + 625 + 6,038 scanned, `g5`), every concatenation of ≤ 4 words of three alphabets (2,375 + 11,387 + 7,013 scanned, `g6`), and six sweeps of ≤ 6 words of 12 (3,257,437 inputs each; 643,627 / 219,936 / 2,256,005 / 395,241 / 554,858 / 320,635 scanned).  Arrays: 37 hand-built (`g3`, `g4`), item 862's 15 (`g8`), and all 2,000,719 of ≤ 5 tokens.
+
+| Context (sites) | Token in front of the stop, on every accepted scan read | Flat candidates that bear on it | Left open by K, A, A', E, N, Q (hand-built array) |
+|---|---|---|---|
+| document (`doc`) | `.streamEnd`, `---`, `...` | K, A, A' (W1 to W3), E (W5), N | `BMS KEY s VAL s - s BE`: 36 at a `-` behind a completed value under a block mapping |
+| block sequence (`bseq.entry`, `loop.bseq`) | `-`, `.blockEnd`; loop: `.blockEnd` | N | none found |
+| sequence at a key's column (`iseq.entry`, `loop.iseq`) | `-`, `.key`, `.value`, `.blockEnd`; loop: `.key`, `.value`, `.blockEnd` | N | none found |
+| block mapping (`bmap.key`, `bmap.value`, `loop.bmap`) | `.value`, `.key`, `.blockEnd`; loop: `.blockEnd` | N | the row of `doc` (the mapping's loop stops at the `-`) |
+| flow sequence, single pair (`fseq.entry`, `pair.key`, `pair.value`, `loop.fseq`) | `,`, `]`; `pair.key` also `.value`; loop: `]` | N (the close's kind), Q | `[ s VAL s VAL s ]`, `[ s KEY s ]`, `[ KEY s VAL s VAL s ]`: 27 |
+| flow mapping (`fmap.key`, `fmap.xkey`, `fmap.value`, `loop.fmap`) | `,`, `}`; `fmap.xkey` also `.value`; loop: `}` | N, Q | `{ s VAL s VAL s }`: 27 |
+
+- *The flat facts hold on scans and do not suffice.*  Zero scans off K, A, A', E, N in every run above.  On the arrays of ≤ 5 tokens satisfying the five: no refusal with 30, 2 with 36 (a `-` behind a scalar under a block mapping), 408 with 27 inside brackets; adding Q leaves the 2 and 378 (the parser's refusals; the mirror, which has no anchor table, reads 4, 456 and 424, the difference being arrays the parser refuses with 41 or 31 first).  What is missing is the phase inside one frame's entry (key or value half, entry begun or over), which no adjacency reads.
+- *Q is not a fact of scans.*  A block `?⏎a: b` gives `.key .key` and is accepted (11,961 accepted scans off Q in the sixth sweep); inside brackets the same pair is refused.
+- *B.*  On the arrays of ≤ 5 tokens: of the 7,982 where B holds the parser accepts 5,944 and refuses 313 with 31 and 1,725 with 41, none with 27, 30 or 36; B fails on 35,520 accepted arrays (stops at `.streamEnd` inside an open block, at a second `.key`), so it is sufficient there and not necessary.  On scans: B holds on every accepted scan of every run, and fails exactly on the scans the parser refuses with 27.
+- *B is false on scans at 27.*  `[? ⏎a: ]`, `[?⏎a: b]`, `[?⏎"a": b]`, `[?⏎[x]: b]`, `[? #c⏎ a: b]`, `[x, ?⏎a: b]`, `{? ⏎a: }`, `{?⏎a: b}`, `{?⏎a: b, c}` (`g2`): each scans to `… KEY KEY s VAL …` (the flow `?`, then the saved implicit key), has one trace and it is well formed by the trace mirror, fails the token check, and is refused with `expectedToken` at `pair.key` or `fmap.xkey` stopping in front of the second `.key`.  4 such scans in the fourth sweep, 80 in the sixth; `[?⏎a]`, `[? a⏎: b]`, `[? a: b]` and block `?⏎a: b` are accepted.  Same verdicts on the scanner before item 854.  So `ShapeAt 27` looks false as stated; this is a reading against the mirror, not the Lean grammar, and `IffGapCensus` is not touched.
+
+**(b) Which open `shape` leaves the same fact pays** (checked on the instances, not inferred).
+
+| Leaf | Paid by B? | The check |
+|---|---|---|
+| 36 `invalidBareDocument` | yes: it is B at `doc` | arrays ≤ 5: 290,992 refused with 36, B fails on each; scans: none refused with 36 in any run |
+| 30 `trailingContent`, S3 (stream loop) | yes: B at `doc` | arrays ≤ 5: 1,188,943 refused with 30, B fails on each; item 862's three S3 arrays fail B (`g8`) |
+| 30, S0 to S2 (lines and columns) | no | item 862's six arrays refused at S0, S1, S2 satisfy B and all six flat facts (`g8`): B reads no position |
+| 27 `expectedToken` | yes where true: B at the four flow loops and the flow keys | arrays ≤ 5: 291,276 refused with 27, B fails on each; but B is false on the `?⏎` scans above, so the leaf needs a repair (scanner or parser) before any proof |
+| 28 `nestingDepthExceeded` | no | no array of ≤ 5 tokens raises it; scans nested 400 deep in eight families (brackets, `- `, `a:⏎`, `-⏎`, `[a: `, `{a: `, `? `, an alias list; up to 2,002 tokens) are accepted; forty nested brackets satisfy B (`g7`).  It is a fuel bound (`4 * size + 4` against the walk's calls per token), a different statement |
+| 41 `undefinedAlias` | no | `[*]` between the stream tokens satisfies B and is refused with 41 (`g7`; 1,725 such arrays ≤ 5); on scans the legacy scanner refuses an alias with no earlier anchor itself (`*a`, `- *a⏎- &a b`, `&a b⏎---⏎*a`, `[*a, &a b]`: scanner 41), so the leaf is a fact of the anchor table, not of stops |
+
+*Is B item 862's `indents`/`flowStack` replay?*  No; the replay is one part of it.  N is that replay read on the token array (the kinds half: which frame each structural token closes or stands under) and N removes every 30 at the stream loop from the small arrays — so S3 is paid by the replay, as item 862 said.  S1 needs the replay's columns, which N does not read.  36 and 27 need, beyond the replay, the phase of the innermost frame's entry; the arrays in the table's last column satisfy N and are refused.
+
+**(c) Overlap with `Owed` and with `StepFacts`.**
+- *`Owed` (item 847; not on the base, a tested Boolean twin, no `Prop`; as its author describes it).*  A relation between a scanner state and the surface grammar ("the production owed at the park derives the rest of the input"), indexed by the scanner state; it does not state K, N or the follow sets on the filtered array.  Its table implies their content at the park level (after a scalar, alias or flow close: node over, or `:` and a value at the saved key's column; after a flow opener or `,`: a close or a whole entry; at stream level after a node: comments, then a document).  So B's follow sets would be consequences of `Owed` plus the replay, not twins of it; the shared unproved piece is the `indents`/`flowStack` replay, which `Owed` needs to rebuild the state where a pending node started.  `Owed` is a forward fact about refusals of the scanner (`scans`); B is about the parser's walk of the output (`shape`); neither subsumes the other.
+- *`StepFacts` (items 855, 859, 860; proved, in the guard tree: `stepFacts`, the nine at every step of every scan prefix).*  F1 and F2 (the token prefix is kept, a placeholder becomes a block start or a key) are what any invariant of the array along the scan starts from, B's included.  F3 to F9 are positional (`docStartLine`, lines of emitted tokens, property lines) and B reads no position.  Item 855's (b), the `indents` replay, is stated there and is not among the nine: unproved; it is N's block half.  The `flowStack` replay and the entry phase are stated nowhere.
+
+**(d) Sizes, re-read** (from reading, no flip, no proof attempted).
+
+| Part | Statement | Read against | Lines (estimate) | Was |
+|---|---|---|---|---|
+| A | no alias directly behind an anchor or tag in a scanned array | `PropsAdjacent.lean` (1,784 lines for "no two adjacent anchors"): its list reading, `Res`, `Marks` and the pending-key masking are reusable as they stand; new are the alias twins of `pend_prop`, `pend_node`, `pend_flow`, `pend_block` and of the loop (about 320 lines there), on `validateAliasClose_block` and `colon_resolves` | 350 to 600 | 300 to 450 |
+| P | where the parser stops | for 36 alone the raise is in `parseStreamLoop` only, so the parser side is small (100 to 200) and says nothing: the stop of the root node is the stop of whatever it nests.  The walk that is needed is B's parser half: the eighteen node functions with a stop site in the conclusion, like `nodeSh_all` (`StreamShape*.lean`, 2,388 lines for the accepted side) | 600 to 900, shared with 27 and S3 | 400 to 700 |
+| B, scanner side | the array of a scan replays as frames with an entry phase, pending keys resolved at a distance | `PropsAdjacent.lean` again (one token of lookbehind cost 1,784); here a stack with a phase per frame, block starts and keys written into earlier slots, both `indents` and `flowStack` | 3,000 to 5,000, the least certain | 1,500 to 3,000 |
+
+`shape.36` alone therefore costs A + P + B, 3,950 to 6,500 lines, and cannot be cut below B: the root node's stop depends on every nested stop.  The same B and P then give `shape.27` (after its repair) and S3 of `shape.30` for a consumer each.
+
+**Predictions, scored.**
+
+| | Prediction | Result |
+|---|---|---|
+| P1 | the mirror is the parser on 27, 30 (stream loop), 36 and accepted | HELD on every array ≤ 5 and every scan; off only where the parser reads state the mirror omits (31, 39, 41) |
+| P2 | four witnesses for 36 | REFUTED: W5, a node start behind a block start; with it, zero arrays without a witness |
+| P3, P10, P13 | zero scans off K, A, A', E, N | HELD on every run |
+| P4, P6, P7 | the flat facts do not pay 36, 27, 30 alone | HELD |
+| P5 | the follow sets | REFUTED in four: `bmap.key` also stops at `.blockEnd` and `.key`, `bmap.value` at `.value`, `iseq.entry` and its loop at `.value`, flow keys at the close |
+| P8, P14 | 28 and 41 are not stop facts; no scan reaches them | HELD |
+| P9 | sizes | REFUTED for B (see (d)); the fact for W4 is not item 855's (b) alone, it needs the phase |
+| P11, P15 | what the frames leave | HELD: 30 gone, 36 at a `-` under a block mapping (2 arrays), 27 inside brackets |
+| P12 | the sixth sweep: ≥ 20 scans refused with 27, each off Q and a member | HELD (80), except its last clause, REFUTED: accepted scans are off Q (block `?⏎a: b`) |
+
+**Departures.**  The predictions were written before their runs but outside the tree; this entry is their first commit.  B's follow sets were read off the scans, not predicted.  The class rows of `--stop-arrays` first counted the mirror's verdict; they now carry the parser's beside it, and the counts above are the parser's.  The mirror is a second copy of the parser's control flow kept by hand; `g3` to `g6` pin it to `parseStream` on what was run, nothing proves it.  "Member" is `traceenum`'s trace mirror, not the Lean grammar.  The sweeps and the array run were taken on the base at item 862; the six sweeps were repeated on the base at items 860 and 865 and print the same lines; the array run was repeated on the base at items 861, 863 and 866 with the parser's verdict in its class rows, its other lines unchanged; the sweeps were not repeated after item 866, and items 861, 863 and 866 change no scanner, parser or grammar file.  The `declaredGaps` row for 856 is dropped.
+
+**Gates.**  No library file changes: one guard module (`Tests/Guards/Proofs/ParseStops.lean`, the mirror and the Boolean facts, imported by `Tests/Guards.lean`), the `P856` rows `g1` to `g8` in `Tests/AdversarialInstantiation.lean`, and two modes of `traceenum` (`--stops`, `--stop-arrays`).  No pin moved: `lake run census-dashboard -- --diff` against the base at items 861, 863 and 866 reads 0 directed and 0 population; `IffGapCensus.expectedLeaves` and `TraceSidesCensus.expectedSides` are the base's; the dead census does not count the test tree.  On the base at items 861, 863 and 866: `lake build` exit 0, 2763 jobs, 111 warnings (taken before the edit to `--stop-arrays`' class rows, after which `traceenum` alone was rebuilt); the eleven `lake run` gates of §3 from `check-theorem-keyword` to `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` and `run-all-tests` exit 0; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `lake exe adversarialinstantiation` 65769 / 65769, the eight `P856` rows among them.  Axioms: nothing is stated, so nothing to print; `g1` to `g8` are run-time rows, not `native_decide`.
+
+**NEXT —** the owner decides; nothing here is started.  The readings give three separable pieces, each its own item: (1) the `?⏎` finding — decide whether `[?⏎a: b]` is repaired in the scanner (no second `.key` behind a flow `?`) or in the parser (a `.key` behind `.key` in flow), and until then whether `shape.27` is recorded as refuted; (2) the frame-and-phase reading of a token array as a Boolean candidate, tested like N before anything is stated (it is the scanner side of B and what items 847 and 862 also wait on: price item 855's (b) and a `flowStack` replay inside it); (3) part A, 350 to 600 lines, pays nothing alone.  `shape.36` moves `IffGapCensus.expectedLeaves` only with all of A, P and B.
+
 ### Item 857 (2026-12-22)
 
 **The tab under the indentation PAID in the fold off the park's line start (`underRun_col`, `OpenUnderRun.col`, `PropUnderRun.col`): `- ⇥a`, `⇥[]`, `a:⇥&x` clear, no stop of the walk left behind a tab in any string read; a producer, no side paid.  `TraceSidesCensus.expectedSides` stands at 17 of 24, `open` 7.**
@@ -65692,6 +65829,53 @@ Merged with item 857 (the tab under the indentation): `P287`'s corpus reads `[("
 
 **NEXT —** `shape.32` (`contentOnDocumentStartLine`) on `docStartFact`: the parser half item 842 priced at 60 to 150 lines, lifted by `shapeAt_of_bare` (`shape` 44/49); P-instances first.  Then `shape.30` (`trailingContent`), whose sites in `parseBlockMappingEntryValue` and `parseStreamLoop` need facts not stated here and are to be priced before anything is stated for them.  The three modules stay in the guard tree until a library proof calls them; moving them is the paying item's.  `CursorFacts` and the indent replay stay unproved until item 847 asks for them as stated.
 
+### Item 861 (2026-12-22)
+
+**`shape.32` (`contentOnDocumentStartLine`) is PAID: the parser raises it only at a `---` with a block start behind it on its line (`ContentOnDocStartLineUnraised.raised`), and no scan has one (`docStartFact`, item 860).  `IffGapCensus.expectedLeaves`: paid 51 → 52, open 46 → 45, `shape` 43/49 → 44/49.  One guard module of 387 lines, past the 300 stop line: 204 of them are a third copy of the node walk.  No library, scanner or grammar edit.**
+
+**The mandate.**  Item 860's NEXT, its first clause: "`shape.32` (`contentOnDocumentStartLine`) on `docStartFact`: the parser half item 842 priced at 60 to 150 lines, lifted by `shapeAt_of_bare` (`shape` 44/49); P-instances first."  Three stops were set with it: a scanned input that reaches 32; a need for `ExactSurfaceLanguage` that `shapeAt_of_refusal` does not give; a parser half past about 300 lines.
+
+**The statement to be instantiated (the parser half, on any token array).**  `parseStream ts = .error e → e.ctorIdx = 32 → ∃ d, tok ts d = some .documentStart ∧ ¬ DocStartLineOk ts d`.  With `docStartFact` (item 860) a scan has no such `d`, so `ShapeAtBare 32` holds with no raise, and `shapeAt_of_bare` gives `ShapeAt 32`.
+
+**Order.**  This entry's mandate and predictions were committed first, then the `P861` instances, then `lake exe adversarialinstantiation` was run on them, then the lemma was written; the history shows the first three, the run is between the second and third commits.
+
+**Predictions (committed before the `P861` instances and before their run).**
+- **P1** on every token list of length ≤ 3 over item 825's 20 tokens with lines in {0, 1}, bare and behind `.streamStart`, and on item 842's 15 hand-built arrays: where `parseStream` returns 32, some `d` has `tok ts d = some .documentStart`, a block start at `d + 1` and `lineAt ts (d + 1) = lineAt ts d`.  Zero off.
+- **P2** the same conclusion for `prepareDocumentState`, `parseDocument` and `parseStreamLoop` at fuel 0, 1, 2 from every cursor of every such list of length ≤ 2, the cursor past the end included.  Zero off.
+- **P3** on scans (item 842's named inputs, item 855's inputs and its four `!<a>:` inputs, the probes, the corpus, every concatenation of ≤ 4 words of item 842's alphabet): no scan has such a `d`, and the parser returns 32 on none.
+- **P4** the parser half is 250 to 300 lines, of which about 200 are a third copy of item 825's walk of the mutual block (here for "any constructor but 32"; items 833 and 841 each carry one), and 60 to 100 are new: one lemma on `prepareDocumentState`, one on `parseDocument`, the stream loop.
+- **P5** `ExactSurfaceLanguage`, `TraceWellFormed` and the trace are not read: the leaf is `ShapeAtBare 32` through `shapeAt_of_bare`.  The loop needs the tokens kept across an accepted document, which `parseDocument_cf` gives from `DirectivesClosed` and `TagUsesShaped`, both of every scan.
+- **P6** `IffGapCensus.expectedLeaves` moves to `leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1`; no closure census moves (no library module).
+- **P7** `shapeAt_32` has the standard three axioms and the per-call-site `native_decide` axioms inherited from `docStartFact`; no `sorryAx`.
+
+**What is proved** (`Tests/Guards/Proofs/ContentOnDocStartLineUnraised.lean`, 387 lines).
+- *The node walk* (`Node.all_ok`, 204 lines): the eighteen functions of the `mutual` block, `ParseState.expect`, `parseNodeProperties` and `validateNodeProps` never return constructor 32.  It is item 841's walk with the constructor swapped; items 833 and 841 carry the other two copies.
+- *The site* (`prepare_raised`, with `peekPos_of`): `prepareDocumentState ps = .error e → e.ctorIdx = 32 → ∃ d, tok ps.tokens d = some .documentStart ∧ ¬ DocStartLineOk ps.tokens d`; the `d` is the cursor behind the directive run, whose tokens `parseDirectives_tokens` keeps.
+- *The document and the loop* (`document_raised`, `loop_raised`): `parseDocument` returns 32 only out of `prepareDocumentState`; across an accepted document the array is kept by `parseDocument_cf`, which needs `DirectivesClosed` and `TagUsesShaped`.
+- *The stream* (`raised`): `TagUsesShaped ts → DirectivesClosed ts → parseStream ts = .error e → e.ctorIdx = 32 → ∃ d, tok ts d = some .documentStart ∧ ¬ DocStartLineOk ts d`.
+- *The leaf* (`IffGapCensus.shapeAt_32`): `shapeAt_of_bare` on `raised`, the two shapes of a scan (`scanFiltered_TagUsesShaped`, `scanFiltered_DirectivesClosed`) and `PositionalStepProofs.docStartFact`.  `ExactSurfaceLanguage`, `TraceWellFormed` and the trace premise are not read.
+
+**The reading** (searches, each taken once; a search is a measurement, not a proof).  `P861` G1: item 842's 15 arrays return 32 exactly where listed and there the conclusion holds; 4 edge arrays (empty, `.streamStart` alone, a last `---`) return no 32.  G2: every token list of length ≤ 3 over 20 tokens, lines in {0, 1}, bare and behind `.streamStart`: zero off.  G3: `prepareDocumentState`, `parseDocument`, and `parseStreamLoop` at fuel 0, 1, 2 in its three stream states, from every cursor up to two past the end: zero off.  G4, G5: no scan of the named inputs, item 855's, the probes, the corpus or any concatenation of ≤ 4 of item 842's words has such a `---`, and the parser returns 32 on none.  The instances are on arbitrary arrays; the lemma carries the two shape hypotheses, which the instances did not need.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | zero off | zero (G1, G2) | HELD |
+| P2 | zero off | zero (G3) | HELD |
+| P3 | no such `---`, no 32 | none (G4, G5) | HELD |
+| P4 | 250 to 300 lines, about 200 the walk, 60 to 100 new | 387: 204 the walk, about 160 new, the rest header and opens | REFUTED on the new part: the site alone is 43 lines (the two reads of the cursor through `peek?` and `peekPos?`), the loop 47 |
+| P5 | not read; `parseDocument_cf` from the two shapes | so | HELD |
+| P6 | `paid=52 open=45 … shape=44/49`, no closure census moves | so; `dead-census -- --check` and `census-dashboard -- --check` agree without a re-pin | HELD |
+| P7 | standard three and `docStartFact`'s `native_decide` axioms | so (below) | HELD |
+
+**Departures.**  The module passed the 300-line stop line; the work stopped there and the 387 lines were accepted as they are.  The walk is copied a third time and not made parametric in the constructor: that is a later item.  The modules of items 859 and 860 stay in the guard tree, though this item's leaf calls them: `IffGapCensus` is a guard, not a library proof.
+
+**Gates.**  One pin moved: `IffGapCensus.expectedLeaves`, `leaves=97 paid=51 open=46 refuted=0 scans=8/47 shape=43/49 trace=0/1` → `leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1`, because `shape.32` has a payer (`leafPayers` gains its row).  On this tree (item 860's): full `lake build` exit 0, 2758 jobs, 111 warnings; `lake exe adversarialinstantiation` 65752/65752 (5 `P861` rows); `suiterunner` 869 passed / 0 failed / 151 skipped; `eventscore` 347/358; `run-all-tests` green; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` green.  Axiom census (`collectAxioms` on each): the 59 declarations of the module have a subset of `propext`, `Classical.choice`, `Quot.sound`; `shapeAt_32` adds the 20 per-call-site `native_decide` axioms of the library it inherits through `docStartFact`; no `sorryAx`, no custom axiom.  *After the merge with the base holding items 853, 854, 857 to 860, 862, 864 and 865* (three scanner repairs: `!<a>:` scans, `&a⏎*a` is refused, the alias check's lookback): no module of this item needed an edit and the pin reads the same; full `lake build` exit 0, 2758 jobs, 111 warnings; `lake exe adversarialinstantiation` 65761/65761, the `P855`, `P859`, `P860` and `P861` rows among them; `run-all-tests`, `census-dashboard -- --check`, `dead-census -- --check`, `check-closure-log` and `check-gate-vocab` exit 0.
+
+**NEXT —** price, without stating or proving anything, the three sites of `shape.30` (`trailingContent`) that `PropLineFact` does not cover: the two branches of `parseBlockMappingEntryValue` (key line, value line, key column) and the no-progress branch of `parseStreamLoop`; predictions first, `traceenum --shape`.  Then, as its own item, one walk of the node functions parametric in the constructor for items 833, 841 and 861.
+
+
 
 
 ### Item 862 (2026-12-22)
@@ -65755,6 +65939,50 @@ The parser half is shared by the four sites and is not in the table: a walk of t
 
 **NEXT —** each of these is its own item, none started here: (1) make the node walk parametric over the constructor (items 833, 841, 861), so that `shape.30`'s witness-keeping walk is not a fourth copy; (2) state and test, then prove, S2's fact on `StepFacts` — the cheapest site and the only one that needs no `indents` replay; (3) S1 and S3 wait on the proof of item 855's (b), which the forward `scans` invariant (item 847) also wants; price (b) alone first.  `shape.30` moves `IffGapCensus.expectedLeaves` only when all four sites are paid.
 
+### Item 863 (2026-12-22)
+
+**The node walk is one module, parametric in the constructor (`Tests/Guards/Proofs/NodeWalk.lean`, 315 lines), and items 833, 841 and 861 call it: BUILT.  The three clients lose 697 lines; no paid leaf's statement changes; no census moves.  The mandate and the predictions below were committed before the module was written.**
+
+**The mandate.**  Item 861's departure: its walk of the 18 node functions ("no error of `parseNode` is constructor 32") is a third copy, after item 833's (31, `DuplicateAnchorUnraised`) and item 841's (11, `DuplicateTagDirectiveRefused`).  This item makes it one module over the constructor `k` and has the three modules call it.  No new mathematics: no statement of a paid leaf (`unraised`, `refused`, `raised`) changes, and no pin moves.  Item 862 was another branch's when this was written.
+
+**What the copies are** (read before writing).  Item 841's and item 861's `Node` namespaces are the same 204 lines up to the constructor's name and the tactics' prefix: a class `Ok r` (every error of `r` is another constructor), no token array.  Item 833's is a different walk, about 250 lines: `Ok Q r` with a postcondition, carrying `ps.tokens = ts`, because `validateNodeProps` does raise 31 and is excused by a fact about `ts`.  The shared module is item 833's walk with `k` for 31 and the `validateNodeProps` step as a hypothesis; the other two discharge that hypothesis outright.
+
+**Predictions (committed before the module was written).**
+- **P1** the shared module is 230 to 300 lines; the three clients lose 600 to 700 lines between them (1,273 now), so the four files total under 950.
+- **P2** the statements of `DuplicateAnchorUnraised.unraised`, `DuplicateTagDirectiveRefused.refused` and `ContentOnDocStartLineUnraised.raised` are unchanged, and `IffGapCensus` is not edited.
+- **P3** `lake exe adversarialinstantiation` stays 65752/65752; `expectedLeaves` stays `leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1`; the build has one more job (2759).
+- **P4** no declaration gains an axiom: the shared walk's lemmas have the standard three or fewer.
+- **P5** (risk) `k` as a variable costs the tactic its `simp [ScanError.ctorIdx]` at each `throw`; a case split over the three constructors served (11, 31, 32) restores it, and the module compiles in under five minutes.
+
+**What was built.**  `NodeWalk.Ok k Q r`: no error of `r` is constructor `k`, and every value of `r` satisfies `Q`.  `NodeWalk.all_ok : ValidateOk k ts → ∀ fuel, AllOk k ts fuel` walks the 18 node functions carrying `ps.tokens = ts`, for any `k` with an instance of the class `Walked k` (11, 31, 32).  `validateNodeProps` is the one place the three walks differ, so it is a hypothesis, `ValidateOk k ts`: item 833 supplies it from `PropsShaped` (its `validate_ok`, unchanged in proof), and `validate_free : k ≠ 31 → ValidateOk k ts` supplies it for the other two.  Items 841 and 861 now go through the walk that carries the token array, which they did not need; they instantiate it at `ps.tokens` by `rfl`.  At a `throw` the tactic splits `k` over the three instances and closes each by `simp [ScanError.ctorIdx]`; a fourth constructor is one more instance and one more entry of `walked`.
+
+**The reading (line counts by `wc -l`).**
+
+| File | before | after |
+|---|---|---|
+| `NodeWalk.lean` | none | 315 |
+| `DuplicateAnchorUnraised.lean` (item 833) | 420 | 166 |
+| `DuplicateTagDirectiveRefused.lean` (item 841) | 466 | 260 |
+| `ContentOnDocStartLineUnraised.lean` (item 861) | 387 | 175 |
+| total | 1,273 | 916 |
+
+**Predictions, scored.**
+
+| | Prediction | Reading | |
+|---|---|---|---|
+| P1 | module 230 to 300 lines; clients lose 600 to 700; total under 950 | 315; 697; 916 | module size REFUTED by 15 lines (the `Walked` class and the `omit` lines were not counted); the other two HELD |
+| P2 | the three statements unchanged, `IffGapCensus` not edited | `#check` of the three reads as before; the diff touches neither their statements nor `IffGapCensus` | HELD |
+| P3 | 65752/65752; `expectedLeaves` unchanged; 2759 jobs | 65752/65752; unchanged; 2760 jobs | job count REFUTED by one (cause not looked for); the other two HELD |
+| P4 | no declaration gains an axiom | `unraised`, `refused`, `raised`, `NodeWalk.all_ok`, `NodeWalk.validate_free`: `propext`, `Classical.choice`, `Quot.sound` | HELD on those five; the walk's other lemmas are below `all_ok` and were not printed one by one |
+| P5 | the case split over 11, 31, 32 restores the `throw` sites; under five minutes | it does, with the membership as a class instance (as a hypothesis in the context the tactic did not find it under the binders); `lake env lean` of the module takes 18 seconds | HELD |
+
+**Gates.**  No pin moved.  On the commit that holds the module and the three clients: `lake build` exit 0, 2760 jobs, 111 warnings; `lake run run-all-tests` exit 0, `adversarialinstantiation` 65752/65752; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check` exit 0; `check-hygiene` on a regenerated `stats.json`: 0 sorries, 0 unvalidated axioms.  `expectedLeaves` stays `leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1`.  These ran before this entry was completed; `check-closure-log` and `check-gate-vocab` were rerun after it.
+
+**Departure.**  No adversarial instance was added: the item states nothing new, and the three leaves' statements are the ones their items instantiated.
+
+**NEXT —** `shape.30`'s parser half (item 862 priced it at 450 to 650 lines) needs a walk that returns a witness of the site, not only the absence of a constructor; `NodeWalk.Ok`'s `err` field would have to carry a predicate on the error and the state in place of `ctorIdx ≠ k`.  Whether that is a second parameter of this module or a second walk is to be priced with that item, not here.
+
+
 ### Item 864 (2026-12-22)
 
 **`SideOpenRest` SPLIT by the park's last token, its part behind a token that is no property's PAID for every input (`armed_of_prefix`, `lastReal_of_prefix`, `underRun_crossed`, `slotStand_of_underRun`, `sideOpenReal`); `TraceSidesCensus.expectedSides` 18 of 25 paid, `open` 7.  No scanner change.  Item 863 is another lane's (declared gap).**
@@ -65784,7 +66012,7 @@ The parser half is shared by the four sites and is not in the table: a walk of t
 | P3 | the token half for every park | proved behind no property; the property run needs a path invariant | REFUTED |
 | P4 | `open` 7 → 6 | 7; 18 of 25 paid | REFUTED |
 
-**Gates.**  `lake build` exit 0, 2750 jobs, on the base through items 853, 854, 855, 858 and 862; 111 lines of the log open with `warning` (a grep count, 111 before).  Pins (`census-dashboard -- --diff`: directed 0, population 10): `TraceSidesCensus.expectedSides` sides 24 → 25, paid 17 → 18 (`open` 7, the directed field, unmoved); `DeadDeclarationCensus.expectedDeadCensus` population 16198 → 16210, thm 11872 → 11883, def 2883 → 2884, unreached 7800 → 7812, A-campaign 2636 → 2648 (the eleven declarations and the payer); `DispatchPrice.expectedSteps` stepHolders 2534 → 2539, dispHolders 532 → 533; `ProducerDerivation.expectedCensus` corrHyp 817 → 819 (`armed_of_step`, `underRun_crossed`).  Beside them `DispatchPrice.expectedLadder` TYPED edge 52 → 53 and chain 23 → 24, and the preprocess holders 427 → 429 (`DispatchPrice`, `ParkGapWidth`).  `ParkBill` and `RepairChoice` unmoved (the park is not read).  `run-all-tests` exit 0 with `adversarialinstantiation` 65749 / 65749; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (15 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.  `TraceSidesCensus` checks `flowOpenReal_all` free of `sorryAx`.
+**Gates.**  `lake build` exit 0, 2750 jobs, on the base through items 853, 854, 855, 858 and 862; 111 lines of the log open with `warning` (a grep count, 111 before).  Pins (`census-dashboard -- --diff`: directed 0, population 10): `TraceSidesCensus.expectedSides` sides 24 → 25, paid 17 → 18 (`open` 7, the directed field, unmoved); `DeadDeclarationCensus.expectedDeadCensus` population 16198 → 16210, thm 11872 → 11883, def 2883 → 2884, unreached 7800 → 7812, A-campaign 2636 → 2648 (the eleven declarations and the payer); `DispatchPrice.expectedSteps` stepHolders 2534 → 2539, dispHolders 532 → 533; `ProducerDerivation.expectedCensus` corrHyp 817 → 819 (`armed_of_step`, `underRun_crossed`).  Beside them `DispatchPrice.expectedLadder` TYPED edge 52 → 53 and chain 23 → 24, and the preprocess holders 427 → 429 (`DispatchPrice`, `ParkGapWidth`).  `ParkBill` and `RepairChoice` unmoved (the park is not read).  `run-all-tests` exit 0 with `adversarialinstantiation` 65749 / 65749; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (11 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.  `TraceSidesCensus` checks `flowOpenReal_all` free of `sorryAx`.
 
 **NEXT —** the slot gate on the scan's path, one item: `danglingNodePos? sc = none → sc.indents.size ≤ 1 ∨ SlotFace sc.tokens` at depth 0 along `ScanPrefix`, paid at a property's step by `slotGateAt_spend` from the landing's source (`slotGateAt_of_offerPred`, `slotGateAt_of_bareLanding`, `slotGateAt_of_propsPark`, each read off the path's last token, not the park) and trivially behind every other step (`lastReal_of_step`); then `slotStand_of_underRun` loses `¬ PropLast` through `slotRun_of_dn` and `SideOpenRest` is paid (`open` 7 → 6).  Instantiate the invariant first on every state of the enumerated paths.
 
@@ -66015,6 +66243,6 @@ Most rows on the park do not stop (12590 of 13903): a body, a `:` behind a node,
 | P3 | the same counts in the three families | `key`, `closeKeyRest`, `aheadRest` on the park identical (550, 9, 4); accepted / refused shift by the enclosing level (`key` 498 / 52 under a `-`) | HELD for the park's counts |
 | P4 | no side asks inside a flow collection | `[? a⏎: b: c]`: no row | HELD |
 
-**Gates.**  `lake build` exit 0, 2756 jobs, on item 867's branch over the base through item 866; 111 lines of the log open with `warning` (a grep count, 111 before).  No pin moved (`census-dashboard -- --diff`: directed 0, population 0); the instrument is `#guard`s and adds no declaration to the library.  `Scripts/Docs/ClosureLog.lean` declares 868 and 869 (other branches).  `run-all-tests` exit 0 with `adversarialinstantiation` 65756 / 65756; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (15 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.
+**Gates.**  `lake build` exit 0, 2756 jobs, over the base through item 867; 111 lines of the log open with `warning` (a grep count, 111 before).  No pin moved (`census-dashboard -- --diff`: directed 0, population 0); the instrument is `#guard`s and adds no declaration to the library.  `Scripts/Docs/ClosureLog.lean` declares 868 and 869 (other branches).  `run-all-tests` exit 0 with `adversarialinstantiation` 65756 / 65756; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (0 sorries, against the existing stats file), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (11 gaps declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.
 
 **NEXT —** the park, as a producer that pays no side: the `:` that closes a `?` (`BlockExplicitValueAt`) parks with the explicit value's `TBlockIndented n .blockOut` continuation, its column and the key flag, beside `pendingMapValue`; the residues that name a park "no `-` / `?` park" exclude it; the consumers take the compact route from it as from `pendingKey`.  Instantiate first: the `:`'s step at `?⏎: a: b`, `? a⏎: - b`, `? a⏎: [b]: c`, `- ? a⏎  : b: c` and the implicit `a: b` beside them, and read what the limit above leaves out (a tab, a comment, a block scalar on the `:`'s line).  State the price in lines before proving, and stop if a shrink-only pin on the park would rise.  Then `closeKeyRest`, `aheadRest`, `key` read again, each for whether it is now paid whole.
