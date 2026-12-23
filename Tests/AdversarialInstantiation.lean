@@ -54627,6 +54627,57 @@ example : inputs.map (fun i => match scan i with
     [some 0, some 2, none, some 4, some 12, some 7, some 8, some 6, some 5, none, none, some 5, some 8] := by
   native_decide
 end P865
+/- item 868.  A flow `?`, a line break, then the key's content: the scanner saved the content as a simple
+key behind the `?`'s own `.key`, the `:` filled the second `.key`, and the parser refused with
+`expectedToken` (27).  Rows: (input, legacy verdict, indexed scan verdict). -/
+namespace P868
+open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Scanner.Indexed.ScannerStateIx L4YAML.TokenParser
+/-- "ok", "sN" (scanner refusal, constructor N) or "pN" (parser refusal) -/
+def verdict (i : String) : String := match scanFiltered i with
+  | .error e => s!"s{e.ctorIdx}"
+  | .ok pts => match parseStream pts with | .ok _ => "ok" | .error e => s!"p{e.ctorIdx}"
+def verdictIx (i : String) : String := match scanFilteredIx i with
+  | .error e => s!"s{e.ctorIdx}"
+  | .ok ts => match L4YAML.TokenParser.Indexed.parseStreamIx ts with | .ok _ => "ok" | .error e => s!"p{e.ctorIdx}"
+/-- the filtered scan has two adjacent `.key` -/
+def twoKeys (i : String) : Bool := match scanFiltered i with
+  | .error _ => false
+  | .ok pts => (List.range pts.size).any fun k => (pts[k]?.map (·.val)) == some .key && (pts[k+1]?.map (·.val)) == some .key
+/-- the key's content on a line behind the `?`'s -/
+def broken : List String := ["[?\na: b]", "{?\na: b}", "[? \na: ]", "{? \na: }", "[?\n\"a\": b]", "[?\n'a': b]", "[?\n[x]: b]",
+  "[?\n{x: y}: b]", "[? #c\n a: b]", "[x, ?\na: b]", "{x: y, ?\na: b}", "{?\na: b, c}", "[?\na\n: b]", "{?\na\n: b}",
+  "[?\n&x a: b]", "[?\n!t a: b]", "[?\n&x *x: b]", "{?\n\n a: b}", "[?\r\na: b]", "[?\n\ta: b]", "[?\na: b, ?\nc: d]",
+  "- [?\na: b]", "k: {?\na: b}", "[[?\na: b]]", "{k: [?\na: b]}", "[?\n[?\na: b]: c]", "[?\na:b]", "[?\na: [?\nb: c]]",
+  "[?\n\"a\":b]", "{?\n\"a\":b}", "[?\na:\nb]", "[?\na #c\n: b]"]
+/-- the neighbours: one line, the break behind the key, no `:`, an empty key, block context -/
+def near : List String := ["[? a: b]", "{? a: b}", "[? a\n: b]", "{? a\n: b}", "[?\na]", "{?\na}", "[?\na, b]", "[?\n: b]",
+  "{?\n: b}", "[?\n]", "{?\n}", "[?\n, a]", "?\na: b\n", "? a\n: b\n", "[? [x]: b]", "[? a: b, ? c: d]", "{? a: b, c: d}",
+  "[? \"a\":b]", "[a: b]", "{a: b}", "[a\n: b]", "{a\n: b}"]
+/-- refused by the scanner on either side of the repair -/
+def bad : List String := ["[?\n? a: b]", "[?\na: b: c]", "[?a: b]", "[?\na b: c]", "[?\na: b", "[?\n- a]", "[?\n*a: b]",
+  "{?\na: b: c}", "[? a: b: c]", "[?\na: b\nc: d]"]
+def read (l : List String) : List (String × String × Bool) := l.map fun i => (verdict i, verdictIx i, twoKeys i)
+/-- before the repair: 26 of the 32 refused by the parser with 27 on two adjacent `.key`; the two pipelines
+part at `{?⏎a⏎: b}` -/
+example : read broken = [("p27", "p27", true), ("p27", "p27", true), ("p27", "p27", true), ("p27", "p27", true),
+    ("p27", "p27", true), ("p27", "p27", true), ("p27", "p27", true), ("p27", "p27", true), ("p27", "p27", true),
+    ("p27", "p27", true), ("p27", "p27", true), ("p27", "p27", true), ("p27", "p27", true), ("p27", "ok", true),
+    ("p27", "p27", true), ("p27", "p27", true), ("s19", "s19", false), ("p27", "p27", true), ("p27", "p27", true),
+    ("p27", "p27", true), ("p27", "p27", true), ("s22", "s22", false), ("s22", "s22", false), ("p27", "p27", true),
+    ("p27", "p27", true), ("p27", "p27", true), ("ok", "ok", false), ("p27", "p27", true), ("p27", "p27", true),
+    ("p27", "p27", true), ("p27", "p27", true), ("p27", "p27", true)] := by
+  native_decide
+example : read near = [("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok",
+    "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok",
+    false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", true), ("ok", "ok", false), ("ok", "ok", false),
+    ("ok", "ok", false), ("ok", "ok", false), ("s34", "s34", false), ("ok", "ok", false), ("ok", "ok", false),
+    ("s35", "s35", false), ("ok", "ok", false)] := by
+  native_decide
+example : read bad = [("s1", "s1", false), ("s34", "s34", false), ("ok", "ok", false), ("p27", "p27", true), ("s33",
+    "s33", false), ("s1", "s1", false), ("s41", "s34", false), ("s34", "s34", false), ("s34", "s34", false), ("s35",
+    "s35", false)] := by
+  native_decide
+end P868
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
