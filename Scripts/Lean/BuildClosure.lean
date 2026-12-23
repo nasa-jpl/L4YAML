@@ -105,9 +105,13 @@ def moduleIn (srcDirs : List String) (p : String) : String :=
   | none => moduleOf p
 
 /-- The modules `d` builds before imports: its roots, and every tracked file
-under one of its trees. -/
+strictly under one of its trees (`andSubmodules` passes the parent as a root). -/
 def Decl.seeds (d : Decl) (mods : List String) : List String :=
-  d.roots ++ mods.filter fun m => d.trees.any fun t => m == t || m.startsWith (t ++ ".")
+  d.roots ++ mods.filter fun m => d.trees.any fun t => m.startsWith (t ++ ".")
+
+-- A `submodules` glob does not build its parent module.
+#guard ({ isLib := true, isDefault := true, name := "X", srcDir := ".", roots := [], trees := ["X"] } : Decl).seeds
+  ["X", "X.A", "XY"] == ["X.A"]
 
 /-- Closure of `seeds` over `imports`, following only modules of the package
 (`own`); `none` = no header.  Returns (reached, reached without a header). -/
