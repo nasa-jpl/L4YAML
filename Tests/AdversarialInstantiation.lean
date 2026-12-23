@@ -56336,13 +56336,14 @@ open P875 in
 #guard (sweep "" 5 ['a', ':', '-', '?', ' ', '\n', '\t', '#', '|', '*']).2.2 == ["?\n-", "? \n-", "?\n- ", "?\n-\n"]
 
 -- (scans, parses, pending levels, `:` steps at a mapping level's column, of them with the bit up)
+-- `[?⏎a: b]` and `{?⏎a: b}` parse since item 871's scanner repair (refused with 27 before).
 open P875 in
 #guard ["? - a\n  - b\n: - c", "a: b\n: - c", ": - c", "- : - c", "[?\na: b]", "{?\na: b}",
     "a:\n  b:\n    ? c\n    : - d", "? a\n:\t- c", "? a\n: # x\n  - c", "? a\n: |\n  x", "? a\n: *x",
     "? a\n: {b: c}", "? a\n: - b\n? c\n: d: e", "? ? a\n  : b\n: c: d"].map (fun r =>
       ((scan r).toOption.isSome, P737.parses r, (levels r).2.2.1, colons r)) ==
   [(true, true, 5, 1, 1), (false, false, 0, 0, 0), (false, false, 0, 0, 0), (false, false, 0, 0, 0),
-   (true, false, 0, 0, 0), (true, false, 0, 0, 0), (true, true, 2, 1, 1), (false, false, 0, 0, 0),
+   (true, true, 0, 0, 0), (true, true, 0, 0, 0), (true, true, 2, 1, 1), (false, false, 0, 0, 0),
    (true, true, 2, 1, 1), (true, true, 2, 1, 1), (false, false, 0, 0, 0), (true, true, 2, 1, 1),
    (true, true, 4, 2, 2), (true, true, 7, 2, 2)]
 
