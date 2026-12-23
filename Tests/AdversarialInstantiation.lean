@@ -12,6 +12,7 @@ public import L4YAML.Proofs.Parser.StreamShapeScan
 public import Tests.Guards.Proofs.TagDirectiveRepair
 public import Tests.Guards.Proofs.PositionalStepFacts
 public import Tests.Guards.Proofs.OwedStatement
+public import L4YAML.Proofs.Scanner.IndentReplay
 public import Tests.Guards.Proofs.ParseStops
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Production.StreamAccum
@@ -54028,6 +54029,108 @@ def g4 : Bool := (List.range 5).all fun n => clean (tally (P842.cat n)) && clean
   clean (tally (P859.cat n))
 end P860
 
+/-! ## P878: the indentation stack as a replay of the token array, at every arm (item 878) -/
+namespace P878
+open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Proofs.IndentReplay
+open L4YAML.Tests.Guards.PositionalStepFacts (PT)
+open P855 (sc pt)
+def key (i : Nat) : SimpleKeyState := { possible := true, tokenIndex := i }
+def st (ts : List PT) (ind : List IndentEntry) : ScannerState :=
+  { sc "" ts 0 0 0 ind with simpleKeyAllowed := false, needIndentCheck := false, allowDirectives := false }
+def S0 : PT := pt .streamStart 0 0 0
+def ph : PT := pt .placeholder 0 0 0
+/-- each field of `RepInv` and each half of `Pre` is refuted on a hand-built state and held on its neighbour -/
+def g1 : Bool :=
+  decide (RepInv (st [S0] [])) &&
+  decide (RepInv (st [S0, pt .blockSequenceStart 0 0 2] [⟨2, true⟩])) &&
+  !decide (IndentKinds (st [S0, pt .blockSequenceStart 0 0 2] [⟨2, false⟩])) &&
+  decide (IndentKinds (st [S0, pt .blockSequenceStart 0 0 2] [⟨3, true⟩])) &&
+  !decide (IndentCols (st [S0, pt .blockSequenceStart 0 0 2] [⟨3, true⟩])) &&
+  !decide (IndentReplay { st [S0] [] with indents := #[⟨0, false⟩] }) &&
+  !decide (IndentReplay (st [S0, pt .blockMappingStart 0 0 0, pt .blockEnd 0 1 0] [⟨0, false⟩])) &&
+  decide (IndentReplay (st [S0, pt .blockMappingStart 0 0 0, pt .blockSequenceStart 0 1 2, pt .blockEnd 0 2 0] [⟨0, false⟩])) &&
+  !decide (IndentReplay (st [S0, pt .blockMappingStart 0 0 0, pt .blockSequenceStart 0 1 2, pt .blockEnd 0 2 0] [⟨2, true⟩])) &&
+  decide (KeyClean { st [S0, ph, ph] [] with simpleKey := key 1 }) &&
+  !decide (KeyClean { st [S0, ph, ph] [] with simpleKey := key 3 }) &&
+  !decide (KeyClean { st [S0, ph, ph, pt .blockEnd 0 0 0] [] with simpleKey := key 1 }) &&
+  decide (KeyClean { st [S0, ph, ph, pt .blockEnd 0 0 0] [] with simpleKey := key 1, simpleKeyAllowed := true }) &&
+  !decide (KeyClean { st [S0, ph, ph, pt .blockEnd 0 0 0] [] with simpleKey := key 1, simpleKeyAllowed := true, flowLevel := 1 }) &&
+  decide (StackClean { st [S0, ph, ph, pt .flowSequenceStart 0 0 0] [] with simpleKeyStack := #[key 1] }) &&
+  !decide (StackClean { st [S0, ph, ph, pt .blockSequenceStart 0 0 0] [⟨0, true⟩] with simpleKeyStack := #[key 1] }) &&
+  !decide (CheckArmed { st [S0] [] with needIndentCheck := true }) &&
+  decide (CheckArmed { st [S0] [] with needIndentCheck := true, flowLevel := 1 }) &&
+  decide (CheckArmed { st [S0] [] with needIndentCheck := true, simpleKeyAllowed := true }) &&
+  decide (CheckArmed { st [S0] [] with needIndentCheck := true, allowDirectives := true }) &&
+  decide (Pre (st [S0] [])) &&
+  !decide (Pre { st [S0] [] with needIndentCheck := true, simpleKeyAllowed := true }) &&
+  !decide (Pre { st [S0, ph, ph, pt .blockEnd 0 0 0] [] with simpleKey := key 1, simpleKeyAllowed := true })
+def isBE (t : PT) : Bool := t.val == .blockEnd
+/-- the arm of a step: its character's class, then what it did to the stack and the slots -/
+def arm (s p s' : ScannerState) (c : Char) : String :=
+  let unw := ((p.tokens.toList.drop s.tokens.size).filter isBE).length
+  let fresh := p.tokens.toList.drop s.tokens.size
+  let new := s'.tokens.toList.drop p.tokens.size
+  let last := new.getLast?.map (·.val)
+  let cls := if last == some .documentStart then "---" else if last == some .documentEnd then "..."
+    else if c == '%' && (s'.tokens.size == p.tokens.size || (last.map L4YAML.Proofs.BlockBalance.bnd).getD false) then "%"
+    else if last == some .blockEntry then "-" else if last == some .key then "?" else if last == some .value then ":"
+    else if last == some .flowSequenceStart || last == some .flowMappingStart then "[" 
+    else if last == some .flowSequenceEnd || last == some .flowMappingEnd then "]"
+    else if last == some .flowEntry then "," else "node"
+  let slot := (List.range p.tokens.size).filter fun j => p.tokens[j]!.val == .placeholder && s'.tokens[j]!.val != .placeholder
+  let slotB := slot.any fun j => s'.tokens[j]!.val == .blockMappingStart
+  cls ++ (if p.inFlow then " flow" else "") ++
+    (if unw == 1 then " unwind1" else if unw ≥ 2 then " unwindN" else "") ++
+    (if (new.filter isBE).length ≥ 1 then " close" else "") ++
+    (if fresh.any (·.val == .placeholder) then "" else " nosave") ++
+    (if slotB then " slotStart" else if slot.length ≥ 1 then " slotKey" else "") ++
+    (if new.any (fun t => t.val == .blockSequenceStart || t.val == .blockMappingStart) then " push" else "")
+/-- (steps, states off `RepInv`, preprocessed states off `Pre`), and the arms met with their counts -/
+def tally (rows : List String) : (Nat × Nat × Nat) × List (String × Nat) := Id.run do
+  let mut n := 0; let mut off := 0; let mut offP := 0
+  let mut arms : List (String × Nat) := []
+  for i in rows do
+    if !decide (RepInv (P855.seed i)) then off := off + 1
+    for (s, s') in (P855.steps i).1 do
+      n := n + 1
+      if !decide (RepInv s') then off := off + 1
+      match scanNextToken_preprocess s with
+      | .ok (some (p, c)) =>
+        if !decide (Pre p) then offP := offP + 1
+        let a := arm s p s' c
+        arms := if arms.any (·.1 == a) then arms.map fun (x, k) => if x == a then (x, k + 1) else (x, k)
+                else arms ++ [(a, 1)]
+      | _ => offP := offP + 1
+  return ((n, off, offP), arms)
+def clean (t : (Nat × Nat × Nat) × List (String × Nat)) : Bool := t.1.2.1 == 0 && t.1.2.2 == 0
+/-- every arm that pushes, unwinds or writes a slot, nesting 0 to 3, CRLF, tabs, BOM, markers, flow inside block -/
+def own : List String := ["", "a", "- a", "- - a", "- - - a", "-\n -\n  -\n   a", "a: b", "a:\n b:\n  c:\n   d", "a:\n b:\n  c:\n   d\ne: f",
+  "- a:\n    b:\n      - c\n- d", "a:\n  - b\n  - - c\n    - d\ne", "? a\n: b", "? - a\n  - b\n: - c", "?\n ?\n  ? a\n  : b\n : c\n: d",
+  "? a: b\n: c: d", ": a", "- : a", "a:\n  : b", "[a]: b", "{a: b}: c", "[[a]]: b", "- [a, {b: c}]: d", "a: [b,\n  c]\nd: e",
+  "a:\n  [b]: c\nd: e", "[a: b, ? c: d, e]", "{? a: b, c}", "[?\na: b]", "{?\na: b}", "?\n: a: b", "a: b\n--- \nc: d\n...\ne: f",
+  "- a\n  - b\n---\n- c\n...", "a:\n  b:\n    c\n...\n", "--- a: b", "---\n- - a\n--- - b", "%YAML 1.2\n---\na: b\n...\n%TAG ! !a\n---\n- c",
+  "a:\r\n  b:\r\n    - c\r\nd: e\r\n", "- a\r\n- - b\r\n  - c\r\n- d", "a:\t b\nc:\t\n  - d", "-\ta\n- \t- b", "\uFEFFa:\n  b: c\nd: e",
+  "\uFEFF- a\n- - b", "&x a: !t b\n*x : c", "&x\n- a", "!t\n  a: b", "\"a\": 'b'\n\"c\":\n  |\n   d\ne: >\n f\n", "a: |\n  b\nc:\n  - |\n    d\n- e",
+  "a:\n  - b\n c", "a:\n    b\n  c: d", "- a\n b: c", "a: b: c", "a: - b", "[a\n---\nb]", "[a\n...\n]: b", "a:\n  [\n...\n]: b", "- [\n- a]",
+  "a: [\n- b]", "[- a]", "{a: [b\n]: c}", "a:\n  b: [c]\n  [d]: e\nf", "é:\n  ü:\n    - é\nü: é", "a: # c\n  b: # d\n    - e # f\ng: h"]
+def g2 := tally own
+/-- the arms the own inputs must meet -/
+def need : List String := ["- push", "? push", ": nosave slotStart", ": slotStart", ": nosave slotKey", ": flow nosave slotKey",
+  "node unwind1", "node unwindN", "- unwind1", "- unwindN", ": unwind1", "--- close", "--- unwind1 close", "... close",
+  "... unwind1 close", "[", "] flow nosave", ", flow nosave", "? flow", "%"]
+def g3 : Bool := need.all fun a => g2.2.any (·.1 == a)
+/-- fuel 0, 1, 2: the seed and the first two states -/
+def g4 : Bool := (own ++ P855.mine).all fun i => ((P868.states i).take 3).all fun s => decide (RepInv s)
+def g5 : Bool := [tally P855.mine, tally P855.more, tally P855.verbatim, tally P859.rows, tally (P842.named.map (·.1)),
+  tally P264.parserProbes, tally P260.probes, tally P260.corpus].all clean
+/-- an alphabet of the arms: entries, keys, values, a dedent, a marker, flow brackets -/
+def cat : Nat → List String
+  | 0 => [""]
+  | n + 1 => (cat n).flatMap fun w => ["a", "- ", "? ", ": ", "\n", "\n ", "\n  ", "[", "]", ", ", "---\n", "...\n"].map (w ++ ·)
+def g6 : Bool := (List.range 4).all fun n => clean (tally (P842.cat n)) && clean (tally (P855.cat2 n)) && clean (tally (P859.cat n))
+def g7 : Bool := (List.range 5).all fun n => clean (tally (cat n))
+end P878
+
 /-! ### P861 — item 861: the parser half of `shape.32`, before the lemma
 
 `parseStream ts = .error e → e.ctorIdx = 32 → ∃ d, tok ts d = some .documentStart ∧ ¬ DocStartLineOk ts d`. -/
@@ -54799,6 +54902,13 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P868 G3 fuel 0, 1, 2: the seed and the first two states of the own inputs and item 855's" P868.g3
   check state "P868 G4 item 855's inputs and item 842's: the same as G2" P868.g4
   check state "P868 G5 every concatenation of ≤ 3 words of the two alphabets: the same" P868.g5
+  check state "P878 G1 hand-built states: each field of the carried invariant and each half of the preprocessed one refuted, each held on its neighbour" P878.g1
+  check state "P878 G2 the own inputs: no state off the invariant, no preprocessed state off its two halves" (P878.clean P878.g2)
+  check state "P878 G3 the own inputs meet every arm that pushes, unwinds or writes a slot" P878.g3
+  check state "P878 G4 fuel 0, 1, 2: the seed and the first two states of the own inputs and item 855's" P878.g4
+  check state "P878 G5 items 855's and 859's inputs, the probes and the corpus: the same as G2" P878.g5
+  check state "P878 G6 every concatenation of ≤ 3 words of the three earlier alphabets: the same" P878.g6
+  check state "P878 G7 every concatenation of ≤ 4 words of the arms' alphabet: the same" P878.g7
   check state "P859 G1 30 inputs with scalars over several lines (plain, quoted, `|`/`>`, CRLF): 63 tokens appended behind preprocessing, none off the preprocessed line, 30 steps move the line" P859.g1
   check state "P859 G2 item 855's inputs, the probes and the corpus: no appended token off the preprocessed line" P859.g2
   check state "P859 G3 every concatenation of ≤ 4 of 12 words with the multi-line scalar openers: the same" P859.g3

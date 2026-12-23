@@ -10,7 +10,7 @@ cursor relation, at a state and at the state its pending node started from.  Her
 the trace grammar's own relations.  Every index is the input, a projection of the scanner state, or a
 surface position bound by the existential; there is no index over the scan's history.
 
-* `IndentReplay`, `FlowReplay`: the two stacks are a replay of the token array.  Decidable.
+* `IndentReplay` (the library's), `FlowReplay`: the two stacks are a replay of the token array.  Decidable.
 * `Cursor`: from the cursor, the park's production (`Head`), then the open levels' tails innermost
   first (`Tails`), then the rest of the stream (`Rest`), read the input to its end.  Not decidable;
   `scansweep --owed-prop` decides a Bool twin written against the same projections.
@@ -18,7 +18,7 @@ surface position bound by the existential; there is no index over the scan's his
 
 * `OwedSeed`, `OwedStep`, `OwedStop`: what a proof would show of `Owed` along `ScanPrefix`.
 
-Nothing is proved here.
+Only `IndentReplay` is proved (in the library, along `ScanPrefix`); `Owed` and its three steps are stated.
 -/
 
 @[expose] public section
@@ -41,15 +41,13 @@ def flowReplay (ts : Array PT) : List Bool :=
     | .flowSequenceEnd | .flowMappingEnd => st.dropLast
     | _ => st) []
 
-/-- The indentation stack is the sentinel and the block starts not yet ended (items 855, 860: stated
-there as `IndentKinds` and `IndentCols`, not proved). -/
-def IndentReplay (s : ScannerState) : Prop := IndentKinds s ∧ IndentCols s
+/- `IndentReplay` is the library's (`L4YAML/Proofs/Scanner/IndentReplay.lean`), proved along a scan prefix there. -/
+export L4YAML.Proofs.IndentReplay (IndentReplay)
 
 /-- The flow stack is the flow opens not yet closed, and the flow level is its size. -/
 def FlowReplay (s : ScannerState) : Prop :=
   s.flowStack.toList = flowReplay s.tokens ∧ s.flowLevel = s.flowStack.size
 
-instance (s : ScannerState) : Decidable (IndentReplay s) := by unfold IndentReplay; infer_instance
 instance (s : ScannerState) : Decidable (FlowReplay s) := by unfold FlowReplay; infer_instance
 
 /-! ## Projections of the state -/
