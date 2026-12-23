@@ -56665,3 +56665,52 @@ end BlockQuestionAliasRegression
 end Tests.AdversarialInstantiation
 
 end Blanket
+
+/-! ### Item 884: a `:` directly behind a JSON-like explicit flow key (`[? []:a]`, `{? "a"⏎:b}`)
+
+Capstone: `parse_iff_grammar` (`scans.34`).  Readings of both pipelines, pinned BEFORE the repair; the
+repair's commit re-pins the rows it moves.  Membership: `[? []:a]` and `{? []:a}` are proved members (item
+876); every other accepted row here is a member by the trace mirror (`scansweep --at`) only. -/
+namespace P884
+open L4YAML L4YAML.Scanner L4YAML.Scanner.Indexed L4YAML.Scanner.Indexed.ScannerStateIx L4YAML.TokenParser
+def verdict (i : String) : String := match scanFiltered i with
+  | .error e => s!"s{e.ctorIdx}"
+  | .ok pts => match parseStream pts with | .ok _ => "ok" | .error e => s!"p{e.ctorIdx}"
+def verdictIx (i : String) : String := match scanFilteredIx i with
+  | .error e => s!"s{e.ctorIdx}"
+  | .ok ts => match L4YAML.TokenParser.Indexed.parseStreamIx ts with | .ok _ => "ok" | .error e => s!"p{e.ctorIdx}"
+/-- the class grid: bracket × (`? ` | `?⏎`) × key × (`` | ` ` | `⏎` ahead of the `:`) × value: 360 rows -/
+def grid : List String := Id.run do
+  let mut out := []
+  for (o, c) in [("[", "]"), ("{", "}")] do
+    for s1 in [" ", "\n"] do
+      for k in ["\"a\"", "'a'", "[]", "{}", "[x]", "{x: y}"] do
+        for s2 in ["", " ", "\n"] do
+          for v in ["b", "\"b\"", "[b]", "{b: c}", ""] do
+            out := s!"{o}?{s1}{k}{s2}:{v}{c}" :: out
+  return out.reverse
+/-- a row of the class: the `:` directly at a scalar value (`b` or `"b"`) -/
+def glued (i : String) : Bool := (i.splitOn ":b").length > 1 || (i.splitOn ":\"b").length > 1
+example : grid.length = 360 ∧ (grid.filter glued).length = 144 := by native_decide
+/-- before the repair: the 144 rows of the class are refused by both scanners with 34, the 216 others (the
+`:` at `[`, `{`, `]` or `}`) are accepted by both -/
+example : grid.all (fun i => (verdict i, verdictIx i) = if glued i then ("s34", "s34") else ("ok", "ok")) = true := by
+  native_decide
+/-- the class in other positions and with other values -/
+def around : List String := ["[x, ? \"a\":b]", "{k: v, ? \"a\":b}", "[? \"a\":b, c]", "{? \"a\":b, c: d}", "[[? \"a\":b]]",
+  "{k: [? \"a\":b]}", "[{? \"a\":b}]", "- [? \"a\":b]", "k: {? \"a\":b}", "[? &x \"a\":b]",
+  "[? !t \"a\":b]", "[? \"a\" #c\n:b]", "[? \"a\"\r\n:b]", "[? \"a\"\n\n:b]", "[? \"a\"\t:b]",
+  "[? \"a\"::b]", "[? \"a\":b:c]", "[? \"a\":b: c]", "[? \"a\": \"b\":c]", "[? \"a\":*x]",
+  "[&x a, ? \"a\":*x]", "[? \"a\":&y b]", "[? \"a\":!t b]", "[? \"a\":-b]", "[? \"a\":?b]", "[? \"a\"::]",
+  "[? \"a\":,b]"]
+example : around.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok")] := by
+  native_decide
+/-- the neighbours: a plain or alias key, no `?`, a blank behind the `:`, two nodes for a key, block context -/
+def near : List String := ["[? a:b]", "{? a:b}", "[? a :b]", "{? a\n:b}", "[? *x:b]", "[&x a, ? *x:b]", "[? \"a\" b:c]",
+  "[? \"a\" \"b\":c]", "[? [a] [b]:c]", "[?\"a\":b]", "{?\"a\":b}", "[\"a\":b]", "{\"a\":b}", "[[]:a]",
+  "{[]:a}", "[? \"a\": b]", "[? \"a\":]", "[? \"a\":\nb]", "[? :b]", "{? :b}", "[?:b]", "[? \"a\"]",
+  "{? \"a\"}", "[? \"a\", \"b\":c]", "{? \"a\", \"b\":c}", "{? \"a\": b, \"c\":d}", "[? \"a\nb\":c]",
+  "[? [a,\nb]:c]", "? \"a\":b", "? \"a\"\n:b", "? []:a", "- ? \"a\":b", "\"a\":b", "[? |\n a\n:b]"]
+example : near.map (fun i => (verdict i, verdictIx i)) = [("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s41", "p41"), ("s41", "p41"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34"), ("s24", "s24"), ("s36", "s36"), ("s24", "s24"), ("s24", "s24"), ("s24", "s24"), ("s18", "s18")] := by
+  native_decide
+end P884
