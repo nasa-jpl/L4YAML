@@ -66655,6 +66655,87 @@ Read off definitions and the guard's counts (`sides=25 stmtReach=24 payerReach=1
 
 **NEXT —** the owner's choice between (a), (b) and neither, with the reading of the stop rule above and of the two shrink-only pins.  Before the proof under (a): read which head and tails item 868's `Owed` finds at `?⏎: a: b`; then a flip (a `pend` field on `FrameLevel`, defaulted, rebuilt to a fixpoint) to count the payers that break, so the price is measured.  Items 874 (`contentRest` at refused scans) and 873 (`foldStep` into `StreamBridge.lean`) do not wait on this.
 
+### Item 877 (2026-12-23)
+
+**`FlowReplay` PAID along `ScanPrefix`, for every input (`L4YAML/Proofs/Scanner/FlowReplay.lean`: `flowReplay_of_prefix`, with the step `FlowInv_scanNextToken`, the seed `FlowInv_scanSeed` and the fold `flowInv_of_prefix`); the bare step on `FlowReplay` alone is REFUTED off the scan and is not what is proved; `OwedStatement.lean` reads the library's definition and its `flow` field is paid by `owed_flow`.  No scanner edit, no `sorry`, no axiom.**
+
+**The mandate.**  Item 868's NEXT:
+
+> on the scanner lane, with the owner's word first: prove the two replays along `ScanPrefix`, `FlowReplay` then `IndentReplay`, in a library module both `shape.30` and `shape.36` part B can import, each as one step lemma and its fold; instances for each arm's step first.  Then `OwedSeed`.  `OwedStep` is not to be started before its cases are counted by build (one stub per park and dispatch arm) and the trace lane has decided `SideContentRest` at refused scans.  Open beside it: the parser refuses `[?⏎a: b]` and `{?⏎a: b}`, which the grammar and `Owed` accept (item 856); and item 847's `rewind` off ASCII, to be corrected where it lives or deleted in favour of the statement's.
+
+The owner's word: "Steps 1 and 2 in parallel: price the `[?⏎a: b]` discrepancy, and prove the two replays".  This item is the first replay.  `IndentReplay` is item 878, in its own module on another branch; the pricing of `[?⏎a: b]`, `OwedSeed` and `rewind` are not answered here.  Departure: the step is stated on a stronger invariant than `FlowReplay` (see the reading), because the step on `FlowReplay` alone is false.  Items 869's, 870's and 875's NEXT (the trace lane's `foldStep`, and the design of the explicit value's route and the owner's choice on it) are not answered here: this item is on the scanner lane and answers item 868's.
+
+**Capstone and chain (Rule 1).**  `flowReplay_of_prefix` → `Owed.flow` (item 868, `owed_flow`) → the forward `scans` direction of `parse_iff_grammar` (Step 6); the same lemma is the flow half of what `shape.30` (item 862) and `shape.36` part B (item 856) ask of the scanner.
+
+**Predictions** (P1–P3 written before the first proof line; P4–P7 before the first compile of the module and before `P877` ran).
+
+- P1: the module is 400 lines (item 868 read 150–300); stop at 800.
+- P2: the step on `FlowReplay` alone is false at a hand-built state whose saved key's slot holds a bracket, and at no state of a scan.
+- P3: the invariant that steps needs no index beyond `simpleKey`, `simpleKeyStack` and `tokens`.
+- P4: `P877` finds 0 steps of a scan that lose the invariant, and 0 pre-states off it.
+- P5: pins moved: the closure counts of `FreeSurfaceCensus`, `DropDependents` and `ParkBill` by the one module, the gate vocabulary's mentions; 0 directed pins.
+- P6: axioms of the fold: the standard three.
+- P7: item 856's entry phase (key or value half of each frame) does not come with the replay.
+
+**The statement** (library; the fold's body is named `flowStep`, otherwise item 868's text).
+
+```lean
+def flowStep (st : List Bool) : YamlToken → List Bool
+  | .flowSequenceStart => st ++ [true]
+  | .flowMappingStart => st ++ [false]
+  | .flowSequenceEnd | .flowMappingEnd => st.dropLast
+  | _ => st
+def flowReplay (ts : Array (Positioned YamlToken)) : List Bool := ts.foldl (fun st t => flowStep st t.val) []
+def FlowReplay (s : ScannerState) : Prop :=
+  s.flowStack.toList = flowReplay s.tokens ∧ s.flowLevel = s.flowStack.size
+def KeyF (L : List YamlToken) (k : Nat) : Prop :=
+  k + 1 < L.length ∧ (∀ x, L[k]? = some x → isBracket x = false) ∧ (∀ x, L[k + 1]? = some x → isBracket x = false)
+structure KeyInv (s : ScannerState) : Prop where
+  key : s.simpleKey.possible = true → KeyF (vals s) s.simpleKey.tokenIndex
+  stack : ∀ j (h : j < s.simpleKeyStack.size), s.simpleKeyStack[j].possible = true →
+    KeyF (vals s) s.simpleKeyStack[j].tokenIndex
+def FlowInv (s : ScannerState) : Prop := FlowReplay s ∧ KeyInv s ∧ s.simpleKeyStack.size = s.flowStack.size
+lemma FlowInv_scanNextToken (s s') : FlowInv s → scanNextToken s = .ok (some s') → FlowInv s'
+lemma FlowInv_scanSeed (input) : FlowInv (scanSeed input)
+lemma flowInv_of_prefix : ScanPrefix input s → FlowInv s
+lemma flowReplay_of_prefix : ScanPrefix input s → FlowReplay s
+```
+
+It reads `flowStack`, `flowLevel`, `tokens`, `simpleKey` and `simpleKeyStack`, all fields of the scanner state: no `FrameLevel`, `levelsOf`, `TResumeFrames`, no fold's state, no index of a fourth kind (Rule 8).  `ScanPrefix` has no premise on the scan's result, so the lemma covers the states of a refused scan.  `StreamBridge.lean` is imported for `ScanPrefix` and not edited.
+
+**The reading.**
+
+- *The bare step is false.*  `scanValuePrepare` is the one place that writes over emitted tokens: at a `:` it sets the saved key's slot `k + 1` to `.key` (and slot `k` to `.blockMappingStart` in block context).  `P877.g3`: the state before the `:` of `[a: b]` with `simpleKey.tokenIndex` moved from 4 to 2, so that slot 3 is the `[`.  It is on `FlowReplay`; it steps; afterwards `flowStack = [true]` and the tokens replay to `[]`.  It is not a state of a scan: the slots of a saved key are the two placeholders `saveSimpleKey` pushed.  So the step needs that fact, and `KeyInv` is its weakest form for this replay: the slots hold no bracket.  The third conjunct is `FlowSync`'s second half, which `FlowSync_scanNextToken` needs for the pop.
+- *The arms.*  `[` and `{`: one token, `flowStack` pushed, the current key pushed onto `simpleKeyStack` (`Good_flowStart`).  `]` and `}`: one token, `flowStack` popped, the key restored from the stack (`Good_flowEnd`); both closes pop whatever is on top and saturate at level 0, and `dropLast` does the same, so a mismatched close and a close at level 0 keep the replay (they are refused before the arm in a scan; `P877.g2` calls the four writers directly).  `,` and every other arm keep `flowStack` and append tokens that are not brackets, or rewrite a saved key's slots (`Keep`): preprocessing (`Keep_preprocess`), document markers and directives (`Keep_dispatchStructural`), `-`, `?`, `:` (`Keep_dispatchBlock`), content (`Keep_dispatchContent`).
+- *What was copied.*  That content emits exactly one token which is not a bracket is not stated by `DirectiveRuns.PushNonDir` (its `quietTok` excludes directives and document markers only) nor by `TagShape.PushTag`; `PushPlain` and its eleven lemmas are a third walk of the same scalar, property and block-scalar code, about 180 lines of the module.  One walk returning the token would serve all three.
+- *Instances* (`Tests/AdversarialInstantiation.lean`, `P877`, written and run before the proof was compiled; `inv` is `FlowInv` decided).  G1: each of the four arms fires and leaves the replayed stack, depths 0 to 3 (`[`, `{`, `[]`, `{}`, `[[`, `[{`, `{[`, `[[[`, `[{[`, `[{[a]`).  G2: close at level 0 and mismatched close, on the writers.  G3: the refutation above.  G4: fuel 0, 1, 2 on 37 own inputs.  G5: the 37 inputs, 158 steps, 53 opens, 29 closes, 0 pre-states off `FlowInv`, 0 steps that lose it.  G6, G7: the same on item 868's, 855's and 842's inputs and every concatenation of ≤ 3 words of the two alphabets.  `[}`, `{]`, `[]]`, `{}}`, `]`, `}` stop at a refusal with the invariant held at the refusing state.
+- *Item 856's entry phase: not free.*  The replay keeps one `Bool` per open flow collection (its kind).  The half a frame is in is decided by the `.key`, `.value` and `.flowEntry` tokens since its open, which `flowStep` ignores and `Keep` treats as no change, and `.key` is the token `scanValuePrepare` writes into an earlier slot: a replay of the phase changes value at exactly the rewrite this proof shows to be invisible.  What carries over is the frame (`Keep`, `Good_flowStart`, `Good_flowEnd`, the dispatcher walks) and `KeyInv`; the phase needs its own fold, its own statement of what a rewritten slot does to it, and the three arms `?`, `:`, `,`.  Not part of this item.
+
+**Predictions, scored.**
+
+| | prediction | reading | |
+|---|---|---|---|
+| P1 | 400 lines, stop at 800 | 780 lines | REFUTED, under the stop: the content walk (about 180 lines) was not in the price, and item 868's 150–300 read the four arms only |
+| P2 | bare step false off the scan, true on it | `P877.g3`; `flowReplay_of_prefix` | HELD |
+| P3 | no index beyond the key fields and the tokens | `KeyInv` and `FlowSync`'s size equation | HELD, with one field more than predicted (`simpleKeyStack.size = flowStack.size`) |
+| P4 | 0 steps lose it, 0 pre-states off it | G5–G7 | HELD |
+| P5 | closure counts and the vocabulary, 0 directed | 5 closure and holder counts and the dead census; the vocabulary did not move; 0 directed | REFUTED in part: the holder counts of `DispatchPrice` / `ParkGapWidth` and the dead census were not predicted; 0 directed HELD |
+| P6 | standard three | `propext`, `Classical.choice`, `Quot.sound` | HELD |
+| P7 | the entry phase is not free | read off `flowStep` and `Keep_scanValuePrepare` (a reading, not an instrument) | HELD |
+
+**Gates.**  `lake build` exit 0, 2771 jobs (2768 in item 875's log; the three were not read job by job), over the base through item 875; 111 lines of the log open with `warning` (a grep count, 111 before).  Pins moved, all population (`census-dashboard -- --diff`: directed 0), each by the one module:
+
+- `FreeSurfaceCensus.expectedClosure` `modulesSeen` 298 → 299, `DropDependents.expectedClosure` 303 → 304, `ParkBill.expectedClosure` 304 → 305: the module is in the three import closures.
+- `DispatchPrice.expectedSteps` `stepHolders` 2541 → 2562, `dispHolders` 535 → 540: the module's lemmas that state a step function or a dispatch (`Keep_dispatchStructural`, `Keep_dispatchBlock`, `Keep_dispatchContent`, `dispatchContent_pushPlain`, `Good_dispatchFlow` hold a dispatch; which 21 was not read off the census).
+- `DispatchPrice`'s per-function reading and `ParkGapWidth`'s ladder, the same three rows in each: `scanNextToken_dispatchBlockIndicators` 178 → 179 (`Keep_dispatchBlock`), `scanNextToken_dispatchContent` 237 → 239 (`dispatchContent_pushPlain`, `Keep_dispatchContent`), `scanNextToken_preprocess` 430 → 431 (`Keep_preprocess`); edges and chains unmoved.
+- `DeadDeclarationCensus.expectedDeadCensus`: population 16220 → 16293 (thm +59, def +12), unreached +73, D-test-only 864 → 937: the module's one consumer is `owed_flow`, in a test library, until `shape.30` or `shape.36` part B imports it.  A-orphan, B-roster and unresolved (the shrink-only fields) unmoved.
+
+`scripts-repin` wrote `FreeSurfaceCensus`; the others do not print the `expected:` / `got:` pair it reads and were edited by hand off the build's message; `scripts-repin --check` on the last log: no moved pin.  `Scripts/Docs/ClosureLog.lean` declares 876 beside item 875's 871 to 874 (other branches); 878 is past the log's last item and cannot be declared yet.  `L4YAML.lean` imports the module (`check-import-closure`), so it is on a default target: with `.lake/build/lib/lean/L4YAML/Proofs/Scanner/FlowReplay.olean` deleted, `lake build` rebuilds it (`Built L4YAML.Proofs.Scanner.FlowReplay`, exit 0).  No test module is added.  Axioms of `flowReplay_of_prefix`, `flowInv_of_prefix`, `FlowInv_scanNextToken`, `FlowInv_scanSeed`, `owed_flow`: `propext`, `Classical.choice`, `Quot.sound`.  `run-all-tests` exit 0 with `adversarialinstantiation` 65781 / 65781 (7 rows are `P877`'s); `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` (19371 theorems, 0 sorries, 0 unvalidated axioms, off a fresh `collect-stats`), `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard`, `dead-census -- --check` pass.  CI: `docs-and-tests` is red at its "Run Lean test suites" step for the base's cause, not this item's: the runner never builds the `adversarialinstantiation` exe that `run-all-tests` spawns (item 883 fixes it); the run is repeated once item 883 is in the base.
+
+*On the base through items 871, 874, 878 and 883 and Lean v4.37.0* (merged, no statement and no proof line of the module changed; item 871's guard in `saveSimpleKey`, `explicitKeyLine.isSome`, leaves `Keep`'s reading of it as it was).  `lake build` exit 0, 2878 jobs, 130 lines of the log holding `warning:`; `scripts-repin --check`: no moved pin.  The pins above are summed with item 878's module: `FreeSurfaceCensus` `modulesSeen` 300, `DropDependents` 305, `ParkBill` 306, `DispatchPrice` `stepHolders` 2577 and `dispHolders` 544 (this item's share +21 and +5 as before), the per-function rows and `ParkGapWidth`'s ladder 180, 240, 432 (this item's +1, +2, +1); this item's row of `declaredGaps` is dropped, item 878's holds 876 and item 883's 879 to 882.  `DeadDeclarationCensus.expectedDeadCensus` is left at the base's pin plus this item's share (population 16220 → 16293, D-test-only 864 → 937) and is **not** the tree's reading: `dead-census -- --check` is red, measuring population 16378, unreached 7978, D-test-only 959, B-roster 3119.  The 85 declarations and 63 roster names between the two are the base's, not re-pinned there (the names the instrument lists are `L4YAML.Proofs.IndentReplay`'s, none is `L4YAML.Proofs.FlowReplay`'s); this item's share re-taken on top is the same +73, all D-test-only (16378 − 16305, 7978 − 7905).  The base's share is not absorbed here, and neither the roster nor `campaignNamespaces` is edited: the pin sums when the base re-pins.  The `.olean` deletion repeated: `Built L4YAML.Proofs.Scanner.FlowReplay`, exit 0.  Axioms of the five lemmas unchanged.  `run-all-tests` exit 0, `adversarialinstantiation` 65788 / 65788, `P877`'s 7 rows pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `check-hygiene` 21214 theorems, 0 sorries, 0 unvalidated axioms; the ten text gates pass (`check-gate-vocab` after `lake build tests demo limittests`, whose `.olean`s the default build does not refresh across the toolchain).  Item 883 is in the base, so CI's test step now builds the exe it runs.
+
+**NEXT —** on the scanner lane: item 878 (`IndentReplay` along `ScanPrefix`) lands in its own module; whichever of the two lands second sums the closure pins and drops its row of `declaredGaps`.  `KeyInv` is the fact the indentation replay also needs at `scanValuePrepare`'s write of `.blockMappingStart` (there with the block starts and ends in place of the brackets): state it once on a token predicate if both modules are to share it.  Then `OwedSeed`.  Before a third consumer walks the content arms, one lemma returning the content token (kind and position) that `PushNonDir`, `PushTag` and `PushPlain` are read off.  Open beside it, unchanged: the `[?⏎a: b]` discrepancy (item 856, being priced), `SideContentRest` at refused scans, and item 847's `rewind` off ASCII.
+
 ### Item 878 (2026-12-23)
 
 **The indentation replay, PAID along every scan prefix: `indentReplay_of_prefix : ScanPrefix input s → IndentReplay s`, with its step lemma and seed, in the new library module `L4YAML/Proofs/Scanner/IndentReplay.lean`.  The statement is item 868's, moved to the library unchanged; the test tree now uses the library's definitions.  One lemma beside it: `pendingKeys_size_of_prefix`.**

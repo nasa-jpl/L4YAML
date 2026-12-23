@@ -523,8 +523,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- 2026-12-22 (item 866): `nonprop_top_of_not_propLast`, `level_of_nodeLast_step`, `NodeLast.not_propLast`,
 -- `PropLast.top`, `offerPred_dispatchBlock`, `park_kind_of_prefix`, `slotGate_of_prefix`, `sideOpenRest`
 -- (StreamBridge): population +8 (thm +8), unreached +8, A-campaign +8.
+-- 2026-12-23 (item 877): the new module `Proofs/Scanner/FlowReplay.lean` (`flowReplay_of_prefix` and its
+-- walk); its one consumer is `owed_flow` in `Tests/Guards/Proofs/OwedStatement.lean`: population +73
+-- (thm +59, def +12), unreached +73, D-test-only +73.
 def expectedDeadCensus : String :=
-  "population=16220 thm=11891 def=2886 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7820 thm=5735 A-campaign=2656 A-orphan=138 C-api=1244 D-test-only=864 B-roster=3056 thm=2798 cluster-roots=1441"
+  "population=16293 thm=11950 def=2898 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7893 thm=5794 A-campaign=2656 A-orphan=138 C-api=1244 D-test-only=937 B-roster=3056 thm=2798 cluster-roots=1441"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
