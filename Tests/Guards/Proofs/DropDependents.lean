@@ -306,11 +306,8 @@ def expectedClosure : Nat := 305  -- +1 on 2026-12-23: `Proofs.Scanner.FlowRepla
     the one Lean 4.32.0 wrote.  The sweep now imports the command elaborator
     and builds a target by name before giving up on it.
 
-    One module in the tree stays UNMEASURED and the sweep says so:
-    `Tests.ContentEqRefl` belongs to no Lake target at all, so nothing can
-    elaborate it.  Reading its source finds no mention of the stream, which is
-    a hint and not a check — item 237's own finding is that a statement can
-    assert `InYamlLanguage` without naming it.
+    One module in the tree stayed UNMEASURED: `Tests.ContentEqRefl` belonged
+    to no Lake target, so nothing could elaborate it.  Item 882 deleted it.
 
     **Re-pinned at DOCS item 299** (2026-10-20), where the gate battery ran the
     sweep for the first time since item 265 pinned 866: eighteen modules were

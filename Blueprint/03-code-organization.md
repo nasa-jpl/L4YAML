@@ -264,8 +264,9 @@ Deviations from the draft:
   [`L4YAML/Algebra/LawfulBEq.lean`](../L4YAML/Algebra/LawfulBEq.lean)
   and [`L4YAML/Algebra/Value.lean`](../L4YAML/Algebra/Value.lean);
   `CharClass.lean` and `StringProperties.lean` remain.
-- **The `ContentEqRefl.lean` move was abandoned** — it stays at
-  [`Tests/ContentEqRefl.lean`](../Tests/ContentEqRefl.lean).
+- **The `ContentEqRefl.lean` move was abandoned** — the file stayed at
+  `Tests/ContentEqRefl.lean`, in no build target, and was deleted
+  (DOCS item 882).
 
 Post-April growth not in the draft: `Production/` gained
 `IndexedScannerPlainScalarValid.lean`; `Scanner/` and `Parser/`
