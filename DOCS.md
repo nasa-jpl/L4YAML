@@ -65769,6 +65769,53 @@ Merged with item 857 (the tab under the indentation): `P287`'s corpus reads `[("
 
 **NEXT —** `shape.32` (`contentOnDocumentStartLine`) on `docStartFact`: the parser half item 842 priced at 60 to 150 lines, lifted by `shapeAt_of_bare` (`shape` 44/49); P-instances first.  Then `shape.30` (`trailingContent`), whose sites in `parseBlockMappingEntryValue` and `parseStreamLoop` need facts not stated here and are to be priced before anything is stated for them.  The three modules stay in the guard tree until a library proof calls them; moving them is the paying item's.  `CursorFacts` and the indent replay stay unproved until item 847 asks for them as stated.
 
+### Item 861 (2026-12-22)
+
+**`shape.32` (`contentOnDocumentStartLine`) is PAID: the parser raises it only at a `---` with a block start behind it on its line (`ContentOnDocStartLineUnraised.raised`), and no scan has one (`docStartFact`, item 860).  `IffGapCensus.expectedLeaves`: paid 51 → 52, open 46 → 45, `shape` 43/49 → 44/49.  One guard module of 387 lines, past the 300 stop line: 204 of them are a third copy of the node walk.  No library, scanner or grammar edit.**
+
+**The mandate.**  Item 860's NEXT, its first clause: "`shape.32` (`contentOnDocumentStartLine`) on `docStartFact`: the parser half item 842 priced at 60 to 150 lines, lifted by `shapeAt_of_bare` (`shape` 44/49); P-instances first."  Three stops were set with it: a scanned input that reaches 32; a need for `ExactSurfaceLanguage` that `shapeAt_of_refusal` does not give; a parser half past about 300 lines.
+
+**The statement to be instantiated (the parser half, on any token array).**  `parseStream ts = .error e → e.ctorIdx = 32 → ∃ d, tok ts d = some .documentStart ∧ ¬ DocStartLineOk ts d`.  With `docStartFact` (item 860) a scan has no such `d`, so `ShapeAtBare 32` holds with no raise, and `shapeAt_of_bare` gives `ShapeAt 32`.
+
+**Order.**  This entry's mandate and predictions were committed first, then the `P861` instances, then `lake exe adversarialinstantiation` was run on them, then the lemma was written; the history shows the first three, the run is between the second and third commits.
+
+**Predictions (committed before the `P861` instances and before their run).**
+- **P1** on every token list of length ≤ 3 over item 825's 20 tokens with lines in {0, 1}, bare and behind `.streamStart`, and on item 842's 15 hand-built arrays: where `parseStream` returns 32, some `d` has `tok ts d = some .documentStart`, a block start at `d + 1` and `lineAt ts (d + 1) = lineAt ts d`.  Zero off.
+- **P2** the same conclusion for `prepareDocumentState`, `parseDocument` and `parseStreamLoop` at fuel 0, 1, 2 from every cursor of every such list of length ≤ 2, the cursor past the end included.  Zero off.
+- **P3** on scans (item 842's named inputs, item 855's inputs and its four `!<a>:` inputs, the probes, the corpus, every concatenation of ≤ 4 words of item 842's alphabet): no scan has such a `d`, and the parser returns 32 on none.
+- **P4** the parser half is 250 to 300 lines, of which about 200 are a third copy of item 825's walk of the mutual block (here for "any constructor but 32"; items 833 and 841 each carry one), and 60 to 100 are new: one lemma on `prepareDocumentState`, one on `parseDocument`, the stream loop.
+- **P5** `ExactSurfaceLanguage`, `TraceWellFormed` and the trace are not read: the leaf is `ShapeAtBare 32` through `shapeAt_of_bare`.  The loop needs the tokens kept across an accepted document, which `parseDocument_cf` gives from `DirectivesClosed` and `TagUsesShaped`, both of every scan.
+- **P6** `IffGapCensus.expectedLeaves` moves to `leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1`; no closure census moves (no library module).
+- **P7** `shapeAt_32` has the standard three axioms and the per-call-site `native_decide` axioms inherited from `docStartFact`; no `sorryAx`.
+
+**What is proved** (`Tests/Guards/Proofs/ContentOnDocStartLineUnraised.lean`, 387 lines).
+- *The node walk* (`Node.all_ok`, 204 lines): the eighteen functions of the `mutual` block, `ParseState.expect`, `parseNodeProperties` and `validateNodeProps` never return constructor 32.  It is item 841's walk with the constructor swapped; items 833 and 841 carry the other two copies.
+- *The site* (`prepare_raised`, with `peekPos_of`): `prepareDocumentState ps = .error e → e.ctorIdx = 32 → ∃ d, tok ps.tokens d = some .documentStart ∧ ¬ DocStartLineOk ps.tokens d`; the `d` is the cursor behind the directive run, whose tokens `parseDirectives_tokens` keeps.
+- *The document and the loop* (`document_raised`, `loop_raised`): `parseDocument` returns 32 only out of `prepareDocumentState`; across an accepted document the array is kept by `parseDocument_cf`, which needs `DirectivesClosed` and `TagUsesShaped`.
+- *The stream* (`raised`): `TagUsesShaped ts → DirectivesClosed ts → parseStream ts = .error e → e.ctorIdx = 32 → ∃ d, tok ts d = some .documentStart ∧ ¬ DocStartLineOk ts d`.
+- *The leaf* (`IffGapCensus.shapeAt_32`): `shapeAt_of_bare` on `raised`, the two shapes of a scan (`scanFiltered_TagUsesShaped`, `scanFiltered_DirectivesClosed`) and `PositionalStepProofs.docStartFact`.  `ExactSurfaceLanguage`, `TraceWellFormed` and the trace premise are not read.
+
+**The reading** (searches, each taken once; a search is a measurement, not a proof).  `P861` G1: item 842's 15 arrays return 32 exactly where listed and there the conclusion holds; 4 edge arrays (empty, `.streamStart` alone, a last `---`) return no 32.  G2: every token list of length ≤ 3 over 20 tokens, lines in {0, 1}, bare and behind `.streamStart`: zero off.  G3: `prepareDocumentState`, `parseDocument`, and `parseStreamLoop` at fuel 0, 1, 2 in its three stream states, from every cursor up to two past the end: zero off.  G4, G5: no scan of the named inputs, item 855's, the probes, the corpus or any concatenation of ≤ 4 of item 842's words has such a `---`, and the parser returns 32 on none.  The instances are on arbitrary arrays; the lemma carries the two shape hypotheses, which the instances did not need.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | zero off | zero (G1, G2) | HELD |
+| P2 | zero off | zero (G3) | HELD |
+| P3 | no such `---`, no 32 | none (G4, G5) | HELD |
+| P4 | 250 to 300 lines, about 200 the walk, 60 to 100 new | 387: 204 the walk, about 160 new, the rest header and opens | REFUTED on the new part: the site alone is 43 lines (the two reads of the cursor through `peek?` and `peekPos?`), the loop 47 |
+| P5 | not read; `parseDocument_cf` from the two shapes | so | HELD |
+| P6 | `paid=52 open=45 … shape=44/49`, no closure census moves | so; `dead-census -- --check` and `census-dashboard -- --check` agree without a re-pin | HELD |
+| P7 | standard three and `docStartFact`'s `native_decide` axioms | so (below) | HELD |
+
+**Departures.**  The module passed the 300-line stop line; the work stopped there and the 387 lines were accepted as they are.  The walk is copied a third time and not made parametric in the constructor: that is a later item.  The modules of items 859 and 860 stay in the guard tree, though this item's leaf calls them: `IffGapCensus` is a guard, not a library proof.
+
+**Gates.**  One pin moved: `IffGapCensus.expectedLeaves`, `leaves=97 paid=51 open=46 refuted=0 scans=8/47 shape=43/49 trace=0/1` → `leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1`, because `shape.32` has a payer (`leafPayers` gains its row).  On this tree (item 860's): full `lake build` exit 0, 2758 jobs, 111 warnings; `lake exe adversarialinstantiation` 65752/65752 (5 `P861` rows); `suiterunner` 869 passed / 0 failed / 151 skipped; `eventscore` 347/358; `run-all-tests` green; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` green.  Axiom census (`collectAxioms` on each): the 59 declarations of the module have a subset of `propext`, `Classical.choice`, `Quot.sound`; `shapeAt_32` adds the 20 per-call-site `native_decide` axioms of the library it inherits through `docStartFact`; no `sorryAx`, no custom axiom.  *After the merge with the base holding items 853, 854, 857 to 860, 862, 864 and 865* (three scanner repairs: `!<a>:` scans, `&a⏎*a` is refused, the alias check's lookback): no module of this item needed an edit and the pin reads the same; full `lake build` exit 0, 2758 jobs, 111 warnings; `lake exe adversarialinstantiation` 65761/65761, the `P855`, `P859`, `P860` and `P861` rows among them; `run-all-tests`, `census-dashboard -- --check`, `dead-census -- --check`, `check-closure-log` and `check-gate-vocab` exit 0.
+
+**NEXT —** price, without stating or proving anything, the three sites of `shape.30` (`trailingContent`) that `PropLineFact` does not cover: the two branches of `parseBlockMappingEntryValue` (key line, value line, key column) and the no-progress branch of `parseStreamLoop`; predictions first, `traceenum --shape`.  Then, as its own item, one walk of the node functions parametric in the constructor for items 833, 841 and 861.
+
+
 
 
 ### Item 862 (2026-12-22)
@@ -65831,6 +65878,50 @@ The parser half is shared by the four sites and is not in the table: a walk of t
 **Gates.**  No pin moved and no guard file is touched; `IffGapCensus.expectedLeaves` is the base's, `leaves=97 paid=51 open=46 refuted=0 scans=8/47 shape=43/49 trace=0/1` (item 861's `shape.32` is on its own branch).  On this tree: `lake build` exit 0, 2747 jobs, 111 warnings; `lake exe adversarialinstantiation` 65735/65735 (nine `P862` rows); `run-all-tests` exit 0; `suiterunner` 869 passed / 0 failed / 151 skipped; `eventscore` 347/358; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check` and `check-hygiene` (0 sorries, 0 unvalidated axioms) exit 0.  No declaration is a lemma, so there is no axiom census.  All of these are local readings on the entry's final text; no CI ran.
 
 **NEXT —** each of these is its own item, none started here: (1) make the node walk parametric over the constructor (items 833, 841, 861), so that `shape.30`'s witness-keeping walk is not a fourth copy; (2) state and test, then prove, S2's fact on `StepFacts` — the cheapest site and the only one that needs no `indents` replay; (3) S1 and S3 wait on the proof of item 855's (b), which the forward `scans` invariant (item 847) also wants; price (b) alone first.  `shape.30` moves `IffGapCensus.expectedLeaves` only when all four sites are paid.
+
+### Item 863 (2026-12-22)
+
+**The node walk is one module, parametric in the constructor (`Tests/Guards/Proofs/NodeWalk.lean`, 315 lines), and items 833, 841 and 861 call it: BUILT.  The three clients lose 697 lines; no paid leaf's statement changes; no census moves.  The mandate and the predictions below were committed before the module was written.**
+
+**The mandate.**  Item 861's departure: its walk of the 18 node functions ("no error of `parseNode` is constructor 32") is a third copy, after item 833's (31, `DuplicateAnchorUnraised`) and item 841's (11, `DuplicateTagDirectiveRefused`).  This item makes it one module over the constructor `k` and has the three modules call it.  No new mathematics: no statement of a paid leaf (`unraised`, `refused`, `raised`) changes, and no pin moves.  Item 862 was another branch's when this was written.
+
+**What the copies are** (read before writing).  Item 841's and item 861's `Node` namespaces are the same 204 lines up to the constructor's name and the tactics' prefix: a class `Ok r` (every error of `r` is another constructor), no token array.  Item 833's is a different walk, about 250 lines: `Ok Q r` with a postcondition, carrying `ps.tokens = ts`, because `validateNodeProps` does raise 31 and is excused by a fact about `ts`.  The shared module is item 833's walk with `k` for 31 and the `validateNodeProps` step as a hypothesis; the other two discharge that hypothesis outright.
+
+**Predictions (committed before the module was written).**
+- **P1** the shared module is 230 to 300 lines; the three clients lose 600 to 700 lines between them (1,273 now), so the four files total under 950.
+- **P2** the statements of `DuplicateAnchorUnraised.unraised`, `DuplicateTagDirectiveRefused.refused` and `ContentOnDocStartLineUnraised.raised` are unchanged, and `IffGapCensus` is not edited.
+- **P3** `lake exe adversarialinstantiation` stays 65752/65752; `expectedLeaves` stays `leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1`; the build has one more job (2759).
+- **P4** no declaration gains an axiom: the shared walk's lemmas have the standard three or fewer.
+- **P5** (risk) `k` as a variable costs the tactic its `simp [ScanError.ctorIdx]` at each `throw`; a case split over the three constructors served (11, 31, 32) restores it, and the module compiles in under five minutes.
+
+**What was built.**  `NodeWalk.Ok k Q r`: no error of `r` is constructor `k`, and every value of `r` satisfies `Q`.  `NodeWalk.all_ok : ValidateOk k ts → ∀ fuel, AllOk k ts fuel` walks the 18 node functions carrying `ps.tokens = ts`, for any `k` with an instance of the class `Walked k` (11, 31, 32).  `validateNodeProps` is the one place the three walks differ, so it is a hypothesis, `ValidateOk k ts`: item 833 supplies it from `PropsShaped` (its `validate_ok`, unchanged in proof), and `validate_free : k ≠ 31 → ValidateOk k ts` supplies it for the other two.  Items 841 and 861 now go through the walk that carries the token array, which they did not need; they instantiate it at `ps.tokens` by `rfl`.  At a `throw` the tactic splits `k` over the three instances and closes each by `simp [ScanError.ctorIdx]`; a fourth constructor is one more instance and one more entry of `walked`.
+
+**The reading (line counts by `wc -l`).**
+
+| File | before | after |
+|---|---|---|
+| `NodeWalk.lean` | none | 315 |
+| `DuplicateAnchorUnraised.lean` (item 833) | 420 | 166 |
+| `DuplicateTagDirectiveRefused.lean` (item 841) | 466 | 260 |
+| `ContentOnDocStartLineUnraised.lean` (item 861) | 387 | 175 |
+| total | 1,273 | 916 |
+
+**Predictions, scored.**
+
+| | Prediction | Reading | |
+|---|---|---|---|
+| P1 | module 230 to 300 lines; clients lose 600 to 700; total under 950 | 315; 697; 916 | module size REFUTED by 15 lines (the `Walked` class and the `omit` lines were not counted); the other two HELD |
+| P2 | the three statements unchanged, `IffGapCensus` not edited | `#check` of the three reads as before; the diff touches neither their statements nor `IffGapCensus` | HELD |
+| P3 | 65752/65752; `expectedLeaves` unchanged; 2759 jobs | 65752/65752; unchanged; 2760 jobs | job count REFUTED by one (cause not looked for); the other two HELD |
+| P4 | no declaration gains an axiom | `unraised`, `refused`, `raised`, `NodeWalk.all_ok`, `NodeWalk.validate_free`: `propext`, `Classical.choice`, `Quot.sound` | HELD on those five; the walk's other lemmas are below `all_ok` and were not printed one by one |
+| P5 | the case split over 11, 31, 32 restores the `throw` sites; under five minutes | it does, with the membership as a class instance (as a hypothesis in the context the tactic did not find it under the binders); `lake env lean` of the module takes 18 seconds | HELD |
+
+**Gates.**  No pin moved.  On the commit that holds the module and the three clients: `lake build` exit 0, 2760 jobs, 111 warnings; `lake run run-all-tests` exit 0, `adversarialinstantiation` 65752/65752; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347/358; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `census-dashboard -- --check`, `dead-census -- --check` exit 0; `check-hygiene` on a regenerated `stats.json`: 0 sorries, 0 unvalidated axioms.  `expectedLeaves` stays `leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1`.  These ran before this entry was completed; `check-closure-log` and `check-gate-vocab` were rerun after it.
+
+**Departure.**  No adversarial instance was added: the item states nothing new, and the three leaves' statements are the ones their items instantiated.
+
+**NEXT —** `shape.30`'s parser half (item 862 priced it at 450 to 650 lines) needs a walk that returns a witness of the site, not only the absence of a constructor; `NodeWalk.Ok`'s `err` field would have to carry a predicate on the error and the state in place of `ctorIdx ≠ k`.  Whether that is a second parameter of this module or a second walk is to be priced with that item, not here.
+
 
 ### Item 864 (2026-12-22)
 
