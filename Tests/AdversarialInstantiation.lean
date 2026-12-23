@@ -39969,13 +39969,20 @@ def noColonWhy (t : ScannerState) : String :=
     else if !(match p.explicitKeyLine with | some l => l == p.line || p.simpleKey.pos.line != l | none => true) then
       "a `?` pending on the key's line"
     else "the `:` refused"
+/-- Item 870: the park of an explicit entry's `:` on its own line: a `.value` token last, the landing on its
+line, the line no implicit value's. -/
+def valueParkB (s p : ScannerState) : Bool :=
+  (match s.tokens.back? with | some t => (match t.val with | .value => true | _ => false) | none => false) &&
+    p.line == s.line && s.implicitValueLine != some s.line
 /-- Item 867: every step one of the six open sides asks about, by the side and the first disjunct of
-the walk's decider that clears it (`STOP`: none does). -/
-def openSideArms (r : String) : List String := Id.run do
+the walk's decider that clears it (`STOP`: none does); with it (item 870)
+whether the step's park is `valueParkB` (for a close, its open's). -/
+def openSideArmsP (r : String) : List (String × Bool) := Id.run do
   let mut s := scanSeed r
   let mut b := false
   let mut v := false
-  let mut out : List String := []
+  let mut out : List (String × Bool) := []
+  let mut vo := false
   let mut fuel := (r.utf8ByteSize + 1) * 4
   while fuel > 0 do
     fuel := fuel - 1
@@ -39985,41 +39992,42 @@ def openSideArms (r : String) : List String := Id.run do
       match scanNextToken_preprocess s with
       | .ok (some (_, c)) =>
         let right := decide (p.currentIndent < (p.col : Int))
+        let vp := valueParkB s p
         if s.flowLevel == 0 && t.flowLevel == 0 then
           if P287.contentArmB s c then
             if !P269.nodeLastB s then
               let prop := c == '&' || c == '!' || c == '*'
-              out := out ++ [if !P287.contentClearB s p c then "contentRest | STOP"
+              out := out ++ [((if !P287.contentClearB s p c then "contentRest | STOP"
                 else if !right then "contentRest | at or left of the top level: on an open level's column"
                 else if P287.stayRunB p && c != '&' && c != '!' && !s.allowDirectives then "contentRest | right: a body behind a run at an open level's column"
                 else if P287.propDupB s p c then "contentRest | right: a property behind one of its kind"
                 else if !prop then "contentRest | right: a body"
                 else if !P281.propLastB s then "contentRest | right: a property or alias behind no property"
-                else "contentRest | right: a property behind a run"]
+                else "contentRest | right: a property behind a run"), vp)]
             if !t.simpleKeyAllowed then
-              out := out ++ [if !P287.keyOkB s p t c then "key | STOP"
+              out := out ++ [((if !P287.keyOkB s p t c then "key | STOP"
                 else if !P287.keyColonB t then s!"key | no inherited key's `:`: {noColonWhy t}"
                 else if P278.clearB s p t c then "key | `KeyOwed` refuted (`clearB`)"
                 else if P285.compactClearB s p t c then "key | `KeyOwed` refuted (`compactClearB`)"
                 else if P278.propB s && P281.propClearB s p t c then "key | `PropOwed` refuted"
-                else "key | a body over a break, on a value's line or at the sequence's column"]
+                else "key | a body over a break, on a value's line or at the sequence's column"), vp)]
           else if (c == '-' || c == '?') && P287.indicatorArmB s c && !P269.nodeLastB s then
-            out := out ++ [if !P287.owedClearB s p c then "indicatorRest | STOP"
+            out := out ++ [((if !P287.owedClearB s p c then "indicatorRest | STOP"
               else if right then "indicatorRest | right of the top level"
-              else "indicatorRest | at or left of the top level"]
+              else "indicatorRest | at or left of the top level"), vp)]
           else if c == ':' && P287.indicatorArmB s ':' then
-            out := out ++ [if !P287.colonClearB s p then
+            out := out ++ [((if !P287.colonClearB s p then
                 (if P269.nodeLastB s then "colonRest | STOP behind a node" else "colonRest | STOP behind no node")
               else if P269.nodeLastB s then
                 (if right then "colonRest | behind a node, right of the top level" else "colonRest | behind a node, at or left of the top level")
               else if right then "colonRest | behind no node, right of the top level"
-              else "colonRest | behind no node, at or left of the top level"]
+              else "colonRest | behind no node, at or left of the top level"), vp)]
           -- `SideAheadRest`: off `PropValueStep` and `PropSeqStep`
           let pv := (c == '&' || c == '!') && P287.contentArmB s c && p.simpleKeyAllowed &&
             (p.implicitValueLine == some p.line ||
               (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false))
           if !pv && P278.propB t then
-            out := out ++ [
+            out := out ++ [((
               match scanNextToken_preprocess t, scanNextToken t with
               | .ok (some (q, d)), .ok (some u) =>
                 if u.simpleKeyAllowed then "aheadRest | the next step leaves the key allowed"
@@ -40028,19 +40036,21 @@ def openSideArms (r : String) : List String := Id.run do
                 else if P287.propStepClearB s then "aheadRest | the property's `KeyOwed` refuted"
                 else if b && P287.propRunClearB s then "aheadRest | the run's `PropRunOwed` refuted"
                 else "aheadRest | STOP"
-              | _, _ => "aheadRest | no next step"]
+              | _, _ => "aheadRest | no next step"), vp)]
         if s.flowLevel == 0 && t.flowLevel != 0 then
+          vo := vp
           v := (p.simpleKeyAllowed && p.implicitValueLine == some p.line) || (p.simpleKeyAllowed &&
             (match p.indents.back? with | some e => e.isSequence && e.column == (p.col : Int) | none => false))
         if s.flowLevel != 0 && t.flowLevel == 0 && b && !v then
-          out := out ++ [if t.simpleKeyAllowed then "closeKeyRest | the key allowed behind the close"
+          out := out ++ [((if t.simpleKeyAllowed then "closeKeyRest | the key allowed behind the close"
             else if !P287.keyColonB t then s!"closeKeyRest | no inherited key's `:`: {noColonWhy t}"
-            else "closeKeyRest | STOP"]
+            else "closeKeyRest | STOP"), vo)]
       | _ => pure ()
       b := P287.nextFlag s b t
       s := t
     | _ => fuel := 0
   return out
+def openSideArms (r : String) : List String := (openSideArmsP r).map (·.1)
 /-- (side | arm, steps in strings the scanner accepts, steps in strings it refuses). -/
 def openSideTally (n : Nat) (al : List Char) : List (String × Nat × Nat) := Id.run do
   let mut m : List (String × Nat × Nat) := []
@@ -40068,6 +40078,20 @@ def openSideStopsBehind (pre : String) (n : Nat) (al : List Char) : List (String
     let acc := st.filter fun r => r.2.1 && r.2.2.contains l
     let ref := st.filter fun r => !r.2.1 && r.2.2.contains l
     (l, acc.length, ref.length, ((acc ++ ref).head?.map (·.1)).getD "")
+/-- Item 870, behind a prefix: per stop (strings accepted, refused, of both on a `valueParkB` park, the first
+string off one); then the rows on such a park that do not stop, and all rows on one. -/
+def openSideParksBehind (pre : String) (n : Nat) (al : List Char) :
+    List (String × Nat × Nat × Nat × String) × Nat × Nat :=
+  let isStop := fun (x : String) => (x.splitOn "STOP").length > 1
+  let st := (((List.range n).flatMap (P739.gen al)).map (pre ++ ·)).map fun r =>
+    (r, (scan r).toOption.isSome, openSideArmsP r)
+  let labs := (((st.flatMap (·.2.2)).filter (isStop ·.1)).map (·.1)).eraseDups
+  (labs.map fun l =>
+    let acc := (st.filter (·.2.1)).flatMap fun r => (r.2.2.filter (·.1 == l)).map fun x => (r.1, x.2)
+    let ref := (st.filter (!·.2.1)).flatMap fun r => (r.2.2.filter (·.1 == l)).map fun x => (r.1, x.2)
+    (l, acc.length, ref.length, ((acc ++ ref).filter (·.2)).length,
+      ((((acc ++ ref).filter (!·.2)).head?).map (·.1)).getD ""),
+   ((st.flatMap (·.2.2)).filter fun x => x.2 && !isStop x.1).length, ((st.flatMap (·.2.2)).filter (·.2)).length)
 /-- Item 850: the base closes of a key's open at the top sequence level's column with its key saved
 there (`SeqLevelOpen`) and, of them, those whose next `:` reads an inherited key the walk cannot refute. -/
 def closeKeySeqs (r : String) : Nat × Nat := Id.run do
@@ -40334,6 +40358,44 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
 #guard ["--- [a]: b", "\t[a]: b", "- \t[a]: b", "a:\n \t[b]: c", "--- [a\n]: b"].all fun r =>
   !(scan r).toOption.isSome &&
     (openSideArms r).filter (·.startsWith "closeKeyRest") == ["closeKeyRest | no inherited key's `:`: the `:` refused"]
+-- item 870, the line of an explicit entry's `:` priced: behind it every stop of `colonRest`, `key`, `closeKeyRest`,
+-- `aheadRest` is on its park (`valueParkB`) and `indicatorRest`'s but the 18 of `!⏎-`; `contentRest`'s never
+#guard openSideParksBehind "?\n: " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+  ([("colonRest | STOP behind no node", 93, 157, 250, ""), ("indicatorRest | STOP", 242, 276, 500, "?\n: !\n-"),
+    ("key | STOP", 502, 48, 550, ""), ("closeKeyRest | STOP", 9, 0, 9, ""),
+    ("contentRest | STOP", 0, 31, 0, "?\n: !\n!"), ("aheadRest | STOP", 4, 0, 4, "")], 12590, 13903)
+-- … under a `-`, three lines down a mapping, and on a `?`'s own key (the families item 867 did not read)
+#guard openSideParksBehind "- ?\n  : " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+  ([("colonRest | STOP behind no node", 83, 167, 250, ""), ("indicatorRest | STOP", 204, 296, 500, ""),
+    ("key | STOP", 498, 52, 550, ""), ("closeKeyRest | STOP", 9, 0, 9, ""),
+    ("contentRest | STOP", 0, 81, 0, "- ?\n  : !\na"), ("aheadRest | STOP", 4, 0, 4, "")], 12589, 13902)
+#guard openSideParksBehind "a:\n  ?\n  : " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+  ([("colonRest | STOP behind no node", 93, 157, 250, ""), ("indicatorRest | STOP", 224, 276, 500, ""),
+    ("key | STOP", 502, 48, 550, ""), ("closeKeyRest | STOP", 9, 0, 9, ""),
+    ("contentRest | STOP", 4, 77, 0, "a:\n  ?\n  : !\na:"), ("aheadRest | STOP", 4, 0, 4, "")], 12589, 13902)
+#guard openSideParksBehind "? ?\n  : " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+  ([("colonRest | STOP behind no node", 99, 157, 251, "? ?\n  : - :"), ("indicatorRest | STOP", 226, 276, 502, ""),
+    ("key | STOP", 502, 48, 550, ""), ("closeKeyRest | STOP", 9, 0, 9, ""),
+    ("contentRest | STOP", 4, 77, 0, "? ?\n  : !\na:"), ("aheadRest | STOP", 4, 0, 4, "")], 12594, 13910)
+-- … off that park (the `:`'s content on a later line; a flow key's `:`) no row is on it
+#guard openSideParksBehind "? a\n:\n  " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+  ([("indicatorRest | STOP", 18, 0, 0, "? a\n:\n  !\n-"), ("contentRest | STOP", 0, 31, 0, "? a\n:\n  !\n!")], 0, 0)
+#guard openSideParksBehind "{a: b}: " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
+  ([("indicatorRest | STOP", 18, 0, 0, "{a: b}: !\n-"), ("contentRest | STOP", 0, 31, 0, "{a: b}: !\n!")], 0, 0)
+-- single strings: (parses, the stops with their park, rows on the park); inside a flow collection no side asks
+#guard ["[? a\n: b: c]", "?\n: a: b", "? a\n: - b", "? a\n: ? b\n  : c", "?\n: &x a: b", "- ? a\n  : b: c",
+    "? a\n: b: c\n  d: e", "? a\n:\n  b: c", "? a\n: b", "a: b: c"].map (fun r =>
+      (P737.parses r, (openSideArmsP r).filter (fun x => (x.1.splitOn "STOP").length > 1),
+        ((openSideArmsP r).filter (·.2)).length)) ==
+  [(false, [], 0), (true, [("key | STOP", true)], 2), (true, [("indicatorRest | STOP", true)], 1),
+    (true, [("indicatorRest | STOP", true)], 3), (true, [("aheadRest | STOP", true)], 3),
+    (true, [("key | STOP", true)], 2), (true, [("key | STOP", true)], 2), (true, [], 0), (true, [], 2), (false, [], 0)]
+-- item 870, corrected: the compact value behind a `:` with no key is the explicit entry's alone: accepted with a
+-- `?` pending at the `:`'s column (also behind a key of several lines), refused without one
+#guard ["? a\n: - c", "?\n: a: b", "? - a\n  - b\n: - c", "- ? a\n  : - c", "? a\n: - b\n  - c",
+    "? a\n: b: c\n  d: e"].all fun r => P737.parses r
+#guard ["a: b\n: - c", "a: b\n: c: d", ": - c", ": a: b", "? a\n: b\n: - c", "a:\n: - c", "- : - c",
+    "? a\n:\t- c"].all fun r => !(scan r).toOption.isSome
 -- … and the forms the alphabets leave out (empty, markers, a block scalar, depth 3, a directive): (steps asked, stops)
 #guard ["", "a", "--- a\n...\n", "a: |\n x\nb: c", "- - - a", "a:\n  b:\n    c: d\ne: f", "? a\n: b", "&a a: *a",
     "[a, b]: c", "- &x !t\n  a: b", "%YAML 1.2\n---\n!t a"].map (fun r =>
@@ -56252,6 +56314,106 @@ def collectTests : IO VerifiedSuiteResult := do
            label := "Adversarial Instantiation Tests (sorry audit)",
            sourceFile := "Tests/AdversarialInstantiation.lean",
            tests := results }
+
+/-! ## Item 875: the explicit value's route, PRICED
+
+The scanner's `pendingKeys` read as the guard of a route on the mapping level: in lockstep with
+`indents`, never up on a sequence level, up at every `:` the scanner closes a `?` with.  A reading of
+the bit off the tokens (`pendTokB`) differs from it.  Strings of at most 4 characters behind the
+prefixes; states of accepted scans only. -/
+namespace P875
+/-- the scanner's pending bit of the level at index `i` of `indents` -/
+def pendB (s : ScannerState) (i : Nat) : Bool := (s.pendingKeys[i]?.getD none).isSome
+/-- candidate (b): the bit read off the tokens at the level's column -/
+def pendTokB (s : ScannerState) (i : Nat) : Bool :=
+  match s.indents[i]? with
+  | none => false
+  | some e =>
+    let ts := s.tokens.toList
+    let idx := (List.range ts.length).filter fun k =>
+      match ts[k]? with
+      | some t => (match t.val with | .key => true | _ => false) && (t.pos.col : Int) == e.column &&
+          (match ts[k+1]? with | some u => u.pos.offset != t.pos.offset | none => true)
+      | none => false
+    match idx.getLast? with
+    | none => false
+    | some k => (ts.drop (k+1)).all fun t =>
+        decide (e.column < (t.pos.col : Int)) ||
+          ((t.pos.col : Int) == e.column &&
+            (match t.val with | .blockEntry | .blockSequenceStart => true | _ => false))
+/-- per string: (states, lockstep failures, pending levels, pending on a sequence level, levels where the token
+reading differs from the bit) -/
+def levels (r : String) : Nat × Nat × Nat × Nat × Nat :=
+  match P107.stepsOf r with
+  | none => (0,0,0,0,0)
+  | some sts =>
+    let ss := (sts.map (·.1)) ++ (match sts.getLast? with | some x => [x.2] | none => [])
+    let ss := ss.filter (·.flowLevel == 0)
+    (ss.length, (ss.filter fun s => s.pendingKeys.size != s.indents.size).length,
+      (ss.map fun s => ((List.range s.indents.size).filter (pendB s)).length).sum,
+      (ss.map fun s => ((List.range s.indents.size).filter fun i => pendB s i &&
+        (match s.indents[i]? with | some e => e.isSequence | none => true)).length).sum,
+      (ss.map fun s => ((List.range s.indents.size).filter fun i => pendB s i != pendTokB s i).length).sum)
+/-- per string: (base `:` steps with no key, of them the top level a mapping at the `:`'s column with its bit up,
+of them `valueParkB` steps behind — unused) -/
+def colons (r : String) : Nat × Nat :=
+  match P107.stepsOf r with
+  | none => (0,0)
+  | some sts =>
+    let cs := sts.filterMap fun (s, t) =>
+      if s.flowLevel == 0 && t.flowLevel == 0 then
+        match scanNextToken_preprocess s with
+        | .ok (some (p, c)) =>
+          if c == ':' && (match t.tokens.back? with | some x => (match x.val with | .value => true | _ => false) | none => false)
+              && t.tokens.size == p.tokens.size + 1 && (match p.indents.back? with
+                | some e => !e.isSequence && e.column == (p.col : Int)
+                | none => false) then
+            some (pendB p (p.indents.size - 1))
+          else none
+        | _ => none
+      else none
+    (cs.length, (cs.filter id).length)
+def sum5 (l : List (Nat × Nat × Nat × Nat × Nat)) : Nat × Nat × Nat × Nat × Nat :=
+  l.foldl (fun a b => (a.1+b.1, a.2.1+b.2.1, a.2.2.1+b.2.2.1, a.2.2.2.1+b.2.2.2.1, a.2.2.2.2+b.2.2.2.2)) (0,0,0,0,0)
+def sum2 (l : List (Nat × Nat)) : Nat × Nat := l.foldl (fun a b => (a.1+b.1, a.2+b.2)) (0,0)
+def sweep (pre : String) (n : Nat) (al : List Char) :=
+  let rs := ((List.range n).flatMap (P739.gen al)).map (pre ++ ·)
+  (sum5 (rs.map levels), sum2 (rs.map colons),
+    (rs.filter fun r => (levels r).2.2.2.2 != 0).take 4)
+end P875
+
+open P875 in
+#guard ["", "? a\n", "- ? a\n  "].map (fun pre =>
+    let r := sweep pre 5 ['a', ':', '-', '?', ' ', '\n', '\t', '#', '|', '*']
+    (r.1, r.2.1)) ==
+  [((12054, 0, 368, 0, 7), (17, 6)), ((24803, 0, 13448, 0, 7), (248, 238)), ((30086, 0, 12848, 0, 0), (154, 154))]
+
+open P875 in
+#guard ["", "?\n: ", "? - a\n  - b\n"].map (fun pre =>
+    (sweep pre 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!']).2.1) == [(16, 6), (7305, 7202), (220, 210)]
+
+open P875 in
+#guard (sweep "" 5 ['a', ':', '-', '?', ' ', '\n', '\t', '#', '|', '*']).2.2 == ["?\n-", "? \n-", "?\n- ", "?\n-\n"]
+
+-- (scans, parses, pending levels, `:` steps at a mapping level's column, of them with the bit up)
+open P875 in
+#guard ["? - a\n  - b\n: - c", "a: b\n: - c", ": - c", "- : - c", "[?\na: b]", "{?\na: b}",
+    "a:\n  b:\n    ? c\n    : - d", "? a\n:\t- c", "? a\n: # x\n  - c", "? a\n: |\n  x", "? a\n: *x",
+    "? a\n: {b: c}", "? a\n: - b\n? c\n: d: e", "? ? a\n  : b\n: c: d"].map (fun r =>
+      ((scan r).toOption.isSome, P737.parses r, (levels r).2.2.1, colons r)) ==
+  [(true, true, 5, 1, 1), (false, false, 0, 0, 0), (false, false, 0, 0, 0), (false, false, 0, 0, 0),
+   (true, false, 0, 0, 0), (true, false, 0, 0, 0), (true, true, 2, 1, 1), (false, false, 0, 0, 0),
+   (true, true, 2, 1, 1), (true, true, 2, 1, 1), (false, false, 0, 0, 0), (true, true, 2, 1, 1),
+   (true, true, 4, 2, 2), (true, true, 7, 2, 2)]
+
+-- the parser's reading: pairs of the top mapping (none = refused or no mapping).  `? a⏎: b` is ONE pair, the grammar's
+-- `.explicit`; the fold's two-entry reading has the same events only because an empty node has no event
+#guard ["? a\n: b", "? a\n", ": b", "? a\n: - c", "? a\n: b: c", "? a\n: b\n: c"].map (fun r =>
+    match L4YAML.TokenParser.parseYaml r with
+    | .ok ds => (match ds[0]? with
+        | some d => (match d.value with | .mapping _ ps _ _ => some ps.size | _ => none)
+        | none => none)
+    | .error _ => none) == [some 1, some 1, some 1, some 1, some 1, some 2]
 
 namespace BlockQuestionAliasRegression
 open L4YAML L4YAML.Surface L4YAML.CharPredicates

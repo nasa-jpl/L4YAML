@@ -290,6 +290,7 @@ import Tests.Guards.Proofs.PositionalStepAssembly
 import Tests.Guards.Proofs.ParseStops
 import Tests.Guards.Proofs.ContentOnDocStartLineUnraised
 import Tests.Guards.Proofs.TraceSidesCensus
+import Tests.Guards.Proofs.ExplicitRoutePrice
 import Tests.Guards.Proofs.TraceOfFlowAmbiguity
 import Tests.Guards.Proofs.FrameSource
 import Tests.Guards.Proofs.TraceOfBlockAmbiguity

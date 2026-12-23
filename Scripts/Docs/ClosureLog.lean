@@ -51,21 +51,13 @@ def declaredGaps : List (Nat × String) :=
    (785, "item-786-2026-12-20"),
    -- 852 is reserved for another branch; whichever lands second drops the row.
    (852, "item-853-2026-12-21"),
-   -- 870 is reserved for another branch; whichever lands second drops the row.
-   (870, "item-878-2026-12-23"),
-   -- 871 is reserved for another branch; whichever lands second drops the row.
-   (871, "item-878-2026-12-23"),
-   -- 872 is reserved for another branch; whichever lands second drops the row.
-   (872, "item-878-2026-12-23"),
-   -- 873 is reserved for another branch; whichever lands second drops the row.
-   (873, "item-878-2026-12-23"),
-   -- 874 is reserved for another branch; whichever lands second drops the row.
-   (874, "item-878-2026-12-23"),
-   -- 875 is reserved for another branch; whichever lands second drops the row.
-   (875, "item-878-2026-12-23"),
-   -- 876 is reserved for another branch; whichever lands second drops the row.
+   -- 871 to 874 are reserved for other branches; whichever lands second drops the row.
+   (871, "item-875-2026-12-23"),
+   (872, "item-875-2026-12-23"),
+   (873, "item-875-2026-12-23"),
+   (874, "item-875-2026-12-23"),
+   -- 876 and 877 are reserved for other branches; whichever lands second drops the row.
    (876, "item-878-2026-12-23"),
-   -- 877 is reserved for another branch; whichever lands second drops the row.
    (877, "item-878-2026-12-23")]
 
 /-- One `### Item N[a] (DATE)` heading. -/
