@@ -66454,6 +66454,8 @@ Each row compares, on both pipelines, the verdict (scanner or parser constructor
 
 **A finding, not repaired here.**  `[? "a":b]`, `[? []:a]`, `{? "a":b}` are refused by the scanner with `invalidFlowEntry` (34) and have one well-formed trace by the mirror (`["a":b]` and `[? "a": b]` are accepted): a `:` directly behind a JSON-like explicit key in flow.  It is so before and after this item on the one-line forms; the repair moves the four line-break forms above from the parser's 27 to it.  `scans.34` is open; nothing is recorded as refuted.
 
+**A second finding, from the review of this item's PR; it corrects P3 for the indexed scanner.**  In a flow mapping, `?`, a JSON-like key, a line break, then `:` directly at its value (`{? "a"⏎:b}`, `{? [x]⏎ :b}`): the indexed scanner accepted it before this item, through the simple key saved behind the `?`, and now refuses it with 34; the legacy scanner refuses it with 34 before and after, as both do the one-line `{? "a":b}`.  So one class of inputs the indexed pipeline accepted is now refused; no sweep above holds such a row (none has a quoted or bracketed key ahead of the line break).  It is the first finding's class, and its repair is the same one, not made here.  `P871.adjacent` pins 16 rows (13 moved on the indexed side, a search).
+
 **Predictions, scored.**
 
 | P | said | read | result |

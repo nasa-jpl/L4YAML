@@ -54793,6 +54793,15 @@ example : read bad = [("s1", "s1", false), ("s34", "s34", false), ("ok", "ok", f
     "s33", false), ("s1", "s1", false), ("s41", "s34", false), ("s34", "s34", false), ("s34", "s34", false), ("s35",
     "s35", false)] := by
   native_decide
+/-- In a flow mapping, `?`, a JSON-like key, a line break, then `:` directly at its value: the indexed scanner
+accepted the first thirteen before the repair (the legacy one refused them); both now refuse as on one line. -/
+def adjacent : List String := ["{? \"a\"\n :b}", "{? \"a\"\n:b}", "{? [x]\n :b}", "{? {x: y}\n:b}",
+  "{? 'a'\n:b}", "{? \"a\" #c\n:b}", "{? \"a\"\r\n:b}", "{k: v, ? \"a\"\n:b}",
+  "[{? \"a\"\n:b}]", "{? \"a\"\n\n:b}", "{? \"a\"\n:b, c: d}", "{? &x \"a\"\n:b}",
+  "{? \"a\"\n:\"b\"}", "{? \"a\" :b}", "{? \"a\"\n:[b]}", "{? \"a\"\n: b}"]
+example : adjacent.map (fun i => (verdict i, verdictIx i)) =
+    [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok"), ("ok", "ok")] := by
+  native_decide
 end P871
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
