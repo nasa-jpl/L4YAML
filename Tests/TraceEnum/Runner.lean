@@ -104,10 +104,10 @@ partial def stopArrays (n : Nat) (cur : Array YamlToken) (m : Std.HashMap String
   match v with
   | .e36 j =>
     m := bump m s!"36 witness={witness ts j}"
-    m := bump m s!"{cls}: 36 at {kindName ts[j]?} behind {kindName ts[j-1]?}"
-  | .e27 j => m := bump m s!"{cls}: 27 at {kindName ts[j]?} behind {kindName ts[j-1]?}"
-  | .e30 j => m := bump m s!"{cls}: 30 at {kindName ts[j]?} behind {kindName ts[j-1]?}"
-  | .ok => m := bump m s!"{cls}: ok"
+    m := bump m s!"{cls}: 36 at {kindName ts[j]?} behind {kindName ts[j-1]?}, real={r}"
+  | .e27 j => m := bump m s!"{cls}: 27 at {kindName ts[j]?} behind {kindName ts[j-1]?}, real={r}"
+  | .e30 j => m := bump m s!"{cls}: 30 at {kindName ts[j]?} behind {kindName ts[j-1]?}, real={r}"
+  | .ok => m := bump m s!"{cls}: ok, real={r}"
   m := bump m s!"B={!offB ts}: real={r}"
   if !offB ts && !(flat && !offN ts && !offQ ts) then m := bump m s!"B holds, {cls}"
   if cur.size < n then
