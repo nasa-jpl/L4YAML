@@ -572,12 +572,13 @@ def closeStaleExplicitKey (s : ScannerState) : ScannerState :=
     **Post**: Updates `simpleKey` if allowed, otherwise no-op. -/
 @[yaml_spec "7.4" 154 "ns-s-implicit-yaml-key"]
 def saveSimpleKey (st : ScannerState) : ScannerState :=
-  -- §7.4.2: In flow context, content on the `?` line is the explicit
+  -- §7.4.2: In flow context, content behind a pending `?` is the explicit
   -- key's node; `?` already emitted a `.key` token so saving content
-  -- as a simple key would produce a duplicate key token.
+  -- as a simple key would produce a duplicate key token, on the `?`'s line
+  -- or a later one (`[?⏎a: b]`, item 868).
   -- In block context, content on the `?` line CAN form a compact
   -- mapping (e.g., `? a : b` → `{a: b}` as key), so saving IS allowed.
-  if st.inFlow && st.explicitKeyLine == some st.line then st
+  if st.inFlow && st.explicitKeyLine.isSome then st
   else if st.simpleKeyAllowed then
     -- Reserve 2 placeholder slots for potential .blockMappingStart + .key
     -- (block context) or .key + spare (flow context).

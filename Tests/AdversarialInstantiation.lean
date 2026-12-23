@@ -54187,13 +54187,10 @@ def qRefused : List String := ["[? \na: ]", "[?\na: b]", "[?\n\"a\": b]", "[?\n[
 def qNear : List String := ["[?\na]", "[? a\n: b]", "[?\na, b]", "{?\na}", "{? a\n: b}", "[? a: b]", "{? a: b}", "?\na: b\n"]
 def sited : List String := docIn ++ bseqIn ++ iseqIn ++ bmapIn ++ fseqIn ++ fmapIn ++ mixIn
 def g1 : Bool := clean (tally sited) && (tally sited).1 == (tally sited).2.1
-/-- each is scanned, refused with 27, off Q, off B at the explicit key's stop, and off none of the five -/
-def g2 : Bool := (qRefused.all fun i => match scanFiltered i with
-    | .error _ => false
-    | .ok pts =>
-      let ts := pts.map (·.val)
-      (match parseStream pts with | .error e => e.ctorIdx == 27 | .ok _ => false) && offQ ts && !offFlat ts &&
-        ((offSites ts).contains "pair.key>KEY" || (offSites ts).contains "fmap.xkey>KEY")) &&
+/-- item 868: each was scanned and refused with 27 off Q and off B at the explicit key's stop; the repaired
+scanner emits one `.key` and each is accepted, on Q and on B -/
+def g2 : Bool := clean (tally qRefused) && (tally qRefused).1 == qRefused.length &&
+    (tally qRefused).2.1 == qRefused.length && (tally qRefused).2.2.2.2.2.1 == 0 &&
   clean (tally qNear) && (tally qNear).1 == qNear.length
 /-- hand-built arrays between `.streamStart` and `.streamEnd`: what the parser and the mirror answer and the
 facts each fails.  The first four and the eighth fail none of the six and are refused. -/
@@ -54653,19 +54650,21 @@ def broken : List String := ["[?\na: b]", "{?\na: b}", "[? \na: ]", "{? \na: }",
 def near : List String := ["[? a: b]", "{? a: b}", "[? a\n: b]", "{? a\n: b}", "[?\na]", "{?\na}", "[?\na, b]", "[?\n: b]",
   "{?\n: b}", "[?\n]", "{?\n}", "[?\n, a]", "?\na: b\n", "? a\n: b\n", "[? [x]: b]", "[? a: b, ? c: d]", "{? a: b, c: d}",
   "[? \"a\":b]", "[a: b]", "{a: b}", "[a\n: b]", "{a\n: b}"]
-/-- refused by the scanner on either side of the repair -/
+/-- refused on either side of the repair, `[?a: b]` (a plain `?a`) and `[?⏎a b: c]` (a plain `a b`, refused
+with 27 before) aside -/
 def bad : List String := ["[?\n? a: b]", "[?\na: b: c]", "[?a: b]", "[?\na b: c]", "[?\na: b", "[?\n- a]", "[?\n*a: b]",
   "{?\na: b: c}", "[? a: b: c]", "[?\na: b\nc: d]"]
 def read (l : List String) : List (String × String × Bool) := l.map fun i => (verdict i, verdictIx i, twoKeys i)
-/-- before the repair: 26 of the 32 refused by the parser with 27 on two adjacent `.key`; the two pipelines
-part at `{?⏎a⏎: b}` -/
-example : read broken = [("p27", "p27", true), ("p27", "p27", true), ("p27", "p27", true), ("p27", "p27", true),
-    ("p27", "p27", true), ("p27", "p27", true), ("p27", "p27", true), ("p27", "p27", true), ("p27", "p27", true),
-    ("p27", "p27", true), ("p27", "p27", true), ("p27", "p27", true), ("p27", "p27", true), ("p27", "ok", true),
-    ("p27", "p27", true), ("p27", "p27", true), ("s19", "s19", false), ("p27", "p27", true), ("p27", "p27", true),
-    ("p27", "p27", true), ("p27", "p27", true), ("s22", "s22", false), ("s22", "s22", false), ("p27", "p27", true),
-    ("p27", "p27", true), ("p27", "p27", true), ("ok", "ok", false), ("p27", "p27", true), ("p27", "p27", true),
-    ("p27", "p27", true), ("p27", "p27", true), ("p27", "p27", true)] := by
+/-- before the repair 26 of the 32 were refused by the parser with 27 on two adjacent `.key` (the indexed
+pipeline accepted `{?⏎a⏎: b}`); behind it 27 are accepted, `[?⏎"a":b]` and `{?⏎"a":b}` are refused by the
+scanner with 34 as `[? "a":b]` is, and no row holds two adjacent `.key` -/
+example : read broken = [("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok",
+    "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok",
+    false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false),
+    ("ok", "ok", false), ("s19", "s19", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false),
+    ("ok", "ok", false), ("s22", "s22", false), ("s22", "s22", false), ("ok", "ok", false), ("ok", "ok", false),
+    ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("s34", "s34", false), ("s34", "s34", false),
+    ("ok", "ok", false), ("ok", "ok", false)] := by
   native_decide
 example : read near = [("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok",
     "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", false), ("ok", "ok",
@@ -54673,7 +54672,7 @@ example : read near = [("ok", "ok", false), ("ok", "ok", false), ("ok", "ok", fa
     ("ok", "ok", false), ("ok", "ok", false), ("s34", "s34", false), ("ok", "ok", false), ("ok", "ok", false),
     ("s35", "s35", false), ("ok", "ok", false)] := by
   native_decide
-example : read bad = [("s1", "s1", false), ("s34", "s34", false), ("ok", "ok", false), ("p27", "p27", true), ("s33",
+example : read bad = [("s1", "s1", false), ("s34", "s34", false), ("ok", "ok", false), ("ok", "ok", false), ("s33",
     "s33", false), ("s1", "s1", false), ("s41", "s34", false), ("s34", "s34", false), ("s34", "s34", false), ("s35",
     "s35", false)] := by
   native_decide
@@ -54750,7 +54749,7 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P862 G8 the probes, the corpus and the grid: the same" P862.g8
   check state "P862 G9 every concatenation of ≤ 4 words of two alphabets: the same" P862.g9
   check state "P856 G1 the inputs named for each parser site: every scan accepted, no stop off its follow set, none off the five array facts" P856.g1
-  check state "P856 G2 a flow `?`, a line break, a key with its `:`: nine scans refused with 27, off Q and off B at the explicit key; eight neighbours accepted" P856.g2
+  check state "P856 G2 a flow `?`, a line break, a key with its `:`: nine scans accepted behind item 868 (refused with 27 before), on Q and on B; eight neighbours accepted" P856.g2
   check state "P856 G3 37 hand-built arrays: the parser's answer, the mirror's and the facts each fails" P856.g3
   check state "P856 G4 the hand-built arrays: B fails on each one refused with 27, 30 or 36" P856.g4
   check state "P856 G5 the probes, the corpus and the grid: the mirror on the parser, no scan off the five facts, a scan off B is refused with 27" P856.g5
