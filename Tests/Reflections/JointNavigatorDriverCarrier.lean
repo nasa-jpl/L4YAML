@@ -151,7 +151,7 @@ theorem demo
 
 end JointNavigatorDriverCarrier
 
-/-- info: 'JointNavigatorDriverCarrier.demo' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'JointNavigatorDriverCarrier.demo' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms JointNavigatorDriverCarrier.demo
 

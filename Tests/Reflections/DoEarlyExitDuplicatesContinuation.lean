@@ -333,7 +333,7 @@ Judge by axiom profile, not by the absence of `sorry` warnings. -/
 #guard_msgs in
 #print axioms invert_one
 
-/-- info: 'DoEarlyExitDuplicatesContinuation.invert_merged' depends on axioms: [propext] -/
+/-- info: 'DoEarlyExitDuplicatesContinuation.invert_merged' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms invert_merged
 

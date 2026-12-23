@@ -184,7 +184,7 @@ end ProviderCloseGate
 audited at landing, NO `sorryAx`.  The pin below covers the structural inversion lemma, whose
 profile is stable. -/
 
-/-- info: 'ProviderCloseGate.recseqbody_scalar_fe_false' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'ProviderCloseGate.recseqbody_scalar_fe_false' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms ProviderCloseGate.recseqbody_scalar_fe_false
 

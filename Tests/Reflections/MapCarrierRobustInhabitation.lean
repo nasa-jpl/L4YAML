@@ -1283,18 +1283,23 @@ theorem mapGrammarFacts''_via_recmapbody_window_guarded_bracketVal :
 -- only `propext`; the vacuous guarded primitive additionally pulls `Quot.sound` (the bounded list
 -- case-split).  Neither touches `sorryAx` or `Classical.choice` — the trap and its fix are decided, not
 -- assumed.
-/-- info: 'MapCarrierRobustInhabitation.key_bracket_succ_unguarded_false_bracketVal' depends on axioms: [propext] -/
+/-- info: 'MapCarrierRobustInhabitation.key_bracket_succ_unguarded_false_bracketVal' depends on axioms: [propext,
+ Classical.choice] -/
 #guard_msgs in
 #print axioms key_bracket_succ_unguarded_false_bracketVal
 
-/-- info: 'MapCarrierRobustInhabitation.key_bracket_succ_guarded_vacuous_bracketVal' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.key_bracket_succ_guarded_vacuous_bracketVal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms key_bracket_succ_guarded_vacuous_bracketVal
 
 -- R559 — the value-firing probe is pure `decide`/`omega`/`absurd`/`rcases` (core, `[propext, Quot.sound]`);
 -- the END-TO-END run drives a real `RecMapBody` through the guarded producer, whose matching-close
 -- locators pull `Classical.choice` — the route is genuinely reachable on real emission, decided not assumed.
-/-- info: 'MapCarrierRobustInhabitation.value_bracket_succ_guarded_fires_bracketVal' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.value_bracket_succ_guarded_fires_bracketVal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms value_bracket_succ_guarded_fires_bracketVal
 
@@ -1377,7 +1382,9 @@ theorem mapGrammarFacts''_via_recmapbody_at_window_bracketVal :
 -- R560 — the window-identity skeleton is pure `List.take_add_one`/`drop_append`, core-clean; the
 -- end-to-end run pulls `Classical.choice` through the same matching-close locators as R559's run.  The
 -- narrowed interface fires on real data, so internalizing `h_window` did not strand the domain.
-/-- info: 'MapCarrierRobustInhabitation.window_identity_skeleton_bracketVal' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.window_identity_skeleton_bracketVal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms window_identity_skeleton_bracketVal
 
@@ -1437,15 +1444,21 @@ theorem dispatch_map_output_firstWindow_bracketVal :
 -- the assembler itself folds the guard plus the choice-free SEQ oracle adapter (R535, the R562
 -- correction — was R536), so it audits to the minimal core too (no `Classical.choice`, unlike the
 -- matching-close runs R559/R560 pull through).
-/-- info: 'MapCarrierRobustInhabitation.recMapPair_firstWindow_bracketVal' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.recMapPair_firstWindow_bracketVal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms recMapPair_firstWindow_bracketVal
 
-/-- info: 'MapCarrierRobustInhabitation.dispatch_map_output_firstWindow_bracketVal' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.dispatch_map_output_firstWindow_bracketVal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms dispatch_map_output_firstWindow_bracketVal
 
-/-- info: 'L4YAML.Proofs.EmitterScannability.recbody_locate_map_carrier' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'L4YAML.Proofs.EmitterScannability.recbody_locate_map_carrier' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms recbody_locate_map_carrier
 
@@ -1504,15 +1517,17 @@ theorem subblock_nested_map_is_near_leaf
 -- R562 — the sub-block consumption witnesses are pure structural core.  The abstract producer and the
 -- near-leaf contrast are bare inductive constructors (`[propext]` only); the grounded instance pulls in
 -- `Quot.sound` through `WellBracketed_singleton_delta_zero`'s `decide`.  None touch `Classical.choice`.
-/-- info: 'MapCarrierRobustInhabitation.subblock_recseqentry_needs_recseqbody' depends on axioms: [propext] -/
+/-- info: 'MapCarrierRobustInhabitation.subblock_recseqentry_needs_recseqbody' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms subblock_recseqentry_needs_recseqbody
 
-/-- info: 'MapCarrierRobustInhabitation.subblock_recseqentry_real_valBlock' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.subblock_recseqentry_real_valBlock' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms subblock_recseqentry_real_valBlock
 
-/-- info: 'MapCarrierRobustInhabitation.subblock_nested_map_is_near_leaf' depends on axioms: [propext] -/
+/-- info: 'MapCarrierRobustInhabitation.subblock_nested_map_is_near_leaf' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms subblock_nested_map_is_near_leaf
 
@@ -1595,15 +1610,17 @@ theorem subblock_deepSeq_real_valBlock :
 #guard_msgs in
 #print axioms isFlowContentStart_em
 
-/-- info: 'L4YAML.Proofs.EmitterScannability.flowBodyContentDeepSeq_subblock_of_mapGuard' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'L4YAML.Proofs.EmitterScannability.flowBodyContentDeepSeq_subblock_of_mapGuard' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms flowBodyContentDeepSeq_subblock_of_mapGuard
 
-/-- info: 'MapCarrierRobustInhabitation.mapGuard_yields_feContentStart' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapGuard_yields_feContentStart' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms mapGuard_yields_feContentStart
 
-/-- info: 'MapCarrierRobustInhabitation.subblock_deepSeq_real_valBlock' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.subblock_deepSeq_real_valBlock' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms subblock_deepSeq_real_valBlock
 
@@ -1656,19 +1673,21 @@ theorem flowBodyContent_real_valBlock :
 -- constructive `isFlowContentStart` refutation; the grounded run adds only `decide`-core balance reads on the
 -- fixture.  Predicted `[propext, Quot.sound]` (the `simp [isFlowContentStart]` refutation reduces through
 -- `Quot.sound`); NONE touch `Classical.choice`.
-/-- info: 'L4YAML.Proofs.EmitterScannability.flowBodyContent_subblock_of_deepSeq_floor' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'L4YAML.Proofs.EmitterScannability.flowBodyContent_subblock_of_deepSeq_floor' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms flowBodyContent_subblock_of_deepSeq_floor
 
-/-- info: 'MapCarrierRobustInhabitation.floor_yields_noInterior' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.floor_yields_noInterior' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms floor_yields_noInterior
 
-/-- info: 'MapCarrierRobustInhabitation.subblock_floor_real_valBlock' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.subblock_floor_real_valBlock' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms subblock_floor_real_valBlock
 
-/-- info: 'MapCarrierRobustInhabitation.flowBodyContent_real_valBlock' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.flowBodyContent_real_valBlock' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms flowBodyContent_real_valBlock
 
@@ -1735,11 +1754,11 @@ theorem flowBodyContent_via_opener_real_valBlock :
 #guard_msgs in
 #print axioms flowSubblock_interior_floor_of_opener
 
-/-- info: 'MapCarrierRobustInhabitation.subblock_open_real_valBlock' depends on axioms: [propext] -/
+/-- info: 'MapCarrierRobustInhabitation.subblock_open_real_valBlock' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms subblock_open_real_valBlock
 
-/-- info: 'MapCarrierRobustInhabitation.subblock_idyck_real_valBlock' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.subblock_idyck_real_valBlock' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms subblock_idyck_real_valBlock
 
@@ -1880,11 +1899,15 @@ theorem flowBodyContent_via_located_content_real_valBlock :
 
 -- R567 audits — the located-content fold composes R566's locator (pulling `Classical.choice`) with the
 -- child-bracket content producer; the child-bracket mirrors are guard-projection + `omega` only.
-/-- info: 'L4YAML.Proofs.EmitterScannability.flowBodyContentDeepSeq_child_bracket_map' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'L4YAML.Proofs.EmitterScannability.flowBodyContentDeepSeq_child_bracket_map' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms flowBodyContentDeepSeq_child_bracket_map
 
-/-- info: 'L4YAML.Proofs.EmitterScannability.flowBodyContent_child_bracket_seq_map' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'L4YAML.Proofs.EmitterScannability.flowBodyContent_child_bracket_seq_map' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms flowBodyContent_child_bracket_seq_map
 
@@ -2025,7 +2048,9 @@ theorem flowSubblock_content_and_noInterior_real_scalarVal :
 
 -- R569 audits — the scalar arm composes ONLY R564 (`flowBodyContent_subblock_of_deepSeq_floor`) + `omega`,
 -- never the choice-tainted resolve/locator the bracket arms pull, so it audits CLEANER: no `Classical.choice`.
-/-- info: 'L4YAML.Proofs.EmitterScannability.flowSubblock_content_and_noInterior_scalar' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'L4YAML.Proofs.EmitterScannability.flowSubblock_content_and_noInterior_scalar' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms flowSubblock_content_and_noInterior_scalar
 
@@ -2174,7 +2199,7 @@ theorem mapPairSkeleton_locate_real_scalarKey_tight :
 -- Axiom audit — the carrier inhabitation and the boundary-survival probe lean only on core; the
 -- ASSEMBLE non-vacuity checks also pull in `Classical.choice` through the rebase's
 -- `flowBracketBalance_compose`.
-/-- info: 'MapCarrierRobustInhabitation.mapInteriorSeparators'_unit' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapInteriorSeparators'_unit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms mapInteriorSeparators'_unit
 
@@ -2196,70 +2221,88 @@ theorem mapPairSkeleton_locate_real_scalarKey_tight :
 #guard_msgs in
 #print axioms mapInteriorSeparators'_via_dispatcher_unit
 
-/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts'_degenerate' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts'_degenerate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms mapGrammarFacts'_degenerate
 
-/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts_complete_window' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts_complete_window' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms mapGrammarFacts_complete_window
 
-/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts'_complete_window_fires' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts'_complete_window_fires' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms mapGrammarFacts'_complete_window_fires
 
-/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts_strict_roundtrip' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts_strict_roundtrip' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms mapGrammarFacts_strict_roundtrip
 
-/-- info: 'MapCarrierRobustInhabitation.mapTypedInterior_bracketVal' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapTypedInterior_bracketVal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms mapTypedInterior_bracketVal
 
-/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts'_bracketVal_false' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts'_bracketVal_false' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms mapGrammarFacts'_bracketVal_false
 
-/-- info: 'MapCarrierRobustInhabitation.mapInteriorSeparators'_bracketVal_false' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapInteriorSeparators'_bracketVal_false' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms mapInteriorSeparators'_bracketVal_false
 
 -- R548 — the matching-close-pinned carrier probes are all core-clean `[propext, Quot.sound]`.
-/-- info: 'MapCarrierRobustInhabitation.mapInteriorSeparators''_unit' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapInteriorSeparators''_unit' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms mapInteriorSeparators''_unit
 
-/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts''_scalarVal' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts''_scalarVal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms mapGrammarFacts''_scalarVal
 
-/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts''_bracketVal' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts''_bracketVal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms mapGrammarFacts''_bracketVal
 
-/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts''_mixed' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts''_mixed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms mapGrammarFacts''_mixed
 
-/-- info: 'MapCarrierRobustInhabitation.mapConjunct6GuardOnly_mixed_false' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapConjunct6GuardOnly_mixed_false' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms mapConjunct6GuardOnly_mixed_false
 
 -- R549 — the hand-built `MapBodyProps` witness and the producer round-trip are core-clean.
-/-- info: 'MapCarrierRobustInhabitation.mapBodyProps_bracketVal' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapBodyProps_bracketVal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms mapBodyProps_bracketVal
 
-/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts''_of_mapBodyProps_bracketVal' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapGrammarFacts''_of_mapBodyProps_bracketVal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms mapGrammarFacts''_of_mapBodyProps_bracketVal
 
 -- R550 — the strict-carrier trap refutation and the live-bridge reachability probe are core-clean.
-/-- info: 'MapCarrierRobustInhabitation.mapInteriorSeparators_bracketVal_false' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapInteriorSeparators_bracketVal_false' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms mapInteriorSeparators_bracketVal_false
 
-/-- info: 'MapCarrierRobustInhabitation.mapWindow_mapGrammarFacts''_general_unit' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'MapCarrierRobustInhabitation.mapWindow_mapGrammarFacts''_general_unit' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
 #guard_msgs in
 #print axioms mapWindow_mapGrammarFacts''_general_unit
 

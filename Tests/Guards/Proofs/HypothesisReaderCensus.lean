@@ -678,7 +678,11 @@ def expectedModuleTally : String :=
   -- item 853: constants 1852 → 1857, decls 1476 → 1480, RELAY 3212 → 3221 — `dispatchContent_colon_start`, `NextIsSep.not_dispatch`,
   -- `peekAt_eq_of_corr_pair`, `nextIsSep_of_verbatimKeyColonOk` in, `NextIsSep.not_content` out; the two other new constants
   -- (one with a Prop binder) are generated and were not identified by name.
-  "constants=1857 decls=1480 eta=623 FIELD=185 READ=1514 RELAY=3221 RETURN=66 \
+  -- 2026-12-23 (Lean v4.37.0): constants 1857 → 1935, decls 1480 → 1533, eta 623 → 664, RELAY 3221 → 3262 — 78
+  -- generated constants and no hand-written one (a declaration dump of both builds): 53 `….match_N.congr_eq_K`,
+  -- 13 `eq_def`, and the 12 matcher `eq_N` lemmas v4.36.0 had stopped realizing (`FrameTail.leadFree`,
+  -- `propertyScanFollowerOk`, `SNbDoubleText`).  Their hypotheses read `eta` / `RELAY`; FIELD, READ, RETURN, UNUSED held.
+  "constants=1935 decls=1533 eta=664 FIELD=185 READ=1514 RELAY=3262 RETURN=66 \
 UNUSED=27"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.

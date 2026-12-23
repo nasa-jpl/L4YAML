@@ -38511,6 +38511,76 @@ records.
 None is a plan row; the numbers are recorded so the decision can be taken
 against them rather than against a forecast.
 
+* **Lean v4.37.0 — LANDED 2026-12-23.**  This branch and its doc workspace are
+  on `leanprover/lean4:v4.37.0` (v4.37.1 was the first target; `import-graph`,
+  `verso`, `lean4-cli` and `batteries` have no `v4.37.1` tag, so the owner chose
+  v4.37.0 throughout).  What the bump cost:
+  * **Eleven proof files, no statement.**  Three causes.  (a) Equation lemmas
+    and unfoldings now keep a `have`/`match` redex that v4.36.0 had already
+    reduced, so `split` / `rw` / `rfl` no longer see the head they named: a
+    `dsimp only` (or `rw [f]; simp only []`) before the step in
+    `CouplingBridge`, `ScalarCoupling`, `StreamShapeFlow`, `StreamBridge` and
+    the guard `FrameSource`; a `simp only [] at h` that now makes no progress
+    is dropped in `ValueLocality`.  (b) `String.toList` and
+    `String.utf8ByteSize` no longer unfold to the old shapes: the byte-size
+    proofs of `CouplingBridge` and `ScannerLoopInvariant` go through
+    `String.size_toByteArray` / `String.toByteArray_ofList` /
+    `List.length_flatMap`, and `ScannerPlainContent` / `IndexedScalar` cite
+    `String.toList_empty` instead of unfolding `String.toList`.  (c) one
+    `congr 1` in `EmitScans` hit the heartbeat limit and is replaced by two
+    named equalities.
+  * **Two script files.**  `Scripts/Main/Flip.lean`: v4.37.0 rejects
+    reassigning a `let mut` inside `finally`; the two flags are `IO.Ref`s.
+    `Scripts/Matrix/Score.lean`: `Lean.Json.Parser.anyCore` takes a depth
+    argument (`maxDepth`).
+  * **86 axiom audits moved, by core alone — a finding, not a choice.**  In
+    v4.37.0 `WellFounded.fix`, `Nat.strongRecOn`, `Nat.div_lt_self`,
+    `Nat.land` / `Nat.bitwise` and `Nat.hasNotBit` (the test generated sparse
+    matches use) stand on `Classical.choice`; under v4.36.0 they did not.
+    Every audited declaration that reaches one of them gains
+    `Classical.choice` with its proof text unchanged: 28 reflection files and
+    the four `*Axioms` guards (`DocStartLive`, `DocStartLiveInv`,
+    `ScannerShape`, `TagShape` — `wordChar_alnum` regains what v4.36.0 had
+    dropped).  Two contrasts the reflections drew are no longer visible and
+    say so where they live: `OmegaNonArithGoalPullsClassical` (`omega` itself
+    now reaches `Classical.choice`) and `OrderVersusDistancePredicates`.
+    `RoleDependentGuardExemption.notValue_of_guardTight_none` goes from no
+    axioms to `[Quot.sound]` through `forall_forall_prop_decidable` →
+    `funext`.  The native-decide suffixes of `NonAllScalarLocality` read
+    `ax_1_4`, `_5`, `_6` (were `_5`, `_6`, `_7`).  The `[propext]` headline
+    sets of `check-serialization-proofs` held (`48 observed profiles`), and
+    every profile is within the standard three.
+  * **Census pins moved, and no conclusion with them.**  v4.37.0 realizes
+    generated `….match_N.congr_eq_K`, `eq_def` and matcher `eq_N` lemmas that
+    v4.36.0 did not, and none of the moved counts contains a hand-written
+    name (declaration dumps of the kept v4.36.0 build against this one):
+    `constants` 1857 → 1935 in BOTH `HypothesisReaderCensus` and
+    `PremiseNecessityCensus` (53 `congr_eq`, 13 `eq_def`, 12 `eq_N`; `eta` and
+    `RELAY` +41, the other lanes held); `NarrowingWorthCensus` `theorems`
+    7095 → 7627 (474 / 55 / 3), `byElab` / `byWhnf` at 14 / 14;
+    `RelaySupplyCensus` and `ArmSpendCensus` `skipped` 42 → 54 (twelve
+    `congr_eq`); `CapstonePathAudit` streamAccum-reached 1229/1347 →
+    1231/1363.  Term size: `nodes` 150633 → 150673 (`CloseStackCover`,
+    `PuntCoverInputs`, `PaidLeafDelta`), `ValueLineOrigins` `liteNodes`
+    755067 → 755507.  Order and generated names only, same sets: the
+    site-decided matcher names, branch-supply hop lists and collapsed-edge row
+    of `RelaySupplyCensus`, and the 41 rows of `OpenerFallbackReach`.  Seven
+    guards match `` `letFun `` by name instead of by a checked reference to the
+    constant v4.37.0 deprecates.
+  * **Pins.**  `importGraph` and `DocGen4` at their `v4.37.0` tags; the gated
+    `LeanCopilot` requirement at `v4.37.1`, the only v4.37 tag it has (it is
+    not in the manifest; this bump did not build it).  The doc workspace at
+    verso's `v4.37.0` tag (`df1f1b37`) with subverso at `c0ab2360`, the
+    revision verso's own manifest locks.  `lake update --keep-toolchain` also
+    moved the `main`/`master`-tracking packages (`leansqlite`, `Cli`,
+    `UnicodeBasic`, `BibtexQuery`, `MD4Lean`; `illuminate` and `plausible` in
+    the doc workspace).
+  * **Gates.**  Full `lake build` exit 0, 2861 jobs, 111 warnings as on
+    v4.36.0.  Suite matrix 869 passed / 0 failed / 151 skipped, event score
+    347/358, FFI 78 and Python 192 tests passed, `cargo test` green;
+    `check-hygiene` reads 21016 theorems, 0 sorries, 733/733 raw nonstandard
+    axioms replay-validated; the doc workspace builds 796 jobs and renders.
+
 * **Lean v4.36.0 — LANDED 2026-11-22.**  This branch and its doc workspace are
   on `leanprover/lean4:v4.36.0`.  What the bump cost:
   * **No proof broke; one instance was spelled out.**  v4.36.0 resolves

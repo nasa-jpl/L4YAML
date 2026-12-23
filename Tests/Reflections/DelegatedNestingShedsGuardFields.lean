@@ -130,7 +130,7 @@ end DelegatedNestingShedsGuardFields
 -- NO `sorryAx`: the map body guard, its advance edge, and its root probe never touch the
 -- `scanFiltered_emitMap_nonempty_structure` structure lemma that taints the rest of the map context
 -- family ([[ref-mirror-inherits-dependency-axioms]] R518 — taint tracks the dependency, not the axis).
-/-- info: 'DelegatedNestingShedsGuardFields.demo' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'DelegatedNestingShedsGuardFields.demo' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms DelegatedNestingShedsGuardFields.demo
 
