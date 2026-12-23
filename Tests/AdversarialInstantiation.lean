@@ -54663,11 +54663,11 @@ def near : List String := ["[?\na]", "[? a\n: b]", "[? a:\n b]", "[?\n\na: b]", 
 def g7 : Bool := near.map ans == List.replicate 12 "ok" ++ ["e1", "ok", "ok", "ok", "ok", "ok"]
 #guard g7
 /-- G8: the `:` on a later line.  With item 871 on the tree a flow `?`, a break, a key node and a `:` anywhere
-are accepted for a plain or collection key (nine); the two with an adjacent `:` behind a quoted key are the
-scanner's `invalidFlowEntry` (34) of G9, not the line-break refusal -/
+are accepted for a plain or collection key (nine); the two with an adjacent `:` behind a quoted key were the
+scanner's `invalidFlowEntry` (34) of G9 and are accepted since item 884 -/
 def far : List String := ["[?\n a\n: b]", "{?\na\n: b}", "[?\n\"a\"\n: b]", "[?\n[x]\n: b]", "{?\n a\n :}", "[?\n a\n :]",
   "{?\n\"a\":b}", "[?\n\"a\":b]", "[?\n[a,\nb]: c]", "{?\n[a,\nb]: c}", "[?\n\"a\n b\": c]"]
-def g8 : Bool := far.map ans == List.replicate 6 "ok" ++ ["e34", "e34", "ok", "ok", "ok"]
+def g8 : Bool := far.map ans == List.replicate 11 "ok"
 #guard g8
 /-- the filtered tokens of an input, as the array -/
 def tsOf (i : String) : Array (Positioned YamlToken) := match scanFiltered i with | .ok ts => ts | .error _ => #[]
@@ -54714,13 +54714,11 @@ lemma member_seqJson : ExactSurfaceLanguage "[? []:a]" ∧ TraceWellFormed "[? [
   ⟨⟨_, 8, P159.G.stream_of_flow seqJsonNode⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
 lemma member_mapJson : ExactSurfaceLanguage "{? []:a}" ∧ TraceWellFormed "{? []:a}" :=
   ⟨⟨_, 8, P159.G.stream_of_flow mapJsonNode⟩, P265.traceWellFormed_of_quiet _ (by decide)⟩
-lemma not_iffAt_seqJson : ¬ P265.IffAt "[? []:a]" := P265.not_iffAt _ (by native_decide) member_seqJson.1 member_seqJson.2
-lemma not_iffAt_mapJson : ¬ P265.IffAt "{? []:a}" := P265.not_iffAt _ (by native_decide) member_mapJson.1 member_mapJson.2
-/-- G9: the adjacent `:` behind an explicit JSON-like key in flow is the scanner's `invalidFlowEntry` (34), on one
-line or behind a break; without the `?`, or with a blank behind the `:`, accepted -/
+/-- G9: the adjacent `:` behind an explicit JSON-like key in flow was the scanner's `invalidFlowEntry` (34) on seven
+rows; item 884 repaired the scanner and all thirteen are accepted (the two `not_iffAt` negations went with it) -/
 def side : List String := ["[? \"a\":b]", "[? []:a]", "{? \"a\":b}", "[? {}:a]", "{? []:a}", "[? 'a':b]", "[? \"a\" :b]",
   "[\"a\":b]", "{\"a\":b}", "[[]:a]", "[? \"a\": b]", "[? \"a\":]", "[? \"a\":\nb]"]
-def g9 : Bool := side.map ans == List.replicate 7 "e34" ++ List.replicate 6 "ok"
+def g9 : Bool := side.map ans == List.replicate 13 "ok"
 #guard g9
 end P876
 
@@ -55370,8 +55368,8 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P876 G5 the nine block twins accepted" P876.g5
   check state "P876 G6 the block twin scans to two adjacent `.key`s and is accepted" P876.g6
   check state "P876 G7 neighbours: the break behind the flow `?` accepted at any depth; `{?⏎? a: b}` a scan error" P876.g7
-  check state "P876 G8 the `:` on a later line: nine accepted, two adjacent `:` behind a quoted key refused with 34" P876.g8
-  check state "P876 G9 the adjacent `:` behind an explicit JSON-like key in flow: seven refused by the scanner with 34, six neighbours accepted" P876.g9
+  check state "P876 G8 the `:` on a later line: all eleven accepted since item 884" P876.g8
+  check state "P876 G9 the adjacent `:` behind an explicit JSON-like key in flow: all thirteen accepted since item 884" P876.g9
 end P815Test
 
 /-! Item 817: a column-0 `---` / `...` ends the document at any indentation; the dedent check keeps
