@@ -3938,6 +3938,38 @@ mapping entry the sequence the scanner reads open at its column (`sameIndentSequ
 @[expose] def levelsOf (sc : ScannerState) : List FrameLevel :=
   (sc.indents.toList.drop 1).reverse.flatMap (frameOf sc.tokens)
 
+/-- The scanner's pending `?` at the mapping level of column `w`: its `pendingKeys` slot is up. -/
+@[expose] def pendAt (indents : Array IndentEntry) (pk : Array (Option Nat)) (w : Nat) : Bool :=
+  ((indents.toList.zip pk.toList).drop 1).any fun (e, p) => !e.isSequence && e.column == (w : Int) && p.isSome
+
+/-- A mapping level with the scanner's pending `?` marked; a sequence level as it is. -/
+@[expose] def markPend (indents : Array IndentEntry) (pk : Array (Option Nat)) (l : FrameLevel) : FrameLevel :=
+  if l.isSeq then l else { l with pend := pendAt indents pk l.width }
+
+/-- The open levels of `sc`, each mapping level with its pending `?` (item 879): what the frames
+stand over. -/
+@[expose] def pendLevels (sc : ScannerState) : List FrameLevel :=
+  (levelsOf sc).map (markPend sc.indents sc.pendingKeys)
+
+lemma pendLevels_nil {sc : ScannerState} (h : levelsOf sc = []) : pendLevels sc = [] := by
+  unfold pendLevels; rw [h]; rfl
+
+/-- Pending `?`s only dropped: the marked levels stand with the bits dropped. -/
+lemma unpend_map {i i' : Array IndentEntry} {p p' : Array (Option Nat)}
+    (hp : ∀ w, pendAt i' p' w = true → pendAt i p w = true) (L : List FrameLevel) :
+    Unpend (L.map (markPend i p)) (L.map (markPend i' p')) := by
+  induction L with
+  | nil => exact .nil
+  | cons a l ih =>
+    refine .cons ?_ ih
+    unfold markPend
+    by_cases hs : a.isSeq = true
+    · simp [hs]
+    · simp only [hs, Bool.false_eq_true, ↓reduceIte]
+      cases h1 : pendAt i' p' a.width
+      · exact .inr rfl
+      · exact .inl (by rw [hp _ h1])
+
 lemma flatMap_congr_mem {α β : Type} {f g : α → List β} : ∀ (l : List α), (∀ a ∈ l, f a = g a) →
     l.flatMap f = l.flatMap g
   | [], _ => rfl
@@ -4471,7 +4503,7 @@ lemma levelsOf_dispatchContent {s s' : ScannerState} {c : Char}
 behind `...`) no level is open. -/
 @[expose] def TFrames0 (sp_start : SurfPos) (sc : ScannerState) : Prop :=
   ∃ b sp_block sp_scan ev_c ev_o p, TSLYamlStream sp_start sc sp_block ev_c ev_o p ∧
-    TPendingNodeF (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_start sc b sp_block sp_scan
+    TPendingNodeF (TResumeFrames (TDocStream sp_start sc) (pendLevels sc)) sp_start sc b sp_block sp_scan
       ev_c ev_o p ∧ ScannerSurfCorr sc sp_scan ∧ (b = true → sc.directivesPresent = true) ∧
     (sc.allowDirectives = true → levelsOf sc = []) ∧
     L4YAML.Proofs.IndentStackBase.SentinelBase sc ∧ L4YAML.Proofs.IndentStackMono.Mono sc ∧
@@ -4482,7 +4514,7 @@ concludes off the step's parts; the fold, which holds the whole step, reads it a
 (`TFrames0At.back`). -/
 @[expose] def TFrames0At (sp_start : SurfPos) (s₀ sc : ScannerState) : Prop :=
   ∃ b sp_block sp_scan ev_c ev_o p, TSLYamlStream sp_start sc sp_block ev_c ev_o p ∧
-    TPendingNodeF (TResumeFrames (TDocStream sp_start s₀) (levelsOf sc)) sp_start sc b sp_block sp_scan
+    TPendingNodeF (TResumeFrames (TDocStream sp_start s₀) (pendLevels sc)) sp_start sc b sp_block sp_scan
       ev_c ev_o p ∧ ScannerSurfCorr sc sp_scan ∧ (b = true → sc.directivesPresent = true) ∧
     (sc.allowDirectives = true → levelsOf sc = []) ∧
     L4YAML.Proofs.IndentStackBase.SentinelBase sc ∧ L4YAML.Proofs.IndentStackMono.Mono sc ∧
@@ -5648,9 +5680,9 @@ lemma open_of_landing {sp_start sp_block sp_scan sp_mid sp_prep : SurfPos}
     (h_ws : GStar SSWhite sp_mid sp_prep) (h_suf : sp_mid.chars <:+ sp_scan.chars)
     (h_lv : levelsOf s' = ⟨s_prep.col, c == '-', false⟩ :: levelsOf sc)
     (h_seq : ∀ sp_m ev_n, TBlockSeqEntries s_prep.col sp_mid sp_m ev_n →
-      TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_m (ev_c ++ ev ++ ev_n))
+      TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_m (ev_c ++ ev ++ ev_n))
     (h_map : c = '?' → ∀ sp_m ev_n, TBlockMapEntries s_prep.col sp_mid sp_m ev_n →
-      TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_m (ev_c ++ ev ++ ev_n)) :
+      TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_m (ev_c ++ ev ++ ev_n)) :
     TFrames0At sp_start sc s' := by
   have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
   have h_noflow : s_prep.inFlow = false := by unfold ScannerState.inFlow; rw [h_fl]; rfl
@@ -5718,7 +5750,7 @@ lemma rootOpen_of_landing {sp_start sp_block sp_scan sp_node sp_mid sp_prep : Su
     (h_ws : GStar SSWhite sp_mid sp_prep) (h_suf : sp_mid.chars <:+ sp_scan.chars)
     (h_right : s_prep.currentIndent < (s_prep.col : Int))
     (h_node : ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_node sp_m ev_n →
-      TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_m (ev_c ++ ev ++ ev_n)) :
+      TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_m (ev_c ++ ev ++ ev_n)) :
     TFrames0At sp_start sc s' :=
   open_of_landing hS h_corr h0 h_base h_mono h_pre h_c hc hcorr_prep h_col h_ws h_suf
     (levelsOf_open_of_right h_pre h_c hc (by
@@ -5788,7 +5820,7 @@ lemma nestedOpen_of_park {sp_start sp_block sp_scan : SurfPos}
     (h_pre : scanNextToken_preprocess sc = .ok (some (s_prep, c)))
     (h_c : IndicatorStep s_prep s' c) (hc : c = '-' ∨ c = '?')
     (h_right : s_prep.currentIndent < (s_prep.col : Int))
-    (park : TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan c ev_c m ev)
+    (park : TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (pendLevels sc)) sp_scan c ev_c m ev)
     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m)
     (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) :
     TFrames0At sp_start sc s' ∨
@@ -5832,7 +5864,7 @@ lemma seqAtOpen_of_park {sp_start sp_block sp_scan : SurfPos}
     (h_keep : sc.currentIndent ≤ s_prep.currentIndent)
     (h_top : levelsOf s_prep = FrameLevel.map s_prep.col :: ks)
     (h_close : ∀ sp_mid ev_n, TBlockNode (n + 1) .blockOut sp_scan sp_mid ev_n →
-      TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_mid (ev_c ++ ev ++ ev_n))
+      TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_mid (ev_c ++ ev ++ ev_n))
     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc (n + 1))
     (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) :
     TFrames0At sp_start sc s' ∨
@@ -5958,7 +5990,7 @@ lemma rootOpen_of_docStart {sp_start sp_block sp_scan : SurfPos} {sc s_prep s' :
     {ev_c ed : List Event}
     (hS : TSLYamlStream sp_start sc sp_block ev_c (.beginDocument :: ed) [])
     (h_doc : ∀ sp_end eb, TLExplicitOpen sp_scan sp_end eb →
-      TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_end (ev_c ++ .beginDocument :: ed ++ eb))
+      TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_end (ev_c ++ .beginDocument :: ed ++ eb))
     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc 0)
     (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) (h_mark : MarkerLine sc)
     (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
@@ -6001,7 +6033,7 @@ lemma compactOpen_of_block {sp_start sp_block sp_scan sp_prep : SurfPos} {sc s_p
     {c : Char} {n : Nat} {ctx : YamlContext} {ev_c ev : List Event}
     (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
     (h_close : ∀ sp_mid ev_n, TBlockIndented n ctx sp_scan sp_mid ev_n →
-      TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_mid (ev_c ++ ev ++ ev_n))
+      TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_mid (ev_c ++ ev ++ ev_n))
     (h_col : sp_scan.col = n + 1) (h_sk : sc.simpleKeyAllowed = true)
     (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
@@ -6154,7 +6186,7 @@ lemma compactColon_of_block {sp_start sp_block sp_scan sp_prep : SurfPos} {sc s_
     {n : Nat} {ctx : YamlContext} {ev_c ev : List Event}
     (hS : TSLYamlStream sp_start sc sp_block ev_c ev [])
     (h_close : ∀ sp_mid ev_n, TBlockIndented n ctx sp_scan sp_mid ev_n →
-      TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_mid (ev_c ++ ev ++ ev_n))
+      TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_mid (ev_c ++ ev ++ ev_n))
     (h_col : sp_scan.col = n + 1) (h_sk : sc.simpleKeyAllowed = true)
     (h_corr : ScannerSurfCorr sc sp_scan) (h0 : sc.flowLevel = 0)
     (h_base : L4YAML.Proofs.IndentStackBase.SentinelBase sc)
@@ -6218,7 +6250,7 @@ later line) — with the park's route into the frames, its floor and its separat
 @[expose] def IndicatorResidue (sp_start : SurfPos) (sc : ScannerState) (c : Char) : Prop :=
   OpenFinished sp_start sc ∨
     ∃ sp_block sp_scan ev_c m ev, TSLYamlStream sp_start sc sp_block ev_c ev [] ∧ ScannerSurfCorr sc sp_scan ∧
-      TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan c ev_c m ev ∧
+      TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (pendLevels sc)) sp_scan c ev_c m ev ∧
       L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc ∧
       ¬ NodeLast sc
 
@@ -6228,7 +6260,7 @@ the white run from the park to the indicator.  Every position is the scanner's. 
 @[expose] def IndicatorOpenResidue (sp_start : SurfPos) (sc s_prep : ScannerState) (c : Char) : Prop :=
   OpenFinished sp_start sc ∨
     ((∃ sp_block sp_scan ev_c m ev, TSLYamlStream sp_start sc sp_block ev_c ev [] ∧ ScannerSurfCorr sc sp_scan ∧
-      TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan c ev_c m ev ∧
+      TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (pendLevels sc)) sp_scan c ev_c m ev ∧
       L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m ∧ L4YAML.Proofs.StreamAccum.NextIsSep sc ∧
       ¬ NodeLast sc) ∧ ¬ EntryLast sc ∧
     (1 ≤ L4YAML.Proofs.PreprocessIndentStable.minContentIndentOf sc ∨ PropLast sc) ∧
@@ -6594,7 +6626,7 @@ lemma stay_of_landing {sp_start sp_block sp_scan sp_mid sp_prep : SurfPos}
     (h_ws : GStar SSWhite sp_mid sp_prep) (h_suf : sp_mid.chars <:+ sp_scan.chars)
     (h_at : (s_prep.col : Int) ≤ s_prep.currentIndent)
     (h_top : StayTop s_prep c ks)
-    (h_frames : TResumeFrames (TDocStream sp_start sc) (levelsOf s_prep) sp_mid (ev_c ++ ev)) :
+    (h_frames : TResumeFrames (TDocStream sp_start sc) (pendLevels s_prep) sp_mid (ev_c ++ ev)) :
     TFrames0At sp_start sc s' := by
   have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
   have h_noflow : s_prep.inFlow = false := by unfold ScannerState.inFlow; rw [h_fl]; rfl
@@ -6670,7 +6702,7 @@ lemma resumeStay_of_finished {sp_start sp_block sp_scan sp_gram : SurfPos}
     (h_at : (s_prep.col : Int) ≤ s_prep.currentIndent)
     (h_top : StayTop s_prep c ks)
     (h_closable : ParkClear sc → ∀ sp_mid, SSLComments sp_gram sp_mid →
-      TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_mid (ev_c ++ ev))
+      TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_mid (ev_c ++ ev))
     (h_run : GStar SSWhite sp_gram sp_scan)
     (h_gate : sp_gram = sp_scan → sc.col ≠ 0 →
       ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#'))
@@ -6830,7 +6862,7 @@ lemma colonStay_of_landing {sp_start sp_block sp_scan sp_mid sp_prep : SurfPos}
     (h_at : (s_prep.col : Int) ≤ s_prep.currentIndent)
     (h_top : levelsOf s_prep = FrameLevel.map s_prep.col :: ks ∨
       levelsOf s_prep = FrameLevel.seq s_prep.col :: FrameLevel.map s_prep.col :: ks)
-    (h_frames : TResumeFrames (TDocStream sp_start sc) (levelsOf s_prep) sp_mid (ev_c ++ ev)) :
+    (h_frames : TResumeFrames (TDocStream sp_start sc) (pendLevels s_prep) sp_mid (ev_c ++ ev)) :
     TFrames0At sp_start sc s' := by
   have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
   have h_noflow : s_prep.inFlow = false := by unfold ScannerState.inFlow; rw [h_fl]; rfl
@@ -6905,7 +6937,7 @@ lemma colonStay_of_finished {sp_start sp_block sp_scan sp_gram : SurfPos}
     (h_top : levelsOf s_prep = FrameLevel.map s_prep.col :: ks ∨
       levelsOf s_prep = FrameLevel.seq s_prep.col :: FrameLevel.map s_prep.col :: ks)
     (h_closable : ParkClear sc → ∀ sp_mid, SSLComments sp_gram sp_mid →
-      TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_mid (ev_c ++ ev))
+      TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_mid (ev_c ++ ev))
     (h_run : GStar SSWhite sp_gram sp_scan)
     (h_gate : sp_gram = sp_scan → sc.col ≠ 0 →
       ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#'))
@@ -7033,7 +7065,7 @@ lemma colon_of_landing {sp_start sp_block sp_scan sp_mid sp_prep : SurfPos}
     (h_right : s_prep.currentIndent < (s_prep.col : Int))
     (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
     (h_map : ∀ sp_m ev_n, TBlockMapEntries s_prep.col sp_mid sp_m ev_n →
-      TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_m (ev_c ++ ev ++ ev_n)) :
+      TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_m (ev_c ++ ev ++ ev_n)) :
     TFrames0At sp_start sc s' := by
   have h_fl : s_prep.flowLevel = 0 := by rw [preprocess_preserves_flowLevel _ _ _ h_pre]; exact h0
   have h_noflow : s_prep.inFlow = false := by unfold ScannerState.inFlow; rw [h_fl]; rfl
@@ -7099,7 +7131,7 @@ lemma rootColon_of_landing {sp_start sp_block sp_scan sp_node sp_mid sp_prep : S
     (h_right : s_prep.currentIndent < (s_prep.col : Int))
     (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
     (h_node : ∀ sp_m ev_n, TBlockNode 0 .blockIn sp_node sp_m ev_n →
-      TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_m (ev_c ++ ev ++ ev_n)) :
+      TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_m (ev_c ++ ev ++ ev_n)) :
     TFrames0At sp_start sc s' :=
   colon_of_landing hS h_corr h0 h_base h_mono h_akpi h_poss h_pcol h_pre h_c h_walk hcorr_prep h_col h_ws h_suf
     h_right h_nek (fun _ _ h => h_node _ _ (by
@@ -7136,7 +7168,7 @@ lemma colonOpen_of_park {sp_start sp_block sp_scan : SurfPos}
     (h_c : IndicatorStep s_prep s' ':') (h_walk : ColonWalk s_prep s')
     (h_right : s_prep.currentIndent < (s_prep.col : Int))
     (h_nek : ∀ l, s_prep.explicitKeyLine = some l → l = s_prep.line)
-    (park : TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan ':' ev_c m ev)
+    (park : TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (pendLevels sc)) sp_scan ':' ev_c m ev)
     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m)
     (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) :
     TFrames0At sp_start sc s' ∨
@@ -9205,7 +9237,7 @@ lemma keyEntry_of_finished {sp_start sp_block sp_scan sp_gram : SurfPos}
     (hnb : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_top : levelsOf s_prep = kq ++ FrameLevel.map s_prep.col :: ks)
     (h_closable : ParkClear sc → ∀ sp_mid, SSLComments sp_gram sp_mid →
-      TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_mid (ev_c ++ ev))
+      TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_mid (ev_c ++ ev))
     (h_run : GStar SSWhite sp_gram sp_scan)
     (h_gate : sp_gram = sp_scan → sc.col ≠ 0 →
       ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#'))
@@ -9295,7 +9327,7 @@ lemma keyEntry_of_root {sp_start : SurfPos} {sc s_prep : ScannerState} {c : Char
   have fin : ∀ sp_node sp_mid, SSLComments sp_node sp_mid → sp_mid.col = 0 → GStar SSWhite sp_mid sp_prep →
       sp_mid.chars <:+ sp_scan.chars → sc.simpleKeyAllowed = true →
       (∀ sp_m ev_n, TBlockNode 0 .blockIn sp_node sp_m ev_n →
-        TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_m (ev_c ++ ev ++ ev_n)) →
+        TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_m (ev_c ++ ev ++ ev_n)) →
       (KeyEntry sp_start sc s_prep (levelsOf sc) ∧ s_prep.currentIndent < (s_prep.col : Int)) ∨ KeyWhiteRun sc s_prep := fun sp_node sp_mid h_ssl h_col h_ws h_sufm hk h_node =>
     (L4YAML.Proofs.StreamAccum.gstar_white_sIndent_or_tab h_ws).elim
       (fun ⟨k, h_ind⟩ => .inl ⟨keyEntry_of_landing hS
@@ -9370,7 +9402,7 @@ lemma keyEntry_of_park {sp_start sp_block sp_scan : SurfPos}
     (h_nb : ¬ (s_prep.col = 0 ∧ atDocumentBoundary s_prep = true))
     (hnb : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_right : s_prep.currentIndent < (s_prep.col : Int))
-    (park : TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan c' ev_c m ev)
+    (park : TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (pendLevels sc)) sp_scan c' ev_c m ev)
     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m)
     (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) :
     KeyEntry sp_start sc s_prep (levelsOf sc) ∨ sp_scan.col = 0 ∨
@@ -9419,9 +9451,9 @@ lemma keyEntry_of_compact {sp_start sp_block sp_scan : SurfPos}
     (hnb : s_prep.col = 0 → atDocumentBoundary s_prep = false)
     (h_right : s_prep.currentIndent < (s_prep.col : Int))
     (h_close : ∀ sp_mid ev_n, TBlockIndented n ctx sp_scan sp_mid ev_n →
-      TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_mid (ev_c ++ ev ++ ev_n))
+      TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_mid (ev_c ++ ev ++ ev_n))
     (h_col : sp_scan.col = n + 1) (h_sk : sc.simpleKeyAllowed = true)
-    (park : TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan c ev_c m ev)
+    (park : TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (pendLevels sc)) sp_scan c ev_c m ev)
     (h_floor : L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m)
     (h_next : L4YAML.Proofs.StreamAccum.NextIsSep sc) :
     KeyEntry sp_start sc s_prep (levelsOf sc) ∨ sp_scan.col = 0 ∨
@@ -9511,7 +9543,7 @@ lemma keyEntryStay_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c
     | true => exact absurd (h_e hd) h_open
   have fin : ∀ {sp_gram : SurfPos},
       (ParkClear sc → ∀ sp_mid, SSLComments sp_gram sp_mid →
-        TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_mid (ev_c ++ ev)) →
+        TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_mid (ev_c ++ ev)) →
       GStar SSWhite sp_gram sp_scan →
       (sp_gram = sp_scan → sc.col ≠ 0 →
         ¬ (L4YAML.Proofs.ScannerCoupling.CommentOk sc ∧ sc.peek? = some '#')) →
@@ -9522,7 +9554,7 @@ lemma keyEntryStay_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c
   have opn : ∀ {m : Nat},
       L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m → L4YAML.Proofs.StreamAccum.NextIsSep sc →
       (∀ sp_mid, SSLComments sp_scan sp_mid →
-        TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_mid (ev_c ++ ev)) →
+        TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_mid (ev_c ++ ev)) →
       TSLYamlStream sp_start sc sp_blockT ev_c ev [] →
       KeyEntry sp_start sc s_prep ks ∨ KeyStayResidue sc s_prep :=
     fun {m} _ h_next h_closable hS =>
@@ -9629,7 +9661,7 @@ lemma keyEntry_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c : C
   have h_nd : sc.allowDirectives = false := by simpa using h_dir
   obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, h_bdp, h_e, h_base, h_mono, h_ls⟩ := hT
   have fin : ∀ {m : Nat} {c' : Char},
-      TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan c' ev_c m ev →
+      TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (pendLevels sc)) sp_scan c' ev_c m ev →
       L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m → L4YAML.Proofs.StreamAccum.NextIsSep sc →
       TSLYamlStream sp_start sc sp_blockT ev_c ev [] → ¬ EntryLast sc →
       (KeyEntry sp_start sc s_prep (levelsOf sc) ∧ s_prep.currentIndent < (s_prep.col : Int)) ∨
@@ -9641,9 +9673,9 @@ lemma keyEntry_of_frames0 {sp_start : SurfPos} {sc s_prep : ScannerState} {c : C
           (fun hr => .inr (.inl (.inr (.inr (.inl ⟨hr, fun _ he => absurd he h_ent⟩))))))
   have finC : ∀ {m n : Nat} {ctx : YamlContext},
       (∀ sp_mid ev_n, TBlockIndented n ctx sp_scan sp_mid ev_n →
-        TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp_mid (ev_c ++ ev ++ ev_n)) →
+        TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp_mid (ev_c ++ ev ++ ev_n)) →
       sp_scan.col = n + 1 → sc.simpleKeyAllowed = true →
-      TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan c ev_c m ev →
+      TPendingNode.ContentPark (TResumeFrames (TDocStream sp_start sc) (pendLevels sc)) sp_scan c ev_c m ev →
       L4YAML.Proofs.PreprocessIndentStable.IndentFloor sc m → L4YAML.Proofs.StreamAccum.NextIsSep sc →
       TSLYamlStream sp_start sc sp_blockT ev_c ev [] →
       (KeyEntry sp_start sc s_prep (levelsOf sc) ∧ s_prep.currentIndent < (s_prep.col : Int)) ∨
@@ -9930,8 +9962,8 @@ lemma flowOpen_of_frames0 {sp_start : SurfPos} {sc s' : ScannerState}
   rw [← levelsOf_flow_open h_ok h0 h1 h_pre] at h_suf
   obtain ⟨bT, sp_blockT, sp_scan, ev_c, ev, p, hS, hP, h_corr, hdT, h_e, -⟩ := hT
   have h_pop : ∀ sb, ScannerSurfCorr s_prep sb → ∀ sp e,
-      TResumeFrames (TDocStream sp_start sc) (levelsOf sc) sp e →
-      TResumeFrames (TFreeStream sp_start sb) (levelsOf s') sp e := fun sb hsb _ _ h =>
+      TResumeFrames (TDocStream sp_start sc) (pendLevels sc) sp e →
+      TResumeFrames (TFreeStream sp_start sb) (pendLevels s') sp e := fun sb hsb _ _ h =>
     TResumeFrames.imp (P := TDocStream sp_start sc) (Q := TFreeStream sp_start sb)
       (fun _ _ y hf => y (docFree_of_landing h_corr h_pre hsb hf))
       (TResumeFrames.pop ks₁ (by rw [← h_suf]; exact h))
@@ -9952,7 +9984,7 @@ lemma flowOpen_of_frames0 {sp_start : SurfPos} {sc s' : ScannerState}
   have h_tn : ∀ sb, ScannerSurfCorr s_prep sb → tabNextOk sb.chars = true := fun sb hsb => by
     obtain ⟨rest, hr⟩ := peek_some_chars s_prep sb c hsb (preprocess_some_peek h_pre)
     rw [hr]; rcases h_br with rfl | rfl <;> rfl
-  have h_park : ∀ m, ContentPark (TResumeFrames (TDocStream sp_start sc) (levelsOf sc)) sp_scan2 c ev_c m ev →
+  have h_park : ∀ m, ContentPark (TResumeFrames (TDocStream sp_start sc) (pendLevels sc)) sp_scan2 c ev_c m ev →
       IndentFloor sc m → NextIsSep sc →
       OpenResidue sc ∨ OpenFinished sp_start sc ∨
         ∃ s_prep c, scanNextToken_preprocess sc = .ok (some (s_prep, c)) ∧ OpenUnderRun sp_start sc s_prep c := by
