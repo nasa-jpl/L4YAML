@@ -55429,6 +55429,33 @@ end P879
 #guard P879.tally ((P879.pop 5).map ("? a\n" ++ ·)) == (1555, 610, 369, 121, 0, 18, 226, 63)
 #guard P879.tally ((P879.pop 5).map ("- ? a\n  " ++ ·)) == (1555, 469, 369, 88, 0, 35, 216, 40)
 #guard ((P879.pop 6).filter fun r => !P737.parses r && (P879.colons r).any (·.2.2.1)) == ["?\n:\na"]
+||||||| 847f09b0
+/-! ### Item 887: `scans.34` (`invalidFlowEntry`) priced
+
+Capstone: `parse_iff_grammar` (`scans.34`).  Rows at the three scanner sites that raise 34, and their
+neighbours, both pipelines; pinned at this item's first commit, before the sweeps.  The statement these rows
+instantiate is the leaf's, per site: an input refused there is not a member with a well-formed trace.  The
+pins are the pipelines' readings; membership of each row is the trace mirror's (a search), in the item. -/
+namespace P887
+open P884
+/-- S1, `scanFlowEntry`: a `,` directly behind `[`, `{` or `,` -/
+def comma : List String := ["[,]", "{,}", "[a,,b]", "{a: b,,}", "[ , a]", "[\n,]", "[a, ,]", "[&x ,]"]
+example : comma.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok")] := by
+  native_decide
+/-- S2, `scanNextToken_checkFlowAdjacency`: a node start behind a completed flow value with no `,`, `:`, `]` or `}` -/
+def adjacency : List String := ["[\"a\" b]", "[\"a\" \"b\"]", "[a, \"b\" c]", "{\"a\" b}", "{\"a\": \"b\" c}", "[[a] b]", "[[a] [b]]", "[{a: b} c]", "[*x a]", "[&x a, *x b]", "[\"a\"#c]", "[\"a\"\n\"b\"]", "[\"a\"\n:b]", "{\"a\"\n:b}", "{\"a\"\n: b}", "[\"a\"\n: b]", "[\"a\" :b]", "{\"a\" :b}", "[[a]\n:b]", "{[a]\n:b}", "[\"a\" ? b]", "[\"a\" -b]", "[\"a\" &x]", "[\"a\" !t]", "[\"a\" |]", "[\"a\" *x]"]
+example : adjacency.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s41", "s34"), ("s34", "s34"), ("s34", "s1"), ("s34", "s34"), ("s35", "s35"), ("ok", "ok"), ("ok", "ok"), ("s35", "s35"), ("ok", "ok"), ("ok", "ok"), ("s35", "s35"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34")] := by
+  native_decide
+/-- S3, `scanValue` (T833): a `:` whose key starts directly behind a `.value`, and the rows of items 876 and 884 -/
+def secondValue : List String := ["[a: b: c]", "{a: b: c}", "[a: \"b\": c]", "{a: \"b\":c}", "{a: : b}", "[: :]", "[a: &x : b]", "{a: b\n: c}", "[a:\n: b]", "[? a: b: c]", "{? a: b: c}", "[? \"a\":b: c]", "[? \"a\": \"b\":c]", "[? \"a\"::]", "{a: [b]: c}", "[a: [b]:c]", "[\"a\":b]", "{\"a\":b}", "[a #c\n :b]", "{a #c\n :b}"]
+example : secondValue.map (fun i => (verdict i, verdictIx i)) = [("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "p27"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("s34", "s34"), ("ok", "ok"), ("ok", "ok"), ("s34", "s34"), ("s34", "s34")] := by
+  native_decide
+/-- The shortest row of each pair of verdicts on which the pipelines differ among the rows the legacy
+scanner refuses with 34, in the sweeps of this item (added after them).  The last pipeline never accepts. -/
+def differ : List String := ["[[]#", "{: a\n:}", "{: []\n:?", "{: a\n:}]", "{: a\n:]", "{: a\n:[", "{: b\n:", "{: a\n:,,}", "{: \"a\"\n:a[}", "{: a\n:}:"]
+example : differ.map (fun i => (verdict i, verdictIx i)) = [("s34", "s1"), ("s34", "p27"), ("s34", "s1"), ("s34", "s16"), ("s34", "s17"), ("s34", "s24"), ("s34", "s33"), ("s34", "s34"), ("s34", "s34"), ("s34", "s35")] := by
+  native_decide
+end P887
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
