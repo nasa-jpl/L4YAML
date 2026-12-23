@@ -56280,6 +56280,106 @@ def collectTests : IO VerifiedSuiteResult := do
            sourceFile := "Tests/AdversarialInstantiation.lean",
            tests := results }
 
+/-! ## Item 875: the explicit value's route, PRICED
+
+The scanner's `pendingKeys` read as the guard of a route on the mapping level: in lockstep with
+`indents`, never up on a sequence level, up at every `:` the scanner closes a `?` with.  A reading of
+the bit off the tokens (`pendTokB`) differs from it.  Strings of at most 4 characters behind the
+prefixes; states of accepted scans only. -/
+namespace P875
+/-- the scanner's pending bit of the level at index `i` of `indents` -/
+def pendB (s : ScannerState) (i : Nat) : Bool := (s.pendingKeys[i]?.getD none).isSome
+/-- candidate (b): the bit read off the tokens at the level's column -/
+def pendTokB (s : ScannerState) (i : Nat) : Bool :=
+  match s.indents[i]? with
+  | none => false
+  | some e =>
+    let ts := s.tokens.toList
+    let idx := (List.range ts.length).filter fun k =>
+      match ts[k]? with
+      | some t => (match t.val with | .key => true | _ => false) && (t.pos.col : Int) == e.column &&
+          (match ts[k+1]? with | some u => u.pos.offset != t.pos.offset | none => true)
+      | none => false
+    match idx.getLast? with
+    | none => false
+    | some k => (ts.drop (k+1)).all fun t =>
+        decide (e.column < (t.pos.col : Int)) ||
+          ((t.pos.col : Int) == e.column &&
+            (match t.val with | .blockEntry | .blockSequenceStart => true | _ => false))
+/-- per string: (states, lockstep failures, pending levels, pending on a sequence level, levels where the token
+reading differs from the bit) -/
+def levels (r : String) : Nat × Nat × Nat × Nat × Nat :=
+  match P107.stepsOf r with
+  | none => (0,0,0,0,0)
+  | some sts =>
+    let ss := (sts.map (·.1)) ++ (match sts.getLast? with | some x => [x.2] | none => [])
+    let ss := ss.filter (·.flowLevel == 0)
+    (ss.length, (ss.filter fun s => s.pendingKeys.size != s.indents.size).length,
+      (ss.map fun s => ((List.range s.indents.size).filter (pendB s)).length).sum,
+      (ss.map fun s => ((List.range s.indents.size).filter fun i => pendB s i &&
+        (match s.indents[i]? with | some e => e.isSequence | none => true)).length).sum,
+      (ss.map fun s => ((List.range s.indents.size).filter fun i => pendB s i != pendTokB s i).length).sum)
+/-- per string: (base `:` steps with no key, of them the top level a mapping at the `:`'s column with its bit up,
+of them `valueParkB` steps behind — unused) -/
+def colons (r : String) : Nat × Nat :=
+  match P107.stepsOf r with
+  | none => (0,0)
+  | some sts =>
+    let cs := sts.filterMap fun (s, t) =>
+      if s.flowLevel == 0 && t.flowLevel == 0 then
+        match scanNextToken_preprocess s with
+        | .ok (some (p, c)) =>
+          if c == ':' && (match t.tokens.back? with | some x => (match x.val with | .value => true | _ => false) | none => false)
+              && t.tokens.size == p.tokens.size + 1 && (match p.indents.back? with
+                | some e => !e.isSequence && e.column == (p.col : Int)
+                | none => false) then
+            some (pendB p (p.indents.size - 1))
+          else none
+        | _ => none
+      else none
+    (cs.length, (cs.filter id).length)
+def sum5 (l : List (Nat × Nat × Nat × Nat × Nat)) : Nat × Nat × Nat × Nat × Nat :=
+  l.foldl (fun a b => (a.1+b.1, a.2.1+b.2.1, a.2.2.1+b.2.2.1, a.2.2.2.1+b.2.2.2.1, a.2.2.2.2+b.2.2.2.2)) (0,0,0,0,0)
+def sum2 (l : List (Nat × Nat)) : Nat × Nat := l.foldl (fun a b => (a.1+b.1, a.2+b.2)) (0,0)
+def sweep (pre : String) (n : Nat) (al : List Char) :=
+  let rs := ((List.range n).flatMap (P739.gen al)).map (pre ++ ·)
+  (sum5 (rs.map levels), sum2 (rs.map colons),
+    (rs.filter fun r => (levels r).2.2.2.2 != 0).take 4)
+end P875
+
+open P875 in
+#guard ["", "? a\n", "- ? a\n  "].map (fun pre =>
+    let r := sweep pre 5 ['a', ':', '-', '?', ' ', '\n', '\t', '#', '|', '*']
+    (r.1, r.2.1)) ==
+  [((12054, 0, 368, 0, 7), (17, 6)), ((24803, 0, 13448, 0, 7), (248, 238)), ((30086, 0, 12848, 0, 0), (154, 154))]
+
+open P875 in
+#guard ["", "?\n: ", "? - a\n  - b\n"].map (fun pre =>
+    (sweep pre 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!']).2.1) == [(16, 6), (7305, 7202), (220, 210)]
+
+open P875 in
+#guard (sweep "" 5 ['a', ':', '-', '?', ' ', '\n', '\t', '#', '|', '*']).2.2 == ["?\n-", "? \n-", "?\n- ", "?\n-\n"]
+
+-- (scans, parses, pending levels, `:` steps at a mapping level's column, of them with the bit up)
+open P875 in
+#guard ["? - a\n  - b\n: - c", "a: b\n: - c", ": - c", "- : - c", "[?\na: b]", "{?\na: b}",
+    "a:\n  b:\n    ? c\n    : - d", "? a\n:\t- c", "? a\n: # x\n  - c", "? a\n: |\n  x", "? a\n: *x",
+    "? a\n: {b: c}", "? a\n: - b\n? c\n: d: e", "? ? a\n  : b\n: c: d"].map (fun r =>
+      ((scan r).toOption.isSome, P737.parses r, (levels r).2.2.1, colons r)) ==
+  [(true, true, 5, 1, 1), (false, false, 0, 0, 0), (false, false, 0, 0, 0), (false, false, 0, 0, 0),
+   (true, false, 0, 0, 0), (true, false, 0, 0, 0), (true, true, 2, 1, 1), (false, false, 0, 0, 0),
+   (true, true, 2, 1, 1), (true, true, 2, 1, 1), (false, false, 0, 0, 0), (true, true, 2, 1, 1),
+   (true, true, 4, 2, 2), (true, true, 7, 2, 2)]
+
+-- the parser's reading: pairs of the top mapping (none = refused or no mapping).  `? a⏎: b` is ONE pair, the grammar's
+-- `.explicit`; the fold's two-entry reading has the same events only because an empty node has no event
+#guard ["? a\n: b", "? a\n", ": b", "? a\n: - c", "? a\n: b: c", "? a\n: b\n: c"].map (fun r =>
+    match L4YAML.TokenParser.parseYaml r with
+    | .ok ds => (match ds[0]? with
+        | some d => (match d.value with | .mapping _ ps _ _ => some ps.size | _ => none)
+        | none => none)
+    | .error _ => none) == [some 1, some 1, some 1, some 1, some 1, some 2]
+
 namespace BlockQuestionAliasRegression
 open L4YAML L4YAML.Surface L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.SerializationWellFormed
