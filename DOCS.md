@@ -66188,13 +66188,189 @@ So nothing here is shared with `shape` or `scans` through `StepFacts` or the rep
 
 **NEXT —** price the one shape before any side is paid: the line of a `:` that closes a `?` of an earlier line (`?⏎: a: b`), tests and DOCS only.  Say whether the six stops there have one cause or six, what the fold lacks on that line (a producer or a frame), and for each side the part off that `:` and the part behind it with a price each.  Read the prefix families not read here (a flow collection, a `?` under a `?`, `- ? `) and state the depth reached as a limit.  Only then the sides, each split at that `:` if it is paid off it first: `closeKeyRest`, `aheadRest`, `key`; then the producers for `colonRest` (`?⏎ :`; `?⏎: :`), `indicatorRest` (`: !⏎-`; `?⏎: -`) and `contentRest` (`: !⏎!`).
 
-
 ### Item 868 (2026-12-22)
+
+**The forward `scans` relation `Owed` STATED as a `Prop` over the trace grammar's own relations (`Tests/Guards/Proofs/OwedStatement.lean`: `IndentReplay`, `FlowReplay`, `Cursor`, the start rebuilt by `rewind`; `OwedSeed`, `OwedStep`, `OwedStop` what a proof would show) and TESTED, nothing proved: no field refuted and no index over the scan's history; no member state off it, no step of a member's scan leaves it, and no refused non-member has it at the refused state but an undefined alias (constructor 41), on strings up to 6 characters over 18 alphabets and up to 7 over 11 (`lake exe scansweep --owed-prop`); it holds at `[?⏎a: b]`, `{?⏎a: b}` and `?⏎: a: b`; no library edit, no pin moved.**
+
+**The mandate.**  Item 847's NEXT, with the owner's word: `Owed` as a `Prop` in the test tree, the cursor part as an existential over the trace grammar's pieces, the second instance at the rebuilt state, instances first, its preservation by one step tested before any proof.  Followed.  Departure: the mandate says "over `ScanPrefix`"; `Owed i s` is stated of an input and a state, and `ScanPrefix` is a premise of the three statements about it, so the relation itself quantifies over no scan.  Item 867's NEXT (the trace lane's) is not answered here.
+
+**Predictions (written before `scansweep --owed-prop` ran).**
+
+- P1: `IndentReplay` fails at 0 states of any walk, refused scans included.
+- P2: `FlowReplay` fails at 0 states of any walk.
+- P3: the cursor twin on the statement's own projections (`P868B.cursorB`) differs from item 847's `owedCursor` at 0 states.
+- P4: the start twin (`P868B.startB`) differs from item 847's `owedStart` at 0 states.
+- P5: the statement's `rewind` and item 847's give the same tokens, cursor, indents and flow stack at every state, on ASCII alphabets.
+- P6: the rebuilt state's flow stack is the replay of its own tokens at every state.
+- P7: 0 member states off `Owed`.
+- P8: 0 steps from a state in `Owed` to a state off it, at members.
+- P9: more than 0 such steps at non-members: `Owed` alone is not kept by a step, the step's statement needs the membership premise.
+- P10: among refused non-members, `Owed` holds at the refused state only for constructor 41 (undefined alias).
+- P11: `Owed` holds at every state of `[?⏎a: b]`, `{?⏎a: b}` and `?⏎: a: b`, the start instance included.
+
+**The statement** (`OwedStatement.lean`, 390 lines, no proof).  `Owed i s` has four fields.
+- `indents : IndentReplay s` — item 855's `IndentKinds ∧ IndentCols`: `s.indents` is the sentinel and the block starts of `s.tokens` not yet ended.  Decidable.
+- `flow : FlowReplay s` — `s.flowStack` is the fold of the flow brackets of `s.tokens` (`flowReplay`) and `s.flowLevel` its size.  Decidable; stated here for the first time.
+- `here : Cursor i s` — `∃ fin ev, TSeq (Head i s) (TSeq (Tails i s (levelsOf s)) Rest) (surf i s) fin ev ∧ fin.chars = []`: from the surface position at the cursor, the park's production, then the open levels' tails innermost first, then the document suffixes and later documents, read the input to its end.  Every piece is a relation of `TraceOf/Node.lean` and `Document.lean` (`TBlockNode`, `TBlockIndented`, `TCompactMapTail`, `TCompactSeqTail`, `TFlowNode`, `TFlowSeqEntry`, `TFlowMapEntry`, `TLDocumentSuffix`, …) under `TSeq`, `TAlt`, `TStar`; which piece is chosen is read off the state (the last real token, the innermost level, the flow stack, the saved key's column).
+- `start : Pending s → ∃ s₀, rewind i s = some s₀ ∧ Cursor i s₀` — the same relation at the state the pending node started from, rebuilt from `i` and `s`.
+
+Indices: the input, the state, and the surface positions and events the existential of `Cursor` binds.  No step count, no history, no trace of the member: Rule 8 is met without an exception.  `levelsOf s` is read where the tails are taken, so the open levels of the relation are the scanner's by definition; their agreement with `s.indents` is `IndentReplay` and nothing of the fold (`FoldInv`, item 869) is strengthened.
+
+*The entry phase of a frame* (item 856's question).  Not a field.  For the innermost level it is read off the tokens by the park (`.key`, `.value`, `.blockEntry`); for an outer mapping level by `explicitOpen` (a `?` entry with no `:` yet).  An outer level opened by an implicit key is always in its value half.  So the phase is a function of the token array and could be stated as one; whether that function is the one `shape.36` part B wants was not tested.
+
+*What it reads of the trace side.*  `OwedStep` takes `SideContentRest i` as a premise, because that side is undecided at refused scans (`: !⏎!`, `!⏎! a`); nothing here shows the step needs it.  The other five open sides are not read by the statement.  The cursor correspondence of item 869 (`cursor_of_tied`) is the trace lane's twin of `surf`; the two were not compared.
+
+**The reading** (searches over a Bool twin, `P868B.owedB`, written against the statement's own projections and the mirror of the trace grammar; one run each).  Item 847's 12 alphabets at length 6 and 11 of its 12 at length 7 (`a:⏎␠` is `a: ⏎` again), and six new ones at length 6: `é:⏎- `, `a:` CR `⏎-`, `a?:⏎[{`, BOM `a:⏎-`, `a?⏎: -`, `[]{}?⏎`.
+
+| | item 847's 23 alphabets | six new |
+|---|---|---|
+| inputs / states / member states / steps | 1 074 679 / 2 250 495 / 1 366 239 / 1 175 816 | 506 616 / 1 175 641 / 825 928 / 669 025 |
+| states off `IndentReplay` | 0 | 0 |
+| states off `FlowReplay` | 0 | 0 |
+| cursor twin ≠ item 847's `owedCursor` | 0 | 0 |
+| start twin ≠ item 847's `owedStart` | 0 | 3 (`: é⏎é:`) |
+| `rewind` ≠ item 847's | 0 | 530, all behind `é` |
+| rebuilt state's flow stack off the replay of its tokens | 0 | 0 |
+| rebuilt state's line and column off the input's | 0 | 0 |
+| member states off `Owed` | 0 | 0 |
+| steps from `Owed` to off it, members | 0 | 0 |
+| the same, non-members | 294 | 30 |
+| refused non-members / in `Owed` at the refused state | 478 952 / 7 104, all constructor 41 | 130 699 / 0 |
+
+- *Item 847's rebuild differs off ASCII.*  Behind a two-byte character its rebuilt state differs from the statement's and its start instance fails at the member `: é⏎é:`; the cause was not read.  The statement's `rewind` gives the input's line and column at every state read and its start instance holds there.  Item 847's alphabets had no such character, so its tables stand.
+- *`Owed` at a state does not make the input a member.*  `:⏎[]` (refused, 22) has no trace, yet `Cursor` holds inside the `[`: the relation reads the rest of the input only.  So `OwedStep` carries the premise that the input has a trace, and the 324 steps above are not refutations of it.
+- *`Owed` does not read well-formedness.*  `!a!` scans and has `Owed` at every state; its one trace uses an undeclared handle.  8 169 non-members have `Owed` at the seed: the undefined aliases and these.
+- *The named inputs* (`--owed-prop-at`): `[?⏎a: b]`, `{?⏎a: b}`, `?⏎: a: b` have all four fields at every state, the start instance at their 3, 3 and 2 pending states included.  The first two are refused by the parser (item 856); the relation agrees with the grammar there and says nothing of the parser.
+
+**The instances** (`Tests/AdversarialInstantiation.lean`, `P868`, G1–G5; the decidable fields, since `Cursor` is not decidable).  G1: each replay refuted and held on 11 hand-built states.  G2: 28 own inputs (the three families, nesting 0 to 3 in block and flow, markers, dedents, six refusals, two-byte characters): no state off either replay; every pending state of an accepted input has its start rebuilt on a prefix of the tokens, on both replays, at a line and column of the input.  G3: fuel 0, 1, 2.  G4: item 855's and item 842's inputs.  G5: every concatenation of up to 3 words of the two alphabets.
+
+**What is proved already and what is not.**  Item 860's `stepFacts` (F1–F9) give the token array at the node's start as a prefix of the current one; that is all of `Owed` they cover.  `IndentKinds`, `IndentCols`, `CursorTrue`, `BehindIndicator` (item 855) are stated and unproved; `FlowReplay` is stated here and unproved.  `IndentReplay` and `FlowReplay` are stated of a state alone, so `shape.30` and `shape.36` part B can read them without `Owed`.
+
+**The price of the proof** (estimates from reading the definitions and the size of neighbouring proofs; none is a measurement).
+
+| piece | what it is | estimate |
+|---|---|---|
+| `FlowReplay` along `ScanPrefix` | four dispatch arms push or pop; the rest keep | 150–300 lines |
+| `IndentReplay` along `ScanPrefix` | every arm that pushes, unwinds or writes a slot; shared with `shape.30` | 600–1 200 lines |
+| the cursor against the input (`surf`, `CursorTrue`, `BehindIndicator`) | byte offset to surface position; may reuse `cursor_of_tied` | 300–600 lines |
+| `rewind` is a state of the scan | the cut lands on a `ScanPrefix` state; from F1, F2 and the two replays | 300–500 lines |
+| `OwedSeed` | the stream's first production at the seed | 100–200 lines |
+| `OwedStep`, block | one case per park by dispatch arm, each an inversion of a trace relation | 3 000–6 000 lines |
+| `OwedStep`, flow | the same over `flowEntry`'s cases | 2 000–4 000 lines |
+| `OwedStep`, the start instance | the node's scan (scalars, properties) against `TFlowNode` / `TBlockNode` | 1 500–3 000 lines |
+| `OwedStop` | per raised constructor still open, the cursor relation has no reading | 100–400 lines each |
+
+The three `OwedStep` rows are the cost and are the least certain: the twin has about 25 park cases and the trace relations have no inversion lemmas shaped for them.
+
+**What this does not show.**  (1) `Cursor` itself is not evaluated; the twin runs the mirror, which has no soundness or completeness lemma, and the twin was written by the hand that wrote the statement.  (2) Members with several traces are counted as members here only if every trace is well formed; none was separated.  (3) `OwedStop` is read only at the last state of a refused walk, a refusal at the end of the scan included; it is stated of a step.  (4) Lengths above 7, and above 6 for alphabets of more than 4 characters.  (5) `OwedStep`'s `SideContentRest` premise is carried, not shown needed.  (6) The indexed scanner is not read.
+
+**Predictions, scored.**
+
+| | prediction | reading | |
+|---|---|---|---|
+| P1 | `IndentReplay` fails nowhere | 0 of 3 426 136 states | HELD |
+| P2 | `FlowReplay` fails nowhere | 0 | HELD |
+| P3 | cursor twin = item 847's | 0 differences | HELD |
+| P4 | start twin = item 847's | 3 differences, behind `é` | REFUTED: item 847's rebuild fails at a member off ASCII |
+| P5 | the two rebuilds agree on ASCII | 0 on ASCII; 530 off it | HELD as said |
+| P6 | rebuilt flow stack is the replay | 0 | HELD |
+| P7 | no member state off `Owed` | 0 of 2 192 167 | HELD |
+| P8 | no member step leaves `Owed` | 0 | HELD |
+| P9 | non-member steps leave it | 324 | HELD |
+| P10 | at a refused state only constructor 41 has it | 7 104, all 41 | HELD |
+| P11 | holds at the three named inputs | every state, start included | HELD |
+
+**Gates.**  No pin moved (`lake run census-dashboard -- --diff`: 0 directed, 0 population).  `lake build` exit 0, 2766 jobs, 111 lines of the log open with `warning`.  The §3 `lake run` gates, `check-hygiene`, `run-all-tests` and `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `adversarialinstantiation` 65774 / 65774 (five rows added, `P868` G1–G5).  `lake exe scansweep` (the named inputs): 40 constructors, each refused with its constructor.  Axioms: the new module holds definitions and three `Decidable` instances, no lemma; nothing is added to the library.
+
+**NEXT —** on the scanner lane, with the owner's word first: prove the two replays along `ScanPrefix`, `FlowReplay` then `IndentReplay`, in a library module both `shape.30` and `shape.36` part B can import, each as one step lemma and its fold; instances for each arm's step first.  Then `OwedSeed`.  `OwedStep` is not to be started before its cases are counted by build (one stub per park and dispatch arm) and the trace lane has decided `SideContentRest` at refused scans.  Open beside it: the parser refuses `[?⏎a: b]` and `{?⏎a: b}`, which the grammar and `Owed` accept (item 856); and item 847's `rewind` off ASCII, to be corrected where it lives or deleted in favour of the statement's.
+
+### Item 869 (2026-12-23)
+
+**The fold's one step and the 25 trace sides along a scan prefix, PRICED for the forward `scans` invariant (`Tests/AdversarialInstantiation/FoldStep.lean`, namespace `P869`): the step is the loop lemma's branch and is proved beside it, the 19 paid sides hold at every input, 5 of the 6 open sides are not helped by `scan input = .ok`, `contentRest` stops only in refused scans.  No leaf paid, no side paid, no library edit.**
+
+**The mandate.**  Not item 866's NEXT (the six open sides priced again: item 867, another branch).  This is item 828's first shared piece, "the fold's step as a one-step lemma" and "the `trace` sides without `scan = .ok`", asked for by the owner and scoped by the registry to the delta over item 867: what each side costs without `scan input = .ok`, and the one-step statement, agreed with the lanes of items 867 and 868 before it was fixed.  One departure: the registry asked for statements only; the step's proof is the existing branch of `scanLoop_trace_of_gap` copied without change, so it is kept as the pricing's evidence (see P1).  `StreamBridge.lean` is not edited.
+
+**Predictions** (written before any build or instrument of this item).  P1: the step is provable in a new module from the `some s'` branch of `scanLoop_trace_of_gap`, 0 private lemmas, at most 60 lines.  P2: the prefix form follows by induction in at most 15 lines.  P3: exactly 19 sides have a payer that reads neither `scan input = .ok` nor membership.  P4: the fold's state gives the cursor's correspondence at every prefix state and no agreement of open levels with `indents` by a named field.  P5: at least one input that scans and is no member stops an open side; 2 of the 6 sides so.  P6: of the scanner lane's 8 constructors, at least 3 have a named refusal with a stop before it.  P7: 0 directed pins move, at most 2 population pins.  P8: full build exit 0, warnings unchanged.
+
+**The statements** (test tree).
+
+```lean
+def FoldInv (B BF : ScannerState → Prop) (input : String) (sc : ScannerState) : Prop :=
+  AllKeysValid sc ∧ DirInv sc ∧
+  (sc.flowLevel = 0 → Depth0 ⟨input.toList, 0⟩ sc ∧ B sc) ∧
+  (1 ≤ sc.flowLevel → (FlowInv ⟨input.toList, 0⟩ sc ∨ FlowKeyOnly ⟨input.toList, 0⟩ sc) ∧ BF sc)
+def FoldStep : Prop := ∀ B BF input, ScanTraceGap B BF input →
+  ∀ sc s', FoldInv B BF input sc → scanNextToken sc = .ok (some s') → FoldInv B BF input s'
+def FoldPrefix : Prop := ∀ B BF input, ScanTraceGap B BF input →
+  ∀ sc, ScanPrefix input sc → FoldInv B BF input sc
+```
+
+Generic in `B`/`BF`, as item 868's lane asked: its cursor relation reads scanner fields only.  `ScanPrefix` has no premise on the scan's result, so `FoldPrefix` speaks of the states of a scan that is later refused, the refusing state included.
+
+**What is proved** (kernel-checked; standard axioms and the library's `native_decide` sites).
+
+- `foldStep : FoldStep`, 55 lines, the `some s'` branch of `scanLoop_trace_of_gap` with its four hypotheses renamed; it reads nothing of the loop's result.  `foldPrefix : FoldPrefix` by `foldInv_seed` and induction.
+- `tied_of_sides`: `TraceSides input` gives item 828's `Fwd.tied` at every state of a prefix of `input` (through `scanTraceGap_of_sides`).  So `Fwd.tied`'s step costs the sides at the member and nothing else.
+- `cursor_of_tied`: `Tied input sc → ∃ sp, ScannerSurfCorr sc sp`, in all three states of the fold.
+- `blockStack_eq`: `BlockStack a b → a = b`.  The S side's block stack has one constructor; it carries no open level.  The fold's state has no conjunct that compares open levels with `sc.indents`: the park's frames are in `TPendingNode` and whatever `B` the sides produce, existentially.  Item 868 cannot read the levels off `FoldInv` as stated.
+- `paid_every`: each of the 19 paid sides at every input (`SideEvery`), the payers `sideDirective` … `sideOpenRest` as they stand.
+
+**The sides without `scan input = .ok`.**  Readings of the walk's decider (`P757.stopsAll`, labels of `P287.stopOf`): a stop is a step no disjunct clears, not a proved failure, and no stop over the strings read is not a proof.  Classes: parsed (`scan` and `parseYaml` both accept), scanned and unparsed, refused by `scan`.  Membership is not decided here; parsing stands in for it.
+
+| strings | parsed | scanned, unparsed | refused |
+|---|---:|---:|---:|
+| up to 5 over `a : - ? ␠ ⏎ [ ] & !` | 58430 | 202 | 52479 |
+| up to 5 over `a : ? ␠ ⏎ [ ] { } , * & ⇥` | 99840 | 0 | 302394 |
+| `?⏎: ` then up to 4 over the first alphabet | 5437 | 22 | 5652 |
+| `? a⏎: ` then up to 4 over the first alphabet | 5437 | 22 | 5652 |
+
+Strings with a stop, by label (the two prefixed rows read the same):
+
+| label | side | unprefixed: parsed / unparsed / refused | prefixed: parsed / unparsed / refused |
+|---|---|---|---|
+| `colon: self-saved behind a separator` | `colonRest` | 9 / 0 / 0 | 93 / 0 / 157 |
+| `indicator -` / `?`: right of the top level on a park's line | `indicatorRest` | 1 / 0 / 0 each | 112 / 0 / 138 each |
+| `indicator -: no level of its kind at its column` | `indicatorRest` | 2 / 0 / 0 | 18 / 0 / 0 |
+| `content: the key's side` | `key` | 0 | 502 / 0 / 48 |
+| `content: a property no key's state is behind` | `aheadRest` | 0 | 4 / 0 / 0 |
+| `flow: the base close` | `closeKeyRest` | 0 | 9 / 0 / 0 |
+| `content: property or alias`, `behind a finished node` | `contentRest` | 0 / 0 / 4 | 0 / 0 / 31 |
+
+Pinned by `#guard`: `?⏎: a: b`, `?⏎: ! a: b`, `? a⏎: [b]: c`, `?⏎: :` (parsed, one stop each), `: !⏎!`, `- !⏎!`, `? !⏎!`, `!⏎! a` (refused, a `contentRest` stop), the sweep up to 3 characters, and item 828's named refusals (39 constructors, 49 inputs): none has a stop before its refusal.
+
+| sides | premise the reading supports | cost of dropping `scan input = .ok` |
+|---|---|---|
+| the 19 paid | every input, proved (`paid_every`) | none |
+| `key`, `aheadRest`, `closeKeyRest`, `colonRest`, `indicatorRest` | none of the three: each stops at a parsed input behind `?⏎: ` | none beyond item 867's fold producer; the premise does not separate the stops |
+| `contentRest` | `scan input = .ok` or membership: every string with its stop is refused (4 and 31) | the one side whose statement may be false at a refused input (`: !⏎!`); undecided |
+| any | scanned and unparsed: 0 of 246 strings stops | no reading separates `SideAll`'s second premise from the first |
+
+For item 828's reduction the sides are needed at members only (`SideMember`), and a member is what `ScansAt` says is not refused; `contentRest` restricted to members has no stop read.
+
+**Predictions, scored.**
+
+| | prediction | reading | |
+|---|---|---|---|
+| P1 | step from the loop's branch, 0 private, ≤ 60 lines | proved, 55 lines, 0 private | HELD |
+| P2 | prefix form ≤ 15 lines | 14 lines with the seed | HELD |
+| P3 | 19 payers read no premise | `paid_every` | HELD |
+| P4 | cursor yes, levels no | `cursor_of_tied`; `blockStack_eq` and no conjunct on `indents` (a reading of the definitions for the second half) | HELD |
+| P5 | a scanned non-member stops a side | 0 of 246 scanned, unparsed strings | REFUTED: the stops are at parsed inputs or refused ones, so no side is priced by "scans but is no member" |
+| P6 | ≥ 3 of 8 constructors stop before the refusal | 0 of 39 constructors | REFUTED: the scanner lane's cursor relation fails before those refusals; the sides' decider does not, so the two are different facts and item 868 cannot take its relation from the sides |
+| P7 | 0 directed pins 0 directed, 1 population (the gate vocabulary's mentions) | HELD |
+| P8 | exit 0, warnings unchanged exit 0, 111 warning lines before and after | HELD |
+
+**Gates.**  `lake build` exit 0, 2760 jobs (2758 before: the new module and its library facet), on the base through item 863; 111 lines of the log open with `warning` (a grep count, 111 on the base).  Pins: `GateVocabulary.expectedGateVocab` mentions 562 → 564 (this entry's prose names two gates); the dashboard's diff reads directed 0, population 0, and `IffGapCensus.expectedLeaves` and `TraceSidesCensus.expectedSides` are not moved.  `lakefile.lean`: the module is a second root of the `Tests.AdversarialInstantiation` library.  The fourteen gates of AGENTS §3 pass; suiterunner 869 passed, 0 failed, 151 skipped; eventscore 347/358; hygiene 0 sorries, 0 unvalidated axioms.  Axioms of `foldPrefix`, `tied_of_sides`, `cursor_of_tied`, `paid_every`, `blockStack_eq`: the standard three and the library's `native_decide` sites, no `sorryAx`.  Gaps declared for 867 and 868 (other branches).  CI was not running; these are local readings.
+
+**NEXT —** two pieces, separable.  (a) The trace lane takes `foldStep` into `StreamBridge.lean` and makes `scanLoop_trace_of_gap` call it, its own item, so there is one copy of the branch; `P869.foldStep` then becomes that lemma's alias or is deleted.  (b) Before item 868 fixes its statement: decide `SideContentRest` at the refused inputs `: !⏎!` and `!⏎! a` (a proof at every input, or a refutation that fixes its premise to membership), and say where the open levels' agreement with `sc.indents` is to live, since `FoldInv` does not carry it: a conjunct of item 868's relation proved along `ScanPrefix`, or a strengthened `B`.
+
+
+### Item 870 (2026-12-23)
 
 **A flow `?` with its key's content on a later line (`[?⏎a: b]`, `{?⏎a: b}`): predictions for a scanner repair, written before the edit.**
 
 **The mandate.**  Item 856's finding, with the owner's word: `[?⏎a: b]` and its kin scan, have one well-formed trace by `traceenum`'s mirror, and are refused by the parser with `expectedToken` (27) on two adjacent `.key`, so `ShapeAt 27` looks false as stated; repair the scanner so the line break behind the `?` reads as the space does (`[? a: b]` is accepted).  Item 867's NEXT (the line of a `:` closing a `?` of an earlier line) is the trace lane's and is not answered here.
 
-**The cause, read.**  `saveSimpleKey` (and `saveSimpleKeyIx`) declines to save a simple key in flow context only on the `?`'s own line (`explicitKeyLine == some line`); on a later line it saves the key's content, and the `:` then fills that saved slot with a second `.key` behind the `?`'s.  Before the repair (`P868`, `Tests/AdversarialInstantiation.lean`): 26 of 32 such inputs are refused by the parser with 27; the two pipelines part at `{?⏎a⏎: b}` (legacy 27, indexed accepted).
+**The cause, read.**  `saveSimpleKey` (and `saveSimpleKeyIx`) declines to save a simple key in flow context only on the `?`'s own line (`explicitKeyLine == some line`); on a later line it saves the key's content, and the `:` then fills that saved slot with a second `.key` behind the `?`'s.  Before the repair (`P870`, `Tests/AdversarialInstantiation.lean`): 26 of 32 such inputs are refused by the parser with 27; the two pipelines part at `{?⏎a⏎: b}` (legacy 27, indexed accepted).
 
-**Predictions.**  P1: the repair is the one guard in each scanner reading `explicitKeyLine.isSome` in flow context, at most 6 scanner lines.  P2: every `P868.broken` row at 27 becomes accepted on both pipelines with no two adjacent `.key`; its rows at `s19`, `s22` and the accepted `[?⏎a:b]` keep their verdicts; all 22 `near` rows keep theirs; of `bad`, only `[?⏎a b: c]` moves and it is still refused.  P3: scanner before against after on item 854's five sets and on a sweep over `[ ] { } ? ⏎ a : , space`: no accepted input becomes refused; every row that changes was refused before and holds a flow `?` with a line break behind it.  P4: on that sweep after the repair, no scanned input with a well-formed trace is refused by the parser with 27.  P5: the pipelines agree on `{?⏎a⏎: b}`.  P6: the library re-proof is at most 8 files and 150 lines.  P7: `expectedLeaves` and `expectedSides` unmoved, 0 directed pins; `P856`'s nine `qRefused` rows move.  P8: `suiterunner` 869 / 0 / 151 and `eventscore` 347 / 358 unmoved.
+**Predictions.**  P1: the repair is the one guard in each scanner reading `explicitKeyLine.isSome` in flow context, at most 6 scanner lines.  P2: every `P870.broken` row at 27 becomes accepted on both pipelines with no two adjacent `.key`; its rows at `s19`, `s22` and the accepted `[?⏎a:b]` keep their verdicts; all 22 `near` rows keep theirs; of `bad`, only `[?⏎a b: c]` moves and it is still refused.  P3: scanner before against after on item 854's five sets and on a sweep over `[ ] { } ? ⏎ a : , space`: no accepted input becomes refused; every row that changes was refused before and holds a flow `?` with a line break behind it.  P4: on that sweep after the repair, no scanned input with a well-formed trace is refused by the parser with 27.  P5: the pipelines agree on `{?⏎a⏎: b}`.  P6: the library re-proof is at most 8 files and 150 lines.  P7: `expectedLeaves` and `expectedSides` unmoved, 0 directed pins; `P856`'s nine `qRefused` rows move.  P8: `suiterunner` 869 / 0 / 151 and `eventscore` 347 / 358 unmoved.
