@@ -56296,6 +56296,15 @@ open P875 in
    (true, true, 2, 1, 1), (true, true, 2, 1, 1), (false, false, 0, 0, 0), (true, true, 2, 1, 1),
    (true, true, 4, 2, 2), (true, true, 7, 2, 2)]
 
+-- the parser's reading: pairs of the top mapping (none = refused or no mapping).  `? a⏎: b` is ONE pair, the grammar's
+-- `.explicit`; the fold's two-entry reading has the same events only because an empty node has no event
+#guard ["? a\n: b", "? a\n", ": b", "? a\n: - c", "? a\n: b: c", "? a\n: b\n: c"].map (fun r =>
+    match L4YAML.TokenParser.parseYaml r with
+    | .ok ds => (match ds[0]? with
+        | some d => (match d.value with | .mapping _ ps _ _ => some ps.size | _ => none)
+        | none => none)
+    | .error _ => none) == [some 1, some 1, some 1, some 1, some 1, some 2]
+
 namespace BlockQuestionAliasRegression
 open L4YAML L4YAML.Surface L4YAML.CharPredicates
 open L4YAML.Proofs.Serialization.TraceOf L4YAML.Proofs.Serialization.SerializationWellFormed
