@@ -38961,7 +38961,7 @@ lemma sides_of_walk {input : String} {n : Nat} (h : walk n (scanSeed input) fals
     fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p B h0' hp hg hin h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
     fun sc s' p B h0' hp hg hin _ h => (blk B h0').1.1.2.2.2 p hp hg hin h.owed,
-    fun sc s' p c B h0' hp hcs ha hko hpo => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
+    fun sc s' p c B h0' hp hcs ha hko hpo _ => (blk B h0').1.2 (fun p' c' hp' _ => ?_) ha,
     fun sc s' B h0' hn ha => (blk B h0').1.2 (fun p c hp hcs => absurd hcs (hn p c hp)) ha,
     fun sc s' B h0' _ => sideAheadValue input sc s' B h0' ‹_›, fun sc s' B h0' _ => sideAheadSeq input sc s' B h0' ‹_›,
     fun sc s' B h0' _ _ => (blk B h0').2, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ => opn B h1, fun sc s' B h1 _ _ => opn B h1, fun sc s' B h1 _ _ => opn B h1,
@@ -56852,6 +56852,179 @@ open P909 in -- the two state bridges at the 33,860 states of those scans: none 
 #guard bridges sweep == (33860, [0, 0]) && moved == (260, [221, 0])
 open P909 in -- the premise the restatement takes: no level is open at a state parked at the stream's start, a `---`, a `...` or a directive
 #guard (docLevels (sweep ++ docs)).2 == 0 && 6308 ≤ (docLevels (sweep ++ docs)).1 && 13 ≤ (docLevels docs).1
+/-! ## P908: the directive line at a member, before the proofs of `scans.37`, `scans.9` and the `%TAG` site of 38 (item 908)
+
+At a state of a walk whose preprocess lands on a `%` at column 0 with a directive allowed, `scanDirective` reads one line.
+The membership side is the grammar's mirror (`Tests.TraceEnum.traces`), a search and no proof. -/
+namespace P908
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
+open P899 (refusal)
+open P905 (member text)
+/-- the states where a directive line is read in the prolog, each with the constructor `scanDirective` refuses it with -/
+def lines (i : String) : List (ScannerState × Option Nat) :=
+  (P868.states i).filterMap fun s => match scanNextToken_preprocess s with
+    | .ok (some (p, '%')) => if p.col == 0 && p.allowDirectives then
+        some (p, match scanDirective p with | .error e => some e.ctorIdx | .ok _ => none) else none
+    | _ => none
+/-- the input is refused with `k`, by `scanDirective` at its last line -/
+def raisedAt (i : String) (k : Nat) : Bool :=
+  refusal i == some k && ((lines i).getLast?.map (·.2)) == some (some k)
+def over (al : List Char) : Nat → List String
+  | 0 => [""]
+  | n + 1 => over al n ++ ((over al n).filter (·.length == n)).flatMap fun s => al.map s.push
+def blank (c : Char) : Bool := c == ' ' || c == '\t'
+def hchar (c : Char) : Bool := isWordCharBool c || c == '!'
+/-- `TagHandleRun`'s three shapes, on the run -/
+def shaped (run : List Char) : Bool :=
+  run == ['!'] || run == ['!', '!'] ||
+    match run with
+    | '!' :: r => r.length ≥ 2 && r.getLast? == some '!' && r.dropLast.all isWordCharBool
+    | _ => false
+/-- at a `%TAG` line: the handle run read off the text, and whether the scanner's loop collects it -/
+def handle (p : ScannerState) : Option (List Char × Bool) :=
+  match text p with
+  | '%' :: 'T' :: 'A' :: 'G' :: r =>
+    if (r.head?.map fun c => decide (isNsChar c)).getD false then none else
+      let run := (r.dropWhile blank).takeWhile hchar
+      let a := p.advance
+      let ws := skipWhitespace (collectDirectiveNameLoop a "" (p.inputEnd - a.offset)).2
+      some (run, (collectTagHandleDirectiveLoop ws "" (p.inputEnd - ws.offset)).1.toList == run)
+  | _ => none
+/-- the handles of the mandate, with the one that is none (a prefix where the handle stands) -/
+def handles : List (String × Bool) := [("!", true), ("!!", true), ("!a!", true), ("!a-b!", true), ("!0!", true), ("!a", false),
+  ("a!", false), ("!!!", false), ("", false), ("a", false), ("!a!b!", false), ("!a!!", false), ("!a.b!", false)]
+/-- around a `%TAG` line: both blanks, a mark, both breaks, no final break, a second document, a `%YAML` and a reserved
+directive beside it, a comment and item 890's forms behind the prefix, no prefix -/
+def frames : List (String × String) := [("%TAG ", " p\n---"), ("%TAG\t", "\tp\n---"), ("%TAG  \t", " \t p\n--- a\n"), ("\uFEFF%TAG ", " p\n---"),
+  ("%TAG ", " p\r\n---\r\n"), ("%TAG ", " p\r---"), ("a\n...\n%TAG ", " p\n--- b"), ("--- a\n... #c\n%TAG ", " tag:yaml.org,2002:\n--- b\n..."),
+  ("%YAML 1.2\n%TAG ", " p\n---"), ("%FOO\n%TAG ", " p\n%YAML 1.2\n---"), ("%TAG ", " p #c\n---"), ("%TAG ", " #c\n---"), ("%TAG ", " p#c\n---"),
+  ("%TAG ", "\n---"), ("%TAG ", " \n---"), ("#c\n\n%TAG ", " !x\n--- !a!b c"), ("%TAG ! p\n%TAG ", " q\n---")]
+/-- a shaped handle's line is a member's and is not refused; any other is refused with 37 at the line and is no member -/
+def h1 : Bool := frames.all fun (a, b) => handles.all fun (h, ok) =>
+  let i := a ++ h ++ b
+  shaped h.toList == ok && isTagHandleShaped h == ok &&
+    if ok then member i.toList && refusal i == none else raisedAt i 37 && !member i.toList
+/-- no document behind the line: a shaped handle is refused with 13, any other with 37 first -/
+def h2 : Bool := handles.all fun (h, ok) => ["%TAG " ++ h ++ " p", "%TAG " ++ h ++ " p\n", "%TAG " ++ h, "a\n...\n%TAG " ++ h ++ " p\n#c"].all fun i =>
+  !member i.toList && if ok then refusal i == some 13 else raisedAt i 37
+/-- over rows: `%TAG` lines read, those whose handle run the scanner collects and judges as `shaped` does, members among
+the rows, and their lines refused with 37 -/
+def tally (rows : List String) : Nat × Nat × Nat × Nat := rows.foldl (fun t i =>
+  let ls := lines i
+  let hs := ls.filterMap fun (p, _) => handle p
+  let m := member i.toList
+  (t.1 + hs.length, t.2.1 + (hs.filter fun (run, same) => same && isTagHandleShaped (String.ofList run) == shaped run).length,
+    t.2.2.1 + m.toNat, t.2.2.2 + if m then (ls.filter (·.2 == some 37)).length else 0)) (0, 0, 0, 0)
+def rows1 : List String := frames.flatMap fun (a, b) => handles.map fun (h, _) => a ++ h ++ b
+/-- every line `%TAG`, a blank and ≤ 4 of `! a - # %` and both blanks, in front of four ends and behind four starts -/
+def sweep : List String := ["", "\uFEFF", "a\n...\n", "%YAML 1.2\n"].flatMap fun f =>
+  (over ['!', 'a', '-', ' ', '\t', '#', '%'] 4).flatMap fun t => ["\n---", " p\n---", "\n--- a\n...", ""].map fun e => f ++ "%TAG " ++ t ++ e
+/-- over rows: refused with 37, those of them raised at a directive line, and those with a trace -/
+def refused37 (rows : List String) : Nat × Nat × Nat := rows.foldl (fun t i =>
+  if refusal i != some 37 then t else (t.1 + 1, t.2.1 + (raisedAt i 37).toNat, t.2.2 + (member i.toList).toNat)) (0, 0, 0)
+end P908
+/-! ### The tails of `%YAML` and `%TAG`, before the proof of `scans.9` -/
+namespace P908
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
+open P899 (refusal)
+open P905 (member text)
+/-- `s-l-comments` where a directive's last run ends: blanks, then the end, a break, or a `#` behind a blank -/
+def tailOk (l : List Char) : Bool :=
+  let r := l.dropWhile blank
+  match r.head? with | none => true | some c => c == '\n' || c == '\r' || (c == '#' && r.length < l.length)
+/-- a `%YAML` or `%TAG` line read off the text as `SLDirective` reads it, the handle's shape and the escapes aside -/
+def lineOk : List Char → Option Bool
+  | '%' :: 'Y' :: 'A' :: 'M' :: 'L' :: r =>
+    if (r.head?.map fun c => decide (isNsChar c)).getD false then none else
+      let r := r.dropWhile blank
+      let d := r.dropWhile Char.isDigit
+      match d with
+      | '.' :: m => some (d.length < r.length && (m.dropWhile Char.isDigit).length < m.length && tailOk (m.dropWhile Char.isDigit))
+      | _ => some false
+  | '%' :: 'T' :: 'A' :: 'G' :: r =>
+    if (r.head?.map fun c => decide (isNsChar c)).getD false then none else
+      some (tailOk ((((r.dropWhile blank).dropWhile hchar).dropWhile blank).dropWhile isUriCharBool))
+  | _ => none
+/-- versions and what stands behind them; `true` where the line is a directive's -/
+def versions : List (String × Bool) := [("1.2", true), ("1.2 #c", true), ("1.2\t#c", true), ("1.2 ", true), ("12.34", true), ("1.2 \t # c", true),
+  ("1.2 x", false), ("1.", false), (".2", false), ("1", false), ("", false), ("1.2#c", false), ("1.2.3", false), ("1..2", false), ("1.2x", false),
+  ("a.b", false), ("1 .2", false), ("1. 2", false), (".", false), ("#c", false), ("1.2 é", false), ("1.2\uFEFF", false)]
+def yframes : List (String × String) := [("%YAML ", "\n---"), ("%YAML\t", "\n--- a\n"), ("%YAML  \t", "\r\n---\r\n"), ("%YAML ", "\r---"), ("\uFEFF%YAML ", "\n---"),
+  ("a\n...\n%YAML ", "\n--- b"), ("--- a\n... #c\n%YAML ", "\n--- b\n..."), ("%TAG ! p\n%YAML ", "\n---"), ("#c\n\n%FOO\n%YAML ", "\n%TAG !a! q\n---")]
+/-- prefixes and what stands behind them, behind `%TAG ! ` -/
+def prefixes : List (String × Bool) := [("!x", true), ("tag:yaml.org,2002:", true), ("p%41", true), ("p #c", true), ("p#c", true), ("#c", true), ("p\t#c", true),
+  ("", true), (" ", true), ("p  ", true), ("!x!y", true), ("p x", false), ("p q #c", false), ("é", false), ("p é", false), ("pé", false), ("p #c\n#", true),
+  ("p \"", false), ("p ,", false), ("p\uFEFF", false)]
+def tframes : List (String × String) := [("%TAG ! ", "\n---"), ("%TAG\t!a!\t", "\n--- a\n"), ("%TAG !! ", "\r\n---\r\n"), ("%TAG ! ", "\r---"), ("\uFEFF%TAG ! ", "\n---"),
+  ("a\n...\n%TAG ! ", "\n--- b"), ("%YAML 1.2\n%TAG ! ", "\n---"), ("%TAG ! p\n%TAG !a! ", "\n%YAML 1.2\n---")]
+/-- a directive's line is a member's and scans; any other is refused with 9 at the line and has no trace -/
+def t1 : Bool := [(yframes, versions), (tframes, prefixes)].all fun (fs, vs) => fs.all fun (a, b) => vs.all fun (v, ok) =>
+  let i := a ++ v ++ b
+  if ok then member i.toList && refusal i == none else raisedAt i 9 && !member i.toList
+/-- no document behind the line: a directive's line is refused with 13, any other with 9 first -/
+def t2 : Bool := [("%YAML ", versions), ("%TAG ! ", prefixes), ("a\n...\n%YAML ", versions)].all fun (a, vs) => vs.all fun (v, ok) =>
+  !member (a ++ v).toList && if ok then refusal (a ++ v) == some 13 else raisedAt (a ++ v) 9
+/-- over rows: `%YAML` and `%TAG` lines not refused with 10, 37 or 38; those refused with 9 exactly when `lineOk` fails;
+members; their lines refused with 9 -/
+def tails (rows : List String) : Nat × Nat × Nat × Nat := rows.foldl (fun t i =>
+  let ls := (lines i).filterMap fun (p, k) => if k == some 10 || k == some 37 || k == some 38 then none else (lineOk (text p)).map (·, k)
+  let m := member i.toList
+  (t.1 + ls.length, t.2.1 + (ls.filter fun (ok, k) => ok != (k == some 9)).length, t.2.2.1 + m.toNat,
+    t.2.2.2 + if m then ((lines i).filter (·.2 == some 9)).length else 0)) (0, 0, 0, 0)
+def rows2 : List String := (yframes.flatMap fun (a, b) => versions.map fun (v, _) => a ++ v ++ b) ++
+  tframes.flatMap fun (a, b) => prefixes.map fun (v, _) => a ++ v ++ b
+/-- `%YAML` and ≤ 4 of `1 . # x` and both blanks, `%TAG ! ` and ≤ 4 of `p # é !` and both blanks; four starts, three ends -/
+def sweep9 : List String := ["", "\uFEFF", "a\n...\n", "%FOO\n"].flatMap fun f => ["\n---", "\n--- a\n...", ""].flatMap fun e =>
+  ((over ['1', '.', ' ', '\t', '#', 'x'] 4).map fun t => f ++ "%YAML" ++ t ++ e) ++
+    (over ['p', ' ', '\t', '#', 'é', '!'] 4).map fun t => f ++ "%TAG ! " ++ t ++ e
+/-- over rows: refused with `k`, those of them raised at a directive line, and those with a trace -/
+def refused (k : Nat) (rows : List String) : Nat × Nat × Nat := rows.foldl (fun t i =>
+  if refusal i != some k then t else (t.1 + 1, t.2.1 + (raisedAt i k).toNat, t.2.2 + (member i.toList).toNat)) (0, 0, 0)
+end P908
+/-! ### The prefix of `%TAG` and its escapes, before the proof of the `%TAG` site of 38 -/
+namespace P908
+open L4YAML L4YAML.Scanner L4YAML.Surface L4YAML.CharPredicates
+open P899 (refusal)
+open P905 (member text)
+/-- at a `%TAG` line: the prefix run read off the text, and whether the scanner's loop collects it -/
+def tagPrefix (p : ScannerState) : Option (List Char × Bool) :=
+  match text p with
+  | '%' :: 'T' :: 'A' :: 'G' :: r =>
+    if (r.head?.map fun c => decide (isNsChar c)).getD false then none else
+      let run := (((r.dropWhile blank).dropWhile hchar).dropWhile blank).takeWhile isUriCharBool
+      let a := p.advance
+      let ws := skipWhitespace (collectDirectiveNameLoop a "" (p.inputEnd - a.offset)).2
+      let w2 := skipWhitespace (collectTagHandleDirectiveLoop ws "" (p.inputEnd - ws.offset)).2
+      some (run, (collectTagPrefixLoop w2 "" (p.inputEnd - w2.offset)).1.toList == run)
+  | _ => none
+/-- prefixes of the mandate and their neighbours; `true` where every `%` opens two hex digits -/
+def escapes : List (String × Bool) := [("!x", true), ("tag:yaml.org,2002:", true), ("p%41", true), ("%41", true), ("p%aF", true), ("p%41%42", true),
+  ("!x%2f", true), ("tag:yaml.org,2002:%21", true), ("p%41 #%zz", true), ("p%414", true), ("p%4", false), ("p%zz", false), ("p%", false), ("%", false),
+  ("%4", false), ("p%4g", false), ("p%G1", false), ("p%%41", false), ("p%41%", false), ("!x%zz", false), ("tag:yaml.org,2002:%", false),
+  ("p%4 #c", false), ("p%zz x", false), ("p%4\t", false), ("%é", false)]
+/-- a prefix with its escapes whole is a member's line and scans; any other is refused with 38 at the line, no member -/
+def e1 : Bool := tframes.all fun (a, b) => escapes.all fun (v, ok) =>
+  let i := a ++ v ++ b
+  uriEscapesOk (v.toList.takeWhile isUriCharBool) == ok &&
+    if ok then member i.toList && refusal i == none else raisedAt i 38 && !member i.toList
+/-- no document behind the line: escapes whole, refused with 13; any other with 38 first -/
+def e2 : Bool := ["%TAG ! ", "a\n...\n%TAG !a!\t", "\uFEFF%TAG !! "].all fun a => escapes.all fun (v, ok) =>
+  !member (a ++ v).toList && if ok then refusal (a ++ v) == some 13 else raisedAt (a ++ v) 38
+/-- over rows: `%TAG` lines not refused with 37; those whose prefix run the scanner collects and refuses with 38 exactly
+when `uriEscapesOk` fails on it; members; their lines refused with 38 -/
+def escaped (rows : List String) : Nat × Nat × Nat × Nat := rows.foldl (fun t i =>
+  let ls := (lines i).filterMap fun (p, k) => if k == some 37 then none else (tagPrefix p).map (·, k)
+  let m := member i.toList
+  (t.1 + ls.length, t.2.1 + (ls.filter fun ((run, same), k) => same && uriEscapesOk run != (k == some 38)).length, t.2.2.1 + m.toNat,
+    t.2.2.2 + if m then ((lines i).filter (·.2 == some 38)).length else 0)) (0, 0, 0, 0)
+def rows3 : List String := tframes.flatMap fun (a, b) => escapes.map fun (v, _) => a ++ v ++ b
+/-- `%TAG ! ` and ≤ 4 of `p % 4 z #` and both blanks; four starts, three ends -/
+def sweep38 : List String := ["", "\uFEFF", "a\n...\n", "%FOO\n"].flatMap fun f => ["\n---", "\n--- a\n...", ""].flatMap fun e =>
+  (over ['p', '%', '4', 'z', ' ', '\t', '#'] 4).map fun t => f ++ "%TAG ! " ++ t ++ e
+/-- the other site of 38, a tag at a node: refused with 38 and not at a directive line (the leaf stays open on it) -/
+def e5 : Bool := ["!a%zz b", "--- !<%zz> a", "%TAG ! p\n--- !x%4 a", "!%", "- !!a%4z b", "%TAG !a! p%41\n--- !a!b% c"].all fun i =>
+  refusal i == some 38 && !raisedAt i 38 && !member i.toList
+end P908
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -56980,6 +57153,21 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P907 N1 28 neighbours (one `%YAML`, a later document's own, behind `--- a` with no `...`, `%YAMLX`, `%YAM`, `%yaml`, indented, in a comment, in a block scalar): none refused with 10; one 12, two 13, 25 members" (P907.n1 == [(99, true), (99, true), (99, true), (99, true), (13, false), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (12, false), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true), (13, false), (99, true), (99, true), (99, true), (99, true), (99, true), (99, true)])
   check state "P907 S2 every concatenation of ≤ 4 of 15 words: each of the 1636 refusals with 10 at the site with its five facts, none with a trace; the scanner's name is `YAML` exactly at a `%YAML` head, at 52535 landings" (P907.s2 == (1636, 1636, 0, 52535, 0))
   check state "P907 S3 behind a `%YAML` line, a `...`, `--- a`, a later document, a mark, every concatenation of ≤ 3 of 10 words: the same, 1488 refusals, 14898 landings" (P907.s3 == (1488, 1488, 0, 14898, 0))
+  check state "P908 H1 14 handles in 17 frames (both blanks, a mark, both breaks, a second document, a comment behind the prefix, no prefix): a shaped one is a member's and scans; any other is refused with 37 at the line and has no trace" P908.h1
+  check state "P908 H2 no document behind the line: a shaped handle is refused with 13, any other with 37 first, none a member" P908.h2
+  check state "P908 H3 the 238 rows of H1 and item 905's 62 members: at every `%TAG` line the scanner collects the handle run read off the text and judges it as `TagHandleRun`'s three shapes do; no line of a member is refused with 37" (P908.tally P908.rows1 == (234, 234, 85, 0) && P908.tally P905.members == (13, 13, 62, 0))
+  check state "P908 H4 44816 lines `%TAG`, a blank and ≤ 4 of `! a - # %` and both blanks, behind four starts, in front of four ends: the same on 2272 members" (P908.tally P908.sweep == (44816, 44816, 2272, 0))
+  check state "P908 H5 38608 of them refused with 37, 136 of H1's rows and item 905's: each at a directive line of the prolog, none with a trace" (P908.refused37 P908.sweep == (38608, 38608, 0) && P908.refused37 (P908.rows1 ++ P905.members ++ P905.strangers) == (136, 136, 0))
+  check state "P908 T1 22 versions in 9 frames, 20 prefixes in 8 (both blanks, a mark, both breaks, a second document, a comment behind the line): a directive's line is a member's and scans; any other is refused with 9 at the line and has no trace" P908.t1
+  check state "P908 T2 no document behind the line: a directive's line is refused with 13, any other with 9 first, none a member" P908.t2
+  check state "P908 T3 the 358 rows of T1, H1's and item 905's: a `%YAML` or `%TAG` line is refused with 9 exactly when its text, cut as `SLDirective` cuts it, is no directive; no line of a member is refused with 9" (P908.tails P908.rows2 == (438, 438, 150, 0) && P908.tails (P908.rows1 ++ P905.members) == (145, 145, 147, 0))
+  check state "P908 T4 37320 lines, `%YAML` and ≤ 4 of `1 . # x` and both blanks, `%TAG ! ` and ≤ 4 of `p # é !` and both blanks, behind four starts, in front of three ends: the same on 13352 members" (P908.tails P908.sweep9 == (24888, 24888, 13352, 0))
+  check state "P908 T5 17292 of them refused with 9, 209 of the rows above: each at a directive line of the prolog, none with a trace" (P908.refused 9 P908.sweep9 == (17292, 17292, 0) && P908.refused 9 (P908.rows1 ++ P908.rows2 ++ P905.members ++ P905.strangers) == (209, 209, 0))
+  check state "P908 E1 25 prefixes in 8 frames (local, global, `%41`, `%4`, `%zz`, a `%` at the end, a comment behind): escapes whole, a member's line that scans; any other is refused with 38 at the line and has no trace" P908.e1
+  check state "P908 E2 no document behind the line: escapes whole, refused with 13; any other with 38 first, none a member" P908.e2
+  check state "P908 E3 the 200 rows of E1, T1's, H1's and item 905's: at every `%TAG` line the scanner collects the prefix run read off the text and refuses it with 38 exactly when `uriEscapesOk` fails on it; no line of a member is refused with 38" (P908.escaped P908.rows3 == (225, 225, 80, 0) && P908.escaped (P908.rows1 ++ P908.rows2 ++ P905.members) == (319, 319, 297, 0))
+  check state "P908 E4 33612 lines `%TAG ! ` and ≤ 4 of `p % 4 z #` and both blanks, behind four starts, in front of three ends: the same on 9728 members; 12876 refused with 38, 121 of the rows above, each at a directive line of the prolog, none with a trace" (P908.escaped P908.sweep38 == (33612, 33612, 9728, 0) && P908.refused 38 P908.sweep38 == (12876, 12876, 0) && P908.refused 38 (P908.rows1 ++ P908.rows2 ++ P908.rows3 ++ P905.members ++ P905.strangers) == (121, 121, 0))
+  check state "P908 E5 the other site of 38, a tag at a node, six inputs: refused with 38, not at a directive line, no member" P908.e5
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3
@@ -59264,6 +59452,209 @@ end P902
 -- 36,905 strings behind two anchor names (9,946 accepted): 336 alias steps dispatched, the scanner's guard up
 -- at none, `PropLast` at 2 of them; 132 refused alias steps have the guard up.  A search, not a proof.
 #guard P902.tally (P902.pop 4) == (36905, 9946, 336, 0, 2, 132)
+
+/-! ## Item 903 — the classes `SideKey` still owes, re-read class by class (`P903`)
+
+A row is a depth-0 content step that leaves no key allowed, that no decider of the fold clears and that
+is no `SavedBody`; it is classed by `KeyOwed`'s disjunct and by what the next `:` reads.  A search over
+populations, not a proof. -/
+namespace P903
+/-- `SavedBody`, decided -/
+def savedB (p t : ScannerState) (c : Char) : Bool :=
+  c != '&' && c != '*' && c != '!' && c != '|' && c != '>' && p.simpleKeyAllowed &&
+    (t.line != p.line || p.implicitValueLine == some p.line ||
+      (match p.indents.back? with | some top => top.isSequence && top.column == (p.col : Int) | none => false))
+/-- the `KeyOwed` class of a content step, by its first disjunct that reads true -/
+def cls (s p t : ScannerState) (c : Char) : String :=
+  if c == '|' || c == '>' then "block scalar"
+  else if t.line != p.line then (if p.simpleKeyAllowed then "break, key allowed" else "break, no key allowed")
+  else if P278.topB p then "map column"
+  else if P278.seqTopB p then "seq top"
+  else if decide ((p.col : Int) ≤ p.currentIndent) then "at or left"
+  else if s.offset != 0 && P269.finLastB s then "right, finished node"
+  else if !P278.noTabB p then "right, tab"
+  else if p.simpleKeyAllowed then "right, white run" else "right, no key allowed"
+/-- the owed rows of a scan: (the content's class, the `KeyOwed` class, the next `:`, `PropLast`) -/
+def rows (r : String) : List (Char × String × String × Bool) := Id.run do
+  let mut s := scanSeed r
+  let mut out : List (Char × String × String × Bool) := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      let p := P205.prepS s
+      match scanNextToken_preprocess s with
+      | .ok (some (_, c)) =>
+        if s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c && !t.simpleKeyAllowed then
+          let unowed := P278.clearB s p t c || P285.compactClearB s p t c || (P278.propB s && P281.propClearB s p t c)
+          if !unowed && !savedB p t c then
+            out := out ++ [(P901.cls c, cls s p t c, if P287.keyColonB t then "KEY COLON" else P757.noColonWhy t, P278.propB s)]
+      | _ => pure ()
+      s := t
+    | _ => fuel := 0
+  return out
+/-- (parses, the owed rows) -/
+def row (r : String) : Bool × List (Char × String × String × Bool) := (P737.parses r, rows r)
+/-- the block-scalar steps of a scan that leave no key allowed -/
+def blockRows (r : String) : Nat :=
+  ((P893.walk r).filter fun s =>
+    match scanNextToken_preprocess s, scanNextToken s with
+    | .ok (some (_, c)), .ok (some t) => (c == '|' || c == '>') && P287.contentArmB s c && !t.simpleKeyAllowed
+    | _, _ => false).length
+def prefixes : List String := P901.prefixes ++ P902.prefixes
+/-- the flow population 901 lacked: `{ }`, `,` and a tag -/
+def popG (n : Nat) : List String :=
+  (P893.upTo ['a', ':', '*', '{', '}', ',', ' ', '\n', '!'] n).flatMap fun r => prefixes.map (· ++ r)
+/-- the block population with a tag, a block scalar, a quote and a tab -/
+def popT (n : Nat) : List String :=
+  (P893.upTo ['a', ':', '-', ' ', '\n', '!', '|', '"', '\t'] n).flatMap fun r => prefixes.map (· ++ r)
+/-- over a population: (strings, accepted, owed rows, of them at accepted strings, owed rows with a key `:` next,
+block-scalar steps leaving no key allowed) -/
+def tally (rs : List String) : Nat × Nat × Nat × Nat × Nat × Nat :=
+  rs.foldl (fun a r =>
+    let ok := P737.parses r
+    let x := rows r
+    (a.1 + 1, a.2.1 + (if ok then 1 else 0), a.2.2.1 + x.length, a.2.2.2.1 + (if ok then x.length else 0),
+      a.2.2.2.2.1 + (x.filter (·.2.2.1 == "KEY COLON")).length, a.2.2.2.2.2 + blockRows r)) (0, 0, 0, 0, 0, 0)
+/-- the `KeyOwed` classes read over a population: (accepted, class, rows), in first-seen order -/
+def classes (rs : List String) : List ((Bool × String) × Nat) :=
+  rs.foldl (fun m r => let ok := P737.parses r
+    (rows r).foldl (fun m a => let k := (ok, a.2.1)
+    match m.find? (·.1 == k) with
+    | some _ => m.map fun x => if x.1 == k then (x.1, x.2 + 1) else x
+    | none => m ++ [(k, 1)]) m) []
+/-- the owed rows, each with: the step is a property's behind a clear run (`PropStepClear`, decided
+along the walk) off `PropRunOwed` -/
+def rowsP (r : String) : List ((Char × String × String × Bool) × Bool) := Id.run do
+  let mut s := scanSeed r
+  let mut out : List ((Char × String × String × Bool) × Bool) := []
+  let mut clear := false
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      let p := P205.prepS s
+      match scanNextToken_preprocess s with
+      | .ok (some (_, c)) =>
+        if s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c && !t.simpleKeyAllowed then
+          let unowed := P278.clearB s p t c || P285.compactClearB s p t c || (P278.propB s && P281.propClearB s p t c)
+          if !unowed && !savedB p t c then
+            out := out ++ [((P901.cls c, cls s p t c, if P287.keyColonB t then "KEY COLON" else P757.noColonWhy t,
+              P278.propB s), clear && P287.propRunClearB s)]
+      | _ => pure ()
+      clear := P287.propStepClearB s || (clear && P287.propRunClearB s)
+      s := t
+    | _ => fuel := 0
+  return out
+/-- the rows of `SideKey`'s text as item 903 narrows it: no row behind a clear run -/
+def rowsN (r : String) : List (Char × String × String × Bool) := ((rowsP r).filter (!·.2)).map (·.1)
+/-- prefixes ending in a property run, bare and anchored -/
+def propPrefixes : List String :=
+  ["", "! ", "&x ", "- ! ", "- &x ", "? ! ", "a: ! ", "! &x ", "&a a: b\n! ", "&a a: b\n- &x "]
+/-- the population with `&`, `!` and `*` together -/
+def popP (n : Nat) : List String :=
+  (P893.upTo ['a', ':', '&', '!', '*', ' ', '\n'] n).flatMap fun r => (propPrefixes ++ prefixes).map (· ++ r)
+/-- over a population: (strings, accepted, owed rows with a key `:` next, of them at accepted strings,
+of them a property behind a clear run off `PropRunOwed`, of them not) -/
+def tallyP (rs : List String) : Nat × Nat × Nat × Nat × Nat × Nat :=
+  rs.foldl (fun a r =>
+    let ok := P737.parses r
+    let x := (rowsP r).filter (·.1.2.2.1 == "KEY COLON")
+    (a.1 + 1, a.2.1 + (if ok then 1 else 0), a.2.2.1 + x.length, a.2.2.2.1 + (if ok then x.length else 0),
+      a.2.2.2.2.1 + (x.filter (·.2)).length, a.2.2.2.2.2 + (x.filter (!·.2)).length)) (0, 0, 0, 0, 0, 0)
+/-- the owed classes with a key `:` next: ((accepted, content, class, run clear), rows) -/
+def stopsP (rs : List String) : List ((Bool × Char × String × Bool) × Nat) :=
+  rs.foldl (fun m r => let ok := P737.parses r
+    ((rowsP r).filter (·.1.2.2.1 == "KEY COLON")).foldl (fun m a => let k := (ok, a.1.1, a.1.2.1, a.2)
+    match m.find? (·.1 == k) with
+    | some _ => m.map fun x => if x.1 == k then (x.1, x.2 + 1) else x
+    | none => m ++ [(k, 1)]) m) []
+end P903
+-- fuel 0/1/2 and the empty, singleton and one-entry inputs: nothing owed
+#guard ["", "a", "a: b", "|", "a: |\n x\n", "- >\n x\n"].all fun r => P903.row r == (true, [])
+-- (5) a block scalar leaves a key allowed: no such step in any population
+#guard P903.blockRows "a: |\n x\n" = 0 ∧ P903.blockRows "- >\n x\n" = 0
+-- (1) the key over a break, accepted, and its `:` twins
+#guard P903.row "&a a: &b b\n a" =
+  (true, [('&', "right, white run", "no `:` next", false), ('a', "break, no key allowed", "no `:` next", true)])
+#guard P903.row "&a a: &b b\n a:" =
+  (false, [('&', "right, white run", "no `:` next", false), ('a', "break, no key allowed", "the `:` refused", true)])
+#guard P903.row "&a a: &b b\n a\n:" =
+  (true, [('&', "right, white run", "no `:` next", false),
+    ('a', "break, no key allowed", "the key saved at the `:`", true)])
+-- (2) right of the level: a property, an alias, and their refused `:` twins
+#guard P903.row "a: &b b" = (true, [('&', "right, white run", "no `:` next", false)])
+#guard P903.row "a: &b : c" = (false, [('&', "right, white run", "the `:` refused", false)])
+#guard P903.row "&a a: b\n: *a" = (true, [('*', "right, white run", "no `:` next", false)])
+#guard P903.row "&a a: b\n: *a : c" = (false, [('*', "right, white run", "the `:` refused", false)])
+#guard P903.row "--- a: b" = (false, [('a', "right, white run", "the `:` refused", false)])
+-- (4) the tab landing and its refused `:` twin
+#guard P903.row "a:\n  \ta" = (true, [('a', "right, tab", "no `:` next", false)])
+#guard P903.row "a:\n  \ta: b" = (false, [('a', "right, tab", "the `:` refused", false)])
+#guard P903.row "a:\n  \t!t" = (true, [('&', "right, tab", "no `:` next", false)])
+-- (3) at or left with no mapping level: refused scans only
+#guard P903.row "- \n&a" = (false, [('&', "at or left", "no `:` next", false)])
+#guard P903.row "- \n&a :" = (false, [('&', "at or left", "the `:` refused", false)])
+#guard P903.row "a:\n  !\n!" = (false, [('&', "map column", "no `:` next", true)])
+-- behind a property on the line: no key allowed, accepted
+#guard ["- ! &x", "- ! &x a", "- ! &x a: b"].all fun r =>
+  P903.row r == (true, [('&', "right, no key allowed", "no `:` next", true)])
+-- nesting 2 and 3
+#guard P903.row "- - a: &x b" = (true, [('&', "right, white run", "no `:` next", false)])
+#guard P903.row "a:\n  b:\n    c: !t d\n     e" =
+  (true, [('&', "right, white run", "no `:` next", false), ('a', "break, no key allowed", "no `:` next", true)])
+-- nothing owed: a second line under a sequence entry, a sequence under a key, a quoted pair, a flow key
+#guard ["&a a: b\n- \n*a", "- !\na", "- !\na:", "- a\n  b: c", "a:\n- b\n  c: d", "\"a\" \"b\": c", "[a] b: c"].all
+  fun r => (P903.rows r).isEmpty
+-- the populations: (strings, accepted, owed rows, at accepted strings, a key `:` next, block-scalar steps)
+#guard P903.tally (P901.pop 3) = (365, 250, 0, 0, 0, 0)
+#guard P903.tally (P901.popF 3) = (365, 153, 0, 0, 0, 0)
+#guard P903.tally (P902.pop 3) = (4100, 1295, 928, 216, 0, 0)
+#guard P903.tally (P903.popG 3) = (8200, 2084, 943, 209, 0, 0)
+#guard P903.tally (P903.popT 3) = (8200, 3497, 1177, 461, 0, 0)
+#guard P903.classes (P903.popT 3) =
+  [((true, "right, white run"), 174), ((false, "right, white run"), 656), ((true, "break, no key allowed"), 65),
+    ((true, "right, tab"), 222), ((false, "at or left"), 32), ((false, "break, no key allowed"), 6),
+    ((false, "right, tab"), 18), ((false, "map column"), 4)]
+#guard P903.classes (P903.popG 3) =
+  [((true, "right, white run"), 137), ((false, "right, white run"), 693), ((true, "break, no key allowed"), 72),
+    ((false, "at or left"), 30), ((false, "break, no key allowed"), 7), ((false, "map column"), 4)]
+-- two properties on one line (the earlier "no owed row has a key `:` next" was the populations' artifact:
+-- none carried `&` and `!` together): six accepted stops of `SideKey`'s text before item 903's narrowing,
+-- the second property behind a clear run; the narrowed text asks nothing there (`rowsN`)
+#guard ["! &x : b", "&x ! : b", "- ! &x : b", "- &x ! : b", "? ! &x : b", "- !  &x  : b"].all fun r =>
+  P737.parses r && P903.rowsP r == [(('&', "right, no key allowed", "KEY COLON", true), true)]
+-- the twins: refused at the `:`, no `:` next, nothing owed
+#guard (P737.parses "a: ! &x : b", P903.rowsP "a: ! &x : b") =
+  (false, [(('&', "right, white run", "no `:` next", false), false),
+    (('&', "right, no key allowed", "the `:` refused", true), false)])
+#guard ["! &x a: b", "- ! &x a: b"].all fun r =>
+  P737.parses r && P903.rowsP r == [(('&', "right, no key allowed", "no `:` next", true), true)]
+#guard (P737.parses "! &x !y : b", P903.rowsP "! &x !y : b") =
+  (false, [(('&', "right, no key allowed", "no `:` next", true), true)])
+#guard ["- !t\n  &x : b", "- ! \"a\" : b", "!\n&x : b"].all fun r => P737.parses r && (P903.rowsP r).isEmpty
+#guard ["! ! : b", "&x &y : b", "&a a: b\n! *a : c"].all fun r => !P737.parses r && (P903.rowsP r).isEmpty
+-- behind a finished node on an earlier line, the run still clear
+#guard ["&a a: b\n! &a :", "&a a: b\n! && :"].all fun r =>
+  P737.parses r && P903.rowsP r == [(('&', "right, finished node", "KEY COLON", true), true)]
+-- a property behind a property ACROSS a line, at the mapping level's column: accepted, a key `:` next,
+-- and the run is not clear (`PropRunOwed` by the line)
+#guard (P737.parses "? ! \n! :", P903.rowsP "? ! \n! :") =
+  (true, [(('&', "map column", "KEY COLON", true), false)])
+#guard (P737.parses "a: ! \n! :", P903.rowsP "a: ! \n! :") =
+  (true, [(('&', "right, white run", "no `:` next", false), false), (('&', "map column", "KEY COLON", true), false)])
+-- the narrowed text: the six clear, the two across a line are its STOPS at accepted inputs
+#guard ["! &x : b", "&x ! : b", "- ! &x : b", "- &x ! : b", "? ! &x : b", "- !  &x  : b", "&a a: b\n! &a :"].all
+  fun r => (P903.rowsN r).isEmpty
+#guard ["? ! \n! :", "a: ! \n! :"].all fun r =>
+  P737.parses r && (P903.rowsN r).any fun x => x.2.2.1 == "KEY COLON"
+#guard ((P903.popP 3).filter fun r => (P903.rowsN r).any fun x => x.2.2.1 == "KEY COLON").isEmpty
+-- (strings, accepted, owed rows with a key `:` next, at accepted strings, behind a clear run, not)
+#guard P903.tallyP (P903.popP 3) = (8000, 3457, 23, 16, 23, 0)
+#guard P903.stopsP (P903.popP 3) =
+  [((true, '&', "right, no key allowed", true), 16), ((false, '&', "right, no key allowed", true), 7)]
 
 end Tests.AdversarialInstantiation
 

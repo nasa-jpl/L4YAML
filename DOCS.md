@@ -68156,6 +68156,43 @@ G2: behind a property the start is the one the state in front already had.  G3: 
 
 **NEXT — item 903 and after: the refusals `SideKey` needs off the alias, one item each, numbered by the coordinator** (905 and 906 are taken on the scanner lane).  For each owed class of `P901.hist`, that no inherited key's `:` step follows, for every input: a node over a break, then `:`; right of the level under `KeyResidue`; at or left of the level with no mapping level there; the landing behind a tab; the flag behind `|` and `>`.  Rows first on `P901` and `P902`'s populations and one with `{ }` and `,`; then `aheadRest` and `closeKeyRest` priced as sides.
 
+### Item 903 (2026-12-23)
+
+**`SideKey` NARROWED at the second property of a run: a `&` / `!` step behind a clear run is asked of the side only on `PropRunOwed`, the fold's `propKey_of_propKey` pays the rest.  `! &x : b` and five more accepted inputs refuted the earlier text and read clear.  A producer route, no side paid: `TraceSidesCensus` 25 / 19 / 6 unmoved.  `key` stays open: `? ! ⏎! :` and `a: ! ⏎! :` parse and stop the new text across a line.**  21 library lines added, 7 removed, one file, against the 800-line stop.
+
+**The mandate.**  Item 902's NEXT: "the refusals `SideKey` needs off the alias … For each owed class of `P901.hist`, that no inherited key's `:` step follows, for every input … Rows first on `P901` and `P902`'s populations and one with `{ }` and `,`."  The coordinator added: the histogram re-read and each class priced before proving; rows in their own commit; a skeleton build of `sideKey` before more than the block-scalar class; stop at 800 library lines, at any side-text change, or at any class whose refusal is false at an accepted input.  Departure, ruled by the coordinator after two stops: no refusal is proved here.  The third stop condition fired twice; the item lands the narrowing the first one called for and names what the second leaves.
+
+**Predictions.**  Written before the rows: P1, no owed row has a key `:` next in any population; P2, the block-scalar class has no owed row (`scanBlockScalar_simpleKeyAllowed`); P3, `a:⏎  ⇥a:` is refused by `scanValueIndentTabCheck`.  Written before the flip: P4, the narrowing breaks `FramesColonGap.framesKeyGap` and the side's one application, nothing else.
+
+**The first reading, and why it was an artifact.**  On `P901.pop 3`, `P901.popF 3`, `P902.pop 3`, `P903.popG 3` (flow symbols `{ } ,`, two anchor names, a tag) and `P903.popT 3` (tab, quote, `|`): 21,230 strings, 3,048 owed rows, none with a key `:` next, none at a block scalar.  The classes of `P903.popT 3`: right of the level in a white run 174 accepted / 656 refused, behind a tab 222 / 18, over a break with no key allowed 65 / 6, at or left 0 / 32, at the mapping level's column 0 / 4.  "No owed row has a key `:` next" was true of these populations only: none carried `&` and `!` together, so none had a second property on a line.
+
+**The refuters of the earlier text.**  `! &x : b`, `&x ! : b`, `- ! &x : b`, `- &x ! : b`, `? ! &x : b`, `- !  &x  : b` parse.  At the second property the step is `KeyOwed` (right of the level, no key allowed), `PropLast` holds and `PropOwed` holds by the character, so the earlier `SideKey` asked for the key's state there, and the next `:` reads the inherited key: nothing is refused.  The fold already had the fact (`PropStepClear` gives `PropKey`, and `propKey_of_propKey` carries it over the step off `PropRunOwed`, item 839); the side's statement did not let it be used.  Twins in the rows: `a: ! &x : b` refused at the later `:`; `! &x a: b` accepted with no `:` next; `! ! : b`, `&x &y : b`, `&a a: b⏎! *a : c` refused with no row; `- !t⏎  &x : b`, `- ! "a" : b`, `!⏎&x : b` accepted with no row.
+
+**The flip** (`lake exe scripts-flip scripts/flips/item903_side_key_prop_run.json`, revision b8ddfea9, source hash restored).  The premise `c = '&' ∨ c = '!' → PropStepClear input sc → PropRunOwed sc s_prep c` added to `FramesColonGap.block`'s second premise and to `SideKey`: errors=2, decls=2, `FramesColonGap.framesKeyGap` (the block's second goal) and `framesColonGap_of_sides` (the application of `S.key`).  No paid side's proof, no other side's text.
+
+**The change.**  `FramesColonGap.block`'s key premise and `SideKey` carry the third conjunct.  `framesKeyGap` splits on it before asking the gap: where it fails, the step is a `&` / `!` behind a clear run off `PropRunOwed`, and `propKey_of_propKey` gives `PropKey` at the next state.  `SideKey`'s docstring, `FramesColonGap`'s and `TraceSidesCensus`'s header say what narrowed and why.  A side's text narrowing with no payer has items 838 and 902 as precedent (`KeyOwed` narrowed there; here the side's own text does).  No field, no index, no history.
+
+**The second reading** (`P903.popP`, alphabet `a : & ! * space ⏎` over bare, tagged, anchored and property-run prefixes; `rowsP` marks a row behind a clear run, `rowsN` drops those).  `popP 3`: 8,000 strings, 3,457 accepted, 23 owed rows with a key `:` next (16 at accepted strings), all behind a clear run: none left in `rowsN`.  `popP 4` (read once by `#eval`, not pinned): 56,020 strings, 20,938 accepted, 178 such rows; 176 behind a clear run (right of the level with no key allowed 100 accepted / 71 refused, behind a finished node of an earlier line 5 accepted, `&a a: b⏎! &a :`), and 2 not, both accepted.  A search, not a proof.
+
+**What keeps the side open.**  `? ! ⏎! :` and `a: ! ⏎! :`: the second property is on the next line at the mapping level's column, `PropRunOwed` holds by the line, and the `:` behind it reads a key.  In `a: ! ⏎! :` the first `!` is itself `KeyOwed`, so no run is clear.  This is item 874's family (`a: !⏎! :` refutes `SideContentRest`): a property behind a property across a line.  Both are pinned as accepted stops of the new text.  No refusal makes `SideKey` true there; a producer is lacking.
+
+**Pins.**  `Tests/AdversarialInstantiation.lean` only: `P903`, 27 guards in the first commit and 14 in the second and third (the six refuters and their twins, the two cross-line stops, `tallyP` and `stopsP` at `popP 3`, `rowsN`).  No pin of `Tests/Guards/Proofs/*` moved; the dead census did not move.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | no owed row with a key `:` next | 178 in `popP 4`, 107 at accepted strings | REFUTED: the populations lacked a second property; every population of this side carries `&`, `!` and `*` together from here |
+| P2 | no block-scalar row | 0 in 21,230 strings | HELD (a search) |
+| P3 | `scanValueIndentTabCheck` | read in the source, its key-run arm `scanValueIndentTabCheck_keyrun`; no lemma written | not scored |
+| P4 | two declarations | errors=2, decls=2 | HELD |
+
+**What is not shown.**  None of the five refusal classes is a lemma; no skeleton of `sideKey` was built, so right-of-the-level and the tab are not priced.  `popP 4` is not a guard (the build would take it minutes).
+
+**Gates.**  `lake build` 2940 jobs, exit 0, 134 warning lines, none at a line this item wrote; `adversarialinstantiation` 65896 / 65896; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `check-hygiene`, `dead-census -- --check` green.  One repair in the test tree: `P287`'s sides off the walk take the new premise of `key` and drop it.  `declaredGaps` loses its 903 row; 908 stays reserved.  Axiom census (`#print axioms`): `framesColonGap_of_sides` the standard three; `FramesColonGap.framesKeyGap` the standard three and `native_decide` call sites of the scalar and structure production lemmas.  Run on base 5c8ba1d0.
+
+**NEXT — item 911: the property behind a property across a line, as ONE producer for `SideKey` and for `SideContentRest`'s restatement (item 874's family), PRICED first.**  Rows with `&`, `!` and `*` together across a line, the second property at the mapping level's column, right and left of it, in `?`, value and sequence parks; which fact the fold has at that step and which statement must carry it; a flip count.  Report before proving.  The refusal classes of `SideKey` follow, numbered by the coordinator.
+
 ### Item 904 (2026-12-23)
 
 **The open `scans.k` leaves read site by site against the lemmas on the tree: PRICED.  One is payable now the way `scans.15` is, and it is `scans.15`; four more (9, 10, 13, 37) and one site of 38 leave the `Owed.here` queue for ONE reading lemma to write, the prolog's; 33 stay behind the cursor.**  No proof, no library edit: a census of the raise sites off the environment (`ScanSiteCensus`, in `Tests/Guards/Proofs/ScanSitesUnraised.lean`), a `P904` block, this log.
@@ -68346,6 +68383,46 @@ G2: behind a property the start is the one the state in front already had.  G3: 
 **Gates.**  On base `95a7f7c1` (item 905), without items 902 and 906, merged since.  `lake build` exit 0, 2933 jobs, 134 lines with `warning`, none in the new module or in `DirectiveWithoutDocument`.  Pin moved: `IffGapCensus.expectedLeaves` (paid 54 → 55, open 43 → 42, `scans` 10/47 → 11/47), cause the leaf.  No other pin: the dead census and the gate vocabulary agree as they stood.  `check-theorem-keyword`, `check-import-closure` (305 library modules, none new), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (902, 903 and 906 declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure`, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene`, `run-all-tests`: exit 0.  Adversarial instantiation 65889 / 65889 on the rows' commit and on the head; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms of `raise_10`, `head_of_name`, `member_site`, `member_13`, `member_10`: `propext`, `Classical.choice`, `Quot.sound`; no `native_decide`.
 
 **NEXT — `scans.37`, `scans.9` and the directive site of 38** are item 908's, on its own branch, off the same walk and `member_site`.  After them the prolog holds no open leaf but 38's site at a node, which needs the cursor.
+
+### Item 908 (2026-12-24)
+
+**`scans.37` and `scans.9` PAID off the directive line of the prolog's reading, and the `%TAG` site of `scans.38` proved with the leaf left OPEN: `IffGapCensus` 55 → 57 of 97 paid, `scans` 11 → 13 of 47.**  No library edit, no existing statement changed: one new test module (`DirectiveLine.lean`, 506 lines), one lemma added at the end of the walk's module (`DirectiveSites.structural_site`, 19 lines), a `P908` block, this log.
+
+**The mandate.**  Item 907's NEXT: "`scans.37`, `scans.9` and the directive site of 38 are item 908's, on its own branch, off the same walk and `member_site`."  Paid in that order.
+
+**Predictions** (item 905's prices, set before this item; P5 to P7 written with the first rows).  P1 no member is refused with 37, none with 9, and none with 38 at a directive line.  P2 `scans.37`: 130 to 220 lines.  P3 `scans.9`: 220 to 380.  P4 the `%TAG` site of 38: 90 to 160, with a clause of the constructor's own in the walk.  P5 no existing statement changes, `ScanRaised` and `site_of_error` among them; no library declaration.  P6 pins: `IffGapCensus.expectedLeaves` by one per paid leaf and not for 38; the dead census and the gate vocabulary may move.  P7 axioms: the standard three.
+
+**Adversarial instances first**, a commit per leaf in front of its proof's commit.  For 37 (H1 to H5): 14 handles (`!`, `!!`, `!a!`, `!a-b!`, `!0!`, `!a`, `a!`, `!!!`, none, and five neighbours) in 17 frames (both blanks, a byte-order mark, CRLF, a lone CR, a second document behind `...`, a `%YAML` and a reserved directive beside it, a comment behind the prefix, no prefix) and with no document behind; 44,816 swept lines.  A shaped handle's line is a member's and scans; any other is refused with 37 at a directive line of the prolog and has no trace (38,608 of the sweep).  For 9 (T1 to T5): 22 versions in 9 frames (`1.2`, `1.2 #c`, `1.2 x`, `1.`, `.2`, `1`, none, `1.2#c`, `1.2.3`, a tab in front of the comment), 20 prefixes in 8 frames, 37,320 swept lines: a line is refused with 9 exactly when its text, cut as `SLDirective` cuts it, is no directive (17,292 of the sweep), and no line of 13,352 members is.  For the `%TAG` site of 38 (E1 to E5): 25 prefixes in 8 frames (local, global, `%41`, `%4`, `%zz`, a `%` at the end, a comment holding `%zz` behind the prefix) and 33,612 swept lines: the scanner collects the prefix run read off the text and refuses it with 38 exactly when `uriEscapesOk` fails on it (12,876 of the sweep); no line of 9,728 members is refused with 38.  E5 pins the other site: six inputs with a tag at a node are refused with 38 and not at a directive line.  No statement was refuted.  The membership side is the mirror's search, no proof.
+
+**What is proved.**
+- `DirectiveLine.line_at`: where the scan of a string of the language lands on a `%` with a directive allowed, the grammar reads an `SLDirective` from the cursor's text.  Off `reading_of_prefix`; no index over the scan's history.
+- `line_refused`: a line refused there with a constructor other than 12 is named `YAML` or `TAG` by the scanner, the grammar's line starts with the same name, and the blanks behind it end at the scanner's state.
+- `member_37` (`scans.37`): `(∃ ev, TraceOf i ev) → scan i = .error e → e.ctorIdx ≠ 37`.  The grammar's handle run and the scanner's loop are both maximal runs of one step from one position (`star_unique`), and `TagHandleRun`'s three shapes are `isTagHandleShaped`'s (`shaped_of_run`).
+- `member_9` (`scans.9`): the same for 9.  `%YAML`: both digit runs are the grammar's `GPlus`, so neither is empty (`yaml_tail`); `%TAG`: the cut up to the prefix's end is the grammar's (`tag_cut`); behind either, off column 0, `SSLComments` is the end, a break, or a `#` behind a blank, which is what the scanner's check passes (`tail_pass`).
+- `line_38`: a directive line of a string of the language is not refused with 38.  The scanner's prefix string is the run `UriEscapes` speaks of (`tag_escapes`).
+- `DirectiveSites.structural_site`, the walk's clause for 38: an error of `scanNextToken_dispatchStructural` is `scanDirective`'s at a `%` in column 0, or is not 38.  `DirectiveLine.structural_38` joins the two: at a state of a member's scan the structural dispatch raises no 38.
+
+**The `%TAG` site and the leaf.**  `scans.38` is not paid and its pin does not count it.  What stands: no refusal with 38 comes out of the structural dispatch of a member's step.  The leaf's payment will consume `structural_38` at that arm of `scanNextToken` and owes the rest: 38 raised by `scanTag` or `scanVerbatimTag` at a node, where the grammar's tag must be read at the cursor.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | no member refused with 37, 9, or 38 at a directive line | none; proved | HELD |
+| P2 | `scans.37` 130 to 220 | 223, about 110 of them (`line_at`, `directive_cut`, `line_refused`) shared with 9 and 38 | REFUTED by 3 lines |
+| P3 | `scans.9` 220 to 380 | 244 | HELD |
+| P4 | the `%TAG` site 90 to 160, a clause in the walk | 62: 43 in `DirectiveLine`, 19 the clause; `tag_cut` was paid by 9 | REFUTED, under |
+| P5 | no statement changed, no library declaration | so; item 907's `member_site` replaced a duplicate cut out of `member_13` here | HELD |
+| P6 | the leaf pin by two, not for 38 | 55 → 57, open 42 → 40, `scans` 11/47 → 13/47; no other pin moved | HELD |
+| P7 | the standard three | so | HELD |
+
+**Departures.**  The proof of 9 was begun in the working tree while its rows were compiling; it did not build until after the rows' commit, and no row changed afterwards.  The readings E3 and E4 of the 38 rows were printed on the rows' commit and pinned in the merge of item 907 that followed, in front of the proof's commit.
+
+**What is not shown.**  Leaf 38 at a node.  The indexed scanner and `scanLoopFull` raise 9, 37 and 38 at sites of their own, off `scan`'s path.  That a non-member is refused with one of the three and not with another constructor is not claimed; the rows read it, no lemma states it.
+
+**Gates.**  On base `5c8ba1d0` (item 909), merged in.  `lake build` exit 0, 2942 jobs, 134 lines with `warning`, none in `DirectiveLine` or `DirectiveSites`.  Pin moved: `IffGapCensus.expectedLeaves` (paid 55 → 57, open 42 → 40, `scans` 11/47 → 13/47), cause the two leaves; `census-dashboard` follows.  No other pin: the dead census and the gate vocabulary agree as they stood.  `check-theorem-keyword`, `check-import-closure` (306 library modules, none new), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (903 declared; the row for 908 dropped), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure`, `census-dashboard -- --check`, `dead-census -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `run-all-tests`: exit 0.  Adversarial instantiation 65890 / 65890 on the rows' commit of 37, 65895 / 65895 on that of 9, 65898 / 65898 on that of 38 (65904 / 65904 with E3 and E4 pinned), on bases before item 909; 65911 / 65911 on the head.  `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms of `member_37`, `member_9`, `line_38`, `structural_38`, `structural_site`, `line_at`: `propext`, `Classical.choice`, `Quot.sound`.
+
+**NEXT — the node site of `scans.38`,** on the cursor: at a `!` the grammar's tag property is read at the cursor's text, its suffix or verbatim run is the scanner's, and `UriEscapes` gives `uriEscapesOk` as `tag_escapes` does for the prefix; `structural_38` closes the other arm.  Adversarial instances first (`!a%zz`, `!<%zz>`, `!!a%4z`, a handle of a `%TAG` in front, a `%` at the end of the input).
 
 ### Item 909 (2026-12-24)
 
