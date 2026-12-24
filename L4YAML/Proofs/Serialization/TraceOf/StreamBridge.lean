@@ -5213,10 +5213,7 @@ lemma danglingPark_of_dispatch_crossed {s s' : ScannerState} {c : Char}
   · nofun
   · split
     · nofun
-    · unfold runLineCrossDanglingPos?
-      rw [h_x, h_ind]
-      show (if (s.indents.any fun e => e.column == (s.col : Int)) then some s.currentPos else none) ≠ none
-      rw [h_op]
+    · rw [L4YAML.Proofs.StreamAccum.runLineCrossDanglingPos?_of_level h_x (by rw [h_ind]; exact h_op)]
       nofun
 
 /-- The last token is a real token that is no property (item 712): what a body behind it needs to
@@ -5392,10 +5389,7 @@ lemma stayProp_of_crossed {s s' : ScannerState} {c : Char}
     · nofun
     · split
       · nofun
-      · unfold runLineCrossDanglingPos?
-        rw [h_x, h_ind]
-        show (if (s.indents.any fun e => e.column == (s.col : Int)) then some s.currentPos else none) ≠ none
-        rw [h_op]
+      · rw [L4YAML.Proofs.StreamAccum.runLineCrossDanglingPos?_of_level h_x (by rw [h_ind]; exact h_op)]
         nofun
   exact ⟨h_d, .inr ⟨propLast_of_prop hok hc, h_d, (dispatchContent_prop_flags h_pk hok hc).1.trans h_nic,
     (dispatchContent_prop_flags h_pk hok hc).2⟩⟩
@@ -5440,7 +5434,16 @@ lemma dangling_of_push_onProp {s s' : ScannerState} {p : Positioned YamlToken} {
       · exact L4YAML.Proofs.StreamAccum.runLineCrossPos?_push_prop_onProp hpp h_i h_iprop
     rcases h_or with hn | he
     · exact absurd (by unfold runLineCrossDanglingPos?; rw [hn]) h
-    · unfold runLineCrossDanglingPos? at h ⊢; rw [← he]; exact h
+    · unfold runLineCrossDanglingPos? at h
+      cases hq : runLineCrossPos? s.tokens with
+      | none => rw [hq] at h; exact absurd rfl h
+      | some q =>
+        rw [hq, L4YAML.Proofs.StreamAccum.bodyLineCrossPos?_none_of_last h_i
+          (L4YAML.Proofs.StreamAccum.isNodeProperty_not_isNodeBody h_iprop)] at h
+        by_cases hl : s.indents.any (fun e => e.column == (q.col : Int)) = true
+        · rw [L4YAML.Proofs.StreamAccum.runLineCrossDanglingPos?_of_level (he.symm.trans hq) hl]
+          nofun
+        · simp [hl] at h
   -- behind the step: no slot is read at a run that starts with a property
   have h_fin : ∀ st' pred', trailingNodeRun? (s.tokens.push p) = some (st', pred') →
       (s.tokens.push p)[st']!.val.isNodeProperty = true →

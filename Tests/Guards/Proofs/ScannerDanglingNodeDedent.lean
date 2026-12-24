@@ -195,7 +195,12 @@ example (s_run s_land : ScannerState)
     unfold runLineCrossDanglingPos?
     cases hq : runLineCrossPos? s_run.tokens with
     | none => rfl
-    | some q => simp [hany q.col]
+    | some q =>
+      -- Item 924: the body's own crossing is kept at a level's column too.
+      simp only [hany q.col, Bool.false_eq_true, ↓reduceIte]
+      cases hb : bodyLineCrossPos? s_run.tokens with
+      | none => rfl
+      | some b => simp [hany b.col]
   have hnone : danglingNodePos? s_run = none := by
     unfold danglingNodePos?
     simp only [hany, Bool.false_eq_true, ↓reduceIte, ite_self, hxp, hlc]

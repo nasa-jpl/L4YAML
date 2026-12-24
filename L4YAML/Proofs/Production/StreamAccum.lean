@@ -16443,11 +16443,12 @@ lemma danglingNodePos?_congr {s t : ScannerState}
     (hrun : trailingNodeRun? s.tokens = trailingNodeRun? t.tokens)
     (hagree : ∀ j, j < t.tokens.size → s.tokens[j]! = t.tokens[j]!)
     (hx : crossedPropsExcessPos? s.tokens = crossedPropsExcessPos? t.tokens)
-    (hlc : runLineCrossPos? s.tokens = runLineCrossPos? t.tokens) :
+    (hlc : runLineCrossPos? s.tokens = runLineCrossPos? t.tokens)
+    (hbc : bodyLineCrossPos? s.tokens = bodyLineCrossPos? t.tokens) :
     danglingNodePos? s = danglingNodePos? t := by
   unfold danglingNodePos?
   rw [hflow, hind, hrun, hx]
-  simp only [runLineCrossDanglingPos?, hlc]
+  simp only [runLineCrossDanglingPos?, hlc, hbc]
   cases hf : t.inFlow with
   | true => simp only [↓reduceIte]
   | false =>
@@ -17039,18 +17040,54 @@ lemma runLineCrossPos?_flowClose_reads_park
   rw [halast, hbprev]
   simp only [hnp, hnb, hbprop, Bool.false_eq_true, ↓reduceIte, haclose, haopen, hloop]
 
+/-- The body's own crossing (item 924) is read off a trailing BODY: behind any
+    other last real token it is `none`. -/
+lemma bodyLineCrossPos?_none_of_last {ts : Array (Positioned YamlToken)} {i : Nat}
+    (hprev : prevRealIdx? ts ts.size = some i)
+    (hnb : ts[i]!.val.isNodeBody = false) :
+    bodyLineCrossPos? ts = none := by
+  unfold bodyLineCrossPos?
+  rw [hprev]
+  simp only [hnb, Bool.false_eq_true, ↓reduceIte]
+
+/-- A node property is no node body. -/
+lemma isNodeProperty_not_isNodeBody {t : YamlToken} (h : t.isNodeProperty = true) :
+    t.isNodeBody = false := by
+  cases t <;> simp_all [YamlToken.isNodeBody, YamlToken.isNodeProperty]
+
+/-- The clause keeps the run's first crossing wherever that stands at an open
+    level's column: the body's reading (item 924) is the second reading. -/
+lemma runLineCrossDanglingPos?_of_level {ts : Array (Positioned YamlToken)}
+    {ind : Array IndentEntry} {q : YamlPos}
+    (hq : runLineCrossPos? ts = some q)
+    (hl : ind.any (fun e => e.column == (q.col : Int)) = true) :
+    runLineCrossDanglingPos? ts ind = some q := by
+  unfold runLineCrossDanglingPos?
+  rw [hq]
+  simp only [hl, ↓reduceIte]
+
 /-- The clause the verdict spends transports on either horn: the TARGET's
     reading is `none` outright, or it is the source's own — and in the second
-    case the column test is the same test, so the verdict's `none` carries. -/
+    case the column test is the same test, so the verdict's `none` carries.
+    Item 924: the target has no body crossing of its own to add. -/
 lemma runLineCrossDanglingPos?_none_of {a b : Array (Positioned YamlToken)}
     {ind : Array IndentEntry}
-    (h : runLineCrossPos? b = none ∨ runLineCrossPos? b = runLineCrossPos? a) :
+    (h : runLineCrossPos? b = none ∨ runLineCrossPos? b = runLineCrossPos? a)
+    (hb : bodyLineCrossPos? b = none) :
     runLineCrossDanglingPos? a ind = none → runLineCrossDanglingPos? b ind = none := by
   intro ha
   unfold runLineCrossDanglingPos? at ha ⊢
+  rw [hb]
   rcases h with h | h
   · rw [h]
-  · rw [h]; exact ha
+  · rw [h]
+    cases hq : runLineCrossPos? a with
+    | none => rfl
+    | some q =>
+      rw [hq] at ha
+      by_cases hl : ind.any (fun e => e.column == (q.col : Int)) = true
+      · simp [hl] at ha
+      · simp [hl]
 
 /-- `danglingNodePos?_congr`, weakened to the `none` direction — what the
     `[96]` extension's relay can pay when the crossed reading only travels
@@ -17065,7 +17102,8 @@ lemma danglingNodePos?_none_mono {s t : ScannerState}
     (hx : crossedPropsExcessPos? s.tokens = none →
       crossedPropsExcessPos? t.tokens = none)
     (hlc : runLineCrossPos? t.tokens = none ∨
-      runLineCrossPos? t.tokens = runLineCrossPos? s.tokens) :
+      runLineCrossPos? t.tokens = runLineCrossPos? s.tokens)
+    (hbc : bodyLineCrossPos? t.tokens = none) :
     danglingNodePos? s = none → danglingNodePos? t = none := by
   intro h
   unfold danglingNodePos? at h ⊢
@@ -17100,7 +17138,7 @@ lemma danglingNodePos?_none_mono {s t : ScannerState}
           | none =>
             simp only [hcx] at h
             simp only [hx hcx]
-            exact runLineCrossDanglingPos?_none_of hlc h
+            exact runLineCrossDanglingPos?_none_of hlc hbc h
       | some j =>
         dsimp only [] at h ⊢
         simp only [hj_eq j rfl] at h
@@ -17118,7 +17156,7 @@ lemma danglingNodePos?_none_mono {s t : ScannerState}
             | none =>
               simp only [hcx] at h
               simp only [hx hcx]
-              exact runLineCrossDanglingPos?_none_of hlc h
+              exact runLineCrossDanglingPos?_none_of hlc hbc h
 
 /-- **The crossed block REFUSES, at whatever column** (item 181) — a trailing
     run that starts on a property reaches §9.2's fourth clause whatever the
@@ -17223,13 +17261,14 @@ lemma danglingNodePos?_dispatch_body_onProp {s s' : ScannerState} {c : Char} {i 
     danglingNodePos? s' = none → danglingNodePos? s = none := by
   obtain ⟨t, ht, htok⟩ := dispatchContent_tokens_push hok hna hnt
   refine danglingNodePos?_none_mono ?_
-    (IndentStackBase.dispatchContent_preserves_indents hok) ?_ ?_ ?_ ?_
+    (IndentStackBase.dispatchContent_preserves_indents hok) ?_ ?_ ?_ ?_ ?_
   · unfold ScannerState.inFlow
     rw [ScannerCorrectness.dispatchContent_preserves_flowLevel _ c _ hok]
   · rw [htok]; exact trailingNodeRun?_push_body_onProp ht hprev hiprop
   · rw [htok]; exact push_getElem!_below
   · rw [htok, crossedPropsExcessPos?_push_body_onProp ht hprev hiprop]; exact id
   · rw [htok]; exact runLineCrossPos?_push_body_onProp ht hprev hiprop
+  · exact bodyLineCrossPos?_none_of_last hprev (isNodeProperty_not_isNodeBody hiprop)
 
 /-- **§9.2's verdict at a depth-0 flow close is the PARK's**, from the hold
     alone.  Item 160 measured this equality on the scanner and proved it from a
@@ -17253,7 +17292,7 @@ lemma danglingNodePos?_flowClose_reads_park
     (hclose : s_cl.tokens[i]!.val.isFlowClose = true)
     (hi : i = s_bc.tokens.size) :
     danglingNodePos? s_cl = danglingNodePos? s_park := by
-  refine danglingNodePos?_congr hflow hind ?_ hpark ?_ ?_
+  refine danglingNodePos?_congr hflow hind ?_ hpark ?_ ?_ ?_
   · refine trailingNodeRun?_flowClose_reads_park hpark hkprev hkprop hlast hclose ?_
     rw [hi]
     exact hheld.flowOpenIdx? hbc
@@ -17263,6 +17302,8 @@ lemma danglingNodePos?_flowClose_reads_park
   · refine runLineCrossPos?_flowClose_reads_park hpark hkprev hkprop hlast hclose ?_
     rw [hi]
     exact hheld.flowOpenIdx? hbc
+  · rw [bodyLineCrossPos?_none_of_last hlast (isFlowClose_not_isNodeBody hclose),
+      bodyLineCrossPos?_none_of_last hkprev (isNodeProperty_not_isNodeBody hkprop)]
 
 
 /-- **The spend** — at a depth-0 close the park's verdict IS the close's. -/
@@ -17385,7 +17426,7 @@ lemma danglingNodePos?_congr_fields {a b : ScannerState}
     (hind : a.indents = b.indents) :
     danglingNodePos? a = danglingNodePos? b :=
   danglingNodePos?_congr hflow hind (by rw [htok]) (fun j _ => by rw [htok])
-    (by rw [htok]) (by rw [htok])
+    (by rw [htok]) (by rw [htok]) (by rw [htok])
 
 /-- **The landing's two arms, read for a `[96]` park** (item 165) — either
     §9.2's mid-stream check already fired on the park, or nothing between the
@@ -17532,6 +17573,7 @@ lemma propsPark_dangling_of_prop {sc s_prep s_ad s' : ScannerState}
           (by rw [hpush]; exact push_getElem!_below)
           (by rw [hpush]; exact crossedPropsExcessPos?_push_prop_mono ht hk_ad hkp_ad)
           (by rw [hpush]; exact runLineCrossPos?_push_prop_onProp ht hk_ad hkp_ad)
+          (bodyLineCrossPos?_none_of_last hk_ad (isNodeProperty_not_isNodeBody hkp_ad))
       have h2 : danglingNodePos? s_ad = danglingNodePos? sc :=
         danglingNodePos?_congr_fields
           (by rw [h_ad_flow, h_noflow_prep, h_noflow_sc]) htok (h_ad_ind.trans h_ind)

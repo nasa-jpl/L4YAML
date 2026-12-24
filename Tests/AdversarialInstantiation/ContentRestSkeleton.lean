@@ -77,7 +77,7 @@ def pop (n : Nat) : List String := (P893.upTo P914.al n).flatMap fun r => prefix
 
 /-- Accepted and parsed; the side stops left of the level, behind a run that crossed a line. -/
 def crossed : List String :=
-  ["a: &x\n  !t\nb: c", "a: &x\n  !t\nb", "- &x\n  !t\nb", "? &x\n  !t\nb: c",
+  ["a: &x\n  !t\nb: c", "? &x\n  !t\nb: c",
    "a:\n  b: &x\n    !t\n  c: d", "a: &x\n  !t\n&y b: c", "a: &x\n  !t\n*x : c", "a: &x\n  !t\n\"b\": c"]
 
 #guard crossed.all fun r => P869.cls r == 0 &&
@@ -88,10 +88,10 @@ def crossed : List String :=
 
 #guard (pop 3).length == 19998
 #guard (P914.hist (pop 3)).map (fun e => (e.1, e.2.1)) ==
-  [(("right: run-full", 2), 1022), (("left: no-real-prev", 0), 69), (("left: no-real-prev", 2), 49)]
+  [(("right: run-full", 2), 1022), (("left: no-real-prev", 2), 114), (("left: no-real-prev", 0), 4)]
 -- Item 917's population holds the class too; items 912 and 914's do not.
 #guard (P914.hist (P917.pop 3)).map (fun e => (e.1, e.2.1)) ==
-  [(("right: run-full", 2), 135), (("left: no-real-prev", 0), 41), (("left: no-real-prev", 2), 24)]
+  [(("right: run-full", 2), 135), (("left: no-real-prev", 2), 65)]
 #guard (P914.hist (P914.pop2 3 ++ P914.pop 3)).isEmpty
 
 /-- Accepted and parsed; the side stops right of the level at the key of the mapping that owns the
@@ -123,9 +123,9 @@ def pop2 : List String :=
     (ds ++ [i]).flatMap fun d => landings.map fun l => o ++ r ++ "\n" ++ sp d ++ l
 
 #guard pop2.length == 10752
-#guard (pop2.filter (P869.cls · == 0)).length == 3594
+#guard (pop2.filter (P869.cls · == 0)).length == 3307
 #guard (P914.hist pop2).map (fun e => (e.1, e.2.1)) ==
-  [(("left: no-real-prev", 0), 602), (("left: no-real-prev", 2), 595), (("right: alias-behind-run", 0), 99),
+  [(("left: no-real-prev", 2), 882), (("left: no-real-prev", 0), 315), (("right: alias-behind-run", 0), 99),
    (("right: run-full", 0), 77), (("right: run-full", 2), 2480)]
 
 end Tests.AdversarialInstantiation.P918

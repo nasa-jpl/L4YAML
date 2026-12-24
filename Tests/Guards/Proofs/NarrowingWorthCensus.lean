@@ -950,7 +950,9 @@ one unfolding, and §6 is the item where those two disagreed about binders. -/
 -- item 890: theorems 7645 → 7649 — the four lemmas added to `StructureProduction.lean`.
 -- item 896: theorems 7649 → 7650 — one of the five lemmas the item adds (`scanValue_stamps` is the one in
 -- `Proofs/Scanner`); which was not read off a dump.
-def expectedNoopTally : String := "theorems=7650 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
+-- item 924: theorems 7650 → 7653 — the three body-crossing lemmas of `StreamAccum` (`bodyLineCrossPos?_none_of_last`,
+-- `isNodeProperty_not_isNodeBody`, `runLineCrossDanglingPos?_of_level`).
+def expectedNoopTally : String := "theorems=7653 byElab=14 byWhnf=14 elabOnly=0 whnfOnly=0"
 -- 5302 → 5344 on 2026-10-18 (plan row 20's close, closure-log item 280): the
 -- parse-side alias obligation moved to §7.1's DECLARATION set, so the carrier
 -- grew and the predicate gained its tools.  What is new in kind: `AG` carries
