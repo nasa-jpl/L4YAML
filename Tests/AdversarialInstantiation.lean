@@ -57008,6 +57008,16 @@ def tA : Tally := tally named
 def tF : Tally := tally fuel
 def tS : Tally := tally (sweep starts words 3)
 def tT : Tally := tally (sweep starts words2 3)
+/-- `QuoteReading` by its text: the landings on a quote at members' states where the twin holds, and those where the mirror
+reads no quoted scalar from the landing -/
+def quoteReading (rows : List String) : Nat × Nat := rows.foldl (fun t i =>
+  if !member i.toList then t else (P868.states i).foldl (fun t s =>
+    if !P868B.owedB i s then t else match scanNextToken_preprocess s with
+      | .ok (some (p, c)) =>
+        let q : L4YAML.Surface.SurfPos := ⟨P905.text p, p.col⟩
+        if c == '"' then (t.1 + 1, t.2 + (Tests.TraceEnum.sDoubleQuoted 0 .flowOut q).isEmpty.toNat)
+        else if c == '\'' then (t.1 + 1, t.2 + (Tests.TraceEnum.sSingleQuoted 0 .flowOut q).isEmpty.toNat) else t
+      | _ => t) t) (0, 0)
 end P913
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
@@ -57149,6 +57159,7 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P913 F the scalar at 0, 1 and 2 characters from the end of the input, two scalars on a line: 23 inputs, 9 members, 59 states; 12 raises, none at a member's state, none where the twin holds; 18 `here` steps, none lost" (P913.clean P913.tF && P913.shape P913.tF == ((23, 9, 59, 39, 32, 2), [0, 1, 0, 1, 5, 5, 0, 0], [6, 3, 0, 0, 6, 3, 0, 0]))
   check state "P913 S every concatenation of ≤ 3 of 10 words (both quotes, a backslash, a hex head, a control character, a continuation line) behind 6 starts: 6666 inputs, 2103 members, 18317 states; 1588 raises at 7 sites, none at a member's state, none where the twin holds; 112 `here` steps, none lost" (P913.clean P913.tS && P913.shape P913.tS == ((6666, 2103, 18317, 6539, 1840, 54), [18, 12, 0, 65, 575, 662, 125, 131], [41, 0, 13, 0, 44, 0, 14, 0]))
   check state "P913 T every concatenation of ≤ 3 of 11 words (both quotes, two escapes, flow and block indicators, a comment) behind 6 starts: 8784 inputs, 2517 members, 22476 states; 1674 raises at 3 sites, none at a member's state, none where the twin holds; 98 `here` steps, none lost" (P913.clean P913.tT && P913.shape P913.tT == ((8784, 2517, 22476, 7053, 2044, 162), [138, 0, 0, 0, 701, 835, 0, 0], [34, 1, 12, 0, 37, 1, 13, 0]))
+  check state "P913 Q `QuoteReading` by its text (the premise `site_4` takes beside `Owed`, open): at the 2838, 18, 112 and 98 landings on a quote of members' states where the twin holds, the mirror reads a quoted scalar from the landing; none fails" ((P913.quoteReading P913.named, P913.quoteReading P913.fuel, P913.quoteReading (P913.sweep P913.starts P913.words 3), P913.quoteReading (P913.sweep P913.starts P913.words2 3)) == ((2838, 0), (18, 0), (112, 0), (98, 0)))
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3
