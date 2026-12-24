@@ -59,7 +59,7 @@ structure Raises (L : Lex) (k : Nat) : Prop where
   esc : ∀ {s : ScannerState} {c : Char} {rest : List Char} {col : Nat} {e : ScanError},
     ScannerSurfCorr s ⟨c :: rest, col⟩ → s.peek? = some c → processEscape s = .error e → e.ctorIdx = k →
     L.esc c rest = false
-  ch : ∀ c, k = 23 → isNbJsonBool c = false → L.ch c = false
+  ch : ∀ c, k = 23 → isLineBreakBool c = false → isNbJsonBool c = false → L.ch c = false
   off : k ≠ 0 ∧ k ≠ 14 ∧ k ≠ 20 ∧ k ≠ 30
 
 variable {L : Lex}
@@ -317,7 +317,7 @@ lemma loop_walk {L : Lex} {k : Nat} (hw : WsInv L.pos) (hr : L.Raises k) (fuel :
       · rename_i hlb
         split at h
         · rename_i hctl; cases h
-          rw [Lex.scan_cons hq hb, hr.ch c h4.symm (by simpa using hctl), Bool.false_and]
+          rw [Lex.scan_cons hq hb, hr.ch c h4.symm (by simpa using hlb) (by simpa using hctl), Bool.false_and]
         · have hc₁ := advance_non_newline_corr sc c rest hcorr (peek_some_has_more hpeek)
             (by rintro rfl; exact hlb (by decide)) (by rintro rfl; exact hlb (by decide))
           rw [Lex.scan_cons hq hb, ih _ _ _ _ _ _ _ _ e hc₁ (by simp only []; omega) h h4, Bool.and_false]
@@ -363,9 +363,9 @@ lemma site_walk {L : Lex} {k : Nat} (hR : L.Reads) (hr : L.Raises k) (R : QuoteR
     (L4YAML.Proofs.StreamAccum.corr_of_allowDirectives_update hq) hpk h h4
   exact absurd (Lex.dq_reads hR hdq) (by simp [hf])
 
-/-- the constructors `processEscape` raises -/
-lemma escape_ctors {s : ScannerState} {e : ScanError} (h : processEscape s = .error e) :
-    e.ctorIdx = 3 ∨ e.ctorIdx = 4 ∨ e.ctorIdx = 5 ∨ e.ctorIdx = 6 := by
+/-- the constructors `processEscape` raises at a character -/
+lemma escape_ctors {s : ScannerState} {c : Char} {e : ScanError} (hpk : s.peek? = some c)
+    (h : processEscape s = .error e) : e.ctorIdx = 4 ∨ e.ctorIdx = 5 ∨ e.ctorIdx = 6 := by
   have hex : ∀ {s : ScannerState} {n : Nat}, parseHexEscape s n = .error e → e.ctorIdx = 5 ∨ e.ctorIdx = 6 := by
     intro s n h
     unfold parseHexEscape at h
@@ -374,9 +374,9 @@ lemma escape_ctors {s : ScannerState} {e : ScanError} (h : processEscape s = .er
     all_goals first | (cases h; done) | (cases h; first | exact .inl rfl | exact .inr rfl)
   unfold processEscape at h
   split at h
-  · cases h; exact .inl rfl
+  · rename_i hn; rw [hpk] at hn; cases hn
   · dsimp only [] at h
-    split at h <;> first | (cases h; done) | (have := hex h; omega) | (cases h; exact .inr (.inl rfl))
+    split at h <;> first | (cases h; done) | (have := hex h; omega) | (cases h; exact .inl rfl)
 
 /-! ## Site C294, leaf 2: `unterminatedScalar` -/
 
@@ -389,13 +389,17 @@ lemma site_2 (R : QuoteReading) {i : String} {s p : ScannerState} {e : ScanError
     (path : ScanPrefix i s) (hO : Owed i s) (hpre : scanNextToken_preprocess s = .ok (some (p, '"')))
     (h : scanNextToken_dispatchContent (adOf p) '"' = .error e) : e.ctorIdx ≠ 2 :=
   site_walk (L := closes) ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ _ => rfl⟩
-    ⟨fun _ => rfl, fun h => (by cases h), fun _ _ hp h4 => (by have := escape_ctors hp; omega),
+    ⟨fun _ => rfl, fun h => (by cases h), fun _ hpk hp h4 => (by have := escape_ctors hpk hp; omega),
       fun _ h => (by cases h), by decide⟩ R m path hO hpre h
 
 /-! ## Site C81, leaf 5: `invalidHexEscape` -/
 
 /-- the hex digits an escape's character asks for -/
 def hexN (c : Char) : Nat := if c = 'x' then 2 else if c = 'u' then 4 else if c = 'U' then 8 else 0
+
+lemma hexN_plain {c : Char} (h : L4YAML.Grammar.isNamedEscapeChar c ∨ c = '\n' ∨ c = '\r') : hexN c = 0 := by
+  unfold hexN; repeat' split
+  all_goals first | rfl | (subst_vars; exact absurd h (by decide))
 
 instance : DecidablePred isNsHexDigit := fun c => by unfold isNsHexDigit; infer_instance
 
@@ -423,13 +427,8 @@ lemma hex_short {s : ScannerState} {rest : List Char} {col n : Nat} {e : ScanErr
 
 lemma hexRun_reads : hexRun.Reads := by
   refine ⟨fun _ _ => rfl, ?_, ?_⟩
-  · rintro c cs (h | rfl | rfl)
-    · have : hexN c = 0 := by
-        unfold hexN; repeat' split
-        all_goals first | rfl | (subst_vars; exact absurd h (by decide))
-      simp [hexRun, this]
-    · simp [hexRun, hexN]
-    · simp [hexRun, hexN]
+  · rintro c cs h
+    simp [hexRun, hexN_plain h]
   · rintro c ds cs (⟨rfl, hl⟩ | ⟨⟨rfl, hl⟩ | ⟨rfl, hl⟩, -⟩) hd <;>
       simpa [hexRun, hexN, ← hl] using hd
 
@@ -454,6 +453,121 @@ lemma site_5 (R : QuoteReading) {i : String} {s p : ScannerState} {e : ScanError
     (path : ScanPrefix i s) (hO : Owed i s) (hpre : scanNextToken_preprocess s = .ok (some (p, '"')))
     (h : scanNextToken_dispatchContent (adOf p) '"' = .error e) : e.ctorIdx ≠ 5 :=
   site_walk hexRun_reads hexRun_raises R m path hO hpre h
+
+/-! ## Site C331, leaf 3: `unterminatedEscape` -/
+
+/-- no `\` ends the text -/
+def escapes : Lex := ⟨true, false, fun _ _ => true, fun _ => true⟩
+
+/-- **`unterminatedEscape` (3) is not raised at a `"` of a member's scan** (C331), behind `Owed i s` (a HYPOTHESIS)
+and `QuoteReading` (OPEN). -/
+lemma site_3 (R : QuoteReading) {i : String} {s p : ScannerState} {e : ScanError} (m : ∃ ev, TraceOf i ev)
+    (path : ScanPrefix i s) (hO : Owed i s) (hpre : scanNextToken_preprocess s = .ok (some (p, '"')))
+    (h : scanNextToken_dispatchContent (adOf p) '"' = .error e) : e.ctorIdx ≠ 3 :=
+  site_walk (L := escapes) ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ _ _ => rfl⟩
+    ⟨fun h => (by cases h), fun _ => rfl, fun _ hpk hp h4 => (by have := escape_ctors hpk hp; omega),
+      fun _ h => (by cases h), by decide⟩ R m path hO hpre h
+
+/-! ## Site C100, leaf 6: `unicodeOutOfRange` -/
+
+/-- behind `\x`, `\u`, `\U` the escape's hex digits are there and their value is a Unicode scalar value -/
+def scalarRun : Lex := ⟨true, true, fun c cs => hexRun.esc c cs &&
+  decide (L4YAML.Grammar.hexVal (cs.take (hexN c))).isValidChar, fun _ => true⟩
+
+lemma hexDigit_lt {c : Char} (h : isNsHexDigit c) : L4YAML.Grammar.hexDigitVal c < 16 := by
+  simp only [isNsHexDigit, ge_iff_le, Char.le_def, UInt32.le_iff_toNat_le] at h
+  simp only [L4YAML.Grammar.hexDigitVal, Char.isDigit, Char.toNat, ge_iff_le, Char.le_def, UInt32.le_iff_toNat_le,
+    Bool.and_eq_true, decide_eq_true_eq]
+  have e1 : ('0' : Char).val.toNat = 48 := rfl
+  have e2 : ('9' : Char).val.toNat = 57 := rfl
+  have e3 : ('a' : Char).val.toNat = 97 := rfl
+  have e4 : ('f' : Char).val.toNat = 102 := rfl
+  have e5 : ('A' : Char).val.toNat = 65 := rfl
+  have e6 : ('F' : Char).val.toNat = 70 := rfl
+  simp only [e1, e2, e3, e4, e5, e6] at h ⊢
+  split
+  · omega
+  · split <;> omega
+
+lemma scalarRun_reads : scalarRun.Reads := by
+  refine ⟨fun _ _ => rfl, ?_, ?_⟩
+  · rintro c cs h
+    simp [scalarRun, hexRun_reads.esc c cs h, hexN_plain h, L4YAML.Grammar.hexVal]
+  · intro c ds cs hc hd
+    have hr := hexRun_reads.hex c ds cs hc hd
+    rcases hc with ⟨rfl, hl⟩ | ⟨⟨rfl, hl⟩ | ⟨rfl, hl⟩, hv⟩
+    · obtain ⟨a, b, rfl⟩ : ∃ a b, ds = [a, b] := by
+        match ds, hl with
+        | [a, b], _ => exact ⟨a, b, rfl⟩
+      have := hexDigit_lt (hd a (by simp)); have := hexDigit_lt (hd b (by simp))
+      simp only [scalarRun, hr, hexN, Bool.true_and, decide_eq_true_eq]
+      simp only [↓reduceIte, List.cons_append, List.nil_append, List.take, L4YAML.Grammar.hexVal, List.foldl,
+        Nat.isValidChar]
+      omega
+    all_goals simpa [scalarRun, hr, hexN, ← hl] using hv
+
+lemma scalarRun_raises : scalarRun.Raises 6 := by
+  refine ⟨fun h => (by cases h), fun h => (by cases h), ?_, fun _ h => (by cases h), by decide⟩
+  intro s c rest col e hc hpk h h6
+  obtain rfl : col = s.col := hc.col_eq
+  have hex : ∀ {n : Nat}, c ≠ '\n' → c ≠ '\r' → hexN c = n → parseHexEscape s.advance n = .error e →
+      scalarRun.esc c rest = false := by
+    intro n h1 h2 hn h
+    rw [Bool.eq_false_iff]; intro hne
+    simp only [scalarRun, hexRun, hn, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hne
+    obtain ⟨⟨hl, hd⟩, hv⟩ := hne
+    obtain ⟨s', hok, -⟩ := L4YAML.Proofs.Acceptance.parseHexEscape_accepts (rest.take n) (rest.drop n) s.advance _ n
+      (by simp [hl]) hd hv (by
+        rw [List.take_append_drop]
+        exact advance_non_newline_corr s _ rest hc (peek_some_has_more hpk) h1 h2)
+    rw [hok] at h; cases h
+  unfold processEscape at h
+  split at h
+  · rename_i hn; rw [hpk] at hn; cases hn
+  · rename_i c' hpk'
+    obtain rfl : c' = c := Option.some.inj (hpk'.symm.trans hpk)
+    dsimp only [] at h
+    split at h <;> first | (cases h; done) | exact hex (by decide) (by decide) rfl h | (cases h; cases h6)
+
+/-- **`unicodeOutOfRange` (6) is not raised at a `"` of a member's scan** (C100), behind `Owed i s` (a HYPOTHESIS)
+and `QuoteReading` (OPEN). -/
+lemma site_6 (R : QuoteReading) {i : String} {s p : ScannerState} {e : ScanError} (m : ∃ ev, TraceOf i ev)
+    (path : ScanPrefix i s) (hO : Owed i s) (hpre : scanNextToken_preprocess s = .ok (some (p, '"')))
+    (h : scanNextToken_dispatchContent (adOf p) '"' = .error e) : e.ctorIdx ≠ 6 :=
+  site_walk scalarRun_reads scalarRun_raises R m path hO hpre h
+
+/-! ## Site C351, leaf 23: `invalidControlChar` -/
+
+/-- every character of the text is an `nb-json` or a break -/
+def printable : Lex := ⟨true, true, fun _ _ => true, fun c => isNbJsonBool c || isLineBreakBool c⟩
+
+lemma printable_reads : printable.Reads := by
+  refine ⟨?_, fun _ _ _ => rfl, fun _ _ _ _ _ => rfl⟩
+  rintro c (h | h | rfl | rfl)
+  · simp [printable, (isNbJson_iff c).2 h]
+  · have hv := c.valid
+    simp only [isNsHexDigit, ge_iff_le, Char.le_def, UInt32.le_iff_toNat_le] at h
+    have e1 : ('0' : Char).val.toNat = 48 := rfl
+    have e3 : ('a' : Char).val.toNat = 97 := rfl
+    have e5 : ('A' : Char).val.toNat = 65 := rfl
+    simp only [e1, e3, e5] at h
+    have : isNbJsonProp c := .inr ⟨UInt32.le_iff_toNat_le.2 (by
+      show (0x20 : UInt32).toNat ≤ _; have : (0x20 : UInt32).toNat = 32 := rfl; omega),
+      UInt32.le_iff_toNat_le.2 (by
+        have : (0x10FFFF : UInt32).toNat = 1114111 := rfl
+        simp only [UInt32.isValidChar, Nat.isValidChar] at hv; omega)⟩
+    simp [printable, (isNbJson_iff c).2 this]
+  · decide
+  · decide
+
+/-- **`invalidControlChar` (23) is not raised at a `"` of a member's scan** (C351), behind `Owed i s` (a HYPOTHESIS)
+and `QuoteReading` (OPEN). -/
+lemma site_23 (R : QuoteReading) {i : String} {s p : ScannerState} {e : ScanError} (m : ∃ ev, TraceOf i ev)
+    (path : ScanPrefix i s) (hO : Owed i s) (hpre : scanNextToken_preprocess s = .ok (some (p, '"')))
+    (h : scanNextToken_dispatchContent (adOf p) '"' = .error e) : e.ctorIdx ≠ 23 :=
+  site_walk printable_reads
+    ⟨fun h => (by cases h), fun h => (by cases h), fun _ hpk hp h4 => (by have := escape_ctors hpk hp; omega),
+      fun c _ h1 h2 => (by simp [printable, h1, h2]), by decide⟩ R m path hO hpre h
 
 /-! ## The continuation line's four sites (C315, C340 of leaf 14; C317, C343 of leaf 20): NAMED, not proved
 
