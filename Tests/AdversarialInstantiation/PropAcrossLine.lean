@@ -88,27 +88,28 @@ def ins : List String :=
    "a:\n  b: !\n! :", "&a a: b\nc: !\n*a : d", "a: &x\n  !t b: c", "- !\n- &x",
    "a: !\n&x\n  b: c", "- !\n! a", "- !\n  ! a", "- - !\n  &x b", "a: !\n  ! b"]
 
--- accepted: both sides stop at the level's column in every park, the alias and the landing right of
--- the level are clear; behind a dedent (`a:⏎  b: !⏎! :`) the property is no longer `CrossedProp`'s
+-- Item 911: neither side stops at the level's column in any park (both stopped there before the
+-- item), the alias and the landing right of the level are clear; behind a dedent (`a:⏎  b: !⏎! :`)
+-- the property is not `CrossedProp`'s and `contentRest` stops still (item 912), `key` does not
 #guard ins.map (fun r => (P737.parses r, rows r)) ==
-  [(true, [('!', "map column", ":", true, true, true, true, true)]),
-   (true, [('!', "map column", "?", true, true, true, true, true)]),
-   (true, [('!', "map column", ":", true, true, true, true, true)]),
-   (true, [('!', "map column", "?", true, true, true, true, true)]),
-   (true, [('!', "seq column", "-", true, true, true, true, true)]),
-   (true, [('!', "map column", ":", true, true, true, true, true)]),
-   (true, [('!', "map column", "?", true, true, true, true, true)]),
-   (true, [('&', "map column", ":", true, true, false, true, true)]),
-   (true, [('&', "map column", ":", true, true, false, true, true)]),
-   (true, [('&', "seq column", "-", true, true, false, true, true)]),
-   (true, [('&', "map column", ":", true, true, false, true, true)]),
-   (true, [('!', "map column", ":", true, true, true, false, true)]),
+  [(true, [('!', "map column", ":", false, false, true, true, true)]),
+   (true, [('!', "map column", "?", false, false, true, true, true)]),
+   (true, [('!', "map column", ":", false, false, true, true, true)]),
+   (true, [('!', "map column", "?", false, false, true, true, true)]),
+   (true, [('!', "seq column", "-", false, false, true, true, true)]),
+   (true, [('!', "map column", ":", false, false, true, true, true)]),
+   (true, [('!', "map column", "?", false, false, true, true, true)]),
+   (true, [('&', "map column", ":", false, false, false, true, true)]),
+   (true, [('&', "map column", ":", false, false, false, true, true)]),
+   (true, [('&', "seq column", "-", false, false, false, true, true)]),
+   (true, [('&', "map column", ":", false, false, false, true, true)]),
+   (true, [('!', "map column", ":", false, true, true, false, true)]),
    (true, [('*', "map column", ":", false, false, true, true, true)]),
    (true, [('!', "right", ":", false, false, false, true, false)]), (true, []),
-   (false, [('&', "map column", ":", true, true, false, true, true)]),
-   (false, [('!', "left", "-", true, true, false, true, true)]),
+   (false, [('&', "map column", ":", false, false, false, true, true)]),
+   (false, [('!', "left", "-", true, false, false, true, true)]),
    (false, [('!', "right", "-", false, false, false, true, true)]),
-   (false, [('&', "left", "-", true, true, false, true, true)]),
+   (false, [('&', "left", "-", true, false, false, true, true)]),
    (false, [('!', "right", ":", false, false, false, true, true)])]
 
 /-- ((accepted, a side stops, `CrossedProp` before, `StayProp` behind), steps) -/
@@ -119,9 +120,10 @@ def tally (rs : List String) : List ((Bool × Bool × Bool × Bool) × Nat) :=
     | some _ => a.map fun x => if x.1 == k then (x.1, x.2 + e.2) else x
     | none => a ++ [(k, e.2)]) []
 
--- every step a side stops at leaves `StayProp` behind it; 15 of 153 are behind a dedent
-#guard tally (pop 3) == [((false, false, true, true), 23), ((true, false, true, false), 19),
-  ((false, true, true, true), 138), ((false, true, false, true), 15)]
+-- every step a side stops at leaves `StayProp` behind it; 15 of 46 are behind a dedent (item 911:
+-- 107 of the 138 crossed stops left; the 31 are `key`'s left of the level)
+#guard tally (pop 3) == [((false, false, true, true), 130), ((true, false, true, false), 19),
+  ((false, true, true, true), 31), ((false, true, false, true), 15)]
 
 /-- `stayProp_of_crossed` by its text, at every `&` / `!` content step at depth 0: (its premises
 (`CrossedProp`, an open level at the column), its conclusion (`danglingNodePos?` some)). -/
@@ -159,5 +161,9 @@ def factTally (rs : List String) : List ((Bool × Bool × Bool) × Nat) :=
   ((false, false, true), 56), ((false, true, true), 138)]
 #guard (factTally ins).filter (fun e => e.1.2.1) == [((true, true, true), 11), ((false, true, true), 3)]
 #guard (factTally (pop 3 ++ ins)).all fun e => !(e.1.2.1 && !e.1.2.2)
+
+-- the dedent class (item 912): accepted, and `contentRest` stops still, at a property and at plain content
+#guard ["a:\n  b: !\n! :", "a:\n  b: !\nc: d"].map (fun r => (P737.parses r, P287.stop r)) ==
+  [(true, "content: property or alias"), (true, "content: at or left of the top level")]
 
 end Tests.AdversarialInstantiation.P911

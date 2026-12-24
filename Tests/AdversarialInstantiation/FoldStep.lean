@@ -203,8 +203,9 @@ def stops (r : String) : List String := (P757.stopsAll r).eraseDups
 -- admits the explicit `:` park).  `colonRest`'s stop left: the `:` right of the `?`'s level.
 #guard ["?\n: a: b", "?\n: ! a: b", "? a\n: [b]: c", "?\n: :"].all fun r => cls r == 0 && (stops r).isEmpty
 #guard cls "?\n :" == 0 && stops "?\n :" == ["colon: self-saved behind a separator"]
--- `contentRest`: its stops are in refused scans only, over the strings read.
-#guard [": !\n!", "- !\n!", "? !\n!"].all fun r => cls r == 2 && stops r == ["content: property or alias"]
+-- `contentRest`: its stops are in refused scans only, over the strings read.  Item 911: a property
+-- behind a property of an earlier line is the scanner's dangling node, no stop.
+#guard [": !\n!", "- !\n!", "? !\n!"].all fun r => cls r == 2 && (stops r).isEmpty
 #guard cls "!\n! a" == 2 && stops "!\n! a" == ["content: behind a finished node"]
 -- Fuel 0/1/2 and the empty input: no stop.
 #guard ["", "a", "a: b", "[a]", "- a"].all fun r => cls r == 0 && (stops r).isEmpty
