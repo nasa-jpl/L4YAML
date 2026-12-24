@@ -68520,6 +68520,53 @@ G2: behind a property the start is the one the state in front already had.  G3: 
 
 **NEXT — item 912: the dedent class of `contentRest`, PRICED only.**  Rows for a step at or left of the level behind a dedent (`a:⏎  b: !⏎! :`, `a:⏎  b: !⏎c: d`), with a property and with plain content, in `?`, value and sequence parks; what the fold has at that step and which statement must carry it; a flip count.  Report before proof.
 
+### Item 912 (2026-12-24)
+
+**The content step behind a dedent PAID in the fold: `ContentStayResidue`'s second disjunct reads the token before the step off the preprocessed state (`RealPrev s_prep` for `RealLast sc`).  `a:⏎  b: !⏎! :` and `a:⏎  b: !⏎c: d` clear; no stop of `contentRest` at or left of the level is left in the 12,300 strings of `P912`.  No side's text moved, no side paid: `TraceSidesCensus` 25 / 19 / 6 unmoved.  No scanner lemma.**  16 library lines added, 9 removed, one file, against the 100-line stop.
+
+**The mandate.**  Item 911's NEXT: "the dedent class of `contentRest`, PRICED only … Report before proof."  The coordinator's go after the price: only `ContentStayResidue`'s second disjunct changes, read off `s_prep`; no side's text; `sideContentNode`'s statement unchanged; no scanner lemma; every moved stop pin by cause; stop at 100 library lines or at any other statement change.
+
+**Predictions.**  Written before the flip: P1, reading the disjunct off the preprocessed state breaks the residue's two consumers and nothing else; P2, 10–25 library lines; P3, every stop of `contentRest` at or left of the level has one shape; P4, no pin of `Tests/Guards/Proofs` moves but the dead census.
+
+**The price** (rows `P912`, `Tests/AdversarialInstantiation/ContentDedent.lean`, committed before the library edit; alphabet `a : & ! * space ⏎ - ?` behind 15 parks a next line dedents from, 12,300 strings at length 3).  Before the item every stop of `contentRest` at or left of the level was one shape: `RealLast sc` false (the last token is the park's property or a placeholder), a level popped by the preprocess, the preprocessed array's last real token no property (the `blockEnd`), `CrossedProp` false, an open level at the column, and the scanner's dangling node present behind the dispatch; 368 such steps in accepted inputs, 5,230 in refused.  The flip (`lake exe scripts-flip scripts/flips/item912_content_dedent.json`, revision 11aafedd, source hash restored): errors=2, decls=2, `contentStay_of_frames0`, `sideContentNode`; no side's statement.
+
+**What the fold had.**  Everything: `contentStay_of_frames0` needs the real predecessor of the *preprocessed* array (`finishedLast_of_stayProp`, `danglingPark_of_dispatch_body`) and got it from `RealLast sc` through `preprocess_realPrev`.  The residue asked for more than the proof spends; behind a dedent the preprocess itself pushes the token.
+
+**The change.**  `RealPrev s_prep`: the preprocessed array has a last real token and it is no property; a definition over `tokens`, no index of a history.  `ContentStayResidue`'s second disjunct is `¬ RealPrev s_prep ∧ ¬ CrossedProp s_prep`.  `contentStay_of_frames0` splits on it and spends it directly; `sideContentNode`'s proof passes `preprocess_realPrev h_rl.prev h_pre` where it passed `h_rl`, its statement unchanged.  The flip spec states the disjunct inline; the library names it, so the test decider (`P287.realPrevB`, `realPrev_of`) has a statement to be sound for.
+
+**STOP pins that moved, each by the same cause: a content step at or left of the level, behind a level the preprocess popped, has a real predecessor in the preprocessed array and no longer satisfies the residue.**
+
+| family | pin | before | after |
+|---|---|---|---|
+| P287 | `contentClearB`, the at-or-left branch | `realLastB sc ∨ crossedPropB p` | `realPrevB p ∨ crossedPropB p`; `contentClear_sound` by `realPrev_of` |
+| P757 | `openSideStopsBehind "- - "` | `contentRest \| STOP` 0 accepted, 81 refused (`- - !⏎a`) | none |
+| P757 | `openSideParksBehind "- ?⏎  : "` | `contentRest \| STOP` 0, 81 | none |
+| P757 | `openSideParksBehind "a:⏎  ?⏎  : "` | `contentRest \| STOP` 4 accepted, 77 refused (`a:⏎  ?⏎  : !⏎a:`) | none |
+| P757 | `openSideParksBehind "? ?⏎  : "` | `contentRest \| STOP` 4, 77 beside `colonRest`'s row | `colonRest`'s row alone |
+| P874 | `sweep "- "` | `[0,0,13]` | `[0,0,11]`: two refused strings behind a dedent |
+| P911 | `rows "a:⏎  b: !⏎! :"` | `contentRest` stops | neither side stops |
+| P911 | `tally (pop 3)`, the 15 dedent steps | a side stops | none stops |
+| P911 | `P287.stop` of `a:⏎  b: !⏎! :`, `a:⏎  b: !⏎c: d` | `content: property or alias`, `content: at or left of the top level` | `clear`, `clear` |
+| P912 | stops of `pop 3` | 368 accepted, 5,230 refused | none; the same counts pinned as the shape's steps, clear |
+| P912 | `rows` of the two accepted inputs | `contentRest` stops | clear |
+
+**Pins of `Tests/Guards/Proofs`.**  `DeadDeclarationCensus`: population, def, unreached and A-campaign +1 (`RealPrev`).  No other pin moved; `TraceSidesCensus`, `IffGapCensus`, `DispatchPrice`, `ParkGapWidth` unmoved.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | the two consumers only | 2 declarations, 2 errors | HELD |
+| P2 | 10–25 library lines | 16 added, 9 removed | HELD |
+| P3 | one shape | every stop of `pop 3` | HELD on the population |
+| P4 | the dead census alone | the dead census alone | HELD |
+
+**What is not shown.**  `contentRest` is not true: right of the level its residue stands, and item 874's second family (`a: b⏎&x !t c: d`) is an accepted stop still.  The rows are a search.
+
+**Gates.**  On the base `143e8308`.  `lake build` exit 0, 2948 jobs, 116 warning lines; `adversarialinstantiation` 65911 / 65911; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `check-hygiene`, `dead-census -- --check` green.  `declaredGaps` reserves 910.  Axiom census (`#print axioms`): `sideContentNode` the standard three; `contentStay_of_frames0` the standard three and `native_decide` call sites of the scalar and structure production lemmas, as before the item.
+
+**NEXT — item 914: what is left of `SideContentRest`, PRICED only.**  Its residue right of the level, item 874's second family (`a: b⏎&x !t c: d`) and any other stop: accepted stops against refusals by class on populations with `&`, `!`, `*` together, dedents and tabs; what the fold has at each; a flip; the lines to a premise-free payer `sideContentRest`.  Report before proof.
+
 ### Item 913 (2026-12-24)
 
 **`unknownEscape` (4) not raised at a `"` of a member's scan, `site_4`, proved BEHIND the open `QuoteReading`: a premise beyond `Owed`, named.  Nothing paid, no pin moved, no `leafPayers` entry.**  No library edit, no statement changed: one new test module (`Tests/Guards/Proofs/QuotedSites.lean`), a `P913` block, the Bool twin of `Owed` moved verbatim to a module of its own, this log.

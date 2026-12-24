@@ -37744,6 +37744,17 @@ lemma propDup_of {sc p : ScannerState} {c : Char} (h : propDupB sc p c = true) :
     simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h2
     exact ⟨k, hk, h2⟩
   · cases h2
+/-- `RealPrev`, decided on the preprocessed state (item 912). -/
+def realPrevB (p : ScannerState) : Bool :=
+  match prevRealIdx? p.tokens p.tokens.size with
+  | some i => !p.tokens[i]!.val.isNodeProperty
+  | none => false
+lemma realPrev_of {p : ScannerState} (h : realPrevB p = true) : RealPrev p := by
+  unfold realPrevB at h
+  split at h
+  · rename_i i hi
+    exact ⟨i, hi, by simpa using h⟩
+  · cases h
 def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
   if decide (p.currentIndent < (p.col : Int)) then
     -- item 769: a body behind a property run that starts at an open level's column
@@ -37757,7 +37768,8 @@ def contentClearB (sc p : ScannerState) (c : Char) : Bool :=
   else
     -- item 769: a property behind a real token parks as the scanner's dangling node
     -- item 911: so a property behind a property of an earlier line
-    !sc.allowDirectives && (realLastB sc || crossedPropB p) &&
+    -- item 912: the real token read behind the preprocess, so behind a dedent's `blockEnd`
+    !sc.allowDirectives && (realPrevB p || crossedPropB p) &&
       p.indents.any fun e => e.column == (p.col : Int)
 lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     (hp : scanNextToken_preprocess sc = .ok (some (p, c))) (h : contentClearB sc p c = true) :
@@ -37820,7 +37832,7 @@ lemma contentClear_sound {sp : SurfPos} {sc p : ScannerState} {c : Char}
     · exact hr hl
     · rw [hd] at hd'; cases hd'
     · rcases hn with hn | hn
-      · exact hn' (realLast_of hn)
+      · exact hn' (realPrev_of hn)
       · exact hx' (crossedProp_of hn)
     · rw [ha] at ha'; cases ha'
 
@@ -40393,7 +40405,7 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
 #guard openSideStopsBehind "a: b\n" 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
   [("colonRest | STOP behind no node", 1, 0, "a: b\n?\n :"), ("contentRest | STOP", 0, 12, "a: b\n&a !")]
 #guard openSideStopsBehind "- - " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
-  [("contentRest | STOP", 0, 81, "- - !\na")]
+  []  -- item 912: `contentRest`'s 81 behind a dedent (`- - !⏎a`) left
 #guard openSideStopsBehind "--- " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] == []
 -- the stops behind that `:` were in inputs the parser accepts (item 896: none left); off it the same lines clear
 #guard ["?\n: a: b", "? a\n: [b]: c", "?\n: ! a: b", "a:\n  ?\n  : [a]: b", "- ?\n  : [a]: b"].all fun r =>
@@ -40411,12 +40423,12 @@ example (input : String) : L4YAML.Proofs.Serialization.TraceOf.StreamBridge.Side
   ([("indicatorRest | STOP", 18, 0, 0, "?\n: !\n-")], 13805, 13805)
 -- … under a `-`, three lines down a mapping, and on a `?`'s own key (the families item 867 did not read)
 #guard openSideParksBehind "- ?\n  : " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
-  ([("contentRest | STOP", 0, 81, 0, "- ?\n  : !\na")], 13805, 13805)
+  ([], 13805, 13805)  -- item 912: `contentRest`'s 81 behind a dedent left
 #guard openSideParksBehind "a:\n  ?\n  : " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
-  ([("contentRest | STOP", 4, 77, 0, "a:\n  ?\n  : !\na:")], 13805, 13805)
+  ([], 13805, 13805)  -- item 912: `contentRest`'s 4 + 77 behind a dedent left
 #guard openSideParksBehind "? ?\n  : " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
-  ([("colonRest | STOP behind no node", 98, 157, 250, "? ?\n  : - :"),
-    ("contentRest | STOP", 4, 77, 0, "? ?\n  : !\na:")], 13563, 13813)
+  ([("colonRest | STOP behind no node", 98, 157, 250, "? ?\n  : - :")],
+    13563, 13813)  -- item 912: `contentRest`'s 4 + 77 behind a dedent left
 -- … off that park (the `:`'s content on a later line; a flow key's `:`) no row is on it
 #guard openSideParksBehind "? a\n:\n  " 5 ['a', ':', '-', '?', ' ', '\n', '[', ']', '&', '!'] ==
   ([("indicatorRest | STOP", 18, 0, 0, "? a\n:\n  !\n-")], 0, 0)
