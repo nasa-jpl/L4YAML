@@ -13,7 +13,7 @@ public import Tests.Guards.Proofs.TagDirectiveRepair
 public import Tests.Guards.Proofs.PositionalStepFacts
 public import Tests.Guards.Proofs.OwedStatement
 public import Tests.Guards.Proofs.OwedHere
-public import Tests.Guards.Proofs.OwedStepSplit
+public import Tests.Guards.Proofs.OwedFlowOpen
 public import L4YAML.Proofs.Scanner.IndentReplay
 public import Tests.Guards.Proofs.ParseStops
 public import L4YAML.Proofs.Serialization.TokenEvents
@@ -55391,7 +55391,8 @@ end P888
 runs in `scansweep --owed-arms` -/
 namespace P895
 open L4YAML L4YAML.Scanner L4YAML.TokenParser L4YAML.Tests.Guards.OwedStatement L4YAML.Tests.Guards.OwedStepSplit
-open L4YAML.Tests.Guards.OwedHere (openIn)
+open L4YAML.Tests.Guards.OwedHere (openAfter)
+open L4YAML.Proofs.Serialization.TraceOf (skipSep)
 /-- the byte offsets of the markers at a line start: `---` or `...` in front of a blank or the end, at the start of the
 input, behind its byte order mark or behind a break -/
 def markers (i : String) : List Nat :=
@@ -55422,14 +55423,7 @@ def m3 : Bool := (List.range 4).all fun n => (P842.cat n ++ P855.cat2 n).all fun
   !(scan i).isOk || !(parseYaml i).isOk || markers i == markToks i
 /-- not vacuous: the members among `marks`, and their markers -/
 def m1n : Nat × Nat := let g := marks.filter fun i => (parseYaml i).isOk; (g.length, (g.map fun i => (markers i).length).sum)
-/-- what an arm does to `flowExplicitOpen`: kept, false, read off the state behind the closed collection's opener, or
-opened by a `?` at the entry's start -/
-def after (i : String) (s : ScannerState) : Arm → Bool
-  | .seqStart | .mapStart | .flowEntry | .value => false
-  | .seqEnd | .mapEnd => openIn i (entryToks (realToks s) 1)
-  | .key => (entryToks (realToks s) 0).isEmpty || flowExplicitOpen i s
-  | _ => flowExplicitOpen i s
-/-- the steps at which an arm leaves `flowExplicitOpen` off `after`, the steps, those that change it -/
+/-- the steps at which an arm leaves `flowExplicitOpen` off `openAfter`, the steps, those that change it -/
 def flowTally (rows : List String) : Nat × Nat × Nat := Id.run do
   let mut t := (0, 0, 0)
   for i in rows do
@@ -55437,12 +55431,38 @@ def flowTally (rows : List String) : Nat × Nat × Nat := Id.run do
       match armOf s with
       | some a =>
         let b := flowExplicitOpen i s'
-        t := (t.1 + (if b == after i s a then 0 else 1), t.2.1 + 1, t.2.2 + (if b == flowExplicitOpen i s then 0 else 1))
+        t := (t.1 + (if b == openAfter i s a then 0 else 1), t.2.1 + 1, t.2.2 + (if b == flowExplicitOpen i s then 0 else 1))
       | none => t := (t.1 + 1, t.2.1, t.2.2)
   return t
 def f1 := flowTally P888.keys
 def f2 : Bool := (flowTally (marks ++ cut ++ P888.dirs ++ P888.plainRows ++ P885.rows)).1 == 0
 def f3 : Bool := (List.range 4).all fun n => (flowTally (P842.cat n ++ P855.cat2 n)).1 == 0
+/-- the steps of the arm `,`, and those at which a premise of `cursor_flowEntry`'s transport fails: the separations end at
+the `,`, the last real token is `,`, and the levels, the flow stack, the flow's start and each width's `?` are kept -/
+def commaTally (rows : List String) : Nat × Nat := Id.run do
+  let mut t := (0, 0)
+  for i in rows do
+    for (s, s') in (P855.steps i).1 do
+      if armOf s == some .flowEntry then
+        let q := skipSep (surf i s)
+        let ok := q.chars.head? == some ',' && (surf i s').chars == q.chars.tail && (surf i s').col == q.col + 1 &&
+          (realToks s').head?.map (·.val) == some .flowEntry &&
+          L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf s' == L4YAML.Proofs.Serialization.TraceOf.StreamBridge.levelsOf s &&
+          s'.flowStack == s.flowStack && flowStart s' == flowStart s &&
+          (List.range 6).all fun w => explicitOpen i s' w == explicitOpen i s w
+        t := (t.1 + 1, t.2 + (if ok then 0 else 1))
+  return t
+/-- `,` behind blanks, a comment, breaks, each kind of entry, nested, under a level and a pending `?` -/
+def commas : List String := ["[a,b]", "[a ,b]", "[a #c\n ,b]", "[a\n\n,b]", "{a: b,c: d}", "{a: ,b}", "[[a],{b: c},d]", "- [a,b]", "? [a,b]\n: c",
+  "a: [b,\n c]", "? a\n: [b, c]", "&x [a, b]", "[&x ,a]", "[*a,b]", "['a','b']", "[? a, ? b : c,]", "{? ,a}", "[a: b,c]", "- ? [a,\n   b]\n", "[a, b]: c"]
+def c1 := commaTally commas
+def c2 : Bool := (List.range 4).all fun n => (commaTally (P842.cat n ++ P855.cat2 n)).2 == 0
+/-- `HereStop`'s eleven constructors, one refused input each and one at the end of a longer walk -/
+def hereOnly : List (Nat × String) := [(1, "@a"), (4, "\"\\q\""), (5, "\"\\xZZ\""), (6, "\"\\UFFFFFFFF\""), (7, "| a"), (15, "... a"), (37, "%TAG\n---"),
+  (40, "|\n \nx"), (44, "&"), (45, "!<>"), (46, "!<a"), (1, "- a\n- @b"), (4, "[a, \"\\q\"]"), (4, "a: \"b\\q\""), (7, "a: |x"), (15, "a\n... b"), (44, "[a, & ]"), (45, "- !<> a")]
+def h1 : Bool := hereOnly.all fun (k, i) => (match scan i with | .error e => e.ctorIdx == k | _ => false) && !(parseYaml i).isOk
+/-- the same characters inside another production: scanned, so the leaf reads the cursor and not the characters -/
+def h2 : Bool := ["'\\q'", "\\q", "#\\q", "a@b", "'@a'", "a | b", "'... a'", "a&", "a!<>", "|\n \\q @a & !<>"].all fun i => (scan i).isOk && (parseYaml i).isOk
 end P895
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
@@ -55513,8 +55533,12 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P895 M1 41 marker inputs and items 868's, 855's and 842's: at a member every `---` or `...` at a line start is read as a marker, and no other" P895.m1
   check state "P895 M2 a line start marker inside a quoted scalar, a flow collection, behind an anchor or a directive: no member" P895.m2
   check state "P895 M3 every concatenation of ≤ 3 words of the two alphabets: the same as M1" P895.m3
-  check state "P895 F1 `flowExplicitOpen` across each step of item 888's 20 flow `?` inputs: by arm as `P895.after` says" (P895.f1.1 == 0 && P895.f1.2.2 > 0)
+  check state "P895 F1 `flowExplicitOpen` across each step of item 888's 20 flow `?` inputs: by arm as `openAfter` says" (P895.f1.1 == 0 && P895.f1.2.2 > 0)
   check state "P895 F2 the marker inputs, the directives, the inputs with no `?`, items 868's and 855's: the same" P895.f2
+  check state "P895 C1 20 inputs with a `,` behind each kind of entry: `cursor_flowEntry`'s transport at each step of the arm" (P895.c1.2 == 0 && P895.c1.1 > 20)
+  check state "P895 C2 every concatenation of ≤ 3 words of the two alphabets: the same" P895.c2
+  check state "P895 H1 `HereStop`'s eleven constructors: refused with it, no member" P895.h1
+  check state "P895 H2 their characters inside another production: scanned and parsed" P895.h2
   check state "P895 F3 every concatenation of ≤ 3 words of the two alphabets: the same" P895.f3
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
