@@ -68679,7 +68679,7 @@ Row A raises every site: 222, 302, 180, 48 (constructors 4, 5, 6, 3), 235 and 21
 
 **The first-character reading at a landing, stated once over the indicator table (`FirstRead`), PRICED: 1,190 lines for the ten rows, 150 for the three extent rows, none written.  Nothing proved, nothing paid, no pin moved, no `leafPayers` entry.**  No library edit, no statement changed: one new test module (`Tests/Guards/Proofs/FirstCharReading.lean`, definitions only), a `P916` block in `Tests/AdversarialInstantiation.lean`, one import line in `IffGapCensus.lean`.  Capstone 7.7 (`parse_iff_grammar`), the `scans` leaves behind the cursor of `Owed`.
 
-**The mandate.**  Item 913's NEXT, quoted: "the first-character inversion, PRICED once in general form before any further site: for a landing of the preprocess on an indicator (a quote, `&`, `!`, `*`, `|`, `>`, `[`, `{`) or on a plain scalar's first character, what `Owed.here`'s `Head`, `Tails` and `Rest` read from the landing, by park and by flow depth; rows for the statement over that indicator table, the lemmas on the tree it can stand on (`flowNode_head`, `key_head`, `content_head`, `chain_head`), a line count per park.  `QuoteReading` is its instance at the two quotes.  Report before proof."  Taken as written.  Items 914 and 915 are other lanes' and have no entry here; item 910 is not on this base, so its populations and its three `here` readings are not on this tree.
+**The mandate.**  Item 913's NEXT, quoted: "the first-character inversion, PRICED once in general form before any further site: for a landing of the preprocess on an indicator (a quote, `&`, `!`, `*`, `|`, `>`, `[`, `{`) or on a plain scalar's first character, what `Owed.here`'s `Head`, `Tails` and `Rest` read from the landing, by park and by flow depth; rows for the statement over that indicator table, the lemmas on the tree it can stand on (`flowNode_head`, `key_head`, `content_head`, `chain_head`), a line count per park.  `QuoteReading` is its instance at the two quotes.  Report before proof."  Taken as written.  Items 914 and 915 are other lanes' and have no entry here.
 
 **The statement**, once: `FirstRead (T : List Row) : Prop := ∀ i s p c q, (∃ ev, TraceOf i ev) → ScanPrefix i s → Owed i s → scanNextToken_preprocess s = .ok (some (p, c)) → ScannerSurfCorr p q → ∀ r ∈ T, r.guard p c → r.reads p q`.  A row is a guard on the preprocessed state and the character, and a reading of the landing; its indices are the input, a state of the scan, a projection of it and a surface position, none over the scan's history.  `table` holds ten rows (`dq`, `sq`, `anchor`, `tag`, `alias`, `literal`, `folded`, `seq`, `map`, `plain`); `FirstRead quotes ↔ QuoteReading` is an `example` of the module, by `simp`.  One statement covers the table, with three rows that need more than the character: `literal` and `folded` read with `p.inFlow = false` (the bare reading refutes nothing inside flow, where site S853 is), and `plain` is guarded by the scanner's route to the content dispatch (`---`, `- `, `? `, `: ` and `%` land on characters a plain scalar may start with).  Three extent rows beside the table, `anchorEnd`, `tagEnd`, `aliasEnd`: the reading ends (`Ends`) at the end of the input, white space, a break, or a flow indicator inside flow.  `TagExtent := FirstRead [tagEnd]` is the tag's, OPEN.
 
@@ -68698,7 +68698,7 @@ Row A raises every site: 222, 302, 180, 48 (constructors 4, 5, 6, 3), 235 and 21
 | `map` | 404 / 166 / 39 / 16 | 159 / 2 / 26 / 0 | 308 / 9 / 0 / 45 | 359 |
 | `plain` | 1118 / 1337 / 381 / 210 | 1855 / 50 / 702 / 0 | 8 / 466 / 0 / 270 | 182 |
 
-The fuel population (43 inputs, the node at 0, 1 and 2 characters from the end) lands 1 to 4 times per row.  The directed population answers two thin cells: an alias behind a property lands 6 times, all in block with the property on the line before (the grammar gives an alias no property on its line or inside flow), and every row but `alias`, `literal` and `folded` lands behind a property inside flow.  The frames are item 913's 62 and 7 more (a property on the line before in block and flow, CRLF and a tab inside flow); item 910's own lists are not on the base and are not used.
+The fuel population (43 inputs, the node at 0, 1 and 2 characters from the end) lands 1 to 4 times per row.  The directed population answers two thin cells: an alias behind a property lands 6 times, all in block with the property on the line before (the grammar gives an alias no property on its line or inside flow), and every row but `alias`, `literal` and `folded` lands behind a property inside flow.  The frames are item 913's 62 and 7 more (a property on the line before in block and flow, CRLF and a tab inside flow); Item 910 landed on the base after these rows ran; its lists (its sweep and its tag, block scalar and directive rows: 16065 inputs, 3660 members, 86188 states, the twin at 21362) are a sixth population, run after the price was drafted: no row fails; landings behind the twin, in the table's order of rows and cells, 1/0/0/0, 280/0/37/0, 2860/193/3/0, 46/7/7/0, 673/177/4/0, 33/0/4/0, 5/0/0/0, 257/19/3/0, 216/10/3/0, 2707/108/2519/135; the extent rows land 3056, 60 and 854 times and fail at none.
 
 **`tag` is true without `Owed`.**  A lone `!` is a tag, so `tag`'s reading never fails, at a member or not (0 of 371 named landings off the premises).  It stays in the table and unlocks no site.  `tagEnd` fails off the premises (67, 1414 and 54 times on the named, sweep and directed populations) and at no member's state behind the twin (646, 1434, 466 landings); `anchorEnd` and `aliasEnd` read the same way (520 / 1524 / 475 and 44 / 598 / 18 landings, none failing).
 
@@ -68734,7 +68734,7 @@ Shared across rows: the landing, the block walk, the property walk and the flow 
 
 **What each instance unlocks.**  Sites as in the second table.  `here` arms, by the factored form: `dq` and `sq` their two arms, `anchor` and `tag` theirs, `alias` its arm, `literal` and `folded` `blockScalar`, `seq` and `map` `seqStart` and `mapStart`, `plain` its arm: 9 of the 15 open.  The other 6 (`directive`, `seqEnd`, `mapEnd`, `blockEntry`, `key`, `value`) land on `%`, `]`, `}`, `-`, `?`, `:`, which the mandate's table does not hold; item 915's `ColonAtIndent` is the one at `:`.
 
-**The remaining `scans` leaves** (34 open of 47, `IffGapCensus.expectedLeaves` on this head).  Every leaf needs `Owed` at every state, so the 24 open step leaves, item 915 and the inversion are shared and are priced once, below the leaves; a leaf's own cost is its site walks.  M(1): measured, one reading (item 913: one site, 145 lines behind a shared reading of 151, both written).  E: extrapolated.
+**The remaining `scans` leaves** (34 open of 47, `IffGapCensus.expectedLeaves` on this head).  Every leaf needs `Owed` at every state, so the 24 open step leaves, item 915 and the inversion are shared and are priced once, below the leaves; a leaf's own cost is its site walks.  M(1): measured, one reading (item 913: one site, 145 lines behind a shared reading of 151, both written; item 910: the block part of one `here` arm with no property in front, 133 for a key allowed at the preprocessed state, written once for every arm, 181 for the step's facts and 62 for the assembly, behind the open `ColonAtIndent`).  E: extrapolated.
 
 | leaf | sites left | step arm of the site | 915 | 916 instance | site walk |
 |---|---|---|---|---|---|
@@ -68773,29 +68773,29 @@ Shared across rows: the landing, the block walk, the property walk and the flow 
 | 35 | 2 | `value` | yes | none (`:`) | 290 E |
 | 42 | 1 | `value` | yes | none (`:`) | 145 E |
 | **site walks** | **71** | | | | **10,295** (71 × 145, the rate M(1), every product E) |
-| **step arms, shared** | | 15 `here` × 125 (the mean of item 910's 133, 181 and 62, three readings relayed from its lane, not on this tree) + 9 `start` × 100 E | | | **2,775** E |
-| **item 915, shared** | | | `ColonAtIndent`, 250 (item 906), E | | **250** E |
+| **step arms, shared** | | `here`, the block part of the 8 content arms not written, 8 × 243 (181 + 62, M(1) on `alias`); the step's facts in flow and behind a property for the 9 content arms, 9 × 100 E; the 6 arms off the table, 6 × 243 E; `start`, 9 × 100 E | | | **5,202** E |
+| **item 915, shared** | | | `ColonAtIndent`, 250 (item 906), over 300 (item 910), E | | **300** E |
 | **item 916, shared** | | | | the ten rows 1,190 E, the extent rows 150 E | **1,340** E |
 | **landings off the table, shared** | | | | `-`, `?`, `]`, `}`, `,`, `%`, a marker, the end of input: 500 (300 to 700), E | **500** E |
-| **total** | | | | | **15,160** |
+| **total** | | | | | **17,637** |
 
-Of the 15,160, 0 are measured as remaining work: the two measured rates (145 a site, one reading; 125 a `here` arm, three readings from another lane) are multiplied 71 and 15 times, and everything else is extrapolated.  17 leaves have every site at a landing of the table or of an extent row (1, 2, 3, 4, 5, 6, 7, 14, 18, 19, 20, 23, 40, 41, 44, 45, 46); 17 have a site at a landing the table does not hold.
+Of the 17,637, none is measured as remaining work: the two measured rates (145 a site, one reading; 243 a `here` arm's block part, one reading) are multiplied 71 and 8 times, and everything else is extrapolated.  Item 910 prices the flow part and the property part of the alias arm at 250 and 150; those are the flow walk and the property walk of this item's price, counted once there and not again per arm.  17 leaves have every site at a landing of the table or of an extent row (1, 2, 3, 4, 5, 6, 7, 14, 18, 19, 20, 23, 40, 41, 44, 45, 46); 17 have a site at a landing the table does not hold.
 
 **Predictions, scored.**
 
 | | predicted | read | |
 |---|---|---|---|
 | P1 | one statement covers the ten rows; 3 need more than the character | 3: `literal`, `folded`, `plain` | HELD |
-| P2 | no refuter | none, 5 populations | HELD |
+| P2 | no refuter | none, 6 populations | HELD |
 | P3 | ≥ 100 landings behind the twin per row on the named population; block, flow and property cells non-empty but `\|`, `>` in flow | `alias` 44; no `alias` behind a property | REFUTED: an alias takes no property on its line; the directed rows find 6 on the line before |
 | P4 | rows ≤ 150 lines, module ≤ 70 | 100 (the directed and extent rows apart); 74, 93 with the extent rows | HELD for the rows, REFUTED by the extent rows the stop report asked for |
 | P5 | the reading fails off the premises for ≥ 6 rows | 9; `tag` never | HELD, and it named the row that says nothing |
 | P6 | 1,100 to 1,900 lines for the ten rows | 1,190 (900 to 1,500) | HELD: `OwedHereBlock.lean` already pays the block walk for six rows |
 | P7 | 15 leaves closed by an instance and its walks | 17 | REFUTED by two: 19, 20 and 41 in, 38 by half |
-| P8 | 34 open leaves; 9,000 to 16,000 lines, ≥ 70% extrapolated | 34; 15,160, all extrapolated | HELD |
+| P8 | 34 open leaves; 9,000 to 16,000 lines, ≥ 70% extrapolated | 34; 17,637, all extrapolated | REFUTED above: a `here` arm's block part is 243 lines on item 910's reading, where the prediction took 125 |
 | P9 | the twin must be moved | no: item 913 landed with it | REFUTED by the base moving |
 
-**What is not shown.**  `FirstRead table`, `TagExtent`, any extent row: OPEN, no lemma takes one as a premise.  That the twin agrees with `Owed` or `Cursor`.  That a reading the mirror finds is the one the cursor's derivation makes (the rows test existence, the `here` arms need the factored form, which is not stated).  Any line of the price beyond the two measured rates; the 125 is relayed and item 910's entry is not on this base.  The landings off the table (17 leaves) have no statement and no rows.  Whether 145 lines a site, measured on one double-quoted site, holds at a site of another dispatcher.
+**What is not shown.**  `FirstRead table`, `TagExtent`, any extent row: OPEN, no lemma takes one as a premise.  That the twin agrees with `Owed` or `Cursor`.  That a reading the mirror finds is the one the cursor's derivation makes (the rows test existence, the `here` arms need the factored form, which is not stated).  Any line of the price beyond the two measured rates, each read once.  The landings off the table (17 leaves) have no statement and no rows.  Whether 145 lines a site, measured on one double-quoted site, holds at a site of another dispatcher.
 
 **Gates.**  GATES_PLACEHOLDER
 
