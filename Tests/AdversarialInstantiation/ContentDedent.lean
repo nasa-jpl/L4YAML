@@ -60,20 +60,17 @@ def hist (rs : List String) :
       | some _ => a.map fun e => if e.1 == k then (e.1, e.2 + 1) else e
       | none => a ++ [(k, 1)]) a) []
 
--- 12,300 strings.  Every stop of `contentRest` at or left of the level: the last token is no real
--- token's (`RealLast` fails), a level was popped, the preprocessed array's last real token is no
--- property, the column is an open level's, and the scanner holds a dangling node behind the step
+-- 12,300 strings.  Before item 912 `contentRest` stopped at every step of one shape: the last token
+-- no real token's (`RealLast` fails), a level popped, the preprocessed array's last real token no
+-- property, the column an open level's, a dangling node behind the step.  Since it, at none
 #guard (pop 3).length == 12300
-#guard ((hist (pop 3)).filter fun e => e.1.2.2.2.1).all fun e =>
-  e.1.2.2.2.2 == (false, true, false, true, true, true)
--- (accepted, refused) steps it stops at
-#guard ((hist (pop 3)).foldl (fun a e => if e.1.2.2.2.1 then (if e.1.1 then (a.1 + e.2, a.2) else (a.1, a.2 + e.2)) else a)
-  (0, 0)) == (368, 5230)
--- the steps it does not stop at: none has a real predecessor after the preprocess and none before
-#guard ((hist (pop 3)).filter fun e => !e.1.2.2.2.1).all fun e => e.1.2.2.2.2.1 || !e.1.2.2.2.2.2.1
--- the two accepted stops of item 911, and a refused twin
+#guard (hist (pop 3)).all fun e => !e.1.2.2.2.1
+-- (accepted, refused) steps of that shape: the stops of the item's price, now clear
+#guard ((hist (pop 3)).foldl (fun a e => if e.1.2.2.2.2 == (false, true, false, true, true, true) then
+  (if e.1.1 then (a.1 + e.2, a.2) else (a.1, a.2 + e.2)) else a) (0, 0)) == (368, 5230)
+-- the two accepted stops of item 911 clear, and a refused twin
 #guard ["a:\n  b: !\n! :", "a:\n  b: !\nc: d", "a:\n  b: !\n- c"].map (fun r => (P737.parses r, rows r)) ==
-  [(true, [("property", ":", true, false, true, false, true, true, true)]),
-   (true, [("body", ":", true, false, true, false, true, true, true)]), (false, [])]
+  [(true, [("property", ":", false, false, true, false, true, true, true)]),
+   (true, [("body", ":", false, false, true, false, true, true, true)]), (false, [])]
 
 end Tests.AdversarialInstantiation.P912
