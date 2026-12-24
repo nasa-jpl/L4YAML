@@ -69320,3 +69320,80 @@ Neither is refuted behind the premises; both fail off them.  The sites behind th
 **Gates.**  On the base `fb17e160` (item 922), merged.  `lake build` exit 0, 2980 jobs, 118 lines beginning `warning`, none in `DoubleQuotedWalk.lean`.  Pins moved: `DeadDeclarationCensus.expectedDeadCensus` D-test-only 1456 → 1470 and B-roster 3059 → 3045 (thm 2793 → 2779), and 14 names off `DeadDeclarationRoster`: the walk applies `fuel_of_corr`, `flowLinePrefix_length`, `SIndent_length_le`, `collectHexDigitsLoop_accepts` and `parseHexEscape_accepts` of `Acceptance/Quoted.lean`, which with what they apply were reached from nothing.  No other pin: `IffGapCensus.expectedLeaves`, `OwedStepSplit.expectedLeaves` and `leafPayers` are the base's.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..923), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene`, `run-all-tests`, `check-build-closure`, `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `adversarialinstantiation` 65,948 rows.  Axioms of the 48 new declarations of `DoubleQuotedWalk.lean` (`#print axioms` each): 37 the standard three, 2 `propext` and `Quot.sound`, 1 `propext`, 8 none; none else.
 
 **NEXT — the reading fact itself, PRICED first in a new item (924 is the trace lane's), not started**: `QuoteReadingAt`, the first instance of item 916's `FirstRead`.  What it needs from `Owed`, `Cursor` and the twin; rows by its text; a skeleton for its open goals; a price against item 916's 1,190; and which of item 916's shared walks (the block walk 140, the property walk 150, the flow walk 250) it needs first.  Then, later and priced on its own, the four sites of leaves 14 and 20 (a second walk carrying the continuation line's column, and `NoMarkerInQuote`).
+
+### Item 924 (2026-12-24)
+
+**The scanner fix F2, BUILT: a body at an open level's column behind a property run that crossed a line (`a: &x⏎  !t⏎b`) is now REFUSED.  Accepted → refused, by the disagreement rule: the grammar's mirror and YAML 1.2.2 agree that it has no derivation.  `P922`'s accepts × NOT cell is 0 in all three populations (3,675, 65 and 41 strings moved to refuses × NOT); the converse cell stays 0; scanner = mirror on all 189,714 strings.  No accepts × holds string moved; the yaml-test-suite's per-case output is unchanged.  Library +127 / −26 lines (scanner definitions +52 / −4, proofs +75 / −22); 3 statements restated, 9 proofs repaired, 3 lemmas added; `TraceSidesCensus` 25 / 19 / 6 unmoved.**
+
+**The mandate.**  Item 922's NEXT, quoted: "item 924 (923 is another branch's): the scanner fix F2, on its own branch.  `bodyLineCrossPos?` and its indexed twin read by `runLineCrossDanglingPos?`; the rows of `P922` flip from the known defect to scanner = mirror (accepts × NOT 0) in the same PR; `suiterunner` and `eventscore` quoted before and after on the fixed tree; every moved pin by cause; stop at 250 library lines net of the scanner's definitions, or if the callers of the two restated lemmas break more than 5 further declarations, or if a side's statement would change.  The producers for `noRealPrev`, `alias` and `full` are priced after it."
+
+**Predictions**, written before the build (item 922's scratch readings and its flip's floor, taken as predictions under §10).  P1 exactly the accepts × NOT strings become refused: 3,675 / 65 / 41, the three other cells otherwise unmoved.  P2 `P918.pop2`'s accepted `noRealPrev` steps 602 → 315; `alias` 99 and `full` 77 unmoved.  P3 the library bill is item 922's floor: 7 declarations, 2 restated.  P4 `suiterunner` 869 / 0 / 151 and `eventscore` 347 / 358 unmoved.  P5 no side statement and no census text other than pins moves; 25 / 19 / 6 holds.
+
+**The fix** (`L4YAML/Scanner/TokenQueries.lean`, `L4YAML/Scanner/IndexedDispatch.lean`; the text of `scripts/flips/item922_body_too.json`).  `runLineCrossPos?` is untouched.  `bodyLineCrossPos?` returns the last real token's position when it is a node body whose real predecessor is a node property on an earlier line.  `runLineCrossDanglingPos?` reads it when `runLineCrossPos?`'s reading is `some q` with no indent level at `q.col`, under the same column test.  `bodyLineCrossPosIx?` and `runLineCrossDanglingPosIx?` are the indexed twins.  F1 is not used.
+
+**The table, after** (`P922.table`; the three disagreement rows flip, the other twelve hold).
+
+| input | scanner and parser, before | after | mirror | YAML 1.2.2 |
+|---|---|---|---|---|
+| `a: &x⏎  !t⏎b` | accepts | refuses | 0 | not held |
+| `- &x⏎  !t⏎b` | accepts | refuses | 0 | not held |
+| `a: &x⏎  !t⏎'b'` | accepts | refuses | 0 | not held |
+
+| population | accepts × holds | accepts × NOT | refuses × holds | refuses × NOT |
+|---|---|---|---|---|
+| `P922.pop` (111,860) | 29,635 | **0** (3,675) | **0** | 82,225 (78,550) |
+| `P918.pop 3` (19,998) | 8,597 | **0** (65) | **0** | 11,401 (11,336) |
+| `P917.pop 3` (57,856) | 1,387 | **0** (41) | **0** | 56,469 (56,428) |
+
+The mirror is a search, not a proof: "scanner = mirror" is agreement of two verdicts on these populations, no more.
+
+**The library bill, by declaration.**
+
+- RESTATED (3), each by one new premise about the body reading: `danglingNodePos?_congr` (`hbc`, the two body readings equal), `runLineCrossDanglingPos?_none_of` (`hb`, the target's body reading is `none`), `danglingNodePos?_none_mono` (`hbc`, the same, relayed).  The first two are item 922's; the third is their caller.
+- REPAIRED, statement kept (9): `runLineCrossDanglingPos?_none_of_no_level`, `runLineCrossDanglingPosIx?_none_of_no_level`; in `StreamAccum`, the callers `danglingNodePos?_dispatch_body_onProp`, `danglingNodePos?_flowClose_reads_park`, `danglingNodePos?_congr_fields`, `propsPark_dangling_of_prop`; in `StreamBridge`, `danglingPark_of_dispatch_crossed`, `stayProp_of_crossed` (item 911), `dangling_of_push_onProp` (item 917).
+- ADDED (3, `StreamAccum`): `bodyLineCrossPos?_none_of_last`, `isNodeProperty_not_isNodeBody`, `runLineCrossDanglingPos?_of_level`.
+- The callers of the two restated lemmas broke 5 further declarations (`danglingNodePos?_none_mono` and the four `StreamAccum` repairs): at the stop line, not over it.  Nothing behind `StreamBridge` broke.
+- In the test tree, two `example`s follow: `Tests/Guards/Proofs/PropsRunReadingTransport.lean` (the congruence takes its seventh premise) and `Tests/Guards/Proofs/ScannerDanglingNodeDedent.lean` (the sentinel stack closes the body reading too).
+
+**Moved pins, by cause.**
+
+| file | pin | was → now | cause |
+|---|---|---|---|
+| `RunCrossBody.lean` | `tally pop` | [29635, 3675, 0, 78550] → [29635, 0, 0, 82225] | the fix: the 3,675 are refused |
+| `RunCrossBody.lean` | `tally (P918.pop 3)` | [8597, 65, 0, 11336] → [8597, 0, 0, 11401] | the same, 65 |
+| `RunCrossBody.lean` | `tally (P917.pop 3)` | [1387, 41, 0, 56428] → [1387, 0, 0, 56469] | the same, 41 |
+| `RunCrossBody.lean` | `table`, rows 1 to 3 | parses `true` → `false` | the three disagreements |
+| `ContentRestSkeleton.lean` | `P918.crossed` | 8 → 6 strings | `a: &x⏎  !t⏎b` and `- &x⏎  !t⏎b` are no longer accepted |
+| `ContentRestSkeleton.lean` | `P914.hist (pop 3)`, `no-real-prev` | accepted 69 → 4, refused 49 → 114 | 65 steps are in strings the fix refuses |
+| `ContentRestSkeleton.lean` | `P914.hist (P917.pop 3)`, `no-real-prev` | accepted 41 → none, refused 24 → 65 | 41 steps, the same |
+| `ContentRestSkeleton.lean` | `pop2` accepted | 3594 → 3307 | 287 strings refused |
+| `ContentRestSkeleton.lean` | `P914.hist pop2`, `no-real-prev` | accepted 602 → 315, refused 595 → 882 | 287 steps; `alias` 99, `full` 77 and `run-full` refused 2480 unmoved |
+| `HypothesisReaderCensus.lean` | `expectedModuleTally` | constants 1935 → 1938, decls 1533 → 1536, RELAY 3262 → 3270 | the three added lemmas; the new premise relayed at the callers |
+| `PremiseNecessityCensus.lean` | peeled module census | constants 1935 → 1938, decls 1533 → 1536, RELAY 3033 → 3042, RETURN 196 → 195 | the same; which premise left RETURN was not identified |
+| `CapstonePathAudit.lean` | `streamAccum-reached` | 1231/1363 → 1233/1366 | the three added lemmas, 2 reached |
+| `NarrowingWorthCensus.lean` | `expectedNoopTally` | theorems 7650 → 7653 | the three added lemmas |
+| `DeadDeclarationCensus.lean` | `expectedDeadCensus` | population 16879 → 16884 (thm +3, def +2), unreached 8475 → 8476, D-test-only 1470 → 1471 | `bodyLineCrossPos?`, `bodyLineCrossPosIx?` and the three added lemmas; which one is unreached was not read off the roster |
+
+No other pin moved; `ContentStayProp.lean`'s (674, 16824) held.
+
+**Predictions, scored.**
+
+| | | |
+|---|---|---|
+| P1 | HELD | by `#guard`, the three tallies |
+| P2 | HELD | 315; 99 and 77 unmoved |
+| P3 | REFUTED | 12 declarations, 3 restated: item 922's floor missed `danglingNodePos?_none_mono` and four callers, which it had declared unmeasured |
+| P4 | HELD | both readings identical before and after |
+| P5 | HELD | pins only; 25 / 19 / 6 |
+
+**The yaml-test-suite.**  `suiterunner` before 869 passed, 0 failed, 151 skipped; after 869 / 0 / 151.  `eventscore` before 347 / 358; after 347 / 358.  The two exes' per-case output on the base (`fb17e160`) and on the fixed tree differ in no case line (a `diff` of the two logs: build-replay line numbers and three debug timings only), so the per-case verdicts of the 406 cases are unchanged.
+
+**What is not covered.**  As item 922: tabs, CR, a flow context around the opener, depth past 3, runs past three properties; the mirror itself.  The 4 accepted `no-real-prev` steps left in `P918.pop 3` and the 315 in `pop2` are key landings in accepts × holds strings, read off the tallies, not row by row.
+
+**`RunCrossBody.lean`'s guards, kept as they are.**  The coordinator allowed moving the three full tallies behind a sub-population guard with the full ones in a separate module; not taken: the fix loop was over when the note arrived, and the four full-population guards (about four and a half minutes of the build here) stay in the one module.
+
+**An instrument defect, noted, not fixed.**  `lake exe scripts-repin` inserted `HypothesisReaderCensus`'s new two-line pin above the old one instead of replacing it, and found no throw site for `CapstonePathAudit`; both were pinned by hand.
+
+**Gates.**  On the base at item 923 (`aa786cb4`).  `lake build` exit 0, 2980 jobs, 118 lines beginning `warning`; the before readings (2978 jobs, 118, `suiterunner`, `eventscore`) were taken on `fb17e160`, one item earlier, whose successor (item 923) touches the test tree only.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..924, 15 gaps declared), `check-serialization-proofs` (48 profiles), `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22182 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests`, `check-build-closure` (1170 tracked files), `dead-census -- --check` (pin moved: population +5, unreached +1, D-test-only +1, the two definitions and three lemmas) pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census of the 15 declarations touched or added: `propext`, `Classical.choice`, `Quot.sound` only.  25 / 19 / 6 unmoved.
+
+**NEXT — item 925: the producers for `noRealPrev`, `alias` and `full` of `P918.Classes`, PRICED only.**  On the fixed tree the accepted steps are 315 `noRealPrev`, 99 `alias`, 77 `full` (`P918.pop2`).  For each class: the producer's statement by its text, instantiated on its rows before any proof; which paid declarations it would restate; one flip each; a stop line per class.  Report before any producer is built.

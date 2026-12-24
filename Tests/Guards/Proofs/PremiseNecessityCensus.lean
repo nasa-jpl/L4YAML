@@ -427,7 +427,10 @@ def expectedModuleTallyP : String :=
   -- Item 853: constants +5, decls +4, FIELD +1, READ +4, RELAY +4, as `HypothesisReaderCensus` (the value `:` behind a verbatim tag).
   -- 2026-12-23 (Lean v4.37.0): constants 1857 → 1935, decls 1480 → 1533, eta 623 → 664, RELAY 2992 → 3033 — the 78
   -- generated constants of `HypothesisReaderCensus`, seen through the second peel; no hand-written one.
-  "constants=1935 decls=1533 eta=664 FIELD=213 READ=1585 RELAY=3033 RETURN=196 UNUSED=27"
+  -- 2026-12-24 (item 924): constants, decls +3, RELAY +9, RETURN -1 — the three body-crossing lemmas of
+  -- `HypothesisReaderCensus` and the new premise at its callers; the premise that left RETURN for RELAY
+  -- was not identified by name.
+  "constants=1938 decls=1536 eta=664 FIELD=213 READ=1585 RELAY=3042 RETURN=195 UNUSED=27"
 
 -- Item 287: `accum_block_on_closeThenBlock`'s `h_vslot`, a READ one, left the
 -- `_ ∨ True` population — its sibling's move, under this peel.  Item 288: and

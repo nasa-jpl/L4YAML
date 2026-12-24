@@ -2004,12 +2004,32 @@ def runLineCrossPosIx? {input : String} (ts : Indexed.TokenStream input) :
       | some o => propsBlockLineCrossLoopIx ts o
     else none
 
-/-- Indexed twin of `L4YAML.Scanner.runLineCrossDanglingPos?` (item 182). -/
+/-- Indexed twin of `L4YAML.Scanner.bodyLineCrossPos?` (item 924). -/
+def bodyLineCrossPosIx? {input : String} (ts : Indexed.TokenStream input) : Option YamlPos :=
+  match prevRealIdxIx? ts ts.tokens.size with
+  | none => none
+  | some i =>
+    if ts.tokens[i]!.token.isNodeBody then
+      match prevRealIdxIx? ts i with
+      | some p =>
+        if ts.tokens[p]!.token.isNodeProperty &&
+            ts.tokens[p]!.start.line < ts.tokens[i]!.start.line then
+          some ts.tokens[i]!.start
+        else none
+      | none => none
+    else none
+
+/-- Indexed twin of `L4YAML.Scanner.runLineCrossDanglingPos?` (items 182, 924). -/
 @[yaml_spec "6.7" 80 "s-separate(n,c)", yaml_spec "9.2" 211 "l-yaml-stream"]
 def runLineCrossDanglingPosIx? {input : String} (ts : Indexed.TokenStream input)
     (indents : Array IndentEntryIx) : Option YamlPos :=
   match runLineCrossPosIx? ts with
-  | some q => if indents.any (fun e => e.column == (q.col : Int)) then some q else none
+  | some q =>
+    if indents.any (fun e => e.column == (q.col : Int)) then some q
+    else
+      match bodyLineCrossPosIx? ts with
+      | some b => if indents.any (fun e => e.column == (b.col : Int)) then some b else none
+      | none => none
   | none => none
 
 /-- Indexed twin of `L4YAML.Scanner.danglingNodePos?`, item 180's crossed
