@@ -560,8 +560,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- Item 896: the five lemmas of the stamp (`scanValue_stamps`, `colon_step_stream`, `slots_ne_of_right`,
 -- `slots_ne_of_not_pendAt`, `IndicatorStep.stamp`): population +5 (thm +5), unreached +5, A-campaign +4,
 -- D-test-only +1 (which of the five was not read off the listing).  The roster stands.
+-- Item 906: `StepFacts.lean`, 66 declarations (thm +49, def +17), every one reached from the test tree (the `P906`
+-- rows and `OwedStepFacts`): population +66, unreached +66, D-test-only +67, B-roster -1
+-- (`IndentReplay.scanBundle_of_prefix`, now applied by `atIndent_of_prefix` and `levels_content_of_prefix`).
 def expectedDeadCensus : String :=
-  "population=16776 thm=12362 def=2962 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8372 thm=6202 A-campaign=2712 A-orphan=137 C-api=1244 D-test-only=1353 B-roster=3063 thm=2797 cluster-roots=1449"
+  "population=16842 thm=12411 def=2979 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8438 thm=6251 A-campaign=2712 A-orphan=137 C-api=1244 D-test-only=1420 B-roster=3062 thm=2796 cluster-roots=1449"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

@@ -2066,7 +2066,6 @@ L4YAML.Proofs.EmitterScannability.seqBodyProps_of_recseqbody_window thm
 L4YAML.Proofs.ParserNodeProofs.tacticUnfold_loop_at_ def
 L4YAML.Proofs.DocStartLive.lastReal_append_cases thm
 L4YAML.Proofs.Acceptance.parseHexEscape_accepts thm
-L4YAML.Proofs.IndentReplay.scanBundle_of_prefix thm
 L4YAML.Proofs.Indexed.ScannerCorrectness.ValidTokenStreamPropIx def
 L4YAML.Proofs.DumpRoundTrip.dumpDocuments_two thm
 L4YAML.Proofs.Indexed.Grammable.parseStreamIx_output_grammable thm
