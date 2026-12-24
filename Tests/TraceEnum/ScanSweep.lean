@@ -9,8 +9,8 @@ public import L4YAML
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public import Tests.Guards.Proofs.OwedStatement
-public import Tests.TraceEnum.OwedTwin
 public import Tests.Guards.Proofs.OwedStepSplit
+public import Tests.TraceEnum.OwedTwin
 
 /-!
 # `lake exe scansweep` (item 828)
@@ -495,10 +495,8 @@ def owedKey (s : ScannerState) : String :=
     | some e => if e.isSeq then "seq" else "map" | none => "none"
   s!"{lastTok s}/{top}"
 
-/-! ## Item 868: the Bool twin of `OwedStatement.Owed`, on its own projections -/
+/-! ## Item 868: the Bool twin of `OwedStatement.Owed` is in `Tests/TraceEnum/OwedTwin.lean`; the rebuilds compared -/
 namespace P868B
-open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf)
-
 /-- the fields the two rebuilds of the pending node's start differ on -/
 def rewindDiff (i : String) (s : ScannerState) : List String :=
   match rewind i s, L4YAML.Tests.Guards.OwedStatement.rewind i s with

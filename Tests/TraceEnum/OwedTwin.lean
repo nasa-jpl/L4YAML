@@ -1,23 +1,29 @@
 /-
-Copyright (c) 2026 California Institute of Technology. All rights reserved.
+Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
 public import Tests.TraceEnum
+public import L4YAML
+public import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public import Tests.Guards.Proofs.OwedStatement
 
 /-!
 # The Bool twin of `OwedStatement.Owed` (item 868)
 
-`Cursor` with each relation of the trace grammar replaced by its mirror in `Tests.TraceEnum`, on `OwedStatement`'s own
-projections of the state.  A search, not proved against `Cursor`.  Read by `scansweep` and by the adversarial rows.
+Moved out of `Tests/TraceEnum/ScanSweep.lean` unchanged (item 913), so that a module with no `main` holds it and the
+adversarial rows can evaluate it.  A SEARCH over the grammar's mirror (`Tests.TraceEnum`): no soundness or completeness
+lemma relates `owedB` to `Owed`.
 -/
+
+set_option autoImplicit false
 
 @[expose] public section
 
 open Tests.TraceEnum L4YAML L4YAML.Scanner L4YAML.Surface
 
+/-! ## Item 868: the Bool twin of `OwedStatement.Owed`, on its own projections -/
 namespace P868B
 open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (levelsOf)
 
@@ -141,5 +147,6 @@ def startB (i : String) (s : ScannerState) : Bool :=
 /-- the twin of `OwedStatement.Owed` -/
 def owedB (i : String) (s : ScannerState) : Bool :=
   decide (L4YAML.Tests.Guards.OwedStatement.IndentReplay s) && decide (L4YAML.Proofs.FlowReplay.FlowReplay s) && cursorB i s && startB i s
+
 
 end P868B
