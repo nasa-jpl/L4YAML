@@ -68115,6 +68115,47 @@ G2: behind a property the start is the one the state in front already had.  G3: 
 
 **NEXT — item 902: the alias key's producer, PRICED by a flip first.**  Drop `c ≠ '*'` from `keyOnly_of_frames0`, `keyStay_of_frames0` and `keyStayAt_of_frames0` in a flip and read what breaks (which arms of the content route, which paid sides); report before building.  Then the producer, narrowing `KeyOwed` by `c = '*'`, stop at 800 library lines.  The five refusals are numbered when item 902 reports; `aheadRest` and `closeKeyRest` are priced as sides after them, on `P901`'s populations and one with `{ }` and `,`.
 
+### Item 902 (2026-12-23)
+
+**The alias key's producer BUILT in the fold (`keyContentOn_of_entry`'s alias arm); `KeyOwed` loses `c = '*'`.  `&a a: b⏎*a : c` reads clear: no `key` stop left in `P901`'s populations.  A producer, no side paid: `TraceSidesCensus` 25 / 19 / 6 unmoved, `SideKey`'s text unchanged.**  67 library lines added, 40 removed, one file, against the 800-line stop.
+
+**The mandate.**  Item 901's NEXT: "Drop `c ≠ '*'` from `keyOnly_of_frames0`, `keyStay_of_frames0` and `keyStayAt_of_frames0` in a flip and read what breaks (which arms of the content route, which paid sides); report before building.  Then the producer, narrowing `KeyOwed` by `c = '*'`, stop at 800 library lines."  The coordinator added: adversarial rows first in commit order (anchored prefixes, more than one anchor name, an alias key behind a property-free park and inside `[ ]`), the refused twins `&a a: b⏎!t *a : c` and `&x *a : c`, stop at any side-text change or if the alias's end position does not match `ScannerSurfCorr s'`.  No departure.  `KeyOwed` narrowing while `SideKey`'s declaration text stands is the announced change, as in item 838 (`KeyOwed` lost `ContentResidue` there).
+
+**Predictions.**  Written before the flip: P1, the flip breaks the three frames lemmas' callers and no paid side's proof.  Written after the flip and before the library edit: P2, 120 to 250 library lines; P3, the producer needs one new scanner lemma, "an alias dispatched has no property as the last token"; P4, every `key | STOP` of `P901` goes.  No prediction was written for the `P901.hist` rows.
+
+**The flips** (`lake exe scripts-flip`, revision e48542dc, source hash restored both times).
+- `scripts/flips/item902_alias_key.json`: `c ≠ '*'` out of the frames lemmas' plain premise and `h_star` out of the two entry lemmas.  errors=20, decls=8.  Two need a proof: `keyContentOn_of_entry` (no arm for the alias) and `keyEntry_of_frames0` (its `pendingProps` arm spent `h_star`).  Six are call sites: `keyStayAt_of_frames0` 2, `keyContent_of_frames0` 2, `keyOnly_of_frames0` 2, `flowKeyOpen_of_frames0` 2, `flowKeyStay_of_frames0` 4, `keyAt_of_content` 6.  No side's statement, no paid side's proof.
+- `scripts/flips/item902_key_owed_alias.json`: `c = '*' ∨` out of `KeyOwed`.  errors=10, decls=3: `SavedBody.not_keyOwed`, `not_keyOwed`, `keyAt_of_content`.
+
+**The scanner wording that was false.**  P3's lemma, read with "last token" as `PropLast`, is refuted at accepted inputs: `&a a: b⏎c:⏎  &x⏎  *a : d`, `&a a: b⏎c: &x⏎  *a : d`, `&a a: b⏎? &x⏎  *a : d` and their `!t` twins parse, and the alias is dispatched behind a property of an earlier line.  The scanner's guard reads the current line: the same-line twins `&a a: b⏎&x *a : c` and `&a a: b⏎!t *a : c` are refused, and that sense is the library's `lastTokenIsNodeProperty_false_of_dispatch` already.  No scanner lemma was added.  The rows keep both sides: over `P902.pop 4` (36,905 strings, 9,946 accepted) 336 alias steps are dispatched, `lastTokenIsNodeProperty` is up at 0 of them and `PropLast` at 2; 132 refused alias steps have the guard up.  A search, not a proof.
+
+**The rows** (`P902`, committed before the library edit, 80dd0bec).  Empty, a lone alias, an undefined name; the alias key at a level, with two anchor names, twice, nested; the three accepted property-then-alias shapes and their `!t` twins; the refused same-line twins; the §9.2 twins (`&a a: b⏎&x⏎*a : c`, `&a a: b⏎!t⏎*a : c`); behind a property-free park (`-`, `?`, an explicit `:`); in a flow key and inside `[ ]`; an alias that is no key.
+
+**The producer.**  `keyContentOn_of_entry` splits on `c = '*'` before the scalar arms.  The alias arm takes the step's surface end `sp_a` from `contentArm_of_dispatch`, the node from `accum_step_content_trace_out` (`TCNsAliasNode sp_prep sp_a ev_n`, the other five disjuncts closed by the character), the key as `.jsonKey (.alias 0 .blockKey …)`, the simple-key facts from `dispatchContent_alias_simpleKey`, and the comment exclusion from `dispatchContent_aliasNode_prod`'s back-peek.  The end position: `ScannerSurfCorr s' sp_a` and the alias node end at the same `sp_a`, by construction; the stop condition did not fire.  `keyEntry_of_frames0` and `keyEntryStay_of_frames0` lose `h_star`; the `pendingProps` arm passes the properties' route with a dummy content character, as the property park already did.  `keyAt_of_content` no longer returns at the alias.  No field, no index, no history.
+
+**Pins, one by one.**
+- `P278.clearB` and `P285.compactClearB` (the `P287` deciders): `c != '*'` dropped from each, following `not_keyOwed`'s premise; their soundness examples lose one conjunct.  Cause: the library premise narrowed.
+- `P279`'s example of `keyStay_of_frames0`: `h_plain` is `c ≠ '|' ∧ c ≠ '>'`.  Same cause.
+- `P901` instances, 23 rows: the eight `(·, 1)` become `(·, 0)`, the refused `&a a: b⏎*a : c : d` included (its stop was at the first `:`).  Cause: the deciders now clear the alias.  The guard is one-sided on its second component since; `P902`'s rows hold the refused side.
+- `P901.stops (P901.pop 5)`: `key | STOP` 5 → absent; `colonRest` 8 and `indicatorRest` 18 unmoved.  `P901.stops (P901.popF 5)`: `key | STOP` 5 → absent; `colonRest` 6 unmoved.
+- `P901.hist (P901.pop 5)`, class `*` only.  Accepted: `STOP` 5 → `` `:` next, not owed `` 5; ``owed, no `:` next`` 66 → 5 and ``owed, the key saved at the `:``` 3 → 0, with `not owed` 0 → 64.  Refused: ``owed, no `:` next`` 71 → 9, ``owed, the key saved at the `:``` 2 → 0, `not owed` 0 → 64.  Cause: an alias on its park's line was owed by the `c = '*'` disjunct alone; the rows left owed are owed by a line or residue disjunct.  Classes `a` and `&` unmoved.
+- No pin of `Tests/Guards/Proofs/*` moved; the dead census did not move (no declaration added or removed).
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | callers only, no paid side | 8 + 3 declarations, 2 needing a proof, no side | HELD |
+| P2 | 120 to 250 library lines | 67 added, 40 removed | REFUTED, under: the alias arm reuses the content step's trace lemma whole |
+| P3 | one new scanner lemma | none; the wording was false | REFUTED: the scanner's property guard is per line, `PropLast` is not |
+| P4 | no `key` stop left in `P901` | none in 2 × 23,405 strings | HELD (a search) |
+
+**What is not shown.**  `SideKey` is not proved: the alias is cleared where the other content characters are, and stays owed where they are (a line change, the residues).  The refusals item 901 listed are still not stated as lemmas.  The populations have two anchor names, `[ ]` and no `{ }` or `,`.
+
+**Gates.**  `lake build` 2924 jobs, exit 0, 134 warning lines, none at a line this item wrote; `adversarialinstantiation` 65877 / 65877; `suiterunner` 869 passed, 0 failed, 151 skipped; `eventscore` 347 / 358; `run-all-tests` exit 0; `check-theorem-keyword`, `check-import-closure`, `check-build-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard`, `check-scripts-lean`, `check-hygiene`, `dead-census -- --check` green.  `declaredGaps` loses its 902 row; 903 stays reserved.  Axiom census (`#print axioms`): `keyEntry_of_frames0`, `keyEntryStay_of_frames0`, `not_keyOwed`, `SavedBody.not_keyOwed` the standard three; `keyContentOn_of_entry`, `keyAt_of_content`, `keyOnly_of_frames0`, `keyStayAt_of_frames0`, `flowKeyStay_of_frames0` the standard three and `native_decide` call sites of the scalar and structure production lemmas.  Run on base d7ec9f58.
+
+**NEXT — item 903 and after: the refusals `SideKey` needs off the alias, one item each, numbered by the coordinator** (905 and 906 are taken on the scanner lane).  For each owed class of `P901.hist`, that no inherited key's `:` step follows, for every input: a node over a break, then `:`; right of the level under `KeyResidue`; at or left of the level with no mapping level there; the landing behind a tab; the flag behind `|` and `>`.  Rows first on `P901` and `P902`'s populations and one with `{ }` and `,`; then `aheadRest` and `closeKeyRest` priced as sides.
+
 ### Item 904 (2026-12-23)
 
 **The open `scans.k` leaves read site by site against the lemmas on the tree: PRICED.  One is payable now the way `scans.15` is, and it is `scans.15`; four more (9, 10, 13, 37) and one site of 38 leave the `Owed.here` queue for ONE reading lemma to write, the prolog's; 33 stay behind the cursor.**  No proof, no library edit: a census of the raise sites off the environment (`ScanSiteCensus`, in `Tests/Guards/Proofs/ScanSitesUnraised.lean`), a `P904` block, this log.
