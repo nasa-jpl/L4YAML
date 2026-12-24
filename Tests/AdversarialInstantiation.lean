@@ -56757,6 +56757,55 @@ def cat : Nat → List String
 def flowSweep : List String := ((List.range 4).flatMap cat).flatMap fun w =>
   [w, "[" ++ w, "{" ++ w, "&a b: [" ++ w, "&a b: {" ++ w, "[&a b, " ++ w, "{&a b: c, " ++ w, "- &a b\n- " ++ w, "&a b: c\n" ++ w]
 def sweep : List String := flow ++ prop ++ flowSweep ++ P909.sweep
+/-- behind a finished node on the alias's line, a `:` behind the alias: a key by its text, no key by the scanner -/
+def sameLine : List String := ["&x a: 'b' *x : c", "&x a: \"b\" *x : c", "- &x a\n- 'b' *x : c", "&x a: b\n'c' *x : d", "&x a: [b] *x : c",
+  "&x a: *x *x : c", "&x a: 'b'\t*x : c", "&x a: 'b' *x : c\r\n", "\uFEFF&x a: 'b' *x : c", "&x a: 'b' *x", "&x a: 'b' *x # c"]
+/-- (a) `ColonAtIndent` at every state of the scans: (states, failures) -/
+def colon (rows : List String) : Nat × Nat := Id.run do
+  let mut n := 0; let mut x := 0
+  for i in rows do
+    let (st, last) := P855.steps i
+    for s in st.map (·.1) ++ [last] do
+      n := n + 1; x := x + (!decide (L4YAML.Proofs.StepFacts.ColonAtIndent s)).toNat
+  return (n, x)
+/-- (b), (c) at the alias steps outside flow with no property in front: (steps; those preprocessed to a state where no
+simple key is allowed; of them, a key by the text; of them, the cursor's twin in front; failures of `cursor_alias`'s
+`hf'`, `hp'`, `hpk'`, `ha`, `hE`; of its `hK`; of its `hK` with the cursor's twin in front) -/
+def stepFacts (rows : List String) : Nat × Nat × Nat × Nat × List Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut a := 0; let mut k := 0; let mut c := 0; let mut pr := List.replicate 5 0; let mut hk := 0; let mut hc := 0
+  for i in rows do
+    for (s, s') in (P855.steps i).1 do
+      if s.flowLevel == 0 && (propsOf s).isEmpty then
+        if let .ok (some (p, '*')) := scanNextToken_preprocess s then
+          let q := L4YAML.Proofs.Serialization.TraceOf.skipSep (surf i s)
+          let cur := P868B.cursorB i s
+          n := n + 1
+          if !p.simpleKeyAllowed then
+            a := a + 1; k := k + (P909.keyText q).toNat; c := c + (P909.keyText q && cur).toNat
+          let ps := P909.premises i s s'
+          pr := (pr.zip ((ps.drop 2).take 5)).map fun (m, v) => if v then m else m + 1
+          if ps[9]? == some false then
+            hk := hk + 1; hc := hc + cur.toNat
+  return (n, a, k, c, pr, hk, hc)
+/-- (b) the state-only form: outside flow a simple key is allowed, or a property is the last token, or the cursor is
+off a line start behind a finished node's token -/
+def armedB (s : ScannerState) : Bool :=
+  s.flowLevel != 0 || s.simpleKeyAllowed ||
+    s.tokens.back?.any fun v => v.val.isNodeProperty || (decide (0 < s.col) && finished v.val)
+/-- (states; failures of `armedB`; states outside flow with no property in front and no simple key allowed that are
+not parked behind a finished node) -/
+def armed (rows : List String) : Nat × Nat × Nat := Id.run do
+  let mut n := 0; let mut x := 0; let mut y := 0
+  for i in rows do
+    let (st, last) := P855.steps i
+    for s in st.map (·.1) ++ [last] do
+      n := n + 1; x := x + (!armedB s).toNat
+      y := y + (s.flowLevel == 0 && (propsOf s).isEmpty && !s.simpleKeyAllowed && parkOf s != .finished).toNat
+  return (n, x, y)
+/-- (b) is false of a bare step: a state at a `*` with no simple key allowed is preprocessed to one -/
+def bare : ScannerState := { ScannerState.mk' "*x" with simpleKeyAllowed := false }
+#guard !armedB bare && (match scanNextToken_preprocess bare with
+  | .ok (some (p, '*')) => !p.simpleKeyAllowed && p.flowLevel == 0 | _ => false)
 /-- `hist sweep`, in dispatch order: (block, lost, flow, lost, property, lost, flow and property, lost, `Owed` off in front) -/
 def expected : List (List Nat) := [[576, 0, 0, 0, 2, 0, 0, 0, 0], [5, 0, 0, 0, 0, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0, 0, 0, 0],
   [252, 0, 19, 0, 2, 0, 0, 0, 0], [0, 0, 226, 0, 0, 0, 26, 0, 0], [215, 0, 10, 0, 2, 0, 0, 0, 0], [0, 0, 180, 0, 0, 0, 26, 0, 0],
@@ -56902,6 +56951,9 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P910 F the alias inside `[ ]` and `{ }`, 167 inputs (99 with a trace, 97 accepted), 115 alias steps: `Leaf .here .alias`'s hypotheses hold at 95, all in flow with no property in front; its conclusion at each" (P910.tally P910.flow == (167, 99, 97) && P910.aliasSteps P910.flow == (115, 115) && P910.aliasRow P910.flow == [0, 0, 95, 0, 0, 0, 0, 0, 0])
   check state "P910 P a property in front of the alias, 113 inputs (9 with a trace): on the alias's line the scanner refuses before the step; on the line before, the alias a key (`&a⏎  *x : b`), 4 steps: hypotheses and conclusion hold" (P910.tally P910.prop == (113, 9, 9) && P910.aliasSteps P910.prop == (4, 4) && P910.aliasRow P910.prop == [0, 0, 0, 0, 4, 0, 0, 0, 0])
   check state "P910 H 15,939 inputs (3,553 with a trace), the 18 `here` arms: hypotheses at 218 + 135 + 4 alias steps (block, flow, property), no conclusion fails at any arm, `Owed` in front of every step" (P910.tally P910.sweep == (15939, 3553, 3056) && P910.aliasSteps P910.sweep == (983, 983) && P910.hist P910.sweep == P910.expected)
+  check state "P910 a `ColonAtIndent` at each of the 85,733 states of the sweep's scans" (P910.colon (P910.sweep ++ P910.sameLine) == (85733, 0))
+  check state "P910 b behind a finished node on the alias's line (11 inputs) the scanner refuses before the alias step; at the sweep's 360 alias steps outside flow with no property in front a simple key is allowed at the preprocessed state, and `cursor_alias`'s `hf'`, `hp'`, `hpk'`, `ha`, `hE`, `hK` hold" (P910.tally P910.sameLine == (11, 0, 0) && P910.stepFacts P910.sameLine == (0, 0, 0, 0, [0, 0, 0, 0, 0], 0, 0) && P910.stepFacts P910.sweep == (360, 0, 0, 0, [0, 0, 0, 0, 0], 0, 0))
+  check state "P910 b the state-only form at each of the 85,733 states: outside flow a simple key is allowed, or a property is the last token, or the cursor is off a line start behind a finished node's token; with no property in front and no key allowed the park is a finished node" (P910.armed (P910.sweep ++ P910.sameLine) == (85733, 0, 0))
   check state "P905 S1 inputs that reach each site of `directiveWithoutDocument`, 14 at a `...`, 26 at content, 18 at the end: refused with 13, no trace" P905.s1
   check state "P905 S2 every concatenation of ≤ 4 of 13 words: 9069 refused with 13, at the three sites, none with a trace" (P905.s2 == (332, 4520, 4217, 0))
   check state "P905 S3 the rows of R5: 1651 refused with 13, none with a trace" (P905.s3 == (133, 575, 943, 0))
