@@ -288,6 +288,28 @@ lemma content_offset {s p s' : ScannerState} {c : Char} (hpre : scanNextToken_pr
   · simp only [ha, ite_true] at hd hdoc; exact key _ (by rfl) (by rfl) (by exact hpk) (by exact hdoc) hd
   · simp only [ha] at hd hdoc; exact key _ rfl rfl hpk hdoc hd
 
+/-- **A token pushed at the cursor**, the cursor moving past it: every key the state keeps, saved or stacked,
+out of the saved key and the stack in front, has its slot filled. -/
+lemma Ready.arm {p s' : ScannerState} {u : Positioned YamlToken} (h : Ready p)
+    (hb : p.simpleKey.possible = true → p.simpleKey.tokenIndex + 2 ≤ p.tokens.size)
+    (ht : s'.tokens = p.tokens.push u) (hu : u.pos = p.currentPos) (hv : u.val ≠ .key)
+    (hc : Past p.currentPos s'.currentPos)
+    (hk : s'.simpleKey.possible = true → ∃ k, (k = p.simpleKey ∨ k ∈ p.simpleKeyStack.toList) ∧
+      k.possible = true ∧ s'.simpleKey.tokenIndex = k.tokenIndex ∧ s'.simpleKey.pos = k.pos)
+    (hst : ∀ k ∈ s'.simpleKeyStack.toList, k = p.simpleKey ∨ k ∈ p.simpleKeyStack.toList) : Kept s' := by
+  have hup : Upto p.currentPos s'.currentPos := hc.imp_right fun h => ⟨h.1, Nat.le_of_lt h.2⟩
+  have hf : ∀ k, k = p.simpleKey ∨ k ∈ p.simpleKeyStack.toList → k.possible = true → Filled s' k := by
+    rintro k (rfl | hk) hpos
+    · rcases Nat.lt_or_eq_of_le (hb hpos) with hlt | heq
+      · exact Filled.push ⟨(h.1 hpos).1, hlt⟩ ht hu hup
+      · exact (h.1 hpos).1.first heq ht hu hv hc
+    · exact (h.2 k hk hpos).push ht hu hup
+  refine ⟨fun hpos => .inl ?_, fun k hk hpos => hf k (hst k hk) hpos⟩
+  obtain ⟨k, hk, hkp, hi, hq⟩ := hk hpos
+  have := hf k hk hkp
+  unfold Filled SlotOf at this ⊢
+  rw [hi, hq]; exact this
+
 /-- **The content arm**: the token is pushed at the cursor, which moves past it; a fresh key's slot is filled. -/
 lemma Ready.content {input : String} {p s' : ScannerState} {c : Char} (h : Ready p)
     (hb : p.simpleKey.possible = true → p.simpleKey.tokenIndex + 2 ≤ p.tokens.size)
@@ -298,20 +320,10 @@ lemma Ready.content {input : String} {p s' : ScannerState} {c : Char} (h : Ready
   have hkey := (L4YAML.Proofs.DocStartLiveInv.dispatchContent_live _ c s' hd).2
   have htok' : s'.tokens = p.tokens.push { pos := p.currentPos, val := t } := by rw [htok]; split <;> rfl
   have hst' : s'.simpleKeyStack = p.simpleKeyStack := by rw [hst]; split <;> rfl
-  have hpast := hp.past hs hlt
-  have hup : Upto p.currentPos s'.currentPos := hpast.imp_right fun h => ⟨h.1, Nat.le_of_lt h.2⟩
-  refine ⟨fun hk => .inl ?_, fun k hk hpos => (h.2 k (hst' ▸ hk) hpos).push htok' rfl hup⟩
+  refine h.arm hb htok' rfl (by rintro rfl; simp [YamlToken.isNodeBody, YamlToken.isNodeProperty] at ht)
+    (hp.past hs hlt) (fun hk => ?_) (fun k hk => .inr (hst' ▸ hk))
   obtain ⟨hk0, hidx, hpos⟩ := hkey hk
-  have hk0' : p.simpleKey.possible = true := by revert hk0; split <;> exact id
-  have hf : Filled s' p.simpleKey := by
-    rcases Nat.lt_or_eq_of_le (hb hk0') with hlt' | heq
-    · exact Filled.push ⟨(h.1 hk0').1, hlt'⟩ htok' rfl hup
-    · exact (h.1 hk0').1.first heq htok' rfl (by rintro rfl; simp [YamlToken.isNodeBody, YamlToken.isNodeProperty] at ht)
-        hpast
-  have hidx' : s'.simpleKey.tokenIndex = p.simpleKey.tokenIndex := by rw [hidx]; split <;> rfl
-  have hpos' : s'.simpleKey.pos = p.simpleKey.pos := by rw [hpos]; split <;> rfl
-  unfold Filled SlotOf at hf ⊢
-  rw [hidx', hpos']; exact hf
+  exact ⟨_, .inl rfl, by revert hk0; split <;> exact id, by rw [hidx]; split <;> rfl, by rw [hpos]; split <;> rfl⟩
 
 open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.ScannerCorrectness.ScanHelpers
   L4YAML.Proofs.EntryBoundaryLayout in
@@ -388,16 +400,54 @@ lemma Ready.directive {input : String} {p s' : ScannerState} (h : Ready p)
   have hst := L4YAML.Proofs.ScannerCorrectness.scanDirective_preserves_simpleKeyStack p s' hd
   have hpast := hp.past hs hlt
   have hup : Upto p.currentPos s'.currentPos := hpast.imp_right fun h => ⟨h.1, Nat.le_of_lt h.2⟩
-  rw [Kept, hkey, hst]
   rcases directive_slot hd with ⟨htok, hska⟩ | ⟨d, htok, hdk⟩
-  · refine ⟨fun hk => ?_, fun k hk hpos => (h.2 k hk hpos).move htok hup⟩
+  · rw [Kept, hkey, hst]
+    refine ⟨fun hk => ?_, fun k hk hpos => (h.2 k hk hpos).move htok hup⟩
     rcases (h.1 hk).2 with hlt' | ha
     · exact .inl (Filled.move ⟨(h.1 hk).1, hlt'⟩ htok hup)
     · exact .inr ⟨hska.trans ha, hfl⟩
-  · refine ⟨fun hk => .inl ?_, fun k hk hpos => (h.2 k hk hpos).push htok rfl hup⟩
-    rcases Nat.lt_or_eq_of_le (hb hk) with hlt' | heq
-    · exact Filled.push ⟨(h.1 hk).1, hlt'⟩ htok rfl hup
-    · exact (h.1 hk).1.first heq htok rfl hdk hpast
+  · exact h.arm hb htok rfl hdk hpast (fun hk => ⟨_, .inl rfl, hkey ▸ hk, by rw [hkey], by rw [hkey]⟩)
+      (fun k hk => .inr (hst ▸ hk))
+
+open L4YAML.Proofs.StreamAccum L4YAML.Proofs.ScannerCorrectness in
+/-- **The flow arm**: `[` and `{` stack the saved key behind their token, `]` and `}` restore one, `,` drops it. -/
+lemma Ready.flow {q s' : ScannerState} {c : Char} (h : Ready q)
+    (hb : q.simpleKey.possible = true → q.simpleKey.tokenIndex + 2 ≤ q.tokens.size)
+    (hc : Past q.currentPos s'.currentPos) (hf : scanNextToken_dispatchFlowIndicators q c = .ok (some s')) :
+    Kept s' := by
+  have hback : ∀ k : SimpleKeyState, (q.simpleKeyStack.back?.getD {}) = k → k.possible = true →
+      k ∈ q.simpleKeyStack.toList := fun k hk hp => by
+    cases hbk : q.simpleKeyStack.back? with
+    | none => rw [hbk] at hk; subst hk; cases hp
+    | some v => rw [hbk] at hk; subst hk; exact Array.mem_toList_iff.2 (Array.mem_of_back? hbk)
+  rcases L4YAML.Proofs.StepFacts.flow_elim hf with ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, hx⟩
+  · exact h.arm hb (scanFlowSequenceStart_tokens q) rfl (by simp) hc (fun hk => by
+      rw [show (scanFlowSequenceStart q).simpleKey = { possible := false } from advance_preserves_simpleKey _] at hk
+      cases hk) (fun k hk => by
+      rw [show (scanFlowSequenceStart q).simpleKeyStack = q.simpleKeyStack.push q.simpleKey from
+        congrArg (·.push q.simpleKey) (advance_preserves_simpleKeyStack _)] at hk
+      simpa [or_comm] using hk)
+  · exact h.arm hb (u := ⟨q.currentPos, .flowSequenceEnd, q.currentPos⟩)
+      (by simp [scanFlowSequenceEnd, advance_preserves_tokens, ScannerState.emit]) rfl (by simp) hc
+      (fun hk => ⟨_, .inr (hback _ rfl hk), hk, rfl, rfl⟩) (fun k hk => by
+      rw [show (scanFlowSequenceEnd q).simpleKeyStack = q.simpleKeyStack.pop from
+        congrArg (·.pop) (advance_preserves_simpleKeyStack _)] at hk
+      rw [Array.toList_pop] at hk; exact .inr (List.dropLast_subset _ hk))
+  · exact h.arm hb (scanFlowMappingStart_tokens q) rfl (by simp) hc (fun hk => by
+      rw [show (scanFlowMappingStart q).simpleKey = { possible := false } from advance_preserves_simpleKey _] at hk
+      cases hk) (fun k hk => by
+      rw [show (scanFlowMappingStart q).simpleKeyStack = q.simpleKeyStack.push q.simpleKey from
+        congrArg (·.push q.simpleKey) (advance_preserves_simpleKeyStack _)] at hk
+      simpa [or_comm] using hk)
+  · exact h.arm hb (u := ⟨q.currentPos, .flowMappingEnd, q.currentPos⟩)
+      (by simp [scanFlowMappingEnd, advance_preserves_tokens, ScannerState.emit]) rfl (by simp) hc
+      (fun hk => ⟨_, .inr (hback _ rfl hk), hk, rfl, rfl⟩) (fun k hk => by
+      rw [show (scanFlowMappingEnd q).simpleKeyStack = q.simpleKeyStack.pop from
+        congrArg (·.pop) (advance_preserves_simpleKeyStack _)] at hk
+      rw [Array.toList_pop] at hk; exact .inr (List.dropLast_subset _ hk))
+  · exact h.arm hb (scanFlowEntry_tokens hx) rfl (by simp) hc
+      (fun hk => by rw [scanFlowEntry_clears_simpleKey q s' hx] at hk; cases hk)
+      (fun k hk => .inr (scanFlowEntry_preserves_simpleKeyStack q s' hx ▸ hk))
 
 end L4YAML.Proofs.KeySlot
 
