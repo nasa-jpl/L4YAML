@@ -67209,10 +67209,98 @@ These are estimates from reading, not measurements: about 1,300 lines for the th
 
 ### Item 889 (2026-12-23)
 
-**The open `scans.k` leaves TRIAGED and PRICED.**  No library edit; test tree and this log only.
+**The open `scans.k` leaves TRIAGED and PRICED; `scans.9` and `scans.38` REFUTED in Lean at a comment where `%TAG`'s prefix stands.**  No library edit; test tree and this log only.
 
 **The mandate.**  Item 887's NEXT asks for `scans.34` alone, after the repair of `Owed`; the owner's word, relayed, is the question before it: of all the open `scans` leaves, which can be paid now from the scanner's state or lemmas on the tree, which wait for `Owed` (item 888's restatement), which need something else, cheapest first.
 
 **Pins read first.**  `IffGapCensus`: `scans=8/47`; paid are 8, 11, 27, 28, 29, 31, 39, 43, all by `scansAt_of_unraised` (`ScanRaised.Raised`: the constructor has no raise in `scan`).  Open: 39 leaves, constructors 0 to 7, 9, 10, 12 to 26, 30, 32 to 38, 40, 41, 42, 44, 45, 46.  `scansweep`'s `named` holds an input refused with each of them, and its `--sweep` mode already counts, per constructor, the refused inputs and the mirror's members among them.
 
 **Predictions** (written before any sweep or marked build of this item).  P1: no member refused under any open constructor on the sweeps (per-constructor zero); at least 30 of the 39 are reached by a sweep, all 39 by `named` or its neighbours.  P2: the legacy scanner has between 90 and 110 raise sites of the 39 constructors in its source, and the sweeps reach at most 80% of them.  P3: class (a), payable now from the scanner's state or lemmas on the tree, holds at most 3 leaves (`invalidControlChar` (23) the likeliest: a member holds no such character anywhere); class (b), an arm of `OwedStop` after item 888, at least 30; class (c) holds `undefinedAlias` (41: the refusal is about the trace's well-formedness, which `OwedStop` excepts) and the directive leaves (9, 10, 12, 13, 37, 38: item 885 refuted `Owed`'s cursor behind a directive).  P4: the escape leaves (3, 4, 5, 6) are not class (a): `\\q` is content in a plain scalar, so the refusal needs the fact that the cursor is inside a double-quoted scalar.  P5: the cheapest five leaves cost under 150 lines each; the whole of class (b) is not estimable per leaf more finely than a factor of two before `Owed`'s restatement lands.
+
+**The instrument, in the tree.**  `scansweep --fingerprint [N ALPHABET]` (`Tests/TraceEnum/ScanSweep.lean`, 49 lines with its docstring, under the ~200 asked): per constructor the inputs `scan` refuses, the mirror's members among them (each printed), the inputs `scanIx` refuses with it and those both refuse with it; one hash over every (input, verdicts) row; exit 1 on a member.  With no set it sweeps `named` and every one-character insertion, deletion and replacement in it.  The marked build that reads the raise sites is NOT in the tree: it edits seven library files in place (every raise of a constructor replaced by `fuelExhausted` with a site number, `ScalarFast`'s equivalence proofs cut), so it stays a scratch build and its numbers are read once; the library was restored (`git status` clean) before the full build.
+
+**The sweeps.**  Seven sets, 60,012,227 inputs, both pipelines.  A search: the mirror has no soundness or completeness lemma.
+
+| set | `scansweep --fingerprint` arguments | inputs | fingerprint | members refused |
+|---|---|---|---|---|
+| N | (none: `named` and its one-character edits) | 15,694 | 5435575914150955185 | 1 |
+| S1 | `7` and the 11 characters `[]{},:? ⏎a"` | 21,435,888 | 8757993067692600214 | 0 |
+| S2 | `6` and the 13 characters `-?:# ⏎a&*!\|>⇥` | 5,229,043 | 4100757021547875118 | 0 |
+| S3 | `6` and the 12 characters `"'\ ⏎a-.xu0q` | 3,257,437 | 15143678322267881869 | 0 |
+| S4 | `7` and the 9 characters `-.%a ⏎!:[` | 5,380,840 | 16334858349387636035 | 0 |
+| S5 | `6` and the 12 characters `&*!<>a: ⏎[,%` | 3,257,437 | 4775881214450365816 | 0 |
+| S6 | `7` and the 11 characters `\|>-+12 ⏎a⇥#` | 21,435,888 | 6328836967443328063 | 0 |
+
+(⏎ is `\n` and ⇥ is `\t` on the command line.)  All 39 open constructors are refused somewhere on the sets; the per-leaf counts are in the table below.
+
+**The stop: a member refused, twice.**  N printed `MEMBER 38 malformedUriEscape "%TAG ! #%zz\n---"`.  A set aimed at the directive line (15,998 distinct inputs: six `%TAG` / `%YAML` heads, then every string of length ≤ 4 over `#%z4 !a`, then `⏎---`; generated outside the tree and read with `scansweep --at`) holds 265 mirror members refused with 38 and 150 refused with `directiveTrailingContent` (9), and no other.  The cause, read off `SLDirective.tag` (`L4YAML/Surface/Basic.lean`): the prefix run is `GStar (GChar isUriCharProp)` with no maximality premise, and the white run before it is a `GStar` too, so the grammar reads handle, no white, the EMPTY prefix, then `s-l-comments` taking the white and the `#…`.  The scanner (`scanTagDirective`) skips the white and collects `#…` as the prefix, then checks its escapes (38) and what follows it (9).  YAML 1.2.2 `[93] ns-tag-prefix` is non-empty and may start with `#`, so these lines are not YAML: the grammar is the wide side.  Both sides accept the empty prefix (`%TAG !⏎---`, `P273.g2`).
+
+Both are proved in Lean, not left to the mirror: `Tests/Guards/Proofs/TagPrefixCommentRefused.lean` (new, 118 lines, reached by `Tests.Guards` through `IffGapCensus`) derives `%TAG ! #%⏎---` and `%TAG ! # a⏎---` (`member_38`, `member_9`: a derivation, and the one trace `[beginDocument, declareTag "!"]` well formed by `traceOf_det`), and `refusedMember_38`, `refusedMember_9` join them to the refusals.  `IffGapCensus` registers `not_scansAt_9 : ¬ ScansAt 9` and `not_scansAt_38 : ¬ ScansAt 38` in `leafRefuters`: the pin's `refuted` goes 0 → 2.  The stop was reported and the owner's word, relayed, was to finish the triage with the two recorded and to repair the rule as item 890 (the grammar's prefix run made maximal; no scanner edit; the empty prefix recorded as a limitation both sides share).
+
+**The raise sites, by build.**  The marked scratch build reads 92 raises in the legacy scanner's seven files (`ScalarFast`'s 14 twins apart, equal to `Scalar`'s by `@[csimp]`): 89 of the 39 open constructors, 2 of `fuelExhausted` (8), 1 of `sameLineExplicitValue` (43), the two paid ones reached by nothing.  Every refusal on the sets (S1 to S6 and N) carries a marker; 81 of the 89 are reached.  The eight not reached: `unterminatedScalar` at the two fuel arms of the quoted loops (`Scalar.lean` 291, 407), `unterminatedEscape` at `processEscape`'s end of input (129; the loop refuses first), `directiveTrailingContent` at `scanTagDirective`'s glued `#` (242; the prefix loop takes a `#`), `tabInIndentation` at `scanValueIndentTabCheck`'s last arm (`SimpleKey.lean` 458), `trailingContent` at the explicit value's sequence indent (366), and `scanLoopFull`'s two end-of-input raises (`Scanner.lean` 1359, 1361: `scan` runs `scanLoop`).  Not reached on these sets is not unreachable.
+
+**The classes.**  (a) payable now from the scanner's state or lemmas on the tree; (b) an arm of `OwedStop` once `Owed` is restated (item 888), by the field of `Owed` the refusal reads; (c) something else.  The reading behind every row: a refusal is paid by showing the refused input has no derivation (or, for 41, an ill-formed trace), and the only facts on the tree about a scanner state on a member are `IndentReplay` and `FlowReplay`, which speak of the state and its tokens, not of the input's derivation.  No open constructor is refused on a fact about the characters alone: a tab, a `%`, a control character, a `]` are each content inside some scalar or comment, so each refusal needs to know which production the cursor stands in, and that is `Owed.here`.
+
+| leaf | constructor | sites / reached | refused by `scan` | class | needs | estimate, lines | stop line |
+|---|---|---|---|---|---|---|---|
+| 1 | `unexpectedChar` | 1 / 1 | 782,611 | (b) | `here` | 150 | 225 |
+| 4 | `unknownEscape` | 1 / 1 | 27,807 | (b) | `here` | 150 | 225 |
+| 5 | `invalidHexEscape` | 1 / 1 | 14,253 | (b) | `here` | 150 | 225 |
+| 6 | `unicodeOutOfRange` | 1 / 1 | 135 | (b) | `here` | 150 | 225 |
+| 7 | `expectedNewline` | 1 / 1 | 5,418,344 | (b) | `here` | 150 | 225 |
+| 15 | `trailingContentAfterDocEnd` | 1 / 1 | 1,061 | (b) | `here` | 150 | 225 |
+| 37 | `invalidTagHandle` | 1 / 1 | 231 | (b) | `here` | 150 | 225 |
+| 40 | `blockScalarIndentMismatch` | 1 / 1 | 6,000 | (b) | `here` | 150 | 225 |
+| 44 | `emptyAnchorName` | 1 / 1 | 252,291 | (b) | `here` | 150 | 225 |
+| 45 | `emptyVerbatimTagURI` | 1 / 1 | 2,622 | (b) | `here` | 150 | 225 |
+| 46 | `unterminatedVerbatimTag` | 1 / 1 | 26,123 | (b) | `here` | 150 | 225 |
+| 3 | `unterminatedEscape` | 2 / 1 | 16,450 | (b) | `here` | 300 | 450 |
+| 18 | `blockScalarInFlow` | 1 / 1 | 42,903 | (b) | `flow` and `here` | 300 | 450 |
+| 21 | `documentMarkerInFlow` | 1 / 1 | 363 | (b) | `flow` and `here` | 300 | 450 |
+| 23 | `invalidControlChar` | 2 / 2 | 105 | (b) | `here` | 300 | 450 |
+| 26 | `nestedMappingOnLine` | 1 / 1 | 52,290 | (b) | `indents` and `here` | 300 | 450 |
+| 32 | `contentOnDocumentStartLine` | 1 / 1 | 237 | (b) | `indents` and `here` | 300 | 450 |
+| 42 | `misindentedExplicitValue` | 1 / 1 | 199 | (b) | `indents` and `here` | 300 | 450 |
+| 14 | `documentMarkerInScalar` | 3 / 3 | 251 | (b) | `here` | 450 | 675 |
+| 2 | `unterminatedScalar` | 4 / 2 | 2,421,267 | (b) | `here` | 600 | 900 |
+| 17 | `mismatchedFlowClose` | 2 / 2 | 1,103,889 | (b) | `flow` and `here` | 600 | 900 |
+| 25 | `sameLineBlockCollection` | 2 / 2 | 40,869 | (b) | `indents` and `here` | 600 | 900 |
+| 33 | `unterminatedFlowCollection` | 2 / 1 | 1,096,211 | (b) | `flow` and `here` | 600 | 900 |
+| 16 | `flowEndOutsideFlow` | 3 / 3 | 7,992,262 | (b) | `flow` and `here` | 900 | 1350 |
+| 22 | `underIndentedFlowContent` | 3 / 3 | 39,056 | (b) | `indents` and `here` | 900 | 1350 |
+| 24 | `unseparatedValue` | 2 / 2 | 343,820 | (b) | `start` | 900 | 1350 |
+| 35 | `invalidImplicitKey` | 2 / 2 | 291,040 | (b) | `start` | 900 | 1350 |
+| 20 | `underIndentedScalar` | 4 / 4 | 40,367 | (b) | `indents` and `here` | 1200 | 1800 |
+| 34 | `invalidFlowEntry` | 3 / 3 | 1,546,521 | (b) | `start` | 1300 | 1950 |
+| 19 | `invalidNodeProperties` | 3 / 3 | 922,596 | (b) | `start` | 1350 | 2025 |
+| 30 | `trailingContent` | 6 / 5 | 1,620,334 | (b) | `indents` and `here` | 1800 | 2700 |
+| 36 | `invalidBareDocument` | 5 / 5 | 1,031,476 | (b) | `start` | 2250 | 3375 |
+| 0 | `tabInIndentation` | 11 / 10 | 2,324,371 | (b) | `indents` and `here` | 3300 | 4950 |
+| 10 | `duplicateYamlDirective` | 1 / 1 | 385 | (c) | a replay of `seenYamlDirective` | 400 | 600 |
+| 12 | `directiveAfterContent` | 1 / 1 | 102,741 | (c) | a replay of `allowDirectives` | 400 | 600 |
+| 41 | `undefinedAlias` | 1 / 1 | 894,011 | (c) | a replay of `definedAnchors` against the trace's `defineAnchor` events | 600 | 900 |
+| 13 | `directiveWithoutDocument` | 4 / 3 | 982,325 | (c) | a replay of `directivesPresent` | 1150 | 1725 |
+| 9 | `directiveTrailingContent` | 5 / 4 | 883 | REFUTED | the grammar's `%TAG` prefix repaired first (item 890), then `here` | 750 after the repair | 1125 |
+| 38 | `malformedUriEscape` | 2 / 2 | 275,231 | REFUTED | the grammar's `%TAG` prefix repaired first (item 890), then `here` | 300 after the repair | 450 |
+
+`sites / reached` counts the marked raises and those the sets reach; `refused by scan` is over the seven sets.  The estimates are from reading at a rate per site (150 lines where `here` alone decides, 300 where a stack's replay is read with it, 450 where the pending node's start is; `scans.34` keeps item 887's 1,300), not measured; the stop line of a paying item is half again its estimate, or any statement other than the leaf's that has to change.  Class (b): 33 leaves, 21,400 lines; class (c): 4 leaves, 2,550 lines with their replays; the two refuted leaves cost a grammar repair first.
+
+**Class (a) is empty.**  No open leaf can be paid now as its own item.  What can be done now in parallel, each its own item and none of them a leaf: (1) the eight unreached raises proved unraised at their sites in the style of `ScanRaised` (they shrink six leaves' site counts; a proof that fails there is a reached site the sets missed); (2) the three directive-flag replays of class (c) and the anchor-table replay, stated and proved on `ScanPrefix` like `IndentReplay` and `FlowReplay`, none of which reads `Owed`; (3) item 890.
+
+**Class (c), what each needs.**  `duplicateYamlDirective` (10), `directiveAfterContent` (12) and `directiveWithoutDocument` (13) are raised on a flag of the state (`seenYamlDirective`, `allowDirectives`, `directivesPresent`) that `Owed` does not speak of: each needs the flag proved to be a function of the tokens since the last document boundary, then `here`.  `undefinedAlias` (41) is the one leaf whose refused inputs are in the surface language: the refusal is correct because the trace is ill formed (`useAlias` of a name no `defineAnchor` precedes), which `OwedStop` already excepts; it needs `definedAnchors` proved to be the names of the anchor tokens so far, and those to be the trace's `defineAnchor` events.
+
+**The pipelines.**  `scanIx` refuses none of the sets' inputs with 3, 4, 5, 6, 23 or 41 (where the indexed pipeline refuses those inputs was not traced here; item 884 read the undefined alias at its parser) and differs on `trailingContent` (30: 1,620,334 against 305,311, 142,470 in common).  No obligation: `IffGap` names the legacy pipeline only (item 887).
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | no member refused; at least 30 of 39 reached by a sweep, all 39 by `named` or its neighbours | two leaves refuted (9 and 38), found by the neighbours of `named`, not by the six alphabets; all 39 reached | REFUTED on the members: no alphabet held `T`, `A`, `G` together with `#`, so only the edits around a named row could see it |
+| P2 | 90 to 110 raise sites of the 39; the sweeps reach at most 80% | 89 sites; 81 reached, 91% | REFUTED twice, by one site and by eleven points: the one-character edits reach more than predicted |
+| P3 | (a) at most 3; (b) at least 30; (c) holds 41 and the directive leaves | (a) 0; (b) 33; (c) 41, 10, 12, 13; 37 is (b), 9 and 38 are refuted | HELD on the counts; the directive leaves split three ways, and the reason given for them was wrong (it is the flags, not the cursor) |
+| P4 | the escape leaves are not (a) | (b), `here` | HELD |
+| P5 | the cheapest five under 150 lines each | 150 each by the rate, from reading | not scored: no estimate here is a measurement |
+
+**Gates.**  `lake build` exit 0, 2894 jobs, 111 warnings.  One pin moved: `IffGapCensus.expectedLeaves`, `refuted` 0 → 2, cause the two refuters above (the dashboard's `--diff` reads it AWAY from its goal 0, shrink-only: the move is the finding, taken on the owner's relayed word, and item 890 returns it to 0); `scripts-repin --check`: no other moved pin.  `check-theorem-keyword`, `check-import-closure` (302 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (863 entries, 16 gaps declared, 888 among them), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1136 tracked files, one more), `census-dashboard -- --check`, `check-hygiene`, `dead-census -- --check` (agrees, nothing moved: no library declaration added), `run-all-tests`: exit 0.  Adversarial instantiation 65829 / 65829; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms: `member_9`, `member_38` the standard three; `not_scansAt_9`, `not_scansAt_38` the three and one `native_decide` site each (the refusal read by evaluation); no `sorryAx`.
+
+**NEXT — item 890.**  The grammar's `%TAG` prefix run made maximal in `SLDirective.tag` (the `#…` behind the handle is the prefix, as the scanner reads it), so the rows of `TagPrefixCommentRefused` stop being members: its two `member` lemmas and `IffGapCensus`'s two refuters are deleted there with the cause, `refuted` back to 0.  No scanner edit; the empty prefix stays accepted by both sides and opens a list of limitations.  PRICED first: the lemmas that read the rule and break by a flip, the mirror's before and after.  After it, the leaves of class (b) wait for item 888; the unreached raises and the four replays above can start at once, each under its own number.
