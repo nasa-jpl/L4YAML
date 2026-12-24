@@ -347,7 +347,11 @@ lemma runLineCrossDanglingPos?_none_of_no_level {tokens : Array (Positioned Yaml
   unfold runLineCrossDanglingPos?
   cases hq : runLineCrossPos? tokens with
   | none => rfl
-  | some q => simp [h q.col]
+  | some q =>
+    simp only [h q.col, Bool.false_eq_true, ↓reduceIte]
+    cases hb : bodyLineCrossPos? tokens with
+    | none => rfl
+    | some b => simp [h b.col]
 
 /-- The no-props reading survives any non-property push. -/
 lemma no_props_push {tokens : Array (Positioned YamlToken)} {p : Positioned YamlToken}

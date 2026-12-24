@@ -682,7 +682,10 @@ def expectedModuleTally : String :=
   -- generated constants and no hand-written one (a declaration dump of both builds): 53 `….match_N.congr_eq_K`,
   -- 13 `eq_def`, and the 12 matcher `eq_N` lemmas v4.36.0 had stopped realizing (`FrameTail.leadFree`,
   -- `propertyScanFollowerOk`, `SNbDoubleText`).  Their hypotheses read `eta` / `RELAY`; FIELD, READ, RETURN, UNUSED held.
-  "constants=1935 decls=1533 eta=664 FIELD=185 READ=1514 RELAY=3262 RETURN=66 \
+  -- 2026-12-24 (item 924): constants, decls +3 and RELAY +8 — `bodyLineCrossPos?_none_of_last`,
+  -- `isNodeProperty_not_isNodeBody`, `runLineCrossDanglingPos?_of_level`, and the body-crossing premise of
+  -- `danglingNodePos?_congr`, `danglingNodePos?_none_mono` and `runLineCrossDanglingPos?_none_of` at their callers.
+  "constants=1938 decls=1536 eta=664 FIELD=185 READ=1514 RELAY=3270 RETURN=66 \
 UNUSED=27"
 -- 2026-10-25 (#112 review): the `FlowStackK` `MarkedColsIn` carrier reverted (Rule 8: a projection of the closed state is decided at the close by `Classical.em`); the two transport helpers and `h_pk'` go (constants 1683 → 1681, decls 1322 → 1320, READ 1325 → 1323, RELAY 2838 → 2830); `Mono sc` stays on `accum_step_flow`.
 -- 2026-10-25 (item 363): the flow OPEN lane read off the block state (`h_refused`, one `Classical.em`; five `match` blocks deleted): the five deleted `match` auxiliaries: constants 1681 → 1676, decls 1320 → 1315, READ 1323 → 1306.

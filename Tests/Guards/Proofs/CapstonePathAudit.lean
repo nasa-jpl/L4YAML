@@ -60,7 +60,9 @@ def expectedSummary : String :=
   -- 2026-12-23 (Lean v4.37.0): streamAccum-reached 1229/1347 → 1231/1363 — generated constants only: the release
   -- realizes `….match_N.congr_eq_K`, `eq_def` and matcher `eq_N` / `splitter` lemmas in this module that v4.36.0 did
   -- not (a declaration dump of both builds differs in no hand-written name); every position and verdict count held.
-  "positions=258 on=7 off=184 unresolved=67 on-drop=3 on-via=0 on-relay=4 on-conclusion=0 off-honest=107 off-unread=38 off-conclusion=19 off-unreached=0 on-drop-nested=0 on-via-nested=0 on-relay-nested=0 off-honest-nested=20 nested-unresolved=67 on-by-alt: True=0 PackAlt=7 PackAltG=0 off-by-alt: True=128 PackAlt=49 PackAltG=7 pack-declines: on=5 off=38 consumed=scan_content_gives_stream_v2 streamAccum-reached=1231/1363 unrooted-arms=94 arms=260 relays=138 drop-set=8/8"
+  -- Item 924: streamAccum-reached 1231/1363 → 1233/1366 — the three new lemmas
+  -- (`bodyLineCrossPos?_none_of_last`, `isNodeProperty_not_isNodeBody`, `runLineCrossDanglingPos?_of_level`); 2 reached.
+  "positions=258 on=7 off=184 unresolved=67 on-drop=3 on-via=0 on-relay=4 on-conclusion=0 off-honest=107 off-unread=38 off-conclusion=19 off-unreached=0 on-drop-nested=0 on-via-nested=0 on-relay-nested=0 off-honest-nested=20 nested-unresolved=67 on-by-alt: True=0 PackAlt=7 PackAltG=0 off-by-alt: True=128 PackAlt=49 PackAltG=7 pack-declines: on=5 off=38 consumed=scan_content_gives_stream_v2 streamAccum-reached=1233/1366 unrooted-arms=94 arms=260 relays=138 drop-set=8/8"
 
 def expectedOn : List String :=
   -- Item 519: the four flow-close splits are PAID from `vslot` (shrink: `pendingContent.h_vpack` on-relay DECLINE 4 → 2).

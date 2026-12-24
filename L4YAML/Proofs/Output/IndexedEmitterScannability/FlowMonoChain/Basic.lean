@@ -992,7 +992,11 @@ lemma runLineCrossDanglingPosIx?_none_of_no_level {input : String}
   unfold runLineCrossDanglingPosIx?
   cases hq : runLineCrossPosIx? ts with
   | none => rfl
-  | some q => simp [h q.col]
+  | some q =>
+    simp only [h q.col, Bool.false_eq_true, ↓reduceIte]
+    cases hb : bodyLineCrossPosIx? ts with
+    | none => rfl
+    | some b => simp [h b.col]
 
 /-- The block scan reports nothing over a stream with no property tokens. -/
 lemma propsBlockScanLoopIx_no_props {input : String}
