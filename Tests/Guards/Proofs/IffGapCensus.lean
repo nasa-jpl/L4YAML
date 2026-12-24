@@ -3,6 +3,7 @@ import L4YAML.Proofs.Serialization.TraceOf.Converse
 import L4YAML.Proofs.Parser.StreamShapeScan
 import Tests.Guards.Proofs.ScanRaised
 import Tests.Guards.Proofs.ScanSitesUnraised
+import Tests.Guards.Proofs.ScanMarker
 import Tests.Guards.Proofs.ParseRaised
 import Tests.Guards.Proofs.DuplicateAnchorUnraised
 import Tests.Guards.Proofs.DuplicateTagDirectiveRefused
@@ -198,6 +199,10 @@ lemma scansAt_39 : ScansAt 39 := scansAt_of_unraised (by intro e h; cases e <;> 
 /-- Item 836: `sameLineExplicitValue` has a raise site and no scan reaches it (`ScanKeyUp`). -/
 lemma scansAt_43 : ScansAt 43 := scansAt_of_unraised (by intro e h; cases e <;> first | exact h.elim | exact Nat.ne_of_beq_eq_false rfl)
 
+/-- Item 899: `trailingContentAfterDocEnd` has one raise site, behind a `...` the grammar reads as a marker
+    whose line then ends (`ScanMarker.member_15`, off `OwedHere.traceOf_marker`). -/
+lemma scansAt_15 : ScansAt 15 := fun _ _ hs he hm => ScanMarker.member_15 hm.1 hs he
+
 /-- Item 825: a constructor `parseStream` does not return has no case, so its `shape` leaf holds. -/
 lemma shapeAt_of_unraised {k : Nat} (hk : ∀ e : ScanError, ParseRaised.Raised e → e.ctorIdx ≠ k) :
     ShapeAt k :=
@@ -346,7 +351,8 @@ example : ShapeAtBare 0 ∧ ShapeAt 0 :=
 
 /-- `(leaf, the declaration whose type is the leaf's statement)`. -/
 def leafPayers : List (String × Name) :=
-  [("scans.8", ``scansAt_8), ("scans.11", ``scansAt_11), ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
+  [("scans.8", ``scansAt_8), ("scans.11", ``scansAt_11), ("scans.15", ``scansAt_15),
+   ("scans.27", ``scansAt_27), ("scans.28", ``scansAt_28),
    ("scans.29", ``scansAt_29), ("scans.31", ``scansAt_31), ("scans.39", ``scansAt_39), ("scans.43", ``scansAt_43),
    ("shape.props", ``shapeProps), ("shape.blocks", ``shapeBlocks),
    ("shape.0", ``shapeAt_0), ("shape.1", ``shapeAt_1), ("shape.2", ``shapeAt_2), ("shape.3", ``shapeAt_3),
@@ -368,7 +374,7 @@ def leafPayers : List (String × Name) :=
 def leafRefuters : List (String × Name) := []
 
 def expectedLeaves : String :=
-  "leaves=97 paid=52 open=45 refuted=0 scans=8/47 shape=44/49 trace=0/1"
+  "leaves=97 paid=53 open=44 refuted=0 scans=9/47 shape=44/49 trace=0/1"
 
 open Meta in
 run_cmd do
