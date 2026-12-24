@@ -449,7 +449,7 @@ def roster : List Target := [
   -- The step cases of `Owed`: a lemma toward the open `scans` leaves, not leaves of `IffGap`, so a component (item 894).
   { census := "OwedStepSplit", pin := "expectedLeaves", field := "open", goal := .zero, move := .shrinkOnly, component := true,
     serves := "7.7's `scans` leaves: the cases of `OwedStepFree` (4 fields of `Owed` × 18 scanner arms, 72 in all) with no proof (`owedStepFree_of_open` closes the list)",
-    moves := "prove a leaf at every scan prefix and name its payment in `payment`; item 888 left 28 open, item 894 paid the pending start at a directive, 28 → 27; the 18 `here` leaves are item 895's lane, the 9 `start` leaves wait for the exact column (item 897)",
+    moves := "prove a leaf at every scan prefix and name its payment in `payment`; item 888 left 28 open, item 895 paid three `here` leaves and item 894 the pending start at a directive, 28 → 24; the 15 `here` leaves left are the walk's, the 9 `start` leaves wait for the exact column (item 897)",
     basis := "items 885 / 888 / 894" },
   -- Conclusions.
   { census := "ConclusionObligationCensus", pin := "expectedLedgerTally", field := "res", goal := .zero, move := .shrinkOnly,

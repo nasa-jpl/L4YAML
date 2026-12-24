@@ -30,6 +30,12 @@ lemma, so `member` is a candidate to confirm in Lean and `no member` is not a pr
   one-character edits.  Exit 1 on a member.  Item 890: `tagdir` for the set is a `%TAG` / `%YAML` head, every
   string of length ≤ 4 over `#%z4 !a⇥` and three line ends; `--members` first also counts and hashes the
   mirror's members among ALL the inputs.
+* `scansweep --here-stop [N ALPHABET]` — item 895, the twin of `HereStop k`: per constructor, the refused
+  strings and those whose cursor twin holds at the refused state.  Exit 1 if one of the eleven
+  constructors item 889 leaves to `here` alone holds one.  No set given: as `--fingerprint`.
+* `scansweep --cursor-local [N ALPHABET]` — item 895: per arm of the step, over members and non-members, the
+  steps from a state whose cursor twin holds and those behind which it fails: an arm with none can be
+  paid off the cursor in front of it, one with some asks for the input's membership.
 * `scansweep --ahead N ALPHABET [LIMIT]` — the events twin of `P828.Fwd.ahead`: on every string with
   exactly one trace by the mirror, at every state of the scan's walk the events of the tokens so far
   are a prefix of that trace.  Exit 1 on a state where they are not.
@@ -103,6 +109,27 @@ def named : List (Nat × List String) :=
    (35, ["[a\n:]"]), (36, ["&a\n&b", ">\n #\n-"]), (37, ["%TAG\n---"]), (38, ["%TAG ! %zz\n---"]),
    (40, ["|\n \nx"]), (41, ["*a"]), (42, ["? a\n b: c"]), (43, []), (44, ["&"]), (45, ["!<>"]),
    (46, ["!<a"])]
+
+/-- the inputs of a sweep: `tagdir` (item 890) a directive head, every string of length ≤ 4 over `#%z4 !a⇥` and three
+line ends; every string up to a length over an alphabet; with none given, `named` and every one-character insertion,
+deletion and replacement in it -/
+def sweepInputs : List String → List String
+  | ["tagdir"] =>
+    ["%TAG !", "%TAG ! ", "%TAG !e! ", "%TAG !! ", "%TAG ! a", "%YAML 1.2"].flatMap fun h =>
+      (List.range 5).flatMap fun len => (strs "#%z4 !a\t".toList len).flatMap fun t =>
+        ["\n---", "\r\n---", ""].map fun e => h ++ String.ofList t ++ e
+  | [n, alpha] =>
+    let alpha := (unescape alpha).toList.eraseDups
+    (List.range (n.toNat! + 1)).flatMap fun len => (strs alpha len).map String.ofList
+  | _ =>
+    let edit := "[]{},:?-#&*!|>'\"%.\\ \n\ta1<".toList
+    (named.flatMap fun (_, is) => is.flatMap fun i =>
+      let cs := i.toList
+      i :: (List.range (cs.length + 1)).flatMap fun k =>
+        String.ofList (cs.eraseIdx k) ::
+          edit.flatMap fun c =>
+            [String.ofList (cs.take k ++ c :: cs.drop k),
+             String.ofList (cs.take k ++ c :: cs.drop (k + 1))]).eraseDups
 
 /-- the surface position at byte offset `off`, at the scanner's column -/
 def posAt (i : String) (off col : Nat) : SurfPos := Id.run do
@@ -712,25 +739,7 @@ public def main (args : List String) : IO UInt32 := do
     let (all, rest) := match rest with | "--members" :: r => (true, r) | r => (false, r)
     -- Item 889: per constructor, the inputs `scan` refuses, the mirror's members among them, and the
     -- inputs `scanIx` refuses with the same constructor; one hash over every (input, verdicts) row.
-    let inputs : List String := match rest with
-      | ["tagdir"] =>
-        -- item 890: a directive head, every string of length ≤ 4 over `#%z4 !a⇥`, three line ends
-        ["%TAG !", "%TAG ! ", "%TAG !e! ", "%TAG !! ", "%TAG ! a", "%YAML 1.2"].flatMap fun h =>
-          (List.range 5).flatMap fun len => (strs "#%z4 !a\t".toList len).flatMap fun t =>
-            ["\n---", "\r\n---", ""].map fun e => h ++ String.ofList t ++ e
-      | [n, alpha] =>
-        let alpha := (unescape alpha).toList.eraseDups
-        (List.range (n.toNat! + 1)).flatMap fun len => (strs alpha len).map String.ofList
-      | _ =>
-        -- no set given: `named` and every one-character insertion, deletion, replacement in it
-        let edit := "[]{},:?-#&*!|>'\"%.\\ \n\ta1<".toList
-        (named.flatMap fun (_, is) => is.flatMap fun i =>
-          let cs := i.toList
-          i :: (List.range (cs.length + 1)).flatMap fun k =>
-            String.ofList (cs.eraseIdx k) ::
-              edit.flatMap fun c =>
-                [String.ofList (cs.take k ++ c :: cs.drop k),
-                 String.ofList (cs.take k ++ c :: cs.drop (k + 1))]).eraseDups
+    let inputs := sweepInputs rest
     let mut raised : Array Nat := Array.replicate 47 0
     let mut raisedIx : Array Nat := Array.replicate 47 0
     let mut same : Array Nat := Array.replicate 47 0
@@ -946,6 +955,30 @@ public def main (args : List String) : IO UInt32 := do
       IO.println s!"  {nm}: {cnt[k]!} {wit[k]!}"
     for (k, r, h, ws) in refusedAt.toList.mergeSort (·.1 ≤ ·.1) do
       IO.println s!"  refused {k}: {r} non-members, Owed holds at the refused state {h} {ws}"
+    return 0
+  | "--here-stop" :: rest =>
+    -- item 895: per constructor, the refused inputs and those whose cursor twin holds at the refused state
+    let mut t : Array (Nat × Nat × List String) := Array.replicate 47 (0, 0, [])
+    for i in sweepInputs rest do
+      if let (some (k, _), some s) := (refusal i, (walk i).getLast?) then
+        let holds := P868B.cursorB i s
+        t := t.modify k fun (r, h, w) => (r + 1, h + holds.toNat, if holds && w.length < 5 then w ++ [i] else w)
+    for (k, r, h, w) in (List.range 47).zip t.toList do
+      if r > 0 then IO.println s!"  {k}: {r} refused, cursor holds at the refused state {h} {repr w}"
+    return if [1, 4, 5, 6, 7, 15, 37, 40, 44, 45, 46].all fun k => t[k]!.2.1 == 0 then 0 else 1
+  | "--cursor-local" :: rest =>
+    -- item 895: per arm, the steps from a state whose cursor twin holds, of any input, and those it fails behind
+    let arms := L4YAML.Tests.Guards.OwedStepSplit.Arm.all
+    let mut t : Array (Nat × Nat × List String) := Array.replicate arms.length (0, 0, [])
+    for i in sweepInputs rest do
+      let w := walk i
+      for (s, s') in w.zip (w.drop 1) do
+        if let some k := (L4YAML.Tests.Guards.OwedStepSplit.armOf s).bind fun a => arms.idxOf? a then
+          if P868B.cursorB i s then
+            let off := !P868B.cursorB i s'
+            t := t.modify k fun (n, o, ws) => (n + 1, o + off.toNat, if off && ws.length < 6 then ws ++ [i] else ws)
+    for (a, n, o, ws) in arms.zip t.toList do
+      IO.println s!"  {L4YAML.Tests.Guards.OwedStepSplit.short (repr a)}: steps {n}, cursor lost {o} {repr ws}"
     return 0
   | "--owed-arms-at" :: rest =>
     -- item 885: the same on the inputs given (none: `owedDirected`)

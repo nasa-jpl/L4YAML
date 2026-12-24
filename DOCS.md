@@ -67214,6 +67214,52 @@ P6 taught: item 868's sweeps read 0 failures of the directive arm over 0 steps o
 
 **NEXT —** the owner's decision on repairing `Owed` (item 868's statement), its own item, before any cursor leaf is proved.  The candidates, by reading only, unpriced.  (a) `parkOf` behind a directive: the directive tokens (`versionDirective`, `tagDirective`) are passed over when the park is read, and the park is `.directive` when the last token is one of them (today: when it is a placeholder, which no state behind a directive has).  It must satisfy: `.directive` at the 8 states of `P885.dirs` and `Cursor`'s twin 1 there (a directive behind the stream start, behind another directive, behind a `...`, with a comment on its line and on the next); the park unchanged at every other state of `P885.rows`; `owed_fails_behind_directive` then fails to build, by design.  (b) `[? a: b]`: `FlowEntry`'s single-pair `:` behind an explicit `?` should not ask for a saved simple key; it must satisfy the flow inputs of `owedDirected`, both ways (`[? a]`, `{? a: b}`, `[? : b]` stay as they are), and keep item 868's refusals outside (`:⏎[]`).  Then re-run `--owed-arms` and the directed inputs; then the cursor leaves, cheapest first (`flowEntry`, `seqStart`, `mapStart`), to test the estimate before the content arms.
 
+### Item 886 (2026-12-23)
+
+**`EntryLast` admitting the explicit `:` park PRICED by a flip and three builds, no proof, no library edit: one disjunct narrows all three residues; 10 library declarations and one constructor field move, no side's text and no paid side's proof; four sites owe one scanner fact that is not proved; in the walk's re-read the stops at accepted strings fall 11 / 20 / 16 to 8 / 1 / 0.**  Tests and docs only.  `TraceSidesCensus.expectedSides` unmoved: 25 / 19 / 6.
+
+**The mandate.**  Item 879's: "item 886: the residue narrowing (`IndicatorOpenResidue`, `ColonOpenResidue`, `KeyResidue` / `CompactGuard`, `EntryLast` admitting the explicit `:` park) PRICED by a flip and a build first, no proof: which paid sides break, which of the six open sides it would unblock, lines.  Item 873 stays open."
+
+**Predictions.**  None was written before the first flip ran; this is a departure from the protocol, recorded here.  What was said before the second and third rounds: the three `not_entryLast_*` producers are the only round-1 breaks and `not_entryLast_scanValue` is false as stated (HELD, round 1 read 3); the premise reaches at most the five callers of `colon_step` (HELD: 5); the widened walk clears the five accepted instances of item 879 (HELD).
+
+**What is priced.**  One edit, not four.  Item 879's `explicit_colon_step` parks the `:` of a pending `?` as `pendingKey` behind a `value` token; the three residues (`IndicatorOpenResidue`, `ColonOpenResidue`, `KeyResidue` through `CompactGuard`) recognise that park kind only through `EntryLast`, which reads the last token as `blockEntry` or `key`.  The candidate is a third disjunct of `EntryLast`: `t.val = .value ∧ sc.implicitValueLine ≠ some sc.line` — `scanValue` stamps `implicitValueLine` with its line except in flow and on its `explicitValue` branch.  The residues' own text is not edited.
+
+**The candidate is the pending `?`'s `:` and no other (a search).**  `P886.rows` reads every block `:` step taken: the level's bit (`pendAt`, at or left of the level) against the candidate at the state behind the step.  Over item 879's three populations, 12,441 strings, (up ∧ cand, up ∧ ¬cand, ¬up ∧ cand, ¬up ∧ ¬cand):
+
+| population | accepted | refused |
+|---|---|---|
+| ≤ 5 of `?:- ⏎a` (9,331) | 39, 0, 0, 3904 | 1, 0, 0, 830 |
+| ≤ 4 behind `? a⏎` (1,555) | 103, 0, 0, 312 | 18, 0, 0, 179 |
+| ≤ 4 behind `- ? a⏎  ` (1,555) | 53, 0, 0, 233 | 35, 0, 0, 200 |
+
+No step off the diagonal.  The alphabet has no flow indicator and no property; a search, not a proof.
+
+**The flip.**  `scripts/flips/item886_entry_last_explicit.json` (`lake exe scripts-flip`), `lake build L4YAML` per round, the file restored hash-identical and the library rebuilt each time.  A floor: the guard modules behind the library are not measured.
+
+| round | patches | breaks |
+|---|---|---|
+| 1 | the disjunct | 3: `not_entryLast_docStart`, `not_entryLast_of_content` (one more `rcases` arm each), `not_entryLast_scanValue` (false as stated) |
+| 2 | those three repaired; `not_entryLast_scanValue` and `colon_step` take `s'.implicitValueLine = some s'.line` | 5: `indicator_step_park`, `explicit_colon_step`, `colonStay_of_landing`, `colon_of_landing`, `keyColon_of_keyFramesOn` |
+| 3 | the premise as a field of `IndicatorRoute.colon` | 7: `colonRoute`, `colonEmptyRoute`, `compactColonEmptyRoute`, and round 2's last four |
+
+In all: 10 declarations restated or re-proved and one constructor field.  No side's declaration and no paid side's proof is among them.  `explicit_colon_step` only destructures `colon_step`'s result.  `colonRoute` and `colonEmptyRoute` have no library caller; `compactColonEmptyRoute` has one (`- : a`).  The flip was not driven to exit 0: four sites owe the same fact, that a block `:` which is not the pending `?`'s value stamps `implicitValueLine` — the bit down at the level's column (`colonStay_of_landing`), right of the level (`colon_of_landing`), behind a live key (`keyColon_of_keyFramesOn`), behind `-` (`compactColonEmptyRoute`'s caller).  That fact is read off `scanValue`'s `explicitValue` and `PendingKeySound.Sound`; it is not stated or proved, and whether a caller of those four must itself be restated to carry it is unmeasured.
+
+**What it would unblock (the walk, re-read).**  `P886.hist` pins the walk's first stops at accepted strings as they stand.  The re-read widens `P165.entryLastB` by the candidate in place in `Tests/AdversarialInstantiation.lean`, elaborates the file (`lake env lean`), and restores it; it is a reading, not a guard, since a guard would copy the walk.
+
+| population | stops at accepted strings, now | with the decider widened |
+|---|---|---|
+| ≤ 5 of `?:- ⏎a` | 11: `colon: self-saved…` 9, `indicator ?` 1, `indicator -` 1 | 8, all `colon: self-saved behind a separator` |
+| behind `? a⏎` | 20: `indicator ?` 5, `indicator -` 5, `colon: self-saved…` 6, `content: the key's side` 4 | 1, `colon: self-saved…` |
+| behind `- ? a⏎  ` | 16: `indicator ?` 4, `indicator -` 4, `colon: self-saved…` 4, `content: the key's side` 4 | 0 |
+
+Item 879's seven: the five accepted read `clear`, the two refused keep their stop.  The corpus stays 625 clear.  Eleven existing guards move under the widened decider (items 867 and 870's open-side tables behind `?⏎: `, item 879's stop row) and `entryLast_iff_B` needs its third arm.  In all 47 stops fall to 9: the 20 `indicator` stops and the 8 `content` stops go, and 10 of the 19 `colon: self-saved…` stops.  By side: every `indicatorRest` stop and every `contentRest` stop at an accepted string behind an explicit `:` goes; `colonRest` keeps `colon: self-saved behind a separator` (`?⏎: :`), which the widening does not touch.  The walk is the deciders' reading; it does not show a side paid.
+
+**Lines.**  An estimate, not a measurement: 150 to 300 library lines (the 10 declarations, the field, the stamp lemma and its four uses).
+
+**Gates.**  Local; CI did not run on this tree; on the base through item 892 (merged in once; before that merge 2896 jobs, the same readings).  `lake build` exit 0, 2899 jobs.  `run-all-tests` exit 0 (adversarialinstantiation 65834 / 65834); suiterunner 869 / 0 / 151; eventscore 347 / 358; `check-hygiene` 0 sorries, 0 unvalidated axioms; `check-theorem-keyword`, `check-import-closure`, `check-reflection-index`, `check-doc-graphs`, `check-closure-log`, `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure`, `dead-census -- --check` pass.  No pin moved (`census-dashboard -- --diff`: directed 0, population 0); new guards: six in `Tests/AdversarialInstantiation.lean` (`P886`).  `declaredGaps` drops 886.  No library declaration touched, so no axiom census.
+
+**NEXT —** item 896: `EntryLast` widened by the explicit-`:` disjunct and the stamp lemma, adversarial instances first at the four sites (flow `:` outside the statement).  Stop line: 400 library lines, or any side's text changing, or a paid side's proof breaking beyond a mechanical arm.  Its entry ends with a table per open side of the stop kinds left at accepted inputs, and what `?⏎: :` needs.  Item 873 stays open.
+
 ### Item 887 (2026-12-23)
 
 **`scans.34` (`invalidFlowEntry`) PRICED.**  No library edit; test tree and this log only.
@@ -67422,7 +67468,7 @@ P7: the derivation needs `SLDirective` for `%YAML 1.2⏎`, then `[208]` with a b
 
 Both are proved in Lean, not left to the mirror: `Tests/Guards/Proofs/TagPrefixCommentRefused.lean` (new, 118 lines, reached by `Tests.Guards` through `IffGapCensus`) derives `%TAG ! #%⏎---` and `%TAG ! # a⏎---` (`member_38`, `member_9`: a derivation, and the one trace `[beginDocument, declareTag "!"]` well formed by `traceOf_det`), and `refusedMember_38`, `refusedMember_9` join them to the refusals.  `IffGapCensus` registers `not_scansAt_9 : ¬ ScansAt 9` and `not_scansAt_38 : ¬ ScansAt 38` in `leafRefuters`: the pin's `refuted` goes 0 → 2.  The stop was reported and the owner's word, relayed, was to finish the triage with the two recorded and to repair the rule as item 890 (the grammar's prefix run made maximal; no scanner edit; the empty prefix recorded as a limitation both sides share).
 
-**The raise sites, by build.**  The marked scratch build reads 92 raises in the legacy scanner's seven files (`ScalarFast`'s 14 twins apart, equal to `Scalar`'s by `@[csimp]`): 89 of the 39 open constructors, 2 of `fuelExhausted` (8), 1 of `sameLineExplicitValue` (43), the two paid ones reached by nothing.  Every refusal on the sets (S1 to S6 and N) carries a marker; 81 of the 89 are reached.  The eight not reached: `unterminatedScalar` at the two fuel arms of the quoted loops (`Scalar.lean` 291, 407), `unterminatedEscape` at `processEscape`'s end of input (129; the loop refuses first), `directiveTrailingContent` at `scanTagDirective`'s glued `#` (242; the prefix loop takes a `#`), `tabInIndentation` at `scanValueIndentTabCheck`'s last arm (`SimpleKey.lean` 458), `trailingContent` at the explicit value's sequence indent (366), and `scanLoopFull`'s two end-of-input raises (`Scanner.lean` 1359, 1361: `scan` runs `scanLoop`).  Not reached on these sets is not unreachable.
+**The raise sites, by build.**  The marked scratch build reads 92 raises in the legacy scanner's seven files (`ScalarFast`'s 14 twins apart, equal to `Scalar`'s by `@[csimp]`): 89 of the 39 open constructors, 2 of `fuelExhausted` (8), 1 of `sameLineExplicitValue` (43), the two paid ones reached by nothing.  Every refusal on the sets (S1 to S6 and N) carries a marker; 81 of the 89 are reached, and an 82nd, `trailingContent` at the explicit value's sequence indent (`SimpleKey.lean` 366), by item 893's `? - a⏎␣␣: c`, which no set held (corrected by item 895).  The seven not reached: `unterminatedScalar` at the two fuel arms of the quoted loops (`Scalar.lean` 291, 407), `unterminatedEscape` at `processEscape`'s end of input (129; the loop refuses first), `directiveTrailingContent` at `scanTagDirective`'s glued `#` (242; the prefix loop takes a `#`), `tabInIndentation` at `scanValueIndentTabCheck`'s last arm (`SimpleKey.lean` 458), and `scanLoopFull`'s two end-of-input raises (`Scanner.lean` 1359, 1361: `scan` runs `scanLoop`).  Not reached on these sets is not unreachable.
 
 **The classes.**  (a) payable now from the scanner's state or lemmas on the tree; (b) an arm of `OwedStop` once `Owed` is restated (item 888), by the field of `Owed` the refusal reads; (c) something else.  The reading behind every row: a refusal is paid by showing the refused input has no derivation (or, for 41, an ill-formed trace), and the only facts on the tree about a scanner state on a member are `IndentReplay` and `FlowReplay`, which speak of the state and its tokens, not of the input's derivation.  No open constructor is refused on a fact about the characters alone: a tab, a `%`, a control character, a `]` are each content inside some scalar or comment, so each refusal needs to know which production the cursor stands in, and that is `Owed.here`.
 
@@ -67458,7 +67504,7 @@ Both are proved in Lean, not left to the mirror: `Tests/Guards/Proofs/TagPrefixC
 | 20 | `underIndentedScalar` | 4 / 4 | 40,367 | (b) | `indents` and `here` | 1200 | 1800 |
 | 34 | `invalidFlowEntry` | 3 / 3 | 1,546,521 | (b) | `start` | 1300 | 1950 |
 | 19 | `invalidNodeProperties` | 3 / 3 | 922,596 | (b) | `start` | 1350 | 2025 |
-| 30 | `trailingContent` | 6 / 5 | 1,620,334 | (b) | `indents` and `here` | 1800 | 2700 |
+| 30 | `trailingContent` | 6 / 6 | 1,620,334 | (b) | `indents` and `here` | 1800 | 2700 |
 | 36 | `invalidBareDocument` | 5 / 5 | 1,031,476 | (b) | `start` | 2250 | 3375 |
 | 0 | `tabInIndentation` | 11 / 10 | 2,324,371 | (b) | `indents` and `here` | 3300 | 4950 |
 | 10 | `duplicateYamlDirective` | 1 / 1 | 385 | (c) | a replay of `seenYamlDirective` | 400 | 600 |
@@ -67468,7 +67514,7 @@ Both are proved in Lean, not left to the mirror: `Tests/Guards/Proofs/TagPrefixC
 | 9 | `directiveTrailingContent` | 5 / 4 | 883 | REFUTED | the grammar's `%TAG` prefix repaired first (item 890), then `here` | 750 after the repair | 1125 |
 | 38 | `malformedUriEscape` | 2 / 2 | 275,231 | REFUTED | the grammar's `%TAG` prefix repaired first (item 890), then `here` | 300 after the repair | 450 |
 
-`sites / reached` counts the marked raises and those the sets reach; `refused by scan` is over the seven sets.  The estimates are from reading at a rate per site (150 lines where `here` alone decides, 300 where a stack's replay is read with it, 450 where the pending node's start is; `scans.34` keeps item 887's 1,300), not measured; the stop line of a paying item is half again its estimate, or any statement other than the leaf's that has to change.  Class (b): 33 leaves, 21,400 lines; class (c): 4 leaves, 2,550 lines with their replays; the two refuted leaves cost a grammar repair first.
+`sites / reached` counts the marked raises and those the sets reach (row 30's sixth by item 893's input); `refused by scan` is over the seven sets.  The estimates are from reading at a rate per site (150 lines where `here` alone decides, 300 where a stack's replay is read with it, 450 where the pending node's start is; `scans.34` keeps item 887's 1,300), not measured; the stop line of a paying item is half again its estimate, or any statement other than the leaf's that has to change.  Class (b): 33 leaves, 21,400 lines; class (c): 4 leaves, 2,550 lines with their replays; the two refuted leaves cost a grammar repair first.
 
 **Class (a) is empty.**  No open leaf can be paid now as its own item.  What can be done now in parallel, each its own item and none of them a leaf: (1) the eight unreached raises proved unraised at their sites in the style of `ScanRaised` (they shrink six leaves' site counts; a proof that fails there is a reached site the sets missed); (2) the three directive-flag replays of class (c) and the anchor-table replay, stated and proved on `ScanPrefix` like `IndentReplay` and `FlowReplay`, none of which reads `Owed`; (3) item 890.
 
@@ -67701,4 +67747,83 @@ P1 taught: the estimate counted the arm's own token, but a reserved directive ap
 
 **Gates.**  On the base with items 879, 888, 890, 891, 892 and 893 merged in (`99e45170`).  `lake build` exit 0, 2902 jobs, 111 warnings.  One pin moved: `OwedStepSplit.expectedLeaves`, `paid` 44 → 45, `open` 28 → 27, `start` 8/18 → 9/18, `directive` 2/4 → 3/4, by `start_directive`.  No population pin moved (no library declaration added; `dead-census -- --check` agrees).  The dashboard's roster has one row more (103 → 104).  Lines added: 211 against the stop line of 900 (module 97, `P894` 66, roster 5, this entry 43).  `check-theorem-keyword`, `check-import-closure` (304 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (870 entries, 14 gaps declared, none new: 895 to 897 are past the log's last number and cannot be declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1139 tracked files), `census-dashboard -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `run-all-tests`: exit 0.  Adversarial instantiation 65847 / 65847; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axiom census of the eight declarations touched (`LastPlain.not_pending`, `.preprocess`, `.of_last`, `.directive`, `lastPlain_of_prefix`, `start_directive`, `leaf_of_paid`, `owedStepFree_of_open`): `propext`, `Classical.choice`, `Quot.sound`.
 
+**Merged behind item 895.**  Item 895 landed first with three `here` leaves, so on the merged tree `expectedLeaves` reads 48 paid, 24 open (`here=3/18 start=9/18`), by build of the merge; the counts above are this item's own base.
+
 **NEXT —** item 897, the scanner's exact line and column along `ScanPrefix` (`cursorOf input s.offset = (s.line, s.col)`), a library item: with it the 7 content `start` leaves can be taken on their own.  `start × seqEnd` and `start × mapEnd` follow the `here` leaves of item 895.  Number 896 is reserved for another branch.
+
+### Item 895 (2026-12-23)
+
+**Three `here` leaves PAID, a measured price for the arms: `docStart`, `docEnd` and `flowEntry`; the split is 47 paid, 25 open.  `flowExplicitOpen` across a step PROVED by arm.  No content arm measured.**  No library edit: three test modules, a `P895` block, two modes of `scansweep`, this log.
+
+**The mandate.**  Item 888's 18 `here` leaves carry the campaign's least certain estimate, 4,300 to 8,700 lines.  The owner's word, relayed: replace it with a measurement, by proving the shared step lemma of `flowExplicitOpen` and two or three `here` leaves, cheapest first; then re-price the rest and item 889's class (b), and state how a paid arm pays a `scans.k` leaf.
+
+**Pins read first.**  `OwedStepSplit.expectedLeaves`: 72 leaves, 44 paid, 0 refuted, 28 open (18 `here`, 10 `start`).  The `start` leaves belong to item 894 and are not touched.
+
+**Predictions** (before any proof).  P1 `docStart` and `docEnd` off membership alone, 150 to 250 shared lines and at most 60 per arm.  P2 `flowExplicitOpen` across a step: 100 to 200 lines; kept by 12 arms, false behind `[` `{` `,` `:`, a function of the tokens behind `?` and the closers.  P3 `flowEntry`: 250 to 450 lines, half of it of use to the other flow arms.  P4 `alias`: 900 to 1,500 lines, so past the 700-line stop.  P5 the split 44 → 47.
+
+**What is proved.**
+- *`docStart`, `docEnd`* (`OwedHere.lean`, 487 lines): `cursor_marker`.  Every `---` or `...` at a line start of a member is read as a marker by its derivation (`chain_marker`, `traceOf_marker`), so the relation behind it is the rest of that derivation.  The cursor in front of the step is not used, and could not be: on the non-member `&a⏎---⏎"` it holds in front of `---` and fails behind it.
+- *`flowEntry`* (`OwedHereFlow.lean`, 465 lines): `cursor_flowEntry`, off the cursor in front of the step.  A flow node or entry is never empty and starts neither at a blank nor at `,` `]` `}`, so in front of a `,` the open entry is at its end (`flowEntry_here`) and the collection's tail reads on (`flowInner_comma`).
+- *`flowExplicitOpen` across a step* (`OwedFlowOpen.lean`, 196 lines): `flowExplicitOpen_step`, with `openAfter` giving the value behind each of the 18 arms.  A `?` outside flow is left out: `FlowEntry` is read in flow only.  No paid leaf uses it yet; `flowEntry` does not need it, since behind a `,` the entry is a whole one.
+
+**The measured cost.**
+
+| part | lines | used by |
+|---|---|---|
+| a line-start marker read forward along the derivation | 291 | `docStart`, `docEnd`; `directive` and `scans.15` could use it |
+| the surface position of the cursor, the relation with no level open | 34 | every arm |
+| a marker's boundary and park, the common part of `cursor_marker` | 49 | `docStart`, `docEnd` |
+| `docStart` alone | 20 | |
+| `docEnd` alone (33 of them read the `...` back from the step, which `Arm.At` does not record) | 56 | |
+| landing, the entry at its end, and the levels, the flow's start and the `?` of each width kept | 218 | every arm inside flow |
+| `flowEntry` alone (51 of them read the `,` and the flow back from the step) | 220 | |
+| `flowExplicitOpen` by arm | 196 | the arms behind which `FlowEntry` reads a `:` |
+
+The rows leave out 64 lines of headers of `OwedHere.lean` and `OwedHereFlow.lean`.  What the tree paid: `owed_flow` once (the opener's existence, for `flowStart`); `owed_indent` nowhere; items 859 and 860 gave `step_arms`, `structural_elim`, `unwind_toks`, `pushSeq_toks` and `scanDirective_toks`; `IndentReplay` gave only `scanDocumentEnd_tokens`, `FlowReplay` only its fold.  `UniqueFlow`'s `skipSep`, `sep_det`, `node_sepStop` and `eshape_not_estop` carried the flow side, `UniqueStream.stream_chain` the markers.  New and general: `surf_of_corr`, `input_of_prefix`, `cursor_of_head`, `land_skip`, `not_start`, `explicit_append`, `levels_append`, `flowStart_append`.
+
+**Which arms the cursor alone can pay.**  `scansweep --cursor-local` (new) counts, over members and non-members, the steps from a state whose cursor twin holds to one where it fails.  Over `named`'s edits and five sets (`5` over item 889's S1, S2, S3, S5 alphabets, `6` over S4's): 4 of 1,700 at `docStart`, 2 of 958 at `seqEnd`, 2 of 638 at `mapEnd`, 5 of 785,905 at `plain`, none at the other fourteen; `alias` has no step there, so its zero says nothing.  At the closers the cause is the relation: `FlowOuter` lets an inner collection's `:` stand on a later line and `FlowHead` reads the outermost key's `:` without asking for the saved key, which the relation behind the closer does ask for (`[[a]⏎: b]`, `[⏎a]:`).  At `plain` it is a marker inside flow (`[a⏎---⏎]`).  All are non-members, so no leaf is refuted and nothing is restated; those arms need the input's membership beside the cursor.
+
+**The 15 open `here` leaves, re-priced.**
+
+| arm | lines | basis |
+|---|---|---|
+| shared: a block production read at the park, by the character landed on | 500 to 1,000 | NOT measured; the block twin of `flowEntry_here` (46 lines) over nine parks and the properties' six readings |
+| shared: a flow entry entered at a character, and the byte order mark's column | 100 to 200 | `flowEntry_here` and `flowInner_comma` read the other way |
+| `directive` | 250 to 500 | the marker's chain, one more park, two token shapes |
+| `seqStart` / `mapStart` | 250 to 450 / 60 to 120 | `flowEntry`'s own part, in flow and in block; the second as `docStart` beside `docEnd` |
+| `seqEnd` / `mapEnd` | 400 to 900 / 60 to 120 | two levels of the stack, the park behind the outermost close, membership for the key's line |
+| `blockEntry` | 250 to 500 | the levels change |
+| `key` | 300 to 600 | block and flow |
+| `value` | 600 to 1,300 | a key opened late, an explicit value, an empty key, each in block and flow |
+| `anchor` / `tag` | 350 to 700 / 60 to 150 | the properties' six readings |
+| `alias` | 350 to 700 | the first content arm: `finished` in block and flow |
+| `doubleQuoted` / `singleQuoted` / `plain` | 100 to 200 / 60 to 120 / 250 to 500 | `alias` and the lexeme's end; `plain` also membership |
+| `blockScalar` | 300 to 600 | block only, its own indentation |
+
+Sum: 4,240 to 8,660 lines for 15 leaves, beside 952 spent on three.  The band did not narrow: the measured arms fall inside the old rate (317 lines a leaf against 239 to 483), and what sets the width, the block side, is still an estimate.
+
+**The scanner's exact position.**  The three paid arms need the scanner's own column and no line: `surf` reads `s.col`, and `ScannerSurfCorr.col_eq` equates it with the surface position's.  `docStart` and `docEnd` also use `line_col`'s clause that column 0 is a line start; neither its two-valued `ColAt` nor `cursorOf i s.offset = (s.line, s.col)` (item 897, on another branch) is used.  `cursorOf` enters `Owed` in `rewind` only, so item 897 serves the `start` leaves first.  Of the 15 open `here` arms, 12 carry the cursor in front of the step across characters both sides count alike, and `keyOk` compares two lines of the scanner: they would not consume it.  `seqEnd`, `mapEnd` and `plain` may: reading them off membership sets a derivation begun at column 0 beside the scanner, and on the first line of an input with a byte order mark `ColAt` leaves two columns.  Without item 897 that is one case split of 30 to 80 lines, shared by the three; with it, about 10.  The table's sum has the lines without it.  This is a reading of the statements, not a build.
+
+**A paid arm and a `scans.k` leaf (stated, not proved).**  `OwedStatement.HereStop k`: `∀ i s e, ScanPrefix i s → Cursor i s → scanNextToken s = .error e → e.ctorIdx ≠ k`.  With `OwedSeed` and `OwedStepFree`, a member's walk stays in `Owed` up to the state the refusal is raised from, `HereStop k` denies the refusal there, and `¬ (ExactSurfaceLanguage i ∧ TraceWellFormed i)` follows, which is `ScansAt k`.  So one paid arm pays no `scans.k` leaf: the walk needs every arm.  The eleven leaves item 889 leaves to `here` alone (1, 4, 5, 6, 7, 15, 37, 40, 44, 45, 46) share this statement and its assembly.  They do not share one proof: nine need the block and flow productions read at the landed character and then their own lexeme, 15 needs the marker's reading, 37 the directive's.  For 4: at `"\q"` the relation in front of the `"` would have to read a double-quoted scalar from it, and `\q` is no escape.
+
+`scansweep --here-stop` (new) reads the twin: on the same inputs none of the eleven is refused from a state whose cursor holds.  The same zero is read for 2, 3, 14, 16, 17, 18, 20, 23, 24, 33, 34 and 42.  The cursor holds at a refusal of 0, 19, 21, 22, 25, 26, 30, 32, 35 and 36.
+
+**Item 889's class (b), re-priced.**  The 23 leaves the twin gives to the cursor alone have 40 sites; at 100 to 200 lines a site (the site read back 33 to 51, the landing shared, the lexeme) they are 4,000 to 8,000 lines against that item's 9,400.  That needs the block side above paid first.  The other ten keep its 12,000: nothing here measures them, and the cursor alone does not refuse them.  Together 16,000 to 20,000 against 21,400.  `scans.15` (`... a`) may be payable now, off `traceOf_marker` and without `Owed`, for 60 to 120 lines: read, not tried.
+
+**Item 889's table, corrected where it stands.**  Item 893 reached `SimpleKey.lean` 366: `trailingContent` goes from 5 to 6 reached of 6, the total from 81 to 82 of 89, the unreached list from eight to seven.  The refused count is over the seven sets, which do not hold the input, and does not move; the estimate is per site and does not move; no pin holds the count.  Site 458 stays open.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | 150 to 250 shared, at most 60 per arm | 374 shared; 20 and 56 | REFUTED on the shared part, HELD on the arms |
+| P2 | 100 to 200 | 196 | HELD |
+| P3 | 250 to 450, half shared | 465, 218 shared | REFUTED by 15 lines; the half HELD, nearly (47%) |
+| P4 | past the stop | not started: what was left under 1,500 could not hold it | not scored |
+| P5 | 44 → 47 | 47 | HELD |
+
+**What is not shown.**  No content arm and no block-side arm is proved, so every row above that rests on one is an estimate.  The sweeps read a Bool twin of `Cursor` that is not proved against it.  `P895`'s instances for the markers and `flowExplicitOpen` were built before their proofs; those for the `,` were built after `cursor_flowEntry`, which item 885's sweep of the arm had read before.
+
+**Gates.**  On the base with items 879 and 890 to 892 merged in.  `lake build` exit 0, 2911 jobs, 111 warnings, none in the new modules.  Pins moved: `OwedStepSplit.expectedLeaves` (paid 44 → 47, open 28 → 25, `here` 0 → 3), cause the three leaves; `DeadDeclarationCensus.expectedDeadCensus` (B-roster 3059 → 3055, A-orphan 138 → 137, D-test-only 1254 → 1258, cluster-roots 1443 → 1441), cause four library lemmas the marker's proof now reaches.  `check-theorem-keyword`, `check-import-closure` (304 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (870 entries, 15 gaps declared: 894 added; 896 and 897 are past the log's last number and cannot be declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1142 tracked files, three of them new here), `census-dashboard -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `dead-census -- --check`, `run-all-tests`: exit 0.  Adversarial instantiation 65852 / 65852; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `scansweep --fingerprint` item 890's value, no member; `--here-stop` on `named`'s edits read again with the same zeros (its five other sets, and `--cursor-local`, were read before items 890 to 892 were merged).  Axioms: `cursor_flowEntry`, `docEnd_boundary` and `flowExplicitOpen_step` the standard three; `cursor_marker`, and through it `leaf_of_paid`, those and the library's per-site `native_decide`; no `sorryAx`.  Lines added: 1,402 against the stop of 1,500.
+
+**NEXT — item 898 (894, 896 and 897 are on other branches).**  The block side, on the one arm that prices it: `alias` outside flow.  First the shared lemma, the production of each park read at the character landed on, then the leaf's block half; stop at 700 lines.  It fixes the row that sets the width of the band.  Beside it, `scans.15` off `traceOf_marker`, the first `scans` leaf that needs no `Owed`.

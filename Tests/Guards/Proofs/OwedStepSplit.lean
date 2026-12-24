@@ -8,6 +8,8 @@ public meta import Tests.Guards.Proofs.OwedStatement
 public meta import L4YAML.Proofs.Serialization.TraceOf.StreamBridge
 public meta import L4YAML.Scanner.Scanner
 public import Tests.Guards.Proofs.PositionalStepAssembly
+public import Tests.Guards.Proofs.OwedHere
+public import Tests.Guards.Proofs.OwedHereFlow
 public import L4YAML.Proofs.Scanner.FlowReplay
 public import L4YAML.Proofs.Scanner.IndentReplay
 
@@ -300,6 +302,10 @@ inductive Payment where
   | notPending
   /-- No node is pending while directives are allowed: `start_directive` (item 894). -/
   | directive
+  /-- `cursor_marker`: a marker at a line start of a member is read as one (item 895). -/
+  | marker
+  /-- `cursor_flowEntry`: no flow node is empty, so the entry in front of a `,` is at its end (item 895). -/
+  | comma
   | «open»
 deriving DecidableEq, Repr
 
@@ -307,6 +313,8 @@ deriving DecidableEq, Repr
 def payment : Field → Arm → Payment
   | .indents, _ => .indentReplay
   | .flow, _ => .flowReplay
+  | .here, .docStart | .here, .docEnd => .marker
+  | .here, .flowEntry => .comma
   | .here, _ => .open
   | .start, .directive => .directive
   | .start, a => if a.last.isSome then .notPending else .open
@@ -319,17 +327,23 @@ def fromHere : List (Field × Arm) := [(.start, .seqEnd), (.start, .mapEnd)]
 
 /-- **Every leaf marked paid is proved.** -/
 lemma leaf_of_paid (f : Field) (a : Arm) (hp : payment f a ≠ .open) : Leaf f a := by
-  intro i s s' p c hO path hs h hpre ha
+  intro i s s' p c m path hO h hpre ha
   have path' : ScanPrefix i s' := .step path h
   cases f with
   | indents => exact owed_indent path'
   | flow => exact owed_flow path'
-  | here => exact absurd rfl hp
+  | here =>
+    cases a <;> first
+      | exact absurd rfl hp
+      | exact OwedHere.cursor_marker m path h hpre ha.1 (.inl ha.2)
+      | (obtain ⟨hat, hnf⟩ := OwedHere.docEnd_boundary h hpre ha
+         exact OwedHere.cursor_marker m path h hpre hnf (.inr ⟨hat, ha⟩))
+      | exact OwedHere.cursor_flowEntry path hO h hpre ha
   | start =>
     cases hl : a.last with
     | none =>
       by_cases hd : a = .directive
-      · subst hd; exact start_directive i s s' p c hO path hs h hpre ha
+      · subst hd; exact start_directive i s s' p c m path hO h hpre ha
       · exact absurd (by cases a <;> first | rfl | exact absurd rfl hd | cases hl) hp
     | some v =>
       obtain ⟨l, hv⟩ := arm_last ha hl
@@ -432,7 +446,7 @@ lemma not_cursor_behind_flow_key {i : String} {s : ScannerState} (hf : s.flowLev
     (h0 : (surf i s).col ≠ 0) : ¬ Cursor i s := by
   rintro ⟨fin, ev, h, -⟩
   cases h; rename_i h _
-  simp only [Head, hf, ↓reduceIte, FlowHead, hst] at h
+  simp only [OwedStatement.Head, hf, ↓reduceIte, FlowHead, hst] at h
   cases h <;> (rename_i h; cases h; rename_i h _; exact not_flowInner_at_colon hr hx hk hc h0 h)
 
 /-- A non-member: an implicit key of a flow sequence on two lines. -/
@@ -488,10 +502,11 @@ def leafCount : String :=
 
 /-- The count: `leaf_of_paid` proves every leaf `payment` marks paid, and `owedStepFree_of_open` takes
 the rest as hypotheses, so a leaf moves from open to paid here only with its proof.  The premise-free
-step is neither proved nor refuted: no unpaid leaf is refuted or read false by the sweeps. -/
+step is neither proved nor refuted: no unpaid leaf is refuted or read false by the sweeps.
+Item 895 moved `here` 0 → 3: the cursor behind `---` and `...` is `cursor_marker`, behind `,` `cursor_flowEntry`. -/
 def expectedLeaves : String :=
-  "leaves=72 paid=45 refuted=0 open=27 (twin-false=0) | indents=18/18 flow=18/18 here=0/18 start=9/18 | docStart=3/4 docEnd=3/4 " ++
-  "directive=3/4 seqStart=3/4 seqEnd=2/4 mapStart=3/4 mapEnd=2/4 flowEntry=3/4 blockEntry=3/4 key=3/4 " ++
+  "leaves=72 paid=48 refuted=0 open=24 (twin-false=0) | indents=18/18 flow=18/18 here=3/18 start=9/18 | docStart=4/4 docEnd=4/4 " ++
+  "directive=3/4 seqStart=3/4 seqEnd=2/4 mapStart=3/4 mapEnd=2/4 flowEntry=4/4 blockEntry=3/4 key=3/4 " ++
   "value=3/4 anchor=2/4 alias=2/4 tag=2/4 blockScalar=2/4 doubleQuoted=2/4 singleQuoted=2/4 plain=2/4"
 
 #guard leafCount == expectedLeaves
