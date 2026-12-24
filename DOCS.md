@@ -67782,3 +67782,82 @@ Sum: 4,240 to 8,660 lines for 15 leaves, beside 952 spent on three.  The band di
 **Gates.**  On the base with items 879 and 890 to 892 merged in.  `lake build` exit 0, 2911 jobs, 111 warnings, none in the new modules.  Pins moved: `OwedStepSplit.expectedLeaves` (paid 44 → 47, open 28 → 25, `here` 0 → 3), cause the three leaves; `DeadDeclarationCensus.expectedDeadCensus` (B-roster 3059 → 3055, A-orphan 138 → 137, D-test-only 1254 → 1258, cluster-roots 1443 → 1441), cause four library lemmas the marker's proof now reaches.  `check-theorem-keyword`, `check-import-closure` (304 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (870 entries, 15 gaps declared: 894 added; 896 and 897 are past the log's last number and cannot be declared), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1142 tracked files, three of them new here), `census-dashboard -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `dead-census -- --check`, `run-all-tests`: exit 0.  Adversarial instantiation 65852 / 65852; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358; `scansweep --fingerprint` item 890's value, no member; `--here-stop` on `named`'s edits read again with the same zeros (its five other sets, and `--cursor-local`, were read before items 890 to 892 were merged).  Axioms: `cursor_flowEntry`, `docEnd_boundary` and `flowExplicitOpen_step` the standard three; `cursor_marker`, and through it `leaf_of_paid`, those and the library's per-site `native_decide`; no `sorryAx`.  Lines added: 1,402 against the stop of 1,500.
 
 **NEXT — item 898 (894, 896 and 897 are on other branches).**  The block side, on the one arm that prices it: `alias` outside flow.  First the shared lemma, the production of each park read at the character landed on, then the leaf's block half; stop at 700 lines.  It fixes the row that sets the width of the band.  Beside it, `scans.15` off `traceOf_marker`, the first `scans` leaf that needs no `Owed`.
+
+### Item 898 (2026-12-23)
+
+**The block side PRICED by proof, no leaf paid: the block production read at a content character is PROVED (344 lines against the 500 to 1,000 extrapolated), and the cursor is carried across an alias outside flow under the scanner's facts of the step, which are premises.  The split stays 47 paid, 25 open.**  No library edit: two test modules, a `P898` block, two declared gaps, this log.
+
+**The mandate.**  Item 895's NEXT: "The block side, on the one arm that prices it: `alias` outside flow.  First the shared lemma, the production of each park read at the character landed on, then the leaf's block half; stop at 700 lines.  It fixes the row that sets the width of the band.  Beside it, `scans.15` off `traceOf_marker`, the first `scans` leaf that needs no `Owed`."  The owner's word, relayed, set the order (the shared lemma, `alias`, then `blockEntry` if the stop allows), raised the stop to 1,500 lines, kept the work in the test tree (a part that needs a library lemma stops and reports) and gave `scans.15` to item 899.  Departure: the third part, `blockEntry`, is not started; the cause is below.
+
+**Pins read first.**  `OwedStepSplit.expectedLeaves`: 72 leaves, 47 paid, 0 refuted, 25 open (15 `here`, 10 `start`).  Not moved here.
+
+**Predictions** (before any build of new code).  P1 the shared lemma: 350 to 550 lines of proof, 60 to 90 of rows, in the test tree.  P2 `alias`, block half: 400 to 700 lines of proof, 40 to 60 of rows; the grammar side proved, the scanner side likely short of facts (the cursor's column behind `-` `?` `:`, the saved key, the lexeme's end), in which case the part stops there.  P3 `blockEntry`: 300 to 600, not started unless the first two land under 900.  P4 the pin stays 47 / 25: the `alias` leaf also quantifies over flow states.
+
+**What is proved.**
+- *The block production read at a content character* (`OwedHereBlock.lean`, 344 lines).  A content character (`CP`) is what a flow node or an implicit key starts at: no blank, no break, no `#`, no property, none of `-` `.` `%` `?` `:`.  Where the separations at the cursor end at one, the cursor's derivation reads it in one of three places.  `park_land`: the park's production reads nothing, or lands there on a flow node followed by its comments or on the first implicit key of a block mapping (`Land`); over the seven parks that have a production.  `tails_land`: the open levels' tails read nothing, or a mapping level's next entry starts there with an implicit key at that level's indentation (`TailKey`).  `rest_land`: the rest of the stream does not read it.  Grammar only; no scanner step is read.  `park_land` has two premises on the cursor's column: at least the top level's width plus one behind a `:`, exactly that behind `-`, behind `?` and behind a `?` entry's `:`.
+- *The cursor behind an alias outside flow* (`OwedHereAlias.lean`, 226 lines): `cursor_alias`, off the cursor in front of the step.  The alias is the park's node, and the relation behind it is a finished node with the same tails; or it is the first key of a mapping the park opens, or the next key of an open mapping level, and the relation behind it is the saved key's `:`, its value and that mapping's tail.  The scanner's facts of the step are its premises, listed next.
+
+**What the `alias` leaf still needs, and why part 2 stopped short of paying it.**  Each of these is a fact about the scanner and has no lemma in the tree on this base; proving one is a library lemma, which this item was told not to write.
+1. *The cursor's column behind an indicator* (`park_land`'s two premises).  On this base it is only the statement `CursorFacts.BehindIndicator`.  Item 897's `cursor_of_prefix` (read off `e6a9c3b4`, not built here) gives `(s.line, s.col)` as a function of the consumed prefix.  That is needed and not enough: the premise also needs the indicator's token column to be the top level's width, and that nothing but blanks was consumed behind the indicator.
+2. *The levels across the step.*  `levelsOf` is kept where the park reads the alias, and cut to the key's mapping level where a tail reads it (the preprocess unwinds).  `levels_append` (item 895) is the flow twin, where nothing unwinds.
+3. *The saved key.*  Where the alias is an implicit key, a simple key is saved at its column on its line.
+4. *The park, the properties, the flow level and the surface position behind the alias, and the `?` state of each kept level.*  `scanAnchorOrAlias_trace` gives the token and the surface; the rest is the flow arm's `explicit_append` read outside flow.
+5. *The flow half.*  The leaf quantifies over every state; inside flow the reading is `flowEntry_here`'s, not written here.
+
+In `cursor_alias` facts 2 and 3 are premises indexed by what the grammar reads the alias as (`hN`: under `Land`; `hT`: under a level's indentation in front of the alias; `hK`: under an implicit key followed by `:`).  That is weaker than a premise on the scanner alone, and it is what the `P898` twin can not read directly: its rows read the scanner-side proxies (the levels kept or cut to a mapping level at the alias's column; a `:` token on the line implies the key saved there).  No index over the scan's history is introduced: every premise is on `s`, `s'` and surface positions.
+
+**`blockEntry` not started.**  Its `here` leaf needs fact 1 for the `-` it scans, the production read at `-` (which `CP` excludes, so `park_land` does not serve) and the levels pushed.  With fact 1 a premise it would be a second transport under premises and pay no leaf; the lines were left unspent.
+
+**The measured cost.**
+
+| part | own lines | shared lines | paid | basis |
+|---|---|---|---|---|
+| 1, `park_land` and its productions (`CP`, `Land`, nine lemmas) | | 186 | no leaf; the reading every content arm outside flow starts from | measured |
+| 1, `tails_land` (`TailKey`, `ind_clash`, `mapTail_land`) | | 73 | the same | measured |
+| 1, `rest_land` (`suffixes_land`) | | 47 | the same | measured |
+| 1, header | | 38 | | measured |
+| 1, `P898` CP1, L1 to L4 | 63 | | rule 2, committed before the proof | measured |
+| 2, an alias read off a node and off a key | 37 | | no leaf | measured |
+| 2, `comments_stop`, `done_skip`, `colonVal_clash`, `tails_congr_on` | | 64 | of use to every content arm behind a finished park | measured |
+| 2, `cursor_alias` | 93 | | no leaf: the transport, under facts 1 to 4 | measured |
+| 2, header | 32 | | | measured |
+| 2, `P898` A1 to A4 | 50 | | rule 2, committed before the proof | measured |
+| 3, `blockEntry` | 0 | 0 | not started | |
+
+Proof modules 570 lines, rows 113, two import lines; with this log and the gaps, 767 lines added against the stop of 1,500.
+
+**The 15 open `here` leaves, re-priced.**
+
+| arm | lines left | basis |
+|---|---|---|
+| shared: a block production read at a content character | 0 | MEASURED here: 344 spent |
+| shared: the same read at `-` `?` `:`, at a property, at `\|` `>` | 300 to 600 | EXTRAPOLATED from `park_land` and `tails_land` (259 lines for one class of characters); three classes left, each with fewer landings |
+| shared: the scanner's facts of a step outside flow (1 to 3 above) | 450 to 1,150 | NOT measured; library lemmas; item 897 gives the column of a prefix, `levels_append` (item 895) the levels where nothing unwinds |
+| shared: a flow entry entered at a character, the byte order mark's column | 100 to 200 | EXTRAPOLATED, item 895's row, not touched |
+| `alias` | 150 to 350 | the block half's transport MEASURED here (130 own, 64 shared, spent); left EXTRAPOLATED: the flow half from `flowEntry`'s 220, the step read back from `flowEntry`'s 51, fact 4 from `explicit_append` |
+| `doubleQuoted` / `singleQuoted` / `plain` | 100 to 200 / 60 to 120 / 250 to 500 | EXTRAPOLATED from `alias`'s measured 130: the same transport, the lexeme's end differs; `plain` also membership (item 895) |
+| `anchor` / `tag` | 350 to 700 / 60 to 150 | EXTRAPOLATED, item 895's row; the property's reading is the second shared row |
+| `blockScalar` | 300 to 600 | EXTRAPOLATED, item 895's row |
+| `blockEntry` | 250 to 500 | EXTRAPOLATED, item 895's row; the `-` reading is the second shared row |
+| `key` | 300 to 600 | EXTRAPOLATED, item 895's row |
+| `value` | 600 to 1,300 | EXTRAPOLATED, item 895's row |
+| `directive` | 250 to 500 | EXTRAPOLATED, item 895's row |
+| `seqStart` / `mapStart` | 250 to 450 / 60 to 120 | EXTRAPOLATED, item 895's row (from `flowEntry`, measured there) |
+| `seqEnd` / `mapEnd` | 400 to 900 / 60 to 120 | EXTRAPOLATED, item 895's row |
+
+Sum: 4,290 to 9,060 lines for 15 leaves, against item 895's 4,240 to 8,660.  The band did not narrow.  The row that set its width is measured and came in under its estimate (344 against 500 to 1,000), and the measurement exposed a row item 895 did not price: the scanner's facts of a step outside flow, which no arm outside flow can be paid without.  The only block-side or content rows that are measured are the first and `alias`'s transport; every other is an extrapolation.
+
+**Predictions, scored.**
+
+| | predicted | read | |
+|---|---|---|---|
+| P1 | 350 to 550 proof, 60 to 90 rows | 344, 63 | REFUTED by 6 lines on the proof, HELD on the rows: the parks share one reading of `TBlockIndented` |
+| P2 | 400 to 700 proof, 40 to 60 rows; the scanner side short | 226, 50; the scanner side is premises | REFUTED on the lines, because the scanner side is not in them; HELD on the rows and on the stop |
+| P3 | not started unless under 900 | not started, at 685: fact 1 | not scored |
+| P4 | 47 / 25 | 47 / 25 | HELD |
+
+**What is not shown.**  No leaf is paid.  Facts 1 to 5 are not proved; `P898` sweeps Bool twins of 1 to 4 that are not proved against the premises, and reads proxies for `hN`, `hT` and `hK`.  The production read at an indicator, a property or a block scalar's header is not written.  `cursor_of_prefix` was read, not used in a build.  The sweeps ran on this item's base `21e02e8d`, not on a later one.
+
+**Gates.**  On base `21e02e8d` (item 895); items 894, 896, 897 and 899 merged after it and are not in these readings.  `lake build` exit 0, 2915 jobs (2911 on the base, the two new modules), 111 warnings as on the base, none in the new modules.  No pin moved: `OwedStepSplit.expectedLeaves` stays 47 paid, 25 open, since no leaf is paid; the dead census and the closure censuses repeat their pins (the new modules are test modules).  `check-theorem-keyword`, `check-import-closure` (304 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (872 entries, 16 gaps declared: 896 and 897 added; 899 is past this base's last number and cannot be declared here), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `check-scripts-lean`, `check-build-closure` (1144 tracked files, two of them new here), `census-dashboard -- --check`, `check-hygiene` (0 sorries, 0 unvalidated axioms), `dead-census -- --check`, `run-all-tests`: exit 0.  Adversarial instantiation 65861 / 65861 (65852 on the base, nine `P898` checks); `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms: the 24 lemmas of the two modules, `park_land`, `tails_land`, `rest_land` and `cursor_alias` among them, the standard three; no `native_decide`, no `sorryAx`.  Rule 2 in the history: the `P898` rows of each part are a commit of their own in front of the commit of its proof.
+
+**NEXT — item 901 (899 and 900 are on other branches).**  The scanner's facts of a step outside flow, in the library, cheapest first: the cursor's column behind `-`, `?` and `:` off `cursor_of_prefix` (fact 1), then `levelsOf` across the preprocess unwinding (fact 2), then the saved key (fact 3); each swept by its `P898` twin first.  With them `cursor_alias`'s premises are discharged at the step and the `alias` leaf's block half is paid; its flow half is `flowEntry_here` read at `*`.  Then `blockEntry`, off the production read at `-`.
