@@ -54,6 +54,7 @@ public import L4YAML.Proofs.Parser.TokenGrammar
 public import L4YAML.Proofs.Serialization.TokenEvents
 public import Tests.VerifiedResult
 public import Tests.TraceEnum
+public import Tests.TraceEnum.OwedTwin
 
 @[expose] public section Blanket
 
@@ -56882,6 +56883,132 @@ def sweep38 : List String := ["", "\uFEFF", "a\n...\n", "%FOO\n"].flatMap fun f 
 def e5 : Bool := ["!a%zz b", "--- !<%zz> a", "%TAG ! p\n--- !x%4 a", "!%", "- !!a%4z b", "%TAG !a! p%41\n--- !a!b% c"].all fun i =>
   refusal i == some 38 && !raisedAt i 38 && !member i.toList
 end P908
+/-! ## P913: the eight quoted-scalar sites behind `Owed`, before any proof (item 913)
+
+The statement, per site: `(∃ ev, TraceOf i ev) → ScanPrefix i s → Owed i s → scanNextToken_preprocess s = .ok (some (p, c)) →
+scanNextToken_dispatchContent (adOf p) c = .error e → e.ctorIdx ≠ k`, for `k` among 2 (`unterminatedScalar`), 3
+(`unterminatedEscape`), 4 (`unknownEscape`), 5 (`invalidHexEscape`), 6 (`unicodeOutOfRange`), 23 (`invalidControlChar`), `c` a
+quote: 8 sites, 2 and 23 in both loops.  Beside it the two `here` leaves of the step split by their text (`Leaf .here
+.doubleQuoted`, `Leaf .here .singleQuoted`): at a member's step from a state where the twin holds, through a quote, the
+cursor's twin at the target, by class (block, flow, a property in front, both).  `ScanPrefix` is the walk's states, `Owed` its
+Bool twin (`P868B.owedB`, not proved against `Owed` or `Cursor`), evaluated at every state; the membership side is the
+grammar's mirror (`Tests.TraceEnum.traces`), a search and no proof. -/
+namespace P913
+open L4YAML L4YAML.Scanner
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (adOf)
+open P905 (member)
+/-- the eight sites: the constructor and the quote whose loop raises it -/
+def sites : List (Nat × Char) := [(4, '"'), (5, '"'), (6, '"'), (3, '"'), (2, '"'), (2, '\''), (23, '"'), (23, '\'')]
+/-- the content dispatch at `s`, at a quote: the quote and the constructor it raises, if any -/
+def raise (s : ScannerState) : Option (Char × Option Nat) :=
+  match scanNextToken_preprocess s with
+  | .ok (some (p, c)) => if c == '"' || c == '\'' then
+      some (c, match scanNextToken_dispatchContent (adOf p) c with | .error e => some e.ctorIdx | .ok _ => none) else none
+  | _ => none
+/-- a step through a quote: the leaf's index (4 per quote: block, flow, property, flow + property) and the cursor's twin at
+the target -/
+def hereStep (i : String) (s : ScannerState) : Option (Nat × Bool) :=
+  match scanNextToken s, scanNextToken_preprocess s with
+  | .ok (some s'), .ok (some (p, c)) =>
+    if (c == '"' || c == '\'') && (match scanNextToken_dispatchContent (adOf p) c with | .ok _ => true | .error _ => false) then
+      some ((if c == '"' then 0 else 4) + (if p.inFlow then 1 else 0) +
+        (if (L4YAML.Tests.Guards.OwedStatement.propsOf p).isEmpty then 0 else 2), P868B.cursorB i s')
+    else none
+  | _, _ => none
+/-- per input: member, states, states where the twin holds, quote dispatches, per site the raises and those behind the twin -/
+structure Tally where
+  inputs : Nat := 0
+  members : Nat := 0
+  states : Nat := 0
+  owed : Nat := 0
+  quotes : Nat := 0
+  /-- per site: raises, raises at a state where the twin holds, raises at a member's state, the statement's failures -/
+  raised : List (Nat × Nat × Nat × Nat) := sites.map fun _ => (0, 0, 0, 0)
+  /-- a raise of another constructor at a quote -/
+  other : Nat := 0
+  /-- the first failure of the statement: a member, the state's offset, the site -/
+  hole : Option (String × Nat × Nat × Char) := none
+  /-- the `here` leaves, `"` then `'`, each by class: steps and failures -/
+  here : List (Nat × Nat) := List.replicate 8 (0, 0)
+  /-- the first failure of a `here` leaf: the member and the offset of the step's source -/
+  lost : Option (String × Nat) := none
+deriving Repr, BEq
+def step (t : Tally) (i : String) : Tally := Id.run do
+  let m := member i.toList
+  let mut t := { t with inputs := t.inputs + 1, members := t.members + m.toNat }
+  for s in P868.states i do
+    let o := P868B.owedB i s
+    t := { t with states := t.states + 1, owed := t.owed + o.toNat }
+    if m && o then
+      match hereStep i s with
+      | none => pure ()
+      | some (j, ok) =>
+        t := { t with
+          here := (t.here.zip (List.range 8)).map fun ((a, b), n) => if n == j then (a + 1, b + (!ok).toNat) else (a, b)
+          lost := if !ok && t.lost.isNone then some (i, s.offset) else t.lost }
+    match raise s with
+    | none => pure ()
+    | some (c, r) =>
+      t := { t with quotes := t.quotes + 1 }
+      match r with
+      | none => pure ()
+      | some k =>
+        if !sites.contains (k, c) then t := { t with other := t.other + 1 } else
+          let bad := m && o
+          t := { t with
+            raised := (sites.zip t.raised).map fun (site, a, b, d, e) =>
+              if site == (k, c) then (a + 1, b + o.toNat, d + m.toNat, e + bad.toNat) else (a, b, d, e)
+            hole := if bad && t.hole.isNone then some (i, s.offset, k, c) else t.hole }
+  return t
+def tally (rows : List String) : Tally := rows.foldl step {}
+/-- the statement on a population: no site raised at a member's state where the twin holds -/
+def holds (t : Tally) : Bool := t.hole.isNone && t.raised.all fun (_, _, _, e) => e == 0
+/-- double-quoted scalars the grammar reads: every escape form of [42]–[61], a folded and an escaped line, a blank line, a tab,
+a `#`, the other quote, the empty one -/
+def dqOk : List String := ["\"\"", "\"a\"", "\"a b\"", "\"\\0\"", "\"\\a\"", "\"\\b\"", "\"\\t\"", "\"\\\t\"", "\"\\n\"", "\"\\v\"", "\"\\f\"",
+  "\"\\r\"", "\"\\e\"", "\"\\ \"", "\"\\\"\"", "\"\\/\"", "\"\\\\\"", "\"\\N\"", "\"\\_\"", "\"\\L\"", "\"\\P\"", "\"\\x41\"", "\"\\u00e9\"",
+  "\"\\U0001F600\"", "\"a\\x41b\\u0041c\"", "\"a\tb\"", "\"a #b\"", "\"it's\"", "\"a\n b\"", "\"a\\\n b\"", "\"a\n\n b\"", "\"a\r\n b\"", "\"a \n  b \"",
+  "\"\n a\"", "\"é\""]
+/-- double-quoted texts the scanner refuses at each of its six sites -/
+def dqBad : List String := ["\"\\q\"", "\"\\z", "\"\\'\"", "\"\\x4\"", "\"\\xzz\"", "\"\\u004\"", "\"\\U0000004\"", "\"\\x", "\"\\uD800\"", "\"\\UFFFFFFFF\"",
+  "\"\\U00110000\"", "\"\\", "\"a\\", "\"", "\"a", "\"a\n b", "\"\\\"", "\"\u0001\"", "\"a\u007f\"", "\"a\u0008b\"", "\"a\n \u0001\""]
+/-- single-quoted scalars the grammar reads, and texts the scanner refuses at its two sites -/
+def sqOk : List String := ["''", "'a'", "'a b'", "'it''s'", "''''", "'a\\n'", "'a\"b'", "'a #b'", "'a\tb'", "'a\n b'", "'a\n\n b'", "'a\r\n b'", "'\n a'", "'é'"]
+def sqBad : List String := ["'", "'a", "'a''", "'a\n b", "'\u0001'", "'a\u007f'", "'a\n \u0001'"]
+/-- around a scalar: the stream's start, a document's, block and flow, key and value, behind each property and both, a mark,
+both breaks, a tab, a comment, nested one and two deep, empty and singleton collections beside it, a second document -/
+def frames : List (String × String) := [("", ""), ("", "\n"), ("", "\r\n"), ("", " #c\n"), ("", "\t"), ("\uFEFF", ""), ("#c\n", ""), ("--- ", ""),
+  ("---\n", "\n..."), ("a\n...\n", ""), ("%YAML 1.2\n---\n", ""), ("- ", ""), ("-\t", ""), ("- - ", ""), ("- - - ", "\n"), ("k: ", ""), ("k:\t", " #c"),
+  ("k:\n  ", ""), ("", ": v"), ("", " : v"), ("", ":"), ("? ", ""), ("? ", "\n: v"), ("? a\n: ", ""), ("a:\n  b: ", ""), ("a:\n  b:\n    c: ", "\n"),
+  ("- k: ", ""), ("- ", ": v"), ("a: b\n", ": c"), ("- a\n- ", "\n- b"), ("[", "]"), ("[ ", " ]"), ("[a, ", "]"), ("[", ", a]"), ("[", ": v]"),
+  ("[[", "]]"), ("{", ": v}"), ("{k: ", "}"), ("{", "}"), ("{a: b, ", ": c}"), ("{k: [", "]}"), ("[{", ": v}]"), ("k: [", "]"), ("- {", ": v}"),
+  ("[\n", "\n]"), ("[] ", ""), ("- []\n- ", ""), ("{}: ", ""), ("&a ", ""), ("!t ", ""), ("&a !t ", ""), ("!!str ", ""), ("&a\n", ""),
+  ("- &a ", ""), ("k: !t ", ""), ("&a ", ": v"), ("[&a ", "]"), ("{!t ", ": v}"), ("k: &a [", "]"), ("", " x"), ("x ", ""), ("", "x")]
+def named : List String := frames.flatMap fun (a, b) => (dqOk ++ dqBad ++ sqOk ++ sqBad).map fun q => a ++ q ++ b
+/-- the scalar at 0, 1 and 2 characters from the end of the input (the loops' fuel), and two scalars on a line -/
+def fuel : List String := ["\"", "\"\"", "\"a", "\"\\", "\"a\"", "\"\\n", "\"\\x", "'", "''", "'a", "'''", "'a'", "- \"", "- '", "k: \"", "k: '",
+  "\"\" \"\"", "'' ''", "\"a\": \"b\"", "'a': 'b'", "[\"a\", 'b']", "{\"a\": 'b', 'c': \"d\"}", "\"a\": 'b\n c'\n'd': \"e\\\n f\""]
+def over (al : List String) : Nat → List String
+  | 0 => [""]
+  | n + 1 => (over al n).flatMap fun w => al.map (w ++ ·)
+/-- every concatenation of ≤ `n` of the words, behind each of the starts -/
+def sweep (starts al : List String) (n : Nat) : List String :=
+  starts.flatMap fun f => (List.range (n + 1)).flatMap fun m => (over al m).map (f ++ ·)
+def words : List String := ["\"", "'", "\\", "a", "x4", "\n ", " ", ": ", "u", "\u0001"]
+def words2 : List String := ["\"", "'", "\\\"", "\\q", "a", "\n", "- ", ", ", "[", "]", "#"]
+def starts : List String := ["", "- ", "k: ", "[", "{", "&a "]
+/-- nothing behind the twin: no failure of the statement, no raise at a member's state or at a state where the twin holds, no
+`here` leaf lost -/
+def clean (t : Tally) : Bool := holds t && t.lost.isNone && t.here.all (·.2 == 0) && t.raised.all fun (_, b, d, _) => b == 0 && d == 0
+/-- inputs, members, states, states where the twin holds, quote dispatches, other constructors raised at a quote; the raises
+per site; the `here` steps per quote and class -/
+def shape (t : Tally) : (Nat × Nat × Nat × Nat × Nat × Nat) × List Nat × List Nat :=
+  ((t.inputs, t.members, t.states, t.owed, t.quotes, t.other), t.raised.map (·.1), t.here.map (·.1))
+def tA : Tally := tally named
+def tF : Tally := tally fuel
+def tS : Tally := tally (sweep starts words 3)
+def tT : Tally := tally (sweep starts words2 3)
+end P913
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -57018,6 +57145,10 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P908 E3 the 200 rows of E1, T1's, H1's and item 905's: at every `%TAG` line the scanner collects the prefix run read off the text and refuses it with 38 exactly when `uriEscapesOk` fails on it; no line of a member is refused with 38" (P908.escaped P908.rows3 == (225, 225, 80, 0) && P908.escaped (P908.rows1 ++ P908.rows2 ++ P905.members) == (319, 319, 297, 0))
   check state "P908 E4 33612 lines `%TAG ! ` and ≤ 4 of `p % 4 z #` and both blanks, behind four starts, in front of three ends: the same on 9728 members; 12876 refused with 38, 121 of the rows above, each at a directive line of the prolog, none with a trace" (P908.escaped P908.sweep38 == (33612, 33612, 9728, 0) && P908.refused 38 P908.sweep38 == (12876, 12876, 0) && P908.refused 38 (P908.rows1 ++ P908.rows2 ++ P908.rows3 ++ P905.members ++ P905.strangers) == (121, 121, 0))
   check state "P908 E5 the other site of 38, a tag at a node, six inputs: refused with 38, not at a directive line, no member" P908.e5
+  check state "P913 A 77 scalars (35 + 14 the grammar reads: every escape form, folded, escaped and blank lines, both breaks; 21 + 7 refused) in 62 frames (block and flow, key and value, behind each property, a mark, a tab, a comment, nested, a second document): 4774 inputs, 2908 members, 18151 states, the twin at 13239; each of the 8 sites raised (222, 302, 180, 48, 235, 217, 175, 115), none at a member's state, none where the twin holds; the `here` leaves at 2838 steps, none lost" (P913.clean P913.tA && P913.shape P913.tA == ((4774, 2908, 18151, 13239, 4620, 218), [222, 302, 180, 48, 235, 217, 175, 115], [1092, 570, 282, 72, 440, 236, 116, 30]))
+  check state "P913 F the scalar at 0, 1 and 2 characters from the end of the input, two scalars on a line: 23 inputs, 9 members, 59 states; 12 raises, none at a member's state, none where the twin holds; 18 `here` steps, none lost" (P913.clean P913.tF && P913.shape P913.tF == ((23, 9, 59, 39, 32, 2), [0, 1, 0, 1, 5, 5, 0, 0], [6, 3, 0, 0, 6, 3, 0, 0]))
+  check state "P913 S every concatenation of ≤ 3 of 10 words (both quotes, a backslash, a hex head, a control character, a continuation line) behind 6 starts: 6666 inputs, 2103 members, 18317 states; 1588 raises at 7 sites, none at a member's state, none where the twin holds; 112 `here` steps, none lost" (P913.clean P913.tS && P913.shape P913.tS == ((6666, 2103, 18317, 6539, 1840, 54), [18, 12, 0, 65, 575, 662, 125, 131], [41, 0, 13, 0, 44, 0, 14, 0]))
+  check state "P913 T every concatenation of ≤ 3 of 11 words (both quotes, two escapes, flow and block indicators, a comment) behind 6 starts: 8784 inputs, 2517 members, 22476 states; 1674 raises at 3 sites, none at a member's state, none where the twin holds; 98 `here` steps, none lost" (P913.clean P913.tT && P913.shape P913.tT == ((8784, 2517, 22476, 7053, 2044, 162), [138, 0, 0, 0, 701, 835, 0, 0], [34, 1, 12, 0, 37, 1, 13, 0]))
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3
