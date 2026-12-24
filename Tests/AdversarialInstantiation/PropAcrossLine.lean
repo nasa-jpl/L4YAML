@@ -123,4 +123,41 @@ def tally (rs : List String) : List ((Bool × Bool × Bool × Bool) × Nat) :=
 #guard tally (pop 3) == [((false, false, true, true), 23), ((true, false, true, false), 19),
   ((false, true, true, true), 138), ((false, true, false, true), 15)]
 
+/-- `stayProp_of_crossed` by its text, at every `&` / `!` content step at depth 0: (its premises
+(`CrossedProp`, an open level at the column), its conclusion (`danglingNodePos?` some)). -/
+def facts (r : String) : List (Bool × Bool) := Id.run do
+  let mut s := StreamBridge.scanSeed r
+  let mut out : List (Bool × Bool) := []
+  let mut fuel := (r.utf8ByteSize + 1) * 4
+  while fuel > 0 do
+    fuel := fuel - 1
+    match scanNextToken s with
+    | .ok (some t) =>
+      let p := P205.prepS s
+      match scanNextToken_preprocess s with
+      | .ok (some (_, c)) =>
+        if s.flowLevel == 0 && t.flowLevel == 0 && P287.contentArmB s c && (c == '&' || c == '!') then
+          out := out ++ [(crossed p && p.indents.any (fun e => e.column == (p.col : Int)),
+            (danglingNodePos? t).isSome)]
+      | _ => pure ()
+      s := t
+    | _ => fuel := 0
+  return out
+
+/-- ((accepted, premises, conclusion), steps) -/
+def factTally (rs : List String) : List ((Bool × Bool × Bool) × Nat) :=
+  rs.foldl (fun a r =>
+    let ok := P737.parses r
+    (facts r).foldl (fun a x =>
+      let k := (ok, x)
+      match a.find? (·.1 == k) with
+      | some _ => a.map fun e => if e.1 == k then (e.1, e.2 + 1) else e
+      | none => a ++ [(k, 1)]) a) []
+
+-- no step has the premises without the conclusion; the conclusion fails where they do
+#guard factTally (pop 3) == [((true, false, false), 3163), ((false, false, false), 3472),
+  ((false, false, true), 56), ((false, true, true), 138)]
+#guard (factTally ins).filter (fun e => e.1.2.1) == [((true, true, true), 11), ((false, true, true), 3)]
+#guard (factTally (pop 3 ++ ins)).all fun e => !(e.1.2.1 && !e.1.2.2)
+
 end Tests.AdversarialInstantiation.P911
