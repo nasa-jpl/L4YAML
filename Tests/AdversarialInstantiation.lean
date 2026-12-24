@@ -57102,6 +57102,33 @@ def holds (t : Tally) : Bool := t.hole.isNone && t.cells.all (·.bad == 0)
 def tA : Tally := tally named
 def tF : Tally := tally fuel
 def tS : Tally := tally (P913.sweep starts words 3)
+/-- where a property or an alias ends (`FirstCharReading.Ends`) -/
+def endsB (p : ScannerState) (y : L4YAML.Surface.SurfPos) : Bool :=
+  match y.chars with
+  | [] => true
+  | d :: _ => [' ', '\t', '\n', '\r'].contains d || (p.inFlow && [',', ']', '}'].contains d)
+/-- the extent rows `anchorEnd`, `tagEnd`, `aliasEnd` at a landing on `&`, `!`, `*`: per row the landings at members' states
+where the twin holds, the failures there, the failed readings off the premises -/
+def extents (rows : List String) : List (Nat × Nat × Nat) := rows.foldl (fun t i =>
+  let m := P905.member i.toList
+  (P868.states i).foldl (fun t s => match scanNextToken_preprocess s with
+    | .ok (some (p, c)) =>
+      let q : L4YAML.Surface.SurfPos := ⟨P905.text p, p.col⟩
+      let on := m && P868B.owedB i s
+      (t.zip [('&', sAnchorProperty), ('!', sTagProperty), ('*', sAliasNode)]).map fun ((a, b, d), ch, f) =>
+        if c != ch then (a, b, d) else
+          let ok := (f q).any (endsB p)
+          if on then (a + 1, b + (!ok).toNat, d) else (a, b, d + (!ok).toNat)
+    | _ => t) t) (List.replicate 3 (0, 0, 0))
+/-- directed: an alias behind a property on its line and on the line before, in block and in flow -/
+def aliasProp : List String := ["&a *b", "!t *b", "&a\n*b", "&a\n*b : c", "!t\n*b : c", "&a !t\n*b : c", "- &a\n  *b : c", "k: &a\n  *b : c",
+  "&a *b : c", "[&a *b]", "[&a\n *b]", "[&a *b : c]", "[!t\n *b : c]", "{&a *b : c}", "{&a\n *b : c}", "{k: &a *b}", "[a, !t *b]", "&a\n*b : c\n*d : e"]
+def over2 : List String := P913.over words 2
+/-- directed: behind a property inside flow, on its line and on the line before, every node and every concatenation of ≤ 2
+of the words, the collection closed -/
+def flowProp : List String := [("[&a ", "]"), ("[!t ", "]"), ("{&a ", ": v}"), ("{k: !t ", "}"), ("[&a\n ", "]"), ("{!t\n ", ": v}"),
+  ("[a, &a !t ", "]"), ("[[&a ", "]]"), ("{k: [!t ", "]}")].flatMap fun (a, z) => (nodes ++ over2).map fun x => a ++ x ++ z
+def tD : Tally := tally (aliasProp ++ flowProp)
 end P916
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
@@ -57247,6 +57274,8 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P916 F `FirstRead table` by its text, the node at 0, 1 and 2 characters from the end of the input and two nodes on a line: 43 inputs, 22 members, 85 states, the twin at 45; no row fails at a member's state where the twin holds; landings per row 1, 1, 2, 3, 2, 4, 3, 1, 1, 4" (P916.holds P916.tF && P916.shape P916.tF == ((43, 22, 85, 45), [[1, 0, 0, 0], [1, 0, 0, 0], [2, 0, 0, 0], [3, 0, 0, 0], [2, 0, 0, 0], [4, 0, 0, 0], [3, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0], [4, 0, 0, 0]], [2, 2, 3, 0, 2, 0, 0, 5, 3, 0]))
   check state "P916 A 60 nodes (38 the grammar reads, 22 refused or misplaced) in 69 frames (item 913's 62 and 7: a property on the line before in block and flow, CRLF and a tab inside flow): 4140 inputs, 2279 members, 18995 states, the twin at 12543; no row fails at a member's state where the twin holds; per row the landings in block, in flow, behind a property, both: no `*` behind a property, no `|` or `>` in flow; off the premises the reading fails at every row but `!` (a lone `!` is a tag)" (P916.holds P916.tA && P916.shape P916.tA == ((4140, 2279, 18995, 12543), [[86, 52, 32, 12], [64, 36, 22, 8], [369, 133, 11, 7], [338, 175, 101, 32], [32, 12, 0, 0], [78, 0, 31, 0], [66, 0, 27, 0], [558, 265, 69, 16], [404, 166, 39, 16], [1118, 1337, 381, 210]], [134, 67, 121, 0, 121, 141, 74, 597, 359, 182]))
   check state "P916 S every concatenation of ≤ 3 of 17 words (each indicator, both closes, a scalar, a space, a break, `: `, `, `, `- `) behind 7 starts: 36540 inputs, 4773 members, 92528 states, the twin at 14693; no row fails at a member's state where the twin holds" (P916.holds P916.tS && P916.shape P916.tS == ((36540, 4773, 92528, 14693), [[68, 2, 44, 0], [68, 2, 44, 0], [1300, 50, 174, 0], [1277, 44, 113, 0], [545, 50, 3, 0], [134, 0, 102, 0], [134, 0, 102, 0], [159, 2, 26, 0], [159, 2, 26, 0], [1855, 50, 702, 0]], [2812, 2810, 0, 0, 0, 2788, 2788, 7664, 7664, 1128]))
+  check state "P916 D directed: an alias behind a property (18 inputs, 6 landings behind the twin, all in block with the property on the line before: the grammar gives an alias no property on its line or inside flow) and, behind a property inside flow, 60 nodes and every concatenation of ≤ 2 of the 17 words in 9 closed frames: 3159 inputs, 695 members, 15961 states, the twin at 4969; no row fails; flow + property landings 36, 27, 73, 140, 0, 0, 0, 45, 45, 270" (P916.holds P916.tD && P916.shape P916.tD == ((3159, 695, 15961, 4969), [[0, 0, 0, 36], [0, 0, 0, 27], [5, 397, 0, 73], [1, 324, 1, 140], [0, 12, 6, 0], [0, 0, 0, 0], [0, 0, 0, 0], [381, 181, 0, 45], [308, 9, 0, 45], [8, 466, 0, 270]], [216, 207, 16, 0, 16, 243, 234, 1873, 1209, 232]))
+  check state "P916 E the extent rows `anchorEnd`, `tagEnd` (`TagExtent`), `aliasEnd` by their text, on the fuel, named, sweep and directed populations: none fails at a member's state where the twin holds (520 + 1524 + 475 anchors, 646 + 1434 + 466 tags, 44 + 598 + 18 aliases); off the premises `tagEnd` fails 67, 1414 and 54 times, where `tag` never does" ((P916.extents P916.fuel, P916.extents P916.named, P916.extents (P913.sweep P916.starts P916.words 3), P916.extents (P916.aliasProp ++ P916.flowProp)) == ([(2, 0, 3), (3, 0, 0), (2, 0, 2)], [(520, 0, 121), (646, 0, 67), (44, 0, 121)], [(1524, 0, 879), (1434, 0, 1414), (598, 0, 879)], [(475, 0, 34), (466, 0, 54), (18, 0, 34)]))
   check state "P877 G1 each of the four arms fires and leaves the replayed stack, depths 0 to 3" P877.g1
   check state "P877 G2 the arms off the scan: a close at level 0 and a mismatched close keep the replay" P877.g2
   check state "P877 G3 the bare step is false off the scan: a saved key whose second slot is the `[` loses the open at `:`; `FlowInv` refuses that state" P877.g3

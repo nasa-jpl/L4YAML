@@ -65,6 +65,24 @@ def quotes : List Row := [dq, sq]
 /-- The indicator table. -/
 def table : List Row := [dq, sq, anchor, tag, alias, literal, folded, seq, map, plain]
 
+/-- Where a property or an alias ends: the end of the input, white space, a break, or a flow indicator inside flow. -/
+def Ends (p : ScannerState) (y : SurfPos) : Prop :=
+  match y.chars with
+  | [] => True
+  | d :: _ => d ∈ [' ', '\t', '\n', '\r'] ∨ (p.inFlow = true ∧ d ∈ [',', ']', '}'])
+
+/-- The extent rows: the reading ends where a token of the scanner can.  `tag` is true without `Owed` (a lone `!` is a
+tag) and refutes no site; `tagEnd` is the reading a tag's site needs. -/
+def anchorEnd : Row := ⟨fun _ c => c = '&', fun p q => ∃ y, SCNsAnchorProperty q y ∧ Ends p y⟩
+def tagEnd : Row := ⟨fun _ c => c = '!', fun p q => ∃ y, SCNsTagProperty q y ∧ Ends p y⟩
+def aliasEnd : Row := ⟨fun _ c => c = '*', fun p q => ∃ y, SCNsAliasNode q y ∧ Ends p y⟩
+
+/-- **The tag's extent reading: OPEN.** -/
+def TagExtent : Prop := FirstRead [tagEnd]
+
+/-- The three extent rows. -/
+def extents : List Row := [anchorEnd, tagEnd, aliasEnd]
+
 /-- `FirstRead quotes` by its text is item 913's `QuoteReading`, word for word. -/
 example : FirstRead quotes ↔ QuotedSites.QuoteReading := by
   simp [FirstRead, quotes, dq, sq, QuotedSites.QuoteReading]
