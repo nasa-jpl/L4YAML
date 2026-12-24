@@ -15,9 +15,11 @@ the premise of the test tree it was asked for:
 * `start_behind_indicator_of_prefix`: item 900's `start_behind_indicator` without its offset premise;
 * `surf_col_behind_indicator`, `surf_col_behind_value`: the cursor's column against the top indentation
   level, the scanner half of `cursor_alias`'s `hi` and `hv` (the levels' top width against `currentIndent`,
-  and `parkOf` against the last token, are not shown here);
-* `alias_levels`, `alias_levels_kept`: the levels behind an alias, what `cursor_alias`'s `hN` and `hT` may ask;
-* `alias_key_saved`: `cursor_alias`'s `hK`, at the preprocessed column.
+  and `parkOf` against the last token, are `OwedAliasBridges`' `topWidth_eq` and `park_last`);
+* `alias_levels`, `alias_levels_kept`: the levels behind an alias, `cursor_alias`'s `hL` (item 898's `hN` and
+  `hT` asked more and were false);
+* `alias_key_saved`: `cursor_alias`'s `hK`, at the preprocessed column (`OwedAliasBridges.surf_preprocess`: the
+  column of `skipSep (surf i s)`).
 -/
 
 @[expose] public section
