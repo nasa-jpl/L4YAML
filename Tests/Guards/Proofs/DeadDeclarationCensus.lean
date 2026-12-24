@@ -576,8 +576,11 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `fuel_of_corr`, `flowLinePrefix_length`, `SIndent_length_le`, `collectHexDigitsLoop_accepts` and
 -- `parseHexEscape_accepts` of `Acceptance/Quoted.lean`; with what those apply, 14 declarations (thm) leave the
 -- roster for the test tree's reach: D-test-only +14, B-roster -14.
+-- Item 921: the 17 lemmas added to `Proofs/Scanner/KeySlot.lean` (the block-indicator arm, the `:` against the top
+-- level), every one reached from the test tree (`cursor_alias_block_of_prefix` applies the walk, the walk the rest):
+-- population +17 (thm), unreached +17, D-test-only +17; the roster does not move.
 def expectedDeadCensus : String :=
-  "population=16879 thm=12438 def=2989 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8475 thm=6278 A-campaign=2716 A-orphan=137 C-api=1244 D-test-only=1470 B-roster=3045 thm=2779 cluster-roots=1448"
+  "population=16896 thm=12455 def=2989 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=8492 thm=6295 A-campaign=2716 A-orphan=137 C-api=1244 D-test-only=1487 B-roster=3045 thm=2779 cluster-roots=1448"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do

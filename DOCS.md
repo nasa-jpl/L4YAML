@@ -69149,6 +69149,105 @@ No pin on `expectedLeaves`, `OwedStepSplit` or `leafPayers` moved; 25 / 19 / 6 u
 
 **NEXT — item 921: the block-indicator arm, `ColonAtIndent`, the alias premise.**  (1) `BlockArm` proved (`-`, `?`, `:`; the `:` writes the two slots, the `?` pushes a `.key` and so cannot go through `Ready.arm` as stated), which makes `kept_of_prefix` premise-free without changing its statement; (2) `ColonAtIndent` from `Kept ∧ LiveKeyTop` at the `:` outside flow, rows D/E's text, `colonWalk_of_step` as the template; (3) a lemma beside `cursor_alias_block` without the premise, in the test tree.  Priced at this item's rate: about 90 + 100 library lines, about 280 with the alias lemma and its rows; the arm with a missing positioned-token lemma cost 83 here against 26–40 for the arms that had one, the three indicators have one, so the risk is the slot write at the `:`, not a re-walk.  No leaf paid until the flow and property-in-front parts of `Leaf .here .alias` are proved.
 
+### Item 921 (2026-12-24)
+
+**The block-indicator arm PROVED and the `:` read against the top level: `Kept` and `ColonAtIndent` hold at every `ScanPrefix` state with NO premise (`kept_along`, `colonAtIndent_of_prefix`, in `Proofs/Scanner/KeySlot.lean`), and `cursor_alias_block`'s premise is discharged by a lemma beside it; BUILT; 380 library lines against a 400 stop; two texts of the `-`/`?` form were refused by rows before any proof; no pin on a leaf, nothing paid.**
+
+**The mandate.**  Item 919's NEXT, as the coordinating session gave it: "921: GO in a new session (rows for the `?` arm's own form first; stop 400 library lines; `BlockArm` discharged → `kept_of_prefix` premise-free, then `ColonAtIndent` from `Kept ∧ LiveKeyTop`, then `cursor_alias_block`'s premise; stop and report after `BlockArm` with lines)."  No departure.  No existing statement changed: `BlockArm` stays a `def` and `kept_of_prefix` keeps `hB` (it still reads the `def`); `blockArm : BlockArm` and `kept_along` stand beside them; `cursor_alias_block` is unchanged and `cursor_alias_block_of_prefix` stands beside it.
+
+**Rule 8.**  The tokens a step pushes (`m` in `Ready.block`: `s'.tokens` past `p.tokens.size`), `k.tokenIndex + 1`, `k.tokenIndex + 2`, `s.tokens.size`, `s.currentIndent`, `simpleKeyAllowed`, `inFlow`, `flowLevel`, the saved key and the stacked keys: projections of the scanner state.  `k.pos`, a token's `pos`, `s.currentPos`, `s.col`, `s.line`: surface positions.  No counter, no list of past keys, no fourth kind.
+
+**Predictions**, written before any row or proof.  P1 the `-`/`?` form (first text below) has no refuter and its hypotheses hold at every `-` and `?` scan step.  P2 the form does not cover the `:`, which needs two facts beyond `Ready` (the saved key's slots apart from every stacked key's; no stacked key outside flow), with a hand-built refuter without them.  P3 140 library lines to `BlockArm` (form 25, `-` 15, `?` 15, `:` 60, the lemma and the walk 25).  P4 240 for the whole item.  P5 no module added: the closure pins do not move, only pins that count library declarations.
+
+**The `-`/`?` form: two texts refused by rows, the third proved.**  All three conclude `Kept s'` from `Ready p`, the tokens pushed at the cursor, the cursor strictly past it and the stack unchanged; they differ in what they ask of a key the new state still saves.
+
+| text | the saved-key hypothesis | verdict |
+|---|---|---|
+| first | `s'.simpleKey = p.simpleKey ∧ u.val ≠ .key` (`u` the first pushed token) | **REFUTED**: behind a state whose saved key is at the cursor with its slot empty, a level token and a `-` pushed at the cursor with the key kept: hypotheses hold, `Kept` fails at 29 of 156 scan states and 222 of 1,473 hand-built ones (34 named inputs), 75 of 2,795 and 525 of 30,625 (`?` inputs).  `SlotOf` wants every token past the slot's first strictly behind the key; the second pushed token stands at the key's position |
+| repaired | the same `∧ (m = [] ∨ p.simpleKey.tokenIndex + 2 < p.tokens.size)` | no refuter, and **vacuous on the real step**: its hypotheses hold at 0 of the 49,536 `-` steps that open a level (16,663 of all 66,199 `-` steps).  The scanner keeps the key there and sets `simpleKeyAllowed`, which is `Kept`'s own exception |
+| final (`Ready.block`) | `s'.simpleKey.possible = true → s'.simpleKeyAllowed = true ∧ s'.inFlow = false` | hypotheses hold at 66,199 of 66,199 `-` and 146,166 of 146,166 `?` scan steps, and at 78,062 `-` and 70,010 `?` hand-built steps; `Kept` fails behind none |
+
+The repaired text would have been proved and then found unusable at `blockArm`; the row that counts where the hypotheses HOLD on the scanner's own steps caught it.
+
+**The rows** (`P921`, `Tests/AdversarialInstantiation/KeySlotStep.lean`; each family ran before the proof it tests).
+
+| row | reading |
+|---|---|
+| A, B | the final text at the `-` and `?` steps of the scans (66,199 and 146,166, its hypotheses at each) and from hand-built states: `Kept` fails behind none |
+| C | the repaired text: no refuter, its hypotheses at 16,663 of the 66,199 `-` steps |
+| D | the `-` with a saved key whose slot is empty (all 66,199): at the 49,536 that open a level two tokens are pushed, the key stays saved, a key is allowed outside flow |
+| E | ten states built behind every preprocessed state (a `.key` pushed with the key kept, the cursor not moved, a token off the cursor, a stacked key with no slot, …), by each text: the first is false (75 and 525), the repaired and the final have no refuter |
+| F | the `:` by its text, `Ready p → Apart p → scanValue p = .ok s' → Kept s'`: 1,624,874 scan steps with `Ready ∧ Apart` at each, 918,701 of 1,232,641 hand-built: 0 failures |
+| G | `Apart` at all 1,967,852 preprocessed scan states |
+| H, I | without `Apart`, `Ready` holds and `Kept` fails: a stacked key on the saved key's second slot (759,428 scan, 484,326 hand-built), a key stacked outside flow (483,645 and 299,994) |
+| J | `colonAt_value` by its text at the 1,271,061 `:` steps of the scans outside flow: its hypotheses hold at each, `ColonAtIndent` fails behind none |
+| K | the same from hand-built states: no refuter; false without the slot (63 / 2,885 / 7,637 / 17,072 on four populations), without the floor (48 / 1,270 / 4,571 on perturbed states) and without the key's place (14 / 645 / 720 / 2,331) |
+| L | a key saved at the cursor with its two slots past the tokens' end: `ColonAtIndent` holds behind the `:`, so the lemma does not take the bound |
+
+Item 919's row E tested `Kept s ∧ LiveKeyTop s` at the state BEFORE the step.  The lemma proved here is stated at the state behind preprocessing and takes three clauses, so rows J–L are by its text, both sides; row E stands as it was.
+
+**The statements proved** (`L4YAML.Proofs.KeySlot`).
+
+- `Ready.block`: the final text.  `Ready.dash`, `Ready.question`: `scanBlockEntry p = .ok s'` / `scanKey p = .ok s'` give `Kept s'`.  `Ready.colon`: `Ready p`, the two `Apart` facts and `scanValue p = .ok s'` give `Kept s'` (`Filled.set`: writing a key's slot leaves another key's; `Filled.behind`: the slot written, then a token past it).
+- **Extra hypotheses against the row texts**: `Ready.dash`, `Ready.question` and `Ready.colon` each take `p.peek? = some c` (the cursor moves past the indicator by `advance_at`, which needs the character under it: `past_emit`), and `Ready.dash` takes `p.inFlow = false`.  `blockArm` supplies both from the preprocessing and the dispatcher.  The lemmas are weaker than the row texts, so the rows cover them.
+- `blockArm : BlockArm`.  `Apart` is not a hypothesis of the walk: its first half is `SimpleKeyTokenDisjoint` off `ScanBundle.akpi` through `preprocess_preserves_AllKeysPlaceholderInv`, its second `simpleKeyStack.size = flowLevel` off `ScanBundle.lkt` through the two preprocessing preservation lemmas; no new lemma.
+- `kept_along (path : ScanPrefix input s) : Kept s`.
+- `colonAt_value`: `(p.simpleKey.possible = true → SlotOf p p.simpleKey) → p.flowLevel = 0 → p.currentIndent ≤ (p.col : Int) → (p.simpleKey.possible = true → p.simpleKey.pos.line = p.line → p.simpleKey.pos = p.currentPos ∨ p.currentIndent ≤ (p.simpleKey.pos.col : Int)) → scanValue p = .ok s' → ColonAtIndent s'`.  Under it `colonAt_prepare` (the state `scanValuePrepare` leaves) and `implicitKeyAt_set` (a `.key` written into slot `i + 1` at the position of the token behind it, no `.key` at that column further on, is the implicit key at that column).
+- `colonAtIndent_of_prefix (path : ScanPrefix i s) : ColonAtIndent s`: by `step_kind`; every step but the `:` leaves a last token that is not `.value`; at the `:` outside flow the slot is `kept_along` through `Kept.preprocess`, the floor `ColFloor.preprocessFloor` off `ScanBundle.cf`, the key's place `ColFloor.preprocess_LiveKeyTop` off `ScanBundle.lkt`.
+- Test tree: `cursor_alias_block_of_prefix`, `cursor_alias_block` with `colonAtIndent_of_prefix path` for `hCI`.
+
+**Item 915's state** (`ab: c` with a level opened at column 1, right of the saved key; `KeySlot` holds there and `ColonAtIndent` fails behind the `:`).  Excluded by the third clause of `colonAt_value`, which is `LiveKeyTop` read behind preprocessing (`preprocess_LiveKeyTop`): a key saved on the line is at the cursor or at or right of the top level.  The proof uses it in `colonAt_prepare`, in the arm where the key's column is not right of the top level (no level is pushed): with the clause the column equals the top level, so the `.key` written into the slot is the implicit key at that column.  Row K's last column is the clause left out.
+
+**Lines** (`git diff --numstat` against the base: library 380 added, 3 changed, all in `KeySlot.lean`; stop 400).
+
+| part | P3 | projected after the rows | measured |
+|---|---|---|---|
+| `Ready.block` | 25 | 22 | 13 |
+| `-` (`Ready.dash`) | 15 | 14 | 14 |
+| `?` (`Ready.question`) | 15 | 14 | 19 |
+| shared by `-` and `?` (`past_emit`, `Ready.entry`) | — | — | 33 |
+| `:` (`Filled.set`, `Filled.behind`, `Ready.colon`) | 60 | 70 | 70 |
+| `blockArm`, `kept_along` | 25 | 30 | 35 |
+| section header | — | — | 1 |
+| **to `BlockArm`** | 140 | 150 | 185 |
+| `implicitKeyAt_set` | in 100 | in 100 | 25 |
+| `colonAt_prepare` | same | same | 66 |
+| `colonAt_value` | same | same | 30 |
+| three one-step helpers | same | same | 12 |
+| `colonAtIndent_of_prefix` | same | same | 57 |
+| header, opens | — | — | 5 |
+| **`ColonAtIndent`** | 100 | 100 | 195 |
+| **library total** | 240 | 280, then 315 at the `BlockArm` stop (both counted 30 for the alias lemma, which is test tree) | 380 |
+
+Test tree: `KeySlotStep.lean` +181, `AdversarialInstantiation.lean` +16 (rows A–L), `OwedAliasStep.lean` +12 −1 (the alias lemma, 8 lines, in the 30 priced for it).
+
+**Predictions, scored.**
+
+| | verdict | what it taught |
+|---|---|---|
+| P1 | REFUTED | the first text is false (a second token at the key's position); its repair was vacuous on the real step.  The form must name `Kept`'s exception, not forbid it |
+| P2 | HELD | the form's hypotheses fail at most `:` steps; `Apart` is needed (rows H, I) and is already along the scan |
+| P3 | REFUTED | 185 against 140: the cursor's strict move past an indicator (`past_emit`) and the level a `-` or `?` opens (`Ready.entry`) were not priced; `BlockArm` gives no cursor fact for the successor |
+| P4 | REFUTED | 380 against 240, 20 under the stop.  `ColonAtIndent` cost 195 against 100: the walk over every step kind (57) was priced as nothing, and reading `implicitKeyAt` through the slot write needed its own list lemma |
+| P5 | HELD | no closure pin moved; the two pins that moved count library declarations |
+
+**`runLineCrossPos?`** (the trace lane's question).  Neither it nor `TokenQueries` is touched, and no new declaration or row names them.  As at item 919: `scanNextToken` reads `runLineCrossPos?` and the dispatchers do not, so the declarations stated over `ScanPrefix` (`blockArm`, `kept_along`, `colonAtIndent_of_prefix`, `cursor_alias_block_of_prefix`) depend on it through the step, and the arm lemmas (`Ready.block` … `Ready.colon`, `colonAt_prepare`, `colonAt_value`) do not; every row walks scans by `scanNextToken`, so a fix that refuses more inputs can move the rows' counts, not the arm lemmas.
+
+**What is not shown.**  `Leaf .here .alias` stays open: `cursor_alias_block_of_prefix` still takes `s.flowLevel = 0` and `(propsOf s).isEmpty = true`, so flow states and states with a property in front are not covered, and no payer reads it.  `ColonAtIndent` says nothing inside flow (its text is outside flow only).  `colonAt_value` is proved for the state behind preprocessing; item 919's row E text (`Kept s ∧ LiveKeyTop s` before the step) is not proved as a lemma of its own.  The hand-built rows are the perturbations named; they say nothing of a state outside them.
+
+**Gates.**  On the base at item 923 (`aa786cb4`), every count off the merged tree.  `lake build` exit 0, 2980 jobs (2980 on the base: no module added), 118 lines beginning `warning` (none in the changed files).  Pins moved, found one build at a time:
+
+| guard | pin | cause |
+|---|---|---|
+| `DispatchPrice` | `stepHolders` 2715 → 2720 | five of the new library lemmas state a step function (population; the names not read off the census) |
+| `DeadDeclarationCensus` | population +17 (thm), unreached +17, D-test-only 1470 → 1487; B-roster 3045 unmoved | the 17 lemmas added to `KeySlot.lean`, every one reached from the test tree (`cursor_alias_block_of_prefix` applies the walk, the walk the rest) |
+
+One build failure was not a pin: with this item's rows and item 923's in one definition, `P815Test.testShapeAccepted` passed the compiler's heartbeats (`Tests/AdversarialInstantiation.lean`); item 921's rows are a definition of their own, `testKeySlotArms`, called where they stood.
+
+No pin on `expectedLeaves`, `OwedStepSplit` or `leafPayers` moved, and no payer reads the new alias lemma.  `check-theorem-keyword` (27 sites), `check-import-closure` (307 library modules), `check-reflection-index`, `check-doc-graphs`, `check-closure-log` (items 11..923, 14 gaps declared, 921 dropped, 920 kept), `check-serialization-proofs`, `check-gate-vocab`, `check-pack-births`, `census-dashboard -- --check`, `check-scripts-lean`, `check-hygiene` (22194 theorems, 0 sorries, 0 unvalidated axioms), `run-all-tests` (adversarial 65967 / 65967), `check-build-closure` (1170 tracked files), `dead-census -- --check` pass; `suiterunner` 869 / 0 / 151; `eventscore` 347 / 358.  Axioms, over the 17 library lemmas and `cursor_alias_block_of_prefix`: 3 a subset of the standard three (`colonAt_of_last`, `colonAt_of_quiet`, `colonAt_of_vals`), 11 `propext`, `Classical.choice`, `Quot.sound`; `blockArm`, `kept_along` and `colonAtIndent_of_prefix` add 20 existing `native_decide` sites of the lemmas they apply, `cursor_alias_block_of_prefix` 22, none new; no `sorryAx`.
+
+**NEXT — the two open parts of `Leaf .here .alias`.**  `cursor_alias_block_of_prefix` covers the alias step outside flow with no property in front, with no premise.  Open: (1) the alias step inside flow, where the cursor relation's key clauses read the flow context and `ColonAtIndent` says nothing; (2) the alias step with a property in front (`propsOf s` not empty).  Rows for each by its own text first; only when both are proved is the leaf paid and `leafPayers` moved, in an item of its own.  Price from this item: a walk over every step kind costs about 57 lines however small the fact, and a text is not accepted until a row counts where its hypotheses hold on the scanner's own steps.
+
 ### Item 922 (2026-12-24)
 
 **The scanner against the grammar's mirror behind a property run that crossed a line, PRICED, no fix: a KNOWN SCANNER DEFECT, pinned.  A body at an open level's column behind such a run (`a: &x⏎  !t⏎b`) scans and parses and the mirror has no well-formed trace of it: 3,675 of 111,860 strings (`P922.pop`), 65 of `P918.pop 3`, 41 of `P917.pop 3`; the converse cell (refused, mirror holds) is empty in all three.  Two candidate fixes flipped; the fix is item 924.  Tests only; `TraceSidesCensus` 25 / 19 / 6 unmoved.**
