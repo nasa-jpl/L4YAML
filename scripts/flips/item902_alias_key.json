@@ -1,0 +1,32 @@
+{
+ "item": 902,
+ "tag": "ALIAS-KEY",
+ "rev": "e48542dc",
+ "file": "L4YAML/Proofs/Serialization/TraceOf/StreamBridge.lean",
+ "target": "L4YAML",
+ "log": "scratch/902-flip-alias-key.log",
+ "msgWidth": 100,
+ "rounds": 1,
+ "patches": [
+  {
+   "name": "PLAIN",
+   "old": [
+    "    (h_plain : c ≠ '*' ∧ c ≠ '|' ∧ c ≠ '>')"
+   ],
+   "new": [
+    "    (h_plain : c ≠ '|' ∧ c ≠ '>')"
+   ],
+   "count": 7
+  },
+  {
+   "name": "STAR",
+   "old": [
+    "    (h_dp : sc.directivesPresent = false) (h_star : c ≠ '*')"
+   ],
+   "new": [
+    "    (h_dp : sc.directivesPresent = false)"
+   ],
+   "count": 2
+  }
+ ]
+}
