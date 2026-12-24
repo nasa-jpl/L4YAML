@@ -153,30 +153,36 @@ lemma slotOf_cons {s : ScannerState} {k : SimpleKeyState} (h : k.tokenIndex + 2 
 
 lemma Upto.line {p q : YamlPos} (h : Upto p q) : p.line ≤ q.line := by unfold Upto at h; omega
 
-/-- A filled slot under a cursor move. -/
-lemma Filled.move {s s' : ScannerState} {k : SimpleKeyState} (h : Filled s k) (ht : s'.tokens = s.tokens)
+/-- A filled slot under tokens appended at the cursor or behind it. -/
+lemma Filled.append {s s' : ScannerState} {k : SimpleKeyState} {m : List (Positioned YamlToken)} (h : Filled s k)
+    (ht : s'.tokens.toList = s.tokens.toList ++ m) (hm : ∀ u ∈ m, Upto s.currentPos u.pos ∧ u.pos.line ≤ s'.line)
     (hc : Upto s.currentPos s'.currentPos) : Filled s' k := by
-  obtain ⟨t, ts, hd, hiff⟩ := slotOf_cons h.2
-  obtain ⟨t', ts', hd', hiff'⟩ := slotOf_cons (s := s') (ht ▸ h.2)
-  rw [ht, hd] at hd'; cases hd'
-  obtain ⟨h1, h2, h3, h4⟩ := hiff.1 h.1
-  exact ⟨hiff'.2 ⟨h1, h2, h3.upto hc, fun u hu => ⟨(h4 u hu).1, Nat.le_trans (h4 u hu).2 hc.line⟩⟩, ht ▸ h.2⟩
-
-/-- A filled slot under a token pushed at the cursor. -/
-lemma Filled.push {s s' : ScannerState} {k : SimpleKeyState} {u : Positioned YamlToken} (h : Filled s k)
-    (ht : s'.tokens = s.tokens.push u) (hu : u.pos = s.currentPos) (hc : Upto s.currentPos s'.currentPos) :
-    Filled s' k := by
-  have hsz : k.tokenIndex + 2 < s'.tokens.size := by rw [ht, Array.size_push]; have := h.2; omega
+  have hsz : k.tokenIndex + 2 < s'.tokens.size := by
+    have := congrArg List.length ht; simp at this; have := h.2; omega
   obtain ⟨t, ts, hd, hiff⟩ := slotOf_cons h.2
   obtain ⟨t', ts', hd', hiff'⟩ := slotOf_cons hsz
-  rw [ht, Array.toList_push, List.drop_append_of_le_length (by simpa using Nat.le_of_lt h.2), hd] at hd'
+  rw [ht, List.drop_append_of_le_length (by simpa using Nat.le_of_lt h.2), hd] at hd'
   cases hd'
   obtain ⟨h1, h2, h3, h4⟩ := hiff.1 h.1
   refine ⟨hiff'.2 ⟨h1, h2, h3.upto hc, fun v hv => ?_⟩, hsz⟩
   rcases List.mem_append.1 hv with hv | hv
   · exact ⟨(h4 v hv).1, Nat.le_trans (h4 v hv).2 hc.line⟩
-  · obtain rfl : v = u := by simpa using hv
-    exact ⟨hu ▸ h3, by rw [hu]; exact hc.line⟩
+  · exact ⟨h3.upto (hm v hv).1, (hm v hv).2⟩
+
+lemma Upto.rfl {p : YamlPos} : Upto p p := .inr ⟨Eq.refl _, Nat.le_refl _⟩
+
+/-- A filled slot under a cursor move. -/
+lemma Filled.move {s s' : ScannerState} {k : SimpleKeyState} (h : Filled s k) (ht : s'.tokens = s.tokens)
+    (hc : Upto s.currentPos s'.currentPos) : Filled s' k :=
+  h.append (m := []) (by simp [ht]) (fun _ h => nomatch h) hc
+
+/-- A filled slot under a token pushed at the cursor. -/
+lemma Filled.push {s s' : ScannerState} {k : SimpleKeyState} {u : Positioned YamlToken} (h : Filled s k)
+    (ht : s'.tokens = s.tokens.push u) (hu : u.pos = s.currentPos) (hc : Upto s.currentPos s'.currentPos) :
+    Filled s' k :=
+  h.append (m := [u]) (by simp [ht]) (fun v hv => by
+    obtain rfl : v = u := by simpa using hv
+    exact ⟨hu ▸ .rfl, by rw [hu]; exact hc.line⟩) hc
 
 /-- The first token behind the two slots: pushed at the key's position, the cursor moving past it. -/
 lemma SlotOf.first {s s' : ScannerState} {k : SimpleKeyState} {u : Positioned YamlToken} (h : SlotOf s k)
@@ -189,6 +195,78 @@ lemma SlotOf.first {s s' : ScannerState} {k : SimpleKeyState} {u : Positioned Ya
   cases hd'
   have hk := (slotOf_nil (Nat.le_of_eq hb.symm)).1 h
   exact ⟨hiff'.2 ⟨hu.trans hk, hv, hk ▸ hc, fun _ h => nomatch h⟩, hsz⟩
+
+/-! ### Preprocessing -/
+
+/-- An unwind pushes its `blockEnd`s at the cursor and leaves the cursor. -/
+lemma unwind_at (col : Int) : ∀ (fuel : Nat) (s : ScannerState), ∃ ends : List (Positioned YamlToken),
+    (unwindIndentsLoop s col fuel).tokens.toList = s.tokens.toList ++ ends ∧
+      (∀ t ∈ ends, t.pos = s.currentPos) ∧ (unwindIndentsLoop s col fuel).currentPos = s.currentPos := by
+  intro fuel
+  induction fuel with
+  | zero => intro s; exact ⟨[], by simp [unwindIndentsLoop], by simp, by simp [unwindIndentsLoop]⟩
+  | succ f ih =>
+    intro s
+    unfold unwindIndentsLoop
+    split
+    · obtain ⟨ends, hM, hall, hc⟩ := ih { s.emit .blockEnd with
+        indents := (s.emit .blockEnd).indents.pop, pendingKeys := (s.emit .blockEnd).pendingKeys.pop }
+      refine ⟨{ pos := s.currentPos, val := .blockEnd } :: ends, by rw [hM]; simp [ScannerState.emit], ?_, hc⟩
+      intro t ht
+      rcases List.mem_cons.1 ht with rfl | ht
+      · rfl
+      · exact hall t ht
+    · exact ⟨[], by simp, by simp, rfl⟩
+
+open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.EntryBoundaryLayout in
+/-- **Preprocessing**: the cursor moves on, the unwind and the save push at it; a saved key's slot is the cursor. -/
+lemma Kept.preprocess {input : String} {s p : ScannerState} {c : Char} (h : Kept s) (hs : At input s)
+    (hp : At input p) (hpre : scanNextToken_preprocess s = .ok (some (p, c))) : Ready p := by
+  have hge := preprocess_offset_ge s p c hpre
+  obtain ⟨u, w, hw, rfl, hu⟩ := preprocess_save_elim hpre
+  have hcur : (closeStaleExplicitKey (saveSimpleKey u)).currentPos = u.currentPos := by
+    rcases L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_cases (saveSimpleKey u) with e | ⟨_, _, e⟩ <;>
+      rw [e] <;> unfold saveSimpleKey <;> (repeat' split) <;> rfl
+  have hup : Upto s.currentPos u.currentPos := hcur ▸ hs.upto hp hge
+  obtain ⟨m, hm, hpos, hk, hst, hal, hf⟩ : ∃ m, u.tokens.toList = s.tokens.toList ++ m ∧
+      (∀ t ∈ m, t.pos = u.currentPos) ∧ u.simpleKey = s.simpleKey ∧ u.simpleKeyStack = s.simpleKeyStack ∧
+      (s.simpleKeyAllowed = true → u.simpleKeyAllowed = true) ∧ u.flowLevel = s.flowLevel := by
+    have hw' := fun ha => skipToContent_simpleKeyAllowed_mono s w ha hw
+    rcases hu with rfl | rfl
+    · exact ⟨[], by rw [skipToContent_preserves_tokens _ _ hw]; simp, by simp,
+        skipToContent_preserves_simpleKey _ _ hw, skipToContent_preserves_simpleKeyStack _ _ hw, hw',
+        skipToContent_preserves_flowLevel _ _ hw⟩
+    · obtain ⟨m, hm, hall, hc⟩ := unwind_at w.col w.indents.size w
+      exact ⟨m, by rw [← skipToContent_preserves_tokens _ _ hw]; exact hm, fun t ht => (hall t ht).trans hc.symm,
+        (unwindIndents_preserves_simpleKey _ _).trans (skipToContent_preserves_simpleKey _ _ hw),
+        (unwindIndents_preserves_simpleKeyStack _ _).trans (skipToContent_preserves_simpleKeyStack _ _ hw),
+        fun ha => (unwindIndents_preserves_simpleKeyAllowed _ _).trans (hw' ha),
+        (unwindIndents_preserves_flowLevel _ _).trans (skipToContent_preserves_flowLevel _ _ hw)⟩
+  have hfill : ∀ k, Filled s k → Filled u k := fun k hk =>
+    hk.append hm (fun t ht => by rw [hpos t ht]; exact ⟨hup, Nat.le_refl _⟩) hup
+  have hstk : ∀ k ∈ u.simpleKeyStack.toList, k.possible = true → Filled u k :=
+    fun k hk hpos => hfill k (h.2 k (hst ▸ hk) hpos)
+  have hkey : u.simpleKey.possible = true → Filled u u.simpleKey ∨ u.simpleKeyAllowed = true ∧ u.inFlow = false :=
+    by rw [hk]; exact fun hp => (h.1 hp).imp (hfill _) fun h => ⟨hal h.1, by
+      simpa only [ScannerState.inFlow, hf] using h.2⟩
+  suffices Ready (saveSimpleKey u) by
+    rcases L4YAML.Proofs.CloseStaleExplicitKey.closeStaleExplicitKey_cases (saveSimpleKey u) with e | ⟨_, _, e⟩ <;>
+      rw [e] <;> exact this
+  unfold saveSimpleKey
+  split
+  · rename_i he
+    simp only [Bool.and_eq_true] at he
+    exact ⟨fun hk => ((hkey hk).resolve_right (by simp [he.1])).imp_right .inl, hstk⟩
+  split
+  · rename_i ha
+    refine ⟨fun _ => ⟨(slotOf_nil (by simp)).2 rfl, .inr ha⟩, fun k hk hpos => (hstk k hk hpos).append
+      (m := [⟨u.currentPos, .placeholder, u.currentPos⟩, ⟨u.currentPos, .placeholder, u.currentPos⟩]) (by simp)
+      (fun t ht => ?_) .rfl⟩
+    have : t.pos = u.currentPos := by rcases List.mem_cons.1 ht with rfl | ht; · rfl
+                                      · simp at ht; rw [ht]
+    rw [this]; exact ⟨.rfl, Nat.le_refl _⟩
+  · rename_i ha
+    exact ⟨fun hk => ((hkey hk).resolve_right (by simp [ha])).imp_right .inl, hstk⟩
 
 /-! ### The step arms, behind preprocessing -/
 
