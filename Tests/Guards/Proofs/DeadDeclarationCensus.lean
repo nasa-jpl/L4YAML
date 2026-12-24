@@ -533,8 +533,10 @@ namespace L4YAML.Tests.Guards.DeadDeclarationCensus
 -- `indentReplay_step` are the requested seed and step forms; the fold goes through `RepInv_seed` and
 -- `RepInv_scanNextToken`; they leave when a consumer takes one step or they are deleted.
 -- `pendingKeys_size_of_prefix` and its helper `scanBundle_of_prefix` await a `Prop` consumer along `ScanPrefix`.
+-- Item 890: population +4, thm +4, all reached (`gnot_white_of_skipWhitespace`, `collectTagPrefixLoop_stop`,
+-- `gnot_uri_of_collectTagPrefixLoop`, `collectTagHandleDirectiveLoop_inputEnd`, read by `scanTagDirective_prod`).
 def expectedDeadCensus : String :=
-  "population=16378 thm=12010 def=2921 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7978 thm=5854 A-campaign=2656 A-orphan=138 C-api=1244 D-test-only=1018 B-roster=3060 thm=2802 cluster-roots=1444"
+  "population=16382 thm=12014 def=2921 roots=capstone:27+export:37+blueprint:223(unresolved=5) unreached=7978 thm=5854 A-campaign=2656 A-orphan=138 C-api=1244 D-test-only=1018 B-roster=3060 thm=2802 cluster-roots=1444"
 
 /-- `B-roster=N` out of the summary. -/
 def rosterCount (summary : String) : Option Nat := do
