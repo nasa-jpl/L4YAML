@@ -6,6 +6,8 @@ module
 
 public import L4YAML.Proofs.Scanner.CursorReplay
 public import L4YAML.Proofs.Scanner.IndentReplay
+public import L4YAML.Proofs.Scanner.PropsAdjacent
+public import L4YAML.Proofs.Scanner.ContentAllowDirectives
 
 @[expose] public section Blanket
 
@@ -84,6 +86,373 @@ instance (s : ScannerState) : Decidable (ColonAtIndent s) := by unfold ColonAtIn
 instance (s p : ScannerState) : Decidable (LevelsPre s p) := by unfold LevelsPre; infer_instance
 instance (p s' : ScannerState) : Decidable (KeySaved p s') := by unfold KeySaved; infer_instance
 
-end L4YAML.Proofs.StepFacts
+/-- `advance` over a character that is no break: its bytes, one column, the same line. -/
+lemma advance_at {s : ScannerState} {c : Char} (hpk : s.peek? = some c) (h1 : c ≠ '\n') (h2 : c ≠ '\r') :
+    s.advance.offset = s.offset + c.utf8Size ∧ s.advance.line = s.line ∧ s.advance.col = s.col + 1 ∧
+      s.advance.tokens = s.tokens := by
+  unfold ScannerState.peek? at hpk
+  split at hpk
+  · rename_i hlt
+    obtain rfl := Option.some.inj hpk
+    unfold ScannerState.advance
+    simp [hlt, h1, h2, String.Pos.Raw.next]
+  · cases hpk
 
+/-- The cursor and the last token `Behind` reads. -/
+def core (s : ScannerState) : Option (Positioned YamlToken) × Nat × Nat × Nat := (s.tokens.back?, s.offset, s.line, s.col)
+
+lemma Behind.congr {a b : ScannerState} (h : core b = core a) (ha : Behind a) : Behind b := by
+  simp only [core, Prod.mk.injEq] at h
+  unfold Behind at ha ⊢
+  rw [h.1, h.2.1, h.2.2.1, h.2.2.2]; exact ha
+
+/-- A one-byte indicator emitted and stepped over. -/
+lemma behind_emit {m : ScannerState} {t : YamlToken} {c : Char} (hpk : m.peek? = some c) (hc : c.utf8Size = 1)
+    (h1 : c ≠ '\n') (h2 : c ≠ '\r') (ht : indicator t = some 1) : Behind (m.emit t).advance := by
+  obtain ⟨ho, hl, hcol, htok⟩ := advance_at (s := m.emit t) hpk h1 h2
+  intro v hv wd hwd
+  rw [htok] at hv
+  simp only [ScannerState.emit, Array.back?_push, Option.mem_def, Option.some.injEq] at hv
+  subst hv
+  simp only [ht, Option.mem_def, Option.some.injEq] at hwd
+  subst hwd
+  exact ⟨by rw [ho, hc]; rfl, hl, hcol⟩
+
+lemma pushSequenceIndent_peek (s : ScannerState) (col : Int) : (pushSequenceIndent s col).peek? = s.peek? := by
+  unfold pushSequenceIndent; split <;> rfl
+lemma pushMappingIndent_peek (s : ScannerState) (col : Int) : (pushMappingIndent s col).peek? = s.peek? := by
+  unfold pushMappingIndent; split <;> rfl
+lemma scanValuePrepare_peek (s : ScannerState) : (scanValuePrepare s).peek? = s.peek? := by
+  unfold scanValuePrepare; repeat' split
+  all_goals first | rfl | exact pushMappingIndent_peek _ _
+lemma scanValueClearKey_peek (s : ScannerState) : (scanValueClearKey s).peek? = s.peek? := by
+  unfold scanValueClearKey; repeat' split
+  all_goals rfl
+
+lemma behind_flowSequenceStart {p : ScannerState} (hpk : p.peek? = some '[') : Behind (scanFlowSequenceStart p) :=
+  (behind_emit (m := { p with simpleKey := { possible := false } }) (t := .flowSequenceStart) hpk rfl (by decide) (by decide) rfl).congr rfl
+lemma behind_flowMappingStart {p : ScannerState} (hpk : p.peek? = some '{') : Behind (scanFlowMappingStart p) :=
+  (behind_emit (m := { p with simpleKey := { possible := false } }) (t := .flowMappingStart) hpk rfl (by decide) (by decide) rfl).congr rfl
+lemma behind_flowEntry {p s' : ScannerState} (hpk : p.peek? = some ',') (h : scanFlowEntry p = .ok s') : Behind s' := by
+  unfold scanFlowEntry at h
+  simp only [bind, Except.bind] at h
+  repeat (any_goals (split at h))
+  all_goals (try contradiction)
+  all_goals (simp only [Except.ok.injEq] at h; subst h)
+  all_goals exact (behind_emit (m := p) (t := .flowEntry) hpk rfl (by decide) (by decide) rfl).congr rfl
+lemma behind_blockEntry {p s' : ScannerState} (hpk : p.peek? = some '-') (h : scanBlockEntry p = .ok s') : Behind s' := by
+  unfold scanBlockEntry at h
+  simp only [bind, Except.bind] at h
+  repeat (any_goals (split at h))
+  all_goals (try contradiction)
+  all_goals (simp only [Except.ok.injEq] at h; subst h)
+  all_goals first
+    | exact (behind_emit (m := pushSequenceIndent p p.col) (t := .blockEntry) ((pushSequenceIndent_peek _ _).trans hpk) rfl (by decide) (by decide) rfl).congr rfl
+    | exact (behind_emit (m := p) (t := .blockEntry) hpk rfl (by decide) (by decide) rfl).congr rfl
+lemma behind_key {p s' : ScannerState} (hpk : p.peek? = some '?') (h : scanKey p = .ok s') : Behind s' := by
+  unfold scanKey at h
+  simp only [bind, Except.bind] at h
+  repeat (any_goals (split at h))
+  all_goals (try contradiction)
+  all_goals (simp only [Except.ok.injEq] at h; subst h)
+  all_goals first
+    | exact (behind_emit (m := pushMappingIndent p p.col) (t := .key) ((pushMappingIndent_peek _ _).trans hpk) rfl (by decide) (by decide) rfl).congr rfl
+    | exact (behind_emit (m := p) (t := .key) hpk rfl (by decide) (by decide) rfl).congr rfl
+lemma behind_value {p s' : ScannerState} (hpk : p.peek? = some ':') (h : scanValue p = .ok s') : Behind s' := by
+  unfold scanValue at h
+  simp only [bind, Except.bind] at h
+  repeat (any_goals (split at h))
+  all_goals (try contradiction)
+  all_goals (simp only [Except.ok.injEq] at h; subst h)
+  all_goals exact (behind_emit (m := scanValuePrepare (scanValueClearKey p)) (t := .value)
+    ((scanValuePrepare_peek _).trans ((scanValueClearKey_peek _).trans hpk)) rfl (by decide) (by decide) rfl).congr rfl
+
+open L4YAML.Proofs.PreprocessIndentStable (currentIndent_of_indents_eq) in
+/-- What `AtIndent` reads behind an emitted block indicator: the level under it and the key flag. -/
+lemma atIndent_emit {m s' : ScannerState} {t : YamlToken}
+    (hb : s'.tokens.back? = (m.emit t).tokens.back?) (hi : s'.indents = m.indents) (hk : s'.simpleKeyAllowed = true)
+    (hle : m.currentIndent ≤ (m.col : Int)) (heq : t ≠ .value → (m.col : Int) = m.currentIndent) : AtIndent s' := by
+  intro _ v hv _
+  rw [hb] at hv
+  simp only [ScannerState.emit, Array.back?_push, Option.mem_def, Option.some.injEq] at hv
+  subst hv
+  rw [currentIndent_of_indents_eq hi]
+  exact ⟨hk, hle, heq⟩
+
+lemma pushSequenceIndent_top {s : ScannerState} {col : Int} (h : s.currentIndent ≤ col) :
+    (pushSequenceIndent s col).currentIndent = col ∧ (pushSequenceIndent s col).col = s.col := by
+  unfold pushSequenceIndent
+  split
+  · exact ⟨by simp [ScannerState.currentIndent, ScannerState.emit, Array.back?_push], rfl⟩
+  · exact ⟨by omega, rfl⟩
+lemma pushMappingIndent_top {s : ScannerState} {col : Int} (h : s.currentIndent ≤ col) :
+    (pushMappingIndent s col).currentIndent = col ∧ (pushMappingIndent s col).col = s.col := by
+  unfold pushMappingIndent
+  split
+  · exact ⟨by simp [ScannerState.currentIndent, ScannerState.emit, Array.back?_push], rfl⟩
+  · exact ⟨by omega, rfl⟩
+
+open L4YAML.Proofs.ScannerCorrectness L4YAML.Proofs.ScannerLoopInvariant L4YAML.Proofs.ScannerContracts in
+lemma atIndent_blockEntry {p s' : ScannerState} (hnf : p.inFlow = false) (hfl : p.currentIndent ≤ (p.col : Int))
+    (h : scanBlockEntry p = .ok s') : AtIndent s' := by
+  obtain ⟨h1, h2⟩ := pushSequenceIndent_top hfl
+  unfold scanBlockEntry at h
+  simp only [hnf, bind, Except.bind] at h
+  repeat (any_goals (split at h))
+  all_goals (try contradiction)
+  all_goals (simp only [Except.ok.injEq] at h; subst h)
+  all_goals
+    refine atIndent_emit (m := pushSequenceIndent p p.col) (t := .blockEntry) ?_ ?_ rfl ?_ ?_
+  all_goals first
+    | (dsimp only; rw [advance_preserves_tokens]; done)
+    | (dsimp only; rw [advance_indents, emit_indents]; done)
+    | (rw [h1, h2]; exact Int.le_refl _)
+    | (intro _; rw [h1, h2]; done)
+
+open L4YAML.Proofs.DirectiveRuns (vals toks isDirTok)
+open L4YAML.Proofs.Serialization.TraceOf.StreamBridge (step_kind MarkerStep IndicatorStep ContentStep)
+
+/-- The last token is no indicator. -/
+def Quiet (s : ScannerState) : Prop := ∀ t ∈ (vals s).getLast?, indicator t = none
+
+lemma back_vals (s : ScannerState) : s.tokens.back?.map (·.val) = (vals s).getLast? := by
+  simp [vals, toks, List.getLast?_map, ← Array.getLast?_toList]
+
+lemma Behind.of_quiet {s : ScannerState} (h : Quiet s) : Behind s := by
+  intro v hv wd hwd
+  have := h v.val (by rw [← back_vals, Option.mem_def.mp hv]; rfl)
+  rw [this] at hwd; cases hwd
+
+lemma quiet_of_push {s : ScannerState} {a : Array (Positioned YamlToken)} {q : Positioned YamlToken}
+    (h : s.tokens = a.push q) (hq : indicator q.val = none) : Quiet s := by
+  intro t ht
+  simp only [vals, toks, h, Array.toList_push, List.map_append, List.map_cons, List.map_nil,
+    List.getLast?_append, List.getLast?_singleton, Option.mem_def, Option.some_or, Option.some.injEq] at ht
+  exact ht ▸ hq
+
+lemma peekAt_succ {s : ScannerState} {n : Nat} {c : Char} (h : s.peekAt? (n + 1) = some c) :
+    s.advance.peekAt? n = some c := by
+  unfold ScannerState.peekAt? at h ⊢
+  unfold ScannerState.peekAt?Loop at h
+  split at h
+  · rename_i hlt
+    unfold ScannerState.advance
+    simp only [hlt, ↓reduceIte]
+    repeat' split
+    all_goals exact h
+  · cases h
+
+/-- A three-byte marker emitted and stepped over. -/
+lemma behind_marker {m : ScannerState} {t : YamlToken} {a : Char} (h0 : m.peekAt? 0 = some a) (h1 : m.peekAt? 1 = some a)
+    (h2 : m.peekAt? 2 = some a) (ha : a.utf8Size = 1) (hn : a ≠ '\n') (hr : a ≠ '\r') (ht : indicator t = some 3) :
+    Behind ((m.emit t).advanceN 3) := by
+  have e0 : (m.emit t).peek? = some a := h0
+  obtain ⟨o1, l1, c1, t1⟩ := advance_at e0 hn hr
+  have e1 : (m.emit t).advance.peek? = some a := peekAt_succ (s := m.emit t) h1
+  obtain ⟨o2, l2, c2, t2⟩ := advance_at e1 hn hr
+  have e2 : (m.emit t).advance.advance.peek? = some a := peekAt_succ (peekAt_succ (s := m.emit t) h2)
+  obtain ⟨o3, l3, c3, t3⟩ := advance_at e2 hn hr
+  intro v hv wd hwd
+  have hv' : (m.emit t).tokens.back? = some v := by rw [← t1, ← t2, ← t3]; exact hv
+  simp only [ScannerState.emit, Array.back?_push, Option.some.injEq] at hv'
+  subst hv'
+  simp only [ht, Option.mem_def, Option.some.injEq] at hwd
+  subst hwd
+  refine ⟨?_, ?_, ?_⟩
+  · show (m.emit t).advance.advance.advance.offset = _
+    rw [o3, o2, o1, ha]; rfl
+  · show (m.emit t).advance.advance.advance.line = _
+    rw [l3, l2, l1]; rfl
+  · show (m.emit t).advance.advance.advance.col = _
+    rw [c3, c2, c1]; rfl
+
+/-- What puts a placeholder in front of a reserved directive: where a directive may stand, the scan is
+outside flow and behind an indicator a simple key is allowed. -/
+def Dir (s : ScannerState) : Prop :=
+  s.allowDirectives = true → s.flowLevel = 0 ∧ (Quiet s ∨ s.simpleKeyAllowed = true)
+
+lemma quiet_congr {a b : ScannerState} (h : b.tokens = a.tokens) (ha : Quiet a) : Quiet b := by
+  unfold Quiet vals at *; rw [h]; exact ha
+
+open L4YAML.Proofs.ScannerAllowDirectives L4YAML.Proofs.PropsAdjacent L4YAML.Proofs.StreamAccum in
+/-- **The placeholder in front of a reserved directive**: a directive's step leaves no indicator last. -/
+lemma quiet_directive {s p s' : ScannerState} {c : Char} (hD : Dir s)
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hd : scanDirective p = .ok s') :
+    Quiet s' ∧ s'.flowLevel = 0 := by
+  have had : s.allowDirectives = true :=
+    (preprocess_preserves_allowDirectives s p c hpre).symm.trans (scanDirective_allowDirectives hd)
+  obtain ⟨hfl, hq⟩ := hD had
+  have hpf : p.flowLevel = 0 := (L4YAML.Proofs.FlowSync.preprocess_preserves_flowLevel s p c hpre).trans hfl
+  have hp : Quiet p := by
+    obtain ⟨X, ⟨E, hX, hE, hE0⟩, hc⟩ := preprocess_tokens hpre
+    rcases hc with ⟨hpt, hna⟩ | ⟨q, hpt, hq', -⟩
+    · by_cases he : E = []
+      · rcases hq with hq | hk
+        · exact quiet_congr (hpt.trans (hE0 he)) hq
+        · have := preprocess_simpleKeyAllowed_mono hk hpre
+          rw [hna (by simp [ScannerState.inFlow, hpf])] at this; cases this
+      · intro t ht
+        have hv : vals p = vals s ++ E := by unfold vals; rw [hpt]; exact hX
+        obtain ⟨x, hx⟩ : ∃ x, E.getLast? = some x := by
+          cases hh : E.getLast? with
+          | none => exact absurd (List.getLast?_eq_none_iff.mp hh) he
+          | some x => exact ⟨x, rfl⟩
+        rw [hv, List.getLast?_append, hx] at ht
+        simp only [Option.some_or, Option.mem_def, Option.some.injEq] at ht
+        rw [← ht, hE x (List.mem_of_getLast? hx)]; rfl
+    · exact quiet_of_push hpt (by rw [hq']; rfl)
+  refine ⟨?_, (L4YAML.Proofs.ScannerCorrectness.scanDirective_preserves_flowLevel p s' hd).trans hpf⟩
+  rcases (L4YAML.Proofs.DirectiveRuns.scanDirective_fields p s' hd).1 with hv | ⟨d, hv, hd'⟩
+  · unfold Quiet at *; rw [hv]; exact hp
+  · intro t ht
+    rw [hv, List.getLast?_concat] at ht
+    obtain rfl := Option.some.inj ht
+    cases d <;> simp_all [isDirTok, indicator]
+
+lemma unwind_peekAt (s : ScannerState) (col : Int) (n : Nat) : (unwindIndents s col).peekAt? n = s.peekAt? n := by
+  obtain ⟨h1, h2, h3, -, -⟩ := L4YAML.Proofs.ColFloor.unwindIndentsLoop_cursor s.indents.size s col
+  unfold unwindIndents ScannerState.peekAt?
+  rw [h1, h2, h3]
+
+lemma behind_documentStart {p : ScannerState} (h : atDocumentStart p = true) : Behind (scanDocumentStart p) := by
+  simp only [atDocumentStart, Bool.and_eq_true, beq_iff_eq] at h
+  exact (behind_marker (m := { unwindIndents p (-1) with simpleKey := { possible := false } }) (t := .documentStart)
+    ((unwind_peekAt p _ 0).trans h.1.1.1.2) ((unwind_peekAt p _ 1).trans h.1.1.2) ((unwind_peekAt p _ 2).trans h.1.2)
+    rfl (by decide) (by decide) rfl).congr rfl
+
+lemma behind_documentEnd {p s' : ScannerState} (h : atDocumentEnd p = true) (he : scanDocumentEnd p = .ok s') :
+    Behind s' ∧ s'.simpleKeyAllowed = true := by
+  simp only [atDocumentEnd, Bool.and_eq_true, beq_iff_eq] at h
+  unfold scanDocumentEnd at he
+  simp only [bind, Except.bind] at he
+  repeat (any_goals (split at he))
+  all_goals (try contradiction)
+  all_goals (simp only [Except.ok.injEq] at he; subst he)
+  all_goals exact ⟨(behind_marker (m := { unwindIndents p (-1) with simpleKey := { possible := false } }) (t := .documentEnd)
+    ((unwind_peekAt p _ 0).trans h.1.1.1.2) ((unwind_peekAt p _ 1).trans h.1.1.2) ((unwind_peekAt p _ 2).trans h.1.2)
+    rfl (by decide) (by decide) rfl).congr rfl, rfl⟩
+
+lemma adOf_fields (p : ScannerState) : (adOf p).allowDirectives = false ∧ (adOf p).peek? = p.peek? ∧
+    (adOf p).tokens = p.tokens := by
+  unfold adOf; split
+  · exact ⟨rfl, rfl, rfl⟩
+  · exact ⟨by rename_i h; simpa using h, rfl, rfl⟩
+
+lemma dir_of_not {s : ScannerState} (h : s.allowDirectives = false) : Dir s := fun h' => by
+  rw [h] at h'; cases h'
+
+/-- The flow dispatch by its character. -/
+lemma flow_elim {q s' : ScannerState} {c : Char} (h : scanNextToken_dispatchFlowIndicators q c = .ok (some s')) :
+    (c = '[' ∧ s' = scanFlowSequenceStart q) ∨ (c = ']' ∧ s' = scanFlowSequenceEnd q) ∨
+    (c = '{' ∧ s' = scanFlowMappingStart q) ∨ (c = '}' ∧ s' = scanFlowMappingEnd q) ∨
+    (c = ',' ∧ scanFlowEntry q = .ok s') := by
+  unfold scanNextToken_dispatchFlowIndicators at h
+  simp only [bind, Except.bind, pure, Except.pure] at h
+  split at h
+  · cases h
+  by_cases h1 : c = '['
+  · subst h1; simp at h; exact .inl ⟨rfl, h.symm⟩
+  by_cases h2 : c = ']'
+  · subst h2
+    simp only [show (']' == '[') = false from rfl, show (']' == ']') = true from rfl, Bool.false_eq_true, ↓reduceIte] at h
+    repeat' split at h
+    all_goals first | cases h; done | (simp at h; exact .inr (.inl ⟨rfl, h.symm⟩))
+  by_cases h3 : c = '{'
+  · subst h3; simp at h; exact .inr (.inr (.inl ⟨rfl, h.symm⟩))
+  by_cases h4 : c = '}'
+  · subst h4
+    simp only [show ('}' == '[') = false from rfl, show ('}' == ']') = false from rfl, show ('}' == '{') = false from rfl,
+      show ('}' == '}') = true from rfl, Bool.false_eq_true, ↓reduceIte] at h
+    repeat' split at h
+    all_goals first | cases h; done | (simp at h; exact .inr (.inr (.inr (.inl ⟨rfl, h.symm⟩))))
+  by_cases h5 : c = ','
+  · subst h5
+    simp only [show (',' == '[') = false from rfl, show (',' == ']') = false from rfl, show (',' == '{') = false from rfl,
+      show (',' == '}') = false from rfl, show (',' == ',') = true from rfl, Bool.false_eq_true, ↓reduceIte] at h
+    repeat' split at h
+    all_goals first | cases h; done | (simp at h; subst h; exact .inr (.inr (.inr (.inr ⟨rfl, by assumption⟩))))
+  simp [h1, h2, h3, h4, h5] at h
+
+/-- A document marker is not taken inside flow. -/
+lemma marker_outside_flow {s p s' : ScannerState} {c : Char} (h : scanNextToken s = .ok (some s'))
+    (hpre : scanNextToken_preprocess s = .ok (some (p, c))) (hat : atDocumentEnd p = true) : p.flowLevel = 0 := by
+  by_cases hf : p.flowLevel = 0
+  · exact hf
+  exfalso
+  have hin : p.inFlow = true := by simp [ScannerState.inFlow]; omega
+  have hcol : (p.col == 0) = true := by
+    simp only [atDocumentEnd, Bool.and_eq_true] at hat; exact hat.1.1.1.1
+  have hs : ∀ r, scanNextToken_dispatchStructural p c ≠ .ok r := by
+    intro r hr
+    unfold scanNextToken_dispatchStructural at hr
+    simp only [hin, hcol, hat, Bool.true_and, Bool.or_true, ↓reduceIte] at hr
+    repeat' split at hr
+    all_goals cases hr
+  unfold scanNextToken at h
+  simp only [bind, Except.bind, pure, Except.pure, hpre] at h
+  repeat' split at h
+  all_goals first | cases h; done | exact hs _ (by assumption)
+
+open L4YAML.Proofs.ScannerAllowDirectives L4YAML.Proofs.StreamAccum L4YAML.Proofs.DirectiveRuns in
+/-- **One step**: the cursor is behind a last indicator, and the directive gate is kept. -/
+lemma behind_step {s s' : ScannerState} (hD : Dir s) (h : scanNextToken s = .ok (some s')) :
+    Behind s' ∧ Dir s' := by
+  obtain ⟨p, c, hpre, hk⟩ := step_kind h
+  have hpk : (adOf p).peek? = some c :=
+    (adOf_fields p).2.1.trans (L4YAML.Proofs.ScannerCorrectness.preprocess_peek_eq s p c hpre)
+  rcases hk with ⟨-, -, -, hd⟩ | (⟨hat, rfl⟩ | ⟨hat, he⟩) | ⟨-, hf⟩ | ⟨-, -, hb⟩ | ⟨-, -, -, -, hc⟩
+  · obtain ⟨hq, hfl⟩ := quiet_directive hD hpre hd
+    exact ⟨.of_quiet hq, fun _ => ⟨hfl, .inl hq⟩⟩
+  · exact ⟨behind_documentStart hat, dir_of_not (scanDocumentStart_fields p).2.2.1⟩
+  · obtain ⟨hB, hk⟩ := behind_documentEnd hat he
+    refine ⟨hB, fun _ => ⟨?_, .inr hk⟩⟩
+    exact (L4YAML.Proofs.ScannerCorrectness.scanDocumentEnd_preserves_flowLevel p s' he).trans
+      (marker_outside_flow h hpre hat)
+  · refine ⟨?_, dir_of_not ((dispatchFlowIndicators_preserves_allowDirectives hf).trans (adOf_fields p).1)⟩
+    rcases flow_elim hf with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, hx⟩
+    · exact behind_flowSequenceStart hpk
+    · exact .of_quiet (fun t ht => by rw [scanFlowSequenceEnd_vals, List.getLast?_concat] at ht; cases ht; rfl)
+    · exact behind_flowMappingStart hpk
+    · exact .of_quiet (fun t ht => by rw [scanFlowMappingEnd_vals, List.getLast?_concat] at ht; cases ht; rfl)
+    · exact behind_flowEntry hpk hx
+  · refine ⟨?_, dir_of_not ((dispatchBlockIndicators_preserves_allowDirectives hb).trans (adOf_fields p).1)⟩
+    rcases L4YAML.Proofs.PropsAdjacent.dispatchBlock_elim hb with ⟨rfl, hx⟩ | ⟨rfl, hx⟩ | ⟨rfl, hx⟩
+    · exact behind_blockEntry hpk hx
+    · exact behind_key hpk hx
+    · exact behind_value hpk hx
+  · refine ⟨.of_quiet ?_, dir_of_not ((dispatchContent_preserves_allowDirectives _ c s' hc).trans (adOf_fields p).1)⟩
+    by_cases ha : c = '&'
+    · subst ha; obtain ⟨n, hn⟩ := dispatchContent_anchor_tokens hc
+      exact quiet_of_push hn rfl
+    by_cases hb : c = '!'
+    · subst hb; obtain ⟨a, b, hn⟩ := dispatchContent_tag_tokens hc
+      exact quiet_of_push hn rfl
+    obtain ⟨t, ht, hn⟩ := dispatchContent_tokens_push hc ha hb
+    exact quiet_of_push hn (by cases t <;> simp_all [YamlToken.isNodeBody, indicator])
+
+lemma seed_quiet (i : String) : Quiet (scanSeed i) ∧ (scanSeed i).flowLevel = 0 := by
+  unfold scanSeed
+  split
+  · exact ⟨quiet_of_push (a := #[]) (q := ⟨(ScannerState.mk' i).currentPos, .streamStart, (ScannerState.mk' i).currentPos⟩)
+      (by simp [ScannerState.consumeBOM, L4YAML.Proofs.ScannerCorrectness.advance_preserves_tokens, ScannerState.emit,
+        ScannerState.mk']) rfl,
+      by simp [ScannerState.consumeBOM, L4YAML.Proofs.ScannerCorrectness.advance_preserves_flowLevel, ScannerState.emit,
+        ScannerState.mk']⟩
+  · exact ⟨quiet_of_push (a := #[]) (q := ⟨(ScannerState.mk' i).currentPos, .streamStart, (ScannerState.mk' i).currentPos⟩)
+      (by simp [ScannerState.emit, ScannerState.mk']) rfl, rfl⟩
+
+/-- **(a) The cursor behind a last indicator, at every state of a scan.** -/
+lemma behind_of_prefix {i : String} {s : ScannerState} (path : ScanPrefix i s) : Behind s ∧ Dir s := by
+  induction path with
+  | seed => exact ⟨.of_quiet (seed_quiet i).1, fun _ => ⟨(seed_quiet i).2, .inl (seed_quiet i).1⟩⟩
+  | step _ h ih => exact behind_step ih.2 h
+
+/-- **(a), the offset form**: behind a last indicator, a marker or a flow opener the cursor is the
+token's position plus its width: the byte offset, the line and the column. -/
+lemma offset_behind_indicator {i : String} {s : ScannerState} (path : ScanPrefix i s)
+    {L₀ : List (Positioned YamlToken)} {v : Positioned YamlToken} {wd : Nat}
+    (hl : s.tokens.toList = L₀ ++ [v]) (hw : indicator v.val = some wd) :
+    s.offset = v.pos.offset + wd ∧ s.line = v.pos.line ∧ s.col = v.pos.col + wd :=
+  (behind_of_prefix path).1 v (by rw [Option.mem_def, ← Array.getLast?_toList, hl, List.getLast?_concat]) wd hw
+end L4YAML.Proofs.StepFacts
 end Blanket
