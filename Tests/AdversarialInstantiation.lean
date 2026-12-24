@@ -56607,6 +56607,18 @@ def moved : Nat × List Nat := bridges contexts |> fun (n, _) => (n, Id.run do
     for (s, _) in (P855.steps i).1 do
       f := (f.zip (bridgeState { s with indents := #[⟨3, false⟩] })).map fun (c, v) => if v then c else c + 1
   return f)
+/-- the states parked at the stream's start, a `---`, a `...` or a directive with no property in front: (states, those with an open level) -/
+def docLevels (rows : List String) : Nat × Nat := Id.run do
+  let mut n := 0; let mut f := 0
+  for i in rows do
+    let (st, last) := P855.steps i
+    for s in st.map (·.1) ++ [last] do
+      if (propsOf s).isEmpty && ([Park.streamStart, .documentStart, .documentEnd, .directive].contains (parkOf s)) then
+        n := n + 1
+        if !(levelsOf s).isEmpty then f := f + 1
+  return (n, f)
+def docs : List String := ["a:\n  b: c\n---\nd", "- a\n...\nb", "a:\n- b\n--- c", "--- a: b\n--- c", "a: b\n...\n---\n- c", "---\n&x a: *x",
+  "%YAML 1.2\n---\na: b", "a:\n  b: c\n...\n%TAG !e! tag:e,2000:\n--- d", "%FOO bar\n--- a"]
 def r1 : Bool := arm [refN] == (1, [0, 0, 0, 0, 0, 0, 0, 1, 0, 0], [0, 0, 0], 0, 0, 0, 0) && (parseYaml refN).isOk
 def r2 : Bool := arm [refT] == (1, [0, 0, 0, 0, 0, 0, 0, 0, 1, 0], [0, 0, 0], 0, 0, 0, 0) && (parseYaml refT).isOk
 def r3 : Bool := arm ["&x a: *x"] == (1, [0, 0, 0, 0, 0, 0, 0, 0, 1, 0], [0, 0, 0], 0, 0, 0, 0)
@@ -56630,6 +56642,8 @@ open P909 in -- 5,660 inputs (the above, item 898's 49, every concatenation of �
 #guard sweep.length == 5660 && arm sweep == (293, [0, 0, 0, 0, 0, 0, 0, 36, 145, 0], [0, 0, 0], 0, 4, 0, 0) && clean (arm sweep)
 open P909 in -- the two state bridges at the 33,860 states of those scans: none fails; with the stack replaced, the first at 221
 #guard bridges sweep == (33860, [0, 0]) && moved == (260, [221, 0])
+open P909 in -- the premise the restatement takes: no level is open at a state parked at the stream's start, a `---`, a `...` or a directive
+#guard (docLevels (sweep ++ docs)).2 == 0 && 6308 ≤ (docLevels (sweep ++ docs)).1 && 13 ≤ (docLevels docs).1
 namespace P815Test
 def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P815 G1 each premise is needed: 7 hand-built token arrays the parser accepts and the grammar check refuses, one premise failing in each; two adjacent anchors the parser refuses" P815.g1
@@ -56743,6 +56757,7 @@ def testShapeAccepted (state : IO.Ref TestCollector) : IO Unit := do
   check state "P909 O behind a property, at a stream's or another document's start: no step; inside flow: counted apart" (P909.arm P909.outside == (0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0], 0, 2, 0, 0))
   check state "P909 S 5,660 inputs, 293 alias steps: `hN` fails at 36, `hT` at 145, no other premise, no repaired form, the column bridge at none" (P909.arm P909.sweep == (293, [0, 0, 0, 0, 0, 0, 0, 36, 145, 0], [0, 0, 0], 0, 4, 0, 0))
   check state "P909 B `topWidth` against `currentIndent` and the park against the last token at 33,860 states: none fails; off the stack's shape the first does" (P909.bridges P909.sweep == (33860, [0, 0]) && P909.moved == (260, [221, 0]))
+  check state "P909 D no level is open at a state parked at the stream's start, a `---`, a `...` or a directive (≥ 6,308 states)" ((P909.docLevels (P909.sweep ++ P909.docs)).2 == 0 && 6308 ≤ (P909.docLevels (P909.sweep ++ P909.docs)).1)
   check state "P905 S1 inputs that reach each site of `directiveWithoutDocument`, 14 at a `...`, 26 at content, 18 at the end: refused with 13, no trace" P905.s1
   check state "P905 S2 every concatenation of ≤ 4 of 13 words: 9069 refused with 13, at the three sites, none with a trace" (P905.s2 == (332, 4520, 4217, 0))
   check state "P905 S3 the rows of R5: 1651 refused with 13, none with a trace" (P905.s3 == (133, 575, 943, 0))
